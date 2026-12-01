@@ -15,10 +15,10 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
@@ -81,7 +81,7 @@ namespace sw::editor
         };
 
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.getProfile().toXML(); }
         void                applyDocumentText( string_view text ) override;
         /** @brief 맞춤(F)이 담을 구입니다. 처음 열 때의 카메라와 같은 값입니다. */
@@ -129,6 +129,7 @@ namespace sw::editor
     {
         struct RetargetPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief `RetargetTranslationMode` 순서의 표기입니다(파일 표기와 같다). */
             static constexpr const utf8* kArrTranslationMode[] = { "ScaleByPelvisHeight", "Copy", "None" };
             /** @brief 글 칸 오른쪽에 붙는 이름의 너비(96 DPI 픽셀)입니다 — 원본 · 대상 두 칸을 가른다. */
@@ -222,13 +223,8 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorRetargetPoseTurnDegrees, "Editor.RetargetPoseTurnDegrees", "Sum of the retarget pose turn sizes (degrees, rounded) in the profile the Retarget Profile window has open",
                          &RetargetPanelInternal::readPoseTurnDegrees, Simulation );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     RetargetPanel::RetargetPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, RetargetPanelInternal::kInitialSize }
         , _model{}
         , _inspection{}
         , _preview{}
@@ -315,33 +311,19 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, RetargetProfile::kExtension );
     }
 
-    ToolAssetLoadResult RetargetPanel::loadDocument()
+    ToolAssetLoadResult RetargetPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
-        if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
-        if ( AssetIO::hasAsset( AssetID{ path } ) == false )
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Malformed )
         {
-            // 없는 경로는 새 프로필이다 — 빈 문서로 시작하고 저장하면 파일을 만든다(스켈레톤 · 뿌리와 골반이 묶이기 전에는 저장되지 않는다).
-            _model.replace( RetargetProfile{} );
-            syncFromProfile();
-            _status = "New profile - set both skeletons and the root and pelvis pairs, then save";
-            return ToolAssetLoadResult::Missing;
+            _status = "The retarget profile could not be read - see the log"; // 열린 프로필 · 칸 · 미리보기는 그대로다
+            return result;
         }
-        // 파일은 런타임과 같은 공유 캐시의 한 벌로 읽고 창은 그 사본을 고친다(저장하면 핫 리로드가 한 벌을 제자리에서 다시 읽는다). 못 읽으면 빈 문서다.
-        const shared_ptr<const RetargetProfile> pLoaded = SharedAssetCache<RetargetProfile>::acquire( path ).snapshot();
-        const bool                              bLoaded = pLoaded != nullptr;
-        _model.replace( bLoaded ? *pLoaded : RetargetProfile{} );
-        // 문서를 새로 읽으면 스켈레톤 파일도 지금 것을 본다. 못 읽어도 비워진 프로필에 맞춘다 — 앞 문서의 글이 칸에 남아 있으면 고칠 때 섞인다.
+        // 문서를 새로 읽으면 스켈레톤 파일도 지금 것을 본다. 칸도 새 프로필에 맞춘다 — 앞 문서의 글이 칸에 남아 있으면 고칠 때 섞인다.
         _preview.reloadSkeletons( _model.getProfile() );
         syncFromProfile();
-        if ( bLoaded == false )
-        {
-            _status = "The retarget profile could not be read - see the log";
-            return ToolAssetLoadResult::Malformed;
-        }
-        _status = "Loaded";
-        return ToolAssetLoadResult::Loaded;
+        _status = result == ToolAssetLoadResult::Missing ? "New profile - set both skeletons and the root and pelvis pairs, then save" : "Loaded";
+        return result;
     }
 
     void RetargetPanel::applyDocumentText( string_view text )

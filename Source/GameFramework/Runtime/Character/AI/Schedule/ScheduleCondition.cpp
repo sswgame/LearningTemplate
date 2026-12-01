@@ -283,7 +283,7 @@ namespace sw
         return mask;
     }
 
-    bool ScheduleCondition::loadFromXML( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
+    bool ScheduleCondition::load( const XMLNode& node, const ScheduleConditionSchema& conditionSchema, ValidationContext& context, string_view ownerName )
     {
         using Internal = ScheduleConditionInternal;
         _listClause.clear();
@@ -315,21 +315,16 @@ namespace sw
             toDay = 0;
 
         // 호감도(관계 단계) 범위 — 한쪽만 적어도 된다. 적지 않은 쪽은 제한이 없다.
-        bool              bValid = true;
-        optional<int32>   minAffinity;
-        optional<int32>   maxAffinity;
-        optional<float32> chance;
-        bValid = node.readOptionalAttribute( "minAffinity", minAffinity, context ) && bValid;
-        bValid = node.readOptionalAttribute( "maxAffinity", maxAffinity, context ) && bValid;
-        bValid = node.readOptionalAttribute( "chance", chance, context ) && bValid;
+        bool            bValid = true;
+        optional<int32> minAffinity;
+        optional<int32> maxAffinity;
+        float32         chance = 1.0f; // 적지 않으면 늘 맞는다
+        bValid                 = node.readAttribute( "minAffinity", Requirement::Optional, minAffinity, context ) && bValid;
+        bValid                 = node.readAttribute( "maxAffinity", Requirement::Optional, maxAffinity, context ) && bValid;
+        bValid                 = node.readAttributeInRange( "chance", Requirement::Optional, 0.0f, 1.0f, chance, context ) && bValid;
         if ( minAffinity.has_value() && maxAffinity.has_value() && *minAffinity > *maxAffinity )
         {
             context.addError( "Schedule.AffinityRangeEmpty", "'%#' has minAffinity %# above maxAffinity %# - it can never match", ownerName, *minAffinity, *maxAffinity );
-            bValid = false;
-        }
-        if ( chance.has_value() && ( *chance < 0.0f || *chance > 1.0f ) )
-        {
-            context.addError( "ScheduleCondition.ChanceOutside", "'%#' has chance %# outside [0, 1]", ownerName, *chance );
             bValid = false;
         }
 
@@ -394,7 +389,7 @@ namespace sw
         if ( tagText.size() > 0 )
             bValid = Internal::addClause( *this, ScheduleConditionClause::Tags, tagText.view(), context ) && bValid;
 
-        if ( chance.has_value() && *chance < 1.0f && *chance >= 0.0f )
+        if ( chance < 1.0f )
             addCall( ScheduleConditionClause::Chance, "chance", node.getAttributeText( "chance" ) );
         return bValid;
     }

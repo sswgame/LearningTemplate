@@ -66,12 +66,10 @@ namespace sw
                 // 노트 하나의 판정은 문맥에 적고 바로 낸다.
                 RhythmNoteDef     noteDef;
                 optional<float32> endBeat;
-                const bool        bProperties = XMLFields::readProperties( node, noteDef, context, { "endBeat" } );
-                const bool        bEnd        = node.readOptionalAttribute( "endBeat", endBeat, context );
-                const bool        bLane       = noteDef._lane < laneCount;
+                const bool        bProperties = XMLFields::readProperties( node, noteDef, context, { "endBeat", "lane" } );
+                const bool        bEnd        = node.readAttribute( "endBeat", Requirement::Optional, endBeat, context );
+                const bool        bLane       = node.readAttributeInRange( "lane", Requirement::Required, 0, laneCount - 1, noteDef._lane, context );
                 const bool        bOrder      = endBeat.has_value() == false || *endBeat >= noteDef._beat;
-                if ( bLane == false )
-                    context.addError( "RhythmChart.InvalidNote", "note at beat %# is on lane %# outside 0..%#", noteDef._beat, noteDef._lane, laneCount - 1 );
                 if ( bOrder == false )
                     context.addError( "RhythmChart.InvalidNote", "note at beat %# ends at %# before it starts", noteDef._beat, *endBeat );
                 const bool bNote = bProperties && bEnd && bLane && bOrder;
@@ -227,14 +225,9 @@ namespace sw
         }
         makeTimingPoints( listBpmChange, listStop );
         // 스크롤 기준 BPM 은 적지 않으면 0 박의 BPM 이다(곡의 첫 빠르기를 기준으로 흐른다).
-        optional<float32> baseBpm;
-        const bool        bBaseBpm = root.readOptionalAttribute( "baseBpm", baseBpm, context ) && ( baseBpm.has_value() == false || *baseBpm >= 1.0f );
-        if ( bBaseBpm == false )
-        {
-            context.addError( "RhythmChart.InvalidBaseBpm", "<Chart baseBpm=\"%#\"> needs a number of 1 or more", root.getAttributeText( "baseBpm" ) );
-            bValid = false;
-        }
-        _baseBpm = baseBpm.has_value() ? *baseBpm : findBpmAt( 0.0f );
+        float32 baseBpm = findBpmAt( 0.0f );
+        bValid          = root.readAttributeInRange( "baseBpm", Requirement::Optional, 1.0f, MathUtil::kMaxFloat, baseBpm, context ) && bValid;
+        _baseBpm        = baseBpm;
         VectorUtil::sort<SortStability::Stable>( _listMeasureChange, &RhythmChartInternal::isMeasureChangeBefore );
 
         VectorUtil::sort<SortStability::Stable>( _listNote, &RhythmChartInternal::isNoteBefore );

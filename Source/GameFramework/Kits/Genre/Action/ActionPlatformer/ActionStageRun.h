@@ -15,6 +15,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/CheckpointState.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 
@@ -52,14 +53,13 @@ namespace sw
     class ActionPlatformerCatalog;
     class Archive;
 
-    /** @brief 한 판의 상태입니다. */
+    /** @brief 한 판의 진행 상태입니다. 어떻게 끝났는지는 `ActionStageRun::getResult`(`MatchResult`)가 말한다. */
     ENUM()
     enum class ActionStageState : uint8
     {
         NotStarted = 0,
         Playing,
-        Cleared,
-        GameOver
+        Finished ///< 깼거나(Win) 목숨이 다 떨어졌다(Lose)
     };
 
     /** @brief 깬 결과입니다. */
@@ -110,7 +110,7 @@ namespace sw
         void registerHit();
         /**
          * @brief 죽었음을 알립니다. 목숨 하나를 잃고, 확정되지 않은 수집품은 다시 놓입니다.
-         * @return 되살아날 체크포인트입니다(비어 있으면 스테이지 시작점). 목숨이 다 떨어졌으면 상태는 GameOver 입니다.
+         * @return 되살아날 체크포인트입니다(비어 있으면 스테이지 시작점). 목숨이 다 떨어졌으면 판이 끝나고(Finished) 결과는 Lose 입니다.
          */
         hashed_string die();
         /** @brief 스테이지를 깼음을 알립니다. 지닌 수집품을 확정하고 결과를 계산합니다. 진행 중이 아니면 false 를 반환합니다. */
@@ -122,8 +122,10 @@ namespace sw
         bool isSecretFound( const hashed_string& secretID ) const;
 
         ActionStageState getState() const { return _state; }
-        int32            getLives() const { return _lives; }
-        float32          getElapsed() const { return _elapsed; }
+        /** @brief 판의 결과입니다. 끝나기 전에는 Ongoing, 깼으면 Win, 게임 오버면 Lose 입니다. */
+        MatchResult getResult() const { return _result; }
+        int32       getLives() const { return _lives; }
+        float32     getElapsed() const { return _elapsed; }
         /** @brief 지난 마지막 체크포인트의 스테이지 목록 자리입니다(−1 이면 시작점). */
         int32                  getCheckpointIndex() const;
         const CheckpointState& getCheckpoints() const { return _checkpoints; }
@@ -132,7 +134,7 @@ namespace sw
         const ActionStageDef*  getStage() const { return _pStage; }
 
         /**
-         * @brief 스테이지 id, 판 상태, 경과 시간, 목숨, 체크포인트 기록(`CheckpointState`), 피격, 죽은 수, 확정한 것, 지닌 비밀을 씁니다. 스테이지 정의는 카탈로그의 것이라 id 만 싣습니다.
+         * @brief 스테이지 id, 판 상태와 결과, 경과 시간, 목숨, 체크포인트 기록(`CheckpointState`), 피격, 죽은 수, 확정한 것, 지닌 비밀을 씁니다. 스테이지 정의는 카탈로그의 것이라 id 만 싣습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 스테이지는 연결한 카탈로그에서 id 로 찾습니다. 카탈로그가 없거나, 없는 스테이지, 비밀, 체크포인트이거나, 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
@@ -159,5 +161,7 @@ namespace sw
         int32 _deathCount;
         PROPERTY( RuntimeState )
         ActionStageState _state;
+        PROPERTY( RuntimeState )
+        MatchResult _result; ///< 판이 끝났을 때만 Ongoing 이 아니다(읽기가 어긋난 짝을 거절한다)
     };
 } // namespace sw

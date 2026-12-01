@@ -132,10 +132,10 @@ namespace sw
             return true;
 
         // 다시 열기 간격은 설정 파일이 정한다(엔진 설정 바탕 층 — 코드 기본값으로 대신하지 않는다).
-        if ( config._reopenFirstDelayMs == 0 || config._reopenMaxDelayMs < config._reopenFirstDelayMs )
+        if ( config._reopenFirstDelayMs <= Duration::zero() || config._reopenMaxDelayMs < config._reopenFirstDelayMs )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.InvalidReopenDelay", "EngineConfig _audio: reopen delays must be first > 0 and max >= first (first %# ms, max %# ms)", config._reopenFirstDelayMs,
-                             config._reopenMaxDelayMs );
+            SW_LOG_ERROR_ID( "AudioSubsystem.InvalidReopenDelay", "EngineConfig _audio: reopen delays must be first > 0 and max >= first (first %# ms, max %# ms)", config._reopenFirstDelayMs.toMilliseconds(),
+                             config._reopenMaxDelayMs.toMilliseconds() );
             return false;
         }
         // 클립 캐시 예산도 설정 파일이 정한다 — 없으면 캐시가 끝없이 자라므로 기동을 멈춘다.
@@ -145,9 +145,9 @@ namespace sw
             return false;
         }
         _pEngine->getClipStore().setBudgetBytes( static_cast<uint64>( config._clipCacheMegabytes ) * constant::memory::kBytesPerMegabyte );
-        _reopenBackoff         = ExponentialBackoff::createWithRandomSeed( Duration::fromMilliseconds( config._reopenFirstDelayMs ) );
-        _reopenMaxDelay        = Duration::fromMilliseconds( config._reopenMaxDelayMs );
-        _musicCrossfadeSeconds = config._musicCrossfadeSeconds;
+        _reopenBackoff         = ExponentialBackoff::createWithRandomSeed( config._reopenFirstDelayMs );
+        _reopenMaxDelay        = config._reopenMaxDelayMs;
+        _musicCrossfadeSeconds = static_cast<float32>( config._musicCrossfadeSeconds.toSeconds() );
         _reopenSecondsLeft     = 0.0; // 장치 없이 시작하면 첫 update 가 바로 다시 열어 본다
 
         // 믹서 그래프는 엔진 데이터가 기준이다. 없거나 틀리면 코드 그래프로 대신하지 않고 기동이 실패한다.

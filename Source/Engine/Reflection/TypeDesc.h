@@ -53,7 +53,6 @@ namespace sw
         AssetType,
         CatalogKeyTag,
         RepNotify,
-        Validate,
         NameSource,
     };
 
@@ -104,7 +103,7 @@ namespace sw
         const NestedContainerDesc* _pNested;          ///< 원소 형식 이름을 가진 단계 표. 없으면 nullptr
     };
 
-    /** @brief 값 주소 · 알림 · 검증 · 비트필드 · 옛 이름처럼 드문 칸입니다. 하나도 없으면 표가 없다. */
+    /** @brief 값 주소 · 알림 · 비트필드 · 옛 이름처럼 드문 칸입니다. 하나도 없으면 표가 없다. */
     struct PropertyBindingDesc
     {
         const utf8*        _pHandleTargetTypeName{ nullptr };
@@ -112,10 +111,9 @@ namespace sw
         uint32             _aliasCount{ 0 };
         void* ( *_pValueAccessor )(void* pInstance){ nullptr };                     ///< `PropertyInfo::ValueAccessor`
         void ( *_pRepNotify )( void* pInstance, const void* pOldValue ){ nullptr }; ///< `PropertyInfo::RepNotifyFunction`
-        ReflectValidateFunction _pValidate{ nullptr };
-        void ( *_pSetBit )( void* pInstance ){ nullptr };               ///< 비트필드면 그 비트만 세우는 함수(`PropertyInfo::SetBitFunction`)
-        size_t _ownerSize{ 0 };                                         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
-        void ( *_pStateValue )( StateIO& io, void* pValue ){ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`PropertyInfo::StateValueFunction`, `StateIO::findStateValue`)
+        void ( *_pSetBit )( void* pInstance ){ nullptr };                           ///< 비트필드면 그 비트만 세우는 함수(`PropertyInfo::SetBitFunction`)
+        size_t _ownerSize{ 0 };                                                     ///< 비트필드의 주인 타입 크기(`resolveBitField`)
+        void ( *_pStateValue )( StateIO& io, void* pValue ){ nullptr };             ///< 상태 칸의 값 형식이 낸 상태 코덱(`PropertyInfo::StateValueFunction`, `StateIO::findStateValue`)
     };
 
     /**
@@ -270,7 +268,6 @@ namespace sw
         size_t                   _size;
         DestroyFunction          _pDestroyInstance{ nullptr };
         AddComponentFunction     _pAddComponent{ nullptr };
-        ReflectValidateFunction  _pValidate{ nullptr };     ///< `REFLECT( Validate )` — 에디터 데이터 검증. 생성 코드가 `SW_DEV_ONLY_FUNCTION` 으로 넣어 배포는 nullptr
         ReflectValidateFunction  _pReadValidate{ nullptr }; ///< `REFLECT( ReadValidate )` — 배포에서도 도는 읽기 검사(스키마 결합형 · 세이브 읽기가 오류면 거절)
         const LayoutSchema*      _pLayoutSchema{ nullptr };
         const PropertyDesc*      _pProperty{ nullptr };
@@ -319,12 +316,6 @@ namespace sw
         {
             TypeDesc copy       = *this;
             copy._pAddComponent = pAddComponent;
-            return copy;
-        }
-        constexpr TypeDesc withValidate( const ReflectValidateFunction pValidate ) const
-        {
-            TypeDesc copy   = *this;
-            copy._pValidate = pValidate;
             return copy;
         }
         constexpr TypeDesc withReadValidate( const ReflectValidateFunction pReadValidate ) const

@@ -230,7 +230,7 @@ namespace sw
             pWindow->showWindow( bPresentSkipped == false );
     }
 
-    bool AutomationSessionSubsystem::begin( string_view scenarioArgument, const AbsolutePath& reportPath, bool bKeepGoing )
+    bool AutomationSessionSubsystem::begin( string_view scenarioArgument, const AbsolutePath& reportPath, ScenarioFailurePolicy failurePolicy )
     {
         if ( gv_scenarioPresentInterval < 1 )
         {
@@ -252,7 +252,7 @@ namespace sw
         _reproduceInput._game             = GameSelection::getName();
         _reproduceInput._backendName      = AutomationRunner::findBackendName();
         _reproduceInput._scenarioArgument = string( scenarioArgument );
-        _reproduceInput._bKeepGoing       = bKeepGoing;
+        _reproduceInput._failurePolicy    = failurePolicy;
         if ( engine::areEngineSubsystemsBound() )
         {
             const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
@@ -273,7 +273,7 @@ namespace sw
         if ( scenarioList.has_value() == false && _runPolicyError.empty() )
             _runPolicyError = AutomationStep::describeReason( scenarioList.error() );
         _pChain = make_unique<AutomationScenarioChain>();
-        _pChain->begin( AutomationScenarioChain::splitList( scenarioArgument ), bKeepGoing, runPolicy.has_value() ? runPolicy->_repeatedFailureLimit : 1u );
+        _pChain->begin( AutomationScenarioChain::splitList( scenarioArgument ), failurePolicy, runPolicy.has_value() ? runPolicy->_repeatedFailureLimit : 1u );
         if ( _pChain->isActive() == false )
         {
             _pChain.reset();
@@ -373,7 +373,7 @@ namespace sw
             policy.setFinishAssetJobsEachFrame( true );
             policy.setSkipLoadingScreenMinimum( true ); // 로딩 화면 최소 0.5 초는 사람에게 보이는 몫이다 — 시나리오 시작 시간의 15 % 였다(2026-11-17 측정)
             const AutomationScenario& scenario = _pRunner->getScenario();
-            policy.setFixedFrameDelta( scenario.isRealTime() ? 0.0f : scenario.getFixedDelta() ); // 시나리오 프레임 시간 — App 이 벽시계 대신 흘린다
+            policy.setFixedFrameDelta( scenario.isRealTime() ? Duration::zero() : Duration::fromSeconds( scenario.getFixedDelta() ) ); // 시나리오 프레임 시간 — App 이 벽시계 대신 흘린다
             policy.setRealTimeFrameRate( scenario.isRealTime() ? static_cast<int32>( MathUtil::round( 1.0f / scenario.getFixedDelta() ) ) : 0 );
             engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
             // 둘째 단계부터는 게임을 처음부터 다시 세운다 — 새 게임 인스턴스가 기동 때처럼 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵)을 열거나 벤치를 세운다.
@@ -653,12 +653,13 @@ namespace sw
         string       scenarioPath;
         AbsolutePath reportPath;
         (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, reportPath ); // 없으면 보고 파일을 쓰지 않는다
-        IEngineRenderDriver* const pRenderDriver = engine.getRenderDriver();
-        const bool                 bKeepGoing    = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING );
-        _owner._bUnattended                      = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
-        const bool bScenario                     = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
-        const bool bStarted                      = bScenario && _owner.begin( scenarioPath, reportPath, bKeepGoing );
-        _owner._pRenderDriver                    = pRenderDriver;
+        IEngineRenderDriver* const  pRenderDriver = engine.getRenderDriver();
+        const ScenarioFailurePolicy failurePolicy = commandLine.isArgumentProvided( CommandLineArgument::SCENARIO_KEEP_GOING ) ? ScenarioFailurePolicy::KeepGoing
+                                                                                                                               : ScenarioFailurePolicy::StopAtFailure;
+        _owner._bUnattended                       = MainWindowSubsystem::shouldRenderOffScreen( commandLine ); // 지켜보는 무인 실행은 보이고 내보낸다
+        const bool bScenario                      = commandLine.getArgument( CommandLineArgument::SCENARIO, scenarioPath ) && scenarioPath.empty() == false;
+        const bool bStarted                       = bScenario && _owner.begin( scenarioPath, reportPath, failurePolicy );
+        _owner._pRenderDriver                     = pRenderDriver;
         if ( bStarted )
             _owner.applyPresentPolicy(); // 첫 단계는 렌더 스레드를 받기 전에 시작했다 — 다음 단계는 시작할 때 다시 정한다
 

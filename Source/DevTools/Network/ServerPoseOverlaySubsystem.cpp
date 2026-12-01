@@ -285,7 +285,7 @@ namespace sw
                 return;
         }
         TaskHandle handle = taskManager.emplaceTask( "ServerPosePoll", SW_DELEGATE_METHOD( TaskDelegate, &ServerPoseOverlaySubsystem::pollOnce, this ) );
-        handle.setPriority( TaskPriority::Low );
+        handle.setPriority( Priority::Low );
         taskManager.addToStage( _pollStage, handle, "ServerPosePoll" ); // 제출 전에 넣는다
         handle.submit();
     }

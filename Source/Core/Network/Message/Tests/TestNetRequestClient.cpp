@@ -75,10 +75,10 @@ namespace
         vector<StreamConnectionHandle> _listOpened{};
         uint64                         _principalID{ 0 };
 
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             _listOpened.push_back( handle );
             if ( _principalID != 0 )
                 _server.setPrincipal( handle, _principalID );
@@ -101,11 +101,11 @@ namespace
         NetRequestClient _client{ _clock };
         int32            _openedCount{ 0 };
 
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)handle;
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             ++_openedCount;
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override

@@ -63,7 +63,7 @@ namespace sw::editor
         void drawDocumentContent() override;
         /** @brief 소리 종류 중 `*.audiograph.xml` 만 문서로 받습니다(클립은 이 창의 문서가 아니다). */
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
         void                applyDocumentText( string_view text ) override;
 
@@ -97,6 +97,7 @@ namespace sw::editor
     {
         struct AudioGraphPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다.
             static constexpr string_view kClipboardKind = "AudioGraph";
             /** @brief 핀 타입 하나(소리 신호)만 쓴다 — 어느 출력이든 어느 입력에 이을 수 있다. */
@@ -109,13 +110,8 @@ namespace sw::editor
 {
     namespace ed = ax::NodeEditor;
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     AudioGraphPanel::AudioGraphPanel()
-        : EditorDocumentPanel( EditorAssetType{ AudioClipData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
+        : EditorDocumentPanel( EditorAssetType{ AudioClipData::kAssetType }, EditorDocumentLoadPolicy::OnFocus, AudioGraphPanelInternal::kInitialSize )
         , _model{}
         , _nodeGraph{}
         , _graphGrid{}
@@ -131,16 +127,15 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension );
     }
 
-    ToolAssetLoadResult AudioGraphPanel::loadDocument()
+    ToolAssetLoadResult AudioGraphPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        // 새 그래프(없는 파일)를 만드는 길은 없다 — 고를 수 있는 것은 있는 파일뿐이라 읽지 못하면 망가진 파일이다(저장을 막는다).
-        if ( _model.load( path ) == false )
-            return ToolAssetLoadResult::Malformed;
-        _nodeGraph.requestContentFit();
-        return ToolAssetLoadResult::Loaded;
+        // 새 그래프(없는 파일)를 만드는 길은 없다. 고를 수 있는 것은 있는 파일뿐이라 읽지 못하면 망가진 파일이다(저장을 막는다).
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Loaded )
+            _nodeGraph.requestContentFit();
+        return result;
     }
 
     void AudioGraphPanel::applyDocumentText( string_view text )

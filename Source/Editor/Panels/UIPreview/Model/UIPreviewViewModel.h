@@ -13,7 +13,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Widgets/Model/EditableAssetPath.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewLogic.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
@@ -85,9 +84,9 @@ namespace sw::editor
     class UIPreviewViewModel
     {
     public:
-        /** @brief 처음 여는 문서 @p initialDocument(editortooldefaults 의 칸)로 만듭니다. 되돌리기는 패널 문서의 스택 @p documentStack 에 쌓는다(감사 E-3 — 패널보다 오래 살지 않는다). */
-        UIPreviewViewModel( const DataPath& initialDocument, CommandStack& documentStack );
-        /** @brief 처음 여는 문서입니다(에디터 도구 시드 editortooldefaults.json). View 가 서비스 로케이터에 닿지 않게 Model 이 읽는다. */
+        /** @brief 되돌리기는 패널 문서의 스택 @p documentStack 에 쌓는다(감사 E-3 — 패널보다 오래 살지 않는다). 미리볼 문서 경로는 문서 패널이 든다. */
+        explicit UIPreviewViewModel( CommandStack& documentStack );
+        /** @brief 처음 여는 문서입니다(에디터 도구 시드 editortooldefaults.json). 문서 패널의 기본 문서다. View 가 서비스 로케이터에 닿지 않게 Model 이 읽는다. */
         [[nodiscard]] static const DataPath& getDefaultDocument();
         ~UIPreviewViewModel();
         UIPreviewViewModel( const UIPreviewViewModel& )            = delete;
@@ -99,15 +98,16 @@ namespace sw::editor
         void setTargetReleaseListener( const Delegate<void()>& listener ) { _onTargetReleasing = listener; }
 
         // --- 문서 · 화면 ---------------------------------------------------------------
-        /** @brief 미리보는 문서 경로입니다. 뷰가 경로 칸을 그리고, 확정한 글은 문서 열기(패널의 워크스페이스 포커스)로 넘깁니다 — 미리볼 문서를 바꾸는 곳은 `openDocument` 하나다. */
-        EditableAssetPath& getDocumentPath() { return _documentPath; }
         /**
-         * @brief @p assetPath(에셋 id)를 미리볼 문서로 정하고 미리보기를 닫습니다(고친 값을 버린다). 다음 `syncPreview` 가 디스크에서 다시 짓습니다.
-         * @details 빈 경로는 지금 문서(처음에는 에디터 도구 기본 문서)를 다시 짓는다 — 패널이 문서 기반(`EditorDocumentPanel::loadDocument`)으로 부른다.
+         * @brief 미리보기를 닫습니다(고친 값을 버린다). 다음 `syncPreview` 가 받은 문서를 디스크에서 다시 짓습니다.
+         * @details 패널이 문서 기반(`EditorDocumentPanel::loadDocument`)으로 부른다. 짓기는 그리기에서 하므로 읽기 결과는 오류 글(`getError`)로 알린다.
          */
-        void openDocument( string_view assetPath );
-        /** @brief 문서 · 뷰포트가 바뀌었으면 오프스크린 화면을 다시 열고(크기가 바뀌면 렌더 텍스처 경로도), 이번 프레임의 보기를 겁니다. 렌더 텍스처를 바꾸기 전에 `setTargetReleaseListener` 의 함수를 부릅니다. */
-        void syncPreview( UIOffscreenScreensSubsystem& offscreen );
+        void openDocument();
+        /**
+         * @brief 문서 @p documentPath(문서 패널의 열린 경로) · 뷰포트가 바뀌었으면 오프스크린 화면을 다시 열고(크기가 바뀌면 렌더 텍스처 경로도), 이번 프레임의 보기를 겁니다.
+         * @details 렌더 텍스처를 바꾸기 전에 `setTargetReleaseListener` 의 함수를 부릅니다.
+         */
+        void syncPreview( UIOffscreenScreensSubsystem& offscreen, string_view documentPath );
         /** @brief 에디터 범위의 UI 시스템이 서 있으면 true 입니다. UI 시스템은 Model 안에서만 찾는다 — View 는 이 값만 본다(MVVM 계약). */
         [[nodiscard]] static bool isUIRunning();
         /** @brief 고른 언어에 맞는 문화권 관리자 사본을 만들고(게임 텍스트가 바뀌면 다시) 화면에 겁니다. */
@@ -307,7 +307,6 @@ namespace sw::editor
         optional<PendingPropertyEdit>     _pendingPropertyEdit; ///< 쥔 상호작용 구간(그리드 끌기 · 글 칸). 끝나면 되돌리기 항목 하나가 된다
         vector<const TypeInfo*>           _listPaletteType;     ///< 팔레트의 위젯 타입(이름순)
         hashed_string                     _paletteType;         ///< 팔레트에서 고른 타입(Add 가 붙인다)
-        EditableAssetPath                 _documentPath;        ///< 미리보는 문서. 경로 칸은 확정할 때만 바꾼다(글자마다 다시 짓지 않는다)
         string                            _openedDocument;      ///< 지금 미리보기 화면의 문서
         string                            _targetPath;          ///< 지금 렌더 텍스처 경로
         string                            _error;               ///< 마지막으로 열지 못한 까닭

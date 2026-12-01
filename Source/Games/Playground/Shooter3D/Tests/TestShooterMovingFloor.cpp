@@ -142,7 +142,7 @@ namespace
         pBody->setShape( slab );
         pBody->setBodyType( PhysicsBodyType::Kinematic );
         pBody->setLocalPosition( position );
-        pFloor->addComponent<InterpToMovementComponent>()->setPath( vector<float3>{ waypoint }, 2.0f, true );
+        pFloor->addComponent<InterpToMovementComponent>()->setPath( vector<float3>{ waypoint }, 2.0f, LoopMode::PingPong );
     }
 
     /** @brief 서버 하나와 클라이언트 둘의 사격장 월드입니다. 월드마다 같은 바닥 둘(`FloorA` · 바로 옆의 `FloorB`)이 있고, 몸의 의도는 테스트가 낸다. */
@@ -187,8 +187,8 @@ namespace
             }
             SW_REQUIRE_TRUE( _cluster.connectClients( 60 ) );
             NetEmulationConditions conditions; // 한쪽 60 ms · 흔들림 10 ms · 손실 3 %
-            conditions._latency  = 0.06;
-            conditions._jitter   = 0.01;
+            conditions._latency  = Duration::fromSeconds( 0.06 );
+            conditions._jitter   = Duration::fromSeconds( 0.01 );
             conditions._lossRate = 0.03f;
             _cluster.setConditions( conditions );
             for ( Side& side : _arrSide )

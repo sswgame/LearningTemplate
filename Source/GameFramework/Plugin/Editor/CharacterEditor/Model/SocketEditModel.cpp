@@ -38,7 +38,7 @@ namespace sw::editor
         , _kinds{}
         , _mirrorRules{}
         , _listBoneName{}
-        , _state{ stack, _sockets.saveToXMLText() }
+        , _state{ stack, _sockets.saveToString() }
         , _mirrorAxis{ CoordinateAxis::X }
     {
         _state.bind( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
@@ -52,12 +52,11 @@ namespace sw::editor
         SocketSet loaded;
         if ( loaded.loadFromDetachedText( xmlText, sourceName, _kinds ) == false )
             return false;
-        _sockets = std::move( loaded );
-        _state.reset( _sockets.saveToXMLText() );
+        applyLoaded( std::move( loaded ) );
         return true;
     }
 
-    bool SocketEditModel::loadFromFile( const DiskPath& absolutePath )
+    bool SocketEditModel::readFile( const DiskPath& absolutePath, SocketSet& outSockets ) const
     {
         string text;
         if ( FileUtil::readTextFile( absolutePath, text ).has_value() == false )
@@ -65,13 +64,19 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "SocketEditModel.SocketFileCouldNot", "Socket file could not be read: %#", string( absolutePath.str() ).c_str() );
             return false;
         }
-        return loadFromDetachedText( text, absolutePath.str() );
+        return outSockets.loadFromDetachedText( text, absolutePath.str(), _kinds );
+    }
+
+    void SocketEditModel::applyLoaded( SocketSet&& sockets )
+    {
+        _sockets = std::move( sockets );
+        _state.reset( _sockets.saveToString() );
     }
 
     void SocketEditModel::clear()
     {
         _sockets.clear();
-        _state.reset( _sockets.saveToXMLText() );
+        _state.reset( _sockets.saveToString() );
     }
 
     bool SocketEditModel::saveDocument( AssetWriter& writer, const DiskPath& path )
@@ -81,11 +86,11 @@ namespace sw::editor
         { return _sockets.saveToFile( writable, _kinds ); } ) == AssetWriteResult::Written;
         if ( bSaved == false )
             return false;
-        _state.markSaved( _sockets.saveToXMLText() ); // 저장한 글은 펼친 한 벌이다(저장한 상태로 되돌리기가 읽는다)
+        _state.markSaved( _sockets.saveToString() ); // 저장한 글은 펼친 한 벌이다(저장한 상태로 되돌리기가 읽는다)
         return true;
     }
 
-    bool SocketEditModel::isDirty() const
+    bool SocketEditModel::isUnsaved() const
     {
         return _state.isUnsaved();
     }

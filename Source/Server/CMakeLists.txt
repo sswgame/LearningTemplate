@@ -50,10 +50,10 @@ sw_get_reflection_input_globs(list_reflection_input_glob "${CMAKE_SOURCE_DIR}/So
 sw_glob_source_tree(list_source_header RECURSE ${list_reflection_input_glob})
 set(list_client_only_header "")
 foreach(header IN LISTS list_source_header)
-	string(REPLACE "${CMAKE_SOURCE_DIR}/Source/" "" relative_header "${header}")
-	if(relative_header MATCHES "/Tests/")
+	if(header MATCHES "${SW_TEST_SOURCE_REGEX}")
 		continue()
 	endif()
+	string(REPLACE "${CMAKE_SOURCE_DIR}/Source/" "" relative_header "${header}")
 	set(client_only OFF)
 	foreach(pattern IN LISTS SW_SERVER_EXCLUDED_SOURCE_PATTERNS)
 		if("/Source/${relative_header}" MATCHES "^${pattern}") # 목록의 정규식은 저장소 기준 경로에 맞는다

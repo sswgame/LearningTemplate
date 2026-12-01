@@ -142,7 +142,7 @@ namespace sw
 
     string ShaderSourceID::getStemLower() const
     {
-        return StringUtil::toLower( PathText::removeExtension( PathText::getFileNamePart( _id.view() ) ).c_str() );
+        return StringUtil::toLower( PathText::removeExtension( PathText::getFileNamePart( _id.view() ) ) );
     }
 
     optional<ShaderBinaryLocation> ShaderBinaryLocation::make( const ShaderSourceID& source, ShaderTargetFormat format )

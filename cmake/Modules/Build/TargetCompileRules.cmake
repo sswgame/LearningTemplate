@@ -11,11 +11,12 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
 #   MODULE : MODULE 이면 SW_MODULE_EXPORTS(PRIVATE)                       — C-ABI 진입점을 내보내는 플러그인(RHI · 게임 · 에디터)
 #   DEVTOOLS : SW_DEVTOOLS_EXPORTS(PRIVATE) · SW_DEVTOOLS_IMPORTS(INTERFACE) — DevTools.dll(동적 Dev), 정적 모듈 구성(웹 · Android 개발)에서도 같다:
 #              DevToolsAPI.h 는 둘 중 하나가 있어야 include 를 받는다(DevTools 를 링크하지 않는 타깃을 막는 표지). 정적이면 매크로는 빈다(`SW_STATIC_MODULES`).
+#   ENGINEDEV : SW_ENGINE_DEV_EXPORTS(PRIVATE) · SW_ENGINE_DEV_IMPORTS(INTERFACE) — EngineDev.dll, 짝 규칙은 DEVTOOLS 와 같다(EngineDevAPI.h)
 #   MODULEMANAGER : SHARED 면 SW_MODULEMANAGER_EXPORTS(PRIVATE) · SW_MODULEMANAGER_IMPORTS(INTERFACE) — ModuleManager.dll(개발 빌드, 배포는 정적)
 # ------------------------------------------------------------------------------
 function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
-	if(NOT KIND MATCHES "^(ENGINE|GF|DEVTOOLS|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
-		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GF | DEVTOOLS | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
+	if(NOT KIND MATCHES "^(ENGINE|GF|DEVTOOLS|ENGINEDEV|MODULEMANAGER|MODULE|MODULE_SHARED|EDITOR)$")
+		message(FATAL_ERROR "sw_configure_dll_exports(${TARGET_NAME}): KIND 는 ENGINE | GF | DEVTOOLS | ENGINEDEV | MODULEMANAGER | MODULE | MODULE_SHARED | EDITOR 이다 (받은 값: ${KIND})")
 	endif()
 
 	if(KIND STREQUAL "ENGINE" AND LIB_TYPE STREQUAL "SHARED")
@@ -24,6 +25,8 @@ function(sw_configure_dll_exports TARGET_NAME LIB_TYPE KIND)
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_GF_EXPORTS SW_GAMESERVICE_EXPORTS INTERFACE SW_GF_IMPORTS SW_GAMESERVICE_IMPORTS)
 	elseif(KIND STREQUAL "DEVTOOLS")
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_DEVTOOLS_EXPORTS INTERFACE SW_DEVTOOLS_IMPORTS)
+	elseif(KIND STREQUAL "ENGINEDEV")
+		target_compile_definitions(${TARGET_NAME} PRIVATE SW_ENGINE_DEV_EXPORTS INTERFACE SW_ENGINE_DEV_IMPORTS)
 	elseif(KIND STREQUAL "MODULEMANAGER" AND LIB_TYPE STREQUAL "SHARED")
 		target_compile_definitions(${TARGET_NAME} PRIVATE SW_MODULEMANAGER_EXPORTS INTERFACE SW_MODULEMANAGER_IMPORTS)
 	elseif(KIND STREQUAL "MODULE" AND LIB_TYPE STREQUAL "MODULE")
@@ -252,8 +255,7 @@ function(sw_apply_deterministic_source_table)
 		set(entry_absolute "${CMAKE_SOURCE_DIR}/${entry_path}")
 		if(entry_path MATCHES "^Source/.+/$" AND IS_DIRECTORY "${entry_absolute}")
 			sw_glob_source_tree(list_folder_source RECURSE "${entry_absolute}*.cpp")
-			sw_escape_regex(folder_regex "${entry_absolute}")
-			list(FILTER list_folder_source EXCLUDE REGEX "^${folder_regex}(.*/)?Tests/")
+			list(FILTER list_folder_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
 			if(NOT list_folder_source)
 				message(FATAL_ERROR "${table}: '${entry_path}' 아래에 .cpp 가 없다 — 옮겼으면 줄도 고치세요")
 			endif()
@@ -395,15 +397,21 @@ function(sw_enable_undefined_template_error TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` 의 C++ 파일에만 가드 GUARD 의 `[devallow]` 헤더를 연다(TargetLayers.toml). 소스의 include 자리는 타깃의 것보다 앞이라
-# 진짜 헤더를 잇는 파일이 `#error` 가드보다 먼저 잡힌다. 소스 속성이 다른 파일은 유니티 묶음에서 빠진다 — 묶음 안에서 다른 소스로 새지 않는다. 타깃을 만드는 디렉터리에서 부른다.
+# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` · 테스트(SW_TEST_SOURCE_REGEX) C++ 파일에만 가드 GUARD 가 막은 개발용 헤더(`[devallow]` 접두어, `[guardfolder]` 의 `Dev/`)를 연다(TargetLayers.toml).
+# 소스의 include 자리는 타깃의 것보다 앞이라 진짜 헤더를 잇는 파일이 `#error` 가드보다 먼저 잡힌다. 소스 속성이 다른 파일은 유니티 묶음에서 빠진다 — 묶음 안에서 다른 소스로 새지 않는다.
+# 타깃을 만드는 디렉터리에서 부른다(층 부분도 같은 디렉터리라 함께 받는다).
 # ------------------------------------------------------------------------------
 function(sw_allow_dev_headers GUARD)
 	if(NOT GUARD IN_LIST SW_TARGET_LAYER_DEV_ALLOW_GUARDS)
-		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' is not in [devallow] (Config/Rules/Layers/TargetLayers.toml)")
+		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' opens no development header ([devallow] or Dev in [guardfolder], Config/Rules/Layers/TargetLayers.toml)")
 	endif()
 	set(list_dev_source ${ARGN})
 	list(FILTER list_dev_source INCLUDE REGEX "/Dev/.*\\.cpp$")
+	set(list_test_source ${ARGN}) # 테스트 자리는 판정 하나(SW_TEST_SOURCE_REGEX)로 본다 — `Test/` 뿌리로 옮긴 테스트도 연다
+	list(FILTER list_test_source INCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
+	list(FILTER list_test_source INCLUDE REGEX "\\.cpp$")
+	list(APPEND list_dev_source ${list_test_source})
+	list(REMOVE_DUPLICATES list_dev_source)
 	if(list_dev_source)
 		set_property(SOURCE ${list_dev_source} APPEND PROPERTY INCLUDE_DIRECTORIES "${SW_TARGET_LAYER_GUARD_DIR}/devallow/${GUARD}")
 	endif()
@@ -423,7 +431,13 @@ function(sw_apply_module_layer_guard TARGET_NAME KIND MODULE_NAME CONTENT_OWNER)
 	elseif(KIND STREQUAL "editor")
 		sw_apply_target_layer_guard(${TARGET_NAME} editor)
 	elseif(KIND STREQUAL "kit" OR KIND STREQUAL "editorextension")
-		sw_apply_target_layer_guard(${TARGET_NAME} ${KIND} module/${MODULE_NAME})
+		# 에디터 개발 전용 모듈(EditorDev)은 에디터 본체와 같은 범위를 보는 제 가드를 표에 둔다 — 확장 가드는 RHI 를 막는다.
+		string(TOLOWER "${MODULE_NAME}" module_guard)
+		if(KIND STREQUAL "editorextension" AND module_guard IN_LIST SW_TARGET_LAYER_GUARDS)
+			sw_apply_target_layer_guard(${TARGET_NAME} ${module_guard} module/${MODULE_NAME})
+		else()
+			sw_apply_target_layer_guard(${TARGET_NAME} ${KIND} module/${MODULE_NAME})
+		endif()
 	elseif(KIND STREQUAL "game")
 		# 게임 모듈은 이름이 모두 SWGame 이라 콘텐츠 주인(`game:<폴더>`)으로 가른다.
 		string(REPLACE "game:" "SWGame_" game_guard "${CONTENT_OWNER}")

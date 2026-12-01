@@ -14,12 +14,12 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -38,6 +38,7 @@ namespace sw::editor
     {
         struct GimmickGraphPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다.
             static constexpr string_view kClipboardKind      = "GimmickGraph";
             static constexpr const utf8* kCanvasID           = "GimmickGraphCanvas";
@@ -59,13 +60,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     GimmickGraphPanel::GimmickGraphPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, GimmickGraphPanelInternal::kInitialSize )
         , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
         , _nodeGraph{}
         , _listIssue{}

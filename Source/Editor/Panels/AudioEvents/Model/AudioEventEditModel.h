@@ -68,7 +68,7 @@ namespace sw::editor
         /** @param recorder 편집 알림 창구입니다(문서 패널이 쥔다 — `EditorDocumentPanel::getDocumentEditRecorder`). 고친 뒤 이리 알려 되돌리기 · 미저장이 된다. */
         explicit AudioEventEditModel( const DocumentEditRecorder& recorder );
 
-        /** @brief @p libraryName 파일을 읽어 고치기 시작합니다. 읽지 못하면 고치기를 끝내고 false 입니다. */
+        /** @brief @p libraryName 파일을 읽어 고치기 시작합니다. 읽지 못하면 false 이고 고치던 사본 · 이벤트는 그대로입니다. */
         bool begin( const hashed_string& libraryName, const hashed_string& eventName );
         /** @brief 사본을 버리고 고치기를 끝냅니다. */
         void end();
@@ -76,7 +76,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
 
         /** @brief 속성 그리드가 사본을 고쳤습니다. "Edit Audio Event" 로 알립니다(끄는 동안은 상호작용 구간 하나, 이름은 모델이 정한다, 감사 E-16). */
-        void markPropertyEdited() const { recordDocumentEdit( "Edit Audio Event" ); }
+        void markPropertyEdited() const;
         /** @brief @p libraryName 을 고치는 중이면 true 입니다. */
         bool isEditing( const hashed_string& libraryName ) const { return _libraryName.empty() == false && _libraryName == libraryName; }
         bool isEditingAny() const { return _libraryName.empty() == false; }
@@ -136,8 +136,8 @@ namespace sw::editor
         static string formatRemainingSeconds( float32 seconds );
 
     private:
-        /** @brief 문서를 고쳤음을 알립니다(이 모델의 편집 연산만 부른다 — 감사 E-16). */
-        void recordDocumentEdit( string_view label ) const;
+        /** @brief 편집 알림 창구입니다(이 모델의 편집 연산만 쓴다 — 감사 E-16). */
+        const DocumentEditRecorder& getEditRecorder() const;
 
         /** @brief 에디터의 오디오 서비스입니다. 없으면(에디터 밖) nullptr 입니다. Model 안에서만 찾는다. */
         static AudioSubsystem* findAudioSubsystem();

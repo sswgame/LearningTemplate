@@ -42,7 +42,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     SW_EXPECT_TRUE( state._bMeshRead == SW_FALSE );
     SW_EXPECT_TRUE( state._listLOD.empty() );
 
-    model.resetForDocument();
+    SW_EXPECT_TRUE( model.loadDocument( "" ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_EQUAL( string( "Loaded" ), model.getStatus() );
     float3  center{};
     float32 radius = 0.0f;

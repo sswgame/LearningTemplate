@@ -15,8 +15,6 @@
 
 namespace sw
 {
-    class ValidationContext;
-
     /**
      * @class ReflectionProbeComponent
      * @brief 축 정렬 상자(크기 `_extent`, 중심은 이 컴포넌트의 월드 위치) 안의 표면이 반사로 받는 빛입니다. 언리얼 Box Reflection Capture, 유니티 Reflection Probe 의 자리입니다.
@@ -76,14 +74,12 @@ namespace sw
         void reloadProbeData();
         /** @brief 데이터의 찍은 위치가 지금 위치와 같은지 봅니다. */
         bool matchesCapturePosition( const ReflectionProbeAsset& data ) const;
-        /** @brief 베이크하지 않은 프로브(경로가 빔)를 경고하고, 크기가 0 인 상자를 오류로 적습니다(맵 검사). */
-        void validateProbeData( ValidationContext& context ) const;
 
         PROPERTY( Category = "Reflection Probe", DisplayName = "Extent", Min = 0.0, Tooltip = "Full size of the axis-aligned box that receives this reflection", Units = m )
         float3 _extent;
         PROPERTY( Category = "Reflection Probe", DisplayName = "Blend Distance", Min = 0.0, Tooltip = "Width inside the box border where the reflection fades to the ambient one", Units = m )
         float32 _blendDistance;
-        PROPERTY( Category = "Reflection Probe", DisplayName = "Baked Reflection", Tooltip = "Baked .reflprobe asset path (written by the reflection bake)", Validate = validateProbeData )
+        PROPERTY( Category = "Reflection Probe", DisplayName = "Baked Reflection", Tooltip = "Baked .reflprobe asset path (written by the reflection bake)" )
         AssetRef<ReflectionProbeAsset> _probeDataPath;
         PROPERTY( Category = "Reflection Probe Bake", DisplayName = "Resolution", Min = 4, Max = 256, Tooltip = "Octahedral texels per side of each roughness level" )
         uint32 _resolution;

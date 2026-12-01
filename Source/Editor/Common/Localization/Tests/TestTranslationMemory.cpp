@@ -39,7 +39,7 @@ SW_TEST_CASE( TranslationMemoryTest, ExactNormalizedAndFuzzyMatches )
     SW_EXPECT_EQUAL( sw::string( "Open the door" ), memory.findSourceOfText( "문을 연다" ) );
 
     sw::TranslationMemory reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( memory.saveToXMLText(), "tm" ) );
+    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( memory.saveToString(), "tm" ) );
     SW_EXPECT_EQUAL( size_t( 2 ), reloaded.getEntryCount() );
     SW_EXPECT_EQUAL( memory.getCulture(), reloaded.getCulture() );
 }
@@ -55,12 +55,12 @@ SW_TEST_CASE( TranslationMemoryTest, SavingKeepsTheAssetIdentityHeader )
 
     sw::TranslationMemory memory;
     memory.setCulture( "ko" );
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( memoryPath, sw::AssetGUIDHeader::write( memory.saveToXMLText(), guid ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( memoryPath, sw::AssetGUIDHeader::write( memory.saveToString(), guid ) ).has_value() );
     (void)memory.addPair( "Open the door", "문을 연다" );
     SW_REQUIRE_TRUE( memory.saveToFile( memoryPath ) );
 
     sw::SourceStringTable table;
-    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( tablePath, sw::AssetGUIDHeader::write( table.saveToXMLText(), guid ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( tablePath, sw::AssetGUIDHeader::write( table.saveToString(), guid ) ).has_value() );
     table.getOrAddEntry( "Door.Open" )._source = "Open the door";
     SW_REQUIRE_TRUE( table.saveToFile( tablePath ) );
 

@@ -10,7 +10,6 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/NativeSocketAddress.h"
-#include "Core/Network/Transport/StreamReceiveHold.h"
 #include "Core/Network/Transport/WebSocketProtocol.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -353,7 +352,7 @@ namespace sw
             ++_stats._connectedCount;
             ++_stats._openCount;
         }
-        _pHandler->onStreamOpened( handle, remote, false );
+        _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
     }
 
     void WebSocketStreamTransport::onSocketMessage( int32 socket, const uint8* pData, int32 size, bool bText )

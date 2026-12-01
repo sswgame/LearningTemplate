@@ -184,7 +184,7 @@ namespace sw::editor
         const JSONValue box = object.get( "box" );
         _box                = MeshModifierBounds{};
         bool bBoxValid      = false;
-        if ( box.isObject() && box.readOptionalInto( "valid", bBoxValid ) == false )
+        if ( box.isObject() && box.readMember( "valid", Requirement::Optional, bBoxValid ) == false )
             return false;
         if ( bBoxValid )
         {

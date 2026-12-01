@@ -3,6 +3,7 @@
 #include "Engine/Object/Component/Component.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Hash/Hash.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -111,6 +112,9 @@ namespace sw
                             inoutBuilder.add( static_cast<const GameObjectHandle*>( pValue )->objectID() );
                             return true;
                         }
+                        case ReflectBuiltinIndex::kDuration:
+                            inoutBuilder.add( static_cast<const Duration*>( pValue )->toNanoseconds() );
+                            return true;
                         default:
                             return false;
                     }

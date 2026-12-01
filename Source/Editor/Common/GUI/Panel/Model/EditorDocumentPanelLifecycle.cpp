@@ -49,6 +49,8 @@ namespace sw::editor
         , _kind{ kind }
         , _loadedAssetPath{}
         , _pendingFocusPath{}
+        , _acceptedAssetPath{}
+        , _savingAssetPath{}
         , _lastSavedDocumentText{}
         , _assetsMovedSubscription{}
         , _pUndoTarget{ make_shared<EditorDocumentPanel*>( this ) }
@@ -108,7 +110,7 @@ namespace sw::editor
 
     void EditorDocumentPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
     {
-        appendFileToSave( _loadedAssetPath, outListPath );
+        appendFileToSave( getSaveAssetPath(), outListPath );
     }
 
     bool EditorDocumentPanel::validateSaveAsTarget( string_view assetPath ) const
@@ -134,21 +136,37 @@ namespace sw::editor
             outListPath.push_back( *diskPath );
     }
 
-    void EditorDocumentPanel::prepareDocumentForSave()
+    bool EditorDocumentPanel::prepareDocumentForSave()
     {
         if ( _bMovedUnsaved == SW_TRUE )
             ensureDocumentLoaded();
+        // 쓰기 전에 자리를 잡아 둔다 — 쓰고 나면 파생의 답이 바뀔 수 있다(캐릭터 창은 소켓 표가 깨끗해지면 연 문서를 답한다)
+        _savingAssetPath = getSaveAssetPath();
+        // 읽지 못한 문서는 `canSaveDocument` 가 막는다 — 쓰지 않을 저장에 "자리에 파일이 있다" 를 알리지 않는다
+        return _bLoadFailed == SW_TRUE || validateSaveAsTarget( _savingAssetPath );
     }
 
     bool EditorDocumentPanel::saveDocument( AssetWriter& writer )
     {
-        const optional<DiskPath> diskPath = getDocumentDiskPath();
+        const optional<DiskPath> diskPath = toDocumentDiskPath( getSaveAssetPath() );
         const string             text     = captureDocumentText();
         return diskPath.has_value() && text.empty() == false && writer.writeText( *diskPath, text ) == AssetWriteResult::Written;
     }
 
     void EditorDocumentPanel::onDocumentSaved()
     {
+        // 다른 이름 저장이 성공했다 — 새 파일이 열린 문서다. 되돌리기 기록은 같은 문서의 것이라 잇는다(언리얼 Save As 도 편집기를 새 에셋으로 이어 연다).
+        const string savedPath = std::move( _savingAssetPath );
+        _savingAssetPath.clear();
+        if ( savedPath.empty() == false && savedPath != _loadedAssetPath )
+        {
+            EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath ); // 옛 파일의 사본은 이제 이 문서의 것이 아니다
+            _loadedAssetPath = savedPath;
+            EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
+            // 포커스가 옛 파일에 남으면 다음 그리기가 그것을 새 문서로 보고 다시 연다(작업 공간 없는 패널 테스트는 포커스도 없다)
+            if ( EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>() )
+                EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
+        }
         syncDocumentUndoBaseline(); // 저장한 글이 새 기준이다 — 안 그러면 앞 글로 되돌렸을 때 디스크와 달라도 "저장됨" 으로 보인다
         // 저장한 원본이 사본보다 새것이다 — 남기면 다음 기동이 이미 저장한 일을 복구하라고 묻는다(씬 자동 저장의 `onSceneSaved` 와 같다)
         EditorDocumentAutosaveEntry::remove( EditorAutosaveCommands::getSessionFolder(), _loadedAssetPath );
@@ -163,16 +181,16 @@ namespace sw::editor
         *_pUndoTarget = nullptr; // Ctrl+Z 의 스택은 패널 id 로 찾으므로 사라질 스택을 풀 일이 없다(`setFocusedPanel`)
     }
 
-    optional<DiskPath> EditorDocumentPanel::getDocumentDiskPath() const
+    optional<DiskPath> EditorDocumentPanel::toDocumentDiskPath( string_view assetPath )
     {
-        if ( _loadedAssetPath.empty() )
+        if ( assetPath.empty() )
             return nullopt;
-        return editor::getSubsystem<AssetPaths>().toDiskPath( _loadedAssetPath );
+        return editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
     }
 
     bool EditorDocumentPanel::hasNewFocusedDocument() const
     {
-        return EditorDocumentPanel::isNewFocus( getMatchingFocusedPath(), _loadedAssetPath );
+        return EditorDocumentPanel::isNewFocus( getMatchingFocusedPath(), _acceptedAssetPath.empty() ? _loadedAssetPath : _acceptedAssetPath );
     }
 
     string_view EditorDocumentPanel::getMatchingFocusedPath() const
@@ -186,23 +204,15 @@ namespace sw::editor
         return EditorAssetTypeRegistry::getPanelTitle( _kind );
     }
 
-    string EditorDocumentPanel::acceptDocumentToLoad()
-    {
-        if ( _loadedAssetPath.empty() )
-            acceptFocusedDocument();
-        return _loadedAssetPath;
-    }
-
     void EditorDocumentPanel::acceptFocusedDocument()
     {
         const string_view focused = EditorDocumentPanel::chooseDocumentToAccept( _pendingFocusPath, getMatchingFocusedPath() );
         if ( focused.empty() )
             return;
-        _loadedAssetPath = string{ focused };
+        _acceptedAssetPath = string{ focused }; // 열린 경로는 읽기에 성공해야 바뀐다(`reloadDocument`)
         _movedText.clear();
         _bMovedUnsaved = SW_FALSE;
         ++_documentSerial;
-        EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
         _pendingFocusPath.clear();
         _bLoaded        = SW_FALSE;
         _bConfirmSwitch = SW_FALSE;
@@ -252,7 +262,7 @@ namespace sw::editor
         _pEditSpan->resetBaseline( restoredText );
         syncStackInteraction();
         if ( before != restoredText )
-            recordDocumentEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) );
+            pushDocumentEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) );
     }
 
     DocumentAutosaveResult EditorDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
@@ -273,12 +283,12 @@ namespace sw::editor
         return DocumentAutosaveResult::Ready;
     }
 
-    void EditorDocumentPanel::markDocumentLoadFailed( string_view reason )
+    void EditorDocumentPanel::markDocumentLoadFailed( string_view reason, string_view path )
     {
         _bLoaded     = SW_TRUE;
         _bLoadFailed = SW_TRUE;
         clearDocumentDirty();
-        SW_LOG_WARNING_ID( "EditorDocumentPanel.CouldNotLoadSaving", "%# could not load '%#' (%#) - saving is disabled so the file is not overwritten", getPanelTitle(), _loadedAssetPath,
+        SW_LOG_WARNING_ID( "EditorDocumentPanel.CouldNotLoadSaving", "%# could not load '%#' (%#) - saving is disabled so the file is not overwritten", getPanelTitle(), path,
                            reason );
     }
 
@@ -289,11 +299,36 @@ namespace sw::editor
 
     void EditorDocumentPanel::reloadDocument()
     {
-        const ToolAssetLoadResult result = loadDocument();
+        // 읽을 경로는 여기서 한 번 정해 파생에 넘긴다. 열린 경로는 읽기 결과를 본 뒤에만 바꾼다.
+        // 첫 읽기(`EditorDocumentLoadPolicy::OnOpen`) · 그리기 전 Reload 도 포커스 문서를 연다(작업 공간 없는 패널 테스트는 포커스도 없다).
+        if ( _loadedAssetPath.empty() && _acceptedAssetPath.empty() && editor::findSubsystem<EditorWorkspaceSubsystem>() != nullptr )
+            acceptFocusedDocument();
+        string path = _acceptedAssetPath.empty() ? _loadedAssetPath : std::move( _acceptedAssetPath );
+        _acceptedAssetPath.clear();
+        if ( path.empty() )
+            path = getDefaultDocumentPath();
+        const ToolAssetLoadResult result = loadDocument( path );
         if ( result == ToolAssetLoadResult::Malformed )
-            markDocumentLoadFailed( "malformed or newer format" );
-        else
-            markDocumentLoaded();
+        {
+            const bool bKeepPrevious = _loadedAssetPath.empty() == false && _loadedAssetPath != path;
+            if ( bKeepPrevious == false )
+                _loadedAssetPath = path; // 되돌릴 앞 문서가 없다 — Reload 가 이 파일을 다시 읽는다
+            markDocumentLoadFailed( "malformed or newer format", path );
+            // 파생이 읽기 앞에 상태를 비웠을 수 있어 저장은 막은 채 둔다. 포커스도 앞 문서로 되돌린다 — 남기면 다음 그리기가 같은 파일을 새 포커스로 보고 다시 읽는다
+            // (작업 공간 없는 패널 테스트는 포커스도 없다).
+            if ( bKeepPrevious )
+            {
+                if ( EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>() )
+                    EditorDocumentPanel::restoreFocusAfterCancel( *pWorkspace, _loadedAssetPath );
+            }
+            return;
+        }
+        if ( path != _loadedAssetPath )
+        {
+            _loadedAssetPath = path;
+            EditorDocumentPanel::rememberRecent( _listRecentPath, _loadedAssetPath, kMaxRecentDocumentCount );
+        }
+        markDocumentLoaded();
     }
 
     void EditorDocumentPanel::ensureDocumentLoaded()
@@ -319,7 +354,7 @@ namespace sw::editor
         const optional<DocumentEdit> edit = _pEditSpan->finish( captureDocumentText() );
         syncStackInteraction(); // 기록 전에 닫는다 — 기록은 열린 상호작용과 무관하지만 다음 Ctrl+Z 는 이 단계를 되돌려야 한다
         if ( edit.has_value() )
-            recordDocumentEdit( *edit );
+            pushDocumentEdit( *edit );
     }
 
     void EditorDocumentPanel::syncStackInteraction()
@@ -376,10 +411,10 @@ namespace sw::editor
         } );
         syncStackInteraction();
         if ( edit.has_value() )
-            recordDocumentEdit( *edit ); // 쥔 구간은 `hasUnsavedEditsOutsideStack` 이 미저장으로 센다
+            pushDocumentEdit( *edit ); // 쥔 구간은 `hasUnsavedEditsOutsideStack` 이 미저장으로 센다
     }
 
-    void EditorDocumentPanel::recordDocumentEdit( const DocumentEdit& edit )
+    void EditorDocumentPanel::pushDocumentEdit( const DocumentEdit& edit )
     {
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         // 이 편집이 속한 문서를 적어 둔다 — 되돌리기는 그 문서가 아직 열려 있을 때만 적용한다. 주의: `this` 와 바뀐 구간만 잡으면

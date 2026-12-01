@@ -34,14 +34,12 @@
 
 namespace sw
 {
-    /** @brief 몬스터 수집 판의 단계입니다(감시 값 `MonsterCollector.Phase` 의 수). */
+    /** @brief 몬스터 수집 판의 진행 단계입니다(감시 값 `MonsterCollector.Phase` 의 수). 승패(정한 수를 잡음 · 파티 전멸)는 베이스의 결과(`getMatchResult`)다. */
     ENUM()
     enum class MonsterCollectorPhase : uint8
     {
         Explore = 0, ///< 풀밭을 걷는다
-        Battle,      ///< 야생 전투 명령을 기다린다
-        Victory,     ///< 정한 수를 잡았다
-        Defeat       ///< 파티가 모두 쓰러졌다
+        Battle       ///< 야생 전투 명령을 기다린다
     };
 } // namespace sw
 
@@ -86,7 +84,7 @@ namespace sw
         /** @brief 지금 나선 개체입니다(걷는 동안은 파티 맨 앞). 판이 열리기 전이면 nullptr 입니다. */
         const MonsterInstance* findLead() const;
         /** @brief 쓰러진 개체 대신 나설 개체를 고르기를 기다리면 true 입니다. */
-        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && _battle.needsSwitch( MonsterBattle::kPlayerSide ); }
+        bool isAwaitingSwitch() const { return _phase == MonsterCollectorPhase::Battle && _battle.needsSwitch( MonsterBattle::kPlayerTeam ); }
         /** @brief 야생 상대의 HP 입니다. 전투 중이 아니면 0 입니다. */
         int32 getFoeHP() const;
         int32 getRemainingBallCount() const { return _remainingBallCount; }
@@ -132,8 +130,8 @@ namespace sw
         void settleBattle();
         /** @brief 전투가 끝난 뒤 진화 조건이 맞은 파티 개체를 진화시킵니다. */
         void evolveParty();
-        /** @brief 승리 · 패배로 판을 끝내고 결과를 보여 주는 시간을 셉니다. */
-        void finishGame( MonsterCollectorPhase phase );
+        /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
+        void finishGame( MatchResult result );
 
     private:
         PROPERTY( Category = "Rules", DisplayName = "Element Chart", Tooltip = "Type chart of the battles (required)" )

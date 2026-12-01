@@ -15,11 +15,11 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Panels/Animation/Model/AnimationGraphEditModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
@@ -414,15 +414,16 @@ namespace sw::editor
         _graph._listLink.push_back( link );
     }
 
-    ToolAssetLoadResult AnimationGraphPanel::loadDocument()
+    ToolAssetLoadResult AnimationGraphPanel::readGraph( string_view path, AnimationGraphAsset& outStaged ) const
     {
-        AnimationGraphAsset       data;
-        const ToolAssetLoadResult result = AnimationGraphEditModel::loadGraph( data, getLoadedAssetPath() );
-        applyLoadedGraph( std::move( data ), result );
+        return AnimationGraphEditModel::loadGraph( outStaged, path );
+    }
+
+    void AnimationGraphPanel::onGraphApplied( string_view /*path*/ ) noexcept
+    {
         _preview.resetForDocument();
         _layerEditor.clearSelection();
         _poseDraftNodeID = 0;
-        return result;
     }
 
     void AnimationGraphPanel::applyDocumentText( string_view text )
@@ -641,13 +642,13 @@ namespace sw::editor
             AnimationGraphEditModel::renameState( pNode->_name, getGraphEditSession(), _nameEditBuffer );
         }
         const utf8* const arrLoop[] = { "Default", "Loop", "Once" };
-        int32             loopIndex = pNode->_loop.has_value() == false ? 0 : ( *pNode->_loop ? 1 : 2 );
+        int32             loopIndex = pNode->_loopMode.has_value() == false ? 0 : ( *pNode->_loopMode == LoopMode::Loop ? 1 : 2 );
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
         if ( EditorWidgets::combo( SW_WIDGET_ID( "##stateLoop" ), &loopIndex, arrLoop, 3 ) )
         {
-            AnimationGraphEditModel::setStateLoop( pNode->_loop, getGraphEditSession(), loopIndex == 0 ? optional<bool>{} : optional<bool>( loopIndex == 1 ) );
+            AnimationGraphEditModel::setStateLoopMode( pNode->_loopMode, getGraphEditSession(), loopIndex == 0 ? optional<LoopMode>{} : optional<LoopMode>( loopIndex == 1 ? LoopMode::Loop : LoopMode::Once ) );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateLoopTip" ) );
         if ( pNode->hasPoseNode() )

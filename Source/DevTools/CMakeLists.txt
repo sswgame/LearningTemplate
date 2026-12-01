@@ -26,7 +26,7 @@ sw_filter_configuration_sources(DEVTOOLS_SOURCES)
 # 리로드가 없다고 답하고 `-EnableEditor` 를 이유와 함께 거절한다(`Host/HostDevLayer.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
 if(SW_STATIC_MODULES)
 	set(devtools_lib_type STATIC)
-	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/Source/DevTools/ModuleReload/" "/Source/DevTools/Host/Client/")
+	sw_remove_excluded_sources(DEVTOOLS_SOURCES "/(Source|Test/Unit)/DevTools/ModuleReload/" "/(Source|Test/Unit)/DevTools/Host/Client/")
 else()
 	set(devtools_lib_type SHARED)
 endif()
@@ -44,6 +44,10 @@ target_link_libraries(DevTools
 		renderdoc # RenderDoc in-app API 헤더 하나(`RenderDoc/RenderDocCapture.cpp`)
 		sw_global_options
 )
+# Engine 개발 전용(쿠킹 변환 표 · 수면 미리보기) — PUBLIC 이라 DevTools 를 링크하는 개발 호스트 · 에디터가 그 정적 등록을 함께 올린다. 배포 구성에는 타깃이 없다.
+if(TARGET EngineDev)
+	target_link_libraries(DevTools PUBLIC EngineDev)
+endif()
 target_compile_definitions(DevTools PRIVATE "SW_LOG_TAG=\"DevTools\"" "SW_REGISTRAR_MODULE=\"DevTools\"" SW_TOOL_INTERNAL) # 호스트 쪽 도구라 엔진 서비스 표를 직접 찾는다
 sw_configure_dll_exports(DevTools ${devtools_lib_type} DEVTOOLS)
 sw_configure_pch(DevTools "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")

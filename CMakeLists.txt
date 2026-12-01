@@ -67,6 +67,10 @@ target_include_directories(sw_public_source_includes INTERFACE
 	"${CMAKE_CURRENT_SOURCE_DIR}/Content"
 	"${CMAKE_BINARY_DIR}/generated"
 )
+# 테스트 틀 헤더는 `Test/` 기준 경로(`Framework/TestRunner.h`)로 쓴다. 배포 구성은 이 뿌리를 include 경로에도 두지 않는다.
+if(NOT SW_SHIPPING_BUILD)
+	target_include_directories(sw_public_source_includes INTERFACE "${SW_TEST_ROOT}")
+endif()
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty")
 	add_subdirectory(ThirdParty)
@@ -91,6 +95,7 @@ if(NOT CMAKE_CROSSCOMPILING)
 	add_subdirectory(Source/Programs/ReflectionParser) # 교차 빌드는 위에서 호스트 빌드의 파서를 가져왔다(HostTools.cmake)
 endif()
 add_subdirectory(Source/Engine)
+add_subdirectory(Source/EngineDev) # Engine 개발 전용(DevTools · GameFrameworkDev 가 링크한다)
 add_subdirectory(Source/DevTools)
 add_subdirectory(Source/ModuleAPI)
 add_subdirectory(Source/Editor)

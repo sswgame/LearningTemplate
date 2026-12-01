@@ -43,8 +43,24 @@ SW_TEST_CASE( TaskNodePoolTest, AllocateReturnsDefaultState )
     SW_EXPECT_FALSE( pNode->_bParallelGroupParent.load() );
     SW_EXPECT_NULL( pNode->_pParent.load() );
     SW_EXPECT_TRUE( pNode->_affinity == TaskThreadAffinity::Any );
-    SW_EXPECT_TRUE( pNode->_priority == TaskPriority::Normal );
+    SW_EXPECT_TRUE( pNode->_priority == Priority::Normal );
     SW_EXPECT_TRUE( pNode->_pPool == &pool );
+    pNode->release();
+}
+
+/**
+ * @brief [TaskNodePoolTest] 핸들로 정한 우선순위는 태스크 큐의 세 줄로 접힌다 - Highest 는 High, Lowest 는 Low 다
+ */
+SW_TEST_CASE( TaskNodePoolTest, HandlePriorityFoldsIntoThreeQueues )
+{
+    unique_ptr<TaskNodePool> pPool = make_unique<TaskNodePool>( nullptr );
+    TaskNode*                pNode = pPool->allocate();
+    {
+        TaskHandle handle{ pNode };
+        SW_EXPECT_TRUE( handle.setPriority( Priority::Highest ).getPriority() == Priority::High );
+        SW_EXPECT_TRUE( handle.setPriority( Priority::Lowest ).getPriority() == Priority::Low );
+        SW_EXPECT_TRUE( handle.setPriority( Priority::Normal ).getPriority() == Priority::Normal );
+    }
     pNode->release();
 }
 
@@ -70,12 +86,12 @@ SW_TEST_CASE( TaskNodePoolTest, ReusesReturnedNodeBeforeGrowing )
 
     TaskNode* const pReturned = listNode[5];
     pReturned->_bCancelled.store( true );
-    pReturned->_priority = TaskPriority::High;
+    pReturned->_priority = Priority::High;
     pReturned->release();
     SW_EXPECT_EQUAL( 0, pReturned->_refCount.load() ); // 자유 노드는 0 이다(`detachOwner` 가 이것으로 가린다)
     SW_REQUIRE_TRUE( pool.allocate() == pReturned );
     SW_EXPECT_FALSE( pReturned->_bCancelled.load() ); // 다시 나갈 때 앞 태스크의 상태가 남지 않는다
-    SW_EXPECT_TRUE( pReturned->_priority == TaskPriority::Normal );
+    SW_EXPECT_TRUE( pReturned->_priority == Priority::Normal );
 
     TaskNode* const pGrown = pool.allocate(); // 자유 노드가 없다 - 새 슬랩
     SW_REQUIRE_NOT_NULL( pGrown );

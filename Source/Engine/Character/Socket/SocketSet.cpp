@@ -192,7 +192,7 @@ namespace sw
 
     bool SocketSet::saveToFile( const AbsolutePath& absPath, const SocketKindTable& kinds ) const
     {
-        const string fullText = saveToXMLText();
+        const string fullText = saveToString();
         string       text     = fullText;
         if ( _baseID.empty() == false )
         {
@@ -205,7 +205,7 @@ namespace sw
                 return false;
             }
             if ( DataCatalogInheritance::loadSchema( "SocketSet", schema, bListed ) == false || bListed == false ||
-                 DataCatalogInheritance::makeFileDelta( fullText, parent.saveToXMLText(), schema, _baseID, text ) == false )
+                 DataCatalogInheritance::makeFileDelta( fullText, parent.saveToString(), schema, _baseID, text ) == false )
             {
                 SW_LOG_ERROR_ID( "SocketSet.DeltaNotMade", "Socket set '%#': the difference from base '%#' could not be made (rule <SocketSet> in %#)", absPath.str(), _baseID, DataCatalogInheritance::kTableAssetID );
                 return false;
@@ -213,7 +213,7 @@ namespace sw
             const expected<void> isBackRead = AssetComposer::validateDeltaReadsBack( text, fullText, _baseID, [&absPath, &kinds]( const string& deltaText )
             {
                 SocketSet reread;
-                return reread.loadFromDetachedText( deltaText, absPath.str(), kinds ) ? reread.saveToXMLText() : string{};
+                return reread.loadFromDetachedText( deltaText, absPath.str(), kinds ) ? reread.saveToString() : string{};
             } );
             if ( isBackRead.has_value() == false )
             {
@@ -288,7 +288,7 @@ namespace sw
         if ( markWritten( "preview", SocketFieldBit::kPreview ) )
             socket._previewMesh = string( StringUtil::trim( params._preview ) );
         if ( markWritten( "fallback", SocketFieldBit::kFallback ) )
-            reader.readAttribute( node, "fallback", XMLRequirement::Optional, socket._listFallback );
+            reader.readAttribute( node, "fallback", Requirement::Optional, socket._listFallback );
         if ( markWritten( "anchor", SocketFieldBit::kAnchor ) )
             socket._anchor = params._anchor;
         _listSocket.push_back( std::move( socket ) );
@@ -316,7 +316,7 @@ namespace sw
         _listVirtualBone.push_back( virtualBone );
     }
 
-    string SocketSet::saveToXMLText() const
+    string SocketSet::saveToString() const
     {
         XMLDocument document;
         XMLNode     root = document.appendRoot( "SocketSet" );

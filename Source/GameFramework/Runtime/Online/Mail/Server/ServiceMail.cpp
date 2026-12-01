@@ -88,12 +88,12 @@ namespace sw
         return s_table;
     }
 
-    ServiceTTLRule ServiceMail::makeSentTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ServiceMail::makeSentTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = getSentTable();
         rule._ttlIndexTable   = getSentExpiryTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &readSentTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readSentTimeMs>();
         rule._backfillVersion = 0;

@@ -45,7 +45,7 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, LoopFiresEachNotifyOncePerPass )
     cursor.reset();
     vector<AnimationFiredNotify> listFired;
     for ( int32 stepIndex = 0; stepIndex < 170; ++stepIndex )
-        track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, true ), 1.0f, 1.0f, nullptr, listFired );
+        track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, listFired );
     SW_EXPECT_EQUAL( 3u, Util::countNamed( listFired, "Start" ) );
     SW_EXPECT_EQUAL( 3u, Util::countNamed( listFired, "Middle" ) );
     SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "End" ) );
@@ -60,7 +60,7 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, NonLoopingEndFiresOnce )
     cursor.reset();
     vector<AnimationFiredNotify> listFired;
     for ( int32 stepIndex = 0; stepIndex < 90; ++stepIndex )
-        track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, false ), 1.0f, 1.0f, nullptr, listFired );
+        track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, LoopMode::Once ), 1.0f, 1.0f, nullptr, listFired );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "Start" ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "Middle" ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "End" ) );
@@ -74,9 +74,9 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, LargeStepCountsEveryPassedLoop )
     AnimationClipCursor        cursor;
     cursor.reset( 0.25f );
     vector<AnimationFiredNotify> listFired;
-    track.collectFired( cursor.advance( 0.0f, 1.0f, true ), 1.0f, 1.0f, nullptr, listFired ); // 첫 걸음(시작 시각 포함) — 0.25 에는 알림이 없다
+    track.collectFired( cursor.advance( 0.0f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, listFired ); // 첫 걸음(시작 시각 포함) — 0.25 에는 알림이 없다
     SW_EXPECT_TRUE( listFired.empty() );
-    track.collectFired( cursor.advance( 2.5f, 1.0f, true ), 1.0f, 1.0f, nullptr, listFired );
+    track.collectFired( cursor.advance( 2.5f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, listFired );
     SW_EXPECT_EQUAL( 3u, Util::countNamed( listFired, "Middle" ) );
     SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "End" ) );
     SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "Start" ) );

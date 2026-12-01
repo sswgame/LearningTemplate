@@ -62,8 +62,6 @@ namespace sw
         const ConquestCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판의 x 를 절대 자리로 옮깁니다. */
         static AbsolutePosition makePosition( float32 x );
-        int32                   getVictory() const { return _world.isVictory() ? 1 : 0; }
-        int32                   getDefeat() const { return _world.isDefeat() ? 1 : 0; }
         int32                   getTerritory() const { return isStarted() ? _world.computeTerritory() : 0; }
         int32                   getSquadSize() const { return _world.getSquadSize(); }
         float32                 getCommanderX() const { return _world.getCommander()._x; }

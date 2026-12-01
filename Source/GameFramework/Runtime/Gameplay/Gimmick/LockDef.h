@@ -55,6 +55,6 @@ namespace sw
         bool isConditionMet( const GameFlags& flags ) const;
 
         /** @brief `<Lock>` 하나를 읽습니다. 스키마 오류, 깨진 조건식, 빈 · 깨진 `code` 는 @p context 에 오류를 적고 false 입니다. */
-        [[nodiscard]] bool loadFromXML( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
 } // namespace sw

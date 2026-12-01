@@ -44,7 +44,7 @@ namespace sw
 
             [[nodiscard]] static bool parseLimits( RigXMLReader& reader, vector<NamedJointLimit>& outListNamedLimit )
             {
-                const RigXMLList limits = reader.readArray( "limits", XMLRequirement::Optional );
+                const RigXMLList limits = reader.readArray( "limits", Requirement::Optional );
                 if ( reader.isOk() == false )
                     return false;
                 for ( size_t index = 0; limits.isValid() && index < limits.size(); ++index )
@@ -77,7 +77,7 @@ namespace sw
             template <typename TFoot>
             [[nodiscard]] static bool parseLegs( RigXMLReader& reader, vector<TFoot>& outListFoot )
             {
-                const RigXMLList feet = reader.readArray( "feet", XMLRequirement::Required );
+                const RigXMLList feet = reader.readArray( "feet", Requirement::Required );
                 bool             bOk  = reader.isOk();
                 for ( size_t index = 0; bOk && feet.isValid() && index < feet.size(); ++index )
                 {
@@ -249,7 +249,7 @@ namespace sw
                 _settings._iterationCount = _params._iterations;
                 _settings._tolerance      = _params._tolerance;
                 _settings._maxStepAngle   = _params._maxStep.radians();
-                bOk                       = reader.readNameList( "bones", XMLRequirement::Required, _listBoneName ) && bOk;
+                bOk                       = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bOk;
                 bOk                       = bOk && RigIKNodesInternal::parseLimits( reader, _listNamedLimit );
                 if ( bOk && _listBoneName.size() < 2 )
                 {
@@ -310,7 +310,7 @@ namespace sw
                 bool bOk               = reader.readProperties( _params ); // 0..180 도는 PROPERTY 가 본다
                 _maxAngle              = _params._maxAngle.radians();
                 _aimAxis               = _params._aimAxis.normalize();
-                const RigXMLList chain = reader.readArray( "chain", XMLRequirement::Optional );
+                const RigXMLList chain = reader.readArray( "chain", Requirement::Optional );
                 for ( size_t index = 0; bOk && chain.isValid() && index < chain.size(); ++index )
                 {
                     RigXMLReader      entryReader( chain.at( index ), reader.getIssues() );
@@ -858,14 +858,14 @@ namespace sw
                 bool bOk                  = reader.readProperties( _params ); // 골반 오프셋 >= 0 은 PROPERTY 가 본다
                 _settings._iterationCount = _params._iterations;
                 _settings._tolerance      = _params._tolerance;
-                const RigXMLList chains   = reader.readArray( "chains", XMLRequirement::Required );
+                const RigXMLList chains   = reader.readArray( "chains", Requirement::Required );
                 for ( size_t index = 0; bOk && chains.isValid() && index < chains.size(); ++index )
                 {
                     RigXMLReader           chainReader( chains.at( index ), reader.getIssues() );
                     RigFullBodyChainParams chainParams;
                     Chain                  chain{};
                     bOk                   = chainReader.readProperties( chainParams );
-                    bOk                   = chainReader.readNameList( "bones", XMLRequirement::Required, chain._listBoneName ) && bOk;
+                    bOk                   = chainReader.readNameList( "bones", Requirement::Required, chain._listBoneName ) && bOk;
                     bOk                   = chainReader.finish() && bOk;
                     chain._targetName     = chainParams._target;
                     chain._pelvisWeight   = chainParams._weight;

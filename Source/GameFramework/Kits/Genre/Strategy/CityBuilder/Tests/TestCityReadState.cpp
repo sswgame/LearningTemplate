@@ -3,7 +3,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -13,7 +15,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
 
 // CityReadStateTest — 도시 상태 바이트의 신뢰 경계: 타일 · 건물 · 일꾼이 서로 맞지 않는 값과 범위 밖 값을 거절하고 도시를 그대로 둔다.
-// 꾸민 바이트는 `writeState` 의 형식을 그대로 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
+// 꾸민 바이트의 리플렉션 칸은 도시 하나의 칸을 바꿔 코덱으로 쓰고, 타일 · 건물 · 일꾼 · 타이머 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
 
 namespace
 {
@@ -147,16 +149,19 @@ namespace
                 written << walker._bReturning;
                 written << walker._bAlive;
             }
-            // 도시 수 칸은 리플렉션 상태 칸(머리 + 선언 순서) 뒤에 손 본문(걸음 타이머, 난수)이다
-            sw::StateIO::writeReflectedHeader<sw::CitySimulation>( written );
-            written << _time;
-            written << _floodFertility;
-            written << _wageDebt;
-            written << static_cast<int32>( 0 );
-            written << _workforce;
-            written << _employed;
-            written << _bRoadsDirty;
-            written << static_cast<uint8>( SW_FALSE );
+            // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 그 뒤 손 본문(걸음 타이머, 난수)은 private 이고 리플렉션 밖이라 남긴다
+            sw::CitySimulation        reflected;
+            const sw::TypeInfo* const pType                                                 = sw::CitySimulation::StaticType();
+            *pType->findProperty( "_time" )->getValuePtr<float32>( &reflected )             = _time;
+            *pType->findProperty( "_floodFertility" )->getValuePtr<float32>( &reflected )   = _floodFertility;
+            *pType->findProperty( "_wageDebt" )->getValuePtr<float32>( &reflected )         = _wageDebt;
+            *pType->findProperty( "_monthIncome" )->getValuePtr<int32>( &reflected )        = 0;
+            *pType->findProperty( "_workforce" )->getValuePtr<int32>( &reflected )          = _workforce;
+            *pType->findProperty( "_employed" )->getValuePtr<int32>( &reflected )           = _employed;
+            *pType->findProperty( "_bRoadsDirty" )->getValuePtr<uint8>( &reflected )        = _bRoadsDirty;
+            *pType->findProperty( "_bDesirabilityDirty" )->getValuePtr<uint8>( &reflected ) = SW_FALSE;
+            sw::StateIO io( written );
+            io.reflected( reflected );
             sw::StateIO::writeStepTimer( written, sw::FixedStepTimer{} );
             sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
             sw::Archive reading( written.getData(), written.getSize() );

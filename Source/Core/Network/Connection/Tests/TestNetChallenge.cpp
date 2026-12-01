@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Network/Connection/NetChallenge.h"
+#include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 

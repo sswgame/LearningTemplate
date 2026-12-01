@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/QuitRequestSubsystem.h"
 #include "Engine/UI/Accessibility/IUIAccessibilityBridge.h"
@@ -22,7 +23,7 @@ namespace sw
     {
     }
 
-    void UIPlatformBinding::install( GenericWindow* pWindow, bool bEditor )
+    void UIPlatformBinding::install( GenericWindow* pWindow, HostKind hostKind )
     {
         UISubsystem* pUI = engine::findSubsystem<UISubsystem>();
         if ( pUI == nullptr )
@@ -34,7 +35,7 @@ namespace sw
             api._pWrite = &PlatformClipboard::writeText;
             engine::getSubsystem<UIClipboardSubsystem>().setAPI( api );
         }
-        if ( bEditor )
+        if ( hostKind == HostKind::Editor )
             return; // 에디터는 창을 ImGui 가 쓴다 — 게임 UI 만 스크린 리더에 내보이지 않는다
         // 스크린 리더: 창의 접근성 요청(Windows `WM_GETOBJECT`)에 런타임 UI 로 답한다. 이 플랫폼에 연결이 없으면 nullptr 이고 UI 는 그대로 동작한다.
         if ( pWindow != nullptr )

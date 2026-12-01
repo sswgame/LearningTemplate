@@ -49,12 +49,12 @@ namespace sw
         XMLDocument       doc;
         XMLNode           root;
         ValidationContext context( sourceName );
-        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "ExperienceCurve", root ) && loadFromXML( root, context );
+        const bool        bLoaded = XMLReadUtil::parseRootOrWarn( doc, xmlText, context, "ExperienceCurve", root ) && load( root, context );
         (void)context.report();
         return bLoaded;
     }
 
-    bool ExperienceCurve::loadFromXML( const XMLNode& node, ValidationContext& context )
+    bool ExperienceCurve::load( const XMLNode& node, ValidationContext& context )
     {
         // 표(`<Level xp>`)가 있으면 표, 없으면 공식이다. 표의 xp 는 필수이고 1 이상, 공식의 빠진 칸은 생성자의 초기값이다.
         // 깨진 값 · 범위 밖 값은 오류이고 곡선을 바꾸지 않는다(자르지 않는다).

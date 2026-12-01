@@ -315,9 +315,8 @@ namespace sw
             if ( bReserved )
                 continue;
             int32 value{ 0 };
-            if ( StringUtil::parseInt( attribute.getValue(), value ) == false )
+            if ( XMLReadUtil::readAttribute( child, attribute.getName(), Requirement::Required, context, value ) == false )
             {
-                context.addWarning( "ElementRuleCatalog.MaterialIdNotInteger", "<Material id=\"%#\"> %#=\"%#\" is not an integer", child.getAttributeText( "id" ), attribute.getName(), attribute.getValue() );
                 bValid = false;
                 continue;
             }

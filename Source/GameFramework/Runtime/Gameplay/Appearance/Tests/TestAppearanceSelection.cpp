@@ -84,7 +84,7 @@ namespace
             SW_REQUIRE_TRUE( database.finishLoad( &_catalog ) );
         }
 
-        static void loadSection( AppearanceDatabase& database, const string& xml ) { SW_REQUIRE_TRUE( database.loadSectionFromXMLText( xml.c_str(), "test" ) ); }
+        static void loadSection( AppearanceDatabase& database, const string& xml ) { SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( xml.c_str(), "test" ) ); }
 
         [[nodiscard]] bool expandBase( CharacterAppearanceSpec& outSpec ) const
         {
@@ -118,12 +118,12 @@ SW_TEST_CASE( AppearanceSelectionTest, VisualIDHashClashIsALoadError )
     SW_EXPECT_LOG( "Appearance.IDHashClash" );
     ItemCatalog        catalog;
     AppearanceDatabase database;
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "test" ) );
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( R"(<ItemVisualCatalog>
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog>
         <ItemVisual id="visual_1062789"><Part name="Shell" kind="SocketPrefab" prefab="a.prefab" socket="Head"/></ItemVisual>
         <ItemVisual id="visual_1279192"><Part name="Shell" kind="SocketPrefab" prefab="b.prefab" socket="Head"/></ItemVisual>
     </ItemVisualCatalog>)",
-                                                      "test" ) );
+                                                           "test" ) );
     SW_EXPECT_FALSE( database.finishLoad( &catalog ) );
     (void)database.getLoadIssues().report();
 }

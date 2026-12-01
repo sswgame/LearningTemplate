@@ -6,7 +6,7 @@
     "_jobWarmupSeconds": 20,
     "_verifiedPushRefs": ["refs/heads/main"],
     "_nonInputPaths": ["docs/", ".claude/skills/", "CLAUDE.md", "AGENTS.md", "Config/Rules/Lint/"],
-    "_rerunFailedPaths": ["Content/*.scenario.xml", "*/golden/*", "*/Snapshots/*", "Source/*/Tests/*", "IntegrationTests/*", "Scripts/sessions/*", "Scripts/*/tests/*"],
+    "_rerunFailedPaths": ["Content/*.scenario.xml", "*/golden/*", "*/Snapshots/*", "Source/*/Tests/*", "Test/*", "IntegrationTests/*", "Scripts/sessions/*", "Scripts/*/tests/*"],
     "_flakyCommitWindow": 20,
     "_flakyRateLimit": 0.01,
     "_slowFactor": 1.5,

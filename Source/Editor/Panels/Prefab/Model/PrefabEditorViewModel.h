@@ -14,9 +14,11 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 namespace sw
 {
+    class PrefabAsset;
     class Scene;
 } // namespace sw
 
@@ -58,7 +60,7 @@ namespace sw::editor
      * @class PrefabEditorViewModel
      * @brief 프리팹 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class PrefabEditorViewModel
+    class PrefabEditorViewModel : public EditorDocumentModel<shared_ptr<const PrefabAsset>>
     {
     public:
         PrefabEditorViewModel();
@@ -81,18 +83,15 @@ namespace sw::editor
         /** @brief 문서가 열려 루트가 격리 스택에 있으면 true 입니다. */
         bool isIsolating() const;
         /** @brief 지금 단계의 프리팹 경로입니다. 단계가 없으면 빈 글입니다. */
-        string_view   getPrefabPath() const;
-        const string& getStatus() const { return _status; }
+        string_view getPrefabPath() const;
 
-        /** @brief 새 미리보기 씬에는 문서 루트가 아직 없다 — 격리 스택과 스폰한 경로를 잊습니다. */
+        /** @brief 새 미리보기 씬에는 문서 루트가 아직 없다. 격리 스택을 잊고 다음 그리기가 루트를 스폰하게 합니다. */
         void resetForNewScene();
-        /** @brief 다음 `needsRebuild` 가 문서 루트를 다시 스폰하게 합니다(문서를 다시 읽었다). */
-        void requestRebuild() { _spawnedDocumentPath.clear(); }
-        /** @brief 문서 @p documentPath 의 루트를 아직 스폰하지 않았으면 true 입니다. */
-        bool needsRebuild( string_view documentPath ) const { return string_view{ _spawnedDocumentPath } != documentPath; }
+        /** @brief 문서를 (다시) 읽은 뒤 루트를 아직 스폰하지 않았으면 true 입니다. 문서 경로는 패널 기반이 든다. */
+        bool needsRebuild() const { return _bRootSpawned == SW_FALSE; }
         /**
          * @brief 옛 문서 루트를 지우고 @p documentPath 의 루트를 @p pScene 에 스폰해 격리 스택의 맨 아래 단계로 쌓고 고릅니다.
-         * @details 실패해도 같은 경로로 프레임마다 다시 스폰하지 않게 스폰한 경로는 먼저 채운다(실패는 상태 줄에 남는다). 씬이 없으면 아무것도 하지 않는다.
+         * @details 실패해도 프레임마다 다시 스폰하지 않게 스폰 표시를 먼저 켠다(실패는 상태 줄에 남는다). 씬이 없으면 아무것도 하지 않는다.
          * @return 스폰했으면 true 입니다.
          */
         bool rebuildRoot( Scene* pScene, EditorSelectionSubsystem& selection, string_view documentPath );
@@ -118,9 +117,17 @@ namespace sw::editor
         void selectObject( Scene* pScene, EditorSelectionSubsystem& selection, uint64 objectID ) const;
 
     private:
+        /**
+         * @brief @p path 의 프리팹을 공유 캐시로 읽어 봅니다. 빈 경로는 `Missing`, 읽지 못하면 `Malformed` 입니다.
+         * @details 스폰(`rebuildRoot`)은 옛 루트를 지운 뒤에 하므로 읽지 못할 문서는 여기서 걸러 열린 루트 · 고름을 그대로 둔다. 스폰은 같은 캐시 칸을 쓴다.
+         */
+        ToolAssetLoadResult readDocument( string_view path, shared_ptr<const PrefabAsset>& outStaged, string& outStatus ) const override;
+        /** @brief 다음 그리기가 문서 루트를 다시 스폰하게 합니다(`needsRebuild`). */
+        void applyDocument( string_view /*path*/, shared_ptr<const PrefabAsset>&& /*staged*/, ToolAssetLoadResult /*result*/ ) noexcept override { _bRootSpawned = SW_FALSE; }
+
+    private:
         unique_ptr<EditorPrefabIsolation> _pIsolation; ///< 격리 스택 — 명령 헤더라 앞 선언만 보고 .cpp 가 만든다
         string                            _pendingNestedPath;
-        string                            _spawnedDocumentPath; ///< 문서 루트를 마지막으로 스폰한 프리팹 경로
-        string                            _status;
+        uint8                             _bRootSpawned : 1; ///< 읽은 문서의 루트를 스폰했다(실패해도 켠다. 프레임마다 다시 하지 않는다)
     };
 } // namespace sw::editor

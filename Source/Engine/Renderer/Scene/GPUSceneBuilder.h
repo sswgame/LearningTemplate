@@ -169,7 +169,7 @@ namespace sw
          * @brief LOD 단계 전환의 크로스페이드 시간(초)을 정합니다. 0 이하면 크로스페이드 없이 바로 바꾼다.
          * @details 켜면 LOD 그룹 후보가 디더 변형으로 그려져(`DrawCandidate::_bLODDither`) 배치를 다시 나눈다. 값은 스냅샷이 RT 로 실어 나른다(`GPUSceneSnapshot::_lodCrossfadeSeconds`).
          */
-        void setGPUInstanceLODCrossfadeSeconds( float32 seconds );
+        void setGPUInstanceLODCrossfadeSeconds( Duration fadeTime );
         /** @brief GPU 인스턴스 LOD 를 쓸 수 있도록 정했으면 true 입니다(`setGPUInstanceLODEnabled`). */
         bool isGPUInstanceLODEnabled() const { return _bGPUInstanceLODEnabled == SW_TRUE; }
         /** @brief 불투명 배치를 셰이더 퍼뮤테이션 단위로 묶고 있으면 true 입니다(`setMergeBatchesAcrossMaterials`). */

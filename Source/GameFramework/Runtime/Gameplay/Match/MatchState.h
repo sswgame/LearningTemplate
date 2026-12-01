@@ -170,7 +170,7 @@ namespace sw
         float32    getElapsed() const { return _elapsed; }
         float32    getRemaining() const;
         /** @brief 이긴 팀입니다. 무승부이거나 아직 끝나지 않았으면 없습니다. */
-        optional<int32>         getWinningTeam() const { return _winningTeam >= 0 ? optional<int32>( _winningTeam ) : nullopt; }
+        optional<int32>         getWinningTeam() const;
         const MatchTeam*        findTeam( int32 team ) const;
         const MatchParticipant* findParticipant( int32 participant ) const;
         int32                   getTeamCount() const { return static_cast<int32>( _listTeam.size() ); }
@@ -207,7 +207,7 @@ namespace sw
         float32 _elapsed;
         PROPERTY( RuntimeState )
         float32 _phaseTime;
-        PROPERTY( RuntimeState, Min = -1 ) // 저장 바이트에서는 -1(`constant::invalid_index::kInt32`)이 승리 팀 없음이고, 밖으로는 `getWinningTeam` 이 optional 로 바꿔 낸다
+        PROPERTY( RuntimeState, Min = -1 ) // 승리 팀 없음은 팀 정본의 `kNoTeam`(-1, `TeamAttitude.h`)이다. 밖으로는 `getWinningTeam` 이 optional 로 낸다
         int32 _winningTeam;
         PROPERTY( RuntimeState )
         MatchPhase _phase;

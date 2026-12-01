@@ -56,6 +56,7 @@ import functools
 import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
+from common.paths import is_test_path
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.acronyms import find_bad_words
 from common.cpp_text import strip_comments_and_strings
@@ -101,7 +102,7 @@ TIMING_ACCESSOR = re.compile(r"(?<![\w.>:])(get[A-Z]\w*(?:Nanoseconds|Microsecon
 PYTHON_CLASS_HEAD = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)[ \t]*\(([^)]*)\)", re.M)
 CMAKE_FUNCTION_BODY = re.compile(r"^[ \t]*function\s*\(\s*(sw_[a-z0-9_]+)(.*?)^[ \t]*endfunction\s*\(", re.M | re.S | re.I)
 SHIPPING_HEADER_ROOTS = ("Source/Core/", "Source/Engine/", "Source/GameFramework/")
-SHIPPING_HEADER_SKIP_PARTS = ("/DevTools/", "/Editor/", "/Tests/", "/Dev/")   # 배포에서 빠지는 모듈 · 폴더(`SW_DEV_ONLY_SOURCE_PATTERNS`)
+SHIPPING_HEADER_SKIP_PARTS = ("/DevTools/", "/Editor/", "/Dev/")   # 배포에서 빠지는 모듈 · 폴더(`SW_DEV_ONLY_SOURCE_PATTERNS`). 테스트는 `is_test_path`
 COMPONENT_SUFFIX = "Component"
 
 
@@ -153,7 +154,7 @@ def collect_words(code: str) -> list[tuple[str, str]]:
 
 def is_shipping_header(path: str) -> bool:
     """배포 구성이 짓는 엔진 층 헤더인가 — timing 판정의 범위."""
-    return path.endswith((".h", ".inl")) and path.startswith(SHIPPING_HEADER_ROOTS) and not any(part in path for part in SHIPPING_HEADER_SKIP_PARTS)
+    return path.endswith((".h", ".inl")) and path.startswith(SHIPPING_HEADER_ROOTS) and not is_test_path(path) and not any(part in path for part in SHIPPING_HEADER_SKIP_PARTS)
 
 
 class NameTable:

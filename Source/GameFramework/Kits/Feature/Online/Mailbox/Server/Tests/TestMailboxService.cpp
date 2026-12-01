@@ -287,8 +287,8 @@ SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
     ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( 9, 100 ), vector<uint8>{}, ServiceRecord::kAbsentVersion );
     SW_REQUIRE_TRUE( database.commit( claims ) == ServiceStoreResult::Ok );
 
-    ServiceTTLRule        claimRule    = ServiceMailCampaign::makeClaimTTLRule( 1000 );
-    ServiceTTLRule        campaignRule = ServiceMailCampaign::makeCampaignTTLRule( 1000 );
+    ServiceTTLRule        claimRule    = ServiceMailCampaign::makeClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLRule        campaignRule = ServiceMailCampaign::makeCampaignTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, UnixMilliseconds{ kNowMs + 5000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );                                          // 캠페인이 없는 옛 표식만 - 받을 캠페인이 없다

@@ -20,7 +20,6 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
-#include "Editor/SelfTest/EditorWatchState.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -90,6 +89,7 @@ namespace sw::editor
         , _syncedGeneration{ kNotSynced }
         , _panelTimeFrameCount{ 0 }
         , _bPanelTimesReported{ SW_FALSE }
+        , _bDrawTimed{ SW_FALSE }
     {
     }
 
@@ -285,8 +285,7 @@ namespace sw::editor
     void EditorPanelRegistrySubsystem::drawOpenPanels()
     {
         const bool bReportTimed = gv_editorPanelTimes > 0 && _bPanelTimesReported == false;
-        const bool bWatchTimed  = gv_editorWatchPanel.get().empty() == false;
-        const bool bTimed       = bReportTimed || bWatchTimed;
+        const bool bTimed       = bReportTimed || _bDrawTimed;
         uint64     panelsDrawNanos{ 0 };
         for ( EditorPanelEntry& entry : _listPanel )
         {
@@ -354,12 +353,11 @@ namespace sw::editor
         }
     }
 
-    bool EditorPanelRegistrySubsystem::findWatchedPanelTimes( uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const
+    bool EditorPanelRegistrySubsystem::findPanelTimes( string_view panelID, uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const
     {
-        const string_view watchedID = gv_editorWatchPanel.get();
         for ( const EditorPanelEntry& entry : _listPanel )
         {
-            if ( entry._id != watchedID || entry._pInstance == nullptr || entry._pInstance->isOpen() == false )
+            if ( entry._id != panelID || entry._pInstance == nullptr || entry._pInstance->isOpen() == false )
                 continue;
             outDrawNanos          = entry._lastDrawNanos;
             outGatherNanos        = entry._lastGatherNanos;
@@ -425,69 +423,6 @@ namespace sw::editor
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_EDITOR_EXTENSION_KIND( EditorPanelRegistration )
-
-    namespace
-    {
-        struct EditorPanelTimeWatchInternal
-        {
-            /** @brief 감시 값이 읽는 칸입니다 — `-gv_editorWatchPanel` 패널의 마지막 그리기 · 모으기 시간과 건너뛴 모으기 수. */
-            enum class PanelTimeField : uint8
-            {
-                DrawMicroseconds,
-                GatherMicroseconds,
-                SkippedGatherCount,
-            };
-
-            /** @brief 감시 대상 패널(`-gv_editorWatchPanel`)의 칸 @p kField 를 읽습니다. 에디터 · 패널이 없거나 재지 않았으면 값이 없다. */
-            template <PanelTimeField kField>
-            [[nodiscard]] static bool readWatchedPanel( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
-                uint64                                    drawNanos{ 0 };
-                uint64                                    gatherNanos{ 0 };
-                uint64                                    skippedCount{ 0 };
-                if ( pPanels == nullptr || pPanels->findWatchedPanelTimes( drawNanos, gatherNanos, skippedCount ) == false )
-                    return false;
-                const uint64 nanosPerMicro = static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond );
-                if constexpr ( kField == PanelTimeField::DrawMicroseconds )
-                    outValue = static_cast<float64>( drawNanos / nanosPerMicro );
-                else if constexpr ( kField == PanelTimeField::GatherMicroseconds )
-                    outValue = static_cast<float64>( gatherNanos / nanosPerMicro );
-                else
-                    outValue = static_cast<float64>( skippedCount );
-                return true;
-            }
-
-            [[nodiscard]] static bool readPanelCreate( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
-                if ( pPanels == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pPanels->getLastPanelCreateNanoseconds() ) / static_cast<float64>( constant::time::kNanosecondsPerMillisecond );
-                return true;
-            }
-
-            [[nodiscard]] static bool readPanelsDraw( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const EditorPanelRegistrySubsystem* const pPanels = EditorPanelRegistrySubsystem::findInEditorScope();
-                if ( pPanels == nullptr || gv_editorWatchPanel.get().empty() )
-                    return false;
-                outValue = static_cast<float64>( pPanels->getLastPanelsDrawNanoseconds() / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
-                return true;
-            }
-        };
-    } // namespace
-
-    SW_AUTOMATION_WATCH( editorPanelDrawUs, "Editor.PanelDrawUs", "Microseconds the panel named by gv_editorWatchPanel took to draw last frame (gather included)",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::DrawMicroseconds>, Simulation );
-    SW_AUTOMATION_WATCH( editorPanelGatherUs, "Editor.PanelGatherUs", "Microseconds the panel named by gv_editorWatchPanel spent in gather last frame (0 when it does not gather through gatherViewState)",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::GatherMicroseconds>, Simulation );
-    SW_AUTOMATION_WATCH( editorGatherSkipCount, "Editor.GatherSkipCount", "Gathers the panel named by gv_editorWatchPanel skipped because its view model generation did not change",
-                         &EditorPanelTimeWatchInternal::readWatchedPanel<EditorPanelTimeWatchInternal::PanelTimeField::SkippedGatherCount>, Simulation );
-    SW_AUTOMATION_WATCH( editorPanelCreateMs, "Editor.PanelCreateMs", "Milliseconds the editor spent creating every registered panel (closed ones included) the last time it synced the panel list",
-                         &EditorPanelTimeWatchInternal::readPanelCreate, Simulation );
-    SW_AUTOMATION_WATCH( editorPanelsDrawUs, "Editor.PanelsDrawUs", "Microseconds every open editor panel took to draw last frame (measured while gv_editorWatchPanel is set)",
-                         &EditorPanelTimeWatchInternal::readPanelsDraw, Simulation );
 } // namespace sw::editor
 
 namespace sw::editor

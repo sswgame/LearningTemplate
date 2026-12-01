@@ -228,10 +228,10 @@ namespace sw::test
         }
 
         // IStreamEndpointListener — 연결마다 그 클라이언트로
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             const optional<int32> clientIndex = findClient( handle );
             if ( clientIndex.has_value() )
                 SW_EXPECT_TRUE( getClient( *clientIndex ).initializeOnSharedEndpoint( &_endpoint, &_requestClient, handle, OnlineServiceClientConfig{ OnlineClientSecurity::sharedEndpoint(), OnlineRetryPolicy::none() } ) );

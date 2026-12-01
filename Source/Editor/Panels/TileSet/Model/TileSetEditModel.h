@@ -1,7 +1,7 @@
 /**
  * @file TileSetEditModel.h
  * @brief 타일셋 편집 창의 모델 — 런타임 내용(`TileSetContent`) 한 벌, 고른 브러시 · 규칙, 브러시 · 규칙 · 이웃 패턴 · 모습(셀 · 프레임) 편집, 규칙 위반 목록, 상태 줄. ImGui 를 모릅니다.
- * @details 런타임이 읽는 `.tileset.xml` 을 그대로 고친다(새 형식 · 별도 사본 없음). 읽기 · 쓰기 · 검증은 엔진의 짝(`TileSetAsset::loadFromDetachedText` · `TileSetContent::saveToXMLText` ·
+ * @details 런타임이 읽는 `.tileset.xml` 을 그대로 고친다(새 형식 · 별도 사본 없음). 읽기 · 쓰기 · 검증은 엔진의 짝(`TileSetAsset::loadFromDetachedText` · `TileSetContent::saveToString` ·
  *          `validate`)이라 에디터가 보이는 문제와 로드 오류가 같다. 유니티 Tile Palette · Rule Tile 인스펙터, Godot TileSet 편집기의 아틀라스 셀 고르기와 같은 일을 한다.
  *          패널(`TileSetPanel`)은 그리기와 dirty · 되돌리기 기록만 한다(스프라이트 클립 창과 같은 선). 편집 명령은 바뀌었으면 true 를 돌려준다.
  */
@@ -12,7 +12,8 @@
 #include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/TileMap/TileSetAsset.h"
@@ -25,8 +26,9 @@ namespace sw::editor
     /**
      * @class TileSetEditModel
      * @brief 타일셋 편집 창의 상태와 명령입니다. 파일 머리말 참고.
+     * @details 문서 읽기는 기반의 `loadDocument( path )` 다. 파일이 없으면 빈 타일셋(1 × 1 아틀라스)으로 시작하고, 읽지 못하면 열린 타일셋 · 고름 그대로다. 결과는 상태 줄에도 남는다.
      */
-    class TileSetEditModel
+    class TileSetEditModel : public EditorDocumentModel<TileSetContent>
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
@@ -34,19 +36,16 @@ namespace sw::editor
         TileSetEditModel();
 
         // ------------------------------------------------------------------------------
-        // 1) 읽기 · 쓰기 · 되돌리기 글
+        // 1) 쓰기 · 되돌리기 글
         // ------------------------------------------------------------------------------
-        /** @brief @p path 를 읽습니다. 파일이 없으면 빈 타일셋(1 × 1 아틀라스)으로 시작합니다. 결과는 상태 줄에도 남습니다. */
-        ToolAssetLoadResult loadDocument( string_view path );
         /** @brief @p path 에 씁니다. 규칙 위반이 있으면 쓰지 않고 상태 줄에 첫 문제를 남기며 false 입니다(런타임이 읽지 못할 파일을 쓰지 않는다). */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         /** @brief 되돌리기 기록용 글입니다(파일과 같은 글). */
-        string captureText() const { return _content.saveToXMLText(); }
+        string captureText() const { return _content.saveToString(); }
         /** @brief 되돌리기 기록 글로 돌립니다. 규칙 위반이 든 글도 받는다(편집 중의 상태) — 읽기 규칙을 건너뛰지 않으려 글을 형식만 읽고 위반은 목록으로 보인다. */
         void applyText( string_view text );
 
         const TileSetContent& getContent() const { return _content; }
-        const string&         getStatus() const { return _status; }
         /** @brief 지금 내용의 규칙 위반입니다(먼저 비운다). */
         void validate( ValidationContext& context ) const;
         /** @brief 규칙 위반을 다시 모아 들고 그 수를 돌려줍니다(패널이 그리기마다 부른다). 패널 뷰는 리플렉션 헤더를 보지 않으므로 아래 묻는 함수로 읽는다. */
@@ -69,7 +68,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 브러시
         // ------------------------------------------------------------------------------
-        int32 getSelectedBrush() const { return _selectedBrush; }
+        int32 getSelectedBrush() const { return _brushSelection.get(); }
         void  selectBrush( int32 brushIndex );
         /** @brief 고른 브러시입니다. 없으면 nullptr 입니다. */
         const TileBrush* findSelectedBrush() const;
@@ -87,7 +86,7 @@ namespace sw::editor
         // 4) 규칙(규칙 타일)
         // ------------------------------------------------------------------------------
         /** @brief 고른 규칙 번호입니다. 비어 있으면 브러시의 기본 모습을 고친다. */
-        optional<int32> getSelectedRule() const { return _selectedRule; }
+        optional<int32> getSelectedRule() const { return _ruleSelection.isSet() ? optional<int32>{ _ruleSelection.get() } : nullopt; }
         /** @brief 규칙을 고릅니다. 비어 있으면 브러시의 기본 모습입니다. */
         void selectRule( optional<int32> ruleIndex );
         /** @brief 고른 브러시 끝에 규칙(모든 이웃 상관없음, 모습은 기본 모습)을 더하고 고릅니다. 브러시가 없으면 false 입니다. */
@@ -111,6 +110,8 @@ namespace sw::editor
         [[nodiscard]] bool setFramesPerSecond( float32 framesPerSecond );
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, TileSetContent&& staged, ToolAssetLoadResult result ) noexcept override;
         /**
          * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
          * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
@@ -125,9 +126,8 @@ namespace sw::editor
     private:
         ValidationContext           _issues; ///< 지난 `refreshIssues` 의 위반(자리는 결과의 프로퍼티 경로)
         TileSetContent              _content;
-        string                      _status;
-        int32                       _selectedBrush;
-        optional<int32>             _selectedRule;
+        ListSelection               _brushSelection;
+        ListSelection               _ruleSelection;            ///< 비어 있으면 브러시의 기본 모습을 고친다
         const DocumentEditRecorder* _pEditRecorder{ nullptr }; ///< 편집 알림 창구(`bindDocumentEditRecorder` — 문서 패널이 쥔다)
     };
 } // namespace sw::editor

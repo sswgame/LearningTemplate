@@ -69,10 +69,10 @@ namespace sw
         /** @brief 컴퓨터 상대의 행동 트리 실행기를 행동 트리 창에 내놓습니다(활성 노드 보기). */
         const IBehaviorTreeDebugSource* findBehaviorTreeDebugSource() const override { return &_commanderDebugSource; }
 
-        // ---- 명령(판이 열린 동안만 받는다, 게임 스레드) ----
+        // ---- 명령(판이 열려 끝나기 전까지만 받는다, 게임 스레드) ----
         /**
          * @brief 사람의 명령 하나를 냅니다. 이 화면의 플레이어로 월드에 바로 적용해 받은 유닛 수를 반환합니다(2 인 대전 파생은 다음 락스텝 입력에 싣고 -1 — 아직 적용 전).
-         * @details 개발 명령(`skirmish.order`)과 입력이 같은 길로 들어온다. 판이 열리기 전이면 0 입니다.
+         * @details 개발 명령(`skirmish.order`)과 입력이 같은 길로 들어온다. 판이 열리기 전이거나 끝났으면 0 입니다.
          */
         virtual int32 submitCommand( RTSCommand&& command );
         /** @brief 속도 · 일시정지 입력 하나를 넘깁니다(눌린 액션마다 한 번). 판이 열리기 전이면 거절하고 false 입니다(2 인 대전 파생도 거절한다 — 두 프로세스가 같은 걸음이어야 한다). */
@@ -82,7 +82,10 @@ namespace sw
         /** @brief 유닛 데이터를 읽고 판을 엽니다. 사람(파랑) 대 컴퓨터이며, 자동 플레이면 컴퓨터 대 컴퓨터입니다. */
         [[nodiscard]] bool startGame() override;
         void               onStateRestored( bool bRestored ) override;
-        void               updateGame( GameSeconds frameTime ) override;
+        /** @brief 지난 걸음의 알림을 비우고 베이스 흐름(도는 판이면 `updateMatch`)을 탑니다. 시간이 멈춘 걸음 · 끝난 판도 비워 클라이언트가 같은 알림을 두 번 받지 않는다. */
+        void updateGame( GameSeconds frameTime ) override;
+        /** @brief 판을 한 걸음 진행하고, 이긴 팀이 나오면 이 화면의 플레이어 쪽에서 본 결과로 `endMatch` 를 부릅니다. */
+        void updateMatch( GameSeconds frameTime ) override;
 
         /**
          * @brief 새 판에서 사람이 맡을 플레이어 깃발(`SkirmishMatch::kHumanPlayer0` …)입니다. 여기서는 0 번, 자동 플레이면 없음(0)입니다.

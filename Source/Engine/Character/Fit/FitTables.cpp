@@ -112,7 +112,7 @@ namespace sw
             {
                 BodyRegionDef region;
                 (void)reader.readProperties( child, region, { "bones" } );
-                reader.readAttribute( child, "bones", XMLRequirement::Optional, region._listBone ); // 이름 목록 글이라 손으로 푼다
+                reader.readAttribute( child, "bones", Requirement::Optional, region._listBone ); // 이름 목록 글이라 손으로 푼다
                 const bool bHasBones = region._listBone.empty() == false;
                 const bool bHasGroup = region._group.empty() == false;
                 if ( bHasBones == bHasGroup )

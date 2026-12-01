@@ -3,7 +3,7 @@
 <!--
   유령 사냥 미니게임 한 판 — 현관의 유령을 기절 → 흡입 → 잡음 → 불 · 열쇠 → 응접실 문 → 응접실의 유령 → 모든 방의 불 → 결과 `win`. 플레이어와 같은 입력(Move · GhostHunt.Light · GhostHunt.Vacuum)으로만 움직인다.
   방: 현관 x -5..5 · z 0..8(시작 0,4), 응접실 z 8..16. 유령은 방 가운데에서 북쪽 2 m 에 숨었다가 1 초 뒤 나타나 다가오고 1 초 뒤 공격 동작(손전등에 기절)이다. 흡입 2 초 동안 플레이어는 많아야 0.6 m 끌린다.
-  감시 값: GhostHunt.Result(0 진행, 1 이김, 2 짐) · .LitRooms · .Remaining · .Coins · .Keys · .Health · .PlayerX · .PlayerZ · .Sucking.
+  감시 값: GhostHunt.Result(MatchResult 이름: Ongoing · Win · Lose) · .LitRooms · .Remaining · .Coins · .Keys · .Health · .PlayerX · .PlayerZ · .Sucking.
   실행: App -scenario=game/playground/automation/ghosthunt_slice.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.ghosthunt_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

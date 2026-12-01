@@ -41,7 +41,7 @@ namespace sw::editor
 
     bool BodyDataEditModel::openFile( const DiskPath& diskPath )
     {
-        if ( isOpen() && _diskPath == diskPath && isDirty() == false )
+        if ( isOpen() && _diskPath == diskPath && isUnsaved() == false )
             return true;
         string text;
         if ( FileUtil::readTextFile( diskPath, text ).has_value() == false )

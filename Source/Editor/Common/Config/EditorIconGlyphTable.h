@@ -30,7 +30,7 @@ namespace sw::editor
      * @endcode
      */
     REFLECT()
-    struct EditorIconGlyph
+    struct SW_EDITOR_API EditorIconGlyph
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Icon name code looks up (SW_EDITOR_ICON)" )

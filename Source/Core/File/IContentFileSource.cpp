@@ -57,9 +57,9 @@ namespace sw
         return bWalked;
     }
 
-    bool DiskContentFileSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
+    bool DiskContentFileSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
     {
-        return FileUtil::readFile( path, outBytes ).has_value();
+        return FileUtil::readFile( path, outBytes, range ).has_value();
     }
 
     bool DiskContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
@@ -67,15 +67,9 @@ namespace sw
         return FileUtil::readTextFile( path, outText ).has_value();
     }
 
-    AsyncReadHandle DiskContentFileSource::readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle DiskContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
-        return io.readFile( path, priority, onComplete ); // 파일 열기는 백엔드 스레드가 한다
-    }
-
-    AsyncReadHandle DiskContentFileSource::readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                                           const AsyncReadCompleteDelegate& onComplete ) const
-    {
-        return io.readRange( path, offset, size, priority, onComplete ); // 파일 열기는 백엔드 스레드가 한다
+        return io.read( path, range, priority, onComplete ); // 파일 열기는 백엔드 스레드가 한다
     }
 } // namespace sw
 
@@ -125,12 +119,14 @@ namespace sw
         return true;
     }
 
-    bool MemoryContentFileSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
+    bool MemoryContentFileSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
     {
-        const auto it = _mapFile.find( path );
-        if ( it == _mapFile.end() )
+        const auto it   = _mapFile.find( path );
+        uint64     size = 0;
+        if ( it == _mapFile.end() || range.resolveSize( it->second->size(), size ) == false )
             return false;
-        outBytes = *it->second;
+        const uint8* pBegin = it->second->data() + range._offset;
+        outBytes.assign( pBegin, pBegin + size );
         return true;
     }
 
@@ -144,15 +140,9 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle MemoryContentFileSource::readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle MemoryContentFileSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
-        return io.readRange( open( path ), 0, AsyncFileIOSubsystem::kWholeFile, priority, onComplete );
-    }
-
-    AsyncReadHandle MemoryContentFileSource::readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                                             const AsyncReadCompleteDelegate& onComplete ) const
-    {
-        return io.readRange( open( path ), offset, size, priority, onComplete ); // 메모리 핸들의 구간 복사
+        return io.read( open( path ), range, priority, onComplete ); // 메모리 핸들의 구간 복사
     }
 } // namespace sw
 

@@ -11,9 +11,9 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/UserSettings/Model/UserSettingsViewModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Input/InputGlyphStyle.h"
@@ -29,6 +29,7 @@ namespace sw::editor
     {
         struct UserSettingsPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 125.0f, 28.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 스키마의 현지화 키(`text`)가 가리키는 이름입니다. 키가 없는 항목은 id 를 그대로 보인다(게임 옵션 메뉴와 같은 규칙 — `OptionsMenuScreen`). */
             static const utf8* resolveText( const string& textKey, const hashed_string& id ) { return textKey.empty() ? id.c_str() : LocalizedText::find( textKey, textKey.c_str() ); }
             static const utf8* resolveText( const string& textKey, const string& value ) { return textKey.empty() ? value.c_str() : LocalizedText::find( textKey, textKey.c_str() ); }
@@ -52,16 +53,12 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorUserSettingsPending, "Editor.UserSettingsPending", "1 while user settings hold pending values that Apply or Revert has not settled",
                          &UserSettingsPanelInternal::readPending, Simulation );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 125.0f, 28.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     UserSettingsPanel::UserSettingsPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
-        , _selectedCategory{ 0 }
+        : EditorPanel( EditorPanelOpenState::Closed, UserSettingsPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        , _selectedCategory{}
         , _lastRejectedCount{ 0 }
     {
+        _selectedCategory.select( 0 ); // 탭을 그리기 전에도 첫 범주다
     }
 
     void UserSettingsPanel::drawContent()
@@ -91,7 +88,7 @@ namespace sw::editor
             EditorSelfTestMarks::recordFormat( "userSettings.tab.%#", category._id.c_str() );
             if ( tab.isOpen() == false )
                 continue;
-            _selectedCategory = categoryIndex;
+            _selectedCategory.select( static_cast<int32>( categoryIndex ) );
             userSettings.collectSettings( category._id, listDef );
             if ( const EditorTableScope table = EditorWidgets::beginTable( "##UserSettingsTable", {
                                                                                                       { "Setting", ImGuiTableColumnFlags_WidthFixed, 240.0f },
@@ -125,8 +122,8 @@ namespace sw::editor
 
             ImGui::SameLine();
             const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory < static_cast<uint32>( listCategory.size() ) )
-                userSettings.resetCategoryToDefaults( listCategory[_selectedCategory]._id );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetTab" ) } ) && _selectedCategory.isIn( listCategory.size() ) )
+                userSettings.resetCategoryToDefaults( listCategory[static_cast<size_t>( _selectedCategory.get() )]._id );
             EditorSelfTestMarks::record( "userSettings.resetTab" );
 
             if ( userSettings.isRestartRequired() )

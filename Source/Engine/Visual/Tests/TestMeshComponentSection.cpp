@@ -31,7 +31,7 @@ SW_TEST_CASE( MeshComponentSectionTest, SectionWaitsForTheAssignedMesh )
                                                                                              "</entities>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "section.scene.xml" ), sceneXML ).has_value() );
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( domain.makeDiskPath( "section.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "section.scene.xml" ) ) );
     Scene scene{ "Section" };
     SW_REQUIRE_TRUE( scene.instantiate( doc ) );
     GameObjectManager& objects = *scene.getObjectManager();

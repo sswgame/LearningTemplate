@@ -32,8 +32,8 @@ namespace sw
 
         const TypeInfo* getTypeInfo() const override;
 
-        /** @brief 이 단계의 위젯 묶음만 보이게 합니다. */
-        void setPhase( JRPGGamePhase phase );
+        /** @brief 이 단계의 위젯 묶음만 보이게 합니다. 판이 끝났으면(@p result 가 `Ongoing` 이 아니면) 결과 묶음만 보입니다. */
+        void setPhase( JRPGGamePhase phase, MatchResult result );
         /** @brief 명령을 받는 멤버(걷는 동안은 맨 앞 멤버)의 이름(현지화 키) · HP · MP 입니다. */
         void setMember( string_view name, int32 hp, int32 maxHP, int32 mp );
         /** @brief 고른 적의 이름(현지화 키)과 HP 입니다. */

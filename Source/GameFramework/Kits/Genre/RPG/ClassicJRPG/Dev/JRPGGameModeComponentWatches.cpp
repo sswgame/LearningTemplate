@@ -21,6 +21,7 @@
 namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( jrpgPhase, "JRPG.Phase", "JRPGGamePhase name of the JRPG game", JRPGGameModeComponent, &JRPGGameModeComponent::getPhase, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( jrpgResult, "JRPG.Result", "MatchResult name of the JRPG game", JRPGGameModeComponent, &JRPGGameModeComponent::getMatchResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( jrpgCommandMember, "JRPG.CommandMember", "Party member whose battle command is awaited (-1 = none)", JRPGGameModeComponent,
                                 &JRPGGameModeComponent::getCommandMember, Simulation );
     SW_AUTOMATION_GETTER_WATCH( jrpgEnemies, "JRPG.EnemiesAlive", "Living enemies of the current battle (0 outside a battle)", JRPGGameModeComponent, &JRPGGameModeComponent::getEnemiesAlive, Simulation );

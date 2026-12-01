@@ -26,6 +26,7 @@ import re
 from dataclasses import dataclass
 from typing import Mapping
 
+from common.paths import is_test_path
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames
@@ -95,7 +96,7 @@ def classify_place(relative: str, line: str, in_call: bool = False) -> str:
     """
     if ".gen." in relative or "/Generated/" in relative or ".generated." in relative:
         return "generated"
-    if "/Tests/" in relative:
+    if is_test_path(relative):
         return "test"
     if REFLECTION_META.search(line) is not None:
         return "reflection-meta"

@@ -122,9 +122,9 @@ namespace sw
         }
         _store.bindStore( &store );
         _settings = settings;
-        _sweepJob.setPeriod( settings._pScheduler == nullptr ? settings._sweepIntervalMs : 0 ); // 예약 테이블이 있으면 회차가 부른다
-        _campaignJob.setPeriod( settings._campaignRefreshMs );
-        _notificationJob.setPeriod( settings._notificationIntervalMs ); // 0 이면 알림을 보내지 않는다
+        _sweepJob.setPeriod( Duration::fromMilliseconds( settings._pScheduler == nullptr ? settings._sweepIntervalMs : 0 ) ); // 예약 테이블이 있으면 회차가 부른다
+        _campaignJob.setPeriod( Duration::fromMilliseconds( settings._campaignRefreshMs ) );
+        _notificationJob.setPeriod( Duration::fromMilliseconds( settings._notificationIntervalMs ) ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.bind( settings._pPresence );
         initializeCalls( settings._pMetricRegistry, "mailbox" );
         if ( settings._pMetricRegistry != nullptr )
@@ -140,9 +140,9 @@ namespace sw
         if ( settings._pScheduler != nullptr )
         {
             ScheduleDef schedule;
-            schedule._jobID      = kSweepJobID;
-            schedule._kind       = ScheduleKind::Interval;
-            schedule._intervalMs = settings._sweepIntervalMs;
+            schedule._jobID    = kSweepJobID;
+            schedule._kind     = ScheduleKind::Interval;
+            schedule._interval = Duration::fromMilliseconds( settings._sweepIntervalMs );
             if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &MailboxService::onScheduledRun, this ) ) == false )
             {
                 SW_LOG_ERROR_ID( "MailboxService.MailboxServiceSweepJobCould", "MailboxService: the sweep job could not be scheduled (sweepIntervalMs %# must be at least a minute)", settings._sweepIntervalMs );

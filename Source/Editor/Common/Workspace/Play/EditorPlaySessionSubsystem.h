@@ -155,7 +155,7 @@ namespace sw::editor
      * @details 예전에는 막기와 풀기가 짝 맞춘 두 함수라 아무 데서나(UI 프레임에서도) 부를 수 있었고 풀기를 빠뜨릴 수 있었다. 이제 막기는 게임 스레드 열쇠를 받아서만 생기고,
      *          풀기는 이 객체만 한다 — 짝이 형식으로 맞는다(언리얼 `FScopedTransaction` 처럼 쥔 동안만 효력).
      */
-    class EditorSceneEditHold final
+    class SW_EDITOR_API EditorSceneEditHold final
     {
     public:
         EditorSceneEditHold() = default;
@@ -257,7 +257,7 @@ namespace sw::editor
         [[nodiscard]] static EditorSceneEditHold holdSceneEdits( const EditorPlaySessionWriteKey& key );
         /** @brief 씬 편집을 막고 있는 작업이 있으면 true 입니다. */
         static bool areSceneEditsHeld();
-        /** @brief 막는 동안 씬이 바뀌었음을 셉니다(`EditorWorkspaceSubsystem::markSceneDirty` 가 부른다 — 편집 허용 답을 묻지 않은 경로다). */
+        /** @brief 막는 동안 씬이 바뀌었음을 셉니다(`EditorWorkspaceSubsystem::markSceneUnsaved` 가 부른다 — 편집 허용 답을 묻지 않은 경로다). */
         static void recordSceneEditWhileHeld();
         /** @brief 막는 동안 바뀐 횟수입니다(세션 동안 늘기만 한다). 막는 작업은 시작할 때 값과 비교해 바뀌면 멈춘다. */
         static uint32 getHeldSceneEditCount();

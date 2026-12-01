@@ -32,8 +32,8 @@ namespace sw::editor
     private:
         friend struct DialogueGraphEditModel;  // 대화 그래프 명령이 고친 뒤 알린다
         friend struct AnimationGraphEditModel; // 애니메이션 그래프 명령이 고친 뒤 알린다
-        /** @brief 문서를 고쳤음을 @p label(명령이 정한 되돌리기 이름)로 알립니다. */
-        void recordDocumentEdit( string_view label ) const;
+        /** @brief 문서 패널의 편집 알림 창구입니다. 명령이 `edit` · `notifyEdited` 에 자기가 정한 되돌리기 이름을 넘겨 알린다. */
+        const DocumentEditRecorder& getEditRecorder() const;
 
     private:
         const DocumentEditRecorder* _pRecorder;

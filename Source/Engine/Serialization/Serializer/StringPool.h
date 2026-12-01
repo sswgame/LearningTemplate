@@ -49,17 +49,20 @@ namespace sw
         /** @brief 동적 문자열을 비우고 Predefined 만 있는 상태로 되돌립니다. */
         void clear();
 
-        /** @brief 동적으로 등록된 문자열 표만 Archive 에 기록합니다(Predefined 는 적지 않습니다). */
-        void saveToArchive( Archive& outArchive ) const;
+        /**
+         * @brief 동적으로 등록된 문자열 표만 Archive 에 기록합니다(Predefined 는 적지 않습니다).
+         * @details 쓰기 · 읽기 입구는 `save` · `load` 하나이고 대상(아카이브 · 바이트 버퍼)은 오버로드가 가른다(`ObjectStateSerializer::save` 와 같은 꼴).
+         */
+        void save( Archive& outArchive ) const;
 
         /** @brief Archive 에서 동적 문자열 표를 읽어 풀을 채웁니다. */
-        [[nodiscard]] bool loadFromArchive( Archive& inArchive );
+        [[nodiscard]] bool load( Archive& inArchive );
 
-        /** @brief 동적으로 등록된 문자열 표만 바이트 벡터에 기록합니다. */
-        void saveToBinaryBuffer( vector<uint8>& outBytes ) const;
+        /** @brief 동적으로 등록된 문자열 표만 바이트 벡터 끝에 기록합니다. */
+        void save( vector<uint8>& outBytes ) const;
 
-        /** @brief 바이너리 버퍼에서 동적 문자열 표를 읽어 옵니다. */
-        [[nodiscard]] bool loadFromBinaryBuffer( const uint8* pData, size_t dataSize, size_t& inoutOffset );
+        /** @brief 바이트 버퍼의 @p inoutOffset 부터 동적 문자열 표를 읽고, 읽은 만큼 @p inoutOffset 을 옮깁니다. */
+        [[nodiscard]] bool load( const uint8* pData, size_t dataSize, size_t& inoutOffset );
 
     private:
         void initializePredefined();

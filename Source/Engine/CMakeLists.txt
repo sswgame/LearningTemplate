@@ -41,7 +41,7 @@ list(REMOVE_ITEM ENGINE_SOURCES ${list_rhi_backend_source})
 foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	get_property(rhi_backend_active GLOBAL PROPERTY SW_MODULE_${SW_RHI_BACKEND_${rhi_backend_name}_MODULE}_ACTIVE)
 	if(NOT rhi_backend_active)
-		sw_remove_excluded_sources(ENGINE_SOURCES "/Source/Engine/Graphics/RHI/Tests/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
+		sw_remove_excluded_sources(ENGINE_SOURCES "/(Source/Engine/Graphics/RHI/Tests|Test/Unit/Engine/Graphics/RHI)/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
 	endif()
 endforeach()
 
@@ -82,6 +82,7 @@ set(list_engine_layer_source "")
 foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
 	# 이 구성이 짓는 것(ENGINE_SOURCES — 짓지 않는 폴더 · RHI 백엔드 · Jolt 를 뺀 것)만 남긴다.
 	list(TRANSFORM SW_ENGINE_LAYER_${layer}_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/" OUTPUT_VARIABLE list_layer_source)
+	sw_normalize_source_paths(list_layer_source)
 	set(list_layer_excluded ${list_layer_source})
 	list(REMOVE_ITEM list_layer_excluded ${ENGINE_SOURCES})
 	if(list_layer_excluded)
@@ -105,6 +106,7 @@ sw_find_engine_compression_libraries(list_engine_compression_lib)
 # ------------------------------------------------------------------------------
 add_library(Engine ${core_lib_type} ${ENGINE_SOURCES})
 sw_apply_target_layer_guard(Engine engine) # 타깃 경계 — Engine 은 GameFramework · Editor · 호스트를 보지 못한다. 층 부분 · Jolt 오브젝트는 이 include 자리를 복사한다
+sw_allow_dev_headers(engine ${ENGINE_SOURCES} ${list_engine_layer_source}) # 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · `Tests/` 소스만 본다(층 부분도 이 디렉터리다)
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
 # 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
@@ -122,6 +124,8 @@ sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.cpp"
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.inl"
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.xxx"
+	"${CMAKE_SOURCE_DIR}/Source/EngineDev/*.h" # 쿠킹 변환 표 · 수면 굽기는 EngineDev 에 있다
+	"${CMAKE_SOURCE_DIR}/Source/EngineDev/*.cpp"
 	"${CMAKE_SOURCE_DIR}/Source/DevTools/Cook/*.h" # 쿠커는 DevTools 에 있다 — 지문은 소스 글만 읽는다
 	"${CMAKE_SOURCE_DIR}/Source/DevTools/Cook/*.cpp"
 )

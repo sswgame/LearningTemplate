@@ -53,6 +53,25 @@ def normalize_path(path_string: PathLike) -> str:
     return Path(path_string).as_posix()
 
 
+UNIT_TEST_ROOT = "Test/Unit/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Source/Engine/Audio/Tests/X.cpp` → `Test/Unit/Engine/Audio/X.cpp`)
+
+
+def is_test_path(path_string: PathLike) -> bool:
+    """저장소 기준 경로가 테스트 소스인지. `Test/` 아래 전부와, 옮기기 전 자리인 `Tests/` 폴더 안이다.
+    CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h)와 같은 자리를 본다."""
+    text = normalize_path(path_string)
+    return text.startswith("Test/") or "/Tests/" in f"/{text}"
+
+
+def find_module_path(path_string: PathLike) -> str | None:
+    """저장소 기준 경로의 모듈 경로(`Engine/Audio/…`). `Source/` 아래면 그 뒤, `Test/Unit/` 아래면 그 뒤다. 둘 다 아니면 None."""
+    text = normalize_path(path_string)
+    for root in ("Source/", UNIT_TEST_ROOT):
+        if text.startswith(root):
+            return text[len(root):]
+    return None
+
+
 def expand_path_template(template: str, extras: dict[str, str] | None = None) -> str:
     """
     경로 템플릿 내의 예약된 변수(${sourceDir}, ${ProjectRoot})와

@@ -156,12 +156,12 @@ namespace sw
                         context.addError( "TileSet.Invalid", "<%#> frames must be cell numbers", node.getName() );
                         return false;
                     }
-                    return node.readOptionalAttributeInRange( "fps", 0.0f, MathUtil::kMaxFloat, outVisual._framesPerSecond, context );
+                    return node.readAttributeInRange( "fps", Requirement::Optional, 0.0f, MathUtil::kMaxFloat, outVisual._framesPerSecond, context );
                 }
                 if ( node.findAttribute( "cell" ) != nullptr )
                 {
-                    const optional<int32> cell = node.readRequiredAttribute<int32>( "cell", context );
-                    if ( cell.has_value() == false )
+                    optional<int32> cell;
+                    if ( node.readAttribute( "cell", Requirement::Required, cell, context ) == false )
                         return false;
                     outVisual._listFrameCell.push_back( *cell );
                     return true;
@@ -320,7 +320,7 @@ namespace sw
 
     TileSetRootParams::TileSetRootParams() = default;
 
-    string TileSetContent::saveToXMLText() const
+    string TileSetContent::saveToString() const
     {
         using Internal = TileSetAssetInternal;
         XMLDocument   doc;

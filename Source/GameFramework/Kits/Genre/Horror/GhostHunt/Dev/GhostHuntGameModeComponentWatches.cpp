@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    SW_AUTOMATION_GETTER_WATCH( ghostHuntResult, "GhostHunt.Result", "MatchResult name of the hunt", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getResult, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( ghostHuntResult, "GhostHunt.Result", "MatchResult name of the hunt", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getMatchResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( ghostHuntLitRooms, "GhostHunt.LitRooms", "Rooms whose light is on", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::countLitRooms, Simulation );
     SW_AUTOMATION_GETTER_WATCH( ghostHuntRemaining, "GhostHunt.Remaining", "Ghosts left in the current room", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getRemainingGhosts, Simulation );
     SW_AUTOMATION_GETTER_WATCH( ghostHuntCoins, "GhostHunt.Coins", "Coins collected", GhostHuntGameModeComponent, &GhostHuntGameModeComponent::getCoins, Simulation );

@@ -223,10 +223,9 @@ namespace sw
 
     void AssetIdentityRules::collectImportedSources( string_view outputID, vector<AssetImportedSource>& outListSource ) const
     {
-        const string lowered = PathText::normalizePath( outputID ).str();
-        string_view  fileName;
-        PathText::getFileNamePart( lowered, fileName );
-        const bool bFile = fileName.find( '.' ) != string_view::npos; // 폴더는 접미사를 보지 않는다
+        const string      lowered  = PathText::normalizePath( outputID ).str();
+        const string_view fileName = PathText::getFileNamePart( lowered );
+        const bool        bFile    = fileName.find( '.' ) != string_view::npos; // 폴더는 접미사를 보지 않는다
         for ( const AssetImportedFolder& imported : _listImportedFolder )
         {
             const bool bOutput = std::any_of( imported._listOutputSuffix.begin(), imported._listOutputSuffix.end(), [fileName]( const string& suffix )

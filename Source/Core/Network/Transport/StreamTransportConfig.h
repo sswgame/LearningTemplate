@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/SlotHandle.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -39,6 +40,13 @@ namespace sw
 
     SW_API const utf8* toString( StreamCloseReason reason );
 
+    /** @brief 연결을 누가 열었는지입니다(`IStreamHandler::onStreamOpened`). */
+    enum class StreamOpenOrigin : uint8
+    {
+        Connected = 0, ///< 이쪽이 `connect` 로 건 연결
+        Accepted       ///< 리슨 소켓이 받은 연결
+    };
+
     /** @brief 닫는 방식입니다. */
     enum class StreamCloseMode : uint8
     {
@@ -55,21 +63,21 @@ namespace sw
         Closed                    ///< 없는 · 닫히는 연결
     };
 
-    /** @brief 스트림 전송 설정입니다. 시간은 초, 크기는 바이트입니다. */
+    /** @brief 스트림 전송 설정입니다. 크기는 바이트입니다. */
     struct StreamTransportConfig
     {
-        int32   _ioThreadCount{ 1 };                                                 ///< 0 = 전용 스레드 없음 — 부르는 쪽이 `pollIO` 를 돈다
-        int32   _maxConnections{ 1024 };                                             ///< 넘는 수락은 바로 닫는다
-        int32   _receiveChunkBytes{ 16 * 1024 };                                     ///< 읽기 한 번의 버퍼(연결마다 하나)
-        int32   _sendHighWatermarkBytes{ 256 * 1024 };                               ///< 줄이 이것을 넘으면 `QueuedAboveHighWatermark`
-        int32   _sendLowWatermarkBytes{ 64 * 1024 };                                 ///< 높은 물금을 넘었던 줄이 이 아래로 내려가면 `onStreamWritable`
-        int32   _maxQueuedSendBytes{ StreamLimit::kDefaultMaxQueuedSendBytes };      ///< 넘으면 `QueueFull`
-        int32   _maxHeldReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 읽기를 멈출 수 없는 전송(웹)이 멈춘 동안 들고 있는 바이트 상한 — 넘으면 닫는다
-        int32   _listenBacklog{ 512 };
-        float64 _idleTimeoutSeconds{ 60.0 }; ///< 0 = 끈다. 위 층의 핑 간격보다 길게
-        float64 _connectTimeoutSeconds{ 10.0 };
-        float64 _closeLingerSeconds{ 5.0 }; ///< 우아한 종료가 저쪽 FIN 을 기다리는 상한
-        uint8   _bTCPNoDelay{ SW_TRUE };    ///< TCP_NODELAY — 요청-응답은 지연 확인과 Nagle 이 겹치면 40 ms 씩 늦는다
+        int32    _ioThreadCount{ 1 };                                                 ///< 0 = 전용 스레드 없음 — 부르는 쪽이 `pollIO` 를 돈다
+        int32    _maxConnections{ 1024 };                                             ///< 넘는 수락은 바로 닫는다
+        int32    _receiveChunkBytes{ 16 * 1024 };                                     ///< 읽기 한 번의 버퍼(연결마다 하나)
+        int32    _sendHighWatermarkBytes{ 256 * 1024 };                               ///< 줄이 이것을 넘으면 `QueuedAboveHighWatermark`
+        int32    _sendLowWatermarkBytes{ 64 * 1024 };                                 ///< 높은 물금을 넘었던 줄이 이 아래로 내려가면 `onStreamWritable`
+        int32    _maxQueuedSendBytes{ StreamLimit::kDefaultMaxQueuedSendBytes };      ///< 넘으면 `QueueFull`
+        int32    _maxHeldReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 읽기를 멈출 수 없는 전송(웹)이 멈춘 동안 들고 있는 바이트 상한 — 넘으면 닫는다
+        int32    _listenBacklog{ 512 };
+        Duration _idleTimeoutSeconds{ Duration::fromSeconds( 60 ) }; ///< 0 = 끈다. 위 층의 핑 간격보다 길게
+        Duration _connectTimeoutSeconds{ Duration::fromSeconds( 10 ) };
+        Duration _closeLingerSeconds{ Duration::fromSeconds( 5 ) }; ///< 우아한 종료가 저쪽 FIN 을 기다리는 상한
+        uint8    _bTCPNoDelay{ SW_TRUE };                           ///< TCP_NODELAY — 요청-응답은 지연 확인과 Nagle 이 겹치면 40 ms 씩 늦는다
     };
 } // namespace sw
 

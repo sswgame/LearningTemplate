@@ -334,10 +334,10 @@ namespace sw
         failQueuedCalls( NetRequestStatus::ConnectionLost, OnlineError::kUnavailable ); // 공유 모드는 다시 연결하지 않는다
     }
 
-    void OnlineServiceClient::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void OnlineServiceClient::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
-        (void)bAccepted;
+        (void)origin;
         if ( handle != _connection )
             return;
         _state = OnlineClientState::Negotiating;
@@ -363,7 +363,7 @@ namespace sw
             return; // 다시 연결하지 않는다
         notifyServices( &OnlineClientService::onClientDisconnected );
         _state         = OnlineClientState::Disconnected;
-        _nextConnectMs = _nowMs + _backoff.takeDelay( Duration::fromMilliseconds( _settings._maxBackoffMs ) );
+        _nextConnectMs = _nowMs + _backoff.takeDelay( _settings._maxBackoff );
     }
 
     void OnlineServiceClient::sendHello()
@@ -525,7 +525,7 @@ namespace sw
             return false;
         if ( inoutCall._retryCount == 0 )
             inoutCall._retryBackoff = ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstRetryDelay ); // 클라이언트마다 지터 수열이 다르다
-        const MonotonicMilliseconds retryAtMs = _nowMs + inoutCall._retryBackoff.takeDelay( Duration::fromMilliseconds( _settings._maxBackoffMs ) );
+        const MonotonicMilliseconds retryAtMs = _nowMs + inoutCall._retryBackoff.takeDelay( _settings._maxBackoff );
         if ( retryAtMs >= inoutCall._deadlineMs )
             return false; // 시한 안에 다시 할 수 없다 — 받은 답으로 끝낸다
         ++inoutCall._retryCount;

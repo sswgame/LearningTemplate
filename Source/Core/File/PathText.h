@@ -25,28 +25,34 @@ namespace sw
     {
         /** @brief 전체 경로를 디렉터리와 파일 이름 뷰로 나눕니다(할당 없음). */
         static void splitPath( string_view fullPath, string_view& outDirectoryPath, string_view& outFileName );
-        /** @brief 경로에서 파일 이름만 반환합니다. */
-        static string getFileNamePart( string_view fullPath );
-        /** @brief 경로의 파일 이름 부분을 뷰로 돌려줍니다(할당 없음). */
-        static void getFileNamePart( string_view fullPath, string_view& outFileName );
-        /** @brief 경로에서 디렉터리만 반환합니다. 부모가 루트면 루트를 남기고(`/a` → `/`, `C:/a` → `C:/`), 루트 자신의 부모는 빈 글입니다. */
-        static string getDirectoryPart( string_view fullPath );
-        /** @brief 경로의 디렉터리 부분을 뷰로 돌려줍니다(할당 없음). */
-        static void getDirectoryPart( string_view fullPath, string_view& outDirectoryPath );
-        /** @brief 마지막 확장자(예: ".hlsl")를 점까지 포함해 반환합니다. 없으면 빈 문자열입니다. */
-        static string getExtension( string_view fileName );
-        /** @brief 마지막 확장자를 뷰로 돌려줍니다(할당 없음). */
-        static void getExtension( string_view fileName, string_view& outExtension );
+        // 아래 넷(파일 이름 · 디렉터리 · 확장자 · 확장자 뗀 이름)은 받은 글의 일부를 뷰로 돌려준다(할당 없음). 소유가 필요하면 부르는 쪽이 `string{ … }` 로 만든다.
+        // 언리얼 `FPathViews::GetCleanFilename` 처럼 뷰 하나로 두고, 글을 새로 만드는 `FPaths` 판은 두지 않는다. 임시 `string` 을 넘기면 그 문이 끝날 때 뷰가 끊기므로
+        // 그 오버로드(`TemporaryString`)를 지운다. 임시를 쓰려면 먼저 변수에 담는다.
+        template <typename T>
+        using TemporaryString = std::enable_if_t<std::is_same_v<T, string>, int32>;
+
+        /** @brief 경로의 파일 이름 부분입니다. */
+        [[nodiscard]] static string_view getFileNamePart( string_view fullPath );
+        template <typename T, TemporaryString<T> = 0>
+        static string_view getFileNamePart( T&& temporary ) = delete;
+        /** @brief 경로의 디렉터리 부분입니다. 부모가 루트면 루트를 남기고(`/a` → `/`, `C:/a` → `C:/`), 루트 자신의 부모는 빈 글입니다. */
+        [[nodiscard]] static string_view getDirectoryPart( string_view fullPath );
+        template <typename T, TemporaryString<T> = 0>
+        static string_view getDirectoryPart( T&& temporary ) = delete;
+        /** @brief 마지막 확장자(예: ".hlsl")를 점까지 포함한 부분입니다. 없으면 빈 글입니다. */
+        [[nodiscard]] static string_view getExtension( string_view fileName );
+        template <typename T, TemporaryString<T> = 0>
+        static string_view getExtension( T&& temporary ) = delete;
         /** @brief 경로가 지정한 확장자로 끝나는지 대소문자 구분 없이 확인합니다(앞의 '.' 는 생략해도 됩니다). ".modifiers.json" 같은 두 단계 접미사도 맞춥니다. */
         static bool hasExtension( string_view fileName, string_view extension );
         /** @brief 지정한 확장자 중 하나와 대소문자 구분 없이 일치하는지 확인합니다. */
         static bool hasAnyExtension( string_view fileName, std::initializer_list<string_view> listExtension );
         /** @brief 확장자를 바꿉니다. */
         static string replaceExtension( string_view fileName, string_view extension );
-        /** @brief 확장자를 뗍니다. */
-        static string removeExtension( string_view fileName );
-        /** @brief 확장자를 뗀 부분을 뷰로 돌려줍니다(할당 없음). */
-        static void removeExtension( string_view fileName, string_view& outFileName );
+        /** @brief 확장자를 뗀 앞부분입니다. */
+        [[nodiscard]] static string_view removeExtension( string_view fileName );
+        template <typename T, TemporaryString<T> = 0>
+        static string_view removeExtension( T&& temporary ) = delete;
         /**
          * @brief @p path 가 @p root 아래(경로 구간 경계 기준)에 있으면 그 아래 부분을 `/` 구분자로(원래 철자) 돌려주고 true 입니다. 루트 자신이거나 밖이면 false 입니다.
          * @details 글로만 비교합니다(파일 시스템을 보지 않고 `..` 를 만들지 않습니다). 대소문자는 이 OS 의 규칙입니다(Windows 무시 · POSIX 구별) — 부르는 쪽이 고르던 `bIgnoreCase` 는

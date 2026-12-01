@@ -42,13 +42,19 @@ class NewKitTest(unittest.TestCase):
                     self.assertIn(line[len(prefix):].rstrip('"'), self._files, relative)
 
     def test_code_uses_only_names_the_repository_has(self) -> None:
-        set_own = {"getEntry", "getEntries", "hasEntry", "validateEntries", "ReadsEntriesAndRejectsDuplicates"}
+        set_own = {"getEntry", "getEntries", "hasEntry", "validateEntries", "ReadsEntriesAndRejectsDuplicates", "applyPlayerDamage", "getPlayerHealthRatio"}
         self.assertEqual(find_problems(self._files, f"GameFramework/Kits/{GROUP}/ZzFishing", "ZzFishing", set_own), [])
 
     def test_skeleton_passes_the_naming_lint(self) -> None:
         self.assertEqual(find_naming_problems(self._files, f"{KIT_ROOT}/{GROUP}/ZzFishing", "ZzFishing"), [])
         bad = dict(self._files, **{"ZzFishingWatch.h": "struct LiveReloadWatch {};\n"})   # 음성 대조: 금지 구절을 넣으면 잡는다
         self.assertEqual(len(find_naming_problems(bad, f"{KIT_ROOT}/{GROUP}/ZzFishing", "ZzFishing")), 1)
+
+    def test_game_mode_uses_the_runtime_types(self) -> None:
+        game_mode = self._files["Component/ZzFishingGameModeComponent.cpp"]
+        for expected in ("endMatch( MatchResult::Lose )", "isHostileTeam(", "DepletingValue::take(", "DepletingValue::ratio("):
+            self.assertIn(expected, game_mode)
+        self.assertIn("public MatchGameModeComponent", self._files["Component/ZzFishingGameModeComponent.h"])
 
     def test_no_placeholder_is_left(self) -> None:
         for relative, text in self._files.items():

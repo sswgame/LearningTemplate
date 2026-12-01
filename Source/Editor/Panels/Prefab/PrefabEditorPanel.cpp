@@ -7,8 +7,8 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
 
@@ -20,6 +20,7 @@ namespace sw::editor
     {
         struct PrefabEditorPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 75.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 문서를 열 때 카메라가 겨누는 반지름(미터)입니다 — 프리팹 크기를 모르므로 원점 주변 고정값이다. */
             static constexpr float32 kFrameRadius = 2.0f;
             /// @brief 뷰포트의 최소 한 변(96 DPI 기준 픽셀)입니다.
@@ -34,13 +35,8 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( PrefabEditorPanel, PrefabEditorPanel::kPanelID, EditorPanelCategory::Tool, 1410 );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 75.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     PrefabEditorPanel::PrefabEditorPanel()
-        : EditorPreviewPanel{ PrefabEditorViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus, kInitialSize }
+        : EditorPreviewPanel{ PrefabEditorViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus, PrefabEditorPanelInternal::kInitialSize }
         , _viewModel{}
         , _viewState{}
         , _gizmo{}
@@ -69,13 +65,9 @@ namespace sw::editor
         _viewModel.resetForNewScene();
     }
 
-    ToolAssetLoadResult PrefabEditorPanel::loadDocument()
+    ToolAssetLoadResult PrefabEditorPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
-        if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
-        _viewModel.requestRebuild(); // 다시 읽으면 루트도 다시 스폰한다(`syncDocumentRoot`)
-        return ToolAssetLoadResult::Loaded;
+        return _viewModel.loadDocument( path ); // 읽으면 다음 그리기가 루트를 다시 스폰한다(`syncDocumentRoot`)
     }
 
     bool PrefabEditorPanel::rebuildDocumentRoot()
@@ -93,7 +85,7 @@ namespace sw::editor
     void PrefabEditorPanel::syncDocumentRoot()
     {
         const bool bDocumentReady = getLoadedAssetPath().empty() == false && isDocumentLoadFailed() == false && isDocumentLoaded();
-        if ( bDocumentReady == false || _viewModel.needsRebuild( getLoadedAssetPath() ) == false )
+        if ( bDocumentReady == false || _viewModel.needsRebuild() == false )
             return;
         (void)rebuildDocumentRoot(); // 실패는 상태 줄에 남는다 — 같은 경로로 프레임마다 다시 스폰하지 않게 모델이 스폰한 경로를 이미 채웠다
     }

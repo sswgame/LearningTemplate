@@ -59,7 +59,7 @@ namespace
             SW_REQUIRE_TRUE( _database.finishLoad( &_catalog ) );
         }
 
-        void loadSection( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromXMLText( pXML, "test" ) ); }
+        void loadSection( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }
 
         static void writeHash( BitWriter& writer, const utf8* pName ) { writer.writeUint32( pName == nullptr ? 0u : static_cast<uint32>( hashed_string( pName ).getHash() ) ); }
 

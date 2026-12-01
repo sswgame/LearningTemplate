@@ -10,6 +10,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 
 namespace sw
 {
@@ -45,10 +46,8 @@ namespace sw
         void setCost( int32 cost );
         /** @brief 뽑을 더미 장수입니다. */
         void setDrawCount( int32 drawCount );
-        /** @brief 승리 표시를 보이거나 숨깁니다. */
-        void setWonShown( bool bShown );
-        /** @brief 패배 표시를 보이거나 숨깁니다. */
-        void setLostShown( bool bShown );
+        /** @brief 판 결과입니다. Win 이면 승리 표시, Lose 이면 패배 표시를 보이고 나머지는 둘 다 숨깁니다. */
+        void setResult( MatchResult result );
 
         int32            getPlayerHP() const { return _playerHP; }
         int32            getPlayerBlock() const { return _playerBlock; }

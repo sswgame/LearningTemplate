@@ -8,10 +8,11 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Physics/PhysicsSettings.h"
 
@@ -21,8 +22,15 @@ namespace sw::editor
 
     class DocumentEditRecorder;
 
-    /** @class CollisionResponseEditModel @brief 파일 머리말 참고. */
-    class CollisionResponseEditModel
+    /** @brief 읽은 물리 설정 원문과 그것을 읽은 표입니다(`CollisionResponseEditModel::readDocument` 가 채운다). */
+    struct CollisionResponseDocument
+    {
+        string          _text{};
+        PhysicsSettings _physicsSettings{};
+    };
+
+    /** @class CollisionResponseEditModel @brief 파일 머리말 참고. 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없으면 `Missing`(빈 표), 물리 설정으로 틀리면 `Malformed`(열린 표 그대로)이다. */
+    class CollisionResponseEditModel : public EditorDocumentModel<CollisionResponseDocument>
     {
     public:
         CollisionResponseEditModel();
@@ -30,9 +38,7 @@ namespace sw::editor
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다. */
         void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
 
-        /** @brief 디스크 파일 @p diskPath 를 읽습니다. 없으면 `Missing`, 읽었지만 물리 설정으로 틀리면 `Malformed` 입니다(저장은 기반이 막는다). */
-        ToolAssetLoadResult loadDocument( const DiskPath& diskPath );
-        /** @brief 원문 @p text 를 문서로 둡니다(테스트 · 읽기). 물리 설정으로 읽히면 true 입니다. */
+        /** @brief 원문 @p text 를 문서로 둡니다(테스트). 물리 설정으로 읽히면 true 이고, 아니면 열린 문서 그대로입니다. */
         [[nodiscard]] bool loadText( string_view text );
         /** @brief 원문을 디스크 파일 @p diskPath 에 씁니다. 실패하면 상태 줄에 까닭을 두고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& diskPath );
@@ -43,7 +49,6 @@ namespace sw::editor
 
         const PhysicsSettings& getPhysicsSettings() const { return _physicsSettings; }
         const string&          getText() const { return _text; }
-        const string&          getStatus() const { return _status; }
 
         /** @brief 프로필 @p profileIndex 가 채널 @p channelIndex 에 주는 응답입니다(적지 않았으면 채널 기본). */
         CollisionResponse getResponse( uint32 profileIndex, uint32 channelIndex ) const;
@@ -63,13 +68,16 @@ namespace sw::editor
         [[nodiscard]] static bool parseResponse( string_view text, CollisionResponse& outResponse );
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, CollisionResponseDocument&& staged, ToolAssetLoadResult result ) noexcept override;
+        /** @brief 원문 @p text 를 물리 설정으로 읽습니다. 읽지 못하면 까닭(상태 줄 글)이 오류입니다. */
+        [[nodiscard]] static expected<CollisionResponseDocument> parseText( string text );
         /** @brief 원문 @p text 가 물리 설정으로 읽히면 원문과 표를 바꾸고 true 입니다. 아니면 그대로 두고 상태 줄에 까닭을 둡니다. */
         [[nodiscard]] bool acceptText( string text );
 
     private:
         string                      _text;
         PhysicsSettings             _physicsSettings;
-        string                      _status;
         const DocumentEditRecorder* _pEditRecorder{ nullptr };
     };
 } // namespace sw::editor

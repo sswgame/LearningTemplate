@@ -7,9 +7,9 @@
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/Localization/LocalizedText.h"
@@ -116,12 +116,12 @@ namespace sw::editor
             static bool drawSelectedKeyProperties( EditorCurveEditorState& state )
             {
                 FloatCurve& curve = state._working;
-                if ( state._selectedKey >= curve._listKey.size() )
+                if ( state.getSelectedKey() >= curve._listKey.size() )
                 {
                     ImGui::TextDisabled( "%s", SW_LOCKEY( "EdCommon", "CurveEditorHint" ) );
                     return false;
                 }
-                FloatCurveKey& key       = curve._listKey[state._selectedKey];
+                FloatCurveKey& key       = curve._listKey[state.getSelectedKey()];
                 bool           bFinished = false;
                 const float32  width     = 110.0f * EditorThemeUtil::getDPIScale();
                 // 이름을 필드 앞에 둔다(ImGui 기본은 필드 뒤라 "0.000 Time 0.240 Value" 처럼 이름과 값이 어긋나 읽힌다).
@@ -133,7 +133,7 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "CurveKeyTime" ) );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                 {
-                    key._time = EditorCurveView::clampKeyTime( curve, state._selectedKey, key._time );
+                    key._time = EditorCurveView::clampKeyTime( curve, state.getSelectedKey(), key._time );
                     bFinished = true;
                 }
                 ImGui::SameLine();
@@ -188,8 +188,8 @@ namespace sw::editor
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "DeleteKey" ) } ) )
                     {
                         curve._listKey.erase( curve._listKey.begin() + static_cast<ptrdiff_t>( state._menuKey ) );
-                        state._selectedKey = constant::invalid_index::kUint32;
-                        bEdited            = true;
+                        state.selectKey( constant::invalid_index::kUint32 );
+                        bEdited = true;
                     }
                     for ( int32 modeIndex = 0; modeIndex < kInterpolationCount && bEdited == false; ++modeIndex )
                     {
@@ -228,8 +228,8 @@ namespace sw::editor
                 {
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "AddKey" ) } ) )
                     {
-                        state._selectedKey = curve.addKey( state._menuTime, state._menuValue );
-                        bEdited            = true;
+                        state.selectKey( curve.addKey( state._menuTime, state._menuValue ) );
+                        bEdited = true;
                     }
                     EditorSelfTestMarks::recordFormat( "%#.menu.addKey", pMarkScope );
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "FitView" ), false, nullptr, EditorButtonShortcut::ofText( "F" ) } ) )
@@ -255,9 +255,9 @@ namespace sw::editor
                     state._drag       = EditorCurveDrag::None;
                     state._bDragMoved = false;
                     // 고른 Cubic 키의 접선 손잡이가 먼저다(키 점과 겹치지 않는 위치).
-                    if ( state._selectedKey < curve._listKey.size() && curve._listKey[state._selectedKey]._interpolation == CurveInterpolation::Cubic )
+                    if ( state.getSelectedKey() < curve._listKey.size() && curve._listKey[state.getSelectedKey()]._interpolation == CurveInterpolation::Cubic )
                     {
-                        const FloatCurveKey& key = curve._listKey[state._selectedKey];
+                        const FloatCurveKey& key = curve._listKey[state.getSelectedKey()];
                         if ( float2::getDistance( view.computeTangentHandle( key, true, handleLength ), mouse ) <= pickRadius )
                             state._drag = EditorCurveDrag::LeaveTangent;
                         else if ( float2::getDistance( view.computeTangentHandle( key, false, handleLength ), mouse ) <= pickRadius )
@@ -265,8 +265,8 @@ namespace sw::editor
                     }
                     if ( state._drag == EditorCurveDrag::None )
                     {
-                        state._selectedKey = view.findKeyAt( curve, mouse, pickRadius );
-                        if ( state._selectedKey != constant::invalid_index::kUint32 )
+                        state.selectKey( view.findKeyAt( curve, mouse, pickRadius ) );
+                        if ( state.getSelectedKey() != constant::invalid_index::kUint32 )
                             state._drag = EditorCurveDrag::Key;
                     }
                 }
@@ -288,26 +288,26 @@ namespace sw::editor
                 const bool bMoving = bActive && ( pointer._delta._x != 0.0f || pointer._delta._y != 0.0f );
                 if ( bMoving && state._drag == EditorCurveDrag::Pan )
                     view.pan( pointer._delta );
-                const bool bDraggingSelectedKey = bMoving && state._drag == EditorCurveDrag::Key && state._selectedKey < curve._listKey.size();
+                const bool bDraggingSelectedKey = bMoving && state._drag == EditorCurveDrag::Key && state.getSelectedKey() < curve._listKey.size();
                 if ( bDraggingSelectedKey )
                 {
-                    FloatCurveKey& key = curve._listKey[state._selectedKey];
+                    FloatCurveKey& key = curve._listKey[state.getSelectedKey()];
                     float32        time{ 0.0f };
                     float32        value{ 0.0f };
                     view.toCurve( mouse, time, value );
                     if ( pointer.hasModifier( ModifierKey::Ctrl ) == false )
-                        key._time = EditorCurveView::clampKeyTime( curve, state._selectedKey, time ); // Ctrl = 값만
+                        key._time = EditorCurveView::clampKeyTime( curve, state.getSelectedKey(), time ); // Ctrl = 값만
                     if ( pointer.hasModifier( ModifierKey::Shift ) == false )
                         key._value = value; // Shift = 시간만
                     curve.sortAndComputeAutoTangents();
                     state._bDragMoved = true;
                 }
                 const bool bTangentDrag             = state._drag == EditorCurveDrag::LeaveTangent || state._drag == EditorCurveDrag::ArriveTangent;
-                const bool bDraggingSelectedTangent = bMoving && bTangentDrag && state._selectedKey < curve._listKey.size();
+                const bool bDraggingSelectedTangent = bMoving && bTangentDrag && state.getSelectedKey() < curve._listKey.size();
                 if ( bDraggingSelectedTangent )
                 {
                     // 두 접선을 함께 움직인다(매끈한 키 — 언리얼 User 접선). 손으로 정했으니 자동 접선은 끈다.
-                    FloatCurveKey& key   = curve._listKey[state._selectedKey];
+                    FloatCurveKey& key   = curve._listKey[state.getSelectedKey()];
                     const float32  slope = view.computeTangentFromHandle( key, mouse );
                     key._arriveTangent   = slope;
                     key._leaveTangent    = slope;
@@ -390,7 +390,7 @@ namespace sw::editor
         {
             const FloatCurveKey& key       = state._working._listKey[index];
             const float2         center    = view.toScreen( key._time, key._value );
-            const bool           bSelected = index == state._selectedKey;
+            const bool           bSelected = index == state.getSelectedKey();
             if ( bSelected && key._interpolation == CurveInterpolation::Cubic )
             {
                 for ( const bool bLeave : { false, true } )

@@ -227,7 +227,11 @@ namespace sw
         Count
     };
 
-    /** @brief 전투에서 일어난 일입니다. `_bEnemyActor` 가 true 면 `_actor` 는 적 인덱스이고, 아니면 멤버 인덱스입니다(대상도 반대편입니다). */
+    // 전투의 두 편은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리).
+    static constexpr int32 kJRPGPartyTeam = 0;
+    static constexpr int32 kJRPGEnemyTeam = 1;
+
+    /** @brief 전투에서 일어난 일입니다. `_actorTeam` 이 `kJRPGEnemyTeam` 이면 `_actor` 는 적 인덱스이고, 아니면 멤버 인덱스입니다(대상은 반대편입니다). */
     struct JRPGBattleEvent
     {
         using Kind = JRPGBattleEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `JRPGBattleEventKind` 이다
@@ -236,7 +240,7 @@ namespace sw
         optional<int32> _target{}; ///< 없으면 대상이 없는 일
         int32           _value{ 0 };
         Kind            _kind{ Kind::Attack };
-        bool            _bEnemyActor{ false };
+        int32           _actorTeam{ kJRPGPartyTeam };
     };
 } // namespace sw
 
@@ -300,7 +304,7 @@ namespace sw
         int64                      getRewardGold() const { return _rewardGold; }
 
     private:
-        void pushEvent( JRPGBattleEvent::Kind kind, bool bEnemyActor, optional<int32> actor, optional<int32> target, int32 value = 0, const hashed_string& id = hashed_string{} );
+        void pushEvent( JRPGBattleEvent::Kind kind, int32 actorTeam, optional<int32> actor, optional<int32> target, int32 value = 0, const hashed_string& id = hashed_string{} );
         /** @brief 시작한 전투가 끝나지 않았고 표들이 파티와 맞는지입니다. 실패한 `start`, `start` 없는 전투, 시작 뒤 달라진 파티를 진행하지 않습니다(빈 적 목록이 승리가 되고, 멤버 인덱스가 표를 넘는다). */
         [[nodiscard]] bool isInProgress() const;
         /** @brief 읽은 적 하나가 카탈로그의 정의 안에 있는지입니다. */

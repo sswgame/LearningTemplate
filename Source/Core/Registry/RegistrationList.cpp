@@ -204,6 +204,11 @@ namespace sw
         return listLine;
     }
 
+    void reportDevRegistrationMissing( const utf8* pSlotName )
+    {
+        reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
+    }
+
     void reportRegistrationRejected( RegistrationResult result, const utf8* pWhat, string_view name )
     {
         reportRegistrationRejected( result, pWhat, name, nullptr );

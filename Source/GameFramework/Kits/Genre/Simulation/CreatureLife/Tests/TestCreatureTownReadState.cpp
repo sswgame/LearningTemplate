@@ -2,7 +2,9 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -13,7 +15,7 @@
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
 
 // CreatureTownReadStateTest — 생물 마을 상태 바이트의 신뢰 경계: 없는 종 · 서식지 · 집, 겹친 항목, 서로 맞지 않는 입주, 범위 밖 값을 거절하고 마을을 그대로 둔다.
-// 꾸민 바이트는 `writeState` 의 형식을 그대로 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
+// 꾸민 바이트의 리플렉션 칸(생물 · 집 · 부탁 · 번호)은 마을 하나의 칸을 바꿔 코덱으로 쓰고, 격자 · 서식지 손 본문만 `writeState` 형식을 손으로 적는다. 칸마다 맞는 값을 기본으로 두고 한 칸씩 망가뜨린다.
 
 namespace
 {
@@ -84,41 +86,16 @@ namespace
                     written << tileIndex;
                 }
             }
-            // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다(머리 + 선언 순서)
-            sw::StateIO::writeReflectedHeader<sw::CreatureTown>( written );
-            written << static_cast<uint32>( _listCreature.size() );
-            for ( const sw::TownCreature& creature : _listCreature )
-            {
-                sw::StateIO::writeName( written, creature._speciesID );
-                written << static_cast<uint32>( creature._listAbilityUse.size() );
-                for ( const int32 useCount : creature._listAbilityUse )
-                {
-                    written << useCount;
-                }
-                written << creature._habitat;
-                written << creature._house;
-                written << creature._lastTalkDay;
-                written << creature._lastGiftDay;
-                written << creature._arrivalDay;
-            }
-            written << static_cast<uint32>( _listHouse.size() );
-            for ( const sw::CreatureHouse& house : _listHouse )
-            {
-                written << static_cast<uint32>( house._listResident.size() );
-                for ( const sw::hashed_string& resident : house._listResident )
-                {
-                    sw::StateIO::writeName( written, resident );
-                }
-                sw::StateIO::writeInt2( written, house._tile );
-                written << house._capacity;
-            }
-            written << static_cast<uint32>( _listOpenRequest.size() );
-            for ( const sw::hashed_string& questID : _listOpenRequest )
-            {
-                sw::StateIO::writeName( written, questID );
-            }
-            written << _nextHabitatID;
-            written << _lastAttractKey;
+            // 생물 · 집 · 열린 부탁 · 다음 서식지 번호 · 마지막 방문 굴림은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 구조체 배치를 베끼지 않게 마을 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
+            sw::CreatureTown          reflected;
+            const sw::TypeInfo* const pType                                                                      = sw::CreatureTown::StaticType();
+            *pType->findProperty( "_listCreature" )->getValuePtr<sw::vector<sw::TownCreature>>( &reflected )     = _listCreature;
+            *pType->findProperty( "_listHouse" )->getValuePtr<sw::vector<sw::CreatureHouse>>( &reflected )       = _listHouse;
+            *pType->findProperty( "_listOpenRequest" )->getValuePtr<sw::vector<sw::hashed_string>>( &reflected ) = _listOpenRequest;
+            *pType->findProperty( "_nextHabitatID" )->getValuePtr<uint32>( &reflected )                          = _nextHabitatID;
+            *pType->findProperty( "_lastAttractKey" )->getValuePtr<int32>( &reflected )                          = _lastAttractKey;
+            sw::StateIO io( written );
+            io.reflected( reflected );
             sw::Archive reading( written.getData(), written.getSize() );
             return inoutTown.readState( reading );
         }

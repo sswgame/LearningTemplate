@@ -10,13 +10,13 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/Priority.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
-#include "Engine/Asset/StreamingSourcePriority.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Foundation/IRenderTargetDeclarationSink.h"
 #include "Engine/Foundation/RHIDescriptorIndex.h"
@@ -55,14 +55,14 @@ namespace sw
      */
     struct TextureStreamingDemand
     {
-        float32                 _screenSize{ 0.0f };                          ///< 가장 큰 뷰의 화면 크기 × UV 밀도(`TextureStreamingSubsystem`) — 클수록 위쪽 밉을 먼저
-        StreamingSourcePriority _priority{ StreamingSourcePriority::Lowest }; ///< 그 메시 자리를 덮는 스트리밍 소스 중 가장 급한 것(`SceneStreamingSubsystem::computePriorityAt`)
+        float32  _screenSize{ 0.0f };           ///< 가장 큰 뷰의 화면 크기 × UV 밀도(`TextureStreamingSubsystem`) — 클수록 위쪽 밉을 먼저
+        Priority _priority{ Priority::Lowest }; ///< 그 메시 자리를 덮는 스트리밍 소스 중 가장 급한 것(`SceneStreamingSubsystem::computePriorityAt`)
 
         /** @brief 같은 텍스처를 여럿이 알리면 큰 화면 크기와 급한 우선순위를 남깁니다. */
         void merge( const TextureStreamingDemand& other )
         {
             _screenSize = _screenSize > other._screenSize ? _screenSize : other._screenSize;
-            _priority   = other._priority < _priority ? other._priority : _priority;
+            _priority   = other._priority > _priority ? other._priority : _priority;
         }
     };
 
@@ -183,7 +183,7 @@ namespace sw
          *          새 GPU 텍스처로 바꿔 끼우고 SRV 번호는 그대로 다시 묶는다(R-6 — 머티리얼은 다시 받지 않는다). 옛 텍스처는 게임 스레드가 해제한다(`releaseRetiredTextures`).
          *          그 사이 놓인 텍스처 · 다른 디바이스의 텍스처는 건너뛴다(다시 업로드할 때 밉 전부가 올라간다).
          *          풀 예산(`TextureStreamingBudget::_poolBytes`)을 넘는 승급은 내지 않는다 — 그 텍스처부터 줄에 남아 아래쪽 밉 그대로다(예약은 `TextureStreamingPool`).
-         *          줄은 밉 요청(`TextureMipRequest`)만 든다(MR-2): 꺼낼 때 그 밉 구간을 IO 스레드가 범위로 읽고(`AssetIO::readBinaryAssetRangeAsync`), 다 읽은 것을 다음 호출이
+         *          줄은 밉 요청(`TextureMipRequest`)만 든다(MR-2): 꺼낼 때 그 밉 구간을 IO 스레드가 범위로 읽고(`AssetIO::readBinaryAssetAsync`), 다 읽은 것을 다음 호출이
          *          제출한다. 읽는 중 · 제출 대기 바이트의 합은 `TextureStreamingBudget::_maxBytesInFlight` 아래다. 읽는 사이 마지막 참조가 놓인 텍스처는 올리지 않고 버린다.
          *          내리기(R6-6): 알린 화면 크기를 필요한 밉으로 바꿔 항목에 적고, 풀 예산을 넘으면 `TextureStreamingPolicy` 가 고른 텍스처를 작은 밉 사슬로 다시 만들어 같은 SRV 번호에
          *          다시 묶는다(읽기 · 제출은 올리기와 같은 줄). 내린 텍스처가 다시 보이고 예산이 남으면 필요한 밉까지 다시 올린다.
@@ -195,7 +195,7 @@ namespace sw
          * @brief 이번 프레임 텍스처 @p listRelativePath 의 스트리밍 요구(화면 크기 · 스트리밍 우선순위)를 알립니다(게임 스레드). 화면 크기가 0 이하면 알리지 않습니다.
          * @details 텍스처 밉 요청 우선순위다(계획 PreloadAndLOD P10 — 언리얼 텍스처 스트리머의 wanted mip · 보이는 것부터). 같은 프레임에 여러 번 부르면 합친다(`TextureStreamingDemand::merge`).
          *          `updateStreaming` 이 위쪽 밉을 기다리는 줄을 우선순위가 급한 것 → 화면 크기의 내림차순(알리지 않은 것은 `Lowest` · 0, 같으면 먼저 읽힌 순)으로 정렬해 쓰고 알림을 비운다 — 한 프레임 안의 값이다.
-         *          우선순위는 밉 구간 읽기의 IO 우선순위도 정한다(`toAsyncIOPriority` — 셀 내용 읽기와 같은 큐 · 같은 규칙).
+         *          우선순위는 그대로 밉 구간 읽기의 IO 우선순위다(셀 내용 읽기와 같은 큐 · 같은 규칙).
          */
         void recordStreamingDemand( const vector<string>& listRelativePath, const TextureStreamingDemand& demand );
         /** @brief 밉 스트리밍 줄의 사본입니다(게임 스레드 · 개발 도구 — 잠금 하나 동안 복사한다). */

@@ -59,7 +59,7 @@ namespace sw
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 파일을 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
         [[nodiscard]] expected<void> loadFromFile( const DiskPath& absolutePath );
-        string                       saveToXMLText() const;
+        string                       saveToString() const;
         [[nodiscard]] bool           saveToFile( const AbsolutePath& absPath ) const;
 
         const SourceTextEntry* findEntry( string_view key ) const;
@@ -162,7 +162,7 @@ namespace sw
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 파일을 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
         [[nodiscard]] expected<void> loadFromFile( const DiskPath& absolutePath );
-        string                       saveToXMLText() const;
+        string                       saveToString() const;
         [[nodiscard]] bool           saveToFile( const AbsolutePath& absPath ) const;
 
         const TranslationEntry* findEntry( string_view key ) const;

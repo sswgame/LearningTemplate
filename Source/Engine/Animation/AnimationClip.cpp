@@ -96,7 +96,7 @@ namespace sw
         , _duration{ 0.0f }
         , _rootMotionTrack{ constant::invalid_index::kInt32 }
         , _codecID{ AnimationCodecID::Raw }
-        , _bLoop{ SW_TRUE }
+        , _loopMode{ LoopMode::Loop }
     {
     }
 
@@ -249,7 +249,7 @@ namespace sw
         outBytes.clear();
         AnimationClipInternal::Writer writer{ outBytes };
         kFormat.write( outBytes );
-        writer.writeUint( _bLoop == SW_TRUE ? AnimationClipInternal::kFlagLoop : 0u );
+        writer.writeUint( _loopMode == LoopMode::Loop ? AnimationClipInternal::kFlagLoop : 0u );
         writer.writeFloat( _duration );
         writer.writeString( _name.c_str() );
         writer.writeUint( static_cast<uint32>( _listTrackName.size() ) );
@@ -289,7 +289,7 @@ namespace sw
             if ( kFormat.read( reader, sourceLabel ) == false )
                 return false;
             const uint32 flags = reader.readUint32();
-            staged._bLoop      = ( flags & AnimationClipInternal::kFlagLoop ) != 0 ? SW_TRUE : SW_FALSE;
+            staged._loopMode   = ( flags & AnimationClipInternal::kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
             staged._duration   = reader.readFloat32();
             staged._name       = AnimationClipInternal::readName( reader );
             // 실패는 끈적하다 — 아래 끝의 `isFullyRead` 가 한 번에 본다.
@@ -351,7 +351,7 @@ namespace sw
     {
         const string_view path = assetID.view();
         vector<uint8>     bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
         {
             SW_LOG_ERROR_ID( "AnimationClip.AnimationClipCouldNot", "Animation clip '%#' could not be read", path );
             return false;

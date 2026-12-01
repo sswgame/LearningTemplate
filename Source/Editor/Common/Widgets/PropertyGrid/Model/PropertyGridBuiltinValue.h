@@ -13,6 +13,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Editor/Common/EditorExports.h"
+
 #include "Engine/Reflection/ReflectedValue.h"
 
 namespace sw
@@ -49,7 +51,7 @@ namespace sw::editor
         Tag,       ///< TagID. Enter 로 확정한다
         Packed,    ///< 저장 전용 압축 타입(half, unorm, snorm, RGB10A2 …). `PackedValueTraits` 의 성분 실수로 편집하고 `fromFloats` 로 다시 담는다. 값은 양자화 한 칸 안에서 되돌려진다
         Direction, ///< OctahedralNormal. 방향 xyz 로 편집하고 바뀐 때만 다시 인코딩한다(저장된 좌표 u, v 를 매 프레임 다시 담지 않는다)
-        Duration,  ///< Duration. 초(실수)로 드래그한다. 칸 이름의 단위와 상관없이 한 단위로 보여 준다(언리얼 `FTimespan` 인스펙터와 같은 자리)
+        Duration,  ///< Duration. 프로퍼티는 칸 단위(…Ms 면 밀리초)의 수로 드래그하고 범위 · 슬라이더 메타를 따른다. 칸 이름이 없는 CallInEditor 인자는 초로 드래그한다
         TimePoint, ///< 시각(`UnixMilliseconds` 등). 틱 수 정수로 드래그한다(단위는 형식이 든다)
     };
 
@@ -87,7 +89,7 @@ namespace sw::editor
     struct PropertyGridMethodArgSlot;
 
     /** @brief 내장 값 타입 하나의 테이블 항목입니다. 항목 순서는 `ReflectBuiltins.xxx` 의 순서입니다. */
-    struct PropertyGridBuiltinValue
+    struct SW_EDITOR_API PropertyGridBuiltinValue
     {
         const utf8* _pTypeName; ///< 정규 이름(`ReflectBuiltins.xxx` 의 첫 항목). 리플렉션이 기록하는 인자와 반환 타입 이름과 같다
         /** @brief 그 C++ 타입의 기본값입니다. CallInEditor 인자 입력란의 첫 값이며, 생성된 호출기가 `args.get<T>` 로 그대로 꺼냅니다. */

@@ -136,7 +136,7 @@ namespace sw::editor
             return false;
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( EditorSessionPolicy::needsUnsavedPrompt( workspace.isSceneDirty() ) )
+        if ( EditorSessionPolicy::needsUnsavedPrompt( workspace.isSceneUnsaved() ) )
         {
             workspace.setPendingSceneAction( EditorPendingSceneAction::Load, path );
             return true;
@@ -150,7 +150,7 @@ namespace sw::editor
             return false;
 
         EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( EditorSessionPolicy::needsUnsavedPrompt( workspace.isSceneDirty() ) )
+        if ( EditorSessionPolicy::needsUnsavedPrompt( workspace.isSceneUnsaved() ) )
         {
             workspace.setPendingSceneAction( EditorPendingSceneAction::New );
             return true;
@@ -188,7 +188,7 @@ namespace sw::editor
                 notifications.push( { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationKind::Error } );
                 return;
             }
-            if ( ws.isSceneDirty() )
+            if ( ws.isSceneUnsaved() )
             {
                 Scene* pScene = editor::getActiveScene();
                 if ( pScene != nullptr && pScene->getSourcePath().empty() == false )
@@ -209,7 +209,7 @@ namespace sw::editor
 
         if ( EditorSessionPolicy::shouldClearDirtyWithoutSave( choice ) )
         {
-            ws.clearSceneDirty();
+            ws.markSceneSaved();
             editor::getSubsystem<IEditorPanelSubsystem>().discardAllDirtyDocuments();
         }
 
@@ -234,7 +234,7 @@ namespace sw::editor
         if ( workspace.getPendingSceneAction() != EditorPendingSceneAction::None )
             return false;
 
-        const bool   bSceneDirty = workspace.isSceneDirty();
+        const bool   bSceneDirty = workspace.isSceneUnsaved();
         const uint32 dirtyDocs   = editor::getSubsystem<IEditorPanelSubsystem>().countDirtyDocuments();
         if ( EditorSessionPolicy::needsQuitPrompt( bSceneDirty, dirtyDocs ) == false )
             return true;
@@ -281,7 +281,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorSceneFileCommands.SaveSceneSceneManagerCould", "Save Scene: SceneSubsystem could not save '%#'", target );
             return false;
         }
-        editor::getSubsystem<EditorWorkspaceSubsystem>().clearSceneDirty();
+        editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneSaved();
         editor::getSubsystem<EditorWorkspaceSubsystem>().captureSceneDiskBaseline();
         // 정상 저장한 씬의 자동 저장 사본은 지운다 — 남겨 두면 다음 비정상 종료 뒤 이미 저장한 일을 복구하라고 묻는다
         const Scene* pSavedScene = editor::getActiveScene();

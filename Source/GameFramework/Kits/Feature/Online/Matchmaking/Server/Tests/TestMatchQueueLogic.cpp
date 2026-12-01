@@ -44,7 +44,7 @@ namespace
             mode._modeID           = string( modeID );
             mode._teamCount        = 2;
             mode._teamSize         = teamSize;
-            mode._maxWaitMs        = kMaxWait;
+            mode._maxWaitMs        = Duration::fromMilliseconds( kMaxWait );
             mode._matchTimeLimitMs = kMatchTimeLimit;
             mode._ratingStat       = string( ratingStat );
             return mode;
@@ -1371,7 +1371,7 @@ SW_TEST_CASE( MatchQueueLogicTest, SingleSeatServerTakesOneMatchAtATime )
 
     // 앞사람이 들어왔다 — 부하가 자리를 채운다(예약은 확정되어 빠진다).
     world._game._registration.setLoad( 1 );
-    world._game._registration.confirmSeats( 1, 30000 );
+    world._game._registration.confirmSeats( 1, Duration::fromSeconds( 30 ) );
     world._game._registration.update( UnixMilliseconds{ kNowMs + 2 } );
     SW_EXPECT_TRUE( world._server.join( kBob, kNowMs + 3, "solo" )._result == MatchmakingResult::Ok );
     for ( int64 nowMs = kNowMs + 3000; nowMs <= kNowMs + 9000; nowMs += 3000 )

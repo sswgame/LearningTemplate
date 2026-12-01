@@ -40,7 +40,7 @@ namespace sw
         struct OnlineServerRuntimeInternal
         {
             /** @brief 원격 설정을 저장소에서 다시 읽는 간격입니다. 바꾼 서버는 버스로 바로 알리므로, 이것은 버스를 놓친 서버의 늦은 따라잡기다. */
-            static constexpr int64 kRemoteConfigReloadMs = 60000;
+            static constexpr Duration kRemoteConfigReload = Duration::fromSeconds( 60 );
 
             static bool isMemoryDriver( string_view driver ) { return driver == OnlineServerStoreConfig::kMemoryDriverName; }
 
@@ -84,12 +84,12 @@ namespace sw
             static vector<ServiceTTLRule> makeTTLRules( const OnlineServerConfig& config )
             {
                 vector<ServiceTTLRule> listRule;
-                addBaseRule( listRule, ServiceAuditLog::makeTTLRule( config._auditRetention.getExpireAfterMs() ), config._auditRetention );
-                addBaseRule( listRule, Ledger::makeJournalTTLRule( config._ledgerRetention.getExpireAfterMs() ), config._ledgerRetention ); // 지우는 분개의 공급 합을 이월에 남긴다
-                addBaseRule( listRule, ServiceReportStore::makeClosedTTLRule( config._closedReportTTL.getExpireAfterMs() ), config._closedReportTTL );
+                addBaseRule( listRule, ServiceAuditLog::makeTTLRule( config._auditRetention.getExpireAfter() ), config._auditRetention );
+                addBaseRule( listRule, Ledger::makeJournalTTLRule( config._ledgerRetention.getExpireAfter() ), config._ledgerRetention ); // 지우는 분개의 공급 합을 이월에 남긴다
+                addBaseRule( listRule, ServiceReportStore::makeClosedTTLRule( config._closedReportTTL.getExpireAfter() ), config._closedReportTTL );
                 // 우편 자체는 우편함 만료 정리가 지운다. 보낸 기록은 멱등 창이라 따로 둔다
-                addBaseRule( listRule, ServiceMail::makeSentTTLRule( config._mailSentTTL.getExpireAfterMs() ), config._mailSentTTL );
-                addBaseRule( listRule, ServiceScheduler::makeRunTTLRule( config._scheduleRunTTL.getExpireAfterMs() ), config._scheduleRunTTL );
+                addBaseRule( listRule, ServiceMail::makeSentTTLRule( config._mailSentTTL.getExpireAfter() ), config._mailSentTTL );
+                addBaseRule( listRule, ServiceScheduler::makeRunTTLRule( config._scheduleRunTTL.getExpireAfter() ), config._scheduleRunTTL );
                 return listRule;
             }
 
@@ -287,9 +287,9 @@ namespace sw
             if ( parts._store != nullptr )
             {
                 // 맡은 쓰기(접속자의 마지막 저장 포함)가 저장소에 닿은 뒤 멈춘다 — `shutdown` 은 돌지 못한 일을 닫힌 연결로 끝내 쓰기를 잃는다.
-                if ( parts._store->drain( Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( ServiceStore::kStopDrainMilliseconds ) ) ) == false )
+                if ( parts._store->drain( Deadline::after( SystemMonotonicClock::get(), ServiceStore::kStopDrain ) ) == false )
                     SW_LOG_ERROR_ID( "OnlineServerRuntime.StoreDrainTimedOut", "Online services are stopping with %# store job(s) unfinished after %# ms - their writes are lost", parts._store->getPendingCount(),
-                                     ServiceStore::kStopDrainMilliseconds );
+                                     ServiceStore::kStopDrain.toMilliseconds() );
                 parts._store->shutdown();
                 (void)parts._store->pollCompletions(); // 남은 완료가 로그인 서비스 같은 로직을 부른다 — 키트 shutdown 전에
             }
@@ -385,10 +385,10 @@ namespace sw
             {
                 listRule.push_back( std::move( rule ) );
             }
-            const int64 rolloutMs = static_cast<int64>( parts._config._ttlBackfillRolloutHours ) * constant::time::kSecondsPerHour * constant::time::kMillisecondsPerSecond;
+            const Duration rollout = Duration::fromSeconds( static_cast<int64>( parts._config._ttlBackfillRolloutHours ) * constant::time::kSecondsPerHour );
             for ( ServiceTTLRule& rule : listRule )
             {
-                rule._backfillRolloutMs = rolloutMs; // 배포 창은 서버 전체에 하나다 - 옛 판 서버가 내려가는 시간은 표와 상관없다
+                rule._backfillRollout = rollout; // 배포 창은 서버 전체에 하나다 - 옛 판 서버가 내려가는 시간은 표와 상관없다
             }
             parts._context._listTTLRule.clear();
             if ( parts._ttlMonitor.initialize( *parts._store, parts._scheduler, std::move( listRule ), parts._config._ttlSweepMinuteOfDay ) == false )
@@ -485,9 +485,9 @@ namespace sw
         parts._bus            = make_unique<CacheServerBus>( nullptr, serverID ); // 라우터는 호스트가 연 뒤에 묶는다
         parts._busFront       = make_unique<ServerBus>( *parts._bus );
         parts._scheduler.initialize( *parts._store, serverID );
-        parts._scheduler.setRunTTLMs( parts._config._scheduleRunTTL.getExpireAfterMs() ); // 키트가 구간 작업을 등록하기 전이다 // 보존 쓸기는 키트가 규칙을 올린 뒤 `initialize` 가 등록한다
+        parts._scheduler.setRunTTL( parts._config._scheduleRunTTL.getExpireAfter() ); // 키트가 구간 작업을 등록하기 전이다 // 보존 쓸기는 키트가 규칙을 올린 뒤 `initialize` 가 등록한다
         parts._remoteConfig.requestReload( *parts._store );
-        parts._nextRemoteConfigReloadMs = nowMs + Internal::kRemoteConfigReloadMs;
+        parts._nextRemoteConfigReloadMs = nowMs + Internal::kRemoteConfigReload;
 
         OnlineServerKitContext& context = parts._context;
         context._pHost                  = &parts._host;
@@ -734,13 +734,13 @@ namespace sw
             parts._registration.setCapacity( parts._context._serverDescriptor._capacity );
             parts._registration.setLoad( load );
             if ( load > parts._reportedLoad ) // 들어온 만큼 예약을 확정한다 — 부하와 예약을 두 번 세지 않게(누가 예약한 좌석인지는 가리지 않는다: 늘어난 부하는 예약된 사람이 먼저다)
-                parts._registration.confirmSeats( load - parts._reportedLoad, static_cast<int64>( parts._config._seatReservationSeconds ) * constant::time::kMillisecondsPerSecond );
+                parts._registration.confirmSeats( load - parts._reportedLoad, Duration::fromSeconds( parts._config._seatReservationSeconds ) );
             parts._reportedLoad = load;
             parts._registration.update( nowMs );
         }
         if ( nowMs >= parts._nextRemoteConfigReloadMs )
         {
-            parts._nextRemoteConfigReloadMs = nowMs + OnlineServerRuntimeInternal::kRemoteConfigReloadMs;
+            parts._nextRemoteConfigReloadMs = nowMs + OnlineServerRuntimeInternal::kRemoteConfigReload;
             parts._remoteConfig.requestReload( *parts._store );
         }
     }

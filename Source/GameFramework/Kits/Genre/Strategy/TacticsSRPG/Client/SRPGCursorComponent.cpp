@@ -96,7 +96,7 @@ namespace sw
             // 첫 아군 유닛 칸에서 시작한다(디렉터는 아군을 먼저 놓는다).
             for ( const SRPGUnit& unit : director.getField().getUnits() )
             {
-                if ( unit._team == SRPGTeam::Player )
+                if ( unit._team == kSRPGPlayerTeam )
                 {
                     _cursor = unit._cell;
                     break;
@@ -143,7 +143,7 @@ namespace sw
             if ( unit._bAlive == SW_FALSE )
                 continue;
             const bool   bSelected = static_cast<int32>( index ) == director.getSelectedUnit();
-            const float4 color     = unit._team == SRPGTeam::Player ? ( bSelected ? _selectedColor : _playerColor ) : _enemyColor;
+            const float4 color     = unit._team == kSRPGPlayerTeam ? ( bSelected ? _selectedColor : _playerColor ) : _enemyColor;
             (void)_unitViews.show( manager, _spherePrefab, AbsolutePosition{ float3( static_cast<float32>( unit._cell._x ), _unitHeight, static_cast<float32>( unit._cell._y ) ) }, unitScale, 0.0f, color );
         }
         _unitViews.end( manager );

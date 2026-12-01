@@ -11,6 +11,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/PassKey.h"
 #include "Core/Foundation/StdHeaders.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -110,19 +111,27 @@ namespace sw
                 ( pEvents->*pEvent ).broadcast( info );
         }
 
-        /** @brief @p target 에 겹침 진입(@p bBegin 참) 또는 이탈을 냅니다. 물리와 테스트가 부른다(겹침 칸은 듣는 쪽만 친구로 좁혔다). */
+        /** @brief @p target 에 겹침 진입(@p bBegin 참) 또는 이탈을 냅니다. 물리와 테스트가 부른다(겹침 칸을 듣는 쪽은 `OverlapListenKey` 로 좁혔다). */
         static void broadcastOverlap( const GameObject& target, bool bBegin, const OverlapInfo& info )
         {
             broadcast( target, bBegin ? &GameObjectEvents::_overlapBegin : &GameObjectEvents::_overlapEnd, info );
         }
 
-    private:
-        // 겹침은 아래 친구만 듣는다. 게임플레이 볼륨은 진입 거름(상대 트리거 · 태그 · 한 번 · 나타남 · 판정 자리)을 한 벌 가진 `TriggerComponent` 를 잇는다.
-        // 컴포넌트마다 구독을 열어 두었을 때 볼륨마다 같은 거름을 다시 적었다. 언리얼 · Godot 도 신호는 하나고 거름은 트리거 볼륨(`Area3D`) 쪽에 있다.
-        // 어느 볼륨이 듣는지는 GameFramework 의 접근 형식이 정한다(엔진 헤더가 위 층 형식 이름을 모르게).
-        friend struct GameFrameworkOverlapAccess;   ///< 활성자 볼륨 바탕 · 점유 카운터(`GameFrameworkOverlapAccess.h`)
-        friend struct OverlapRecorderTestComponent; ///< 물리 트리거 계약 테스트(`TestTriggerOverlapContract.cpp`)
+        /**
+         * @brief 겹침 칸을 듣는 열쇠입니다. 게임플레이 볼륨은 진입 거름(상대 트리거 · 태그 · 한 번 · 나타남 · 판정 자리)을 한 벌 가진 `TriggerComponent` 를 잇는다.
+         * @details 컴포넌트마다 구독을 열어 두면 볼륨마다 같은 거름을 다시 적게 된다. 언리얼 · Godot 도 신호는 하나고 거름은 트리거 볼륨(`Area3D`) 쪽에 있다.
+         *          어느 볼륨이 듣는지는 `KeyIssuer<OverlapListenKey>` 를 물려받은 위 층 접근 형식(`GameFrameworkOverlapAccess`)과 테스트가 정한다.
+         */
+        class OverlapListenKey : public PassKey
+        {
+            friend class KeyIssuer<OverlapListenKey>;
+            OverlapListenKey() {} // NOLINT(modernize-use-equals-default) — `= default` 면 C++17 집합체라 `{}` 가 private 를 비켜 간다
+        };
+        using OverlapEvent = MulticastDelegate<void( const OverlapInfo& )> GameObjectEvents::*;
+        /** @brief 겹침 진입(@p bBegin 참) 또는 이탈 칸입니다. `listen` 에 넘긴다. */
+        static OverlapEvent getOverlapEvent( const OverlapListenKey&, bool bBegin ) { return bBegin ? &GameObjectEvents::_overlapBegin : &GameObjectEvents::_overlapEnd; }
 
+    private:
         /**
          * @brief 이 오브젝트의 콜라이더가 다른 오브젝트의 콜라이더와 겹치기 시작했다(언리얼 `OnActorBeginOverlap`, 유니티 `OnTriggerEnter`). `ScenePhysicsSubsystem` 가 낸다.
          * @details 틱과 트랜스폼 적용 뒤에 게임 스레드에서 온다. 한 프레임 안에서는 이탈이 먼저, 진입이 다음이다. 트리거 안에서 생긴 것은 다음 물리 스텝에 진입하고,

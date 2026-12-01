@@ -12,7 +12,7 @@ namespace
     class StateOnlyConnection final : public StreamConnectionState
     {
     public:
-        void             open( StreamConnectionPhase phase ) { openStateLocked( NetAddress{}, false, phase, StreamTransportConfig{} ); }
+        void             open( StreamConnectionPhase phase ) { openStateLocked( NetAddress{}, phase, StreamTransportConfig{} ); }
         void             closeSocket( StreamCloseReason reason ) { markClosedLocked( reason ); }
         StreamSendQueue& getSendQueue() { return _sendQueue; }
     };

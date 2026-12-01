@@ -74,11 +74,9 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, CommitsOnlyTheEditedProperty )
     ReflectedXMLDocument document;
     SW_REQUIRE_TRUE( document.load( *VFXEffectDef::StaticType(), Internal::kEffect, "test" ).has_value() );
     SW_REQUIRE_TRUE( document.isEditable() );
-    SW_EXPECT_FALSE( document.isDirty() );
 
     Internal::getEffect( document )._listEmitter[0]._maxParticles = 32;
     SW_EXPECT_TRUE( Internal::commit( document, 0, "_maxParticles" ) );
-    SW_EXPECT_TRUE( document.isDirty() );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_maxParticles=\"32\"", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "<!-- 불꽃 -->", TextCase::IgnoreCase ) );
     SW_EXPECT_TRUE( StringUtil::contains( document.getText(), "_velocityMin=\"0, -0.04, 0.01\"", TextCase::IgnoreCase ) ); // 고치지 않은 칸은 손 배치 그대로
@@ -108,7 +106,6 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, FailedLoadKeepsThePreviousDocument )
     SW_EXPECT_FALSE( document.load( *VFXEffectDef::StaticType(), "<VFXEffectDef", "broken" ).has_value() );
     SW_EXPECT_TRUE( document.isEditable() );
     SW_EXPECT_TRUE( document.getText() == before );
-    SW_EXPECT_FALSE( document.isDirty() );
 }
 
 /** @brief [ReflectedXMLDocumentTest] 복사한 원소는 겹치지 않는 이름을 받고, 빼면 사라지며, 앞 원문을 적용하면(되돌리기) 인스턴스까지 돌아온다 */
@@ -127,7 +124,7 @@ SW_TEST_CASE( ReflectedXMLDocumentTest, DuplicateRemoveAndUndoText )
     SW_EXPECT_FALSE( document.removeItem( Internal::kList, 9 ) );
 
     document.applyText( Internal::kEffect );
-    SW_EXPECT_FALSE( document.isDirty() );
+    SW_EXPECT_TRUE( string_view{ document.getText() } == string_view{ Internal::kEffect } );
     SW_EXPECT_EQUAL( size_t{ 2 }, Internal::getEffect( document )._listEmitter.size() );
 }
 

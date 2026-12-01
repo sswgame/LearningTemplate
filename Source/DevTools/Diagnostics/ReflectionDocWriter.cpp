@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Reflection/DataValidator.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
@@ -111,8 +112,6 @@ namespace sw
                     appendFlag( text, "RuntimeState" );
                 if ( meta._bInterp == SW_TRUE )
                     appendFlag( text, "Interp" );
-                if ( meta._validate.empty() == false )
-                    appendFlag( text, "Validate=%#", meta._validate.c_str() );
                 if ( meta._bAssetPath == SW_TRUE )
                 {
                     if ( meta._assetType.empty() )
@@ -176,8 +175,11 @@ namespace sw
             out.appendFormat( "- 분류: %#\n", typeEditor._category );
         if ( typeEditor._tooltip.empty() == false )
             out.appendFormat( "- 설명: %#\n", ReflectionDocWriterInternal::escapeCell( typeEditor._tooltip ) );
-        if ( type._pValidate != nullptr )
-            out.append( "- 타입 검증 함수가 있다(에디터 데이터 검증)\n" );
+        for ( const DataValidator* pValidator : DataValidator::getEntries().getItems() )
+        {
+            if ( pValidator->_pFindType() == &type )
+                out.appendFormat( "- 데이터 검증: `%#`(에디터 데이터 검증)\n", pValidator->_pName );
+        }
         if ( type._pReadValidate != nullptr )
             out.append( "- 읽기 검사 함수가 있다(배포에서도 읽은 값을 거절한다)\n" );
 

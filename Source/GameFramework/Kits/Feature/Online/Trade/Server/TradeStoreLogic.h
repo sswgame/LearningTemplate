@@ -65,7 +65,7 @@ namespace sw
         static const ServiceIndexTable&                      getSessionExpiryTable(); ///< "trade_session_expiry"
 
         /** @brief 닫힌 거래 레코드의 TTL 규칙입니다(TTL 색인 규칙). 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다. */
-        static ServiceTTLRule makeTTLRule( int64 expireAfterMs );
+        static ServiceTTLRule makeTTLRule( Duration expireAfter );
 
         /** @brief 거래를 엽니다(Invited). @p seed 로 거래 id 를 만들며 겹치면 다음 값을 씁니다. 양쪽 활성 링크는 "없어야 함" 조건이며, 닫혔거나 시한이 지난 이전 거래는 이때 정리합니다. */
         TradeServiceResult invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, TradeSnapshot& outSnapshot );

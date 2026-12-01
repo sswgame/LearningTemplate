@@ -18,6 +18,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -27,7 +28,6 @@
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"

@@ -36,6 +36,7 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/Model/EditorGraphEditSession.h"
 #include "Editor/Common/Widgets/EditorNodeGraph.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 
 namespace sw::editor
@@ -128,6 +129,7 @@ namespace sw::editor
         EditorGraphDocumentPanel( const EditorAssetType& kind, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy )
             : EditorGraphDocumentPanelBase{ kind, pNodeMoveEditLabel, bindModuleCopy }
             , _graph{}
+            , _documentLoader{ *this }
         {
             _nodeGraph.setCommentsEnabled( true ); // 이 문서 틀의 애셋은 주석 상자를 저장한다(`_listComment`)
         }
@@ -188,21 +190,6 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "EditorGraphDocumentPanel.GraphUndoSnapshotCould", "Graph undo snapshot could not be read - showing the default graph" );
 
             _graph = std::move( restored );
-            if ( _graph._listNode.empty() )
-                ensureDefaults();
-
-            _bGraphLayoutReady = SW_FALSE;
-            _nodeGraph.requestContentFit();
-        }
-
-        /**
-         * @brief 파일에서 읽은 그래프를 목록으로 받습니다. `loadDocument` 의 공통 절차입니다.
-         * @details 읽지 못한 파일이면 이전 문서의 그래프를 보관하지 않고 기본 그래프를 보여 주며 저장을 막는다. 읽지 못한 파일을 덮어쓰지 않기 위해서다.
-         *          레이아웃 동기화 플래그를 끄고 캔버스가 내용에 맞추게 한다. 미리보기 상태는 패널의 미리보기 모델이 정리한다.
-         */
-        void applyLoadedGraph( AssetType&& data, ToolAssetLoadResult result )
-        {
-            _graph = result == ToolAssetLoadResult::Loaded ? std::move( data ) : AssetType{};
             if ( _graph._listNode.empty() )
                 ensureDefaults();
 
@@ -315,6 +302,55 @@ namespace sw::editor
         }
 
     private:
+        /**
+         * @brief 문서 읽기를 `EditorDocumentModel` 의 두 단계에 잇는 연결입니다. 읽기는 패널의 const `readGraph`, 넘겨받기는 noexcept `applyLoadedGraph` 다.
+         * @details 패널이 그 기반까지 상속하면 다중 상속이라 멤버로 둔다. 읽지 못한 파일(`Malformed`)이면 넘겨받기를 부르지 않아 그래프 · 미리보기 · 고름이 그대로다.
+         */
+        class GraphDocumentLoader final : public EditorDocumentModel<AssetType>
+        {
+        public:
+            explicit GraphDocumentLoader( EditorGraphDocumentPanel& owner )
+                : _owner{ owner }
+            {
+            }
+
+        private:
+            ToolAssetLoadResult readDocument( string_view path, AssetType& outStaged, string& /*outStatus*/ ) const override
+            {
+                return static_cast<const EditorGraphDocumentPanel&>( _owner ).readGraph( path, outStaged );
+            }
+            void applyDocument( string_view path, AssetType&& staged, ToolAssetLoadResult /*result*/ ) noexcept override
+            {
+                _owner.applyLoadedGraph( path, std::move( staged ) );
+            }
+
+        private:
+            EditorGraphDocumentPanel& _owner;
+        };
+
+        /** @brief 문서 입구입니다. 두 단계의 차례는 `GraphDocumentLoader` 가 쥔다. */
+        ToolAssetLoadResult loadDocument( string_view path ) final { return _documentLoader.loadDocument( path ); }
+
+        /**
+         * @brief @p path 의 그래프를 @p outStaged 에 읽습니다. 열린 그래프는 볼 수만 있습니다.
+         * @return `Loaded` · `Missing`(없는 파일, @p outStaged 는 빈 그래프로 두고 기본 노드는 넘겨받기가 채운다) · `Malformed` 중 하나입니다.
+         */
+        virtual ToolAssetLoadResult readGraph( string_view path, AssetType& outStaged ) const = 0;
+        /** @brief 그래프를 넘겨받은 뒤 패널 상태(미리보기 · 고른 노드)를 새 문서에 맞춥니다. */
+        virtual void onGraphApplied( string_view path ) noexcept = 0;
+
+        /** @brief 읽은 그래프 @p staged 를 넘겨받습니다. 빈 그래프는 기본 노드로 시작하고, 캔버스는 레이아웃을 다시 맞춘다. */
+        void applyLoadedGraph( string_view path, AssetType&& staged ) noexcept
+        {
+            _graph = std::move( staged );
+            if ( _graph._listNode.empty() )
+                ensureDefaults();
+
+            _bGraphLayoutReady = SW_FALSE;
+            _nodeGraph.requestContentFit();
+            onGraphApplied( path );
+        }
+
         /** @brief 노드 @p listNodeID 와 그 노드끼리의 링크만 담은 애셋 조각입니다. */
         template <typename LinkNodesFn>
         AssetType copyGraphNodes( const vector<uint32>& listNodeID, LinkNodesFn&& linkNodes ) const
@@ -387,5 +423,8 @@ namespace sw::editor
 
     protected:
         AssetType _graph; /**< 편집 중인 애셋. 노드의 캔버스 위치는 cacheNodeLayout 이 담는다. */
+
+    private:
+        GraphDocumentLoader _documentLoader; /**< `loadDocument` 의 두 단계 차례. 이 패널을 가리키므로 패널보다 오래 살지 않는다. */
     };
 } // namespace sw::editor

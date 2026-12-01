@@ -143,7 +143,7 @@ namespace sw
             MaterialPSOKey       _key{};
             RHIPipelineStateDesc _desc{};
             uint64               _releaseFrame{ 0 };
-            TaskPriority         _priority{ TaskPriority::Low };
+            Priority             _priority{ Priority::Low };
         };
         vector<DelayedPSORequest>    _listDelayedPSORequest;
         IRHIDevice* const&           _pDevice;
@@ -373,7 +373,7 @@ namespace sw
                                 continue;
                             // 기본 변형은 급한 줄에 넣어 먼저 만든다(기동 때 대신 그릴 PSO) — 나머지는 낮은 줄이다.
                             const bool bBase = entry._bBaseVariant && bAppearanceDither == false;
-                            ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._hash, false, static_cast<RenderViewMode>( modeIndex ), MeshVertexFormat::Packed, bBase ? TaskPriority::High : TaskPriority::Low, bBase );
+                            ensureMaterialPSOVariant( passPSO, passType, &permutation, permutation._hash, false, static_cast<RenderViewMode>( modeIndex ), MeshVertexFormat::Packed, bBase ? Priority::High : Priority::Low, bBase );
                         }
                     } );
                 }
@@ -447,7 +447,7 @@ namespace sw
                 // 같은 키가 다른 머티리얼의 기본 변형일 수 있다(PSO 키는 셰이더 · define · 렌더 상태만 본다). 늦추면 그 키로 대신 그릴 배치가 빈다.
                 const bool bOwnBaseVariant = pRequestPermutation == nullptr || pRequestPermutation->_basePermutation == kInvalidShaderPermutation;
                 ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_hash : 0, bReverseCulling, viewMode,
-                                          request._vertexFormat, TaskPriority::High, bOwnBaseVariant );
+                                          request._vertexFormat, Priority::High, bOwnBaseVariant );
             }
         }
 
@@ -462,11 +462,11 @@ namespace sw
                 return;
             const GPUShaderPermutation* pBase = _gpuScene.findShaderPermutation( permutation._basePermutation );
             if ( pBase != nullptr && filter.shouldDraw( &pBase->_listDefine ) )
-                ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_hash, bReverseCulling, viewMode, vertexFormat, TaskPriority::High, true );
+                ensureMaterialPSOVariant( passPSO, passType, pBase, pBase->_hash, bReverseCulling, viewMode, vertexFormat, Priority::High, true );
         }
 
         void ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const GPUShaderPermutation* pPermutation,
-                                       uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, TaskPriority priority = TaskPriority::High, bool bBaseVariant = false )
+                                       uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority = Priority::High, bool bBaseVariant = false )
         {
             // 키를 `Building` 으로 올린 쪽만 만든다(`beginMaterialPSO`). 셰이더 컴파일이 낄 수 있는 변형은 desc 만 정해 빌더 줄에 넣고(렌더 스레드의 임계 경로에서 뺀다),
             // 결과는 `pollMaterialPSOBuilds` 가 기록 전에 합친다. 드로우 경로는 `Building` 배치를 이번 프레임만 건너뛴다(`RT.PSO.pendingBatches`).
@@ -551,7 +551,7 @@ namespace sw
                 DelayedPSORequest& request = _listDelayedPSORequest[index];
                 if ( ( request._key == key ) == false )
                     continue;
-                _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), TaskPriority::High, getMaterialPSOBuildPlacement() );
+                _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), Priority::High, getMaterialPSOBuildPlacement() );
                 _listDelayedPSORequest.erase( _listDelayedPSORequest.begin() + static_cast<std::ptrdiff_t>( index ) );
                 return;
             }

@@ -47,10 +47,8 @@ namespace sw::editor
         const string& getBaseID() const { return _baseID; }
         /** @brief 목록 @p listName 의 @p index 번째 원소가 부모에도 있으면 true 입니다 — 열쇠를 바꾸면 다른 원소가 되므로 그리드가 열쇠 칸을 감춘다. */
         [[nodiscard]] bool isInheritedItem( string_view listName, uint32 index ) const;
-        [[nodiscard]] bool isDirty() const { return _text != _savedText; }
-        const string&      getText() const { return _text; }
-        /** @brief 저장에 성공했습니다. */
-        void markSaved() { _savedText = _text; }
+        /** @brief 지금 원문입니다. 미저장은 이 문서가 아니라 문서 패널의 스택 판 번호(`EditorDocumentPanelBase::isDocumentDirty`)로 본다 — 글 전체를 견주지 않는다. */
+        const string& getText() const { return _text; }
         /** @brief 편집할 인스턴스입니다(형식은 `load` 의 것). 고칠 수 없으면 nullptr 입니다. 원문을 다시 읽으면(`applyText` · 원소 더하기 · 빼기) 주소가 바뀐다. */
         void* getInstance() { return _instance.get(); }
 
@@ -94,7 +92,6 @@ namespace sw::editor
         const DocumentEditRecorder* _pEditRecorder;
         ReflectedInstance           _instance;
         string                      _text;
-        string                      _savedText; ///< 저장한 글. 되돌리기 기록은 문서 패널이 글로 들어 이 문서는 기록기(`EditorDocumentState`)를 쓰지 않는다
         CatalogXMLText              _parsed;
         string                      _sourceID;
         string                      _baseID;       ///< 물려받은 부모(비면 없음) — 아래 넷은 부모가 있을 때만 찬다

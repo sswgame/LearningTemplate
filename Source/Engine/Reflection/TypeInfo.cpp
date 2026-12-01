@@ -114,7 +114,6 @@ namespace sw
         _size                 = desc._size;
         _destroyInstance      = desc._pDestroyInstance;
         _addComponent         = desc._pAddComponent;
-        _pValidate            = desc._pValidate;
         _pReadValidate        = desc._pReadValidate;
         _pLayoutSchema        = desc._pLayoutSchema;
         _bAbstract            = toFlag( TypeDescFlag::kAbstract );
@@ -193,7 +192,6 @@ namespace sw
         : _size{ 0 }
         , _destroyInstance{ nullptr }
         , _addComponent{ nullptr }
-        , _pValidate{ nullptr }
         , _pReadValidate{ nullptr }
         , _pLayoutSchema{ nullptr }
         , _name{}
@@ -328,7 +326,6 @@ namespace sw
         _size                 = other._size;
         _destroyInstance      = other._destroyInstance;
         _addComponent         = other._addComponent;
-        _pValidate            = other._pValidate;
         _pReadValidate        = other._pReadValidate;
         _pLayoutSchema        = other._pLayoutSchema;
         _name                 = other._name;
@@ -361,7 +358,6 @@ namespace sw
         _size                 = other._size;
         _destroyInstance      = other._destroyInstance;
         _addComponent         = other._addComponent;
-        _pValidate            = other._pValidate;
         _pReadValidate        = other._pReadValidate;
         _pLayoutSchema        = other._pLayoutSchema;
         _name                 = other._name;
@@ -636,7 +632,6 @@ namespace sw
         _addComponent           = nullptr;
         _derived._bIsCacheBuilt = SW_FALSE;
         _derived._inheritedProperties.publish( make_unique<TypeInheritedPropertySlot::Snapshot>() ); // 묘비는 빈 목록이 답이다 — 든 포인터로 물어도 멈추지 않는다
-        _pValidate     = nullptr;
         _pReadValidate = nullptr;
         _pLayoutSchema = nullptr;
     }

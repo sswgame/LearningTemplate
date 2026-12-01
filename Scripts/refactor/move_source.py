@@ -3,6 +3,7 @@
 
   py -3 -m Scripts move-source Engine/Object/SceneAnimation=Engine/Animation/Scene Engine/A/B.h=Engine/C/B.h [--dry-run]
   py -3 -m Scripts move-source --base . cmake/Engine=cmake/Modules/Build
+  py -3 -m Scripts move-source --base . --pairs-file <파일> [--dry-run]   (쌍이 수백 개일 때 — 한 줄에 old=new 하나)
 
 move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 폴더 포함). `--base .` 이면 저장소 루트 기준(`cmake/` · `Config/` 처럼 Source 밖 파일). 하는 일:
   1. `git mv`
@@ -11,6 +12,7 @@ move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 �
   3. 같은 폴더 짧은 include(`#include "Y.h"`)가 옮긴 뒤 다른 폴더를 가리키게 되면 전체 경로로
   4. 폴더 없이 적은 옛 파일 이름(설명 글의 `X.h` — 옮긴 뒤 같은 이름 파일이 없을 때만)과 CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
   5. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
+  6. `--base .` 에서 include 뿌리(`Source/` · `Test/`)를 건너는 헤더는 include 글도 바꾼다(`Core/TestFramework/X.h` → `Framework/X.h`, `map_include_paths`)
 """
 
 from __future__ import annotations
@@ -44,10 +46,38 @@ def expand_moves(source: Path, list_pair: list[str]) -> dict[str, str]:
                 map_file[f"{old}/{relative}"] = f"{new}/{relative}"
         else:
             raise FileNotFoundError(f"{old_path} 이 없다")
-    for new in map_file.values():
+    map_old_of_new: dict[str, str] = {}
+    for old, new in map_file.items():
         if (source / new).exists():
             raise FileExistsError(f"{source / new} 이 이미 있다")
+        if new in map_old_of_new:   # 폴더를 펼치면 두 원본이 한 대상으로 모일 수 있다(`A/Tests/B/x` 와 `A/B/Tests/x` → `…/A/B/x`)
+            raise FileExistsError(f"{map_old_of_new[new]} 와 {old} 가 같은 {new} 로 간다")
+        map_old_of_new[new] = old
     return map_file
+
+
+# include 뿌리(빌드의 include 경로, 루트 CMakeLists.txt 의 sw_public_source_includes). 헤더의 include 글은 뿌리 뒤 경로다.
+INCLUDE_ROOTS = ("Source/", "Test/")
+HEADER_SUFFIX = (".h", ".hpp", ".inl")
+
+
+def map_include_paths(map_file: dict[str, str]) -> dict[str, str]:
+    """저장소 기준 이동(`--base .`)에서 include 뿌리를 건너는 헤더의 include 글 사상 — `Source/Core/TestFramework/X.h` → `Test/Framework/X.h` 면
+    (`Core/TestFramework/X.h`, `Framework/X.h`). 뿌리가 같으면 뿌리 뒤 경로가 그대로 바뀐 것이라 같은 식으로 받는다."""
+    map_include: dict[str, str] = {}
+    for old, new in map_file.items():
+        if not old.endswith(HEADER_SUFFIX):
+            continue
+        old_root = next((root for root in INCLUDE_ROOTS if old.startswith(root)), None)
+        new_root = next((root for root in INCLUDE_ROOTS if new.startswith(root)), None)
+        if old_root is not None and new_root is not None:
+            map_include[old[len(old_root):]] = new[len(new_root):]
+    return map_include
+
+
+def read_pairs_file(path: Path) -> list[str]:
+    """`old=new` 를 한 줄에 하나씩 적은 파일(빈 줄 · `#` 줄은 건너뛴다). 쌍이 수백 개면 명령줄 길이 한도(Windows 32K)를 넘는다."""
+    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.lstrip().startswith("#")]
 
 
 def folder_prefixes(list_pair: list[str], source: Path) -> list[tuple[str, str]]:
@@ -178,7 +208,8 @@ class MoveSourceCommand(Command):
     help = "소스 파일 · 폴더를 옮기고 include · CMake · 문서 참조를 고친다(Source 기준 old=new)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("pair", nargs="+", help="--base 기준 old=new (파일 또는 폴더)")
+        parser.add_argument("pair", nargs="*", help="--base 기준 old=new (파일 또는 폴더)")
+        parser.add_argument("--pairs-file", type=Path, help="old=new 를 한 줄에 하나씩 적은 파일(명령줄 쌍에 더한다)")
         parser.add_argument("--base", default="Source", help="경로의 기준 폴더(저장소 루트 기준, 기본 Source — 루트는 `.`)")
         parser.add_argument("--dry-run", action="store_true", help="옮길 파일 목록만 찍는다")
 
@@ -186,13 +217,21 @@ class MoveSourceCommand(Command):
         root = context.root
         source = root / args.base   # pathlib 가 `.` 을 접는다
         base_prefix = "" if source == root else source.relative_to(root).as_posix() + "/"
-        map_file = expand_moves(source, args.pair)
+        list_pair = [*args.pair, *(read_pairs_file(args.pairs_file) if args.pairs_file else [])]
+        if not list_pair:
+            print("[move-source] old=new 쌍이 없다(명령줄 또는 --pairs-file)")
+            return ExitCode.USAGE_ERROR
+        map_file = expand_moves(source, list_pair)
         # 폴더 접두어는 옮기기 전에 잰다 — 옮긴 뒤에는 옛 폴더가 없어 규칙이 비고, 폴더 이동의 설정 · 문서 경로(`Source/X/Old/`)가 그대로 남았다.
-        list_folder_prefix = folder_prefixes(args.pair, source)
+        list_folder_prefix = folder_prefixes(list_pair, source)
         list_stem = list_renamed_file_stem(source, map_file)
+        map_include = map_include_paths(map_file) if base_prefix == "" else {}
         if args.dry_run:
             for old, new in map_file.items():
                 print(f"{old} -> {new}")
+            for old, new in map_include.items():
+                print(f"include {old} -> {new}")
+            print(f"[move-source] 파일 {len(map_file)} · include 글 {len(map_include)}")
             return ExitCode.PASSED
 
         # 짧은 include 는 옮기기 전 자리에서 풀어야 하므로 내용 재작성을 먼저 계산한다.
@@ -226,7 +265,8 @@ class MoveSourceCommand(Command):
                 folder.rmdir()
                 folder = folder.parent
 
-        list_rule = [make_path_rule(map_file, list_folder_prefix, root_base=base_prefix == "", list_stem=list_stem)]
+        # include 글(뿌리 뒤 경로)은 저장소 기준 경로보다 짧아 같은 규칙 안에서 긴 것 먼저로 겨룬다 — `Source/Core/X.h` 안의 `Core/X.h` 는 앞의 긴 경로가 먼저 받는다.
+        list_rule = [make_path_rule({**map_include, **map_file}, list_folder_prefix, root_base=base_prefix == "", list_stem=list_stem)]
         list_rule += make_file_tag_rules(map_file)
         bare_rule = make_bare_name_rule(map_file, {path.name for path in list_tracked_text(root, CPP_SUFFIX)})
         list_rule += [bare_rule] if bare_rule is not None else []

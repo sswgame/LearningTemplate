@@ -89,7 +89,7 @@ namespace
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerConfig serverSettings;
-            serverSettings._requestTimeoutMs = kRequestTimeoutMs;
+            serverSettings._requestTimeoutMs = kRequestTimeout;
             SW_EXPECT_TRUE( _tokenServer.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &PkceFixture::onTokenRequest, this ) ) );
             SW_EXPECT_TRUE( _redirectSender.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
             PkceLoginProviderConfig settings;
@@ -102,10 +102,10 @@ namespace
             settings._scope       = "openid profile";
             settings._timeoutMs   = 5000;
             settings._bUseIDToken = bUseIDToken ? SW_TRUE : SW_FALSE;
-            SW_EXPECT_TRUE( _login.initialize( _network.createTransport(), _network.createTransport(), transportSettings, &_security, &_browser, { settings }, kRequestTimeoutMs ) );
+            SW_EXPECT_TRUE( _login.initialize( _network.createTransport(), _network.createTransport(), transportSettings, &_security, &_browser, { settings }, kRequestTimeout ) );
         }
 
-        static constexpr int64 kRequestTimeoutMs = 60000; ///< 요청 마감. 요청은 한 번에 오므로 시계를 밀어도 걸리지 않는다
+        static constexpr Duration kRequestTimeout = Duration::fromMilliseconds( 60000 ); ///< 요청 마감. 요청은 한 번에 오므로 시계를 밀어도 걸리지 않는다
 
         void onTokenRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
         {

@@ -27,8 +27,8 @@ namespace sw::editor
     {
         using Internal = EditorNetEmulationOptionsInternal;
         EditorNetEmulationOptions emulationOptions;
-        emulationOptions._latencyMilliseconds         = static_cast<float32>( conditions._latency * constant::time::kMillisecondsPerSecond );
-        emulationOptions._jitterMilliseconds          = static_cast<float32>( conditions._jitter * constant::time::kMillisecondsPerSecond );
+        emulationOptions._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
+        emulationOptions._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
         emulationOptions._lossPercent                 = conditions._lossRate * Internal::kPercent;
         emulationOptions._bandwidthKilobytesPerSecond = conditions._bandwidthBytesPerSecond / static_cast<int32>( constant::memory::kBytesPerKilobyte );
         return emulationOptions;
@@ -38,8 +38,8 @@ namespace sw::editor
     {
         using Internal = EditorNetEmulationOptionsInternal;
         NetEmulationConditions conditions;
-        conditions._latency                 = static_cast<float64>( MathUtil::max( 0.0f, emulationOptions._latencyMilliseconds ) ) / constant::time::kMillisecondsPerSecond;
-        conditions._jitter                  = static_cast<float64>( MathUtil::max( 0.0f, emulationOptions._jitterMilliseconds ) ) / constant::time::kMillisecondsPerSecond;
+        conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationOptions._latencyMilliseconds ) );
+        conditions._jitter                  = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationOptions._jitterMilliseconds ) );
         conditions._lossRate                = MathUtil::clamp( emulationOptions._lossPercent, 0.0f, Internal::kPercent ) / Internal::kPercent;
         conditions._bandwidthBytesPerSecond = MathUtil::max( 0, emulationOptions._bandwidthKilobytesPerSecond ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
         return conditions;

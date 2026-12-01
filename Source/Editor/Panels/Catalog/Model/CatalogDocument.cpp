@@ -118,7 +118,7 @@ namespace sw::editor
 
     void CatalogDocument::revert()
     {
-        if ( isDirty() == false )
+        if ( isUnsaved() == false )
             return;
         pushUndo();
         _text = _state.getSaved();

@@ -564,7 +564,7 @@ namespace sw
                 vector<uint8> bytes;
                 AudioPCM      pcm;
                 AudioClipData clip;
-                const bool    bDecoded = AssetIO::readBinaryAsset( AssetID{ path.get() }, bytes ) && AudioPCM::decode( path.get(), bytes.data(), bytes.size(), pcm ) &&
+                const bool    bDecoded = AssetIO::readBinaryAsset( AssetID{ path.get() }, ByteRange::whole(), bytes ) && AudioPCM::decode( path.get(), bytes.data(), bytes.size(), pcm ) &&
                                       AudioClipData::convertPCM( pcm, clip );
                 if ( bDecoded == false || clip._frameCount == 0 )
                 {

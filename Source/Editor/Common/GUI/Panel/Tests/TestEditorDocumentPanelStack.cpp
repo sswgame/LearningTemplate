@@ -2,12 +2,23 @@
 // 그 스택으로 되돌리면 글과 dirty 가 돌아오며, 문서를 다시 읽으면 앞 글의 기록을 비운다.
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
+#include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+
+#include "Engine/Animation/Sprite/SpriteClipAsset.h"
+#include "Engine/Dialogue/DialogueGraphAsset.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Content/Tests/ScopedScratchDomain.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -45,7 +56,7 @@ namespace
 
     protected:
         void                drawDocumentContent() override {}
-        ToolAssetLoadResult loadDocument() override
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override
         {
             _text = _diskText;
             return ToolAssetLoadResult::Loaded;
@@ -110,4 +121,227 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, UndoRoundTripCatchesLossyApply )
 
     panel.makeApplyLossy();
     SW_EXPECT_FALSE( panel.validateUndoRoundTrip().has_value() );
+}
+
+namespace
+{
+    /** @brief 작업 공간 포커스로 문서를 바꾸는 시험용 패널입니다. 이름이 `broken` 으로 끝나는 문서는 읽지 못한다. */
+    class FocusProbePanel final : public EditorDocumentPanel
+    {
+    public:
+        FocusProbePanel()
+            : EditorDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
+        {
+        }
+
+        using EditorDocumentPanel::canSaveDocument;
+        using EditorDocumentPanel::ensureDocumentLoaded;
+        using EditorDocumentPanel::getLoadedAssetPath;
+        using EditorDocumentPanel::getRecentDocumentPaths;
+        using EditorDocumentPanel::isDocumentLoadFailed;
+        using EditorDocumentPanel::reloadDocument;
+        using EditorDocumentPanel::updateFocusedDocument;
+        const string& getText() const { return _text; }
+
+    protected:
+        void                drawDocumentContent() override {}
+        ToolAssetLoadResult loadDocument( string_view path ) override
+        {
+            if ( StringUtil::endsWith( path, "broken.png" ) )
+                return ToolAssetLoadResult::Malformed;
+            _text = string{ path };
+            return ToolAssetLoadResult::Loaded;
+        }
+        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
+        string             captureDocumentText() const override { return _text; }
+        void               applyDocumentText( string_view text ) override { _text = string{ text }; }
+
+    private:
+        string _text;
+    };
+} // namespace
+
+/** @brief [EditorDocumentPanelStackTest] 읽지 못한 문서로 바꾸면 열린 경로 · 글 · 포커스 · 최근 목록이 앞 문서 그대로이고 저장만 막힌다. 다시 읽기로 앞 문서가 풀린다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
+{
+    EditorWorkspaceSubsystem& workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
+    const string              focusBefore = workspace.getFocusedAssetPath();
+    const string              good        = "common/textures_raw/good.png";
+    FocusProbePanel           panel;
+
+    workspace.setFocusedAssetPath( good.c_str() );
+    panel.updateFocusedDocument();
+    panel.ensureDocumentLoaded();
+    SW_REQUIRE_TRUE( panel.getLoadedAssetPath() == good );
+
+    SW_EXPECT_LOG( "EditorDocumentPanel.CouldNotLoadSaving" );
+    workspace.setFocusedAssetPath( "common/textures_raw/broken.png" );
+    panel.updateFocusedDocument();
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good ); // 받아들이기는 경로를 바꾸지 않는다
+    panel.ensureDocumentLoaded();
+    SW_EXPECT_TRUE( panel.isDocumentLoadFailed() );
+    SW_EXPECT_FALSE( panel.canSaveDocument() );
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
+    SW_EXPECT_TRUE( panel.getText() == good );
+    SW_EXPECT_TRUE( workspace.getFocusedAssetPath() == good ); // 다음 그리기가 같은 파일을 다시 읽지 않는다
+    SW_EXPECT_EQUAL( size_t{ 1 }, panel.getRecentDocumentPaths().size() );
+
+    panel.reloadDocument();
+    SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
+    workspace.setFocusedAssetPath( focusBefore.c_str() );
+}
+
+namespace
+{
+    /** @brief 디스크 대신 노드 id 하나로 그래프를 읽는 그래프 문서 패널입니다. 캔버스는 그리지 않는다. */
+    class GraphProbePanel final : public EditorGraphDocumentPanel<DialogueGraphAsset>
+    {
+    public:
+        uint32 _diskNodeID{ 7 };
+        uint32 _appliedCount{ 0 };
+        uint8  _bDiskMalformed : 1;
+
+        GraphProbePanel()
+            : EditorGraphDocumentPanel{ EditorAssetType{ DialogueGraphAsset::kAssetType }, "Move Probe Nodes", []( ax::NodeEditor::EditorContext* ) {} }
+            , _bDiskMalformed{ SW_FALSE }
+        {
+        }
+
+        using EditorDocumentPanel::isDocumentLoadFailed;
+        using EditorDocumentPanel::reloadDocument;
+
+        /** @brief 열린 그래프가 노드 @p nodeID 하나뿐이면 true 입니다. */
+        bool hasOnlyNode( uint32 nodeID ) const { return _graph._listNode.size() == 1 && _graph._listNode[0]._id == nodeID; }
+
+    protected:
+        void               drawDocumentContent() override {}
+        [[nodiscard]] bool saveDocument( AssetWriter& /*writer*/ ) override { return true; }
+        void               ensureDefaults() override
+        {
+            NodeType node{};
+            node._id = 1;
+            _graph._listNode.push_back( node );
+        }
+
+    private:
+        ToolAssetLoadResult readGraph( string_view /*path*/, DialogueGraphAsset& outStaged ) const override
+        {
+            if ( _bDiskMalformed == SW_TRUE )
+                return ToolAssetLoadResult::Malformed;
+            NodeType node{};
+            node._id = _diskNodeID;
+            outStaged._listNode.push_back( node );
+            return ToolAssetLoadResult::Loaded;
+        }
+        void onGraphApplied( string_view /*path*/ ) noexcept override { ++_appliedCount; }
+    };
+} // namespace
+
+/** @brief [EditorDocumentPanelStackTest] 그래프 문서를 읽지 못하면 열린 그래프 · 패널 상태(넘겨받기 뒤 정리)가 그대로이고, 읽으면 새 그래프를 넘겨받는다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedGraphReadKeepsTheGraph )
+{
+    GraphProbePanel panel;
+    panel.reloadDocument();
+    SW_REQUIRE_TRUE( panel.hasOnlyNode( 7 ) );
+    SW_REQUIRE_EQUAL( 1u, panel._appliedCount );
+
+    SW_EXPECT_LOG( "EditorDocumentPanel.CouldNotLoadSaving" );
+    panel._bDiskMalformed = SW_TRUE;
+    panel.reloadDocument();
+    SW_EXPECT_TRUE( panel.isDocumentLoadFailed() );
+    SW_EXPECT_TRUE( panel.hasOnlyNode( 7 ) );
+    SW_EXPECT_EQUAL( 1u, panel._appliedCount );
+
+    panel._bDiskMalformed = SW_FALSE;
+    panel._diskNodeID     = 9;
+    panel.reloadDocument();
+    SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
+    SW_EXPECT_TRUE( panel.hasOnlyNode( 9 ) );
+    SW_EXPECT_EQUAL( 2u, panel._appliedCount );
+}
+
+namespace
+{
+    /** @brief 저장 자리를 경로 칸(`setSaveAsPath`)으로 바꿀 수 있는 시험용 패널입니다. 쓰기는 기반이 내준 자리에만 한다. */
+    class SaveAsProbePanel final : public EditorDocumentPanel
+    {
+    public:
+        explicit SaveAsProbePanel( string openPath )
+            : EditorDocumentPanel{ EditorAssetType{}, EditorDocumentLoadPolicy::OnFocus }
+            , _openPath{ std::move( openPath ) }
+            , _bFailsToWrite{ SW_FALSE }
+        {
+        }
+
+        using EditorDocumentPanel::getLoadedAssetPath;
+        using EditorDocumentPanel::getRecentDocumentPaths;
+
+        void open() { EditorDocumentPanel::reloadDocument(); }
+        void edit( string_view text )
+        {
+            _text = string{ text };
+            getDocumentEditRecorder().notifyEdited( "Probe Edit" );
+        }
+        void setSaveAsPath( string_view path ) { _saveAsPath = string{ path }; }
+        void setFailsToWrite( bool bFails ) { _bFailsToWrite = bFails ? SW_TRUE : SW_FALSE; }
+
+    protected:
+        void                drawDocumentContent() override {}
+        ToolAssetLoadResult loadDocument( string_view /*path*/ ) override { return ToolAssetLoadResult::Missing; }
+        string              getDefaultDocumentPath() const override { return _openPath; }
+        string              getSaveAssetPath() const override { return _saveAsPath.empty() ? EditorDocumentPanel::getSaveAssetPath() : _saveAsPath; }
+        [[nodiscard]] bool  saveDocument( AssetWriter& writer ) override
+        {
+            vector<DiskPath> listPath;
+            appendFileToSave( getSaveAssetPath(), listPath ); // 시험 경로는 절대 경로다
+            return _bFailsToWrite == SW_FALSE && listPath.empty() == false && writer.writeText( listPath.front(), _text ) == AssetWriteResult::Written;
+        }
+        string captureDocumentText() const override { return _text; }
+        void   applyDocumentText( string_view text ) override { _text = string{ text }; }
+
+    private:
+        string _openPath;
+        string _saveAsPath;
+        string _text{ "a" };
+        uint8  _bFailsToWrite : 1;
+    };
+} // namespace
+
+/** @brief [EditorDocumentPanelStackTest] 다른 이름 저장이 성공하면 열린 경로 · 최근 목록이 새 자리다. 있는 파일 자리 · 쓰기 실패는 거절되고 열린 경로가 그대로다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, SaveAsMovesTheOpenPath )
+{
+    EditorWorkspaceSubsystem&       workspace   = editor::getSubsystem<EditorWorkspaceSubsystem>();
+    const string                    focusBefore = workspace.getFocusedAssetPath();
+    const test::ScopedScratchDomain domain;
+    const string                    opened = domain.makeDiskPath( "opened.txt" ).str();
+    const string                    copy   = domain.makeDiskPath( "copy.txt" ).str();
+    const AbsolutePath              taken  = domain.makeDiskPath( "taken.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( taken, "keep" ).has_value() );
+    SaveAsProbePanel panel{ opened };
+    panel.open();
+    SW_REQUIRE_TRUE( panel.getLoadedAssetPath() == opened );
+
+    panel.edit( "ab" );
+    panel.setSaveAsPath( copy );
+    SW_REQUIRE_TRUE( panel.saveDocumentAndClearDirty() );
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == copy ); // 감시 · 핫 리로드 · 자동 저장 사본도 이 경로를 본다
+    SW_REQUIRE_FALSE( panel.getRecentDocumentPaths().empty() );
+    SW_EXPECT_TRUE( panel.getRecentDocumentPaths().front() == copy );
+    SW_EXPECT_FALSE( panel.isDocumentDirty() );
+
+    panel.edit( "abc" );
+    panel.setSaveAsPath( taken.str() );
+    SW_EXPECT_LOG( "AssetWriter.TargetExists" );
+    SW_EXPECT_FALSE( panel.saveDocumentAndClearDirty() ); // 연 문서가 아닌 있는 파일은 덮지 않는다
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == copy );
+    string takenText;
+    SW_EXPECT_TRUE( FileUtil::readTextFile( taken, takenText ).has_value() && takenText == "keep" );
+
+    panel.setSaveAsPath( domain.makeDiskPath( "failed.txt" ).str() );
+    panel.setFailsToWrite( true );
+    SW_EXPECT_FALSE( panel.saveDocumentAndClearDirty() );
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == copy ); // 쓰지 못한 자리로 옮기지 않는다
+    SW_EXPECT_TRUE( panel.isDocumentDirty() );
+    workspace.setFocusedAssetPath( focusBefore.c_str() );
 }

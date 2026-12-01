@@ -62,13 +62,9 @@ namespace sw
         (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( healthRatio, 0.0f, 1.0f ) );
     }
 
-    void ConquestHUDViewModel::setWonShown( bool bShown )
+    void ConquestHUDViewModel::setResult( MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _wonVisibility, toHUDVisibility( bShown ) );
-    }
-
-    void ConquestHUDViewModel::setLostShown( bool bShown )
-    {
-        (void)SW_SET_VIEW_MODEL_FIELD( _lostVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _wonVisibility, toHUDVisibility( result == MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _lostVisibility, toHUDVisibility( result == MatchResult::Lose ) );
     }
 } // namespace sw

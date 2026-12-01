@@ -40,7 +40,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() ); // 셸(헤드리스 에디터) 안에서 돈다
     sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
-    const bool                            bWasDirty = workspace.isSceneDirty();
+    const bool                            bWasDirty = workspace.isSceneUnsaved();
     const sw::SceneSettings               original  = pScene->getSceneSettings();
     sw::SceneSettings                     withProbe = original;
     sw::SceneDataLayerDef                 probe{};
@@ -62,7 +62,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
         SW_EXPECT_TRUE( Internal::isProbeInitiallyActive( *pScene ) );
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 1 } );
         SW_EXPECT_TRUE( stack.getCommand( 0 )._label == "Set Data Layer On At Load" );
-        SW_EXPECT_TRUE( workspace.isSceneDirty() );
+        SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
 
         // ViewState 는 바뀐 값을 값으로 담는다
         sw::editor::DataLayersViewState state;
@@ -87,5 +87,5 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._tags = "e
     }
     pScene->setSceneSettings( original );
     if ( bWasDirty == false )
-        workspace.clearSceneDirty();
+        workspace.markSceneSaved();
 }

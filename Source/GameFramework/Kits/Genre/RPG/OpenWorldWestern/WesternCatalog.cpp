@@ -138,7 +138,7 @@ namespace sw
         return WesternCatalogInternal::readGradeScales( node, context, _listGradeScale );
     }
 
-    bool WesternHuntWeaponFragment::loadFromXML( const XMLNode& node, ValidationContext& context )
+    bool WesternHuntWeaponFragment::load( const XMLNode& node, ValidationContext& context )
     {
         return XMLFields::readProperties( node, *this, context, { "sizes" } ) && WesternCatalogInternal::readSizeMask( node, context, _sizeMask );
     }

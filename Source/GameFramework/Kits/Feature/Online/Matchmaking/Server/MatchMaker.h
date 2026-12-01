@@ -40,10 +40,10 @@ namespace sw
          * @brief 경기를 만듭니다. 만든 경기는 @p outListMatch 뒤에, 시한을 넘긴 티켓은 @p outListTimedOut 뒤에 덧붙입니다.
          * @details 경기 id 는 비워 둡니다(0). 대기열마다 세면 다른 모드 · 재시작 앞뒤의 id 가 겹쳐 명단 기록을 덮으므로, 서버에 하나인 발급기(`MatchQueueLogic`)가 매긴다.
          */
-        void process( int64 nowMs, vector<MatchFormed>& outListMatch, vector<MatchTicket>& outListTimedOut );
+        void process( UnixMilliseconds nowMs, vector<MatchFormed>& outListMatch, vector<MatchTicket>& outListTimedOut );
 
         /** @brief 빈 슬롯을 채워 @p outListBackfilled 뒤에 덧붙입니다. 다 찼거나 시한이 지난 요청은 지웁니다. `process` 보다 먼저 부릅니다. */
-        void processBackfills( int64 nowMs, vector<MatchBackfilled>& outListBackfilled );
+        void processBackfills( UnixMilliseconds nowMs, vector<MatchBackfilled>& outListBackfilled );
         /** @brief 빈 슬롯 요청을 넣습니다. 같은 경기 id 가 있으면 바꿉니다. 모드가 다르거나 팀 수가 다르거나 빈 슬롯이 음수면 Invalid 입니다. */
         MatchmakingServiceResult addBackfill( const MatchBackfillRequest& request );
         /** @brief @p request 가 모드 @p mode 의 모양(모드 id, 팀 수, 팀마다 0 ~ 팀 인원의 빈 슬롯, 경기 id)에 맞으면 true 입니다. 권한 서버의 `addBackfill` 과 버스로 보내기 전의 확인이 같은 규칙을 쓴다. */
@@ -64,10 +64,10 @@ namespace sw
         int32               getTicketCount() const { return static_cast<int32>( _listTicket.size() ); }
         const MatchModeDef& getDefinition() const { return _definition; }
         /** @brief 티켓의 현재 실력 허용 범위입니다. 테스트와 클라이언트의 "넓히는 중" 표시에 씁니다. */
-        int32 computeRatingWindow( const MatchTicket& ticket, int64 nowMs ) const;
+        int32 computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds nowMs ) const;
 
     private:
-        [[nodiscard]] bool tryFormMatch( int32 anchorIndex, int64 nowMs, vector<uint8>& inoutListUsed, MatchFormed& outMatch ) const;
+        [[nodiscard]] bool tryFormMatch( int32 anchorIndex, UnixMilliseconds nowMs, vector<uint8>& inoutListUsed, MatchFormed& outMatch ) const;
         [[nodiscard]] bool partitionIntoTeams( const vector<int32>& listTicketIndex, MatchFormed& outMatch ) const;
 
     private:

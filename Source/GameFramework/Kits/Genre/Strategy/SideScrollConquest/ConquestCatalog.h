@@ -18,20 +18,16 @@
 #include "GameFramework/Runtime/Foundation/GameData/GameCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalog.h"
+#include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
 {
     class XMLNode;
 
-    /** @brief 진영입니다. 플레이어는 왼쪽(작은 x)에서 오른쪽으로 쳐들어갑니다. */
-    ENUM()
-    enum class ConquestTeam : uint8
-    {
-        Neutral = 0,
-        Player,
-        Enemy,
-        Count
-    };
+    // 진영은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 중립 거점은 `kNoTeam` 이다. 플레이어는 왼쪽(작은 x)에서 오른쪽으로 쳐들어간다.
+    static constexpr int32 kConquestPlayerTeam = 0;
+    static constexpr int32 kConquestEnemyTeam  = 1;
+    static constexpr int32 kConquestTeamCount  = 2;
 
     /** @brief 거점 종류입니다. */
     ENUM()
@@ -145,8 +141,8 @@ namespace sw
         int32 _buildSlots{ 0 };
         PROPERTY()
         ConquestSiteKind _kind{ ConquestSiteKind::Village };
-        PROPERTY()
-        ConquestTeam _owner{ ConquestTeam::Neutral };
+        PROPERTY( Min = -1, Max = 1 )
+        int32 _owner{ kNoTeam }; ///< 팀 번호(-1 중립, 0 플레이어, 1 적)
     };
 } // namespace sw
 
@@ -213,8 +209,8 @@ namespace sw
      * @brief `<ConquestCatalog><Rules waveUnit="raider" waveInterval="60" .../><Start wood="50" gold="20"/>
      *        <Building id="lumberMill" produces="wood" workerSlots="3" cycleTime="10" amount="2"><Cost gold="10"/></Building>
      *        <Unit id="spearman" hp="40" damage="6" range="1" speed="2" pop="1" train="5"><Cost gold="10" iron="2"/></Unit>
-     *        <Site id="home" x="0" kind="Village" owner="Player" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
-     *        <Site id="keep" x="60" kind="Fortress" owner="Enemy" gate="200" wall="300" garrison="spearman:3"/></ConquestCatalog>` 를 읽습니다.
+     *        <Site id="home" x="0" kind="Village" owner="0" workers="4" slots="3" housing="5"><Income gold="2"/></Site>
+     *        <Site id="keep" x="60" kind="Fortress" owner="1" gate="200" wall="300" garrison="spearman:3"/></ConquestCatalog>` 를 읽습니다.
      */
     class SW_KIT_API ConquestCatalog : public XMLCatalog<ConquestCatalog>
     {

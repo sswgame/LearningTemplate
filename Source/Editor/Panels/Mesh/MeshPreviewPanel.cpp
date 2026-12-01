@@ -16,9 +16,9 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Mesh/Model/MeshPreviewViewModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
@@ -56,7 +56,7 @@ namespace sw::editor
 
     private:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 구경 바닥을 끕니다 — 메시 원점이 바닥에 겹쳐 가리지 않게 한다. */
         EditorPreviewEnvironment getPreviewEnvironment() const override;
         /** @brief 미리보기 씬에 메시 오브젝트 하나(`PreviewSubject`)를 스폰합니다. */
@@ -227,13 +227,11 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, MeshAssetFormat::kExtension );
     }
 
-    ToolAssetLoadResult MeshPreviewPanel::loadDocument()
+    ToolAssetLoadResult MeshPreviewPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        _model.resetForDocument();
-        return ToolAssetLoadResult::Loaded;
+        return _model.loadDocument( path );
     }
 
     EditorPreviewEnvironment MeshPreviewPanel::getPreviewEnvironment() const

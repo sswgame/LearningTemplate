@@ -79,6 +79,8 @@
 	<!-- ⑥ 항목 복사 · 붙여넣기: 고른 컷을 프레임 75 에 붙이면 항목이 셋이다 -->
 	<EditorClick mark="sequencer.copyItem"/>
 	<EditorWaitStable/>
+	<!-- 아래 목록을 눌러 스크롤이 움직여도 눈금자는 머리 영역에 남는다 -->
+	<Expect watch="Editor.SequencerRulerVisible" equals="1"/>
 	<EditorClick mark="sequencer.scrub" mods="ctrl"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+A"/>

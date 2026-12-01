@@ -1,0 +1,64 @@
+/**
+ * @file EditorDocumentModel.h
+ * @brief 문서를 여는 에디터 뷰모델의 기반입니다. 읽기는 새 값에 하고, 다 읽었을 때만 그 값을 넘겨받습니다.
+ * @details 뷰모델마다 load 를 손으로 쓰면 고름 · 경로 · 편집 기록을 읽기 앞에서 비우는 차례가 다시 생긴다(읽기가 지면 열린 문서가 빈 채로 남는다).
+ *          그래서 입구(`loadDocument`)는 이 기반 하나가 쥐고, 파생은 두 단계만 구현한다. 읽기(`readDocument`)는 const 라 열린 문서를 바꿀 수 없고,
+ *          넘겨받기(`applyDocument`)는 실패가 없는 noexcept 다. 상태는 둘째 단계에서만 바뀐다. 언리얼 재가져오기가 실패하면 옛 에셋을 그대로 두고,
+ *          유니티 AssetImporter 가 가져오기와 적용을 나누는 것과 같은 자리다. 값 하나를 읽는 곳은 `StagedRead` 를 쓰고, 이 기반은 뷰모델의 화면 상태까지 묶는다.
+ */
+#pragma once
+#include "Core/Container/string.h"
+
+#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+
+#include <utility>
+
+namespace sw::editor
+{
+    /**
+     * @class EditorDocumentModel
+     * @brief 문서 @p TDocument 를 여는 뷰모델의 기반입니다. 파일 머리말 참고.
+     * @tparam TDocument 읽기 단계가 채우는 새 값입니다(기본 생성 · 이동이 되어야 한다).
+     */
+    template <typename TDocument>
+    class EditorDocumentModel
+    {
+    public:
+        /**
+         * @brief @p path 의 문서를 새 값에 읽고, `Loaded` · `Missing`(새 문서)이면 넘겨받습니다.
+         * @return `Malformed` 면 열린 문서 · 고름 · 경로가 부르기 전 그대로입니다. 상태 줄만 읽기가 쓴 글로 바뀝니다.
+         */
+        [[nodiscard]] ToolAssetLoadResult loadDocument( string_view path )
+        {
+            TDocument                 staged{};
+            string                    status;
+            const ToolAssetLoadResult result = readDocument( path, staged, status );
+            if ( status.empty() == false )
+                _status = std::move( status );
+            if ( result != ToolAssetLoadResult::Malformed )
+                applyDocument( path, std::move( staged ), result );
+            return result;
+        }
+
+        /** @brief 패널이 보이는 상태 줄입니다(읽기 · 저장 · 편집 결과). */
+        const string& getStatus() const { return _status; }
+
+    protected:
+        EditorDocumentModel()  = default;
+        ~EditorDocumentModel() = default;
+
+    private:
+        /**
+         * @brief @p path 를 @p outStaged 에 읽습니다. 열린 문서는 볼 수만 있습니다.
+         * @param outStatus 상태 줄에 보일 글입니다. 비워 두면 상태 줄은 그대로입니다.
+         * @return `Loaded`(읽었다) · `Missing`(없는 파일, @p outStaged 를 새 문서로 채운다) · `Malformed`(읽지 못했다) 중 하나입니다.
+         */
+        virtual ToolAssetLoadResult readDocument( string_view path, TDocument& outStaged, string& outStatus ) const = 0;
+        /** @brief 읽은 값 @p staged 를 열린 문서로 넘겨받고 고름 · 편집 기록을 새 문서에 맞춥니다. @p result 는 `Loaded` 나 `Missing` 입니다. */
+        virtual void applyDocument( string_view path, TDocument&& staged, ToolAssetLoadResult result ) noexcept = 0;
+
+    protected:
+        // 상태 줄은 읽기 단계(const)도 실패 문구를 남겨야 해 기반이 든다. 파생은 저장 · 편집 결과를 여기에 바로 쓴다.
+        string _status{};
+    };
+} // namespace sw::editor

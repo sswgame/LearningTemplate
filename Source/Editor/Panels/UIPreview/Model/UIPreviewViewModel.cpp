@@ -90,7 +90,7 @@ namespace sw::editor
         return getEditorToolDefaults()._uiPreviewDocument;
     }
 
-    UIPreviewViewModel::UIPreviewViewModel( const DataPath& initialDocument, CommandStack& documentStack )
+    UIPreviewViewModel::UIPreviewViewModel( CommandStack& documentStack )
         : _pDocumentStack{ &documentStack }
         , _pUndoOwner{ make_unique<UndoStepOwner>() }
         , _onDirtyChanged{}
@@ -103,7 +103,6 @@ namespace sw::editor
         , _pendingPropertyEdit{}
         , _listPaletteType{}
         , _paletteType{}
-        , _documentPath{ initialDocument }
         , _openedDocument{}
         , _targetPath{}
         , _error{}
@@ -164,12 +163,9 @@ namespace sw::editor
             _onTargetReleasing();
     }
 
-    void UIPreviewViewModel::openDocument( string_view assetPath )
+    void UIPreviewViewModel::openDocument()
     {
-        // 에셋 id 가 아니면 commit 이 알리고 지금 문서를 그대로 둔다. 같은 경로면 commit 이 false 지만 다시 짓는다(다시 읽기).
-        if ( assetPath.empty() == false )
-            (void)_documentPath.commit( assetPath );
-        closePreview();
+        closePreview(); // 같은 문서여도 다시 짓는다(다시 읽기)
         _error.clear();
     }
 
@@ -246,8 +242,10 @@ namespace sw::editor
         return pUI != nullptr && pUI->isInitialized();
     }
 
-    void UIPreviewViewModel::syncPreview( UIOffscreenScreensSubsystem& offscreen )
+    void UIPreviewViewModel::syncPreview( UIOffscreenScreensSubsystem& offscreen, string_view documentPath )
     {
+        if ( documentPath.empty() )
+            return; // 문서 패널이 아직 읽지 않았다
         const UISubsystem* const pUI = findUISystem();
         if ( pUI == nullptr )
             return; // 창이 `isUIRunning` 을 먼저 본다
@@ -261,17 +259,17 @@ namespace sw::editor
         const UIResolutionPreset resolution = _bRotated ? UIPreviewLogic::rotatePreset( *pResolution ) : *pResolution;
         _viewport                           = UIPreviewLogic::makeViewport( ui.getScaleSettings(), resolution, _uiScale, _safeZone );
         const string targetPath             = UIPreviewLogic::makeTargetPath( _viewport );
-        const bool   bReopen                = _screen == kInvalidUIScreenHandle || offscreen.findScreen( _screen ) == nullptr || _documentPath != _openedDocument;
-        const bool   bPreviousOpenFailed    = bReopen && _error.empty() == false && _documentPath == _openedDocument;
+        const bool   bReopen                = _screen == kInvalidUIScreenHandle || offscreen.findScreen( _screen ) == nullptr || documentPath != string_view{ _openedDocument };
+        const bool   bPreviousOpenFailed    = bReopen && _error.empty() == false && documentPath == string_view{ _openedDocument };
         if ( bPreviousOpenFailed )
             return; // 같은 문서가 지난번에 만들지 못했다 — 고칠 때까지(경로를 바꾸거나 다시 열기) 프레임마다 다시 시도하지 않는다
         if ( bReopen )
         {
-            const string documentPath = _documentPath.get(); // 확정 경로는 늘 값이 있다(EditableAssetPath)
-            notifyTargetReleasing();                         // 크기가 바뀌면 렌더 텍스처도 새것이다
-            closePreview();                                  // 포인터 · 포커스를 놓고 화면을 닫는다(되돌리기 세대도 올린다)
-            _screen             = offscreen.open( documentPath, targetPath );
-            _openedDocument     = documentPath;
+            const string documentText{ documentPath };
+            notifyTargetReleasing(); // 크기가 바뀌면 렌더 텍스처도 새것이다
+            closePreview();          // 포인터 · 포커스를 놓고 화면을 닫는다(되돌리기 세대도 올린다)
+            _screen             = offscreen.open( documentText, targetPath );
+            _openedDocument     = documentText;
             _targetPath         = targetPath;
             _error              = _screen == kInvalidUIScreenHandle ? SW_LOCKEY( "EditorUIPreview", "BuildFailed" ) : "";
             _bApplyLocalization = SW_TRUE;

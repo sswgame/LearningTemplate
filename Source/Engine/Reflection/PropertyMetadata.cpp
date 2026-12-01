@@ -51,7 +51,6 @@ namespace sw
         , _assetType{}
         , _catalogKeyTag{}
         , _repNotify{}
-        , _validate{}
         , _nameSource{}
         , _pReadMinRange{ nullptr }
         , _pReadMaxRange{ nullptr }
@@ -126,9 +125,6 @@ namespace sw
                     break;
                 case PropertyMetadataTextKind::RepNotify:
                     outMetadata._repNotify = hashed_string{ pText };
-                    break;
-                case PropertyMetadataTextKind::Validate:
-                    outMetadata._validate = hashed_string{ pText };
                     break;
                 case PropertyMetadataTextKind::NameSource:
                     outMetadata._nameSource = hashed_string{ pText };

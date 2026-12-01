@@ -45,7 +45,8 @@ namespace sw
 
     protected:
         [[nodiscard]] bool startGame() override;
-        void               updateGame( GameSeconds frameTime ) override;
+        /** @brief 공유 땅 위의 끝이 없는 시연이라 `endMatch` 를 부르지 않는다. */
+        void updateMatch( GameSeconds frameTime ) override;
 
     private:
         /** @brief 빈 월드를 열고 공유 땅과 지갑을 겁니다(시작과 복원이 같은 설정으로 연다). 격자 크기는 공유 땅의 크기이고, 월드가 열리지 않으면 false 입니다. */
@@ -200,7 +201,7 @@ namespace sw
         (void)_world.issueMove( _soldier, _bPatrolToB == SW_TRUE ? _patrolB : _patrolA ); // 경로가 막혀 거절되면 다음 틱에 반대쪽으로 다시 해 본다
     }
 
-    void FrontierSkirmishGameModeComponent::updateGame( GameSeconds frameTime )
+    void FrontierSkirmishGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         if ( ++_tickCount == 2 )
             issueOpeningOrders();

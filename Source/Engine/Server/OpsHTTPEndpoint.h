@@ -33,7 +33,7 @@ namespace sw
     {
         NetAddress _bindAddress{ NetAddress::makeLoopback( 9100 ) }; ///< 받을 주소 — 기본은 이 기계만. 포트 0 = 아무 포트(테스트)
         int32      _maxRequestBytes{ 8 * 1024 };                     ///< 요청 머리 상한(넘으면 431)
-        int64      _requestTimeoutMs{ 0 };                           ///< 필수. 요청 하나의 마감(`ServerOpsPolicy::_requestTimeoutMs`, 넘으면 408)
+        Duration   _requestTimeoutMs{};                              ///< 필수. 요청 하나의 마감(`ServerOpsPolicy::_requestTimeoutMs`, 넘으면 408)
         /**
          * @brief 요청마다 요구하는 `Authorization: Bearer <토큰>` 의 토큰입니다. 비면 인증하지 않는다 — 그때 바인드는 루프백 · 사설 주소만 받는다(`initialize` 가 거절).
          * @details 모든 인터페이스(0.0.0.0) · 공용 주소에 열려면 토큰이 있어야 한다(Prometheus `authorization.credentials_file` 자리). 토큰은 설정 파일이 아니라 환경에서 읽는다(`ServerConfig::_opsTokenEnvironment`).

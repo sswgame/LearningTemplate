@@ -39,7 +39,7 @@ extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
     for ( const sw::string& entryPath : listPath )
     {
         sw::vector<uint8> bytes;
-        (void)reader.readFile( entryPath, bytes );
+        (void)reader.readFile( entryPath, ByteRange::whole(), bytes );
     }
     return 0;
 }

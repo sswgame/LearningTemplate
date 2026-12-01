@@ -45,6 +45,7 @@
         "SubsystemSlots",
         "Commandlets",
         "NameSources",
+        "DataValidators",
         "SelfTests",
         "Visualizer",
         "Variables",

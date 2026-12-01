@@ -165,7 +165,6 @@ namespace sw
         _hudViewModel->setTurn( battle.getTurn() );
         _hudViewModel->setCost( pPicked != nullptr ? pPicked->_cost : 0 );
         _hudViewModel->setDrawCount( battle.getDrawPile().getCount() );
-        _hudViewModel->setWonShown( battle.getPhase() == MatchResult::Win );
-        _hudViewModel->setLostShown( battle.getPhase() == MatchResult::Lose );
+        _hudViewModel->setResult( battle.getPhase() );
     }
 } // namespace sw

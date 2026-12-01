@@ -100,10 +100,10 @@ namespace sw
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::collectFiles( *folder, kShaderSuffix, listFile, ScanDepth::TopOnly ) == false )
                     return;
-                const string currentName = PathText::getFileNamePart( currentShaderPath );
+                const string currentName{ PathText::getFileNamePart( currentShaderPath ) };
                 for ( AbsolutePath& filePath : listFile )
                 {
-                    const string fileName = PathText::getFileNamePart( filePath.str() );
+                    const string fileName{ PathText::getFileNamePart( filePath.str() ) };
                     if ( fileName != currentName && isHashedShaderOfStem( fileName, paths._stem ) )
                         outListFile.push_back( std::move( filePath ) );
                 }
@@ -144,7 +144,7 @@ namespace sw
             {
                 vector<AbsolutePath> listStale;
                 collectStaleShaders( shadersFolder, paths, currentShaderPath, listStale );
-                const string currentName = PathText::getFileNamePart( currentShaderPath );
+                const string currentName{ PathText::getFileNamePart( currentShaderPath ) };
                 for ( const AbsolutePath& filePath : listStale )
                 {
                     carryStaleMeta( filePath, filePath.getParent().join( currentName ) );

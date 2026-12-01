@@ -124,7 +124,7 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& issues );
         [[nodiscard]] bool parseTarget( const XMLNode& value, ValidationContext& issues );
-        [[nodiscard]] bool loadNodeFromXML( const XMLNode& value, ValidationContext& issues );
+        [[nodiscard]] bool loadNode( const XMLNode& value, ValidationContext& issues );
 
     private:
         vector<RigTargetDef>        _listTarget;

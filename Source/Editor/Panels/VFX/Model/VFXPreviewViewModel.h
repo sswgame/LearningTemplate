@@ -13,15 +13,17 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Foundation/LoopMode.h"
 
 namespace sw
 {
     struct PropertyInfo;
     struct TypeInfo;
+    struct VFXEffectDef;
 
     class Scene;
     class VFXComponent;
@@ -37,11 +39,11 @@ namespace sw::editor
     /** @brief 방출기 하나의 요약(목록 표시용)입니다. */
     struct VFXPreviewEmitterRow
     {
-        string _name{};
-        string _texturePath{};
-        uint32 _maxParticles{ 0 };
-        bool   _bAdditive{ false };
-        bool   _bLooping{ false };
+        string   _name{};
+        string   _texturePath{};
+        uint32   _maxParticles{ 0 };
+        bool     _bAdditive{ false };
+        LoopMode _loopMode{ LoopMode::Once };
     };
 
     /** @brief 미리보기 효과의 재생 수(View 가 그리는 값 — View 는 `VFXComponent` 를 보지 않는다)입니다. */
@@ -52,11 +54,22 @@ namespace sw::editor
         uint32 _enabledEmitterCount{ 0 }; ///< 켜진 방출기 수(격리 반영)
     };
 
+    /** @brief 읽은 효과 파일 하나입니다(`VFXPreviewViewModel::readDocument` 가 채운다). */
+    struct VFXPreviewDocument
+    {
+        shared_ptr<const VFXEffectDef> _pEffect{};             ///< 공유 캐시의 한 벌(표가 읽는다)
+        DiskPath                       _diskPath{};            ///< 효과의 디스크 자리. 풀지 못했으면 비어 있다
+        string                         _text{};                ///< 편집 사본으로 열 원문
+        uint64                         _contentHash{ 0 };      ///< 읽기 앞에 잰 내용 해시(그 사이 바뀐 파일은 다음 갱신이 본다)
+        uint64                         _contentSerial{ 0 };    ///< 해시를 잰 때의 감시 변경 번호
+        uint8                          _bTextRead{ SW_FALSE }; ///< 원문을 읽었다(못 읽으면 편집 사본을 비운다)
+    };
+
     /**
      * @class VFXPreviewViewModel
      * @brief VFX 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class VFXPreviewViewModel
+    class VFXPreviewViewModel : public EditorDocumentModel<VFXPreviewDocument>
     {
     public:
         /** @brief 격리한 방출기가 없음을 뜻하는 번호입니다(모든 방출기가 보인다). */
@@ -73,18 +86,18 @@ namespace sw::editor
         VFXPreviewViewModel( const VFXPreviewViewModel& )            = delete;
         VFXPreviewViewModel& operator=( const VFXPreviewViewModel& ) = delete;
 
-        /** @brief 효과 파일 @p assetPath 를 읽어 방출기 표를 다시 채우고, 다음 `syncEffect` 가 효과를 다시 걸게 합니다. */
-        ToolAssetLoadResult loadAsset( string_view assetPath );
+        // 문서 읽기는 기반의 `loadDocument` 다(방출기 표를 다시 채우고, 다음 `syncEffect` 가 효과를 다시 걸게 한다).
         /** @brief 새 미리보기 씬 @p scene 에 효과 오브젝트 하나(`PreviewSubject`)를 스폰합니다. 효과 파일은 `syncEffect` 가 건다. */
         void populateScene( Scene& scene );
         /** @brief 다음 `syncEffect` 가 효과를 다시 걸게 합니다(Reload). */
         void requestResync() { _previewEffectPath.clear(); }
         /**
-         * @brief @p pScene 의 효과가 효과 파일 @p assetPath 를 재생하게 합니다(경로가 바뀌었거나 다시 읽었을 때만). 저장하지 않은 편집이 있으면 편집 글의 효과를 재생합니다 —
+         * @brief @p pScene 의 효과가 효과 파일 @p assetPath 를 재생하게 합니다(경로가 바뀌었거나 다시 읽었거나 원문이 바뀌었을 때만). @p bUnsaved(문서 패널의 미저장 — `isDocumentDirty`)면 편집 글의 효과를 재생합니다 —
          *        값이 틀린 글은 걸지 않고 상태 줄에 알린다(앞 미리보기가 남는다). @p interaction 이 Continuous(위젯을 끄는 중)면 놓을 때까지 다시 걸지 않는다(재생이 처음으로 돌아간다).
          * @details 문서를 읽지 못했으면 부르는 쪽이 부르지 않는다. 미리보기 씬은 플레이하지 않으므로(틱만) 재생은 여기서 시작한다.
+         *          프레임마다 부르므로 글을 견주지 않는다 — 미저장은 문서 스택의 판 번호 하나로 본다(언리얼 `UPackage::IsDirty` 처럼 판정이 하나다).
          */
-        void syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction );
+        void syncEffect( Scene* pScene, string_view assetPath, EditInteraction interaction, bool bUnsaved );
         /** @brief @p pScene 의 효과가 있으면 그 재생 수를 @p outStats 에 담고 true 를 돌려줍니다. */
         [[nodiscard]] static bool findSubjectStats( Scene* pScene, VFXPreviewSubjectStats& outStats );
         /** @brief @p pScene 의 효과를 처음부터 다시 재생합니다(효과가 없으면 아무것도 하지 않는다). */
@@ -139,7 +152,6 @@ namespace sw::editor
         void removeSelectedEmitter();
 
         const vector<VFXPreviewEmitterRow>& getEmitterRows() const { return _listEmitterRow; }
-        const string&                       getStatus() const { return _status; }
 
         // 방출기 격리(언리얼 Niagara 에디터의 Isolate). 멈춤 · 한 프레임 걸음 · 속도는 미리보기 공통 재생 막대(`EditorPreviewPanel` — 씬 시간 배율)가 맡는다.
         /** @brief 방출기 @p emitterIndex 만 보이게 합니다. 이미 그 방출기만 보이면 격리를 풉니다(토글). 음수면 격리를 풉니다. 저장되는 효과는 바뀌지 않는다(보기 상태). */
@@ -165,6 +177,9 @@ namespace sw::editor
         [[nodiscard]] static float3 computeOrbitPosition( float32 angle );
 
     private:
+        /** @brief 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다). */
+        ToolAssetLoadResult readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, VFXPreviewDocument&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief @p pScene 의 효과입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] static VFXComponent* findSubject( Scene* pScene );
         /** @brief 편집 중인 인스턴스에서 방출기 표를 다시 채웁니다(고칠 수 없는 효과는 공유 캐시의 표 그대로다). */
@@ -176,9 +191,7 @@ namespace sw::editor
         unique_ptr<ReflectedXMLDocument> _pDocument;       ///< 편집 사본(원문이 정본)
         optional<uint32>                 _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)
         vector<VFXPreviewEmitterRow>     _listEmitterRow;
-        string                           _previewEffectPath; ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
-        string                           _previewText;       ///< 미리보기에 건 편집 글(저장한 파일을 걸었으면 빈 글)
-        string                           _status;
+        string                           _previewEffectPath;   ///< 미리보기 효과에 건 효과 경로(비면 다음 `syncEffect` 가 다시 건다)
         DiskPath                         _loadedDiskPath;      ///< 읽은 효과의 디스크 경로(자동 갱신이 내용 해시를 본다). 풀지 못했으면 비어 있다
         string                           _targetPrefabPath;    ///< 입력란의 타깃 프리팹 경로(Spawn 을 눌러야 적용한다)
         string                           _activeTargetPath;    ///< Spawn 으로 확정한 타깃 경로(비면 타깃 없음)
@@ -189,6 +202,7 @@ namespace sw::editor
         int32                            _soloEmitter;         ///< 격리한 방출기(`kNoSolo` 면 없음)
         uint8                            _bTargetAttached : 1; ///< 효과 오브젝트가 지금 타깃에 붙어 있다
         uint8                            _bTargetPending  : 1; ///< 다음 `syncPlayback` 이 확정 경로로 타깃을 다시 놓는다(Spawn · 새 씬). 실패해도 내린다 — 매 프레임 다시 놓지 않는다
-        [[maybe_unused]] uint8           _reserved        : 6;
+        uint8                            _bPreviewStale   : 1; ///< 원문이 바뀌어 다음 `syncEffect` 가 효과를 다시 건다(놓은 뒤 — 끄는 동안은 미룬다)
+        [[maybe_unused]] uint8           _reserved        : 5;
     };
 } // namespace sw::editor

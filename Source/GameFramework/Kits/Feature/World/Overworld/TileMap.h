@@ -43,7 +43,7 @@ namespace sw
          * @brief Resource 상대 XML 에서 타일맵을 불러옵니다. 타일 레이어가 있으면 그 타일셋도 읽어 단단한 브러시 칸을 막습니다(`addSolidLayer`).
          * @return 맵이나 타일셋을 읽지 못하면 false 이고 맵은 부르기 전 그대로입니다(타일셋을 못 읽은 맵을 "어디든 걸을 수 있는 맵"으로 두지 않는다).
          */
-        [[nodiscard]] bool loadFromXML( string_view assetRelativePath );
+        [[nodiscard]] bool load( string_view assetRelativePath );
         /**
          * @brief 이미 읽은 맵 데이터와 그 타일셋으로 채웁니다. 씬의 `TileMapComponent` 가 읽은 것을 그대로 받아, 그리는 맵과 걷는 맵이 한 데이터가 되게 합니다.
          * @return 타일셋에 없는 브러시를 칠한 맵이면 false 입니다.

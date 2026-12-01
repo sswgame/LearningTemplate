@@ -42,8 +42,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    GlobalVariablesViewModel::GlobalVariablesViewModel( CommandStack& stack )
-        : _pHistory{ make_unique<EditorStateTextHistory>( stack ) }
+    GlobalVariablesViewModel::GlobalVariablesViewModel( EditorStateTextHistory& history )
+        : _history{ history }
         , _editName{}
         , _uniquePinnedVar{}
         , _pendingPinToggle{}
@@ -138,7 +138,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "GlobalVariablesPanel.CouldNotLoadPreset", "Could not load preset '%#'", presetFile.c_str() );
             return false;
         }
-        _pHistory->notifyEdited( "Load Preset", EditInteraction::Commit );
+        _history.notifyEdited( "Load Preset", EditInteraction::Commit );
         return true;
     }
 
@@ -167,7 +167,7 @@ namespace sw::editor
 
     string GlobalVariablesViewModel::makePresetDisplayName( string_view presetFile )
     {
-        string displayName = PathText::getFileNamePart( presetFile );
+        string displayName{ PathText::getFileNamePart( presetFile ) };
         if ( StringUtil::endsWith( displayName, GlobalVariablesViewModelInternal::kPresetSuffix, TextCase::IgnoreCase ) )
             displayName = displayName.substr( 0, displayName.size() - GlobalVariablesViewModelInternal::kPresetSuffix.size() );
         return displayName;
@@ -195,14 +195,14 @@ namespace sw::editor
         {
             pInfo->resetToDefault();
         }
-        _pHistory->notifyEdited( "Reset All Variables", EditInteraction::Commit );
+        _history.notifyEdited( "Reset All Variables", EditInteraction::Commit );
     }
 
     void GlobalVariablesViewModel::revertToDefault()
     {
         _editName.clear();
         resetAllToDefault();
-        _pHistory->clear();
+        _history.clear();
     }
 
     void GlobalVariablesViewModel::beginEdit( const string& name )
@@ -217,7 +217,7 @@ namespace sw::editor
     {
         fixed_string<constant::buffer::kMax256> label;
         formatstring( label.data(), label.capacity(), "Edit %#", _editName );
-        _pHistory->notifyEdited( label.c_str(), interaction );
+        _history.notifyEdited( label.c_str(), interaction );
         if ( interaction == EditInteraction::Commit )
             _editName.clear();
     }
@@ -226,13 +226,13 @@ namespace sw::editor
     {
         if ( interaction == EditInteraction::Continuous )
             return;
-        _pHistory->flush( EditInteraction::Commit );
+        _history.flush( EditInteraction::Commit );
         _editName.clear(); // 다음 편집은 그때의 값부터다 — 그 사이 콘솔이 고쳤을 수 있다
     }
 
     CommandStack& GlobalVariablesViewModel::getCommandStack()
     {
-        return _pHistory->getStack();
+        return _history.getStack();
     }
 
     bool GlobalVariablesViewModel::takeUndoMoved()
@@ -253,7 +253,7 @@ namespace sw::editor
             _editName.clear();
             _bUndoMoved = SW_TRUE;
         } );
-        _pHistory->selectSource( source );
+        _history.selectSource( source );
         _editName.clear();
     }
 
@@ -292,7 +292,7 @@ namespace sw::editor
         if ( EditorGlobalVariableCommands::applyPresetText( text ) == false )
             return false;
         _editName.clear();
-        _pHistory->clear();
+        _history.clear();
         return true;
     }
 

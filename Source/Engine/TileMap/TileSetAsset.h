@@ -144,7 +144,7 @@ namespace sw
 
     /**
      * @struct TileSetContent
-     * @brief 타일셋 파일 한 벌의 내용입니다. 읽기(`TileSetAsset::loadFromDetachedText`)가 채우고 쓰기(`saveToXMLText`)가 같은 형식으로 씁니다 — 에디터는 이 사본을 고쳐 쓰고, 런타임은 쓴 글을 다시 읽는다.
+     * @brief 타일셋 파일 한 벌의 내용입니다. 읽기(`TileSetAsset::loadFromDetachedText`)가 채우고 쓰기(`saveToString`)가 같은 형식으로 씁니다 — 에디터는 이 사본을 고쳐 쓰고, 런타임은 쓴 글을 다시 읽는다.
      * @details 규칙(아틀라스 밖 셀 · 같은 이름 · 규칙 없는 규칙 타일 · fps 없는 애니메이션 · 칸 수)은 `validate` 한 곳이다. 읽기도 이것으로 판정하므로 에디터가 보이는 문제와 로드 오류가 갈리지 않는다.
      */
     struct SW_API TileSetContent
@@ -172,7 +172,7 @@ namespace sw
          * @brief `.tileset.xml` 글로 씁니다. 읽기의 형식 그대로이고 기본값 칸(`solid` 거짓 · `navCost` 1 · `outside` empty · 빈 노멀 아틀라스)은 적지 않습니다.
          * @details 모습은 셀이 하나면 `cell`, 둘 이상이면 `frames` + `fps` 다. 규칙의 `pattern` 은 세 줄 아홉 글자이고 가운데는 '.' 다.
          */
-        string saveToXMLText() const;
+        string saveToString() const;
     };
 
     /**

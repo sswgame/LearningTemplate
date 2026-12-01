@@ -74,15 +74,6 @@ namespace sw
                 return bProperties && bChildren;
             }
 
-            /** @brief 패드 번호가 슬롯 안인지 봅니다. 밖이면 오류를 남기고 false 입니다(없는 패드에 말없이 묶지 않는다). */
-            [[nodiscard]] static bool validatePad( const XMLNode& element, int32 pad, const ActionContext& context )
-            {
-                if ( pad < static_cast<int32>( kMaxGamepadSlot ) )
-                    return true;
-                context.reject( element, "names a pad outside 0..3" );
-                return false;
-            }
-
             /** @brief 장치 @p source 의 이름 @p name 을 슬롯으로 읽습니다. 모르는 이름이면 false 입니다. */
             [[nodiscard]] static bool tryReadSlot( InputBindSource source, string_view name, int32 pad, InputSlot& outSlot )
             {
@@ -138,7 +129,7 @@ namespace sw
             static void readBind( const XMLNode& element, const ActionContext& context )
             {
                 InputMapBindParams params;
-                if ( readLeaf( element, params, context ) == false || validatePad( element, params._pad, context ) == false )
+                if ( readLeaf( element, params, context ) == false )
                     return;
                 const uint32        countBefore = context._map.getBindingCount( context._action );
                 const hashed_string layer       = context.resolveLayer( params._layer );
@@ -175,7 +166,7 @@ namespace sw
             static void readAxis1D( const XMLNode& element, const ActionContext& context )
             {
                 InputMapAxis1DParams params;
-                if ( readLeaf( element, params, context ) == false || validatePad( element, params._pad, context ) == false )
+                if ( readLeaf( element, params, context ) == false )
                     return;
                 InputSlot  negative{};
                 InputSlot  positive{};
@@ -221,7 +212,7 @@ namespace sw
                 if ( name == "stick" )
                 {
                     InputMapStickParams params;
-                    if ( readLeaf( element, params, context ) && validatePad( element, params._pad, context ) )
+                    if ( readLeaf( element, params, context ) )
                         context._map.bindGamepadStick2D( context._action, params._stick, params._deadzone, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ), params._outerDeadzone,
                                                          params._responseExponent, float2{ params._scaleX, params._scaleY }, params._bScaleByDelta, params._axis );
                     return;

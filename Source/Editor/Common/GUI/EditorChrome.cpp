@@ -10,8 +10,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

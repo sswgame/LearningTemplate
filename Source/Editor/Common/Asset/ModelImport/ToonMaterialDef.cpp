@@ -283,7 +283,7 @@ namespace sw::editor
                 const expected<void> cutoff    = readFloat( gltfMaterial, "alphaCutoff", inoutDesc._alphaCutoff );
                 if ( cutoff.has_value() == false )
                     return cutoff;
-                if ( gltfMaterial.readOptionalInto( "doubleSided", bTwoSided ) == false )
+                if ( gltfMaterial.readMember( "doubleSided", Requirement::Optional, bTwoSided ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "doubleSided is not a boolean" } );
                 inoutDesc._bTwoSided = bTwoSided ? SW_TRUE : SW_FALSE;
                 if ( gltfMaterial.has( "emissiveFactor" ) && readColor( gltfMaterial.get( "emissiveFactor" ), inoutDesc._emissiveColor ) == false )

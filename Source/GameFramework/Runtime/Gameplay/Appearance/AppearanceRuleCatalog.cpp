@@ -210,7 +210,7 @@ namespace sw
                     // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이다 — 빠지면 읽기가 보고서에 남긴다.
                     outAction._kind = AppearanceRuleActionKind::MaterialValue;
                     outAction._name = params._name;
-                    AppearanceXMLUtil::readRequiredShaderValue( node, "value", outAction._materialValue, context, sourceName );
+                    AppearanceXMLUtil::readShaderValue( node, "value", outAction._materialValue, context, sourceName );
                     return outAction._name.empty() == false;
                 }
                 // OverrideSocket(남은 하나 — readActionProperties 가 모르는 원소를 걸렀다)
@@ -260,7 +260,7 @@ namespace sw
         return _name == other._name && _value == other._value && _weight == other._weight && _placement == other._placement && _materialValue == other._materialValue;
     }
 
-    bool AppearanceRuleCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool AppearanceRuleCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();

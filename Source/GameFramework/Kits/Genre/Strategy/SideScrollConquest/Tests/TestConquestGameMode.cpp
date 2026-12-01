@@ -25,8 +25,8 @@ namespace
     constexpr const utf8* kConquestXML = R"(<ConquestCatalog><Rules fixedStep="0.05" captureTime="1" waveInterval="0" incomeInterval="5"/><Start gold="30"/>
         <Building id="barracks" trains="spear"><Cost gold="10"/></Building>
         <Unit id="spear" hp="40" damage="8" range="1" speed="3" train="1"><Cost gold="10"/></Unit>
-        <Site id="home" x="0" kind="Village" owner="Player" slots="1" housing="5"><Income gold="5"/></Site>
-        <Site id="outpost" x="12" kind="Outpost"/><Site id="keep" x="24" kind="Fortress" owner="Enemy"/></ConquestCatalog>)";
+        <Site id="home" x="0" kind="Village" owner="0" slots="1" housing="5"><Income gold="5"/></Site>
+        <Site id="outpost" x="12" kind="Outpost"/><Site id="keep" x="24" kind="Fortress" owner="1"/></ConquestCatalog>)";
 
     /** @brief 거점 셋의 카탈로그를 건 게임 범위와 디렉터 하나입니다. */
     struct ConquestGameModeTest
@@ -135,11 +135,11 @@ SW_TEST_CASE_F( ConquestGameModeTest, AutoPlayedMatchIsWonWithTheReward )
     _manager.beginPlay();
     SW_REQUIRE_TRUE( _pGameMode->isStarted() );
     SW_EXPECT_FALSE( _pGameMode->submitCommanderMove( 1.0f ) ); // 사람이 지휘하지 않는다
-    for ( int32 frame = 0; frame < kMaxConquestFrames && _pGameMode->getVictory() == 0; ++frame )
+    for ( int32 frame = 0; frame < kMaxConquestFrames && _pGameMode->isMatchEnded() == false; ++frame )
     {
         advance( 1 );
     }
-    SW_REQUIRE_EQUAL( 1, _pGameMode->getVictory() );
+    SW_REQUIRE_EQUAL( MatchResult::Win, _pGameMode->getMatchResult() );
     vector<MinigameResultValue> listValue;
     _pGameMode->collectMinigameResult( listValue );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listValue.size() );

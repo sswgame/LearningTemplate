@@ -9,6 +9,7 @@
 #include "Core/File/BundledContentFileSource.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Network/IHTTPClient.h"
@@ -30,8 +31,26 @@ namespace sw
             }
 
             static string_view toText( const vector<uint8>& bytes ) { return string_view{ reinterpret_cast<const char*>( bytes.data() ), bytes.size() }; }
+
+            /** @brief 기동 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
+            static SW_DEFINE_REGISTRATION_SLOT( getMountSlot, const IFileServeMount, "FileServeMount" )
         };
     } // namespace
+
+    const IFileServeMount* IFileServeMount::find()
+    {
+        return FileServeContentSourceInternal::getMountSlot().getDevRequired();
+    }
+
+    bool IFileServeMount::attach( const IFileServeMount* pMount )
+    {
+        return FileServeContentSourceInternal::getMountSlot().setLogged( pMount, "Fileserve mount", "FileServeMount" ) == RegistrationResult::Added;
+    }
+
+    void IFileServeMount::detach( const IFileServeMount* pMount )
+    {
+        (void)FileServeContentSourceInternal::getMountSlot().reset( pMount );
+    }
 
     FileServeContentSource::FileServeContentSource( IHTTPClient& client, const SecureURL& baseURL, const DiskPath& mountRoot, const AbsolutePath& mirrorRoot )
         : _client{ client }
@@ -217,10 +236,10 @@ namespace sw
         return true;
     }
 
-    bool FileServeContentSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
+    bool FileServeContentSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
     {
         AbsolutePath mirrorPath;
-        return ensureMirrored( path.str(), mirrorPath ) && _disk.readFile( mirrorPath, outBytes );
+        return ensureMirrored( path.str(), mirrorPath ) && _disk.readFile( mirrorPath, range, outBytes );
     }
 
     bool FileServeContentSource::readTextFile( const DiskPath& path, string& outText ) const
@@ -229,19 +248,13 @@ namespace sw
         return ensureMirrored( path.str(), mirrorPath ) && _disk.readTextFile( mirrorPath, outText );
     }
 
-    AsyncReadHandle FileServeContentSource::readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const
-    {
-        return readRangeAsync( io, path, 0, AsyncFileIOSubsystem::kWholeFile, priority, onComplete );
-    }
-
-    AsyncReadHandle FileServeContentSource::readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                                            const AsyncReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle FileServeContentSource::readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const
     {
         // 받기는 망을 기다린다 — 부른 스레드(게임 · 렌더)가 아니라 여는 백엔드 스레드에서 한다. 소스는 매니저보다 오래 산다(`AndroidMain`).
         const auto onOpen = SW_DELEGATE_LAMBDA( AsyncFileOpenDelegate, [this, filePath = path]()
         {
             return open( filePath );
         } );
-        return io.openAndReadRange( onOpen, offset, size, priority, onComplete );
+        return io.openAndRead( onOpen, range, priority, onComplete );
     }
 } // namespace sw

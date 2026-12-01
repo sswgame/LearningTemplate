@@ -48,8 +48,8 @@ namespace sw
     /**
      * @class VulkanPlacementLog
      * @brief 할당마다 차지한 메모리 구간의 기록입니다(개발 진단 — 같은 메모리가 두 번 나가거나 놓은 뒤에 쓰인 자리를 찾는다). 할당기가 하나 든다.
-     * @details 구현은 개발 전용 소스(`Vulkan/Dev/VulkanPlacementLog.cpp`)에 있고 배포 구성은 짓지 않는다. 입구는 인라인 함수라 배포 구성에서는 빈 함수다 —
-     *          버린 `if constexpr` 갈래가 쓰는 함수는 정의가 없어도 된다(C++17 [basic.def.odr]). 백엔드 모듈 안 VMA 할당 정보를 읽어 DevTools 창구로는 닿지 않는다.
+     * @details 구현은 `VulkanMemoryAllocator.cpp` 의 `#if !defined( SW_SHIPPING )` 구역이라 배포 구성은 짓지 않는다. 입구는 인라인 함수라 배포 구성에서는 빈 함수다.
+     *          버린 `if constexpr` 갈래가 쓰는 함수는 정의가 없어도 된다(C++17 [basic.def.odr]). 할당마다 부르는 백엔드 내부라 창구 너머 개발 타깃으로 떼지 않는다(언리얼 VulkanRHI 와 같다).
      */
     class VulkanPlacementLog final
     {

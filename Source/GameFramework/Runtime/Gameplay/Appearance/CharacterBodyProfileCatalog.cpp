@@ -199,7 +199,7 @@ namespace sw
         return scale;
     }
 
-    bool CharacterBodyProfileCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool CharacterBodyProfileCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();
@@ -212,7 +212,7 @@ namespace sw
                 continue;
             }
             CharacterBodyProfileDef profile;
-            profile._id = AppearanceXMLUtil::readRequiredName( node, "id", context, sourceName );
+            AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, profile._id, context, sourceName );
             if ( profile._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findProfile( profile._id ) != nullptr )

@@ -121,7 +121,7 @@ namespace
         bool hasOrderDependency( const AbsolutePath& sourcePath, string_view /*assetPath*/ ) const override { return StringUtil::startsWith( PathText::getFileNamePart( sourcePath.str() ), "needs_" ); }
         bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
         {
-            _listOrder.push_back( PathText::getFileNamePart( sourcePath.str() ) );
+            _listOrder.push_back( string( PathText::getFileNamePart( sourcePath.str() ) ) );
             return FakeThingImporter::importSource( sourcePath, importedPath, assetPath );
         }
         const vector<string>& getOrder() const { return _listOrder; }

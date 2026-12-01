@@ -48,7 +48,7 @@ namespace
         [[nodiscard]] bool load()
         {
             _device._nextTexture = 1;
-            if ( _pipeline.loadFromXMLFile( AssetID{ string_view( "engine/pipeline/deferredpipeline.xml" ) } ) == false )
+            if ( _pipeline.load( AssetID{ string_view( "engine/pipeline/deferredpipeline.xml" ) }, SerializeFormat::XML ) == false )
                 return false;
             _view._transientPool.setSize( 64, 64, 64, 64 );
             _view._shadowMapResolution = _settings._shadowMapResolution;

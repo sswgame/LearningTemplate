@@ -272,7 +272,7 @@ namespace sw
             return bReady ? it->second._pso : nullptr;
         }
 
-        void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const TaskPriority priority, const ExecutionPlacement placement )
+        void requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const Priority priority, const ExecutionPlacement placement )
         {
             _materialPSOBuilder.submit( pDevice, MaterialPSOBuilder::Job{ key, std::move( desc ) }, priority, placement );
         }
@@ -642,7 +642,7 @@ namespace sw
         return _impl->findMaterialPSO( key );
     }
 
-    void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const TaskPriority priority, const ExecutionPlacement placement )
+    void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const Priority priority, const ExecutionPlacement placement )
     {
         _impl->requestMaterialPSO( pDevice, key, std::move( desc ), priority, placement );
     }

@@ -25,10 +25,10 @@ namespace sw
         struct AsyncFileIOInternal
         {
             /** @brief 우선순위의 큐 슬롯 번호입니다. */
-            static uint32 toQueueIndex( AsyncIOPriority priority )
+            static uint32 toQueueIndex( Priority priority )
             {
                 const uint32 index = static_cast<uint32>( priority );
-                return index < kAsyncIOPriorityCount ? index : static_cast<uint32>( AsyncIOPriority::Normal );
+                return index < PriorityInfo::kCount ? index : static_cast<uint32>( Priority::Normal );
             }
         };
     } // namespace
@@ -75,7 +75,7 @@ namespace sw
         , _doneStatus{ static_cast<uint8>( AsyncIOStatus::Pending ) }
         , _bCancelRequested{ false }
         , _deliveryClaim{ 0 }
-        , _priority{ AsyncIOPriority::Normal }
+        , _priority{ Priority::Normal }
         , _memoryTag{ MemoryTag::Unknown }
         , _doneSignal{}
     {
@@ -342,7 +342,7 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( _inFlightCount >= _maxInFlightCount )
             return nullptr;
-        for ( uint32 index = kAsyncIOPriorityCount; index > 0; --index )
+        for ( uint32 index = PriorityInfo::kCount; index > 0; --index )
         {
             deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[index - 1];
             if ( queue.empty() )
@@ -361,7 +361,7 @@ namespace sw
         UniqueLock<mutex> lock{ _mutex };
         while ( true )
         {
-            for ( uint32 index = kAsyncIOPriorityCount; index > 0; --index )
+            for ( uint32 index = PriorityInfo::kCount; index > 0; --index )
             {
                 deque<shared_ptr<AsyncReadRequest>>& queue = _arrQueue[index - 1];
                 if ( queue.empty() )
@@ -390,13 +390,7 @@ namespace sw
         }
 
         // 구간은 정확해야 한다. 끝을 넘는 구간을 짧게 읽어 주면 부르는 쪽이 크기를 다시 측정해야 하고, 팩처럼 크기를 믿는 쪽이 틀린다.
-        // 뺄셈으로 측정한다 — `offset + size` 는 넘칠 수 있다.
-        const uint64 fileSize = request._pFile->_size;
-        if ( request._offset > fileSize )
-            return AsyncIOStatus::OutOfRange;
-        if ( request._size == AsyncFileIOSubsystem::kWholeFile )
-            request._size = fileSize - request._offset;
-        else if ( request._size > fileSize - request._offset )
+        if ( ByteRange{ request._offset, request._size }.resolveSize( request._pFile->_size, request._size ) == false )
             return AsyncIOStatus::OutOfRange;
 
         // 버퍼는 요청한 쪽의 용도로 센다 — IO 스레드의 태그가 아니다.
@@ -753,17 +747,12 @@ namespace sw
         return _backend != nullptr ? _backend->getKind() : AsyncIOBackendKind::Auto;
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::readFile( const DiskPath& filePath, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
-    {
-        return readRange( filePath, 0, kWholeFile, priority, onComplete );
-    }
-
-    AsyncReadHandle AsyncFileIOSubsystem::readRange( const DiskPath& filePath, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::read( const DiskPath& filePath, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
     {
         shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
         pRequest->_path                       = filePath;
-        pRequest->_offset                     = offset;
-        pRequest->_size                       = size;
+        pRequest->_offset                     = range._offset;
+        pRequest->_size                       = range._size;
         pRequest->_priority                   = priority;
         pRequest->_memoryTag                  = Memory::getCurrentMemoryTag();
         pRequest->_onComplete                 = onComplete;
@@ -775,13 +764,12 @@ namespace sw
         return submit( pRequest );
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::readRange( const AsyncFileHandle& file, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                                     const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::read( const AsyncFileHandle& file, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
     {
         shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
         pRequest->_pFile                      = file.getOpenFile();
-        pRequest->_offset                     = offset;
-        pRequest->_size                       = size;
+        pRequest->_offset                     = range._offset;
+        pRequest->_size                       = range._size;
         pRequest->_priority                   = priority;
         pRequest->_memoryTag                  = Memory::getCurrentMemoryTag();
         pRequest->_onComplete                 = onComplete;
@@ -793,24 +781,24 @@ namespace sw
         return submit( pRequest );
     }
 
-    AsyncReadHandle AsyncFileIOSubsystem::openAndReadRange( const AsyncFileOpenDelegate& onOpen, uint64 offset, uint64 size, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete )
+    AsyncReadHandle AsyncFileIOSubsystem::openAndRead( const AsyncFileOpenDelegate& onOpen, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete )
     {
         shared_ptr<AsyncReadRequest> pRequest = sw::make_shared<AsyncReadRequest>();
         pRequest->_onOpen                     = onOpen;
-        pRequest->_offset                     = offset;
-        pRequest->_size                       = size;
+        pRequest->_offset                     = range._offset;
+        pRequest->_size                       = range._size;
         pRequest->_priority                   = priority;
         pRequest->_memoryTag                  = Memory::getCurrentMemoryTag();
         pRequest->_onComplete                 = onComplete;
         return submit( pRequest );
     }
 
-    TaskFuture<AsyncReadResult> AsyncFileIOSubsystem::readFileFuture( const DiskPath& filePath, AsyncIOPriority priority )
+    TaskFuture<AsyncReadResult> AsyncFileIOSubsystem::readFuture( const DiskPath& filePath, ByteRange range, Priority priority )
     {
         shared_ptr<TaskPromise<AsyncReadResult>> pPromise = sw::make_shared<TaskPromise<AsyncReadResult>>();
         TaskFuture<AsyncReadResult>              future   = pPromise->getFuture();
         // 핸들은 쓰지 않는다 — 실패도 완료 콜백(상태)으로 퓨처에 온다
-        (void)readFile( filePath, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pPromise]( AsyncReadResult& result )
+        (void)read( filePath, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pPromise]( AsyncReadResult& result )
         {
             pPromise->setValue( std::move( result ) );
         } ) );
@@ -866,18 +854,9 @@ namespace sw
         return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "Unknown";
     }
 
-    TaskPriority AsyncFileIOSubsystem::toTaskPriority( AsyncIOPriority priority )
+    Priority AsyncFileIOSubsystem::toTaskPriority( Priority priority )
     {
-        switch ( priority )
-        {
-            case AsyncIOPriority::Low:
-            case AsyncIOPriority::Normal:
-                return TaskPriority::Low;
-            case AsyncIOPriority::High:
-            case AsyncIOPriority::Critical:
-                return TaskPriority::Normal;
-        }
-        return TaskPriority::Low;
+        return priority >= Priority::High ? Priority::Normal : Priority::Low;
     }
 
 } // namespace sw

@@ -86,15 +86,6 @@ namespace sw
         virtual void deferExpectAtMost( const AutomationStep& step, string description, float64 limit, shared_ptr<const AutomationDeferredValue> pValue ) = 0;
 
         /**
-         * @brief 이 실행 안에서 글 @p text 를 이름 @p name 으로 기억합니다(같은 이름은 덮는다). 실행이 끝나면 사라진다.
-         * @details 앞 단계가 잰 것을 뒤 단계가 견주는 자리다(`<RecordStateHash key="…">` → 저장 · 복원 → `<ExpectStateHash key="…">` — 오브젝트별 해시 글을 기억해
-         *          다르면 어느 오브젝트인지 말한다).
-         */
-        virtual void storeText( string_view name, string text ) = 0;
-        /** @brief `storeText` 로 기억한 글입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] virtual const string* findStoredText( string_view name ) const = 0;
-
-        /**
          * @brief 단계가 덮어쓰기 전의 파일 글을 맡깁니다 — 시나리오가 끝날 때(통과 · 실패 · 시한 모두) 실행기가 되돌린다. 같은 파일은 처음 맡긴 글(원본)만 남긴다.
          * @details 실행 밖 파일(설정 · 빌드 트리의 판 머리)을 바꾸는 단계(`OverwriteConfig` · `RebuildModule`)의 짝이다. 되돌리기는 단계가 아니라 실행기의 끝 한 곳이라
          *          단계가 지거나 시나리오가 시한에 걸려도 빠지지 않는다(언리얼 자동화의 `AddCleanup` 자리).

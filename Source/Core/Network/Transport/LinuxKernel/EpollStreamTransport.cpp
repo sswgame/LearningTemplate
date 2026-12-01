@@ -15,7 +15,6 @@
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/NativeSocketAddress.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
-#include "Core/Network/Transport/StreamSendQueue.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -134,9 +133,9 @@ namespace sw
             bool isEventCurrentLocked( StreamConnectionHandle eventHandle, int32 loopIndex ) const { return isCurrentGenerationLocked( eventHandle ) && _loopIndex == loopIndex; }
 
             /** @brief 빈 슬롯을 fd @p fd 의 연결로 엽니다(잠금 안). */
-            void openLocked( int32 fd, const NetAddress& remote, bool bAccepted, StreamConnectionPhase phase, int32 loopIndex, const StreamTransportConfig& settings )
+            void openLocked( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, int32 loopIndex, const StreamTransportConfig& settings )
             {
-                openStateLocked( remote, bAccepted, phase, settings );
+                openStateLocked( remote, phase, settings );
                 _fd              = fd;
                 _loopIndex       = loopIndex;
                 _bReadPending    = SW_FALSE;
@@ -435,7 +434,7 @@ namespace sw
             return _listConnection[handle.index()].get();
         }
 
-        StreamConnectionHandle allocateConnection( int32 fd, const NetAddress& remote, bool bAccepted, StreamConnectionPhase state, EpollConnection*& pOutConnection )
+        StreamConnectionHandle allocateConnection( int32 fd, const NetAddress& remote, StreamConnectionPhase state, EpollConnection*& pOutConnection )
         {
             ScopedLock<mutex> lock{ _tableMutex };
             uint32            index = 0;
@@ -447,7 +446,7 @@ namespace sw
             EpollConnection&  connection = *_listConnection[index];
             ScopedLock<mutex> connectionLock{ connection.getMutex() };
             const int32       loopIndex = static_cast<int32>( _nextLoop.fetch_add( 1, std::memory_order_relaxed ) % static_cast<uint32>( _loopCount ) );
-            connection.openLocked( fd, remote, bAccepted, state, loopIndex, _settings.get() );
+            connection.openLocked( fd, remote, state, loopIndex, _settings.get() );
             _openCount.fetch_add( 1, std::memory_order_relaxed );
             pOutConnection = &connection;
             return connection.makeHandle( index );
@@ -540,7 +539,7 @@ namespace sw
                 bool                         bRetry = false;
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
-                    bRetry = connection.finishReadLocked( received, error, Duration::fromSeconds( _settings->_closeLingerSeconds ), flush );
+                    bRetry = connection.finishReadLocked( received, error, _settings->_closeLingerSeconds, flush );
                 }
                 (void)addFlushStats( flush );
                 if ( bRetry == false )
@@ -558,7 +557,7 @@ namespace sw
                     return;
             }
             _connectedCount.fetch_add( 1, std::memory_order_relaxed );
-            _pHandler->onStreamOpened( handle, remote, false );
+            _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
             EpollConnection::FlushResult flush{};
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
@@ -658,9 +657,9 @@ namespace sw
                 Internal::setNoDelay( fd, _settings->_bTCPNoDelay == SW_TRUE );
                 EpollConnection*             pConnection = nullptr;
                 const NetAddress             address     = NativeSocketAddress::fromNative( remote );
-                const StreamConnectionHandle handle      = allocateConnection( fd, address, true, StreamConnectionPhase::Open, pConnection );
+                const StreamConnectionHandle handle      = allocateConnection( fd, address, StreamConnectionPhase::Open, pConnection );
                 _acceptedCount.fetch_add( 1, std::memory_order_relaxed );
-                _pHandler->onStreamOpened( handle, address, true ); // 등록 전이다. 열림이 첫 콜백이어야 한다.
+                _pHandler->onStreamOpened( handle, address, StreamOpenOrigin::Accepted ); // 등록 전이다. 열림이 첫 콜백이어야 한다.
                 if ( registerFd( pConnection->getLoopIndex(), fd, handle.packed() ) == false )
                 {
                     ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -685,7 +684,7 @@ namespace sw
                         listIndex.push_back( index );
                 }
             }
-            const Duration idleTimeout = Duration::fromSeconds( _settings->_idleTimeoutSeconds );
+            const Duration idleTimeout = _settings->_idleTimeoutSeconds;
             const bool     bStopping   = _stop.isStopRequested();
             for ( const uint32 index : listIndex )
             {
@@ -946,7 +945,7 @@ namespace sw
         if ( fd < 0 )
             return StreamConnectionHandle{};
         EpollConnection*             pConnection = nullptr;
-        const StreamConnectionHandle handle      = state.allocateConnection( fd, remote, false, StreamConnectionPhase::Connecting, pConnection );
+        const StreamConnectionHandle handle      = state.allocateConnection( fd, remote, StreamConnectionPhase::Connecting, pConnection );
         const NativeSocketAddress    native      = NativeSocketAddress::toNative( remote );
         const int32                  result      = ::connect( fd, native.get(), static_cast<socklen_t>( native._length ) );
         const int32                  error       = errno;
@@ -994,7 +993,7 @@ namespace sw
             return;
         {
             ScopedLock<mutex> lock{ pConnection->getMutex() };
-            if ( pConnection->requestCloseLocked( handle, mode, Duration::fromSeconds( _state->_settings->_closeLingerSeconds ) ) == false )
+            if ( pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLingerSeconds ) == false )
                 return;
         }
         _state->scheduleCommand( pConnection->getLoopIndex(), handle.index() );

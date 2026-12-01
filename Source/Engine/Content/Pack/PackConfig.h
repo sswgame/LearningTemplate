@@ -3,7 +3,7 @@
  * @brief 팩 쿠킹 설정(`Config/Engine/PackConfig.json`)의 형식입니다. 값은 모두 그 파일에 있고 이 헤더는 형식만 가집니다.
  * @details 팩 쿠커(`PackCooker`, `App --cook-packs`)만 읽습니다. 배포물에는 들어가지 않습니다(`Config/` 는 팩 대상이 아니다).
  *          모든 칸이 `Required` 입니다 — 빠진 칸은 기본값으로 대신하지 않고 로드 오류입니다(예전 파이썬 쿠커의 `KeyError` 를 형식이 한다).
- *          - `_compression._codec` 은 `PackCompressionKind` 의 이름입니다(`Zlib` · `LZ4` · `Zstd` · `RLE` · `None`). 모든 코덱이 엔진 안에 있어 도구 설치와 관계없습니다.
+ *          - `_compression._codec` 은 `CompressionCodecKind` 의 이름입니다(`Zlib` · `LZ4` · `Zstd` · `RLE` · `None`). 모든 코덱이 엔진 안에 있어 도구 설치와 관계없습니다.
  *            실측(1MB 모사 데이터): Zlib 기준 대비 LZ4 는 크지만 해제가 3배 빠르고, Zstd 는 가장 작다. `_level` 0 = 코덱 기본값.
  *          - 제외 패턴은 `StringUtil::matchesPathPattern`(에디터 임포트 규칙과 같은 마디 매칭: `/` 없는 패턴은 파일 이름에, 있으면 경로 마디별로, `*` 는 폴더를 넘지 않고 마디 `**` 만 넘는다. 대소문자 무시)으로 도메인 기준 경로에 맞춥니다. 제외 폴더는 경로 성분 이름입니다.
  */
@@ -23,6 +23,8 @@
 
 namespace sw
 {
+    enum class ScanDepth : uint8; // Core/File/FileUtil.h, 값으로만 넘겨 헤더를 끌어오지 않는다
+
     /**
      * @struct PackEntryStorageRule
      * @brief 팩 항목의 저장 방식(`PackEntryStorage`)을 고르는 한 곳입니다 — 쿠커(`PackCooker`) · 모드 팩 빌더(`ModPackBuilder`)가 함께 부른다(패치 빌더는 새 빌드 팩이 고른 방식을 옮긴다).
@@ -51,7 +53,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        PackCompressionKind _codec{ PackCompressionKind::None }; ///< 팩 코덱
+        CompressionCodecKind _codec{ CompressionCodecKind::None }; ///< 팩 코덱
 
         PROPERTY( Required, Min = 0 )
         int32 _level{ 0 }; ///< 코덱 레벨(0 = 코덱 기본값)
@@ -154,7 +156,10 @@ namespace sw
         vector<string> _listExcludePattern; ///< 뺄 파일 패턴(빈 목록이면 패턴 제외 없음)
 
         PROPERTY( Required )
-        bool _bRecursive{ SW_FALSE }; ///< 참이면 어느 깊이의 폴더든, 거짓이면 도메인 바로 아래 폴더만 뺀다
+        bool _bRecursive{ SW_FALSE }; ///< 참이면 어느 깊이의 폴더든, 거짓이면 도메인 바로 아래 폴더만 뺀다. 코드는 `getDepth` 로 읽는다
+
+        /** @brief 제외 폴더를 찾는 깊이입니다. 설정 칸이 bool 인 것은 `ScanDepth` 가 리플렉션이 보지 않는 Core 열거라서다 — 이 읽기 경계에서 한 번 바꾼다. */
+        [[nodiscard]] ScanDepth getDepth() const;
     };
 } // namespace sw
 

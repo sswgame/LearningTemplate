@@ -45,8 +45,6 @@ namespace sw
                 out.append( "  [abstract]" );
             if ( type._bStatic == SW_TRUE )
                 out.append( "  [static]" );
-            if ( type._validate.empty() == false )
-                out.appendFormat( "  Validate=%#", type._validate );
             if ( type._readValidate.empty() == false )
                 out.appendFormat( "  ReadValidate=%#", type._readValidate );
             out.append( "\n" );
@@ -106,8 +104,6 @@ namespace sw
                     out.appendFormat( "  EditCondition=\"%#\"%#", prop._editCondition, prop._bEditConditionHides == SW_TRUE ? "(hides)" : "" );
                 if ( prop._fileFilter.empty() == false )
                     out.appendFormat( "  FileFilter=\"%#\"", prop._fileFilter );
-                if ( prop._validate.empty() == false )
-                    out.appendFormat( "  Validate=%#", prop._validate );
                 if ( prop._repNotify.empty() == false )
                     out.appendFormat( "  RepNotify=%#%#", prop._repNotify, prop._bRepNotifyTakesOldValue == SW_TRUE ? "(old)" : "()" );
                 for ( const string& alias : prop._listAlias )

@@ -13,7 +13,8 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Widgets/Model/EditorTimelineState.h"
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
+
+#include "Engine/Input/SelectionMode.h"
 
 namespace sw::editor
 {

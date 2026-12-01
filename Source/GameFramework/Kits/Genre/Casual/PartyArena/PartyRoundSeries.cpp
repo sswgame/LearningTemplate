@@ -100,17 +100,9 @@ namespace sw
     {
         // 승리 점수와 순위 점수는 적지 않으면 기본 설정이다(XMLCatalog 가 새 시리즈에 읽어 옮긴다). 적었으면 모두 읽혀야 한다. 깨진 값은 오류를 남기고 이 파일을 읽지 않는다(깨진 값을 건너뛰어 순위가 밀리지 않게).
         // 루트 속성의 판정은 문맥에 적고 파일을 버리는 자리에서 낸다.
-        optional<int32> winScore;
-        if ( root.readOptionalAttribute( "winScore", winScore, context ) == false )
-        {
-            context.addError( "PartyRoundSeries.WinScoreNotNumber", "<%# winScore> is not a number", root.getName() );
+        int32 winScore = _seriesSettings._winScore;
+        if ( root.readAttributeInRange( "winScore", Requirement::Optional, 1, MathUtil::kMaxInt32, winScore, context ) == false )
             return 0;
-        }
-        if ( winScore.has_value() && *winScore < 1 )
-        {
-            context.addError( "PartyRoundSeries.WinScoreNeedsMore", "<%# winScore=\"%#\"> needs 1 or more", root.getName(), *winScore );
-            return 0;
-        }
         const string_view points = root.getAttributeText( "placementPoints" );
         vector<int32>     listPlacementPoint;
         if ( points.empty() == false )
@@ -139,8 +131,7 @@ namespace sw
         const uint32 loadedCount = XMLCatalogReadResult::readInDocumentOrder( *this, root, context, kArrElement )._loadedCount;
         if ( loadedCount == 0 )
             return 0;
-        if ( winScore.has_value() )
-            _seriesSettings._winScore = *winScore;
+        _seriesSettings._winScore = winScore;
         if ( points.empty() == false )
             _seriesSettings._listPlacementPoint = listPlacementPoint;
         return loadedCount;

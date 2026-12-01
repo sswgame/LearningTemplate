@@ -32,7 +32,7 @@ namespace sw
             [[nodiscard]] static bool readByteAttribute( const XMLNode& node, const utf8* pName, ValidationContext& context, uint8& inoutValue )
             {
                 int32 value = inoutValue;
-                if ( node.readOptionalAttributeInRange( pName, 0, kMaxByte, value, context ) == false )
+                if ( node.readAttributeInRange( pName, Requirement::Optional, 0, kMaxByte, value, context ) == false )
                     return false;
                 inoutValue = static_cast<uint8>( value );
                 return true;
@@ -82,7 +82,7 @@ namespace sw
                     return true;
                 }
                 optional<int32> value;
-                if ( tileNode.readOptionalAttribute( info._pXMLAttribute, value, context ) == false )
+                if ( tileNode.readAttribute( info._pXMLAttribute, Requirement::Optional, value, context ) == false )
                     return false;
                 if ( value.has_value() )
                     outFlag = *value != 0 ? 1 : 0;
@@ -90,7 +90,7 @@ namespace sw
             }
 
             // ------------------------------------------------------------------------------
-            // 읽기 단계 — `loadFromXML` 이 위에서 아래로 부른다. false 를 돌려주는 단계는 읽기 오류(로그를 남겼다)라 호출한 쪽이 읽던 새 맵을 버린다.
+            // 읽기 단계 — `loadFromDetachedText` 이 위에서 아래로 부른다. false 를 돌려주는 단계는 읽기 오류(로그를 남겼다)라 호출한 쪽이 읽던 새 맵을 버린다.
             // 깨진 속성값은 읽기를 이어 가며 @p inoutValid 만 내린다(한 번에 모든 오류를 로그로 보인다).
             // ------------------------------------------------------------------------------
 
@@ -323,7 +323,7 @@ namespace sw
             /**
              * @brief `<tiles>` 아래에 셀마다 `<t>` 를 씁니다.
              * @details 네 배열이 `_width × _height` 와 같다는 보장은 이 구조체에 없다. 필드가 모두 공개라 크기만 바꾸고 셀을 늘리지 않은 채로 저장할 수 있고, 그러면 여기서 남의 메모리를 읽어 파일에
-             *          적는다(Debug 는 vector assert 에서 죽고, 배포본은 조용히 쓰레기 값을 쓴다). 모자란 셀은 읽기 쪽 기본값으로 적는다. `loadFromXML` 이 `<t>` 가 없을 때 넣는 값과 같아서
+             *          적는다(Debug 는 vector assert 에서 죽고, 배포본은 조용히 쓰레기 값을 쓴다). 모자란 셀은 읽기 쪽 기본값으로 적는다. `loadFromDetachedText` 이 `<t>` 가 없을 때 넣는 값과 같아서
              *          왕복이 어긋나지 않는다(통행 가능, 조우 없음, 기본 틴트).
              */
             static void appendTiles( const XMLNode& tiles, const TileMapXMLData& data, AssetFieldWrite fieldWrite )
@@ -463,13 +463,13 @@ namespace sw
             return false;
         }
 
-        if ( loadFromXML( text ) == false )
+        if ( loadFromDetachedText( text ) == false )
             return false;
         _sourcePath = diskPath.str();
         return true;
     }
 
-    bool TileMapXMLData::loadFromXML( string_view xml )
+    bool TileMapXMLData::loadFromDetachedText( string_view xml )
     {
         XMLDocument doc;
         if ( doc.parse( xml ) == false )

@@ -13,8 +13,6 @@
 
 namespace sw
 {
-    class ValidationContext;
-
     /**
      * @class PointLightComponent
      * @brief 한 점에서 사방으로 퍼지는 빛입니다. 위치는 이 컴포넌트의 월드 트랜스폼에서 나옵니다.
@@ -64,11 +62,12 @@ namespace sw
         /** @brief 월드 위치와 반경(`_positionRadius`)을 씁니다. */
         void writeGPULightKindProperties( GPULight& outLight ) const override;
 
-    private:
-        /// @brief 기본 반경(m)입니다. 생성자와 검증 함수(`validateRadius`, `Engine/Visual/Dev/LightComponentValidation.cpp`)의 고침이 같은 값을 쓴다.
+    public:
+        /// @brief 기본 반경(m)입니다. 생성자와 데이터 검증(`EngineDev/Visual/LightDataValidators.cpp`)의 고침이 같은 값을 쓴다.
         static constexpr float32 kDefaultRadius{ 6.0f };
 
-        PROPERTY( Category = "Light", DisplayName = "Radius", Min = 0.0, Tooltip = "Distance at which the light reaches zero", Units = m, Validate = validateRadius, Meta = "Shape=Sphere" )
+    private:
+        PROPERTY( Category = "Light", DisplayName = "Radius", Min = 0.0, Tooltip = "Distance at which the light reaches zero", Units = m, Meta = "Shape=Sphere" )
         float32 _radius;
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
         LightShadowSettings _shadowSettings;
@@ -77,8 +76,5 @@ namespace sw
         PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into six cells of the shadow atlas" )
         uint8                  _bCastShadow        : 1;
         [[maybe_unused]] uint8 _reservedPointLight : 7;
-
-        /** @brief 반경이 0 이면 빛이 아무것도 비추지 않는다는 경고를 적습니다(맵 검사). */
-        void validateRadius( ValidationContext& context ) const;
     };
 } // namespace sw

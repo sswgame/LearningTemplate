@@ -16,13 +16,13 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Panels/Dialogue/Model/DialogueGraphEditModel.h"
 #include "Editor/Panels/Dialogue/Model/DialogueGraphPreviewViewModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Behavior/GameActionCall.h"
@@ -91,8 +91,10 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 기본 샘플 노드를 구성합니다. */
         void ensureDefaults() override;
-        /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반 클래스가 결과를 보고 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument() override;
+        /** @brief 그래프 문서를 새 값에 읽습니다(`EditorGraphDocumentPanel::readGraph`). */
+        ToolAssetLoadResult readGraph( string_view path, DialogueGraphAsset& outStaged ) const override;
+        /** @brief 새 문서의 미리보기와 고른 노드를 비웁니다. */
+        void onGraphApplied( string_view path ) noexcept override;
         /** @brief 대화 그래프를 JSON 파일로 저장합니다. */
 
         /** @brief 지정한 타입의 노드를 특성 테이블의 기본값으로 추가하고 그 id 를 반환합니다. */
@@ -209,7 +211,7 @@ namespace sw::editor
         updateFocusedDocument();
         ensureDocumentLoaded();
 
-        _preview.update( _graph, ImGui::GetIO().DeltaTime );
+        _preview.update( _graph, getLoadedAssetPath(), ImGui::GetIO().DeltaTime );
 
         drawGraphToolbar();
 
@@ -426,13 +428,15 @@ namespace sw::editor
         DialogueGraphEditModel::makeDefaultGraph( _graph );
     }
 
-    ToolAssetLoadResult DialogueGraphPanel::loadDocument()
+    ToolAssetLoadResult DialogueGraphPanel::readGraph( string_view path, DialogueGraphAsset& outStaged ) const
     {
-        DialogueGraphAsset        data;
-        const ToolAssetLoadResult result = DialogueGraphEditModel::loadGraph( data, getLoadedAssetPath() );
-        applyLoadedGraph( std::move( data ), result );
-        _preview.resetForDocument( getLoadedAssetPath() );
-        return result;
+        return DialogueGraphEditModel::loadGraph( outStaged, path );
+    }
+
+    void DialogueGraphPanel::onGraphApplied( string_view path ) noexcept
+    {
+        _preview.stop();
+        _selectedNodeID = 0; // 앞 문서의 노드 id 라 새 그래프에서는 다른 노드이거나 없다
     }
 
     bool DialogueGraphPanel::saveDocument( AssetWriter& writer )
@@ -446,11 +450,11 @@ namespace sw::editor
         EditorWidgets::drawToolbarSeparator();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "PlayPreview" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "PlayPreview" ) } ) )
-            _preview.play( _graph );
+            _preview.play( _graph, getLoadedAssetPath() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "AdvancePreview" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AdvancePreview" ) } ) )
-            _preview.step( _graph, DialogueStepInput{} );
+            _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "StopPreview" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "StopPreview" ) } ) )
@@ -479,7 +483,7 @@ namespace sw::editor
                 {
                     DialogueStepInput input{};
                     input._choiceIndex = choiceIndex;
-                    _preview.step( _graph, input );
+                    _preview.step( _graph, getLoadedAssetPath(), input );
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewChoiceTip" ) );
             }
@@ -491,12 +495,12 @@ namespace sw::editor
             {
                 DialogueStepInput input{};
                 input._bConditionMet = true;
-                _preview.step( _graph, input );
+                _preview.step( _graph, getLoadedAssetPath(), input );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewTrueTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "False" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "False" ) } ) )
-                _preview.step( _graph, DialogueStepInput{} );
+                _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) );
         }
     }

@@ -8,6 +8,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
@@ -71,9 +72,7 @@ namespace sw::editor
         , _presetRequest{}
         , _thumbnailRequest{}
         , _paths{}
-        , _socketFile{}
         , _refPoseFile{}
-        , _status{}
         , _selectedSocket{}
         , _selectedBone{}
         , _listClipName{}
@@ -168,47 +167,65 @@ namespace sw::editor
             _sockets.setKindTable( kinds );
     }
 
-    bool CharacterEditorViewModel::loadSocketFile()
+    ToolAssetLoadResult CharacterEditorViewModel::readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const
     {
-        ensureKindTable(); // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
-        const auto readPath = editor::getSubsystem<AssetPaths>().findLooseFile( string_view( _paths._socketPath.c_str() ) );
-        if ( readPath.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Socket file '%#' has no file on disk to load", _paths._socketPath.c_str() );
-            _status = string( status.view() );
-            return false;
-        }
-        if ( _sockets.loadFromFile( *readPath ) == false )
-        {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "Socket file '%#' could not be loaded (see log)", readPath->str() );
-            _status = string( status.view() );
-            return false;
-        }
+        if ( path.empty() )
+            return ToolAssetLoadResult::Missing;
+        outStaged._readPath = editor::getSubsystem<AssetPaths>().findLooseFile( path );
+        if ( outStaged._readPath.has_value() == false )
+            return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
+        if ( _sockets.readFile( *outStaged._readPath, outStaged._sockets ) )
+            return ToolAssetLoadResult::Loaded;
+        StringBuilder<constant::buffer::kMax512> status;
+        status.appendFormat( "Socket file '%#' could not be loaded (see log)", outStaged._readPath->str() );
+        outStatus = string( status.view() );
+        return ToolAssetLoadResult::Malformed;
+    }
+
+    void CharacterEditorViewModel::applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _sockets.applyLoaded( std::move( staged._sockets ) );
+        if ( staged._readPath.has_value() )
+            _writer.capture( *staged._readPath );
+        _paths._socketPath = path;
         _status.clear();
-        _writer.capture( *readPath );
-        _socketFile      = string( _paths._socketPath.c_str() );
         _selectedSocket  = hashed_string{};
         _bExternalChange = SW_FALSE;
         _pReloadWatch->markSeen();
-        return true;
     }
 
-    void CharacterEditorViewModel::pollExternalChange()
+    bool CharacterEditorViewModel::reloadSocketFile( string_view openPath )
+    {
+        ensureKindTable(); // 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
+        if ( openPath.empty() || editor::getSubsystem<AssetPaths>().findLooseFile( openPath ).has_value() == false )
+        {
+            StringBuilder<constant::buffer::kMax512> status;
+            status.appendFormat( "Socket file '%#' has no file on disk to load", openPath );
+            _status = string( status.view() );
+            return false; // 디스크에서 사라진 파일로 열린 표를 비우지 않는다
+        }
+        return loadDocument( openPath ) == ToolAssetLoadResult::Loaded;
+    }
+
+    void CharacterEditorViewModel::focusSocketFile( string_view assetPath )
+    {
+        EditorAssetCommands::focusPath( assetPath );
+    }
+
+    void CharacterEditorViewModel::pollExternalChange( string_view openPath )
     {
         // 다시 읽은 횟수는 종류 하나가 나눠 쓴다 — 다른 소켓 파일의 다시 읽기와 우리 저장은 내용이 같아 걸리지 않는다.
-        if ( _pReloadWatch->takeChanged() )
+        if ( _pReloadWatch->takeChanged() && openPath.empty() == false )
         {
-            const auto socketPath = editor::getSubsystem<AssetPaths>().findLooseFile( string_view( _paths._socketPath.c_str() ) );
+            const auto socketPath = editor::getSubsystem<AssetPaths>().findLooseFile( openPath );
             if ( socketPath.has_value() && _writer.isChangedOnDisk( *socketPath ) )
                 _bExternalChange = SW_TRUE;
         }
-        if ( _bExternalChange && _paths._socketPath.empty() )
-            _bExternalChange = SW_FALSE; // 열어 둔 소켓 파일이 없으면 반영할 모델이 없다
+        if ( _bExternalChange && openPath.empty() )
+            _bExternalChange = SW_FALSE; // 연 소켓 파일이 없으면 반영할 모델이 없다
         // 고치지 않은 모델은 바뀐 파일을 바로 다시 읽는다. 읽기가 실패하면 표시가 남고 화면이 다시 읽기 단추를 낸다.
-        const bool bCanAutoReload = _bExternalChange && _sockets.isDirty() == false;
-        if ( bCanAutoReload && loadSocketFile() )
+        const bool bCanAutoReload = _bExternalChange && _sockets.isUnsaved() == false;
+        if ( bCanAutoReload && reloadSocketFile( openPath ) )
             _bExternalChange = SW_FALSE;
     }
 
@@ -216,7 +233,7 @@ namespace sw::editor
     {
         if ( assetPath.empty() )
         {
-            if ( model.isDirty() == false )
+            if ( model.isUnsaved() == false )
                 model.close();
             return;
         }
@@ -228,7 +245,7 @@ namespace sw::editor
             _status = string( status.view() );
             return;
         }
-        if ( model.isDirty() || ( model.isOpen() && model.getDiskPath() == *diskPath ) )
+        if ( model.isUnsaved() || ( model.isOpen() && model.getDiskPath() == *diskPath ) )
             return; // 고친 파일은 다시 읽지 않는다 — 같은 파일은 이미 열렸다
         if ( model.openFile( *diskPath ) == false )
             _status = model.getError();
@@ -247,10 +264,10 @@ namespace sw::editor
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )
     {
         bool       bSaved          = true;
-        const bool bProfileChanged = _bodyProfiles.isDirty() || _visuals.isDirty();
+        const bool bProfileChanged = _bodyProfiles.isUnsaved() || _visuals.isUnsaved();
         for ( BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
         {
-            if ( pModel->isDirty() == false )
+            if ( pModel->isUnsaved() == false )
                 continue;
             if ( pModel->save( writer ) == false )
             {
@@ -269,23 +286,20 @@ namespace sw::editor
     bool CharacterEditorViewModel::saveFiles( AssetWriter& writer )
     {
         bool bSaved = true;
-        if ( _sockets.isDirty() )
+        if ( _sockets.isUnsaved() )
         {
             const string_view socketPath( _paths._socketPath.c_str() );
             const auto        writePath = editor::getSubsystem<AssetPaths>().toDiskPath( socketPath );
-            if ( writePath.has_value() == false || CharacterEditorViewModelInternal::validateSaveTarget( _socketFile, socketPath, *writePath ) == false ||
-                 _sockets.saveDocument( writer, *writePath ) == false )
+            // 경로 칸이 연 문서가 아니면 다른 이름 저장이다 — 그 자리 확인과 열린 경로 옮기기는 패널 기반이 한다(`EditorDocumentPanel::getSaveAssetPath`)
+            if ( writePath.has_value() == false || _sockets.saveDocument( writer, *writePath ) == false )
             {
                 _status = "Socket file could not be saved";
                 bSaved  = false;
             }
             else
-            {
-                _socketFile = string( socketPath );
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.SocketFileSaved", "Socket file saved to %#", writePath->c_str() );
-            }
         }
-        if ( _pose.isDirty() )
+        if ( _pose.isUnsaved() )
         {
             const string_view refPosePath( _paths._refPosePath.c_str() );
             const auto        writePath = editor::getSubsystem<AssetPaths>().toDiskPath( refPosePath );
@@ -301,7 +315,7 @@ namespace sw::editor
                 SW_LOG_INFO_ID( "CharacterEditorViewModel.ReferencePoseFileSaved", "Reference pose file saved to %#", writePath->c_str() );
             }
         }
-        if ( isBodyDataDirty() && saveBodyData( writer ) == false )
+        if ( isBodyDataUnsaved() && saveBodyData( writer ) == false )
             bSaved = false; // 까닭은 saveBodyData 가 상태 줄에 남겼다
         if ( bSaved )
             _status.clear();
@@ -310,22 +324,22 @@ namespace sw::editor
 
     void CharacterEditorViewModel::collectFilesToSave( vector<string>& outListAssetID ) const
     {
-        if ( _sockets.isDirty() )
+        if ( _sockets.isUnsaved() )
             outListAssetID.push_back( string( _paths._socketPath.c_str() ) );
-        if ( _pose.isDirty() )
+        if ( _pose.isUnsaved() )
             outListAssetID.push_back( string( _paths._refPosePath.c_str() ) );
         for ( const BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
         {
-            if ( pModel->isDirty() && pModel->getDiskPath().empty() == false )
+            if ( pModel->isUnsaved() && pModel->getDiskPath().empty() == false )
                 outListAssetID.push_back( pModel->getDiskPath().str() );
         }
     }
 
     void CharacterEditorViewModel::revert()
     {
-        if ( _sockets.isDirty() && _sockets.revertToSaved() == false )
+        if ( _sockets.isUnsaved() && _sockets.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorSocketEdits", "Character Editor: the socket edits could not be discarded - the saved state did not read back" );
-        if ( _pose.isDirty() && _pose.revertToSaved() == false )
+        if ( _pose.isUnsaved() && _pose.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorReferencePose", "Character Editor: the reference pose edits could not be discarded - the saved state did not read back" );
         _selectedSocket = hashed_string{};
         _status.clear();
@@ -334,8 +348,8 @@ namespace sw::editor
     void CharacterEditorViewModel::clearSockets()
     {
         _sockets.clear();
-        _socketFile.clear();
-        _selectedSocket = hashed_string{};
+        _paths._socketPath = string_view{}; // 칸에 남은 연 문서로 저장하면 그 파일을 빈 표로 덮는다 — 새 자리를 적게 한다
+        _selectedSocket    = hashed_string{};
         _status.clear();
     }
 
@@ -343,8 +357,6 @@ namespace sw::editor
     {
         if ( string_view( _paths._socketPath.c_str() ) == oldPath )
             _paths._socketPath = newPath;
-        if ( string_view( _socketFile ) == oldPath )
-            _socketFile = string( newPath );
     }
 
     void CharacterEditorViewModel::loadReferencePose()

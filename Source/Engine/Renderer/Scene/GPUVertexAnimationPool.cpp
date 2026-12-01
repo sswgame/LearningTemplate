@@ -23,7 +23,7 @@ namespace sw
             animation._frameCount,
             BitUtil::floatToBits( animation._framesPerSecond ),
             animation._vertexCount,
-            animation._bLoop == SW_TRUE ? 1u : 0u,
+            animation._loopMode == LoopMode::Loop ? 1u : 0u,
             BitUtil::floatToBits( animation._boundsCenter._x ),
             BitUtil::floatToBits( animation._boundsCenter._y ),
             BitUtil::floatToBits( animation._boundsCenter._z ),

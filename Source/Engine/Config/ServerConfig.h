@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 
 #include "Engine/Config/IConfig.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -79,25 +80,25 @@ namespace sw
         int32 _maxConnections{ 0 };
         /** @brief 운영 HTTP 연결이 이만큼(초) 말이 없으면 닫습니다(예 10). */
         PROPERTY( Required, Min = 1, Max = 3600 )
-        int32 _idleTimeoutSeconds{ 0 };
+        Duration _idleTimeoutSeconds{};
         /** @brief 운영 HTTP 요청 하나를 연결부터 머리 끝까지 받는 상한(밀리초)입니다. 넘으면 408 로 닫는다(slowloris, nginx `client_header_timeout` 자리 — 예 5000). */
         PROPERTY( Required, Min = 100, Max = 600000 )
-        int32 _requestTimeoutMs{ 0 };
+        Duration _requestTimeoutMs{};
         /** @brief 프로세스 지표를 다시 읽는 간격(밀리초)입니다. 운영체제에 묻는 비용이 있고 스크레이퍼도 보통 15 초마다 읽는다(예 1000). */
         PROPERTY( Required, Min = 100, Max = 60000 )
-        int32 _processSampleIntervalMs{ 0 };
+        Duration _processSampleIntervalMs{};
         /** @brief 느린 틱 덤프(`_slowTickDumpMs`)의 최소 간격(밀리초)입니다. 과부하 서버가 덤프 때문에 더 느려지지 않게 한다(예 10000). */
         PROPERTY( Required, Min = 0, Max = 3600000 )
-        int32 _minFrameDumpIntervalMs{ 0 };
+        Duration _minFrameDumpIntervalMs{};
         /** @brief 틱 사용률 경고(`_tickLoadWarnPercent`)의 최소 간격(밀리초)입니다(예 60000 — 1 분에 한 번). */
         PROPERTY( Required, Min = 1000, Max = 3600000 )
-        int32 _loadWarningIntervalMs{ 0 };
+        Duration _loadWarningIntervalMs{};
         /** @brief 크래시 문맥 파일 끝에 싣는 최근 틱 수입니다. 문맥 파일 버퍼 8KB 안이어야 한다(한 줄 70 바이트쯤 — 예 40). */
         PROPERTY( Required, Min = 0, Max = 100 )
         int32 _crashTailTicks{ 0 };
         /** @brief 서버 루프가 이만큼(밀리초) 틱을 돌지 못하면 `/healthz` 가 살아 있지 않음으로 답합니다(예 10000). */
         PROPERTY( Required, Min = 100, Max = 600000 )
-        int32 _livenessTimeoutMs{ 0 };
+        Duration _livenessTimeoutMs{};
     };
 
     /** @brief 관리 채널(`_adminChannelPort`)의 시한입니다. 정책 값이라 설정의 필수 칸이다(`ServerOpsPolicy` 와 같은 까닭). */
@@ -108,7 +109,7 @@ namespace sw
 
         /** @brief 관리 채널 연결이 이만큼(초) 말이 없으면 닫습니다 — 열어 두고 잊은 연결이 쌓이지 않게 한다(예 300). */
         PROPERTY( Required, Min = 1, Max = 86400 )
-        int32 _idleTimeoutSeconds{ 0 };
+        Duration _idleTimeoutSeconds{};
     };
 
     /** @brief 전용 서버의 운영 설정 전체입니다(파일 하나). */
@@ -215,7 +216,7 @@ namespace sw
         bool _bConsoleInput{ true };
         /** @brief 종료 요청 뒤 연결 정리 · 저장에 주는 시간(초)입니다(키트가 읽는다). */
         PROPERTY( Min = 0, Max = 120 )
-        int32 _shutdownGraceSeconds{ 10 };
+        Duration _shutdownGraceSeconds{ Duration::fromSeconds( 10 ) };
         /**
          * @brief 종료 신호(SIGTERM 등)를 받은 뒤 접속자가 모두 나가기를 기다리는 시간(초)입니다(서버 운영 O3 — 드레인).
          * @details 신호가 오면 먼저 `/readyz` 가 503 이 되고(새 접속을 부하 분산기가 끊는다), 서버는 접속(서비스 연결 수)이 0 이 되거나 이 시간이 지날 때까지 틱을 돌린 뒤
@@ -223,7 +224,7 @@ namespace sw
          *          쿠버네티스는 `terminationGracePeriodSeconds` 를 이 값 + `_shutdownGraceSeconds` 보다 크게 잡는다(`deploy/kubernetes/`).
          */
         PROPERTY( Min = 0, Max = 3600 )
-        int32 _drainWaitSeconds{ 0 };
+        Duration _drainWaitSeconds{};
         /** @brief 서버 로그를 줄마다 JSON 한 줄(JSON lines)로 표준 출력에 씁니다(서버 운영 O2 — 컨테이너 로그 수집기용). 켜면 콘솔 장치는 꺼지고 파일 로그는 그대로입니다. */
         PROPERTY()
         bool _bJSONLogs{ false };
@@ -232,7 +233,7 @@ namespace sw
          * @details 덤프는 틱 사이에 최소 10 초 간격을 두며 최근 `_frameHistoryTicks` 틱의 시간 · 접속 수 · 메시지 바이트가 든다. Dev 의 `-gv_traceSlowTickMs`(프로파일러 캡처)와는 따로다.
          */
         PROPERTY( Min = 0, Max = 60000 )
-        int32 _slowTickDumpMs{ 0 };
+        Duration _slowTickDumpMs{};
         /** @brief 프레임 이력 링 버퍼가 기억하는 최근 틱 수입니다(서버 운영 O1). 0 이면 이력을 남기지 않습니다. */
         PROPERTY( Min = 0, Max = 36000 )
         int32 _frameHistoryTicks{ 600 };

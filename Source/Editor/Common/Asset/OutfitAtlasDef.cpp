@@ -418,7 +418,7 @@ namespace sw::editor
                     for ( const OutfitAtlasPartDef& part : def._listPart )
                     {
                         vector<uint8> bytes;
-                        if ( AssetIO::readBinaryAsset( AssetID{ part._mesh.path() }, bytes ) == false )
+                        if ( AssetIO::readBinaryAsset( AssetID{ part._mesh.path() }, ByteRange::whole(), bytes ) == false )
                         {
                             SW_LOG_ERROR_ID( "OutfitAtlasBaker.PartMeshUnreadable", "Outfit atlas '%#': part mesh '%#' could not be read - the import stamp cannot be computed", assetPath, part._mesh.c_str() );
                             return 0;

@@ -19,13 +19,13 @@
 	<!-- 사람의 누름처럼 여러 프레임(6) 누른다. 한 프레임짜리 누름은 UI 층이 켜지기 전에 떼어져, 같은 Esc 의 Back 이 메뉴를 닫는 결함을 가렸다 -->
 	<WaitUntil watch="City.BuildCount" differsFrom="builds" timeoutFrames="10"/> <!-- 도로를 깔았다 -->
 	<Tap slot="Key.Escape" hold="6"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/pause.ui.xml" timeoutFrames="30"/> <!-- 메뉴가 떴다 -->
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="30"/> <!-- 메뉴가 떴다 -->
 	<AdvanceSimulation frames="6"/> <!-- 누름이 끝나도 메뉴가 닫히지 않는다(일어나지 않음 — 시간이 내용) -->
-	<ExpectUI screen="guid:042f0aebab522b80e56176bc8b5be9de"/>
+	<Expect watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de"/>
 	<!-- 메뉴가 떠 있다: B 는 UI 뒤로가기라 메뉴를 닫고, 같은 B 로 허물지는 않는다(일어나지 않는 것을 보므로 시간이 내용 — AdvanceSimulation) -->
 	<Tap slot="Gamepad.B" hold="1"/>
 	<AdvanceSimulation frames="22"/> <!-- 일어나지 않음 — 시간이 내용 -->
-	<ExpectUI screen="none"/>
+	<Expect watch="UI.ActiveScreen" is="none"/>
 	<ExpectLog id="City.Demolished" count="0"/>
 	<Expect watch="City.DemolishCount" sameAs="demolishes"/>
 	<!-- 메뉴를 닫은 뒤의 오른쪽 버튼은 디렉터의 것이다 -->
@@ -34,7 +34,7 @@
 	<ExpectLog id="City.Demolished" count="1"/>
 	<!-- 게임 시간이 멈춰도 입력은 실제 시간으로 흐른다 — 메뉴 위에서도 패드 가상 커서가 움직인다 -->
 	<Tap slot="Key.Escape" hold="6"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/pause.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="30"/>
 	<WaitUntil watch="Time.Paused" equals="1" timeoutFrames="10"/>
 	<Store watch="Input.MouseX" as="pausedX"/>
 	<GamepadAxis axis="0" value="1"/>

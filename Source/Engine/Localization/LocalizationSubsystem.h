@@ -127,7 +127,7 @@ namespace sw
         /** @brief 문화권 테이블(`*.cultures.xml`)을 읽습니다. 의사 문화권의 테이블도 다시 만듭니다. */
         [[nodiscard]] bool loadCultureTable( const AssetID& assetID );
         /** @brief 문화권 테이블을 XML 텍스트에서 읽습니다(테스트와 도구). */
-        [[nodiscard]] bool loadCultureTableXML( string_view xmlText );
+        [[nodiscard]] bool loadCultureTableFromDetachedText( string_view xmlText );
         /** @brief @p culture 의 형식 데이터를 값으로 반환합니다(없으면 부모, 끝까지 없으면 기본값). */
         CultureInfo resolveCulture( string_view culture ) const;
         /** @brief 시간대 표(`TimeZoneTable`)를 읽어 바꿉니다. 실패하면 오류를 남기고 false 이며 지금 표는 그대로입니다. */
@@ -170,19 +170,19 @@ namespace sw
         bool isProjectFile( string_view path ) const;
 
         /** @brief 번역 테이블 XML(`TranslationTable` 형식)을 낱개 테이블로 로드합니다. 원문 확인 없이 프로젝트 위에 덮어씁니다(테스트와 도구). */
-        [[nodiscard]] bool loadLanguageXML( string_view languageCode, string_view xmlText );
+        [[nodiscard]] bool loadLanguageFromDetachedText( string_view languageCode, string_view xmlText );
         /** @brief 낱개 테이블에 문자열 하나를 넣습니다. 키가 다른 키와 64 비트 해시가 같으면 오류를 남기고 넣지 않습니다. */
         void setString( string_view languageCode, const hashed_string& key, string_view value );
         /** @brief 그 언어의 낱개 테이블과 이진 표를 언로드합니다(프로젝트의 텍스트는 남습니다). */
         void unloadLanguage( string_view languageCode );
 
         /**
-         * @brief 쿠킹된 이진 번역 표(`LocalizationBinaryTable`, `.locres`)를 읽어 그 문화권의 글을 프로젝트 위에 덮습니다. 낱개 테이블(`loadLanguageXML`)보다는 아래입니다.
+         * @brief 쿠킹된 이진 번역 표(`LocalizationBinaryTable`, `.locres`)를 읽어 그 문화권의 글을 프로젝트 위에 덮습니다. 낱개 테이블(`loadLanguageFromDetachedText`)보다는 아래입니다.
          * @details 저작 파일을 두지 않는 배포본이 쓴다. 같은 문화권의 표를 다시 로드하면 바꿉니다. 깨진 바이트는 거절하고 아무것도 바꾸지 않습니다.
          */
-        [[nodiscard]] bool loadBinaryTable( const uint8* pData, size_t size );
+        [[nodiscard]] bool loadCookedTable( const uint8* pData, size_t size );
         /** @brief 에셋 경로(또는 절대 경로)의 이진 번역 표를 읽습니다. */
-        [[nodiscard]] bool loadBinaryTableAsset( const AssetID& assetID );
+        [[nodiscard]] bool loadCookedTable( const AssetID& assetID );
         /**
          * @brief 로드한 프로젝트에서 그 문화권의 화면에 나오는 글(낡은 번역 · 검토 번역 제외)을 이진 번역 표 바이트로 베이크합니다(쿠킹 단계가 부른다).
          * @return 그 문화권의 글이 하나도 없거나, 두 키의 해시가 같으면(오류 로그) false 입니다.

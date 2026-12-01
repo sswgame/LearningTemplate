@@ -67,7 +67,7 @@ namespace
             _spec._bodyVisual = hashed_string( "body" );
         }
 
-        void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromXMLText( pXML, "test" ) ); }
+        void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }
 
         AppearanceSlotRequest& equip( const utf8* pSlot, const utf8* pVisual )
         {

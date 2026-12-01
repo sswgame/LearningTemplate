@@ -12,12 +12,12 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/Material/Model/MaterialPreviewInputs.h"
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -58,7 +58,7 @@ namespace sw::editor
         string captureDocumentText() const override;
         void   applyDocumentText( string_view text ) override;
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 편집 사본을 선택 오브젝트와 캐시 사본에 바로 보입니다. */
         void applyLivePreview();
         /** @brief 머티리얼 값으로 셰이딩한 구 미리보기를 그립니다(`MaterialPreviewInputs`). */
@@ -545,9 +545,8 @@ namespace sw::editor
         return _model.saveDocument( writer, getLoadedAssetPath() );
     }
 
-    ToolAssetLoadResult MaterialPanel::loadDocument()
+    ToolAssetLoadResult MaterialPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
         return _model.loadDocument( path );

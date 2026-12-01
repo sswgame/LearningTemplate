@@ -48,7 +48,7 @@ namespace sw
         ITLSContext*       _pTLSContext{ nullptr };                         ///< 있으면 HTTPS(빌려 쓴다)
         int32              _maxRequestHeadBytes{ 8 * 1024 };                ///< 요청 줄 + 머리 상한(넘으면 431)
         int32              _maxRequestBodyBytes{ 64 * 1024 };               ///< 몸 상한(넘으면 413). 0 이면 몸을 받지 않는다
-        int64              _requestTimeoutMs{ 0 };                          ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
+        Duration           _requestTimeoutMs{};                             ///< 필수. 연결을 받은 때부터 몸 끝까지의 상한(넘으면 408). 0 이하면 `initialize` 가 거절한다
         HTTPServerDispatch _dispatch{ HTTPServerDispatch::OnUpdate };
     };
 } // namespace sw
@@ -80,7 +80,7 @@ namespace sw
         const DevCounter& getHandledCount() const { return _handledCount; }
 
         // IStreamHandler: I/O 스레드
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override;
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
 

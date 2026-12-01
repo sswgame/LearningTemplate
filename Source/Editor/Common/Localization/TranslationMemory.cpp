@@ -85,7 +85,7 @@ namespace sw
         return loadFromDetachedText( text, absolutePath.str() );
     }
 
-    string TranslationMemory::saveToXMLText() const
+    string TranslationMemory::saveToString() const
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "TranslationMemory" );
@@ -103,7 +103,7 @@ namespace sw
     bool TranslationMemory::saveToFile( const AbsolutePath& absolutePath ) const
     {
         // 문서를 통째로 다시 쓰면 정체성 머리를 잃는다. 있던 머리는 옮기고 새 파일은 새 GUID 를 받는다.
-        return AssetIdentityRules::getProjectRules().writeHeaderText( absolutePath, saveToXMLText() );
+        return AssetIdentityRules::getProjectRules().writeHeaderText( absolutePath, saveToString() );
     }
 
     bool TranslationMemory::addPair( string_view source, string_view text )

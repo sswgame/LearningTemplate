@@ -47,8 +47,8 @@ SW_TEST_CASE( MaterialTagIndexTest, QueriesMatchTheMaterialAndSurviveText )
 {
     shared_ptr<Material> detail = Material::create();
     shared_ptr<Material> plain  = Material::create();
-    SW_REQUIRE_TRUE( detail->loadFromXML( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
-    SW_REQUIRE_TRUE( plain->loadFromXML( MaterialTagIndexTestUtil::makeMaterialXML( false ) ) );
+    SW_REQUIRE_TRUE( detail->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
+    SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( false ) ) );
     const string detailGUID = AssetRegistry::makeReferenceText( AssetGUID::fromName( "test/detail.material" ) );
     const string plainGUID  = AssetRegistry::makeReferenceText( AssetGUID::fromName( "test/plain.material" ) );
 
@@ -103,7 +103,7 @@ SW_TEST_CASE( MaterialTagIndexTest, ImportOutputWithoutGUIDIsKeyedByPath )
     SW_EXPECT_TRUE( AssetRegistry::parseReferenceText( *guidReference ).has_value() );
 
     shared_ptr<Material> shared = Material::create();
-    SW_REQUIRE_TRUE( shared->loadFromXML( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
+    SW_REQUIRE_TRUE( shared->loadFromDetachedText( MaterialTagIndexTestUtil::makeMaterialXML( true ) ) );
     MaterialTagIndex index;
     index._listEntry.push_back( MaterialTagIndex::makeEntry( *sharedReference, *shared ) );
     const expected<string> text = index.makeText();

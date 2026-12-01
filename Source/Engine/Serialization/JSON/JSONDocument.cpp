@@ -488,7 +488,7 @@ namespace sw
 
     void JSONValue::reportMissing( string_view key ) const
     {
-        SW_LOG_ERROR_ID( "JSON.MissingMember", "JSON object has no required member '%#'", key );
+        SW_LOG_ERROR_ID( "JSON.MissingRequired", "JSON object has no required member '%#'", key );
     }
 
     size_t JSONValue::size() const

@@ -38,8 +38,8 @@ namespace
                 : _length{ length }
             {
             }
-            float32 getPlayLength() const override { return _length; }
-            bool    isLoopingByDefault() const override { return false; }
+            float32  getPlayLength() const override { return _length; }
+            LoopMode getDefaultLoopMode() const override { return LoopMode::Once; }
 
         private:
             float32 _length;

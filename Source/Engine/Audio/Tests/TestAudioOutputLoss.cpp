@@ -54,10 +54,10 @@ namespace
     sw::AudioConfig makeOutputConfig()
     {
         sw::AudioConfig config;
-        config._reopenFirstDelayMs    = 1000;
-        config._reopenMaxDelayMs      = 30000;
+        config._reopenFirstDelayMs    = sw::Duration::fromMilliseconds( 1000 );
+        config._reopenMaxDelayMs      = sw::Duration::fromMilliseconds( 30000 );
         config._clipCacheMegabytes    = 192;
-        config._musicCrossfadeSeconds = 0.25f;
+        config._musicCrossfadeSeconds = sw::Duration::fromSeconds( 0.25 );
         return config;
     }
 } // namespace
@@ -127,7 +127,7 @@ SW_TEST_CASE( AudioSubsystemTest, InvalidReopenDelayFailsInitialize )
     FakeOutputDevice::reset();
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
     sw::AudioConfig    config = makeOutputConfig();
-    config._reopenMaxDelayMs  = config._reopenFirstDelayMs - 1;
+    config._reopenMaxDelayMs  = config._reopenFirstDelayMs - sw::Duration::fromMilliseconds( 1 );
     SW_EXPECT_LOG( "AudioSubsystem.InvalidReopenDelay" );
     SW_EXPECT_FALSE( service.initialize( config ) );
     SW_EXPECT_EQUAL( 0, FakeOutputDevice::s_openCount );

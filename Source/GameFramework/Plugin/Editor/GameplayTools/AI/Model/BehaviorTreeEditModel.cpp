@@ -3,8 +3,12 @@
 #include "GameFramework/Plugin/Editor/GameplayTools/AI/Model/BehaviorTreeEditModel.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 
+#include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
@@ -12,6 +16,7 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
@@ -331,7 +336,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    expected<uint32> BehaviorTreeEditModel::loadNodeFromXML( const XMLNode& node, uint32 parentID, uint32 depth )
+    expected<uint32> BehaviorTreeEditModel::loadNode( const XMLNode& node, uint32 parentID, uint32 depth )
     {
         using Internal = BehaviorTreeEditModelInternal;
         BehaviorNodeKind type{};
@@ -367,7 +372,7 @@ namespace sw::editor
         }
         for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
         {
-            if ( const expected<uint32> loaded = loadNodeFromXML( child, id, depth + 1 ); loaded.has_value() == false )
+            if ( const expected<uint32> loaded = loadNode( child, id, depth + 1 ); loaded.has_value() == false )
                 return loaded;
         }
         return id;
@@ -396,13 +401,43 @@ namespace sw::editor
         {
             if ( first.findNextSibling().isValid() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "The tree has more than one root node - wrap them in a <Selector> or <Sequence>" } );
-            if ( const expected<uint32> loaded = next.loadNodeFromXML( first, kNoNode, 0 ); loaded.has_value() == false )
+            if ( const expected<uint32> loaded = next.loadNode( first, kNoNode, 0 ); loaded.has_value() == false )
                 return unexpected( loaded.error() );
         }
-        next._baseID        = DataInheritance::findBasePath( xmlText );
-        next._pEditRecorder = _pEditRecorder; // 읽은 트리로 바꿔도 문서 패널의 알림 창구는 그대로다(바꾸면 다음 편집이 창구 없이 멈춘다)
-        *this               = std::move( next );
+        next._baseID = DataInheritance::findBasePath( xmlText );
+        applyLoadedTree( std::move( next ) );
         return {};
+    }
+
+    void BehaviorTreeEditModel::applyLoadedTree( BehaviorTreeEditModel&& next ) noexcept
+    {
+        _listNode = std::move( next._listNode );
+        _rootID   = next._rootID;
+        _nextID   = next._nextID;
+        _baseID   = std::move( next._baseID );
+    }
+
+    ToolAssetLoadResult BehaviorTreeEditModel::readDocument( string_view path, BehaviorTreeEditModel& outStaged, string& outStatus ) const
+    {
+        if ( path.empty() )
+            return ToolAssetLoadResult::Missing; // 연 문서가 없다 — 빈 트리
+        const optional<DiskPath> diskPath = editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        string                   text;
+        if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
+        {
+            outStatus = "The file could not be read";
+            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould", "Behavior tree file '%#' could not be read", path );
+            return ToolAssetLoadResult::Malformed;
+        }
+        if ( const expected<void> parsed = outStaged.parse( text ); parsed.has_value() == false )
+        {
+            // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(Malformed).
+            outStatus = EditorDisplayNameUtil::makeStatusText( parsed.error() );
+            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %# (%#)", path, parsed.error().message(), parsed.error().detail() );
+            return ToolAssetLoadResult::Malformed;
+        }
+        outStatus = "Loaded";
+        return ToolAssetLoadResult::Loaded;
     }
 
     expected<string> BehaviorTreeEditModel::makeSaveText() const
@@ -514,94 +549,88 @@ namespace sw::editor
         return document.saveToString();
     }
 
-    void BehaviorTreeEditModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& BehaviorTreeEditModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
+        return *_pEditRecorder;
     }
 
     // 편집 연산 — 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). View 는 연산만 부른다.
     expected<uint32> BehaviorTreeEditModel::addNode( uint32 parentID, BehaviorNodeKind type )
     {
-        const expected<uint32> added = insertNode( parentID, type );
-        if ( added.has_value() )
-            recordDocumentEdit( "Add Behavior Node" );
-        return added;
+        return getEditRecorder().edit( "Add Behavior Node", [&]
+        { return insertNode( parentID, type ); } );
     }
 
     bool BehaviorTreeEditModel::removeNode( uint32 id )
     {
-        if ( eraseNode( id ) == false )
-            return false;
-        recordDocumentEdit( "Delete Behavior Node" );
-        return true;
+        return getEditRecorder().edit( "Delete Behavior Node", [&]
+        { return eraseNode( id ); } );
     }
 
     bool BehaviorTreeEditModel::moveChild( uint32 id, int32 delta )
     {
-        if ( shiftChild( id, delta ) == false )
-            return false;
-        recordDocumentEdit( "Move Behavior Node" );
-        return true;
+        return getEditRecorder().edit( "Move Behavior Node", [&]
+        { return shiftChild( id, delta ); } );
     }
 
     bool BehaviorTreeEditModel::reparent( uint32 id, uint32 newParentID )
     {
-        if ( moveUnderParent( id, newParentID ) == false )
-            return false;
-        recordDocumentEdit( "Reparent Behavior Node" );
-        return true;
+        return getEditRecorder().edit( "Reparent Behavior Node", [&]
+        { return moveUnderParent( id, newParentID ); } );
     }
 
     expected<uint32> BehaviorTreeEditModel::pasteSubtree( uint32 parentID, string_view xmlText, int32 insertIndex )
     {
-        const expected<uint32> pasted = graftText( parentID, xmlText, insertIndex );
-        if ( pasted.has_value() )
-            recordDocumentEdit( "Paste Behavior Subtree" );
-        return pasted;
+        return getEditRecorder().edit( "Paste Behavior Subtree", [&]
+        { return graftText( parentID, xmlText, insertIndex ); } );
     }
 
     expected<uint32> BehaviorTreeEditModel::duplicateSubtree( uint32 id )
     {
-        const expected<uint32> copy = graftCopy( id );
-        if ( copy.has_value() )
-            recordDocumentEdit( "Duplicate Behavior Subtree" );
-        return copy;
+        return getEditRecorder().edit( "Duplicate Behavior Subtree", [&]
+        { return graftCopy( id ); } );
     }
 
     bool BehaviorTreeEditModel::setNodeName( uint32 id, string_view name )
     {
-        BehaviorTreeEditNode* const pNode = find( id );
-        if ( pNode == nullptr || pNode->_name == name )
-            return false;
-        pNode->_name = string{ name };
-        recordDocumentEdit( "Edit Behavior Node" );
-        return true;
+        return getEditRecorder().edit( "Edit Behavior Node", [&]
+        {
+            BehaviorTreeEditNode* const pNode = find( id );
+            if ( pNode == nullptr || pNode->_name == name )
+                return false;
+            pNode->_name = string{ name };
+            return true;
+        } );
     }
 
     bool BehaviorTreeEditModel::setNodeInheritID( uint32 id, string_view inheritID )
     {
-        BehaviorTreeEditNode* const pNode = find( id );
-        if ( pNode == nullptr || pNode->_inheritID == inheritID )
-            return false;
-        pNode->_inheritID = string{ inheritID };
-        recordDocumentEdit( "Edit Behavior Node" );
-        return true;
+        return getEditRecorder().edit( "Edit Behavior Node", [&]
+        {
+            BehaviorTreeEditNode* const pNode = find( id );
+            if ( pNode == nullptr || pNode->_inheritID == inheritID )
+                return false;
+            pNode->_inheritID = string{ inheritID };
+            return true;
+        } );
     }
 
     bool BehaviorTreeEditModel::selectNodeTask( uint32 id, string_view task )
     {
-        BehaviorTreeEditNode* const pNode = find( id );
-        if ( pNode == nullptr )
-            return false;
-        BehaviorTreeXML::selectTask( *pNode, task );
-        recordDocumentEdit( "Edit Behavior Node" );
-        return true;
+        return getEditRecorder().edit( "Edit Behavior Node", [&]
+        {
+            BehaviorTreeEditNode* const pNode = find( id );
+            if ( pNode == nullptr )
+                return false;
+            BehaviorTreeXML::selectTask( *pNode, task );
+            return true;
+        } );
     }
 
     void BehaviorTreeEditModel::commitNodeParams( uint32 id )
     {
         if ( find( id ) != nullptr )
-            recordDocumentEdit( "Edit Behavior Node" ); // 칸 그리드가 노드의 칸 인스턴스를 고쳤다 — 연속 편집은 상호작용 구간 하나라 한 번의 되돌리기다
+            getEditRecorder().notifyEdited( "Edit Behavior Node" ); // 칸 그리드가 노드의 칸 인스턴스를 고쳤다 — 연속 편집은 상호작용 구간 하나라 한 번의 되돌리기다
     }
 } // namespace sw::editor

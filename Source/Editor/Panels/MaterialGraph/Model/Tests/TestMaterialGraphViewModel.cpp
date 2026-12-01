@@ -79,6 +79,20 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RestoreBringsBackGraphAndPins )
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
 }
 
+/** @brief [MaterialGraphViewModelTest] 읽지 못한 파일은 열려 있던 그래프 · 핀 표 · 고름을 그대로 둔다 */
+SW_TEST_CASE( MaterialGraphViewModelTest, FailedLoadKeepsOpenGraph )
+{
+    MaterialGraphViewModel model;
+    MaterialGraphViewModelTestUtil::addThreeNodes( model );
+    model.selectNodeByID( MaterialGraphViewModel::makeNodeID( 1 ) );
+    const size_t outputPinCount = model.getInputPins( 2 ).size();
+    SW_EXPECT_TRUE( model.loadDocument( "engine/tests/missing.matgraph.xml" ) == ToolAssetLoadResult::Malformed );
+    SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
+    SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._listNode[1]._name );
+    SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
+    SW_EXPECT_EQUAL( 1, model.getSelectedNode() );
+}
+
 /** @brief [MaterialGraphViewModelTest] 컴파일 문제는 노드 이름과 함께 모델에 남고 값을 채우면 사라진다 */
 SW_TEST_CASE( MaterialGraphViewModelTest, IssuesFollowEdits )
 {

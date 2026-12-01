@@ -6,7 +6,7 @@
      터지기를 1 초 뒤로 둔 것은 시나리오가 장면 시작 뒤 되읽기를 받기까지의 여유다. -->
 <VFXEffectDef>
 	<_listEmitter>
-		<VFXEmitterDef _name="GPUDebris" _renderMode="Mesh" _bLooping="false"
+		<VFXEmitterDef _name="GPUDebris" _renderMode="Mesh" _loopMode="Once"
 		               _maxParticles="64" _duration="4" _spawnRate="0" _lifetimeMin="1.5" _lifetimeMax="2"
 		               _velocityMin="-1.5, 3, -1.5" _velocityMax="1.5, 5, 1.5" _gravity="0, -9.8, 0">
 			<_mesh _meshID="Cube" _materialPath=""/>

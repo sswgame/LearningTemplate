@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Content/AssetID.h"
@@ -30,10 +31,10 @@ namespace sw
         string _label; ///< 에디터 단추에 보이는 이름(예: `LTE`) — 개발자 도구라 번역하지 않는다
 
         PROPERTY( Min = 0 )
-        int32 _latencyMs{ 0 }; ///< 한쪽 지연(ms)
+        Duration _latencyMs{}; ///< 한쪽 지연(XML 값은 ms)
 
         PROPERTY( Min = 0 )
-        int32 _jitterMs{ 0 }; ///< ± 흔들림(ms)
+        Duration _jitterMs{}; ///< ± 흔들림(XML 값은 ms)
 
         PROPERTY( Min = 0, Max = 100 )
         float32 _lossPercent{ 0.0f };

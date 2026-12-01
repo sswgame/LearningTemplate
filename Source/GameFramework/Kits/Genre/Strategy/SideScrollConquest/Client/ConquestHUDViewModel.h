@@ -10,6 +10,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 
 namespace sw
 {
@@ -43,10 +44,8 @@ namespace sw
         void setResource( int32 resource );
         /** @brief 지휘관 체력 비율(0..1, 막대)입니다. */
         void setHealthRatio( float32 healthRatio );
-        /** @brief 승리 표시를 보이거나 숨깁니다. */
-        void setWonShown( bool bShown );
-        /** @brief 패배 표시를 보이거나 숨깁니다. */
-        void setLostShown( bool bShown );
+        /** @brief 판의 결과에 맞는 승리 · 패배 표시만 보입니다(`Ongoing` 이면 둘 다 숨긴다). */
+        void setResult( MatchResult result );
 
         int32            getTerritory() const { return _territory; }
         int32            getSiteCount() const { return _siteCount; }

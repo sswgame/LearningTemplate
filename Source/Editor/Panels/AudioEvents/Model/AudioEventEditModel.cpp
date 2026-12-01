@@ -71,14 +71,19 @@ namespace sw::editor
     {
     }
 
-    void AudioEventEditModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& AudioEventEditModel::getEditRecorder() const
     {
-        _pRecorder->notifyEdited( label );
+        return *_pRecorder;
+    }
+
+    void AudioEventEditModel::markPropertyEdited() const
+    {
+        getEditRecorder().notifyEdited( "Edit Audio Event" );
     }
 
     string AudioEventEditModel::captureText() const
     {
-        return isEditingAny() ? _library.saveToXMLText() : string{};
+        return isEditingAny() ? _library.saveToString() : string{};
     }
 
     bool AudioEventEditModel::applyText( string_view text )
@@ -96,11 +101,11 @@ namespace sw::editor
     bool AudioEventEditModel::begin( const hashed_string& libraryName, const hashed_string& eventName )
     {
         // 엔진의 사본이 아니라 파일을 다시 읽는다 — 엔진 설명자는 오디오 스레드가 참조한다.
-        if ( _library.loadFromAsset( AssetID{ libraryName.view() } ) == false )
-        {
-            end();
+        // 따로 읽어 성공했을 때만 바꾼다 — 읽기는 실패하면 라이브러리를 비우고, 고치던 사본은 문서 패널이 앞 문서로 든다.
+        AudioEventLibrary loaded;
+        if ( loaded.loadFromAsset( AssetID{ libraryName.view() } ) == false )
             return false;
-        }
+        _library     = std::move( loaded );
         _libraryName = libraryName;
         _eventName   = eventName;
         return true;
@@ -147,20 +152,22 @@ namespace sw::editor
             _library._listEvent.push_back( std::move( copy ) );
             _eventName = newName;
         }
-        recordDocumentEdit( "Duplicate Audio Event" );
+        getEditRecorder().notifyEdited( "Duplicate Audio Event" );
     }
 
     bool AudioEventEditModel::removeEvent()
     {
-        vector<AudioEventDef>& listEvent = _library._listEvent;
-        const auto             eventIt   = std::find_if( listEvent.begin(), listEvent.end(), [this]( const AudioEventDef& event )
-                      { return event._name == _eventName; } );
-        if ( eventIt == listEvent.end() )
-            return false;
-        listEvent.erase( eventIt );
-        _eventName = _library._listEvent.empty() ? hashed_string{} : _library._listEvent.front()._name;
-        recordDocumentEdit( "Delete Audio Event" );
-        return true;
+        return getEditRecorder().edit( "Delete Audio Event", [this]
+        {
+            vector<AudioEventDef>& listEvent = _library._listEvent;
+            const auto             eventIt   = std::find_if( listEvent.begin(), listEvent.end(), [this]( const AudioEventDef& event )
+                          { return event._name == _eventName; } );
+            if ( eventIt == listEvent.end() )
+                return false;
+            listEvent.erase( eventIt );
+            _eventName = _library._listEvent.empty() ? hashed_string{} : _library._listEvent.front()._name;
+            return true;
+        } );
     }
 
     void AudioEventEditModel::filterEventNames( const vector<hashed_string>& listName, string_view filter, vector<hashed_string>& outListName )

@@ -107,20 +107,20 @@ namespace sw
     }
 
     template <typename T>
-    void CharacterDataReader::readAttribute( const XMLNode& node, const utf8* pName, XMLRequirement requirement, T& inoutValue )
+    void CharacterDataReader::readAttribute( const XMLNode& node, const utf8* pName, Requirement requirement, T& inoutValue )
     {
         ValidationContext issues;
         (void)XMLReadUtil::readAttribute( node, pName, requirement, issues, inoutValue ); // 실패는 아래에서 이 읽개의 오류로 옮기고 `finish` 가 낸다
         addIssues( issues );
     }
 
-    template SW_API void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, XMLRequirement, int32& );
-    template SW_API void CharacterDataReader::readAttribute<float32>( const XMLNode&, const utf8*, XMLRequirement, float32& );
-    template SW_API void CharacterDataReader::readAttribute<bool>( const XMLNode&, const utf8*, XMLRequirement, bool& );
-    template SW_API void CharacterDataReader::readAttribute<float3>( const XMLNode&, const utf8*, XMLRequirement, float3& );
-    template SW_API void CharacterDataReader::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, quaternion& );
-    template SW_API void CharacterDataReader::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, hashed_string& );
-    template SW_API void CharacterDataReader::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, vector<hashed_string>& );
+    template SW_API void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, int32& );
+    template SW_API void CharacterDataReader::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, float32& );
+    template SW_API void CharacterDataReader::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, bool& );
+    template SW_API void CharacterDataReader::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, float3& );
+    template SW_API void CharacterDataReader::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, quaternion& );
+    template SW_API void CharacterDataReader::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, hashed_string& );
+    template SW_API void CharacterDataReader::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, vector<hashed_string>& );
 
     bool CharacterDataReader::finish() const
     {

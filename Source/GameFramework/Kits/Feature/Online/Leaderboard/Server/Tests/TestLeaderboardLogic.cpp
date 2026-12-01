@@ -259,7 +259,7 @@ SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWind
     SW_REQUIRE_EQUAL( 5, world._database.countRecords( scoreTable ) );
     SW_EXPECT_EQUAL( 4, world._database.countRecords( hashed_string( "lb_score_expiry" ) ) );
 
-    ServiceTTLRule        scoreRule = LeaderboardLogic::makeScoreTTLRule( 1000 );
+    ServiceTTLRule        scoreRule = LeaderboardLogic::makeScoreTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, UnixMilliseconds{ kSeasonEndMs + kDayMs }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount ); // 정산 창 안이다 - 정산이 읽을 점수를 지우지 않는다
@@ -269,7 +269,7 @@ SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWind
     SW_EXPECT_EQUAL( 1, world._database.countRecords( scoreTable ) ); // 초기화 없는 보드다
 
     const hashed_string resultTable{ "lb_season_result" };
-    ServiceTTLRule      resultRule = LeaderboardLogic::makeSeasonResultTTLRule( 1000 );
+    ServiceTTLRule      resultRule = LeaderboardLogic::makeSeasonResultTTLRule( sw::Duration::fromSeconds( 1 ) );
     SW_REQUIRE_EQUAL( 2, world._database.countRecords( resultTable ) );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, UnixMilliseconds{ kSeasonEndMs + kSettlementWindowMs + 500 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, world._database.countRecords( resultTable ) ); // 창이 닫힌 뒤부터 잰다
@@ -309,7 +309,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
         listBoard.push_back( *pBoard );
     }
 
-    ServiceTTLRule scoreRule   = LeaderboardLogic::makeScoreTTLRule( 1000 );
+    ServiceTTLRule scoreRule   = LeaderboardLogic::makeScoreTTLRule( sw::Duration::fromSeconds( 1 ) );
     scoreRule._pBackfillSource = LeaderboardLogic::makeScoreBackfillSource( listBoard );
     scoreRule._backfillVersion = 0;
     ServiceTTLSweepReport report;
@@ -318,7 +318,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     SW_EXPECT_EQUAL( 2, report._deletedCount );
     SW_EXPECT_EQUAL( 1, world._database.countRecords( hashed_string( "lb_score" ) ) );
 
-    ServiceTTLRule resultRule   = LeaderboardLogic::makeSeasonResultTTLRule( 1000 );
+    ServiceTTLRule resultRule   = LeaderboardLogic::makeSeasonResultTTLRule( sw::Duration::fromSeconds( 1 ) );
     resultRule._pBackfillSource = LeaderboardLogic::makeSeasonResultBackfillSource( listBoard );
     resultRule._backfillVersion = 0;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, UnixMilliseconds{ kSeasonEndMs + kSettlementWindowMs + 2000 }, 100, 100, report ) == ServiceStoreResult::Ok );

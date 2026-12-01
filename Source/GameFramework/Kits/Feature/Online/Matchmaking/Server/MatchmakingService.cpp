@@ -64,9 +64,9 @@ namespace sw
         _presenceFinds.unbind(); // 기다리던 찾기가 이 객체를 부르지 않게 한다. 답을 못 받은 계정은 취소 완료가 유예를 지금 끝낸다(`handleGracePresenceResult`)
         if ( _pPartyLobby != nullptr )
         {
-            for ( const auto& [accountID, graceEndMs] : _mapAccountToGraceEnd )
+            for ( const auto& [accountID, graceEnd] : _mapAccountToGraceEnd )
             {
-                (void)graceEndMs;
+                (void)graceEnd;
                 _pPartyLobby->removeAccount( accountID ); // 종료하는 서버는 유예를 지킬 수 없다. 남기면 파티 기록의 시한(30분)까지 빈 슬롯이 된다
             }
         }
@@ -251,14 +251,14 @@ namespace sw
             _pPartyLobby->removeAccount( accountID );
             return;
         }
-        _mapAccountToGraceEnd[accountID] = _nowMs.count() + _reconnectGraceMs;
+        _mapAccountToGraceEnd[accountID] = _nowMs + _reconnectGraceMs;
     }
 
     void MatchmakingService::expireGrace( UnixMilliseconds nowMs )
     {
         for ( auto graceIt = _mapAccountToGraceEnd.begin(); graceIt != _mapAccountToGraceEnd.end(); )
         {
-            if ( nowMs.count() < graceIt->second )
+            if ( nowMs < graceIt->second )
             {
                 ++graceIt;
                 continue;
@@ -276,7 +276,7 @@ namespace sw
     {
         if ( end == PendingRequestEnd::Cancelled )
         {
-            _mapAccountToGraceEnd[accountID] = _nowMs.count(); // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
+            _mapAccountToGraceEnd[accountID] = _nowMs; // 내려가는 서버는 유예를 지킬 수 없다 — 아래 정리가 뺀다
             return;
         }
         if ( result.isOnline() || _pPartyLobby == nullptr )

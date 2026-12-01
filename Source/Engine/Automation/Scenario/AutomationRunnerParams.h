@@ -13,6 +13,7 @@
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Graphics/RHI/RHISurfaceTransform.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Reference/DataPath.h"
 
 namespace sw
 {
@@ -107,21 +108,11 @@ namespace sw
         string _value{};
     };
 
-    /** @brief `ExpectVariable` 의 인자입니다. 적지 않으면 정확히 같아야 합니다. */
-    REFLECT()
-    struct SW_API AutomationExpectVariableParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _name{};
-        PROPERTY( Required )
-        string _value{};
-        PROPERTY( Min = 0 )
-        float32 _tolerance{ 0.0f };
-    };
-
-    /** @brief `Expect` 의 글 칸입니다. 수 비교 속성은 손으로 읽습니다(파일 머리말). */
+    /**
+     * @brief `Expect` 의 글 칸입니다. 수 비교 속성은 손으로 읽습니다(파일 머리말).
+     * @details 값을 읽어 기대와 견주는 단언은 이 단계 하나다(언리얼 Automation Spec 의 `TestEqual( What, Actual, Expected )` — 무엇을 읽을지는 `watch`, 연산은 비교 속성).
+     *          전역 변수는 `GlobalVariable.Value`, 활성 씬은 `Scene.ActivePath`, UI 는 `UI.*` 감시 값으로 읽는다.
+     */
     REFLECT()
     struct SW_API AutomationExpectParams
     {
@@ -137,6 +128,8 @@ namespace sw
         float32 _tolerance{ 0.0f };
         PROPERTY()
         string _is{};
+        PROPERTY( Tooltip = "Asset (guid:...) the text value must name - the document of UI.ActiveScreen, the scene of Scene.ActivePath" )
+        DataPath _isAsset; ///< 경로 칸이라 참조 검사 · 에셋 옮기기가 따라간다(`is` 에 경로 글을 적으면 옮길 때 낡는다)
         PROPERTY( Tooltip = "Comma-separated texts; the value must be one of them - an enum watch that may settle on any of several enumerators" )
         string _isOneOf{};
         PROPERTY()

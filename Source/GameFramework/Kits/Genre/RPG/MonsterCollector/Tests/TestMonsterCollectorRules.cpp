@@ -3,7 +3,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -67,7 +69,7 @@ namespace
         }
     };
 
-    /** @brief 전투 상태 바이트를 손으로 씁니다. 플레이어 편의 칸만 망칩니다(같은 규칙을 두 편에 쓴다). */
+    /** @brief 전투 상태를 만듭니다. 플레이어 편의 칸만 망칩니다(같은 규칙을 두 편에 쓴다). */
     struct MonsterFixtureBattle
     {
         sw::vector<sw::MonsterInstance> _listPlayer{};
@@ -82,7 +84,7 @@ namespace
         int32                           _escapeAttempts{ 0 };
         uint8                           _actionKind{ 0 };
         uint8                           _needsSwitch{ 0 };
-        uint8                           _result{ 0 };
+        sw::MatchResult                 _result{ sw::MatchResult::Ongoing };
         uint8                           _wild{ 1 };
 
         void write( sw::Archive& written ) const
@@ -90,13 +92,20 @@ namespace
             sw::TurnOrder  order;
             sw::GameRandom random;
             random.setSeed( 3 );
-            // 리플렉션 상태 칸(선언 순서 — 열거는 int64) 뒤에 손 본문(양쪽, 턴 순서, 난수, 잡은 개체)이다
-            sw::StateIO::writeReflectedHeader<sw::MonsterBattle>( written );
-            sw::StateIO::writeName( written, _weatherID );
-            written << _weatherTurns;
-            written << _escapeAttempts;
-            written << static_cast<int64>( _result );
+            // 판 수 칸은 리플렉션 상태 칸이다. 머리 · 칸 순서 · 열거 폭을 베끼지 않게 전투 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
+            sw::MonsterBattle         reflected;
+            const sw::TypeInfo* const pType                                                    = sw::MonsterBattle::StaticType();
+            *pType->findProperty( "_weatherID" )->getValuePtr<sw::hashed_string>( &reflected ) = _weatherID;
+            *pType->findProperty( "_weatherTurns" )->getValuePtr<int32>( &reflected )          = _weatherTurns;
+            *pType->findProperty( "_escapeAttempts" )->getValuePtr<int32>( &reflected )        = _escapeAttempts;
+            *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &reflected )      = _result;
+            sw::Archive reflectedBytes;
+            sw::StateIO io( reflectedBytes );
+            io.reflected( reflected );
+            // 리플렉션 코덱은 bool 을 0 · 1 로 맞춰 쓴다. 마지막 칸 `_bWild` 의 한 바이트만 깨진 값(2)을 실으려고 직접 쓴다
+            written.writeBytes( reflectedBytes.getData(), reflectedBytes.getSize() - sizeof( uint8 ) );
             written << _wild;
+            // 양쪽 · 턴 순서 · 난수 · 잡은 개체는 private 이고 리플렉션 밖(SW_CODEC_STATE)이라 테스트가 바꿀 길이 없어 손 본문으로 남긴다
             written << static_cast<uint32>( _listPlayer.size() );
             for ( const sw::MonsterInstance& monster : _listPlayer )
             {
@@ -197,9 +206,9 @@ namespace
         {
             _battle.pollEvents( _listEvent );
             const sw::MonsterBattleEvent* pEvent = sw::VectorUtil::findBy<&sw::MonsterBattleEvent::_kind>( _listEvent, sw::MonsterBattleEvent::Kind::MoveUsed );
-            const int32                   side   = pEvent != nullptr ? pEvent->_side : -1;
+            const int32                   team   = pEvent != nullptr ? pEvent->_team : -1;
             _listEvent.clear();
-            return side;
+            return team;
         }
 
         int32 countGrowth( sw::MonsterGrowthEvent::Kind kind ) const { return sw::VectorUtil::countBy<&sw::MonsterGrowthEvent::_kind>( _listGrowth, kind ); }
@@ -625,20 +634,15 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StorageState )
 
     const auto refuses = [this]( const sw::MonsterInstance& monster, uint32 partyCount )
     {
-        // 보관함은 리플렉션 머리 뒤에 파티 · 박스를 안쪽 구조체 칸(개체마다 머리 없이 칸만)으로 싣는다 — 개체 바이트는 개체 머리 길이만큼 건너뛴 writeState 바이트다
-        sw::Archive monsterBytes;
-        sw::Archive monsterHeader;
-        monster.writeState( monsterBytes );
-        sw::StateIO::writeReflectedHeader<sw::MonsterInstance>( monsterHeader );
-        const uint64 fieldBytes = monsterBytes.getSize() - monsterHeader.getSize();
-        sw::Archive  fixture;
-        sw::StateIO::writeReflectedHeader<sw::MonsterStorage>( fixture );
-        fixture << partyCount;
+        // 파티가 partyCount 마리인 보관함의 상태를 리플렉션 칸으로 채워 writeState 로 쓴다(쓰기는 개수 · 값을 검사하지 않는다)
+        sw::MonsterStorage               source;
+        sw::vector<sw::MonsterInstance>& listParty = *sw::MonsterStorage::StaticType()->findProperty( "_listParty" )->getValuePtr<sw::vector<sw::MonsterInstance>>( &source );
         for ( uint32 index = 0; index < partyCount; ++index )
         {
-            fixture.writeBytes( monsterBytes.getData() + monsterHeader.getSize(), fieldBytes );
+            listParty.push_back( monster );
         }
-        fixture << static_cast<uint32>( 0 );
+        sw::Archive fixture;
+        source.writeState( fixture );
         sw::Archive        readingFixture( fixture.getData(), fixture.getSize() );
         sw::MonsterStorage target;
         return target.initialize( _catalog, 8 ) && target.readState( readingFixture ) == false && target.getParty().empty();
@@ -736,8 +740,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StagesAndTypes )
     sw::MonsterInstance slow = make( "normie", 50 );
     slow._status             = sw::MonsterStatus::Paralysis;
     open( slow, make( "swift", 50 ) );
-    SW_EXPECT_NEAR( 27.5, _battle.computeEffectiveSpeed( sw::MonsterBattle::kPlayerSide ), 1.0e-3 );
-    SW_EXPECT_NEAR( 205.0, _battle.computeEffectiveSpeed( sw::MonsterBattle::kFoeSide ), 1.0e-3 );
+    SW_EXPECT_NEAR( 27.5, _battle.computeEffectiveSpeed( sw::MonsterBattle::kPlayerTeam ), 1.0e-3 );
+    SW_EXPECT_NEAR( 205.0, _battle.computeEffectiveSpeed( sw::MonsterBattle::kFoeTeam ), 1.0e-3 );
 }
 
 /**
@@ -798,8 +802,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, CaptureFormula )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, ActionOrder )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
-    const int32 foe    = sw::MonsterBattle::kFoeSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
+    const int32 foe    = sw::MonsterBattle::kFoeTeam;
     open( make( "normie", 50, "strike", "quick" ), make( "swift", 50, "strike" ) );
 
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
@@ -831,7 +835,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ActionOrder )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, ActionRefusals )
 {
-    const int32                     player = sw::MonsterBattle::kPlayerSide;
+    const int32                     player = sw::MonsterBattle::kPlayerTeam;
     sw::vector<sw::MonsterInstance> listPlayer;
     listPlayer.push_back( make( "normie", 50, "strike" ) );
     listPlayer.push_back( make( "rocky", 50, "strike" ) );
@@ -854,8 +858,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ActionRefusals )
     SW_EXPECT_FALSE( _battle.setAction( player, sw::MonsterAction::makeRun() ) );
 
     open( make( "normie", 50, "strike" ), make( "swift", 50, "strike" ), true );
-    SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kFoeSide, sw::MonsterAction::makeBall( 1.0f ) ) );
-    SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kFoeSide, sw::MonsterAction::makeRun() ) );
+    SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kFoeTeam, sw::MonsterAction::makeBall( 1.0f ) ) );
+    SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kFoeTeam, sw::MonsterAction::makeRun() ) );
     SW_EXPECT_FALSE( _battle.setAction( player, sw::MonsterAction::makeBall( 0.0f ) ) );
     SW_EXPECT_FALSE( _battle.setAction( player, sw::MonsterAction::makeBall( -1.0f ) ) );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeBall( 1.0f ) ) );
@@ -869,7 +873,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleBeforeStartDoesNothing )
 {
     _battle.resolveRound();
     SW_EXPECT_EQUAL( 0, _battle.getRound() );
-    SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kPlayerSide, sw::MonsterAction{} ) );
+    SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kPlayerTeam, sw::MonsterAction{} ) );
 
     sw::MonsterBattle noCatalog;
     noCatalog.resolveRound();
@@ -886,7 +890,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleBeforeStartDoesNothing )
     listOne[0]._hp = 0;
     _battle.start( listOne, listOne, false );
     SW_EXPECT_EQUAL( sw::MatchResult::Lose, _battle.getResult() );
-    SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kPlayerSide, sw::MonsterAction::makeMove( 0 ) ) );
+    SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kPlayerTeam, sw::MonsterAction::makeMove( 0 ) ) );
 }
 
 /**
@@ -901,7 +905,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StartSkipsFaintedMonsters )
     sw::vector<sw::MonsterInstance> listFoe;
     listFoe.push_back( make( "swift", 50, "strike" ) );
     _battle.start( listPlayer, listFoe, false );
-    SW_EXPECT_EQUAL( 1, _battle.getActiveIndex( sw::MonsterBattle::kPlayerSide ) );
+    SW_EXPECT_EQUAL( 1, _battle.getActiveIndex( sw::MonsterBattle::kPlayerTeam ) );
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, _battle.getResult() );
 }
 
@@ -910,7 +914,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StartSkipsFaintedMonsters )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, StatusDamage )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
 
     sw::MonsterInstance poisoned = make( "normie", 50 );
     poisoned._status             = sw::MonsterStatus::Poison;
@@ -949,7 +953,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StatusDamage )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, SleepAndStatusFaint )
 {
-    const int32         player  = sw::MonsterBattle::kPlayerSide;
+    const int32         player  = sw::MonsterBattle::kPlayerTeam;
     sw::MonsterInstance sleeper = make( "normie", 50, "strike" );
     sleeper._status             = sw::MonsterStatus::Sleep;
     sleeper._statusTurns        = 1;
@@ -980,8 +984,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, SleepAndStatusFaint )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, ApplyStatus )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
-    const int32 foe    = sw::MonsterBattle::kFoeSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
+    const int32 foe    = sw::MonsterBattle::kFoeTeam;
 
     open( make( "normie", 50, "burnup" ), make( "flamo", 50 ) );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
@@ -1006,8 +1010,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ApplyStatus )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, StatStages )
 {
-    const int32                     player = sw::MonsterBattle::kPlayerSide;
-    const int32                     foe    = sw::MonsterBattle::kFoeSide;
+    const int32                     player = sw::MonsterBattle::kPlayerTeam;
+    const int32                     foe    = sw::MonsterBattle::kFoeTeam;
     sw::vector<sw::MonsterInstance> listPlayer;
     listPlayer.push_back( make( "normie", 50, "swords", "growl" ) );
     listPlayer.push_back( make( "rocky", 50 ) );
@@ -1045,8 +1049,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StatStages )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, PpAndImmunity )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
-    const int32 foe    = sw::MonsterBattle::kFoeSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
+    const int32 foe    = sw::MonsterBattle::kFoeTeam;
     open( make( "normie", 50, "tackle", "haunt" ), make( "rocky", 50 ) );
 
     for ( int32 use = 0; use < 3; ++use )
@@ -1071,8 +1075,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, PpAndImmunity )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, FaintWaitsForSwitch )
 {
-    const int32                     player = sw::MonsterBattle::kPlayerSide;
-    const int32                     foe    = sw::MonsterBattle::kFoeSide;
+    const int32                     player = sw::MonsterBattle::kPlayerTeam;
+    const int32                     foe    = sw::MonsterBattle::kFoeTeam;
     sw::vector<sw::MonsterInstance> listPlayer;
     listPlayer.push_back( make( "swift", 50, "strike" ) );
     sw::vector<sw::MonsterInstance> listFoe;
@@ -1111,8 +1115,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, FaintWaitsForSwitch )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, WinAndLose )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
-    const int32 foe    = sw::MonsterBattle::kFoeSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
+    const int32 foe    = sw::MonsterBattle::kFoeTeam;
 
     sw::MonsterInstance weak = make( "normie", 50, "strike" );
     weak._hp                 = 1;
@@ -1137,7 +1141,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, WinAndLose )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, BallAndRun )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
     open( make( "normie", 50 ), make( "flamo", 50 ), true );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeBall( 3.0f ) ) );
     _battle.resolveRound();
@@ -1165,8 +1169,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BallAndRun )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, Weather )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
-    const int32 foe    = sw::MonsterBattle::kFoeSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
+    const int32 foe    = sw::MonsterBattle::kFoeTeam;
     open( make( "normie", 50, "rainfall" ), make( "rocky", 50 ) );
 
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
@@ -1204,8 +1208,8 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Weather )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRoundTrip )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
-    const int32 foe    = sw::MonsterBattle::kFoeSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
+    const int32 foe    = sw::MonsterBattle::kFoeTeam;
     open( make( "normie", 50, "growl", "swords" ), make( "rocky", 50, "strike" ), true ); // 피해를 주지 않아 세 라운드 뒤에도 전투가 이어진다
     _battle.setWeather( "Sand", 4 );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 1 ) ) );
@@ -1259,7 +1263,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRoundTrip )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
 {
-    const int32 player = sw::MonsterBattle::kPlayerSide;
+    const int32 player = sw::MonsterBattle::kPlayerTeam;
     open( make( "rocky", 50, "strike" ), make( "rocky", 50 ) );
     const sw::MonsterBattle snapshot = _battle;
 
@@ -1318,7 +1322,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     { fixture._wild = 2; } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
-    { fixture._result = 9; } ) );
+    { fixture._result = static_cast<sw::MatchResult>( 9 ); } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
     { fixture._escapeAttempts = -1; } ) );
     SW_EXPECT_TRUE( refuses( []( MonsterFixtureBattle& fixture )
@@ -1471,8 +1475,8 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
 {
     sw::MonsterCollectorCatalog catalog;
     SW_EXPECT_LOG( "MonsterCollectorCatalog.SpeciesTypesNeeds" );
-    SW_EXPECT_LOG( "MonsterCollectorCatalog.NeedsHPAttackDefense" );
-    SW_EXPECT_LOG( "MonsterCollectorCatalog.NeedsSixIntegersMore" );
+    SW_EXPECT_LOG( "Xml.MissingRequired" );
+    SW_EXPECT_LOG( "Xml.AttributeShapeMismatch" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.MoveSetsStatusBut" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.MoveCannotChangeHP" );
     SW_EXPECT_LOG( "MonsterCollectorCatalog.StatusImmunityNeedsKnownStatus" );
@@ -1538,12 +1542,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleDeterminism )
     };
     const auto step = []( sw::MonsterBattle& battle, int32 stepIndex )
     {
-        const int32 player = sw::MonsterBattle::kPlayerSide;
-        const int32 foe    = sw::MonsterBattle::kFoeSide;
-        for ( int32 side = 0; side < sw::MonsterBattle::kSideCount; ++side )
+        const int32 player = sw::MonsterBattle::kPlayerTeam;
+        const int32 foe    = sw::MonsterBattle::kFoeTeam;
+        for ( int32 team = 0; team < sw::MonsterBattle::kTeamCount; ++team )
         {
-            if ( battle.needsSwitch( side ) )
-                (void)battle.switchFainted( side, 1 - battle.getActiveIndex( side ) );
+            if ( battle.needsSwitch( team ) )
+                (void)battle.switchFainted( team, 1 - battle.getActiveIndex( team ) );
         }
         if ( stepIndex == 10 )
             battle.setWeather( "Rain", 2 );

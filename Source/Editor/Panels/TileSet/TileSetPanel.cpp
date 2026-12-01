@@ -14,9 +14,9 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/TileSet/Model/TileSetEditModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Input/RawInputEvent.h"
@@ -51,7 +51,7 @@ namespace sw::editor
         uint32 getIssueCount() const { return _model.getIssueCount(); }
 
     private:
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
         void                applyDocumentText( string_view text ) override { _model.applyText( text ); }
 
@@ -163,10 +163,12 @@ namespace sw::editor
         _model.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
-    ToolAssetLoadResult TileSetPanel::loadDocument()
+    ToolAssetLoadResult TileSetPanel::loadDocument( string_view path )
     {
-        _nameBrush = -1;
-        return _model.loadDocument( getLoadedAssetPath() );
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        if ( result != ToolAssetLoadResult::Malformed )
+            _nameBrush = -1; // 이름 칸은 앞 문서의 브러시를 가리켰다. 읽지 못하면 앞 문서 그대로라 둔다
+        return result;
     }
 
     bool TileSetPanel::saveDocument( AssetWriter& writer )

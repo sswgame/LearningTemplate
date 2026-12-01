@@ -45,13 +45,18 @@ HEADER = """# ==================================================================
 """
 
 
+def is_separate_module_dir(folder: Path) -> bool:
+    """자기 매니페스트(`*.module.json`)가 있는 폴더는 따로 짓는 모듈(EditorDev)이라 에디터 층이 아니다. Source/Editor/CMakeLists.txt 가 그 폴더를 EditorModule 에서 뺀다."""
+    return any(folder.glob("*.module.json"))
+
+
 def _list_actual_layers(editor_dir: Path) -> list[str]:
     """`Source/Editor` 의 폴더에서 층 이름을 뽑는다."""
     list_layer: list[str] = []
     if any(child.is_file() for child in editor_dir.iterdir()):
         list_layer.append(EDITOR_ROOT_LAYER)
     for child in sorted(editor_dir.iterdir()):
-        if not child.is_dir():
+        if not child.is_dir() or is_separate_module_dir(child):
             continue
         if child.name != EDITOR_COMMON_FOLDER:
             list_layer.append(child.name)

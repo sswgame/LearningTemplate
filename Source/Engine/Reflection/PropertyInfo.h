@@ -52,6 +52,7 @@ namespace sw
     struct PropertyDesc;
     struct PropertyValueBindings;
     struct ReflectValueFacts;
+    enum class ReflectBuiltinIndex : uint8;
 
     class TypeRegistry;
 
@@ -73,7 +74,7 @@ namespace sw
 
         /**
          * @brief 컨테이너 래퍼입니다. 생성 코드의 정적 `const` 객체(`ContainerWrapperOf`)를 가리킨다 — 상태가 없어 프로퍼티마다 힙에 짓지 않는다.
-         * @details 함수 포인터(`_pValidate` 등)와 같이 그 타입을 등록한 모듈의 수명이다. 모듈을 내리면 타입 등록이 먼저 지워진다.
+         * @details 함수 포인터(`_pRepNotify` 등)와 같이 그 타입을 등록한 모듈의 수명이다. 모듈을 내리면 타입 등록이 먼저 지워진다.
          */
         const IContainerWrapper*   _containerWrapper;
         const NestedContainerInfo* _nestedContainer; ///< 컨테이너일 때 중첩 구조 전체다(`_pNestedLevels` 의 맨 바깥 단계)
@@ -82,8 +83,6 @@ namespace sw
         ValueAccessor _pValueAccessor;
         /** @brief `RepNotify` 를 부르는 함수입니다. 없으면 nullptr 입니다(`PropertyRoleUtil::callRepNotify`). */
         RepNotifyFunction _pRepNotify;
-        /** @brief `Validate = fn` 을 부르는 함수입니다. 없으면 nullptr 입니다(`ReflectionValidation::validateObject`). */
-        ReflectValidateFunction _pValidate;
         /** @brief 상태 칸의 값을 싣는 함수입니다. 값 형식이 자기 코덱을 낼 때만 있다(`StateIO::findStateValue`) — 내장 · 열거 · 반사 구조체는 nullptr 이다. */
         using StateValueFunction = void ( * )( StateIO& io, void* pValue );
         StateValueFunction _pStateValue;
@@ -325,6 +324,25 @@ namespace sw
         /** @brief 커스텀 메타데이터 태그를 조회합니다. */
         const string* findCustomMeta( const hashed_string& key ) const noexcept;
 
+        // ------------------------------------------------------------------------------
+        // 수로 읽고 쓰기 — 칸 이름 없이 값을 수로 다루는 길(범위 검사 · 인스펙터 · 값 트랙 · UI 바인딩 · 감시 값 · JSON · XML)이 모두 이것을 쓴다.
+        // 시간 길이(`Duration`) 칸은 칸 이름 접미의 단위로 센 수다. Min · Max 와 데이터 글이 그 단위로 적히기 때문이다(언리얼 `ForceUnits` 처럼 단위는 칸의 사실이다).
+        // ------------------------------------------------------------------------------
+        /** @brief 시간 길이 칸(값 · 시퀀스 원소)의 한 단위 나노초입니다. 등록 때 칸 이름 접미(…Ms · …Seconds)로 정한다(`Duration::findKeyUnitNanoseconds`). 시간 길이 칸이 아니거나 접미가 없으면 0 입니다. */
+        [[nodiscard]] int64 getDurationKeyUnit() const noexcept { return _durationKeyUnit; }
+        /** @brief 이 칸의 값 · 원소(@p builtinIndex 형식)가 수로 읽히면 true 입니다 — Number 갈래이거나 단위가 정해진 시간 길이. */
+        [[nodiscard]] bool isNumber( ReflectBuiltinIndex builtinIndex ) const;
+        /**
+         * @brief 이 칸의 값 · 원소 주소 @p pValue(@p builtinIndex 형식)를 수로 읽습니다. Number 갈래는 `ReflectBuiltinInfo::readNumber` 그대로이고, 시간 길이는 칸 단위로 센 수입니다.
+         * @return 수가 아니거나 @p pValue 가 nullptr 이면 false(@p outValue 는 그대로)
+         */
+        [[nodiscard]] bool readNumber( ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue ) const;
+        /**
+         * @brief 수 @p value 를 이 칸의 값 · 원소 주소 @p pValue 에 씁니다. 시간 길이는 칸 단위로 센 수를 가장 가까운 나노초로 바꾼다.
+         * @return 수가 아니거나 그 형식이 담지 못하는 값이면 false(@p pValue 는 그대로)
+         */
+        [[nodiscard]] bool writeNumber( ReflectBuiltinIndex builtinIndex, void* pValue, float64 value ) const;
+
         /**
          * @brief 객체 안 오프셋입니다. 비트필드는 그 비트가 든 바이트 번호입니다. 레이아웃 확인 · 덤프에만 씁니다.
          * @details 값 주소는 `getRawPtr` 로 얻는다. 오프셋을 직접 더하면 접근자(`_pValueAccessor`)를 건너뛰고, 비트필드는 같은 바이트의 다른 플래그를 덮는다.
@@ -353,6 +371,7 @@ namespace sw
          */
         size_t _offset;
         uint8  _bitMask;
+        int64  _durationKeyUnit; ///< 한 단위의 나노초. 생성자가 형식 · 이름으로 한 번 정한다(`getDurationKeyUnit`)
     };
 
     /**

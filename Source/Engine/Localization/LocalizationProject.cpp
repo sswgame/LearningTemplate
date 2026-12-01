@@ -228,7 +228,7 @@ namespace sw
         { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
-    string SourceStringTable::saveToXMLText() const
+    string SourceStringTable::saveToString() const
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "SourceStringTable" );
@@ -253,7 +253,7 @@ namespace sw
 
     bool SourceStringTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return LocalizationDocumentsInternal::writeWithIdentityHeader( absPath, saveToXMLText() );
+        return LocalizationDocumentsInternal::writeWithIdentityHeader( absPath, saveToString() );
     }
 
     const SourceTextEntry* SourceStringTable::findEntry( string_view key ) const
@@ -320,7 +320,7 @@ namespace sw
         { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
-    string TranslationTable::saveToXMLText() const
+    string TranslationTable::saveToString() const
     {
         XMLDocument   document;
         const XMLNode root = document.appendRoot( "TranslationTable" );
@@ -343,7 +343,7 @@ namespace sw
 
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return LocalizationDocumentsInternal::writeWithIdentityHeader( absPath, saveToXMLText() );
+        return LocalizationDocumentsInternal::writeWithIdentityHeader( absPath, saveToString() );
     }
 
     const TranslationEntry* TranslationTable::findEntry( string_view key ) const

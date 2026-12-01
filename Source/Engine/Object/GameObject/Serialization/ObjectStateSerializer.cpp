@@ -989,7 +989,7 @@ namespace sw
             }
         }
 
-        // 5) 읽은 값을 검증한다(`Validate = fn`). 결과는 `ValidationIssueLog` 로 간다(맵 검사). 값을 고치거나 로드를 멈추지 않는다.
+        // 5) 읽은 값을 검증한다(`ReflectionValidation`). 결과는 `ValidationIssueLog` 로 간다(맵 검사). 값을 고치거나 로드를 멈추지 않는다.
         for ( const Entry& entry : _listEntry )
         {
             if ( entry._loadedPurpose.has_value() && entry._pObject->isPendingDestroy() == false )

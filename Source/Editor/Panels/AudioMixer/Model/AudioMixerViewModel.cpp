@@ -44,8 +44,9 @@ namespace sw::editor
         , _listEventName{}
         , _pEventNameEngine{ nullptr }
         , _eventNameGeneration{ 0 }
-        , _selectedEvent{ 0 }
+        , _selectedEvent{}
     {
+        _selectedEvent.select( 0 ); // 이벤트가 오기 전에도 첫 항목이다
     }
 
     bool AudioMixerViewModel::refreshBuses( AudioEngine& engine )
@@ -94,8 +95,8 @@ namespace sw::editor
             // 라이브러리 로드 순서는 정해져 있지 않으므로 사전순으로 보인다.
             VectorUtil::sort( _listEventName, HashedStringLexicalLess{} );
         }
-        if ( _selectedEvent >= _listEventName.size() )
-            _selectedEvent = 0;
+        if ( _selectedEvent.isIn( _listEventName.size() ) == false )
+            _selectedEvent.select( 0 );
     }
 
     AudioMixerStatus AudioMixerViewModel::refresh()
@@ -111,9 +112,9 @@ namespace sw::editor
 
     void AudioMixerViewModel::postSelectedEvent() const
     {
-        if ( _selectedEvent >= _listEventName.size() )
+        if ( _selectedEvent.isIn( _listEventName.size() ) == false )
             return;
-        (void)getAudioSubsystem().getEngine().postEvent( _listEventName[_selectedEvent] ); // 재생 id 는 쓰지 않는다 — 끝나면 저절로 멈춘다
+        (void)getAudioSubsystem().getEngine().postEvent( _listEventName[static_cast<size_t>( _selectedEvent.get() )] ); // 재생 id 는 쓰지 않는다 — 끝나면 저절로 멈춘다
     }
 
     bool AudioMixerViewModel::playClip( string_view clipPath ) const

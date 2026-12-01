@@ -17,7 +17,6 @@ namespace sw
     {
         struct NetEmulationInternal
         {
-            static constexpr float64 kMillisecond = 0.001;
             static constexpr float32 kPercent     = 0.01f;
             static constexpr uint8   kCorruptMask = 0x5A; ///< 깨짐 — 고른 바이트에 XOR 한다
 
@@ -46,7 +45,7 @@ namespace sw
 {
     bool NetEmulationConditions::isActive() const
     {
-        return _latency > 0.0 || _jitter > 0.0 || _lossRate > 0.0f || _duplicateRate > 0.0f || _reorderRate > 0.0f || _corruptRate > 0.0f ||
+        return _latency > Duration::zero() || _jitter > Duration::zero() || _lossRate > 0.0f || _duplicateRate > 0.0f || _reorderRate > 0.0f || _corruptRate > 0.0f ||
                _bandwidthBytesPerSecond > 0;
     }
 
@@ -66,9 +65,9 @@ namespace sw
                 return false;
             }
             if ( key == "latencyMs" )
-                parsed._latency = static_cast<float64>( value ) * Internal::kMillisecond;
+                parsed._latency = Duration::fromMilliseconds( static_cast<float64>( value ) );
             else if ( key == "jitterMs" )
-                parsed._jitter = static_cast<float64>( value ) * Internal::kMillisecond;
+                parsed._jitter = Duration::fromMilliseconds( static_cast<float64>( value ) );
             else if ( key == "lossPercent" )
                 parsed._lossRate = MathUtil::min( value, 100.0f ) * Internal::kPercent;
             else if ( key == "duplicatePercent" )
@@ -93,8 +92,8 @@ namespace sw
     {
         using Internal = NetEmulationInternal;
         string text;
-        Internal::appendValue( text, "latencyMs", _latency / Internal::kMillisecond );
-        Internal::appendValue( text, "jitterMs", _jitter / Internal::kMillisecond );
+        Internal::appendValue( text, "latencyMs", _latency.toSeconds() * constant::time::kMillisecondsPerSecond );
+        Internal::appendValue( text, "jitterMs", _jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
         Internal::appendValue( text, "lossPercent", static_cast<float64>( _lossRate / Internal::kPercent ) );
         Internal::appendValue( text, "duplicatePercent", static_cast<float64>( _duplicateRate / Internal::kPercent ) );
         Internal::appendValue( text, "reorderPercent", static_cast<float64>( _reorderRate / Internal::kPercent ) );
@@ -185,10 +184,10 @@ namespace sw
         return _incomingConditions;
     }
 
-    void NetEmulationTransport::startOutage( float64 durationSeconds )
+    void NetEmulationTransport::startOutage( Duration duration )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _outageUntil = durationSeconds > 0.0 ? _time + durationSeconds : 0.0;
+        _outageUntil = duration > Duration::zero() ? _time + duration.toSeconds() : 0.0;
     }
 
     bool NetEmulationTransport::isInOutage() const
@@ -280,7 +279,7 @@ namespace sw
                 ++_stats._queueDropCount;
                 continue;
             }
-            float64 delay = conditions._latency + static_cast<float64>( nextRandom() * 2.0f - 1.0f ) * conditions._jitter;
+            Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( nextRandom() * 2.0f - 1.0f ) );
             if ( nextRandom() < conditions._reorderRate )
             {
                 delay += conditions._reorderDelay;
@@ -304,7 +303,7 @@ namespace sw
                 ++_stats._corruptedCount;
             }
             pending._to          = to;
-            pending._deliverTime = departTime + MathUtil::max( 0.0, delay );
+            pending._deliverTime = departTime + MathUtil::max( 0.0, delay.toSeconds() );
             pending._order       = _order++;
             link._queuedBytes += static_cast<uint64>( size );
             _listPending.push_back( std::move( pending ) );
@@ -359,16 +358,16 @@ namespace sw
                 ++_stats._incomingDroppedCount;
                 continue;
             }
-            float64 delay = conditions._latency + static_cast<float64>( nextRandom() * 2.0f - 1.0f ) * conditions._jitter;
+            Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( nextRandom() * 2.0f - 1.0f ) );
             if ( nextRandom() < conditions._reorderRate )
                 delay += conditions._reorderDelay;
             Incoming& incoming    = _listIncoming.emplace_back();
             incoming._buffer      = std::move( _receivedBytes );
             incoming._from        = from;
-            incoming._deliverTime = _time + MathUtil::max( 0.0, delay );
+            incoming._deliverTime = _time + MathUtil::max( 0.0, delay.toSeconds() );
             incoming._order       = _order++;
             _receivedBytes.clear();
-            _stats._incomingDelayedCount += delay > 0.0 ? 1u : 0u;
+            _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
         }
     }
 

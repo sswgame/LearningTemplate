@@ -61,10 +61,10 @@ SW_TEST_CASE( AutomationWatchGroupTest, OnlySceneWatchesOfTheGroup )
 SW_TEST_CASE( AutomationWatchGroupTest, EnumValueIsEnumeratorName )
 {
     AutomationWatchValue value;
-    value.setEnum( PackCompressionKind::Zlib );
+    value.setEnum( CompressionCodecKind::Zlib );
     SW_EXPECT_TRUE( value._bText );
     SW_EXPECT_EQUAL( string( "Zlib" ), value._text );
-    value.setEnum( static_cast<PackCompressionKind>( 7 ) );
+    value.setEnum( static_cast<CompressionCodecKind>( 7 ) );
     SW_EXPECT_TRUE( value._bText );
     SW_EXPECT_TRUE( value._text.find( "no ENUM() name" ) != string::npos );
 }

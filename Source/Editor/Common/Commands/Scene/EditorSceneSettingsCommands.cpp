@@ -30,7 +30,7 @@ namespace sw::editor
         scene.setSceneSettings( sceneSettings );
         transaction.push( SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, beforeXML ),
                           SW_UNDO_STEP( EditorSceneSettingsCommands::restoreActiveSceneSettings, afterXML ), undoLabel );
-        EditorTransaction::markActiveSceneDirty();
+        EditorTransaction::markActiveSceneUnsaved();
         return true;
     }
 
@@ -61,6 +61,6 @@ namespace sw::editor
             return;
         }
         if ( restoreSceneSettingsXML( *pScene, sceneSettingsXML ) )
-            EditorTransaction::markActiveSceneDirty();
+            EditorTransaction::markActiveSceneUnsaved();
     }
 } // namespace sw::editor

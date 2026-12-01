@@ -16,7 +16,7 @@ namespace sw
         , _fulfilled{ 0 }
         , _daysLeft{ 0 }
         , _cycle{ 0 }
-        , _bGameOver{ SW_FALSE }
+        , _result{ MatchResult::Ongoing }
     {
     }
 
@@ -27,20 +27,20 @@ namespace sw
         _fulfilled = 0;
         _daysLeft  = settings._daysPerCycle;
         _cycle     = 0;
-        _bGameOver = SW_FALSE;
+        _result    = MatchResult::Ongoing;
     }
 
     void ScavengerQuota::addFulfilled( int32 value )
     {
-        if ( value > 0 && _bGameOver == SW_FALSE )
+        if ( value > 0 && _result == MatchResult::Ongoing )
             _fulfilled += value;
     }
 
     ScavengerDeadlineResult ScavengerQuota::endDay( GameRandom& random, int32& outOvertimeBonus )
     {
         outOvertimeBonus = 0;
-        if ( _bGameOver == SW_TRUE )
-            return ScavengerDeadlineResult::GameOver;
+        if ( _result != MatchResult::Ongoing )
+            return ScavengerDeadlineResult::QuotaMissed;
         if ( _daysLeft > 0 )
         {
             --_daysLeft;
@@ -48,8 +48,8 @@ namespace sw
         }
         if ( isMet() == false )
         {
-            _bGameOver = SW_TRUE;
-            return ScavengerDeadlineResult::GameOver;
+            _result = MatchResult::Lose;
+            return ScavengerDeadlineResult::QuotaMissed;
         }
         if ( _settings._overtimeDivisor > 0.0f )
             outOvertimeBonus = static_cast<int32>( static_cast<float32>( _fulfilled - _quota ) / _settings._overtimeDivisor );

@@ -6,7 +6,6 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Network/Message/NetCompressionConfig.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
 #include "Core/Network/Message/Tests/StreamEndpointPair.h"
 #include "Core/Network/Tests/LoopbackStreamNetwork.h"
@@ -52,11 +51,11 @@ namespace
         vector<StreamCloseReason> _listClosedReason{};
         int32                     _openedCount{ 0 };
 
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)handle;
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             ++_openedCount;
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override

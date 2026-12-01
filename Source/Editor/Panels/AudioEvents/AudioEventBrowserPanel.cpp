@@ -15,10 +15,10 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Panels/AudioEvents/Model/AudioEventEditModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Audio/AudioEventLibrary.h"
 #include "Engine/Audio/AudioPublishedState.h"
@@ -75,7 +75,7 @@ namespace sw::editor
         /** @brief 이벤트 라이브러리 파일(`*.audioevents.xml`)만 받습니다. */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 같은 라이브러리를 다시 읽으면 고치던 이벤트를 그대로 고릅니다. 읽지 못하면 `Malformed` 입니다. */
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         /** @brief 사본 라이브러리의 저장 글입니다(문서 되돌리기 — 감사 E-13). */
@@ -117,6 +117,7 @@ namespace sw::editor
     {
         struct AudioEventBrowserPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /** @brief 사용률 막대 하나를 그립니다. 상한에 닿으면 경고색입니다. */
             static void drawUsageBar( const utf8* pLabel, uint32 count, uint32 limit, float32 usage, bool bLimitReached )
             {
@@ -188,13 +189,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     AudioEventBrowserPanel::AudioEventBrowserPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, AudioEventBrowserPanelInternal::kInitialSize )
         , _edit{ getDocumentEditRecorder() }
         , _grid{}
         , _libraryGrid{}
@@ -234,9 +230,9 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, AudioEventLibrary::kExtension, TextCase::IgnoreCase );
     }
 
-    ToolAssetLoadResult AudioEventBrowserPanel::loadDocument()
+    ToolAssetLoadResult AudioEventBrowserPanel::loadDocument( string_view path )
     {
-        const string libraryPath = acceptDocumentToLoad();
+        const string libraryPath{ path };
         if ( libraryPath.empty() )
             return ToolAssetLoadResult::Missing; // 아직 고치는 라이브러리가 없다
         const hashed_string library{ libraryPath.c_str() };

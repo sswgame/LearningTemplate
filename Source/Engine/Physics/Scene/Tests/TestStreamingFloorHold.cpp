@@ -94,7 +94,7 @@ namespace
 
         static void setSource( SceneStreamingSubsystem& streaming, const float3& position )
         {
-            const StreamingSource source{ position, streaming.getLoadingRadius(), StreamingSourcePriority::Normal };
+            const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         }
 

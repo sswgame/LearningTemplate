@@ -294,7 +294,7 @@ namespace sw
         return bLoaded;
     }
 
-    bool LoadingScreenSubsystem::loadTipsFromXMLText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
+    bool LoadingScreenSubsystem::loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outListTip )
     {
         outListTip.clear();
         XMLDocument       doc;

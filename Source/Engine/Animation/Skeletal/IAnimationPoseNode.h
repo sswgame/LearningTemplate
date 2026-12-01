@@ -135,8 +135,8 @@ namespace sw
     public:
         BlendPosesNode( const IAnimationPlayable& inputA, const IAnimationPlayable& inputB, const hashed_string& weightParameter );
 
-        float32 getPlayLength() const override { return _pInputA->getPlayLength(); }
-        bool    isLoopingByDefault() const override { return _pInputA->isLoopingByDefault(); }
+        float32  getPlayLength() const override { return _pInputA->getPlayLength(); }
+        LoopMode getDefaultLoopMode() const override { return _pInputA->getDefaultLoopMode(); }
 
         [[nodiscard]] bool          evaluatePose( const AnimationPoseParams& params, float32 time, Pose& inoutPose ) const override;
         [[nodiscard]] BoneTransform computeRootMotion( const AnimationParameterSet& parameter, const AnimationTimeStep& step, const IAnimationRootMotionSource& source ) const override;
@@ -166,8 +166,8 @@ namespace sw
     public:
         MirrorPoseNode( const IAnimationPlayable& input, AnimationMirrorAxis axis );
 
-        float32 getPlayLength() const override { return _pInput->getPlayLength(); }
-        bool    isLoopingByDefault() const override { return _pInput->isLoopingByDefault(); }
+        float32  getPlayLength() const override { return _pInput->getPlayLength(); }
+        LoopMode getDefaultLoopMode() const override { return _pInput->getDefaultLoopMode(); }
 
         [[nodiscard]] bool evaluatePose( const AnimationPoseParams& params, float32 time, Pose& inoutPose ) const override;
         /** @brief 입력의 루트 모션을 축 면으로 비춥니다(이동은 축 성분을, 회전은 축이 아닌 두 성분을 뒤집는다 — 언리얼 Mirror 노드의 루트 모션과 같다). */
@@ -210,8 +210,8 @@ namespace sw
 
         MontagePoseNode( const IAnimationPlayable& input, vector<Section>&& listSection );
 
-        float32 getPlayLength() const override { return _playLength; }
-        bool    isLoopingByDefault() const override { return false; }
+        float32  getPlayLength() const override { return _playLength; }
+        LoopMode getDefaultLoopMode() const override { return LoopMode::Once; }
 
         [[nodiscard]] bool evaluatePose( const AnimationPoseParams& params, float32 time, Pose& inoutPose ) const override;
         /** @brief 걸음이 지난 클립 시각 구간(섹션 링크 · 분기를 따라 끊긴 조각)마다 입력의 루트 모션을 차례로 잇습니다(언리얼 몽타주의 섹션 위치 구간 루트 모션과 같다). */

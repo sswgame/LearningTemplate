@@ -6,13 +6,15 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/EditorExports.h"
+
 namespace sw::editor
 {
     /**
      * @class EditorPlayToolbar
      * @brief 에디터 상단 툴바입니다. 메인 뷰포트 위쪽 가장자리에 붙어 도크 영역을 그만큼 줄입니다(`ImGui::BeginViewportSideBar`).
      */
-    class EditorPlayToolbar
+    class SW_EDITOR_API EditorPlayToolbar
     {
     public:
         /** @brief 툴바를 그립니다. 메뉴 막대 뒤 · 도크스페이스 앞에서 부릅니다. */

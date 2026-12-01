@@ -56,13 +56,13 @@ namespace sw
         return s_table;
     }
 
-    ServiceTTLRule ServiceReportStore::makeClosedTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ServiceReportStore::makeClosedTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = getTable();
         rule._ttlIndexTable   = getExpiryTable();
         rule._keyPrefix       = string( ServiceReportInternal::kClosedPrefix );
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &readClosedTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readClosedTimeMs>();
         rule._backfillVersion = 0;

@@ -1,6 +1,6 @@
 /**
  * @file TextureMipLayout.h
- * @brief DDS 파일 안 밉마다의 바이트 구간(`TextureMipLayout`)입니다 — 머리만으로 구하고, 밉 범위를 파일 구간으로 바꿔 범위 읽기(`IContentFileSource::readRangeAsync`)에 넘긴다.
+ * @brief DDS 파일 안 밉마다의 바이트 구간(`TextureMipLayout`)입니다 — 머리만으로 구하고, 밉 범위를 파일 구간으로 바꿔 범위 읽기(`IContentFileSource::readAsync`)에 넘긴다.
  * @details 규칙: docs/agents/Rendering.md "렌더 · RHI 결정". DDS 는 큰 밉부터 이어지므로 밉 범위가 곧 파일의 한 구간이다(언리얼 `FTexture2DStreamIn_IO` 가 벌크 데이터에서
  *          밉을 오프셋으로 읽는 자리, 유니티 Mipmap Streaming 의 `.resS` 오프셋 읽기). 머리 풀이는 전체 읽기와 같은 `DDSLoader::parseHeader` 다. 파일 없이 테스트한다.
  */
@@ -8,10 +8,10 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/Priority.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
-#include "Engine/Asset/StreamingSourcePriority.h"
 #include "Engine/EngineMinimal.h"
 
 namespace sw
@@ -53,6 +53,6 @@ namespace sw
         uint32 _firstMip{ 0 };
         uint32 _mipCount{ 0 };
         /// 읽기 차례 · IO 우선순위(`TextureCache::updateStreaming` 이 줄을 정렬할 때 그 프레임의 알림으로 적는다 — 알림이 없으면 `Lowest`). 셀 로드와 같은 값이다
-        StreamingSourcePriority _priority{ StreamingSourcePriority::Lowest };
+        Priority _priority{ Priority::Lowest };
     };
 } // namespace sw

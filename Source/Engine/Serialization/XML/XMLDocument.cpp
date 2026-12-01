@@ -748,9 +748,14 @@ namespace sw
         return false;
     }
 
-    void XMLNode::reportMissing( const utf8* pKind, const utf8* pName, ValidationContext& context ) const
+    bool XMLNode::acceptRead( ReadResult read, const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const
     {
+        if ( read != ReadResult::Missing )
+            return read == ReadResult::Read;
+        if ( requirement == Requirement::Optional )
+            return true;
         context.addError( "Xml.MissingRequired", "<%#> has no required %# '%#'", getName(), pKind, pName );
+        return false;
     }
 
     void XMLNode::reportOutOfRange( const utf8* pName, float64 value, float64 minValue, float64 maxValue, ValidationContext& context ) const

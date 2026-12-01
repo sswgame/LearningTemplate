@@ -323,14 +323,14 @@ namespace sw
     bool FractureAsset::loadFromAsset( const AssetID& assetID )
     {
         vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
             return false;
         return readFromBytes( bytes.data(), bytes.size() );
     }
 
     string FractureAsset::makePathForMesh( string_view meshPath )
     {
-        string path = PathText::removeExtension( meshPath );
+        string path{ PathText::removeExtension( meshPath ) };
         path += kExtension;
         return path;
     }

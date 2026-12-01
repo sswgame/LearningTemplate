@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/StringBuilder.h"
@@ -247,6 +248,13 @@ namespace sw::editor
                             formatstring( buf.data(), buf.capacity(), "%#", integer );
                         else if ( ReflectBuiltinInfo::readNumber( index, pValue, number ) )
                             formatstring( buf.data(), buf.capacity(), "%#", number * static_cast<float64>( scale ) );
+                        break;
+                    }
+                    case PropertyGridValueWidget::Duration:
+                    {
+                        // 칸 단위로 센 수다(배율은 `fillBuiltinRow` 가 칸 단위로 정했다)
+                        const float64 shown = static_cast<float64>( static_cast<const Duration*>( pValue )->toNanoseconds() ) * static_cast<float64>( scale );
+                        formatstring( buf.data(), buf.capacity(), "%#", shown );
                         break;
                     }
                     case PropertyGridValueWidget::Vector2:
@@ -819,6 +827,12 @@ namespace sw::editor
         row._dragSpeed                     = unit._dragSpeed;
         if ( builtin._widget == PropertyGridValueWidget::Number )
             row._range = PropertyGridLayout::getNumericRange( prop, ObjectAddress{ instance } ); // 필드 이름 형태 경계는 이 객체의 그 필드 값이다
+        else if ( builtin._widget == PropertyGridValueWidget::Duration && prop.getDurationKeyUnit() != 0 )
+        {
+            // 시간 길이는 칸 단위로 센 수로 보이고 고친다(`PropertyInfo::readNumber`). 범위(Min · Max · UIMin · UIMax)도 그 단위로 적힌다.
+            row._scale = static_cast<float32>( 1.0 / static_cast<float64>( prop.getDurationKeyUnit() ) );
+            row._range = PropertyGridLayout::getNumericRange( prop, ObjectAddress{ instance } );
+        }
         else if ( builtin._widget == PropertyGridValueWidget::Vector3 || builtin._widget == PropertyGridValueWidget::Vector4 )
         {
             row._bColor    = PropertyGridLayout::isColorRequested( prop ) ? SW_TRUE : SW_FALSE;

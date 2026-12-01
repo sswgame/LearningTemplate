@@ -355,7 +355,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ObserverStreamingSourceIsValidated )
     server.setObserver( 0, 1 );
     server.setObserver( 1, 2 );
 
-    SW_EXPECT_FALSE( server.setObserverStreaming( 1, 200.0f, StreamingSourcePriority::High ) ); // 상한을 주지 않았다
+    SW_EXPECT_FALSE( server.setObserverStreaming( 1, 200.0f, Priority::High ) ); // 상한을 주지 않았다
     mmoSettings._maxStreamingRadius = 300.0f;
     SW_REQUIRE_TRUE( server.initialize( &cluster.getServer(), mmoSettings, cellGrid ) );
     server.setEntity( avatar );
@@ -366,20 +366,20 @@ SW_TEST_CASE( NetMMOStreamingTest, ObserverStreamingSourceIsValidated )
     server.setEntity( avatar );
     server.setObserver( 0, 1 );
     server.setObserver( 1, 2 );
-    SW_EXPECT_TRUE( server.setObserverStreaming( 1, 200.0f, StreamingSourcePriority::High ) );
-    SW_EXPECT_FALSE( server.setObserverStreaming( 0, 301.0f, StreamingSourcePriority::Highest ) );                                   // 상한 300 을 넘는다
-    SW_EXPECT_FALSE( server.setObserverStreaming( 0, 19.0f, StreamingSourcePriority::Highest ) );                                    // 나가는 반경 20 보다 작다
-    SW_EXPECT_FALSE( server.setObserverStreaming( 0, std::numeric_limits<float32>::infinity(), StreamingSourcePriority::Highest ) ); // 유한하지 않다(상한에 걸린다)
-    SW_EXPECT_FALSE( server.setObserverStreaming( 5, 30.0f, StreamingSourcePriority::Highest ) );                                    // 관찰자가 없다
+    SW_EXPECT_TRUE( server.setObserverStreaming( 1, 200.0f, Priority::High ) );
+    SW_EXPECT_FALSE( server.setObserverStreaming( 0, 301.0f, Priority::Highest ) );                                   // 상한 300 을 넘는다
+    SW_EXPECT_FALSE( server.setObserverStreaming( 0, 19.0f, Priority::Highest ) );                                    // 나가는 반경 20 보다 작다
+    SW_EXPECT_FALSE( server.setObserverStreaming( 0, std::numeric_limits<float32>::infinity(), Priority::Highest ) ); // 유한하지 않다(상한에 걸린다)
+    SW_EXPECT_FALSE( server.setObserverStreaming( 5, 30.0f, Priority::Highest ) );                                    // 관찰자가 없다
 
     vector<StreamingSource> listSource;
     server.collectStreamingSources( listSource );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listSource.size() );
     SW_EXPECT_EQUAL( 25.0f, listSource[0]._loadingRadius );
-    SW_EXPECT_TRUE( listSource[0]._priority == StreamingSourcePriority::Normal );
+    SW_EXPECT_TRUE( listSource[0]._priority == Priority::Normal );
     SW_EXPECT_EQUAL( 5.0f, listSource[0]._position._x );
     SW_EXPECT_EQUAL( 200.0f, listSource[1]._loadingRadius );
-    SW_EXPECT_TRUE( listSource[1]._priority == StreamingSourcePriority::High );
+    SW_EXPECT_TRUE( listSource[1]._priority == Priority::High );
 }
 
 namespace
@@ -538,7 +538,7 @@ namespace
                     {
                         // 클라이언트 원점 = 자기 아바타(카메라 자리, 격자 로딩 반경)
                         SceneStreamingSubsystem& clientStreaming = getStreaming( *_arrClientScene[index] );
-                        const StreamingSource    clientSource{ _arrAvatar[index], clientStreaming.getLoadingRadius(), StreamingSourcePriority::Normal };
+                        const StreamingSource    clientSource{ _arrAvatar[index], clientStreaming.getLoadingRadius(), Priority::Normal };
                         SW_EXPECT_TRUE( clientStreaming.setExternalSources( span<const StreamingSource>( &clientSource, 1 ) ) );
                         clientStreaming.update( 0.0f );
                     }

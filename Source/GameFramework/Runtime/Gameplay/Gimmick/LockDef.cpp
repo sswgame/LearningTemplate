@@ -18,7 +18,7 @@ namespace sw
         return flags.evaluate( _condition );
     }
 
-    bool LockDef::loadFromXML( const XMLNode& node, ValidationContext& context )
+    bool LockDef::load( const XMLNode& node, ValidationContext& context )
     {
         bool bValid = XMLFields::readProperties( node, *this, context, { "code" } );
         bValid      = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition ) && bValid;

@@ -30,11 +30,11 @@ namespace
     class ProxyRecorder final : public IStreamHandler
     {
     public:
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             ScopedLock<mutex> lock{ _mutex };
             (void)handle;
-            (void)bAccepted;
+            (void)origin;
             _listRemote.push_back( remote );
         }
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override

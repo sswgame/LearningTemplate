@@ -207,7 +207,7 @@ namespace sw
         /** @brief 에셋 파일에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const SocketKindTable& kinds, const CharacterBoneArray* pBones = nullptr );
         /** @brief XML 텍스트로 씁니다(적은 필드만 씁니다). 부모(`_base`)를 펼친 한 벌이며 부모를 적지 않습니다 — 파일 저장은 `saveToFile` 입니다. */
-        string saveToXMLText() const;
+        string saveToString() const;
         /**
          * @brief @p absPath 에 씁니다. 부모(`_base`)를 가리키던 파일에서 읽었으면 부모와의 차이로 씁니다(`DataCatalogInheritance::makeFileDelta`, 규칙은 카탈로그 표).
          * @details 차이를 다시 읽어 같은 한 벌이 나올 때만 씁니다 — 부모가 적은 칸을 자식이 지운 것처럼 차이로 적을 수 없는 편집은 쓰지 않고 오류다(부모를 끊지 않는다).

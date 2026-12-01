@@ -313,8 +313,7 @@ namespace sw::editor
             outbMalformed = listSuffix.size() % 2 != 0;
             if ( outbMalformed )
                 return AbsolutePath{};
-            string_view fileName;
-            PathText::getFileNamePart( sourcePath.str(), fileName );
+            const string_view fileName = PathText::getFileNamePart( sourcePath.str() );
             for ( size_t index = 0; index < listSuffix.size(); index += 2 )
             {
                 const string& from = listSuffix[index];

@@ -16,6 +16,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Animation/Model/BoneMaskHierarchy.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -81,8 +82,8 @@ namespace sw::editor
 
     private:
         unordered_map<uint32, string>           _mapEditBuffer;   ///< 편집 중인 입력란(ImGui id)의 글
-        int32                                   _selectedLayer;   ///< 고른 레이어 순번이다. -1 이면 없다
-        int32                                   _selectedMask;    ///< 고른 본 마스크 순번이다. -1 이면 없다
+        ListSelection                           _selectedLayer;   ///< 고른 레이어 순번이다
+        ListSelection                           _selectedMask;    ///< 고른 본 마스크 순번이다
         fixed_string<constant::buffer::kMax256> _skeletonPath;    ///< 마스크를 맞춰 볼 검증 스켈레톤(`*.skeleton.xml`)이다. 그래프에 저장하지 않는다
         SharedAssetRef<Skeleton>                _pSkeleton;       ///< 검증 스켈레톤(공유 캐시의 한 벌)이다. 읽지 못했으면 nullptr 이다
         vector<BoneMaskBoneRow>                 _listBoneRow;     ///< 고른 마스크를 스켈레톤에 펼친 줄(그리기마다 다시 만든다)

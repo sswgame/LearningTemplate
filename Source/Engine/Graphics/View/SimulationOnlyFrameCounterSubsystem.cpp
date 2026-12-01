@@ -8,9 +8,9 @@
 
 namespace sw
 {
-    bool SimulationOnlyFrameCounterSubsystem::request( uint32 frameCount, float32 fixedFrameDelta )
+    bool SimulationOnlyFrameCounterSubsystem::request( uint32 frameCount, Duration fixedFrameDelta )
     {
-        if ( fixedFrameDelta <= 0.0f )
+        if ( fixedFrameDelta <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "SimulationOnlyFrameCounterSubsystem.NeedsFixedDelta", "Advancing %# frames without drawing needs a fixed frame delta (scenario fixedDelta) - the wall-clock frame time would change the result", frameCount );
             return false;
@@ -19,9 +19,9 @@ namespace sw
         return true;
     }
 
-    FrameDrawMode SimulationOnlyFrameCounterSubsystem::beginFrame( float32 fixedFrameDelta )
+    FrameDrawMode SimulationOnlyFrameCounterSubsystem::beginFrame( Duration fixedFrameDelta )
     {
-        if ( _remainingCount > 0 && fixedFrameDelta <= 0.0f )
+        if ( _remainingCount > 0 && fixedFrameDelta <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "SimulationOnlyFrameCounterSubsystem.FixedDeltaReleased", "The fixed frame delta was released with %# frames left to advance without drawing - drawing them", _remainingCount );
             _remainingCount = 0;

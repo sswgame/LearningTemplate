@@ -28,11 +28,11 @@ using namespace sw;
 SW_TEST_CASE( GameFlowTest, TipsFileReads )
 {
     vector<string> listTip{ "stale" };
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromXMLText( "<LoadingTips><Tip text=\"first\"/><Tip text=\"second\"/></LoadingTips>", "tips", listTip ) );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips><Tip text=\"first\"/><Tip text=\"second\"/></LoadingTips>", "tips", listTip ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listTip.size() );
     SW_EXPECT_EQUAL( string( "second" ), listTip[1] );
 
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromXMLText( "<LoadingTips/>", "tips", listTip ) );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips/>", "tips", listTip ) );
     SW_EXPECT_TRUE( listTip.empty() );
 }
 
@@ -41,7 +41,7 @@ SW_TEST_CASE( GameFlowTest, TipsFileRejectsEmptyText )
 {
     SW_EXPECT_LOG( "LoadingScreen.TipNeedsNonEmpty" );
     vector<string> listTip;
-    SW_EXPECT_FALSE( LoadingScreenSubsystem::loadTipsFromXMLText( "<LoadingTips><Tip text=\"ok\"/><Tip text=\"\"/><Tip/></LoadingTips>", "tips", listTip ) );
+    SW_EXPECT_FALSE( LoadingScreenSubsystem::loadTipsFromDetachedText( "<LoadingTips><Tip text=\"ok\"/><Tip text=\"\"/><Tip/></LoadingTips>", "tips", listTip ) );
     SW_EXPECT_TRUE( listTip.empty() );
 }
 

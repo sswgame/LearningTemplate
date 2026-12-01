@@ -25,8 +25,7 @@ namespace sw
             /** @brief 프리로드할 에셋 경로인가 — 확장자가 있고(내장 id 가 아니고) 씬 경로가 아니다. */
             static bool isPreloadable( string_view path )
             {
-                string_view extension;
-                PathText::getExtension( path, extension );
+                const string_view extension = PathText::getExtension( path );
                 if ( extension.empty() )
                     return false;
                 return StringUtil::endsWith( path, kSceneXML, TextCase::IgnoreCase ) == false && StringUtil::endsWith( path, kSceneBin, TextCase::IgnoreCase ) == false;
@@ -93,9 +92,9 @@ namespace sw
             return false;
         }
         const JSONValue root    = document.getRoot();
-        const auto      version = root.readRequired<uint32>( "version" );
-        if ( version.has_value() == false || kFormat.accept( *version, listAssetID ) == false )
-            return false; // 칸이 없으면 readRequired 가 알렸다
+        uint32          version = 0;
+        if ( root.readMember( "version", Requirement::Required, version ) == false || kFormat.accept( version, listAssetID ) == false )
+            return false; // 칸이 없으면 readMember 가 알렸다
         const JSONValue paths = root.get( "paths" );
         if ( paths.isArray() == false )
         {

@@ -175,7 +175,7 @@ namespace sw
                 param._category = params._category;
                 param._symmetry = params._symmetry;
                 param._socket   = params._socket;  // 부착 매개변수만 필수 — 아래에서 확인한다
-                param._palette  = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`loadFromXML`)
+                param._palette  = params._palette; // 견본은 카탈로그가 스키마를 다 읽은 뒤 채운다(`load`)
                 param._min      = params._min;
                 param._max      = params._max;
                 if ( param._name.empty() || inoutSchema.findParameter( param._name ) != nullptr )
@@ -190,9 +190,9 @@ namespace sw
                 // 슬라이더 기본값을 적지 않으면 범위의 아래 끝이다. 범위 밖 기본값은 자르지 않고 오류다.
                 param._default = param._min;
                 if ( kind == CustomizationKind::Slider )
-                    AppearanceXMLUtil::readOptionalFloat( node, "default", param._min, param._max, param._default, context, sourceName );
+                    AppearanceXMLUtil::readAttributeInRange( node, "default", Requirement::Optional, param._min, param._max, param._default, context, sourceName );
                 if ( kind == CustomizationKind::Color )
-                    AppearanceXMLUtil::readOptionalFloat4( node, "default", param._defaultColor, context, sourceName );
+                    AppearanceXMLUtil::readAttribute( node, "default", Requirement::Optional, param._defaultColor, context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName      = child.getName();
@@ -208,7 +208,7 @@ namespace sw
                 }
                 if ( kind == CustomizationKind::Choice || kind == CustomizationKind::Attachment )
                 {
-                    (void)XMLReadUtil::readAttribute( node, "default", XMLRequirement::Optional, context, param._defaultOption ); // 적지 않으면 첫 선택지(오류는 문맥에 남는다)
+                    (void)XMLReadUtil::readAttribute( node, "default", Requirement::Optional, context, param._defaultOption ); // 적지 않으면 첫 선택지(오류는 문맥에 남는다)
                     if ( param._listOption.empty() )
                         context.addError( "Appearance.ParameterNoOption", "%#: schema '%#' parameter '%#' has no <Option>", sourceName, inoutSchema._id.c_str(), param._name.c_str() );
                     else if ( param._defaultOption.empty() )
@@ -225,7 +225,7 @@ namespace sw
             {
                 CustomizationSchemaCatalog::Palette palette;
                 (void)AppearanceXMLUtil::reportUnknownAttributes( node, kArrIDAttribute, context, sourceName );
-                palette._id = AppearanceXMLUtil::readRequiredName( node, "id", context, sourceName );
+                AppearanceXMLUtil::readAttribute( node, "id", Requirement::Required, palette._id, context, sourceName );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     if ( child.isNamed( "Swatch" ) == false )
@@ -234,9 +234,10 @@ namespace sw
                         continue;
                     }
                     (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrSwatchAttribute, context, sourceName );
-                    const hashed_string name = AppearanceXMLUtil::readRequiredName( child, "name", context, sourceName );
-                    float4              color{};
-                    AppearanceXMLUtil::readRequiredFloat4( child, "color", color, context, sourceName );
+                    hashed_string name;
+                    AppearanceXMLUtil::readAttribute( child, "name", Requirement::Required, name, context, sourceName );
+                    float4 color{};
+                    AppearanceXMLUtil::readAttribute( child, "color", Requirement::Required, color, context, sourceName );
                     if ( VectorUtil::contains( palette._listSwatchName, name ) )
                     {
                         context.addError( "Appearance.IDDuplicate", "%#: palette '%#' repeats swatch '%#'", sourceName, palette._id.c_str(), name.c_str() );
@@ -258,7 +259,7 @@ namespace sw
 
             /**
              * @brief 판 올림 단계 묶음(`<Migration toVersion="n">` — 자식 `Rename` · `Split` · `PaletteIndexToColor` · `Remove`)을 읽습니다.
-             * @details 판은 1 부터 빈 판 없이 차례로 적는다(n 은 지금까지 읽은 묶음 수 + 1). 견본 묶음은 카탈로그가 다 읽은 뒤 잇는다(`loadFromXML`).
+             * @details 판은 1 부터 빈 판 없이 차례로 적는다(n 은 지금까지 읽은 묶음 수 + 1). 견본 묶음은 카탈로그가 다 읽은 뒤 잇는다(`load`).
              */
             static void readMigration( const XMLNode& node, CustomizationSchemaDef& inoutSchema, ValidationContext& context, string_view sourceName )
             {
@@ -266,7 +267,7 @@ namespace sw
                 CustomizationMigrationDef migration;
                 const int32               expectedVersion = static_cast<int32>( inoutSchema._listMigration.size() + CustomizationMigrationDef::kFirstVersion );
                 int32                     toVersion       = 0;
-                AppearanceXMLUtil::readOptionalInt( node, "toVersion", static_cast<int32>( CustomizationMigrationDef::kFirstVersion ), inoutSchema._version, toVersion, context, sourceName );
+                AppearanceXMLUtil::readAttributeInRange( node, "toVersion", Requirement::Optional, static_cast<int32>( CustomizationMigrationDef::kFirstVersion ), inoutSchema._version, toVersion, context, sourceName );
                 if ( toVersion != expectedVersion )
                 {
                     context.addError( "Appearance.MigrationOrder", "%#: schema '%#' <Migration> needs toVersion=%# (steps go 1, 2, ... up to the schema version %# with no gap)", sourceName, inoutSchema._id.c_str(),
@@ -282,7 +283,7 @@ namespace sw
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationMoveAttribute, context, sourceName );
                         op._kind = XMLNode::isSameName( pName, "Rename" ) ? CustomizationMigrationKind::Rename : CustomizationMigrationKind::Split;
-                        op._from = AppearanceXMLUtil::readRequiredName( child, "from", context, sourceName );
+                        AppearanceXMLUtil::readAttribute( child, "from", Requirement::Required, op._from, context, sourceName );
                         AppearanceXMLUtil::readNameList( child, "to", op._listTo, context );
                         const bool bCountFits = op._kind == CustomizationMigrationKind::Rename ? op._listTo.size() == 1 : op._listTo.size() >= 2;
                         if ( bCountFits == false || VectorUtil::contains( op._listTo, op._from ) )
@@ -295,15 +296,15 @@ namespace sw
                     else if ( XMLNode::isSameName( pName, "PaletteIndexToColor" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationPaletteAttribute, context, sourceName );
-                        op._kind    = CustomizationMigrationKind::PaletteIndexToColor;
-                        op._from    = AppearanceXMLUtil::readRequiredName( child, "parameter", context, sourceName );
-                        op._palette = AppearanceXMLUtil::readRequiredName( child, "palette", context, sourceName );
+                        op._kind = CustomizationMigrationKind::PaletteIndexToColor;
+                        AppearanceXMLUtil::readAttribute( child, "parameter", Requirement::Required, op._from, context, sourceName );
+                        AppearanceXMLUtil::readAttribute( child, "palette", Requirement::Required, op._palette, context, sourceName );
                     }
                     else if ( XMLNode::isSameName( pName, "Remove" ) )
                     {
                         (void)AppearanceXMLUtil::reportUnknownAttributes( child, kArrMigrationParamAttribute, context, sourceName );
                         op._kind = CustomizationMigrationKind::Remove;
-                        op._from = AppearanceXMLUtil::readRequiredName( child, "parameter", context, sourceName );
+                        AppearanceXMLUtil::readAttribute( child, "parameter", Requirement::Required, op._from, context, sourceName );
                     }
                     else
                     {
@@ -423,7 +424,7 @@ namespace sw
         return VectorUtil::findBy<&CustomizationParamDef::_name>( _listParameter, name );
     }
 
-    bool CustomizationSchemaCatalog::loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName )
+    bool CustomizationSchemaCatalog::load( const XMLNode& root, ValidationContext& context, string_view sourceName )
     {
         clear();
         const size_t errorCountBefore = context.getIssues().size();

@@ -94,7 +94,7 @@ namespace sw
                 return {};
             }
 
-            /** @brief `name` 이 등록된 전역 변수인지 봅니다. 아니면 그 이름이 대상인 오류입니다(`Variable` · `ExpectVariable` 이 함께 씁니다). */
+            /** @brief `name` 이 등록된 전역 변수인지 봅니다. 아니면 그 이름이 대상인 오류입니다. */
             static expected<GlobalVariableInfo*> findRegisteredVariable( const string& name )
             {
                 GlobalVariableInfo* pInfo = engine::areEngineSubsystemsBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( name ) : nullptr;
@@ -116,41 +116,37 @@ namespace sw
             }
 
             /**
-             * @brief `ExpectVariable` 의 `value` · `tolerance` 를 @p info 의 타입으로 읽어 지금 값과 비교합니다(검사와 실행이 함께 씁니다).
-             * @return 같으면 true. `value` 가 그 타입으로 읽히지 않거나 `tolerance` 가 음수이거나 실수 변수가 아닌데 붙었으면 그 이유입니다.
+             * @brief 감시 값 `GlobalVariable.Value`(key = 변수 이름)입니다. 정수 · 실수 변수는 수(`equals` · `near` 로 견준다), 나머지는 `getValueAsString` 글(`is`)입니다.
+             * @details bool 은 `true` · `false`, enum 은 열거자 이름이다. 비밀 변수는 늘 가린 글이라 값을 내지 않는다.
              */
-            [[nodiscard]] static expected<bool> evaluateExpectVariable( const AutomationStep& step, const GlobalVariableInfo& info )
+            [[nodiscard]] static bool readGlobalVariable( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                AutomationExpectVariableParams params;
-                const expected<void>           read = step.readProperties( params );
-                if ( read.has_value() == false )
-                    return unexpected( read.error() );
-                if ( step.findAttribute( "tolerance" ) != nullptr && info._type != GlobalVariableType::Float )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance is a non-negative number for float variables only", params._name } );
-                bool bMatched = false;
-                if ( AutomationStepArgsUtil::compareVariable( info, string_view{ params._value }, params._tolerance, bMatched ) == false )
+                const GlobalVariableInfo* pInfo = engine::areEngineSubsystemsBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( query._key ) : nullptr;
+                if ( pInfo == nullptr )
                 {
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "value is not of the variable's type (enum variables take the number)", params._value }
-                                           .appendDetail( " for " )
-                                           .appendDetail( info.getTypeName() ) );
+                    outValue.setText( "unknown global variable" );
+                    return false;
                 }
-                return bMatched;
-            }
-
-            /** @brief `ExpectVariable` 입니다. 변수가 등록돼 있고, `value` 가 그 타입으로 읽히며, `tolerance`(0 이상)는 실수 변수에만 붙습니다. */
-            static expected<void> validateExpectVariable( const AutomationStep& step )
-            {
-                AutomationExpectVariableParams params;
-                const expected<void>           read = step.readProperties( params );
-                if ( read.has_value() == false )
-                    return read;
-                const expected<GlobalVariableInfo*> info = findRegisteredVariable( params._name );
-                if ( info.has_value() == false )
-                    return unexpected( info.error() );
-                const expected<bool> matched = evaluateExpectVariable( step, **info );
-                if ( matched.has_value() == false )
-                    return unexpected( matched.error() );
-                return {};
+                switch ( pInfo->_type )
+                {
+                    case GlobalVariableType::Int32:
+                        outValue.setNumber( static_cast<float64>( pInfo->getValue<int32>() ) );
+                        return true;
+                    case GlobalVariableType::Float:
+                        outValue.setNumber( static_cast<float64>( pInfo->getValue<float32>() ) );
+                        return true;
+                    case GlobalVariableType::Boolean:
+                    case GlobalVariableType::Enum:
+                    case GlobalVariableType::String:
+                    case GlobalVariableType::DiskPath:
+                        outValue.setText( pInfo->getValueAsString() );
+                        return true;
+                    case GlobalVariableType::Secret:
+                    case GlobalVariableType::Count:
+                        break;
+                }
+                outValue.setText( "a secret variable has no readable value" );
+                return false;
             }
 
             /** @brief 감시 값 이름과 그 감시 값이 꼭 받아야 하는 `target` · `key` 를 봅니다. */
@@ -172,25 +168,35 @@ namespace sw
                 return {};
             }
 
+            /** @brief 공백 없이 `/` 뒤 끝 칸에 확장자가 있는 글(`engine/ui/pause.ui.xml`)이면 true 입니다. 이름 · 상태 글(`1/1:Rename X`, `A / B#0`)은 공백이 있어 아니다. */
+            static bool isAssetPathText( string_view text )
+            {
+                const size_t slash = text.rfind( '/' );
+                return slash != string_view::npos && text.find( ' ' ) == string_view::npos && text.find( '.', slash ) != string_view::npos;
+            }
+
             /** @brief 감시 값 단계(`Expect`, `WaitUntil`)의 공통 부분입니다. 감시 값이 있고 비교가 정확히 하나이며 수 비교는 수로 읽혀야 합니다(`is` 는 글 비교). */
             static expected<void> validateWatchComparison( const AutomationStep& step )
             {
                 const expected<void> reference = validateWatchReference( step );
                 if ( reference.has_value() == false )
                     return reference;
-                if ( countComparisons( step, { "equals", "near", "atLeast", "atMost", "is", "isOneOf", "sameAs", "differsFrom", "oppositeOf", "increaseBy" } ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of equals · near · atLeast · atMost · is · isOneOf · sameAs · differsFrom · oppositeOf · increaseBy" } );
+                if ( countComparisons( step, { "equals", "near", "atLeast", "atMost", "is", "isAsset", "isOneOf", "sameAs", "differsFrom", "oppositeOf", "increaseBy" } ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of equals · near · atLeast · atMost · is · isAsset · isOneOf · sameAs · differsFrom · oppositeOf · increaseBy" } );
                 // `increaseFrom` 은 `increaseBy` 의 짝이다 — 한쪽만 있으면 무엇에서 늘었는지 모른다.
                 if ( ( step.findAttribute( "increaseBy" ) != nullptr ) != ( step.findAttribute( "increaseFrom" ) != nullptr ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "increaseBy=\"N\" and increaseFrom=\"<stored name>\" go together" } );
-                const bool bIsRule   = step.findAttribute( "is" ) != nullptr || step.findAttribute( "isOneOf" ) != nullptr;
+                // 에셋 경로 글을 `is` 에 적으면 에셋을 옮길 때 낡는다. 읽는 경계에서 막고 `isAsset` 으로 적게 한다.
+                if ( const string* pIs = step.findAttribute( "is" ); pIs != nullptr && isAssetPathText( *pIs ) )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "is=\"…\" holds an asset path - write it as isAsset=\"guid:…\" so asset moves follow it", *pIs } );
+                const bool bIsRule   = step.findAttribute( "is" ) != nullptr || step.findAttribute( "isAsset" ) != nullptr || step.findAttribute( "isOneOf" ) != nullptr;
                 const bool bTextRule = bIsRule || step.findAttribute( "sameAs" ) != nullptr || step.findAttribute( "differsFrom" ) != nullptr;
                 if ( bTextRule )
                 {
                     if ( step.findAttribute( "tolerance" ) == nullptr )
                         return {};
                     if ( bIsRule )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isOneOf compare text)" } );
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "tolerance goes with near · oppositeOf · sameAs · differsFrom (is · isAsset · isOneOf compare text)" } );
                     float32 tolerance = AutomationStepArgsUtil::kWatchNearTolerance;
                     return AutomationStepArgsUtil::readFloat( step, "tolerance", tolerance ); // sameAs · differsFrom 을 수로 견준다
                 }
@@ -454,35 +460,6 @@ namespace sw
             {
                 StringBuilder<constant::buffer::kMax256> text;
                 text.appendFormat( "could not set %# to '%#'", params._name, params._value );
-                runner.recordFailure( step, text.view() );
-            }
-            return true;
-        }
-
-        static bool runExpectVariable( IAutomationStepContext& context, const AutomationStep& step )
-        {
-            AutomationRunner&                    runner = asRunner( context );
-            const AutomationExpectVariableParams params = step.readValidatedProperties<AutomationExpectVariableParams>();
-            const string&                        name   = params._name;
-            const string&                        value  = params._value;
-            const GlobalVariableInfo*            pInfo  = engine::getSubsystem<GlobalVariableManager>().findVariable( name );
-            if ( pInfo == nullptr )
-            {
-                // 검사 뒤에 모듈이 언로드됐다(핫 리로드)
-                StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "%# is no longer registered", name );
-                runner.recordFailure( step, text.view() );
-                return true;
-            }
-            const expected<bool> matched = AutomationRunnerStepsInternal::evaluateExpectVariable( step, *pInfo );
-            if ( matched.has_value() == false ) // 변수가 다른 타입으로 다시 등록됐다(핫 리로드)
-                runner.recordFailure( step, AutomationStep::describeReason( matched.error() ) );
-            else if ( *matched == false )
-            {
-                StringBuilder<constant::buffer::kMax256> text;
-                text.appendFormat( "%# is '%#', expected '%#'", name, pInfo->getValueAsString(), value );
-                if ( const string* pTolerance = step.findAttribute( "tolerance" ); pTolerance != nullptr )
-                    text.appendFormat( " (tolerance %#)", *pTolerance );
                 runner.recordFailure( step, text.view() );
             }
             return true;
@@ -847,7 +824,8 @@ namespace sw
     SW_AUTOMATION_STEP( runnerGamepadAxis, "GamepadAxis", nullptr, &AutomationStep::validateProperties<AutomationGamepadAxisParams>, AutomationStepOptions{}.withPrepare( &AutomationRunnerEngineSteps::prepareGamepadAxis ), Simulation );
     SW_AUTOMATION_STEP( runnerText, "Text", nullptr, &AutomationStep::validateProperties<AutomationTextStepParams>, AutomationStepOptions{}.withPrepare( &AutomationRunnerEngineSteps::prepareText ), Simulation );
     SW_AUTOMATION_STEP( runnerVariable, "Variable", &AutomationRunnerEngineSteps::runVariable, &AutomationRunnerStepsInternal::validateVariable, AutomationStepOptions{}, Simulation );
-    SW_AUTOMATION_STEP( runnerExpectVariable, "ExpectVariable", &AutomationRunnerEngineSteps::runExpectVariable, &AutomationRunnerStepsInternal::validateExpectVariable, AutomationStepOptions{}, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( runnerGlobalVariable, "GlobalVariable.Value", "Value of the global variable named by key (a number for int and float variables, text otherwise)",
+                               &AutomationRunnerStepsInternal::readGlobalVariable, false, true, Simulation );
     SW_AUTOMATION_STEP( runnerExpect, "Expect", &AutomationRunnerEngineSteps::runExpect, &AutomationRunnerStepsInternal::validateExpect, AutomationStepOptions{}, Simulation );
     SW_AUTOMATION_STEP( runnerWaitUntil, "WaitUntil", nullptr, &AutomationRunnerStepsInternal::validateWaitUntil, AutomationStepOptions{}.withPrepare( &AutomationRunnerEngineSteps::prepareWaitUntil ).withHold( &AutomationRunnerEngineSteps::holdWaitUntil ), Simulation );
     SW_AUTOMATION_STEP( runnerExpectVisited, "ExpectVisited", &AutomationRunnerEngineSteps::runExpectVisited, &AutomationRunnerStepsInternal::validateExpectVisited, AutomationStepOptions{}, Simulation );

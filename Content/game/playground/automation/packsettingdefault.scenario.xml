@@ -6,6 +6,6 @@
   실행: App -scenario=game/playground/automation/packsettingdefault.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.packsettingdefault" fixedDelta="0.0166667" timeoutFrames="60" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
-	<ExpectVariable name="gv_displayPaperWhite" value="240" tolerance="0.001"/>
+	<Expect watch="GlobalVariable.Value" key="gv_displayPaperWhite" near="240" tolerance="0.001"/>
 	<Pass/>
 </Scenario>

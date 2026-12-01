@@ -13,9 +13,9 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/Model/AnimationClipPreviewViewModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -51,7 +51,7 @@ namespace sw::editor
 
     private:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 미리보기 씬은 조명과 바닥뿐이다 — 몸은 "Spawn" 을 누르면 놓는다. */
         void populatePreviewScene( Scene& scene ) override;
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */
@@ -147,8 +147,9 @@ namespace sw::editor
                 _model.requestReplay(); // 다음 그리기가 처음부터 다시 재생한다
             EditorSelfTestMarks::record( "clip.restart" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Loop" ) ) );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &_model.editLoop() } ) )
-                _model.requestReplay();
+            bool bLoop = _model.getLoopMode() == LoopMode::Loop;
+            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Loop" ), &bLoop } ) )
+                _model.setLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
         }
 
         if ( isDocumentLoadFailed() == false ) // 읽지 못한 클립은 걸지 않는다
@@ -171,7 +172,7 @@ namespace sw::editor
         AnimationClipPreviewInfo info;
         if ( _model.gatherClipInfo( getPreviewScene(), getLoadedAssetPath(), info ) == false )
             return; // 읽지 못했다 — 상태 줄이 알렸다
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DurationSTracksCurves", TextArgumentList().addDecimal( "duration", static_cast<float64>( info._durationSeconds ), 2 ).addInteger( "trackCount", static_cast<int64>( info._trackCount ) ).addInteger( "curvesCount", static_cast<int64>( info._curveCount ) ).addText( "loopingByDefault", info._bLoopingByDefault != SW_FALSE ? "yes" : "no" ).addText( "rootMotionTrack", info._bHasRootMotion != SW_FALSE ? "yes" : "no" ).addText( "findNotifyTrack", info._bHasNotifyTrack != SW_FALSE ? "yes" : "no" ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DurationSTracksCurves", TextArgumentList().addDecimal( "duration", static_cast<float64>( info._durationSeconds ), 2 ).addInteger( "trackCount", static_cast<int64>( info._trackCount ) ).addInteger( "curvesCount", static_cast<int64>( info._curveCount ) ).addText( "loopingByDefault", info._defaultLoopMode == LoopMode::Loop ? "yes" : "no" ).addText( "rootMotionTrack", info._bHasRootMotion != SW_FALSE ? "yes" : "no" ).addText( "findNotifyTrack", info._bHasNotifyTrack != SW_FALSE ? "yes" : "no" ) ).c_str() );
     }
 
     bool AnimationClipPreviewPanel::findPreviewClipDuration( float32& outSeconds ) const
@@ -187,13 +188,11 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, AnimationClip::kExtension );
     }
 
-    ToolAssetLoadResult AnimationClipPreviewPanel::loadDocument()
+    ToolAssetLoadResult AnimationClipPreviewPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        _model.resetForDocument();
-        return ToolAssetLoadResult::Loaded;
+        return _model.loadDocument( path );
     }
 
     void AnimationClipPreviewPanel::populatePreviewScene( Scene& /*scene*/ )

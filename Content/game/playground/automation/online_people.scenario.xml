@@ -22,7 +22,7 @@
 	<Expect watch="Playground.TradeSettledCount" equals="0"/>
 	<!-- ③ 첫 패드 입력은 기본 포커스(Refresh), 오른쪽이 Close -->
 	<DevCommand line="social.friendlist common/ui/online/friendlist.ui.xml"/>
-	<WaitUntil watch="UI.ActiveScreen" is="common/ui/online/friendlist.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:27cd0e45d2cf8ca5ec7be85ff3a37560" timeoutFrames="30"/>
 	<Expect watch="Playground.FriendCount" equals="0"/>
 	<Tap slot="Gamepad.DPadDown" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Refresh" timeoutFrames="10"/>

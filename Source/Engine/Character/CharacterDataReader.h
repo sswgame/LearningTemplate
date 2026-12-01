@@ -19,7 +19,7 @@
 namespace sw
 {
     enum class XMLRootStatus : uint8;
-    enum class XMLRequirement : uint8;
+    enum class Requirement : uint8;
     struct TypeInfo;
 
     struct float3;
@@ -59,7 +59,7 @@ namespace sw
         void addIssues( const ValidationContext& issues );
         /**
          * @brief 원소 @p node 의 속성을 리플렉션 스키마 @p outDef 로 읽습니다(`XMLFields::readProperties` — 모르는 이름 · 빠진 필수 · 범위 밖 값). 오류는 이 읽개의 목록에 쌓인다(`finish` 가 한꺼번에 낸다).
-         * @details 칸 · 필수 · 범위 · 기본값은 스키마의 `PROPERTY` 가 정본이다 — 칸마다 `readFloat` · `readOptionalFloat` 를 부르고 속성 이름표를 따로 들지 않는다.
+         * @details 칸 · 필수 · 범위 · 기본값은 스키마의 `PROPERTY` 가 정본이다 — 칸마다 `readAttribute` 를 부르고 속성 이름표를 따로 들지 않는다.
          */
         template <typename TDef>
         bool readProperties( const XMLNode& node, TDef& outDef, std::initializer_list<string_view> listHandRead = {} )
@@ -83,7 +83,7 @@ namespace sw
          * @details 없을 때의 값을 인자로 받지 않는다. 기본값의 원본은 정의 구조체의 초기값 하나다(데이터 주도 계획 7.4).
          */
         template <typename T>
-        void readAttribute( const XMLNode& node, const utf8* pName, XMLRequirement requirement, T& inoutValue );
+        void readAttribute( const XMLNode& node, const utf8* pName, Requirement requirement, T& inoutValue );
 
         /** @brief 오류가 하나라도 있으면 true 입니다. */
         bool hasError() const { return _issues.hasError(); }
@@ -112,11 +112,11 @@ namespace sw
     };
 
     // `readAttribute` 가 받는 형식이다(CharacterDataReader.cpp 가 인스턴스화한다).
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, XMLRequirement, int32& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<float32>( const XMLNode&, const utf8*, XMLRequirement, float32& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<bool>( const XMLNode&, const utf8*, XMLRequirement, bool& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<float3>( const XMLNode&, const utf8*, XMLRequirement, float3& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<quaternion>( const XMLNode&, const utf8*, XMLRequirement, quaternion& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<hashed_string>( const XMLNode&, const utf8*, XMLRequirement, hashed_string& );
-    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, XMLRequirement, vector<hashed_string>& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<int32>( const XMLNode&, const utf8*, Requirement, int32& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<float32>( const XMLNode&, const utf8*, Requirement, float32& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<bool>( const XMLNode&, const utf8*, Requirement, bool& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<float3>( const XMLNode&, const utf8*, Requirement, float3& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<quaternion>( const XMLNode&, const utf8*, Requirement, quaternion& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<hashed_string>( const XMLNode&, const utf8*, Requirement, hashed_string& );
+    extern template SW_API_EXTERN_TEMPLATE void CharacterDataReader::readAttribute<vector<hashed_string>>( const XMLNode&, const utf8*, Requirement, vector<hashed_string>& );
 } // namespace sw

@@ -14,7 +14,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Physics/PhysicsBodyType.h"
@@ -24,6 +25,8 @@ namespace sw
     struct PropertyInfo;
     struct Ray;
     struct TypeInfo;
+
+    struct PhysicsAsset;
 
     class IPhysicsDebugRenderer;
     class RagdollComponent;
@@ -75,26 +78,31 @@ namespace sw::editor
         float4 _selectedJoint{};
     };
 
+    /** @brief 읽은 물리 에셋 하나입니다(`RagdollPreviewViewModel::readDocument` 가 채운다). */
+    struct RagdollPreviewDocument
+    {
+        shared_ptr<const PhysicsAsset> _pAsset{};              ///< 공유 캐시의 한 벌(표가 읽는다)
+        DiskPath                       _diskPath{};            ///< 에셋의 디스크 자리. 풀지 못했으면 비어 있다
+        string                         _text{};                ///< 편집 사본으로 열 원문
+        uint8                          _bTextRead{ SW_FALSE }; ///< 원문을 읽었다(못 읽으면 편집 사본을 비운다)
+    };
+
     /**
      * @class RagdollPreviewViewModel
      * @brief 래그돌 미리보기 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class RagdollPreviewViewModel
+    class RagdollPreviewViewModel : public EditorDocumentModel<RagdollPreviewDocument>
     {
     public:
         /// @brief 충격의 처음 값(N*s)입니다.
         static constexpr float32 kDefaultImpulse = 120.0f;
-
-        /// @brief 고른 바디가 없음을 뜻하는 번호입니다.
-        static constexpr int32 kNoBody = -1;
 
         RagdollPreviewViewModel();
         ~RagdollPreviewViewModel();
         RagdollPreviewViewModel( const RagdollPreviewViewModel& )            = delete;
         RagdollPreviewViewModel& operator=( const RagdollPreviewViewModel& ) = delete;
 
-        /** @brief 물리 에셋 @p assetPath 를 읽어 바디 표를 다시 채웁니다. 고른 바디는 지웁니다. */
-        ToolAssetLoadResult loadAsset( string_view assetPath );
+        // 문서 읽기는 기반의 `loadDocument` 다(바디 표를 다시 채우고 고른 바디를 지운다).
         /** @brief 새 미리보기 씬 @p scene 에 정적 바닥 바디를 세웁니다. 새 씬에는 몸이 없으므로 놓은 몸을 잊습니다. */
         void populateScene( Scene& scene );
 
@@ -163,21 +171,29 @@ namespace sw::editor
         void commitShapeDrag();
 
         const vector<RagdollPreviewBodyRow>& getBodyRows() const { return _listBodyRow; }
-        const string&                        getStatus() const { return _status; }
         /** @brief 입력란이 직접 고치는 몸 프리팹 경로입니다(Spawn 을 눌러야 적용한다). */
         string& editBodyPrefabPath() { return _bodyPrefabPath; }
         /** @brief 슬라이더가 직접 고치는 충격 값(N*s)입니다. */
         float32& editImpulse() { return _impulse; }
         /** @brief 표에서 고른 바디 번호(-1 이면 없음)입니다. 충격을 주는 바디다. */
-        int32 getSelectedBody() const { return _selectedBody; }
+        int32 getSelectedBody() const { return _selectedBody.get(); }
         /** @brief 바디 @p bodyIndex 를 고릅니다. 이미 골랐으면 고름을 풉니다(표 행 클릭). */
-        void toggleSelectedBody( int32 bodyIndex ) { _selectedBody = _selectedBody == bodyIndex ? -1 : bodyIndex; }
+        void toggleSelectedBody( int32 bodyIndex )
+        {
+            if ( _selectedBody.isSelected( bodyIndex ) )
+                _selectedBody.clear();
+            else
+                _selectedBody.select( bodyIndex );
+        }
 
         bool& editDrawSkeleton() { return _bDrawSkeleton; }
         bool& editDrawBodies() { return _bDrawBodies; }
         bool& editDrawJoints() { return _bDrawJoints; }
 
     private:
+        /** @brief 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다). */
+        ToolAssetLoadResult readDocument( string_view path, RagdollPreviewDocument& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, RagdollPreviewDocument&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 편집 중인 인스턴스에서 바디 표를 다시 채웁니다(고칠 수 없는 에셋은 공유 캐시의 표 그대로다). */
         void refreshBodyRows();
         /** @brief 고른 바디의 본이 지금 놓인 월드 자세입니다. 몸 · 본이 없으면 false 입니다. */
@@ -191,10 +207,9 @@ namespace sw::editor
         string                           _activePrefabPath;  ///< Spawn 으로 확정한 몸 프리팹 경로
         string                           _spawnedPrefabPath; ///< 미리보기 씬에 놓은 몸의 프리팹 경로(비면 아직 놓지 않았다 — Reset 도 이것을 비운다)
         string                           _spawnedAssetPath;  ///< 몸의 래그돌에 건 물리 에셋 경로
-        string                           _status;
         GameObjectHandle                 _body;
         float32                          _impulse;
-        int32                            _selectedBody;  ///< 표에서 고른 바디 번호(-1 이면 없음)
+        ListSelection                    _selectedBody;  ///< 표에서 고른 바디 번호(-1 이면 없음)
         bool                             _bDrawSkeleton; ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
         bool                             _bDrawBodies;   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다
         bool                             _bDrawJoints;   ///< NOLINT(sw-bool-flag): 참조(`bool&`)로 넘긴다

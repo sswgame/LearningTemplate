@@ -274,7 +274,7 @@ namespace sw::editor
         if ( pTarget != pObj )
             SW_LOG_INFO_ID( "EditorInspectorCommands.NestedPrefabPartOutermost", "'%#' is a nested prefab part - its outermost instance '%#' is unpacked one level", pObj->getName().c_str(), pTarget->getName().c_str() );
         workspace.setPlacedPrefabPath( *pTarget, "" );
-        workspace.markSceneDirty();
+        workspace.markSceneUnsaved();
         return true;
     }
 

@@ -25,6 +25,8 @@ struct ImFont;
 
 namespace sw::editor
 {
+    class ListSelection;
+
     /** @brief 리터럴 id 검사입니다. `SW_WIDGET_ID` 가 리터럴의 첫 두 글자를 템플릿 인자로 넘겨 컴파일 때 멈춘다(실행 비용 없음). */
     template <bool bStartsWithHashes>
     struct EditorWidgetIDLiteralCheck
@@ -112,7 +114,7 @@ namespace sw::editor
      * @brief 단추 툴팁에 붙일 단축키 글을 만드는 함수와 그 문맥입니다(`EditorButtonDesc::_shortcut`).
      * @details 단축키 글은 툴팁을 띄우는 프레임에만 만든다. 도구줄 명령 단추마다 매 프레임 글을 짓지 않으려는 것이다.
      */
-    struct EditorButtonShortcut
+    struct SW_EDITOR_API EditorButtonShortcut
     {
         using FormatFn        = void ( * )( const void* pContext, string& outLabel );
         FormatFn    _pFormat  = nullptr; ///< nullptr 면 단축키 줄이 없다
@@ -170,7 +172,7 @@ namespace sw::editor
      * @brief `EditorWidgets::drawButton` 이 그릴 단추입니다. 칸은 자주 쓰는 순서라 뒤 칸은 대개 비워 둔다.
      * @details 아이콘 모양은 `_pID` 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. `StateIcon` 은 상태마다 아이콘이 달라 id 도 상태마다 다르다.
      */
-    struct EditorButtonDesc
+    struct SW_EDITOR_API EditorButtonDesc
     {
         EditorButtonShape    _shape           = EditorButtonShape::Icon;
         const utf8*          _pID             = nullptr; ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
@@ -705,7 +707,7 @@ namespace sw::editor
         /**
          * @brief 검색 결과 목록에서 Up/Down 으로 선택을 움직입니다. Enter 면 true 입니다.
          */
-        static bool updateListSelection( int32& selectedIndex, int32 itemCount, bool bRepeat = true );
+        static bool updateListSelection( ListSelection& selection, int32 itemCount, bool bRepeat = true );
 
         /**
          * @brief 열릴 때마다 호스트(주) 뷰포트 가운데에 뜨는 자동 크기 모달을 시작합니다. 에디터의 모달은 `ImGui::BeginPopupModal` 대신 이것을 씁니다.

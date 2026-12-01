@@ -10,30 +10,29 @@
 namespace sw::editor
 {
     DialogueGraphPreviewViewModel::DialogueGraphPreviewViewModel()
-        : _graphPath{}
-        , _holdSeconds{ 0.0f }
+        : _holdSeconds{ 0.0f }
         , _nodeID{ 0 }
         , _bPlaying{ SW_FALSE }
     {
     }
 
-    void DialogueGraphPreviewViewModel::play( const DialogueGraphAsset& graph )
+    void DialogueGraphPreviewViewModel::play( const DialogueGraphAsset& graph, string_view graphPath )
     {
         const DialogueAssetNode* pStart = graph.findStartNode();
         _bPlaying                       = SW_TRUE;
-        enterNode( graph, pStart != nullptr ? optional<uint32>( pStart->_id ) : nullopt );
+        enterNode( graph, graphPath, pStart != nullptr ? optional<uint32>( pStart->_id ) : nullopt );
     }
 
-    void DialogueGraphPreviewViewModel::step( const DialogueGraphAsset& graph, const DialogueStepInput& input )
+    void DialogueGraphPreviewViewModel::step( const DialogueGraphAsset& graph, string_view graphPath, const DialogueStepInput& input )
     {
         if ( _nodeID <= 0 )
         {
             const DialogueAssetNode* pStart = graph.findStartNode();
-            enterNode( graph, pStart != nullptr ? optional<uint32>( pStart->_id ) : nullopt );
+            enterNode( graph, graphPath, pStart != nullptr ? optional<uint32>( pStart->_id ) : nullopt );
             return;
         }
         const DialogueAssetNode* pNode = graph.findNode( _nodeID );
-        enterNode( graph, pNode != nullptr ? DialogueCursor::step( graph, *pNode, input ) : nullopt );
+        enterNode( graph, graphPath, pNode != nullptr ? DialogueCursor::step( graph, *pNode, input ) : nullopt );
     }
 
     void DialogueGraphPreviewViewModel::stop()
@@ -43,7 +42,7 @@ namespace sw::editor
         _holdSeconds = 0.0f;
     }
 
-    void DialogueGraphPreviewViewModel::update( const DialogueGraphAsset& graph, float32 deltaSeconds )
+    void DialogueGraphPreviewViewModel::update( const DialogueGraphAsset& graph, string_view graphPath, float32 deltaSeconds )
     {
         if ( _bPlaying == false || _nodeID <= 0 )
             return;
@@ -59,7 +58,7 @@ namespace sw::editor
         {
             case DialogueNodeFlow::PassThrough:
             {
-                step( graph, DialogueStepInput{} );
+                step( graph, graphPath, DialogueStepInput{} );
                 return;
             }
             case DialogueNodeFlow::WaitAdvance:
@@ -67,7 +66,7 @@ namespace sw::editor
                 _holdSeconds += deltaSeconds;
                 if ( _holdSeconds < kHoldSeconds )
                     return;
-                step( graph, DialogueStepInput{} );
+                step( graph, graphPath, DialogueStepInput{} );
                 return;
             }
             case DialogueNodeFlow::Finish:
@@ -83,7 +82,7 @@ namespace sw::editor
         }
     }
 
-    void DialogueGraphPreviewViewModel::enterNode( const DialogueGraphAsset& graph, optional<uint32> nextNodeID )
+    void DialogueGraphPreviewViewModel::enterNode( const DialogueGraphAsset& graph, string_view graphPath, optional<uint32> nextNodeID )
     {
         _holdSeconds                   = 0.0f;
         const DialogueAssetNode* pNode = nextNodeID.has_value() ? graph.findNode( *nextNodeID ) : nullptr;
@@ -97,7 +96,7 @@ namespace sw::editor
         _nodeID = *nextNodeID;
         // 러너가 알리는 노드(대사, 선택지)만 뷰포트에 보인다.
         if ( pInfo->_flow == DialogueNodeFlow::WaitAdvance || pInfo->_flow == DialogueNodeFlow::WaitChoice )
-            EditorViewportPreview::applyDialogueLine( _graphPath, pNode->_speaker, pNode->_text );
+            EditorViewportPreview::applyDialogueLine( graphPath, pNode->_speaker, pNode->_text );
         if ( pInfo->_flow == DialogueNodeFlow::Finish )
             _bPlaying = SW_FALSE;
     }

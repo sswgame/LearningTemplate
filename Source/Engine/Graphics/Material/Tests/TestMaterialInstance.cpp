@@ -62,7 +62,7 @@ namespace
 SW_TEST_CASE( MaterialInstanceTest, SameValueKeepsRenderCopy )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceTestUtil::kMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
 
     const hashed_string colorName( "_color" );
@@ -94,7 +94,7 @@ SW_TEST_CASE( MaterialInstanceTest, SameValueKeepsRenderCopy )
 SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceTestUtil::kMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
     const hashed_string          colorName( "_color" );
     const hashed_string          roughnessName( "_roughness" );
@@ -151,7 +151,7 @@ SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
 SW_TEST_CASE( MaterialInstanceTest, ParameterHandleFollowsTheLayoutGeneration )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceTestUtil::kMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
     const hashed_string           roughnessName( "_roughness" );
     const MaterialParameterHandle handle = material->findParameter( roughnessName );
     SW_REQUIRE_TRUE( material->findProperty( handle ) != nullptr );
@@ -162,7 +162,7 @@ SW_TEST_CASE( MaterialInstanceTest, ParameterHandleFollowsTheLayoutGeneration )
     SW_REQUIRE_TRUE( material->setParameter( roughnessName, "0.25" ) );
     SW_EXPECT_TRUE( material->findProperty( handle ) != nullptr );
 
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceTestUtil::kTexturedMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kTexturedMaterial ) );
     SW_EXPECT_TRUE( material->findProperty( handle ) == nullptr );
     MaterialParameterHandle renewed = handle;
     const MaterialProperty* pColor  = material->resolveProperty( hashed_string( "_color" ), renewed );
@@ -176,7 +176,7 @@ SW_TEST_CASE( MaterialInstanceTest, ParameterHandleFollowsTheLayoutGeneration )
 SW_TEST_CASE( MaterialInstanceTest, FloatOverridesKeepTextForm )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceTestUtil::kMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
 
     instance->setVectorParameter( hashed_string( "_color" ), float4{ 0.25f, 0.5f, 0.75f, 1.5f } );
@@ -204,7 +204,7 @@ SW_TEST_CASE( MaterialInstanceTest, FloatOverridesKeepTextForm )
 SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
 {
     shared_ptr<Material> textured = Material::create();
-    SW_REQUIRE_TRUE( textured->loadFromXML( MaterialInstanceTestUtil::kTexturedMaterial ) );
+    SW_REQUIRE_TRUE( textured->loadFromDetachedText( MaterialInstanceTestUtil::kTexturedMaterial ) );
     SW_EXPECT_EQUAL( 3u, textured->getTextureSlotCount() );
     fixed_string<constant::buffer::kMax64> expected;
     formatstring( expected.data(), expected.capacity(), "%#=3", kMaterialTextureCountDefine );
@@ -213,7 +213,7 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), expected ) );
 
     shared_ptr<Material> plain = Material::create();
-    SW_REQUIRE_TRUE( plain->loadFromXML( MaterialInstanceTestUtil::kMaterial ) );
+    SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
     SW_EXPECT_EQUAL( 0u, plain->getTextureSlotCount() );
     fixed_string<constant::buffer::kMax64> expectedPlain;
     formatstring( expectedPlain.data(), expectedPlain.capacity(), "%#=0", kMaterialTextureCountDefine );
@@ -268,7 +268,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordsMustBeDeclaredByParent )
     SW_EXPECT_LOG( "MaterialInstance.KeywordUnknown" );
     SW_EXPECT_LOG( "MaterialInstance.KeywordNotRuntime" );
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
     const uint64                 baseHash = instance->getPermutationHash();
     SW_EXPECT_EQUAL( material->getPermutationHash(), baseHash );
@@ -299,7 +299,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordsMustBeDeclaredByParent )
 SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
     SW_EXPECT_FALSE( material->isKeywordEnabled( "MATERIAL_DETAIL" ) );
     SW_EXPECT_FALSE( material->isKeywordEnabled( "Detail" ) ); // 스위치 이름은 키워드가 아니다
 
@@ -330,7 +330,7 @@ SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
 SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatform )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) ); // quality="High"
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) ); // quality="High"
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
 
     // 1) 캐시 밖 머티리얼은 상한이 없다(Epic) — 에셋 품질 그대로다.
@@ -373,7 +373,7 @@ SW_TEST_CASE( MaterialInstanceTest, QualityDefineFollowsTheLowerOfAssetAndPlatfo
 SW_TEST_CASE( MaterialInstanceTest, ShaderLODDefineFollowsTheLowerOfAssetAndPlatform )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) ); // shaderLOD="300"
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) ); // shaderLOD="300"
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
 
     // 1) 캐시 밖 머티리얼은 상한이 없다 — 에셋 값 그대로다.
@@ -430,7 +430,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordValueIsRejected )
 {
     SW_EXPECT_LOG( "MaterialInstance.StaticValueRejected" );
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceKeywordValueTestUtil::kKeywordValueMaterial ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceKeywordValueTestUtil::kKeywordValueMaterial ) );
     SW_EXPECT_FALSE( MaterialInstanceTestUtil::hasDefine( material->getCachedShaderDefines(), "MATERIAL_DETAIL_MASK" ) );
 
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
@@ -444,7 +444,7 @@ SW_TEST_CASE( MaterialInstanceTest, KeywordValueIsRejected )
 
     // 런타임 스위치 길은 그대로다 — 부모가 선언한 `bShaderFeature="0"` 스위치는 런타임에 켜고 끈다.
     shared_ptr<Material> switches = Material::create();
-    SW_REQUIRE_TRUE( switches->loadFromXML( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
+    SW_REQUIRE_TRUE( switches->loadFromDetachedText( MaterialInstanceSwitchTestUtil::kSwitchMaterial ) );
     shared_ptr<MaterialInstance> runtime = MaterialInstance::create( switches.get() );
     SW_EXPECT_TRUE( runtime->enableKeyword( hashed_string( "Detail" ) ) );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( runtime->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );
@@ -484,7 +484,7 @@ namespace
 SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
 {
     shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceReloadTestUtil::makeParent( "MATERIAL_DETAIL", "1 1 1 1" ) ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceReloadTestUtil::makeParent( "MATERIAL_DETAIL", "1 1 1 1" ) ) );
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
     SW_REQUIRE_TRUE( instance->enableKeyword( hashed_string( "Detail" ) ) );
     instance->setScalarParameter( hashed_string( "_roughness" ), 0.25f );
@@ -493,7 +493,7 @@ SW_TEST_CASE( MaterialInstanceTest, ParentReloadRefreshesInstanceCaches )
     const uint64                parentHash = material->getPermutationHash();
     SW_REQUIRE_TRUE( before._data != nullptr );
 
-    SW_REQUIRE_TRUE( material->loadFromXML( MaterialInstanceReloadTestUtil::makeParent( "MATERIAL_DETAIL_V2", "0.5 0.25 0.125 1" ) ) );
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceReloadTestUtil::makeParent( "MATERIAL_DETAIL_V2", "0.5 0.25 0.125 1" ) ) );
     SW_EXPECT_EQUAL( parentHash, material->getPermutationHash() ); // 부모 자신의 define 은 같다 — 해시만 보면 놓치는 경우다
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_DETAIL_V2" ) );
     SW_EXPECT_FALSE( MaterialInstanceTestUtil::hasDefine( instance->getCachedShaderDefines(), "MATERIAL_DETAIL" ) );

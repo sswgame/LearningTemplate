@@ -10,7 +10,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr float32 kFixedDelta = 1.0f / 60.0f;
+    constexpr Duration kFixedDelta = Duration::fromSeconds( 1.0 / 60.0 );
 } // namespace
 
 /** @brief [SimulationOnlyFrameCounterTest] 벽시계 실행(고정 프레임 시간 0)은 거절한다 — 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다 */
@@ -18,9 +18,9 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, RefusesWallClockRuns )
 {
     SW_EXPECT_LOG( "SimulationOnlyFrameCounterSubsystem.NeedsFixedDelta" );
     SimulationOnlyFrameCounterSubsystem frames;
-    SW_EXPECT_FALSE( frames.request( 10, 0.0f ) );
+    SW_EXPECT_FALSE( frames.request( 10, Duration::zero() ) );
     SW_EXPECT_EQUAL( 0u, frames.getRemainingCount() );
-    SW_EXPECT_TRUE( frames.beginFrame( 0.0f ) == FrameDrawMode::Draw );
+    SW_EXPECT_TRUE( frames.beginFrame( Duration::zero() ) == FrameDrawMode::Draw );
 }
 
 /** @brief [SimulationOnlyFrameCounterTest] 요청한 N 프레임만 그리지 않고, 그 뒤는 그린다 — 시간 기록이 프레임 종류를 가른다 */
@@ -45,7 +45,7 @@ SW_TEST_CASE( SimulationOnlyFrameCounterTest, DropsTheRestWhenTheFixedDeltaIsRel
     SimulationOnlyFrameCounterSubsystem frames;
     SW_REQUIRE_TRUE( frames.request( 5, kFixedDelta ) );
     SW_EXPECT_TRUE( frames.beginFrame( kFixedDelta ) == FrameDrawMode::SimulationOnly );
-    SW_EXPECT_TRUE( frames.beginFrame( 0.0f ) == FrameDrawMode::Draw );
+    SW_EXPECT_TRUE( frames.beginFrame( Duration::zero() ) == FrameDrawMode::Draw );
     SW_EXPECT_EQUAL( 0u, frames.getRemainingCount() );
 }
 

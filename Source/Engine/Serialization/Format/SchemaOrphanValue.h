@@ -15,6 +15,7 @@
 namespace sw
 {
     enum class FieldReadResult : uint8;
+    enum class CompressionCodecKind : uint8; // 정의는 Core/Compression/CompressionCodecKind.h — 이 헤더의 포함 상한 때문에 앞선언만 둔다
 
     struct PropertyInfo;
     struct TypeInfo;
@@ -87,7 +88,7 @@ namespace sw
      * @brief 리플렉션 쓰기(`BinarySerializer` · `JSONSerializer` · `XMLSerializer` 의 `serialize`)의 모드입니다. 기본값은 머리 없는 본문입니다.
      * @details 세 형식이 이 옵션 하나를 쓴다. 언리얼 `FArchive` 의 깃발, 유니티 `JsonUtility.ToJson( obj, prettyPrint )` 처럼 모드를 이름 대신 인자로 받는다.
      *          버전 머리는 바이너리에서 본문 앞 uint32, JSON 에서 첫 키 `_schemaVersion`, XML 에서 루트 속성 `_schemaVersion` 이다.
-     *          모르는 칸 다시 싣기는 바이너리만, 들여쓰기는 JSON 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸을 주면 쓰지 않고 오류다.
+     *          모르는 칸 다시 싣기 · 압축은 바이너리만, 들여쓰기는 JSON 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸 · 압축을 주면 쓰지 않고 오류다.
      */
     class SerializeWriteOptions
     {
@@ -126,15 +127,28 @@ namespace sw
             return options;
         }
 
+        /**
+         * @brief 아카이브 객체 섹션(`Archive::serializeObject`)의 바이너리 본문을 @p codec 으로 압축합니다. 바이너리만 받고, 텍스트 형식에 주면 쓰지 않고 오류다.
+         * @details 직렬화기(`BinarySerializer`)는 이 칸을 보지 않는다 — 압축은 본문을 다 쓴 뒤 섹션 단위로 한다(언리얼 `FArchive::SerializeCompressed` 자리).
+         */
+        [[nodiscard]] constexpr SerializeWriteOptions withCompression( const CompressionCodecKind codec ) const
+        {
+            SerializeWriteOptions options = *this;
+            options._compression          = codec;
+            return options;
+        }
+
         [[nodiscard]] constexpr bool                             hasVersionHeader() const { return _bVersionHeader != 0; }
         [[nodiscard]] constexpr uint32                           getVersion() const { return _version; }
         [[nodiscard]] constexpr const vector<SchemaOrphanValue>* getUnknown() const { return _pListUnknown; }
         [[nodiscard]] constexpr uint8                            getIndentSpaces() const { return _indentSpaces; }
+        [[nodiscard]] constexpr CompressionCodecKind             getCompression() const { return _compression; }
 
     private:
         const vector<SchemaOrphanValue>* _pListUnknown{ nullptr };
         uint32                           _version{ 0 };
         uint8                            _indentSpaces{ 0 };
+        CompressionCodecKind             _compression{}; ///< 0 = `CompressionCodecKind::None`(앞선언이라 열거자 이름을 쓸 수 없다)
         uint8                            _bVersionHeader : 1;
     };
 

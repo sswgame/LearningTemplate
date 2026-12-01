@@ -2,7 +2,7 @@
 <?asset guid="577f7ae1303819c0d9859832d3decd95"?>
 <!--
   에디터 시나리오 — 맵 검사의 안전한 고침(S3): 반경 0 인 점광(engine/automation/editor/mapcheck/mapcheck_expect_error.scene.xml)의 오류는 고침
-  "Set Radius to the default 6 m" 을 데이터로 들고 온다(PointLightComponent::validateRadius → ValidationFix). 고칠 수 없는 결과에는 단추가 없다.
+  "Set Radius to the default 6 m" 을 데이터로 들고 온다(EngineDev LightDataValidators.cpp 의 PointLightComponent._radius 데이터 검증 → ValidationFix). 고칠 수 없는 결과에는 단추가 없다.
   ① Map Check 창의 줄 끝 Fix 를 누르면 반경이 6 이 되고 결과가 사라진다(되돌리기 한 단계, 씬 dirty).
   ② 되돌리기 → Check Map 을 누르면 결과가 돌아오고, 다시 실행 → Check Map 이면 다시 사라진다. Fix All 은 보이는 줄의 고침을 한 단계로 묶는다.
   볼 그림: mapcheckfix/before.png(줄 끝 Fix 단추, Fix All (1)), mapcheckfix/after.png(빈 상태 글 "No issues").

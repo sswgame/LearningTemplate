@@ -115,7 +115,7 @@ namespace sw
         void restoreState( vector<uint8>&& bytes );
 
         [[nodiscard]] bool loadGraphFile( const AssetID& assetID );
-        [[nodiscard]] bool loadGraphXML( string_view xmlContent );
+        [[nodiscard]] bool loadGraphFromDetachedText( string_view xmlContent );
         /** @brief 이미 만든 그래프를 씁니다. 코드로 만든 그래프나 에디터에서 넘긴 그래프를 받으며, 진행 중인 대화는 멈추지 않습니다. 틀린 조건 · 동작이 있으면 오류를 남기고 빈 그래프가 됩니다. */
         void setGraph( DialogueGraphAsset graph );
 

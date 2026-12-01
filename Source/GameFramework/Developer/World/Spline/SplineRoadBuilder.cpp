@@ -25,6 +25,8 @@
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
 #include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
+#include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
+
 // 개발 구성에만 있다(GameFrameworkDev 모듈, 매니페스트가 배포에서 끈다). 배포의 길은 쿠킹이 구운 메시만 읽는다.
 namespace sw
 {
@@ -180,7 +182,7 @@ namespace sw
 
             void release( SplineRoadComponent& road, GameObjectManager& manager ) override
             {
-                (void)TerrainComponent::removeHeightLayerExcept( manager, &road, nullptr ); // 넣은 적이 없는 지형은 뺄 것이 없다
+                (void)TerrainHeightLayerStack::removeLayerExcept( manager, &road, nullptr ); // 넣은 적이 없는 지형은 뺄 것이 없다
                 road.getPreviewState()._pLayerTerrain = nullptr;
             }
 
@@ -230,7 +232,7 @@ namespace sw
                 TerrainComponent* const        pTerrain = road.isTerrainFlattened() ? SplineRoadBuilderInternal::findRoadTerrain( road ) : nullptr;
                 // 길이 다른 지형으로 옮겨 갔거나 깎기를 껐으면 덮는 지형 밖의 모든 지형에서 이 길의 레이어를 뺀다. 원본은 그대로라 옛 자리는 원래 땅이다.
                 if ( pManager != nullptr )
-                    (void)TerrainComponent::removeHeightLayerExcept( *pManager, &road, pTerrain ); // 넣은 적이 없는 지형은 뺄 것이 없다
+                    (void)TerrainHeightLayerStack::removeLayerExcept( *pManager, &road, pTerrain ); // 넣은 적이 없는 지형은 뺄 것이 없다
                 state._pLayerTerrain = nullptr;
                 if ( pSpline == nullptr || pTerrain == nullptr )
                     return;
@@ -238,7 +240,7 @@ namespace sw
                 if ( SplineRoadBuilder::buildTerrainLayer( pSpline->getWorldPath(), road.getShape(), road.getTerrainFalloff(), pTerrain->getHeightfield(), layer ) == false )
                     return;
                 layer._pSource = &road;
-                if ( pTerrain->setHeightLayer( std::move( layer ) ) == false )
+                if ( TerrainHeightLayerStack::setLayer( *pTerrain, std::move( layer ) ) == false )
                     return; // 까닭은 지형이 남겼다
                 state._pLayerTerrain          = pTerrain;
                 state._layerTerrainGeneration = pTerrain->getHeightfieldGeneration();

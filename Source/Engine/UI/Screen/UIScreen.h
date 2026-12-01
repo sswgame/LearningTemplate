@@ -80,7 +80,7 @@ namespace sw
         bool isHiddenByLayer() const { return _bHiddenByLayer == SW_TRUE; }
         /**
          * @brief 개발 겹치기 화면(디버그 HUD)이면 true 입니다. 게임 UI 가 아니다 — 따로 칠해(`UICanvasPaintState::getDevOverlay`) 렌더러가 사진 캡처를 읽은 뒤에 화면에 합치므로
-         *        스크린샷 · `<ExpectImage>` 골든 · 에디터 UI 캡처에 들지 않고, `<ExpectUI screens>` 의 화면 수에도 세지 않는다(`UISubsystem::getGameScreenCount`).
+         *        스크린샷 · `<ExpectImage>` 골든 · 에디터 UI 캡처에 들지 않고, 게임 화면 수에도 세지 않는다(`UISubsystem::getGameScreenCount`).
          * @details 언리얼은 디버그 캔버스(`stat` · `showdebug`)를 게임 뷰포트 위 별도 단계에서 그리고, 하이레스 스크린샷은 UI 를 뺀 장면을 찍는다 — 같은 나눔을 형식으로 둔다.
          */
         virtual bool isDevOverlay() const { return false; }

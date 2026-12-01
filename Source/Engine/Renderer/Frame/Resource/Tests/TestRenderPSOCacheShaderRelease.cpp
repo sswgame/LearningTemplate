@@ -200,7 +200,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
 
     RenderPSOCache cache;
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
-    cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/forward.hlsl" ), TaskPriority::High, ExecutionPlacement::CallingThread ); // 줄에만 있다(부른 스레드가 만드는 길)
+    cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/forward.hlsl" ), Priority::High, ExecutionPlacement::CallingThread ); // 줄에만 있다(부른 스레드가 만드는 길)
     SW_EXPECT_EQUAL( 1u, cache.getPendingMaterialPSOBuilds() );
     SW_EXPECT_EQUAL( 0u, cache.releasePSOsUsingShader( &device, "shaders/forward.hlsl" ) );
     SW_EXPECT_EQUAL( 0u, cache.getPendingMaterialPSOBuilds() );

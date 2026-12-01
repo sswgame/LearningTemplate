@@ -213,8 +213,8 @@ namespace sw
             (void)director.submitRun();
         else if ( input.wasActionTriggered( _switchAction ) )
         {
-            const int32 active    = director.getBattle().getActiveIndex( MonsterBattle::kPlayerSide );
-            const int32 partySize = static_cast<int32>( director.getBattle().getParty( MonsterBattle::kPlayerSide ).size() );
+            const int32 active    = director.getBattle().getActiveIndex( MonsterBattle::kPlayerTeam );
+            const int32 partySize = static_cast<int32>( director.getBattle().getParty( MonsterBattle::kPlayerTeam ).size() );
             for ( int32 offset = 1; offset < partySize; ++offset )
             {
                 if ( director.submitSwitch( ( active + offset ) % partySize ) )
@@ -237,13 +237,13 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const bool bBattle = director.getGamePhase() == MonsterCollectorPhase::Battle;
-        _hudViewModel->setPhase( director.getGamePhase(), director.isAwaitingSwitch() );
+        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult(), director.isAwaitingSwitch() );
         _hudViewModel->setLead( Internal::findSpeciesName( *pCatalog, *pLead ), pLead->_level, pLead->_hp, pLead->getMaxHP() );
         _hudViewModel->setCapture( director.getRemainingBallCount(), director.getCaptureCount(), director.getCaptureGoal() );
         _hudViewModel->setRestShown( director.getGamePhase() == MonsterCollectorPhase::Explore && director.isNearRest() );
         if ( bBattle == false )
             return;
-        const MonsterInstance& foe = director.getBattle().getActive( MonsterBattle::kFoeSide );
+        const MonsterInstance& foe = director.getBattle().getActive( MonsterBattle::kFoeTeam );
         _hudViewModel->setFoe( Internal::findSpeciesName( *pCatalog, foe ), foe._level, foe._hp );
         const MonsterMoveDef* const pMove = pCatalog->findMove( pLead->_arrMove[_moveSlot]._moveID );
         _hudViewModel->setMoveName( pMove != nullptr ? string_view{ pMove->_name } : string_view{} );

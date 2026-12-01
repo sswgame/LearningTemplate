@@ -10,6 +10,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 
 namespace sw
 {
@@ -41,10 +42,8 @@ namespace sw
         void setWinScore( int32 winScore );
         /** @brief 튕김 콤보입니다. */
         void setCombo( int32 combo );
-        /** @brief 우승 표시를 보이거나 숨깁니다. */
-        void setWonShown( bool bShown );
-        /** @brief 탈락 표시를 보이거나 숨깁니다. */
-        void setLostShown( bool bShown );
+        /** @brief 판 결과입니다. Win 이면 승리 표시, Lose 이면 패배 표시를 보이고 나머지는 둘 다 숨깁니다. */
+        void setResult( MatchResult result );
 
         int32            getRound() const { return _round; }
         int32            getTimeLeft() const { return _timeLeft; }

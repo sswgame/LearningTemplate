@@ -12,11 +12,11 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
@@ -116,15 +116,12 @@ namespace sw::editor
         return EditorContentScan::isDataXMLPath( assetPath ); // Data 종류 가운데 XML 문서만(JSON 데이터는 표로 열지 않는다)
     }
 
-    ToolAssetLoadResult DataTablePanel::loadDocument()
+    ToolAssetLoadResult DataTablePanel::loadDocument( string_view path )
     {
-        if ( acceptDocumentToLoad().empty() )
+        if ( path.empty() )
             return ToolAssetLoadResult::Missing; // 아직 연 표가 없다 — 저장은 현지화 표만 본다
-        const optional<DiskPath> diskPath = getDocumentDiskPath();
-        // 읽지 못하면 모델이 아무 표도 열지 않고 저장을 막는다 — 앞 표의 글을 이 파일에 쓰지 않는다.
-        if ( diskPath.has_value() == false || _model.openGameDataFile( *diskPath ) == false )
-            return ToolAssetLoadResult::Malformed;
-        return ToolAssetLoadResult::Loaded;
+        // 읽지 못하면 모델은 앞 표를 그대로 들고, 기반이 앞 문서의 경로로 되돌린다(`reloadDocument`).
+        return _model.loadDocument( path );
     }
 
     void DataTablePanel::revertDocument()
@@ -281,7 +278,7 @@ namespace sw::editor
             const vector<string>& listProject          = _model.getLocalizationProjects();
             const int32           selectedProjectIndex = _model.getSelectedProjectIndex();
             const bool            bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
-            const string          projectLabel         = bHasProject ? PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
+            const string          projectLabel         = bHasProject ? string( PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
             EditorChrome::setNextItemWidthColumns( 29.0f );
             {
                 const EditorMenuScope combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
@@ -291,7 +288,7 @@ namespace sw::editor
                     for ( size_t projectIndex = 0; projectIndex < listProject.size(); ++projectIndex )
                     {
                         const bool   bSelected = static_cast<int32>( projectIndex ) == selectedProjectIndex;
-                        const string label     = PathText::getFileNamePart( listProject[projectIndex] );
+                        const string label{ PathText::getFileNamePart( listProject[projectIndex] ) };
                         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
                             _model.selectProject( projectIndex ); // 고친 것이 남았으면 모델이 바꾸지 않는다
                     }
@@ -538,7 +535,7 @@ namespace sw::editor
             }
             if ( _model.getGameDataPath().empty() == false )
             {
-                const string fileName = PathText::getFileNamePart( _model.getGameDataPath() );
+                const string fileName{ PathText::getFileNamePart( _model.getGameDataPath() ) };
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "File", TextArgumentList().addText( "file", fileName ) ).c_str() );
                 EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "SaveFile" ) ) );
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "SaveFile" ) } ) )

@@ -87,7 +87,7 @@ namespace sw
          */
         [[nodiscard]] static bool loadTipsFromAsset( const AssetID& assetID, vector<string>& outListTip );
         /** @brief `loadTipsFromAsset` 의 XML 문자열 버전이며 테스트가 씁니다. */
-        [[nodiscard]] static bool loadTipsFromXMLText( string_view xmlText, string_view sourceName, vector<string>& outListTip );
+        [[nodiscard]] static bool loadTipsFromDetachedText( string_view xmlText, string_view sourceName, vector<string>& outListTip );
 
         LoadingScreenSubsystem();
         ~LoadingScreenSubsystem() override;

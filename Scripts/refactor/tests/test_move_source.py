@@ -12,10 +12,19 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from refactor.move_source import make_bare_name_rule, make_file_tag_rules, make_path_rule, rewrite_cmake_relative, rewrite_own_file_tag  # noqa: E402
+from refactor.move_source import make_bare_name_rule, make_file_tag_rules, make_path_rule, map_include_paths, rewrite_cmake_relative, rewrite_own_file_tag  # noqa: E402
 
 
 class PathRuleTest(unittest.TestCase):
+    def test_include_root_crossing(self) -> None:
+        map_file = {"Source/Core/TestFramework/TestRunner.h": "Test/Framework/TestRunner.h", "Source/Engine/A/Tests/TestA.cpp": "Test/Unit/Engine/A/TestA.cpp"}
+        map_include = map_include_paths(map_file)
+        assert map_include == {"Core/TestFramework/TestRunner.h": "Framework/TestRunner.h"}, map_include   # .cpp 는 include 글이 없다
+        pattern, replacement = make_path_rule({**map_include, **map_file}, [], root_base=True)
+        text = '#include "Core/TestFramework/TestRunner.h"\nSource/Core/TestFramework/TestRunner.h\nSource/Engine/A/Tests/TestA.cpp'
+        expected = '#include "Framework/TestRunner.h"\nTest/Framework/TestRunner.h\nTest/Unit/Engine/A/TestA.cpp'
+        assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
+
     def test_single_pass(self) -> None:
         pattern, replacement = make_path_rule({"A/X.h": "A/Server/X.h"}, [("A/", "A/Server/")])
         text = '#include "A/X.h"\n#include "A/Y.h"\nMyA/X.h'

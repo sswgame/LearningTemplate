@@ -90,10 +90,10 @@ namespace
         uint16        getPort() const { return _transport->getListenPort(); }
         const string& getTrustFile() const { return _trustFile; }
 
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             unique_ptr<Peer> peer = make_unique<Peer>();
             peer->_link           = StreamPeer::open( handle, _tlsContext.get() );
             SW_REQUIRE_TRUE( peer->_link != nullptr );
@@ -244,7 +244,7 @@ namespace
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerConfig serverSettings;
-            serverSettings._requestTimeoutMs = 60000;
+            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_REQUIRE_TRUE( _server.initialize( StreamTransportFactory::createPlatformTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FakeFCMEndpoint::onRequest, this ) ) );
         }
 

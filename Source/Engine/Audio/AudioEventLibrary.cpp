@@ -319,7 +319,7 @@ namespace sw
         return VectorUtil::findBy<&AudioEventDef::_name>( _listEvent, name );
     }
 
-    string AudioEventLibrary::saveToXMLText() const
+    string AudioEventLibrary::saveToString() const
     {
         const string fullText = XMLSerializer::serialize( this, *StaticType() );
         const bool   bPreset  = VectorUtil::containsIf( _listEvent, []( const AudioEventDef& event )
@@ -341,9 +341,9 @@ namespace sw
         }
         // 변형은 변형으로 저장한다 — 부모와 다른 칸만 쓴다(`ReflectedXMLFile::saveDescAsChild` 와 같은 규칙).
         string existingText;
-        string saveText = saveToXMLText();
+        string saveText = saveToString();
         if ( saveText.empty() )
-            return false; // 프리셋 차이를 쓰지 못했다(`saveToXMLText` 가 알렸다)
+            return false; // 프리셋 차이를 쓰지 못했다(`saveToString` 가 알렸다)
         if ( FileUtil::readOptionalTextFile( absPath, existingText ) == ReadResult::Read )
         {
             const string baseID = DataInheritance::findBasePath( existingText );
@@ -355,7 +355,7 @@ namespace sw
                     DataInheritance::reportBaseNotFound( baseID, absPath.str() );
                     return false;
                 }
-                return AssetComposer::saveDelta( absPath, saveText, parent.saveToXMLText(), DataInheritanceSchema::makeFromType( *StaticType() ), baseID );
+                return AssetComposer::saveDelta( absPath, saveText, parent.saveToString(), DataInheritanceSchema::makeFromType( *StaticType() ), baseID );
             }
         }
         // 프리셋 차이는 프리셋과 같은 칸을 뺐다 — 빈 칸까지 모두 쓴 펼친 글이 짝이다.

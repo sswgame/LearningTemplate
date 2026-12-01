@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaValueEmitter.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -66,9 +67,11 @@ namespace sw
                             state.reportError( prop, message.view() );
                             return FindResult::Error;
                         }
-                        const LayoutValueKind kind     = candidate._layoutType != nullptr ? candidate._layoutType->_kind : LayoutValueKind::Ineligible;
-                        const bool            bNumeric = kind == LayoutValueKind::Integer || kind == LayoutValueKind::Float32 || kind == LayoutValueKind::Float64;
-                        const bool            bStored  = candidate._bTransient == SW_FALSE && candidate._bIsBitField == SW_FALSE;
+                        const LayoutValueKind kind = candidate._layoutType != nullptr ? candidate._layoutType->_kind : LayoutValueKind::Ineligible;
+                        // 시간 길이 칸은 메모리가 나노초라 경계 단위(칸 이름의 단위)와 달라 범위 필드가 될 수 없다.
+                        const bool bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
+                        const bool bNumeric  = ( kind == LayoutValueKind::Integer && bDuration == false ) || kind == LayoutValueKind::Float32 || kind == LayoutValueKind::Float64;
+                        const bool bStored   = candidate._bTransient == SW_FALSE && candidate._bIsBitField == SW_FALSE;
                         if ( ( bNumeric && bStored ) == false )
                         {
                             fixed_string<constant::buffer::kMax512> message;
@@ -638,7 +641,9 @@ namespace sw
                 site._listMax.emplace_back();
                 if ( bNumeric )
                 {
-                    const bool bInteger = leafKind == LayoutValueKind::Integer || bIntegerMath;
+                    // 시간 길이의 경계는 칸 이름의 단위로 센 수라 소수(0.5 ms)도 받는다 — 아래에서 정수 나노초로 바꾼다.
+                    const bool bDuration = leaf._bDuration == SW_TRUE;
+                    const bool bInteger  = ( leafKind == LayoutValueKind::Integer && bDuration == false ) || bIntegerMath;
                     if ( LayoutSchemaBoundResolver::resolveBounds( state, prop, prop._minRangeExpr._text, bInteger, site._listMin ) == false ||
                          LayoutSchemaBoundResolver::resolveBounds( state, prop, prop._maxRangeExpr._text, bInteger, site._listMax ) == false )
                         return;
@@ -665,6 +670,24 @@ namespace sw
                                 StringBuilder<constant::buffer::kMax256> radians;
                                 radians.appendFormat( "::sw::Radians::fromDegrees( static_cast<float32>( %# ) ).radians()", bound._text );
                                 bound._text = string( radians.view() );
+                            }
+                        }
+                    }
+                    if ( bDuration )
+                    {
+                        for ( vector<LayoutSchemaBound>* pListBound : { &site._listMin, &site._listMax } )
+                        {
+                            for ( LayoutSchemaBound& bound : *pListBound )
+                            {
+                                if ( bound._bPresent == SW_FALSE )
+                                    continue;
+                                Duration nanoseconds;
+                                if ( bound._bLiteral == SW_FALSE || Duration::parseKeyUnit( prop._name, bound._value, nanoseconds ) == false )
+                                {
+                                    state.reportError( prop, "Min/Max of a Duration field must be numbers in the unit of the field name (Ms, Seconds, ...)" );
+                                    return;
+                                }
+                                bound._value = static_cast<float64>( nanoseconds.toNanoseconds() ); // makeIntegerBound 가 int64 로 낸다
                             }
                         }
                     }
