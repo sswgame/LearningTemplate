@@ -130,7 +130,7 @@ namespace sw
         // ILiveEventControl
         void putEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void collectEventJSON( vector<string>& outListJSON ) const override;
-        void takeControlCompletions( vector<LiveEventControlCompletion>& outListCompletion ) override;
+        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override;
         void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
 
         const vector<LiveEventDef>& getEvents() const { return _listEvent; }

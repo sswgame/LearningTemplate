@@ -45,26 +45,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 변경 결과입니다. */
-    enum class ServerDirectoryControlResult : uint8
-    {
-        Ok = 0,
-        Invalid,    ///< 규칙에 맞지 않는 값이다
-        NotFound,   ///< 없는 공지나 점검이다
-        Forbidden,  ///< 운영자 가드가 허락하지 않았다(등급 부족 · 그사이 강등)
-        Unavailable ///< 저장소를 쓸 수 없다. 다시 하면 된다
-    };
-
-    /** @brief 변경 하나의 완료입니다. */
-    struct ServerDirectoryControlCompletion
-    {
-        uint64                       _requestTag{ 0 };
-        ServerDirectoryControlResult _result{ ServerDirectoryControlResult::Ok };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class IServerDirectoryControl
      * @brief 점검과 공지를 바꾸는 창입니다. @p instigator 는 감사 기록의 GM 계정과 그 허락 확인입니다(라이브 운영 `ILiveEventControl` 과 같다).
@@ -84,7 +64,7 @@ namespace sw
         virtual void clearMaintenance( string_view scope, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )                            = 0;
         virtual void postAnnouncement( const ServerDirectoryAnnouncementChange& change, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )                = 0;
         virtual void removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag )                                        = 0;
-        /** @brief 끝난 변경을 @p outListCompletion 뒤에 붙입니다. */
-        virtual void takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion ) = 0;
+        /** @brief 끝난 변경을 @p outListCompletion 뒤에 붙입니다. 규칙에 맞지 않는 값은 `kInvalidRequest`, 없는 공지나 점검은 `kNotFound`, 가드 거절은 `kForbidden` 이다. */
+        virtual void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) = 0;
     };
 } // namespace sw

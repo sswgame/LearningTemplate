@@ -17,26 +17,6 @@
 
 namespace sw
 {
-    /** @brief 이벤트 바꾸기의 결과입니다. */
-    enum class LiveEventControlResult : uint8
-    {
-        Ok = 0,
-        Forbidden,  ///< 쓰는 일 안에서 본 운영자 등급이 모자라다(그사이 강등)
-        Invalid,    ///< JSON 이 아니거나 정의가 규칙에 맞지 않는다
-        NotFound,   ///< 없는 이벤트이다
-        Unavailable ///< 저장소를 쓸 수 없다. 다시 하면 된다
-    };
-
-    /** @brief 바꾸기 하나의 완료입니다. */
-    struct LiveEventControlCompletion
-    {
-        uint64                 _requestTag{ 0 };
-        LiveEventControlResult _result{ LiveEventControlResult::Ok };
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class ILiveEventControl
      * @brief 라이브 이벤트 운영 창입니다. @p instigatorID 는 감사 기록의 GM 계정입니다.
@@ -57,7 +37,7 @@ namespace sw
         virtual void removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag )         = 0;
         /** @brief 이 서버가 마지막으로 읽은 정의를 JSON 글로 @p outListJSON 에 담습니다(비운 뒤 채운다). */
         virtual void collectEventJSON( vector<string>& outListJSON ) const = 0;
-        /** @brief 끝난 바꾸기를 @p outListCompletion 뒤에 붙입니다. */
-        virtual void takeControlCompletions( vector<LiveEventControlCompletion>& outListCompletion ) = 0;
+        /** @brief 끝난 바꾸기를 @p outListCompletion 뒤에 붙입니다. 등급 부족은 `kForbidden`, 규칙에 맞지 않는 JSON 은 `kInvalidRequest`, 없는 이벤트는 `kNotFound` 이다. */
+        virtual void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) = 0;
     };
 } // namespace sw

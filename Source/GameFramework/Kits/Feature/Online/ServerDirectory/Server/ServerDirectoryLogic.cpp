@@ -586,22 +586,14 @@ namespace sw
         postAnnouncement( announcement, instigator, now, requestTag );
     }
 
-    void ServerDirectoryLogic::takeControlCompletions( vector<ServerDirectoryControlCompletion>& outListCompletion )
+    void ServerDirectoryLogic::takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion )
     {
         vector<ServerDirectoryCompletion> listCompletion;
         _completionBuffer.moveAllTo( listCompletion );
         for ( const ServerDirectoryCompletion& completion : listCompletion )
         {
-            ServerDirectoryControlResult result = ServerDirectoryControlResult::Unavailable;
-            if ( completion._result == ServerDirectoryResult::Ok )
-                result = ServerDirectoryControlResult::Ok;
-            else if ( completion._result.hasError( OnlineError::kInvalidRequest ) )
-                result = ServerDirectoryControlResult::Invalid;
-            else if ( completion._result.hasError( OnlineError::kForbidden ) )
-                result = ServerDirectoryControlResult::Forbidden;
-            else if ( completion._result.hasError( OnlineError::kNotFound ) )
-                result = ServerDirectoryControlResult::NotFound;
-            outListCompletion.push_back( ServerDirectoryControlCompletion{ completion._requestTag, result } );
+            // 변경은 Ok 아니면 공통 범주로 끝나므로 범주 코드만 넘긴다(업무 결과 NoServer · Maintenance 는 배정만 낸다)
+            outListCompletion.push_back( ServiceControlCompletion{ completion._requestTag, completion._result._errorCode } );
         }
     }
 

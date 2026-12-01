@@ -114,6 +114,16 @@ namespace sw
         Unavailable ///< 저장소에 닿지 못했다(적용됐는지 모른다)
     };
 
+    /**
+     * @brief 다른 키트에 넘긴 운영 쓰기(라이브 이벤트 · 점검 · 공지) 하나의 완료입니다. `ILiveEventControl` · `IServerDirectoryControl` 이 함께 쓴다.
+     * @details 결과는 GM 응답에 그대로 싣는 공통 범주 코드다(`OnlineError`, 0 = `kOk`). 공통 범주로 내야 일시 장애(`kBusy` · `kUnavailable`)의 재시도 여부가 GM 도구까지 그대로 간다.
+     */
+    struct ServiceControlCompletion
+    {
+        uint64 _requestTag{ 0 };
+        uint16 _errorCode{ 0 };
+    };
+
     struct SW_GF_API ServiceAuditedWrite
     {
         shared_ptr<const IServiceWriteGuard> _pGuard{}; ///< 필수. 같은 일 안에서 허락을 본다(`ServiceOperator::_pGuard`)
