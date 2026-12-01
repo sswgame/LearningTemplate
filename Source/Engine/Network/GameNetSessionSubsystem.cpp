@@ -840,6 +840,7 @@ namespace sw
     {
         _latestServerTick = tick;
         _bServerTickKnown = SW_TRUE;
+        Logger::setClockNumber( LogClock::Tick, tick );
         // 이력을 남기는 서버만 번호를 보낸다. 클라이언트가 그 번호로 자기 해시를 남긴다(S7).
         if ( recordStateHashAtServerTick() == false || _role != GameNetRole::Server )
             return;

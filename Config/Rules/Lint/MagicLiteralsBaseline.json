@@ -41,7 +41,6 @@
     "Source/Core/Math/DeterministicMathUtil.cpp": {"float": 17},
     "Source/Core/Math/DeterministicRandom32.h": {"float": 1},
     "Source/Core/Math/Frustum.h": {"integer": 1},
-    "Source/Core/Math/MathUtil.h": {"integer": 1},
     "Source/Core/Math/MatrixMath.cpp": {"float": 9, "integer": 1},
     "Source/Core/Math/MatrixMath.h": {"integer": 1},
     "Source/Core/Math/OrientationUtil.cpp": {"float": 1},

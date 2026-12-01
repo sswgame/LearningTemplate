@@ -789,11 +789,10 @@ namespace sw
             _statusTickMaxNanoseconds = tickTime > _statusTickMaxNanoseconds ? tickTime : _statusTickMaxNanoseconds;
             ++_statusTickSampleCount;
             ++_tickCount;
-            Logger::setClockNumber( LogClock::Tick, _tickCount );
+            // 끝낸 틱 번호는 세션 하나로 들어간다. 로그의 틱 시계 · 상태 해시 이력(`-gv_stateHashHistory=N`, 배포에는 없다) · 클라이언트에 보내는 번호가 그 한 값을 읽는다.
+            engine::getSubsystem<GameNetSessionSubsystem>().finishServerTick( _tickCount );
             // 틱 지표 · 상태 박동 · 프레임 이력(O1) · 느린 틱 덤프 · 사용률 창(O5)은 관측이 든다.
             _observability.recordTick( tickTime, _tickCount, getServiceConnectionCount(), _droppedTickCount, MonotonicClock::now() );
-            // 상태 해시 이력(`-gv_stateHashHistory=N` 이 켤 때만, 배포에는 그 인자가 없다)과 클라이언트에 보내는 틱 번호가 세션의 한 값에서 나온다.
-            engine::getSubsystem<GameNetSessionSubsystem>().finishServerTick( _tickCount );
             if ( _pDebugControl != nullptr )
                 _pDebugControl->onTickFinished(); // 틱 상한 종료(`-gv_serverExitAfterTicks`)도 개발 조종이 건다
 

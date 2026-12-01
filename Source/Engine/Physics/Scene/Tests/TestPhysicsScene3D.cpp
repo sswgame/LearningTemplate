@@ -9,6 +9,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
 #include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
@@ -17,6 +18,7 @@
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Scene/SceneObjectHash.h"
 
 using namespace sw;
 
@@ -969,4 +971,88 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     pSaved->destroyBody( listBox[0] );
     SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() } ) );
+}
+
+namespace
+{
+    struct SceneReplayHashTestInternal
+    {
+        static constexpr uint32 kTickCount   = 300;
+        static constexpr uint32 kColumnCount = 4;
+        static constexpr uint32 kLevelCount  = 6;
+
+        /** @brief 헤드리스 씬(바닥 위에 층마다 비켜 쌓아 무너지는 상자 더미)을 지어 @p kTickCount 틱을 돌고, 틱마다 씬 해시를 @p outListHash 에 적습니다. */
+        static bool runScene( vector<uint64>& outListHash )
+        {
+            using Internal = TestPhysicsScene3DInternal;
+            outListHash.clear();
+            GameObjectManager manager;
+            if ( Internal::addFloor( manager ) == nullptr )
+                return false;
+            for ( uint32 column = 0; column < kColumnCount; ++column )
+            {
+                for ( uint32 level = 0; level < kLevelCount; ++level )
+                {
+                    GameObject*         pObject = manager.createGameObject( hashed_string( "Crate" ) );
+                    RigidBodyComponent* pBody   = pObject != nullptr ? pObject->addComponent<RigidBodyComponent>() : nullptr;
+                    if ( pBody == nullptr )
+                        return false;
+                    PhysicsShapeDesc3D box;
+                    box._type        = PhysicsShapeType3D::Box;
+                    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                    pBody->setShape( box );
+                    pBody->setBodyType( PhysicsBodyType::Dynamic );
+                    pBody->setMass( 1.0f );
+                    pBody->setLocalPosition( float3{ static_cast<float32>( column ) * 2.5f + static_cast<float32>( level ) * 0.3f, 0.5f + static_cast<float32>( level ), 0.0f } );
+                }
+            }
+            manager.beginPlay();
+            for ( uint32 tick = 0; tick < kTickCount; ++tick )
+            {
+                manager.update( Internal::kFrame );
+                outListHash.push_back( SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+            }
+            return true;
+        }
+
+        /** @brief 바꾼 물리 설정을 테스트가 어떻게 끝나든 되돌립니다(엔진의 설정은 뒤 테스트와 함께 쓴다). */
+        struct SettingsRestore
+        {
+            PhysicsSubsystem& _system;
+            PhysicsSettings   _saved;
+            ~SettingsRestore() { (void)_system.setSettings( _saved ); }
+        };
+    };
+} // namespace
+
+/**
+ * @brief [PhysicsScene3DTest] 헤드리스 씬 300 틱을 기록하고 같은 씬을 다시 돌리면 틱마다 씬 해시가 같다. 재생은 물리 워커 수를 바꿔 두 번 돈다(늘 잡 워커 · 늘 호출 스레드)
+ * @details 리플레이가 틱마다 해시를 맞대는 바탕이다. 물리 스텝을 나누는 스레드 수가 결과를 바꾸면 기록한 기계와 재생하는 기계의 코어 수만으로 갈린다.
+ *          키에서 되돌린 뒤의 300 스텝은 `SimulationStateReplaysNextStepsExactly` 가 맡는다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SceneTicksReplayWithTheSameHashAcrossWorkerCounts )
+{
+    using Internal = SceneReplayHashTestInternal;
+    vector<uint64> listRecorded;
+    SW_REQUIRE_TRUE( Internal::runScene( listRecorded ) );
+    SW_REQUIRE_EQUAL( size_t{ Internal::kTickCount }, listRecorded.size() );
+    SW_EXPECT_TRUE( listRecorded.front() != listRecorded.back() ); // 더미가 움직였다 — 해시가 늘 같으면 맞대는 의미가 없다
+
+    PhysicsSubsystem&               system = engine::getSubsystem<PhysicsSubsystem>();
+    const Internal::SettingsRestore restore{ system, system.getSettings() };
+    for ( const uint32 serialStepMaxActiveBodies : { 0u, 1000000u } )
+    {
+        PhysicsSettings settings            = restore._saved;
+        settings._serialStepMaxActiveBodies = serialStepMaxActiveBodies;
+        SW_REQUIRE_TRUE( system.setSettings( settings ) );
+        vector<uint64> listReplayed;
+        SW_REQUIRE_TRUE( Internal::runScene( listReplayed ) );
+        SW_REQUIRE_EQUAL( listRecorded.size(), listReplayed.size() );
+        uint32 firstDivergedTick = Internal::kTickCount;
+        for ( uint32 tick = 0; tick < Internal::kTickCount && firstDivergedTick == Internal::kTickCount; ++tick )
+        {
+            firstDivergedTick = listReplayed[tick] == listRecorded[tick] ? Internal::kTickCount : tick;
+        }
+        SW_EXPECT_EQUAL( Internal::kTickCount, firstDivergedTick );
+    }
 }

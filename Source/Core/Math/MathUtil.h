@@ -398,45 +398,8 @@ namespace sw
             return ( ( value + alignT - T( 1 ) ) / alignT ) * alignT;
         }
 
-        /**
-         * @brief 스레드마다 씨앗이 다른 64 비트 난수입니다(비결정 — 결정적 난수는 `DeterministicRandom32` · `64`, 비밀은 `SecureRandom`).
-         * @details 엔진(`std::mt19937_64`, 씨앗은 `SecureRandom`)은 MathUtil.cpp 에 둔다 — `<random>` 을 모든 TU 가 읽지 않게.
-         */
-        static SW_API uint64 getRandomBits64();
-
-        /** @brief 임의의 난수를 반환합니다. 실수는 [0, 1), 정수는 [0, 최댓값] 입니다. */
-        template <typename T>
-        static SW_INLINE T getRandom()
-        {
-            static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
-            if constexpr ( std::is_floating_point_v<T> )
-                return static_cast<T>( static_cast<float64>( getRandomBits64() >> 11 ) * 0x1.0p-53 );
-            else
-                return static_cast<T>( getRandomBits64() & static_cast<uint64>( std::numeric_limits<T>::max() ) );
-        }
-
-        /** @brief 지정된 범위 [from, to] 내의 임의의 난수를 반환합니다. 거꾸로 주면 바꿔 읽습니다. */
-        template <typename T>
-        static SW_INLINE T getRandomRange( T from, T to )
-        {
-            static_assert( std::is_arithmetic_v<T>, "T should be arithmetic" );
-            T start = from;
-            T end   = to;
-            if ( start > end )
-                std::swap( start, end );
-            if constexpr ( std::is_floating_point_v<T> )
-            {
-                const T value = start + ( end - start ) * getRandom<T>();
-                return value > end ? end : value;
-            }
-            else
-            {
-                // 부호 있는 타입도 차이는 부호 없는 64 비트로 정확히 담긴다. span 0 은 전 범위(2^64)다.
-                const uint64 span = static_cast<uint64>( end ) - static_cast<uint64>( start ) + 1u;
-                const uint64 bits = getRandomBits64();
-                return static_cast<T>( static_cast<uint64>( start ) + ( span == 0u ? bits : bits % span ) );
-            }
-        }
+        // 전역 난수(스레드마다 다른 씨앗)는 두지 않는다. 어디서나 부를 수 있으면 시뮬레이션이 읽어 리플레이가 갈린다.
+        // 시뮬레이션은 씨앗 난수(`DeterministicRandom32` · `GameRandom`, 씨앗은 `WorldSeed`), 겹치면 안 되는 식별자는 `SecureRandom` 이다(언리얼 `FRandomStream` · 유니티 Netcode 결정성 지침과 같은 갈래).
 
         /** @brief 소수 부분만 반환합니다(x - floor(x)). 정수 타입이면 0 입니다. */
         template <typename T>
