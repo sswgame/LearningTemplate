@@ -150,8 +150,8 @@ namespace sw
         , _connection{}
         , _accountID{ kInvalidAccountID }
         , _tradeID{ 0 }
-        , _waitUntilMs{ 0 }
-        , _requestStartUs{ 0 }
+        , _waitUntil{}
+        , _requestStart{}
         , _botIndex{ botIndex }
         , _sendSequence{ 0 }
         , _pendingAccountOperation{ AccountMethodName::Login }
@@ -198,7 +198,7 @@ namespace sw
 
     void LoadBot::start()
     {
-        _schedule.start( _pRunner->getNowUs() );
+        _schedule.start( _pRunner->getNow() );
         _connection  = _pRunner->connectBot( _botIndex );
         _bConnecting = _connection.isValid() ? SW_TRUE : SW_FALSE;
         if ( _connection.isValid() == false )
@@ -250,16 +250,16 @@ namespace sw
             _bFinished = SW_TRUE; // 시나리오가 끊지 않았는데 끊겼다(로그아웃 뒤 · 서버가 닫음) — 더 돌 수 없다
     }
 
-    bool LoadBot::update( MonotonicMilliseconds now )
+    bool LoadBot::update( MonotonicNanoseconds now )
     {
         if ( _bFinished == SW_TRUE )
             return false;
         if ( _bConnecting == SW_TRUE )
             return true; // 열림 · 닫힘을 기다린다
         if ( _gameSession.getState() != LoadBotGameSession::State::Idle )
-            _gameSession.update( static_cast<float64>( _pRunner->getNowUs() ) * 1.0e-6 ); // 서비스 연결과 따로 사는 게임 UDP 세션도 같은 스레드에서 펌프한다
+            _gameSession.update( ( now - LoadBotRunner::kRunStart ).toSeconds() ); // 서비스 연결과 따로 사는 게임 UDP 세션도 같은 스레드에서 펌프한다
         if ( _bConnectionOpen == SW_TRUE )
-            _client.update( now );
+            _client.update( MonotonicMilliseconds{ now.count() / constant::time::kNanosecondsPerMillisecond } ); // 서비스 클라이언트의 시계는 밀리초다(`IClock::nowMilliseconds`)
         pollNotifications();
         pollAccountReplies();
         switch ( _awaitKind )
@@ -295,7 +295,7 @@ namespace sw
                 break;
             }
         }
-        if ( now < _waitUntilMs )
+        if ( now < _waitUntil )
             return true;
         const LoadBotStep* pStep = findCurrentStep();
         if ( pStep == nullptr )
@@ -343,15 +343,13 @@ namespace sw
         }
     }
 
-    void LoadBot::startStep( const LoadBotStep& step, MonotonicMilliseconds now )
+    void LoadBot::startStep( const LoadBotStep& step, MonotonicNanoseconds now )
     {
-        _pendingAction    = step._action;
-        const int64 nowUs = _pRunner->getNowUs();
+        _pendingAction = step._action;
         if ( step._action == LoadBotAction::Wait )
         {
             const int32 waitMs = _random.nextInt( static_cast<int32>( step._minDuration.toMilliseconds() ), static_cast<int32>( step._maxDuration.toMilliseconds() ) );
-            const int64 wakeUs = _schedule.addWait( Duration::fromMilliseconds( waitMs ).toMicroseconds(), nowUs );
-            _waitUntilMs       = LoadBotRunner::kRunStart + Duration::fromMicroseconds( wakeUs ); // 열린 루프에서 이미 지났으면 다음 틱에 바로 보낸다
+            _waitUntil         = _schedule.addWait( Duration::fromMilliseconds( waitMs ), now ); // 열린 루프에서 이미 지났으면 다음 틱에 바로 보낸다
             advance();
             return;
         }
@@ -365,13 +363,13 @@ namespace sw
             startPick( step ); // 고르기만 한다 — 시각표를 건드리지 않는다
             return;
         }
-        _requestStartUs = _schedule.beginStep( nowUs );
+        _requestStart = _schedule.beginStep( now );
         switch ( step._action )
         {
             case LoadBotAction::WaitMatch:
             {
-                _awaitKind   = AwaitKind::Match;
-                _waitUntilMs = now + step._minDuration;
+                _awaitKind = AwaitKind::Match;
+                _waitUntil = now + step._minDuration;
                 return;
             }
             case LoadBotAction::Disconnect:
@@ -671,7 +669,7 @@ namespace sw
         }
     }
 
-    void LoadBot::startTrade( const LoadBotStep& step, MonotonicMilliseconds now )
+    void LoadBot::startTrade( const LoadBotStep& step, MonotonicNanoseconds now )
     {
         if ( _pRunner->findBot( _botIndex ^ 1 ) == nullptr )
         {
@@ -691,10 +689,10 @@ namespace sw
         _bTradeCallPending = SW_FALSE;
         _bTradeInvited     = SW_FALSE;
         _awaitKind         = AwaitKind::Trade;
-        _waitUntilMs       = now + step._minDuration;
+        _waitUntil         = now + step._minDuration;
     }
 
-    void LoadBot::pollTrade( MonotonicMilliseconds now )
+    void LoadBot::pollTrade( MonotonicNanoseconds now )
     {
         _listTradeReply.clear();
         (void)_tradeClient.pollReplies( _listTradeReply );
@@ -730,7 +728,7 @@ namespace sw
             finishStep( errorKey.view() );
             return;
         }
-        if ( now >= _waitUntilMs )
+        if ( now >= _waitUntil )
         {
             if ( _tradeID != 0 )
                 (void)_tradeClient.cancel( _tradeID );
@@ -807,9 +805,9 @@ namespace sw
 
     void LoadBot::finishStep( string_view errorKey )
     {
-        _pRunner->getMutableMetrics().recordLatency( _pendingAction, _pRunner->getNowUs() - _requestStartUs, errorKey );
-        _awaitKind   = AwaitKind::None;
-        _waitUntilMs = LoadBotRunner::kRunStart; // 시한(`wait_match` · `trade`)을 쓴 단계가 일찍 끝나도 다음 단계가 그 시한까지 기다리지 않는다
+        _pRunner->getMutableMetrics().recordLatency( _pendingAction, _pRunner->getNow() - _requestStart, errorKey );
+        _awaitKind = AwaitKind::None;
+        _waitUntil = LoadBotRunner::kRunStart; // 시한(`wait_match` · `trade`)을 쓴 단계가 일찍 끝나도 다음 단계가 그 시한까지 기다리지 않는다
         advance();
     }
 
@@ -900,7 +898,7 @@ namespace sw
         }
     }
 
-    void LoadBot::pollMatchResult( MonotonicMilliseconds now )
+    void LoadBot::pollMatchResult( MonotonicNanoseconds now )
     {
         _listMatchAssignment.clear();
         _matchmakingClient.pollMatchResults( _matchmakingLease, _listMatchAssignment );
@@ -918,7 +916,7 @@ namespace sw
             finishStep( errorKey.view() );
             return;
         }
-        if ( now >= _waitUntilMs )
+        if ( now >= _waitUntil )
             finishStep( "wait_match.timeout" );
     }
 

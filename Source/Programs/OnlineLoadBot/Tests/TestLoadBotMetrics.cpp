@@ -14,10 +14,10 @@ using namespace sw;
 SW_TEST_CASE( LoadBotMetricsTest, ErrorsAreCountedPerAction )
 {
     LoadBotMetrics metrics;
-    metrics.recordLatency( LoadBotAction::Login, 100, "" );
-    metrics.recordLatency( LoadBotAction::Login, 200, "timeout" );
-    metrics.recordLatency( LoadBotAction::ChatSend, 300, "timeout" );
-    metrics.recordLatency( LoadBotAction::ChatSend, 400, "refused" );
+    metrics.recordLatency( LoadBotAction::Login, Duration::fromMicroseconds( 100 ), "" );
+    metrics.recordLatency( LoadBotAction::Login, Duration::fromMicroseconds( 200 ), "timeout" );
+    metrics.recordLatency( LoadBotAction::ChatSend, Duration::fromMicroseconds( 300 ), "timeout" );
+    metrics.recordLatency( LoadBotAction::ChatSend, Duration::fromMicroseconds( 400 ), "refused" );
 
     SW_EXPECT_EQUAL( int64( 1 ), metrics.getErrorCount( LoadBotAction::Login ) );
     SW_EXPECT_EQUAL( int64( 2 ), metrics.getErrorCount( LoadBotAction::ChatSend ) );

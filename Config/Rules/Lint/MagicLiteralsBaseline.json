@@ -821,7 +821,6 @@
     "Source/Games/Playground/Shooter3D/ShooterGameModeComponent.cpp": {"minus-one": 2, "float": 4, "integer": 2},
     "Source/Games/Playground/Shooter3D/ShooterNetSimGame.cpp": {"float": 2},
     "Source/Games/Playground/Shooter3D/ShooterPlayerComponent.cpp": {"float": 10, "hex": 1},
-    "Source/Programs/OnlineLoadBot/LoadBot.cpp": {"float": 1},
     "Source/Programs/OnlineLoadBot/LoadBotModuleEntry.cpp": {"minus-one": 1},
     "Source/Programs/ReflectionParser/Emit/EmitTemplateStore.cpp": {"integer": 1},
     "Source/Programs/ReflectionParser/Parse/CursorReader.cpp": {"minus-one": 1},

@@ -91,10 +91,10 @@ namespace sw
         _listErrorCountByAction.resize( LoadBotMetricsInternal::kActionCount, 0 );
     }
 
-    void LoadBotMetrics::recordLatency( LoadBotAction action, int64 latencyUs, string_view errorKey )
+    void LoadBotMetrics::recordLatency( LoadBotAction action, Duration latency, string_view errorKey )
     {
         const size_t actionIndex = static_cast<size_t>( action );
-        _listSampleByAction[actionIndex].push_back( MathUtil::max<int64>( latencyUs, 0 ) );
+        _listSampleByAction[actionIndex].push_back( MathUtil::max<int64>( latency.toMicroseconds(), 0 ) ); // 표본은 마이크로초 정수로 들어 정렬 · 백분위를 정수로 한다
         if ( errorKey.empty() )
             return;
         ++_listErrorCountByAction[actionIndex];
