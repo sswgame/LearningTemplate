@@ -42,7 +42,7 @@ namespace sw
         void stepOnce();
 
         CrumbleState getState() const { return _state; }
-        void         setDelays( float32 crumbleDelay, float32 respawnDelay );
+        void         setDelays( Duration crumbleDelay, Duration respawnDelay );
 
     private:
         PROPERTY( Category = "Crumble", DisplayName = "Crumble Delay", Min = 0.0 )
@@ -63,10 +63,10 @@ namespace sw
     {
     }
 
-    void CrumblePlatformComponent::setDelays( float32 crumbleDelay, float32 respawnDelay )
+    void CrumblePlatformComponent::setDelays( Duration crumbleDelay, Duration respawnDelay )
     {
-        _crumbleDelaySeconds = Duration::fromSeconds( crumbleDelay );
-        _respawnDelaySeconds = Duration::fromSeconds( respawnDelay );
+        _crumbleDelaySeconds = crumbleDelay;
+        _respawnDelaySeconds = respawnDelay;
     }
 
     void CrumblePlatformComponent::onTick( TickContext& context )

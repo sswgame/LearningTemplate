@@ -248,7 +248,7 @@ namespace sw
     /**
      * @class MetroidvaniaCatalog
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<Metroidvania currency="geo"><Rules flaskCharges="2" .../><Health max="100" poise="30"/><Stamina max="100" regenRate="40"/>
-     *        <Parry><Window grade="Perfect" early="0.06" late="0.02"/></Parry><Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1"/></Ability>
+     *        <Parry><Window grade="Perfect" earlySeconds="0.06" lateSeconds="0.02"/></Parry><Ability id="dash" name="Dash" flag="ability.dash"><Motor dash="1" airDashCount="1"/></Ability>
      *        <Map region="crossroads" price="30"/><Site id="bench1" area="dirtmouth" rest="true"/>
      *        <Pickup id="mask1" area="hall"/><Pickup id="strength" area="hall" charm="strength"/><Enemy id="husk" currency="5" loot="husk"/><Enemy id="hornet" boss="true" flag="boss.hornet" currency="300"/></Metroidvania>`
      * @details 규칙(루트 · Rules · Health · Stamina · Parry · BaseMotor)에 오류가 있거나 패리 창 · 기본 몸 규칙(`<BaseMotor runSpeed="7" .../>`, 모든 칸 필수)이 없으면 읽기 실패다. 스키마를 어긴 원소는 넣지 않고 오류로 남긴다.

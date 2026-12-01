@@ -506,8 +506,8 @@ SW_TEST_CASE( RespawnFlowTest, PlayerChoiceTimesOutToTheNextPolicy )
 SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
 {
     sw::HealthSettings settings;
-    settings._bDownedEnabled = SW_TRUE;
-    settings._reviveTime     = 1.0f;
+    settings._bDownedEnabled    = SW_TRUE;
+    settings._reviveTimeSeconds = sw::Duration::fromSeconds( 1 );
     sw::HealthStateMachine health;
     SW_REQUIRE_TRUE( health.initialize( settings ) );
     sw::RespawnRules rules;
@@ -536,7 +536,7 @@ SW_TEST_CASE( RespawnFlowTest, DownedAllyReviveDoesNotStartTheFlow )
     notifyOnDeath();
     SW_EXPECT_FALSE( flow.isDead() );
 
-    health.update( sw::GameSeconds{ settings._invulnerableAfterRevive + 0.1f } ); // 부활 직후 무적이 풀린 뒤에 맞는다
+    health.update( sw::GameSeconds{ static_cast<float32>( settings._invulnerableAfterReviveSeconds.toSeconds() ) + 0.1f } ); // 부활 직후 무적이 풀린 뒤에 맞는다
     (void)health.applyDamage( 1000.0f );
     SW_REQUIRE_TRUE( health.isDowned() );
     health.update( sw::GameSeconds{ 1000.0f } ); // 출혈사

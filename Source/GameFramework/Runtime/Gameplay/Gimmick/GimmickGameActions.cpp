@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
@@ -34,8 +35,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Units = s, Tooltip = "Boost time handed to the receiver; its tuning sets the strength" )
-        float32 _duration{ 1.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Boost time handed to the receiver; its tuning sets the strength" )
+        Duration _durationSeconds{ Duration::fromSeconds( 1 ) };
     };
 
     /** @brief `movement.launch` 의 칸입니다. 글 인자가 쉼표로 나뉘어 월드 속도는 세 칸이다(`movement.launch(0, 18, 6)`). */
@@ -75,9 +76,9 @@ namespace sw
                 IBoostReceiver* const pReceiver = pTarget != nullptr ? pTarget->findInterface<IBoostReceiver>() : nullptr;
                 if ( pReceiver == nullptr )
                     return ActionResult::Failed; // 부스트를 받지 않는 몸(걷는 캐릭터 · 상자)은 지나간다. 태그로 거르지 않은 패드에서는 흔한 일이라 경고하지 않는다
-                if ( pReceiver->receiveBoost( params._duration ) )
+                if ( pReceiver->receiveBoost( static_cast<float32>( params._durationSeconds.toSeconds() ) ) )
                     return ActionResult::Succeeded;
-                SW_LOG_WARNING_ID( "MovementActions.BoostRefused", "movement.boost: '%#' refused a %.2f s boost (boost disabled in its tuning)", pTarget->getName().c_str(), params._duration );
+                SW_LOG_WARNING_ID( "MovementActions.BoostRefused", "movement.boost: '%#' refused a %.2f s boost (boost disabled in its tuning)", pTarget->getName().c_str(), params._durationSeconds.toSeconds() );
                 return ActionResult::Failed;
             }
 

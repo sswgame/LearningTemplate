@@ -176,7 +176,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, SuppressedHintIsNotSpent )
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_EQUAL( 0u, rig._sink._postCount );
 
-    SW_REQUIRE_TRUE( rig._pVolume->setEnterActions( "tutorial.hint(text=\"[action=Interact] opens the door\", duration=3)" ) );
+    SW_REQUIRE_TRUE( rig._pVolume->setEnterActions( "tutorial.hint(text=\"[action=Interact] opens the door\", durationSeconds=3)" ) );
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) ); // 한 번 했다
     SW_EXPECT_EQUAL( 1u, rig._sink._postCount );

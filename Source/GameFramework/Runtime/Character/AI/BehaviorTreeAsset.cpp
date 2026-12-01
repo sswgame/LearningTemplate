@@ -165,11 +165,11 @@ namespace sw
                 case BehaviorNodeKind::Repeat:
                     return _tree.addRepeat( parent, data._params.find<BehaviorRepeatParams>()->_count );
                 case BehaviorNodeKind::Cooldown:
-                    return _tree.addCooldown( parent, data._params.find<BehaviorTimedParams>()->_seconds );
+                    return _tree.addCooldown( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
                 case BehaviorNodeKind::TimeLimit:
-                    return _tree.addTimeLimit( parent, data._params.find<BehaviorTimedParams>()->_seconds );
+                    return _tree.addTimeLimit( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
                 case BehaviorNodeKind::Wait:
-                    return _tree.addWait( parent, data._params.find<BehaviorTimedParams>()->_seconds );
+                    return _tree.addWait( parent, data._params.find<BehaviorTimedParams>()->_durationSeconds );
                 case BehaviorNodeKind::MoveTo:
                 {
                     const BehaviorMoveToParams* pParams = data._params.find<BehaviorMoveToParams>();

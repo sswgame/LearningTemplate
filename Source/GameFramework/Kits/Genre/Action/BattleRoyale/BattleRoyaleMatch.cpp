@@ -93,14 +93,14 @@ namespace sw
         player._team                                = team;
 
         HealthSettings healthMachine;
-        healthMachine._maxHealth               = playerSettings._maxHealth;
-        healthMachine._downedHealth            = playerSettings._downedHealth;
-        healthMachine._bleedoutRate            = playerSettings._bleedoutRate;
-        healthMachine._reviveTime              = static_cast<float32>( playerSettings._reviveTimeSeconds.toSeconds() );
-        healthMachine._reviveHealthRatio       = playerSettings._reviveHealthRatio;
-        healthMachine._invulnerableAfterRevive = 0.0f;
-        healthMachine._bDownedEnabled          = SW_TRUE;
-        healthMachine._bDamageInterruptsRevive = SW_FALSE; // 부활이 끊기는 조건은 이 키트가 정한다(자기장 피해는 부활을 끊지 않는다)
+        healthMachine._maxHealth                      = playerSettings._maxHealth;
+        healthMachine._downedHealth                   = playerSettings._downedHealth;
+        healthMachine._bleedoutRate                   = playerSettings._bleedoutRate;
+        healthMachine._reviveTimeSeconds              = playerSettings._reviveTimeSeconds;
+        healthMachine._reviveHealthRatio              = playerSettings._reviveHealthRatio;
+        healthMachine._invulnerableAfterReviveSeconds = Duration::zero();
+        healthMachine._bDownedEnabled                 = SW_TRUE;
+        healthMachine._bDamageInterruptsRevive        = SW_FALSE; // 부활이 끊기는 조건은 이 키트가 정한다(자기장 피해는 부활을 끊지 않는다)
         if ( player._healthMachine.initialize( healthMachine ) == false )
             return false;
 
@@ -367,7 +367,7 @@ namespace sw
         }
         // 진행이 다 찼다. 멈춰 둔 HealthStateMachine 의 부활 시계를 한 번에 끝까지 돌린다.
         (void)downed._healthMachine.startRevive( reviver.value_or( constant::invalid_index::kInt32 ), 1.0f ); // 살린 쪽은 체력 상태 바이트 칸이라 없으면 -1
-        downed._healthMachine.update( GameSeconds{ downed._healthMachine.getSettings()._reviveTime } );
+        downed._healthMachine.update( GameSeconds{ static_cast<float32>( downed._healthMachine.getSettings()._reviveTimeSeconds.toSeconds() ) } );
         downed._healthMachine.discardEvents();
         downed._revive.reset();
         downed._downedBy = constant::invalid_index::kInt32;

@@ -37,7 +37,7 @@ namespace sw
     {
         for ( int32 tierIndex = 1; tierIndex < kVehicleMiniTurboTierCount; ++tierIndex )
         {
-            if ( _drift._arrMiniTurboTime[tierIndex] < _drift._arrMiniTurboTime[tierIndex - 1] )
+            if ( _drift._arrMiniTurboTimeSeconds[tierIndex] < _drift._arrMiniTurboTimeSeconds[tierIndex - 1] )
             {
                 context.addError( "KinematicVehicle.TierTimeOrder", "mini-turbo tier times must not go down (tier %# < tier %#)", tierIndex + 1, tierIndex );
             }
@@ -302,7 +302,7 @@ namespace sw
         int32 tier = 0;
         for ( int32 tierIndex = 0; tierIndex < kVehicleMiniTurboTierCount; ++tierIndex )
         {
-            if ( _driftCharge >= _settings._drift._arrMiniTurboTime[tierIndex] )
+            if ( _driftCharge >= static_cast<float32>( _settings._drift._arrMiniTurboTimeSeconds[tierIndex].toSeconds() ) )
                 tier = tierIndex + 1;
         }
         return tier;

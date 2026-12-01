@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -95,9 +96,9 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _maxFallSpeed{ 18.0f };
         PROPERTY( Required, Min = 0.0 )
-        float32 _coyoteTime{ 0.1f };
+        Duration _coyoteTimeSeconds{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( Required, Min = 0.0 )
-        float32 _jumpBufferTime{ 0.12f };
+        Duration _jumpBufferTimeSeconds{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Required, Min = 0.0 )
         float32 _wallSlideSpeed{ 2.5f };
         PROPERTY( Required, Min = 0.0 )
@@ -105,17 +106,17 @@ namespace sw
         PROPERTY( Required, Min = 0.0 )
         float32 _wallJumpSpeedY{ 12.0f };
         PROPERTY( Required, Min = 0.0 )
-        float32 _wallJumpLockTime{ 0.15f }; ///< 벽 점프 직후 이 시간은 좌우 입력을 줄인다(같은 벽으로 바로 붙지 않게)
+        Duration _wallJumpLockTimeSeconds{ Duration::fromMilliseconds( 150 ) }; ///< 벽 점프 직후 이 시간은 좌우 입력을 줄인다(같은 벽으로 바로 붙지 않게)
         PROPERTY( Required, Min = 0.0 )
         float32 _dashSpeed{ 18.0f };
         PROPERTY( Required, Min = 0.0 )
-        float32 _dashDuration{ 0.15f };
+        Duration _dashDurationSeconds{ Duration::fromMilliseconds( 150 ) };
         PROPERTY( Required, Min = 0.0 )
-        float32 _dashCooldown{ 0.3f };
+        Duration _dashCooldownSeconds{ Duration::fromMilliseconds( 300 ) };
         PROPERTY( Required, Min = 0.0 )
         float32 _climbSpeed{ 4.0f };
         PROPERTY( Required, Min = 0.0 )
-        float32 _dropThroughTime{ 0.25f };
+        Duration _dropThroughTimeSeconds{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( Required, Min = 0.0, Max = 1.0 )
         float32 _dashEndSpeedScale{ 0.4f }; ///< 대시 끝에 남기는 속도 비율
         PROPERTY( Required, Min = 0.0 )

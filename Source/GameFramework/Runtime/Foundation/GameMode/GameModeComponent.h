@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
@@ -301,10 +302,10 @@ namespace sw
             return false;
         }
         /**
-         * @brief 판이 도는 동안 @p interval 초마다 `logStatus` 를 부르게 합니다(서브틱 주기). 파생의 `startGame` 이 부릅니다 — 디렉터가 남은 시간을 손으로 세지 않는다.
+         * @brief 판이 도는 동안 @p interval 마다 `logStatus` 를 부르게 합니다(서브틱 주기). 파생의 `startGame` 이 부릅니다 — 디렉터가 남은 시간을 손으로 세지 않는다.
          * @details 멈춘 씬(델타 0)에서는 주기가 차지 않는다. 틱 뒤 게임 스레드에서 부르므로 남의 오브젝트를 읽어도 된다(규칙과 같은 자리).
          */
-        void startStatusLog( float32 interval );
+        void startStatusLog( Duration interval );
         /** @brief 판의 지금 상태를 로그로 남깁니다. `startStatusLog` 의 주기마다 불립니다. */
         virtual void logStatus() const {}
         /** @brief 틱 뒤에 낼 소리를 쌓는 큐입니다. */

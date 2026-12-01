@@ -51,11 +51,11 @@ namespace sw
             (void)_catalog.add( entry ); // 빈 id 는 add 가 거절한다
     }
 
-    void SpawnTable::setIntervalPacing( float32 minInterval, float32 maxInterval )
+    void SpawnTable::setIntervalPacing( Duration minInterval, Duration maxInterval )
     {
         _pacing             = SpawnPacing::Interval;
-        _minIntervalSeconds = Duration::fromSeconds( minInterval );
-        _maxIntervalSeconds = Duration::fromSeconds( maxInterval );
+        _minIntervalSeconds = minInterval;
+        _maxIntervalSeconds = maxInterval;
     }
 
     uint32 SpawnTable::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

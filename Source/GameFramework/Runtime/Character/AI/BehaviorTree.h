@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -42,12 +43,12 @@ namespace sw
         Inverter,            ///< 자식의 성공과 실패를 뒤집는다
         ForceSuccess,        ///< 끝나면 늘 성공
         Repeat,              ///< 자식을 `_count` 번 돌린다(0 이면 실패할 때까지). 한 틱에 한 번만 돌린다
-        Cooldown,            ///< 끝난 뒤 `_seconds` 동안은 실패
-        TimeLimit,           ///< `_seconds` 안에 안 끝나면 중단하고 실패
+        Cooldown,            ///< 끝난 뒤 `_duration` 동안은 실패
+        TimeLimit,           ///< `_duration` 안에 안 끝나면 중단하고 실패
         BlackboardCondition, ///< 블랙보드 값이 조건에 맞을 때만 자식을 돌린다
         Action,              ///< 작업 함수
         Condition,           ///< 조건 함수(성공 또는 실패)
-        Wait,                ///< `_seconds` 기다린다
+        Wait,                ///< `_duration` 기다린다
         MoveTo,              ///< 블랙보드 벡터 `_key` 로 러너의 `INavMover` 를 보낸다. 닿으면 성공, 경로가 없으면 실패
         SubTree              ///< 데이터의 `<SubTree slot="…"/>`: 쓰는 쪽이 채운 트리를 돌린다(언리얼 Run Behavior Dynamic). `<SubTree tree="…"/>` 는 읽을 때 펼쳐 실행에는 없다
     };
@@ -100,7 +101,7 @@ namespace sw
         GameActionCall       _action{};    ///< 데이터 트리의 작업 잎
         hashed_string        _key{};       ///< 이동 노드의 블랙보드 키, 하위 트리 노드의 슬롯 이름
         BehaviorTaskFunction _function{ nullptr };
-        float32              _seconds{ 0.0f };
+        Duration             _duration{};
         float32              _repathDistance{ 0.0f };
         optional<int32>      _parent{};      ///< 루트는 비어 있다
         optional<int32>      _firstChild{};  ///< 잎은 비어 있다
@@ -138,8 +139,8 @@ namespace sw
         [[nodiscard]] expected<int32> addForceSuccess( optional<int32> parent );
         /** @brief 자식을 @p count 번 되풀이합니다. 0 이면 자식이 실패할 때까지 되풀이합니다. */
         [[nodiscard]] expected<int32> addRepeat( optional<int32> parent, int32 count );
-        [[nodiscard]] expected<int32> addCooldown( optional<int32> parent, float32 seconds );
-        [[nodiscard]] expected<int32> addTimeLimit( optional<int32> parent, float32 seconds );
+        [[nodiscard]] expected<int32> addCooldown( optional<int32> parent, Duration duration );
+        [[nodiscard]] expected<int32> addTimeLimit( optional<int32> parent, Duration duration );
         /** @brief 블랙보드 값 @p key 를 @p compare 로 @p value 와 비교하는 데코레이터입니다. 없는 키는 어떤 비교도 거짓입니다(언리얼 Arithmetic Key Operation). */
         [[nodiscard]] expected<int32> addBlackboardCondition( optional<int32> parent, const hashed_string& key, CompareOp compare, float32 value,
                                                               BehaviorAbortMode abortMode = BehaviorAbortMode::None );
@@ -155,7 +156,7 @@ namespace sw
         [[nodiscard]] expected<int32> addCondition( optional<int32> parent, const utf8* pName, const ConditionExpr& condition );
         /** @brief 쓰는 쪽이 채우는 하위 트리 자리입니다(`BehaviorTreeRunner::setSlotTree`). 비어 있으면 실패합니다. */
         [[nodiscard]] expected<int32> addSubTreeSlot( optional<int32> parent, const utf8* pName, const hashed_string& slot );
-        [[nodiscard]] expected<int32> addWait( optional<int32> parent, float32 seconds );
+        [[nodiscard]] expected<int32> addWait( optional<int32> parent, Duration duration );
         /**
          * @brief 블랙보드 벡터 @p destinationKey 로 가는 이동 노드를 더합니다. 언리얼 `BTTask_MoveTo`(블랙보드 키 + 관찰)에 해당합니다.
          * @details 러너의 `INavMover`(내비메시 에이전트든 격자 행위자든)에 목적지를 요청한다. 닿으면 성공, 경로가 없거나 멈추면 실패이고, 가는 동안은 Running 이다.

@@ -154,19 +154,19 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addCooldown( optional<int32> parent, float32 seconds )
+    expected<int32> BehaviorTree::addCooldown( optional<int32> parent, Duration duration )
     {
         const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Cooldown, "Cooldown" );
         if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._seconds = MathUtil::max( 0.0f, seconds );
+            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
     }
 
-    expected<int32> BehaviorTree::addTimeLimit( optional<int32> parent, float32 seconds )
+    expected<int32> BehaviorTree::addTimeLimit( optional<int32> parent, Duration duration )
     {
         const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::TimeLimit, "TimeLimit" );
         if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._seconds = MathUtil::max( 0.0f, seconds );
+            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
     }
 
@@ -243,11 +243,11 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addWait( optional<int32> parent, float32 seconds )
+    expected<int32> BehaviorTree::addWait( optional<int32> parent, Duration duration )
     {
         const expected<int32> index = addNode( std::move( parent ), BehaviorNodeKind::Wait, "Wait" );
         if ( index.has_value() )
-            _listNode[static_cast<size_t>( *index )]._seconds = MathUtil::max( 0.0f, seconds );
+            _listNode[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;
     }
 
@@ -578,13 +578,13 @@ namespace sw
                 }
                 status = tickNode( node._firstChild.value() );
                 if ( status != BehaviorStatus::Running )
-                    cooldownUntil = _elapsedTime + node._seconds;
+                    cooldownUntil = _elapsedTime + static_cast<float32>( node._duration.toSeconds() );
                 break;
             }
             case BehaviorNodeKind::TimeLimit:
             {
                 timer += _context._deltaTime;
-                if ( timer > node._seconds )
+                if ( timer > static_cast<float32>( node._duration.toSeconds() ) )
                 {
                     abortNode( node._firstChild.value() );
                     status = BehaviorStatus::Failure;
@@ -630,7 +630,7 @@ namespace sw
             case BehaviorNodeKind::Wait:
             {
                 timer += _context._deltaTime;
-                status = timer >= node._seconds ? BehaviorStatus::Success : BehaviorStatus::Running;
+                status = timer >= static_cast<float32>( node._duration.toSeconds() ) ? BehaviorStatus::Success : BehaviorStatus::Running;
                 if ( status == BehaviorStatus::Running )
                     _activeLeaf = index;
                 break;

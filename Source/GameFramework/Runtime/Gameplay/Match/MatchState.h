@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -27,14 +28,14 @@ namespace sw
     /** @brief 판 설정입니다. 0 은 "없음" 입니다. */
     struct MatchSettings
     {
-        float32 _warmupTime{ 0.0f };
-        float32 _timeLimit{ 0.0f };
-        float32 _respawnDelay{ 5.0f };
-        float32 _assistWindow{ 10.0f }; ///< 죽기 전 이 초 안에 피해를 준 다른 사람이 도움을 준 것으로 본다
-        int32   _scoreLimit{ 0 };
-        int32   _scorePerKill{ 1 };
-        uint8   _bRespawn{ SW_TRUE };
-        uint8   _bLastTeamStandingWins{ SW_FALSE }; ///< 살아 있는(부활할 수 있는) 팀이 하나 남으면 끝난다. 배틀로얄과 섬멸전에서 쓴다
+        float32  _warmupTime{ 0.0f };
+        float32  _timeLimit{ 0.0f };
+        Duration _respawnDelaySeconds{ Duration::fromSeconds( 5 ) };
+        float32  _assistWindow{ 10.0f }; ///< 죽기 전 이 초 안에 피해를 준 다른 사람이 도움을 준 것으로 본다
+        int32    _scoreLimit{ 0 };
+        int32    _scorePerKill{ 1 };
+        uint8    _bRespawn{ SW_TRUE };
+        uint8    _bLastTeamStandingWins{ SW_FALSE }; ///< 살아 있는(부활할 수 있는) 팀이 하나 남으면 끝난다. 배틀로얄과 섬멸전에서 쓴다
     };
 } // namespace sw
 

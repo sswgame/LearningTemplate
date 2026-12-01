@@ -321,7 +321,7 @@ namespace sw
         {
             context._pHealth->respawn();
             if ( _rules._invulnerableTimeSeconds > Duration::zero() )
-                context._pHealth->setInvulnerable( static_cast<float32>( _rules._invulnerableTimeSeconds.toSeconds() ) );
+                context._pHealth->setInvulnerable( _rules._invulnerableTimeSeconds );
         }
         _delay.clear();
         _choice.clear();

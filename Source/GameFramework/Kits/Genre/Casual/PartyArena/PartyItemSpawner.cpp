@@ -39,7 +39,7 @@ namespace sw
             return false;
         }
         _settings = settings;
-        _spawn._table.setIntervalPacing( static_cast<float32>( _settings._minIntervalSeconds.toSeconds() ), static_cast<float32>( _settings._maxIntervalSeconds.toSeconds() ) );
+        _spawn._table.setIntervalPacing( _settings._minIntervalSeconds, _settings._maxIntervalSeconds );
         _spawn._table.setMaxAlive( _settings._maxActive );
         _spawn._director.initialize( &_spawn._table, seed );
         _placementRandom.setSeed( GameRandom::deriveSeed( seed, RandomMix::kGoldenRatio32 ) );

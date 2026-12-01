@@ -168,20 +168,20 @@ namespace sw
         _pItemCatalog = pItemCatalog;
         // 튕김 판정 창은 설정(디렉터의 PROPERTY)이 정한다 — 좁은 것부터.
         vector<TimingWindow> listWindow( 2 );
-        listWindow[0]._grade      = hashed_string( "Perfect" );
-        listWindow[0]._earlyWidth = static_cast<float32>( settings._perfectWindowSeconds.toSeconds() );
-        listWindow[0]._lateWidth  = static_cast<float32>( settings._perfectWindowSeconds.toSeconds() );
-        listWindow[1]._grade      = hashed_string( "Good" );
-        listWindow[1]._earlyWidth = static_cast<float32>( settings._goodWindowSeconds.toSeconds() );
-        listWindow[1]._lateWidth  = static_cast<float32>( settings._goodWindowSeconds.toSeconds() );
+        listWindow[0]._grade             = hashed_string( "Perfect" );
+        listWindow[0]._earlyWidthSeconds = settings._perfectWindowSeconds;
+        listWindow[0]._lateWidthSeconds  = settings._perfectWindowSeconds;
+        listWindow[1]._grade             = hashed_string( "Good" );
+        listWindow[1]._earlyWidthSeconds = settings._goodWindowSeconds;
+        listWindow[1]._lateWidthSeconds  = settings._goodWindowSeconds;
         _judge.setWindows( listWindow );
 
         MatchSettings match;
-        match._timeLimit    = roundTime;
-        match._scoreLimit   = scoreLimit;
-        match._respawnDelay = static_cast<float32>( _settings._respawnDelaySeconds.toSeconds() );
-        match._assistWindow = _settings._creditWindow;
-        match._scorePerKill = _settings._ringOutScore;
+        match._timeLimit           = roundTime;
+        match._scoreLimit          = scoreLimit;
+        match._respawnDelaySeconds = _settings._respawnDelaySeconds;
+        match._assistWindow        = _settings._creditWindow;
+        match._scorePerKill        = _settings._ringOutScore;
         _match.initialize( match );
         _listPlayer.clear();
         _listPlayer.resize( static_cast<size_t>( playerCount ) );

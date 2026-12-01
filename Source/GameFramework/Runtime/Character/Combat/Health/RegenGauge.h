@@ -8,6 +8,7 @@
  *          시간은 `update` 로만 흐르므로 결정적이다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/Countdown.h"
@@ -24,7 +25,7 @@ namespace sw
     class Archive;
 
     /**
-     * @brief 게이지 설정입니다. 시간은 초입니다.
+     * @brief 게이지 설정입니다. 속도는 초당 양입니다.
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `RegenGauge::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      *          탈진 문턱과 과열 복귀 수준이 `_max` 이하여야 한다는 관계도 `Max = "_max"` 로 선언한다.
      */
@@ -37,13 +38,13 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _regenRate{ 20.0f }; ///< 초당 회복(과열형이면 초당 식는 양)
         PROPERTY( Min = 0.0 )
-        float32 _regenDelay{ 1.0f }; ///< 마지막으로 쓴 뒤 이만큼 지나야 차기(식기) 시작한다
+        Duration _regenDelaySeconds{ Duration::fromSeconds( 1 ) }; ///< 마지막으로 쓴 뒤 이만큼 지나야 차기(식기) 시작한다
         PROPERTY( Min = 0.0 )
         float32 _drainPerSecond{ 10.0f }; ///< 계속 쓰기(`drain( deltaTime )`)의 기본 초당 소비
         PROPERTY( Min = 0.0, Max = "_max" )
         float32 _exhaustThreshold{ 0.0f }; ///< 0 보다 크면 0 까지 쓴 순간 탈진하고, 이 값까지 다시 차야 다시 쓸 수 있다
         PROPERTY( Min = 0.0 )
-        float32 _overheatCooldown{ 0.0f }; ///< 과열형에서 과열되면 이만큼 더 기다린 뒤 식기 시작한다(벌칙)
+        Duration _overheatCooldownSeconds{}; ///< 과열형에서 과열되면 이만큼 더 기다린 뒤 식기 시작한다(벌칙)
         PROPERTY( Min = 0.0, Max = "_max" )
         float32 _overheatRecoverLevel{ 0.0f }; ///< 과열형에서 열이 이 값까지 내려가야 잠금이 풀린다
         PROPERTY( Min = 0, Max = 1 )

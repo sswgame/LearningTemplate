@@ -62,9 +62,9 @@ namespace sw
         const float4& getColor() const { return _color; }
         /** @brief 지금 흐림 정도입니다. 1 에서 0 으로 줄어듭니다. */
         float32 getAlpha() const { return _alpha; }
-        /** @brief 사라지기까지의 시간(초)입니다. 0 이면 지우지 않고 그대로 두며, 씬에 놓은 견본 숫자가 그렇습니다. */
-        void    setLifeTime( float32 lifeTime ) { _lifeTimeSeconds = lifeTime < 0.0f ? Duration::zero() : Duration::fromSeconds( lifeTime ); }
-        float32 getLifeTime() const { return static_cast<float32>( _lifeTimeSeconds.toSeconds() ); }
+        /** @brief 사라지기까지의 시간입니다. 0 이면 지우지 않고 그대로 두며, 씬에 놓은 견본 숫자가 그렇습니다. */
+        void     setLifeTime( Duration lifeTime ) { _lifeTimeSeconds = lifeTime < Duration::zero() ? Duration::zero() : lifeTime; }
+        Duration getLifeTime() const { return _lifeTimeSeconds; }
         /** @brief 위로 떠오르는 빠르기(m/s)입니다. 수명이 0 이면 움직이지 않습니다. */
         void    setFloatSpeed( float32 floatSpeed ) { _floatSpeed = floatSpeed; }
         float32 getFloatSpeed() const { return _floatSpeed; }

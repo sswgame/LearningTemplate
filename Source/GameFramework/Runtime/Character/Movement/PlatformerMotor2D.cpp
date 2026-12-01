@@ -360,8 +360,8 @@ namespace sw
             direction = float2{ static_cast<float32>( _facing ), 0.0f };
         direction = direction * ( 1.0f / direction.getLength() );
         _velocity = direction * _settings._dashSpeed;
-        _dash.start( _settings._dashDuration );
-        _dashCooldown.start( _settings._dashDuration + _settings._dashCooldown );
+        _dash.start( static_cast<float32>( _settings._dashDurationSeconds.toSeconds() ) );
+        _dashCooldown.start( static_cast<float32>( ( _settings._dashDurationSeconds + _settings._dashCooldownSeconds ).toSeconds() ) );
         _bClimbing = SW_FALSE;
         _bRising   = SW_FALSE;
         if ( bWasGrounded == false )
@@ -382,7 +382,7 @@ namespace sw
             startJump( _settings._wallJumpSpeedY, PlatformerEvent::kWallJumped );
             _velocity._x = static_cast<float32>( -side ) * _settings._wallJumpSpeedX;
             _facing      = -side;
-            _wallLock.start( _settings._wallJumpLockTime );
+            _wallLock.start( static_cast<float32>( _settings._wallJumpLockTimeSeconds.toSeconds() ) );
             _airDashesLeft = _settings._airDashCount;
             _wallSide      = 0;
         }
@@ -444,11 +444,11 @@ namespace sw
             return;
         const bool bWasGrounded = _bGrounded != SW_FALSE;
         if ( bWasGrounded )
-            _coyote.start( _settings._coyoteTime );
+            _coyote.start( static_cast<float32>( _settings._coyoteTimeSeconds.toSeconds() ) );
         else
             _coyote.update( frameTime );
         if ( input._bJumpPressed )
-            _jumpBuffer.start( _settings._jumpBufferTime );
+            _jumpBuffer.start( static_cast<float32>( _settings._jumpBufferTimeSeconds.toSeconds() ) );
         else
             _jumpBuffer.update( frameTime );
         _wallLock.update( frameTime );
@@ -484,7 +484,7 @@ namespace sw
         const bool bDropThrough = bWasGrounded && moveY < -0.5f && input._bJumpPressed;
         if ( bDropThrough )
         {
-            _dropThrough.start( _settings._dropThroughTime );
+            _dropThrough.start( static_cast<float32>( _settings._dropThroughTimeSeconds.toSeconds() ) );
             _jumpBuffer.clear();
         }
 

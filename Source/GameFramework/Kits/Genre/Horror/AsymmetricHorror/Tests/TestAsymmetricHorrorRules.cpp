@@ -24,7 +24,7 @@ namespace
     constexpr const utf8* kAsymmetricXML = R"(<AsymmetricHorrorRules survivorSpeed="4" crawlSpeed="1" hitHasteScale="1.5" hitHasteTimeSeconds="1" bleedoutTimeSeconds="10" interactRange="2" generatorsRequired="2">
   <Generator time="1" scales="1,1.5" skillCheckIntervalSeconds="0" noiseRadius="60" kickPenalty="0.1" kickRegression="0.1" maxRepairers="2"/>
   <Heal time="1" scales="1,2" skillCheckIntervalSeconds="0" maxHealers="2"/>
-  <SkillCheck leadTimeSeconds="0.1" failPenalty="0.1"><Window grade="Great" early="0.05" late="0.05" score="300" bonus="1"/></SkillCheck>
+  <SkillCheck leadTimeSeconds="0.1" failPenalty="0.1"><Window grade="Great" earlySeconds="0.05" lateSeconds="0.05" score="300" bonus="1"/></SkillCheck>
   <Hook stageTimeSeconds="1" struggleGrace="0.5" wiggleTimeSeconds="1" wiggleStunTimeSeconds="2" stages="3"/>
   <Pallet stunTimeSeconds="2" stunRange="2" breakTimeSeconds="1"/>
   <Window fastTimeSeconds="0.5" mediumTimeSeconds="1" killerTimeSeconds="1" fastSpeedRatio="0.9" noiseRadius="40" blockTimeSeconds="2" blockCount="2"/>
@@ -40,7 +40,7 @@ namespace
     constexpr const utf8* kAsymmetricSkillCheckXML = R"(<AsymmetricHorrorRules interactRange="2" generatorsRequired="2">
   <Generator time="100" skillCheckIntervalSeconds="0.2" noiseRadius="60" maxRepairers="2"/>
   <Heal time="100" skillCheckIntervalSeconds="0.2" maxHealers="2"/>
-  <SkillCheck leadTimeSeconds="0.1" failPenalty="0.1"><Window grade="Great" early="0.05" late="0.05" score="300" bonus="1"/></SkillCheck>
+  <SkillCheck leadTimeSeconds="0.1" failPenalty="0.1"><Window grade="Great" earlySeconds="0.05" lateSeconds="0.05" score="300" bonus="1"/></SkillCheck>
   <Killer id="trapper" lungeRange="3" hitCooldownSeconds="1"/>
 </AsymmetricHorrorRules>)";
 

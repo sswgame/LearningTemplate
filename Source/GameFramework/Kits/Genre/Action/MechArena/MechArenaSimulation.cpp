@@ -36,12 +36,12 @@ namespace sw
         HealthSettings makeMechHealthMachine( const MechDef& mech )
         {
             HealthSettings healthMachine;
-            healthMachine._maxHealth          = mech._maxHealth;
-            healthMachine._poiseMax           = mech._downMax;
-            healthMachine._poiseRegenDelay    = static_cast<float32>( mech._downRecoveryDelaySeconds.toSeconds() );
-            healthMachine._poiseRegenRate     = mech._downRecovery;
-            healthMachine._poiseBreakDuration = static_cast<float32>( mech._downTimeSeconds.toSeconds() );
-            healthMachine._bDownedEnabled     = SW_FALSE;
+            healthMachine._maxHealth                 = mech._maxHealth;
+            healthMachine._poiseMax                  = mech._downMax;
+            healthMachine._poiseRegenDelaySeconds    = mech._downRecoveryDelaySeconds;
+            healthMachine._poiseRegenRate            = mech._downRecovery;
+            healthMachine._poiseBreakDurationSeconds = mech._downTimeSeconds;
+            healthMachine._bDownedEnabled            = SW_FALSE;
             return healthMachine;
         }
 
@@ -49,13 +49,13 @@ namespace sw
         RegenGaugeSettings makeMechBoost( const MechDef& mech )
         {
             RegenGaugeSettings boost;
-            boost._max                  = mech._boostMax;
-            boost._regenRate            = mech._boostRegen;
-            boost._regenDelay           = static_cast<float32>( mech._boostRegenDelaySeconds.toSeconds() );
-            boost._drainPerSecond       = mech._hoverPerSecond;
-            boost._overheatCooldown     = mech._overheatPenalty;
-            boost._overheatRecoverLevel = mech._overheatRecover;
-            boost._bOverheatMode        = SW_TRUE;
+            boost._max                     = mech._boostMax;
+            boost._regenRate               = mech._boostRegen;
+            boost._regenDelaySeconds       = mech._boostRegenDelaySeconds;
+            boost._drainPerSecond          = mech._hoverPerSecond;
+            boost._overheatCooldownSeconds = mech._overheatPenaltySeconds;
+            boost._overheatRecoverLevel    = mech._overheatRecover;
+            boost._bOverheatMode           = SW_TRUE;
             return boost;
         }
 
@@ -689,7 +689,7 @@ namespace sw
         pilot._state = MechPilotState::Active;
         if ( bRespawn == false )
             return;
-        pilot._healthMachine.setInvulnerable( _settings._respawnInvulnerable );
+        pilot._healthMachine.setInvulnerable( _settings._respawnInvulnerableSeconds );
         pushEvent( MechArenaEvent::Kind::Respawned, pilotIndex, nullopt, static_cast<float32>( pilot._deckIndex ), pilot.getMech()->_id );
         triggerSkills( pilotIndex, MechSkillTrigger::OnRespawn );
     }
@@ -817,7 +817,7 @@ namespace sw
         Countdown& cooldown = pilot._listSpecialCooldown[static_cast<size_t>( slotIndex )];
         if ( cooldown.isActive() )
             return;
-        cooldown.start( slot._cooldown );
+        cooldown.start( static_cast<float32>( slot._cooldownSeconds.toSeconds() ) );
         const optional<int32> lockTarget = findLockTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
         const float3          direction  = lockTarget.has_value()
@@ -969,13 +969,13 @@ namespace sw
         MechPilot&          pilot             = _listPilot[static_cast<size_t>( pilotIndex )];
         const size_t        index             = static_cast<size_t>( skillIndex );
         const MechSkillDef* pSkill            = pilot._listSkill[index];
-        const bool          bSkillUnavailable = pilot._listSkillRemaining[index].isActive() || pilot._listSkillCooldown[index].isActive() || pSkill->_duration <= 0.0f;
+        const bool          bSkillUnavailable = pilot._listSkillRemaining[index].isActive() || pilot._listSkillCooldown[index].isActive() || pSkill->_durationSeconds <= Duration::zero();
         if ( bSkillUnavailable )
             return;
-        pilot._listSkillRemaining[index].start( pSkill->_duration );
-        pilot._listSkillCooldown[index].start( pSkill->_cooldown );
+        pilot._listSkillRemaining[index].start( static_cast<float32>( pSkill->_durationSeconds.toSeconds() ) );
+        pilot._listSkillCooldown[index].start( static_cast<float32>( pSkill->_cooldownSeconds.toSeconds() ) );
         pilot._listSkillSpent[index] = SW_TRUE;
-        pushEvent( MechArenaEvent::Kind::SkillStarted, pilotIndex, nullopt, pSkill->_duration, pSkill->_id );
+        pushEvent( MechArenaEvent::Kind::SkillStarted, pilotIndex, nullopt, static_cast<float32>( pSkill->_durationSeconds.toSeconds() ), pSkill->_id );
     }
 
     void MechArenaSimulation::triggerSkills( int32 pilotIndex, MechSkillTrigger trigger )
@@ -1114,9 +1114,9 @@ namespace sw
     MatchSettings MechArenaSimulation::makeMatchSettings() const
     {
         MatchSettings matchSettings;
-        matchSettings._respawnDelay = static_cast<float32>( _settings._respawnDelaySeconds.toSeconds() );
-        matchSettings._timeLimit    = _settings._timeLimit;
-        matchSettings._scorePerKill = 1;
+        matchSettings._respawnDelaySeconds = _settings._respawnDelaySeconds;
+        matchSettings._timeLimit           = _settings._timeLimit;
+        matchSettings._scorePerKill        = 1;
         return matchSettings;
     }
 
@@ -1228,8 +1228,8 @@ namespace sw
         {
             // 기상: 다운치는 가득 찬 채로 일어나고 잠시 무적이다.
             pilot._state = MechPilotState::Active;
-            pilot._healthMachine.setInvulnerable( pMech->_wakeInvulnerable );
-            pushEvent( MechArenaEvent::Kind::WokeUp, pilotIndex, nullopt, pMech->_wakeInvulnerable, hashed_string{} );
+            pilot._healthMachine.setInvulnerable( pMech->_wakeInvulnerableSeconds );
+            pushEvent( MechArenaEvent::Kind::WokeUp, pilotIndex, nullopt, static_cast<float32>( pMech->_wakeInvulnerableSeconds.toSeconds() ), hashed_string{} );
         }
         pilot._staggerRemaining.update( step );
         pilot._transformCooldown.update( step );

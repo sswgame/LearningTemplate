@@ -278,7 +278,7 @@ namespace sw
         if ( cheapestCoaster >= 0 )
             (void)buildPlacement( cheapestCoaster );
         ++_parkRevision;
-        startStatusLog( static_cast<float32>( _statusLogIntervalSeconds.toSeconds() ) );
+        startStatusLog( _statusLogIntervalSeconds );
         return true;
     }
 

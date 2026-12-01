@@ -281,9 +281,9 @@ namespace sw
             return;
         }
         HealthSettings settings;
-        settings._maxHealth        = _maxHealth;
-        settings._healthRegenDelay = static_cast<float32>( _regenDelaySeconds.toSeconds() );
-        settings._healthRegenRate  = _regenPerSecond;
+        settings._maxHealth               = _maxHealth;
+        settings._healthRegenDelaySeconds = _regenDelaySeconds;
+        settings._healthRegenRate         = _regenPerSecond;
         if ( _healthMachine.initialize( settings ) == false )
         {
             setCanEverTick( false ); // 체력 설정이 범위 밖이면 플레이어가 서지 않는다 — 이유는 HealthStateMachine 가 남겼다

@@ -27,9 +27,9 @@ namespace sw
     {
         const MonsterHuntCombatDef& combat = catalog.getCombat();
         RegenGaugeSettings          staminaSettings;
-        staminaSettings._max        = combat._stamina;
-        staminaSettings._regenRate  = combat._staminaRegen;
-        staminaSettings._regenDelay = combat._staminaDelay;
+        staminaSettings._max               = combat._stamina;
+        staminaSettings._regenRate         = combat._staminaRegen;
+        staminaSettings._regenDelaySeconds = combat._staminaDelaySeconds;
         RegenGauge stamina;
         if ( stamina.initialize( staminaSettings ) == false )
             return false;

@@ -68,7 +68,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         Duration _respawnDelaySeconds{ Duration::fromSeconds( 5 ) };
         PROPERTY( Min = 0.0 )
-        float32 _respawnInvulnerable{ 2.0f };
+        Duration _respawnInvulnerableSeconds{ Duration::fromSeconds( 2 ) };
         PROPERTY( Min = 0.0 )
         float32 _timeLimit{ 0.0f }; ///< 0이면 제한 없음. 시간이 끝나면 남은 게이지가 많은 팀이 이긴다
         PROPERTY( Min = 0.0 )

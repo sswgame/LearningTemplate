@@ -64,9 +64,9 @@ namespace sw
         applyAlphaToSprites();
     }
 
-    float32 FadeOutComponent::getDuration() const
+    Duration FadeOutComponent::getDuration() const
     {
-        return static_cast<float32>( _durationSeconds.toSeconds() );
+        return _durationSeconds;
     }
 
     float32 FadeOutComponent::getCurrentTimer() const
