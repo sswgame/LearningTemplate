@@ -9,7 +9,7 @@
     "pump": "poll(끝난 것을 꺼내 처리한다 — 위 drain 안내와 같다)",
     "judge": "evaluate · check(판정은 Result 를 돌려준다)",
     "stamp": "mark · touch · fill(무엇을 표시 · 갱신하는지 말한다)",
-    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다(2026-11-19 전수 개명 105 개 뒤 새로 들어오지 않게)"
+    "check": "validate(오류를 남기고 bool · expected 를 돌려주는 검사 — 언리얼 Validate) · is · has(술어) · assert(멈춤) · expect(테스트 기대) — check 는 무엇을 돌려주는지 말하지 않는다"
   },
   "_bannedTerms": {
     "Verdict": "Result",
@@ -19,8 +19,8 @@
     "Judgement": "Result(판정의 결과 — 금지어 Verdict 와 같은 자리)",
     "Tally": "Stats · Count(형식은 이미 …Stats 다)",
     "Dirtied": "Dirty — markDirty(언리얼 MarkRenderStateDirty)",
-    "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나, 2026-11-27 N10)",
-    "Bundle": "내용 이름으로(원본 파일 차례 SourceList, 함께 묶인 것 Bundled — 2026-12-01)",
+    "Fingerprint": "Digest(내용 해시 — 한 개념에 낱말 하나)",
+    "Bundle": "내용 이름으로(원본 파일 차례 SourceList, 함께 묶인 것 Bundled)",
     "Ephemeral": "Cache(캐시 낱말은 하나). IANA 임시 포트만 _keepTerms",
     "Actor": "뜻 이름으로(전투원 Combatant · 턴 참가자 Participant · 행위자 Instigator · 대상 Subject, NamingCpp.md 객체 줄 — 엔진 객체는 GameObject)"
   },
@@ -44,8 +44,6 @@
     "rcWork",
     "FireAndForget",
     "ShutdownNotice",
-    "RequiredNameFields",
-    "required-name-fields",
     "ThirdPartyNotices",
     "CertificateBundle",
     "BundleID",
@@ -107,7 +105,7 @@
   "_keep": {
     "DummyType": "리플렉션 테스트의 형식 이름 표본(열거형 끝말 kind 규칙의 예외)",
     "LayoutScalarType": "C++ 수 형식(int32 · float32 …)을 가리킨다 — 값의 갈래가 아니라 형식이다(kind 규칙의 예외)",
-    "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `gv_` 규칙과 묶여 있다(사용자 결정 2026-11-27)",
+    "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `gv_` 규칙과 묶여 있다",
     "GlobalVariableType": "전역 변수의 C++ 형식을 가리킨다(kind 규칙의 예외)",
     "PredefinedNameType": "미리 정한 이름 번호표 — 형식 이름 표다(kind 규칙의 예외)",
     "GamepadBatteryType": "XInput XINPUT_BATTERY_TYPE 의 자기 용어(kind 규칙의 예외)",
@@ -156,8 +154,8 @@
     "AssetManager": "SubsystemCollection 이 쥐지만 업계 고유명(언리얼 UAssetManager) — suffix 판정의 예외",
     "ISceneFrameSystem": "System 판정의 뿌리 — …System 이 잇는 인터페이스 자신",
     "PlatformFileSystem": "파일 시스템은 업계 용어(언리얼 IPlatformFile, std::filesystem) — 프레임 시스템이 아니다",
-    "_settings": "넷 플레이 프리셋(EditorNetPlayPreset)의 리플렉션 칸 — 직렬화 키 settings 가 사용자 프리셋 파일(Saved/Editor)에 들어 있어 이름을 바꾸면 옛 파일을 못 읽는다(settings 범위 예외, 2026-11-27 nameedit)",
-    "pSortSpecs": "ImGui::TableGetSortSpecs 가 돌려주는 ImGuiTableSortSpecs — 바깥 API 의 낱말(spec 범위 예외, 2026-11-27 nameedit)"
+    "_settings": "넷 플레이 프리셋(EditorNetPlayPreset)의 리플렉션 칸 — 직렬화 키 settings 가 사용자 프리셋 파일(Saved/Editor)에 들어 있어 이름을 바꾸면 옛 파일을 못 읽는다(settings 범위 예외)",
+    "pSortSpecs": "ImGui::TableGetSortSpecs 가 돌려주는 ImGuiTableSortSpecs — 바깥 API 의 낱말(spec 범위 예외)"
   },
   "_words": {
     "_comment": "낱말 표(word 규칙) — 모든 이름(형식 · 함수 · 멤버 · 상수 · 매크로 · 파일 · 폴더)의 모든 낱말(소문자, 숫자 · 한 글자 · 출력 인자 머리 out · inout 은 뺀다)이 a(업계 · 일반 용어) 나 b(게임 · 도메인) 에 있어야 한다. 새 낱말은 언리얼 · 유니티 · Godot 과 대조한 뒤 올린다. 업계 낱말이 따로 있는 조어는 올리지 않는다(지금 이름은 NamingWordsBaseline.json 의 word, 개명은 이름 전수 대조 목록).",
@@ -7932,7 +7930,7 @@
         "Source/Programs/ReflectionParser/Config"
       ],
       "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
-      "_comment": "RHI 리소스 · 상태 전이를 다루는 개발 도구(렌더 진단 · GPU 메모리 스냅숏 · 렌더 디버거)와 clang `-resource-dir` 인자를 읽는 리플렉션 파서 설정은 업계 용어 그대로 쓴다(2026-11-27 nameedit)"
+      "_comment": "RHI 리소스 · 상태 전이를 다루는 개발 도구(렌더 진단 · GPU 메모리 스냅숏 · 렌더 디버거)와 clang `-resource-dir` 인자를 읽는 리플렉션 파서 설정은 업계 용어 그대로 쓴다"
     },
     "resources": {
       "paths": [
@@ -7947,7 +7945,7 @@
         "Source/Programs/ReflectionParser/Config"
       ],
       "hint": "GPU · RHI 자원(언리얼 FRenderResource)과 게임의 자원(RTS 자원)만 — 콘텐츠는 Asset, 콘텐츠 트리 · 주소 · 입출력 층은 Content",
-      "_comment": "RHI 리소스 · 상태 전이를 다루는 개발 도구(렌더 진단 · GPU 메모리 스냅숏 · 렌더 디버거)와 clang `-resource-dir` 인자를 읽는 리플렉션 파서 설정은 업계 용어 그대로 쓴다(2026-11-27 nameedit)"
+      "_comment": "RHI 리소스 · 상태 전이를 다루는 개발 도구(렌더 진단 · GPU 메모리 스냅숏 · 렌더 디버거)와 clang `-resource-dir` 인자를 읽는 리플렉션 파서 설정은 업계 용어 그대로 쓴다"
     },
     "setting": {
       "exceptPaths": [
@@ -7979,7 +7977,7 @@
         "NoSavedSettings",
         "validateSettings"
       ],
-      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapSourceList::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다(2026-11-27 nameedit)"
+      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapSourceList::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다"
     },
     "settings": {
       "exceptPaths": [
@@ -8011,7 +8009,7 @@
         "NoSavedSettings",
         "validateSettings"
       ],
-      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapSourceList::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다(2026-11-27 nameedit)"
+      "_comment": "에디터에서 막는 것은 에디터 사용자 환경(Preferences) · 도구 선택(Options)을 settings 로 부르는 것이다. 엔진 · 게임 설정 형식(SceneSettings · PhysicsSettings — 언리얼 UDeveloperSettings · 유니티 PhysicsSettings 자리)과 그것을 담는 이름(camel 꼴 포함), 엔진 API(InputMapSourceList::validateSettings), ImGui NoSavedSettings 는 합성어로 받는다"
     },
     "stamp": {
       "paths": [
@@ -8028,7 +8026,7 @@
         "Source/DevTools/Automation/Watches/EnvironmentWatches.cpp"
       ],
       "hint": "칠하기 Stamp(Environment/Surface) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch",
-      "_comment": "표면 칠하기 Stamp 수를 읽는 감시 값(Surface.DeformStamps)은 엔진 Environment/Surface 의 낱말을 그대로 쓴다(2026-11-27 nameedit)"
+      "_comment": "표면 칠하기 Stamp 수를 읽는 감시 값(Surface.DeformStamps)은 엔진 Environment/Surface 의 낱말을 그대로 쓴다"
     },
     "stamped": {
       "paths": [
@@ -8049,7 +8047,7 @@
         "Scripts",
         ".claude"
       ],
-      "hint": "층 순번 표는 layer(Bazel layering_check, 2026-11-27 N8b) — 게임 등급 · D3D12 TIER 같은 단계 뜻은 Source 에서 쓴다"
+      "hint": "층 순번 표는 layer(Bazel layering_check) — 게임 등급 · D3D12 TIER 같은 단계 뜻은 Source 에서 쓴다"
     },
     "tiers": {
       "exceptPaths": [
@@ -8057,7 +8055,7 @@
         "Scripts",
         ".claude"
       ],
-      "hint": "층 순번 표는 layer(Bazel layering_check, 2026-11-27 N8b) — 게임 등급 · D3D12 TIER 같은 단계 뜻은 Source 에서 쓴다"
+      "hint": "층 순번 표는 layer(Bazel layering_check) — 게임 등급 · D3D12 TIER 같은 단계 뜻은 Source 에서 쓴다"
     },
     "stub": {
       "exceptPaths": [
@@ -8065,7 +8063,7 @@
         "Scripts",
         ".claude"
       ],
-      "hint": "위 층 헤더 자리의 #error 껍데기는 guard(2026-11-27 N8b) — 테스트 대역은 Fake · Mock, 델리게이트 썽크는 Source 에서 쓴다"
+      "hint": "위 층 헤더 자리의 #error 껍데기는 guard — 테스트 대역은 Fake · Mock, 델리게이트 썽크는 Source 에서 쓴다"
     },
     "stubs": {
       "exceptPaths": [
@@ -8073,7 +8071,7 @@
         "Scripts",
         ".claude"
       ],
-      "hint": "위 층 헤더 자리의 #error 껍데기는 guard(2026-11-27 N8b) — 테스트 대역은 Fake · Mock, 델리게이트 썽크는 Source 에서 쓴다"
+      "hint": "위 층 헤더 자리의 #error 껍데기는 guard — 테스트 대역은 Fake · Mock, 델리게이트 썽크는 Source 에서 쓴다"
     }
   },
   "_externalPatterns": [

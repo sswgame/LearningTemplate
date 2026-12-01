@@ -53,7 +53,7 @@
         // 2. Test & Quality Tasks
         // ==========================================
         {
-            "label": "Lint: PreCommit",
+            "label": "Lint: Staged",
             "type": "shell",
             "command": "py -3 -m Scripts lint"
         },
