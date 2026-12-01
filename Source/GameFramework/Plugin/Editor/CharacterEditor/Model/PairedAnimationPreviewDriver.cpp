@@ -149,7 +149,7 @@ namespace sw::editor
             inoutStatus = string( status.view() );
             return;
         }
-        slot._clipSeconds = pClip->getDuration();
+        slot._clipSeconds = pClip->getPlayLength();
     }
 
     void PairedAnimationPreviewDriver::poseRoleObject( SkeletalAnimatorComponent& animator, const PairedAnimationEditModel& model, uint32 roleIndex ) const

@@ -327,7 +327,7 @@ namespace sw
     {
         if ( retargeter.isInitialized() == false || sampleRate <= 0.0f )
             return false;
-        const float32 duration    = sourceClip.getDuration();
+        const float32 duration    = sourceClip.getPlayLength();
         const uint32  sampleCount = MathUtil::max( 2u, static_cast<uint32>( MathUtil::ceil( duration * sampleRate ) ) + 1u );
 
         AnimationRawClip raw;
@@ -412,7 +412,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PoseRetargeter.RetargetBakeCouldNot2", "Retarget bake: '%#' could not be baked to '%#'", sourceClipPath, outClipPath );
             return false;
         }
-        SW_LOG_INFO_ID( "PoseRetargeter.RetargetBakeTracks", "Retarget bake: '%#' -> '%#' (%# tracks, %# s)", sourceClipPath, outClipPath, baked.getTrackCount(), baked.getDuration() );
+        SW_LOG_INFO_ID( "PoseRetargeter.RetargetBakeTracks", "Retarget bake: '%#' -> '%#' (%# tracks, %# s)", sourceClipPath, outClipPath, baked.getTrackCount(), baked.getDuration().toSeconds() );
         return true;
     }
 

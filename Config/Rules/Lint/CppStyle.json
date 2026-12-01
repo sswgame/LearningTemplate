@@ -4,7 +4,7 @@
     "_durationFloatNames": ["delta", "elapsed", "remaining", "timer", "pending", "accum", "frame", "step", "phase", "total", "gameSeconds", "cost", "since", "until", "current",
                             "^_?seconds$", "^(?:from|to)Seconds$", "date", "^exp",
                             "rebase", "^milliseconds$", "^kGraphMaxMilliseconds$", "^kMax(?:Latency|Jitter)Milliseconds$", "^kBlockSeconds$", "^clipSeconds$",
-                            "^kSmoothingReferenceSeconds$", "^kFinishTimedWaitSeconds$", "^kIntervalSeconds$", "^interval$", "^tickInterval$", "^tickSeconds$", "^emitSeconds$"],
+                            "^kSmoothingReferenceSeconds$", "^kFinishTimedWaitSeconds$", "^kIntervalSeconds$", "^emitSeconds$"],
     "_durationFloat": {},
     "_stateMutator": {
         "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp|CapState": "규칙 10 전 코드 — 단면 메움 단계(묶기 · 고리 · 표시 · 다시 짓기)가 CapState 를 차례로 바꾼다. CapState 의 멤버로 옮길 때 지운다",

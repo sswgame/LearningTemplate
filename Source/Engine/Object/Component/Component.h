@@ -156,7 +156,7 @@ namespace sw
     struct SubTickInfo
     {
         uint32                      _subTickID;
-        float32                     _interval; ///< 주기(초). 0 이면 매 프레임
+        Duration                    _interval; ///< 주기. 0 이면 매 프레임
         TickGroup                   _group;
         TickPhase                   _phase;
         uint8                       _priority;
@@ -166,7 +166,7 @@ namespace sw
 
         SubTickInfo()
             : _subTickID{ 0 }
-            , _interval{ 0.0f }
+            , _interval{}
             , _group{ TickGroup::DuringPhysics }
             , _phase{ TickPhase::Normal }
             , _priority{ 0 }
@@ -627,7 +627,7 @@ namespace sw
         /** @brief 주 틱의 그룹(`kTickGroup`)입니다. 붙을 때 정해지고 바뀌지 않습니다. */
         TickGroup getTickGroup() const { return static_cast<TickGroup>( _tickGroup ); }
         /** @brief 주 틱의 주기(`kTickInterval`)입니다. 붙을 때 정해지고 바뀌지 않습니다. */
-        float32 getTickInterval() const { return _tickInterval; }
+        Duration getTickInterval() const { return _tickInterval; }
         /** @brief 주 틱에 참여하면 true 입니다. */
         bool canEverTick() const { return _bCanEverTick == SW_TRUE; }
         /** @brief 틱에 참여할 일이 있으면 true 입니다. 주 틱이 켜졌거나 서브틱이 하나라도 등록되어 있을 때이며, 소유 오브젝트의 틱 항목을 다시 만들지 정하는 기준입니다. */
@@ -727,7 +727,7 @@ namespace sw
          */
         SW_TRANSIENT uint32 _poolEntrySlot;
         SW_TRANSIENT vector<SubTickInfo> _listSubTick;  ///< 등록된 보조 서브틱 목록
-        SW_TRANSIENT float32             _tickInterval; ///< 주 틱의 주기(초)다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
+        SW_TRANSIENT Duration            _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
     };
 } // namespace sw
 

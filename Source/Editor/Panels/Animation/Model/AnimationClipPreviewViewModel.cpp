@@ -140,7 +140,7 @@ namespace sw::editor
             _status = string( statusBuilder.view() );
             return;
         }
-        _clipSeconds = pClip->getDuration();
+        _clipSeconds = pClip->getPlayLength();
         _status      = "Playing";
         SW_LOG_INFO_ID( "AnimationClipPreviewPanel.ClipPreviewPlaying", "Clip Preview playing '%#' on '%#'", _playedClipPath, _activePrefabPath );
     }
@@ -151,7 +151,7 @@ namespace sw::editor
         const AnimationClip* const             pClip     = pAnimator != nullptr ? findOpenClip( *pAnimator, clipPath ) : nullptr;
         if ( pClip == nullptr )
             return false;
-        outInfo._durationSeconds = pClip->getDuration();
+        outInfo._durationSeconds = pClip->getPlayLength();
         outInfo._trackCount      = static_cast<uint32>( pClip->getTrackCount() );
         outInfo._curveCount      = static_cast<uint32>( pClip->getCurves().size() );
         outInfo._defaultLoopMode = pClip->getDefaultLoopMode();

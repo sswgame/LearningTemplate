@@ -36,7 +36,7 @@ namespace sw::editor
          * @brief @p frameSeconds 를 모으고 이번 프레임에 돌릴 스텝 수를 돌려줍니다. 상한 안에서 남는 몫은 다음 프레임으로 넘깁니다.
          * @param tickInterval 양수입니다(`NetSimHarness::initialize` 가 거른다).
          */
-        uint32 consume( float64 frameSeconds, float64 tickInterval, uint32 maxSteps );
+        uint32 consume( float64 frameSeconds, Duration tickInterval, uint32 maxSteps );
         void   reset() { _accumulatedSeconds = 0.0; }
 
         float64 getAccumulatedSeconds() const { return _accumulatedSeconds; }

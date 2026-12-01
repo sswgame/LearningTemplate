@@ -109,7 +109,7 @@ namespace sw
         const float32    probeSpan  = 0.5f / MathUtil::max( rawClip._sampleRate, 1.0f );
         for ( uint32 probeIndex = 0; probeIndex < probeCount; ++probeIndex )
         {
-            const float32 time = MathUtil::min( static_cast<float32>( probeIndex ) * probeSpan, rawClip.getDuration() );
+            const float32 time = MathUtil::min( static_cast<float32>( probeIndex ) * probeSpan, rawClip.getDuration().toSecondsFloat32() );
             rawClip.sample( time, rawPose );
             if ( codec.sample( pAligned, byteCount, time, codecPose, nullptr ) == false )
                 return MathUtil::kMaxFloat;

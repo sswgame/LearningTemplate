@@ -141,7 +141,7 @@ namespace sw
 
     float32 AnimationCrowdBucket::computeTime( float64 clock ) const
     {
-        const float64 duration = static_cast<float64>( _clip->getDuration() );
+        const float64 duration = static_cast<float64>( _clip->getPlayLength() );
         if ( duration <= 0.0 )
             return 0.0f;
         return static_cast<float32>( AnimationCrowdInternal::wrap( clock * static_cast<float64>( _key._playRate ) + static_cast<float64>( _key._variation ) * _variationSpan,
@@ -150,7 +150,7 @@ namespace sw
 
     float32 AnimationCrowdBucket::computeNextTime( float64 clock ) const
     {
-        const float64 duration = _nextClip != nullptr ? static_cast<float64>( _nextClip->getDuration() ) : 0.0;
+        const float64 duration = _nextClip != nullptr ? static_cast<float64>( _nextClip->getPlayLength() ) : 0.0;
         if ( duration <= 0.0 )
             return 0.0f;
         const float64 elapsed = ( clock - _blendStartClock ) * static_cast<float64>( _key._playRate );
@@ -205,7 +205,7 @@ namespace sw
     uint32 AnimationCrowd::selectVariation( const AnimationSharedPoseRequest& request, const AnimationClip& clip ) const
     {
         // 묶음 v 의 시각 = 시계 × 속도 + v × (길이 / 칸 수). 유닛 시각과의 차이를 칸 폭으로 나눠 반올림하면 가장 가까운 칸이다.
-        const float32 duration       = clip.getDuration();
+        const float32 duration       = clip.getPlayLength();
         const uint32  variationCount = MathUtil::max( _settings._variationsPerClip, 1u );
         const float64 span           = static_cast<float64>( duration ) / static_cast<float64>( variationCount );
         const float64 offset         = AnimationCrowdInternal::wrap( static_cast<float64>( request._time ) - _clock * static_cast<float64>( request._playRate ),
@@ -217,7 +217,7 @@ namespace sw
                                                       const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const AnimationClip>& clip )
     {
         const bool bInvalidBucketRequest = request._pClip == nullptr || skeleton == nullptr || sourceMesh == nullptr || clip == nullptr || clip.get() != request._pClip ||
-                                           clip->getDuration() <= 0.0f;
+                                           clip->getPlayLength() <= 0.0f;
         if ( bInvalidBucketRequest )
             return nullptr;
         AnimationCrowdBucketKey key{};
@@ -240,8 +240,8 @@ namespace sw
                                                            const shared_ptr<const AnimationClip>& nextClip )
     {
         const bool bMissingInput        = request._pClip == nullptr || request._pNextClip == nullptr || skeleton == nullptr || sourceMesh == nullptr || clip == nullptr || nextClip == nullptr;
-        const bool bInvalidBlendRequest = bMissingInput || clip.get() != request._pClip || nextClip.get() != request._pNextClip || clip->getDuration() <= 0.0f ||
-                                          nextClip->getDuration() <= 0.0f;
+        const bool bInvalidBlendRequest = bMissingInput || clip.get() != request._pClip || nextClip.get() != request._pNextClip || clip->getPlayLength() <= 0.0f ||
+                                          nextClip->getPlayLength() <= 0.0f;
         if ( bInvalidBlendRequest )
             return nullptr;
         AnimationCrowdBucketKey key{};
@@ -318,7 +318,7 @@ namespace sw
             return found->second;
         // 묶음은 원본 메시를 그린다 — 결과는 묶음의 스킨 칸 하나라 사본이 필요 없다(AnimationSkinSlot).
         unique_ptr<AnimationCrowdBucket> bucket = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh );
-        bucket->_variationSpan                  = static_cast<float64>( clip->getDuration() ) / static_cast<float64>( MathUtil::max( _settings._variationsPerClip, 1u ) );
+        bucket->_variationSpan                  = static_cast<float64>( clip->getPlayLength() ) / static_cast<float64>( MathUtil::max( _settings._variationsPerClip, 1u ) );
         bucket->_idleStartTime                  = _clock;
         AnimationCrowdBucket* pBucket           = bucket.get();
         _listBucket.push_back( std::move( bucket ) );

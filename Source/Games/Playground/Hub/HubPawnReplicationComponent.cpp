@@ -161,7 +161,7 @@ namespace sw
         if ( _role == GameNetRole::None )
             startRole( *pLink, *pHub );
         // 명령마다 바닥을 그 명령의 틱 자세에 둔다 — 프레임이 끝나면 물리 바디를 되돌린다.
-        TickedFloorStep floorStep{ manager, getTickSeconds() };
+        TickedFloorStep floorStep{ manager, getTickDeltaTime() };
         _pFloorStep = &floorStep;
         if ( _role == GameNetRole::Server )
             runServerFrame( manager, *pHub, *pLink, seconds );
@@ -180,14 +180,14 @@ namespace sw
         const optional<uint32> stride = NetClock::computeStride( _tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickSeconds(), NetClock::kTickStep );
+            SW_LOG_ERROR_ID( "Hub.PawnTickIntervalNotMultiple", "[Hub] pawn replication tick interval %# s is not a multiple of the server tick (%# s) - pawns stay local", getTickDeltaTime(), NetClock::kTickStep );
             return;
         }
         _stride = *stride;
         PredictionSmootherSettings smoothing;
         smoothing._halfLifeSeconds = _smoothingHalfLifeSeconds;
         smoothing._snapDistance    = _smoothingSnapDistance;
-        if ( _listMount.size() > kMaxMount || _listFloor.size() > kMaxFloor || _predictedPawn.initialize( getTickSeconds(), smoothing ) == false )
+        if ( _listMount.size() > kMaxMount || _listFloor.size() > kMaxFloor || _predictedPawn.initialize( _tickIntervalSeconds, smoothing ) == false )
         {
             SW_LOG_ERROR_ID( "Hub.PawnReplicationSettings", "[Hub] pawn replication settings are not usable (%# mounts of at most %#, smoothing half life %# s, snap %# m) - pawns stay local",
                              static_cast<uint32>( _listMount.size() ), kMaxMount, _smoothingHalfLifeSeconds.toSecondsFloat32(), _smoothingSnapDistance );
@@ -222,7 +222,7 @@ namespace sw
         CharacterControllerComponent* pController = pLocal != nullptr ? pLocal->getComponent<CharacterControllerComponent>() : nullptr;
         if ( pController != nullptr )
             _localBodySuspension = pController->suspend();
-        SW_LOG_INFO_ID( "Hub.PawnReplicationStarted", "[Hub] a server-authoritative pawn stands for each connected account (%# Hz)", static_cast<int32>( MathUtil::round( 1.0f / getTickSeconds() ) ) );
+        SW_LOG_INFO_ID( "Hub.PawnReplicationStarted", "[Hub] a server-authoritative pawn stands for each connected account (%# Hz)", static_cast<int32>( MathUtil::round( 1.0f / getTickDeltaTime() ) ) );
     }
 
     void HubPawnReplicationComponent::stopRole( GameObjectManager& manager )
@@ -399,7 +399,7 @@ namespace sw
             if ( pRemote != nullptr )
                 pRemote->receiveIntent( inputTick, bOwnPawn ? input._intent : input._intent.makeLookOnly() );                                        // 상호작용(타기 · 내리기)은 이 의도로 서버의 폰이 한다
             state = simulateTick( manager, hub, *pObject, state, input, pawn._avatarID, CharacterMotionPass::Live, std::move( previousFloorTick ) ); // 바닥은 앞 명령의 바닥 틱에서 싣는다
-            if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ getTickSeconds() }, state._mountNumber != 0 ) == HubActionResult::Ok )
+            if ( hub.findServer()->moveAvatar( pawn._avatarID, Internal::getPosition( state ), StepSeconds{ getTickDeltaTime() }, state._mountNumber != 0 ) == HubActionResult::Ok )
                 pawn._acceptedPosition = Internal::getPosition( state );
             else
             {
@@ -537,7 +537,7 @@ namespace sw
         _predictedPawn.resetPrediction();
         _previousPosition = AbsolutePosition{ manager.getWorldOrigin().toAbsolute( pController->getMotionState()._position ) };
         _localAvatarID    = avatarID; // 입력 틱은 이어 센다 — 줄이면 서버의 입력 창이 낡은 틱으로 본다
-        SW_LOG_INFO_ID( "Hub.PawnPredicted", "[Hub] this client predicts the pawn of avatar %# (%# Hz)", avatarID, static_cast<int32>( MathUtil::round( 1.0f / getTickSeconds() ) ) );
+        SW_LOG_INFO_ID( "Hub.PawnPredicted", "[Hub] this client predicts the pawn of avatar %# (%# Hz)", avatarID, static_cast<int32>( MathUtil::round( 1.0f / getTickDeltaTime() ) ) );
         return true;
     }
 
@@ -644,7 +644,7 @@ namespace sw
             GameObject*                pFloorObject = _bFloorTickKnown == SW_TRUE ? manager.resolveGameObject( floor ) : nullptr;
             InterpToMovementComponent* pFloor       = pFloorObject != nullptr ? pFloorObject->getComponent<InterpToMovementComponent>() : nullptr;
             if ( pFloor != nullptr )
-                pFloor->applySeconds( computeDisplayFloorTick() * static_cast<float64>( getTickSeconds() ) ); // 위에 선 자기 폰과 같은 시각에 그린다
+                pFloor->applySeconds( computeDisplayFloorTick() * static_cast<float64>( getTickDeltaTime() ) ); // 위에 선 자기 폰과 같은 시각에 그린다
         }
         const float32 alpha       = _predictedPawn.computeTickAlpha();
         const float3  previous    = manager.getWorldOrigin().toLocal( _previousPosition ); // 틱 사이에 원점이 옮겨져도 지금 씬의 자리다
@@ -760,7 +760,7 @@ namespace sw
         {
             const MountMovementComponent* const pMount = findMount( manager, state._mountNumber );
             if ( pMount != nullptr )
-                next._ride = pMount->simulate( local._ride, intent, getTickSeconds() );
+                next._ride = pMount->simulate( local._ride, intent, getTickDeltaTime() );
             next                 = toAbsoluteState( origin, next );
             next._ride._position = hub.getRules().clampInside( AbsolutePosition{ next._ride._position } )._value;
             if ( floorTick.has_value() && _pFloorStep != nullptr )
@@ -769,7 +769,7 @@ namespace sw
         }
         CharacterMovementComponent* const pMovement = pawnObject.getComponent<CharacterMovementComponent>();
         if ( pMovement != nullptr )
-            next._walk = pMovement->simulate( local._walk, intent, getTickSeconds(), pass );
+            next._walk = pMovement->simulate( local._walk, intent, getTickDeltaTime(), pass );
         next                         = toAbsoluteState( origin, next );
         next._walk._motion._position = hub.getRules().clampInside( AbsolutePosition{ next._walk._motion._position } )._value;
         if ( floorTick.has_value() && _pFloorStep != nullptr )
@@ -810,7 +810,7 @@ namespace sw
             return false;
         const GameObject*                pObject = manager.resolveGameObject( _listFloor[floorNumber - 1u] );
         const InterpToMovementComponent* pFloor  = pObject != nullptr ? pObject->getComponent<InterpToMovementComponent>() : nullptr;
-        return pFloor != nullptr && pFloor->computePose( tick * static_cast<float64>( getTickSeconds() ), outPosition, outRotation );
+        return pFloor != nullptr && pFloor->computePose( tick * static_cast<float64>( getTickDeltaTime() ), outPosition, outRotation );
     }
 
     void HubPawnReplicationComponent::updateFloorSlip( GameObjectManager& manager, const GameObject& pawnObject, bool bWalking )

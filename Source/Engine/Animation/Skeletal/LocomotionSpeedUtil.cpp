@@ -25,7 +25,7 @@ namespace sw
                              rightFoot.c_str() );
             return 0.0f;
         }
-        const float32 duration             = clip.getDuration();
+        const float32 duration             = clip.getPlayLength();
         const bool    bInvalidFootSampling = sampleCount < 2 || duration <= 0.0f;
         if ( bInvalidFootSampling )
             return 0.0f;

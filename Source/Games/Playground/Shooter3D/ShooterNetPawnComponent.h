@@ -311,7 +311,7 @@ namespace sw
         /** @brief 판을 두는 자리입니다 — 연결이 조종하거나, 아무도 없는 서버의 씬 몸이다. */
         bool isPlaying( const ServerPawn& pawn ) const;
         /** @brief 고정 틱 길이를 float 초로 읽습니다 — 이동 시뮬레이션 · 예측 · 바닥 시각은 float 걸음을 받는다. */
-        float32           getTickSeconds() const { return _tickIntervalSeconds.toSecondsFloat32(); }
+        float32           getTickDeltaTime() const { return _tickIntervalSeconds.toSecondsFloat32(); }
         uint32            makePawnNetObjectID( const ServerPawn& pawn ) const { return kPawnNetObjectID + static_cast<uint32>( &pawn - _listServerPawn.data() ); }
         const ServerPawn* findServerPawn( GameObjectHandle object ) const;
         // 클라이언트

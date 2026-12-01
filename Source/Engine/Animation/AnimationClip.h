@@ -77,15 +77,15 @@ namespace sw
 
         AnimationClip();
 
-        /** @brief (IAnimationPlayable) 길이(초)를 반환합니다. */
-        float32 getPlayLength() const override { return _duration; }
+        /** @brief (IAnimationPlayable) 길이(초)를 반환합니다. 재생 위치 계산이 float 초로 견준다. */
+        float32 getPlayLength() const override { return _duration.toSecondsFloat32(); }
         /** @brief (IAnimationPlayable) 데이터가 정한 반복 방식입니다. */
         LoopMode getDefaultLoopMode() const override { return _loopMode; }
         /** @brief (IAnimationPlayable) 알림 트랙입니다. */
         const AnimationNotifyTrack* findNotifyTrack() const override { return _notifyTrack.isEmpty() ? nullptr : &_notifyTrack; }
 
         const hashed_string&         getName() const { return _name; }
-        float32                      getDuration() const { return _duration; }
+        Duration                     getDuration() const { return _duration; }
         uint32                       getTrackCount() const { return static_cast<uint32>( _listTrackName.size() ); }
         const vector<hashed_string>& getTrackNames() const { return _listTrackName; }
         AnimationCodecID             getCodecID() const { return _codecID; }
@@ -177,7 +177,7 @@ namespace sw
         size_t                      _codecByteCount;
         AnimationNotifyTrack        _notifyTrack;
         vector<AnimationClipCurve>  _listCurve;
-        float32                     _duration;
+        Duration                    _duration;
         int32                       _rootMotionTrack;
         AnimationCodecID            _codecID;
         LoopMode                    _loopMode;

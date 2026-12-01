@@ -45,17 +45,19 @@ namespace sw
             return ( static_cast<float64>( slot ) + kSlotCenter ) / static_cast<float64>( kPhaseCount );
         }
 
-        /** @brief 주기 @p interval 초인 틱이 이번 프레임에 돌 차례인지, 돌면 얼마만큼인지 셉니다. 주기가 0 이면 늘 한 번(프레임 델타)입니다. */
-        static TickTurn compute( float32 interval, uint64 tickKey, const TickFrameTime& time )
+        /** @brief 주기 @p interval 인 틱이 이번 프레임에 돌 차례인지, 돌면 얼마만큼인지 셉니다. 주기가 0 이면 늘 한 번(프레임 델타)입니다. */
+        static TickTurn compute( Duration interval, uint64 tickKey, const TickFrameTime& time )
         {
-            if ( interval <= 0.0f )
+            if ( interval <= Duration::zero() )
                 return TickTurn{ time._deltaTime, 1 };
-            const float64 period      = static_cast<float64>( interval );
-            const float64 phase       = computePhase( tickKey );
-            const float64 startIndex  = MathUtil::floor( time._startSeconds / period + phase );
-            const float64 endIndex    = MathUtil::floor( time._endSeconds / period + phase );
-            const uint32  filledCount = endIndex > startIndex ? static_cast<uint32>( endIndex - startIndex ) : 0u;
-            return TickTurn{ interval * static_cast<float32>( filledCount ), filledCount };
+            // 씬 시간은 float 델타의 누적이라 주기도 float32 초로 견준다(고정 스텝 델타와 같은 값이어야 프레임마다 한 번씩 찬다).
+            const float32 intervalSeconds = interval.toSecondsFloat32();
+            const float64 period          = static_cast<float64>( intervalSeconds );
+            const float64 phase           = computePhase( tickKey );
+            const float64 startIndex      = MathUtil::floor( time._startSeconds / period + phase );
+            const float64 endIndex        = MathUtil::floor( time._endSeconds / period + phase );
+            const uint32  filledCount     = endIndex > startIndex ? static_cast<uint32>( endIndex - startIndex ) : 0u;
+            return TickTurn{ intervalSeconds * static_cast<float32>( filledCount ), filledCount };
         }
 
         /** @brief 길이 @p length 를 주기 @p interval 의 횟수로 바꿉니다. 반올림하며 최소 @p minCount 입니다(주기로 세는 지연 · 간격). 주기는 0 보다 길어야 한다. */
@@ -75,7 +77,7 @@ namespace sw
     {
         TickFrameTime _time{};
         uint32        _subTickID{ 0 };
-        float32       _interval{ 0.0f }; ///< 주기(초). 0 이면 매 프레임
+        Duration      _interval{}; ///< 주기. 0 이면 매 프레임
 
         /** @brief 컴포넌트 @p componentID 의 이번 프레임 차례입니다(`TickTurn::compute`). */
         TickTurn computeTurn( uint64 componentID ) const { return TickTurn::compute( _interval, componentID + _subTickID, _time ); }
