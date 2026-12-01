@@ -50,8 +50,8 @@ namespace sw::editor
         /** @brief 스프라이트 클립 편집 UI를 그립니다. */
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 포커스한 이미지가 아니라 곁 클립 파일(`SpriteClipViewModel::computeClipPath`)에 쓴다. */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        /** @brief 포커스한 이미지가 아니라 곁 클립 파일(`SpriteClipViewModel::computeClipPath`)에 쓴다. 이미지로 연 클립의 저장은 다른 이름 저장이다. */
+        string getSaveAssetPath() const override { return SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ); }
         /** @brief 아틀라스 이미지를 해제합니다. */
         void shutdown() override;
         /** @brief 문서를 읽었습니다(감시 값이 읽지 않은 창을 거른다). */
@@ -589,19 +589,9 @@ namespace sw::editor
 
     bool SpriteClipPanel::saveDocument( AssetWriter& writer )
     {
-        // 포커스한 이미지로 연 클립은 이미지 옆의 새 클립 파일로 저장하고 그 파일을 연다 - 이미지를 덮어쓰면 안 된다.
-        // 이미지 옆에 이미 클립이 있으면 덮지 않는다. 이미지로 연 클립은 빈 새 클립이라 그 파일의 프레임 · 애니메이션을 지운다.
-        const string clipPath = SpriteClipViewModel::computeClipPath( getLoadedAssetPath() );
-        if ( validateSaveAsTarget( clipPath ) == false || _model.saveDocument( writer, clipPath ) == false )
-            return false;
-        if ( clipPath != getLoadedAssetPath() )
-            requestOpenDocument( clipPath );
-        return true;
-    }
-
-    void SpriteClipPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
-    {
-        appendFileToSave( SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ), outListPath );
+        // 포커스한 이미지로 연 클립은 이미지 옆의 새 클립 파일로 저장한다 - 이미지를 덮어쓰면 안 된다. 이미지 옆에 이미 클립이 있으면 기반이 거절하고(빈 새 클립이 그 파일을 지운다),
+        // 쓰고 나면 그 파일이 열린 문서다(`getSaveAssetPath`).
+        return _model.saveDocument( writer, getSaveAssetPath() );
     }
 
     string SpriteClipPanel::captureDocumentText() const
