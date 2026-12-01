@@ -284,7 +284,7 @@ namespace sw
         _mapAccountToHistory.clear();
     }
 
-    ChatSpamResult ChatSpamGuard::check( AccountID accountID, string_view text, UnixMilliseconds now, int64& outRetryAfterMs )
+    ChatSpamResult ChatSpamGuard::check( AccountID accountID, string_view text, UnixMilliseconds now, Duration& outRetryAfter )
     {
         const uint64   hash         = _normalizer.computeTextHash( text );
         History&       history      = _mapAccountToHistory[accountID];
@@ -297,16 +297,16 @@ namespace sw
         }
         if ( repeatCount >= _settings._maxRepeatCount )
         {
-            outRetryAfterMs = _settings._repeatWindowMs;
+            outRetryAfter = repeatWindow;
             return ChatSpamResult::Repeated;
         }
-        if ( _bucketMap.tryConsume( accountID, now, outRetryAfterMs ) == false )
+        if ( _bucketMap.tryConsume( accountID, now, outRetryAfter ) == false )
             return ChatSpamResult::RateLimited;
         SentText sent;
         sent._hash = hash;
         sent._time = now;
         history.push( sent );
-        outRetryAfterMs = 0;
+        outRetryAfter = Duration::zero();
         return ChatSpamResult::Allowed;
     }
 } // namespace sw

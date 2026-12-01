@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Path/AbsolutePath.h"
@@ -51,8 +52,8 @@ namespace sw::editor
         static constexpr int32 kSourceCount = 2;
         /** @brief 채널에서 한 번에 묻는 틱 수의 상한입니다 — 서버 이력 용량보다 크면 가진 만큼만 온다. */
         static constexpr uint32 kMaxRequestedTicks = 65536;
-        /** @brief 채널 연결 · 답을 기다리는 시한(밀리초)입니다. 이력이 길면 답이 크다. */
-        static constexpr int32 kChannelTimeoutMilliseconds = 5000;
+        /** @brief 채널 연결 · 답을 기다리는 시한입니다. 이력이 길면 답이 크다. */
+        static constexpr Duration kChannelTimeout = Duration::fromMilliseconds( 5000 );
 
         EditorStateHashCompare();
 

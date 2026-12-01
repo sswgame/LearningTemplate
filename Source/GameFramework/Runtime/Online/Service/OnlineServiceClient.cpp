@@ -21,6 +21,7 @@ namespace sw
         {
             static constexpr Duration kFirstBackoff    = Duration::fromMilliseconds( 250 );
             static constexpr Duration kFirstRetryDelay = Duration::fromMilliseconds( 100 ); ///< 요청 재시도의 첫 대기 상한(첫 재시도는 [0, 100] ms)이다
+            static constexpr Duration kHelloTimeout    = Duration::fromSeconds( 10 );
         };
     } // namespace
 } // namespace sw
@@ -227,7 +228,7 @@ namespace sw
             call._options._traceID = LogContext::getCurrent()._traceID; // Hello 전에 모았다 보내도 부른 쪽의 추적 id 로
         call._onResponse       = onResponse;
         call._requestID        = _requestIDAllocator.allocate();
-        call._deadlineMs       = _nowMs + static_cast<int64>( options._timeoutSeconds * constant::time::kMillisecondsPerSecond );
+        call._deadlineMs       = _nowMs + options._timeout;
         call._method           = method;
         call._kind             = options._kind;
         const uint64 requestID = call._requestID;
@@ -376,20 +377,19 @@ namespace sw
         ByteOrderCodec::appendUint64( helloBytes, _schemaHash );
         helloBytes.insert( helloBytes.end(), rest.getBytes().begin(), rest.getBytes().begin() + rest.getByteCount() );
         NetRequestOptions options;
-        options._timeoutSeconds = 10.0;
+        options._timeout = OnlineServiceClientInternal::kHelloTimeout;
         (void)_pRequestClient->sendRequest( _connection, OnlineHostMethod::kHello, helloBytes.data(), static_cast<int32>( helloBytes.size() ), options,
                                             SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onHelloResponse, this ) );
     }
 
     void OnlineServiceClient::sendQueuedCall( QueuedCall&& call )
     {
-        const int64       remainingMs = MathUtil::max<int64>( 1, ( call._deadlineMs - _nowMs ).toMilliseconds() );
-        NetRequestOptions options     = call._options;
-        options._timeoutSeconds       = static_cast<float64>( remainingMs ) / constant::time::kMillisecondsPerSecond;
-        _pSendingCall                 = &call;
-        const uint64 netRequestID     = _pRequestClient->sendRequest( _connection, call._method, call._bodyBytes.data(), static_cast<int32>( call._bodyBytes.size() ),
-                                                                      options, SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onNetResponse, this ) );
-        _pSendingCall                 = nullptr;
+        NetRequestOptions options = call._options;
+        options._timeout          = MathUtil::max( Duration::fromMilliseconds( 1 ), call._deadlineMs - _nowMs );
+        _pSendingCall             = &call;
+        const uint64 netRequestID = _pRequestClient->sendRequest( _connection, call._method, call._bodyBytes.data(), static_cast<int32>( call._bodyBytes.size() ),
+                                                                  options, SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onNetResponse, this ) );
+        _pSendingCall             = nullptr;
         if ( netRequestID == 0 )
             return;
         PendingCall& pending = _mapPendingCall[netRequestID];

@@ -166,8 +166,8 @@ namespace sw
         /** @brief 설정과 정규화(반복 해시가 쓴다, 금칙어 거르개와 같은 것)를 받습니다. 정규화는 복사해 둔다. */
         void initialize( const ChatSpamConfig& settings, const ChatTextNormalizer& normalizer );
 
-        /** @brief 말하기 하나를 판정합니다. 허락하면 버킷에서 토큰을 꺼내고 반복 기록에 넣습니다. 거절하면 @p outRetryAfterMs 가 기다릴 시간입니다. */
-        ChatSpamResult check( AccountID accountID, string_view text, UnixMilliseconds now, int64& outRetryAfterMs );
+        /** @brief 말하기 하나를 판정합니다. 허락하면 버킷에서 토큰을 꺼내고 반복 기록에 넣습니다. 거절하면 @p outRetryAfter 가 기다릴 시간입니다. */
+        ChatSpamResult check( AccountID accountID, string_view text, UnixMilliseconds now, Duration& outRetryAfter );
         /** @brief 계정이 떠났을 때 반복 기록을 지웁니다. 버킷은 상한에서 저절로 정리됩니다. */
         void remove( AccountID accountID ) { _mapAccountToHistory.erase( accountID ); }
 

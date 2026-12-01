@@ -646,13 +646,13 @@ namespace sw
             return;
         }
         // 도배 제한 — 로그인했으면 계정마다, 아니면 주소마다.
-        int64      retryAfterMs = 0;
-        const bool bAllowed     = connection._accountID != kInvalidAccountID ? _accountBucket.tryConsume( connection._accountID, _nowMs, retryAfterMs )
-                                                                             : _remoteBucket.tryConsume( connection._remoteKey, _nowMs, retryAfterMs );
+        Duration   retryAfter;
+        const bool bAllowed = connection._accountID != kInvalidAccountID ? _accountBucket.tryConsume( connection._accountID, _nowMs, retryAfter )
+                                                                         : _remoteBucket.tryConsume( connection._remoteKey, _nowMs, retryAfter );
         if ( bAllowed == false )
         {
             BitWriter detail;
-            detail.writeVarUint( static_cast<uint64>( retryAfterMs ) );
+            detail.writeVarUint( static_cast<uint64>( retryAfter.toMilliseconds() ) ); // 와이어는 밀리초 정수다
             (void)respondError( context._token, OnlineError::kRateLimited, &detail );
             return;
         }

@@ -513,7 +513,7 @@ namespace sw
                 return LoginResult::AccountLocked;
             }
             if ( SecureUtil::equalsConstantTime( hashResult._arrHash, account._passwordHash.reveal(), LoginConstant::kPasswordHashSize ) == false )
-                return recordFailure( nameKey, account, accountRaw._version, nowMs, outGrant._retryAfterMs );
+                return recordFailure( nameKey, account, accountRaw._version, UnixMilliseconds{ nowMs }, outGrant );
 
             const LoginServiceResult sanction = evaluateSanction( account._accountID, nowMs, outGrant );
             if ( sanction != LoginResult::Ok )
@@ -1332,7 +1332,7 @@ namespace sw
         return readIdentity( connection, account._accountID, outIdentity );
     }
 
-    LoginServiceResult LoginStoreLogic::recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, int64 nowMs, int64& outRetryAfterMs )
+    LoginServiceResult LoginStoreLogic::recordFailure( string_view nameKey, const LoginAccountRecord& readAccount, uint64 accountVersion, UnixMilliseconds now, LoginGrant& outGrant )
     {
         using Internal                  = LoginStoreLogicInternal;
         Internal::AccountRecord current = readAccount;
@@ -1342,9 +1342,10 @@ namespace sw
         const LoginServiceResult counted = ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.RecordFailure", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
             Internal::AccountRecord account = current;
-            if ( account._lockedUntilMs > nowMs )
+            const UnixMilliseconds  lockedUntil{ account._lockedUntilMs };
+            if ( lockedUntil > now )
             {
-                outRetryAfterMs = account._lockedUntilMs - nowMs; // 겹친 시도가 먼저 잠갔다
+                outGrant._retryAfterMs = ( lockedUntil - now ).toMilliseconds(); // 겹친 시도가 먼저 잠갔다
                 return LoginResult::AccountLocked;
             }
             ++account._failedCount;
@@ -1352,8 +1353,8 @@ namespace sw
             if ( account._failedCount >= _settings._maxFailedCount )
             {
                 account._failedCount   = 0;
-                account._lockedUntilMs = nowMs + _settings._lockoutMs;
-                outRetryAfterMs        = _settings._lockoutMs;
+                account._lockedUntilMs = ( now + Duration::fromMilliseconds( _settings._lockoutMs ) ).count();
+                outGrant._retryAfterMs = _settings._lockoutMs;
                 result                 = LoginResult::AccountLocked;
             }
             ServiceTransaction transaction;

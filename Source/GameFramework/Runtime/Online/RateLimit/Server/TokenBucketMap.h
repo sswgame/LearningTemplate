@@ -34,8 +34,8 @@ namespace sw
             _sweepCount.reset();
         }
 
-        /** @brief @p key 의 버킷에서 하나를 씁니다. 없으면 false 와 기다릴 시간입니다(응답 와이어가 밀리초 정수라 여기서 한 번 센다). */
-        [[nodiscard]] bool tryConsume( uint64 key, UnixMilliseconds now, int64& outRetryAfterMs )
+        /** @brief @p key 의 버킷에서 하나를 씁니다. 없으면 false 와 기다릴 시간입니다. */
+        [[nodiscard]] bool tryConsume( uint64 key, UnixMilliseconds now, Duration& outRetryAfter )
         {
             auto bucketIt = _mapKeyToBucket.find( key );
             if ( bucketIt == _mapKeyToBucket.end() )
@@ -48,7 +48,7 @@ namespace sw
             }
             if ( bucketIt->second.tryConsume( now ) )
                 return true;
-            outRetryAfterMs = bucketIt->second.computeWait( now ).toMilliseconds();
+            outRetryAfter = bucketIt->second.computeWait( now );
             return false;
         }
 

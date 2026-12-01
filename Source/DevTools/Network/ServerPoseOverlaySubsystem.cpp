@@ -38,12 +38,12 @@ namespace sw
     {
         struct ServerPoseOverlaySubsystemInternal
         {
-            static constexpr int64   kPollIntervalNanoseconds = 250 * constant::time::kNanosecondsPerSecond / constant::time::kMillisecondsPerSecond; ///< 4 Hz
-            static constexpr int64   kReconnectNanoseconds    = 500 * constant::time::kNanosecondsPerSecond / constant::time::kMillisecondsPerSecond;
-            static constexpr int32   kRequestTimeoutMilli     = 1000;
-            static constexpr float32 kVisibleDistance         = 0.01f; ///< 이보다 가까우면 어긋남으로 치지 않는다(선 · 글을 그리지 않음)
-            static constexpr float32 kGhostHalfExtent         = 0.5f;
-            static constexpr float32 kVisibleAngleDegrees     = 0.5f; ///< 이보다 덜 돌아갔으면 어긋남으로 치지 않는다
+            static constexpr int64    kPollIntervalNanoseconds = 250 * constant::time::kNanosecondsPerSecond / constant::time::kMillisecondsPerSecond; ///< 4 Hz
+            static constexpr int64    kReconnectNanoseconds    = 500 * constant::time::kNanosecondsPerSecond / constant::time::kMillisecondsPerSecond;
+            static constexpr Duration kRequestTimeout          = Duration::fromMilliseconds( 1000 );
+            static constexpr float32  kVisibleDistance         = 0.01f; ///< 이보다 가까우면 어긋남으로 치지 않는다(선 · 글을 그리지 않음)
+            static constexpr float32  kGhostHalfExtent         = 0.5f;
+            static constexpr float32  kVisibleAngleDegrees     = 0.5f; ///< 이보다 덜 돌아갔으면 어긋남으로 치지 않는다
 
             /**
              * @brief @p rest 의 끝에서 `<keyword> v0 v1 …`(숫자 @p count 개) 묶음을 떼어 @p pOutValue 에 씁니다. 묶음이 없으면 false 이고 @p rest 는 그대로입니다.
@@ -275,7 +275,7 @@ namespace sw
     void ServerPoseOverlaySubsystem::schedulePoll()
     {
         // 잠들며 도는 전용 스레드 대신 때가 된 읽기 하나를 태스크로 낸다(언리얼 HTTP 모듈이 틱에서 요청을 내고 완료를 받는 것과 같은 모양).
-        // 읽기는 루프백 요청 하나라 워커를 길어야 요청 시한(`kRequestTimeoutMilli`)만 잡고, 낮은 우선순위라 프레임 일을 앞지르지 않는다.
+        // 읽기는 루프백 요청 하나라 워커를 길어야 요청 시한(`kRequestTimeout`)만 잡고, 낮은 우선순위라 프레임 일을 앞지르지 않는다.
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
         if ( taskManager.isStageComplete( _pollStage ) == false )
             return; // 앞 읽기가 아직 돈다 — 겹쳐 내지 않는다(연결은 한 태스크만 만진다)
@@ -296,10 +296,10 @@ namespace sw
             _pClient = make_unique<DebugChannelClient>();
         int64 delayNanoseconds = ServerPoseOverlaySubsystemInternal::kPollIntervalNanoseconds;
         if ( _pClient->isConnected() == false &&
-             _pClient->connect( NetAddress::makeLoopback( static_cast<uint16>( gv_serverPoseOverlayPort ) ), gv_serverPoseOverlayToken.get(), ServerPoseOverlaySubsystemInternal::kRequestTimeoutMilli ) == false )
+             _pClient->connect( NetAddress::makeLoopback( static_cast<uint16>( gv_serverPoseOverlayPort ) ), gv_serverPoseOverlayToken.get(), ServerPoseOverlaySubsystemInternal::kRequestTimeout ) == false )
             delayNanoseconds = ServerPoseOverlaySubsystemInternal::kReconnectNanoseconds;
         string     body;
-        const bool bReceived = _pClient->isConnected() && _pClient->request( "scene.poses", ServerPoseOverlaySubsystemInternal::kRequestTimeoutMilli, body );
+        const bool bReceived = _pClient->isConnected() && _pClient->request( "scene.poses", ServerPoseOverlaySubsystemInternal::kRequestTimeout, body );
         if ( _pClient->isConnected() && bReceived == false )
             _pClient->disconnect();
         ScopedLock<mutex> lock{ _mutex };

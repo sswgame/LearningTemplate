@@ -456,13 +456,13 @@ namespace sw
         memberIt->second._bSanctionChanged = memberIt->second._bSanctionReading;
     }
 
-    void ChatLogic::completeSimple( uint16 method, uint64 requestTag, ChatServiceResult result, int64 retryAfterMs )
+    void ChatLogic::completeSimple( uint16 method, uint64 requestTag, ChatServiceResult result, Duration retryAfter )
     {
         ChatCompletion completion;
-        completion._method       = method;
-        completion._requestTag   = requestTag;
-        completion._result       = result;
-        completion._retryAfterMs = retryAfterMs;
+        completion._method     = method;
+        completion._requestTag = requestTag;
+        completion._result     = result;
+        completion._retryAfter = retryAfter;
         _completionBuffer.push( std::move( completion ) );
     }
 
@@ -608,7 +608,7 @@ namespace sw
         {
             if ( static_cast<int32>( pMember->_listPendingSend.size() ) >= _settings._maxPendingSendPerMember )
             {
-                completeSimple( method, send._requestTag, ChatResult::RateLimited, _settings._pendingSendRetryAfterMs );
+                completeSimple( method, send._requestTag, ChatResult::RateLimited, Duration::fromMilliseconds( _settings._pendingSendRetryAfterMs ) );
                 return;
             }
             const UnixMilliseconds nowMs = send._nowMs;
@@ -621,17 +621,17 @@ namespace sw
         processSend( accountID, *pMember, send );
     }
 
-    ChatServiceResult ChatLogic::prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds nowMs, string& outText, int64& outRetryAfterMs )
+    ChatServiceResult ChatLogic::prepareText( AccountID accountID, Member& member, string_view text, UnixMilliseconds nowMs, string& outText, Duration& outRetryAfter )
     {
-        outRetryAfterMs = 0;
+        outRetryAfter = Duration::zero();
         if ( text.empty() || text.size() > static_cast<size_t>( ChatLimit::kMaxTextSize ) )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
         if ( member._muteUntilMs != 0 && nowMs.count() < member._muteUntilMs )
         {
-            outRetryAfterMs = member._muteUntilMs - nowMs.count();
+            outRetryAfter = UnixMilliseconds{ member._muteUntilMs } - nowMs;
             return ChatResult::Muted;
         }
-        const ChatSpamResult spam = _spamGuard.check( accountID, text, nowMs, outRetryAfterMs );
+        const ChatSpamResult spam = _spamGuard.check( accountID, text, nowMs, outRetryAfter );
         if ( spam == ChatSpamResult::RateLimited )
             return ChatResult::RateLimited;
         if ( spam == ChatSpamResult::Repeated )
@@ -662,11 +662,11 @@ namespace sw
             }
         }
         string                  filtered;
-        int64                   retryAfterMs = 0;
-        const ChatServiceResult prepared     = prepareText( accountID, member, send._text, send._nowMs, filtered, retryAfterMs );
+        Duration                retryAfter;
+        const ChatServiceResult prepared = prepareText( accountID, member, send._text, send._nowMs, filtered, retryAfter );
         if ( prepared != ChatResult::Ok )
         {
-            completeSimple( method, send._requestTag, prepared, retryAfterMs );
+            completeSimple( method, send._requestTag, prepared, retryAfter );
             return;
         }
 
@@ -1021,10 +1021,10 @@ namespace sw
             completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::NotMember );
             return;
         }
-        int64 retryAfterMs = 0;
-        if ( _reportGuard.tryConsume( accountID, nowMs, retryAfterMs ) == false )
+        Duration retryAfter;
+        if ( _reportGuard.tryConsume( accountID, nowMs, retryAfter ) == false )
         {
-            completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::RateLimited, retryAfterMs );
+            completeSimple( ChatMethod::Report::kID, requestTag, ChatResult::RateLimited, retryAfter );
             return;
         }
         ++_reportSequence;

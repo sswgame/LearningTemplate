@@ -382,7 +382,7 @@ SW_TEST_CASE( ChatLogicTest, MuteBlocksSending )
 
     const ChatCompletion muted = rig.send( kAlice, "hi" );
     SW_EXPECT_TRUE( muted._result == ChatResult::Muted );
-    SW_EXPECT_EQUAL( int64( 5000 ), muted._retryAfterMs );
+    SW_EXPECT_EQUAL( int64( 5000 ), muted._retryAfter.toMilliseconds() );
     SW_EXPECT_TRUE( rig.takeDeliveries().empty() );
     SW_EXPECT_TRUE( rig.send( kAlice, "hi", kWorld, kNowMs + 5000 )._result == ChatResult::Ok );
 
@@ -422,7 +422,7 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
     SW_REQUIRE_EQUAL( size_t( 1 ), listCompletion.size() );
     SW_EXPECT_EQUAL( uint64( 3 ), listCompletion[0]._requestTag );
     SW_EXPECT_TRUE( listCompletion[0]._result == ChatResult::RateLimited );
-    SW_EXPECT_EQUAL( settings._pendingSendRetryAfterMs, listCompletion[0]._retryAfterMs );
+    SW_EXPECT_EQUAL( settings._pendingSendRetryAfterMs, listCompletion[0]._retryAfter.toMilliseconds() );
     rig.poll();
     listCompletion.clear();
     rig._service.takeCompletions( listCompletion );
@@ -464,7 +464,7 @@ SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
     SW_EXPECT_TRUE( rig.send( kAlice, "two" )._result == ChatResult::Ok ); // 반복 거절은 몫을 쓰지 않는다
     const ChatCompletion limited = rig.send( kAlice, "three" );
     SW_EXPECT_TRUE( limited._result == ChatResult::RateLimited );
-    SW_EXPECT_TRUE( limited._retryAfterMs > 0 );
+    SW_EXPECT_TRUE( limited._retryAfter > Duration::zero() );
 
     MemoryServiceDatabase rejectDatabase;
     settings._filterMode = ChatFilterMode::Reject;

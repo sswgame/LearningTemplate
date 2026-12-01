@@ -175,7 +175,7 @@ SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
     RequestFixture    rig;
     ResponseLog&      log = rig.makeLog();
     NetRequestOptions options;
-    options._timeoutSeconds = 0.02;
+    options._timeout = Duration::fromMilliseconds( 20 );
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 5 }, options, log ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );

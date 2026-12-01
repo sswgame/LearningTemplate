@@ -16,6 +16,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -105,14 +106,14 @@ namespace sw
         DebugChannelClient( const DebugChannelClient& )            = delete;
         DebugChannelClient& operator=( const DebugChannelClient& ) = delete;
 
-        /** @brief 서버에 붙습니다(@p timeoutMilli 안에 열려야 true). */
-        [[nodiscard]] bool connect( const NetAddress& remote, string_view token, int32 timeoutMilli );
+        /** @brief 서버에 붙습니다(@p timeout 안에 열려야 true). */
+        [[nodiscard]] bool connect( const NetAddress& remote, string_view token, Duration timeout );
         void               disconnect();
         bool               isConnected() const;
         /**
          * @brief 명령 한 줄을 보내고 답을 기다립니다. 서버가 `ERR` 로 답하면 false 이고 @p outBody 는 오류 글입니다. 시한이 지나거나 끊기면 false 이고 @p outBody 가 비어 있습니다.
          */
-        [[nodiscard]] bool request( string_view commandLine, int32 timeoutMilli, string& outBody );
+        [[nodiscard]] bool request( string_view commandLine, Duration timeout, string& outBody );
 
         // IStreamHandler — I/O 스레드
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override;

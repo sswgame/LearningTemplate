@@ -82,7 +82,7 @@ namespace sw
         command._adminID       = adminID;
         command._keyHigh       = idempotencyKey.getHigh();
         command._keyLow        = idempotencyKey.getLow();
-        command._nowMs         = nowMs.count();
+        command._nowMs         = nowMs;
         command._method        = method;
 
         AdminServiceResult refused{ AdminResult::Ok };
@@ -112,7 +112,7 @@ namespace sw
         if ( bInvalidSeed )
             return;
         _store.submit( [accountID, role, nowMs]( IServiceStoreConnection& connection )
-        { return AdminStoreLogic::seedRole( connection, accountID, role, nowMs.count() ); },
+        { return AdminStoreLogic::seedRole( connection, accountID, role, nowMs ); },
                        [this]( AdminServiceResult result, ServiceStoreCompletion completion )
         { completeSeed( result, completion ); } );
     }
