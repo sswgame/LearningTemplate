@@ -251,8 +251,8 @@ SW_TEST_CASE( SocketBindingTest, ReturnBlendsFromCurrentTransformToSocket )
     using Internal = SocketBindingTestInternal;
     Internal::Rig rig;
     BlendCurveDef blend;
-    blend._curve    = BlendCurve::Linear;
-    blend._duration = 1.0f;
+    blend._curve           = BlendCurve::Linear;
+    blend._durationSeconds = Duration::fromSeconds( 1 );
     rig._pBinding->setReturnBlend( blend );
     SW_REQUIRE_TRUE( rig._pBinding->bindToSocket( rig._pHolder, hashed_string( "Back" ), Internal::makeSocket() ) );
     SW_REQUIRE_TRUE( rig._pBinding->release( SocketReleaseMode::Animated ) );

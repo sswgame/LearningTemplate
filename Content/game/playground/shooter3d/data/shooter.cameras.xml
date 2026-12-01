@@ -4,7 +4,7 @@
 	C 키가 이 순서로 돌리고(상황 프리셋은 건너뛴다, 고른 시점은 사용자 설정 gameplay.cameraPreset 에 남는다), 개발 명령 `camera.preset <id>` 가 그 프리셋으로 자른다(스크린샷용). 각은 도, 거리는 m, 시간은 s 다.
 -->
 <CameraPresetCatalog>
-	<DefaultBlend curve="EaseInOut" duration="0.6" exponent="2" />
+	<DefaultBlend curve="EaseInOut" durationSeconds="0.6" exponent="2" />
 	<!-- 1인칭 — 눈 그대로. 손에 든 총 · 조준선은 플레이어 카메라의 자식이라 이 시점과 정확히 겹친다. -->
 	<Preset id="firstperson">
 		<View mode="FirstPerson" offset="0,0,0" />
@@ -72,25 +72,25 @@
 	<Preset id="firstperson_aim">
 		<View mode="FirstPerson" offset="0,0,0" />
 		<Lens fieldOfViewY="50.000097" nearPlane="0.05" farPlane="120" />
-		<BlendIn curve="EaseInOut" duration="0.15" exponent="2" />
+		<BlendIn curve="EaseInOut" durationSeconds="0.15" exponent="2" />
 	</Preset>
 	<Preset id="thirdperson_aim">
 		<View mode="ThirdPerson" offset="0.6,0.15,0" distance="1.8" pitch="4.999973" />
 		<Lens fieldOfViewY="55.00003" nearPlane="0.05" farPlane="150" />
 		<Collision radius="0.2" minDistance="0.3" recoverTimeSeconds="0.25" layers="Default,Static" />
 		<Confiner pitchMin="-60.00014" pitchMax="69.99825" />
-		<BlendIn curve="EaseInOut" duration="0.15" exponent="2" />
+		<BlendIn curve="EaseInOut" durationSeconds="0.15" exponent="2" />
 	</Preset>
 	<!-- 조준을 풀 때도 짧게 돌아간다(들어갈 때는 조준 프리셋의 BlendIn). -->
-	<Blend from="firstperson_aim" to="firstperson" curve="EaseInOut" duration="0.2" exponent="2" />
-	<Blend from="thirdperson_aim" to="thirdperson" curve="EaseInOut" duration="0.2" exponent="2" />
+	<Blend from="firstperson_aim" to="firstperson" curve="EaseInOut" durationSeconds="0.2" exponent="2" />
+	<Blend from="thirdperson_aim" to="thirdperson" curve="EaseInOut" durationSeconds="0.2" exponent="2" />
 	<!-- 조준 상황 — 입력 맵 액션 Aim(오른쪽 버튼)을 누르고 있는 동안 켜진다. 궤도 · CCTV · 돌리 시점에는 줄이 없어 그대로다. -->
 	<Context name="Aim" priority="10" action="Aim">
 		<Map from="firstperson" to="firstperson_aim" />
 		<Map from="thirdperson" to="thirdperson_aim" />
 	</Context>
 	<!-- 킬캠으로 들어갈 때는 짧게 이어 바꾼다. 나올 때는 기본 블렌드다. -->
-	<Blend from="*" to="killcam" curve="EaseInOut" duration="0.25" exponent="2" />
+	<Blend from="*" to="killcam" curve="EaseInOut" durationSeconds="0.25" exponent="2" />
 	<!-- CCTV 로 들어가고 나올 때는 끊어 바꾼다 — 감시 화면은 이어지지 않는다(렌더러가 TAA 기록을 버린다). -->
 	<Blend from="*" to="cctv" curve="Cut" />
 	<Blend from="cctv" to="*" curve="Cut" />

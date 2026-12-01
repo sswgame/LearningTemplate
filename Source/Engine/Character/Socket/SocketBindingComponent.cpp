@@ -256,7 +256,7 @@ namespace sw
             return true;
         endPhysicsIfRunning();
         _returnFrom = pScene->getWorldMatrix();
-        if ( _returnBlend._duration <= 0.0f || _returnBlend._curve == BlendCurve::Cut )
+        if ( _returnBlend._durationSeconds <= Duration::zero() || _returnBlend._curve == BlendCurve::Cut )
             return attachToHolder();
         _returnElapsed = 0.0f;
         enterState( SocketBindingState::Returning );
@@ -304,8 +304,8 @@ namespace sw
 
     float32 SocketBindingComponent::getReturnProgress() const
     {
-        if ( _state != SocketBindingState::Returning || _returnBlend._duration <= 0.0f )
+        if ( _state != SocketBindingState::Returning || _returnBlend._durationSeconds <= Duration::zero() )
             return 0.0f;
-        return MathUtil::saturate( _returnElapsed / _returnBlend._duration );
+        return MathUtil::saturate( _returnElapsed / static_cast<float32>( _returnBlend._durationSeconds.toSeconds() ) );
     }
 } // namespace sw

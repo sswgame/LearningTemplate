@@ -29,11 +29,12 @@ namespace sw
             {
                 const float32 angularFrequency = MathUtil::max( 0.01f, curveDef._springFrequency ) * MathUtil::kTwoPi;
                 const float32 dampingRatio     = MathUtil::max( 1.0f, curveDef._springDamping );
-                const float32 endPosition      = computeSpringPosition( curveDef._duration, angularFrequency, dampingRatio );
+                const float32 durationSeconds  = static_cast<float32>( curveDef._durationSeconds.toSeconds() );
+                const float32 endPosition      = computeSpringPosition( durationSeconds, angularFrequency, dampingRatio );
                 if ( endPosition < MathUtil::kEpsilon )
                     return normalizedTime;
                 // 끝 값으로 나눠 1 에서 1 이 되게 한다. 스프링이 다 붙기 전에 블렌드가 끝나도 튀지 않는다.
-                return computeSpringPosition( normalizedTime * curveDef._duration, angularFrequency, dampingRatio ) / endPosition;
+                return computeSpringPosition( normalizedTime * durationSeconds, angularFrequency, dampingRatio ) / endPosition;
             }
 
             static float32 evaluateCustom( const vector<BlendCurveKey>& listKey, float32 normalizedTime )

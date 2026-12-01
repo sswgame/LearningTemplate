@@ -32,8 +32,8 @@ namespace sw
         {
             // 블렌드 곡선은 정규화 시간을 받는다 — 스프링이 초를 쓰므로 길이는 구간 길이다.
             BlendCurveDef curveDef{};
-            curveDef._curve    = _easing;
-            curveDef._duration = span;
+            curveDef._curve           = _easing;
+            curveDef._durationSeconds = Duration::fromSeconds( span );
             return _value + ( next._value - _value ) * curveDef.evaluateWeight( t );
         }
         // GPU 입자 커브(vfx_simulate.hlsl)와 같은 글을 컴파일한다.

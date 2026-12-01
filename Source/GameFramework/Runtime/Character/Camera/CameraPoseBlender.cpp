@@ -41,7 +41,7 @@ namespace sw
 
     bool CameraPoseBlender::start( const BlendCurveDef& blend )
     {
-        const bool bCut = _bHasPose == SW_FALSE || blend._curve == BlendCurve::Cut || blend._duration <= 0.0f;
+        const bool bCut = _bHasPose == SW_FALSE || blend._curve == BlendCurve::Cut || blend._durationSeconds <= Duration::zero();
         if ( bCut )
         {
             // 이미 화면에 무언가 있었으면 이것은 화면이 한 번에 바뀌는 컷이다 — 렌더러가 시간 누적을 버려야 한다.
@@ -65,7 +65,7 @@ namespace sw
     void CameraPoseBlender::startFromPose( const CameraPose& from, const BlendCurveDef& blend )
     {
         _bFromLive = SW_FALSE;
-        if ( blend._curve == BlendCurve::Cut || blend._duration <= 0.0f )
+        if ( blend._curve == BlendCurve::Cut || blend._durationSeconds <= Duration::zero() )
         {
             _bBlending = SW_FALSE;
             _weight    = 1.0f;
@@ -87,7 +87,7 @@ namespace sw
             if ( _bFromLive == SW_TRUE && pLiveFrom != nullptr )
                 _fromPose = *pLiveFrom;
             _elapsed += MathUtil::max( 0.0f, deltaTime );
-            const float32 normalizedTime = _blend._duration > 0.0f ? MathUtil::saturate( _elapsed / _blend._duration ) : 1.0f;
+            const float32 normalizedTime = _blend._durationSeconds > Duration::zero() ? MathUtil::saturate( _elapsed / static_cast<float32>( _blend._durationSeconds.toSeconds() ) ) : 1.0f;
             _weight                      = _blend.evaluateWeight( normalizedTime );
             _outputPose                  = CameraPose::blend( _fromPose, incoming, _weight );
             if ( normalizedTime >= 1.0f )
