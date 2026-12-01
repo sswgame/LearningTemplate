@@ -1198,12 +1198,12 @@ namespace sw
         }
     }
 
-    bool AsymmetricHorrorMatch::registerSnapshotMessage( NetMessageChannel& inoutChannel, uint8 kind )
+    bool AsymmetricHorrorMatch::registerSnapshotMessage( NetMessageChannel& inoutChannel, NetMessageKindID kind )
     {
         return inoutChannel.registerMessage<AsymmetricHorrorSnapshot>( kind );
     }
 
-    bool AsymmetricHorrorMatch::writeSnapshotMessage( const NetMessageChannel& channel, uint8 kind, NetMessageWriter& outWriter ) const
+    bool AsymmetricHorrorMatch::writeSnapshotMessage( const NetMessageChannel& channel, NetMessageKindID kind, NetMessageWriter& outWriter ) const
     {
         AsymmetricHorrorSnapshot snapshot;
         makeSnapshot( snapshot );

@@ -1051,12 +1051,12 @@ namespace sw
         }
     }
 
-    bool MechArenaSimulation::registerSnapshotMessage( NetMessageChannel& inoutChannel, uint8 kind )
+    bool MechArenaSimulation::registerSnapshotMessage( NetMessageChannel& inoutChannel, NetMessageKindID kind )
     {
         return inoutChannel.registerMessage<MechArenaSnapshot>( kind );
     }
 
-    bool MechArenaSimulation::writeSnapshotMessage( const NetMessageChannel& channel, uint8 kind, NetMessageWriter& outWriter ) const
+    bool MechArenaSimulation::writeSnapshotMessage( const NetMessageChannel& channel, NetMessageKindID kind, NetMessageWriter& outWriter ) const
     {
         MechArenaSnapshot snapshot;
         makeSnapshot( snapshot );

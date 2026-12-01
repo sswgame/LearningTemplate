@@ -23,7 +23,7 @@
 #include "Core/Network/Replication/NetParallelFor.h"
 #include "Core/Network/Replication/NetPrioritizer.h"
 
-#include "Engine/Network/NetObjectTypeID.h"
+#include "Engine/Network/NetTableID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
