@@ -52,11 +52,12 @@ namespace sw
         _state = State::Idle;
     }
 
-    void LoadBotGameSession::update( float64 nowSeconds )
+    void LoadBotGameSession::update( MonotonicNanoseconds now )
     {
         if ( _bOpen == false )
             return;
-        _host.update( nowSeconds );
+        _host.update( ( now - LoadBotRunner::kRunStart ).toSeconds() ); // NetEndpoint 는 실수 초 시각을 받는다. 바꾸는 곳은 여기 하나다
+
         _host.pollEvents( _listEvent );
         for ( const NetEndpointEvent& event : _listEvent )
         {
@@ -257,7 +258,7 @@ namespace sw
         if ( _bConnecting == SW_TRUE )
             return true; // 열림 · 닫힘을 기다린다
         if ( _gameSession.getState() != LoadBotGameSession::State::Idle )
-            _gameSession.update( ( now - LoadBotRunner::kRunStart ).toSeconds() ); // 서비스 연결과 따로 사는 게임 UDP 세션도 같은 스레드에서 펌프한다
+            _gameSession.update( now ); // 서비스 연결과 따로 사는 게임 UDP 세션도 같은 스레드에서 펌프한다
         if ( _bConnectionOpen == SW_TRUE )
             _client.update( MonotonicMilliseconds{ now.count() / constant::time::kNanosecondsPerMillisecond } ); // 서비스 클라이언트의 시계는 밀리초다(`IClock::nowMilliseconds`)
         pollNotifications();
