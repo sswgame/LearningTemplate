@@ -24,6 +24,11 @@ namespace sw
                 return Memory::compare( &lhs, &rhs, sizeof( T ) ) == 0;
             }
 
+            // 아래 fold 함수가 접는 형식의 크기다. 칸을 더하면 크기가 바뀌어 구조체 뒤 static_assert 가 멈춘다. fold 함수에 그 칸을 더한 뒤 이 값을 고친다.
+            static constexpr size_t kFoldedFixedStateBytes   = 24;
+            static constexpr size_t kFoldedBlendTargetBytes  = 8;
+            static constexpr size_t kFoldedOverrideTailBytes = 4; ///< `_blendTargetCount` 와 `_arrReserved`
+
             /** @brief 실수 칸(`_slopeScaledDepthBias`)을 뺀 칸을 접습니다. 실수 칸은 값이면 값 `add`, 비트 마스크면 비트로 부르는 쪽이 넣는다. */
             static void foldFixedExceptFloat( Hasher& hasher, const FixedRenderState& state ) noexcept
             {
@@ -44,6 +49,10 @@ namespace sw
                 }
             }
         };
+        static_assert( sizeof( FixedRenderState ) == RenderStateInternal::kFoldedFixedStateBytes, "a FixedRenderState field changed - fold it in RenderStateInternal::foldFixedExceptFloat" );
+        static_assert( sizeof( BlendTargetState ) == RenderStateInternal::kFoldedBlendTargetBytes, "a BlendTargetState field changed - fold it in RenderStateInternal::foldBlendTargets" );
+        static_assert( sizeof( RenderStateOverride ) == sizeof( FixedRenderState ) * 2 + sizeof( BlendTargetState ) * kMaxColorAttachments + RenderStateInternal::kFoldedOverrideTailBytes,
+                       "a RenderStateOverride field changed - fold it in RenderStateOverride::computeHash" );
     } // namespace
 
     BlendTargetState::BlendTargetState() noexcept
