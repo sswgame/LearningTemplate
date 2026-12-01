@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Editor/Common/Asset/LipSyncImporter.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
@@ -52,6 +53,18 @@ SW_TEST_CASE( BuiltinAssetTypesTest, OutfitAtlasDefsBeatTheDataRuleOnlyUnderThei
     SW_EXPECT_EQUAL( Util::findID( "game/x/data/knight.xml" ), Util::findID( "game/x/data/knight.outfitatlas.xml" ) );
     SW_EXPECT_FALSE( Util::findID( "game/x/data/knight.outfitatlas.xml" ) == meshID );
     SW_EXPECT_EQUAL( Util::findID( "common/textures/rock.dds" ), Util::findID( "game/x/outfitatlases/knight/basecolor.dds" ) );
+}
+
+/** @brief [BuiltinAssetTypesTest] `voice/` 의 음성은 오디오 종류로 남고 트랙 임포터가 다시 굽는다. 폴더 밖의 같은 소리는 임포터가 없다 */
+SW_TEST_CASE( BuiltinAssetTypesTest, VoiceSourcesRebakeTheirVisemeTrack )
+{
+    using Util = BuiltinAssetTypesTestUtil;
+    SW_EXPECT_EQUAL( string( "Audio" ), Util::findID( "common/voice/greet.wav" ) );
+    SW_EXPECT_EQUAL( string( "Audio" ), Util::findID( "game/x/voice/lines/greet.ogg" ) );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "common/voice/greet.wav" )._pfnImportBatch == &LipSyncImporter::importChangedSources );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "game/x/voice/lines/greet.ogg" )._pfnImportBatch == &LipSyncImporter::importChangedSources );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "common/sounds/hit.ogg" )._pfnImportBatch == nullptr );
+    SW_EXPECT_FALSE( LipSyncImporter::isRawVoicePath( "common/sounds/voice.wav" ) );
 }
 
 /** @brief [BuiltinAssetTypesTest] 프리팹 · 메시 · 텍스처는 뷰포트에 놓이고 씬 · 머티리얼은 놓이지 않으며, 텍스처 미리보기는 임포트한 DDS 다 */
@@ -104,11 +117,8 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ImportSourcesFollowTheIdentityRules )
         {
             StringBuilder<constant::buffer::kMax256> path;
             path.appendFormat( "common/%#/rock%#", imported._sourceFolder, extension );
-            // 팩에 담기는 원본(음성)은 그 자신이 런타임 에셋이라 엔진 종류로 풀린다. 트랙 임포트는 `--import-models` 가 한다(`LipSyncImporter`).
-            if ( imported._bSourcePacked )
-                SW_EXPECT_TRUE_MSG( EditorAssetTypeRegistry::findKindInfoForPath( path.view() ) != nullptr, path.c_str() );
-            else
-                SW_EXPECT_TRUE_MSG( EditorAssetTypeRegistry::findReloadRoute( path.view() )._pfnImportBatch != nullptr, path.c_str() );
+            // 팩에 담기는 원본(음성)도 바뀌면 산출물(비즘 트랙)을 다시 굽는다.
+            SW_EXPECT_TRUE_MSG( EditorAssetTypeRegistry::findReloadRoute( path.view() )._pfnImportBatch != nullptr, path.c_str() );
             SW_EXPECT_TRUE( rules.isImportSource( imported._sourceFolder, path.view() ) );
         }
         SW_EXPECT_FALSE( rules.isImportSource( imported._sourceFolder, "common/rock.stamp" ) );
