@@ -19,7 +19,6 @@ namespace sw
     struct MeshVertex;
 
     class SkeletalMeshComponent;
-    class ValidationContext;
 
     /** @brief 천 격자의 어느 정점을 오브젝트에 고정하는가입니다. */
     ENUM()
@@ -123,20 +122,20 @@ namespace sw
         bool isSkinnedPin() const;
         /** @brief 윗변 열 @p column 의 고정 정점이 따를 뼈 가중입니다(뼈 i 는 열 비율 i / (뼈 수 - 1) 자리, 이웃한 두 뼈 사이를 선형으로). 본이 둘 이상일 때만 뜻이 있습니다. */
         void computePinSkinWeights( uint32 column, PhysicsSoftBodySkinnedVertex& outSkinned ) const;
+        /** @brief LOD 등급 1 부터의 반복 수 목록(`_listLODIterationCount`)입니다. */
+        const vector<uint32>& getLODIterationCounts() const { return _listLODIterationCount; }
 
-    private:
-        /// @brief 솔버 반복 수의 범위입니다. 솔버는 0 반복을 받지 않는다 — 범위 밖은 자르고(`computeLODIterationCount`) 검증 함수(`validateLOD`)가 알린다.
+        /// @brief 솔버 반복 수의 범위입니다. 솔버는 0 반복을 받지 않아 범위 밖은 자르고(`computeLODIterationCount`) 데이터 검증(EngineDev `ClothDataValidators.cpp`)이 알린다.
         static constexpr uint32 kMinIterationCount = 1;
         static constexpr uint32 kMaxIterationCount = 32;
 
+    private:
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시입니다(본 · LOD 등급을 읽는다). 없으면 nullptr 입니다. */
         const SkeletalMeshComponent* findSkeletalMesh() const;
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시의 본 @p boneName 의 월드 행렬입니다. 없으면 false 입니다. */
         [[nodiscard]] bool findBoneWorld( const hashed_string& boneName, float4x4& outBoneWorld ) const;
         /** @brief 이번 등급의 반복 수를 소프트 바디에 줍니다(바뀐 때만). */
         void applyLODIterationCount( ScenePhysicsSubsystem& physics, uint8 lodGrade );
-        /** @brief `_listLODIterationCount` 의 값이 1..32 인지 봅니다. */
-        void validateLOD( ValidationContext& context ) const;
         /** @brief `_listPinBone` 순서대로 본 월드 행렬을 채웁니다. 하나라도 없으면 false 입니다. */
         [[nodiscard]] bool findPinBoneWorlds( vector<float4x4>& outListBoneWorld ) const;
         /** @brief 스킨 구속에 이번 뼈 자세를 줍니다. @p bHardSkinAll 이면 스킨 위치에 바로 둡니다(만든 프레임). */
@@ -180,7 +179,7 @@ namespace sw
         hashed_string _layer;
         PROPERTY( Category = "LOD", Tooltip = "Highest animation LOD grade of the ancestor skeletal mesh that still simulates the cloth (-1: every grade). Above it the cloth shows its rest grid" )
         int32 _maxLOD;
-        PROPERTY( Category = "LOD", Tooltip = "Solver iterations from LOD grade 1 upward (grade 0 uses Iteration Count; past the end the last entry holds; empty: Iteration Count at every grade)", Validate = validateLOD )
+        PROPERTY( Category = "LOD", Tooltip = "Solver iterations from LOD grade 1 upward (grade 0 uses Iteration Count; past the end the last entry holds; empty: Iteration Count at every grade)" )
         vector<uint32> _listLODIterationCount;
 
         SW_TRANSIENT vector<float3> _listVertex;              ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
