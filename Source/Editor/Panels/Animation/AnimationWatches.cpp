@@ -218,11 +218,23 @@ namespace sw::editor
             outValue = pPanel->isPreviewReversed() ? 1.0 : 0.0;
             return true;
         }
+
+        /** @brief Sequencer 시간 눈금자가 지난 그리기에서 패널 안에 보였으면 1 입니다(아래 목록을 스크롤해도 머리 영역에 남아야 한다). */
+        [[nodiscard]] bool readSequencerRulerVisible( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            const SequencerPanel* pPanel = findOpenSequencer( __func__ );
+            if ( pPanel == nullptr )
+                return false;
+            outValue = pPanel->isRulerVisible() ? 1.0 : 0.0;
+            return true;
+        }
     } // namespace
 
     SW_AUTOMATION_WATCH( editorSequencerFrame, "Editor.SequencerFrame", "Current frame of the Sequencer panel's time bar (play, play reverse and scrubbing move it)", &readSequencerFrame, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerPlaying, "Editor.SequencerPlaying", "1 while the Sequencer panel's preview plays (not paused)", &readSequencerPlaying, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerReversed, "Editor.SequencerReversed", "1 while the Sequencer panel's preview plays backwards", &readSequencerReversed, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerRulerVisible, "Editor.SequencerRulerVisible", "1 when the Sequencer panel's time ruler was inside the panel on its last draw (it stays in the fixed header while the tracks scroll)",
+                         &readSequencerRulerVisible, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerBindingCount, "Editor.SequencerBindingCount", "Bindings in the sequence open in the Sequencer panel", &readSequencerBindingCount, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerUnboundCount, "Editor.SequencerUnboundCount", "Bindings of the open sequence that the scene's Sequence Player does not bind to a live object",
                          &readSequencerUnboundCount, Simulation );

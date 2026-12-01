@@ -286,6 +286,7 @@ namespace sw::editor
         , _currentFrame{ 0 }
         , _firstFrame{ 0 }
         , _bExpanded{ true }
+        , _bRulerVisible{ SW_FALSE }
     {
         _document.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         (void)_document.addItem( SequenceItemKind::Event, "Event" );
@@ -347,7 +348,14 @@ namespace sw::editor
         ruler._pMark            = "sequencer.scrub";
         ruler._pTooltip         = SW_LOCKEY( "EditorSequencer", "ScrubTip" );
         applyTimelineResult( ruler.drawRuler( _timeline ) );
+        _bRulerVisible = ImGui::IsItemVisible() ? SW_TRUE : SW_FALSE;
         drawViewControls();
+
+        // 전송 줄 · 눈금자 · 보기 조절은 위에 고정하고 그 아래만 스크롤한다(언리얼 Sequencer · 유니티 Timeline 의 머리 영역).
+        // 아래 항목을 눌러 스크롤이 움직여도 눈금자는 화면에 남는다.
+        const EditorChildScope body = EditorWidgets::beginChild( "##sequencerBody" );
+        if ( body.isVisible() == false )
+            return;
 
         // 바인딩이 맨 위다 — 트랙 · 컷 · 항목이 모두 바인딩을 대상으로 고른다(언리얼 Sequencer 의 바인딩 줄 아래 트랙).
         drawBindings();
