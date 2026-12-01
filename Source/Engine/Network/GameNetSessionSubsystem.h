@@ -405,7 +405,8 @@ namespace sw
         void setLaunchOverride( const GameNetLaunchOverrideDelegate& launchOverride ) { _launchOverride = launchOverride; }
 
         /**
-         * @brief 전용 서버 루프가 틱 @p tick 을 끝낼 때 부릅니다. 세션이 그 번호를 들고(`tryGetServerTick`), 상태 해시 이력이 켜져 있으면 그 번호로 씬 해시를 남긴 뒤 클라이언트에 번호를 보냅니다.
+         * @brief 전용 서버 루프가 틱 @p tick 을 끝낼 때 부릅니다. 세션이 그 번호를 들고(`tryGetServerTick`), 로그의 틱 시계에 걸고, 상태 해시 이력이 켜져 있으면 그 번호로 씬 해시를 남긴 뒤 클라이언트에 번호를 보냅니다.
+         *        서버 틱 번호를 받는 입구는 이것 하나다.
          * @details 이력의 틱과 보내는 틱이 한 값에서 나와야 클라이언트가 같은 번호로 자기 해시를 남긴다(S7). 언리얼 `UNetDriver::TickFlush` 자리다.
          *          번호는 비신뢰 순서로 가고 옛 번호는 받는 쪽이 버린다. 세션을 열지 않은 서버도 이력은 남긴다.
          */

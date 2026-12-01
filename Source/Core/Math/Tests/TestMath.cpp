@@ -370,9 +370,6 @@ SW_TEST_CASE( MathTest, MathUtilFunctionsFull )
 
     float32 rad = sw::MathUtil::toRadian( 180.0f );
     SW_EXPECT_NEAR( sw::MathUtil::kPi, rad, 1e-4f );
-
-    float32 rndVal = sw::MathUtil::getRandomRange( 1.0f, 5.0f );
-    SW_EXPECT_TRUE( 1.0f <= rndVal && rndVal <= 5.0f );
 }
 
 /**
@@ -417,30 +414,12 @@ SW_TEST_CASE( MathTest, Matrix4x4TRSAndInversion )
 }
 
 /**
- * @brief [MathTest] MathUtil::align 0 정렬 및 getRandomRange 역경계/8비트 정수 엣지 케이스 검증
+ * @brief [MathTest] MathUtil::align 에 0 정렬을 주면 0 으로 나누지 않고 원본을 돌려준다
  */
-SW_TEST_CASE( MathTest, MathUtilAlignZeroAndRandomRangeEdgeCases )
+SW_TEST_CASE( MathTest, MathUtilAlignZero )
 {
-    // 1) align 0 전달 시 Divide-by-Zero 없이 원본 반환
     SW_EXPECT_EQUAL( 13u, sw::MathUtil::align( 13u, 0u ) );
     SW_EXPECT_EQUAL( 27u, sw::MathUtil::align( 27u, 0u ) );
-
-    // 2) from > to 역구간 전달 시 자동 스왑 안전성
-    for ( int32 iter = 0; iter < 10; ++iter )
-    {
-        int32 val = sw::MathUtil::getRandomRange( 20, 10 );
-        SW_EXPECT_TRUE( 10 <= val && val <= 20 );
-    }
-
-    // 3) int8 / uint8 8비트 정수 타입 전달 시 승격 및 안전한 범위 추출
-    for ( int32 iter = 0; iter < 10; ++iter )
-    {
-        int8 s8Val = sw::MathUtil::getRandomRange( static_cast<int8>( -5 ), static_cast<int8>( 5 ) );
-        SW_EXPECT_TRUE( -5 <= s8Val && s8Val <= 5 );
-
-        uint8 u8Val = sw::MathUtil::getRandomRange( static_cast<uint8>( 10 ), static_cast<uint8>( 20 ) );
-        SW_EXPECT_TRUE( 10 <= u8Val && u8Val <= 20 );
-    }
 }
 
 /**

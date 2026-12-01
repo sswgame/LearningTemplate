@@ -4,6 +4,8 @@
  * @details `MathUtil::sin` 등은 libm(`::sinf`)이라 CRT 판 · 벡터화 판 · 상수 접기에 따라 끝 비트가 달라질 수 있다. 여기 함수는 IEEE 기본 연산(+ − × ÷ sqrt floor)만
  *          쓰는 다항식 · 급수이고 줄 밖(.cpp, 축약을 끈 결정성 표 `Config/Build/DeterministicSources.json`)에 있어 부르는 TU 의 옵션이 계산을 바꾸지 못한다(VectorMath 와 같은 이유).
  *          범위는 같은 플랫폼 안의 구성 간 결정성이다 — 플랫폼 간 비트 결정성은 보장하지 않는다(결정 D7-8). 정확도는 float32 결과 기준 libm 과 1 ulp 안이다.
+ *          쓰는 곳은 시뮬레이션의 이동 · 물리 보조 · AI 조향 · 시야다. sqrt 는 IEEE 가 바른 반올림을 정해 CPU 마다 같으므로 `MathUtil::sqrt` 를 그대로 쓴다.
+ *          언리얼 Chaos 도 같은 빌드 · 플랫폼 안의 결정성만 약속하고, 유니티 Burst `FloatMode.Deterministic` 은 수학 함수를 자체 구현으로 바꾸는 갈래다(기억에 의존).
  */
 #pragma once
 #include "Core/Foundation/Macros.h"
