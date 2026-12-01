@@ -21,10 +21,14 @@ namespace sw
      */
     struct VulkanPhysicalDeviceProbe
     {
-        static constexpr uint32 kShaderStageCompute     = 0x00000020; ///< VK_SHADER_STAGE_COMPUTE_BIT
-        static constexpr uint32 kSubgroupBasic          = 0x00000001; ///< VK_SUBGROUP_FEATURE_BASIC_BIT
-        static constexpr uint32 kSubgroupBallot         = 0x00000008; ///< VK_SUBGROUP_FEATURE_BALLOT_BIT
-        static constexpr uint32 kARMProprietaryDriverID = 9;          ///< VK_DRIVER_ID_ARM_PROPRIETARY
+        static constexpr uint32 kShaderStageCompute     = 0x00000020;  ///< VK_SHADER_STAGE_COMPUTE_BIT
+        static constexpr uint32 kSubgroupBasic          = 0x00000001;  ///< VK_SUBGROUP_FEATURE_BASIC_BIT
+        static constexpr uint32 kSubgroupBallot         = 0x00000008;  ///< VK_SUBGROUP_FEATURE_BALLOT_BIT
+        static constexpr uint32 kARMProprietaryDriverID = 9;           ///< VK_DRIVER_ID_ARM_PROPRIETARY
+        static constexpr uint32 kQueueGraphics          = 0x00000001;  ///< VK_QUEUE_GRAPHICS_BIT
+        static constexpr uint32 kQueueCompute           = 0x00000002;  ///< VK_QUEUE_COMPUTE_BIT
+        static constexpr uint32 kQueueTransfer          = 0x00000004;  ///< VK_QUEUE_TRANSFER_BIT
+        static constexpr uint32 kNoQueueFamily          = 0xFFFFFFFFu; ///< 찾는 패밀리가 없다(VK_QUEUE_FAMILY_IGNORED 와 같은 값)
 
         /// @brief 슬롯 세트(set 0)가 모든 단계에 보이게 선언한 저장 버퍼 수입니다(t 띠 + u 띠, `VulkanRHIDevice::createDescriptorResources`). 명세 최솟값은 4 다.
         static constexpr uint32 kMinPerStageStorageBuffers = shaderslot::kSRVSlotCount + shaderslot::kComputeUAVSlotCount;
@@ -100,5 +104,20 @@ namespace sw
 
         /** @brief 타일 기반 렌더러로 볼지입니다. 모바일 플랫폼(@p bMobilePlatform)이거나 지연 할당 메모리를 주는 장치(타일러만 준다)면 참입니다. */
         [[nodiscard]] bool isTileBasedRenderer( bool bMobilePlatform ) const { return bMobilePlatform || _bLazilyAllocatedMemory != SW_FALSE; }
+
+        /**
+         * @brief 복사 큐로 쓸 전송 전용 큐 패밀리(TRANSFER 만 있고 GRAPHICS · COMPUTE 가 없다)의 번호입니다. 없으면 `kNoQueueFamily` 입니다.
+         * @details @p pFamilyFlags 는 패밀리마다의 VkQueueFlags 다(`vkGetPhysicalDeviceQueueFamilyProperties` 차례). 그래픽스 · 컴퓨트를 함께 내는 패밀리는 복사 엔진(DMA)이 아니라서 고르지 않는다.
+         *          밉 전체 복사만 내므로 `minImageTransferGranularity` 는 보지 않는다. 오프셋 0 이고 범위가 서브리소스 전체인 복사는 어느 입도에서나 맞다(vkCmdCopyBufferToImage 명세).
+         */
+        [[nodiscard]] static uint32 findTransferOnlyQueueFamily( const uint32* pFamilyFlags, uint32 familyCount )
+        {
+            for ( uint32 family = 0; family < familyCount; ++family )
+            {
+                if ( ( pFamilyFlags[family] & ( kQueueGraphics | kQueueCompute | kQueueTransfer ) ) == kQueueTransfer )
+                    return family;
+            }
+            return kNoQueueFamily;
+        }
     };
 } // namespace sw
