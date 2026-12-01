@@ -203,7 +203,7 @@ namespace sw
                 record._name         = info._name;
                 record._announcement = info._announcement;
                 record._masterID     = info._masterID;
-                record._createdMs    = info._createdMs;
+                record._created      = info._created;
                 record._memberCount  = info._memberCount;
                 record._experience   = info._experience;
                 record._bOpenToApply = info._bOpenToApply;
@@ -219,18 +219,18 @@ namespace sw
                 outInfo._name         = std::move( record._name );
                 outInfo._announcement = std::move( record._announcement );
                 outInfo._masterID     = record._masterID;
-                outInfo._createdMs    = record._createdMs;
+                outInfo._created      = record._created;
                 outInfo._memberCount  = record._memberCount;
                 outInfo._experience   = record._experience;
                 outInfo._bOpenToApply = record._bOpenToApply;
                 return true;
             }
 
-            static GuildMemberStoreRecord encodeMember( GuildRole role, int64 joinedMs )
+            static GuildMemberStoreRecord encodeMember( GuildRole role, UnixMilliseconds joined )
             {
                 GuildMemberStoreRecord record;
-                record._role     = role;
-                record._joinedMs = joinedMs;
+                record._role   = role;
+                record._joined = joined;
                 return record;
             }
 
@@ -239,54 +239,65 @@ namespace sw
                 GuildMemberStoreRecord record;
                 if ( getMemberTable().decode( raw, record ) == false || record._role == GuildRole::Count )
                     return false;
-                outMember._role     = record._role;
-                outMember._joinedMs = record._joinedMs;
+                outMember._role   = record._role;
+                outMember._joined = record._joined;
                 return true;
             }
 
-            static GuildInviteStoreRecord encodeInvite( AccountID inviterID, int64 expiresMs )
+            static GuildInviteStoreRecord encodeInvite( AccountID inviterID, UnixMilliseconds expires )
             {
                 GuildInviteStoreRecord record;
                 record._inviterID = inviterID;
-                record._expiresMs = expiresMs;
+                record._expires   = expires;
                 return record;
             }
 
-            static GuildApplicationStoreRecord encodeApplication( int64 appliedMs, int64 expiresMs )
+            static GuildApplicationStoreRecord encodeApplication( UnixMilliseconds applied, UnixMilliseconds expires )
             {
                 GuildApplicationStoreRecord record;
-                record._appliedMs = appliedMs;
-                record._expiresMs = expiresMs;
+                record._applied = applied;
+                record._expires = expires;
                 return record;
             }
 
-            [[nodiscard]] static bool decodeApplication( const ServiceRecord& raw, int64& outAppliedMs, int64& outExpiresMs )
+            [[nodiscard]] static bool decodeApplication( const ServiceRecord& raw, UnixMilliseconds& outApplied, UnixMilliseconds& outExpires )
             {
                 GuildApplicationStoreRecord record;
                 if ( getApplicationTable().decode( raw, record ) == false )
                     return false;
-                outAppliedMs = record._appliedMs;
-                outExpiresMs = record._expiresMs;
+                outApplied = record._applied;
+                outExpires = record._expires;
                 return true;
             }
 
-            [[nodiscard]] static bool decodeInviteExpiry( const ServiceRecord& raw, int64& outExpiresMs )
+            [[nodiscard]] static bool decodeInviteExpiry( const ServiceRecord& raw, UnixMilliseconds& outExpires )
             {
                 GuildInviteStoreRecord record;
                 if ( getInviteTable().decode( raw, record ) == false )
                     return false;
-                outExpiresMs = record._expiresMs;
+                outExpires = record._expires;
                 return true;
             }
 
-            /** @brief 초대 레코드의 만료 시각을 읽습니다(보존 쓸기). */
-            [[nodiscard]] static bool readInviteExpiryMs( const ServiceRecord& record, int64& outTimeMs ) { return decodeInviteExpiry( record, outTimeMs ); }
+            /** @brief 초대 레코드의 만료 시각을 읽습니다(보존 쓸기). TTL 규칙의 읽기 함수라 정수로 돌려준다. */
+            [[nodiscard]] static bool readInviteExpiryMs( const ServiceRecord& record, int64& outTimeMs )
+            {
+                UnixMilliseconds expires;
+                if ( decodeInviteExpiry( record, expires ) == false )
+                    return false;
+                outTimeMs = expires.count();
+                return true;
+            }
 
             /** @brief 가입 신청 레코드의 만료 시각을 읽습니다(TTL 쓸기). */
             [[nodiscard]] static bool readApplicationExpiryMs( const ServiceRecord& record, int64& outTimeMs )
             {
-                int64 appliedMs = 0;
-                return decodeApplication( record, appliedMs, outTimeMs );
+                UnixMilliseconds applied;
+                UnixMilliseconds expires;
+                if ( decodeApplication( record, applied, expires ) == false )
+                    return false;
+                outTimeMs = expires.count();
+                return true;
             }
 
             /** @brief TTL 쓸기가 지우는 신청의 역색인 `<계정>/<길드>` 를 같은 트랜잭션에서 지웁니다 — 빼면 만료된 신청마다 역색인 줄이 탈퇴 때까지 남는다. */
@@ -424,12 +435,12 @@ namespace sw
                 info._guildID     = nextID;
                 info._name        = _request._text;
                 info._masterID    = _request._accountID;
-                info._createdMs   = _request._nowMs.count();
+                info._created     = _request._nowMs;
                 info._memberCount = 1;
                 ServiceTransaction transaction;
                 transaction.put( Internal::getSequenceTable(), Internal::kSequenceKey, nextID + 1, sequenceRecord._version );
                 transaction.put( Internal::getGuildTable(), ServiceKeyUtil::makeHex64( nextID ), Internal::encodeGuild( info ), ServiceRecord::kAbsentVersion );
-                transaction.put( Internal::getMemberTable(), Internal::makePairKey( nextID, _request._accountID ), Internal::encodeMember( GuildRole::Master, _request._nowMs.count() ),
+                transaction.put( Internal::getMemberTable(), Internal::makePairKey( nextID, _request._accountID ), Internal::encodeMember( GuildRole::Master, _request._nowMs ),
                                  ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._accountID ), nextID, ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getNameTable(), nameKey, nextID, ServiceRecord::kAbsentVersion );
@@ -473,9 +484,9 @@ namespace sw
                 {
                     if ( record._key == selfKey )
                         return true; // 다시 낸 신청은 아래 put 이 덮어쓴다
-                    int64      appliedMs = 0;
-                    int64      expiresMs = 0;
-                    const bool bLive     = Internal::decodeApplication( record, appliedMs, expiresMs ) && _request._nowMs.count() < expiresMs;
+                    UnixMilliseconds applied;
+                    UnixMilliseconds expires;
+                    const bool       bLive = Internal::decodeApplication( record, applied, expires ) && _request._nowMs < expires;
                     if ( bLive )
                         ++liveCount;
                     else if ( deadCount < kMaxDeadErase )
@@ -492,10 +503,10 @@ namespace sw
                     return fail( SocialResult::PendingLimit );
                 // 쓰기: 죽은 신청과 그 역색인 지우기(최대 2 × kMaxDeadErase) + 신청 + 역색인 + TTL 색인 줄 + 여유 하나(길드 · 신청 목록은 읽기 집합이 조건으로 건다 — 상한에 들지 않는다)
                 static_assert( kMaxDeadErase * 2 + 4 <= ServiceTransaction::kMaxWriteCount, "runApply 의 트랜잭션이 쓰기 상한을 넘을 수 있다" );
-                const int64 expiresMs = _request._nowMs.count() + _policy._applicationLifetimeMs;
-                transaction.put( Internal::getApplicationTable(), selfKey, Internal::encodeApplication( _request._nowMs.count(), expiresMs ) );
+                const UnixMilliseconds expires = _request._nowMs + _policy._applicationLifetimeMs;
+                transaction.put( Internal::getApplicationTable(), selfKey, Internal::encodeApplication( _request._nowMs, expires ) );
                 // 해산한 길드 · 다시 오지 않는 신청자의 신청은 이 함수가 다시 돌지 않아 남는다 - TTL 색인 줄이 기간 뒤에 지운다. 다시 낸 신청은 새 줄이 맡는다
-                transaction.put( Internal::getApplicationExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expiresMs, selfKey ), ServiceRecord::kAnyVersion );
+                transaction.put( Internal::getApplicationExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires.count(), selfKey ), ServiceRecord::kAnyVersion );
                 transaction.put( Internal::getAccountApplicationTable(), Internal::makeApplicationReverseKey( selfKey ) );
                 return connection.commit( transaction );
             }
@@ -529,17 +540,17 @@ namespace sw
             ServiceStoreResult runAccept( ServiceCommitAttempt& connection )
             {
                 using Internal = GuildLogicInternal;
-                ServiceRecord inviteRecord;
-                ServiceRecord guildRecord;
-                int64         expiresMs = 0;
-                GuildInfo     info;
-                const string  inviteKey = Internal::makePairKey( _request._accountID, _request._guildID );
-                const string  guildKey  = ServiceKeyUtil::makeHex64( _request._guildID );
-                const bool    bInvited  = connection.readRecord( Internal::getInviteTable(), inviteKey, inviteRecord ) == ServiceStoreResult::Ok &&
-                                      Internal::decodeInviteExpiry( inviteRecord, expiresMs );
+                ServiceRecord    inviteRecord;
+                ServiceRecord    guildRecord;
+                UnixMilliseconds expires;
+                GuildInfo        info;
+                const string     inviteKey = Internal::makePairKey( _request._accountID, _request._guildID );
+                const string     guildKey  = ServiceKeyUtil::makeHex64( _request._guildID );
+                const bool       bInvited  = connection.readRecord( Internal::getInviteTable(), inviteKey, inviteRecord ) == ServiceStoreResult::Ok &&
+                                      Internal::decodeInviteExpiry( inviteRecord, expires );
                 if ( bInvited == false )
                     return fail( SocialResult::NotFound );
-                if ( _request._nowMs.count() >= expiresMs )
+                if ( _request._nowMs >= expires )
                     return fail( SocialResult::InviteExpired );
                 const bool bGuildOk = connection.readRecord( Internal::getGuildTable(), guildKey, guildRecord ) == ServiceStoreResult::Ok &&
                                       Internal::decodeGuild( guildRecord, _request._guildID, info );
@@ -551,7 +562,7 @@ namespace sw
                 ServiceTransaction transaction;
                 transaction.put( Internal::getGuildTable(), guildKey, Internal::encodeGuild( info ), guildRecord._version );
                 transaction.put( Internal::getMemberTable(), Internal::makePairKey( _request._guildID, _request._accountID ),
-                                 Internal::encodeMember( GuildRole::Member, _request._nowMs.count() ), ServiceRecord::kAbsentVersion );
+                                 Internal::encodeMember( GuildRole::Member, _request._nowMs ), ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._accountID ), _request._guildID,
                                  ServiceRecord::kAbsentVersion );
                 transaction.erase( Internal::getInviteTable(), inviteKey, inviteRecord._version );
@@ -665,11 +676,11 @@ namespace sw
                     return ServiceStoreResult::Unavailable;
                 if ( targetRead == ServiceStoreResult::Ok )
                     return fail( SocialResult::AlreadyInGuild );
-                ServiceTransaction transaction;
-                const string       inviteKey = Internal::makePairKey( _request._targetID, guildID );
-                const int64        expiresMs = _request._nowMs.count() + _policy._inviteLifetimeMs;
-                transaction.put( Internal::getInviteTable(), inviteKey, Internal::encodeInvite( _request._accountID, expiresMs ) ); // 다시 보내면 덮어쓴다
-                transaction.put( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expiresMs, inviteKey ), ServiceRecord::kAnyVersion );
+                ServiceTransaction     transaction;
+                const string           inviteKey = Internal::makePairKey( _request._targetID, guildID );
+                const UnixMilliseconds expires   = _request._nowMs + _policy._inviteLifetimeMs;
+                transaction.put( Internal::getInviteTable(), inviteKey, Internal::encodeInvite( _request._accountID, expires ) ); // 다시 보내면 덮어쓴다
+                transaction.put( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires.count(), inviteKey ), ServiceRecord::kAnyVersion );
                 _serviceResult._invitedID = _request._targetID;
                 return connection.commit( transaction );
             }
@@ -931,8 +942,8 @@ namespace sw
                         ServiceRecordReader::visitAll( connection, Internal::getApplicationTable(), prefix, Internal::kApplicationPageSize, [&]( const ServiceRecord& record )
                     {
                         GuildApplication application;
-                        int64            expiresMs = 0;
-                        const bool       bLive     = Internal::decodeApplication( record, application._appliedMs, expiresMs ) && _request._nowMs.count() < expiresMs &&
+                        UnixMilliseconds expires;
+                        const bool       bLive = Internal::decodeApplication( record, application._applied, expires ) && _request._nowMs < expires &&
                                            ServiceKeyUtil::parseHex64( string_view( record._key ).substr( prefix.size() ), application._accountID );
                         if ( bLive )
                             _serviceResult._listApplication.push_back( application );
@@ -940,12 +951,12 @@ namespace sw
                     } );
                     return listed == ServiceStoreResult::Ok ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
                 }
-                ServiceRecord applicationRecord;
-                int64         appliedMs        = 0;
-                int64         expiresMs        = 0;
-                const string  applicationKey   = Internal::makePairKey( guildID, _request._targetID );
-                const bool    bApplicationRead = connection.readRecord( Internal::getApplicationTable(), applicationKey, applicationRecord ) == ServiceStoreResult::Ok &&
-                                              Internal::decodeApplication( applicationRecord, appliedMs, expiresMs );
+                ServiceRecord    applicationRecord;
+                UnixMilliseconds applied;
+                UnixMilliseconds expires;
+                const string     applicationKey   = Internal::makePairKey( guildID, _request._targetID );
+                const bool       bApplicationRead = connection.readRecord( Internal::getApplicationTable(), applicationKey, applicationRecord ) == ServiceStoreResult::Ok &&
+                                              Internal::decodeApplication( applicationRecord, applied, expires );
                 if ( bApplicationRead == false )
                     return fail( SocialResult::NotFound );
                 ServiceTransaction transaction;
@@ -953,7 +964,7 @@ namespace sw
                 transaction.erase( Internal::getAccountApplicationTable(), Internal::makeApplicationReverseKey( applicationKey ) );
                 if ( _request._operation == GuildOperation::Reject )
                     return connection.commit( transaction );
-                if ( _request._nowMs.count() >= expiresMs )
+                if ( _request._nowMs >= expires )
                     return fail( SocialResult::InviteExpired );
                 uint64                   targetGuildID = 0;
                 ServiceRecord            targetRecord;
@@ -967,7 +978,7 @@ namespace sw
                 ++inoutInfo._memberCount;
                 const string guildKey = ServiceKeyUtil::makeHex64( guildID );
                 transaction.put( Internal::getGuildTable(), guildKey, Internal::encodeGuild( inoutInfo ), guildRecord._version );
-                transaction.put( Internal::getMemberTable(), Internal::makePairKey( guildID, _request._targetID ), Internal::encodeMember( GuildRole::Member, _request._nowMs.count() ),
+                transaction.put( Internal::getMemberTable(), Internal::makePairKey( guildID, _request._targetID ), Internal::encodeMember( GuildRole::Member, _request._nowMs ),
                                  ServiceRecord::kAbsentVersion );
                 transaction.put( Internal::getAccountGuildTable(), ServiceKeyUtil::makeHex64( _request._targetID ), guildID, ServiceRecord::kAbsentVersion );
                 const ServiceStoreResult commitResult = connection.commit( transaction );
@@ -1014,11 +1025,11 @@ namespace sw
                     return fail( SocialResult::NotAllowed );
                 if ( _request._role >= GuildRole::Count ) // 와이어에서 온 값이다. 그대로 쓰면 그 멤버 레코드를 다시 읽지 못한다
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
-                transaction.put( Internal::getMemberTable(), targetMemberKey, Internal::encodeMember( _request._role, targetMember._joinedMs ), targetMemberRecord._version );
+                transaction.put( Internal::getMemberTable(), targetMemberKey, Internal::encodeMember( _request._role, targetMember._joined ), targetMemberRecord._version );
                 if ( _request._role == GuildRole::Master ) // 길드장을 넘기면 나는 임원이 된다
                 {
                     transaction.put( Internal::getMemberTable(), Internal::makePairKey( guildID, _request._accountID ),
-                                     Internal::encodeMember( GuildRole::Officer, selfMember._joinedMs ), selfMemberRecord._version );
+                                     Internal::encodeMember( GuildRole::Officer, selfMember._joined ), selfMemberRecord._version );
                     inoutInfo._masterID = _request._targetID;
                     transaction.put( Internal::getGuildTable(), guildKey, Internal::encodeGuild( inoutInfo ), guildRecord._version );
                 }
@@ -1404,8 +1415,8 @@ namespace sw
                          GuildLogicInternal::decodeMember( record, member ) == false )
                         continue;
                     const bool bBetter = bFound == false || member._role > outMember._role ||
-                                         ( member._role == outMember._role && ( member._joinedMs < outMember._joinedMs ||
-                                                                                ( member._joinedMs == outMember._joinedMs && memberID < outSuccessorID ) ) );
+                                         ( member._role == outMember._role && ( member._joined < outMember._joined ||
+                                                                                ( member._joined == outMember._joined && memberID < outSuccessorID ) ) );
                     if ( bBetter == false )
                         continue;
                     bFound         = true;
@@ -1485,7 +1496,7 @@ namespace sw
                     uint64      successorVersion = 0;
                     if ( chooseSuccessor( listMemberRecord, guildPrefix, accountID, successorID, successor, successorVersion ) )
                     {
-                        transaction.put( Internal::getMemberTable(), Internal::makePairKey( guildID, successorID ), Internal::encodeMember( GuildRole::Master, successor._joinedMs ),
+                        transaction.put( Internal::getMemberTable(), Internal::makePairKey( guildID, successorID ), Internal::encodeMember( GuildRole::Master, successor._joined ),
                                          successorVersion );
                         info._masterID = successorID;
                     }
@@ -1516,9 +1527,9 @@ namespace sw
             for ( const ServiceRecord& record : listInvite )
             {
                 transaction.erase( Internal::getInviteTable(), record._key, record._version );
-                int64 expiresMs = 0;
-                if ( Internal::decodeInviteExpiry( record, expiresMs ) )
-                    transaction.erase( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expiresMs, record._key ) );
+                UnixMilliseconds expires;
+                if ( Internal::decodeInviteExpiry( record, expires ) )
+                    transaction.erase( Internal::getInviteExpiryTable(), ServiceTTLRule::makeTTLIndexKey( expires.count(), record._key ) );
             }
             if ( const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction ); committed != ServiceStoreResult::Ok )
                 return committed;

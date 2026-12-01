@@ -112,7 +112,7 @@ namespace sw
         const bool  bTextOk         = message._titleKey.size() <= static_cast<size_t>( ServiceMailConstant::kMaxTitleSize ) &&
                              message._body.size() <= static_cast<size_t>( ServiceMailConstant::kMaxBodySize ) &&
                              message._senderName.size() <= static_cast<size_t>( ServiceMailConstant::kMaxSenderNameSize );
-        const bool bExpiryOk    = message._expiresMs == 0 || message._expiresMs > message._createdMs;
+        const bool bExpiryOk    = message._expires.count() == 0 || message._expires > message._created;
         const bool bFundingOk   = message._fundingHolder.isValid() && message._fundingHolder._kind != LedgerHolderKind::Sink;
         const bool bReturnOk    = message._expiryAction != ServiceMailExpiryAction::ReturnToSender || message._fundingHolder._kind == LedgerHolderKind::Account;
         const bool bRecipientOk = message._recipientAccountID != 0 && message._fundingHolder != LedgerHolder::makeAccount( message._recipientAccountID );
@@ -170,7 +170,7 @@ namespace sw
         if ( sentRead != ServiceStoreResult::NotFound )
             return LedgerResult::Unavailable;
 
-        const string       mailKey = ServiceMailInternal::makeMailKey( message._recipientAccountID, message._createdMs, message._idempotencyKey );
+        const string       mailKey = ServiceMailInternal::makeMailKey( message._recipientAccountID, message._created.count(), message._idempotencyKey );
         ServiceTransaction pending;
         const bool         bEscrow = message._fundingHolder._kind != LedgerHolderKind::Mint && message._listAttachment.empty() == false;
         if ( bEscrow )
@@ -179,7 +179,7 @@ namespace sw
             if ( LedgerJournalKey::makeFromToken( "mail.send", ServiceMailInternal::makeMailToken( mailKey ), request._journalKey ) == false )
                 return LedgerResult::Invalid;
             request._reason           = "mail.send";
-            request._time             = UnixMilliseconds{ message._createdMs };
+            request._time             = message._created;
             request._actorID          = message._actorID;
             request._actorKind        = message._actorKind;
             const LedgerHolder escrow = makeEscrowHolder( mailKey );
@@ -201,10 +201,10 @@ namespace sw
         record._state   = ServiceMailState::Unread;
         pending.put( getMailTable(), mailKey, encodeRecord( record ), ServiceRecord::kAbsentVersion );
         pending.put( getSentTable(), sentKey, ServiceMailSentRecord{ mailKey, {} }, ServiceRecord::kAbsentVersion );
-        pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._createdMs, sentKey ), ServiceRecord::kAnyVersion );
-        if ( message._expiresMs > 0 )
-            pending.put( getExpiryTable(), makeExpiryKey( message._expiresMs, mailKey ), ServiceRecord::kAbsentVersion );
-        pending.put( getNotificationTable(), makeExpiryKey( message._createdMs, mailKey ), // 키 모양(시각 16 진 + 우편 키)이 TTL 색인과 같다
+        pending.put( getSentExpiryTable(), ServiceTTLRule::makeTTLIndexKey( message._created.count(), sentKey ), ServiceRecord::kAnyVersion );
+        if ( message._expires.count() > 0 )
+            pending.put( getExpiryTable(), makeExpiryKey( message._expires, mailKey ), ServiceRecord::kAbsentVersion );
+        pending.put( getNotificationTable(), makeExpiryKey( message._created, mailKey ), // 키 모양(시각 16 진 + 우편 키)이 TTL 색인과 같다
                      ServiceMailNotificationRecord{ message._titleKey, {} }, ServiceRecord::kAbsentVersion );
 
         const size_t totalWriteCount = inoutTransaction.getWrites().size() + pending.getWrites().size();
@@ -260,9 +260,9 @@ namespace sw
         return LedgerHolder::makeEscrow( "mail", ServiceMailInternal::makeMailToken( mailKey ) );
     }
 
-    string ServiceMail::makeExpiryKey( int64 expiresMs, string_view mailKey )
+    string ServiceMail::makeExpiryKey( UnixMilliseconds expires, string_view mailKey )
     {
-        return ServiceTTLRule::makeTTLIndexKey( expiresMs, mailKey ); // TTL 규칙의 TTL 색인과 같은 모양이다
+        return ServiceTTLRule::makeTTLIndexKey( expires.count(), mailKey ); // TTL 규칙의 TTL 색인과 같은 모양이다
     }
 
     bool ServiceMail::parseRecipient( string_view mailKey, uint64& outAccountID )

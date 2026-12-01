@@ -69,10 +69,10 @@ namespace sw
         uint64 _recipientAccountID{ 0 };
         PROPERTY()
         uint64 _actorID{ 0 };
-        PROPERTY()
-        int64 _createdMs{ 0 };
-        PROPERTY()
-        int64 _expiresMs{ 0 }; ///< 0 = 만료 없음
+        PROPERTY( Name = "_createdMs" )
+        UnixMilliseconds _created{};
+        PROPERTY( Name = "_expiresMs" )
+        UnixMilliseconds _expires{}; ///< 0 = 만료 없음
         PROPERTY()
         LedgerActorKind _actorKind{ LedgerActorKind::System };
         PROPERTY()
@@ -176,7 +176,7 @@ namespace sw
          */
         [[nodiscard]] static bool addAttachmentLegs( const vector<ServiceMailAttachment>& listAttachment, const LedgerHolder& from, const LedgerHolder& to,
                                                      LedgerTransferRequest& inoutRequest );
-        static string             makeExpiryKey( int64 expiresMs, string_view mailKey );
+        static string             makeExpiryKey( UnixMilliseconds expires, string_view mailKey );
         /** @brief 보낸 기록(`mail_sent`)의 값인 우편 키에서 보낸 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 이고 그 기록은 지우지 않습니다. */
         [[nodiscard]] static bool readSentTimeMs( const ServiceRecord& record, int64& outTimeMs );
         /** @brief 우편 키 앞의 받는 계정을 구합니다. 형식이 틀리면 false 입니다. */

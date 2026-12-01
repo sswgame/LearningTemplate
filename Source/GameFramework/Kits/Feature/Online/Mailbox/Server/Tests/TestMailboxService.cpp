@@ -98,8 +98,8 @@ namespace
             message._idempotencyKey     = string( idempotencyKey );
             message._fundingHolder      = LedgerHolder::makeMint();
             message._recipientAccountID = kPlayer;
-            message._createdMs          = kNowMs;
-            message._expiresMs          = expiresMs;
+            message._created            = UnixMilliseconds{ kNowMs };
+            message._expires            = UnixMilliseconds{ expiresMs };
             message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
             ServiceTransaction transaction;
             string             mailKey;

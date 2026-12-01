@@ -26,7 +26,7 @@ namespace
         message._idempotencyKey     = sw::string( idempotencyKey );
         message._fundingHolder      = sw::LedgerHolder::makeMint();
         message._recipientAccountID = kRecipient;
-        message._createdMs          = kNowMs;
+        message._created            = sw::UnixMilliseconds{ kNowMs };
         return message;
     }
 

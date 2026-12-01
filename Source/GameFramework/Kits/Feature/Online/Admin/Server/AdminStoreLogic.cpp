@@ -90,8 +90,8 @@ namespace sw
                 message._fundingHolder      = LedgerHolder::makeMint();
                 message._actorID            = command._adminID;
                 message._actorKind          = LedgerActorKind::Admin;
-                message._createdMs          = command._nowMs.count();
-                message._expiresMs          = command._nowMs.count() + ServiceMailConstant::kDefaultRetentionMs;
+                message._created            = command._nowMs;
+                message._expires            = command._nowMs + ServiceMailConstant::kDefaultRetentionMs;
                 message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
                 message._idempotencyKey     = std::move( idempotencyKey );
                 return message;
@@ -217,7 +217,7 @@ namespace sw
                 const AdminRequest&      request = command._request;
                 ServiceReport            report;
                 const ServiceStoreResult staged = ServiceReportStore::stageResolve( connection, request._reportKey, request._reportStatus, command._adminID, request._memo,
-                                                                                    command._nowMs.count(), inoutTransaction, report );
+                                                                                    command._nowMs, inoutTransaction, report );
                 if ( staged == ServiceStoreResult::NotFound )
                     return AdminResult::NotFound;
                 if ( staged == ServiceStoreResult::Invalid )

@@ -77,10 +77,10 @@ namespace sw
         string _body{}; ///< 상한은 `ServiceMailConstant::kMaxBodySize` 와 같다
         PROPERTY( MaxCount = ServiceMailConstant::kMaxSenderNameSize )
         string _senderName{}; ///< 상한은 `ServiceMailConstant::kMaxSenderNameSize` 와 같다
-        PROPERTY()
-        int64 _createdMs{ 0 };
-        PROPERTY()
-        int64 _expiresMs{ 0 };
+        PROPERTY( Name = "_createdMs" )
+        UnixMilliseconds _created{};
+        PROPERTY( Name = "_expiresMs" )
+        UnixMilliseconds _expires{};
         PROPERTY()
         ServiceMailState _state{ ServiceMailState::Unread };
         PROPERTY( Min = 0, Max = 1 )

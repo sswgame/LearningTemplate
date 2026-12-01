@@ -198,8 +198,8 @@ namespace sw
                 mail._idempotencyKey     = std::move( idempotencyKey );
                 mail._fundingHolder      = LedgerHolder::makeMint();
                 mail._recipientAccountID = accountID;
-                mail._createdMs          = nowMs.count();
-                mail._expiresMs          = nowMs.count() + ServiceMailConstant::kDefaultRetentionMs;
+                mail._created            = nowMs;
+                mail._expires            = nowMs + ServiceMailConstant::kDefaultRetentionMs;
                 mail._expiryAction       = ServiceMail::getDefaultExpiryAction( mail._fundingHolder );
                 string mailKey;
                 bool   bReplayed = false;

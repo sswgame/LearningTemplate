@@ -161,13 +161,11 @@ namespace sw::editor
         request._reasonCode   = string( reasonCode );
         request._memo         = string( memo );
         // 예전에는 음수 기간이 0(해제)이 되고 큰 기간은 넘쳐 음수 시각이 되었다.
-        int64 untilMs = 0;
-        if ( AdminToolSubsystem::tryMakeEndMs( WallClock::nowUnixMilliseconds().count(), durationSeconds, untilMs ) == false )
+        if ( AdminToolSubsystem::tryMakeEnd( WallClock::nowUnixMilliseconds(), durationSeconds, request._until ) == false )
         {
             rejectLocally( AdminMethod::SetSanction::kID );
             return;
         }
-        request._until = UnixMilliseconds{ untilMs };
         send( { AdminMethod::SetSanction::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
@@ -195,20 +193,17 @@ namespace sw::editor
 
     void AdminToolSubsystem::requestSetMaintenance( string_view scope, string_view messageKey, int64 durationSeconds, string_view memo )
     {
-        const int64  nowMs = WallClock::nowUnixMilliseconds().count();
         AdminRequest request;
         request._scope      = string( scope );
         request._messageKey = string( messageKey );
-        request._start      = UnixMilliseconds{ nowMs };
+        request._start      = WallClock::nowUnixMilliseconds();
         request._memo       = string( memo );
         // 예전에는 음수 기간이 0(해제할 때까지)이 되어 끝나지 않는 점검이 걸렸다.
-        int64 endMs = 0;
-        if ( AdminToolSubsystem::tryMakeEndMs( nowMs, durationSeconds, endMs ) == false )
+        if ( AdminToolSubsystem::tryMakeEnd( request._start, durationSeconds, request._end ) == false )
         {
             rejectLocally( AdminMethod::SetMaintenance::kID );
             return;
         }
-        request._end = UnixMilliseconds{ endMs };
         send( { AdminMethod::SetMaintenance::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
@@ -222,21 +217,18 @@ namespace sw::editor
 
     void AdminToolSubsystem::requestPostAnnouncement( uint64 announcementID, string_view text, int32 priority, int64 durationSeconds, string_view memo )
     {
-        const int64  nowMs = WallClock::nowUnixMilliseconds().count();
         AdminRequest request;
         request._announcementID = announcementID;
         request._body           = string( text );
         request._priority       = priority;
         request._bLiteralText   = SW_TRUE;
-        request._start          = UnixMilliseconds{ nowMs };
+        request._start          = WallClock::nowUnixMilliseconds();
         request._memo           = string( memo );
-        int64 endMs             = 0;
-        if ( AdminToolSubsystem::tryMakeEndMs( nowMs, durationSeconds, endMs ) == false )
+        if ( AdminToolSubsystem::tryMakeEnd( request._start, durationSeconds, request._end ) == false )
         {
             rejectLocally( AdminMethod::PostAnnouncement::kID );
             return;
         }
-        request._end = UnixMilliseconds{ endMs };
         send( { AdminMethod::PostAnnouncement::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
@@ -401,10 +393,10 @@ namespace sw::editor
         return string( text.view() );
     }
 
-    string AdminToolSubsystem::formatClock( int64 unixMs )
+    string AdminToolSubsystem::formatClock( UnixMilliseconds time )
     {
         // 서버가 준 값이다 - 1970 앞의 시각에도 음수 칸이 나오지 않게 하루 안으로 접는다.
-        const int64                             secondOfDay = ( unixMs / constant::time::kMillisecondsPerSecond % constant::time::kSecondsPerDay + constant::time::kSecondsPerDay ) % constant::time::kSecondsPerDay;
+        const int64                             secondOfDay = ( time.count() / constant::time::kMillisecondsPerSecond % constant::time::kSecondsPerDay + constant::time::kSecondsPerDay ) % constant::time::kSecondsPerDay;
         const Format                            twoDigits( 2, Format::Padding::Zero ); // 예전에는 채움 없이 "9:5:7" 이었다
         StringBuilder<constant::buffer::kMax32> text;
         text.appendFormat( "%#:%#:%#", Fmt( static_cast<int32>( secondOfDay / constant::time::kSecondsPerHour ), twoDigits ),
@@ -427,19 +419,19 @@ namespace sw::editor
         return string( text.view() );
     }
 
-    bool AdminToolSubsystem::tryMakeEndMs( int64 nowMs, int64 durationSeconds, int64& outEndMs )
+    bool AdminToolSubsystem::tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd )
     {
         if ( durationSeconds < 0 )
             return false;
         if ( durationSeconds == 0 )
         {
-            outEndMs = kNoEndMs;
+            outEnd = UnixMilliseconds{ kNoEndMs };
             return true;
         }
-        const int64 maxSeconds = ( std::numeric_limits<int64>::max() - nowMs ) / constant::time::kMillisecondsPerSecond;
+        const int64 maxSeconds = ( std::numeric_limits<int64>::max() - now.count() ) / constant::time::kMillisecondsPerSecond;
         if ( durationSeconds > maxSeconds )
             return false;
-        outEndMs = nowMs + durationSeconds * constant::time::kMillisecondsPerSecond;
+        outEnd = now + durationSeconds * constant::time::kMillisecondsPerSecond;
         return true;
     }
 

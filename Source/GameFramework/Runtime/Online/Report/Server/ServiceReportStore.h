@@ -53,6 +53,6 @@ namespace sw
          * @return 열린 신고가 없으면 NotFound, @p status 가 Open 이거나 메모가 상한을 넘거나 레코드가 손상됐으면 Invalid 입니다.
          */
         [[nodiscard]] static ServiceStoreResult stageResolve( IServiceStoreConnection& connection, string_view reportKey, ServiceReportStatus status, AccountID resolverID,
-                                                              string_view memo, int64 nowMs, ServiceTransaction& inoutTransaction, ServiceReport& outReport );
+                                                              string_view memo, UnixMilliseconds now, ServiceTransaction& inoutTransaction, ServiceReport& outReport );
     };
 } // namespace sw

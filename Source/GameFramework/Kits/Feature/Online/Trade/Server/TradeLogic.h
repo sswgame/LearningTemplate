@@ -101,15 +101,15 @@ namespace sw
         void trackTrade( const TradeSnapshot& snapshot );
 
     private:
-        EventBuffer<TradeCompletion> _completionBuffer;
-        EventBuffer<TradeSnapshot>   _updateBuffer;
-        unordered_map<uint64, int64> _mapTradeToDeadline; ///< 이 서비스가 본 열린 거래에서 시한으로 가는 맵이다
-        TradeLogicConfig             _settings;
-        const ITradePolicy*          _pPolicy;
-        const ILedgerPolicy*         _pLedgerPolicy;
-        uint64                       _serverID;
-        uint64                       _nextSeed;
-        int64                        _recoverAtMs; ///< 다 하지 못한 기동 복구를 다시 할 시각이다(0 이면 없다)
-        ServiceStoreTracker          _store;       ///< 저장소에 맡긴 일의 앞이다
+        EventBuffer<TradeCompletion>            _completionBuffer;
+        EventBuffer<TradeSnapshot>              _updateBuffer;
+        unordered_map<uint64, UnixMilliseconds> _mapTradeToDeadline; ///< 이 서비스가 본 열린 거래에서 시한으로 가는 맵이다
+        TradeLogicConfig                        _settings;
+        const ITradePolicy*                     _pPolicy;
+        const ILedgerPolicy*                    _pLedgerPolicy;
+        uint64                                  _serverID;
+        uint64                                  _nextSeed;
+        UnixMilliseconds                        _recoverAt; ///< 다 하지 못한 기동 복구를 다시 할 시각이다(0 이면 없다)
+        ServiceStoreTracker                     _store;     ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw

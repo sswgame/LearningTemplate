@@ -38,7 +38,7 @@ namespace sw
                 if ( inoutTransaction.tryPut( TradeStoreLogic::getSessionTable(), sessionKey, TradeSessionRecord{ snapshot, ownerServerID }, expectedVersion ) == false )
                     return false;
                 if ( snapshot.isClosed() ) // 닫는 모든 경로가 이 함수를 지나므로 색인 줄을 빠뜨리는 경로가 없다
-                    inoutTransaction.put( TradeStoreLogic::getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( snapshot._updatedMs, sessionKey ),
+                    inoutTransaction.put( TradeStoreLogic::getSessionExpiryTable(), ServiceTTLRule::makeTTLIndexKey( snapshot._updated.count(), sessionKey ),
                                           ServiceRecord::kAnyVersion );
                 return true;
             }
@@ -50,7 +50,7 @@ namespace sw
                 uint64        ownerServerID = 0;
                 if ( decodeSession( record, snapshot, ownerServerID ) == false || snapshot.isClosed() == false )
                     return false;
-                outTimeMs = snapshot._updatedMs;
+                outTimeMs = snapshot._updated.count();
                 return true;
             }
 
@@ -166,7 +166,7 @@ namespace sw
         if ( trade.isClosed() )
             return false;
         const int64 timeoutMs = trade._state == TradeState::Invited ? settings._inviteTimeoutMs : settings._idleTimeoutMs;
-        return now.count() >= trade._updatedMs + timeoutMs;
+        return now >= trade._updated + timeoutMs;
     }
 
     TradeServiceResult TradeStoreLogic::invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, TradeSnapshot& outSnapshot )
@@ -217,8 +217,8 @@ namespace sw
             }
             TradeSnapshot trade;
             trade._tradeID               = tradeID;
-            trade._createdMs             = now.count();
-            trade._updatedMs             = now.count();
+            trade._created               = now;
+            trade._updated               = now;
             trade._state                 = TradeState::Invited;
             trade._arrSide[0]._accountID = fromID;
             trade._arrSide[1]._accountID = toID;

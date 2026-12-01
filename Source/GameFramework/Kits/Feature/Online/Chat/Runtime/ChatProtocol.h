@@ -145,8 +145,8 @@ namespace sw
         string _channelID{}; ///< 채널 id 이거나 귓속말 기록 키이다
         PROPERTY( MaxCount = ChatLimit::kMaxReasonSize )
         string _reason{}; ///< 사유 코드 `[0-9a-z_.]` 이다. 상한은 `ChatLimit::kMaxReasonSize` 와 같다
-        PROPERTY()
-        int64 _sentMs{ 0 };
+        PROPERTY( Name = "_sentMs" )
+        UnixMilliseconds _sent{};
         PROPERTY()
         uint64 _serverID{ 0 };
         PROPERTY()

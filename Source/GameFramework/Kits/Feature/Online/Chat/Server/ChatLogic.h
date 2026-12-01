@@ -190,7 +190,7 @@ namespace sw
 
     private:
         /** @brief 저장 일의 완료입니다. */
-        void applySanction( AccountID accountID, int64 muteUntilMs, bool bReadOk, UnixMilliseconds nowMs );
+        void applySanction( AccountID accountID, UnixMilliseconds muteUntil, bool bReadOk, UnixMilliseconds nowMs );
         /** @brief 읽은 기록에서 @p readerID 가 차단한 사람의 글을 빼고 답합니다(실시간 전달과 같은 규칙 — 기록으로 다시 읽히지 않게, 감사 O-18). */
         void applyHistoryRead( AccountID readerID, uint64 requestTag, ChatServiceResult result, vector<ChatMessage>&& listMessage, string&& nextCursor );
         void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion );
@@ -210,7 +210,7 @@ namespace sw
             vector<string>      _listChannel{};
             vector<PendingSend> _listPendingSend{};
             string              _displayName{};
-            int64               _muteUntilMs{ 0 };
+            UnixMilliseconds    _muteUntil{};
             int64               _sanctionReadMs{ constant::invalid_index::kInt64 }; ///< -1이면 아직 읽지 않았거나 GM 이 바꿔서 캐시를 버린 것이다
             uint8               _bSanctionReading{ SW_FALSE };
             uint8               _bSanctionChanged{ SW_FALSE }; ///< 읽는 도중 GM 이 바꿨다. 그 읽기는 이전 값일 수 있어 다시 읽는다

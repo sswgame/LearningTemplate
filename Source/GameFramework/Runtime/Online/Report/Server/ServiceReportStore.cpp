@@ -89,7 +89,7 @@ namespace sw
     {
         const bool bCodesValid = isValidCode( report._category, ServiceReportConstant::kMaxCategorySize ) &&
                                  isValidCode( report._reason, ServiceReportConstant::kMaxReasonSize );
-        const bool bHeaderValid = bCodesValid && report._reporterID != kInvalidAccountID && report._createdMs >= 0;
+        const bool bHeaderValid = bCodesValid && report._reporterID != kInvalidAccountID && report._created.count() >= 0;
         if ( bHeaderValid == false )
             return false;
         const bool bSizesValid = report._listLine.empty() == false && report._listLine.size() <= static_cast<size_t>( ServiceReportConstant::kMaxLineCount ) &&
@@ -102,10 +102,10 @@ namespace sw
     {
         if ( isValidReport( inoutReport ) == false )
             return false;
-        inoutReport._reportKey      = makeOpenKey( inoutReport._createdMs, inoutReport._reporterID, uniqueID );
+        inoutReport._reportKey      = makeOpenKey( inoutReport._created.count(), inoutReport._reporterID, uniqueID );
         inoutReport._status         = ServiceReportStatus::Open;
         inoutReport._resolverID     = kInvalidAccountID;
-        inoutReport._resolvedMs     = 0;
+        inoutReport._resolved       = UnixMilliseconds{};
         inoutReport._resolutionMemo = string{};
         return inoutTransaction.tryPut( getTable(), inoutReport._reportKey, inoutReport, ServiceRecord::kAbsentVersion );
     }
@@ -131,7 +131,7 @@ namespace sw
     }
 
     ServiceStoreResult ServiceReportStore::stageResolve( IServiceStoreConnection& connection, string_view reportKey, ServiceReportStatus status, AccountID resolverID,
-                                                         string_view memo, int64 nowMs, ServiceTransaction& inoutTransaction, ServiceReport& outReport )
+                                                         string_view memo, UnixMilliseconds now, ServiceTransaction& inoutTransaction, ServiceReport& outReport )
     {
         const string closedKey       = ServiceReportInternal::makeClosedKey( reportKey );
         const bool   bInvalidRequest = status == ServiceReportStatus::Open || closedKey.empty() || memo.size() > static_cast<size_t>( ServiceReportConstant::kMaxMemoSize );
@@ -147,7 +147,7 @@ namespace sw
         report._reportKey      = closedKey;
         report._status         = status;
         report._resolverID     = resolverID;
-        report._resolvedMs     = nowMs;
+        report._resolved       = now;
         report._resolutionMemo = string( memo );
         inoutTransaction.erase( getTable(), reportKey, record._version ); // 그사이 다른 GM 이 처리했으면 Conflict
         ServiceRecord closedRecord;

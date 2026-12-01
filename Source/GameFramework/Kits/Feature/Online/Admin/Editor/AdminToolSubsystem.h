@@ -144,7 +144,7 @@ namespace sw::editor
         static string             formatAccountID( AccountID accountID );
         static string             formatBalance( const LedgerBalance& balance );
         /** @brief 유닉스 밀리초의 UTC 시각(`HH:MM:SS`)입니다. */
-        static string formatClock( int64 unixMs );
+        static string formatClock( UnixMilliseconds time );
         /** @brief 제재 하나의 상태 글입니다(none, permanent, expired, `N s left`). @p nowMs 는 부르는 쪽의 시계입니다. */
         static string formatSanction( int64 untilMs, int64 nowMs );
 
@@ -156,7 +156,7 @@ namespace sw::editor
          * @brief 기간(초)을 끝 시각으로 바꿉니다. 0 은 끝 없음(0)입니다.
          * @return 음수이거나 끝 시각이 int64 를 넘으면 false 입니다. 기간 0 과 같은 뜻으로 보내면 "해제" · "끝날 때까지" 가 되어 GM 이 적은 것과 반대다.
          */
-        [[nodiscard]] static bool tryMakeEndMs( int64 nowMs, int64 durationSeconds, int64& outEndMs );
+        [[nodiscard]] static bool tryMakeEnd( UnixMilliseconds now, int64 durationSeconds, UnixMilliseconds& outEnd );
 
         /** @brief 상태 줄과 로그의 명령 이름입니다. */
         static const utf8* getMethodName( uint16 method );

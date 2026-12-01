@@ -38,7 +38,7 @@ namespace sw
             return;
         inoutTrade._state       = state;
         inoutTrade._closeReason = reason;
-        inoutTrade._updatedMs   = now.count();
+        inoutTrade._updated     = now;
     }
 
     TradeServiceResult TradeStateMachine::apply( TradeSnapshot& inoutTrade, const TradeCommand& command, const ITradePolicy& policy, UnixMilliseconds now )
@@ -64,8 +64,8 @@ namespace sw
                 return TradeResult::WrongState;
             if ( command._kind == TradeCommandKind::Accept )
             {
-                inoutTrade._state     = TradeState::Open;
-                inoutTrade._updatedMs = now.count();
+                inoutTrade._state   = TradeState::Open;
+                inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
             if ( command._kind == TradeCommandKind::Decline )
@@ -91,13 +91,13 @@ namespace sw
                     side._bLocked    = SW_FALSE; // 바뀐 제시는 양쪽이 다시 봐야 한다
                     side._bConfirmed = SW_FALSE;
                 }
-                inoutTrade._updatedMs = now.count();
+                inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
             case TradeCommandKind::Lock:
             {
-                own._bLocked          = SW_TRUE;
-                inoutTrade._updatedMs = now.count();
+                own._bLocked        = SW_TRUE;
+                inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
             case TradeCommandKind::Confirm:
@@ -107,8 +107,8 @@ namespace sw
                     return TradeResult::WrongState;
                 if ( command._seenOwnRevision != own._offerRevision || command._seenPeerRevision != peer._offerRevision )
                     return TradeResult::StaleOffer;
-                own._bConfirmed       = SW_TRUE; // 이미 확정이면 그대로 Ok 이다. 멱등이며 재시도를 위한 것이다
-                inoutTrade._updatedMs = now.count();
+                own._bConfirmed     = SW_TRUE; // 이미 확정이면 그대로 Ok 이다. 멱등이며 재시도를 위한 것이다
+                inoutTrade._updated = now;
                 return TradeResult::Ok;
             }
             case TradeCommandKind::Accept:

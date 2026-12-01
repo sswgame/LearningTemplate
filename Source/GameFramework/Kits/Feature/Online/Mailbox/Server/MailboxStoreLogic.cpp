@@ -26,15 +26,15 @@ namespace sw
                 view._titleKey       = record._message._titleKey;
                 view._body           = record._message._body;
                 view._senderName     = record._message._senderName;
-                view._createdMs      = record._message._createdMs;
-                view._expiresMs      = record._message._expiresMs;
+                view._created        = record._message._created;
+                view._expires        = record._message._expires;
                 view._state          = record._state;
                 view._bLiteralText   = record._message._bLiteralText;
                 view._listAttachment = record._message._listAttachment;
                 return view;
             }
 
-            static bool isExpired( const ServiceMailMessage& message, UnixMilliseconds now ) { return message._expiresMs > 0 && message._expiresMs <= now.count(); }
+            static bool isExpired( const ServiceMailMessage& message, UnixMilliseconds now ) { return message._expires.count() > 0 && message._expires <= now; }
 
             static string makeAccountPrefix( uint64 accountID )
             {
@@ -117,7 +117,7 @@ namespace sw
                     ServiceMailCampaign campaign;
                     if ( read != ServiceStoreResult::Ok || ServiceMailCampaign::decode( campaignRecord, campaign ) == false )
                         return MailboxServiceResult::fail( OnlineError::kUnavailable );
-                    if ( campaign.isActive( input._now.count() ) == false )
+                    if ( campaign.isActive( input._now ) == false )
                         return MailboxResult::Expired;
                     LedgerTransferRequest request;
                     if ( LedgerJournalKey::makeFromToken( "mail.campaign", claimKey, request._journalKey ) == false )
@@ -232,9 +232,9 @@ namespace sw
                     SW_LOG_WARNING_ID( "MailboxStoreLogic.ErasedMailUnreadable", "The mail '%#' of a deleted account is unreadable - it is erased without its indexes", record._key.c_str() );
                     return true;
                 }
-                if ( mail._message._expiresMs > 0 )
-                    inoutTransaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expiresMs, record._key ) );
-                inoutTransaction.erase( ServiceMail::getNotificationTable(), ServiceMail::makeExpiryKey( mail._message._createdMs, record._key ) ); // 알림 키는 만든 시각 + 우편 키다
+                if ( mail._message._expires.count() > 0 )
+                    inoutTransaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expires, record._key ) );
+                inoutTransaction.erase( ServiceMail::getNotificationTable(), ServiceMail::makeExpiryKey( mail._message._created, record._key ) ); // 알림 키는 만든 시각 + 우편 키다
                 const bool bEscrowed = mail._state != ServiceMailState::Claimed && mail._message._fundingHolder._kind != LedgerHolderKind::Mint && mail._message._listAttachment.empty() == false;
                 if ( bEscrowed == false )
                     return true;
@@ -264,7 +264,7 @@ namespace sw
         {
             for ( const ServiceMailCampaign& campaign : listActiveCampaign )
             {
-                if ( campaign.isActive( now.count() ) == false )
+                if ( campaign.isActive( now ) == false )
                     continue;
                 ServiceRecord            claimRecord;
                 const ServiceStoreResult claimed =
@@ -280,8 +280,8 @@ namespace sw
                 view._titleKey       = campaign._titleKey;
                 view._body           = campaign._body;
                 view._senderName     = campaign._senderName;
-                view._createdMs      = campaign._start.count();
-                view._expiresMs      = campaign._end.count();
+                view._created        = campaign._start;
+                view._expires        = campaign._end;
                 view._bLiteralText   = campaign._bLiteralText;
                 view._bCampaign      = SW_TRUE;
                 view._listAttachment = campaign._listAttachment;
@@ -378,15 +378,15 @@ namespace sw
                     return MailboxResult::AlreadyClaimed; // 분개와 상태는 한 트랜잭션이라 여기에 올 수 없다. 방어 코드이다
             }
             // 만료를 "받은 뒤 보관 기간" 으로 다시 건다. 만료 정리가 그때 받은 우편을 지우고, 목록은 그때부터 보이지 않는다
-            const int64 purgeMs = ( input._now + input._claimedRetentionMs ).count();
-            if ( mail._message._expiresMs != purgeMs )
+            const UnixMilliseconds purge = input._now + input._claimedRetentionMs;
+            if ( mail._message._expires != purge )
             {
-                if ( mail._message._expiresMs > 0 )
-                    transaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expiresMs, mailKey ) );
-                transaction.put( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( purgeMs, mailKey ), ServiceRecord::kAbsentVersion );
+                if ( mail._message._expires.count() > 0 )
+                    transaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expires, mailKey ) );
+                transaction.put( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( purge, mailKey ), ServiceRecord::kAbsentVersion );
             }
-            mail._state              = ServiceMailState::Claimed;
-            mail._message._expiresMs = purgeMs;
+            mail._state            = ServiceMailState::Claimed;
+            mail._message._expires = purge;
             transaction.put( ServiceMail::getMailTable(), mail._mailKey, ServiceMail::encodeRecord( mail ), mail._version );
             if ( bHasAttachment )
             {
@@ -477,8 +477,8 @@ namespace sw
                 return MailboxServiceResult{ MailboxResult::HasAttachments };
             ServiceTransaction transaction;
             transaction.erase( ServiceMail::getMailTable(), mail._mailKey, mail._version );
-            if ( mail._message._expiresMs > 0 ) // 받은 우편도 보관 기간 만료 인덱스가 있다
-                transaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expiresMs, mailKey ) );
+            if ( mail._message._expires.count() > 0 ) // 받은 우편도 보관 기간 만료 인덱스가 있다
+                transaction.erase( ServiceMail::getExpiryTable(), ServiceMail::makeExpiryKey( mail._message._expires, mailKey ) );
             const ServiceStoreResult committed = attempt.commit( transaction );
             if ( committed == ServiceStoreResult::Conflict )
                 return nullopt;

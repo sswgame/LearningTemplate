@@ -209,7 +209,7 @@ SW_TEST_CASE( SocialLogicTest, RequestAndAcceptNotifyBothSides )
     vector<SocialLink> listAlice = rig.links( kAlice );
     SW_REQUIRE_EQUAL( size_t( 1 ), listAlice.size() );
     SW_EXPECT_TRUE( listAlice[0]._state == SocialLinkState::Outgoing );
-    SW_EXPECT_EQUAL( kNowMs, listAlice[0]._sinceMs );
+    SW_EXPECT_EQUAL( kNowMs, listAlice[0]._since.count() );
     vector<SocialLink> listBob = rig.links( kBob );
     SW_REQUIRE_EQUAL( size_t( 1 ), listBob.size() );
     SW_EXPECT_TRUE( listBob[0]._state == SocialLinkState::Incoming );

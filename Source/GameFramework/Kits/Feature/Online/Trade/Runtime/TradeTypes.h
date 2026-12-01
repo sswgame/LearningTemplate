@@ -132,10 +132,10 @@ namespace sw
         TradeSide _arrSide[2]{}; ///< 0번이 신청한 쪽이다
         PROPERTY()
         uint64 _tradeID{ 0 };
-        PROPERTY()
-        int64 _createdMs{ 0 };
-        PROPERTY()
-        int64 _updatedMs{ 0 };
+        PROPERTY( Name = "_createdMs" )
+        UnixMilliseconds _created{};
+        PROPERTY( Name = "_updatedMs" )
+        UnixMilliseconds _updated{};
         PROPERTY()
         TradeState _state{ TradeState::Invited };
         PROPERTY()

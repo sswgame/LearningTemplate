@@ -73,7 +73,7 @@ namespace sw
     /** @brief 거래 상태 기계입니다. */
     struct SW_KIT_SERVER_API TradeStateMachine
     {
-        /** @brief @p command 를 @p inoutTrade 에 적용합니다. Ok 가 아니면 @p inoutTrade 는 그대로입니다. @p now 는 `_updatedMs` 에 기록합니다. */
+        /** @brief @p command 를 @p inoutTrade 에 적용합니다. Ok 가 아니면 @p inoutTrade 는 그대로입니다. @p now 는 `_updated` 에 기록합니다. */
         static TradeServiceResult apply( TradeSnapshot& inoutTrade, const TradeCommand& command, const ITradePolicy& policy, UnixMilliseconds now );
         /** @brief 제시가 규칙을 지키면 true 입니다. 규칙은 항목 수, 자산 id, 수량, 거래 가능 여부, 같은 자산의 중복 금지입니다. */
         static TradeServiceResult validateOffer( const vector<TradeLeg>& listLeg, const ITradePolicy& policy );
