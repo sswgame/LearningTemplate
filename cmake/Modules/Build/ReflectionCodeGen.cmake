@@ -191,6 +191,11 @@ function(sw_make_reflection_parser_args OUT_VAR TARGET_NAME)
 	if(EXISTS "${CMAKE_BINARY_DIR}/generated")
 		list(APPEND parser_args "--include" "${CMAKE_BINARY_DIR}/generated")
 	endif()
+	# `Dev/` · 테스트 .cpp 입력이 보는 개발용 헤더(`sw_allow_dev_headers`). 이 응답 파일이 타깃 include(가드 폴더)보다 앞이라 가드보다 먼저 잡힌다.
+	get_property(dev_allow_dir DIRECTORY PROPERTY SW_REFLECTION_DEV_ALLOW_DIR)
+	if(dev_allow_dir)
+		list(APPEND parser_args "--include" "${dev_allow_dir}")
+	endif()
 
 	# 나머지 include 자리(`Source/` · 셰이더 바인딩 계약 · `pch.h` 진입 폴더 · 서드파티)는 타깃의 INCLUDE_DIRECTORIES 그대로다(아래 ReflectionParser.target.rsp).
 	set(${OUT_VAR} ${parser_args} PARENT_SCOPE)

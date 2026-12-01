@@ -72,7 +72,7 @@ namespace sw
         void placeCaptureCamera( GameObjectManager& manager ) const;
 
     private:
-        PROPERTY( Category = "Minimap", DisplayName = "Panel", Tooltip = "Name of the canvas panel in the HUD document" )
+        PROPERTY( DefaultName, Category = "Minimap", DisplayName = "Panel", Tooltip = "Name of the canvas panel in the HUD document" )
         hashed_string _panelName{ "Minimap" };
         PROPERTY( Category = "Minimap", DisplayName = "Range", Min = 1.0, Tooltip = "World radius shown", Units = m )
         float32 _range{ 30.0f };

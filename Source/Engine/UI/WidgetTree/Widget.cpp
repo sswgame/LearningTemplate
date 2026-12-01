@@ -18,6 +18,8 @@
 
 namespace sw
 {
+    static_assert( CursorShape{} == CursorShape::Arrow, "Widget::_cursorShape{} relies on Arrow being the zero value (the header sees only the forward declaration)" );
+
     Widget::Widget()
         : _paintCache{}
         , _computedStyle{}

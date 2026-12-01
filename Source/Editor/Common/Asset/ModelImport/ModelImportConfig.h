@@ -103,7 +103,7 @@ namespace sw::editor
         float32 _arrTranslation[3]{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Name = "clips" )
         vector<string> _listClipName{}; ///< 가져올 클립 이름(비면 모두 — 원본에 없는 이름은 임포트 오류)
-        PROPERTY()
+        PROPERTY( DefaultName )
         string _animationCodec{ "acl" }; ///< `AnimationCodecRegistry` 에 없으면 설정 오류
         PROPERTY()
         string _rootMotionBone{}; ///< 루트 모션 트랙이 될 본(비면 없음)

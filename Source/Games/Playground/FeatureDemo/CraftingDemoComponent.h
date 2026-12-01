@@ -71,7 +71,7 @@ namespace sw
         int32 _finishedCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _queueCount{ 0 };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, DefaultName )
         hashed_string _lastResult{ "none" }; ///< 마지막 명령의 `CraftResult` 이름
 
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다

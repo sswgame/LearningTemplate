@@ -433,6 +433,8 @@ function(sw_allow_dev_headers GUARD)
 	if(list_dev_source)
 		set_property(SOURCE ${list_dev_source} APPEND PROPERTY INCLUDE_DIRECTORIES "${SW_TARGET_LAYER_GUARD_DIR}/devallow/${GUARD}")
 	endif()
+	# 리플렉션 파서는 타깃 하나의 include 로 `Dev/` .cpp 도 읽어 소스 속성을 보지 못한다. 같은 디렉터리의 리플렉션 단계가 이 폴더를 앞에 둔다(막는 것은 컴파일의 소스별 가드다).
+	set_property(DIRECTORY PROPERTY SW_REFLECTION_DEV_ALLOW_DIR "${SW_TARGET_LAYER_GUARD_DIR}/devallow/${GUARD}")
 endfunction()
 
 function(sw_apply_module_layer_guard TARGET_NAME KIND MODULE_NAME CONTENT_OWNER)

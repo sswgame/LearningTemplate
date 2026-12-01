@@ -30,6 +30,8 @@ namespace sw
         };
     } // namespace
 
+    static_assert( LightComponent::kLightingChannelDefaultMask == shaderslot::kLightingChannelDefaultMask, "light channel default differs from the shader contract" );
+
     LightComponent::LightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity )
         : _color{ defaultColor }
         , _intensity{ defaultIntensity }

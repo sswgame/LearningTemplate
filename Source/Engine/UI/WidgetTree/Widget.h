@@ -347,7 +347,7 @@ namespace sw
         PROPERTY( DisplayName = "Flow Direction", EditCondition = "_bOverrideFlowDirection" )
         TextDirection _flowDirection{ TextDirection::LeftToRight };
         PROPERTY( DisplayName = "Cursor", EditCondition = "_bOverrideCursor", Tooltip = "Mouse cursor over this widget" )
-        CursorShape   _cursorShape{ CursorShape::Arrow };
+        CursorShape   _cursorShape{};         ///< Arrow(0 — 열거가 앞 선언뿐이라 이름으로 못 쓴다, Widget.cpp 의 static_assert)
         TextDirection _resolvedFlowDirection; ///< 마지막 arrange 에서 푼 흐름 방향입니다(UILayoutPass 가 기록합니다).
         uint8         _bHovered : 1;          ///< 호버 경로 안에 있는지 나타냅니다(UIPointerState 가 기록합니다).
         PROPERTY( DisplayName = "Override Flow Direction", Tooltip = "Off follows the parent (the culture at the root); fix LeftToRight for numbers and clocks" )

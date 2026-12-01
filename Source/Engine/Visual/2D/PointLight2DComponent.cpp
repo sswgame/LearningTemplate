@@ -31,6 +31,46 @@ namespace sw
         Subtractive = 2, ///< 빛을 뺀다(어둠 빛)
     };
 
+    namespace
+    {
+        struct Light2DComponentInternal
+        {
+            static constexpr SRGBColor kPointDefaultColor{ 1.0f, 0.85f, 0.6f };
+            static constexpr float32   kPointDefaultIntensity{ 1.0f };
+            static constexpr SRGBColor kGlobalDefaultColor{ 1.0f, 1.0f, 1.0f };
+            static constexpr float32   kGlobalDefaultIntensity{ 0.25f };
+            static constexpr float32   kMinimumRadius{ 0.01f };
+            static constexpr float32   kFreeformDefaultHalfSize{ 1.0f };
+            static constexpr float32   kFreeformDefaultFalloff{ 1.0f };
+
+            /** @brief 2D 빛 공통 덧칸(그림자 원천 반경 · 섞는 방식 · 뒤 원소 수)을 씁니다 — 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표. */
+            static float4 makeExtra( float32 shadowSoftness, Light2DBlendStyle blendStyle, uint32 trailingCount )
+            {
+                // w 는 쿠키 아틀라스 칸 — 빛은 모른다(렌더러가 칸을 나눠 적는다, LightCookieAtlas). 칸이 없다는 값으로 둔다.
+                return float4{ MathUtil::max( shadowSoftness, 0.0f ), static_cast<float32>( static_cast<uint8>( blendStyle ) ), static_cast<float32>( trailingCount ),
+                               static_cast<float32>( shaderslot::kLightNoCookieCell ) };
+            }
+
+            /** @brief 점에서 선분까지의 거리입니다. */
+            static float32 computeSegmentDistance( const float2& point, const float2& start, const float2& end )
+            {
+                const float2  edge       = end - start;
+                const float32 lengthSq   = edge.getLengthSquared();
+                const float2  offset     = point - start;
+                const float32 along      = lengthSq > MathUtil::kEpsilon ? MathUtil::saturate( ( offset._x * edge._x + offset._y * edge._y ) / lengthSq ) : 0.0f;
+                const float2  projection = start + edge * along;
+                return ( point - projection ).getLength();
+            }
+
+            /** @brief 전체 각(라디안)의 반각 cos 입니다. 2π 이상이면 −1(원뿔 없음)입니다. */
+            static float32 computeHalfAngleCos( float32 angle )
+            {
+                const float32 clamped = MathUtil::clamp( angle, 0.0f, 2.0f * MathUtil::kPi );
+                return MathUtil::cos( clamped * 0.5f );
+            }
+        };
+    } // namespace
+
     /**
      * @class PointLight2DComponent
      * @brief 한 점에서 퍼지는 2D 빛입니다. 바깥 각을 줄이면 스폿(원뿔)입니다. 그림자를 켜면 2D 가림막(`ShadowCaster2DComponent`)에 가려집니다.
@@ -178,46 +218,6 @@ namespace sw
                        static_cast<uint32>( Light2DBlendStyle::Multiply ) == shaderslot::kLight2DBlendMultiply &&
                        static_cast<uint32>( Light2DBlendStyle::Subtractive ) == shaderslot::kLight2DBlendSubtractive,
                    "Light2DBlendStyle 값은 셰이더 SW_LIGHT2D_BLEND_* 와 같아야 한다" );
-
-    namespace
-    {
-        struct Light2DComponentInternal
-        {
-            static constexpr SRGBColor kPointDefaultColor{ 1.0f, 0.85f, 0.6f };
-            static constexpr float32   kPointDefaultIntensity{ 1.0f };
-            static constexpr SRGBColor kGlobalDefaultColor{ 1.0f, 1.0f, 1.0f };
-            static constexpr float32   kGlobalDefaultIntensity{ 0.25f };
-            static constexpr float32   kMinimumRadius{ 0.01f };
-            static constexpr float32   kFreeformDefaultHalfSize{ 1.0f };
-            static constexpr float32   kFreeformDefaultFalloff{ 1.0f };
-
-            /** @brief 2D 빛 공통 덧칸(그림자 원천 반경 · 섞는 방식 · 뒤 원소 수)을 씁니다 — 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표. */
-            static float4 makeExtra( float32 shadowSoftness, Light2DBlendStyle blendStyle, uint32 trailingCount )
-            {
-                // w 는 쿠키 아틀라스 칸 — 빛은 모른다(렌더러가 칸을 나눠 적는다, LightCookieAtlas). 칸이 없다는 값으로 둔다.
-                return float4{ MathUtil::max( shadowSoftness, 0.0f ), static_cast<float32>( static_cast<uint8>( blendStyle ) ), static_cast<float32>( trailingCount ),
-                               static_cast<float32>( shaderslot::kLightNoCookieCell ) };
-            }
-
-            /** @brief 점에서 선분까지의 거리입니다. */
-            static float32 computeSegmentDistance( const float2& point, const float2& start, const float2& end )
-            {
-                const float2  edge       = end - start;
-                const float32 lengthSq   = edge.getLengthSquared();
-                const float2  offset     = point - start;
-                const float32 along      = lengthSq > MathUtil::kEpsilon ? MathUtil::saturate( ( offset._x * edge._x + offset._y * edge._y ) / lengthSq ) : 0.0f;
-                const float2  projection = start + edge * along;
-                return ( point - projection ).getLength();
-            }
-
-            /** @brief 전체 각(라디안)의 반각 cos 입니다. 2π 이상이면 −1(원뿔 없음)입니다. */
-            static float32 computeHalfAngleCos( float32 angle )
-            {
-                const float32 clamped = MathUtil::clamp( angle, 0.0f, 2.0f * MathUtil::kPi );
-                return MathUtil::cos( clamped * 0.5f );
-            }
-        };
-    } // namespace
 
     PointLight2DComponent::PointLight2DComponent()
         : LightComponent( shaderslot::kLightTypePoint2D, Light2DComponentInternal::kPointDefaultColor, Light2DComponentInternal::kPointDefaultIntensity )
