@@ -642,14 +642,16 @@ namespace sw
         if ( bJitter == false )
             view._temporalJitter.restart(); // 기록이 새로 시작하면 지터도 첫 표본부터 — 그 전에 흐른 프레임 수(앞 씬 · 대기)가 그림을 바꾸지 않는다
         // 지터는 렌더 공간 픽셀이다. 시간 업스케일이면 출력 픽셀마다 표본이 모이게 바퀴를 늘린다(`TemporalJitterSequence::computePhaseCount`).
-        const float32  renderScale = pool.getOutputWidth() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getOutputWidth() ) : 1.0f;
+        const float32 renderScale = pool.getOutputWidth() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getOutputWidth() ) : 1.0f;
+        // 디더 문턱 오프셋은 이번 표본 번호로 정한다(advance 가 번호를 넘기기 전에 읽는다). TAA 가 없는 뷰는 0 이라 문턱이 고정이다.
+        const float32  ditherShift = bJitter ? TemporalJitterSequence::getDitherOffset( view._temporalJitter.getNextSampleIndex() ) : 0.0f;
         const float2   ndcJitter   = bJitter ? view._temporalJitter.advance( pool.getWidth(), pool.getHeight(), TemporalJitterSequence::computePhaseCount( renderScale ) ) : float2{};
         const float4x4 raster      = TemporalJitterSequence::applyToViewProjection( viewProj, ndcJitter );
         context._passValues.setMatrix( passConstantNames().get( PassConstant::ViewProj ), raster );
         // 역행렬은 여기서만 만든다. 디퍼드 조명이 깊이에서 월드 위치를 복원하는 데 쓰는데,
         // 뷰와 따로 채우면 언젠가 한쪽만 갱신되고, 그 증상은 "빛이 한 프레임 늦게 따라온다"이다. 깊이는 지터 든 행렬로 그렸으므로 역행렬도 그것이다.
         context._passValues.setMatrix( passConstantNames().get( PassConstant::InvViewProj ), raster.invert() );
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalJitter ), float4{ ndcJitter._x, ndcJitter._y, 0.0f, 0.0f } );
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalJitter ), float4{ ndcJitter._x, ndcJitter._y, ditherShift, 0.0f } );
         // 줄여 그려 키우는 뷰는 텍스처를 출력 해상도만큼 선명하게 읽는다(R-15 — 배율 1 이면 0). 렌더 크기는 첨부 풀, 출력 크기는 뷰가 든다.
         context._passValues.setFloat4( passConstantNames().get( PassConstant::TextureMipBias ), float4{ FrameRecorder::computeTextureMipBias( pool.getHeight(), view._outputHeight ), 0.0f, 0.0f, 0.0f } );
         // 컬링은 기록 시작 전에 도는데 그때는 상수 버퍼에서 도로 꺼낼 수 없다. 지금 그리는 뷰에 같은 값을 남긴다(지터 없는 것 — 절두체가 프레임마다 흔들리지 않는다).

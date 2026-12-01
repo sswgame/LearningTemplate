@@ -88,6 +88,32 @@ namespace sw
                 outPitch = -MathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
                 return true;
             }
+
+            /**
+             * @brief 가린 물체 @p root 와 그 자식 계층의 오브젝트를 @p inoutList 뒤에 더합니다. 이미 든 오브젝트(다른 가린 물체의 계층)는 그 아래까지 건너뛴다.
+             * @details 물체 집합이 바뀔 때만 부른다. 들어온 뒤에 붙은 자식은 집합이 다시 바뀔 때까지 흐리지 않는다.
+             */
+            static void appendOccluderHierarchy( const GameObject& root, vector<CameraOccluderObject>& inoutList )
+            {
+                vector<const GameObject*> listPending;
+                vector<GameObject*>       listChild;
+                listPending.push_back( &root );
+                while ( listPending.empty() == false )
+                {
+                    const GameObject* pObject = listPending.back();
+                    listPending.pop_back();
+                    const uint64 objectID = pObject->getObjectID();
+                    if ( VectorUtil::findIf( inoutList, [objectID]( const CameraOccluderObject& entry )
+                    { return entry._objectID == objectID; } ) != nullptr )
+                        continue;
+                    inoutList.push_back( CameraOccluderObject{ root.getObjectID(), objectID } );
+                    pObject->getChildren( listChild );
+                    for ( const GameObject* pChild : listChild )
+                    {
+                        listPending.push_back( pChild );
+                    }
+                }
+            }
         };
 
         /** @brief 켠 프리셋과 블렌드 스택을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
@@ -140,6 +166,8 @@ namespace sw
         , _pSceneProbe{}
         , _occlusionFader{}
         , _listOccluderID{}
+        , _listOccluderObject{}
+        , _occluderObjectVersion{ 0 }
         , _inputCheckedPresetID{}
         , _selectedPreset{}
         , _contextPreset{}
@@ -712,11 +740,27 @@ namespace sw
             if ( def._mode != CameraOcclusionMode::None && pProbe != nullptr && _photoMode.isActive() == false )
                 pProbe->collectOccluders( pivot, pose._position, def._radius, def._listLayer, _listOccluderID );
             _occlusionFader.step( def, _listOccluderID, deltaTime );
-            for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+            if ( pManager != nullptr )
             {
-                const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( occluder._objectID ) : nullptr;
-                if ( pObject != nullptr )
-                    MeshComponent::setCameraFadeOnObject( *pObject, _occlusionFader.makeFade( occluder ) );
+                // 계층은 물체가 들어오거나 빠질 때만 다시 걷는다. 빠진 물체가 다른 물체의 자식을 막고 있었을 수 있어 통째로 다시 모은다.
+                if ( _occluderObjectVersion != _occlusionFader.getSetVersion() )
+                {
+                    _listOccluderObject.clear();
+                    for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+                    {
+                        const GameObject* pRoot = pManager->findGameObjectByID( occluder._objectID );
+                        if ( pRoot != nullptr )
+                            CameraDirectorComponentInternal::appendOccluderHierarchy( *pRoot, _listOccluderObject );
+                    }
+                    _occluderObjectVersion = _occlusionFader.getSetVersion();
+                }
+                for ( const CameraOccluderObject& entry : _listOccluderObject )
+                {
+                    const CameraOccluder* pOccluder = _occlusionFader.findOccluder( entry._occluderID );
+                    const GameObject*     pObject   = pManager->findGameObjectByID( entry._objectID );
+                    if ( pOccluder != nullptr && pObject != nullptr )
+                        MeshComponent::setCameraFadeOnObject( *pObject, _occlusionFader.makeFade( *pOccluder ) );
+                }
             }
         }
         // 구멍은 화면에서 대상 둘레 원이다(뷰마다 하나 — 패스 상수). 구멍 방식으로 흐린 물체가 남은 동안만 건다.
@@ -733,13 +777,15 @@ namespace sw
     void CameraDirectorComponent::releaseOcclusion()
     {
         const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
-        for ( const CameraOccluder& occluder : _occlusionFader.getOccluders() )
+        for ( const CameraOccluderObject& entry : _listOccluderObject )
         {
-            const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( occluder._objectID ) : nullptr;
+            const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( entry._objectID ) : nullptr;
             if ( pObject != nullptr )
                 MeshComponent::setCameraFadeOnObject( *pObject, InstanceCameraFade{} );
         }
+        _listOccluderObject.clear();
         _occlusionFader.clear();
+        _occluderObjectVersion = _occlusionFader.getSetVersion();
     }
 
     void CameraDirectorComponent::onWorldOriginShifted( const float3& delta )

@@ -24,6 +24,16 @@ namespace sw
     };
 
     /**
+     * @brief 가린 물체(`_occluderID`)의 계층에 든 오브젝트 하나입니다. 디렉터가 물체 집합이 바뀔 때만 계층을 걸어 모으고, 프레임마다 이 목록에 값을 쓴다.
+     * @details 언리얼 SpringArm 투명 처리 · Cinemachine Deoccluder 가 액터 · 렌더러 묶음 단위로 흐리는 것과 같은 자리다 — 맞은 콜라이더의 오브젝트만 흐리면 자식 메시(벽 장식 · 상자 더미)가 남는다.
+     */
+    struct CameraOccluderObject
+    {
+        uint64 _occluderID{ 0 }; ///< 질의에 닿은 물체(계층의 뿌리)
+        uint64 _objectID{ 0 };   ///< 그 계층의 오브젝트(뿌리 자신 포함)
+    };
+
+    /**
      * @class CameraOcclusionFader
      * @brief 가린 물체 목록을 받아 들어갈 때 흐리고 나올 때 되돌립니다. 둘 다 `fadeSeconds` 동안 곧게 간다(Cinemachine Deoccluder 의 Damping 자리).
      * @details 다 돌아온(불투명도 1) 물체는 한 걸음 더 남겼다가 뺀다 — 부르는 쪽이 마지막 값 1 을 메시에 쓸 기회를 받는다.
@@ -36,16 +46,25 @@ namespace sw
         void step( const CameraOcclusionDef& def, const vector<uint64>& listHitObjectID, float32 deltaTime );
         /** @brief 지금 페이드 중인 물체들입니다. 이번 걸음에 1 로 돌아온 것도 들어 있다. */
         const vector<CameraOccluder>& getOccluders() const { return _listOccluder; }
+        /** @brief 물체 @p objectID 의 페이드 항목입니다. 목록에 없으면 nullptr 입니다. */
+        const CameraOccluder* findOccluder( uint64 objectID ) const;
         /** @brief 물체 @p objectID 의 지금 불투명도입니다. 목록에 없으면 1 입니다. */
         float32 findOpacity( uint64 objectID ) const;
         /** @brief 지금 값을 메시에 줄 꼴입니다. 다 돌아온 물체는 방식 None 이다. */
         InstanceCameraFade makeFade( const CameraOccluder& occluder ) const;
         /** @brief 지금 페이드의 방식입니다(마지막으로 None 이 아니었던 프리셋의 것). */
         CameraOcclusionMode getMode() const { return _mode; }
-        void                clear() { _listOccluder.clear(); }
+        /** @brief 물체 집합(들어오거나 빠진 물체)이 바뀔 때마다 오르는 번호입니다. 부르는 쪽은 이 번호가 바뀔 때만 계층을 다시 모은다. */
+        uint32 getSetVersion() const { return _setVersion; }
+        void   clear()
+        {
+            _listOccluder.clear();
+            ++_setVersion;
+        }
 
     private:
         vector<CameraOccluder> _listOccluder;
         CameraOcclusionMode    _mode{ CameraOcclusionMode::None }; ///< 마지막 걸음의 방식(프리셋이 바뀌어 None 이 되어도 나오는 페이드는 그 방식으로 그린다)
+        uint32                 _setVersion{ 0 };
     };
 } // namespace sw

@@ -170,7 +170,7 @@ namespace sw
         PrevViewProj,     ///< 지난번 이 뷰를 그린 뷰-투영(모션 블러가 화면 속도를 구한다, motion_blur.hlsl). 처음 · 컷 프레임은 이번 것과 같다
         PrevViewPosition, ///< 지난번 이 뷰를 그린 눈의 월드 위치(xyz). 처음 · 컷 프레임은 이번 것과 같다(볼륨 안개가 지난 froxel 의 거리 조각을 찾는다)
         ViewPosition,     ///< 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, 머티리얼 그래프 CameraPosition 노드)
-        TemporalJitter,   ///< 이번 프레임 투영 지터(xy, NDC). 화면 속도가 뺀다
+        TemporalJitter,   ///< 이번 프레임 투영 지터(xy, NDC — 화면 속도가 뺀다)와 디더 문턱 오프셋(z, `TemporalJitterSequence::getDitherOffset`)
         TextureMipBias,   ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
         World,
         KeyLightDirIntensity,

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="a81b84ddd557459e97c732f3c7014b88"?>
+<!--
+  사격장 3인칭 카메라 가림 — 몬스터에게 몰려 북쪽 벽(Wall, 층 Static)을 등진 플레이어. 3인칭 암(3.8 m)이 벽 뒤로 나가는데, 가림 프리셋은 벽에 암을 당기지 않고
+  벽을 흐린다(shooter.cameras.xml 의 thirdperson_fade · thirdperson_hole, 프리셋 <Occlusion>). 값은 감시 값 CameraDirector.Occluder* 로 보고 조건 대기로 기다린다.
+  ① 시작 자리(0, -16)에서는 가린 물체가 없다. 적이 6 m 안에 오면(피해 면역) 뒤로 걸어 벽에 붙는다 — 벽이 가린 물체로 들어와 fadeSeconds 동안 불투명도 0.25 까지 내려간다.
+  ② 구멍 방식으로 자르면 같은 벽이 플레이어 둘레 화면 원(반지름 0.2)에서만 뚫린다(불투명도 0).
+  ③ 앞으로 걸어 나오면 벽이 되돌아오고 구멍이 떨어진다.
+  사진 두 장(흐림 · 구멍)은 골든과 견준다(골든은 통합 때 기록한다 — -scenario-record-missing-golden).
+  실행: App -scenario=game/playground/automation/shooter3d_cameraocclusion.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+-->
+<Scenario name="game.playground.shooter3d_cameraocclusion" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="shooter3d"/>
+	<Variable name="gv_playgroundAutoPlay" value="0"/>
+	<Variable name="gv_cameraFieldOfView" value="70"/> <!-- 프리셋 시야각 그대로 -->
+	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="30"/>
+	<DevCommand line="cheat.shooter.god"/>
+	<DevCommand line="camera.preset thirdperson_fade"/>
+	<WaitUntil watch="CameraDirector.BlendWeight" target="ViewCamera" equals="1" timeoutSeconds="2"/>
+	<Expect watch="CameraDirector.OccluderCount" target="ViewCamera" equals="0"/>
+
+	<!-- ① 몰린다 — 적이 다가오면 뒤로 걸어 벽에 붙는다 -->
+	<WaitUntil watch="Shooter.NearestEnemyDistance" atMost="6" timeoutSeconds="30"/>
+	<Press slot="Key.S"/>
+	<WaitUntil watch="CameraDirector.OccluderCount" target="ViewCamera" atLeast="1" timeoutSeconds="4"/>
+	<WaitUntil watch="CameraDirector.OccluderOpacity" target="ViewCamera" atMost="0.26" timeoutSeconds="1"/>
+	<Release slot="Key.S"/>
+	<Expect watch="CameraDirector.OccluderOpacity" target="ViewCamera" atLeast="0.24"/>
+	<Expect watch="CameraDirector.OcclusionHoleRadius" target="ViewCamera" equals="0"/>
+	<Screenshot file="occlusion_fade.ppm" stability="Assets"/>
+
+	<!-- ② 구멍 — 같은 벽을 플레이어 둘레 원에서만 뚫는다 -->
+	<DevCommand line="camera.preset thirdperson_hole"/>
+	<WaitUntil watch="CameraDirector.OcclusionHoleRadius" target="ViewCamera" near="0.2" tolerance="0.001" timeoutSeconds="1"/>
+	<WaitUntil watch="CameraDirector.OccluderOpacity" target="ViewCamera" atMost="0.01" timeoutSeconds="1"/>
+	<Expect watch="CameraDirector.OccluderCount" target="ViewCamera" atLeast="1"/>
+	<Screenshot file="occlusion_hole.ppm" stability="Assets"/>
+
+	<!-- ③ 걸어 나오면 되돌아온다 -->
+	<Press slot="Key.W"/>
+	<WaitUntil watch="CameraDirector.OccluderCount" target="ViewCamera" equals="0" timeoutSeconds="3"/>
+	<Release slot="Key.W"/>
+	<WaitUntil watch="CameraDirector.OcclusionHoleRadius" target="ViewCamera" equals="0" timeoutSeconds="1"/>
+	<Expect watch="CameraDirector.OccluderOpacity" target="ViewCamera" equals="1"/>
+	<Expect watch="Shooter.PlayerAlive" equals="1"/>
+
+	<ExpectImage file="occlusion_fade.ppm" golden="occlusion_fade"/>
+	<ExpectImage file="occlusion_hole.ppm" golden="occlusion_hole"/>
+	<Pass/>
+</Scenario>
