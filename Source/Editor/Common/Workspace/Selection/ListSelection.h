@@ -9,6 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/EditorExports.h"
+
 #include "Engine/Input/SelectionMode.h"
 
 namespace sw::editor
@@ -18,7 +20,7 @@ namespace sw::editor
      * @brief 목록 번호의 선택입니다. 없음은 `kNone`(-1)입니다.
      * @details 고른 번호는 이어진 구간 하나(기준 ~ 지금, Shift · 끌기)와 낱개 번호 목록(Ctrl)의 합이다. 구간을 번호 목록으로 펼치지 않아 큰 목록(Output Log)의 끌기도 칸 둘만 고친다.
      */
-    class ListSelection
+    class SW_EDITOR_API ListSelection
     {
     public:
         static constexpr int32 kNone = -1;
