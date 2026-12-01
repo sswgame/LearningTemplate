@@ -147,11 +147,16 @@ namespace sw::editor
                     // 조건부로 넣은 값 · 범위 없이 넣은 값도 넣은 개수만큼 되돌린다
                     EditorStyleScope mixed;
                     mixed.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Accent" ) } );
-                    mixed.push( EditorStyleVar{ ImGuiStyleVar_ItemSpacing, 1.0f, 1.0f } );
+                    mixed.push( EditorStyleVar{ ImGuiStyleVar_ItemSpacing, EditorPx{ 1.0f }, EditorPx{ 1.0f } } );
+                    // px 값은 DPI 배율을 곱해 넣고, 비율 값은 그대로 넣는다
+                    constexpr float32 kTolerance = 0.0001f;
+                    constexpr float32 kHalfAlpha = 0.5f;
+                    (void)context.expect( isNear( ImGui::GetStyle().ItemSpacing.x, EditorPx{ 1.0f }.toScreen(), kTolerance ), "EditorStyleVar does not apply the DPI scale to a px value" );
                     const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
                                                                                                 { ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ) }
                     },
-                                                                                            { { ImGuiStyleVar_FrameRounding, 2.0f } } );
+                                                                                            { { ImGuiStyleVar_FrameRounding, EditorPx{ 2.0f } }, EditorStyleVar::ratio( ImGuiStyleVar_Alpha, kHalfAlpha ) } );
+                    (void)context.expect( isNear( ImGui::GetStyle().Alpha, kHalfAlpha, kTolerance ), "EditorStyleVar::ratio scales a unitless value" );
                     EditorStyleScope::popDetached( pushed );
                 }
                 (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "EditorStyleScope push / pushDetached do not balance" );

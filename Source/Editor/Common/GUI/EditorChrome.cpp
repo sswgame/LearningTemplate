@@ -130,7 +130,7 @@ namespace sw::editor
             // 여백 0 은 창 하나에만 건다 — `Begin` 바로 뒤에 범위가 끝난다
             EditorStyleScope noPadding;
             if ( ( flags & EditorPanelFlags::NoPadding ) != EditorPanelFlags::None )
-                noPadding.push( EditorStyleVar{ ImGuiStyleVar_WindowPadding, 0.0f, 0.0f } );
+                noPadding.push( EditorStyleVar{ ImGuiStyleVar_WindowPadding, EditorPx{ 0.0f }, EditorPx{ 0.0f } } );
             // 창 이름은 "보이는 이름###제목" — 탭은 지금 언어로 보이고 ID(도킹 · 포커스 · 테스트가 찾는 이름)는 제목으로 고정이다.
             bVisible = ImGui::Begin( EditorPanelTitles::makeWindowName( pTitle ).c_str(), pOpen, EditorChromeInternal::toImGuiPanelFlags( flags ) );
         }
@@ -361,7 +361,7 @@ namespace sw::editor
         SW_ASSERT( pID != nullptr );
         const EditorStyleScope::Pushed pushed = EditorStyleScope::pushDetached( {
         },
-                                                                                { { ImGuiStyleVar_FrameRounding, 3.0f }, { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } } );
+                                                                                { { ImGuiStyleVar_FrameRounding, EditorPx{ 3.0f } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } } );
         EditorChromeScope              scope  = beginGroup();
         scope._styleVarCount                  = pushed._varCount;
         return scope;
@@ -420,12 +420,13 @@ namespace sw::editor
         if ( desc._bgAlpha >= 0.0f )
             ImGui::SetNextWindowBgAlpha( desc._bgAlpha );
 
-        // 둥글기 · 테두리는 쓰지 않을 때(0) 기본값을 그대로 둔다
-        const float32                  rounding   = desc._rounding.toScreen();
-        const float32                  borderSize = desc._borderSize.toScreen();
-        const EditorStyleScope::Pushed pushed     = EditorStyleScope::pushDetached( {
-        },
-                                                                                    { { ImGuiStyleVar_WindowRounding, rounding > 0.0f ? rounding : ImGui::GetStyle().WindowRounding }, { ImGuiStyleVar_WindowBorderSize, borderSize > 0.0f ? borderSize : ImGui::GetStyle().WindowBorderSize } } );
+        // 둥글기 · 테두리는 쓰지 않을 때(0) 넣지 않아 테마 값이 남는다
+        EditorStyleScope overlayStyle;
+        if ( desc._rounding.toScreen() > 0.0f )
+            overlayStyle.push( EditorStyleVar{ ImGuiStyleVar_WindowRounding, desc._rounding } );
+        if ( desc._borderSize.toScreen() > 0.0f )
+            overlayStyle.push( EditorStyleVar{ ImGuiStyleVar_WindowBorderSize, desc._borderSize } );
+        const EditorStyleScope::Pushed pushed = overlayStyle.detach();
         EditorChromeScope              scope{ EditorChromeScope::Kind::Window, ImGui::Begin( pID, desc._pOpen, EditorChromeInternal::toImGuiOverlayFlags( desc._flags ) ) };
         scope._styleVarCount = pushed._varCount;
         return scope;

@@ -166,7 +166,7 @@
     "Source/Editor/Common/Widgets/EditorCurveView.h": {"float": 1},
     "Source/Editor/Common/Widgets/EditorDebugHUDControls.cpp": {"integer": 1},
     "Source/Editor/Common/Widgets/EditorNodeGraph.cpp": {"float": 9},
-    "Source/Editor/Common/Widgets/EditorWidgets.cpp": {"float": 11, "integer": 1},
+    "Source/Editor/Common/Widgets/EditorWidgets.cpp": {"float": 9, "integer": 1},
     "Source/Editor/Common/Widgets/EditorWidgets.h": {"float": 2},
     "Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp": {"minus-one": 1, "float": 1},
     "Source/Editor/Common/Widgets/PropertyGrid/FloatCurvePropertyDrawer.cpp": {"float": 2},

@@ -934,26 +934,39 @@ namespace sw::editor
         Color _color;
     };
 
-    /** @brief `EditorStyleScope` 가 바꿀 스타일 값 하나입니다. 값이 하나면 float 칸, 둘이면 ImVec2 칸이다(ImGui 가 칸 종류가 다르면 단언한다). */
+    /**
+     * @brief `EditorStyleScope` 가 바꿀 스타일 값 하나입니다. 값이 하나면 float 칸, 둘이면 ImVec2 칸이다(ImGui 가 칸 종류가 다르면 단언한다).
+     * @details 크기 · 여백 · 간격 · 둥글기 · 테두리 같은 px 값은 `EditorPx` 로 받고 만들 때 DPI 배율을 곱한다. 맨 float 는 받지 않는다.
+     *          ImGui 기본 스타일에는 배율이 곱해져 있어서, 넣는 값만 96 DPI 숫자이면 높은 DPI 에서 그 자리만 작아진다.
+     *          알파 · 글자 정렬처럼 단위가 없는 값은 `ratio` 로 만든다.
+     */
     struct EditorStyleVar
     {
         int32   _index; ///< `ImGuiStyleVar_` 값
-        float32 _x;
+        float32 _x;     ///< 화면 px(배율을 곱한 값) 또는 비율
         float32 _y;
         uint8   _bVec2 : 1;
 
-        constexpr EditorStyleVar( int32 index, float32 value )
-            : _index( index )
-            , _x( value )
-            , _y( 0.0f )
-            , _bVec2( SW_FALSE )
+        EditorStyleVar( int32 index, const EditorPx& value )
+            : EditorStyleVar( index, value.toScreen(), 0.0f, SW_FALSE )
         {
         }
-        constexpr EditorStyleVar( int32 index, float32 x, float32 y )
+        EditorStyleVar( int32 index, const EditorPx& x, const EditorPx& y )
+            : EditorStyleVar( index, x.toScreen(), y.toScreen(), SW_TRUE )
+        {
+        }
+
+        /** @brief 단위 없는 값(`ImGuiStyleVar_Alpha` · `DisabledAlpha`)입니다. 배율을 곱하지 않는다. */
+        static EditorStyleVar ratio( int32 index, float32 value ) { return EditorStyleVar{ index, value, 0.0f, SW_FALSE }; }
+        /** @brief 단위 없는 두 값(`ImGuiStyleVar_ButtonTextAlign` · `SelectableTextAlign` 같은 정렬)입니다. */
+        static EditorStyleVar ratio( int32 index, float32 x, float32 y ) { return EditorStyleVar{ index, x, y, SW_TRUE }; }
+
+    private:
+        EditorStyleVar( int32 index, float32 x, float32 y, uint8 bVec2 )
             : _index( index )
             , _x( x )
             , _y( y )
-            , _bVec2( SW_TRUE )
+            , _bVec2( bVec2 )
         {
         }
     };
@@ -975,7 +988,7 @@ namespace sw::editor
      * @class EditorStyleScope
      * @brief ImGui 스타일 색 · 값 · 글꼴 · 줄바꿈 위치를 범위 동안 바꾸고, 범위 끝에서 넣은 개수만큼 되돌립니다. 에디터의 `PushStyleColor` · `PushStyleVar` · `PushFont` · `PushTextWrapPos` 입구입니다.
      * @details `PopStyleColor( n )` 의 n 을 손으로 세면 넣은 수와 어긋나 ImGui 가 단언으로 멈추거나 다른 위젯 색이 샜다. 개수는 범위가 든다.
-     *          쓰는 꼴: `const EditorStyleScope style{ { ImGuiCol_Text, color }, { ImGuiCol_Border, border } };`, 값은 `{ { ImGuiStyleVar_ItemSpacing, 4.0f, 2.0f } }`.
+     *          쓰는 꼴: `const EditorStyleScope style{ { ImGuiCol_Text, color }, { ImGuiCol_Border, border } };`, 값은 `{ { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } }`.
      *          색과 값을 함께 바꾸면 `EditorStyleScope style( { 색… }, { 값… } )`. 글꼴은 `const EditorStyleScope mono( EditorFontSetup::getMonoFont() );`.
      *          조건에 따라 넣는 것은 빈 범위에 `push` 한다. 힙을 쓰지 않는다. 창 하나에만 걸 값(창 여백 · 테두리)은 `ImGui::Begin` 바로 뒤에 범위가 끝나게 블록으로 감싼다.
      */
@@ -1009,6 +1022,8 @@ namespace sw::editor
          */
         [[nodiscard]] static Pushed pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar = {} );
         static void                 popDetached( const Pushed& pushed );
+        /** @brief 조건에 따라 `push` 한 범위를 떼어 냅니다. 범위가 사라져도 되돌리지 않고, 돌려받은 개수를 `popDetached` 에 넘긴다. 글꼴 · 줄바꿈을 넣은 범위는 떼지 못한다. */
+        [[nodiscard]] Pushed detach();
 
     private:
         uint8 _colorCount = 0;

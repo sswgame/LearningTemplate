@@ -303,21 +303,24 @@ namespace sw::editor
         ImGui::NextColumn();
 
         ImGui::PushMultiItemsWidths( 3, ImGui::CalcItemWidth() ); // 축마다 `drawAxis` 가 하나씩 뺀다(어댑터라 원시 짝을 쓴다 — 나누는 식은 ImGui 를 따른다)
-        ImGui::PushStyleVar( ImGuiStyleVar_ItemSpacing, ImVec2{ 0.0f, 0.0f } );
+        bool              bChanged{ false };
+        ImGuiLastItemData firstValueItem;
+        {
+            const EditorStyleScope noSpacing{
+                { ImGuiStyleVar_ItemSpacing, EditorPx{ 0.0f }, EditorPx{ 0.0f } }
+            };
 
-        const float32 lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
-        const ImVec2  buttonSize{ lineHeight + 3.0f, lineHeight };
-        bool          bChanged{ false };
+            const float32 lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
+            const ImVec2  buttonSize{ lineHeight + 3.0f, lineHeight };
 
-        // 비단락(|=)으로 세 축을 모두 그린다.
-        bChanged |= EditorWidgetsInternal::drawAxis( "X", values._x, SW_THEME_COLOR( "Viewport", "AxisX" ), buttonSize, resetValue, speed );
-        // 마지막 항목을 X 값 칸으로 남긴다 — 열 마감(`Columns( 1 )`) 뒤의 마지막 항목은 값 칸이 아니라, 행 뒤에 표지를 남기는 쪽(인스펙터 그리드 `inspector.property.*`)이
-        // 그 자리를 끌어 값이 바뀌지 않았다(editor.inspectorundoscale). 아래 `slotItem` 과 같은 방법.
-        const ImGuiLastItemData firstValueItem = ImGui::GetCurrentContext()->LastItemData;
-        bChanged |= EditorWidgetsInternal::drawAxis( "Y", values._y, SW_THEME_COLOR( "Viewport", "AxisY" ), buttonSize, resetValue, speed );
-        bChanged |= EditorWidgetsInternal::drawAxis( "Z", values._z, SW_THEME_COLOR( "Viewport", "AxisZ" ), buttonSize, resetValue, speed );
-
-        ImGui::PopStyleVar();
+            // 비단락(|=)으로 세 축을 모두 그린다.
+            bChanged |= EditorWidgetsInternal::drawAxis( "X", values._x, SW_THEME_COLOR( "Viewport", "AxisX" ), buttonSize, resetValue, speed );
+            // 마지막 항목을 X 값 칸으로 남긴다 — 열 마감(`Columns( 1 )`) 뒤의 마지막 항목은 값 칸이 아니라, 행 뒤에 표지를 남기는 쪽(인스펙터 그리드 `inspector.property.*`)이
+            // 그 자리를 끌어 값이 바뀌지 않았다(editor.inspectorundoscale). 아래 `slotItem` 과 같은 방법.
+            firstValueItem = ImGui::GetCurrentContext()->LastItemData;
+            bChanged |= EditorWidgetsInternal::drawAxis( "Y", values._y, SW_THEME_COLOR( "Viewport", "AxisY" ), buttonSize, resetValue, speed );
+            bChanged |= EditorWidgetsInternal::drawAxis( "Z", values._z, SW_THEME_COLOR( "Viewport", "AxisZ" ), buttonSize, resetValue, speed );
+        }
         ImGui::Columns( 1 );
         ImGui::GetCurrentContext()->LastItemData = firstValueItem;
         return bChanged;
@@ -346,11 +349,17 @@ namespace sw::editor
             ImGui::PushStyleColor( ImGuiCol_HeaderActive, EditorColorUtil::toImVec4( accent.withAlpha( 0.90f ) ) );
         }
 
-        ImGui::PushStyleVar( ImGuiStyleVar_FramePadding, ImVec2{ 4.0f, 4.0f } );
-        const float32 lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
-        const float32 availX     = ImGui::GetContentRegionAvail().x;
-        const bool    open       = ImGui::TreeNodeEx( "hdr", flags, "%s", pName );
-        ImGui::PopStyleVar();
+        float32 lineHeight = 0.0f;
+        float32 availX     = 0.0f;
+        bool    open       = false;
+        {
+            const EditorStyleScope padding{
+                { ImGuiStyleVar_FramePadding, EditorPx{ 4.0f }, EditorPx{ 4.0f } }
+            };
+            lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
+            availX     = ImGui::GetContentRegionAvail().x;
+            open       = ImGui::TreeNodeEx( "hdr", flags, "%s", pName );
+        }
         ImGui::PopStyleColor( 3 );
 
         if ( pBActive != nullptr )
@@ -471,12 +480,13 @@ namespace sw::editor
                     const float32 side        = ImGui::GetFrameHeight();
                     const bool    bActiveFill = desc._shape == EditorButtonShape::Icon && desc._bOn;
                     ImGui::PushStyleColor( ImGuiCol_Button, bActiveFill ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "ToggleActive" ) ) : ImVec4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-                    ImGui::PushStyleVar( ImGuiStyleVar_FrameBorderSize, 0.0f );
                     {
+                        const EditorStyleScope noBorder{
+                            { ImGuiStyleVar_FrameBorderSize, EditorPx{ 0.0f } }
+                        };
                         const EditorIDScope buttonID( desc._pID );
                         bPressed = ImGui::Button( bStateIcon && desc._bOn == false ? desc._pIconOff : desc._pIcon, ImVec2{ side, side } );
                     }
-                    ImGui::PopStyleVar();
                     ImGui::PopStyleColor();
                     break;
                 }
@@ -932,9 +942,9 @@ namespace sw::editor
     EditorStyleScope EditorWidgets::pushInspectorStyle()
     {
         return EditorStyleScope{
-            { ImGuiStyleVar_FrameRounding, 1.0f },
-            { ImGuiStyleVar_FramePadding, 2.0f, 2.0f },
-            { ImGuiStyleVar_WindowRounding, 5.0f }
+            { ImGuiStyleVar_FrameRounding, EditorPx{ 1.0f } },
+            { ImGuiStyleVar_FramePadding, EditorPx{ 2.0f }, EditorPx{ 2.0f } },
+            { ImGuiStyleVar_WindowRounding, EditorPx{ 5.0f } }
         };
     }
 
@@ -1611,9 +1621,15 @@ namespace sw::editor
     EditorStyleScope::Pushed EditorStyleScope::pushDetached( std::initializer_list<EditorStyleColor> listColor, std::initializer_list<EditorStyleVar> listVar )
     {
         EditorStyleScope scope( listColor, listVar );
-        const Pushed     pushed{ scope._colorCount, scope._varCount };
-        scope._colorCount = 0; // 범위가 사라져도 되돌리지 않는다 — 짝 함수가 `popDetached` 로 되돌린다
-        scope._varCount   = 0;
+        return scope.detach();
+    }
+
+    EditorStyleScope::Pushed EditorStyleScope::detach()
+    {
+        SW_ASSERT( _fontCount == 0 && _wrapCount == 0 ); // `Pushed` 는 색 · 값 개수만 든다
+        const Pushed pushed{ _colorCount, _varCount };
+        _colorCount = 0; // 범위가 사라져도 되돌리지 않는다 — 짝 함수가 `popDetached` 로 되돌린다
+        _varCount   = 0;
         return pushed;
     }
 

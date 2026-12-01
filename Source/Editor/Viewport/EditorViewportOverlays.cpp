@@ -408,7 +408,7 @@ namespace sw::editor
         const EditorStyleScope                  barStyle( {
                                              { ImGuiCol_ChildBg, background.withAlpha( 0.88f ) }
         },
-                                                          { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX.toScreen(), EditorViewportOverlaysInternal::kBarPaddingY.toScreen() }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX.toScreen(), EditorViewportOverlaysInternal::kBarPaddingY.toScreen() }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding.toScreen() } } );
+                                                          { { ImGuiStyleVar_WindowPadding, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ItemSpacing, EditorViewportOverlaysInternal::kBarPaddingX, EditorViewportOverlaysInternal::kBarPaddingY }, { ImGuiStyleVar_ChildRounding, EditorViewportOverlaysInternal::kBarRounding } } );
         fixed_string<constant::buffer::kMax128> childID;
         formatstring( childID.data(), childID.capacity(), "##overlay.%#", state._id );
         {
