@@ -240,12 +240,6 @@ namespace sw
             emitEnumRegistrar( buffer, enumInfo );
         }
         buffer.append( emitdirective::kGeneratedNsClose );
-
-        for ( const ParsedTypeInfo& typeInfo : _header._listType )
-        {
-            if ( typeInfo.requiresTypeAPI() )
-                emitTypeInfoAccessors( buffer, typeInfo );
-        }
     }
 
     bool CodeGenerator::hasHandleArgument() const
@@ -285,14 +279,6 @@ namespace sw
         appendTemplate( outBuffer, EmitTemplate::FileHeader, {
                                                                  {templatekey::kSourcePath,                   _sourceFilePath},
                                                                  {    templatekey::kBanner, sw::config::kTextReflectionBanner}
-        } );
-    }
-
-    void CodeGenerator::emitTypeInfoAccessors( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const
-    {
-        const CodeEmitByteScope byteScope{ _emitBytes, outBuffer, CodeEmitSection::TypeTraits };
-        appendTemplate( outBuffer, EmitTemplate::TypeInfoAccessors, {
-                                                                        { templatekey::kFqn, typeInfo._fullyQualifiedName }
         } );
     }
 
@@ -461,6 +447,11 @@ namespace sw
 
         CodeEmit emit( outBuffer );
         emit.push( 3 );
+
+        // `StaticType()` 의 놓친 경로는 헤더 인라인이라 컴파일러가 잘라 낸 이름(`swStaticTypeName`)으로 레지스트리를 찾는다. 등록 이름과 어긋나면 여기서 컴파일이 멈춘다.
+        if ( typeInfo.requiresTypeAPI() )
+            emit.linef( "static_assert( Self::swStaticTypeName().isSame( %# ), \"REFLECT_BODY type name of %# differs from its registered FQN - StaticType() would not find it\" );",
+                        CodeEmit::quoted( typeInfo._fullyQualifiedName ), typeInfo._fullyQualifiedName );
 
         // 서술자에 이을 조각이며 적은 것만 잇는다(`TypeDesc::withX`). 부모는 리플렉션된 형식일 때만 적는다. 리플렉션 밖 기반(`Subsystem` 같은 Core 인터페이스)은
         // 등록부 사슬에 없어 끊긴 고리가 된다(언리얼 UCLASS 사슬도 UObject 계열 기반만 잇는다).

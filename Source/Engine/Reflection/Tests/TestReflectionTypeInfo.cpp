@@ -62,6 +62,11 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ReflectedAnyRoundTripThroughStaticType
     SW_EXPECT_EQUAL( sw::string( "Copied" ), restored._name );
 }
 
+// `StaticType()` 의 놓친 경로가 찾는 이름은 컴파일러 시그니처에서 자른 것이라 FQN 과 같아야 한다. 이름 없는 이름공간 마디는 파서 FQN 처럼 빠진다.
+static_assert( sw::SampleTestActor::swStaticTypeName().isSame( "sw::SampleTestActor" ), "REFLECT_BODY name must equal the FQN" );
+static_assert( sw::ReflectTypeName{ "static sw::ReflectTypeName sw::(anonymous namespace)::Outer::Inner::swStaticTypeName()" }.isSame( "sw::Outer::Inner" ),
+               "anonymous namespace scopes are skipped like the parser FQN" );
+
 /**
  * @brief [ReflectionTypeRegistryTest] 없는 클래스는 null
  */
