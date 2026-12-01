@@ -40,7 +40,7 @@ namespace sw::editor
         return listBatch;
     }
 
-    bool EditorAssetImportJob::request( vector<EditorAssetImportItem> listItem, const AssetPaths& assetPaths, TaskSubsystem* pTaskManager )
+    bool EditorAssetImportJob::request( vector<EditorAssetImportItem> listItem, const AssetPaths& assetPaths, TaskSubsystem* pTaskManager, const CommandLine& commandLine )
     {
         if ( isPending() )
             return false;
@@ -49,6 +49,7 @@ namespace sw::editor
         input._listItem     = std::move( listItem );
         input._pAssetPaths  = &assetPaths;
         input._pTaskManager = pTaskManager;
+        input._pCommandLine = &commandLine;
         input._pInputIndex  = _pInputIndex;
         _cancel             = StopSource{};
 
@@ -100,6 +101,7 @@ namespace sw::editor
             AssetSourceBatch batch;
             batch._pAssetPaths       = input._pAssetPaths;
             batch._pTaskManager      = input._pTaskManager;
+            batch._pCommandLine      = input._pCommandLine;
             batch._control._cancel   = cancel;
             batch._control._shutdown = stopToken;
             for ( const uint32 itemIndex : listBatchItem )

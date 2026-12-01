@@ -21,12 +21,22 @@
 namespace sw
 {
     class AssetPaths;
+    class CommandLine;
     class DerivedDataCache;
     class TaskSubsystem;
 } // namespace sw
 
 namespace sw::editor
 {
+    /** @brief Apply 임포트가 고칠 원본 `.meta` 한 장입니다(산출물 표). 쓸지는 부른 쪽이 정한다(`AssetImportSummary::writePendingMeta`). */
+    struct AssetMetaPendingWrite
+    {
+        AbsolutePath _metaPath;
+        string       _assetPath; ///< 원본 에셋 경로(문제 줄에 쓴다)
+        string       _readText;  ///< 고친 글을 만든 바탕 — 그 사이 바뀌었으면 쓰지 않는다(`AssetImportDigestUtil::replaceMetaText`)
+        string       _text;
+    };
+
     /**
      * @struct AssetImportSummary
      * @brief 일괄 임포트 한 번의 결과입니다. `_listProblem` 이 비어 있어야 원본과 임포트 결과가 맞습니다.
@@ -39,19 +49,34 @@ namespace sw::editor
         vector<string> _listSkippedPath;
         /** @brief 이번에 본 원본(에셋 경로 — 규칙을 고르는 경로)의 정렬한 목록입니다. 뒤에 원본 전체를 보는 일(죽은 규칙 · 공유 저장소 정리)이 트리를 다시 훑지 않는다. */
         vector<string> _listSourcePath;
-        uint32         _sourceCount;
-        uint32         _importedCount;
+        /**
+         * @brief 아직 쓰지 않은 원본 `.meta` 산출물 표입니다(`importAll` · `importSources` 의 Apply 가 모은다). 쓰는 길은 `writePendingMeta` 하나다.
+         * @details 커밋하는 파일이라 테스트 · 자동 실행(`-unattended` · `-scenario`)이 고치면 저장소가 더러워진다. 사람이 돌린 실행(`App --import-*` · 에디터 핫 리로드 · 콘솔 명령)만 쓴다.
+         *          쓰지 않아도 읽는 쪽은 같은 GUID 를 얻는다(`AssetMeta::findOutputGUID`). 표가 모자라면 `--check-*` 가 알린다.
+         */
+        vector<AssetMetaPendingWrite> _listPendingMeta;
+        uint32                        _sourceCount;
+        uint32                        _importedCount;
 
         AssetImportSummary()
             : _listProblem{}
             , _listSkippedPath{}
             , _listSourcePath{}
+            , _listPendingMeta{}
             , _sourceCount{ 0 }
             , _importedCount{ 0 }
         {
         }
 
         bool isClean() const { return _listProblem.empty(); }
+
+        /** @brief 다른 종류의 요약 @p other 의 수 · 문제 · 대기 `.meta` 를 이 요약에 더합니다. 원본 목록(`_listSourcePath`)은 종류마다 따로라 더하지 않는다. */
+        void append( AssetImportSummary&& other );
+        /**
+         * @brief 대기 중인 `.meta` 를 사람이 돌린 실행(@p commandLine 이 `isAutomatedRun` 이 아님)이면 쓰고, 자동 실행이면 버린 수만 정보 로그로 남깁니다. 어느 쪽이든 비운다.
+         * @details 쓸지 말지를 정하는 곳은 여기 하나다. 쓰지 못한 것은 `_listProblem` 에 더한다.
+         */
+        void writePendingMeta( const CommandLine& commandLine );
 
         /** @brief 시작하지 못한 임포트의 요약입니다(문제 한 줄 — 예: DDC 설정을 읽지 못했다). */
         static AssetImportSummary makeFailed( string problem )
@@ -105,6 +130,7 @@ namespace sw::editor
         vector<AssetSourceBatchItem> _listItem;
         const AssetPaths*            _pAssetPaths{ nullptr };  ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
         TaskSubsystem*               _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
+        const CommandLine*           _pCommandLine{ nullptr }; ///< 원본 `.meta` 를 쓸지 정하는 명령줄(엔진 수명, `AssetImportSummary::writePendingMeta`) — 요청한 스레드가 넣는다
         AssetImportControl           _control{};
         vector<AbsolutePath>         _listDigestPath; ///< 이 묶음이 대조한 원본 폴더의 기록 파일(`AssetImportDigestUtil::importChangedSources` 가 채운다). 잡이 입력 역참조를 이것으로 고친다
     };
@@ -228,6 +254,7 @@ namespace sw::editor
          *          바꿔도 어긋남이고, 결과 해시 덕분에 결과를 손댄 경우도 잡힌다. 판정은 파일 시간이 아니라 내용으로 한다. 원본과 결과를 둘 다 커밋하므로
          *          `git` 이 시간 순서를 임의로 뒤집기 때문이다. 원본이 사라진 스탬프 줄도 어긋남이다. Apply 는 그 줄과 함께 결과(파일 · 옆 폴더)를 지운다 —
          *          결과는 생성물이라 깨끗한 클론에 없으므로, 남기면 지운 원본을 아직 가리키는 것이 이 PC 에서만 숨는다. 스탬프는 내용이 바뀔 때만 쓴다.
+         *          원본 `.meta` 의 산출물 표는 쓰지 않고 `AssetImportSummary::_listPendingMeta` 에 모은다(부른 쪽이 `writePendingMeta` 를 부른다).
          *
          *          원본 파일은 병렬로 임포트하고 합치기는 직렬로 한다. 모든 원본 폴더의 파일을 한 목록으로 모아 사슬(같은 결과 자리에 쓰는 파일의 묶음)을 만든 뒤 사슬 단위로 작업 시스템(@p pTaskManager)과
          *          나눠 돌고(해시 계산 · 대조 · 임포트가 한 파일의 일이고 큰 원본부터다), `IRawAssetImporter::hasOrderDependency` 인 원본은 나머지가 모두 끝난 둘째 단계에서 병렬로 돈다.
@@ -250,7 +277,7 @@ namespace sw::editor
          *          지우면 다음 전체 대조가 그 원본들을 모두 다시 임포트한다. 사슬과 순서 의존은 범위 안 원본끼리만 따진다.
          *          범위 밖에서 어긋난 것(규칙 파일만 고친 다른 원본 등)은 보정하지 않는다. 그 보정은 `App --import-*` 의 전체 대조가 한다.
          *          작업 시스템(@p pTaskManager, `importAll` 과 같음)을 부르는 쪽이 넘기므로 에디터 스레드에서도 워커에서도 부를 수 있다.
-         *          DDC(@p derivedDataCache)는 `importAll` 과 같이 쓴다.
+         *          DDC(@p derivedDataCache)는 `importAll` 과 같이 쓴다. 원본 `.meta` 의 산출물 표도 `importAll` 과 같이 대기 줄로 모은다.
          * @param pControl 취소 · 진행(빌림). nullptr 이면 끝까지 돈다.
          */
         [[nodiscard]] static AssetImportSummary importSources( const AbsolutePath& contentRoot, const IRawAssetImporter& importer, const vector<string>& listAssetPath,
