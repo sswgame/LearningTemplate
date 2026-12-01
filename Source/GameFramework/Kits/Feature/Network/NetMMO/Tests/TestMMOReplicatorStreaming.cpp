@@ -14,6 +14,7 @@
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
+#include "GameFramework/Kits/Feature/Network/NetMMO/Tests/MMOTestKind.h"
 
 #include <limits>
 
@@ -72,7 +73,7 @@ namespace
             MMONetObjectEnterHeader header;
             header._header._netObjectID = netObjectID;
             header._header._position    = position;
-            header._typeID              = 1;
+            header._typeID              = test::kMMOAvatarType.getValue();
             header._staticID            = staticID;
             const bool bWritten         = ReplicatedLayout::writeFull( header, writer );
             SW_EXPECT_TRUE( bWritten );
@@ -147,7 +148,7 @@ namespace
 SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
 {
     Internal::FakeClientWorld world;
-    MMOClientView             view;
+    MMOClientView             view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
 
     SW_EXPECT_TRUE( NetHandleResult::Handled == view.handleMessage( 0, Internal::writeEnter( 7, 42, 0, float3{ 1.0f, 0.0f, 1.0f } ) ) );
@@ -192,7 +193,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
     SW_EXPECT_LOG( "MMOClientView.CellHoldTimedOut" );
     SW_EXPECT_LOG( "MMOClientView.StaticEntityUnresolved" );
     Internal::FakeClientWorld world;
-    MMOClientView             view;
+    MMOClientView             view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 50, 0, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 51, 9, float3{} ) );
@@ -220,7 +221,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn 
     constexpr uint64          kObjectID = 5000;
     Internal::FakeClientWorld world;
     world._bStreamed = SW_TRUE; // 바닥은 올랐지만 셀 오브젝트는 아직 드러나지 않았다
-    MMOClientView view;
+    MMOClientView view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 60, kFileID, float3{} ) );
     SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
@@ -237,7 +238,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn 
     SW_EXPECT_TRUE( listEvent[2]._kind == MMOClientEvent::Kind::Unbound && listEvent[2]._staticObjectID == kObjectID );
     SW_EXPECT_EQUAL( 0, Internal::countKind( listEvent, MMOClientEvent::Kind::Entered ) );
 
-    MMOClientView noWorld;
+    MMOClientView noWorld{ test::kMMOTestTypes };
     SW_EXPECT_TRUE( NetHandleResult::Handled == noWorld.handleMessage( 0, Internal::writeEnter( 1, 61, kFileID, float3{} ) ) );
     SW_EXPECT_EQUAL( 0, noWorld.getNetObjectCount() );
     SW_EXPECT_EQUAL( 1, noWorld.getHeldNetObjectCount() );
@@ -248,7 +249,7 @@ SW_TEST_CASE( NetMMOStreamingTest, WorldRequiresTimeoutAndDetachReleasesDynamic 
 {
     SW_EXPECT_LOG( "MMOClientView.RefusedWorldSettings" );
     Internal::FakeClientWorld world;
-    MMOClientView             view;
+    MMOClientView             view{ test::kMMOTestTypes };
     SW_EXPECT_FALSE( view.setWorld( world, MMOClientViewConfig{} ) );
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 70, 0, float3{} ) );
@@ -267,7 +268,7 @@ SW_TEST_CASE( NetMMOStreamingTest, WorldRequiresTimeoutAndDetachReleasesDynamic 
 SW_TEST_CASE( NetMMOStreamingTest, ReenterOfVisibleNetObjectNeverSplitsOrDoublesEvents )
 {
     Internal::FakeClientWorld world;
-    MMOClientView             view;
+    MMOClientView             view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 80, 0, float3{} ) );
     world._bStreamed = SW_TRUE;
@@ -299,7 +300,7 @@ SW_TEST_CASE( NetMMOStreamingTest, SecondBindToSameCellObjectIsRefused )
     constexpr uint64          kObjectID = 5000;
     Internal::FakeClientWorld world;
     world._mapStaticObject[kFileID] = kObjectID;
-    MMOClientView view;
+    MMOClientView view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 90, kFileID, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 91, kFileID, float3{} ) );
@@ -341,7 +342,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ObserverStreamingSourceIsValidated )
     SW_REQUIRE_TRUE( StreamingCellGrid::tryCreate( cellGridDef, cellGrid ) );
     MMOReplicator server;
     SW_REQUIRE_TRUE( server.initialize( &cluster.getServer(), mmoSettings, cellGrid ) );
-    MMONetObject avatar;
+    MMONetObject avatar{ test::kMMOAvatarType };
     avatar._netObjectID = 1;
     avatar._position    = AbsolutePosition{
         float3{ 5.0f, 0.0f, 10.0f }
@@ -434,7 +435,7 @@ namespace
         Scene*                 _arrClientScene[kClientCount]{ &_clientSceneA, &_clientSceneB };
         test::LoopbackCluster  _cluster{ 13u };
         MMOReplicator          _server;
-        MMOClientView          _arrView[kClientCount];
+        MMOClientView          _arrView[kClientCount]{ MMOClientView{ test::kMMOTestTypes }, MMOClientView{ test::kMMOTestTypes } };
         vector<MMOClientEvent> _arrListEvent[kClientCount];
         float3                 _arrAvatar[kClientCount]{
             float3{  5.0f, 0.0f, 10.0f},
@@ -499,9 +500,8 @@ namespace
                     _server.removeNetObject( netObjectID );
                     continue;
                 }
-                MMONetObject crate;
+                MMONetObject crate{ test::kMMOCrateType };
                 crate._netObjectID = netObjectID;
-                crate._typeID      = 3;
                 crate._staticID    = fileID;
                 crate._position    = AbsolutePosition{ getCratePosition( x ) };
                 _server.setNetObject( crate );
@@ -518,9 +518,8 @@ namespace
             {
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
-                    MMONetObject avatar;
+                    MMONetObject avatar{ test::kMMOAvatarType };
                     avatar._netObjectID = index == 0 ? kAvatarA : kAvatarB;
-                    avatar._typeID      = 1;
                     avatar._position    = AbsolutePosition{ _arrAvatar[index] };
                     _server.setNetObject( avatar );
                 }

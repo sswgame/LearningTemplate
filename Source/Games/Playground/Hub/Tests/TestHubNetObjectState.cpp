@@ -14,7 +14,7 @@ using namespace sw;
 SW_TEST_CASE( HubNetObjectStateTest, NetObjectStateRoundTripsAndRejectsUnknownType )
 {
     HubNetObjectState sent;
-    sent._typeID     = HubNetObjectType::kCreature;
+    sent._typeID     = HubNetObjectType::kCreature.getValue();
     sent._stateValue = -3; // 가변 길이 부호 정수도 그대로 온다
     BitWriter writer;
     SW_REQUIRE_TRUE( ReplicatedLayout::writeFull( sent, writer ) );
@@ -26,7 +26,16 @@ SW_TEST_CASE( HubNetObjectStateTest, NetObjectStateRoundTripsAndRejectsUnknownTy
     SW_EXPECT_EQUAL( sent._stateValue, received._stateValue );
 
     HubNetObjectState unknown;
-    unknown._typeID = HubNetObjectType::kHerb + 1;
+    unknown._typeID = HubNetObjectType::kHerb.getValue() + 1;
     BitWriter unknownWriter;
     SW_EXPECT_FALSE( ReplicatedLayout::writeFull( unknown, unknownWriter ) );
+}
+
+/** @brief [HubNetObjectStateTest] 허브 MMO 보기가 받는 타입 번호는 허브 복제 객체 셋뿐이다 — 같은 표의 폰 번호는 MMO 새로 보임으로 받지 않는다 */
+SW_TEST_CASE( HubNetObjectStateTest, MMOViewAcceptsOnlyHubNetObjectTypes )
+{
+    static_assert( HubNetObjectType::kMMOTypes.contains( HubNetObjectType::kAvatar ) && HubNetObjectType::kMMOTypes.contains( HubNetObjectType::kHerb ) );
+    static_assert( HubNetObjectType::kMMOTypes.contains( PlaygroundNetTypes::get<PlaygroundNetObjectKind::HubPawn>() ) == false );
+    SW_EXPECT_TRUE( HubNetObjectType::kMMOTypes.tryFromWire( HubNetObjectType::kCreature.getValue() ).has_value() );
+    SW_EXPECT_FALSE( HubNetObjectType::kMMOTypes.tryFromWire( PlaygroundNetTypes::get<PlaygroundNetObjectKind::ShooterPawn>().getValue() ).has_value() );
 }

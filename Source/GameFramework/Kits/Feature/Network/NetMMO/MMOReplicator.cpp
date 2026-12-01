@@ -37,7 +37,7 @@ namespace sw
                 MMONetObjectEnterHeader header;
                 header._header._netObjectID = netObject._netObjectID;
                 header._header._position    = netObject._position._value;
-                header._typeID              = netObject._typeID;
+                header._typeID              = netObject._typeID.getValue();
                 header._staticID            = netObject._staticID;
                 return header;
             }
@@ -53,20 +53,43 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readEntity( BitReader& reader, MMONetObject& outNetObject, bool bWithType )
+            /** @brief 갱신 하나입니다. 타입 번호가 없어 복제 객체(`MMONetObject`)를 만들지 않는다. */
+            struct ReceivedUpdate
+            {
+                vector<uint8>            _listState{};
+                MMONetObjectUpdateHeader _header{};
+            };
+
+            /**
+             * @brief 새로 보임 하나를 읽습니다. 깨졌거나 타입 번호가 @p acceptedTypes 에 없으면 nullopt 입니다.
+             * @details 타입 번호를 정수에서 `NetObjectTypeID` 로 바꾸는 자리는 여기 하나다. 모르는 번호는 오류 로그를 남긴다(서버 · 클라이언트의 표가 어긋난 빌드거나 조작이다).
+             */
+            [[nodiscard]] static optional<MMONetObject> readEnter( BitReader& reader, const NetObjectTypeSet& acceptedTypes )
             {
                 MMONetObjectEnterHeader header;
-                const LayoutReadResult  result = bWithType ? ReplicatedLayout::readFull( reader, header, nullptr ) : ReplicatedLayout::readFull( reader, header._header, nullptr );
-                if ( result != LayoutReadResult::Ok )
-                    return false;
-                outNetObject._netObjectID = header._header._netObjectID;
-                outNetObject._position    = AbsolutePosition{ header._header._position };
-                if ( bWithType )
+                if ( ReplicatedLayout::readFull( reader, header, nullptr ) != LayoutReadResult::Ok )
+                    return nullopt;
+                const optional<NetObjectTypeID> typeID = acceptedTypes.tryFromWire( header._typeID );
+                if ( typeID.has_value() == false )
                 {
-                    outNetObject._typeID   = header._typeID;
-                    outNetObject._staticID = header._staticID;
+                    SW_LOG_ERROR_ID( "MMOClientView.UnknownNetObjectType", "MMOClientView: net object %# has type %# that this client does not accept - the enter message is dropped as malformed",
+                                     header._header._netObjectID, header._typeID );
+                    return nullopt;
                 }
-                return reader.readBlob( outNetObject._listState, NetMMOMessage::kMaxStateBytes ) && reader.hasOverflowed() == false;
+                MMONetObject netObject{ *typeID };
+                netObject._netObjectID = header._header._netObjectID;
+                netObject._position    = AbsolutePosition{ header._header._position };
+                netObject._staticID    = header._staticID;
+                if ( reader.readBlob( netObject._listState, NetMMOMessage::kMaxStateBytes ) == false || reader.hasOverflowed() )
+                    return nullopt;
+                return std::move( netObject );
+            }
+
+            [[nodiscard]] static bool readUpdate( BitReader& reader, ReceivedUpdate& outUpdate )
+            {
+                if ( ReplicatedLayout::readFull( reader, outUpdate._header, nullptr ) != LayoutReadResult::Ok )
+                    return false;
+                return reader.readBlob( outUpdate._listState, NetMMOMessage::kMaxStateBytes ) && reader.hasOverflowed() == false;
             }
 
             /**
@@ -173,7 +196,7 @@ namespace sw
             ++_outOfRangeNetObjectCount;
             return;
         }
-        _mapNetObject[netObject._netObjectID] = netObject;
+        _mapNetObject.insert_or_assign( netObject._netObjectID, netObject );
         _interest.setPoint( netObject._netObjectID, netObject._position._value );
         if ( netObject._bAlwaysRelevant )
             _setAlwaysRelevant.insert( netObject._netObjectID );
@@ -740,10 +763,10 @@ namespace sw
         vector<MMONetObject> listEntered; // 끝까지 읽고 남는 비트가 없을 때만 적용한다 — 깨진 메시지의 앞부분이 보이는 목록에 들지 않게
         while ( reader.hasOverflowed() == false && reader.readBool() )
         {
-            MMONetObject netObject;
-            if ( MMOReplicatorInternal::readEntity( reader, netObject, true ) == false )
+            optional<MMONetObject> netObject = MMOReplicatorInternal::readEnter( reader, _acceptedTypes );
+            if ( netObject.has_value() == false )
                 return NetHandleResult::Malformed;
-            listEntered.push_back( std::move( netObject ) );
+            listEntered.push_back( std::move( *netObject ) );
         }
         if ( reader.readEnd() == false )
             return NetHandleResult::Malformed;
@@ -770,8 +793,7 @@ namespace sw
             if ( _pWorld == nullptr && netObject._staticID != 0 )
                 SW_LOG_ERROR_ID( "MMOClientView.StaticEntityWithoutWorld", "MMOClientView: entity %# is placed in a cell (static id %#) but no client world is set - held until a world or its leave",
                                  netObjectID, netObject._staticID );
-            ClientNetObject& entry = _mapNetObject[netObjectID];
-            entry._netObject       = std::move( netObject );
+            ClientNetObject& entry = _mapNetObject.try_emplace( netObjectID, ClientNetObject{ std::move( netObject ) } ).first->second;
             entry._tick            = tick;
             entry._state           = ClientNetObjectState::Held;
             _heldCount += 1;
@@ -826,19 +848,20 @@ namespace sw
         const uint32 tick   = reader.readVarUint<uint32>();
         if ( reader.hasOverflowed() )
             return NetHandleResult::Malformed;
-        vector<MMONetObject> listUpdate; // 끝까지 읽고 남는 비트가 없을 때만 적용한다
+        vector<MMOReplicatorInternal::ReceivedUpdate> listUpdate; // 끝까지 읽고 남는 비트가 없을 때만 적용한다
         while ( reader.hasOverflowed() == false && reader.readBool() )
         {
-            MMONetObject update;
-            if ( MMOReplicatorInternal::readEntity( reader, update, false ) == false )
+            MMOReplicatorInternal::ReceivedUpdate update;
+            if ( MMOReplicatorInternal::readUpdate( reader, update ) == false )
                 return NetHandleResult::Malformed;
             listUpdate.push_back( std::move( update ) );
         }
         if ( reader.readEnd() == false )
             return NetHandleResult::Malformed;
-        for ( MMONetObject& update : listUpdate )
+        for ( MMOReplicatorInternal::ReceivedUpdate& update : listUpdate )
         {
-            const auto netObjectIter = _mapNetObject.find( update._netObjectID );
+            const uint32 netObjectID   = update._header._netObjectID;
+            const auto   netObjectIter = _mapNetObject.find( netObjectID );
             if ( netObjectIter == _mapNetObject.end() )
                 continue; // 새로 보임보다 먼저 왔거나 이미 보이지 않게 된 복제 객체이므로 버린다
             ClientNetObject& entry = netObjectIter->second;
@@ -848,10 +871,10 @@ namespace sw
                 continue;
             }
             entry._tick                 = tick;
-            entry._netObject._position  = update._position;
+            entry._netObject._position  = AbsolutePosition{ update._header._position };
             entry._netObject._listState = std::move( update._listState );
             if ( entry._state == ClientNetObjectState::Visible ) // 보류 중이면 놓을 때 마지막 상태로 알린다
-                _eventBuffer.push( MMOClientEvent{ update._netObjectID, MMOClientEvent::Kind::Updated, entry._staticObjectID } );
+                _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Kind::Updated, entry._staticObjectID } );
         }
         return NetHandleResult::Handled;
     }

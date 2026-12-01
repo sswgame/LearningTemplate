@@ -8,6 +8,7 @@
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
+#include "GameFramework/Kits/Feature/Network/NetMMO/Tests/MMOTestKind.h"
 
 // 항상 보임 후보(`MMONetObject::_bAlwaysRelevant`)는 등록 · 해제 때 모은 집합에서만 정책에 묻는가 — 반경 밖 후보가 보이고,
 // 관찰자별 정책이 거르고, 표시를 내리거나 지우면 사라지며, 정책 호출 수가 월드 복제 객체 수가 아니라 관찰자 × 후보 수에 묶이는지 본다.
@@ -39,10 +40,9 @@ namespace
 
         static MMONetObject makeNetObject( uint32 netObjectID, const float3& position, bool bAlwaysRelevant )
         {
-            MMONetObject netObject;
+            MMONetObject netObject{ test::kMMOAvatarType };
             netObject._position        = AbsolutePosition{ position };
             netObject._netObjectID     = netObjectID;
-            netObject._typeID          = 1;
             netObject._bAlwaysRelevant = bAlwaysRelevant ? SW_TRUE : SW_FALSE;
             return netObject;
         }
@@ -132,7 +132,7 @@ SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, AlwaysRelevantCandidatesAreAskedW
 namespace
 {
     /** @brief 새로 보임 메시지 하나(복제 객체 하나)를 씁니다 — 머리는 보내는 쪽과 같은 칸 선언(`MMONetObjectEnterHeader`)이다. */
-    void writeMMOEnterForTest( BitWriter& writer, uint32 netObjectID )
+    void writeMMOEnterForTest( BitWriter& writer, uint32 netObjectID, uint32 wireTypeID = test::kMMOAvatarType.getValue() )
     {
         writer.writeBits( NetMMOMessage::kEnter, 8 );
         writer.writeBits( 0, 8 );  // 월드 세대
@@ -140,7 +140,7 @@ namespace
         writer.writeBool( true );
         MMONetObjectEnterHeader header;
         header._header._netObjectID = netObjectID;
-        header._typeID              = 1; // 정적 id 0 — 동적 복제 객체
+        header._typeID              = wireTypeID; // 정적 id 0 — 동적 복제 객체
         SW_EXPECT_TRUE( ReplicatedLayout::writeFull( header, writer ) );
         writer.writeVarUint( 0u ); // 상태 길이
         writer.writeBool( false );
@@ -152,7 +152,7 @@ namespace
  */
 SW_TEST_CASE( MMOReplicatorTest, ClientViewRejectsTrailingBytesAndHugeCounts )
 {
-    MMOClientView view;
+    MMOClientView view{ test::kMMOTestTypes };
     BitWriter     writer;
     writeMMOEnterForTest( writer, 42 );
     vector<uint8> listTrailing = writer.getBytes();
@@ -170,4 +170,28 @@ SW_TEST_CASE( MMOReplicatorTest, ClientViewRejectsTrailingBytesAndHugeCounts )
     const uint8 arrTruncatedEnter[] = { NetMMOMessage::kEnter, 0, 7, 0x80 };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == view.handleMessage( 0, arrTruncatedEnter, 4 ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
+}
+
+/**
+ * @brief [MMOReplicatorTest] 새로 보임의 타입 번호는 보기가 받는 모음에 든 것만 받는다 — 표에 있어도 받지 않는 번호 · 표 밖 번호는 오류 로그와 함께 깨진 메시지이고,
+ *        받은 번호는 서버가 쓴 그대로 돌아온다
+ */
+SW_TEST_CASE( MMOReplicatorTest, ClientViewRefusesUnknownNetObjectType )
+{
+    MMOClientView view{ test::kMMOTestTypes };
+    BitWriter     writer;
+    SW_EXPECT_LOG( "MMOClientView.UnknownNetObjectType" );
+    writeMMOEnterForTest( writer, 42, test::kMMOAbsentType.getValue() );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == view.handleMessage( 0, writer.getBytes() ) );
+    writer.clear();
+    writeMMOEnterForTest( writer, 43, 0u );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == view.handleMessage( 0, writer.getBytes() ) );
+    SW_EXPECT_EQUAL( 0, view.getNetObjectCount() );
+
+    writer.clear();
+    writeMMOEnterForTest( writer, 44, test::kMMOCrateType.getValue() );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == view.handleMessage( 0, writer.getBytes() ) );
+    const MMONetObject* pNetObject = view.findNetObject( 44 );
+    SW_REQUIRE_TRUE( pNetObject != nullptr );
+    SW_EXPECT_TRUE( pNetObject->_typeID == test::kMMOCrateType );
 }

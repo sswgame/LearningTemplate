@@ -8,6 +8,7 @@
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "GameFramework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
+#include "GameFramework/Kits/Feature/Network/NetMMO/Tests/MMOTestKind.h"
 
 #include <limits>
 
@@ -57,7 +58,7 @@ SW_TEST_CASE( MMONetObjectHeaderTest, NonFinitePositionIsRejectedOnBothSides )
     SW_EXPECT_EQUAL( uint32{ 0 }, received._netObjectID ); // `Ok` 가 아니면 바꾸지 않는다
 
     MMOReplicator replicator;
-    MMONetObject  netObject;
+    MMONetObject  netObject{ test::kMMOAvatarType };
     netObject._netObjectID        = 9;
     netObject._position._value._z = std::numeric_limits<float32>::infinity();
     SW_EXPECT_LOG( "MMOReplicator.EntityHeaderOutOfRange" );

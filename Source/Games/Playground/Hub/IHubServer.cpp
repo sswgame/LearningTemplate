@@ -89,7 +89,7 @@ namespace sw
     HubClientLink::HubClientLink()
         : _agent{}
         , _remoteCalls{}
-        , _view{}
+        , _view{ HubNetObjectType::kMMOTypes }
         , _listRejectScratch{}
         , _listSubscription{}
         , _targetSubscription{}

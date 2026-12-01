@@ -51,6 +51,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Network/NetTableID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Scene/StreamingCellGrid.h"
 
@@ -107,7 +108,7 @@ namespace sw
         MMONetObjectUpdateHeader _header{};
 
         PROPERTY( Replicated )
-        uint32 _typeID{ 0 };
+        uint32 _typeID{ 0 }; ///< 검증 전 와이어 칸. 받는 쪽은 `MMOClientView` 가 받는 모음(`NetObjectTypeSet::tryFromWire`)으로만 `MMONetObject::_typeID` 로 바꾼다
 
         PROPERTY( Replicated )
         uint64 _staticID{ 0 }; ///< `MMONetObject::_staticID`
@@ -116,13 +117,16 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 복제 객체 하나입니다. */
+    /**
+     * @brief 복제 객체 하나입니다.
+     * @details 타입 번호는 기본값이 없어 집합체 초기화의 첫 값으로 받는다(`MMONetObject{ typeID }`). 표에서 꺼낸 번호나 와이어 경계에서 검증한 번호만 들어온다.
+     */
     struct MMONetObject
     {
+        NetObjectTypeID  _typeID;
         vector<uint8>    _listState{};
         AbsolutePosition _position{}; ///< 절대 — 서버와 클라이언트의 월드 원점이 다르다. 씬에 놓을 때 `WorldOrigin::toLocal` 로 옮긴다
         uint32           _netObjectID{ 0 };
-        uint32           _typeID{ 0 };
         float32          _importance{ 1.0f };          ///< 보스와 다른 플레이어는 크게 잡는다
         uint8            _bAlwaysRelevant{ SW_FALSE }; ///< 반경 밖에서도 보일 후보. 서버 복제기가 `setNetObject` 때 항상 보임 집합에 모으고 정책(`IInterestPolicy::isAlwaysRelevant`)이 관찰자마다 거른다. 와이어에는 싣지 않는다
         uint64           _staticID{ 0 };               ///< (집합체 초기화 순서를 지키려 끝에 둔다) 셀에 놓인 복제 객체면 쿠킹된 씬의 파일 id(서버 · 클라이언트가 같은 쿠킹본이라 같다). 0 이면 게임이 스폰하는 동적 복제 객체다. 새로 보임에만 싣는다
@@ -442,10 +446,18 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 클라이언트 쪽에서 보이는 복제 객체의 마지막 상태입니다. */
+    /**
+     * @brief 클라이언트 쪽에서 보이는 복제 객체의 마지막 상태입니다.
+     * @details 새로 보임의 타입 번호는 만들 때 받은 모음(@p acceptedTypes)에 든 것만 받는다. 없는 번호는 오류 로그와 함께 그 메시지를 깨진 것으로 버린다(언리얼이 모르는 NetGUID 묶음을 버리는 자리).
+     */
     class SW_KIT_API MMOClientView : public NetTableHandler<MMOClientView, NetMMOMessage::Table, NetMMOMessage::Enter, NetMMOMessage::Leave, NetMMOMessage::Update>
     {
     public:
+        explicit MMOClientView( const NetObjectTypeSet& acceptedTypes )
+            : _acceptedTypes{ acceptedTypes }
+        {
+        }
+
         // 표의 메시지
         NetHandleResult receive( NetMMOMessage::Enter, const NetMessageContext& context, BitReader& body );
         NetHandleResult receive( NetMMOMessage::Leave, const NetMessageContext& context, BitReader& body );
@@ -488,7 +500,7 @@ namespace sw
 
         struct ClientNetObject
         {
-            MMONetObject         _netObject{};
+            MMONetObject         _netObject;
             uint64               _staticObjectID{ 0 }; ///< 묶인 셀 오브젝트(정적 복제 객체, `Visible` 일 때)
             uint32               _tick{ 0 };           ///< 마지막으로 적용한 서버 틱
             float32              _heldSeconds{ 0.0f }; ///< 보류한 시간(`Held` 일 때 쌓인다)
@@ -511,5 +523,6 @@ namespace sw
         int32                                  _heldCount{ 0 }; ///< `_mapNetObject` 가운데 `Held` 수
         EventBuffer<MMOClientEvent>            _eventBuffer{};
         DevCounter                             _staleUpdateCount;
+        NetObjectTypeSet                       _acceptedTypes; ///< 새로 보임이 받는 타입 번호(와이어 경계)
     };
 } // namespace sw
