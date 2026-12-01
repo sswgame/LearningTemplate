@@ -18,7 +18,7 @@
 			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
 				<_listComponent>
 					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,0,0" _localRotation="0.448254,-2.121679,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None"
-					                           _color="1,0.94,0.85" _intensity="1.3" _ambient="0.35" _shadowExtent="30" _shadowDistance="60" _bCastShadow="true" />
+					                           _color="1,0.94,0.85,1" _intensity="1.3" _ambient="0.35" _shadowExtent="30" _shadowDistance="60" _bCastShadow="true" />
 				</_listComponent>
 			</GameObject>
 		</entity>

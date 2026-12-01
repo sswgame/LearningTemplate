@@ -183,13 +183,13 @@ namespace sw
     {
         struct Light2DComponentInternal
         {
-            static constexpr float3  kPointDefaultColor{ 1.0f, 0.85f, 0.6f };
-            static constexpr float32 kPointDefaultIntensity{ 1.0f };
-            static constexpr float3  kGlobalDefaultColor{ 1.0f, 1.0f, 1.0f };
-            static constexpr float32 kGlobalDefaultIntensity{ 0.25f };
-            static constexpr float32 kMinimumRadius{ 0.01f };
-            static constexpr float32 kFreeformDefaultHalfSize{ 1.0f };
-            static constexpr float32 kFreeformDefaultFalloff{ 1.0f };
+            static constexpr SRGBColor kPointDefaultColor{ 1.0f, 0.85f, 0.6f };
+            static constexpr float32   kPointDefaultIntensity{ 1.0f };
+            static constexpr SRGBColor kGlobalDefaultColor{ 1.0f, 1.0f, 1.0f };
+            static constexpr float32   kGlobalDefaultIntensity{ 0.25f };
+            static constexpr float32   kMinimumRadius{ 0.01f };
+            static constexpr float32   kFreeformDefaultHalfSize{ 1.0f };
+            static constexpr float32   kFreeformDefaultFalloff{ 1.0f };
 
             /** @brief 2D 빛 공통 덧칸(그림자 원천 반경 · 섞는 방식 · 뒤 원소 수)을 씁니다 — 칸의 뜻은 lighting_2d.hlsli 머리 주석의 표. */
             static float4 makeExtra( float32 shadowSoftness, Light2DBlendStyle blendStyle, uint32 trailingCount )
