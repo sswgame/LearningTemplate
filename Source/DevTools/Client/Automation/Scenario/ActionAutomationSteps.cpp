@@ -66,7 +66,7 @@ namespace sw
             static uint32 resolveDuration( const IAutomationStepContext& runner, uint32 frames, float32 seconds, uint32 defaultFrames )
             {
                 if ( seconds != kAutomationNoSeconds )
-                    return runner.convertSecondsToFrames( seconds );
+                    return runner.convertToFrames( Duration::fromSeconds( seconds ) );
                 return frames != kAutomationNoFrames ? frames : defaultFrames;
             }
 

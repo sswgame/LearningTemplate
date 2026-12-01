@@ -191,13 +191,6 @@ namespace sw
     class SW_API AutomationScenario
     {
     public:
-        /**
-         * @brief 시나리오 한 편의 벽시계 상한(초)의 기본값입니다 — `wallTimeoutSeconds` 를 적지 않은 시나리오가 받는 값입니다(다른 시한의 기본값과 같은 자리).
-         * @details 프레임 시한(`timeoutFrames`)은 시계를 붙잡은 프레임(`WaitUntil` · 시계 잡기 조건)을 세지 않아 붙잡힌 채로는 영영 끝나지 않는다. 이 값은 그 틈을 막는 실시간 총량이고,
-         *          값과 다른 시한과의 대소 관계는 `AutomationTimeLimits` 한 곳에 있다.
-         */
-        static constexpr float32 kDefaultWallTimeoutSeconds = AutomationTimeLimits::kDefaultWallTimeoutSeconds;
-
         AutomationScenario();
 
         /** @brief 에셋 경로 또는 절대 경로에서 읽습니다. 못 읽거나 형식이 틀리면 그 이유(문장 머리 `[read]` · `[xml]` 이 막힌 단계)입니다. */
@@ -215,8 +208,11 @@ namespace sw
         bool   isRealTime() const { return _bRealTime == SW_TRUE; }
         uint32 getTimeoutFrames() const { return _timeoutFrames; }
         uint32 getStartTimeoutFrames() const { return _startTimeoutFrames; }
-        /** @brief 시나리오 시작(읽기)부터 끝까지 지나도 되는 벽시계 시간(초)입니다. 넘으면 실행기가 시간 초과(12)로 끝내고 보고를 씁니다. 부하 시나리오(`<Load>`)는 자기 그물이 있어 보지 않는다. */
-        float32                       getWallTimeoutSeconds() const { return _wallTimeoutSeconds; }
+        /**
+         * @brief 시나리오 시작(읽기)부터 끝까지 지나도 되는 벽시계 시간입니다(`wallTimeoutSeconds`, 없으면 `AutomationTimeLimits::kDefaultWallTimeout`). 넘으면 실행기가 시간 초과(12)로 끝내고 보고를 씁니다.
+         * @details 프레임 시한(`timeoutFrames`)은 시계를 붙잡은 프레임(`WaitUntil` · 시계 잡기 조건)을 세지 않아 붙잡힌 채로는 영영 끝나지 않는다. 이 값은 그 틈을 막는 실시간 총량이다.
+         */
+        Duration                      getWallTimeout() const { return _wallTimeout; }
         AutomationStartCondition      getStartCondition() const { return _startCondition; }
         VirtualInputMode              getInputMode() const { return _inputMode; }
         const vector<AutomationStep>& getSteps() const { return _listStep; }
@@ -264,7 +260,7 @@ namespace sw
         string                   _name;
         string                   _sourcePath;
         float32                  _fixedDelta;
-        float32                  _wallTimeoutSeconds;
+        Duration                 _wallTimeout;
         uint32                   _timeoutFrames;
         uint32                   _startTimeoutFrames;
         AutomationStartCondition _startCondition;

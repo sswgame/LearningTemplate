@@ -23,5 +23,5 @@
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitRenderStable/> <!-- 렌더가 선 뒤에 장치를 잃는다 -->
 	<DevCommand line="rhi.removeDevice"/>
-	<ExpectExitWithin seconds="10" exitCode="18"/>
+	<ExpectExitWithin withinSeconds="10" exitCode="18"/>
 </Scenario>

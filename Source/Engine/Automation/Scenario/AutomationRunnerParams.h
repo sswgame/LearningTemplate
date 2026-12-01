@@ -294,7 +294,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0 )
-        float32 _withinSeconds{ AutomationTimeLimits::kDefaultExitWithinSeconds };
+        Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin };
     };
 
     /**
@@ -308,7 +308,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Min = 0 )
-        float32 _seconds{ AutomationTimeLimits::kDefaultExitWithinSeconds };
+        Duration _withinSeconds{ AutomationTimeLimits::kDefaultExitWithin }; // 시간 길이 칸은 이름 접미로 단위를 정한다 — `CloseWindow` 와 같은 속성 이름
         PROPERTY( Min = 0, Max = 255 )
         int32 _exitCode{ 0 };
     };

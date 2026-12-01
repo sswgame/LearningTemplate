@@ -258,7 +258,7 @@ namespace sw
         , _name{}
         , _sourcePath{}
         , _fixedDelta{ constant::time::kDefaultFixedStepSeconds }
-        , _wallTimeoutSeconds{ kDefaultWallTimeoutSeconds }
+        , _wallTimeout{ AutomationTimeLimits::kDefaultWallTimeout }
         , _timeoutFrames{ AutomationScenarioInternal::kDefaultTimeoutFrames }
         , _startTimeoutFrames{ AutomationScenarioInternal::kDefaultStartTimeoutFrames }
         , _startCondition{ AutomationStartCondition::ScenePlaying }
@@ -374,10 +374,13 @@ namespace sw
         {
             // 0 이나 음수로 상한을 끄지 못한다 — 끝나지 않는 시나리오가 테스트의 프로세스 시한(보고 없는 kill)까지 가는 것이 이 값이 막는 결함이다.
             // 상한은 시계 보류 시한(`AutomationTimeLimits`)보다 짧아야 한다 — 그 이상이면 프로세스 시한이 먼저 죽여 보고가 없다. 모든 시나리오 파일을 읽는 데이터 테스트가 이 자리에서 잡는다.
-            const bool bParsed  = StringUtil::parseFloat( string_view{ pText }, _wallTimeoutSeconds );
-            const bool bInRange = bParsed && _wallTimeoutSeconds > 0.0f && static_cast<float64>( _wallTimeoutSeconds ) < AutomationTimeLimits::kClockHoldTimeoutSeconds;
+            float32    seconds = 0.0f;
+            Duration   timeout{};
+            const bool bParsed  = StringUtil::parseFloat( string_view{ pText }, seconds ) && Duration::parseKeyUnit( "wallTimeoutSeconds", seconds, timeout );
+            const bool bInRange = bParsed && timeout > Duration::zero() && timeout < AutomationTimeLimits::kClockHoldTimeout;
             if ( bInRange == false )
-                return unexpected( Internal::makeValueError( "must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeoutSeconds)", name, pText ) );
+                return unexpected( Internal::makeValueError( "must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)", name, pText ) );
+            _wallTimeout = timeout;
             return {};
         }
         if ( name == "startAfter" )
