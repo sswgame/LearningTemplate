@@ -278,7 +278,7 @@ namespace sw
     };
 
     /** @brief `PassConstant` 의 값 도우미입니다. */
-    struct PassConstantInfo
+    struct SW_API PassConstantInfo
     {
         /** @brief 이어진 열거자 [@p first, @p last] 의 수입니다. 번호가 붙은 필드 묶음의 크기를 static_assert 로 맞출 때 쓴다. */
         [[nodiscard]] static constexpr uint32 getRunLength( PassConstant first, PassConstant last ) { return static_cast<uint32>( last ) - static_cast<uint32>( first ) + 1u; }
@@ -904,7 +904,7 @@ namespace sw
          *          C++ 쪽은 `static_assert( sizeof == findBytes( 셰이더, kRootConstants ) )`, 셰이더 쪽은 굽기 검사가 블록 마지막 멤버의 끝과 견준다.
          *          블록을 데이터로 정하는 셰이더(compute_pass · post_compute 의 패스 셰이더, binding.hlsli 의 머티리얼 셰이더)는 줄이 없고 개발 구성의 드로우별 검사(`RHIRootConstants::consumeForDraw`)가 본다.
          */
-        struct GPUStructSize
+        struct SW_API GPUStructSize
         {
             const utf8* _pName;
             uint32      _bytes;              ///< `kLayoutFromReflection` 이면 C++ 가 리플렉션 오프셋으로 채워(PassCB · 머티리얼) 크기를 묻지 않는다

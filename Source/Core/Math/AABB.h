@@ -11,7 +11,7 @@
 namespace sw
 {
     /** @brief 헤더 전용 POD 입니다(인라인 메서드의 dllimport 를 피하려고 SW_API 를 붙이지 않습니다). */
-    struct AABB
+    struct SW_API AABB
     {
         float3 _min{ 0.0f, 0.0f, 0.0f };
         float3 _max{ 0.0f, 0.0f, 0.0f };

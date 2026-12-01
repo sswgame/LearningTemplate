@@ -8,7 +8,7 @@
 namespace sw
 {
     /** @struct DerivedDataCacheTestAccess @brief 파일 머리말 참고. */
-    struct DerivedDataCacheTestAccess
+    struct SW_API DerivedDataCacheTestAccess
     {
         static DerivedDataCache make( vector<DerivedDataLayer> listLayer ) { return DerivedDataCache{ std::move( listLayer ) }; }
     };

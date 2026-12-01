@@ -64,7 +64,7 @@ namespace sw
      *          두 길이 같은 인스턴스를 그린다. 카메라 행은 렌더 레이어, 그림자 행은 빛의 조명 채널로 거른다. 두 마스크는 인스턴스 플래그의 다른 비트라
      *          만드는 함수를 둘로 나눠 마스크를 다른 칸으로 잘못 밀 수 없게 한다.
      */
-    struct GPUCullSlotVisibility
+    struct SW_API GPUCullSlotVisibility
     {
         /** @brief 모든 레이어를 보는 메인 패스 행입니다(아직 정하지 않은 슬롯의 값). */
         GPUCullSlotVisibility() = default;

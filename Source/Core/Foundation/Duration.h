@@ -9,6 +9,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include <type_traits>
@@ -19,7 +20,7 @@ namespace sw
      * @class Duration
      * @brief 부호 있는 시간 길이(정수 나노초)입니다. 같은 형식끼리 더하고 빼고 견주며, 정수 배를 곱하고 나눌 수 있습니다.
      */
-    class Duration
+    class SW_API Duration
     {
     public:
         constexpr Duration() noexcept = default;

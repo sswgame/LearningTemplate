@@ -42,7 +42,7 @@ namespace sw
      * @brief 복합 선택자들을 공백(자손 결합자, 아무 조상)으로 이은 것입니다. `>`, `+`, `*`, `[속성]` 은 쓰지 않습니다(읽으면 오류).
      * @details 특정도는 (#이름 수, .클래스 + :상태 수, 타입 수)의 사전 순서이며, 한 자리에 8 비트씩 담는다.
      */
-    struct UIStyleSelector
+    struct SW_API UIStyleSelector
     {
         vector<UIStyleSelectorPart> _listPart{}; ///< 왼쪽(먼 조상)에서 오른쪽(대상) 순서입니다.
         uint32                      _specificity{ 0 };
@@ -104,7 +104,7 @@ namespace sw
      *          `<TypeVariation _name="danger" _extends="primary" />` 는 클래스 `danger` 를 `primary` 의 변형으로 둔다(Godot Theme Type Variation). `primary` 를 쓰는 규칙이 상태 · 자손까지
      *          복제되므로 위젯은 `_styleClass="danger"` 만 적고, 시트는 `danger` 의 차이만 적는다. 한 시트 안의 일이다 — 다른 시트의 규칙은 복제하지 않는다.
      */
-    struct UIStyleSheetAsset
+    struct SW_API UIStyleSheetAsset
     {
         static constexpr uint32 kVersion = 0;
         /** @brief 이 에셋 종류입니다(정의는 `UIStyleSheetAssetKind`, 등록은 `UIStyleSheet.cpp` 의 `SW_ASSET_TYPE`). */

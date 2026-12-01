@@ -4,12 +4,14 @@
  * @details 게임 · 키트 · 런타임 타깃은 DevTools 를 include 할 수 없어(`Config/Rules/Layers/TargetLayers.toml`) 컴포넌트 틱이 이 공급자에 닿지 못한다.
  */
 #pragma once
+#include "DevTools/DevToolsAPI.h"
+
 #include "Engine/Foundation/SceneIterationKey.h"
 
 namespace sw
 {
     /** @struct DevSceneIterationAccess @brief 개발 도구의 순회 열쇠를 냅니다. */
-    struct DevSceneIterationAccess
+    struct SW_DEVTOOLS_API DevSceneIterationAccess
     {
         static SceneIterationKey getKey() { return SceneIterationKey{}; }
     };

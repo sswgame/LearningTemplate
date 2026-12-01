@@ -38,7 +38,7 @@ namespace sw
      *          직접 돌며 비용을 재고, 남은 일의 예상 직렬 시간으로 정합니다(항목 비용을 모를 때, 대부분의 시스템). 테스트는 `byCost( 가짜 시계 )` 로 판정을 결정적으로 만든다.
      *          언리얼 `ParallelFor( Num, Body, EParallelForFlags )` 의 플래그 자리다. 방식은 호출마다 한 번만 갈리고 디스패치(7~34 us)에 견줘 작아 템플릿 인자로 올리지 않았다.
      */
-    struct ParallelSchedule
+    struct SW_API ParallelSchedule
     {
         /** @brief 지금 시각을 ns 로 돌려주는 시계입니다. 단조 증가해야 하고 절대 값은 뜻이 없습니다(차이만 쓴다). 청크마다 한 번(로그 번)만 불려 함수 포인터로 충분하다. */
         using NanosecondClock = int64 ( * )() noexcept;

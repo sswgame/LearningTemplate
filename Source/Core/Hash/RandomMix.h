@@ -5,6 +5,7 @@
  *          같은 상수를 파일마다 16 진 리터럴로 다시 적지 않는다. 값을 바꾸면 결정성 결과(지형 · 씨앗 파생)가 갈라지므로 바꾸지 않는다.
  */
 #pragma once
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -13,7 +14,7 @@ namespace sw
      * @struct RandomMix
      * @brief 상태 없는 정수 섞기 함수와 상수입니다(전부 static).
      */
-    struct RandomMix
+    struct SW_API RandomMix
     {
         /** @brief 2^64 / φ 입니다. 피보나치 해싱 · splitmix64 걸음 · 기본 씨앗이 씁니다. */
         static constexpr uint64 kGoldenRatio64 = 0x9E3779B97F4A7C15ull;

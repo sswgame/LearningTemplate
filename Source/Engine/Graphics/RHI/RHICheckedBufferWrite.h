@@ -19,7 +19,7 @@ namespace sw
      * @brief 버퍼의 쓰기 칸 안에 드는 한 덩어리 쓰기입니다(`updateConstantBuffer` · `writeConstantBufferSlice`). `check` 만 만듭니다.
      * @details 백엔드는 범위를 다시 보지 않고 쓴다. 범위를 백엔드마다 보면 같은 입력이 DX12 · Vulkan 은 칸 크기로 잘리고 DX11 은 매핑 뒤를 덮었다.
      */
-    class RHICheckedBufferWrite
+    class SW_API RHICheckedBufferWrite
     {
     public:
         /**
@@ -92,7 +92,7 @@ namespace sw
      *          (https://developer.mozilla.org/en-US/docs/Web/API/GPUCommandEncoder/copyBufferToBuffer "size ... multiples of 4").
      *          그래서 올린 크기가 두 버퍼 안에 들 때만 받는다. 읽는 쪽(`readReadbackBuffer`)은 요청한 크기만 읽는다.
      */
-    class RHICheckedBufferReadback
+    class SW_API RHICheckedBufferReadback
     {
     public:
         /**

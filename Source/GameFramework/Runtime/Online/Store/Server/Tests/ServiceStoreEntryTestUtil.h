@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceReadSetConnection.h"
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -55,7 +56,7 @@ namespace sw
     };
 
     /** @brief 테스트가 표 형식을 거치지 않고 바이트를 쓰고 읽는 길입니다(깨진 레코드를 만들어 손상 처리를 본다). 배포 코드에는 이 형식이 없다. */
-    struct ServiceStoreTestAccess
+    struct SW_GF_API ServiceStoreTestAccess
     {
         static void putBytes( ServiceTransaction& inoutTransaction, const hashed_string& table, string_view key, vector<uint8> bytes,
                               uint64 expectedVersion = ServiceRecord::kAnyVersion )

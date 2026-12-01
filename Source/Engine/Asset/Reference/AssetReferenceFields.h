@@ -76,7 +76,7 @@ namespace sw
 
     /** @brief 칸 목록 파일(`AssetReferenceFields::kConfigFile`)의 스키마입니다. 키는 칸 이름 그대로이고 `Scripts/lint/asset_reference_scan.py` 도 같은 키를 읽는다. */
     REFLECT()
-    struct AssetReferenceFieldsConfig
+    struct SW_API AssetReferenceFieldsConfig
     {
         REFLECT_BODY();
 

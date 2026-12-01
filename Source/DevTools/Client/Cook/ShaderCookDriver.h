@@ -82,7 +82,7 @@ namespace sw
      * @struct ShaderCookDriver
      * @brief 요청 수집과 일괄 쿠킹입니다. `App --cook-shaders` 와 테스트가 부릅니다.
      */
-    struct ShaderCookDriver
+    struct SW_DEVTOOLS_API ShaderCookDriver
     {
         /**
          * @brief 요청을 순서대로 보며 @p listAxis 의 어느 축에서든 아직 덮지 않은 값을 가진 요청만 고릅니다(퍼뮤테이션이 없는 요청은 빈 define 하나로 센다). 결정적이다 — 같은 요청 목록이면 같은 표본이다.

@@ -19,7 +19,7 @@ namespace sw
      * @struct DebugReplyLine
      * @brief 한 줄 답의 바이트 상한 · 잘림 표시 · 상한을 지키는 줄 만들기입니다.
      */
-    struct DebugReplyLine
+    struct SW_API DebugReplyLine
     {
         /**
          * @brief 한 줄 답의 최대 바이트(머리 포함, 로그 머리 · 꼬리 제외)입니다. 쓰는 쪽과 읽는 쪽이 이 상수 하나를 본다.

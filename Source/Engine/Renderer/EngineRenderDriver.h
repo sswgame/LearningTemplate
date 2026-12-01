@@ -41,7 +41,7 @@ namespace sw
      * @class EngineRenderDriver
      * @brief `IEngineRenderDriver` 의 구현입니다. 수명은 `EngineRenderDriverSubsystem` 이 맡는다(서브시스템과 창구를 함께 상속하지 않는다 — 린트 `cpp-style`).
      */
-    class EngineRenderDriver final : public IEngineRenderDriver
+    class SW_API EngineRenderDriver final : public IEngineRenderDriver
     {
     public:
         /** @param startupScope 기동 범위입니다. 백엔드 교체가 그 컬렉션의 단계를 내리고 다시 세웁니다. 이 드라이버를 든 서브시스템의 주인이라 먼저 사라지지 않습니다. */
@@ -134,7 +134,7 @@ namespace sw
      * @class EngineRenderDriverSubsystem
      * @brief `EngineRenderDriver` 를 멤버로 들고 기동 범위의 수명 짝을 맡는 서브시스템입니다. 기동이 그 멤버를 `IEngineRenderDriver` 로 건다(`SubsystemCollection::exposeMember`).
      */
-    class EngineRenderDriverSubsystem final : public Subsystem
+    class SW_API EngineRenderDriverSubsystem final : public Subsystem
     {
     public:
         static constexpr const utf8* kSubsystemName      = "EngineRenderDriver";

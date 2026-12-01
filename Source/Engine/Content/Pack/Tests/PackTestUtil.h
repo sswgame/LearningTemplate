@@ -19,7 +19,7 @@
 namespace sw
 {
     /** @struct PackTestUtil @brief 테스트용 팩 쓰기입니다. */
-    struct PackTestUtil
+    struct SW_API PackTestUtil
     {
         static constexpr uint32 kBlockSize        = kPackMinBlockSize;
         static constexpr uint64 kWriteWindowBytes = 4ull * kPackMinBlockSize;

@@ -43,7 +43,7 @@ namespace sw
      * @brief 파일 머리말 참고. 상태가 없는 정적 함수 묶음입니다(에이전트 상태는 에이전트가 든다).
      * @details 경로 · 계획 함수의 자리는 내비메시와 같은 절대 자리이고, 에이전트 함수의 자리(@p currentPosition)는 오브젝트와 같은 로컬이다.
      */
-    class NavStreamRoute
+    class SW_API NavStreamRoute
     {
     public:
         /** @brief @p runtime 이 대략 그래프로 먼 경로를 푸는 내비메시(스트리밍 쿠킹본)면 true 입니다. */

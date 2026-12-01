@@ -33,7 +33,7 @@ namespace sw
     };
 
     /** @class NavPathSolver @brief `PathRequestQueue` 의 풀이 — 파일 머리말 참고. `SceneNavigationSubsystem` 의 값 멤버이고 그 내비메시 표를 읽습니다. */
-    class NavPathSolver
+    class SW_API NavPathSolver
     {
     public:
         using Job = NavPathJob;

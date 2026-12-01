@@ -18,7 +18,7 @@ namespace sw
     class NavMeshAgentComponent;
 
     /** @class NavAgentCrowdSync @brief 파일 머리말 참고. 상태가 없는 정적 함수 묶음입니다. */
-    class NavAgentCrowdSync
+    class SW_API NavAgentCrowdSync
     {
     public:
         /**

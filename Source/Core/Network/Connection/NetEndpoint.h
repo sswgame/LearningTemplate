@@ -273,7 +273,7 @@ namespace sw
      * @brief 메시지를 보낼 곳입니다(`INetPeers::send` · `NetMessageWriter::send`). 한 연결, 연결된 모두(하나 제외 가능), 상대 모두 중 하나다.
      * @details 대상마다 함수를 따로 두면 보내기 방식(`NetSendMode`)이 늘 때마다 함수가 곱으로 는다. 언리얼 Iris 가 수신자 목록을 인자로 받는 것과 같은 자리다.
      */
-    struct NetSendTarget
+    struct SW_API NetSendTarget
     {
         enum class Kind : uint8
         {
@@ -295,7 +295,7 @@ namespace sw
      * @details 신뢰 메시지를 조용히 버리면 받는 쪽의 순서가 영영 끊긴다(락스텝 입력 · 체크섬이 멈춘다, 감사 N-3). 그래서 기본은 결과를 버려도 연결을 닫는 쪽이다.
      *          창이 찬 것을 역압으로 직접 다루는 쪽(대기열을 든 중계 · 관심 영역 복제)은 `FailOnFull` 을 쓴다.
      */
-    struct NetSendMode
+    struct SW_API NetSendMode
     {
         enum class Kind : uint8
         {

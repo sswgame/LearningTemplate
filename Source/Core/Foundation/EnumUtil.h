@@ -9,6 +9,9 @@
  *       도 안 됩니다. 그래서 `SW_INLINE` · `uint64` 대신 constexpr 템플릿과 `unsigned long long` 을 씁니다).
  */
 #pragma once
+
+#include "Core/Foundation/Macros.h"
+
 #include <type_traits>
 
 namespace sw
@@ -33,7 +36,7 @@ namespace sw
      *          기반 정수 타입의 비트 연산만 하고 전부 constexpr 이라 컴파일 타임에 계산될 수 있습니다. ENUM(Flags) 로
      *          선언했는지와 관계없이 아무 enum class 에나 쓸 수 있습니다.
      */
-    struct EnumUtil
+    struct SW_API EnumUtil
     {
         /** @brief `contains` 의 비트가 `flags` 에 모두 켜져 있으면 true 입니다. */
         template <typename E>

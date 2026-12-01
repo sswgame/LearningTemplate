@@ -23,7 +23,7 @@ namespace sw
      * @brief 영역을 덮어쓰는 볼록 부피입니다. XZ 다각형(볼록이며 감는 방향은 상관없음) × [최소 Y, 최대 Y] 입니다.
      * @details 영역이 `NavigationConstant::kNotWalkableArea` 이면 그 위치를 뚫는다(장애물, 유니티의 Carve). 아니면 그 영역으로 칠한다(늪, 길).
      */
-    struct NavConvexVolume
+    struct SW_API NavConvexVolume
     {
         vector<float3> _listPoint; ///< Y 는 쓰지 않는다
         float32        _minY{ 0.0f };
@@ -43,7 +43,7 @@ namespace sw
      *          `_userID` 는 링크를 가리키는 번호다. 경로(`NavPath::_listLinkCrossing`)와 군중 상태(`NavCrowdAgentState::_link`)가 이 번호로 알리고,
      *          `INavMesh::setOffMeshLinkEnabled` 가 이 번호로 막는다(닫힌 문). 0 은 번호 없는 링크다.
      */
-    struct NavOffMeshLink
+    struct SW_API NavOffMeshLink
     {
         float3  _start{};
         float3  _end{};

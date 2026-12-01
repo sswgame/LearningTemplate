@@ -12,6 +12,7 @@
  */
 #pragma once
 #include "Core/Foundation/CharUtil.h"
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/RandomMix.h" // 황금비 곱 · boost hash_combine 식(`Local`)
@@ -93,7 +94,7 @@ namespace sw
      * @details 앞 결과를 씨앗으로 넘기는 입구는 없다. 여러 칸은 `Hasher` 로 접는다(글 · 글 목록은 길이를 함께 넣어 {"AB","C"} 와 {"A","BC"} 가 갈린다).
      *          씨앗을 열어 두면 칸 사이에 길이를 넣을지를 부르는 쪽마다 정하게 되어 경계 결함이 되풀이됐다.
      */
-    struct Hash
+    struct SW_API Hash
     {
         /** @brief 알고리즘 @p Algorithm 의 결과 형식입니다. FNV1a64 · Local 이 64 비트다. */
         template <HashAlgorithm Algorithm>

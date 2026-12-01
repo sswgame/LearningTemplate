@@ -80,7 +80,7 @@ namespace sw
 namespace sw
 {
     /** @brief 항목을 막은 까닭의 비트입니다. `AIDirector::computeBlockMask` 와 `explain` 이 씁니다. */
-    struct AIDirectorBlock
+    struct SW_GF_API AIDirectorBlock
     {
         static constexpr uint32 kWeight    = 1u << 0; ///< 가중치 0
         static constexpr uint32 kPacing    = 1u << 1; ///< 지금 페이싱 단계가 아니다

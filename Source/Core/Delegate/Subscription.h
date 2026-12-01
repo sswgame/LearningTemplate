@@ -31,7 +31,7 @@ namespace sw
      * @brief 출처 하나의 구독 목록과 그 잠금을 든 제어 블록입니다. 출처가 첫 구독을 낼 때 한 번 할당합니다(구독 없는 출처는 할당 0).
      * @details 참조 수 = 출처 1 + 블록을 가리키는 구독 수. 마지막 참조가 블록을 지운다. 칸은 `Subscription` · `SubscriptionSource` 만 만진다.
      */
-    class SubscriptionControl final
+    class SW_API SubscriptionControl final
     {
     public:
         SubscriptionControl() noexcept = default;

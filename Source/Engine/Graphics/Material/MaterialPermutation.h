@@ -105,7 +105,7 @@ namespace sw
     };
 
     /// @brief 정적 스위치입니다(켜면 셰이더 define 이 추가됩니다).
-    struct MaterialStaticSwitch
+    struct SW_API MaterialStaticSwitch
     {
         string _name;
         string _keyword;

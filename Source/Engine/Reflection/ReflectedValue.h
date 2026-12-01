@@ -49,7 +49,7 @@ namespace sw
     };
 
     /** @brief 내장 타입 줄마다의 모양 · 역할 표입니다. 순서는 `ReflectBuiltinIndex` 입니다. */
-    struct ReflectBuiltinTraitTable
+    struct SW_API ReflectBuiltinTraitTable
     {
         // Roles 칸 철자(`Interp|State`)를 그대로 식으로 읽게 하는 열거자 별칭입니다.
         static constexpr ReflectBuiltinRole None   = ReflectBuiltinRole::None;

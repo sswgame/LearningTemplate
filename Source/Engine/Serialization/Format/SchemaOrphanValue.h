@@ -41,7 +41,7 @@ namespace sw
     /** @brief 이 빌드가 쓰고 읽는 버전입니다. 다른 버전(앞선 빌드의 데이터)은 거절합니다. */
     inline constexpr BinaryWireVersion kCurrentBinaryWireVersion = BinaryWireVersion::EnumByName;
 
-    struct SchemaOrphanValue
+    struct SW_API SchemaOrphanValue
     {
         hashed_string     _name;
         uint32            _nameHash{ 0 };
@@ -90,7 +90,7 @@ namespace sw
      *          버전 머리는 바이너리에서 본문 앞 uint32, JSON 에서 첫 키 `_schemaVersion`, XML 에서 루트 속성 `_schemaVersion` 이다.
      *          모르는 칸 다시 싣기 · 압축은 바이너리만, 들여쓰기는 JSON 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸 · 압축을 주면 쓰지 않고 오류다.
      */
-    class SerializeWriteOptions
+    class SW_API SerializeWriteOptions
     {
     public:
         constexpr SerializeWriteOptions()
@@ -158,7 +158,7 @@ namespace sw
      *          텍스트(JSON · XML) 엄격 읽기는 모르는 칸 · 읽지 못한 값 · 범위 밖 값 · 빠진 필수 칸(`PROPERTY( Required )`)을 모두 오류 로그로 알린다(`StrictRead::report`).
      *          로그의 출처는 타입 이름이고, 파일 · 설정 이름을 적으려면 `reportAs` 로 준다. 바이너리 엄격 읽기는 필수 칸을 보지 않는다(쿠커나 같은 빌드가 쓴 것).
      */
-    class SerializeReadOptions
+    class SW_API SerializeReadOptions
     {
     public:
         /** @brief 머리 없는 본문을 엄격하게 읽습니다. 실패해도 이미 쓴 프로퍼티는 되돌리지 않으므로 임시 객체에 읽습니다. */

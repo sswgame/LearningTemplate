@@ -4,6 +4,7 @@
  * @details 이 파일의 값을 바꾸는 커밋은 `NetWireVersion::kCore` 를 올린다. 와이어 값을 한 파일에 둬서 그 규칙을 한 곳에서 본다. Foundation · Hash 만 쓴다.
  */
 #pragma once
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Hash/Hash.h"
 
@@ -121,7 +122,7 @@ namespace sw
      * @brief 메시지 첫 바이트(종류)의 영역입니다. 네트워크 키트끼리, 그리고 게임 메시지와 섞이지 않게 나눕니다. 한 게임이 키트 둘을 함께 써도 됩니다.
      *        키트의 `handleMessage` 는 자기 영역의 메시지만 처리하고 나머지는 false 를 반환합니다.
      */
-    struct NetMessageRange
+    struct SW_API NetMessageRange
     {
         static constexpr uint8 kSize      = 0x10; ///< 영역 하나의 메시지 수.
         static constexpr uint8 kEngine    = 0x00; ///< 엔진의 게임 세션(`GameNetSessionSubsystem`)이 쓰는 0x00..0x0F. 종류는 Engine 의 `GameNetSessionMessage` 에 있다.

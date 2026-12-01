@@ -318,7 +318,7 @@ namespace sw
     };
 
     /** @brief 결함 하나입니다. `_otherAssetID` 는 겹친 GUID 의 다른 쪽입니다. */
-    struct AssetIdentityIssue
+    struct SW_API AssetIdentityIssue
     {
         AssetIdentityIssueKind _kind{ AssetIdentityIssueKind::Unreadable };
         string                 _assetID;

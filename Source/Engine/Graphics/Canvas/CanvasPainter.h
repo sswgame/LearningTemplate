@@ -61,7 +61,7 @@ namespace sw
 namespace sw
 {
     /** @brief 2×3 아핀 변환입니다(UI 단위). 점 p 는 `_axisX * p.x + _axisY * p.y + _translation` 으로 변환됩니다. */
-    struct CanvasTransform
+    struct SW_API CanvasTransform
     {
         float2 _axisX{ 1.0f, 0.0f };
         float2 _axisY{ 0.0f, 1.0f };
