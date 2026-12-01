@@ -44,7 +44,7 @@ namespace sw::editor
         vector<EditorAssetImportItem>     _listItem;
         const AssetPaths*                 _pAssetPaths{ nullptr };  ///< 임포터에 넘길 경로 상태(엔진 수명 — 잡보다 오래 산다). 워커는 찾지 않고 요청한 스레드가 넣는다
         TaskSubsystem*                    _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
-        const CommandLine*                _pCommandLine{ nullptr }; ///< 원본 `.meta` 를 쓸지 정하는 명령줄(엔진 수명 — `AssetSourceBatch::_pCommandLine` 로 넘긴다)
+        const CommandLine*                _pCommandLine{ nullptr }; ///< 원본 `.meta` 를 쓸지 정하는 명령줄(엔진 수명 — `AssetSourceBatch::_commandLine` 으로 넘긴다). 잡 상태가 기본 생성 · 복사돼 포인터로 두고, `request` 만 참조로 받아 채운다
         shared_ptr<AssetImportInputIndex> _pInputIndex;             ///< 입력 → 원본 역참조. 잡이 하나씩만 돌아 워커만 읽고 쓴다(잡이 먼저 사라져도 워커가 쥔다)
     };
 } // namespace sw::editor

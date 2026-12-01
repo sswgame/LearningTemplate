@@ -76,9 +76,9 @@ namespace sw
         _perception.clearAll();
 
         LockOnSettings lockOn;
-        lockOn._maxDistance    = _lockMaxDistance;
-        lockOn._breakDistance  = _lockBreakDistance;
-        lockOn._lostSightGrace = _lockLostSightGraceSeconds.toSecondsFloat32();
+        lockOn._maxDistance           = _lockMaxDistance;
+        lockOn._breakDistance         = _lockBreakDistance;
+        lockOn._lostSightGraceSeconds = _lockLostSightGraceSeconds;
         _lockOn.setSettings( lockOn );
         _lockOn.release();
         return true;

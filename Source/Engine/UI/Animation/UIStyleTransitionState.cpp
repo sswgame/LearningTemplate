@@ -28,8 +28,8 @@ namespace sw
             static void evaluateChannel( const UIStyleTransitionState::Channel& channel, float32 ( &outArr )[4] )
             {
                 // 누적기 _elapsed 가 float 라 견주는 자리에서 한 번 되돌린다
-                const float32 duration = static_cast<float32>( channel._duration.toSeconds() );
-                const float32 delay    = static_cast<float32>( channel._delay.toSeconds() );
+                const float32 duration = channel._duration.toSecondsFloat32();
+                const float32 delay    = channel._delay.toSecondsFloat32();
                 const float32 progress = duration > 0.0f ? MathUtil::clamp( ( channel._elapsed - delay ) / duration, 0.0f, 1.0f ) : 1.0f;
                 const float32 weight   = evaluateUICurve( channel._curve, progress );
                 for ( uint32 index = 0; index < 4; ++index )
@@ -41,7 +41,7 @@ namespace sw
             /** @brief 채널이 지연과 길이를 모두 지났는지 봅니다(`update` 가 채널을 쓰고, 지우는 판정도 같은 식으로 합니다). */
             [[nodiscard]] static bool isFinished( const UIStyleTransitionState::Channel& channel )
             {
-                return channel._elapsed >= static_cast<float32>( ( channel._delay + channel._duration ).toSeconds() );
+                return channel._elapsed >= ( channel._delay + channel._duration ).toSecondsFloat32();
             }
 
             /** @brief 텍스트의 초 단위 숫자 @p token 을 길이로 읽습니다. 숫자가 아니거나 범위를 넘으면 false 입니다. */
@@ -341,7 +341,7 @@ namespace sw
             uint32                  changedProperties = 0;
             for ( UIStyleTransitionState::Channel& channel : state._listChannel )
             {
-                channel._elapsed = bReduceMotion ? static_cast<float32>( ( channel._delay + channel._duration ).toSeconds() ) : channel._elapsed + step;
+                channel._elapsed = bReduceMotion ? ( channel._delay + channel._duration ).toSecondsFloat32() : channel._elapsed + step;
                 float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
                 if ( Internal::isFinished( channel ) )
                     std::copy( std::begin( channel._arrTo ), std::end( channel._arrTo ), std::begin( arrValue ) );

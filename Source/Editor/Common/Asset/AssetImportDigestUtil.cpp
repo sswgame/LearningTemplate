@@ -1138,7 +1138,7 @@ namespace sw::editor
             AssetSourceBatchItem& item = batch._listItem[entry._itemIndex];
             item._bRan                 = true;
             item._bHandled             = true;
-            VectorUtil::addUnique( listRoot, batch._pAssetPaths->getRootFolderPathFor( item._relativePath ) );
+            VectorUtil::addUnique( listRoot, batch._assetPaths.getRootFolderPathFor( item._relativePath ) );
         }
         const expected<DerivedDataCache> derivedDataCache = DerivedDataCache::open( DerivedDataBucket::Import );
         if ( derivedDataCache.has_value() == false )
@@ -1151,7 +1151,7 @@ namespace sw::editor
             vector<string> listSourcePath;
             for ( const AssetSourceBatchEntry& entry : listEntry )
             {
-                if ( batch._pAssetPaths->getRootFolderPathFor( batch._listItem[entry._itemIndex]._relativePath ) == root )
+                if ( batch._assetPaths.getRootFolderPathFor( batch._listItem[entry._itemIndex]._relativePath ) == root )
                     listSourcePath.insert( listSourcePath.end(), entry._listSourcePath.begin(), entry._listSourcePath.end() );
             }
             // 대조한 원본 폴더의 기록 파일 — 잡이 입력 역참조(`AssetImportInputIndex::refreshRecord`)를 이것으로 고친다.
@@ -1163,7 +1163,7 @@ namespace sw::editor
                     (void)VectorUtil::addUnique( batch._listDigestPath, FileUtil::toDiskPath( rawFolder ).join( importer.getDigestFileName() ) );
             }
             AssetImportSummary summary = importSources( root, importer, listSourcePath, batch._pTaskManager, *derivedDataCache, &batch._control );
-            summary.writePendingMeta( *batch._pCommandLine );
+            summary.writePendingMeta( batch._commandLine );
             for ( const string& problem : summary._listProblem )
             {
                 SW_LOG_ERROR_ID( "AssetImportDigest.ChangedSourceNotImported", "Import failed: %#", problem.c_str() );

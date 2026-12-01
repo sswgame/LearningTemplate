@@ -21,6 +21,8 @@
     "_holdTime": "CameraFieldOfViewKickDef::_holdSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_releaseTime": "CameraFieldOfViewKickDef::_releaseSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_timeToApex": "PlatformerSettings::_timeToApexSeconds. 길이 칸은 Duration 이다(2026-12-01)",
+    "_lostSightGrace": "LockOnSettings::_lostSightGraceSeconds. 길이 칸은 Duration 이다(2026-12-01)",
+    "_secondsPerDay": "WorldClockSettings::_dayLengthSeconds. 하루 길이 칸은 Duration 이다(2026-12-01)",
     "_stuckTime": "NavAgentSettings::_stuckSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "_transitionTime": "WeatherCatalog::_transitionSeconds. 길이 칸은 Duration 이다(2026-12-01)",
     "getTransitionTime": "WeatherCatalog::getTransitionSeconds. 날씨 전환 길이는 Duration 으로 돌려준다(2026-12-01)",

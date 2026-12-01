@@ -128,11 +128,22 @@ namespace sw::editor
     struct AssetSourceBatch
     {
         vector<AssetSourceBatchItem> _listItem;
-        const AssetPaths*            _pAssetPaths{ nullptr };  ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
-        TaskSubsystem*               _pTaskManager{ nullptr }; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
-        const CommandLine*           _pCommandLine{ nullptr }; ///< 원본 `.meta` 를 쓸지 정하는 명령줄(엔진 수명, `AssetImportSummary::writePendingMeta`) — 요청한 스레드가 넣는다
-        AssetImportControl           _control{};
+        const AssetPaths&            _assetPaths;   ///< 경로 상태(엔진 수명) — 워커는 찾지 않고 요청한 스레드가 넣는다
+        const CommandLine&           _commandLine;  ///< 원본 `.meta` 를 쓸지 정하는 명령줄(엔진 수명, `AssetImportSummary::writePendingMeta`) — 요청한 스레드가 넣는다
+        TaskSubsystem*               _pTaskManager; ///< 원본을 나눠 돌 작업 시스템(빌림 — 요청한 스레드가 찾는다). nullptr 이면 차례로 돈다
+        AssetImportControl           _control;
         vector<AbsolutePath>         _listDigestPath; ///< 이 묶음이 대조한 원본 폴더의 기록 파일(`AssetImportDigestUtil::importChangedSources` 가 채운다). 잡이 입력 역참조를 이것으로 고친다
+
+        // 경로 상태와 명령줄은 임포터가 반드시 역참조한다 — 빠뜨린 묶음을 만들 수 없게 생성자에서 참조로 받는다.
+        AssetSourceBatch( const AssetPaths& assetPaths, const CommandLine& commandLine, TaskSubsystem* pTaskManager )
+            : _listItem{}
+            , _assetPaths{ assetPaths }
+            , _commandLine{ commandLine }
+            , _pTaskManager{ pTaskManager }
+            , _control{}
+            , _listDigestPath{}
+        {
+        }
     };
 
     /** @brief 바뀐 파일 하나가 다시 임포트해야 하는 원본들입니다. 입력 파일을 쓰는 원본은 잡이 역참조(`AssetImportInputIndex`)로 따로 올린다. */

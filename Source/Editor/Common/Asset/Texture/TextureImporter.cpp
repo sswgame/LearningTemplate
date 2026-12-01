@@ -1001,7 +1001,7 @@ namespace sw::editor
             if ( PathText::hasExtension( item._relativePath, TextureImporter::kImportedExtension ) )
                 continue; // 원본이 아니다 — 캐시가 다시 읽는다
             item._bHandled                = true;
-            const AbsolutePath sourcePath = batch._pAssetPaths->getRootFolderPathFor( item._relativePath ).join( item._relativePath ); // 워커다 — 잡을 올린 에디터 스레드가 넘긴 경로 상태를 쓴다. 작업 도메인 사본은 실행 뿌리 아래다
+            const AbsolutePath sourcePath = batch._assetPaths.getRootFolderPathFor( item._relativePath ).join( item._relativePath ); // 워커다 — 잡을 올린 에디터 스레드가 넘긴 경로 상태를 쓴다. 작업 도메인 사본은 실행 뿌리 아래다
             if ( makeImportedTexturePath( sourcePath ).empty() )
                 SW_LOG_WARNING_ID( "TextureImporter.SourceImagesMustUnder", "Source images must be under `%#` to be imported: %#", TextureImporter::kRawFolder, item._relativePath );
             else

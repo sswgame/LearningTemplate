@@ -159,7 +159,7 @@ namespace sw
 
     void WorldClock::advanceToHour( float32 hour )
     {
-        const float32 dayLength = static_cast<float32>( _settings._dayLengthSeconds.toSeconds() ); // 시계 걸음(float)과 같은 자리에서 한 번 바꾼다
+        const float32 dayLength = _settings._dayLengthSeconds.toSecondsFloat32(); // 시계 걸음(float)과 같은 자리에서 한 번 바꾼다
         const float32 target    = MathUtil::clamp( hour, 0.0f, 23.9999f ) / 24.0f * dayLength;
         float32       gap       = static_cast<float32>( target - _secondOfDay );
         if ( gap <= 0.0f )
@@ -171,7 +171,7 @@ namespace sw
     {
         constexpr float32 kGameMinutesPerDay = static_cast<float32>( constant::time::kSecondsPerDay / constant::time::kSecondsPerMinute );
         if ( gameMinutes > 0.0f )
-            advanceGameSeconds( gameMinutes / kGameMinutesPerDay * static_cast<float32>( _settings._dayLengthSeconds.toSeconds() ) );
+            advanceGameSeconds( gameMinutes / kGameMinutesPerDay * _settings._dayLengthSeconds.toSecondsFloat32() );
     }
 
     void WorldClock::advanceGameSeconds( float32 gameSeconds )

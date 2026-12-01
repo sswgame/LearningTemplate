@@ -98,7 +98,7 @@ namespace sw
         ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, direction );
 
         // 움직임 줄이기이거나 길이가 0 이면 끝 값을 바로 쓰고 이벤트를 모두 보낸다(닫기 애니메이션의 명령도 그대로 간다).
-        if ( gv_uiReduceMotion || active._duration < static_cast<float32>( UIAnimationPlayerInternal::kMinDuration.toSeconds() ) ) // 에셋 길이(_duration)가 float 라 견주는 자리에서 한 번 되돌린다
+        if ( gv_uiReduceMotion || active._duration < UIAnimationPlayerInternal::kMinDuration.toSecondsFloat32() ) // 에셋 길이(_duration)가 float 라 견주는 자리에서 한 번 되돌린다
         {
             const float32 end = direction == PlayDirection::Reverse ? 0.0f : active._duration;
             fireEvents( active, active._time, end, true );
@@ -301,7 +301,7 @@ namespace sw
         {
             Widget* pWidget = _pTree->findWidgetByID( tween._widget );
             tween._elapsed += step;
-            const float32 durationSeconds = static_cast<float32>( tween._duration.toSeconds() ); // 누적기 _elapsed 가 float 라 견주는 자리에서 한 번 되돌린다
+            const float32 durationSeconds = tween._duration.toSecondsFloat32(); // 누적기 _elapsed 가 float 라 견주는 자리에서 한 번 되돌린다
             const bool    bFinished       = pWidget == nullptr || bReduceMotion || tween._elapsed >= durationSeconds;
             if ( pWidget != nullptr )
             {

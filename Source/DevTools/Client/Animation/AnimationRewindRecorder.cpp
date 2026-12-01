@@ -190,7 +190,7 @@ namespace sw
                 formatstring( history.data(), history.capacity(), "%# s", static_cast<float32>( rewind.getLatestTime() - rewind.getEarliestTime() ) );
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "rewind %#, window %# s, %# tracks, %# KB, history %#", AnimationRewindRecorder::isRecordingRequested() ? "on" : "off",
-                                   to_string( static_cast<float32>( AnimationRewindRecorder::getRequestedWindowSeconds().toSeconds() ) ), static_cast<uint32>( rewind.getTracks().size() ),
+                                   to_string( AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() ), static_cast<uint32>( rewind.getTracks().size() ),
                                    rewind.getByteCount() / 1024u, history.c_str() );
                 if ( rewind.isScrubbing() )
                     line.appendFormat( ", scrubbing %# s ago", static_cast<float32>( rewind.getLatestTime() - rewind.getScrubTime() ) );
@@ -259,7 +259,7 @@ namespace sw
                     return false;
                 AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "rewind window = %# s", static_cast<float32>( AnimationRewindRecorder::getRequestedWindowSeconds().toSeconds() ) );
+                replyBuilder.appendFormat( "rewind window = %# s", AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() );
                 outReply = string( replyBuilder.view() );
                 return true;
             }
@@ -356,7 +356,7 @@ namespace sw
 
     void AnimationRewindRecorder::setRequestedWindowSeconds( Duration seconds )
     {
-        gv_animationRewindSeconds = static_cast<float32>( AnimationRewindInternal::clampWindow( seconds ).toSeconds() );
+        gv_animationRewindSeconds = AnimationRewindInternal::clampWindow( seconds ).toSecondsFloat32();
     }
 
     Duration AnimationRewindRecorder::getRequestedWindowSeconds()

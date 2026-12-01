@@ -1358,10 +1358,10 @@ namespace sw
             const float32 unitY = static_cast<float32>( ( hash >> 10 ) & 0x3FFu ) / 1023.0f;
             const float32 unitZ = static_cast<float32>( ( hash >> 20 ) & 0x3FFu ) / 1023.0f;
 
-            const float3 position{ ( unitX * 2.0f - 1.0f ) * halfExtent,
+            const float3    position{ ( unitX * 2.0f - 1.0f ) * halfExtent,
                                    _settings._lightMinHeight + unitY * _settings._lightHeightRange,
                                    ( unitZ * 2.0f - 1.0f ) * halfExtent };
-            const float3 color{ 0.3f + unitZ * 0.7f, 0.3f + unitX * 0.7f, 0.3f + unitY * 0.7f };
+            const SRGBColor color{ 0.3f + unitZ * 0.7f, 0.3f + unitX * 0.7f, 0.3f + unitY * 0.7f };
 
             GameObject* pLightObject = pObjects->createGameObject( hashed_string( "StressTestLight" ) );
             if ( pLightObject == nullptr )

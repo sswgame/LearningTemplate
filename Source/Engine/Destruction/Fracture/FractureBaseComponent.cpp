@@ -579,7 +579,7 @@ namespace sw
             const optional<uint32>      otherGroup   = findGroupOfBody( collision._otherBody );
             const FractureGroupRuntime* pSelf        = selfGroup.has_value() ? findRuntime( *selfGroup ) : nullptr;
             const FractureGroupRuntime* pOther       = otherGroup.has_value() ? findRuntime( *otherGroup ) : nullptr;
-            const float32               graceSeconds = static_cast<float32>( FractureComponentBaseInternal::kSpawnGraceTime.toSeconds() ); // 조각 나이 _age 가 float 누적기라 견주는 자리에서 한 번 되돌린다
+            const float32               graceSeconds = FractureComponentBaseInternal::kSpawnGraceTime.toSecondsFloat32(); // 조각 나이 _age 가 float 누적기라 견주는 자리에서 한 번 되돌린다
             const bool                  bYoungSelf   = pSelf != nullptr && pSelf->_bAnchored == SW_FALSE && pSelf->_age < graceSeconds;
             const bool                  bYoungOther  = pOther != nullptr && pOther->_bAnchored == SW_FALSE && pOther->_age < graceSeconds;
             if ( bYoungSelf || bYoungOther )

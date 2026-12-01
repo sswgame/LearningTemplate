@@ -123,16 +123,16 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleReadingTimeAndSize )
     const SubtitleConfig config = makeSubtitleTestConfig();
     UISubtitleSubsystem  service;
     SW_REQUIRE_TRUE( service.configure( config ) );
-    SW_EXPECT_NEAR( static_cast<float32>( config._minDisplaySeconds.toSeconds() ), static_cast<float32>( service.computeReadingSeconds( "" ).toSeconds() ), 1.0e-5f );
+    SW_EXPECT_NEAR( config._minDisplaySeconds.toSecondsFloat32(), service.computeReadingSeconds( "" ).toSecondsFloat32(), 1.0e-5f );
     const string longLatin( 100, 'a' );
-    SW_EXPECT_NEAR( 100.0f * static_cast<float32>( config._readingPerCharacterSeconds.toSeconds() ), static_cast<float32>( service.computeReadingSeconds( longLatin ).toSeconds() ), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacterSeconds.toSecondsFloat32(), service.computeReadingSeconds( longLatin ).toSecondsFloat32(), 1.0e-4f );
 
     string longKorean;
     for ( int32 index = 0; index < 100; ++index )
     {
         longKorean += "가";
     }
-    SW_EXPECT_NEAR( 100.0f * static_cast<float32>( config._readingPerCharacterSeconds.toSeconds() ), static_cast<float32>( service.computeReadingSeconds( longKorean ).toSeconds() ), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacterSeconds.toSecondsFloat32(), service.computeReadingSeconds( longKorean ).toSecondsFloat32(), 1.0e-4f );
 
     SW_EXPECT_NEAR( service.computeSizeScale( 0 ), service.computeSizeScale( -5 ), 1.0e-5f );
     SW_EXPECT_NEAR( service.computeSizeScale( 2 ), service.computeSizeScale( 99 ), 1.0e-5f );

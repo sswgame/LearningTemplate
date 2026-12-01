@@ -193,7 +193,7 @@ namespace sw
         sphere._radius           = radius;
         sphere._color            = color;
         sphere._category         = registerCategoryLocked( category );
-        sphere._remainingSeconds = static_cast<float32>( durationSeconds.toSeconds() );
+        sphere._remainingSeconds = durationSeconds.toSecondsFloat32();
         _listSphere.push_back( sphere );
     }
 
@@ -290,7 +290,7 @@ namespace sw
         item._color            = color;
         item._text             = string( text );
         item._category         = registerCategoryLocked( category );
-        item._remainingSeconds = static_cast<float32>( durationSeconds.toSeconds() );
+        item._remainingSeconds = durationSeconds.toSecondsFloat32();
         _listText.push_back( std::move( item ) );
     }
 
@@ -383,7 +383,7 @@ namespace sw
         line._to               = to;
         line._color            = color;
         line._category         = category;
-        line._remainingSeconds = static_cast<float32>( durationSeconds.toSeconds() );
+        line._remainingSeconds = durationSeconds.toSecondsFloat32();
         _listLine.push_back( line );
     }
 

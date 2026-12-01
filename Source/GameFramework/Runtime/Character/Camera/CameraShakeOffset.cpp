@@ -67,7 +67,7 @@ namespace sw
             return 0.0f;
         // 남은 비율이 끝에서 정확히 0 을 보장하고, 감쇠 시간이 있으면 처음이 더 세다.
         const float32 remaining    = MathUtil::saturate( 1.0f - _elapsed / duration );
-        const float32 decaySeconds = static_cast<float32>( _def._decaySeconds.toSeconds() ); // 누적기(`_elapsed`)와 같은 float 로 견준다
+        const float32 decaySeconds = _def._decaySeconds.toSecondsFloat32(); // 누적기(`_elapsed`)와 같은 float 로 견준다
         const float32 decay        = decaySeconds > 0.0f ? ::expf( -_elapsed / decaySeconds ) : 1.0f;
         return remaining * decay;
     }
@@ -153,9 +153,9 @@ namespace sw
         if ( _elapsed < 0.0f || isFinished() )
             return 0.0f;
         // 누적기(`_elapsed`)와 같은 float 로 견준다.
-        const float32 attack  = static_cast<float32>( _def._attackSeconds.toSeconds() );
-        const float32 hold    = static_cast<float32>( _def._holdSeconds.toSeconds() );
-        const float32 release = static_cast<float32>( _def._releaseSeconds.toSeconds() );
+        const float32 attack  = _def._attackSeconds.toSecondsFloat32();
+        const float32 hold    = _def._holdSeconds.toSecondsFloat32();
+        const float32 release = _def._releaseSeconds.toSecondsFloat32();
         if ( _elapsed < attack )
             return smooth.evaluateWeight( _elapsed / attack );
         const float32 released = _elapsed - attack - hold;

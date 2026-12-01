@@ -18,7 +18,7 @@
 - clang-tidy 결함 검사 18 개(약 440 건)를 갈래로 나눠 고친다. preflight tidy 로 메인 캐시가 찬 뒤 `tidy --out` JSON 으로 센다.
 - clang-tidy 정책 검사 4 개를 정한다. CppStyle Booleans 와 `readability-implicit-bool-conversion` 이 부딪히니 끌 후보다.
 - 적는 색 칸을 `SRGBColor` 로 옮긴다(지형 · 식생 · 물 · 데칼은 옮겼다). 남은 칸은 `Meta = "Color"` 를 찾아 다시 뽑는다.
-  - `FarmPlotViewComponent` 색 넷: meadow 의 Ready · Grass 값이 1 을 넘는 밝힘 틴트라 `float4` 로 두고 tint 캐시 앞에서 `SRGBColor` 로 감싼다. 머티리얼에 HDR 틴트 매개변수를 두거나 값을 0~1 로 다시 맞춰 옮긴다. Shooter 효과 색(`_tracerColor` · `_muzzleFlashColor` · `_effectColor`)도 `ShooterGameModeComponent::spawnEffect` · `spawnTracer` 에서 감싸니 아래 표지 없는 칸을 옮길 때 그 인자를 `SRGBColor` 로 바꾼다.
+  - `FarmPlotViewComponent` 색 넷: meadow 의 Ready · Grass 값이 1 을 넘는 밝힘 틴트라 `float4` 로 두고 tint 캐시 앞에서 `SRGBColor` 로 감싼다. 머티리얼에 HDR 틴트 매개변수를 두거나 값을 0~1 로 다시 맞춰 옮긴다. Shooter 효과 색(`_tracerColor` · `_muzzleFlashColor` · `_effectColor`)은 HDR 선형 `float4` 칸인데 `ShooterGameModeComponent::spawnEffect` · `spawnTracer` 가 `SRGBColor` 로 감싸 머티리얼 Color 패킹이 sRGB 로 한 번 더 푼다. `SRGBColor` 는 코드에서 만든 값의 범위를 보지 않아 깨지지는 않는다. 같은 HDR 틴트 매개변수로 두 곳을 함께 옮긴다.
   - `VoxelBlockCatalog::_color` 는 정점 색으로 적은 값 그대로 간다. `FractureSettings::_interiorColor` 처럼 정점 색에 넘길 때 `toLinear` 로 푼다.
   - 다 옮기면 `PropertyGridLayout::isColorRequested` 의 `Meta = "Color"` 갈래와 `Color.h` 머리의 `decodeSRGB` 경계 문단을 지운다.
 - 결정성: passvisibility · serializepasses(단계 둘짜리 프로세스에서만 4 화소), shooter3d_hitdecals, hitdecalbody · skycloudshadow, 같은 입력의 넷 교전 결과 차이. 후보: GPUTransparentSorter 동률 처리, 포인터 키 `unordered_map` 을 도는 렌더 경로. GPUSceneBuilder 정렬 단위 테스트를 더한다.

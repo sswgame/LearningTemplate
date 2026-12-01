@@ -108,7 +108,7 @@ namespace sw
         line._speaker          = string{ speaker };
         line._text             = string{ text };
         line._durationSeconds  = durationSeconds > Duration::zero() ? durationSeconds : computeReadingSeconds( LocalizedText::resolveNow( text ) ); // 읽는 시간은 보이는 글의 길이다
-        line._remainingSeconds = static_cast<float32>( line._durationSeconds.toSeconds() );                                                         // 남은 시간은 프레임마다 깎는 누적기라 float
+        line._remainingSeconds = line._durationSeconds.toSecondsFloat32();                                                                          // 남은 시간은 프레임마다 깎는 누적기라 float
         line._id               = _lineIDAllocator.allocate();
         _listQueued.push_back( std::move( line ) );
         return _listQueued.back()._id;

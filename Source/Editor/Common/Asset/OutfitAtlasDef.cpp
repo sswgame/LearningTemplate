@@ -598,7 +598,7 @@ namespace sw::editor
         // 엔진 설정은 프로세스 전역 칸이라 워커에서 읽는다. 없으면 굽지 않는다 — BC 본만 구우면 Android 가 말없이 BC 를 읽는다.
         if ( listEntry.empty() || OutfitAtlasBakerInternal::loadTextureConfig( textureConfig ) == false || TextureFormatFamily::resolveEngineCookFamilies( listCookFamily ) == false )
             return;
-        const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ *batch._pAssetPaths, textureConfig, listCookFamily };
+        const OutfitAtlasBakerInternal::OutfitAtlasRawImporter importer{ batch._assetPaths, textureConfig, listCookFamily };
         AssetImportDigestUtil::importChangedSources( batch, listEntry, importer );
     }
 

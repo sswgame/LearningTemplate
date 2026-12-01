@@ -133,7 +133,7 @@ namespace sw
         CameraFieldOfViewKickDef _def{};
         float32                  _elapsed{ 0.0f };
 
-        bool isFinished() const { return _elapsed >= static_cast<float32>( ( _def._attackSeconds + _def._holdSeconds + _def._releaseSeconds ).toSeconds() ); }
+        bool isFinished() const { return _elapsed >= ( _def._attackSeconds + _def._holdSeconds + _def._releaseSeconds ).toSecondsFloat32(); }
         /** @brief 지금의 포락선(0..1)입니다. 끝났으면 0 입니다. */
         float32 computeEnvelope() const;
     };

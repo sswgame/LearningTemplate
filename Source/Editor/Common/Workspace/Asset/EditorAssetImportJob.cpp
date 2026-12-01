@@ -98,10 +98,7 @@ namespace sw::editor
 
         for ( const vector<uint32>& listBatchItem : planBatches( input._listItem ) )
         {
-            AssetSourceBatch batch;
-            batch._pAssetPaths       = input._pAssetPaths;
-            batch._pTaskManager      = input._pTaskManager;
-            batch._pCommandLine      = input._pCommandLine;
+            AssetSourceBatch batch{ *input._pAssetPaths, *input._pCommandLine, input._pTaskManager };
             batch._control._cancel   = cancel;
             batch._control._shutdown = stopToken;
             for ( const uint32 itemIndex : listBatchItem )

@@ -74,7 +74,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "animationRewind.record" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "RecordTip" ) );
         ImGui::SameLine();
-        float32 seconds = static_cast<float32>( _viewState._requestedWindowSeconds.toSeconds() );
+        float32 seconds = _viewState._requestedWindowSeconds.toSecondsFloat32();
         EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "WindowS" ) );
         EditorChrome::setNextItemWidthColumns( 16.0f );
         if ( EditorWidgets::sliderFloat( SW_WIDGET_ID( "##Windows" ), &seconds, 1.0f, 60.0f, "%.0f" ) )
