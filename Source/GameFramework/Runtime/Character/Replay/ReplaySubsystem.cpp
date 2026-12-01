@@ -157,10 +157,18 @@ namespace sw
         // 리플레이 하나는 씬 하나다. 첫 씬이 서고 맡긴 이동이 없을 때 건다(곧 내려갈 씬에 걸지 않는다).
         if ( ReplaySubsystemInternal::findActiveManager() == nullptr || _instance.getSubsystem<GameSceneSubsystem>().hasPendingSceneLoad() )
             return;
-        _bLaunchPending                      = SW_FALSE;
-        const ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();
+        _bLaunchPending                = SW_FALSE;
+        ReplayLaunchSubsystem* pLaunch = game::findSubsystem<ReplayLaunchSubsystem>();
         if ( pLaunch == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchSubsystemMissing", "ReplayLaunchSubsystem is not visible from the game scope - command-line replay requests cannot be honoured" );
             return;
+        }
+        if ( pLaunch->readCommandLine() == false )
+        {
+            ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed ); // 읽기가 까닭을 남겼다
+            return;
+        }
         if ( pLaunch->getRecordPath().empty() == false )
         {
             const expected<void> started = startRecording( ReplaySubsystemInternal::kLaunchKeyIntervalTicks );
@@ -171,6 +179,7 @@ namespace sw
                 return;
             }
             _launchRecordPath = pLaunch->getRecordPath();
+            SW_LOG_INFO_ID( "ReplaySubsystem.LaunchRecordStarted", "Replay recording requested by -replayRecord started (written to '%#' when the game ends)", _launchRecordPath.c_str() );
             return;
         }
         if ( pLaunch->getPlayPath().empty() )

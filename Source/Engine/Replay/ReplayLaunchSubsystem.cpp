@@ -17,11 +17,11 @@ namespace sw
     {
     }
 
-    SubsystemInitResult ReplayLaunchSubsystem::initializeSubsystem()
+    bool ReplayLaunchSubsystem::readCommandLine()
     {
         const CommandLine* const pCommandLine = engine::findSubsystem<CommandLine>();
         if ( pCommandLine == nullptr )
-            return SubsystemInitResult::Succeeded; // 명령줄 없이 선 범위(테스트 하네스)는 요청도 없다
+            return true; // 명령줄 없이 선 범위(테스트 하네스)는 요청도 없다
         const CommandLine& commandLine = *pCommandLine;
         (void)commandLine.getArgument( CommandLineArgument::REPLAY, _playPath ); // 경로 인자는 받을 때 절대화했고 빈 값은 명령줄이 거절했다
         (void)commandLine.getArgument( CommandLineArgument::REPLAY_RECORD, _recordPath );
@@ -31,14 +31,14 @@ namespace sw
         if ( _playPath.empty() == false && _recordPath.empty() == false )
         {
             SW_LOG_ERROR_ID( "ReplayLaunch.PlayAndRecord", "-replay and -replayRecord cannot be given together - a replay that is playing is not recorded" );
-            return SubsystemInitResult::Failed;
+            return false;
         }
         if ( bExitAfterPlay && _playPath.empty() )
         {
             SW_LOG_ERROR_ID( "ReplayLaunch.ExitWithoutPlay", "-replayExit needs -replay=<file> - there is no playback to wait for" );
-            return SubsystemInitResult::Failed;
+            return false;
         }
-        return SubsystemInitResult::Succeeded;
+        return true;
     }
 } // namespace sw
 

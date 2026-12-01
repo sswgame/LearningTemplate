@@ -603,10 +603,13 @@ namespace sw
         {
             return getSceneScope().get<TService>();
         }
-        /** @brief 이번 프레임의 게임 카메라를 정합니다(씬이 `update` 전에 부른다). 시야를 따라가는 서비스(오디오 리스너)가 씬을 몰라도 읽는다. */
-        void setFrameCamera( const CameraComponent* pCamera ) { _pFrameCamera = pCamera; }
-        /** @brief 이번 프레임의 게임 카메라입니다. 없으면 nullptr 입니다. */
-        const CameraComponent* getFrameCamera() const { return _pFrameCamera; }
+        /**
+         * @brief 이번 프레임의 게임 카메라를 정합니다(씬이 `update` 전에 부른다). 시야를 따라가는 서비스(오디오 리스너)가 씬을 몰라도 읽는다.
+         * @details 핸들로 든다. 씬을 거치지 않고 매니저를 돌리는 자리(리플레이 키 복원 뒤 재생 틱)에서 카메라가 다시 지어지면 날 포인터는 사라진 객체를 가리켰다.
+         */
+        void setFrameCamera( const CameraComponent* pCamera );
+        /** @brief 이번 프레임의 게임 카메라입니다. 없거나 사라졌으면 nullptr 입니다. */
+        const CameraComponent* getFrameCamera() const;
         /** @brief 모든 씬 서브시스템에 씬 원본 경로를 알립니다(`ISceneSubsystem::onSceneLoading`, 노드를 짓기 전에 씬이 부른다). */
         void notifySceneLoading( string_view sourcePath );
         /** @brief 이 매니저의 오브젝트 자리가 기준한 월드 원점입니다(절대 = 로컬 + 원점, 처음은 0). 바꾸는 것은 씬이다(`Scene::shiftWorldOrigin` · 복원). 틱 워커가 읽어도 된다 — 원점은 틱 밖에서만 바뀐다. */
@@ -803,8 +806,8 @@ namespace sw
          */
         struct State;
         unique_ptr<State> _pState;
-        /** @brief 이번 프레임의 게임 카메라입니다(`setFrameCamera`, 빌림). 씬이 갱신 전에 채운다. */
-        const CameraComponent* _pFrameCamera;
+        /** @brief 이번 프레임의 게임 카메라입니다(`setFrameCamera`). 씬이 갱신 전에 채운다. */
+        ComponentHandle _frameCamera;
         /** @brief `FrameSystems` 단계가 붙인 순서대로 부르는 시스템입니다. 오브젝트보다 먼저 비웁니다(시스템이 컴포넌트를 가리킬 수 있다). */
         vector<FrameSystemEntry> _listFrameSystem;
         /** @brief `FrameSystems` 단계의 파도 계획과 그 계산용 칸입니다 — 프레임마다 다시 만들고(선언은 늘 같은 답이다) 용량만 둡니다. */

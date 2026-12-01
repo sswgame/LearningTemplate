@@ -17,6 +17,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
@@ -277,7 +278,7 @@ namespace sw
         , _pObjectIDAllocator{ services._pObjectIDAllocator != nullptr ? services._pObjectIDAllocator : _pOwnedObjectIDAllocator.get() }
         , _structuralChangeBuffer{}
         , _pState{ make_unique<State>( *this, _structuralChangeBuffer, *_pObjectIDAllocator, services ) }
-        , _pFrameCamera{ nullptr }
+        , _frameCamera{}
         , _listFrameSystem{}
         , _frameSystemParallelPlan{}
         , _listFrameAccess{}
@@ -324,6 +325,16 @@ namespace sw
             }
         }
         validateSceneSubsystemJobs();
+    }
+
+    void GameObjectManager::setFrameCamera( const CameraComponent* pCamera )
+    {
+        _frameCamera = pCamera != nullptr ? pCamera->getHandle() : ComponentHandle{};
+    }
+
+    const CameraComponent* GameObjectManager::getFrameCamera() const
+    {
+        return static_cast<const CameraComponent*>( resolveComponent( _frameCamera ) ); // 칸에는 카메라만 넣는다
     }
 
     void GameObjectManager::validateSceneSubsystemJobs() const
