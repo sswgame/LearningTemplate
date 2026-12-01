@@ -76,7 +76,8 @@ SW_TEST_CASE( WaterTest, SurfaceHeightQueryInvertsHorizontalDisplacement )
     float32 worstMiss{ 0.0f };
     for ( uint32 probe = 0; probe < 64; ++probe )
     {
-        const float2  position{ -20.0f + static_cast<float32>( probe % 8 ) * 5.3f, -15.0f + static_cast<float32>( probe / 8 ) * 4.1f };
+        const uint32  probeRow = probe / 8;
+        const float2  position{ -20.0f + static_cast<float32>( probe % 8 ) * 5.3f, -15.0f + static_cast<float32>( probeRow ) * 4.1f };
         const float32 time = 1.0f + static_cast<float32>( probe ) * 0.05f;
         float2        origin{};
         const float32 height       = WaterWaveMath::computeSurfaceHeight( position, time, WaterTestUtil::kGravity, arrWave, 8u, &origin );

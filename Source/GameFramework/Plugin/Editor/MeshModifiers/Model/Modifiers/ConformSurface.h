@@ -47,9 +47,9 @@ namespace sw::editor
             const float3 padding( kBoundsPadding );
             for ( uint32 triangle = 0; static_cast<size_t>( triangle ) * 3 + 2 < _listTriangle.size(); ++triangle )
             {
-                const float3& a = _listTriangle[triangle * 3];
-                const float3& b = _listTriangle[triangle * 3 + 1];
-                const float3& c = _listTriangle[triangle * 3 + 2];
+                const float3& a = _listTriangle[static_cast<size_t>( triangle ) * 3];
+                const float3& b = _listTriangle[static_cast<size_t>( triangle ) * 3 + 1];
+                const float3& c = _listTriangle[static_cast<size_t>( triangle ) * 3 + 2];
                 AABB          bounds;
                 bounds._min = float3::min( float3::min( a, b ), c ) - padding;
                 bounds._max = float3::max( float3::max( a, b ), c ) + padding;
@@ -133,9 +133,9 @@ namespace sw::editor
 
         void getTriangle( uint32 triangle, float3& outA, float3& outB, float3& outC ) const
         {
-            outA = _listTriangle[triangle * 3];
-            outB = _listTriangle[triangle * 3 + 1];
-            outC = _listTriangle[triangle * 3 + 2];
+            outA = _listTriangle[static_cast<size_t>( triangle ) * 3];
+            outB = _listTriangle[static_cast<size_t>( triangle ) * 3 + 1];
+            outC = _listTriangle[static_cast<size_t>( triangle ) * 3 + 2];
         }
 
     private:
@@ -230,7 +230,7 @@ namespace sw::editor
         void buildNode( vector<Node>& inoutListNode, uint32 nodeIndex, uint32 first, uint32 count, vector<uint32>& inoutListOrder, const vector<float3>& listCentroid,
                         const float3& padding )
         {
-            float3 boundsMin   = _listSource[inoutListOrder[first] * 3];
+            float3 boundsMin   = _listSource[static_cast<size_t>( inoutListOrder[first] ) * 3];
             float3 boundsMax   = boundsMin;
             float3 centroidMin = listCentroid[inoutListOrder[first]];
             float3 centroidMax = centroidMin;

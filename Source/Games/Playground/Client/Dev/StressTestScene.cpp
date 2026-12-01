@@ -1001,7 +1001,8 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> nameBuilder;
             nameBuilder.append( "StressTestRagdoll_" ).append( index );
-            const float3 position{ originX + static_cast<float32>( index % columns ) * spacing, 0.0f, static_cast<float32>( index / columns ) * spacing };
+            const uint32 gridRow = index / columns;
+            const float3 position{ originX + static_cast<float32>( index % columns ) * spacing, 0.0f, static_cast<float32>( gridRow ) * spacing };
             GameObject*  pEnemy = StressTestCombatComponent::spawnEnemy( *pObjects, _settings, hashed_string( nameBuilder.c_str(), nameBuilder.size() ), position );
             if ( RagdollComponent* pRagdoll = pEnemy != nullptr ? pEnemy->getComponent<RagdollComponent>() : nullptr )
             {

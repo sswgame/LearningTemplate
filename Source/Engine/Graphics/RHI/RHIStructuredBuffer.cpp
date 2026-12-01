@@ -142,13 +142,13 @@ namespace sw
         uint32 element = 0;
         while ( element < comparedCount )
         {
-            if ( Memory::compare( pPreviousByte + element * stride, pCurrentByte + element * stride, stride ) == 0 )
+            if ( Memory::compare( pPreviousByte + static_cast<size_t>( element ) * stride, pCurrentByte + static_cast<size_t>( element ) * stride, stride ) == 0 )
             {
                 ++element;
                 continue;
             }
             const uint32 runBegin = element;
-            while ( element < comparedCount && Memory::compare( pPreviousByte + element * stride, pCurrentByte + element * stride, stride ) != 0 )
+            while ( element < comparedCount && Memory::compare( pPreviousByte + static_cast<size_t>( element ) * stride, pCurrentByte + static_cast<size_t>( element ) * stride, stride ) != 0 )
             {
                 ++element;
             }

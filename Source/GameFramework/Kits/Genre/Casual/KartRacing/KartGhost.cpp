@@ -19,7 +19,7 @@ namespace sw
             static int8 encodeAxis( float32 value )
             {
                 const float32 clamped = MathUtil::clamp( value, -1.0f, 1.0f );
-                return static_cast<int8>( MathUtil::round( clamped * kAxisScale ) );
+                return MathUtil::roundToInt<int8>( clamped * kAxisScale );
             }
 
             static float32 decodeAxis( int8 value ) { return static_cast<float32>( value ) / kAxisScale; }

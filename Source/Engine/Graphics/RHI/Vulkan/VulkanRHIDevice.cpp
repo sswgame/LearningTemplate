@@ -2674,9 +2674,9 @@ namespace sw
         GPUTimestampSlotMask readyMask{};
         for ( uint32 index = 0; index < constant::render::kMaxGPUTimestampSlot; ++index )
         {
-            if ( arrResult[index * 2 + 1] == 0 )
+            if ( arrResult[static_cast<size_t>( index ) * 2 + 1] == 0 )
                 continue;
-            arrTick[index] = arrResult[index * 2];
+            arrTick[index] = arrResult[static_cast<size_t>( index ) * 2];
             readyMask.set( index );
         }
         RHITimestampFrame::resolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( getFrameSlot() ), static_cast<float64>( _timestampPeriod ), _timestampFrame );

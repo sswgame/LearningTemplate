@@ -193,7 +193,7 @@ namespace sw::editor
                     const float3 degrees = poseBone._rotation.degrees();
                     sum += MathUtil::abs( degrees._x ) + MathUtil::abs( degrees._y ) + MathUtil::abs( degrees._z );
                 }
-                return static_cast<uint32>( MathUtil::round( sum ) );
+                return MathUtil::roundToInt<uint32>( sum );
             }
 
             /** @brief 본마다 부모까지 선을 긋습니다(위치는 스켈레톤 순서). */

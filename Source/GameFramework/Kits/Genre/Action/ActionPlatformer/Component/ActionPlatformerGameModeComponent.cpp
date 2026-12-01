@@ -135,7 +135,7 @@ namespace sw
         const ActionStageDef& stage    = *_run.getStage();
         const float2          position = _body.getPosition();
         // 체크포인트는 순서대로만 지난다(키트가 앞쪽으로 되돌아가지 않게 막는다) — 지금 지난 다음 것만 본다.
-        const size_t nextCheckpoint = static_cast<size_t>( _run.getCheckpointIndex() + 1 );
+        const size_t nextCheckpoint = static_cast<size_t>( _run.getCheckpointIndex() ) + 1;
         // 체크포인트의 부활 자리는 그 X 와 시작 높이다(내려앉는다).
         const bool bCheckpointReached = nextCheckpoint < _listCheckpointX.size() && position._x >= _listCheckpointX[nextCheckpoint] &&
                                         _run.reachCheckpoint( stage._listCheckpoint[nextCheckpoint], float3{ _listCheckpointX[nextCheckpoint], _startPosition._y, 0.0f } );

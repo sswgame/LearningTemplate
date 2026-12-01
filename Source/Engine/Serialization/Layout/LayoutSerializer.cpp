@@ -166,7 +166,7 @@ namespace sw
         const float64 indexCount = ( static_cast<float64>( maxValue ) - static_cast<float64>( minValue ) ) / static_cast<float64>( step );
         if ( indexCount >= static_cast<float64>( std::numeric_limits<uint32>::max() ) )
             return false;
-        outIndexCount = static_cast<uint32>( MathUtil::round( ( maxValue - minValue ) / step ) );
+        outIndexCount = MathUtil::roundToInt<uint32>( ( maxValue - minValue ) / step );
         return true;
     }
 
@@ -176,7 +176,7 @@ namespace sw
         if ( std::isfinite( value ) == false || computeQuantizedIndexCount( minValue, maxValue, step, indexCount ) == false )
             return false;
         const float32 clamped = MathUtil::clamp( value, minValue, maxValue );
-        const uint32  index   = MathUtil::min( indexCount, static_cast<uint32>( MathUtil::round( ( clamped - minValue ) / step ) ) );
+        const uint32  index   = MathUtil::min( indexCount, MathUtil::roundToInt<uint32>( ( clamped - minValue ) / step ) );
         writer.writeBits( index, BitMath::computeBitsRequired( 0, static_cast<int64>( indexCount ) ) );
         return true;
     }

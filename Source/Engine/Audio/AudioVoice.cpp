@@ -22,8 +22,8 @@ namespace sw
                 {
                     // 클립은 교차 저장이다(스테레오 클립의 프레임 간격).
                     constexpr uint32 kStride = AudioChannelLayoutInfo::kStereoChannelCount;
-                    outLeft                  = _pSample[index * kStride] + ( _pSample[next * kStride] - _pSample[index * kStride] ) * fraction;
-                    outRight                 = _pSample[index * kStride + 1] + ( _pSample[next * kStride + 1] - _pSample[index * kStride + 1] ) * fraction;
+                    outLeft                  = _pSample[static_cast<size_t>( index ) * kStride] + ( _pSample[static_cast<size_t>( next ) * kStride] - _pSample[static_cast<size_t>( index ) * kStride] ) * fraction;
+                    outRight                 = _pSample[static_cast<size_t>( index ) * kStride + 1] + ( _pSample[static_cast<size_t>( next ) * kStride + 1] - _pSample[static_cast<size_t>( index ) * kStride + 1] ) * fraction;
                 }
                 else
                 {

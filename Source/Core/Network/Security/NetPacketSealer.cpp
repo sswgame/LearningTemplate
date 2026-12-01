@@ -116,7 +116,7 @@ namespace sw
         uint8                   arrNonce[NetSecurityConstant::kAEADNonceSize]{};
         const NetDirectionKeys& keys = role == NetPeerRole::Server ? security._keys._serverToClient : security._keys._clientToServer;
         NetSessionKeys::makeNonce( keys._arrIv, packetNumber, arrNonce );
-        _listSealScratch.resize( static_cast<size_t>( plainSize + NetSecurityConstant::kAEADTagSize ) );
+        _listSealScratch.resize( static_cast<size_t>( plainSize ) + NetSecurityConstant::kAEADTagSize );
         if ( security._sendAEAD->seal( arrNonce, arrAad, kAadSize, pPlain, plainSize, _listSealScratch.data() ) == false )
             return false;
         outWriter.clear();

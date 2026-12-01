@@ -107,7 +107,7 @@ SW_TEST_CASE( StreamEndpointTest, PendingReceiveCapPausesTransportUntilPolled )
     }
     SW_EXPECT_TRUE( pair._clientTransport->getStats()._sentBytes > 0 );
     // 멈췄으면 클라이언트 쪽 보낼 줄(아직 넘겨받지 않은 바이트)이 남아 있다 — 서버가 받은 것은 상한 + 한 덩어리 근처.
-    SW_EXPECT_TRUE( pair._serverTransport->getStats()._receivedBytes < 40u * 1006u );
+    SW_EXPECT_TRUE( pair._serverTransport->getStats()._receivedBytes < uint64{ 40 } * 1006u );
     pair.step( 200 );
     SW_EXPECT_EQUAL( 40, static_cast<int32>( serverRecord._listMessage.size() ) );
 }

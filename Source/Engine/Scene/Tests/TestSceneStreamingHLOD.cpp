@@ -41,7 +41,7 @@ namespace
                 SceneDocument::StreamingCell cell{};
                 cell._cell = StreamingCellCoord{ x, 0 };
                 SceneDocument::SceneObjectNode node{};
-                node._fileID = static_cast<uint64>( x + 1 );
+                node._fileID = static_cast<uint64>( x ) + 1;
                 StringBuilder<constant::buffer::kMax512> text;
                 text.appendFormat( "Crate%#", static_cast<int64>( x ) );
                 node._name = string( text.view() );

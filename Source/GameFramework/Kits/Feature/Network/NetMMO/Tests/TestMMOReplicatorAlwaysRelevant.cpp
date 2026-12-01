@@ -104,7 +104,8 @@ SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, AlwaysRelevantCandidatesAreAskedW
     server.setNetObject( Internal::makeNetObject( Internal::kPartyID, float3{ -9000.0f, 0.0f, 0.0f }, true ) );
     for ( uint32 index = 0; index < Internal::kFillerCount; ++index )
     {
-        server.setNetObject( Internal::makeNetObject( Internal::kFillerBase + index, float3{ 20000.0f + static_cast<float32>( index % 100 ) * 10.0f, 0.0f, static_cast<float32>( index / 100 ) * 10.0f }, false ) );
+        const uint32 gridRow = index / 100;
+        server.setNetObject( Internal::makeNetObject( Internal::kFillerBase + index, float3{ 20000.0f + static_cast<float32>( index % 100 ) * 10.0f, 0.0f, static_cast<float32>( gridRow ) * 10.0f }, false ) );
     }
     server.setObserver( 0, 1000 );
     server.setObserver( 1, 1001 );

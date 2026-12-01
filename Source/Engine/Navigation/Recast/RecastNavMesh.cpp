@@ -829,7 +829,7 @@ namespace sw
                     float3 center{};
                     for ( uint32 vertexIndex = 0; vertexIndex < poly.vertCount; ++vertexIndex )
                     {
-                        center = center + float3( &pTile->verts[poly.verts[vertexIndex] * 3] );
+                        center = center + float3( &pTile->verts[static_cast<size_t>( poly.verts[vertexIndex] ) * 3] );
                     }
                     listPolyCenter[global] = center * ( 1.0f / static_cast<float32>( poly.vertCount > 0 ? poly.vertCount : 1 ) );
                     if ( poly.getType() == DT_POLYTYPE_OFFMESH_CONNECTION )
@@ -1165,7 +1165,7 @@ namespace sw
                 const uint8         engine = ( 1 <= area && area <= NavigationConstant::kMaxAreaCount ) ? static_cast<uint8>( area - 1 ) : 0;
                 for ( uint32 triangleIndex = 0; triangleIndex < detail.triCount; ++triangleIndex )
                 {
-                    const uint8* pTriangle = &pTile->detailTris[( detail.triBase + triangleIndex ) * 4];
+                    const uint8* pTriangle = &pTile->detailTris[static_cast<size_t>( detail.triBase + triangleIndex ) * 4];
                     for ( uint32 corner = 0; corner < 3; ++corner )
                     {
                         const uint8    vertex = pTriangle[corner];

@@ -158,7 +158,7 @@ namespace sw::editor
                                                    TextArgumentList().addText( "asset", fileName.c_str() ).addText( "surface", ghost._pSurfaceName ) );
         const ImU32  labelColor = EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "Label" ) );
         pDrawList->AddText( labelPos, labelColor, text.c_str() );
-        const string rotation = SW_LOCKEYFORMAT( "EdFormat", "PlacementRotation", TextArgumentList().addInteger( "degrees", static_cast<int64>( MathUtil::round( MathUtil::toDegree( _stats._yaw ) ) ) ) );
+        const string rotation = SW_LOCKEYFORMAT( "EdFormat", "PlacementRotation", TextArgumentList().addInteger( "degrees", MathUtil::roundToInt<int64>( MathUtil::toDegree( _stats._yaw ) ) ) );
         pDrawList->AddText( ImVec2{ labelPos.x, labelPos.y + ImGui::GetTextLineHeightWithSpacing() }, labelColor, rotation.c_str() );
     }
 } // namespace sw::editor

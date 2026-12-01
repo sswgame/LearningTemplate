@@ -262,7 +262,7 @@ namespace sw::editor
         void onKeysMoved( float64 delta ) override
         {
             // 타임라인 밖으로 나가는 끌기는 모델이 옮기지 않는다.
-            if ( _panel._document.moveSelectedKeys( static_cast<int32>( MathUtil::round( delta ) ) ) )
+            if ( _panel._document.moveSelectedKeys( MathUtil::roundToInt<int32>( delta ) ) )
                 _panel.previewCurrentFrame();
         }
 
@@ -669,10 +669,10 @@ namespace sw::editor
         if ( result._zoomFactor != 1.0f )
             _document.zoomView( result._zoomFactor, result._zoomAnchor );
         if ( result._scrollDelta != 0.0 )
-            _document.scrollView( static_cast<int32>( MathUtil::round( result._scrollDelta ) ) );
+            _document.scrollView( MathUtil::roundToInt<int32>( result._scrollDelta ) );
         if ( result._bTimeChanged == SW_FALSE )
             return;
-        _currentFrame = static_cast<int32>( MathUtil::round( result._time ) );
+        _currentFrame = MathUtil::roundToInt<int32>( result._time );
         if ( _previewPlayer->isPlaying() )
             _previewPlayer->seekToFrame( _currentFrame );
         previewCurrentFrame();

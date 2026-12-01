@@ -851,7 +851,7 @@ namespace sw
             // 첫 열쇠 앞에 차례 → 칸 그대로를 둔다 — 거르지 않는 슬롯은 배치의 인스턴스 시작(차례)으로 이 앞부분을 읽는다.
             if ( outLists._listEntry.empty() )
             {
-                outLists._listEntry.reserve( orderCount * 2u );
+                outLists._listEntry.reserve( static_cast<size_t>( orderCount ) * 2u );
                 for ( uint32 order = 0; order < orderCount; ++order )
                     outLists._listEntry.push_back( findSlot( order ) );
             }

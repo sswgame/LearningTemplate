@@ -313,8 +313,8 @@ SW_TEST_CASE( ShadowSetupTest, PointFacesProjectIntoTheirOwnCells )
     {
         const sw::float3 worldPoint = lightPosition + arrOffset[faceIndex];
         SW_REQUIRE_EQUAL( Internal::selectPointFace( arrOffset[faceIndex] ), faceIndex );
-        const sw::GPULight&                             matrixElement = frame._listTileElement[faceIndex * sw::shaderslot::kShadowTileElementCount];
-        const sw::GPULight&                             info          = frame._listTileElement[faceIndex * sw::shaderslot::kShadowTileElementCount + 1];
+        const sw::GPULight&                             matrixElement = frame._listTileElement[static_cast<size_t>( faceIndex ) * sw::shaderslot::kShadowTileElementCount];
+        const sw::GPULight&                             info          = frame._listTileElement[static_cast<size_t>( faceIndex ) * sw::shaderslot::kShadowTileElementCount + 1];
         const sw::float3                                atlasNdc      = Internal::projectToNdc( worldPoint, Internal::makeMatrixFromElement( matrixElement ) );
         const sw::float2                                atlasUV       = Internal::computeUV( atlasNdc );
         sw::fixed_string<sw::constant::buffer::kMax128> message;

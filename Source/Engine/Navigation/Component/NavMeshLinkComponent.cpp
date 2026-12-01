@@ -24,7 +24,7 @@ namespace sw
 
             static uint64 quantize( float32 value )
             {
-                return static_cast<uint64>( static_cast<int64>( MathUtil::round( value * kIDQuantumPerMeter ) ) );
+                return static_cast<uint64>( MathUtil::roundToInt<int64>( value * kIDQuantumPerMeter ) );
             }
         };
     } // namespace

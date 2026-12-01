@@ -264,7 +264,7 @@ namespace sw
         ControlSystem* pControl = _role == GameNetRole::Client ? ControlSystem::find( *getOwner()->getManager() ) : nullptr;
         if ( pControl != nullptr )
             pControl->setServerTickSource( getTickHandle() );
-        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _role == GameNetRole::Server ? "server-authoritative" : "predicted", static_cast<int32>( MathUtil::round( 1.0f / getTickDeltaTime() ) ) );
+        SW_LOG_INFO_ID( "ShooterNetPawn.ShooterNetPawnMovement", "Shooter net pawn: %# movement at %# Hz", _role == GameNetRole::Server ? "server-authoritative" : "predicted", MathUtil::roundToInt<int32>( 1.0f / getTickDeltaTime() ) );
     }
 
     void ShooterNetPawnComponent::onEndPlay()

@@ -28,7 +28,7 @@ namespace sw
     {
         const float32 range = maxValue - minValue;
         const float32 unit  = range > 0.0f ? MathUtil::saturate( ( value - minValue ) / range ) : 0.0f;
-        return static_cast<uint32>( MathUtil::round( unit * static_cast<float32>( kUnorm16Max ) ) );
+        return MathUtil::roundToInt<uint32>( unit * static_cast<float32>( kUnorm16Max ) );
     }
 
     float32 TextureLayerBakeConstants::decodeUnorm16( uint32 step, float32 minValue, float32 maxValue )
@@ -38,7 +38,7 @@ namespace sw
 
     uint32 TextureLayerBakeConstants::encodeUnorm8( float32 value )
     {
-        return static_cast<uint32>( MathUtil::round( MathUtil::saturate( value ) * static_cast<float32>( kUnorm8Max ) ) );
+        return MathUtil::roundToInt<uint32>( MathUtil::saturate( value ) * static_cast<float32>( kUnorm8Max ) );
     }
 
     void TextureLayerBakeConstants::packLayer( const TextureLayerBakeLayer& layer )

@@ -37,8 +37,8 @@ namespace sw
 
             static WeldKey makeKey( const float3& position )
             {
-                return WeldKey{ static_cast<int64>( MathUtil::round( position._x * kWeldScale ) ), static_cast<int64>( MathUtil::round( position._y * kWeldScale ) ),
-                                static_cast<int64>( MathUtil::round( position._z * kWeldScale ) ) };
+                return WeldKey{ MathUtil::roundToInt<int64>( position._x * kWeldScale ), MathUtil::roundToInt<int64>( position._y * kWeldScale ),
+                                MathUtil::roundToInt<int64>( position._z * kWeldScale ) };
             }
 
             static float3 getPosition( const MeshVertex& vertex ) { return float3{ vertex._arrPosition[0], vertex._arrPosition[1], vertex._arrPosition[2] }; }

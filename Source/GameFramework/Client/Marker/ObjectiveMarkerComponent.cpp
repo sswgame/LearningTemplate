@@ -98,7 +98,7 @@ namespace sw
         transform._pivot                = float2{ 0.5f, 0.5f };
         pArrow->setRenderTransform( transform );
         // 거리 — 1 m 단위가 바뀔 때만 글을 쓴다(글 배치는 비싸다).
-        const int32 meters = static_cast<int32>( MathUtil::round( placement._distance ) );
+        const int32 meters = MathUtil::roundToInt<int32>( placement._distance );
         if ( meters == _shownMeters )
             return;
         _shownMeters = meters;

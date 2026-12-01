@@ -4,6 +4,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetManager.h"
@@ -177,7 +178,7 @@ namespace sw
             for ( int32 x = 0; x < width; ++x )
             {
                 const FarmTile* const pTile = director.getField().findTile( x, y );
-                _tileViews.show( static_cast<size_t>( y * width + x ), pTile != nullptr ? FarmPlotViewComponentInternal::findTileLook( *pTile ) : uint8{ kTileLookNone } );
+                _tileViews.show( MathUtil::multiplySize( y, width ) + static_cast<size_t>( x ), pTile != nullptr ? FarmPlotViewComponentInternal::findTileLook( *pTile ) : uint8{ kTileLookNone } );
             }
         }
         _tileViews.flush( [&manager]( GameObjectHandle& inoutHandle )
@@ -186,8 +187,9 @@ namespace sw
             inoutHandle = GameObjectHandle{};
         }, [this, &manager, width]( size_t tileIndex, uint8 look )
         {
-            const float32 x = static_cast<float32>( static_cast<int32>( tileIndex ) % width ) + FarmPlotViewComponentInternal::kHalfTile;
-            const float32 y = static_cast<float32>( static_cast<int32>( tileIndex ) / width ) + FarmPlotViewComponentInternal::kHalfTile;
+            const float32 x       = static_cast<float32>( static_cast<int32>( tileIndex ) % width ) + FarmPlotViewComponentInternal::kHalfTile;
+            const int32   tileRow = static_cast<int32>( tileIndex ) / width;
+            const float32 y       = static_cast<float32>( tileRow ) + FarmPlotViewComponentInternal::kHalfTile;
             return spawnTile( manager, float3{ x * _tileSpacing, 0.0f, y * _tileSpacing }, look );
         } );
     }

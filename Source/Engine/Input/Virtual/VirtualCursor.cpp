@@ -64,7 +64,7 @@ namespace sw
             const float2 minCorner = view._origin.toFloat2();
             _position._x           = MathUtil::clamp( _position._x + velocity._x * deltaSeconds, minCorner._x, minCorner._x + static_cast<float32>( view._size._x - 1 ) );
             _position._y           = MathUtil::clamp( _position._y + velocity._y * deltaSeconds, minCorner._y, minCorner._y + static_cast<float32>( view._size._y - 1 ) );
-            target                 = int2{ static_cast<int32>( MathUtil::round( _position._x ) ), static_cast<int32>( MathUtil::round( _position._y ) ) };
+            target                 = int2{ MathUtil::roundToInt<int32>( _position._x ), MathUtil::roundToInt<int32>( _position._y ) };
             if ( target != mousePosition )
                 outListEvent.push_back( RawInputEvent::makeMouseMove( target._x, target._y ) );
         }

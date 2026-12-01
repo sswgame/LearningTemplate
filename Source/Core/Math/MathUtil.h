@@ -195,6 +195,19 @@ namespace sw
             return ( numerator + divisor - T( 1 ) ) / divisor;
         }
 
+        /**
+         * @brief 정수들을 `size_t` 로 넓힌 뒤 곱합니다. 바이트 수 · 원소 수 · 버퍼 오프셋(가로 × 세로 × 픽셀 바이트)을 셀 때 씁니다.
+         * @details `uint32 * uint32` 는 32 비트에서 넘친 뒤에야 `size_t` 로 넓혀진다(bugprone-implicit-widening-of-multiplication-result).
+         *          인자마다 먼저 넓혀 그 순서를 지킨다. 음수 인자는 `static_cast<size_t>` 처럼 감긴다.
+         */
+        template <typename... TInts>
+        [[nodiscard]] static SW_INLINE constexpr size_t multiplySize( const TInts... values ) noexcept
+        {
+            static_assert( sizeof...( TInts ) >= 2, "multiplySize needs two or more operands" );
+            static_assert( ( std::is_integral_v<TInts> && ... ), "multiplySize operands should be integral" );
+            return ( static_cast<size_t>( values ) * ... );
+        }
+
         /** @brief 역제곱근(1 / sqrt(x))을 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 invSqrt( const float32 x ) noexcept
         {
@@ -255,6 +268,19 @@ namespace sw
         /** @brief 반올림(round)을 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 round( const float32 x ) noexcept { return ::roundf( x ); }
         [[nodiscard]] static SW_INLINE float64 round( const float64 x ) noexcept { return ::round( x ); }
+
+        /**
+         * @brief 반올림한 값을 정수 @p TInt 로 돌려줍니다(반쯤 값은 0 에서 먼 쪽, 언리얼 `FMath::RoundToInt` · 유니티 `Mathf.RoundToInt`).
+         * @details `static_cast<int32>( x + 0.5f )` 는 음수를 0 쪽으로 자르고, 반올림과 캐스트를 따로 적으면 둘 중 하나를 빠뜨리기 쉬워 한 함수로 묶었다.
+         *          @p TInt 범위 밖의 값은 정의되지 않는다(캐스트와 같다).
+         */
+        template <typename TInt, typename TFloat>
+        [[nodiscard]] static SW_INLINE TInt roundToInt( const TFloat x ) noexcept
+        {
+            static_assert( std::is_integral_v<TInt>, "TInt should be integral" );
+            static_assert( std::is_floating_point_v<TFloat>, "TFloat should be floating point" );
+            return static_cast<TInt>( round( x ) );
+        }
 
         /** @brief 내림(floor)을 계산합니다. */
         [[nodiscard]] static SW_INLINE float32 floor( const float32 x ) noexcept { return ::floorf( x ); }

@@ -406,7 +406,7 @@ namespace sw
                 {
                     costSum += pilot._team == static_cast<int32>( team ) ? pilot._listDeckMech.front()->_cost : 0;
                 }
-                gauge = static_cast<int32>( MathUtil::round( static_cast<float32>( costSum ) * _settings._gaugeScale ) );
+                gauge = MathUtil::roundToInt<int32>( static_cast<float32>( costSum ) * _settings._gaugeScale );
             }
             (void)_match.addTeam( _listTeamName[team], gauge );
         }
@@ -1451,7 +1451,7 @@ namespace sw
             const float32 reach    = slot._range.value_or( 0.0f ) + pMech->_radius + candidate.getMech()->_radius;
             const float32 distance = float3::getDistance( computeCenter( pilot ), computeCenter( candidate ) );
             // 록온 대상이 닿으면 그쪽을, 아니면 가장 가까운 적을 고른다.
-            const bool    bLocked = pilot._lockOn.getTarget() == static_cast<uint64>( other + 1 );
+            const bool    bLocked = pilot._lockOn.getTarget() == static_cast<uint64>( other ) + 1;
             const float32 score   = bLocked ? -1.0f : distance;
             if ( distance <= reach && score < best )
             {

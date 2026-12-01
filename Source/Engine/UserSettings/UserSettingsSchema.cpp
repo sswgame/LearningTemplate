@@ -759,7 +759,7 @@ namespace sw
                 const float64 rounded  = MathUtil::round( number );
                 float64       fitted   = rounded;
                 const bool    bClamped = Internal::fitNumber( def, fitted ) || MathUtil::abs( rounded - number ) > 1.0e-9;
-                outValue               = Internal::formatInt( static_cast<int64>( MathUtil::round( fitted ) ) );
+                outValue               = Internal::formatInt( MathUtil::roundToInt<int64>( fitted ) );
                 return bClamped ? UserSettingValueResult::Clamped : UserSettingValueResult::Accepted;
             }
             case UserSettingKind::Float:

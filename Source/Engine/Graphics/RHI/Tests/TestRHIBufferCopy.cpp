@@ -148,13 +148,13 @@ SW_TEST_CASE( RHIBufferCopyTest, IndirectArgsMustFitAndAlign )
     const RHIBufferHandle args{ 1 };
     const RHIBufferHandle count{ 2 };
     constexpr uint32      kStride = sizeof( RHIDrawIndirectCommand );
-    SW_EXPECT_FALSE( RHICheckedIndirectArgs::check( args, 4 * kStride, kStride, 3, kStride, count, 8, 4, "test" ).isEmpty() );
+    SW_EXPECT_FALSE( RHICheckedIndirectArgs::check( args, uint64{ 4 } * kStride, kStride, 3, kStride, count, 8, 4, "test" ).isEmpty() );
     SW_EXPECT_LOG( "RHI.IndirectArgsOutside" );
     SW_EXPECT_LOG( "RHI.IndirectArgsUnaligned" );
-    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 4 * kStride, kStride, 4, kStride, nullptr, 0, 0, "test" ).isEmpty() ); // 끝을 16 바이트 넘는다
-    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 4 * kStride, 2, 1, kStride, nullptr, 0, 0, "test" ).isEmpty() );       // 오프셋 2
-    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 4 * kStride, 0, 1, kStride, count, 8, 6, "test" ).isEmpty() );         // 개수 오프셋 6
-    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 4 * kStride, 0, 1, kStride, count, 8, 8, "test" ).isEmpty() );         // 개수가 버퍼 끝 뒤
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, uint64{ 4 } * kStride, kStride, 4, kStride, nullptr, 0, 0, "test" ).isEmpty() ); // 끝을 16 바이트 넘는다
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, uint64{ 4 } * kStride, 2, 1, kStride, nullptr, 0, 0, "test" ).isEmpty() );       // 오프셋 2
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, uint64{ 4 } * kStride, 0, 1, kStride, count, 8, 6, "test" ).isEmpty() );         // 개수 오프셋 6
+    SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, uint64{ 4 } * kStride, 0, 1, kStride, count, 8, 8, "test" ).isEmpty() );         // 개수가 버퍼 끝 뒤
     // 개수 버퍼가 없으면 그 오프셋은 보지 않는다. 놓은 핸들(바이트 0)은 알리지 않고 비운다.
     SW_EXPECT_FALSE( RHICheckedIndirectArgs::check( args, kStride, 0, 1, kStride, nullptr, 0, 3, "test" ).isEmpty() );
     SW_EXPECT_TRUE( RHICheckedIndirectArgs::check( args, 0, 0, 1, kStride, nullptr, 0, 0, "test" ).isEmpty() );

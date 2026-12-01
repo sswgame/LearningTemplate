@@ -396,7 +396,7 @@ namespace sw
                 return read;
             const float32 maxX = static_cast<float32>( pWindow->getWidth() - 1 );
             const float32 maxY = static_cast<float32>( pWindow->getHeight() - 1 );
-            runner._inputScript.addMousePosition( step._frameIndex, static_cast<int32>( MathUtil::round( args._x * maxX ) ), static_cast<int32>( MathUtil::round( args._y * maxY ) ) );
+            runner._inputScript.addMousePosition( step._frameIndex, MathUtil::roundToInt<int32>( args._x * maxX ), MathUtil::roundToInt<int32>( args._y * maxY ) );
             return {};
         }
 
@@ -412,8 +412,8 @@ namespace sw
             const expected<void>  read = step.readProperties( args );
             if ( read.has_value() == false )
                 return read;
-            const int32 x = static_cast<int32>( MathUtil::round( args._x * static_cast<float32>( pWindow->getWidth() - 1 ) ) );
-            const int32 y = static_cast<int32>( MathUtil::round( args._y * static_cast<float32>( pWindow->getHeight() - 1 ) ) );
+            const int32 x = MathUtil::roundToInt<int32>( args._x * static_cast<float32>( pWindow->getWidth() - 1 ) );
+            const int32 y = MathUtil::roundToInt<int32>( args._y * static_cast<float32>( pWindow->getHeight() - 1 ) );
             runner._inputScript.addEvent( step._frameIndex, RawInputEvent::makeTouch( RawInputEventKind::TouchDown, 0, x, y ) );
             runner._inputScript.addSpanEnd( step._frameIndex + args._holdFrameCount, RawInputEvent::makeTouch( RawInputEventKind::TouchUp, 0, x, y ), step._frameIndex );
             return {};

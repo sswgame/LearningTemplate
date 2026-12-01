@@ -423,7 +423,7 @@ namespace sw::editor
             /** @brief 블렌드 모드와 컬 모드를 알파 모드 · 양면으로 옮깁니다. 지원하지 않는 값이면 그 값이 대상인 오류입니다. */
             [[nodiscard]] static expected<void> applyVrm0BlendAndCull( const float32 ( &arrFloat )[Vrm0FloatCount], ToonMaterialDef& inoutDesc )
             {
-                const int32 blendMode = static_cast<int32>( MathUtil::round( arrFloat[Vrm0BlendMode] ) );
+                const int32 blendMode = MathUtil::roundToInt<int32>( arrFloat[Vrm0BlendMode] );
                 if ( blendMode == 0 )
                     inoutDesc._alphaMode = ToonAlphaMode::Opaque;
                 else if ( blendMode == 1 )
@@ -433,7 +433,7 @@ namespace sw::editor
                 else
                     return unexpected( Error{ ErrorKind::Unsupported, "unknown _BlendMode", to_string( blendMode ) } );
                 inoutDesc._alphaCutoff = arrFloat[Vrm0Cutoff];
-                const int32 cullMode   = static_cast<int32>( MathUtil::round( arrFloat[Vrm0CullMode] ) );
+                const int32 cullMode   = MathUtil::roundToInt<int32>( arrFloat[Vrm0CullMode] );
                 if ( cullMode != 0 && cullMode != 2 )
                     return unexpected( Error{ ErrorKind::Unsupported, "unsupported _CullMode (only Off = 0 and Back = 2)", to_string( cullMode ) } );
                 inoutDesc._bTwoSided = ( cullMode == 0 ) ? SW_TRUE : SW_FALSE;
@@ -444,7 +444,7 @@ namespace sw::editor
             [[nodiscard]] static expected<void> applyVrm0Outline( const float32 ( &arrFloat )[Vrm0FloatCount], ToonMaterialDef& inoutDesc )
             {
                 // 외곽선에서 0.x 의 월드 두께는 cm 단위이고, 화면 두께는 NDC 의 1 % 단위이다(NDC 높이 2 가 화면 높이). 그래서 화면 높이 비율은 × 0.005 다.
-                const int32   outlineMode  = static_cast<int32>( MathUtil::round( arrFloat[Vrm0OutlineWidthMode] ) );
+                const int32   outlineMode  = MathUtil::roundToInt<int32>( arrFloat[Vrm0OutlineWidthMode] );
                 const float32 outlineWidth = arrFloat[Vrm0OutlineWidth];
                 if ( outlineMode == 0 )
                     inoutDesc._outlineMode = ToonOutlineMode::None;
@@ -458,7 +458,7 @@ namespace sw::editor
                 const float32 scaledMaxDistance = arrFloat[Vrm0OutlineScaledMaxDistance];
                 inoutDesc._outlineMaxDistance   = scaledMaxDistance > 0.0f && inoutDesc._outlineMode == ToonOutlineMode::Screen ? scaledMaxDistance : kUnlimitedOutlineDistance;
                 // _OutlineColorMode 가 0 이면 고정 색이고 빛을 섞지 않는다. 1 이면 섞는다.
-                inoutDesc._outlineLightingMix = static_cast<int32>( MathUtil::round( arrFloat[Vrm0OutlineColorMode] ) ) == 0 ? 0.0f : arrFloat[Vrm0OutlineLightingMix];
+                inoutDesc._outlineLightingMix = MathUtil::roundToInt<int32>( arrFloat[Vrm0OutlineColorMode] ) == 0 ? 0.0f : arrFloat[Vrm0OutlineLightingMix];
                 return {};
             }
 

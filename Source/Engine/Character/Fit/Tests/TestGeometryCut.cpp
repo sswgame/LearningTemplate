@@ -109,9 +109,9 @@ namespace
             float32 area = 0.0f;
             for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
             {
-                const float3& a = geometry._listPosition[geometry._listIndex[triangle * 3]];
-                const float3& b = geometry._listPosition[geometry._listIndex[triangle * 3 + 1]];
-                const float3& c = geometry._listPosition[geometry._listIndex[triangle * 3 + 2]];
+                const float3& a = geometry._listPosition[geometry._listIndex[static_cast<size_t>( triangle ) * 3]];
+                const float3& b = geometry._listPosition[geometry._listIndex[static_cast<size_t>( triangle ) * 3 + 1]];
+                const float3& c = geometry._listPosition[geometry._listIndex[static_cast<size_t>( triangle ) * 3 + 2]];
                 area += ( b - a ).cross( c - a ).getLength() * 0.5f;
             }
             return area;
@@ -530,9 +530,9 @@ SW_TEST_CASE( GeometryCutTest, CapClosesHoleFacingOutward )
     }
     for ( uint32 triangle = 0; triangle < cap.getTriangleCount(); ++triangle )
     {
-        const float3& a = cap._listPosition[cap._listIndex[triangle * 3]];
-        const float3& b = cap._listPosition[cap._listIndex[triangle * 3 + 1]];
-        const float3& c = cap._listPosition[cap._listIndex[triangle * 3 + 2]];
+        const float3& a = cap._listPosition[cap._listIndex[static_cast<size_t>( triangle ) * 3]];
+        const float3& b = cap._listPosition[cap._listIndex[static_cast<size_t>( triangle ) * 3 + 1]];
+        const float3& c = cap._listPosition[cap._listIndex[static_cast<size_t>( triangle ) * 3 + 2]];
         SW_EXPECT_TRUE( ( b - a ).cross( c - a )._y > 0.0f );
     }
 

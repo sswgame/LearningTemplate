@@ -288,7 +288,7 @@ namespace sw
             return;
         RegionRecord& record = acquireRecord( report._regionID );
         const float32 scale  = report._bMasked != SW_FALSE ? pRegion->_maskedBountyScale : 1.0f;
-        record._bounty += static_cast<int32>( MathUtil::round( static_cast<float32>( pCrime->_bounty ) * scale ) );
+        record._bounty += MathUtil::roundToInt<int32>( static_cast<float32>( pCrime->_bounty ) * scale );
         record._unseenTime = 0.0f;
         _bDisguised        = SW_FALSE; // 새로 신고된 모습이므로 갈아입은 옷도 이제 알려졌다
         pushEvent( WesternLawEvent::Kind::Reported, report._regionID, record._bounty, report._incidentID, report._crimeID, report._witnessID );

@@ -543,7 +543,7 @@ namespace sw
     {
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
         const float32                   value  = pState != nullptr ? pState->getWeather().computeValue( hashed_string( pValueName ) ) : 0.0f;
-        return static_cast<int32>( MathUtil::round( ( value > 0.0f ? value : 1.0f ) * ScavengerGameModeComponentInternal::kPercent ) );
+        return MathUtil::roundToInt<int32>( ( value > 0.0f ? value : 1.0f ) * ScavengerGameModeComponentInternal::kPercent );
     }
 
     void ScavengerGameModeComponent::serializeGameState( StateIO& io )

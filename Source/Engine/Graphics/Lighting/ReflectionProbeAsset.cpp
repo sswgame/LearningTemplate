@@ -462,7 +462,7 @@ namespace sw
             {
                 for ( uint32 x = 0; x < child._resolution; ++x )
                 {
-                    const size_t top        = static_cast<size_t>( y * 2u ) * parentSize + x * 2u;
+                    const size_t top        = static_cast<size_t>( y ) * 2u * parentSize + static_cast<size_t>( x ) * 2u;
                     const size_t arrTexel[] = { top, top + 1u, top + parentSize, top + parentSize + 1u };
                     float3       sum{};
                     float32      weightSum = 0.0f;

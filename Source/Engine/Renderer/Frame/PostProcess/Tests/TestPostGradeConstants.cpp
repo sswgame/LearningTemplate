@@ -18,8 +18,8 @@ SW_TEST_CASE( FramePostGradeTest, NeutralValuesTurnGradingOff )
     SW_EXPECT_NEAR( 1.0f, constants._arrWhiteBalance[2]._z, 0.0f );
     for ( uint32 range = 0; range < PostGradeConstants::kRangeCount; ++range )
     {
-        const float4& saturation = constants._arrRange[range * PostGradeConstants::kRangeFieldCount];
-        const float4& offset     = constants._arrRange[range * PostGradeConstants::kRangeFieldCount + 4];
+        const float4& saturation = constants._arrRange[static_cast<size_t>( range ) * PostGradeConstants::kRangeFieldCount];
+        const float4& offset     = constants._arrRange[static_cast<size_t>( range ) * PostGradeConstants::kRangeFieldCount + 4];
         SW_EXPECT_NEAR( 1.0f, saturation._y, 0.0f );
         SW_EXPECT_NEAR( 0.0f, offset._y, 0.0f );
     }

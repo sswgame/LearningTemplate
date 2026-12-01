@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIContractValidator.h"
@@ -314,7 +315,7 @@ SW_TEST_CASE( RHITextureUploadRouteTest, RewriteDuringPassRecordingIsRejected )
     device.bindResourceFront( RHIBackend{}, capabilities );
     device._textureUploadResult = RHISubmitResult::Accepted;
     constexpr RHITextureHandle kTexture{ 0x100000011ull };
-    const vector<uint8>        whole( 64 * 64 * 4, 1 );
+    const vector<uint8>        whole( MathUtil::multiplySize( 64, 64, 4 ), 1 );
     const vector<uint8>        part( 2 * 2 * 4, 2 );
     SW_EXPECT_LOG( "RHI.UploadDuringPassRecording" );
     {
@@ -338,7 +339,7 @@ SW_TEST_CASE( RHITextureUploadRouteTest, OffRenderThreadOnlyUploadsFirstContent 
     const RHICapabilities capabilities{};
     device.bindResourceFront( RHIBackend{}, capabilities );
     constexpr RHITextureHandle kTexture{ 0x100000012ull };
-    const vector<uint8>        whole( 64 * 64 * 4, 1 );
+    const vector<uint8>        whole( MathUtil::multiplySize( 64, 64, 4 ), 1 );
     const vector<uint8>        part( 2 * 2 * 4, 2 );
     device.setRenderThreadFlush( []( void* ) {}, nullptr, std::this_thread::get_id() ); // 이 스레드가 렌더 스레드다
 

@@ -63,7 +63,7 @@ namespace sw
         const float32 duration = clip.getPlayLength();
         const bool    bLoop    = clip.getDefaultLoopMode() == LoopMode::Loop;
         // 반복 클립의 끝 프레임은 첫 프레임과 같아 싣지 않는다(셰이더가 감아 보간한다). 반복하지 않으면 끝 시각을 마지막 프레임으로 싣는다.
-        const uint32 frameCount  = bLoop ? MathUtil::max( static_cast<uint32>( MathUtil::round( duration * framesPerSecond ) ), 1u )
+        const uint32 frameCount  = bLoop ? MathUtil::max( MathUtil::roundToInt<uint32>( duration * framesPerSecond ), 1u )
                                          : static_cast<uint32>( MathUtil::floor( duration * framesPerSecond ) ) + 1u;
         const uint32 vertexCount = skinMesh.getVertexCount();
         // 반복 클립은 표 한 바퀴가 클립 길이와 꼭 같아야 CPU 시각과 어긋나지 않는다 — 프레임율을 프레임 수 / 길이로 맞춘다.

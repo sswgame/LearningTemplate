@@ -272,13 +272,13 @@ namespace sw::editor
                         return;
                     for ( size_t channel = 0; channel < 3; ++channel )
                     {
-                        arrSum[channel] += _bytes[neighbor * kChannelCount + channel];
+                        arrSum[channel] += _bytes[static_cast<size_t>( neighbor ) * kChannelCount + channel];
                     }
                     ++count;
                 } );
                 for ( size_t channel = 0; channel < 3; ++channel )
                 {
-                    _bytes[index * kChannelCount + channel] = static_cast<uint8>( ( arrSum[channel] + count / 2 ) / count ); // 겹의 칸은 앞 겹 이웃이 늘 하나 이상이다
+                    _bytes[static_cast<size_t>( index ) * kChannelCount + channel] = static_cast<uint8>( ( arrSum[channel] + count / 2 ) / count ); // 겹의 칸은 앞 겹 이웃이 늘 하나 이상이다
                 }
             }
             for ( const uint32 index : listRing )

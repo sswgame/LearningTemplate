@@ -122,7 +122,7 @@ namespace sw
                 const uint32 target     = MathUtil::max( settings._pieceCount, 1u );
                 uint32       nearTarget = 0;
                 if ( settings._pattern == FracturePattern::Clustered )
-                    nearTarget = static_cast<uint32>( MathUtil::round( static_cast<float32>( target ) * MathUtil::saturate( settings._clusterFraction ) ) );
+                    nearTarget = MathUtil::roundToInt<uint32>( static_cast<float32>( target ) * MathUtil::saturate( settings._clusterFraction ) );
                 const float2 impact{ settings._impactPoint._x, settings._impactPoint._y };
                 for ( uint32 attempt = 0; outListSite.size() < nearTarget && attempt < nearTarget * FractureSiteUtil::kAttemptFactor; ++attempt )
                 {

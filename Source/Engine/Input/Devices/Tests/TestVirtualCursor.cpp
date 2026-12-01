@@ -167,7 +167,7 @@ SW_TEST_CASE( VirtualCursorTest, DistanceDoesNotDependOnFrameRate )
         sw::VirtualCursor             cursor = TestVirtualCursorInternal::makeCursor();
         sw::vector<sw::RawInputEvent> listEvent;
         sw::int2                      mouse{ 100, 100 };
-        const int32                   frameCount = static_cast<int32>( sw::MathUtil::round( 0.12f / arrFrameSeconds[caseIndex] ) );
+        const int32                   frameCount = sw::MathUtil::roundToInt<int32>( 0.12f / arrFrameSeconds[caseIndex] );
         for ( int32 frame = 0; frame < frameCount; ++frame )
         {
             listEvent.clear();

@@ -391,7 +391,7 @@ namespace sw
                 ++_combo;
                 _maxCombo                 = MathUtil::max( _maxCombo, _combo );
                 const float64 bonusFactor = static_cast<float64>( MathUtil::min( _combo, _settings._comboBonusCap ) ) * static_cast<float64>( _settings._comboBonusPerCombo );
-                _score += static_cast<int64>( MathUtil::round( static_cast<float64>( pWindow->_score ) * bonusFactor ) ); // 반올림한다. 0.01 같은 float32 는 조금 모자란다
+                _score += MathUtil::roundToInt<int64>( static_cast<float64>( pWindow->_score ) * bonusFactor ); // 반올림한다. 0.01 같은 float32 는 조금 모자란다
             }
 
             const RhythmJudgeWindow* pRule = findWindow( pWindow->_grade );

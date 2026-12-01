@@ -410,7 +410,7 @@ namespace sw
 
     int32 ConquestSimulation::getResource( const hashed_string& resource ) const
     {
-        return static_cast<int32>( MathUtil::round( _resource.getValue( resource ) ) );
+        return MathUtil::roundToInt<int32>( _resource.getValue( resource ) );
     }
 
     int32 ConquestSimulation::computePopulation() const

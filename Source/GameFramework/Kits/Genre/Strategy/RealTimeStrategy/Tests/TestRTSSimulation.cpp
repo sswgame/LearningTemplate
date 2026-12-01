@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -64,7 +65,10 @@ namespace
                 for ( int32 index = 0; index < 4; ++index )
                     _arrWorker[player].push_back( _world.spawnUnit( kWorker, player, at( 9.5f, 3.5f + static_cast<float32>( index ) ) ) );
                 for ( int32 index = 0; index < 8; ++index )
-                    _arrArmy[player].push_back( _world.spawnUnit( kMarine, player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( index / 4 ) ) ) );
+                {
+                    const int32 gridRow = index / 4;
+                    _arrArmy[player].push_back( _world.spawnUnit( kMarine, player, at( 6.5f + static_cast<float32>( index % 4 ), 10.5f + static_cast<float32>( gridRow ) ) ) );
+                }
             }
             return _arrDepot[0].isValid() && _arrDepot[1].isValid();
         }
@@ -239,7 +243,7 @@ namespace
             sw::Archive written;
             written << kSize;
             written << kSize;
-            written << sw::vector<uint8>( kSize * kSize, _terrain );
+            written << sw::vector<uint8>( sw::MathUtil::multiplySize( kSize, kSize ), _terrain );
             written << static_cast<uint32>( _bDeadSecondSlot != SW_FALSE ? 2 : 1 );
             written << _generation;
             sw::StateIO::writeName( written, _defID );

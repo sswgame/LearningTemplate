@@ -76,7 +76,7 @@ namespace
         /** @brief 같은 명령을 @p seconds 동안 프레임마다 넘깁니다. */
         static void hold( GameObjectManager& manager, GhostHuntGameModeComponent& director, const GhostHuntCommand& command, float32 seconds )
         {
-            const int32 stepCount = static_cast<int32>( MathUtil::round( seconds / kGhostHuntGameModeStep ) );
+            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kGhostHuntGameModeStep );
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다

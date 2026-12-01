@@ -264,7 +264,7 @@ namespace sw::editor
                 {
                     for ( int32 indexX = 0; indexX < _countX; ++indexX )
                     {
-                        const size_t  controlIndex = static_cast<size_t>( indexX + _countX * indexY );
+                        const size_t  controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( _countX, indexY );
                         const float32 offsetX      = controlIndex * 2 + 1 < listOffset.size() ? listOffset[controlIndex * 2] : 0.0f;
                         const float32 offsetY      = controlIndex * 2 + 1 < listOffset.size() ? listOffset[controlIndex * 2 + 1] : 0.0f;
                         const float32 coordS       = static_cast<float32>( indexX ) / static_cast<float32>( _countX - 1 ) + offsetX;

@@ -82,7 +82,7 @@ namespace sw
 
     int32 RunMap::getOrCreateNode( int32 floor, int32 column )
     {
-        int32& cell = _listCell[static_cast<size_t>( floor * _columnCount + column )];
+        int32& cell = _listCell[MathUtil::multiplySize( floor, _columnCount ) + static_cast<size_t>( column )];
         if ( cell < 0 )
         {
             RunNode node;
@@ -102,7 +102,7 @@ namespace sw
         const int32 neighborIndex = _listCell[static_cast<size_t>( floor * _columnCount + toColumn )];
         if ( neighborIndex < 0 )
             return false;
-        const int32 targetIndex = _listCell[static_cast<size_t>( ( floor + 1 ) * _columnCount + fromColumn )];
+        const int32 targetIndex = _listCell[MathUtil::multiplySize( floor + 1, _columnCount ) + static_cast<size_t>( fromColumn )];
         if ( targetIndex < 0 )
             return false;
         const vector<int32>& listNext = _listNode[static_cast<size_t>( neighborIndex )]._listNext;

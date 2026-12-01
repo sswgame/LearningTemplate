@@ -26,7 +26,8 @@ namespace sw
             }
             size_t computeIndex( int32 x, int32 y, int32 z ) const
             {
-                return static_cast<size_t>( ( y * kVoxelChunkSize + ( z - _originZ ) ) * kVoxelChunkSize + ( x - _originX ) );
+                const int32 localX = x - _originX;
+                return MathUtil::multiplySize( y * kVoxelChunkSize + ( z - _originZ ), kVoxelChunkSize ) + static_cast<size_t>( localX );
             }
             VoxelBlockIndex get( int32 x, int32 y, int32 z ) const { return contains( x, y, z ) ? _listBlock[computeIndex( x, y, z )] : kVoxelAirBlock; }
             /** @brief 카탈로그에 있으면 쓰고 없으면(공기) 건너뜁니다. 청크 밖도 건너뜁니다. */
@@ -184,7 +185,7 @@ namespace sw
         const float32 noise = ValueNoise::sampleFractal( static_cast<float32>( x ) * settings._noiseScale, static_cast<float32>( z ) * settings._noiseScale,
                                                          settings._seed, settings._octaveCount );
         // 제곱을 취해 낮은 땅을 넓히고 산을 드물게 만든다. 그래서 평지와 물가가 생긴다.
-        const int32 height = settings._baseHeight + static_cast<int32>( MathUtil::round( noise * noise * 1.6f * static_cast<float32>( settings._heightAmplitude ) ) );
+        const int32 height = settings._baseHeight + MathUtil::roundToInt<int32>( noise * noise * 1.6f * static_cast<float32>( settings._heightAmplitude ) );
         return MathUtil::clamp( height, 1, kVoxelChunkHeight - 10 );
     }
 

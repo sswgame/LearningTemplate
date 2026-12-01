@@ -63,7 +63,7 @@ namespace sw
         const float32* pMatrix = view._viewProjection.data(); // 행 우선 16 개 — 행 벡터 규약 그대로 올린다(셰이더가 행 곱으로 푼다)
         for ( uint32 row = 0; row < 4; ++row )
         {
-            _listMarkerRowScratch[Internal::kRowViewProjection + row] = float4{ pMatrix[row * 4], pMatrix[row * 4 + 1], pMatrix[row * 4 + 2], pMatrix[row * 4 + 3] };
+            _listMarkerRowScratch[Internal::kRowViewProjection + row] = float4{ pMatrix[static_cast<size_t>( row ) * 4], pMatrix[static_cast<size_t>( row ) * 4 + 1], pMatrix[static_cast<size_t>( row ) * 4 + 2], pMatrix[static_cast<size_t>( row ) * 4 + 3] };
         }
         _listMarkerRowScratch[Internal::kRowCamera]   = float4{ view._cameraPosition._x, view._cameraPosition._y, view._cameraPosition._z, BitUtil::bitsToFloat( markerCount ) };
         _listMarkerRowScratch[Internal::kRowViewport] = float4{ view._viewportSize._x, view._viewportSize._y, view._uiScale, view._edgeMargin };

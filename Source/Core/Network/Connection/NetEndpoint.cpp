@@ -825,7 +825,7 @@ namespace sw
             {
                 const int32 wantCount = kMaxDatagramPerUpdate - receivedCount < kReceiveBatchSize ? kMaxDatagramPerUpdate - receivedCount : kReceiveBatchSize;
                 if ( static_cast<int32>( _listReceived.size() ) < receivedCount + wantCount )
-                    _listReceived.resize( static_cast<size_t>( receivedCount + wantCount ) );
+                    _listReceived.resize( static_cast<size_t>( receivedCount ) + static_cast<size_t>( wantCount ) );
                 const int32 gotCount = pTransport->receiveBatch( _listReceived.data() + receivedCount, wantCount );
                 if ( gotCount <= 0 )
                     break;

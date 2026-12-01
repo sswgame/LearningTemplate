@@ -355,8 +355,8 @@ SW_TEST_CASE( SceneVoxelizerTest, MovedOccluderRepaintsOnlyItsLayer )
     uint64                 generation = registry.getMeshChangeGeneration();
     const uint32           wordCount  = painted._grid.getWordCount();
     sw::vector<uint32>     words      = paintWhole( painted )._listWord;
-    words.resize( wordCount * 2u, 0u );               // 뒤 절반은 정적 사본 자리
-    const sw::SceneVoxelizeInput* pPainted = nullptr; // 정적 사본이 처음 생기는 프레임은 자리가 바뀌어 전체를 칠한다
+    words.resize( static_cast<size_t>( wordCount ) * 2u, 0u ); // 뒤 절반은 정적 사본 자리
+    const sw::SceneVoxelizeInput* pPainted = nullptr;          // 정적 사본이 처음 생기는 프레임은 자리가 바뀌어 전체를 칠한다
     sw::SceneVoxelizeInput        current  = painted;
 
     for ( const float32 x : { -0.5f, 0.0f, 0.5f } )

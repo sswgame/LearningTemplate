@@ -55,7 +55,7 @@ namespace sw
             static bool isValidElements( uint32 elementSize, uint32 elementCount, const utf8* pCaller )
             {
                 const uint64 totalBytes = static_cast<uint64>( elementSize ) * static_cast<uint64>( elementCount );
-                if ( totalBytes > static_cast<uint64>( ~uint32{ 0 } ) )
+                if ( totalBytes > uint64{ std::numeric_limits<uint32>::max() } )
                 {
                     SW_LOG_ERROR_ID( "RHI.BufferSizeOverflow", "%#: the structured buffer does not fit in a 32-bit size (%# x %# = %# bytes)", pCaller, elementSize, elementCount, totalBytes );
                     return false;
@@ -77,7 +77,7 @@ namespace sw
             static uint32 alignBufferBytes( uint32 sizeBytes, const utf8* pCaller )
             {
                 const uint64 alignedBytes = MathUtil::align( static_cast<uint64>( sizeBytes ), uint64{ kRHIBufferCopyAlignment } );
-                if ( alignedBytes <= static_cast<uint64>( ~uint32{ 0 } ) )
+                if ( alignedBytes <= uint64{ std::numeric_limits<uint32>::max() } )
                     return static_cast<uint32>( alignedBytes );
                 SW_LOG_ERROR_ID( "RHI.BufferSizeOverflow", "%#: %# bytes rounded up to %#-byte copies do not fit in a 32-bit size", pCaller, sizeBytes, kRHIBufferCopyAlignment );
                 return 0;

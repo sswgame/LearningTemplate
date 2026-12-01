@@ -152,7 +152,7 @@ namespace sw
         for ( size_t texelIndex = 0; texelIndex < listTexel.size(); ++texelIndex )
         {
             const float32 scaled             = MathUtil::clamp( listTexel[texelIndex] * scale, 0.0f, 255.0f );
-            outListPixel[texelIndex * 4]     = static_cast<uint8>( MathUtil::round( scaled ) );
+            outListPixel[texelIndex * 4]     = MathUtil::roundToInt<uint8>( scaled );
             outListPixel[texelIndex * 4 + 3] = 255;
         }
     }

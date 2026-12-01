@@ -118,10 +118,11 @@ namespace sw
                 const uint32 indexCount    = inoutRange._indexCount;
                 if ( inoutRange._bDropped == SW_TRUE || indexCount == 0 )
                     return;
-                const CharacterLODLevelRule& rule        = inoutRange._rule;
-                const vector<MeshVertex>&    listVertex  = mesh.getCPUView().getVertices();
-                const uint32*                pSource     = mesh.getIndices().data() + inoutRange._firstIndex;
-                const size_t                 targetCount = MathUtil::max( static_cast<size_t>( static_cast<float32>( indexCount / 3u ) * rule._triangleRatio ), size_t( 1 ) ) * 3u;
+                const CharacterLODLevelRule& rule                = inoutRange._rule;
+                const vector<MeshVertex>&    listVertex          = mesh.getCPUView().getVertices();
+                const uint32*                pSource             = mesh.getIndices().data() + inoutRange._firstIndex;
+                const uint32                 sourceTriangleCount = indexCount / 3u;
+                const size_t                 targetCount         = MathUtil::max( static_cast<size_t>( static_cast<float32>( sourceTriangleCount ) * rule._triangleRatio ), size_t( 1 ) ) * 3u;
                 inoutRange._listIndex.resize( indexCount );
                 // 언리얼 스켈레탈 메시 감소처럼 가까운 단계는 경계 · 이음매를 지키고 먼 단계는 풀어 준다(표가 단계마다 정한다). 법선을 오차에 넣어 이음매를 넘어도 음영이 덜 망가진다.
                 const unsigned int options = ( rule._bLockBorder ? meshopt_SimplifyLockBorder : 0u ) | ( rule._bPermissive ? meshopt_SimplifyPermissive : 0u ) |

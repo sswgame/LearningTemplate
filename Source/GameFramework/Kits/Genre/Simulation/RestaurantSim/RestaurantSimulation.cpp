@@ -808,7 +808,7 @@ namespace sw
         const float32          quality      = pDish != nullptr ? static_cast<float32>( customer._quality ) / static_cast<float32>( pDish->getMaxQuality() ) : 0.0f;
         const float32          waitRatio    = MathUtil::saturate( customer._waited / MathUtil::max( 1.0f, customer._patience ) );
         const float32          tipRate      = pType != nullptr ? pType->_tipRate : 0.0f;
-        const int64            tip          = static_cast<int64>( MathUtil::round( static_cast<float32>( customer._price ) * tipRate * quality * ( 1.0f - waitRatio ) ) );
+        const int64            tip          = MathUtil::roundToInt<int64>( static_cast<float32>( customer._price ) * tipRate * quality * ( 1.0f - waitRatio ) );
         const float32          satisfaction = MathUtil::saturate( _settings._qualityWeight * quality + ( 1.0f - _settings._qualityWeight ) * ( 1.0f - waitRatio ) );
         _today._revenue += customer._price;
         _today._tips += tip;
@@ -817,7 +817,7 @@ namespace sw
         customer._state = CustomerState::Paid;
         customer._seat  = constant::invalid_index::kInt32;
         pushSatisfaction( satisfaction );
-        const int32 reputationDelta = static_cast<int32>( MathUtil::round( ( satisfaction * 2.0f - 1.0f ) * static_cast<float32>( _settings._reputationPerServe ) ) );
+        const int32 reputationDelta = MathUtil::roundToInt<int32>( ( satisfaction * 2.0f - 1.0f ) * static_cast<float32>( _settings._reputationPerServe ) );
         if ( reputationDelta != 0 )
             (void)_pReputation->changeValue( _settings._reputationFaction, reputationDelta );
         _eventBuffer.push( RestaurantEvent{ customer._dishID, customer._price + tip, customer._id, RestaurantEvent::Kind::CustomerPaid } );

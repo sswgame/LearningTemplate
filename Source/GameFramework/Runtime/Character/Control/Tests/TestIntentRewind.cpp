@@ -219,7 +219,7 @@ SW_TEST_CASE( IntentRewindTest, SeekForwardDoesNotRestore )
 /** @brief [IntentRewindTest] 메모리 상한을 넘으면 가장 오래된 키부터 버리고, 버린 범위로는 되감지 못한다(세계는 그대로). 상한보다 큰 키 하나는 넣지 않는다 */
 SW_TEST_CASE( IntentRewindTest, MemoryCapDropsTheOldestKeys )
 {
-    constexpr size_t    kKeyBytes = 400 * 1024; // 1 MiB 상한에 둘까지 든다
+    constexpr size_t    kKeyBytes = size_t{ 400 } * 1024; // 1 MiB 상한에 둘까지 든다
     CounterRewindWorld  world{ kKeyBytes };
     IntentRewindSession session;
     SW_REQUIRE_TRUE( session.initialize( makeConfig( 10, 1 ), &world ) );
@@ -236,7 +236,7 @@ SW_TEST_CASE( IntentRewindTest, MemoryCapDropsTheOldestKeys )
     SW_EXPECT_EQUAL( 0u, world.getRestoreCount() );
     SW_EXPECT_FALSE( session.isSeeking() );
 
-    CounterRewindWorld  hugeWorld{ 2 * 1024 * 1024 };
+    CounterRewindWorld  hugeWorld{ size_t{ 2 } * 1024 * 1024 };
     IntentRewindSession hugeSession;
     SW_REQUIRE_TRUE( hugeSession.initialize( makeConfig( 10, 1 ), &hugeWorld ) );
     SW_EXPECT_LOG( "IntentRewind.RewindKeyTickBytes" );

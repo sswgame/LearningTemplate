@@ -94,7 +94,7 @@ namespace sw
                         for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
                         {
                             outVolume._arrBlock[static_cast<size_t>( VoxelMesherVolume::computeIndex( localX, y, localZ ) )] =
-                                pChunk->_listBlock[static_cast<size_t>( ( y * kVoxelChunkSize + sourceZ ) * kVoxelChunkSize + sourceX )];
+                                pChunk->_listBlock[MathUtil::multiplySize( y * kVoxelChunkSize + sourceZ, kVoxelChunkSize ) + static_cast<size_t>( sourceX )];
                         }
                     }
                 }
@@ -181,8 +181,9 @@ namespace sw
                 const VoxelCoord      normal    = getVoxelFaceOffset( face );
                 const VoxelCoord      extent    = VoxelCoord{ 1, 1, 1 } + unit( frame._axisU, width - 1 ) + unit( frame._axisV, height - 1 );
                 const int32           tile      = block._arrFaceTile[static_cast<int32>( face )];
+                const int32           atlasRow  = tile / catalog.getAtlasColumns();
                 const float2          tileBase  = float2{ static_cast<float32>( tile % catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride,
-                                                static_cast<float32>( tile / catalog.getAtlasColumns() ) * VoxelMesher::kTileUVStride };
+                                                static_cast<float32>( atlasRow ) * VoxelMesher::kTileUVStride };
                 const float32         faceShade = getFaceShadeValue( face );
                 const float4          linear    = block._color.toLinear(); // 정점 색은 셰이더가 선형으로 곱한다
 

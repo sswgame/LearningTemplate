@@ -187,7 +187,7 @@ namespace sw
                 const BIGNUM* pR = nullptr;
                 const BIGNUM* pS = nullptr;
                 ECDSA_SIG_get0( pSignatureObject, &pR, &pS );
-                outRaw.assign( static_cast<size_t>( kEcCoordinateSize * 2 ), 0 );
+                outRaw.assign( static_cast<size_t>( kEcCoordinateSize ) * 2, 0 );
                 const bool bDone = BN_bn2binpad( pR, outRaw.data(), kEcCoordinateSize ) == kEcCoordinateSize &&
                                    BN_bn2binpad( pS, outRaw.data() + kEcCoordinateSize, kEcCoordinateSize ) == kEcCoordinateSize;
                 ECDSA_SIG_free( pSignatureObject );

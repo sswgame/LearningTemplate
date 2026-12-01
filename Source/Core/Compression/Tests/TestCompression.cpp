@@ -498,7 +498,7 @@ SW_TEST_CASE( CompressionTest, CodecDecompressBoundCoversWorstCaseAndStreamRejec
     SW_EXPECT_EQUAL( size_t{ 0 }, rle.decompressBound( 0 ) );
     SW_EXPECT_EQUAL( size_t{ 77 }, none.decompressBound( 77 ) );
 
-    const sw::string  original( 130 * 64, 'R' );
+    const sw::string  original( size_t{ 130 } * 64, 'R' );
     sw::vector<uint8> stream;
     SW_REQUIRE_TRUE( sw::CompressionStream::compressBuffer( original.data(), original.size(), stream, sw::CompressionCodecKind::RLE ) );
 

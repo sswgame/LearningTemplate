@@ -1228,8 +1228,8 @@ namespace sw
         _publishedViewRectHeight.store( _state.getMainView()._rect._height );
         _publishedViewPoolWidth.store( _state.getMainView()._transientPool.getWidth() );
         // Present 뷰포트(출력 × 사각형) — FSR 1 로 키우면 중간 RT 가 이 크기다(executePresentPass 의 뷰포트와 같은 식).
-        const uint32 viewportWidth  = static_cast<uint32>( MathUtil::round( static_cast<float32>( width ) * settings._screenRect._z ) );
-        const uint32 viewportHeight = static_cast<uint32>( MathUtil::round( static_cast<float32>( height ) * settings._screenRect._w ) );
+        const uint32 viewportWidth  = MathUtil::roundToInt<uint32>( static_cast<float32>( width ) * settings._screenRect._z );
+        const uint32 viewportHeight = MathUtil::roundToInt<uint32>( static_cast<float32>( height ) * settings._screenRect._w );
         _upscale.prepareUpscale( _state.getMainView(), viewportWidth, viewportHeight );
         _postProcessMaterials.prepareView( phase, _state.getMainView() );
         // 캡처의 블릿 상대: 출력 RT(에디터 게임 뷰)면 그 RT, 화면이면 화면 대상(백버퍼 · HDR 의 UI RT 모두 UI 대상 형식으로 만든다).

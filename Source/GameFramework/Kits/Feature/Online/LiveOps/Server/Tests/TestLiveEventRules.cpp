@@ -11,7 +11,7 @@ using namespace sw;
 namespace
 {
     constexpr Duration         kMinute = Duration::fromSeconds( constant::time::kSecondsPerMinute );
-    constexpr Duration         kDay    = 24 * 60 * kMinute;
+    constexpr Duration         kDay    = Duration::fromSeconds( constant::time::kSecondsPerDay );
     constexpr UnixMilliseconds kEpoch{};
 
     LiveEventDef makeOnce( UnixMilliseconds start, UnixMilliseconds end )

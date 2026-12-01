@@ -514,11 +514,11 @@ SW_TEST_CASE( PackReaderTest, CorruptBlockIsRefused )
     vector<uint8> bytes;
     SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes.empty() );
-    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ 2 * kPackMinBlockSize, 1 }, bytes ) );
-    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ kPackMinBlockSize, 2 * kPackMinBlockSize }, bytes ) ); // 블록 1 · 2 에 걸친다
-    SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange{ 10, kPackMinBlockSize }, bytes ) );                    // 블록 0 · 1
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ uint64{ 2 } * kPackMinBlockSize, 1 }, bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ kPackMinBlockSize, uint64{ 2 } * kPackMinBlockSize }, bytes ) ); // 블록 1 · 2 에 걸친다
+    SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange{ 10, kPackMinBlockSize }, bytes ) );                              // 블록 0 · 1
     SW_EXPECT_TRUE( bytes.size() == kPackMinBlockSize && bytes[0] == static_cast<uint8>( content[10] ) );
-    SW_EXPECT_TRUE( reader.readFile( pathHash, ByteRange{ 3 * kPackMinBlockSize, 10 }, bytes ) ); // 블록 3
+    SW_EXPECT_TRUE( reader.readFile( pathHash, ByteRange{ uint64{ 3 } * kPackMinBlockSize, 10 }, bytes ) ); // 블록 3
 }
 
 // ---------------------------------------------------------------------- 항목 저장 방식
@@ -533,7 +533,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     {
         stored[index] = static_cast<uint8>( ( index * 131 ) ^ ( index >> 7 ) );
     }
-    const vector<uint8> compressed( 3 * blockSize, uint8{ 'z' } );
+    const vector<uint8> compressed( size_t{ 3 } * blockSize, uint8{ 'z' } );
     const string        storedPath     = "textures/rock.dds";
     const string        compressedPath = "data/level.xml";
     const bool          bStoredFirst   = PackStreamWriter::makePathHash( storedPath ) < PackStreamWriter::makePathHash( compressedPath );

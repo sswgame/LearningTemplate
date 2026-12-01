@@ -68,9 +68,10 @@ namespace
             {
                 for ( uint32 index = 0; index < 600; ++index )
                 {
+                    const uint32 gridRow = index / 30;
                     server.setNetObject( MMONetObject{
                         test::kMMOCrateType, vector<uint8>{ static_cast<uint8>( ( index + tick ) % 7u ) },
-                        AbsolutePosition{ float3{ static_cast<float32>( index % 30 ) * 15.0f, 0.0f, static_cast<float32>( index / 30 ) * 15.0f } },
+                        AbsolutePosition{ float3{ static_cast<float32>( index % 30 ) * 15.0f, 0.0f, static_cast<float32>( gridRow ) * 15.0f } },
                         index, 1.0f + static_cast<float32>( index % 3 ) } );
                 }
             };

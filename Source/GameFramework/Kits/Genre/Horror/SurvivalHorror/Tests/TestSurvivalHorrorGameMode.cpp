@@ -108,7 +108,7 @@ namespace
         {
             SurvivalHorrorCommand command;
             command._move         = float2{ 1.0f, 0.0f };
-            const int32 stepCount = static_cast<int32>( MathUtil::round( seconds / kSurvivalGameModeStep ) );
+            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kSurvivalGameModeStep );
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 (void)director.submitPlayerInput( command ); // 끝난 판이면 거절한다

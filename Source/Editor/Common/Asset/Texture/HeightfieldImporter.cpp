@@ -55,7 +55,7 @@ namespace sw::editor
             [[nodiscard]] static bool readRaw16( const vector<uint8>& bytes, string_view sourcePath, HeightfieldAsset& outData )
             {
                 const size_t sampleCount          = bytes.size() / 2;
-                const uint32 side                 = static_cast<uint32>( MathUtil::round( MathUtil::sqrt( static_cast<float64>( sampleCount ) ) ) );
+                const uint32 side                 = MathUtil::roundToInt<uint32>( MathUtil::sqrt( static_cast<float64>( sampleCount ) ) );
                 const bool   bInvalidSampleLayout = bytes.size() % 2 != 0 || static_cast<size_t>( side ) * side != sampleCount || side < 2;
                 if ( bInvalidSampleLayout )
                 {

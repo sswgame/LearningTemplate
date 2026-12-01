@@ -2216,7 +2216,7 @@ namespace
         static const utf8* const kArrName[] = { "_a", "_b", "_c" };
         for ( uint32 index = 0; index < propertyCount; ++index )
         {
-            info._listProperty.push_back( sw::PropertyInfo{ sw::hashed_string( kArrName[index] ), sw::hashed_string( "int32" ), index * 4u } );
+            info._listProperty.push_back( sw::PropertyInfo{ sw::hashed_string( kArrName[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
         }
         info._listProperty[0]._metadata.edit()._bSaveGame = SW_TRUE;
         return info;

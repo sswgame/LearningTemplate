@@ -91,7 +91,8 @@ namespace sw
                 continue;
             // 칸 가운데에 세운다 — 처음부터 겹치지 않게(군중이 밀어내는 데 프레임을 쓰지 않는다).
             const float32 offsetX = -_halfExtent + spacing * ( static_cast<float32>( index % columns ) + 0.5f );
-            const float32 offsetZ = -_halfExtent + spacing * ( static_cast<float32>( index / columns ) + 0.5f );
+            const uint32  gridRow = index / columns;
+            const float32 offsetZ = -_halfExtent + spacing * ( static_cast<float32>( gridRow ) + 0.5f );
             pBody->setLocalPosition( float3{ center._x + offsetX, center._y, center._z + offsetZ } );
             pAgent->setAgentType( _agentType );
             pAgent->setMaxSpeed( _maxSpeed );

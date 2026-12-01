@@ -549,7 +549,7 @@ namespace sw::editor
     int32 SequenceEditModel::findFrameAtRatio( float32 ratio ) const
     {
         const float32 clamped = MathUtil::clamp( ratio, 0.0f, 1.0f );
-        return getViewFirstFrame() + static_cast<int32>( MathUtil::round( clamped * static_cast<float32>( getViewFrameSpan() ) ) );
+        return getViewFirstFrame() + MathUtil::roundToInt<int32>( clamped * static_cast<float32>( getViewFrameSpan() ) );
     }
 
     float32 SequenceEditModel::computeRatioAtFrame( float32 frame ) const
@@ -561,7 +561,7 @@ namespace sw::editor
     {
         if ( stripWidth <= 0.0f )
             return 0;
-        return static_cast<int32>( MathUtil::round( pixelDelta / stripWidth * static_cast<float32>( getViewFrameSpan() ) ) );
+        return MathUtil::roundToInt<int32>( pixelDelta / stripWidth * static_cast<float32>( getViewFrameSpan() ) );
     }
 
     int32 SequenceEditModel::getViewFrameSpan() const
@@ -588,7 +588,7 @@ namespace sw::editor
         const float32 anchor      = MathUtil::clamp( anchorRatio, 0.0f, 1.0f );
         const float32 anchorFrame = static_cast<float32>( getViewFirstFrame() ) + anchor * static_cast<float32>( oldSpan );
         const int32   timeline    = getFrameSpan();
-        const int32   scaled      = static_cast<int32>( MathUtil::round( static_cast<float32>( oldSpan ) * factor ) );
+        const int32   scaled      = MathUtil::roundToInt<int32>( static_cast<float32>( oldSpan ) * factor );
         const int32   newSpan     = MathUtil::clamp( scaled, MathUtil::min( kMinViewFrameSpan, timeline ), timeline );
         if ( newSpan >= timeline )
         {
@@ -596,7 +596,7 @@ namespace sw::editor
             return;
         }
         _viewFrameSpan  = newSpan;
-        _viewFirstFrame = static_cast<int32>( MathUtil::round( anchorFrame - anchor * static_cast<float32>( newSpan ) ) );
+        _viewFirstFrame = MathUtil::roundToInt<int32>( anchorFrame - anchor * static_cast<float32>( newSpan ) );
         _viewFirstFrame = getViewFirstFrame(); // 타임라인 안으로 자른 값을 남긴다
     }
 
@@ -740,11 +740,11 @@ namespace sw::editor
         if ( _listSelectedKey.empty() )
             return 0;
         int32 topTrack   = _listSelectedKey[0]._track;
-        int32 firstFrame = static_cast<int32>( MathUtil::round( _listSelectedKey[0]._frame ) );
+        int32 firstFrame = MathUtil::roundToInt<int32>( _listSelectedKey[0]._frame );
         for ( const SequenceKeyRef& key : _listSelectedKey )
         {
             topTrack   = MathUtil::min( topTrack, key._track );
-            firstFrame = MathUtil::min( firstFrame, static_cast<int32>( MathUtil::round( key._frame ) ) );
+            firstFrame = MathUtil::min( firstFrame, MathUtil::roundToInt<int32>( key._frame ) );
         }
         _listCopiedKey.clear();
         for ( const SequenceKeyRef& key : _listSelectedKey )
@@ -755,7 +755,7 @@ namespace sw::editor
             const SequenceKeyTrack& track = _asset._listTrack[static_cast<size_t>( key._track )];
             SequenceCopiedKey       copied{};
             copied._trackOffset  = key._track - topTrack;
-            copied._frameOffset  = static_cast<int32>( MathUtil::round( key._frame ) ) - firstFrame;
+            copied._frameOffset  = MathUtil::roundToInt<int32>( key._frame ) - firstFrame;
             copied._channelCount = static_cast<uint32>( track._listChannel.size() );
             for ( uint32 channelIndex = 0; channelIndex < copied._channelCount && channelIndex < kSequenceMaxChannelCount; ++channelIndex )
             {

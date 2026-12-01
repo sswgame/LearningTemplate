@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -17,7 +18,7 @@ namespace
         /** @brief 사각형(정점 넷 · 삼각형 둘)마다 구간 하나인 스킨드 메시입니다. 정점 i 는 x = i, 뼈 i % 4 에 가중치 1 이다. */
         static shared_ptr<Mesh> makeQuads( uint32 quadCount, bool bSections )
         {
-            vector<MeshVertex>     listVertex( quadCount * 4u );
+            vector<MeshVertex>     listVertex( MathUtil::multiplySize( quadCount, 4u ) );
             vector<uint32>         listIndex;
             vector<MeshSkinVertex> listSkin( listVertex.size() );
             vector<MeshSection>    listSection;
@@ -28,7 +29,8 @@ namespace
                 {
                     MeshVertex& vertex     = listVertex[first + corner];
                     vertex._arrPosition[0] = static_cast<float>( first + corner );
-                    vertex._arrPosition[1] = static_cast<float>( corner / 2u );
+                    const uint32 cornerRow = corner / 2u;
+                    vertex._arrPosition[1] = static_cast<float>( cornerRow );
                     vertex._arrNormal[2]   = 1.0f;
                     vertex._arrColor[3]    = 1.0f;
                     MeshSkinVertex& skin   = listSkin[first + corner];

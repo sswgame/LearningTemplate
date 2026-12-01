@@ -12,7 +12,7 @@ namespace sw
 #include "Engine/Renderer/Lighting/LTCTableData.generated.inl"
             };
         };
-        static_assert( sizeof( LTCTableInternal::kArrValue ) / sizeof( float32 ) == LTCTable::kFloat4Count * 4u,
+        static_assert( sizeof( LTCTableInternal::kArrValue ) / sizeof( float32 ) == static_cast<size_t>( LTCTable::kFloat4Count ) * 4u,
                        "LTCTableData.generated.inl 의 값 수가 표 크기와 다르다 — py -3 -m Scripts make-ltc-table 로 다시 짓는다" );
     } // namespace
 

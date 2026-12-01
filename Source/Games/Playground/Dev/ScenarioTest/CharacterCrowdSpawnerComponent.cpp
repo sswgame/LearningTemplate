@@ -106,7 +106,8 @@ namespace sw
                 continue;
             // 칸 가운데에 발을 바닥 조금 위로 세운다 — 처음부터 겹치지 않게.
             const float32 offsetX = -_halfExtent + spacing * ( static_cast<float32>( index % columns ) + 0.5f );
-            const float32 offsetZ = -_halfExtent + spacing * ( static_cast<float32>( index / columns ) + 0.5f );
+            const uint32  gridRow = index / columns;
+            const float32 offsetZ = -_halfExtent + spacing * ( static_cast<float32>( gridRow ) + 0.5f );
             pCharacter->setLocalPosition( float3{ center._x + offsetX, center._y + CharacterCrowdSpawnerInternal::kFootClearance, center._z + offsetZ } );
             const float32 distance = MathUtil::sqrt( offsetX * offsetX + offsetZ * offsetZ );
             const float32 scale    = distance > 0.0f ? _walkSpeed / distance : 0.0f;

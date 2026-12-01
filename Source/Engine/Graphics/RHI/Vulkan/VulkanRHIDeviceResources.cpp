@@ -84,7 +84,7 @@ namespace sw
                 constexpr uint32 usage = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT |
                                          VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
                 // 구조 버퍼는 GPU 가 읽고 쓴다(인스턴스 · 컬링 · 라이트 그리드). 기기 로컬이고, 갱신은 늘 스테이징 복사다(`updateBufferRegions`). 곱은 32비트에 담긴다(앞단이 봤다).
-                return uploadInitialContent( createVulkanBuffer( desc._elementSize * desc._elementCount, usage, 0, VulkanBufferMemory::DeviceLocal, "StructuredBuffer" ), desc );
+                return uploadInitialContent( createVulkanBuffer( static_cast<uint64>( desc._elementSize ) * desc._elementCount, usage, 0, VulkanBufferMemory::DeviceLocal, "StructuredBuffer" ), desc );
             }
             case RHIBufferKind::Vertex:
             {
@@ -109,7 +109,7 @@ namespace sw
             }
             case RHIBufferKind::Readback:
                 // 읽기 버퍼는 CPU 가 맵해 읽는다 — 호스트 보임이다.
-                return createVulkanBuffer( desc._elementSize * desc._elementCount, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::HostRead, "ReadbackBuffer" );
+                return createVulkanBuffer( static_cast<uint64>( desc._elementSize ) * desc._elementCount, VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::HostRead, "ReadbackBuffer" );
         }
         return nullptr;
     }

@@ -466,7 +466,7 @@ namespace sw
             }
             case UserSettingKind::Int:
             {
-                (void)_pSettings->setPendingIntValue( binding._sourceField, static_cast<int32>( MathUtil::round( value.toNumber() ) ) );
+                (void)_pSettings->setPendingIntValue( binding._sourceField, MathUtil::roundToInt<int32>( value.toNumber() ) );
                 break;
             }
             case UserSettingKind::Float:

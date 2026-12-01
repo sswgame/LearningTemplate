@@ -232,7 +232,7 @@ namespace sw
         ride._cycleTimeSeconds = MathUtil::max( Duration::fromSeconds( 1 ), Duration::fromSeconds( stats._lapTime ) + loadTimeSeconds );
         ride._capacity         = MathUtil::max( 1, capacity );
         // 시작 값은 가치만큼 받는다(게임이 바꾼다).
-        ride._price = static_cast<int32>( MathUtil::round( computeRideValue( ride ) ) );
+        ride._price = MathUtil::roundToInt<int32>( computeRideValue( ride ) );
         return ride;
     }
 

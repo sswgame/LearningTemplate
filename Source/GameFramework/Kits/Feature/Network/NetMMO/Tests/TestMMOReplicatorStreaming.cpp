@@ -413,7 +413,7 @@ namespace
                 SceneDocument::StreamingCell cell{};
                 cell._cell = StreamingCellCoord{ x, 0 };
                 SceneDocument::SceneObjectNode node{};
-                node._fileID = static_cast<uint64>( x + 1 );
+                node._fileID = static_cast<uint64>( x ) + 1;
                 sw::StringBuilder<sw::constant::buffer::kMax32> name;
                 name.appendFormat( "Crate%#", x );
                 node._name = sw::string( name.view() );
@@ -493,7 +493,7 @@ namespace
             const MMOSceneClientWorld serverWorld( _serverScene ); // 파일 id → 오브젝트를 찾는 같은 규칙
             for ( int32 x = 0; x < kCellCount; ++x )
             {
-                const uint64 fileID      = static_cast<uint64>( x + 1 );
+                const uint64 fileID      = static_cast<uint64>( x ) + 1;
                 const uint32 netObjectID = kStaticBase + static_cast<uint32>( fileID );
                 if ( serverWorld.findStaticObject( fileID ) == 0 )
                 {

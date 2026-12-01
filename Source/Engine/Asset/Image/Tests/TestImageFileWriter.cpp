@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Hash/Hash.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -23,7 +24,7 @@ SW_TEST_CASE( ImageFileWriterTest, PNGRoundTripsThroughZlib )
 {
     constexpr uint32 kWidth  = 3;
     constexpr uint32 kHeight = 2;
-    vector<uint8>    rgbaBytes( kWidth * kHeight * 4u );
+    vector<uint8>    rgbaBytes( MathUtil::multiplySize( kWidth, kHeight, 4u ) );
     for ( size_t index = 0; index < rgbaBytes.size(); ++index )
         rgbaBytes[index] = static_cast<uint8>( index * 7u );
 
@@ -54,7 +55,7 @@ SW_TEST_CASE( ImageFileWriterTest, PNGRoundTripsThroughZlib )
     SW_EXPECT_EQUAL( offset, pngBytes.size() );
 
     ZlibCompressionCodec codec;
-    const size_t         rowBytes = kWidth * 4u;
+    const size_t         rowBytes = MathUtil::multiplySize( kWidth, 4u );
     vector<uint8>        rawBytes( ( rowBytes + 1 ) * kHeight );
     size_t               rawSize{ 0 };
     SW_REQUIRE_TRUE( codec.decompress( idatBytes.data(), idatBytes.size(), rawBytes.data(), rawBytes.size(), rawSize ) );

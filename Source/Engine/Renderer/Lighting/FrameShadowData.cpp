@@ -74,7 +74,7 @@ namespace sw
             }
 
             /** @brief 원소의 빛 종류입니다(`_directionType.w`). */
-            static uint32 getLightType( const GPULight& light ) { return static_cast<uint32>( MathUtil::round( light._directionType._w ) ); }
+            static uint32 getLightType( const GPULight& light ) { return MathUtil::roundToInt<uint32>( light._directionType._w ); }
 
             /** @brief 칸을 나눠 줄 차례 하나 — 우선순위와 빛 원소 번호입니다. */
             struct PriorityEntry

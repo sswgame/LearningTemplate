@@ -562,7 +562,7 @@ SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellSceneObjects )
 
     SceneDocument cooked{};
     SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( kFileName ), SerializeFormat::Binary ) );
-    SW_EXPECT_EQUAL( uint64{ Util::kCellCount * Util::kSceneObjectsPerCell }, cooked._maxCellFileID ); // 셀 셋 × 씬 오브젝트 둘 — 파일 id 1..6
+    SW_EXPECT_EQUAL( uint64{ Util::kCellCount } * Util::kSceneObjectsPerCell, cooked._maxCellFileID ); // 셀 셋 × 씬 오브젝트 둘 — 파일 id 1..6
 
     Scene scene{ "MaxID" };
     SW_REQUIRE_TRUE( scene.instantiate( cooked ) ); // 원점이 없다 — 셀을 읽지 않는다

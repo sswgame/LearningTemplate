@@ -172,7 +172,7 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
     std::memcpy( arrAad + 4, reservedBody.data(), NetPacketSealer::kSecureHeadSize );
     uint8 arrNonce[NetSecurityConstant::kAEADNonceSize]{};
     NetSessionKeys::makeNonce( client._keys._clientToServer._arrIv, kReserved, arrNonce );
-    reservedBody.resize( static_cast<size_t>( NetPacketSealer::kSecureHeadSize + 3 + NetSecurityConstant::kAEADTagSize ) );
+    reservedBody.resize( static_cast<size_t>( NetPacketSealer::kSecureHeadSize ) + 3 + NetSecurityConstant::kAEADTagSize );
     SW_REQUIRE_TRUE( client._sendAEAD->seal( arrNonce, arrAad, NetPacketSealer::kAadSize, arrPlain, 3, reservedBody.data() + NetPacketSealer::kSecureHeadSize ) );
     SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, reservedBody.data(), static_cast<int32>( reservedBody.size() ),
                                            listPlain ) == NetPacketSealer::OpenResult::Replayed );

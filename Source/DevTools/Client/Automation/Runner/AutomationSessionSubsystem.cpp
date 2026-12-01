@@ -376,7 +376,7 @@ namespace sw
             policy.setSkipLoadingScreenMinimum( true ); // 로딩 화면 최소 0.5 초는 사람에게 보이는 몫이다 — 시나리오 시작 시간의 15 % 였다(2026-11-17 측정)
             const AutomationScenario& scenario = _pRunner->getScenario();
             policy.setFixedFrameDelta( scenario.isRealTime() ? Duration::zero() : Duration::fromSeconds( scenario.getFixedDelta() ) ); // 시나리오 프레임 시간 — App 이 벽시계 대신 흘린다
-            policy.setRealTimeFrameRate( scenario.isRealTime() ? static_cast<int32>( MathUtil::round( 1.0f / scenario.getFixedDelta() ) ) : 0 );
+            policy.setRealTimeFrameRate( scenario.isRealTime() ? MathUtil::roundToInt<int32>( 1.0f / scenario.getFixedDelta() ) : 0 );
             engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
             // 둘째 단계부터는 게임을 처음부터 다시 세운다 — 새 게임 인스턴스가 기동 때처럼 첫 씬(`gv_firstScene` > 타이틀 > 시작 맵)을 열거나 벤치를 세운다.
             // 그래서 단계는 첫 단계와 같은 길로 선다(첫 씬을 선언하지 않은 단계도 체인에 든다). 재시작할 호스트가 없으면 앞 단계의 상태로 돌지 않고 멈춘다.

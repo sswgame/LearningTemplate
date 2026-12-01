@@ -604,7 +604,7 @@ SW_TEST_CASE( AppleLoginProviderTest, ClientSecretCarriesTheDocumentedClaims )
     SW_EXPECT_TRUE( claims->findText( "sub", subject ) && subject == "com.example.game" );
     SW_EXPECT_TRUE( claims->hasAudience( "https://appleid.apple.com" ) );
     SW_EXPECT_TRUE( claims->findInteger( "iat", issuedAt ) && issuedAt == kNow.toSeconds() );
-    SW_EXPECT_TRUE( claims->findInteger( "exp", expiresAt ) && expiresAt == kNow.toSeconds() + 24 * 3600 );
+    SW_EXPECT_TRUE( claims->findInteger( "exp", expiresAt ) && expiresAt == kNow.toSeconds() + constant::time::kSecondsPerDay );
 
     constexpr Duration kHour = Duration::fromSeconds( constant::time::kSecondsPerHour );
     SW_EXPECT_EQUAL( secret, rig._pProvider->makeClientSecret( kNow + 22 * kHour ) ); // 아직 23 시간 전이다

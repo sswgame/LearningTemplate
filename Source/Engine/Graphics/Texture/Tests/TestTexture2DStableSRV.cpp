@@ -7,6 +7,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/Image/DDSLoader.h"
@@ -134,7 +135,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, DeviceChangeRestoresCPUTexture )
     FakeBindlessFactory device;
     FakeBindlessFactory newDevice;
     Texture2D           texture;
-    texture.setCPUBytes( "cpu/restored", 2u, 2u, vector<uint8>( 2u * 2u * kRGBA8BytesPerPixel, 255u ) );
+    texture.setCPUBytes( "cpu/restored", 2u, 2u, vector<uint8>( MathUtil::multiplySize( 2u, 2u, kRGBA8BytesPerPixel ), 255u ) );
     SW_REQUIRE_TRUE( texture.initRHI( &device ) );
     SW_EXPECT_FALSE( texture.isRHIValid() ); // 아무도 빌리지 않았다
     SW_REQUIRE_TRUE( texture.loadFromCPUBytes( &device ) );

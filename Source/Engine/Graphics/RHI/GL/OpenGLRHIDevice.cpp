@@ -550,7 +550,7 @@ namespace sw
             glGetIntegerv( GL_MAX_TEXTURE_SIZE, &maxTextureSize );
             glGetIntegerv( GL_MAX_CUBE_MAP_TEXTURE_SIZE, &maxCubeTextureSize );
             glGetIntegerv( GL_MAX_ARRAY_TEXTURE_LAYERS, &maxArrayLayers );
-            constexpr GLint64 kUInt32Max               = static_cast<GLint64>( ~uint32{ 0 } );
+            constexpr GLint64 kUInt32Max               = static_cast<GLint64>( std::numeric_limits<uint32>::max() );
             _deviceLimits._maxConstantBufferBytes      = static_cast<uint32>( MathUtil::clamp( maxUniformBlockBytes, GLint64{ 0 }, kUInt32Max ) );
             _deviceLimits._maxStorageBufferBytes       = static_cast<uint32>( MathUtil::clamp( maxStorageBlockBytes, GLint64{ 0 }, kUInt32Max ) );
             _deviceLimits._maxComputeSharedMemoryBytes = static_cast<uint32>( MathUtil::max( maxComputeSharedBytes, 0 ) );

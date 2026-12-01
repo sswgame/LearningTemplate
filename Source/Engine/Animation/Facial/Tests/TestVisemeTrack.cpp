@@ -344,7 +344,7 @@ SW_TEST_CASE( LipSyncTest, AnalyzeNoiseBurstIsAPlosiveThenAFricative )
 {
     const LipSyncSettings settings = LipSyncTestUtil::makeSettings();
     vector<float32>       listSample;
-    LipSyncTestUtil::appendNoise( listSample, 0.6f, 533 * 4 );
+    LipSyncTestUtil::appendNoise( listSample, 0.6f, size_t{ 533 } * 4 );
     VisemeTrack track;
     VisemeTrack::analyze( listSample, LipSyncTestUtil::kSampleRate, settings, track );
     SW_REQUIRE_TRUE( track.getFrameCount() >= 3 );

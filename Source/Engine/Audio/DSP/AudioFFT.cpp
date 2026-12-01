@@ -81,7 +81,7 @@ namespace sw
             {
                 for ( uint32 offset = 0; offset < half; ++offset )
                 {
-                    const AudioComplex& twiddle = _listTwiddle[offset * twiddleStride];
+                    const AudioComplex& twiddle = _listTwiddle[static_cast<size_t>( offset ) * twiddleStride];
                     const float32       wReal   = twiddle._real;
                     const float32       wImag   = twiddle._imaginary * conjugate;
                     AudioComplex&       even    = pData[start + offset];

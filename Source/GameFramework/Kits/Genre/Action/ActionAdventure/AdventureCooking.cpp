@@ -97,7 +97,7 @@ namespace sw
             return AdventureCookResult::Ok;
         }
         outDish._itemID        = _rules._genericDish;
-        outDish._heartQuarters = static_cast<int32>( MathUtil::round( static_cast<float32>( heartQuarters ) * _rules._heartScale ) );
+        outDish._heartQuarters = MathUtil::roundToInt<int32>( static_cast<float32>( heartQuarters ) * _rules._heartScale );
         if ( effect.empty() )
             return AdventureCookResult::Ok;
         const AdventureCookEffectDef* pEffect = _effectCatalog.find( effect );

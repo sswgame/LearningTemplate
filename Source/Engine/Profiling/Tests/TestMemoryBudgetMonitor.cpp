@@ -22,7 +22,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, AppliesBudgetsFromJSON )
     profiler.setBudget( MemoryTag::Physics, 123 ); // 표에 없으니 지워진다
 
     SW_REQUIRE_TRUE( MemoryBudgetMonitor::applyBudgetJSON( R"({ "_mapBudget": { "Texture": { "_megabytes": 2 }, "UI": { "_megabytes": 0.5 } } })", profiler ).has_value() );
-    SW_EXPECT_EQUAL( uint64{ 2 * 1024 * 1024 }, profiler.getBudget( MemoryTag::Texture ) );
+    SW_EXPECT_EQUAL( uint64{ 2 } * 1024 * 1024, profiler.getBudget( MemoryTag::Texture ) );
     SW_EXPECT_EQUAL( uint64{ 512 * 1024 }, profiler.getBudget( MemoryTag::UI ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, profiler.getBudget( MemoryTag::Physics ) );
 }

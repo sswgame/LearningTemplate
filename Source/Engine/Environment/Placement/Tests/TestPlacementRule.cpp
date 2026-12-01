@@ -273,7 +273,7 @@ SW_TEST_CASE( PlacementRuleTest, ExclusionAreasStayEmptyAndKeepTheRest )
 SW_TEST_CASE( PlacementRuleTest, ScatterOnTwoDimensionalTiles )
 {
     // 8 × 4 타일(한 변 2): 왼쪽 반은 풀(0), 오른쪽 반은 모래(1), 가운데 한 줄은 벽.
-    vector<uint8> listTile( 8 * 4, 0u );
+    vector<uint8> listTile( size_t{ 8 } * 4, 0u );
     for ( uint32 tileY = 0; tileY < 4; ++tileY )
     {
         for ( uint32 tileX = 4; tileX < 8; ++tileX )

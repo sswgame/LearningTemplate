@@ -27,7 +27,7 @@ namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll }; // 2023-11-14 22:13:20 UTC, 화요일
     constexpr Duration         kMinute = Duration::fromSeconds( 60 );
-    constexpr Duration         kDay    = kMinute * ( 24 * 60 );
+    constexpr Duration         kDay    = Duration::fromSeconds( constant::time::kSecondsPerDay );
     constexpr UnixMilliseconds kDayStart{ ( kNow.count() / kDay.toMilliseconds() ) * kDay.toMilliseconds() }; // 달력 나눗셈은 정수 틱으로 한다
 
     struct RunSink

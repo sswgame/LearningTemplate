@@ -26,7 +26,7 @@ namespace sw
             /** @brief 양자화 단계의 마지막 번호입니다. 단계는 0 부터 이 번호까지입니다. */
             static uint32 computeQuantizeMaxIndex( float32 minValue, float32 maxValue, float32 step )
             {
-                return static_cast<uint32>( MathUtil::round( ( maxValue - minValue ) / step ) );
+                return MathUtil::roundToInt<uint32>( ( maxValue - minValue ) / step );
             }
 
             /**

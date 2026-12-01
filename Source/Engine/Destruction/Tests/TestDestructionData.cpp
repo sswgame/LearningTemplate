@@ -379,7 +379,7 @@ SW_TEST_CASE( FractureAssetTest, PieceVertexRangesDoNotWrap )
         piece._hullPointCount = 3;
         asset._listPiece.push_back( piece );
     }
-    asset._listVertex.resize( kLeafCount * 3 );
+    asset._listVertex.resize( static_cast<size_t>( kLeafCount ) * 3 );
     asset._listTriangleSlot.resize( kLeafCount );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() ); // 맞는 조각들
 

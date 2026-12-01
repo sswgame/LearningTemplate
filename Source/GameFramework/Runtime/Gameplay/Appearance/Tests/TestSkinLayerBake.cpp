@@ -88,7 +88,7 @@ SW_TEST_CASE( SkinLayerBakeTest, SmearPixelsEncodeOffsetAndDilution )
     smear.initialize( 8 );
     vector<uint8> listPixel;
     smear.makeTexturePixels( TextureLayerBakeConstants::kSmearOffsetRange, listPixel );
-    SW_REQUIRE_EQUAL( size_t( 8 * 8 * 4 ), listPixel.size() );
+    SW_REQUIRE_EQUAL( MathUtil::multiplySize( 8, 8, 4 ), listPixel.size() );
     SW_EXPECT_EQUAL( uint8( 128 ), listPixel[0] );
     SW_EXPECT_EQUAL( uint8( 128 ), listPixel[1] );
     SW_EXPECT_EQUAL( uint8( 0 ), listPixel[2] );
@@ -100,8 +100,8 @@ SW_TEST_CASE( SkinLayerBakeTest, SmearPixelsEncodeOffsetAndDilution )
     const float2  center   = float2{ 0.5f, 0.5f };
     const float2  offset   = smear.sampleOffset( center );
     const uint32  last     = 7u;
-    const uint32  cellX    = static_cast<uint32>( MathUtil::round( center._x * static_cast<float32>( last ) ) );
-    const uint32  cellY    = static_cast<uint32>( MathUtil::round( center._y * static_cast<float32>( last ) ) );
+    const uint32  cellX    = MathUtil::roundToInt<uint32>( center._x * static_cast<float32>( last ) );
+    const uint32  cellY    = MathUtil::roundToInt<uint32>( center._y * static_cast<float32>( last ) );
     const size_t  pixel    = ( static_cast<size_t>( cellY ) * 8 + cellX ) * 4;
     const float32 decodedV = ( static_cast<float32>( listPixel[pixel + 1] ) / 255.0f * 2.0f - 1.0f ) * TextureLayerBakeConstants::kSmearOffsetRange;
     SW_EXPECT_TRUE( listPixel[pixel + 1] > 128 );
@@ -113,5 +113,5 @@ SW_TEST_CASE( SkinLayerBakeTest, SmearPixelsEncodeOffsetAndDilution )
     far.initialize( 4 );
     far.drag( float2{ 0.5f, 0.5f }, float2{ 1.0f, 0.0f }, 1.0f, 50.0f, 0.0f );
     far.makeTexturePixels( TextureLayerBakeConstants::kSmearOffsetRange, listPixel );
-    SW_EXPECT_EQUAL( uint8( 255 ), listPixel[( 1 * 4 + 1 ) * 4] );
+    SW_EXPECT_EQUAL( uint8( 255 ), listPixel[size_t{ 1 * 4 + 1 } * 4] );
 }

@@ -75,7 +75,7 @@ namespace
 
         static void advance( GameObjectManager& manager, float32 seconds )
         {
-            const int32 stepCount = static_cast<int32>( MathUtil::round( seconds / kAsymmetricGameModeStep ) );
+            const int32 stepCount = MathUtil::roundToInt<int32>( seconds / kAsymmetricGameModeStep );
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 manager.update( kAsymmetricGameModeStep );

@@ -1036,7 +1036,7 @@ SW_TEST_CASE( OnlineServiceHostTest, SharedEndpointClientsEachHelloAndGetTheirOw
     for ( int32 index = 0; index < 2; ++index )
     {
         BitWriter body;
-        body.writeVarUint( static_cast<uint64>( 100 + index ) );
+        body.writeVarUint( 100u + static_cast<uint64>( index ) );
         (void)bots._arrClient[index].sendRequest( Internal::kRangeA + Internal::kLogin, body, NetRequestOptions{},
                                                   SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &arrRecord[index] ) );
     }

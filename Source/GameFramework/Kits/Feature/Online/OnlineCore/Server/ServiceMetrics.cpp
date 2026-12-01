@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/ServiceMetrics.h"
 
 #include "Core/Foundation/Constants.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Observability/MetricRegistry.h"
@@ -114,7 +115,7 @@ namespace sw
             return;
         if ( 0 <= resultIndex && resultIndex < _resultCount )
         {
-            MetricCounter* pCounter = _listRequestCounter[static_cast<size_t>( methodIndex * _resultCount + resultIndex )];
+            MetricCounter* pCounter = _listRequestCounter[MathUtil::multiplySize( methodIndex, _resultCount ) + static_cast<size_t>( resultIndex )];
             if ( pCounter != nullptr )
                 pCounter->add();
         }

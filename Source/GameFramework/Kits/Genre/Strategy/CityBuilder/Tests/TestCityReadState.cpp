@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
@@ -45,7 +46,7 @@ namespace
         int32                        _employed{ 1 };
         uint8                        _bRoadsDirty{ SW_FALSE };
 
-        static size_t toIndex( int32 x, int32 y ) { return static_cast<size_t>( y * kCitySize + x ); }
+        static size_t toIndex( int32 x, int32 y ) { return sw::MathUtil::multiplySize( y, kCitySize ) + static_cast<size_t>( x ); }
 
         explicit CityFixture( const sw::CityCatalog& catalog )
             : _pCatalog{ &catalog }

@@ -188,7 +188,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
         vector<std::pair<string, vector<uint8>>> listEntry;
         for ( const string& path : listPath )
         {
-            listEntry.emplace_back( path, vector<uint8>( 3 * kPackSectorAlignment, fill ) );
+            listEntry.emplace_back( path, vector<uint8>( size_t{ 3 } * kPackSectorAlignment, fill ) );
         }
         VectorUtil::sort( listEntry, []( const std::pair<string, vector<uint8>>& left, const std::pair<string, vector<uint8>>& right )
         { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );

@@ -166,7 +166,7 @@ namespace sw
             const uint32                        base          = pListParticle != nullptr ? static_cast<uint32>( _listUploadScratch.size() ) : Internal::kNoSharedBase;
             const uint32                        count         = pListParticle != nullptr ? static_cast<uint32>( pListParticle->size() ) : ( pGPUSource != nullptr ? pGPUSource->_particleCount : 0u );
             const Internal::DrawData            data          = Internal::makeDrawData( batch, pListParticle != nullptr ? base : 0u, count );
-            (void)Memory::copy( &_listDrawScratch[batchIndex * kDrawWords], &data, sizeof( data ) );
+            (void)Memory::copy( &_listDrawScratch[static_cast<size_t>( batchIndex ) * kDrawWords], &data, sizeof( data ) );
             _listBatchBase.push_back( base );
             if ( pListParticle != nullptr )
                 _listUploadScratch.insert( _listUploadScratch.end(), pListParticle->begin(), pListParticle->end() );

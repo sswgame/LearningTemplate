@@ -30,7 +30,7 @@ namespace sw
             static uint32 readWord( const uint8* pByte, uint32 byteOffset )
             {
                 uint32 word = 0;
-                Memory::copy( &word, pByte + byteOffset / kWordBytes * kWordBytes, sizeof( word ) );
+                Memory::copy( &word, pByte + static_cast<size_t>( byteOffset / kWordBytes ) * kWordBytes, sizeof( word ) );
                 return word;
             }
 

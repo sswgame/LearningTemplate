@@ -418,7 +418,7 @@ namespace sw::editor
                 const uint32 target     = MathUtil::max( fractureSettings._pieceCount, 1u );
                 uint32       nearTarget = 0;
                 if ( fractureSettings._pattern == FracturePattern::Clustered )
-                    nearTarget = static_cast<uint32>( MathUtil::round( static_cast<float32>( target ) * MathUtil::saturate( fractureSettings._clusterFraction ) ) );
+                    nearTarget = MathUtil::roundToInt<uint32>( static_cast<float32>( target ) * MathUtil::saturate( fractureSettings._clusterFraction ) );
                 uint32 attempt = 0;
                 while ( static_cast<uint32>( outListSite.size() ) < nearTarget && attempt < nearTarget * FractureSiteUtil::kAttemptFactor )
                 {

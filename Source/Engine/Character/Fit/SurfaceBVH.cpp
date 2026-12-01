@@ -76,9 +76,9 @@ namespace sw
             const uint32   triangleCount = static_cast<uint32>( surface._listIndex.size() / 3 );
             for ( uint32 triangle = 0; triangle < triangleCount; ++triangle )
             {
-                const float3& a = surface._listPosition[surface._listIndex[triangle * 3]];
-                const float3& b = surface._listPosition[surface._listIndex[triangle * 3 + 1]];
-                const float3& c = surface._listPosition[surface._listIndex[triangle * 3 + 2]];
+                const float3& a = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3]];
+                const float3& b = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3 + 1]];
+                const float3& c = surface._listPosition[surface._listIndex[static_cast<size_t>( triangle ) * 3 + 2]];
                 AABB          bounds;
                 bounds._min                 = float3::min( float3::min( a, b ), c ) - padding;
                 bounds._max                 = float3::max( float3::max( a, b ), c ) + padding;

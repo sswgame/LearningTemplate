@@ -271,8 +271,8 @@ namespace sw
                 }
                 for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
                 {
-                    const bool bCovered = listVertexCovered[geometry._listIndex[triangle * 3]] == SW_TRUE && listVertexCovered[geometry._listIndex[triangle * 3 + 1]] == SW_TRUE &&
-                                          listVertexCovered[geometry._listIndex[triangle * 3 + 2]] == SW_TRUE;
+                    const bool bCovered = listVertexCovered[geometry._listIndex[static_cast<size_t>( triangle ) * 3]] == SW_TRUE && listVertexCovered[geometry._listIndex[static_cast<size_t>( triangle ) * 3 + 1]] == SW_TRUE &&
+                                          listVertexCovered[geometry._listIndex[static_cast<size_t>( triangle ) * 3 + 2]] == SW_TRUE;
                     if ( bCovered )
                         inner._listCovered[triangle] = SW_TRUE;
                 }

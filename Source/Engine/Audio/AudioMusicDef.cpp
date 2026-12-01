@@ -119,7 +119,7 @@ namespace sw
     {
         const float64 frames = computeFramesPerBeat( segmentIndex ) * static_cast<float64>( getBeatsPerBar( segmentIndex ) ) *
                                static_cast<float64>( _listSegment[segmentIndex]._bars );
-        return static_cast<uint64>( MathUtil::round( frames ) );
+        return MathUtil::roundToInt<uint64>( frames );
     }
 
     /** @brief 오디오 음악 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */

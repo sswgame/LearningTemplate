@@ -255,8 +255,8 @@ namespace sw
                         if ( event.readMember( "ts", Requirement::Required, begin ) == false || event.readMember( "dur", Requirement::Required, duration ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a complete event needs numeric ts and dur", to_string( index ) } );
                         ProfilerTimelineEvent loaded;
-                        loaded._beginNanos = static_cast<uint64>( MathUtil::round( begin * constant::time::kNanosecondsPerMicrosecond ) );
-                        loaded._endNanos   = loaded._beginNanos + static_cast<uint64>( MathUtil::round( duration * constant::time::kNanosecondsPerMicrosecond ) );
+                        loaded._beginNanos = MathUtil::roundToInt<uint64>( begin * constant::time::kNanosecondsPerMicrosecond );
+                        loaded._endNanos   = loaded._beginNanos + MathUtil::roundToInt<uint64>( duration * constant::time::kNanosecondsPerMicrosecond );
                         loaded._slot       = findSlot( inoutTrace, event.get( "name" ).asString() );
                         inoutTrace._listThread[inoutState.findThread( inoutTrace, pid, tid )]._listEvent.push_back( loaded );
                         ++eventCount;
@@ -274,7 +274,7 @@ namespace sw
                         float64 frameBegin = 0.0;
                         if ( event.readMember( "ts", Requirement::Required, frameBegin ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a frame marker needs a numeric ts", to_string( index ) } );
-                        inoutTrace._listFrameBegin.push_back( static_cast<uint64>( MathUtil::round( frameBegin * constant::time::kNanosecondsPerMicrosecond ) ) );
+                        inoutTrace._listFrameBegin.push_back( MathUtil::roundToInt<uint64>( frameBegin * constant::time::kNanosecondsPerMicrosecond ) );
                     }
                 }
                 if ( eventCount == 0 )
@@ -310,7 +310,7 @@ namespace sw
             static uint64 shiftMicroseconds( float64 micro, int64 shiftNanos )
             {
                 const float64 nanos = micro * constant::time::kNanosecondsPerMicrosecond + static_cast<float64>( shiftNanos );
-                return nanos <= 0.0 ? 0 : static_cast<uint64>( MathUtil::round( nanos ) );
+                return nanos <= 0.0 ? 0 : MathUtil::roundToInt<uint64>( nanos );
             }
 
             /** @brief 합칠 파일 하나를 읽습니다 — 이벤트 배열, 시계 머리말, 표시 이름, 원래 pid. 틀리면 그 이유입니다(대상은 파서의 오류 글). */

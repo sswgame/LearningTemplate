@@ -101,8 +101,8 @@ namespace sw
                 }
                 for ( int32 index = 0; index < kGroupCount; ++index )
                 {
-                    outArrByte[index * 2]     = static_cast<uint8>( arrGroup[index] >> 8 );
-                    outArrByte[index * 2 + 1] = static_cast<uint8>( arrGroup[index] & 0xFFu );
+                    outArrByte[static_cast<size_t>( index ) * 2]     = static_cast<uint8>( arrGroup[index] >> 8 );
+                    outArrByte[static_cast<size_t>( index ) * 2 + 1] = static_cast<uint8>( arrGroup[index] & 0xFFu );
                 }
                 return true;
             }

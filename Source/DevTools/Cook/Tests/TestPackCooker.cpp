@@ -202,7 +202,7 @@ SW_TEST_CASE( PackCookerTest, StagedFilesOnlyDropOtherBackendShaders )
 SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
 {
     PackSplitConfig split;
-    split._maxPackBytes = 64 * 1024;
+    split._maxPackBytes = uint64{ 64 } * 1024;
     PackChunkRule& rule = split._listChunkRule.emplace_back();
     rule._name          = "music";
     rule._listPattern.push_back( "audio/music/**" );

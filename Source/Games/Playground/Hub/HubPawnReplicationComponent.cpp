@@ -222,7 +222,7 @@ namespace sw
         CharacterControllerComponent* pController = pLocal != nullptr ? pLocal->getComponent<CharacterControllerComponent>() : nullptr;
         if ( pController != nullptr )
             _localBodySuspension = pController->suspend();
-        SW_LOG_INFO_ID( "Hub.PawnReplicationStarted", "[Hub] a server-authoritative pawn stands for each connected account (%# Hz)", static_cast<int32>( MathUtil::round( 1.0f / getTickDeltaTime() ) ) );
+        SW_LOG_INFO_ID( "Hub.PawnReplicationStarted", "[Hub] a server-authoritative pawn stands for each connected account (%# Hz)", MathUtil::roundToInt<int32>( 1.0f / getTickDeltaTime() ) );
     }
 
     void HubPawnReplicationComponent::stopRole( GameObjectManager& manager )
@@ -537,7 +537,7 @@ namespace sw
         _predictedPawn.resetPrediction();
         _previousPosition = AbsolutePosition{ manager.getWorldOrigin().toAbsolute( pController->getMotionState()._position ) };
         _localAvatarID    = avatarID; // 입력 틱은 이어 센다 — 줄이면 서버의 입력 창이 낡은 틱으로 본다
-        SW_LOG_INFO_ID( "Hub.PawnPredicted", "[Hub] this client predicts the pawn of avatar %# (%# Hz)", avatarID, static_cast<int32>( MathUtil::round( 1.0f / getTickDeltaTime() ) ) );
+        SW_LOG_INFO_ID( "Hub.PawnPredicted", "[Hub] this client predicts the pawn of avatar %# (%# Hz)", avatarID, MathUtil::roundToInt<int32>( 1.0f / getTickDeltaTime() ) );
         return true;
     }
 

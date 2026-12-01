@@ -21,7 +21,7 @@ namespace sw
             [[nodiscard]] static bool convertPercent( const UIBindingValue& in, UIBindingValue& outValue )
             {
                 utf8 arrBuffer[constant::buffer::kMax64];
-                StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), static_cast<int64>( MathUtil::round( in.toNumber() * kPercentScale ) ) );
+                StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), MathUtil::roundToInt<int64>( in.toNumber() * kPercentScale ) );
                 fixed_string<constant::buffer::kMax64> text;
                 formatstring( text.data(), text.capacity(), "%#%%", static_cast<const utf8*>( arrBuffer ) );
                 outValue = UIBindingValue::makeText( text );

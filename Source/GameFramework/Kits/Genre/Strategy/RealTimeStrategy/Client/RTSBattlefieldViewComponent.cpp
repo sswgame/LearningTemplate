@@ -261,7 +261,7 @@ namespace sw
     void RTSBattlefieldViewComponent::prepareUnitLooks( Material* pMaterial )
     {
         using Internal = RTSBattlefieldViewComponentInternal;
-        _listUnitLook.assign( static_cast<size_t>( Internal::kUnitLookCategory * 2 ), nullptr );
+        _listUnitLook.assign( static_cast<size_t>( Internal::kUnitLookCategory ) * 2, nullptr );
         const SRGBColor arrCategoryColor[Internal::kUnitLookCategory] = { _playerZeroColor, _playerOneColor, _neutralColor, _mineralColor, _gasColor };
         for ( int32 category = 0; category < Internal::kUnitLookCategory; ++category )
         {

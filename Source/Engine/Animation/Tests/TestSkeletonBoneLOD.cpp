@@ -80,7 +80,8 @@ namespace
             for ( size_t index = 0; index < listVertex.size(); ++index )
             {
                 listVertex[index]._arrPosition[0] = static_cast<float>( index % 3u );
-                listVertex[index]._arrPosition[1] = static_cast<float>( index / 3u );
+                const size_t triangle             = index / 3u;
+                listVertex[index]._arrPosition[1] = static_cast<float>( triangle );
                 listVertex[index]._arrNormal[2]   = 1.0f;
             }
             vector<uint32>   listIndex{ 0, 1, 2, 3, 4, 5 };

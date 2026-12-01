@@ -471,7 +471,7 @@ namespace sw
         {
             if ( channel < 0.0f )
                 continue;
-            const uint32 uploaded = _state._lightBuffer.findUploadedLightIndex( static_cast<uint32>( MathUtil::round( channel ) ) );
+            const uint32 uploaded = _state._lightBuffer.findUploadedLightIndex( MathUtil::roundToInt<uint32>( channel ) );
             channel               = uploaded == constant::invalid_index::kUint32 ? -1.0f : static_cast<float32>( uploaded );
         }
         context._passValues.setFloat4( names.get( PassConstant::ContactShadowLights ), float4{ arrChannel[0], arrChannel[1], arrChannel[2], arrChannel[3] } );

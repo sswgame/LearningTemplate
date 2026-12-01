@@ -32,7 +32,11 @@ namespace
 {
     struct EmptyTestHasher
     {
-        size_t operator()( int32 val ) const noexcept { return static_cast<size_t>( static_cast<uint32>( val ) * 2654435761u ); }
+        size_t operator()( int32 val ) const noexcept
+        {
+            const uint32 hash = static_cast<uint32>( val ) * 2654435761u;
+            return hash;
+        }
     };
 
     struct EmptyTestEqual

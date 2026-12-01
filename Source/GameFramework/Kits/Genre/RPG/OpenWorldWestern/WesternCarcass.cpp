@@ -86,7 +86,7 @@ namespace sw
         const WesternAnimalDef* pAnimal = catalog.findAnimal( pelt._animalID );
         if ( pAnimal == nullptr )
             return 0;
-        return static_cast<int32>( MathUtil::round( pAnimal->_peltPrice * catalog.getGradeScale( pelt._stars ) * 100.0f ) );
+        return MathUtil::roundToInt<int32>( pAnimal->_peltPrice * catalog.getGradeScale( pelt._stars ) * 100.0f );
     }
 
     int32 WesternCarcass::computeCarcassPrice( const WesternCatalog& catalog, const WesternCarcass& carcass )
@@ -97,6 +97,6 @@ namespace sw
         // 사체 값에는 고기 값도 들어 있어서 등급이 0이어도 1성 값을 준다. 가죽을 벗긴 사체는 절반이다.
         const int32   stars = MathUtil::max( 1, computeCarcassStars( catalog, carcass ) );
         const float32 scale = carcass._bSkinned != SW_FALSE ? 0.5f : 1.0f;
-        return static_cast<int32>( MathUtil::round( pAnimal->_carcassPrice * catalog.getGradeScale( stars ) * scale * 100.0f ) );
+        return MathUtil::roundToInt<int32>( pAnimal->_carcassPrice * catalog.getGradeScale( stars ) * scale * 100.0f );
     }
 } // namespace sw

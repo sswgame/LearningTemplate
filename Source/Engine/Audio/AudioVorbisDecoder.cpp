@@ -149,7 +149,7 @@ namespace sw
          */
         struct OGGOpenUtil
         {
-            static constexpr size_t kInitialArenaBytes = 256 * 1024;
+            static constexpr size_t kInitialArenaBytes = size_t{ 256 } * 1024;
             static constexpr size_t kMaxArenaBytes     = 64 * constant::memory::kBytesPerMegabyte;
 
             static stb_vorbis* openWithArena( const uint8* pBytes, size_t byteCount, vector<uint8>& inoutListArena )
