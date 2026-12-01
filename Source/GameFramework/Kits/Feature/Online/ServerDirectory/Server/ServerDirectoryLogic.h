@@ -151,9 +151,9 @@ namespace sw
          */
         [[nodiscard]] bool loadNow( UnixMilliseconds nowMs, const Deadline& deadline );
         /** @brief 끝난 공지(`sd_notice`)의 TTL 규칙입니다(커서 규칙, 끝이 없는 공지는 남긴다). */
-        static ServiceTTLRule makeAnnouncementTTLRule( int64 expireAfterMs );
+        static ServiceTTLRule makeAnnouncementTTLRule( Duration expireAfter );
         /** @brief 끝난 점검 창(`sd_maintenance`)의 TTL 규칙입니다(커서 규칙, 끝이 없는 점검은 남긴다). */
-        static ServiceTTLRule makeMaintenanceTTLRule( int64 expireAfterMs );
+        static ServiceTTLRule makeMaintenanceTTLRule( Duration expireAfter );
         /** @brief 서버 목록 읽기를 멈추고 기다리던 캐시 요청을 취소합니다. 맡긴 저장소 작업은 저장소의 `shutdown` 과 `pollCompletions` 가 회수하므로 이 객체는 그때까지 살아 있어야 합니다. */
         void shutdown();
 

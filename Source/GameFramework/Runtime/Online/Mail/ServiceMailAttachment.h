@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -44,11 +45,11 @@ namespace sw
     /** @brief 우편의 상한 값들입니다. */
     struct ServiceMailConstant
     {
-        static constexpr int32 kMaxAttachmentCount    = 8;
-        static constexpr int32 kMaxTitleSize          = 128;
-        static constexpr int32 kMaxBodySize           = 2048;
-        static constexpr int32 kMaxSenderNameSize     = 64;
-        static constexpr int32 kMaxIdempotencyKeySize = 64;                                                                           ///< `[0-9a-z_.-]`
-        static constexpr int64 kDefaultRetentionMs    = 30 * constant::time::kSecondsPerDay * constant::time::kMillisecondsPerSecond; ///< 기본 보관 30 일
+        static constexpr int32    kMaxAttachmentCount    = 8;
+        static constexpr int32    kMaxTitleSize          = 128;
+        static constexpr int32    kMaxBodySize           = 2048;
+        static constexpr int32    kMaxSenderNameSize     = 64;
+        static constexpr int32    kMaxIdempotencyKeySize = 64;                                                           ///< `[0-9a-z_.-]`
+        static constexpr Duration kDefaultRetention      = Duration::fromSeconds( 30 * constant::time::kSecondsPerDay ); ///< 기본 보관 30 일
     };
 } // namespace sw

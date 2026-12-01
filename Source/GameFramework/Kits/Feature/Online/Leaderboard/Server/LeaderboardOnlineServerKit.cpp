@@ -53,14 +53,14 @@ namespace sw
                     SW_LOG_WARNING_ID( "LeaderboardOnlineServerKit.LeaderboardKitNeitherCatalog", "Leaderboard kit: neither _catalog nor _listBoardID - no boards are registered" );
                 // 옛 점수 · 시즌 결과의 백필은 카탈로그 보드의 사본으로 줄 시각을 잰다. 인라인 보드(_listBoardID)는 초기화가 없어 지울 것이 없다
                 const vector<LeaderboardDef> listCatalogBoard = _pCatalog != nullptr ? _pCatalog->getBoards() : vector<LeaderboardDef>{};
-                ServiceTTLRule               scoreRule        = LeaderboardLogic::makeScoreTTLRule( kitConfig._pastScoreTTL.getExpireAfterMs() );
+                ServiceTTLRule               scoreRule        = LeaderboardLogic::makeScoreTTLRule( kitConfig._pastScoreTTL.getExpireAfter() );
                 scoreRule._pBackfillSource                    = LeaderboardLogic::makeScoreBackfillSource( listCatalogBoard );
                 scoreRule._backfillVersion                    = 0;
-                ServiceTTLRule resultRule                     = LeaderboardLogic::makeSeasonResultTTLRule( kitConfig._seasonResultTTL.getExpireAfterMs() );
+                ServiceTTLRule resultRule                     = LeaderboardLogic::makeSeasonResultTTLRule( kitConfig._seasonResultTTL.getExpireAfter() );
                 resultRule._pBackfillSource                   = LeaderboardLogic::makeSeasonResultBackfillSource( listCatalogBoard );
                 resultRule._backfillVersion                   = 0;
                 _service.setReadPolicy( kitConfig._maxAroundRadius, kitConfig._nameCacheTTLMs );
-                _service.setPastScoreRetentionMs( kitConfig._pastScoreTTL.getExpireAfterMs() ); // 탈퇴 정리가 지울 지난 기간 — TTL 규칙과 같은 값
+                _service.setPastScoreRetentionMs( kitConfig._pastScoreTTL.getExpireAfter().toMilliseconds() ); // 탈퇴 정리가 지울 지난 기간 — TTL 규칙과 같은 값
                 // 매칭 키트가 실력 모드의 통계를 읽는다. 접속한 계정의 통계만 메모리에 있다.
                 return registerServerService( context, entry, &_server )
                     .and_then( [&]

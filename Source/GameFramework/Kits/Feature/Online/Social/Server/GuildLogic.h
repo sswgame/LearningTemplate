@@ -223,9 +223,9 @@ namespace sw
         /** @brief 이름 규칙을 검사합니다. 1~24바이트이고, 올바른 UTF-8 이며, 제어 문자가 없고, 앞뒤 공백이 없어야 합니다. */
         static bool isValidName( string_view name );
         /** @brief 만료된 길드 초대의 TTL 규칙입니다(TTL 색인 규칙). 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다. */
-        static ServiceTTLRule makeInviteTTLRule( int64 expireAfterMs );
+        static ServiceTTLRule makeInviteTTLRule( Duration expireAfter );
         /** @brief 만료된 가입 신청의 TTL 규칙입니다(TTL 색인 규칙). 해산한 길드 · 다시 오지 않는 신청자의 신청이 남지 않게 한다. */
-        static ServiceTTLRule makeApplicationTTLRule( int64 expireAfterMs );
+        static ServiceTTLRule makeApplicationTTLRule( Duration expireAfter );
         /**
          * @brief 탈퇴한 계정의 길드 레코드를 지웁니다(친구 키트의 `IAfterDeleteAccount` 몫). 저장소 스레드에서 부릅니다.
          * @details 받은 초대와 그 만료 색인, 낸 신청(역색인 `social_account_application`), 멤버십이다. 멤버십은 맡긴 몫을 소각하고(돌려줄 계정이 없다) 그가 주거나 받은 허용을 지운다.

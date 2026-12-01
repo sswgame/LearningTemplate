@@ -48,8 +48,8 @@ namespace sw
                 if ( expected<void> result = registerServerService( context, entry, &_service ); result.has_value() == false )
                     return result;
                 const ServiceTTLConfig& campaignTTL = kitConfig._endedCampaignTTL;
-                return addTTLRule( context, entry, ServiceMailCampaign::makeCampaignTTLRule( campaignTTL.getExpireAfterMs() ), campaignTTL ).and_then( [&]
-                { return addTTLRule( context, entry, ServiceMailCampaign::makeClaimTTLRule( campaignTTL.getExpireAfterMs() ), campaignTTL ); } );
+                return addTTLRule( context, entry, ServiceMailCampaign::makeCampaignTTLRule( campaignTTL.getExpireAfter() ), campaignTTL ).and_then( [&]
+                { return addTTLRule( context, entry, ServiceMailCampaign::makeClaimTTLRule( campaignTTL.getExpireAfter() ), campaignTTL ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override

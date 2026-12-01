@@ -314,10 +314,10 @@ SW_TEST_CASE( ServerDirectoryTest, RegistrationWritesOnChangeAndHeartbeatOnly )
     registration.update( start + 400 );
     SW_EXPECT_EQUAL( kNowMs + 400, registration.getStatus()._heartbeat.count() );
 
-    registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriodMs - 1 );
+    registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriod - 1 );
     SW_EXPECT_EQUAL( kNowMs + 400, registration.getStatus()._heartbeat.count() );
-    registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriodMs );
-    SW_EXPECT_EQUAL( kNowMs + 400 + sw::ServerRegistration::kHeartbeatPeriodMs, registration.getStatus()._heartbeat.count() );
+    registration.update( start + 400 + sw::ServerRegistration::kHeartbeatPeriod );
+    SW_EXPECT_EQUAL( ( start + 400 + sw::ServerRegistration::kHeartbeatPeriod ).count(), registration.getStatus()._heartbeat.count() );
 
     // 캐시에 쓴 기록은 마지막 상태다(쓰기 답을 라우터가 먼저 비운 뒤 앞에서 직접 읽는다)
     rig.pollAll();
@@ -396,13 +396,13 @@ SW_TEST_CASE( ServerDirectoryTest, ReaderDropsExpiredServerAndCleansIndex )
     dead.update( now );
     rig.pollAll();
 
-    rig._clock.advance( sw::Duration::fromMilliseconds( sw::ServerRegistration::kRecordTTLMs ) );
-    alive.update( now + sw::ServerRegistration::kRecordTTLMs ); // 살아 있는 쪽만 하트비트를 썼다
+    rig._clock.advance( sw::ServerRegistration::kRecordTTL );
+    alive.update( now + sw::ServerRegistration::kRecordTTL ); // 살아 있는 쪽만 하트비트를 썼다
     rig.pollAll();
 
     sw::ServerDirectoryReader reader;
     reader.initialize( &rig._router, "game", kRefreshPeriod, kSeatReservation );
-    reader.update( now + sw::ServerRegistration::kRecordTTLMs );
+    reader.update( now + sw::ServerRegistration::kRecordTTL );
     rig.pollAll();
     SW_REQUIRE_EQUAL( size_t( 1 ), reader.getSnapshot().size() );
     SW_EXPECT_EQUAL( uint64( 1 ), reader.getSnapshot()[0]._descriptor._serverID );
@@ -475,7 +475,7 @@ SW_TEST_CASE( ServerDirectoryTest, SeatReservationsAreSharedConfirmedAndExpire )
 
     game.setLoad( 2 ); // 들어와 부하로 잡혔다
     game.update( now );
-    game.confirmSeats( 2, kSeatReservation.toMilliseconds() );
+    game.confirmSeats( 2, kSeatReservation );
     rig.pollAll();
     readerB.requestRefresh();
     readerB.update( now );

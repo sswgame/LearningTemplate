@@ -1287,12 +1287,12 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    ServiceTTLRule LoginStoreLogic::makeSessionTTLRule( int64 expireAfterMs )
+    ServiceTTLRule LoginStoreLogic::makeSessionTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = LoginStoreLogicInternal::getSessionTable();
         rule._ttlIndexTable   = LoginStoreLogicInternal::getSessionExpiryTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &LoginStoreLogicInternal::readSessionExpiryMs; // 지우기 전에 만료를 다시 본다 - 늘린 세션은 남긴다
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&LoginStoreLogicInternal::readSessionExpiryMs>();
         rule._backfillVersion = 0;

@@ -143,12 +143,12 @@ namespace sw
         return s_table;
     }
 
-    ServiceTTLRule TradeStoreLogic::makeTTLRule( int64 expireAfterMs )
+    ServiceTTLRule TradeStoreLogic::makeTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = getSessionTable();
         rule._ttlIndexTable   = getSessionExpiryTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &TradeStoreLogicInternal::readClosedTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&TradeStoreLogicInternal::readClosedTimeMs>(); // 열린 거래는 닫을 때 줄이 생긴다
         rule._backfillVersion = 0;
