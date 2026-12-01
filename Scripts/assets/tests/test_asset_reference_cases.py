@@ -2,7 +2,7 @@
 에셋 참조 칸 추출 공통 사례(`Source/Engine/Asset/Reference/Tests/AssetReferenceCases.json`) — 파이썬 `extract_references` 가 C++ `AssetReferenceFields::extract` 와
 같은 사례 파일에서 같은 참조(칸 · 줄 · 자리 · 길이 · 경로)를 내는지 본다(C++ 쪽은 `AssetReferenceFieldsTest.SharedCasesMatchThePythonTool`).
 
-실행: python -X utf8 Scripts/lint/tests/test_asset_reference_cases.py (CTest `Scripts.AssetReferenceCases`).
+실행: python -X utf8 Scripts/assets/tests/test_asset_reference_cases.py (CTest `Scripts.AssetReferenceCases`).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.paths import get_project_root  # noqa: E402
-from lint.asset_reference_scan import extract_references, load_config  # noqa: E402
+from assets.asset_reference_scan import extract_references, load_config  # noqa: E402
 
 CASES_PATH = Path("Source/Engine/Asset/Reference/Tests/AssetReferenceCases.json")
 

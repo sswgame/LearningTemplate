@@ -1,5 +1,5 @@
 """
-Scripts/lint/asset_refs.py
+Scripts/assets/asset_refs.py
 
 작업 트리의 에셋 참조를 보는 명령 — 칸 읽기 · 풀기는 `asset_reference_scan.py`, 린트 갈래는 `lint/rules/assets.py` 의 `references` 다.
 """
@@ -10,7 +10,7 @@ import argparse
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from lint.asset_reference_scan import find_working_tree_reference_problems
+from assets.asset_reference_scan import find_working_tree_reference_problems
 
 
 class AssetRefsCommand(Command):

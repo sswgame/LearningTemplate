@@ -1,5 +1,5 @@
 """
-Scripts/lint/asset_reference_scan.py
+Scripts/assets/asset_reference_scan.py
 
 에셋 참조 검사 — 경로 글로 적은 참조(CMake · 정체성이 없는 폴더 · 작업 사본처럼 글로 남는 것)가 끊어지면 커밋 전에 잡는다.
 GUID 로 적은 참조(`guid:<32자>`)는 색인을 짓는 쪽(`App --check-asset-refs` · 쿠킹)이 본다. 정체성(GUID · `.meta`)의 짝은 `asset_guid.py`(`asset-ids`)가 본다.
@@ -23,7 +23,7 @@ from typing import Callable, Iterable
 
 from common.config_file import require_config, require_value
 from common.git import list_tracked_files, run_git_bytes
-from lint.asset_guid import META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, iterate_imported_sources, load_rules, make_redirect_table_id
+from assets.asset_guid import META_EXTENSION, REDIRECT_FILE_NAME, ImportedFolder, iterate_imported_sources, load_rules, make_redirect_table_id
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = "Config/Dev/AssetReferenceFields.generated.json"   # 리플렉션 파서가 낸 경로 칸 표 — Scripts/generate/asset_reference_field_list.py 가 쓴다

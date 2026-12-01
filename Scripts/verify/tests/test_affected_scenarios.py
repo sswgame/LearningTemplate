@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.affected_scenarios import Reach, collect_references, find_asset_reach, find_source_reach, map_meta_identities, resolve_token, select_reached  # noqa: E402
-from lint.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
+from assets.asset_guid import ImportedFolder, make_meta_text  # noqa: E402
 
 IMPORTED = [ImportedFolder("models", "models_raw", (".glb",), (".mesh",), True)]
 GUID = "a45146ba951afbe1d718e7011b81f425"

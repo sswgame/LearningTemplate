@@ -1,7 +1,7 @@
 """
 Scripts/generate/dev_source_folders.py
 
-Config/Rules/Layers/DevFolders.json(개발 전용 소스 자리의 단일 출처)을 읽어 C++ 헤더(sw/config/DevSourceFolders.gen.h)를 생성합니다.
+Config/Rules/Build/DevFolders.json(개발 전용 소스 자리의 단일 출처)을 읽어 C++ 헤더(sw/config/DevSourceFolders.gen.h)를 생성합니다.
 개발 등록 매크로 · 테스트 전역 변수의 경로 검사(`Core/Foundation/DevSourcePath.h`)가 이 표를 읽는다. CMake(`ExcludedSources.cmake`)는 같은 JSON 의
 `_devFolderAllowed` 로 배포에서 `Dev/` 를 뺀다 — 자리를 두 곳에 적지 않는다.
 """
@@ -15,7 +15,7 @@ from common.config_file import require_config
 from common.paths import get_project_root
 
 TAG = "DevSourceFolders"
-CONFIG_RELATIVE = "Config/Rules/Layers/DevFolders.json"
+CONFIG_RELATIVE = "Config/Rules/Build/DevFolders.json"
 SECTIONS = ("_devFolderAllowed", "_devModuleRoots", "_editorFolderAllowed")
 SOURCE_PREFIX = "Source/"
 

@@ -96,7 +96,7 @@ TARGET_GUARD_PATH_TAIL = r"build[/\\][^/\\\s\"]+[/\\](?=" + GUARD_FOLDER_NAME + 
 #: 타깃 가드는 7 만여 장이라 처음 쓰는 데 9 분쯤 걸린다(층 가드 1 만 1 천 장은 47 초, 다음부터 4 초). 입력 표가 main 과 같으면 본 트리 것을 읽는다.
 #: shortcut: 이 트리에만 있는 새 헤더의 타깃 가드는 없다 — 새 헤더를 다른 타깃이 include 하는 위반은 통합 빌드가 본다.
 TARGET_RULE_BASE = "main"
-TARGET_RULE_PATHS = ("Config/Rules/Layers/TargetLayers.toml", ":(glob)Source/**/*.module.json")
+TARGET_RULE_PATHS = ("Config/Rules/Layers/TargetLayers.toml", "Config/Rules/Build/TargetFolders.json", ":(glob)Source/**/*.module.json")
 #: 워크트리 가드 폴더(트리마다 하나, 시스템 임시 폴더). 가드 파일 스탬프가 같으면 다시 쓰지 않아 두 번째 실행부터 바뀐 가드만 쓴다.
 #: 이름이 짧은 것은 가드 경로 260 자 한도(`write_guard_files`) 때문이다 — 본 트리 `build/<프리셋>/guards` 보다 길면 깊은 헤더에서 멈춘다.
 TREE_GUARD_FOLDER_NAME = "sw-guards"

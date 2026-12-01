@@ -1,5 +1,5 @@
 """
-Scripts/lint/asset_ids.py
+Scripts/assets/asset_ids.py
 
 에셋 정체성(GUID) 명령 — 판정 · 고치기는 `asset_guid.py`, 린트 갈래는 `lint/rules/assets.py` 의 `identity` 다.
 
@@ -14,7 +14,7 @@ import argparse
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from lint.asset_guid import CONTENT_FOLDER, collect_issues, fix_worktree, list_worktree_ids, load_rules, read_worktree_texts, redirect_identity
+from assets.asset_guid import CONTENT_FOLDER, collect_issues, fix_worktree, list_worktree_ids, load_rules, read_worktree_texts, redirect_identity
 
 
 class AssetIdsCommand(Command):

@@ -13,7 +13,7 @@ Scripts/lint/rules/folder_layout.py
 왜 린트인가. 폴더 자리는 형식이 말하지 못한다. 기준표 없이 "처음 쓰는 쪽" · 이름 낱말로 자리를 정해 RegistrationList(String 폴더) · StringUtil(Container) 같은
 어긋남이 쌓였다(FolderMoves 13 절, 2026-11-08 전수 조사). 1 · 2 · 3 은 경로만, 4 는 헤더 · .cpp 글을 본다.
 3 · 4 의 지금 위반은 기준선(`Config/Rules/Lint/FolderLayoutBaseline.json`, 파일 → 종류 → 수)에 두고 새 파일만 멈춘다. 줄면 `--ratchet`, 올리는 것은 통합의 `--accept` 뿐이다.
-`Dev/` 폴더 자리는 린트가 아니라 configure 가 막는다(`cmake/Modules/Build/ExcludedSources.cmake`, 표 `Config/Rules/Layers/DevFolders.json`) — 배포가 빼는 개발 폴더 목록과 한 표다.
+`Dev/` 폴더 자리는 린트가 아니라 configure 가 막는다(`cmake/Modules/Build/ExcludedSources.cmake`, 표 `Config/Rules/Build/DevFolders.json`) — 배포가 빼는 개발 폴더 목록과 한 표다.
 """
 
 from __future__ import annotations
