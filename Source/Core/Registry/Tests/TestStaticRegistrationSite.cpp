@@ -57,7 +57,7 @@ SW_TEST_CHILD_ROLE( StaticRegistrationTest, DuplicateRegistrarChild )
  */
 SW_TEST_CASE( StaticRegistrationTest, DuplicateStaticRegistrationIsALoadErrorWithBothSites, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const test::ChildRunResult child = test::runChildRole( "StaticRegistrationTest.DuplicateRegistrarChild", {}, 120.0f );
+    const test::ChildRunResult child = test::runChildRole( "StaticRegistrationTest.DuplicateRegistrarChild", {}, Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( *child._exitCode == 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "SW_REJECTED:" ), child.getOutputTail() );

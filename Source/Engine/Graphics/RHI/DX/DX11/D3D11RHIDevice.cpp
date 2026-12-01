@@ -109,9 +109,9 @@ namespace sw
         struct D3D11RHIDeviceInternal
         {
             /** @brief GPU 시계 읽기가 기다리는 상한입니다. 큐에 프레임 몇 개가 쌓여 있어도 넉넉하다. */
-            static constexpr uint32 kClockReadTimeoutMilliseconds = 500;
+            static constexpr Duration kClockReadTimeout = Duration::fromMilliseconds( 500 );
             /** @brief `waitIdle` 과 프레임 링 대기가 GPU 를 기다리는 상한입니다. 넘으면 오류를 남기고 이어간다(끝나지 않은 일이 있다는 뜻이라 조용히 넘기지 않는다). */
-            static constexpr uint32 kIdleWaitTimeoutMilliseconds = 10000;
+            static constexpr Duration kIdleWaitTimeout = Duration::fromSeconds( 10 );
         };
     } // namespace
 
@@ -884,9 +884,9 @@ namespace sw
         return hr != S_FALSE && bDone != FALSE;
     }
 
-    bool D3D11RHIDevice::waitForEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, uint32 timeoutMilliseconds )
+    bool D3D11RHIDevice::waitForEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, Duration timeout )
     {
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilliseconds ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
         while ( isEventQueryDone( context, pQuery, 0 ) == false )
         {
             if ( deadline.isExpired() )
@@ -931,7 +931,7 @@ namespace sw
         // 지금이다(관찰 지연만큼 이르다). 큐에 쌓인 프레임만큼 기다리므로 컨텍스트를 열 때 한 번만 부른다(`isGPUClockReadCheap` false).
         context->End( _clockQuery.Get() );
         context->Flush();
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( D3D11RHIDeviceInternal::kClockReadTimeoutMilliseconds ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeout );
         uint64         tick{ 0 };
         for ( HRESULT hr = context->GetData( _clockQuery.Get(), &tick, sizeof( tick ), 0 ); hr != S_OK; hr = context->GetData( _clockQuery.Get(), &tick, sizeof( tick ), 0 ) )
         {
@@ -1004,9 +1004,9 @@ namespace sw
         // GetData 는 즉시 컨텍스트 전용이다. Deferred Context 에서 End 한 쿼리도 여기서만 읽는다.
         // 이 묶음은 곧 다시 End 하므로 지금 읽지 못하면 영영 잃는다. 한 번만 묻고(DONOTFLUSH) 물러나면 GPU 가 몇 프레임 뒤처진 무거운
         // 그래프(디퍼드 15 패스)에서 프레임 뒤쪽 패스의 칸이 늘 준비 전이라 GPU 표에서 Tonemap · Present · Canvas 가 빠졌다. 그래서 묶음마다
-        // 상한(kClockReadTimeoutMilliseconds)까지 기다려 읽는다 — DX12 · Vulkan 이 묶음을 다시 쓰기 전에 펜스를 기다리는 것과 같은 자리다.
+        // 상한(kClockReadTimeout)까지 기다려 읽는다 — DX12 · Vulkan 이 묶음을 다시 쓰기 전에 펜스를 기다리는 것과 같은 자리다.
         // 프로파일러가 켜졌을 때만 오는 경로다(`_bTimestampEnabled`).
-        const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( D3D11RHIDeviceInternal::kClockReadTimeoutMilliseconds ) );
+        const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeout );
         auto           waitForQuery = [this, &context, &deadline]( ID3D11Query* pQuery, void* pData, uint32 byteSize ) -> bool
         {
             for ( HRESULT hr = context->GetData( pQuery, pData, byteSize, 0 ); hr != S_OK; hr = context->GetData( pQuery, pData, byteSize, 0 ) )
@@ -1168,9 +1168,9 @@ namespace sw
             // 기다리는 동안 다른 스레드의 즉시 컨텍스트 호출도 멈춘다 — 쿼리 뒤에 새 전송이 끼면 아래 `retireAll` 이 끝나지 않은 전송을 끝났다고 본다.
             context->End( _idleQuery.Get() );
             context->Flush();
-            bIdle = waitForEventQuery( context, _idleQuery.Get(), D3D11RHIDeviceInternal::kIdleWaitTimeoutMilliseconds );
+            bIdle = waitForEventQuery( context, _idleQuery.Get(), D3D11RHIDeviceInternal::kIdleWaitTimeout );
             if ( bIdle == false )
-                SW_LOG_ERROR_ID( "D3D11.WaitIdleGPUDidNot", "waitIdle: the GPU did not finish within %# ms", D3D11RHIDeviceInternal::kIdleWaitTimeoutMilliseconds );
+                SW_LOG_ERROR_ID( "D3D11.WaitIdleGPUDidNot", "waitIdle: the GPU did not finish within %# ms", D3D11RHIDeviceInternal::kIdleWaitTimeout.toMilliseconds() );
             _frameFenceRing.markAllCompleted(); // GPU 가 쉰다 — 낸 프레임이 모두 끝났다
             // 낸 전송도 모두 끝났다. 쿼리를 풀로 돌려주고 워터마크를 올린다(업로드 스테이징은 항목과 함께 놓인다).
             _transferQueue.retireAll( [this]( TransferFence& probe )
@@ -1188,9 +1188,9 @@ namespace sw
             // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 쿼리를 다시 쓴다.
             (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 busySerial )
             {
-                if ( waitForEventQuery( context, _arrFrameDoneQuery[slot].Get(), D3D11RHIDeviceInternal::kIdleWaitTimeoutMilliseconds ) == false )
+                if ( waitForEventQuery( context, _arrFrameDoneQuery[slot].Get(), D3D11RHIDeviceInternal::kIdleWaitTimeout ) == false )
                     SW_LOG_ERROR_ID( "D3D11.EndFrameGPUDidNot", "endFrame: the GPU did not finish frame %# within %# ms", busySerial,
-                                     D3D11RHIDeviceInternal::kIdleWaitTimeoutMilliseconds );
+                                     D3D11RHIDeviceInternal::kIdleWaitTimeout.toMilliseconds() );
                 return true; // 시한을 넘겨도 칸은 다시 쓴다(이전과 같다 — 쿼리는 다시 End 하면 새 구간이다)
             } );
             context->End( _arrFrameDoneQuery[_frameFenceRing.getRecordingSlot()].Get() );

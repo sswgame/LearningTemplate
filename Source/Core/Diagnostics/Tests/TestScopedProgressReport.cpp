@@ -17,6 +17,5 @@ SW_TEST_CASE( ScopedProgressReportTest, ShortScopeEndsWithoutWaitingForTheInterv
     {
         const ScopedProgressReport progress{ string( "test work" ) };
     }
-    const int64 elapsedNanos = ( MonotonicClock::now() - start ).toNanoseconds();
-    SW_EXPECT_TRUE( elapsedNanos < static_cast<int64>( ScopedProgressReport::kIntervalSeconds ) * constant::time::kNanosecondsPerSecond / 10 );
+    SW_EXPECT_TRUE( MonotonicClock::now() - start < ScopedProgressReport::kInterval / 10 );
 }

@@ -1119,19 +1119,19 @@ namespace sw
         {
             if ( helpOrSpin( spinState, true ) )
                 continue;
-            const int64 elapsed = reportWatch.getElapsed().toMilliseconds();
-            if ( elapsed >= static_cast<int64>( kStageWaitReportMs ) )
+            const Duration elapsed = reportWatch.getElapsed();
+            if ( elapsed >= kStageWaitReport )
             {
                 // 진행 알림이다(정보) — 판정이 아니다. 고정 벽시계로 오류를 내면 느린 구성 · 부하에서 제때 끝난 긴 일(Debug 의 메시 LOD 짓기)도 실패가 됐다. 멈춤 판정은
                 // 기계 배율을 읽는 행 감시(`AutomationHangWatchdog`, `gv_scenarioWallScale`) 하나다 — 언리얼도 대기가 아니라 `FThreadHeartBeat`(HangDuration 배율)가 판정한다.
-                SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, join.getPending(), kStageWaitReportMs,
+                SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, join.getPending(), kStageWaitReport.toMilliseconds(),
                                 _nodePool->describeFirstUnfinished( stage._pNode ) );
                 reportWatch = Stopwatch{};
                 continue;
             }
             // 대기자 칸(스테이지마다 하나)에 적지 않고 브로드캐스트로 잔다 — 진단 간격마다 깨어야 하고, 같은 스테이지를 둘이 기다릴 수 있다. 스테이지 완료는 늘 브로드캐스트를 보낸다.
             parkOnBroadcast( [&join]()
-            { return join.getPending() > 0; }, static_cast<uint32>( static_cast<int64>( kStageWaitReportMs ) - elapsed ), true );
+            { return join.getPending() > 0; }, static_cast<uint32>( ( kStageWaitReport - elapsed ).toMilliseconds() ), true );
         }
     }
 
@@ -1211,17 +1211,17 @@ namespace sw
         {
             if ( helpOrSpin( spinState, true ) )
                 continue;
-            const int64 elapsed = reportStopwatch.getElapsed().toMilliseconds();
-            if ( elapsed >= static_cast<int64>( kStageWaitReportMs ) )
+            const Duration elapsed = reportStopwatch.getElapsed();
+            if ( elapsed >= kStageWaitReport )
             {
                 SW_LOG_INFO_ID( "TaskSubsystem.StillWaitingTaskAfter", "%#: still waiting for %# task(s) after %# ms (first unfinished: '%#')", owner, _activeTaskCount.load( std::memory_order_acquire ),
-                                kStageWaitReportMs, describeUnfinishedTask() );
+                                kStageWaitReport.toMilliseconds(), describeUnfinishedTask() );
                 reportStopwatch = Stopwatch{};
                 continue;
             }
             // 대상이 전체라 대기자 하나를 적어 둘 곳이 없다. 브로드캐스트를 기다리며 잠든다(활성 수 0 · 메인 작업 · clear 가 알린다). 진단 주기에 맞춰 깬다.
             parkOnBroadcast( [this]()
-            { return _activeTaskCount.load( std::memory_order_seq_cst ) > 0; }, static_cast<uint32>( static_cast<int64>( kStageWaitReportMs ) - elapsed ), true );
+            { return _activeTaskCount.load( std::memory_order_seq_cst ) > 0; }, static_cast<uint32>( ( kStageWaitReport - elapsed ).toMilliseconds() ), true );
         }
     }
 

@@ -30,6 +30,9 @@ namespace
     /** @brief 테스트 파일 크기 — IOCP 가 한 번에 끝내지 못할 만큼 크지는 않지만 구간 테스트가 의미 있는 크기. */
     constexpr uint32 kFileBytes = 256 * 1024;
 
+    /** @brief 끝날 읽기를 기다리는 상한입니다. 넘으면 걸린 것으로 본다. */
+    constexpr sw::Duration kReadWaitLimit = sw::Duration::fromSeconds( 10 );
+
     /** @brief 위치 @p offset 의 바이트 값입니다(어느 구간을 읽었는지 내용으로 가린다). */
     uint8 expectedByteAt( uint64 offset )
     {
@@ -149,10 +152,10 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
         sw::AsyncReadHandle tail  = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange{ kFileBytes - 16, 16 }, sw::Priority::Low );
         sw::AsyncReadHandle empty = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange{ kFileBytes, 0 }, sw::Priority::Low );
 
-        SW_REQUIRE_TRUE( whole.waitFor( 10000 ) );
-        SW_REQUIRE_TRUE( range.waitFor( 10000 ) );
-        SW_REQUIRE_TRUE( tail.waitFor( 10000 ) );
-        SW_REQUIRE_TRUE( empty.waitFor( 10000 ) );
+        SW_REQUIRE_TRUE( whole.waitFor( kReadWaitLimit ) );
+        SW_REQUIRE_TRUE( range.waitFor( kReadWaitLimit ) );
+        SW_REQUIRE_TRUE( tail.waitFor( kReadWaitLimit ) );
+        SW_REQUIRE_TRUE( empty.waitFor( kReadWaitLimit ) );
 
         const utf8* pBackend = sw::AsyncFileIOSubsystem::getBackendName( io.getBackendKind() );
         SW_EXPECT_TRUE_MSG( whole.getStatus() == sw::AsyncIOStatus::Succeeded, pBackend );
@@ -210,11 +213,11 @@ SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
         // 파일보다 터무니없이 큰 구간은 버퍼를 잡기 전에 거절한다(잡으려 들면 메모리 부족으로 실패한다).
         sw::AsyncReadHandle hugeRange = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange{ 0, uint64{ 1 } << 40 }, sw::Priority::Normal );
 
-        SW_REQUIRE_TRUE( missingRead.waitFor( 10000 ) );
-        SW_REQUIRE_TRUE( crossingEnd.waitFor( 10000 ) );
-        SW_REQUIRE_TRUE( startPastEnd.waitFor( 10000 ) );
-        SW_REQUIRE_TRUE( emptyPath.waitFor( 10000 ) );
-        SW_REQUIRE_TRUE( hugeRange.waitFor( 10000 ) );
+        SW_REQUIRE_TRUE( missingRead.waitFor( kReadWaitLimit ) );
+        SW_REQUIRE_TRUE( crossingEnd.waitFor( kReadWaitLimit ) );
+        SW_REQUIRE_TRUE( startPastEnd.waitFor( kReadWaitLimit ) );
+        SW_REQUIRE_TRUE( emptyPath.waitFor( kReadWaitLimit ) );
+        SW_REQUIRE_TRUE( hugeRange.waitFor( kReadWaitLimit ) );
 
         SW_EXPECT_TRUE( missingRead.getStatus() == sw::AsyncIOStatus::FileNotFound );
         SW_EXPECT_TRUE( missingResult._status == sw::AsyncIOStatus::FileNotFound );
@@ -550,8 +553,8 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
         sw::AsyncReadHandle queued = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange{ 64, 64 }, sw::Priority::Low );
 
         // 문이 닫힌 동안은 둘 다 끝나지 않는다 — 시한이 지나 false 로 돌아온다.
-        SW_EXPECT_FALSE( held.waitFor( 30 ) );
-        SW_EXPECT_FALSE( queued.waitFor( 30 ) );
+        SW_EXPECT_FALSE( held.waitFor( sw::Duration::fromMilliseconds( 30 ) ) );
+        SW_EXPECT_FALSE( queued.waitFor( sw::Duration::fromMilliseconds( 30 ) ) );
 
         constexpr uint32       kWaiterCount = 3;
         sw::atomic<uint32>     heldWokenCount{ 0 };
@@ -561,12 +564,12 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
         {
             listWaiter.emplace_back( sw::ThreadTestAccess::getKey(), [&held, &heldWokenCount]()
             {
-                if ( held.waitFor( 10000 ) )
+                if ( held.waitFor( kReadWaitLimit ) )
                     heldWokenCount.fetch_add( 1 );
             } );
             listWaiter.emplace_back( sw::ThreadTestAccess::getKey(), [&queued, &queuedWokenCount]()
             {
-                if ( queued.waitFor( 10000 ) && queued.getStatus() == sw::AsyncIOStatus::Succeeded )
+                if ( queued.waitFor( kReadWaitLimit ) && queued.getStatus() == sw::AsyncIOStatus::Succeeded )
                     queuedWokenCount.fetch_add( 1 );
             } );
         }
@@ -580,11 +583,12 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
         SW_EXPECT_TRUE_MSG( heldWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE_MSG( queuedWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE( held.getStatus() == sw::AsyncIOStatus::Succeeded );
-        SW_EXPECT_TRUE( held.waitFor( 1 ) ); // 끝난 요청은 바로 돌아온다
+        SW_EXPECT_TRUE( held.waitFor( sw::Duration::zero() ) ); // 끝난 요청은 기다리지 않고 true 다
 
         // 큐에 들지 않은 요청(빈 경로)은 핸들이 나올 때 이미 끝났다 — 끝없이 기다려도 바로 돌아온다.
         sw::AsyncReadHandle detached = io.read( sw::DiskPath{}, sw::ByteRange{ 0, 16 }, sw::Priority::Normal );
-        SW_EXPECT_TRUE( detached.waitFor( 0 ) );
+        detached.wait();
+        SW_EXPECT_TRUE( detached.isDone() );
         SW_EXPECT_TRUE( detached.getStatus() == sw::AsyncIOStatus::FileNotFound );
         io.shutdown();
     }
@@ -626,7 +630,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
                         readResult = std::move( result );
                     } ) );
                     // 결과는 완료 콜백이 `Done` 앞에서 쓴다 — 대기가 true 면 읽어도 된다.
-                    const bool bOk = handle.waitFor( 10000 ) && readResult.isSucceeded() && readResult._offset == offset && matchesFileRange( readResult._bytes, offset );
+                    const bool bOk = handle.waitFor( kReadWaitLimit ) && readResult.isSucceeded() && readResult._offset == offset && matchesFileRange( readResult._bytes, offset );
                     if ( bOk )
                         okCount.fetch_add( 1 );
                 }
@@ -667,7 +671,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionRunsOnTaskWorkerWhenGivenATaskManager )
             bOnWorker.store( taskManager.isWorkerThread() && result.isSucceeded() );
             callbackCount.fetch_add( 1 );
         } ) );
-        SW_REQUIRE_TRUE( handle.waitFor( 10000 ) );
+        SW_REQUIRE_TRUE( handle.waitFor( kReadWaitLimit ) );
         SW_EXPECT_TRUE( bOnWorker.load() );
         SW_EXPECT_EQUAL( callbackCount.load(), 1u );
         io.shutdown();
@@ -703,7 +707,7 @@ SW_TEST_CASE( AsyncFileIOTest, TaskWorkerWaitingForItsReadDoesNotDeadlock )
               {
                 bCallback.store( result.isSucceeded() );
             } ) );
-            bWaited.store( handle.waitFor( 3000 ) );
+            bWaited.store( handle.waitFor( sw::Duration::fromSeconds( 3 ) ) );
             bSucceeded.store( bCallback.load() );
             bDone.store( true );
         } ) );

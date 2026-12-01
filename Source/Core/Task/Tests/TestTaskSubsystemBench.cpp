@@ -29,8 +29,8 @@ namespace sw
         constexpr uint32 kFanOutWidth = 256;
         /** @brief 팬아웃 회차 수입니다. */
         constexpr uint32 kFanOutRoundCount = 64;
-        /** @brief 팬아웃 · 중첩 대기 태스크 하나가 도는 시간(ns)입니다. 빈 본문이면 훔치기가 일보다 비싸 고르기의 차이가 묻힌다. */
-        constexpr int64 kLeafJobNanos = 1000;
+        /** @brief 팬아웃 · 중첩 대기 태스크 하나가 도는 시간입니다. 빈 본문이면 훔치기가 일보다 비싸 고르기의 차이가 묻힌다. */
+        constexpr Duration kLeafJob = Duration::fromMicroseconds( 1 );
         /** @brief 중첩 대기 바깥 태스크 수입니다. 바깥 하나가 안쪽 스테이지 하나를 만들고 기다린다. */
         constexpr uint32 kNestedOuterCount = 512;
         /** @brief 중첩 대기 바깥 하나가 기다리는 안쪽 태스크 수입니다. */
@@ -49,10 +49,10 @@ namespace sw
 
         struct TaskSubsystemBenchInternal
         {
-            static void spinNanoseconds( int64 nanos )
+            static void spin( Duration length )
             {
                 const MonotonicNanoseconds start = MonotonicClock::now();
-                while ( ( MonotonicClock::now() - start ).toNanoseconds() < nanos )
+                while ( MonotonicClock::now() - start < length )
                 {
                     sw::cpuPause();
                 }
@@ -96,7 +96,7 @@ namespace sw
                     {
                         TaskHandle leaf = manager.emplaceTask( "BenchFanOutLeaf", SW_DELEGATE_LAMBDA( TaskDelegate, [pManager, pCounter]()
                         {
-                            spinNanoseconds( kLeafJobNanos );
+                            spin( kLeafJob );
                             pCounter->record( *pManager );
                         } ) );
                         SW_EXPECT_TRUE( root.runBefore( leaf ) );
@@ -125,7 +125,7 @@ namespace sw
                         {
                             TaskHandle inner = pManager->emplaceTask( "BenchNestedInner", SW_DELEGATE_LAMBDA( TaskDelegate, [pManager, pCounter]()
                             {
-                                spinNanoseconds( kLeafJobNanos );
+                                spin( kLeafJob );
                                 pCounter->record( *pManager );
                             } ) );
                             innerStage.addTask( inner );

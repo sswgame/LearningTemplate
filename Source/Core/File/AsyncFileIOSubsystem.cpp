@@ -11,6 +11,7 @@
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -209,10 +210,15 @@ namespace sw
 
     void AsyncReadHandle::wait() const
     {
-        (void)waitFor( 0 );
+        (void)waitUntilDone( nullopt );
     }
 
-    bool AsyncReadHandle::waitFor( uint32 timeoutMs ) const
+    bool AsyncReadHandle::waitFor( Duration timeout ) const
+    {
+        return waitUntilDone( timeout );
+    }
+
+    bool AsyncReadHandle::waitUntilDone( optional<Duration> timeout ) const
     {
         if ( _pRequest == nullptr )
             return true;
@@ -222,13 +228,14 @@ namespace sw
         const Stopwatch stopwatch{};
         while ( isDone() == false )
         {
-            uint32 remainingMs{ 0 }; // 0 은 끝없이
-            if ( timeoutMs != 0 )
+            uint32 remainingMs{ 0 }; // OS 대기(`commitWait`)의 밀리초 칸. 0 은 끝없이
+            if ( timeout.has_value() )
             {
-                const int64 elapsedMs = stopwatch.getElapsed().toMilliseconds();
-                if ( elapsedMs >= static_cast<int64>( timeoutMs ) )
+                const Duration remaining = *timeout - stopwatch.getElapsed();
+                if ( remaining <= Duration::zero() )
                     return false;
-                remainingMs = static_cast<uint32>( static_cast<int64>( timeoutMs ) - elapsedMs );
+                // 1 ms 아래로 남은 것을 0(끝없이)으로 버리지 않게 1 이상으로, uint32 칸을 넘지 않게 자른다
+                remainingMs = static_cast<uint32>( MathUtil::clamp<int64>( remaining.toMilliseconds(), 1, std::numeric_limits<uint32>::max() ) );
             }
             // 태스크로 낸 전달이 아직 돌지 않았으면 여기서 집어 실행한다 — 그 전달을 돌릴 워커가 바로 이 스레드일 수 있다(`claimDelivery`).
             // 풀 워커만 집는다 — 교착은 워커가 모두 막힐 때만 생기고, 다른 스레드의 콜백은 태스크 워커에서 돈다는 약속을 지킨다.

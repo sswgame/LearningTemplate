@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Memory/Memory.h"
 
@@ -57,14 +58,17 @@ namespace sw
                 } );
             }
 
-            /** @brief 제한 시간까지 기다립니다. 완료됐으면 true 입니다. */
-            bool waitFor( uint32 timeoutMs ) const
+            /** @brief @p timeout 까지 기다립니다. 완료됐으면 true 입니다. 0 이면 기다리지 않고 지금 상태만 봅니다. 끝없는 대기는 `wait`. */
+            bool waitFor( Duration timeout ) const
             {
                 if ( _bReady.load( std::memory_order_acquire ) )
                     return true;
 
-                UniqueLock<mutex> lock{ _mutex };
-                return _cv.wait_for( lock, std::chrono::milliseconds( timeoutMs ), [this]() SW_REQUIRES_LOCK( _mutex )
+                // `AsyncReadHandle::waitFor` 와 같은 상한(uint32 밀리초) — 시계에 더할 때 넘치지 않게 자른다
+                constexpr Duration kMaxWait = Duration::fromMilliseconds( std::numeric_limits<uint32>::max() );
+                const Duration     clamped  = timeout < kMaxWait ? timeout : kMaxWait;
+                UniqueLock<mutex>  lock{ _mutex };
+                return _cv.wait_for( lock, std::chrono::nanoseconds( clamped.toNanoseconds() ), [this]() SW_REQUIRES_LOCK( _mutex )
                 {
                     return _bReady.load( std::memory_order_acquire );
                 } );
@@ -275,9 +279,10 @@ namespace sw
                 _pState->wait();
         }
 
-        bool waitFor( uint32 timeoutMs ) const
+        /** @brief @p timeout 까지 기다립니다. 끝났으면 true, 무효한 future 는 false 입니다. 0 이면 기다리지 않습니다. */
+        bool waitFor( Duration timeout ) const
         {
-            return _pState != nullptr && _pState->waitFor( timeoutMs );
+            return _pState != nullptr && _pState->waitFor( timeout );
         }
 
         template <typename F>
@@ -367,9 +372,10 @@ namespace sw
                 _pState->wait();
         }
 
-        bool waitFor( uint32 timeoutMs ) const
+        /** @brief @p timeout 까지 기다립니다. 끝났으면 true, 무효한 future 는 false 입니다. 0 이면 기다리지 않습니다. */
+        bool waitFor( Duration timeout ) const
         {
-            return _pState != nullptr && _pState->waitFor( timeoutMs );
+            return _pState != nullptr && _pState->waitFor( timeout );
         }
 
         template <typename F>

@@ -4,6 +4,7 @@
  * @details 씬 서브시스템 계약 옆에 둔다 — 기능 폴더(Physics · Audio)가 씬 매니저 헤더를 include 하지 않고 정책을 읽게.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 namespace sw
@@ -30,9 +31,9 @@ namespace sw
         bool             _bAudio{ false };                     ///< 오디오 엔진에 리스너 · 에미터를 넣을지(보통 끈다)
         bool             _bPlay{ false };                      ///< 만들 때 `beginPlay`, 내릴 때 `endPlay` 를 부를지(컴포넌트의 `onBeginPlay` 에 기대는 창)
         /**
-         * @brief 이 씬 물리의 고정 스텝(초)입니다. 0 이면 엔진 설정의 고정 스텝(`EngineConfig::_fixedDeltaTime`)을 쓴다 — 정책의 기본값이지 빠진 값의 대체가 아니다.
+         * @brief 이 씬 물리의 고정 스텝입니다. 0 이면 엔진 설정의 고정 스텝(`EngineConfig::_fixedDeltaTime`)을 쓴다 — 정책의 기본값이지 빠진 값의 대체가 아니다.
          * @details 래그돌 · 물리 에셋 창이 관절 한계를 촘촘한 스텝으로 보려고 쓴다(`ScenePhysicsSubsystem::setFixedStepOverride`). 음수는 오류다.
          */
-        float32 _fixedStepOverride{ 0.0f };
+        Duration _fixedStepOverride{};
     };
 } // namespace sw

@@ -144,7 +144,7 @@ namespace sw
         }
     }
 
-    string LoadBotMetrics::formatTable( int64 elapsedMs ) const
+    string LoadBotMetrics::formatTable( Duration elapsed ) const
     {
         using Internal = LoadBotMetricsInternal;
         vector<LoadBotActionSummary> listSummary;
@@ -168,6 +168,7 @@ namespace sw
             text += '\n';
         }
         const int64 completedCount = getTotalCompletedCount();
+        const int64 elapsedMs      = elapsed.toMilliseconds(); // 표의 글 칸
         const int64 perSecond      = elapsedMs > 0 ? completedCount * constant::time::kMillisecondsPerSecond / elapsedMs : 0;
         utf8        arrLine[constant::buffer::kMax512];
         formatstring( arrLine, constant::buffer::kMax512, "elapsed %# ms, %# actions (%#/s), errors %#, connections opened %# failed %# closed %#, matches %#\n",
@@ -203,7 +204,7 @@ namespace sw
         return text;
     }
 
-    expected<string> LoadBotMetrics::formatJSON( const LoadBotScenario& scenario, int64 elapsedMs ) const
+    expected<string> LoadBotMetrics::formatJSON( const LoadBotScenario& scenario, Duration elapsed ) const
     {
         vector<LoadBotActionSummary> listSummary;
         summarize( listSummary );
@@ -212,7 +213,7 @@ namespace sw
         root.set( "_scenario" ).setString( scenario._name );
         root.set( "_botCount" ).setInt( scenario._botCount );
         root.set( "_pacing" ).setString( scenario._pacing == LoadBotPacing::Open ? "open" : "closed" ); // 지연이 보내려던 시각 기준인지(열린 루프) 보고서만 보고 안다
-        root.set( "_elapsedMs" ).setInt( elapsedMs );
+        root.set( "_elapsedMs" ).setInt( elapsed.toMilliseconds() );
         const JSONValue listAction = root.set( "_listAction" );
         listAction.setArray();
         for ( const LoadBotActionSummary& summary : listSummary )

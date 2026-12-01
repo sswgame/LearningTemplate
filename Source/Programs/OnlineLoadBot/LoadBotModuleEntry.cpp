@@ -280,7 +280,7 @@ namespace sw
                     SystemMonotonicClock::sleep( kIdleSleep );
                 }
 
-                const int64 elapsedMs = runner.getElapsedMs();
+                const Duration elapsed = runner.getElapsed();
                 runner.shutdown(); // 봇이 멈춘 뒤 감사한다 — 날아가던 요청은 서버 쪽에서 끝난다
                 bool bLedgerFailed = false;
                 if ( bLocalServer )
@@ -294,11 +294,11 @@ namespace sw
                     bLedgerFailed = audit.has_value() == false || pStats == nullptr || audit->isBalanced() == false;
                 }
                 const LoadBotMetrics& metrics = runner.getMetrics();
-                logLines( LogLevel::Info, metrics.formatTable( elapsedMs ) );
+                logLines( LogLevel::Info, metrics.formatTable( elapsed ) );
                 bool bReportFailed = false;
                 if ( options._reportPath.empty() == false )
                 {
-                    const expected<string> report = metrics.formatJSON( runner.getScenario(), elapsedMs );
+                    const expected<string> report = metrics.formatJSON( runner.getScenario(), elapsed );
                     if ( report.has_value() == false )
                         SW_LOG_ERROR_ID( "OnlineLoadBot.ReportNotWritable", "OnlineLoadBot: report could not be written as JSON: %# (%#)", report.error().message(), report.error().detail() );
                     bReportFailed = report.has_value() == false || FileUtil::writeFile( options._reportPath, *report ).has_value() == false;

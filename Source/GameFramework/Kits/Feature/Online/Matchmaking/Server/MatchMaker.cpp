@@ -92,8 +92,9 @@ namespace sw
 
     int32 MatchMaker::computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds now ) const
     {
-        const int64 waitedSeconds = MathUtil::max<int64>( 0, ( now - ticket._enqueued ).toMilliseconds() ) / constant::time::kMillisecondsPerSecond;
-        const int64 window        = static_cast<int64>( _definition._baseRatingWindow ) + waitedSeconds * _definition._ratingWindowPerSecond;
+        const Duration waited       = now - ticket._enqueued;
+        const int64    wholeSeconds = waited > Duration::zero() ? static_cast<int64>( waited.toSeconds() ) : 0; // 창은 지난 온전한 초마다 넓힌다
+        const int64    window       = static_cast<int64>( _definition._baseRatingWindow ) + wholeSeconds * _definition._ratingWindowPerSecond;
         return static_cast<int32>( MathUtil::min<int64>( window, _definition._maxRatingWindow ) );
     }
 

@@ -1109,10 +1109,10 @@ namespace sw
     {
         // 렌더 워커 · 자원 생성 가드(ScopedOpenGLContext)는 프레임 끝 · 생성 끝에 놓는다. 한 번만 시도하면 그 짧은 사이에 진 쪽이 [Error] 를 남기고
         // 그 프레임의 GL 호출을 모두 잃는다 — 기다리는 쪽과 같은 시한으로 기다린다.
-        return acquireGraphicsContextBlocking( kContextAcquireTimeoutMs );
+        return acquireGraphicsContextBlocking( kContextAcquireTimeout );
     }
 
-    bool OpenGLRHIDevice::acquireGraphicsContextBlocking( uint32 timeoutMs )
+    bool OpenGLRHIDevice::acquireGraphicsContextBlocking( Duration timeout )
     {
         if ( _bInitialized == SW_FALSE || _platformContext == nullptr )
             return false;
@@ -1123,7 +1123,7 @@ namespace sw
 
         // 렌더 워커가 프레임 끝마다 놓는다. 조용히 다시 집는다. 시도마다 로그를 남기면 정상
         // 경합이 오류로 보인다(-gl -EnableEditor 의 ERROR_BUSY 가 그런 정상 경합이다).
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMs ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
         while ( deadline.isExpired() == false )
         {
             ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
@@ -1137,7 +1137,7 @@ namespace sw
         const uint64          sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
         const uint64          heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / 1000000ull : 0ull;
         const bool            bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != std::thread::id{};
-        SW_LOG_ERROR_ID( "OpenGL.GLContextNotAcquired", "GL context not acquired in %# ms - held by thread %# (%#) for %# ms; GL calls on this thread are dropped", timeoutMs,
+        SW_LOG_ERROR_ID( "OpenGL.GLContextNotAcquired", "GL context not acquired in %# ms - held by thread %# (%#) for %# ms; GL calls on this thread are dropped", timeout.toMilliseconds(),
                          static_cast<uint64>( std::hash<std::thread::id>{}( owner ) ), bRtOwner ? "render thread" : "not the render thread", heldMs );
         return false;
     }

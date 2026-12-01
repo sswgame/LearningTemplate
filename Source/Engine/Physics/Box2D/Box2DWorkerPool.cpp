@@ -18,7 +18,7 @@ namespace sw
              * @details Box2D 는 한 스텝 안에서 짧은 태스크를 여러 번 넣는다(충돌 → 솔버 → 바디 마무리). 그 사이마다 잠들고 깨면 깨우는 비용이
              *          태스크보다 크다. 스텝과 스텝 사이(프레임 길이)에는 이 시간 뒤 잠든다.
              */
-            static constexpr int64 kSpinNanoseconds = 50000;
+            static constexpr Duration kSpin = Duration::fromMicroseconds( 50 );
         };
     } // namespace
 } // namespace sw
@@ -159,7 +159,7 @@ namespace sw
             const uint32 seenWake = _wakeWord.load( std::memory_order_acquire );
             if ( tryRunOne( workerIndex ) )
                 continue;
-            const MonotonicNanoseconds spinEnd = MonotonicClock::now() + Duration::fromNanoseconds( Box2DWorkerPoolInternal::kSpinNanoseconds );
+            const MonotonicNanoseconds spinEnd = MonotonicClock::now() + Box2DWorkerPoolInternal::kSpin;
             bool                       bRan    = false;
             while ( MonotonicClock::now() < spinEnd && stopToken.isStopRequested() == false )
             {

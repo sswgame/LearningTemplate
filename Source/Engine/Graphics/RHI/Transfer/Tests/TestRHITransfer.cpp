@@ -353,7 +353,7 @@ SW_TEST_CASE( RHITransferTest, WaitWhilePendingStopsOnCompleteFailedAndTimeout )
     SW_EXPECT_EQUAL( 1, pollCount );
 
     SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( []()
-    { return AsyncLoadState::Pending; }, 0 ) == RHITransferWaitResult::TimedOut );
+    { return AsyncLoadState::Pending; }, Duration::zero() ) == RHITransferWaitResult::TimedOut );
 }
 
 /**
@@ -381,7 +381,7 @@ SW_TEST_CASE( RHITransferTest, SubmitWhileBusyRetriesBusyButNotRejected )
 
     RHITransferSubmit stuck{};
     SW_EXPECT_FALSE( RHITransferUtil::submitWhileBusy( []()
-    { return RHITransferSubmit::busy(); }, stuck, 0 ) );
+    { return RHITransferSubmit::busy(); }, stuck, Duration::zero() ) );
     SW_EXPECT_TRUE( stuck._result == RHISubmitResult::Busy ); // Rejected 로 바꿔 쓰지 않는다
 }
 
@@ -578,7 +578,7 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
             factory, RHITransferTicket{ 4, kFakeDeviceGeneration }
         };
         const RHITransferWaitResult result = RHITransferUtil::waitWhilePending( [&pending]()
-        { return pending.poll(); }, 0 );
+        { return pending.poll(); }, Duration::zero() );
         SW_EXPECT_TRUE( result == RHITransferWaitResult::TimedOut );
     }
     SW_EXPECT_EQUAL( 3u, factory._discardCount );

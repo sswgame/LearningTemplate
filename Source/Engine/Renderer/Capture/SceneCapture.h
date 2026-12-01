@@ -71,7 +71,7 @@ namespace sw
          * @brief @p scene 을 @p request 대로 다 그려진 장이 나올 때까지 그리고 그 장을 읽어 @p outResult 에 담습니다. 그리거나 읽지 못하면 false 입니다(이유는 로그에 남는다).
          * @details 씬의 월드 행렬은 부르는 쪽이 반영해 둔다(`GameObjectManager::flushSceneTransforms`) — 시점이 그 행렬로 정해져 있다.
          *          다 그려졌는지는 주 화면 캡처와 같은 판정이다(`CaptureReadiness` — 씬 쪽 남은 일, 하위 렌더러가 PSO 때문에 빠뜨린 배치). 장 수를 어림하지 않는다.
-         *          시한(`kReadyWaitSeconds`)을 넘기면 실패다.
+         *          시한(`kReadyWait`)을 넘기면 실패다.
          */
         [[nodiscard]] bool capture( Scene& scene, const SceneCaptureRequest& request, SceneCaptureResult& outResult );
 

@@ -49,9 +49,9 @@ namespace sw
         --s_forbidBlockingDepth;
     }
 
-    void RHITransferUtil::reportTimeout( uint32 timeoutMilliseconds )
+    void RHITransferUtil::reportTimeout( Duration timeout )
     {
-        SW_LOG_ERROR_ID( "RHI.TransferTimedOut", "The GPU transfer did not finish within %# ms.", timeoutMilliseconds );
+        SW_LOG_ERROR_ID( "RHI.TransferTimedOut", "The GPU transfer did not finish within %# ms.", timeout.toMilliseconds() );
     }
 
     void RHITransferUtil::backoff( uint32 iteration )
@@ -59,7 +59,7 @@ namespace sw
         if ( iteration < kYieldCountBeforeSleep )
             ThreadUtil::yield();
         else
-            ThreadUtil::sleep( Duration::fromMicroseconds( kSleepMicroseconds ) );
+            ThreadUtil::sleep( kSleep );
     }
 
     void RHITransferUtil::assertBlockingAllowed()

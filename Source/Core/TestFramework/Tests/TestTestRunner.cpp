@@ -161,15 +161,15 @@ SW_TEST_CHILD_ROLE( TestRunnerTest, SkipChildWithoutAReason )
  */
 SW_TEST_CASE( TestRunnerTest, SkippedCaseIsReportedApartFromPassAndFail, ._tags = "slow", ._timeoutSeconds = 240.0f )
 {
-    constexpr float32              kChildTimeoutSeconds = 120.0f;
-    const sw::test::ChildRunResult skipped              = sw::test::runChildRole( "TestRunnerTest.SkipChildSkipsWithAReason", {}, kChildTimeoutSeconds );
+    constexpr sw::Duration         kChildTimeout = sw::Duration::fromSeconds( 120 );
+    const sw::test::ChildRunResult skipped       = sw::test::runChildRole( "TestRunnerTest.SkipChildSkipsWithAReason", {}, kChildTimeout );
     SW_EXPECT_TRUE( skipped._exitCode.has_value() && *skipped._exitCode == 0 );
     SW_EXPECT_TRUE( skipped._output.find( "[  SKIPPED ] TestRunnerTest.SkipChildSkipsWithAReason" ) != string::npos );
     SW_EXPECT_TRUE( skipped._output.find( "the child has no such environment" ) != string::npos );
     SW_EXPECT_TRUE( skipped._output.find( "0 passed, 0 failed, 1 skipped" ) != string::npos );
     SW_EXPECT_TRUE( skipped._output.find( "made no assertion" ) == string::npos );
 
-    const sw::test::ChildRunResult noReason = sw::test::runChildRole( "TestRunnerTest.SkipChildWithoutAReason", {}, kChildTimeoutSeconds );
+    const sw::test::ChildRunResult noReason = sw::test::runChildRole( "TestRunnerTest.SkipChildWithoutAReason", {}, kChildTimeout );
     SW_EXPECT_TRUE( noReason._exitCode.has_value() && *noReason._exitCode != 0 );
     SW_EXPECT_TRUE( noReason._output.find( "SW_TEST_SKIP needs a reason" ) != string::npos );
 }
@@ -220,7 +220,7 @@ SW_TEST_CHILD_ROLE( TestRunnerTest, LateExpectLogChild )
  */
 SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.LateExpectLogChild", {}, 120.0f );
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.LateExpectLogChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_TRUE( *child._exitCode != 0 );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "note: SW_EXPECT_LOG( \"Test.LateDeclared\" ) comes after the log it expects" ), child.getOutputTail() );
@@ -233,7 +233,7 @@ SW_TEST_CASE( TestRunnerTest, LateExpectLogIsReportedAsOutOfOrder, ._tags = "slo
  */
 SW_TEST_CASE( TestRunnerTest, FailedRunEndsWithTheResultLineAndTheFailureKind, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.UndeclaredWarningChild", {}, 120.0f );
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "TestRunnerTest.UndeclaredWarningChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_TRUE( *child._exitCode != 0 );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "add SW_EXPECT_LOG( \"Test.UndeclaredOnPurpose\" )" ), child.getOutputTail() );

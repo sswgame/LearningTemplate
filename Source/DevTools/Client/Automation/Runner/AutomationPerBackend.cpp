@@ -121,7 +121,7 @@ namespace sw
                 if ( FileUtil::getFileStat( inoutChild._logPath, logStat ) == false || logStat._sizeBytes == inoutChild._observedLogBytes )
                     return;
                 inoutChild._observedLogBytes = logStat._sizeBytes;
-                inoutChild._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( AutomationTimeLimits::kProcessStallSeconds ) );
+                inoutChild._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
             }
 
             /** @brief 자식 종료 코드의 결과 이름입니다(보고 · 요약 줄). */
@@ -688,7 +688,7 @@ namespace sw
         {
             child._bPending         = false;
             child._killDeadline     = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( killSeconds ) );
-            child._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( AutomationTimeLimits::kProcessStallSeconds ) );
+            child._stallDeadline    = Deadline::after( SystemMonotonicClock::get(), AutomationTimeLimits::kProcessStall );
             child._observedLogBytes = 0;
             child._startedAtUnixMs  = WallClock::nowUnixMilliseconds().count();
             child._bLaunched        = child._process.launch( child._command, child._options );

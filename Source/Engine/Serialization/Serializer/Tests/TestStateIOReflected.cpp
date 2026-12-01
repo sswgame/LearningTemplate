@@ -238,7 +238,7 @@ SW_TEST_CHILD_ROLE( StateIOReflectedTest, HandleStateChild )
  */
 SW_TEST_CASE( StateIOReflectedTest, ObjectHandlesAreRefused, ._tags = "slow", ._timeoutSeconds = 180.0f )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "StateIOReflectedTest.HandleStateChild", {}, 120.0f );
+    const sw::test::ChildRunResult child = sw::test::runChildRole( "StateIOReflectedTest.HandleStateChild", {}, sw::Duration::fromSeconds( 120 ) );
     SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
     SW_EXPECT_FALSE_MSG( *child._exitCode == 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "StateIOReflectedTestHandle::_target" ), child.getOutputTail() );

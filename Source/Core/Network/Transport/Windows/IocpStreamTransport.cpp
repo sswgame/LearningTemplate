@@ -78,14 +78,14 @@ namespace sw
 
         struct IocpStreamTransportInternal
         {
-            static constexpr ULONG_PTR kSocketKey              = 1;
-            static constexpr ULONG_PTR kStopKey                = 2;
-            static constexpr ULONG_PTR kRetireKey              = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
-            static constexpr int32     kAcceptPostCount        = 16;
-            static constexpr int32     kCompletionBatch        = 64;
-            static constexpr int32     kLoopWaitMilli          = 100;
-            static constexpr int64     kPortFailureReportMilli = 5000;                        ///< 포트 실패 뒤 OS 가 걸린 작업을 놓기를 기다리며 경고하는 간격(끝날 때까지 기다린다)
-            static constexpr DWORD     kAcceptAddressBytes     = sizeof( sockaddr_in6 ) + 16; ///< AcceptEx 의 주소 칸 — 두 주소군 다 든다
+            static constexpr ULONG_PTR kSocketKey          = 1;
+            static constexpr ULONG_PTR kStopKey            = 2;
+            static constexpr ULONG_PTR kRetireKey          = 3; ///< 걸린 작업이 없는 연결을 닫았을 때 쓰는 키다. 바이트 수 필드에 슬롯 번호를 담는다.
+            static constexpr int32     kAcceptPostCount    = 16;
+            static constexpr int32     kCompletionBatch    = 64;
+            static constexpr int32     kLoopWaitMilli      = 100;
+            static constexpr Duration  kPortFailureReport  = Duration::fromSeconds( 5 );  ///< 포트 실패 뒤 OS 가 걸린 작업을 놓기를 기다리며 경고하는 간격(끝날 때까지 기다린다)
+            static constexpr DWORD     kAcceptAddressBytes = sizeof( sockaddr_in6 ) + 16; ///< AcceptEx 의 주소 칸 — 두 주소군 다 든다
 
             /** @brief 확장 함수(AcceptEx, ConnectEx)를 얻습니다. 함수 포인터 변수에 바로 받으므로 객체와 함수 포인터 사이의 캐스트가 없습니다. */
             template <typename TFunction>
@@ -778,7 +778,7 @@ namespace sw
             const SOCKET listenSocket = _listenSocket.exchange( INVALID_SOCKET, std::memory_order_acq_rel );
             if ( listenSocket != INVALID_SOCKET )
                 closesocket( listenSocket ); // 걸린 AcceptEx 가 취소된다
-            Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( Internal::kPortFailureReportMilli ) );
+            Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
             while ( _openCount.load() > 0 || _pendingAcceptCount.load() > 0 )
             {
                 for ( uint32 index = 0; _arrAcceptSlot != nullptr && index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
@@ -803,7 +803,7 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "IocpStreamTransport.CompletionPortFailureStillPending", "%# connection(s) and %# accept(s) still held by the OS after the completion port failed - waiting",
                                        _openCount.load(), _pendingAcceptCount.load() );
-                    reportDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( Internal::kPortFailureReportMilli ) );
+                    reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
                 }
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }

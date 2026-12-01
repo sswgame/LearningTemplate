@@ -23,9 +23,11 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/ByteRange.h"
 #include "Core/File/PlatformFileUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/Priority.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -160,8 +162,12 @@ namespace sw
 
         /** @brief 완료 콜백까지 끝날 때까지 기다립니다. */
         void wait() const;
-        /** @brief @p timeoutMs 까지 기다립니다. 끝났으면 true 입니다. */
-        bool waitFor( uint32 timeoutMs ) const;
+        /** @brief @p timeout 까지 기다립니다. 끝났으면 true 입니다. 0 이면 기다리지 않고 지금 상태만 봅니다. */
+        bool waitFor( Duration timeout ) const;
+
+    private:
+        /** @brief 끝날 때까지 기다립니다. @p timeout 이 없으면 끝없이 기다립니다. */
+        bool waitUntilDone( optional<Duration> timeout ) const;
 
     private:
         shared_ptr<AsyncReadRequest> _pRequest;

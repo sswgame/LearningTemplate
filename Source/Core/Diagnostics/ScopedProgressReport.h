@@ -23,14 +23,14 @@ namespace sw
 {
     /**
      * @class ScopedProgressReport
-     * @brief 범위가 사는 동안 `kIntervalSeconds` 마다 `ProgressReport.StillWorking` 한 줄(무엇 · 지난 초)을 남깁니다.
+     * @brief 범위가 사는 동안 `kInterval` 마다 `ProgressReport.StillWorking` 한 줄(무엇 · 지난 초)을 남깁니다.
      * @details 범위마다 스레드 하나를 띄우므로 느린 길(캐시 미스 컴파일 · 프로그램 링크)에만 씌운다. 간격 안에 끝나면 아무것도 찍지 않는다.
      */
     class SW_API ScopedProgressReport
     {
     public:
-        /** @brief 줄 간격(초)입니다 — 자동화 정지 시한(`AutomationTimeLimits::kProcessStallSeconds`)보다 짧아야 한다(그쪽 static_assert). */
-        static constexpr uint32 kIntervalSeconds = 30;
+        /** @brief 줄 간격입니다. 자동화 정지 시한(`AutomationTimeLimits::kProcessStall`)보다 짧아야 한다(그쪽 static_assert). */
+        static constexpr Duration kInterval = Duration::fromSeconds( 30 );
 
         /** @brief @p what(로그에 그대로 찍는 일의 이름)을 감싸 보고 스레드를 띄웁니다. */
         explicit ScopedProgressReport( string what );

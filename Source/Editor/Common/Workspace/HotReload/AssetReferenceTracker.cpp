@@ -35,7 +35,7 @@ namespace sw::editor
         if ( poll == EditorJobPoll::Ready )
         {
             SW_LOG_INFO_ID( "AssetReferenceTracker.ReferenceIndexReady", "Asset index ready: %# file(s), %# text asset(s), %# referenced target(s) in %# ms", data._mapEntry.size(), data._scannedFileCount,
-                            data._mapReferrer.size(), data._scanMilliseconds );
+                            data._mapReferrer.size(), data._scanTime.toMilliseconds() );
             _index.assign( std::move( data ) );
             _bScanInFlight = SW_FALSE;
         }
