@@ -10,7 +10,7 @@ namespace sw::test
 {
     struct SocialTestPolicy
     {
-        static constexpr int64 kWeekMs = 604800000; ///< 7 일
+        static constexpr Duration kWeek = Duration::fromMilliseconds( 604800000 ); ///< 7 일
 
         static SocialLinkPolicy makeLinks()
         {
@@ -28,8 +28,8 @@ namespace sw::test
             policy._maxMember             = 100;
             policy._maxApplication        = 50;
             policy._maxStorageGrant       = 32;
-            policy._inviteLifetimeMs      = kWeekMs;
-            policy._applicationLifetimeMs = kWeekMs;
+            policy._inviteLifetimeMs      = kWeek;
+            policy._applicationLifetimeMs = kWeek;
             return policy;
         }
     };

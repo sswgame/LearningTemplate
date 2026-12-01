@@ -346,7 +346,7 @@ namespace sw
                 return MailboxResult::AlreadyClaimed;
             if ( MailboxStoreLogicInternal::isExpired( mail._message, input._now ) )
                 return MailboxResult::Expired;
-            if ( input._claimedRetentionMs <= 0 )
+            if ( input._claimedRetention <= Duration::zero() )
                 return MailboxServiceResult::fail( OnlineError::kInvalidRequest ); // 받은 우편의 보관 기간은 설정 필수 값이다
 
             ServiceTransaction    transaction;
@@ -378,7 +378,7 @@ namespace sw
                     return MailboxResult::AlreadyClaimed; // 분개와 상태는 한 트랜잭션이라 여기에 올 수 없다. 방어 코드이다
             }
             // 만료를 "받은 뒤 보관 기간" 으로 다시 건다. 만료 정리가 그때 받은 우편을 지우고, 목록은 그때부터 보이지 않는다
-            const UnixMilliseconds purge = input._now + input._claimedRetentionMs;
+            const UnixMilliseconds purge = input._now + input._claimedRetention;
             if ( mail._message._expires != purge )
             {
                 if ( mail._message._expires.count() > 0 )
@@ -411,7 +411,7 @@ namespace sw
         } );
     }
 
-    MailboxServiceResult MailboxStoreLogic::claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, int64 claimedRetentionMs, int32 maxClaimCount, int32 maxScanCount,
+    MailboxServiceResult MailboxStoreLogic::claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, int32 maxClaimCount, int32 maxScanCount,
                                                       const ILedgerPolicy* pPolicy, MailboxClaimReply& outReply )
     {
         outReply                           = MailboxClaimReply{};
@@ -434,7 +434,7 @@ namespace sw
                     break;
                 }
                 ++scannedCount;
-                claimOne( connection, record, accountID, now, claimedRetentionMs, pPolicy, outReply, firstFailure );
+                claimOne( connection, record, accountID, now, claimedRetention, pPolicy, outReply, firstFailure );
             }
             if ( outReply._bMoreRemaining == SW_TRUE || page.hasMore() == false )
                 break;
@@ -445,7 +445,7 @@ namespace sw
         return serviceResult;
     }
 
-    void MailboxStoreLogic::claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, int64 claimedRetentionMs,
+    void MailboxStoreLogic::claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention,
                                       const ILedgerPolicy* pPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
     {
         ServiceMailRecord mail;
@@ -458,7 +458,7 @@ namespace sw
         input._accountID                         = accountID;
         input._now                               = now;
         input._pPolicy                           = pPolicy;
-        input._claimedRetentionMs                = claimedRetentionMs;
+        input._claimedRetention                  = claimedRetention;
         const MailboxServiceResult result        = claim( connection, input, inoutReply );
         const bool                 bFirstFailure = result != MailboxResult::Ok && result != MailboxResult::AlreadyClaimed && inoutFirstFailure == MailboxResult::Ok;
         if ( bFirstFailure )

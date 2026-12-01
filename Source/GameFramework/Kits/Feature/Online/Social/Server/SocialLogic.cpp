@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -29,8 +30,8 @@ namespace sw
     {
         struct SocialLogicInternal
         {
-            static constexpr int64 kPresenceTTLMs     = 90000;
-            static constexpr int64 kPresenceRefreshMs = 30000;
+            static constexpr Duration kPresenceTTL     = Duration::fromMilliseconds( 90000 );
+            static constexpr Duration kPresenceRefresh = Duration::fromMilliseconds( 30000 );
 
             static const ServiceRecordTable<SocialLinkStoreRecord>& getLinkTable()
             {
@@ -409,7 +410,7 @@ namespace sw
     {
         for ( auto& [accountID, local] : _mapAccountToLocal ) // 접속 상태의 시한을 연장한다
         {
-            if ( local._status == SocialPresenceStatus::Offline || nowMs.count() - local._presenceWrittenMs < SocialLogicInternal::kPresenceRefreshMs )
+            if ( local._status == SocialPresenceStatus::Offline || nowMs.count() - local._presenceWrittenMs < SocialLogicInternal::kPresenceRefresh.toMilliseconds() )
                 continue;
             local._presenceWrittenMs = nowMs.count();
             if ( writePresenceRecord( SocialPresence{ local._activity, accountID, local._status } ) == false )
@@ -750,7 +751,7 @@ namespace sw
         if ( _dependencies._pRouter == nullptr )
             return true;
         _dependencies._pRouter->submit( CacheRequest::makeSet( SocialLogicInternal::makePresenceKey( presence._accountID ), std::move( value ),
-                                                               SocialLogicInternal::kPresenceTTLMs ) );
+                                                               SocialLogicInternal::kPresenceTTL.toMilliseconds() ) );
         return true;
     }
 

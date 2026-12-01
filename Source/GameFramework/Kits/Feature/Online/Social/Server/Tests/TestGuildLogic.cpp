@@ -271,7 +271,7 @@ SW_TEST_CASE( GuildLogicTest, ExpiredInvitesAreSwept )
 
     ServiceTTLRule        rule = GuildLogic::makeInviteTTLRule( 1000 );
     ServiceTTLSweepReport report;
-    const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeekMs;
+    const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds();
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiryMs + 1500, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( inviteTable ) );
@@ -301,7 +301,7 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
 
     ServiceTTLRule        rule = GuildLogic::makeApplicationTTLRule( 1000 );
     ServiceTTLSweepReport report;
-    const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeekMs;
+    const int64           firstExpiryMs = kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds();
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, firstExpiryMs + 1500, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount ); // 처음 신청만 기간이 지났다
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( applicationTable ) );
@@ -336,7 +336,7 @@ SW_TEST_CASE( GuildLogicTest, InviteAndAccept )
     SW_EXPECT_EQUAL( kOutside, listNotification[0]._recipientID );
     SW_EXPECT_EQUAL( guildID, listNotification[0]._guildID );
 
-    const int64 expiredMs = kNowMs + test::SocialTestPolicy::kWeekMs;
+    const int64 expiredMs = kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds();
     SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expiredMs )._result == SocialResult::InviteExpired );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOutside, kInvalidAccountID, "", guildID, expiredMs - 1 )._result == SocialResult::Ok );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._sink._listEvent.size() );
@@ -572,7 +572,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationsExpireAndAreCapped )
     SW_EXPECT_TRUE( rig.run( GuildOperation::Create, kElsewhere, kInvalidAccountID, "Elsewhere" )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Approve, kOfficer, kElsewhere )._result == SocialResult::AlreadyInGuild );
 
-    const int64     deadMs = kNowMs + test::SocialTestPolicy::kWeekMs;
+    const int64     deadMs = kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds();
     GuildCompletion dead;
     GuildRequest    listRequest;
     listRequest._operation = GuildOperation::ListApplications;
@@ -1253,7 +1253,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationCapCountsPastDeadApplications )
     }
     for ( AccountID applicant = 1000; applicant < 1000 + static_cast<AccountID>( GuildLimit::kMaxApplication ); ++applicant ) // 살아 있는 신청
     {
-        GuildRawRecord::putApplication( rig._database, GuildRawRecord::makePairKey( guildID, applicant ), kNowMs, kNowMs + test::SocialTestPolicy::kWeekMs );
+        GuildRawRecord::putApplication( rig._database, GuildRawRecord::makePairKey( guildID, applicant ), kNowMs, kNowMs + test::SocialTestPolicy::kWeek.toMilliseconds() );
     }
 
     SW_EXPECT_TRUE( rig.run( GuildOperation::Apply, 5000, kInvalidAccountID, "", guildID )._result == SocialResult::PendingLimit );

@@ -39,7 +39,7 @@ namespace sw
         const ILedgerPolicy* _pPolicy{ nullptr };
         uint64               _accountID{ 0 };
         UnixMilliseconds     _now{};
-        int64                _claimedRetentionMs{ 0 }; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
+        Duration             _claimedRetention{}; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
     };
 } // namespace sw
 
@@ -82,11 +82,11 @@ namespace sw
          * @details 최근 것부터 쪽으로 넘기며 @p maxScanCount 개까지 훑는다(둘 다 키트 설정 `_maxClaimAllCount` · `_maxClaimAllScanCount`) — 첫 쪽(최근 50 통)이 받은 우편 · 첨부 없는 우편이면 그 뒤의 첨부를 못 받던 구멍(감사 O-18).
          *          상한에서 멈추면 `_bMoreRemaining` 을 켠다.
          */
-        static MailboxServiceResult claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, int64 claimedRetentionMs, int32 maxClaimCount, int32 maxScanCount,
+        static MailboxServiceResult claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, int32 maxClaimCount, int32 maxScanCount,
                                               const ILedgerPolicy* pPolicy, MailboxClaimReply& outReply );
         static MailboxServiceResult deleteMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey );
         /** @brief 모두 받기의 우편 하나입니다. 받을 수 있으면 받고 @p inoutFirstFailure 에 첫 실패를 남깁니다. */
-        static void claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, int64 claimedRetentionMs, const ILedgerPolicy* pPolicy,
+        static void claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, const ILedgerPolicy* pPolicy,
                               MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure );
         /** @brief 만료 인덱스를 시각 순서로 @p maxCount 개까지 처리합니다. 돌려줄 보낸 계정이 탈퇴로 지워졌으면 첨부를 소각합니다. */
         static void sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, MailboxSweepStats& outStats );

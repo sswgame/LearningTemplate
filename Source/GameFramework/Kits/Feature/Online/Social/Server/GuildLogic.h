@@ -117,12 +117,12 @@ namespace sw
         /** @brief 맡긴 사람 한 명이 남겨 둘 수 있는 꺼내기 허용(받는 계정 · 자산 쌍) 수입니다. */
         PROPERTY( Required, Min = 1, Max = GuildLimit::kMaxStorageGrant )
         int32 _maxStorageGrant{ 0 };
-        /** @brief 초대가 살아 있는 밀리초입니다. */
+        /** @brief 초대가 살아 있는 시간입니다. */
         PROPERTY( Required, Min = 1 )
-        int64 _inviteLifetimeMs{ 0 };
-        /** @brief 가입 신청이 살아 있는 밀리초입니다. */
+        Duration _inviteLifetimeMs{};
+        /** @brief 가입 신청이 살아 있는 시간입니다. */
         PROPERTY( Required, Min = 1 )
-        int64 _applicationLifetimeMs{ 0 };
+        Duration _applicationLifetimeMs{};
     };
 } // namespace sw
 

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -19,9 +20,9 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 1 )
-        int64 _campaignRefreshMs{ 0 };
+        Duration _campaignRefreshMs{};
         PROPERTY( Required, Min = 0 )
-        int64 _notificationIntervalMs{ 0 }; ///< 새 우편 알림을 가져가는 주기이다. 0 이면 알림을 보내지 않는다(다른 서버가 맡는다)
+        Duration _notificationIntervalMs{}; ///< 새 우편 알림을 가져가는 주기이다. 0 이면 알림을 보내지 않는다(다른 서버가 맡는다)
         PROPERTY( Required, Min = 1 )
         int32 _sweepBatchCount{ 0 };
         PROPERTY( Required, Min = 1, Max = 64 )
@@ -36,9 +37,9 @@ namespace sw
     struct MailboxKitConfig
     {
         REFLECT_BODY();
-        /** @brief 만료 정리 주기(밀리초)입니다. 이 주기의 예약 작업(`mail.sweep`)을 등록해 서버 하나만 정리합니다. */
+        /** @brief 만료 정리 주기입니다. 이 주기의 예약 작업(`mail.sweep`)을 등록해 서버 하나만 정리합니다. */
         PROPERTY( Required, Min = 60000 )
-        int32 _sweepIntervalMs{ 0 };
+        Duration _sweepIntervalMs{};
         /** @brief 받은 우편을 남기는 기간(일)입니다. 수령 때 만료를 "받은 뒤 이 기간" 으로 다시 걸고, 만료 정리가 그때 지웁니다(PlayFab · MMO 우편함과 같다). */
         PROPERTY( Required, Min = 1, Max = 3650 )
         int32 _claimedRetentionDays{ 0 };
