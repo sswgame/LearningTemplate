@@ -8,8 +8,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -23,6 +21,9 @@
 #include "Games/Playground/Hub/HubCardTableComponent.h"
 #include "Games/Playground/Hub/HubPawnReplicationComponent.h"
 #include "Games/Playground/Hub/HubSimulationComponent.h"
+
+#include "EngineDev/Automation/AutomationComponentWatch.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

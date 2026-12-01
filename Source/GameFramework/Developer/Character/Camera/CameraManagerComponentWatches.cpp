@@ -9,8 +9,6 @@
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"
@@ -29,6 +27,9 @@
 #include "GameFramework/Runtime/Character/Camera/CameraSystem.h"
 #include "GameFramework/Runtime/Character/Camera/CameraUserSettings.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

@@ -24,10 +24,11 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/SourceControl/Model/SourceControlChangesViewModel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

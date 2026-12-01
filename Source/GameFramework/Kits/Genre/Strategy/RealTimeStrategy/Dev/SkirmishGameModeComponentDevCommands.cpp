@@ -11,8 +11,6 @@
 #include "Core/String/formatString.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -25,6 +23,9 @@
 
 #include "GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationComponentWatch.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

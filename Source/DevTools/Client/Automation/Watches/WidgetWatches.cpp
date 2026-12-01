@@ -4,8 +4,6 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -13,6 +11,9 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/World/WidgetComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

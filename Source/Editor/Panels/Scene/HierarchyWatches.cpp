@@ -15,7 +15,7 @@
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

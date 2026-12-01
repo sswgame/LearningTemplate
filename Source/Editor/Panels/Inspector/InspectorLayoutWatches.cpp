@@ -11,8 +11,9 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Panels/Inspector/InspectorPanel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Reflection/TypeInfo.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

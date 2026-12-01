@@ -8,7 +8,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/HasStaticType.h"
@@ -21,6 +20,8 @@
 
 #include "GameFramework/Client/Shop/ShopScreen.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 #include <algorithm>
 

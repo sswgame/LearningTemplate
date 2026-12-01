@@ -22,10 +22,11 @@
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 // 문서 패널 자동 저장의 주기입니다 — 열린 문서 패널의 사본(`EditorDocumentPanelBase::takeAutosaveCopies`)을 주기마다 모아 워커로 씁니다(감사 E-1). ImGui 를 그리지 않는다.
 namespace sw::editor

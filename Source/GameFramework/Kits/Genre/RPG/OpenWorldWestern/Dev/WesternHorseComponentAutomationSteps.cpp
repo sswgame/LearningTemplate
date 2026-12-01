@@ -4,7 +4,6 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
@@ -18,6 +17,7 @@
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
 
 namespace sw

@@ -15,8 +15,6 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/CharacterSurfaceState.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
@@ -39,6 +37,9 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

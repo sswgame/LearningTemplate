@@ -9,7 +9,6 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -18,6 +17,7 @@
 #include "EngineDev/Automation/AutomationRunnerParams.h"
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 #include <algorithm>
 

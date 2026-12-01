@@ -6,8 +6,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/GameInputView.h"
@@ -24,6 +22,9 @@
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
+
+#include "EngineDev/Automation/AutomationComponentWatch.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

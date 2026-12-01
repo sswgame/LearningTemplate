@@ -20,9 +20,10 @@
 #include "Editor/Panels/TileMap/Model/TileMapCanvasView.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
@@ -12,14 +12,15 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw
 {
     namespace
     {
-        struct AutomationWatchInternal
+        struct AutomationWatchInternal : private KeyIssuer<SceneIterationKey> // 씬을 도는 감시 값에 넘길 열쇠 — Engine 의 열쇠는 위 층 형식 이름을 모른다
         {
+            static SceneIterationKey getSceneKey() { return issueKey(); }
+
             /**
              * @brief 밑이 @p baseName 인 살아 있는 오브젝트를 만든 순서(id 오름차순)로 모읍니다. 이름은 오브젝트 저장소처럼 대소문자를 가리지 않는다.
              * @details @p TObject 는 매니저의 상수성을 따른다(`GameObject` · `const GameObject`).
@@ -99,20 +100,8 @@ namespace sw
         if ( registration._pQueryFunction != nullptr )
             return registration._pQueryFunction( query, outValue );
         if ( registration._pSceneFunction != nullptr )
-            return registration._pSceneFunction( SceneIterationKey{}, query._pManager, outValue );
+            return registration._pSceneFunction( AutomationWatchInternal::getSceneKey(), query._pManager, outValue );
         return registration._pFunction( query._pManager, outValue );
-    }
-
-    void AutomationWatchValue::setEnumValue( const hashed_string& enumTypeFqn, int64 value )
-    {
-        if ( const utf8* pName = findEnumName( enumTypeFqn, value ); pName != nullptr )
-        {
-            setText( pName );
-            return;
-        }
-        StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "%# value %# has no ENUM() name", enumTypeFqn.view(), value );
-        setText( text.view() );
     }
 
     template <typename TObject, typename TManager>

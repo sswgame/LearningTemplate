@@ -25,7 +25,6 @@
 #include "DevTools/Diagnostics/CrashInjector.h"
 #include "DevTools/IDevToolsClientPart.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Engine.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
@@ -54,6 +53,8 @@
 #include "Engine/Visual/MeshLODSubsystem.h"
 #include "Engine/Window/SplashSubsystem.h"
 #include "Engine/Window/SplashWindow.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <utility>
 

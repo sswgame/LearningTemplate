@@ -16,7 +16,6 @@
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
@@ -30,6 +29,8 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Window/GenericWindow.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

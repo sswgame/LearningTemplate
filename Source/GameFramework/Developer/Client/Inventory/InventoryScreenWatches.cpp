@@ -8,7 +8,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -33,6 +32,8 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/PickupComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 #include <algorithm>
 

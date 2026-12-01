@@ -9,8 +9,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/Fit/CharacterSurfaceState.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
@@ -26,6 +24,9 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterWetnessSystem.h"
 #include "GameFramework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "GameFramework/Runtime/World/Environment/WeatherShelter.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

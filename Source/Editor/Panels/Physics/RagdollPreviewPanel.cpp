@@ -23,10 +23,11 @@
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/EnumNameCache.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

@@ -32,7 +32,7 @@
     "Source/Engine/Animation/Rig/RigNodeParams.h": {"main-type": 1},
     "Source/EngineDev/Automation/AutomationRunnerParams.h": {"main-type": 1},
     "Source/EngineDev/Automation/AutomationStepParams.h": {"main-type": 1},
-    "Source/Engine/Automation/Watch/AutomationWatchComponent.h": {"main-type": 1},
+    "Source/EngineDev/Automation/AutomationWatchComponent.h": {"main-type": 1},
     "Source/Engine/Character/CharacterDataCache.h": {"main-type": 1},
     "Source/Engine/Console/DebugHUDSectionFormat.h": {"main-type": 1},
     "Source/Engine/Content/Pack/Web/WebPackChunkSource.h": {"main-type": 1},

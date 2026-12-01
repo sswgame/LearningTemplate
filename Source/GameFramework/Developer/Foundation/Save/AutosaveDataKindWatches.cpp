@@ -6,11 +6,12 @@
 
 #include "Core/Container/string.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "GameFramework/Runtime/Foundation/Save/AutosaveController.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

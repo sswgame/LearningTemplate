@@ -10,8 +10,6 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Character/CharacterDataCache.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 #include "Engine/Character/Fit/CharacterMeshUtil.h"
@@ -32,6 +30,9 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
 #include "GameFramework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 #include "GameFramework/Runtime/Gameplay/Dismemberment/SkeletalDismembermentComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

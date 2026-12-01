@@ -18,7 +18,6 @@
 #include "Editor/Common/Workspace/Undo/EditorDocument.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -32,6 +31,8 @@
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
 #include "GameFramework/Runtime/World/Spline/SplineComponent.h"
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

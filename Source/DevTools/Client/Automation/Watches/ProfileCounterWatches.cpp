@@ -8,9 +8,10 @@
 
 #include "Core/Foundation/Constants.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

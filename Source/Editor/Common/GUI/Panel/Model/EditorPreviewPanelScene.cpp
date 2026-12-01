@@ -16,7 +16,6 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/ObjectSnapshot.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -26,6 +25,8 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/ScenePlaySnapshot.h"
 #include "Engine/Scene/SceneSubsystem.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw::editor
 {

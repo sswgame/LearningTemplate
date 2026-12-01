@@ -23,7 +23,6 @@
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"
@@ -33,6 +32,8 @@
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEdit.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.h"
 #include "GameFramework/Plugin/Editor/CharacterEditor/Model/RetargetProfileInspection.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

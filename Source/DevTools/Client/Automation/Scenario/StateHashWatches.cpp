@@ -11,9 +11,10 @@
 
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/SceneObjectHash.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

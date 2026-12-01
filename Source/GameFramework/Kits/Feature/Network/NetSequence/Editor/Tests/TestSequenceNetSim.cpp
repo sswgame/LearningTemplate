@@ -4,7 +4,7 @@
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Automation/Watch/AutomationWatchValue.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"

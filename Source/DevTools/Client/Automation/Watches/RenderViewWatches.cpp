@@ -15,7 +15,6 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Asset/PackEngineSettingsSubsystem.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/PackEngineSettings.h"
@@ -55,6 +54,8 @@
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

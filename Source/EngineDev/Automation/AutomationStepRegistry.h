@@ -13,8 +13,8 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
-#include "Engine/Automation/Watch/AutomationReadSource.h"
 
+#include "EngineDev/Automation/AutomationReadSource.h"
 #include "EngineDev/EngineDevAPI.h"
 
 namespace sw

@@ -6,8 +6,6 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Genre/Action/ActionAdventure/AdventureRegionCatalog.h"
@@ -17,6 +15,9 @@
 #include "GameFramework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
 
 #include "Games/Playground/Velmora/VelmoraEncounterGameModeComponent.h"
+
+#include "EngineDev/Automation/AutomationComponentWatch.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

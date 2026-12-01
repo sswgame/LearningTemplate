@@ -24,9 +24,6 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Automation/Watch/AutomationComponentWatch.h"
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Environment/EnvironmentUtil.h"
@@ -85,7 +82,10 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 
+#include "EngineDev/Automation/AutomationComponentWatch.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationWatchComponent.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 // Engine/Environment/Surface/SurfaceFootprintSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw

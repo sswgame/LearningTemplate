@@ -14,7 +14,6 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -28,6 +27,7 @@
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
 
 namespace sw

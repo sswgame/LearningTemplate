@@ -4,7 +4,7 @@
         "Source/Engine/Graphics/RHI/Vulkan/VulkanRHIDevice.cpp|?": "바깥 표준 철자(VkResult 상수)다"
     },
     "_firstComponent": {
-        "Source/Engine/Automation/Watch/AutomationComponentWatch.h": "기반 자신이다"
+        "Source/EngineDev/Automation/AutomationComponentWatch.h": "기반 자신이다"
     },
     "_oneLineValidator": {
         "Source/EngineDev/Automation/AutomationScenario.h": "기반 자신이다(AutomationStep::validateProperties)"

@@ -5,9 +5,10 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

@@ -24,7 +24,6 @@
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 #include "DevTools/DevToolsThreadAccess.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -34,6 +33,7 @@
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationTimeLimits.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

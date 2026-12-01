@@ -19,7 +19,6 @@
 #include "DevTools/DebugDraw/VisualLoggerSubsystem.h"
 #include "DevTools/Diagnostics/DevSceneIterationAccess.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -41,6 +40,7 @@
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/MainWindowSubsystem.h"
 
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "EngineDev/Automation/IAutomationRuntime.h"
 
 #include <utility>

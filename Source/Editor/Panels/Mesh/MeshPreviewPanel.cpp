@@ -20,10 +20,11 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Mesh/Model/MeshPreviewViewModel.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 #include <imgui.h>
 

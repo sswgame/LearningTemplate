@@ -7,7 +7,6 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Environment/Reaction/SurfaceReactionSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -15,6 +14,8 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 namespace sw
 {

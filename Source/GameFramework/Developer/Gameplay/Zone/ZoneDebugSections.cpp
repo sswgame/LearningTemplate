@@ -9,8 +9,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -26,6 +24,8 @@
 #include "GameFramework/Runtime/Gameplay/Zone/Reaction/TagPostProcessComponent.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneContactComponent.h"
 #include "GameFramework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
 
 #include <algorithm>
 

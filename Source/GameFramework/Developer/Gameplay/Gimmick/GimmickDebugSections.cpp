@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -26,6 +25,8 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "GameFramework/Runtime/World/Query/WorldQuery.h"
 #include "GameFramework/Runtime/World/Spline/SplineComponent.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
 
 namespace sw
 {

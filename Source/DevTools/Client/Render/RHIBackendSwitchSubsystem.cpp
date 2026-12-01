@@ -11,7 +11,6 @@
 
 #include "DevTools/Client/Automation/Scenario/AutomationBackendSteps.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
@@ -29,6 +28,7 @@
 
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationStepRegistry.h"
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 #include "EngineDev/Automation/IAutomationStepContext.h"
 
 namespace sw

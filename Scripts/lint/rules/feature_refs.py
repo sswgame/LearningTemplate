@@ -99,7 +99,7 @@ def extract_facts(bucket: str, path: str, text: str) -> dict[str, list[str]]:
         if is_reflection_input(path, text):   # 헤더 · .cpp(`<이름>.cpp.gen.inl`) — 생성 단계와 같은 판정
             facts["component"] = [match.group(1) for match in CLASS_PATTERN.finditer(text)
                                   if any("REFLECT(" in line for line in text[:match.start()].splitlines()[-REFLECT_LOOK_BACK_LINES:])]
-        if not (path.endswith("AutomationWatch.h") or path.endswith("AutomationComponentWatch.h")):   # 매크로 정의 자체
+        if not (path.endswith("AutomationWatchRegistration.h") or path.endswith("AutomationComponentWatch.h")):   # 매크로 정의 자체
             facts["watch"] = [match.group(1) for match in WATCH_PATTERN.finditer(text)]
             facts["command"] = [match.group(1) for match in COMMAND_PATTERN.finditer(text)]
         facts["componentReference"] = ADD_COMPONENT_PATTERN.findall(text) + BASE_PATTERN.findall(text)

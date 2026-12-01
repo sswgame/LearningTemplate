@@ -11,7 +11,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Watch/AutomationWatchComponent.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Console/DebugHUDSectionFormat.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
@@ -22,6 +21,8 @@
 #include "Engine/Reflection/EnumNameCache.h"
 
 #include "GameFramework/Runtime/Foundation/Debug/GameplayDebugTarget.h"
+
+#include "EngineDev/Automation/AutomationWatchComponent.h"
 
 namespace sw
 {

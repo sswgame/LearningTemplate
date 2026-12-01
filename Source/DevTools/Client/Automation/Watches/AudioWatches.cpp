@@ -18,7 +18,6 @@
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
 #include "Engine/Audio/Scene/PhysicsAudioOcclusionQuery.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Object/Component/CameraComponent.h"
@@ -29,6 +28,8 @@
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/Physics/IPhysicsScene.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistry.h"
 
 // Engine/Audio/Scene/SceneAudioSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
 namespace sw
