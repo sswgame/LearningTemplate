@@ -10,6 +10,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
 
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
@@ -206,25 +208,27 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    ProjectSettingsDocument::ProjectSettingsDocument( CommandStack& stack )
+    ProjectSettingsDocument::ProjectSettingsDocument( CommandStack& stack, InteractionDelegate readInteraction )
         : _pType{ nullptr }
         , _current{}
         , _default{}
         , _path{}
         , _elementName{}
         , _state{ stack }
-        , _baseline{}
+        , _pEditSpan{ make_unique<DocumentEditSpan>() }
+        , _readInteraction{ std::move( readInteraction ) }
+        , _pEditRecorder{ make_unique<DocumentEditRecorder>( SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [this]( string_view label )
+    { notifyEdited( label ); } ) ) }
         , _onUndoApplied{}
         , _readResult{ ReadResult::Missing }
-        , _bHoldingEdit{ SW_FALSE }
     {
+        SW_ASSERT( _readInteraction.isBound() );
         _state.bind( SW_DELEGATE_LAMBDA( EditorDocumentState<string>::CaptureDelegate, [this]()
         { return captureText(); } ),
                      SW_DELEGATE_LAMBDA( EditorDocumentState<string>::ApplyDelegate, [this]( const string& text )
         {
-            _bHoldingEdit = SW_FALSE;
-            if ( applyText( text ) )
-                _baseline = text;
+            // 넣은 글이 다음 편집의 "전" 이다. 넣지 못했으면 지금 기준을 두고 쥔 구간만 버린다.
+            _pEditSpan->resetBaseline( applyText( text ) ? string{ text } : string{ _pEditSpan->getBaseline() } );
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
         } ) );
@@ -267,31 +271,41 @@ namespace sw::editor
     void ProjectSettingsDocument::resetEditState()
     {
         _state.reset( makeDifferenceText() );
-        _baseline     = captureText();
-        _bHoldingEdit = SW_FALSE;
+        _pEditSpan->resetBaseline( captureText() );
     }
 
-    void ProjectSettingsDocument::finishEdit()
+    bool ProjectSettingsDocument::isUnsaved() const
     {
-        _bHoldingEdit = SW_FALSE;
-        _baseline     = captureText();
+        return _current.isValid() && ( _state.isUnsaved() || _pEditSpan->isHolding() ); // 쥔 구간은 놓을 때 단계가 된다 — 그동안도 미저장이다
     }
 
-    void ProjectSettingsDocument::notifyEdited( string_view label, EditInteraction interaction )
+    void ProjectSettingsDocument::recordEdited( string_view label )
+    {
+        _pEditRecorder->notifyEdited( label );
+    }
+
+    void ProjectSettingsDocument::notifyEdited( string_view label )
     {
         if ( _current.isValid() == false )
             return;
-        if ( _bHoldingEdit == false )
-            (void)_state.record( _baseline, {}, label ); // 새 단계다(합치기 키 없이 — 구간은 이 문서가 쥔다)
-        _bHoldingEdit = interaction == EditInteraction::Continuous ? SW_TRUE : SW_FALSE;
-        if ( _bHoldingEdit == SW_FALSE )
-            finishEdit();
+        const optional<DocumentEdit> edit = _pEditSpan->notifyEdited( label, _readInteraction(), [this]()
+        { return captureText(); } );
+        if ( edit.has_value() )
+            pushEdit( *edit );
     }
 
-    void ProjectSettingsDocument::flushEdit( EditInteraction interaction )
+    void ProjectSettingsDocument::flushEdit()
     {
-        if ( _bHoldingEdit && interaction != EditInteraction::Continuous )
-            finishEdit();
+        if ( _pEditSpan->isHolding() == false || _readInteraction() == EditInteraction::Continuous )
+            return;
+        const optional<DocumentEdit> edit = _pEditSpan->finish( captureText() );
+        if ( edit.has_value() )
+            pushEdit( *edit );
+    }
+
+    void ProjectSettingsDocument::pushEdit( const DocumentEdit& edit )
+    {
+        (void)_state.record( *edit._pBefore, {}, edit._label );
     }
 
     ReadResult ProjectSettingsDocument::readInto( void* pInstance, string_view fileText ) const
@@ -366,9 +380,11 @@ namespace sw::editor
             (void)revert(); // 읽지 못하면 revert 가 상태를 Invalid 로 남기고 저장을 막는다
             return;
         }
-        (void)_state.record( _baseline, {}, "Reset to Default" );
-        replaceWithDefault();
-        finishEdit();
+        (void)_pEditRecorder->edit( "Reset to Default", [this]()
+        {
+            replaceWithDefault();
+            return true; // 같은 글이면 창구가 단계를 올리지 않는다
+        } );
     }
 
     void ProjectSettingsDocument::replaceWithDefault()
@@ -437,8 +453,7 @@ namespace sw::editor
         _current = std::move( fresh );
         // 갈아 끼운 값의 되돌리기 단계는 남지 않는다. 저장 기준은 디스크 글 그대로라 그와 다른 사본이면 다음 저장까지 미저장이다(표 문서 `restoreText` 와 같다).
         _state.reset( string{ _state.getSaved() } );
-        _baseline     = captureText();
-        _bHoldingEdit = SW_FALSE;
+        _pEditSpan->resetBaseline( captureText() );
         if ( makeDifferenceText() != _state.getSaved() )
             _state.markUnsaved();
         return true;

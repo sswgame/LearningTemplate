@@ -4,8 +4,10 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
@@ -22,6 +24,9 @@ namespace sw
 namespace sw::editor
 {
     class AssetWriter;
+    class DocumentEditRecorder;
+    class DocumentEditSpan;
+    struct DocumentEdit;
     enum class AssetWriteResult : uint8;
 
     /**
@@ -38,8 +43,14 @@ namespace sw::editor
     class ProjectSettingsDocument
     {
     public:
-        /** @brief 되돌리기 명령을 @p stack(창 문서의 스택)에 올립니다. 스택은 이 문서보다 오래 산다. */
-        explicit ProjectSettingsDocument( CommandStack& stack );
+        /** @brief 지금 위젯을 끄는 중인지 답합니다. 창은 `EditorWidgets::getEditInteraction` 을, 테스트는 자기 값을 건다. */
+        using InteractionDelegate = Delegate<EditInteraction()>;
+
+        /**
+         * @brief 되돌리기 명령을 @p stack(창 문서의 스택)에 올립니다. 스택은 이 문서보다 오래 산다.
+         * @param readInteraction 편집 알림 · `flushEdit` 가 구간을 쥘지 정할 때 읽습니다(`EditorStateTextHistory` 와 같은 자리).
+         */
+        ProjectSettingsDocument( CommandStack& stack, InteractionDelegate readInteraction );
         ~ProjectSettingsDocument();
         ProjectSettingsDocument( const ProjectSettingsDocument& )            = delete;
         ProjectSettingsDocument& operator=( const ProjectSettingsDocument& ) = delete;
@@ -58,12 +69,14 @@ namespace sw::editor
         /** @brief 현재 값을 모두 기본값으로 되돌리고 되돌리기 한 단계로 올립니다(파일은 그대로 — 저장해야 쓴다). 바탕 층은 파일을 다시 읽는다(`revert`). 기본값 인스턴스가 없으면 아무것도 하지 않습니다. */
         void resetToDefault();
         /**
-         * @brief 그리드가 현재 값을 고쳤습니다. 구간의 첫 편집이 되돌리기 한 단계를 올리고(@p label 은 그 이름), @p interaction 이 Continuous 인 동안은 이어 쥔다.
-         * @details 끝 값은 처음 되돌릴 때 잡는다(`EditSnapshotHistory::record`). 끄는 동안 프레임마다 값 전체를 글로 쓰지 않는다.
+         * @brief Model 이 값을 고친 뒤 알리는 창구입니다(`DocumentEditRecorder::edit` · `notifyEdited`). 에셋 문서 · 상태 패널 Model 과 같은 입구다.
+         * @details 저장 방식은 이 문서가 정한다. 전 · 후는 값 전체의 글(`captureText`)이고, 글은 끄는 구간의 시작과 끝에만 만든다(`DocumentEditSpan`). 글이 같으면 단계를 올리지 않는다.
          */
-        void notifyEdited( string_view label, EditInteraction interaction );
-        /** @brief 쥔 구간이 있고 위젯이 풀렸으면(@p interaction 이 Continuous 가 아니면) 구간을 닫습니다. 창이 그리기마다 부른다. */
-        void flushEdit( EditInteraction interaction );
+        const DocumentEditRecorder& getEditRecorder() const { return *_pEditRecorder; }
+        /** @brief 그리드가 현재 값을 고쳤습니다(@p label 은 되돌리기 이름). View 는 창구 헤더를 볼 수 없어 이 함수로 `getEditRecorder().notifyEdited` 에 닿는다. */
+        void recordEdited( string_view label );
+        /** @brief 쥔 구간이 있고 위젯이 풀렸으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        void flushEdit();
         /** @brief 되돌리기 · 다시 하기가 값을 넣은 뒤 부를 일 @p onApplied 를 겁니다(창의 미저장 표시). 하나만 건다. */
         void bindUndoApplied( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
         /**
@@ -75,8 +88,8 @@ namespace sw::editor
 
         /** @brief 열려 있으면 true 입니다(인스턴스가 있다). */
         [[nodiscard]] bool isOpen() const { return _current.isValid(); }
-        /** @brief 이 문서의 편집 단계가 저장 지점(읽거나 저장한 때)과 다르면 true 입니다. 같은 값으로 고쳐 써도 편집 한 번은 미저장이다. */
-        [[nodiscard]] bool isUnsaved() const { return _current.isValid() && _state.isUnsaved(); }
+        /** @brief 이 문서의 편집 단계가 저장 지점(읽거나 저장한 때)과 다르거나 쥔 편집 구간이 있으면 true 입니다. 같은 값으로 고쳐 써도 편집 한 번은 미저장이다. */
+        [[nodiscard]] bool isUnsaved() const;
         /** @brief 읽지 못해(`Invalid`) 저장을 막고 있으면 true 입니다. */
         [[nodiscard]] bool isLoadFailed() const { return _readResult == ReadResult::Invalid; }
         /** @brief 파일이 디스크에 있으면 true 입니다(없으면 기본값으로 시작했고 저장하면 만들어진다). */
@@ -100,7 +113,7 @@ namespace sw::editor
 
         /** @brief 되돌리기 단계가 쥘 지금 값 전체의 글입니다(차이 글이 아니다 — 필수 칸이 기본값인 중간 상태도 그대로 담는다). 열려 있지 않으면 빈 글입니다. */
         [[nodiscard]] string captureText() const;
-        /** @brief `captureText` 의 글 @p text 를 현재 값으로 둡니다. 읽지 못하면 현재 값을 두고 false 입니다. 기록하지 않는다 — 편집으로 남기려면 `notifyEdited` 를 부른다. */
+        /** @brief `captureText` 의 글 @p text 를 현재 값으로 둡니다. 읽지 못하면 현재 값을 두고 false 입니다. 기록하지 않는다. 편집으로 남기려면 `recordEdited` 를 부른다. */
         [[nodiscard]] bool applyText( string_view text );
 
         static constexpr const utf8* kBaseLayerMeta = "ConfigBaseLayer"; ///< 바탕 층 표시 메타
@@ -123,8 +136,10 @@ namespace sw::editor
         void replaceWithDefault();
         /** @brief 문서를 새로 읽었습니다 — 되돌리기 기록을 비우고 지금이 저장 지점이다. */
         void resetEditState();
-        /** @brief 쥔 구간을 닫고 지금 값을 다음 편집의 "전" 으로 잡습니다. */
-        void finishEdit();
+        /** @brief 창구(`_pEditRecorder`)의 알림을 받아 구간을 판정합니다. */
+        void notifyEdited( string_view label );
+        /** @brief 구간이 낸 편집을 되돌리기 한 단계로 올립니다. 끝 값은 처음 되돌릴 때 잡는다(`EditSnapshotHistory::record`). */
+        void pushEdit( const DocumentEdit& edit );
 
     private:
         const TypeInfo*   _pType;
@@ -133,10 +148,11 @@ namespace sw::editor
         DiskPath          _path;
         string            _elementName; ///< 비면 파일 전체(JSON), 있으면 XML 파일 안의 그 요소
 
-        EditorDocumentState<string> _state;         ///< 저장한 차이 글 · 저장 지점 · 되돌리기 기록(단계 값은 `captureText` 글)
-        string                      _baseline;      ///< 다음 편집의 "전" 값(`captureText` 글). 그리드가 값을 고친 뒤에 알리므로 미리 쥔다
-        Delegate<void()>            _onUndoApplied; ///< `bindUndoApplied`
-        ReadResult                  _readResult;
-        uint8                       _bHoldingEdit : 1; ///< 위젯이 활성인 편집 구간을 쥐고 있다(`notifyEdited`)
+        EditorDocumentState<string>      _state;           ///< 저장한 차이 글 · 저장 지점 · 되돌리기 기록(단계 값은 `captureText` 글)
+        unique_ptr<DocumentEditSpan>     _pEditSpan;       ///< 다음 편집의 "전" 글과 끄는 구간. 그리드가 값을 고친 뒤에 알리므로 미리 쥔다
+        InteractionDelegate              _readInteraction; ///< 생성자의 @p readInteraction
+        unique_ptr<DocumentEditRecorder> _pEditRecorder;   ///< `getEditRecorder`. View 가 include 하지 못하는 헤더라 앞 선언으로 든다
+        Delegate<void()>                 _onUndoApplied;   ///< `bindUndoApplied`
+        ReadResult                       _readResult;
     };
 } // namespace sw::editor
