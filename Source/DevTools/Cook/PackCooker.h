@@ -52,14 +52,14 @@ namespace sw
     /** @struct PackCookParams @brief 팩 쿠킹 한 번의 입력입니다. 모두 필수입니다. 게임 팩은 `Content/game/` 아래 모두다. */
     struct PackCookParams
     {
-        AbsolutePath          _projectRoot;                                          ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
-        AbsolutePath          _contentRoot;                                          ///< `Content/` 의 절대 경로
-        AbsolutePath          _cookedDir;                                            ///< 씬 · 프리팹 · 레지스트리 쿠킹 산출물의 스테이징 루트(`--cooked-dir`)
-        AbsolutePath          _packOutputDir;                                        ///< 팩을 쓸 폴더(`--pack-dir`)
-        string                _shaderFolder;                                         ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
-        string                _buildTarget;                                          ///< 빌드 타깃(`Game` · `Client` · `Server`) — 그 타깃이 빼는 종류를 팩에 넣지 않는다
-        vector<string>        _listStoredExtension;                                  ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
-        PackAutomationContent _automationContent{ PackAutomationContent::Excluded }; ///< 자동화 콘텐츠(시나리오)를 담는가 — 쿠킹하는 구성에 자동화 실행기가 있으면 `Included`
+        AbsolutePath   _projectRoot;                 ///< 저장소 루트의 절대 경로 — 참조 칸 표(`AssetReferenceFields::kConfigFile` · `kGeneratedFile`)를 읽는다
+        AbsolutePath   _contentRoot;                 ///< `Content/` 의 절대 경로
+        AbsolutePath   _cookedDir;                   ///< 씬 · 프리팹 · 레지스트리 쿠킹 산출물의 스테이징 루트(`--cooked-dir`)
+        AbsolutePath   _packOutputDir;               ///< 팩을 쓸 폴더(`--pack-dir`)
+        string         _shaderFolder;                ///< 담을 셰이더 바이너리 폴더(`dx12` 등, 쿠킹 표의 `shader_folder`)
+        string         _buildTarget;                 ///< 빌드 타깃(`Game` · `Client` · `Server`) — 그 타깃이 빼는 종류를 팩에 넣지 않는다
+        vector<string> _listStoredExtension;         ///< 압축하지 않고 담는 확장자(`PackStorageSettings` — 모드 팩 빌더와 같은 파일)
+        bool           _bIncludeAutomation{ false }; ///< 자동화 콘텐츠(시나리오)를 담는가. 쿠킹하는 구성에 자동화 실행기가 있으면 참
         /**
          * @brief 셰이더 쿠킹 요청이 만드는 바이너리의 스테이징 기준 id(`engine/shaders/bin/dx12/<파일>`, 정규화) → 출처 묶음입니다 — 위 층(렌더러의 요청 수집, `ShaderCookRequest::_listOrigin`)이 채운다.
          *        셰이더가 없는 구성(전용 서버)은 비어 있다.

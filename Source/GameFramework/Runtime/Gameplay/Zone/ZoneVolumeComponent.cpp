@@ -43,7 +43,7 @@ namespace sw
         , _halfExtents{ 2.0f, 1.0f, 2.0f }
         , _pullCenterOffset{}
         , _listFlowPoint{}
-        , _spawnInside{ TriggerSpawnInside::Activate }
+        , _bIgnoreSpawnInside{ false }
         , _lifetimeSeconds{}
         , _growthRate{ 0.0f }
         , _maxGrowth{ 0.0f }
@@ -76,7 +76,7 @@ namespace sw
     void ZoneVolumeComponent::onBeginPlay()
     {
         SceneComponent::onBeginPlay();
-        _tracker.setSpawnInside( _spawnInside );
+        _tracker.setIgnoreSpawnInside( _bIgnoreSpawnInside );
         if ( const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr )
             _tracker.markAppeared( *pManager );
         activateZone();
@@ -163,10 +163,10 @@ namespace sw
         return outProfile.applyOverrides( _listModuleOverride, sourceName );
     }
 
-    void ZoneVolumeComponent::setSpawnInside( TriggerSpawnInside spawnInside )
+    void ZoneVolumeComponent::setIgnoreSpawnInside( bool bIgnore )
     {
-        _spawnInside = spawnInside;
-        _tracker.setSpawnInside( spawnInside );
+        _bIgnoreSpawnInside = bIgnore;
+        _tracker.setIgnoreSpawnInside( bIgnore );
     }
 
     void ZoneVolumeComponent::configure( string_view profilePath, ZoneVolumeShape shape, const float3& halfExtents )

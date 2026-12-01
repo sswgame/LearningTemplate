@@ -46,7 +46,7 @@ namespace sw
     private:
         PROPERTY( ReadOnly, Category = "Missing", DisplayName = "Missing Type", Tooltip = "The type this component had when it was saved" )
         string _originalTypeName;
-        /** @brief 원문 형식(`SerializeContext::OpaqueFormat` 의 값)입니다. */
+        /** @brief 원문 형식(`SerializeFormat` 의 값)입니다. */
         PROPERTY( HideInInspector )
         uint8 _originalFormat;
         /** @brief XML · JSON 원문입니다. */

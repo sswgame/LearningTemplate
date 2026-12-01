@@ -6,7 +6,7 @@
   ② 허브로 나와 Marker 를 다시 옮긴 뒤 불러온다 — pixeltown 을 켠 채 그 맵으로 들어간다(카탈로그 · 기능 없이 맵만 열리지 않는다).
   ③ 불러온 pixeltown 에서 나오면 세이브에 실린 허브가 되살아난다 — Marker 는 ① 의 자리다.
   ④ 같은 미니게임 안에서 다시 저장 · 불러오면 씬을 다시 열지 않고 이 자리에서 되살린다(칸은 그대로 하나).
-  ⑤ 저장을 막는 미니게임(kitdemo_actioncombat, save="Blocked")은 안에서 저장이 막히고, 나오면 풀린다.
+  ⑤ 저장을 막는 미니게임(kitdemo_actioncombat, saveAllowed="false")은 안에서 저장이 막히고, 나오면 풀린다.
   실행: App -scenario=game/playground/automation/minigamesave.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.minigamesave" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

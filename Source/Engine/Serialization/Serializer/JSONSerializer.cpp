@@ -212,7 +212,7 @@ namespace sw
                         return; // 널 원소는 배열에 넣지 않는다
                     // 맡아 둔 원소(모르는 타입)는 읽은 원문 그대로 다시 쓴다.
                     SerializeContext::OpaqueElementView opaque{};
-                    if ( _context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeContext::OpaqueFormat::JSON )
+                    if ( _context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::JSON )
                     {
                         JSONDocument rawDoc;
                         if ( rawDoc.tryParse( opaque._text ) )
@@ -341,7 +341,7 @@ namespace sw
                             return ContainerReadResult::FieldFailed; // 원문을 그대로 맡을 수 없다(잘못된 UTF-8) — 바꾼 바이트를 다음 저장에 쓰지 않는다
                         SerializeContext::OpaqueElementView opaque{};
                         opaque._typeName = listKey[0];
-                        opaque._format   = SerializeContext::OpaqueFormat::JSON;
+                        opaque._format   = SerializeFormat::JSON;
                         opaque._text     = *rawJSON;
                         (void)_context.keepOpaqueElement( opaque ); // 맡지 못하면 건너뛴다
                         return ContainerReadResult::Read;

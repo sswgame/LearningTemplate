@@ -23,6 +23,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Online/Service/OnlineLimit.h"
+#include "GameFramework/Runtime/Online/Store/Server/ServiceStore.h"
 
 namespace sw
 {
@@ -76,15 +77,8 @@ namespace sw
         vector<uint8> _bytes{};
     };
 
-    /** @brief 휘발성 저장 호출의 결과 코드입니다. */
-    enum class CacheResult : uint8
-    {
-        Ok = 0,
-        NotFound,    ///< 키 · 멤버가 없다
-        Conflict,    ///< 조건(없어야 함, 있어야 함, 기대 값)이 어긋나서 쓰지 않았다
-        Unavailable, ///< 서버에 닿지 못했다. 쓰기라면 적용됐는지 모른다
-        Invalid      ///< 키 규칙, 크기 상한, 점수 범위 위반이나 정수가 아닌 값의 증감
-    };
+    // 휘발성 저장 호출의 결과는 영속 저장소와 같은 `ServiceStoreResult` 다. 뜻도 같다(NotFound = 키 · 멤버 없음, Conflict = 조건 어긋남, Invalid = 키 규칙 · 상한 · 점수 범위 위반).
+    // `Corrupt` 는 레코드 표 읽기(`CacheRecordTable::read`)가 값을 풀지 못할 때만 낸다.
 } // namespace sw
 
 namespace sw
@@ -184,14 +178,14 @@ namespace sw
         uint64                    _requestID{ 0 };
         int64                     _integer{ 0 };
         int64                     _score{ 0 };
-        CacheResult               _result{ CacheResult::Ok };
+        ServiceStoreResult        _result{ ServiceStoreResult::Ok };
         CacheOperation            _operation{ CacheOperation::Get };
 
         /** @brief 앞에 닿지 못한 답입니다(라우터가 내려갔거나 맡기지 못했다). */
         static CacheReply makeUnavailable()
         {
             CacheReply reply;
-            reply._result = CacheResult::Unavailable;
+            reply._result = ServiceStoreResult::Unavailable;
             return reply;
         }
 

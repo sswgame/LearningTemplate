@@ -22,27 +22,17 @@
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
+#include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 
 namespace sw::editor
 {
     class AssetWriter;
 
-    /** @brief 미리보기 시각에서 역할 하나의 단계입니다. */
-    enum class PairedAnimationPreviewStage : uint8
-    {
-        Waiting = 0, ///< 공유 시각이 아직 `start` 앞이다
-        Playing,     ///< 역할 클립을 재생 중이다
-        Exited,      ///< 클립이 끝나 종료 상태로 나갔다
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    /** @brief 미리보기 시각에서 역할 하나의 상태입니다. */
+    /** @brief 미리보기 시각에서 역할 하나의 상태입니다. 단계는 세션과 같은 `PairedAnimationRoleStage` 이고, 미리보기는 `Unbound` 를 내지 않는다. */
     struct PairedAnimationRolePreview
     {
-        float32                     _clipTime{ 0.0f }; ///< `Playing` 일 때 역할 클립 시각
-        PairedAnimationPreviewStage _stage{ PairedAnimationPreviewStage::Waiting };
+        float32                  _clipTime{ 0.0f }; ///< `Playing` 일 때 역할 클립 시각
+        PairedAnimationRoleStage _stage{ PairedAnimationRoleStage::Waiting };
     };
 } // namespace sw::editor
 

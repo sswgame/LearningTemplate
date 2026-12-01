@@ -24,18 +24,6 @@ namespace sw
     class GameFlags;
 
     /**
-     * @brief 이미 안에 있는 채로 나타난 활성자(스폰 · 로그인 · 부활 · 불러오기, 볼륨이 스트리밍으로 올라옴 · 다시 켜짐)를 어떻게 셀지입니다.
-     * @details 트리거 계약은 "안에서 생성 = 진입" 이다(언리얼 `UpdateOverlaps` 가 등록 때 시작을 낸다). 그 진입을 받지 않으려는 볼륨(도착 컷씬을 부활 자리에서 다시 틀지 않기)은
-     *          `Ignore` 를 고른다 — 언리얼은 `GetGameTimeSinceCreation` 을 보는 블루프린트, 유니티는 스폰 프레임을 거르는 스크립트로 게임마다 적는 일을 데이터 칸으로 둔다.
-     */
-    ENUM()
-    enum class TriggerSpawnInside : uint8
-    {
-        Activate = 0, ///< 들어온 것으로 친다(트리거 계약 그대로)
-        Ignore        ///< 세지 않는다 — 나갔다 다시 들어올 때 들어온 것이다
-    };
-
-    /**
      * @class TriggerSpawnWindow
      * @brief "안에서 나타남" 판정 한 벌입니다 — 진입이 나타남(활성자가 막 생겼거나 볼륨이 막 생겼거나 켜짐)에서 왔는지 가립니다. 활성자 볼륨과 지역 볼륨(`ZoneVolumeComponent`)이 같이 쓴다.
      * @details 볼륨 쪽 나타남은 진입 길마다 첫 판정 한 번이다 — 물리 겹침 사건은 볼륨이 나타난 뒤 첫 물리 스텝(그때 안에 있던 몸의 겹침 시작이 그 스텝에 온다), 프레임 표본(거리 · 지역)은 첫 표본 프레임.
@@ -117,8 +105,8 @@ namespace sw
         void setOnce( bool bOnce ) { _bOnce = bOnce; }
         /** @brief 발동을 적을 판 상태 플래그를 정합니다(빈 이름: 이 볼륨의 발동 수). 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setProgressFlag( const hashed_string& progressFlag ) { _progressFlag = progressFlag; }
-        /** @brief 이미 안에 있는 채로 나타난 활성자를 셀지 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
-        void setSpawnInside( TriggerSpawnInside spawnInside ) { _spawnInside = spawnInside; }
+        /** @brief 이미 안에 있는 채로 나타난 활성자를 세지 않을지(참) 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
+        void setIgnoreSpawnInside( bool bIgnore ) { _bIgnoreSpawnInside = bIgnore; }
         /** @brief 발동한 뒤 다시 걸리기까지의 시간(초, 0 은 바로)을 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setCooldown( Duration seconds );
         /**
@@ -201,13 +189,15 @@ namespace sw
         int32 _fireCount;
         PROPERTY( Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
         hashed_string                   _progressFlag;
-        SW_TRANSIENT TriggerSpawnWindow _spawnWindow; ///< 나타남 판정(`_spawnInside` 가 Ignore 일 때 쓴다)
+        SW_TRANSIENT TriggerSpawnWindow _spawnWindow; ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)
         SW_TRANSIENT GameplayAuthority  _authority;   ///< 판정 자리(파생이 정한다)
         PROPERTY( Category = "Volume", DisplayName = "Once", Tooltip = "Fire only the first time" )
         bool _bOnce;
-        PROPERTY( Category = "Volume", DisplayName = "Spawn Inside", Tooltip = "An activator that appears already inside (spawn, login, respawn, load, the volume streaming in or turning on): Activate counts it as entering, Ignore waits until it leaves and comes back" )
-        TriggerSpawnInside _spawnInside;
-        SW_TRANSIENT bool  _bActivatorInside;    ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
-        SW_TRANSIENT bool  _bEnterActionsBroken; ///< `_onEnter` 가 읽히지 않았다. 고칠 때까지 일하지 않는다
+        // 트리거 계약은 "안에서 생성 = 진입" 이다(언리얼 `UpdateOverlaps` 가 등록 때 시작을 낸다). 그 진입을 받지 않으려는 볼륨(도착 컷씬을 부활 자리에서 다시 틀지 않기)이 켠다.
+        // 언리얼은 `GetGameTimeSinceCreation` 을 보는 블루프린트, 유니티는 스폰 프레임을 거르는 스크립트로 게임마다 적는 일을 데이터 칸으로 둔다.
+        PROPERTY( Category = "Volume", DisplayName = "Ignore Spawn Inside", Tooltip = "An activator that appears already inside (spawn, login, respawn, load, the volume streaming in or turning on) does not count as entering until it leaves and comes back (off: it enters)" )
+        bool              _bIgnoreSpawnInside;
+        SW_TRANSIENT bool _bActivatorInside;    ///< 지난 틱에 활성자가 반지름 안에 있었다(들어오는 순간만 일을 한다)
+        SW_TRANSIENT bool _bEnterActionsBroken; ///< `_onEnter` 가 읽히지 않았다. 고칠 때까지 일하지 않는다
     };
 } // namespace sw

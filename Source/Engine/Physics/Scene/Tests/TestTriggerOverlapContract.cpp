@@ -195,7 +195,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, SpawnInsideAndDestroyInside3D )
 
 /**
  * @brief [TriggerOverlapContractTest] 3D: 안에서 생긴 대상의 진입은 "안에서 생김" 표시를 단다 — 스텝 없는 프레임(높은 프레임률)이 수십 끼어도. 다시 켜짐 · 순간 이동 · 걸어 듦은 달지 않는다
- * @details 나타남을 거르는 볼륨(`TriggerSpawnInside::Ignore`)이 프레임 수 창 대신 이 표시를 본다. 변이: `markBodyCreated` 를 빼면 첫 단언이, 첫 바디만 거르는 검사를 빼면 다시 켜짐 단언이 진다.
+ * @details 나타남을 거르는 볼륨(`TriggerComponent::_bIgnoreSpawnInside`)이 프레임 수 창 대신 이 표시를 본다. 변이: `markBodyCreated` 를 빼면 첫 단언이, 첫 바디만 거르는 검사를 빼면 다시 켜짐 단언이 진다.
  */
 SW_TEST_CASE( TriggerOverlapContractTest, SpawnedInsideMarkSurvivesFramesWithoutSteps3D )
 {

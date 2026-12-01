@@ -318,7 +318,7 @@ namespace sw
             return false;
         }
         // 안에서 저장하면 덮인 씬도 세이브에 든다 — 스냅숏 목적은 같은 실행 안에서만 쓰므로 세이브 목적으로 한 번 더 찍는다. 지금 저장이 막혔으면(연출 · 덮인 미니게임) 찍지 않고 칸이 막는다.
-        const bool bCaptureSave = definition._savePolicy == MinigameSavePolicy::Allowed && _owner.getSaveLock().isBlocked() == false;
+        const bool bCaptureSave = definition._bSaveAllowed && _owner.getSaveLock().isBlocked() == false;
         if ( bCaptureSave && _owner.captureSceneForSave( suspended._saveSnapshot ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SceneNotCapturedForSave", "Minigame '%#': the active scene could not be captured for saves - nothing is entered", pName );

@@ -1336,13 +1336,13 @@ namespace sw
 
     void LeaderboardLogic::onReadyReply( const PendingRead& read, const CacheReply& reply )
     {
-        if ( reply._result == CacheResult::Unavailable || reply._result == CacheResult::Invalid )
+        if ( reply._result == ServiceStoreResult::Unavailable || reply._result == ServiceStoreResult::Invalid )
         {
             completeRead( read, LeaderboardServiceResult::fail( OnlineError::kUnavailable ) );
             return;
         }
         const string rankKey = makeRankKey( read._boardID, read._periodID );
-        if ( reply._result == CacheResult::NotFound ) // 캐시를 잃었거나 처음이므로 영속 저장소에서 다시 채운다
+        if ( reply._result == ServiceStoreResult::NotFound ) // 캐시를 잃었거나 처음이므로 영속 저장소에서 다시 채운다
         {
             vector<PendingRead>& listWaiting = _mapRankKeyToWaitingRead[rankKey];
             listWaiting.push_back( read );
@@ -1424,9 +1424,9 @@ namespace sw
         if ( queryIt == _mapQuery.end() )
             return;
         RankQuery& query = queryIt->second;
-        if ( reply._result != CacheResult::Ok )
+        if ( reply._result != ServiceStoreResult::Ok )
         {
-            completeRead( query._read, reply._result == CacheResult::NotFound ? LeaderboardResult::NotRanked : LeaderboardServiceResult::fail( OnlineError::kUnavailable ) );
+            completeRead( query._read, reply._result == ServiceStoreResult::NotFound ? LeaderboardResult::NotRanked : LeaderboardServiceResult::fail( OnlineError::kUnavailable ) );
             _mapQuery.erase( queryIt );
             return;
         }
@@ -1445,7 +1445,7 @@ namespace sw
         if ( queryIt == _mapQuery.end() )
             return;
         RankQuery& query = queryIt->second;
-        if ( reply._result != CacheResult::Ok && reply._result != CacheResult::NotFound )
+        if ( reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound )
         {
             completeRead( query._read, LeaderboardServiceResult::fail( OnlineError::kUnavailable ) );
             _mapQuery.erase( queryIt );

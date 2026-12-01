@@ -1016,7 +1016,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCa
     SW_EXPECT_EQUAL( 1, rig._serviceA._hostShutdownCount );
     SW_EXPECT_EQUAL( 1, rig._serviceB._hostShutdownCount );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._serviceA._listCacheReply.size() );
-    SW_EXPECT_TRUE( rig._serviceA._listCacheReply[0]._result == CacheResult::Unavailable );
+    SW_EXPECT_TRUE( rig._serviceA._listCacheReply[0]._result == ServiceStoreResult::Unavailable );
     SW_EXPECT_EQUAL( 1, rig._serviceA._cacheReplyCountAtHostShutdown ); // 답이 먼저
     rig._host.shutdown();                                               // 두 번째는 아무것도 하지 않는다
     SW_EXPECT_EQUAL( 1, rig._serviceA._hostShutdownCount );

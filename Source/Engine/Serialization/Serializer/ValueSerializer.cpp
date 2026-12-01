@@ -206,7 +206,7 @@ namespace sw
                 const void* const pObject = object.get();
                 // 보관해 둔 원소(모르는 타입)는 읽은 이름과 본문 그대로 다시 쓴다.
                 SerializeContext::OpaqueElementView opaque{};
-                if ( context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeContext::OpaqueFormat::Binary )
+                if ( context.queryOpaqueElement( pObject, opaque ) && opaque._format == SerializeFormat::Binary )
                 {
                     ByteOrderCodec::appendUint32( buffer, static_cast<uint32>( opaque._typeName.size() ) );
                     const uint8* pNameBytes = reinterpret_cast<const uint8*>( opaque._typeName.data() );
@@ -280,7 +280,7 @@ namespace sw
                     // 모르는(만들 수 없는) 타입이다. 이름과 본문을 보관한다(다음 저장이 그대로 다시 쓴다). 보관할 곳이 없으면 건너뛴다(위에서 이미 그만큼 밀어 두었다).
                     SerializeContext::OpaqueElementView opaque{};
                     opaque._typeName  = typeNameText;
-                    opaque._format    = SerializeContext::OpaqueFormat::Binary;
+                    opaque._format    = SerializeFormat::Binary;
                     opaque._pBytes    = pData + bodyStart;
                     opaque._byteCount = bodySize;
                     (void)context.keepOpaqueElement( opaque );

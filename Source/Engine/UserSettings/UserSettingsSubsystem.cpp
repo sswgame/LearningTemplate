@@ -161,7 +161,7 @@ namespace sw
                     const optional<uint32> memberFound = findIndex( value._settingID );
                     string                 normalized;
                     if ( memberFound.has_value() == false ||
-                         UserSettingsSchema::normalizeValue( listSetting[*memberFound], value._value, normalized ) != UserSettingValueResult::Accepted )
+                         UserSettingsSchema::normalizeValue( listSetting[*memberFound], value._value, normalized ) != UserSettingSetResult::Accepted )
                         continue;
                     const uint32  memberIndex = *memberFound;
                     SettingState& member      = _listState[memberIndex];
@@ -184,7 +184,7 @@ namespace sw
         }
         const uint32 settingIndex = *settingFound;
         string       normalized;
-        if ( UserSettingsSchema::normalizeValue( _schema.getSettings()[settingIndex], value, normalized ) != UserSettingValueResult::Accepted )
+        if ( UserSettingsSchema::normalizeValue( _schema.getSettings()[settingIndex], value, normalized ) != UserSettingSetResult::Accepted )
         {
             SW_LOG_ERROR_ID( "UserSettings.GameDefaultNotValid", "game default '%#' for '%#' is not a valid value", value, settingID.c_str() );
             return false;
@@ -255,15 +255,15 @@ namespace sw
                 _carriedFile._listEntry.push_back( entry );
                 continue;
             }
-            const uint32                 settingIndex = *settingFound;
-            string                       normalized;
-            const UserSettingValueResult result = UserSettingsSchema::normalizeValue( _schema.getSettings()[settingIndex], entry._value, normalized );
-            if ( result == UserSettingValueResult::Rejected )
+            const uint32               settingIndex = *settingFound;
+            string                     normalized;
+            const UserSettingSetResult result = UserSettingsSchema::normalizeValue( _schema.getSettings()[settingIndex], entry._value, normalized );
+            if ( result == UserSettingSetResult::Rejected )
             {
                 SW_LOG_WARNING_ID( "UserSettings.ValueInvalid", "User settings '%#': '%#' has an invalid value '%#' - using the default", sourceName, entry._key, entry._value );
                 continue;
             }
-            if ( result == UserSettingValueResult::Clamped )
+            if ( result == UserSettingSetResult::Clamped )
                 SW_LOG_WARNING_ID( "UserSettings.ValueOutOfRange", "User settings '%#': '%#' = '%#' is out of range - using '%#'", sourceName, entry._key, entry._value, normalized );
             _listState[settingIndex]._committedValue = normalized;
             listInFile[settingIndex]                 = 1;
@@ -495,7 +495,7 @@ namespace sw
         const UserSettingSetResult checked = normalizeForSetting( settingIndex, value, normalized );
         if ( checked == UserSettingSetResult::Rejected || checked == UserSettingSetResult::Conflict )
             return checked;
-        const UserSettingValueResult normalizeResult = checked == UserSettingSetResult::Clamped ? UserSettingValueResult::Clamped : UserSettingValueResult::Accepted;
+        const UserSettingSetResult normalizeResult = checked == UserSettingSetResult::Clamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
 
         const UserSettingSetResult result = setPendingAt( settingIndex, normalized, normalizeResult );
         if ( result == UserSettingSetResult::Unchanged )
@@ -512,9 +512,9 @@ namespace sw
 
     UserSettingSetResult UserSettingsSubsystem::normalizeForSetting( uint32 settingIndex, string_view value, string& outNormalized ) const
     {
-        const UserSettingDef&        def             = _schema.getSettings()[settingIndex];
-        const UserSettingValueResult normalizeResult = UserSettingsSchema::normalizeValue( def, value, outNormalized );
-        if ( normalizeResult == UserSettingValueResult::Rejected )
+        const UserSettingDef&      def             = _schema.getSettings()[settingIndex];
+        const UserSettingSetResult normalizeResult = UserSettingsSchema::normalizeValue( def, value, outNormalized );
+        if ( normalizeResult == UserSettingSetResult::Rejected )
             return UserSettingSetResult::Rejected;
 
         // 공급자 열거형은 지금 공급자가 주는 선택지와 대조한다(공급자가 아직 비었으면, 곧 언어 팩을 읽기 전이면 형식만 본다).
@@ -541,7 +541,7 @@ namespace sw
             if ( findBindingConflict( def._id, outNormalized, conflict ) )
                 return UserSettingSetResult::Conflict;
         }
-        return normalizeResult == UserSettingValueResult::Clamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
+        return normalizeResult; // Rejected 는 위에서 돌아갔다 — Accepted 나 Clamped 다
     }
 
     UserSettingSetResult UserSettingsSubsystem::applyValue( const hashed_string& settingID, string_view value )
@@ -705,7 +705,7 @@ namespace sw
             if ( listSetting[settingIndex]._category != categoryID || isAvailableAt( settingIndex ) == false )
                 continue;
             // 키 바인딩은 겹침 검사를 건너뛴다. 모두 기본으로 돌아가면 기본 맵끼리는 겹치지 않는다.
-            (void)setPendingAt( settingIndex, _listState[settingIndex]._defaultValue, UserSettingValueResult::Accepted );
+            (void)setPendingAt( settingIndex, _listState[settingIndex]._defaultValue, UserSettingSetResult::Accepted );
         }
         for ( const ScalabilityGroupDef& group : _schema.getScalabilityGroups() )
         {
@@ -880,10 +880,10 @@ namespace sw
         if ( findEffectiveSlot( settingIndex, currentSlot ) )
             currentText = InputSlot::toText( currentSlot );
         string normalized;
-        if ( UserSettingsSchema::normalizeValue( _schema.getSettings()[settingIndex], slotText, normalized ) == UserSettingValueResult::Rejected )
+        if ( UserSettingsSchema::normalizeValue( _schema.getSettings()[settingIndex], slotText, normalized ) == UserSettingSetResult::Rejected )
             return UserSettingSetResult::Rejected;
-        (void)setPendingAt( findIndex( conflict._settingID ).value(), currentText, UserSettingValueResult::Accepted ); // findBindingConflict 가 스키마에서 찾은 설정이다
-        return setPendingAt( settingIndex, normalized, UserSettingValueResult::Accepted );
+        (void)setPendingAt( findIndex( conflict._settingID ).value(), currentText, UserSettingSetResult::Accepted ); // findBindingConflict 가 스키마에서 찾은 설정이다
+        return setPendingAt( settingIndex, normalized, UserSettingSetResult::Accepted );
     }
 
     string UserSettingsSubsystem::getBindingGlyph( const hashed_string& settingID, InputGlyphStyle style ) const
@@ -1018,7 +1018,7 @@ namespace sw
         return false;
     }
 
-    UserSettingSetResult UserSettingsSubsystem::setPendingAt( uint32 settingIndex, const string& normalized, UserSettingValueResult normalizeResult )
+    UserSettingSetResult UserSettingsSubsystem::setPendingAt( uint32 settingIndex, const string& normalized, UserSettingSetResult normalizeResult )
     {
         SettingState& state = _listState[settingIndex];
         if ( getEffectiveValue( settingIndex ) == normalized )
@@ -1039,7 +1039,7 @@ namespace sw
         if ( def._applyTiming == UserSettingApplyTiming::Immediate )
             (void)applyToTarget( settingIndex, normalized, false ); // 즉시 미리 본다. 대상이 없는 설정은 건너뛰고, 확정(commit)이 결과를 다시 확인한다
         broadcast( def._id, UserSettingEventKind::PendingChanged );
-        return normalizeResult == UserSettingValueResult::Clamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
+        return normalizeResult == UserSettingSetResult::Clamped ? UserSettingSetResult::Clamped : UserSettingSetResult::Accepted;
     }
 
     void UserSettingsSubsystem::refreshScalabilityGroup( const ScalabilityGroupDef& group, bool bCommitted )
@@ -1058,7 +1058,7 @@ namespace sw
                 const optional<uint32> memberFound = findIndex( value._settingID );
                 string                 normalized;
                 if ( memberFound.has_value() == false ||
-                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingValueResult::Rejected )
+                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
                 {
                     bMatches = false;
                     break;
@@ -1081,7 +1081,7 @@ namespace sw
         if ( bCommitted )
             _listState[groupIndex]._committedValue = matchedPreset;
         else
-            (void)setPendingAt( groupIndex, matchedPreset, UserSettingValueResult::Accepted );
+            (void)setPendingAt( groupIndex, matchedPreset, UserSettingSetResult::Accepted );
     }
 
     void UserSettingsSubsystem::fillMissingFromPreset( const ScalabilityGroupDef& group, const hashed_string& presetName, const vector<uint8>& listInFile )
@@ -1095,7 +1095,7 @@ namespace sw
                 const optional<uint32> memberFound = findIndex( value._settingID );
                 string                 normalized;
                 if ( memberFound.has_value() == false || listInFile[*memberFound] != 0 ||
-                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingValueResult::Rejected )
+                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
                     continue;
                 _listState[*memberFound]._committedValue = normalized;
             }
@@ -1114,13 +1114,13 @@ namespace sw
                 const optional<uint32> memberFound = findIndex( value._settingID );
                 string                 normalized;
                 if ( memberFound.has_value() == false ||
-                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingValueResult::Rejected )
+                     UserSettingsSchema::normalizeValue( _schema.getSettings()[*memberFound], value._value, normalized ) == UserSettingSetResult::Rejected )
                     continue;
                 const uint32 memberIndex = *memberFound;
                 if ( bCommitted )
                     _listState[memberIndex]._committedValue = normalized;
                 else
-                    (void)setPendingAt( memberIndex, normalized, UserSettingValueResult::Accepted );
+                    (void)setPendingAt( memberIndex, normalized, UserSettingSetResult::Accepted );
             }
             return;
         }

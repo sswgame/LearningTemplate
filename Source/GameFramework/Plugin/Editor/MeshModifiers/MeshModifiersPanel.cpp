@@ -20,6 +20,7 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Curve/FloatCurve.h"
+#include "Engine/Foundation/CoordinateAxis.h"
 #include "Engine/Localization/LocalizedText.h"
 
 #include "GameFramework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
@@ -37,7 +38,16 @@ namespace sw::editor
         struct MeshModifiersPanelInternal
         {
             static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 75.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr const utf8*     kAxisNames   = "X\0Y\0Z\0";
+
+            /** @brief 축 번호(0 · 1 · 2, 수정자 칸이 번호로 저장한다)를 `CoordinateAxis` 콤보로 고릅니다. 골랐으면 true 이고 @p inoutAxisIndex 가 바뀝니다. */
+            static bool drawAxisCombo( EditorWidgetID id, uint32& inoutAxisIndex )
+            {
+                CoordinateAxis axis = static_cast<CoordinateAxis>( MathUtil::min( inoutAxisIndex, 2u ) );
+                if ( EditorWidgets::comboEnum( id, axis ) == false )
+                    return false;
+                inoutAxisIndex = static_cast<uint32>( axis );
+                return true;
+            }
 
             static bool drawTextInput( const utf8* pLabel, const string& value, string& outValue )
             {
@@ -579,12 +589,12 @@ namespace sw::editor
             gizmo._rotationDegree = rotation;
         }
         finishItem();
-        int32 axis = static_cast<int32>( gizmo._axisIndex );
+        uint32 axis = gizmo._axisIndex;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdMeshModifiers", "Axis" ) );
-        if ( EditorWidgets::combo( SW_WIDGET_ID( "##Axis" ), &axis, MeshModifiersPanelInternal::kAxisNames ) )
+        if ( MeshModifiersPanelInternal::drawAxisCombo( SW_WIDGET_ID( "##Axis" ), axis ) )
         {
             session.applyEdit( [&]
-            { gizmo._axisIndex = static_cast<uint32>( MathUtil::clamp( axis, 0, 2 ) ); } );
+            { gizmo._axisIndex = axis; } );
         }
         bool bWorldSpace = modifier.isWorldSpace();
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdMeshModifiers", "WorldSpace" ), &bWorldSpace } ) )
@@ -692,9 +702,9 @@ namespace sw::editor
             }
             case MeshModifierParamKind::Axis:
             {
-                int32 axis = static_cast<int32>( modifier.getAxisIndex( paramIndex ) );
+                uint32 axis = static_cast<uint32>( modifier.getAxisIndex( paramIndex ) );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
-                if ( EditorWidgets::combo( SW_WIDGET_ID( "##value" ), &axis, MeshModifiersPanelInternal::kAxisNames ) )
+                if ( MeshModifiersPanelInternal::drawAxisCombo( SW_WIDGET_ID( "##value" ), axis ) )
                 {
                     session.applyEdit( [&]
                     {
@@ -1095,10 +1105,10 @@ namespace sw::editor
         if ( session.isMirrorEditing() )
         {
             ImGui::SameLine();
-            int32 axis = static_cast<int32>( session.getMirrorAxis() );
+            uint32 axis = session.getMirrorAxis();
             EditorChrome::setNextItemWidthColumns( 8.0f );
-            if ( EditorWidgets::combo( SW_WIDGET_ID( "##CoordinateAxis" ), &axis, MeshModifiersPanelInternal::kAxisNames ) )
-                session.setMirrorAxis( static_cast<uint32>( MathUtil::clamp( axis, 0, 2 ) ) );
+            if ( MeshModifiersPanelInternal::drawAxisCombo( SW_WIDGET_ID( "##CoordinateAxis" ), axis ) )
+                session.setMirrorAxis( axis );
         }
 
         const int32 count = lattice.getControlPointCount();

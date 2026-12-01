@@ -63,7 +63,7 @@ namespace
 </BehaviorTree>)XML";
 
         /** @brief 조종자를 칸으로 넘겨 트리를 한 번 돌립니다(조종자의 `think` 와 같은 문맥). */
-        static BehaviorStatus tickOnce( const BehaviorTree& tree, AIControllerComponent& controller, BehaviorTreeRunner& runner )
+        static ActionResult tickOnce( const BehaviorTree& tree, AIControllerComponent& controller, BehaviorTreeRunner& runner )
         {
             GameplayContext world;
             world.set<AIControllerSlot>( &controller );
@@ -86,7 +86,7 @@ SW_TEST_CASE( AIControllerTreeTest, TreeChoosesChaseOrStrikeFromTheBlackboard )
     Blackboard&           blackboard = controller.getBlackboard();
     blackboard.setVector( "TargetPosition", float3{ 5.0f, 0.0f, 0.0f } );
     blackboard.setFloat( "TargetDistance", 5.0f );
-    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == BehaviorStatus::Success );
+    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( controller.getStateName() == hashed_string( "Chase" ) );
     SW_EXPECT_TRUE( controller.hasDestination() );
     SW_EXPECT_TRUE( ( controller.getDestination() == float3{ 5.0f, 0.0f, 0.0f } ) );
@@ -137,11 +137,11 @@ SW_TEST_CASE( AIControllerTreeTest, ArriveSucceedsOnlyOnTheSpot )
     BehaviorTreeRunner    runner;
     controller.getBlackboard().setVector( "Spot", float3{ 1.0f, 0.0f, 0.0f } );
     controller.getBlackboard().setVector( "Me", float3{ 0.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Failed );
     SW_EXPECT_TRUE( controller.hasDestination() );
     SW_EXPECT_TRUE( controller.getStateName().empty() );
     controller.getBlackboard().setVector( "Me", float3{ 0.9f, 5.0f, 0.0f } );
-    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == BehaviorStatus::Success );
+    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Succeeded );
     SW_EXPECT_FALSE( controller.hasDestination() );
     SW_EXPECT_TRUE( controller.getStateName() == hashed_string( "Use" ) );
 }
@@ -157,10 +157,10 @@ SW_TEST_CASE( AIControllerTreeTest, BlackboardAddAndCopy )
     AIControllerComponent controller;
     BehaviorTreeRunner    runner;
     Blackboard&           blackboard = controller.getBlackboard();
-    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == BehaviorStatus::Failure ); // Count 가 없다
+    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Failed ); // Count 가 없다
     blackboard.setFloat( "Count", 6.0f );
     blackboard.setVector( "Spot", float3{ 1.0f, 2.0f, 3.0f } );
-    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == BehaviorStatus::Success );
+    SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( blackboard.getFloat( "Count" ) == sw::optional<float32>( 5.0f ) );
     SW_EXPECT_TRUE( ( blackboard.getVector( "Stand" ) == sw::optional<float3>( float3{ 1.0f, 2.0f, 3.0f } ) ) );
 }
@@ -174,7 +174,7 @@ SW_TEST_CASE( AIControllerTreeTest, ActionsFailWithoutAController )
     BehaviorTreeRunner runner;
     runner.initialize( &asset.getTree() );
     Blackboard blackboard;
-    SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.1f ) == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.1f ) == ActionResult::Failed );
 }
 
 /** @brief [AIControllerTreeTest] 필수 칸이 빠진 `ai.*` 잎은 읽기 오류다 — 트리를 읽지 않는다(기본 키로 바꾸지 않는다) */

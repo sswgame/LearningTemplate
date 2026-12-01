@@ -31,14 +31,6 @@ namespace sw
         LeftButtonUpClient,
     };
 
-    /** @brief `ExpectCursorClip` 이 기대하는 커서 상태입니다. */
-    ENUM()
-    enum class AutomationCursorClipState : uint8
-    {
-        Locked,
-        Free,
-    };
-
     /** @brief `PostWindowMessage` 의 인자입니다. */
     REFLECT()
     struct SW_ENGINE_DEV_API AutomationWindowMessageParams
@@ -112,8 +104,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
-        AutomationCursorClipState _state{ AutomationCursorClipState::Free };
+        PROPERTY( Required, Name = "locked", Tooltip = "true expects the cursor clipped inside the client area, false expects it free on the whole screen" )
+        bool _bLocked{ false };
     };
 
     /** @brief 파일 하나를 쓰는 단계(`CaptureWindow` · `EndFrameStats` · `DumpUILayout`)의 인자입니다. */

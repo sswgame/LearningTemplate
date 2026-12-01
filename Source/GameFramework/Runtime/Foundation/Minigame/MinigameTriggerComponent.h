@@ -23,7 +23,7 @@ namespace sw
      *          판정 자리: 접속한 세션에서 보통 미니게임은 서버만 판정한다(게임 상태를 바꾸는 일). 매치형은 닿은 클라이언트가 매칭 서버에 줄을 세워 달라고 요청한다 —
      *          줄 · 배정 · 매치 서버 접속은 서버가 판정하고, 세션을 옮기는 것은 그 클라이언트 하나라 서버 월드는 일하지 않는다(언리얼 Lyra 의 매치메이킹 → `ClientTravel`).
      *          나오기는 미니게임 쪽 일이다(`minigame.leave` · 미니게임의 끝) — 이 볼륨은 들어가기만 한다.
-     *          돌아올 때 바탕 씬은 찍어 둔 상태로 복원되어 활성자가 이 볼륨 안에 다시 나타난다 — 그 진입을 세지 않으려면 `_spawnInside` 를 `Ignore` 로 둔다(나갔다 다시 들어와야 다시 들어간다).
+     *          돌아올 때 바탕 씬은 찍어 둔 상태로 복원되어 활성자가 이 볼륨 안에 다시 나타난다 — 그 진입을 세지 않으려면 `_bIgnoreSpawnInside` 를 켠다(나갔다 다시 들어와야 다시 들어간다).
      *          게임 인스턴스(흐름)가 없는 월드(에디터 편집 씬)는 오류를 남기고 발동으로 치지 않는다.
      */
     REFLECT( Category = "Gameplay", DisplayName = "Minigame Trigger", Tooltip = "Enters a minigame when the activator enters (trigger overlap or distance)" )

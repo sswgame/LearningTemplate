@@ -2,7 +2,7 @@
 <?asset guid="5c6411db839948319818edd330f2a6d9"?>
 <!--
   서부극 스트리밍 셀 경계의 컷씬 트리거 — 무대 automation/wildwest_cellstate/cellstate.scene.xml(prairie 를 물려받음, 16 m 셀 · 32 m 반경)의 셀 A 에 든 CellGate(시퀀스 트리거)가
-  늘 올라 있는 ArrivalDirector 를 튼다. 정책은 씬 데이터다: _progressFlag cellstate.gateSeen · _bOnce · _spawnInside Activate(트리거 계약 — 안에서 생성 = 진입).
+  늘 올라 있는 ArrivalDirector 를 튼다. 정책은 씬 데이터다: _progressFlag cellstate.gateSeen · _bOnce · _bIgnoreSpawnInside false(트리거 계약 — 안에서 생성 = 진입).
   셀은 쿠킹본에만 있어 소스 콘텐츠로는 gv_sceneStreamSourceCells 로 씬 로드가 메모리에서 셀을 나눈다(automation/wildwest_cellstate 와 같다).
   ① 셀 A 가 내려간 자리로 기수가 바로 가면 셀이 기수를 둘러 올라온다 — 트리거가 안에서 생겼으니 진입이고 컷씬이 한 번 돈다(플래그가 선다).
   ② 재생 중 셀을 내린다 — 트리거는 파괴 길로 이탈하고(트리거 계약 6) 재생은 끊기지 않고 정상 끝까지 간다.

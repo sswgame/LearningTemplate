@@ -121,7 +121,7 @@ namespace sw
 
     bool MinigameFrame::canSave() const
     {
-        if ( _definition._savePolicy != MinigameSavePolicy::Allowed )
+        if ( _definition._bSaveAllowed == false )
             return false;
         const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &_returnPoint );
         return pSuspended == nullptr || pSuspended->_saveSnapshot.empty() == false;

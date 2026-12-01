@@ -219,7 +219,7 @@ namespace sw
             {
                 if ( pValue == nullptr )
                 {
-                    outReply._result = CacheResult::NotFound;
+                    outReply._result = ServiceStoreResult::NotFound;
                     break;
                 }
                 outReply._value.assign( pValue->_bytes.data(), pValue->_bytes.size() );
@@ -231,7 +231,7 @@ namespace sw
                                       ( request._condition == CacheCondition::IfPresent && pValue == nullptr );
                 if ( bBlocked )
                 {
-                    outReply._result = CacheResult::Conflict;
+                    outReply._result = ServiceStoreResult::Conflict;
                     break;
                 }
                 _mapScoreSet.erase( request._key ); // 같은 키의 다른 종류는 덮어쓴다(RESP `SET` 과 같다)
@@ -247,14 +247,14 @@ namespace sw
                 _mapValue.erase( request._key );
                 _mapScoreSet.erase( request._key );
                 if ( bHadValue == false && bHadSet == false )
-                    outReply._result = CacheResult::NotFound;
+                    outReply._result = ServiceStoreResult::NotFound;
                 break;
             }
             case CacheOperation::CompareAndSet:
             {
                 if ( pValue == nullptr || pValue->_bytes != request._expected )
                 {
-                    outReply._result = CacheResult::Conflict;
+                    outReply._result = ServiceStoreResult::Conflict;
                     break;
                 }
                 pValue->_bytes     = request._value;
@@ -265,7 +265,7 @@ namespace sw
             {
                 if ( pValue == nullptr || pValue->_bytes != request._expected )
                 {
-                    outReply._result = CacheResult::Conflict;
+                    outReply._result = ServiceStoreResult::Conflict;
                     break;
                 }
                 _mapValue.erase( request._key );
@@ -275,19 +275,19 @@ namespace sw
             {
                 if ( pValue == nullptr && findScoreSet( request._key, now ) != nullptr )
                 {
-                    outReply._result = CacheResult::Invalid; // 정렬 집합 키의 증감(RESP `INCRBY` 의 WRONGTYPE 과 같다) — 값을 만들면 집합이 가려진다
+                    outReply._result = ServiceStoreResult::Invalid; // 정렬 집합 키의 증감(RESP `INCRBY` 의 WRONGTYPE 과 같다) — 값을 만들면 집합이 가려진다
                     break;
                 }
                 int64 current = 0;
                 if ( pValue != nullptr && MemoryCacheStoreInternal::parseInteger( pValue->_bytes, current ) == false )
                 {
-                    outReply._result = CacheResult::Invalid; // 정수가 아닌 값(RESP `ERR value is not an integer` 와 같다)
+                    outReply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값(RESP `ERR value is not an integer` 와 같다)
                     break;
                 }
                 int64 next = 0;
                 if ( MemoryCacheStoreInternal::tryAdd( current, request._delta, next ) == false )
                 {
-                    outReply._result = CacheResult::Invalid;
+                    outReply._result = ServiceStoreResult::Invalid;
                     break;
                 }
                 if ( pValue == nullptr )
@@ -305,7 +305,7 @@ namespace sw
                 ScoreSetEntry* pScoreSet = findScoreSet( request._key, now );
                 if ( pValue == nullptr && pScoreSet == nullptr )
                 {
-                    outReply._result = CacheResult::NotFound;
+                    outReply._result = ServiceStoreResult::NotFound;
                     break;
                 }
                 if ( request._ttl <= Duration::zero() ) // RESP `PEXPIRE 0` 과 같이 바로 지운다
@@ -323,7 +323,7 @@ namespace sw
             }
             default:
             {
-                outReply._result = CacheResult::Invalid;
+                outReply._result = ServiceStoreResult::Invalid;
                 break;
             }
         }
@@ -333,7 +333,7 @@ namespace sw
     {
         if ( findValue( request._key, now ) != nullptr )
         {
-            outReply._result = CacheResult::Invalid; // 값 키에 정렬 집합 연산(RESP `WRONGTYPE`)
+            outReply._result = ServiceStoreResult::Invalid; // 값 키에 정렬 집합 연산(RESP `WRONGTYPE`)
             return;
         }
         ScoreSetEntry* pScoreSet = findScoreSet( request._key, now );
@@ -356,7 +356,7 @@ namespace sw
                 const int64 next = current + request._score; // 둘 다 ±2^53 안이라 넘치지 않는다
                 if ( next < -ICacheStore::kMaxAbsScore || ICacheStore::kMaxAbsScore < next )
                 {
-                    outReply._result = CacheResult::Invalid;
+                    outReply._result = ServiceStoreResult::Invalid;
                     break;
                 }
                 _mapScoreSet[request._key]._mapMemberToScore[request._member] = next;
@@ -368,12 +368,12 @@ namespace sw
             {
                 const bool bRemoved = pScoreSet != nullptr && pScoreSet->_mapMemberToScore.erase( request._member ) > 0;
                 if ( bRemoved == false )
-                    outReply._result = CacheResult::NotFound;
+                    outReply._result = ServiceStoreResult::NotFound;
                 break;
             }
             case CacheOperation::ScoreRank:
             {
-                outReply._result = CacheResult::NotFound;
+                outReply._result = ServiceStoreResult::NotFound;
                 if ( pScoreSet == nullptr )
                     break;
                 const vector<CacheScoredMember> listRanked = makeRanking( *pScoreSet );
@@ -381,7 +381,7 @@ namespace sw
                 {
                     if ( listRanked[rankIndex]._member != request._member )
                         continue;
-                    outReply._result  = CacheResult::Ok;
+                    outReply._result  = ServiceStoreResult::Ok;
                     outReply._integer = static_cast<int64>( rankIndex );
                     outReply._score   = listRanked[rankIndex]._score;
                     break;
@@ -400,7 +400,7 @@ namespace sw
             }
             default:
             {
-                outReply._result = CacheResult::Invalid;
+                outReply._result = ServiceStoreResult::Invalid;
                 break;
             }
         }
@@ -442,9 +442,9 @@ namespace sw
         const uint64 requestID = _requestIDAllocator.allocate();
         CacheReply   reply;
         if ( _bShutdown == SW_TRUE )
-            reply._result = CacheResult::Unavailable;
+            reply._result = ServiceStoreResult::Unavailable;
         else if ( request.isWellFormed() == false )
-            reply._result = CacheResult::Invalid;
+            reply._result = ServiceStoreResult::Invalid;
         else
             reply = _pDatabase->execute( request );
         reply._requestID = requestID;

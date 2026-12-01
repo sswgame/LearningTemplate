@@ -307,7 +307,7 @@ namespace sw
         outState._nextCorner       = pAgent->ncorners > 0 ? float3( pAgent->cornerVerts ) : outState._position;
         if ( _listFailed[static_cast<size_t>( agentID.getValue() )] == SW_TRUE )
         {
-            outState._moveState = NavCrowdMoveState::Failed;
+            outState._moveState = NavMoveStatus::Failed;
             return true;
         }
         // 링크를 건너는 동안 Detour 는 모퉁이를 비운다 — 모퉁이 수로 도착을 판정하면 링크 위에서 도착으로 읽힌다.
@@ -325,7 +325,7 @@ namespace sw
             outState._link._end            = traversal._end;
             outState._link._linkID         = traversal._linkID;
             outState._link._progress       = MathUtil::clamp( progress, 0.0f, 1.0f );
-            outState._moveState            = NavCrowdMoveState::Moving;
+            outState._moveState            = NavMoveStatus::Moving;
             return true;
         }
         switch ( pAgent->targetState )
@@ -333,12 +333,12 @@ namespace sw
             case DT_CROWDAGENT_TARGET_NONE:
             case DT_CROWDAGENT_TARGET_VELOCITY:
             {
-                outState._moveState = NavCrowdMoveState::Idle;
+                outState._moveState = NavMoveStatus::Idle;
                 break;
             }
             case DT_CROWDAGENT_TARGET_FAILED:
             {
-                outState._moveState = NavCrowdMoveState::Failed;
+                outState._moveState = NavMoveStatus::Failed;
                 break;
             }
             case DT_CROWDAGENT_TARGET_VALID:
@@ -352,12 +352,12 @@ namespace sw
                 const float32 targetDistance = dtVdist2D( pAgent->npos, pAgent->targetPos );
                 const bool    bNoCorner      = pAgent->ncorners == 0 && targetDistance <= pAgent->params.radius + 0.01f;
                 const bool    bArrived       = bNoCorner || ( bLastIsEnd && pAgent->ncorners == 1 && remaining <= pAgent->params.radius * 0.25f + 0.01f );
-                outState._moveState          = bArrived ? NavCrowdMoveState::Arrived : NavCrowdMoveState::Moving;
+                outState._moveState          = bArrived ? NavMoveStatus::Arrived : NavMoveStatus::Moving;
                 break;
             }
             default:
             {
-                outState._moveState = NavCrowdMoveState::Pending;
+                outState._moveState = NavMoveStatus::Moving; // 경로를 구하는 중
                 break;
             }
         }

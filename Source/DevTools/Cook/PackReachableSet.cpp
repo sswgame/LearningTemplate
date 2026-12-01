@@ -245,7 +245,7 @@ namespace sw
                 {
                     for ( const PackAlwaysCookRule& rule : _graph.getRules()._listAlwaysCook )
                     {
-                        if ( rule._bAutomationOnly && _graph.getFiles()._automation == PackAutomationContent::Excluded )
+                        if ( rule._bAutomationOnly && _graph.getFiles()._bIncludeAutomation == false )
                             continue; // 자동화 없는 배포 - 시나리오는 읽히지 않는다
                         if ( rule._scope.isApplicableTo( assetID ) == false )
                             continue; // 이 팩에는 닿지 않는 규칙이다(다른 게임의 규칙 · 이 게임이 덮은 엔진 규칙)

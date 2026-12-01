@@ -57,12 +57,12 @@ namespace sw
 
     void CacheRecordUpdater::onReadReply( unique_ptr<Operation> operation, const CacheReply& reply )
     {
-        if ( reply._result != CacheResult::Ok && reply._result != CacheResult::NotFound )
+        if ( reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound )
         {
             operation->_mutation->onFinished( MatchmakingServiceResult::fail( OnlineError::kUnavailable ), CacheValue{} );
             return;
         }
-        operation->_bExists                   = reply._result == CacheResult::Ok ? SW_TRUE : SW_FALSE;
+        operation->_bExists                   = reply._result == ServiceStoreResult::Ok ? SW_TRUE : SW_FALSE;
         operation->_oldValue                  = CacheValue::of( reply );
         operation->_newValue                  = CacheValue{};
         bool                           bErase = false;
@@ -91,13 +91,13 @@ namespace sw
 
     void CacheRecordUpdater::onWriteReply( unique_ptr<Operation> operation, const CacheReply& reply )
     {
-        if ( reply._result == CacheResult::Ok )
+        if ( reply._result == ServiceStoreResult::Ok )
         {
             operation->_mutation->onFinished( MatchmakingResult::Ok, operation->_bErase != SW_FALSE ? CacheValue{} : operation->_newValue );
             return;
         }
         // 다른 곳이 먼저 바꿨다. CAS 가 Conflict 이거나 비교 대상이 사라져 NotFound 이면 다시 읽고 다시 시도한다
-        const bool bRaced = reply._result == CacheResult::Conflict || reply._result == CacheResult::NotFound;
+        const bool bRaced = reply._result == ServiceStoreResult::Conflict || reply._result == ServiceStoreResult::NotFound;
         if ( bRaced && ++operation->_attempt < kMaxAttempt )
         {
             startRead( std::move( operation ) );

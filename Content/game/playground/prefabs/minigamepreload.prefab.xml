@@ -11,7 +11,7 @@
 					</PhysicsShapeDesc3D>
 				</_listShape>
 			</RigidBodyComponent>
-			<MinigamePreloadTriggerComponent _localID="4132149105006913374" _activatorTag="Player" _bOnce="false" _spawnInside="Ignore" _minigame="" />
+			<MinigamePreloadTriggerComponent _localID="4132149105006913374" _activatorTag="Player" _bOnce="false" _bIgnoreSpawnInside="true" _minigame="" />
 		</_listComponent>
 	</GameObject>
 </Prefab>

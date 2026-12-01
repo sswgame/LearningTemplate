@@ -2,7 +2,7 @@
 <?asset guid="4868e0f0828b4322aa346e4686f8f148"?>
 <!--
   서부극 도착 컷씬을 트리거 계약 위에서 한 번만 — 마을 앞(TownArrival)의 시퀀스 트리거가 ArrivalDirector 를 튼다. 정책은 씬 데이터다:
-  _progressFlag wildwest.arrivalSeen(본 기록 — 판 상태 플래그라 세이브에 실린다, 언리얼 USaveGame 의 진행 bool 자리) · _bOnce · _spawnInside Ignore(이미 안에 나타난 기수에는 틀지 않음).
+  _progressFlag wildwest.arrivalSeen(본 기록 — 판 상태 플래그라 세이브에 실린다, 언리얼 USaveGame 의 진행 bool 자리) · _bOnce · _bIgnoreSpawnInside true(이미 안에 나타난 기수에는 틀지 않음).
   ① 기수가 안에 선 채 볼륨이 켜지면(나타남 — 스트리밍으로 올라옴 · 불러오기와 같은 길) 틀지 않는다.
   ② 나갔다 걸어 들어오면 한 번 틀고 플래그가 선다. 재생 중 입력이 막힌다.
   ③ 재생 중 트리거 밖으로 밀려나도 끊기지 않는다(트리거는 진입만 받는다 — 이탈은 재생과 무관).

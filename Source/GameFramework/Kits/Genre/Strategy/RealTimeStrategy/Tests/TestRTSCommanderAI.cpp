@@ -52,10 +52,10 @@ namespace
         RTSCommanderUnits      _units;
 
         /** @brief 생각한 횟수를 세는 작업입니다. */
-        static BehaviorStatus taskCountThink( BehaviorContext& )
+        static ActionResult taskCountThink( BehaviorContext& )
         {
             ++s_thinkCount;
-            return BehaviorStatus::Success;
+            return ActionResult::Succeeded;
         }
 
         [[nodiscard]] bool setUp()

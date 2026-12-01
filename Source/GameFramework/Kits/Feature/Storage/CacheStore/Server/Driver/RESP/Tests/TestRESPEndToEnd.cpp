@@ -249,7 +249,7 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
     const auto         onReply      = [&repliedCount, &readBack]( const CacheReply& reply )
     {
         ++repliedCount;
-        SW_EXPECT_TRUE( reply._result == CacheResult::Ok );
+        SW_EXPECT_TRUE( reply._result == ServiceStoreResult::Ok );
         if ( reply._operation == CacheOperation::Get )
             readBack = string( sw::CacheStoreTestAccess::getText( reply ) );
     };

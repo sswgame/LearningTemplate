@@ -48,7 +48,7 @@ namespace sw
      *          진입만 받으므로 재생 중 트리거 밖으로 밀려나거나 트리거의 스트리밍 셀이 내려가도(파괴 길의 이탈) 재생은 이어진다 — 시퀀스 오브젝트는 늘 올라 있는 자리에 둔다.
      *          멀티플레이: 판정은 서버만 한다(언리얼 `HasAuthority`) — 클라이언트 월드의 트리거는 틀지 않고, 서버가 튼 재생을 넷 키트(`GF_NetSequence`)가 `_audience` 대로
      *          보낸다(그 플레이어만 · 전원, 늦게 들어온 클라이언트에는 지금 프레임부터). 키트는 등록 칸(`SequenceTriggerComponent`)에서 발동 수(`getActivationCount`)가 오른 트리거를 찾는다.
-     *          본 기록을 세이브에 남기고 입구끼리 나누려면 바탕의 진행 플래그(`_progressFlag`), 부활 · 불러오기 자리에서 다시 틀지 않으려면 `_spawnInside` 를 고른다(언리얼 `bPlayOnce` 류는 액터 상태라 세이브에 없다).
+     *          본 기록을 세이브에 남기고 입구끼리 나누려면 바탕의 진행 플래그(`_progressFlag`), 부활 · 불러오기 자리에서 다시 틀지 않으려면 `_bIgnoreSpawnInside` 를 켠다(언리얼 `bPlayOnce` 류는 액터 상태라 세이브에 없다).
      */
     REFLECT( Category = "Cinematics", DisplayName = "Sequence Trigger", Tooltip = "Plays a sequence player's sequence when the activator enters (trigger overlap or distance)" )
     class SW_GF_API SequenceTriggerComponent : public TriggerComponent

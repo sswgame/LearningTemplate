@@ -503,7 +503,7 @@ namespace sw
         key.appendFormat( "%#%#", LoginLogicInternal::kAttemptKeyPrefix, ServiceKeyUtil::makeHex64( clientKey ) );
         _pRouter->submit( CacheRequest::makeIncrement( key.view(), 1, _settings._sharedAttemptWindow ), _cacheReplyOwner, [this, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]( const CacheReply& reply ) mutable
         {
-            const bool bOverLimit = reply._result == CacheResult::Ok && reply._integer > _settings._sharedAttemptLimit;
+            const bool bOverLimit = reply._result == ServiceStoreResult::Ok && reply._integer > _settings._sharedAttemptLimit;
             if ( bOverLimit == false )
             {
                 onAllowed(); // 캐시에 닿지 못했거나 맡기지 못했으면(Unavailable) 이 서버의 버킷만으로 막는다
@@ -546,8 +546,8 @@ namespace sw
             LoginCompletion completion;
             completion._operation  = LoginOperation::IssueLoginNonce;
             completion._requestTag = requestTag;
-            completion._result     = reply._result == CacheResult::Ok ? LoginServiceResult{ LoginResult::Ok } : LoginServiceResult::fail( OnlineError::kUnavailable );
-            if ( reply._result == CacheResult::Ok )
+            completion._result     = reply._result == ServiceStoreResult::Ok ? LoginServiceResult{ LoginResult::Ok } : LoginServiceResult::fail( OnlineError::kUnavailable );
+            if ( reply._result == ServiceStoreResult::Ok )
                 completion._loginNonce = nonce;
             if ( requestTag != 0 )
                 _completionBuffer.push( std::move( completion ) );
@@ -1209,9 +1209,9 @@ namespace sw
         nonceKey.appendFormat( "%#%#", LoginLogicInternal::kNonceKeyPrefix, nonce );
         _pRouter->submit( CacheRequest::makeErase( nonceKey.view() ), _cacheReplyOwner, [this, operation, provider = string( provider ), ticketBytes, token, buildGrant, now, requestTag]( const CacheReply& reply )
         {
-            if ( reply._result == CacheResult::Ok )
+            if ( reply._result == ServiceStoreResult::Ok )
                 startVerification( operation, provider, ticketBytes, token, buildGrant, now, requestTag );
-            else if ( reply._result == CacheResult::NotFound )
+            else if ( reply._result == ServiceStoreResult::NotFound )
                 pushImmediate( operation, requestTag, LoginResult::ProviderRejected, LoginGrant{} ); // 다시 쓴 토큰이거나 지난 nonce 다
             else
                 pushImmediate( operation, requestTag, LoginResult::ProviderUnavailable, LoginGrant{} ); // 캐시에 닿지 못했다 — 새 nonce 로 다시 한다

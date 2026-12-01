@@ -187,26 +187,25 @@ namespace sw
             if ( agent._bRouteIntermediate == SW_TRUE && bWithinStop == false )
             {
                 // 목적지가 아니라 앞선 타일 가장자리로 가는 중이다 — 닿으면 다시 계획하고 도착으로 두지 않는다.
-                NavStreamRoute::handleIntermediateReached( agent, state._position, state._moveState == NavCrowdMoveState::Arrived );
-                agent._moveStatus = state._moveState == NavCrowdMoveState::Failed ? NavMoveStatus::Failed : NavMoveStatus::Moving;
+                NavStreamRoute::handleIntermediateReached( agent, state._position, state._moveState == NavMoveStatus::Arrived );
+                agent._moveStatus = state._moveState == NavMoveStatus::Failed ? NavMoveStatus::Failed : NavMoveStatus::Moving;
             }
             else
             {
                 switch ( state._moveState )
                 {
-                    case NavCrowdMoveState::Failed:
+                    case NavMoveStatus::Failed:
                     {
                         agent._moveStatus = NavMoveStatus::Failed;
                         break;
                     }
-                    case NavCrowdMoveState::Arrived:
+                    case NavMoveStatus::Arrived:
                     {
                         agent._moveStatus = NavMoveStatus::Arrived;
                         break;
                     }
-                    case NavCrowdMoveState::Idle:
-                    case NavCrowdMoveState::Pending:
-                    case NavCrowdMoveState::Moving:
+                    case NavMoveStatus::Idle:
+                    case NavMoveStatus::Moving:
                     {
                         agent._moveStatus = bWithinStop ? NavMoveStatus::Arrived : NavMoveStatus::Moving;
                         break;

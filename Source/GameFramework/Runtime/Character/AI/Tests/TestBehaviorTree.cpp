@@ -14,19 +14,19 @@ namespace
     /** @brief 작업이 돌려줄 값과 불린 기록입니다. 러너가 행위자로 넘깁니다. */
     struct BehaviorProbe
     {
-        BehaviorStatus _arrResult[32]{};
-        uint32         _arrTick[32]{};
-        uint32         _arrStart[32]{};
-        uint32         _arrAbort[32]{};
+        ActionResult _arrResult[32]{};
+        uint32       _arrTick[32]{};
+        uint32       _arrStart[32]{};
+        uint32       _arrAbort[32]{};
 
-        static BehaviorStatus run( BehaviorContext& context )
+        static ActionResult run( BehaviorContext& context )
         {
             BehaviorProbe& probe = *static_cast<BehaviorProbe*>( context._pOwner );
             const int32    index = context._nodeIndex;
             if ( context._bAborted != SW_FALSE )
             {
                 ++probe._arrAbort[index];
-                return BehaviorStatus::Failure;
+                return ActionResult::Failed;
             }
             ++probe._arrTick[index];
             if ( context._bJustStarted != SW_FALSE )
@@ -43,9 +43,9 @@ namespace
         Blackboard         _blackboard;
         BehaviorProbe      _probe;
 
-        void           build() { _runner.initialize( &_tree ); }
-        BehaviorStatus tick( float32 deltaTime = 0.1f ) { return _runner.tick( _blackboard, &_probe, deltaTime ); }
-        int32          addAction( int32 parent, BehaviorStatus result, const utf8* pName = "Action" )
+        void         build() { _runner.initialize( &_tree ); }
+        ActionResult tick( float32 deltaTime = 0.1f ) { return _runner.tick( _blackboard, &_probe, deltaTime ); }
+        int32        addAction( int32 parent, ActionResult result, const utf8* pName = "Action" )
         {
             const int32 index                               = _tree.addAction( parent, pName, &BehaviorProbe::run ).value();
             _probe._arrResult[static_cast<size_t>( index )] = result;
@@ -136,7 +136,7 @@ SW_TEST_CASE( BehaviorTreeTest, NoTreeFails )
 {
     BehaviorTreeRunner runner;
     Blackboard         blackboard;
-    SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.1f ) == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.1f ) == ActionResult::Failed );
     SW_EXPECT_TRUE( string_view( runner.getActiveLeafName() ).empty() );
     runner.reset(); // 트리가 없어도 괜찮다
 }
@@ -147,11 +147,11 @@ SW_TEST_CASE( BehaviorTreeTest, SequenceStopsAtTheFirstFailure )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addSequence( nullopt ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Success );
-    const int32     b    = rig.addAction( root, BehaviorStatus::Failure );
-    const int32     c    = rig.addAction( root, BehaviorStatus::Success );
+    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
+    const int32     b    = rig.addAction( root, ActionResult::Failed );
+    const int32     c    = rig.addAction( root, ActionResult::Succeeded );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[a] );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[b] );
     SW_EXPECT_EQUAL( 0u, rig._probe._arrTick[c] );
@@ -162,19 +162,19 @@ SW_TEST_CASE( BehaviorTreeTest, SequenceResumesAtTheRunningChild )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addSequence( nullopt ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Success );
-    const int32     b    = rig.addAction( root, BehaviorStatus::Running );
+    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
+    const int32     b    = rig.addAction( root, ActionResult::Running );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[a] );
     SW_EXPECT_EQUAL( 2u, rig._probe._arrTick[b] );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrStart[b] ); // 처음 한 번만 시작이다
     SW_EXPECT_TRUE( rig._runner.getActiveLeaf() == b );
 
-    rig._probe._arrResult[b] = BehaviorStatus::Success;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Success );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Success ); // 끝나면 처음부터 다시 돈다
+    rig._probe._arrResult[b] = ActionResult::Succeeded;
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded ); // 끝나면 처음부터 다시 돈다
     SW_EXPECT_EQUAL( 2u, rig._probe._arrTick[a] );
     SW_EXPECT_EQUAL( 2u, rig._probe._arrStart[b] );
 }
@@ -183,18 +183,18 @@ SW_TEST_CASE( BehaviorTreeTest, SelectorTakesTheFirstThatDoesNotFail )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addSelector( nullopt ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Failure );
-    const int32     b    = rig.addAction( root, BehaviorStatus::Success );
-    const int32     c    = rig.addAction( root, BehaviorStatus::Success );
+    const int32     a    = rig.addAction( root, ActionResult::Failed );
+    const int32     b    = rig.addAction( root, ActionResult::Succeeded );
+    const int32     c    = rig.addAction( root, ActionResult::Succeeded );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Success );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[a] );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[b] );
     SW_EXPECT_EQUAL( 0u, rig._probe._arrTick[c] );
 
-    rig._probe._arrResult[b] = BehaviorStatus::Failure;
-    rig._probe._arrResult[c] = BehaviorStatus::Failure;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure ); // 모두 실패하면 실패다
+    rig._probe._arrResult[b] = ActionResult::Failed;
+    rig._probe._arrResult[c] = ActionResult::Failed;
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 모두 실패하면 실패다
 }
 
 // 보통 셀렉터는 돌던 자식을 이어 돌리고 앞 자식을 다시 보지 않는다.
@@ -202,12 +202,12 @@ SW_TEST_CASE( BehaviorTreeTest, PlainSelectorKeepsItsRunningChild )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addSelector( nullopt ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Failure );
-    const int32     b    = rig.addAction( root, BehaviorStatus::Running );
+    const int32     a    = rig.addAction( root, ActionResult::Failed );
+    const int32     b    = rig.addAction( root, ActionResult::Running );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
-    rig._probe._arrResult[a] = BehaviorStatus::Success;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+    rig._probe._arrResult[a] = ActionResult::Succeeded;
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[a] );
     SW_EXPECT_EQUAL( 0u, rig._probe._arrAbort[b] );
 }
@@ -217,17 +217,17 @@ SW_TEST_CASE( BehaviorTreeTest, ReactiveSelectorPreemptsWithAnAbort )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addSelector( nullopt, "Root", true ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Failure, "High" );
-    const int32     b    = rig.addAction( root, BehaviorStatus::Running, "Low" );
+    const int32     a    = rig.addAction( root, ActionResult::Failed, "High" );
+    const int32     b    = rig.addAction( root, ActionResult::Running, "Low" );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "Low" );
     rig.tick();
     SW_EXPECT_EQUAL( 2u, rig._probe._arrTick[a] );  // 앞 자식을 매번 본다
     SW_EXPECT_EQUAL( 1u, rig._probe._arrStart[b] ); // 돌던 자식은 다시 시작하지 않는다
 
-    rig._probe._arrResult[a] = BehaviorStatus::Running;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    rig._probe._arrResult[a] = ActionResult::Running;
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrAbort[b] );
     SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "High" );
     SW_EXPECT_FALSE( rig._runner.isNodeActive( b ) );
@@ -239,21 +239,21 @@ SW_TEST_CASE( BehaviorTreeTest, InverterAndForceSuccessKeepRunning )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addInverter( nullopt ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Success );
+    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure );
-    rig._probe._arrResult[a] = BehaviorStatus::Failure;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Success );
-    rig._probe._arrResult[a] = BehaviorStatus::Running;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
+    rig._probe._arrResult[a] = ActionResult::Failed;
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
+    rig._probe._arrResult[a] = ActionResult::Running;
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
 
     BehaviorFixture force;
     const int32     forceRoot = force._tree.addForceSuccess( nullopt ).value();
-    const int32     b         = force.addAction( forceRoot, BehaviorStatus::Failure );
+    const int32     b         = force.addAction( forceRoot, ActionResult::Failed );
     force.build();
-    SW_EXPECT_TRUE( force.tick() == BehaviorStatus::Success );
-    force._probe._arrResult[b] = BehaviorStatus::Running;
-    SW_EXPECT_TRUE( force.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( force.tick() == ActionResult::Succeeded );
+    force._probe._arrResult[b] = ActionResult::Running;
+    SW_EXPECT_TRUE( force.tick() == ActionResult::Running );
 }
 
 // 한 틱에 한 번만 돈다 — 바로 끝나는 자식이 한 틱 안에서 끝없이 돌지 않는다.
@@ -261,28 +261,28 @@ SW_TEST_CASE( BehaviorTreeTest, RepeatRunsOncePerTickUpToItsCount )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addRepeat( nullopt, 3 ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Success );
+    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[a] );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Success );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 3u, rig._probe._arrStart[a] );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running ); // 끝나면 수를 다시 센다
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running ); // 끝나면 수를 다시 센다
 }
 
 SW_TEST_CASE( BehaviorTreeTest, RepeatForeverEndsOnlyOnFailure )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addRepeat( nullopt, 0 ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Success );
+    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
     rig.build();
     for ( int32 index = 0; index < 5; ++index )
     {
-        SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+        SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     }
-    rig._probe._arrResult[a] = BehaviorStatus::Failure;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure );
+    rig._probe._arrResult[a] = ActionResult::Failed;
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
 }
 
 /** @brief [BehaviorTreeTest] 시간이 멈춘 틱은 확률 조건의 차례를 넘기지 않는다 — 결함이면 로딩 · 일시 정지 길이에 따라 AI 의 선택이 갈린다 */
@@ -304,9 +304,9 @@ SW_TEST_CASE( BehaviorTreeTest, PausedTicksDoNotAdvanceChance )
         {
             (void)paused.tick( 0.0f );
         }
-        const BehaviorStatus expected = plain.tick();
+        const ActionResult expected = plain.tick();
         SW_EXPECT_TRUE( paused.tick() == expected );
-        successCount += expected == BehaviorStatus::Success ? 1u : 0u;
+        successCount += expected == ActionResult::Succeeded ? 1u : 0u;
     }
     SW_EXPECT_TRUE( successCount > 0 && successCount < 32 ); // 굴림이 실제로 갈린다
 }
@@ -315,31 +315,31 @@ SW_TEST_CASE( BehaviorTreeTest, CooldownFailsUntilItsTimePassed )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addCooldown( nullopt, sw::Duration::fromSeconds( 1 ) ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Success );
+    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick( 0.1f ) == BehaviorStatus::Success );
-    SW_EXPECT_TRUE( rig.tick( 0.5f ) == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( rig.tick( 0.1f ) == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( rig.tick( 0.5f ) == ActionResult::Failed );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[a] );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Success );
+    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 2u, rig._probe._arrTick[a] );
 
     // 도는 동안에는 쿨다운이 시작되지 않는다.
-    rig._probe._arrResult[a] = BehaviorStatus::Running;
+    rig._probe._arrResult[a] = ActionResult::Running;
     rig._runner.reset();
-    SW_EXPECT_TRUE( rig.tick( 2.0f ) == BehaviorStatus::Running );
-    SW_EXPECT_TRUE( rig.tick( 2.0f ) == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick( 2.0f ) == ActionResult::Running );
+    SW_EXPECT_TRUE( rig.tick( 2.0f ) == ActionResult::Running );
 }
 
 SW_TEST_CASE( BehaviorTreeTest, TimeLimitAbortsTheChildAndFails )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addTimeLimit( nullopt, sw::Duration::fromSeconds( 1 ) ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Running );
+    const int32     a    = rig.addAction( root, ActionResult::Running );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Running );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running );
+    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Failed );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrAbort[a] );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Running ); // 다음 번은 시간을 새로 잰다
+    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running ); // 다음 번은 시간을 새로 잰다
     SW_EXPECT_EQUAL( 2u, rig._probe._arrStart[a] );
 }
 
@@ -391,15 +391,15 @@ SW_TEST_CASE( BehaviorTreeTest, ConditionGuardsItsChildWithoutAbortMode )
     BehaviorFixture     rig;
     const hashed_string key( "Enemy" );
     const int32         root = rig._tree.addBlackboardPresence( nullopt, key, true ).value();
-    const int32         a    = rig.addAction( root, BehaviorStatus::Running );
+    const int32         a    = rig.addAction( root, ActionResult::Running );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 0u, rig._probe._arrTick[a] );
 
     rig._blackboard.setBool( key, true );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     rig._blackboard.clearValue( key );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running ); // 관찰하지 않으면 시작할 때만 본다
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running ); // 관찰하지 않으면 시작할 때만 본다
     SW_EXPECT_EQUAL( 0u, rig._probe._arrAbort[a] );
 }
 
@@ -408,12 +408,12 @@ SW_TEST_CASE( BehaviorTreeTest, SelfAbortStopsTheChildWhenTheConditionBreaks )
     BehaviorFixture     rig;
     const hashed_string key( "Enemy" );
     const int32         root = rig._tree.addBlackboardPresence( nullopt, key, true, BehaviorAbortMode::Self ).value();
-    const int32         a    = rig.addAction( root, BehaviorStatus::Running );
+    const int32         a    = rig.addAction( root, ActionResult::Running );
     rig.build();
     rig._blackboard.setBool( key, true );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     rig._blackboard.clearValue( key );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrAbort[a] );
 }
 
@@ -424,16 +424,16 @@ SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortLetsAHigherBranchIn )
     const hashed_string key( "Enemy" );
     const int32         root  = rig._tree.addSelector( nullopt ).value();
     const int32         guard = rig._tree.addBlackboardPresence( root, key, true, BehaviorAbortMode::LowerPriority ).value();
-    const int32         fight = rig.addAction( guard, BehaviorStatus::Running, "Fight" );
-    const int32         walk  = rig.addAction( root, BehaviorStatus::Running, "Walk" );
+    const int32         fight = rig.addAction( guard, ActionResult::Running, "Fight" );
+    const int32         walk  = rig.addAction( root, ActionResult::Running, "Walk" );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "Walk" );
     rig.tick();
     SW_EXPECT_EQUAL( 1u, rig._probe._arrStart[walk] );
 
     rig._blackboard.setBool( key, true );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrAbort[walk] );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrStart[fight] );
     SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "Fight" );
@@ -446,15 +446,15 @@ SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortStopsARepeatOfInstantTasks )
     const hashed_string key( "Enemy" );
     const int32         root   = rig._tree.addSelector( nullopt ).value();
     const int32         guard  = rig._tree.addBlackboardPresence( root, key, true, BehaviorAbortMode::Both ).value();
-    const int32         fight  = rig.addAction( guard, BehaviorStatus::Running, "Fight" );
+    const int32         fight  = rig.addAction( guard, ActionResult::Running, "Fight" );
     const int32         repeat = rig._tree.addRepeat( root, 0 ).value();
-    const int32         patrol = rig.addAction( repeat, BehaviorStatus::Success, "Patrol" );
+    const int32         patrol = rig.addAction( repeat, ActionResult::Succeeded, "Patrol" );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[patrol] );
 
     rig._blackboard.setBool( key, true );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrStart[fight] );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[patrol] );
     SW_EXPECT_FALSE( rig._runner.isNodeActive( repeat ) );
@@ -464,8 +464,8 @@ SW_TEST_CASE( BehaviorTreeTest, ResetAbortsWhatIsRunning )
 {
     BehaviorFixture rig;
     const int32     root = rig._tree.addSequence( nullopt ).value();
-    const int32     a    = rig.addAction( root, BehaviorStatus::Success );
-    const int32     b    = rig.addAction( root, BehaviorStatus::Running );
+    const int32     a    = rig.addAction( root, ActionResult::Succeeded );
+    const int32     b    = rig.addAction( root, ActionResult::Running );
     rig.build();
     rig.tick();
     rig._runner.reset();
@@ -480,10 +480,10 @@ SW_TEST_CASE( BehaviorTreeTest, WaitLastsItsSeconds )
     BehaviorFixture rig;
     (void)rig._tree.addWait( nullopt, sw::Duration::fromSeconds( 1 ) );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running );
     SW_EXPECT_TRUE( rig._runner.getActiveLeaf() == 0 );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Success );
-    SW_EXPECT_TRUE( rig.tick( 0.6f ) == BehaviorStatus::Running ); // 새로 잰다
+    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Succeeded );
+    SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running ); // 새로 잰다
 }
 
 // ---------------------------------------------------------------------- 이동
@@ -494,15 +494,15 @@ SW_TEST_CASE( BehaviorMoveToTest, NeedsAMoverAndATarget )
     const hashed_string key( "Goal" );
     (void)rig._tree.addMoveTo( nullopt, key );
     rig.build();
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure ); // 이동 인터페이스가 없다
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 이동 인터페이스가 없다
     FakeMover mover;
     rig._runner.setMover( &mover );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure ); // 목적지가 없다
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 목적지가 없다
     SW_EXPECT_EQUAL( 0u, mover._moveCount );
 
     rig._blackboard.setVector( key, float3{ 1.0f, 0.0f, 0.0f } );
     mover._bRefuse = SW_TRUE;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure ); // 요청을 거절했다
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 요청을 거절했다
 }
 
 // 요청한 틱의 상태는 옛 요청의 것이다 — 바로 읽으면 지난번 도착을 이번 도착으로 본다.
@@ -515,18 +515,18 @@ SW_TEST_CASE( BehaviorMoveToTest, StatusIsReadFromTheNextTick )
     FakeMover mover;
     rig._runner.setMover( &mover );
     rig._blackboard.setVector( key, float3{ 1.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, mover._moveCount );
     SW_EXPECT_NEAR( 1.0f, mover._destination._x, 1e-5f );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
 
     mover._status = NavMoveStatus::Arrived;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Success );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Succeeded );
 
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running ); // 다시 요청한다
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running ); // 다시 요청한다
     SW_EXPECT_EQUAL( 2u, mover._moveCount );
     mover._status = NavMoveStatus::Failed;
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
 }
 
 SW_TEST_CASE( BehaviorMoveToTest, RepathsOnlyWhenTheTargetMovesFarEnough )
@@ -543,7 +543,7 @@ SW_TEST_CASE( BehaviorMoveToTest, RepathsOnlyWhenTheTargetMovesFarEnough )
     (void)rig.tick();
     SW_EXPECT_EQUAL( 1u, mover._moveCount );
     rig._blackboard.setVector( key, float3{ 2.0f, 0.0f, 0.0f } );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 2u, mover._moveCount );
 }
 
@@ -584,10 +584,10 @@ SW_TEST_CASE( BehaviorMoveToTest, PreemptedMoveDoesNotStopTheNewMove )
         FakeMover mover;
         rig._runner.setMover( &mover );
         rig._blackboard.setVector( patrol, float3{ 5.0f, 0.0f, 0.0f } );
-        SW_REQUIRE_TRUE( rig.tick() == BehaviorStatus::Running );
+        SW_REQUIRE_TRUE( rig.tick() == ActionResult::Running );
 
         rig._blackboard.setVector( chase, float3{ 0.0f, 0.0f, 7.0f } );
-        SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Running );
+        SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
         SW_EXPECT_NEAR( 7.0f, mover._destination._z, 1.0e-4f );
         SW_EXPECT_TRUE( mover._status == NavMoveStatus::Moving );
         SW_EXPECT_EQUAL( 0u, mover._stopCount );
@@ -606,9 +606,9 @@ SW_TEST_CASE( BehaviorMoveToTest, LosingTheTargetStopsTheMover )
     FakeMover mover;
     rig._runner.setMover( &mover );
     rig._blackboard.setVector( key, float3{} );
-    SW_REQUIRE_TRUE( rig.tick() == BehaviorStatus::Running );
+    SW_REQUIRE_TRUE( rig.tick() == ActionResult::Running );
     rig._blackboard.clearValue( key );
-    SW_EXPECT_TRUE( rig.tick() == BehaviorStatus::Failure );
+    SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 1u, mover._stopCount );
     SW_EXPECT_TRUE( mover._status == NavMoveStatus::Idle );
 }

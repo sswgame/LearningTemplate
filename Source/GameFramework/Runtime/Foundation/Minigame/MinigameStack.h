@@ -65,7 +65,7 @@ namespace sw
         uint64              _matchID{ 0 }; ///< 매치형이면 배정받은 매치(`MinigameSubsystem::enterMatch`). 매치형이 아니면 0
         Subscription        _saveBlock{};  ///< 이 칸이 저장을 막는 동안 쥔다(`updateSaveBlock`) — 칸이 사라지면 풀린다
 
-        /** @brief 이 칸 안에서 저장할 수 있으면 true 입니다 — 정의가 허락하고(`MinigameSavePolicy::Allowed`), 덮은 씬이 있으면 그 세이브 봉투를 찍어 두었다. */
+        /** @brief 이 칸 안에서 저장할 수 있으면 true 입니다 — 정의가 허락하고(`MinigameDefinition::_bSaveAllowed`), 덮은 씬이 있으면 그 세이브 봉투를 찍어 두었다. */
         bool canSave() const;
         /** @brief 저장할 수 없는 칸이면 @p saveLock 에 막기를 걸고, 할 수 있으면 풉니다. 칸을 쌓거나 정의를 바꾼 뒤 부른다. */
         void updateSaveBlock( SaveLock& saveLock );

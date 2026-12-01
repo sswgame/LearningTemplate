@@ -39,7 +39,7 @@ namespace sw
         if ( _originalTypeName.empty() )
             return false;
         outElement._typeName  = _originalTypeName;
-        outElement._format    = static_cast<SerializeContext::OpaqueFormat>( _originalFormat );
+        outElement._format    = static_cast<SerializeFormat>( _originalFormat );
         outElement._text      = _originalText;
         outElement._pBytes    = _originalBytes.empty() ? nullptr : _originalBytes.data();
         outElement._byteCount = _originalBytes.size();

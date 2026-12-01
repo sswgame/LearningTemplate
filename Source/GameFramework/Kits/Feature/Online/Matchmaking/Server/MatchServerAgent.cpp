@@ -224,7 +224,7 @@ namespace sw
     void MatchServerAgent::onListReply( const CacheReply& reply )
     {
         _bListPending = SW_FALSE;
-        if ( reply._result != CacheResult::Ok )
+        if ( reply._result != ServiceStoreResult::Ok )
             return; // 목록이 없거나(배정이 없다) 캐시에 닿지 못했다. 다음 주기에 다시 읽는다
         const string listKey = MatchQueueLogic::makeMatchListKey( _serverID );
         for ( const CacheScoredMember& member : reply._listMember )
@@ -247,12 +247,12 @@ namespace sw
         const auto recordIt = _mapRecordToExpires.find( recordName );
         if ( recordIt == _mapRecordToExpires.end() )
             return; // 읽는 사이에 시한이 지났다
-        if ( reply._result == CacheResult::Unavailable )
+        if ( reply._result == ServiceStoreResult::Unavailable )
         {
             _mapRecordToExpires.erase( recordIt ); // 다음 주기에 다시 읽는다
             return;
         }
-        if ( reply._result != CacheResult::Ok )
+        if ( reply._result != ServiceStoreResult::Ok )
             return; // 수명이 다한 기록이다. 끝나는 시각까지 다시 읽지 않는다
         MatchFormed match;
         if ( CacheRecordTable<MatchFormed>{}.decode( reply, match ) == false )

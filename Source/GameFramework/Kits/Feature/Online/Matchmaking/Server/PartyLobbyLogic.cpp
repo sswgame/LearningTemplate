@@ -613,14 +613,14 @@ namespace sw
 
     void PartyLobbyLogic::onStepReply( const PendingStep& step, const CacheReply& reply )
     {
-        const bool bUnavailable = reply._result != CacheResult::Ok && reply._result != CacheResult::NotFound && reply._result != CacheResult::Conflict;
+        const bool bUnavailable = reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound && reply._result != ServiceStoreResult::Conflict;
         switch ( step._kind )
         {
             case StepKind::IndexReserve:
             {
-                if ( reply._result == CacheResult::Conflict )
+                if ( reply._result == ServiceStoreResult::Conflict )
                     completeParty( step._request, MatchmakingResult::AlreadyInParty, PartySnapshot{} );
-                else if ( reply._result != CacheResult::Ok )
+                else if ( reply._result != ServiceStoreResult::Ok )
                     completeParty( step._request, MatchmakingServiceResult::fail( OnlineError::kUnavailable ), PartySnapshot{} );
                 else
                     startPartyMutation( step._request );
@@ -638,7 +638,7 @@ namespace sw
                     completeParty( step._request, MatchmakingServiceResult::fail( OnlineError::kUnavailable ), PartySnapshot{} );
                     break;
                 }
-                if ( reply._result != CacheResult::Ok )
+                if ( reply._result != ServiceStoreResult::Ok )
                 {
                     completeParty( step._request, MatchmakingResult::InviteMissing, PartySnapshot{} );
                     break;
@@ -658,7 +658,7 @@ namespace sw
                 }
                 else
                 {
-                    const bool bNotInParty = reply._result != CacheResult::Ok || CacheRecordTable<PartySnapshot>{}.decode( reply, party ) == false ||
+                    const bool bNotInParty = reply._result != ServiceStoreResult::Ok || CacheRecordTable<PartySnapshot>{}.decode( reply, party ) == false ||
                                              party.hasMember( step._request._instigatorID ) == false;
                     if ( bNotInParty )
                         result = MatchmakingResult::NotInParty; // 인덱스만 남았다. 파티가 만료됐다
@@ -669,7 +669,7 @@ namespace sw
             }
             case StepKind::ListRange:
             {
-                if ( reply._result != CacheResult::Ok && reply._result != CacheResult::NotFound )
+                if ( reply._result != ServiceStoreResult::Ok && reply._result != ServiceStoreResult::NotFound )
                 {
                     completeLobby( step._request, MatchmakingServiceResult::fail( OnlineError::kUnavailable ), LobbySnapshot{} );
                     break;
@@ -719,9 +719,9 @@ namespace sw
         const bool               bFind   = request._operation == PartyLobbyOperation::PartyFind;
         uint64                   partyID = 0;
         MatchmakingServiceResult result  = MatchmakingResult::Ok;
-        if ( reply._result == CacheResult::NotFound )
+        if ( reply._result == ServiceStoreResult::NotFound )
             result = MatchmakingResult::NotInParty;
-        else if ( reply._result != CacheResult::Ok )
+        else if ( reply._result != ServiceStoreResult::Ok )
             result = MatchmakingServiceResult::fail( OnlineError::kUnavailable );
         else if ( CacheValue::readID( reply, partyID ) == false )
             result = MatchmakingResult::NotInParty;
@@ -757,12 +757,12 @@ namespace sw
         const size_t  index   = static_cast<size_t>( slot );
         const uint64  lobbyID = list._listLobby[index]._lobbyID;
         LobbySnapshot lobby;
-        if ( reply._result == CacheResult::Ok && CacheRecordTable<LobbySnapshot>{}.decode( reply, lobby ) )
+        if ( reply._result == ServiceStoreResult::Ok && CacheRecordTable<LobbySnapshot>{}.decode( reply, lobby ) )
         {
             list._listLobby[index] = std::move( lobby );
             list._listFound[index] = SW_TRUE;
         }
-        else if ( reply._result == CacheResult::NotFound )
+        else if ( reply._result == ServiceStoreResult::NotFound )
         {
             submitFireAndForget( CacheRequest::makeScoreRemove( makeLobbyListKey( list._modeID ), ServiceKeyUtil::makeHex64( lobbyID ) ) ); // 만료로 사라진 로비이다
         }

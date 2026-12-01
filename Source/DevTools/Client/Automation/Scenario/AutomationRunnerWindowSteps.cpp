@@ -247,7 +247,7 @@ namespace sw
                                    GetSystemMetrics( SM_XVIRTUALSCREEN ) + GetSystemMetrics( SM_CXVIRTUALSCREEN ),
                                    GetSystemMetrics( SM_YVIRTUALSCREEN ) + GetSystemMetrics( SM_CYVIRTUALSCREEN ) };
                 const bool bWholeScreen = clip.left <= screen.left && clip.top <= screen.top && clip.right >= screen.right && clip.bottom >= screen.bottom;
-                const bool bWantLocked  = step.readValidatedProperties<AutomationCursorClipParams>()._state == AutomationCursorClipState::Locked;
+                const bool bWantLocked  = step.readValidatedProperties<AutomationCursorClipParams>()._bLocked;
                 if ( bWantLocked ? bInsideClient : bWholeScreen )
                     return true;
                 // 커서는 전경 창만 가둔다(`InputSubsystem::applyMouseLockMode`). 도는 사이 다른 창이 전경을 가져갔으면 잠금은 볼 수 없는 것이지 틀린 것이 아니다 —

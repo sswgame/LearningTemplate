@@ -72,7 +72,7 @@ namespace sw::editor
         , _testVibrationLeft{ 0.5f }
         , _testVibrationRight{ 0.5f }
         , _simStick{}
-        , _newActionValueType{ 0 }
+        , _newActionValueType{ InputActionValueType::Boolean }
         , _newLayerPriority{ 0 }
         , _simKeyToInject{ 1 }
         , _bSelectFirstTab{ SW_TRUE }
@@ -501,16 +501,15 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionNameTip" ) );
 
             ImGui::SameLine();
-            const utf8* arrTypes[] = { "Boolean", "Axis 1D", "Vector 2D" };
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Type" ) );
             EditorChrome::setNextItemWidthColumns( 16.0f );
-            EditorWidgets::combo( SW_WIDGET_ID( "##Type" ), &_newActionValueType, arrTypes, 3 );
+            (void)EditorWidgets::comboEnum( SW_WIDGET_ID( "##Type" ), _newActionValueType );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionTypeTip" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "CreateAction" ) ) );
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.canCreateAction( _newActionName ) == false ); // 빈 이름 · 있는 이름은 만들 수 없다 — 눌러도 아무 일이 없는 단추로 두지 않는다
-                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, static_cast<InputActionValueType>( _newActionValueType ) ) )
+                if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "CreateAction" ) } ) && _document.createAction( _newActionName, _newActionValueType ) )
                 {
                     _newActionName = "";
                 }

@@ -99,17 +99,17 @@ namespace sw
         operation._reply._operation = request._operation;
         if ( _bInitialized == SW_FALSE || _bShutdown == SW_TRUE )
         {
-            finishOperation( operation, CacheResult::Unavailable );
+            finishOperation( operation, ServiceStoreResult::Unavailable );
             return requestID;
         }
         if ( request.isWellFormed() == false )
         {
-            finishOperation( operation, CacheResult::Invalid );
+            finishOperation( operation, ServiceStoreResult::Invalid );
             return requestID;
         }
         if ( request._operation == CacheOperation::ScoreRange && request._count <= 0 )
         {
-            finishOperation( operation, CacheResult::Ok );
+            finishOperation( operation, ServiceStoreResult::Ok );
             return requestID;
         }
         // 비교 후 쓰기가 GET 답을 기다리는 동안은 내보내지 않는다. 막힘이 풀리면 `sendDeferredOperations` 가 맡긴 순서대로 보낸다.
@@ -305,7 +305,7 @@ namespace sw
         }
         if ( bConnected == false )
         {
-            finishOperation( operation, CacheResult::Unavailable ); // 백오프 중이므로 기다리게 하지 않는다
+            finishOperation( operation, ServiceStoreResult::Unavailable ); // 백오프 중이므로 기다리게 하지 않는다
             return;
         }
         const CacheRequest& request = operation._request;
@@ -431,9 +431,9 @@ namespace sw
             case CacheOperation::Get:
             {
                 if ( value.isNull() || RESPCacheStoreInternal::isWrongType( value ) )
-                    reply._result = CacheResult::NotFound; // 정렬 집합 키는 값으로는 없는 것이다. 메모리 구현과 같다
+                    reply._result = ServiceStoreResult::NotFound; // 정렬 집합 키는 값으로는 없는 것이다. 메모리 구현과 같다
                 else if ( value._type != RespType::BulkString )
-                    reply._result = CacheResult::Invalid;
+                    reply._result = ServiceStoreResult::Invalid;
                 else
                     accessValue( reply ).assign( value._bytes.data(), value._bytes.size() ); // 캐시 답 형식(`CacheReply`)은 저장소 공용이다. 둘 다 지우는 버퍼다
                 break;
@@ -441,9 +441,9 @@ namespace sw
             case CacheOperation::Set:
             {
                 if ( value.isNull() )
-                    reply._result = CacheResult::Conflict;
+                    reply._result = ServiceStoreResult::Conflict;
                 else if ( value.isText( "OK" ) == false )
-                    reply._result = CacheResult::Invalid;
+                    reply._result = ServiceStoreResult::Invalid;
                 break;
             }
             case CacheOperation::Erase:
@@ -451,9 +451,9 @@ namespace sw
             case CacheOperation::ScoreRemove:
             {
                 if ( value._type != RespType::Integer )
-                    reply._result = CacheResult::Invalid;
+                    reply._result = ServiceStoreResult::Invalid;
                 else if ( value._integer == 0 )
-                    reply._result = CacheResult::NotFound;
+                    reply._result = ServiceStoreResult::NotFound;
                 break;
             }
             case CacheOperation::CompareAndSet:
@@ -470,7 +470,7 @@ namespace sw
             case CacheOperation::ScoreSet:
             {
                 if ( value._type != RespType::Integer )
-                    reply._result = CacheResult::Invalid; // WRONGTYPE
+                    reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
                 break;
             }
             case CacheOperation::ScoreAdd:
@@ -478,7 +478,7 @@ namespace sw
                 int64 score = 0;
                 if ( value.tryReadIntegerText( score ) == false )
                 {
-                    reply._result = CacheResult::Invalid;
+                    reply._result = ServiceStoreResult::Invalid;
                     break;
                 }
                 reply._integer = score;
@@ -494,7 +494,7 @@ namespace sw
             {
                 if ( value._type != RespType::Array || value._listElement.size() % 2 != 0 )
                 {
-                    reply._result = CacheResult::Invalid;
+                    reply._result = ServiceStoreResult::Invalid;
                     break;
                 }
                 for ( size_t index = 0; index < value._listElement.size(); index += 2 )
@@ -503,7 +503,7 @@ namespace sw
                     member._member            = string( value._listElement[index].getText() );
                     if ( value._listElement[index + 1].tryReadIntegerText( member._score ) == false )
                     {
-                        reply._result = CacheResult::Invalid;
+                        reply._result = ServiceStoreResult::Invalid;
                         reply._listMember.clear();
                         break;
                     }
@@ -515,7 +515,7 @@ namespace sw
                 if ( value._type == RespType::Integer )
                     reply._integer = value._integer;
                 else
-                    reply._result = CacheResult::Invalid;
+                    reply._result = ServiceStoreResult::Invalid;
                 break;
             }
         }
@@ -532,7 +532,7 @@ namespace sw
             if ( value._type == RespType::Integer )
                 reply._integer = value._integer;
             else
-                reply._result = CacheResult::Invalid; // 정수가 아닌 값이거나 범위를 넘었다
+                reply._result = ServiceStoreResult::Invalid; // 정수가 아닌 값이거나 범위를 넘었다
             return;
         }
         if ( step != RESPCacheStoreInternal::kStepFourth )
@@ -540,7 +540,7 @@ namespace sw
         const bool bExecuted = value._type == RespType::Array && value._listElement.size() == 2;
         if ( bExecuted == false || value._listElement[1]._type != RespType::Integer )
         {
-            reply._result = CacheResult::Invalid;
+            reply._result = ServiceStoreResult::Invalid;
             return;
         }
         reply._integer = value._listElement[1]._integer;
@@ -549,11 +549,11 @@ namespace sw
     void RESPCacheStore::handleScoreRankReply( Operation& operation, uint32 step, const RESPValue& value )
     {
         CacheReply& reply = operation._reply;
-        if ( reply._result != CacheResult::Ok )
+        if ( reply._result != ServiceStoreResult::Ok )
             return;
         if ( value.isNull() )
         {
-            reply._result = CacheResult::NotFound;
+            reply._result = ServiceStoreResult::NotFound;
             return;
         }
         if ( step == RESPCacheStoreInternal::kStepFirst )
@@ -561,14 +561,14 @@ namespace sw
             if ( value._type == RespType::Integer )
                 reply._integer = value._integer;
             else
-                reply._result = CacheResult::Invalid; // WRONGTYPE
+                reply._result = ServiceStoreResult::Invalid; // WRONGTYPE
             return;
         }
         int64 score = 0;
         if ( value.tryReadIntegerText( score ) )
             reply._score = score;
         else
-            reply._result = CacheResult::Invalid;
+            reply._result = ServiceStoreResult::Invalid;
     }
 
     void RESPCacheStore::handleCompareReply( Operation& operation, uint32 step, const RESPValue& value )
@@ -577,16 +577,16 @@ namespace sw
         if ( step == RESPCacheStoreInternal::kStepFirst ) // WATCH 의 답이다. 지켜보지 못하면 비교와 쓰기가 한 덩어리가 아니다
         {
             if ( value.isText( "OK" ) == false )
-                reply._result = CacheResult::Invalid;
+                reply._result = ServiceStoreResult::Invalid;
             return;
         }
         if ( step == RESPCacheStoreInternal::kStepSecond ) // GET 의 답이다. 다음 명령을 정한다
         {
             const vector<uint8>& expectedBytes = accessExpected( operation._request );
             const bool           bMatches      = value._type == RespType::BulkString && value._bytes.view() == string_view( reinterpret_cast<const utf8*>( expectedBytes.data() ), expectedBytes.size() );
-            if ( reply._result == CacheResult::Ok && bMatches == false )
-                reply._result = CacheResult::Conflict;
-            if ( reply._result != CacheResult::Ok )
+            if ( reply._result == ServiceStoreResult::Ok && bMatches == false )
+                reply._result = ServiceStoreResult::Conflict;
+            if ( reply._result != ServiceStoreResult::Ok )
             {
                 sendCommand( operation, RESPCommand{ "UNWATCH" }, RESPCacheStoreInternal::kStepCompareUnwatch );
             }
@@ -620,12 +620,12 @@ namespace sw
             return;
         const bool bWritten = value._type == RespType::Array && value._listElement.size() == 1 && value._listElement[0].isError() == false;
         if ( value.isNull() )
-            reply._result = CacheResult::Conflict; // WATCH 뒤에 다른 곳에서 값을 바꿨다
+            reply._result = ServiceStoreResult::Conflict; // WATCH 뒤에 다른 곳에서 값을 바꿨다
         else if ( bWritten == false )
-            reply._result = CacheResult::Invalid; // 트랜잭션이 서지 않았거나 안의 쓰기가 졌다
+            reply._result = ServiceStoreResult::Invalid; // 트랜잭션이 서지 않았거나 안의 쓰기가 졌다
     }
 
-    void RESPCacheStore::finishOperation( Operation& operation, CacheResult result )
+    void RESPCacheStore::finishOperation( Operation& operation, ServiceStoreResult result )
     {
         operation._reply._result      = result;
         operation._awaitingReplyCount = 0;
@@ -636,7 +636,7 @@ namespace sw
     {
         accessValue( operation._reply ).wipe();
         operation._reply._listMember.clear();
-        finishOperation( operation, CacheResult::Unavailable );
+        finishOperation( operation, ServiceStoreResult::Unavailable );
         if ( _blockingRequestID == operation._reply._requestID )
         {
             _blockingRequestID = 0;

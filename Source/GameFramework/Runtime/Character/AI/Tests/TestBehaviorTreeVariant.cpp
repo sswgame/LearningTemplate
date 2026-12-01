@@ -140,6 +140,6 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     runner.setGameplayContext( world );
     runner.setSlotTree( "combat", &fill.getTree() );
     Blackboard blackboard;
-    SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.0f ) == BehaviorStatus::Success );
+    SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.0f ) == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 1, slotFlags.getFlag( "fought" ) );
 }
