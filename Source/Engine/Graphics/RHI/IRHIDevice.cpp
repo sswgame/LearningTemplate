@@ -121,10 +121,11 @@ namespace sw
         };
 
         mutable mutex        _mutex;
-        RHIRetireList<Entry> _listHandle;        ///< `_mutex` 아래. 키 = 렌더 스레드에 넘긴 프레임 번호(1부터) — 이 프레임이 끝나야 내린다
-        atomic<uint64>       _queuedFrameCount;  ///< 렌더 스레드에 넘긴 프레임 수(누적)
-        atomic<uint64>       _retiredFrameCount; ///< 렌더 스레드가 끝낸 프레임 수(누적, 넘긴 수를 넘지 않는다)
-        DevCounter           _gpuIdleWaitCount;  ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적, `getGPUIdleWaitCount`)
+        RHIRetireList<Entry> _listHandle;           ///< `_mutex` 아래. 키 = 렌더 스레드에 넘긴 프레임 번호(1부터) — 이 프레임이 끝나야 내린다
+        atomic<uint64>       _queuedFrameCount;     ///< 렌더 스레드에 넘긴 프레임 수(누적)
+        atomic<uint64>       _retiredFrameCount;    ///< 렌더 스레드가 끝낸 프레임 수(누적, 넘긴 수를 넘지 않는다)
+        DevCounter           _gpuIdleWaitCount;     ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적, `getGPUIdleWaitCount`)
+        DevCounter           _copyQueueSubmitCount; ///< 업로드를 복사 큐에 낸 횟수(누적, `getCopyQueueSubmitCount`)
 
         RHIDeferredHandleQueue()
             : _mutex{}
@@ -132,6 +133,7 @@ namespace sw
             , _queuedFrameCount{ 0 }
             , _retiredFrameCount{ 0 }
             , _gpuIdleWaitCount{}
+            , _copyQueueSubmitCount{}
         {
         }
     };
@@ -423,6 +425,16 @@ namespace sw
     const DevCounter& IRHIDevice::getGPUIdleWaitCount() const
     {
         return _pDeferredHandleQueue->_gpuIdleWaitCount;
+    }
+
+    const DevCounter& IRHIDevice::getCopyQueueSubmitCount() const
+    {
+        return _pDeferredHandleQueue->_copyQueueSubmitCount;
+    }
+
+    void IRHIDevice::recordCopyQueueSubmit()
+    {
+        _pDeferredHandleQueue->_copyQueueSubmitCount.add();
     }
 
     bool IRHIDevice::isDeviceLost() const
