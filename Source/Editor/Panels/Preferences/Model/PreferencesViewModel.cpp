@@ -35,9 +35,9 @@ namespace sw::editor
         }
     } // namespace
 
-    PreferencesViewModel::PreferencesViewModel()
+    PreferencesViewModel::PreferencesViewModel( Delegate<EditInteraction()> readInteraction )
         : _pStack{ make_unique<CommandStack>( EditorUndoHistorySubsystem::readConfiguredLimit( getEditorToolDefaults() ) ) }
-        , _pHistory{ make_unique<EditorStateTextHistory>( *_pStack ) }
+        , _pHistory{ make_unique<EditorStateTextHistory>( *_pStack, std::move( readInteraction ) ) }
         , _listVisibleSection{}
         , _sectionFilterText{}
         , _sectionListGeneration{ 0 }
@@ -103,17 +103,17 @@ namespace sw::editor
         syncHistorySource();
     }
 
-    void PreferencesViewModel::recordEdited( string_view label, EditInteraction interaction )
+    void PreferencesViewModel::recordEdited( string_view label )
     {
         if ( _pSelected != nullptr && _pSelected->_pfnOnChanged != nullptr )
             _pSelected->_pfnOnChanged();
-        _pHistory->notifyEdited( label, interaction );
+        _pHistory->getEditRecorder().notifyEdited( label );
         requestSave();
     }
 
-    void PreferencesViewModel::flushEdit( EditInteraction interaction )
+    void PreferencesViewModel::flushEdit()
     {
-        _pHistory->flush( interaction );
+        _pHistory->flush();
     }
 
     CommandStack& PreferencesViewModel::getCommandStack()
@@ -156,7 +156,7 @@ namespace sw::editor
         if ( _pSelected == nullptr )
             return;
         EditorPreferencesStore::resetSection( *_pSelected );
-        _pHistory->notifyEdited( "Reset Section", EditInteraction::Commit );
+        _pHistory->getEditRecorder().notifyEdited( "Reset Section" );
         requestSave();
     }
 

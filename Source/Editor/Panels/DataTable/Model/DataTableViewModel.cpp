@@ -27,7 +27,9 @@
 namespace sw::editor
 {
     DataTableViewModel::DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack )
-        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( stack ) }
+        // 현지화 레코드는 끝난 편집을 `pushStep` 으로만 올린다. 상태 글 알림을 쓰지 않아 끄는 중인 구간이 없다.
+        : _pLocalizationHistory{ make_unique<EditorStateTextHistory>( stack, SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, []()
+    { return EditInteraction::Commit; } ) ) }
         , _pLocalizationToolJob{ make_unique<EditorExternalToolJob>() }
         , _pendingRecord{}
         , _pendingRecordLabel{}

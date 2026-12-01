@@ -138,7 +138,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "GlobalVariablesPanel.CouldNotLoadPreset", "Could not load preset '%#'", presetFile.c_str() );
             return false;
         }
-        _history.notifyEdited( "Load Preset", EditInteraction::Commit );
+        _history.getEditRecorder().notifyEdited( "Load Preset" );
         return true;
     }
 
@@ -195,7 +195,7 @@ namespace sw::editor
         {
             pInfo->resetToDefault();
         }
-        _history.notifyEdited( "Reset All Variables", EditInteraction::Commit );
+        _history.getEditRecorder().notifyEdited( "Reset All Variables" );
     }
 
     void GlobalVariablesViewModel::revertToDefault()
@@ -213,21 +213,21 @@ namespace sw::editor
         _editName = name;
     }
 
-    void GlobalVariablesViewModel::recordEdited( EditInteraction interaction )
+    void GlobalVariablesViewModel::recordEdited()
     {
         fixed_string<constant::buffer::kMax256> label;
         formatstring( label.data(), label.capacity(), "Edit %#", _editName );
-        _history.notifyEdited( label.c_str(), interaction );
-        if ( interaction == EditInteraction::Commit )
+        _history.getEditRecorder().notifyEdited( label.c_str() );
+        if ( _history.isHolding() == false )
             _editName.clear();
     }
 
-    void GlobalVariablesViewModel::flushEdit( EditInteraction interaction )
+    void GlobalVariablesViewModel::flushEdit()
     {
-        if ( interaction == EditInteraction::Continuous )
+        _history.flush();
+        if ( _history.isHolding() )
             return;
-        _history.flush( EditInteraction::Commit );
-        _editName.clear(); // 다음 편집은 그때의 값부터다 — 그 사이 콘솔이 고쳤을 수 있다
+        _editName.clear(); // 다음 편집은 그때의 값부터다. 그 사이 콘솔이 고쳤을 수 있다
     }
 
     CommandStack& GlobalVariablesViewModel::getCommandStack()

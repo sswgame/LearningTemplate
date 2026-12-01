@@ -13,7 +13,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Job/EditorFileCollectJob.h"
-#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 namespace sw
 {
@@ -85,10 +84,10 @@ namespace sw::editor
 
         /** @brief 변수 @p name 의 값을 쓰기 직전입니다 — 쥔 편집이 없으면 지금 값이 되돌릴 값이 된다. */
         void beginEdit( const string& name );
-        /** @brief `beginEdit` 뒤에 값을 썼습니다. @p interaction 이 Continuous(위젯을 끄는 중)면 놓을 때(`flushEdit`) 한 단계다. */
-        void recordEdited( EditInteraction interaction );
+        /** @brief `beginEdit` 뒤에 값을 썼습니다. 위젯을 끄는 중이면(기록이 읽는 상호작용) 놓을 때(`flushEdit`) 한 단계다. */
+        void recordEdited();
         /** @brief 쥔 편집이 있고 위젯이 풀렸으면 되돌리기 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */
-        void flushEdit( EditInteraction interaction );
+        void flushEdit();
         /** @brief 편집 단계가 쌓이는 스택입니다(생성자가 받은 기록의 스택 — 패널 문서의 스택). */
         CommandStack& getCommandStack();
         /** @brief 지난 호출 뒤에 되돌리기 · 다시 하기가 값을 움직였으면 true 입니다(패널이 세션을 저장 안 됨으로 둔다). */

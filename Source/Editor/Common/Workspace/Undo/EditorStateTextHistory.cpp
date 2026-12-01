@@ -4,13 +4,17 @@
 
 namespace sw::editor
 {
-    EditorStateTextHistory::EditorStateTextHistory( CommandStack& stack )
+    EditorStateTextHistory::EditorStateTextHistory( CommandStack& stack, InteractionDelegate readInteraction )
         : _stack{ stack }
         , _pOwner{ make_unique<UndoStepOwner>() }
         , _interaction{}
         , _span{}
         , _source{}
+        , _readInteraction{ std::move( readInteraction ) }
+        , _recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [this]( string_view label )
+    { notifyEdited( label ); } ) }
     {
+        SW_ASSERT( _readInteraction.isBound() );
     }
 
     EditorStateTextHistory::~EditorStateTextHistory()
@@ -21,23 +25,28 @@ namespace sw::editor
 
     void EditorStateTextHistory::selectSource( const EditorStateTextSource& source )
     {
-        flush( EditInteraction::Commit );
+        finishSpan( EditInteraction::Commit );
         _source = source;
         resetBaseline();
     }
 
-    void EditorStateTextHistory::notifyEdited( string_view label, EditInteraction interaction )
+    void EditorStateTextHistory::notifyEdited( string_view label )
     {
         if ( _source._capture.isBound() == false )
             return;
-        const optional<DocumentEdit> edit = _span.notifyEdited( label, interaction, [this]()
+        const optional<DocumentEdit> edit = _span.notifyEdited( label, _readInteraction(), [this]()
         { return _source._capture(); } );
         syncInteraction();
         if ( edit.has_value() )
             record( *edit );
     }
 
-    void EditorStateTextHistory::flush( EditInteraction interaction )
+    void EditorStateTextHistory::flush()
+    {
+        finishSpan( _readInteraction() );
+    }
+
+    void EditorStateTextHistory::finishSpan( EditInteraction interaction )
     {
         if ( interaction == EditInteraction::Continuous || _span.isHolding() == false )
             return;

@@ -26,6 +26,7 @@ namespace
         ModuleOverride                _default;
         EditorPreferencesRegistration _section;
         EditorPreferencesRegistration _page;
+        EditInteraction               _interaction; ///< 창의 `EditorWidgets::getEditInteraction` 자리 — 테스트가 끌기를 정한다
         PreferencesViewModel          _model;
 
         PreferencesViewModelTest()
@@ -34,7 +35,9 @@ namespace
             , _default{}
             , _section{ { "zztest.section", 1000000 }, "ZzTest/Section", &ModuleOverride::StaticType, &_instance, &_default, &PreferencesViewModelTest::onChanged, nullptr, SW_TRUE },
             _page{ { "zztest.page", 1000001 }, "ZzTest/Page", &EditorPreferencesPageNone::getType, nullptr, nullptr, nullptr, &PreferencesViewModelTest::drawPage, SW_TRUE },
-            _model{}
+            _interaction{ EditInteraction::Commit },
+            _model{ SW_DELEGATE_LAMBDA( Delegate<EditInteraction()>, [this]()
+        { return _interaction; } ) }
         {
             s_changedCount                        = 0;
             EditorExtensionRegistrationList& list = EditorExtensionRegistry<EditorPreferencesRegistration>::getList();
@@ -162,7 +165,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheHookAndWaitsBeforeSaving )
     SW_EXPECT_FALSE( _model.hasPendingSave() );
 
     _model.selectSection( _section );
-    _model.recordEdited( "Edit", EditInteraction::Commit );
+    _model.recordEdited( "Edit" );
     SW_EXPECT_EQUAL( 1, s_changedCount );
     SW_EXPECT_TRUE( _model.hasPendingSave() );
 
@@ -173,7 +176,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheHookAndWaitsBeforeSaving )
 SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutHookStillWaitsToSave )
 {
     _model.selectSection( _page );
-    _model.recordEdited( "Edit", EditInteraction::Commit );
+    _model.recordEdited( "Edit" );
     SW_EXPECT_EQUAL( 0, s_changedCount );
     SW_EXPECT_TRUE( _model.hasPendingSave() );
 }
@@ -196,12 +199,15 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ResetRestoresDefaultsAndCallsTheHookOn
 SW_TEST_CASE_F( PreferencesViewModelTest, EditsAndResetUndoAsOneStepEach )
 {
     _model.selectSection( _section );
+    _interaction    = EditInteraction::Continuous; // 그리드 칸을 끄는 중이다
     _instance._name = "dragging";
-    _model.recordEdited( "Edit _name", EditInteraction::Continuous );
+    _model.recordEdited( "Edit _name" );
     _instance._name = "changed";
-    _model.recordEdited( "Edit _name", EditInteraction::Continuous );
+    _model.recordEdited( "Edit _name" );
+    _model.flushEdit();
     SW_EXPECT_FALSE( _model.getCommandStack().undo() ); // 끄는 동안은 거절한다
-    _model.flushEdit( EditInteraction::Commit );
+    _interaction = EditInteraction::Commit;             // 놓았다
+    _model.flushEdit();
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.getCommandStack().getCommandCount() );
 
     _model.resetSelectedSection();

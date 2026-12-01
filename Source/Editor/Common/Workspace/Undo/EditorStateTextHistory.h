@@ -11,6 +11,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
@@ -30,20 +31,31 @@ namespace sw::editor
     class SW_EDITOR_API EditorStateTextHistory final
     {
     public:
-        /** @brief 단계를 @p stack(문서 패널의 스택 — `EditorDocumentPanelBase::getDocumentCommandStack`)에 올립니다. 스택은 이 기록보다 오래 산다. */
-        explicit EditorStateTextHistory( CommandStack& stack );
+        /** @brief 지금 위젯을 끄는 중인지 답합니다. 패널은 `EditorWidgets::getEditInteraction` 을, 테스트는 자기 값을 건다. */
+        using InteractionDelegate = Delegate<EditInteraction()>;
+
+        /**
+         * @brief 단계를 @p stack(문서 패널의 스택 — `EditorDocumentPanelBase::getDocumentCommandStack`)에 올립니다. 스택은 이 기록보다 오래 산다.
+         * @param readInteraction 편집 알림 · `flush` 가 구간을 쥘지 정할 때 읽습니다. 에셋 문서 패널이 알림마다 위젯 상태를 읽는 것과 같은 자리라, Model 은 상호작용을 넘기지 않는다.
+         */
+        EditorStateTextHistory( CommandStack& stack, InteractionDelegate readInteraction );
         ~EditorStateTextHistory();
         EditorStateTextHistory( const EditorStateTextHistory& )            = delete;
         EditorStateTextHistory& operator=( const EditorStateTextHistory& ) = delete;
 
         /** @brief Ctrl+Z 가 갈 스택입니다(`EditorPanel::findPanelCommandStack`). */
         CommandStack& getStack() { return _stack; }
+        /**
+         * @brief Model 이 상태를 고친 뒤 알리는 창구입니다(`DocumentEditRecorder::edit` · `notifyEdited`). 에셋 문서 Model 과 같은 입구다.
+         * @details 저장 방식(지금 대상의 상태 글 전 · 후)은 이 기록이 정한다. 글은 구간의 시작과 끝에만 만든다(`DocumentEditSpan`). 글이 같으면 아무것도 올리지 않는다.
+         */
+        const DocumentEditRecorder& getEditRecorder() const { return _recorder; }
         /** @brief 편집할 대상을 @p source 로 바꿉니다. 쥔 편집이 있으면 먼저 앞 대상의 단계로 올리고, 새 대상의 지금 글이 기준이 된다. */
         void selectSource( const EditorStateTextSource& source );
-        /** @brief 지금 대상을 고쳤습니다. @p interaction 이 Continuous(위젯이 활성)면 구간을 쥐고 `flush` 가 끝낸다. 글이 같으면 아무것도 올리지 않는다. */
-        void notifyEdited( string_view label, EditInteraction interaction );
         /** @brief 쥔 구간이 있고 위젯이 풀렸으면 한 단계로 올립니다. 패널이 그리기마다 부른다. */
-        void flush( EditInteraction interaction );
+        void flush();
+        /** @brief 위젯을 끄는 동안의 편집 구간을 쥐고 있으면 true 입니다. */
+        [[nodiscard]] bool isHolding() const { return _span.isHolding(); }
         /** @brief 지금 대상을 기록 밖에서 고쳤습니다(파일로 되돌리기) — 기준 글을 다시 잡는다. */
         void resetBaseline();
         /**
@@ -55,6 +67,8 @@ namespace sw::editor
         void clear();
 
     private:
+        void     notifyEdited( string_view label );
+        void     finishSpan( EditInteraction interaction );
         void     record( const DocumentEdit& edit );
         void     syncInteraction();
         UndoStep makeRestoreStep( const shared_ptr<const string>& pText );
@@ -65,5 +79,7 @@ namespace sw::editor
         CommandStackInteractionScope _interaction; ///< 구간을 쥔 동안 되돌리기를 거절한다(감사 E-2)
         DocumentEditSpan             _span;
         EditorStateTextSource        _source;
+        InteractionDelegate          _readInteraction;
+        DocumentEditRecorder         _recorder; ///< `getEditRecorder` — 알림을 `notifyEdited` 로 보낸다
     };
 } // namespace sw::editor
