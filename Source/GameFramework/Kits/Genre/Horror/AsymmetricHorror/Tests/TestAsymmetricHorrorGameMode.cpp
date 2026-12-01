@@ -22,7 +22,7 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kAsymmetricGameModeXML = R"(<AsymmetricHorrorRules survivorSpeed="4" interactRange="2" generatorsRequired="1">
-  <Generator time="1" scales="1" skillCheckIntervalSeconds="0" maxRepairers="2"/>
+  <Generator timeSeconds="1" scales="1" skillCheckIntervalSeconds="0" maxRepairers="2"/>
   <Hook stageTimeSeconds="5" stages="1" wiggleTimeSeconds="30"/>
   <Endgame gateTimeSeconds="1" collapseTimeSeconds="60" hatchRemaining="0"/>
   <Killer id="trapper" speedRatio="1.25" lungeRange="2" hitCooldownSeconds="0.5" missCooldownSeconds="0.5" abilityDurationSeconds="1" carrySpeedScale="1"/>

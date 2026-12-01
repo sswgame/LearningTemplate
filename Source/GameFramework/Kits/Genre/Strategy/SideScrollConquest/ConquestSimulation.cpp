@@ -285,7 +285,7 @@ namespace sw
             const int32            currentIndex = static_cast<int32>( pCurrent - _listSite.data() );
             const ConquestSiteDef& def          = *pCurrent->_pDef;
             if ( io.check( VectorUtil::contains( listSiteMap, currentIndex ) == false && 0.0f <= site._gateHealth && site._gateHealth <= def._gateHealth && 0.0f <= site._wallHealth && site._wallHealth <= def._wallHealth &&
-                           0.0f <= site._captureProgress && site._captureProgress <= _pCatalog->getRules()._captureTime ) == false )
+                           0.0f <= site._captureProgress && site._captureProgress <= static_cast<float32>( _pCatalog->getRules()._captureTimeSeconds.toSeconds() ) ) == false )
                 return;
             site._pDef = &def;
             *pCurrent  = site;
@@ -705,7 +705,7 @@ namespace sw
                 site._captureProgress = 0.0f;
             }
             site._captureProgress += deltaTime;
-            if ( site._captureProgress < rules._captureTime )
+            if ( site._captureProgress < static_cast<float32>( rules._captureTimeSeconds.toSeconds() ) )
                 continue;
             const int32 previousOwner = site._owner;
             site._owner               = contender;
@@ -740,9 +740,10 @@ namespace sw
             if ( def._produces.empty() == false && building._workers > 0 )
             {
                 building._cycleProgress += deltaTime;
-                while ( building._cycleProgress >= def._cycleTime )
+                const float32 cycleTime = static_cast<float32>( def._cycleTimeSeconds.toSeconds() );
+                while ( building._cycleProgress >= cycleTime )
                 {
-                    building._cycleProgress -= def._cycleTime;
+                    building._cycleProgress -= cycleTime;
                     const int32 amount = def._amountPerWorker * building._workers;
                     _resource.addValue( def._produces, static_cast<float32>( amount ) );
                     pushEvent( ConquestEvent::Kind::ResourceProduced, def._produces, amount, kConquestPlayerTeam );
@@ -752,7 +753,7 @@ namespace sw
             {
                 const ConquestUnitDef* pUnit = _pCatalog->findUnit( building._listQueue.front() );
                 building._trainProgress += deltaTime;
-                if ( pUnit != nullptr && building._trainProgress >= pUnit->_trainTime )
+                if ( pUnit != nullptr && building._trainProgress >= static_cast<float32>( pUnit->_trainSeconds.toSeconds() ) )
                 {
                     building._trainProgress    = 0.0f;
                     const hashed_string unitID = building._listQueue.front();
@@ -765,9 +766,10 @@ namespace sw
         }
 
         _incomeTimer += deltaTime;
-        if ( _incomeTimer < rules._incomeInterval )
+        const float32 incomeInterval = static_cast<float32>( rules._incomeIntervalSeconds.toSeconds() );
+        if ( _incomeTimer < incomeInterval )
             return;
-        _incomeTimer -= rules._incomeInterval;
+        _incomeTimer -= incomeInterval;
         int32 payingSites = 0;
         for ( const ConquestSite& site : _listSite )
         {
@@ -783,12 +785,13 @@ namespace sw
     void ConquestSimulation::stepWaves( float32 deltaTime )
     {
         const ConquestRules& rules = _pCatalog->getRules();
-        if ( rules._waveInterval <= 0.0f || _pCatalog->findUnit( rules._waveUnit ) == nullptr )
+        if ( rules._waveIntervalSeconds <= Duration{} || _pCatalog->findUnit( rules._waveUnit ) == nullptr )
             return;
+        const float32 waveInterval = static_cast<float32>( rules._waveIntervalSeconds.toSeconds() );
         _waveTimer += deltaTime;
-        if ( _waveTimer < rules._waveInterval )
+        if ( _waveTimer < waveInterval )
             return;
-        _waveTimer -= rules._waveInterval;
+        _waveTimer -= waveInterval;
         // 웨이브는 가장 오른쪽 적 거점에서 나온다(없으면 반격할 곳이 없다).
         const ConquestSite* pSpawnSite = nullptr;
         for ( const ConquestSite& site : _listSite )

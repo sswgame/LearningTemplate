@@ -22,8 +22,8 @@ using namespace sw;
 namespace
 {
     constexpr const utf8* kAsymmetricXML = R"(<AsymmetricHorrorRules survivorSpeed="4" crawlSpeed="1" hitHasteScale="1.5" hitHasteTimeSeconds="1" bleedoutTimeSeconds="10" interactRange="2" generatorsRequired="2">
-  <Generator time="1" scales="1,1.5" skillCheckIntervalSeconds="0" noiseRadius="60" kickPenalty="0.1" kickRegression="0.1" maxRepairers="2"/>
-  <Heal time="1" scales="1,2" skillCheckIntervalSeconds="0" maxHealers="2"/>
+  <Generator timeSeconds="1" scales="1,1.5" skillCheckIntervalSeconds="0" noiseRadius="60" kickPenalty="0.1" kickRegression="0.1" maxRepairers="2"/>
+  <Heal timeSeconds="1" scales="1,2" skillCheckIntervalSeconds="0" maxHealers="2"/>
   <SkillCheck leadTimeSeconds="0.1" failPenalty="0.1"><Window grade="Great" earlySeconds="0.05" lateSeconds="0.05" score="300" bonus="1"/></SkillCheck>
   <Hook stageTimeSeconds="1" struggleGrace="0.5" wiggleTimeSeconds="1" wiggleStunTimeSeconds="2" stages="3"/>
   <Pallet stunTimeSeconds="2" stunRange="2" breakTimeSeconds="1"/>
@@ -38,8 +38,8 @@ namespace
 </AsymmetricHorrorRules>)";
 
     constexpr const utf8* kAsymmetricSkillCheckXML = R"(<AsymmetricHorrorRules interactRange="2" generatorsRequired="2">
-  <Generator time="100" skillCheckIntervalSeconds="0.2" noiseRadius="60" maxRepairers="2"/>
-  <Heal time="100" skillCheckIntervalSeconds="0.2" maxHealers="2"/>
+  <Generator timeSeconds="100" skillCheckIntervalSeconds="0.2" noiseRadius="60" maxRepairers="2"/>
+  <Heal timeSeconds="100" skillCheckIntervalSeconds="0.2" maxHealers="2"/>
   <SkillCheck leadTimeSeconds="0.1" failPenalty="0.1"><Window grade="Great" earlySeconds="0.05" lateSeconds="0.05" score="300" bonus="1"/></SkillCheck>
   <Killer id="trapper" lungeRange="3" hitCooldownSeconds="1"/>
 </AsymmetricHorrorRules>)";
@@ -238,7 +238,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, CatalogReadsEveryElement )
     const AsymmetricHorrorRules& rules = _catalog.getRules();
     SW_EXPECT_EQUAL( 2, rules._generatorsRequired );
     SW_EXPECT_NEAR( 2.0f, rules._interactRange, kAsymmetricTolerance );
-    SW_EXPECT_NEAR( 1.0f, rules._generator._time, kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 1.0f, rules._generator._timeSeconds.toSeconds(), kAsymmetricTolerance );
     SW_REQUIRE_EQUAL( size_t{ 2 }, rules._generator._listScale.size() );
     SW_EXPECT_NEAR( 1.5f, rules._generator._listScale[1], kAsymmetricTolerance );
     SW_EXPECT_NEAR( 40.0f, rules._window._noiseRadius, kAsymmetricTolerance );

@@ -30,15 +30,15 @@ namespace sw
     /** @brief 상호작용 하나의 규칙입니다. */
     struct SW_GF_API InteractionConfig
     {
-        vector<float32> _listParticipantScale{};        ///< [n-1] 이 n 명일 때의 속도 배율이다. 비어 있으면 `1 + (n-1) × _extraParticipantScale` 를 쓰고, 목록보다 많으면 마지막 값을 쓴다
-        StatBlock       _gradeBonus{};                  ///< 스킬 체크 등급에 따라 더하는 진행량(0..1). 없는 등급은 `_skillCheckBonus` 를 쓴다
-        float32         _duration{ 10.0f };             ///< 혼자서 0 에서 1 까지 채우는 데 걸리는 초
-        float32         _extraParticipantScale{ 0.8f }; ///< 목록이 없을 때 한 명 늘 때마다 더하는 배율
-        float32         _regressionRate{ 0.0f };        ///< 아무도 없을 때 초당 줄어드는 진행량(0..1). 0 이면 그대로 유지한다
-        Duration        _skillCheckIntervalSeconds{};   ///< 스킬 체크 사이의 평균 길이(±50 %). 0 이면 스킬 체크가 없다
-        float32         _skillCheckLeadTime{ 1.0f };    ///< 체크가 뜬 뒤 목표 시각까지의 초. 바늘이 판정 구역에 닿는 때이다
-        float32         _skillCheckBonus{ 0.0f };       ///< 맞혔을 때의 기본 보너스 진행량
-        float32         _skillCheckPenalty{ 0.1f };     ///< 놓쳤을 때 깎는 진행량
+        vector<float32> _listParticipantScale{};                                  ///< [n-1] 이 n 명일 때의 속도 배율이다. 비어 있으면 `1 + (n-1) × _extraParticipantScale` 를 쓰고, 목록보다 많으면 마지막 값을 쓴다
+        StatBlock       _gradeBonus{};                                            ///< 스킬 체크 등급에 따라 더하는 진행량(0..1). 없는 등급은 `_skillCheckBonus` 를 쓴다
+        Duration        _durationSeconds{ Duration::fromSeconds( 10 ) };          ///< 혼자서 0 에서 1 까지 채우는 데 걸리는 시간
+        float32         _extraParticipantScale{ 0.8f };                           ///< 목록이 없을 때 한 명 늘 때마다 더하는 배율
+        float32         _regressionRate{ 0.0f };                                  ///< 아무도 없을 때 초당 줄어드는 진행량(0..1). 0 이면 그대로 유지한다
+        Duration        _skillCheckIntervalSeconds{};                             ///< 스킬 체크 사이의 평균 길이(±50 %). 0 이면 스킬 체크가 없다
+        Duration        _skillCheckLeadTimeSeconds{ Duration::fromSeconds( 1 ) }; ///< 체크가 뜬 뒤 목표 시각까지의 시간. 바늘이 판정 구역에 닿는 때이다
+        float32         _skillCheckBonus{ 0.0f };                                 ///< 맞혔을 때의 기본 보너스 진행량
+        float32         _skillCheckPenalty{ 0.1f };                               ///< 놓쳤을 때 깎는 진행량
         int32           _maxParticipants{ 1 };
         uint8           _bResetOnInterrupt{ SW_FALSE };   ///< 모두 떠나면 처음부터 다시 시작할지 여부(문 따기). 아니면 유지한다(발전기)
         uint8           _bSkillCheckFailNoise{ SW_TRUE }; ///< 놓치면 소음을 알린다. 살인마에게 위치가 드러난다

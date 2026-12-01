@@ -55,7 +55,7 @@ namespace sw
             case InteractionInputMode::Hold:
             {
                 InteractionConfig config;
-                config._duration          = static_cast<float32>( step._durationSeconds.toSeconds() );
+                config._durationSeconds   = step._durationSeconds;
                 config._maxParticipants   = step._maxParticipants;
                 config._bResetOnInterrupt = SW_TRUE;
                 if ( _holdProgress.initialize( config, nullptr, 1u ) == false )

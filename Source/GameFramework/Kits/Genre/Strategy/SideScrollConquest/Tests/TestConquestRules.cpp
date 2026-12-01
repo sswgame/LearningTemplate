@@ -24,14 +24,14 @@
 namespace
 {
     constexpr const utf8* kConquestXML = R"(<ConquestCatalog>
-  <Rules fixedStep="0.5" incomeInterval="2" captureTime="1" commanderRespawnSeconds="1" waveInterval="0" basePopulation="5"/>
+  <Rules fixedStep="0.5" incomeIntervalSeconds="2" captureTimeSeconds="1" commanderRespawnSeconds="1" waveIntervalSeconds="0" basePopulation="5"/>
   <Start gold="100" wood="10"/>
-  <Unit id="spear" hp="40" damage="10" range="1" attackIntervalSeconds="1" speed="2" pop="1" train="1" structureScale="0.5"><Cost gold="10"/></Unit>
+  <Unit id="spear" hp="40" damage="10" range="1" attackIntervalSeconds="1" speed="2" pop="1" trainSeconds="1" structureScale="0.5"><Cost gold="10"/></Unit>
   <Unit id="ram" hp="100" damage="20" range="1" attackIntervalSeconds="1" speed="2" structureScale="5" siege="Ram"/>
   <Unit id="ladder" hp="20" damage="0" speed="4" siege="Ladder"/>
   <Unit id="giant" hp="5000" damage="1000" range="1" attackIntervalSeconds="100" speed="0" pop="100"><Cost gold="1"/></Unit>
   <Unit id="rich" hp="10"><Cost gold="9999"/></Unit>
-  <Building id="mill" produces="wood" workerSlots="3" cycleTime="1" amount="2"><Cost gold="10"/></Building>
+  <Building id="mill" produces="wood" workerSlots="3" cycleTimeSeconds="1" amount="2"><Cost gold="10"/></Building>
   <Building id="barracks" trains="spear,giant,rich" housing="2"><Cost gold="20"/></Building>
   <Building id="palace"><Cost gold="9999"/></Building>
   <Site id="home" x="0" owner="0" workers="4" slots="2" housing="1"><Income gold="1"/></Site>
@@ -41,7 +41,7 @@ namespace
 
     /** @brief 성문 · 성벽이 없는 판입니다. */
     constexpr const utf8* kOpenXML = R"(<ConquestCatalog>
-  <Rules fixedStep="0.5" captureTime="1" waveInterval="0"/>
+  <Rules fixedStep="0.5" captureTimeSeconds="1" waveIntervalSeconds="0"/>
   <Unit id="spear" hp="40" damage="10" range="1" speed="2"/>
   <Site id="home" x="0" owner="0"/>
   <Site id="outpost" x="20"/>
@@ -50,9 +50,9 @@ namespace
 
     /** @brief 플레이어 거점이 둘이고 일꾼을 서로 빌리는 판입니다. */
     constexpr const utf8* kTwoFrontXML = R"(<ConquestCatalog>
-  <Rules fixedStep="0.5" captureTime="1" waveInterval="0"/>
+  <Rules fixedStep="0.5" captureTimeSeconds="1" waveIntervalSeconds="0"/>
   <Start gold="100"/>
-  <Unit id="spear" hp="40" damage="10" range="1" train="1"><Cost gold="10"/></Unit>
+  <Unit id="spear" hp="40" damage="10" range="1" trainSeconds="1"><Cost gold="10"/></Unit>
   <Building id="mill" produces="wood" workerSlots="3"/>
   <Building id="barracks" trains="spear"/>
   <Site id="home" x="0" owner="0" workers="2" slots="1"/>
@@ -61,7 +61,7 @@ namespace
 </ConquestCatalog>)";
 
     constexpr const utf8* kWaveXML = R"(<ConquestCatalog>
-  <Rules fixedStep="0.5" captureTime="1" waveUnit="spear" waveInterval="60" waveBaseCount="2" waveCountPerMinute="2" waveCountPerSite="1"/>
+  <Rules fixedStep="0.5" captureTimeSeconds="1" waveUnit="spear" waveIntervalSeconds="60" waveBaseCount="2" waveCountPerMinute="2" waveCountPerSite="1"/>
   <Unit id="spear" hp="40" damage="10" range="1"/>
   <Site id="home" x="0" owner="0"/>
   <Site id="outpost" x="20"/>
@@ -69,7 +69,7 @@ namespace
 </ConquestCatalog>)";
 
     constexpr const utf8* kGarrisonXML = R"(<ConquestCatalog>
-  <Rules fixedStep="0.5" waveInterval="0"/>
+  <Rules fixedStep="0.5" waveIntervalSeconds="0"/>
   <Unit id="spear" hp="40"/>
   <Unit id="ram" hp="100" siege="Ram"/>
   <Site id="home" x="0" owner="0" garrison="spear"/>
@@ -958,7 +958,7 @@ SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
     sw::ConquestCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
   <Start gold="20" wood="50"/>
-  <Rules waveUnit="spear" waveInterval="30" captureTime="2"/>
+  <Rules waveUnit="spear" waveIntervalSeconds="30" captureTimeSeconds="2"/>
   <Site id="keep" x="60" kind="Fortress" owner="1" gate="200" wall="300" garrison="spear:3,ram"><Income gold="2"/></Site>
   <Building id="mill" produces="wood" trains="spear,ram" workerSlots="3"><Cost gold="10"/></Building>
   <Unit id="spear" hp="40" damage="6"><Cost gold="10" iron="2"/></Unit>
@@ -966,7 +966,7 @@ SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
 </ConquestCatalog>)",
                                                    "ConquestTest" ) );
     const sw::ConquestRules& rules = catalog.getRules();
-    SW_EXPECT_NEAR( 2.0, rules._captureTime, 1.0e-5 );
+    SW_EXPECT_NEAR( 2.0, rules._captureTimeSeconds.toSeconds(), 1.0e-5 );
     SW_EXPECT_NEAR( 20.0, rules._startResources.getValue( "gold" ), 1.0e-5 );
     SW_EXPECT_TRUE( rules._waveUnit == sw::hashed_string( "spear" ) );
 

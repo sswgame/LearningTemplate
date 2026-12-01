@@ -1041,7 +1041,7 @@ namespace sw
     void RTSSimulation::updateHarvest( RTSUnit& unit, RTSUnit& target, RTSUnit& source, float32 deltaTime )
     {
         unit._gatherTimer += deltaTime;
-        if ( unit._gatherTimer < unit._pDef->_gatherTime )
+        if ( unit._gatherTimer < static_cast<float32>( unit._pDef->_gatherTimeSeconds.toSeconds() ) )
             return;
         const int32 amount = MathUtil::min( unit._pDef->_cargo, source._resourceLeft );
         source._resourceLeft -= amount;
@@ -1196,7 +1196,7 @@ namespace sw
         }
         unit._agent.stop();
         const RTSUnitDef& def     = *pBuilding->_pDef;
-        const float32     step    = deltaTime / def._buildTime;
+        const float32     step    = deltaTime / static_cast<float32>( def._buildTimeSeconds.toSeconds() );
         pBuilding->_buildProgress = MathUtil::min( 1.0f, pBuilding->_buildProgress + step );
         pBuilding->_hp            = MathUtil::min( def._hp, pBuilding->_hp + def._hp * ( 1.0f - _settings._constructionStartRatio ) * step );
         if ( pBuilding->isConstructed() )
@@ -1236,7 +1236,7 @@ namespace sw
             player._supplyUsed += pDef->_supplyCost;
         }
         building._productionTimer += deltaTime;
-        if ( building._productionTimer >= pDef->_buildTime )
+        if ( building._productionTimer >= static_cast<float32>( pDef->_buildTimeSeconds.toSeconds() ) )
             completeProduction( building );
     }
 
@@ -1738,7 +1738,7 @@ namespace sw
             RTSPlayer& owner = _listPlayer[static_cast<size_t>( target._owner )];
             if ( _time >= owner._nextUnderAttackTime )
             {
-                owner._nextUnderAttackTime = _time + _settings._underAttackCooldown;
+                owner._nextUnderAttackTime = _time + static_cast<float32>( _settings._underAttackCooldownSeconds.toSeconds() );
                 pushEvent( RTSEvent::Kind::UnderAttack, target._owner, target._id, target._pDef->_id, 0, attacker._id );
             }
         }
