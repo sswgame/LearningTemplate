@@ -165,8 +165,8 @@ namespace sw
     {
         if ( trade.isClosed() )
             return false;
-        const int64 timeoutMs = trade._state == TradeState::Invited ? settings._inviteTimeoutMs : settings._idleTimeoutMs;
-        return now >= trade._updated + timeoutMs;
+        const Duration timeout = trade._state == TradeState::Invited ? settings._inviteTimeout : settings._idleTimeout;
+        return now >= trade._updated + timeout;
     }
 
     TradeServiceResult TradeStoreLogic::invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, TradeSnapshot& outSnapshot )

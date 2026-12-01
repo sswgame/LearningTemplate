@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -36,13 +37,13 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Min = 0 )
-        int64 _withdrawalWindowMs{ 0 }; ///< 청약철회 기한이다(전자상거래법의 7일)
+        Duration _withdrawalWindowMs{}; ///< 청약철회 기한이다(전자상거래법의 7일)
         PROPERTY( Required, Min = 1 )
-        int64 _refundCursorRetryMs{ 0 }; ///< 환불 조회 기준 시각을 읽지 못했을 때 다시 읽는 간격이다
+        Duration _refundCursorRetryMs{}; ///< 환불 조회 기준 시각을 읽지 못했을 때 다시 읽는 간격이다
         PROPERTY( Required, Min = 1 )
-        int64 _deliveryScanIntervalMs{ 0 }; ///< 남은 지급 알림을 읽어 다시 보내는 간격이다(재시도 · 재시작 복구)
+        Duration _deliveryScanIntervalMs{}; ///< 남은 지급 알림을 읽어 다시 보내는 간격이다(재시도 · 재시작 복구)
         PROPERTY( Required, Min = 0 )
-        int64 _deliveryAlarmMarginMs{ 0 }; ///< 지급 알림의 기한이 이만큼 안으로 오면 오류 로그를 남긴다(사람이 볼 시간)
+        Duration _deliveryAlarmMarginMs{}; ///< 지급 알림의 기한이 이만큼 안으로 오면 오류 로그를 남긴다(사람이 볼 시간)
         PROPERTY( Required, Min = 1 )
         int32 _deliveryScanMaxCount{ 0 }; ///< 한 번에 읽는 지급 알림 수이다. 평소에는 비어 있고 끝난 것은 지워지므로 뒤쪽도 차례가 온다
         PROPERTY( Required, Min = 0, Max = 1439 )

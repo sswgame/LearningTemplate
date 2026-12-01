@@ -38,7 +38,7 @@ namespace sw
 {
     SteamReceiptValidator::SteamReceiptValidator( SteamReceiptSettings settings, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
-              settings._buyerRule, ReceiptPollWindow{ settings._reportPollIntervalMs, settings._reportLookbackMs, 0 },
+              settings._buyerRule, ReceiptPollWindow{ settings._reportPollInterval, settings._reportLookback, Duration::zero() },
               pHTTPClient
     },
         _settings{ std::move( settings ) }
@@ -150,7 +150,7 @@ namespace sw
             return unexpected( sameOrigin.error() );
         HTTPClientRequest request;
         request._url       = std::move( *sameOrigin );
-        request._timeoutMs = _settings._requestTimeoutMs;
+        request._timeoutMs = _settings._requestTimeout.toMilliseconds(); // HTTP 요청 칸은 정수 밀리초다
         request._listHeader.push_back( HTTPHeader{ "Accept", "application/json" } );
         return request;
     }

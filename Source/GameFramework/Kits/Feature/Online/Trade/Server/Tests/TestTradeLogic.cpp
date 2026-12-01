@@ -39,8 +39,8 @@ namespace
             , _service{}
             , _settings{}
         {
-            _settings._inviteTimeoutMs = 30000; // 키트 설정의 필수 칸 — 견본 값
-            _settings._idleTimeoutMs   = 300000;
+            _settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
+            _settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
             _service.initialize( _store, &_policy, nullptr, kServer, _settings );
         }
 
@@ -285,14 +285,14 @@ SW_TEST_CASE( TradeLogicTest, ExpiredTradesCloseLazily )
     TradeFixture& rig     = world._rig;
     const uint64  tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
 
-    rig._nowMs += rig._settings._inviteTimeoutMs;
+    rig._nowMs += rig._settings._inviteTimeout.toMilliseconds();
     const TradeCompletion late = rig.respond( kBob, tradeID );
     SW_EXPECT_TRUE( late._result == TradeResult::WrongState );
     SW_EXPECT_TRUE( late._snapshot._closeReason == TradeCloseReason::Timeout );
 
     const uint64 secondID = rig.invite( kAlice, kBob )._snapshot._tradeID;
     SW_EXPECT_TRUE( secondID != 0 );
-    rig._nowMs += rig._settings._inviteTimeoutMs;
+    rig._nowMs += rig._settings._inviteTimeout.toMilliseconds();
     const TradeCompletion replaced = rig.invite( kBob, kCarol ); // 밥의 묵은 거래를 닫고 진행한다
     SW_EXPECT_TRUE( replaced._result == TradeResult::Ok );
     SW_EXPECT_TRUE( rig.respond( kBob, secondID )._result == TradeResult::WrongState );
@@ -307,16 +307,16 @@ SW_TEST_CASE( TradeLogicTest, UpdateExpiresIdleTrades )
     const uint64  tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
     (void)rig.takeUpdates();
 
-    rig._service.update( UnixMilliseconds{ kNowMs + rig._settings._inviteTimeoutMs - 1 } );
+    rig._service.update( UnixMilliseconds{ kNowMs - 1 } + rig._settings._inviteTimeout );
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
-    rig._nowMs += rig._settings._inviteTimeoutMs - 1;
+    rig._nowMs += rig._settings._inviteTimeout.toMilliseconds() - 1;
     SW_EXPECT_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
     (void)rig.takeUpdates();
-    rig._service.update( UnixMilliseconds{ kNowMs + rig._settings._inviteTimeoutMs } ); // 수락으로 밀렸다
+    rig._service.update( UnixMilliseconds{ kNowMs } + rig._settings._inviteTimeout ); // 수락으로 밀렸다
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
-    rig._service.update( UnixMilliseconds{ rig._nowMs + rig._settings._idleTimeoutMs } );
+    rig._service.update( UnixMilliseconds{ rig._nowMs } + rig._settings._idleTimeout );
     const vector<TradeSnapshot> listClosed = rig.takeUpdates();
     SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
     SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );
@@ -330,13 +330,13 @@ SW_TEST_CASE( TradeLogicTest, ExpiryRetriesAfterStoreFailure )
     TradeFixture& rig = world._rig;
     (void)rig.invite( kAlice, kBob );
     (void)rig.takeUpdates();
-    const int64 deadlineMs = kNowMs + rig._settings._inviteTimeoutMs;
+    const UnixMilliseconds deadline = UnixMilliseconds{ kNowMs } + rig._settings._inviteTimeout;
 
     world._database.armFault( ServiceStoreFault::RejectRead );
-    rig._service.update( UnixMilliseconds{ deadlineMs } );
+    rig._service.update( deadline );
     SW_EXPECT_TRUE( rig.takeUpdates().empty() );
 
-    rig._service.update( UnixMilliseconds{ deadlineMs + TradeConstant::kExpiryRetryMs } );
+    rig._service.update( deadline + TradeConstant::kExpiryRetry );
     const vector<TradeSnapshot> listClosed = rig.takeUpdates();
     SW_REQUIRE_EQUAL( size_t( 1 ), listClosed.size() );
     SW_EXPECT_TRUE( listClosed[0]._closeReason == TradeCloseReason::Timeout );
@@ -483,8 +483,8 @@ SW_TEST_CASE( TradeLogicTest, FailedRecoveryRunsAgainFromUpdate )
     world._database.armFault( ServiceStoreFault::RejectCommit );
     restarted._service.recoverOwnedTrades( UnixMilliseconds{ kNowMs } );
     SW_EXPECT_TRUE( restarted.takeUpdates().empty() );
-    restarted._service.update( UnixMilliseconds{ kNowMs + TradeConstant::kExpiryRetryMs - 1 } );
+    restarted._service.update( UnixMilliseconds{ kNowMs - 1 } + TradeConstant::kExpiryRetry );
     SW_EXPECT_TRUE( restarted.takeUpdates().empty() ); // 아직 간격 전이다
-    restarted._service.update( UnixMilliseconds{ kNowMs + TradeConstant::kExpiryRetryMs } );
+    restarted._service.update( UnixMilliseconds{ kNowMs } + TradeConstant::kExpiryRetry );
     SW_EXPECT_EQUAL( size_t( 1 ), restarted.takeUpdates().size() );
 }

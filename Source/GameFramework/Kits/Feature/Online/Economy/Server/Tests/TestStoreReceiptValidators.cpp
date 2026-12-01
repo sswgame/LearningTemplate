@@ -116,8 +116,8 @@ namespace
             settings._credentials._tokenURL = SecureURL::parseFromConfig( tokenURL.view() ).value();
             settings._packageName           = kBundle;
             settings._baseURL               = StoreTestUtil::makeBaseURL( _http );
-            settings._voidedPollIntervalMs  = kPollMs;
-            settings._voidedLookbackMs      = kLookbackMs;
+            settings._voidedPollInterval    = Duration::fromMilliseconds( kPollMs ); // 테스트 시계가 정수 밀리초라 상수는 그 단위로 둔다
+            settings._voidedLookback        = Duration::fromMilliseconds( kLookbackMs );
             _pValidator                     = make_unique<GoogleReceiptValidator>( std::move( settings ), &_security, &_http._client );
             if ( bRestoreCursor )
                 _pValidator->restoreRefundCursor( 0 ); // 서비스가 저장소에서 읽어 넘기는 자리다 — 기준이 없는 첫 기동
@@ -225,17 +225,17 @@ namespace
             NetPublicKey publicKey;
             SW_EXPECT_TRUE( _security.createSigningKeyPair( NetSignatureAlgorithm::EcdsaP256Sha256, apiKey, publicKey ) );
             AppleReceiptSettings settings;
-            settings._issuerID              = "issuer";
-            settings._keyID                 = "key";
-            settings._privateKeyPem         = apiKey;
-            settings._bundleID              = kBundle;
-            settings._baseURL               = StoreTestUtil::makeBaseURL( _http );
-            settings._trustedRootsPem       = _signer.getRootPem();
-            settings._historyPollIntervalMs = kPollMs;
-            settings._historyLookbackMs     = kLookbackMs;
-            settings._bRequireAppleMarkers  = SW_TRUE;
-            settings._bSandboxServer        = bSandboxServer ? SW_TRUE : SW_FALSE;
-            _pValidator                     = make_unique<AppleReceiptValidator>( std::move( settings ), &_security, &_http._client );
+            settings._issuerID             = "issuer";
+            settings._keyID                = "key";
+            settings._privateKeyPem        = apiKey;
+            settings._bundleID             = kBundle;
+            settings._baseURL              = StoreTestUtil::makeBaseURL( _http );
+            settings._trustedRootsPem      = _signer.getRootPem();
+            settings._historyPollInterval  = Duration::fromMilliseconds( kPollMs );
+            settings._historyLookback      = Duration::fromMilliseconds( kLookbackMs );
+            settings._bRequireAppleMarkers = SW_TRUE;
+            settings._bSandboxServer       = bSandboxServer ? SW_TRUE : SW_FALSE;
+            _pValidator                    = make_unique<AppleReceiptValidator>( std::move( settings ), &_security, &_http._client );
             _pValidator->restoreRefundCursor( 0 ); // 서비스가 저장소에서 읽어 넘기는 자리다 — 기준이 없는 첫 기동
         }
 
@@ -442,7 +442,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
 /** @brief [StoreReceiptValidatorTest] 조회 구간: 첫 조회가 기준이 되어 실패해도 시작점이 밀리지 않고, 끝까지 읽어야 옮겨지며, 잘리면 그 시각에서 바로 잇고 끝난 뒤에 처음 시작 시각으로 옮겨진다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
 {
-    ReceiptPollWindow window( 100, 10, 0 );
+    ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
     SW_EXPECT_TRUE( window.tryBegin( 1000 ) );
     SW_EXPECT_FALSE( window.tryBegin( 5000 ) ); // 진행 중
     SW_EXPECT_EQUAL( int64( 990 ), window.getFromMs() );
@@ -474,7 +474,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
 /** @brief [StoreReceiptValidatorTest] 조회 구간: 시작점은 스토어가 받는 가장 오랜 시각으로 잘린다 — 그보다 앞이면 조회가 영원히 400 이다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowClampsToTheStoreLimit )
 {
-    ReceiptPollWindow window( 100, 10, 500 );
+    ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( window.tryBegin( 1000 ) );
     window.finishFailed();
     SW_EXPECT_TRUE( window.tryBegin( 9000 ) );
@@ -484,25 +484,25 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowClampsToTheStoreLimit )
 /** @brief [StoreReceiptValidatorTest] 조회 구간의 영속: 넣은 기준에서 잇고, 스토어 한계에 잘린 길이를 알며, 잘린 조회를 잇는 동안에는 다시 세지 않는다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowRestoresAndKnowsWhatIsLost )
 {
-    ReceiptPollWindow window( 100, 10, 500 );
+    ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::fromMilliseconds( 500 ) );
     window.restore( 800 );
     SW_EXPECT_TRUE( window.tryBegin( 1000 ) );
     SW_EXPECT_EQUAL( int64( 790 ), window.getFromMs() ); // 재시작 전의 기준에서 잇는다
-    SW_EXPECT_EQUAL( int64( 0 ), window.getLostMs() );
+    SW_EXPECT_TRUE( window.getLost() == Duration::zero() );
     window.finishRead();
     SW_EXPECT_EQUAL( int64( 1000 ), window.getLastReadMs() );
 
     SW_EXPECT_TRUE( window.tryBegin( 2000 ) );
     SW_EXPECT_EQUAL( int64( 1500 ), window.getFromMs() );
-    SW_EXPECT_EQUAL( int64( 510 ), window.getLostMs() ); // 990 ~ 1500 은 스토어에 물을 수 없다
+    SW_EXPECT_EQUAL( int64( 510 ), window.getLost().toMilliseconds() ); // 990 ~ 1500 은 스토어에 물을 수 없다
     window.continueFrom( 1700 );
     SW_EXPECT_TRUE( window.tryBegin( 2001 ) );
-    SW_EXPECT_EQUAL( int64( 0 ), window.getLostMs() );
+    SW_EXPECT_TRUE( window.getLost() == Duration::zero() );
 
-    ReceiptPollWindow noLimit( 100, 10, 0 );
+    ReceiptPollWindow noLimit( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
     noLimit.restore( 1 );
     SW_EXPECT_TRUE( noLimit.tryBegin( 1000000 ) );
-    SW_EXPECT_EQUAL( int64( 0 ), noLimit.getLostMs() );
+    SW_EXPECT_TRUE( noLimit.getLost() == Duration::zero() );
 }
 
 /** @brief [GoogleReceiptValidatorTest] 재시작: 저장소의 기준을 받기 전에는 조회하지 않고, 받으면 그 기준에서 읽는다. 끝까지 읽어야 옮겨진 기준을 한 번 내준다 */
@@ -594,7 +594,7 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, PurchasedIsValidAndWaitsForTheGrant )
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
     SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), result._deliveryKey );
-    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindowMs, result._deliveryDeadline.count() );
+    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindow.toMilliseconds(), result._deliveryDeadline.count() );
     rig.poll();
     SW_EXPECT_EQUAL( 0, rig._acknowledgeCount );
 
@@ -615,8 +615,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, OnlyUnacknowledgedPurchasesNeedConfirm
     rig._productBody                     = R"({"orderId":"GPA.1","purchaseState":0,"acknowledgementState":0})";
     const ReceiptValidationResult result = rig.validate();
     SW_EXPECT_FALSE( result._deliveryKey.empty() );
-    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindowMs, result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
-    rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                             // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
+    SW_EXPECT_EQUAL( kNowMs + GoogleReceiptSettings::kAcknowledgeWindow.toMilliseconds(), result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
+    rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                                            // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
     SW_EXPECT_FALSE( rig.validate()._deliveryKey.empty() );
 }
 
@@ -1003,9 +1003,9 @@ SW_TEST_CASE( AppleReceiptValidatorTest, HistoryLimitFollowsTheEnvironment )
     SW_EXPECT_LOG( "StoreReceiptValidator.RefundGapBeyondStoreLimit" );
     constexpr int64      kDayMs = 24ll * 60 * 60 * 1000;
     AppleReceiptSettings settings;
-    SW_EXPECT_EQUAL( 179 * kDayMs, settings.getHistoryMaxAgeMs() );
+    SW_EXPECT_EQUAL( 179 * kDayMs, settings.getHistoryMaxAge().toMilliseconds() );
     settings._bSandboxServer = SW_TRUE;
-    SW_EXPECT_EQUAL( 29 * kDayMs, settings.getHistoryMaxAgeMs() );
+    SW_EXPECT_EQUAL( 29 * kDayMs, settings.getHistoryMaxAge().toMilliseconds() );
 
     AppleFixture rig( true );
     rig._historyStatus = 500;

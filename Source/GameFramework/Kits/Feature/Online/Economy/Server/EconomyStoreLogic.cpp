@@ -875,7 +875,7 @@ namespace sw
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired ); // 분개 보존 기간은 철회 기한보다 훨씬 길다
             if ( found != ServiceStoreResult::Ok )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-            if ( input._now - redeem._time > Duration::fromMilliseconds( input._windowMs ) )
+            if ( input._now - redeem._time > input._window )
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired );
             LedgerTransferRequest                   request;
             StringBuilder<constant::buffer::kMax64> scope;

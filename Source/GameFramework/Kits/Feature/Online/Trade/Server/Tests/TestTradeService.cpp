@@ -197,8 +197,8 @@ namespace
         {
             _pRig = make_unique<test::OnlineTestFixture>( false );
             TradeLogicConfig settings;
-            settings._inviteTimeoutMs = 30000; // 키트 설정의 필수 칸 — 견본 값
-            settings._idleTimeoutMs   = 300000;
+            settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
+            settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
             _tradeLogic.initialize( _pRig->_server._store, &_policy, nullptr, kServerID, settings );
             _tradeService.initialize( &_tradeLogic, &_directory, bWithPresence ? &_presence : nullptr );
             _directory.add( "alice", kAlice );
