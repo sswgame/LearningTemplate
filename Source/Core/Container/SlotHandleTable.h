@@ -6,6 +6,7 @@
  *          다시 쓰면 안 되는 id 는 `IDAllocator` 입니다(언리얼 `TSparseArray` + 세대 핸들 · 유니티 `Entity`(index, version) 와 같은 자리).
  *          잠금 정책(`SlotTableSync`)이 둘입니다: `Internal`(기본 — 표가 뮤텍스를 들고 `get` 은 락 없이 원자값으로 읽는다)과
  *          `External`(부르는 쪽이 제 잠금 · 스레드 하나로 지킨다 — 뮤텍스 · 원자값 없이 같은 규칙). 칸 번호 + 세대를 손으로 짜지 않는다.
+ *          칸 번호를 표가 내지 않고 바깥이 정한 영속 키(게임 오브젝트 id)로 고르는 포인터 표는 핸들 자리에 `SlotKeyedBy` 를 주는 특수화다.
  */
 #pragma once
 #include "Core/Concurrency/atomic.h"
@@ -13,6 +14,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/SlotHandle.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -456,5 +458,118 @@ namespace sw
         vector<Slot>                         _listSlot;          ///< 칸(번호 = 핸들의 index)
         IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;          ///< 놓은 칸 번호(마지막에 놓은 것부터 다시 쓴다)
         uint32                               _retiredCount{ 0 }; ///< 세대가 한 바퀴 돌아 은퇴시킨 칸 수
+    };
+
+    /**
+     * @brief 표가 칸 번호를 내지 않고 바깥이 정한 키(영속 id)로 칸을 고르는 표의 핸들 자리입니다(아래 특수화의 표지).
+     * @details @p TKeyPolicy 는 `static constexpr uint32 kChunkSize` · `kMaxChunk`(곱이 칸 수이고 2 의 거듭제곱)와
+     *          `static uint64 getKey( const T& value )`(값이 가진 키)를 가진다.
+     */
+    template <typename TKeyPolicy>
+    struct SlotKeyedBy
+    {
+    };
+
+    /**
+     * @brief 바깥이 정한 키로 칸을 고르는 포인터 표입니다. 칸은 키의 아래 비트(`getSlotIndex`)이고, 칸을 다른 살아 있는 값이 쓰고 있을 때만 넘침 맵에 둡니다.
+     * @details 키가 세이브 · 씬 이동 · 편집 → 플레이 복사를 넘어 같아야 해서 표가 칸 번호를 내는 기본 정의를 쓸 수 없는 자리다(게임 오브젝트 id).
+     *          칸 번호를 따로 내면 키 → 칸 맵이 하나 더 들어 찾기가 해시가 된다. 언리얼 `FUObjectArray` 는 칸을 재사용하고 약한 포인터가 일련번호를 견주는데, 여기서는 키가 일련번호다.
+     *
+     *          잠금: 고치기(`insert` · `erase` · `clear`)와 넘침까지 보는 찾기(`find`)는 부르는 쪽 잠금 아래에서 부른다(`External`).
+     *          칸만 보는 찾기(`findInSlot`)와 넘침 수(`getOverflowCount`)는 잠금 없이 어느 스레드에서나 부른다. 칸은 원자 포인터 하나(8 바이트)이고,
+     *          칸 배열은 늘어나도 주소가 옮겨지지 않는 청크(`PagedArray`)라 읽는 쪽과 부딪히지 않는다. 청크는 `kMaxChunk` 개를 넘지 않는다.
+     *
+     *          키를 그대로 칸 번호로 쓰지 않는 까닭: 칸 수를 넘는 키가 모두 넘침 맵(잠금과 해시)으로 가서, 스폰이 잦은 게임은 몇 시간 뒤 모든 찾기가 그 길을 탄다.
+     *          아래 비트로 고르면 칸 수만큼 떨어진 키 둘이 함께 살아 있을 때만 나중 것이 맵으로 간다(보통 비어 있다).
+     *          칸의 값이 다른 키를 가질 수 있으므로 찾기가 값의 키를 견준다. 다만 칸 수를 넘는 키가 한 번도 들어오지 않았으면 칸 번호가 곧 키라 견주지 않는다
+     *          (늘 견주면 값의 키를 한 번 더 읽어 Release 찾기가 5.6 ns 에서 6.4 ns 로 느려졌다).
+     */
+    template <typename T, typename TKeyPolicy>
+    class SlotHandleTable<T*, SlotTableSync::External, void, SlotKeyedBy<TKeyPolicy>>
+    {
+    public:
+        /** @brief 칸 수입니다. 이만큼 떨어진 키 둘이 함께 살아 있을 때만 나중 것이 넘침 맵으로 갑니다. */
+        static constexpr uint64 kSlotCount = static_cast<uint64>( TKeyPolicy::kChunkSize ) * TKeyPolicy::kMaxChunk;
+        static_assert( kSlotCount != 0 && ( kSlotCount & ( kSlotCount - 1 ) ) == 0, "SlotKeyedBy needs a power-of-two slot count" );
+
+        /** @brief 키 @p key 의 칸 번호입니다. */
+        static constexpr uint64 getSlotIndex( uint64 key ) { return key & ( kSlotCount - 1 ); }
+
+        SlotHandleTable()                                    = default;
+        SlotHandleTable( const SlotHandleTable& )            = delete;
+        SlotHandleTable& operator=( const SlotHandleTable& ) = delete;
+
+        /** @brief @p pValue 를 키 @p key 로 넣습니다. 칸이 비었거나 같은 값이면 칸에, 다른 값이 쓰고 있으면 넘침 맵에 넣습니다. 부르는 쪽 잠금 아래에서 부릅니다. */
+        void insert( uint64 key, T* pValue )
+        {
+            atomic<T*>* pSlot     = _listSlot.ensure( getSlotIndex( key ) );
+            const T*    pOccupant = pSlot != nullptr ? pSlot->load( std::memory_order_relaxed ) : nullptr;
+            if ( pSlot == nullptr || ( pOccupant != nullptr && pOccupant != pValue ) )
+            {
+                _mapOverflow.insert_or_assign( key, pValue );
+                _overflowCount.store( static_cast<uint32>( _mapOverflow.size() ), std::memory_order_release );
+                return;
+            }
+            // 칸을 발행하기 전에 적는다. 읽는 쪽은 칸을 acquire 로 읽은 뒤 이것을 보므로, 감긴 키의 값을 보는 쪽은 반드시 0 을 본다.
+            if ( key >= kSlotCount )
+                _compareFromKey.store( 0, std::memory_order_relaxed );
+            pSlot->store( pValue, std::memory_order_release );
+        }
+
+        /** @brief 키 @p key 의 @p pValue 를 뺍니다. 칸에 있으면 칸을 비우고, 아니면 넘침 맵에서 뺍니다. 부르는 쪽 잠금 아래에서 부릅니다. */
+        void erase( uint64 key, const T* pValue )
+        {
+            atomic<T*>* pSlot = _listSlot.find( getSlotIndex( key ) ); // 빼는 길이라 청크를 새로 만들지 않는다
+            if ( pSlot != nullptr && pSlot->load( std::memory_order_relaxed ) == pValue )
+            {
+                pSlot->store( nullptr, std::memory_order_release );
+                return;
+            }
+            _mapOverflow.erase( key );
+            _overflowCount.store( static_cast<uint32>( _mapOverflow.size() ), std::memory_order_release );
+        }
+
+        /** @brief 칸이 키 @p key 의 값을 들고 있으면 반환합니다. 잠금 없이 어느 스레드에서나 부릅니다. 비었거나 다른 키의 값이면 nullptr 입니다(넘침 맵은 보지 않는다). */
+        T* findInSlot( uint64 key ) const
+        {
+            const atomic<T*>* pSlot = _listSlot.find( getSlotIndex( key ) );
+            if ( pSlot == nullptr )
+                return nullptr;
+            T* pValue = pSlot->load( std::memory_order_acquire );
+            if ( pValue == nullptr )
+                return nullptr;
+            // 묻는 키가 감긴 것이거나 감긴 키가 들어온 적이 있을 때(`_compareFromKey` 가 0)만 값의 키를 견준다.
+            if ( key >= _compareFromKey.load( std::memory_order_relaxed ) && TKeyPolicy::getKey( *pValue ) != key )
+                return nullptr;
+            return pValue;
+        }
+
+        /** @brief 키 @p key 의 값을 칸과 넘침 맵에서 찾습니다. 없으면 nullptr 입니다. 부르는 쪽 잠금 아래에서 부릅니다. */
+        T* find( uint64 key ) const
+        {
+            if ( T* pValue = findInSlot( key ); pValue != nullptr )
+                return pValue;
+            const auto it = _mapOverflow.find( key );
+            return it != _mapOverflow.end() ? it->second : nullptr;
+        }
+
+        /** @brief 넘침 맵에 든 값 수입니다. 잠금 없이 읽습니다. 0 이면 칸에서 못 찾은 키를 넘침 맵에서 찾지 않아도 됩니다(잠금을 잡지 않는다). */
+        uint32 getOverflowCount() const { return _overflowCount.load( std::memory_order_acquire ); }
+
+        /** @brief 모든 칸과 넘침 맵을 비웁니다. 잠금 없이 읽는 쪽이 있을 수 있어 청크는 남깁니다. 부르는 쪽 잠금 아래에서 부릅니다. */
+        void clear()
+        {
+            _mapOverflow.clear();
+            _overflowCount.store( 0, std::memory_order_release );
+            _listSlot.forEachElement( []( atomic<T*>& slot )
+            { slot.store( nullptr, std::memory_order_release ); } );
+            _compareFromKey.store( kSlotCount, std::memory_order_relaxed );
+        }
+
+    private:
+        PagedArray<atomic<T*>, PagedArrayIndexed<TKeyPolicy::kChunkSize, TKeyPolicy::kMaxChunk>> _listSlot;
+        atomic<uint64>                                                                           _compareFromKey{ kSlotCount }; ///< 이 값 이상의 키를 물으면 값의 키와 견준다. 칸 수를 넘은 키가 들어오면 0 이 되고 `clear` 가 되돌린다
+        unordered_map<uint64, T*>                                                                _mapOverflow;                  ///< 칸을 다른 살아 있는 값이 쓰는 키만 둔다(보통 비어 있다). 모든 값을 넣지 않는다 — 스폰마다 노드 할당이 붙는다
+        atomic<uint32>                                                                           _overflowCount{ 0 };           ///< `_mapOverflow` 의 크기다
     };
 } // namespace sw

@@ -52,9 +52,7 @@ namespace sw
         , _mapNameSuffix{}
         , _mapBaseNameToObject{}
         , _nameFallbackSerial{ 0 }
-        , _mapIDToObject{}
-        , _objectSlotTable{}
-        , _overflowObjectCount{ 0 }
+        , _objectIDTable{}
         , _listPendingAdd{}
         , _listStagedObject{}
         , _listPendingDestroyObject{}
@@ -124,11 +122,7 @@ namespace sw
         nameEntry._pObject = pObj;
         _mapNameToObject.insert_or_assign( uniqueName, nameEntry );
         addBaseNameUnlocked( uniqueName, pObj );
-        if ( _objectSlotTable.tryStore( objectID, pObj ) == false )
-        {
-            _mapIDToObject.insert_or_assign( objectID, pObj );
-            _overflowObjectCount.store( static_cast<uint32>( _mapIDToObject.size() ), std::memory_order_release );
-        }
+        _objectIDTable.insert( objectID, pObj );
 
         _listPendingAdd.push_back( pObj );
         notifyStructureChanged();
@@ -251,80 +245,35 @@ namespace sw
         return ( pObj != nullptr && pObj->isPendingDestroy() == false ) ? pObj : nullptr;
     }
 
-    bool GameObjectRegistry::ObjectSlotTable::tryStore( uint64 objectID, GameObject* pObject )
+    uint64 GameObjectRegistry::ObjectIDKey::getKey( const GameObject& object )
     {
-        // 쓰기는 모두 매니저 락 안이라 여기서 두 스레드가 겹치지 않는다.
-        atomic<GameObject*>* pSlot = _listSlot.ensure( getSlotIndex( objectID ) );
-        if ( pSlot == nullptr )
-            return false;
-        const GameObject* pOccupant = pSlot->load( std::memory_order_relaxed );
-        if ( pOccupant != nullptr && pOccupant != pObject )
-            return false;
-        // 슬롯을 발행하기 전에 기록한다. 읽는 쪽은 슬롯을 acquire 로 읽은 뒤 이것을 보므로, 감긴 id 의 오브젝트를 보는 쪽은 반드시 true 를 본다.
-        if ( objectID >= kObjectSlotCount )
-            _compareFromID.store( 0, std::memory_order_relaxed );
-        pSlot->store( pObject, std::memory_order_release );
-        return true;
-    }
-
-    bool GameObjectRegistry::ObjectSlotTable::tryRemove( uint64 objectID, const GameObject* pObject )
-    {
-        // 지우는 경로라 청크를 새로 만들 이유가 없다.
-        atomic<GameObject*>* pSlot = _listSlot.find( getSlotIndex( objectID ) );
-        if ( pSlot == nullptr || pSlot->load( std::memory_order_relaxed ) != pObject )
-            return false;
-        pSlot->store( nullptr, std::memory_order_release );
-        return true;
-    }
-
-    GameObject* GameObjectRegistry::ObjectSlotTable::load( uint64 objectID ) const
-    {
-        const atomic<GameObject*>* pSlot = _listSlot.find( getSlotIndex( objectID ) );
-        if ( pSlot == nullptr )
-            return nullptr;
-        GameObject* pObject = pSlot->load( std::memory_order_acquire );
-        if ( pObject == nullptr )
-            return nullptr;
-        // 슬롯은 id 의 아래 비트라 같은 슬롯의 다른 id 가 들어 있을 수 있다. 묻는 id 가 감긴 것이거나, 감긴 id 가 들어온 적이 있을 때
-        // (`_compareFromID` 가 0)만 오브젝트의 id 와 비교한다. 둘 다 아니면 이 슬롯에는 슬롯 번호와 같은 id 만 들어 있을 수 있다.
-        if ( objectID >= _compareFromID.load( std::memory_order_relaxed ) && pObject->getObjectID() != objectID )
-            return nullptr;
-        return pObject;
-    }
-
-    void GameObjectRegistry::ObjectSlotTable::clear()
-    {
-        _listSlot.forEachElement( []( atomic<GameObject*>& slot )
-        {
-            slot.store( nullptr, std::memory_order_release );
-        } );
-        _compareFromID.store( kObjectSlotCount, std::memory_order_relaxed );
+        return object.getObjectID();
     }
 
     GameObject* GameObjectRegistry::findRegisteredUnlocked( uint64 objectID ) const
     {
-        if ( GameObject* pSlotObject = _objectSlotTable.load( objectID ); pSlotObject != nullptr )
-            return pSlotObject;
-        const auto it = _mapIDToObject.find( objectID );
-        return ( it != _mapIDToObject.end() ) ? it->second : nullptr;
+        return _objectIDTable.find( objectID );
     }
 
     GameObject* GameObjectRegistry::findGameObjectByID( uint64 objectID ) const
     {
         // 빠른 경로: 잠금도 해시도 없다. 핸들 해석이 프레임당 오브젝트 수만큼 도는 곳이라
         // 공유 잠금 하나가 곧 밀리초가 된다(벤치 실측: 호출당 110ns → 프레임당 2.2ms).
-        if ( GameObject* pSlotObject = _objectSlotTable.load( objectID ); pSlotObject != nullptr )
+        if ( GameObject* pSlotObject = _objectIDTable.findInSlot( objectID ); pSlotObject != nullptr )
             return ( pSlotObject->isPendingDestroy() == false ) ? pSlotObject : nullptr;
 
-        // 슬롯이 막혀 맵에 들어간 오브젝트가 있을 때만 맵을 본다(보통 없다). 없는 id 를 묻는 핸들(파괴된 대상)도 잠그지 않는다.
-        if ( _overflowObjectCount.load( std::memory_order_acquire ) == 0 )
+        // 칸이 막혀 넘침 맵에 들어간 오브젝트가 있을 때만 잠근다(보통 없다). 없는 id 를 묻는 핸들(파괴된 대상)도 잠그지 않는다.
+        if ( _objectIDTable.getOverflowCount() == 0 )
             return nullptr;
         ScopedSharedLock<shared_mutex> lock{ _mutex };
-        auto                           it = _mapIDToObject.find( objectID );
-        if ( it == _mapIDToObject.end() )
-            return nullptr;
-        GameObject* pObj = it->second;
+        GameObject* const              pObj = _objectIDTable.find( objectID );
         return ( pObj != nullptr && pObj->isPendingDestroy() == false ) ? pObj : nullptr;
+    }
+
+    GameObject* GameObjectRegistry::resolveGameObject( GameObjectHandle handle ) const
+    {
+        GameObject* const pObject = findGameObjectByID( handle.objectID() );
+        return pObject != nullptr && pObject->getHandle() == handle ? pObject : nullptr; // 다른 생을 가리키면 없는 대상이다
     }
 
     void GameObjectRegistry::getAllGameObjects( vector<GameObject*>& outListGameObject ) const
@@ -610,11 +559,7 @@ namespace sw
                         _mapNameToObject.erase( nameIt );
                     }
                     removeBaseNameUnlocked( pObj->getName(), pObj );
-                    if ( _objectSlotTable.tryRemove( pObj->getObjectID(), pObj ) == false )
-                    {
-                        _mapIDToObject.erase( pObj->getObjectID() );
-                        _overflowObjectCount.store( static_cast<uint32>( _mapIDToObject.size() ), std::memory_order_release );
-                    }
+                    _objectIDTable.erase( pObj->getObjectID(), pObj );
                 }
             }
         }
@@ -672,9 +617,7 @@ namespace sw
                 _mapNameToObject.clear();
                 _mapNameSuffix.clear();
                 _mapBaseNameToObject.clear();
-                _mapIDToObject.clear();
-                _overflowObjectCount.store( 0, std::memory_order_release );
-                _objectSlotTable.clear();
+                _objectIDTable.clear();
             }
             if ( listToDestroy.empty() )
                 break;

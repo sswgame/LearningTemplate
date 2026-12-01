@@ -5196,6 +5196,9 @@
     "GameObjectStore": "GameObjectRegistry — Store 는 영속 읽기 · 쓰기 계약만. 오브젝트 생성 · 파괴 주인은 Registry(사용자 2026-11-28)(2026-12-02)",
     "GameObjectStoreInternal": "GameObjectRegistryInternal — Store 는 영속 읽기 · 쓰기 계약만. 오브젝트 생성 · 파괴 주인은 Registry(사용자 2026-11-28)(2026-12-02)",
     "_mapComponentPool": "ComponentPoolTable — 컴포넌트 풀 항목 표는 자기 형식으로(GameObjectRegistry::_componentPoolTable)(2026-12-02)",
+    "ObjectSlotTable": "SlotHandleTable 의 키 특수화(SlotKeyedBy) — 오브젝트 id 표는 핸들 표 한 벌로(GameObjectRegistry::ObjectIDTable)(2026-12-02)",
+    "_objectSlotTable": "_objectIDTable — 칸 · 넘침 맵 · 넘침 수를 SlotKeyedBy 표 하나가 든다(2026-12-02)",
+    "_overflowObjectCount": "_objectIDTable.getOverflowCount — 넘침 수는 id 표가 든다(2026-12-02)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

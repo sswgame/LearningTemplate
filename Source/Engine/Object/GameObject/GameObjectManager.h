@@ -172,7 +172,7 @@ namespace sw
         const GameObject* findGameObjectByID( uint64 objectID ) const;
 
         /**
-         * @brief 락 없는 id 표의 칸(`GameObjectRegistry::kObjectSlotCount`)을 다른 오브젝트가 써서 맵에 든 오브젝트 수입니다. 진단 · 회귀 테스트용입니다(보통 0).
+         * @brief 락 없는 id 표(`SlotKeyedBy` 특수화)의 칸을 다른 오브젝트가 써서 맵에 든 오브젝트 수입니다. 진단 · 회귀 테스트용입니다(보통 0).
          * @details 칸 수만큼 떨어진 id 둘이 함께 살아 있을 때만 뒤에 온 것이 맵(잠금 + 해시)으로 갑니다.
          */
         uint32 getOverflowObjectCount() const;

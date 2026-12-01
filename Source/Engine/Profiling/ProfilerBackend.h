@@ -16,16 +16,7 @@
 #include "Core/Task/TaskProfileHook.h"
 
 #include "Engine/Profiling/IProfilerBackend.h"
-
-/**
- * @brief 외부 프로파일러 출력이 이 빌드에 컴파일되는지 나타냅니다. Shipping 에서는 0 입니다(계측 매크로가 출력을 묻지도 않는다).
- * @details Tracy 가 이 빌드에 링크되었는지는 따로입니다(`TracyProfilerBackend::isCompiled`). 링크하지 않은 개발 빌드는 출력 자리만 있고 비어 있습니다.
- */
-#if defined( SW_SHIPPING )
-    #define SW_PROFILER_BACKEND_COMPILED 0
-#else
-    #define SW_PROFILER_BACKEND_COMPILED 1
-#endif
+#include "Engine/Profiling/ProfileScopeID.h" // `SW_PROFILER_BACKEND_COMPILED` 의 정의
 
 namespace sw
 {
