@@ -14,6 +14,7 @@
 #include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Content/CookCodeDigest.h"
@@ -43,20 +44,30 @@ namespace sw
         struct ShaderCompilerInternal
         {
             /**
-             * @brief 셰이더 컴파일의 DDC(`DerivedDataCache` 의 `Shader` 버킷)입니다. 처음 쓸 때 한 번 연다 — 층 설정은 프로세스 동안 같다.
-             * @details 예전에는 실행 파일 폴더, 그다음은 자기 폴더 층 하나였다 — 정리 규칙 · 공유 층이 없었고 최신 판정(의존 기록 `.deps`)이 쿠킹 스탬프 · 메모리 지문과 따로였다.
+             * @brief 셰이더 컴파일의 DDC(`DerivedDataCache` 의 `Shader` 버킷)를 엽니다. 기동이 한 번 부른다(층 설정은 프로세스 동안 같다).
+             * @details 열지 못한 결과도 그대로 둔다. 컴파일이 그 오류로 실패하고, 셰이더를 컴파일하지 않는 실행은 기동을 멈추지 않는다.
              */
-            static const expected<DerivedDataCache>& getDerivedDataCache()
+            static shared_ptr<const expected<DerivedDataCache>> openDerivedDataCache()
             {
-                static const expected<DerivedDataCache> s_cache = DerivedDataCache::open( DerivedDataBucket::Shader );
-                return s_cache;
+                return make_shared<expected<DerivedDataCache>>( DerivedDataCache::open( DerivedDataBucket::Shader ) );
             }
 
-            /** @brief 경고 목록(`ShaderWarningPolicy`)입니다. 처음 쓸 때 한 번 읽는다. 목록을 바꾸면 도구 지문이 바뀌어 프로세스를 다시 띄워야 맞는다. */
+            /** @brief 경고 목록(`ShaderWarningPolicy`)을 읽습니다. 기동이 한 번 부른다. 목록을 바꾸면 도구 지문이 바뀌어 프로세스를 다시 띄워야 맞는다. 읽기 오류도 DDC 처럼 그대로 둔다. */
+            static shared_ptr<const expected<ShaderWarningPolicy>> readWarningPolicy()
+            {
+                return make_shared<expected<ShaderWarningPolicy>>( ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile ) );
+            }
+
+            /** @brief 기동이 열어 둔 DDC 입니다(컴파일 워커에서 부른다). */
+            static const expected<DerivedDataCache>& getDerivedDataCache()
+            {
+                return EngineStartupSettings<expected<DerivedDataCache>, &ShaderCompilerInternal::openDerivedDataCache>::get();
+            }
+
+            /** @brief 기동이 읽어 둔 경고 목록입니다(컴파일 워커에서 부른다). */
             static const expected<ShaderWarningPolicy>& getWarningPolicy()
             {
-                static const expected<ShaderWarningPolicy> s_policy = ConfigSubsystem::readConfig( ShaderWarningPolicy::kConfigFile );
-                return s_policy;
+                return EngineStartupSettings<expected<ShaderWarningPolicy>, &ShaderCompilerInternal::readWarningPolicy>::get();
             }
 
             /** @brief 컴파일 한 건의 동작 — 작업 키의 쿠커 쪽 값과 기록을 찾는 동작 키입니다. */

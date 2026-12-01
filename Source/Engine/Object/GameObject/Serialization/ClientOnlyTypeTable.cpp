@@ -6,6 +6,7 @@
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
@@ -26,30 +27,35 @@ namespace sw
                     return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetTags>().capture().contains( "target.server" );
             }
 
-            /** @brief 표를 읽어 이름 집합을 만듭니다. 없거나 틀리면 오류를 남기고 빈 집합이다 — 그때는 모르는 형식마다 예전처럼 경고가 남아 빠진 표가 드러난다. */
-            static unordered_set<string> load()
+            /** @brief 표가 쓰이는 프로세스입니다 — 서버 코드를 지은 구성이 전용 서버로 섰을 때다. */
+            static bool isTableNeeded() { return build::kWithServerCode && isServerHost(); }
+
+            /** @brief 표를 읽어 이름 집합을 만듭니다(기동이 한 번 부른다). 없거나 틀리면 오류를 남기고 nullptr 이라 서버 기동이 멈춘다. */
+            static shared_ptr<const unordered_set<string>> load()
             {
-                unordered_set<string> setName;
-                const AbsolutePath    path = ProcessRoots::get()._binary.join( ClientOnlyTypeTable::kTableFile );
-                JSONDocument          document;
+                shared_ptr<unordered_set<string>> pSetName = make_shared<unordered_set<string>>();
+                const AbsolutePath                path     = ProcessRoots::get()._binary.join( ClientOnlyTypeTable::kTableFile );
+                JSONDocument                      document;
                 if ( document.loadFromFile( path ) == false )
                 {
-                    SW_LOG_ERROR_ID( "ClientOnlyTypeTable.TableUnreadable", "Client-only type table %# could not be read - client-only components in scenes are reported as unknown types", path.str() );
-                    return setName;
+                    SW_LOG_ERROR_ID( "ClientOnlyTypeTable.TableUnreadable", "Client-only type table %# could not be read - the dedicated server does not start", path.str() );
+                    return nullptr;
                 }
                 const JSONValue listType = document.getRoot().get( "listType" );
                 if ( listType.isArray() == false )
                 {
                     SW_LOG_ERROR_ID( "ClientOnlyTypeTable.TableInvalid", "Client-only type table %# needs listType", path.str() );
-                    return setName;
+                    return nullptr;
                 }
                 for ( size_t index = 0; index < listType.size(); ++index )
                 {
-                    setName.insert( listType.at( index ).asString() );
+                    pSetName->insert( listType.at( index ).asString() );
                 }
-                return setName;
+                return pSetName;
             }
         };
+
+        using ClientOnlyTypeNames = EngineStartupSettings<unordered_set<string>, &ClientOnlyTypeTableInternal::load, &ClientOnlyTypeTableInternal::isTableNeeded>;
     } // namespace
 
     bool ClientOnlyTypeTable::isClientOnlyTypeSkipped( const string_view typeName )
@@ -62,9 +68,9 @@ namespace sw
         else
         {
             if ( ClientOnlyTypeTableInternal::isServerHost() == false )
-                return false;                                                                   // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
-            static const unordered_set<string> s_setName = ClientOnlyTypeTableInternal::load(); // 함수 안 정적 변수 — 처음 묻는 스레드가 한 번 읽는다
-            return s_setName.find( string( typeName ) ) != s_setName.end();
+                return false; // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
+            const unordered_set<string>& setName = ClientOnlyTypeNames::get();
+            return setName.find( string( typeName ) ) != setName.end();
         }
     }
 } // namespace sw

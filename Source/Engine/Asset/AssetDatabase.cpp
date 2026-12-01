@@ -12,6 +12,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/AssetScanCache.h"
@@ -95,7 +96,21 @@ namespace sw
                 string   _assetID;
                 FileStat _fileStat{};
             };
+
+            /** @brief 이 프로젝트의 규칙 파일을 읽습니다(기동이 한 번 부른다). 못 읽으면 nullptr 입니다(까닭은 읽기가 남겼다). */
+            static shared_ptr<const AssetIdentityRules> loadProjectRules()
+            {
+                shared_ptr<AssetIdentityRules> pRules = make_shared<AssetIdentityRules>();
+                if ( pRules->load( ProcessRoots::get()._project ) == false )
+                    return nullptr;
+                return pRules;
+            }
+
+            /** @brief 규칙 파일은 개발 정책(`Config/Dev`)이라 소스 트리에만 있다. */
+            static bool isSourceTree() { return ProcessRoots::get()._bSourceTree != 0; }
         };
+
+        using AssetIdentityProjectRules = EngineStartupSettings<AssetIdentityRules, &AssetDatabaseInternal::loadProjectRules, &AssetDatabaseInternal::isSourceTree>;
     } // namespace
 
     bool AssetIdentityRules::load( const AbsolutePath& projectRoot )
@@ -136,15 +151,7 @@ namespace sw
 
     const AssetIdentityRules& AssetIdentityRules::getProjectRules()
     {
-        const auto loadOrStop = []()
-        {
-            AssetIdentityRules rules;
-            if ( rules.load( ProcessRoots::get()._project ) == false )
-                reportFatalError( "Asset identity rules %# could not be loaded (see the log)", kConfigFile );
-            return rules;
-        };
-        static const AssetIdentityRules s_rules = loadOrStop(); // 스레드 안전 초기화
-        return s_rules;
+        return AssetIdentityProjectRules::get();
     }
 
     bool AssetImportedFolder::isExcludedFromPack( string_view fileName ) const

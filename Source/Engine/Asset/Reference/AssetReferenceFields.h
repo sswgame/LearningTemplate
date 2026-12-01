@@ -116,8 +116,8 @@ namespace sw
          */
         [[nodiscard]] bool load( const AbsolutePath& projectRoot );
         /**
-         * @brief 이 프로젝트의 칸 목록입니다(`ProcessRoots::_project`). 처음 부를 때 읽고 그 뒤로 바뀌지 않는다. 읽지 못하면 멈춘다.
-         * @details 워커에서도 부른다(에디터 에셋 색인의 참조 뽑기). 배포본(개발 정책 파일이 없다)은 부르지 않는다 — `AssetIdentityRules::getProjectRules` 와 같은 꼴이다.
+         * @brief 이 프로젝트의 칸 목록입니다(`ProcessRoots::_project`). 소스 트리에서 뜬 프로세스의 기동이 읽어 두고 그 뒤로 바뀌지 않는다. 못 읽으면 기동이 멈춘다.
+         * @details 워커에서도 부른다(에디터 에셋 색인의 참조 뽑기). 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다. `AssetIdentityRules::getProjectRules` 와 같은 꼴이다.
          */
         [[nodiscard]] static const AssetReferenceFields& getProjectRules();
 

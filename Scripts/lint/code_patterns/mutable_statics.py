@@ -11,6 +11,7 @@ Scripts/lint/code_patterns/mutable_statics.py
 같은 자리). 그 매크로들은 함수 정적을 `#define` 안에 두므로 이 검사에 잡히지 않는다 — 다른 매크로가 같은 일을 하지 않게 매크로 본문은 `MACRO_ALLOWED_FILES` 만 허용한다.
 
 const 라도 호출로 짓는 값은 본다. 함수 안 `static const T s = f()`(처음 부르는 스레드가 짓는다)와 이름공간 범위 `const T g = f()`(main 전 동적 초기화, TU 사이 차례가 없다)다.
+클래스 정적 멤버도 같다. 클래스 안 `inline static const T x = f()` 와 바깥 정의 `const T C::x = f()` 는 이름공간 범위 상수와 같은 때 짓는다.
 설정 파일 읽기가 이 꼴로 숨으면 렌더 스레드 · 워커가 디스크를 읽고 엔진을 다시 세워도 옛 값이 남는다. 상수만으로 짓는 표는 예외 표에 까닭을 적는다.
 
 허용(가변이 아니다):`const` · `constexpr` 값(포인터면 포인터 자체가 const), 참조, `thread_local`(스레드 자기 칸 — 공유 상태가 아니다), 함수 선언, `extern` 선언(정의 쪽을 본다).
@@ -39,7 +40,7 @@ FUNCTION_HEAD = re.compile(r"(\)|\bconst|\bnoexcept|\boverride|\bfinal|\bmutable
 INIT_LIST_HEAD = re.compile(r"\)\s*:\s*[\w:]+\s*[({]")
 LEADING_MACRO = re.compile(r"^(?:[A-Z][A-Z0-9_]+\s*\((?:[^()]|\([^()]*\))*\)\s*)+")
 SKIP_HEAD = re.compile(r"^(using|typedef|template|friend|extern|namespace|class|struct|union|enum|return|operator)\b")
-WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "class": "클래스 static 데이터 멤버", "deferred": "함수 정적 지연 초기화", "dynamic": "이름공간 범위 동적 초기화"}
+WHERE_TEXT = {"function": "함수 정적", "namespace": "이름공간 범위", "class": "클래스 static 데이터 멤버", "deferred": "함수 정적 지연 초기화", "dynamic": "이름공간 범위 · 클래스 정적 멤버 동적 초기화"}
 
 
 def flatten_declaration(rest: str) -> str:
@@ -115,9 +116,7 @@ def is_dynamic_namespace_constant(statement: str) -> bool:
     if s == "" or SKIP_HEAD.match(s):
         return False
     s = re.sub(r"^(?:(?:static|inline)\s+)+", "", s)
-    if re.search(r"::\s*~?\w+(\s*\[\])*\s*$", declarator_of(s)):
-        return False  # 클래스 정적 멤버의 바깥 정의는 클래스 안 선언 쪽을 본다
-    return is_deferred_static("static " + s)
+    return is_deferred_static("static " + s)  # 클래스 정적 멤버의 바깥 정의 `const T C::x = f()` 도 동적 초기화다. 클래스 안 선언은 const 라 거기서는 못 잡는다
 
 
 def is_mutable_namespace_variable(statement: str) -> bool:
@@ -176,6 +175,8 @@ def find_mutable_statics(code: str) -> list[tuple[int, str, str, str]]:
                 mm = re.search(r"(?:^|[\s:)])((?:inline\s+)?static\s+.*)$", statement, re.S)
                 if mm and is_mutable_static(re.sub(r"^inline\s+", "", mm.group(1))):
                     report("class", mm.group(1), offset)
+                elif mm and is_deferred_static(re.sub(r"^inline\s+", "", mm.group(1))):  # `inline static const T x = f()`
+                    report("dynamic", mm.group(1), offset)
             elif is_mutable_namespace_variable(statement):
                 report("namespace", statement, offset)
             elif innermost == "namespace" and is_dynamic_namespace_constant(statement):
@@ -294,7 +295,12 @@ class MutableStaticsPart(RulePart):
         assert dynamic("namespace { const T kTable{ make( 1 ) }; static const auto& s_r = get(); }") == ["kTable", "s_r"]
         assert dynamic("namespace n { const T g_t = []() { T t; t.f(); return t; }(); int h(); }") == ["g_t"]
         assert dynamic("namespace n { const int kA = 1; const T kB{ 1, 2 }; constexpr T kC = make(); const auto kF = []() { return g(); }; }") == []
-        assert dynamic("const T A::s_member = load(); extern const T g_x; namespace n { struct S { static const T& get(); }; }") == []
+        assert dynamic("extern const T g_x; namespace n { struct S { static const T& get(); }; }") == []
+        # 클래스 정적 멤버의 바깥 정의 · 클래스 안 inline static const
+        assert dynamic("const T A::s_member = load(); namespace n { const T B::kTable{ make( 1 ) }; }") == ["s_member", "kTable"]
+        assert dynamic("struct A { inline static const T s_rules = load(); static inline const T s_t = []() { return T{}; }(); };") == ["s_rules", "s_t"]
+        assert dynamic("const int A::kX = 3; constexpr T A::kY = make(); const T A::kZ{ 1, 2 }; int A::s_n = f();") == []
+        assert dynamic("struct A { inline static const int kX = 3; static const int kY; static constexpr T kZ = make(); inline static const T kW{ 1 }; };") == []
         assert dynamic("void f() { const T x = load(); }") == []
         # 이름공간 범위 · 클래스 정적 데이터 멤버
         assert scoped("namespace n { static int s_file = 0; }") == [("namespace", "s_file")]

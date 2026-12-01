@@ -73,8 +73,9 @@ namespace sw
 
             static ProcessRoots make()
             {
-                const AbsolutePath binary  = findBinaryFolder();
-                AbsolutePath       project = findProjectRoot( binary );
+                const AbsolutePath binary      = findBinaryFolder();
+                AbsolutePath       project     = findProjectRoot( binary );
+                const bool         bSourceTree = project.empty() == false;
 #if defined( SW_PLATFORM_ANDROID )
                 // 팩은 APK 안이라 `<앱 폴더>/Packs` 가 디스크에 없다 — 콘텐츠 소스가 그 경로를 assets/Packs 로 옮긴다. 프로젝트 루트는 앱 폴더다(패키지와 같다).
                 if ( project.empty() )
@@ -97,6 +98,7 @@ namespace sw
                     project.join( constant::path::kSavedFolder ),
                     run,
                     static_cast<uint8>( bRunFromParent ? 1 : 0 ),
+                    static_cast<uint8>( bSourceTree ? 1 : 0 ),
                 };
                 return roots;
             }
