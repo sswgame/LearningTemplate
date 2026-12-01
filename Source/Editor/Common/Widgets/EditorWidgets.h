@@ -16,6 +16,7 @@
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionEnumMacros.h"
 
 #include <cstddef>
@@ -653,8 +654,25 @@ namespace sw::editor
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* const* arrItem, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, const utf8* pItemsSeparatedByZeros, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
         static bool combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems = kImGuiDefaultPopupHeight );
-        static bool colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
-        static bool colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
+        /**
+         * @brief 리플렉션 열거형(`ENUM()`) 값 하나를 콤보로 고릅니다. 고르면 @p inoutValue 를 바꾸고 true 입니다.
+         * @details 선택지는 선언 순서의 열거자이고 `Count` 표식과 `ENUMERATOR( Hidden )` 은 뺀다. 이름은 `findEnumLabel` 이 정해 인스펙터 행과 같다.
+         *          패널이 열거자 옆에 이름 배열을 손으로 두면 열거자를 더하거나 순서를 바꿀 때 이름이 어긋난다. 열거 정보가 없으면 칸 대신 그 사실을 흐리게 보이고 false 다.
+         */
+        static bool comboEnum( EditorWidgetID id, const EnumInfo* pInfo, int64& inoutValue );
+        template <typename E>
+        static bool comboEnum( EditorWidgetID id, E& inoutValue )
+        {
+            int64 value = static_cast<int64>( inoutValue );
+            if ( comboEnum( id, findEnumInfo<E>(), value ) == false )
+                return false;
+            inoutValue = static_cast<E>( value );
+            return true;
+        }
+        /** @brief 열거자 @p value 의 선택지 이름입니다. 표시 이름(`ENUMERATOR( DisplayName = … )`)이 있으면 현지화한 글, 없으면 열거자 이름이다. 모르는 값은 `"Unknown"` 이다. */
+        static const utf8* findEnumLabel( const EnumInfo* pInfo, int64 value );
+        static bool        colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
+        static bool        colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
         /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
         [[nodiscard]] static EditorMenuScope beginListBox( EditorWidgetID id, const ImVec2& size );
 

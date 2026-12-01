@@ -29,6 +29,7 @@
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
+#include "Engine/Reflection/PropertyEditorMetadata.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -1192,6 +1193,41 @@ namespace sw::editor
     bool EditorWidgets::combo( EditorWidgetID id, int32* pCurrent, ComboItemGetter pfnGetter, void* pUserData, int32 itemCount, int32 popupMaxHeightInItems )
     {
         return ImGui::Combo( id.c_str(), pCurrent, pfnGetter, pUserData, itemCount, popupMaxHeightInItems );
+    }
+    bool EditorWidgets::comboEnum( EditorWidgetID id, const EnumInfo* pInfo, int64& inoutValue )
+    {
+        if ( pInfo == nullptr || pInfo->_listEnumerator.empty() )
+        {
+            ImGui::TextDisabled( "%s", "<enum has no ENUM() registration>" ); // 정수 칸으로 대신 고치면 표에 없는 값이 들어간다
+            return false;
+        }
+        const EditorMenuScope combo = beginCombo( id.c_str(), findEnumLabel( pInfo, inoutValue ) );
+        if ( combo.isOpen() == false )
+            return false;
+        bool bChanged = false;
+        for ( const EnumeratorInfo& enumerator : pInfo->_listEnumerator )
+        {
+            if ( pInfo->findEnumeratorEditorMetadata( enumerator._name )._bHidden != SW_FALSE )
+                continue;
+            const bool bSelected = enumerator._value == inoutValue;
+            if ( drawSelectable( { findEnumLabel( pInfo, enumerator._value ), bSelected } ) )
+            {
+                inoutValue = enumerator._value;
+                bChanged   = true;
+            }
+            drawTooltip( LocalizedText::findEnumTooltip( pInfo, enumerator._value ) );
+            if ( bSelected )
+                ImGui::SetItemDefaultFocus();
+        }
+        return bChanged;
+    }
+    const utf8* EditorWidgets::findEnumLabel( const EnumInfo* pInfo, int64 value )
+    {
+        const utf8* pName = pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
+        if ( pName == nullptr )
+            return EnumNameCache::kUnknownName;
+        // 인스펙터 행(`PropertyGridViewModel::appendValueRow`)과 같은 규칙이다. 두 곳의 선택지 이름이 갈리면 같은 값이 패널마다 다른 글로 보인다.
+        return findEnumValueEditorMetadata( pInfo, value )._displayName.empty() ? pName : LocalizedText::findEnum( pInfo, value );
     }
     bool EditorWidgets::colorEdit3( EditorWidgetID id, float32* arrColor, int32 flags )
     {

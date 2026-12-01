@@ -907,34 +907,21 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( pTooltip );
         }
 
-        /** @brief 열거값 하나를 콤보로 고릅니다. 고르면 @p inoutValue 를 바꾸고 true 입니다. */
-        template <typename Enum>
-        static bool comboEnum( EditorWidgetID id, Enum& inoutValue, const utf8* const* ppArrName, int32 count )
-        {
-            int32 index = static_cast<int32>( inoutValue );
-            if ( EditorWidgets::combo( id, &index, ppArrName, count ) == false )
-                return false;
-            inoutValue = static_cast<Enum>( index );
-            return true;
-        }
-
         void drawPaddingAlignment()
         {
-            static const utf8* const kArrAlignment[] = { "Fill", "Start", "Center", "End" };
             field( "padding", SW_LOCKEY( "EditorUIPreview", "SlotPadding" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::dragFloat4( id, &s._padding._x, kDragSpeed ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotPaddingTip" ) );
             field( "halign", SW_LOCKEY( "EditorUIPreview", "SlotHorizontalAlignment" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return comboEnum( id, s._horizontalAlignment, kArrAlignment, 4 ); } );
+            { return EditorWidgets::comboEnum( id, s._horizontalAlignment ); } );
             field( "valign", SW_LOCKEY( "EditorUIPreview", "SlotVerticalAlignment" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return comboEnum( id, s._verticalAlignment, kArrAlignment, 4 ); } );
+            { return EditorWidgets::comboEnum( id, s._verticalAlignment ); } );
         }
 
         void drawBoxSize()
         {
-            static const utf8* const kArrSizeRule[] = { "Auto", "Fill" };
             field( "sizerule", SW_LOCKEY( "EditorUIPreview", "SlotSizeRule" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return comboEnum( id, s._sizeRule, kArrSizeRule, 2 ); } );
+            { return EditorWidgets::comboEnum( id, s._sizeRule ); } );
             tooltip( SW_LOCKEY( "EditorUIPreview", "SlotSizeRuleTip" ) );
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _slot._sizeRule != UISizeRule::Fill );
@@ -987,7 +974,6 @@ namespace sw::editor
 
         void drawCanvas()
         {
-            static const utf8* const kArrGrow[] = { "End", "Begin", "Both" };
             drawAnchorPreset();
             field( "anchormin", SW_LOCKEY( "EditorUIPreview", "SlotAnchorMin" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::dragFloat2( id, &s._anchorMin._x, kAnchorSpeed, 0.0f, 1.0f ); } );
@@ -1000,9 +986,9 @@ namespace sw::editor
             field( "autosize", SW_LOCKEY( "EditorUIPreview", "SlotAutoSize" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, id.c_str(), &s._bAutoSize } ); } );
             field( "growh", SW_LOCKEY( "EditorUIPreview", "SlotGrowHorizontal" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return comboEnum( id, s._growHorizontal, kArrGrow, 3 ); } );
+            { return EditorWidgets::comboEnum( id, s._growHorizontal ); } );
             field( "growv", SW_LOCKEY( "EditorUIPreview", "SlotGrowVertical" ), true, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
-            { return comboEnum( id, s._growVertical, kArrGrow, 3 ); } );
+            { return EditorWidgets::comboEnum( id, s._growVertical ); } );
             field( "zorder", SW_LOCKEY( "EditorUIPreview", "SlotZOrder" ), false, [&]( WidgetLayoutSlot& s, EditorWidgetID id )
             { return EditorWidgets::dragScalar( id, ImGuiDataType_S16, &s._zOrder, 0.1f ); } );
         }
