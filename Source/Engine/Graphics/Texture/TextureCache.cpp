@@ -447,6 +447,26 @@ namespace sw
         _impl->_pBoundDevice.store( pDevice, std::memory_order_release );
     }
 
+    IRHIDevice* TextureCache::getBoundDevice() const
+    {
+        return _impl->_pBoundDevice.load( std::memory_order_acquire );
+    }
+
+    void TextureCache::releaseStandInTextures()
+    {
+        if ( engine::areEngineSubsystemsBound() == false )
+            return;
+        const ScopedLock<mutex>    lock{ _impl->_standInMutex };
+        const EngineDefaultAssets& defaults       = engine::getSubsystem<EngineDefaultAssets>();
+        const auto                 releaseStandIn = [this]( atomic<Texture2D*>& slot, const string& path )
+        {
+            if ( slot.exchange( nullptr, std::memory_order_acq_rel ) != nullptr )
+                release( path ); // 자리를 먼저 비운다. 참조가 0 이 되어 내린 텍스처를 가리키는 자리가 남지 않게
+        };
+        releaseStandIn( _impl->_pLoadingStandIn, defaults._loadingTexture.get() );
+        releaseStandIn( _impl->_pMissingStandIn, defaults._missingTexture.get() );
+    }
+
     void TextureCache::ensureStandInTextures()
     {
         if ( engine::areEngineSubsystemsBound() == false )

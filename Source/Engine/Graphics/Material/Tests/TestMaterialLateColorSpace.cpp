@@ -4,7 +4,6 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Asset/AssetManager.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -54,25 +53,25 @@ namespace
         }
 
         /**
-         * @brief 전역 텍스처 캐시에 가짜 장치를 걸고, 끝날 때(단언이 중간에 져도) 테스트 전 상태로 돌립니다.
-         * @details 머티리얼의 워커 요청이 올린 자리 텍스처(`TextureCache::ensureStandInTextures`)를 이 장치로 내린 뒤 비운다. 비워야 자리 텍스처 포인터도 지워진다.
+         * @brief 전역 텍스처 캐시에 가짜 장치를 걸고, 끝날 때(단언이 중간에 져도) 앞서 붙어 있던 장치로 되돌립니다.
+         * @details 캐시를 통째로 비우지 않는다. 같은 프로세스의 다른 테스트가 넣은 항목이 남아야 한다. 이 테스트의 렌더 타깃은 핸들 · 머티리얼이 놓아 내려가고,
+         *          머티리얼의 워커 요청이 이 장치로 올린 자리 텍스처(`TextureCache::ensureStandInTextures`)만 장치를 떼기 전에 놓는다.
          */
         struct ScopedCacheDevice
         {
             TextureCache& _textures;
+            IRHIDevice*   _pPreviousDevice;
 
             ScopedCacheDevice( TextureCache& textures, IRHIDevice& device )
                 : _textures{ textures }
+                , _pPreviousDevice{ textures.getBoundDevice() }
             {
                 _textures.bindDevice( &device );
             }
             ~ScopedCacheDevice()
             {
-                const EngineDefaultAssets& defaults = engine::getSubsystem<EngineDefaultAssets>();
-                _textures.release( defaults._loadingTexture.get() );
-                _textures.release( defaults._missingTexture.get() );
-                _textures.clear();
-                _textures.bindDevice( nullptr );
+                _textures.releaseStandInTextures();
+                _textures.bindDevice( _pPreviousDevice );
             }
             ScopedCacheDevice( const ScopedCacheDevice& )            = delete;
             ScopedCacheDevice& operator=( const ScopedCacheDevice& ) = delete;
