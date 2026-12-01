@@ -31,7 +31,7 @@ namespace sw
             const ILedgerPolicy*        _pPolicy{ nullptr };
             AccountID                   _accountID{ kInvalidAccountID };
             UnixMilliseconds            _now{};
-            int64                       _claimedRetentionMs{ 0 };
+            Duration                    _claimedRetention{};
             int32                       _maxClaimAllCount{ 0 };
             int32                       _maxClaimAllScanCount{ 0 };
         };
@@ -58,7 +58,7 @@ namespace sw
                 claimInput._accountID                    = input._accountID;
                 claimInput._now                          = input._now;
                 claimInput._pPolicy                      = input._pPolicy;
-                claimInput._claimedRetentionMs           = input._claimedRetentionMs;
+                claimInput._claimedRetention             = input._claimedRetention;
                 const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, outReply );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
@@ -67,7 +67,7 @@ namespace sw
             static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& request, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
                 (void)request;
-                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetentionMs, input._maxClaimAllCount, input._maxClaimAllScanCount, input._pPolicy, outReply );
+                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._maxClaimAllCount, input._maxClaimAllScanCount, input._pPolicy, outReply );
             }
 
             static MailboxServiceResult run( MailboxMethod::Delete, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
@@ -109,9 +109,9 @@ namespace sw
             SW_LOG_ERROR_ID( "MailboxService.PolicyRefused", "MailboxService refused its operating values (mailbox kit _delivery): %#", rangeError.c_str() );
             return false;
         }
-        if ( settings._claimedRetentionMs <= 0 )
+        if ( settings._claimedRetention <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "MailboxService.ClaimedRetentionMissing", "MailboxService needs a claimed-mail retention above zero (claimedRetentionMs %#)", settings._claimedRetentionMs );
+            SW_LOG_ERROR_ID( "MailboxService.ClaimedRetentionMissing", "MailboxService needs a claimed-mail retention above zero (claimedRetentionMs %#)", settings._claimedRetention.toMilliseconds() );
             return false;
         }
         if ( settings._maxClaimAllCount <= 0 || settings._maxClaimAllScanCount < settings._maxClaimAllCount )
@@ -122,9 +122,9 @@ namespace sw
         }
         _store.bindStore( &store );
         _settings = settings;
-        _sweepJob.setPeriod( Duration::fromMilliseconds( settings._pScheduler == nullptr ? settings._sweepIntervalMs : 0 ) ); // 예약 테이블이 있으면 회차가 부른다
-        _campaignJob.setPeriod( Duration::fromMilliseconds( settings._campaignRefreshMs ) );
-        _notificationJob.setPeriod( Duration::fromMilliseconds( settings._notificationIntervalMs ) ); // 0 이면 알림을 보내지 않는다
+        _sweepJob.setPeriod( settings._pScheduler == nullptr ? settings._sweepInterval : Duration::zero() ); // 예약 테이블이 있으면 회차가 부른다
+        _campaignJob.setPeriod( settings._campaignRefreshMs );
+        _notificationJob.setPeriod( settings._notificationIntervalMs ); // 0 이면 알림을 보내지 않는다
         _presenceFinds.bind( settings._pPresence );
         initializeCalls( settings._pMetricRegistry, "mailbox" );
         if ( settings._pMetricRegistry != nullptr )
@@ -142,10 +142,10 @@ namespace sw
             ScheduleDef schedule;
             schedule._jobID    = kSweepJobID;
             schedule._kind     = ScheduleKind::Interval;
-            schedule._interval = Duration::fromMilliseconds( settings._sweepIntervalMs );
+            schedule._interval = settings._sweepInterval;
             if ( settings._pScheduler->registerJob( schedule, SW_DELEGATE_METHOD( ScheduledJobFunction, &MailboxService::onScheduledRun, this ) ) == false )
             {
-                SW_LOG_ERROR_ID( "MailboxService.MailboxServiceSweepJobCould", "MailboxService: the sweep job could not be scheduled (sweepIntervalMs %# must be at least a minute)", settings._sweepIntervalMs );
+                SW_LOG_ERROR_ID( "MailboxService.MailboxServiceSweepJobCould", "MailboxService: the sweep job could not be scheduled (sweepIntervalMs %# must be at least a minute)", schedule._interval.toMilliseconds() );
                 return false;
             }
         }
@@ -277,7 +277,7 @@ namespace sw
         input._pPolicy              = _settings._pPolicy;
         input._accountID            = context._accountID;
         input._now                  = context._nowMs;
-        input._claimedRetentionMs   = _settings._claimedRetentionMs;
+        input._claimedRetention     = _settings._claimedRetention;
         input._maxClaimAllCount     = _settings._maxClaimAllCount;
         input._maxClaimAllScanCount = _settings._maxClaimAllScanCount;
         if constexpr ( std::is_same_v<TMethod, MailboxMethod::List> )

@@ -439,17 +439,17 @@ SW_TEST_CASE( SocialLogicTest, PresenceExpiresWithoutRefresh )
     SocialFixture& rig = world._rig;
     rig.befriend( kAlice, kBob );
     (void)other.links( kBob );
-    constexpr int64 kTTLMs = 90000; // `SocialLogic.h` 의 시한
+    constexpr sw::Duration kTTL = sw::Duration::fromMilliseconds( 90000 ); // `SocialLogic.cpp` 의 접속 상태 시한
     SW_EXPECT_TRUE( rig.setPresence( kAlice, SocialPresenceStatus::Online ) == SocialResult::Ok );
 
-    world._clock.advance( sw::Duration::fromMilliseconds( kTTLMs - 1000 ) );
-    rig._service.update( UnixMilliseconds{ kNowMs + kTTLMs - 1000 } ); // 연장한다
+    world._clock.advance( kTTL - sw::Duration::fromMilliseconds( 1000 ) );
+    rig._service.update( UnixMilliseconds{ kNowMs } + kTTL - sw::Duration::fromMilliseconds( 1000 ) ); // 연장한다
     rig.poll();
     world._clock.advance( sw::Duration::fromMilliseconds( 2000 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), other.queryPresence( kBob ).size() );
     SW_EXPECT_TRUE( other.queryPresence( kBob )[0]._status == SocialPresenceStatus::Online );
 
-    world._clock.advance( sw::Duration::fromMilliseconds( kTTLMs + 1 ) ); // 더 연장하지 않는다
+    world._clock.advance( kTTL + sw::Duration::fromMilliseconds( 1 ) ); // 더 연장하지 않는다
     SW_EXPECT_TRUE( other.queryPresence( kBob )[0]._status == SocialPresenceStatus::Offline );
 }
 

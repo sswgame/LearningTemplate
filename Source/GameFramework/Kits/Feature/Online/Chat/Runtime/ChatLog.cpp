@@ -9,7 +9,7 @@ namespace sw
         , _listPolled{}
         , _pClient{ nullptr }
         , _revision{ 0 }
-        , _retryAfterMs{ 0 }
+        , _retryAfter{}
         , _lastResult{ ChatResult::Ok }
     {
     }
@@ -38,7 +38,7 @@ namespace sw
 
     bool ChatLog::send( string_view channelID, string_view text )
     {
-        _retryAfterMs = 0;
+        _retryAfter = Duration::zero();
         if ( text.empty() )
         {
             _lastResult = ChatServiceResult::fail( OnlineError::kInvalidRequest );
@@ -69,8 +69,8 @@ namespace sw
 
     void ChatLog::onSendReply( const OnlineResult<ChatSendReply>& reply )
     {
-        _lastResult   = reply._errorCode != OnlineError::kOk ? ChatServiceResult::fail( reply._errorCode ) : ChatServiceResult{ reply._reply._result };
-        _retryAfterMs = reply._reply._retryAfterMs;
+        _lastResult = reply._errorCode != OnlineError::kOk ? ChatServiceResult::fail( reply._errorCode ) : ChatServiceResult{ reply._reply._result };
+        _retryAfter = Duration::fromMilliseconds( reply._reply._retryAfterMs ); // 와이어 칸은 정수 밀리초다
         ++_revision;
     }
 } // namespace sw

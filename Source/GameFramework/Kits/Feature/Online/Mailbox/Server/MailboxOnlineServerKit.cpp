@@ -41,10 +41,10 @@ namespace sw
                 if ( expected<void> result = entry.readSettings( kitConfig ); result.has_value() == false )
                     return result;
                 static_cast<MailboxDeliveryPolicy&>( _settings ) = kitConfig._delivery;
-                _settings._sweepIntervalMs                       = kitConfig._sweepIntervalMs;
+                _settings._sweepInterval                         = kitConfig._sweepIntervalMs;
                 _settings._maxClaimAllCount                      = kitConfig._maxClaimAllCount;
                 _settings._maxClaimAllScanCount                  = kitConfig._maxClaimAllScanCount;
-                _settings._claimedRetentionMs                    = static_cast<int64>( kitConfig._claimedRetentionDays ) * constant::time::kSecondsPerDay * constant::time::kMillisecondsPerSecond;
+                _settings._claimedRetention                      = Duration::fromSeconds( static_cast<int64>( kitConfig._claimedRetentionDays ) * constant::time::kSecondsPerDay );
                 if ( expected<void> result = registerServerService( context, entry, &_service ); result.has_value() == false )
                     return result;
                 const ServiceTTLConfig& campaignTTL = kitConfig._endedCampaignTTL;

@@ -280,7 +280,7 @@ namespace sw
     {
         _settings   = settings;
         _normalizer = normalizer;
-        _bucketMap.initialize( settings._burstCount, Duration::fromMilliseconds( settings._refillIntervalMs ), static_cast<size_t>( settings._maxTrackedAccount ) );
+        _bucketMap.initialize( settings._burstCount, settings._refillIntervalMs, static_cast<size_t>( settings._maxTrackedAccount ) );
         _mapAccountToHistory.clear();
     }
 
@@ -289,7 +289,7 @@ namespace sw
         const uint64   hash         = _normalizer.computeTextHash( text );
         History&       history      = _mapAccountToHistory[accountID];
         int32          repeatCount  = 0;
-        const Duration repeatWindow = Duration::fromMilliseconds( _settings._repeatWindowMs );
+        const Duration repeatWindow = _settings._repeatWindowMs;
         for ( const SentText& sent : history )
         {
             const bool bRecent = now - sent._time < repeatWindow;
