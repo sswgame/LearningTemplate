@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -91,8 +92,8 @@ namespace sw::editor
         static constexpr uint32 kArrFrameChoice[] = { 1, 4, 16 };
         /** @brief 불러온 트레이스 구간의 슬롯 번호가 시작하는 값입니다. 살아 있는 프로파일러 슬롯(`FrameProfilerSubsystem::kMaxScope` 미만)과 겹치지 않습니다. */
         static constexpr uint32 kLoadedSlotBase = 1u << 20;
-        /** @brief 호출 트리의 형제 정렬 · 루트 목록을 다시 짓는 주기(초)입니다. 합은 프레임마다 맞고 순서만 이 주기로 바뀐다(유니티 Hierarchy 처럼 줄이 매 프레임 튀지 않는다). */
-        static constexpr float64 kCallTreeOrderSeconds = 0.25;
+        /** @brief 호출 트리의 형제 정렬 · 루트 목록을 다시 짓는 주기입니다. 합은 프레임마다 맞고 순서만 이 주기로 바뀐다(유니티 Hierarchy 처럼 줄이 매 프레임 튀지 않는다). */
+        static constexpr Duration kCallTreeOrderInterval = Duration::fromMilliseconds( 250 );
 
         ProfilerTimelineViewModel();
 

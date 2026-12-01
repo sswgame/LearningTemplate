@@ -813,7 +813,7 @@ namespace sw::editor
             }
             advanceStop( ExecutionPlacement::CallingThread );
             if ( _stopPhase == StopPhase::WaitingForExit )
-                ThreadUtil::sleep( Duration::fromMilliseconds( kUpdatePollMilliseconds ) );
+                ThreadUtil::sleep( kUpdatePoll );
         }
         if ( _stopPhase == StopPhase::Merging )
         {

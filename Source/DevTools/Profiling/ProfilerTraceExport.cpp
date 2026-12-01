@@ -201,6 +201,9 @@ namespace sw
 
         struct ProfilerTraceExportInternal
         {
+            /** @brief 느린 틱 저장 사이의 최소 간격입니다. 저장 자체가 틱을 늦추므로 연달아 잡지 않습니다. */
+            static constexpr Duration kSlowFrameCooldown = Duration::fromSeconds( 30 );
+
             /** @brief 머리말(`otherData`) 칸을 읽습니다. 칸은 모두 선택이다(다른 도구가 쓴 파일). 없으면 머리말의 초기값이고, 타입이 다르면 오류입니다. */
             [[nodiscard]] static expected<void> readMeta( const JSONValue& root, ProfilerTraceMeta& outMeta )
             {
@@ -1006,7 +1009,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "ProfilerTraceExport.SlowTickUsTrace", "Slow tick %# us - trace not saved: %#", tickMicro, reply );
             }
             // 저장 자체가 이 틱을 늦췄다 — 쿨다운은 저장이 끝난 뒤부터 센다.
-            capture._slowCooldownEnd = MonotonicClock::now() + Duration::fromSeconds( kSlowFrameCooldownSeconds );
+            capture._slowCooldownEnd = MonotonicClock::now() + ProfilerTraceExportInternal::kSlowFrameCooldown;
             return;
         }
 

@@ -10,7 +10,7 @@
 namespace sw::editor
 {
     DialogueGraphPreviewViewModel::DialogueGraphPreviewViewModel()
-        : _holdSeconds{ 0.0f }
+        : _holdElapsed{}
         , _nodeID{ 0 }
         , _bPlaying{ SW_FALSE }
     {
@@ -39,7 +39,7 @@ namespace sw::editor
     {
         _bPlaying    = SW_FALSE;
         _nodeID      = 0;
-        _holdSeconds = 0.0f;
+        _holdElapsed = Duration::zero();
     }
 
     void DialogueGraphPreviewViewModel::update( const DialogueGraphAsset& graph, string_view graphPath, float32 deltaSeconds )
@@ -63,8 +63,8 @@ namespace sw::editor
             }
             case DialogueNodeFlow::WaitAdvance:
             {
-                _holdSeconds += deltaSeconds;
-                if ( _holdSeconds < kHoldSeconds )
+                _holdElapsed += Duration::fromSeconds( deltaSeconds );
+                if ( _holdElapsed < kHold )
                     return;
                 step( graph, graphPath, DialogueStepInput{} );
                 return;
@@ -84,7 +84,7 @@ namespace sw::editor
 
     void DialogueGraphPreviewViewModel::enterNode( const DialogueGraphAsset& graph, string_view graphPath, optional<uint32> nextNodeID )
     {
-        _holdSeconds                   = 0.0f;
+        _holdElapsed                   = Duration::zero();
         const DialogueAssetNode* pNode = nextNodeID.has_value() ? graph.findNode( *nextNodeID ) : nullptr;
         const DialogueNodeInfo*  pInfo = pNode != nullptr ? DialogueGraphAsset::findNodeInfo( pNode->_type ) : nullptr;
         if ( pInfo == nullptr )

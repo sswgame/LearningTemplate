@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -23,8 +24,8 @@ namespace sw::editor
     class AnimationGraphPreviewViewModel
     {
     public:
-        /** @brief 재생 중 한 상태에 머무는 시간(초)입니다. 클립이 없어 "끝나면 다음" 을 이 시간마다 직접 진행한다. */
-        static constexpr float32 kHoldSeconds = 0.75f;
+        /** @brief 재생 중 한 상태에 머무는 시간입니다. 클립이 없어 "끝나면 다음" 을 이 시간마다 직접 진행한다. */
+        static constexpr Duration kHold = Duration::fromMilliseconds( 750 );
 
         AnimationGraphPreviewViewModel();
         AnimationGraphPreviewViewModel( const AnimationGraphPreviewViewModel& )            = delete;
@@ -37,7 +38,7 @@ namespace sw::editor
         /** @brief @p graph 의 사본으로 한 단계 넘깁니다. 더 넘길 곳이 없으면 재생을 끕니다. */
         void advance( const AnimationGraphAsset& graph, string_view graphPath );
         void stop();
-        /** @brief 재생 중이면 @p deltaSeconds 만큼 머물고, `kHoldSeconds` 가 지나면 지금 사본에서 한 단계 넘깁니다. 그리기마다 부릅니다. */
+        /** @brief 재생 중이면 @p deltaSeconds 만큼 머물고, `kHold` 가 지나면 지금 사본에서 한 단계 넘깁니다. 그리기마다 부릅니다. */
         void update( float32 deltaSeconds, string_view graphPath );
 
         const hashed_string& getCurrentStateName() const { return _previewPlayer.getCurrentStateName(); }
@@ -58,7 +59,7 @@ namespace sw::editor
         AnimationGraphAsset  _previewGraph;     ///< 미리보기 플레이어가 빌려 쓰는 그래프 복사본이다
         AnimationGraphPlayer _previewPlayer;    ///< 노드 이름만 넘긴다. 클립 없이 "끝나면 다음" 을 직접 진행한다
         string               _previewStateName; ///< 지난번 미리보기 상태다. 전이 흐름을 표시하는 데 쓴다
-        float32              _holdSeconds;      ///< 지금 상태에 머문 시간
+        Duration             _holdElapsed;      ///< 지금 상태에 머문 시간
         uint32               _flowLinkID;       ///< 다음 캔버스에서 흐름을 보여 줄 전이다. 0 이면 없다
         uint8                _bPlaying : 1;
     };

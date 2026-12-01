@@ -22,8 +22,8 @@ namespace sw::editor
     {
         struct EditorViewportPickerInternal
         {
-            static constexpr float64 kSlowHoverPickSeconds  = 0.002; ///< 이보다 오래 걸린 호버 피킹은 비싸다고 판단한다
-            static constexpr float64 kSlowHoverPickInterval = 0.1;   ///< 비싸면 이만큼 간격을 둔다(초)
+            static constexpr Duration kSlowHoverPick         = Duration::fromMilliseconds( 2 );   ///< 이보다 오래 걸린 호버 피킹은 비싸다고 판단한다
+            static constexpr Duration kSlowHoverPickInterval = Duration::fromMilliseconds( 100 ); ///< 비싸면 이만큼 간격을 둔다
         };
     } // namespace
 } // namespace sw::editor
@@ -32,7 +32,7 @@ namespace sw::editor
 {
     EditorViewportPicker::EditorViewportPicker()
         : _hoveredObjectID{ 0 }
-        , _lastHoverPickSeconds{ 0.0 }
+        , _hoverPickDuration{}
         , _lastHoverPickTime{ 0.0 }
         , _hoverMousePos{ -1.0f, -1.0f }
         , _marqueeStart{ 0.0f, 0.0f }
@@ -105,7 +105,7 @@ namespace sw::editor
         // 피킹이 비싼 씬은 마우스가 움직이는 동안 0.1초에 한 번만 찾는다. 레이 피킹은 오브젝트 수에 비례하며, 8000개이면 Debug 에서 약 20 ms 가 걸린다.
         // 이때 마우스 위치를 기록하지 않고 반환하므로, 마우스가 멈춘 뒤 다음 기회에 마지막 위치로 다시 찾는다.
         const float64 now = ImGui::GetTime();
-        if ( _lastHoverPickSeconds > EditorViewportPickerInternal::kSlowHoverPickSeconds && now - _lastHoverPickTime < EditorViewportPickerInternal::kSlowHoverPickInterval )
+        if ( _hoverPickDuration > EditorViewportPickerInternal::kSlowHoverPick && Duration::fromSeconds( now - _lastHoverPickTime ) < EditorViewportPickerInternal::kSlowHoverPickInterval )
             return;
         _hoverMousePos                   = mouse;
         const MonotonicNanoseconds start = MonotonicClock::now();
@@ -114,8 +114,8 @@ namespace sw::editor
         // 이미 선택한 오브젝트는 호버로 취급하지 않는다. 선택 상자와 기즈모가 이미 있다. 그 위의 기즈모 핸들과 겹치는 판정도 여기서 없어진다.
         if ( _hoveredObjectID != 0 && EditorViewportPickViewModel::isSelected( _hoveredObjectID ) )
             _hoveredObjectID = 0;
-        _lastHoverPickSeconds = ( MonotonicClock::now() - start ).toSeconds();
-        _lastHoverPickTime    = now;
+        _hoverPickDuration = MonotonicClock::now() - start;
+        _lastHoverPickTime = now;
     }
 
     bool EditorViewportPicker::findObjectUnderMouse( const EditorViewportPickInput& input, EditorViewportPickHit& outHit )

@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
@@ -59,7 +60,7 @@ namespace sw::editor
     private:
         vector<SectionSlot> _listSlot;
         uint64              _registryRevision;
-        float32             _refreshTimer;
+        Duration            _refreshTimer;
         uint32              _skippedProfilerSectionCount;
         uint64              _followedSelectionRevision; ///< 지난 `followSelection` 이 본 선택 차례(`EditorSelectionSubsystem::getRevision`) — 오브젝트 id 를 견주면 4 Hz 사이에 비웠다 같은 것을 다시 고른 것을 놓친다
     };

@@ -198,7 +198,7 @@ namespace sw::editor
                 ingest( processIndex, status._statsReport, nowSeconds );
             }
         }
-        const bool bQueryDue = _bQueried == false || EditorNetProfilerSample::kQueryIntervalSeconds <= nowSeconds - _lastQuerySeconds;
+        const bool bQueryDue = _bQueried == false || EditorNetProfilerSample::kQueryInterval <= Duration::fromSeconds( nowSeconds - _lastQuerySeconds );
         if ( bQueryDue == false )
             return;
         _bQueried         = SW_TRUE;

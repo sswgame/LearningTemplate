@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -59,8 +60,8 @@ namespace sw
             /** @brief 기동 단계 범위의 HUD 입니다. 개발 명령 `hud` 와 감시 값이 찾는다. 엔진 밖이거나 HUD 가 없으면(UI 없는 실행) nullptr 입니다. */
             static DebugHUDSubsystem* findEngineHUD() { return engine::findSubsystem<DebugHUDSubsystem>(); }
 
-            /** @brief 섹션 본문을 다시 부르는 간격(초)입니다. 언리얼 `stat` 처럼 읽을 수 있는 빠르기(4 Hz)이며, 켜짐이나 목록이 바뀌면 바로 부릅니다. */
-            static constexpr float32 kRefreshSeconds = 0.25f;
+            /** @brief 섹션 본문을 다시 부르는 간격입니다. 언리얼 `stat` 처럼 읽을 수 있는 빠르기(4 Hz)이며, 켜짐이나 목록이 바뀌면 바로 부릅니다. */
+            static constexpr Duration kRefreshInterval = Duration::fromMilliseconds( 250 );
             /** @brief 화면 모서리에서 패널까지의 여백(UI 단위)입니다. */
             static constexpr float32 kPanelMargin = 16.0f;
             /** @brief 줄 이름 필드의 너비(UI 단위)입니다. */
@@ -348,7 +349,7 @@ namespace sw
         /**
          * @class DebugHUDScreen
          * @brief HUD 화면입니다(오버레이 레이어이며 포커스, 포인터, 게임 입력을 받지 않습니다). 켜진 섹션마다 제목, 줄, 그래프 상자 하나를 둡니다.
-         * @details `onTick` 이 프레임 시간을 모으고, `kRefreshSeconds` 마다(또는 섹션 목록이나 설정 값이 바뀌면 바로) 켜진 섹션의 본문만 부른다.
+         * @details `onTick` 이 프레임 시간을 모으고, `kRefreshInterval` 마다(또는 섹션 목록이나 설정 값이 바뀌면 바로) 켜진 섹션의 본문만 부른다.
          *          위젯은 줄 수와 그래프 유무가 그대로면 텍스트만 바꾼다(같은 텍스트면 무효화도 없다).
          */
         class DebugHUDScreen final : public UIScreen
@@ -363,7 +364,7 @@ namespace sw
                 , _seenRevision{ constant::invalid_index::kUint64 }
                 , _panel{ std::move( panel ) }
                 , _column{ std::move( column ) }
-                , _secondsSinceRefresh{ DebugHUDInternal::kRefreshSeconds }
+                , _sinceRefresh{ DebugHUDInternal::kRefreshInterval }
                 , _seenOpacity{ -1.0f }
                 , _seenCorner{ -1 }
                 , _seenDrawMode{ 0 }
@@ -401,17 +402,17 @@ namespace sw
             {
                 _writer.recordFrameSeconds( deltaSeconds );
                 applyPlacement();
-                _secondsSinceRefresh += deltaSeconds;
+                _sinceRefresh += Duration::fromSeconds( deltaSeconds );
                 const DebugHUDRegistrySubsystem& registry     = engine::getSubsystem<DebugHUDRegistrySubsystem>();
                 const uint8                      drawMode     = readDrawMode();
                 string                           sectionState = gv_debugHUDSections.get();
                 const bool                       bListChanged = registry.getRevision() != _seenRevision || sectionState != _seenState || drawMode != _seenDrawMode;
-                if ( bListChanged == false && _secondsSinceRefresh < DebugHUDInternal::kRefreshSeconds )
+                if ( bListChanged == false && _sinceRefresh < DebugHUDInternal::kRefreshInterval )
                     return;
-                _secondsSinceRefresh = 0.0f;
-                _seenRevision        = registry.getRevision();
-                _seenState           = std::move( sectionState );
-                _seenDrawMode        = drawMode;
+                _sinceRefresh = Duration::zero();
+                _seenRevision = registry.getRevision();
+                _seenState    = std::move( sectionState );
+                _seenDrawMode = drawMode;
                 refreshSections();
             }
 
@@ -585,7 +586,7 @@ namespace sw
             uint64                                     _seenRevision;     ///< 마지막으로 본 레지스트리 버전입니다.
             WidgetID                                   _panel;
             WidgetID                                   _column;
-            float32                                    _secondsSinceRefresh;
+            Duration                                   _sinceRefresh;
             float32                                    _seenOpacity;
             int32                                      _seenCorner;
             uint8                                      _seenDrawMode; ///< 마지막으로 본 `readDrawMode`

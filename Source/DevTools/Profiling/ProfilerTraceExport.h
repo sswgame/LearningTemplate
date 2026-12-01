@@ -127,8 +127,6 @@ namespace sw
 
         /** @brief 느린 틱을 넘긴 뒤 몇 프레임을 더 모아 저장하는가입니다 — 원인이 틱 뒤에 이어지는 것(밀린 일)도 보이게. */
         static constexpr uint32 kSlowFrameFramesAfter = 3;
-        /** @brief 느린 틱 저장 사이의 최소 간격(초)입니다. 저장 자체가 틱을 늦추므로 연달아 잡지 않습니다. */
-        static constexpr float64 kSlowFrameCooldownSeconds = 30.0;
         /** @brief 프로세스 하나가 남기는 느린 틱 파일 수 상한입니다(디스크를 채우지 않게). */
         static constexpr uint32 kSlowFrameMaxFileCount = 20;
 

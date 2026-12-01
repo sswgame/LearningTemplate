@@ -39,8 +39,8 @@ namespace sw
     {
         struct AutomationHangWatchInternal
         {
-            /** @brief 감시 스레드가 시한을 다시 보는 간격(나노초)입니다. 합류가 이만큼 늦을 수 있다. */
-            static constexpr int64 kPollNanoseconds = 10 * constant::time::kNanosecondsPerMillisecond;
+            /** @brief 감시 스레드가 시한을 다시 보는 간격입니다. 합류가 이만큼 늦을 수 있다. */
+            static constexpr Duration kPoll = Duration::fromMilliseconds( 10 );
             /** @brief 행 보고 글 버퍼의 크기(바이트)입니다. 재현 명령(1 KB)과 이름들을 이스케이프해도 넉넉하다. */
             static constexpr uint32 kReportCapacity = 8192;
 
@@ -60,11 +60,11 @@ namespace sw
         struct AutomationHangCommandInternal
         {
             /**
-             * @brief 한 번에 멈출 수 있는 가장 긴 시간(초)입니다. 행 감시가 먼저 프로세스를 끝내므로 정상 실행에서는 닿지 않는다 — 감시 없이 손으로 부른 실행이
+             * @brief 한 번에 멈출 수 있는 가장 긴 시간입니다. 행 감시가 먼저 프로세스를 끝내므로 정상 실행에서는 닿지 않는다 — 감시 없이 손으로 부른 실행이
              *        영영 멈추지 않게 하는 상한이고, 정지 시한(`AutomationTimeLimits::kProcessStall`)보다 짧다(값은 `Config/Dev/TimeLimits.json`).
              */
-            static constexpr int32 kMaxHangSeconds = static_cast<int32>( TimeLimitConfig::kMaxHangCommandSeconds );
-            static_assert( Duration::fromSeconds( kMaxHangSeconds ) < AutomationTimeLimits::kProcessStall, "the hang command must end before the stall kill" );
+            static constexpr Duration kMaxHang = Duration::fromSeconds( TimeLimitConfig::kMaxHangCommandSeconds );
+            static_assert( kMaxHang < AutomationTimeLimits::kProcessStall, "the hang command must end before the stall kill" );
 
             /** @brief `automation.hang <seconds>`: 호출한 게임 스레드를 그만큼 붙잡습니다(프레임 경계를 지나지 않는다). */
             static bool runHang( const vector<string>& listArgument, string& outReply )
@@ -72,15 +72,16 @@ namespace sw
                 int32 seconds = 0;
                 if ( listArgument.size() != 1 || StringUtil::parseInt( listArgument[0], seconds ) == false )
                     return false;
-                const bool bInRange = 1 <= seconds && seconds <= kMaxHangSeconds;
+                const Duration hold     = Duration::fromSeconds( seconds );
+                const bool     bInRange = 1 <= seconds && hold <= kMaxHang;
                 if ( bInRange == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "hang must be 1..%# s", kMaxHangSeconds );
+                    replyBuilder.appendFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds );
                     outReply = string( replyBuilder.view() );
                     return true;
                 }
-                SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
+                SystemMonotonicClock::sleep( hold );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "the game thread was held for %# s", seconds );
                 outReply = string( replyBuilder.view() );
@@ -250,7 +251,7 @@ namespace sw
                     handleHang( static_cast<uint32>( elapsedSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ) ) );
                 return;
             }
-            SystemMonotonicClock::sleep( Duration::fromNanoseconds( Internal::kPollNanoseconds ) );
+            SystemMonotonicClock::sleep( Internal::kPoll );
         }
     }
 

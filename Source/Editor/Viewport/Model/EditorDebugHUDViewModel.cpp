@@ -18,15 +18,15 @@ namespace sw::editor
     {
         struct EditorDebugHUDViewModelInternal
         {
-            /** @brief 섹션 본문을 다시 부르는 간격(초) — 게임 HUD 와 같은 4 Hz. */
-            static constexpr float32 kRefreshSeconds = 0.25f;
+            /** @brief 섹션 본문을 다시 부르는 간격입니다(게임 HUD 와 같은 4 Hz). */
+            static constexpr Duration kRefreshInterval = Duration::fromMilliseconds( 250 );
         };
     } // namespace
 
     EditorDebugHUDViewModel::EditorDebugHUDViewModel()
         : _listSlot{}
         , _registryRevision{ UINT64_MAX }
-        , _refreshTimer{ 0.0f }
+        , _refreshTimer{}
         , _skippedProfilerSectionCount{ 0 }
         , _followedSelectionRevision{ UINT64_MAX }
     {
@@ -39,17 +39,17 @@ namespace sw::editor
         if ( _registryRevision != editor::getSubsystem<DebugHUDRegistrySubsystem>().getRevision() )
         {
             rebuildSlots();
-            _refreshTimer = 0.0f;
+            _refreshTimer = Duration::zero();
         }
         for ( SectionSlot& slot : _listSlot )
         {
             slot._pWriter->recordFrameSeconds( deltaSeconds );
         }
-        _refreshTimer -= deltaSeconds;
-        if ( _refreshTimer <= 0.0f )
+        _refreshTimer -= Duration::fromSeconds( deltaSeconds );
+        if ( _refreshTimer <= Duration::zero() )
         {
             refresh();
-            _refreshTimer = EditorDebugHUDViewModelInternal::kRefreshSeconds;
+            _refreshTimer = EditorDebugHUDViewModelInternal::kRefreshInterval;
         }
     }
 

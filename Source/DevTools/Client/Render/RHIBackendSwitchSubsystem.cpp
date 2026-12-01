@@ -28,12 +28,17 @@
 #include "Engine/Renderer/RenderThread.h"
 #include "Engine/Renderer/RenderThreadSubsystem.h"
 
+#include "sw/config/TimeLimits.gen.h"
+
 namespace sw
 {
     namespace
     {
         struct RHIBackendSwitchSubsystemInternal
         {
+            /** @brief `removeDeviceAfterDriverWaitForTest` 가 받는 가장 긴 대기(`Config/Dev/TimeLimits.json`)입니다. 행 감시를 시험할 만큼(시나리오 시한 + 유예) 길되 체인의 프로세스 시한은 넘지 않는다. */
+            static constexpr Duration kMaxDeviceLossDriverWait = Duration::fromMilliseconds( TimeLimitConfig::kMaxDeviceLossDriverWaitMilliseconds );
+
             /** @brief gv_rhiBackend 의 변수 정보를 찾습니다. 없거나 엔진 서비스가 묶이지 않았으면(크래시 보고 프로세스) nullptr 입니다. */
             static GlobalVariableInfo* findBackendVariable()
             {
@@ -111,11 +116,11 @@ namespace sw
                     int32 waitMilliseconds = 0;
                     if ( StringUtil::parseInt( listArgument[0], waitMilliseconds ) == false )
                         return false;
-                    const bool bInRange = 1 <= waitMilliseconds && static_cast<uint32>( waitMilliseconds ) <= RHIBackendSwitchSubsystem::kMaxDeviceLossDriverWaitMilliseconds;
+                    const bool bInRange = 1 <= waitMilliseconds && Duration::fromMilliseconds( waitMilliseconds ) <= kMaxDeviceLossDriverWait;
                     if ( bInRange == false )
                     {
                         StringBuilder<constant::buffer::kMax256> replyBuilder;
-                        replyBuilder.appendFormat( "driver wait must be 1..%# ms", RHIBackendSwitchSubsystem::kMaxDeviceLossDriverWaitMilliseconds );
+                        replyBuilder.appendFormat( "driver wait must be 1..%# ms", kMaxDeviceLossDriverWait.toMilliseconds() );
                         outReply = string( replyBuilder.view() );
                         return false;
                     }
@@ -322,7 +327,7 @@ namespace sw
 
     bool RHIBackendSwitchSubsystem::removeDeviceAfterDriverWaitForTest( uint32 waitMilliseconds )
     {
-        SW_ASSERT( 1u <= waitMilliseconds && waitMilliseconds <= kMaxDeviceLossDriverWaitMilliseconds );
+        SW_ASSERT( 1u <= waitMilliseconds && Duration::fromMilliseconds( waitMilliseconds ) <= RHIBackendSwitchSubsystemInternal::kMaxDeviceLossDriverWait );
         RenderThread* const pRenderThread = _renderThreadSubsystem.findRenderThread();
         if ( pRenderThread == nullptr )
             return false;
