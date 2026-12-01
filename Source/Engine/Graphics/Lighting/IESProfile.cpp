@@ -29,7 +29,6 @@ namespace sw
             static constexpr float32 kHalfTurn      = 180.0f;
             static constexpr float32 kQuarterTurn   = 90.0f;
             static constexpr float32 kThreeQuarter  = 270.0f;
-            static constexpr float32 kAngleEpsilon  = 1e-3f;
 
             /** @brief 오름차순 @p listAngle 에서 @p angle 을 감싸는 두 칸과 그 사이 비율입니다. 범위 밖이면 끝 칸으로 붙인다. */
             static void findSegment( const vector<float32>& listAngle, float32 angle, size_t& outLower, float32& outFraction )
@@ -190,15 +189,15 @@ namespace sw
             return angle; // 축 대칭 — 줄이 하나라 각을 보지 않는다
         const float32 first = _listHorizontalAngle.front();
         const float32 last  = _listHorizontalAngle.back();
-        if ( last <= Internal::kQuarterTurn + Internal::kAngleEpsilon )
+        if ( last <= Internal::kQuarterTurn + MathUtil::kCoarseEpsilon )
         {
             // 사분면 대칭: 0° ~ 90° 하나가 네 사분면을 덮는다.
             angle = angle > Internal::kHalfTurn ? Internal::kFullTurn - angle : angle;
             return angle > Internal::kQuarterTurn ? Internal::kHalfTurn - angle : angle;
         }
-        if ( last <= Internal::kHalfTurn + Internal::kAngleEpsilon )
+        if ( last <= Internal::kHalfTurn + MathUtil::kCoarseEpsilon )
             return angle > Internal::kHalfTurn ? Internal::kFullTurn - angle : angle; // 0° ~ 180° 평면 대칭
-        if ( first >= Internal::kQuarterTurn - Internal::kAngleEpsilon && last <= Internal::kThreeQuarter + Internal::kAngleEpsilon )
+        if ( first >= Internal::kQuarterTurn - MathUtil::kCoarseEpsilon && last <= Internal::kThreeQuarter + MathUtil::kCoarseEpsilon )
         {
             // 2019 판의 90° ~ 270° 평면 대칭(90° · 270° 평면이 거울).
             if ( angle < Internal::kQuarterTurn )
@@ -214,7 +213,7 @@ namespace sw
         if ( _listVerticalAngle.empty() || _listHorizontalAngle.empty() )
             return 0.0f;
         // 표가 덮지 않는 수직각(아래 반구만 잰 기구의 위쪽 등)은 빛이 나가지 않는다.
-        if ( verticalDegrees < _listVerticalAngle.front() - Internal::kAngleEpsilon || verticalDegrees > _listVerticalAngle.back() + Internal::kAngleEpsilon )
+        if ( verticalDegrees < _listVerticalAngle.front() - MathUtil::kCoarseEpsilon || verticalDegrees > _listVerticalAngle.back() + MathUtil::kCoarseEpsilon )
             return 0.0f;
         size_t  verticalLower = 0;
         float32 verticalFraction{ 0.0f };

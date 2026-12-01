@@ -34,8 +34,6 @@ namespace sw
             static constexpr uint8 kCoveredAlpha = 255u;
             /** @brief 이보다 작은 화면 넓이의 삼각형은 프레임에 그리지 않는다(옆에서 본 면). */
             static constexpr float32 kMinTriangleArea = 1.0e-12f;
-            /** @brief 노멀 · 방향을 정규화할 때 이보다 짧으면 대신 값을 쓴다. */
-            static constexpr float32 kNormalizeEpsilon = 1.0e-6f;
             /** @brief 밉을 줄일 때 빈 텍셀에도 주는 무게입니다 — 다 빈 칸의 색이 끊기지 않게. */
             static constexpr float32 kEmptyTexelWeight = 1.0e-3f;
             /** @brief 2 × 2 평균의 무게입니다. */
@@ -150,7 +148,7 @@ namespace sw
                                             color._w * tex._w * surface._baseColor._w };
                             if ( surface._alphaCutoff > 0.0f && color._w < surface._alphaCutoff )
                                 continue;
-                            float3 normal = ( getNormal( v0 ) * w0 + getNormal( v1 ) * w1 + getNormal( v2 ) * w2 ).normalizeOr( direction, kNormalizeEpsilon );
+                            float3 normal = ( getNormal( v0 ) * w0 + getNormal( v1 ) * w1 + getNormal( v2 ) * w2 ).normalizeOr( direction, MathUtil::kEpsilon );
                             if ( bBackFace )
                                 normal = normal * -1.0f;
                             texel._albedo   = float4{ color._x, color._y, color._z, 1.0f };
@@ -225,7 +223,7 @@ namespace sw
                                 continue;
                             // 채운 텍셀은 알베도 w 를 작은 양수로 둬 다음 회차의 원본이 된다(덮임 `_bCovered` 는 거짓 그대로).
                             inoutListTexel[index]._albedo = float4{ albedoSum._x / count, albedoSum._y / count, albedoSum._z / count, kEmptyTexelWeight };
-                            inoutListTexel[index]._normal = normalSum.normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, kNormalizeEpsilon );
+                            inoutListTexel[index]._normal = normalSum.normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
                         }
                     }
                 }
@@ -343,7 +341,7 @@ namespace sw
         const float32 x = ( u - v ) * 0.5f;
         const float32 z = ( u + v ) * 0.5f;
         const float32 y = 1.0f - MathUtil::abs( x ) - MathUtil::abs( z );
-        return float3{ x, y, z }.normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, MeshImpostorInternal::kNormalizeEpsilon );
+        return float3{ x, y, z }.normalizeOr( float3{ 0.0f, 1.0f, 0.0f }, MathUtil::kEpsilon );
     }
 
     void MeshImpostor::makeFrameBasis( const float3& direction, float3& outRight, float3& outUp )

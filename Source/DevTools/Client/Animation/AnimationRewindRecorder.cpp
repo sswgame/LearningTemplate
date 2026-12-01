@@ -44,8 +44,6 @@ namespace sw
             /** @brief 본 하나가 차지하는 바이트입니다(회전 넷 + 이동 셋, 스케일을 실으면 셋 더 — 모두 int16). */
             static constexpr uint32 kRotationTranslationBytes = 7 * sizeof( int16 );
             static constexpr uint32 kScaleBytes               = 3 * sizeof( int16 );
-            /** @brief 스케일이 1 에서 이만큼 벗어나야 싣습니다. */
-            static constexpr float32 kScaleEpsilon = 1.0e-4f;
             /** @brief 프레임 머리 · 상태의 대략 바이트(진단 표시용)입니다. */
             static constexpr uint64 kFrameOverheadBytes = sizeof( AnimationRewindFrame );
 
@@ -543,8 +541,8 @@ namespace sw
             const float3& scale       = pose.getScales()[boneIndex];
             translationRange          = MathUtil::max( translationRange, MathUtil::max( MathUtil::abs( translation._x ), MathUtil::max( MathUtil::abs( translation._y ), MathUtil::abs( translation._z ) ) ) );
             scaleRange                = MathUtil::max( scaleRange, MathUtil::max( MathUtil::abs( scale._x ), MathUtil::max( MathUtil::abs( scale._y ), MathUtil::abs( scale._z ) ) ) );
-            bScaled                   = bScaled || MathUtil::abs( scale._x - 1.0f ) > AnimationRewindInternal::kScaleEpsilon || MathUtil::abs( scale._y - 1.0f ) > AnimationRewindInternal::kScaleEpsilon ||
-                      MathUtil::abs( scale._z - 1.0f ) > AnimationRewindInternal::kScaleEpsilon;
+            bScaled                   = bScaled || MathUtil::abs( scale._x - 1.0f ) > MathUtil::kLooseEpsilon || MathUtil::abs( scale._y - 1.0f ) > MathUtil::kLooseEpsilon ||
+                      MathUtil::abs( scale._z - 1.0f ) > MathUtil::kLooseEpsilon;
         }
         outFrame._boneCount        = boneCount;
         outFrame._translationRange = translationRange;

@@ -82,9 +82,6 @@ namespace sw::editor
 
             /** @brief 참조 찾기 결과 창의 팝업 이름입니다. */
             static constexpr const utf8* kReferenceResultsPopupName = "References##ContentBrowserReferences";
-            /** @brief 폴더 이동 액션입니다. 키는 `editor.input.xml` 의 `Editor.Panel.content_browser` 레이어가 정한다. */
-            static constexpr string_view kActionNavigateBack    = editorinput::kContentBrowserNavigateBack;
-            static constexpr string_view kActionNavigateForward = editorinput::kContentBrowserNavigateForward;
             /** @brief 이미지 썸네일이 없는 종류의 아이콘 크기입니다. 썸네일 짧은 변에 대한 비율입니다. */
             static constexpr float32 kFallbackGlyphSizeRatio = 0.5f;
             /** @brief 참조 결과 테이블이 스크롤 없이 보이는 최대 행 수입니다. */
@@ -903,8 +900,8 @@ namespace sw::editor
         // 이름 바꾸기 · 복제 · 지우기는 `asset.*` 명령이라 입력 계층이 실행한다.
         const EditorPointerState pointer  = EditorInputGUI::readPointer();
         const bool               bHovered = ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
-        const bool               bBack    = ( bHovered && pointer.wasPressed( EditorMouseButton::Back ) ) || EditorInputGUI::wasActionTriggered( ContentBrowserPanelInternal::kActionNavigateBack );
-        const bool               bForward = ( bHovered && pointer.wasPressed( EditorMouseButton::Forward ) ) || EditorInputGUI::wasActionTriggered( ContentBrowserPanelInternal::kActionNavigateForward );
+        const bool               bBack    = ( bHovered && pointer.wasPressed( EditorMouseButton::Back ) ) || EditorInputGUI::wasActionTriggered( editorinput::kContentBrowserNavigateBack );
+        const bool               bForward = ( bHovered && pointer.wasPressed( EditorMouseButton::Forward ) ) || EditorInputGUI::wasActionTriggered( editorinput::kContentBrowserNavigateForward );
         if ( bBack )
             _model.navigateBack();
         else if ( bForward )

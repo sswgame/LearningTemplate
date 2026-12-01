@@ -34,11 +34,10 @@ namespace sw::editor
     {
         struct EditorViewportOverlaysInternal
         {
-            static constexpr float32 kSnapDistance         = 16.0f;  ///< 가장자리에 붙는 거리(배율 1)
-            static constexpr float32 kEdgeMargin           = 6.0f;   ///< 가장자리에 붙은 바와 뷰포트 테두리 사이(배율 1)
-            static constexpr float32 kSnapMatchTolerance   = 0.001f; ///< 지금 스냅 값이 고르기 값 가운데 무엇인지 맞출 때의 허용 차
-            static constexpr float32 kViewModeComboColumns = 13.0f;  ///< 보기 모드 콤보 폭(숫자 "0" 칸 수)
-            static constexpr float32 kCameraSpeedColumns   = 9.0f;   ///< 카메라 속도 슬라이더 폭(칸 수)
+            static constexpr float32 kSnapDistance         = 16.0f; ///< 가장자리에 붙는 거리(배율 1)
+            static constexpr float32 kEdgeMargin           = 6.0f;  ///< 가장자리에 붙은 바와 뷰포트 테두리 사이(배율 1)
+            static constexpr float32 kViewModeComboColumns = 13.0f; ///< 보기 모드 콤보 폭(숫자 "0" 칸 수)
+            static constexpr float32 kCameraSpeedColumns   = 9.0f;  ///< 카메라 속도 슬라이더 폭(칸 수)
             static constexpr float32 kCameraSpeedMin       = 0.5f;
             static constexpr float32 kCameraSpeedMax       = 20.0f;
             // 트랜스폼 바의 스냅 간격 고르기 값(이동 · 회전 도 · 크기)이다.
@@ -75,7 +74,7 @@ namespace sw::editor
                 int32 currentIndex = fallbackIndex;
                 for ( int32 index = 0; index < valueCount; ++index )
                 {
-                    if ( MathUtil::nearEqual( value, arrValue[index], kSnapMatchTolerance ) )
+                    if ( MathUtil::nearEqual( value, arrValue[index], MathUtil::kCoarseEpsilon ) )
                     {
                         currentIndex = index;
                         break;

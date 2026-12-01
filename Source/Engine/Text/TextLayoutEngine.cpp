@@ -28,8 +28,6 @@ namespace sw
             static constexpr size_t kMeasureCacheGenerationCapacity = 4096;
             /** @brief 측정 캐시의 계측 칸 이름입니다(`CacheStats`). 엔진의 모든 `TextLayoutEngine` 이 한 칸에 합쳐집니다. */
             static constexpr const utf8* kMeasureCacheStatsName = "TextMeasure";
-            /** @brief 너비 비교의 여유(UI 단위)입니다. 글리프 폭 합의 부동소수 오차로 딱 맞는 줄이 넘치지 않게 합니다. */
-            static constexpr float32 kWidthTolerance = 1e-3f;
             /** @brief 줄임표 문자(…)입니다. 연쇄에 없으면 마침표 셋을 씁니다. */
             static constexpr uint32 kEllipsisCodepoint     = 0x2026u;
             static constexpr uint32 kEllipsisFallbackCount = 3;
@@ -241,7 +239,7 @@ namespace sw
                     {
                         const uint32  codepoint = _listShaped[glyphIndex]._codepoint;
                         const float32 width     = _listWidth[glyphIndex];
-                        const bool    bOverflow = bWrap && glyphIndex > lineStart && isTrailingBlank( codepoint ) == false && penX + width > maxWidth + kWidthTolerance;
+                        const bool    bOverflow = bWrap && glyphIndex > lineStart && isTrailingBlank( codepoint ) == false && penX + width > maxWidth + MathUtil::kCoarseEpsilon;
                         if ( bOverflow )
                         {
                             uint32 lineEnd = glyphIndex;
@@ -311,7 +309,7 @@ namespace sw
                             {
                                 lineWidth += _listWidth[index];
                             }
-                            if ( lineWidth > maxWidth + kWidthTolerance )
+                            if ( lineWidth > maxWidth + MathUtil::kCoarseEpsilon )
                             {
                                 outResult._bTruncated = SW_TRUE;
                                 line._bEllipsis       = line._bEllipsis || bEllipsis;
@@ -339,7 +337,7 @@ namespace sw
                         // 줄임표가 들어갈 때까지 뒤에서 글리프를 뺀다(빼고 남은 끝 공백도 뺀다).
                         while ( true )
                         {
-                            const bool bEllipsisOverflows = fit._visibleEnd > range._begin && maxWidth > 0.0f && fit._trimmed + ellipsisWidth > maxWidth + kWidthTolerance;
+                            const bool bEllipsisOverflows = fit._visibleEnd > range._begin && maxWidth > 0.0f && fit._trimmed + ellipsisWidth > maxWidth + MathUtil::kCoarseEpsilon;
                             if ( bEllipsisOverflows == false )
                                 break;
                             --fit._visibleEnd;

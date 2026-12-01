@@ -116,14 +116,12 @@ namespace sw
         ID3D11Buffer* pResource = resolveBuffer( write.getBuffer() );
         if ( pResource == nullptr )
             return;
-        // 부분 갱신 상자는 16 B 상수 단위다 — 16 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)만 스택의 0 채운 상수 하나로 쓴다.
-        constexpr uint32 kConstantBytes = D3D11RHIDevice::kShaderConstantBytes;
-        const void*      pData          = write.getData();
-        const uint32     offset         = write.getOffset();
-        const uint32     writeBytes     = write.getSize();
-        const uint32     bodyBytes      = writeBytes - writeBytes % kConstantBytes;
-        const uint32     tailBytes      = writeBytes - bodyBytes;
-        uint8            arrTail[kConstantBytes]{};
+        const void*  pData      = write.getData();
+        const uint32 offset     = write.getOffset();
+        const uint32 writeBytes = write.getSize();
+        const uint32 bodyBytes  = writeBytes - writeBytes % D3D11RHIDevice::kShaderConstantBytes;
+        const uint32 tailBytes  = writeBytes - bodyBytes;
+        uint8        arrTail[D3D11RHIDevice::kShaderConstantBytes]{};
         Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
         // 상수 버퍼의 부분 갱신은 CopyFlags 가 NO_OVERWRITE · DISCARD 여야 한다(디버그 층 — 0 이면 드라이버가 상자를 버린다). DISCARD 는 리소스 내용 전체를 버릴 수 있어 다른 구간이 깨진다.
         // NO_OVERWRITE 는 "있던 내용을 덮지 않는다" 는 약속이다 — 새로 받은 구간에만 쓰고 놓은 칸은 GPU 가 다 읽은 뒤에만 다시 받으므로(`ConstantBufferPagePool::write`) 지켜진다.
@@ -135,9 +133,9 @@ namespace sw
             const D3D11_BOX box{ offset, 0, 0, offset + bodyBytes, 1, 1 };
             _immediateContext1->UpdateSubresource1( pResource, 0, &box, pData, 0, 0, kPartialUpdateFlags );
         }
-        if ( tailBytes != 0 && bodyBytes + kConstantBytes <= write.getCapacity() )
+        if ( tailBytes != 0 && bodyBytes + D3D11RHIDevice::kShaderConstantBytes <= write.getCapacity() )
         {
-            const D3D11_BOX box{ offset + bodyBytes, 0, 0, offset + bodyBytes + kConstantBytes, 1, 1 };
+            const D3D11_BOX box{ offset + bodyBytes, 0, 0, offset + bodyBytes + D3D11RHIDevice::kShaderConstantBytes, 1, 1 };
             _immediateContext1->UpdateSubresource1( pResource, 0, &box, arrTail, 0, 0, kPartialUpdateFlags );
         }
     }

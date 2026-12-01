@@ -23,9 +23,6 @@ namespace sw::editor
     {
         struct PairedAnimationPreviewDriverInternal
         {
-            /// @brief 기즈모가 옮겼다고 보는 자리 차이(m)와 요 차이(라디안)입니다. 창이 놓은 값을 다시 읽는 반올림은 이보다 작다.
-            static constexpr float32 kMovedToleranceMeters  = 1.0e-4f;
-            static constexpr float32 kMovedToleranceRadians = 1.0e-4f;
 
             /** @brief 자리 · 요(라디안)의 월드 변환입니다. */
             static float4x4 makeWorld( const float3& position, float32 yaw )
@@ -80,8 +77,8 @@ namespace sw::editor
             const bool                    bAligned = role._bAnchor == false && role._align != PairedAnimationAlign::None;
             const float3                  current  = pRoot->getWorldPosition();
             const float32                 yaw      = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
-            const bool                    bMoved   = ( current - slot._placedPosition ).getLength() > PairedAnimationPreviewDriverInternal::kMovedToleranceMeters ||
-                                MathUtil::abs( MathUtil::wrapAngle( yaw - slot._placedYaw ) ) > PairedAnimationPreviewDriverInternal::kMovedToleranceRadians;
+            const bool                    bMoved   = ( current - slot._placedPosition ).getLength() > MathUtil::kLooseEpsilon ||
+                                MathUtil::abs( MathUtil::wrapAngle( yaw - slot._placedYaw ) ) > MathUtil::kLooseEpsilon;
             if ( bAligned && bMoved )
             {
                 outEdit   = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw, EditInteraction::Continuous );

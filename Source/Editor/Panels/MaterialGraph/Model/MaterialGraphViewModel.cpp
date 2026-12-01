@@ -51,8 +51,8 @@ namespace sw::editor
         , _pendingEdit{}
         , _previewFramesLeft{ 0 }
         , _selectedNode{}
-        , _pendingPlacedNode{ -1 }
-        , _placingNode{ -1 }
+        , _pendingPlacedNode{ constant::invalid_index::kInt32 }
+        , _placingNode{ constant::invalid_index::kInt32 }
         , _bCompileDirty{ SW_TRUE }
         , _bPreviewDirty{ SW_TRUE }
         , _bSubgraph{ SW_FALSE }
@@ -89,8 +89,8 @@ namespace sw::editor
     void MaterialGraphViewModel::resetCanvasState()
     {
         _selectedNode.clear();
-        _pendingPlacedNode = -1;
-        _placingNode       = -1;
+        _pendingPlacedNode = constant::invalid_index::kInt32;
+        _placingNode       = constant::invalid_index::kInt32;
     }
 
     void MaterialGraphViewModel::restore( string_view xmlText )
@@ -286,7 +286,7 @@ namespace sw::editor
     void MaterialGraphViewModel::beginCanvasFrame()
     {
         _placingNode       = _pendingPlacedNode;
-        _pendingPlacedNode = -1;
+        _pendingPlacedNode = constant::invalid_index::kInt32;
     }
 
     void MaterialGraphViewModel::recordNodePosition( uint32 nodeIndex, const float2& position )

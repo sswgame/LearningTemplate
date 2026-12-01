@@ -10,8 +10,6 @@ namespace sw
     {
         struct PhysicsDescInternal
         {
-            /** @brief 스킨 가중치 합이 1 에서 벗어나도 되는 폭입니다(에셋의 float 반올림). */
-            static constexpr float32 kWeightSumTolerance = 1.0e-3f;
 
             /** @brief 스킨 구속 서술이 맞는지 봅니다 — 정점 · 뼈 범위, 가중치 수 · 합, 고정 정점과 겹침. 틀리면 오류를 남기고 false 입니다. */
             static bool validateSkinning( const PhysicsSoftBodyDesc& desc )
@@ -51,7 +49,7 @@ namespace sw
                         }
                         weightSum += weight._weight;
                     }
-                    if ( MathUtil::abs( weightSum - 1.0f ) > kWeightSumTolerance )
+                    if ( MathUtil::abs( weightSum - 1.0f ) > MathUtil::kCoarseEpsilon )
                     {
                         SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertex3", "Soft body skinned vertex %# weights sum to %# (must be 1)", skinned._vertex, weightSum );
                         return false;

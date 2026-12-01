@@ -203,7 +203,7 @@ namespace sw
             // 허용 폭을 주면 수로 견준다 — 지난 프레임 포즈 같은 실수는 같은 상태여도 끝자리가 다르다(글 비교는 해시처럼 끝자리까지 같아야 하는 값에 쓴다).
             if ( step.findAttribute( "tolerance" ) != nullptr )
             {
-                float32 tolerance  = Internal::kWatchNearTolerance;
+                float32 tolerance  = MathUtil::kLooseEpsilon;
                 float32 remembered = 0.0f;
                 if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
                     return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
@@ -236,7 +236,7 @@ namespace sw
                 outMessage = string( text.view() );
                 return false;
             }
-            float32 tolerance = Internal::kWatchNearTolerance;
+            float32 tolerance = MathUtil::kLooseEpsilon;
             if ( Internal::readFloat( step, "tolerance", tolerance ).has_value() == false )
                 return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
             bOk        = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
@@ -302,7 +302,7 @@ namespace sw
         }
         else
         {
-            const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, Internal::kWatchNearTolerance );
+            const expected<Internal::NumberComparison> comparison = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
             if ( comparison.has_value() == false )
             {
                 outMessage = AutomationStep::describeReason( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)

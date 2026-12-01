@@ -13,10 +13,6 @@ namespace sw
     {
         struct LightGridInternal
         {
-            /// @brief 범위 여유와 카메라 면 판정 — 원본은 binding_slots.hlsli 10절이고 GPU 생산자가 같은 값을 쓴다.
-            static constexpr float32 kMinCornerClipW = shaderslot::lightgrid::kMinCornerClipW;
-            static constexpr float32 kNdcPad         = shaderslot::lightgrid::kNdcPad;
-            static constexpr float32 kSlicePad       = shaderslot::lightgrid::kSlicePad;
 
             /** @brief 행벡터 규약으로 점을 클립 공간으로 옮깁니다(셰이더 `mul( float4( p, 1 ), m )`). */
             static float4 computeClip( const float3& position, const float4x4& matrix ) { return float4::transform( float4{ position._x, position._y, position._z, 1.0f }, matrix ); }
@@ -102,7 +98,7 @@ namespace sw
         {
             const float3 offset{ ( corner & 1u ) != 0 ? radius : -radius, ( corner & 2u ) != 0 ? radius : -radius, ( corner & 4u ) != 0 ? radius : -radius };
             const float4 clip = Internal::computeClip( center + offset, viewProj );
-            if ( _slicing._bPerspective == SW_TRUE && clip._w < Internal::kMinCornerClipW )
+            if ( _slicing._bPerspective == SW_TRUE && clip._w < shaderslot::lightgrid::kMinCornerClipW )
             {
                 bFullScreen = true;
                 break;
@@ -125,12 +121,12 @@ namespace sw
         if ( bOffScreen )
             return false;
 
-        outRange._minX         = Internal::computeTile( minX - Internal::kNdcPad, kDimX );
-        outRange._maxX         = Internal::computeTile( maxX + Internal::kNdcPad, kDimX );
-        outRange._minY         = Internal::computeTile( minY - Internal::kNdcPad, kDimY );
-        outRange._maxY         = Internal::computeTile( maxY + Internal::kNdcPad, kDimY );
-        const float32 minSlice = MathUtil::max( computeSlicePosition( minDepth ) - Internal::kSlicePad, 0.0f );
-        const float32 maxSlice = MathUtil::max( computeSlicePosition( maxDepth ) + Internal::kSlicePad, 0.0f );
+        outRange._minX         = Internal::computeTile( minX - shaderslot::lightgrid::kNdcPad, kDimX );
+        outRange._maxX         = Internal::computeTile( maxX + shaderslot::lightgrid::kNdcPad, kDimX );
+        outRange._minY         = Internal::computeTile( minY - shaderslot::lightgrid::kNdcPad, kDimY );
+        outRange._maxY         = Internal::computeTile( maxY + shaderslot::lightgrid::kNdcPad, kDimY );
+        const float32 minSlice = MathUtil::max( computeSlicePosition( minDepth ) - shaderslot::lightgrid::kSlicePad, 0.0f );
+        const float32 maxSlice = MathUtil::max( computeSlicePosition( maxDepth ) + shaderslot::lightgrid::kSlicePad, 0.0f );
         outRange._minZ         = MathUtil::min( static_cast<uint32>( minSlice ), kDimZ - 1u );
         outRange._maxZ         = MathUtil::min( static_cast<uint32>( maxSlice ), kDimZ - 1u );
         return true;

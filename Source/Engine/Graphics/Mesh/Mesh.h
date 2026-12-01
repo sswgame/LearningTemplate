@@ -63,8 +63,6 @@ namespace sw
     {
         /** @brief 본 배치를 따지지 않는 메시입니다(강체 사본 · 파괴 조각처럼 코드가 지은 것) — 본 수만 맞으면 어느 스켈레톤에도 걸린다. */
         static constexpr uint64 kAnyLayout = 0;
-        /** @brief 두 메시의 역 바인드를 같다고 볼 허용 오차입니다(임포트가 스킨끼리 견주는 값과 같다). */
-        static constexpr float32 kInverseBindTolerance = 1e-3f;
 
         vector<float4x4> _listInverseBind;
         /** @brief 메시가 저작된 스켈레톤의 앞 `getBoneCount` 개 본 배치 지문입니다(`Skeleton::getHierarchyHash`). */

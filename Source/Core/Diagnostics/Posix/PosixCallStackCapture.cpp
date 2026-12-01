@@ -163,7 +163,7 @@ namespace sw
         {
             // 폴트 PC 와 정확히 같은 프레임을 찾는다. 찾지 못하면(트램폴린 형태가 다른 환경) 폴트 PC 를 0번 프레임으로 직접
             // 넣어, 적어도 어디서 죽었는지는 리포트에 남게 한다.
-            int32 matchIndex = -1;
+            int32 matchIndex = constant::invalid_index::kInt32;
             for ( int32 frameIndex = 0; frameIndex < count; ++frameIndex )
             {
                 if ( arrTempFrame[frameIndex] == pFaultPc )

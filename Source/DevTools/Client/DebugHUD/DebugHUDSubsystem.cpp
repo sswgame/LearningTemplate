@@ -367,7 +367,7 @@ namespace sw
                 , _column{ std::move( column ) }
                 , _sinceRefresh{ DebugHUDInternal::kRefreshInterval }
                 , _seenOpacity{ -1.0f }
-                , _seenCorner{ -1 }
+                , _seenCorner{ constant::invalid_index::kInt32 }
                 , _seenDrawMode{ 0 }
             {
             }

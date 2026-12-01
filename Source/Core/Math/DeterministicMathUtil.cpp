@@ -24,7 +24,6 @@ namespace sw
             static constexpr float64 kHalfPiHigh = 0x1.921FB544p+0;
             static constexpr float64 kHalfPiLow  = 0x1.0B4611A626331p-34;
             static constexpr float64 kHalfPi     = MathUtil::kPi64 * 0.5;
-            static constexpr float64 kPi         = MathUtil::kPi64;
             // asin 급수의 항 수 — |z| <= 0.5 에서 마지막 항이 0.25^30 배라 float64 오차보다 작다.
             static constexpr int32 kAsinTermCount = 30;
 
@@ -197,7 +196,7 @@ namespace sw
         // 끝 쪽은 반각 공식으로 급수 범위(|z| <= 0.5) 안에 넣는다 — acos(x) = 2 asin(sqrt((1 - x) / 2)).
         if ( value > 0.0 )
             return static_cast<float32>( 2.0 * Internal::asinSeries( std::sqrt( ( 1.0 - value ) * 0.5 ) ) );
-        return static_cast<float32>( Internal::kPi - 2.0 * Internal::asinSeries( std::sqrt( ( 1.0 + value ) * 0.5 ) ) );
+        return static_cast<float32>( MathUtil::kPi64 - 2.0 * Internal::asinSeries( std::sqrt( ( 1.0 + value ) * 0.5 ) ) );
     }
 
     float32 DeterministicMathUtil::atan2( float32 y, float32 x ) noexcept
@@ -210,13 +209,13 @@ namespace sw
         const float64 radius = std::sqrt( absX * absX + absY * absY );
         float64       angle  = 0.0;
         if ( radius == 0.0 )
-            angle = std::signbit( x ) ? Internal::kPi : 0.0; // libm 과 같은 부호 규칙(±0, -0 → ±π)
+            angle = std::signbit( x ) ? MathUtil::kPi64 : 0.0; // libm 과 같은 부호 규칙(±0, -0 → ±π)
         else if ( absY <= absX )
             angle = Internal::asinUnit( absY / radius ); // 비율이 1/√2 이하라 반각 공식의 상쇄가 작다
         else
             angle = Internal::kHalfPi - Internal::asinUnit( absX / radius );
         if ( radius != 0.0 && x < 0.0f )
-            angle = Internal::kPi - angle;
+            angle = MathUtil::kPi64 - angle;
         return static_cast<float32>( std::signbit( y ) ? -angle : angle );
     }
 } // namespace sw

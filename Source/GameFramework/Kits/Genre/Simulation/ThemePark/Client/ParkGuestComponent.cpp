@@ -15,7 +15,7 @@
 namespace sw
 {
     ParkGuestComponent::ParkGuestComponent()
-        : _guestIndex{ -1 }
+        : _guestIndex{ constant::invalid_index::kInt32 }
         , _heightOffset{ 0.45f }
     {
         setCanEverTick( true );

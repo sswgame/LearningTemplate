@@ -621,16 +621,15 @@ namespace sw::editor
         outListValue.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
         if ( pInputs == nullptr || assetPath.empty() )
             return false;
-        constexpr uint32 kResolution = MeshModifier::kGPUTextureResolution;
-        constexpr uint32 kTexelCount = kResolution * kResolution;
+        constexpr uint32 kTexelCount = MeshModifier::kGPUTextureResolution * MeshModifier::kGPUTextureResolution;
         vector<float32>  listHeight;
         listHeight.reserve( kTexelCount );
-        for ( uint32 row = 0; row < kResolution; ++row )
+        for ( uint32 row = 0; row < MeshModifier::kGPUTextureResolution; ++row )
         {
-            for ( uint32 column = 0; column < kResolution; ++column )
+            for ( uint32 column = 0; column < MeshModifier::kGPUTextureResolution; ++column )
             {
-                const float2 uv{ ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( kResolution ),
-                                 ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( kResolution ) };
+                const float2 uv{ ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( MeshModifier::kGPUTextureResolution ),
+                                 ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( MeshModifier::kGPUTextureResolution ) };
                 float4       color{ 0.0f, 0.0f, 0.0f, 0.0f };
                 if ( pInputs->trySampleTexture( assetPath, uv, color ) == false )
                 {

@@ -40,8 +40,7 @@ namespace sw::editor
     {
         struct CharacterEditorPanelSceneInternal
         {
-            static constexpr float32 kPreviewFrameRadius = 1.4f;    ///< 미리보기 카메라가 담는 반지름(m) — 사람 키 하나
-            static constexpr float32 kGizmoTolerance     = 1.0e-4f; ///< 놓은 월드 변환과 이만큼 다르면 기즈모가 옮긴 것이다(행렬 성분)
+            static constexpr float32 kPreviewFrameRadius = 1.4f; ///< 미리보기 카메라가 담는 반지름(m) — 사람 키 하나
 
             /** @brief 감시 값이 읽는 값 하나입니다 — 패널 인스턴스가 게시한 값 중 @p pField 를 @p outValue 에 씁니다. 패널이 없으면 false 입니다. */
             [[nodiscard]] static bool readPublished( uint32 CharacterEditorPanel::Published::* pField, float64& outValue )
@@ -358,7 +357,7 @@ namespace sw::editor
         {
             for ( uint32 element = 0; element < 16 && bMoved == false; ++element )
             {
-                bMoved = MathUtil::abs( currentWorld.data()[element] - _placedGizmoWorld.data()[element] ) > CharacterEditorPanelSceneInternal::kGizmoTolerance;
+                bMoved = MathUtil::abs( currentWorld.data()[element] - _placedGizmoWorld.data()[element] ) > MathUtil::kLooseEpsilon;
             }
         }
         if ( bMoved )

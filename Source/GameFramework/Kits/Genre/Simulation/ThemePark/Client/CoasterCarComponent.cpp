@@ -15,7 +15,7 @@
 namespace sw
 {
     CoasterCarComponent::CoasterCarComponent()
-        : _coasterIndex{ -1 }
+        : _coasterIndex{ constant::invalid_index::kInt32 }
         , _carIndex{ 0 }
         , _carSpacing{ 2.4f }
     {

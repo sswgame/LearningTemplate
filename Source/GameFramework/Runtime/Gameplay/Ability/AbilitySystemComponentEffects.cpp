@@ -22,15 +22,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        /** @brief 시간 비교의 허용 오차입니다. 0.1 초씩 더한 시간이 정확히 1 이 되지 않는 부동소수점 오차를 흡수합니다. */
-        constexpr float32 kEffectTimeEpsilon = 1.0e-4f;
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     // ------------------------------------------------------------------------------
     // 4) 게임플레이 이펙트
     // ------------------------------------------------------------------------------
@@ -677,7 +668,7 @@ namespace sw
                 if ( bPeriodic )
                 {
                     pActiveEffect->_periodTimer -= step;
-                    if ( pActiveEffect->_periodTimer <= kEffectTimeEpsilon )
+                    if ( pActiveEffect->_periodTimer <= MathUtil::kLooseEpsilon )
                     {
                         pActiveEffect->_periodTimer += def._periodSeconds.toSecondsFloat32();
                         // 멈춘 이펙트는 주기를 세되 실행하지 않는다(언리얼 Inhibition 과 같다).
@@ -688,11 +679,11 @@ namespace sw
                 if ( bTimed && pActiveEffect->_bPendingRemove == SW_FALSE )
                 {
                     pActiveEffect->_remainingTime -= step;
-                    if ( pActiveEffect->_remainingTime > kEffectTimeEpsilon )
+                    if ( pActiveEffect->_remainingTime > MathUtil::kLooseEpsilon )
                         continue;
 
                     const bool bRemoveSingleStack = def._stackExpirationPolicy == EffectStackExpirationPolicy::RemoveSingleStackAndRefreshDuration &&
-                                                    pActiveEffect->_stackCount > 1 && pActiveEffect->_durationSeconds > kEffectTimeEpsilon;
+                                                    pActiveEffect->_stackCount > 1 && pActiveEffect->_durationSeconds > MathUtil::kLooseEpsilon;
                     if ( bRemoveSingleStack )
                     {
                         --pActiveEffect->_stackCount;

@@ -64,9 +64,8 @@ namespace sw
 
         struct LoadBotModuleEntryInternal
         {
-            static constexpr uint16   kDefaultServerPort = OnlineProtocolConstant::kDefaultPort;
-            static constexpr Duration kIdleSleep         = Duration::fromMicroseconds( 200 ); ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
-            static constexpr int32    kPercentScale      = 100;
+            static constexpr Duration kIdleSleep    = Duration::fromMicroseconds( 200 ); ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
+            static constexpr int32    kPercentScale = 100;
 
             /**
              * @brief 봇 인자를 `CommandLine` 으로 읽습니다(엔진 표준 인자는 등록하지 않는다 — 봇 인자만 받는다).
@@ -236,7 +235,7 @@ namespace sw
                     // 포트 0 이면 OS 가 고른 포트다 — 받은 포트로 붙는다.
                     runnerSettings._serverAddress = NetAddress::makeLoopback( localServer.getListenPort() );
                 }
-                else if ( NetAddress::parse( options._serverAddress, kDefaultServerPort, runnerSettings._serverAddress ) == false )
+                else if ( NetAddress::parse( options._serverAddress, OnlineProtocolConstant::kDefaultPort, runnerSettings._serverAddress ) == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotCannotReadServer", "OnlineLoadBot: cannot read server address '%#'", options._serverAddress );
                     return Exit::kExitUsage;

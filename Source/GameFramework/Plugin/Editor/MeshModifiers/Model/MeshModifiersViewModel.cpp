@@ -19,13 +19,13 @@ namespace sw::editor
     MeshModifiersViewModel::MeshModifiersViewModel()
         : _listNestedPath{}
         , _nestedRootID{}
-        , _nestedSelectedIndex{ -1 }
-        , _enterRequest{ -1 }
+        , _nestedSelectedIndex{ constant::invalid_index::kInt32 }
+        , _enterRequest{ constant::invalid_index::kInt32 }
         , _bLeaveRequested{ SW_FALSE }
         , _bEditing{ SW_FALSE }
         , _curveModifierID{}
         , _curveParamIndex{ 0 }
-        , _curveItemIndex{ -1 }
+        , _curveItemIndex{ constant::invalid_index::kInt32 }
         , _descriptionID{}
         , _description{}
         , _warpExportPath{}
@@ -34,14 +34,14 @@ namespace sw::editor
 
     MeshModifierStack& MeshModifiersViewModel::resolveNestedStack( DeformableModifier& root )
     {
-        _enterRequest    = -1;
+        _enterRequest    = constant::invalid_index::kInt32;
         _bLeaveRequested = SW_FALSE;
         if ( _nestedRootID != root.getInstanceID() )
         {
             // 다른 묶음을 골랐다(되돌리기로 다시 지은 같은 묶음도 새 인스턴스다) - 하위 스택의 고른 자리를 처음으로 되돌린다
             _nestedRootID = root.getInstanceID();
             _listNestedPath.clear();
-            _nestedSelectedIndex = -1;
+            _nestedSelectedIndex = constant::invalid_index::kInt32;
         }
         // 보여 줄 스택 = 경로가 가리키는 묶음의 하위 스택(빈 경로면 고른 묶음 자신의 하위 스택). 경로가 무효가 되면 처음으로
         if ( _listNestedPath.empty() )
@@ -51,7 +51,7 @@ namespace sw::editor
         if ( pGroup != nullptr )
             return pGroup->getStack();
         _listNestedPath.clear();
-        _nestedSelectedIndex = -1;
+        _nestedSelectedIndex = constant::invalid_index::kInt32;
         return root.getStack();
     }
 
@@ -60,14 +60,14 @@ namespace sw::editor
         if ( _enterRequest >= 0 )
         {
             _listNestedPath.push_back( _enterRequest );
-            _nestedSelectedIndex = -1;
+            _nestedSelectedIndex = constant::invalid_index::kInt32;
         }
         else if ( _bLeaveRequested && _listNestedPath.empty() == false )
         {
             _nestedSelectedIndex = _listNestedPath.back();
             _listNestedPath.pop_back();
         }
-        _enterRequest    = -1;
+        _enterRequest    = constant::invalid_index::kInt32;
         _bLeaveRequested = SW_FALSE;
     }
 

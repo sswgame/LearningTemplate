@@ -135,29 +135,24 @@ namespace sw::editor
             static constexpr Color kTrueBranchText{ 0.3f, 1.0f, 0.4f, 1.0f };
             static constexpr Color kFalseBranchText{ 1.0f, 0.4f, 0.4f, 1.0f };
 
-            static constexpr uint32 kPinInputOffset  = DialogueGraphAsset::kPinOffsetIn;
-            static constexpr uint32 kPinOutputOffset = DialogueGraphAsset::kPinOffsetOut;
-            static constexpr uint32 kPinTrueOffset   = DialogueGraphAsset::kPinOffsetTrue;
-            static constexpr uint32 kPinFalseOffset  = DialogueGraphAsset::kPinOffsetFalse;
-
             static uint32 pinIn( uint32 nodeID )
             {
-                return DialogueGraphAsset::encodePin( nodeID, kPinInputOffset );
+                return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetIn );
             }
 
             static uint32 pinOut( uint32 nodeID )
             {
-                return DialogueGraphAsset::encodePin( nodeID, kPinOutputOffset );
+                return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetOut );
             }
 
             static uint32 pinBranchTrue( uint32 nodeID )
             {
-                return DialogueGraphAsset::encodePin( nodeID, kPinTrueOffset );
+                return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetTrue );
             }
 
             static uint32 pinBranchFalse( uint32 nodeID )
             {
-                return DialogueGraphAsset::encodePin( nodeID, kPinFalseOffset );
+                return DialogueGraphAsset::encodePin( nodeID, DialogueGraphAsset::kPinOffsetFalse );
             }
 
             static uint32 pinChoice( uint32 nodeID, int32 choiceIndex )
@@ -524,7 +519,7 @@ namespace sw::editor
         if ( bKnown == false )
             return false;
         outInfo._type   = 0;
-        outInfo._bInput = DialogueGraphAsset::decodePinOffset( pinID ) == DialogueGraphPanelInternal::kPinInputOffset;
+        outInfo._bInput = DialogueGraphAsset::decodePinOffset( pinID ) == DialogueGraphAsset::kPinOffsetIn;
         return true;
     }
 

@@ -240,7 +240,7 @@ namespace sw::editor
         // 바인딩마다 키(글리프), 레이어, 발화 규칙(트리거), 다시 잡기 · 지우기 버튼을 둔다.
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Bindings" ) );
         const uint32 bindingCount = inputMap.getBindingCount( action );
-        int32        removeIndex  = -1;
+        int32        removeIndex  = constant::invalid_index::kInt32;
         for ( uint32 bindIndex = 0; bindIndex < bindingCount; ++bindIndex )
         {
             const ActionBinding* pBinding = inputMap.getBinding( action, bindIndex );

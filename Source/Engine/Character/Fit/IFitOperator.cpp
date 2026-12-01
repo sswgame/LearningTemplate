@@ -17,7 +17,6 @@ namespace sw
         {
             static constexpr float32 kDefaultMargin         = 0.002f;
             static constexpr float32 kDefaultSearchDistance = 0.05f;
-            static constexpr float32 kDefaultTolerance      = 0.001f;
             static constexpr float32 kRayStartOffset        = 1.0e-4f;
 
             template <size_t Count>
@@ -297,7 +296,7 @@ namespace sw
 
             void execute( FitSolveState& state, const FitPairContext& pair ) const override
             {
-                const float32  tolerance = FitOperatorInternal::findArgumentOr( pair, "tolerance", FitOperatorInternal::kDefaultTolerance );
+                const float32  tolerance = FitOperatorInternal::findArgumentOr( pair, "tolerance", MathUtil::kCoarseEpsilon );
                 const float32  search    = FitOperatorInternal::findArgumentOr( pair, "searchDistance", FitOperatorInternal::kDefaultSearchDistance );
                 FitPenetration penetration;
                 penetration._partA = pair._innerPart;

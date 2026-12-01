@@ -160,15 +160,14 @@ namespace sw::editor
 
     float32 MaterialPreviewInputs::computeMeanRedMinusBlue( const MaterialPreviewInputs& inputs )
     {
-        constexpr int32 kSide = MaterialPreviewShadingInternal::kSampleSide;
-        float32         sum{ 0.0f };
-        uint32          sampleCount{ 0 };
-        for ( int32 sampleY = 0; sampleY < kSide; ++sampleY )
+        float32 sum{ 0.0f };
+        uint32  sampleCount{ 0 };
+        for ( int32 sampleY = 0; sampleY < MaterialPreviewShadingInternal::kSampleSide; ++sampleY )
         {
-            for ( int32 sampleX = 0; sampleX < kSide; ++sampleX )
+            for ( int32 sampleX = 0; sampleX < MaterialPreviewShadingInternal::kSampleSide; ++sampleX )
             {
-                const float32 nx = ( static_cast<float32>( sampleX ) + 0.5f ) / static_cast<float32>( kSide ) * 2.0f - 1.0f;
-                const float32 ny = ( static_cast<float32>( sampleY ) + 0.5f ) / static_cast<float32>( kSide ) * 2.0f - 1.0f;
+                const float32 nx = ( static_cast<float32>( sampleX ) + 0.5f ) / static_cast<float32>( MaterialPreviewShadingInternal::kSampleSide ) * 2.0f - 1.0f;
+                const float32 ny = ( static_cast<float32>( sampleY ) + 0.5f ) / static_cast<float32>( MaterialPreviewShadingInternal::kSampleSide ) * 2.0f - 1.0f;
                 if ( nx * nx + ny * ny > 1.0f )
                     continue;
                 const float3 color = shadePoint( inputs, nx, ny );

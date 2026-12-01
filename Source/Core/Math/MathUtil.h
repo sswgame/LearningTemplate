@@ -50,6 +50,11 @@ namespace sw
          *          이름 없이 쉰 곳 넘게 적혀 있었다. 뜻이 다른 값(패딩 · 바이어스 · 최소 크기)은 그 자리의 이름 붙은 상수로 둔다.
          */
         static constexpr float32 kLooseEpsilon = 1e-4f;
+        /**
+         * @brief 화면 · 배치 · 각도처럼 눈에 보이는 단위의 값이 "같다" 고 볼 허용치(1e-3)입니다. Godot `UNIT_EPSILON` 과 같은 값입니다.
+         * @details 허용치는 `kEpsilon`(1e-6) · `kLooseEpsilon`(1e-4) · `kCoarseEpsilon`(1e-3) 세 단계로 고른다. 자리마다 같은 값을 다른 이름으로 두지 않는다.
+         */
+        static constexpr float32 kCoarseEpsilon = 1e-3f;
         /** @brief float64 비교용 머신 엡실론(DBL_EPSILON)입니다. */
         static constexpr float64 kEpsilon64 = std::numeric_limits<float64>::epsilon();
 

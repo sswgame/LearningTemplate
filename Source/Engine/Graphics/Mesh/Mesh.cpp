@@ -836,7 +836,7 @@ namespace sw
     {
         for ( uint32 element = 0; element < 16; ++element )
         {
-            if ( MathUtil::abs( ( &_listInverseBind[boneIndex]._11 )[element] - ( &other._listInverseBind[boneIndex]._11 )[element] ) > kInverseBindTolerance )
+            if ( MathUtil::abs( ( &_listInverseBind[boneIndex]._11 )[element] - ( &other._listInverseBind[boneIndex]._11 )[element] ) > MathUtil::kCoarseEpsilon )
                 return false;
         }
         return true;

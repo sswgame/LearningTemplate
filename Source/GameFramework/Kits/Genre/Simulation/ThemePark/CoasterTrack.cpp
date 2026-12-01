@@ -17,7 +17,6 @@ namespace sw
     {
         struct CoasterTrackInternal
         {
-            static constexpr float32 kDuplicateEpsilon = 1.0e-4f;
 
             static float32 smoothStepSlope( float32 t ) { return 6.0f * t * ( 1.0f - t ); }
 
@@ -85,7 +84,7 @@ namespace sw
     void CoasterTrack::appendPoint( const float3& position, const float3& up, uint8 flags )
     {
         const bool bDuplicate = _listPoint.empty() == false &&
-                                float3::getDistance( _listPoint.back()._position, position ) < CoasterTrackInternal::kDuplicateEpsilon;
+                                float3::getDistance( _listPoint.back()._position, position ) < MathUtil::kLooseEpsilon;
         if ( bDuplicate )
             return;
         Point point;
@@ -100,7 +99,7 @@ namespace sw
         _bClosed = bClosed ? SW_TRUE : SW_FALSE;
         // 닫힌 회로에서 마지막 점이 첫 점과 같으면 한 점으로 본다.
         const bool bLastIsFirst = bClosed && _listPoint.size() > 2 &&
-                                  float3::getDistance( _listPoint.back()._position, _listPoint.front()._position ) < CoasterTrackInternal::kDuplicateEpsilon * 10.0f;
+                                  float3::getDistance( _listPoint.back()._position, _listPoint.front()._position ) < MathUtil::kLooseEpsilon * 10.0f;
         if ( bLastIsFirst )
             _listPoint.pop_back();
 

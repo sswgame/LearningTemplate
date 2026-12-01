@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Foundation/PlatformOSHeaders.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -64,15 +65,13 @@ namespace sw::editor
 
             static bool isSameColor( const Color& left, const Color& right )
             {
-                constexpr float32 kTolerance = 0.0001f;
-                return isNear( left._r, right._r, kTolerance ) && isNear( left._g, right._g, kTolerance ) && isNear( left._b, right._b, kTolerance ) &&
-                       isNear( left._a, right._a, kTolerance );
+                return isNear( left._r, right._r, MathUtil::kLooseEpsilon ) && isNear( left._g, right._g, MathUtil::kLooseEpsilon ) && isNear( left._b, right._b, MathUtil::kLooseEpsilon ) &&
+                       isNear( left._a, right._a, MathUtil::kLooseEpsilon );
             }
 
             static bool isSameRGB( const ImVec4& left, const Color& right )
             {
-                constexpr float32 kTolerance = 0.0001f;
-                return isNear( left.x, right._r, kTolerance ) && isNear( left.y, right._g, kTolerance ) && isNear( left.z, right._b, kTolerance );
+                return isNear( left.x, right._r, MathUtil::kLooseEpsilon ) && isNear( left.y, right._g, MathUtil::kLooseEpsilon ) && isNear( left.z, right._b, MathUtil::kLooseEpsilon );
             }
 
             static void beginProbeWindow()

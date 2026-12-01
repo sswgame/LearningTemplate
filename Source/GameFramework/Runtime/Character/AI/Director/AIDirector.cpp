@@ -66,7 +66,7 @@ namespace sw
         , _intensity{ 0.0f }
         , _seed{ GameRandom::kDefaultSeed }
         , _pickSerial{ 0 }
-        , _phaseIndex{ -1 }
+        , _phaseIndex{ constant::invalid_index::kInt32 }
         , _cycle{ 0 }
     {
     }
@@ -92,7 +92,7 @@ namespace sw
         _phaseTime  = 0.0f;
         _intensity  = 0.0f;
         _pickSerial = 0;
-        _phaseIndex = -1;
+        _phaseIndex = constant::invalid_index::kInt32;
         _cycle      = 0;
         _listPoolState.clear();
         if ( _pProfile == nullptr || _pProfile->getPhases().empty() )
@@ -325,7 +325,7 @@ namespace sw
                 break;
             // 다음 것을 미리 골라 두고 예산이 닿으면 낸다 — 싼 것만 계속 나와 비싼 것이 영영 못 나오는 일이 없다(`SpawnDirector` 와 같은 규칙).
             if ( state._pendingIndex >= 0 && computeBlockMask( poolIndex, state._pendingIndex ) != 0 )
-                state._pendingIndex = -1;
+                state._pendingIndex = constant::invalid_index::kInt32;
             if ( state._pendingIndex < 0 )
                 state._pendingIndex = pickEncounter( poolIndex ).value_or( PoolState::kNoPending );
             if ( state._pendingIndex < 0 )
@@ -335,7 +335,7 @@ namespace sw
                 break;
             state._budget -= encounter._cost;
             const int32 encounterIndex = state._pendingIndex;
-            state._pendingIndex        = -1;
+            state._pendingIndex        = constant::invalid_index::kInt32;
             emitPick( poolIndex, encounterIndex );
         }
     }
