@@ -102,7 +102,7 @@ namespace sw
     {
         hashed_string _itemID{};
         hashed_string _effect{};
-        float32       _duration{ 0.0f };
+        Duration      _durationSeconds{};
         float32       _potency{ 0.0f };
         int32         _effectTier{ 0 }; ///< 0은 효과 없음, 1~3은 단계
         int32         _heartQuarters{ 0 };

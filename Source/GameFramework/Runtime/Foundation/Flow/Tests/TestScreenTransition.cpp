@@ -32,7 +32,7 @@ namespace
         void onActionStartingAnother()
         {
             ++_actionCount;
-            _chainedAcceptedCount += _pManager->beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onChainedAction, this ), 1.0f, 1.0f ).has_value() ? 1 : 0;
+            _chainedAcceptedCount += _pManager->beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onChainedAction, this ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() ? 1 : 0;
         }
     };
 
@@ -49,7 +49,7 @@ namespace
         };
         frameClock.start();
         ScreenTransitionSubsystem transition;
-        transition.fadeInFromBlack( 0.35f );
+        transition.fadeInFromBlack( Duration::fromSeconds( 0.35 ) );
         uint32 frameCount = 0;
         while ( transition.fade().getOverlayAlpha() > 0.0f && frameCount < 1000 )
         {
@@ -67,7 +67,7 @@ SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
 {
     ScreenFade fade;
     SW_EXPECT_FALSE( fade.isBusy() );
-    fade.beginFadeOut( 1.0f );
+    fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
     fade.update( 0.25f );
     SW_EXPECT_NEAR( 0.25f, fade.getOverlayAlpha(), kTolerance );
     SW_EXPECT_FALSE( fade.isFinished() );
@@ -79,14 +79,14 @@ SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
     fade.update( 10.0f ); // 검은 채로 있다
     SW_EXPECT_NEAR( 1.0f, fade.getOverlayAlpha(), kTolerance );
 
-    fade.beginFadeIn( 1.0f );
+    fade.beginFadeIn( Duration::fromSeconds( 1.0 ) );
     fade.update( 0.25f );
     SW_EXPECT_NEAR( 0.75f, fade.getOverlayAlpha(), kTolerance );
     fade.update( 1.0f );
     SW_EXPECT_TRUE( fade.getPhase() == FadePhase::Idle );
     SW_EXPECT_NEAR( 0.0f, fade.getOverlayAlpha(), kTolerance );
 
-    fade.beginFadeOut( 0.0f );
+    fade.beginFadeOut( Duration::fromSeconds( 0.0 ) );
     fade.update( 0.01f );
     SW_EXPECT_TRUE( fade.getPhase() == FadePhase::HoldBlack );
 }
@@ -95,13 +95,13 @@ SW_TEST_CASE( ScreenTransitionTest, FadeCurve )
 SW_TEST_CASE( ScreenTransitionTest, FadeOutContinuesFromCurrentAlpha )
 {
     ScreenFade fade;
-    fade.beginFadeOut( 1.0f );
+    fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
     fade.update( 2.0f );
-    fade.beginFadeIn( 1.0f );
+    fade.beginFadeIn( Duration::fromSeconds( 1.0 ) );
     fade.update( 0.5f );
     SW_REQUIRE_TRUE( MathUtil::abs( fade.getOverlayAlpha() - 0.5f ) < kTolerance );
 
-    fade.beginFadeOut( 1.0f );
+    fade.beginFadeOut( Duration::fromSeconds( 1.0 ) );
     SW_EXPECT_NEAR( 0.5f, fade.getOverlayAlpha(), kTolerance );
     fade.update( 0.25f );
     SW_EXPECT_NEAR( 0.75f, fade.getOverlayAlpha(), kTolerance );
@@ -115,7 +115,7 @@ SW_TEST_CASE( ScreenTransitionTest, ActionRunsOnceAtBlack )
     probe._pManager = &manager;
     SW_EXPECT_FALSE( manager.isBusy() );
 
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), 1.0f, 1.0f ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     SW_EXPECT_TRUE( manager.isBusy() );
     SW_EXPECT_TRUE( manager.getPhase() == ScreenTransitionSubsystem::Phase::FadeOut );
     manager.update( 0.5f );
@@ -141,7 +141,7 @@ SW_TEST_CASE( ScreenTransitionTest, ActionMayStartAnotherTransition )
     ScreenTransitionSubsystem manager;
     TransitionProbe           probe;
     probe._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onActionStartingAnother, &probe ), 1.0f, 1.0f ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onActionStartingAnother, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 1.0f );
     SW_EXPECT_EQUAL( 1, probe._actionCount );
     SW_EXPECT_EQUAL( 1, probe._chainedAcceptedCount );
@@ -159,7 +159,7 @@ SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
     ScreenTransitionSubsystem manager;
     TransitionProbe           probe;
     probe._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), 1.0f, 1.0f ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
     manager.reset();
     SW_EXPECT_FALSE( manager.isBusy() );
@@ -174,10 +174,10 @@ SW_TEST_CASE( ScreenTransitionTest, SecondTransitionDuringFadeOutDoesNotDropFirs
     ScreenTransitionSubsystem manager;
     TransitionProbe           probe;
     probe._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), 1.0f, 1.0f ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
 
-    const expected<void> second = manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onChainedAction, &probe ), 1.0f, 1.0f );
+    const expected<void> second = manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onChainedAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) );
     SW_REQUIRE_FALSE( second.has_value() );
     SW_EXPECT_TRUE( second.error().kind() == ErrorKind::AlreadyExists );
 
@@ -194,14 +194,14 @@ SW_TEST_CASE( ScreenTransitionTest, FadeInRequestDoesNotStallAFadeOut )
     ScreenTransitionSubsystem manager;
     TransitionProbe           probe;
     probe._pManager = &manager;
-    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), 1.0f, 1.0f ).has_value() );
+    SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionProbe::onAction, &probe ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
-    manager.fadeInFromBlack( 0.3f );
+    manager.fadeInFromBlack( Duration::fromSeconds( 0.3 ) );
     manager.update( 0.5f );
     SW_EXPECT_EQUAL( 1, probe._actionCount );
     manager.update( 1.01f );
     SW_EXPECT_FALSE( manager.isBusy() );
-    manager.fadeInFromBlack( 1.0f ); // 전환이 없으면 검은 화면에서 밝힌다
+    manager.fadeInFromBlack( Duration::fromSeconds( 1.0 ) ); // 전환이 없으면 검은 화면에서 밝힌다
     SW_EXPECT_NEAR( 1.0f, manager.fade().getOverlayAlpha(), kTolerance );
 }
 

@@ -41,7 +41,7 @@ namespace
 </ItemCatalog>)";
 
     // 상한 1000 초 간격이라 둘째 아이템은 테스트 안에 나오지 않는다.
-    constexpr const utf8* kPartyShieldXML = R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetime="0" height="0" maxActive="1"><Spawn item="shield"/></PartyItems>)";
+    constexpr const utf8* kPartyShieldXML = R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="shield"/></PartyItems>)";
 
     // `writePlayer` 의 배치(사람 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다.
     constexpr size_t kPartyFirstPlayer     = StateIO::kReflectedHeaderBytes + sizeof( float32 ) + sizeof( uint32 ); ///< 리플렉션 머리 · 경기 시각 · 사람 수 뒤
@@ -209,7 +209,7 @@ namespace
             PartyItemSpawnSettings settings;
             settings._minIntervalSeconds = Duration::fromSeconds( 1 );
             settings._maxIntervalSeconds = Duration::fromSeconds( 1 );
-            settings._lifetime           = 2.0f;
+            settings._lifetimeSeconds    = Duration::fromSeconds( 2 );
             settings._spawnRadius        = 5.0f;
             settings._height             = 1.5f;
             settings._maxActive          = 2;
@@ -617,7 +617,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, InputPressesAccumulateAndBitsRoundTrip )
 SW_TEST_CASE_F( PartyArenaRulesTest, ItemEffectsApply )
 {
     _settings._pickupRadius = 100.0f;
-    SW_REQUIRE_TRUE( _arena.getItemSpawner().loadFromDetachedText( R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetime="0" height="0" maxActive="1"><Spawn item="spring"/></PartyItems>)", "PartyArenaTest" ) );
+    SW_REQUIRE_TRUE( _arena.getItemSpawner().loadFromDetachedText( R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="spring"/></PartyItems>)", "PartyArenaTest" ) );
     SW_REQUIRE_TRUE( open() );
     step();
     SW_EXPECT_EQUAL( SW_TRUE, body( 0 )._bSuperBounce );
@@ -626,7 +626,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ItemEffectsApply )
     SW_EXPECT_EQUAL( SW_FALSE, body( 0 )._bSuperBounce );
 
     TrampolineArena heavy;
-    SW_REQUIRE_TRUE( heavy.getItemSpawner().loadFromDetachedText( R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetime="0" height="0" maxActive="1"><Spawn item="anvil"/></PartyItems>)", "PartyArenaTest" ) );
+    SW_REQUIRE_TRUE( heavy.getItemSpawner().loadFromDetachedText( R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="anvil"/></PartyItems>)", "PartyArenaTest" ) );
     SW_REQUIRE_TRUE( heavy.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items ) );
     heavy.start();
     heavy.step();
@@ -649,10 +649,10 @@ SW_TEST_CASE_F( PartyArenaRulesTest, BrokenItemsAreReported )
     SW_EXPECT_LOG( "TrampolineArena.ItemUnknownEffect" );
     _settings._pickupRadius    = 100.0f;
     const utf8* const arrXML[] = {
-        R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetime="0" height="0" maxActive="1"><Spawn item="heavy_short"/></PartyItems>)",
-        R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetime="0" height="0" maxActive="1"><Spawn item="heavy_negative_time"/></PartyItems>)",
-        R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetime="0" height="0" maxActive="1"><Spawn item="heavy_negative_taken"/></PartyItems>)",
-        R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetime="0" height="0" maxActive="1"><Spawn item="mystery"/></PartyItems>)",
+        R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="heavy_short"/></PartyItems>)",
+        R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="heavy_negative_time"/></PartyItems>)",
+        R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="heavy_negative_taken"/></PartyItems>)",
+        R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="1000" lifetimeSeconds="0" height="0" maxActive="1"><Spawn item="mystery"/></PartyItems>)",
     };
     for ( const utf8* const pXML : arrXML )
     {
@@ -673,7 +673,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
 {
     const auto loadItems = []( TrampolineArena& arena ) -> bool
     {
-        return arena.getItemSpawner().loadFromDetachedText( R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="0.1" lifetime="0" height="50" maxActive="2"><Spawn item="spring"/></PartyItems>)", "PartyArenaTest" );
+        return arena.getItemSpawner().loadFromDetachedText( R"(<PartyItems minIntervalSeconds="0" maxIntervalSeconds="0.1" lifetimeSeconds="0" height="50" maxActive="2"><Spawn item="spring"/></PartyItems>)", "PartyArenaTest" );
     };
     SW_REQUIRE_TRUE( loadItems( _arena ) );
     SW_REQUIRE_TRUE( open() );
@@ -792,7 +792,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPlacesCapsAndExpires )
 SW_TEST_CASE( PartyArenaTest, SpawnerRespectsWeightsAndEmptyCatalog )
 {
     PartyItemSpawnSettings settings = PartyArenaTestUtil::makeSettings();
-    settings._lifetime              = 0.0f;
+    settings._lifetimeSeconds       = Duration::zero();
     settings._maxActive             = 20;
     PartyItemSpawner empty;
     SW_REQUIRE_TRUE( empty.initialize( settings, 7u ) );
@@ -854,7 +854,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerPicksUpTheNearest )
 SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
 {
     PartyItemSpawnSettings settings = PartyArenaTestUtil::makeSettings();
-    settings._lifetime              = 0.0f;
+    settings._lifetimeSeconds       = Duration::zero();
     PartyItemSpawner source;
     source.addEntry( hashed_string( "a" ), 1.0f );
     SW_REQUIRE_TRUE( source.initialize( settings, 7u ) );
@@ -938,7 +938,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerReadsXML )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     PartyItemSpawner spawner;
-    SW_REQUIRE_TRUE( spawner.loadFromDetachedText( R"(<PartyItems minIntervalSeconds="2" maxIntervalSeconds="3" lifetime="4" radius="5" height="6" maxActive="7">
+    SW_REQUIRE_TRUE( spawner.loadFromDetachedText( R"(<PartyItems minIntervalSeconds="2" maxIntervalSeconds="3" lifetimeSeconds="4" radius="5" height="6" maxActive="7">
   <Spawn item="anvil" weight="2"/>
   <Spawn item="anvil" weight="9"/>
   <Spawn item="bad" weight="-1"/>
@@ -1108,7 +1108,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ArenaDeterminism )
     const auto setup        = [this]( TrampolineArena& arena ) -> bool
     {
         const utf8* const pItemXML =
-            R"(<PartyItems minIntervalSeconds="0.2" maxIntervalSeconds="0.6" lifetime="2" height="0" maxActive="2"><Spawn item="spring" weight="2"/><Spawn item="anvil"/></PartyItems>)";
+            R"(<PartyItems minIntervalSeconds="0.2" maxIntervalSeconds="0.6" lifetimeSeconds="2" height="0" maxActive="2"><Spawn item="spring" weight="2"/><Spawn item="anvil"/></PartyItems>)";
         if ( arena.getItemSpawner().loadFromDetachedText( pItemXML, "PartyArenaTest" ) == false || arena.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items ) == false )
             return false;
         arena.start();

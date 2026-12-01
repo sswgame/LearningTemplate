@@ -6,12 +6,15 @@
 
 namespace sw
 {
+    /** @brief 0 나눗셈을 막는 페이드 길이의 하한입니다. */
+    constexpr Duration kMinFadeDuration = Duration::fromMilliseconds( 1 );
+
     // ------------------------------------------------------------------------------
     // 1) ScreenFade
     // ------------------------------------------------------------------------------
 
     ScreenFade::ScreenFade()
-        : _duration{ 0.35f }
+        : _durationSeconds{ kDefaultFadeDuration }
         , _elapsed{ 0.0f }
         , _alpha{ 0.0f }
         , _phase{ FadePhase::Idle }
@@ -20,22 +23,22 @@ namespace sw
     {
     }
 
-    void ScreenFade::beginFadeOut( float32 duration )
+    void ScreenFade::beginFadeOut( Duration duration )
     {
         // 지금 어둡기에서 잇는다 - 까만 화면에서 새 전환을 걸어도(전환 액션이 또 전환을 건다) 밝아졌다 어두워지지 않는다.
-        _phase     = FadePhase::FadingOut;
-        _duration  = MathUtil::max( duration, 0.001f );
-        _elapsed   = _alpha * _duration;
-        _bFinished = SW_FALSE;
+        _phase           = FadePhase::FadingOut;
+        _durationSeconds = duration < kMinFadeDuration ? kMinFadeDuration : duration;
+        _elapsed         = _alpha * static_cast<float32>( _durationSeconds.toSeconds() );
+        _bFinished       = SW_FALSE;
     }
 
-    void ScreenFade::beginFadeIn( float32 duration )
+    void ScreenFade::beginFadeIn( Duration duration )
     {
-        _phase     = FadePhase::FadingIn;
-        _duration  = MathUtil::max( duration, 0.001f );
-        _elapsed   = 0.0f;
-        _alpha     = 1.0f;
-        _bFinished = SW_FALSE;
+        _phase           = FadePhase::FadingIn;
+        _durationSeconds = duration < kMinFadeDuration ? kMinFadeDuration : duration;
+        _elapsed         = 0.0f;
+        _alpha           = 1.0f;
+        _bFinished       = SW_FALSE;
     }
 
     void ScreenFade::update( float32 deltaTime )
@@ -44,7 +47,7 @@ namespace sw
             return;
 
         _elapsed += deltaTime;
-        const float32 t = MathUtil::saturate( _elapsed / _duration );
+        const float32 t = MathUtil::saturate( _elapsed / static_cast<float32>( _durationSeconds.toSeconds() ) );
 
         if ( _phase == FadePhase::FadingOut )
         {
@@ -82,13 +85,13 @@ namespace sw
     ScreenTransitionSubsystem::ScreenTransitionSubsystem()
         : _fade{}
         , _pendingAction{}
-        , _pendingFadeInDuration{ 0.35f }
+        , _pendingFadeInDuration{ kDefaultFadeDuration }
         , _phase{ Phase::None }
         , _arrReserved{ 0 }
     {
     }
 
-    expected<void> ScreenTransitionSubsystem::beginTransition( Delegate<void()> onExecute, float32 fadeOutDuration, float32 fadeInDuration )
+    expected<void> ScreenTransitionSubsystem::beginTransition( Delegate<void()> onExecute, Duration fadeOutDuration, Duration fadeInDuration )
     {
         if ( _phase == Phase::FadeOut )
             return unexpected( Error{ ErrorKind::AlreadyExists, "a screen transition is fading out and its action has not run yet" } );
@@ -96,7 +99,7 @@ namespace sw
         _pendingFadeInDuration = fadeInDuration;
         _phase                 = Phase::FadeOut;
         _fade.beginFadeOut( fadeOutDuration );
-        SW_LOG_INFO_ID( "ScreenTransition.BeginScreenTransitionFadeOutDuration", "Begin ScreenTransition (FadeOut duration=%#s)", fadeOutDuration );
+        SW_LOG_INFO_ID( "ScreenTransition.BeginScreenTransitionFadeOutDuration", "Begin ScreenTransition (FadeOut duration=%#s)", static_cast<float32>( fadeOutDuration.toSeconds() ) );
         return {};
     }
 
@@ -140,7 +143,7 @@ namespace sw
         }
     }
 
-    void ScreenTransitionSubsystem::fadeInFromBlack( float32 duration )
+    void ScreenTransitionSubsystem::fadeInFromBlack( Duration duration )
     {
         if ( _phase == Phase::FadeOut )
             return;

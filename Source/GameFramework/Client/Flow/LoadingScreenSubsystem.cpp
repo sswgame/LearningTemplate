@@ -277,7 +277,7 @@ namespace sw
             {
                 // 닫고 검은 화면에서 씬으로 돌아온다 — 페이드는 Overlay 층이라 입력을 막지 않는다.
                 _loadingScreen.reset();
-                transition.fadeInFromBlack( _settings._fadeInSeconds );
+                transition.fadeInFromBlack( Duration::fromSeconds( _settings._fadeInSeconds ) );
             }
         }
         syncFadeOverlay( transition.fade().getOverlayAlpha() );

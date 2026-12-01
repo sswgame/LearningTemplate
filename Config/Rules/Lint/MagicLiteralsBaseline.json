@@ -772,8 +772,6 @@
     "Source/GameFramework/Runtime/Character/Navigation/GridReachability.h": {"minus-one": 1},
     "Source/GameFramework/Runtime/Character/Navigation/NavAgent.cpp": {"float": 1},
     "Source/GameFramework/Runtime/Character/Navigation/NavGrid.cpp": {"minus-one": 1},
-    "Source/GameFramework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.cpp": {"float": 2},
-    "Source/GameFramework/Runtime/Foundation/Flow/ScreenTransitionSubsystem.h": {"float": 4},
     "Source/GameFramework/Runtime/Foundation/Grid/GridTopology.h": {"minus-one": 6},
     "Source/GameFramework/Runtime/Foundation/Save/AutosaveController.h": {"minus-one": 1},
     "Source/GameFramework/Runtime/Foundation/Save/Local/LocalSealContext.cpp": {"integer": 3},

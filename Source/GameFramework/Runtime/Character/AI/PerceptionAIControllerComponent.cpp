@@ -112,12 +112,12 @@ namespace sw
         if ( pManager == nullptr || pRoot == nullptr )
             return;
         AIPerceptionSettings settings;
-        settings._sightRange      = _sightRange;
-        settings._loseSightRange  = _loseSightRange;
-        settings._sightHalfAngle  = _sightHalfAngle.radians();
-        settings._peripheralRange = _peripheralRange;
-        settings._hearingScale    = _hearingScale;
-        settings._memoryDuration  = static_cast<float32>( _memoryDurationSeconds.toSeconds() );
+        settings._sightRange            = _sightRange;
+        settings._loseSightRange        = _loseSightRange;
+        settings._sightHalfAngle        = _sightHalfAngle.radians();
+        settings._peripheralRange       = _peripheralRange;
+        settings._hearingScale          = _hearingScale;
+        settings._memoryDurationSeconds = _memoryDurationSeconds;
         _perception.setSettings( settings );
 
         const float3  feet = pRoot->getWorldPosition();

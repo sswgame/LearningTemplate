@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -22,12 +23,12 @@ namespace sw
     /** @brief 감각 설정입니다. */
     struct AIPerceptionSettings
     {
-        float32 _sightRange{ 12.0f };
-        float32 _loseSightRange{ 14.0f };   ///< 이미 보고 있는 대상은 이 거리까지 놓치지 않는다. 경계에서 감지가 깜빡이지 않게 한다
-        float32 _sightHalfAngle{ 1.0472f }; ///< 시야각의 절반(라디안). 기본 60° 는 120° 시야다
-        float32 _peripheralRange{ 2.0f };   ///< 이 거리 안은 등 뒤도 느낀다
-        float32 _hearingScale{ 1.0f };      ///< 소리 반경에 곱하는 값(귀가 밝을수록 크다)
-        float32 _memoryDuration{ 5.0f };    ///< 감지가 끊긴 뒤 기억하는 시간
+        float32  _sightRange{ 12.0f };
+        float32  _loseSightRange{ 14.0f };                             ///< 이미 보고 있는 대상은 이 거리까지 놓치지 않는다. 경계에서 감지가 깜빡이지 않게 한다
+        float32  _sightHalfAngle{ 1.0472f };                           ///< 시야각의 절반(라디안). 기본 60° 는 120° 시야다
+        float32  _peripheralRange{ 2.0f };                             ///< 이 거리 안은 등 뒤도 느낀다
+        float32  _hearingScale{ 1.0f };                                ///< 소리 반경에 곱하는 값(귀가 밝을수록 크다)
+        Duration _memoryDurationSeconds{ Duration::fromSeconds( 5 ) }; ///< 감지가 끊긴 뒤 기억하는 시간
     };
 } // namespace sw
 
@@ -107,7 +108,7 @@ namespace sw
         void setSettings( const AIPerceptionSettings& settings ) { _settings = settings; }
         /**
          * @brief 한 번 감지합니다. 시각은 보이는 자극만, 청각은 소리 자극만 보고 감지한 것을 기억에 넣습니다.
-         * @details 감지되지 않은 기억은 나이를 더하고, `_memoryDuration` 이 지나면 잊습니다.
+         * @details 감지되지 않은 기억은 나이를 더하고, `_memoryDurationSeconds` 이 지나면 잊습니다.
          * @param pGrid 가림을 볼 격자(절대 자리)입니다. 없으면 가림을 보지 않습니다.
          */
         void sense( const float3& eyePosition, const float3& forward, const vector<AIStimulus>& listCandidate, const NavGrid* pGrid, float32 deltaTime );
