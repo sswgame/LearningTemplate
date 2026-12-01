@@ -236,7 +236,7 @@ namespace sw
         // 끼임 — 바라는 만큼의 1/10 도 못 움직이는 틱이 쌓이면.
         const float32 moved = NavAgentInternal::getFlatDistance( before, _position );
         _stuckTimer         = moved < _settings._maxSpeed * deltaTime * 0.1f ? _stuckTimer + deltaTime : 0.0f;
-        if ( _stuckTimer >= _settings._stuckTime )
+        if ( _stuckTimer >= static_cast<float32>( _settings._stuckSeconds.toSeconds() ) ) // 누적기(`_stuckTimer`)와 같은 float 로 견준다
         {
             _state    = NavAgentState::Stuck;
             _velocity = float3{ 0.0f, 0.0f, 0.0f };

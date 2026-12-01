@@ -113,7 +113,7 @@ namespace sw
             return false;
         }
         _hiddenTime = pTarget->_bVisible == SW_TRUE ? 0.0f : _hiddenTime + deltaTime;
-        if ( _hiddenTime > _settings._lostSightGrace )
+        if ( _hiddenTime > static_cast<float32>( _settings._lostSightGraceSeconds.toSeconds() ) ) // 누적기(`_hiddenTime`)와 같은 float 로 견준다
         {
             release();
             return false;

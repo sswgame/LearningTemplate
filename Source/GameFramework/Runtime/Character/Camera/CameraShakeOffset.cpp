@@ -66,8 +66,9 @@ namespace sw
         if ( duration <= 0.0f || _elapsed >= duration )
             return 0.0f;
         // 남은 비율이 끝에서 정확히 0 을 보장하고, 감쇠 시간이 있으면 처음이 더 세다.
-        const float32 remaining = MathUtil::saturate( 1.0f - _elapsed / duration );
-        const float32 decay     = _def._decayTime > 0.0f ? ::expf( -_elapsed / _def._decayTime ) : 1.0f;
+        const float32 remaining    = MathUtil::saturate( 1.0f - _elapsed / duration );
+        const float32 decaySeconds = static_cast<float32>( _def._decaySeconds.toSeconds() ); // 누적기(`_elapsed`)와 같은 float 로 견준다
+        const float32 decay        = decaySeconds > 0.0f ? ::expf( -_elapsed / decaySeconds ) : 1.0f;
         return remaining * decay;
     }
 
@@ -151,12 +152,16 @@ namespace sw
         const BlendCurveDef smooth{};
         if ( _elapsed < 0.0f || isFinished() )
             return 0.0f;
-        if ( _elapsed < _def._attackTime )
-            return smooth.evaluateWeight( _elapsed / _def._attackTime );
-        const float32 released = _elapsed - _def._attackTime - _def._holdTime;
+        // 누적기(`_elapsed`)와 같은 float 로 견준다.
+        const float32 attack  = static_cast<float32>( _def._attackSeconds.toSeconds() );
+        const float32 hold    = static_cast<float32>( _def._holdSeconds.toSeconds() );
+        const float32 release = static_cast<float32>( _def._releaseSeconds.toSeconds() );
+        if ( _elapsed < attack )
+            return smooth.evaluateWeight( _elapsed / attack );
+        const float32 released = _elapsed - attack - hold;
         if ( released <= 0.0f )
             return 1.0f;
-        return _def._releaseTime > 0.0f ? 1.0f - smooth.evaluateWeight( released / _def._releaseTime ) : 0.0f;
+        return release > 0.0f ? 1.0f - smooth.evaluateWeight( released / release ) : 0.0f;
     }
 
     CameraFieldOfViewKickListener::CameraFieldOfViewKickListener()
@@ -166,8 +171,8 @@ namespace sw
 
     void CameraFieldOfViewKickListener::addKick( const CameraFieldOfViewKickDef& def )
     {
-        const float32 length = def._attackTime + def._holdTime + def._releaseTime;
-        if ( length <= 0.0f || def._amount == 0.0f )
+        const Duration length = def._attackSeconds + def._holdSeconds + def._releaseSeconds;
+        if ( length <= Duration::zero() || def._amount == 0.0f )
             return;
         CameraFieldOfViewKick kick;
         kick._def = def;

@@ -1160,7 +1160,7 @@ namespace sw::editor
         if ( bAnyActive && _bodyStepTimer <= 0.0f )
         {
             postBodyPreview( { PreviewAction::Step, {}, SW_FALSE } );
-            _bodyStepTimer = BodyCustomizationViewModel::kPreviewStepSeconds;
+            _bodyStepTimer = static_cast<float32>( BodyCustomizationViewModel::kPreviewStepSeconds.toSeconds() ); // 남은 시간 누적기라 float 로 둔다
         }
         if ( const EditorTableScope table = EditorWidgets::beginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
         {

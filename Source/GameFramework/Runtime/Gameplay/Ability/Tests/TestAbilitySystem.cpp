@@ -382,8 +382,8 @@ SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
 SW_TEST_CASE( AbilityEffectTest, PeriodicEffectWritesTheBaseEachPeriod )
 {
     Rig  rig;
-    auto pDef     = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
-    pDef->_period = 0.25f;
+    auto pDef            = Rig::makeEffect( EffectDurationPolicy::HasDuration, 1.0f );
+    pDef->_periodSeconds = Duration::fromSeconds( 0.25 );
     Rig::addModifier( *pDef, Rig::kHealth, AttributeModOp::Add, -1.0f );
     (void)rig.apply( pDef );
     SW_EXPECT_EQUAL( 99.0f, rig.base( Rig::kHealth ) ); // 걸리는 순간 한 번
@@ -399,7 +399,7 @@ SW_TEST_CASE( AbilityEffectTest, PeriodicEffectCanWaitForTheFirstPeriod )
 {
     Rig  rig;
     auto pDef                            = Rig::makeEffect( EffectDurationPolicy::Infinite );
-    pDef->_period                        = 1.0f;
+    pDef->_periodSeconds                 = Duration::fromSeconds( 1 );
     pDef->_bExecutePeriodicOnApplication = SW_FALSE;
     Rig::addModifier( *pDef, Rig::kHealth, AttributeModOp::Add, -1.0f );
     (void)rig.apply( pDef );
