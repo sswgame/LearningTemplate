@@ -3,6 +3,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -154,7 +155,7 @@ namespace sw::editor
         , _bFavoritesOnly{ SW_FALSE }
         , _bShowAllMethods{ SW_FALSE }
         , _bShowModifiedOnly{ SW_FALSE }
-        , _countFrame{ -1 }
+        , _countFrame{ constant::invalid_index::kInt32 }
         , _methodRowCount{ 0 }
         , _hiddenMethodCount{ 0 }
         , _favoriteMethodRowCount{ 0 }

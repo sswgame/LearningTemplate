@@ -2,6 +2,8 @@
 
 #include "Editor/Viewport/EditorViewportGizmo.h"
 
+#include "Core/Foundation/Constants.h"
+
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
@@ -74,7 +76,7 @@ namespace sw::editor
         : _listCommand{}
         , _listDragTarget{}
         , _arrGroupMatrix{}
-        , _lastDrawFrame{ -1 }
+        , _lastDrawFrame{ constant::invalid_index::kInt32 }
         , _lastObjectCount{ 0 }
         , _tracker{}
         , _bHovered{ SW_FALSE }

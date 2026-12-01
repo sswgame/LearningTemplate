@@ -4,6 +4,7 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
 
@@ -56,8 +57,8 @@ namespace sw::editor
         : _attribute{}
         , _label{}
         , _targetID{}
-        , _from{ -1 }
-        , _element{ -1 }
+        , _from{ constant::invalid_index::kInt32 }
+        , _element{ constant::invalid_index::kInt32 }
         , _target{}
         , _targetKind{ AbilityEntryKind::Effect }
         , _bRequired{ SW_FALSE }
