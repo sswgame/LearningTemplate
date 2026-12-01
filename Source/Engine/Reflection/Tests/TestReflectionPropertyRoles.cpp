@@ -331,6 +331,13 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BuiltinLayoutGivesComponentCountAndSiz
             case sw::ReflectBuiltinLayout::None:
                 SW_EXPECT_TRUE_MSG( count == 0, typeName.c_str() );
                 break;
+            case sw::ReflectBuiltinLayout::Ticks: // 성분으로 섞지 않는 int64 틱 하나다
+            {
+                const sw::TypeInfo* pType = registry.findType( typeName );
+                SW_REQUIRE_TRUE_MSG( pType != nullptr, typeName.c_str() );
+                SW_EXPECT_TRUE_MSG( count == 0 && pType->_size == sizeof( int64 ), typeName.c_str() );
+                break;
+            }
         }
     }
     SW_EXPECT_EQUAL( static_cast<uint8>( 2 ), sw::ReflectBuiltinInfo::getBuiltinComponentCount( sw::ReflectBuiltinIndex::kint2 ) );

@@ -208,7 +208,9 @@ namespace sw
                     }
                     case LoginOperation::RequestDeletion:
                     {
-                        completion._result = logic.requestDeletion( input._token, nowMs, completion._grant._deletionDueMs );
+                        int64 dueMs                    = 0;
+                        completion._result             = logic.requestDeletion( input._token, nowMs, dueMs );
+                        completion._grant._deletionDue = UnixMilliseconds{ dueMs };
                         break;
                     }
                     case LoginOperation::CancelDeletion:

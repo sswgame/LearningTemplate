@@ -55,9 +55,9 @@ namespace sw
                 audit._subject = audit._actor;
                 StringBuilder<constant::buffer::kMax32> after;
                 after.appendFormat( "method %#", static_cast<uint32>( command._method ) );
-                audit._after  = string( after.view() );
-                audit._memo   = command._request._memo;
-                audit._timeMs = command._nowMs.count();
+                audit._after = string( after.view() );
+                audit._memo  = command._request._memo;
+                audit._time  = command._nowMs;
                 ServiceAuditLog::commitRejection( connection, audit );
                 return finish( outReply, AdminServiceResult::fail( OnlineError::kForbidden ) );
             }
@@ -292,7 +292,7 @@ namespace sw
                 audit._actor              = ServiceAuditLog::makeOperatorActor( command._adminID );
                 audit._subject            = makeSubject( request._accountID );
                 audit._memo               = request._memo;
-                audit._timeMs             = command._nowMs.count();
+                audit._time               = command._nowMs;
                 AdminServiceResult staged = AdminServiceResult::fail( OnlineError::kInvalidRequest );
                 switch ( command._method )
                 {
@@ -620,7 +620,7 @@ namespace sw
         audit._action  = "admin.role";
         audit._subject = AdminStoreLogicInternal::makeSubject( accountID );
         audit._after   = toString( role );
-        audit._timeMs  = nowMs.count();
+        audit._time    = nowMs;
         ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( nowMs.count() ) );
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );
         return committed == ServiceStoreResult::Ok || committed == ServiceStoreResult::Conflict ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable );

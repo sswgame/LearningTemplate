@@ -231,8 +231,8 @@ SW_TEST_CASE( FakeAdminProviderTest, AuditRecordsChangesNewestFirst )
     SW_EXPECT_EQUAL( string( "100" ), listAudit[0]._before );
     SW_EXPECT_EQUAL( string( "105" ), listAudit[0]._after );
     SW_EXPECT_EQUAL( string( "ticket" ), listAudit[0]._memo );
-    SW_EXPECT_EQUAL( kNowMs, listAudit[0]._timeMs );
-    SW_EXPECT_EQUAL( kNowMs + 10, listAudit[1]._timeMs );
+    SW_EXPECT_EQUAL( kNowMs, listAudit[0]._time.count() );
+    SW_EXPECT_EQUAL( kNowMs + 10, listAudit[1]._time.count() );
 
     ReplyRecorder recorder;
     AdminRequest  listAll;

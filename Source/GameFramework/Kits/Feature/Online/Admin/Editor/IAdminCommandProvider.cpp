@@ -281,7 +281,7 @@ namespace sw::editor
         entry._before  = string( before );
         entry._after   = string( after );
         entry._memo    = request._memo;
-        entry._timeMs  = _now.count();
+        entry._time    = _now;
         _listAudit.push_back( std::move( entry ) );
     }
 } // namespace sw::editor

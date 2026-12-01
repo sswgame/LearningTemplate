@@ -54,6 +54,12 @@ namespace sw
         {
             return LayoutScalarType::Int64; // 메모리는 int64 나노초 하나다(`Duration.h` 의 static_assert)
         }
+        else if constexpr ( std::is_class_v<T> )
+        {
+            // 틱 수 하나를 든 값 형식(시각 `TimePoint`)은 그 틱 형식의 칸이다. 메모리가 틱 하나와 같아야 칸 자리를 그대로 읽는다.
+            static_assert( sizeof( T ) == sizeof( typename T::TickCount ) && std::is_trivially_copyable_v<T>, "layout tick field must be one tick count" );
+            return getLayoutScalarType<typename T::TickCount>();
+        }
         else
         {
             static_assert( std::is_integral_v<T> && std::is_same_v<T, bool> == false, "layout scalar field must be an integer, float32 or float64" );

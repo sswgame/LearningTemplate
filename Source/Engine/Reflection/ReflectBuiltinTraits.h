@@ -19,6 +19,7 @@ namespace sw
         Float32, ///< float32 성분 여럿(선언 순서, 빈틈 없음)
         Int32,   ///< int32 성분 여럿(선언 순서, 빈틈 없음)
         Angle,   ///< 라디안 float32 하나(`Radians`)
+        Ticks,   ///< int64 틱 수 하나(시각 `TimePoint`). 산술 형식이 아니라 숫자 갈래는 아니고, 레이아웃 스키마는 int64 정수 칸으로 싣는다
     };
 
     /** @brief 내장 타입의 역할 비트입니다(`ReflectBuiltins.xxx` 의 Roles 칸). 열거자 이름은 칸 철자와 같다(`ReflectBuiltinTraitTable` 이 칸을 식으로 읽는다). */
@@ -52,4 +53,5 @@ namespace sw
 #define SW_BUILTIN_LAYOUT_KIND_f32( ... ) ReflectBuiltinLayout::Float32
 #define SW_BUILTIN_LAYOUT_KIND_i32( ... ) ReflectBuiltinLayout::Int32
 #define SW_BUILTIN_LAYOUT_KIND_angle      ReflectBuiltinLayout::Angle
+#define SW_BUILTIN_LAYOUT_KIND_ticks      ReflectBuiltinLayout::Ticks
 } // namespace sw

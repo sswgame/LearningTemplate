@@ -514,7 +514,7 @@ namespace sw
         subject.appendFormat( "trade.%#", ServiceKeyUtil::makeHex64( tradeID ) );
         audit._subject = string( subject.view() );
         audit._after   = TradeStoreLogicInternal::describeForAudit( closed );
-        audit._timeMs  = nowMs < 0 ? 0 : nowMs;
+        audit._time    = UnixMilliseconds{ nowMs < 0 ? 0 : nowMs };
         ServiceAuditLog::stageEntry( inoutTransaction, audit, tradeID, TradeStoreLogicInternal::kSettleAuditUnique );
         return true;
     }

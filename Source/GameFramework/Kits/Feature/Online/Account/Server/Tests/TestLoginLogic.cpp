@@ -285,7 +285,7 @@ SW_TEST_CASE( LoginLogicTest, ClientBuildIsChecked )
         audit._actor   = "gm.0000000000000001";
         audit._action  = "config.set";
         audit._subject = "config";
-        audit._timeMs  = version;
+        audit._time    = UnixMilliseconds{ static_cast<int64>( version ) };
         config.submitSet( rig._store, key, value, audit );
         rig.poll();
     };

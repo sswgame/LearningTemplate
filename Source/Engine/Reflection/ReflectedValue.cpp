@@ -12,6 +12,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -64,6 +65,9 @@
 #define SW_BUILTIN_LAYOUT_CHECK_f32( ... ) SW_BUILTIN_MEMBERS_CHECK( float32, __VA_ARGS__ )
 #define SW_BUILTIN_LAYOUT_CHECK_i32( ... ) SW_BUILTIN_MEMBERS_CHECK( int32, __VA_ARGS__ )
 #define SW_BUILTIN_LAYOUT_CHECK_angle      static_assert( std::is_same_v<T, Radians> && sizeof( T ) == sizeof( float32 ), "ReflectBuiltins.xxx Layout: angle is Radians (one float32)" );
+#define SW_BUILTIN_LAYOUT_CHECK_ticks                                                                                                                    \
+    static_assert( kIsTimePoint<T> && std::is_same_v<typename T::TickCount, int64> && sizeof( T ) == sizeof( int64 ) && std::is_trivially_copyable_v<T>, \
+                   "ReflectBuiltins.xxx Layout: ticks is a TimePoint (one int64 tick count)" );
 
 // Layout 칸마다 성분 수 — `ReflectBuiltinInfo::getBuiltinComponentCount`.
 #define SW_BUILTIN_LAYOUT_COUNT_none       0
@@ -71,6 +75,7 @@
 #define SW_BUILTIN_LAYOUT_COUNT_f32( ... ) SW_BUILTIN_PP_COUNT( __VA_ARGS__ )
 #define SW_BUILTIN_LAYOUT_COUNT_i32( ... ) SW_BUILTIN_PP_COUNT( __VA_ARGS__ )
 #define SW_BUILTIN_LAYOUT_COUNT_angle      1
+#define SW_BUILTIN_LAYOUT_COUNT_ticks      0
 
 namespace sw
 {
@@ -278,6 +283,21 @@ namespace sw
                     outValue = TaskValue{ Traits::fromFloats( floats ) };
                     return true;
                 }
+                else if constexpr ( kIsTimePoint<T> )
+                {
+                    // 시각은 틱 수 정수로 받는다(글 처리기와 같은 꼴). 소수는 받지 않는다.
+                    int64 count{ 0 };
+                    if ( source._bNumber )
+                    {
+                        if ( source._bInteger == SW_FALSE )
+                            return false;
+                        count = source._intValue;
+                    }
+                    else if ( source._bText == SW_FALSE || StringUtil::parseInt64( StringUtil::trim( source._text ), count ) == false )
+                        return false;
+                    outValue = TaskValue{ T{ count } };
+                    return true;
+                }
                 else
                 {
                     // 행렬 · 핸들은 같은 타입으로만 받는다(같은 타입은 부르는 쪽이 이미 그대로 넘겼다).
@@ -404,6 +424,8 @@ namespace sw
                     formatstring( buf.data(), buf.capacity(), "%#", value.objectID() );
                 else if constexpr ( std::is_same_v<T, Duration> )
                     formatstring( buf.data(), buf.capacity(), "%#ns", value.toNanoseconds() ); // 칸 이름이 없는 글은 단위를 붙인다(SerializeContext 글 처리기와 같은 꼴)
+                else if constexpr ( kIsTimePoint<T> )
+                    formatstring( buf.data(), buf.capacity(), "%#", value.count() ); // 틱 수(SerializeContext 글 처리기와 같은 꼴). 단위는 형식이 든다
                 else if constexpr ( kIsPackedValue<T> )
                 {
                     // 저장된 값을 정확히 나타내는 성분 실수입니다(`PackedValueTraits`). 옥타헤드럴 법선은 방향이 아니라 저장된 좌표 (u, v) 입니다.
@@ -763,11 +785,13 @@ namespace sw
 #undef SW_BUILTIN_LAYOUT_COUNT_f32
 #undef SW_BUILTIN_LAYOUT_COUNT_i32
 #undef SW_BUILTIN_LAYOUT_COUNT_angle
+#undef SW_BUILTIN_LAYOUT_COUNT_ticks
 #undef SW_BUILTIN_LAYOUT_CHECK_none
 #undef SW_BUILTIN_LAYOUT_CHECK_num
 #undef SW_BUILTIN_LAYOUT_CHECK_f32
 #undef SW_BUILTIN_LAYOUT_CHECK_i32
 #undef SW_BUILTIN_LAYOUT_CHECK_angle
+#undef SW_BUILTIN_LAYOUT_CHECK_ticks
 #undef SW_BUILTIN_MEMBERS_CHECK
 #undef SW_BUILTIN_MEMBER_CHECK
 #undef SW_BUILTIN_MEMBER_CHECK_1

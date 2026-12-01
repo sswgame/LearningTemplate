@@ -80,7 +80,7 @@ namespace sw
     /** @brief 끝난 요청 하나입니다. 바인딩이 요청 태그로 응답 대상을 찾습니다. */
     struct LoginCompletion
     {
-        LoginGrant         _grant{};       ///< Login, GuestLogin, PlatformLogin, Resume 의 결과이다. Validate 는 `_revokeReason` 만, RequestDeletion 은 `_deletionDueMs` 만 쓴다
+        LoginGrant         _grant{};       ///< Login, GuestLogin, PlatformLogin, Resume 의 결과이다. Validate 는 `_revokeReason` 만, RequestDeletion 은 `_deletionDue` 만 쓴다
         NetGameTicket      _ticket{};      ///< IssueGameTicket
         AccountIdentity    _identity{};    ///< Validate, Register(계정 id), Link* 의 결과이다
         AccountLinkSummary _linkSummary{}; ///< ListLinks

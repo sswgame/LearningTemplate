@@ -13,6 +13,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -203,6 +204,33 @@ namespace sw
                     return false;
                 *static_cast<Duration*>( pPtr ) = Duration::fromNanoseconds( nanoseconds );
                 return true;
+            }
+
+            /**
+             * @brief 시각 글은 틱 수 정수입니다(`1700000000000`). int64 칸과 같은 글이라 int64 에서 시각 형식으로 옮긴 칸의 JSON · XML 이 그대로 읽힌다.
+             * @details 단위는 형식(`UnixMilliseconds` · `MonotonicNanoseconds`)이 든다 — 칸 이름 접미로 고르는 길이(`readKeyUnitDuration`)는 시간 길이에만 있다.
+             */
+            template <typename T>
+            static string writeTimePointText( const void* pPtr )
+            {
+                return sw::to_string( static_cast<const T*>( pPtr )->count() );
+            }
+
+            template <typename T>
+            [[nodiscard]] static bool readTimePointText( void* pPtr, string_view strView )
+            {
+                int64 count{ 0 };
+                if ( parseScalarValue<int64>( strView, count ) == false )
+                    return false;
+                *static_cast<T*>( pPtr ) = T{ count };
+                return true;
+            }
+
+            template <typename T>
+            static void registerTimePointTextHandler( SerializeContext& context, const ReflectBuiltinIndex builtinIndex )
+            {
+                context.registerTextHandler( ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex ), SW_DELEGATE_FUNCTION( SerializeContext::TextWriteFn, &writeTimePointText<T> ),
+                                             SW_DELEGATE_FUNCTION( SerializeContext::TextReadFn, &readTimePointText<T> ) );
             }
 
             static string writeTagIDText( const void* pPtr )
@@ -709,6 +737,9 @@ namespace sw
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readSlotHandleText ) );
         context.registerTextHandler( hashed_string( "Duration" ), SW_DELEGATE_FUNCTION( TextWriteFn, &Internal::writeDurationText ),
                                      SW_DELEGATE_FUNCTION( TextReadFn, &Internal::readDurationText ) );
+        Internal::registerTimePointTextHandler<UnixMilliseconds>( context, ReflectBuiltinOf<UnixMilliseconds>::kIndex );
+        Internal::registerTimePointTextHandler<MonotonicMilliseconds>( context, ReflectBuiltinOf<MonotonicMilliseconds>::kIndex );
+        Internal::registerTimePointTextHandler<MonotonicNanoseconds>( context, ReflectBuiltinOf<MonotonicNanoseconds>::kIndex );
 
         DataPath::registerSerializeHandler( context );
         AssetRefBase::registerSerializeHandler( context );
