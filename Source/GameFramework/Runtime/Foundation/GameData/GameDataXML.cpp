@@ -12,6 +12,7 @@
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 namespace sw
@@ -20,8 +21,7 @@ namespace sw
     {
         struct GameDataXMLInternal
         {
-            static constexpr const utf8* kArrCurveChild[]        = { "Key" };
-            static constexpr const utf8* kArrCurveKeyAttribute[] = { "time", "value", "interpolation" };
+            static constexpr const utf8* kArrCurveChild[] = { "Key" };
         };
     } // namespace
 } // namespace sw
@@ -46,32 +46,28 @@ namespace sw
         bool bValid = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context );
         for ( XMLNode keyNode = curveNode.findChild( "Key" ); keyNode; keyNode = keyNode.findNextSibling( "Key" ) )
         {
-            bValid = keyNode.reportUnknownAttributes( GameDataXMLInternal::kArrCurveKeyAttribute, context ) && bValid;
-            // 키의 시간과 값은 필수다. 값은 @p minValue 아래면 자르지 않고 오류다.
+            // 키의 칸은 `FloatCurveKey` 의 PROPERTY 다. 이 형식은 보간을 적지 않으면 직선이다(코드 초기값은 Cubic).
             FloatCurveKey key{};
-            const bool    bTime  = XMLReadUtil::readAttribute( keyNode, "time", Requirement::Required, context, key._time );
-            const bool    bValue = keyNode.readAttributeInRange( "value", Requirement::Required, minValue, MathUtil::kMaxFloat, key._value, context );
-            if ( bTime == false || bValue == false )
+            key._interpolation = CurveInterpolation::Linear;
+            if ( XMLFields::readProperties( keyNode, key, context ) == false )
             {
                 bValid = false;
                 continue;
             }
-            key._interpolation                  = CurveInterpolation::Linear;
-            const string_view interpolationText = keyNode.getAttributeText( "interpolation" );
-            if ( interpolationText.empty() == false )
+            // 시간과 값은 필수다. 곡선 키 구조체는 다른 형식(시퀀서 · 인스펙터)에서 기본값을 쓰므로 PROPERTY 를 Required 로 두지 않는다.
+            if ( XMLFields::findFieldAttribute( keyNode, key, key._time ) == nullptr || XMLFields::findFieldAttribute( keyNode, key, key._value ) == nullptr )
             {
-                if ( StringUtil::equals( interpolationText, "linear" ) )
-                    key._interpolation = CurveInterpolation::Linear;
-                else if ( StringUtil::equals( interpolationText, "constant" ) )
-                    key._interpolation = CurveInterpolation::Constant;
-                else if ( StringUtil::equals( interpolationText, "cubic" ) )
-                    key._interpolation = CurveInterpolation::Cubic;
-                else
-                {
-                    context.addError( "GameData.CurveInterpolationUnknown", "<Key> has unknown interpolation '%#'", interpolationText );
-                    bValid = false;
-                    continue;
-                }
+                context.addError( "GameData.CurveKeyIncomplete", "<Key> needs both %# and %#", XMLFields::getFieldAttributeName( key, key._time ).c_str(),
+                                  XMLFields::getFieldAttributeName( key, key._value ).c_str() );
+                bValid = false;
+                continue;
+            }
+            // 값은 @p minValue 아래면 자르지 않고 오류다.
+            if ( key._value < minValue )
+            {
+                context.addError( "GameData.CurveKeyBelowMinimum", "<Key %#=\"%#\"> is below the minimum %#", XMLFields::getFieldAttributeName( key, key._value ).c_str(), key._value, minValue );
+                bValid = false;
+                continue;
             }
             outCurve._listKey.push_back( key );
         }
