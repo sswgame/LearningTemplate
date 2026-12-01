@@ -38,8 +38,6 @@ namespace sw
                 return counts;
             return ( counts / countsPerSecond ) * constant::time::kNanosecondsPerSecond + ( counts % countsPerSecond ) * constant::time::kNanosecondsPerSecond / countsPerSecond;
         }
-        /** @brief 지금 시각(초, 실수)입니다. 초 단위 시한 · 경과를 실수로 다루는 쪽(자동화 벽시계, 네트워크 갱신)이 변환식을 호출부마다 두지 않는다. */
-        static float64 nowSeconds() noexcept { return static_cast<float64>( now().count() ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
         /**
          * @brief @p deadline 까지 이 스레드를 재웁니다(이미 지났으면 바로 돌아온다). 고정 틱 루프의 잠자기입니다. 지금부터 길이만큼 자는 것은 `SystemMonotonicClock::sleep` 이다.
          * @details Windows 는 고해상도 대기 타이머(`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION` — 없으면 `Sleep` 밀리초)로 1 ms 해상도 한계를 피하고,

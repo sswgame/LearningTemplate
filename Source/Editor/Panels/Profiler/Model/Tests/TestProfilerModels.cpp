@@ -611,13 +611,13 @@ SW_TEST_CASE( ProfilerTimelineViewModelTest, CallTreeAddsEveryFrameSinceTheLastD
         timeline.recordEvent( 5, frame * 1000 + 100, frame * 1000 + 200, 0 );
     }
     timeline.recordFrameBegin( 4000 );
-    model.updateCallTree( timeline, 0.0 );
+    model.updateCallTree( timeline, MonotonicNanoseconds{} );
     SW_EXPECT_EQUAL( 3u, model.getCallTree().getFrameCount() );
 
-    model.updateCallTree( timeline, 0.0 ); // 새로 끝난 프레임이 없다
+    model.updateCallTree( timeline, MonotonicNanoseconds{} ); // 새로 끝난 프레임이 없다
     SW_EXPECT_EQUAL( 3u, model.getCallTree().getFrameCount() );
     timeline.recordEvent( 5, 4100, 4200, 0 );
     timeline.recordFrameBegin( 5000 );
-    model.updateCallTree( timeline, 0.0 );
+    model.updateCallTree( timeline, MonotonicNanoseconds{} );
     SW_EXPECT_EQUAL( 4u, model.getCallTree().getFrameCount() );
 }

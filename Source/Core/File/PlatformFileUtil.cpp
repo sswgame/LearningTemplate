@@ -136,9 +136,9 @@ namespace sw
                 const size_t           slash           = path.rfind( '/' );
                 const string           baseName        = slash != string::npos ? path.substr( slash + 1 ) : path;
                 utf8                   arrDate[32]{};
-                const time_t           nowSeconds = ::time( nullptr );
+                const time_t           deletionTime = ::time( nullptr );
                 tm                     localTime{};
-                (void)::localtime_r( &nowSeconds, &localTime );
+                (void)::localtime_r( &deletionTime, &localTime );
                 (void)::strftime( arrDate, sizeof( arrDate ), "%Y-%m-%dT%H:%M:%S", &localTime );
 
                 for ( int32 attempt = 0; attempt < kMaxNameAttempt; ++attempt )

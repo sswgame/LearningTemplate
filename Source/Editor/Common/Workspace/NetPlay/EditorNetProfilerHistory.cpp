@@ -90,17 +90,16 @@ namespace sw::editor
         return static_cast<float32>( static_cast<float64>( current - previous ) / elapsedSeconds );
     }
 
-    EditorNetProfilerSample EditorNetProfilerSample::makeSample( const NetStatsReport* pPrevious, float64 previousTimeSeconds, const NetStatsReport& report, float64 timeSeconds )
+    EditorNetProfilerSample EditorNetProfilerSample::makeSample( const NetStatsReport* pPrevious, Duration elapsed, const NetStatsReport& report )
     {
         EditorNetProfilerSample sample;
-        sample._timeSeconds                                                = timeSeconds;
         sample._arrValue[EditorNetProfilerChannel::SentBytesPerSecond]     = report._sentBytesPerSecond;
         sample._arrValue[EditorNetProfilerChannel::ReceivedBytesPerSecond] = report._receivedBytesPerSecond;
         sample._arrValue[EditorNetProfilerChannel::RttMilliseconds]        = report._rttMilliseconds;
         sample._arrValue[EditorNetProfilerChannel::LossPercent]            = report._lossPercent;
         if ( pPrevious == nullptr )
             return sample;
-        const float64 elapsedSeconds = timeSeconds - previousTimeSeconds;
+        const float64 elapsedSeconds = elapsed.toSeconds();
         sample._arrValue[EditorNetProfilerChannel::SentPacketsPerSecond] =
             computeRate( pPrevious->_sentPacketCount, report._sentPacketCount, elapsedSeconds );
         sample._arrValue[EditorNetProfilerChannel::ReceivedPacketsPerSecond] =
@@ -170,13 +169,13 @@ namespace sw::editor
 {
     EditorNetProfilerHistory::EditorNetProfilerHistory()
         : _listTrack{}
-        , _lastQuerySeconds{ 0.0 }
+        , _lastQuery{}
         , _sessionPort{ 0 }
         , _bQueried{ SW_FALSE }
     {
     }
 
-    void EditorNetProfilerHistory::update( EditorNetPlaySessionSubsystem& session, float64 nowSeconds )
+    void EditorNetProfilerHistory::update( EditorNetPlaySessionSubsystem& session, MonotonicNanoseconds now )
     {
         if ( session.isRunning() == false )
             return;
@@ -195,42 +194,43 @@ namespace sw::editor
             if ( status._statsReportCount != track._seenReportCount )
             {
                 track._seenReportCount = status._statsReportCount;
-                ingest( processIndex, status._statsReport, nowSeconds );
+                ingest( processIndex, status._statsReport, now );
             }
         }
-        const bool bQueryDue = _bQueried == false || EditorNetProfilerSample::kQueryInterval <= Duration::fromSeconds( nowSeconds - _lastQuerySeconds );
+        const bool bQueryDue = _bQueried == false || EditorNetProfilerSample::kQueryInterval <= now - _lastQuery;
         if ( bQueryDue == false )
             return;
-        _bQueried         = SW_TRUE;
-        _lastQuerySeconds = nowSeconds;
+        _bQueried  = SW_TRUE;
+        _lastQuery = now;
         for ( int32 processIndex = 0; processIndex < processCount; ++processIndex )
         {
             (void)session.sendProcessCommand( processIndex, EditorNetProfilerSample::kStatsCommand ); // 끝난 프로세스는 false — 그 칸은 더 늘지 않는다
         }
     }
 
-    void EditorNetProfilerHistory::ingest( int32 processIndex, const NetStatsReport& report, float64 timeSeconds )
+    void EditorNetProfilerHistory::ingest( int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time )
     {
         if ( processIndex < 0 )
             return;
         if ( _listTrack.size() <= static_cast<size_t>( processIndex ) )
             _listTrack.resize( static_cast<size_t>( processIndex ) + 1 );
-        EditorNetProfilerTrack& track = _listTrack[static_cast<size_t>( processIndex )];
-        EditorNetProfilerSample::computeReplicaRates( track._lastReport._listReplicaEntry, report._listReplicaEntry, timeSeconds - track._lastTimeSeconds, track._listReplicaRate );
+        EditorNetProfilerTrack& track   = _listTrack[static_cast<size_t>( processIndex )];
+        const Duration          elapsed = time - track._lastTime;
+        EditorNetProfilerSample::computeReplicaRates( track._lastReport._listReplicaEntry, report._listReplicaEntry, elapsed.toSeconds(), track._listReplicaRate );
         if ( track._bHasReport == false )
             track._listReplicaRate.clear();
-        track._series.push( EditorNetProfilerSample::makeSample( track._bHasReport ? &track._lastReport : nullptr, track._lastTimeSeconds, report, timeSeconds ) );
-        track._lastReport      = report;
-        track._lastTimeSeconds = timeSeconds;
-        track._bHasReport      = true;
+        track._series.push( EditorNetProfilerSample::makeSample( track._bHasReport ? &track._lastReport : nullptr, elapsed, report ) );
+        track._lastReport = report;
+        track._lastTime   = time;
+        track._bHasReport = true;
     }
 
     void EditorNetProfilerHistory::clear()
     {
         _listTrack.clear();
-        _lastQuerySeconds = 0.0;
-        _sessionPort      = 0;
-        _bQueried         = SW_FALSE;
+        _lastQuery   = MonotonicNanoseconds{};
+        _sessionPort = 0;
+        _bQueried    = SW_FALSE;
     }
 
     const EditorNetProfilerTrack* EditorNetProfilerHistory::findTrack( int32 processIndex ) const

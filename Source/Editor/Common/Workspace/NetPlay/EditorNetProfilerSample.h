@@ -45,7 +45,6 @@ namespace sw::editor
     /** @brief 시계열의 표본 하나입니다. */
     struct EditorNetProfilerSample
     {
-        float64                                      _timeSeconds{ 0.0 }; ///< 보고를 받은 시각(단조 시계, 초)
         EnumArray<EditorNetProfilerChannel, float32> _arrValue{};
 
         // 시계열과 비중의 계산입니다. 탭과 테스트가 같이 씁니다.
@@ -60,10 +59,10 @@ namespace sw::editor
          */
         static float32 computeRate( uint64 previous, uint64 current, float64 elapsedSeconds );
         /**
-         * @brief 보고 하나를 표본으로 바꿉니다. 초당 값은 @p pPrevious 와의 차를 시간으로 나눈 값이고, 앞 보고가 없거나 시간이 흐르지 않았거나
+         * @brief 보고 하나를 표본으로 바꿉니다. 초당 값은 @p pPrevious 와의 차를 @p elapsed 로 나눈 값이고, 앞 보고가 없거나 시간이 흐르지 않았거나
          *        누적 값이 줄었으면(다시 연결해 연결 통계가 새로 시작) 0 입니다.
          */
-        static EditorNetProfilerSample makeSample( const NetStatsReport* pPrevious, float64 previousTimeSeconds, const NetStatsReport& report, float64 timeSeconds );
+        static EditorNetProfilerSample makeSample( const NetStatsReport* pPrevious, Duration elapsed, const NetStatsReport& report );
         /** @brief 여러 보고의 종류별 집계를 종류마다 합치고 바이트 비율을 계산해, 바이트가 큰 순서로 @p outListShare 에 다시 씁니다. */
         static void computeKindShares( const vector<NetStatsKindEntry>& listEntry, vector<EditorNetKindShare>& outListShare );
         /**

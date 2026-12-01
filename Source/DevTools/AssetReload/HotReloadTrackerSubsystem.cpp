@@ -3,6 +3,7 @@
 #include "DevTools/AssetReload/HotReloadTrackerSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -232,10 +233,10 @@ namespace sw
         return false;
     }
 
-    void HotReloadTrackerSubsystem::recordElapsed( HotReloadKind source, float64 elapsedMs )
+    void HotReloadTrackerSubsystem::recordElapsed( HotReloadKind source, Duration elapsed )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _arrLastElapsedMs[HotReloadTrackerSubsystemInternal::toIndex( source )] = elapsedMs;
+        _arrLastElapsedMs[HotReloadTrackerSubsystemInternal::toIndex( source )] = elapsed.toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond );
     }
 
     void HotReloadTrackerSubsystem::recordModulePhases( const ModuleReloadPhases& phases )

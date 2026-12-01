@@ -854,9 +854,9 @@ namespace sw::editor
     {
         const string_view  relativePath = assetID.view();
         const utf8*        pReason      = "";
-        const float64      startSeconds = MonotonicClock::nowSeconds();
-        const ReloadResult result       = reloadCacheEntries( route, assetID, pReason );
-        const float64      elapsedMs    = ( MonotonicClock::nowSeconds() - startSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond );
+        const Stopwatch    stopwatch;
+        const ReloadResult result  = reloadCacheEntries( route, assetID, pReason );
+        const Duration     elapsed = stopwatch.getElapsed();
         if ( result == ReloadResult::Reloaded )
         {
             Scene*             pScene   = getActiveScene();
@@ -883,7 +883,7 @@ namespace sw::editor
         {
             pTracker->record( HotReloadKind::Asset, relativePath, result, pReason );
             if ( result != ReloadResult::NotTracked )
-                pTracker->recordElapsed( HotReloadKind::Asset, elapsedMs ); // 캐시 다시 읽기만 — 사용자 알림(onPropertyChanged)은 뺀다
+                pTracker->recordElapsed( HotReloadKind::Asset, elapsed ); // 캐시 다시 읽기만 — 사용자 알림(onPropertyChanged)은 뺀다
         }
         return result;
     }

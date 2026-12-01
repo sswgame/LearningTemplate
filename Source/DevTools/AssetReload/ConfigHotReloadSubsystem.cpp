@@ -84,13 +84,13 @@ namespace sw
                 continue;
             const string fullPath = changeEvent.makePath().str();
             // 모르는 파일은 NotTracked 로 지나간다. 깨진 파일은 읽는 쪽이 키 이름과 오류를 남겼다 — 이전 값으로 돈다는 것만 덧붙인다.
-            const float64      startSeconds = MonotonicClock::nowSeconds();
-            const ReloadResult result       = reloadChangedFile( fullPath );
+            const Stopwatch    stopwatch;
+            const ReloadResult result = reloadChangedFile( fullPath );
             if ( HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>() )
             {
                 pTracker->record( HotReloadKind::Config, fullPath, result, "the file did not parse - see the log for the key" );
                 if ( result != ReloadResult::NotTracked )
-                    pTracker->recordElapsed( HotReloadKind::Config, ( MonotonicClock::nowSeconds() - startSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+                    pTracker->recordElapsed( HotReloadKind::Config, stopwatch.getElapsed() );
             }
             if ( result == ReloadResult::Failed )
                 SW_LOG_WARNING_ID( "ConfigReload.ConfigReloadKeptPrevious", "Config reload kept the previous values - fix and save %# again", fullPath.c_str() );

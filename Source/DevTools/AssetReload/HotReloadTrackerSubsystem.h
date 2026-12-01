@@ -23,6 +23,7 @@ namespace sw
 {
     /** @brief 결과를 적은 리로드 길입니다. 정의(열거자 · 이름)는 `HotReloadKind.h` — 열거자를 쓰는 단위만 그것을 넣는다. */
     enum class HotReloadKind : uint8;
+    class Duration;
     /** @brief 리로드 길 수입니다(`HotReloadKind` 의 칸 수 — 길마다 세는 배열의 크기). */
     constexpr uint32 kHotReloadKindCount = 4;
 
@@ -123,7 +124,7 @@ namespace sw
         [[nodiscard]] bool isStale( HotReloadKind source, string_view path ) const;
 
         /** @brief 리로드 한 번(설정 파일 하나 · 에셋 하나 · 셰이더 묶음 하나 · 모듈 연쇄 하나)에 걸린 시간을 적습니다. 감시 값 `Reload.LastMs.<길>` 이 읽는다. */
-        void recordElapsed( HotReloadKind source, float64 elapsedMs );
+        void recordElapsed( HotReloadKind source, Duration elapsed );
         /** @brief 그 길에서 적은 결과 수입니다(Reloaded · Failed — 밀어낸 경로도 센다). */
         [[nodiscard]] uint32 getAttemptCount( HotReloadKind source ) const;
         /** @brief 모든 길의 실패 수입니다(밀어낸 경로도 센다). */

@@ -109,8 +109,8 @@ namespace sw
             _listPendingReload.clear();
         }
 
-        const float64                    startSeconds = MonotonicClock::nowSeconds();
-        ShaderCacheSubsystem&            shaderCache  = engine::getSubsystem<ShaderCacheSubsystem>();
+        const Stopwatch                  stopwatch;
+        ShaderCacheSubsystem&            shaderCache = engine::getSubsystem<ShaderCacheSubsystem>();
         vector<string>                   listChangedPath;
         uint32                           changed  = 0;
         uint32                           failed   = 0;
@@ -187,7 +187,7 @@ namespace sw
         if ( pTracker != nullptr )
         {
             pTracker->recordBatch( HotReloadKind::Shader, listReloadResult );
-            pTracker->recordElapsed( HotReloadKind::Shader, ( MonotonicClock::nowSeconds() - startSeconds ) * static_cast<float64>( constant::time::kMillisecondsPerSecond ) );
+            pTracker->recordElapsed( HotReloadKind::Shader, stopwatch.getElapsed() );
         }
         {
             UniqueLock<shared_mutex> lock{ _mutex };

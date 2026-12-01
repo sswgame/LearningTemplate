@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "DevTools/Profiling/Tracy/TracyProfilerBackend.h"
 #include "DevTools/RenderDoc/RenderDocCapture.h"
@@ -976,7 +977,7 @@ namespace sw::editor
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Freeze" ), "Freeze##callTree" ), &bFrozen } ) )
             _timeline.setCallTreeFrozen( bFrozen );
 
-        _timeline.updateCallTree( timeline, ImGui::GetTime() );
+        _timeline.updateCallTree( timeline, MonotonicClock::now() );
         const ProfilerCallTreeWindow& callTree = _timeline.getCallTree();
         if ( callTree.getRoots().empty() )
         {
