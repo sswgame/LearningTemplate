@@ -1,0 +1,38 @@
+/**
+ * @file PropertyDrawerSelfTests.cpp
+ * @brief 인스펙터 프로퍼티 그리기 확장 등록(`SW_EDITOR_PROPERTY_DRAWER`)의 에디터 자체 테스트입니다.
+ */
+#include "pch.h"
+
+#include "Editor/Common/EditorSelfTestCase.h"
+#include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
+#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
+#include "Editor/Common/Workspace/EditorSubsystems.h"
+
+namespace sw::editor
+{
+    namespace
+    {
+        struct PropertyDrawerSelfTestsInternal
+        {
+            /** @brief 그리기 확장 등록 항목의 예제입니다. 테스트 전용 타입 이름에 연결되며 그 타입의 프로퍼티는 없습니다. */
+            class SelfTestPropertyDrawer final : public IPropertyDrawer
+            {
+            public:
+                bool draw( const PropertyValueRow& /*row*/, PropertyGridViewModel& /*model*/ ) override { return true; }
+            };
+
+            /** @brief 그리기 확장 등록 항목이 프로퍼티 매니저에 등록되고 내장 위젯은 그대로 남습니다. */
+            static test::TestStep runPropertyDrawerRegistered( test::TestStepContext& context )
+            {
+                editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
+                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "SelfTestDrawerProbe" ) != nullptr, "the registered property drawer is not in the manager" );
+                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "float32" ) != nullptr, "the built-in float32 widget is gone" );
+                return test::TestStep::Done;
+            }
+        };
+    } // namespace
+
+    SW_EDITOR_PROPERTY_DRAWER( SelfTestDrawerProbe, "SelfTestDrawerProbe", PropertyDrawerSelfTestsInternal::SelfTestPropertyDrawer );
+    SW_EDITOR_SELF_TEST( inspector, propertyDrawerRegistered, &PropertyDrawerSelfTestsInternal::runPropertyDrawerRegistered )
+} // namespace sw::editor

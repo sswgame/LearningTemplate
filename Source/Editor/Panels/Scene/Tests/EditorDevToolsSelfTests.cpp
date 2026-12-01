@@ -1,6 +1,6 @@
 /**
  * @file EditorDevToolsSelfTests.cpp
- * @brief 개발 편의 기능이 씬 뷰, 게임 뷰, 상단 툴바에 실제로 그려지는지 확인하는 에디터 자체 테스트입니다. 디버그 드로우, 기즈모, 디버그 오버레이, 자동 플레이가 대상입니다.
+ * @brief 개발 편의 기능이 씬 뷰 · 게임 뷰에 실제로 그려지는지 확인하는 에디터 자체 테스트입니다. 디버그 드로우, 기즈모, 디버그 오버레이, 태그 선택, 이름 붙인 레이아웃이 대상입니다.
  */
 #include "pch.h"
 
@@ -12,20 +12,15 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "DevTools/Console/DevConsole.h"
 #include "DevTools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/EditorSelfTestCase.h"
-#include "Editor/Common/GUI/EditorPlayToolbar.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/Model/EditorPanelTitles.h"
+#include "Editor/Common/GUI/Tests/EditorSelfTestProbe.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
-#include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Layout/EditorLayoutStore.h"
@@ -34,7 +29,6 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/View/EditorCamera.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
-#include "Editor/Panels/OutputLog/OutputLogPanel.h"
 #include "Editor/Panels/Scene/GameViewPanel.h"
 #include "Editor/Panels/Scene/HierarchyPanel.h"
 #include "Editor/Panels/Scene/HistoryPanel.h"
@@ -42,16 +36,12 @@
 #include "Editor/Viewport/Model/EditorGridLevel.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
-#include "Engine/Config/GameTimeScaleSubsystem.h"
-#include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/UI/UISubsystem.h"
-
-#include "EngineDev/Config/GameAutoplay.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>
@@ -63,29 +53,8 @@ namespace sw::editor
     {
         struct EditorSelfTestDevToolsInternal
         {
-            /** @brief 그리기 확장 등록 항목의 예제입니다. 테스트 전용 타입 이름에 연결되며 그 타입의 프로퍼티는 없습니다. */
-            class SelfTestPropertyDrawer final : public IPropertyDrawer
-            {
-            public:
-                bool draw( const PropertyValueRow& /*row*/, PropertyGridViewModel& /*model*/ ) override { return true; }
-            };
-
-            /** @brief 그리기 확장 등록 항목이 프로퍼티 매니저에 등록되고 내장 위젯은 그대로 남습니다. */
-            static test::TestStep runPropertyDrawerRegistered( test::TestStepContext& context )
-            {
-                editor::getSubsystem<PropertyDrawerSubsystem>().syncWithRegistry();
-                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "SelfTestDrawerProbe" ) != nullptr, "the registered property drawer is not in the manager" );
-                context.expect( editor::getSubsystem<PropertyDrawerSubsystem>().find( "float32" ) != nullptr, "the built-in float32 widget is gone" );
-                return test::TestStep::Done;
-            }
-
-            /** @brief 등록 항목 커맨드(`selftest.ping`)의 동작입니다. 로그 한 줄을 남기며, 시나리오 `commandpalette` 가 이 로그를 확인합니다. */
-            static void runPingCommand() { SW_LOG_INFO_ID( "SelfTest.RegistrationRan", "Self-test registration command ran" ); }
-
             static constexpr const utf8* kSceneViewPanelID = SceneViewPanel::kPanelID;
             static constexpr const utf8* kGameViewPanelID  = GameViewPanel::kPanelID;
-            static constexpr uint32      kMaxWaitFrame     = 60;
-            static constexpr const utf8* kProbeTag         = "SelfTestDevTools";
 
             /**
              * @brief 패널을 열고 그 탭을 앞으로 가져온 뒤 그 패널을 반환합니다. 없으면 실패로 기록하고 nullptr 을 반환합니다.
@@ -141,103 +110,9 @@ namespace sw::editor
 
                 const EditorDebugDrawStats& stats  = pPanel->getViewportClient().getVisualizerStats()._debugDraw;
                 const bool                  bDrawn = stats._segmentCount >= 12 && stats._textCount >= 1;
-                if ( bDrawn == false && stepIndex < kMaxWaitFrame )
+                if ( bDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
                     return test::TestStep::Continue;
                 (void)context.expect( bDrawn, "the debug_draw visualizer never drew the queued box, arrow and text" );
-                return test::TestStep::Done;
-            }
-
-            // ------------------------------------------------------------------------------
-            // console.tagFilter: 숨긴 태그의 로그 행은 Output Log 에 나오지 않고, 다시 켜면 나온다
-            // ------------------------------------------------------------------------------
-            static test::TestStep runConsoleTagFilter( test::TestStepContext& context )
-            {
-                constexpr const utf8* kProbeMessage = "console tag filter probe";
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<OutputLogPanel>( true );
-                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<OutputLogPanel>();
-                if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
-                    return test::TestStep::Done;
-
-                const uint32 stepIndex = context.getStepIndex();
-                if ( stepIndex == 0 )
-                {
-                    // 스냅숏은 패널을 그릴 때 채운다 — 케이스 순서가 섞이면 앞 케이스가 같은 도크의 다른 탭을 앞에 둘 수 있어 이 패널을 앞으로 띄운다.
-                    ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pConsole->getPanelTitle() ).c_str() );
-                    pConsole->getTagFilter().setTagVisible( kProbeTag, false );
-                    SW_LOG_INFO_ID( "SelfTestDevTools.Probe", "%#", kProbeMessage );
-                    return test::TestStep::Continue;
-                }
-                // 로거는 비동기이므로 행이 패널에 도착할 때까지 기다린다.
-                if ( pConsole->isMessageInSnapshot( kProbeMessage ) == false && stepIndex < kMaxWaitFrame )
-                    return test::TestStep::Continue;
-                if ( pConsole->getTagFilter().isTagVisible( kProbeTag ) == false )
-                {
-                    (void)context.expect( pConsole->isMessageInSnapshot( kProbeMessage ), "the probe log line never reached the console" );
-                    (void)context.expect( pConsole->isMessageVisible( kProbeMessage ) == false, "a hidden tag's line is still listed" );
-                    pConsole->getTagFilter().setTagVisible( kProbeTag, true );
-                    return test::TestStep::Continue;
-                }
-                (void)context.expect( pConsole->isMessageVisible( kProbeMessage ), "showing the tag again did not bring its line back" );
-                return test::TestStep::Done;
-            }
-
-            // ------------------------------------------------------------------------------
-            // toolbar.autoplayButton: 게임이 자동 플레이를 등록하면 상단 툴바에 버튼이 생기고, 스위치가 그 게임의 값을 켠다
-            // ------------------------------------------------------------------------------
-            struct AutoplayTestState
-            {
-                static test::TestStep runAutoplayButton( test::TestStepContext& context )
-                {
-                    AutoplayTestState& probe     = context.getTestState<AutoplayTestState>();
-                    const uint32       stepIndex = context.getStepIndex();
-                    if ( stepIndex == 0 )
-                    {
-                        probe._registration._pValue = &probe._value;
-                        probe._pRegistrar           = make_unique<GameAutoplayRegistrar>( &probe._registration );
-                        return test::TestStep::Continue;
-                    }
-                    const bool bDrawn = EditorPlayToolbar::wasAutoplayButtonOffered();
-                    if ( bDrawn == false && stepIndex < kMaxWaitFrame )
-                        return test::TestStep::Continue;
-                    (void)context.expect( bDrawn, "the editor toolbar never offered the autoplay button for a registered game" );
-                    (void)context.expect( GameAutoplay::setOn( true ) && probe._value == 1, "the autoplay switch did not turn the game's variable on" );
-                    probe._pRegistrar.reset();
-                    probe._value = 0;
-                    return test::TestStep::Done;
-                }
-
-            private:
-                int32                             _value{ 0 };
-                GameAutoplayRegistration          _registration{ "SelfTestGame", "AI plays the self test", "gv_selfTestAutoPlay", nullptr };
-                unique_ptr<GameAutoplayRegistrar> _pRegistrar;
-            };
-
-            // ------------------------------------------------------------------------------
-            // console.devCommands: Output Log 의 입력란 콘솔이 개발 명령을 실행하고, 에디터가 등록한 명령이 레지스트리에 있으며, 응답이 로그에 보인다
-            // ------------------------------------------------------------------------------
-            static test::TestStep runConsoleDevCommands( test::TestStepContext& context )
-            {
-                (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().setPanelOpen<OutputLogPanel>( true );
-                OutputLogPanel* pConsole = editor::getSubsystem<EditorPanelRegistrySubsystem>().findPanel<OutputLogPanel>();
-                if ( context.expect( pConsole != nullptr, "no console panel" ) == false )
-                    return test::TestStep::Done;
-
-                const uint32 stepIndex = context.getStepIndex();
-                if ( stepIndex == 0 )
-                {
-                    ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pConsole->getPanelTitle() ).c_str() ); // 스냅숏은 패널을 그릴 때 채운다
-                    (void)context.expect( editor::getSubsystem<DevCommandRegistrySubsystem>().findCommand( "select.tag" ) != nullptr, "the editor module did not register its dev commands" );
-                    (void)context.expect( pConsole->getDevConsole().submit( "timescale 0.75" ) == DevConsoleResult::Ok, "timescale failed in the editor console" );
-                    // 정한 배율을 본다 — 멈춘 편집기는 첫 Play 까지 로딩 화면의 정지 요청이 남아 실효 배율(`get`)이 0 이다.
-                    (void)context.expect( editor::getSubsystem<GameTimeScaleSubsystem>().getSetting() == 0.75f, "the console command did not change the time scale" );
-                    editor::getSubsystem<GameTimeScaleSubsystem>().set( 1.0f );
-                    return test::TestStep::Continue;
-                }
-                const bool bPaused = editor::getSubsystem<GameTimeScaleSubsystem>().isPaused(); // 멈춘 편집기에서는 바뀌지 않는다
-                const bool bShown  = pConsole->isMessageInSnapshot( bPaused ? "> timescale 0.75 : time scale = 0.75 (paused)" : "> timescale 0.75 : time scale = 0.75" );
-                if ( bShown == false && stepIndex < kMaxWaitFrame )
-                    return test::TestStep::Continue;
-                (void)context.expect( bShown, "the console reply never reached the Output Log" );
                 return test::TestStep::Done;
             }
 
@@ -453,15 +328,6 @@ namespace sw::editor
                 return pObj->getObjectID();
             }
 
-            /** @brief 테스트 오브젝트를 지우고 선택을 비웁니다. */
-            static void destroyProbe( GameObjectManager* pManager, uint64 objectID )
-            {
-                editor::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
-                GameObject* pObj = pManager != nullptr ? pManager->findGameObjectByID( objectID ) : nullptr;
-                if ( pObj != nullptr )
-                    pManager->destroyGameObject( pObj );
-            }
-
             /** @brief 격자 · 기즈모 · 게임 뷰 오버레이 테스트가 만든 선택 오브젝트입니다. */
             struct OverlayTestState
             {
@@ -488,12 +354,12 @@ namespace sw::editor
                     const bool                  bGrid     = grid._frame == frame;
                     const bool                  bGizmo    = client.getLastGizmoFrame() == frame && client.getLastGizmoObjectCount() >= 1;
                     const bool                  bSceneRan = editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Scene );
-                    if ( ( bGrid == false || bGizmo == false || bSceneRan == false ) && stepIndex < kMaxWaitFrame )
+                    if ( ( bGrid == false || bGizmo == false || bSceneRan == false ) && stepIndex < EditorSelfTestProbe::kMaxWaitFrame )
                         return test::TestStep::Continue;
                     (void)context.expect( bSceneRan, "the scene view was not drawn while its tab was in front" );
                     (void)context.expect( bGrid, "the scene view did not draw the grid" );
                     (void)context.expect( bGizmo, "the scene view did not draw the gizmo of the selection" );
-                    destroyProbe( pManager, probe._objectID );
+                    EditorSelfTestProbe::destroyProbeObject( probe._objectID );
                     return test::TestStep::Done;
                 }
                 static test::TestStep runGameViewHidesEditorOverlays( test::TestStepContext& context )
@@ -517,7 +383,7 @@ namespace sw::editor
                     const EditorViewTargetState& view        = editor::getSubsystem<EditorRenderViewSubsystem>().getUITargetState( EditorViewKind::Game );
                     int32                        vertexCount = 0;
                     const bool                   bImage      = view._pTextureID != nullptr && countVerticesAfterGameImage( reinterpret_cast<ImTextureID>( view._pTextureID ), vertexCount );
-                    if ( bImage == false && stepIndex < kMaxWaitFrame ) // 이미지가 이 프레임에 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
+                    if ( bImage == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame ) // 이미지가 이 프레임에 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                         return test::TestStep::Continue;
                     (void)context.expect( bImage, "the game view image was not drawn while its tab was in front" );
                     (void)context.expect( editor::getSubsystem<EditorRenderViewSubsystem>().wasViewDrawn( EditorViewKind::Game ), "the game view did not mark itself drawn" );
@@ -533,7 +399,7 @@ namespace sw::editor
                         what += " indices)";
                         (void)context.expect( vertexCount == 0, what.c_str() );
                     }
-                    destroyProbe( pManager, probe._objectID );
+                    EditorSelfTestProbe::destroyProbeObject( probe._objectID );
                     // 다음 테스트가 기본 탭(씬 뷰)에서 시작하게 되돌린다.
                     ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( SceneViewPanel::kPanelTitle ).c_str() );
                     return test::TestStep::Done;
@@ -585,7 +451,7 @@ namespace sw::editor
                 const uint32              stepIndex = context.getStepIndex();
                 const EditorUIFrameOutput frame     = editor::getSubsystem<EditorRenderViewSubsystem>().getPublishedUIFrame();
                 const bool                bDrawn    = frame.wasViewDrawn( EditorViewKind::Game );
-                if ( bDrawn == false && stepIndex < kMaxWaitFrame ) // 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
+                if ( bDrawn == false && stepIndex < EditorSelfTestProbe::kMaxWaitFrame ) // 그려졌다는 것이 조건이다(프레임 수를 어림하지 않는다)
                     return test::TestStep::Continue;
                 (void)context.expect( bDrawn, "the game view was not drawn while its tab was in front" );
 
@@ -611,15 +477,8 @@ namespace sw::editor
     } // namespace
 
     SW_EDITOR_SELF_TEST( sceneView, debugDraw, &EditorSelfTestDevToolsInternal::runDebugDrawReachesTheSceneView )
-    SW_EDITOR_SELF_TEST( toolbar, autoplayButton, &EditorSelfTestDevToolsInternal::AutoplayTestState::runAutoplayButton )
-    SW_EDITOR_SELF_TEST( console, tagFilter, &EditorSelfTestDevToolsInternal::runConsoleTagFilter )
-    SW_EDITOR_SELF_TEST( console, devCommands, &EditorSelfTestDevToolsInternal::runConsoleDevCommands )
     SW_EDITOR_SELF_TEST( hierarchy, selectAllWith, &EditorSelfTestDevToolsInternal::runSelectAllWithTag )
     SW_EDITOR_SELF_TEST( layout, namedRoundTrip, &EditorSelfTestDevToolsInternal::runNamedLayoutRoundTrip )
-    SW_EDITOR_PROPERTY_DRAWER( SelfTestDrawerProbe, "SelfTestDrawerProbe", EditorSelfTestDevToolsInternal::SelfTestPropertyDrawer );
-    SW_EDITOR_SELF_TEST( inspector, propertyDrawerRegistered, &EditorSelfTestDevToolsInternal::runPropertyDrawerRegistered )
-    // 등록 항목 커맨드의 예제다. 테이블이 아닌 파일에서 한 줄로 추가한 커맨드가 팔레트에 나온다. 메뉴 경로가 없으면 팔레트와 단축키만 쓴다.
-    SW_EDITOR_COMMAND( SelfTestPing, "selftest.ping", &EditorSelfTestDevToolsInternal::runPingCommand, nullptr, NoScene, nullptr );
     SW_EDITOR_SELF_TEST( sceneView, gizmoMovesTheSelection, &EditorSelfTestDevToolsInternal::GizmoTestState::runGizmoMovesTheSelection )
     SW_EDITOR_SELF_TEST( sceneView, gridAndGizmoDraw, &EditorSelfTestDevToolsInternal::OverlayTestState::runGridAndGizmoDraw )
     SW_EDITOR_SELF_TEST( gameView, hidesEditorOverlays, &EditorSelfTestDevToolsInternal::OverlayTestState::runGameViewHidesEditorOverlays )

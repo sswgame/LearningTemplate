@@ -2,8 +2,12 @@
 
 #include "Editor/Common/GUI/Tests/EditorSelfTestProbe.h"
 
+#include "Core/Container/string.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
 #include "Core/TestFramework/TestStepContext.h"
 
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
@@ -77,5 +81,37 @@ namespace sw::editor
             }
         }
         return false;
+    }
+
+    EditorSelfTestProbe::PressStep EditorSelfTestProbe::pressOnMark( test::TestStepContext& context, const utf8* pKey, uint32& inoutHoverSteps )
+    {
+        string              coverName;
+        const EditorMarkHit hit = EditorAutomationInput::hoverMark( pKey, float2{ 0.5f, 0.5f }, coverName );
+        if ( hit == EditorMarkHit::Pending && inoutHoverSteps < kMaxHoverSteps )
+        {
+            ++inoutHoverSteps;
+            return PressStep::Hovering;
+        }
+        if ( hit != EditorMarkHit::Reachable )
+        {
+            EditorAutomationInput::moveMouseAway();
+            fixed_string<constant::buffer::kMax256> what;
+            if ( hit == EditorMarkHit::Missing )
+                formatstring( what.data(), what.capacity(), "could not press '%#': it left no mark", pKey );
+            else if ( hit == EditorMarkHit::Covered )
+                formatstring( what.data(), what.capacity(), "could not press '%#': it is covered by window '%#'", pKey, coverName );
+            else
+                formatstring( what.data(), what.capacity(), "could not press '%#': the pointer never settled on it", pKey );
+            (void)context.expect( false, what.c_str() );
+            return PressStep::Failed;
+        }
+        EditorAutomationInput::releaseMouseHold(); // 아래 누름 · 다음 단계의 놓기 이벤트가 포인터를 이어받는다
+        (void)EditorAutomationInput::pressMark( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left, coverName );
+        return PressStep::Pressed;
+    }
+
+    void EditorSelfTestProbe::releaseOnMark( const utf8* pKey )
+    {
+        (void)EditorAutomationInput::releaseMark( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left );
     }
 } // namespace sw::editor
