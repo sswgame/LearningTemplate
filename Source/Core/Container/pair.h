@@ -208,7 +208,7 @@ namespace sw
     template <typename T1, typename T2>
     constexpr bool operator!=( const pair<T1, T2>& lhs, const pair<T1, T2>& rhs )
     {
-        return !( lhs == rhs );
+        return ( lhs == rhs ) == false;
     }
 
     template <typename T1, typename T2>

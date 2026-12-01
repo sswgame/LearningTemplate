@@ -18,7 +18,7 @@ namespace sw::test
     class ScopedAllocationCount
     {
     public:
-        static constexpr bool kCountsAreActive = !build::kShipping;
+        static constexpr bool kCountsAreActive = build::kShipping == false;
 
         ScopedAllocationCount()
             : _startCount{ Memory::getThreadAllocationCount() }

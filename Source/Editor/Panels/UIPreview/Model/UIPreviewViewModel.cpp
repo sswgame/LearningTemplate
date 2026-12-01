@@ -906,7 +906,7 @@ namespace sw::editor
     {
         if ( isAnimationActive( player ) == false )
             return; // 떠 있지 않은 애니메이션에는 멈출 것이 없다 — 표시만 "Resume" 으로 바뀌었다
-        _bAnimationPaused = !_bAnimationPaused;
+        _bAnimationPaused = _bAnimationPaused == false;
         player.setPaused( _animation, _bAnimationPaused );
     }
 

@@ -261,7 +261,7 @@ namespace sw
     template <typename T, size_t N>
     [[nodiscard]] bool operator<=( const array<T, N>& lhs, const array<T, N>& rhs )
     {
-        return !( rhs < lhs );
+        return ( rhs < lhs ) == false;
     }
 
     template <typename T, size_t N>
@@ -273,7 +273,7 @@ namespace sw
     template <typename T, size_t N>
     [[nodiscard]] bool operator>=( const array<T, N>& lhs, const array<T, N>& rhs )
     {
-        return !( lhs < rhs );
+        return ( lhs < rhs ) == false;
     }
 
     template <size_t I, typename T, size_t N>

@@ -1149,7 +1149,7 @@ namespace sw
                 // 장치 제거 · 리셋은 markDeviceLost 한 입구로만 알린다(DX12 와 같다). 손실이 아닌 실패만 따로 한 번 남긴다.
                 if ( hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET )
                     markDeviceLost( "Present", hr );
-                else if ( !isDeviceRemoved() ) // 다른 실패 코드여도 제거 이유가 실패면 손실로 표시된다(DEVICE_HUNG 등)
+                else if ( isDeviceRemoved() == false ) // 다른 실패 코드여도 제거 이유가 실패면 손실로 표시된다(DEVICE_HUNG 등)
                     SW_LOG_ERROR_ONCE_ID( "D3D11.PresentFailedHr", "Present failed hr=%#", static_cast<uint32>( hr ) );
             }
         }

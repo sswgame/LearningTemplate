@@ -7,7 +7,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 ### Layout and branches
 
 - `.clang-format` (`py -3 -m Scripts format`). A function body goes on its own lines unless defined inside a class body.
-- **Booleans**: `if ( _bValid == false )`, never negation; compare pointers to `nullptr`. `uint8` flags use `SW_TRUE` / `SW_FALSE`.
+- **Booleans**: `if ( _bValid == false )`, never negation; compare pointers to `nullptr`. `uint8` flags use `SW_TRUE` / `SW_FALSE`. (린트 cpp-style 이 잡는다)
 - **Braces**: none for a single-line `if` body; if one branch of an `if`/`else` chain needs braces, all take them. Loops always take braces.
 - `switch` over an enum: all enumerators handled → no `default:` (컴파일 `-Werror=switch` · `covered-switch-default` 강제), otherwise `default:`. A `case` with more than one statement takes braces, and then every case with a body does.
 - No `if` initializers; name an unclear or three-part condition in a local. Range checks read `kMin <= value && value <= kMax`.
@@ -57,7 +57,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - Literals stay literal in obvious `0` · `1` · `-1` · `2`, test expectations, table rows, log · assert strings, reflection metadata, all-bits masks.
 - **The ratchet** (`Config/Rules/Lint/MagicLiteralsBaseline.json`): grown → name it or move it to data; shrunk → `py -3 -m Scripts lint magic-literals --ratchet`; raise only with `--accept <file…>`; a false positive gets a `--self-check` case.
 - 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.
-- 시간 형식 경계: 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration` 이다. 매 프레임 `deltaTime` 실수 초와 그 누적만 `float` 을 쓴다(언리얼의 `float DeltaSeconds` / `FTimespan` 나눔). 리플렉션 `Duration` 칸은 이름에 단위 꼬리를 둔다. 정수 · 실수 칸에 단위가 섞이면 ms · 초 혼동을 컴파일이 못 잡기 때문이다.
+- 시간 형식 경계: 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration` 이다. 매 프레임 `deltaTime` 실수 초와 그 누적만 `float` 을 쓴다(언리얼의 `float DeltaSeconds` / `FTimespan` 나눔). 리플렉션 `Duration` 칸은 이름에 단위 꼬리를 둔다. 정수 · 실수 칸에 단위가 섞이면 ms · 초 혼동을 컴파일이 못 잡기 때문이다. (린트 cpp-style 이 잡는다)
 
 ## Errors
 

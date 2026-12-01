@@ -310,7 +310,7 @@ namespace sw
             distance              = MathUtil::min( distance, Internal::computeSegmentDistance( point, start, end ) );
             const bool bStraddles = ( start._y > point._y ) != ( end._y > point._y );
             if ( bStraddles && point._x < ( end._x - start._x ) * ( point._y - start._y ) / ( end._y - start._y ) + start._x )
-                bInside = !bInside;
+                bInside = bInside == false;
         }
         if ( bInside )
             return 1.0f;
