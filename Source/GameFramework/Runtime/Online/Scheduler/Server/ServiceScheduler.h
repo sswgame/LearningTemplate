@@ -46,10 +46,10 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint64 _serverID{ 0 };
-        PROPERTY()
-        int64 _startMs{ 0 };
-        PROPERTY()
-        int64 _endMs{ 0 };
+        PROPERTY( Name = "_startMs" )
+        UnixMilliseconds _start{};
+        PROPERTY( Name = "_endMs" )
+        UnixMilliseconds _end{};
         PROPERTY()
         ServiceScheduleRunState _state{ ServiceScheduleRunState::Running };
 
@@ -76,14 +76,14 @@ namespace sw
     /** @brief 작업 하나의 일정입니다. */
     struct ScheduleDef
     {
-        string       _jobID{}; ///< `[0-9a-z_.]`
-        int64        _windowStartMs{ 0 };
-        int64        _windowEndMs{ 0 };
-        int64        _leaseMs{ 10 * constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond };
-        int32        _minuteOfDay{ 0 }; ///< UTC 0..1439
-        int32        _dayOfWeek{ 0 };   ///< Weekly 에서 쓴다. 0 은 월요일(ISO)
-        int64        _intervalMs{ 0 };  ///< Interval — 1 분 이상
-        ScheduleKind _kind{ ScheduleKind::Daily };
+        string           _jobID{}; ///< `[0-9a-z_.]`
+        UnixMilliseconds _windowStart{};
+        UnixMilliseconds _windowEnd{};
+        int64            _leaseMs{ 10 * constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond };
+        int32            _minuteOfDay{ 0 }; ///< UTC 0..1439
+        int32            _dayOfWeek{ 0 };   ///< Weekly 에서 쓴다. 0 은 월요일(ISO)
+        int64            _intervalMs{ 0 };  ///< Interval — 1 분 이상
+        ScheduleKind     _kind{ ScheduleKind::Daily };
     };
 } // namespace sw
 

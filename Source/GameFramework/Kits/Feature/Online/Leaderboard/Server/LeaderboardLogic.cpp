@@ -130,7 +130,7 @@ namespace sw
                         for ( const LeaderboardSeason& season : definition._listSeason )
                         {
                             if ( season._seasonID == periodID )
-                                return season._endMs + kSettlementWindowMs;
+                                return season._end.count() + kSettlementWindowMs;
                         }
                         return 0;
                     }
@@ -169,7 +169,7 @@ namespace sw
                 for ( size_t seasonIndex = 0; seasonIndex < definition._listSeason.size(); ++seasonIndex )
                 {
                     const LeaderboardSeason& season = definition._listSeason[seasonIndex];
-                    if ( season._seasonID == 0 || season._startMs >= season._endMs )
+                    if ( season._seasonID == 0 || season._start.count() < 0 || season._start >= season._end )
                         return false;
                     for ( size_t otherIndex = 0; otherIndex < seasonIndex; ++otherIndex )
                     {
@@ -391,7 +391,7 @@ namespace sw
                     for ( const LeaderboardSeason& season : pBoard->_listSeason )
                     {
                         if ( season._seasonID == periodID )
-                            baseMs = season._endMs + LeaderboardLogicInternal::kSettlementWindowMs; // 쓰는 쪽(`stageSeasonResult`)과 같은 시각이다
+                            baseMs = season._end.count() + LeaderboardLogicInternal::kSettlementWindowMs; // 쓰는 쪽(`stageSeasonResult`)과 같은 시각이다
                     }
                 }
                 if ( baseMs <= 0 )
@@ -814,7 +814,7 @@ namespace sw
                 if ( read != ServiceStoreResult::NotFound )
                     return false;
                 inoutTransaction.put( Internal::getSeasonResultTable(), key, LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
-                inoutTransaction.put( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._endMs + Internal::kSettlementWindowMs, key ),
+                inoutTransaction.put( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end.count() + Internal::kSettlementWindowMs, key ),
                                       ServiceRecord::kAnyVersion ); // 정산 창이 닫힌 뒤부터 잰다 - 창 안에서는 이 결과가 다시 돌기의 멱등이다
                 const LeaderboardRewardTier* pTier = findTier( season, rank );
                 if ( pTier == nullptr )
@@ -921,11 +921,11 @@ namespace sw
         for ( const LeaderboardSeason& season : definition._listSeason )
         {
             ScheduleDef job;
-            job._jobID         = makeSettlementJobID( definition._boardID, season._seasonID );
-            job._kind          = ScheduleKind::Window;
-            job._windowStartMs = season._endMs;
-            job._windowEndMs   = season._endMs + LeaderboardLogicInternal::kSettlementWindowMs;
-            job._leaseMs       = LeaderboardLogicInternal::kSettlementLeaseMs;
+            job._jobID       = makeSettlementJobID( definition._boardID, season._seasonID );
+            job._kind        = ScheduleKind::Window;
+            job._windowStart = season._end;
+            job._windowEnd   = season._end + LeaderboardLogicInternal::kSettlementWindowMs;
+            job._leaseMs     = LeaderboardLogicInternal::kSettlementLeaseMs;
             if ( _pScheduler->registerJob( job, SW_DELEGATE_METHOD( ScheduledJobFunction, &LeaderboardLogic::onScheduledRun, this ) ) == false )
                 return false;
         }
@@ -1011,7 +1011,7 @@ namespace sw
                             break;
                         const string resultKey = Internal::makeSeasonResultKey( board._boardID, season._seasonID, accountID );
                         transaction.erase( Internal::getSeasonResultTable(), resultKey );
-                        transaction.erase( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._endMs + Internal::kSettlementWindowMs, resultKey ) );
+                        transaction.erase( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end.count() + Internal::kSettlementWindowMs, resultKey ) );
                         erased = flush();
                     }
                     break;
@@ -1051,7 +1051,7 @@ namespace sw
             {
                 for ( const LeaderboardSeason& season : definition._listSeason )
                 {
-                    if ( season._startMs <= nowMs.count() && nowMs.count() < season._endMs )
+                    if ( season._start <= nowMs && nowMs < season._end )
                         return season._seasonID;
                 }
                 return 0; // 시즌 밖이므로 제출은 NotRanked 로 끝난다
@@ -1251,7 +1251,7 @@ namespace sw
                 for ( const LeaderboardSeason& season : definition._listSeason )
                 {
                     if ( season._seasonID == periodID )
-                        periodEndMs = season._endMs;
+                        periodEndMs = season._end.count();
                 }
                 break;
             }

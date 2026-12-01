@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -80,10 +81,10 @@ namespace sw
         string _eventID{}; ///< `[0-9a-z_.]` 형식이며 48바이트 이하이다. 저장소 키로 쓴다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxKindSize )
         string _kind{}; ///< 게임이 해석하는 종류 코드이다(예: "xp_boost", "shop_sale")
-        PROPERTY()
-        int64 _startMs{ 0 };
-        PROPERTY()
-        int64 _endMs{ 0 }; ///< 구간은 반열림 [시작, 끝)이다
+        PROPERTY( Name = "_startMs" )
+        UnixMilliseconds _start{};
+        PROPERTY( Name = "_endMs" )
+        UnixMilliseconds _end{}; ///< 구간은 반열림 [시작, 끝)이다
         PROPERTY()
         int64 _activeDurationMs{ 0 }; ///< 반복 회차 하나의 길이이다. Once 는 쓰지 않는다
         PROPERTY()
@@ -116,8 +117,8 @@ namespace sw
         string _eventID{}; ///< 상한은 `LiveOpsLimit::kMaxIDSize` 와 같다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxKindSize )
         string _kind{}; ///< 상한은 `LiveOpsLimit::kMaxKindSize` 와 같다
-        PROPERTY()
-        int64 _windowEndMs{ 0 }; ///< 이번 회차(또는 기간)의 끝이다. 화면의 "남은 시간" 에 쓴다
+        PROPERTY( Name = "_windowEndMs" )
+        UnixMilliseconds _windowEnd{}; ///< 이번 회차(또는 기간)의 끝이다. 화면의 "남은 시간" 에 쓴다
     };
 } // namespace sw
 

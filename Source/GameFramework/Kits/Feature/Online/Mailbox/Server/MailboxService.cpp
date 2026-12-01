@@ -365,7 +365,7 @@ namespace sw
         _listCampaign.clear();
         for ( ServiceMailCampaign& campaign : inoutListCampaign )
         {
-            if ( campaign.isActive( _nowMs.count() ) || campaign._startMs > _nowMs.count() )
+            if ( campaign.isActive( _nowMs.count() ) || campaign._start > _nowMs )
                 _listCampaign.push_back( std::move( campaign ) );
         }
     }

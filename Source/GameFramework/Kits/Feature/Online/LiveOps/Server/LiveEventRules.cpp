@@ -31,19 +31,19 @@ namespace sw
 {
     bool LiveEventRules::findOpenWindow( const LiveEventDef& definition, int64 nowMs, int64& outWindowStartMs, int64& outWindowEndMs )
     {
-        if ( nowMs < definition._startMs || nowMs >= definition._endMs )
+        if ( nowMs < definition._start.count() || nowMs >= definition._end.count() )
             return false;
         if ( definition._recurrence == LiveEventRecurrence::Once )
         {
-            outWindowStartMs = definition._startMs;
-            outWindowEndMs   = definition._endMs;
+            outWindowStartMs = definition._start.count();
+            outWindowEndMs   = definition._end.count();
             return true;
         }
         const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( makeSchedule( definition ), nowMs );
         if ( occurrenceMs.has_value() == false || nowMs >= *occurrenceMs + definition._activeDurationMs )
             return false;
-        outWindowStartMs = MathUtil::max( *occurrenceMs, definition._startMs );
-        outWindowEndMs   = MathUtil::min( *occurrenceMs + definition._activeDurationMs, definition._endMs );
+        outWindowStartMs = MathUtil::max( *occurrenceMs, definition._start.count() );
+        outWindowEndMs   = MathUtil::min( *occurrenceMs + definition._activeDurationMs, definition._end.count() );
         return true;
     }
 
@@ -61,7 +61,7 @@ namespace sw
     bool LiveEventRules::isValid( const LiveEventDef& definition )
     {
         const bool bIDOk     = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._kind.size() <= static_cast<size_t>( LiveOpsLimit::kMaxKindSize );
-        const bool bTimeOk   = definition._endMs > definition._startMs;
+        const bool bTimeOk   = definition._end > definition._start;
         const bool bRepeatOk = definition._recurrence == LiveEventRecurrence::Once ||
                                ( definition._activeDurationMs > 0 && ServiceScheduler::isValidDefinition( makeSchedule( definition ) ) );
         const bool bRolloutOk = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;

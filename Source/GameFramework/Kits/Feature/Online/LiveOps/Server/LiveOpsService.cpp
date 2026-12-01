@@ -134,7 +134,7 @@ namespace sw
             {
                 // 토픽 이름은 키 규칙 밖의 글자(대문자)를 가질 수 있어 키에는 해시를 쓴다.
                 StringBuilder<constant::buffer::kMax128> claimKey;
-                claimKey.appendFormat( "%#/%#/%#", start._eventID, ServiceKeyUtil::makeHex64( static_cast<uint64>( start._windowEndMs ) ),
+                claimKey.appendFormat( "%#/%#/%#", start._eventID, ServiceKeyUtil::makeHex64( static_cast<uint64>( start._windowEnd.count() ) ),
                                        ServiceKeyUtil::makeHex64( Hash::compute( topic.data(), topic.size(), TextCase::Exact ) ) );
                 _pDispatcher->notifyTopicOnce( string( claimKey.view() ), topic, start._message, nowMs );
             }

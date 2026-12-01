@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -63,10 +64,10 @@ namespace sw
         string _scope{}; ///< `all` 이거나 서버 종류 이름이다. 상한은 `ServerRecord::kMaxNameSize` 와 같다
         PROPERTY( MaxCount = ServerDirectoryLimit::kMaxMessageKeySize )
         string _messageKey{}; ///< 안내 문구의 로컬라이제이션 키이다. 상한은 `ServerDirectoryLimit::kMaxMessageKeySize` 와 같다
-        PROPERTY()
-        int64 _startMs{ 0 };
-        PROPERTY()
-        int64 _endMs{ 0 }; ///< 0이면 해제할 때까지이다
+        PROPERTY( Name = "_startMs" )
+        UnixMilliseconds _start{};
+        PROPERTY( Name = "_endMs" )
+        UnixMilliseconds _end{}; ///< 0이면 해제할 때까지이다
     };
 } // namespace sw
 
@@ -89,16 +90,16 @@ namespace sw
         string _scope{};
         PROPERTY()
         string _messageKey{}; ///< 안내 문구의 로컬라이제이션 키이다
-        PROPERTY()
-        int64 _startMs{ 0 };
-        PROPERTY()
-        int64 _endMs{ 0 }; ///< 0이면 해제할 때까지이다
+        PROPERTY( Name = "_startMs" )
+        UnixMilliseconds _start{};
+        PROPERTY( Name = "_endMs" )
+        UnixMilliseconds _end{}; ///< 0이면 해제할 때까지이다
 
-        bool isActive( int64 nowMs ) const { return _startMs <= nowMs && ( _endMs == 0 || nowMs < _endMs ); }
+        bool isActive( int64 nowMs ) const { return _start.count() <= nowMs && ( _end.count() == 0 || nowMs < _end.count() ); }
         bool isApplicableTo( string_view kind ) const { return _scope == kScopeAll || _scope == kind; }
         bool allowsAccount( AccountID accountID ) const { return VectorUtil::contains( _listAllowedAccount, accountID ); }
         /** @brief 클라이언트에 보이는 부분입니다. 허용 목록은 빠집니다. */
-        MaintenanceView makeView() const { return MaintenanceView{ _scope, _messageKey, _startMs, _endMs }; }
+        MaintenanceView makeView() const { return MaintenanceView{ _scope, _messageKey, _start, _end }; }
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
@@ -115,16 +116,16 @@ namespace sw
         string _text{}; ///< `_bLiteralText` 가 false 이면 로컬라이제이션 키이고, true 이면 GM 이 쓴 문구이다. 상한은 `ServerDirectoryLimit::kMaxAnnouncementTextSize` 와 같다
         PROPERTY()
         uint64 _announcementID{ 0 };
-        PROPERTY()
-        int64 _startMs{ 0 };
-        PROPERTY()
-        int64 _endMs{ 0 }; ///< 0이면 내릴 때까지이다
+        PROPERTY( Name = "_startMs" )
+        UnixMilliseconds _start{};
+        PROPERTY( Name = "_endMs" )
+        UnixMilliseconds _end{}; ///< 0이면 내릴 때까지이다
         PROPERTY()
         int32 _priority{ 0 }; ///< 값이 큰 것이 위에 온다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLiteralText{ SW_FALSE };
 
-        bool isActive( int64 nowMs ) const { return _startMs <= nowMs && ( _endMs == 0 || nowMs < _endMs ); }
+        bool isActive( int64 nowMs ) const { return _start.count() <= nowMs && ( _end.count() == 0 || nowMs < _end.count() ); }
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
         ServiceRecordUnknownFields _unknownProperties{};
     };
@@ -175,8 +176,8 @@ namespace sw
         string _messageKey{};
         PROPERTY()
         uint64 _serverID{ 0 };
-        PROPERTY()
-        int64 _maintenanceEndMs{ 0 };
+        PROPERTY( Name = "_maintenanceEndMs" )
+        UnixMilliseconds _maintenanceEnd{};
         PROPERTY()
         uint16 _port{ 0 };
         PROPERTY()

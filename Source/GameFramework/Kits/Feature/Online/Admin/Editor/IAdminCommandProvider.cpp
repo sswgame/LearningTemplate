@@ -240,12 +240,12 @@ namespace sw::editor
         if ( pAccount == nullptr )
             return AdminResult::UnknownAccount;
         // `==` 로는 Count 너머의 값이 지나 제재 칸 밖을 읽고 썼다.
-        if ( request._untilMs < 0 || static_cast<uint8>( request._sanctionKind ) >= static_cast<uint8>( ServiceSanctionKind::Count ) )
+        if ( request._until.count() < 0 || static_cast<uint8>( request._sanctionKind ) >= static_cast<uint8>( ServiceSanctionKind::Count ) )
             return AdminServiceResult::fail( OnlineError::kInvalidRequest );
 
         const int64 before = pAccount->_sanction._arrUntilMs[request._sanctionKind];
-        const bool  bBan   = request._sanctionKind == ServiceSanctionKind::Ban && request._untilMs != 0;
-        const int64 after  = bBan ? ServiceSanctionState::kPermanentMs : request._untilMs;
+        const bool  bBan   = request._sanctionKind == ServiceSanctionKind::Ban && request._until.count() != 0;
+        const int64 after  = bBan ? ServiceSanctionState::kPermanentMs : request._until.count();
 
         pAccount->_sanction._arrUntilMs[request._sanctionKind] = after;
         if ( request._reasonCode.empty() == false )

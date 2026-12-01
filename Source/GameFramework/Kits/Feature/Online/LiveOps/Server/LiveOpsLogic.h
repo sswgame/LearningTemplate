@@ -60,7 +60,7 @@ namespace sw
         PushNotificationMessage _message{};
         vector<string>          _listRegion{}; ///< 비면 모든 지역(전체 토픽)이다
         string                  _eventID{};
-        int64                   _windowEndMs{ 0 }; ///< 이 창을 가르는 값이다(같은 창은 서버 여럿이 한 번만 알린다)
+        UnixMilliseconds        _windowEnd{}; ///< 이 창을 가르는 값이다(같은 창은 서버 여럿이 한 번만 알린다)
     };
 } // namespace sw
 
@@ -144,8 +144,8 @@ namespace sw
         /** @brief 지난번에 열려 있던 이벤트 창 하나입니다. */
         struct OpenWindow
         {
-            string _eventID{};
-            int64  _windowEndMs{ 0 };
+            string           _eventID{};
+            UnixMilliseconds _windowEnd{};
         };
 
         void                startReload( UnixMilliseconds nowMs );

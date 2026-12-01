@@ -302,8 +302,8 @@ namespace
         ServiceMailCampaign campaign;
         campaign._campaignID = kCampaignID;
         campaign._titleKey   = "mail.campaign";
-        campaign._startMs    = kNowMs;
-        campaign._endMs      = endMs;
+        campaign._start      = UnixMilliseconds{ kNowMs };
+        campaign._end        = UnixMilliseconds{ endMs };
         campaign._listAttachment.push_back( ServiceMailAttachment{ "gold", 10 } );
         return campaign;
     }

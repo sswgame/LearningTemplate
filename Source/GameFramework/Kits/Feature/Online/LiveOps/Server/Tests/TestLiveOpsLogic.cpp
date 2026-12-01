@@ -124,8 +124,8 @@ namespace
             LiveEventDef definition;
             definition._eventID = string( eventID );
             definition._kind    = "shop_sale";
-            definition._startMs = kStartMs;
-            definition._endMs   = kEndMs;
+            definition._start   = UnixMilliseconds{ kStartMs };
+            definition._end     = UnixMilliseconds{ kEndMs };
             return definition;
         }
 
@@ -143,7 +143,7 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
     const vector<LiveEventState> listOpen = rig.active( "kr", kStartMs );
     SW_REQUIRE_EQUAL( size_t( 1 ), listOpen.size() );
     SW_EXPECT_EQUAL( string( "spring.sale" ), listOpen[0]._eventID );
-    SW_EXPECT_EQUAL( kEndMs, listOpen[0]._windowEndMs );
+    SW_EXPECT_EQUAL( kEndMs, listOpen[0]._windowEnd.count() );
     SW_EXPECT_TRUE( rig.active( "kr", kStartMs - 1 ).empty() );
     SW_EXPECT_TRUE( rig.active( "kr", kEndMs ).empty() ); // 반열림이다
     SW_EXPECT_TRUE( rig._service.isEventActive( "spring.sale", kPlayer, "kr", 0, UnixMilliseconds{ kStartMs } ) );
@@ -151,7 +151,7 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
 
     const uint64 hashBefore = rig._database.computeContentHash();
     LiveEventDef bad        = LiveOpsTestUtil::makeEvent();
-    bad._endMs              = bad._startMs;
+    bad._end                = bad._start;
     SW_EXPECT_TRUE( rig.put( bad ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
 
@@ -221,7 +221,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
     SW_REQUIRE_EQUAL( size_t( 1 ), listStart.size() );
     SW_EXPECT_EQUAL( string( "with.push" ), listStart[0]._eventID );
     SW_EXPECT_EQUAL( string( "push.title.key" ), listStart[0]._message._titleKey );
-    SW_EXPECT_EQUAL( kEndMs, listStart[0]._windowEndMs );
+    SW_EXPECT_EQUAL( kEndMs, listStart[0]._windowEnd.count() );
     SW_REQUIRE_EQUAL( size_t( 1 ), listStart[0]._listRegion.size() );
 
     LiveOpsFixture late;

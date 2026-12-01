@@ -135,12 +135,12 @@ namespace sw
         uint64 _batchID{ 0 }; ///< BulkMail 의 배치 id 이거나 CreateCampaign 의 id 이다
         PROPERTY()
         int64 _amount{ 0 }; ///< AdjustAsset 에서 양수는 지급이고 음수는 회수이다
-        PROPERTY()
-        int64 _untilMs{ 0 }; ///< SetSanction 의 종료 시각이다. 0이면 해제한다
-        PROPERTY()
-        int64 _startMs{ 0 };
-        PROPERTY()
-        int64 _endMs{ 0 };
+        PROPERTY( Name = "_untilMs" )
+        UnixMilliseconds _until{}; ///< SetSanction 의 종료 시각이다. 0이면 해제한다
+        PROPERTY( Name = "_startMs" )
+        UnixMilliseconds _start{};
+        PROPERTY( Name = "_endMs" )
+        UnixMilliseconds _end{};
         PROPERTY( Min = 1, Max = AdminProtocol::kMaxListCount )
         int32 _maxCount{ 20 }; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
         PROPERTY()
@@ -251,9 +251,9 @@ namespace sw
         using SetRole            = Method<MethodName::SetRole, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using ListReports        = Method<MethodName::ListReports, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                      ///< 신고 목록(`_reportStatus` 가 Open 이면 열린 것, 아니면 닫힌 것)을 최근 것부터
         using ResolveReport      = Method<MethodName::ResolveReport, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;      ///< 열린 신고 `_reportKey` 를 `_reportStatus` 로 닫는다. 메모가 처리 메모다
-        using SetMaintenance     = Method<MethodName::SetMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;     ///< 점검 창 `_scope` 를 건다(`_messageKey`, `_startMs`, `_endMs`, 허용 계정 `_listAccountID`)
+        using SetMaintenance     = Method<MethodName::SetMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;     ///< 점검 창 `_scope` 를 건다(`_messageKey`, `_start`, `_end`, 허용 계정 `_listAccountID`)
         using ClearMaintenance   = Method<MethodName::ClearMaintenance, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 점검 창 `_scope` 를 푼다
-        using PostAnnouncement   = Method<MethodName::PostAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 공지 `_announcementID` 를 게시한다(`_body`, `_startMs`, `_endMs`, `_priority`, `_bLiteralText`)
+        using PostAnnouncement   = Method<MethodName::PostAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;   ///< 공지 `_announcementID` 를 게시한다(`_body`, `_start`, `_end`, `_priority`, `_bLiteralText`)
         using RemoveAnnouncement = Method<MethodName::RemoveAnnouncement, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 공지 `_announcementID` 를 삭제한다
         using ListLiveEvents     = Method<MethodName::ListLiveEvents, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>;                   ///< 라이브 이벤트 정의를 JSON 글로 돌려준다(`_listLiveEvent`)
         using PutLiveEvent       = Method<MethodName::PutLiveEvent, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>;       ///< `_eventJSON` 정의 하나를 올리거나 덮어쓴다
