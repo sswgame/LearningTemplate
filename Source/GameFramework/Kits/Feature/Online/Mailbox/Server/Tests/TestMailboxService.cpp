@@ -427,7 +427,7 @@ SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
 /** @brief [MailboxServiceTest] 조립: 설정 글이 고른 키트 · 저장소로 서버가 서고 클라이언트가 끝까지 지난다. 저장소 항목을 고르지 않으면 서지 않는다 */
 SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
 {
-    constexpr const utf8* kServerJSON = R"({ "_listStore": [ { "_name": "local", "_driver": "memory" } ], "_listCache": [ { "_name": "local", "_driver": "memory" } ] })";
+    constexpr const utf8* kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "testLogin": {}, "mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } })";
 
     MailboxClient              client; // 묶음보다 먼저 선언해 나중에 지운다 - 지울 때 스스로 등록을 푼다

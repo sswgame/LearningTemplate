@@ -144,21 +144,21 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditorTimeline
     {
-        const utf8* _pID{ "##timeline" };                              ///< ImGui id 범위
-        float64     _viewBegin{ 0.0 };                                 ///< 보이는 범위 시작
-        float64     _viewEnd{ 1.0 };                                   ///< 보이는 범위 끝
-        float64     _rangeBegin{ 0.0 };                                ///< 재생 머리가 갈 수 있는 범위 시작
-        float64     _rangeEnd{ 1.0 };                                  ///< 재생 머리가 갈 수 있는 범위 끝
-        float64     _time{ 0.0 };                                      ///< 재생 머리
-        float64     _snap{ 0.0 };                                      ///< 누르고 끈 시각을 이 걸음에 맞춘다(0 이면 연속)
-        EditorWidth_labelWidth{ EditorWidth::inherit() };             ///< 이름 열 폭(`inherit` 면 없음). 눈금자와 행이 같은 값이어야 시각 열이 맞는다
-        EditorWidth_width{ EditorWidth::inherit() };                  ///< 전체 폭(`inherit` · `fill` 이면 남은 폭, `fillLeaving` 이면 그만큼 남긴 폭)
-        const utf8*                _pValueFormat{ "%.0f" };            ///< 눈금 글과 Ctrl+누름 입력 칸의 숫자 형식(printf)
-        const utf8*                _pTimeLabelFormat{};                ///< 눈금자 이름 열에 적는 지금 시각(printf). 없으면 적지 않는다
-        const utf8*                _pMark{};                           ///< 눈금자의 자체 시험 표시
-        const utf8*                _pTooltip{};                        ///< 눈금자 툴팁
-        const EditorTimelineScale* _pScale{};                          ///< 눈금 단위 정책. 없으면 기본(`EditorTimelineScale` 참고)
-        EditorTimelineDrag         _drag{ EditorTimelineDrag::Scrub }; ///< 끌기 정책
+        const utf8*                _pID{ "##timeline" };                  ///< ImGui id 범위
+        float64                    _viewBegin{ 0.0 };                     ///< 보이는 범위 시작
+        float64                    _viewEnd{ 1.0 };                       ///< 보이는 범위 끝
+        float64                    _rangeBegin{ 0.0 };                    ///< 재생 머리가 갈 수 있는 범위 시작
+        float64                    _rangeEnd{ 1.0 };                      ///< 재생 머리가 갈 수 있는 범위 끝
+        float64                    _time{ 0.0 };                          ///< 재생 머리
+        float64                    _snap{ 0.0 };                          ///< 누르고 끈 시각을 이 걸음에 맞춘다(0 이면 연속)
+        EditorWidth                _labelWidth{ EditorWidth::inherit() }; ///< 이름 열 폭(`inherit` 면 없음). 눈금자와 행이 같은 값이어야 시각 열이 맞는다
+        EditorWidth                _width{ EditorWidth::inherit() };      ///< 전체 폭(`inherit` · `fill` 이면 남은 폭, `fillLeaving` 이면 그만큼 남긴 폭)
+        const utf8*                _pValueFormat{ "%.0f" };               ///< 눈금 글과 Ctrl+누름 입력 칸의 숫자 형식(printf)
+        const utf8*                _pTimeLabelFormat{};                   ///< 눈금자 이름 열에 적는 지금 시각(printf). 없으면 적지 않는다
+        const utf8*                _pMark{};                              ///< 눈금자의 자체 시험 표시
+        const utf8*                _pTooltip{};                           ///< 눈금자 툴팁
+        const EditorTimelineScale* _pScale{};                             ///< 눈금 단위 정책. 없으면 기본(`EditorTimelineScale` 참고)
+        EditorTimelineDrag         _drag{ EditorTimelineDrag::Scrub };    ///< 끌기 정책
 
         /** @brief 눈금자(이름 열의 지금 시각 · 눈금 · 고른 구간 · 재생 머리)를 그립니다. */
         [[nodiscard]] EditorTimelineResult drawRuler( EditorTimelineState& state ) const;

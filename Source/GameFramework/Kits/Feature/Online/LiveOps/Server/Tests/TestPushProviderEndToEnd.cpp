@@ -492,7 +492,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
     textBuilder2.appendFormat( R"({"providers":[{"kind":"apns","keyEnvironment":"%#","keyId":"key","teamId":"team","topic":"%#","tokenRefreshMinSeconds":1200,"sendUrl":"https://localhost:%#"}]})", kAPNSEnv, kTopic, apns.getPort() );
     const string providersFile = test::writeScratchText( "kit-push.json", string( textBuilder2.view() ) );
 
-    constexpr const utf8* kServerJSON    = R"({ "_listStore": [ { "_name": "local", "_driver": "memory" } ], "_listCache": [ { "_name": "local", "_driver": "memory" } ] })";
+    constexpr const utf8* kServerJSON    = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
     const auto            makeOnlineJSON = [&providersFile]( string_view trustOption )
     {
         StringBuilder<constant::buffer::kMax1024> resultBuilder;

@@ -22,7 +22,7 @@ SW_TEST_CASE( PairedAnimationEditModelTest, DragIsOneUndoStep )
     EditInteraction          interaction{ EditInteraction::Continuous }; // 창의 읽기 함수 자리 — 끄는 중이다
     PairedAnimationEditModel model{ modelStack, SW_DELEGATE_LAMBDA( PairedAnimationEditModel::InteractionDelegate, [&interaction]()
     { return interaction; } ) };
-    const float32            before = model.getContent()._duration;
+    const Duration           before = model.getContent()._duration;
     for ( uint32 step = 1; step <= 4; ++step )
     {
         SW_REQUIRE_TRUE( model.setDuration( 1.0f + 0.5f * static_cast<float32>( step ) ).has_value() );
@@ -34,6 +34,6 @@ SW_TEST_CASE( PairedAnimationEditModelTest, DragIsOneUndoStep )
     model.flushEdit();
     SW_EXPECT_EQUAL( size_t{ 1 }, modelStack.getCommandCount() );
     SW_REQUIRE_TRUE( modelStack.undo() );
-    SW_EXPECT_EQUAL( before, model.getContent()._duration );
+    SW_EXPECT_TRUE( before == model.getContent()._duration );
     SW_EXPECT_FALSE( model.isUnsaved() );
 }

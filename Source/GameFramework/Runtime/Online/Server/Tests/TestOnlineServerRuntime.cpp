@@ -769,8 +769,8 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
     SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._store._driver );
     SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._cache._driver );
 
-    serverConfig._listCache[0]._linkDelayMs = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
-    const auto failed4                      = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
+    serverConfig._mapCache["local"]._linkDelayMs = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
+    const auto failed4                           = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
     SW_REQUIRE_FALSE( failed4.has_value() );
     StringBuilder<constant::buffer::kMax512> error4Builder;
     error4Builder.appendFormat( "%# %#", failed4.error().message(), failed4.error().detail() );

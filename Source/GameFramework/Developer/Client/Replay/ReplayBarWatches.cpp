@@ -4,10 +4,10 @@
  */
 #include "pch.h"
 
-#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
-
 #include "GameFramework/Client/Replay/ReplayBarHostSubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
 
 namespace sw
 {

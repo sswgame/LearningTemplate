@@ -347,7 +347,7 @@ namespace sw
             return unexpected( pCache.error() );
         outSettings._cache._driver          = ( *pCache )->_driver;
         outSettings._cache._connection      = ( *pCache )->_endpoint;
-        const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( ( *pCache )->_driver, ( *pCache )->_linkDelayMs, ( *pCache )->_name );
+        const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( ( *pCache )->_driver, ( *pCache )->_linkDelayMs, onlineConfig._cacheName );
         if ( linkDelayCheck.has_value() == false )
             return unexpected( linkDelayCheck.error() );
         outSettings._cacheLinkDelay = ( *pCache )->_linkDelayMs;

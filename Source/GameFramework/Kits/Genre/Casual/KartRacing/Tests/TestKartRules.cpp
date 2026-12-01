@@ -413,37 +413,37 @@ SW_TEST_CASE( KartTrackTest, SlopeAndSurfaceZonesChangeTheKart )
         {
             motor.update( input, sw::StepSeconds{ 1.0f / 60.0f } );
         }
-    } outLateral = sw::MathUtil::abs( motor.getLateralSpeed() );
-    return motor.getForwardSpeed();
-};
-float32 lateral = 0.0f;
+        outLateral = sw::MathUtil::abs( motor.getLateralSpeed() );
+        return motor.getForwardSpeed();
+    };
+    float32 lateral = 0.0f;
 
-const sw::KartTrackDef flatDef  = KartTestUtil::makeRingDef( 3, {} );
-sw::KartTrackDef       hillDef  = flatDef;
-hillDef._listControlPoint[1]._y = -40.0f; // 거리 0 에서 +Z 로 나가면 내리막
-const float32 flat              = runKart( flatDef, 1.0f, 0.0f, lateral );
-const float32 downhill          = runKart( hillDef, 1.0f, 0.0f, lateral );
-SW_EXPECT_TRUE( downhill > flat + 0.5f );
+    const sw::KartTrackDef flatDef  = KartTestUtil::makeRingDef( 3, {} );
+    sw::KartTrackDef       hillDef  = flatDef;
+    hillDef._listControlPoint[1]._y = -40.0f; // 거리 0 에서 +Z 로 나가면 내리막
+    const float32 flat              = runKart( flatDef, 1.0f, 0.0f, lateral );
+    const float32 downhill          = runKart( hillDef, 1.0f, 0.0f, lateral );
+    SW_EXPECT_TRUE( downhill > flat + 0.5f );
 
-sw::KartSurfaceZoneDef zone;
-zone._from                = 0.0f;
-zone._to                  = 1.0f;
-sw::KartTrackDef iceDef   = flatDef;
-zone._rollingResistance   = 0.005f;
-zone._gripScale           = 0.15f;
-iceDef._listSurfaceZone   = { zone };
-sw::KartTrackDef snowDef  = flatDef;
-zone._rollingResistance   = 0.3f;
-zone._gripScale           = 0.6f;
-snowDef._listSurfaceZone  = { zone };
-float32       iceLateral  = 0.0f;
-float32       snowLateral = 0.0f;
-const float32 ice         = runKart( iceDef, 1.0f, 0.0f, lateral );
-const float32 snow        = runKart( snowDef, 1.0f, 0.0f, lateral );
-SW_EXPECT_TRUE( ice > snow + 1.0f ); // 0.3·9.81 ≈ 2.9 m/s² 를 1 초 덜 민다
-(void)runKart( iceDef, 1.5f, 1.0f, iceLateral );
-(void)runKart( flatDef, 1.5f, 1.0f, snowLateral );
-SW_EXPECT_TRUE( iceLateral > snowLateral ); // 같은 조향에 빙판은 옆 미끄러짐이 남는다
+    sw::KartSurfaceZoneDef zone;
+    zone._from                = 0.0f;
+    zone._to                  = 1.0f;
+    sw::KartTrackDef iceDef   = flatDef;
+    zone._rollingResistance   = 0.005f;
+    zone._gripScale           = 0.15f;
+    iceDef._listSurfaceZone   = { zone };
+    sw::KartTrackDef snowDef  = flatDef;
+    zone._rollingResistance   = 0.3f;
+    zone._gripScale           = 0.6f;
+    snowDef._listSurfaceZone  = { zone };
+    float32       iceLateral  = 0.0f;
+    float32       snowLateral = 0.0f;
+    const float32 ice         = runKart( iceDef, 1.0f, 0.0f, lateral );
+    const float32 snow        = runKart( snowDef, 1.0f, 0.0f, lateral );
+    SW_EXPECT_TRUE( ice > snow + 1.0f ); // 0.3·9.81 ≈ 2.9 m/s² 를 1 초 덜 민다
+    (void)runKart( iceDef, 1.5f, 1.0f, iceLateral );
+    (void)runKart( flatDef, 1.5f, 1.0f, snowLateral );
+    SW_EXPECT_TRUE( iceLateral > snowLateral ); // 같은 조향에 빙판은 옆 미끄러짐이 남는다
 }
 
 /**

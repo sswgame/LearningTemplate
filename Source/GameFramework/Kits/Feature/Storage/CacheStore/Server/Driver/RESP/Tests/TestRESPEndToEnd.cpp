@@ -213,7 +213,7 @@ namespace
         static string makeServerJSON( uint16 port )
         {
             StringBuilder<constant::buffer::kMax256> resultBuilder;
-            resultBuilder.appendFormat( R"({ "_listStore": [ { "_name": "local", "_driver": "memory" } ], "_listCache": [ { "_name": "valkey", "_driver": "resp", "_endpoint": "127.0.0.1:%#?prefix=g:", "_secretEnvironment": "%#" } ] })", port, kSecretEnv );
+            resultBuilder.appendFormat( R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "valkey": { "_driver": "resp", "_endpoint": "127.0.0.1:%#?prefix=g:", "_secretEnvironment": "%#" } } })", port, kSecretEnv );
             return string( resultBuilder.view() );
         }
 
@@ -283,7 +283,7 @@ SW_TEST_CASE( RESPEndToEndTest, MissingSecretStopsStartup )
 /** @brief [RESPEndToEndTest] 이 빌드에 없는 드라이버 이름은 메모리로 물러나지 않고 기동이 멈춘다 */
 SW_TEST_CASE( RESPEndToEndTest, UnknownDriverStopsStartup )
 {
-    constexpr const utf8*      kServerJSON = R"({ "_listStore": [ { "_name": "local", "_driver": "memory" } ], "_listCache": [ { "_name": "valkey", "_driver": "memcached", "_endpoint": "127.0.0.1:1" } ] })";
+    constexpr const utf8*      kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "valkey": { "_driver": "memcached", "_endpoint": "127.0.0.1:1" } } })";
     test::OnlineRuntimeFixture rig;
     string                     error;
     error = describeError( rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( RESPEndToEndTestUtil::kOnlineJSON ), kNow ) );

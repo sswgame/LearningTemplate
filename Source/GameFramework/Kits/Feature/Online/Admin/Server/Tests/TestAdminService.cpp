@@ -134,7 +134,7 @@ namespace
         vector<ServiceControlCompletion> _listCompletion{};
         vector<uint64>                   _listTag{};
         vector<string>                   _listEventJSON{};
-        string                           _putJSON{};
+        string                           _setEventJSON{};
         string                           _removedEventID{};
 
         void setEventJSON( string_view definitionJSON, const ServiceOperator& /*instigator*/, string_view /*memo*/, UnixMilliseconds /*now*/, uint64 requestTag ) override
@@ -441,7 +441,7 @@ SW_TEST_CASE( AdminServiceTest, LiveEventCommandsForward )
     setRequest._eventJSON   = "{\"id\":\"b\"}";
     rig.send( kOperator, AdminMethod::SetLiveEvent::kID, setRequest );
     SW_EXPECT_TRUE( rig._sink._listReply.empty() );
-    SW_EXPECT_EQUAL( put._eventJSON, rig._liveControl._putJSON );
+    SW_EXPECT_EQUAL( setRequest._eventJSON, rig._liveControl._setEventJSON );
     rig._liveControl.finishLast( OnlineError::kInvalidRequest );
     rig.update();
     SW_EXPECT_TRUE( rig.take()._serviceResult.hasError( OnlineError::kInvalidRequest ) );
