@@ -66,7 +66,7 @@ namespace sw
         /** @brief 데이터 한 덩어리를 읽습니다. 루트 원소로 종류를 정하며, 테스트와 미리보기에 씁니다. 검사는 `finishLoad` 에서 합니다. */
         [[nodiscard]] bool loadSectionFromDetachedText( string_view xmlText, string_view sourceName );
         /**
-         * @brief 프리셋 에셋 파일 하나(`*.appearance.xml`)를 읽어 더하거나 같은 id 를 바꾸고 프리셋을 다시 검사합니다. 새 오류가 없으면 true 입니다.
+         * @brief 프리셋 에셋 파일 하나(`*.appearance.xml`)를 읽어 더하거나 같은 파일에서 읽었던 같은 id 를 바꾸고 프리셋을 다시 검사합니다. 다른 곳에서 읽은 id 와 겹치면 오류입니다. 새 오류가 없으면 true 입니다.
          * @details 폴더를 읽을 때 `presets/` 의 파일마다 부르고, 에디터가 내보낸 파일을 실행 중인 데이터에 올릴 때도 부른다(`getRevision` 이 오른다).
          */
         [[nodiscard]] bool loadPresetFile( const AssetID& presetID );

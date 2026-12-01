@@ -495,6 +495,7 @@ namespace sw
                 context.addError( "Appearance.IDDuplicate", "%#: <CharacterAppearance> has a duplicate id '%#'", sourceName, def._id.c_str() );
                 continue;
             }
+            def._source = string( sourceName );
             CharacterAppearanceInternal::readPreset( node, def, context, sourceName );
             _listPreset.push_back( def );
         }
@@ -513,14 +514,25 @@ namespace sw
         AppearanceXMLUtil::readAttribute( presetNode, "id", Requirement::Required, def._id, context, sourceName );
         if ( def._id.empty() )
             return false; // 빠진 id 는 위 읽기가 보고서에 남겼다
+        def._source = string( sourceName );
+        // 같은 출처를 다시 읽으면(다시 내보낸 파일) 바꾸고, 다른 출처의 같은 id 는 load 처럼 먼저 것을 둔다.
+        CharacterAppearanceDef* pExisting = nullptr;
+        for ( CharacterAppearanceDef& existing : _listPreset )
+        {
+            if ( existing._id == def._id )
+                pExisting = &existing;
+        }
+        if ( pExisting != nullptr && pExisting->_source != def._source )
+        {
+            context.addError( "Appearance.IDDuplicate", "%#: <CharacterAppearance> id '%#' is already defined in '%#'", sourceName, def._id.c_str(), pExisting->_source.c_str() );
+            return false;
+        }
         CharacterAppearanceInternal::readPreset( presetNode, def, context, sourceName );
         if ( context.getIssues().size() != errorCountBefore )
             return false;
-        for ( CharacterAppearanceDef& existing : _listPreset )
+        if ( pExisting != nullptr )
         {
-            if ( existing._id != def._id )
-                continue;
-            existing = std::move( def );
+            *pExisting = std::move( def );
             return true;
         }
         _listPreset.push_back( std::move( def ) );
