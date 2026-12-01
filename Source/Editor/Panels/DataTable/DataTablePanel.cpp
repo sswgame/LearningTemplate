@@ -12,7 +12,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -216,11 +216,11 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanStart == false );
             bGather                               = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "GatherText" ) } );
-            EditorSelfTestMarks::record( "dataTable.gatherText" );
+            EditorAutomationMarks::record( "dataTable.gatherText" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "GatherTextTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "CheckText" ) ) );
             bCheck = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "CheckText" ) } );
-            EditorSelfTestMarks::record( "dataTable.checkText" );
+            EditorAutomationMarks::record( "dataTable.checkText" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "CheckTextTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ExportPo" ) ) );
             bExport = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDataTable", "ExportPo" ) } );
@@ -308,17 +308,17 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reload" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Reload" ) } ) )
                 _model.reloadLocalization();
-            EditorSelfTestMarks::record( "dataTable.reload" );
+            EditorAutomationMarks::record( "dataTable.reload" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ReloadTip" ) );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureColumns( 21.0f ) ); // 좁은 창에서 새 키 칸이 오른쪽 끝에서 잘렸다(uiaudit 23)
             EditorChrome::setNextItemWidthColumns( 21.0f );
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer.data(), _newKeyBuffer.capacity() );
-            EditorSelfTestMarks::record( "dataTable.newKey" );
+            EditorAutomationMarks::record( "dataTable.newKey" );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "AddKey" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdLabel", "AddKey" ) } ) && _model.addKey( _newKeyBuffer.c_str() ) )
                 _newKeyBuffer.clear();
-            EditorSelfTestMarks::record( "dataTable.addKey" );
+            EditorAutomationMarks::record( "dataTable.addKey" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) );
         }
     }
@@ -466,7 +466,7 @@ namespace sw::editor
             const bool bSourceChanged = EditorWidgets::drawTextField( "##source", record._source, -1.0f );
             if ( ImGui::IsItemActivated() )
                 _model.beginRecordEdit( record );
-            EditorSelfTestMarks::recordFormat( "dataTable.source.%#", record._key.c_str() );
+            EditorAutomationMarks::recordFormat( "dataTable.source.%#", record._key.c_str() );
             if ( bSourceChanged )
                 _model.markSourceEdited( record );
 
@@ -480,7 +480,7 @@ namespace sw::editor
             ImGui::TableSetColumnIndex( static_cast<int32>( 2 + cultureCount ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Del" ) } ) )
                 bDeleteRequested = true;
-            EditorSelfTestMarks::recordFormat( "dataTable.delete.%#", record._key.c_str() ); // 시나리오가 더한 키를 지운다
+            EditorAutomationMarks::recordFormat( "dataTable.delete.%#", record._key.c_str() ); // 시나리오가 더한 키를 지운다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "DeleteKeyTip" ) );
         }
         return bDeleteRequested;

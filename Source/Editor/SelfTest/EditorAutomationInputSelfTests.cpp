@@ -13,7 +13,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPanelTitles.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -28,14 +28,14 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
-// 에디터 자체 테스트 중 입력(클릭, 타이핑, 호버)을 흉내 내는 테스트들이다. EditorSelfTestInput 이 다음 프레임의 ImGui 입력 큐에 넣는다.
+// 에디터 자체 테스트 중 입력(클릭, 타이핑, 호버)을 흉내 내는 테스트들이다. EditorAutomationInput 이 다음 프레임의 ImGui 입력 큐에 넣는다.
 // 플랫폼 백엔드가 프레임마다 실제 커서를 넣을 수 있으므로, 누르기, 떼기, 호버는 그 단계마다 레이블 위로 다시 옮긴 뒤 넣는다.
 
 namespace sw::editor
 {
     namespace
     {
-        struct EditorSelfTestInputCasesInternal
+        struct EditorAutomationInputSelfTestsInternal
         {
             /** @brief 툴팁 지연(ImGuiHoveredFlags_DelayShort)을 기다리는 단계의 상한입니다. 실행기의 테스트당 상한(300)보다 작습니다. */
             static constexpr uint32 kMaxTooltipWaitStep = 240;
@@ -52,13 +52,13 @@ namespace sw::editor
             static constexpr uint32 kMaxHoverSteps = 60;
 
             /**
-             * @brief 자체 테스트가 레이블을 누르는 입구입니다 — 시나리오 단계와 같은 판정(`EditorSelfTestInput::hoverMark` · `pressMark`)을 지나, 누를 점이 레이블에 닿을 때만 왼쪽 버튼을 누릅니다.
+             * @brief 자체 테스트가 레이블을 누르는 입구입니다 — 시나리오 단계와 같은 판정(`EditorAutomationInput::hoverMark` · `pressMark`)을 지나, 누를 점이 레이블에 닿을 때만 왼쪽 버튼을 누릅니다.
              * @details @p inoutHoverSteps 는 테스트가 조준에 쓴 프레임 수다(줄지 않는다) — 단계 번호로 진행하는 테스트는 이것을 빼서 같은 단계에 머문다.
              */
             static PressStep pressOnMark( test::TestStepContext& context, const utf8* pKey, uint32& inoutHoverSteps )
             {
                 string              coverName;
-                const EditorMarkHit hit = EditorSelfTestInput::hoverMark( pKey, float2{ 0.5f, 0.5f }, coverName );
+                const EditorMarkHit hit = EditorAutomationInput::hoverMark( pKey, float2{ 0.5f, 0.5f }, coverName );
                 if ( hit == EditorMarkHit::Pending && inoutHoverSteps < kMaxHoverSteps )
                 {
                     ++inoutHoverSteps;
@@ -66,7 +66,7 @@ namespace sw::editor
                 }
                 if ( hit != EditorMarkHit::Reachable )
                 {
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                     fixed_string<constant::buffer::kMax256> what;
                     if ( hit == EditorMarkHit::Missing )
                         formatstring( what.data(), what.capacity(), "could not press '%#': it left no mark", pKey );
@@ -77,13 +77,13 @@ namespace sw::editor
                     (void)context.expect( false, what.c_str() );
                     return PressStep::Failed;
                 }
-                EditorSelfTestInput::releaseMouseHold(); // 아래 누름 · 다음 단계의 놓기 이벤트가 포인터를 이어받는다
-                (void)EditorSelfTestInput::pressMark( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left, coverName );
+                EditorAutomationInput::releaseMouseHold(); // 아래 누름 · 다음 단계의 놓기 이벤트가 포인터를 이어받는다
+                (void)EditorAutomationInput::pressMark( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left, coverName );
                 return PressStep::Pressed;
             }
 
             /** @brief `pressOnMark` 로 누른 왼쪽 버튼을 레이블 위에서 놓습니다(버튼은 놓을 때 눌린다). 레이블이 사라졌으면 그 자리에서 놓습니다. */
-            static void releaseOnMark( const utf8* pKey ) { (void)EditorSelfTestInput::releaseMark( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left ); }
+            static void releaseOnMark( const utf8* pKey ) { (void)EditorAutomationInput::releaseMark( pKey, float2{ 0.5f, 0.5f }, ImGuiMouseButton_Left ); }
 
             // --------------------------------------------------------------------------------------------------
             // input.hierarchySearchTyping: 검색 입력란을 클릭하고 타이핑하면 `tag:` 필터가 걸리고, 없는 이름은 0건 안내를 그린다
@@ -99,7 +99,7 @@ namespace sw::editor
                     GameObject* pObj = ( pManager != nullptr ) ? pManager->findGameObjectByID( _objectID ) : nullptr;
                     if ( pObj != nullptr )
                         pManager->destroyGameObject( pObj );
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                 }
                 static test::TestStep runHierarchySearchTyping( test::TestStepContext& context )
                 {
@@ -149,7 +149,7 @@ namespace sw::editor
                         }
                         case 3:
                         {
-                            EditorSelfTestInput::typeText( "tag:SwSelfTest" );
+                            EditorAutomationInput::typeText( "tag:SwSelfTest" );
                             ++probe._phase;
                             return test::TestStep::Continue;
                         }
@@ -183,7 +183,7 @@ namespace sw::editor
                         case 7:
                         {
                             probe._hintCountBefore = EditorWidgets::getNoSearchResultHintCount();
-                            EditorSelfTestInput::typeText( "zzSelfTestNoSuchObject" );
+                            EditorAutomationInput::typeText( "zzSelfTestNoSuchObject" );
                             ++probe._phase;
                             return test::TestStep::Continue;
                         }
@@ -223,8 +223,8 @@ namespace sw::editor
             static string describeInputTarget( const utf8* pMarkKey )
             {
                 const ImGuiContext&                     imguiContext = *ImGui::GetCurrentContext();
-                EditorSelfTestMark                      mark{};
-                const bool                              bHasMark       = EditorSelfTestMarks::find( pMarkKey, mark );
+                EditorAutomationMark                    mark{};
+                const bool                              bHasMark       = EditorAutomationMarks::find( pMarkKey, mark );
                 const ImGuiWindow*                      pHoveredWindow = imguiContext.HoveredWindow;
                 fixed_string<constant::buffer::kMax512> text;
                 formatstring( text.data(), text.capacity(), "active=%# field=%# hoveredID=%# hoveredWindow=%# wantTextInput=%#",
@@ -280,7 +280,7 @@ namespace sw::editor
                 if ( bVisible )
                 {
                     (void)EditorWidgets::drawButton( { EditorButtonShape::Text, "Hover me##SelfTestTooltip" } );
-                    EditorSelfTestMarks::record( "selftest.tooltipButton" );
+                    EditorAutomationMarks::record( "selftest.tooltipButton" );
                     EditorWidgets::drawTooltip( "self-test tooltip" );
                 }
                 const bool bShown = bVisible && isAnyTooltipShown();
@@ -292,18 +292,18 @@ namespace sw::editor
                     return test::TestStep::Continue; // 레이블이 생기도록 한 번 그린다
                 if ( bShown && stepIndex > 1 )
                 {
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 if ( stepIndex >= kMaxTooltipWaitStep )
                 {
                     (void)context.expect( false, "hovering the button never opened its tooltip" );
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 // 지연 동안 마우스를 버튼 위에 붙잡아 둔다(입구가 그 점에 누가 닿는지도 판정한다 — 가려졌으면 덮은 창의 툴팁을 기다리지 않는다).
                 string              coverName;
-                const EditorMarkHit hit = EditorSelfTestInput::hoverMark( "selftest.tooltipButton", float2{ 0.5f, 0.5f }, coverName );
+                const EditorMarkHit hit = EditorAutomationInput::hoverMark( "selftest.tooltipButton", float2{ 0.5f, 0.5f }, coverName );
                 if ( hit == EditorMarkHit::Missing || hit == EditorMarkHit::Covered )
                 {
                     fixed_string<constant::buffer::kMax256> what;
@@ -312,14 +312,14 @@ namespace sw::editor
                     else
                         formatstring( what.data(), what.capacity(), "the probe button is covered by window '%#'", coverName );
                     (void)context.expect( false, what.c_str() );
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 return test::TestStep::Continue;
             }
 
             // --------------------------------------------------------------------------------------------------
-            // input.coveredMarkHitTest: 같은 창의 자식 오버레이가 덮은 레이블은 "가려짐", 덮지 않은 레이블 · 레이블이 담은 자식 창은 "닿음" 이다(`EditorSelfTestInput::hoverMark`)
+            // input.coveredMarkHitTest: 같은 창의 자식 오버레이가 덮은 레이블은 "가려짐", 덮지 않은 레이블 · 레이블이 담은 자식 창은 "닿음" 이다(`EditorAutomationInput::hoverMark`)
             // --------------------------------------------------------------------------------------------------
             /** @brief 지금 조준하는 레이블과 그 판정을 기다린 프레임 수입니다. */
             struct HitTestState
@@ -348,15 +348,15 @@ namespace sw::editor
                 if ( ImGui::Begin( "Self Test Hit Probe##EditorSelfTestHitProbe", nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking ) )
                 {
                     (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Covered##SelfTestHit", kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ) );
-                    EditorSelfTestMarks::record( "selftest.hit.covered" );
+                    EditorAutomationMarks::record( "selftest.hit.covered" );
                     const ImVec2 coveredMin = ImGui::GetItemRectMin();
                     (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Open##SelfTestHit", kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ) );
-                    EditorSelfTestMarks::record( "selftest.hit.open" );
+                    EditorAutomationMarks::record( "selftest.hit.open" );
                     {
                         const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestHitContent", kHitProbeWidgetSize, ImGuiChildFlags_Borders );
                         ImGui::TextUnformatted( "content" );
                     }
-                    EditorSelfTestMarks::record( "selftest.hit.content" );
+                    EditorAutomationMarks::record( "selftest.hit.content" );
                     // 덮개는 버튼 뒤에 같은 창의 자식으로 그린다 — 씬 뷰 오버레이 툴바(`EditorViewportOverlays::drawBar`)와 같은 모양이다.
                     // 버튼 가운데를 덮되 버튼 사각형 밖으로 나가게 둔다 — 레이블 안에 든 자식 창은 레이블이 담은 내용으로 치기 때문이다.
                     ImGui::SetCursorScreenPos( ImVec2( coveredMin.x + kHitProbeCoverOffset.x, coveredMin.y + kHitProbeCoverOffset.y ) );
@@ -384,15 +384,15 @@ namespace sw::editor
                 HitTestState& probe = context.getTestState<HitTestState>();
                 if ( probe._caseIndex >= SW_COUNT_OF( kArrCase ) )
                 {
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 const HitCase&      hitCase = kArrCase[probe._caseIndex];
                 string              coverName;
-                const EditorMarkHit hit = EditorSelfTestInput::hoverMark( hitCase._pMark, float2{ 0.5f, 0.5f }, coverName );
+                const EditorMarkHit hit = EditorAutomationInput::hoverMark( hitCase._pMark, float2{ 0.5f, 0.5f }, coverName );
                 if ( context.expect( hit != EditorMarkHit::Missing, "the hit probe window left no mark" ) == false )
                 {
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
                 if ( hit == EditorMarkHit::Pending && ++probe._waitSteps < kMaxHitWaitStep )
@@ -484,7 +484,7 @@ namespace sw::editor
                     // 원래 없던 파일은 지운다. 지우지 못하면 테스트 테마가 사용자 설정에 남으므로 위의 쓰기 실패처럼 테스트 실패로 알린다.
                     if ( probe._bConfigExisted == false && FileUtil::removeFile( getEditorConfigPath() ).has_value() == false )
                         (void)context.expect( false, "could not remove the editor config file the test created" );
-                    EditorSelfTestInput::moveMouseAway();
+                    EditorAutomationInput::moveMouseAway();
                     return test::TestStep::Done;
                 }
 
@@ -525,9 +525,9 @@ namespace sw::editor
                     }
 
                     // 앞 테스트가 연 창이 Hierarchy 를 가렸을 수 있으므로 몇 프레임은 레이블을 기다린다.
-                    constexpr uint32   kMaxMarkWaitStep = 10;
-                    EditorSelfTestMark mark{};
-                    const bool         bMarked = EditorSelfTestMarks::find( "hierarchy.activeToggle", mark );
+                    constexpr uint32     kMaxMarkWaitStep = 10;
+                    EditorAutomationMark mark{};
+                    const bool           bMarked = EditorAutomationMarks::find( "hierarchy.activeToggle", mark );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                     {
                         ImGuiWindow* pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( HierarchyPanel::kPanelTitle ).c_str() );
@@ -586,13 +586,13 @@ namespace sw::editor
                         return test::TestStep::Continue;
                     }
 
-                    EditorSelfTestMark                      row{};
-                    EditorSelfTestMark                      toggle{};
+                    EditorAutomationMark                    row{};
+                    EditorAutomationMark                    toggle{};
                     fixed_string<constant::buffer::kMax128> rowKey;
                     formatstring( rowKey.data(), rowKey.capacity(), "hierarchy.row.%#", kRowTestObjectName );
                     fixed_string<constant::buffer::kMax128> toggleKey;
                     formatstring( toggleKey.data(), toggleKey.capacity(), "hierarchy.toggle.%#", kRowTestObjectName );
-                    const bool bMarked = EditorSelfTestMarks::find( rowKey, row ) && EditorSelfTestMarks::find( toggleKey, toggle );
+                    const bool bMarked = EditorAutomationMarks::find( rowKey, row ) && EditorAutomationMarks::find( toggleKey, toggle );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                         return test::TestStep::Continue;
                     if ( context.expect( bMarked, "the probe row or its toggle left no mark" ) )
@@ -616,10 +616,10 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SELF_TEST( input, hierarchySearchTyping, &EditorSelfTestInputCasesInternal::TypingTestState::runHierarchySearchTyping )
-    SW_EDITOR_SELF_TEST( input, tooltipOnHover, &EditorSelfTestInputCasesInternal::runTooltipOnHover )
-    SW_EDITOR_SELF_TEST( input, coveredMarkHitTest, &EditorSelfTestInputCasesInternal::runCoveredMarkHitTest )
-    SW_EDITOR_SELF_TEST( input, themeSwatch, &EditorSelfTestInputCasesInternal::SwatchTestState::runThemeSwatch )
-    SW_EDITOR_SELF_TEST( hierarchy, visibilityToggleFits, &EditorSelfTestInputCasesInternal::ToggleTestState::runVisibilityToggleFits )
-    SW_EDITOR_SELF_TEST( hierarchy, selectedRowLeavesTheToggleVisible, &EditorSelfTestInputCasesInternal::RowTestState::runSelectedRowLeavesTheToggleVisible )
+    SW_EDITOR_SELF_TEST( input, hierarchySearchTyping, &EditorAutomationInputSelfTestsInternal::TypingTestState::runHierarchySearchTyping )
+    SW_EDITOR_SELF_TEST( input, tooltipOnHover, &EditorAutomationInputSelfTestsInternal::runTooltipOnHover )
+    SW_EDITOR_SELF_TEST( input, coveredMarkHitTest, &EditorAutomationInputSelfTestsInternal::runCoveredMarkHitTest )
+    SW_EDITOR_SELF_TEST( input, themeSwatch, &EditorAutomationInputSelfTestsInternal::SwatchTestState::runThemeSwatch )
+    SW_EDITOR_SELF_TEST( hierarchy, visibilityToggleFits, &EditorAutomationInputSelfTestsInternal::ToggleTestState::runVisibilityToggleFits )
+    SW_EDITOR_SELF_TEST( hierarchy, selectedRowLeavesTheToggleVisible, &EditorAutomationInputSelfTestsInternal::RowTestState::runSelectedRowLeavesTheToggleVisible )
 } // namespace sw::editor

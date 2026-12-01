@@ -11,8 +11,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Model/EditorPlayToolbarViewModel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNetModeCombo.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
@@ -58,7 +58,7 @@ namespace sw::editor
                         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
                             getModel().startNetPlay();
                     }
-                    EditorSelfTestMarks::record( "toolbar.netPlay" );
+                    EditorAutomationMarks::record( "toolbar.netPlay" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayStart" ) );
                     return true;
                 }
@@ -69,7 +69,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
                     getModel().stopNetPlay();
-                EditorSelfTestMarks::record( "toolbar.netStop" );
+                EditorAutomationMarks::record( "toolbar.netStop" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "NetPlayStop" ) );
                 return true;
             }
@@ -96,7 +96,7 @@ namespace sw::editor
                 {
                     if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
                         getModel().requestSession( EditorPlaySessionKind::Play );
-                    EditorSelfTestMarks::record( "toolbar.play" );
+                    EditorAutomationMarks::record( "toolbar.play" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStart" ) );
                 }
 
@@ -110,7 +110,7 @@ namespace sw::editor
                 {
                     if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Globe" ), SW_LOCKEY( "EdButton", "Simulate" ), "Simulate" ) } ) )
                         getModel().requestSession( EditorPlaySessionKind::Simulate );
-                    EditorSelfTestMarks::record( "toolbar.simulate" );
+                    EditorAutomationMarks::record( "toolbar.simulate" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "SimulateStart" ) );
                 }
 
@@ -124,7 +124,7 @@ namespace sw::editor
                 {
                     if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "Pause" ), "Pause" ) } ) )
                         getModel().pause();
-                    EditorSelfTestMarks::record( "toolbar.pause" );
+                    EditorAutomationMarks::record( "toolbar.pause" );
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayPause" ) );
                 }
 
@@ -146,7 +146,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
                     getModel().stop();
-                EditorSelfTestMarks::record( "toolbar.stop" );
+                EditorAutomationMarks::record( "toolbar.stop" );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStop" ) );
             }
 
@@ -168,7 +168,7 @@ namespace sw::editor
                 {
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "ResetToX100" ), false, ( timeScale != 1.0f ) ? nullptr : "" } ) )
                         getModel().setTimeScale( 1.0f );
-                    EditorSelfTestMarks::record( "toolbar.timeScale.reset" );
+                    EditorAutomationMarks::record( "toolbar.timeScale.reset" );
                 }
             }
 
@@ -199,7 +199,7 @@ namespace sw::editor
                     if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Bug" ), SW_LOCKEY( "EdButton", "Renderdoc" ), "RenderDoc" ) } ) )
                         RenderDocCapture::triggerCapture();
                 }
-                EditorSelfTestMarks::record( "toolbar.renderDoc" );
+                EditorAutomationMarks::record( "toolbar.renderDoc" );
                 EditorWidgets::drawTooltip( bAvailable ? SW_LOCKEY( "EdCommon", "RenderDocCapture" ) : SW_LOCKEY( "EdCommon", "RenderDocUnavailable" ) );
             }
 
@@ -253,7 +253,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, ">>" } ) )
                     EditorInputGUI::openPopup( kOverflowPopupID );
-                EditorSelfTestMarks::record( "toolbar.overflow" );
+                EditorAutomationMarks::record( "toolbar.overflow" );
                 // 접힌 펼침 안의 단추도 내놓은 것이다 — 기본 배율(모니터 DPI)이 크면 세션 옵션이 펼침에 들어 자체 테스트가 "단추 없음" 으로 졌다.
                 if ( firstOverflow <= static_cast<size_t>( Section::SessionOptions ) )
                     getState()._bAutoplayOffered = GameAutoplay::findActive() != nullptr ? SW_TRUE : SW_FALSE;
@@ -282,7 +282,7 @@ namespace sw::editor
                     getModel().startSession( getState()._pendingSession );
                     ImGui::CloseCurrentPopup();
                 }
-                EditorSelfTestMarks::record( "toolbar.playAnyway" );
+                EditorAutomationMarks::record( "toolbar.playAnyway" );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
                     ImGui::CloseCurrentPopup();

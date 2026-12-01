@@ -6,8 +6,8 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
@@ -43,14 +43,14 @@ namespace sw::editor
             /** @brief 이름을 사각형 하나에 남깁니다(상호작용 없는 항목 — 캔버스의 누름을 뺏지 않는다). */
             static void recordRectMark( const utf8* pKey, const float2& center, float32 radius )
             {
-                if ( EditorSelfTestMarks::isEnabled() == false )
+                if ( EditorAutomationMarks::isEnabled() == false )
                     return;
                 const ImRect rect{
                     ImVec2{center._x - radius, center._y - radius},
                     ImVec2{center._x + radius, center._y + radius}
                 };
                 ImGui::ItemAdd( rect, 0, nullptr, ImGuiItemFlags_NoNav );
-                EditorSelfTestMarks::record( pKey );
+                EditorAutomationMarks::record( pKey );
             }
 
             /** @brief 보이는 시간 범위를 픽셀 두 칸마다 표본으로 꺾은선을 그립니다. */
@@ -231,7 +231,7 @@ namespace sw::editor
                         state.selectKey( curve.addKey( state._menuTime, state._menuValue ) );
                         bEdited = true;
                     }
-                    EditorSelfTestMarks::recordFormat( "%#.menu.addKey", pMarkScope );
+                    EditorAutomationMarks::recordFormat( "%#.menu.addKey", pMarkScope );
                     if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "FitView" ), false, nullptr, EditorButtonShortcut::ofText( "F" ) } ) )
                         state._bFitPending = true;
                 }
@@ -357,7 +357,7 @@ namespace sw::editor
         const ImVec2 available = ImGui::GetContentRegionAvail();
         const ImVec2 size{ MathUtil::max( available.x, 64.0f ), MathUtil::max( available.y, 64.0f ) };
         ImGui::InvisibleButton( "##curveCanvas", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle );
-        EditorSelfTestMarks::recordFormat( "%#.canvas", pMarkScope );
+        EditorAutomationMarks::recordFormat( "%#.canvas", pMarkScope );
         const bool   bHovered = ImGui::IsItemHovered();
         const bool   bActive  = ImGui::IsItemActive();
         const ImVec2 minPoint = ImGui::GetItemRectMin();

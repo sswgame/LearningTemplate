@@ -16,9 +16,9 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorFileDrop.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
@@ -424,7 +424,7 @@ namespace sw::editor
             if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 pApplySearch = &search;
             EditorWidgets::drawTooltip( search._searchText.c_str() );
-            EditorSelfTestMarks::recordFormat( "contentBrowser.savedSearch.%#", search._name );
+            EditorAutomationMarks::recordFormat( "contentBrowser.savedSearch.%#", search._name );
         }
         if ( pApplySearch != nullptr )
         {
@@ -454,7 +454,7 @@ namespace sw::editor
                 _activeCollectionName    = collection.getName();
                 _bActiveCollectionShared = collection.isShared() ? SW_TRUE : SW_FALSE;
             }
-            EditorSelfTestMarks::recordFormat( "contentBrowser.collection.%#", collection.getName() );
+            EditorAutomationMarks::recordFormat( "contentBrowser.collection.%#", collection.getName() );
             if ( addTargetName.empty() && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ EditorPayloadKindSet{ EditorPayloadKind::Asset } }, drop ) )
             {
                 addTargetName    = collection.getName();
@@ -477,7 +477,7 @@ namespace sw::editor
                 _bOpenSaveSearch      = SW_TRUE;
             }
         }
-        EditorSelfTestMarks::record( "contentBrowser.saveSearch" );
+        EditorAutomationMarks::record( "contentBrowser.saveSearch" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "SaveSearchTooltip" ) );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "NewCollection" ) } ) )
@@ -486,7 +486,7 @@ namespace sw::editor
             _bNewEntryShared    = SW_FALSE;
             _bOpenNewCollection = SW_TRUE;
         }
-        EditorSelfTestMarks::record( "contentBrowser.newCollection" );
+        EditorAutomationMarks::record( "contentBrowser.newCollection" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "NewCollectionTooltip" ) );
         ImGui::Separator();
     }
@@ -513,7 +513,7 @@ namespace sw::editor
             const bool bSaveSearch = pPopup == kSaveSearchPopup;
             (void)EditorWidgets::drawTextField( "Name###cb_collectionName", _collectionNameBuffer, -1.0f ); // 값은 칸이 바로 바꾼다
             const bool bEntered = EditorInputGUI::wasEditKeyPressed( EditorEditKey::Enter );
-            EditorSelfTestMarks::record( "contentBrowser.collectionName" );
+            EditorAutomationMarks::record( "contentBrowser.collectionName" );
             bool bShared = _bNewEntryShared == SW_TRUE;
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SharedWithTheProject" ), &bShared } ) )
                 _bNewEntryShared = bShared ? SW_TRUE : SW_FALSE;
@@ -525,7 +525,7 @@ namespace sw::editor
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bNameValid == false );
                 bConfirmed                            = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) || ( bEntered && bNameValid );
             }
-            EditorSelfTestMarks::record( "contentBrowser.collectionName.confirm" );
+            EditorAutomationMarks::record( "contentBrowser.collectionName.confirm" );
             if ( bConfirmed )
             {
                 const bool bSharedScope = _bNewEntryShared == SW_TRUE;
@@ -563,7 +563,7 @@ namespace sw::editor
             _activeCollectionName.clear();
             return;
         }
-        EditorSelfTestMarks::record( "contentBrowser.collection.close" );
+        EditorAutomationMarks::record( "contentBrowser.collection.close" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "DeleteCollection" ) } ) )
         {
@@ -606,7 +606,7 @@ namespace sw::editor
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
                     removeID = assetID;
-                EditorSelfTestMarks::recordFormat( "contentBrowser.collection.remove.%#", assetID );
+                EditorAutomationMarks::recordFormat( "contentBrowser.collection.remove.%#", assetID );
             }
         }
         if ( removeID.empty() == false && _collections.removeFromCollection( collection.getName(), collection.isShared(), removeID ) )
@@ -648,7 +648,7 @@ namespace sw::editor
         }
         ImGui::Separator();
         const bool bConfirmed = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Delete" ) } );
-        EditorSelfTestMarks::record( "contentBrowser.delete.confirm" );
+        EditorAutomationMarks::record( "contentBrowser.delete.confirm" );
         if ( bConfirmed )
         {
             (void)confirmDeleteAsset(); // 실패는 deleteAsset 이 알린다(파일을 그대로 둔다)
@@ -758,7 +758,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCanMove == false );
             bConfirmed                            = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Move" ) } );
         }
-        EditorSelfTestMarks::record( "contentBrowser.move.confirm" );
+        EditorAutomationMarks::record( "contentBrowser.move.confirm" );
         if ( bConfirmed )
         {
             (void)_model.confirmMoveRequest(); // 실패는 applyAssetMoves 가 알린다(되돌리고 남은 것을 적는다)
@@ -766,7 +766,7 @@ namespace sw::editor
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
         const bool bCanceled = EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } );
-        EditorSelfTestMarks::record( "contentBrowser.move.cancel" );
+        EditorAutomationMarks::record( "contentBrowser.move.cancel" );
         if ( bCanceled || EditorInputGUI::wasCancelPressed() )
         {
             _model.cancelMoveRequest();
@@ -785,7 +785,7 @@ namespace sw::editor
         }
         const bool bEntered = EditorWidgets::inputText( SW_WIDGET_ID( "##cb_rename" ), _renameBuffer.data(), _renameBuffer.capacity(),
                                                         ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll );
-        EditorSelfTestMarks::record( "contentBrowser.rename" );
+        EditorAutomationMarks::record( "contentBrowser.rename" );
         const bool bEscaped = EditorInputGUI::wasCancelPressed();
         if ( bEscaped )
         {
@@ -803,7 +803,7 @@ namespace sw::editor
             return;
         if ( EditorWidgets::drawMenuItem( { EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Folder" ), SW_LOCKEY( "EdButton", "NewFolder" ), "New Folder" ) } ) )
             (void)_model.createNewFolder(); // 실패는 createFolder 가 알린다
-        EditorSelfTestMarks::record( "contentBrowser.add.folder" );
+        EditorAutomationMarks::record( "contentBrowser.add.folder" );
         ImGui::Separator();
         vector<const EditorNewAssetTemplate*> listTemplate;
         EditorAssetTypeRegistry::collectNewAssetTemplates( listTemplate );
@@ -811,7 +811,7 @@ namespace sw::editor
         {
             if ( EditorWidgets::drawMenuItem( { pTemplate->_pLabel } ) )
                 (void)_model.createNewAsset( *pTemplate ); // 실패는 createAsset 이 알린다
-            EditorSelfTestMarks::recordFormat( "contentBrowser.add.%#", pTemplate->_pID );
+            EditorAutomationMarks::recordFormat( "contentBrowser.add.%#", pTemplate->_pID );
         }
     }
 
@@ -966,7 +966,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "Add" ), "Add" ) } ) )
             EditorInputGUI::openPopup( "##cb_add" );
-        EditorSelfTestMarks::record( "contentBrowser.add" );
+        EditorAutomationMarks::record( "contentBrowser.add" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "AddAsset" ) );
         drawAddMenu();
 
@@ -978,7 +978,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pFindSelected } ) && _model.revealAsset( _syncedAssetID ) == false )
                 SW_LOG_WARNING_ID( "ContentBrowser.FindSelectedNotOnDisk", "'%#' has no loose file to show (it lives only in a cooked pack)", _syncedAssetID.c_str() );
         }
-        EditorSelfTestMarks::record( "contentBrowser.findSelected" );
+        EditorAutomationMarks::record( "contentBrowser.findSelected" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "FindSelectedTip" ) );
 
         ImGui::SameLine();
@@ -1113,8 +1113,8 @@ namespace sw::editor
                 };
                 return EditorWidgets::drawTreeNode( desc );
             }();
-            if ( EditorSelfTestMarks::isEnabled() )
-                EditorSelfTestMarks::recordFormat( "contentBrowser.folder.%#", EditorPaths::getAssetPaths().toAssetID( absPath ) );
+            if ( EditorAutomationMarks::isEnabled() )
+                EditorAutomationMarks::recordFormat( "contentBrowser.folder.%#", EditorPaths::getAssetPaths().toAssetID( absPath ) );
             acceptMoveDrop( absPath );
 
             if ( EditorInputGUI::wasItemClicked() && ImGui::IsItemToggledOpen() == false )
@@ -1147,7 +1147,7 @@ namespace sw::editor
             const ImVec2 viewMin = ImGui::GetWindowPos();
             _assetViewMin        = float2{ viewMin.x, viewMin.y };
             _assetViewMax        = float2{ viewMin.x + ImGui::GetWindowSize().x, viewMin.y + ImGui::GetWindowSize().y };
-            EditorSelfTestMarks::recordRect( "contentBrowser.assetView", _assetViewMin, _assetViewMax );
+            EditorAutomationMarks::recordRect( "contentBrowser.assetView", _assetViewMin, _assetViewMax );
 
             // 펼친 컬렉션이 있으면 폴더 대신 그 에셋 줄을 보인다
             const ContentBrowserCollection* pActiveCollection = _activeCollectionName.empty() ? nullptr : _collections.findCollection( _activeCollectionName, _bActiveCollectionShared == SW_TRUE );
@@ -1246,7 +1246,7 @@ namespace sw::editor
     {
         // 첫 임포트의 다음 행동 — 단추는 도구줄의 Import 와 같은 길이고, 파일을 끌어 놓아도 된다.
         const bool bImport = EditorWidgets::drawEmptyState( SW_LOCKEY( "EditorContentBrowser", "EmptyFolder" ), EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdText", "Import" ), "ImportEmptyFolder" ) );
-        EditorSelfTestMarks::record( "contentBrowser.emptyFolderImport" );
+        EditorAutomationMarks::record( "contentBrowser.emptyFolderImport" );
         if ( bImport )
             _model.importFilesFromDialog();
     }
@@ -1342,7 +1342,7 @@ namespace sw::editor
                             const ImVec2            cursor     = ImGui::GetCursorScreenPos();
                             if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
                                 _model.selectAsset( entry );
-                            EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
+                            EditorAutomationMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
                             drawAssetContextMenu( entry );
                             if ( EditorInputGUI::wasItemDoubleClicked() )
                                 _model.openAsset( entry );
@@ -1364,7 +1364,7 @@ namespace sw::editor
                             if ( _syncedAssetID.empty() == false && entry._bIsDirectory == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID ) )
                             {
                                 pDrawList->AddRect( cursor, ImVec2( cursor.x + cell, cursor.y + cell ), EditorColorUtil::toImU32( accent ), 0.0f, 0, 2.0f * EditorThemeUtil::getDPIScale() );
-                                EditorSelfTestMarks::record( "contentBrowser.synced" );
+                                EditorAutomationMarks::record( "contentBrowser.synced" );
                             }
 
                             if ( _model.isRenaming( entry ) )
@@ -1422,7 +1422,7 @@ namespace sw::editor
                             _model.openAsset( entry );
                     }
                     EditorWidgets::drawTooltip( statusText.c_str() );
-                    EditorSelfTestMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
+                    EditorAutomationMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
                     drawAssetContextMenu( entry );
                     // 폴더도 끌기 원본이다(타일 보기와 같다)
                     EditorInputGUI::beginDragSource( EditorDragSourceDesc::ofAsset( entry._relativePath.c_str() ) );

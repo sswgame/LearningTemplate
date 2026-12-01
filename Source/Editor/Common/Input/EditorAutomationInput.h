@@ -1,8 +1,8 @@
 /**
- * @file EditorSelfTestInput.h
+ * @file EditorAutomationInput.h
  * @brief 에디터 자체 테스트가 마우스, 키, 글자 입력을 흉내 내는 함수와, 테스트가 누를 위젯의 레이블을 제공합니다.
  * @details 테스트 단계가 이벤트를 큐에 넣으면 다음 프레임의 플랫폼 newFrame 뒤, ImGui::NewFrame 앞에 ImGuiIO 로 넣는다(`flushIntoImGui`).
- *          플랫폼 백엔드가 넣은 실제 커서 위치보다 뒤에 넣으므로 이 입력이 우선한다. 위젯 위치는 패널이 그린 직후 `EditorSelfTestMarks::note` 로 남긴 레이블에서 읽는다.
+ *          플랫폼 백엔드가 넣은 실제 커서 위치보다 뒤에 넣으므로 이 입력이 우선한다. 위젯 위치는 패널이 그린 직후 `EditorAutomationMarks::note` 로 남긴 레이블에서 읽는다.
  *          테스트가 꺼져 있으면 레이블을 기록하지 않는다.
  *          플랫폼 백엔드는 프레임마다 실제 커서를 다시 넣을 수 있으므로, 누르기, 떼기, 호버는 그 단계마다 레이블 위로 다시 옮긴 뒤 넣는다.
  */
@@ -19,12 +19,12 @@
 namespace sw::editor
 {
     /** @brief 레이블 하나입니다. 위젯이 그려진 프레임의 ID 와 화면 사각형(ImGui 좌표)을 담습니다. */
-    struct EditorSelfTestMark
+    struct EditorAutomationMark
     {
         float2 _min{};
         float2 _max{};
         uint32 _itemID{ 0 };
-        uint32 _windowID{ 0 };         ///< 위젯을 그린 ImGui 창. 누를 점의 최상위 창이 이 창(또는 그 조상 · 이 위젯이 담은 자식 창)이 아니면 가려진 것이다(`EditorSelfTestInput::hoverMark`)
+        uint32 _windowID{ 0 };         ///< 위젯을 그린 ImGui 창. 누를 점의 최상위 창이 이 창(또는 그 조상 · 이 위젯이 담은 자식 창)이 아니면 가려진 것이다(`EditorAutomationInput::hoverMark`)
         uint32 _viewportID{ 0 };       ///< 위젯이 그려진 뷰포트. 떠 있는 창(자기 플랫폼 창)이면 마우스를 옮길 때 그 뷰포트를 "커서 아래" 로 알린다
         uint32 _frame{ 0 };            ///< 기록한 ImGui 프레임 번호. 지난 프레임에 그려지지 않은 위젯을 누르지 않게 한다
         uint32 _stableStartFrame{ 0 }; ///< 사각형 · 뷰포트 · 잘림이 지금 값으로 이어서 그려진 첫 프레임(그 사이 빠진 프레임이 있으면 다시 센다)
@@ -41,10 +41,10 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @struct EditorSelfTestMarks
+     * @struct EditorAutomationMarks
      * @brief 패널이 위젯을 그린 직후 남기는 레이블입니다. 테스트가 켜졌을 때만 기록합니다.
      */
-    struct SW_EDITOR_API EditorSelfTestMarks
+    struct SW_EDITOR_API EditorAutomationMarks
     {
         /** @brief 바로 앞에 그린 위젯(ImGui "last item")을 @p pKey 로 기록합니다. 테스트가 꺼져 있으면 아무것도 하지 않습니다. */
         static void record( const utf8* pKey );
@@ -70,7 +70,7 @@ namespace sw::editor
         /** @brief 화면 픽셀 사각형(@p min 에서 @p max)을 @p pKey 로 기록합니다. 좌표를 변환해 그리는 캔버스(노드 그래프) 안의 위젯이 화면 좌표로 바꿔서 넘깁니다. */
         static void recordRect( const utf8* pKey, const float2& min, const float2& max );
         /** @brief 기록된 레이블을 찾습니다. 이번 프레임이나 지난 프레임에 기록된 것만 반환합니다. 없으면 false 입니다. */
-        [[nodiscard]] static bool find( string_view key, EditorSelfTestMark& outMark );
+        [[nodiscard]] static bool find( string_view key, EditorAutomationMark& outMark );
         /**
          * @brief 레이블 @p key 가 다음에 기록될 때 그린 창의 보이는 영역 밖이면 그 창을 스크롤해 보이게 합니다(한 번).
          * @details 입력 단계가 누르기 전에 부른다 — 언리얼 Automation Driver · Playwright 처럼 대상을 보이게 한 뒤 누른다. 배치가 바뀌어 버튼이 스크롤 아래로 밀려도 시나리오는 그대로다.
@@ -88,7 +88,7 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    /** @brief 레이블의 누를 점에 포인터를 두었을 때 그 점의 입력을 받는 쪽입니다(`EditorSelfTestInput::hoverMark` · `pressMark`). */
+    /** @brief 레이블의 누를 점에 포인터를 두었을 때 그 점의 입력을 받는 쪽입니다(`EditorAutomationInput::hoverMark` · `pressMark`). */
     enum class EditorMarkHit : uint8
     {
         Missing,   ///< 레이블이 지난 프레임에 그려지지 않았다
@@ -98,11 +98,11 @@ namespace sw::editor
     };
 
     /**
-     * @struct EditorSelfTestInput
+     * @struct EditorAutomationInput
      * @brief 다음 프레임에 넣을 입력 이벤트 큐입니다. 테스트 단계 하나가 이벤트 몇 개를 넣고 `Continue` 를 반환하면 다음 프레임에 들어갑니다.
      * @details ImGui 는 같은 프레임의 누름과 뗌을 프레임마다 하나씩 흘려 처리한다(trickle). 그래서 클릭은 누르기와 떼기 두 단계로 나눠 넣는다.
      */
-    struct SW_EDITOR_API EditorSelfTestInput
+    struct SW_EDITOR_API EditorAutomationInput
     {
         static void setMouseButton( int32 button, bool bDown, bool bFreshClick = false );
         static void typeText( string_view utf8Text );
@@ -174,7 +174,7 @@ namespace sw::editor
          * @brief `beginStabilityWait` 가 준 @p waitSerial 이상이 찍힌 프레임 둘이 연속으로 같은 배치면 true 입니다 — 보이는 창 모두의 자리(위치 · 크기 · 도크 노드 · 뷰포트 · 접힘),
          *        메인 뷰포트 크기, 열린 팝업 수.
          * @details 창 크기 바꾸기 · 레이아웃 재설정 · 패널 열기 뒤 도킹이 자리를 잡는 데 몇 프레임이 걸린다 — 시나리오가 그것을 고정 대기로 때우지 않게 한다(`EditorWaitStable`).
-         *          위젯 하나의 자리(`EditorSelfTestMark::isStable`)를 창 전체로 넓힌 것이다. 기록이 꺼져 있으면(표본이 없다) false 다.
+         *          위젯 하나의 자리(`EditorAutomationMark::isStable`)를 창 전체로 넓힌 것이다. 기록이 꺼져 있으면(표본이 없다) false 다.
          */
         [[nodiscard]] static bool isLayoutStableAfter( uint32 waitSerial );
         /** @brief 창 배치 서명이 마지막으로 바뀐 까닭입니다(움직인 창 이름 등) — 자리 잡기 시한 초과를 알릴 때 붙인다. 표본이 없으면 빈 글입니다. */

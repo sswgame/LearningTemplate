@@ -21,8 +21,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
@@ -166,7 +166,7 @@ namespace sw::editor
                         EditorInputGUI::openPopup( "AssetPicker" );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "PickAsset" ) );
-                    EditorSelfTestMarks::recordFormat( "inspector.assetPicker.%#", row._propName.c_str() );
+                    EditorAutomationMarks::recordFormat( "inspector.assetPicker.%#", row._propName.c_str() );
                     if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "AssetPicker" ) )
                     {
                         AssetPickerState& picker = _assetPicker;
@@ -742,7 +742,7 @@ namespace sw::editor
                 bool            bPicked = false;
                 if ( EditorWidgets::drawSelectable( { "(none)", current.isValid() == false } ) )
                     bPicked = true;
-                EditorSelfTestMarks::record( "inspector.handle.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
+                EditorAutomationMarks::record( "inspector.handle.none" ); // 시나리오가 누른다 — 콤보를 연 프레임에만 그려진다
                 if ( inoutListChoice.empty() )
                     ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "NoneInScene", TextArgumentList().addText( "type", targetTypeName.c_str() ) ).c_str() );
                 for ( const PropertyGridComponentChoice& choice : inoutListChoice )
@@ -752,7 +752,7 @@ namespace sw::editor
                         picked  = choice._handle;
                         bPicked = true;
                     }
-                    EditorSelfTestMarks::recordFormat( "inspector.handle.choice.%#", choice._label );
+                    EditorAutomationMarks::recordFormat( "inspector.handle.choice.%#", choice._label );
                 }
                 if ( bPicked == false || picked == current ) // 값만 고른다 — 콤보는 돌아갈 때 닫힌다
                     return false;
@@ -888,7 +888,7 @@ namespace sw::editor
                         {
                             if ( EditorWidgets::drawSelectable( { id.c_str(), id == row._valueText } ) && id != row._valueText )
                                 model.setPropertyText( row._rowID, id, undoLabel.c_str() );
-                            EditorSelfTestMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
+                            EditorAutomationMarks::recordFormat( "inspector.catalogkey.choice.%#", id );
                         }
                     }
                 }

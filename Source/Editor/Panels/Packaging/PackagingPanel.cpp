@@ -13,7 +13,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Packaging/Model/PackagingViewModel.h"
 
@@ -164,7 +164,7 @@ namespace sw::editor
             Internal::drawOptionCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Platform" ), "Platform" ), Internal::kShortComboWidth * dpiScale, PackagingViewModel::getPlatformName( _model.getPlatformIndex() ),
                                        PackagingViewModel::getPlatformCount(), []( uint32 index )
             { return PackagingViewModel::getPlatformName( index ); }, _model.editPlatformIndex() );
-            EditorSelfTestMarks::record( "packaging.platform" );
+            EditorAutomationMarks::record( "packaging.platform" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Platform" ) );
             ImGui::SameLine();
             const bool bDesktop = _model.isDesktopPlatform();
@@ -189,11 +189,11 @@ namespace sw::editor
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "OutputFolder" ) );
 
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipBuild" ), &_model.editSkipBuild() } ); // 바뀐 값은 다음 Package 가 쓴다
-            EditorSelfTestMarks::record( "packaging.skipBuild" );
+            EditorAutomationMarks::record( "packaging.skipBuild" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipBuild" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "SkipCook" ) ) );
             (void)EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "SkipCook" ), &_model.editSkipCook() } );
-            EditorSelfTestMarks::record( "packaging.skipCook" );
+            EditorAutomationMarks::record( "packaging.skipCook" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "SkipCook" ) );
         }
     }
@@ -205,7 +205,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy );
             bPackage                              = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "BuildAll" ), SW_LOCKEY( "EdButton", "Package" ), "Package" ) } );
         }
-        EditorSelfTestMarks::record( "packaging.package" );
+        EditorAutomationMarks::record( "packaging.package" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorPackaging", "Package" ) );
         if ( bPackage )
             (void)_model.startPackaging(); // 이미 돌면 단추가 꺼져 있다

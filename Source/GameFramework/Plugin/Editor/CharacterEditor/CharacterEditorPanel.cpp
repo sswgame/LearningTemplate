@@ -10,8 +10,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
@@ -104,7 +104,7 @@ namespace sw::editor
                             bChanged = true;
                         }
                         if ( bFirstName && pFirstNameMark != nullptr )
-                            EditorSelfTestMarks::record( pFirstNameMark ); // 자동화가 첫 이름을 누를 자리
+                            EditorAutomationMarks::record( pFirstNameMark ); // 자동화가 첫 이름을 누를 자리
                         bFirstName = false;
                     }
                 }
@@ -169,7 +169,7 @@ namespace sw::editor
             const auto drawTab = [this]( const utf8* pLabel, const utf8* pMark, void ( CharacterEditorPanel::*pDrawTab )() )
             {
                 const EditorTabScope tab = EditorWidgets::beginTabItem( pLabel );
-                EditorSelfTestMarks::record( pMark );
+                EditorAutomationMarks::record( pMark );
                 if ( tab )
                     ( this->*pDrawTab )();
             };
@@ -197,7 +197,7 @@ namespace sw::editor
         if ( _document.getPaths()._rigPath.empty() == false )
         {
             EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdPlugin", "PreviewConstraintRig" ), &_bRigPreview } );
-            EditorSelfTestMarks::record( "charactereditor.rigPreview" );
+            EditorAutomationMarks::record( "charactereditor.rigPreview" );
         }
         const AppearanceSelection& selection = _document.getAppearanceModel().getSelection();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "WearingOnBasePreset", TextArgumentList().addText( "wearing", selection._listSlot.empty() ? "none" : "selection" ).addText( "basePresetID", selection._basePresetID.empty() ? _document.getPreviewPresetID().c_str() : selection._basePresetID.c_str() ).addInteger( "appearance", static_cast<int64>( preview._assembleCount ) ) ).c_str() );
@@ -210,7 +210,7 @@ namespace sw::editor
         drawPreviewViewport( float2{ available._x, viewportHeight > minHeight ? viewportHeight : minHeight }, _gizmo.hasMouse() );
         _gizmo.draw( *this );
         recordGizmoMark();
-        EditorSelfTestMarks::record( "charactereditor.previewScene" );
+        EditorAutomationMarks::record( "charactereditor.previewScene" );
         drawBodyPickOverlay();
         // 모은 선(소켓 축 · 관통 점)을 뷰포트 이미지 위에 긋는다. 관통 점 십자 하나는 선 셋이다.
         const EditorPreviewViewport& viewport = getPreviewViewport();
@@ -237,7 +237,7 @@ namespace sw::editor
     void CharacterEditorPanel::recordGizmoMark()
     {
         // 시나리오가 기즈모 가운데(화면 평면 이동 손잡이)를 끌 수 있게 표시 오브젝트의 화면 자리를 적는다.
-        if ( EditorSelfTestMarks::isEnabled() == false || _bGizmoPlaced == SW_FALSE )
+        if ( EditorAutomationMarks::isEnabled() == false || _bGizmoPlaced == SW_FALSE )
             return;
         const EditorPreviewViewport& viewport = getPreviewViewport();
         const float2                 position = viewport.getImagePosition();
@@ -253,7 +253,7 @@ namespace sw::editor
             return;
         const float2  screen{ position._x + ( clip._x / clip._w * 0.5f + 0.5f ) * size._x, position._y + ( 0.5f - clip._y / clip._w * 0.5f ) * size._y };
         const float32 half = ImGui::GetFontSize() * 0.25f;
-        EditorSelfTestMarks::recordRect( "charactereditor.gizmoCenter", float2{ screen._x - half, screen._y - half }, float2{ screen._x + half, screen._y + half } );
+        EditorAutomationMarks::recordRect( "charactereditor.gizmoCenter", float2{ screen._x - half, screen._y - half }, float2{ screen._x + half, screen._y + half } );
     }
 
     void CharacterEditorPanel::drawAnimationControls()
@@ -274,11 +274,11 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { name.c_str(), name == selectedClip } ) )
                     _document.selectClip( name );
                 if ( bFirst )
-                    EditorSelfTestMarks::record( "charactereditor.clip.first" ); // 자동화가 첫 클립을 누를 자리
+                    EditorAutomationMarks::record( "charactereditor.clip.first" ); // 자동화가 첫 클립을 누를 자리
                 bFirst = false;
             }
         }
-        EditorSelfTestMarks::record( "charactereditor.clip" );
+        EditorAutomationMarks::record( "charactereditor.clip" );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( "Loop##PreviewClip" ) );
         EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Loop" ), "Loop##PreviewClip" ), &_bClipLoop } );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Play##PreviewClip" ) );
@@ -292,7 +292,7 @@ namespace sw::editor
                 else
                     _document.setStatus( "The clip could not be played (see log)" );
             }
-            EditorSelfTestMarks::record( "charactereditor.playClip" );
+            EditorAutomationMarks::record( "charactereditor.playClip" );
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "Stop##PreviewClip" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Stop" ), "Stop##PreviewClip" ) } ) )
@@ -316,7 +316,7 @@ namespace sw::editor
             else
                 _document.setStatus( "Not a socket file (*.sockets.xml)" );
         }
-        EditorSelfTestMarks::record( "charactereditor.loadSockets" );
+        EditorAutomationMarks::record( "charactereditor.loadSockets" );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canSaveDocument() == false );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "charactereditor", nullptr );
@@ -399,7 +399,7 @@ namespace sw::editor
                 }
                 if ( bFirst )
                 {
-                    EditorSelfTestMarks::record( "charactereditor.socket.first" );
+                    EditorAutomationMarks::record( "charactereditor.socket.first" );
                     bFirst = false;
                 }
             }
@@ -478,7 +478,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadSkeleton" ) } ) )
             _document.loadSkeleton();
-        EditorSelfTestMarks::record( "charactereditor.loadSkeleton" );
+        EditorAutomationMarks::record( "charactereditor.loadSkeleton" );
 
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         (void)EditorWidgets::drawAssetPathField( "##RefPosePath", paths._refPosePath, "reference pose", nullptr, nullptr );
@@ -532,7 +532,7 @@ namespace sw::editor
             if ( EditorInputGUI::wasItemClicked() )
                 _document.selectBone( bone );
             if ( boneIndex == 0 )
-                EditorSelfTestMarks::record( "charactereditor.bone.root" );
+                EditorAutomationMarks::record( "charactereditor.bone.root" );
             if ( node.isOpen() )
             {
                 for ( const uint32 childIndex : listChild )
@@ -561,7 +561,7 @@ namespace sw::editor
             _document.reportEdit( pose.setTranslation( bone, translation, EditInteraction::Continuous ) );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pose.endContinuousEdit();
-        EditorSelfTestMarks::record( "charactereditor.bone.translation" );
+        EditorAutomationMarks::record( "charactereditor.bone.translation" );
 
         float3 degrees = current._rotation.getEulerAngles() * MathUtil::kRadianToDegree;
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "BoneRotation" ) );
@@ -634,13 +634,13 @@ namespace sw::editor
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##hidden", &bHidden } ) )
                 (void)BodyCustomizationViewModel::setSlotHidden( appearance, row._slot, bHidden );
             if ( row._item.empty() == false )
-                EditorSelfTestMarks::record( "charactereditor.body.slot.equipped" ); // 입은 칸의 숨김 — 자동화가 누를 자리(같은 프레임의 첫 것이 남는다)
+                EditorAutomationMarks::record( "charactereditor.body.slot.equipped" ); // 입은 칸의 숨김 — 자동화가 누를 자리(같은 프레임의 첫 것이 남는다)
             ImGui::SameLine();
             ImGui::TextUnformatted( row._slot.c_str() );
             ImGui::SameLine();
             ImGui::TextDisabled( "%s", row._item.empty() ? "-" : row._item.c_str() );
         }
-        EditorSelfTestMarks::record( "charactereditor.body.slots" );
+        EditorAutomationMarks::record( "charactereditor.body.slots" );
         ImGui::Separator();
 
         drawBodyDataRow();
@@ -664,7 +664,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
                 (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다
         }
-        EditorSelfTestMarks::record( "charactereditor.body.dataSave" );
+        EditorAutomationMarks::record( "charactereditor.body.dataSave" );
         if ( _document.isBodyDataUnsaved() )
         {
             ImGui::SameLine();
@@ -732,7 +732,7 @@ namespace sw::editor
                 }
             }
         }
-        EditorSelfTestMarks::record( "charactereditor.body.channels" );
+        EditorAutomationMarks::record( "charactereditor.body.channels" );
     }
 
     void CharacterEditorPanel::drawBodySectionRows( const BodyCustomizationViewState& state )
@@ -752,7 +752,7 @@ namespace sw::editor
             _bBodyPicking  = bPickingSections ? SW_TRUE : SW_FALSE;
             _bodyPickLayer = constant::invalid_index::kUint32;
         }
-        EditorSelfTestMarks::record( "charactereditor.body.pickSection" );
+        EditorAutomationMarks::record( "charactereditor.body.pickSection" );
         ImGui::SameLine();
         const utf8* pDriveLabel = _bodyHighlightDrive < state._listDrive.size() ? state._listDrive[_bodyHighlightDrive]._label.c_str() : SW_LOCKEY( "EdPlugin", "HighlightNone" );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPlugin", "HighlightDrive" ), "HighlightDrive" ), pDriveLabel ) )
@@ -764,10 +764,10 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { state._listDrive[drive]._label.c_str(), drive == _bodyHighlightDrive } ) )
                     _bodyHighlightDrive = drive;
                 if ( drive == 0 )
-                    EditorSelfTestMarks::record( "charactereditor.body.highlight.first" );
+                    EditorAutomationMarks::record( "charactereditor.body.highlight.first" );
             }
         }
-        EditorSelfTestMarks::record( "charactereditor.body.highlight" );
+        EditorAutomationMarks::record( "charactereditor.body.highlight" );
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##DyeSections",
                                                                         { { SW_LOCKEY( "EdPlugin", "ColumnSection" ) },
                                                                           { SW_LOCKEY( "EdPlugin", "ColumnAlias" ) },
@@ -854,7 +854,7 @@ namespace sw::editor
                         profiles.endContinuousEdit();
                 }
             }
-            EditorSelfTestMarks::record( "charactereditor.body.jiggle" );
+            EditorAutomationMarks::record( "charactereditor.body.jiggle" );
             ImGui::Separator();
 
             // 주름 — 표정이 주름 마스크 채널을 얼마나 켜는지.
@@ -954,7 +954,7 @@ namespace sw::editor
                         profiles.endContinuousEdit();
                 }
             }
-            EditorSelfTestMarks::record( "charactereditor.body.fluids" );
+            EditorAutomationMarks::record( "charactereditor.body.fluids" );
         }
     }
 
@@ -1013,16 +1013,16 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { layer.c_str() } ) )
                     (void)BodyCustomizationViewModel::addSkinLayer( appearance, database, layer );
                 if ( index == 0 )
-                    EditorSelfTestMarks::record( "charactereditor.body.addLayer.first" );
+                    EditorAutomationMarks::record( "charactereditor.body.addLayer.first" );
                 const SkinLayerDef* pDef = database.getSkinLayers().findLayer( layer );
                 if ( bPlaceableMarked == false && pDef != nullptr && pDef->_bPlaceable )
                 {
-                    EditorSelfTestMarks::record( "charactereditor.body.addLayer.placeable" ); // 배치 집기를 켤 수 있는 첫 층(문신 · 흉터)
+                    EditorAutomationMarks::record( "charactereditor.body.addLayer.placeable" ); // 배치 집기를 켤 수 있는 첫 층(문신 · 흉터)
                     bPlaceableMarked = true;
                 }
             }
         }
-        EditorSelfTestMarks::record( "charactereditor.body.addLayer" );
+        EditorAutomationMarks::record( "charactereditor.body.addLayer" );
         if ( state._listLayer.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "SkinLayersEmpty" ) );
@@ -1090,7 +1090,7 @@ namespace sw::editor
                     _bodyPickLayer = bPlacing ? constant::invalid_index::kUint32 : index;
                 }
                 if ( index == 0 || reverse == state._listLayer.size() )
-                    EditorSelfTestMarks::record( "charactereditor.body.placeLayer" );
+                    EditorAutomationMarks::record( "charactereditor.body.placeLayer" );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerOffset" ), SW_LOCKEY( "EdPlugin", "LayerOffsetTooltip" ) );
                 bool bChanged = EditorWidgets::dragFloat2( SW_WIDGET_ID( "##offset" ), &value._offset._x, CharacterEditorPanelInternal::kDragSpeed, 0.0f, 1.0f );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPlugin", "LayerScale" ), SW_LOCKEY( "EdPlugin", "LayerScaleTooltip" ) );
@@ -1128,7 +1128,7 @@ namespace sw::editor
         // 미리보기 단추는 몸만 바꾼다(기록 없음) — 맞음은 지글, 울기 · 침은 체액 방아쇠, 지우기는 화장 번짐.
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "PreviewHit" ) } ) )
             postBodyPreview( { PreviewAction::Hit, {}, SW_FALSE } );
-        EditorSelfTestMarks::record( "charactereditor.body.hit" );
+        EditorAutomationMarks::record( "charactereditor.body.hit" );
         for ( const hashed_string& trigger : state._listFluidTrigger )
         {
             ImGui::SameLine();
@@ -1155,7 +1155,7 @@ namespace sw::editor
                 postBodyPreview( { PreviewAction::ActionTag, action._tag, static_cast<uint8>( bActive ? SW_TRUE : SW_FALSE ) } );
             bAnyActive = bAnyActive || bActive;
         }
-        EditorSelfTestMarks::record( "charactereditor.body.actionTest" );
+        EditorAutomationMarks::record( "charactereditor.body.actionTest" );
         _bodyStepTimer -= ImGui::GetIO().DeltaTime;
         if ( bAnyActive && _bodyStepTimer <= 0.0f )
         {
@@ -1192,7 +1192,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "LoadData" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "LoadData" ) } ) )
             _document.loadAppearanceData();
-        EditorSelfTestMarks::record( "charactereditor.loadData" );
+        EditorAutomationMarks::record( "charactereditor.loadData" );
         if ( _document.isDatabaseLoaded() )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "SlotsSetsPresets", TextArgumentList().addInteger( "slotsCount", static_cast<int64>( database.getSlotCatalog().getSlots().size() ) ).addInteger( "setsCount", static_cast<int64>( database.getSets().getSets().size() ) ).addInteger( "presetsCount", static_cast<int64>( database.getPresets().getPresets().size() ) ) ).c_str() );
         else
@@ -1213,7 +1213,7 @@ namespace sw::editor
             }
             hashed_string pickedPreset;
             const bool    bPresetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "BasePreset" ), "Base preset" ), selection._basePresetID, listPreset, pickedPreset, "charactereditor.basePreset.first" );
-            EditorSelfTestMarks::record( "charactereditor.basePreset" );
+            EditorAutomationMarks::record( "charactereditor.basePreset" );
             if ( bPresetPicked )
                 (void)appearance.setBasePreset( pickedPreset ); // 같은 값이면 false 이고 그대로 둔다
         }
@@ -1269,7 +1269,7 @@ namespace sw::editor
         }
         hashed_string pickedSet;
         const bool    bSetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EquipmentSet" ), "Equip set" ), hashed_string{}, listSet, pickedSet, "charactereditor.equipSet.first" );
-        EditorSelfTestMarks::record( "charactereditor.equipSet" );
+        EditorAutomationMarks::record( "charactereditor.equipSet" );
         if ( bSetPicked && pickedSet.empty() == false )
             (void)appearance.equipSet( database, pickedSet ); // 이미 입고 있으면 false 이고 그대로 둔다
 
@@ -1285,7 +1285,7 @@ namespace sw::editor
                 (void)appearance.setSlotItem( def._name, picked );
             if ( bFirstSlot )
             {
-                EditorSelfTestMarks::record( "charactereditor.slot.first" );
+                EditorAutomationMarks::record( "charactereditor.slot.first" );
                 bFirstSlot = false;
             }
         }
@@ -1351,7 +1351,7 @@ namespace sw::editor
                     if ( ImGui::IsItemDeactivatedAfterEdit() )
                         appearance.endContinuousEdit();
                     if ( bFirstSlider )
-                        EditorSelfTestMarks::record( "charactereditor.slider.first" ); // 첫 슬라이더 — 자동화가 누를 자리(마지막 것은 스키마가 길면 접힌 아래다)
+                        EditorAutomationMarks::record( "charactereditor.slider.first" ); // 첫 슬라이더 — 자동화가 누를 자리(마지막 것은 스키마가 길면 접힌 아래다)
                     bFirstSlider = false;
                     break;
                 }
@@ -1476,7 +1476,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveAsPreset" ) } ) )
                 _document.savePreset();
-            EditorSelfTestMarks::record( "charactereditor.savePreset" );
+            EditorAutomationMarks::record( "charactereditor.savePreset" );
         }
         if ( _document.getAppearanceModel().isUnsaved() )
         {
@@ -1488,7 +1488,7 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SaveThumbnail" ) } ) )
                 saveThumbnail();
         }
-        EditorSelfTestMarks::record( "charactereditor.saveThumbnail" );
+        EditorAutomationMarks::record( "charactereditor.saveThumbnail" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "StoresThePreviewTabSPictureIn" ) );
 
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##PresetList", EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, CharacterEditorPanelInternal::kPresetListLines ) ), ImGuiChildFlags_Borders ) )
@@ -1510,16 +1510,16 @@ namespace sw::editor
         EditorChrome::setNextItemWidthColumns( -CharacterEditorPanelInternal::kPathButtonsColumns );
         CharacterEditorPaths& paths = _document.editPaths();
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportFolder" ), paths._exportFolder.data(), paths._exportFolder.max_size() );
-        EditorSelfTestMarks::record( "charactereditor.exportFolder" );
+        EditorAutomationMarks::record( "charactereditor.exportFolder" );
         EditorChrome::setNextItemWidthColumns( 24.0f );
         EditorWidgets::inputText( SW_WIDGET_ID( "##ExportID" ), paths._exportID.data(), paths._exportID.max_size() );
-        EditorSelfTestMarks::record( "charactereditor.exportID" );
+        EditorAutomationMarks::record( "charactereditor.exportID" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isDatabaseLoaded() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ExportDataPreset" ) } ) && _document.exportDataPreset() )
                 ++_published._exportCount;
-            EditorSelfTestMarks::record( "charactereditor.exportPreset" );
+            EditorAutomationMarks::record( "charactereditor.exportPreset" );
         }
     }
 

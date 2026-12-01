@@ -5245,6 +5245,9 @@
     "make_bundle_units": "make_unity_units — 리플렉션 unity TU. Bundle 은 금지 낱말(2026-12-01)(2026-12-02)",
     "test_generated_sources_borrow_the_bundle_command": "test_generated_sources_borrow_the_unity_command — Bundle 은 금지 낱말(2026-12-01)(2026-12-02)",
     "_write_fake_bundle": "_write_fake_crash_report — Bundle 은 금지 낱말(2026-12-01)(2026-12-02)",
+    "EditorSelfTestMarks": "EditorAutomationMarks — 에디터 위젯 레이블 · 입력 흉내는 자체 테스트만이 아니라 시나리오 단계도 쓴다 — 자동화 낱말로 통일(2026-12-02)",
+    "EditorSelfTestMark": "EditorAutomationMark — 에디터 위젯 레이블 · 입력 흉내는 자체 테스트만이 아니라 시나리오 단계도 쓴다 — 자동화 낱말로 통일(2026-12-02)",
+    "EditorSelfTestInput": "EditorAutomationInput — 에디터 위젯 레이블 · 입력 흉내는 자체 테스트만이 아니라 시나리오 단계도 쓴다 — 자동화 낱말로 통일(2026-12-02)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
   }
 }

@@ -9,7 +9,7 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
@@ -46,7 +46,7 @@ namespace sw::editor
             /** @brief 입력 큐가 에디터 범위에 있으므로 에디터가 없는 실행은 오류로 멈춘다. */
             [[nodiscard]] static expected<void> prepare( IAutomationStepContext& /*runner*/, const AutomationStep& /*step*/ )
             {
-                if ( EditorSelfTestMarks::setEnabled( true ) )
+                if ( EditorAutomationMarks::setEnabled( true ) )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "needs the editor (no editor context to queue the wheel - run with -EnableEditor)" } );
             }
@@ -59,7 +59,7 @@ namespace sw::editor
                     runner.recordFailure( step, AutomationStep::describeReason( notches.error() ) ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return true;
                 }
-                EditorSelfTestInput::scrollMouseWheel( static_cast<float32>( *notches ) );
+                EditorAutomationInput::scrollMouseWheel( static_cast<float32>( *notches ) );
                 return true;
             }
         };

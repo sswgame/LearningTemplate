@@ -5,8 +5,8 @@
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorDocument.h"
@@ -76,7 +76,7 @@ namespace sw::editor
                 (void)undoDocument(); // 기록이 있을 때만 켜져 있다
             }
         }
-        EditorSelfTestMarks::recordFormat( "%#.undo", pMarkPrefix );
+        EditorAutomationMarks::recordFormat( "%#.undo", pMarkPrefix );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Redo" ) ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canRedoDocument() == false );
@@ -86,7 +86,7 @@ namespace sw::editor
                 (void)redoDocument();
             }
         }
-        EditorSelfTestMarks::recordFormat( "%#.redo", pMarkPrefix );
+        EditorAutomationMarks::recordFormat( "%#.redo", pMarkPrefix );
     }
 
     AssetWriter& EditorDocumentPanelBase::getAssetWriter()

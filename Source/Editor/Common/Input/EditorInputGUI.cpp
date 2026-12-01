@@ -15,9 +15,9 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/GUI/EditorChrome.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
@@ -147,14 +147,14 @@ namespace sw::editor
                     EditorCommandSubsystem::formatMenuLabel( desc, menuLabel );
                     // 하위 메뉴는 열린 동안 그 명령의 함수가 안을 그린다(대상에 따라 항목이 바뀌는 메뉴 — Add Component · Select All With).
                     const EditorMenuScope subMenu = EditorWidgets::beginMenu( menuLabel.c_str(), bEnabled ? nullptr : "" );
-                    EditorSelfTestMarks::recordFormat( "menu.%#", desc._id.c_str() );
+                    EditorAutomationMarks::recordFormat( "menu.%#", desc._id.c_str() );
                     if ( subMenu.isOpen() )
                         desc._submenu( state._target );
                     continue;
                 }
                 if ( EditorCommandGUI::drawCommandMenuItem( desc, bEnabled ) )
                     chosenCommandID = desc._id;
-                EditorSelfTestMarks::recordFormat( "menu.%#", desc._id.c_str() );
+                EditorAutomationMarks::recordFormat( "menu.%#", desc._id.c_str() );
             }
         }
         // 고른 명령은 다음 프레임 첫머리에 실행한다 — 패널이 그리는 중인 목록(컴포넌트 카드 · 행)이 명령 뒤에 남지 않는다.

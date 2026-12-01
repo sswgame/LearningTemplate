@@ -6,8 +6,8 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Input/RawInputEvent.h"
@@ -362,7 +362,7 @@ namespace sw::editor
                 pDrawList->PopClipRect();
             }
             if ( _pMark != nullptr ) // 입력 칸을 연 동안에도 같은 자리에 찍는다
-                EditorSelfTestMarks::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
+                EditorAutomationMarks::recordRect( _pMark, float2{ strip._left, origin.y }, float2{ strip._left + strip._width, bottom } );
         }
         return result;
     }

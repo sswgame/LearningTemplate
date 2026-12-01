@@ -12,8 +12,8 @@
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/Animation/Model/SpriteClipViewModel.h"
@@ -220,7 +220,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AtlasTip" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )
             reloadDocument();
-        EditorSelfTestMarks::record( "spriteClip.load" );
+        EditorAutomationMarks::record( "spriteClip.load" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "LoadTip" ) );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "spriteClip", SW_LOCKEY( "EditorSpriteClip", "SaveTip" ) );
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "SeparateFromAnimationGraph", TextArgumentList().addText( "dirSavedEditor", config::kDirSavedEditor ).addText( "spriteClipDocumentFileName", EditorPaths::kSpriteClipDocumentFileName ) ).c_str() );
@@ -248,15 +248,15 @@ namespace sw::editor
         {
             _model.addFrame();
         }
-        EditorSelfTestMarks::record( "spriteClip.addFrame" );
+        EditorAutomationMarks::record( "spriteClip.addFrame" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RemoveFrame" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveFrame" ) } ) )
             (void)_model.removeSelectedFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        EditorSelfTestMarks::record( "spriteClip.removeFrame" );
+        EditorAutomationMarks::record( "spriteClip.removeFrame" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorSpriteClip", "DuplicateFrame" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSpriteClip", "DuplicateFrame" ) } ) )
             (void)_model.duplicateSelectedFrame(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        EditorSelfTestMarks::record( "spriteClip.duplicateFrame" );
+        EditorAutomationMarks::record( "spriteClip.duplicateFrame" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "DuplicateFrameTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlier" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorSpriteClip", "MoveFrameEarlier" ) } ) )
@@ -275,7 +275,7 @@ namespace sw::editor
             formatstring( label.data(), label.capacity(), "Frame %#", frameIndex );
             if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedFrame() == frameIndex } ) )
                 _model.selectFrame( frameIndex );
-            EditorSelfTestMarks::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다
+            EditorAutomationMarks::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다
         }
 
         SpriteClipFrame* pFrame = _model.editSelectedFrame();
@@ -319,7 +319,7 @@ namespace sw::editor
         ImGui::Separator();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, _model.isPreviewPlaying() ? SW_LOCKEY( "EdText", "StopPreview" ) : SW_LOCKEY( "EdText", "PlayPreview" ) } ) )
             _model.togglePreview();
-        EditorSelfTestMarks::record( "spriteClip.preview" );
+        EditorAutomationMarks::record( "spriteClip.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "PreviewTip" ) );
         if ( _model.isPreviewPlaying() )
         {
@@ -403,7 +403,7 @@ namespace sw::editor
         {
             _model.addFramesFromGrid();
         }
-        EditorSelfTestMarks::record( "spriteClip.addAllCells" );
+        EditorAutomationMarks::record( "spriteClip.addAllCells" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AddAllCellsTip" ) );
 
         void* pTexture = _model.hasAtlasPath() ? _atlasThumbnail.findTexture( _model.getAtlasPath() ) : nullptr;
@@ -417,7 +417,7 @@ namespace sw::editor
         const ImVec2  imageMin = ImGui::GetCursorScreenPos();
         ImGui::Image( reinterpret_cast<ImTextureID>( pTexture ), ImVec2( side, side ) );
         const bool bHovered = ImGui::IsItemHovered();
-        EditorSelfTestMarks::recordRect( "spriteClip.atlas", float2{ imageMin.x, imageMin.y }, float2{ imageMin.x + side, imageMin.y + side } );
+        EditorAutomationMarks::recordRect( "spriteClip.atlas", float2{ imageMin.x, imageMin.y }, float2{ imageMin.x + side, imageMin.y + side } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AtlasCellTip" ) );
 
         // 셀 격자와 고른 프레임 사각형을 이미지 위에 그린다.
@@ -469,7 +469,7 @@ namespace sw::editor
         for ( uint32 edge = 0; edge < 4; ++edge )
         {
             const float2& center = arrEdgeCenter[edge];
-            EditorSelfTestMarks::recordRect( arrEdgeMark[edge], float2{ center._x - reach, center._y - reach }, float2{ center._x + reach, center._y + reach } );
+            EditorAutomationMarks::recordRect( arrEdgeMark[edge], float2{ center._x - reach, center._y - reach }, float2{ center._x + reach, center._y + reach } );
         }
         const bool bInsideY = top - reach <= mouse._y && mouse._y <= bottom + reach;
         const bool bInsideX = left - reach <= mouse._x && mouse._x <= right + reach;
@@ -546,7 +546,7 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "AnimationsNameFirstFrameFrameCountLoopNone" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AddAnimation" ) } ) )
             (void)_model.addAnimation(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
-        EditorSelfTestMarks::record( "spriteClip.addAnimation" );
+        EditorAutomationMarks::record( "spriteClip.addAnimation" );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveAnimation" ) } ) )
             (void)_model.removeSelectedAnimation(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)

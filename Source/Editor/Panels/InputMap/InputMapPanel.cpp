@@ -12,8 +12,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
@@ -95,7 +95,7 @@ namespace sw::editor
             }
             {
                 const EditorTabScope debugTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Debug" ) );
-                EditorSelfTestMarks::record( "inputMap.tab.debug" );
+                EditorAutomationMarks::record( "inputMap.tab.debug" );
                 if ( debugTab )
                     drawDebugTab();
             }
@@ -198,7 +198,7 @@ namespace sw::editor
                 if ( EditorWidgets::drawSelectable( { actionName.c_str(), _document.getSelectedAction() == actionName.view() } ) )
                     _document.selectAction( actionName.view() );
             }
-            EditorSelfTestMarks::recordFormat( "inputMap.action.%#", actionName.c_str() );
+            EditorAutomationMarks::recordFormat( "inputMap.action.%#", actionName.c_str() );
             if ( bConflict )
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ActionConflictTip" ) );
             // 키 글리프는 오른쪽 끝에 맞춘다 — 고정 폭으로 비워 두면 "[ LeftControl+... ]" 같은 긴 글리프가 잘린다.
@@ -254,7 +254,7 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "NoBindings" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInputMap", "AddBinding" ) } ) )
             _document.beginNewBindingCapture();
-        EditorSelfTestMarks::record( "inputMap.addBinding" );
+        EditorAutomationMarks::record( "inputMap.addBinding" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "AddBindingTip" ) );
 
         drawActionConflicts( action );
@@ -325,7 +325,7 @@ namespace sw::editor
         const ActionTrigger   trigger  = inputMap.getBindingTrigger( action, bindIndex );
         const utf8*           pCurrent = getEnumName( trigger );
         const EditorMenuScope combo    = EditorWidgets::beginCombo( "##trigger", pCurrent != nullptr ? pCurrent : "?" );
-        EditorSelfTestMarks::recordFormat( "inputMap.binding.%#.trigger", static_cast<uint64>( bindIndex ) );
+        EditorAutomationMarks::recordFormat( "inputMap.binding.%#.trigger", static_cast<uint64>( bindIndex ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "TriggerTip" ) );
         if ( combo.isOpen() == false )
             return;
@@ -334,7 +334,7 @@ namespace sw::editor
             const ActionTrigger value = static_cast<ActionTrigger>( option );
             if ( EditorWidgets::drawSelectable( { getEnumName( value ), value == trigger } ) )
                 (void)_document.setBindingTrigger( action, bindIndex, value );
-            EditorSelfTestMarks::recordFormat( "inputMap.trigger.%#", static_cast<uint64>( option ) );
+            EditorAutomationMarks::recordFormat( "inputMap.trigger.%#", static_cast<uint64>( option ) );
         }
     }
 

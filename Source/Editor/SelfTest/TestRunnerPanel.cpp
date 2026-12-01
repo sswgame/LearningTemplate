@@ -18,7 +18,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -198,7 +198,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _selfTests.getSelectedPattern().empty() );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RunSelected" ) } ) )
                 (void)EditorSelfTestRunner::requestRun( _selfTests.getSelectedPattern() ); // 버튼은 실행 중에 회색이다 — 거절될 일이 없다
-            EditorSelfTestMarks::record( "testRunner.runSelected" );
+            EditorAutomationMarks::record( "testRunner.runSelected" );
         }
         ImGui::SameLine();
         {
@@ -230,7 +230,7 @@ namespace sw::editor
                     if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, label.c_str(), &bSelected } ) )
                         _selfTests.setSelected( id, bSelected );
                     EditorWidgets::drawTooltip( id.c_str() );
-                    EditorSelfTestMarks::recordFormat( "testRunner.select.%#", id );
+                    EditorAutomationMarks::recordFormat( "testRunner.select.%#", id );
                     for ( const EditorSelfTestResult& result : listResult )
                     {
                         if ( result._id != id )

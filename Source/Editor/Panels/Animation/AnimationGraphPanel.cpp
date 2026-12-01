@@ -14,8 +14,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -165,12 +165,12 @@ namespace sw::editor
             return;
         {
             const EditorTabScope graphTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Graph" ) );
-            EditorSelfTestMarks::record( "animationGraph.tab.graph" );
+            EditorAutomationMarks::record( "animationGraph.tab.graph" );
             if ( graphTab )
                 drawGraphInspector();
         }
         const EditorTabScope layersTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Layers" ) );
-        EditorSelfTestMarks::record( "animationGraph.tab.layers" );
+        EditorAutomationMarks::record( "animationGraph.tab.layers" );
         if ( layersTab )
         {
             const utf8* pEdit = _layerEditor.draw( _graph );
@@ -186,7 +186,7 @@ namespace sw::editor
             // 상태 종류마다 단추 하나씩이던 줄을 메뉴 하나로(언리얼 AnimBP 상태 기계 · 유니티 Animator 의 "상태 만들기" 메뉴).
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdCommon", "GraphAddNode" ), "AddNode" ) } ) )
                 EditorInputGUI::openPopup( "##animationAddNode" );
-            EditorSelfTestMarks::record( "animationGraph.addMenu" );
+            EditorAutomationMarks::record( "animationGraph.addMenu" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "GraphAddNodeTip" ) );
             if ( const EditorPopupScope popupScope = EditorInputGUI::beginPopup( "##animationAddNode" ) )
             {
@@ -202,7 +202,7 @@ namespace sw::editor
                         ImGui::SeparatorText( SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeSection" ) );
                     if ( EditorWidgets::drawMenuItem( { kind._pName } ) && addNodeOfKind( kind._kindID ) != 0 )
                         AnimationGraphEditModel::commitNodeAdded( getDocumentEditRecorder() );
-                    EditorSelfTestMarks::recordFormat( "animationGraph.add.%#", kind._pName );
+                    EditorAutomationMarks::recordFormat( "animationGraph.add.%#", kind._pName );
                     EditorWidgets::drawTooltip( bClipState ? arrClipTip[kind._kindID] : SW_LOCKEY( "EditorAnimationGraph", "AddPoseNodeTip" ) );
                 }
             }
@@ -210,12 +210,12 @@ namespace sw::editor
             // 고른 노드 둘(고른 순서)을 잇는다 — 캔버스에서 노드를 누르고 Ctrl 로 둘째를 고른다.
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "LinkSelected" ) } ) )
                 linkSelectedNodes();
-            EditorSelfTestMarks::record( "animationGraph.linkSelected" );
+            EditorAutomationMarks::record( "animationGraph.linkSelected" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LinkSelectedTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Load" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Load" ) } ) )
                 reloadDocument();
-            EditorSelfTestMarks::record( "animationGraph.load" );
+            EditorAutomationMarks::record( "animationGraph.load" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LoadTip" ) );
             (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "animationGraph", SW_LOCKEY( "EditorAnimationGraph", "SaveTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Play" ) ) );
@@ -281,14 +281,14 @@ namespace sw::editor
                 ImGui::TextColored( EditorColorUtil::toImVec4( AnimationGraphPanelInternal::kCurrentStateText ), "%s", node._name.c_str() );
             else
                 ImGui::TextUnformatted( node._name.c_str() );
-            if ( EditorSelfTestMarks::isEnabled() )
+            if ( EditorAutomationMarks::isEnabled() )
             {
                 // 캔버스 안의 위젯 좌표는 캔버스 좌표다 — 화면 좌표로 바꿔 적는다(시나리오가 노드를 누르고 Ctrl 로 둘째를 고른다).
                 const ImVec2                            nameMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
                 const ImVec2                            nameMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
                 fixed_string<constant::buffer::kMax256> nodeMark;
                 formatstring( nodeMark.data(), nodeMark.capacity(), "animationGraph.node.%#", node._name );
-                EditorSelfTestMarks::recordRect( nodeMark.c_str(), float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y } );
+                EditorAutomationMarks::recordRect( nodeMark.c_str(), float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y } );
             }
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( uniqueLinkedIn, node._id ) );
@@ -634,7 +634,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
         EditorWidgets::drawTextField( "##stateName", _nameEditBuffer );
-        EditorSelfTestMarks::record( "animationGraph.state.name" );
+        EditorAutomationMarks::record( "animationGraph.state.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
         const bool bStateNameCommitted = ImGui::IsItemDeactivatedAfterEdit() && _nameEditBuffer.empty() == false && _nameEditBuffer != pNode->_name;
         if ( bStateNameCommitted )
@@ -697,7 +697,7 @@ namespace sw::editor
             const EditorIDScope idScope( static_cast<int32>( inputIndex ) );
             bEdited = drawNameField( "##poseInput", edited._listInput[inputIndex] ) || bEdited;
         }
-        EditorSelfTestMarks::record( "animationGraph.pose.input" );
+        EditorAutomationMarks::record( "animationGraph.pose.input" );
 
         if ( edited._weightParameter.empty() == false )
         {
@@ -720,7 +720,7 @@ namespace sw::editor
                     }
                 }
             }
-            EditorSelfTestMarks::record( "animationGraph.pose.mirrorAxis" );
+            EditorAutomationMarks::record( "animationGraph.pose.mirrorAxis" );
         }
 
         if ( edited._listSection.empty() == false )
@@ -739,15 +739,15 @@ namespace sw::editor
                 ImGui::SetNextItemWidth( -FLT_MIN );
                 bDraftChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##sectionStart" ), &section._startSeconds, AnimationGraphPanelInternal::kSectionStartDragSpeed, 0.0f, AnimationGraphPanelInternal::kSectionStartMax, "%.2f s" ) || bDraftChanged;
                 bEdited       = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
-                EditorSelfTestMarks::recordFormat( "animationGraph.pose.sectionStart.%#", static_cast<uint64>( sectionIndex ) );
+                EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionStart.%#", static_cast<uint64>( sectionIndex ) );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionNext" ), SW_LOCKEY( "EditorAnimationGraph", "SectionNextTip" ) );
                 bEdited = drawNameField( "##sectionNext", section._next ) || bEdited;
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParam" ), SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParamTip" ) );
                 bEdited = drawNameField( "##sectionBranchParam", section._branchParameter ) || bEdited;
-                EditorSelfTestMarks::recordFormat( "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
+                EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranch" ) );
                 bEdited = drawNameField( "##sectionBranch", section._branch ) || bEdited;
-                EditorSelfTestMarks::recordFormat( "animationGraph.pose.sectionBranch.%#", static_cast<uint64>( sectionIndex ) );
+                EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionBranch.%#", static_cast<uint64>( sectionIndex ) );
                 if ( edited._listSection.size() > 1u && EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Delete" ) } ) )
                     removeIndex = sectionIndex;
             }
@@ -770,7 +770,7 @@ namespace sw::editor
                 edited._listSection.push_back( added );
                 bEdited = true;
             }
-            EditorSelfTestMarks::record( "animationGraph.pose.addSection" );
+            EditorAutomationMarks::record( "animationGraph.pose.addSection" );
         }
 
         const bool bBranchIncomplete = VectorUtil::containsIf( edited._listSection, []( const AnimationMontageSection& section )
@@ -809,7 +809,7 @@ namespace sw::editor
                 _selectedLinkID = link._id;
                 _selectedNodeID = 0;
             }
-            EditorSelfTestMarks::recordFormat( "animationGraph.link.%#", static_cast<uint64>( index ) );
+            EditorAutomationMarks::recordFormat( "animationGraph.link.%#", static_cast<uint64>( index ) );
         }
     }
 
@@ -831,7 +831,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
         EditorWidgets::drawTextField( "##conditionParam", _parameterEditBuffer );
-        EditorSelfTestMarks::record( "animationGraph.condition.param" );
+        EditorAutomationMarks::record( "animationGraph.condition.param" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionParamTip" ) );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
         {
@@ -856,7 +856,7 @@ namespace sw::editor
         ImGui::SetNextItemWidth( -FLT_MIN );
         {
             const EditorMenuScope combo = EditorWidgets::beginCombo( "##conditionOp", getChoiceName( choiceIndex ) );
-            EditorSelfTestMarks::record( "animationGraph.condition.op" );
+            EditorAutomationMarks::record( "animationGraph.condition.op" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionOpTip" ) );
             if ( combo.isOpen() )
             {
@@ -870,7 +870,7 @@ namespace sw::editor
                             pLink->_compare = static_cast<CompareOp>( choice - 1 );
                         bEdited = true;
                     }
-                    EditorSelfTestMarks::recordFormat( "animationGraph.condition.op.%#", static_cast<uint64>( choice ) );
+                    EditorAutomationMarks::recordFormat( "animationGraph.condition.op.%#", static_cast<uint64>( choice ) );
                 }
             }
         }
@@ -878,7 +878,7 @@ namespace sw::editor
         ImGui::SameLine();
         ImGui::SetNextItemWidth( -FLT_MIN );
         EditorWidgets::dragFloat( SW_WIDGET_ID( "##conditionValue" ), &pLink->_threshold, 0.05f );
-        EditorSelfTestMarks::record( "animationGraph.condition.value" );
+        EditorAutomationMarks::record( "animationGraph.condition.value" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionValueTip" ) );
         bEdited = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Blend" ) );
@@ -886,7 +886,7 @@ namespace sw::editor
         // 체크를 끄면 링크가 길이를 적지 않는다(플레이어 기본값). 체크는 누르는 즉시, 끌기는 놓을 때 한 번 커밋한다.
         const bool bBlendSetBefore = pLink->_blendSeconds.has_value();
         (void)EditorWidgets::dragOptionalDuration( SW_WIDGET_ID( "##transitionBlend" ), pLink->_blendSeconds, 0.0, 10.0, "(player default)" );
-        EditorSelfTestMarks::record( "animationGraph.condition.blend" );
+        EditorAutomationMarks::record( "animationGraph.condition.blend" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "TransitionBlendTip" ) );
         bEdited = pLink->_blendSeconds.has_value() != bBlendSetBefore || ImGui::IsItemDeactivatedAfterEdit() || bEdited;
         if ( bEdited )

@@ -667,7 +667,7 @@ namespace sw::editor
         };
         /**
          * @brief 힌트가 있는 한 줄 입력 칸을 그립니다(검색 팝업 · 새 경로 · 주소). 폭은 부르는 쪽이 `SetNextItemWidth` 로 정합니다.
-         * @details @p pMark 가 있으면 입력 칸 자리에 자체 시험 표시(`EditorSelfTestMarks::note`)를 남긴다 — 위젯이 단추를 덧붙여도 표시가 칸에 붙는다.
+         * @details @p pMark 가 있으면 입력 칸 자리에 자체 시험 표시(`EditorAutomationMarks::note`)를 남긴다 — 위젯이 단추를 덧붙여도 표시가 칸에 붙는다.
          *          패널마다 `InputTextWithHint` 와 표시를 손으로 이으면 표시가 다른 항목에 붙거나 Enter 판정이 갈렸다.
          */
         static HintFieldResult drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter = false );
