@@ -22,7 +22,8 @@ namespace
     constexpr uint32  kFramesPerSlow    = 32;
     constexpr uint32  kObjectCount      = 64;
     constexpr uint32  kPeriodCount      = 4;
-    constexpr uint32  kMaxTicksPerFrame = 10; // 64 개를 여덟 프레임에 고르게 나누면 8 — 황금비 위상의 편차는 둘을 넘지 않는다
+    constexpr uint32  kMaxTicksPerFrame = 10;                                                                           // 64 개를 여덟 프레임에 고르게 나누면 8 — 황금비 위상의 편차는 둘을 넘지 않는다
+    constexpr float32 kIntervalSeconds  = static_cast<float32>( TickIntervalTestComponent::kTickInterval.toSeconds() ); // 씬 시간(float 초)으로 견주는 주기
 
     constexpr utf8 kIntervalBatchScopeName[] = "GT.Scene.tickBatch.TickIntervalTestComponent";
 
@@ -91,7 +92,7 @@ namespace
             time._startSeconds = time._endSeconds;
             time._endSeconds += static_cast<float64>( kFrameSeconds );
             time._deltaTime     = kFrameSeconds;
-            const TickTurn turn = TickTurn::compute( TickIntervalTestComponent::kTickInterval, component.getComponentID(), time );
+            const TickTurn turn = TickTurn::compute( kIntervalSeconds, component.getComponentID(), time );
             for ( uint32 index = 0; index < turn._intervalCount; ++index )
             {
                 listExpected.push_back( frame );
@@ -144,16 +145,16 @@ SW_TEST_CASE( TickIntervalTest, LongFrameCountsIntervalsAndDisabledTimeIsDropped
 {
     TickIntervalRig            rig{ true, false };
     TickIntervalTestComponent& component = *rig._listComponent[0];
-    rig.run( 1, TickIntervalTestComponent::kTickInterval * 3.0f );
+    rig.run( 1, kIntervalSeconds * 3.0f );
     SW_EXPECT_EQUAL( 1u, component._tickCount );
     SW_EXPECT_EQUAL( size_t{ 3 }, component._listTickFrame.size() );
-    SW_EXPECT_NEAR( TickIntervalTestComponent::kTickInterval * 3.0f, component._tickSeconds, 1.0e-5f );
+    SW_EXPECT_NEAR( kIntervalSeconds * 3.0f, component._tickSeconds, 1.0e-5f );
 
     component.getOwner()->setActive( false );
-    rig.run( 10, TickIntervalTestComponent::kTickInterval );
+    rig.run( 10, kIntervalSeconds );
     component.getOwner()->setActive( true );
     const uint32 tickCountBefore = component._tickCount;
-    rig.run( 1, TickIntervalTestComponent::kTickInterval );
+    rig.run( 1, kIntervalSeconds );
     SW_EXPECT_EQUAL( tickCountBefore + 1u, component._tickCount );
     SW_EXPECT_EQUAL( size_t{ 4 }, component._listTickFrame.size() );
 
@@ -178,8 +179,8 @@ SW_TEST_CASE( TickIntervalTest, FixedStepIntervalFillsOncePerFrame )
         }
         SW_EXPECT_TRUE( bOncePerFrame );
     }
-    SW_EXPECT_EQUAL( 90, TickTurn::secondsToIntervalCount( kStep, 1.5f, 1 ) );
-    SW_EXPECT_EQUAL( 1, TickTurn::secondsToIntervalCount( kStep, 0.0f, 1 ) );
+    SW_EXPECT_EQUAL( 90, TickTurn::countIntervals( Component::kFixedStepTickInterval, Duration::fromMilliseconds( 1500 ), 1 ) );
+    SW_EXPECT_EQUAL( 1, TickTurn::countIntervals( Component::kFixedStepTickInterval, Duration::zero(), 1 ) );
 }
 
 /** @brief [TickIntervalTest] 음수 주기의 서브틱은 등록하지 않는다(주기는 Duration 이라 NaN 이 없다) */

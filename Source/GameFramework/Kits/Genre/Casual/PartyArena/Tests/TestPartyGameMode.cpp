@@ -142,7 +142,7 @@ SW_TEST_CASE_F( PartyGameModeTest, RunningOffFallsAndTheRoundLimitEndsTheSeries 
 SW_TEST_CASE( PartyGameModeTest, BotReturnsFromTheEdge )
 {
     TrampolineArena arena;
-    SW_REQUIRE_TRUE( arena.initialize( TrampolineSettings{}, 2, 0.0f, 0, 5u, nullptr ) );
+    SW_REQUIRE_TRUE( arena.initialize( TrampolineSettings{}, 2, Duration::zero(), 0, 5u, nullptr ) );
     arena.start();
     TrampolineInput push;
     push._moveX = 1.0f; // 사람 0 은 (4, 0) 에서 시작해 +X 로 나간다
