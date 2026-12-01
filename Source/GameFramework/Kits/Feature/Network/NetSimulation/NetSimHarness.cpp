@@ -319,7 +319,7 @@ namespace sw
         if ( pLink == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not create the client link" } );
         ++_nextWorldIndex;
-        applyLinkConditions( worldIndex, conditions );
+        setLinkConditions( worldIndex, conditions );
         unique_ptr<NetSimWorld> pWorld = createWorld( NetPeerRole::Client, worldIndex, *pLink );
         if ( pWorld == nullptr )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not borrow a scene for the client world (see the log)" } ); // createWorld 가 알렸다
@@ -351,7 +351,13 @@ namespace sw
 
     void NetSimHarness::setLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions )
     {
-        applyLinkConditions( worldIndex, conditions );
+        Link*      pClientLink   = findLink( worldIndex );
+        Link*      pServerLink   = findLink( 0 );
+        const bool bInvalidLinks = pClientLink == nullptr || pServerLink == nullptr || worldIndex == 0;
+        if ( bInvalidLinks )
+            return;
+        pClientLink->_pEmulation->setDefaultConditions( conditions._upstream );
+        pServerLink->_pEmulation->setConditions( pClientLink->_address, conditions._downstream );
     }
 
     bool NetSimHarness::setInputFocus( int32 worldIndex )
@@ -384,17 +390,6 @@ namespace sw
                 return pWorld->getWorldIndex();
         }
         return constant::invalid_index::kInt32;
-    }
-
-    void NetSimHarness::applyLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions )
-    {
-        Link*      pClientLink   = findLink( worldIndex );
-        Link*      pServerLink   = findLink( 0 );
-        const bool bInvalidLinks = pClientLink == nullptr || pServerLink == nullptr || worldIndex == 0;
-        if ( bInvalidLinks )
-            return;
-        pClientLink->_pEmulation->setDefaultConditions( conditions._upstream );
-        pServerLink->_pEmulation->setConditions( pClientLink->_address, conditions._downstream );
     }
 
     NetSimWorld* NetSimHarness::findClient( int32 worldIndex ) const

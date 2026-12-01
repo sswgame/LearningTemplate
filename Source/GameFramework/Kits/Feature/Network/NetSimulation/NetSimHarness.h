@@ -417,7 +417,6 @@ namespace sw
         Link* findLink( int32 worldIndex );
         /** @brief 월드를 만들어 소유째 돌려줍니다. 씬을 빌리지 못하면 빈 포인터입니다. */
         unique_ptr<NetSimWorld> createWorld( NetPeerRole role, int32 worldIndex, Link& link );
-        void                    applyLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions );
         void                    updateNetwork();
 
     private:
