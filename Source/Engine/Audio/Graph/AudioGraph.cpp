@@ -163,8 +163,8 @@ namespace sw
                 }
             }
 
-            /** @brief 그래프 시각 @p seconds 의 ADSR 값입니다. 릴리스는 길이 @p durationSeconds 의 끝에서 0 이 되게 곱한다. */
-            static float32 computeEnvelope( const float32* pParameter, float32 seconds, float32 durationSeconds )
+            /** @brief 그래프 시각 @p seconds 의 ADSR 값입니다. 릴리스는 길이 @p endTime 의 끝에서 0 이 되게 곱한다. */
+            static float32 computeEnvelope( const float32* pParameter, float32 seconds, float32 endTime )
             {
                 const float32 attack  = read( pParameter, EnvelopeParameter::Attack );
                 const float32 decay   = read( pParameter, EnvelopeParameter::Decay );
@@ -177,7 +177,7 @@ namespace sw
                     level = 1.0f - ( 1.0f - sustain ) * ( seconds - attack ) / decay;
                 if ( release <= 0.0f )
                     return level;
-                return level * MathUtil::saturate( ( durationSeconds - seconds ) / release );
+                return level * MathUtil::saturate( ( endTime - seconds ) / release );
             }
 
             /** @brief 필터 노드 종류의 바이쿼드 형태입니다. */

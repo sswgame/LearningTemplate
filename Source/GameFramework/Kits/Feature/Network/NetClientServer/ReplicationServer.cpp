@@ -24,7 +24,7 @@ namespace sw
     ReplicationServer::ReplicationServer()
         : _clientTable{}
         , _world{}
-        , _listPendingEntity{}
+        , _listPendingNetObject{}
         , _settings{}
         , _pHost{ nullptr }
         , _pPolicy{ nullptr }
@@ -36,23 +36,23 @@ namespace sw
         , _listWokenScratch{}
         , _listConnectionScratch{}
         , _listClientScratch{}
-        , _pendingEntityCount{ 0 }
+        , _pendingNetObjectCount{ 0 }
         , _lastRevision{ 0 }
-        , _oversizedEntityCount{ 0 }
+        , _oversizedNetObjectCount{ 0 }
         , _pRangeConnection{ nullptr }
         , _ppRangeClient{ nullptr }
     {
     }
 
-    void IReplicationPolicy::collectRelevantEntities( int32 connectionID, const vector<NetEntityState>& listWorldEntity, const vector<uint32>& listCandidate,
-                                                      vector<NetRelevantEntity>& outList ) const
+    void IReplicationPolicy::collectRelevantNetObjects( int32 connectionID, const vector<NetObjectState>& listWorldNetObject, const vector<uint32>& listCandidate,
+                                                        vector<NetRelevantObject>& outList ) const
     {
         outList.clear();
         for ( const uint32 worldIndex : listCandidate )
         {
             float32 priority{ 0.0f };
-            if ( evaluateEntity( connectionID, listWorldEntity[worldIndex], priority ) )
-                outList.push_back( NetRelevantEntity{ worldIndex, priority } );
+            if ( evaluateNetObject( connectionID, listWorldNetObject[worldIndex], priority ) )
+                outList.push_back( NetRelevantObject{ worldIndex, priority } );
         }
     }
 
@@ -71,9 +71,9 @@ namespace sw
         _pPolicy  = pPolicy != nullptr ? pPolicy : &_defaultPolicy;
         _clientTable.clear();
         _world = NetSnapshot{};
-        _listPendingEntity.clear();
-        _pendingEntityCount = 0;
-        _lastRevision       = 0;
+        _listPendingNetObject.clear();
+        _pendingNetObjectCount = 0;
+        _lastRevision          = 0;
         return true;
     }
 
@@ -100,46 +100,46 @@ namespace sw
 
     void ReplicationServer::beginTick( uint32 tick )
     {
-        _world._tick        = tick;
-        _pendingEntityCount = 0; // 항목은 지우지 않는다. `setEntity` 가 덮어쓰고 `endTick` 이 남는 항목을 자르므로 버퍼 용량을 재사용한다
+        _world._tick           = tick;
+        _pendingNetObjectCount = 0; // 항목은 지우지 않는다. `setNetObject` 가 덮어쓰고 `endTick` 이 남는 항목을 자르므로 버퍼 용량을 재사용한다
     }
 
-    void ReplicationServer::setEntity( uint32 entityID, uint32 typeID, const vector<uint8>& buffer )
+    void ReplicationServer::setNetObject( uint32 netObjectID, NetObjectTypeID typeID, const vector<uint8>& buffer )
     {
-        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxEntityBytes )
+        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxNetObjectBytes )
         {
-            // 월드에는 넣는다. 빼면 클라이언트에서 엔티티가 사라지기 때문이다. 델타가 싣지 않으므로 클라이언트는 마지막으로 받은 상태를 유지한다.
-            if ( _oversizedEntityCount == 0 )
+            // 월드에는 넣는다. 빼면 클라이언트에서 복제 객체가 사라지기 때문이다. 델타가 싣지 않으므로 클라이언트는 마지막으로 받은 상태를 유지한다.
+            if ( _oversizedNetObjectCount == 0 )
                 SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerEntityStateBytes", "ReplicationServer: entity %# has %# state bytes, more than the snapshot limit %# - it is not replicated (a state schema defect: shrink or quantize the state; further ones are only counted)",
-                                 entityID, static_cast<int32>( buffer.size() ), NetSnapshot::kMaxEntityBytes );
-            ++_oversizedEntityCount;
+                                 netObjectID, static_cast<int32>( buffer.size() ), NetSnapshot::kMaxNetObjectBytes );
+            ++_oversizedNetObjectCount;
         }
-        if ( _pendingEntityCount == _listPendingEntity.size() )
-            _listPendingEntity.emplace_back();
-        NetEntityState& entity = _listPendingEntity[_pendingEntityCount++];
-        entity._entityID       = entityID;
-        entity._typeID         = typeID;
-        entity._buffer         = buffer; // 복사 대입으로 항목의 용량을 재사용한다
+        if ( _pendingNetObjectCount == _listPendingNetObject.size() )
+            _listPendingNetObject.emplace_back();
+        NetObjectState& netObject = _listPendingNetObject[_pendingNetObjectCount++];
+        netObject._netObjectID    = netObjectID;
+        netObject._typeID         = typeID.getValue();
+        netObject._buffer         = buffer; // 복사 대입으로 항목의 용량을 재사용한다
     }
 
     void ReplicationServer::endTick()
     {
-        _listPendingEntity.resize( _pendingEntityCount );
-        VectorUtil::sort( _listPendingEntity, Ascending<&NetEntityState::_entityID>{} );
-        // 지난 월드와 둘 다 id 순이라 나란히 걷는다. 종류 · 바이트가 같으면 판을 물려받고, 다르거나 새 엔티티면 새 판을 받는다.
-        vector<NetEntityState>& listOld  = _world._listEntity; // 다 걸은 뒤 다음 틱의 빈 자리가 된다 — 조각 판 목록을 이어받는다
+        _listPendingNetObject.resize( _pendingNetObjectCount );
+        VectorUtil::sort( _listPendingNetObject, Ascending<&NetObjectState::_netObjectID>{} );
+        // 지난 월드와 둘 다 id 순이라 나란히 걷는다. 종류 · 바이트가 같으면 판을 물려받고, 다르거나 새 복제 객체면 새 판을 받는다.
+        vector<NetObjectState>& listOld  = _world._listNetObject; // 다 걸은 뒤 다음 틱의 빈 자리가 된다 — 조각 판 목록을 이어받는다
         size_t                  oldIndex = 0;
-        for ( NetEntityState& entity : _listPendingEntity )
+        for ( NetObjectState& netObject : _listPendingNetObject )
         {
-            while ( oldIndex < listOld.size() && listOld[oldIndex]._entityID < entity._entityID )
+            while ( oldIndex < listOld.size() && listOld[oldIndex]._netObjectID < netObject._netObjectID )
                 ++oldIndex;
-            NetEntityState* const pOld       = oldIndex < listOld.size() && listOld[oldIndex]._entityID == entity._entityID ? &listOld[oldIndex] : nullptr;
-            const bool            bUnchanged = pOld != nullptr && pOld->_typeID == entity._typeID && pOld->_buffer == entity._buffer;
-            entity._revision                 = bUnchanged ? pOld->_revision : ++_lastRevision;
-            entity._wakeTick                 = bUnchanged ? pOld->_wakeTick : _world._tick; // 판이 오르면 깨어난다 — 깨우는 호출이 따로 없다
-            NetSnapshot::updateChunkRevision( entity, pOld );
+            NetObjectState* const pOld       = oldIndex < listOld.size() && listOld[oldIndex]._netObjectID == netObject._netObjectID ? &listOld[oldIndex] : nullptr;
+            const bool            bUnchanged = pOld != nullptr && pOld->_typeID == netObject._typeID && pOld->_buffer == netObject._buffer;
+            netObject._revision              = bUnchanged ? pOld->_revision : ++_lastRevision;
+            netObject._wakeTick              = bUnchanged ? pOld->_wakeTick : _world._tick; // 판이 오르면 깨어난다 — 깨우는 호출이 따로 없다
+            NetSnapshot::updateChunkRevision( netObject, pOld );
         }
-        _world._listEntity.swap( _listPendingEntity );
+        _world._listNetObject.swap( _listPendingNetObject );
     }
 
     void ReplicationServer::setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold )
@@ -154,7 +154,7 @@ namespace sw
         // 클라이언트 상태는 나눠 실행하기 전에 모두 확보한다. `acquireClient` 는 목록을 키울 수 있기 때문이다. 나눠 실행하는 동안에는 아무도 목록을 건드리지 않는다.
         _pHost->collectInWorld( _listConnectionScratch ); // 씬을 읽는 중이거나 다른 씬에 있는 연결에는 보내지 않는다
         _listClientScratch.resize( _listConnectionScratch.size() );
-        bool bNeedsAllIndex = false; // 첫 스냅샷을 받는 연결이 있으면 휴면 엔티티까지 후보로 둔다
+        bool bNeedsAllIndex = false; // 첫 스냅샷을 받는 연결이 있으면 휴면 복제 객체까지 후보로 둔다
         for ( size_t index = 0; index < _listConnectionScratch.size(); ++index )
         {
             bNeedsAllIndex = acquireClient( _listConnectionScratch[index] )._bFullyEvaluated == SW_FALSE || bNeedsAllIndex;
@@ -166,10 +166,10 @@ namespace sw
             // 이번 틱의 예산은 설정값과 그 연결의 지금 송신 속도(`NetSendThrottle` 이 조절한다)에서 나온 할당량 중 작은 값이다. 호스트 락은 나눠 돌기 전에 여기서만 잡는다.
             NetConnectionStats stats;
             const int32        bytesPerSecond = _pHost->getConnectionStats( connectionID, stats ) ? static_cast<int32>( stats._sendBytesPerSecond ) : 0;
-            client._snapshotBudgetBytes       = NetSendBudget::computeTickBudget( _settings._snapshotBudgetBytes, bytesPerSecond, _settings._tickIntervalSeconds.toSeconds() );
+            client._snapshotBudgetBytes       = NetSendBudget::computeTickBudget( _settings._snapshotBudgetBytes, bytesPerSecond, _settings._tickIntervalSeconds );
             _listClientScratch[index]         = &client;
         }
-        _pPolicy->prepareSnapshots( _world._listEntity ); // 연결이 함께 쓰는 정책 표 — 나눠 돌기 전에 게임 스레드에서 한 번
+        _pPolicy->prepareSnapshots( _world._listNetObject ); // 연결이 함께 쓰는 정책 표 — 나눠 돌기 전에 게임 스레드에서 한 번
         prepareCandidates( bNeedsAllIndex );
         _snapshotScratch.prepare( _parallel );
         _pRangeConnection = _listConnectionScratch.data();
@@ -200,64 +200,64 @@ namespace sw
                 pBaseline = pCandidate;
         }
 
-        // 정책에는 후보(깨어 있는 엔티티, 첫 스냅샷이면 전부)만 묻는다. 차례는 월드 차례(id 순)다.
-        vector<NetRelevantEntity>& listEvaluated = scratch._listRelevant;
+        // 정책에는 후보(깨어 있는 복제 객체, 첫 스냅샷이면 전부)만 묻는다. 차례는 월드 차례(id 순)다.
+        vector<NetRelevantObject>& listEvaluated = scratch._listRelevant;
         const vector<uint32>&      listCandidate = client._bFullyEvaluated == SW_TRUE ? _listAwakeIndex : _listAllIndex;
-        _pPolicy->collectRelevantEntities( connectionID, world._listEntity, listCandidate, listEvaluated );
-        // 지난 스냅샷에서 관련 있던 휴면 엔티티는 묻지 않고 그 판단(우선도)을 이어 간다. 둘 다 id 순이라 월드 쪽 자리는 앞으로만 간다.
-        vector<NetRelevantEntity>& listMerged = scratch._listMerged;
+        _pPolicy->collectRelevantNetObjects( connectionID, world._listNetObject, listCandidate, listEvaluated );
+        // 지난 스냅샷에서 관련 있던 휴면 복제 객체는 묻지 않고 그 판단(우선도)을 이어 간다. 둘 다 id 순이라 월드 쪽 자리는 앞으로만 간다.
+        vector<NetRelevantObject>& listMerged = scratch._listMerged;
         listMerged.clear();
         size_t evaluatedCursor = 0;
-        auto   worldIt         = world._listEntity.begin();
+        auto   worldIt         = world._listNetObject.begin();
         for ( const RelevantRecord& record : client._listLastRelevant )
         {
-            worldIt = std::lower_bound( worldIt, world._listEntity.end(), record._entityID, []( const NetEntityState& entity, uint32 id )
-            { return entity._entityID < id; } );
-            if ( worldIt == world._listEntity.end() )
+            worldIt = std::lower_bound( worldIt, world._listNetObject.end(), record._netObjectID, []( const NetObjectState& netObject, uint32 id )
+            { return netObject._netObjectID < id; } );
+            if ( worldIt == world._listNetObject.end() )
                 break;
-            if ( worldIt->_entityID != record._entityID || isEntityDormant( *worldIt ) == false )
+            if ( worldIt->_netObjectID != record._netObjectID || isNetObjectDormant( *worldIt ) == false )
                 continue; // 사라졌거나, 깨어 있어 후보로 다시 물었다
-            const uint32 worldIndex = static_cast<uint32>( worldIt - world._listEntity.begin() );
+            const uint32 worldIndex = static_cast<uint32>( worldIt - world._listNetObject.begin() );
             while ( evaluatedCursor < listEvaluated.size() && listEvaluated[evaluatedCursor]._worldIndex < worldIndex )
                 listMerged.push_back( listEvaluated[evaluatedCursor++] );
-            listMerged.push_back( NetRelevantEntity{ worldIndex, record._priority } );
+            listMerged.push_back( NetRelevantObject{ worldIndex, record._priority } );
         }
         while ( evaluatedCursor < listEvaluated.size() )
             listMerged.push_back( listEvaluated[evaluatedCursor++] );
         client._bFullyEvaluated = SW_TRUE;
 
-        // 받는 쪽이 이미 지금 판을 가진 휴면 엔티티는 기준에서 그대로 둔다 — 받는 쪽이 가질 목록(사라짐 판정)에는 들지만 우선도 · 델타 후보에서는 빠진다.
+        // 받는 쪽이 이미 지금 판을 가진 휴면 복제 객체는 기준에서 그대로 둔다 — 받는 쪽이 가질 목록(사라짐 판정)에는 들지만 우선도 · 델타 후보에서는 빠진다.
         NetPrioritizer& prioritizer = client._prioritizer;
         prioritizer.beginAccumulate();
         vector<uint32>& listRelevantIndex = scratch._listRelevantIndex;
         listRelevantIndex.clear();
         client._listLastRelevant.clear();
-        for ( const NetRelevantEntity& relevant : listMerged )
+        for ( const NetRelevantObject& relevant : listMerged )
         {
-            const NetEntityState& entity = world._listEntity[relevant._worldIndex];
+            const NetObjectState& netObject = world._listNetObject[relevant._worldIndex];
             listRelevantIndex.push_back( relevant._worldIndex );
-            client._listLastRelevant.push_back( RelevantRecord{ entity._entityID, relevant._priority } );
-            const NetSentEntity* pHave           = pBaseline != nullptr ? pBaseline->findEntity( entity._entityID ) : nullptr;
-            const bool           bAlreadyCurrent = pHave != nullptr && pHave->_revision == entity._revision && isEntityDormant( entity );
+            client._listLastRelevant.push_back( RelevantRecord{ netObject._netObjectID, relevant._priority } );
+            const NetSentObject* pHave           = pBaseline != nullptr ? pBaseline->findNetObject( netObject._netObjectID ) : nullptr;
+            const bool           bAlreadyCurrent = pHave != nullptr && pHave->_revision == netObject._revision && isNetObjectDormant( netObject );
             if ( bAlreadyCurrent == false )
-                prioritizer.accumulate( entity._entityID, relevant._priority, 1.0f ); // 스냅샷 하나에 한 번 누적한다
+                prioritizer.accumulate( netObject._netObjectID, relevant._priority, 1.0f ); // 스냅샷 하나에 한 번 누적한다
         }
-        prioritizer.removeUntouched(); // 더는 관련 없거나 받는 쪽에 자리 잡은 휴면 엔티티는 잊는다. 다시 후보가 되면 0부터 쌓는다
+        prioritizer.removeUntouched(); // 더는 관련 없거나 받는 쪽에 자리 잡은 휴면 복제 객체는 잊는다. 다시 후보가 되면 0부터 쌓는다
         resolveUnconfirmedSends( client, listRelevantIndex );
-        // 쌓인 우선도가 큰 것부터 처리한다. 관련 엔티티는 id 순이므로 이분 탐색으로 찾는다.
-        vector<uint32>& listOrderEntity = scratch._listOrderEntity;
-        prioritizer.collectOrder( listOrderEntity );
+        // 쌓인 우선도가 큰 것부터 처리한다. 관련 복제 객체는 id 순이므로 이분 탐색으로 찾는다.
+        vector<uint32>& listOrderNetObject = scratch._listOrderNetObject;
+        prioritizer.collectOrder( listOrderNetObject );
         vector<int32>& listOrder = scratch._listOrder;
-        listOrder.resize( listOrderEntity.size() );
-        for ( size_t index = 0; index < listOrderEntity.size(); ++index )
+        listOrder.resize( listOrderNetObject.size() );
+        for ( size_t index = 0; index < listOrderNetObject.size(); ++index )
         {
-            const auto relevantIt = std::lower_bound( listRelevantIndex.begin(), listRelevantIndex.end(), listOrderEntity[index], [&world]( uint32 worldIndex, uint32 entityID )
-            { return world._listEntity[worldIndex]._entityID < entityID; } );
+            const auto relevantIt = std::lower_bound( listRelevantIndex.begin(), listRelevantIndex.end(), listOrderNetObject[index], [&world]( uint32 worldIndex, uint32 netObjectID )
+            { return world._listNetObject[worldIndex]._netObjectID < netObjectID; } );
             listOrder[index]      = static_cast<int32>( relevantIt - listRelevantIndex.begin() );
         }
 
         // 입력(빈틈없이 받은 다음 틱)은 전송 전에 게임 스레드가 넣었다 — 여러 워커가 읽기만 한다.
-        const NetDeltaSource source{ world._listEntity, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
+        const NetDeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
         BitWriter&           writer = scratch._messageWriter.beginMessage<NetClientServerMessage::Table, NetClientServerMessage::Snapshot>();
         // 보낸 기록은 그 틱의 슬롯에 바로 쓴다. 같은 틱을 두 번 보내서 기준 슬롯과 겹치면 사본을 거친다. 슬롯의 이전 버퍼는 남는다.
         NetSentSnapshot& slot = client._listSent.acquire( world._tick );
@@ -271,15 +271,15 @@ namespace sw
         {
             NetSnapshot::writeDelta( writer, source, pBaseline, client._snapshotBudgetBytes, slot, scratch._listCurrent );
         }
-        // 받는 쪽이 이미 지금 상태인 엔티티는 확정으로 보고 우선도를 0으로 되돌린다. 이번에 실은 엔티티도 확인을 기다리는 전송으로 두고 0으로 되돌린다.
-        // 못 실은 엔티티는 우선도가 쌓인 채로 남아 다음 스냅샷에서 앞선다.
+        // 받는 쪽이 이미 지금 상태인 복제 객체는 확정으로 보고 우선도를 0으로 되돌린다. 이번에 실은 복제 객체도 확인을 기다리는 전송으로 두고 0으로 되돌린다.
+        // 못 실은 복제 객체는 우선도가 쌓인 채로 남아 다음 스냅샷에서 앞선다.
         for ( size_t index = 0; index < listRelevantIndex.size(); ++index )
         {
-            const uint32 entityID = world._listEntity[listRelevantIndex[index]]._entityID;
-            if ( scratch._listCurrent[index] == NetSnapshot::kEntityAlreadyCurrent )
-                prioritizer.markSent( entityID );
-            else if ( scratch._listCurrent[index] == NetSnapshot::kEntityWritten )
-                prioritizer.markSentUnconfirmed( entityID, world._tick );
+            const uint32 netObjectID = world._listNetObject[listRelevantIndex[index]]._netObjectID;
+            if ( scratch._listCurrent[index] == NetSnapshot::kNetObjectAlreadyCurrent )
+                prioritizer.markSent( netObjectID );
+            else if ( scratch._listCurrent[index] == NetSnapshot::kNetObjectWritten )
+                prioritizer.markSentUnconfirmed( netObjectID, world._tick );
         }
         (void)scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 여러 스레드가 동시에 호출해도 NetEndpoint 가 보호한다
     }
@@ -292,9 +292,9 @@ namespace sw
         const uint32           capacity    = static_cast<uint32>( client._listSent.getCapacity() );
         for ( const uint32 worldIndex : listRelevantIndex )
         {
-            const uint32 entityID = _world._listEntity[worldIndex]._entityID;
-            uint32       sentTick = 0;
-            if ( prioritizer.findUnconfirmedSendTick( entityID, sentTick ) == false )
+            const uint32 netObjectID = _world._listNetObject[worldIndex]._netObjectID;
+            uint32       sentTick    = 0;
+            if ( prioritizer.findUnconfirmedSendTick( netObjectID, sentTick ) == false )
                 continue;
             const bool bAckedPast = client._bHasAck == SW_TRUE && client._ackedTick >= sentTick;
             const bool bExpired   = _world._tick - sentTick >= capacity; // 보낸 기록이 링 버퍼에서 밀려났으므로 더 기다리지 않는다
@@ -302,10 +302,10 @@ namespace sw
                 continue; // 아직 전송 중이다
             // 확인된 기록이 그때 보낸 판을 들고 있으면 닿은 것이다 — 바이트가 아니라 판으로 비교한다.
             const NetSentSnapshot* pSent      = bExpired ? nullptr : client._listSent.find( sentTick );
-            const NetSentEntity*   pSentState = pSent != nullptr ? pSent->findEntity( entityID ) : nullptr;
-            const NetSentEntity*   pHave      = pAcked != nullptr ? pAcked->findEntity( entityID ) : nullptr;
+            const NetSentObject*   pSentState = pSent != nullptr ? pSent->findNetObject( netObjectID ) : nullptr;
+            const NetSentObject*   pHave      = pAcked != nullptr ? pAcked->findNetObject( netObjectID ) : nullptr;
             const bool             bDelivered = pSentState != nullptr && pHave != nullptr && pHave->_revision == pSentState->_revision;
-            prioritizer.resolveSend( entityID, bDelivered );
+            prioritizer.resolveSend( netObjectID, bDelivered );
         }
     }
 
@@ -364,7 +364,7 @@ namespace sw
         return true;
     }
 
-    bool ReplicationServer::popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& outbExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnEntityID )
+    bool ReplicationServer::popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& outbExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID )
     {
         outListClaim.clear();
         vector<uint8> listInput;
@@ -388,8 +388,8 @@ namespace sw
             if ( bClaimsOk )
                 listClaim.push_back( claim );
         }
-        const uint32 pawnEntityID = bClaimsOk ? reader.readVarUint<uint32>() : 0u;
-        bClaimsOk                 = bClaimsOk && reader.hasOverflowed() == false;
+        const uint32 pawnNetObjectID = bClaimsOk ? reader.readVarUint<uint32>() : 0u;
+        bClaimsOk                    = bClaimsOk && reader.hasOverflowed() == false;
         if ( bClaimsOk == false )
         {
             SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );
@@ -410,8 +410,8 @@ namespace sw
         client._viewTick = received._viewTick.getServerTick( presentTick );
         outIntent        = received;
         outListClaim     = std::move( listClaim );
-        if ( pOutPawnEntityID != nullptr )
-            *pOutPawnEntityID = pawnEntityID;
+        if ( pOutPawnNetObjectID != nullptr )
+            *pOutPawnNetObjectID = pawnNetObjectID;
         return true;
     }
 
@@ -428,7 +428,7 @@ namespace sw
         }
     }
 
-    optional<uint32> ReplicationServer::popNextIntent( int32 connectionID, ControlIntent& outIntent, uint32& outPawnEntityID, vector<MeleeHitClaim>& outListClaim )
+    optional<uint32> ReplicationServer::popNextIntent( int32 connectionID, ControlIntent& outIntent, uint32& outPawnNetObjectID, vector<MeleeHitClaim>& outListClaim )
     {
         const optional<uint32> oldestTick = findOldestInputTick( connectionID );
         if ( oldestTick.has_value() == false )
@@ -438,17 +438,17 @@ namespace sw
             return nullopt;
         client._inputBudget -= 1.0f;
         bool bExact = false;
-        if ( popIntent( connectionID, *oldestTick, outIntent, bExact, outListClaim, &outPawnEntityID ) == false )
+        if ( popIntent( connectionID, *oldestTick, outIntent, bExact, outListClaim, &outPawnNetObjectID ) == false )
             return nullopt; // 깨진 입력 — 그 틱은 지나갔다(`popInput` 이 창을 밀었다)
         return oldestTick;
     }
 
     bool ReplicationServer::setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer )
     {
-        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxEntityBytes )
+        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxNetObjectBytes )
         {
             SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerOwnerStateConnection", "ReplicationServer: owner state of connection %# has %# bytes, more than the snapshot limit %# - not set", connectionID,
-                             static_cast<int32>( buffer.size() ), NetSnapshot::kMaxEntityBytes );
+                             static_cast<int32>( buffer.size() ), NetSnapshot::kMaxNetObjectBytes );
             return false;
         }
         ClientState* const pClient = _clientTable.find( connectionID );
@@ -461,36 +461,36 @@ namespace sw
         return true;
     }
 
-    uint64 ReplicationServer::getOversizedEntityCount() const
+    uint64 ReplicationServer::getOversizedNetObjectCount() const
     {
-        return _oversizedEntityCount;
+        return _oversizedNetObjectCount;
     }
 
-    bool ReplicationServer::isEntityDormant( const NetEntityState& entity ) const
+    bool ReplicationServer::isNetObjectDormant( const NetObjectState& netObject ) const
     {
         const uint32 tick = _world._tick;
-        return tick >= entity._wakeTick && tick - entity._wakeTick >= static_cast<uint32>( _settings._dormancyTicks );
+        return tick >= netObject._wakeTick && tick - netObject._wakeTick >= static_cast<uint32>( _settings._dormancyTicks );
     }
 
     void ReplicationServer::prepareCandidates( bool bNeedsAllIndex )
     {
-        // 정책이 관련 여부가 바뀌었다고 알린 엔티티를 깨운다(관찰자가 다가가 휴면 가구가 보이게 되는 등). 월드는 id 순이다.
-        vector<NetEntityState>& listWorld = _world._listEntity;
+        // 정책이 관련 여부가 바뀌었다고 알린 복제 객체를 깨운다(관찰자가 다가가 휴면 가구가 보이게 되는 등). 월드는 id 순이다.
+        vector<NetObjectState>& listWorld = _world._listNetObject;
         _listWokenScratch.clear();
-        _pPolicy->collectWokenEntities( _listWokenScratch );
-        for ( const uint32 entityID : _listWokenScratch )
+        _pPolicy->collectWokenNetObjects( _listWokenScratch );
+        for ( const uint32 netObjectID : _listWokenScratch )
         {
-            const auto entityIt = std::lower_bound( listWorld.begin(), listWorld.end(), entityID, []( const NetEntityState& entity, uint32 id )
-            { return entity._entityID < id; } );
-            if ( entityIt != listWorld.end() && entityIt->_entityID == entityID )
-                entityIt->_wakeTick = _world._tick;
+            const auto netObjectIt = std::lower_bound( listWorld.begin(), listWorld.end(), netObjectID, []( const NetObjectState& netObject, uint32 id )
+            { return netObject._netObjectID < id; } );
+            if ( netObjectIt != listWorld.end() && netObjectIt->_netObjectID == netObjectID )
+                netObjectIt->_wakeTick = _world._tick;
         }
-        // 연결마다 묻는 후보는 깨어 있는 엔티티다 — 연결당 평가가 월드 크기가 아니라 깨어 있는 수에 비례한다.
+        // 연결마다 묻는 후보는 깨어 있는 복제 객체다 — 연결당 평가가 월드 크기가 아니라 깨어 있는 수에 비례한다.
         _listAwakeIndex.clear();
         _listAllIndex.clear();
         for ( size_t worldIndex = 0; worldIndex < listWorld.size(); ++worldIndex )
         {
-            if ( isEntityDormant( listWorld[worldIndex] ) == false )
+            if ( isNetObjectDormant( listWorld[worldIndex] ) == false )
                 _listAwakeIndex.push_back( static_cast<uint32>( worldIndex ) );
             if ( bNeedsAllIndex )
                 _listAllIndex.push_back( static_cast<uint32>( worldIndex ) );

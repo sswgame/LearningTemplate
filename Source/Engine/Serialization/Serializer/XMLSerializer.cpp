@@ -302,7 +302,13 @@ namespace sw
 
                     const ValueAddress propValue{ prop.getRawPtr( pInstance ) };
 
-                    if ( prop._bIsContainer && prop.hasContainerWrapper() )
+                    if ( PropertySerializer::findOptional( prop ) != nullptr )
+                    {
+                        // optional 은 원소를 속성 하나로 쓰고, 빈 값은 쓰지 않는다(읽기가 없는 속성을 빈 값으로 받는다).
+                        if ( PropertySerializer::isOptionalEmpty( prop, instance ) == false )
+                            backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
+                    }
+                    else if ( prop._bIsContainer && prop.hasContainerWrapper() )
                     {
                         // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
                         if ( prop._metadata->_bSkipIfEmpty == SW_TRUE && context.shouldWriteEmptyValues() == false && prop._containerWrapper->getSize( propValue.get() ) == 0 )
@@ -354,7 +360,7 @@ namespace sw
             /** @brief 칸이 원소로 적히면(컨테이너 · 중첩 구조체) true, 속성으로 적히면 false 입니다. 쓰기(`writeXMLProperties`) · 읽기(`readXMLIntoInstance`)가 고르는 순서와 같습니다. */
             static bool isElementProperty( const PropertyInfo& prop, const SerializeContext& context )
             {
-                if ( prop._bIsBitField == SW_TRUE )
+                if ( prop._bIsBitField == SW_TRUE || PropertySerializer::findOptional( prop ) != nullptr )
                     return false;
                 if ( prop._bIsContainer && prop.hasContainerWrapper() )
                     return true;
@@ -473,8 +479,8 @@ namespace sw
                     if ( _session.beginField( prop ) == false )
                         return;
                     // 비트필드는 그 비트만 쓴다. 불리언이 아닌 글("ture")은 false 로 삼키지 않고 실패로 남긴다.
-                    // 비트필드 · 시간 길이 칸(칸 이름의 단위로 읽는다)은 칸째 읽기를 탄다.
-                    const bool bWholeField = prop._bIsBitField == SW_TRUE || PropertySerializer::isKeyUnitDuration( prop );
+                    // 비트필드 · 시간 길이 칸(칸 이름의 단위로 읽는다) · optional 칸(원소 하나)은 칸째 읽기를 탄다.
+                    const bool bWholeField = prop._bIsBitField == SW_TRUE || PropertySerializer::isKeyUnitDuration( prop ) || PropertySerializer::findOptional( prop ) != nullptr;
                     const bool bApplied    = bWholeField ? PropertySerializer::applyPropertyText( prop, MutableObjectAddress{ pInstance }, strValue, _context )
                                                          : parseTextValueCoerced( MutableValueAddress{ pPropPtr }, prop._typeName, prop.findValueBinding(), strValue, _context );
                     _session.finishField( bApplied ? FieldReadResult::Read : FieldReadResult::FieldFailed, [&]()
@@ -510,7 +516,11 @@ namespace sw
                             state._session.rejectForbidden( prop );
                         return ReflectVisitFlow::Continue;
                     }
-                    if ( prop._bIsContainer && prop.hasContainerWrapper() )
+                    if ( PropertySerializer::findOptional( prop ) != nullptr )
+                    {
+                        state.readScalarProperty( prop ); // 원소 하나가 속성이다. 없으면 빈 값이다(`applyPropertyDefault`)
+                    }
+                    else if ( prop._bIsContainer && prop.hasContainerWrapper() )
                     {
                         state.readContainerProperty( prop );
                     }
@@ -607,7 +617,7 @@ namespace sw
 
             /**
              * @brief 백엔드가 가리키는 요소(문서 루트 또는 부르는 쪽이 고른 요소)를 소프트로 읽습니다. 버전 속성 · 값 · orphan 자식을 노드 하나로 다 합니다.
-             * @details 씬 · 프리팹 로드가 엔티티마다 이 길로 간다 — 같은 글을 두 번 파싱하지 않는다(형제 `JSONSerializer::deserialize` 도 문서 하나만 쓴다).
+             * @details 씬 · 프리팹 로드가 씬 오브젝트마다 이 길로 간다 — 같은 글을 두 번 파싱하지 않는다(형제 `JSONSerializer::deserialize` 도 문서 하나만 쓴다).
              */
             [[nodiscard]] static SerializeReadResult readCurrentElementSoft( XMLDocumentBackend& backend, void* pInstance, const TypeInfo& typeInfo,
                                                                              vector<SchemaOrphanValue>* pOutListOrphan, uint32* pOutVersion, const SerializeContext& context )

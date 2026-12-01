@@ -21,9 +21,9 @@ namespace sw
         struct RHIShaderRequestInternal
         {
             /** @brief 스테이지가 요구하는 장치 기능을 싣습니다. 기능 대조는 Vulkan 의 것이라 SPIR-V Vulkan 대상만 읽는다(GL 의 SPIR-V 는 GL 4.6 코어 기능이다). */
-            static void recordRequiredFeatures( RHICompiledShaderStage& inoutStage, ShaderTargetFormat targetFormat )
+            static void recordRequiredFeatures( RHICompiledShaderStage& inoutStage, RHIBackend targetFormat )
             {
-                if ( targetFormat == ShaderTargetFormat::SPIRV_Vulkan )
+                if ( targetFormat == RHIBackend::Vulkan )
                     inoutStage._requiredFeatures = ShaderReflectionUtil::findSPIRVDeviceFeatures( inoutStage._bytecode );
             }
 
@@ -31,7 +31,7 @@ namespace sw
              * @brief (개발 구성) 정점 밖 그래픽스 스테이지의 루트 상수 바이트를 바이트코드 리플렉션으로 싣습니다. 배포는 대조하지 않으니 읽지 않는다.
              * @details 리플렉션을 못 읽으면 0 으로 둔다 — 진단 값이라 PSO 를 막지 않는다.
              */
-            static void recordRootConstantBytes( RHICompiledShaderStage& inoutStage, ShaderTargetFormat targetFormat )
+            static void recordRootConstantBytes( RHICompiledShaderStage& inoutStage, RHIBackend targetFormat )
             {
                 if constexpr ( build::kShipping == false )
                 {
@@ -60,7 +60,7 @@ namespace sw
     {
     }
 
-    RHIGraphicsShaderRequest RHIShaderRequest::resolveGraphics( const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat )
+    RHIGraphicsShaderRequest RHIShaderRequest::resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat )
     {
         RHIGraphicsShaderRequest request;
 
@@ -129,7 +129,7 @@ namespace sw
         }
     }
 
-    ShaderCompileDesc RHIShaderRequest::resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, ShaderTargetFormat targetFormat )
+    ShaderCompileDesc RHIShaderRequest::resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat )
     {
         ShaderCompileDesc desc{};
         desc._source       = ShaderSourceID{ shaderPath };
@@ -140,7 +140,7 @@ namespace sw
         return desc;
     }
 
-    void RHIShaderRequest::appendGraphicsStages( ShaderTargetFormat targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
+    void RHIShaderRequest::appendGraphicsStages( RHIBackend targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader )
     {
         RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
         inoutListShader.push_back( std::move( request._vertex ) );
@@ -184,7 +184,7 @@ namespace sw
         return bSuccess;
     }
 
-    bool RHIShaderRequest::buildGraphicsStages( const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
+    bool RHIShaderRequest::buildGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
     {
         const RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
         outStages                              = RHICompiledGraphicsStages{};
@@ -258,7 +258,7 @@ namespace sw
         return true;
     }
 
-    bool RHIShaderRequest::buildComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, ShaderTargetFormat targetFormat, RHICompiledShaderStage& outStage )
+    bool RHIShaderRequest::buildComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage )
     {
         const ShaderCompileDesc csDesc   = resolveCompute( shaderPath, entryPoint, listDefine, targetFormat );
         ShaderCompileResult     csResult = compile( csDesc );

@@ -76,7 +76,7 @@ namespace sw
             return true;
         }
         ExperienceCurveParams params{ _base, _exponent, _linear, _maxLevel };
-        return XMLFields::readProperties( node, params, context ) && setFormula( params._base, params._exponent, params._linear, params._maxLevel );
+        return XMLFields::overlayProperties( node, params, context ) && setFormula( params._base, params._exponent, params._linear, params._maxLevel );
     }
 
     int64 ExperienceCurve::getXPToNext( int32 level ) const

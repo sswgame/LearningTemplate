@@ -23,16 +23,16 @@ namespace sw
                 if ( pReceiver == nullptr )
                     return kNoScore;
                 const bool bKill = attack._damage >= pReceiver->_hp;
-                int32      score = attack._hit * MathUtil::min( attack._damage, pReceiver->_hp ) / 100;
+                int32      score = attack._hit * MathUtil::min( attack._damage, pReceiver->_hp ) / kSRPGPercentScale;
                 if ( bKill )
-                    score += attack._hit * settings._killBonus / 100;
+                    score += attack._hit * settings._killBonus / kSRPGPercentScale;
                 if ( pReceiver->_bCommander == SW_TRUE )
-                    score += attack._hit * settings._commanderBonus / 100;
+                    score += attack._hit * settings._commanderBonus / kSRPGPercentScale;
                 if ( forecast._counter.isValid() )
                 {
-                    int32 risk = forecast._counter._hit * MathUtil::min( forecast._counter._damage, unit._hp ) / 100 * settings._counterRiskPercent / 100;
+                    int32 risk = forecast._counter._hit * MathUtil::min( forecast._counter._damage, unit._hp ) / kSRPGPercentScale * settings._counterRiskPercent / kSRPGPercentScale;
                     if ( bKill )
-                        risk = risk * ( 100 - attack._hit ) / 100; // 격파하면 반격은 오지 않는다
+                        risk = risk * ( kSRPGPercentScale - attack._hit ) / kSRPGPercentScale; // 격파하면 반격은 오지 않는다
                     score -= risk;
                 }
                 return score;

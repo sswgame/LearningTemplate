@@ -14,7 +14,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/Model/SequenceDebuggerViewModel.h"
 
@@ -106,7 +106,7 @@ namespace sw::editor
                     _viewModel.watchPlayer( row._handle );
             }
         }
-        EditorSelfTestMarks::record( "sequencedebugger.player" );
+        EditorAutomationMarks::record( "sequencedebugger.player" );
     }
 
     void SequenceDebuggerPanel::drawBindingTable()
@@ -173,7 +173,7 @@ namespace sw::editor
                 ImGui::TextUnformatted( row._what.c_str() );
             }
         }
-        EditorSelfTestMarks::record( "sequencedebugger.history" );
+        EditorAutomationMarks::record( "sequencedebugger.history" );
     }
 
     void SequenceDebuggerPanel::drawProviders()

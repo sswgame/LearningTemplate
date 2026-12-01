@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    class CookStore;
+    class CookCache;
     class PrefabAsset;
     class ShippedRenderFeatureCheck;
 
@@ -26,11 +26,11 @@ namespace sw
          * @details 씬처럼 엔진이 쿠킹한다(`App --cook-scenes` 가 콘텐츠 루트로 함께 부른다. 언리얼의 쿡 커맨드렛에 해당한다). 형식을 쓰는 곳은
          *          `PrefabAsset::save`( `SerializeFormat::Binary` ) 하나다. 중첩 인스턴스는 펼쳐서 싣는다(`flattenNestedInstances`). 펼치지 못한 프리팹(원본 없음 · 순환)은
          *          쓰지 않고 실패로 센다 — 배포본이 부품 없이 스폰하는 것을 쿠킹에서 막는다.
-         *          프리팹마다 작업(`CookJob`) 하나로 베이크하고 @p store 의 기록이 새것이면 DDC 의 출력을 다시 쓴다(`CookStore::cookFile`). 중첩 원본도 그 작업의 입력이다.
+         *          프리팹마다 작업(`CookJob`) 하나로 베이크하고 @p cookCache 의 기록이 새것이면 DDC 의 출력을 다시 쓴다(`CookCache::cookFile`). 중첩 원본도 그 작업의 입력이다.
          * @param featureCheck 렌더 기능 대조(배포 계열이 그리지 못하는 데칼 …)입니다. 팩을 구우면 팩이 담는 프리팹만 본다 — 엔진 · 공용 도메인의 프리팹을 쓰지 않는
          *                     게임 팩의 쿠킹이 그 프리팹 때문에 지지 않는다(언리얼 쿡도 참조된 패키지만 검증한다). 씬 쿠킹과 같은 값이다.
          */
-        static uint32 cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store, uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck,
+        static uint32 cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache, uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck,
                                uint32& outFailedCount );
         /**
          * @brief 펼친 프리팹 @p asset(루트 상태와 펼친 중첩 노드 — `PrefabCache::flattenNestedInstances` 뒤)이 쓰는 렌더 기능을 @p outList 에 한 번씩 모읍니다(`SceneCooker::collectRenderFeatures` 와 같은 표).

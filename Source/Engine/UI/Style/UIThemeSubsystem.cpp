@@ -15,7 +15,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/UI/Screen/UIScreen.h"
-#include "Engine/UI/Style/UIStyleSet.h"
+#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/WidgetTree/Widget.h"
@@ -160,7 +160,7 @@ namespace sw
         return theme.empty() ? nullptr : _catalog.findTheme( theme );
     }
 
-    void UIThemeSubsystem::rebuildStyleSet( UIScreen& screen, const hashed_string& themeName ) const
+    void UIThemeSubsystem::rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName ) const
     {
         UIStyleSheetCacheSubsystem&                 styleSheetCache = *_pStyleSheets;
         vector<shared_ptr<const UIStyleSheetAsset>> listSheet;
@@ -168,9 +168,9 @@ namespace sw
         if ( pTheme != nullptr )
             appendStyleSheets( styleSheetCache, pTheme->_listStyleSheet, screen._assetTagOverride, listSheet );
         appendStyleSheets( styleSheetCache, screen._listStyleSheet, screen._assetTagOverride, listSheet );
-        if ( screen._styleSet == nullptr )
-            screen._styleSet = make_unique<UIStyleSet>();
-        screen._styleSet->setSheets( std::move( listSheet ) );
+        if ( screen._styleResolver == nullptr )
+            screen._styleResolver = make_unique<UIStyleResolver>();
+        screen._styleResolver->setSheets( std::move( listSheet ) );
         // 트리 전체를 다시 맞춘다. 루트의 kStyle 은 계산이 바뀐 만큼 자손으로 내려가며, 규칙이 바뀌었으므로 자손도 모두 표시한다.
         vector<Widget*> listWidget;
         screen.getTree().collectWidgetsInDocumentOrder( listWidget );

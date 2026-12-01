@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -35,11 +36,11 @@ namespace sw
     /** @brief 록온 설정입니다. 각도는 도입니다. */
     struct LockOnSettings
     {
-        float32 _maxDistance{ 25.0f };   ///< 눈에서 대상까지의 3D 거리. 공중 대상을 위해 높이 차도 넣는다
-        float32 _breakDistance{ 32.0f }; ///< 잡은 뒤에는 이만큼까지 유지
-        float32 _maxAngle{ 60.0f };      ///< 앞에서 이 각 안만 새로 잡는다
-        float32 _angleWeight{ 1.0f };    ///< 점수는 거리 비 + 각 비 × 이 값 - 우선도다
-        float32 _lostSightGrace{ 1.0f }; ///< 가려진 뒤 이 초까지는 유지
+        float32  _maxDistance{ 25.0f };                                ///< 눈에서 대상까지의 3D 거리. 공중 대상을 위해 높이 차도 넣는다
+        float32  _breakDistance{ 32.0f };                              ///< 잡은 뒤에는 이만큼까지 유지
+        float32  _maxAngle{ 60.0f };                                   ///< 앞에서 이 각 안만 새로 잡는다
+        float32  _angleWeight{ 1.0f };                                 ///< 점수는 거리 비 + 각 비 × 이 값 - 우선도다
+        Duration _lostSightGraceSeconds{ Duration::fromSeconds( 1 ) }; ///< 가려진 뒤 이 시간까지는 유지
     };
 } // namespace sw
 

@@ -46,15 +46,15 @@ namespace
 
 /**
  * @brief [GPUVertexAnimationPoolTest] 구간이 모자라 다시 둘 때는 새 용량이 옛 버퍼에 들어가도 새 버퍼를 만든다 — 펜스를 기다리던 반납 구간을 덮지 않는다
- * @details 메시 A(테이블 a 단어)를 둔 풀의 용량은 a × 1.5 + 1024 다. A 를 빼고 같은 크기의 B 를 넣으면 A 의 구간은 펜스 대기 중이라 남은 자리가 모자라 다시 둔다.
- *          그 새 용량은 옛 버퍼에 들어가므로 예전에는 옛 버퍼를 그대로 쓰고 0 번부터 B 를 올려, 앞 프레임이 아직 읽는 A 의 구간을 덮었다.
+ * @details 메시 A(테이블 a 단어)를 둔 풀의 용량은 a × 1.5 를 최소 16384 단어 이상으로 올린 값이다. A 를 빼고 같은 크기의 B 를 넣으면 A 의 구간은 펜스 대기 중이라 남은 자리가 모자라 다시 둔다.
+ *          그 새 용량은 옛 버퍼에 들어가지만, 옛 버퍼를 그대로 쓰고 0 번부터 B 를 올리면 앞 프레임이 아직 읽는 A 의 구간을 덮는다.
  */
 SW_TEST_CASE( GPUVertexAnimationPoolTest, ReplacingAllocatesANewBufferEvenWhenItFits )
 {
     test::FakeRHIDevice device;
 
-    const shared_ptr<Mesh> first  = VertexAnimationPoolTestUtil::makeAnimatedCube( 100 ); // 원소 2400 — 테이블이 2048 단어를 넘어야 남은 자리가 모자란다
-    const shared_ptr<Mesh> second = VertexAnimationPoolTestUtil::makeAnimatedCube( 100 );
+    const shared_ptr<Mesh> first  = VertexAnimationPoolTestUtil::makeAnimatedCube( 400 ); // 원소 9600(19210 단어) — 최소 용량의 절반을 넘어야 남은 자리가 모자란다
+    const shared_ptr<Mesh> second = VertexAnimationPoolTestUtil::makeAnimatedCube( 400 );
     SW_REQUIRE_NOT_NULL( first.get() );
     SW_REQUIRE_NOT_NULL( second.get() );
 

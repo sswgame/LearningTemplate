@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -59,7 +60,7 @@ namespace sw
          */
         float3 getLinearColor() const;
         /** @brief 빛 색을 sRGB 로 설정합니다(인스펙터에 적는 값과 같은 공간). */
-        void setColor( const float3& color );
+        void setColor( const SRGBColor& color );
         /** @brief 색온도(K)를 정합니다. 1000 ~ 15000 으로 자른다. 켜기는 `setUseTemperature` 다. */
         void setTemperature( float32 kelvin );
         /** @brief 색온도를 빛 색에 곱할지 정합니다. */
@@ -151,7 +152,7 @@ namespace sw
          * @param defaultColor     기본 색(파생의 `XxxInternal` 상수)
          * @param defaultIntensity 기본 세기
          */
-        LightComponent( uint32 lightType, const float3& defaultColor, float32 defaultIntensity );
+        LightComponent( uint32 lightType, const SRGBColor& defaultColor, float32 defaultIntensity );
 
         /**
          * @brief 로컬 기본 방향을 월드 회전(부모 포함)으로 돌린 빛 방향(정규화)입니다.
@@ -169,8 +170,8 @@ namespace sw
         /** @brief 저장 · 인스펙터 값의 조명 채널 밖 비트를 오류로 알리고 뗀다. */
         void dropOutOfRangeLightingChannels();
 
-        PROPERTY( Category = "Light", DisplayName = "Color", Meta = "Color", Tooltip = "Light color (sRGB)" )
-        float3 _color;
+        PROPERTY( Category = "Light", DisplayName = "Color", Tooltip = "Light color (alpha unused)" )
+        SRGBColor _color;
         PROPERTY( Category = "Light", DisplayName = "Intensity", Min = 0.0, Tooltip = "Light intensity" )
         float32 _intensity;
         PROPERTY( Category = "Light", DisplayName = "Lens Flare", Tooltip = "Lens flare data (.lensflare.xml) drawn for this 3D light - empty draws none" )

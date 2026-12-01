@@ -10,8 +10,8 @@
 #include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Asset/AssetPackIndex.h"
 #include "Engine/Config/PackStorageSettings.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/Pack/PackConfig.h"
 #include "Engine/Content/Pack/PackStreamWriter.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -49,7 +49,7 @@ namespace sw
         }
         // 열쇠는 팩 색인과 같은 참조 글이다 — 머리 GUID 가 있으면 GUID 참조(덮어쓴 기본 머티리얼은 기본 줄을 이긴다), 없으면 전체 에셋 id.
         const AssetGUIDHeader header = AssetGUIDHeader::read( text );
-        inoutIndex._listEntry.push_back( MaterialTagIndex::makeEntry( AssetRegistry::makeReferenceText( relativePath, header._guid ), *material ) );
+        inoutIndex._listEntry.push_back( MaterialTagIndex::makeEntry( AssetIndex::makeReferenceText( relativePath, header._guid ), *material ) );
         return true;
     }
 

@@ -27,10 +27,9 @@ namespace sw
             LootEntryRowDef row;
             if ( XMLFields::readProperties( node, row, context ) == false )
                 return false;
-            const bool bHasMax = XMLFields::findFieldAttribute( node, row, row._max ) != nullptr;
-            if ( bHasMax && row._max < row._min )
+            if ( row._max.has_value() && *row._max < row._min )
             {
-                context.addError( "LootTable.MaxLessMin", "<%# max=\"%#\"> is less than min=\"%#\"", node.getName(), row._max, row._min );
+                context.addError( "LootTable.MaxLessMin", "<%# max=\"%#\"> is less than min=\"%#\"", node.getName(), *row._max, row._min );
                 return false;
             }
             const int32 targetCount = ( row._item.empty() ? 0 : 1 ) + ( row._currency.empty() ? 0 : 1 ) + ( row._table.empty() ? 0 : 1 );
@@ -45,7 +44,7 @@ namespace sw
             outEntry._weight   = row._weight;
             outEntry._chance   = row._chance;
             outEntry._minCount = row._min;
-            outEntry._maxCount = bHasMax ? row._max : row._min;
+            outEntry._maxCount = row._max.value_or( row._min );
             return true;
         }
 
@@ -89,16 +88,15 @@ namespace sw
         LootTableRowDef row;
         if ( XMLFields::readProperties( node, row, context, { "id" } ) == false )
             return false;
-        const bool bHasRollsMax = XMLFields::findFieldAttribute( node, row, row._rollsMax ) != nullptr;
-        if ( bHasRollsMax && row._rollsMax < row._rolls )
+        if ( row._rollsMax.has_value() && *row._rollsMax < row._rolls )
         {
-            context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", pID, row._rollsMax, row._rolls );
+            context.addError( "LootTable.TableRollsMaxLessRolls", "table '%#' rollsMax=\"%#\" is less than rolls=\"%#\"", pID, *row._rollsMax, row._rolls );
             return false;
         }
         LootTableDef table;
         table._id            = hashed_string( pID );
         table._minRolls      = row._rolls;
-        table._maxRolls      = bHasRollsMax ? row._rollsMax : row._rolls;
+        table._maxRolls      = row._rollsMax.value_or( row._rolls );
         table._noneWeight    = row._none;
         const auto readEntry = [&]( const XMLNode& child, LootEntry& outEntry )
         { return readLootEntry( child, context, outEntry ); };

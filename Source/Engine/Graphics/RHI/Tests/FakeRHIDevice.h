@@ -201,6 +201,7 @@ namespace sw::test
         vector<RHIBufferHandle>        _listDestroyedBuffer; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
         uint32                         _gpuVertexBufferCount{ 0 };
         uint32                         _bufferUpdateCount{ 0 };                          /**< 백엔드에 닿은 `updateBufferRegions` 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
+        uint64                         _bufferUpdateBytes{ 0 };                          /**< 받아들인 `updateBufferRegions` 의 바이트 합(풀 업로드 양 테스트가 본다) */
         RHISubmitResult                _bufferUpdateResult{ RHISubmitResult::Accepted }; /**< 백엔드 갱신이 돌려줄 결과(`Busy` 다시 내기 테스트가 바꾼다) */
         uint32                         _constantSliceWriteCount{ 0 };                    /**< 백엔드에 닿은 `writeConstantBufferSlice` 수 */
         uint64                         _bufferAccessBytes{ ~uint32{ 0 } };               /**< `findBufferAccessBytesNative` 가 답할 모든 버퍼의 쓰기 칸(범위 검사 테스트가 줄인다) */
@@ -456,9 +457,11 @@ namespace sw::test
             const FakeConstantBuffer* const pConstant = findConstantBuffer( buffer );
             return pConstant != nullptr ? pConstant->_listByte.size() : _bufferAccessBytes;
         }
-        RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& ) override
+        RHISubmitResult updateBufferRegionsNative( const RHICheckedBufferRegions& regions ) override
         {
             ++_bufferUpdateCount;
+            if ( _bufferUpdateResult == RHISubmitResult::Accepted )
+                _bufferUpdateBytes += regions.getTotalBytes();
             return _bufferUpdateResult;
         }
 

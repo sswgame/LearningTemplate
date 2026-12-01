@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Frustum.h"
@@ -38,7 +39,7 @@
 #include "Engine/Renderer/Frame/View/RenderView.h"
 #include "Engine/Renderer/Graph/RenderGraph.h"
 #include "Engine/Renderer/Graph/RenderGraphAliasPlan.h"
-#include "Engine/Renderer/Lighting/DeferredTileLightingPSOSet.h"
+#include "Engine/Renderer/Lighting/DeferredTileLightingPSOTable.h"
 #include "Engine/Renderer/Lighting/FrameShadowData.h"
 #include "Engine/Renderer/Lighting/GPULightBuffer.h"
 #include "Engine/Renderer/Lighting/LensFlareSpriteBuffer.h"
@@ -99,6 +100,7 @@ namespace sw
      * @details 결정적 실행(`FrameTimeMode::getFixedFrameDelta` > 0)은 그린 프레임마다 그 시간만큼, 아니면 벽시계 간격만큼 나아간다(언리얼 FApp::UseFixedTimeStep 이
      *          실시간도 묶는 자리). 렌더러가 벽시계를 따로 읽으면 고정 시간을 한쪽만 따라, 사진 프레임의 디더 단계 · 회전 각이 실행마다 달라진다.
      *          누적 시간에서 각을 매번 새로 계산한다(각을 프레임마다 누적하면 간격의 흔들림이 쌓인다).
+     *          Core `FrameClock`(게임 루프)과 합치지 않는다. 그쪽은 델타를 최대값으로 자르고 고정 스텝으로 쪼개 게임 틱마다 한 번 돌지만, 이쪽은 그린 프레임마다 한 번 돌고 누적을 자르지 않는다.
      */
     class RenderFrameClock
     {
@@ -291,7 +293,7 @@ namespace sw
         /** @brief 2D 빛 쿠키 아틀라스입니다(칸 나누기 · 쿠키 텍스처 수명 · 아틀라스 렌더 타깃). */
         LightCookieAtlas _cookieAtlas{};
         /// @brief 디퍼드 조명 타일 종류마다의 PSO 입니다(셋업이 짓는다 — `FrameRenderer::createFeaturePSOs`).
-        DeferredTileLightingPSOSet _deferredTilePSOs{};
+        DeferredTileLightingPSOTable _deferredTilePSOs{};
         /** @brief 셋업이 경로로 빌리는 텍스처(컬러 그레이딩 LUT · 블룸 먼지 마스크 · 데칼 · 렌즈 플레어 스프라이트)의 로드 핸들입니다. 셋업이 뷰마다 묻고 프레임 시작에 안 쓰인 것을 놓는다. */
         PathTextureSet _pathTextures{};
         /// @brief 캔버스(화면 2D) 렌더러입니다. 아틀라스 사본, 사각형 버퍼, 일괄 드로우, 렌더 텍스처 대상(월드 공간 UI)을 렌더 스레드에서 처리합니다.
@@ -343,7 +345,7 @@ namespace sw
          * @brief 시간으로 구동하는 컴퓨트가 읽을 시간(초)입니다. 렌더러 시계(`_frameClock`)의 누적 시간을 스냅샷의 주기로 접은 값입니다.
          * @details 셰이더 칸이 float 라 접지 않으면 긴 실행에서 끊긴다(감사 C-12). 이 함수를 부르는 디스패치는 업로드된 스냅샷이 있을 때만 돈다.
          */
-        float32 getAnimationTime() const { return TimeRolloverUtil::fold( _frameClock.getElapsedSeconds(), _gpuScene.getShaderTimeRolloverSeconds() ); }
+        float32 getAnimationTime() const { return TimeRolloverUtil::fold( _frameClock.getElapsedSeconds(), Duration::fromSeconds( _gpuScene.getShaderTimeRolloverSeconds() ) ); }
 
     private:
         /** @brief 주 시점 하나만 든 뷰 목록입니다(처음 값). */

@@ -168,9 +168,9 @@ namespace sw
         PROPERTY( Required )
         hashed_string _parameter{};
         PROPERTY()
-        float32 _min{ 0.0f };
+        optional<float32> _min{};
         PROPERTY()
-        float32 _max{ 0.0f };
+        optional<float32> _max{};
     };
 } // namespace sw
 

@@ -11,7 +11,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
@@ -46,19 +46,19 @@ namespace sw::editor
                     undoButton._pDisabledReason = bCanUndo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
                     if ( EditorWidgets::drawButton( undoButton ) )
                         viewModel.undo();
-                    EditorSelfTestMarks::record( "history.undo" );
+                    EditorAutomationMarks::record( "history.undo" );
                     ImGui::SameLine();
                     EditorButtonDesc redoButton{ EditorButtonShape::Icon, "##historyRedo", false, SW_EDITOR_ICON( "Redo" ), SW_LOCKEY( "EditorScene", "HistoryRedo" ) };
                     redoButton._pDisabledReason = bCanRedo ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToRedo" );
                     if ( EditorWidgets::drawButton( redoButton ) )
                         viewModel.redo();
-                    EditorSelfTestMarks::record( "history.redo" );
+                    EditorAutomationMarks::record( "history.redo" );
                     ImGui::SameLine();
                     EditorButtonDesc clearButton{ EditorButtonShape::Icon, "##historyClear", false, SW_EDITOR_ICON( "Trash" ), SW_LOCKEY( "EditorScene", "HistoryClear" ) };
                     clearButton._pDisabledReason = cmdCount > 0 ? nullptr : SW_LOCKEY( "EditorScene", "HistoryNothingToUndo" );
                     if ( EditorWidgets::drawButton( clearButton ) )
                         viewModel.clear();
-                    EditorSelfTestMarks::record( "history.clear" );
+                    EditorAutomationMarks::record( "history.clear" );
 
                     ImGui::SameLine();
                     EditorWidgets::drawCountLabel( static_cast<uint32>( currIndex ), static_cast<uint32>( cmdCount ) );
@@ -95,7 +95,7 @@ namespace sw::editor
                     const bool bZeroSelected = ( currIndex == 0 );
                     if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorScene", "HistoryInitialState" ), "entry0" ), bZeroSelected, EditorSelectableFlags::SpanAllColumns } ) )
                         viewModel.jumpTo( 0 );
-                    EditorSelfTestMarks::record( "history.step.0" );
+                    EditorAutomationMarks::record( "history.step.0" );
 
                     // 각 명령 엔트리 (1..cmdCount)
                     // 줄 수는 되돌리기 한도까지라 묶여 있지만 그 한도가 설정 값이다 — 보이는 줄만 그린다(공용 가상화 위젯)
@@ -132,7 +132,7 @@ namespace sw::editor
                             const EditorIDScope idScope( static_cast<int32>( stepNum ) );
                             if ( EditorWidgets::drawSelectable( { "##step", bIsActiveHead, EditorSelectableFlags::SpanAllColumns } ) )
                                 viewModel.jumpTo( stepNum );
-                            EditorSelfTestMarks::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
+                            EditorAutomationMarks::recordFormat( "history.step.%#", stepNum ); // 시나리오가 그 시점으로 되돌린다
                             ImGui::SameLine( 0.0f, 0.0f );
                             ImGui::TextUnformatted( pCmdLabel );
                         }

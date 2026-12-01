@@ -97,10 +97,10 @@ namespace sw
         _weatherID                         = hashed_string{};
         _weatherTurns                      = 0;
         _eventBuffer.clear();
-        _turnOrder.removeActor( kPlayerTeam );
-        _turnOrder.removeActor( kFoeTeam );
-        _turnOrder.addActor( kPlayerTeam, 1.0f );
-        _turnOrder.addActor( kFoeTeam, 1.0f );
+        _turnOrder.removeCombatant( kPlayerTeam );
+        _turnOrder.removeCombatant( kFoeTeam );
+        _turnOrder.addCombatant( kPlayerTeam, 1.0f );
+        _turnOrder.addCombatant( kFoeTeam, 1.0f );
         for ( int32 team = 0; team < kTeamCount; ++team )
         {
             const optional<int32> first = findFirstUsable( team );

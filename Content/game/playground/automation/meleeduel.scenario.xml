@@ -12,13 +12,13 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Expect watch="Ability.Attribute" target="Dummy" key="Health" equals="30"/>
 
-	<DevCommand line="exec Fighter beginAttack 10 0.2"/>
+	<DevCommand line="exec Fighter beginAttack 10 200000000ns"/>
 	<WaitUntil watch="Ability.Attribute" target="Dummy" key="Health" equals="20" timeoutFrames="5"/>
 	<AdvanceSimulation frames="20"/> <!-- 한 번 휘두름은 한 번 맞힌다 — 20 프레임 동안 더 깎이지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Expect watch="Ability.Attribute" target="Dummy" key="Health" equals="20"/>
 	<Expect watch="Ability.Attribute" target="Fighter" key="Health" equals="50"/>
 
-	<DevCommand line="exec Fighter beginAttack 25 0.2"/>
+	<DevCommand line="exec Fighter beginAttack 25 200000000ns"/>
 	<WaitUntil watch="Ability.Attribute" target="Dummy" key="Health" atMost="0" timeoutFrames="5"/>
 	<Expect watch="Ability.HasTag" target="Dummy" key="State.Dead" equals="1"/>
 	<WaitUntil watch="Ability.Attribute" target="BlastDummy" key="Health" equals="60" timeoutFrames="120"/>

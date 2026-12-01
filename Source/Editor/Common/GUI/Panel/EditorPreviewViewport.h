@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
@@ -31,15 +32,15 @@ namespace sw::editor
      */
     struct EditorPreviewEnvironment
     {
-        float3  _lightRotation{ 0.863641f, -0.001066f, 0.0f }; ///< 방향광의 로컬 회전(라디안, 피치와 요와 롤 — 피치가 고도다)
-        float3  _lightColor{ 1.0f, 0.97f, 0.92f };
-        float32 _lightIntensity{ 2.0f };
-        float32 _ambient{ 0.35f };
-        float32 _floorSize{ 6.0f };    ///< 바닥 평면 한 변(미터)
-        float32 _floorHeight{ -0.5f }; ///< 바닥 높이. 지름 1 의 내장 도형을 원점에 두면 바닥에 닿는다
-        bool    _bDirectionalLight{ true };
-        bool    _bFloor{ true };
-        bool    _bSky{ true }; ///< 하늘(`SkyComponent`) — 빈 곳을 그러데이션으로 칠한다
+        float3    _lightRotation{ 0.863641f, -0.001066f, 0.0f }; ///< 방향광의 로컬 회전(라디안, 피치와 요와 롤 — 피치가 고도다)
+        SRGBColor _lightColor{ 1.0f, 0.97f, 0.92f };
+        float32   _lightIntensity{ 2.0f };
+        float32   _ambient{ 0.35f };
+        float32   _floorSize{ 6.0f };    ///< 바닥 평면 한 변(미터)
+        float32   _floorHeight{ -0.5f }; ///< 바닥 높이. 지름 1 의 내장 도형을 원점에 두면 바닥에 닿는다
+        bool      _bDirectionalLight{ true };
+        bool      _bFloor{ true };
+        bool      _bSky{ true }; ///< 하늘(`SkyComponent`) — 빈 곳을 그러데이션으로 칠한다
     };
 } // namespace sw::editor
 

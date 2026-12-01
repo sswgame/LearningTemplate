@@ -368,7 +368,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUScene.FailedCreateVisibleInstance", "Failed to create the visible instance buffer (%# slots over %# cull slots)", visibleCount, _cullLayout._slotCount );
         // 가시 목록 항목은 아래 24비트가 인스턴스 번호(칸)다(다음 3비트는 LOD 단계, 위쪽 5비트는 크로스페이드 코드 — instance_data.hlsli `kVisibleEntryIDMask`).
         // 투명 정렬 배치는 컬링이 차례를 적었다가 정렬이 칸으로 바꾼다 — 차례도 같은 칸에 든다.
-        SW_ASSERT( MathUtil::max( slotCount, orderCount ) <= 0x00FFFFFFu );
+        SW_ASSERT( MathUtil::max( slotCount, orderCount ) <= SW_VISIBLE_ENTRY_ID_MASK );
         ensureLODStateBuffers( pDevice, slotCount );
     }
 
@@ -595,6 +595,8 @@ namespace sw
             _listScratchBatchInfo[argIndex]._uvDensity           = pBatchMesh != nullptr ? pBatchMesh->getUVDensity() : 0.0f;
             _listScratchBatchInfo[argIndex]._meanEdgeLength      = pBatchMesh != nullptr ? pBatchMesh->getMeanEdgeLength() : 0.0f;
             // 투명은 압축한 뒤 GPU 가 깊이순으로 다시 정렬한다. 한 워크그룹에 안 담기는 큰 배치는 여러 디스패치로 정렬한다.
+            // 불투명은 정렬하지 않아 배치 안 차례가 웨이브의 원자 연산 차례를 따른다(gpu_cull.hlsl appendVisible, 실행마다 다를 수 있다). 깊이 판정이 덮지 못하는 것은
+            // 같은 깊이의 겹친 인스턴스뿐이라 언리얼 FInstanceCullingContext 처럼 차례를 지키는 압축(블록 접두 합 패스)은 순서가 그림을 바꾸는 배치에만 쓴다 — 여기서는 투명이 그 몫이다.
             GPUBatchSortMode sortMode = GPUBatchSortMode::None;
             if ( infoBatch._blendMode == BlendMode::Transparent )
                 sortMode = ( infoBatch._instanceCount <= kGPUSortMaxElements ) ? GPUBatchSortMode::OneGroup : GPUBatchSortMode::MultiPass;
@@ -1008,7 +1010,7 @@ namespace sw
         for ( const GPUMaterialElement& entry : group._listEntry )
         {
             // 레이아웃 오류(오류는 게임 스레드가 남겼다)면 바이트가 비어 stride 에 끼지 않고 원소는 복사되지 않는다. 레거시 MaterialCB 는 stride 0 이지만 바이트가 있다.
-            const MaterialRenderData* pData = entry._binding._data.get();
+            const MaterialRenderSnapshot* pData = entry._binding._data.get();
             if ( pData == nullptr || pData->_bytes.empty() )
                 continue;
             const uint32 entryStride = ( pData->_elementStride != 0 ) ? pData->_elementStride : static_cast<uint32>( pData->_bytes.size() );
@@ -1041,7 +1043,7 @@ namespace sw
             return;
         }
         // 원소 하나의 바이트를 stride 칸에 놓는다(짧으면 뒤는 0 — 레이아웃 오류로 빈 사본도 0 칸이다).
-        auto packElement = [stride]( const MaterialRenderData* pData, uint8* pDst )
+        auto packElement = [stride]( const MaterialRenderSnapshot* pData, uint8* pDst )
         {
             Memory::set( pDst, 0u, stride );
             if ( pData == nullptr )
@@ -1062,7 +1064,7 @@ namespace sw
             uint32 uploadedCount = 0;
             for ( uint32 element = 0; element < elementCount; ++element )
             {
-                const shared_ptr<const MaterialRenderData>& data = group._listEntry[element]._binding._data;
+                const shared_ptr<const MaterialRenderSnapshot>& data = group._listEntry[element]._binding._data;
                 if ( data == gpu._listUploadedData[element] )
                     continue;
                 gpu._listUploadedData[element] = data;

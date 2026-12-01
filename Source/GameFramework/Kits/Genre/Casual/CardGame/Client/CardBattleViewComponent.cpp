@@ -112,9 +112,9 @@ namespace sw
         _cardViews.begin();
         for ( int32 handIndex = 0; handIndex < count; ++handIndex )
         {
-            const bool    bPicked = handIndex == _selectedCard;
-            const float4& color   = bPicked ? _pickedColor : director.isPlayable( handIndex ) ? _playableColor
-                                                                                              : _disabledColor;
+            const bool       bPicked = handIndex == _selectedCard;
+            const SRGBColor& color   = bPicked ? _pickedColor : director.isPlayable( handIndex ) ? _playableColor
+                                                                                                 : _disabledColor;
             (void)_cardViews.show( manager, _cardPrefab, AbsolutePosition{
                                                              float3{ firstX + Internal::kCardSpacing * static_cast<float32>( handIndex ), bPicked ? Internal::kPickedLift : 0.0f, 0.0f }
             },

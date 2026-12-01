@@ -40,7 +40,9 @@ namespace sw
 
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override;
+        /** @brief 결과 정보를 받지 않는 커밋입니다. 가상 함수에 기본 인자를 두면 부르는 형식의 값이 쓰여 오버로드로 둔다. */
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction ) { return commit( transaction, nullptr ); }
 
         /** @brief 해당 종류의 호출을 @p skipCount 번 흘려보낸 뒤 한 번 @p fault 를 일으킵니다(테스트). None 이면 설정해 둔 것을 해제합니다. */
         void   armFault( ServiceStoreFault fault, int32 skipCount = 0 );
@@ -92,7 +94,7 @@ namespace sw
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
         /** @brief 스냅샷은 읽기 전용이다 — 늘 `Invalid` 이고 아무것도 쓰지 않는다. */
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override;
 
     private:
         MemoryServiceDatabase _copy; ///< 원본 표의 사본 — 읽기는 이것의 잠금만 잡는다

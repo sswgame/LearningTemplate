@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    void FractureLeafShapeSet::makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint )
+    void FractureLeafShapeManager::makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint )
     {
         outListPoint.clear();
         const float3& centroid = asset._graph._listNode[leaf]._centroid;
@@ -27,7 +27,7 @@ namespace sw
         }
     }
 
-    void FractureLeafShapeSet::makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon )
+    void FractureLeafShapeManager::makeConvexPolygon( const vector<float3>& listPoint, uint32 maxPoint, vector<float2>& outListPolygon )
     {
         vector<float2> listSorted;
         for ( const float3& point : listPoint )
@@ -80,8 +80,8 @@ namespace sw
 
 namespace sw
 {
-    FractureLeafShapeSet::FractureLeafShapeSet( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink,
-                                                const hashed_string& material )
+    FractureLeafShapeManager::FractureLeafShapeManager( IPhysicsScene3D* pScene3D, IPhysicsScene2D* pScene2D, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink,
+                                                        const hashed_string& material )
         : _pScene3D{ pScene3D }
         , _pScene2D{ pScene2D }
         , _asset{ std::move( asset ) }
@@ -95,17 +95,17 @@ namespace sw
         _listShape.assign( _pendingCount, PhysicsShapeHandle{} );
     }
 
-    FractureLeafShapeSet::FractureLeafShapeSet( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
-        : FractureLeafShapeSet( &scene, nullptr, std::move( asset ), scale, shrink, material )
+    FractureLeafShapeManager::FractureLeafShapeManager( IPhysicsScene3D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
+        : FractureLeafShapeManager( &scene, nullptr, std::move( asset ), scale, shrink, material )
     {
     }
 
-    FractureLeafShapeSet::FractureLeafShapeSet( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
-        : FractureLeafShapeSet( nullptr, &scene, std::move( asset ), scale, shrink, material )
+    FractureLeafShapeManager::FractureLeafShapeManager( IPhysicsScene2D& scene, shared_ptr<const FractureAsset> asset, float32 scale, float32 shrink, const hashed_string& material )
+        : FractureLeafShapeManager( nullptr, &scene, std::move( asset ), scale, shrink, material )
     {
     }
 
-    FractureLeafShapeSet::~FractureLeafShapeSet()
+    FractureLeafShapeManager::~FractureLeafShapeManager()
     {
         for ( const PhysicsShapeHandle& shape : _listShape )
         {
@@ -118,13 +118,13 @@ namespace sw
         }
     }
 
-    PhysicsShapeHandle FractureLeafShapeSet::getOrCreateShape( uint32 leaf )
+    PhysicsShapeHandle FractureLeafShapeManager::getOrCreateShape( uint32 leaf )
     {
         PhysicsShapeHandle& slot = _listShape[leaf];
         if ( slot.isValid() )
             return slot;
         vector<float3> listPoint;
-        FractureLeafShapeSet::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
+        FractureLeafShapeManager::makeLeafHull( *_asset, leaf, _scale, _shrink, listPoint );
         if ( _pScene3D != nullptr )
         {
             PhysicsShapeDesc3D shape;
@@ -136,7 +136,7 @@ namespace sw
         {
             PhysicsShapeDesc2D shape;
             shape._type = PhysicsShapeType2D::Polygon;
-            FractureLeafShapeSet::makeConvexPolygon( listPoint, FractureLeafShapeSet::kMaxPolygonPoint2D, shape._listPoint );
+            FractureLeafShapeManager::makeConvexPolygon( listPoint, FractureLeafShapeManager::kMaxPolygonPoint2D, shape._listPoint );
             slot = _pScene2D->createShape( vector_reference<const PhysicsShapeDesc2D>{ &shape, 1 }, _material );
         }
         if ( slot.isValid() )
@@ -144,7 +144,7 @@ namespace sw
         return slot;
     }
 
-    uint32 FractureLeafShapeSet::warm( const FrameTimeBudget& budget )
+    uint32 FractureLeafShapeManager::warm( const FrameTimeBudget& budget )
     {
         const uint32 pendingBefore = _pendingCount;
         const uint32 leafCount     = static_cast<uint32>( _listShape.size() );
@@ -180,17 +180,17 @@ namespace sw
         return static_cast<size_t>( hash );
     }
 
-    shared_ptr<FractureLeafShapeSet> FractureLeafShapeTableSubsystem::acquire( IPhysicsScene3D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink,
-                                                                               const hashed_string& material )
+    shared_ptr<FractureLeafShapeManager> FractureLeafShapeTableSubsystem::acquire( IPhysicsScene3D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink,
+                                                                                   const hashed_string& material )
     {
         return _table.acquire( Key{ &scene, asset.get(), material, scale, shrink }, [&]( const Key& )
-        { return sw::make_shared<FractureLeafShapeSet>( scene, asset, scale, shrink, material ); } );
+        { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
     }
 
-    shared_ptr<FractureLeafShapeSet> FractureLeafShapeTableSubsystem::acquire( IPhysicsScene2D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink,
-                                                                               const hashed_string& material )
+    shared_ptr<FractureLeafShapeManager> FractureLeafShapeTableSubsystem::acquire( IPhysicsScene2D& scene, const shared_ptr<const FractureAsset>& asset, float32 scale, float32 shrink,
+                                                                                   const hashed_string& material )
     {
         return _table.acquire( Key{ &scene, asset.get(), material, scale, shrink }, [&]( const Key& )
-        { return sw::make_shared<FractureLeafShapeSet>( scene, asset, scale, shrink, material ); } );
+        { return sw::make_shared<FractureLeafShapeManager>( scene, asset, scale, shrink, material ); } );
     }
 } // namespace sw

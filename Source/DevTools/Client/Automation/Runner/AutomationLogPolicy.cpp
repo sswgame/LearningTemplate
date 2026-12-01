@@ -6,8 +6,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Automation/Scenario/AutomationRunnerParams.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
+
+#include "EngineDev/Automation/AutomationRunnerParams.h"
 
 namespace sw
 {
@@ -26,7 +27,7 @@ namespace sw
             if ( step._kind != "ExpectLog" )
                 continue;
             AutomationExpectLogParams params;
-            const bool                bAbsent = step.readProperties( params ).has_value() && params._count == 0;
+            const bool                bAbsent = step.readProperties( params ).has_value() && params._count.has_value() && *params._count == 0;
             if ( bAbsent )
                 continue;                                   // count="0" 은 단언이지 선언이 아니다
             const string& id = *step.findAttribute( "id" ); // 검사 함수가 id 를 요구했다

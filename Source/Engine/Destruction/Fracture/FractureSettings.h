@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -51,7 +52,7 @@ namespace sw
         PROPERTY( Name = "levels", Min = 1 )
         vector<uint32> _listLevelCount; ///< 클러스터 레벨마다 클러스터 수다(위에서 아래로). 비면 루트 하나다.
         PROPERTY()
-        float4 _interiorColor; ///< 안쪽 면의 정점 색이다.
+        SRGBColor _interiorColor; ///< 안쪽 면의 색이다. 정점 색으로 구울 때 선형으로 푼다.
         PROPERTY()
         float3 _impactPoint; ///< Clustered 에서 맞은 지점이다(메시 공간).
         PROPERTY( Min = 0.0 )

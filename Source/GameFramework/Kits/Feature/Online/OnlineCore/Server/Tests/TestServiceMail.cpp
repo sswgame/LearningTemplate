@@ -21,7 +21,7 @@ namespace
     sw::ServiceMailMessage makeReward( sw::string_view idempotencyKey, int64 amount )
     {
         sw::ServiceMailMessage message;
-        message._listAttachment.push_back( sw::ServiceMailAttachment{ "gold", amount } );
+        message._listAttachment.push_back( sw::ServiceMailAttachment{ *sw::LedgerAssetID::tryParse( "gold" ), amount } );
         message._titleKey           = "mail.reward";
         message._idempotencyKey     = sw::string( idempotencyKey );
         message._fundingHolder      = sw::LedgerHolder::makeMint();
@@ -97,7 +97,7 @@ SW_TEST_CASE( ServiceMailTest, PlayerAttachmentsGoToEscrow )
 
     sw::ServiceMailMessage gift = makeReward( "gift.1", 20 );
     gift._fundingHolder         = sw::LedgerHolder::makeAccount( kSender );
-    gift._actorKind             = sw::LedgerActorKind::Player;
+    gift._instigatorKind        = sw::LedgerInstigatorKind::Player;
     gift._expiryAction          = sw::ServiceMailExpiryAction::ReturnToSender;
     sw::string mailKey;
     bool       bReplayed = false;
@@ -111,7 +111,7 @@ SW_TEST_CASE( ServiceMailTest, PlayerAttachmentsGoToEscrow )
 
     sw::ServiceMailMessage tooMuch = makeReward( "gift.2", 20 );
     tooMuch._fundingHolder         = sw::LedgerHolder::makeAccount( kSender );
-    tooMuch._actorKind             = sw::LedgerActorKind::Player;
+    tooMuch._instigatorKind        = sw::LedgerInstigatorKind::Player;
     sw::ServiceTransaction transaction;
     SW_EXPECT_TRUE( sw::ServiceMail::stageSend( database, tooMuch, transaction, mailKey, bReplayed ) == sw::LedgerResult::InsufficientFunds );
     SW_EXPECT_TRUE( transaction.isEmpty() );
@@ -130,7 +130,7 @@ SW_TEST_CASE( ServiceMailTest, RejectsInvalidMessages )
     SW_EXPECT_FALSE( sw::ServiceMail::isValidMessage( makeReward( "", 1 ) ) );
     SW_EXPECT_FALSE( sw::ServiceMail::isValidMessage( makeReward( "ok.2", 0 ) ) );
     sw::ServiceMailMessage crowded = makeReward( "ok.3", 1 );
-    crowded._listAttachment.resize( static_cast<size_t>( sw::ServiceMailConstant::kMaxAttachmentCount + 1 ), sw::ServiceMailAttachment{ "gold", 1 } );
+    crowded._listAttachment.resize( static_cast<size_t>( sw::ServiceMailConstant::kMaxAttachmentCount + 1 ), sw::ServiceMailAttachment{ *sw::LedgerAssetID::tryParse( "gold" ), 1 } );
     SW_EXPECT_FALSE( sw::ServiceMail::isValidMessage( crowded ) );
 }
 

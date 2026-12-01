@@ -367,26 +367,32 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueSingleProducerBasicAndConcurrent
 }
 
 /**
- * @brief [DataStructureTest] ConcurrentQueue 의 두 enqueue(복사 · 이동)가 같은 슬롯 예약을 쓴다 — 가득 차면 둘 다 false, 순서는 FIFO
+ * @brief [DataStructureTest] ConcurrentQueue 의 복사 enqueue 와 이동 tryEnqueue 가 같은 슬롯 예약을 쓴다 — 가득 차면 둘 다 false 이고 거절한 값은 그대로, 순서는 FIFO
  */
 SW_TEST_CASE( DataStructureTest, ConcurrentQueueBothEnqueueOverloadsStopWhenFull )
 {
     sw::ConcurrentQueue<sw::string, 4> queue;
     const sw::string                   first{ "first" };
     SW_EXPECT_TRUE( queue.enqueue( first ) );
-    SW_EXPECT_TRUE( queue.enqueue( sw::string( "second" ) ) );
+    sw::string second{ "second" };
+    SW_EXPECT_TRUE( queue.tryEnqueue( second ) );
     SW_EXPECT_TRUE( queue.enqueue( first ) );
-    SW_EXPECT_TRUE( queue.enqueue( sw::string( "fourth" ) ) );
+    sw::string fourth{ "fourth" };
+    SW_EXPECT_TRUE( queue.tryEnqueue( fourth ) );
 
     const sw::string overflow{ "overflow" };
     SW_EXPECT_FALSE( queue.enqueue( overflow ) );
-    SW_EXPECT_FALSE( queue.enqueue( sw::string( "overflow" ) ) );
+    // 가득 찬 큐가 거절한 값은 옮겨지지 않는다 — 부르는 쪽이 그대로 다시 쓴다.
+    sw::string rejected{ "a rejected item long enough to live outside the small buffer" };
+    SW_EXPECT_FALSE( queue.tryEnqueue( rejected ) );
+    SW_EXPECT_EQUAL( sw::string( "a rejected item long enough to live outside the small buffer" ), rejected );
     SW_EXPECT_EQUAL( 4u, queue.size() );
 
     sw::string item;
     SW_EXPECT_TRUE( queue.dequeue( item ) );
     SW_EXPECT_EQUAL( sw::string( "first" ), item );
-    SW_EXPECT_TRUE( queue.enqueue( sw::string( "fifth" ) ) );
+    sw::string fifth{ "fifth" };
+    SW_EXPECT_TRUE( queue.tryEnqueue( fifth ) );
 
     sw::vector<sw::string> listItem;
     SW_EXPECT_EQUAL( 4u, queue.popAll( listItem ) );
@@ -996,16 +1002,19 @@ SW_TEST_CASE( DataStructureTest, RuntimeCapacityConcurrentQueueRoundsUpAndStopsW
 {
     sw::ConcurrentQueue<sw::string, sw::kRuntimeQueueCapacity> queue{ 3 };
     SW_REQUIRE_EQUAL( 4u, queue.capacity() );
+    const sw::string longItem{ "a long string that does not fit the small buffer" };
     for ( uint32 index = 0; index < 4; ++index )
     {
-        SW_EXPECT_TRUE( queue.enqueue( sw::string( "a long string that does not fit the small buffer" ) ) );
+        SW_EXPECT_TRUE( queue.enqueue( longItem ) );
     }
-    SW_EXPECT_FALSE( queue.enqueue( sw::string( "overflow" ) ) );
+    sw::string overflow{ "overflow" };
+    SW_EXPECT_FALSE( queue.tryEnqueue( overflow ) );
     SW_EXPECT_EQUAL( 4u, queue.size() );
 
     sw::string item;
     SW_EXPECT_TRUE( queue.dequeue( item ) );
-    SW_EXPECT_TRUE( queue.enqueue( sw::string( "after wrap" ) ) );
+    sw::string afterWrap{ "after wrap" };
+    SW_EXPECT_TRUE( queue.tryEnqueue( afterWrap ) );
     SW_EXPECT_EQUAL( 4u, queue.size() );
 
     const sw::ConcurrentQueue<int32, sw::kRuntimeQueueCapacity> tiny{ 0 };

@@ -350,7 +350,7 @@ namespace sw
 
     bool quaternion::operator!=( const quaternion& other ) const noexcept
     {
-        return !( *this == other );
+        return ( *this == other ) == false;
     }
 
     quaternion& quaternion::operator+=( const quaternion& other ) noexcept
@@ -842,7 +842,7 @@ namespace sw
 
     bool float4x4::operator!=( const float4x4& other ) const noexcept
     {
-        return !( *this == other );
+        return ( *this == other ) == false;
     }
 
     float4x4& float4x4::operator+=( const float4x4& other ) noexcept

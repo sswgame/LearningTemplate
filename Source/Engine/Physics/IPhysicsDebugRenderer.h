@@ -91,7 +91,7 @@ namespace sw
         {
         }
 
-        void drawLine( const float3& from, const float3& to, const float4& color ) override { _queue.drawLine( from, to, color, 0.0f, _category ); }
+        void drawLine( const float3& from, const float3& to, const float4& color ) override { _queue.drawLine( from, to, color, Duration::zero(), _category ); }
 
     private:
         IDebugDrawQueue& _queue;

@@ -17,6 +17,7 @@
  * @endcode
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Connection/NetConnection.h"
 
@@ -32,11 +33,11 @@ namespace sw
          * @brief 키트의 틱 예산 — 설정값 @p configuredBytes 와 연결 상한의 할당량(@p bytesPerSecond × @p tickInterval × `kReplicationShare`) 중 작은 것입니다.
          *        상한이나 간격을 모르면(0 이하) 설정값 그대로입니다. 연결 상한을 낮추면 키트 예산이 따라 준다(언리얼 `NetSpeed ÷ 틱` 에 해당).
          */
-        static int32 computeTickBudget( int32 configuredBytes, int32 bytesPerSecond, float64 tickInterval )
+        static int32 computeTickBudget( int32 configuredBytes, int32 bytesPerSecond, Duration tickInterval )
         {
-            if ( bytesPerSecond <= 0 || tickInterval <= 0.0 )
+            if ( bytesPerSecond <= 0 || tickInterval <= Duration::zero() )
                 return configuredBytes;
-            const float64 shareBytes = static_cast<float64>( bytesPerSecond ) * tickInterval * static_cast<float64>( kReplicationShare );
+            const float64 shareBytes = static_cast<float64>( bytesPerSecond ) * tickInterval.toSeconds() * static_cast<float64>( kReplicationShare );
             const int32   share      = shareBytes >= static_cast<float64>( NetConnection::kMaxReliableMessageSize ) ? NetConnection::kMaxReliableMessageSize
                                                                                                                     : static_cast<int32>( shareBytes );
             return configuredBytes < share ? configuredBytes : share;

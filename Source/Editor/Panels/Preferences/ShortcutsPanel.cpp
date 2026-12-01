@@ -7,7 +7,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -56,7 +56,7 @@ namespace sw::editor
         // 단추를 먼저 둔다 — 검색 칸이 남은 폭을 다 쓰므로 뒤에 두면 창 밖으로 밀린다.
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "ResetAll" ) } ) )
             _capture.resetAllShortcuts( bindings );
-        EditorSelfTestMarks::record( "shortcuts.resetAll" );
+        EditorAutomationMarks::record( "shortcuts.resetAll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetAllShortcuts" ) );
         ImGui::SameLine();
         EditorWidgets::drawSearchField( "##ShortcutFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchShortcutsHint" ), 0.0f, false );
@@ -83,12 +83,12 @@ namespace sw::editor
         EditorThemeUtil::textError( SW_LOCKEY( "EditorSettings", "ShortcutInUse" ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Replace" ) } ) )
             _capture.confirmReplace( bindings );
-        EditorSelfTestMarks::record( "shortcuts.replace" );
+        EditorAutomationMarks::record( "shortcuts.replace" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ReplaceShortcut" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Cancel" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Cancel" ) } ) )
             _capture.cancel( bindings );
-        EditorSelfTestMarks::record( "shortcuts.cancel" );
+        EditorAutomationMarks::record( "shortcuts.cancel" );
     }
 
     void ShortcutsPanel::drawShortcutTable( const EditorShortcutMap& shortcuts, IShortcutBindings& bindings )
@@ -138,7 +138,7 @@ namespace sw::editor
         ImGui::TableSetColumnIndex( 3 );
         if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Set" ) } ) )
             _capture.beginCapture( bindings, desc._inputAction );
-        EditorSelfTestMarks::record( ShortcutsPanelInternal::makeMark( "set", desc._id ).c_str() );
+        EditorAutomationMarks::record( ShortcutsPanelInternal::makeMark( "set", desc._id ).c_str() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "SetShortcut" ) );
         if ( shortcuts.isShortcutModified( desc._inputAction ) )
         {

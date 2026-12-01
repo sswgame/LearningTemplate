@@ -203,7 +203,7 @@ namespace sw
                 {
                     LoadBotLocalServerSettings serverSettings;
                     // 전용 서버의 `<이름>.online.json` 과 같은 로더로 읽는다(모르는 키 · 범위 밖 값은 오류).
-                    const ReadResult configRead = ConfigSubsystem::readConfigFile( serverSettings._config, options._onlineConfigPath );
+                    const ReadResult configRead = OnlineServerConfig::readFile( serverSettings._config, options._onlineConfigPath );
                     if ( configRead != ReadResult::Read )
                     {
                         SW_LOG_ERROR_ID( "OnlineLoadBot.OnlineLoadBotOnlineConfig", "OnlineLoadBot: online config '%#' is %#", options._onlineConfigPath.str(), configRead == ReadResult::Missing ? "missing" : "invalid" );

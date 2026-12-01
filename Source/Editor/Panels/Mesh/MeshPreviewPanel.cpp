@@ -16,7 +16,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Mesh/Model/MeshPreviewViewModel.h"
 
@@ -164,7 +164,7 @@ namespace sw::editor
 
         const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, false ); // 기즈모가 없다
-        EditorSelfTestMarks::record( "mesh.previewScene" );
+        EditorAutomationMarks::record( "mesh.previewScene" );
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 

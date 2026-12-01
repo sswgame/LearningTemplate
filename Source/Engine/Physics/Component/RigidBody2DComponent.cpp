@@ -10,7 +10,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/PhysicsPoseStoreSubsystem.h"
+#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
@@ -50,7 +50,7 @@ namespace sw
         , _bLockRotation{ false }
         , _bInterpolate{ true }
         , _pPosePage{ nullptr }
-        , _poseSlot{ PhysicsPoseStoreSubsystem::kInvalidSlot }
+        , _poseSlot{ PhysicsPoseStorageSubsystem::kInvalidSlot }
         , _kinematicStartPosition{}
         , _kinematicTargetPosition{}
         , _worldPosition{}
@@ -61,12 +61,12 @@ namespace sw
         , _appliedBodyType{ PhysicsBodyType::Dynamic }
         , _bRestPoseWritten{ false }
     {
-        _poseSlot = engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<PhysicsDimension2D>().allocateSlot( this, _pPosePage );
+        _poseSlot = engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<PhysicsDimension2D>().allocateSlot( this, _pPosePage );
     }
 
     RigidBody2DComponent::~RigidBody2DComponent()
     {
-        engine::getSubsystem<PhysicsPoseStoreSubsystem>().getStore<PhysicsDimension2D>().freeSlot( _poseSlot );
+        engine::getSubsystem<PhysicsPoseStorageSubsystem>().getPool<PhysicsDimension2D>().freeSlot( _poseSlot );
     }
 
     PhysicsBodyHandle RigidBody2DComponent::getBodyHandle() const

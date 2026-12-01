@@ -24,7 +24,7 @@
 						</_listShape>
 					</RigidBody2DComponent>
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,1,0.5" _attachOwner="None" _attachComponent="#eaefc25f5620b28e" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="1" />
-					<MeleeHitboxComponent _localID="15280292073756994683" _bladeStart="0.3,0,0" _bladeEnd="1.4,0,0" _bladeRadius="0.1" _damage="10" _duration="0.2" _currentDuration="0" _bIsAttacking="false">
+					<MeleeHitboxComponent _localID="15280292073756994683" _bladeStart="0.3,0,0" _bladeEnd="1.4,0,0" _bladeRadius="0.1" _damage="10" _durationSeconds="0.2" _currentDuration="0" _bIsAttacking="false">
 						<_listHitTarget />
 					</MeleeHitboxComponent>
 					<AbilitySystemComponent _localID="12219589951101575178" _abilitySetID="MeleeDuel.Fighter" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,0.6,0" _bShowDamageNumbers="false" />

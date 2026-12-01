@@ -12,8 +12,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -120,12 +120,12 @@ namespace sw::editor
             /** @brief 시나리오가 손잡이를 누를 수 있도록 화면 사각형을 기록합니다(`ragdoll.shapeHandle.<자리>`). */
             static void recordHandle( size_t handleIndex, const ImVec2& screen )
             {
-                if ( EditorSelfTestMarks::isEnabled() == false )
+                if ( EditorAutomationMarks::isEnabled() == false )
                     return;
                 StringBuilder<constant::buffer::kMax64> key;
                 key.appendFormat( "ragdoll.shapeHandle.%#", handleIndex );
                 const string keyText{ key.view() };
-                EditorSelfTestMarks::recordRect( keyText.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
+                EditorAutomationMarks::recordRect( keyText.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
             }
 
             [[nodiscard]] static bool readShapeHandleCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -243,7 +243,7 @@ namespace sw::editor
             return;
         }
         const bool bDuplicate = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Duplicate" ), "DuplicateBody" ) } );
-        EditorSelfTestMarks::record( "ragdoll.duplicateBody" );
+        EditorAutomationMarks::record( "ragdoll.duplicateBody" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPhysicsAsset", "DuplicateBodyTip" ) );
         ImGui::SameLine();
         bool bRemove = false;
@@ -251,7 +251,7 @@ namespace sw::editor
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _model.getBodyRows().size() < 2 );
             bRemove                               = EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdVerb", "Remove" ), "RemoveBody" ) } );
         }
-        EditorSelfTestMarks::record( "ragdoll.removeBody" );
+        EditorAutomationMarks::record( "ragdoll.removeBody" );
         _grid.drawSearchBar( "ragdoll.search" );
         EditorPropertyGridTarget target{};
         target._pInstance = _model.editSelectedBody();
@@ -351,15 +351,15 @@ namespace sw::editor
             reloadDocument();
             _model.requestRespawn(); // 다시 읽은 에셋으로 몸을 다시 놓는다
         }
-        EditorSelfTestMarks::record( "ragdoll.reload" );
+        EditorAutomationMarks::record( "ragdoll.reload" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "ReadThePhysicsAssetFileAgainAfter" ) );
 
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "BodyPrefabSkeletalMeshOnItsRoot" ) );
         (void)EditorWidgets::drawTextField( "##ragdollPreview.body", _model.editBodyPrefabPath(), -1.0f );
-        EditorSelfTestMarks::record( "ragdoll.bodyField" );
+        EditorAutomationMarks::record( "ragdoll.bodyField" );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spawn" ) } ) )
             _model.spawnFromField();
-        EditorSelfTestMarks::record( "ragdoll.spawn" );
+        EditorAutomationMarks::record( "ragdoll.spawn" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyInThePreviewSceneAlt" ) );
 
         if ( isDocumentLoadFailed() == false ) // 에셋을 읽지 못했으면 몸을 놓지 않는다
@@ -370,27 +370,27 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Ragdoll" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Ragdoll" ) } ) )
                 _model.startRagdoll( getPreviewScene() );
-            EditorSelfTestMarks::record( "ragdoll.drop" );
+            EditorAutomationMarks::record( "ragdoll.drop" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "TurnEveryBodyDynamicTheBodyFalls" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Impulse" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Impulse" ) } ) )
                 _model.applyImpulse( getPreviewScene() );
-            EditorSelfTestMarks::record( "ragdoll.impulse" );
+            EditorAutomationMarks::record( "ragdoll.impulse" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "GoRagdollAndPushThePickedBody" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Partial" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Partial" ) } ) )
                 _model.startPartialRagdoll( getPreviewScene() );
-            EditorSelfTestMarks::record( "ragdoll.partial" );
+            EditorAutomationMarks::record( "ragdoll.partial" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "OnlyTheBodiesUnderTheRagdollS" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Release" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Release" ) } ) )
                 _model.stopPartialRagdoll( getPreviewScene() );
-            EditorSelfTestMarks::record( "ragdoll.release" );
+            EditorAutomationMarks::record( "ragdoll.release" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "EndThePartialRagdollAndBlendBack" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Reset" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Reset" ) } ) )
                 _model.requestRespawn(); // 다음 그리기가 몸을 처음 자세로 다시 놓는다
-            EditorSelfTestMarks::record( "ragdoll.reset" );
+            EditorAutomationMarks::record( "ragdoll.reset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) );
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "ImpulseNS" ) );
             ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x * 0.5f );
@@ -419,7 +419,7 @@ namespace sw::editor
             viewSize._y *= 0.5f;
         drawPreviewViewport( viewSize, _bHandleCapturing ); // 손잡이 위에서는 궤도 카메라가 물러난다
         drawOverlay();
-        EditorSelfTestMarks::record( "ragdoll.previewScene" );
+        EditorAutomationMarks::record( "ragdoll.previewScene" );
         if ( bSideBySide )
             ImGui::SameLine();
         {
@@ -450,7 +450,7 @@ namespace sw::editor
                     const bool          bSelected = _model.getSelectedBody() == static_cast<int32>( rowIndex );
                     if ( EditorWidgets::drawSelectable( { row._bone.c_str(), bSelected, EditorSelectableFlags::SpanAllColumns } ) )
                         _model.toggleSelectedBody( static_cast<int32>( rowIndex ) );
-                    EditorSelfTestMarks::recordFormat( "ragdoll.body.%#", rowIndex );
+                    EditorAutomationMarks::recordFormat( "ragdoll.body.%#", rowIndex );
                 }
                 ImGui::TableSetColumnIndex( 1 );
                 ImGui::TextUnformatted( row._shapes.c_str() );
@@ -474,7 +474,7 @@ namespace sw::editor
                     ImGui::TextDisabled( "-" );
             }
         }
-        EditorSelfTestMarks::record( "ragdoll.bodyTable" );
+        EditorAutomationMarks::record( "ragdoll.bodyTable" );
     }
 
     void RagdollPreviewPanel::drawOverlay()

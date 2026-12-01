@@ -121,7 +121,7 @@
 					                       _localScale="1,1,1"
 					                       _attachOwner="None"
 					                       _attachComponent="None"
-					                       _color="1,0.78,0.5"
+					                       _color="1,0.78,0.5,1"
 					                       _intensity="2.4"
 					                       _innerRadius="0.5"
 					                       _outerRadius="9"
@@ -141,7 +141,7 @@
 					                       _localScale="1,1,1"
 					                       _attachOwner="None"
 					                       _attachComponent="None"
-					                       _color="0.45,0.7,1"
+					                       _color="0.45,0.7,1,1"
 					                       _intensity="3"
 					                       _innerRadius="0"
 					                       _outerRadius="9"
@@ -161,7 +161,7 @@
 					                        _localScale="1,1,1"
 					                        _attachOwner="None"
 					                        _attachComponent="None"
-					                        _color="0.55,0.6,0.8"
+					                        _color="0.55,0.6,0.8,1"
 					                        _intensity="0.5" />
 				</_listComponent>
 			</GameObject>

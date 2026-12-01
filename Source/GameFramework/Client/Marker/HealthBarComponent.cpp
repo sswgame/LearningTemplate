@@ -34,9 +34,9 @@ namespace sw
         , _remainRatio{ 0.0f }
         , _targetRatio{ 0.0f }
         , _lerpSpeed{ 5.0f }
-        , _fillColor{}
-        , _trailColor{}
-        , _backgroundColor{}
+        , _fillColor{ 0.0f, 0.0f, 0.0f, 0.0f }
+        , _trailColor{ 0.0f, 0.0f, 0.0f, 0.0f }
+        , _backgroundColor{ 0.0f, 0.0f, 0.0f, 0.0f }
         , _bVisible{ false }
         , _bShowWhenHurt{ false }
         , _bHideWhenDead{ false }
@@ -234,10 +234,11 @@ namespace sw
             return;
         const float32 fillEnd = MathUtil::saturate( _hpRatio );
         pTrail->setPercent( MathUtil::max( fillEnd, MathUtil::saturate( _remainRatio ) ) );
-        pTrail->setFillColor( _trailColor );
-        pTrail->setBackgroundColor( _backgroundColor );
+        // UI 는 감마 공간이라 적은 sRGB 그대로 넘긴다.
+        pTrail->setFillColor( _trailColor.toEncoded() );
+        pTrail->setBackgroundColor( _backgroundColor.toEncoded() );
         pFill->setPercent( fillEnd );
-        pFill->setFillColor( _fillColor );
+        pFill->setFillColor( _fillColor.toEncoded() );
         pFill->setBackgroundColor( float4{} );
     }
 

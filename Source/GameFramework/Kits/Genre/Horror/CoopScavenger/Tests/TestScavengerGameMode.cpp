@@ -30,7 +30,7 @@ namespace
     constexpr const utf8* kScavengerGameModeXML = R"(<ScavengerCatalog terminalShop="terminal" currency="Credits" crewHealth="100">
   <Quota start="30" days="1" increase="50" steepness="16" randomness="0" overtime="5" credits="60"/>
   <BuyRate daysLeft="0" rate="1"/>
-  <Day secondsPerDay="4800" arrival="6" dusk="18" depart="24"/>
+  <Day dayLengthSeconds="4800" arrival="6" dusk="18" depart="24"/>
   <Carry slots="2" speedPerWeight="0.01" minSpeed="0.4" bodyWeight="60"/>
   <Facility rooms="4" roomsMax="4" lockedChance="1" loopChance="0" fireExits="0"/>
   <Scrap id="bolt" min="10" max="10" weight="5"/>

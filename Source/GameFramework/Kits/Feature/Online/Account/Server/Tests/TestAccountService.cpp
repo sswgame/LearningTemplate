@@ -684,10 +684,10 @@ SW_TEST_CASE( AccountServiceTest, UpdateRequiredCarriesTheStoreURL )
         value._type = RemoteConfigValueKind::Text;
         value._text = string( text );
         ServiceAuditEntry audit;
-        audit._actor   = "gm.0000000000000001";
-        audit._action  = "config.set";
-        audit._subject = "config";
-        audit._time    = UnixMilliseconds{ static_cast<int64>( version ) };
+        audit._instigator = "gm.0000000000000001";
+        audit._action     = "config.set";
+        audit._subject    = "config";
+        audit._time       = UnixMilliseconds{ static_cast<int64>( version ) };
         config.submitSet( rig._pRig->_server._store, key, value, audit );
         rig.poll();
     };

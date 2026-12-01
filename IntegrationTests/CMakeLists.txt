@@ -73,7 +73,7 @@ if(TARGET EditorModule)
 	sw_add_app_test(ToolCheckText LABEL nogpu TIMEOUT 300 ARGS --check-text)
 
 	# 에셋 참조 — 에셋은 경로 하나로 가리키므로(.meta · GUID 없음) 글 에셋 · 이 파일의 경로 칸이 모두 있는 것을 가리키는지, 리플렉션 `AssetPath` 프로퍼티가 모두
-	# 칸 목록(`Config/Dev/AssetReferenceFields.json`)에 있는지 본다. 커밋 전 검사(`Scripts/lint/asset_reference_scan.py`)와 같은 목록이다. 임포트 산출물을 보므로 임포트 뒤에 돈다.
+	# 칸 목록(`Config/Dev/AssetReferenceFields.json`)에 있는지 본다. 커밋 전 검사(`Scripts/assets/asset_reference_scan.py`)와 같은 목록이다. 임포트 산출물을 보므로 임포트 뒤에 돈다.
 	sw_add_app_test(ToolCheckAssetRefs LABEL nogpu TIMEOUT 300 ARGS --check-asset-refs)
 
 	# 임포트 검사 — 원본과 임포트 산출물(`.dds` · `.mesh` · `.heightfield`)이 맞는지 보기만 한다(고정 단계 `Import.*` 뒤라 새 체크아웃에서도 맞아야 한다).

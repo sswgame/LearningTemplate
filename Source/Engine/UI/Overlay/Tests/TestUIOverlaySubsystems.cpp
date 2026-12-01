@@ -123,16 +123,16 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleReadingTimeAndSize )
     const SubtitleConfig config = makeSubtitleTestConfig();
     UISubtitleSubsystem  service;
     SW_REQUIRE_TRUE( service.configure( config ) );
-    SW_EXPECT_NEAR( config._minDisplaySeconds.toSecondsFloat32(), service.computeReadingSeconds( "" ), 1.0e-5f );
+    SW_EXPECT_NEAR( config._minDisplaySeconds.toSecondsFloat32(), service.computeReadingSeconds( "" ).toSecondsFloat32(), 1.0e-5f );
     const string longLatin( 100, 'a' );
-    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacterSeconds.toSecondsFloat32(), service.computeReadingSeconds( longLatin ), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacterSeconds.toSecondsFloat32(), service.computeReadingSeconds( longLatin ).toSecondsFloat32(), 1.0e-4f );
 
     string longKorean;
     for ( int32 index = 0; index < 100; ++index )
     {
         longKorean += "가";
     }
-    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacterSeconds.toSecondsFloat32(), service.computeReadingSeconds( longKorean ), 1.0e-4f );
+    SW_EXPECT_NEAR( 100.0f * config._readingPerCharacterSeconds.toSecondsFloat32(), service.computeReadingSeconds( longKorean ).toSecondsFloat32(), 1.0e-4f );
 
     SW_EXPECT_NEAR( service.computeSizeScale( 0 ), service.computeSizeScale( -5 ), 1.0e-5f );
     SW_EXPECT_NEAR( service.computeSizeScale( 2 ), service.computeSizeScale( 99 ), 1.0e-5f );
@@ -164,9 +164,9 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleRemoveByLineID )
         UISubtitleSubsystem service;
         SW_REQUIRE_TRUE( service.configure( makeSubtitleTestConfig() ) );
         ISubtitleSink& sink    = service.getSubtitleSink();
-        const uint32   firstID = sink.postSubtitle( "", "first", 5.0f );
-        (void)sink.postSubtitle( "", "second", 5.0f );
-        const uint32 thirdID = sink.postSubtitle( "", "third", 5.0f );
+        const uint32   firstID = sink.postSubtitle( "", "first", Duration::fromSeconds( 5.0 ) );
+        (void)sink.postSubtitle( "", "second", Duration::fromSeconds( 5.0 ) );
+        const uint32 thirdID = sink.postSubtitle( "", "third", Duration::fromSeconds( 5.0 ) );
         service.update( RealSeconds{ 0.1f } );
         SW_EXPECT_EQUAL( uint32( 2 ), service.getActiveLineCount() );
         SW_EXPECT_EQUAL( uint32( 1 ), service.getQueuedLineCount() );
@@ -195,9 +195,9 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleQueueOrder )
         const SubtitleConfig config = makeSubtitleTestConfig();
         UISubtitleSubsystem  service;
         SW_REQUIRE_TRUE( service.configure( config ) );
-        const uint32 firstID = service.post( "", "first", 1.0f );
-        (void)service.post( "", "second", 3.0f );
-        (void)service.post( "", "third", 1.0f );
+        const uint32 firstID = service.post( "", "first", Duration::fromSeconds( 1.0 ) );
+        (void)service.post( "", "second", Duration::fromSeconds( 3.0 ) );
+        (void)service.post( "", "third", Duration::fromSeconds( 1.0 ) );
         SW_EXPECT_EQUAL( uint32( 3 ), service.getQueuedLineCount() );
 
         service.update( RealSeconds{ 0.1f } );
@@ -214,7 +214,7 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleQueueOrder )
         service.update( RealSeconds{ 2.0f } );
         SW_EXPECT_EQUAL( uint32( 0 ), service.getActiveLineCount() );
 
-        const uint32 nextID = service.post( "", "again", 0.0f ); // 0 이면 읽는 시간으로 정한다
+        const uint32 nextID = service.post( "", "again", Duration::zero() ); // 0 이면 읽는 시간으로 정한다
         SW_EXPECT_FALSE( nextID == firstID );
         service.update( RealSeconds{ config._minDisplaySeconds.toSecondsFloat32() - 0.5f } );
         SW_EXPECT_EQUAL( uint32( 1 ), service.getActiveLineCount() );
@@ -237,7 +237,7 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitlesStandWhileTheGameIsPaused )
     SW_REQUIRE_TRUE( subtitlesValue.isApplied() );
     UISubtitleSubsystem service;
     SW_REQUIRE_TRUE( service.configure( makeSubtitleTestConfig() ) );
-    const uint32 sequenceLine = service.post( "", "sequence", 3.0f );
+    const uint32 sequenceLine = service.post( "", "sequence", Duration::fromSeconds( 3.0 ) );
     service.update( RealSeconds{ 0.1f } ); // 보이기 시작한다
     AudioSubtitleCue uiVoice{};
     uiVoice._bPlaysInGamePause = true;

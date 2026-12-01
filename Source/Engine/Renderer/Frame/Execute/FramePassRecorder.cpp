@@ -248,104 +248,122 @@ namespace sw
 
     void FramePassRecorder::executePass( RenderPassKind type, const RenderGraphPassContext& graphContext )
     {
-        _pCmd = graphContext.getCommandList(); // 패스 기록 면 — 전이는 이 패스가 쓰기로 선언한 자원의 `RenderGraphPassContext::transition` 뿐이다
-        switch ( type )
-        {
-            case RenderPassKind::DepthHistory:
-            {
-                recordDepthHistories( graphContext );
-                break;
-            }
-            case RenderPassKind::HZBBuild:
-            {
-                recordFrameHZBs( graphContext );
-                break;
-            }
-            case RenderPassKind::VFXSimulation:
-            {
-                // 빌보드 · 띠는 투명 패스가 렌더 입력과 간접 인자를 읽는다(그 상태는 그래프 끝에 그래프가 되돌린다 — `RenderGraph::importResources`).
-                _state._particleRenderer.getGPUSimulation().recordSimulation( graphContext, _psoManager.getComputePSO( RenderPassKind::VFXSimulation ) );
-                break;
-            }
-            case RenderPassKind::VFXParticleSort:
-            {
-                _state._particleRenderer.getGPUSimulation().recordSort( graphContext, _psoManager.getComputePSO( RenderPassKind::VFXParticleSort ) );
-                break;
-            }
-            case RenderPassKind::VFXMeshInstance:
-            {
-                // 메시 입자가 인스턴스 칸에 행렬 · 바운드를 쓴다 — 인스턴스 애니메이션 · 컬링 앞(XML 의 `InstanceBuffer` 쓰기 순서).
-                _state._particleRenderer.getGPUSimulation().recordMeshInstances( graphContext, _psoManager.getComputePSO( RenderPassKind::VFXMeshInstance ) );
-                break;
-            }
-            case RenderPassKind::InstanceAnimation:
-            {
-                dispatchInstanceAnimation( graphContext ); // 칸 순 버퍼를 칸마다 돈다(구멍은 시드가 0 이라 건너뛴다)
-                break;
-            }
-            case RenderPassKind::MeshMorph:
-            {
-                dispatchMeshMorph( graphContext );
-                break;
-            }
-            case RenderPassKind::MeshSkin:
-            {
-                dispatchMeshSkin( graphContext );
-                break;
-            }
-            case RenderPassKind::GPUCull:
-            {
-                dispatchCullAndSort( graphContext, _state._gpuScene.getInstanceOrderCount() ); // 차례마다 스레드 하나(인스턴스 버퍼는 칸 순 — 차례 → 칸 목록으로 찾는다)
-                break;
-            }
-            case RenderPassKind::LightGrid:
-            {
-                dispatchLightGrid( graphContext );
-                break;
-            }
-            case RenderPassKind::SceneVoxelize:
-            {
-                // 칠하는 프레임에만 등록했다(`beginFrame` — 등록 조건이 곧 실행 조건).
-                if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::sceneVoxelBuffer() } ) )
-                {
-                    SW_PROFILE_SCOPE( "RT.Probe.Voxelize" );
-                    const ComputePipeline voxelizePipeline = _psoManager.getComputePSO( RenderPassKind::SceneVoxelize );
-                    for ( uint32 dispatchIndex = 0; dispatchIndex < RealtimeProbeUpdater::kVoxelDispatchCount; ++dispatchIndex )
-                    {
-                        if ( _state._probeUpdater.hasVoxelDispatch( dispatchIndex ) == false )
-                            continue;
-                        if ( dispatchIndex > 0 )
-                            graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::sceneVoxelBuffer() } ); // 앞 디스패치가 쓴 칸 위에 칠한다
-                        _state._probeUpdater.dispatchVoxelPass( *_pCmd, voxelizePipeline, dispatchIndex );
-                    }
-                    _state._probeUpdater.finishVoxelPaint();
-                }
-                break;
-            }
-            case RenderPassKind::ProbeUpdate:
-            {
-                dispatchRealtimeProbes( graphContext );
-                break;
-            }
-            case RenderPassKind::CanvasMarker:
-            {
-                // 캔버스 업로드(기록 전)가 올린 앵커 원소를 GPU 가 덮어쓴다. 주 출력 캔버스를 그리는 패스(뷰 그래프)보다 앞이다. 전이는 그래프가 낸다(`CanvasMarkers`).
-                // 마커가 있는 프레임에만 등록했다(`beginFrame`) — 판정을 다시 하지 않는다.
-                if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::canvasMarkers() } ) == false )
-                    break;
-                _state._canvasRenderer.recordMarkerProjection( *_pCmd, _psoManager.getComputePSO( RenderPassKind::CanvasMarker ), _state._gpuScene.getInstanceBuffer(),
-                                                               _state._gpuScene.getInstanceSRV(), _transparentRankPlaceholder._srv, _state._gpuMessages,
-                                                               _state.getMainView()._settings._viewMode == RenderViewMode::MarkerSlots );
-                break;
-            }
-            default:
-            {
-                // 로드 검증(`RenderPipelineAsset::validate`)이 프레임 패스 목록에 다른 종류를 받지 않는다.
-                SW_ASSERT( RenderPassKindInfo::find( type ).isFramePass() );
-                break;
-            }
-        }
+        _pCmd                       = graphContext.getCommandList(); // 패스 기록 면 — 전이는 이 패스가 쓰기로 선언한 자원의 `RenderGraphPassContext::transition` 뿐이다
+        const PassExecutor executor = findPassExecutor( type );
+        // 로드 검증(`RenderPipelineAsset::validate`)이 프레임 패스 목록에 다른 종류를 받지 않는다.
+        SW_ASSERT( executor != nullptr );
+        if ( executor != nullptr )
+            ( this->*executor )( graphContext );
         _pCmd = nullptr;
+    }
+
+    /** @brief 종류 → 실행 함수 표입니다. 프레임 패스 종류(`RenderPassKindInfo::isFramePass`)만 칸이 있다. */
+    struct FramePassRecorder::PassExecutorTable
+    {
+        PassExecutor _arrExecutor[kRenderPassKindCount]{};
+        bool         _bValid{ true }; ///< 프레임 패스 종류마다 실행 함수가 하나이고 다른 종류는 칸이 비었다
+
+        static constexpr PassExecutorTable make()
+        {
+            struct Row
+            {
+                RenderPassKind _type;
+                PassExecutor   _executor;
+            };
+            // clang-format off
+            const Row arrRow[] = {
+                { RenderPassKind::DepthHistory,      &FramePassRecorder::recordDepthHistories },
+                { RenderPassKind::HZBBuild,          &FramePassRecorder::recordFrameHZBs },
+                { RenderPassKind::VFXSimulation,     &FramePassRecorder::recordVFXSimulation },
+                { RenderPassKind::VFXParticleSort,   &FramePassRecorder::recordVFXParticleSort },
+                { RenderPassKind::VFXMeshInstance,   &FramePassRecorder::recordVFXMeshInstances },
+                { RenderPassKind::InstanceAnimation, &FramePassRecorder::dispatchInstanceAnimation },
+                { RenderPassKind::MeshMorph,         &FramePassRecorder::dispatchMeshMorph },
+                { RenderPassKind::MeshSkin,          &FramePassRecorder::dispatchMeshSkin },
+                { RenderPassKind::GPUCull,           &FramePassRecorder::dispatchGPUCull },
+                { RenderPassKind::LightGrid,         &FramePassRecorder::dispatchLightGrid },
+                { RenderPassKind::SceneVoxelize,     &FramePassRecorder::dispatchSceneVoxelize },
+                { RenderPassKind::ProbeUpdate,       &FramePassRecorder::dispatchRealtimeProbes },
+                { RenderPassKind::CanvasMarker,      &FramePassRecorder::dispatchCanvasMarkers },
+            };
+            // clang-format on
+            PassExecutorTable table{};
+            for ( const Row& row : arrRow )
+            {
+                PassExecutor& cell = table._arrExecutor[static_cast<uint32>( row._type )];
+                table._bValid      = table._bValid && cell == nullptr && row._executor != nullptr;
+                cell               = row._executor;
+            }
+            for ( uint32 index = 0; index < kRenderPassKindCount; ++index )
+            {
+                const bool bFramePass = RenderPassKindInfo::find( static_cast<RenderPassKind>( index ) ).isFramePass();
+                table._bValid         = table._bValid && ( table._arrExecutor[index] != nullptr ) == bFramePass;
+            }
+            return table;
+        }
+    };
+
+    FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( RenderPassKind type )
+    {
+        static constexpr PassExecutorTable kTable = PassExecutorTable::make();
+        static_assert( kTable._bValid, "프레임 패스 종류마다 실행 함수가 하나 있어야 하고 다른 종류는 칸이 없어야 한다(FramePassRecorder::PassExecutorTable::make)" );
+        return kTable._arrExecutor[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )];
+    }
+
+    bool FramePassRecorder::hasPassExecutor( RenderPassKind type )
+    {
+        return findPassExecutor( type ) != nullptr;
+    }
+
+    void FramePassRecorder::recordVFXSimulation( const RenderGraphPassContext& graphContext )
+    {
+        // 빌보드 · 띠는 투명 패스가 렌더 입력과 간접 인자를 읽는다(그 상태는 그래프 끝에 그래프가 되돌린다 — `RenderGraph::importResources`).
+        _state._particleRenderer.getGPUSimulation().recordSimulation( graphContext, _psoManager.getComputePSO( RenderPassKind::VFXSimulation ) );
+    }
+
+    void FramePassRecorder::recordVFXParticleSort( const RenderGraphPassContext& graphContext )
+    {
+        _state._particleRenderer.getGPUSimulation().recordSort( graphContext, _psoManager.getComputePSO( RenderPassKind::VFXParticleSort ) );
+    }
+
+    void FramePassRecorder::recordVFXMeshInstances( const RenderGraphPassContext& graphContext )
+    {
+        // 메시 입자가 인스턴스 칸에 행렬 · 바운드를 쓴다 — 인스턴스 애니메이션 · 컬링 앞(XML 의 `InstanceBuffer` 쓰기 순서).
+        _state._particleRenderer.getGPUSimulation().recordMeshInstances( graphContext, _psoManager.getComputePSO( RenderPassKind::VFXMeshInstance ) );
+    }
+
+    void FramePassRecorder::dispatchGPUCull( const RenderGraphPassContext& graphContext )
+    {
+        dispatchCullAndSort( graphContext, _state._gpuScene.getInstanceOrderCount() ); // 차례마다 스레드 하나(인스턴스 버퍼는 칸 순 — 차례 → 칸 목록으로 찾는다)
+    }
+
+    void FramePassRecorder::dispatchSceneVoxelize( const RenderGraphPassContext& graphContext )
+    {
+        // 칠하는 프레임에만 등록했다(`beginFrame` — 등록 조건이 곧 실행 조건).
+        if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::sceneVoxelBuffer() } ) == false )
+            return;
+        SW_PROFILE_SCOPE( "RT.Probe.Voxelize" );
+        const ComputePipeline voxelizePipeline = _psoManager.getComputePSO( RenderPassKind::SceneVoxelize );
+        for ( uint32 dispatchIndex = 0; dispatchIndex < RealtimeProbeUpdater::kVoxelDispatchCount; ++dispatchIndex )
+        {
+            if ( _state._probeUpdater.hasVoxelDispatch( dispatchIndex ) == false )
+                continue;
+            if ( dispatchIndex > 0 )
+                graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::sceneVoxelBuffer() } ); // 앞 디스패치가 쓴 칸 위에 칠한다
+            _state._probeUpdater.dispatchVoxelPass( *_pCmd, voxelizePipeline, dispatchIndex );
+        }
+        _state._probeUpdater.finishVoxelPaint();
+    }
+
+    void FramePassRecorder::dispatchCanvasMarkers( const RenderGraphPassContext& graphContext )
+    {
+        // 캔버스 업로드(기록 전)가 올린 앵커 원소를 GPU 가 덮어쓴다. 주 출력 캔버스를 그리는 패스(뷰 그래프)보다 앞이다. 전이는 그래프가 낸다(`CanvasMarkers`).
+        // 마커가 있는 프레임에만 등록했다(`beginFrame`). 판정을 다시 하지 않는다.
+        if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameResource::canvasMarkers() } ) == false )
+            return;
+        _state._canvasRenderer.recordMarkerProjection( *_pCmd, _psoManager.getComputePSO( RenderPassKind::CanvasMarker ), _state._gpuScene.getInstanceBuffer(),
+                                                       _state._gpuScene.getInstanceSRV(), _transparentRankPlaceholder._srv, _state._gpuMessages,
+                                                       _state.getMainView()._settings._viewMode == RenderViewMode::MarkerSlots );
     }
 
     void FramePassRecorder::endFrame( IRHICommandList& cmd )
@@ -935,7 +953,7 @@ namespace sw
         const uint32 sourceIndex = cmd.bindTextureParameter( EngineTextureRole::SceneDepth, sourceSRV );
         static_assert( sizeof( sourceIndex ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/depth_history.hlsl", shaderslot::cbname::kRootConstants ),
                        "depth_history.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-        cmd.setGraphicsRootConstants( 1, &sourceIndex );
+        cmd.setGraphicsRootConstants( 1, &sourceIndex, 0 );
         cmd.draw( 3, 0 );
         cmd.endRenderPass();
     }
@@ -1157,7 +1175,7 @@ namespace sw
                 // 앞 단계가 쓴 목록을 다음 단계가 읽는다(상태는 그대로 UAV).
                 graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, 0 );
                 const RootConstants constants{ batch._batchIndex, static_cast<uint32>( stage._kind ), stage._span };
-                _pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+                _pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
                 _pCmd->dispatchThreads( stage._threadCount, 1, 1 );
             }
         }

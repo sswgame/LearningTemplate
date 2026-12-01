@@ -53,7 +53,7 @@ namespace sw
          *          RT 0 개 + 뎁스 테스트면 뎁스 전용이라 픽셀 스테이지가 없고(경로가 있어도), RT 수는 뎁스 전용이면 0
          *          아니면 1 이상으로 정규화합니다.
          */
-        static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat );
+        static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 
         /** @brief 매크로 목록("NAME" 또는 "NAME=VALUE")을 컴파일 요청의 define 에 붙입니다. 컴퓨트 요청(`resolveCompute`)이 씁니다(그래픽스는 `resolveGraphics` 가 같은 규칙으로 붙인다). */
         static void appendDefines( ShaderCompileDesc& inoutDesc, const vector<string>& listDefine );
@@ -62,12 +62,12 @@ namespace sw
          * @brief 컴퓨트 셰이더 하나의 컴파일 요청을 짓습니다(진입점이 비면 CSMain, define 은 `appendDefines`).
          * @details 네 백엔드의 컴퓨트 PSO 생성과 셋업의 셰이더 데우기(`FramePSOManager::createPassPSOS`)가 같은 함수로 지어 셰이더 캐시 키가 같다 — 데운 것을 생성이 적중한다.
          */
-        static ShaderCompileDesc resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, ShaderTargetFormat targetFormat );
+        static ShaderCompileDesc resolveCompute( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat );
         /**
          * @brief 그래픽스 서술 @p desc 의 스테이지 요청(VS · 붙는 PS · 테셀레이션이면 HS · DS)을 @p inoutListShader 뒤에 더합니다 — 셰이더 데우기 · 미리 요청이 쓴다.
          * @details 백엔드 팩토리와 같은 해석(`resolveGraphics`)이라 캐시 키가 같아 뒤의 PSO 생성이 적중한다.
          */
-        static void appendGraphicsStages( ShaderTargetFormat targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader );
+        static void appendGraphicsStages( RHIBackend targetFormat, const RHIPipelineStateDesc& desc, vector<ShaderCompileDesc>& inoutListShader );
 
         /** @brief 셰이더 캐시에서 바이트코드를 얻습니다(출처는 캐시가 기동 때 고른 공급자 — 쿠킹본 또는 실행 중 컴파일). 컴파일러를 직접 부르지 않는다. */
         static ShaderCompileResult compile( const ShaderCompileDesc& desc );
@@ -84,9 +84,9 @@ namespace sw
          * @brief PSO 앞단의 본문입니다 — 서술체를 해석하고, 기동 능력(@p capabilities)에 없는 선택 스테이지면 거절하고, 모든 스테이지를 컴파일하고, 정점 리플렉션으로 속성 마스크를 채웁니다.
          * @return 하나라도 실패하면(능력 없음 · 컴파일 · 리플렉션) 오류 로그를 남기고 false 입니다. 백엔드는 이 결과만 받는다(`IRHIDevice::createPipelineStateNative`).
          */
-        [[nodiscard]] static bool buildGraphicsStages( const RHIPipelineStateDesc& desc, ShaderTargetFormat targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages );
+        [[nodiscard]] static bool buildGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages );
         /** @brief 컴퓨트 PSO 앞단의 본문입니다(`resolveCompute` → 컴파일). 실패면 오류 로그와 false 입니다. */
-        [[nodiscard]] static bool buildComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, ShaderTargetFormat targetFormat, RHICompiledShaderStage& outStage );
+        [[nodiscard]] static bool buildComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& listDefine, RHIBackend targetFormat, RHICompiledShaderStage& outStage );
 
         /**
          * @brief 정점 셰이더가 실제로 읽는 정점 속성을 `constant::render::getMeshVertexAttributes` 의 인덱스 비트로 반환합니다(리플렉션의 시맨틱 이름으로 대조합니다).

@@ -1051,12 +1051,12 @@ namespace sw
         }
     }
 
-    bool MechArenaSimulation::registerSnapshotMessage( NetMessageChannel& inoutChannel, uint8 kind )
+    bool MechArenaSimulation::registerSnapshotMessage( NetMessageChannel& inoutChannel, NetMessageKindID kind )
     {
         return inoutChannel.registerMessage<MechArenaSnapshot>( kind );
     }
 
-    bool MechArenaSimulation::writeSnapshotMessage( const NetMessageChannel& channel, uint8 kind, NetMessageWriter& outWriter ) const
+    bool MechArenaSimulation::writeSnapshotMessage( const NetMessageChannel& channel, NetMessageKindID kind, NetMessageWriter& outWriter ) const
     {
         MechArenaSnapshot snapshot;
         makeSnapshot( snapshot );
@@ -1448,7 +1448,7 @@ namespace sw
             const MechPilot& candidate = _listPilot[static_cast<size_t>( other )];
             if ( isEnemyTarget( pilot._team, other ) == false )
                 continue;
-            const float32 reach    = slot._range + pMech->_radius + candidate.getMech()->_radius;
+            const float32 reach    = slot._range.value_or( 0.0f ) + pMech->_radius + candidate.getMech()->_radius;
             const float32 distance = float3::getDistance( computeCenter( pilot ), computeCenter( candidate ) );
             // 록온 대상이 닿으면 그쪽을, 아니면 가장 가까운 적을 고른다.
             const bool    bLocked = pilot._lockOn.getTarget() == static_cast<uint64>( other + 1 );

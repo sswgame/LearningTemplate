@@ -23,10 +23,8 @@
 #include "DevTools/Client/Automation/Runner/AutomationScenarioChain.h"
 #include "DevTools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 #include "DevTools/Client/Automation/Scenario/AutomationUserDataRoot.h"
-#include "DevTools/Client/Automation/Scenario/ScenarioPlayer.h"
 
 #include "Engine/Automation/Scenario/AutomationScratch.h"
-#include "Engine/Automation/Scenario/AutomationStageResetRegistry.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/AutomationTimeLimits.h"
 #include "Engine/Config/GameSelection.h"
@@ -49,6 +47,10 @@
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 #include "Engine/Window/MainWindowSubsystem.h"
+
+#include "ModuleManager/Host/IHostDevLayer.h"
+
+#include "EngineDev/Automation/AutomationStageResetRegistry.h"
 
 namespace sw
 {
@@ -640,7 +642,7 @@ namespace sw
     // 실행기는 스스로 엔진 범위에 선다 — 개발 도구 이미지의 등록도 호스트 라이브러리 걷기(`engine::registerHostLibraryTypes`)가 "Engine" 이름으로 걷는다. 이 폴더를 짓지 않는 구성(배포 · 전용 서버)은 등록이 없어 호스트가 찾지 못한다(`IAutomationRuntime`).
     SW_MODULE_SUBSYSTEM( Engine, Process, AutomationSessionSubsystem, IAutomationRuntime );
 
-    bool AutomationSessionSubsystem::Runtime::start( Engine& engine, SubsystemCollection& host, const CommandLine& commandLine )
+    bool AutomationSessionSubsystem::Runtime::start( Engine& engine, const CommandLine& commandLine )
     {
         string recordPath;
         string recordProbes;
@@ -665,12 +667,6 @@ namespace sw
 
         // 늘 붙인다 — 녹화(`-scenario-record`)만 도는 실행도 프레임을 본다. 쉬는 세션의 프레임 훅은 아무것도 하지 않는다.
         _frameSubscription = engine.getFrameHooks().add( _owner.makeFrameHooks() );
-        // 기본 재생기는 세션과 따로 선 객체다 — 자기 프레임 훅을 들고, 호스트 범위에 인터페이스로 건다(`ScenarioPlayback` 이 범위에서 찾는다, 정적 칸을 두지 않는다).
-        _pPlayer                = make_unique<ScenarioPlayer>( engine.getFrameHooks(), _owner._pLogPolicy );
-        const bool bPlayerBound = host.bind<IScenarioPlayer>( _pPlayer.get() );
-        SW_ASSERT( bPlayerBound );
-        (void)bPlayerBound;
-        _pHost = &host;
         return true;
     }
 
@@ -691,17 +687,11 @@ namespace sw
 
     bool AutomationSessionSubsystem::Runtime::isBusy() const
     {
-        // 재생(데모 · 벤치마크 경로, `ScenarioPlayer`)은 사람이 보는 화면이라 보통 프레임 속도로 돈다. 세션의 무인 실행만 센다.
         return _owner.isBusy();
     }
 
     void AutomationSessionSubsystem::Runtime::detach()
     {
-        if ( _pHost == nullptr )
-            return;
-        _pHost->unbind<IScenarioPlayer>(); // 재생기를 내리기 전에 푼다
-        _pHost = nullptr;
-        _pPlayer.reset();
         _owner._runTitle.reset();
         _frameSubscription.reset();
     }

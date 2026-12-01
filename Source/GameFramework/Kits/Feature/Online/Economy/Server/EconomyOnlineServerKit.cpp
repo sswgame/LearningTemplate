@@ -11,9 +11,9 @@
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyService.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/EconomyStoreLogic.h"
 #include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/IReceiptValidator.h"
-#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderManager.h"
+#include "GameFramework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "GameFramework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -135,12 +135,7 @@ namespace sw
             /** @brief 설정 파일을 읽어 실제 영수증 제공자를 만들고 레지스트리에 등록합니다. 파일을 정하지 않았으면 실제 제공자가 없습니다. */
             [[nodiscard]] expected<void> createReceiptProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock )
             {
-                vector<ReceiptProviderConfig> listSettings;
-                if ( expected<void> read = OnlineProviderFile::read<ReceiptProviderConfig>( providersFile, trustFile, "_receiptProvidersFile", "_receiptTrustFile",
-                                                                                            &ReceiptProviderManager::readEntry, listSettings );
-                     read.has_value() == false )
-                    return read;
-                if ( expected<void> providers = _receiptProviders.initialize( listSettings, OnlineProviderFile::getTrustText( trustFile ), clock ); providers.has_value() == false )
+                if ( expected<void> providers = _receiptProviders.initialize( providersFile, trustFile, clock ); providers.has_value() == false )
                     return providers;
                 for ( int32 index = 0; index < _receiptProviders.getProviderCount(); ++index )
                 {
@@ -166,7 +161,7 @@ namespace sw
             shared_ptr<const CurrencyCatalog>                            _pCurrencyCatalog; ///< 공유 캐시의 한 벌
             SharedAssetRef<OfferCatalog>                                 _pOfferCatalog;    ///< 공유 캐시의 한 벌
             unique_ptr<IReceiptValidator>                                _pFakeValidator;   ///< `_bFakeReceipts` 의 가짜 스토어(DevOnline 단위가 만든다). 레지스트리보다 오래 산다(먼저 선언)
-            ReceiptProviderManager                                       _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
+            OnlineProviderGroup<ReceiptProviderConfig>                   _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
             ReceiptValidatorRegistry                                     _receiptRegistry;
             EconomyService                                               _service;
             AfterDeleteAccountFunction<&EconomyStoreLogic::eraseAccount> _afterDeleteAccount;

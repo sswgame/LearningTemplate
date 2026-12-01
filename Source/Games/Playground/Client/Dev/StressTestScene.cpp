@@ -1358,10 +1358,10 @@ namespace sw
             const float32 unitY = static_cast<float32>( ( hash >> 10 ) & 0x3FFu ) / 1023.0f;
             const float32 unitZ = static_cast<float32>( ( hash >> 20 ) & 0x3FFu ) / 1023.0f;
 
-            const float3 position{ ( unitX * 2.0f - 1.0f ) * halfExtent,
+            const float3    position{ ( unitX * 2.0f - 1.0f ) * halfExtent,
                                    _settings._lightMinHeight + unitY * _settings._lightHeightRange,
                                    ( unitZ * 2.0f - 1.0f ) * halfExtent };
-            const float3 color{ 0.3f + unitZ * 0.7f, 0.3f + unitX * 0.7f, 0.3f + unitY * 0.7f };
+            const SRGBColor color{ 0.3f + unitZ * 0.7f, 0.3f + unitX * 0.7f, 0.3f + unitY * 0.7f };
 
             GameObject* pLightObject = pObjects->createGameObject( hashed_string( "StressTestLight" ) );
             if ( pLightObject == nullptr )
@@ -2073,7 +2073,7 @@ namespace sw
             pObjects->getSubsystem<AnimationSubsystem>().setLODViewPosition( listCamera.front()->getCameraPosition() );
 
         // `-gv_stressTestAnimate=0` 이면 화면을 멈춰 둡니다(스크린샷 비교용). 시선 목표와 몸 돌리기를 움직이지 않습니다.
-        const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : _settings._rigStillTime;
+        const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : _settings._rigStillSeconds.toSecondsFloat32();
         if ( MeshComponent* pBall = pObjects->resolveComponent( _rigLookTarget ) )
             pBall->setLocalPosition( float3{ _settings._rigLookSwing * MathUtil::sin( time * _settings._rigLookSwingRate ),
                                              _settings._rigLookHeight + _settings._rigLookBob * MathUtil::sin( time * _settings._rigLookBobRate ), _settings._rigLookDepth } );
@@ -2142,8 +2142,8 @@ namespace sw
         (void)column->addChild( std::move( name ) );
         unique_ptr<ProgressBarWidget> health = make_unique<ProgressBarWidget>();
         health->setPercent( 0.2f + 0.8f * static_cast<float32>( ( index * 7u ) % 10u ) / 10.0f );
-        health->setFillColor( _settings._nameplateFillColor );
-        health->setBackgroundColor( _settings._nameplateBackgroundColor );
+        health->setFillColor( _settings._nameplateFillColor.toEncoded() ); // UI 는 감마 공간이다
+        health->setBackgroundColor( _settings._nameplateBackgroundColor.toEncoded() );
         StressTestSceneInternal::setFixedSize( *health, _settings._nameplateWidth, _settings._nameplateBarHeight );
         (void)column->addChild( std::move( health ) );
         pPlate->setSpace( WidgetSpace::Screen );
@@ -2202,5 +2202,5 @@ namespace sw
     }
 
     /** @brief 벤치 장면 설정(`StressTestSceneSettings`)의 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
-    SW_ASSET_TYPE( StressTestSceneSettings, AssetTypeDef::makeDataFile( StressTestSceneSettings::kDataKind, AssetPathRule{ "game/", {}, "/automation/benchscene.xml" }, AssetTypeLoader::with<StressTestSceneSettings, &loadBenchSceneSettings>( MemoryTag::Game ) ) );
+    SW_ASSET_TYPE( StressTestSceneSettings, AssetTypeDef::makeDataFile( StressTestSceneSettings::kDataKind, AssetPathRule::game( "/automation/benchscene.xml" ), AssetTypeLoader::with<StressTestSceneSettings, &loadBenchSceneSettings>( MemoryTag::Game ) ) );
 } // namespace sw

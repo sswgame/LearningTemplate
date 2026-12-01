@@ -16,7 +16,7 @@ namespace
 {
     const sw::FunctionInfo* findInvokeDemoMethod( const sw::hashed_string& name )
     {
-        const sw::TypeInfo* pType = sw::InvokeDemoActor::StaticType();
+        const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
         return pType != nullptr ? pType->findMethod( name ) : nullptr;
     }
 } // namespace
@@ -55,29 +55,29 @@ SW_TEST_CASE( ReflectionInvokeTest, FunctionInfoCarriesParameterNamesAndDefaults
  */
 SW_TEST_CASE( ReflectionInvokeTest, CallConvertsArgumentsAndFillsDefaults )
 {
-    sw::InvokeDemoActor     actor;
+    sw::InvokeDemoSubject   subject;
     const sw::FunctionInfo* pHeal = findInvokeDemoMethod( "heal" );
     SW_REQUIRE_NOT_NULL( pHeal );
 
     // 글 "10" → int32, 배율은 기본 인자 1.5f
     sw::ReflectedValue result;
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &actor, { sw::ReflectedValue::makeText( "10" ) }, &result ) == sw::ReflectCallResult::Ok );
-    SW_EXPECT_EQUAL( 115, actor._hp );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &subject, { sw::ReflectedValue::makeText( "10" ) }, &result ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_EQUAL( 115, subject._hp );
     const int32* pResult = result.findValue<int32>();
     SW_REQUIRE_NOT_NULL( pResult );
     SW_EXPECT_EQUAL( 115, *pResult );
 
     // float64 4.0(소수부 없음) → int32, int32 2 → float32
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &actor, { sw::ReflectedValue::make( 4.0 ), sw::ReflectedValue::make( int32{ 2 } ) }, &result ) ==
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &subject, { sw::ReflectedValue::make( 4.0 ), sw::ReflectedValue::make( int32{ 2 } ) }, &result ) ==
                     sw::ReflectCallResult::Ok );
-    SW_EXPECT_EQUAL( 123, actor._hp );
+    SW_EXPECT_EQUAL( 123, subject._hp );
 
     // 반환 글
     const sw::FunctionInfo* pDescribe = findInvokeDemoMethod( "describe" );
     SW_REQUIRE_NOT_NULL( pDescribe );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pDescribe, &actor, {}, &result ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pDescribe, &subject, {}, &result ) == sw::ReflectCallResult::Ok );
     SW_EXPECT_EQUAL( sw::string( "hp:123" ), result.toText() );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pDescribe, &actor, { "life" }, &result ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pDescribe, &subject, { "life" }, &result ) == sw::ReflectCallResult::Ok );
     SW_EXPECT_EQUAL( sw::string( "life:123" ), result.toText() );
 }
 
@@ -86,26 +86,26 @@ SW_TEST_CASE( ReflectionInvokeTest, CallConvertsArgumentsAndFillsDefaults )
  */
 SW_TEST_CASE( ReflectionInvokeTest, EnumArgumentReadsNameValueAndDefault )
 {
-    sw::InvokeDemoActor     actor;
+    sw::InvokeDemoSubject   subject;
     const sw::FunctionInfo* pSetStatus = findInvokeDemoMethod( "setStatus" );
     SW_REQUIRE_NOT_NULL( pSetStatus );
 
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &actor, {} ) == sw::ReflectCallResult::Ok );
-    SW_EXPECT_TRUE( actor._status == sw::SampleStatus::Moving );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &subject, {} ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_TRUE( subject._status == sw::SampleStatus::Moving );
 
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pSetStatus, &actor, { "Attacking" } ) == sw::ReflectCallResult::Ok );
-    SW_EXPECT_TRUE( actor._status == sw::SampleStatus::Attacking );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pSetStatus, &subject, { "Attacking" } ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_TRUE( subject._status == sw::SampleStatus::Attacking );
 
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &actor, { sw::ReflectedValue::make( sw::SampleStatus::Idle ) } ) == sw::ReflectCallResult::Ok );
-    SW_EXPECT_TRUE( actor._status == sw::SampleStatus::Idle );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &subject, { sw::ReflectedValue::make( sw::SampleStatus::Idle ) } ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_TRUE( subject._status == sw::SampleStatus::Idle );
 
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &actor, { sw::ReflectedValue::make( int32{ 1 } ) } ) == sw::ReflectCallResult::Ok );
-    SW_EXPECT_TRUE( actor._status == sw::SampleStatus::Moving );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &subject, { sw::ReflectedValue::make( int32{ 1 } ) } ) == sw::ReflectCallResult::Ok );
+    SW_EXPECT_TRUE( subject._status == sw::SampleStatus::Moving );
 
     // 모르는 이름 · 모르는 값은 거절하고 값을 건드리지 않는다
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pSetStatus, &actor, { "Flying" } ) == sw::ReflectCallResult::ArgumentMismatch );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &actor, { sw::ReflectedValue::make( int32{ 9 } ) } ) == sw::ReflectCallResult::ArgumentMismatch );
-    SW_EXPECT_TRUE( actor._status == sw::SampleStatus::Moving );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pSetStatus, &subject, { "Flying" } ) == sw::ReflectCallResult::ArgumentMismatch );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &subject, { sw::ReflectedValue::make( int32{ 9 } ) } ) == sw::ReflectCallResult::ArgumentMismatch );
+    SW_EXPECT_TRUE( subject._status == sw::SampleStatus::Moving );
 }
 
 /**
@@ -113,21 +113,21 @@ SW_TEST_CASE( ReflectionInvokeTest, EnumArgumentReadsNameValueAndDefault )
  */
 SW_TEST_CASE( ReflectionInvokeTest, CallRejectsArgumentsItCannotPass )
 {
-    sw::InvokeDemoActor     actor;
+    sw::InvokeDemoSubject   subject;
     const sw::FunctionInfo* pHeal = findInvokeDemoMethod( "heal" );
     SW_REQUIRE_NOT_NULL( pHeal );
 
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &actor, {} ) == sw::ReflectCallResult::MissingArgument );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pHeal, &actor, { "1", "2", "3" } ) == sw::ReflectCallResult::TooManyArguments );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pHeal, &actor, { "ten" } ) == sw::ReflectCallResult::ArgumentMismatch );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &actor, { sw::ReflectedValue::make( 2.5f ) } ) == sw::ReflectCallResult::ArgumentMismatch );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &actor, { sw::ReflectedValue::make( int64{ 1 } << 40 ) } ) == sw::ReflectCallResult::ArgumentMismatch );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &subject, {} ) == sw::ReflectCallResult::MissingArgument );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pHeal, &subject, { "1", "2", "3" } ) == sw::ReflectCallResult::TooManyArguments );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pHeal, &subject, { "ten" } ) == sw::ReflectCallResult::ArgumentMismatch );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &subject, { sw::ReflectedValue::make( 2.5f ) } ) == sw::ReflectCallResult::ArgumentMismatch );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, &subject, { sw::ReflectedValue::make( int64{ 1 } << 40 ) } ) == sw::ReflectCallResult::ArgumentMismatch );
     SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pHeal, nullptr, { sw::ReflectedValue::make( int32{ 1 } ) } ) == sw::ReflectCallResult::NullInstance );
-    SW_EXPECT_EQUAL( 100, actor._hp );
+    SW_EXPECT_EQUAL( 100, subject._hp );
 
-    const sw::TypeInfo* pType = sw::InvokeDemoActor::StaticType();
+    const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::callByName( *pType, &actor, "noSuchFunction", {} ) == sw::ReflectCallResult::NotBound );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::callByName( *pType, &subject, "noSuchFunction", {} ) == sw::ReflectCallResult::NotBound );
 }
 
 /**
@@ -135,7 +135,7 @@ SW_TEST_CASE( ReflectionInvokeTest, CallRejectsArgumentsItCannotPass )
  */
 SW_TEST_CASE( ReflectionInvokeTest, MulticastDelegatePropertyIsReflectedAsEvent )
 {
-    const sw::TypeInfo* pType = sw::InvokeDemoActor::StaticType();
+    const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::EventInfo* pEvent = pType->findEventInHierarchy( "_onHpChanged" );
     SW_REQUIRE_NOT_NULL( pEvent );
@@ -160,25 +160,25 @@ SW_TEST_CASE( ReflectionInvokeTest, MulticastDelegatePropertyIsReflectedAsEvent 
  */
 SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
 {
-    sw::InvokeDemoActor actor;
-    const sw::TypeInfo* pType = sw::InvokeDemoActor::StaticType();
+    sw::InvokeDemoSubject subject;
+    const sw::TypeInfo*   pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::EventInfo* pEvent = pType->findEventInHierarchy( "_onHpChanged" );
     SW_REQUIRE_NOT_NULL( pEvent );
 
     sw::vector<sw::ReflectedValue> listReceived;
     uint32                         callCount    = 0;
-    sw::Subscription               subscription = sw::ReflectionInvoke::bindEvent( *pEvent, &actor,
+    sw::Subscription               subscription = sw::ReflectionInvoke::bindEvent( *pEvent, &subject,
                                                                                    SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&listReceived, &callCount]( const sw::vector<sw::ReflectedValue>& listArg )
                   {
         listReceived = listArg;
         ++callCount;
     } ) );
     SW_REQUIRE_TRUE( subscription.isActive() );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::isEventBound( *pEvent, &actor ) );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::isEventBound( *pEvent, &subject ) );
 
     // 네이티브 broadcast 가 리플렉션 받는 쪽에 이름 붙은 값으로 닿는다
-    actor._onHpChanged.broadcast( 42, sw::string( "potion" ) );
+    subject._onHpChanged.broadcast( 42, sw::string( "potion" ) );
     SW_REQUIRE_EQUAL( 1u, callCount );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), listReceived.size() );
     SW_REQUIRE_NOT_NULL( listReceived[0].findValue<int32>() );
@@ -189,25 +189,25 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
     using HpChangedDelegate         = sw::Delegate<void( int32, const sw::string& )>;
     int32                  nativeHp = 0;
     sw::string             nativeReason;
-    const sw::Subscription nativeSubscription = actor._onHpChanged.add( SW_DELEGATE_LAMBDA( HpChangedDelegate, [&nativeHp, &nativeReason]( int32 hp, const sw::string& reason )
+    const sw::Subscription nativeSubscription = subject._onHpChanged.add( SW_DELEGATE_LAMBDA( HpChangedDelegate, [&nativeHp, &nativeReason]( int32 hp, const sw::string& reason )
     {
         nativeHp     = hp;
         nativeReason = reason;
     } ) );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::broadcastEvent( *pEvent, &actor, { sw::ReflectedValue::makeText( "7" ), sw::ReflectedValue::makeText( "trap" ) } ) ==
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::broadcastEvent( *pEvent, &subject, { sw::ReflectedValue::makeText( "7" ), sw::ReflectedValue::makeText( "trap" ) } ) ==
                     sw::ReflectCallResult::Ok );
     SW_EXPECT_EQUAL( 7, nativeHp );
     SW_EXPECT_EQUAL( sw::string( "trap" ), nativeReason );
     SW_EXPECT_EQUAL( 2u, callCount );
 
     // 인자가 맞지 않으면 아무도 부르지 않는다
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::broadcastEvent( *pEvent, &actor, { sw::ReflectedValue::makeText( "7" ) } ) == sw::ReflectCallResult::MissingArgument );
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::broadcastEvent( *pEvent, &actor, { sw::ReflectedValue::makeText( "x" ), sw::ReflectedValue::makeText( "y" ) } ) ==
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::broadcastEvent( *pEvent, &subject, { sw::ReflectedValue::makeText( "7" ) } ) == sw::ReflectCallResult::MissingArgument );
+    SW_EXPECT_TRUE( sw::ReflectionInvoke::broadcastEvent( *pEvent, &subject, { sw::ReflectedValue::makeText( "x" ), sw::ReflectedValue::makeText( "y" ) } ) ==
                     sw::ReflectCallResult::ArgumentMismatch );
     SW_EXPECT_EQUAL( 2u, callCount );
 
     subscription.reset();
-    actor._onHpChanged.broadcast( 1, sw::string( "after" ) );
+    subject._onHpChanged.broadcast( 1, sw::string( "after" ) );
     SW_EXPECT_EQUAL( 2u, callCount );
 }
 
@@ -217,9 +217,9 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
 SW_TEST_CASE( ReflectionInvokeTest, EventBindsToFunctionByName )
 {
     SW_EXPECT_LOG( "Reflection.EventBindRejected" ); // 묶을 수 없는 함수 둘을 거절한다
-    sw::InvokeDemoActor source;
-    sw::InvokeDemoActor target;
-    const sw::TypeInfo* pType = sw::InvokeDemoActor::StaticType();
+    sw::InvokeDemoSubject source;
+    sw::InvokeDemoSubject target;
+    const sw::TypeInfo*   pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::EventInfo*    pEvent    = pType->findEventInHierarchy( "_onHpChanged" );
     const sw::EventInfo*    pDied     = pType->findEventInHierarchy( "_onDied" );
@@ -255,7 +255,7 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsToFunctionByName )
  */
 SW_TEST_CASE( ReflectionInvokeTest, DescribeTypeShowsParametersAndEvents )
 {
-    const sw::string text = sw::engine::getSubsystem<sw::TypeRegistry>().describeType( "sw::InvokeDemoActor" );
+    const sw::string text = sw::engine::getSubsystem<sw::TypeRegistry>().describeType( "sw::InvokeDemoSubject" );
     SW_EXPECT_TRUE_MSG( text.find( "FUNCTION heal(int32 amount, float32 multiplier = 1.5f) -> int32" ) != sw::string::npos, text.c_str() );
     SW_EXPECT_TRUE_MSG( text.find( "EVENT _onHpChanged(int32 newHp, string reason)" ) != sw::string::npos, text.c_str() );
 }

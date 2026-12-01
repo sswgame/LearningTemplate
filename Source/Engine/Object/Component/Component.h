@@ -92,7 +92,7 @@ namespace sw
 
         constexpr bool operator!=( const SubTickHandle& other ) const
         {
-            return !( *this == other );
+            return ( *this == other ) == false;
         }
     };
 } // namespace sw
@@ -342,7 +342,8 @@ namespace sw
     class SW_API Component
     {
         friend class GameObject;
-        friend class GameObjectStore;    ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납하고 버킷에서 뺀다
+        friend class GameObjectRegistry; ///< 해체(`destroyComponentInstance`)가 `_pPoolEntry` 의 풀로 반납한다
+        friend class ComponentPoolTable; ///< 버킷에 넣고 빼며 `_poolEntrySlot` 을 맞춘다
         friend class ComponentStableKey; ///< 고정 지역 id(`_localID`)를 굳히는 곳은 여기 하나다
 
     public:
@@ -658,7 +659,7 @@ namespace sw
         /** @brief 삭제 예정인지 확인합니다. */
         bool isPendingDestroy() const { return _bIsPendingDestroy.load( std::memory_order_acquire ); }
         /**
-         * @brief 여러 프레임에 나눠 짓는 스트리밍 셀에 들어 아직 드러나지 않았으면 true 입니다(`GameObjectStore::stageGameObjects` 만 바꾼다).
+         * @brief 여러 프레임에 나눠 짓는 스트리밍 셀에 들어 아직 드러나지 않았으면 true 입니다(`GameObjectRegistry::stageGameObjects` 만 바꾼다).
          * @details 틱 항목 · 시작(onBeginPlay) · 타입별 순회가 건너뛴다. 등록(onRegister)은 셀을 지은 쪽이 다 지은 뒤에 부른다 — 언리얼 레벨의 AddToWorld 가 끝나 보이게 되기 전과 같다.
          */
         bool isStaged() const { return _bStaged == SW_TRUE; }

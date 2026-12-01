@@ -3,17 +3,17 @@
  * @brief 스트리밍하는 씬의 셀을 스트리밍 원점 둘레로 올리고 내리는 씬 서브시스템입니다(언리얼 World Partition 의 런타임 스트리밍 · `UWorldPartitionSubsystem` 자리).
  *
  * [데이터]
- * 쿠커가 스트리밍하는 씬(`SceneSettings::_bStreaming`)의 엔티티를 셀로 나눠 쿠킹본에 싣는다(`SceneDocument::_listStreamingCell`). 씬이 그 문서를 지을 때
- * 늘 올라 있는 엔티티만 짓고 셀은 이 서비스에 넘긴다(`Scene::instantiate` → `beginWorld`). XML 로 연 씬(에디터 · Dev)에는 셀이 없어 모든 엔티티가 늘 올라 있다.
+ * 쿠커가 스트리밍하는 씬(`SceneSettings::_bStreaming`)의 씬 오브젝트를 셀로 나눠 쿠킹본에 싣는다(`SceneDocument::_listStreamingCell`). 씬이 그 문서를 지을 때
+ * 늘 올라 있는 씬 오브젝트만 짓고 셀은 이 서비스에 넘긴다(`Scene::instantiate` → `beginWorld`). XML 로 연 씬(에디터 · Dev)에는 셀이 없어 모든 씬 오브젝트가 늘 올라 있다.
  *
  * [갱신: 씬 프레임의 `DestroyPost` 단계, 게임 스레드] 언리얼 World Partition 의 셀 스트리밍과 같은 단계다. 색인만 상주, 내용은 비동기 로드, 오브젝트 짓기는 시간 예산.
  * 1. 내리기: 올라 있거나 올리는 중인 셀 중 모든 원점에서 로딩 반경 + 여유(`SceneSettings::_unloadMargin`)보다 멀거나 레이어가 꺼진 셀을 되돌린다 — 경계에서 올림 · 내림이 번갈지 않게.
- *    읽는 중이면 읽기를 취소하고, 지어 있으면 오브젝트의 지금 상태를 셀 엔티티로 떠 둔 뒤(`Scene::captureCellNodes`) 내린다 — 다시 올리면 그 상태로 짓는다(상태 보존).
+ *    읽는 중이면 읽기를 취소하고, 지어 있으면 오브젝트의 지금 상태를 셀 씬 오브젝트로 떠 둔 뒤(`Scene::captureCellNodes`) 내린다 — 다시 올리면 그 상태로 짓는다(상태 보존).
  * 2. 읽기: 원점마다 로딩 반경 안의 셀(`StreamingCellGrid::computeCellsInRange`, 합집합) 중 내용이 없는 셀을 가까운 순으로 프레임당 `_maxCellLoadsPerFrame` 개까지
- *    쿠킹본의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetAsync` — IO 스레드가 읽고 태스크 워커가 엔티티 목록으로 푼다, `SceneDocument::readStreamingCellContent`).
- * 3. 짓기: 내용이 온 셀을 가까운 순으로 게임 스레드에서 엔티티 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild`). 시간 예산(`_addToWorldBudgetMicroseconds`, 언리얼 AddToWorld 시간 예산)에
- *    닿으면 셀 한가운데서도 멈추고 다음 프레임에 잇는다 — 짓는 중인 셀을 먼저 잇고, 프레임마다 엔티티 하나는 짓는다. 다 짓기 전의 오브젝트는 드러나지 않고(병합 · 틱 · 시작 · 등록 밖)
- *    다 지은 뒤 배치를 잇고 한 번에 드러난다(언리얼 레벨 가시성 단계). 셀의 엔티티는 같은 셀이나 늘 올라 있는 엔티티만 가리키므로(쿠커가 검사했다) 셀 하나를 따로 지어도 참조가 끊기지 않는다.
+ *    쿠킹본의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetAsync` — IO 스레드가 읽고 태스크 워커가 씬 오브젝트 목록으로 푼다, `SceneDocument::readStreamingCellContent`).
+ * 3. 짓기: 내용이 온 셀을 가까운 순으로 게임 스레드에서 씬 오브젝트 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild`). 시간 예산(`_addToWorldBudgetMicroseconds`, 언리얼 AddToWorld 시간 예산)에
+ *    닿으면 셀 한가운데서도 멈추고 다음 프레임에 잇는다 — 짓는 중인 셀을 먼저 잇고, 프레임마다 씬 오브젝트 하나는 짓는다. 다 짓기 전의 오브젝트는 드러나지 않고(병합 · 틱 · 시작 · 등록 밖)
+ *    다 지은 뒤 배치를 잇고 한 번에 드러난다(언리얼 레벨 가시성 단계). 셀의 씬 오브젝트는 같은 셀이나 늘 올라 있는 씬 오브젝트만 가리키므로(쿠커가 검사했다) 셀 하나를 따로 지어도 참조가 끊기지 않는다.
  * 셀의 오브젝트는 셀마다 id 목록으로 묶어 함께 내린다(`Scene::unloadCell`). 이 단계에서 만든 오브젝트는 다음 프레임의 병합 단계에서 틱에 든다.
  *
  * [조각 경계] 조각을 올릴지 · 내릴지는 셀 사각형이 아니라 조각의 경계(`StreamingCellBounds` — 셀 사각형 + 쿠커가 잰 내용 경계)로 잰다(언리얼 런타임 셀의 내용 경계). 소속은 자리(피벗)로 정하므로
@@ -24,10 +24,10 @@
  * [셀 경계 — 소속은 내릴 때 자리로]
  * 쿠커가 정한 소속은 처음 값일 뿐이다. 셀을 내리는 프레임에 루트 오브젝트마다 지금 자리(primary 씬 컴포넌트, 쿠커와 같은 식)의 셀을 다시 본다(`regroupObjects`).
  * - 셀이 든 오브젝트가 다른 셀 자리에 있으면 같은 레이어 집합의 그 셀 조각으로 옮긴다 — 그 조각이 올라 있으면(또는 반경 안이라 지금 만든 빈 조각이면) id 만 옮겨 살려 두고,
- *   내려가 있으면 그 오브젝트를 떠서 조각의 떠 둔 상태에 합친다(쿠킹 내용만 든 조각은 들어온 엔티티 `_listArrivedNode` 에 두었다가 다음 짓기에서 같은 배치로 짓는다).
+ *   내려가 있으면 그 오브젝트를 떠서 조각의 떠 둔 상태에 합친다(쿠킹 내용만 든 조각은 들어온 씬 오브젝트 `_listArrivedNode` 에 두었다가 다음 짓기에서 같은 배치로 짓는다).
  *   주인 셀이 남고 옮길 셀이 반경 안인데 아직 오르지 않았으면 다음에 본다(사라졌다 나타나지 않게). 옮길 셀이 실패한 조각이면 주인 셀과 함께 떠 둔다.
  * - 어느 셀에도 들지 않은 런타임 스폰(늘 올라 있음 표시 `GameObject::_bAlwaysLoaded` 가 없고 자리가 있는 루트 — 레이어 묶음 · 하위 레벨 · 파생 오브젝트 제외)은 반경 밖이면 그 자리 셀에 든다(유니티 Additive 씬의 "새 오브젝트는 활성 씬에").
- *   네트워크로 복제하는 스폰(`NetObjectTableSubsystem` 생성 번호 — MMO 엔티티를 세운 오브젝트 등)은 넣지 않는다(존재는 서버가, 보임은 복제기 관심 영역이 정한다). 원점이 하나도 없으면 스폰을 넣지 않는다.
+ *   네트워크로 복제하는 스폰(`NetObjectTableSubsystem` 생성 번호 — MMO 씬 오브젝트를 세운 오브젝트 등)은 넣지 않는다(존재는 서버가, 보임은 복제기 관심 영역이 정한다). 원점이 하나도 없으면 스폰을 넣지 않는다.
  * 셀을 넘는 참조는 약한 참조다 — 갈라진 뒤 다시 지으면 빈 핸들로 이어진다(배치 규칙).
  *
  * [바닥 없는 물리] 자리 셀에 있거나 경계가 그 자리를 덮는 문서의 조각(켜진 레이어)이 올라 있지 않으면 바닥이 없다(`isFloorMissing` — 바닥이 될 정적 바디가 그 조각에 있을 수 있다).
@@ -36,7 +36,7 @@
  *
  * [세이브] 떠 둔 상태는 목적 `Snapshot` 이다(런타임 칸까지 — `Scene::captureCellNodes`). 세이브 봉투(`GameStateSnapshot`)는 셀이 든 오브젝트를 씬 섹션에서 빼고(`isCellObject`)
  * 조각마다 문서 내용에서 달라진 상태를 따로 싣는다(`writeSaveState`, 올라 있으면 지금 떠서). 복원은 매니저를 비우면 조각을 문서 내용으로 되돌리고(`onSceneCleared`, 월드는 놓지 않는다)
- * 세이브의 상태를 얹는다(`applySaveState`) — 다음 갱신이 원점 둘레를 그 상태로 짓는다. 짓기는 엔티티를 모두 숨긴 채 만들고 배치를 이은 뒤 한 번에 드러내 등록하므로
+ * 세이브의 상태를 얹는다(`applySaveState`) — 다음 갱신이 원점 둘레를 그 상태로 짓는다. 짓기는 씬 오브젝트를 모두 숨긴 채 만들고 배치를 이은 뒤 한 번에 드러내 등록하므로
  * 물리 · 내비 · AI 는 서로가 모두 선 뒤에 찾는다.
  * 결정적 실행(`FrameJobCompletion`)은 읽기를 그 프레임에 기다리고 예산 없이 짓는다(`FrameTimeBudget` 이 무제한이 된다) — 도착이 워커 순서에 달리지 않게.
  *
@@ -52,7 +52,7 @@
  * 가장 급한 우선순위 → 가까운 거리, 내리기는 모든 원점에서 (그 원점 반경 + 여유) 밖이다. 카메라 원점은 월드 설정의 로딩 반경 · `Normal` 이다(바깥 원점은 반경을 늘 함께 준다).
  *
  * [HLOD]
- * 쿠커가 셀 조각마다 정적 메시를 인스턴스 메시 · 머티리얼마다 합친 메시로 모은 대리 엔티티(늘 올라 있음, 조각의 레이어)를 굽고 조각에 그 파일 id 를 적는다(`SceneDocument::StreamingCell::_hlodFileID`).
+ * 쿠커가 셀 조각마다 정적 메시를 인스턴스 메시 · 머티리얼마다 합친 메시로 모은 대리 씬 오브젝트(늘 올라 있음, 조각의 레이어)를 굽고 조각에 그 파일 id 를 적는다(`SceneDocument::StreamingCell::_hlodFileID`).
  * 조각이 올라 있지 않으면(내려감 · 읽는 중 · 짓는 중 · 실패) 대리를 켜 두고, 다 지어 드러나면 끈다(`updateHLODVisibility` — 갱신 끝, 짓기 뒤). 짓는 동안은 대리가 남아 구멍이 나지 않는다.
  *
  * [우선순위 공유] 셀 읽기 차례 · IO 우선순위와 텍스처 밉 차례 · IO 우선순위가 같은 값이다(`computePriorityAt` — 그 자리 셀을 덮는 원점 중 가장 급한 것).
@@ -61,7 +61,7 @@
  * [로드 큐 디버그] 지난 갱신의 올릴 셀 줄(`_listScratchLoadKey`: 우선순위 → 거리 차례)을 개발 도구가 읽는다(개발 명령 `world.streamqueue` · 감시 값 `Scene.PendingCellCount`, 엔진 개발 폴더의 `DevSceneStreamingAccess`).
  *
  * [셀 내용]
- * 쿠킹본에서 읽은 셀은 색인(좌표 · 레이어 · 내용 구간)만 들고(`SceneDocument::StreamingCell::hasFileContent`), 지은 뒤에는 읽은 엔티티를 버린다 — 다시 올리면 다시 읽는다.
+ * 쿠킹본에서 읽은 셀은 색인(좌표 · 레이어 · 내용 구간)만 들고(`SceneDocument::StreamingCell::hasFileContent`), 지은 뒤에는 읽은 씬 오브젝트를 버린다 — 다시 올리면 다시 읽는다.
  * 내린 적이 있는 셀은 떠 둔 상태를 들고 그것으로 짓는다(읽지 않는다). 쿠커가 메모리에서 나눈 문서(쿠커 · 테스트)는 셀 내용이 이미 메모리에 있어 읽기 없이 짓기로 간다.
  */
 #pragma once
@@ -99,7 +99,7 @@ namespace sw
         Unloaded, ///< 오브젝트가 없다. 내용은 `_bContentHeld` 이면 `_listNode` 에 있다
         Loading,  ///< 쿠킹본의 구간을 읽는 중이다(`_pRead`)
         Ready,    ///< 내용(`_listNode`)이 있고 짓기를 기다린다
-        Building, ///< 엔티티 단위로 짓는 중이다(`_pBuild`) — 지은 오브젝트는 아직 드러나지 않았다
+        Building, ///< 씬 오브젝트 단위로 짓는 중이다(`_pBuild`) — 지은 오브젝트는 아직 드러나지 않았다
         Loaded,   ///< 오브젝트를 지었다(`_listObjectID`)
         Failed,   ///< 읽기 · 짓기가 실패했다 — 다시 시도하지 않는다(프레임마다 같은 오류를 내지 않게)
     };
@@ -126,7 +126,7 @@ namespace sw
         /**
          * @brief 씬 @p scene 의 셀을 받습니다. 받은 셀은 모두 내려가 있고, 다음 갱신부터 원점 둘레를 올립니다.
          * @param contentPath 셀 내용이 든 쿠킹본의 에셋 id 입니다(`SceneDocument::_sourcePath`). 내용이 메모리에 있는 셀만 받으면 쓰지 않습니다.
-         * @param maxFileCellFileID 파일에 남은(색인만 읽은) 셀 엔티티의 가장 큰 파일 id 입니다(`SceneDocument::_maxCellFileID`).
+         * @param maxFileCellFileID 파일에 남은(색인만 읽은) 셀 씬 오브젝트의 가장 큰 파일 id 입니다(`SceneDocument::_maxCellFileID`).
          * @return 설정이 스트리밍하지 않거나 격자를 만들 수 없거나 같은 셀이 두 번 있거나 파일 내용을 읽을 쿠킹본이 없으면 오류를 남기고 false 입니다(셀을 받지 않는다).
          */
         [[nodiscard]] bool beginWorld( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::StreamingCell>& listCell, string_view contentPath,
@@ -166,7 +166,7 @@ namespace sw
             StreamingCellCoord                     _cell{};
             vector<string>                         _listDataLayer;
             vector<SceneDocument::SceneObjectNode> _listNode;        ///< 떠 둔 상태(`_bContentHeld` 일 때만 뜻이 있다)
-            vector<SceneDocument::SceneObjectNode> _listArrivedNode; ///< 다른 셀에서 들어와 아직 짓지 않은 엔티티
+            vector<SceneDocument::SceneObjectNode> _listArrivedNode; ///< 다른 셀에서 들어와 아직 짓지 않은 씬 오브젝트
             bool                                   _bContentHeld{ false };
         };
         /** @brief 세이브의 스트리밍 몫입니다. */
@@ -176,7 +176,7 @@ namespace sw
         };
         /**
          * @brief 조각마다 문서 내용에서 달라진 상태를 @p outBytes 에 씁니다(비우고 채운다). 올라 있는 조각은 지금 떠서 쓴다(목적 `Snapshot`). 스트리밍하지 않으면 빈 목록입니다.
-         * @details 엔티티의 읽을 목적(`SceneObjectNode::_statePurpose`)도 엔티티마다 싣는다 — 쿠킹 내용은 저작, 떠 둔 것은 스냅숏이다.
+         * @details 씬 오브젝트의 읽을 목적(`SceneObjectNode::_statePurpose`)도 씬 오브젝트마다 싣는다 — 쿠킹 내용은 저작, 떠 둔 것은 스냅숏이다.
          */
         void writeSaveState( vector<uint8>& outBytes ) const;
         /** @brief `writeSaveState` 가 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸거나 목적 값이 틀리면 오류를 남기고 false 입니다. */
@@ -213,7 +213,7 @@ namespace sw
         /**
          * @brief 셀 @p cell 의 스트리밍이 끝났으면 true 입니다 — 그 좌표의 문서 조각(`_bFromDocument`) 가운데 레이어가 켜진 것이 모두 올랐거나 실패했습니다(언리얼 `IsStreamingCompleted` 자리).
          * @details 클라이언트 복제 보류(`MMOSceneClientWorld`)와 물리의 바닥 쥐기(`isFloorMissing` — 그 자리를 덮는 이웃 조각까지)가 같은 판정(`isSlotUnfinished`)을 본다.
-         *          엔티티가 없는 셀(조각 없음) · 옮겨 온 오브젝트를 받으려 만든 조각만 있는 셀 · 스트리밍하지 않는 씬은 기다릴 것이 없어 true 다.
+         *          씬 오브젝트가 없는 셀(조각 없음) · 옮겨 온 오브젝트를 받으려 만든 조각만 있는 셀 · 스트리밍하지 않는 씬은 기다릴 것이 없어 true 다.
          */
         bool isCellStreamingCompleted( const StreamingCellCoord& cell ) const;
         /** @brief 받은 격자입니다. `isStreaming` 이 false 이면 쓰지 않습니다. */
@@ -245,23 +245,23 @@ namespace sw
 
         using CellState = StreamingCellState;
 
-        /** @brief 워커와 나누는 읽기 결과입니다(정의는 .cpp). 워커가 엔티티를 채운 뒤 상태를 올리고, 게임 스레드는 상태를 본 뒤에만 엔티티를 가져간다. */
+        /** @brief 워커와 나누는 읽기 결과입니다(정의는 .cpp). 워커가 씬 오브젝트를 채운 뒤 상태를 올리고, 게임 스레드는 상태를 본 뒤에만 씬 오브젝트를 가져간다. */
         struct CellContentRead;
 
-        /** @brief 셀 하나 — 색인(좌표 · 레이어 · 쿠킹본 구간), 짓기를 기다리거나 떠 둔 엔티티, 올라 있으면 지은 오브젝트 id 목록입니다. */
+        /** @brief 셀 하나 — 색인(좌표 · 레이어 · 쿠킹본 구간), 짓기를 기다리거나 떠 둔 씬 오브젝트, 올라 있으면 지은 오브젝트 id 목록입니다. */
         struct CellSlot
         {
             StreamingCellCoord                     _cell{};
             vector<string>                         _listDataLayer;      ///< 이 조각의 데이터 레이어. 모두 켜졌을 때 오른다
             uint64                                 _contentOffset{ 0 }; ///< 쿠킹본 안 내용의 시작 바이트(`SceneDocument::StreamingCell`)
             uint64                                 _contentSize{ 0 };   ///< 내용의 바이트 수. 0 이면 내용이 처음부터 메모리에 있다
-            vector<SceneDocument::SceneObjectNode> _listNode;           ///< 지을 엔티티 — 읽어 온 내용, 떠 둔 상태, 또는 메모리 문서의 내용
+            vector<SceneDocument::SceneObjectNode> _listNode;           ///< 지을 씬 오브젝트 — 읽어 온 내용, 떠 둔 상태, 또는 메모리 문서의 내용
             shared_ptr<CellContentRead>            _pRead;              ///< 읽는 중인 결과(`Loading` 일 때만)
             shared_ptr<Scene::CellBuild>           _pBuild;             ///< 짓는 중인 진행(`Building` 일 때만). `_listNode` 를 가리킨다 — 짓는 동안 `_listNode` 를 바꾸지 않는다
             AsyncReadHandle                        _readHandle;         ///< 읽기 요청(취소 · 결정적 실행의 기다림). 결과와 따로 든다 — 요청의 완료 콜백이 결과를 쥐어 결과가 요청을 쥐면 고리가 된다
-            vector<SceneDocument::SceneObjectNode> _listArrivedNode;    ///< 다른 셀에서 들어온 엔티티(떠 둔 상태) — 다음 짓기에서 내용 뒤에 붙여 같은 배치로 짓는다
-            vector<uint64>                         _listObjectID;       ///< 든 오브젝트(지은 엔티티 · 옮겨 온 오브젝트, 엔티티마다 하나, 부품 제외). 내릴 때 자식까지 지운다
-            uint64                                 _hlodFileID{ 0 };    ///< 이 조각의 HLOD 대리 엔티티(늘 올라 있음)의 파일 id — 0 이면 대리가 없다(`SceneDocument::StreamingCell::_hlodFileID`)
+            vector<SceneDocument::SceneObjectNode> _listArrivedNode;    ///< 다른 셀에서 들어온 씬 오브젝트(떠 둔 상태) — 다음 짓기에서 내용 뒤에 붙여 같은 배치로 짓는다
+            vector<uint64>                         _listObjectID;       ///< 든 오브젝트(지은 씬 오브젝트 · 옮겨 온 오브젝트, 씬 오브젝트마다 하나, 부품 제외). 내릴 때 자식까지 지운다
+            uint64                                 _hlodFileID{ 0 };    ///< 이 조각의 HLOD 대리 씬 오브젝트(늘 올라 있음)의 파일 id — 0 이면 대리가 없다(`SceneDocument::StreamingCell::_hlodFileID`)
             uint64                                 _hlodObjectID{ 0 };  ///< 풀어 둔 대리 오브젝트 id(`resolveHLODObject` 만 쓴다) — 0 이거나 그 오브젝트가 사라졌으면 파일 id 로 다시 푼다
             CellState                              _state{ CellState::Unloaded };
             StreamingCellBounds                    _bounds{};                                        ///< 셀 사각형 + 내용 경계(절대) — 올리기 · 내리기를 이것으로 잰다
@@ -297,7 +297,7 @@ namespace sw
          */
         void regroupObjects( const vector<uint32>& listUnloading );
         /**
-         * @brief 루트 @p rootObjectID 와 그 자손 엔티티(@p fromIndex 조각에 든 것)를 좌표 @p cell 의 조각(@p listDataLayer)으로 옮깁니다. @p fromIndex 가 `kNoSlot` 이면 셀에 들지 않은 런타임 스폰입니다.
+         * @brief 루트 @p rootObjectID 와 그 자손 씬 오브젝트(@p fromIndex 조각에 든 것)를 좌표 @p cell 의 조각(@p listDataLayer)으로 옮깁니다. @p fromIndex 가 `kNoSlot` 이면 셀에 들지 않은 런타임 스폰입니다.
          * @param bFromUnloading 주인 조각이 이번에 내린다 — 옮길 조각이 반경 안인데 아직 오르지 않았어도 떠서 넘긴다.
          */
         void moveObjectGroup( uint64 rootObjectID, uint32 fromIndex, const StreamingCellCoord& cell, const vector<string>& listDataLayer, bool bFromUnloading );
@@ -324,13 +324,13 @@ namespace sw
         /** @brief 읽기가 끝났으면 거둡니다(`Loading` → `Ready` · `Failed`). 끝나지 않았으면 그대로입니다. */
         void collectCellContent( CellSlot& slot );
         /**
-         * @brief 셀을 이어 짓습니다(`Ready` → `Building` → `Loaded`). @p budget 이 다 차면 멈추고 false 입니다(다음 프레임에 잇는다). @p bForceProgress 면 엔티티 하나는 짓습니다.
+         * @brief 셀을 이어 짓습니다(`Ready` → `Building` → `Loaded`). @p budget 이 다 차면 멈추고 false 입니다(다음 프레임에 잇는다). @p bForceProgress 면 씬 오브젝트 하나는 짓습니다.
          * @details 실패하면 오류를 남기고 지은 것을 내린 뒤 `Failed` 입니다(그때도 true — 이 셀은 끝났다).
          */
         [[nodiscard]] bool buildCell( uint32 slotIndex, const FrameTimeBudget& budget, bool bForceProgress );
         /** @brief 셀을 내립니다 — 읽기는 취소하고, 든 오브젝트는 @p bKeepState 면 상태를 떠 둔 뒤 지웁니다(`Unloaded`). */
         void unloadCell( CellSlot& slot, bool bKeepState );
-        /** @brief 올릴 셀 줄(`_listScratchLoad`)을 시간 예산 안에서 엔티티 단위로 짓습니다(파일 머리말의 갱신 3). 예산에 닿으면 남은 셀은 다음 프레임에 잇습니다. */
+        /** @brief 올릴 셀 줄(`_listScratchLoad`)을 시간 예산 안에서 씬 오브젝트 단위로 짓습니다(파일 머리말의 갱신 3). 예산에 닿으면 남은 셀은 다음 프레임에 잇습니다. */
         void buildQueuedCells();
         /** @brief 단계가 바뀐 조각 · 레이어가 있는 조각의 HLOD 대리를 조각이 올라 있지 않을 때만 켭니다(바뀐 것만 `GameObject::setActive`). */
         void updateHLODVisibility();

@@ -69,6 +69,18 @@ SW_TEST_CASE( AssetGUIDTest, RejectsOtherSpellingsAndTheZeroValue )
     SW_EXPECT_FALSE( AssetGUID::tryParse( "" ).has_value() );
 }
 
+/**
+ * @brief [AssetGUIDTest] 와이어의 두 반쪽에서 같은 정체성으로 돌아오고, 모두 0 인 값은 받지 않는다(합성 대조 메시지 `GameAssetDigestBody`)
+ */
+SW_TEST_CASE( AssetGUIDTest, WireHalvesRoundTripAndRejectTheZeroValue )
+{
+    const AssetGUID           guid = *AssetGUID::tryParse( kSampleText );
+    const optional<AssetGUID> back = AssetGUID::tryFromGUID( sw::GUID{ guid.getGUID().getHigh(), guid.getGUID().getLow() } ); // 전역 이름공간의 Windows `GUID` 와 갈린다
+    SW_REQUIRE_TRUE( back.has_value() );
+    SW_EXPECT_TRUE( *back == guid );
+    SW_EXPECT_FALSE( AssetGUID::tryFromGUID( sw::GUID{ 0, 0 } ).has_value() );
+}
+
 SW_TEST_CASE( AssetGUIDTest, HeaderGoesRightAfterTheDeclarationAndReadsBack )
 {
     const AssetGUID guid = *AssetGUID::tryParse( kSampleText );

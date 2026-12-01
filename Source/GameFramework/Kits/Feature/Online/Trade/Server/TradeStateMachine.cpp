@@ -43,7 +43,7 @@ namespace sw
 
     TradeServiceResult TradeStateMachine::apply( TradeSnapshot& inoutTrade, const TradeCommand& command, const ITradePolicy& policy, UnixMilliseconds now )
     {
-        const optional<int32> foundSide = inoutTrade.findSideIndex( command._actorID );
+        const optional<int32> foundSide = inoutTrade.findSideIndex( command._instigatorID );
         if ( foundSide.has_value() == false )
             return TradeResult::NotParty;
         const int32 sideIndex = *foundSide;

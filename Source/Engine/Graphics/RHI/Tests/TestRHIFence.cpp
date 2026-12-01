@@ -7,7 +7,6 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Engine/Graphics/RHI/RHIFence.h"
 #include "Engine/Graphics/RHI/SpanAllocator.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 

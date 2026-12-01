@@ -44,6 +44,14 @@ namespace sw
 
             static bool isMemoryDriver( string_view driver ) { return driver == OnlineServerStoreConfig::kMemoryDriverName; }
 
+            /** @brief memory 캐시에 건 링크 지연을 거절합니다(늦출 링크가 없어 말없이 버려진다). 설정 읽기와 캐시 만들기가 함께 부른다. @p target 은 오류의 대상 이름이다. */
+            [[nodiscard]] static expected<void> validateCacheLinkDelay( string_view driver, Duration linkDelay, string_view target )
+            {
+                if ( linkDelay > Duration::zero() && isMemoryDriver( driver ) )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelayMs needs a network cache driver (resp) - the memory cache has no link to delay", target } );
+                return {};
+            }
+
             /** @brief 서버 설정의 항목 목록에서 @p name 을 찾습니다. 비었거나 없으면 오류입니다(첫 항목이나 메모리로 대신하지 않는다). */
             template <typename TEntry>
             [[nodiscard]] static expected<const TEntry*> findEntry( const vector<TEntry>& listEntry, const string& name, const utf8* pNameField, const utf8* pListField )
@@ -96,12 +104,7 @@ namespace sw
             /** @brief 설정의 키트 목록에 @p name 이 있는지입니다. */
             static bool isKitListed( const OnlineServerConfig& config, string_view name )
             {
-                for ( const OnlineServerKitEntry& entry : config._listKit )
-                {
-                    if ( entry._name == name )
-                        return true;
-                }
-                return false;
+                return config._mapKit.find( string( name ) ) != config._mapKit.end();
             }
         };
 
@@ -339,8 +342,12 @@ namespace sw
         const expected<const ServerCacheEntry*> pCache = Internal::findEntry( serverConfig._listCache, onlineConfig._cacheName, "_cacheName", "_listCache" );
         if ( pCache.has_value() == false )
             return unexpected( pCache.error() );
-        outSettings._cache._driver     = ( *pCache )->_driver;
-        outSettings._cache._connection = ( *pCache )->_endpoint;
+        outSettings._cache._driver          = ( *pCache )->_driver;
+        outSettings._cache._connection      = ( *pCache )->_endpoint;
+        const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( ( *pCache )->_driver, ( *pCache )->_linkDelayMs, ( *pCache )->_name );
+        if ( linkDelayCheck.has_value() == false )
+            return unexpected( linkDelayCheck.error() );
+        outSettings._cacheLinkDelay = ( *pCache )->_linkDelayMs;
         if ( ServerSecret::read( ( *pCache )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", ( *pCache )->_name } );
         outSettings._cache._secret = string( secret.reveal() );
@@ -462,6 +469,13 @@ namespace sw
 
         if ( Internal::isMemoryDriver( settings._cache._driver ) )
         {
+            // 설정을 코드로 채운 길(테스트 · 봇)도 여기를 지나므로 거절은 이 자리에서 한다.
+            const expected<void> linkDelayCheck = Internal::validateCacheLinkDelay( settings._cache._driver, settings._cacheLinkDelay, settings._cache._driver );
+            if ( linkDelayCheck.has_value() == false )
+            {
+                StringUtil::wipeSecret( settings._cache._secret );
+                return unexpected( linkDelayCheck.error() );
+            }
             parts._memoryCacheDatabase = make_unique<MemoryCacheDatabase>( parts._clock );
             parts._cache               = make_unique<MemoryCacheStore>( parts._memoryCacheDatabase.get() );
         }
@@ -473,7 +487,7 @@ namespace sw
                 StringUtil::wipeSecret( settings._cache._secret );
                 return unexpected( Error{ ErrorKind::Unsupported, "the cache driver needs a storage kit (GF_Server_CacheStore) that is not loaded", settings._cache._driver } );
             }
-            expected<unique_ptr<ICacheStore>> cache = pDriver->createCacheStore( settings._cache._driver, settings._cache._connection, settings._cache._secret );
+            expected<unique_ptr<ICacheStore>> cache = pDriver->createCacheStore( settings._cache._driver, settings._cache._connection, settings._cache._secret, settings._cacheLinkDelay );
             StringUtil::wipeSecret( settings._cache._secret );
             if ( cache.has_value() == false )
                 return unexpected( cache.error() );
@@ -519,23 +533,22 @@ namespace sw
     {
         Parts&                                      parts       = *_parts;
         const vector<const OnlineServerKitFactory*> listFactory = OnlineServerKitFactory::getEntries().getItems(); // 사본 — 키트를 만드는 동안 표가 바뀌어도 색인이 어긋나지 않는다
-        vector<const OnlineServerKitEntry*>         listEntryByFactory( listFactory.size(), nullptr );
-        if ( parts._config._listKit.empty() )
+        vector<OnlineServerKitEntry>                listEntryByFactory( listFactory.size() );                      // 이름이 빈 칸은 설정에 없는 키트
+        if ( parts._config._mapKit.empty() )
         {
             // 띄울 키트는 운영자가 고른다. 빌드에 포함된 키트를 모두 띄우면 데이터가 필요한 키트(경제의 카탈로그)가 기동을 막고, 띄울 생각이 없던 포트가 열린다.
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config lists no kits (_listKit)" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the online service config lists no kits (_mapKit)" } );
         }
-        for ( const OnlineServerKitEntry& entry : parts._config._listKit )
+        for ( const auto& [name, settings] : parts._config._mapKit )
         {
             bool bFound = false;
             for ( size_t factoryIndex = 0; factoryIndex < listFactory.size(); ++factoryIndex )
             {
-                if ( string_view( listFactory[factoryIndex]->_pName ) != entry._name )
+                if ( string_view( listFactory[factoryIndex]->_pName ) != name )
                     continue;
-                if ( listEntryByFactory[factoryIndex] != nullptr )
-                    return unexpected( Error{ ErrorKind::AlreadyExists, "the online kit is listed twice", entry._name } );
-                listEntryByFactory[factoryIndex] = &entry;
-                bFound                           = true;
+                listEntryByFactory[factoryIndex]._name     = name;
+                listEntryByFactory[factoryIndex]._settings = settings;
+                bFound                                     = true;
                 break;
             }
             if ( bFound == false )
@@ -547,7 +560,7 @@ namespace sw
                         known.append( ", " );
                     known.append( pFactory->_pName );
                 }
-                Error error{ ErrorKind::NotFound, "the online kit is not in this build", entry._name };
+                Error error{ ErrorKind::NotFound, "the online kit is not in this build", name };
                 error.appendDetail( " (registered: " ).appendDetail( known.size() == 0 ? string_view( "none" ) : known.view() ).appendDetail( ")" );
                 return unexpected( error );
             }
@@ -556,8 +569,8 @@ namespace sw
         vector<unique_ptr<OnlineServerKitSubsystem>> listNode;
         for ( size_t factoryIndex = 0; factoryIndex < listFactory.size(); ++factoryIndex )
         {
-            const OnlineServerKitEntry* pEntry = listEntryByFactory[factoryIndex];
-            if ( pEntry == nullptr )
+            const OnlineServerKitEntry* pEntry = &listEntryByFactory[factoryIndex];
+            if ( pEntry->_name.empty() )
                 continue;
             unique_ptr<IOnlineServerKit> kit = listFactory[factoryIndex]->_pCreate();
             if ( kit == nullptr )
@@ -577,7 +590,7 @@ namespace sw
             {
                 if ( OnlineServerRuntimeInternal::isKitListed( parts._config, pRequired ) == false )
                 {
-                    Error error{ ErrorKind::NotFound, "the online kit needs a kit the online service config does not list (_listKit)", pEntry->_name };
+                    Error error{ ErrorKind::NotFound, "the online kit needs a kit the online service config does not list (_mapKit)", pEntry->_name };
                     error.appendDetail( " needs " ).appendDetail( pRequired );
                     return unexpected( error );
                 }
@@ -589,7 +602,7 @@ namespace sw
                 const bool bMissing = parts._config._topology == OnlineServerTopology::MultiServer && OnlineServerRuntimeInternal::isKitListed( parts._config, pShared ) == false;
                 if ( bMissing )
                 {
-                    Error error{ ErrorKind::NotFound, "the multi-server topology needs a kit the online service config does not list (_topology, _listKit)", pEntry->_name };
+                    Error error{ ErrorKind::NotFound, "the multi-server topology needs a kit the online service config does not list (_topology, _mapKit)", pEntry->_name };
                     error.appendDetail( " needs " ).appendDetail( pShared );
                     return unexpected( error );
                 }

@@ -8,7 +8,7 @@
 
 #include "Engine/Reflection/ReflectionEnumNames.h"
 
-#include "Programs/ReflectionParser/Emit/EmitTemplateStore.h"
+#include "Programs/ReflectionParser/Emit/EmitTemplateLibrary.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/Run/ParserSession.h"
@@ -385,8 +385,8 @@ namespace sw
         if ( ReflectBuiltinsLoaderInternal::readRows( builtinsAbsPath, listRow ) == false )
             return false;
 
-        // 골격은 시작할 때 모두 읽었다(`EmitTemplateStore::loadDirectory` 가 하나라도 없으면 멈춘다).
-        const EmitTemplateStore& tpls = _emitTemplateStore;
+        // 골격은 시작할 때 모두 읽었다(`EmitTemplateLibrary::loadDirectory` 가 하나라도 없으면 멈춘다).
+        const EmitTemplateLibrary& tpls = _emitTemplateStore;
 
         string out       = tpls.render( EmitTemplate::BuiltinFileHeader, {
                                                                        {templatekey::kSourcePath,             builtinsAbsPath.str()},

@@ -19,11 +19,11 @@
 
 SW_DECLARE_STRUCTURED_BUFFER( LensFlareSprite, g_LensFlareSprites, SW_SLOT_PASS_SRV );
 
-static const uint  kLensFlareShapeGlow   = 0u;                       // LensFlareShape::Glow
-static const uint  kLensFlareShapeDisc   = 1u;                       // LensFlareShape::Disc
-static const uint  kLensFlareShapeRing   = 2u;                       // LensFlareShape::Ring
-static const uint  kLensFlareShapeImage  = 4u;                       // LensFlareShape::Image
-static const float kLensFlareDepthBias   = SW_LENS_FLARE_DEPTH_BIAS; // LensFlareSpriteBuffer::kDepthBias 와 같다
+static const uint  kLensFlareShapeGlow   = SW_LENS_FLARE_SHAPE_GLOW;  // LensFlareShape::Glow
+static const uint  kLensFlareShapeDisc   = SW_LENS_FLARE_SHAPE_DISC;  // LensFlareShape::Disc
+static const uint  kLensFlareShapeRing   = SW_LENS_FLARE_SHAPE_RING;  // LensFlareShape::Ring
+static const uint  kLensFlareShapeImage  = SW_LENS_FLARE_SHAPE_IMAGE; // LensFlareShape::Image
+static const float kLensFlareDepthBias   = SW_LENS_FLARE_DEPTH_BIAS;  // LensFlareSpriteBuffer::kDepthBias 와 같다
 static const uint  kLensFlareSampleCount = 9u;
 
 struct PSInput

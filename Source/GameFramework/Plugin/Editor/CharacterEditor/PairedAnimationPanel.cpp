@@ -2,6 +2,7 @@
 
 #include "GameFramework/Plugin/Editor/CharacterEditor/PairedAnimationPanel.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
@@ -9,7 +10,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -117,7 +118,7 @@ namespace sw::editor
         const float2 viewSize = computeViewportFillSize();
         drawPreviewViewport( viewSize, _gizmo.hasMouse() );
         _gizmo.draw( *this );
-        EditorSelfTestMarks::record( "pairedanim.previewScene" );
+        EditorAutomationMarks::record( "pairedanim.previewScene" );
         EditorWidgets::drawPanelStatus( _editError.empty() ? _status.c_str() : _editError.c_str() );
     }
 
@@ -182,7 +183,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Check" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Check" ) } ) )
             _status = _model.isValid() ? "The paired animation follows every rule" : "The paired animation breaks a rule - see the log";
-        EditorSelfTestMarks::record( "pairedanim.check" );
+        EditorAutomationMarks::record( "pairedanim.check" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "ReadTheEditedContentWithTheRuntime" ) );
     }
 
@@ -195,7 +196,7 @@ namespace sw::editor
             reportEdit( _model.setDuration( duration, EditInteraction::Continuous ) );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             _model.endContinuousEdit();
-        EditorSelfTestMarks::record( "pairedanim.duration" );
+        EditorAutomationMarks::record( "pairedanim.duration" );
 
         // 공유 시간축의 문지르기는 뷰포트 위 공통 재생 막대가 맡는다(readPreviewTimeline · seekPreviewTimeline).
         // 앞으로 지났으면 울린 알림을 보인다(뒤로 가면 지운다 — 세션은 되감지 않는다).
@@ -257,7 +258,7 @@ namespace sw::editor
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdPluginField", "EnterExitBlendS" ) );
             EditorChrome::setNextItemWidthColumns( 27.0f );
             if ( EditorWidgets::dragFloat2( SW_WIDGET_ID( "##Enterexitblends" ), arrBlend, 0.01f, 0.0f, 5.0f, "%.3f" ) )
-                reportEdit( _model.setRoleBlend( roleIndex, arrBlend[0], arrBlend[1], EditInteraction::Continuous ) );
+                reportEdit( _model.setRoleBlend( roleIndex, Duration::fromSeconds( arrBlend[0] ), Duration::fromSeconds( arrBlend[1] ), EditInteraction::Continuous ) );
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 _model.endContinuousEdit();
 
@@ -279,7 +280,7 @@ namespace sw::editor
                     reportEdit( _model.setRoleOffset( roleIndex, offset, Radians::fromDegrees( yawDegrees ), EditInteraction::Continuous ) );
                 if ( bOffsetDone || bYawDone )
                     _model.endContinuousEdit();
-                EditorSelfTestMarks::recordFormat( "pairedanim.role.%#.offset", role._name.c_str() );
+                EditorAutomationMarks::recordFormat( "pairedanim.role.%#.offset", role._name.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdPluginTip", "AnchorRelativeRootPositionAndYawAt" ) );
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
@@ -311,7 +312,7 @@ namespace sw::editor
                 reportEdit( _model.setNotifyTime( notifyIndex, time, EditInteraction::Continuous ) );
             if ( ImGui::IsItemDeactivatedAfterEdit() )
                 _model.endContinuousEdit();
-            EditorSelfTestMarks::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
+            EditorAutomationMarks::recordFormat( "pairedanim.notify.%#.time", notify._name.c_str() );
             ImGui::SameLine();
             EditorChrome::setNextItemWidthColumns( 19.0f );
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##Role", notify._role.c_str() ) )
@@ -341,7 +342,7 @@ namespace sw::editor
                 reportEdit( _model.addNotify( hashed_string( _newNotifyName.c_str() ), content._listRole[0]._name, _model.getScrubTime() ) );
             }
         }
-        EditorSelfTestMarks::record( "pairedanim.addNotify" );
+        EditorAutomationMarks::record( "pairedanim.addNotify" );
     }
 
     void PairedAnimationPanel::reportEdit( const expected<void>& result )

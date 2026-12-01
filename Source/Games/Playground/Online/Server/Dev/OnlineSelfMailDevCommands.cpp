@@ -84,7 +84,7 @@ namespace sw
             static void submitMail( ServiceStore& store, PlaygroundOnlineFlow& flow, const string& currency, AccountID accountID, int64 amount, UnixMilliseconds now )
             {
                 ServiceMailMessage message;
-                message._listAttachment.push_back( ServiceMailAttachment{ currency, amount } );
+                message._listAttachment.push_back( ServiceMailAttachment{ LedgerAssetID::parseOrEmpty( currency ), amount } );
                 message._titleKey = "mail.reward";
                 StringBuilder<constant::buffer::kMax256> idempotencyKeyBuilder;
                 idempotencyKeyBuilder.appendFormat( "playground.selfmail.%#.%#", accountID, now.count() );

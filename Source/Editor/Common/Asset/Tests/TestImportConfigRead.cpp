@@ -147,7 +147,7 @@ SW_TEST_CASE( ImportConfigReadTest, ModelRuleReadsNamedArrayAndNestedProperties 
     SW_EXPECT_EQUAL( 24u, rule._fracture._pieceCount );
     SW_EXPECT_EQUAL( size_t{ 2 }, rule._fracture._listLevelCount.size() );
     SW_EXPECT_EQUAL( 3u, rule._fracture._arrSliceCount[1] );
-    SW_EXPECT_NEAR( 0.25f, rule._fracture._interiorColor._y, 1e-6 );
+    SW_EXPECT_NEAR( 0.25f, rule._fracture._interiorColor._g, 1e-6 );
     SW_EXPECT_NEAR( 3.0f, rule._fracture._impactPoint._z, 1e-6 );
     SW_EXPECT_NEAR( 0.15f, rule._fracture._sliceJitter, 1e-6 ); // 적지 않은 칸은 초기값이다
     SW_REQUIRE_EQUAL( size_t{ 2 }, rule._listLOD.size() );

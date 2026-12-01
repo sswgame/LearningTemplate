@@ -13,8 +13,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
@@ -23,7 +23,6 @@
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 #include "Engine/Reflection/EnumInfo.h"
-#include "Engine/Reflection/PropertyEditorMetadata.h"
 
 #include <imgui.h>
 
@@ -115,30 +114,12 @@ namespace sw::editor
                 if ( pEnumInfo == nullptr || pEnumInfo->_listEnumerator.empty() )
                     return drawInt32Widget( model, info );
 
-                bool        bChanged{ false };
-                const utf8* pName    = GlobalVariablesViewModel::findEnumName( info._enumType, currentVal );
-                const utf8* pPreview = ( pName != nullptr ) ? pName : "<Unknown>";
-                if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##val", pPreview ) )
-                {
-                    for ( const EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator ) // 선언 순서, `Count` 표식 제외
-                    {
-                        const EnumeratorEditorMetadata& display = pEnumInfo->findEnumeratorEditorMetadata( enumerator._name );
-                        if ( display._bHidden != SW_FALSE )
-                            continue;
-                        const int32 val32     = static_cast<int32>( enumerator._value );
-                        const utf8* name      = display._displayName.empty() ? enumerator._name.toString().data() : LocalizedText::findEnum( pEnumInfo, enumerator._value );
-                        const bool  bSelected = ( val32 == currentVal );
-                        if ( EditorWidgets::drawSelectable( { name, bSelected } ) )
-                        {
-                            model.beginEdit( info._name );
-                            info.setValue<int32>( val32 );
-                            bChanged = true;
-                        }
-                        if ( bSelected )
-                            ImGui::SetItemDefaultFocus();
-                    }
-                }
-                return bChanged;
+                int64 value = currentVal;
+                if ( EditorWidgets::comboEnum( SW_WIDGET_ID( "##val" ), pEnumInfo, value ) == false )
+                    return false;
+                model.beginEdit( info._name );
+                info.setValue<int32>( static_cast<int32>( value ) );
+                return true;
             }
 
             /** @brief 값 위젯 테이블의 행입니다. 값을 바꿨으면 true 를 반환합니다. */
@@ -464,7 +445,7 @@ namespace sw::editor
             _model.recordEdited();
             markSessionDirty();
         }
-        EditorSelfTestMarks::recordFormat( "globalVariables.value.%#", info._name.c_str() ); // 시나리오가 그 변수의 값을 바꾼다
+        EditorAutomationMarks::recordFormat( "globalVariables.value.%#", info._name.c_str() ); // 시나리오가 그 변수의 값을 바꾼다
 
         // Reset 컬럼 — 기본값과 다른 줄에만 단추를 둔다(언리얼 디테일의 "기본값으로" 화살표). 모든 줄의 단추는 바뀐 줄을 찾기 어렵게 했다(uiaudit 10).
         ImGui::TableNextColumn();
@@ -478,7 +459,7 @@ namespace sw::editor
                 _model.recordEdited();
                 markSessionDirty();
             }
-            EditorSelfTestMarks::recordFormat( "globalVariables.reset.%#", info._name.c_str() );
+            EditorAutomationMarks::recordFormat( "globalVariables.reset.%#", info._name.c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetVariable" ) );
         }
     }

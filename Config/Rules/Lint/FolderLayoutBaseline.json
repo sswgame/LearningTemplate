@@ -30,7 +30,7 @@
     "Source/Editor/Common/GUI/Panel/Model/EditorWatchState.h": {"main-type": 1},
     "Source/Engine/Animation/Graph/AnimationGraphParams.h": {"main-type": 1},
     "Source/Engine/Animation/Rig/RigNodeParams.h": {"main-type": 1},
-    "Source/Engine/Automation/Scenario/AutomationRunnerParams.h": {"main-type": 1},
+    "Source/EngineDev/Automation/AutomationRunnerParams.h": {"main-type": 1},
     "Source/Engine/Automation/Scenario/AutomationStepParams.h": {"main-type": 1},
     "Source/Engine/Automation/Watch/AutomationWatchComponent.h": {"main-type": 1},
     "Source/Engine/Character/CharacterDataCache.h": {"main-type": 1},

@@ -6,6 +6,7 @@
  *          땅을 나누는 다른 키트의 디렉터(RTS 등)는 같은 오브젝트에서 이 디렉터 뒤에 붙는다 — 판을 여는 설정은 이 디렉터의 씬 데이터 하나다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -66,7 +67,7 @@ namespace sw
         PROPERTY( Category = "World", DisplayName = "Land Size", Tooltip = "Cells on one side of the square shared land (1 cell = 1 m); required", Min = 1 )
         int32 _landSize;
         PROPERTY( Category = "World", DisplayName = "Seconds Per Day", Tooltip = "Real seconds in one day of the shared clock (one city month) at normal speed; required", Min = 1, Units = s )
-        float32 _secondsPerDay;
+        Duration _dayLengthSeconds;
         PROPERTY( Category = "World", DisplayName = "Start Hour", Tooltip = "Hour of the shared clock when a fresh game opens", Min = 0, Max = 23.99 )
         float32 _startHour;
         PROPERTY( Required, Category = "Layout", DisplayName = "Landmark Building", Tooltip = "City catalog id of the building laid out on the first tick" )

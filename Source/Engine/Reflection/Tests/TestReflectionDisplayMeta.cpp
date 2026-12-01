@@ -44,7 +44,7 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, UnitsConvertWithinADimension )
  */
 SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
 {
-    const sw::TypeInfo* pType = sw::DisplayMetaActor::StaticType();
+    const sw::TypeInfo* pType = sw::DisplayMetaSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pSlot = pType->findPropertyInHierarchy( "_arrSlot" );
     SW_REQUIRE_NOT_NULL( pSlot );
@@ -53,30 +53,30 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
     SW_REQUIRE_NOT_NULL( pSlot->_containerWrapper->asSequence() );
     SW_EXPECT_TRUE( pSlot->_containerWrapper->asSequence()->isFixedSize() );
 
-    sw::DisplayMetaActor source;
+    sw::DisplayMetaSubject source;
     source._arrSlot[0]  = 7;
     source._arrSlot[1]  = 8;
     source._arrSlot[2]  = 9;
     source._arrPoint[1] = sw::float3( 1.0f, 2.0f, 3.0f );
     source._after       = 42;
-    const auto isSame   = []( const sw::DisplayMetaActor& actor )
+    const auto isSame   = []( const sw::DisplayMetaSubject& subject )
     {
-        return actor._arrSlot[0] == 7 && actor._arrSlot[1] == 8 && actor._arrSlot[2] == 9 && actor._arrPoint[1]._z == 3.0f && actor._after == 42;
+        return subject._arrSlot[0] == 7 && subject._arrSlot[1] == 8 && subject._arrSlot[2] == 9 && subject._arrPoint[1]._z == 3.0f && subject._after == 42;
     };
 
-    const sw::string     xml = sw::XMLSerializer::serialize( &source, *pType );
-    sw::DisplayMetaActor fromXML;
+    const sw::string       xml = sw::XMLSerializer::serialize( &source, *pType );
+    sw::DisplayMetaSubject fromXML;
     SW_EXPECT_TRUE_MSG( sw::XMLSerializer::deserialize( &fromXML, *pType, xml ).isRead(), xml.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromXML ), xml.c_str() );
 
-    const sw::string     json = sw::JSONSerializer::serialize( &source, *pType ).value();
-    sw::DisplayMetaActor fromJSON;
+    const sw::string       json = sw::JSONSerializer::serialize( &source, *pType ).value();
+    sw::DisplayMetaSubject fromJSON;
     SW_EXPECT_TRUE_MSG( sw::JSONSerializer::deserialize( &fromJSON, *pType, json ).isRead(), json.c_str() );
     SW_EXPECT_TRUE_MSG( isSame( fromJSON ), json.c_str() );
 
     sw::vector<uint8> bytes;
     SW_EXPECT_TRUE( sw::BinarySerializer::serialize( &source, *pType, bytes ) );
-    sw::DisplayMetaActor fromBinary;
+    sw::DisplayMetaSubject fromBinary;
     SW_EXPECT_TRUE( sw::BinarySerializer::deserialize( &fromBinary, *pType, bytes.data(), bytes.size() ).isRead() );
     SW_EXPECT_TRUE( isSame( fromBinary ) );
 }
@@ -86,7 +86,7 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
  */
 SW_TEST_CASE( ReflectionDisplayMetaTest, AnnotationsReachPropertyMetadata )
 {
-    const sw::TypeInfo* pType = sw::DisplayMetaActor::StaticType();
+    const sw::TypeInfo* pType = sw::DisplayMetaSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     const sw::PropertyInfo* pHeight   = pType->findPropertyInHierarchy( "_height" );
     const sw::PropertyInfo* pEmissive = pType->findPropertyInHierarchy( "_emissive" );

@@ -19,6 +19,8 @@ namespace sw
     {
         struct SRPGBattlefieldInternal
         {
+            static constexpr int32 kUnitStateBytes = 87; ///< 유닛 하나의 저장 크기이다(아래 칸 설명의 합)
+
             /** @brief 동쪽(+x)을 보는 패턴 셀을 @p direction 쪽으로 돌립니다. */
             static int2 rotateOffset( const int2& offset, const int2& direction )
             {
@@ -168,7 +170,7 @@ namespace sw
                 if ( unit._bAlive == SW_FALSE )
                     continue;
                 const int32 speed = unit.computeStat( SRPGPilotStat::Reaction ) + unit._pDef->_mobility;
-                _turnOrder.addActor( static_cast<int32>( index ), static_cast<float32>( MathUtil::max( 1, speed ) ) );
+                _turnOrder.addCombatant( static_cast<int32>( index ), static_cast<float32>( MathUtil::max( 1, speed ) ) );
             }
             activateNextUnit();
             return;
@@ -275,7 +277,7 @@ namespace sw
         if ( isBattleDecided() )
             return; // 페이즈 진행과 같은 규칙 — 승부가 난 뒤로는 차례 · 턴이 넘어가지 않는다
         _activeUnit = constant::invalid_index::kInt32;
-        while ( _turnOrder.getActorCount() > 0 )
+        while ( _turnOrder.getCombatantCount() > 0 )
         {
             const int32 unitIndex = _turnOrder.next().value(); // 행위자가 있는 동안만 돈다
             SRPGUnit*   pUnit     = findUnit( unitIndex );
@@ -283,7 +285,7 @@ namespace sw
                 _turn = _turnOrder.getRound();
             if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             {
-                _turnOrder.removeActor( unitIndex );
+                _turnOrder.removeCombatant( unitIndex );
                 continue;
             }
             resetUnitTurn( *pUnit );
@@ -334,10 +336,10 @@ namespace sw
     {
         const SRPGTerrainDef* pTerrain = findTerrainAt( cell );
         if ( pTerrain == nullptr || unit._pDef == nullptr )
-            return -1;
+            return kSRPGBlockedCost;
         const int32 cost = pTerrain->_arrMoveCost[static_cast<size_t>( unit._pDef->_moveType )];
         if ( cost < 0 || computeAptitude( unit, cell ) <= 0 )
-            return -1;
+            return kSRPGBlockedCost;
         return cost;
     }
 
@@ -357,8 +359,8 @@ namespace sw
         const SRPGUnit* pUnit = findUnit( unitIndex );
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
         {
-            outReach.compute( _topology._width, _topology._height, int2{ -1, -1 }, 0, []( const int2&, const int2& )
-            { return -1; }, []( const int2& )
+            outReach.compute( _topology._width, _topology._height, int2{ constant::invalid_index::kInt32, constant::invalid_index::kInt32 }, 0, []( const int2&, const int2& )
+            { return kSRPGBlockedCost; }, []( const int2& )
             { return false; } );
             return;
         }
@@ -371,10 +373,10 @@ namespace sw
         {
             const optional<int32> occupant = findUnitAt( toCell );
             if ( occupant.has_value() && isHostileTeam( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
-                return -1; // 적이 선 셀은 막는다
+                return kSRPGBlockedCost; // 적이 선 셀은 막는다
             const bool bZocStop = bZoc && fromCell != start && isInEnemyZone( unit, fromCell );
             if ( bZocStop )
-                return -1; // 적과 이웃한 셀에 들어오면 거기서 멈춘다
+                return kSRPGBlockedCost; // 적과 이웃한 셀에 들어오면 거기서 멈춘다
             return computeTerrainCost( unit, toCell );
         },
             [&]( const int2& cell )
@@ -529,7 +531,7 @@ namespace sw
             return false;
         pUnit->_bAlive = SW_FALSE;
         if ( _settings._turnMode == SRPGTurnMode::Individual )
-            _turnOrder.removeActor( unitIndex );
+            _turnOrder.removeCombatant( unitIndex );
         pushEvent( SRPGEvent{ unitIndex, attackerIndex, 0, SRPGEvent::Kind::Destroyed, pUnit->_team } );
         return true;
     }
@@ -571,7 +573,7 @@ namespace sw
             { return _pCatalog->findTerrain( terrainID ); } );
         }
         // 유닛마다 이름 둘(8) + 탄 수(4) + 레벨 둘(40) + 셀(8) + HP, EN, 기력, 회피, 명단(20) + 팀, 비트 여섯(7)
-        io.list( _listUnit, 87, [&]( SRPGUnit& unit )
+        io.list( _listUnit, SRPGBattlefieldInternal::kUnitStateBytes, [&]( SRPGUnit& unit )
         {
             hashed_string unitID    = unit._pDef != nullptr ? unit._pDef->_id : hashed_string{};
             hashed_string pilotID   = unit._pPilot != nullptr ? unit._pPilot->_id : hashed_string{};
@@ -609,7 +611,7 @@ namespace sw
             io.flag( unit._bActed );
             io.flag( unit._bCommander );
             io.flag( unit._bSupportUsed );
-            io.check( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && -1 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
+            io.check( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && constant::invalid_index::kInt32 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
         io.value( _turnOrder );
         io.value( _random );

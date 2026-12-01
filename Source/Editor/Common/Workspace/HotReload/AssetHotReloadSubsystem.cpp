@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Foundation/StdHeaders.h"
@@ -33,8 +34,8 @@
 #include "Engine/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Content/ContentHash.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/ComponentAssetPathUtil.h"
@@ -48,7 +49,7 @@
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 
 namespace sw::editor
 {
@@ -66,7 +67,7 @@ namespace sw::editor
             /** @brief 표지 사건 뒤에 사본이 일으킨 임포트가 끝나기를 기다리는 시한입니다. 텍스처 압축은 큰 이미지 하나에 수십 초 걸릴 수 있다. */
             static constexpr Duration kFenceImportTimeout = Duration::fromSeconds( 120 );
 
-            /** @brief 맡김 칸(`IModuleStateStore`)에 둘 바뀐 파일 목록의 키와 형식 판입니다. */
+            /** @brief 맡김 칸(`IModuleStateTable`)에 둘 바뀐 파일 목록의 키와 형식 판입니다. */
             static constexpr string_view kPendingStoreKey = "editor.assetHotReload.pending";
             static constexpr FormatDesc  kPendingFormat{ "EDHR" };
 
@@ -332,7 +333,7 @@ namespace sw::editor
             _scratchContentWatch = fileWatch.watch( scratchFolder, ScanDepth::Recursive, {}, treeWatchDelegate );
         }
         // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
-        IModuleStateStore* const pStore = editor::findSubsystem<IModuleStateStore>();
+        IModuleStateTable* const pStore = editor::findSubsystem<IModuleStateTable>();
         if ( pStore != nullptr )
         {
             vector<string> listPendingPath;
@@ -343,7 +344,7 @@ namespace sw::editor
         return _assetWatch.isActive();
     }
 
-    void AssetHotReloadSubsystem::storePendingPaths( IModuleStateStore& store, const vector<string>& listPath )
+    void AssetHotReloadSubsystem::storePendingPaths( IModuleStateTable& store, const vector<string>& listPath )
     {
         if ( listPath.empty() )
             return;
@@ -353,7 +354,7 @@ namespace sw::editor
         store.store( AssetHotReloadSubsystemInternal::kPendingStoreKey, vector<uint8>( archive.getData(), archive.getData() + archive.getSize() ) );
     }
 
-    void AssetHotReloadSubsystem::takePendingPaths( IModuleStateStore& store, vector<string>& outListPath )
+    void AssetHotReloadSubsystem::takePendingPaths( IModuleStateTable& store, vector<string>& outListPath )
     {
         outListPath.clear();
         vector<uint8> bytes;
@@ -377,7 +378,7 @@ namespace sw::editor
             VectorUtil::addUnique( listPendingPath, request._relativePath );
         for ( const string& deferredPath : _listDeferredFile )
             VectorUtil::addUnique( listPendingPath, deferredPath );
-        IModuleStateStore* const pStore = listPendingPath.empty() ? nullptr : editor::findSubsystem<IModuleStateStore>(); // 종료 경로라 이미 없을 수 있다
+        IModuleStateTable* const pStore = listPendingPath.empty() ? nullptr : editor::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
             storePendingPaths( *pStore, listPendingPath );
 
@@ -503,7 +504,7 @@ namespace sw::editor
                 _pIdentityJob->request( std::move( input ) );
         }
         for ( const AssetIdentityRecord& record : listRecord )
-            AssetRegistry::record( record._guid, record._assetID );
+            AssetIndex::record( record._guid, record._assetID );
     }
 
     bool AssetHotReloadSubsystem::takeChangedPaths( vector<string>& outListPath )
@@ -772,8 +773,8 @@ namespace sw::editor
             listItem.push_back( EditorAssetImportItem{ request._relativePath, request._pfnImport } );
         }
         const size_t sourceCount = listItem.size();
-        // 경로 상태 · 작업 시스템은 여기(에디터 스레드)서 찾아 워커에 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
-        if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>() ) == false )
+        // 경로 상태 · 작업 시스템 · 명령줄은 여기(에디터 스레드)서 찾아 워커에 넘긴다 — 워커는 에디터 서비스 범위를 읽지 않는다.
+        if ( _pImportJob->request( std::move( listItem ), editor::getSubsystem<AssetPaths>(), editor::findSubsystem<TaskSubsystem>(), editor::getSubsystem<CommandLine>() ) == false )
         {
             SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.AssetImportJobStill", "Asset import job is still running - %# source(s) wait for the next frame", sourceCount );
             return;

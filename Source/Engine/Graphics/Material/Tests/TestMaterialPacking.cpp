@@ -464,6 +464,27 @@ SW_TEST_CASE( MaterialPackingTest, PackColorDecodesSRGB )
 }
 
 /**
+ * @brief [MaterialPackingTest] 선형 색은 sRGB Color 칸에도 풀지 않고 1 넘는 값 그대로 묶는다. Color 가 아닌 칸은 거절한다
+ */
+SW_TEST_CASE( MaterialPackingTest, PackLinearColorSkipsSRGBDecode )
+{
+    using Util                 = MaterialPackingTestUtil;
+    const float32 arrLinear[4] = { 0.5f, 2.5f, 0.0f, 0.75f };
+
+    MaterialProperty srgb = Util::makeProperty( MaterialPropertyKind::Color, "1 1 1 1" );
+    vector<uint8>    buffer;
+    SW_REQUIRE_TRUE( MaterialPacking::packLinearColorIntoBuffer( srgb, arrLinear, buffer ) );
+    SW_EXPECT_NEAR( 0.5f, Util::readFloat( buffer, 0 ), 1e-6f );
+    SW_EXPECT_NEAR( 2.5f, Util::readFloat( buffer, 4 ), 1e-6f );
+    SW_EXPECT_NEAR( 0.75f, Util::readFloat( buffer, 12 ), 1e-6f );
+
+    MaterialProperty floatProp = Util::makeProperty( MaterialPropertyKind::Float4, "0 0 0 0" );
+    vector<uint8>    floatBuffer;
+    SW_EXPECT_LOG( "Material.LinearColorNotColor" );
+    SW_EXPECT_FALSE( MaterialPacking::packLinearColorIntoBuffer( floatProp, arrLinear, floatBuffer ) );
+}
+
+/**
  * @brief [MaterialPackingTest] 셰이더가 Float3 로 받는 색은 세 칸만 쓴다 — 뒤 칸을 알파로 덮지 않는다
  */
 SW_TEST_CASE( MaterialPackingTest, PackColorIntoFloat3LeavesNextWord )

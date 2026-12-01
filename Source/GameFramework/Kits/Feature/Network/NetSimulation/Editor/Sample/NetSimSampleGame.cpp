@@ -42,8 +42,8 @@ namespace sw
             using StateMessage = NetMessageBodyDesc<1, NetMessageDirection::ToClient, NetChannelKind::Unreliable, NetSimSampleStateBody>;
             using MessageTable = NetMessageTable<NetMessageRange::kGame, InputMessage, StateMessage>;
 
-            /** @brief 아바타 외곽선 색입니다. 엔티티 id 로 고른다. */
-            static float3 pickColor( uint32 entityID )
+            /** @brief 아바타 외곽선 색입니다. 복제 객체 id 로 고른다. */
+            static float3 pickColor( uint32 netObjectID )
             {
                 static const float3 kArrColor[kPaletteCount] = {
                     float3{ 1.0f, 0.35f, 0.25f},
@@ -51,13 +51,13 @@ namespace sw
                     float3{0.45f,  0.9f,  0.4f},
                     float3{ 1.0f, 0.85f,  0.2f},
                 };
-                return kArrColor[( entityID + kPaletteCount - 1 ) % kPaletteCount];
+                return kArrColor[( netObjectID + kPaletteCount - 1 ) % kPaletteCount];
             }
 
-            static string makeAvatarName( uint32 entityID )
+            static string makeAvatarName( uint32 netObjectID )
             {
                 StringBuilder<constant::buffer::kMax64> name;
-                name.appendFormat( "%#%#", NetSimSampleGame::kAvatarNamePrefix, entityID );
+                name.appendFormat( "%#%#", NetSimSampleGame::kAvatarNamePrefix, netObjectID );
                 return string( name.view() );
             }
 
@@ -72,9 +72,9 @@ namespace sw
             static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( static_cast<int32>( MathUtil::round( value ) ), -kAxisMax, kAxisMax ); }
 
             /** @brief 아바타 오브젝트를 만들거나 찾아 위치를 놓습니다. */
-            static void placeAvatar( GameObjectManager& manager, uint32 entityID, float32 x, float32 z )
+            static void placeAvatar( GameObjectManager& manager, uint32 netObjectID, float32 x, float32 z )
             {
-                const hashed_string name( makeAvatarName( entityID ) );
+                const hashed_string name( makeAvatarName( netObjectID ) );
                 GameObject*         pObject = manager.findGameObjectByName( name );
                 if ( pObject == nullptr )
                 {
@@ -82,20 +82,20 @@ namespace sw
                     MeshComponent* pMesh = pObject != nullptr ? pObject->addComponent<MeshComponent>() : nullptr;
                     if ( pMesh == nullptr )
                     {
-                        SW_LOG_ERROR_ID( "NetSimSampleGame.AvatarCouldNotGet", "Avatar %# could not get a mesh", entityID );
+                        SW_LOG_ERROR_ID( "NetSimSampleGame.AvatarCouldNotGet", "Avatar %# could not get a mesh", netObjectID );
                         return;
                     }
                     pMesh->setMeshID( "Cube" );
-                    pMesh->setHighlight( InstanceHighlightStyle::Outline, pickColor( entityID ) );
+                    pMesh->setHighlight( InstanceHighlightStyle::Outline, pickColor( netObjectID ) );
                 }
                 SceneComponent* pScene = pObject->getPrimarySceneComponent();
                 if ( pScene != nullptr )
                     pScene->setLocalPosition( float3{ x, 0.0f, z } );
             }
 
-            static void removeAvatar( GameObjectManager& manager, uint32 entityID )
+            static void removeAvatar( GameObjectManager& manager, uint32 netObjectID )
             {
-                GameObject* pObject = manager.findGameObjectByName( hashed_string( makeAvatarName( entityID ) ) );
+                GameObject* pObject = manager.findGameObjectByName( hashed_string( makeAvatarName( netObjectID ) ) );
                 if ( pObject != nullptr )
                     manager.destroyGameObject( pObject );
             }
@@ -164,7 +164,7 @@ namespace sw
                     const float2       move     = pPending != nullptr ? pPending->_move : float2{ 0.0f, 0.0f }; // 입력이 한 번도 오지 않은 연결은 서 있다
                     avatar._x                   = MathUtil::clamp( avatar._x + move._x * _settings._avatarSpeed * deltaTime, -limit, limit );
                     avatar._z                   = MathUtil::clamp( avatar._z + move._y * _settings._avatarSpeed * deltaTime, -limit, limit );
-                    NetSimSampleGameInternal::placeAvatar( world.getObjectManager(), avatar._entityID, avatar._x, avatar._z );
+                    NetSimSampleGameInternal::placeAvatar( world.getObjectManager(), avatar._netObjectID, avatar._x, avatar._z );
                 }
             }
 
@@ -177,9 +177,9 @@ namespace sw
                 for ( const Avatar& avatar : _listAvatar )
                 {
                     NetSimSampleAvatarState state;
-                    state._entityID = avatar._entityID;
-                    state._x        = avatar._x;
-                    state._z        = avatar._z;
+                    state._netObjectID = avatar._netObjectID;
+                    state._x           = avatar._x;
+                    state._z           = avatar._z;
                     body._listAvatar.push_back( state );
                 }
                 if ( _stateWriter.writeMessage<NetSimSampleGameInternal::MessageTable, NetSimSampleGameInternal::StateMessage>( body ) )
@@ -212,7 +212,7 @@ namespace sw
             struct Avatar
             {
                 int32   _connectionID{ constant::invalid_index::kInt32 };
-                uint32  _entityID{ 0 };
+                uint32  _netObjectID{ 0 };
                 float32 _x{ 0.0f };
                 float32 _z{ 0.0f };
             };
@@ -260,7 +260,7 @@ namespace sw
                         ++avatarIndex;
                         continue;
                     }
-                    NetSimSampleGameInternal::removeAvatar( world.getObjectManager(), _listAvatar[avatarIndex]._entityID );
+                    NetSimSampleGameInternal::removeAvatar( world.getObjectManager(), _listAvatar[avatarIndex]._netObjectID );
                     _listAvatar.erase( _listAvatar.begin() + static_cast<std::ptrdiff_t>( avatarIndex ) );
                 }
                 for ( const int32 connectionID : listConnection )
@@ -271,7 +271,7 @@ namespace sw
                         continue;
                     Avatar avatar;
                     avatar._connectionID = connectionID;
-                    avatar._entityID     = static_cast<uint32>( connectionID ) + 1u;
+                    avatar._netObjectID  = static_cast<uint32>( connectionID ) + 1u;
                     const int32 slot     = connectionID % NetSimSampleGame::kSlotCount;
                     avatar._x            = ( static_cast<float32>( slot ) - 0.5f * static_cast<float32>( NetSimSampleGame::kSlotCount - 1 ) ) * NetSimSampleGameInternal::kSlotSpacing;
                     _listAvatar.push_back( avatar );
@@ -326,9 +326,9 @@ namespace sw
                 for ( const NetSimSampleAvatarState& state : body._listAvatar )
                 {
                     Target target;
-                    target._entityID = state._entityID;
-                    target._x        = state._x;
-                    target._z        = state._z;
+                    target._netObjectID = state._netObjectID;
+                    target._x           = state._x;
+                    target._z           = state._z;
                     listParsed.push_back( target );
                 }
                 // 비신뢰 채널이라 순서가 뒤바뀔 수 있다 — 더 낡은 틱의 목록은 버린다.
@@ -370,7 +370,7 @@ namespace sw
 
             struct Target
             {
-                uint32  _entityID{ 0 };
+                uint32  _netObjectID{ 0 };
                 float32 _x{ 0.0f };
                 float32 _z{ 0.0f };
             };
@@ -378,7 +378,7 @@ namespace sw
             /** @brief 지금 그리는 위치입니다. 받은 위치로 틱마다 다가간다. */
             struct Shown
             {
-                uint32  _entityID{ 0 };
+                uint32  _netObjectID{ 0 };
                 float32 _x{ 0.0f };
                 float32 _z{ 0.0f };
             };
@@ -404,21 +404,21 @@ namespace sw
                 GameObjectManager& manager = world.getObjectManager();
                 for ( const Target& target : _listTarget )
                 {
-                    Shown* pShown = findShown( target._entityID );
+                    Shown* pShown = findShown( target._netObjectID );
                     if ( pShown == nullptr )
                     {
-                        _listShown.push_back( Shown{ target._entityID, target._x, target._z } ); // 처음 보이면 그 위치에 선다
+                        _listShown.push_back( Shown{ target._netObjectID, target._x, target._z } ); // 처음 보이면 그 위치에 선다
                         pShown = &_listShown.back();
                     }
                     pShown->_x = approach( pShown->_x, target._x );
                     pShown->_z = approach( pShown->_z, target._z );
-                    NetSimSampleGameInternal::placeAvatar( manager, pShown->_entityID, pShown->_x, pShown->_z );
+                    NetSimSampleGameInternal::placeAvatar( manager, pShown->_netObjectID, pShown->_x, pShown->_z );
                 }
                 for ( size_t shownIndex = 0; shownIndex < _listShown.size(); )
                 {
-                    const uint32 shownID = _listShown[shownIndex]._entityID;
+                    const uint32 shownID = _listShown[shownIndex]._netObjectID;
                     const bool   bKept   = VectorUtil::containsIf( _listTarget, [shownID]( const Target& target )
-                        { return target._entityID == shownID; } );
+                        { return target._netObjectID == shownID; } );
                     if ( bKept )
                     {
                         ++shownIndex;
@@ -429,9 +429,9 @@ namespace sw
                 }
             }
 
-            Shown* findShown( uint32 entityID )
+            Shown* findShown( uint32 netObjectID )
             {
-                return VectorUtil::findBy<&Shown::_entityID>( _listShown, entityID );
+                return VectorUtil::findBy<&Shown::_netObjectID>( _listShown, netObjectID );
             }
 
             static float32 approach( float32 current, float32 target )
@@ -499,9 +499,9 @@ namespace sw
         return inputMap.getVector2D( action );
     }
 
-    GameObject* NetSimSampleGame::findAvatar( NetSimWorld& world, uint32 entityID )
+    GameObject* NetSimSampleGame::findAvatar( NetSimWorld& world, uint32 netObjectID )
     {
-        return world.getObjectManager().findGameObjectByName( hashed_string( NetSimSampleGameInternal::makeAvatarName( entityID ) ) );
+        return world.getObjectManager().findGameObjectByName( hashed_string( NetSimSampleGameInternal::makeAvatarName( netObjectID ) ) );
     }
 } // namespace sw
 

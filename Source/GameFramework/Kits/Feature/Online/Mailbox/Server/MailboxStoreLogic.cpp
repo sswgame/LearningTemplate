@@ -122,12 +122,12 @@ namespace sw
                     LedgerTransferRequest request;
                     if ( LedgerJournalKey::makeFromToken( "mail.campaign", claimKey, request._journalKey ) == false )
                         return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
-                    request._reason    = "mail.campaign";
-                    request._memo      = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
-                    request._pPolicy   = input._pPolicy;
-                    request._time      = input._now;
-                    request._actorID   = input._accountID;
-                    request._actorKind = LedgerActorKind::Player;
+                    request._reason         = "mail.campaign";
+                    request._memo           = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
+                    request._pPolicy        = input._pPolicy;
+                    request._time           = input._now;
+                    request._instigatorID   = input._accountID;
+                    request._instigatorKind = LedgerInstigatorKind::Player;
                     if ( ServiceMail::addAttachmentLegs( campaign._listAttachment, LedgerHolder::makeMint(), LedgerHolder::makeAccount( input._accountID ), request ) == false )
                         return toResult( LedgerResult::Invalid );
                     ServiceTransaction   transaction;
@@ -193,10 +193,10 @@ namespace sw
                 LedgerTransferRequest request;
                 if ( LedgerJournalKey::makeFromToken( "mail.expire", escrow._escrowToken, request._journalKey ) == false )
                     return false;
-                request._reason    = outbReturned ? "mail.return" : "mail.expire";
-                request._time      = now;
-                request._actorKind = LedgerActorKind::System;
-                request._pPolicy   = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
+                request._reason         = outbReturned ? "mail.return" : "mail.expire";
+                request._time           = now;
+                request._instigatorKind = LedgerInstigatorKind::System;
+                request._pPolicy        = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
                     return false;
                 LedgerTransferResult serviceResult;
@@ -242,9 +242,9 @@ namespace sw
                 LedgerTransferRequest request;
                 if ( LedgerJournalKey::makeFromToken( "mail.expire", escrow._escrowToken, request._journalKey ) == false )
                     return false;
-                request._reason    = "mail.expire";
-                request._time      = now;
-                request._actorKind = LedgerActorKind::System;
+                request._reason         = "mail.expire";
+                request._time           = now;
+                request._instigatorKind = LedgerInstigatorKind::System;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, LedgerHolder::makeSink(), request ) == false )
                     return false;
                 LedgerTransferResult serviceResult;
@@ -359,12 +359,12 @@ namespace sw
                 const LedgerHolder funding = mail._message._fundingHolder._kind == LedgerHolderKind::Mint ? LedgerHolder::makeMint() : escrow;
                 if ( LedgerJournalKey::makeFromToken( "mail.claim", escrow._escrowToken, request._journalKey ) == false )
                     return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
-                request._reason    = "mail.claim";
-                request._memo      = mail._message._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
-                request._pPolicy   = input._pPolicy;
-                request._time      = input._now;
-                request._actorID   = input._accountID;
-                request._actorKind = LedgerActorKind::Player;
+                request._reason         = "mail.claim";
+                request._memo           = mail._message._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
+                request._pPolicy        = input._pPolicy;
+                request._time           = input._now;
+                request._instigatorID   = input._accountID;
+                request._instigatorKind = LedgerInstigatorKind::Player;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, funding, LedgerHolder::makeAccount( input._accountID ), request ) == false )
                     return MailboxStoreLogicInternal::toResult( LedgerResult::Invalid );
                 const LedgerResult staged = Ledger::stageTransfer( attempt, request, transaction, serviceResult );

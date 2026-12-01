@@ -18,7 +18,7 @@ namespace sw
         {
             static constexpr int32 kPageSize = 256;
 
-            static LedgerAssetAudit& getOrCreate( map<string, LedgerAssetAudit>& inoutMapAsset, const string& assetID )
+            static LedgerAssetAudit& getOrCreate( map<LedgerAssetID, LedgerAssetAudit>& inoutMapAsset, const LedgerAssetID& assetID )
             {
                 LedgerAssetAudit& audit = inoutMapAsset[assetID];
                 audit._assetID          = assetID;
@@ -42,7 +42,7 @@ namespace sw
         return true;
     }
 
-    const LedgerAssetAudit* LedgerAuditReport::findAsset( string_view assetID ) const
+    const LedgerAssetAudit* LedgerAuditReport::findAsset( const LedgerAssetID& assetID ) const
     {
         return VectorUtil::findBy<&LedgerAssetAudit::_assetID>( _listAsset, assetID );
     }
@@ -50,11 +50,11 @@ namespace sw
     ServiceStoreResult LedgerAuditReport::computeReport( IServiceStoreConnection& connection, LedgerAuditReport& outReport )
     {
         outReport = LedgerAuditReport{};
-        map<string, LedgerAssetAudit> mapAsset;
+        map<LedgerAssetID, LedgerAssetAudit> mapAsset;
 
         // 공급 = 이월(보존 쓸기가 지운 분개의 합) + 남은 분개
-        map<string, LedgerSupplyStats> mapSupply;
-        const ServiceStoreResult       carried = Ledger::addCarriedSupply( connection, mapSupply, outReport._unreadableRecordCount );
+        map<LedgerAssetID, LedgerSupplyStats> mapSupply;
+        const ServiceStoreResult              carried = Ledger::addCarriedSupply( connection, mapSupply, outReport._unreadableRecordCount );
         if ( carried != ServiceStoreResult::Ok )
             return carried;
 
@@ -98,9 +98,10 @@ namespace sw
                 return listed;
             for ( const ServiceRecord& record : listRecord )
             {
-                const size_t slash  = record._key.rfind( '/' );
-                int64        amount = 0;
-                if ( slash == string::npos || Ledger::decodeBalanceRecord( record, amount ) == false )
+                const size_t                  slash   = record._key.rfind( '/' );
+                const optional<LedgerAssetID> assetID = slash == string::npos ? nullopt : LedgerAssetID::tryParse( string_view( record._key ).substr( slash + 1 ) );
+                int64                         amount  = 0;
+                if ( assetID.has_value() == false || Ledger::decodeBalanceRecord( record, amount ) == false )
                 {
                     ++outReport._unreadableRecordCount;
                     continue;
@@ -113,7 +114,7 @@ namespace sw
                     else
                         ++outReport._negativeEscrowCount;
                 }
-                LedgerAuditInternal::getOrCreate( mapAsset, record._key.substr( slash + 1 ) )._held += amount;
+                LedgerAuditInternal::getOrCreate( mapAsset, *assetID )._held += amount;
             }
             if ( static_cast<int32>( listRecord.size() ) < LedgerAuditInternal::kPageSize )
                 break;

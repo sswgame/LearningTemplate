@@ -3,6 +3,7 @@
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -765,7 +766,7 @@ namespace sw
         {
             SequenceCameraSignal signal;
             signal._item         = *pCut;
-            signal._blendSeconds = asset._cameraBlendInSeconds.toSecondsFloat32();
+            signal._blendSeconds = asset._cameraBlendInSeconds;
             signal._kind         = SequenceCameraSignalKind::CinematicBegin;
             outListSignal.push_back( signal );
         }
@@ -773,7 +774,7 @@ namespace sw
         {
             SequenceCameraSignal signal;
             signal._item         = *pPreviousCut;
-            signal._blendSeconds = asset._cameraBlendOutSeconds.toSecondsFloat32();
+            signal._blendSeconds = asset._cameraBlendOutSeconds;
             signal._kind         = SequenceCameraSignalKind::CinematicEnd;
             outListSignal.push_back( signal );
         }

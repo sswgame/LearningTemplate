@@ -48,7 +48,7 @@ namespace sw
          * @brief 한 걸음을 반영한 속도(m/s)를 돌려줍니다. 고르기는 지수 감쇠(`_smoothingSeconds` 가 0 이면 그 걸음의 속도 그대로)다.
          * @details 걸음 시간이 0 이하면 이전 속도 그대로다(멈춘 프레임이 속도를 0 으로 만들지 않게).
          */
-        [[nodiscard]] static float32 smoothSpeed( float32 previousSpeed, float32 stepDistance, float32 deltaTime, float32 smoothingSeconds );
+        [[nodiscard]] static float32 smoothSpeed( float32 previousSpeed, float32 stepDistance, float32 deltaTime, Duration smoothingSeconds );
         /** @brief 요(라디안)를 목표 쪽으로 최대 @p maxStep 만큼 돌린 값입니다. 짧은 쪽(±π)으로 돈다. */
         [[nodiscard]] static float32 turnTowards( float32 yaw, float32 targetYaw, float32 maxStep );
 

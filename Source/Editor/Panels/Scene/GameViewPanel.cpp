@@ -16,8 +16,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorDebugHUDControls.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
@@ -132,7 +132,7 @@ namespace sw::editor
             ImGui::Dummy( ImVec2{ MathUtil::max( imageSize.x, 1.0f ), MathUtil::max( imageSize.y, 1.0f ) } );
         if ( bCanDrawGameImage )
             drawDevOverlay( float2{ imagePos.x, imagePos.y }, float2{ imageSize.x, imageSize.y } );
-        EditorSelfTestMarks::record( "gameView.canvas" );
+        EditorAutomationMarks::record( "gameView.canvas" );
 
         // 게임 카메라가 없으면(꺼짐 · 지움) 그릴 눈이 없다 — 지난 이미지 위에 안내를 띄운다(유니티 "No cameras rendering").
         _model.refreshNoCameraHint();
@@ -170,7 +170,7 @@ namespace sw::editor
                         _model.setAspect( aspect );
                 }
             }
-            EditorSelfTestMarks::record( "gameView.aspect" );
+            EditorAutomationMarks::record( "gameView.aspect" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "GameViewAspect" ) );
 
             // 유니티 게임 뷰의 Maximize On Play 에 해당 — 값은 환경설정(Editor/Play)이고 바꾸면 바로 저장한다.
@@ -178,7 +178,7 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Max" ) ) );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "Max" ), &playPreferences._bMaximizeOnPlay } ) && EditorPreferencesStore::saveOpened() == false )
                 SW_LOG_WARNING_ID( "GameViewPanel.EditorPreferencesCouldNot", "Editor preferences could not be saved" );
-            EditorSelfTestMarks::record( "gameView.maximizeOnPlay" );
+            EditorAutomationMarks::record( "gameView.maximizeOnPlay" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "MaximizeOnPlay" ) );
 
             ImGui::SameLine();
@@ -191,12 +191,12 @@ namespace sw::editor
             if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##gameViewDebugDraw", bDebugDrawShown, SW_EDITOR_ICON( "Bug" ),
                                               "Debug draw in the game view - lines, spheres and text from DebugDrawQueueSubsystem (authority ghosts too). Sent to net play children" } ) )
                 GameViewModel::setDebugDrawShown( bDebugDrawShown == false );
-            EditorSelfTestMarks::record( "gameView.debugDraw" );
+            EditorAutomationMarks::record( "gameView.debugDraw" );
 
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ) } ) )
                 EditorViewSurface::captureScreenshot( EditorViewKind::Game );
-            EditorSelfTestMarks::record( "gameView.screenshot" );
+            EditorAutomationMarks::record( "gameView.screenshot" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) );
         }
     }

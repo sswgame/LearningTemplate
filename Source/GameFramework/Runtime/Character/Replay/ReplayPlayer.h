@@ -9,12 +9,15 @@
  *          - 검증: 틱마다 세계가 그 틱 안의 해시 자리(기록과 같은 지점, `IIntentRewindWorld::stepReplayTick`)에서 잰 해시를 그 틱의 `StateHash` 덩이와 견준다
  *            (키로 되돌린 직후의 틱도 견주어 복원이 같은 상태인지 본다). 다르면 `Replay.Diverged` 를 남기고 그 틱을 돈 자리에서 멈춘다.
  *            갈라진 뒤의 그림은 기록과 다른 게임이라 보여 줄 까닭이 없다.
+ *          - 복원: `Restore` 덩이가 있는 틱은 돌기 전에 그 틱에 찍은 키로 돌아간다(로컬 킬캠 복귀, `ReplayRecorder::captureRestorePoint`). 기록한 게임이 돌아간 자리와 같은 상태에서 잇는다.
  *          게임 스레드 하나에서 씁니다. 파일과 세계는 재생기보다 오래 살아야 합니다.
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 
@@ -40,7 +43,8 @@ namespace sw
          */
         [[nodiscard]] bool open( const ReplayFile& file, IIntentRewindWorld* pWorld, uint32 maxSeekTicksPerFrame );
         /** @brief 렌더 프레임 하나에 돌 기록 틱 수입니다. 0 이면 멈춥니다. */
-        void setTicksPerFrame( uint32 ticksPerFrame ) { _ticksPerFrame = ticksPerFrame; }
+        void   setTicksPerFrame( uint32 ticksPerFrame ) { _ticksPerFrame = ticksPerFrame; }
+        uint32 getTicksPerFrame() const { return _ticksPerFrame; }
         /**
          * @brief 틱 @p targetTick 으로 가는 탐색을 시작합니다(파일 끝을 넘으면 끝 틱으로). 목표 이하의 가장 가까운 키로 되돌려야 하면 되돌립니다.
          * @return 뒤로 가는데 목표 이하의 키가 없거나 되돌리지 못하면 오류를 남기고 false 이며 세계는 그대로입니다.
@@ -56,9 +60,35 @@ namespace sw
          * @details 해시가 달랐으면 세계는 그 틱을 돈 뒤(`getDivergedTick() + 1`)에 서 있다.
          */
         uint32 getDivergedTick() const { return _divergedTick; }
+        /** @brief 기록을 시작한 틱(dt 가 있는 첫 틱)입니다. */
+        uint32 getFirstTick() const { return _firstTick; }
         /** @brief 기록이 끝나는 틱(dt 가 있는 마지막 틱 + 1)입니다. 세계가 이 틱에 서면 끝입니다. */
         uint32 getEndTick() const { return _endTick; }
+        /** @brief 세계가 서 있는 틱(다음에 돌 틱)입니다. 열기 전이면 0 입니다. */
+        uint32 getTick() const;
         bool   isFinished() const;
+        /**
+         * @brief 틱 @p tick 이 시작하는 기록 시간(그 앞 틱들의 기록 dt 합)입니다. `findTickAtTime` 의 짝이라 이 값을 넣으면 같은 틱이 나옵니다.
+         * @details 첫 틱 이하는 0, 끝 틱 이상은 기록 길이입니다. 재생 막대의 시각 글과 1 초 되감기가 쓴다.
+         */
+        Duration findTimeAtTick( uint32 tick ) const;
+        /**
+         * @brief 기록 끝에서 기록 시간 @p length 만큼 앞의 틱입니다. 로컬 킬캠이 같은 기록의 마지막 N 초를 다시 틀 때 탐색 목표로 쓴다.
+         * @details 길이가 기록보다 길면 첫 틱, 0 이하면 끝 틱입니다. 틱 경계에 걸치면 그 시간을 덮는 틱(`findTickAtTime`)이라 구간이 @p length 보다 조금 길 수 있다.
+         */
+        uint32 findTickBeforeEnd( Duration length ) const;
+        /**
+         * @brief 기록을 시작한 뒤 기록 시간 @p elapsed(틱마다의 기록 dt 합)에 돌고 있던 틱입니다. 0 이하면 첫 틱, 기록 길이를 넘으면 끝 틱입니다.
+         * @details `replay.seek <초>` 가 초를 틱으로 바꾼다. 기록 dt 가 틱마다 달라 고정 dt 로 나누면 다른 틱에 선다.
+         */
+        uint32 findTickAtTime( Duration elapsed ) const;
+
+        /**
+         * @brief 두 기록의 상태 해시(`StateHash` 덩이)를 틱마다 견주어 처음 다른 틱을 찾습니다. 두 기록이 함께 덮는 틱 구간만 보고, 그 안에서 한쪽에만 해시가 있는 틱도 다른 틱입니다.
+         * @details 같은 틱의 해시가 여럿이면(기록 중 되감기) 재생과 같이 처음 것을 본다. `replay.diff` 가 쓴다.
+         * @return 다른 틱이 없거나 함께 덮는 구간이 없으면 빈 값입니다. 해시 덩이가 8 바이트가 아니면 오류입니다.
+         */
+        [[nodiscard]] static expected<optional<uint32>> findFirstHashMismatch( const ReplayFile& left, const ReplayFile& right );
 
     private:
         /** @brief 지금 틱을 기록 dt 로 돌고 그 틱의 해시를 견줍니다. 갈라졌으면(기록 앞 틱이면 돌지 않고) false 입니다. */
@@ -80,10 +110,11 @@ namespace sw
 
         const ReplayFile*   _pFile;
         IIntentRewindWorld* _pWorld;
-        vector<KeyEntry>    _listKey;   ///< 틱 오름차순
-        vector<HashEntry>   _listHash;  ///< 틱 오름차순
-        vector<float32>     _listDelta; ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
-        uint32              _firstTick; ///< dt 가 있는 첫 틱(기록을 시작한 틱)
+        vector<KeyEntry>    _listKey;     ///< 틱 오름차순
+        vector<KeyEntry>    _listRestore; ///< 복원 표시의 틱과 돌아갈 키 덩이(틱 오름차순)
+        vector<HashEntry>   _listHash;    ///< 틱 오름차순
+        vector<float32>     _listDelta;   ///< 틱 `_firstTick + 자리` 의 기록 dt(빈틈 없음)
+        uint32              _firstTick;   ///< dt 가 있는 첫 틱(기록을 시작한 틱)
         uint32              _endTick;
         uint32              _ticksPerFrame;
         uint32              _maxSeekTicksPerFrame;

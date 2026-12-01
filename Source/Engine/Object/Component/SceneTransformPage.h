@@ -34,7 +34,7 @@ namespace sw
     // 페이지는 캐시 라인(64 바이트)에 맞춘다. 값 배열을 라인 단위로 읽는다.
     struct alignas( 64 ) SceneTransformPage
     {
-        using Owner = SceneComponent; ///< `ComponentDataStore` 페이지 계약
+        using Owner = SceneComponent; ///< `ComponentDataPool` 페이지 계약
 
         static constexpr uint32 kSlotShift = 8;
         static constexpr uint32 kSlotCount = 1u << kSlotShift;
@@ -78,7 +78,7 @@ namespace sw
         uint8           _arrMoveInterest[kSlotCount];     ///< 움직임을 듣는 구독자 비트(`SceneMoveConsumer`). 게임 스레드가 플러시 밖에서만 쓴다
         uint8           _arrMoveQueued[kSlotCount];       ///< 줄에 선 구독자 비트. 그 칸을 합성하는 스레드와, 플러시 밖의 게임 스레드만 쓴다
 
-        /** @brief 받은 칸을 기본값(항등 로컬, 항등 월드, 소유자 알림 켬)으로 채웁니다(`ComponentDataStore` 페이지 계약). */
+        /** @brief 받은 칸을 기본값(항등 로컬, 항등 월드, 소유자 알림 켬)으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, SceneComponent* pOwner );
         /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. 틱 대기 표시도 내린다 — 파괴는 틱 밖이라 대기 목록에 남은 번호가 없다. */
         void releaseSlot( uint32 pageIndex );

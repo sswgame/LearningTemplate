@@ -66,7 +66,7 @@ namespace sw
 
         bool operator!=( const InputSlot& other ) const noexcept
         {
-            return !( *this == other );
+            return ( *this == other ) == false;
         }
 
         bool operator<( const InputSlot& other ) const noexcept

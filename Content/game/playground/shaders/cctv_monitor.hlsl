@@ -8,10 +8,6 @@
  */
 #include "lighting.hlsli"
 
-// 보기 모드 Roughness · Metallic 이 보이는 값 — 화면은 PBR 칸이 없는 거친 유전체로 본다(sprite_2d 와 같은 선택).
-static const float kSurfaceRoughness = 1.0f;
-static const float kSurfaceMetallic  = 0.0f;
-
 // cctvmonitor.material 의 프로퍼티와 이름 · 순서 · 타입이 1:1 이다(어긋나면 머티리얼 로드가 오류로 멈춘다).
 SW_MATERIAL_BEGIN
 {
@@ -42,8 +38,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     MaterialSurface surface;
     surface._albedo    = float4( context._color.rgb * context._material._color.rgb * screenTexture.rgb * scanline, 1.0f );
     surface._normal    = context._normal;
-    surface._roughness = kSurfaceRoughness;
-    surface._metallic  = kSurfaceMetallic;
+    surface._roughness = kRoughDielectricRoughness;
+    surface._metallic  = kRoughDielectricMetallic;
     return surface;
 }
 

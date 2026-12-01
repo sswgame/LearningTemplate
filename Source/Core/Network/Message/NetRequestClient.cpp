@@ -134,12 +134,14 @@ namespace sw
         pending._deadline          = _pClock->now() + options._timeout;
         NetRequestStatus failure   = NetRequestStatus::Ok;
         uint64           requestID = 0;
+        Pending          failed; // 보내지 못한 요청만 여기로 옮긴다. `pending` 은 표나 이곳 중 한 곳으로만 옮기고 다시 읽지 않는다
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ _mutex };
             if ( _pEndpoint == nullptr || static_cast<int32>( _mapPending.size() ) >= _maxPendingRequests )
             {
                 failure = NetRequestStatus::Overloaded;
+                failed  = std::move( pending );
             }
             else
             {
@@ -163,7 +165,7 @@ namespace sw
                 const StreamSendResult result = _pEndpoint->sendFrame( handle, StreamFrameKind::Request, _writer.getBytes().data(), _writer.getByteCount() );
                 if ( result == StreamSendResult::Closed || result == StreamSendResult::QueueFull )
                 {
-                    pending = std::move( _mapPending[requestID] );
+                    failed = std::move( _mapPending[requestID] );
                     _mapPending.erase( requestID );
                     failure = NetRequestStatus::ConnectionLost;
                 }
@@ -171,7 +173,7 @@ namespace sw
         }
         if ( failure != NetRequestStatus::Ok )
         {
-            finish( requestID, std::move( pending ), failure, nullptr, 0 );
+            finish( requestID, std::move( failed ), failure, nullptr, 0 );
             return 0;
         }
         return requestID;

@@ -168,3 +168,23 @@ SW_TEST_CASE( RenderStateTest, OpaqueDrawBandClassification )
     SW_EXPECT_TRUE( blended.classifyOpaqueDrawBand() == OpaqueDrawBand::ReadsTarget );
     SW_EXPECT_TRUE( blended.computeHash() != Util::makeOverride( []( FixedRenderState& ) {} ).computeHash() );
 }
+
+/** @brief [RenderStateTest] 해시는 칸마다 접는다. 기울기 바이어스 -0 과 +0, 남는 비트만 다른 상태는 같은 해시이고 값이 다르면 갈린다 */
+SW_TEST_CASE( RenderStateTest, HashIgnoresSignedZeroAndReservedBits )
+{
+    RenderState positive;
+    positive._slopeScaledDepthBias             = 0.0f;
+    RenderState negative                       = positive;
+    negative._slopeScaledDepthBias             = -0.0f;
+    negative._reservedFlags                    = 0xF;
+    negative._arrBlendTarget[0]._reservedFlags = 0x7F;
+    SW_EXPECT_EQUAL( positive.computeHash(), negative.computeHash() );
+    negative._slopeScaledDepthBias = 1.0f;
+    SW_EXPECT_TRUE( positive.computeHash() != negative.computeHash() );
+
+    const RenderStateOverride positiveOverride = Util::makeOverride( []( FixedRenderState& state )
+    { state._slopeScaledDepthBias = 0.0f; } );
+    const RenderStateOverride negativeOverride = Util::makeOverride( []( FixedRenderState& state )
+    { state._slopeScaledDepthBias = -0.0f; } );
+    SW_EXPECT_EQUAL( positiveOverride.computeHash(), negativeOverride.computeHash() );
+}

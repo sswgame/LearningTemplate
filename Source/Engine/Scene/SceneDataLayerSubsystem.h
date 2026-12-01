@@ -3,13 +3,13 @@
  * @brief 씬의 데이터 레이어를 켜고 끄는 씬 서브시스템입니다(언리얼 Data Layers 의 런타임 상태 · `UDataLayerManager` 자리). 계절 · 이벤트 · 야간 변형을 씬 복사 없이 만듭니다.
  *
  * [모델]
- * 켜진 레이어는 이름 집합이다. 엔티티는 붙은 레이어가 모두 켜졌을 때 오른다. 언리얼은 기본이 "하나라도"(Or)이고 And 를 고를 수 있다(기억에 의존). 여기는 And 만 둔다 —
+ * 켜진 레이어는 이름 집합이다. 씬 오브젝트는 붙은 레이어가 모두 켜졌을 때 오른다. 언리얼은 기본이 "하나라도"(Or)이고 And 를 고를 수 있다(기억에 의존). 여기는 And 만 둔다 —
  * 인스턴스 멤버가 앵커의 레이어를 더해 가지므로("겨울 앵커 안의 야간 등") 합집합이 곧 조건이 된다. "겨울이나 가을" 은 그 뜻의 레이어를 따로 선언한다.
  * 이름 집합이라 에셋 조건의 문맥 태그(`AssetTags` 의 `layer` 축)로 그대로 넣는다 — 켜고 끌 때마다 넣고, 에셋은 `<_when _if="layer.Winter">` 로 값을 바꾼다.
  * 태그는 씬마다의 몫이다(`AssetTags::addAxisValues` 의 구독을 이 서비스가 든다) — 씬이 여럿이면(로드 중인 다음 씬 · 에디터 세계와 플레이 세계) 합집합이고, 내린 씬은 제 몫만 거둔다.
  *
  * [올리는 방식 — 스트리밍 셀과 같다]
- * 레이어 집합이 같은 엔티티를 한 묶음(`Group`)으로 들고 있다가 묶음째 짓고 내린다(`Scene::instantiateLayerNodes` · `Scene::unloadCell`). 켜고 끄기는 다음 `DestroyPost` 에 처리한다 —
+ * 레이어 집합이 같은 씬 오브젝트를 한 묶음(`Group`)으로 들고 있다가 묶음째 짓고 내린다(`Scene::instantiateLayerNodes` · `Scene::unloadCell`). 켜고 끄기는 다음 `DestroyPost` 에 처리한다 —
  * 틱 도중 부를 수 있고, 만든 오브젝트는 다음 프레임 병합에서 틱에 든다. 스트리밍하는 씬의 셀은 쿠커가 좌표 + 레이어 집합으로 나누고(`SceneDocument::StreamingCell`) `SceneStreamingSubsystem` 이 이 집합을 물어 올린다.
  *
  * [참조]
@@ -21,7 +21,7 @@
  * 켜진 레이어와 묶음마다의 상태를 씬 몫에 싣는다(`writeSaveState` · `readSaveState` · `applySaveState`).
  *
  * [저장]
- * 짓지 않은 묶음의 엔티티는 문서 그대로 저장에 다시 쓴다(`Scene::serializeToDocument`, `_listNode` — 떠 둔 상태는 스냅숏이라 저작 파일에 쓰지 않는다). 그래서 레이어를 끈 채 열고 저장해도 그 엔티티를 잃지 않는다.
+ * 짓지 않은 묶음의 씬 오브젝트는 문서 그대로 저장에 다시 쓴다(`Scene::serializeToDocument`, `_listNode` — 떠 둔 상태는 스냅숏이라 저작 파일에 쓰지 않는다). 그래서 레이어를 끈 채 열고 저장해도 그 씬 오브젝트를 잃지 않는다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -55,7 +55,7 @@ namespace sw
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         const utf8*                              getSubsystemName() const override { return kSubsystemName; }
 
-        /** @brief 레이어 집합이 같은 엔티티 묶음입니다(값 형식은 `SceneDataLayerTypes.h` — 씬이 값으로 든다). */
+        /** @brief 레이어 집합이 같은 씬 오브젝트 묶음입니다(값 형식은 `SceneDataLayerTypes.h` — 씬이 값으로 든다). */
         using Group = SceneDataLayerGroup;
         /** @brief 플레이 종료 복원이 들고 있는 값입니다. */
         using State = SceneDataLayerState;
@@ -67,8 +67,8 @@ namespace sw
         SceneDataLayerSubsystem& operator=( const SceneDataLayerSubsystem& ) = delete;
 
         /**
-         * @brief 씬 @p scene 의 레이어와 레이어가 붙은 엔티티를 받고, 켜져 있는 묶음을 지금 짓습니다(`Scene::instantiate`).
-         * @param bActivateAll 선언한 레이어를 모두 켭니다(쿠커 — 모든 엔티티를 지어 봐야 한다).
+         * @brief 씬 @p scene 의 레이어와 레이어가 붙은 씬 오브젝트를 받고, 켜져 있는 묶음을 지금 짓습니다(`Scene::instantiate`).
+         * @param bActivateAll 선언한 레이어를 모두 켭니다(쿠커 — 모든 씬 오브젝트를 지어 봐야 한다).
          */
         void beginScene( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::SceneObjectNode>& listLayeredNode, bool bActivateAll );
 

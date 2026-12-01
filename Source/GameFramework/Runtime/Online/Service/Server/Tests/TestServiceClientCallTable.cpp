@@ -4,6 +4,9 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/TypeInfo.h"
+
 #include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "GameFramework/Runtime/Online/Service/Server/Tests/OnlineTestFixture.h"
@@ -300,9 +303,11 @@ SW_TEST_CASE( ServiceClientCallTableTest, UnwritableMessageEndsAsInvalidRequestI
     OnlineServiceClient client;
     CallTableClient     tableClient;
     tableClient._pClient = &client;
-    DoneRecorder  recorder;
-    LedgerBalance tooLong;
-    tooLong._assetID = string( LedgerConstant::kMaxAssetIDSize + 1, 'a' );
+    DoneRecorder        recorder;
+    LedgerBalance       tooLong;
+    const PropertyInfo* pText = LedgerAssetID::StaticType()->findProperty( hashed_string( "_text" ) ); // 규칙 밖 id 는 `tryParse` 로 만들 수 없어 리플렉션 칸으로 넣는다
+    SW_REQUIRE_TRUE( pText != nullptr );
+    pText->setValue( &tooLong._assetID, string( LedgerConstant::kMaxAssetIDSize + 1, 'a' ) );
     SW_EXPECT_LOG( "OnlineProtocol.MessageOutOfRange" ); // 범위 밖 값은 로그를 남기고 보내지 않는다
     const uint64 requestID = tableClient._callTable.sendMessage<OnlineMessageTypes<LedgerBalance>>( client, OnlineMethodRange::kGame + 1, tooLong, NetRequestOptions{},
                                                                                                     SW_DELEGATE_METHOD( OnlineResponseDelegate, &CallTableClient::onResponse, &tableClient ),

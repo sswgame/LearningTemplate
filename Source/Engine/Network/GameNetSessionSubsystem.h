@@ -11,7 +11,7 @@
  *            게임 인스턴스가 설 때는 소켓만 묶고, 전용 서버가 온라인 키트(인증기 · 점검 표)를 세운 뒤 `startListening` 으로 접속을 받는다.
  *          - 포트 샤딩(`ServerConfig::_gamePortShardCount` N): 샤드마다 소켓 · `NetEndpoint` · 네트워크 스레드가 하나씩 선다 — `_gamePort` 부터 N 개의 연이은 포트,
  *            리눅스에서 `_bGamePortReuse` 면 한 포트에 `SO_REUSEPORT` 소켓 N 개(커널이 4-튜플로 나눈다). 키트는 샤드를 모른다 — `getPeers()` 가 연결 ID 에
- *            샤드 번호를 접어 넣은 묶음(`NetEndpointShardSet`)이다. 어느 샤드 포트로 붙을지는 서버 배정(`ServerDescriptor::pickPort`)이 계정마다 정한다.
+ *            샤드 번호를 접어 넣은 묶음(`ShardedNetPeers`)이다. 어느 샤드 포트로 붙을지는 서버 배정(`ServerDescriptor::pickPort`)이 계정마다 정한다.
  *            샤드 여럿에 포트 0 은 받지 않는다(연이은 포트가 배정의 계약이다).
  *          - 서버(개발 덮어쓰기): 개발 도구가 건 기동 덮어쓰기(`setLaunchOverride` — `DevTools/Network/NetListenLaunch` 의 `-gv_netListenPort`)로 연다. 리슨 호스트(`App`)는
  *            이 길뿐이고, 전용 서버에서는 설정보다 우선한다. 배포에는 개발 도구가 없어 이 길도 없다 — 평문 리슨은 루프백 · 개발 빌드로만 남긴다(U4).
@@ -56,7 +56,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Connection/NetEndpointShardSet.h"
+#include "Core/Network/Connection/ShardedNetPeers.h"
 #include "Core/Network/Message/INetMessageHandler.h"
 #include "Core/Network/Message/NetMessageRouter.h"
 #include "Core/Network/Message/NetMessageTable.h"
@@ -167,7 +167,6 @@ namespace sw
     /** @brief 엔진 세션 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 메시지 표가 함께 쓴다. */
     struct GameNetSessionLimit
     {
-        static constexpr int32  kMaxDigestIDBytes = 512;  ///< `GameNetSessionMessage::kMaxDigestIDBytes`
         static constexpr uint32 kMaxDigestPerPoll = 4096; ///< 한 연결이 `poll` 한 번에 보내는 합성 줄 상한 — 접속하자마자 모두 보내므로 연결의 총 상한(`AssetDigestComparer::kMaxLinesPerPeer`)과 같다
     };
 
@@ -180,13 +179,18 @@ namespace sw
         uint64 _tick{ 0 };
     };
 
-    /** @brief 합성 해시 한 줄(클라이언트 → 서버) 본문입니다 — 에셋 id 와 합성 결과 해시(`Hash::compute( 글, TextCase::Exact )`). */
+    /**
+     * @brief 합성 해시 한 줄(클라이언트 → 서버) 본문입니다. 에셋 정체성(`AssetGUID` 의 두 반쪽)과 합성 결과 해시(`Hash::compute( 글, TextCase::Exact )`)를 싣는다.
+     * @details 경로 대신 GUID 를 실어 줄 크기가 경로 길이에 매이지 않는다. 받는 쪽은 자기 색인(`AssetIndex::resolve`)으로 경로를 찾고, 모르는 GUID 면 그 연결을 끊는다.
+     */
     REFLECT()
     struct GameAssetDigestBody
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = GameNetSessionLimit::kMaxDigestIDBytes )
-        string _assetID{};
+        PROPERTY()
+        uint64 _guidHigh{ 0 };
+        PROPERTY()
+        uint64 _guidLow{ 0 };
         PROPERTY()
         uint64 _hash{ 0 };
     };
@@ -207,11 +211,10 @@ namespace sw
         using ServerTick     = NetMessageBodyDesc<0x00, NetMessageDirection::ToClient, NetChannelKind::UnreliableSequenced, GameServerTickBody>; ///< 서버 → 모두. 방금 끝낸 서버 틱 번호
         using ShutdownNotice = NetMessageBodyDesc<0x01, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, GameShutdownNotice>;     ///< 서버 → 모두. 서버가 내려가기 시작한다 — 사유 + 기다려 주는 시간(초)
         /**
-         * @brief 클라이언트 → 서버(신뢰 순서). 로드 축 조건 · 덮어쓰기 층에 기댄 합성 한 줄씩 — 에셋 id(blob) + 합성 결과 해시(varuint, `Hash::compute( 글, TextCase::Exact )`). 접속하자마자 모두 보내고, 붙은 뒤 새로 읽거나 바뀐 합성을 그때마다 보낸다.
+         * @brief 클라이언트 → 서버(신뢰 순서). 로드 축 조건 · 덮어쓰기 층에 기댄 합성 한 줄씩 — 에셋 GUID(varuint 둘) + 합성 결과 해시(varuint,`Hash::compute( 글, TextCase::Exact )`). 접속하자마자 모두 보내고, 붙은 뒤 새로 읽거나 바뀐 합성을 그때마다 보낸다.
          * @details 서버가 같은 에셋을 다르게 합성했고 유예(`gv_netAssetDigestGraceSeconds`)가 지나도 다르면(품질 축이 시뮬레이션 값을 건드렸다 · 다른 모드 층) 그 연결을 끊는다. 일관성 검사이지 부정행위 방지가 아니다(클라이언트가 거짓을 보낼 수 있다).
          */
-        using AssetDigest                        = NetLimitedMessageDesc<NetMessageBodyDesc<0x02, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, GameAssetDigestBody>, GameNetSessionLimit::kMaxDigestPerPoll>;
-        static constexpr int32 kMaxDigestIDBytes = GameNetSessionLimit::kMaxDigestIDBytes; ///< `kAssetDigest` 의 에셋 id 길이 상한(넘는 id 는 보내지 않고 오류를 남긴다)
+        using AssetDigest = NetLimitedMessageDesc<NetMessageBodyDesc<0x02, NetMessageDirection::ToServer, NetChannelKind::ReliableOrdered, GameAssetDigestBody>, GameNetSessionLimit::kMaxDigestPerPoll>;
         /**
          * @brief `net.traffic` 부하 메시지입니다. 처리기가 없어 받는 쪽 라우터가 버린다.
          * @details 재전송 수치를 보려고 신뢰 메시지를 흘리는 용도다 — 키트가 없는 게임(Playground)의 세션은 연결 유지 패킷만 오가서 다시 보낼 것이 없다.
@@ -402,7 +405,8 @@ namespace sw
         void setLaunchOverride( const GameNetLaunchOverrideDelegate& launchOverride ) { _launchOverride = launchOverride; }
 
         /**
-         * @brief 전용 서버 루프가 틱 @p tick 을 끝낼 때 부릅니다. 세션이 그 번호를 들고(`tryGetServerTick`), 상태 해시 이력이 켜져 있으면 그 번호로 씬 해시를 남긴 뒤 클라이언트에 번호를 보냅니다.
+         * @brief 전용 서버 루프가 틱 @p tick 을 끝낼 때 부릅니다. 세션이 그 번호를 들고(`tryGetServerTick`), 로그의 틱 시계에 걸고, 상태 해시 이력이 켜져 있으면 그 번호로 씬 해시를 남긴 뒤 클라이언트에 번호를 보냅니다.
+         *        서버 틱 번호를 받는 입구는 이것 하나다.
          * @details 이력의 틱과 보내는 틱이 한 값에서 나와야 클라이언트가 같은 번호로 자기 해시를 남긴다(S7). 언리얼 `UNetDriver::TickFlush` 자리다.
          *          번호는 비신뢰 순서로 가고 옛 번호는 받는 쪽이 버린다. 세션을 열지 않은 서버도 이력은 남긴다.
          */
@@ -569,7 +573,7 @@ namespace sw
         MulticastDelegate<void()>         _onClientOpening;    ///< 클라이언트 세션을 여는 앞머리의 알림(`onClientOpening`)
         GameNetTransportDecoratorDelegate _transportDecorator; ///< `setTransportDecorator` 가 건 것(없으면 비었다)
         GameNetLaunchOverrideDelegate     _launchOverride;     ///< `setLaunchOverride` 가 건 것(없으면 비었다)
-        NetEndpointShardSet               _peers;              ///< `_listShard` 의 호스트를 키트에 하나로 보이는 묶음
+        ShardedNetPeers                   _peers;              ///< `_listShard` 의 호스트를 키트에 하나로 보이는 묶음
         NetMessageRouter                  _router;
         EngineMessageHandler              _engineMessageHandler; ///< 클라이언트가 `_router` 의 엔진 영역에 다는 처리기(등록보다 먼저 선언 — 나중에 풀린다)
         Subscription                      _routerSubscription;   ///< 클라이언트 — `_engineMessageHandler` 를 엔진 영역 처리기로 `_router` 에 단 등록

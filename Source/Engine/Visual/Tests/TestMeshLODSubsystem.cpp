@@ -365,3 +365,31 @@ SW_TEST_CASE( MeshLODSystemTest, SkinBudgetKeepsCoarsenedLevelWithinHysteresis )
     SW_EXPECT_EQUAL( 24u, MeshLODSubsystem::fitSkinDeformBudget( listRelaxed, 30 ) );
     Internal::expectLevels( listRelaxed, 0, 1, 1 );
 }
+
+/**
+ * @brief [MeshLODSystemTest] 배율이 같은 두 캐릭터 가운데 하나만 내려야 하면 프리미티브 번호가 작은 쪽이 내려가고, 후보 목록 순서를 바꿔도 같다
+ * @details 허용 0.16 의 쌍둥이(단계 1, 6 + 6)를 예산 9 에 넣는다. 0.16 × (0.2 / 0.16) 은 float32 로 0.2 보다 조금 작아 다시 고르기는 단계 1 이고, 단계 2 는 내린 쪽만 받는다.
+ *          변이: 배율이 같을 때 후보 순서로 가르면 목록을 뒤집은 쪽에서 번호 7 이 내려가 진다(후보 순서는 메시가 도착한 차례라 실행마다 다르다).
+ */
+SW_TEST_CASE( MeshLODSystemTest, SkinBudgetTieFollowsPrimitiveIndexNotListOrder )
+{
+    const shared_ptr<Mesh> mesh = TestMeshLODSystemInternal::makeCountedLODMesh();
+    SW_REQUIRE_NOT_NULL( mesh.get() );
+    constexpr float32 kAllowed = 0.16f;
+    const uint32      startLOD = MeshLODSubsystem::selectNextLOD( *mesh, kAllowed, 0 );
+    SW_REQUIRE_EQUAL( 1u, startLOD );
+    const MeshLODSubsystem::SkinBudgetCandidate lateSlot{ mesh.get(), kAllowed, 0, startLOD, 7 };
+    const MeshLODSubsystem::SkinBudgetCandidate earlySlot{ mesh.get(), kAllowed, 0, startLOD, 3 };
+
+    for ( const bool bEarlyFirst : { true, false } )
+    {
+        vector<MeshLODSubsystem::SkinBudgetCandidate> listCandidate;
+        listCandidate.push_back( bEarlyFirst ? earlySlot : lateSlot );
+        listCandidate.push_back( bEarlyFirst ? lateSlot : earlySlot );
+        SW_EXPECT_EQUAL( 9u, MeshLODSubsystem::fitSkinDeformBudget( listCandidate, 9 ) );
+        for ( const MeshLODSubsystem::SkinBudgetCandidate& candidate : listCandidate )
+        {
+            SW_EXPECT_EQUAL( candidate._primitiveIndex == 3u ? 2u : 1u, candidate._lodIndex );
+        }
+    }
+}

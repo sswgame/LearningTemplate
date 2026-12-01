@@ -177,16 +177,16 @@ SW_TEST_CASE( RawAnimationCodecBytesTest, WrappedLengthAndNonFiniteRateAreRefuse
     {
         XTestUtil::patch( good, offset, 0x3F800000u );
     }
-    SW_EXPECT_TRUE( codec.sample( good.data(), good.size(), 0.0f, pose ) );
+    SW_EXPECT_TRUE( codec.sample( good.data(), good.size(), 0.0f, pose, nullptr ) );
 
     // 2^31 × 2^31 × 40 = 2^64 × 10 → 그대로 곱하면 0 이라 머리만 있는 바이트가 맞아 보이고 표본 자리가 버퍼 밖이 된다.
     const vector<uint8> wrapped = XTestUtil::makeRawBytes( 0x80000000u, 30.0f, 0x80000000u, 0 );
-    SW_EXPECT_FALSE( codec.sample( wrapped.data(), wrapped.size(), 0.0f, pose ) );
+    SW_EXPECT_FALSE( codec.sample( wrapped.data(), wrapped.size(), 0.0f, pose, nullptr ) );
 
     const vector<uint8> mismatched = XTestUtil::makeRawBytes( 2, 30.0f, 1, 40 );
-    SW_EXPECT_FALSE( codec.sample( mismatched.data(), mismatched.size(), 0.0f, pose ) );
+    SW_EXPECT_FALSE( codec.sample( mismatched.data(), mismatched.size(), 0.0f, pose, nullptr ) );
 
     vector<uint8> nanRate = good;
     XTestUtil::patch( nanRate, sizeof( uint32 ), 0x7FC00000u );
-    SW_EXPECT_FALSE( codec.sample( nanRate.data(), nanRate.size(), 0.0f, pose ) );
+    SW_EXPECT_FALSE( codec.sample( nanRate.data(), nanRate.size(), 0.0f, pose, nullptr ) );
 }

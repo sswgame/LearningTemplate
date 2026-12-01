@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 
 namespace sw::editor
 {
@@ -41,7 +41,7 @@ namespace sw::editor
         if ( FileUtil::writeFile( textPath, _text ).has_value() == false )
             return false;
         StringBuilder<constant::buffer::kMax512> metaBuilder;
-        metaBuilder.appendFormat( "document=%#\npanel=%#\nproject=%#\nsourceHash=%#\nsaved=%#\n", AssetRegistry::makeIndexedReferenceText( _documentPath ), _panelID, _projectRoot, _sourceContentHash,
+        metaBuilder.appendFormat( "document=%#\npanel=%#\nproject=%#\nsourceHash=%#\nsaved=%#\n", AssetIndex::makeIndexedReferenceText( _documentPath ), _panelID, _projectRoot, _sourceContentHash,
                                   FileUtil::getCurrentFileWriteTime() );
         if ( FileUtil::writeFile( Internal::makePath( sessionFolder, _documentPath, Internal::kMetaSuffix ), metaBuilder.view() ).has_value() == false )
         {
@@ -83,7 +83,7 @@ namespace sw::editor
                     continue;
                 EditorDocumentAutosaveEntry entry{};
                 entry._documentReference                      = EditorAutosaveCommands::findMetaValue( metaText, "document" );
-                const expected<AssetReferenceTarget> document = AssetRegistry::readReferenceText( entry._documentReference );
+                const expected<AssetReferenceTarget> document = AssetIndex::readReferenceText( entry._documentReference );
                 entry._documentPath                           = document.has_value() ? document->_path : entry._documentReference;
                 entry._panelID                                = EditorAutosaveCommands::findMetaValue( metaText, "panel" );
                 entry._projectRoot                            = EditorAutosaveCommands::findMetaValue( metaText, "project" );

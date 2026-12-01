@@ -548,7 +548,7 @@ namespace sw
 /**
  * @brief 키트 조립 타입을 레지스트리에 등록합니다. 그 타입을 정의하는 `.cpp` 의 `namespace sw` 안, 익명 네임스페이스 밖에서 한 번 씁니다.
  * @param Type `IOnlineServerKit` 파생 타입
- * @param Name 설정 파일(`_listKit[]._name`)과 로그 · 의존 칸에 쓰는 이름(`OnlineServerKitName::k*`)
+ * @param Name 설정 파일(`_mapKit` 의 키)과 로그 · 의존 칸에 쓰는 이름(`OnlineServerKitName::k*`)
  */
 #define SW_REGISTER_ONLINE_SERVER_KIT( Type, Name )                             \
     const ::sw::OnlineServerKitRegistrar<Type> s_onlineServerKitRegistrar##Type \

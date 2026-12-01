@@ -72,6 +72,12 @@ namespace sw
         /** @brief 크기가 고정된 컨테이너(고정 배열)이면 true 입니다. 인스펙터가 추가와 비우기 버튼을 그리지 않습니다. */
         virtual bool isFixedSize() const = 0;
 
+        /**
+         * @brief 원소가 0 개(빈 값)나 1 개인 칸(`optional<T>`)이면 true 입니다.
+         * @details 글 형식(XML 속성 · JSON 키)은 원소를 칸의 값 하나로 쓰고, 비었으면 칸을 적지 않는다(`PropertySerializer::findOptional`). 인스펙터는 추가 · 비우기 대신 "값 있음" 체크를 그린다.
+         */
+        virtual bool isOptional() const = 0;
+
         /** @brief @p index 번째 원소를 지웁니다. 범위 밖이거나 지울 수 없는 컨테이너(고정 배열)이면 false 입니다. */
         virtual bool eraseAt( void* pContainer, size_t index ) const = 0;
 
@@ -169,9 +175,11 @@ namespace sw
     {
         static constexpr bool kInPlaceElementWrite = true;
         static constexpr bool kFixedSize           = false;
+        static constexpr bool kOptional            = false;
 
         bool allowsInPlaceElementWrite() const final { return TDerived::kInPlaceElementWrite; }
         bool isFixedSize() const final { return TDerived::kFixedSize; }
+        bool isOptional() const final { return TDerived::kOptional; }
     };
 
     /** @brief 맵 래퍼의 공통 기반입니다(CRTP) — `isFixedSize` 는 파생의 `kFixedSize` 다. 맵은 원소 차례가 정해지지 않아 제자리 쓰기 시퀀스가 아니다. */
@@ -411,6 +419,49 @@ namespace sw
 
         /** @brief 고정 배열은 원소를 지울 수 없습니다. */
         bool eraseAt( void*, size_t ) const override { return false; }
+    };
+
+    /**
+     * @brief `optional<T>` 래퍼입니다. 빈 값은 원소 0 개, 값은 원소 1 개인 시퀀스로 다룹니다.
+     * @details 언리얼은 `TOptional` 칸을 `FOptionalProperty`(값 프로퍼티 하나와 있음 표시)로 따로 두고, 유니티 직렬화는 빈 값을 담지 못해 음수 같은 표지를 쓰게 한다.
+     *          시퀀스로 두면 바이너리 · 상태 · 차이 저장 · 범위 검사 · 인스펙터가 컨테이너 길을 그대로 탄다. 원소는 제자리에서 고친다(표의 State 역할).
+     */
+    template <typename TOptional>
+    struct OptionalWrapper : SequenceContainerWrapperBase<OptionalWrapper<TOptional>>
+    {
+        static constexpr bool kOptional = true;
+
+        size_t      getSize( const void* pContainer ) const override { return static_cast<const TOptional*>( pContainer )->has_value() ? 1u : 0u; }
+        void*       getElement( void* pContainer, size_t index ) const override { return index == 0 ? static_cast<TOptional*>( pContainer )->operator->() : nullptr; }
+        const void* getElementConst( const void* pContainer, size_t index ) const override { return index == 0 ? static_cast<const TOptional*>( pContainer )->operator->() : nullptr; }
+        void        clear( void* pContainer ) const override { static_cast<TOptional*>( pContainer )->reset(); }
+        void        constructEmpty( void* pContainer ) const override { sw_placement_new( pContainer ) TOptional{}; }
+        void        destroyContainer( void* pContainer ) const override { static_cast<TOptional*>( pContainer )->~TOptional(); }
+
+        /** @brief 비었을 때만 기본값을 만듭니다. 이미 값이 있으면 그대로입니다(둘째 원소는 없다). */
+        void addElementDefault( void* pContainer ) const override
+        {
+            TOptional& value = *static_cast<TOptional*>( pContainer );
+            if ( value.has_value() == false )
+                value.emplace();
+        }
+
+        bool eraseAt( void* pContainer, size_t index ) const override
+        {
+            TOptional& value = *static_cast<TOptional*>( pContainer );
+            if ( index != 0 || value.has_value() == false )
+                return false;
+            value.reset();
+            return true;
+        }
+
+        /** @brief 첫 원소만 받습니다. 둘째부터는 담을 곳이 없어 false 입니다(마지막 값으로 덮어쓰지 않는다). */
+        bool appendElement( void* pContainer, size_t elementIndex, const ElementFillDelegate& fill ) const override
+        {
+            if ( elementIndex != 0 )
+                return false;
+            return fill( &static_cast<TOptional*>( pContainer )->emplace() );
+        }
     };
 } // namespace sw
 

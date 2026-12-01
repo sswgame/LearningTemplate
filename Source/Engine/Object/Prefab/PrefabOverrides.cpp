@@ -115,7 +115,7 @@ namespace sw
                 { return component.isKey( key ) && component._node.isNamed( pTypeName ); } );
             }
 
-            /** @brief 오브젝트 루트에서 덮어쓴 것으로 적지 않는 칸입니다 — 이름은 엔티티가, 판은 직렬화기가, 컴포넌트는 따로 비교한다. */
+            /** @brief 오브젝트 루트에서 덮어쓴 것으로 적지 않는 칸입니다 — 이름은 씬 오브젝트가, 판은 직렬화기가, 컴포넌트는 따로 비교한다. */
             static bool isRootOnlyField( const utf8* pName )
             {
                 return XMLNode::isSameName( pName, sw::kSchemaVersionKey ) || XMLNode::isSameName( pName, kObjectName ) || XMLNode::isSameName( pName, kComponentList );
@@ -262,7 +262,7 @@ namespace sw
             struct ComponentListWriter
             {
                 XMLNode     _overrideRoot;
-                string_view _instanceName; ///< 경고에 적을 엔티티 이름(비면 "?")
+                string_view _instanceName; ///< 경고에 적을 씬 오브젝트 이름(비면 "?")
 
                 void write( XMLNode outRoot, const XMLNode& baseList ) const
                 {

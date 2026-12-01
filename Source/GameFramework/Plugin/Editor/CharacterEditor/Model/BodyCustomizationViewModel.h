@@ -12,6 +12,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
@@ -137,13 +138,13 @@ namespace sw::editor
     public:
         /** @brief 미리보기 맞음 충격의 크기(m/s)입니다. */
         static constexpr float32 kPreviewHitSpeed = 3.0f;
-        /** @brief 미리보기 체액 방아쇠를 켜 두는 시간(초)입니다. */
-        static constexpr float32 kPreviewFluidSeconds = 3.0f;
+        /** @brief 미리보기 체액 방아쇠를 켜 두는 시간입니다. */
+        static constexpr Duration kPreviewFluidSeconds = Duration::fromSeconds( 3 );
 
         /** @brief 동작 태그 시험이 켜진 동안 걸음마다 주는 위 충격의 크기(m/s)입니다(달리기 착지). */
         static constexpr float32 kPreviewStepSpeed = 1.2f;
-        /** @brief 동작 태그 시험의 걸음 간격(초)입니다. */
-        static constexpr float32 kPreviewStepSeconds = 0.35f;
+        /** @brief 동작 태그 시험의 걸음 간격입니다. */
+        static constexpr Duration kPreviewStepSeconds = Duration::fromSeconds( 0.35 );
         /** @brief 새 채널 축의 기본 범위입니다(매핑이 없는 채널에 축을 더할 때 — 본은 사람이 더한다). */
         static constexpr float32 kNewAxisMin = -1.0f;
         static constexpr float32 kNewAxisMax = 1.0f;

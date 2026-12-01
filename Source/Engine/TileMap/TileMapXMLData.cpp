@@ -119,7 +119,7 @@ namespace sw
                 if ( spawn.isValid() )
                 {
                     TileSpawnParams params{ data._spawnX, data._spawnY };
-                    inoutValid = XMLFields::readProperties( spawn, params, context ) && inoutValid;
+                    inoutValid = XMLFields::overlayProperties( spawn, params, context ) && inoutValid; // 적지 않은 축은 지금 스폰 자리다
                     // 맵 안의 자리인지는 크기를 아는 여기서 본다(스키마 범위는 상수다).
                     const bool bInside = params._x < data._width && params._y < data._height;
                     if ( bInside == false )

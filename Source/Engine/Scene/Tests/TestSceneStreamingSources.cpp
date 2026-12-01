@@ -22,11 +22,11 @@ namespace
     struct SceneStreamingSourcesTestInternal
     {
         static constexpr uint32  kWholeBudgetMicroseconds = 1'000'000'000u; ///< 한 프레임에 모두 짓는 예산
-        static constexpr uint32  kTinyBudgetMicroseconds  = 1u;             ///< 프레임마다 엔티티 하나
+        static constexpr uint32  kTinyBudgetMicroseconds  = 1u;             ///< 프레임마다 씬 오브젝트 하나
         static constexpr int32   kCellCount               = 6;
         static constexpr float32 kCellSize                = 10.0f;
 
-        /** @brief 셀 (0,0) ~ (5,0) 에 엔티티 하나씩(파일 id 1 부터, 셀 가운데)인 스트리밍 문서입니다. 셀 한 변 10 m, 격자 로딩 반경 6 m, 여유 0. */
+        /** @brief 셀 (0,0) ~ (5,0) 에 씬 오브젝트 하나씩(파일 id 1 부터, 셀 가운데)인 스트리밍 문서입니다. 셀 한 변 10 m, 격자 로딩 반경 6 m, 여유 0. */
         static SceneDocument makeDocument( uint32 budgetMicroseconds )
         {
             SceneDocument doc{};
@@ -141,7 +141,7 @@ SW_TEST_CASE( SceneStreamingSourcesTest, InvalidSourceRadiusIsRefused )
     SW_EXPECT_EQUAL( 5.0f, streaming.getActiveSources()[0]._position._x );
 }
 
-/** @brief [SceneStreamingSourcesTest] 시간 예산이 엔티티 하나뿐이면 급한 우선순위 원점이 덮는 셀을 먼저 짓는다 — 거리가 더 멀어도 */
+/** @brief [SceneStreamingSourcesTest] 시간 예산이 씬 오브젝트 하나뿐이면 급한 우선순위 원점이 덮는 셀을 먼저 짓는다 — 거리가 더 멀어도 */
 SW_TEST_CASE( SceneStreamingSourcesTest, UrgentSourceCellsBuildFirst )
 {
     const ScopedSourcesFreeRunningPolicy policy;

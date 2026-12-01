@@ -87,7 +87,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 드로우: 메시 버텍스/인덱스, 머티리얼 CB
         // ------------------------------------------------------------------------------
-        virtual void setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset = 0 ) = 0;
+        virtual void setVertexBuffer( uint32 slot, RHIBufferHandle buffer, uint32 stride, uint32 offset ) = 0;
         /**
          * @brief 삼각형 리스트를 그립니다.
          * @details 상수 버퍼(b0/b1)는 여기 인자가 아니라 **bindConstantBuffer( index, shaderslot::k*ConstantBuffer )** 로
@@ -96,7 +96,7 @@ namespace sw
          * @param startVertex 시작 정점입니다. `SV_VertexID` 가 이 값을 포함하는지는 API 마다 다르다(D3D11 · D3D12 는 더하지 않는다 — D3D11.3 기능 명세 8.16).
          *                    셰이더가 시작을 알아야 하면 루트 상수나 PassCB 로 넘긴다(화면 회전 g_SwSurfaceQuarterTurns, 렌즈 플레어 g_LensFlareFirst).
          */
-        virtual void draw( uint32 vertexCount, uint32 startVertex = 0 ) = 0;
+        virtual void draw( uint32 vertexCount, uint32 startVertex ) = 0;
         /**
          * @brief 삼각형 리스트를 인스턴싱으로 그립니다.
          * @details 지금 씬 드로우는 이 함수가 아니라 `drawIndirect` 를 쓴다(인스턴스 슬롯은 인스턴스 슬롯 스트림이 준다).
@@ -104,14 +104,14 @@ namespace sw
          * @param startInstance 시작 인스턴스입니다. `SV_InstanceID` 가 이 값을 포함하는지는 API 마다 다르므로, 셰이더가 인스턴스 위치를
          *                      알아야 하면 인스턴스 슬롯 스트림(`constant::render::kInstanceSlotStreamSlot`)으로 받습니다.
          */
-        virtual void drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex = 0, uint32 startInstance = 0 ) = 0;
-        virtual void setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride = 4, uint32 offset = 0 )                         = 0;
+        virtual void drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) = 0;
+        virtual void setIndexBuffer( RHIBufferHandle buffer, uint32 indexStride, uint32 offset )                         = 0;
         /**
          * @brief 건 인덱스 버퍼(`setIndexBuffer`)로 삼각형 리스트를 인스턴싱으로 그립니다.
          * @param startIndex 인덱스 버퍼 안의 첫 인덱스 자리입니다.
          * @param baseVertex 인덱스마다 더하는 정점 자리입니다(정점 풀에 여러 메시가 이어 놓였을 때 메시의 첫 정점).
          */
-        virtual void drawIndexedInstanced( uint32 indexCount, uint32 instanceCount, uint32 startIndex = 0, int32 baseVertex = 0, uint32 startInstance = 0 ) = 0;
+        virtual void drawIndexedInstanced( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance ) = 0;
 
         // ------------------------------------------------------------------------------
         // 4) 컴퓨트: PSO, 디스패치, 루트 상수, UAV
@@ -134,7 +134,7 @@ namespace sw
          * @details 블록은 `shaderslot::kRootConstantDwords` 칸이고 다섯 백엔드가 같다. 넘는 쓰기는 자르지 않고 통째로 버리며 알린다(`RHI.RootConstantsOverflow`).
          *          컴퓨트와 그래픽스의 블록은 따로다. 새 기록 스트림의 값은 0 이고, PSO 를 바꿔도 남는다.
          */
-        virtual void setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) = 0;
+        virtual void setComputeRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues ) = 0;
         /**
          * @brief 그래픽스 스테이지에 루트 상수(푸시 상수)를 씁니다. 드로우마다 바뀌는 소수의 값 전용입니다.
          * @details 언리얼이 `FMeshDrawCommand` 의 느슨한 파라미터를 드로우별로 싣는 방식에 해당한다. 상수 버퍼로
@@ -143,7 +143,7 @@ namespace sw
          *          용량은 `shaderslot::kRootConstantDwords` 이다(넘으면 알리고 버린다).
          *          DX12 는 루트 상수, Vulkan 은 푸시 상수를 쓰고, DX11 과 GL 은 계약 슬롯 b2 의 상수 버퍼로 흉내 낸다.
          */
-        virtual void setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues = 0 ) = 0;
+        virtual void setGraphicsRootConstants( uint32 num32BitValues, const void* pData, uint32 destOffsetIn32BitValues ) = 0;
         /**
          * @brief 그래픽스(픽셀) 단계에 쓰기 버퍼 u# 를 겁니다(UAV 레지스트리의 인덱스). 렌더 패스를 연 뒤 드로우 앞에서 부릅니다 — 셰이더 메시지 채널(`GPUMessageChannel::bindGraphics`)이 쓴다.
          * @details DX12 는 슬롯 테이블의 u 범위(모든 단계에 보인다), Vulkan 은 슬롯 세트의 u 바인딩, GL 은 SSBO `kUAVBinding0 + slot`, DX11 은 `OMSetRenderTargetsAndUnorderedAccessViews` 의
@@ -229,15 +229,14 @@ namespace sw
          *                             지원하지 않는 백엔드는 drawCount 로 폴백합니다.
          * @param countBufferOffset    그 버퍼 안의 바이트 오프셋입니다.
          */
-        virtual void drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1,
-                                   RHIBufferHandle countBuffer = nullptr, uint32 countBufferOffset = 0 ) = 0;
+        virtual void drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset ) = 0;
         /**
          * @brief 스레드 그룹 수를 GPU 가 기록해 둔 버퍼로 컴퓨트를 디스패치합니다.
          * @param argumentBuffer `RHIDispatchIndirectCommand` 하나입니다. 그 구조체가 이 버퍼의 레이아웃 기준입니다.
          *        값을 채우는 것은 C++ 이 아니라 컴퓨트 셰이더라서, 여기 말고는 그 이름이 불릴 곳이 없습니다.
          * @param argumentBufferOffset 그 버퍼 안의 바이트 오프셋입니다.
          */
-        virtual void dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0 ) = 0;
+        virtual void dispatchIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset ) = 0;
         /**
          * @brief 인덱스 버퍼를 쓰는 드로우를 GPU 가 기록해 둔 인자로 발행합니다(`drawIndirect` 와 같은 모양 — 여러 개 · 개수 버퍼).
          * @param argumentBuffer `RHIDrawIndexedIndirectCommand` 가 이어 놓인 버퍼입니다. 위와 같은 이유로 그 구조체가 레이아웃 기준입니다.
@@ -245,8 +244,7 @@ namespace sw
          * @param drawCount 그릴 커맨드 수(개수 버퍼가 있으면 상한)입니다.
          * @param countBuffer 실제 개수를 GPU 가 기록해 두는 버퍼입니다(0 이면 drawCount 그대로). 지원하지 않는 백엔드는 drawCount 를 쓴다.
          */
-        virtual void drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset = 0, uint32 drawCount = 1, RHIBufferHandle countBuffer = nullptr,
-                                          uint32 countBufferOffset = 0 ) = 0;
+        virtual void drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset ) = 0;
         // ------------------------------------------------------------------------------
         // 7) GPU 디버그 마커
         // ------------------------------------------------------------------------------

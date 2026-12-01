@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="e1413fcfed844c41b5e7396a811918df"?>
+<!--
+  리플레이 재생의 배속 · 일시정지 · 자유 시점(ReplaySubsystem, 재생 막대가 부르는 길) — 무대 maps/photomode. 값으로 판정한다(골든 없음).
+  ① 기록 → 저장 → 틀기 ② 배속 0 은 멈춘다 ③ 자유 시점을 켜도 상태 해시가 같다(재생 카메라는 파생 오브젝트) ④ 배속 4 는 프레임마다 기록 틱 넷을 돈다.
+  자유 시점을 켠 채 틀어도 재생기가 틱마다 기록 해시와 견주므로 갈라지면 `Replay.Diverged` 로 멈추고 ④ 가 진다.
+  실행: App -scenario=game/playground/automation/replaybar.scenario.xml -unattended (체인: ctest -R Scenario.playground)
+-->
+<Scenario name="game.playground.replaybar" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/photomode.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+
+	<!-- ① 기록 → 저장 → 틀기 -->
+	<DevCommand line="replay.record 30"/>
+	<ExpectLog id="DevCommand.Reply" contains="replay: recording from tick" atLeast="1"/>
+	<AdvanceSimulation frames="90"/> <!-- 기록할 틱 수(시간이 내용) -->
+	<DevCommand line="replay.save {out}/replaybar.swreplay"/>
+	<ExpectLog id="DevCommand.Reply" contains="replay: recording stopped" atLeast="1"/>
+	<DevCommand line="replay.play {out}/replaybar.swreplay"/>
+	<ExpectLog id="DevCommand.Reply" contains="replay: playing" atLeast="1"/>
+	<!-- ② 배속 0 은 멈춘다 -->
+	<DevCommand line="replay.speed 0"/>
+	<DevCommand line="replay.seek 0s"/>
+	<WaitUntil watch="Replay.PlaybackTick" equals="0" timeoutFrames="5"/>
+	<AdvanceSimulation frames="3"/> <!-- 멈춘 동안 틱이 오르지 않는다(일어나지 않음 — 시간이 내용) -->
+	<Expect watch="Replay.PlaybackTick" equals="0"/>
+	<!-- ③ 자유 시점 -->
+	<Store watch="Scene.StateHash" as="pausedHash"/>
+	<DevCommand line="replay.freecam on"/>
+	<ExpectLog id="DevCommand.Reply" contains="replay: free camera on" atLeast="1"/>
+	<AdvanceSimulation frames="2"/>
+	<Expect watch="Scene.StateHash" sameAs="pausedHash"/>
+	<!-- ④ 배속 4 -->
+	<DevCommand line="replay.speed 4"/>
+	<WaitUntil watch="Replay.PlaybackTick" equals="20" timeoutFrames="10"/>
+	<AdvanceSimulation frames="1"/>
+	<Expect watch="Replay.PlaybackTick" equals="24"/>
+	<DevCommand line="replay.freecam off"/>
+	<ExpectLog id="DevCommand.Reply" contains="replay: free camera off" atLeast="1"/>
+	<Pass/>
+</Scenario>

@@ -36,7 +36,7 @@
 					                           _attachOwner="None"
 					                           _attachOwnerID="0"
 					                           _attachComponent="None"
-					                           _color="1,0.82,0.62"
+					                           _color="1,0.82,0.62,1"
 					                           _intensity="1.35"
 					                           _ambient="0.28"
 					                           _shadowExtent="2.2222223"
@@ -225,7 +225,7 @@
 					                     _attachOwner="None"
 					                     _attachOwnerID="0"
 					                     _attachComponent="#ae80bcb72e918025"
-					                     _color="0.55,0.75,1"
+					                     _color="0.55,0.75,1,1"
 					                     _intensity="2"
 					                     _radius="6" />
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">
@@ -291,7 +291,7 @@
 					                     _attachOwner="None"
 					                     _attachOwnerID="0"
 					                     _attachComponent="#ae80bcb72e918025"
-					                     _color="0.55,0.75,1"
+					                     _color="0.55,0.75,1,1"
 					                     _intensity="2"
 					                     _radius="6" />
 					<GimmickComponent _localID="12667660158642495557" _componentName="GimmickComponent" _bActive="true" _stepTime="0.016666668">

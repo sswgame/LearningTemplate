@@ -84,7 +84,7 @@ namespace sw
      *          글을 넘기는 쪽이 검사를 빼먹으면 컴파일에서 멈춘다. 상점 카탈로그(`OfferGrant` · `OfferPrice` · 재원 목록)와 영수증 줄도 이 형식이다.
      *          와이어 · 저장소 읽기는 읽기 검사(`validateRead`)가 규칙 밖 글을 거절한다 — 스키마 결합형 읽기(`LayoutSerializer::read`)와 이진 · 글 읽기 공통 끝이
      *          그 검사를 부른다(`PropertyConstraints::isReadAccepted`). 빈 id 는 "적지 않음" 이다(명령마다 쓰는 칸만 채우는 요청) — 원장 · 자산이 필요한 처리기는 빈 id 를 거절한다.
-     *          잔액(`LedgerBalance`) · 우편 첨부 칸은 아직 `string` 이라 다리를 만드는 쪽이 `tryParse` 로 바꾸고 틀리면 멈춘다.
+     *          우편 첨부(`ServiceMailAttachment`)도 이 형식이다. 잔액(`LedgerBalance`) · 길드 창고 · 거래 잔액 · 리더보드 보상 · 감사 보고서 · 분개 레코드도 이 형식이다.
      */
     REFLECT( ReadValidate = validateRead )
     class SW_GF_API LedgerAssetID
@@ -107,6 +107,7 @@ namespace sw
 
         bool operator==( const LedgerAssetID& other ) const { return _text == other._text; }
         bool operator!=( const LedgerAssetID& other ) const { return _text != other._text; }
+        bool operator<( const LedgerAssetID& other ) const { return _text < other._text; }
 
         /** @brief 읽은 값이 빈 id 이거나 규칙에 맞는지 봅니다(`REFLECT( ReadValidate )`). 규칙 밖이면 오류를 적어 읽기가 거절된다. */
         void validateRead( ValidationContext& context ) const;
@@ -144,15 +145,15 @@ namespace sw
 {
     /**
      * @brief 잔액 하나입니다. 계정 잔액은 환불 회수로 음수(빚)가 될 수 있습니다.
-     * @details 온라인 메시지(경제, 관리자, 우편함 응답)에 스키마 결합형으로 실립니다. `MaxCount` 는 `LedgerConstant::kMaxAssetIDSize` 와 같은 값입니다.
+     * @details 온라인 메시지(경제, 관리자, 우편함 응답)에 스키마 결합형으로 실립니다. 규칙 밖 자산 id 는 와이어 읽기가 거절한다(`LedgerAssetID::validateRead`).
      *          `_version` 은 저장소 레코드의 버전이라 `PROPERTY` 가 아니며 와이어에 싣지 않습니다.
      */
     REFLECT()
     struct LedgerBalance
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = LedgerConstant::kMaxAssetIDSize )
-        string _assetID{};
+        PROPERTY()
+        LedgerAssetID _assetID{};
         PROPERTY()
         int64  _amount{ 0 };
         uint64 _version{ 0 }; ///< 레코드 버전. 0 이면 레코드가 없다(잔액 0)
@@ -165,7 +166,7 @@ namespace sw
 {
     /** @brief 이동을 요청한 쪽입니다. 감사와 내역 표시에 쓰며, 저장 값이라 순서를 바꾸면 안 됩니다. */
     ENUM()
-    enum class LedgerActorKind : uint8
+    enum class LedgerInstigatorKind : uint8
     {
         System = 0, ///< 서버 로직(보상, 만료, 예약 작업)
         Player,     ///< 플레이어 요청(구매, 거래, 수령)
@@ -252,8 +253,8 @@ namespace sw
         string                _memo{};   ///< 자유 글(GM 메모 · 티켓 번호), UTF-8
         const ILedgerPolicy*  _pPolicy{ nullptr };
         UnixMilliseconds      _time{}; ///< 서버 벽시계
-        uint64                _actorID{ 0 };
-        LedgerActorKind       _actorKind{ LedgerActorKind::System };
+        uint64                _instigatorID{ 0 };
+        LedgerInstigatorKind  _instigatorKind{ LedgerInstigatorKind::System };
         uint8                 _bAllowDebt{ SW_FALSE };
 
         /**
@@ -299,9 +300,9 @@ namespace sw
         string                _reason{};
         string                _memo{};
         UnixMilliseconds      _time{};
-        uint64                _actorID{ 0 };
+        uint64                _instigatorID{ 0 };
         uint64                _contentHash{ 0 }; ///< 레그, 사유, 빚 허용의 해시. 같은 키의 다른 내용을 판정한다
-        LedgerActorKind       _actorKind{ LedgerActorKind::System };
+        LedgerInstigatorKind  _instigatorKind{ LedgerInstigatorKind::System };
     };
 } // namespace sw
 

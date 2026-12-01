@@ -46,9 +46,9 @@ namespace sw
 
 namespace sw
 {
-    TelemetryUploadResult NullCrashReportUploader::upload( const CrashReportUploadBundle& bundle )
+    TelemetryUploadResult NullCrashReportUploader::upload( const CrashReportPayload& payload )
     {
-        (void)bundle;
+        (void)payload;
         return TelemetryUploadResult::Kept;
     }
 
@@ -58,7 +58,7 @@ namespace sw
     {
     }
 
-    TelemetryUploadResult HTTPCrashReportUploader::upload( const CrashReportUploadBundle& bundle )
+    TelemetryUploadResult HTTPCrashReportUploader::upload( const CrashReportPayload& payload )
     {
         using Internal = CrashReportUploaderInternal;
         HTTPRequest request;
@@ -67,11 +67,11 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> contentType;
         contentType.appendFormat( "multipart/form-data; boundary=%#", kBoundary );
         request._listHeader.push_back( { "Content-Type", string( contentType.view() ) } );
-        request._listHeader.push_back( { "X-Crash-Session", bundle._sessionID } );
+        request._listHeader.push_back( { "X-Crash-Session", payload._sessionID } );
         Internal::appendPartHeader( request._body, "manifest", "", "application/json" );
-        request._body += bundle._manifest;
+        request._body += payload._manifest;
         request._body += "\r\n";
-        for ( const AbsolutePath& path : bundle._listFilePath )
+        for ( const AbsolutePath& path : payload._listFilePath )
         {
             vector<uint8> bytes;
             if ( FileUtil::readFile( path, bytes ).has_value() == false )
@@ -87,7 +87,7 @@ namespace sw
         const HTTPResponse response = _pClient->send( request );
         if ( response.isSuccess() )
             return TelemetryUploadResult::Sent;
-        SW_LOG_INFO_ID( "CrashReportUploader.CrashReportNotAccepted", "Crash report '%#' was not accepted (status %#, %#)", bundle._sessionID.c_str(), response._status, response._error.c_str() );
+        SW_LOG_INFO_ID( "CrashReportUploader.CrashReportNotAccepted", "Crash report '%#' was not accepted (status %#, %#)", payload._sessionID.c_str(), response._status, response._error.c_str() );
         return TelemetryUploadResult::Failed;
     }
 } // namespace sw

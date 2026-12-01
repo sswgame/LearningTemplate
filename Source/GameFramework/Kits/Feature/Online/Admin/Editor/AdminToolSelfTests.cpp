@@ -4,9 +4,9 @@
  */
 #include "pch.h"
 
+#include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/SelfTest/EditorSelfTest.h"
 
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.h"
 #include "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
@@ -41,7 +41,7 @@ namespace sw::editor
             {
                 for ( const LedgerBalance& balance : lookup._listBalance )
                 {
-                    if ( balance._assetID == "cur.gold" )
+                    if ( balance._assetID.getText() == "cur.gold" )
                         return balance._amount;
                 }
                 return 0;

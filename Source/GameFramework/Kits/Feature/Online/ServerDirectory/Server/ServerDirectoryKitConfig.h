@@ -1,6 +1,6 @@
 /**
  * @file ServerDirectoryKitConfig.h
- * @brief 서버 디렉터리 키트의 서버 설정입니다(`_listKit[]._settings`).
+ * @brief 서버 디렉터리 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체).
  */
 #pragma once
 #include "Core/Container/string.h"

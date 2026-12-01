@@ -47,7 +47,7 @@ namespace sw::editor
     MultiplayerConditionsTab::MultiplayerConditionsTab()
         : _viewModel{}
         , _viewState{}
-        , _spikeSeconds{ EditorNetEmulationOptions::kDefaultSpikeSeconds }
+        , _spikeSeconds{ EditorNetEmulationOptions::kDefaultSpikeSeconds.toSecondsFloat32() }
         , _bApplyToAll{ false }
     {
     }
@@ -153,7 +153,7 @@ namespace sw::editor
         _spikeSeconds = MathUtil::max( 0.0f, _spikeSeconds );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Spike" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "Spike" ) } ) )
-            _viewModel.spike( _spikeSeconds, targetIndex, _bApplyToAll );
+            _viewModel.spike( Duration::fromSeconds( _spikeSeconds ), targetIndex, _bApplyToAll );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "ConditionsSpike" ) );
 
         ImGui::Separator();

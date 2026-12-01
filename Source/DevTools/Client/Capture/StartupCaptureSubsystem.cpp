@@ -7,7 +7,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Automation/Scenario/AutomationCaptureUtil.h"
 #include "Engine/Foundation/EngineSubsystemHost.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
@@ -19,6 +18,8 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "sw/config/TimeLimits.gen.h"
+
+#include "EngineDev/Automation/AutomationCaptureUtil.h"
 
 namespace sw
 {

@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
+#include "Core/Foundation/Duration.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -153,7 +154,7 @@ namespace sw
             saved._sourceName      = spec._context._sourceName;
             saved._level           = spec._level;
             saved._stackCount      = activeEffect._stackCount;
-            saved._durationSeconds = activeEffect._durationSeconds;
+            saved._durationSeconds = Duration::fromSeconds( activeEffect._durationSeconds );
             saved._remainingTime   = activeEffect._remainingTime;
             saved._periodTimer     = activeEffect._periodTimer;
             saved._startTime       = activeEffect._startTime;
@@ -285,7 +286,7 @@ namespace sw
                     pNewEffect->_grantedTags.addTag( tag );
                 }
                 pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
-                pNewEffect->_durationSeconds = saved._durationSeconds;
+                pNewEffect->_durationSeconds = saved._durationSeconds.toSecondsFloat32();
                 pNewEffect->_remainingTime   = saved._remainingTime;
                 pNewEffect->_periodTimer     = saved._periodTimer;
                 pNewEffect->_startTime       = saved._startTime;

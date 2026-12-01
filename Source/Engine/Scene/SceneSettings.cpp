@@ -24,7 +24,7 @@ namespace sw
         for ( size_t layerIndex = 0; layerIndex < _listDataLayer.size(); ++layerIndex )
         {
             const string& name = _listDataLayer[layerIndex]._name;
-            // 쉼표는 엔티티의 `layers` 칸을 가른다 — 이름에 들면 읽을 때 다른 레이어가 된다.
+            // 쉼표는 씬 오브젝트의 `layers` 칸을 가른다 — 이름에 들면 읽을 때 다른 레이어가 된다.
             const bool bBadName = name.empty() || name.find( ',' ) != string::npos;
             if ( bBadName || findDataLayer( name ) != &_listDataLayer[layerIndex] )
             {

@@ -2,8 +2,8 @@
  * @file InstancedMeshComponent.h
  * @brief 같은 메시 · 머티리얼의 인스턴스 여럿을 한 배치로 그리는 씬 컴포넌트입니다(언리얼 `UInstancedStaticMeshComponent` 자리).
  * @details 인스턴스 자리는 이 컴포넌트에 상대적인 TRS 목록이다(`_listInstance`). 배치는 `MeshInstanceBatch` 하나이고 `PrimitiveRegistry` 에 등록되어 메시 컴포넌트와 같은 길로 모인다.
- *          쿠커가 Packed Level 을 구울 때 씬 인스턴스의 정적 메시 엔티티를 이 컴포넌트로 묶는다(`SceneCooker::packStaticMeshes`) — 에디터는 원본 엔티티를 편집한다.
- *          그리기만 묶는다: 충돌 · 상호작용이 필요한 엔티티(다른 컴포넌트를 가진 것)는 묶이지 않는다.
+ *          쿠커가 Packed Level 을 구울 때 씬 인스턴스의 정적 메시 씬 오브젝트를 이 컴포넌트로 묶는다(`SceneCooker::packStaticMeshes`) — 에디터는 원본 씬 오브젝트를 편집한다.
+ *          그리기만 묶는다: 충돌 · 상호작용이 필요한 씬 오브젝트(다른 컴포넌트를 가진 것)는 묶이지 않는다.
  */
 #pragma once
 #include "Core/Container/vector.h"

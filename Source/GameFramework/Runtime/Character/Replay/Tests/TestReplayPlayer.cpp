@@ -94,10 +94,11 @@ namespace
     /**
      * @brief 세계 하나를 @p startTick 까지 돌린 뒤 기록을 시작해 @p tickCount 틱 돌리며 틱마다 해시 · dt 를, 간격마다 키를 기록합니다.
      * @details `ControlSystem` 이 틱 안의 같은 자리에서 해시를 적고, 호스트가 프레임마다 `captureKeyIfDue` 를 부르는 것과 같다.
+     *          @p corruptTick 을 주면 그 틱을 돌 때 상태를 흐트린 세계로 기록한다(다음 틱부터 해시가 다른 기록).
      */
-    ReplayFile recordCounter( uint32 tickCount, uint32 startTick = 0 )
+    ReplayFile recordCounter( uint32 tickCount, uint32 startTick = 0, uint32 corruptTick = constant::invalid_index::kUint32 )
     {
-        CounterReplayWorld world;
+        CounterReplayWorld world{ corruptTick };
         for ( uint32 tick = 0; tick < startTick; ++tick )
         {
             world.stepTick();
@@ -167,6 +168,7 @@ SW_TEST_CASE( ReplayPlayerTest, PlaysRecordedTicksPerFrameWithMatchingHashes )
     SW_EXPECT_EQUAL( 1u, world.getRestoreCount() ); // 첫 키로 되돌린 자리에서 시작한다
     SW_EXPECT_EQUAL( kRecordedTicks, player.getEndTick() );
     player.setTicksPerFrame( 4 );
+    SW_EXPECT_EQUAL( 4u, player.getTicksPerFrame() );
     player.update();
     SW_EXPECT_EQUAL( 4u, world.getTick() );
     SW_REQUIRE_EQUAL( size_t{ 4 }, world.getDeltas().size() );
@@ -232,6 +234,134 @@ SW_TEST_CASE( ReplayPlayerTest, StopsAtTheTickWhoseHashDiverges )
     SW_EXPECT_TRUE( player.hasDiverged() );
     SW_EXPECT_EQUAL( 38u, player.getDivergedTick() );
     SW_EXPECT_EQUAL( 39u, world.getTick() );
+}
+
+/** @brief [ReplayPlayerTest] 틱 120 까지 튼 뒤 뒤로 · 앞으로 탐색해 틱 120 에 다시 서면 상태가 처음 선 때와 같다(`replay.seek` 의 길) */
+SW_TEST_CASE( ReplayPlayerTest, SeekBackAndForthReturnsToTheSameState )
+{
+    const ReplayFile   file = recordCounter( kRecordedTicks );
+    CounterReplayWorld world;
+    ReplayPlayer       player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 8 ) );
+    player.setTicksPerFrame( 12 );
+    for ( uint32 frame = 0; frame < 10; ++frame )
+    {
+        player.update();
+    }
+    SW_REQUIRE_EQUAL( 120u, world.getTick() );
+    const uint64 stateAt120 = world.getHeadHash();
+
+    player.setTicksPerFrame( 0 ); // 탐색만 돈다
+    SW_REQUIRE_TRUE( player.seek( 60 ) );
+    while ( player.isSeeking() )
+    {
+        player.update();
+    }
+    SW_EXPECT_EQUAL( 60u, world.getTick() );
+    SW_REQUIRE_TRUE( player.seek( 120 ) );
+    while ( player.isSeeking() )
+    {
+        player.update();
+    }
+    SW_EXPECT_FALSE( player.hasDiverged() );
+    SW_EXPECT_EQUAL( 120u, world.getTick() );
+    SW_EXPECT_EQUAL( stateAt120, world.getHeadHash() );
+}
+
+/** @brief [ReplayPlayerTest] 기록 시간은 틱마다의 기록 dt 합으로 틱이 된다(일곱 틱마다 1/30 초, 나머지는 1/60 초). 음수는 첫 틱, 기록보다 길면 끝 틱이다 */
+SW_TEST_CASE( ReplayPlayerTest, FindsTheTickAtARecordedTime )
+{
+    const ReplayFile   file = recordCounter( 20, 3 );
+    CounterReplayWorld world;
+    ReplayPlayer       player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 8 ) );
+    // 틱 3 · 4 · 5 · 6 은 1/60 초, 틱 7 은 1/30 초
+    SW_EXPECT_EQUAL( 3u, player.findTickAtTime( Duration::zero() ) );
+    SW_EXPECT_EQUAL( 3u, player.findTickAtTime( -Duration::fromSeconds( 1 ) ) );
+    SW_EXPECT_EQUAL( 4u, player.findTickAtTime( Duration::fromMilliseconds( 20 ) ) );
+    SW_EXPECT_EQUAL( 7u, player.findTickAtTime( Duration::fromMilliseconds( 70 ) ) );
+    SW_EXPECT_EQUAL( 7u, player.findTickAtTime( Duration::fromMilliseconds( 90 ) ) );
+    SW_EXPECT_EQUAL( 8u, player.findTickAtTime( Duration::fromMilliseconds( 101 ) ) );
+    SW_EXPECT_EQUAL( 23u, player.findTickAtTime( Duration::fromSeconds( 60 ) ) );
+}
+
+/** @brief [ReplayPlayerTest] 틱이 시작하는 기록 시간은 앞 틱들의 기록 dt 합이고, 그 시간을 다시 틱으로 바꾸면 같은 틱이다(재생 막대의 시각 글 · 1 초 되감기) */
+SW_TEST_CASE( ReplayPlayerTest, TimeAtTickRoundTripsThroughTickAtTime )
+{
+    const ReplayFile   file = recordCounter( 20, 3 );
+    CounterReplayWorld world;
+    ReplayPlayer       player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 8 ) );
+    SW_EXPECT_EQUAL( 3u, player.getFirstTick() );
+    SW_EXPECT_EQUAL( 3u, player.getTick() );
+    SW_EXPECT_TRUE( Duration::zero() == player.findTimeAtTick( 0 ) );
+    SW_EXPECT_TRUE( Duration::zero() == player.findTimeAtTick( 3 ) );
+    Duration fourTicks = Duration::zero();
+    for ( uint32 tick = 3; tick < 7; ++tick )
+    {
+        fourTicks += Duration::fromSeconds( makeRecordedDelta( tick ) );
+    }
+    SW_EXPECT_TRUE( fourTicks == player.findTimeAtTick( 7 ) );
+    for ( uint32 tick = 3; tick < 23; ++tick )
+    {
+        SW_EXPECT_EQUAL( tick, player.findTickAtTime( player.findTimeAtTick( tick ) ) );
+    }
+    SW_EXPECT_TRUE( player.findTimeAtTick( 23 ) == player.findTimeAtTick( 100 ) ); // 끝 뒤는 기록 길이
+}
+
+/**
+ * @brief [ReplayPlayerTest] 킬캠 구간은 기록 끝에서 기록 시간 N 만큼 앞의 틱부터다. 그 시간을 덮는 틱에서 시작하고, 0 이면 끝 틱, 기록보다 길면 첫 틱이다.
+ * @details 틱 3 ~ 22 의 기록에서 끝 앞 틱 22 는 1/60 초, 틱 21 은 1/30 초다. 20 ms 앞은 틱 21 안이다.
+ */
+SW_TEST_CASE( ReplayPlayerTest, KillcamRangeStartsTheRecordedLengthBeforeTheEnd )
+{
+    const ReplayFile   file = recordCounter( 20, 3 );
+    CounterReplayWorld world;
+    ReplayPlayer       player;
+    SW_REQUIRE_TRUE( player.open( file, &world, 8 ) );
+    SW_EXPECT_EQUAL( 23u, player.findTickBeforeEnd( Duration::zero() ) );
+    SW_EXPECT_EQUAL( 22u, player.findTickBeforeEnd( Duration::fromMilliseconds( 10 ) ) );
+    SW_EXPECT_EQUAL( 21u, player.findTickBeforeEnd( Duration::fromMilliseconds( 20 ) ) );
+    SW_EXPECT_EQUAL( 3u, player.findTickBeforeEnd( Duration::fromSeconds( 60 ) ) );
+    // 구간을 틀면 끝 틱에 닿는다(킬캠이 끝나고 죽은 자리의 키로 돌아가는 자리)
+    player.setTicksPerFrame( 0 );
+    SW_REQUIRE_TRUE( player.seek( player.findTickBeforeEnd( Duration::fromMilliseconds( 20 ) ) ) );
+    while ( player.isSeeking() )
+    {
+        player.update();
+    }
+    SW_EXPECT_EQUAL( 21u, world.getTick() );
+    player.setTicksPerFrame( 1 );
+    player.update();
+    player.update();
+    SW_EXPECT_TRUE( player.isFinished() );
+    SW_EXPECT_FALSE( player.hasDiverged() );
+}
+
+/** @brief [ReplayPlayerTest] 같은 세계의 두 기록은 갈라진 틱이 없고, 틱 37 을 돌 때 상태가 흐트러진 기록과는 그다음 틱(38)의 해시부터 다르다(`replay.diff` 의 길) */
+SW_TEST_CASE( ReplayPlayerTest, FindsTheFirstTickWhoseHashDiffersBetweenTwoRecords )
+{
+    const ReplayFile clean     = recordCounter( 100 );
+    const ReplayFile again     = recordCounter( 100 );
+    const ReplayFile corrupted = recordCounter( 100, 0, 37 );
+
+    const expected<optional<uint32>> same = ReplayPlayer::findFirstHashMismatch( clean, again );
+    SW_REQUIRE_TRUE( same.has_value() );
+    SW_EXPECT_FALSE( same->has_value() );
+
+    const expected<optional<uint32>> differ = ReplayPlayer::findFirstHashMismatch( clean, corrupted );
+    SW_REQUIRE_TRUE( differ.has_value() );
+    SW_REQUIRE_TRUE( differ->has_value() );
+    SW_EXPECT_EQUAL( 38u, **differ );
+
+    // 짧은 기록은 함께 덮는 틱만 견준다
+    const expected<optional<uint32>> prefix = ReplayPlayer::findFirstHashMismatch( recordCounter( 30 ), corrupted );
+    SW_REQUIRE_TRUE( prefix.has_value() );
+    SW_EXPECT_FALSE( prefix->has_value() );
+
+    ReplayFile broken{ kBuildID };
+    broken.addChunk( ReplayTrack::StateHash, 0, vector<uint8>( 3, uint8{ 0 } ) );
+    SW_EXPECT_FALSE( ReplayPlayer::findFirstHashMismatch( clean, broken ).has_value() );
 }
 
 /**

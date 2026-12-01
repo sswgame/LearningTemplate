@@ -259,7 +259,7 @@ namespace sw
                 continue;
             if ( _arrGuestLook[0] == nullptr )
             {
-                const float4 arrColor[3] = { _happyColor, _contentColor, _unhappyColor };
+                const SRGBColor arrColor[3] = { _happyColor, _contentColor, _unhappyColor };
                 for ( int32 bucket = 0; bucket < 3; ++bucket )
                 {
                     _arrGuestLook[bucket] = _tintCache.acquire( pMesh->getMaterial(), arrColor[bucket] );

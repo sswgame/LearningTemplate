@@ -148,9 +148,9 @@ namespace sw
         static constexpr uint8 kPlotDelta       = Table::getKindOf<PlotDelta>();
         static constexpr uint8 kSnapshotRequest = Table::getKindOf<SnapshotRequest>();
 
-        static constexpr int32 kSnapshotChunkBytes = HousingNetLimit::kSnapshotChunkBytes; ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
-        static constexpr int32 kMaxDeltaBytes      = 16 * 1024;                            ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
-        static constexpr int32 kMaxSnapshotBytes   = 4 * 1024 * 1024;                      ///< 부지 상태 하나의 상한(64 x 64 칸 · 8 층을 꽉 채워도 들어간다). 넘는 전체 크기는 깨진 메시지다
+        static constexpr int32 kSnapshotChunkBytes = HousingNetLimit::kSnapshotChunkBytes;                          ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
+        static constexpr int32 kMaxDeltaBytes      = 16 * 1024;                                                     ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
+        static constexpr int32 kMaxSnapshotBytes   = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 부지 상태 하나의 상한(64 x 64 칸 · 8 층을 꽉 채워도 들어간다). 넘는 전체 크기는 깨진 메시지다
     };
 
     /** @brief 편집 요청의 종류입니다. 값은 와이어 형식(`Edit` 의 3 비트)이라 바꾸면 `Edit` 의 본문 판을 올린다. */

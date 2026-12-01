@@ -1,4 +1,4 @@
-// WorldOriginTest — 월드 원점 이동(설계 "런타임 하위 레벨 · Packed Level · 원점 이동"): 원점을 옮기면 루트만 옮고 붙은 것은 로컬 그대로이며, 떠 둔 상태 · 세이브 엔티티는
+// WorldOriginTest — 월드 원점 이동(설계 "런타임 하위 레벨 · Packed Level · 원점 이동"): 원점을 옮기면 루트만 옮고 붙은 것은 로컬 그대로이며, 떠 둔 상태 · 세이브 씬 오브젝트는
 // 적힌 원점을 들어 다시 지을 때 지금 원점에 맞게 서고, 하위 레벨은 절대 자리에 놓인다.
 #include "pch.h"
 
@@ -155,7 +155,7 @@ SW_TEST_CASE( WorldOriginTest, HeldStateRebuildsAtItsAbsolutePosition )
     SW_EXPECT_EQUAL( 5.0f, pSnow->getWorldPosition()._x );
 }
 
-/** @brief [WorldOriginTest] 세이브 엔티티 목록은 런타임 칸(읽을 목적 · 쿠킹 상태 범위 · 월드 원점)을 엔티티마다 싣고 그대로 읽는다 */
+/** @brief [WorldOriginTest] 세이브 씬 오브젝트 목록은 런타임 칸(읽을 목적 · 쿠킹 상태 범위 · 월드 원점)을 씬 오브젝트마다 싣고 그대로 읽는다 */
 SW_TEST_CASE( WorldOriginTest, SavedNodesCarryRuntimeState )
 {
     vector<SceneDocument::SceneObjectNode> listNode;
@@ -174,7 +174,7 @@ SW_TEST_CASE( WorldOriginTest, SavedNodesCarryRuntimeState )
     SW_EXPECT_EQUAL( -4096.0, listRead[0]._worldOrigin._z );
 }
 
-/** @brief [WorldOriginTest] 세이브 엔티티 목록도 쿠킹 씬과 같이 파일 id 0 · 겹친 id 를 거절한다 */
+/** @brief [WorldOriginTest] 세이브 씬 오브젝트 목록도 쿠킹 씬과 같이 파일 id 0 · 겹친 id 를 거절한다 */
 SW_TEST_CASE( WorldOriginTest, SavedNodesRejectZeroAndDuplicateFileIDs )
 {
     vector<uint8>                          bytes;

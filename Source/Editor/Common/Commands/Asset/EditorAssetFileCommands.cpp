@@ -37,8 +37,8 @@
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetRegistry.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -220,8 +220,8 @@ namespace sw::editor
                 string scratch = text;
                 for ( const string& oldID : plan._listOldID )
                 {
-                    const optional<AssetGUID> guid = AssetRegistry::resolveGUID( oldID );
-                    if ( EditorAssetFileCommands::replaceReference( scratch, oldID, oldID ) > 0 || ( guid.has_value() && text.find( AssetRegistry::makeReferenceText( *guid ) ) != string::npos ) )
+                    const optional<AssetGUID> guid = AssetIndex::resolveGUID( oldID );
+                    if ( EditorAssetFileCommands::replaceReference( scratch, oldID, oldID ) > 0 || ( guid.has_value() && text.find( AssetIndex::makeReferenceText( *guid ) ) != string::npos ) )
                         return true;
                 }
                 return false;
@@ -799,7 +799,7 @@ namespace sw::editor
         inoutIndex.applyChanges( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listChanged );
         // 실행 중 GUID 색인도 새 자리를 안다 — 살아 있는 참조(`AssetRef<T>`)를 새 경로로 다시 넣을 때 GUID 를 잃지 않는다(`.meta` 는 색인의 줄이 아니라 false 다).
         for ( size_t index = 0; index < outPlan._listOldID.size(); ++index )
-            (void)AssetRegistry::move( outPlan._listOldID[index], outPlan._listNewID[index] );
+            (void)AssetIndex::move( outPlan._listOldID[index], outPlan._listNewID[index] );
         outPlan._fixedFileCount                    = static_cast<uint32>( referrerRewriteCount );
         EditorWorkspaceSubsystem* const pWorkspace = editor::findSubsystem<EditorWorkspaceSubsystem>();
         if ( pWorkspace != nullptr )

@@ -19,7 +19,7 @@
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "ModuleAPI/Service/IModuleCompiler.h"
-#include "ModuleAPI/Service/IModuleStateStore.h"
+#include "ModuleAPI/Service/IModuleStateTable.h"
 #include "ModuleAPI/Service/IServerKitLocator.h"
 
 #include "ModuleManager/DeviceChangeSequence.h"
@@ -34,7 +34,7 @@ namespace sw
         /** @brief 이 TU 전용 도우미 모음입니다(유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다). */
         struct GameModuleManagerInternal
         {
-            /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateStore`)의 키입니다. */
+            /** @brief 게임 상태 스냅숏을 맡기는 호스트 맡김 칸(`IModuleStateTable`)의 키입니다. */
             static constexpr const utf8* kGameStateKey = "game.state";
 
             /** @brief `StateBufferSink::allocate` — @p pContext 의 바이트 벡터를 @p size 로 맞춰 그 메모리를 돌려준다. */
@@ -307,7 +307,7 @@ namespace sw
         SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();
         sceneManager.closeLoadedScenes();
         // 앞 게임의 되찾지 못한 스냅숏도 함께 버린다 — 남기면 다음 리로드가 새 게임에 앞 게임의 상태를 얹고, 앞 실패가 건 씬 저장 막기가 새 게임에도 남는다.
-        if ( IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>() )
+        if ( IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>() )
         {
             vector<uint8> listDiscarded;
             (void)pStateStore->take( GameModuleManagerInternal::kGameStateKey, listDiscarded ); // 맡긴 것이 없으면 버릴 것도 없다
@@ -344,10 +344,10 @@ namespace sw
         if ( bytes.empty() )
             return true;
         // 호스트 범위를 세우는 곳(`HostLaunch::initializeHostScope`)이 App · Server 모두 칸을 건다 — 없으면 호스트 결함이라 리로드 앞에서 멈춘다.
-        IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>();
+        IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         if ( pStateStore == nullptr )
         {
-            SW_LOG_ERROR_ID( "GameModuleManager.CaptureGameStateNoStore", "The host scope has no IModuleStateStore - the game state cannot be carried across the reload" );
+            SW_LOG_ERROR_ID( "GameModuleManager.CaptureGameStateNoStore", "The host scope has no IModuleStateTable - the game state cannot be carried across the reload" );
             return false;
         }
         pStateStore->store( GameModuleManagerInternal::kGameStateKey, std::move( bytes ) );
@@ -359,7 +359,7 @@ namespace sw
         if ( _game == nullptr )
             return;
         // 복원할 것이 없으면(상태 직렬화가 없는 게임, 스냅샷이 비었다) 막을 이유도 없다. 상태 직렬화가 없는 게임이면 칸에서 꺼내지 않는다(다음 리로드까지 남는다).
-        IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>();
+        IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         vector<uint8>            listSavedState;
         const bool               bHasSavedState = _gameAPI.deserializeState != nullptr && pStateStore != nullptr &&
                                     pStateStore->take( GameModuleManagerInternal::kGameStateKey, listSavedState ) && listSavedState.empty() == false;
@@ -388,7 +388,7 @@ namespace sw
         if ( _pRenderDriver == nullptr )
             return true; // 렌더러가 없는 호스트(전용 서버)는 장치가 없다
         DeviceChangeSequence sequence;
-        // API 표는 놓지 않는다. 모듈을 언로드하지 않고 같은 표로 다시 만든다(편집기는 리로드와 같은 길로 상태를 맡겼다 되찾는다 — `IModuleStateStore`).
+        // API 표는 놓지 않는다. 모듈을 언로드하지 않고 같은 표로 다시 만든다(편집기는 리로드와 같은 길로 상태를 맡겼다 되찾는다 — `IModuleStateTable`).
         sequence._suspendModules  = SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
          { suspendModules( ModuleScope::Both, false, FlushReason::BackendSwap ); } );
         sequence._recreateModules = SW_DELEGATE_LAMBDA( Delegate<bool()>, [this]()
@@ -435,9 +435,9 @@ namespace sw
             outScope.setParentScope( bGameModule ? &pRegistrationHost->getMountedLocator() : &pRegistrationHost->getHostModuleLocator() );
         // 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 호스트 칸 — 게임 · 에디터 모듈 모두 쓴다. 호스트 범위를 세우는 곳(`HostLaunch::initializeHostScope`)이
         // App · Server 모두 건다 — 없으면 호스트 결함이다.
-        IModuleStateStore* const pStateStore = engine::findSubsystem<IModuleStateStore>();
+        IModuleStateTable* const pStateStore = engine::findSubsystem<IModuleStateTable>();
         if ( pStateStore == nullptr )
-            SW_LOG_ERROR_ID( "GameModuleManager.HostScopeNoIModuleStateStore", "The host scope has no IModuleStateStore - module state is not carried across reloads" );
+            SW_LOG_ERROR_ID( "GameModuleManager.HostScopeNoIModuleStateTable", "The host scope has no IModuleStateTable - module state is not carried across reloads" );
         else
             (void)outScope.bind( pStateStore );
         // 서버 키트 창구 — 전용 서버(Server)만 호스트 범위에 건다. 게임 서버 코드가 키트 인터페이스(백필 …)를 찾는다. 창구는 호스트 소유라 리로드에 매달리지 않는다.

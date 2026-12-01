@@ -127,7 +127,7 @@ namespace sw
         const uint32 debugMode = bShowInstanceSlots ? 1u : 0u;
         static_assert( sizeof( debugMode ) == shaderslot::GPUStructSize::findBytes( "engine/shaders/canvas_marker.hlsl", shaderslot::cbname::kRootConstants ),
                        "canvas_marker.hlsl 의 루트 상수와 크기가 같아야 한다(shaderslot::kGPUStructSizes)" );
-        cmd.setComputeRootConstants( 1, &debugMode );
+        cmd.setComputeRootConstants( 1, &debugMode, 0 );
         cmd.dispatchThreads( _markerCount, 1, 1 );
     }
 

@@ -314,17 +314,18 @@ namespace sw
                 SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not mounted: %# (%#)", projectPath, checked.error().message(), checked.error().detail() );
                 return false;
             }
-            bool bReplaced{ false };
+            MountedProject* pExisting = nullptr;
             for ( MountedProject& existing : _listProject )
             {
                 if ( existing._project._name == mounted._project._name )
                 {
-                    existing  = std::move( mounted );
-                    bReplaced = true;
+                    pExisting = &existing;
                     break;
                 }
             }
-            if ( bReplaced == false )
+            if ( pExisting != nullptr )
+                *pExisting = std::move( mounted );
+            else
                 _listProject.push_back( std::move( mounted ) );
             oldLanguage = _currentLanguage;
             if ( _currentLanguage.empty() )
@@ -1318,7 +1319,10 @@ namespace sw
             for ( MountedProject& project : _listProject )
             {
                 if ( project._projectPath == projectPath )
-                    project = std::move( reloaded );
+                {
+                    project = std::move( reloaded ); // 같은 경로는 한 번만 탑재된다 — 다음 줄에 옮겨 간 빈 값을 쓰지 않는다
+                    break;
+                }
             }
             rebuildTablesLocked();
             rebuildLookupChainLocked();

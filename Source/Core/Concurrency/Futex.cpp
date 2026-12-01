@@ -78,8 +78,8 @@ namespace sw
         return WaitOnAddress( &word, &expected, sizeof( uint32 ), timeoutMilli ) != FALSE;
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         struct timespec timeout;
-        timeout.tv_sec     = static_cast<time_t>( timeoutMilli / 1000u );
-        timeout.tv_nsec    = static_cast<int64>( ( timeoutMilli % 1000u ) * 1000000u );
+        timeout.tv_sec     = static_cast<time_t>( timeoutMilli / constant::time::kMillisecondsPerSecond );
+        timeout.tv_nsec    = ( timeoutMilli % constant::time::kMillisecondsPerSecond ) * constant::time::kNanosecondsPerMillisecond;
         const int64 result = syscall( SYS_futex, reinterpret_cast<uint32*>( &word ), FUTEX_WAIT_PRIVATE, expected, &timeout, nullptr, 0 );
         return result == 0 || word.load( std::memory_order_acquire ) != expected;
 #elif defined( SW_PLATFORM_WEB )

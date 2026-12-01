@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "DevTools/Cook/CookStore.h"
+#include "DevTools/Cook/CookCache.h"
 #include "DevTools/Cook/SceneCooker.h"
 
 #include "Engine/Asset/AssetCookPath.h"
@@ -72,18 +72,18 @@ namespace sw
         return true;
     }
 
-    uint32 PrefabCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookStore& store, const uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck,
+    uint32 PrefabCooker::cookAll( const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache, const uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck,
                                   uint32& outFailedCount )
     {
         // 실행 중에 세우는 데칼(탄흔 · 피 — `DecalComponent::spawnOnSurface`)은 씬에 없고 데칼 프리팹에만 있다. 씬 쿠킹과 같은 대조(`featureCheck`)를 여기서도 건다.
         unordered_set<string> uniqueSetWrittenKey;                                    // 중복 판정만 한다 — 출력 순서는 경로순 훑기(`cookEachSource`)가 정한다
         const CookJobDesc     desc = CookJobDesc::make( "Prefab", reflectionDigest ); // 덮어쓰기 · 변형 합치기가 타입 표(필수 · 열쇠 칸)를 본다
-        const CookPassResult  pass = store.cookEachSource( CookPassDesc{
-                                                              sourceRoot,
-                                                              cookedDir,
-                                                               { ".prefab.xml", ".prefab.json" }
+        const CookPassResult  pass = cookCache.cookEachSource( CookPassDesc{
+                                                                  sourceRoot,
+                                                                  cookedDir,
+                                                                   { ".prefab.xml", ".prefab.json" }
         },
-                                                           [&]( const CookSourceFile& source, CookPassResult& inoutPass )
+                                                               [&]( const CookSourceFile& source, CookPassResult& inoutPass )
          {
             const AbsolutePath& normalized = source.getPath();
 
@@ -100,7 +100,7 @@ namespace sw
 
             CookJobDesc sourceDesc   = desc;
             sourceDesc._settingsHash = featureCheck.mixSettingsHash( desc._settingsHash, source.getAssetID() );
-            const CookResult result  = store.cookFile( sourceDesc, outputID, outputPath, [&]()
+            const CookResult result  = cookCache.cookFile( sourceDesc, outputID, outputPath, [&]()
               {
                 // 중첩 인스턴스의 원본을 읽는 캐시는 작업마다 새로 둔다 — 앞 작업이 읽어 둔 원본을 쓰면 그 읽기가 이 작업의 입력에서 빠진다.
                 PrefabCache nestedPrefabs;
@@ -108,7 +108,7 @@ namespace sw
                 // 디스크로 훑은 원본이다 — 디스크 입구로 읽는다(에셋 id 입구는 팩 전용 구성에서 콘텐츠 루트 안 절대 경로를 거절한다).
                 const bool bLoaded    = asset.loadFromDiskFile( normalized );
                 const bool bFlattened = bLoaded && asset.isValid() && nestedPrefabs.flattenNestedInstances( asset );
-                // 펼친 부품은 실행 때 이 쿠킹본에서 스폰된다 — 쿠킹 변환(구운 길 메시 …)을 여기서 건다. 씬 엔티티로 굽히는 오브젝트는 씬 쿠킹이 건다.
+                // 펼친 부품은 실행 때 이 쿠킹본에서 스폰된다 — 쿠킹 변환(구운 길 메시 …)을 여기서 건다. 씬 씬 오브젝트로 굽히는 오브젝트는 씬 쿠킹이 건다.
                 const bool bTransformed = bFlattened && SceneCookTransform::applyToPrefab( asset, outputID );
                 if ( bTransformed && PrefabCookerInternal::validateRenderFeatures( asset, source, featureCheck ) == false )
                     return CookOutputResult::Failed;
@@ -129,7 +129,7 @@ namespace sw
             {
                 const string       sideID     = pTransform->makeOutputID( outputID );
                 const AbsolutePath sidePath   = cookedDir.join( sideID );
-                const CookResult   sideResult = store.cookFile( CookJobDesc::make( pTransform->_name, reflectionDigest ), sideID, sidePath, [&]()
+                const CookResult   sideResult = cookCache.cookFile( CookJobDesc::make( pTransform->_name, reflectionDigest ), sideID, sidePath, [&]()
                    {
                     PrefabCache nestedPrefabs;
                     PrefabAsset asset;

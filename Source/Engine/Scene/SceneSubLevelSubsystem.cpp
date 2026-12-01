@@ -11,7 +11,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
 #include "Engine/Foundation/WorldOrigin.h"
@@ -329,7 +329,7 @@ namespace sw
 
     void SceneSubLevelSubsystem::beginBuild( SubLevel& subLevel )
     {
-        // 떠 둔 상태(세이브)에는 앵커가 엔티티로 들어 있다 — 그때는 짓기가 앵커를 함께 세운다.
+        // 떠 둔 상태(세이브)에는 앵커가 씬 오브젝트로 들어 있다 — 그때는 짓기가 앵커를 함께 세운다.
         _pScene->recordWideFileID( subLevel._anchorFileID ); // 떠 둔 상태의 앵커는 인스턴스 멤버가 아니라 짓기가 넓은 id 인 줄 모른다
         bool bAnchorInNodes{ false };
         for ( const SceneDocument::SceneObjectNode& node : subLevel._listNode )
@@ -463,7 +463,7 @@ namespace sw
         for ( const SubLevel* pSubLevel : listSaved )
         {
             // 씬은 GUID 로 적는다 — 세이브가 남은 뒤 씬을 옮겨도 풀린다.
-            const string sceneReference = AssetRegistry::makeIndexedReferenceText( pSubLevel->_scenePath );
+            const string sceneReference = AssetIndex::makeIndexedReferenceText( pSubLevel->_scenePath );
             arch << string_view( pSubLevel->_name ) << string_view( sceneReference ) << pSubLevel->_placement._position << pSubLevel->_placement._rotation;
             // 다 지었으면 지금 떠서(앵커 포함 — 앵커가 옮겨졌을 수 있다), 짓는 중이면 아직 지을 내용 그대로다(앵커는 다시 세울 때 만든다).
             vector<SceneDocument::SceneObjectNode> listCaptured;
@@ -473,7 +473,7 @@ namespace sw
             vector<uint8> bytes;
             SceneDocument::writeSavedNodes( bLoaded ? listCaptured : pSubLevel->_listNode, bytes );
             arch.writeSection( bytes.data(), static_cast<uint32>( bytes.size() ) );
-            arch << static_cast<uint8>( pSubLevel->_state != SubLevelState::Loading ? 1u : 0u ); // 읽는 중이면 지을 엔티티가 아직 없다 — 복원이 문서를 다시 읽는다
+            arch << static_cast<uint8>( pSubLevel->_state != SubLevelState::Loading ? 1u : 0u ); // 읽는 중이면 지을 씬 오브젝트가 아직 없다 — 복원이 문서를 다시 읽는다
         }
         outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
     }
@@ -493,7 +493,7 @@ namespace sw
         {
             string sceneReference;
             arch >> saved._name >> sceneReference >> saved._placement._position >> saved._placement._rotation;
-            expected<AssetReferenceTarget> scene = AssetRegistry::readReferenceText( sceneReference );
+            expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( sceneReference );
             if ( scene.has_value() )
                 saved._scenePath = std::move( scene->_path );
             vector<uint8> bytes;

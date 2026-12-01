@@ -37,7 +37,7 @@ namespace sw
         float3              _position{}; ///< `_frameNumber` 기준 — 구의 중심(`_height` 가 0), 캡슐의 발(`_height` 가 있으면)
         float32             _radius{ 0.5f };
         float32             _height{ 0.0f }; ///< 발에서 캡슐 꼭대기까지. 반지름의 두 배보다 작으면 발 위의 구 하나다. 0 이면 `_position` 이 중심인 구다
-        uint32              _entityID{ 0 };
+        uint32              _netObjectID{ 0 };
         uint32              _frameNumber{ 0 };   ///< 자리의 기준 — 0 이면 절대, 아니면 게임이 매긴 움직이는 바닥의 번호다(다른 두 틱 사이는 잇지 않는다). 판정 앞에 게임이 절대 자리로 바꾼다
         uint32              _teleportCount{ 0 }; ///< 순간 이동 · 다시 태어남마다 바뀌는 번호. 다른 두 틱 사이는 잇지 않는다
         vector<LagBodyPose> _listBody{};         ///< 히트박스 바디의 자세(에셋 바디 순서). 비었으면 캡슐이 곧 맞음 상자다
@@ -60,24 +60,24 @@ namespace sw
 
         void record( uint32 tick, const vector<LagRecord>& listRecord );
         /** @brief @p tick(소수)에서의 그 몸을 찾습니다. 앞뒤 틱 사이를 보간하며, 기억 범위 밖이면 가장 가까운 끝 틱을 씁니다. 그 시각에 없던 몸(아직 생기지 않음 · 이미 쓰러짐)이면 false 를 반환합니다. */
-        [[nodiscard]] bool sampleAt( float64 tick, uint32 entityID, LagRecord& outRecord ) const;
-        /** @brief 지금도 있고 그 시각에도 있던 몸의 표본을 모두 @p outListRecord 에 모읍니다(@p ignoreEntityID 는 뺀다). 쓰러진 몸은 지금 없으므로 들지 않습니다. */
-        void collectAt( float64 tick, uint32 ignoreEntityID, vector<LagRecord>& outListRecord ) const;
+        [[nodiscard]] bool sampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const;
+        /** @brief 지금도 있고 그 시각에도 있던 몸의 표본을 모두 @p outListRecord 에 모읍니다(@p ignoreNetObjectID 는 뺀다). 쓰러진 몸은 지금 없으므로 들지 않습니다. */
+        void collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outListRecord ) const;
         /** @brief 광선과 캡슐 · 구 몸의 첫 교차 거리입니다. 닿지 않으면 false 입니다. */
         [[nodiscard]] static bool intersectBody( const LagRecord& body, const float3& origin, const float3& direction, float32& outDistance );
         /** @brief 그 시각의 광선 명중을 판정해 가장 가까운 몸을 반환합니다(@p direction 은 단위 벡터). 맞은 몸이 없으면 0을 반환하고 @p outDistance 는 @p maxDistance 입니다. 광선의 출발점이 몸 안이면 그 몸은 맞지 않습니다. */
-        uint32 raycastAt( float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreEntityID, float32& outDistance ) const;
+        uint32 raycastAt( float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreNetObjectID, float32& outDistance ) const;
         /**
-         * @brief 그 시각에 두께 @p radius 의 선분(@p start ~ @p end — 근접 칼날)이 닿은 몸의 id 를 모두 @p outListEntityID 뒤에 붙입니다(가까운 차례가 아니다). 선분이 몸 안에서 시작해도 닿은 것입니다.
+         * @brief 그 시각에 두께 @p radius 의 선분(@p start ~ @p end — 근접 칼날)이 닿은 몸의 id 를 모두 @p outListNetObjectID 뒤에 붙입니다(가까운 차례가 아니다). 선분이 몸 안에서 시작해도 닿은 것입니다.
          * @details 몸은 `raycastAt` 과 같은 되감은 캡슐이다. 선분 · 캡슐 축의 최단 거리로 본다.
          */
-        void collectTouchedAt( float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreEntityID, vector<uint32>& outListEntityID ) const;
+        void collectTouchedAt( float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreNetObjectID, vector<uint32>& outListNetObjectID ) const;
         /** @brief 모은 표본(`collectAt`)에서 선분이 닿은 몸을 모읍니다 — 움직이는 바닥 기준의 표본을 절대 자리로 바꾼 뒤 쓴다. */
-        static void collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListEntityID );
+        static void collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListNetObjectID );
         uint32      getNewestTick() const { return _listFrame.getNewest(); }
 
     private:
-        static const LagRecord* findRecord( const vector<LagRecord>& listRecord, uint32 entityID );
+        static const LagRecord* findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID );
 
         KeyedRingBuffer<vector<LagRecord>> _listFrame; ///< 틱마다 맞을 수 있는 몸 목록이다. 가장 새 틱이 기록한 틱 중 가장 큰 것이다
     };

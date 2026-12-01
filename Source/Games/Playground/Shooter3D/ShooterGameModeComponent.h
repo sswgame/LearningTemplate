@@ -70,7 +70,7 @@ namespace sw
         AbsolutePosition  _position{}; ///< 발 위치(절대)
         float32           _radius{ 0.45f };
         float32           _height{ 2.0f };
-        uint32            _netEntityID{ 0 };    ///< 복제 엔티티 번호(서버가 스폰마다 매긴다 — 씬 오브젝트 id 는 월드마다 다르다)
+        uint32            _netObjectID{ 0 };    ///< 복제 객체 번호(서버가 스폰마다 매긴다 — 씬 오브젝트 id 는 월드마다 다르다)
         uint32            _appearanceSeed{ 0 }; ///< 외형 씨앗 — 복제 모습이 같은 얼굴이 되게 함께 보낸다
         float32           _yaw{ 0.0f };
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
@@ -139,7 +139,7 @@ namespace sw
         AbsolutePosition  _position{};
         float3            _velocity{};
         float32           _yaw{ 0.0f };
-        uint32            _netEntityID{ 0 };
+        uint32            _netObjectID{ 0 };
         uint32            _appearanceSeed{ 0 };
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
         uint8             _kindIndex{ 0 };
@@ -200,10 +200,10 @@ namespace sw
         [[nodiscard]] bool requestMatchEnd( uint32 killCount );
         /** @brief 플레이어가 맞았습니다. 감독의 긴장도 신호로 넣습니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */
         void reportPlayerDamage( float32 amount );
-        /** @brief 탄착과 총구 섬광 구 하나를 풀에서 꺼내 보입니다(게임 스레드). */
-        void spawnEffect( const float3& position, float32 size, const float4& color, Duration lifetimeSeconds );
-        /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. */
-        void spawnTracer( const float3& from, const float3& to, float32 width, const float4& color, Duration lifetimeSeconds );
+        /** @brief 탄착과 총구 섬광 구 하나를 풀에서 꺼내 보입니다(게임 스레드). @p linearColor 는 선형 HDR 색이라 1 을 넘으면 빛난다. */
+        void spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds );
+        /** @brief 탄도선 하나(@p from 에서 @p to 까지, 굵기 @p width 의 길쭉한 상자)를 풀에서 꺼내 보입니다(게임 스레드). 에디터 없이도 보입니다. 색은 `spawnEffect` 처럼 선형 HDR 이다. */
+        void spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds );
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
         const vector<ShooterArenaBox>& getBoxes() const { return _listBox; }
@@ -214,8 +214,8 @@ namespace sw
         /** @brief 바닥 @p floorNumber(1 부터)의 그 시각 자세(절대)입니다. 없거나 사라졌으면 false 입니다. */
         [[nodiscard]] bool              computeFloorPose( uint8 floorNumber, float64 seconds, float3& outPosition, float32& outYaw ) const;
         const vector<ShooterEnemyView>& getEnemyViews() const { return _listEnemyView; }
-        /** @brief 복제 엔티티 번호 @p netEntityID 의 적 오브젝트입니다 — 쓰러졌지만 아직 거두지 않은 적도 든다(`getEnemyViews` 는 산 적만). 없으면 빈 핸들입니다. */
-        [[nodiscard]] GameObjectHandle findEnemyObject( uint32 netEntityID ) const;
+        /** @brief 복제 객체 번호 @p netObjectID 의 적 오브젝트입니다 — 쓰러졌지만 아직 거두지 않은 적도 든다(`getEnemyViews` 는 산 적만). 없으면 빈 핸들입니다. */
+        [[nodiscard]] GameObjectHandle findEnemyObject( uint32 netObjectID ) const;
         /** @brief @p from 에서 가장 가까운 산 플레이어입니다(적이 이쪽으로 온다). 산 사람이 없으면 가장 가까운 쓰러진 사람이고, 판을 두는 사람이 없으면 nullptr 입니다. */
         const ShooterPlayerView* findNearestPlayer( const AbsolutePosition& from ) const;
         /** @brief 이번 프레임에 판을 두는 플레이어들입니다(혼자 · 클라이언트는 씬의 플레이어 하나, 서버는 접속한 몸마다 하나). */
@@ -269,7 +269,7 @@ namespace sw
         {
             GameObjectHandle _object{};
             uint32           _spawnID{ 0 };
-            uint32           _netEntityID{ 0 };
+            uint32           _netObjectID{ 0 };
             uint32           _appearanceSeed{ 0 };
             uint8            _kindIndex{ 0 };
             uint8            _bCounted{ SW_FALSE };
@@ -387,7 +387,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32       _killCount;
         SW_TRANSIENT AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
-        SW_TRANSIENT IDAllocator<uint32> _enemyNetIDAllocator;           ///< 적의 복제 엔티티 번호(`kEnemyEntityIDBase` 부터)
+        SW_TRANSIENT IDAllocator<uint32> _enemyNetIDAllocator;           ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터)
         SW_TRANSIENT int8                _appliedAutoPlay;               ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
         PROPERTY( Category = "Match", DisplayName = "Spawn Enemies", Tooltip = "Enemies come (off: players only fight each other)" )
         uint8                  _bSpawnEnemies : 1;

@@ -1,6 +1,6 @@
 /**
  * @file AccountKitConfig.h
- * @brief 계정 키트의 서버 설정입니다(`_listKit[]._settings`). 게임 서버 조립(`gameConnect`)의 설정도 여기 있습니다.
+ * @brief 계정 키트의 서버 설정입니다(`_mapKit` 의 키트 설정 객체). 게임 서버 조립(`gameConnect`)의 설정도 여기 있습니다.
  */
 #pragma once
 #include "Core/Container/string.h"

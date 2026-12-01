@@ -17,7 +17,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Inherit/AssetRedirect.h"
@@ -316,11 +316,11 @@ namespace sw
             if ( token.empty() || bTemplate )
                 continue;
             AssetReference reference;
-            if ( AssetRegistry::isReferenceText( token ) )
+            if ( AssetIndex::isReferenceText( token ) )
             {
                 // GUID 참조 — 지금 경로는 런타임 색인이 안다. 풀리지 않으면 글 그대로 두어 있음 판정이 잡는다(고르거나 버리지 않는다).
-                reference._guid                 = AssetRegistry::parseReferenceText( token );
-                const optional<string> resolved = reference._guid.has_value() ? AssetRegistry::resolve( *reference._guid ) : optional<string>{};
+                reference._guid                 = AssetIndex::parseReferenceText( token );
+                const optional<string> resolved = reference._guid.has_value() ? AssetIndex::resolve( *reference._guid ) : optional<string>{};
                 reference._path                 = resolved.has_value() ? PathText::normalizePath( *resolved ).str() : string( token );
             }
             else
@@ -620,7 +620,7 @@ namespace sw
         for ( auto itReference = listReference.rbegin(); itReference != listReference.rend(); ++itReference )
         {
             // GUID 참조는 옮겨도 그대로다 — 글이 경로가 아니다.
-            if ( AssetRegistry::isReferenceText( string_view{ inoutText }.substr( itReference->_offset, itReference->_length ) ) )
+            if ( AssetIndex::isReferenceText( string_view{ inoutText }.substr( itReference->_offset, itReference->_length ) ) )
                 continue;
             const string_view path      = itReference->_path;
             const auto        itExact   = mapExactRule.find( path );

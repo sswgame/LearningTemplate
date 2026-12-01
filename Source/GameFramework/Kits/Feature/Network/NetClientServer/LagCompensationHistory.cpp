@@ -67,9 +67,9 @@ namespace sw
         _listFrame.acquire( tick ) = listRecord;
     }
 
-    const LagRecord* LagCompensationHistory::findRecord( const vector<LagRecord>& listRecord, uint32 entityID )
+    const LagRecord* LagCompensationHistory::findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID )
     {
-        return VectorUtil::findBy<&LagRecord::_entityID>( listRecord, entityID );
+        return VectorUtil::findBy<&LagRecord::_netObjectID>( listRecord, netObjectID );
     }
 
     Ray LagBodyPose::moveRayTo( const LagBodyPose& now, const Ray& ray ) const
@@ -95,7 +95,7 @@ namespace sw
         return Ray::intersectSphere( ray, center, radius, maxDistance, distance );
     }
 
-    bool LagCompensationHistory::sampleAt( float64 tick, uint32 entityID, LagRecord& outRecord ) const
+    bool LagCompensationHistory::sampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const
     {
         if ( _listFrame.hasNewest() == false )
             return false;
@@ -106,8 +106,8 @@ namespace sw
         const uint32                   highTick    = MathUtil::min( newestTick, lowTick + 1u );
         const vector<LagRecord>* const pLow        = _listFrame.find( lowTick );
         const vector<LagRecord>* const pHigh       = _listFrame.find( highTick );
-        const LagRecord*               pLowRecord  = pLow != nullptr ? findRecord( *pLow, entityID ) : nullptr;
-        const LagRecord*               pHighRecord = pHigh != nullptr ? findRecord( *pHigh, entityID ) : nullptr;
+        const LagRecord*               pLowRecord  = pLow != nullptr ? findRecord( *pLow, netObjectID ) : nullptr;
+        const LagRecord*               pHighRecord = pHigh != nullptr ? findRecord( *pHigh, netObjectID ) : nullptr;
         NetSampleRatio                 ratio       = NetSampleRatio::make( lowTick, highTick, clamped );
         if ( ratio.isPresent( pLowRecord != nullptr, pHighRecord != nullptr ) == false )
             return false;
@@ -134,7 +134,7 @@ namespace sw
         return true;
     }
 
-    void LagCompensationHistory::collectAt( float64 tick, uint32 ignoreEntityID, vector<LagRecord>& outListRecord ) const
+    void LagCompensationHistory::collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outListRecord ) const
     {
         outListRecord.clear();
         const vector<LagRecord>* pNewest = _listFrame.hasNewest() ? _listFrame.find( _listFrame.getNewest() ) : nullptr;
@@ -143,7 +143,7 @@ namespace sw
         for ( const LagRecord& current : *pNewest )
         {
             LagRecord past;
-            if ( current._entityID != ignoreEntityID && sampleAt( tick, current._entityID, past ) )
+            if ( current._netObjectID != ignoreNetObjectID && sampleAt( tick, current._netObjectID, past ) )
                 outListRecord.push_back( std::move( past ) );
         }
     }
@@ -191,35 +191,35 @@ namespace sw
         return true;
     }
 
-    uint32 LagCompensationHistory::raycastAt( float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreEntityID,
+    uint32 LagCompensationHistory::raycastAt( float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreNetObjectID,
                                               float32& outDistance ) const
     {
         outDistance                    = maxDistance;
         uint32            bestID       = 0;
         float32           bestDistance = maxDistance;
         vector<LagRecord> listPast; // 지금 있는 몸을 그 시각으로 되감는다
-        collectAt( tick, ignoreEntityID, listPast );
+        collectAt( tick, ignoreNetObjectID, listPast );
         for ( const LagRecord& past : listPast )
         {
             float32 hitDistance = 0.0f;
             if ( intersectBody( past, origin, direction, hitDistance ) && hitDistance < bestDistance )
             {
                 bestDistance = hitDistance;
-                bestID       = past._entityID;
+                bestID       = past._netObjectID;
             }
         }
         outDistance = bestDistance;
         return bestID;
     }
 
-    void LagCompensationHistory::collectTouchedAt( float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreEntityID, vector<uint32>& outListEntityID ) const
+    void LagCompensationHistory::collectTouchedAt( float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreNetObjectID, vector<uint32>& outListNetObjectID ) const
     {
         vector<LagRecord> listPast;
-        collectAt( tick, ignoreEntityID, listPast );
-        collectTouched( listPast, start, end, radius, outListEntityID );
+        collectAt( tick, ignoreNetObjectID, listPast );
+        collectTouched( listPast, start, end, radius, outListNetObjectID );
     }
 
-    void LagCompensationHistory::collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListEntityID )
+    void LagCompensationHistory::collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListNetObjectID )
     {
         for ( const LagRecord& past : listRecord )
         {
@@ -227,7 +227,7 @@ namespace sw
             const float32 axisLength = MathUtil::max( 0.0f, past._height - past._radius * 2.0f );
             const float32 reach      = past._radius + radius;
             if ( LagCompensationInternal::computeSegmentDistanceSquared( start, end, bottom, bottom + float3{ 0.0f, axisLength, 0.0f } ) <= reach * reach )
-                outListEntityID.push_back( past._entityID );
+                outListNetObjectID.push_back( past._netObjectID );
         }
     }
 } // namespace sw

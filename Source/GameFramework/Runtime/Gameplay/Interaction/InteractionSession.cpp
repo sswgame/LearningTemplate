@@ -15,7 +15,7 @@ namespace sw
         , _holdProgress{}
         , _eventBuffer{}
         , _listHoldEvent{}
-        , _actorID{ 0 }
+        , _participantID{ 0 }
         , _beginCount{ 0 }
         , _stepIndex{ 0 }
         , _mashProgress{ 0.0f }
@@ -25,14 +25,14 @@ namespace sw
     {
     }
 
-    bool InteractionSession::begin( shared_ptr<const InteractionDef> pDef, uint32 actorID )
+    bool InteractionSession::begin( shared_ptr<const InteractionDef> pDef, uint32 participantID )
     {
         if ( pDef == nullptr || pDef->_listStep.empty() )
             return false;
-        _pDef      = std::move( pDef );
-        _actorID   = actorID;
-        _stepIndex = 0;
-        _state     = InteractionSessionState::Active;
+        _pDef          = std::move( pDef );
+        _participantID = participantID;
+        _stepIndex     = 0;
+        _state         = InteractionSessionState::Active;
         ++_beginCount;
         _eventBuffer.push( InteractionSessionEvent::Started );
         beginStep();
@@ -63,7 +63,7 @@ namespace sw
                     cancel(); // 카탈로그가 단계의 시간과 인원을 범위 안으로만 읽으므로 닿지 않는다. 닿으면 이 상호작용을 취소한다(이유는 initialize 가 남겼다)
                     break;
                 }
-                (void)_holdProgress.join( _actorID );
+                (void)_holdProgress.join( _participantID );
                 break;
             }
             case InteractionInputMode::Mash:
@@ -72,7 +72,7 @@ namespace sw
             }
             case InteractionInputMode::Reaction:
             {
-                GameRandom random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _actorID ) );
+                GameRandom random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
                 _reactionTime     = 0.0f;
                 _reactionOpenTime = random.nextRange( step._delayMinSeconds.toSecondsFloat32(), step._delayMaxSeconds.toSecondsFloat32() );
                 break;
@@ -112,7 +112,7 @@ namespace sw
                 if ( bHeld == false )
                 {
                     // 떼면 진행은 처음부터 다시 시작한다(InteractionProgress 의 끊김 규칙). 이 상호작용은 끝난다.
-                    (void)_holdProgress.leave( _actorID );
+                    (void)_holdProgress.leave( _participantID );
                     cancel();
                     break;
                 }

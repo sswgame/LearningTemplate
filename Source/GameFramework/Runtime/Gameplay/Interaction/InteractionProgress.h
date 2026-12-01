@@ -59,14 +59,14 @@ namespace sw
             Left,
             Interrupted, ///< 마지막 사람이 끝내기 전에 떠났다(`_value` 는 남은 진행량)
             Completed,
-            SkillCheckStarted, ///< `_actorID` 가 `_value` 시각(이 상호작용의 시계)에 눌러야 한다
+            SkillCheckStarted, ///< `_participantID` 가 `_value` 시각(이 상호작용의 시계)에 눌러야 한다
             SkillCheckSucceeded,
             SkillCheckFailed, ///< `_bNoise` 가 켜져 있으면 소음이 난다
             RegressionStarted ///< 아무도 없어서 줄기 시작했다
         };
         hashed_string _grade{}; ///< 스킬 체크 성공 등급
         float32       _value{ 0.0f };
-        uint32        _actorID{ 0 };
+        uint32        _participantID{ 0 };
         Kind          _kind{ Kind::Joined };
         uint8         _bNoise{ SW_FALSE };
     };
@@ -98,26 +98,26 @@ namespace sw
         void reset();
 
         /** @brief 붙습니다. 이미 붙었거나, 가득 찼거나, 끝났으면 false 입니다. */
-        bool join( uint32 actorID );
+        bool join( uint32 participantID );
         /** @brief 떠납니다. 붙어 있지 않았으면 false 입니다. */
-        bool leave( uint32 actorID );
+        bool leave( uint32 participantID );
         void update( GameSeconds frameTime );
         /**
          * @brief 스킬 체크에 응답합니다. @p pressTime 은 `getTime()` 시계의 시각입니다.
          * @return 그 사람에게 뜬 체크가 있어서 판정했으면 true 입니다. 성공과 실패는 이벤트로 알립니다. 체크가 없으면 false 입니다.
          */
-        bool respondSkillCheck( uint32 actorID, float32 pressTime );
+        bool respondSkillCheck( uint32 participantID, float32 pressTime );
         /** @brief 진행량을 바로 정합니다. 세이브와 디버그에 씁니다. */
         void setProgress( float32 progress );
 
         float32                  getProgress() const { return _progress; }
         float32                  getTime() const { return _time; }
         bool                     isCompleted() const { return _bCompleted == SW_TRUE; }
-        bool                     hasParticipant( uint32 actorID ) const;
+        bool                     hasParticipant( uint32 participantID ) const;
         int32                    getParticipantCount() const { return static_cast<int32>( _listParticipant.size() ); }
         bool                     hasPendingSkillCheck() const { return _bSkillCheckPending == SW_TRUE; }
         float32                  getSkillCheckTargetTime() const { return _skillCheckTarget; }
-        uint32                   getSkillCheckActor() const { return _skillCheckActor; }
+        uint32                   getSkillCheckParticipant() const { return _skillCheckParticipant; }
         const InteractionConfig& getConfig() const { return _config; }
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 추가하고 비웁니다. */
         void pollEvents( vector<InteractionEvent>& outListEvent );
@@ -133,7 +133,7 @@ namespace sw
         void scheduleSkillCheck();
         /** @brief 맞힌 판정 창으로 체크를 끝냅니다. nullptr 이면 창 밖이거나 응답이 없었던 실패입니다. */
         void resolveSkillCheck( const TimingWindow* pWindow );
-        void pushEvent( InteractionEvent::Kind kind, uint32 actorID, float32 value = 0.0f );
+        void pushEvent( InteractionEvent::Kind kind, uint32 participantID, float32 value = 0.0f );
 
     private:
         SW_CODEC_STATE InteractionConfig _config;
@@ -145,7 +145,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _seed;
         PROPERTY( RuntimeState )
-        uint32 _skillCheckActor;
+        uint32 _skillCheckParticipant;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         float32 _progress;
         PROPERTY( RuntimeState )

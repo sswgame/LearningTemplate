@@ -15,7 +15,7 @@ static_assert( std::is_invocable_v<decltype( &NetClock::advance ), NetClock&, fl
 
 namespace
 {
-    constexpr float32 kClockFrame = NetClock::kTickSeconds;
+    constexpr float32 kClockFrame = NetClock::kTickStep;
 
     NetRenderClock makeRenderClock( uint32 stride, Duration sampleInterval )
     {
@@ -66,7 +66,7 @@ SW_TEST_CASE( NetClockTest, AuthorityCountsElapsedTimeOnOneSequence )
         clock.advance( GameSeconds{ 1.0f / 30.0f } );
     }
     SW_EXPECT_EQUAL( 60u, clock.getWholeTick() );
-    SW_EXPECT_EQUAL( 30u, clock.getWholeTick( NetClock::computeStride( 1.0f / 30.0f ).value_or( 1u ) ) );
+    SW_EXPECT_EQUAL( 30u, clock.getWholeTick( NetClock::computeStride( Duration::fromSeconds( 1.0 / 30.0 ) ).value_or( 1u ) ) );
     clock.observe( 5000 ); // 서버의 시각은 메시지가 정하지 않는다
     SW_EXPECT_EQUAL( 60u, clock.getWholeTick() );
     clock.advance( GameSeconds{ 10.0f } );
@@ -76,11 +76,11 @@ SW_TEST_CASE( NetClockTest, AuthorityCountsElapsedTimeOnOneSequence )
 /** @brief [NetClockTest] 서버 틱의 정수 배수가 아닌 간격은 이 수열 위에서 돌 수 없다 */
 SW_TEST_CASE( NetClockTest, OnlyMultiplesOfTheTickHaveAStride )
 {
-    SW_EXPECT_EQUAL( 1u, NetClock::computeStride( 1.0f / 60.0f ).value_or( 0u ) );
-    SW_EXPECT_EQUAL( 2u, NetClock::computeStride( 1.0f / 30.0f ).value_or( 0u ) );
-    SW_EXPECT_EQUAL( 6u, NetClock::computeStride( 0.1f ).value_or( 0u ) );
-    SW_EXPECT_FALSE( NetClock::computeStride( 1.0f / 25.0f ).has_value() );
-    SW_EXPECT_FALSE( NetClock::computeStride( 1.0f / 120.0f ).has_value() );
+    SW_EXPECT_EQUAL( 1u, NetClock::computeStride( Duration::fromSeconds( 1.0 / 60.0 ) ).value_or( 0u ) );
+    SW_EXPECT_EQUAL( 2u, NetClock::computeStride( Duration::fromSeconds( 1.0 / 30.0 ) ).value_or( 0u ) );
+    SW_EXPECT_EQUAL( 6u, NetClock::computeStride( Duration::fromMilliseconds( 100 ) ).value_or( 0u ) );
+    SW_EXPECT_FALSE( NetClock::computeStride( Duration::fromSeconds( 1.0 / 25.0 ) ).has_value() );
+    SW_EXPECT_FALSE( NetClock::computeStride( Duration::fromSeconds( 1.0 / 120.0 ) ).has_value() );
 }
 
 /** @brief [NetClockTest] 클라이언트의 추정은 받은 틱을 하한으로 흐르고, 앞선 틱은 끌어올리고 옛 틱은 아무 일도 없으며, 받은 틱이 끊기면 정한 만큼까지만 앞선다 */
@@ -102,7 +102,7 @@ SW_TEST_CASE( NetClockTest, ReplicaFollowsTheNewestReceivedTick )
     {
         clock.advance( GameSeconds{ kClockFrame } );
     }
-    SW_EXPECT_NEAR( 110.0 + static_cast<float64>( NetClock::kMaxLeadSeconds / NetClock::kTickSeconds ), clock.getServerTick(), 1.0e-3 );
+    SW_EXPECT_NEAR( 110.0 + NetClock::kMaxLeadSeconds.toSeconds() / static_cast<float64>( NetClock::kTickStep ), clock.getServerTick(), 1.0e-3 );
     clock.reset( NetClockSide::Replica );
     SW_EXPECT_FALSE( clock.hasServerTick() );
     clock.observe( 5 ); // 새 서버 — 옛 것보다 작은 틱에서 다시

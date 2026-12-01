@@ -26,7 +26,7 @@ namespace sw
                 const string_view folder  = PathText::getDirectoryPart( assetID );
                 if ( folder.empty() )
                     return false;
-                SQLDriverRegistry::getDriverNames( outListDriverName );
+                SQLDriverRegistry::collectNames( outListDriverName );
                 if ( const expected<void> names = SQLMigrationRunner::collectDialectDriverNames( folder, outListDriverName ); names.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "SQLMigrationListDataKind.SQLMigrationList", "SQL migration list '%#': %# (%#)", assetID.c_str(), names.error().message(), names.error().detail() );

@@ -51,7 +51,7 @@ namespace sw
                     CameraShakeRequest shake;
                     shake._origin          = position;
                     shake._amplitude       = cueDef._shake;
-                    shake._durationSeconds = Duration::fromSeconds( cueDef._shakeSeconds );
+                    shake._durationSeconds = cueDef._shakeSeconds;
                     shake._falloffRadius   = cueDef._shakeRadius;
                     pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
                 }

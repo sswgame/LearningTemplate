@@ -12,13 +12,27 @@
 #include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Serialization/XML/XMLFields.h"
 
 namespace sw
 {
-    bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead )
+    bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
+                                     std::initializer_list<string_view> listHandRead )
+    {
+        SW_ASSERT( pDefaults != nullptr && "JSONFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
+        return readKeys( object, pInstance, pDefaults, typeInfo, sourceName, listHandRead );
+    }
+
+    bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, std::initializer_list<string_view> listHandRead )
+    {
+        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, listHandRead );
+    }
+
+    bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
+                               std::initializer_list<string_view> listHandRead )
     {
         if ( object.isObject() == false )
         {
@@ -36,7 +50,8 @@ namespace sw
         }
 
         // 1) 적힌 키마다 칸을 찾아 읽는다. 모르는 이름은 오타다 — 조용히 넘기면 그 칸은 기본값으로 남는다.
-        bool bOk = true;
+        bool          bOk = true;
+        vector<uint8> listWritten( listProperty.size(), uint8{ 0 } );
         for ( const string& key : object.getMemberNames() )
         {
             if ( VectorUtil::containsIf( listHandRead, [&object, &key]( string_view handRead )
@@ -55,13 +70,15 @@ namespace sw
             }
             const PropertyInfo& prop  = listProperty[propIndex];
             const JSONValue     field = object.get( key );
-            // 구조체 칸은 같은 규칙으로 들어간다(`readObject` 로 넘기면 적지 않은 칸이 되돌아가고 키 이름 규칙도 다르다).
+            listWritten[propIndex]    = 1;
+            // 구조체 칸은 같은 규칙(키 이름 · 기본값 읽기와 덮어쓰기의 구별)으로 들어간다.
             const TypeInfo* const pNested = prop._bIsContainer == SW_TRUE ? nullptr : ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
             if ( pNested != nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#.%#", sourceName, key );
-                bOk = readProperties( field, prop.getRawPtr( pInstance ), *pNested, textBuilder.view() ) && bOk;
+                const void* const pNestedDefaults = pDefaults != nullptr ? prop.getRawPtr( pDefaults ) : nullptr;
+                bOk                               = readKeys( field, prop.getRawPtr( pInstance ), pNestedDefaults, *pNested, textBuilder.view(), {} ) && bOk;
                 continue;
             }
             // 고정 배열의 길이가 다르면 남는 칸이 조용히 옛 값으로 남는다. 저작 파일에서는 오류다(일반 읽기는 판이 달라진 데이터를 위해 받는다).
@@ -83,7 +100,22 @@ namespace sw
             }
         }
 
-        // 2) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다.
+        // 2) 적지 않은 칸은 형식의 기본값으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙). 손 읽기 키는 부르는 쪽 몫이다.
+        for ( size_t propIndex = 0; pDefaults != nullptr && propIndex < listProperty.size(); ++propIndex )
+        {
+            const string& keyName   = listKeyName[propIndex];
+            const bool    bHandRead = VectorUtil::containsIf( listHandRead, [&keyName]( string_view handRead )
+               { return hashed_string::matchesWrittenName( keyName, handRead ); } );
+            if ( listWritten[propIndex] != 0 || bHandRead )
+                continue;
+            if ( PropertySerializer::restorePropertyValue( listProperty[propIndex], ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, context ) == false )
+            {
+                SW_LOG_ERROR_ID( "JSONFields.DefaultUnrestored", "%#: '%#' could not return to its default (%#)", sourceName, keyName, typeInfo._name.c_str() );
+                bOk = false;
+            }
+        }
+
+        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다.
         const RequiredScope scope = PropertyConstraints::findRequiredScope( listProperty, [&object, &listKeyName]( const size_t propIndex )
         {
             const JSONValue field = object.get( listKeyName[propIndex].c_str() );

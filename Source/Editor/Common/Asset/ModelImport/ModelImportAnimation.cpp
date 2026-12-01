@@ -179,12 +179,12 @@ namespace sw::editor
     }
 
     bool ModelImportAnimation::resampleAnimation( const cgltf_animation& animation, const Skeleton& skeleton, const unordered_map<const cgltf_node*, int32>& mapJointBone,
-                                                  const vector<BoneTransform>& listRest, const vector<float4x4>& listParentOffset, float32 sampleRate, float32 minimumDuration,
+                                                  const vector<BoneTransform>& listRest, const vector<float4x4>& listParentOffset, float32 sampleRate, Duration minimumDuration,
                                                   AnimationRawClip& outRawClip )
     {
         const uint32          boneCount = skeleton.getBoneCount();
         vector<JointChannels> listChannel( boneCount );
-        float32               duration = minimumDuration;
+        float32               duration = minimumDuration.toSecondsFloat32();
         for ( cgltf_size channelIndex = 0; channelIndex < animation.channels_count; ++channelIndex )
         {
             const cgltf_animation_channel& channel = animation.channels[channelIndex];

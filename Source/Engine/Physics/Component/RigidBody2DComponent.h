@@ -45,14 +45,14 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 강체 칸(`PhysicsPoseStoreSubsystem`)을 받습니다. */
+        /** @brief 강체 칸(`PhysicsPoseStorageSubsystem`)을 받습니다. */
         RigidBody2DComponent();
         /** @brief 강체 칸을 놓습니다. */
         ~RigidBody2DComponent() override;
 
         /** @brief 바디 핸들입니다(시작 전 · 꺼짐이면 무효). 질의 결과 · 이벤트의 바디와 비교합니다. */
         PhysicsBodyHandle getBodyHandle() const;
-        /** @brief 강체 칸 번호입니다(`PhysicsPoseStoreSubsystem`, 컴포넌트 수명 동안 그대로 — `RigidBodyComponent::getPoseSlot` 과 같다). */
+        /** @brief 강체 칸 번호입니다(`PhysicsPoseStorageSubsystem`, 컴포넌트 수명 동안 그대로 — `RigidBodyComponent::getPoseSlot` 과 같다). */
         uint32 getPoseSlot() const { return _poseSlot; }
         /** @brief 바디가 사는 2D 씬입니다(없으면 nullptr). */
         IPhysicsScene2D* findScene() const;
@@ -160,7 +160,7 @@ namespace sw
         PROPERTY( Category = "Body", Tooltip = "Draw the pose interpolated between the last two physics steps" )
         bool _bInterpolate;
 
-        PhysicsBodyPage<PhysicsDimension2D>* _pPosePage; ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStoreSubsystem`)
+        PhysicsBodyPage<PhysicsDimension2D>* _pPosePage; ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStorageSubsystem`)
         SW_TRANSIENT uint32                  _poseSlot;  ///< 강체 칸 번호
         SW_TRANSIENT float2                  _kinematicStartPosition;
         SW_TRANSIENT float2                  _kinematicTargetPosition;

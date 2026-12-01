@@ -114,10 +114,10 @@ namespace sw
         {
             context.addError( "AudioGraphDef.GraphOutputNotNode", "graph output '%#' is not a node of the graph", _output.c_str() );
         }
-        const bool bDurationInRange = Duration::zero() < _durationSeconds && _durationSeconds.toSecondsFloat32() <= kMaxDurationSeconds;
+        const bool bDurationInRange = Duration::zero() < _durationSeconds && _durationSeconds <= kMaxDurationSeconds;
         if ( bDurationInRange == false )
         {
-            context.addError( "AudioGraphDef.GraphLengthDurationSecondsMust", "graph length (_durationSeconds) must be above 0 and at most %# s", kMaxDurationSeconds );
+            context.addError( "AudioGraphDef.GraphLengthDurationSecondsMust", "graph length (_durationSeconds) must be above 0 and at most %# s", kMaxDurationSeconds.toSeconds() );
         }
         if ( context.hasError() == false )
         {

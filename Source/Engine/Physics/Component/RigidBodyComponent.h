@@ -65,14 +65,14 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 강체 칸(`PhysicsPoseStoreSubsystem`)을 받습니다. */
+        /** @brief 강체 칸(`PhysicsPoseStorageSubsystem`)을 받습니다. */
         RigidBodyComponent();
         /** @brief 강체 칸을 놓습니다. */
         ~RigidBodyComponent() override;
 
         /** @brief 바디 핸들입니다(시작 전 · 꺼짐이면 무효). 질의 결과 · 이벤트의 바디와 비교합니다. */
         PhysicsBodyHandle getBodyHandle() const;
-        /** @brief 강체 칸 번호입니다(`PhysicsPoseStoreSubsystem`, 컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysicsSubsystem::bindBodyOwner`). */
+        /** @brief 강체 칸 번호입니다(`PhysicsPoseStorageSubsystem`, 컴포넌트 수명 동안 그대로). 씬이 바디 칸 → 강체 칸 표에 적는다(`ScenePhysicsSubsystem::bindBodyOwner`). */
         uint32 getPoseSlot() const { return _poseSlot; }
         /** @brief 바디가 사는 3D 씬입니다(없으면 nullptr). */
         IPhysicsScene3D* findScene() const;
@@ -205,7 +205,7 @@ namespace sw
         bool _bInterpolate;
 
         SW_TRANSIENT RigidBodySocketPhysics  _socketPhysics;
-        PhysicsBodyPage<PhysicsDimension3D>* _pPosePage;    ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStoreSubsystem`)
+        PhysicsBodyPage<PhysicsDimension3D>* _pPosePage;    ///< 강체 칸이 든 페이지 — 바디 핸들 · 스텝 자세 · 속도 · 명령(`PhysicsPoseStorageSubsystem`)
         SW_TRANSIENT uint32                  _poseSlot;     ///< 강체 칸 번호
         SW_TRANSIENT PhysicsFieldSample      _pendingField; ///< 이번 게임 프레임에 모인 물리 필드 — 명령과 같은 칸 잠금(`PhysicsBodyPage::_arrCommandLock`) 아래다
         SW_TRANSIENT PhysicsFieldSample      _frameField;   ///< 이번 물리 프레임의 필드(`onPhysicsFrameBegin` 이 옮긴다)

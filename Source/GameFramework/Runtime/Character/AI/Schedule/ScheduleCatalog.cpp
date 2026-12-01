@@ -112,7 +112,7 @@ namespace sw
                 return false;
         }
         const bool  bMinuteValid      = 0 <= minutes && minutes < 60;
-        const int32 total             = hours * 60 + minutes;
+        const int32 total             = hours * constant::time::kMinutesPerHour + minutes;
         const bool  bInvalidClockTime = bMinuteValid == false || hours < 0 || total > kScheduleMinutesPerDay;
         if ( bInvalidClockTime )
             return false;

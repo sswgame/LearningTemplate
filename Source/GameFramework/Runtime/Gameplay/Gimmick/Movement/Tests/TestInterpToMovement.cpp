@@ -87,7 +87,7 @@ namespace
                 float3{ 1000.0f, 0.0f, 0.0f }
             };
             const float64 seconds = static_cast<float64>( serverTick ) * static_cast<float64>( constant::time::kDefaultFixedStepSeconds );
-            return InterpToMovementComponent::computeOffset( listWaypoint, 1000.0f, LoopMode::Loop, seconds )._x;
+            return InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1000.0 ), LoopMode::Loop, seconds )._x;
         }
     };
 } // namespace
@@ -133,10 +133,10 @@ SW_TEST_CASE( InterpToMovementTest, PingPongGoesBackFromTheEnd )
     const vector<float3> listWaypoint{
         float3{ 6.0f, 0.0f, 0.0f }
     };
-    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, 2.0f, LoopMode::PingPong, 0.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, 2.0f, LoopMode::PingPong, 1.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, 2.0f, LoopMode::PingPong, 3.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, 2.0f, LoopMode::PingPong, 5.0 )._x, 1.0e-4f ); // 한 바퀴(4 초) 뒤
+    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 0.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 3.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::PingPong, 5.0 )._x, 1.0e-4f ); // 한 바퀴(4 초) 뒤
 }
 
 /** @brief [InterpToMovementTest] Once 는 마지막 경유점에 머물고, 시각이 음수여도 시작 자리에 선다 */
@@ -145,10 +145,10 @@ SW_TEST_CASE( InterpToMovementTest, OnceStaysAtTheLastWaypoint )
     const vector<float3> listWaypoint{
         float3{ 6.0f, 0.0f, 0.0f }
     };
-    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, 2.0f, LoopMode::Once, 1.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 6.0f, InterpToMovementComponent::computeOffset( listWaypoint, 2.0f, LoopMode::Once, 2.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 6.0f, InterpToMovementComponent::computeOffset( listWaypoint, 2.0f, LoopMode::Once, 9.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, 2.0f, LoopMode::Once, -1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 3.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, 1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 6.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, 2.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 6.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, 9.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 2.0 ), LoopMode::Once, -1.0 )._x, 1.0e-4f );
 }
 
 /** @brief [InterpToMovementTest] 고리는 끝에서 시작으로 한 구간 더 가고, 경유점이 없으면 움직이지 않는다 */
@@ -158,11 +158,11 @@ SW_TEST_CASE( InterpToMovementTest, LoopClosesAndEmptyPathStays )
         float3{2.0f, 0.0f, 0.0f},
         float3{2.0f, 0.0f, 2.0f}
     };
-    SW_EXPECT_NEAR( 2.0f, InterpToMovementComponent::computeOffset( listWaypoint, 1.0f, LoopMode::Loop, 1.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 2.0f, InterpToMovementComponent::computeOffset( listWaypoint, 1.0f, LoopMode::Loop, 2.0 )._z, 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, InterpToMovementComponent::computeOffset( listWaypoint, 1.0f, LoopMode::Loop, 2.5 )._z, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, 1.0f, LoopMode::Loop, 3.0 )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( vector<float3>{}, 1.0f, LoopMode::Loop, 1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 2.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 1.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 2.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 2.0 )._z, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 2.5 )._z, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( listWaypoint, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 3.0 )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, InterpToMovementComponent::computeOffset( vector<float3>{}, Duration::fromSeconds( 1.0 ), LoopMode::Loop, 1.0 )._x, 1.0e-4f );
 }
 
 /** @brief [InterpToMovementTest] 월드 원점을 옮겨도 바닥은 같은 절대 자리를 지난다 — 시작 자리를 절대로 든다 */

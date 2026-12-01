@@ -23,13 +23,14 @@
 
 #include "Engine/Asset/AssetLoadProfilerSubsystem.h"
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Asset/Cache/AssetRefCountTable.h"
 #include "Engine/Asset/Cache/BuiltInAssetCacheRegistry.h"
 #include "Engine/Asset/Image/DDSLoader.h"
 #include "Engine/Asset/Image/TextureMipLayout.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetRegistry.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/FrameTimeBudget.h"
@@ -116,8 +117,7 @@ namespace sw
         struct Entry
         {
             unique_ptr<Texture2D>           _texture;
-            weak_ptr<TextureLoadOperation>  _pLoadOperation; ///< 진행 중인 로드(`request`) — 같은 경로의 요청은 이 로드 작업을 받는다
-            uint32                          _refCount{ 0 };
+            weak_ptr<TextureLoadOperation>  _pLoadOperation;                                       ///< 진행 중인 로드(`request`) — 같은 경로의 요청은 이 로드 작업을 받는다
             bool                            _bLoading{ false };                                    ///< 잠금 밖에서 올리는 중(로드 작업 · `reload` · `resizeRenderTarget`) — 로드 작업이 없으면 다른 스레드는 `_cvLoaded` 로 기다린다
             bool                            _bPublished{ false };                                  ///< 한 번이라도 올라왔는가 — `find` 는 이것만 내준다
             bool                            _bPinned{ false };                                     ///< CPU 텍스처 — `releaseCPUTexture` 전에는 참조가 0 이어도 지우지 않는다
@@ -131,6 +131,17 @@ namespace sw
             TextureStreamingGroup           _streamingGroup{ TextureStreamingGroup::NeverStream }; ///< 요청한 쪽이 정한다(`request` 가 새 항목에 적는다) — 하나라도 `NeverStream` 이면 그것이다
             bool                            _bDemoted{ false };                                    ///< 예산 때문에 내렸다 — 다시 보이면 정책이 다시 올린다(처음 올리기는 로드가 줄에 넣는다)
         };
+        /** @brief 참조 수 표의 정책입니다. 올리는 중(로드 · 다시 읽기 · 크기 바꾸기 · 밉 올리기)이면 그 스레드가 끝날 때 지우고, CPU 텍스처는 소유자가 놓을 때까지 남긴다. */
+        struct EntryPolicy
+        {
+            using Entry   = Impl::Entry;
+            using Payload = unique_ptr<Texture2D>;
+
+            static bool    isBusy( const Entry& entry ) { return entry._bLoading || entry._bUpgrading; }
+            static bool    isPinned( const Entry& entry ) { return entry._bPinned; }
+            static Payload takePayload( Entry& entry ) { return std::move( entry._texture ); }
+        };
+        using EntryTable = AssetRefCountTable<EntryPolicy>;
         /** @brief 범위 읽기 하나의 결과입니다 — IO 완료(다른 스레드)가 바이트를 넣고 상태를 올린다. 렌더 스레드는 상태가 `Reading` 이 아닐 때만 바이트를 만진다. */
         struct StreamingReadResult
         {
@@ -162,13 +173,13 @@ namespace sw
             vector<uint8> _rgbaBytes;
             bool          _bSwappedToBgra{ false }; ///< `_rgbaBytes` 를 이미 BGRA 순서로 바꿨다(`Busy` 로 미룬 갱신을 다시 낼 때 두 번 바꾸지 않게)
         };
-        TextureStreamingPool                   _streamingPool; ///< 항목의 예약보다 먼저 만들고 뒤에 없앤다(멤버 순서) — 예약이 사라질 때 여기서 뺀다
-        unordered_map<string, Entry> _mapEntry SW_GUARDED_BY( _mutex );
-        vector<RegionUpdate>                   _listPendingRegion;  ///< 게임 스레드가 쌓고 렌더 스레드가 비운다(`_regionMutex`)
-        vector<RegionUpdate>                   _listFlushingRegion; ///< 렌더 스레드만 쓰는 맞바꾸기 자리(저장소를 재사용한다)
-        mutex                                  _regionMutex;
-        vector<TextureLayerBakeRequest>        _listReadyBake;   ///< 이번 프레임에 그릴 굽기(`selectReadyLayerBakes`, `_bakeMutex`)
-        vector<TextureLayerBakeRequest>        _listPendingBake; ///< 게임 스레드가 쌓고 렌더 스레드가 가져간다(`_bakeMutex`) — 결과 타깃마다 하나
+        TextureStreamingPool            _streamingPool; ///< 항목의 예약보다 먼저 만들고 뒤에 없앤다(멤버 순서) — 예약이 사라질 때 여기서 뺀다
+        EntryTable _entryTable          SW_GUARDED_BY( _mutex );
+        vector<RegionUpdate>            _listPendingRegion;  ///< 게임 스레드가 쌓고 렌더 스레드가 비운다(`_regionMutex`)
+        vector<RegionUpdate>            _listFlushingRegion; ///< 렌더 스레드만 쓰는 맞바꾸기 자리(저장소를 재사용한다)
+        mutex                           _regionMutex;
+        vector<TextureLayerBakeRequest> _listReadyBake;   ///< 이번 프레임에 그릴 굽기(`selectReadyLayerBakes`, `_bakeMutex`)
+        vector<TextureLayerBakeRequest> _listPendingBake; ///< 게임 스레드가 쌓고 렌더 스레드가 가져간다(`_bakeMutex`) — 결과 타깃마다 하나
         /// @brief 최근에 그린 굽기(결과 타깃, 그린 번호) — 앞이 오래된 것이고 `kBakeHistoryCount` 를 넘으면 앞을 버린다(`_bakeMutex`).
         vector<pair<string, uint32>>                   _listBakedTarget;
         uint32                                         _bakeSerial{ 0 }; ///< 그린 굽기마다 오르는 번호(`_bakeMutex`)
@@ -211,8 +222,8 @@ namespace sw
             // 올리는 동안 같은 텍스처를 놓거나 다시 올리지 못하게 읽기 잠금을 쥔다(release · reload 는 쓰기 잠금을 잡는다).
             const ScopedDeferredLog        deferredLog;
             ScopedSharedLock<shared_mutex> lock{ _mutex };
-            const auto                     it     = _mapEntry.find( update._key );
-            Texture2D*                     pFound = it != _mapEntry.end() ? it->second._texture.get() : nullptr;
+            const auto                     it     = _entryTable.find( update._key );
+            Texture2D*                     pFound = it != _entryTable.end() ? it->second._texture.get() : nullptr;
             RHITextureRegionUploadDesc     desc{};
             desc._pData     = update._rgbaBytes.data();
             desc._sizeBytes = static_cast<uint32>( update._rgbaBytes.size() );
@@ -277,8 +288,8 @@ namespace sw
             const uint32 mipCount = static_cast<uint32>( layout._listMip.size() ) - firstMip;
             {
                 UniqueLock<shared_mutex> lock{ _mutex };
-                const auto               it = _mapEntry.find( key );
-                if ( it == _mapEntry.end() )
+                const auto               it = _entryTable.find( key );
+                if ( it == _entryTable.end() )
                     return;
                 it->second._mipLayout   = std::move( layout );
                 it->second._mipReadPath = std::move( readPath );
@@ -293,49 +304,36 @@ namespace sw
             // GPU 자원은 잠금을 놓은 뒤 내린다(장치 호출 — 잠금은 잎 잠금, 결정 5-3). 표에서 지우는 항목은 텍스처를 꺼내고, 표에 남는 고정(CPU) 항목은
             // 진행 중 표시(`_bLoading`)를 세워 그사이 acquire 가 기다리게 한 뒤 내리고 다시 잠가 표시를 내린다(`reload` 와 같은 순서).
             unique_ptr<Texture2D> pErased;
-            Texture2D*            pPinned = nullptr;
+            Texture2D*            pPinned  = nullptr;
+            AssetReferenceRelease released = AssetReferenceRelease::NotFound;
             {
                 UniqueLock<shared_mutex> lock{ _mutex };
-                auto                     it = _mapEntry.find( key );
-                if ( it == _mapEntry.end() )
-                    return;
-                if ( it->second._refCount > 0 )
-                    --it->second._refCount;
-                // 올리는 중(acquire · reload · 스트리밍)이면 지우지 않는다 — 그 스레드가 끝날 때 참조 수를 보고 정리한다.
-                const bool bUnused = it->second._refCount == 0 && it->second._bLoading == false && it->second._bUpgrading == false;
-                if ( bUnused == false )
-                    return;
+                // 올리는 중(acquire · reload · 스트리밍)이면 표가 지우지 않는다(`Deferred`) — 그 스레드가 끝날 때 `eraseIfUnused` 로 정리한다.
+                released = _entryTable.releaseReference( key, pErased );
                 // CPU 텍스처는 원본을 남긴다 — 소유자가 `releaseCPUTexture` 로 지운다.
-                if ( it->second._bPinned )
+                if ( released == AssetReferenceRelease::Pinned )
                 {
+                    const EntryTable::iterator it = _entryTable.find( key );
                     if ( it->second._texture == nullptr )
                         return;
                     it->second._bLoading = true;
                     pPinned              = it->second._texture.get();
                 }
-                else
-                {
-                    pErased = std::move( it->second._texture );
-                    _mapEntry.erase( it );
-                }
             }
+            if ( released == AssetReferenceRelease::OverReleased )
+                SW_LOG_WARNING_ID( "TextureCache.TextureReleasedMoreTimes", "Texture '%#' was released more times than acquired - ignoring.", key.c_str() );
             if ( pErased != nullptr )
                 pErased->releaseRHI( pDevice );
             if ( pPinned == nullptr )
                 return;
             pPinned->releaseUnused( pDevice );
             {
-                UniqueLock<shared_mutex> lock{ _mutex };
-                const auto               it = _mapEntry.find( key );
-                SW_ASSERT( it != _mapEntry.end() && it->second._bLoading );
+                UniqueLock<shared_mutex>   lock{ _mutex };
+                const EntryTable::iterator it = _entryTable.find( key );
+                SW_ASSERT( it != _entryTable.end() && it->second._bLoading );
                 it->second._bLoading = false;
                 // 내리는 사이 소유자가 `releaseCPUTexture` 했으면 여기서 지운다(GPU 자원은 이미 내렸다). 텍스처는 잠금을 놓은 뒤 사라진다.
-                const bool bOrphaned = it->second._bPinned == false && it->second._refCount == 0;
-                if ( bOrphaned )
-                {
-                    pErased = std::move( it->second._texture );
-                    _mapEntry.erase( it );
-                }
+                (void)_entryTable.eraseIfUnused( it, pErased );
             }
             _cvLoaded.notify_all();
         }
@@ -363,21 +361,22 @@ namespace sw
          */
         void finishLoad( const string& key, bool bReady )
         {
+            unique_ptr<Texture2D> pFailed; // 아무도 쥐지 않은 실패 항목의 텍스처 — 잠금을 놓은 뒤 사라진다
             {
-                UniqueLock<shared_mutex> lock{ _mutex };
-                const auto               it = _mapEntry.find( key );
-                SW_ASSERT( it != _mapEntry.end() && it->second._bLoading );
-                Entry& entry          = it->second;
-                entry._bLoading       = false;
-                entry._pLoadOperation = weak_ptr<TextureLoadOperation>{};
+                UniqueLock<shared_mutex>   lock{ _mutex };
+                const EntryTable::iterator it = _entryTable.find( key );
+                SW_ASSERT( it != _entryTable.end() && it->second._bLoading );
+                EntryTable::Slot& entry = it->second;
+                entry._bLoading         = false;
+                entry._pLoadOperation   = weak_ptr<TextureLoadOperation>{};
                 if ( bReady )
                 {
                     entry._bPublished = true;
-                    ++entry._refCount;
+                    _entryTable.addReference( entry );
                 }
-                else if ( entry._refCount == 0 && entry._bPinned == false )
+                else
                 {
-                    _mapEntry.erase( it );
+                    (void)_entryTable.eraseIfUnused( it, pFailed );
                 }
             }
             _arrivalCount.fetch_add( 1, std::memory_order_release ); // 실패도 센다 — 번호가 로드 중 텍스처에서 누락 체커로 바뀌었다
@@ -509,7 +508,7 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         IRHIDevice* const     pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
-        const string          key     = AssetRegistry::toCacheKey( relativePath );
+        const string          key     = AssetIndex::toCacheKey( relativePath );
         if ( key.empty() || pDevice == nullptr )
         {
             shared_ptr<TextureLoadOperation> pFailed = sw::make_shared<TextureLoadOperation>( key, pDevice, TextureLoadOperation::Source::File, nullptr, _impl );
@@ -543,8 +542,8 @@ namespace sw
         TextureLoadOperation::Source source   = TextureLoadOperation::Source::File;
         for ( ;; )
         {
-            const auto it = _impl->_mapEntry.find( key );
-            if ( it == _impl->_mapEntry.end() )
+            const auto it = _impl->_entryTable.find( key );
+            if ( it == _impl->_entryTable.end() )
             {
                 // CPU 텍스처는 원본이 있어야 만든다 — 소유자가 이미 놓았다.
                 if ( isCPUTexturePath( key ) )
@@ -554,14 +553,14 @@ namespace sw
                     pFailed->markFailedWithoutLoad( "the CPU texture was already released by its owner" );
                     return TextureHandle{ std::move( pFailed ) };
                 }
-                Impl::Entry& entry    = _impl->_mapEntry[key];
+                Impl::Entry& entry    = _impl->_entryTable.findOrAdd( key );
                 entry._texture        = make_unique<Texture2D>();
                 entry._bLoading       = true;
                 entry._streamingGroup = group;
                 pTexture              = entry._texture.get();
                 break;
             }
-            Impl::Entry& entry = it->second;
+            Impl::EntryTable::Slot& entry = it->second;
             if ( group == TextureStreamingGroup::NeverStream )
                 entry._streamingGroup = TextureStreamingGroup::NeverStream; // 누군가 밉 전부가 필요하다 — 내리지 않는다(내렸으면 다음 스트리밍이 되올린다)
             if ( entry._bLoading )
@@ -582,7 +581,7 @@ namespace sw
             if ( entry._texture->isRHIValid() )
             {
                 // 캐시 적중 — 단계를 거치지 않고 참조를 쥔 `Ready` 로드 작업을 준다.
-                ++entry._refCount;
+                _impl->_entryTable.addReference( entry );
                 shared_ptr<TextureLoadOperation> pReady = sw::make_shared<TextureLoadOperation>( key, pDevice, TextureLoadOperation::Source::File, entry._texture.get(), _impl );
                 pReady->_bHoldsReference                = SW_TRUE;
                 pReady->markReadyWithoutLoad();
@@ -604,7 +603,7 @@ namespace sw
             source = TextureLoadOperation::Source::CPUBytes;
         shared_ptr<TextureLoadOperation> pOperation = sw::make_shared<TextureLoadOperation>( key, pDevice, source, pTexture, _impl );
         // 비동기 로드(씬의 머티리얼)는 아래쪽 밉부터 — 위쪽 밉은 렌더 스레드가 뒤에 업로드한다. 동기 로드(도구 · 미리보기)는 받는 자리에서 밉 전부를 쓴다.
-        const bool bStreamed   = placement == ExecutionPlacement::Worker && _impl->_mapEntry[key]._streamingGroup == TextureStreamingGroup::Streamable;
+        const bool bStreamed   = placement == ExecutionPlacement::Worker && _impl->_entryTable.findOrAdd( key )._streamingGroup == TextureStreamingGroup::Streamable;
         pOperation->_residency = bStreamed ? TextureResidency::StreamingBase : TextureResidency::Full;
         if ( source == TextureLoadOperation::Source::RenderTarget )
         {
@@ -617,7 +616,7 @@ namespace sw
             }
         }
         reserveStableSRV( *pTexture );
-        _impl->_mapEntry[key]._pLoadOperation = pOperation;
+        _impl->_entryTable.findOrAdd( key )._pLoadOperation = pOperation;
         lock.unlock();
 
         AssetLoadOperation::startLoad( pOperation, placement );
@@ -632,11 +631,11 @@ namespace sw
         if ( pTexture == nullptr )
             return nullptr;
         // 핸들 몫의 참조는 이 함수를 나가며 놓인다 — 돌려주는 포인터 몫(짝 `release`)을 하나 더 센다. 핸들이 쥐고 있으므로 항목은 있다.
-        const string             key = AssetRegistry::toCacheKey( relativePath );
+        const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        const auto               it = _impl->_mapEntry.find( key );
-        SW_ASSERT( it != _impl->_mapEntry.end() );
-        ++it->second._refCount;
+        const auto               it = _impl->_entryTable.find( key );
+        SW_ASSERT( it != _impl->_entryTable.end() );
+        _impl->_entryTable.addReference( it->second );
         return pTexture.get();
     }
 
@@ -741,8 +740,8 @@ namespace sw
             unique_ptr<Texture2D> pErased;
             {
                 UniqueLock<shared_mutex> lock{ _impl->_mutex };
-                const auto               it = _impl->_mapEntry.find( key );
-                SW_ASSERT( it != _impl->_mapEntry.end() && it->second._bUpgrading );
+                const auto               it = _impl->_entryTable.find( key );
+                SW_ASSERT( it != _impl->_entryTable.end() && it->second._bUpgrading );
                 it->second._bUpgrading = false;
                 if ( bUpgraded )
                 {
@@ -752,11 +751,7 @@ namespace sw
                 }
                 else
                     it->second._streamingReservation.abandonChange(); // 옛 밉 그대로다 — 새 크기의 예약만 돌려주고 지금 크기는 그대로 센다
-                if ( it->second._refCount == 0 && it->second._bPinned == false )
-                {
-                    pErased = std::move( it->second._texture );
-                    _impl->_mapEntry.erase( it );
-                }
+                (void)_impl->_entryTable.eraseIfUnused( it, pErased );
             }
             if ( pErased != nullptr )
                 pErased->releaseRHI( pDevice );
@@ -778,8 +773,8 @@ namespace sw
             Texture2D* pTexture = nullptr;
             {
                 ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-                const auto                     it = _impl->_mapEntry.find( key );
-                if ( it == _impl->_mapEntry.end() || it->second._texture == nullptr ) // 캐시를 비웠다(종료)
+                const auto                     it = _impl->_entryTable.find( key );
+                if ( it == _impl->_entryTable.end() || it->second._texture == nullptr ) // 캐시를 비웠다(종료)
                     continue;
                 pTexture = it->second._texture.get(); // 올리는 중 표시가 항목을 지킨다
             }
@@ -858,11 +853,11 @@ namespace sw
             bool                    bDropped = false;
             {
                 ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-                const auto                     it = _impl->_mapEntry.find( read._request._key );
-                if ( it == _impl->_mapEntry.end() || it->second._texture == nullptr ) // 캐시를 비웠다(종료)
+                const auto                     it = _impl->_entryTable.find( read._request._key );
+                if ( it == _impl->_entryTable.end() || it->second._texture == nullptr ) // 캐시를 비웠다(종료)
                     continue;
                 // 올리는 중 표시가 항목을 지킨다. 그사이 마지막 참조가 놓였으면 올리지 않고 버린다 — 아래 마무리가 항목을 지운다.
-                bDropped = it->second._refCount == 0 && it->second._bPinned == false;
+                bDropped = it->second.getRefCount() == 0 && it->second._bPinned == false;
                 pTexture = it->second._texture.get();
                 pLayout  = &it->second._mipLayout;
             }
@@ -954,9 +949,9 @@ namespace sw
             bool                     bOverInFlight = false;
             {
                 UniqueLock<shared_mutex> lock{ _impl->_mutex };
-                const auto               it = _impl->_mapEntry.find( request._key );
+                const auto               it = _impl->_entryTable.find( request._key );
                 // 놓였으면 버린다. 다시 읽는 중(`reload` · 디바이스 교체)이면 그쪽이 밉 전부를 올린다.
-                const bool bReplaceable = it != _impl->_mapEntry.end() && it->second._bLoading == false && it->second._bUpgrading == false && it->second._bPublished &&
+                const bool bReplaceable = it != _impl->_entryTable.end() && it->second._bLoading == false && it->second._bUpgrading == false && it->second._bPublished &&
                                           it->second._texture != nullptr && it->second._texture->isRHIValid() && request._mipCount > 0 &&
                                           request._firstMip + request._mipCount == it->second._mipLayout._listMip.size() &&
                                           it->second._texture->getMipCount() <= it->second._mipLayout._listMip.size();
@@ -1034,7 +1029,7 @@ namespace sw
         const int32 qualityMipDrop        = _impl->_qualityMipDrop.load( std::memory_order_relaxed ); // 이 차례 동안 같은 품질로 판정한다
         {
             UniqueLock<shared_mutex> lock{ _impl->_mutex };
-            for ( auto& [key, entry] : _impl->_mapEntry )
+            for ( auto& [key, entry] : _impl->_entryTable )
             {
                 const bool bResident = entry._texture != nullptr && entry._mipLayout._listMip.empty() == false && entry._bPublished && entry._bLoading == false &&
                                        entry._texture->isRHIValid() && entry._texture->getMipCount() <= entry._mipLayout._listMip.size();
@@ -1143,14 +1138,14 @@ namespace sw
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
         for ( const string& key : listDemotedKey )
         {
-            const auto it = _impl->_mapEntry.find( key );
-            if ( it != _impl->_mapEntry.end() )
+            const auto it = _impl->_entryTable.find( key );
+            if ( it != _impl->_entryTable.end() )
                 it->second._bDemoted = true;
         }
         for ( const string& key : listPromotedKey )
         {
-            const auto it = _impl->_mapEntry.find( key );
-            if ( it != _impl->_mapEntry.end() )
+            const auto it = _impl->_entryTable.find( key );
+            if ( it != _impl->_entryTable.end() )
                 it->second._bDemoted = false;
         }
     }
@@ -1162,7 +1157,7 @@ namespace sw
         ScopedLock<mutex> lock{ _impl->_streamingMutex };
         for ( const string& relativePath : listRelativePath )
         {
-            const auto [it, bInserted] = _impl->_mapStreamingDemand.emplace( AssetRegistry::toCacheKey( relativePath ), demand );
+            const auto [it, bInserted] = _impl->_mapStreamingDemand.emplace( AssetIndex::toCacheKey( relativePath ), demand );
             if ( bInserted == false )
                 it->second.merge( demand );
         }
@@ -1210,7 +1205,7 @@ namespace sw
             count += static_cast<uint32>( _impl->_listPendingBake.size() + _impl->_listReadyBake.size() );
         }
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        for ( const auto& [key, entry] : _impl->_mapEntry )
+        for ( const auto& [key, entry] : _impl->_entryTable )
         {
             if ( entry._bLoading || entry._bUpgrading )
                 ++count;
@@ -1241,11 +1236,11 @@ namespace sw
         const bool bValidRequest = isCPUTexturePath( relativePath ) && bSizeMatches;
         if ( _impl == nullptr || bValidRequest == false )
             return false;
-        const string             key = AssetRegistry::toCacheKey( relativePath );
+        const string             key = AssetIndex::toCacheKey( relativePath );
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        if ( _impl->_mapEntry.find( key ) != _impl->_mapEntry.end() )
+        if ( _impl->_entryTable.find( key ) != _impl->_entryTable.end() )
             return false;
-        Impl::Entry& entry = _impl->_mapEntry[key];
+        Impl::Entry& entry = _impl->_entryTable.findOrAdd( key );
         entry._texture     = make_unique<Texture2D>();
         entry._texture->setCPUBytes( key, width, height, std::move( rgbaBytes ) );
         entry._bPublished = true;
@@ -1257,19 +1252,15 @@ namespace sw
     {
         if ( _impl == nullptr || isCPUTexturePath( relativePath ) == false )
             return;
-        const string             key = AssetRegistry::toCacheKey( relativePath );
+        const string             key = AssetIndex::toCacheKey( relativePath );
         unique_ptr<Texture2D>    pErased; // 픽셀 바이트(수 MB)는 잠금을 놓은 뒤 푼다
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        const auto               it = _impl->_mapEntry.find( key );
-        if ( it == _impl->_mapEntry.end() )
+        const auto               it = _impl->_entryTable.find( key );
+        if ( it == _impl->_entryTable.end() )
             return;
         it->second._bPinned = false;
         // 참조가 0 이면 GPU 자원도 없다(`release` 가 내렸고 `initRHI` 는 CPU 텍스처를 올리지 않는다).
-        if ( it->second._refCount == 0 && it->second._bLoading == false )
-        {
-            pErased = std::move( it->second._texture );
-            _impl->_mapEntry.erase( it );
-        }
+        (void)_impl->_entryTable.eraseIfUnused( it, pErased );
     }
 
     void TextureCache::declareRenderTarget( string_view relativePath, uint32 width, uint32 height, RenderTargetColorSpace colorSpace )
@@ -1282,7 +1273,7 @@ namespace sw
             SW_LOG_ERROR_ID( "TextureCache.RenderTargetColorSpaceMissing", "Render target '%#' was declared without a colour space", string{ relativePath }.c_str() );
             return;
         }
-        const string key = AssetRegistry::toCacheKey( relativePath );
+        const string key = AssetIndex::toCacheKey( relativePath );
         // 충돌 로그는 잠금을 푼 뒤에 쓴다(잠금은 잎 잠금이다). 잠금보다 먼저 만들어야 나중에 풀린다.
         const ScopedDeferredLog        deferredLog;
         UniqueLock<shared_mutex>       lock{ _impl->_mutex };
@@ -1297,8 +1288,8 @@ namespace sw
         }
         declaration._colorSpace = colorSpace;
         // 머티리얼이 먼저 빌려 이미 만든 텍스처도 이 공간을 갖는다(UI 가 읽는 판정 `Texture2D::isSampledLinear`).
-        const auto it = _impl->_mapEntry.find( key );
-        if ( it != _impl->_mapEntry.end() && it->second._texture != nullptr )
+        const auto it = _impl->_entryTable.find( key );
+        if ( it != _impl->_entryTable.end() && it->second._texture != nullptr )
             it->second._texture->setRenderTargetColorSpace( colorSpace );
     }
 
@@ -1306,7 +1297,7 @@ namespace sw
     {
         if ( _impl == nullptr || isRenderTargetPath( relativePath ) == false )
             return;
-        const string                   key = AssetRegistry::toCacheKey( relativePath );
+        const string                   key = AssetIndex::toCacheKey( relativePath );
         const UniqueLock<shared_mutex> lock{ _impl->_mutex };
         _impl->_mapRenderTargetDeclaration.erase( key );
     }
@@ -1317,7 +1308,7 @@ namespace sw
         const bool            bInvalidRenderTargetRequest = _impl == nullptr || pDevice == nullptr || isRenderTargetPath( relativePath ) == false || width == 0 || height == 0;
         if ( bInvalidRenderTargetRequest )
             return false;
-        const string key = AssetRegistry::toCacheKey( relativePath );
+        const string key = AssetIndex::toCacheKey( relativePath );
 
         // 크기를 먼저 알린다 — 아직 만들지 않았으면 다음 acquire 가 이 크기로 만든다. 다시 만드는 일은 reload 와 같이 잠금 밖에서 한다.
         UniqueLock<shared_mutex>       lock{ _impl->_mutex };
@@ -1327,8 +1318,8 @@ namespace sw
         Texture2D* pTexture                        = nullptr;
         for ( ;; )
         {
-            const auto it = _impl->_mapEntry.find( key );
-            if ( it == _impl->_mapEntry.end() || it->second._texture == nullptr )
+            const auto it = _impl->_entryTable.find( key );
+            if ( it == _impl->_entryTable.end() || it->second._texture == nullptr )
                 return false;
             if ( it->second._bLoading )
             {
@@ -1361,16 +1352,12 @@ namespace sw
         }
 
         lock.lock();
-        const auto            it = _impl->_mapEntry.find( key );
+        const auto            it = _impl->_entryTable.find( key );
         unique_ptr<Texture2D> pErased;
-        SW_ASSERT( it != _impl->_mapEntry.end() && it->second._bLoading );
+        SW_ASSERT( it != _impl->_entryTable.end() && it->second._bLoading );
         it->second._bLoading = false;
         _impl->_retired.add( pDevice, retired );
-        if ( it->second._refCount == 0 )
-        {
-            pErased = std::move( it->second._texture );
-            _impl->_mapEntry.erase( it );
-        }
+        (void)_impl->_entryTable.eraseIfUnused( it, pErased );
         lock.unlock();
         if ( pErased != nullptr )
             pErased->releaseRHI( pDevice ); // 장치 호출은 잠금 밖에서(잠금은 잎 잠금, 결정 5-3) — 지키던 번호도 함께 놓는다
@@ -1382,11 +1369,11 @@ namespace sw
     {
         if ( relativePath.empty() || _impl == nullptr )
             return nullptr;
-        const string                   key = AssetRegistry::toCacheKey( relativePath );
+        const string                   key = AssetIndex::toCacheKey( relativePath );
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        const auto                     it = _impl->_mapEntry.find( key );
+        const auto                     it = _impl->_entryTable.find( key );
         // 올리는 중(처음 acquire · reload)인 항목은 내주지 않는다 — 그 스레드가 잠금 없이 같은 객체의 핸들 · SRV 를 바꾸고 있다.
-        const bool bReady = it != _impl->_mapEntry.end() && it->second._bPublished && it->second._bLoading == false;
+        const bool bReady = it != _impl->_entryTable.end() && it->second._bPublished && it->second._bLoading == false;
         if ( bReady == false )
             return nullptr;
         return it->second._texture.get();
@@ -1398,7 +1385,7 @@ namespace sw
         if ( _impl == nullptr || bEmpty )
             return;
         Impl::RegionUpdate update;
-        update._key       = AssetRegistry::toCacheKey( relativePath );
+        update._key       = AssetIndex::toCacheKey( relativePath );
         update._x         = x;
         update._y         = y;
         update._width     = width;
@@ -1570,7 +1557,7 @@ namespace sw
     {
         if ( relativePath.empty() || _impl == nullptr )
             return;
-        _impl->releaseReference( AssetRegistry::toCacheKey( relativePath ), _impl->_pBoundDevice.load( std::memory_order_acquire ) );
+        _impl->releaseReference( AssetIndex::toCacheKey( relativePath ), _impl->_pBoundDevice.load( std::memory_order_acquire ) );
     }
 
     bool TextureCache::isCached( string_view relativePath ) const
@@ -1578,9 +1565,9 @@ namespace sw
         if ( relativePath.empty() || _impl == nullptr )
             return false;
 
-        const string                   key = AssetRegistry::toCacheKey( relativePath );
+        const string                   key = AssetIndex::toCacheKey( relativePath );
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_mapEntry.find( key ) != _impl->_mapEntry.end();
+        return _impl->_entryTable.find( key ) != _impl->_entryTable.end();
     }
 
     size_t TextureCache::getCachedCount() const
@@ -1588,7 +1575,7 @@ namespace sw
         if ( _impl == nullptr )
             return 0;
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        return _impl->_mapEntry.size();
+        return _impl->_entryTable.size();
     }
 
     void TextureCache::collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const
@@ -1596,7 +1583,7 @@ namespace sw
         if ( _impl == nullptr )
             return;
         ScopedSharedLock<shared_mutex> lock{ _impl->_mutex };
-        for ( const auto& [key, entry] : _impl->_mapEntry )
+        for ( const auto& [key, entry] : _impl->_entryTable )
         {
             const Texture2D* pTexture = entry._texture.get();
             if ( pTexture == nullptr )
@@ -1609,7 +1596,7 @@ namespace sw
             desc._mipLevels       = pTexture->getMipCount() > 0 ? pTexture->getMipCount() : 1u;
             const uint64 gpuBytes = pTexture->getHandle() != nullptr ? RHIMemoryTracker::computeTextureLogicalBytes( desc ) : 0;
             const uint64 cpuBytes = sizeof( Texture2D ) + pTexture->getCPUBytes().size();
-            outListEntry.push_back( AssetMemoryEntry{ key, cpuBytes, gpuBytes, entry._refCount } );
+            outListEntry.push_back( AssetMemoryEntry{ key, cpuBytes, gpuBytes, entry.getRefCount() } );
         }
     }
 
@@ -1650,7 +1637,7 @@ namespace sw
         }
         const CacheStatsHandle&  stats = getTextureCacheStats(); // 처음 부르면 로그를 쓸 수 있다 — 잠그기 전에 받는다
         UniqueLock<shared_mutex> lock{ _impl->_mutex };
-        _impl->_mapEntry.clear();
+        _impl->_entryTable.clear();
         stats.recordClear();
     }
 } // namespace sw
@@ -1956,7 +1943,7 @@ namespace sw
         const bool bCanReload = _impl != nullptr && pDevice != nullptr;
         if ( bNotOnDisk || bCanReload == false )
             return ReloadResult::NotTracked;
-        const string key = AssetRegistry::toCacheKey( relativePath );
+        const string key = AssetIndex::toCacheKey( relativePath );
 
         // 렌더 스레드 비우기와 다시 올리기는 잠금 밖에서 한다. 잠금을 쥔 채 비우면 같은 잠금을 기다리는
         // 렌더 스레드와 서로 기다릴 수 있다. 진행 중 표시를 세워 두면 그사이 acquire 는 기다리고 release 는 지우지 않는다.
@@ -1965,8 +1952,8 @@ namespace sw
         Texture2D*               pTexture = nullptr;
         for ( ;; )
         {
-            const auto it = _impl->_mapEntry.find( key );
-            if ( it == _impl->_mapEntry.end() || it->second._texture == nullptr )
+            const auto it = _impl->_entryTable.find( key );
+            if ( it == _impl->_entryTable.end() || it->second._texture == nullptr )
                 return ReloadResult::NotTracked;
             // 스트리밍이 위쪽 밉을 바꿔 끼우는 중이면 그 끝을 기다린다(렌더 스레드가 같은 텍스처의 핸들을 바꾸고 있다).
             if ( it->second._bLoading || it->second._bUpgrading )
@@ -2014,16 +2001,12 @@ namespace sw
         }
 
         lock.lock();
-        const auto            it = _impl->_mapEntry.find( key );
+        const auto            it = _impl->_entryTable.find( key );
         unique_ptr<Texture2D> pErased;
-        SW_ASSERT( it != _impl->_mapEntry.end() && it->second._bLoading );
+        SW_ASSERT( it != _impl->_entryTable.end() && it->second._bLoading );
         it->second._bLoading = false;
         // 다시 올리는 사이 마지막 참조가 놓였으면 release 대신 여기서 지우고, 장치 호출은 잠금 밖에서 한다(잠금은 잎 잠금, 결정 5-3).
-        if ( it->second._refCount == 0 )
-        {
-            pErased = std::move( it->second._texture );
-            _impl->_mapEntry.erase( it );
-        }
+        (void)_impl->_entryTable.eraseIfUnused( it, pErased );
         lock.unlock();
         if ( pErased != nullptr )
             pErased->releaseRHI( pDevice ); // 지키던 번호도 함께 놓는다

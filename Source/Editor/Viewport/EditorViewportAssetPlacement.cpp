@@ -10,8 +10,8 @@
 #include "Editor/Common/Config/EditorPreferences.h"
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
@@ -108,7 +108,7 @@ namespace sw::editor
         const ImVec2 mousePos         = ImGui::GetMousePos();
         const ImVec2 labelPos{ mousePos.x + 16.0f * EditorThemeUtil::getDPIScale(), mousePos.y + 16.0f * EditorThemeUtil::getDPIScale() };
         const string fileName{ PathText::getFileNamePart( assetPath ) };
-        EditorSelfTestMarks::record( "sceneView.placementGhost" );
+        EditorAutomationMarks::record( "sceneView.placementGhost" );
 
         if ( ghost._bPlaceable == false )
         {

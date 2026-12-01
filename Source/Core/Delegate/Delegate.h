@@ -400,7 +400,7 @@ namespace sw
 
         /** @brief 구독 리스트를 넘겨받습니다. 원본은 빈 상태로 남습니다. */
         MulticastDelegate( MulticastDelegate&& other ) noexcept
-            : SubscriptionSource( std::move( other ) )
+            : SubscriptionSource( static_cast<SubscriptionSource&&>( other ) ) // 기반 몫만 옮긴다. 아래 칸은 아직 그대로다
             , _listDelegate{ std::move( other._listDelegate ) }
             , _listPendingRemove{ std::move( other._listPendingRemove ) }
             , _broadcastDepth{ 0 }

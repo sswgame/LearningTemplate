@@ -60,7 +60,7 @@ namespace sw
     struct TradeCommand
     {
         vector<TradeLeg> _listLeg{}; ///< SetOffer
-        AccountID        _actorID{ kInvalidAccountID };
+        AccountID        _instigatorID{ kInvalidAccountID };
         uint32           _seenOwnRevision{ 0 };                         ///< Confirm 에서 확정하는 쪽이 본 자기 제시의 버전이다
         uint32           _seenPeerRevision{ 0 };                        ///< Confirm 에서 본 상대 제시의 버전이다
         TradeCloseReason _reason{ TradeCloseReason::CancelledByParty }; ///< Cancel

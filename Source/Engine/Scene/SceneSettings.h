@@ -7,11 +7,11 @@
  * 기본값으로 메우지 않는다: 스트리밍하지 않는 씬도 `_bStreaming="false"` 를 적는다.
  *
  * [스트리밍하는 씬]
- * 쿠커가 오브젝트 위치와 격자로 엔티티를 셀로 나누고(`SceneCooker`), 런타임은 스트리밍 원점 둘레의 셀을 올리고 내린다(`SceneStreamingSubsystem`).
+ * 쿠커가 오브젝트 위치와 격자로 씬 오브젝트를 셀로 나누고(`SceneCooker`), 런타임은 스트리밍 원점 둘레의 셀을 올리고 내린다(`SceneStreamingSubsystem`).
  * 격자 · 내리는 여유 반경 · 프레임당 읽기 시작하는 셀 수 · 짓기 시간 예산은 모두 이 데이터에서 온다. 코드에는 기본값이 없다 — 맞지 않으면 `validate` 가 오류로 멈춘다.
  *
  * [데이터 레이어]
- * 씬이 쓰는 레이어 이름과 처음 상태입니다(`_listDataLayer`, 언리얼 Data Layers). 엔티티는 `layers="Winter,Night"` 로 붙고, 켜진 레이어의 오브젝트만 오른다(`SceneDataLayerSubsystem`).
+ * 씬이 쓰는 레이어 이름과 처음 상태입니다(`_listDataLayer`, 언리얼 Data Layers). 씬 오브젝트는 `layers="Winter,Night"` 로 붙고, 켜진 레이어의 오브젝트만 오른다(`SceneDataLayerSubsystem`).
  * 적지 않은 씬은 레이어가 없다 — 이미 있는 씬은 그대로 읽힌다. 형식 판을 올리지 않는 까닭이다.
  */
 #pragma once
@@ -69,8 +69,8 @@ namespace sw
         vector<SceneDataLayerDef> _listDataLayer{};
         /**
          * @brief 이 씬을 씬 인스턴스로 넣거나 하위 레벨로 더할 때 쿠킹이 무엇을 묶는지입니다(언리얼 Packed Level Actor). 비면 묶지 않는다 — 이미 있는 씬은 그대로 읽힌다.
-         * @details `StaticMeshes`(`kPackStaticMeshes`) 면 쿠커가 이 씬의 정적 메시 엔티티(메시 컴포넌트 하나뿐 · `_bStatic` · 아무도 가리키지 않음)를 메시 · 머티리얼 · 구간마다
-         *          인스턴스 메시 하나로 묶는다(`SceneCooker::packStaticMeshes`). 에디터 · 소스 실행은 원본 엔티티를 그대로 짓는다. 스트리밍하는 씬은 묶지 않는다(`validate` 가 막는다).
+         * @details `StaticMeshes`(`kPackStaticMeshes`) 면 쿠커가 이 씬의 정적 메시 씬 오브젝트(메시 컴포넌트 하나뿐 · `_bStatic` · 아무도 가리키지 않음)를 메시 · 머티리얼 · 구간마다
+         *          인스턴스 메시 하나로 묶는다(`SceneCooker::packStaticMeshes`). 에디터 · 소스 실행은 원본 씬 오브젝트를 그대로 짓는다. 스트리밍하는 씬은 묶지 않는다(`validate` 가 막는다).
          *          글 칸인 까닭: 빈 값만 쓰지 않는 칸(`SkipIfEmpty`)이라야 묶지 않는 씬 파일이 바뀌지 않는다 — 모르는 값은 `validate` 가 오류로 멈춘다.
          */
         PROPERTY( SkipIfEmpty, Tooltip = "What the cooker packs when this scene is placed as an instance or added as a sub-level: empty (nothing) or StaticMeshes" )

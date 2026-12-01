@@ -25,11 +25,11 @@ namespace sw
         struct DirectionalLightComponentInternal
         {
             /// @brief 기본 주광 값입니다.
-            static constexpr float3  kDefaultColor{ 1.0f, 0.82f, 0.62f };
-            static constexpr float32 kDefaultIntensity{ 1.35f };
-            static constexpr float32 kDefaultAmbient{ 0.28f };
-            static constexpr float32 kDefaultShadowExtent{ 2.0f / 0.9f };
-            static constexpr float32 kDefaultShadowDistance{ 2.0f };
+            static constexpr SRGBColor kDefaultColor{ 1.0f, 0.82f, 0.62f };
+            static constexpr float32   kDefaultIntensity{ 1.35f };
+            static constexpr float32   kDefaultAmbient{ 0.28f };
+            static constexpr float32   kDefaultShadowExtent{ 2.0f / 0.9f };
+            static constexpr float32   kDefaultShadowDistance{ 2.0f };
             /// @brief 깊이 바이어스(텍셀 수). 노멀 오프셋이 기울기를 맡으므로 깊이 쪽은 텍셀 하나면 된다.
             static constexpr float32 kShadowDepthBiasTexels{ 1.0f };
             /// @brief 노멀 오프셋(텍셀 수). 받는 점을 노멀 쪽으로 h 띄우면 빛 광선 위 깊이 여유가 h / sin(고도) 다 — 고도 20° 바닥에서 여드름 없이 지나는 값이다.

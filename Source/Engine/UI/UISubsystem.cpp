@@ -37,7 +37,7 @@
 #include "Engine/Text/TextLayoutEngine.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
-#include "Engine/UI/Binding/UIBindingSet.h"
+#include "Engine/UI/Binding/UIBindingManager.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
@@ -47,7 +47,7 @@
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenSwitches.h"
 #include "Engine/UI/Style/UIStylePass.h"
-#include "Engine/UI/Style/UIStyleSet.h"
+#include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/Style/UIStyleSheetCacheSubsystem.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
@@ -399,8 +399,8 @@ namespace sw
             uint32     restyledCount = 0;
             for ( const unique_ptr<UIScreen>& screen : _listScreen )
             {
-                if ( screen->_styleSet != nullptr )
-                    restyledCount += UIStylePass::update( screen->getTree(), *screen->_styleSet, bNavigation );
+                if ( screen->_styleResolver != nullptr )
+                    restyledCount += UIStylePass::update( screen->getTree(), *screen->_styleResolver, bNavigation );
             }
             SW_PROFILE_COUNT( "UI.StyleWidgets", restyledCount );
         }
@@ -433,7 +433,7 @@ namespace sw
             return kInvalidUIScreenHandle;
         SW_ASSERT( screen->_pUISystem == nullptr );
         screen->_pUISystem = this;
-        rebuildStyleSet( *screen );
+        rebuildStyleResolver( *screen );
         screen->_handle    = UIScreenHandle{ _screenHandleAllocator.allocate() };
         screen->_pushOrder = _nextPushOrder++;
         screen->_bClosing  = SW_FALSE;
@@ -553,15 +553,15 @@ namespace sw
         // 스타일 세트는 테마 시트와 문서 시트를 모두 가진다. 그 경로의 시트를 가진 화면만 새 시트로 다시 적용한다.
         for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            if ( screen->_styleSet == nullptr )
+            if ( screen->_styleResolver == nullptr )
                 continue;
             bool bUses = false;
-            for ( const shared_ptr<const UIStyleSheetAsset>& sheet : screen->_styleSet->getSheets() )
+            for ( const shared_ptr<const UIStyleSheetAsset>& sheet : screen->_styleResolver->getSheets() )
             {
                 bUses = bUses || ( sheet != nullptr && sheet->_path == sheetPath );
             }
             if ( bUses )
-                rebuildStyleSet( *screen );
+                rebuildStyleResolver( *screen );
         }
     }
 
@@ -588,7 +588,7 @@ namespace sw
         screen->_listStyleSheet     = std::move( listStyleSheet );
         screen->_handle             = UIScreenHandle{ _screenHandleAllocator.allocate() };
         applyDocumentAnimations( *screen ); // 등록만 한다 — `Open` 은 스택에 올릴 때(`pushScreen`) 튼다
-        rebuildStyleSet( *screen );
+        rebuildStyleResolver( *screen );
         return screen;
     }
 
@@ -654,13 +654,13 @@ namespace sw
         screen._listStyleSheet = std::move( listStyleSheet );
         screen._lastFocused    = kInvalidWidgetID;
         // 뷰모델은 화면이 그대로 가진다. 식이 새 위젯 번호를 가리키므로 다음 바인딩 단계가 다시 연결하고 모든 필드를 쓴다.
-        screen._bindingSet->markRebind();
+        screen._bindingManager->markRebind();
         screen.onTreeRebuilt();
         applyDocumentAnimations( screen ); // 고친 문서의 애니메이션을 등록한다. 재생 중이던 것(닫기 포함)은 멈춘다
-        rebuildStyleSet( screen );
+        rebuildStyleResolver( screen );
         // 스크롤 오프셋은 내용 크기 안으로 제한되므로, 새 트리를 지금 한 번 측정해 배치한 뒤에 복원한다.
-        if ( screen._styleSet != nullptr )
-            (void)UIStylePass::update( tree, *screen._styleSet, _input.getInputMode() == UIInputMode::Navigation );
+        if ( screen._styleResolver != nullptr )
+            (void)UIStylePass::update( tree, *screen._styleResolver, _input.getInputMode() == UIInputMode::Navigation );
         (void)UILayoutPass::update( tree, makeLayoutContext() );
 
         for ( size_t index = 0; index < listScrollName.size(); ++index )
@@ -698,13 +698,13 @@ namespace sw
     {
         for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            rebuildStyleSet( *screen );
+            rebuildStyleResolver( *screen );
         }
     }
 
-    void UISubsystem::rebuildStyleSet( UIScreen& screen, const hashed_string& themeName )
+    void UISubsystem::rebuildStyleResolver( UIScreen& screen, const hashed_string& themeName )
     {
-        _pThemes->rebuildStyleSet( screen, themeName );
+        _pThemes->rebuildStyleResolver( screen, themeName );
     }
 
     UIScreen* UISubsystem::findScreen( UIScreenHandle handle ) const
@@ -832,15 +832,15 @@ namespace sw
             _converterRevision = converters.getRevision();
             for ( const unique_ptr<UIScreen>& screen : _listScreen )
             {
-                screen->getBindingSet().markRebind();
+                screen->getBindingManager().markRebind();
             }
         }
         uint32 polledCount = 0;
         for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            UIBindingSet& bindingSet = screen->getBindingSet();
-            bindingSet.update( screen->getBindings(), context );
-            polledCount += bindingSet.getPolledCount();
+            UIBindingManager& bindingManager = screen->getBindingManager();
+            bindingManager.update( screen->getBindings(), context );
+            polledCount += bindingManager.getPolledCount();
         }
         SW_PROFILE_COUNT( "UI.PollBindings", polledCount );
     }
@@ -850,7 +850,7 @@ namespace sw
         _pUserSettings = pSettings;
         for ( const unique_ptr<UIScreen>& screen : _listScreen )
         {
-            screen->getBindingSet().markRebind();
+            screen->getBindingManager().markRebind();
         }
     }
 

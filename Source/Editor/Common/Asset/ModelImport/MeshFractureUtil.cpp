@@ -309,6 +309,7 @@ namespace sw::editor
                 }
                 vector<uint32> listIndex;
                 (void)PolygonTriangulationUtil::triangulate( listPoint2, listLoopIndex, listIndex ); // 실패하면 빈 목록이라 단면이 비고, 열린 고리 수로 알린다
+                const float4 interiorColor = fractureSettings._interiorColor.toLinear();             // 정점 색은 선형이다(glTF COLOR_0)
                 for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
                 {
                     Triangle cap{};
@@ -326,10 +327,10 @@ namespace sw::editor
                         vertex._arrNormal[2]     = normal._z;
                         vertex._arrUV[0]         = listPoint2[pointIndex]._x * fractureSettings._interiorUvScale;
                         vertex._arrUV[1]         = listPoint2[pointIndex]._y * fractureSettings._interiorUvScale;
-                        vertex._arrColor[0]      = fractureSettings._interiorColor._x;
-                        vertex._arrColor[1]      = fractureSettings._interiorColor._y;
-                        vertex._arrColor[2]      = fractureSettings._interiorColor._z;
-                        vertex._arrColor[3]      = fractureSettings._interiorColor._w;
+                        vertex._arrColor[0]      = interiorColor._x;
+                        vertex._arrColor[1]      = interiorColor._y;
+                        vertex._arrColor[2]      = interiorColor._z;
+                        vertex._arrColor[3]      = interiorColor._w;
                     }
                     // 넓이가 0 에 가까워도 남긴다. 일직선 세 점의 삼각형이 빠지면 옆면과의 이음이 끊긴다. 같은 점이 겹친 것만 뺀다.
                     if ( hasDistinctCorners( cap ) )

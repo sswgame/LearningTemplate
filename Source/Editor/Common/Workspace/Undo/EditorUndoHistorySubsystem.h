@@ -37,7 +37,7 @@ namespace sw::editor
     /**
      * @class EditorUndoHistorySubsystem
      * @brief 메인 `CommandStack`(씬 문서의 스택 — `EditorWorkspaceSubsystem::getSceneDocument`)을 인스턴스 사이에 잇고, History 창의 스냅샷을 짓습니다.
-     * @details 기록은 데이터라(`UndoStep`) 호스트의 맡김 칸(`IModuleStateStore`)에 바이트로 맡긴다. 맡길 때의 씬 세대와 다르면 되찾지 않는다 — 다른 씬의
+     * @details 기록은 데이터라(`UndoStep`) 호스트의 맡김 칸(`IModuleStateTable`)에 바이트로 맡긴다. 맡길 때의 씬 세대와 다르면 되찾지 않는다 — 다른 씬의
      *          오브젝트 id 를 가리키는 기록이다. 씬이 바뀌면(`SceneSubsystem::onSceneObjectsInvalidated`) 비운다.
      */
     class SW_EDITOR_API EditorUndoHistorySubsystem final : public EditorSubsystem

@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/IContainerWrapper.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/TypeRegistry.h"
@@ -467,6 +468,22 @@ namespace sw
                     return;
                 }
                 const ValueAddress propValue{ prop.getRawPtr( instance.get() ) };
+                if ( const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop ) )
+                {
+                    // optional 은 원소를 칸의 값으로 쓴다. 빈 값은 키를 쓰지 않는다 — 읽기가 없는 키를 빈 값으로 받는다(`applyPropertyDefault`).
+                    if ( propValue.get() == nullptr || pOptional->getSize( propValue.get() ) == 0 )
+                        return;
+                    const ValueAddress element{ pOptional->getElementConst( propValue.get(), 0 ) };
+                    if ( prop.getDurationKeyUnit() != 0 )
+                    {
+                        JSONDocument parsed;
+                        if ( parsed.tryParse( PropertySerializer::formatKeyUnitDuration( prop, element ) ) )
+                            parent.set( prop._name.c_str() ).assignFrom( parsed.getRoot() );
+                        return;
+                    }
+                    writeJSONValue( parent.set( prop._name.c_str() ), element, prop._elementTypeName, prop.findElementBinding(), context );
+                    return;
+                }
                 if ( prop._bIsContainer && prop.hasContainerWrapper() )
                 {
                     // 프로퍼티 이름 아래에 바로 배열/오브젝트로 쓴다.
@@ -508,6 +525,22 @@ namespace sw
                     return FieldReadResult::Read;
                 }
                 const MutableValueAddress propValue{ prop.getRawPtr( instance.get() ) };
+                if ( const ISequenceContainerWrapper* const pOptional = PropertySerializer::findOptional( prop ) )
+                {
+                    if ( propValue.get() == nullptr )
+                        return FieldReadResult::FieldFailed;
+                    pOptional->clear( propValue.get() );
+                    if ( field.isNull() )
+                        return FieldReadResult::Read; // null 도 빈 값이다
+                    pOptional->addElementDefault( propValue.get() );
+                    const MutableValueAddress element{ pOptional->getElement( propValue.get(), 0 ) };
+                    if ( prop.getDurationKeyUnit() == 0 )
+                        return readJSONValue( element, prop._elementTypeName, prop.findElementBinding(), field, context );
+                    if ( field.isNumber() == false )
+                        return FieldReadResult::FieldFailed; // 칸 이름의 단위로 센 수만 받는다
+                    const expected<string> numberText = field.dump();
+                    return makeFieldResult( numberText.has_value() && PropertySerializer::readKeyUnitDuration( prop, element, *numberText ) );
+                }
                 if ( prop._bIsContainer && prop.hasContainerWrapper() )
                 {
                     ContainerReader reader( field, context, pOutListOrphan, prop );

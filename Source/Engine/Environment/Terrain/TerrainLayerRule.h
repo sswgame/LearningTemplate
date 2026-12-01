@@ -14,6 +14,8 @@
 
 #include "Engine/Reflection/ReflectionMacros.h"
 
+#include "binding_slots.hlsli"
+
 namespace sw
 {
     /**
@@ -27,8 +29,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        /// @brief 페이드 폭의 아래 한계입니다 — 0 으로 나누지 않게 하고, 이 폭은 계단과 구별되지 않는다(셰이더와 같은 값).
-        static constexpr float32 kMinFade = 1.0e-4f;
+        /// @brief 페이드 폭의 아래 한계입니다 — 0 으로 나누지 않게 하고, 이 폭은 계단과 구별되지 않는다(셰이더와 같은 정의).
+        static constexpr float32 kMinFade = SW_TERRAIN_RULE_MIN_FADE;
 
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "How strongly the rule overrides the painted weights (0 = off)" )
         float32 _strength{ 0.0f };

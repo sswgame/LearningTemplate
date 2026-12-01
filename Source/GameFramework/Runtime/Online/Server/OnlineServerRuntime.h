@@ -55,6 +55,7 @@ namespace sw
         OnlineServerConfig      _config{};
         OnlineServerStoreConfig _store{};
         OnlineServerStoreConfig _cache{};
+        Duration                _cacheLinkDelay{};                                    ///< 캐시 링크의 개발 지연(`ServerCacheEntry::_linkDelayMs`). 저장소 링크에는 이 칸이 없다
         NetAddress              _listenAddress{ NetAddress::makeLoopback( 0 ) };      ///< 포트 0 = 아무 포트(`getListenPort`)
         NetAddress              _adminListenAddress{ NetAddress::makeLoopback( 0 ) }; ///< `_bAdminListener` 일 때 GM 리슨이 받을 주소
         string                  _tlsCertificateFile{};                                ///< `_bTLS` 일 때. 둘 다 비면 Dev 만 개발용 인증서

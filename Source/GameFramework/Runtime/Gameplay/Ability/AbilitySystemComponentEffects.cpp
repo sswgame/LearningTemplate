@@ -541,7 +541,7 @@ namespace sw
         pNewEffect->_spec                           = spec;
         pNewEffect->_durationSeconds                = spec.computeDuration();
         pNewEffect->_remainingTime                  = pNewEffect->_durationSeconds;
-        pNewEffect->_periodTimer                    = def._period;
+        pNewEffect->_periodTimer                    = def._periodSeconds.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
         pNewEffect->_startTime                      = _time;
         pNewEffect->_stackCount                     = 1;
         pNewEffect->_grantedTags                    = def._grantedTags;
@@ -679,7 +679,7 @@ namespace sw
                     pActiveEffect->_periodTimer -= step;
                     if ( pActiveEffect->_periodTimer <= kEffectTimeEpsilon )
                     {
-                        pActiveEffect->_periodTimer += def._period;
+                        pActiveEffect->_periodTimer += def._periodSeconds.toSecondsFloat32();
                         // 멈춘 이펙트는 주기를 세되 실행하지 않는다(언리얼 Inhibition 과 같다).
                         if ( pActiveEffect->_bInhibited == SW_FALSE )
                             executeSpec( pActiveEffect->_spec, pActiveEffect->_stackCount );

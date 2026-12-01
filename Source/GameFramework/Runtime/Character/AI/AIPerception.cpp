@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Character/AI/AIPerception.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
@@ -54,7 +55,7 @@ namespace sw
         {
             const float3  flatForward{ forward._x, 0.0f, forward._z };
             const float32 forwardLength = flatForward.getLength();
-            if ( forwardLength > 1.0e-5f && toTarget.dot( flatForward ) / ( distance * forwardLength ) < MathUtil::cos( _settings._sightHalfAngle ) )
+            if ( forwardLength > 1.0e-5f && toTarget.dot( flatForward ) / ( distance * forwardLength ) < DeterministicMathUtil::cos( _settings._sightHalfAngle ) )
                 return false;
         }
         if ( pGrid == nullptr )
@@ -203,7 +204,7 @@ namespace sw
             const float3  offset   = position - pSpot->getLightPosition();
             const float32 distance = offset.getLength();
             const float32 falloff  = MathUtil::max( 0.0f, 1.0f - distance / pSpot->getRadius() );
-            const bool    bInCone  = distance <= MathUtil::kLooseEpsilon || pSpot->getLightDirection().normalize().dot( offset / distance ) >= MathUtil::cos( pSpot->getOuterConeAngle() );
+            const bool    bInCone  = distance <= MathUtil::kLooseEpsilon || pSpot->getLightDirection().normalize().dot( offset / distance ) >= DeterministicMathUtil::cos( pSpot->getOuterConeAngle() );
             const bool    bBlocked = bOcclusion && falloff > 0.0f && Internal::isOccluded( manager, position, pSpot->getLightPosition(), ignoreObjectID, pSpot->getOwner()->getObjectID() );
             if ( bInCone && bBlocked == false )
                 exposure += pSpot->getIntensity() * falloff * falloff;

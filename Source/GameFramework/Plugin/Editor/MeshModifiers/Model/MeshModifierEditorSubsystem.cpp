@@ -838,7 +838,7 @@ namespace sw::editor
         if ( bAdvance == false )
             return;
         // 시간 칸의 범위 [0, kMaxPreviewTimeSeconds] 안에서 되감아 돈다
-        setPreviewTime( MathUtil::fmod( _previewTime + deltaSeconds, kMaxPreviewTimeSeconds ) );
+        setPreviewTime( MathUtil::fmod( _previewTime + deltaSeconds, kMaxPreviewTimeSeconds.toSecondsFloat32() ) );
     }
 
     bool MeshModifierEditorSubsystem::tryGetWorldMatrix( string_view reference, float4x4& outMatrix ) const

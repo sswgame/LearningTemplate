@@ -103,7 +103,7 @@ SW_TEST_CASE( CatalogXMLTextTest, ParsesElementsAttributesAndNesting )
     SW_EXPECT_EQUAL( size_t{ 3 }, parsed.getRowIndices().size() );
 
     const CatalogXMLElement& second = parsed.getElement( parsed.getRowIndices()[1] );
-    SW_EXPECT_TRUE( second._listAttribute[1]._value == "x & y" ); // 엔티티를 풀었다
+    SW_EXPECT_TRUE( second._listAttribute[1]._value == "x & y" ); // 씬 오브젝트를 풀었다
     SW_REQUIRE_EQUAL( size_t{ 1 }, second._listChild.size() );
     const CatalogXMLElement& tag = parsed.getElement( second._listChild[0] );
     SW_EXPECT_TRUE( tag._bSelfClosing );

@@ -179,13 +179,13 @@ namespace
         void addSeasonBoard( string_view boardID, int32 rewardedRankTo, LeaderboardOrder order = LeaderboardOrder::Descending )
         {
             LeaderboardRewardTier first;
-            first._assetID      = "cur.gem";
+            first._assetID      = LedgerAssetID::parseOrEmpty( "cur.gem" );
             first._mailTitleKey = "lb.first";
             first._amount       = 100;
             first._rankFrom     = 1;
             first._rankTo       = 1;
             LeaderboardRewardTier rest;
-            rest._assetID      = "cur.gem";
+            rest._assetID      = LedgerAssetID::parseOrEmpty( "cur.gem" );
             rest._mailTitleKey = "lb.rest";
             rest._amount       = 10;
             rest._rankFrom     = 2;
@@ -214,7 +214,7 @@ namespace
             achievement._bHidden       = bHidden;
             if ( rewardAmount > 0 )
             {
-                achievement._rewardAssetID = "cur.gem";
+                achievement._rewardAssetID = LedgerAssetID::parseOrEmpty( "cur.gem" );
                 achievement._rewardAmount  = rewardAmount;
                 achievement._mailTitleKey  = "ach.title";
             }
@@ -362,7 +362,7 @@ SW_TEST_CASE( LeaderboardLogicTest, RegistrationRefusesBrokenDefinitions )
     OnlineAchievementDef achievement;
     achievement._achievementID = "ok";
     achievement._statName      = "kills";
-    achievement._rewardAssetID = "cur.gem"; // 보상이 있으면 수량과 제목이 있어야 한다
+    achievement._rewardAssetID = LedgerAssetID::parseOrEmpty( "cur.gem" ); // 보상이 있으면 수량과 제목이 있어야 한다
     SW_EXPECT_FALSE( service.registerAchievement( achievement ) );
     achievement._rewardAmount = 1;
     achievement._mailTitleKey = "t";
@@ -1147,7 +1147,7 @@ SW_TEST_CASE( LeaderboardLogicTest, ClientSubmitBoardCannotPaySeasonRewards )
     MemoryServiceDatabase database;
     LeaderboardFixture    rig( clock, database );
     LeaderboardRewardTier tier;
-    tier._assetID      = "cur.gem";
+    tier._assetID      = LedgerAssetID::parseOrEmpty( "cur.gem" );
     tier._mailTitleKey = "lb.first";
     tier._amount       = 100;
     tier._rankFrom     = 1;

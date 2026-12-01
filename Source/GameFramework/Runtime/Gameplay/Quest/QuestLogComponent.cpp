@@ -102,12 +102,12 @@ namespace sw
             (void)_restore.open( *this ); // 카탈로그를 빌리지 않은 일지다 — 결과는 새 판 · 복원뿐이다
     }
 
-    bool QuestLogComponent::isOwnedPawn( const GameObjectHandle actor ) const
+    bool QuestLogComponent::isOwnedPawn( const GameObjectHandle pawn ) const
     {
         const GameObject* const        pOwner   = getOwner();
         const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        const GameObject* const        pActor   = pManager != nullptr ? pManager->resolveGameObject( actor ) : nullptr;
-        return pActor != nullptr && PawnComponent::findControllerObject( *pManager, *pActor ) == pOwner;
+        const GameObject* const        pPawn    = pManager != nullptr ? pManager->resolveGameObject( pawn ) : nullptr;
+        return pPawn != nullptr && PawnComponent::findControllerObject( *pManager, *pPawn ) == pOwner;
     }
 
     void QuestLogComponent::handleOwnerDied( const AbilityOwnerDiedEvent& event )
