@@ -41,14 +41,11 @@ namespace sw
                 return string( reply.view() );
             }
 
-            static bool runFrameDebug( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runFrameDebug( const vector<string>& listArgument )
             {
                 RenderDebugRegistrySubsystem* const pRegistry = engine::findSubsystem<RenderDebugRegistrySubsystem>();
                 if ( pRegistry == nullptr )
-                {
-                    outReply = "no renderer debug registry in this process";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no renderer debug registry in this process" );
                 FrameDebuggerSettings settings = pRegistry->getFrameDebugger();
                 if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
@@ -69,18 +66,17 @@ namespace sw
                 {
                     int32 drawIndex = 0;
                     if ( StringUtil::parseInt( listArgument[1], drawIndex ) == false || drawIndex < 0 )
-                        return false; // 사용법 줄을 낸다
+                        return DevCommandFailure::invalidArguments(); // 사용법 줄을 낸다
                     settings._stopPass = listArgument[0];
                     settings._stopDraw = static_cast<uint32>( drawIndex );
                     settings._bEnabled = SW_TRUE;
                 }
                 else
                 {
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 }
                 pRegistry->setFrameDebugger( settings );
-                outReply = describeStop( *pRegistry );
-                return true;
+                return describeStop( *pRegistry );
             }
         };
     } // namespace

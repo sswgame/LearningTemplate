@@ -36,10 +36,10 @@ namespace sw
         {
             /** @brief `game.save [슬롯]` · `game.load [슬롯]` 의 몸통입니다. 슬롯을 비우면 기본 슬롯입니다. 맡기기만 하고 끝은 감시 값 `Save.Written` · `Save.Loaded` 로 본다. */
             template <bool bSave>
-            static bool runSlotCommand( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSlotCommand( const vector<string>& listArgument )
             {
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 SaveGameSubsystem* const pSaveSlots = game::findSubsystem<SaveGameSubsystem>();
                 const string_view        slot       = listArgument.empty() ? string_view{} : string_view( listArgument[0] );
                 const utf8* const        pVerb      = bSave ? "game.save" : "game.load";
@@ -47,14 +47,12 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "%#: no game is running", pVerb );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 const bool                               bQueued = bSave ? pSaveSlots->save( slot ) : pSaveSlots->load( slot );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "%#: %# '%#'", pVerb, bQueued ? "queued" : "refused", slot.empty() ? string_view( "<default>" ) : slot );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

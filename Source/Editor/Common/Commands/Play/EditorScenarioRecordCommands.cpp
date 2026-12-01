@@ -94,13 +94,20 @@ namespace sw::editor
                 return true;
             }
 
-            static bool runRecord( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runRecord( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() == 2 && listArgument[0] == "start" )
-                    return startRecording( listArgument[1], outReply );
+                {
+                    const bool bStarted = startRecording( listArgument[1], reply );
+                    return DevCommandRegistrySubsystem::makeResult( bStarted, std::move( reply ) );
+                }
                 if ( listArgument.size() == 1 && listArgument[0] == "stop" )
-                    return stopRecording( outReply );
-                return false;
+                {
+                    const bool bStopped = stopRecording( reply );
+                    return DevCommandRegistrySubsystem::makeResult( bStopped, std::move( reply ) );
+                }
+                return DevCommandFailure::invalidArguments();
             }
 
             /** @brief 메뉴 커맨드 — 녹화 중이 아니면 기본 경로로 시작하고, 녹화 중이면 멈추고 씁니다. */

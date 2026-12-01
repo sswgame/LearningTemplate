@@ -90,30 +90,29 @@ namespace sw
             }
 
             /** @brief `lod.explain <오브젝트>` — 활성 씬에서 그 이름의 오브젝트를 찾아 메시마다 판정을 답한다. */
-            static bool runExplain( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runExplain( const vector<string>& listArgument )
             {
+                string replyText;
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObjectManager* const                  pManager = engine::findActiveObjectManager();
                 const GameObject*                         pObject  = pManager != nullptr ? pManager->findGameObjectByName( hashed_string( listArgument[0] ) ) : nullptr;
                 StringBuilder<constant::buffer::kMax1024> reply;
                 if ( pObject == nullptr )
                 {
                     reply.appendFormat( "lod.explain: no object '%#' in the active scene", listArgument[0] );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 string text;
                 if ( describeObject( *pObject, text ) == false )
                 {
                     reply.appendFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 reply.appendFormat( "%#: %#", listArgument[0], text );
-                outReply = string( reply.view() );
-                SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", outReply.c_str() );
-                return true;
+                replyText = string( reply.view() );
+                SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
+                return replyText;
             }
 
             /** @brief 감시 값 `Mesh.LOD` — 대상 오브젝트의 메시마다 판정 한 줄(`MeshLODSubsystem::explainLOD`)입니다. */

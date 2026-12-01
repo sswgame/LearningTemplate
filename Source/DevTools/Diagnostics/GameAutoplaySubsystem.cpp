@@ -23,27 +23,25 @@ namespace sw
     {
         struct GameAutoplaySubsystemInternal
         {
-            static bool runAutoplay( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runAutoplay( const vector<string>& listArgument )
             {
                 const GameAutoplayRegistration* pActive = GameAutoplay::findActive();
                 if ( pActive == nullptr )
                 {
-                    outReply = "this game has no autoplay (SW_GAME_AUTOPLAY)";
-                    return false;
+                    return DevCommandFailure::make( "this game has no autoplay (SW_GAME_AUTOPLAY)" );
                 }
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( listArgument.size() == 1 )
                 {
                     bool bOn{ false };
                     if ( StringUtil::tryParseBool( listArgument[0], bOn ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     (void)GameAutoplay::setOn( bOn ); // 위에서 등록을 확인했다
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "%# autoplay %# (%#)", pActive->_pGameName, GameAutoplay::isOn() ? "on" : "off", pActive->_pVariableName );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
         };
     } // namespace

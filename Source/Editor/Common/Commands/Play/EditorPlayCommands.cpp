@@ -186,53 +186,48 @@ namespace sw::editor
     /** @struct EditorPlayConsoleCommands @brief 플레이 콘솔 명령(play · simulate · pause · stop · step)의 본문입니다. */
     struct EditorPlayConsoleCommands
     {
-        static bool runPlay( const vector<string>& listArgument, string& outReply )
+        static DevCommandResult runPlay( const vector<string>& listArgument )
         {
             if ( listArgument.empty() == false )
-                return false;
+                return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::play( EditorPlaySessionWriteKey{} );
-            outReply = "play";
-            return true;
+            return "play";
         }
 
-        static bool runSimulate( const vector<string>& listArgument, string& outReply )
+        static DevCommandResult runSimulate( const vector<string>& listArgument )
         {
             if ( listArgument.empty() == false )
-                return false;
+                return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::simulate( EditorPlaySessionWriteKey{} );
-            outReply = "simulate";
-            return true;
+            return "simulate";
         }
 
-        static bool runPause( const vector<string>& listArgument, string& outReply )
+        static DevCommandResult runPause( const vector<string>& listArgument )
         {
             if ( listArgument.empty() == false )
-                return false;
+                return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::pause( EditorPlaySessionWriteKey{} );
-            outReply = "pause";
-            return true;
+            return "pause";
         }
 
-        static bool runStop( const vector<string>& listArgument, string& outReply )
+        static DevCommandResult runStop( const vector<string>& listArgument )
         {
             if ( listArgument.empty() == false )
-                return false;
+                return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::stop( EditorPlaySessionWriteKey{} );
-            outReply = "stop";
-            return true;
+            return "stop";
         }
 
-        static bool runStep( const vector<string>& listArgument, string& outReply )
+        static DevCommandResult runStep( const vector<string>& listArgument )
         {
             uint32     frameCount            = 1;
             const bool bInvalidStepArguments = listArgument.size() > 1 || ( listArgument.size() == 1 && DevCommandRegistrySubsystem::readCountArgument( listArgument[0], frameCount ) == false ) || frameCount == 0;
             if ( bInvalidStepArguments )
-                return false;
+                return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey{}, frameCount );
             StringBuilder<constant::buffer::kMax256> replyBuilder;
             replyBuilder.appendFormat( "step %#", frameCount );
-            outReply = string( replyBuilder.view() );
-            return true;
+            return string( replyBuilder.view() );
         }
     };
 

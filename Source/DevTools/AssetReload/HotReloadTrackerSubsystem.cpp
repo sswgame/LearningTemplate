@@ -101,27 +101,24 @@ namespace sw
             static uint32 toIndex( HotReloadKind source ) { return static_cast<uint32>( source ); }
 
             /** @brief `reload.status [stale|clear]` — 리로드 결과 표(Output Log · 게임 콘솔이 같다). */
-            static bool runStatus( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStatus( const vector<string>& listArgument )
             {
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 HotReloadTrackerSubsystem* const pTracker = engine::findSubsystem<HotReloadTrackerSubsystem>();
                 if ( pTracker == nullptr )
                 {
-                    outReply = "reload.status: the reload tracker is not running in this host";
-                    return false;
+                    return DevCommandFailure::make( "reload.status: the reload tracker is not running in this host" );
                 }
                 const string_view option = listArgument.empty() ? string_view{} : string_view( listArgument[0] );
                 if ( option == "clear" )
                 {
                     pTracker->clear();
-                    outReply = "reload.status: cleared";
-                    return true;
+                    return "reload.status: cleared";
                 }
                 if ( option.empty() == false && option != "stale" )
-                    return false;
-                outReply = pTracker->formatReport( option == "stale" ? HotReloadReportFilter::StaleOnly : HotReloadReportFilter::All );
-                return true;
+                    return DevCommandFailure::invalidArguments();
+                return pTracker->formatReport( option == "stale" ? HotReloadReportFilter::StaleOnly : HotReloadReportFilter::All );
             }
         };
     } // namespace

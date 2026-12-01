@@ -22,24 +22,22 @@ namespace sw
         struct AbilityTestCommandsInternal
         {
             /** @brief `ability.apply <이펙트 id>` — `debug.target` 의 AbilitySystemComponent(없으면 첫 것)에 건다. 거부되면 까닭이 디버거 기록에 남는다. */
-            static bool runApply( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runApply( const SceneIterationKey& key, const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const GameObjectManager* const pManager = GameplayDebugTarget::findActiveObjectManager();
                 AbilitySystemComponent* const  pAbility = pManager != nullptr ? GameplayDebugTarget::findTargetOrLowestIDComponent<AbilitySystemComponent>( key, *pManager ) : nullptr;
                 if ( pAbility == nullptr )
                 {
-                    outReply = "ability.apply: no ability component in the active scene";
-                    return false;
+                    return DevCommandFailure::make( "ability.apply: no ability component in the active scene" );
                 }
                 AbilityEffectSpec effect = pAbility->makeOutgoingSpecByID( hashed_string( listArgument[0] ) );
                 if ( effect.isValid() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "ability.apply: no effect '%#' in the catalog", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 effect._context._sourceName                     = hashed_string( "devcommand" );
                 const ActiveEffectHandle                 handle = pAbility->applyGameplayEffectSpecToSelf( effect );
@@ -48,8 +46,7 @@ namespace sw
                     replyBuilder.appendFormat( "ability.apply -> applied %#", listArgument[0] );
                 else
                     replyBuilder.appendFormat( "ability.apply -> rejected %# (see hud.print ability)", listArgument[0] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

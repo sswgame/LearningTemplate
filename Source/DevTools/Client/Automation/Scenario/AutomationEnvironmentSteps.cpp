@@ -50,7 +50,8 @@ namespace sw
             static bool runDevCommand( IAutomationStepContext& runner, const AutomationStep& step )
             {
 #if !defined( SW_SHIPPING )
-                const expected<string> line = AutomationEnvironmentSteps::expandVariables( step.readValidatedProperties<AutomationDevCommandParams>()._line );
+                const AutomationDevCommandParams& params = step.readValidatedProperties<AutomationDevCommandParams>();
+                const expected<string>            line   = AutomationEnvironmentSteps::expandVariables( params._line );
                 if ( line.has_value() == false )
                 {
                     runner.recordFailure( step, AutomationStep::describeReason( line.error() ) );
@@ -64,16 +65,26 @@ namespace sw
                     runner.recordFailure( step, "the dev command is no longer registered" );
                     return true;
                 }
-                const vector<string> listArgument( listToken.begin() + 1, listToken.end() );
-                string               reply;
-                if ( DevCommandRegistrySubsystem::run( *pCommand, listArgument, reply ) == false )
+                const vector<string>   listArgument( listToken.begin() + 1, listToken.end() );
+                const DevCommandResult result       = DevCommandRegistrySubsystem::run( *pCommand, listArgument );
+                const bool             bWantFailure = params._expect == AutomationDevCommandResult::Failed;
+                if ( result.has_value() == false )
                 {
+                    const string&     reason = result.error()._reason;
+                    const string_view shown  = reason.empty() ? string_view{ pCommand->_pUsage } : string_view{ reason };
+                    if ( bWantFailure )
+                    {
+                        SW_LOG_INFO_ID( "DevCommand.Refused", "%# -> %#", step.describe(), shown );
+                        return true;
+                    }
                     StringBuilder<constant::buffer::kMax256> text;
-                    text.appendFormat( "dev command failed: %#", reply.empty() ? string_view{ pCommand->_pUsage } : string_view{ reply } );
+                    text.appendFormat( "dev command failed: %#", shown );
                     runner.recordFailure( step, text.view() );
                     return true;
                 }
-                SW_LOG_INFO_ID( "DevCommand.Reply", "%# -> %#", step.describe(), reply );
+                SW_LOG_INFO_ID( "DevCommand.Reply", "%# -> %#", step.describe(), *result );
+                if ( bWantFailure )
+                    runner.recordFailure( step, "the dev command succeeded but the step expects Failed" );
                 return true;
 #else
                 (void)runner;

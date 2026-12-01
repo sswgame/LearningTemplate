@@ -30,75 +30,60 @@ namespace sw
         struct OnlineSessionSubsystemDevCommandsInternal
         {
             // 개발 명령 - 게임 코드 없이 세션을 시나리오와 스크립트가 움직인다.
-            static bool runConnect( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runConnect( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
-                {
-                    outReply = "online: no game instance";
-                    return true;
-                }
+                    return DevCommandFailure::make( "online: no game instance" );
                 const expected<void> connected = pSession->connect();
                 if ( connected.has_value() )
                 {
-                    outReply = "online: connecting";
-                    return true;
+                    return "online: connecting";
                 }
                 StringBuilder<constant::buffer::kMax512> reply;
                 reply.appendFormat( "online: %# (%#)", connected.error().message(), connected.error().detail() );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
-            static bool runDisconnect( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runDisconnect( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession != nullptr )
                     pSession->disconnect();
-                outReply = "online: disconnected";
-                return true;
+                return "online: disconnected";
             }
 
-            static bool runStatus( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStatus( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
-                {
-                    outReply = "online: no game instance";
-                    return true;
-                }
+                    return DevCommandFailure::make( "online: no game instance" );
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "online: %#, %# kit clients, local server %#", getEnumName( pSession->getState() ), pSession->getClientCount(), pSession->hasLocalServer() ? "on" : "off" );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
-            static bool runLocalStart( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runLocalStart( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
-                {
-                    outReply = "online: no game instance";
-                    return true;
-                }
+                    return DevCommandFailure::make( "online: no game instance" );
                 if ( const expected<void> started = pSession->startLocalServer( listArgument[0] ); started.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OnlineSessionSubsystem.LocalServerFailed", "The local online server did not start: %# (%#)", started.error().message(), started.error().detail() );
                     StringBuilder<constant::buffer::kMax512> reply;
                     reply.appendFormat( "online: %# (%#)", started.error().message(), started.error().detail() );
-                    outReply = string( reply.view() );
-                    return true;
+                    return string( reply.view() );
                 }
-                outReply = "online: local server up";
-                return true;
+                return "online: local server up";
             }
         };
     } // namespace

@@ -516,13 +516,12 @@ namespace sw::editor
                 return true;
             }
 
-            static bool runNow( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runNow( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 getState()._bForceNext = true;
-                outReply               = "the next frame writes the autosave copies of the dirty documents (ignores the interval)";
-                return true;
+                return "the next frame writes the autosave copies of the dirty documents (ignores the interval)";
             }
         };
     } // namespace

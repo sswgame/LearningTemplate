@@ -18,22 +18,19 @@ namespace sw
          */
         struct UserSettingsCommandsInternal
         {
-            static bool runApply( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runApply( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings == nullptr )
-                {
-                    outReply = "settings: no UserSettingsSubsystem service";
-                    return true;
-                }
+                    return DevCommandFailure::make( "settings: no UserSettingsSubsystem service" );
                 for ( const string& argument : listArgument )
                 {
                     string_view key;
                     string_view value;
                     if ( StringUtil::trySplitKeyValue( argument, key, value ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     const hashed_string        settingID( key );
                     const UserSettingSetResult result = pSettings->setPendingValue( settingID, value );
                     const bool                 bTaken = result == UserSettingSetResult::Accepted || result == UserSettingSetResult::Clamped || result == UserSettingSetResult::Unchanged;
@@ -42,31 +39,27 @@ namespace sw
                         pSettings->revertPending();
                         StringBuilder<constant::buffer::kMax256> replyBuilder;
                         replyBuilder.appendFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );
-                        outReply = string( replyBuilder.view() );
-                        return true;
+                        return string( replyBuilder.view() );
                     }
                 }
                 const UserSettingsApplyResult            applied = pSettings->applyPending();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "settings: applied %#, failed %#, confirm %#", applied._appliedCount, applied._failedCount,
                                            applied._bAwaitingConfirm ? "pending" : "not needed" );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runConfirm( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runConfirm( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
                 if ( pSettings == nullptr || pSettings->isAwaitingConfirm() == false )
                 {
-                    outReply = "settings: nothing awaits confirmation";
-                    return true;
+                    return "settings: nothing awaits confirmation";
                 }
                 pSettings->confirmChanges();
-                outReply = "settings: confirmed";
-                return true;
+                return "settings: confirmed";
             }
         };
     } // namespace

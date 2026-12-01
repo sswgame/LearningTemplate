@@ -18,21 +18,17 @@ namespace sw
          */
         struct AudioCommandsInternal
         {
-            static bool runPost( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPost( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 AudioSubsystem* const pAudio = engine::findSubsystem<AudioSubsystem>();
                 if ( pAudio == nullptr || pAudio->isInitialized() == false )
-                {
-                    outReply = "audio.post: no audio service";
-                    return true;
-                }
+                    return DevCommandFailure::make( "audio.post: no audio service" );
                 const AudioPlayingID                     playingID = pAudio->getEngine().postEvent( hashed_string( listArgument[0] ) ); // 모르는 이벤트는 엔진이 알린다
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "audio.post '%#': playing id %#", listArgument[0].c_str(), playingID.getValue() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

@@ -94,15 +94,16 @@ namespace sw
                 return pDirector;
             }
 
-            static bool runOrder( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runOrder( const vector<string>& listArgument )
             {
+                string  reply;
                 float32 x = 0.0f;
                 float32 z = 0.0f;
                 if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[0], x ) == false || StringUtil::parseFloat( listArgument[1], z ) == false )
-                    return false;
-                SkirmishGameModeComponent* const pDirector = findDirector( outReply );
+                    return DevCommandFailure::invalidArguments();
+                SkirmishGameModeComponent* const pDirector = findDirector( reply );
                 if ( pDirector == nullptr )
-                    return true;
+                    return reply;
                 const int32 player = pDirector->getLocalPlayer();
                 RTSCommand  command;
                 command._kind        = RTSCommandKind::GroupMove;
@@ -118,8 +119,7 @@ namespace sw
                 const int32                              applied   = pDirector->submitCommand( std::move( command ) );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "skirmish: player %# attack-moves %# units - %#", player, unitCount, applied < 0 ? "sent with the next lockstep input" : "applied" );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

@@ -24,33 +24,27 @@ namespace sw
         struct PlaygroundOnlineShopInternal
         {
             /** @brief `playground.online.shop` — 세션의 경제 클라이언트로 상점 화면을 연다. 로그인 뒤에 쓴다(구매는 세션 요청이다). */
-            static bool runOpenShop( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runOpenShop( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 PlaygroundOnlineFlow*   pFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
                 UISubsystem*            pUI      = game::findSubsystem<UISubsystem>();
                 if ( pSession == nullptr || pFlow == nullptr || pUI == nullptr )
-                {
-                    outReply = "playground.online.shop: no Playground game instance with UI";
-                    return true;
-                }
+                    return DevCommandFailure::make( "playground.online.shop: no Playground game instance with UI" );
                 EconomyShopPurchaseProvider* pProvider = pFlow->findShopProvider( *pSession );
                 if ( pProvider == nullptr )
-                {
-                    outReply = "playground.online.shop: no offer catalog";
-                    return true;
-                }
+                    return DevCommandFailure::make( "playground.online.shop: no offer catalog" );
                 const DataPath& shopDocument = pSession->getGameSettings()._onlineShopDocument;
                 if ( shopDocument.isSet() == false )
                 {
-                    outReply = "playground.online.shop: GameSettings onlineShopDocument is empty";
-                    return true;
+                    return "playground.online.shop: GameSettings onlineShopDocument is empty";
                 }
                 const UIScreenHandle handle = ShopScreen::open( *pUI, shopDocument.get(), *pProvider );
-                outReply                    = handle != kInvalidUIScreenHandle ? "playground.online.shop: opened" : "playground.online.shop: the shop document did not open";
-                return true;
+                if ( ( handle != kInvalidUIScreenHandle ) == false )
+                    return DevCommandFailure::make( "playground.online.shop: the shop document did not open" );
+                return "playground.online.shop: opened";
             }
         };
     } // namespace

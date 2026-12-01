@@ -245,14 +245,13 @@ namespace sw
         struct CharacterControllerHistoryWatchesInternal
         {
             /** @brief `movement.history on|off` — 캐릭터 이동 디버거(HUD 섹션 `movement`)의 스텝 기록. */
-            static bool runHistory( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runHistory( const vector<string>& listArgument )
             {
                 bool bEnabled = false;
                 if ( listArgument.size() != 1 || StringUtil::tryParseBool( listArgument[0], bEnabled ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 CharacterControllerComponent::setStepHistoryEnabled( bEnabled );
-                outReply = bEnabled ? "movement.history on" : "movement.history off";
-                return true;
+                return bEnabled ? "movement.history on" : "movement.history off";
             }
         };
     } // namespace
@@ -271,26 +270,24 @@ namespace sw
              * @brief `object.push <name> <vx> <vy> <vz>` — 이름 붙은 오브젝트의 강체 선속도(m/s)를 정합니다(언리얼 SetPhysicsLinearVelocity · 유니티 Rigidbody.velocity).
              * @details 시나리오가 상자를 바닥에 끌고 공을 굴려 끌림 · 구름 반응을 본다(`rigidbodyreactions`). 강체가 없으면 그 까닭이 답이다.
              */
-            static bool runPush( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPush( const vector<string>& listArgument )
             {
                 float3     velocity{};
                 const bool bParsed = listArgument.size() == 4 && StringUtil::parseFloat( listArgument[1], velocity._x ) && StringUtil::parseFloat( listArgument[2], velocity._y ) &&
                                      StringUtil::parseFloat( listArgument[3], velocity._z );
                 if ( bParsed == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 RigidBodyComponent*                      pBody   = pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pBody == nullptr )
                 {
                     reply.appendFormat( "no object named '%#' with a rigid body in the active scene", listArgument[0] );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 pBody->setLinearVelocity( velocity );
                 reply.appendFormat( "pushed %#", listArgument[0] );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
         };
     } // namespace

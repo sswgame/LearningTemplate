@@ -175,78 +175,75 @@ namespace sw
                 }
             }
 
-            static bool runSectionCommand( DebugHUDSubsystem& hud, const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSectionCommand( DebugHUDSubsystem& hud, const vector<string>& listArgument )
             {
                 const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( listArgument[0] );
                 if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "unknown section '%#' - sections: ", listArgument[0] );
-                    outReply = string( reply.view() );
-                    appendSectionList( outReply );
-                    return false;
+                    string reason( reply.view() );
+                    appendSectionList( reason );
+                    return DevCommandFailure::make( reason );
                 }
                 bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration ) == false;
                 if ( readOptionalBoolArgument( listArgument, 1, bShown ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 (void)hud.setSectionShown( pRegistration->_pName, bShown ); // 방금 레지스트리에서 찾은 이름이다
                 if ( bShown )
                     hud.setShown( true ); // 섹션을 켜면 HUD 도 보인다(언리얼 `stat fps` 와 같다)
                 fixed_string<constant::buffer::kMax128> reply;
                 formatstring( reply.data(), reply.capacity(), "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
-            static bool runCommand( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runCommand( const vector<string>& listArgument )
             {
                 DebugHUDSubsystem* pHUD = DebugHUDInternal::findEngineHUD();
                 if ( pHUD == nullptr )
                 {
-                    outReply = "no debug HUD in this run (no runtime UI)";
-                    return false;
+                    return DevCommandFailure::make( "no debug HUD in this run (no runtime UI)" );
                 }
                 bool bShown = pHUD->isShown() == false;
                 if ( readOptionalBoolArgument( listArgument, 0, bShown ) ) // 인자가 없으면 뒤집고, 불리언이 아니면 아래 낱말(list · corner …)로 간다
                 {
                     pHUD->setShown( bShown );
-                    outReply = bShown ? "debug HUD on" : "debug HUD off";
-                    return true;
+                    return bShown ? "debug HUD on" : "debug HUD off";
                 }
                 const string& word = listArgument[0];
                 if ( StringUtil::equals( word, "list", TextCase::IgnoreCase ) )
                 {
-                    appendSectionList( outReply );
-                    return true;
+                    string reply;
+                    appendSectionList( reply );
+                    return reply;
                 }
                 if ( StringUtil::equals( word, "window", TextCase::IgnoreCase ) )
                 {
-                    outReply = "debug HUD window";
-                    return pHUD->openWindow();
+                    if ( pHUD->openWindow() == false )
+                        return DevCommandFailure::make( "debug HUD window could not open" );
+                    return "debug HUD window";
                 }
                 if ( StringUtil::equals( word, "corner", TextCase::IgnoreCase ) )
                 {
                     UICorner corner = UICorner::TopLeft;
                     if ( listArgument.size() < 2 || DebugHUDSubsystem::tryParseCorner( listArgument[1], corner ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     pHUD->setCorner( corner );
                     fixed_string<constant::buffer::kMax64> reply;
                     formatstring( reply.data(), reply.capacity(), "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
-                    outReply = string( reply.view() );
-                    return true;
+                    return string( reply.view() );
                 }
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
                     float32 opacity = 0.0f;
                     if ( listArgument.size() < 2 || StringUtil::parseFloat( listArgument[1], opacity ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );
                     fixed_string<constant::buffer::kMax64> reply;
                     formatstring( reply.data(), reply.capacity(), "debug HUD opacity %#", DebugHUDInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
-                    outReply = string( reply.view() );
-                    return true;
+                    return string( reply.view() );
                 }
-                return runSectionCommand( *pHUD, listArgument, outReply );
+                return runSectionCommand( *pHUD, listArgument );
             }
 
             [[nodiscard]] static bool readShown( const GameObjectManager* pManager, float64& outValue )

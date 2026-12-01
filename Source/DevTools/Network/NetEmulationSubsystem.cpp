@@ -67,52 +67,47 @@ namespace sw
              *          - `net.emulation spike <초>` : 그동안 보내고 받는 것을 모두 버린다(0 이면 끝낸다)
              *          - `net.emulation stats` : `NetEmulationReport` 한 줄
              */
-            static bool runEmulation( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runEmulation( const vector<string>& listArgument )
             {
                 GameNetSessionSubsystem* const pSession = engine::findSubsystem<GameNetSessionSubsystem>();
                 NetEmulationSubsystem* const   pTool    = engine::findSubsystem<NetEmulationSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false || pTool == nullptr )
                 {
-                    outReply = "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
-                    return true;
+                    return "net session: none (start with -gv_netListenPort=<port> or -gv_netConnectAddress=<host:port>)";
                 }
                 // 샤드마다 흉내가 하나씩이고 모두 같은 조건이다 — 첫 샤드에서 읽고, 바꿀 때는 모두에 건다.
                 NetEmulationTransport* pEmulation = pTool->find( *pSession, 0 );
                 if ( pEmulation == nullptr )
                 {
-                    outReply = "net emulation: the session opened before the emulation was installed";
-                    return true;
+                    return "net emulation: the session opened before the emulation was installed";
                 }
                 if ( listArgument.empty() )
                 {
-                    outReply = describeEmulation( *pEmulation );
-                    return true;
+                    return describeEmulation( *pEmulation );
                 }
                 const string& verb = listArgument[0];
                 if ( verb == "stats" )
                 {
-                    outReply = pTool->makeReport( *pSession ).makeLine();
-                    return true;
+                    return pTool->makeReport( *pSession ).makeLine();
                 }
                 if ( verb == "spike" )
                 {
                     float32    seconds                = 0.0f;
                     const bool bInvalidSpikeArguments = listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], seconds ) == false || seconds < 0.0f;
                     if ( bInvalidSpikeArguments )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                     for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                     {
                         pTool->find( *pSession, shardIndex )->startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) );
                     }
                     StringBuilder<constant::buffer::kMax128> reply;
                     reply.appendFormat( "net emulation spike %# s", listArgument[1] );
-                    outReply = string( reply.view() );
-                    return true;
+                    return string( reply.view() );
                 }
                 const bool bUp   = verb == "up" || verb == "both";
                 const bool bDown = verb == "down" || verb == "both";
                 if ( bUp == false && bDown == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 size_t                 overrideStart = 1;
                 NetEmulationConditions preset;
                 const bool             bPreset = listArgument.size() > 1 && listArgument[1].find( '=' ) == string::npos;
@@ -124,15 +119,13 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax1024> reply;
                         reply.appendFormat( "net emulation presets could not be read (%#)", presetPath.get() );
-                        outReply = string( reply.view() );
-                        return true;
+                        return string( reply.view() );
                     }
                     if ( presetTable.tryGetConditions( listArgument[1], preset ) == false )
                     {
                         StringBuilder<constant::buffer::kMax512> reply;
                         reply.appendFormat( "unknown preset '%#' (%#)", listArgument[1], presetTable.makePresetNames() );
-                        outReply = string( reply.view() );
-                        return true;
+                        return string( reply.view() );
                     }
                     overrideStart = 2;
                 }
@@ -149,8 +142,7 @@ namespace sw
                     const Error&                             error = upConditions.has_value() ? downConditions.error() : upConditions.error();
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "net.emulation: %# '%#'", error.message(), error.detail() );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 for ( int32 shardIndex = 0; shardIndex < pSession->getShardCount(); ++shardIndex )
                 {
@@ -160,8 +152,7 @@ namespace sw
                     if ( bDown )
                         pShardEmulation->setIncomingConditions( *downConditions );
                 }
-                outReply = describeEmulation( *pEmulation );
-                return true;
+                return describeEmulation( *pEmulation );
             }
         };
     } // namespace

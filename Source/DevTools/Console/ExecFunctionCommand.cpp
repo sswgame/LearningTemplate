@@ -19,19 +19,21 @@ namespace sw
     namespace
     {
         /** @brief `exec <object> <function> [argument...]` */
-        bool runExecCommand( const vector<string>& listArgument, string& outReply )
+        DevCommandResult runExecCommand( const vector<string>& listArgument )
         {
             if ( listArgument.size() < 2 )
-                return false;
+                return DevCommandFailure::invalidArguments();
             GameObject* pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
             if ( pObject == nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
-                outReply.assign( reply.view() );
-                return false;
+                return DevCommandFailure::make( reply.view() );
             }
-            return ExecFunctionCommand::run( *pObject, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ), outReply );
+            string reply;
+            if ( ExecFunctionCommand::run( *pObject, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ), reply ) == false )
+                return DevCommandFailure::make( reply );
+            return reply;
         }
     } // namespace
 

@@ -120,25 +120,23 @@ namespace sw
                 return true;
             }
 
-            static bool runSendMail( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSendMail( const vector<string>& listArgument )
             {
                 int32 amount = 0;
                 if ( listArgument.empty() || listArgument.size() > 2 || StringUtil::parseInt( listArgument[0], amount ) == false || amount <= 0 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 PlaygroundOnlineFlow* const   pFlow    = game::findSubsystem<PlaygroundOnlineFlow>();
                 if ( pSession == nullptr || pFlow == nullptr )
-                {
-                    outReply = "playground.online: no Playground game instance";
-                    return true;
-                }
+                    return DevCommandFailure::make( "playground.online: no Playground game instance" );
                 const string& currency = pSession->getGameSettings()._onlineSoftCurrency;
                 if ( PlaygroundOnlineFlow::requireSetting( currency, "onlineSoftCurrency" ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const UnixMilliseconds now   = WallClock::nowUnixMilliseconds();
                 const bool             bSent = listArgument.size() == 2 ? sendOnDedicatedServer( *pFlow, currency, listArgument[1], amount, now ) : sendOnLocalServer( *pSession, *pFlow, amount, now );
-                outReply                     = bSent ? "playground.online: mail queued" : "playground.online: needs the in-process server and a login, or a dedicated server and the name of an online account";
-                return true;
+                if ( ( bSent ) == false )
+                    return DevCommandFailure::make( "playground.online: needs the in-process server and a login, or a dedicated server and the name of an online account" );
+                return "playground.online: mail queued";
             }
         };
     } // namespace

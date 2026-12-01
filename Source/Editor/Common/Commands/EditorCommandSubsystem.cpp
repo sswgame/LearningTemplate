@@ -424,22 +424,20 @@ namespace sw::editor
     {
         struct EditorCommandConsoleInternal
         {
-            static bool runEditorCommand( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runEditorCommand( const vector<string>& listArgument )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( listArgument.size() != 1 || bEditorActive == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( editor::getSubsystem<EditorCommandSubsystem>().execute( listArgument[0], EditorCommandTarget::none() ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no enabled editor command '%#'", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "ran %#", listArgument[0] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

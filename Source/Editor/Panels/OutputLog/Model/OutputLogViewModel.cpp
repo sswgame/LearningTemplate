@@ -51,17 +51,17 @@ namespace sw::editor
             static constexpr int32 kMaxRepeatCount = 1000;
 
             /** @brief `log.repeat <count> <warning|info> <text...>` — 같은 줄을 여러 번 남깁니다(Output Log 접기 테스트). */
-            static bool runLogRepeat( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runLogRepeat( const vector<string>& listArgument )
             {
                 if ( listArgument.size() < 3 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 int32      count{ 0 };
                 const bool bInvalidLogCount = StringUtil::parseInt( listArgument[0], count ) == false || count <= 0 || count > kMaxRepeatCount;
                 if ( bInvalidLogCount )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const bool bWarning = listArgument[1] == "warning";
                 if ( bWarning == false && listArgument[1] != "info" )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 string text = listArgument[2];
                 for ( size_t argumentIndex = 3; argumentIndex < listArgument.size(); ++argumentIndex )
                 {
@@ -77,8 +77,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "logged %# lines", count );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

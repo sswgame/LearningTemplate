@@ -211,10 +211,10 @@ namespace sw
             return false;
         }
 
-        bool runXTest( const vector<string>& listArgument, string& outReply )
+        DevCommandResult runXTest( const vector<string>& listArgument )
         {
             if ( listArgument.empty() )
-                return false;
+                return DevCommandFailure::invalidArguments();
             const string verb = StringUtil::toLower( listArgument[0].c_str() );
 
             // 인자부터 읽고(사용법 거절) 그다음에 서버에 닿는다.
@@ -226,35 +226,31 @@ namespace sw
             if ( verb == "move" )
             {
                 if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[1], x ) == false || StringUtil::parseInt( listArgument[2], y ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "button" )
             {
                 if ( listArgument.size() != 3 || StringUtil::parseInt( listArgument[1], button ) == false || button < 1 || button > 9 || parseAction( listArgument[2], bPress, bRelease ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
             }
             else if ( verb == "key" )
             {
                 if ( listArgument.size() != 3 || parseAction( listArgument[2], bPress, bRelease ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
             }
             else
-                return false;
+                return DevCommandFailure::invalidArguments();
 
             // 연결은 엔진 범위의 모듈 부분이 명령 사이에 유지한다(누른 채로 다음 명령에서 떼는 시험이 있다). 개발 콘솔(게임 스레드)에서만 부른다.
             XTestInputInjectorSubsystem* const pInjector = engine::findSubsystem<XTestInputInjectorSubsystem>();
             if ( pInjector == nullptr )
-            {
-                outReply = "XTest unavailable: no engine scope";
-                return true;
-            }
+                return DevCommandFailure::make( "XTest unavailable: no engine scope" );
             XTestInputInjectorSubsystem& injector = *pInjector;
             if ( const expected<void> opened = injector.open(); opened.has_value() == false )
             {
                 StringBuilder<constant::buffer::kMax256> reply;
                 reply.appendFormat( "XTest unavailable: %#", opened.error().message() );
-                outReply.assign( reply.view() );
-                return true;
+                return DevCommandFailure::make( reply.view() );
             }
 
             bool bOk = true;
@@ -274,8 +270,9 @@ namespace sw
                 if ( bOk && bRelease )
                     bOk = injector.setKey( listArgument[1], false );
             }
-            outReply = bOk ? "ok" : "failed (unknown key name or injection rejected)";
-            return true;
+            if ( bOk == false )
+                return DevCommandFailure::make( "failed (unknown key name or injection rejected)" );
+            return "ok";
         }
     } // namespace
 

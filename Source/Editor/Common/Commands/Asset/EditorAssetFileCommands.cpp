@@ -85,29 +85,27 @@ namespace sw::editor
                 return true;
             }
 
-            static bool runExplorerDryRun( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runExplorerDryRun( const vector<string>& listArgument )
             {
                 bool       bDryRun       = false;
                 const bool bReadArgument = listArgument.size() == 1 && StringUtil::tryParseBool( listArgument[0], bDryRun );
                 if ( bReadArgument == false || editor::findSubsystem<EditorStateSubsystem>() == nullptr )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 getEditorState<ExplorerState>()._bDryRun = bDryRun;
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "explorer dry run %#", listArgument[0] );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runNotifyReveal( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runNotifyReveal( const vector<string>& listArgument )
             {
                 const bool bEditorActive = editor::isEditorShellActive();
                 if ( listArgument.size() != 1 || bEditorActive == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 EditorNotificationDesc desc{ "Reveal", listArgument[0], NotificationKind::Success };
                 desc._revealPath = listArgument[0];
                 editor::getSubsystem<EditorNotificationSubsystem>().push( desc );
-                outReply = "toast with Show in Explorer pushed";
-                return true;
+                return "toast with Show in Explorer pushed";
             }
 
             /** @brief `_2` 부터 세다 멈추는 상한입니다. */

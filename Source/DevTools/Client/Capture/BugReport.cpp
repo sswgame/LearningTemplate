@@ -134,7 +134,7 @@ namespace sw
         struct BugReportDevCommandsInternal
         {
             /** @brief `bugreport [메모…]` — 낱말을 공백으로 다시 이은 것이 메모다. */
-            static bool runBugReport( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runBugReport( const vector<string>& listArgument )
             {
                 StringBuilder<constant::buffer::kMax256> note;
                 for ( const string& word : listArgument )
@@ -142,17 +142,15 @@ namespace sw
                 AbsolutePath directory;
                 if ( BugReport::capture( BugReport::makeInputs( note.view() ), directory ) == false )
                 {
-                    outReply = "bugreport failed (see the log)";
-                    return false;
+                    return DevCommandFailure::make( "bugreport failed (see the log)" );
                 }
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport -> %# (screenshot next frame)", directory.str() );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /** @brief `bugreport.input.start <프레임 수>` — 세션 입력 기록을 시작한다. 프레임 수는 1 ~ `kMaxInputFrameCount`(필수, 기본값을 두지 않는다). */
-            static bool runInputStart( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runInputStart( const vector<string>& listArgument )
             {
                 int32      frameCount = 0;
                 const bool bValid     = listArgument.size() == 1 && StringUtil::parseInt( listArgument[0], frameCount ) && frameCount > 0 &&
@@ -161,50 +159,47 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax64> reply;
                     reply.appendFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( pHost == nullptr )
                 {
-                    outReply = "bugreport.input.start: engine services are not bound";
-                    return false;
+                    return DevCommandFailure::make( "bugreport.input.start: engine services are not bound" );
                 }
                 pHost->startSessionInput( static_cast<uint32>( frameCount ) );
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.start -> recording up to %# frames", frameCount );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
-            static bool runInputStop( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runInputStop( const vector<string>& listArgument )
             {
                 DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( listArgument.empty() == false || pHost == nullptr )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 pHost->stopSessionInput();
                 StringBuilder<constant::buffer::kMax64> reply;
                 reply.appendFormat( "bugreport.input.stop -> %# frames", pHost->getSessionInput().getFrameCount() );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /**
              * @brief `bugreport.replay [폴더]` — goto 로 씬 · 카메라를 맞춘 뒤 그 폴더의 input.swreplay 를 배타 가상 입력으로 붙인다.
              * @details 환경이 다르면(빌드 · 플랫폼 · 타깃 · RHI · 씬 · 설정 해시) 다른 칸을 경고로 남기고 재생한다 — 같은 빌드 · 콘텐츠에서만 같은 결과를 기대한다.
              */
-            static bool runReplay( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runReplay( const vector<string>& listArgument )
             {
+                string                       replyText;
                 DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( listArgument.size() > 1 || pHost == nullptr )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
-                if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str(), outReply ) == false )
-                    return false;
+                if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), folder.str(), replyText ) == false )
+                    return DevCommandFailure::make( replyText );
                 BugReport recorded;
                 if ( BugReport::readInfo( folder, recorded ) == false )
-                    return false;
+                    return DevCommandFailure::make( "bugreport.replay: could not read the report info (see the log)" );
                 const BugReportInputs current = BugReport::makeInputs( string_view{} );
                 for ( const string& line : BugReport::findEnvironmentMismatches( recorded, current._report ) )
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
@@ -212,27 +207,27 @@ namespace sw
                 {
                     StringBuilder<constant::buffer::kMax1024> reply;
                     reply.appendFormat( "bugreport.replay: no input recording in '%#'", folder.str() );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 SW_LOG_INFO_ID( "BugReport.ReplayStarted", "bugreport.replay: playing %# input frames from %#", pHost->getSessionInput().getFrameCount(), folder.str() );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 reply.appendFormat( "bugreport.replay -> %#", folder.str() );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /** @brief `bugreport.goto [폴더]` — 폴더를 주지 않으면 가장 최근 BugReport 폴더다. */
-            static bool runBugReportGoto( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runBugReportGoto( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() > 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( engine::areEngineSubsystemsBound() == false )
                 {
-                    outReply = "bugreport.goto: engine services are not bound";
-                    return false;
+                    return DevCommandFailure::make( "bugreport.goto: engine services are not bound" );
                 }
-                return BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ), outReply );
+                if ( BugReport::goTo( engine::getSubsystem<SceneSubsystem>(), listArgument.empty() ? string_view{} : string_view( listArgument[0] ), reply ) == false )
+                    return DevCommandFailure::make( reply );
+                return reply;
             }
         };
     } // namespace

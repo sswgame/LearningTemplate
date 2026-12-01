@@ -39,18 +39,17 @@ namespace sw::editor
             }
 
             /** @brief `assert.clearIgnored` — 기억한 "늘 무시" 자리를 모두 잊는다. 다음 단언부터 다시 묻는다. */
-            static bool runClearIgnored( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runClearIgnored( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const uint32 count = countIgnoredSites();
 #if defined( SW_DO_CHECKS )
                 ::sw::internal::clearIgnoredAssertSites();
 #endif
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "forgot %# ignored assert site(s)", count );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief 감시 값 `Editor.AssertDialogShown` — 걸린 대화상자를 띄우는 설정이면 1 입니다. */

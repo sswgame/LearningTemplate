@@ -179,41 +179,42 @@ namespace sw
             }
 
             /** @brief `face.expression <object> <expression> <weight>` — 얼굴의 표정 가중치를 정합니다. */
-            static bool runExpression( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runExpression( const vector<string>& listArgument )
             {
                 float32 weight = 0.0f;
                 if ( listArgument.size() != 3 || StringUtil::parseFloat( listArgument[2], weight ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 FacialAnimationComponent* pFace = findFace( listArgument[0] );
                 if ( pFace == nullptr )
                 {
-                    outReply = makeNoFaceReply( listArgument[0] );
-                    return false;
+                    return DevCommandFailure::make( makeNoFaceReply( listArgument[0] ) );
                 }
                 StringBuilder<constant::buffer::kMax256> reply;
-                if ( pFace->setExpressionWeight( hashed_string( listArgument[1] ), weight ) )
-                    reply.appendFormat( "face.expression %# %# %#", listArgument[0], listArgument[1], weight );
-                else
+                if ( pFace->setExpressionWeight( hashed_string( listArgument[1] ), weight ) == false )
+                {
                     reply.appendFormat( "face.expression: '%#' has no expression '%#'", listArgument[0], listArgument[1] );
-                outReply = string( reply.view() );
-                return true;
+                    return DevCommandFailure::make( reply.view() );
+                }
+                reply.appendFormat( "face.expression %# %# %#", listArgument[0], listArgument[1], weight );
+                return string( reply.view() );
             }
 
             /** @brief `face.speak <object> <audio>` — 얼굴이 음성(비즘 트랙, 없으면 진폭)을 말합니다. */
-            static bool runSpeak( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSpeak( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 2 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 FacialAnimationComponent* pFace = findFace( listArgument[0] );
                 if ( pFace == nullptr )
                 {
-                    outReply = makeNoFaceReply( listArgument[0] );
-                    return false;
+                    return DevCommandFailure::make( makeNoFaceReply( listArgument[0] ) );
                 }
+                const bool                               bSpeaking = pFace->speak( AssetID{ listArgument[1] } );
                 StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "face.speak %#: %#", listArgument[0], pFace->speak( AssetID{ listArgument[1] } ) ? "speaking" : "refused (see the log)" );
-                outReply = string( reply.view() );
-                return true;
+                reply.appendFormat( "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );
+                if ( bSpeaking == false )
+                    return DevCommandFailure::make( reply.view() );
+                return string( reply.view() );
             }
 
             /** @brief 질의 감시 값 `Animation.State` 입니다. 대상 오브젝트의 애니메이터가 지금 재생하는 상태(클립) 이름입니다. */

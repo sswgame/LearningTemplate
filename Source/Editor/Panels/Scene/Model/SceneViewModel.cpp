@@ -33,47 +33,43 @@ namespace sw::editor
                 vector<SceneViewRequest> _listRequest;
             };
 
-            static bool runCameraReset( const vector<string>& /*listArgument*/, string& outReply )
+            static DevCommandResult runCameraReset( const vector<string>& /*listArgument*/ )
             {
                 SceneViewModel::postRequest( SceneViewRequest{ SceneViewRequestKind::CameraReset } );
-                outReply = "scene view camera reset";
-                return true;
+                return "scene view camera reset";
             }
 
             /** @brief `camera.set <x> <y> <z> <pitch> <yaw>` — 씬 뷰 카메라를 그 위치 · 방향(도)에 둡니다(언리얼 `BugReportGoto x y z pitch yaw` 와 같은 쓰임). */
-            static bool runCameraSet( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runCameraSet( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 5 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 SceneViewRequest request{ SceneViewRequestKind::CameraSet };
                 for ( uint32 index = 0; index < 5; ++index )
                 {
                     if ( StringUtil::parseFloat( listArgument[index], request._arrPose[index] ) == false )
-                        return false;
+                        return DevCommandFailure::invalidArguments();
                 }
                 SceneViewModel::postRequest( std::move( request ) );
-                outReply = "scene view camera set";
-                return true;
+                return "scene view camera set";
             }
 
-            static bool runOverlayReset( const vector<string>& /*listArgument*/, string& outReply )
+            static DevCommandResult runOverlayReset( const vector<string>& /*listArgument*/ )
             {
                 editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().resetToDefault();
-                outReply = "scene view overlays reset";
-                return true;
+                return "scene view overlays reset";
             }
 
-            static bool runOverlayShow( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runOverlayShow( const vector<string>& listArgument )
             {
                 bool       bVisible{ false };
                 const bool bInvalid = listArgument.size() != 2 || readOptionalBoolArgument( listArgument, 1, bVisible ) == false || SceneViewOverlayLayoutSubsystem::isKnownBarID( listArgument[0] ) == false;
                 if ( bInvalid )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 (void)editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( listArgument[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "overlay %#%#", listArgument[0], ( bVisible ? " shown" : " hidden" ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

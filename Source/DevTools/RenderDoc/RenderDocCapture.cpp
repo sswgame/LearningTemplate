@@ -54,31 +54,27 @@ namespace sw
                 return reinterpret_cast<pRENDERDOC_GetAPI>( renderDoc.findSymbol( "RENDERDOC_GetAPI" ) ); // 모듈이 없으면 nullptr
             }
 
-            static bool runCapture( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runCapture( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( RenderDocCapture::isAvailable() == false )
                 {
-                    outReply = "RenderDoc is not attached - start with -renderdoc or launch from RenderDoc";
-                    return false;
+                    return DevCommandFailure::make( "RenderDoc is not attached - start with -renderdoc or launch from RenderDoc" );
                 }
                 RenderDocCapture::triggerCapture();
-                outReply = "capturing the next frame";
-                return true;
+                return "capturing the next frame";
             }
 
-            static bool runUI( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runUI( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 if ( RenderDocCapture::launchReplayUI() == false )
                 {
-                    outReply = "RenderDoc replay UI could not be started";
-                    return false;
+                    return DevCommandFailure::make( "RenderDoc replay UI could not be started" );
                 }
-                outReply = "RenderDoc replay UI started";
-                return true;
+                return "RenderDoc replay UI started";
             }
         };
     } // namespace

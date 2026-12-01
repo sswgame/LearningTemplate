@@ -38,10 +38,11 @@ namespace sw
              * @details 예전에는 테스트용 변수(`-gv_scheduleTrace`)를 일정 시스템이 틱마다 읽었다. 묻는 쪽이 부르는 명령으로 바꿔 런타임 틱에서 개발 분기를 뺐다.
              *          시작부터 찍으려면 `-gv_devConsoleExec=schedule.trace *`.
              */
-            static bool runTrace( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runTrace( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const string&                     request = listArgument[0];
                 const bool                        bAll    = request == "*";
                 vector<const ScheduleSimulation*> listSystem;
@@ -54,18 +55,18 @@ namespace sw
                         if ( bAll == false && pSystem->getNPCID( npcIndex ) != hashed_string( request ) )
                             continue;
                         pSystem->explainNPC( npcIndex, text );
-                        outReply += text;
+                        reply += text;
                         pSystem->dumpTimeline( npcIndex, text );
-                        outReply += text;
+                        reply += text;
                     }
                 }
-                if ( outReply.empty() )
+                if ( reply.empty() )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no live schedule NPC matches '%#'", request );
-                    outReply = string( replyBuilder.view() );
+                    reply = string( replyBuilder.view() );
                 }
-                return true;
+                return reply;
             }
         };
     } // namespace

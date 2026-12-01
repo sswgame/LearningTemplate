@@ -20,142 +20,124 @@ namespace sw
         /** @brief 디버그 드로우 · 비주얼 로그의 개발 명령(`debugdraw.*` · `visuallog.*`)입니다. */
         struct DebugDrawCommandsInternal
         {
-            static bool runDebugDrawCategory( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runDebugDrawCategory( const vector<string>& listArgument )
             {
                 if ( engine::areEngineSubsystemsBound() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 DebugDrawQueueSubsystem& queue = engine::getSubsystem<DebugDrawQueueSubsystem>();
                 if ( listArgument.empty() )
                 {
                     vector<hashed_string> listCategory;
                     queue.collectCategories( listCategory );
-                    outReply = "categories:";
+                    string reply = "categories:";
                     for ( const hashed_string& category : listCategory )
                     {
-                        outReply += ' ';
-                        outReply += category.c_str();
-                        outReply += queue.isCategoryEnabled( category ) ? "(on)" : "(off)";
+                        reply += ' ';
+                        reply += category.c_str();
+                        reply += queue.isCategoryEnabled( category ) ? "(on)" : "(off)";
                     }
-                    return true;
+                    return reply;
                 }
-                if ( listArgument.size() != 2 )
-                    return false;
                 bool bOn{ false };
-                if ( StringUtil::tryParseBool( listArgument[1], bOn ) == false )
-                    return false;
+                if ( listArgument.size() != 2 || StringUtil::tryParseBool( listArgument[1], bOn ) == false )
+                    return DevCommandFailure::invalidArguments();
                 queue.setCategoryEnabled( hashed_string( listArgument[0] ), bOn );
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "%# %#", listArgument[0], bOn ? "on" : "off" );
-                outReply = builder.view();
-                return true;
+                return string( builder.view() );
             }
 
-            /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 답을 적고 nullptr 입니다. */
-            static VisualLoggerSubsystem* findLogger( string& outReply )
+            /** @brief 로거가 없을 때(엔진 서비스가 묶이지 않음)의 까닭입니다. */
+            static constexpr const utf8* kNoLoggerReason = "vlog: the visual logger is not available";
+
+            /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 nullptr 이고 부르는 쪽이 `kNoLoggerReason` 으로 실패한다. */
+            static VisualLoggerSubsystem* findLogger() { return engine::areEngineSubsystemsBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr; }
+
+            static DevCommandResult runOn( const vector<string>& listArgument )
             {
-                VisualLoggerSubsystem* pLogger = engine::areEngineSubsystemsBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr;
+                if ( listArgument.empty() == false )
+                    return DevCommandFailure::invalidArguments();
+                VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
-                    outReply = "vlog: the visual logger is not available";
-                return pLogger;
+                    return DevCommandFailure::make( kNoLoggerReason );
+                pLogger->setEnabled( true );
+                return "vlog: recording";
             }
 
-            static bool runOn( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runOff( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
-                VisualLoggerSubsystem* pLogger = findLogger( outReply );
-                if ( pLogger != nullptr )
-                {
-                    pLogger->setEnabled( true );
-                    outReply = "vlog: recording";
-                }
-                return true;
-            }
-
-            static bool runOff( const vector<string>& listArgument, string& outReply )
-            {
-                if ( listArgument.empty() == false )
-                    return false;
-                VisualLoggerSubsystem* pLogger = findLogger( outReply );
-                if ( pLogger != nullptr )
-                {
-                    pLogger->setEnabled( false );
-                    outReply = "vlog: stopped (the recorded entries are kept)";
-                }
-                return true;
-            }
-
-            static bool runClear( const vector<string>& listArgument, string& outReply )
-            {
-                if ( listArgument.empty() == false )
-                    return false;
-                VisualLoggerSubsystem* pLogger = findLogger( outReply );
-                if ( pLogger != nullptr )
-                {
-                    pLogger->clear();
-                    outReply = "vlog: cleared";
-                }
-                return true;
-            }
-
-            static bool runStatus( const vector<string>& listArgument, string& outReply )
-            {
-                if ( listArgument.empty() == false )
-                    return false;
-                VisualLoggerSubsystem* pLogger = findLogger( outReply );
+                    return DevCommandFailure::invalidArguments();
+                VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
-                    return true;
+                    return DevCommandFailure::make( kNoLoggerReason );
+                pLogger->setEnabled( false );
+                return "vlog: stopped (the recorded entries are kept)";
+            }
+
+            static DevCommandResult runClear( const vector<string>& listArgument )
+            {
+                if ( listArgument.empty() == false )
+                    return DevCommandFailure::invalidArguments();
+                VisualLoggerSubsystem* pLogger = findLogger();
+                if ( pLogger == nullptr )
+                    return DevCommandFailure::make( kNoLoggerReason );
+                pLogger->clear();
+                return "vlog: cleared";
+            }
+
+            static DevCommandResult runStatus( const vector<string>& listArgument )
+            {
+                if ( listArgument.empty() == false )
+                    return DevCommandFailure::invalidArguments();
+                VisualLoggerSubsystem* pLogger = findLogger();
+                if ( pLogger == nullptr )
+                    return DevCommandFailure::make( kNoLoggerReason );
                 uint64                                   firstFrame = 0;
                 uint64                                   lastFrame  = 0;
                 const bool                               bHasRange  = pLogger->findFrameRange( firstFrame, lastFrame );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "vlog: %#, %# entries, frames %#..%#, now frame %#", pLogger->isEnabled() ? "recording" : "stopped",
                                            static_cast<uint64>( pLogger->getEntryCount() ), bHasRange ? firstFrame : uint64{ 0 }, bHasRange ? lastFrame : uint64{ 0 }, pLogger->getFrame() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runSave( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runSave( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 AbsolutePath filePath;
-                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], filePath, outReply ) == false )
-                    return true;
-                VisualLoggerSubsystem* pLogger = findLogger( outReply );
+                if ( DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0], filePath, reply ) == false )
+                    return DevCommandFailure::make( reply );
+                VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
-                    return true;
-                outReply = pLogger->saveToFile( filePath ) ? "vlog: saved" : "vlog: could not write the file";
-                return true;
+                    return DevCommandFailure::make( kNoLoggerReason );
+                if ( pLogger->saveToFile( filePath ) == false )
+                    return DevCommandFailure::make( "vlog: could not write the file" );
+                return "vlog: saved";
             }
 
-            static bool runReplay( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runReplay( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 int32 frame = 0;
                 if ( StringUtil::parseInt( string_view( listArgument[0].c_str(), listArgument[0].size() ), frame ) == false || frame < 0 )
-                    return false;
-                VisualLoggerSubsystem*   pLogger = findLogger( outReply );
+                    return DevCommandFailure::invalidArguments();
+                VisualLoggerSubsystem*   pLogger = findLogger();
                 DebugDrawQueueSubsystem* pQueue  = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DebugDrawQueueSubsystem>() : nullptr;
                 if ( pLogger == nullptr )
-                    return true;
+                    return DevCommandFailure::make( kNoLoggerReason );
                 if ( pQueue == nullptr )
-                {
-                    outReply = "vlog: no debug draw queue";
-                    return true;
-                }
+                    return DevCommandFailure::make( "vlog: no debug draw queue" );
                 const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                {
-                    outReply = "vlog: no active scene";
-                    return true;
-                }
+                    return DevCommandFailure::make( "vlog: no active scene" );
                 const uint32                             count = pLogger->replayFrame( *pQueue, pManager->getWorldOrigin(), static_cast<uint64>( frame ), 0, hashed_string{} );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "vlog: replayed %# entries of frame %#", count, static_cast<uint64>( frame ) );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
         };
     } // namespace

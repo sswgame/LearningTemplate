@@ -73,24 +73,20 @@ namespace sw::editor
             }
 
             /** @brief `netplay.command <server|client<N>|clients|all|<번호>> <명령>` — 그 프로세스들의 표준 입력에 한 줄을 보냅니다(회선 조절 · 끊기 · 개발 명령). */
-            static bool runCommand( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runCommand( const vector<string>& listArgument )
             {
                 if ( listArgument.size() < 2 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
-                {
-                    outReply = "no multiplayer session is running";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no multiplayer session is running" );
                 int32 firstIndex = 0;
                 int32 lastIndex  = 0;
                 if ( EditorNetEmulationOptions::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 string command;
                 for ( size_t index = 1; index < listArgument.size(); ++index )
@@ -106,8 +102,7 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "sent to %# process(es): %#", sentCount, command );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeout 이 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
@@ -150,21 +145,17 @@ namespace sw::editor
              * @brief `netplay.stats [<초>]` — 돌고 있는 프로세스마다 `net.emulation stats` 를 묻고 모두 답할 때까지 이 프레임을 붙잡습니다.
              * @details 시나리오는 프레임 단위라 답이 언제 오는지 모른다(`netplay.wait` 와 같은 이유). 답은 감시 값 `Editor.NetPlay*` 가 읽는다.
              */
-            static bool runStats( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStats( const vector<string>& listArgument )
             {
                 int32 seconds = kDefaultStatsWaitSeconds;
                 if ( listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseInt( listArgument[0], seconds ) == false ) )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
-                {
-                    outReply = "no multiplayer session is running";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no multiplayer session is running" );
                 int32       askedCount    = 0;
                 const int32 answeredCount = askStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
-                outReply                  = makeStatsReply( *pSession, answeredCount, askedCount );
-                return true;
+                return makeStatsReply( *pSession, answeredCount, askedCount );
             }
 
             /**
@@ -172,21 +163,19 @@ namespace sw::editor
              * @details 재전송은 연결의 벽시계 시한으로 일어납니다. 프레임 수로 기다리면 프레임이 빠른 구성(Release)에서 시한이 오기 전에 묻습니다.
              *          그래서 시간으로 기다립니다. 시한(<초>)을 넘기면 마지막 보고를 그대로 남기고, 뒤의 `Expect` 가 그 값으로 집니다. 기본 시한은 두지 않습니다.
              */
-            static bool runWaitResent( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runWaitResent( const vector<string>& listArgument )
             {
+                string reply;
                 if ( listArgument.size() != 2 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 int32      wantedCount = 0;
                 int32      seconds     = 0;
                 const bool bParsed     = StringUtil::parseInt( listArgument[0], wantedCount ) && StringUtil::parseInt( listArgument[1], seconds );
                 if ( bParsed == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findSession();
                 if ( pSession == nullptr || pSession->isRunning() == false )
-                {
-                    outReply = "no multiplayer session is running";
-                    return true;
-                }
+                    return DevCommandFailure::make( "no multiplayer session is running" );
                 const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( seconds ) );
                 int32          askedCount    = 0;
                 int32          answeredCount = 0;
@@ -200,20 +189,20 @@ namespace sw::editor
                     pSession->updateUntil( kResentPoll, []()
                     { return false; } );
                 }
-                outReply = makeStatsReply( *pSession, answeredCount, askedCount );
+                reply = makeStatsReply( *pSession, answeredCount, askedCount );
                 if ( bReached )
                 {
                     StringBuilder<constant::buffer::kMax256> replyPart2;
                     replyPart2.appendFormat( " (resent reached %#)", wantedCount );
-                    outReply += replyPart2.c_str();
+                    reply += replyPart2.c_str();
                 }
                 else
                 {
                     StringBuilder<constant::buffer::kMax256> replyPart;
                     replyPart.appendFormat( " (resent stayed below %# for %# s)", wantedCount, seconds );
-                    outReply += replyPart.c_str();
+                    reply += replyPart.c_str();
                 }
-                return true;
+                return reply;
             }
         };
     } // namespace

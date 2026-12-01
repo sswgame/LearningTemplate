@@ -31,16 +31,16 @@ namespace sw
         {
             static constexpr uint32 kDefaultTreeLimit = 200;
 
-            static bool runTree( const SceneIterationKey& key, const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runTree( const SceneIterationKey& key, const vector<string>& listArgument )
             {
+                string reply;
                 uint64 limit = kDefaultTreeLimit;
                 if ( listArgument.size() > 1 || ( listArgument.size() == 1 && StringUtil::parseUint64( listArgument[0], limit ) == false ) )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                 {
-                    outReply = "no active scene";
-                    return false;
+                    return DevCommandFailure::make( "no active scene" );
                 }
                 vector<GameObject*> listObject;
                 pManager->getAllGameObjects( key, listObject );
@@ -48,93 +48,92 @@ namespace sw
                 {
                     return pLeft->getObjectID() < pRight->getObjectID();
                 } );
-                outReply = "objects ";
-                StringUtil::appendNumber( outReply, listObject.size() );
-                outReply += '\n';
+                reply = "objects ";
+                StringUtil::appendNumber( reply, listObject.size() );
+                reply += '\n';
                 uint64 written = 0;
                 for ( const GameObject* pObject : listObject )
                 {
                     if ( written++ >= limit )
                     {
-                        outReply += "... (limit reached)\n";
+                        reply += "... (limit reached)\n";
                         break;
                     }
-                    StringUtil::appendNumber( outReply, pObject->getObjectID() );
-                    outReply += ' ';
-                    outReply += pObject->getName().empty() ? "<unnamed>" : pObject->getName().c_str();
+                    StringUtil::appendNumber( reply, pObject->getObjectID() );
+                    reply += ' ';
+                    reply += pObject->getName().empty() ? "<unnamed>" : pObject->getName().c_str();
                     const GameObject* pParent = pObject->getParent();
-                    outReply += " parent=";
-                    outReply += pParent != nullptr && pParent->getName().empty() == false ? pParent->getName().c_str() : "-";
-                    outReply += pObject->isActive() ? " active=1" : " active=0";
-                    outReply += " components=";
+                    reply += " parent=";
+                    reply += pParent != nullptr && pParent->getName().empty() == false ? pParent->getName().c_str() : "-";
+                    reply += pObject->isActive() ? " active=1" : " active=0";
+                    reply += " components=";
                     bool bFirst = true;
-                    pObject->forEachComponent( [&outReply, &bFirst]( Component* pComponent )
+                    pObject->forEachComponent( [&reply, &bFirst]( Component* pComponent )
                     {
                         const TypeInfo* pType = pComponent->getTypeInfo();
                         if ( bFirst == false )
-                            outReply += ',';
+                            reply += ',';
                         bFirst = false;
-                        outReply += pType != nullptr ? pType->_name.c_str() : "?";
+                        reply += pType != nullptr ? pType->_name.c_str() : "?";
                     } );
-                    outReply += '\n';
+                    reply += '\n';
                 }
-                return true;
+                return reply;
             }
 
-            static bool runObjectDump( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runObjectDump( const vector<string>& listArgument )
             {
+                string replyText;
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObject* pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 if ( pObject == nullptr )
                 {
                     StringBuilder<constant::buffer::kMax256> reply;
                     reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
-                outReply = "object ";
-                outReply += listArgument[0];
-                outReply += " id=";
-                StringUtil::appendNumber( outReply, pObject->getObjectID() );
-                outReply += pObject->isActive() ? " active=1\n" : " active=0\n";
+                replyText = "object ";
+                replyText += listArgument[0];
+                replyText += " id=";
+                StringUtil::appendNumber( replyText, pObject->getObjectID() );
+                replyText += pObject->isActive() ? " active=1\n" : " active=0\n";
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Snapshot );
-                pObject->forEachComponent( [&outReply, &context]( Component* pComponent )
+                pObject->forEachComponent( [&replyText, &context]( Component* pComponent )
                 {
                     const TypeInfo* pType = pComponent->getTypeInfo();
                     if ( pType == nullptr )
                         return;
-                    outReply += '[';
-                    outReply += pType->_name.c_str();
-                    outReply += "]\n";
-                    pType->forEachProperty( [&outReply, &context, pComponent]( const PropertyInfo& prop )
+                    replyText += '[';
+                    replyText += pType->_name.c_str();
+                    replyText += "]\n";
+                    pType->forEachProperty( [&replyText, &context, pComponent]( const PropertyInfo& prop )
                     {
-                        outReply += "  ";
-                        outReply += prop._name.c_str();
-                        outReply += " = ";
-                        outReply += PropertySerializer::formatPropertyText( prop, ObjectAddress{ pComponent }, context );
-                        outReply += '\n';
+                        replyText += "  ";
+                        replyText += prop._name.c_str();
+                        replyText += " = ";
+                        replyText += PropertySerializer::formatPropertyText( prop, ObjectAddress{ pComponent }, context );
+                        replyText += '\n';
                     }, true );
                 } );
-                return true;
+                return replyText;
             }
 
             /** @brief 이름 붙은 오브젝트의 주 씬 컴포넌트를 로컬 위치 (x, y, z) 에 둡니다(시나리오가 카메라를 멀리 두어 LOD 를 바꾸는 단계). */
-            static bool setObjectPosition( const vector<string>& listArgument, bool bTeleport, string& outReply )
+            static DevCommandResult setObjectPosition( const vector<string>& listArgument, bool bTeleport )
             {
                 float3     position{};
                 const bool bParsed = listArgument.size() == 4 && StringUtil::parseFloat( listArgument[1], position._x ) && StringUtil::parseFloat( listArgument[2], position._y ) &&
                                      StringUtil::parseFloat( listArgument[3], position._z );
                 if ( bParsed == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SceneComponent*                          pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pScene == nullptr )
                 {
                     reply.appendFormat( "no object named '%#' with a scene component in the active scene", listArgument[0] );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 // 결정: "그 자리에 멈춰 놓기" 다(언리얼 `SetActorLocation( …, ETeleportType::ResetPhysics )` · 고도 `teleport`) — 순간이동으로 경로를 쓸지 않고,
                 // 옮기기 전 운동(내려앉던 캐릭터 · 떨어지던 강체의 속도)을 잇지 않는다. 인자는 로컬 위치라 부모가 있으면 월드로 바꿔 넘긴다.
@@ -144,82 +143,75 @@ namespace sw
                 else
                     pScene->setLocalPosition( position );
                 reply.appendFormat( "%# %#", bTeleport ? "placed" : "moved", listArgument[0] );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
-            static bool runObjectPlace( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runObjectPlace( const vector<string>& listArgument )
             {
-                return setObjectPosition( listArgument, true, outReply );
+                return setObjectPosition( listArgument, true );
             }
 
             /** @brief 순간이동이 아니라 움직인 것으로 옮깁니다 — 지난 자리를 든 것(끌린 자국 · 궤적)이 두 자리 사이를 잇는다. */
-            static bool runObjectMove( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runObjectMove( const vector<string>& listArgument )
             {
-                return setObjectPosition( listArgument, false, outReply );
+                return setObjectPosition( listArgument, false );
             }
 
             /** @brief 이름 붙은 오브젝트의 주 씬 컴포넌트를 로컬 요 @p 도만큼 한 프레임에 돌립니다(시나리오가 빠른 회전 뒤 스프링 머리카락 · 망토를 본다). */
-            static bool runObjectTurn( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runObjectTurn( const vector<string>& listArgument )
             {
                 float32 degrees = 0.0f;
                 if ( listArgument.size() != 2 || StringUtil::parseFloat( listArgument[1], degrees ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 SceneComponent*                          pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pScene == nullptr )
                 {
                     reply.appendFormat( "no object named '%#' with a scene component in the active scene", listArgument[0] );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 float3 rotation = pScene->getLocalRotation();
                 rotation._y += degrees * MathUtil::kDegreeToRadian;
                 pScene->setLocalRotation( rotation );
                 reply.appendFormat( "turned %#", listArgument[0] );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /** @brief 이름 붙은 오브젝트를 켜고 끕니다(`GameObject::setActive` — 시나리오가 트리거 · 지역 안에서 끈 대상의 이탈, 다시 켠 대상의 진입을 본다). */
-            static bool runObjectActive( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runObjectActive( const vector<string>& listArgument )
             {
                 const bool bParsed = listArgument.size() == 2 && ( listArgument[1] == "0" || listArgument[1] == "1" );
                 if ( bParsed == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pObject == nullptr )
                 {
                     reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 pObject->setActive( listArgument[1] == "1" );
                 reply.appendFormat( "%#%#", listArgument[1] == "1" ? "activated " : "deactivated ", listArgument[0] );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
 
             /** @brief 이름 붙은 오브젝트를 지웁니다. 시나리오가 트리거 · 지역 안에서 지운 대상의 이탈(로그아웃 · 죽음)을 본다. */
-            static bool runObjectDestroy( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runObjectDestroy( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 GameObject*                              pObject  = engine::findActiveObject( hashed_string( listArgument[0] ) );
                 GameObjectManager*                       pManager = pObject != nullptr ? pObject->getMutableManager() : nullptr;
                 StringBuilder<constant::buffer::kMax256> reply;
                 if ( pManager == nullptr )
                 {
                     reply.appendFormat( "no object named '%#' in the active scene", listArgument[0] );
-                    outReply = string( reply.view() );
-                    return false;
+                    return DevCommandFailure::make( reply.view() );
                 }
                 pManager->destroyGameObject( pObject );
                 reply.appendFormat( "destroyed %#", listArgument[0] );
-                outReply = string( reply.view() );
-                return true;
+                return string( reply.view() );
             }
         };
     } // namespace

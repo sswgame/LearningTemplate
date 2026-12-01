@@ -47,34 +47,29 @@ namespace sw
         {
             static constexpr size_t kReplyLineLimit = 200; ///< `mod.read` 답의 글자 수 상한
 
-            static bool runStatus( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStatus( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 const ModSession* const pSession = game::findSubsystem<ModSession>();
                 if ( pSession == nullptr )
-                {
-                    outReply = "mods: no mod session";
-                    return true;
-                }
+                    return DevCommandFailure::make( "mods: no mod session" );
                 const ModSetDigest&                      digest = pSession->getDigest();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "mods: %# active [%#] config %#", digest._listEntry.size(), digest.toText(), digest._configHash );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
-            static bool runRead( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runRead( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 string text;
                 if ( XMLReadUtil::readText( AssetID{ listArgument[0] }, text ) == false ) // 팩의 카탈로그는 이진 쿠킹본이다
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "mod.read %#: not found", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return true;
+                    return string( replyBuilder.view() );
                 }
                 string line{ StringUtil::trim( text ) };
                 for ( utf8& ch : line )
@@ -86,28 +81,25 @@ namespace sw
                     line.resize( kReplyLineLimit );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "mod.read %#: %#", listArgument[0], line );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `mod.pack <id>` — 소스 모드를 배포 형태로 묶어 내보내기 폴더에 둔다(`ModSession::exportPackedMod`). */
-            static bool runPack( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runPack( const vector<string>& listArgument )
             {
                 const GameConfig* const pGameConfig = game::findSubsystem<const GameConfig>();
                 if ( listArgument.size() != 1 || pGameConfig == nullptr )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 AbsolutePath folder;
                 if ( ModSession::exportPackedMod( listArgument[0], pGameConfig->_packRoot.get(), folder ) == false )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "mod.pack %#: failed (see the error above)", listArgument[0] );
-                    outReply = string( replyBuilder.view() );
-                    return false;
+                    return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "mod.pack %#: %#", listArgument[0], folder.str() );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             [[nodiscard]] static bool readActiveCount( const GameObjectManager* pManager, float64& outValue )

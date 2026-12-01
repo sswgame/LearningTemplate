@@ -139,11 +139,11 @@ namespace sw::editor
             }
 
             /** @brief `netsim.start <clients> <game name>` — 게임 목록에서 이름으로 골라 시작합니다. 창의 콤보를 누르지 않고 시나리오가 게임을 고릅니다. 첫 클라이언트가 입력을 받습니다(창의 시작 단추와 같다). */
-            static bool runStart( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runStart( const vector<string>& listArgument )
             {
                 int32 clientCount = 0;
                 if ( listArgument.size() < 2 || StringUtil::parseInt( listArgument.front(), clientCount ) == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 EditorNetSimSettings settings;
                 settings._clientCount = clientCount;
                 StringBuilder<constant::buffer::kMax256> gameName;
@@ -158,39 +158,32 @@ namespace sw::editor
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
                     errorBuilder.appendFormat( "netsim.start: %# (%#)", started.error().message(), started.error().detail() );
-                    outReply = string( errorBuilder.view() );
-                    return true;
+                    return string( errorBuilder.view() );
                 }
                 (void)session.setInputFocus( 1 );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netsim.start: %# with %# client(s)", settings._gameName, clientCount );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             /** @brief `netsim.addclient` — 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(늦은 참가 시나리오). 입력 초점은 그대로 둔다. */
-            static bool runAddClient( const vector<string>& listArgument, string& outReply )
+            static DevCommandResult runAddClient( const vector<string>& listArgument )
             {
                 if ( listArgument.empty() == false )
-                    return false;
+                    return DevCommandFailure::invalidArguments();
                 NetSimEditorSubsystem* pSession = editor::findSubsystem<NetSimEditorSubsystem>();
                 if ( pSession == nullptr || pSession->isRunning() == false )
-                {
-                    outReply = "netsim.addclient: no in-process play session is running";
-                    return true;
-                }
+                    return DevCommandFailure::make( "netsim.addclient: no in-process play session is running" );
                 const expected<int32> client = pSession->addClient();
                 if ( client.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> errorBuilder;
                     errorBuilder.appendFormat( "netsim.addclient: %# (%#)", client.error().message(), client.error().detail() );
-                    outReply = string( errorBuilder.view() );
-                    return true;
+                    return string( errorBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netsim.addclient: client world %# joined", *client );
-                outReply = string( replyBuilder.view() );
-                return true;
+                return string( replyBuilder.view() );
             }
 
             [[nodiscard]] static bool readObjectX( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return readObjectAxis( query, outValue, true ); }
