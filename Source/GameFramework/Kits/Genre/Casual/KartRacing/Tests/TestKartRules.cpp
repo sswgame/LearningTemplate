@@ -1363,7 +1363,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemsFlyByTheirProjectile )
     SW_REQUIRE_EQUAL( size_t( 1 ), _race.getProjectiles().size() );
     SW_EXPECT_NEAR( 45.0f, _race.getProjectiles()[0].getSpeed(), kKartTolerance );
     SW_EXPECT_NEAR( 1.2f, _race.getProjectiles()[0]._radius, kKartTolerance );
-    SW_EXPECT_NEAR( 1.0f, _race.getProjectiles()[0]._lifetime, kKartTolerance );
+    SW_EXPECT_TRUE( _race.getProjectiles()[0]._lifetimeSeconds == sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_TRUE( _race.getProjectiles()[0]._defID == sw::hashed_string( "green" ) ); // 반응은 아이템이 정한다
 }
 

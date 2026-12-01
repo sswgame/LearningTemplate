@@ -45,9 +45,10 @@ namespace
 
     struct ActionCombatSimulationTestUtil
     {
-        static sw::ProjectileState makeShot( const sw::float2& position, const sw::float2& velocity, int32 team = sw::ActionPlatformerCombatSimulation::kEnemyTeam, float32 damage = 5.0f, float32 lifetime = 3.0f )
+        static sw::ProjectileState makeShot( const sw::float2& position, const sw::float2& velocity, int32 team = sw::ActionPlatformerCombatSimulation::kEnemyTeam, float32 damage = 5.0f,
+                                             sw::Duration lifetimeSeconds = sw::Duration::fromSeconds( 3 ) )
         {
-            return sw::ActionPlatformerCombatSimulation::makeProjectile( position, velocity, team, damage, lifetime );
+            return sw::ActionPlatformerCombatSimulation::makeProjectile( position, velocity, team, damage, lifetimeSeconds );
         }
 
         static bool isTeam( const sw::ProjectileState& projectile, int32 team ) { return projectile._team == team; }
@@ -326,7 +327,8 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryWindowCloses )
 SW_TEST_CASE( ActionCombatSimulationTest, ProjectilesExpireAndHitWalls )
 {
     sw::ActionPlatformerCombatSimulation rig;
-    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kEnemyTeam, 1.0f, 1.5f * sw::ActionPlatformerCombatSimulation::kFrameTime ) );
+    (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.0f, 0.0f }, sw::float2{ 0.0f, 0.0f }, sw::ActionPlatformerCombatSimulation::kEnemyTeam, 1.0f,
+                                                                         sw::Duration::fromSeconds( 1.5f * sw::ActionPlatformerCombatSimulation::kFrameTime ) ) );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     SW_EXPECT_EQUAL( size_t( 1 ), rig.getProjectiles().size() );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
@@ -516,20 +518,21 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
         SW_EXPECT_TRUE( target.getProjectiles().empty() );
     };
 
-    const uint32  idAtNext = 2; // 다음 id 와 같다(원본의 탄은 1 번)
-    const int32   badTeam  = 2;
-    const uint8   badFlags = 2; // 살아 있지 않다
-    const float32 nan      = std::numeric_limits<float32>::quiet_NaN();
-    const float32 infinity = std::numeric_limits<float32>::infinity();
-    const float32 depth    = 1.0f; // 화면 평면 밖
+    const uint32  idAtNext         = 2; // 다음 id 와 같다(원본의 탄은 1 번)
+    const int32   badTeam          = 2;
+    const uint8   badFlags         = 2; // 살아 있지 않다
+    const float32 nan              = std::numeric_limits<float32>::quiet_NaN();
+    const float32 infinity         = std::numeric_limits<float32>::infinity();
+    const float32 depth            = 1.0f; // 화면 평면 밖
+    const int64   negativeLifetime = -1;   // 나노초
     expectRejected( ProjectileAt::kID, &idAtNext, sizeof( idAtNext ) );
     expectRejected( ProjectileAt::kTeam, &badTeam, sizeof( badTeam ) );
     expectRejected( ProjectileAt::kFlags, &badFlags, sizeof( badFlags ) );
-    expectRejected( ProjectileAt::kPosition, &nan, sizeof( nan ) );           // 위치 X
-    expectRejected( ProjectileAt::kPosition - 8, &depth, sizeof( depth ) );   // 위치 Z
-    expectRejected( ProjectileAt::kVelocity, &infinity, sizeof( infinity ) ); // 속도 X
-    expectRejected( ProjectileAt::kDamage, &nan, sizeof( nan ) );             // 피해
-    expectRejected( ProjectileAt::kLifetime, &nan, sizeof( nan ) );           // 수명
+    expectRejected( ProjectileAt::kPosition, &nan, sizeof( nan ) );                           // 위치 X
+    expectRejected( ProjectileAt::kPosition - 8, &depth, sizeof( depth ) );                   // 위치 Z
+    expectRejected( ProjectileAt::kVelocity, &infinity, sizeof( infinity ) );                 // 속도 X
+    expectRejected( ProjectileAt::kDamage, &nan, sizeof( nan ) );                             // 피해
+    expectRejected( ProjectileAt::kLifetime, &negativeLifetime, sizeof( negativeLifetime ) ); // 수명
 
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target.readState( truncated ) );
