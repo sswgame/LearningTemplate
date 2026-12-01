@@ -74,11 +74,11 @@ namespace sw
         PROPERTY( Category = "Sky", DisplayName = "Mode", Tooltip = "Gradient: three colors. Atmosphere: Rayleigh + Mie scattering, the sun is the directional light (Ground Color is the ground albedo). Hdri: an equirectangular HDR texture" )
         SkyMode _mode{ SkyMode::Gradient };
         PROPERTY( Category = "HDRI", DisplayName = "Texture", EditCondition = "_mode == Hdri", Tooltip = "Equirectangular HDR texture drawn as the sky" )
-        AssetRef<Texture2D> _hdriTexture{};
+        AssetRef<Texture2D> _hdriTexture;
         PROPERTY( Category = "HDRI", DisplayName = "Rotation", EditCondition = "_mode == Hdri", Tooltip = "Turns the sky around the vertical axis" )
         Radians _hdriRotation{};
         PROPERTY( Category = "HDRI", DisplayName = "Radiance Map", EditCondition = "_mode == Hdri", Tooltip = "Octahedral .radiancemap of the source image the sky light filters for reflections (roughness to level); written by Scripts/content/make_sky_hdri_prefabs.py" )
-        AssetRef<OctahedralRadianceMap> _hdriRadianceMap{};
+        AssetRef<OctahedralRadianceMap> _hdriRadianceMap;
         PROPERTY( Category = "HDRI", DisplayName = "Ambient SH", EditCondition = "_mode == Hdri", Tooltip = "27 SH9 coefficients of the source image (basis * 3 + channel) lighting the probes; written by Scripts/content/make_sky_hdri_prefabs.py" )
         vector<float32> _listHdriAmbient{};
         PROPERTY( Category = "Atmosphere", DisplayName = "Atmosphere", EditCondition = "_mode == Atmosphere", Tooltip = "Rayleigh and Mie scattering, planet and sun disc values" )

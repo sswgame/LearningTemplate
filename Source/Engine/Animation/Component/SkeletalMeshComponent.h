@@ -366,7 +366,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Skeleton", Tooltip = "Skeleton asset; empty uses a one-bone implicit skeleton" )
-        AssetRef<Skeleton> _skeletonPath{};
+        AssetRef<Skeleton> _skeletonPath;
         PROPERTY( Category = "Animation", DisplayName = "Update Rate Divisor", Tooltip = "Build the pose every N frames (animation LOD)", Min = 1.0, Max = 16.0 )
         uint32 _updateRateDivisor{ 1 };
         PROPERTY( Category = "Animation", DisplayName = "Skinning Method", Tooltip = "Linear blends bone matrices; Dual Quaternion keeps volume at twisted joints" )

@@ -72,7 +72,7 @@ namespace sw
         PROPERTY( Category = "Shadow", DisplayName = "Shadow Shape", Tooltip = "Light source size for soft shadows and contact shadow length" )
         LightShadowSettings _shadowSettings{};
         PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Octahedral texture multiplied into the light color; its center faces the light's local +Z" )
-        AssetRef<Texture2D> _cookieTexturePath{};
+        AssetRef<Texture2D> _cookieTexturePath;
         PROPERTY( Category = "Shadow", DisplayName = "Cast Shadow", Tooltip = "Render this light into six cells of the shadow atlas" )
         uint8                  _bCastShadow        : 1;
         [[maybe_unused]] uint8 _reservedPointLight : 7;

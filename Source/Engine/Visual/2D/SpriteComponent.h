@@ -169,9 +169,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Texture", Tooltip = "Texture asset name; empty uses the clip atlas" )
-        AssetRef<Texture2D> _textureName{};
+        AssetRef<Texture2D> _textureName;
         PROPERTY( Category = "Rendering", DisplayName = "Normal Map", Tooltip = "Normal map read by the lit sprite material" )
-        AssetRef<Texture2D>        _normalMapName{};
+        AssetRef<Texture2D>        _normalMapName;
         SW_TRANSIENT hashed_string _appliedTexture;   ///< 이 컴포넌트가 등록한 텍스처 인스턴스의 텍스처다. 비어 있으면 등록한 것이 없다
         SW_TRANSIENT hashed_string _appliedNormalMap; ///< 그 인스턴스의 노멀 맵
         /**
@@ -179,9 +179,9 @@ namespace sw
          *        파싱하지 않고 번호 하나를 넘깁니다.
          */
         PROPERTY( Category = "Rendering", DisplayName = "Sprite Clip", Tooltip = "Sprite clip (.sprite.xml): atlas frames and named animations" )
-        AssetRef<SpriteClipAsset> _clipPath{};
+        AssetRef<SpriteClipAsset> _clipPath;
         PROPERTY( Category = "Rendering", DisplayName = "Sprite Library", Tooltip = "Sprite library (.spritelib.xml): category and label to frame; swapping it gives the same clip another picture" )
-        AssetRef<SpriteLibrary> _spriteLibraryPath{};
+        AssetRef<SpriteLibrary> _spriteLibraryPath;
         PROPERTY( Category = "Rendering", DisplayName = "Clip Frame", Tooltip = "Frame of the sprite clip to show", Min = 0.0 )
         int32 _clipFrame{ 0 };
         PROPERTY( Category = "Rendering", DisplayName = "UV Rect", Tooltip = "Atlas rectangle (u, v, width, height) shown when there is no clip" )

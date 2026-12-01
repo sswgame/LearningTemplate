@@ -107,9 +107,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )
-        AssetRef<MeshAssetFormat> _meshID{};
+        AssetRef<MeshAssetFormat> _meshID;
         PROPERTY( Category = "Rendering", DisplayName = "Material", Tooltip = "Material asset; empty uses the scene default" )
-        AssetRef<Material> _materialPath{};
+        AssetRef<Material> _materialPath;
         PROPERTY( Category = "Rendering", DisplayName = "Section", Tooltip = "Mesh section to draw; empty draws the whole mesh" )
         hashed_string _sectionName{};
         PROPERTY( Category = "Rendering", DisplayName = "Instances", Tooltip = "Placement of each copy relative to this component" )

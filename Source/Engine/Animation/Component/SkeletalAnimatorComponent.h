@@ -578,9 +578,9 @@ namespace sw
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "State machine graph; nodes name clips" )
-        AssetRef<AnimationGraphAsset> _animationGraphPath{};
+        AssetRef<AnimationGraphAsset> _animationGraphPath;
         PROPERTY( Category = "Animation", DisplayName = "Animation Set", Tooltip = "Name to clip table (*.animset.xml); the import writes one beside each model" )
-        AssetRef<AnimationSet> _animationSetPath{};
+        AssetRef<AnimationSet> _animationSetPath;
         PROPERTY( Category = "Animation", DisplayName = "Linked Layers", Tooltip = "Graphs that fill the layer slots of the animation graph; an unfilled slot adds nothing" )
         vector<AnimationLinkedLayerBinding> _listLinkedLayer{};
         PROPERTY( Category = "Animation", DisplayName = "Initial State", Tooltip = "State (or clip) played at begin play; empty uses the graph entry node" )

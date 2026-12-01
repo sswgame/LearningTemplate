@@ -78,7 +78,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Paired Animation", Tooltip = "Roles, clips, alignment and shared notifies (*.pairedanim.xml)" )
-        AssetRef<PairedAnimationDef> _pairedAnimationPath{};
+        AssetRef<PairedAnimationDef> _pairedAnimationPath;
         PROPERTY( Category = "Animation", DisplayName = "Role", Tooltip = "Role this object's skeletal animator plays in the paired animation" )
         string _role{};
 

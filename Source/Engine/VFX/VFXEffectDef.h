@@ -131,9 +131,9 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Tooltip = "Mesh asset path or built-in shape id of each particle (required for Mesh render mode)" )
-        AssetRef<MeshAssetFormat> _meshID{};
+        AssetRef<MeshAssetFormat> _meshID;
         PROPERTY( Tooltip = "Material of the particle meshes; empty uses the scene default" )
-        AssetRef<Material> _materialPath{};
+        AssetRef<Material> _materialPath;
 
         /** @brief 칸의 기본값으로 만듭니다. .cpp 에 두는 까닭은 `VFXEmitterDef()` 와 같다(`Material.h` · `MeshAssetFormat.h` 를 .cpp 만 읽는다). */
         VFXMeshRenderDef();
@@ -382,7 +382,7 @@ namespace sw
         PROPERTY( Tooltip = "Shape each particle draws as" )
         VFXRenderMode _renderMode{ VFXRenderMode::Billboard };
         PROPERTY( Tooltip = "Particle texture (required for Billboard and Ribbon, must be empty for Mesh)" )
-        AssetRef<Texture2D> _texturePath{};
+        AssetRef<Texture2D> _texturePath;
         PROPERTY( Tooltip = "How particle colour blends with the scene (Billboard and Ribbon; Mesh uses its material)" )
         VFXBlendMode _blendMode{ VFXBlendMode::Alpha };
         PROPERTY( Tooltip = "Order particles are drawn in (alpha-blended Billboard only; a GPU emitter sorts at most kMaxGPUSortedParticles)" )

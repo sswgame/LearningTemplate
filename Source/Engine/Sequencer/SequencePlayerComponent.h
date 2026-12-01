@@ -198,7 +198,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Sequence", DisplayName = "Sequence", Tooltip = "Sequence asset (.seq.xml)" )
-        AssetRef<SequenceAsset> _sequencePath{};
+        AssetRef<SequenceAsset> _sequencePath;
         /** @brief 시퀀스의 바인딩 id 마다 이 씬의 오브젝트입니다. 같은 시퀀스를 다른 씬에서 다른 오브젝트에 묶어 다시 쓴다. */
         PROPERTY( Category = "Sequence", DisplayName = "Bindings", Tooltip = "Scene object for each binding id of the sequence" )
         vector<SequenceBindingSlot> _listBinding{};

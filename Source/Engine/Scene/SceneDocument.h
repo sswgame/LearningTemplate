@@ -52,10 +52,10 @@ namespace sw
         string _name{};
         /** @brief 프리팹 씬 오브젝트의 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 경로 글 칸이었을 때는 다른 칸의 `AssetRef<PrefabAsset>` `_prefab` 과 이름이 같아 GUID 이전 도구가 칸 꼴을 가르지 못했다. */
         PROPERTY()
-        AssetRef<PrefabAsset> _prefab{};
+        AssetRef<PrefabAsset> _prefab;
         /** @brief 씬 인스턴스의 앵커면 넣을 씬의 에셋 id 입니다(언리얼 Level Instance). 앵커 자리에 그 씬이 펼쳐진다. */
         PROPERTY()
-        AssetRef<SceneDocument> _scene{};
+        AssetRef<SceneDocument> _scene;
         /** @brief 이 씬 오브젝트가 붙은 데이터 레이어 이름들입니다(쉼표로 가른다). 모두 켜졌을 때 오른다. */
         PROPERTY()
         string _layers{};

@@ -403,8 +403,8 @@ namespace sw
             return;
         vector<uint8> bytes;
         bytes.swap( _pendingSimulationState3D );
-        unordered_map<uint64, uint64> mapObjectID;
-        mapObjectID.swap( _mapPendingObjectID );
+        unordered_map<uint64, uint64> mapObjectID = std::move( _mapPendingObjectID );
+        _mapPendingObjectID.clear();
         IPhysicsScene3D* const pScene = getScene3D();
         if ( pScene == nullptr )
         {

@@ -276,7 +276,7 @@ namespace sw
         SW_TRANSIENT uint8                  _gpuState;      ///< GPU 투영의 위젯 쪽 상태입니다(0 꺼짐 · 1 접힘 · 2 보임). 상태가 바뀔 때만 위젯을 만진다.
         SW_TRANSIENT uint8                  _bGPUSlotDirty; ///< GPU 투영 마커의 슬롯을 다시 정해야 합니다(그리기 크기 · 피벗이 바뀌었거나 처음).
         PROPERTY( DisplayName = "Document", Tooltip = "UI document to show; empty = the component's own default (or content set by code)" )
-        AssetRef<UIDocumentAsset> _documentPath{};
+        AssetRef<UIDocumentAsset> _documentPath;
         PROPERTY( DisplayName = "Space" )
         WidgetSpace _space{ WidgetSpace::Screen };
         PROPERTY( DisplayName = "Draw Size", Tooltip = "Screen: fixed marker size (0 = desired size). World: render texture size", Meta = "Units=ui" )

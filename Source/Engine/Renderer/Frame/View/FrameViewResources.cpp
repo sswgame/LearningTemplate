@@ -280,6 +280,8 @@ namespace sw
                     { RenderPassKind::DepthOfField,          &isDepthOfFieldEnabled },
                     { RenderPassKind::HighlightOutline,      &isAlwaysEnabled },
                     { RenderPassKind::HighlightSense,        &isAlwaysEnabled },
+                    { RenderPassKind::HighlightOccludedMask, &isAlwaysEnabled },
+                    { RenderPassKind::HighlightOccluded,     &isAlwaysEnabled },
                     { RenderPassKind::Fog,                   &isAlwaysEnabled },
                     { RenderPassKind::SceneColorCopy,        &isAlwaysEnabled },
                     { RenderPassKind::SceneDepthCopy,        &isAlwaysEnabled },

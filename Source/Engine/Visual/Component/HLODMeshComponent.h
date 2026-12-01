@@ -19,7 +19,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        AssetRef<MeshAssetFormat> _meshID{};
+        AssetRef<MeshAssetFormat> _meshID;
         PROPERTY()
         hashed_string _sectionName{};
         PROPERTY( Units = m )

@@ -274,7 +274,7 @@ namespace sw
         string _name{};
         /** @brief 원본 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`). 경로 글 칸이었을 때는 다른 칸의 `AssetRef<PrefabAsset>` `_prefab` 과 이름이 같아 GUID 이전 도구가 칸 꼴을 가르지 못했다. */
         PROPERTY()
-        AssetRef<PrefabAsset> _prefab{};
+        AssetRef<PrefabAsset> _prefab;
         PROPERTY()
         string _attach{};
         /** @brief 노드의 고정 지역 id 키(`#<16진>`, `ComponentStableKey::formatKey`)입니다 — 바깥 덮어쓰기의 부품 경로(`<Part path>`)가 이것을 가리킨다(감사 A-2). 비면 옛 노드(목록 인덱스). */

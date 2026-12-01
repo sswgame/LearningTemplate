@@ -357,13 +357,13 @@ namespace sw
         SW_TRANSIENT shared_ptr<MaterialInstance> _materialInstance;
         /** @brief 저장되는 메시 id 입니다(`.mesh` 경로나 내장 도형 이름 — 메시 종류의 `MeshAssetFormat::kArrBuiltinName`). */
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )
-        AssetRef<MeshAssetFormat> _meshID{};
+        AssetRef<MeshAssetFormat> _meshID;
         /**
          * @brief 저장되는 머티리얼 참조입니다. 비면 씬 기본 머티리얼이다.
          * @details 예전에는 `hashed_string` 이라 빈 값이 `"None"` 으로 저장됐다 — 그 글은 머티리얼이 아니므로 이제 로드 오류다(데이터는 빈 글로 옮겼다).
          */
         PROPERTY( Category = "Rendering", DisplayName = "Material", Tooltip = "Material asset; empty uses the scene default" )
-        AssetRef<Material>         _materialPath{};
+        AssetRef<Material>         _materialPath;
         SW_TRANSIENT hashed_string _acquiredMaterialPath;  ///< 캐시에서 잡아 둔 경로다(저장하지 않는다). 인스펙터가 `_materialPath` 를 먼저 고쳐 써도 이 경로로 해제한다
         SW_TRANSIENT hashed_string _requestedMaterialPath; ///< 마지막으로 해석한 요청 경로다(저장하지 않는다). 누락 머티리얼로 대체한 뒤에도 같은 요청을 다시 시도하거나 경고하지 않는다
         SW_TRANSIENT hashed_string _resolvedMeshID;        ///< `_mesh` 가 어느 메시 id 의 것인지 나타낸다(저장하지 않는다). 현재 id 와 다르면 다시 잡는다
