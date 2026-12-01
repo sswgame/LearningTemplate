@@ -42,7 +42,7 @@ namespace sw
             /** @brief 비를 정하는 날씨 값 이름입니다(날씨 카탈로그 `<Values wetness>` — 표면 젖음과 같은 값). 이 값이 반 이상이면 비다. */
             static constexpr const utf8* kWetnessValue     = "wetness";
             static constexpr float32     kRainingWetness   = 0.5f;
-            static constexpr float32     kGameSecondsInDay = 86400.0f; ///< 판 상태 날씨의 시간 단위(하루 = 86400 게임 초, `GameStateComponent::update`)
+            static constexpr float32     kGameSecondsInDay = static_cast<float32>( constant::time::kSecondsPerDay ); ///< 판 상태 날씨의 시간 단위(하루 = 86400 게임 초, `GameStateComponent::update`)
 
             /** @brief 판 상태의 지금 날씨가 비인지입니다. 날씨가 없는 판이면 false 다(시작이 카탈로그를 요구하므로 없을 수 없다). */
             static bool isRaining( const GameStateComponent& state ) { return state.getWeather().computeValue( hashed_string( kWetnessValue ) ) >= kRainingWetness; }

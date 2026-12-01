@@ -1135,7 +1135,7 @@ namespace sw
         const std::thread::id owner      = _contextOwnerThread.load( std::memory_order_relaxed );
         const uint64          nowNanos   = static_cast<uint64>( MonotonicClock::now().count() );
         const uint64          sinceNanos = _contextOwnedStartNanos.load( std::memory_order_relaxed );
-        const uint64          heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / 1000000ull : 0ull;
+        const uint64          heldMs     = nowNanos > sinceNanos ? ( nowNanos - sinceNanos ) / static_cast<uint64>( constant::time::kNanosecondsPerMillisecond ) : 0ull;
         const bool            bRtOwner   = owner == _renderThreadID.load( std::memory_order_relaxed ) && owner != std::thread::id{};
         SW_LOG_ERROR_ID( "OpenGL.GLContextNotAcquired", "GL context not acquired in %# ms - held by thread %# (%#) for %# ms; GL calls on this thread are dropped", timeout.toMilliseconds(),
                          static_cast<uint64>( std::hash<std::thread::id>{}( owner ) ), bRtOwner ? "render thread" : "not the render thread", heldMs );
@@ -1560,7 +1560,7 @@ namespace sw
         // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 칸을 다시 쓴다.
         (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
         {
-            constexpr GLuint64 kRingWaitTimeoutNanoseconds = 10ull * 1000ull * 1000ull * 1000ull;
+            constexpr GLuint64 kRingWaitTimeoutNanoseconds = 10ull * static_cast<GLuint64>( constant::time::kNanosecondsPerSecond );
             void*&             rpSlotSync                  = _arrFrameDoneSync[slot];
             const GLenum       waitResult                  = glClientWaitSync( static_cast<GLsync>( rpSlotSync ), GL_SYNC_FLUSH_COMMANDS_BIT, kRingWaitTimeoutNanoseconds );
             if ( waitResult == GL_TIMEOUT_EXPIRED || waitResult == GL_WAIT_FAILED )

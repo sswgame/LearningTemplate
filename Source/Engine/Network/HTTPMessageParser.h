@@ -86,10 +86,10 @@ namespace sw
         static constexpr int32    kStatusServiceUnavailable     = 503;
         static constexpr int32    kStatusMultipleChoices        = 300; ///< 이 값 앞까지(2xx)가 성공이다
         static constexpr int32    kStatusTooManyRequests        = 429;
-        static constexpr int32    kStatusServerError            = 500;          ///< 이 값과 그 위(5xx)
-        static constexpr int64    kMaxRetryAfterSeconds         = 24 * 60 * 60; ///< `Retry-After` 를 믿는 상한(하루)
-        static constexpr int32    kDefaultMaxConcurrentRequests = 32;           ///< HTTP/1.1 클라이언트 — 요청마다 연결이다
-        static constexpr int32    kHTTP2MaxConcurrentRequests   = 256;          ///< HTTP/2 클라이언트 — 연결 하나에 스트림을 겹친다
+        static constexpr int32    kStatusServerError            = 500;                            ///< 이 값과 그 위(5xx)
+        static constexpr int64    kMaxRetryAfterSeconds         = constant::time::kSecondsPerDay; ///< `Retry-After` 를 믿는 상한(하루)
+        static constexpr int32    kDefaultMaxConcurrentRequests = 32;                             ///< HTTP/1.1 클라이언트 — 요청마다 연결이다
+        static constexpr int32    kHTTP2MaxConcurrentRequests   = 256;                            ///< HTTP/2 클라이언트 — 연결 하나에 스트림을 겹친다
     };
 
     /** @brief HTTP 클라이언트 설정입니다(HTTP/1.1 · HTTP/2 클라이언트가 함께 쓴다). */

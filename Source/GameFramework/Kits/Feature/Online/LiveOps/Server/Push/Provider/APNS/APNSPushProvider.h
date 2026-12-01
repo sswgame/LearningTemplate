@@ -56,7 +56,7 @@ namespace sw
     class SW_KIT_SERVER_API APNSPushProvider final : public IPushNotificationProvider
     {
     public:
-        static constexpr Duration kTokenRefresh = Duration::fromSeconds( 40 * 60 ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
+        static constexpr Duration kTokenRefresh = Duration::fromSeconds( 40 * constant::time::kSecondsPerMinute ); ///< 제공자 토큰을 새로 서명하는 간격(APNs 허용 20~60 분의 가운데)
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. @p pSecurity 는 JWT 서명에 씁니다. */
         APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTP2Client* pHTTPClient );

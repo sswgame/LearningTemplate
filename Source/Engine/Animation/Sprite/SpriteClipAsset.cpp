@@ -202,7 +202,7 @@ namespace sw
         const SpriteClipFrame* pFrame = findFrame( frameIndex );
         if ( pFrame == nullptr || pFrame->_durationMs <= 0 )
             return animatorFrameSeconds;
-        return static_cast<float32>( pFrame->_durationMs ) * 0.001f;
+        return Duration::fromMilliseconds( pFrame->_durationMs ).toSecondsFloat32();
     }
 
     const SpriteClipAnimation* SpriteClipAsset::findAnimation( string_view name ) const

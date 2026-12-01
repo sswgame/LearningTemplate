@@ -90,7 +90,7 @@ namespace sw::editor
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "All" ), &bAll } ) )
             _bAllTracks = bAll ? SW_TRUE : SW_FALSE;
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "AllTracksTip" ) );
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "TracksSOfHistory", TextArgumentList().addInteger( "tracksCount", static_cast<int64>( _viewState._trackCount ) ).addDecimal( "byteCount", static_cast<float64>( static_cast<float64>( _viewState._byteCount ) / 1024.0 ), 1 ).addDecimal( "latestTime", _viewState._historySeconds, 1 ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "TracksSOfHistory", TextArgumentList().addInteger( "tracksCount", static_cast<int64>( _viewState._trackCount ) ).addDecimal( "byteCount", static_cast<float64>( static_cast<float64>( _viewState._byteCount ) / static_cast<float64>( constant::memory::kBytesPerKilobyte ) ), 1 ).addDecimal( "latestTime", _viewState._historySeconds, 1 ) ).c_str() );
     }
 
     void AnimationRewindPanel::drawTimeline()

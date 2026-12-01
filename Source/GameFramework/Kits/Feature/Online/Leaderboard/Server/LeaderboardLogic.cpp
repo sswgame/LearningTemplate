@@ -76,7 +76,7 @@ namespace sw
         {
             static constexpr int32       kRebuildBatch        = 256;
             static constexpr int32       kPlayersPerPage      = 600; ///< 정산 저장소 일 하나가 쓰는 사람 수(커밋 50 번). 페이지 사이에 다른 요청이 저장소 워커를 쓴다
-            static constexpr Duration    kDay                 = Duration::fromSeconds( 86400 );
+            static constexpr Duration    kDay                 = Duration::fromSeconds( constant::time::kSecondsPerDay );
             static constexpr Duration    kWeek                = 7 * kDay;
             static constexpr Duration    kRankRetentionGrace  = kDay;                         ///< 기간이 끝난 뒤 캐시 순위를 남기는 시간(시계 차이와 경계 직후 읽기를 흡수한다)
             static constexpr Duration    kSettlementWindow    = 7 * kDay;                     ///< 7일이다. 시즌이 끝난 뒤 이 안에 정산이 돈다

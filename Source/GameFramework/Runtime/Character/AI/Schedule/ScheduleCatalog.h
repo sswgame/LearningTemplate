@@ -34,7 +34,7 @@ namespace sw
     class XMLNode;
 
     /** @brief 하루의 분 수입니다. 일정 시각은 0..1440 분(정수)입니다. */
-    inline constexpr int32 kScheduleMinutesPerDay = 1440;
+    inline constexpr int32 kScheduleMinutesPerDay = constant::time::kMinutesPerDay;
     /** @brief 한 시간의 분 수입니다. */
     inline constexpr int32 kScheduleMinutesPerHour = 60;
 

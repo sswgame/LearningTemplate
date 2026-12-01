@@ -317,7 +317,7 @@ namespace sw
         const float32             phaseScale = pool._kind == AIDirectorPoolKind::Reward ? phase._rewardScale : phase._spawnScale;
         const float32             need       = pool._needSignal.empty() ? 0.0f : getIntensityModel().getSignal( pool._needSignal );
         const float32             needScale  = MathUtil::max( 0.0f, 1.0f + pool._needScale * need );
-        state._budget                        = MathUtil::min( pool._maxBudget, state._budget + pool._perMinute / 60.0f * phaseScale * needScale * deltaTime );
+        state._budget                        = MathUtil::min( pool._maxBudget, state._budget + pool._perMinute / static_cast<float32>( constant::time::kSecondsPerMinute ) * phaseScale * needScale * deltaTime );
 
         for ( int32 pick = 0; pick < kMaxPicksPerUpdate; ++pick )
         {
