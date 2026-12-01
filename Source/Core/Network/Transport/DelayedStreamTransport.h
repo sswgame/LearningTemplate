@@ -1,7 +1,8 @@
 /**
  * @file DelayedStreamTransport.h
  * @brief 다른 스트림 전송을 감싸 보내는 바이트에 고정 지연을 겁니다 — 한 기계에서 "먼 망"의 왕복을 흉내 내는 측정용 장식자입니다.
- * @details `OnlineMultiServerLatency` 후보의 한 PC 판이다. 서버 둘(또는 서버와 클라이언트)이 각자 전송을 이것으로 감싸면 왕복에 지연의 두 배가 더해진다.
+ * @details 서버 사이 링크의 개발 흉내다(언리얼 `PktLag` 자리). 캐시 연결은 서버 설정 `ServerCacheEntry::_linkDelayMs` 가 0 보다 크면 이것으로 감싼다(`CacheEndpoint.cpp`).
+ *          양쪽이 각자 전송을 이것으로 감싸면 왕복에 지연의 두 배가 더해진다.
  *          UDP 쪽 흉내(`NetEmulationTransport`)는 데이터그램용이라 TCP 스트림에는 이것이 같은 일을 한다. 지연은 보내는 쪽에서만 걸고 받는 쪽은 안쪽 전송의 콜백 그대로다.
  *          한계: `send` 는 안쪽 전송에 아직 쌓지 않은 채 `Queued` 를 반환한다 — 보낼 줄 물금(`QueuedAboveHighWatermark`) · `QueueFull` 은 이 층에서 알 수 없다.
  *          `_ioThreadCount == 0`(루프백처럼 부르는 쪽이 `pollIO` 를 도는 전송)이면 타이머 스레드를 두지 않고 `pollIO` 가 때가 된 것을 안쪽에 넘긴다 — 안쪽이 한 스레드 전용이라서다.
@@ -22,11 +23,16 @@
 
 namespace sw
 {
+    class IClock;
+
     class SW_API DelayedStreamTransport final : public StreamTransportDecorator
     {
     public:
-        /** @param pInner 감쌀 전송(소유권을 받는다). @param sendDelay 보내는 바이트마다 거는 지연(0 이상). */
-        DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay );
+        /**
+         * @param pInner 감쌀 전송(소유권을 받는다). @param sendDelay 보내는 바이트마다 거는 지연(음수는 0).
+         * @param clock 지연 시각을 재는 시계(빌려 쓰므로 이 전송보다 오래 산다). 운영은 `SystemMonotonicClock`, 테스트는 `ManualClock` 을 손으로 민다.
+         */
+        DelayedStreamTransport( unique_ptr<IStreamTransport> pInner, Duration sendDelay, const IClock& clock );
         ~DelayedStreamTransport() override;
 
         // 덮어쓰지 않은 함수(listen · connect · setReceivePaused · getRemoteAddress · getStats …)는 기반이 안쪽 전송에 그대로 넘긴다.
@@ -52,6 +58,7 @@ namespace sw
 
     private:
         Duration           _delay;
+        const IClock&      _clock;
         mutex              _mutex;
         deque<DelayedItem> _listItem; ///< 지연 시각 순서(고정 지연이라 보낸 순서와 같다)
         StopSource         _stop;

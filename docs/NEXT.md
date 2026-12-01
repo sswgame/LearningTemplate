@@ -57,7 +57,6 @@
 - **Vulkan 복사 큐:** `VulkanRHIDevice` 장치 생성이 전송 전용 큐 패밀리(TRANSFER 만, GRAPHICS · COMPUTE 없음)를 찾으면 `_transferCommandPool` 을 그 패밀리로 만들고 DX12 줄과 같은 범위의 업로드를 그 큐에 낸다. 소유권은 전송 쪽 release 배리어와, 티켓이 끝난 뒤 첫 사용 앞 그래픽스 쪽 acquire 배리어(업로드 배치 `takeUploadBatch`)로 넘긴다. 그런 패밀리가 없는 장치(Android 대부분)는 `_bCopyQueue` 거짓이고 지금 길 그대로다.
 - **기믹 복제 코덱:** `GimmickSnapshotCodec::encode` 가 `NetSnapshot` 에 직접 넣지 않고 `ReplicationServer::setEntity` 로 조각 엔티티를 내게 하고, `decode` 는 `ReplicationClient::getLatest` 의 스냅숏에서 묶음을 모은다. 단위 테스트: 문 회로가 있는 서버 씬에서 상태를 바꾸면 스냅숏 하나 뒤 클라이언트의 `GimmickStateSnapshot::computeHash` 가 서버와 같다.
 - **기믹 복제 연결:** 서버 틱(`HubPawnReplicationComponent` · `ShooterNetPawnComponent` 의 `endTick` 앞)이 `GimmickStateSnapshot::collect` 결과를 코덱으로 싣고, 클라이언트는 새 스냅숏을 받으면 `GimmickStateSnapshot::apply` 한다(언리얼이 레벨의 문 · 엘리베이터 액터를 복제하는 자리). 엔티티 id 범위는 두 게임의 다른 엔티티와 겹치지 않게 정한다. 기믹이 없는 씬은 실리는 엔티티가 없다.
-- **서버 링크 지연:** `CacheEndpoint` 가 `createPlatformTransport` 로 만들어 `RESPCacheStore::initialize` 에 넘기는 전송을, 개발 설정(Config/Dev)의 지연 값이 0 보다 크면 `DelayedStreamTransport` 로 감싼다. 서버 버스(`CacheServerBus`)가 그 위로 가므로 다중 서버 왕복에 지연이 걸린다(UDP 의 `NetEmulationTransport`, 언리얼 PktLag 자리). 배포 구성에는 컴파일하지 않는다. 확인: RESP 테스트에 지연 판 하나(왕복이 지연 × 2 이상, 조건 대기).
 
 ### 이름 바로잡기에서 남긴 몫
 

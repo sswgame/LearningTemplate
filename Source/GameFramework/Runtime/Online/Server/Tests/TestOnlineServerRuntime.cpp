@@ -760,6 +760,13 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
     SW_REQUIRE_TRUE( OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings ) );
     SW_EXPECT_EQUAL( string( OnlineServerStoreConfig::kMemoryDriverName ), settings._store._driver );
     SW_EXPECT_EQUAL( string( OnlineServerStoreConfig::kMemoryDriverName ), settings._cache._driver );
+
+    serverConfig._listCache[0]._linkDelayMs = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
+    const auto failed4                      = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
+    SW_REQUIRE_FALSE( failed4.has_value() );
+    StringBuilder<constant::buffer::kMax512> error4Builder;
+    error4Builder.appendFormat( "%# %#", failed4.error().message(), failed4.error().detail() );
+    SW_EXPECT_TRUE( sw::string( error4Builder.view() ).find( "_linkDelayMs" ) != string::npos );
 }
 
 /** @brief [OnlineServerRuntimeTest] 게임 서버(공개 주소가 있다)는 기동 안에서 디렉터리에 자기 기록을 쓴다 — 첫 틱에 서버 목록을 읽는 키트(매칭)가 이 서버를 본다.

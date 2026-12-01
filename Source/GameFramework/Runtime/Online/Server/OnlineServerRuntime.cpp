@@ -341,6 +341,9 @@ namespace sw
             return unexpected( pCache.error() );
         outSettings._cache._driver     = ( *pCache )->_driver;
         outSettings._cache._connection = ( *pCache )->_endpoint;
+        if ( ( *pCache )->_linkDelayMs > Duration::zero() && Internal::isMemoryDriver( ( *pCache )->_driver ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "_linkDelayMs needs a network cache driver (resp) - the memory cache has no link to delay", ( *pCache )->_name } );
+        outSettings._cacheLinkDelay = ( *pCache )->_linkDelayMs;
         if ( ServerSecret::read( ( *pCache )->_secretEnvironment, secret ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "the secret environment variable of the cache is not set", ( *pCache )->_name } );
         outSettings._cache._secret = string( secret.reveal() );
@@ -473,7 +476,7 @@ namespace sw
                 StringUtil::wipeSecret( settings._cache._secret );
                 return unexpected( Error{ ErrorKind::Unsupported, "the cache driver needs a storage kit (GF_Server_CacheStore) that is not loaded", settings._cache._driver } );
             }
-            expected<unique_ptr<ICacheStore>> cache = pDriver->createCacheStore( settings._cache._driver, settings._cache._connection, settings._cache._secret );
+            expected<unique_ptr<ICacheStore>> cache = pDriver->createCacheStore( settings._cache._driver, settings._cache._connection, settings._cache._secret, settings._cacheLinkDelay );
             StringUtil::wipeSecret( settings._cache._secret );
             if ( cache.has_value() == false )
                 return unexpected( cache.error() );
