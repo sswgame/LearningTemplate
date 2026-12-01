@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -52,12 +53,12 @@ namespace sw
      */
     struct CameraImpulseDef
     {
-        float32 _amplitude{ 1.0f };     ///< 최대 흔들림(위치는 m, 회전은 그 `_rotationScale` 배 rad)
-        float32 _duration{ 0.5f };      ///< 길이(s)
-        float32 _frequency{ 30.0f };    ///< 위상 속도(rad/s)
-        float32 _decayTime{ 0.0f };     ///< 지수 감쇠 시간 상수(s). 0 이면 남은 비율로만 준다
-        float32 _falloffRadius{ 0.0f }; ///< 거리 감쇠 반지름(m). 0 이면 거리와 상관없다
-        float32 _rotationScale{ 0.0f }; ///< 회전 흔들림은 위치 흔들림 × 이 값(rad/m)이다
+        float32  _amplitude{ 1.0f };                               ///< 최대 흔들림(위치는 m, 회전은 그 `_rotationScale` 배 rad)
+        Duration _durationSeconds{ Duration::fromSeconds( 0.5 ) }; ///< 길이
+        float32  _frequency{ 30.0f };                              ///< 위상 속도(rad/s)
+        float32  _decayTime{ 0.0f };                               ///< 지수 감쇠 시간 상수(s). 0 이면 남은 비율로만 준다
+        float32  _falloffRadius{ 0.0f };                           ///< 거리 감쇠 반지름(m). 0 이면 거리와 상관없다
+        float32  _rotationScale{ 0.0f };                           ///< 회전 흔들림은 위치 흔들림 × 이 값(rad/m)이다
     };
 } // namespace sw
 
@@ -70,7 +71,7 @@ namespace sw
         float3           _origin{};
         float32          _elapsed{ 0.0f };
 
-        bool isFinished() const { return _elapsed >= _def._duration; }
+        bool isFinished() const { return _elapsed >= static_cast<float32>( _def._durationSeconds.toSeconds() ); }
         /** @brief 지금 시간에 충격을 받는 위치(@p listenerPosition)에서의 흔들림입니다. 다 끝났으면 0 입니다. */
         CameraShakeOffset computeOffset( const float3& listenerPosition ) const;
         /** @brief 거리 감쇠와 시간 감쇠를 뺀 지금의 크기 비율(0..1)입니다. */

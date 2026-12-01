@@ -55,6 +55,6 @@ SW_TEST_CASE( AbilityCueSinkTest, ShakeCueRequestsCameraShake )
     SW_REQUIRE_EQUAL( 1, shakeCount );
     SW_EXPECT_NEAR( 2.0f, last._origin._y, 1e-5f );
     SW_EXPECT_NEAR( 0.2f, last._amplitude, 1e-5f );
-    SW_EXPECT_NEAR( 0.4f, last._duration, 1e-5f );
+    SW_EXPECT_NEAR( 0.4, last._durationSeconds.toSeconds(), 1e-5 );
     SW_EXPECT_NEAR( 15.0f, last._falloffRadius, 1e-5f );
 }

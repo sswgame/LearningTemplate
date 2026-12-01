@@ -49,10 +49,10 @@ namespace sw
                 if ( cueDef._shake > 0.0f )
                 {
                     CameraShakeRequest shake;
-                    shake._origin        = position;
-                    shake._amplitude     = cueDef._shake;
-                    shake._duration      = cueDef._shakeSeconds;
-                    shake._falloffRadius = cueDef._shakeRadius;
+                    shake._origin          = position;
+                    shake._amplitude       = cueDef._shake;
+                    shake._durationSeconds = Duration::fromSeconds( cueDef._shakeSeconds );
+                    shake._falloffRadius   = cueDef._shakeRadius;
                     pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
                 }
             } ) );

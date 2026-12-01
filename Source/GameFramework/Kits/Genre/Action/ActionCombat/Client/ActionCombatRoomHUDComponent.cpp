@@ -108,11 +108,11 @@ namespace sw
         if ( pRoot == nullptr || _damageShake <= 0.0f )
             return;
         CameraShakeRequest shake;
-        shake._origin         = pRoot->getWorldPosition();
-        shake._sourceObjectID = pTarget->getObjectID();
-        shake._amplitude      = _damageShake;
-        shake._duration       = static_cast<float32>( _shakeSeconds.toSeconds() );
-        shake._falloffRadius  = _damageShakeRadius;
+        shake._origin          = pRoot->getWorldPosition();
+        shake._sourceObjectID  = pTarget->getObjectID();
+        shake._amplitude       = _damageShake;
+        shake._durationSeconds = _shakeSeconds;
+        shake._falloffRadius   = _damageShakeRadius;
         pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
     }
 
@@ -126,10 +126,10 @@ namespace sw
             return;
         const SceneComponent* const pRoot = pOwner->getPrimarySceneComponent();
         CameraShakeRequest          shake; // 거리 감쇠는 없다 — 룸의 일은 어디서 보든 같다
-        shake._origin         = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
-        shake._sourceObjectID = pOwner->getObjectID();
-        shake._amplitude      = shakeAmplitude;
-        shake._duration       = static_cast<float32>( _shakeSeconds.toSeconds() );
+        shake._origin          = pRoot != nullptr ? pRoot->getWorldPosition() : float3{};
+        shake._sourceObjectID  = pOwner->getObjectID();
+        shake._amplitude       = shakeAmplitude;
+        shake._durationSeconds = _shakeSeconds;
         pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
     }
 

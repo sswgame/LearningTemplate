@@ -266,7 +266,7 @@ namespace sw
             return;
         CameraImpulseDef impulse;
         impulse._amplitude                 = signal._item._amplitude;
-        impulse._duration                  = signal._durationSeconds;
+        impulse._durationSeconds           = Duration::fromSeconds( signal._durationSeconds );
         impulse._frequency                 = _shakeFrequency;
         const CameraComponent*   pCamera   = pTarget->getComponent<CameraComponent>();
         const float3             origin    = pCamera != nullptr ? pCamera->getWorldPosition() : float3{};

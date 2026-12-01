@@ -98,10 +98,10 @@ SW_TEST_CASE( CameraSystemTest, DirectorAloneHearsTheShakeChannel )
     const float3 restPosition = CameraPose::makePoseFromCamera( *pCamera )._position;
 
     CameraShakeRequest request;
-    request._origin    = restPosition;
-    request._amplitude = 1.0f;
-    request._duration  = 1.0f;
-    request._frequency = 30.0f;
+    request._origin          = restPosition;
+    request._amplitude       = 1.0f;
+    request._durationSeconds = Duration::fromSeconds( 1 );
+    request._frequency       = 30.0f;
     manager.getCameraRegistry().getShakeChannel().broadcast( request );
     pDirector->updateCamera( 0.05f );
     SW_EXPECT_TRUE( ( CameraPose::makePoseFromCamera( *pCamera )._position - restPosition ).getLength() > 0.1f );
