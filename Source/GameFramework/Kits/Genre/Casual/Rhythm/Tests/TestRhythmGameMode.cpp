@@ -32,9 +32,9 @@ namespace
     /** @brief 채보 파일을 가리키는 디렉터 하나입니다. */
     /** @brief 디렉터의 판 규칙입니다(`stage.scene.xml` 과 같은 값). */
     constexpr const utf8* kJudgeDataXML = R"(<_playSettings _failedRank="F" _missLifeDelta="-4" _maxLife="100" _initialLife="100" _comboBonusPerCombo="0" _comboBonusCap="100" _globalOffsetSeconds="0" _scrollMode="ConstantSpeed"><_listWindow>
-<RhythmJudgeWindow _lifeDelta="1"><_window _grade="Cool" early="0.045" late="0.045" _score="300" _bBreaksCombo="false" /></RhythmJudgeWindow>
-<RhythmJudgeWindow _lifeDelta="0"><_window _grade="Good" early="0.09" late="0.09" _score="150" _bBreaksCombo="false" /></RhythmJudgeWindow>
-<RhythmJudgeWindow _lifeDelta="-2"><_window _grade="Bad" early="0.14" late="0.14" _score="50" _bBreaksCombo="true" /></RhythmJudgeWindow>
+<RhythmJudgeWindow _lifeDelta="1"><_window _grade="Cool" earlySeconds="0.045" lateSeconds="0.045" _score="300" _bBreaksCombo="false" /></RhythmJudgeWindow>
+<RhythmJudgeWindow _lifeDelta="0"><_window _grade="Good" earlySeconds="0.09" lateSeconds="0.09" _score="150" _bBreaksCombo="false" /></RhythmJudgeWindow>
+<RhythmJudgeWindow _lifeDelta="-2"><_window _grade="Bad" earlySeconds="0.14" lateSeconds="0.14" _score="50" _bBreaksCombo="true" /></RhythmJudgeWindow>
 </_listWindow>
 <_listRank>
 <GradeThreshold id="S" min="95" />

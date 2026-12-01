@@ -26,10 +26,10 @@ namespace sw
     {
         struct AsymmetricHorrorMatchInternal
         {
-            static constexpr float32 kNeverReviveTime = 1.0e9f; ///< 빈사 회복은 치료 진행이 정하므로, HealthStateMachine 의 부활 시계는 멈춤용으로만 쓴다
-            static constexpr uint32  kHealSeedMix     = 0x85EBCA6Bu;
-            static constexpr uint32  kGateSeedMix     = 0xC2B2AE35u;
-            static constexpr float32 kTiny            = 1.0e-5f;
+            static constexpr Duration kNeverReviveTime = Duration::fromSeconds( 1000000000 ); ///< 빈사 회복은 치료 진행이 정하므로, HealthStateMachine 의 부활 시계는 멈춤용으로만 쓴다
+            static constexpr uint32   kHealSeedMix     = 0x85EBCA6Bu;
+            static constexpr uint32   kGateSeedMix     = 0xC2B2AE35u;
+            static constexpr float32  kTiny            = 1.0e-5f;
 
             /** @brief XZ 평면에서 길이를 1 이하로 자른 방향을 반환합니다. */
             static float3 clampDirection( const float3& direction )
@@ -137,13 +137,13 @@ namespace sw
         const int32                  index = static_cast<int32>( _listSurvivor.size() );
 
         HealthSettings healthMachine;
-        healthMachine._maxHealth               = 2.0f;
-        healthMachine._bDownedEnabled          = SW_TRUE;
-        healthMachine._downedHealth            = static_cast<float32>( rules._bleedoutTimeSeconds.toSeconds() );
-        healthMachine._bleedoutRate            = 1.0f;
-        healthMachine._reviveTime              = AsymmetricHorrorMatchInternal::kNeverReviveTime;
-        healthMachine._invulnerableAfterRevive = 0.0f;
-        healthMachine._bDamageInterruptsRevive = SW_FALSE;
+        healthMachine._maxHealth                      = 2.0f;
+        healthMachine._bDownedEnabled                 = SW_TRUE;
+        healthMachine._downedHealth                   = static_cast<float32>( rules._bleedoutTimeSeconds.toSeconds() );
+        healthMachine._bleedoutRate                   = 1.0f;
+        healthMachine._reviveTimeSeconds              = AsymmetricHorrorMatchInternal::kNeverReviveTime;
+        healthMachine._invulnerableAfterReviveSeconds = Duration::zero();
+        healthMachine._bDamageInterruptsRevive        = SW_FALSE;
 
         InteractionConfig heal;
         heal._duration             = rules._heal._time;

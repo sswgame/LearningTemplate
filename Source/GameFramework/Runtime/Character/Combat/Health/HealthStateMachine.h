@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -27,7 +28,7 @@ namespace sw
     class Archive;
 
     /**
-     * @brief 체력 설정입니다. 시간은 초, 비율은 0..1 입니다. 재생 속도가 0 이면 재생하지 않습니다.
+     * @brief 체력 설정입니다. 속도는 초당 양, 비율은 0..1 입니다. 재생 속도가 0 이면 재생하지 않습니다.
      * @details 범위는 필드의 `PROPERTY( Min · Max )` 이고, 벗어난 값은 `HealthStateMachine::initialize` 가 오류로 거절한다(`ConfigRangeUtil`). 값을 조용히 맞추지 않는다(폴백 금지 원칙).
      */
     REFLECT()
@@ -39,11 +40,11 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _maxShield{ 0.0f }; ///< 체력보다 먼저 깎이는 실드 · 방탄(0 = 없음)
         PROPERTY( Min = 0.0 )
-        float32 _shieldRegenDelay{ 3.0f }; ///< 마지막 피해 뒤 이만큼 지나야 실드가 찬다
+        Duration _shieldRegenDelaySeconds{ Duration::fromSeconds( 3 ) }; ///< 마지막 피해 뒤 이만큼 지나야 실드가 찬다
         PROPERTY( Min = 0.0 )
         float32 _shieldRegenRate{ 0.0f }; ///< 초당 실드 회복
         PROPERTY( Min = 0.0 )
-        float32 _healthRegenDelay{ 5.0f }; ///< 마지막 피해 뒤 이만큼 지나야 체력이 찬다
+        Duration _healthRegenDelaySeconds{ Duration::fromSeconds( 5 ) }; ///< 마지막 피해 뒤 이만큼 지나야 체력이 찬다
         PROPERTY( Min = 0.0 )
         float32 _healthRegenRate{ 0.0f }; ///< 초당 체력 회복
         PROPERTY( Min = 0.0 )
@@ -51,19 +52,19 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _bleedoutRate{ 5.0f }; ///< 기절 중 초당 줄어드는 출혈 체력(부활 받는 동안은 멈춘다)
         PROPERTY( Min = 0.0 )
-        float32 _reviveTime{ 5.0f }; ///< 배율 1 로 살리는 데 걸리는 시간
+        Duration _reviveTimeSeconds{ Duration::fromSeconds( 5 ) }; ///< 배율 1 로 살리는 데 걸리는 시간
         PROPERTY( Min = 0.01, Max = 1.0 )
         float32 _reviveHealthRatio{ 0.3f }; ///< 살아난 뒤 체력 = 최대 × 이 비율
         PROPERTY( Min = 0.0 )
-        float32 _invulnerableAfterRevive{ 1.0f };
+        Duration _invulnerableAfterReviveSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = 0.0 )
         float32 _poiseMax{ 0.0f }; ///< 경직 · 다운 게이지(0 = 경직 없음). 0 까지 깎이면 경직 붕괴
         PROPERTY( Min = 0.0 )
-        float32 _poiseRegenDelay{ 2.0f }; ///< 마지막 경직 피해 뒤 이만큼 지나야 찬다
+        Duration _poiseRegenDelaySeconds{ Duration::fromSeconds( 2 ) }; ///< 마지막 경직 피해 뒤 이만큼 지나야 찬다
         PROPERTY( Min = 0.0 )
         float32 _poiseRegenRate{ 0.0f }; ///< 초당 경직 게이지 회복
         PROPERTY( Min = 0.0 )
-        float32 _poiseBreakDuration{ 1.0f }; ///< 붕괴(비틀거림, 다운) 시간. 끝나면 게이지가 가득 찬다
+        Duration _poiseBreakDurationSeconds{ Duration::fromSeconds( 1 ) }; ///< 붕괴(비틀거림, 다운) 시간. 끝나면 게이지가 가득 찬다
         PROPERTY( Min = 0 )
         int32 _maxDownCount{ 0 }; ///< 이 횟수만큼 기절한 뒤 치명타는 바로 죽음(0 = 제한 없음)
         PROPERTY( Min = 0, Max = 1 )
@@ -180,8 +181,8 @@ namespace sw
         [[nodiscard]] bool startRevive( int32 reviverID, float32 speedScale = 1.0f );
         /** @brief 살리기를 그만둡니다. 살리는 쪽이 떠났을 때 부르며, 진행은 `_bKeepReviveProgress` 에 따릅니다. */
         void stopRevive();
-        /** @brief @p seconds 동안 피해를 받지 않습니다. 이미 남은 시간보다 길 때만 늘립니다. */
-        void setInvulnerable( float32 seconds );
+        /** @brief @p duration 동안 피해를 받지 않습니다. 이미 남은 시간보다 길 때만 늘립니다. */
+        void setInvulnerable( Duration duration );
         /**
          * @brief 시간 없이 피해를 받지 않게 켜거나 끕니다(치트 `cheat.shooter.god`). `kill` 은 막지 않습니다(낙사 · 존 밖).
          * @details 개발 도구의 스위치라 상태 바이트(`writeState`)에 싣지 않고, 리스폰 · 상태 복원 뒤에도 그대로입니다.

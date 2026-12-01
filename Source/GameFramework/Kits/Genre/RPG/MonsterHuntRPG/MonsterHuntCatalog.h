@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -157,8 +158,8 @@ namespace sw
         float32 _stamina{ 100.0f };
         PROPERTY( Name = "regen", Min = 0.0 )
         float32 _staminaRegen{ 10.0f };
-        PROPERTY( Name = "delay", Min = 0.0 )
-        float32 _staminaDelay{ 1.0f };
+        PROPERTY( Name = "delaySeconds", Min = 0.0 )
+        Duration _staminaDelaySeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Name = "fast", Min = 0.0 )
         float32 _fastCost{ 0.0f };
         PROPERTY( Name = "strong", Min = 0.0 )
@@ -313,7 +314,7 @@ namespace sw
      * @code
      *     <MonsterHuntCatalog>
      *       <Alchemy maxToxicity="100" toxicityDecay="2" alcohol="dwarven_spirit,white_gull"/>
-     *       <Combat stamina="100" regen="10" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1"
+     *       <Combat stamina="100" regen="10" delaySeconds="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1"
      *               adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
      *       <Monster id="drowner" category="Necrophage" elements="Necrophage" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1">
      *         <Weakness kind="Oil" id="necrophage_oil" knowledge="1"/><Weakness kind="Sign" id="igni" knowledge="2"/>

@@ -35,7 +35,7 @@ namespace
 {
     constexpr const utf8* kMonsterHuntXML = R"(<MonsterHuntCatalog>
   <Alchemy maxToxicity="100" toxicityDecay="2" alcohol="spirit,gull"/>
-  <Combat stamina="100" regen="10" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
+  <Combat stamina="100" regen="10" delaySeconds="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
   <Monster id="ghoul" category="Necrophage" maxKnowledge="3" readLevel="3" killsPerLevel="2" killCap="2" investigateLevel="1">
     <Weakness kind="Oil" id="necro_oil" knowledge="1"/>
     <Weakness kind="Sign" id="igni" knowledge="2"/>

@@ -47,19 +47,19 @@ namespace sw
     {
         const WesternSurvivalDef& survival = catalog.getSurvival();
         RegenGaugeSettings        healthSettings;
-        healthSettings._max        = survival._health;
-        healthSettings._regenRate  = survival._healthRegen;
-        healthSettings._regenDelay = static_cast<float32>( survival._healthRegenDelaySeconds.toSeconds() );
+        healthSettings._max               = survival._health;
+        healthSettings._regenRate         = survival._healthRegen;
+        healthSettings._regenDelaySeconds = survival._healthRegenDelaySeconds;
         RegenGaugeSettings staminaSettings;
-        staminaSettings._max              = survival._stamina;
-        staminaSettings._regenRate        = survival._staminaRegen;
-        staminaSettings._regenDelay       = static_cast<float32>( survival._staminaRegenDelaySeconds.toSeconds() );
-        staminaSettings._exhaustThreshold = survival._stamina * survival._exhaustRatio;
+        staminaSettings._max               = survival._stamina;
+        staminaSettings._regenRate         = survival._staminaRegen;
+        staminaSettings._regenDelaySeconds = survival._staminaRegenDelaySeconds;
+        staminaSettings._exhaustThreshold  = survival._stamina * survival._exhaustRatio;
         RegenGaugeSettings deadEyeSettings;
-        deadEyeSettings._max            = survival._deadEye;
-        deadEyeSettings._regenRate      = survival._deadEyeRegen;
-        deadEyeSettings._regenDelay     = static_cast<float32>( survival._deadEyeRegenDelaySeconds.toSeconds() );
-        deadEyeSettings._drainPerSecond = survival._deadEyeDrain;
+        deadEyeSettings._max               = survival._deadEye;
+        deadEyeSettings._regenRate         = survival._deadEyeRegen;
+        deadEyeSettings._regenDelaySeconds = survival._deadEyeRegenDelaySeconds;
+        deadEyeSettings._drainPerSecond    = survival._deadEyeDrain;
         // 따로 만들어 셋 다 받아들여질 때만 바꾼다 — 하나라도 거절되면 상태는 그대로다.
         RegenGauge health;
         RegenGauge stamina;

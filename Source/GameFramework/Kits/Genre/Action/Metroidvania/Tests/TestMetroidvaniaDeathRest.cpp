@@ -25,11 +25,11 @@
 namespace
 {
     // 시간은 2 의 거듭제곱 분수라 float 오차가 없다.
-    constexpr const utf8* kDuelXML = R"(<Metroidvania currency="geo"><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
+    constexpr const utf8* kDuelXML = R"(<Metroidvania currency="geo"><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTimeSeconds="0.1" jumpBufferTimeSeconds="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTimeSeconds="0.15" dashSpeed="18" dashDurationSeconds="0.15" dashCooldownSeconds="0.3" climbSpeed="4" dropThroughTimeSeconds="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Rules flaskCharges="2" flaskMaxCharges="3" flaskHeal="30" flaskHealPerUpgrade="10" riposteMultiplier="3" riposteTimeSeconds="1" attackStamina="15" dodgeStamina="20" guardStaminaPerDamage="1" guardChip="0.25" corpseRadius="2"/>
   <Health max="100" poise="30" poiseBreakDurationSeconds="1"/>
   <Stamina max="100" regenRate="0" regenDelaySeconds="0"/>
-  <Parry><Window grade="Perfect" early="0.25" late="0.25"/></Parry>
+  <Parry><Window grade="Perfect" earlySeconds="0.25" lateSeconds="0.25"/></Parry>
   <Site id="bench" area="hall" rest="true"/>
   <Site id="second" area="cave" rest="true"/>
   <Site id="sign" area="hall"/>
@@ -534,12 +534,12 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, IgnoredAttacksCostNothing )
     SW_REQUIRE_TRUE( duelist.initialize( catalog ) );
     duelist.setGuarding( true );
     duelist.pressParry();
-    duelist.getHealthMachine().setInvulnerable( 1.0f );
+    duelist.getHealthMachine().setInvulnerable( sw::Duration::fromSeconds( 1 ) );
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 5.0f )._result == sw::MetroidvaniaDefenseResult::Ignored );
     SW_EXPECT_NEAR( 100.0f, duelist.getStamina().getValue(), kDuelTolerance );
     SW_EXPECT_FALSE( duelist.isRiposteReady() );
     SW_EXPECT_TRUE( duelist.receiveAttack( 10.0f, 5.0f )._result == sw::MetroidvaniaDefenseResult::Ignored ); // 패리 누름도 남아 있다
-    duelist.getHealthMachine().setInvulnerable( 0.0f );
+    duelist.getHealthMachine().setInvulnerable( sw::Duration::zero() );
 
     sw::MetroidvaniaDuelist dead;
     SW_REQUIRE_TRUE( dead.initialize( catalog ) );

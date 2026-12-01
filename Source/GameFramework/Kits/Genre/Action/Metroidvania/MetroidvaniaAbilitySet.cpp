@@ -25,6 +25,12 @@ namespace sw
                 float32 PlatformerSettings::* _pMember;
             };
 
+            struct DurationField
+            {
+                const utf8* _pName;
+                Duration PlatformerSettings::* _pMember;
+            };
+
             struct IntField
             {
                 const utf8* _pName;
@@ -41,9 +47,12 @@ namespace sw
                 {    "wallJumpSpeedX",     &PlatformerSettings::_wallJumpSpeedX},
                 {    "wallJumpSpeedY",     &PlatformerSettings::_wallJumpSpeedY},
                 {         "dashSpeed",          &PlatformerSettings::_dashSpeed},
-                {      "dashDuration",       &PlatformerSettings::_dashDuration},
-                {      "dashCooldown",       &PlatformerSettings::_dashCooldown},
                 {        "climbSpeed",         &PlatformerSettings::_climbSpeed},
+            };
+
+            static constexpr DurationField kArrDurationField[] = {
+                {"dashDurationSeconds", &PlatformerSettings::_dashDurationSeconds},
+                {"dashCooldownSeconds", &PlatformerSettings::_dashCooldownSeconds},
             };
 
             static constexpr IntField kArrIntField[] = {
@@ -129,6 +138,11 @@ namespace sw
                     if ( value._name == hashed_string( field._pName ) )
                         outSettings.*field._pMember += value._value;
                 }
+                for ( const MetroidvaniaAbilitySetInternal::DurationField& field : MetroidvaniaAbilitySetInternal::kArrDurationField )
+                {
+                    if ( value._name == hashed_string( field._pName ) )
+                        outSettings.*field._pMember += Duration::fromSeconds( value._value );
+                }
                 for ( const MetroidvaniaAbilitySetInternal::IntField& field : MetroidvaniaAbilitySetInternal::kArrIntField )
                 {
                     if ( value._name == hashed_string( field._pName ) )
@@ -177,6 +191,11 @@ namespace sw
         if ( name == hashed_string( MetroidvaniaAbilitySetInternal::kWallJumpName ) || name == hashed_string( MetroidvaniaAbilitySetInternal::kDashName ) )
             return true;
         for ( const MetroidvaniaAbilitySetInternal::FloatField& field : MetroidvaniaAbilitySetInternal::kArrFloatField )
+        {
+            if ( name == hashed_string( field._pName ) )
+                return true;
+        }
+        for ( const MetroidvaniaAbilitySetInternal::DurationField& field : MetroidvaniaAbilitySetInternal::kArrDurationField )
         {
             if ( name == hashed_string( field._pName ) )
                 return true;

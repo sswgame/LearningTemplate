@@ -8,7 +8,7 @@
 -->
 <MonsterHuntCatalog>
 	<Alchemy maxToxicity="100" toxicityDecay="1" alcohol="marsh_spirit"/>
-	<Combat stamina="100" regen="10" delay="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
+	<Combat stamina="100" regen="10" delaySeconds="1" fast="0" strong="10" dodge="5" roll="10" adrenalineMax="3" adrenalinePerHit="0.1" adrenalineLoss="1" adrenalineBonus="0.1" intensityStat="signIntensity"/>
 	<Monster id="mire_howler" category="Mire" maxKnowledge="3" readLevel="3" killsPerLevel="1" killCap="2" investigateLevel="1">
 		<Weakness kind="Oil" id="howler_oil" knowledge="1"/>
 		<Weakness kind="Sign" id="gust" knowledge="2"/>

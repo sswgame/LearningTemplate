@@ -91,7 +91,7 @@ namespace
   </_arrEventSound>
   <_listHero><item>guard</item><item>lamp</item></_listHero>
   <_listBoss><item>hollow</item></_listBoss>
-  <_listTimingWindow><TimingWindow _grade="Hit" early="0.1" late="0.1"/></_listTimingWindow>
+  <_listTimingWindow><TimingWindow _grade="Hit" earlySeconds="0.1" lateSeconds="0.1"/></_listTimingWindow>
   <_listStartItem><item>blade</item><item>tome</item></_listStartItem>
 </JRPGGameModeComponent>)";
 

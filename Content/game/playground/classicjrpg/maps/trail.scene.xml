@@ -120,7 +120,7 @@
 							<entry key="Fled">JRPGFled</entry>
 						</_arrEventSound>
 						<_listTimingWindow>
-							<TimingWindow _grade="Hit" early="0.2" late="0.2" />
+							<TimingWindow _grade="Hit" earlySeconds="0.2" lateSeconds="0.2" />
 						</_listTimingWindow>
 						<_listStartItem>
 							<item>blade_lantern</item>

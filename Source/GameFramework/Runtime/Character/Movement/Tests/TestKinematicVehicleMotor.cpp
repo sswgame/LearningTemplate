@@ -293,7 +293,7 @@ SW_TEST_CASE( KinematicVehicleMotorTest, ValidateRejectsConflictingModules )
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( settings, "both" ) );
 
     KinematicVehicleSettings tiers;
-    tiers._drift._arrMiniTurboTime[2] = 0.1f;
+    tiers._drift._arrMiniTurboTimeSeconds[2] = sw::Duration::fromMilliseconds( 100 );
     SW_EXPECT_LOG( "KinematicVehicle.TierTimeOrder" );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( tiers, "tiers" ) );
 }

@@ -40,9 +40,9 @@ namespace
     constexpr const utf8* kMechCatalogXML = R"(<MechCatalog deckCostLimit="2000">
   <Class id="Near" melee="2" shot="0.5"/>
   <Class id="Far" down="2"/>
-  <Mech id="gunner" name="Gunner" cost="300" hp="100" down="100" downRecovery="0" downTimeSeconds="1" wakeInvulnerable="1" boostRegen="0" overheatPenalty="0" dashSpeed="20" dashTimeSeconds="0.1" dashCost="25" jumpCost="15" jumpSpeed="10" hoverPerSecond="30" lockOnBreak="1.2">
+  <Mech id="gunner" name="Gunner" cost="300" hp="100" down="100" downRecovery="0" downTimeSeconds="1" wakeInvulnerableSeconds="1" boostRegen="0" overheatPenaltySeconds="0" dashSpeed="20" dashTimeSeconds="0.1" dashCost="25" jumpCost="15" jumpSpeed="10" hoverPerSecond="30" lockOnBreak="1.2">
     <Weapon id="rifle" kind="Shot" weapon="rifle" down="10" staggerSeconds="0.2" knockback="1"/>
-    <Weapon id="missile" kind="Special" projectile="missile" homing="90" cooldown="1" down="0" staggerSeconds="0"/>
+    <Weapon id="missile" kind="Special" projectile="missile" homing="90" cooldownSeconds="1" down="0" staggerSeconds="0"/>
     <Weapon id="saber" kind="Melee" moves="slash1,slash2" range="2" down="0"/>
   </Mech>
   <Mech id="brawler" name="Brawler" class="Near" cost="300" hp="100" down="100" downTimeSeconds="1" boostRegen="0" lockOnBreak="1.2">
@@ -62,10 +62,10 @@ namespace
   <Mech id="ghostgun" name="GhostGun" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Shot" weapon="ghost"/></Mech>
   <Mech id="ghostmove" name="GhostMove" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Melee" moves="ghost" range="1"/></Mech>
   <Mech id="nomoves" name="NoMoves" cost="100" lockOnBreak="1.2"><Weapon id="x" kind="Melee" range="1"/></Mech>
-  <Skill id="iron" trigger="Manual" duration="1" cooldown="5"><Stats defense="2"/></Skill>
-  <Skill id="rage" trigger="HealthBelow" threshold="0.5" duration="100"><Stats attack="2"/></Skill>
-  <Skill id="revenge" trigger="OnDown" duration="100"><Stats speed="2"/></Skill>
-  <Skill id="reborn" trigger="OnRespawn" duration="100"><Stats boostRegen="3"/></Skill>
+  <Skill id="iron" trigger="Manual" durationSeconds="1" cooldownSeconds="5"><Stats defense="2"/></Skill>
+  <Skill id="rage" trigger="HealthBelow" threshold="0.5" durationSeconds="100"><Stats attack="2"/></Skill>
+  <Skill id="revenge" trigger="OnDown" durationSeconds="100"><Stats speed="2"/></Skill>
+  <Skill id="reborn" trigger="OnRespawn" durationSeconds="100"><Stats boostRegen="3"/></Skill>
 </MechCatalog>)";
 
     constexpr float32 kMechStep      = 0.05f;
@@ -112,9 +112,9 @@ namespace
             SW_REQUIRE_TRUE( _projectiles.loadFromDetachedText( kMechProjectileXML, "MechArenaTest" ) );
             SW_REQUIRE_TRUE( _moves.loadFromDetachedText( kMechMoveXML, "MechArenaTest" ) );
             SW_REQUIRE_TRUE( _mechs.loadFromDetachedText( kMechCatalogXML, "MechArenaTest" ) );
-            _settings._fixedStep           = kMechStep;
-            _settings._respawnDelaySeconds = Duration::fromSeconds( 0.5 );
-            _settings._respawnInvulnerable = 0.0f;
+            _settings._fixedStep                  = kMechStep;
+            _settings._respawnDelaySeconds        = Duration::fromSeconds( 0.5 );
+            _settings._respawnInvulnerableSeconds = Duration::zero();
         }
 
         [[nodiscard]] bool open()
@@ -1057,7 +1057,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenElements )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MechCatalog>
   <Mech id="good" name="Good" lockOnBreak="1.2"/>
   <Mech id="norange" name="A" lockOnBreak="1.2"><Weapon id="x" kind="Melee" moves="m"/></Mech>
-  <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" kind="Special" cooldown="1"/></Mech>
+  <Mech id="noprojectile" name="D" lockOnBreak="1.2"><Weapon id="x" kind="Special" cooldownSeconds="1"/></Mech>
   <Mech id="speedy" name="B" speed="3" lockOnBreak="1.2"><Mode id="ms"/></Mech>
   <Mech id="mixed" name="C" lockOnBreak="1.2"><Mode id="ms"/><Weapon id="x" kind="Shot"/></Mech>
   <Class id="Space" melee="2"/>
@@ -1078,14 +1078,14 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesDuplicateIDs )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MechCatalog>
   <Mech id="a" name="First" cost="100" lockOnBreak="1.2"/>
   <Mech id="a" name="Second" cost="200" lockOnBreak="1.2"/>
-  <Skill id="s" duration="1"/>
-  <Skill id="s" duration="2"/>
+  <Skill id="s" durationSeconds="1"/>
+  <Skill id="s" durationSeconds="2"/>
 </MechCatalog>)",
                                                    "MechArenaTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getMechs().size() );
     SW_EXPECT_EQUAL( 100, catalog.findMech( hashed_string( "a" ) )->_cost );
     SW_REQUIRE_EQUAL( size_t( 1 ), catalog.getSkills().size() );
-    SW_EXPECT_NEAR( 1.0f, catalog.findSkill( hashed_string( "s" ) )->_duration, kMechTolerance );
+    SW_EXPECT_NEAR( 1.0f, static_cast<float32>( catalog.findSkill( hashed_string( "s" ) )->_durationSeconds.toSeconds() ), kMechTolerance );
 }
 
 /**

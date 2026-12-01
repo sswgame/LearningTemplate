@@ -116,10 +116,10 @@ namespace
         {
             SW_REQUIRE_TRUE( _chart.loadFromDetachedText( kChartText, "RhythmPlayStateTest" ) );
             sw::TimingWindow window;
-            window._grade      = "Cool";
-            window._earlyWidth = 0.1f;
-            window._lateWidth  = 0.1f;
-            window._score      = 100;
+            window._grade             = "Cool";
+            window._earlyWidthSeconds = sw::Duration::fromMilliseconds( 100 );
+            window._lateWidthSeconds  = sw::Duration::fromMilliseconds( 100 );
+            window._score             = 100;
             _judge.setWindows( { window } );
             SW_REQUIRE_TRUE( _session.initialize( _chart, _judge, makeSettings(), false ) );
         }

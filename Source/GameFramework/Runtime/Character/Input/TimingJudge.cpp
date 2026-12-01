@@ -21,19 +21,17 @@ namespace sw
         _listWindow = listWindow;
         VectorUtil::sort<SortStability::Stable>( _listWindow, []( const TimingWindow& lhs, const TimingWindow& rhs )
         {
-            return lhs._earlyWidth + lhs._lateWidth < rhs._earlyWidth + rhs._lateWidth;
+            return lhs._earlyWidthSeconds + lhs._lateWidthSeconds < rhs._earlyWidthSeconds + rhs._lateWidthSeconds;
         } );
     }
 
     bool TimingJudge::load( const XMLNode& node, ValidationContext& context, bool ( *pfnHandRead )( const utf8* pName ) )
     {
-        // 적지 않은 칸은 TimingWindow 의 초기값이다. `width` 는 앞뒤 폭을 함께 정하고, `early` · `late` 가 각자 덮는다.
+        // 적지 않은 칸은 TimingWindow 의 초기값이다.
         // 깨진 값 · 음수 폭은 오류이고 창 표를 바꾸지 않는다(자르지 않는다).
         const auto readWindow = [&]( const XMLNode& child, TimingWindow& outWindow )
         {
-            const bool bWidth    = child.readAttributeInRange( "width", Requirement::Optional, 0.0f, MathUtil::kMaxFloat, outWindow._earlyWidth, context );
-            outWindow._lateWidth = outWindow._earlyWidth;
-            return XMLFields::readProperties( child, outWindow, context, { "width" }, pfnHandRead ) && bWidth;
+            return XMLFields::readProperties( child, outWindow, context, {}, pfnHandRead );
         };
         vector<TimingWindow> listWindow;
         const bool           bRead  = GameDataXML::readChildrenInto( node, "Window", listWindow, readWindow );
@@ -59,7 +57,7 @@ namespace sw
         result._offset = pressTime - _offset - targetTime;
         for ( const TimingWindow& window : _listWindow )
         {
-            const bool bInside = result._offset < 0.0f ? -result._offset <= window._earlyWidth * _scale : result._offset <= window._lateWidth * _scale;
+            const bool bInside = result._offset < 0.0f ? -result._offset <= static_cast<float32>( window._earlyWidthSeconds.toSeconds() ) * _scale : result._offset <= static_cast<float32>( window._lateWidthSeconds.toSeconds() ) * _scale;
             if ( bInside )
             {
                 result._pWindow = &window;
@@ -73,11 +71,11 @@ namespace sw
     {
         if ( _listWindow.empty() )
             return now - _offset > targetTime;
-        return now - _offset - targetTime > _listWindow.back()._lateWidth * _scale;
+        return now - _offset - targetTime > static_cast<float32>( _listWindow.back()._lateWidthSeconds.toSeconds() ) * _scale;
     }
 
     float32 TimingJudge::getEarliestWidth() const
     {
-        return _listWindow.empty() ? 0.0f : _listWindow.back()._earlyWidth * _scale;
+        return _listWindow.empty() ? 0.0f : static_cast<float32>( _listWindow.back()._earlyWidthSeconds.toSeconds() ) * _scale;
     }
 } // namespace sw

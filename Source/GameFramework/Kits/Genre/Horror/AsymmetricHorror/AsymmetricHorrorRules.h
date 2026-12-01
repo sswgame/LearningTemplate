@@ -292,7 +292,7 @@ namespace sw
     /**
      * @class AsymmetricHorrorRulesCatalog
      * @brief `<AsymmetricHorrorRules survivorSpeed="4" generatorsRequired="5"><Generator time="80" scales="1,1.7,2.1,2.4" .../><Heal .../>
-     *        <SkillCheck leadTimeSeconds="1"><Window grade="Great" early="0.04" late="0.04" score="300" bonus="0.01"/></SkillCheck><Hook .../><Pallet .../>
+     *        <SkillCheck leadTimeSeconds="1"><Window grade="Great" earlySeconds="0.04" lateSeconds="0.04" score="300" bonus="0.01"/></SkillCheck><Hook .../><Pallet .../>
      *        <Window .../><Endgame .../><Killer id="trapper" speedRatio="1.15" .../><Category id="Objectives" cap="8000"/>
      *        <Score action="Repair" category="Objectives" points="1250"/></AsymmetricHorrorRules>` 를 읽습니다.
      * @details 스킬 체크 창은 기반 `TimingJudge` 가 판정한다(이 카탈로그가 가지고 있고, 판은 빌려 쓴다).

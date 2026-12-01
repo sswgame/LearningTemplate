@@ -7,7 +7,7 @@
 <AsymmetricHorrorRules survivorSpeed="4" crawlSpeed="0.7" hitHasteScale="1.5" hitHasteTimeSeconds="1.8" bleedoutTimeSeconds="90" interactRange="2" generatorsRequired="2">
 	<Generator time="6" scales="1,1.7" skillCheckIntervalSeconds="5" noiseRadius="30" kickPenalty="0.05" kickRegression="0.005" maxRepairers="2"/>
 	<Heal time="6" scales="1,1.5" skillCheckIntervalSeconds="0" maxHealers="2"/>
-	<SkillCheck leadTimeSeconds="1" failPenalty="0.1"><Window grade="Good" early="0.25" late="0.25" score="50" bonus="0.02"/></SkillCheck>
+	<SkillCheck leadTimeSeconds="1" failPenalty="0.1"><Window grade="Good" earlySeconds="0.25" lateSeconds="0.25" score="50" bonus="0.02"/></SkillCheck>
 	<Hook stageTimeSeconds="25" struggleGrace="1" wiggleTimeSeconds="10" wiggleStunTimeSeconds="2" stages="2"/>
 	<Pallet stunTimeSeconds="2" stunRange="2" breakTimeSeconds="2"/>
 	<Window fastTimeSeconds="0.5" mediumTimeSeconds="1.2" killerTimeSeconds="1.7" fastSpeedRatio="0.9" noiseRadius="20" blockTimeSeconds="15" blockCount="3"/>

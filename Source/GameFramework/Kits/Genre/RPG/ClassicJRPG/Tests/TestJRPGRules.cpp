@@ -166,9 +166,9 @@ namespace
             SW_REQUIRE_TRUE( _inventory.initialize( _itemCatalog, 5 ) );
             initializeParty( _party );
             sw::TimingWindow window;
-            window._grade      = "Good";
-            window._earlyWidth = 0.1f;
-            window._lateWidth  = 0.1f;
+            window._grade             = "Good";
+            window._earlyWidthSeconds = sw::Duration::fromMilliseconds( 100 );
+            window._lateWidthSeconds  = sw::Duration::fromMilliseconds( 100 );
             sw::vector<sw::TimingWindow> listWindow;
             listWindow.push_back( window );
             _judge.setWindows( listWindow );
