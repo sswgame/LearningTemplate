@@ -30,7 +30,7 @@ namespace sw
         static constexpr float64 kClockHoldTimeoutSeconds   = static_cast<float64>( TimeLimitConfig::kClockHoldTimeoutSeconds );
         static constexpr uint32  kProcessStallSeconds       = TimeLimitConfig::kProcessStallSeconds;
         // 한 호출이 정지 시한보다 긴 일(캐시 미스 셰이더 컴파일 · 드라이버 프로그램 링크)은 `ScopedProgressReport` 가 간격마다 줄을 남겨 로그를 자라게 한다.
-        static_assert( ScopedProgressReport::kIntervalSeconds * 2 <= kProcessStallSeconds, "progress lines must arrive well inside the stall limit" );
+        static_assert( ScopedProgressReport::kInterval * 2 <= Duration::fromSeconds( kProcessStallSeconds ), "progress lines must arrive well inside the stall limit" );
         static constexpr uint32 kProcessKillSeconds = TimeLimitConfig::kProcessKillSeconds;
         /**
          * @brief 단계 · 시계 잡기 조건이 이만큼(초) 넘게 기다리면 무엇을 기다리는지 로그에 찍고, 그 뒤로 `kWaitReportIntervalSeconds` 마다 다시 찍습니다.

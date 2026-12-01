@@ -28,8 +28,8 @@ namespace sw
             static constexpr ULONG_PTR kReadKey = 2;
             /** @brief 핸들을 포트에 묶지 못했다는 표식입니다(오버랩드로 열지 않은 핸들). 그 파일은 동기로 읽는다. */
             static inline void* const kUnbindablePort = reinterpret_cast<void*>( static_cast<uintptr_t>( 1 ) );
-            /** @brief 포트가 실패한 뒤 취소한 읽기가 끝나기를 기다리며 경고하는 간격(밀리초)입니다. 끝날 때까지 기다린다 — OS 가 아직 버퍼에 쓸 수 있다. */
-            static constexpr int64 kCancelWaitReportMilli = 5000;
+            /** @brief 포트가 실패한 뒤 취소한 읽기가 끝나기를 기다리며 경고하는 간격입니다. 끝날 때까지 기다린다(OS 가 아직 버퍼에 쓸 수 있다). */
+            static constexpr Duration kCancelWaitReport = Duration::fromSeconds( 5 );
         };
 
         /** @brief OS 에 걸린 읽기 하나 — OVERLAPPED 가 맨 앞이라 완료 패킷의 포인터에서 바로 찾는다. */
@@ -146,7 +146,7 @@ namespace sw
                 const HANDLE hFile = reinterpret_cast<HANDLE>( static_cast<intptr_t>( pOperation->_pRequest->_pFile->_handle ) );
                 (void)CancelIoEx( hFile, &pOperation->_overlapped ); // 이미 끝났으면 ERROR_NOT_FOUND 다 — 아래 확인이 같게 다룬다
             }
-            Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( WindowsAsyncFileIOBackendInternal::kCancelWaitReportMilli ) );
+            Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kCancelWaitReport );
             while ( _listOperation.empty() == false )
             {
                 for ( size_t index = _listOperation.size(); index-- > 0; )
@@ -159,7 +159,7 @@ namespace sw
                 if ( reportDeadline.isExpired() )
                 {
                     SW_LOG_WARNING_ID( "AsyncFileIOSubsystem.IocpCancelStillPending", "%# canceled read(s) still held by the OS - waiting", _listOperation.size() );
-                    reportDeadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( WindowsAsyncFileIOBackendInternal::kCancelWaitReportMilli ) );
+                    reportDeadline = Deadline::after( SystemMonotonicClock::get(), WindowsAsyncFileIOBackendInternal::kCancelWaitReport );
                 }
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }

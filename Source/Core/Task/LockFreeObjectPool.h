@@ -57,7 +57,7 @@ namespace sw
          *          공개하기 전에 선점되면 그 틈은 스케줄러 퀀텀(밀리초 단위) 동안 열려 있습니다. 시간으로 끊어야 "기계가 느린 것"과
          *          "정말 슬롯이 없는 것"을 구별할 수 있습니다. 여기에 걸리는 것은 버그 경로뿐이라 넉넉하게 줍니다.
          */
-        static constexpr uint32 kReleaseWaitMilli = 1000;
+        static constexpr Duration kReleaseWait = Duration::fromSeconds( 1 );
 
         /** @brief 저장 공간의 슬롯을 모두 유휴 큐에 넣습니다. */
         LockFreeObjectPool()
@@ -159,8 +159,8 @@ namespace sw
             // 줄어들고, 오래 돌수록 `acquire` 가 nullptr 을 더 자주 반환한다.
             //
             // 여기까지 온 포인터는 이 풀의 블록이므로, 이미 반납된 것만 아니라면 슬롯은 반드시 난다. 그 하나를 가르는 기준이
-            // 시간(kReleaseWaitMilli)이다.
-            const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kReleaseWaitMilli ) );
+            // 시간(kReleaseWait)이다.
+            const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), kReleaseWait );
             uint32         attemptCount = 0;
             while ( _freeQueue.enqueue( pPtr ) == false )
             {

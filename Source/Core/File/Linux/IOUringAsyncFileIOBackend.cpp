@@ -257,7 +257,7 @@ namespace sw
         {
             _bRingFailed = SW_TRUE;
             _pQueue->stopForBackendFailure(); // 밀린 요청 · 새 요청이 아무도 꺼내지 않는 큐에서 영영 기다리지 않게
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kFailureReapMilli ) );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kFailureReap );
             while ( _listOperation.empty() == false && deadline.isExpired() == false )
             {
                 reapCompletions();
@@ -498,8 +498,8 @@ namespace sw
         vector<IOUringReadOperation*> _listOperation;
         uint8                         _bRingFailed : 1; ///< 제출이 다시 할 수 없는 오류를 냈다 — 새 SQE 를 채우지 않는다
 
-        /// @brief 링이 실패한 뒤 커널에 걸린 읽기의 완료를 기다리는 시한(ms)입니다. 지나면 링을 닫아 커널이 취소하게 한다.
-        static constexpr int64 kFailureReapMilli = 5000;
+        /// @brief 링이 실패한 뒤 커널에 걸린 읽기의 완료를 기다리는 시한입니다. 지나면 링을 닫아 커널이 취소하게 한다.
+        static constexpr Duration kFailureReap = Duration::fromSeconds( 5 );
     };
 } // namespace sw
     #endif // SW_HAS_IO_URING
