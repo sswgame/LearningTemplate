@@ -24,27 +24,46 @@ namespace sw::editor
     class EditSnapshotHistory
     {
     public:
-        using CaptureDelegate = Delegate<TSnapshot()>;
-        using ApplyDelegate   = Delegate<void( const TSnapshot& )>;
+        using CaptureDelegate     = Delegate<TSnapshot()>;
+        using ApplyDelegate       = Delegate<void( const TSnapshot& )>;
+        using InteractionDelegate = SnapshotUndoRecorder::InteractionDelegate;
 
         /** @brief 명령을 @p stack(문서 패널의 스택)에 올립니다. 스택은 이 기록보다 오래 산다. */
         explicit EditSnapshotHistory( CommandStack& stack )
             : _recorder{ stack }
             , _capture{}
             , _apply{}
+            , _pendingBefore{}
         {
         }
         EditSnapshotHistory( const EditSnapshotHistory& )            = delete;
         EditSnapshotHistory& operator=( const EditSnapshotHistory& ) = delete;
 
-        /** @brief 지금 상태를 만드는 법(@p capture)과 되돌린 상태를 넣는 법(@p apply — 넣은 뒤 모델이 할 일까지)입니다. 모델의 생성자에서 한 번 겁니다. */
-        void bind( CaptureDelegate capture, ApplyDelegate apply )
+        /**
+         * @brief 지금 상태를 만드는 법(@p capture)과 되돌린 상태를 넣는 법(@p apply — 넣은 뒤 모델이 할 일까지)입니다. 모델의 생성자에서 한 번 겁니다.
+         * @param readInteraction 편집 창구(`getEditRecorder`)가 끄는 구간을 쥘지 정할 때 읽습니다(`SnapshotUndoRecorder::bindEdit`). 묶지 않으면 편집마다 한 단계다.
+         */
+        void bind( CaptureDelegate capture, ApplyDelegate apply, InteractionDelegate readInteraction = {} )
         {
             _capture = std::move( capture );
             _apply   = std::move( apply );
+            _recorder.bindEdit( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+            { _pendingBefore = _capture(); } ),
+                                SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this]( string_view label )
+            {
+                (void)record( _pendingBefore, {}, label );
+                _pendingBefore = TSnapshot{}; // 단계가 사본을 쥐었다 — 큰 문서의 전 값을 두 벌 들지 않는다
+            } ),
+                                std::move( readInteraction ) );
         }
         /** @brief 명령이 올라가는 스택입니다. 창이 Ctrl+Z 를 이리 보낸다(`EditorPanel::findPanelCommandStack`). */
         CommandStack& getStack() const { return _recorder.getStack(); }
+        /** @brief Model 의 편집 함수가 쓰는 창구입니다(`SnapshotUndoRecorder::getEditRecorder` — `edit` 이 mutate 앞에서 전 값을 잡는다). */
+        const DocumentEditRecorder& getEditRecorder() const { return _recorder.getEditRecorder(); }
+        /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 패널이 그리기마다 부른다. */
+        void flush() { _recorder.flush(); }
+        /** @brief 끄는 구간을 쥐고 있으면 true 입니다. */
+        [[nodiscard]] bool isHolding() const { return _recorder.isHolding(); }
 
         /** @brief 이 기록의 명령을 모두 지웁니다(문서를 새로 읽을 때). */
         void clear() { _recorder.clear(); }
@@ -117,5 +136,6 @@ namespace sw::editor
         SnapshotUndoRecorder _recorder;
         CaptureDelegate      _capture{};
         ApplyDelegate        _apply{};
+        TSnapshot            _pendingBefore; ///< 창구가 mutate 앞에서 잡은 전 값(쥔 구간이면 구간 첫 편집의 것)
     };
 } // namespace sw::editor

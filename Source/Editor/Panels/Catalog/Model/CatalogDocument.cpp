@@ -8,6 +8,7 @@
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 
@@ -79,13 +80,12 @@ namespace sw::editor
         };
     } // namespace
 
-    CatalogDocument::CatalogDocument( CommandStack& stack )
+    CatalogDocument::CatalogDocument( CommandStack& stack, InteractionDelegate readInteraction )
         : _text{}
         , _state{ stack }
         , _error{}
         , _parsed{}
         , _listGroup{}
-        , _bTextEditOpen{ SW_FALSE }
         , _inheritance{}
         , _onUndoApplied{}
     {
@@ -93,19 +93,18 @@ namespace sw::editor
         { return _text; } ),
                      SW_DELEGATE_LAMBDA( ApplyDelegate, [this]( const string& snapshot )
         {
-            _text          = snapshot;
-            _bTextEditOpen = SW_FALSE;
+            _text = snapshot;
             rebuildFromText();
             if ( _onUndoApplied.isBound() )
                 _onUndoApplied();
-        } ) );
+        } ),
+                     std::move( readInteraction ) );
     }
 
     bool CatalogDocument::load( string_view text )
     {
         _text = string( text );
         _state.reset( _text );
-        _bTextEditOpen = SW_FALSE;
         rebuildFromText();
         return _parsed.isParsed();
     }
@@ -113,25 +112,30 @@ namespace sw::editor
     void CatalogDocument::markSaved()
     {
         _state.markSaved( _text );
-        _bTextEditOpen = SW_FALSE;
     }
 
     void CatalogDocument::revert()
     {
         if ( isUnsaved() == false )
             return;
-        pushUndo();
-        _text = _state.getSaved();
-        rebuildFromText();
+        (void)_state.getEditRecorder().edit( "Revert", [this]()
+        {
+            _text = _state.getSaved();
+            rebuildFromText();
+            return true;
+        } );
         _state.markSaved( _text ); // 저장한 글로 돌아왔다. 되돌리면 그 전 판이라 다시 미저장이다
     }
 
     void CatalogDocument::replaceSavedText( string_view text )
     {
-        pushUndo();
-        _text = string( text );
+        (void)_state.getEditRecorder().edit( "Reload", [this, text]()
+        {
+            _text = string( text );
+            rebuildFromText();
+            return true;
+        } );
         _state.markSaved( _text );
-        rebuildFromText();
     }
 
     uint32 CatalogDocument::countRows() const
@@ -258,10 +262,18 @@ namespace sw::editor
         }
     }
 
-    void CatalogDocument::pushUndo()
+    bool CatalogDocument::applyParsedText( string_view text )
     {
-        _state.record( _text );
-        _bTextEditOpen = SW_FALSE;
+        CatalogXMLText       probe;
+        const expected<void> parsed = probe.parse( text );
+        if ( parsed.has_value() == false )
+        {
+            setError( parsed.error() ); // 원문 편집이 문서를 깨뜨리면 없던 일로 한다
+            return false;
+        }
+        _text = string( text );
+        rebuildFromText();
+        return true;
     }
 
     bool CatalogDocument::applyEdit( const expected<string>& edited )
@@ -274,17 +286,8 @@ namespace sw::editor
 
     bool CatalogDocument::replaceTextChecked( string_view text )
     {
-        CatalogXMLText       probe;
-        const expected<void> parsed = probe.parse( text );
-        if ( parsed.has_value() == false )
-        {
-            setError( parsed.error() ); // 원문 편집이 문서를 깨뜨리면 없던 일로 한다
-            return false;
-        }
-        pushUndo();
-        _text = string( text );
-        rebuildFromText();
-        return true;
+        return _state.getEditRecorder().edit( "Edit Catalog", [this, text]()
+        { return applyParsedText( text ); } );
     }
 
     bool CatalogDocument::setCell( int32 elementIndex, string_view column, string_view value )
@@ -465,12 +468,11 @@ namespace sw::editor
     {
         if ( string_view( _text ) == text )
             return;
-        if ( _bTextEditOpen == SW_FALSE )
+        (void)_state.getEditRecorder().edit( "Edit Text", [this, text]()
         {
-            pushUndo();
-            _bTextEditOpen = SW_TRUE;
-        }
-        _text = string( text );
-        rebuildFromText();
+            _text = string( text );
+            rebuildFromText();
+            return true;
+        } );
     }
 } // namespace sw::editor

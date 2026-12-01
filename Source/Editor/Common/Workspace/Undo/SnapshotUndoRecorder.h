@@ -12,14 +12,17 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Common/EditorExports.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 
 namespace sw
 {
     class CommandStack;
+    class CommandStackInteractionScope;
 } // namespace sw
 
 namespace sw::editor
 {
+    class DocumentEditRecorder;
     class UndoStepOwner;
 
     /**
@@ -69,13 +72,47 @@ namespace sw::editor
         /** @brief 지금 단계가 저장 지점이 아니면 true 입니다. 같은 값으로 고쳐 써도 편집 한 번은 미저장이다(언리얼 · Godot 과 같다). */
         [[nodiscard]] bool isUnsaved() const { return _editStep != _savedEditStep; }
 
+        // --- 편집 창구(`DocumentEditRecorder::edit`) ------------------------------------------------------------------
+
+        /** @brief 지금 위젯 · 기즈모를 끄는 중인지 답합니다. 패널은 `EditorWidgets::getEditInteraction`(기즈모가 있으면 그 상태도)을, 테스트는 자기 값을 건다. */
+        using InteractionDelegate = Delegate<EditInteraction()>;
+        /**
+         * @brief 창구가 부를 스냅숏 쪽 일입니다 — @p captureBefore 는 편집 전 값을 잡고, @p pushBefore 는 잡은 값을 이름과 함께 한 단계로 올린다.
+         * @param readInteraction 끄는 구간을 쥘지 정할 때 읽습니다. 묶지 않으면 편집마다 한 단계다(끌기가 없는 초안 문서).
+         */
+        void bindEdit( Delegate<void()> captureBefore, Delegate<void( string_view )> pushBefore, InteractionDelegate readInteraction );
+        /**
+         * @brief Model 의 편집 함수가 쓰는 창구입니다. `edit` 이 mutate 앞에서 전 값을 잡고, 바뀌었으면 단계로 올린다.
+         * @details 끄는 중(Continuous)이면 구간을 쥐고 올리지 않는다 — 구간의 전 값은 첫 편집의 것이고 `flush` 가 위젯을 놓은 뒤 한 단계로 올린다.
+         *          합치기 키 문자열 대신 구간이라 끌기 한 번이 한 단계다(언리얼이 누를 때 `FScopedTransaction` 을 열고 뗄 때 닫는 것, Godot `MERGE_ENDS`).
+         */
+        const DocumentEditRecorder& getEditRecorder() const { return *_pEditRecorder; }
+        /** @brief 쥔 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 패널이 그리기마다 부른다. */
+        void flush();
+        /** @brief 끄는 구간을 쥐고 있으면 true 입니다(쥔 동안 이 스택은 되돌리기를 거절한다). */
+        [[nodiscard]] bool isHolding() const { return _bHolding != 0; }
+
     private:
-        CommandStack&             _stack;  ///< 명령을 올릴 스택(문서 패널의 것)
-        unique_ptr<UndoStepOwner> _pOwner; ///< 올린 명령의 주인. 바꾸면 앞 주인의 명령이 스택에서 빠진다
-        string                    _lastCoalesceKey;
-        uint64                    _lastVersion;   ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
-        uint64                    _editStep;      ///< `getEditStep`
-        uint64                    _savedEditStep; ///< 저장 지점의 편집 단계 번호
-        uint64                    _nextEditStep;  ///< 다음 편집에 매길 번호(늘기만 한다)
+        void beginEdit();
+        void finishEdit( string_view label );
+        void pushHeld( string_view label );
+        void releaseHold();
+
+    private:
+        CommandStack&                            _stack;         ///< 명령을 올릴 스택(문서 패널의 것)
+        unique_ptr<UndoStepOwner>                _pOwner;        ///< 올린 명령의 주인. 바꾸면 앞 주인의 명령이 스택에서 빠진다
+        unique_ptr<DocumentEditRecorder>         _pEditRecorder; ///< `getEditRecorder` — 헤더가 창구를 값으로 들면 View 가 막힌 헤더를 끈다
+        unique_ptr<CommandStackInteractionScope> _pInteraction;  ///< 구간을 쥔 동안 되돌리기를 거절한다
+        Delegate<void()>                         _captureBefore;
+        Delegate<void( string_view )>            _pushBefore;
+        InteractionDelegate                      _readInteraction;
+        string                                   _heldLabel; ///< 쥔 구간의 되돌리기 이름(구간의 마지막 편집)
+        string                                   _lastCoalesceKey;
+        uint64                                   _lastVersion;   ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
+        uint64                                   _editStep;      ///< `getEditStep`
+        uint64                                   _savedEditStep; ///< 저장 지점의 편집 단계 번호
+        uint64                                   _nextEditStep;  ///< 다음 편집에 매길 번호(늘기만 한다)
+        uint8                                    _bHolding : 1;  ///< 끄는 구간을 쥐고 있다
+        [[maybe_unused]] uint8                   _reserved : 7;
     };
 } // namespace sw::editor

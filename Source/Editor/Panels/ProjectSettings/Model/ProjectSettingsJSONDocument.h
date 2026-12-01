@@ -84,8 +84,13 @@ namespace sw::editor
         /** @brief 루트 노드 번호입니다(열려 있을 때만 뜻이 있다). */
         static constexpr uint32 kRootNode = 0;
 
-        /** @brief 되돌리기 명령을 @p stack(창 문서의 스택)에 올립니다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다. */
-        explicit ProjectSettingsJSONDocument( CommandStack& stack );
+        using InteractionDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::InteractionDelegate;
+
+        /**
+         * @brief 되돌리기 명령을 @p stack(창 문서의 스택)에 올립니다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다.
+         * @param readInteraction 글 칸을 치는 구간을 쥘지 정할 때 읽는 위젯 상호작용입니다. 창은 `EditorWidgets::getEditInteraction` 을 건다. 버리는 사본은 묶지 않는다(편집마다 한 단계).
+         */
+        explicit ProjectSettingsJSONDocument( CommandStack& stack, InteractionDelegate readInteraction = {} );
         ~ProjectSettingsJSONDocument();
         ProjectSettingsJSONDocument( const ProjectSettingsJSONDocument& )            = delete;
         ProjectSettingsJSONDocument& operator=( const ProjectSettingsJSONDocument& ) = delete;
@@ -118,11 +123,11 @@ namespace sw::editor
 
         /**
          * @brief 말단 @p node 의 값을 @p text 로 바꿉니다. 수는 JSON 수 글, 불은 `true` · `false` 여야 한다. 맞지 않거나 컨테이너 · null · 읽기 전용이면 바꾸지 않고 false 입니다.
-         * @details 글 칸을 치는 동안의 연속 편집은 되돌리기 한 단계로 합친다 — 칸을 떠나면 `endTextEdit` 를 부른다.
+         * @details 글 칸을 치는 동안(위젯이 활성)의 편집은 끄는 구간 하나라 되돌리기 한 단계다. 칸을 떠난 뒤 `flushEdit` 가 올린다.
          */
         [[nodiscard]] bool setLeafText( uint32 node, string_view text );
-        /** @brief 글 칸 하나의 편집이 끝났습니다. 다음 편집은 같은 칸이어도 새 되돌리기 단계입니다. */
-        void endTextEdit() { _state.endCoalescing(); }
+        /** @brief 쥔 편집 구간이 있고 칸을 떠났으면 한 단계로 올립니다. 표 그리기마다 부른다. */
+        void flushEdit() { _state.flush(); }
 
         /**
          * @brief 되돌리기 · 다시 하기가 트리를 넣은 뒤 부를 일 @p onApplied 를 겁니다(창의 미저장 표시 · 초안 칸 맞추기). 하나만 건다.
@@ -150,8 +155,6 @@ namespace sw::editor
         [[nodiscard]] bool appendChangedContainerText( uint32 node, string& inoutText ) const;
         /** @brief 범위가 없는 노드 @p node 를 파일 들여쓰기로 씁니다. */
         [[nodiscard]] bool appendSerializedText( uint32 node, string_view lineIndent, string& inoutText ) const;
-        /** @brief 편집 직전 트리를 되돌리기 기록에 올립니다. */
-        void recordEdit( string_view coalesceKey = {} );
 
     private:
         using CaptureDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::CaptureDelegate;

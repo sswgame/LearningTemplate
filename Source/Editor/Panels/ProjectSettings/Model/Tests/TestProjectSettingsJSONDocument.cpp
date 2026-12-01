@@ -9,6 +9,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
@@ -127,13 +128,15 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, HandLayoutIsKeptOnEdit )
 }
 
 /**
- * @brief [ProjectSettingsJSONDocumentTest] 되돌리기는 편집 한 단계씩 트리를 되돌리고 글도 원문 범위로 되살아난다. 글 칸을 치는 동안은 한 단계이고(`endTextEdit` 가 끊는다), 같은 값은 단계를 만들지 않는다
+ * @brief [ProjectSettingsJSONDocumentTest] 되돌리기는 편집 한 단계씩 트리를 되돌리고 글도 원문 범위로 되살아난다. 글 칸을 치는 동안(위젯 활성)은 한 단계이고 칸을 떠난 뒤 `flushEdit` 가 올린다. 같은 값은 단계를 만들지 않는다
  */
 SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
 {
-    const string                text = "{ \"name\": \"a\", \"on\": true, \"list\": [ 1 ] }\n";
+    const string                text        = "{ \"name\": \"a\", \"on\": true, \"list\": [ 1 ] }\n";
+    EditInteraction             interaction = EditInteraction::Commit; // 창의 `EditorWidgets::getEditInteraction` 자리
     CommandStack                documentStack{ kTestLimit };
-    ProjectSettingsJSONDocument document{ documentStack };
+    ProjectSettingsJSONDocument document{ documentStack, SW_DELEGATE_LAMBDA( ProjectSettingsJSONDocument::InteractionDelegate, [&interaction]()
+    { return interaction; } ) };
     SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Undo.json" ), text ).has_value() );
     const ProjectSettingsJSONNode& root         = document.getNode( ProjectSettingsJSONDocument::kRootNode );
     const uint32                   name         = root._listChild[0];
@@ -145,10 +148,16 @@ SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
 
     SW_EXPECT_TRUE( document.setLeafText( bOn, "true" ) ); // 같은 값
     SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 0 } );
+    interaction = EditInteraction::Continuous; // 글 칸을 치는 중
     SW_EXPECT_TRUE( document.setLeafText( name, "ab" ) );
-    SW_EXPECT_TRUE( document.setLeafText( name, "abc" ) ); // 같은 칸을 치는 중 — 앞 단계에 합친다
+    SW_EXPECT_TRUE( document.setLeafText( name, "abc" ) );
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 0 } ); // 구간을 쥐었다
+    SW_EXPECT_FALSE( documentStack.undo() );                         // 쥔 동안은 되돌리기를 거절한다
+    document.flushEdit();
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 0 } ); // 아직 치는 중
+    interaction = EditInteraction::Commit;                           // 칸을 떠났다
+    document.flushEdit();
     SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 1 } );
-    document.endTextEdit();
     SW_EXPECT_TRUE( document.setLeafText( bOn, "false" ) );
     SW_EXPECT_TRUE( document.addArrayItem( list ).has_value() );
     SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 3 } );

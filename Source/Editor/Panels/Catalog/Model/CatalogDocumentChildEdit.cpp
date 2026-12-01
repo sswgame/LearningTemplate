@@ -3,6 +3,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 #include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
@@ -259,14 +260,19 @@ namespace sw::editor
     bool CatalogDocument::commitChildEdit( string_view text )
     {
         const bool bHadError = _inheritance.getError().empty() == false;
-        if ( replaceTextChecked( text ) == false )
+        return _state.getEditRecorder().edit( "Edit Child", [this, text, bHadError]()
+        {
+            const string before = _text; // 펼치지 못하는 글이면 돌린다 — 끄는 구간을 쥔 동안 맨 위 단계를 되돌려 거절할 수 없다
+            if ( applyParsedText( text ) == false )
+                return false;
+            if ( bHadError || _inheritance.getError().empty() )
+                return true;
+            const string reason = _inheritance.getError();
+            _text               = before;
+            rebuildFromText();
+            _error = reason;
             return false;
-        if ( bHadError || _inheritance.getError().empty() )
-            return true;
-        const string reason = _inheritance.getError();
-        _state.cancelLast();
-        _error = reason;
-        return false;
+        } );
     }
 
     bool CatalogDocument::validateChildRow( int32 rowIndex )

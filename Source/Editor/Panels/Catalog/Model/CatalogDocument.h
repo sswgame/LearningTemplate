@@ -37,8 +37,13 @@ namespace sw::editor
             string         _duplicateID{}; ///< 두 행이 같이 쓰는 첫 id(`id` · `_id` 칸). 없으면 비어 있습니다 — 로더는 겹친 id 를 거절하므로 저장 전에 알린다
         };
 
-        /** @brief 되돌리기 명령을 @p stack(문서 패널의 스택)에 올립니다. Ctrl+Z · History 창이 이 문서의 편집을 움직인다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다. */
-        explicit CatalogDocument( CommandStack& stack );
+        using InteractionDelegate = EditorDocumentState<string>::InteractionDelegate;
+
+        /**
+         * @brief 되돌리기 명령을 @p stack(문서 패널의 스택)에 올립니다. Ctrl+Z · History 창이 이 문서의 편집을 움직인다. 스택은 이 문서보다 오래 산다. 버리는 사본은 초안 스택(`UndoBufferLimit::makeDraft`)을 준다.
+         * @param readInteraction 글 상자 · 칸을 치는 구간을 쥘지 정할 때 읽는 위젯 상호작용입니다. 창은 `EditorWidgets::getEditInteraction` 을 건다. 버리는 사본은 묶지 않는다(편집마다 한 단계).
+         */
+        explicit CatalogDocument( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
         /** @brief 원문을 읽어 문서를 처음 상태로 둡니다(저장된 원문 = 이 원문, 스택 비움). 형식이 깨졌으면 false 이고 `getError` 에 이유가 있습니다 — 원문은 글 상자로 고칠 수 있게 남습니다. */
         [[nodiscard]] bool load( string_view text );
@@ -129,11 +134,11 @@ namespace sw::editor
         [[nodiscard]] bool applyEdit( const expected<string>& edited );
         /**
          * @brief 글 상자 편집입니다. 훑지 못하는 글도 받습니다(`isParsed` 가 false 가 되고 테이블은 비어 보입니다).
-         * @details 칸을 떠나기(`endTextEdit`) 전의 연속 입력은 되돌리기 한 단계입니다 — 글자마다 쌓으면 스택이 금방 차고, 쌓지 않으면 친 글을 되돌릴 수 없다.
+         * @details 글 상자가 활성인 동안의 연속 입력은 끄는 구간 하나라 되돌리기 한 단계입니다(칸을 떠난 뒤 `flushEdit` 가 올린다). 글자마다 쌓으면 스택이 금방 찬다.
          */
         void replaceText( string_view text );
-        /** @brief 글 상자를 떠날 때 부릅니다. 다음 글 상자 편집은 새 되돌리기 단계입니다. */
-        void endTextEdit() { _bTextEditOpen = SW_FALSE; }
+        /** @brief 쥔 편집 구간이 있고 칸을 떠났으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
+        void flushEdit() { _state.flush(); }
         /** @brief 문서 밖에서 고친 편집의 실패 이유를 남깁니다. */
         void setError( string_view error ) { _error = string( error ); }
         /** @brief 원문 읽기 · 고치기의 실패를 상태 글로 남깁니다(`<대상>: <문장>` — 읽기 오류는 `line N: …`). */
@@ -148,8 +153,8 @@ namespace sw::editor
 
     private:
         void rebuildFromText();
-        /** @brief 지금 원문을 되돌리기 스택에 쌓고 다시 하기를 비웁니다. 열린 글 상자 편집도 닫습니다. */
-        void pushUndo();
+        /** @brief 훑을 수 있는 글 @p text 를 원문으로 넣습니다(기록하지 않는다 — 편집 창구의 mutate 본체). 훑지 못하면 `_error` 를 적고 false 입니다. */
+        [[nodiscard]] bool applyParsedText( string_view text );
         /** @brief 자식 편집의 글을 넣습니다. 펼치지 못하게 되는 글이면 없던 일로 하고 false 입니다. */
         [[nodiscard]] bool commitChildEdit( string_view text );
         /** @brief 항목 표의 행이고 훑은 문서면 true 이고, 아니면 `_error` 를 적고 false 입니다. */
@@ -165,7 +170,6 @@ namespace sw::editor
         string                      _error;
         CatalogXMLText              _parsed;
         vector<Group>               _listGroup;
-        uint8                       _bTextEditOpen : 1; ///< 글 상자 입력이 이어지는 중이다 — 이미 되돌리기 단계를 쌓았다
         CatalogInheritanceView      _inheritance;
         Delegate<void()>            _onUndoApplied; ///< `bindUndoApplied`
     };

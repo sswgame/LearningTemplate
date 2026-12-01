@@ -24,8 +24,9 @@ namespace sw::editor
     class EditorDocumentState
     {
     public:
-        using CaptureDelegate = typename EditSnapshotHistory<TSnapshot>::CaptureDelegate;
-        using ApplyDelegate   = typename EditSnapshotHistory<TSnapshot>::ApplyDelegate;
+        using CaptureDelegate     = typename EditSnapshotHistory<TSnapshot>::CaptureDelegate;
+        using ApplyDelegate       = typename EditSnapshotHistory<TSnapshot>::ApplyDelegate;
+        using InteractionDelegate = typename EditSnapshotHistory<TSnapshot>::InteractionDelegate;
 
         /** @brief 되돌리기 명령을 @p stack(문서 패널의 스택, 테스트는 자기 스택)에 올리고 저장한 값을 @p saved 로 둡니다. 스택은 이 상태보다 오래 산다. */
         explicit EditorDocumentState( CommandStack& stack, TSaved saved = TSaved{} )
@@ -36,8 +37,14 @@ namespace sw::editor
         EditorDocumentState( const EditorDocumentState& )            = delete;
         EditorDocumentState& operator=( const EditorDocumentState& ) = delete;
 
-        /** @brief 지금 값을 만드는 법과 되돌린 값을 넣는 법입니다(`EditSnapshotHistory::bind`). 모델의 생성자에서 한 번 겁니다. */
-        void bind( CaptureDelegate capture, ApplyDelegate apply ) { _history.bind( std::move( capture ), std::move( apply ) ); }
+        /**
+         * @brief 지금 값을 만드는 법과 되돌린 값을 넣는 법입니다(`EditSnapshotHistory::bind`). 모델의 생성자에서 한 번 겁니다.
+         * @param readInteraction 끄는 구간을 쥘지 정할 때 읽는 위젯 · 기즈모 상태입니다. 창은 `EditorWidgets::getEditInteraction` 을 건다. 묶지 않으면 편집마다 한 단계다(초안 사본).
+         */
+        void bind( CaptureDelegate capture, ApplyDelegate apply, InteractionDelegate readInteraction = {} )
+        {
+            _history.bind( std::move( capture ), std::move( apply ), std::move( readInteraction ) );
+        }
         /** @brief 되돌리기 명령이 쌓이는 스택입니다(창이 Ctrl+Z 를 이리 보낸다). */
         CommandStack& getStack() const { return _history.getStack(); }
 
@@ -76,6 +83,16 @@ namespace sw::editor
         /** @brief 편집 직전 상태를 기록합니다(`EditSnapshotHistory::record` — @p label 은 되돌리기 이름). */
         bool record( const TSnapshot& before, string_view coalesceKey = {}, string_view label = "Edit" ) { return _history.record( before, coalesceKey, label ); }
         void endCoalescing() { _history.endCoalescing(); }
+        /**
+         * @brief Model 의 편집 함수가 쓰는 창구입니다. `edit( 이름, mutate )` 가 mutate 앞에서 전 값을 잡고, 바뀌었을 때만 단계를 올린다.
+         * @details 창구는 앞 선언으로 받는다 — 이 헤더는 View 가 Model 헤더를 거쳐 보는 허용 헤더라 막힌 작업 공간 헤더(`DocumentEditRecorder.h`)를 끌 수 없다.
+         *          부르는 Model .cpp 가 그 헤더를 include 한다.
+         */
+        const DocumentEditRecorder& getEditRecorder() const { return _history.getEditRecorder(); }
+        /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 패널이 그리기마다 부른다. */
+        void flush() { _history.flush(); }
+        /** @brief 끄는 구간을 쥐고 있으면 true 입니다. */
+        [[nodiscard]] bool isHolding() const { return _history.isHolding(); }
         /** @brief 방금 기록한 편집을 되돌리고 다시 하기에서도 지웁니다(편집 거절). 되돌리기 · 다시 하기는 `getStack` 에만 있고, 넣기는 `bind` 의 apply 가 한다. */
         void cancelLast() { _history.cancelLast(); }
 
