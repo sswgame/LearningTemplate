@@ -192,6 +192,19 @@ namespace sw
         Duration _timeoutMs{};
     };
 
+    /** @brief 앞선 시간 길이 칸이 범위인 시간 길이 칸입니다. 단위가 다른 두 칸(ms · 초)을 같은 길이로 견준다(`LayoutSerializerTest.DurationFieldBoundComparesLengths`). */
+    REFLECT()
+    struct LayoutDurationFieldRangeSample
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Max = 60000 )
+        Duration _minIntervalMs{};
+
+        PROPERTY( Min = _minIntervalMs, Max = 60 )
+        Duration _maxIntervalSeconds{};
+    };
+
     /** @brief `array<int32, 3>` 칸 하나입니다 — `LayoutEnumArraySample` 와 바이트를 견준다(`LayoutSerializerTest.EnumArrayMatchesStaticArrayBytes`). */
     REFLECT()
     struct LayoutPlainArraySample

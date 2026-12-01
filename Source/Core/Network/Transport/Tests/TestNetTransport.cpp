@@ -141,7 +141,7 @@ SW_TEST_CASE( NetTransportTest, LoopbackDeliversInSendOrderOnNextUpdate )
     NetAddress    from{};
     vector<uint8> buffer;
     SW_EXPECT_FALSE( pReceiver->receive( from, buffer ) ); // 다음 update 까지는 날아가는 중
-    pReceiver->update( 0.0 );                              // 어느 엔드포인트의 update 든 망 전체를 배달한다
+    pReceiver->update( MonotonicNanoseconds{} );           // 어느 엔드포인트의 update 든 망 전체를 배달한다
     for ( uint8 number = 0; number < 5; ++number )
     {
         SW_REQUIRE_TRUE( pReceiver->receive( from, buffer ) );

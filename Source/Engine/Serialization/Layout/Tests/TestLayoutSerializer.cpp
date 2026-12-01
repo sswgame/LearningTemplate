@@ -324,6 +324,36 @@ SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheFieldNameUnit )
 }
 
 /**
+ * @brief [LayoutSerializerTest] 시간 길이 칸이 다른 시간 길이 칸을 범위로 삼으면 칸 이름의 단위가 달라도(ms · 초) 같은 길이로 견준다.
+ *        레이아웃 스키마는 두 칸의 나노초 틱을, 리플렉션 범위 검사는 범위를 받는 칸의 단위(초)로 센 수를 견준다.
+ */
+SW_TEST_CASE( LayoutSerializerTest, DurationFieldBoundComparesLengths )
+{
+    const TypeInfo* pType = LayoutDurationFieldRangeSample::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+
+    LayoutDurationFieldRangeSample inside;
+    inside._minIntervalMs      = Duration::fromMilliseconds( 1500 );
+    inside._maxIntervalSeconds = Duration::fromMilliseconds( 1500 );
+    SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &inside } ) );
+    BitWriter writer;
+    SW_REQUIRE_TRUE( LayoutSerializer::write( inside, writer ) );
+    const vector<uint8>            bytes = writer.getBytes();
+    LayoutDurationFieldRangeSample read;
+    SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
+    SW_EXPECT_TRUE( read._maxIntervalSeconds == inside._maxIntervalSeconds );
+
+    // 최소 간격보다 나노초 하나 짧은 최대 간격은 두 길 모두 범위 밖이다.
+    LayoutDurationFieldRangeSample below;
+    below._minIntervalMs      = Duration::fromMilliseconds( 1500 );
+    below._maxIntervalSeconds = Duration::fromMilliseconds( 1500 ) - Duration::fromNanoseconds( 1 );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" ); // 범위 판정은 거절 까닭을 오류로 남긴다
+    SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &below } ) );
+    BitWriter belowWriter;
+    SW_EXPECT_FALSE( LayoutSerializer::write( below, belowWriter ) );
+}
+
+/**
  * @brief [LayoutSerializerTest] …Ms 칸은 칸의 수 읽기(`PropertyInfo::readNumber`)에서 밀리초 수로 보이고, 허용 범위(인스펙터 슬라이더가 그리는 Min · Max)와 같은 단위다.
  *        칸 이름이 없는 내장 표 읽기(`ReflectBuiltinInfo::readNumber`)는 단위를 모르므로 수로 읽지 않는다.
  */
