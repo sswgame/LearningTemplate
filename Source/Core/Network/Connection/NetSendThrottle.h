@@ -14,6 +14,7 @@
  *          스레드: 잠금이 없다. `NetEndpoint` 슬롯의 값 멤버로 그 잠금 안에서만 쓴다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -28,12 +29,12 @@ namespace sw
      */
     struct NetSendThrottleConfig
     {
-        int32   _minBytesPerSecond{ 0 };       ///< 속도 하한(초당 바이트). 패킷 하나(`kNetMaxPacketSize`) 이상, 상한 이하
-        int32   _increaseBytesPerSecond{ 0 };  ///< 막힘이 없던 조절마다 더하는 속도(덧셈 증가, > 0)
-        float64 _decreaseFactor{ 0.0 };        ///< 막힌 조절마다 곱하는 값(곱셈 감소, (0, 1))
-        float64 _lossThreshold{ 0.0 };         ///< 손실률이 이 값을 넘으면 막힘이다((0, 1))
-        float64 _maxQueueDelaySeconds{ 0.0 };  ///< RTT 가 가장 작은 RTT 보다 이만큼 넘게 길면 막힘이다(> 0)
-        float64 _adjustIntervalSeconds{ 0.0 }; ///< 조절 간격(> 0). 연결 통계(손실률)는 0.25 초마다 갱신되므로 그보다 짧으면 같은 표본으로 여러 번 줄인다
+        int32    _minBytesPerSecond{ 0 };      ///< 속도 하한(초당 바이트). 패킷 하나(`kNetMaxPacketSize`) 이상, 상한 이하
+        int32    _increaseBytesPerSecond{ 0 }; ///< 막힘이 없던 조절마다 더하는 속도(덧셈 증가, > 0)
+        float64  _decreaseFactor{ 0.0 };       ///< 막힌 조절마다 곱하는 값(곱셈 감소, (0, 1))
+        float64  _lossThreshold{ 0.0 };        ///< 손실률이 이 값을 넘으면 막힘이다((0, 1))
+        Duration _maxQueueDelaySeconds{};      ///< RTT 가 가장 작은 RTT 보다 이만큼 넘게 길면 막힘이다(> 0)
+        Duration _adjustIntervalSeconds{};     ///< 조절 간격(> 0). 연결 통계(손실률)는 0.25 초마다 갱신되므로 그보다 짧으면 같은 표본으로 여러 번 줄인다
     };
 } // namespace sw
 

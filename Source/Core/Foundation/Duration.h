@@ -59,11 +59,19 @@ namespace sw
          */
         [[nodiscard]] static constexpr bool parseKeyUnit( string_view keyName, float64 value, Duration& outDuration ) noexcept
         {
-            const int64 unitNanoseconds = findSuffixUnitNanoseconds( keyName );
-            if ( unitNanoseconds == 0 )
+            return fromKeyUnit( value, findKeyUnitNanoseconds( keyName ), outDuration );
+        }
+
+        /**
+         * @brief 한 단위가 @p unitNanoseconds 나노초인 수 @p value 의 길이입니다. 칸의 단위(`PropertyInfo::getDurationKeyUnitNanoseconds`)로 읽는 길이 쓴다.
+         * @return 단위가 0 이하이거나 값이 유한하지 않거나 int64 나노초 범위를 넘으면 false(@p outDuration 은 그대로)
+         */
+        [[nodiscard]] static constexpr bool fromKeyUnit( float64 value, int64 unitNanoseconds, Duration& outDuration ) noexcept
+        {
+            if ( unitNanoseconds <= 0 )
                 return false;
             const float64     nanoseconds = value * static_cast<float64>( unitNanoseconds );
-            constexpr float64 kLimit      = 9.2e18;                                        // int64 최댓값(약 9.22e18) 아래 — 바꾸는 순간 넘치지 않게
+            constexpr float64 kLimit      = 9.2e18;                                        // int64 최댓값(약 9.22e18) 아래라 바꾸는 순간 넘치지 않는다
             const bool        bInRange    = nanoseconds > -kLimit && nanoseconds < kLimit; // NaN 은 비교가 모두 거짓이라 여기서 걸러진다
             if ( bInRange == false )
                 return false;
@@ -71,17 +79,26 @@ namespace sw
             return true;
         }
 
+        /** @brief 이 길이를 한 단위가 @p unitNanoseconds 나노초인 수로 셉니다. `fromKeyUnit` 의 짝이고 단위는 0 보다 커야 한다. */
+        [[nodiscard]] constexpr float64 toKeyUnit( int64 unitNanoseconds ) const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( unitNanoseconds ); }
+
         /**
-         * @brief 이 길이를 키 이름 @p keyName 의 단위 접미로 센 수입니다. `parseKeyUnit` 의 짝이고, 바깥 글에 쓰는 경계는 이것 하나입니다.
-         * @return 접미가 없으면 false(@p outValue 는 그대로)
+         * @brief 키 이름의 단위 접미가 뜻하는 나노초 수입니다. 모르는 접미는 0 입니다. 긴 철자를 먼저 본다(`Milliseconds` 가 `Seconds` 로 끝난다).
+         * @details 접미는 `Nanoseconds` · `Ns`, `Microseconds`, `Milliseconds` · `Ms`, `Seconds` 이고 철자 그대로 견준다. 리플렉션 칸은 등록 때 한 번 부른다(`PropertyInfo`).
          */
-        [[nodiscard]] constexpr bool toKeyUnit( string_view keyName, float64& outValue ) const noexcept
+        [[nodiscard]] static constexpr int64 findKeyUnitNanoseconds( string_view keyName ) noexcept
         {
-            const int64 unitNanoseconds = findSuffixUnitNanoseconds( keyName );
-            if ( unitNanoseconds == 0 )
-                return false;
-            outValue = static_cast<float64>( _nanoseconds ) / static_cast<float64>( unitNanoseconds );
-            return true;
+            const auto endsWith = [keyName]( string_view suffix )
+            { return keyName.size() > suffix.size() && keyName.substr( keyName.size() - suffix.size() ) == suffix; };
+            if ( endsWith( "Nanoseconds" ) || endsWith( "Ns" ) )
+                return 1;
+            if ( endsWith( "Microseconds" ) )
+                return constant::time::kNanosecondsPerMicrosecond;
+            if ( endsWith( "Milliseconds" ) || endsWith( "Ms" ) )
+                return constant::time::kNanosecondsPerMillisecond;
+            if ( endsWith( "Seconds" ) )
+                return constant::time::kNanosecondsPerSecond;
+            return 0;
         }
 
         /** @brief 나노초입니다. */
@@ -92,6 +109,9 @@ namespace sw
         [[nodiscard]] constexpr int64 toMilliseconds() const noexcept { return _nanoseconds / constant::time::kNanosecondsPerMillisecond; }
         /** @brief 초(실수)입니다. 경과 · 지연을 초로 내는 곳(히스토그램 · 프로파일)이 씁니다. */
         [[nodiscard]] constexpr float64 toSeconds() const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
+
+        /** @brief 실수 배율을 곱한 길이입니다(가장 가까운 나노초로 반올림). 정수 `operator*` 와 겹치지 않게 이름을 따로 둔다(`d * 2` 가 모호해진다). */
+        [[nodiscard]] constexpr Duration scaledBy( float64 factor ) const noexcept { return fromUnits( static_cast<float64>( _nanoseconds ) * factor, 1 ); }
 
         friend constexpr Duration operator+( Duration left, Duration right ) noexcept { return Duration{ left._nanoseconds + right._nanoseconds }; }
         friend constexpr Duration operator-( Duration left, Duration right ) noexcept { return Duration{ left._nanoseconds - right._nanoseconds }; }
@@ -137,22 +157,6 @@ namespace sw
                 const float64 nanoseconds = static_cast<float64>( value ) * static_cast<float64>( unitNanoseconds );
                 return Duration{ static_cast<int64>( nanoseconds >= 0.0 ? nanoseconds + 0.5 : nanoseconds - 0.5 ) };
             }
-        }
-
-        /** @brief 키 이름의 단위 접미가 뜻하는 나노초 수입니다. 모르는 접미는 0 입니다. 긴 철자를 먼저 본다(`Milliseconds` 가 `Seconds` 로 끝난다). */
-        static constexpr int64 findSuffixUnitNanoseconds( string_view keyName ) noexcept
-        {
-            const auto endsWith = [keyName]( string_view suffix )
-            { return keyName.size() > suffix.size() && keyName.substr( keyName.size() - suffix.size() ) == suffix; };
-            if ( endsWith( "Nanoseconds" ) || endsWith( "Ns" ) )
-                return 1;
-            if ( endsWith( "Microseconds" ) )
-                return constant::time::kNanosecondsPerMicrosecond;
-            if ( endsWith( "Milliseconds" ) || endsWith( "Ms" ) )
-                return constant::time::kNanosecondsPerMillisecond;
-            if ( endsWith( "Seconds" ) )
-                return constant::time::kNanosecondsPerSecond;
-            return 0;
         }
 
     private:

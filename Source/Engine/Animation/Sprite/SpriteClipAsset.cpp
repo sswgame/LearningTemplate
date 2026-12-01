@@ -98,6 +98,13 @@ namespace sw
             SW_LOG_ERROR_ID( "SpriteClip.SpriteClipFrameBorderPixels", "Sprite clip '%#' frame %#: _borderPixels must not be negative", sourceLabel, frameIndex );
             bValid = false;
         }
+        for ( const SpriteClipAnimation& animation : _listAnimation )
+        {
+            if ( animation._loopMode != LoopMode::PingPong )
+                continue;
+            SW_LOG_ERROR_ID( "SpriteClip.PingPongUnsupported", "Sprite clip '%#': animation '%#' _loopMode PingPong is not supported (use Once or Loop)", sourceLabel, animation._name );
+            bValid = false;
+        }
         if ( bValid == false )
             return false;
 
@@ -211,7 +218,7 @@ namespace sw
                 return false;
             outRange._firstFrame = 0;
             outRange._frameCount = getFrameCount();
-            outRange._bLoop      = SW_TRUE;
+            outRange._loopMode   = LoopMode::Loop;
             return true;
         }
         const SpriteClipAnimation* pAnimation = findAnimation( name );
@@ -219,7 +226,7 @@ namespace sw
             return false;
         outRange._firstFrame = pAnimation->_firstFrame;
         outRange._frameCount = pAnimation->_frameCount;
-        outRange._bLoop      = pAnimation->_bLoop;
+        outRange._loopMode   = pAnimation->_loopMode;
         return true;
     }
 

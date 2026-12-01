@@ -583,7 +583,7 @@ SW_TEST_CASE( TileMapViewModelTest, ShrinkingKeepsTheMapReadable )
     SW_EXPECT_EQUAL( 0, document.getMap()._spawnX );
     SW_EXPECT_EQUAL( 0, document.getMap()._spawnY );
     TileMapXMLData readBack;
-    SW_EXPECT_TRUE( readBack.loadFromXML( document.captureText() ) );
+    SW_EXPECT_TRUE( readBack.loadFromDetachedText( document.captureText() ) );
 }
 
 SW_TEST_CASE( TileMapViewModelTest, SpawnInputRefusesCellsOutsideTheMap )
@@ -603,7 +603,7 @@ SW_TEST_CASE( TileMapViewModelTest, SpawnInputRefusesCellsOutsideTheMap )
     SW_EXPECT_FALSE( document.applyInputSpawn() ); // 그대로다
 
     TileMapXMLData readBack;
-    SW_REQUIRE_TRUE( readBack.loadFromXML( document.captureText() ) );
+    SW_REQUIRE_TRUE( readBack.loadFromDetachedText( document.captureText() ) );
     SW_EXPECT_EQUAL( 7, readBack._spawnX );
     document.applyText( document.captureText() );
     SW_EXPECT_EQUAL( 7, document.editInputSpawnX() );
@@ -636,7 +636,7 @@ SW_TEST_CASE( TileMapViewModelTest, MissingFileStartsANewMap )
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 0 ) );
 
     const AbsolutePath missingPath = test::makeScratchPath( "SwTileMapDocumentMissing.tilemap.xml" );
-    SW_EXPECT_TRUE( document.loadXML( missingPath.str() ) == ToolAssetLoadResult::Missing );
+    SW_EXPECT_TRUE( document.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Missing );
     SW_EXPECT_EQUAL( TileMapViewModel::kNewMapSide, document.getMap()._width );
     SW_EXPECT_TRUE( document.getMap()._listDataLayer.empty() );
     SW_EXPECT_TRUE( document.getPaintLayer() == TileMapViewModel::PaintLayer::Flag );
@@ -659,7 +659,7 @@ SW_TEST_CASE( TileMapViewModelTest, SaveAndLoadRoundTripWithStatus )
     const DocumentEditRecorder documentRecorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) }; // 편집 연산은 알린다 — 문서 패널 대신 받는다
     TileMapViewModel           document;
     document.bindDocumentEditRecorder( documentRecorder );
-    SW_EXPECT_TRUE( document.loadXML( path.str() ) == ToolAssetLoadResult::Loaded );
+    SW_EXPECT_TRUE( document.loadDocument( path.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_FALSE( Util::isWalkable( document, 1, 1 ) );
     (void)FileUtil::removeFile( path );
 }

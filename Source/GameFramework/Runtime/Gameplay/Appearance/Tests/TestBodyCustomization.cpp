@@ -94,7 +94,7 @@ namespace
             _spec._bodyVisual = hashed_string( "body" );
         }
 
-        void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromXMLText( pXML, "test" ) ); }
+        void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }
 
         AppearanceSlotRequest& equip( const utf8* pSlot, const utf8* pVisual )
         {
@@ -199,13 +199,13 @@ SW_TEST_CASE( BodyCustomizationLoadTest, UnknownSectionAliasIsError )
 {
     AppearanceDatabase database;
     SW_EXPECT_LOG( "Appearance.SectionTagUnknown" );
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( kSlotsXML, "test" ) );
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( R"(<ItemVisualCatalog><ItemVisual id="cape" customization="Cape">
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog><ItemVisual id="cape" customization="Cape">
         <Part name="Cape" kind="Skinned" mesh="cape.mesh"><Section name="mi_cape" material="cape.material" alias="cloth_main"/></Part></ItemVisual></ItemVisualCatalog>)",
-                                                      "test" ) );
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( R"(<CustomizationSchemaCatalog><Schema id="Cape">
+                                                           "test" ) );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Cape">
         <Color name="Primary"><Drive kind="DyeChannel" target="_dye" include="lining"/></Color></Schema></CustomizationSchemaCatalog>)",
-                                                      "test" ) );
+                                                           "test" ) );
     SW_EXPECT_FALSE( database.finishLoad( nullptr ) );
     (void)database.getLoadIssues().report();
 }
@@ -243,7 +243,7 @@ SW_TEST_CASE( BodyProfileTest, InheritsAndOverridesByKey )
     SW_REQUIRE_TRUE( document.parse( flatText ) );
     CharacterBodyProfileCatalog catalog;
     ValidationContext           context;
-    SW_REQUIRE_TRUE( catalog.loadFromXML( document.getRoot( "BodyProfileCatalog" ), context, "test" ) );
+    SW_REQUIRE_TRUE( catalog.load( document.getRoot( "BodyProfileCatalog" ), context, "test" ) );
     const CharacterBodyProfileDef* pHeroine = catalog.findProfile( hashed_string( "Heroine" ) );
     SW_REQUIRE_NOT_NULL( pHeroine );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pHeroine->_listJiggle.size() );
@@ -280,7 +280,7 @@ SW_TEST_CASE( BodyProfileTest, ValuesOutsideTheirRangeAreErrors )
         SW_REQUIRE_TRUE( document.parse( text.view() ) );
         CharacterBodyProfileCatalog catalog;
         ValidationContext           context;
-        SW_EXPECT_EQUAL( row.second == 0u, catalog.loadFromXML( document.getRoot( "BodyProfileCatalog" ), context, "test" ) );
+        SW_EXPECT_EQUAL( row.second == 0u, catalog.load( document.getRoot( "BodyProfileCatalog" ), context, "test" ) );
         SW_EXPECT_EQUAL( row.second, context.countWithLogID( "XMLFields.ValueOutOfRange" ) );
     }
 }
@@ -326,20 +326,20 @@ SW_TEST_CASE( BodyProfileTest, FluidPathSamplesByDistance )
 SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
 {
     AppearanceDatabase database;
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( kSlotsXML, "test" ) );
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( R"(<ItemVisualCatalog>
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog>
         <ItemVisual id="body"><Part name="Body" kind="Skinned" mesh="body.mesh" material="body.material"/></ItemVisual>
         <ItemVisual id="hair_long"><Part name="Hair" kind="Skinned" mesh="hair.mesh" material="hair.material">
           <ChannelMaterial channel="Hair.Length" name="_length" channelMin="-1" channelMax="0" valueMin="0.4" valueMax="1"/></Part></ItemVisual>
         <ItemVisual id="cap"><Part name="Cap" kind="SocketPrefab" prefab="cap.prefab" socket="Head"/><BodyChannel name="Hair.Length" value="-0.5" blend="Additive"/></ItemVisual>
     </ItemVisualCatalog>)",
-                                                      "test" ) );
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
+                                                           "test" ) );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
         <Choice name="Hair" default="Long"><Option name="Long" visual="hair_long"/></Choice>
         <Slider name="HairLength" min="-1" max="0" default="0"><Drive kind="BoneProportion" target="Hair.Length"/></Slider>
         <Color name="HairRoot" default="1 1 1 1"><Drive kind="MaterialColor" target="_rootColor" owner="Hair"/></Color>
     </Schema></CustomizationSchemaCatalog>)",
-                                                      "test" ) );
+                                                           "test" ) );
     SW_REQUIRE_TRUE( database.finishLoad( nullptr ) );
 
     CharacterAppearanceSpec spec;
@@ -394,12 +394,12 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DriveOwnerMustBeChoice )
 {
     AppearanceDatabase database;
     SW_EXPECT_LOG( "Appearance.DriveOwnerInvalid" ); // 슬라이더(본 비율에 주인)는 읽기에서, 색(고르기가 아닌 주인)은 스키마를 다 읽은 뒤에
-    SW_REQUIRE_TRUE( database.loadSectionFromXMLText( kSlotsXML, "test" ) );
-    (void)database.loadSectionFromXMLText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( kSlotsXML, "test" ) );
+    (void)database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog><Schema id="Folk">
         <Color name="HairRoot" default="1 1 1 1"><Drive kind="MaterialColor" target="_rootColor" owner="Hair"/></Color>
         <Slider name="HairLength" min="-1" max="0" default="0"><Drive kind="BoneProportion" target="Hair.Length" owner="Hair"/></Slider>
     </Schema></CustomizationSchemaCatalog>)",
-                                           "test" );
+                                                "test" );
     SW_EXPECT_FALSE( database.finishLoad( nullptr ) );
     (void)database.getLoadIssues().report();
 }

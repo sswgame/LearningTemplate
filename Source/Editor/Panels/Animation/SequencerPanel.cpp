@@ -12,9 +12,9 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -192,7 +192,7 @@ namespace sw::editor
                 // 컷 이름이 아니라 카메라(바인딩) 이름을 적는다 — 촬영자가 보는 것은 어느 카메라인지다.
                 const SequenceTrackItem& cut = document._asset._listItem[static_cast<size_t>( cutIndex )];
                 outListSection.emplace_back( static_cast<float64>( cut._start ), static_cast<float64>( cut._end + 1 ), cut._color, _panel.findBindingName( cut._binding ),
-                                             cutIndex == document._selectedItem );
+                                             cutIndex == document.getSelectedItem() );
             }
         }
 
@@ -200,7 +200,7 @@ namespace sw::editor
         {
             // 누른 프레임을 덮는 컷을 고른다(언리얼 컷 트랙의 섹션 고르기). 그 프레임으로 가는 것은 위젯이 한다.
             if ( press._sectionIndex >= 0 )
-                _panel._document._selectedItem = _panel._listCutItem[static_cast<size_t>( press._sectionIndex )];
+                _panel._document.selectItem( _panel._listCutItem[static_cast<size_t>( press._sectionIndex )] );
         }
 
         void        recordRowMark( int32 /*row*/ ) const override { EditorSelfTestMarks::record( "sequencer.cutLane" ); }
@@ -236,8 +236,8 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax256> label;
             formatstring( label.data(), label.capacity(), "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
             const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
-            if ( EditorWidgets::drawSelectable( { label.c_str(), row == document._selectedTrack, EditorSelectableFlags::None, labelWidth } ) )
-                document._selectedTrack = row;
+            if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedTrack(), EditorSelectableFlags::None, labelWidth } ) )
+                document.selectTrack( row );
             EditorSelfTestMarks::recordFormat( "sequencer.track.%#", row );
         }
 
@@ -253,7 +253,7 @@ namespace sw::editor
         {
             // 누른 자리에 키가 있으면 수정 키의 모드로 고르고 위젯이 끌기를 시작한다. 없으면 그 트랙을 고르고 위젯이 그 프레임으로 간다.
             SequenceEditModel& document = _panel._document;
-            document._selectedTrack     = row;
+            document.selectTrack( row );
             if ( press._keyIndex >= 0 )
                 document.selectKey( row, static_cast<float32>( press._keyTime ), press._selectionMode );
             else if ( press._selectionMode == SelectionMode::Replace )
@@ -286,6 +286,7 @@ namespace sw::editor
         , _currentFrame{ 0 }
         , _firstFrame{ 0 }
         , _bExpanded{ true }
+        , _bRulerVisible{ SW_FALSE }
     {
         _document.bindDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         (void)_document.addItem( SequenceItemKind::Event, "Event" );
@@ -347,7 +348,14 @@ namespace sw::editor
         ruler._pMark            = "sequencer.scrub";
         ruler._pTooltip         = SW_LOCKEY( "EditorSequencer", "ScrubTip" );
         applyTimelineResult( ruler.drawRuler( _timeline ) );
+        _bRulerVisible = ImGui::IsItemVisible() ? SW_TRUE : SW_FALSE;
         drawViewControls();
+
+        // 전송 줄 · 눈금자 · 보기 조절은 위에 고정하고 그 아래만 스크롤한다(언리얼 Sequencer · 유니티 Timeline 의 머리 영역).
+        // 아래 항목을 눌러 스크롤이 움직여도 눈금자는 화면에 남는다.
+        const EditorChildScope body = EditorWidgets::beginChild( "##sequencerBody" );
+        if ( body.isVisible() == false )
+            return;
 
         // 바인딩이 맨 위다 — 트랙 · 컷 · 항목이 모두 바인딩을 대상으로 고른다(언리얼 Sequencer 의 바인딩 줄 아래 트랙).
         drawBindings();
@@ -360,7 +368,7 @@ namespace sw::editor
         // 고른 구간 항목을 지금 프레임에 붙인다(언리얼 Sequencer 의 섹션 복사 · 붙여넣기). 클립보드는 문서 안에 있어 다른 시퀀스로는 옮기지 않는다.
         const utf8* const pCopyItem = SW_LOCKEY( "EditorSequencer", "CopyItem" );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._selectedItem < 0 );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.getSelectedItem() < 0 );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pCopyItem } ) )
                 (void)_document.copySelectedItem(); // 클립보드만 바뀐다 — 문서 편집이 아니다
         }
@@ -384,14 +392,14 @@ namespace sw::editor
         SequenceClipTiming::captureTiming( listItem, _listTimingBefore );
         const int32  frameBefore     = _currentFrame;
         const size_t itemCountBefore = listItem.size();
-        int32        selectedItem    = _document._selectedItem;
+        int32        selectedItem    = _document.getSelectedItem();
         _sequence->_bDraftOpened     = SW_FALSE;
         ImSequencer::Sequencer( _sequence.get(), &_currentFrame, &_bExpanded, &selectedItem, &_firstFrame,
                                 ImSequencer::SEQUENCER_EDIT_STARTEND | ImSequencer::SEQUENCER_ADD | ImSequencer::SEQUENCER_DEL | ImSequencer::SEQUENCER_CHANGE_FRAME );
         // 위젯은 지운 항목 뒤의 선택을 당겨 주지 않는다(이름 칸이 옆 항목을 고친다) — 지웠으면 문서(`removeItem`)가 맞춘 번호를 쓴다.
         // 더하기 뒤에는 끝 항목을 고르는데, 초안을 열었으면 새 항목이 아니라 앞 항목이다 — 그 선택도 버린다.
         if ( listItem.size() >= itemCountBefore && _sequence->_bDraftOpened == SW_FALSE )
-            _document._selectedItem = selectedItem;
+            _document.selectItem( selectedItem );
         if ( SequenceClipTiming::hasTimingChanged( _listTimingBefore, listItem ) )
             _document.commitTimelineEdit();
         if ( _currentFrame != frameBefore )
@@ -438,8 +446,8 @@ namespace sw::editor
         {
             const SequenceBinding& binding = _document._asset._listBinding[bindingIndex];
             const EditorIDScope    idScope( static_cast<int32>( binding._id ) );
-            if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document._selectedBinding, EditorSelectableFlags::None, labelWidth } ) )
-                _document._selectedBinding = binding._id;
+            if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document.getSelectedBinding(), EditorSelectableFlags::None, labelWidth } ) )
+                _document.selectBinding( binding._id );
             EditorSelfTestMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
             ImGui::SameLine();
             // 묶인 오브젝트 · 스폰 · 묶이지 않음(오류 색 하나 — 고칠 일이 있는 줄)입니다.
@@ -472,27 +480,27 @@ namespace sw::editor
         const utf8* const pBind = SW_LOCKEY( "EditorSequencer", "BindSelection" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pBind ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bHasContext == false || bHasSelection == false || _document._asset.findBinding( _document._selectedBinding ) == nullptr );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bHasContext == false || bHasSelection == false || _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pBind } ) )
-                bindSelectionTo( _document._selectedBinding );
+                bindSelectionTo( _document.getSelectedBinding() );
         }
         EditorSelfTestMarks::record( "sequencer.bindSelection" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "BindSelectionTip" ) );
 
         const utf8* const pDelete = SW_LOCKEY( "EditorSequencer", "DeleteBinding" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pDelete ) );
-        const bool bUsed = _document._asset.countBindingUses( _document._selectedBinding ) > 0;
+        const bool bUsed = _document._asset.countBindingUses( _document.getSelectedBinding() ) > 0;
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document._selectedBinding ) == nullptr || bUsed );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr || bUsed );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pDelete } ) )
-                (void)_document.removeBinding( _document._selectedBinding ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                (void)_document.removeBinding( _document.getSelectedBinding() ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "DeleteBindingTip" ) );
 
         // 고른 바인딩의 이름(표시용 — 오브젝트를 찾는 데 쓰지 않는다)입니다.
         for ( SequenceBinding& binding : _document._asset._listBinding )
         {
-            if ( binding._id != _document._selectedBinding )
+            if ( binding._id != _document.getSelectedBinding() )
                 continue;
             string name = binding._name;
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorSequencer", "BindingNameLabel" ), SW_LOCKEY( "EditorSequencer", "BindingNameTip" ) );
@@ -507,7 +515,7 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EditorSequencer", "CameraCutsSection" ) );
         const utf8* const pAddCut = SW_LOCKEY( "EditorSequencer", "AddCutButton" );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document._selectedBinding ) == nullptr );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pAddCut } ) && _document.addCameraCut( _currentFrame ).has_value() )
             {
                 previewCurrentFrame();
@@ -532,9 +540,7 @@ namespace sw::editor
         EditorSelfTestMarks::record( "sequencer.splitCut" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "SplitCutTip" ) );
 
-        const SequenceTrackItem*    pSelected     = _document._selectedItem >= 0 && _document._selectedItem < static_cast<int32>( _document._asset._listItem.size() )
-                                                      ? &_document._asset._listItem[static_cast<size_t>( _document._selectedItem )]
-                                                      : nullptr;
+        const SequenceTrackItem*    pSelected     = _document.findSelectedItem();
         const SequenceItemKindInfo* pSelectedKind = pSelected != nullptr ? SequenceAsset::findItemKindInfo( pSelected->_kind ) : nullptr;
         const bool                  bCutSelected  = pSelectedKind != nullptr && pSelectedKind->_bCutsCamera;
         const uint32                cutBinding    = bCutSelected ? pSelected->_binding : kSequenceNoBinding; // 아래 지우기가 항목을 없앤다 - 그 뒤에는 항목을 보지 않는다
@@ -543,7 +549,7 @@ namespace sw::editor
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pDelete ) );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCutSelected == false );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pDelete } ) && _document.removeCameraCut( _document._selectedItem ) )
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pDelete } ) && _document.removeCameraCut( _document.getSelectedItem() ) )
             {
                 previewCurrentFrame();
             }
@@ -554,8 +560,8 @@ namespace sw::editor
         const utf8* const pCamera = SW_LOCKEY( "EditorSequencer", "CutCamera" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pCamera ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCutSelected == false || cutBinding == _document._selectedBinding || _document._asset.findBinding( _document._selectedBinding ) == nullptr );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pCamera } ) && _document.setCutCamera( _document._selectedItem, _document._selectedBinding ) )
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCutSelected == false || cutBinding == _document.getSelectedBinding() || _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pCamera } ) && _document.setCutCamera( _document.getSelectedItem(), _document.getSelectedBinding() ) )
             {
                 previewCurrentFrame();
             }
@@ -584,10 +590,10 @@ namespace sw::editor
             {
                 const EditorIDScope idScope( cutIndex );
                 // 줄을 누르면 그 컷을 고르고 첫 프레임으로 간다(쇼트 목록에서 쇼트로 가기).
-                if ( EditorWidgets::drawSelectable( { findBindingName( cut._binding ), cutIndex == _document._selectedItem, EditorSelectableFlags::SpanAllColumns } ) )
+                if ( EditorWidgets::drawSelectable( { findBindingName( cut._binding ), cutIndex == _document.getSelectedItem(), EditorSelectableFlags::SpanAllColumns } ) )
                 {
-                    _document._selectedItem = cutIndex;
-                    _currentFrame           = cut._start;
+                    _document.selectItem( cutIndex );
+                    _currentFrame = cut._start;
                     previewCurrentFrame();
                 }
                 EditorSelfTestMarks::recordFormat( "sequencer.shot.%#", shotIndex );
@@ -781,7 +787,7 @@ namespace sw::editor
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "KeyTracks" ) );
         // 트랙은 고른 바인딩에 붙는다 — 고른 바인딩이 없으면 더할 대상이 없다.
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document._selectedBinding ) == nullptr );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._asset.findBinding( _document.getSelectedBinding() ) == nullptr );
             // 종류 표를 돈다 — 새 트랙 종류는 엔진 표(`SequenceAsset::findTrackKindInfo`)의 한 줄이고 여기를 고치지 않는다.
             for ( int32 kindIndex = 0; kindIndex < static_cast<int32>( SequenceTrackKind::Count ); ++kindIndex )
             {
@@ -801,7 +807,7 @@ namespace sw::editor
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "DeleteTrack" ) ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._selectedTrack < 0 );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.getSelectedTrack() < 0 );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "DeleteTrack" ) } ) )
                 (void)_document.removeSelectedTrack(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
@@ -811,18 +817,18 @@ namespace sw::editor
         const utf8* const pMoveUp    = SW_LOCKEY( "EditorSequencer", "MoveTrackUp" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pMoveUp ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._selectedTrack <= 0 || _document._selectedTrack >= trackCount );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.getSelectedTrack() <= 0 || _document.getSelectedTrack() >= trackCount );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pMoveUp } ) )
-                (void)_document.moveTrack( _document._selectedTrack, _document._selectedTrack - 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                (void)_document.moveTrack( _document.getSelectedTrack(), _document.getSelectedTrack() - 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         EditorSelfTestMarks::record( "sequencer.moveTrackUp" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "MoveTrackUpTip" ) );
         const utf8* const pMoveDown = SW_LOCKEY( "EditorSequencer", "MoveTrackDown" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pMoveDown ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document._selectedTrack < 0 || _document._selectedTrack + 1 >= trackCount );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.getSelectedTrack() < 0 || _document.getSelectedTrack() + 1 >= trackCount );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pMoveDown } ) )
-                (void)_document.moveTrack( _document._selectedTrack, _document._selectedTrack + 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
+                (void)_document.moveTrack( _document.getSelectedTrack(), _document.getSelectedTrack() + 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         }
         EditorSelfTestMarks::record( "sequencer.moveTrackDown" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "MoveTrackDownTip" ) );
@@ -838,7 +844,7 @@ namespace sw::editor
         const utf8* const pPasteKeys = SW_LOCKEY( "EditorSequencer", "PasteKeys" );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( pPasteKeys ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.hasCopiedKeys() == false || _document._selectedTrack < 0 );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.hasCopiedKeys() == false || _document.getSelectedTrack() < 0 );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pPasteKeys } ) && _document.pasteKeys( _currentFrame ) > 0 )
             {
                 previewCurrentFrame();
@@ -996,7 +1002,7 @@ namespace sw::editor
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, pCurve } ) )
             {
-                _document._curveTrack    = _document._selectedTrack;
+                _document._curveTrack    = _document.getSelectedTrack();
                 _document._curveChannel  = static_cast<int32>( channelIndex );
                 _curveState              = EditorCurveEditorState{};
                 _curveState._working     = track._listChannel[channelIndex];
@@ -1068,25 +1074,19 @@ namespace sw::editor
         _viewModel.releasePreview( captureAsset(), getLoadedAssetPath() );
     }
 
-    ToolAssetLoadResult SequencerPanel::loadDocument()
+    ToolAssetLoadResult SequencerPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
 
-        // 읽지 못하면 그대로 둔다 — 결과를 돌려주므로 기반이 표시하고 저장을 막는다(표시 없이 돌아가면 프레임마다 다시 읽는다).
-        SequenceAsset             asset;
-        const ToolAssetLoadResult result = SequencerViewModel::loadSequence( asset, path );
-        if ( getLoadedAssetPath().empty() )
-            acceptFocusedDocument();
-        if ( result == ToolAssetLoadResult::Loaded )
-        {
-            releasePreview(); // 앞 문서의 구간 번호를 새 문서에 쓰지 않는다
-            applyAsset( asset );
-            _document.resetSelection();
-            _currentFrame = asset._frameMin;
-            _viewModel.resetContext( getLoadedAssetPath() );
-        }
+        // 읽지 못하면 문서 · 고름 · 미리보기가 그대로다 — 결과를 돌려주므로 기반이 표시하고 저장을 막는다(표시 없이 돌아가면 프레임마다 다시 읽는다).
+        const SequenceAsset       previous = captureAsset(); // 미리보기 구간은 앞 문서의 번호라 앞 문서로 푼다
+        const ToolAssetLoadResult result   = _document.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result;
+        _viewModel.releasePreview( previous, getLoadedAssetPath() ); // 열린 경로는 기반이 아직 앞 문서로 든다
+        _currentFrame = _document._asset._frameMin;
+        _viewModel.resetContext( path );
         return result;
     }
 

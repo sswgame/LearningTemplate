@@ -104,7 +104,7 @@ namespace sw
             {
             }
 
-            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override { _store.onStreamOpened( handle, remote, bAccepted ); }
+            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override { _store.onStreamOpened( handle, remote, origin ); }
             void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { _store.onStreamReceived( handle, pData, size ); }
             void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { _store.onStreamClosed( handle, reason ); }
 
@@ -113,7 +113,7 @@ namespace sw
         };
 
         // 전송 콜백(I/O 스레드) — `StreamEvents` 가 넘긴다
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted );
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason );
 

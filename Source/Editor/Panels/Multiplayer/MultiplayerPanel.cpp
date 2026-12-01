@@ -18,10 +18,10 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
 
@@ -67,11 +67,14 @@ namespace sw::editor
 
     namespace
     {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 29.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        struct MultiplayerPanelInternal
+        {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 29.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        };
     } // namespace
 
     MultiplayerPanel::MultiplayerPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, MultiplayerPanelInternal::kInitialSize )
         , _viewModel{}
         , _viewState{}
         , _listTab{}

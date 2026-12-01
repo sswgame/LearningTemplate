@@ -13,9 +13,9 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Input/GamepadButton.h"
@@ -38,10 +38,11 @@ namespace sw::editor
         /** @brief 이 TU 전용 도우미 모음입니다. 유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다. */
         struct InputMapPanelInternal
         {
-            static constexpr Color kStickBg{ Color::fromBytes( 30, 30, 30, 255 ) };
-            static constexpr Color kStickRing{ Color::fromBytes( 100, 100, 100, 255 ) };
-            static constexpr Color kStickDeadzone{ Color::fromBytes( 80, 40, 40, 255 ) };
-            static constexpr Color kStickDot{ Color::fromBytes( 50, 200, 50, 255 ) };
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr Color           kStickBg{ Color::fromBytes( 30, 30, 30, 255 ) };
+            static constexpr Color           kStickRing{ Color::fromBytes( 100, 100, 100, 255 ) };
+            static constexpr Color           kStickDeadzone{ Color::fromBytes( 80, 40, 40, 255 ) };
+            static constexpr Color           kStickDot{ Color::fromBytes( 50, 200, 50, 255 ) };
 
             /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
             static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
@@ -57,13 +58,8 @@ namespace sw::editor
         };
     } // namespace
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 128.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     InputMapPanel::InputMapPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, kInitialSize ) // 닫힌 채 시작하고(기반이 닫힌 채 만든다 — 열린 채면 떠 있는 창이 화면 가운데를 덮는다), 열면 포커스가 없어도 처음 문서를 읽는다
+        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, InputMapPanelInternal::kInitialSize ) // 닫힌 채 시작하고(기반이 닫힌 채 만든다 — 열린 채면 떠 있는 창이 화면 가운데를 덮는다), 열면 포커스가 없어도 처음 문서를 읽는다
         , _document{ getDocumentEditRecorder() }
         , _newActionName{ "" }
         , _newLayerName{ "" }
@@ -122,17 +118,8 @@ namespace sw::editor
     {
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "InputMap" ) );
         ImGui::SameLine();
-        EditableAssetPath& mapPath  = _document.editInputMapPath();
-        const string       openPath = mapPath.get();
-        if ( EditorWidgets::drawEditableAssetPath( "##InputMapPath", mapPath, 260.0f ) )
-        {
-            // 확정 경로는 열린 문서를 따른다 — 칸의 경로는 문서 열기(포커스)로 넘기고, 받아들여 읽을 때(`loadDocument`) 확정 경로가 된다.
-            // 칸에서 바로 확정하면 미저장 확인에서 취소했을 때 옛 문서가 새 경로로 저장된다.
-            const string chosenPath = mapPath.get();
-            (void)mapPath.commit( openPath );
-            requestOpenDocument( chosenPath );
-        }
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "MapPathTip" ) );
+        // 맵 고르기는 문서 패널의 열기 줄이다. 고른 맵은 포커스로 넘어가 미저장 확인을 거친 뒤 읽히고, 열린 경로는 기반 하나가 든다.
+        drawDocumentOpenBar( "inputMap" );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "inputMap", SW_LOCKEY( "EditorInputMap", "ReloadTip" ) );
         (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "inputMap", SW_LOCKEY( "EditorInputMap", "SaveTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "RevertAllToDefault" ) ) );
@@ -172,7 +159,7 @@ namespace sw::editor
     void InputMapPanel::drawBundleFiles()
     {
         const InputMap& inputMap = _document.getInputMap();
-        if ( _document.isBundlePath() == false || inputMap.getSourceCount() == 0 )
+        if ( InputMapViewModel::isBundlePath( getLoadedAssetPath() ) == false || inputMap.getSourceCount() == 0 )
             return;
         const EditorTreeNodeScope openHeader = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EditorInputMap", "BundleFiles" ) } );
         const bool                bOpen      = openHeader.isOpen();
@@ -236,7 +223,7 @@ namespace sw::editor
         const hashed_string action( selectedAction.c_str() );
         ImGui::SeparatorText( selectedAction.c_str() );
         // 묶음을 고칠 때는 저장이 어느 파일로 가는지 보인다 — 공통 파일을 고치면 다른 게임도 바뀐다.
-        if ( _document.isBundlePath() )
+        if ( InputMapViewModel::isBundlePath( getLoadedAssetPath() ) )
         {
             const string sourceText = _document.describeActionSource( action );
             ImGui::TextDisabled( "%s", sourceText.c_str() );
@@ -980,27 +967,28 @@ namespace sw::editor
         return InputMapViewModel::isDocumentPath( assetPath );
     }
 
-    ToolAssetLoadResult InputMapPanel::loadDocument()
+    ToolAssetLoadResult InputMapPanel::loadDocument( string_view path )
     {
-        const string assetPath = acceptDocumentToLoad();
-        if ( assetPath.empty() == false )
-            (void)_document.editInputMapPath().commit( assetPath ); // 같은 경로면 false — 확정 경로는 이미 그것이다
-        // 실패는 문서가 알리고 편집 중인 바인딩은 그대로다 — 저장을 막아 읽지 못한 파일을 그 바인딩으로 덮어쓰지 않는다.
-        return _document.reload() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed;
+        return _document.loadDocument( path ); // 실패는 모델이 알리고 편집 중인 바인딩은 그대로다
+    }
+
+    string InputMapPanel::getDefaultDocumentPath() const
+    {
+        return InputMapViewModel::getDefaultDocument();
     }
 
     string InputMapPanel::captureDocumentText() const
     {
-        return _document.captureText();
+        return _document.captureText( getLoadedAssetPath() );
     }
 
     void InputMapPanel::applyDocumentText( string_view text )
     {
-        (void)_document.applyText( text ); // 읽지 못하면 모델이 파일에서 다시 읽고 이유를 남겼다
+        (void)_document.applyText( getLoadedAssetPath(), text ); // 읽지 못하면 모델이 파일에서 다시 읽고 이유를 남겼다
     }
 
     bool InputMapPanel::saveDocument( AssetWriter& writer )
     {
-        return _document.saveDocument( writer );
+        return _document.saveDocument( writer, getLoadedAssetPath() );
     }
 } // namespace sw::editor

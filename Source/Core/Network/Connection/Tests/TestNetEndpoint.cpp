@@ -4,7 +4,6 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Connection/NetEndpoint.h"
-#include "Core/Network/Connection/NetFlowLog.h"
 #include "Core/Network/Connection/NetSlotTable.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/Network/Tests/LoopbackCluster.h"
@@ -99,8 +98,8 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
 
     // 나쁜 망 — 두 엔드포인트의 보내는 쪽 흉내에 지연 80 ms ± 30, 손실 20 %, 중복 10 %, 깨짐 5 %. 신뢰 메시지 200 개가 순서대로 한 번씩.
     NetEmulationConditions conditions;
-    conditions._latency       = 0.08;
-    conditions._jitter        = 0.03;
+    conditions._latency       = Duration::fromSeconds( 0.08 );
+    conditions._jitter        = Duration::fromSeconds( 0.03 );
     conditions._lossRate      = 0.2f;
     conditions._duplicateRate = 0.1f;
     conditions._corruptRate   = 0.05f;
@@ -233,7 +232,7 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
         for ( const NetFlowEvent& flow : listFlow )
         {
             if ( flow._kind == flowCase._kind )
-                ( flow._bReceive ? listReceivedID : listSent ).push_back( flow._id );
+                ( flow._direction == NetFlowDirection::Receive ? listReceivedID : listSent ).push_back( flow._id );
         }
         fixed_string<constant::buffer::kMax32> label;
         formatstring( label.data(), label.capacity(), "kind %#", static_cast<uint32>( flowCase._kind ) );
@@ -555,10 +554,10 @@ SW_TEST_CASE( NetEndpointTest, ExpiredChallengeIsRejected )
     NetEmulationTransport  slowLink( network.createEndpoint( 5000 ) );
     NetEmulationTransport  fineLink( network.createEndpoint( 5001 ) );
     NetEmulationConditions slow;
-    slow._latency = 12.0;
+    slow._latency = Duration::fromSeconds( 12.0 );
     slowLink.setDefaultConditions( slow );
     NetEmulationConditions fine;
-    fine._latency = 2.0;
+    fine._latency = Duration::fromSeconds( 2.0 );
     fineLink.setDefaultConditions( fine );
     NetEndpoint server;
     NetEndpoint slowClient;
@@ -751,8 +750,8 @@ SW_TEST_CASE( NetEndpointTest, ReliableMessagesUpTo64KbArriveWholeOverABadLine )
     NetTestUtil::addServerAndClient( cluster, settings );
     SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
     NetEmulationConditions conditions;
-    conditions._latency       = 0.03;
-    conditions._jitter        = 0.01;
+    conditions._latency       = Duration::fromSeconds( 0.03 );
+    conditions._jitter        = Duration::fromSeconds( 0.01 );
     conditions._lossRate      = 0.15f;
     conditions._duplicateRate = 0.05f;
     conditions._reorderRate   = 0.1f;
@@ -1205,7 +1204,7 @@ SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
     NetTestUtil::addServerAndClient( cluster, settings );
     SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
     NetEmulationConditions conditions;
-    conditions._latency  = 0.03;
+    conditions._latency  = Duration::fromSeconds( 0.03 );
     conditions._lossRate = 0.4f;
     cluster.setConditions( conditions );
     const vector<uint8> bytes( 3000, uint8{ 0x5A } ); // 조각 셋

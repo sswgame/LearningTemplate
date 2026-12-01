@@ -2,7 +2,7 @@
  * @file SceneAutomationSteps.cpp
  * @brief 시나리오가 씬과 연출을 다루는 단계입니다 — 데모 · 어트랙트 · 튜토리얼 재생(`ScenarioPlayback`)이 쓰는 것.
  * @details - `<LoadScene path="game/x/maps/a.scene.xml" timeoutFrames="600"/>`: 씬 로드를 요청하고 그 씬이 활성이 될 때까지 시나리오 시계를 붙잡는다(못 열면 실패).
- *          - `<ExpectActiveScene path="game/x/maps/a.scene.xml"/>`: 활성 씬이 그 에셋에서 왔는지 본다(세이브 불러오기가 찍은 씬으로 옮겼는지 — 감사 G-7).
+ *          - 감시 값 `Scene.ActivePath`: 활성 씬이 온 에셋 경로다. `<Expect watch="Scene.ActivePath" isAsset="guid:…"/>` 로 세이브 불러오기가 찍은 씬으로 옮겼는지 본다(감사 G-7).
  *          - `<PlaySequence object="Intro"/>`: 활성 씬의 그 이름 오브젝트에 붙은 시퀀스(`SequencePlayerComponent`)를 처음부터 재생한다.
  *            재생 칸 `rate`(0 보다 큰 속도) · `direction`(Forward · Reverse = 끝에서 거꾸로) · `loop`(Once · Loop · PingPong) · `movement`(Free · Blocked · Confined) · `rangeStart` · `rangeEnd` 는 그 재생에 건다(비우면 씬 값).
  *          - `<WaitSequence object="Intro" timeoutFrames="1800"/>`: 그 시퀀스가 끝날 때까지 붙잡는다(언리얼 Sequencer 의 Play → Wait 같은 쌍).
@@ -18,6 +18,7 @@
 #include "Engine/Automation/Scenario/AutomationStepParams.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
+#include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -78,18 +79,17 @@ namespace sw
                 return hold;
             }
 
-            static bool runExpectActiveScene( IAutomationStepContext& context, const AutomationStep& step )
+            /** @brief 감시 값 `Scene.ActivePath` 입니다. 활성 씬이 온 에셋 경로이고, 활성 씬이 없으면 값이 없습니다. */
+            [[nodiscard]] static bool readActivePath( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const AutomationExpectActiveSceneParams params = step.readValidatedProperties<AutomationExpectActiveSceneParams>();
-                const Scene* const                      pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
+                (void)query;
+                const Scene* const pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( pScene == nullptr )
-                    context.recordFailure( step, "there is no active scene" );
-                else if ( params._path != pScene->getSourcePath() )
                 {
-                    StringBuilder<constant::buffer::kMax1024> text;
-                    text.appendFormat( "the active scene came from '%#', not '%#'", pScene->getSourcePath(), params._path.get() );
-                    context.recordFailure( step, text.view() );
+                    outValue.setText( "there is no active scene" );
+                    return false;
                 }
+                outValue.setText( pScene->getSourcePath() );
                 return true;
             }
 
@@ -172,7 +172,8 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_STEP( sceneLoadScene, "LoadScene", &AutomationSceneStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationLoadSceneParams>, AutomationStepOptions{}.withHold( &AutomationSceneStepsInternal::holdLoadScene ), Simulation );
-    SW_AUTOMATION_STEP( sceneExpectActiveScene, "ExpectActiveScene", &AutomationSceneStepsInternal::runExpectActiveScene, &AutomationStep::validateProperties<AutomationExpectActiveSceneParams>, AutomationStepOptions{}, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( sceneActivePath, "Scene.ActivePath", "Asset path the active scene was loaded from (compare it with isAsset)", &AutomationSceneStepsInternal::readActivePath, false,
+                               false, Simulation );
     SW_AUTOMATION_STEP( scenePlaySequence, "PlaySequence", &AutomationSceneStepsInternal::runPlaySequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepOptions{}, Simulation );
     SW_AUTOMATION_STEP( sceneSkipSequence, "SkipSequence", &AutomationSceneStepsInternal::runSkipSequence, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepOptions{}, Simulation );
     SW_AUTOMATION_STEP( sceneWaitSequence, "WaitSequence", &AutomationSceneStepsInternal::runNothing, &AutomationStep::validateProperties<AutomationSequenceStepParams>, AutomationStepOptions{}.withHold( &AutomationSceneStepsInternal::holdWaitSequence ), Simulation );

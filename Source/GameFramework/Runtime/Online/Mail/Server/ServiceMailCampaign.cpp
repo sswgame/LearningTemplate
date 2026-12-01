@@ -80,24 +80,24 @@ namespace sw
         return true;
     }
 
-    ServiceTTLRule ServiceMailCampaign::makeCampaignTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ServiceMailCampaign::makeCampaignTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = getCampaignTable();
         rule._ttlIndexTable   = getCampaignExpiryTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &readEndTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readEndTimeMs>();
         rule._backfillVersion = 0;
         return rule;
     }
 
-    ServiceTTLRule ServiceMailCampaign::makeClaimTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ServiceMailCampaign::makeClaimTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = getClaimTable();
         rule._ttlIndexTable   = getClaimExpiryTable();
-        rule._expireAfterMs   = expireAfterMs; // 시각 읽기는 두지 않는다 - 표식에는 시각이 없고, 끝난 캠페인의 표식은 묶음째 쓸모가 없다
+        rule._expireAfter     = expireAfter; // 시각 읽기는 두지 않는다 - 표식에는 시각이 없고, 끝난 캠페인의 표식은 묶음째 쓸모가 없다
         rule._pBackfillSource = make_shared<ServiceMailCampaignClaimBackfillSource>();
         rule._backfillVersion = 0;
         return rule;

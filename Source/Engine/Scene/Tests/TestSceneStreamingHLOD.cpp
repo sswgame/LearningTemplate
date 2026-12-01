@@ -77,7 +77,7 @@ namespace
             return pProxy != nullptr && pProxy->isActive();
         }
 
-        static void setSource( SceneStreamingSubsystem& streaming, const float3& position, StreamingSourcePriority priority )
+        static void setSource( SceneStreamingSubsystem& streaming, const float3& position, Priority priority )
         {
             const StreamingSource source{ position, 0.0f, priority };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
@@ -112,13 +112,13 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyShownOnlyWhileFragmentIsNotLoaded )
     SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kWholeBudgetMicroseconds ) ) );
     SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
 
-    Internal::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f }, StreamingSourcePriority::Normal );
+    Internal::setSource( streaming, float3{ 5.0f, 0.0f, 5.0f }, Priority::Normal );
     streaming.update( 0.0f );
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
     SW_EXPECT_FALSE( Internal::isProxyActive( scene, 0 ) );
     SW_EXPECT_TRUE( Internal::isProxyActive( scene, 2 ) );
 
-    Internal::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f }, StreamingSourcePriority::Normal );
+    Internal::setSource( streaming, float3{ 25.0f, 0.0f, 5.0f }, Priority::Normal );
     streaming.update( 0.0f ); // 같은 갱신에서 셀 0 을 내리고 셀 2 를 짓는다 — 대리도 같은 프레임에 맞춘다
     SW_REQUIRE_TRUE( streaming.isCellLoaded( StreamingCellCoord{ 2, 0 } ) );
     SW_EXPECT_FALSE( streaming.isCellLoaded( StreamingCellCoord{ 0, 0 } ) );
@@ -136,8 +136,8 @@ SW_TEST_CASE( SceneStreamingHLODTest, ProxyStaysUntilFragmentIsBuilt )
 
     // 셀 5 는 Highest 원점 위, 셀 0 은 Low 원점 위 — 첫 갱신은 셀 5 만 짓는다.
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     StreamingSourcePriority::Low},
-        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, StreamingSourcePriority::Highest}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
+        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f );
@@ -155,14 +155,14 @@ SW_TEST_CASE( SceneStreamingHLODTest, PriorityAtMatchesCellLoadPriority )
     SW_REQUIRE_TRUE( scene.instantiate( Internal::makeDocument( Internal::kWholeBudgetMicroseconds ) ) );
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     StreamingSourcePriority::Low},
-        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, StreamingSourcePriority::Highest}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, 0.0f,     Priority::Low},
+        StreamingSource{float3{ 55.0f, 0.0f, 5.0f }, 0.0f, Priority::Highest}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
-    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 3.0f, 1.0f, 7.0f } ) == StreamingSourcePriority::Low );
-    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 57.0f, 0.0f, 2.0f } ) == StreamingSourcePriority::Highest );
-    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 25.0f, 0.0f, 5.0f } ) == StreamingSourcePriority::Lowest );
+    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 3.0f, 1.0f, 7.0f } ) == Priority::Low );
+    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 57.0f, 0.0f, 2.0f } ) == Priority::Highest );
+    SW_EXPECT_TRUE( streaming.computePriorityAt( float3{ 25.0f, 0.0f, 5.0f } ) == Priority::Lowest );
 
     const Scene flat{ "HLODPlain" }; // 셀을 받지 않았다
-    SW_EXPECT_TRUE( flat.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().computePriorityAt( float3{} ) == StreamingSourcePriority::Normal );
+    SW_EXPECT_TRUE( flat.getObjectManager()->getSubsystem<SceneStreamingSubsystem>().computePriorityAt( float3{} ) == Priority::Normal );
 }

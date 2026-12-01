@@ -41,6 +41,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Network/Connection/NetConnection.h"
 #include "Core/Network/Message/INetMessageHandler.h"
+#include "Core/Network/Message/NetLiveItemList.h"
 #include "Core/Network/Message/NetMessageTable.h"
 #include "Core/Network/Message/NetMessageWriter.h"
 #include "Core/Network/Replication/NetInterestGrid.h"
@@ -242,7 +243,7 @@ namespace sw
          * @return 관찰자가 없거나, 반경이 나가는 반경보다 작거나(보이는 엔티티가 오르지 않은 셀에 있을 수 있다) 설정의 상한(`MMOReplicatorConfig::_maxStreamingRadius`, 0 이면 주지 않은 것)보다 크거나
          *         유한하지 않으면 오류를 남기고 false 이며 지난 값을 둡니다.
          */
-        [[nodiscard]] bool setObserverStreaming( int32 connectionID, float32 loadingRadius, StreamingSourcePriority priority );
+        [[nodiscard]] bool setObserverStreaming( int32 connectionID, float32 loadingRadius, Priority priority );
         /** @brief 관찰자를 지웁니다. 연결이 닫히면 라우터를 통해 자동으로 지워지므로, 연결은 두고 관심만 끊을 때 직접 호출합니다. */
         void removeObserver( int32 connectionID );
         /**
@@ -300,7 +301,7 @@ namespace sw
             uint32                              _entityID{ 0 };
             int32                               _updateBudgetBytes{ 0 };  ///< 이번 update 의 갱신 예산(그 연결의 지금 송신 속도에서). 나눠 실행하기 전에 정하며 워커는 읽기만 한다
             float32                             _streamingRadius{ 0.0f }; ///< 이 관찰자 둘레에서 서버가 올리는 반경. 나가는 반경 이상이다(`setObserverStreaming`)
-            StreamingSourcePriority             _streamingPriority{ StreamingSourcePriority::Normal };
+            Priority                            _streamingPriority{ Priority::Normal };
             uint8                               _bActive{ SW_FALSE };
         };
 
@@ -337,7 +338,7 @@ namespace sw
     private:
         unordered_map<uint32, MMOEntity>    _mapEntity;
         unordered_set<uint32>               _setAlwaysRelevant; ///< `_bAlwaysRelevant` 인 엔티티 id. `setEntity` · `removeEntity` 가 갱신하고, 관찰자마다 이것만 정책에 묻는다(월드 전체를 훑지 않는다)
-        vector<Observer>                    _listObserver;
+        NetConnectionTable<Observer>        _observerTable;
         NetInterestGrid                     _interest;          ///< 엔티티 위치(XZ 평면의 점)와 두 반경. 칸은 `initialize` 가 받은 월드 격자의 셀 크기, 키는 `NetInterestGrid::makeKey`
         vector<StreamingSource>             _listScratchSource; ///< `feedStreamingSources` 가 틱마다 다시 쓴다
         MMOReplicatorConfig                 _settings;
@@ -353,7 +354,7 @@ namespace sw
         float32                             _tickDeltaTime;     ///< 이번 update 의 시간. 나눠 실행하는 본문이 읽는다
         float32                             _cellLoadingRadius; ///< `initialize` 가 받은 격자의 로딩 반경 — 새 관찰자의 소스 반경
         uint32                              _tick;              ///< `update` 마다 하나씩 올린다. 새로 보임과 갱신 메시지에 실어서 받는 쪽이 오래된 메시지를 버리게 한다
-        Observer*                           _pRangeObserver;    ///< 나눠 실행하는 본문이 쓰는 `_listObserver.data()`. 워커는 컨테이너를 직접 만지지 않는다
+        Observer*                           _pRangeObserver;    ///< 나눠 실행하는 본문이 쓰는 `_observerTable` 칸 배열. 워커는 컨테이너를 직접 만지지 않는다
     };
 } // namespace sw
 

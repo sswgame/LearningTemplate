@@ -53,14 +53,14 @@ namespace
 SW_TEST_CASE( FileTest, FileUtilPathOperations )
 {
     sw::string fullPath = "Projects/Sample/TestFile.txt";
-    sw::string fileName = sw::PathText::getFileNamePart( fullPath );
+    sw::string fileName{ sw::PathText::getFileNamePart( fullPath ) };
     SW_EXPECT_EQUAL( sw::string( "TestFile.txt" ), fileName );
 
-    sw::string dirName = sw::PathText::getDirectoryPart( fullPath );
+    sw::string dirName{ sw::PathText::getDirectoryPart( fullPath ) };
     SW_EXPECT_FALSE( dirName.empty() );
     SW_EXPECT_TRUE( dirName.find( "Sample" ) != sw::string::npos );
 
-    sw::string noExt = sw::PathText::removeExtension( fullPath );
+    sw::string noExt{ sw::PathText::removeExtension( fullPath ) };
     SW_EXPECT_EQUAL( sw::string( "Projects/Sample/TestFile" ), noExt );
 
     sw::string newExt = sw::PathText::replaceExtension( fullPath, "bin" );
@@ -555,24 +555,28 @@ SW_TEST_CASE( FileTest, NonASCIIPathRoundTrips )
 }
 
 /**
- * @brief [FileTest] 범위 읽기의 오프셋 · 길이는 64 비트다(uint32 면 4 GB 이상 파일이 조용히 잘린다). 파일 끝을 넘는 오프셋은 실패다.
+ * @brief [FileTest] 범위 읽기의 오프셋 · 길이는 64 비트다(uint32 면 4 GB 이상 파일이 조용히 잘린다). 파일 끝을 넘는 구간은 짧게 읽어 주지 않고 실패다(비동기 읽기와 같은 판정).
  */
 SW_TEST_CASE( FileTest, ReadRangeRespectsOffsetAndRejectsPastEnd )
 {
-    SW_EXPECT_LOG( "File.ReadPastEnd" ); // 끝을 넘는 오프셋은 거절하며 남긴다
+    SW_EXPECT_LOG( "File.ReadPastEnd" ); // 끝을 넘는 구간은 거절하며 남긴다
     const sw::AbsolutePath dir = sw::test::makeScratchPath( "SwReadRangeTest" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureDirectoryExists( dir ).has_value() );
     const sw::AbsolutePath filePath = dir.join( "range.bin" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( filePath, "0123456789" ).has_value() );
 
     sw::vector<uint8> bytes;
-    SW_EXPECT_TRUE( sw::FileUtil::readFile( filePath, bytes, 3ull, 4ull ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::readFile( filePath, bytes, sw::ByteRange{ 3, 4 } ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "3456" ), sw::string( bytes.begin(), bytes.end() ) );
 
-    SW_EXPECT_TRUE( sw::FileUtil::readFile( filePath, bytes, 8ull ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::readFile( filePath, bytes, sw::ByteRange{ 8, sw::ByteRange::kToEnd } ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "89" ), sw::string( bytes.begin(), bytes.end() ) );
 
-    SW_EXPECT_FALSE( sw::FileUtil::readFile( filePath, bytes, 11ull ).has_value() );
+    SW_EXPECT_TRUE( sw::FileUtil::readFile( filePath, bytes, sw::ByteRange{ 10, 0 } ).has_value() ); // 끝에서 빈 구간은 된다
+    SW_EXPECT_TRUE( bytes.empty() );
+
+    SW_EXPECT_FALSE( sw::FileUtil::readFile( filePath, bytes, sw::ByteRange{ 8, 4 } ).has_value() ); // 끝을 넘는 길이
+    SW_EXPECT_FALSE( sw::FileUtil::readFile( filePath, bytes, sw::ByteRange{ 11, sw::ByteRange::kToEnd } ).has_value() );
 
     SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( dir ).has_value() );
 }

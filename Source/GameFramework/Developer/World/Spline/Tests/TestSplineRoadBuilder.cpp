@@ -27,6 +27,8 @@
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
 #include "GameFramework/Runtime/World/Spline/SplineRoadComponent.h"
 
+#include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
+
 // 스플라인 길: 메시 정점 수 · 호 길이 UV · 구간 슬롯 · 뱅크, 지형 깎기(길 위 높이 = 곡선 높이, 바깥은 원래 땅), 쿠킹 변환(구운 메시 + 삼각 메시 충돌 — 씬 · 중첩 씬 · 프리팹 부품).
 
 using namespace sw;
@@ -299,7 +301,7 @@ SW_TEST_CASE( SplineRoadCookTest, TransformBakesRoadMeshAndCollision )
 
     // 쿠커와 같은 길: 문서를 짓고 상태를 굽는 엔티티 오브젝트를 모은다.
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
     Scene built{ "RoadCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
@@ -383,7 +385,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_EQUAL( Util::makeScratchID( "flatten.scene.cooked.heightfield" ), outputID );
 
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
     Scene built{ "Flatten" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;
@@ -414,7 +416,7 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
 {
     const test::ScopedScratchDomain domain;
     SceneDocument                   doc{};
-    SW_REQUIRE_TRUE( doc.loadXML( AssetID{ "game/playground/kartracing/maps/circuit.scene.xml" } ) );
+    SW_REQUIRE_TRUE( doc.load( AssetID{ "game/playground/kartracing/maps/circuit.scene.xml" }, SerializeFormat::XML ) );
     Scene built{ "CircuitCook" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     GameObject* const pDirector = built.getObjectManager()->findGameObjectByName( hashed_string( "Director" ) );
@@ -426,7 +428,9 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
     ISplineRoadPreview* const pPreview = ISplineRoadPreview::find();
     SW_REQUIRE_NOT_NULL( pPreview );
     pPreview->rebuild( *pRoad );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pTerrain->getHeightLayers().size() );
+    const TerrainHeightLayerStack* const pStack = TerrainHeightLayerStack::find( *pTerrain );
+    SW_REQUIRE_NOT_NULL( pStack );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, pStack->getLayers().size() );
 
     vector<SceneCookObject> listObject;
     SceneCookTransform::collectSceneObjects( built, doc, listObject );
@@ -482,7 +486,7 @@ SW_TEST_CASE( SplineRoadCookTest, NestedSceneMembersAreTransformed )
     SW_REQUIRE_TRUE( FileUtil::writeFile( scenePath, Util::makeScene( "Outer", { leftAnchor.view(), rightAnchor.view() } ) ).has_value() );
 
     SceneDocument doc{};
-    SW_REQUIRE_TRUE( doc.loadXMLFromDiskFile( scenePath ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( scenePath ) );
     Scene built{ "Outer" };
     SW_REQUIRE_TRUE( built.instantiate( doc ) );
     vector<SceneCookObject> listObject;

@@ -179,7 +179,7 @@ namespace sw
                     return result;
                 for ( const AssetID& filePath : listFilePath )
                 {
-                    const string  fileName = PathText::getFileNamePart( filePath.view() );
+                    const string  fileName{ PathText::getFileNamePart( filePath.view() ) };
                     MigrationFile file;
                     if ( parseFileName( fileName, file ) == false )
                     {

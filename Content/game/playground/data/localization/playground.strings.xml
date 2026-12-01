@@ -539,6 +539,11 @@
 				<item>game/playground/kartracing/ui/hud.ui.xml</item>
 			</origins>
 		</entry>
+		<entry key="Keen Edge" source="Keen Edge" context="Item name">
+			<origins>
+				<item>common/data/items.xml</item>
+			</origins>
+		</entry>
 		<entry key="Keys" source="Keys" context="TextWidget._text">
 			<origins>
 				<item>game/playground/ghosthunt/ui/hud.ui.xml</item>

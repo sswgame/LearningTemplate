@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    /** @brief `<node>` 입니다. `loop` 는 적지 않음 · 참 · 거짓 셋이라 칸이 아니라 손으로 읽는다(`AnimationGraphNode::_loop`). */
+    /** @brief `<node>` 입니다. `loopMode` 는 적지 않음 · Once · Loop 셋이라 칸이 아니라 손으로 읽는다(`AnimationGraphNode::_loopMode`). */
     REFLECT()
     struct SW_API AnimationGraphNodeParams
     {
@@ -175,8 +175,8 @@ namespace sw
         float32 _weight{ 1.0f };
         PROPERTY( Required )
         AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
-        PROPERTY()
-        bool _bLoop{ SW_TRUE };
+        PROPERTY( Tooltip = "Once or Loop (PingPong is rejected on load)" )
+        LoopMode _loopMode{ LoopMode::Loop };
         PROPERTY( Name = "weight_param" )
         hashed_string _weightParam{};
         /** @brief 다시 시작할 때 끊긴 포즈에서 이어 가는 반감기입니다. 0 이면 즉시 새 포즈다. */

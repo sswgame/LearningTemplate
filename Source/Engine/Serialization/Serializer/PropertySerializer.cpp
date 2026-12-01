@@ -186,26 +186,24 @@ namespace sw
 
     bool PropertySerializer::isKeyUnitDuration( const PropertyInfo& prop )
     {
-        // 이름 해시 하나 견주기다 — 칸마다 내장 표를 훑지 않는다.
-        return prop._bIsContainer == SW_FALSE && prop._typeName == ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );
+        // 단위는 등록 때 정해 두었다(`PropertyInfo::getDurationKeyUnit`) — 칸마다 이름을 다시 보지 않는다.
+        return prop._bIsContainer == SW_FALSE && prop.getDurationKeyUnit() != 0;
     }
 
     bool PropertySerializer::readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText )
     {
         void* const pValue = instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr;
         float64     number{ 0.0 };
-        Duration    duration;
-        if ( pValue == nullptr || StringUtil::parseDouble( StringUtil::trim( numberText ), number ) == false || Duration::parseKeyUnit( prop._name.view(), number, duration ) == false )
+        if ( pValue == nullptr || StringUtil::parseDouble( StringUtil::trim( numberText ), number ) == false )
             return false;
-        *static_cast<Duration*>( pValue ) = duration;
-        return true;
+        return prop.writeNumber( ReflectBuiltinOf<Duration>::kIndex, pValue, number );
     }
 
     string PropertySerializer::formatKeyUnitDuration( const PropertyInfo& prop, ObjectAddress instance )
     {
         const void* const pValue = instance.get() != nullptr ? prop.getRawPtr( instance.get() ) : nullptr;
         float64           number{ 0.0 };
-        if ( pValue == nullptr || static_cast<const Duration*>( pValue )->toKeyUnit( prop._name.view(), number ) == false )
+        if ( prop.readNumber( ReflectBuiltinOf<Duration>::kIndex, pValue, number ) == false )
             return string();
         constexpr float64                       kExactIntegerLimit = 9007199254740992.0; // 2^53 — 이 안의 정수는 float64 가 정확히 든다
         const bool                              bInteger           = number > -kExactIntegerLimit && number < kExactIntegerLimit && number == static_cast<float64>( static_cast<int64>( number ) );

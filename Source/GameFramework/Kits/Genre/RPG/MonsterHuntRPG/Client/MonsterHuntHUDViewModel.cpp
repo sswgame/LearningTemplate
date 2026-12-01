@@ -32,13 +32,14 @@ namespace sw
         return StaticType();
     }
 
-    void MonsterHuntHUDViewModel::setPhase( MonsterHuntPhase phase )
+    void MonsterHuntHUDViewModel::setPhase( MonsterHuntPhase phase, MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _haggleVisibility, toHUDVisibility( phase == MonsterHuntPhase::Haggle ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _investigateVisibility, toHUDVisibility( phase == MonsterHuntPhase::Investigate ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _huntVisibility, toHUDVisibility( phase == MonsterHuntPhase::Hunt ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _victoryVisibility, toHUDVisibility( phase == MonsterHuntPhase::Victory ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _defeatVisibility, toHUDVisibility( phase == MonsterHuntPhase::Defeat ) );
+        const bool bOngoing = result == MatchResult::Ongoing;
+        (void)SW_SET_VIEW_MODEL_FIELD( _haggleVisibility, toHUDVisibility( bOngoing && phase == MonsterHuntPhase::Haggle ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _investigateVisibility, toHUDVisibility( bOngoing && phase == MonsterHuntPhase::Investigate ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _huntVisibility, toHUDVisibility( bOngoing && phase == MonsterHuntPhase::Hunt ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _victoryVisibility, toHUDVisibility( result == MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _defeatVisibility, toHUDVisibility( result == MatchResult::Lose ) );
     }
 
     void MonsterHuntHUDViewModel::setReward( int32 reward )

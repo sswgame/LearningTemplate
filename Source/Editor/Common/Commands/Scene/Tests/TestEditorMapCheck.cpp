@@ -6,8 +6,9 @@
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/Dev/SceneValidationIssuesSubsystem.h"
 #include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+
+#include "EngineDev/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 using namespace sw;
 using namespace sw::editor;

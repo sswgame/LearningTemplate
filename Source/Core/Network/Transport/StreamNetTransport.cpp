@@ -184,13 +184,13 @@ namespace sw
         _bConnecting = SW_FALSE;
     }
 
-    void StreamNetTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void StreamNetTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         bool bReject = false;
         {
             ScopedLock<mutex> lock{ _mutex };
-            const NetAddress& address = bAccepted ? remote : _serverAddress;
-            if ( bAccepted )
+            const NetAddress& address = origin == StreamOpenOrigin::Accepted ? remote : _serverAddress;
+            if ( origin == StreamOpenOrigin::Accepted )
             {
                 int32& hostCount = _mapCountByHost[StreamNetTransportInternal::toHostKey( address )];
                 bReject          = hostCount >= _maxConnectionsPerRemote;

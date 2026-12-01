@@ -64,12 +64,14 @@ namespace sw::editor
         [[nodiscard]] bool isPreviewPlaying() const;
         /** @brief 미리보기가 거꾸로 재생하면 true 입니다(감시 값 `Editor.SequencerReversed`). */
         [[nodiscard]] bool isPreviewReversed() const;
+        /** @brief 지난 그리기에서 시간 눈금자가 패널 안에 보였으면 true 입니다(감시 값 `Editor.SequencerRulerVisible`). */
+        bool isRulerVisible() const { return _bRulerVisible != 0; }
 
     private:
         string captureDocumentText() const override;
         void   applyDocumentText( string_view text ) override;
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         void                applyAsset( const SequenceAsset& asset );
         SequenceAsset       captureAsset() const;
         void                syncPreviewPlayer();
@@ -147,6 +149,7 @@ namespace sw::editor
         EditorTimelineState            _timeline;         ///< 눈금자 · 컷 차선 · 키 트랙이 함께 쓰는 시간축 상태(키 끌기 · 구간 선택)
         int32                          _currentFrame;
         int32                          _firstFrame;
-        bool                           _bExpanded; ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        bool                           _bExpanded;         ///< NOLINT(sw-bool-flag): 주소(`&`)를 넘긴다
+        uint8                          _bRulerVisible : 1; ///< 지난 그리기에서 눈금자가 패널 안에 보였다(감시 값 `Editor.SequencerRulerVisible`)
     };
 } // namespace sw::editor

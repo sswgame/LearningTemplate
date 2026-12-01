@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 
 namespace sw::editor
@@ -25,7 +26,7 @@ namespace sw::editor
     };
 
     /** @brief 검색 항목 하나입니다. */
-    struct EditorSearchItem
+    struct SW_EDITOR_API EditorSearchItem
     {
         EditorSearchSource _source{ EditorSearchSource::Command };
         EditorAssetType    _kind{};   ///< 에셋 항목의 종류(배지 색). 나머지는 빈 값
@@ -70,7 +71,7 @@ namespace sw::editor
      *          (`type:mesh` 는 `MeshComponent` · `SkeletalMeshComponent` 를 모두 잡는다). 상태 `is:` 만 낱말 전체로 견준다(`active` 가 `inactive` 에 들어 있다).
      *          칸 필터는 모두 맞아야 한다(그리고).
      */
-    struct EditorSearchQuery
+    struct SW_EDITOR_API EditorSearchQuery
     {
         string                       _text;      ///< 칸이 아닌 낱말을 공백 하나로 이은 글(제목 · 분류 · 설명과 견준다)
         vector<pair<string, string>> _listFacet; ///< (칸, 값) — 칸은 소문자

@@ -20,14 +20,14 @@ namespace
         static constexpr float32 kPositionTolerance = 1.0e-3f;
 
         /** @brief 프레임 4 개, 정점 1 개, 초당 2 프레임입니다. 프레임 f 의 위치는 (f, 3, -1) 입니다. */
-        static MeshVertexAnimation makeRamp( uint8 bLoop )
+        static MeshVertexAnimation makeRamp( LoopMode loopMode )
         {
             MeshVertexAnimation animation;
             animation._frameCount      = 4;
             animation._vertexCount     = 1;
             animation._framesPerSecond = 2.0f;
             animation._duration        = 2.0f;
-            animation._bLoop           = bLoop;
+            animation._loopMode        = loopMode;
             vector<float3> listPosition;
             vector<float3> listNormal;
             for ( uint32 frame = 0; frame < animation._frameCount; ++frame )
@@ -72,7 +72,7 @@ namespace
 SW_TEST_CASE( MeshVertexAnimationTest, QuantizeUsesAllFrameBoundsAndKeepsFlatAxes )
 {
     using Util                          = MeshVertexAnimationTestUtil;
-    const MeshVertexAnimation animation = Util::makeRamp( SW_TRUE );
+    const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( animation._listFrameVertex.size() ) );
     Util::expectNear( float3{ 1.5f, 3.0f, -1.0f }, animation._boundsCenter, 1.0e-6f );
     Util::expectNear( float3{ 1.5f, 0.0f, 0.0f }, animation._boundsHalfExtent, 1.0e-6f );
@@ -158,7 +158,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, NormalRoundTripsThroughOctahedral )
 SW_TEST_CASE( MeshVertexAnimationTest, SampleLoopWrapsToFirstFrame )
 {
     using Util                          = MeshVertexAnimationTestUtil;
-    const MeshVertexAnimation animation = Util::makeRamp( SW_TRUE );
+    const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
     SW_EXPECT_NEAR( 0.0f, animation.samplePosition( -1.0f, 0 )._x, Util::kPositionTolerance );
     SW_EXPECT_NEAR( 0.5f, animation.samplePosition( 0.25f, 0 )._x, Util::kPositionTolerance ); // 프레임 0.5
     SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 1.5f, 0 )._x, Util::kPositionTolerance );  // 프레임 3
@@ -174,7 +174,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, SampleLoopWrapsToFirstFrame )
 SW_TEST_CASE( MeshVertexAnimationTest, SampleClampsWithoutLoop )
 {
     using Util                          = MeshVertexAnimationTestUtil;
-    const MeshVertexAnimation animation = Util::makeRamp( SW_FALSE );
+    const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Once );
     SW_EXPECT_NEAR( 2.5f, animation.samplePosition( 1.25f, 0 )._x, Util::kPositionTolerance );
     SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 1.75f, 0 )._x, Util::kPositionTolerance );
     SW_EXPECT_NEAR( 3.0f, animation.samplePosition( 100.0f, 0 )._x, Util::kPositionTolerance );
@@ -198,7 +198,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, SampleClampsWithoutLoop )
 SW_TEST_CASE( MeshVertexAnimationTest, SampleOutOfRangeIsZero )
 {
     using Util                          = MeshVertexAnimationTestUtil;
-    const MeshVertexAnimation animation = Util::makeRamp( SW_TRUE );
+    const MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
     SW_EXPECT_TRUE( animation.samplePosition( 0.5f, 1 ) == float3::Zero );
     const MeshVertexAnimation empty{};
     SW_EXPECT_TRUE( empty.isEmpty() );
@@ -211,7 +211,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, SampleOutOfRangeIsZero )
 SW_TEST_CASE( MeshVertexAnimationTest, BytesRoundTripEveryField )
 {
     using Util                    = MeshVertexAnimationTestUtil;
-    MeshVertexAnimation animation = Util::makeRamp( SW_FALSE );
+    MeshVertexAnimation animation = Util::makeRamp( LoopMode::Once );
     animation._bAnchorRootMotion  = SW_TRUE;
     vector<uint8> bytes;
     animation.makeBytes( bytes );
@@ -225,7 +225,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, BytesRoundTripEveryField )
     SW_EXPECT_EQUAL( animation._vertexCount, read._vertexCount );
     SW_EXPECT_NEAR( animation._framesPerSecond, read._framesPerSecond, 1.0e-6f );
     SW_EXPECT_NEAR( animation._duration, read._duration, 1.0e-6f );
-    SW_EXPECT_EQUAL( static_cast<uint32>( SW_FALSE ), static_cast<uint32>( read._bLoop ) );
+    SW_EXPECT_TRUE( read._loopMode == LoopMode::Once );
     SW_EXPECT_EQUAL( static_cast<uint32>( SW_TRUE ), static_cast<uint32>( read._bAnchorRootMotion ) );
     SW_EXPECT_TRUE( read._boundsCenter == animation._boundsCenter );
     SW_EXPECT_TRUE( read._boundsHalfExtent == animation._boundsHalfExtent );
@@ -244,7 +244,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsNonVertexAnimationBytes )
 {
     SW_EXPECT_LOG( "Format.HeadRefused" );
     using Util                    = MeshVertexAnimationTestUtil;
-    MeshVertexAnimation animation = Util::makeRamp( SW_TRUE );
+    MeshVertexAnimation animation = Util::makeRamp( LoopMode::Loop );
     vector<uint8>       bytes;
     animation.makeBytes( bytes );
     const size_t elementCount = animation._listFrameVertex.size();
@@ -268,7 +268,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsOtherVersion )
     SW_EXPECT_LOG( "Format.HeadRefused" );
     using Util = MeshVertexAnimationTestUtil;
     vector<uint8> bytes;
-    Util::makeRamp( SW_TRUE ).makeBytes( bytes );
+    Util::makeRamp( LoopMode::Loop ).makeBytes( bytes );
     Util::patch( bytes, Util::kOffsetVersion, MeshVertexAnimation::kFormat._version + 1u );
     MeshVertexAnimation read;
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size(), "version" ) );
@@ -290,7 +290,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsMismatchedTable )
     SW_EXPECT_FALSE( read.readFromBytes( noVertices.data(), noVertices.size(), "vertices" ) );
 
     vector<uint8> bytes;
-    Util::makeRamp( SW_TRUE ).makeBytes( bytes );
+    Util::makeRamp( LoopMode::Loop ).makeBytes( bytes );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size() - sizeof( MeshVertexAnimationElement ), "truncated" ) );
     SW_EXPECT_FALSE( read.readFromBytes( bytes.data(), bytes.size() - 1, "partial element" ) );
     vector<uint8> longer = bytes;
@@ -322,7 +322,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, ReadRejectsBadFrameRate )
     SW_EXPECT_LOG( "MeshVertexAnimation.VertexAnimationMalformedFrames" );
     using Util = MeshVertexAnimationTestUtil;
     vector<uint8> bytes;
-    Util::makeRamp( SW_TRUE ).makeBytes( bytes );
+    Util::makeRamp( LoopMode::Loop ).makeBytes( bytes );
     const float32 arrBadRate[] = { 0.0f, -15.0f, std::numeric_limits<float32>::quiet_NaN(), std::numeric_limits<float32>::infinity() };
     for ( const float32 badRate : arrBadRate )
     {
@@ -340,7 +340,7 @@ SW_TEST_CASE( MeshVertexAnimationTest, EveryTruncatedLengthAndNonFiniteBoundsAre
     SW_EXPECT_LOG( "Format.HeadRefused" );
     SW_EXPECT_LOG( "MeshVertexAnimation.VertexAnimationMalformedFrames" );
     vector<uint8> bytes;
-    MeshVertexAnimationTestUtil::makeRamp( SW_FALSE ).makeBytes( bytes );
+    MeshVertexAnimationTestUtil::makeRamp( LoopMode::Once ).makeBytes( bytes );
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         MeshVertexAnimation read;

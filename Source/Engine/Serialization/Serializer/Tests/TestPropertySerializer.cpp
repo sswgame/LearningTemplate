@@ -440,6 +440,27 @@ SW_TEST_CASE( SchemaMigrateTest, ArchiveVersionedReadLeavesTheTargetOnVersionMis
     SW_EXPECT_EQUAL( string( "bin" ), target._name );
 }
 
+/** @brief [SchemaMigrateTest] 압축 옵션으로 쓴 바이너리 객체는 읽기 옵션 없이 풀린다(섹션 앞 코덱 바이트), 텍스트 형식에 압축을 주면 쓰지 않는다 */
+SW_TEST_CASE( SchemaMigrateTest, ArchiveCompressedObjectReadsWithoutReadOption )
+{
+    SerializerSample source;
+    source._count = 41;
+    source._name  = "packed";
+    Archive written;
+    SW_REQUIRE_TRUE( written.serializeObject( &source, getSampleType(), SerializeFormat::Binary, SerializeWriteOptions{}.withCompression( CompressionCodecKind::RLE ), getContext() ) );
+
+    SerializerSample target;
+    Archive          reader( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( reader.deserializeObject( &target, getSampleType(), SerializeFormat::Binary, SerializeReadOptions{}, getContext() ) );
+    SW_EXPECT_EQUAL( 41, target._count );
+    SW_EXPECT_EQUAL( string( "packed" ), target._name );
+
+    Archive text;
+    SW_EXPECT_LOG( "Archive.TextCompression" );
+    SW_EXPECT_FALSE( text.serializeObject( &source, getSampleType(), SerializeFormat::JSON, SerializeWriteOptions{}.withCompression( CompressionCodecKind::RLE ), getContext() ) );
+    SW_EXPECT_TRUE( text.isError() );
+}
+
 /** @brief [SchemaMigrateTest] 값으로만 옮기는 쌍: 기록 타입을 아는 스칼라 → 다른 스칼라 · 글, 다른 enum → 이름. 같은 타입 · 모르는 기록 타입 · 글 → 수는 아니다 */
 SW_TEST_CASE( SchemaMigrateTest, ValueOnlyCoercionPairs )
 {

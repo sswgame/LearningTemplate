@@ -29,7 +29,7 @@ namespace sw
         const bool bCannotStart = transport == nullptr || onRequest.isBound() == false || _bInitialized.load( std::memory_order_acquire ) == true;
         if ( bCannotStart )
             return false;
-        if ( settings._requestTimeoutMs <= 0 )
+        if ( settings._requestTimeoutMs <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "HTTPServer.RequestTimeoutMissing", "HTTP server needs _requestTimeoutMs above 0 (the request deadline is a policy value from config)" );
             return false;
@@ -122,10 +122,10 @@ namespace sw
         return _transport.get() != nullptr ? _transport->getListenPort() : 0;
     }
 
-    void HTTPServer::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void HTTPServer::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
-        if ( bAccepted == false )
+        if ( origin != StreamOpenOrigin::Accepted )
             return;
         ScopedLock<mutex> lock{ _mutex };
         unique_ptr<Peer>  peer = make_unique<Peer>();
@@ -136,7 +136,7 @@ namespace sw
             return;
         }
         peer->_parser.reset( HTTPMessageKind::Request, _settings->_maxRequestBodyBytes, _settings->_maxRequestHeadBytes );
-        peer->_deadline           = _pClock->now() + Duration::fromMilliseconds( _settings->_requestTimeoutMs );
+        peer->_deadline           = _pClock->now() + _settings->_requestTimeoutMs;
         _mapPeer[handle.packed()] = std::move( peer );
     }
 

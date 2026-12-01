@@ -50,7 +50,7 @@ namespace sw::editor
         , _previewPath{}
         , _pendingEdit{}
         , _previewFramesLeft{ 0 }
-        , _selectedNode{ -1 }
+        , _selectedNode{}
         , _pendingPlacedNode{ -1 }
         , _placingNode{ -1 }
         , _bCompileDirty{ SW_TRUE }
@@ -65,32 +65,37 @@ namespace sw::editor
         (void)_packKinds.loadAll( editor::getSubsystem<AssetPaths>().getRootFolderPath() ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
     }
 
-    bool MaterialGraphViewModel::load( string_view path )
+    ToolAssetLoadResult MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
     {
-        _selectedNode      = -1;
+        string text;
+        if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || outStaged._graph.loadFromDetachedText( text, path ) == false )
+            return ToolAssetLoadResult::Malformed; // 읽기가 오류를 남긴다
+        outStaged._basePath = DataInheritance::findBasePath( text );
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void MaterialGraphViewModel::applyDocument( string_view /*path*/, MaterialGraphDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _graph    = std::move( staged._graph );
+        _basePath = std::move( staged._basePath );
+        resetCanvasState();
+        _pendingEdit = MaterialGraphEdit{};
+        _previewPath.clear();
+        _bCompileDirty = SW_TRUE;
+        _bPreviewDirty = SW_TRUE;
+        rebuildPins();
+    }
+
+    void MaterialGraphViewModel::resetCanvasState()
+    {
+        _selectedNode.clear();
         _pendingPlacedNode = -1;
         _placingNode       = -1;
-        _pendingEdit       = MaterialGraphEdit{};
-        _bCompileDirty     = SW_TRUE;
-        _bPreviewDirty     = SW_TRUE;
-        _previewPath.clear();
-        string text;
-        if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false || _graph.loadFromDetachedText( text, path ) == false )
-        {
-            _graph = MaterialGraphDef{};
-            rebuildPins();
-            return false;
-        }
-        _basePath = DataInheritance::findBasePath( text );
-        rebuildPins();
-        return true;
     }
 
     void MaterialGraphViewModel::restore( string_view xmlText )
     {
-        _selectedNode      = -1;
-        _pendingPlacedNode = -1;
-        _placingNode       = -1;
+        resetCanvasState();
         if ( _graph.loadFromDetachedText( xmlText, "<undo>" ) == false )
         {
             SW_LOG_ERROR_ID( "MaterialGraphPanel.UndoUnreadable", "Material graph undo snapshot could not be read - showing an empty graph" );
@@ -125,7 +130,7 @@ namespace sw::editor
             return;
         const utf8* const pLabel = _pendingEdit._pLabel;
         _pendingEdit             = MaterialGraphEdit{};
-        recordDocumentEdit( pLabel );
+        getEditRecorder().notifyEdited( pLabel );
     }
 
     void MaterialGraphViewModel::recordEdit( const utf8* pLabel, bool bChangesShader )
@@ -248,8 +253,8 @@ namespace sw::editor
         }
         _graph._listNode.push_back( std::move( node ) );
         const int32 nodeIndex = static_cast<int32>( _graph._listNode.size() ) - 1;
-        _selectedNode         = nodeIndex;
-        _pendingPlacedNode    = nodeIndex;
+        _selectedNode.select( nodeIndex );
+        _pendingPlacedNode = nodeIndex;
         rebuildPins();
         recordEdit( "Add Material Graph Node", true );
         return true;
@@ -273,9 +278,7 @@ namespace sw::editor
             VectorUtil::removeIf( node._listLink, [&listRemoved]( const MaterialGraphLink& link )
             { return VectorUtil::contains( listRemoved, link._fromNode ); } );
         }
-        _selectedNode      = -1;
-        _pendingPlacedNode = -1;
-        _placingNode       = -1;
+        resetCanvasState();
         rebuildPins();
         recordEdit( "Delete Material Graph Node", true );
     }
@@ -301,7 +304,7 @@ namespace sw::editor
     void MaterialGraphViewModel::selectNodeByID( uint32 nodeID )
     {
         const bool bInRange = 1 <= nodeID && nodeID <= static_cast<uint32>( _graph._listNode.size() );
-        _selectedNode       = bInRange ? nodeID - 1 : -1;
+        _selectedNode.select( bInRange ? static_cast<int32>( nodeID ) - 1 : ListSelection::kNone );
     }
 
     string MaterialGraphViewModel::readValue( uint32 nodeIndex, string_view name, string_view defaultText ) const
@@ -387,10 +390,10 @@ namespace sw::editor
         _preview.syncPreviewSubject( pScene, _previewPath );
     }
 
-    void MaterialGraphViewModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& MaterialGraphViewModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
+        return *_pEditRecorder;
     }
 
     void MaterialGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )

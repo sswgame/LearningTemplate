@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Input/GamepadButton.h"
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/ActionBinding.h"
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -119,7 +120,7 @@ namespace sw
         ActionTrigger _trigger{ ActionTrigger::Count };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _deadzone{ InputMapDefaults::kStickDeadzone };
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
         int32 _pad{ 0 };
     };
 
@@ -147,7 +148,7 @@ namespace sw
         string _positive{};
         PROPERTY()
         ActionTrigger _trigger{ ActionTrigger::Count };
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
         int32 _pad{ 0 };
     };
 
@@ -203,7 +204,7 @@ namespace sw
 
         PROPERTY()
         GamepadStick _stick{ GamepadStick::Left };
-        PROPERTY( Min = 0 )
+        PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
         int32 _pad{ 0 };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _deadzone{ InputMapDefaults::kStickDeadzone };

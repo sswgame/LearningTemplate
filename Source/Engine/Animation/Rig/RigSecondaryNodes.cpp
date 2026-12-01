@@ -100,7 +100,7 @@ namespace sw
             {
 
                 bool bOk                    = reader.readProperties( _params ); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
-                bOk                         = reader.readNameList( "bones", XMLRequirement::Required, _listBoneName ) && bOk;
+                bOk                         = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bOk;
                 _settings._stiffness        = _params._stiffness;
                 _settings._damping          = _params._damping;
                 _settings._axisPull         = _params._axisPull;
@@ -111,11 +111,11 @@ namespace sw
                 _settings._teleportDistance = _params._teleportDistance;
                 // "gravity" 는 적었는지가 뜻이다 — 적으면 월드 중력 대신 그 값(덮어쓰기), 없으면 월드 중력 × gravity_scale.
                 _settings._gravityOverride     = float3{ MathUtil::kMaxFloat, 0.0f, 0.0f }; // 표식이다. "gravity" 를 읽었는지 구분한다.
-                bOk                            = reader.readAttribute( "gravity", XMLRequirement::Optional, _settings._gravityOverride ) && bOk;
+                bOk                            = reader.readAttribute( "gravity", Requirement::Optional, _settings._gravityOverride ) && bOk;
                 _settings._bUseGravityOverride = ( _settings._gravityOverride._x != MathUtil::kMaxFloat ) ? SW_TRUE : SW_FALSE;
                 if ( _settings._bUseGravityOverride == SW_FALSE )
                     _settings._gravityOverride = float3{};
-                const RigXMLList colliders = reader.readArray( "colliders", XMLRequirement::Optional );
+                const RigXMLList colliders = reader.readArray( "colliders", Requirement::Optional );
                 for ( size_t index = 0; bOk && colliders.isValid() && index < colliders.size(); ++index )
                 {
                     RigXMLReader            colliderReader( colliders.at( index ), reader.getIssues() );
@@ -137,7 +137,7 @@ namespace sw
                     _listNamedCollider.push_back( namedCollider );
                 }
                 // 입자마다의 물성(VRM 관절마다 값) — 적지 않은 키는 사슬 값이다. 길이는 본 수 − 1 이어야 한다(입자 하나에 하나).
-                const RigXMLList joints = reader.readArray( "joints", XMLRequirement::Optional );
+                const RigXMLList joints = reader.readArray( "joints", Requirement::Optional );
                 _settings._listParticle.clear();
                 for ( size_t index = 0; bOk && joints.isValid() && index < joints.size(); ++index )
                 {
@@ -312,7 +312,7 @@ namespace sw
 
                 bool bOk               = reader.readProperties( _params ); // 1..180 도는 PROPERTY 가 본다
                 _radius                = _params._radius.radians();
-                const RigXMLList poses = reader.readArray( "poses", XMLRequirement::Required );
+                const RigXMLList poses = reader.readArray( "poses", Requirement::Required );
                 for ( size_t index = 0; bOk && poses.isValid() && index < poses.size(); ++index )
                 {
                     RigXMLReader        poseReader( poses.at( index ), reader.getIssues() );
@@ -321,7 +321,7 @@ namespace sw
                     DriverPose pose{};
                     pose._name              = poseParams._name;
                     pose._rotation          = quaternion::makeFromYawPitchRoll( poseParams._rotation.radians() );
-                    const RigXMLList morphs = poseReader.readArray( "morphs", XMLRequirement::Optional );
+                    const RigXMLList morphs = poseReader.readArray( "morphs", Requirement::Optional );
                     for ( size_t morphIndex = 0; bOk && morphs.isValid() && morphIndex < morphs.size(); ++morphIndex )
                     {
                         RigXMLReader         morphReader( morphs.at( morphIndex ), reader.getIssues() );
@@ -333,7 +333,7 @@ namespace sw
                         morph._weight = morphProperties._weight;
                         pose._listMorph.push_back( morph );
                     }
-                    const RigXMLList bones = poseReader.readArray( "bones", XMLRequirement::Optional );
+                    const RigXMLList bones = poseReader.readArray( "bones", Requirement::Optional );
                     for ( size_t boneIndex = 0; bOk && bones.isValid() && boneIndex < bones.size(); ++boneIndex )
                     {
                         RigXMLReader            boneReader( bones.at( boneIndex ), reader.getIssues() );

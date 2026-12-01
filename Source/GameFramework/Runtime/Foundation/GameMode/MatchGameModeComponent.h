@@ -38,6 +38,8 @@ namespace sw
 
         /** @brief 판이 끝났으면(`endMatch`) true 입니다. 다시 연 판(`openGame`)은 false 입니다. */
         bool isMatchEnded() const { return _matchResult != MatchResult::Ongoing; }
+        /** @brief 판이 열렸고 아직 끝나지 않았으면 true 입니다. 키트 Phase 에는 끝 단계가 없어 명령 입구는 이것으로 끝난 판을 거절한다. */
+        bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }
         /** @brief 판의 결과입니다. 도는 판이면 `Ongoing` 입니다. 키트는 결과를 따로 들지 않고 이것을 읽는다(HUD · 감시 값). */
         MatchResult getMatchResult() const { return _matchResult; }
         /** @brief @p result 의 미니게임 결과 이름(`kWinResult` 등)입니다. 보상 표가 이 이름으로 찾는다. `Ongoing` 은 빈 이름입니다. */

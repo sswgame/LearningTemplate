@@ -11,6 +11,7 @@
 
 #include "GameFramework/Runtime/Character/Navigation/GridReachability.h"
 #include "GameFramework/Runtime/Foundation/GameData/DepletingValue.h"
+#include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
 {
@@ -60,7 +61,7 @@ namespace sw
         , _land{}
         , _turn{ 0 }
         , _activeUnit{ constant::invalid_index::kInt32 }
-        , _phaseTeam{ SRPGTeam::Player }
+        , _phaseTeam{ kSRPGPlayerTeam }
     {
     }
 
@@ -78,7 +79,7 @@ namespace sw
         _eventBuffer.clear();
         _turn       = 0;
         _activeUnit = constant::invalid_index::kInt32;
-        _phaseTeam  = SRPGTeam::Player;
+        _phaseTeam  = kSRPGPlayerTeam;
     }
 
     bool SRPGBattlefield::setTerrain( const int2& cell, const hashed_string& terrainID )
@@ -103,10 +104,12 @@ namespace sw
         return count;
     }
 
-    expected<int32> SRPGBattlefield::addUnit( const hashed_string& unitID, const hashed_string& pilotID, SRPGTeam team, const int2& cell, int32 pilotLevel )
+    expected<int32> SRPGBattlefield::addUnit( const hashed_string& unitID, const hashed_string& pilotID, int32 team, const int2& cell, int32 pilotLevel )
     {
         if ( _pCatalog == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the battlefield has no catalog" } );
+        if ( team < 0 || team >= kSRPGTeamCount )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the team is outside 0..2" } );
         SRPGUnit unit;
         unit._pDef   = _pCatalog->findUnit( unitID );
         unit._pPilot = _pCatalog->findPilot( pilotID );
@@ -173,9 +176,9 @@ namespace sw
         _turn = 1;
         for ( int32 team = 0; team < kSRPGTeamCount; ++team )
         {
-            if ( countAlive( static_cast<SRPGTeam>( team ) ) > 0 )
+            if ( countAlive( team ) > 0 )
             {
-                startPhase( static_cast<SRPGTeam>( team ) );
+                startPhase( team );
                 return;
             }
         }
@@ -226,7 +229,7 @@ namespace sw
         advancePhase();
     }
 
-    void SRPGBattlefield::startPhase( SRPGTeam team )
+    void SRPGBattlefield::startPhase( int32 team )
     {
         _phaseTeam = team;
         for ( SRPGUnit& unit : _listUnit )
@@ -242,15 +245,15 @@ namespace sw
         // 승부가 났으면 넘기지 않는다 — 빈 팀 페이즈를 건너뛰다 한 바퀴 돌아 턴이 오른 뒤에 승리를 판정했다(kitdemo_tactics).
         if ( isBattleDecided() )
             return;
-        int32 team = static_cast<int32>( _phaseTeam );
+        int32 team = _phaseTeam;
         for ( int32 step = 0; step < kSRPGTeamCount; ++step )
         {
             team = ( team + 1 ) % kSRPGTeamCount;
             if ( team == 0 )
                 ++_turn;
-            if ( countAlive( static_cast<SRPGTeam>( team ) ) > 0 )
+            if ( countAlive( team ) > 0 )
             {
-                startPhase( static_cast<SRPGTeam>( team ) );
+                startPhase( team );
                 return;
             }
         }
@@ -261,7 +264,7 @@ namespace sw
         int32 aliveTeamCount = 0;
         for ( int32 teamIndex = 0; teamIndex < kSRPGTeamCount; ++teamIndex )
         {
-            if ( countAlive( static_cast<SRPGTeam>( teamIndex ) ) > 0 )
+            if ( countAlive( teamIndex ) > 0 )
                 ++aliveTeamCount;
         }
         return aliveTeamCount <= 1;
@@ -342,7 +345,7 @@ namespace sw
     {
         for ( const SRPGUnit& other : _listUnit )
         {
-            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostile( other._team, unit._team ) && computeDistance( other._cell, cell ) == 1;
+            const bool bHostileAdjacent = other._bAlive == SW_TRUE && isHostileTeam( other._team, unit._team ) && computeDistance( other._cell, cell ) == 1;
             if ( bHostileAdjacent )
                 return true;
         }
@@ -367,7 +370,7 @@ namespace sw
             [&]( const int2& fromCell, const int2& toCell )
         {
             const optional<int32> occupant = findUnitAt( toCell );
-            if ( occupant.has_value() && isHostile( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
+            if ( occupant.has_value() && isHostileTeam( _listUnit[static_cast<size_t>( *occupant )]._team, unit._team ) )
                 return -1; // 적이 선 셀은 막는다
             const bool bZocStop = bZoc && fromCell != start && isInEnemyZone( unit, fromCell );
             if ( bZocStop )
@@ -606,7 +609,7 @@ namespace sw
             io.flag( unit._bActed );
             io.flag( unit._bCommander );
             io.flag( unit._bSupportUsed );
-            io.check( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && -1 <= unit._rosterIndex && isInside( unit._cell ) && static_cast<uint8>( unit._team ) < static_cast<uint8>( kSRPGTeamCount ) );
+            io.check( 0 <= unit._hp && 0 <= unit._en && 0 <= unit._morale && 0 <= unit._dodge && -1 <= unit._rosterIndex && isInside( unit._cell ) && 0 <= unit._team && unit._team < kSRPGTeamCount );
         } );
         io.value( _turnOrder );
         io.value( _random );
@@ -682,7 +685,7 @@ namespace sw
         return unit._pDef->_arrAptitude[static_cast<size_t>( domain )];
     }
 
-    int32 SRPGBattlefield::countAlive( SRPGTeam team ) const
+    int32 SRPGBattlefield::countAlive( int32 team ) const
     {
         int32 count = 0;
         for ( const SRPGUnit& unit : _listUnit )
@@ -707,7 +710,7 @@ namespace sw
         int32 nearest = constant::invalid_index::kInt32;
         for ( const SRPGUnit& other : getUnits() )
         {
-            if ( other._bAlive == SW_FALSE || isHostile( unit._team, other._team ) == false )
+            if ( other._bAlive == SW_FALSE || isHostileTeam( unit._team, other._team ) == false )
                 continue;
             const int32 distance = computeDistance( other._cell, cell );
             if ( nearest < 0 || distance < nearest )

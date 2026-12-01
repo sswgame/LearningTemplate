@@ -3,6 +3,7 @@
 #include "GameFramework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 
 #include "Core/Foundation/expected.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -73,8 +74,8 @@ namespace sw
             }
             else if ( child.isNamed( "Prefab" ) )
             {
-                const auto path = child.readRequiredAttribute<string>( "path", context );
-                if ( path.has_value() )
+                optional<string> path;
+                if ( child.readAttribute( "path", Requirement::Required, path, context ) )
                     monsterDef._prefabPath = *path;
                 else
                     bValid = false;
@@ -86,10 +87,8 @@ namespace sw
                 {
                     const utf8* const pRewardID = attr.getName();
                     int32             amount    = 0;
-                    const bool        bAmount   = StringUtil::parseInt( attr.getValue() != nullptr ? attr.getValue() : "", amount ) && amount >= 0;
-                    if ( bAmount == false )
+                    if ( child.readAttributeInRange( pRewardID, Requirement::Required, 0, MathUtil::kMaxInt32, amount, context ) == false )
                     {
-                        context.addError( "MonsterCatalog.DropNeedsIntegerMore", "<Drop %#=\"%#\"> needs an integer of 0 or more", pRewardID, attr.getValue() );
                         bValid = false;
                         continue;
                     }

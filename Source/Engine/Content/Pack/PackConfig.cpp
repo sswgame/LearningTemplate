@@ -69,6 +69,11 @@ namespace sw
 
 namespace sw
 {
+    ScanDepth PackExcludeRule::getDepth() const
+    {
+        return _bRecursive ? ScanDepth::Recursive : ScanDepth::TopOnly;
+    }
+
     expected<PackEntryStorage> PackEntryStorageRule::select( string_view relativePath, const vector<string>& listStoredExtension )
     {
         for ( const string& extension : listStoredExtension )

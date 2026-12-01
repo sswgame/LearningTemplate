@@ -281,7 +281,7 @@ namespace sw::editor
         _pOccluders.reset(); // 작업이 빌리던 가림 씬 — 작업을 비운 뒤에 놓는다
         _run.end();
         if ( _bakedCount > 0 )
-            editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneDirty(); // 볼륨의 경로가 바뀌었다 — 저장해야 남는다
+            editor::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved(); // 볼륨의 경로가 바뀌었다 — 저장해야 남는다
         EditorNotificationSubsystem& notification = editor::getSubsystem<EditorNotificationSubsystem>();
         const uint32                 volumeCount  = getVolumeCount();
         utf8                         arrMessage[constant::buffer::kMax512];

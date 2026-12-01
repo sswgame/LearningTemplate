@@ -90,7 +90,7 @@ SW_TEST_CASE( ImportedAssetStoreTest, KeyWithoutSettingsIsTheCommittedContentNam
 
     // 커밋한 원본 하나의 바이트가 제 파일 이름을 다시 낸다
     vector<uint8> committed;
-    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "game/playground/textures_raw/_shared/vrm_character_textures/14e2857fcdbad500.png" }, committed ) );
+    SW_REQUIRE_TRUE( AssetIO::readBinaryAsset( AssetID{ "game/playground/textures_raw/_shared/vrm_character_textures/14e2857fcdbad500.png" }, ByteRange::whole(), committed ) );
     SW_EXPECT_EQUAL( string( "14e2857fcdbad500" ), ImportedAssetStore::makeKey( committed.data(), committed.size(), string_view{} ) );
 }
 
@@ -317,10 +317,11 @@ SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
 SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceUsesRuleInItsFolder )
 {
     TextureImportConfig config;
-    SW_REQUIRE_TRUE( config.loadFromJSONString( R"({
+    SW_REQUIRE_TRUE( config.load( R"({
         "rules": [ { "name": "Normal_Maps", "format": "BC5", "sRGB": false, "filter": { "includePatterns": ["*_normal.*"] } },
                    { "name": "Vrm_Character", "format": "BC3", "filter": { "includePatterns": ["**/textures_raw/avatar/**"] } } ]
-    })" ) );
+    })",
+                                  SerializeFormat::JSON ) );
     const string normalPath = TextureImportConfig::makeSharedSourcePath( test::makeScratchPath( "game/x" ), "Normal_Maps", "aaaa", ".png" ).str();
     const string colorPath  = TextureImportConfig::makeSharedSourcePath( test::makeScratchPath( "game/x" ), "Vrm_Character", "aaaa", ".png" ).str();
     SW_EXPECT_TRUE( StringUtil::endsWith( normalPath, "game/x/textures_raw/_shared/normal_maps/aaaa.png" ) );

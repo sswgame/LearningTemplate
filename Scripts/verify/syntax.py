@@ -69,7 +69,7 @@ from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INC
 from common.exit_code import ExitCode
 from common.git import find_merge_base, list_changed_files, run_git_or_raise
 from common.host_platform import is_windows_host
-from common.paths import get_project_root
+from common.paths import get_project_root, is_test_path
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE
 from common.run_process import run_process
 from common.verify_config import MemoryAdmission
@@ -156,7 +156,7 @@ def find_material_graph_rebake(list_path: list[str]) -> list[str]:
     if any(path.endswith(MATERIAL_GRAPH_OUTPUT_SUFFIX) or (path.startswith("Content/") and MATERIAL_GRAPH_OUTPUT_FOLDER in path) for path in list_path):
         return []
     return [path for path in list_path
-            if (path.startswith(MATERIAL_GRAPH_INPUT_FOLDER) and "/Tests/" not in path) or path.endswith(MATERIAL_GRAPH_INPUT_SUFFIXES)]
+            if (path.startswith(MATERIAL_GRAPH_INPUT_FOLDER) and not is_test_path(path)) or path.endswith(MATERIAL_GRAPH_INPUT_SUFFIXES)]
 
 
 @dataclass(frozen=True)

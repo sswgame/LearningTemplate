@@ -56,7 +56,7 @@ namespace sw::editor
 
     protected:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override;
         void                applyDocumentText( string_view text ) override;
 

@@ -6,6 +6,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Editor/Common/EditorExports.h"
+
 struct ImGuiViewport;
 
 namespace sw
@@ -21,7 +23,7 @@ namespace sw
 namespace sw::editor
 {
     /** @brief ImGui 창 · 입력 백엔드입니다(Win32 / X11 / Wayland). */
-    class IImGuiPlatformBackend
+    class SW_EDITOR_API IImGuiPlatformBackend
     {
     public:
         // ------------------------------------------------------------------------------

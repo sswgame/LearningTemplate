@@ -82,10 +82,9 @@ namespace sw::editor
         , _activePrefabPath{}
         , _spawnedPrefabPath{}
         , _spawnedAssetPath{}
-        , _status{}
         , _body{}
         , _impulse{ kDefaultImpulse }
-        , _selectedBody{ -1 }
+        , _selectedBody{}
         , _bDrawSkeleton{ true }
         , _bDrawBodies{ true }
         , _bDrawJoints{ true }
@@ -117,7 +116,6 @@ namespace sw::editor
             _status = "The physics asset could not be saved - see the log";
             return false;
         }
-        _pDocument->markSaved();
         requestRespawn(); // 저장 뒤 공유 캐시가 다시 읽은 에셋으로 몸을 다시 놓는다
         _status = "Saved";
         return true;
@@ -136,7 +134,7 @@ namespace sw::editor
     vector<hashed_string> RagdollPreviewViewModel::collectHiddenProperties() const
     {
         vector<hashed_string> listHidden;
-        if ( _selectedBody >= 0 && _pDocument->isInheritedItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody ) ) )
+        if ( _selectedBody.isSet() && _pDocument->isInheritedItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ) ) )
             listHidden.push_back( hashed_string( RagdollPreviewViewModelInternal::kBodyKey ) );
         return listHidden;
     }
@@ -144,7 +142,7 @@ namespace sw::editor
     void* RagdollPreviewViewModel::editSelectedBody()
     {
         PhysicsAsset* pAsset = static_cast<PhysicsAsset*>( _pDocument->getInstance() );
-        return pAsset != nullptr && _selectedBody >= 0 && static_cast<size_t>( _selectedBody ) < pAsset->_listBody.size() ? &pAsset->_listBody[static_cast<size_t>( _selectedBody )] : nullptr;
+        return pAsset != nullptr && _selectedBody.isIn( pAsset->_listBody.size() ) ? &pAsset->_listBody[static_cast<size_t>( _selectedBody.get() )] : nullptr;
     }
 
     const TypeInfo* RagdollPreviewViewModel::getBodyType()
@@ -157,16 +155,16 @@ namespace sw::editor
         const void* pBody = editSelectedBody();
         if ( pBody == nullptr )
             return;
-        (void)_pDocument->commitItemProperty( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
+        (void)_pDocument->commitItemProperty( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ), pBody, *getBodyType(), property ); // 같은 글이면 바뀐 것이 없다
         refreshBodyRows();
     }
 
     void RagdollPreviewViewModel::duplicateSelectedBody()
     {
         if ( editSelectedBody() == nullptr ||
-             _pDocument->duplicateItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody ), RagdollPreviewViewModelInternal::kBodyKey ) == false )
+             _pDocument->duplicateItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ), RagdollPreviewViewModelInternal::kBodyKey ) == false )
             return;
-        ++_selectedBody;
+        _selectedBody.select( _selectedBody.get() + 1 );
         refreshBodyRows();
     }
 
@@ -174,9 +172,9 @@ namespace sw::editor
     {
         if ( editSelectedBody() == nullptr || _listBodyRow.size() < 2 )
             return;
-        if ( _pDocument->removeItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody ) ) == false )
+        if ( _pDocument->removeItem( RagdollPreviewViewModelInternal::kBodyList, static_cast<uint32>( _selectedBody.get() ) ) == false )
             return;
-        _selectedBody = kNoBody;
+        _selectedBody.clear();
         refreshBodyRows();
     }
 
@@ -237,32 +235,37 @@ namespace sw::editor
             commitBodyProperty( *pProp );
     }
 
-    ToolAssetLoadResult RagdollPreviewViewModel::loadAsset( string_view assetPath )
+    ToolAssetLoadResult RagdollPreviewViewModel::readDocument( string_view path, RagdollPreviewDocument& outStaged, string& outStatus ) const
     {
-        _listBodyRow.clear();
-        _selectedBody = -1;
-        // 미리 보기 표는 래그돌과 같은 공유 캐시의 한 벌을 읽는다(사본을 읽지 않는다).
-        const shared_ptr<const PhysicsAsset> pAsset = SharedAssetCache<PhysicsAsset>::acquire( assetPath ).snapshot();
-        if ( pAsset == nullptr )
+        outStaged._pAsset = SharedAssetCache<PhysicsAsset>::acquire( path ).snapshot();
+        if ( outStaged._pAsset == nullptr )
         {
-            _status = "The physics asset could not be read - see the log";
+            outStatus = "The physics asset could not be read - see the log";
             return ToolAssetLoadResult::Malformed;
         }
-        RagdollPreviewViewModelInternal::fillRows( *pAsset, _listBodyRow );
-        // 편집 사본 — 읽지 못하면 공유 캐시가 이미 거절했다.
-        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( assetPath ) ? optional<DiskPath>{ FileUtil::toDiskPath( assetPath ) }
-                                                                                        : editor::getSubsystem<AssetPaths>().toDiskPath( assetPath );
-        _loadedDiskPath                   = diskPath.has_value() ? *diskPath : DiskPath{};
-        _pDocument->clear();
-        string text;
-        if ( diskPath.has_value() && FileUtil::readTextFile( *diskPath, text ).has_value() )
+        const optional<DiskPath> diskPath = AbsolutePath::isStrictAbsolute( path ) ? optional<DiskPath>{ FileUtil::toDiskPath( path ) }
+                                                                                   : editor::getSubsystem<AssetPaths>().toDiskPath( path );
+        outStaged._diskPath               = diskPath.has_value() ? *diskPath : DiskPath{};
+        outStaged._bTextRead              = diskPath.has_value() && FileUtil::readTextFile( *diskPath, outStaged._text ).has_value() ? SW_TRUE : SW_FALSE;
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void RagdollPreviewViewModel::applyDocument( string_view path, RagdollPreviewDocument&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        RagdollPreviewViewModelInternal::fillRows( *staged._pAsset, _listBodyRow );
+        _selectedBody.clear();
+        _loadedDiskPath = std::move( staged._diskPath );
+        // 편집 사본은 원문을 못 읽거나 열지 못하면 비운다. 앞 에셋의 사본이 새 경로에 저장되지 않게 한다.
+        if ( staged._bTextRead == SW_FALSE )
         {
-            const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), text, assetPath );
-            if ( opened.has_value() == false )
-                SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", assetPath, opened.error().message(), opened.error().detail() );
+            _pDocument->clear();
+        }
+        else if ( const expected<void> opened = _pDocument->load( *PhysicsAsset::StaticType(), staged._text, path ); opened.has_value() == false )
+        {
+            _pDocument->clear();
+            SW_LOG_WARNING_ID( "RagdollPreview.EditCopyNotRead", "Ragdoll Preview cannot edit '%#': %# (%#)", path, opened.error().message(), opened.error().detail() );
         }
         _status = "Loaded";
-        return ToolAssetLoadResult::Loaded;
     }
 
     void RagdollPreviewViewModel::populateScene( Scene& scene )
@@ -300,7 +303,7 @@ namespace sw::editor
 
     void RagdollPreviewViewModel::applyImpulse( RagdollComponent& ragdoll ) const
     {
-        const uint32 impulseBody = _selectedBody >= 0 ? static_cast<uint32>( _selectedBody ) : 0u;
+        const uint32 impulseBody = _selectedBody.isSet() ? static_cast<uint32>( _selectedBody.get() ) : 0u;
         ragdoll.startRagdoll( RagdollPreviewViewModelInternal::kImpulseDirection * _impulse, impulseBody );
     }
 
@@ -453,7 +456,7 @@ namespace sw::editor
             quaternion rotation{};
             if ( _bDrawJoints == false || pPhysicsScene->getBodyTransform( ragdoll._listBody[bodyIndex], position, rotation ) == false )
                 continue;
-            const float4& color = _selectedBody == static_cast<int32>( bodyIndex ) ? colors._selectedJoint : colors._joint;
+            const float4& color = _selectedBody.isSelected( static_cast<int32>( bodyIndex ) ) ? colors._selectedJoint : colors._joint;
             renderer.drawLine( position - float3{ kJointMarkRadius, 0.0f, 0.0f }, position + float3{ kJointMarkRadius, 0.0f, 0.0f }, color );
             renderer.drawLine( position - float3{ 0.0f, kJointMarkRadius, 0.0f }, position + float3{ 0.0f, kJointMarkRadius, 0.0f }, color );
             renderer.drawLine( position - float3{ 0.0f, 0.0f, kJointMarkRadius }, position + float3{ 0.0f, 0.0f, kJointMarkRadius }, color );

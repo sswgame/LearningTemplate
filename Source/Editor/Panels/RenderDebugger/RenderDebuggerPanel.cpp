@@ -8,10 +8,10 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
@@ -30,31 +30,28 @@ namespace sw::editor
     {
         struct RenderDebuggerPanelInternal
         {
-            static constexpr float32 kEventListColumns  = 46.0f; ///< 기록 목록 폭(글자 칸 수) — 패스 이름 · 번호 · 인덱스 수
-            static constexpr float32 kBufferListColumns = 36.0f; ///< 버퍼 목록 폭(글자 칸 수)
-            static constexpr float32 kTileCellMax       = 12.0f; ///< 가림 타일 칸 한 변의 위 한계(px)
-            static constexpr int32   kTableFlags        = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit;
-            static constexpr float64 kBytesPerMegabyte  = static_cast<float64>( constant::memory::kBytesPerMegabyte );
-            static constexpr int32   kDepthDecimals     = 4;  ///< 깊이 값의 소수 자리(가림 타일 요약)
-            static constexpr int32   kStepForward       = 1;  ///< 다음 단추 — 기록 한 칸 앞
-            static constexpr int32   kStepBackward      = -1; ///< 이전 단추 — 기록 한 칸 뒤
+            static constexpr EditorPanelSize kInitialSize       = EditorPanelSize::ofText( 120.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32         kEventListColumns  = 46.0f;                                    ///< 기록 목록 폭(글자 칸 수) — 패스 이름 · 번호 · 인덱스 수
+            static constexpr float32         kBufferListColumns = 36.0f;                                    ///< 버퍼 목록 폭(글자 칸 수)
+            static constexpr float32         kTileCellMax       = 12.0f;                                    ///< 가림 타일 칸 한 변의 위 한계(px)
+            static constexpr int32           kTableFlags        = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit;
+            static constexpr float64         kBytesPerMegabyte  = static_cast<float64>( constant::memory::kBytesPerMegabyte );
+            static constexpr int32           kDepthDecimals     = 4;  ///< 깊이 값의 소수 자리(가림 타일 요약)
+            static constexpr int32           kStepForward       = 1;  ///< 다음 단추 — 기록 한 칸 앞
+            static constexpr int32           kStepBackward      = -1; ///< 이전 단추 — 기록 한 칸 뒤
         };
     } // namespace
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     RenderDebuggerPanel::RenderDebuggerPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, RenderDebuggerPanelInternal::kInitialSize )
         , _viewModel{}
         , _pState{ nullptr }
         , _nodeGraph{}
         , _placedLayoutSerial{ 0 }
         , _drawnGraphNodeCount{ 0 }
-        , _selectedEvent{ 0 }
+        , _selectedEvent{}
     {
+        _selectedEvent.select( 0 ); // 기록이 오기 전에도 첫 기록이다
         _nodeGraph.setPinTypeColors( { SW_THEME_COLOR( "Graph", "FlowPin" ) } );
     }
 
@@ -162,9 +159,9 @@ namespace sw::editor
                 const bool                 bStop = state._stopEvent.has_value() && *state._stopEvent == index;
                 {
                     const EditorChromeScope disabledScope = EditorChrome::beginDisabled( event._bSkipped != SW_FALSE );
-                    if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent == index } ) )
+                    if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent.isSelected( static_cast<int32>( index ) ) } ) )
                     {
-                        _selectedEvent = index;
+                        _selectedEvent.select( static_cast<int32>( index ) );
                         _viewModel.selectEvent( index );
                     }
                     EditorSelfTestMarks::recordFormat( "renderDebugger.event.%#", index );
@@ -177,7 +174,7 @@ namespace sw::editor
 
         // 오른쪽: 고른 드로우(없으면 멈춤 지점)의 PSO · 바인딩.
         const EditorChildScope childScope  = EditorWidgets::beginChild( "##eventDetail", ImVec2{ 0.0f, 0.0f }, ImGuiChildFlags_Borders );
-        const uint32           detailIndex = state._stopEvent.value_or( _selectedEvent );
+        const uint32           detailIndex = state._stopEvent.value_or( static_cast<uint32>( _selectedEvent.get() ) );
         if ( detailIndex < state._listEvent.size() )
             drawEventDetail( state._listEvent[detailIndex] );
     }

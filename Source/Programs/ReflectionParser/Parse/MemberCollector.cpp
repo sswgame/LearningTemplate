@@ -149,6 +149,13 @@ namespace sw
             result->_kind = LayoutValueKind::Bitset;
             return result;
         }
+        // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 칸 이름의 단위로 적혀 생성기가 나노초로 바꾼다.
+        if ( result->_typeName == "Duration" )
+        {
+            result->_kind      = LayoutValueKind::Integer;
+            result->_bDuration = SW_TRUE;
+            return result;
+        }
         // 성분 규칙은 `ReflectBuiltins.xxx` 의 Layout 칸이 정본이다 — 핸들처럼 모양이 같아도 뜻이 다른 타입은 Layout 이 none 이라 섞이지 않는다.
         // `int2` 는 `packed` 줄이지만 메모리는 int32 둘이라(Layout i32) 압축 타입 판정보다 먼저 잡혀 정수 칸 둘로 실린다(언리얼 `FIntPoint` 복제와 같은 꼴).
         if ( const BuiltinTypeTraits* pTraits = session._typeNameMap.findTraits( result->_typeName ) )

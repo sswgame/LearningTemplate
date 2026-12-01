@@ -32,10 +32,10 @@ namespace sw
      * @class PackReader
      * @brief .pack(SWPK) 바이너리 아카이브 하나를 열고 64비트 경로 해시로 항목을 읽는 VFS 리더입니다.
      * @details 파일은 `AsyncFileHandle`(위치 지정 읽기)로 엽니다. 공유 파일 위치가 없어 여러 스레드의 `readFile` 이 잠금 없이 동시에 읽고,
-     *          잠금은 색인을 찾는 동안만 쥡니다(압축 해제 · CRC 는 잠금 밖). 같은 핸들로 `readFileAsync` 가 비동기 IO 에 구간 읽기를 겁니다.
+     *          잠금은 색인을 찾는 동안만 쥡니다(압축 해제 · CRC 는 잠금 밖). 같은 핸들로 `readAsync` 가 비동기 IO 에 구간 읽기를 겁니다.
      *          색인은 디스크 그대로다. FAT(경로 해시 오름차순 — 아니면 열지 않는다)을 정렬 배열로 들고 이진 탐색하며, 경로는 스트링 풀을 가리키고
      *          폴더 나열은 (폴더 해시, 항목 번호) 정렬 배열이다. 예전에는 항목마다 경로 사본을 지은 해시 맵 둘을 들었다(감사 A-12) — 항목당 48 B + 풀이다.
-     *          범위 읽기(`readRange`)는 걸친 블록만 읽어 푼다(밉 범위 읽기 R-6 의 자리).
+     *          구간 읽기(`readFile` 의 `ByteRange`)는 걸친 블록만 읽어 푼다(밉 범위 읽기 R-6 의 자리).
      */
     class SW_API PackReader
     {
@@ -95,36 +95,26 @@ namespace sw
         /**
          * @brief 팩 안의 파일 데이터를 읽어 블록마다 압축을 풀고 CRC32 를 검증해 반환합니다.
          * @param pathHash 64비트 경로 해시
+         * @param range 읽을 항목 원본 구간(전체는 `ByteRange::whole()`). 구간만 읽으면 걸친 블록만 디스크에서 읽어 풀고 CRC 를 맞춘다.
+         *              저장 방식(`Stored` · `Blocks`)은 모두 블록 단위라 압축 항목도 구간을 읽는다(걸친 블록을 풀고 자른다)
          * @param outBytes 압축을 푼 원본 데이터 버퍼
-         * @return 파일을 읽고 CRC32 무결성 검증에 성공하면 true 입니다.
+         * @return 파일(구간)을 읽고 CRC32 무결성 검증에 성공하면 true 입니다. 항목이 없거나 구간이 항목 밖이면(오류 로그) false 이고, 결과는 같은 구간을 통째 읽기에서 자른 것과 같다.
          */
-        [[nodiscard]] bool readFile( uint64 pathHash, vector<uint8>& outBytes ) const;
+        [[nodiscard]] bool readFile( uint64 pathHash, ByteRange range, vector<uint8>& outBytes ) const;
 
-        /** @brief 가상 상대 경로로 파일을 읽습니다. */
-        [[nodiscard]] bool readFile( string_view relativePath, vector<uint8>& outBytes ) const;
+        /** @brief 가상 상대 경로로 파일(구간)을 읽습니다. 경로 해시를 세어 위 입구로 넘긴다. */
+        [[nodiscard]] bool readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const;
 
         /** @brief 가상 상대 경로로 텍스트 파일(UTF-8)을 읽습니다. */
         [[nodiscard]] bool readTextFile( string_view relativePath, string& outText ) const;
 
         /**
-         * @brief 항목의 원본 [@p offset, @p offset + @p size) 만 읽습니다. 걸친 블록만 디스크에서 읽어 풀고 CRC 를 맞춥니다.
-         * @return 항목이 없거나, 범위가 항목 밖이거나(오류 로그), 읽기 · 풀기 · CRC 가 실패하면 false 입니다. 결과는 같은 범위를 통째 읽기에서 자른 것과 같다.
+         * @brief 항목 하나의 원본 @p range 를 @p io 로 비동기로 읽습니다(전체는 `ByteRange::whole()`, 텍스처 밉 범위는 `TextureMipLayout`). 걸친 블록만 읽고, 압축 해제 · CRC 는 IO 완료를 받은 쪽(엔진은 태스크 워커)에서 한 뒤 @p onComplete 를 부릅니다.
+         * @details 리더를 닫거나 지워도 걸린 읽기는 끝납니다(파일 핸들과 항목 정보를 요청이 들고 간다). 항목이 없거나 범위가 항목 밖이면(오류 로그) 아무것도 걸지 않고
+         *          유효하지 않은 핸들을 돌려줍니다. 그때 @p onComplete 는 불리지 않습니다.
+         * @return 건 읽기의 핸들(취소 · 기다리기). 걸지 않았으면 `isValid() == false` 입니다.
          */
-        [[nodiscard]] bool readRange( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const;
-
-        /**
-         * @brief 항목 하나를 @p io 로 비동기로 읽습니다. 압축 해제 · CRC 는 IO 완료를 받은 쪽(엔진은 태스크 워커)에서 하고 @p onComplete 를 부릅니다.
-         * @details 리더를 닫거나 지워도 걸린 읽기는 끝납니다(파일 핸들과 항목 정보를 요청이 들고 간다). 항목이 없으면 아무것도 걸지 않고
-         *          유효하지 않은 핸들을 돌려줍니다 — 그때 @p onComplete 는 불리지 않습니다.
-         * @return 건 읽기의 핸들(취소 · 기다리기). 항목이 없으면 `isValid() == false` 입니다.
-         */
-        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
-
-        /**
-         * @brief `readRange` 의 비동기 꼴입니다 — 텍스처 밉 범위(`TextureMipLayout`). 걸친 블록만 읽어 IO 완료를 받은 쪽에서 풀고 CRC 를 맞춘다(압축 항목도 된다).
-         * @details 항목이 없거나 범위가 항목 밖이면(오류 로그) 아무것도 걸지 않고 유효하지 않은 핸들입니다 — 그때 @p onComplete 는 불리지 않는다(`readFileAsync` 와 같은 약속).
-         */
-        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, uint64 pathHash, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete ) const;
 
         /** @brief 팩 헤더의 사본입니다(잠금 아래에서 복사한다 — 참조는 `close` 와 겹친다). */
         PackHeader getHeader() const;
@@ -164,7 +154,7 @@ namespace sw
             uint32                       _blockSize{ 0 };
             uint32                       _sliceOffset{ 0 }; ///< 푼 블록들 안에서 돌려줄 범위의 시작
             uint32                       _sliceSize{ 0 };   ///< 돌려줄 크기
-            PackCompressionKind          _compression{ PackCompressionKind::None };
+            CompressionCodecKind         _compression{ CompressionCodecKind::None };
             bool                         _bVerifyCRC{ false };
             vector<PackBlockEntryOnDisk> _listBlock;                  ///< 걸친 블록 줄
             vector<PackDigest>           _listBlockDigest;            ///< 걸친 블록의 요약 — 신뢰를 받아 연 팩만(아니면 비어 있다)
@@ -174,22 +164,15 @@ namespace sw
             uint32 getStoredSize() const { return _listBlock.empty() ? 0 : _listBlock.back()._compressedEnd - _storedBegin; }
         };
 
-        /** @brief `makeReadPlan` 의 크기로 주면 @p offset 부터 항목 끝까지입니다. */
-        static constexpr uint64 kToEntryEnd = ~uint64{ 0 };
-
         /** @brief @p pathHash 를 이진 탐색합니다. 없으면 nullopt 입니다. */
         optional<EntryIndex> findEntryIndex( uint64 pathHash ) const SW_REQUIRES_LOCK( _fileMutex );
         /** @brief 항목 @p entryIndex 의 경로(스트링 풀 안)입니다. 열 때 풀 안의 종결자를 확인했다. */
         string_view getEntryPath( EntryIndex entryIndex ) const SW_REQUIRES_LOCK( _fileMutex );
         /**
-         * @brief @p pathHash 항목의 원본 [@p offset, @p offset + @p size) 읽기 계획과 파일 핸들 사본을 잠금 안에서 찍습니다.
-         * @return 항목이 없거나 닫혔으면 `Missing`, 범위가 항목 밖이면 `Invalid` 입니다. 잠금 안이라 로그는 부른 쪽이 남긴다.
+         * @brief @p pathHash 항목의 원본 @p range 읽기 계획과 파일 핸들 사본을 잠금 안에서 찍습니다. 구간 판정은 `ByteRange::resolveSize` 하나다.
+         * @return 항목이 없거나 닫혔으면 `Missing`, 구간이 항목 밖이면 `Invalid` 입니다. 잠금 안이라 로그는 부른 쪽이 남긴다.
          */
-        ReadResult makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const;
-        /** @brief 계획대로 동기로 읽어 풉니다(`readFile` · `readRange` 의 본문). */
-        [[nodiscard]] bool readPlanned( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const;
-        /** @brief 계획대로 비동기 읽기를 겁니다(`readFileAsync` · `readRangeAsync` 의 본문). */
-        AsyncReadHandle readPlannedAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const;
+        ReadResult makeReadPlan( uint64 pathHash, ByteRange range, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const;
         /**
          * @brief 디스크에서 읽은 걸친 블록의 저장 바이트(@p storedBytes)를 블록마다 풀고 CRC 를 맞춘 뒤 계획의 범위를 @p outBytes 에 담습니다. 동기 · 비동기 읽기가 같은 길을 씁니다.
          * @param packPath 실패 로그에 적을 팩 경로

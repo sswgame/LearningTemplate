@@ -29,7 +29,7 @@ namespace sw
     class Skeleton;
     class ValidationContext;
     struct TypeInfo;
-    enum class XMLRequirement : uint8;
+    enum class Requirement : uint8;
 
     /** @brief 대상이 무엇을 따르는가입니다. */
     enum class RigTargetKind : uint8
@@ -209,13 +209,13 @@ namespace sw
          * @details 실패는 이 리더의 오류(`Rig.Rig`)로 옮기고 리더는 실패 상태가 된다. 없을 때 선택이면 @p inoutValue 그대로 true 다.
          */
         template <typename T>
-        [[nodiscard]] bool readAttribute( string_view key, XMLRequirement requirement, T& inoutValue );
+        [[nodiscard]] bool readAttribute( string_view key, Requirement requirement, T& inoutValue );
         /** @brief 칸 이름의 자식 요소 안에 `<item>` 으로 늘어놓은 이름 목록을 읽습니다. 비었거나 빈 이름(철자 `none` 포함)이 있으면 실패입니다. */
-        [[nodiscard]] bool readNameList( string_view key, XMLRequirement requirement, vector<hashed_string>& outListValue );
+        [[nodiscard]] bool readNameList( string_view key, Requirement requirement, vector<hashed_string>& outListValue );
         /** @brief 객체 목록을 꺼냅니다. 없으면 무효 목록입니다. 원소가 `<item>` 이 아니면 실패입니다. */
-        RigXMLList readArray( string_view key, XMLRequirement requirement );
+        RigXMLList readArray( string_view key, Requirement requirement );
         /** @brief 객체 하나(칸 이름의 자식 요소)를 꺼냅니다. 없으면 무효 노드입니다. */
-        XMLNode readObject( string_view key, XMLRequirement requirement );
+        XMLNode readObject( string_view key, Requirement requirement );
         /**
          * @brief 이 요소의 속성을 리플렉션 칸 구조체(@p pInstance, @p typeInfo) 하나로 읽습니다(`XMLFields::readProperties` — RigNodeParams.h). 칸의 키는 읽은 것으로 기록합니다.
          * @details 모르는 키는 `finish` 가 손으로 읽은 키와 함께 한 번에 낸다. 칸 오류(필수 · 값 · 범위)는 이 리더의 오류(`Rig.Rig`)로 남고 리더는 실패 상태가 된다.
@@ -237,7 +237,7 @@ namespace sw
 
     private:
         /** @brief 칸 이름을 읽은 것으로 기록하고 자식 요소를 돌려줍니다. 없으면 무효 노드이고 필수면 실패로 둡니다. */
-        XMLNode readChild( string_view key, XMLRequirement requirement );
+        XMLNode readChild( string_view key, Requirement requirement );
 
     private:
         XMLNode            _element; ///< 값으로 보관한다. 핸들이라 복사가 싸다.
@@ -247,13 +247,13 @@ namespace sw
     };
 
     // `readAttribute` 가 받는 형식이다(RigNode.cpp 가 인스턴스화한다).
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<int32>( string_view, XMLRequirement, int32& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<uint32>( string_view, XMLRequirement, uint32& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<float32>( string_view, XMLRequirement, float32& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<bool>( string_view, XMLRequirement, bool& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<float3>( string_view, XMLRequirement, float3& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<quaternion>( string_view, XMLRequirement, quaternion& );
-    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<hashed_string>( string_view, XMLRequirement, hashed_string& );
+    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<int32>( string_view, Requirement, int32& );
+    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<uint32>( string_view, Requirement, uint32& );
+    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<float32>( string_view, Requirement, float32& );
+    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<bool>( string_view, Requirement, bool& );
+    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<float3>( string_view, Requirement, float3& );
+    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<quaternion>( string_view, Requirement, quaternion& );
+    extern template SW_API_EXTERN_TEMPLATE bool RigXMLReader::readAttribute<hashed_string>( string_view, Requirement, hashed_string& );
 } // namespace sw
 
 namespace sw

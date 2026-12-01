@@ -5,6 +5,7 @@
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/GUI/Panel/Model/EditorGraphEditSession.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
@@ -38,40 +39,40 @@ namespace sw::editor
 
     void AnimationGraphEditModel::commitLayerEdit( const EditorGraphEditSession& session, const utf8* pLayerEditLabel )
     {
-        session.recordDocumentEdit( pLayerEditLabel );
+        session.getEditRecorder().notifyEdited( pLayerEditLabel );
     }
 
     void AnimationGraphEditModel::commitNodeAdded( const EditorGraphEditSession& session )
     {
-        session.recordDocumentEdit( "Add Animation Graph Node" );
+        session.getEditRecorder().notifyEdited( "Add Animation Graph Node" );
     }
 
     void AnimationGraphEditModel::addLink( AnimationGraphAsset& inoutGraph, const EditorGraphEditSession& session, const AnimationGraphLink& link )
     {
         inoutGraph._listLink.push_back( link );
-        session.recordDocumentEdit( "Link Animation Graph Nodes" );
+        session.getEditRecorder().notifyEdited( "Link Animation Graph Nodes" );
     }
 
     void AnimationGraphEditModel::renameState( string& inoutStateName, const EditorGraphEditSession& session, string_view name )
     {
         inoutStateName = string{ name };
-        session.recordDocumentEdit( "Rename Animation State" );
+        session.getEditRecorder().notifyEdited( "Rename Animation State" );
     }
 
-    void AnimationGraphEditModel::setStateLoop( optional<bool>& inoutLoop, const EditorGraphEditSession& session, const optional<bool>& loop )
+    void AnimationGraphEditModel::setStateLoopMode( optional<LoopMode>& inoutLoopMode, const EditorGraphEditSession& session, const optional<LoopMode>& loopMode )
     {
-        inoutLoop = loop;
-        session.recordDocumentEdit( "Edit Animation State" );
+        inoutLoopMode = loopMode;
+        session.getEditRecorder().notifyEdited( "Edit Animation State" );
     }
 
     void AnimationGraphEditModel::setPoseNode( AnimationGraphPoseNodeDef& inoutPoseNode, const EditorGraphEditSession& session, AnimationGraphPoseNodeDef&& edited )
     {
         inoutPoseNode = std::move( edited );
-        session.recordDocumentEdit( "Edit Animation Pose Node" );
+        session.getEditRecorder().notifyEdited( "Edit Animation Pose Node" );
     }
 
     void AnimationGraphEditModel::commitTransitionEdit( const EditorGraphEditSession& session )
     {
-        session.recordDocumentEdit( "Edit Animation Transition" );
+        session.getEditRecorder().notifyEdited( "Edit Animation Transition" );
     }
 } // namespace sw::editor

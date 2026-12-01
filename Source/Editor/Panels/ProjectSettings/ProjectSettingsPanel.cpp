@@ -20,14 +20,13 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.h"
-#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsHistory.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.h"
 #include "Editor/Panels/ProjectSettings/ProjectSettingsTableView.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Config/PackEngineSettings.h"
@@ -94,10 +93,8 @@ namespace sw::editor
         void  drawPageDetail( Page& page );
         void  drawPageActions( Page& page );
         void  selectPage( Page& page );
-        /** @brief 되돌리기 단계가 @p page 의 문서를 움직인 뒤 초안 · 미저장 표시를 맞춥니다(`ProjectSettingsHistory`). */
-        void onUndoMoved( Page& page );
-        /** @brief 기록을 비우고 고른 페이지를 다시 기록 대상으로 둡니다(파일로 되돌린 뒤 — 단계가 페이지별로 섞여 있어 그 페이지 것만 뺄 수 없다). */
-        void resetHistory();
+        /** @brief 되돌리기 단계가 페이지 문서를 움직인 뒤 초안 · 미저장 표시를 맞춥니다. */
+        void onUndoMoved();
 
     private:
         vector<unique_ptr<Page>> _listPage;
@@ -105,7 +102,6 @@ namespace sw::editor
         ProjectSettingsTableView _tableView;
         Page*                    _pSelected;
         string                   _statusText;
-        ProjectSettingsHistory   _history; ///< 페이지 편집 단계(패널 문서의 스택에 쌓인다)
         uint8                    _bCatalogLoaded : 1;
     };
 
@@ -113,7 +109,8 @@ namespace sw::editor
     {
         struct ProjectSettingsPanelInternal
         {
-            [[nodiscard]] static bool readPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            [[nodiscard]] static bool        readPageCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 outValue = static_cast<float64>( ProjectSettingsPanel::getPageCount() );
                 return true;
@@ -136,19 +133,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     ProjectSettingsPanel::ProjectSettingsPanel()
-        : EditorStateDocumentPanel( kInitialSize )
+        : EditorStateDocumentPanel( ProjectSettingsPanelInternal::kInitialSize )
         , _listPage{}
         , _grid{}
         , _tableView{}
         , _pSelected{ nullptr }
         , _statusText{}
-        , _history{ getDocumentCommandStack() }
         , _bCatalogLoaded{ SW_FALSE }
     {
     }
@@ -174,45 +165,33 @@ namespace sw::editor
     {
         _bCatalogLoaded = SW_TRUE;
         _pSelected      = nullptr;
-        _history.clear(); // 단계가 가리키던 페이지가 사라진다(표 문서의 단계는 문서와 함께 스택에서 빠진다)
-        ProjectSettingsPage::collectPages( getDocumentCommandStack(), _listPage );
+        ProjectSettingsPage::collectPages( getDocumentCommandStack(), _listPage ); // 사라진 페이지의 단계는 그 문서와 함께 스택에서 빠진다
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            Page* const pTablePage = pPage.get();
-            pTablePage->_tableDocument.bindUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this, pTablePage]()
-            {
-                pTablePage->refreshDirty();
-                onUndoMoved( *pTablePage );
-            } ) );
+            pPage->_tableDocument.bindUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
+            pPage->_document.bindUndoApplied( SW_DELEGATE_METHOD( Delegate<void()>, &ProjectSettingsPanel::onUndoMoved, this ) );
         }
     }
 
-    void ProjectSettingsPanel::onUndoMoved( Page& /*page*/ )
+    void ProjectSettingsPanel::onUndoMoved()
     {
         _tableView.resetDraft();
         refreshDirtyState();
     }
 
-    void ProjectSettingsPanel::resetHistory()
-    {
-        _history.clear();
-        if ( _pSelected != nullptr )
-            _history.selectPage( *_pSelected, SW_DELEGATE_METHOD( ProjectSettingsMovedDelegate, &ProjectSettingsPanel::onUndoMoved, this ) );
-    }
-
     void ProjectSettingsPanel::onPropertyEdited( const PropertyInfo& prop )
     {
+        if ( _pSelected == nullptr )
+            return;
         StringBuilder<constant::buffer::kMax256> label;
         label.appendFormat( "Edit %#", prop._name.c_str() );
-        _history.notifyEdited( label.view(), EditorWidgets::getEditInteraction() );
+        _pSelected->_document.notifyEdited( label.view(), EditorWidgets::getEditInteraction() );
         refreshDirtyState();
     }
 
     void ProjectSettingsPanel::refreshDirtyState()
     {
-        if ( _pSelected != nullptr )
-            _pSelected->refreshDirty();
-        if ( ProjectSettingsPage::hasDirty( _listPage ) )
+        if ( ProjectSettingsPage::hasUnsaved( _listPage ) )
             markDocumentDirty();
         else
             clearDocumentDirty();
@@ -223,7 +202,7 @@ namespace sw::editor
         bool bAllSaved = true;
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            if ( pPage->_bDirty == false )
+            if ( pPage->isUnsaved() == false )
                 continue;
             bool bApplied = false;
             bAllSaved     = pPage->saveDocument( writer, bApplied ) && bAllSaved;
@@ -235,7 +214,7 @@ namespace sw::editor
     {
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            if ( pPage->_bDirty )
+            if ( pPage->isUnsaved() )
                 outListPath.push_back( pPage->_absolutePath );
         }
     }
@@ -271,7 +250,6 @@ namespace sw::editor
         if ( pPage == nullptr || pPage->restoreText( getAssetWriter(), text ) == false )
             return false;
         selectPage( *pPage );
-        resetHistory(); // 갈아 끼운 문서의 단계는 남지 않는다
         refreshDirtyState();
         return true;
     }
@@ -280,11 +258,10 @@ namespace sw::editor
     {
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            if ( pPage->_bDirty == false )
+            if ( pPage->isUnsaved() == false )
                 continue;
-            pPage->revert( getAssetWriter() );
+            pPage->revert( getAssetWriter() ); // 그 문서의 되돌리기 단계만 스택에서 빠진다
         }
-        resetHistory(); // 되돌린 문서는 기록을 비웠다
     }
 
     void ProjectSettingsPanel::drawPageList()
@@ -308,7 +285,7 @@ namespace sw::editor
                 label += " - ";
                 label += page._entry._gameName;
             }
-            if ( page._bDirty )
+            if ( page.isUnsaved() )
                 label += " *";
             const EditorIDScope idScope( static_cast<int32>( index ) );
             {
@@ -327,7 +304,6 @@ namespace sw::editor
         _tableView.resetDraft();
         if ( page._bOpened == false )
             page.open( getAssetWriter() );
-        _history.selectPage( page, SW_DELEGATE_METHOD( ProjectSettingsMovedDelegate, &ProjectSettingsPanel::onUndoMoved, this ) );
     }
 
     void ProjectSettingsPanel::drawPageDetail( Page& page )
@@ -393,7 +369,7 @@ namespace sw::editor
         const bool bTable      = page._entry.isTable();
         const bool bLoadFailed = bTable == false && page._document.isLoadFailed();
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page._bDirty == false || bLoadFailed );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page.isUnsaved() == false || bLoadFailed );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Save" ), SW_LOCKEY( "EdVerb", "Save" ), "Save" ) } ) )
             {
                 bool bApplied = false;
@@ -411,12 +387,11 @@ namespace sw::editor
         }
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page._bDirty == false && bLoadFailed == false );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( page.isUnsaved() == false && bLoadFailed == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Undo" ), SW_LOCKEY( "EdVerb", "Revert" ), "Revert" ) } ) )
             {
                 _tableView.resetDraft();
-                page.revert( getAssetWriter() );
-                resetHistory(); // 다시 읽은 문서는 기록을 비웠다. 형식 페이지의 글 단계는 페이지별로 뺄 수 없어 다른 형식 페이지 것도 함께 버린다
+                page.revert( getAssetWriter() ); // 이 페이지 문서의 단계만 스택에서 빠진다
                 refreshDirtyState();
                 _statusText = "Reverted to the file";
             }
@@ -428,8 +403,7 @@ namespace sw::editor
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "ResetToDefault" ), "Reset to Default" ) } ) )
             {
-                page.resetToDefault();
-                _history.notifyEdited( "Reset to Default", EditInteraction::Commit );
+                page.resetToDefault(); // 문서가 되돌리기 한 단계로 올린다
                 refreshDirtyState();
                 _statusText = "Reset to the default values - Save writes the file";
             }
@@ -449,10 +423,12 @@ namespace sw::editor
             reloadCatalog();
         ProjectSettingsWatchValues& probe = ProjectSettingsPage::getWatchValues();
         probe._pageCount                  = static_cast<uint32>( _listPage.size() );
-        uint32 dirtyCount{ 0 };
+        uint32                dirtyCount{ 0 };
+        const EditInteraction interaction = EditorWidgets::getEditInteraction();
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
-            dirtyCount += pPage->_bDirty ? 1u : 0u;
+            pPage->_document.flushEdit( interaction ); // 지난 프레임에 놓은 그리드 편집 구간을 닫는다
+            dirtyCount += pPage->isUnsaved() ? 1u : 0u;
         }
         probe._dirtyPageCount   = dirtyCount;
         probe._selectedKeyCount = _pSelected != nullptr ? _pSelected->countKeys() : 0u;
@@ -485,7 +461,6 @@ namespace sw::editor
             else
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdLabel", "PickASettingsFileOnTheLeft" ) );
         }
-        _history.flush( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
     }
 
     SW_EDITOR_PANEL( ProjectSettingsPanel, ProjectSettingsPanel::kPanelID, EditorPanelCategory::Tool, 2010 );

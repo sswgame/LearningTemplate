@@ -12,6 +12,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -72,14 +73,16 @@ namespace sw::editor
     /**
      * @class AbilityCatalogEditModel
      * @brief 파일 머리말 참고.
+     * @details 파일 열기는 기반의 `loadDocument( 에셋 id )` 다. 파일을 읽지 못하면 `Malformed` 이고 열린 카탈로그 그대로다. 읽은 글은 잘 짜이지 않았어도 연다(원문 오류를 보인다).
+     *          상속 해석 자리는 `editDocument().setInheritanceSource` 로 먼저 건다.
      */
-    class AbilityCatalogEditModel
+    class AbilityCatalogEditModel : public EditorDocumentModel<string>
     {
     public:
         /** @brief 문서의 되돌리기를 @p stack(어빌리티 카탈로그 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다. */
         explicit AbilityCatalogEditModel( CommandStack& stack );
 
-        /** @brief 원문을 읽습니다. 형식이 깨졌으면 false 이고 `getDocument().getError()` 에 이유가 있습니다(원문은 남는다). */
+        /** @brief 원문을 읽습니다(테스트). 형식이 깨졌으면 false 이고 `getDocument().getError()` 에 이유가 있습니다(원문은 남는다). */
         [[nodiscard]] bool     load( string_view text, DataInheritanceSource* pInheritanceSource );
         CatalogDocument&       editDocument() { return _document; }
         const CatalogDocument& getDocument() const { return _document; }
@@ -119,6 +122,9 @@ namespace sw::editor
         [[nodiscard]] bool removeEntry( int32 entry );
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
+
         void collectEntries();
         void collectReferences();
         void collectIssues();

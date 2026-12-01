@@ -21,7 +21,7 @@ namespace sw::editor
      *          창 높이와도 무관해서 낮은 창에서 본문이 한두 줄만 남았다. 픽셀로 바꾸는 곳은 `EditorChrome::resolveTextExtent` 하나이고,
      *          거기서 주 뷰포트 작업 영역의 일정 비율로 자른다. 칸 또는 줄이 0 이하이면 그 축은 정하지 않는다(내용 크기를 따른다).
      */
-    struct EditorTextExtent
+    struct SW_EDITOR_API EditorTextExtent
     {
         /** @brief 글자 칸 수 @p columns 와 줄 수 @p lines 로 크기를 적습니다. */
         [[nodiscard]] static constexpr EditorTextExtent ofText( float32 columns, float32 lines ) { return EditorTextExtent{ columns, lines }; }
@@ -103,7 +103,7 @@ namespace sw::editor
     };
 
     /** @brief 플로팅 바를 여는 설정입니다. */
-    struct EditorFloatingBarDesc
+    struct SW_EDITOR_API EditorFloatingBarDesc
     {
         const utf8*            _pID;
         float2                 _anchorPos;

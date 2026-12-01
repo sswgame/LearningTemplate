@@ -199,7 +199,7 @@ namespace sw
                 mail._fundingHolder      = LedgerHolder::makeMint();
                 mail._recipientAccountID = accountID;
                 mail._created            = nowMs;
-                mail._expires            = nowMs + ServiceMailConstant::kDefaultRetentionMs;
+                mail._expires            = nowMs + ServiceMailConstant::kDefaultRetention;
                 mail._expiryAction       = ServiceMail::getDefaultExpiryAction( mail._fundingHolder );
                 string mailKey;
                 bool   bReplayed = false;
@@ -925,7 +925,7 @@ namespace sw
             job._kind        = ScheduleKind::Window;
             job._windowStart = season._end;
             job._windowEnd   = season._end + LeaderboardLogicInternal::kSettlementWindowMs;
-            job._leaseMs     = LeaderboardLogicInternal::kSettlementLeaseMs;
+            job._lease       = Duration::fromMilliseconds( LeaderboardLogicInternal::kSettlementLeaseMs );
             if ( _pScheduler->registerJob( job, SW_DELEGATE_METHOD( ScheduledJobFunction, &LeaderboardLogic::onScheduledRun, this ) ) == false )
                 return false;
         }
@@ -1037,15 +1037,15 @@ namespace sw
         {
             case LeaderboardReset::Daily:
             {
-                schedule._kind                     = ScheduleKind::Daily;
-                const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
-                return occurrenceMs.has_value() ? static_cast<uint64>( *occurrenceMs ) : uint64{ 0 };
+                schedule._kind                              = ScheduleKind::Daily;
+                const optional<UnixMilliseconds> occurrence = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
+                return occurrence.has_value() ? static_cast<uint64>( occurrence->count() ) : uint64{ 0 }; // 기간 id 는 기간 시작 시각의 정수다
             }
             case LeaderboardReset::Weekly:
             {
-                schedule._kind                     = ScheduleKind::Weekly;
-                const optional<int64> occurrenceMs = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
-                return occurrenceMs.has_value() ? static_cast<uint64>( *occurrenceMs ) : uint64{ 0 };
+                schedule._kind                              = ScheduleKind::Weekly;
+                const optional<UnixMilliseconds> occurrence = ServiceScheduler::computeLatestOccurrence( schedule, nowMs );
+                return occurrence.has_value() ? static_cast<uint64>( occurrence->count() ) : uint64{ 0 };
             }
             case LeaderboardReset::Season:
             {
@@ -1107,12 +1107,12 @@ namespace sw
         submitWrite( input, pBoard->_boardID, accountID, periodID, requestTag, LeaderboardOperation::Submit );
     }
 
-    ServiceTTLRule LeaderboardLogic::makeScoreTTLRule( int64 expireAfterMs )
+    ServiceTTLRule LeaderboardLogic::makeScoreTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table         = LeaderboardLogicInternal::getScoreTable();
         rule._ttlIndexTable = LeaderboardLogicInternal::getScoreExpiryTable();
-        rule._expireAfterMs = expireAfterMs;
+        rule._expireAfter   = expireAfter;
         rule._pfnReadTime   = &LeaderboardLogicInternal::readScoreTimeMs;
         return rule;
     }
@@ -1127,12 +1127,12 @@ namespace sw
         return shared_ptr<const IServiceTTLBackfillSource>( make_shared<LeaderboardBackfillSource>( listBoard, LeaderboardBackfillSource::Kind::SeasonResult ) );
     }
 
-    ServiceTTLRule LeaderboardLogic::makeSeasonResultTTLRule( int64 expireAfterMs )
+    ServiceTTLRule LeaderboardLogic::makeSeasonResultTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table         = LeaderboardLogicInternal::getSeasonResultTable();
         rule._ttlIndexTable = LeaderboardLogicInternal::getSeasonResultExpiryTable();
-        rule._expireAfterMs = expireAfterMs; // 시각 읽기를 두지 않는다 - 결과는 한 번 쓰고 바꾸지 않으므로 색인의 시각을 믿는다
+        rule._expireAfter   = expireAfter; // 시각 읽기를 두지 않는다 - 결과는 한 번 쓰고 바꾸지 않으므로 색인의 시각을 믿는다
         return rule;
     }
 

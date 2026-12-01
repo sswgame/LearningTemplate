@@ -24,7 +24,7 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
         sw::string text;
         SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( filePath, text ).has_value() );
         sw::ConfigSubsystem manager;
-        SW_EXPECT_TRUE_MSG( manager.loadConfigFromJSON<sw::ServerConfig>( text, filePath.c_str() ), filePath.c_str() );
+        SW_EXPECT_TRUE_MSG( manager.loadConfigFromDetachedText<sw::ServerConfig>( text, filePath.c_str() ), filePath.c_str() );
         const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
         SW_REQUIRE_NOT_NULL( pConfig );
         SW_EXPECT_TRUE_MSG( pConfig->_tickRateHz > 0 && pConfig->_gamePort > 0, filePath.c_str() );
@@ -36,7 +36,7 @@ SW_TEST_CASE( ServerConfigTest, RepositoryServerConfigsLoad )
                                   "_listStore": [ { "_name": "accounts", "_driver": "sqlite", "_connection": "Saved/accounts.db" } ],
                                   "_listCache": [ { "_name": "presence", "_driver": "resp", "_endpoint": "127.0.0.1:6379", "_secretEnvironment": "SW_CACHE_AUTH" } ] })";
     sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadConfigFromJSON<sw::ServerConfig>( json, "inline" ) );
+    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::ServerConfig>( json, "inline" ) );
     const sw::ServerConfig* pConfig = manager.getConfig<sw::ServerConfig>();
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pConfig->_listStore.size() );

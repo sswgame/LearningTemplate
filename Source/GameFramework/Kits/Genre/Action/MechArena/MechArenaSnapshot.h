@@ -19,6 +19,7 @@
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
+#include "GameFramework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw
 {
@@ -97,7 +98,7 @@ namespace sw
         PROPERTY( MaxCount = kMaxListSize )
         vector<MechProjectileSnapshot> _listProjectile{};
         PROPERTY( Min = -1, Max = 255 )
-        int32 _winningTeam{ constant::invalid_index::kInt32 };
+        int32 _winningTeam{ kNoTeam }; ///< 무승부 · 판이 이어짐은 팀 정본의 팀 없음
         PROPERTY()
         MatchPhase _phase{ MatchPhase::Waiting };
     };

@@ -15,7 +15,7 @@ namespace sw
         , _bFreezeEnvironmentTime{ SW_FALSE }
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
         , _realTimeFrameRate{ 0 }
-        , _fixedFrameDelta{ 0.0f }
+        , _fixedFrameDelta{}
         , _pClock{ &SystemMonotonicClock::get() }
     {
     }
@@ -24,7 +24,7 @@ namespace sw
     {
         const uint64 flags = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
                              ( uint64{ _bSkipLoadingScreenMinimum } << 3 ) | ( static_cast<uint64>( static_cast<uint32>( _realTimeFrameRate ) ) << 8 );
-        return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta ) );
+        return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ) );
     }
 
     LoadingScreenMinimumTime LoadingScreenMinimumTime::current() noexcept
@@ -61,7 +61,7 @@ namespace sw
     void DeterministicRunSubsystem::advanceFrameClock()
     {
         const IClock& systemClock = SystemMonotonicClock::get();
-        if ( _policy._fixedFrameDelta <= 0.0f )
+        if ( _policy._fixedFrameDelta <= Duration::zero() )
         {
             if ( _policy._pClock == &_fixedStepClock )
                 _policy.setClock( systemClock );
@@ -74,7 +74,7 @@ namespace sw
             _policy.setClock( _fixedStepClock );
         }
         if ( _policy._pClock == &_fixedStepClock )
-            _fixedStepClock.advance( Duration::fromNanoseconds( Duration::fromSeconds( static_cast<float64>( _policy._fixedFrameDelta ) ).toNanoseconds() ) );
+            _fixedStepClock.advance( _policy._fixedFrameDelta );
     }
 } // namespace sw
 

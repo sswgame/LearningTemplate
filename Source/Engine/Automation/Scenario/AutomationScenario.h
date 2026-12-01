@@ -38,8 +38,7 @@ namespace sw
      */
     inline string getAutomationScenarioStem( string_view path )
     {
-        string_view fileName;
-        PathText::getFileNamePart( path, fileName );
+        const string_view fileName = PathText::getFileNamePart( path );
         return string( fileName.substr( 0, fileName.find( '.' ) ) );
     }
 

@@ -11,7 +11,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Foundation/CoordinateAxis.h"
@@ -34,7 +35,7 @@ namespace sw::editor
      * @class SpriteClipViewModel
      * @brief 스프라이트 클립 창의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class SpriteClipViewModel
+    class SpriteClipViewModel : public EditorDocumentModel<SpriteClipAsset>
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
@@ -57,8 +58,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 읽기 · 쓰기 · 되돌리기 글
         // ------------------------------------------------------------------------------
-        /** @brief @p path 를 읽습니다. 파일이 없거나 이미지면 새 클립(이미지는 그 아틀라스, 빈 프레임 하나)으로 시작합니다 — 앞 문서의 내용이 남지 않습니다. 실패 이유는 상태 줄에 남깁니다. */
-        ToolAssetLoadResult loadDocument( string_view path );
+        // 문서 읽기는 기반의 `loadDocument` 다. 파일이 없거나 이미지면 새 클립(이미지는 그 아틀라스, 빈 프레임 하나)으로 시작한다. 실패 이유는 상태 줄에 남긴다.
         /** @brief 지금 클립을 @p path(비면 기본 문서, `loadDocument` 와 같다)에 쓰고 결과를 상태 줄에 남깁니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). 이미지 경로는 거절합니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         /** @brief 되돌리기 기록용 클립 글입니다. */
@@ -70,8 +70,8 @@ namespace sw::editor
         // 2) 프레임 · 변형 키
         // ------------------------------------------------------------------------------
         const vector<SpriteClipFrame>& getFrames() const { return _clip._listFrame; }
-        int32                          getSelectedFrame() const { return _selectedFrame; }
-        void                           selectFrame( int32 frameIndex ) { _selectedFrame = frameIndex; }
+        int32                          getSelectedFrame() const { return _frameSelection.get(); }
+        void                           selectFrame( int32 frameIndex ) { _frameSelection.select( frameIndex ); }
         /** @brief 고른 프레임입니다. 고른 것이 없으면 nullptr 입니다(입력란이 바로 고친다). */
         [[nodiscard]] SpriteClipFrame* editSelectedFrame();
         /** @brief 빈 프레임을 끝에 더하고 고릅니다. */
@@ -89,8 +89,8 @@ namespace sw::editor
         bool commitSelectedFrameBorder();
 
         const vector<SpriteClipKey>& getKeys() const { return _clip._listKey; }
-        int32                        getSelectedKey() const { return _selectedKey; }
-        void                         selectKey( int32 keyIndex ) { _selectedKey = keyIndex; }
+        int32                        getSelectedKey() const { return _keySelection.get(); }
+        void                         selectKey( int32 keyIndex ) { _keySelection.select( keyIndex ); }
         /** @brief 고른 변형 키입니다. 고른 것이 없으면 nullptr 입니다. */
         [[nodiscard]] SpriteClipKey* editSelectedKey();
         void                         addKey();
@@ -100,7 +100,7 @@ namespace sw::editor
         // 3) 애니메이션 구간
         // ------------------------------------------------------------------------------
         const vector<SpriteClipAnimation>& getAnimations() const { return _clip._listAnimation; }
-        int32                              getSelectedAnimation() const { return _selectedAnimation; }
+        int32                              getSelectedAnimation() const { return _animationSelection.get(); }
         /** @brief 구간 @p animationIndex 를 고르고 이름 입력란을 그 이름으로 둡니다(범위 밖이면 고름을 풀고 비운다). */
         void selectAnimation( int32 animationIndex );
         /** @brief 고른 구간입니다. 고른 것이 없으면 nullptr 입니다. */
@@ -154,8 +154,8 @@ namespace sw::editor
         void commitFrameEdit() const;
         /** @brief 위젯이 고른 키의 칸(시간 · 위치 · 각도)을 다 고쳤습니다 — "Edit Sprite Key" 로 알립니다. */
         void commitKeyEdit() const;
-        /** @brief 고른 애니메이션의 반복을 정하고 "Edit Sprite Animation" 으로 알립니다. 고른 애니메이션이 없으면 false 입니다. */
-        bool setSelectedAnimationLoop( bool bLoop );
+        /** @brief 고른 애니메이션의 반복 방식을 정하고 "Edit Sprite Animation" 으로 알립니다. 고른 애니메이션이 없으면 false 입니다. */
+        bool setSelectedAnimationLoopMode( LoopMode loopMode );
         /**
          * @brief 고른 프레임의 가장자리 @p edge 를 uv @p position 으로 옮깁니다(픽셀 경계로 맞춘다). 맞은편 가장자리를 넘거나 같아지게는 옮기지 않습니다.
          * @details 좌우가 뒤집힌 프레임(폭 음수)은 뒤집힘을 지킨 채 같은 그림 영역의 가장자리를 옮긴다. 바뀌지 않았으면 false 입니다.
@@ -165,8 +165,6 @@ namespace sw::editor
         float32 snapToAtlasPixel( float32 value, CoordinateAxis axis ) const;
         /** @brief 고른 프레임의 그림 영역(뒤집힘을 푼 왼 · 위 · 오른 · 아래 uv)입니다. 고른 것이 없으면 false 입니다. */
         [[nodiscard]] bool findSelectedFrameBounds( float4& outBounds ) const;
-
-        const string& getStatus() const { return _status; }
 
         // ------------------------------------------------------------------------------
         // 5) 미리보기 — 고른 구간(없으면 프레임 전체)을 런타임 애니메이터와 같은 프레임 시간으로 돌린다(Godot SpriteFrames 의 재생)
@@ -180,6 +178,10 @@ namespace sw::editor
         int32 getPreviewFrame() const;
 
     private:
+        /** @brief 이미지는 그 아틀라스의 빈 클립, 없는 파일은 기본 아틀라스의 빈 클립으로 채운다. 앞 문서의 내용이 남지 않는다. */
+        ToolAssetLoadResult readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const override;
+        /** @brief 읽은 클립을 받고 맨 앞 항목을 고릅니다(범위는 `applyClip` 이 묶는다). */
+        void applyDocument( string_view path, SpriteClipAsset&& staged, ToolAssetLoadResult result ) noexcept override;
         /**
          * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
          * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
@@ -194,19 +196,18 @@ namespace sw::editor
         /** @brief 클립을 편집 상태로 받습니다. 아틀라스 칸도 그 클립의 것입니다(비었으면 비운다 — 앞 문서의 아틀라스가 이 문서에 저장되지 않는다). 고름은 범위 안으로 묶습니다. */
         void applyClip( SpriteClipAsset&& clip );
         /** @brief 미리보기가 도는 구간입니다. 고른 구간, 없으면 프레임 전체입니다. */
-        void findPreviewRange( int32& outFirstFrame, int32& outFrameCount, bool& outLoop ) const;
+        void findPreviewRange( int32& outFirstFrame, int32& outFrameCount, LoopMode& outLoopMode ) const;
         /** @brief 프레임 @p frameIndex 의 미리보기 시간(초)입니다. */
         float32 getPreviewFrameSeconds( int32 frameIndex ) const { return _clip.getFrameDurationSeconds( frameIndex, kPreviewFrameSeconds ); }
 
     private:
         SpriteClipAsset                         _clip; ///< 편집 중인 클립 하나다 — 칸을 따로 옮겨 담으면 새 칸(`_atlasPixelSize`)이 저장에서 빠진다. 아틀라스 경로만 입력란(`_atlasPath`)에서 저장할 때 옮긴다
         fixed_string<constant::buffer::kMax256> _atlasPath;
-        string                                  _status;
         fixed_string<constant::buffer::kMax64>  _animationName;       ///< 고른 애니메이션 이름의 편집 칸입니다. 고름이 바뀌면 `selectAnimation` 이 함께 바꾼다
         float2                                  _atlasPixelSizeInput; ///< 아틀라스 픽셀 크기의 편집 칸입니다
-        int32                                   _selectedFrame;
-        int32                                   _selectedKey;
-        int32                                   _selectedAnimation;
+        ListSelection                           _frameSelection;
+        ListSelection                           _keySelection;
+        ListSelection                           _animationSelection;
         int32                                   _sliceColumns;   ///< 아틀라스를 나눌 열 수(셀 고르기)
         int32                                   _sliceRows;      ///< 아틀라스를 나눌 행 수
         float32                                 _previewSeconds; ///< 미리보기 구간 시작부터 흐른 시간(초)

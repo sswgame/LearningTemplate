@@ -2,6 +2,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -41,6 +42,7 @@ namespace sw
                 Int32s,   ///< i32 Layout — int32 를 성분 수만큼
                 String,
                 Name,
+                Duration, ///< 시간 길이 — int64 나노초
                 Enum,
                 Struct,
                 Codec, ///< 값 형식이 낸 상태 코덱(`PropertyInfo::_pStateValue`)
@@ -104,6 +106,8 @@ namespace sw
                         return LeafKind::String;
                     case ReflectBuiltinIndex::khashed_string:
                         return LeafKind::Name;
+                    case ReflectBuiltinIndex::kDuration:
+                        return LeafKind::Duration;
                     default:
                         return LeafKind::Unsupported;
                 }
@@ -383,6 +387,14 @@ namespace sw
                 case LeafKind::Name:
                     value( *static_cast<hashed_string*>( pValue ) );
                     return;
+                case LeafKind::Duration:
+                {
+                    Duration& duration    = *static_cast<Duration*>( pValue );
+                    int64     nanoseconds = duration.toNanoseconds();
+                    value( nanoseconds );
+                    duration = Duration::fromNanoseconds( nanoseconds );
+                    return;
+                }
                 case LeafKind::Enum:
                     Internal::valueEnum( *this, *facts._pEnum, pValue );
                     return;

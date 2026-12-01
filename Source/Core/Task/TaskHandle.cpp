@@ -64,16 +64,17 @@ namespace sw
         return *this;
     }
 
-    TaskHandle& TaskHandle::setPriority( TaskPriority priority )
+    TaskHandle& TaskHandle::setPriority( Priority priority )
     {
+        // 큐가 세 줄이라 여기서 한 번 접는다. 안쪽(TaskSubsystem)은 High · Normal · Low 만 본다.
         if ( _pNode != nullptr )
-            _pNode->_priority = priority;
+            _pNode->_priority = priority > Priority::High ? Priority::High : ( priority < Priority::Low ? Priority::Low : priority );
         return *this;
     }
 
-    TaskPriority TaskHandle::getPriority() const
+    Priority TaskHandle::getPriority() const
     {
-        return _pNode != nullptr ? _pNode->_priority : TaskPriority::Normal;
+        return _pNode != nullptr ? _pNode->_priority : Priority::Normal;
     }
 
     namespace

@@ -92,9 +92,9 @@ namespace sw
                     .and_then( [&]
                 { return exposeInterface<IGroupChannelMembership>( context, entry, _groupChannels ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, ChatLogic::makeTTLRule( kitConfig._historyTTL.getExpireAfterMs() ), kitConfig._historyTTL ); } )
+                { return addTTLRule( context, entry, ChatLogic::makeTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } )
                     .and_then( [&]
-                { return addTTLRule( context, entry, ChatLogic::makeSenderTTLRule( kitConfig._historyTTL.getExpireAfterMs() ), kitConfig._historyTTL ); } );
+                { return addTTLRule( context, entry, ChatLogic::makeSenderTTLRule( kitConfig._historyTTL.getExpireAfter() ), kitConfig._historyTTL ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override

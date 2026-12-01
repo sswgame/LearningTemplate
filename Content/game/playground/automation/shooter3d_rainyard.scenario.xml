@@ -31,7 +31,7 @@
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Dirt" atLeast="4" timeoutSeconds="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Dirt"/>
 	<Expect watch="Surface.ObjectLastFootstepState" target="Walker" is="dry"/>
-	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Dirt" is="engine/vfx/footstep_dust.vfx.xml"/>
+	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Dirt" isAsset="guid:d9b3a550d2c0414db84de09b6269700d"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Dirt" is="Footstep.Dirt"/>
 	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep_dust.vfx.xml" atLeast="1"/>
 	<Expect watch="Surface.FootprintPlaced" atLeast="2"/>
@@ -58,7 +58,7 @@
 	<DevCommand line="object.place Walker 0 0.05 -8"/>
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Water" atLeast="2" timeoutSeconds="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Water"/>
-	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Water" is="engine/vfx/footstep_splash.vfx.xml"/>
+	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Water" is="Footstep.Water"/>
 	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep_splash.vfx.xml" atLeast="2"/>
 	<Expect watch="VFX.PoolSize" key="engine/vfx/footstep_splash.vfx.xml" atMost="16"/>
@@ -76,7 +76,7 @@
 	<DevCommand line="object.place Walker 0 0.05 -4"/>
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Mud" atLeast="2" timeoutSeconds="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Mud"/>
-	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Mud" is="engine/vfx/footstep_mud.vfx.xml"/>
+	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Mud" isAsset="guid:01c952e334a142fe80665048ef4bf090"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Mud" is="Footstep.Mud"/>
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker 16 0.05 -18"/> <!-- 플레이어의 길을 비운다 -->
@@ -84,20 +84,20 @@
 	<!-- ⑥ 플레이어 1인칭: 흙 → 웅덩이 → 진흙(발 닿음 감지가 낸 발걸음). 표면마다 첫 걸음의 반응을 그 프레임에 본다. -->
 	<Press slot="Key.W"/>
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" atLeast="1" timeoutSeconds="4"/>
-	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Dirt" is="engine/vfx/footstep_dust.vfx.xml"/>
+	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Dirt" isAsset="guid:d9b3a550d2c0414db84de09b6269700d"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="PlayerBody" key="Dirt" is="Footstep.Dirt"/>
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" atLeast="1" timeoutSeconds="4"/>
-	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Water" is="engine/vfx/footstep_splash.vfx.xml"/>
+	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="PlayerBody" key="Water" is="Footstep.Water"/>
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Mud" atLeast="1" timeoutSeconds="4"/>
-	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Mud" is="engine/vfx/footstep_mud.vfx.xml"/>
+	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Mud" isAsset="guid:01c952e334a142fe80665048ef4bf090"/>
 	<Release slot="Key.W"/>
 
 	<!-- ⑦ 플레이어 3인칭: 시점만 바꿔 뒤로 걸어 진흙 → 웅덩이 → 흙을 되밟는다 -->
 	<DevCommand line="camera.preset thirdperson"/>
 	<Press slot="Key.S"/>
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Water" atLeast="2" timeoutSeconds="5"/>
-	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Water" is="engine/vfx/footstep_splash.vfx.xml"/>
+	<Expect watch="Surface.ObjectFootstepEffectOn" target="PlayerBody" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="PlayerBody" key="Dirt" atLeast="2" timeoutSeconds="5"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="PlayerBody" key="Dirt" is="Footstep.Dirt"/>
 	<Release slot="Key.S"/>
@@ -113,7 +113,7 @@
 	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Rain.x" equals="1" timeoutFrames="60"/>
 	<WaitUntil watch="Surface.ObjectLastFootstepState" target="Walker" is="wet" timeoutSeconds="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Dirt"/>
-	<Expect watch="Surface.ObjectLastFootstepEffect" target="Walker" is="engine/vfx/footstep_mud.vfx.xml"/>
+	<Expect watch="Surface.ObjectLastFootstepEffect" target="Walker" isAsset="guid:01c952e334a142fe80665048ef4bf090"/>
 	<Expect watch="Surface.ObjectLastFootstepSound" target="Walker" is="Footstep.DirtWet"/>
 
 	<!-- ⑨ 비 물결 켜기 · 끄기 · 다시 켜기: 걷는 이를 화면 밖으로 옮기고 시간을 멈춰 세 장이 링만 다르게 한다 -->

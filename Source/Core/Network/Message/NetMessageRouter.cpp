@@ -482,7 +482,7 @@ namespace sw
             return false;
         for ( const HeldMessage& held : _listHeldByConnection[static_cast<size_t>( connectionID )] )
         {
-            if ( held._rangeBase == rangeBase && ( held._bMissingHandler == SW_TRUE || held._key == key ) )
+            if ( held._rangeBase == rangeBase && ( held._reason == HoldReason::MissingHandler || held._key == key ) )
                 return true;
         }
         return false;
@@ -494,13 +494,13 @@ namespace sw
             return false;
         for ( const HeldMessage& held : _listHeldByConnection[static_cast<size_t>( connectionID )] )
         {
-            if ( held._rangeBase == rangeBase && held._bMissingHandler == SW_TRUE )
+            if ( held._rangeBase == rangeBase && held._reason == HoldReason::MissingHandler )
                 return true;
         }
         return false;
     }
 
-    void NetMessageRouter::holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, Duration hold, bool bMissingHandler )
+    void NetMessageRouter::holdMessage( INetPeers& peers, const NetInboundMessage& message, const uint8* pData, uint64 key, Duration hold, HoldReason reason )
     {
         SW_ASSERT( message._connectionID >= 0 ); // 부르는 쪽이 거른다(처리기 없는 보류는 `deliverOrHold`, 나머지는 `dispatch` 가 음수를 Malformed 로)
         const size_t connectionIndex = static_cast<size_t>( message._connectionID );
@@ -509,13 +509,13 @@ namespace sw
         vector<HeldMessage>& listHeld = _listHeldByConnection[connectionIndex];
         HeldMessage          held;
         held._buffer.assign( pData, pData + message._size );
-        held._key             = key;
-        held._deadline        = _pClock() + hold;
-        held._connectionID    = message._connectionID;
-        held._channel         = message._channel;
-        held._bMissingHandler = bMissingHandler ? SW_TRUE : SW_FALSE;
-        held._rangeBase       = static_cast<uint8>( pData[0] - pData[0] % NetMessageRange::kSize );
-        int32 heldBytes       = message._size;
+        held._key          = key;
+        held._deadline     = _pClock() + hold;
+        held._connectionID = message._connectionID;
+        held._channel      = message._channel;
+        held._reason       = reason;
+        held._rangeBase    = static_cast<uint8>( pData[0] - pData[0] % NetMessageRange::kSize );
+        int32 heldBytes    = message._size;
         for ( const HeldMessage& other : listHeld )
         {
             heldBytes += static_cast<int32>( other._buffer.size() );
@@ -529,7 +529,7 @@ namespace sw
     void NetMessageRouter::reportDeliveryFailed( INetPeers& peers, const HeldMessage& held, NetDeliveryFailure reason )
     {
         _deliveryFailedCount.add();
-        if ( held._bMissingHandler == SW_TRUE )
+        if ( held._reason == HoldReason::MissingHandler )
         {
             SW_LOG_WARNING_ONCE_ID( "Net.RouterNoHandlerInTime", "NetMessageRouter: a reliable message of kind 0x%02x from connection %# found no handler in time - dropped (further ones are only counted)",
                                     static_cast<int32>( held._buffer[0] ), held._connectionID );
@@ -566,7 +566,7 @@ namespace sw
         } );
     }
 
-    NetHandleResult NetMessageRouter::deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, bool bHoldMissingHandler )
+    NetHandleResult NetMessageRouter::deliverOrHold( INetPeers& peers, NetPeerRole role, const NetInboundMessage& message, const uint8* pData, MissingHandlerAction missingHandler )
     {
         const NetMessageContext   context{ pData, message._size, message._connectionID, message._channel, message._size > 0 ? pData[0] : uint8{ 0 } };
         const bool                bReliable = message._channel == NetChannelKind::ReliableOrdered || message._channel == NetChannelKind::ReliableUnordered;
@@ -574,10 +574,10 @@ namespace sw
         if ( pHandler == nullptr )
         {
             // 엔진 영역(부하 메시지 등)은 처리기 없이 버리는 종류가 있다. 비신뢰는 늦으면 쓸모가 없다.
-            const bool bHold = bHoldMissingHandler && bReliable && message._size > 0 && pData[0] >= NetMessageRange::kFramework && message._connectionID >= 0;
+            const bool bHold = missingHandler == MissingHandlerAction::Hold && bReliable && message._size > 0 && pData[0] >= NetMessageRange::kFramework && message._connectionID >= 0;
             if ( bHold == false )
                 return NetHandleResult::NotMine;
-            holdMessage( peers, message, pData, 0, kMissingHandlerHold, true );
+            holdMessage( peers, message, pData, 0, kMissingHandlerHold, HoldReason::MissingHandler );
             return NetHandleResult::NotReady;
         }
         const uint8 rangeBase = pHandler->getMessageRangeBase();
@@ -588,7 +588,7 @@ namespace sw
         }
         if ( bReliable && isBlockedByMissingHandler( message._connectionID, rangeBase ) )
         {
-            holdMessage( peers, message, pData, 0, kMissingHandlerHold, true ); // 처리기를 기다리던 앞 메시지를 앞지르지 않는다
+            holdMessage( peers, message, pData, 0, kMissingHandlerHold, HoldReason::MissingHandler ); // 처리기를 기다리던 앞 메시지를 앞지르지 않는다
             return NetHandleResult::NotReady;
         }
         const int32  headSize         = pHandler->isWorldScoped() ? 2 : 1;
@@ -596,14 +596,14 @@ namespace sw
         const uint64 key              = holdMilliseconds != 0u && message._size >= headSize ? pHandler->readMessageHoldKey( pData[0], BitReader( pData + headSize, message._size - headSize ) ) : 0u;
         if ( holdMilliseconds != 0u && isBlockedByHeld( message._connectionID, rangeBase, key ) )
         {
-            holdMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), false ); // 같은 대상의 앞 메시지가 기다린다 — 앞지르지 않는다
+            holdMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey ); // 같은 대상의 앞 메시지가 기다린다 — 앞지르지 않는다
             return NetHandleResult::NotReady;
         }
         const NetHandleResult result = dispatch( role, context, pData, message._size );
         if ( result != NetHandleResult::NotReady )
             return result;
         if ( holdMilliseconds != 0u )
-            holdMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), false );
+            holdMessage( peers, message, pData, key, Duration::fromMilliseconds( holdMilliseconds ), HoldReason::HoldKey );
         else if ( bReliable )
             SW_LOG_ERROR_ID( "Net.RouterHoldNotDeclared", "NetMessageRouter: the handler of kind 0x%02x is not ready but its message does not declare a hold (NetHeldMessageDesc) - dropped", static_cast<int32>( pData[0] ) );
         return result;
@@ -641,7 +641,7 @@ namespace sw
                     reportDeliveryFailed( peers, held, NetDeliveryFailure::WorldChanged ); // 기다리는 사이 월드가 바뀌었다
                     continue;
                 }
-                if ( held._bMissingHandler == SW_TRUE )
+                if ( held._reason == HoldReason::MissingHandler )
                 {
                     if ( isInboundAllowed( held._buffer[0], role ) == false )
                     {
@@ -650,11 +650,11 @@ namespace sw
                     }
                     const bool bEarlierWaits = isBlockedByMissingHandler( held._connectionID, held._rangeBase );
                     if ( bEarlierWaits == false )
-                        held._bMissingHandler = SW_FALSE;
+                        held._reason = HoldReason::HoldKey;
                     if ( bEarlierWaits == false && size >= headSize && pHandler->getHoldLimit( held._buffer[0] ) != 0u )
                         held._key = pHandler->readMessageHoldKey( held._buffer[0], BitReader( held._buffer.data() + headSize, size - headSize ) );
                 }
-                const bool bBlocked = held._bMissingHandler == SW_TRUE || VectorUtil::contains( _listRefusedConnection, held._connectionID ) ||
+                const bool bBlocked = held._reason == HoldReason::MissingHandler || VectorUtil::contains( _listRefusedConnection, held._connectionID ) ||
                                       ( pHandler->getHoldLimit( held._buffer[0] ) != 0u && isBlockedByHeld( held._connectionID, held._rangeBase, held._key ) );
                 if ( bBlocked == false )
                     result = dispatch( role, NetMessageContext{ held._buffer.data(), size, held._connectionID, held._channel, held._buffer[0] }, held._buffer.data(), size );
@@ -768,8 +768,9 @@ namespace sw
     static_assert( NetRequestLimit::kCommand >= static_cast<uint32>( NetConnection::kReliableWindow ) && NetRequestLimit::kPerTick >= NetRequestLimit::kCommand &&
                    NetRequestLimit::kBurst >= NetRequestLimit::kPerTick && NetMessageRouter::kMissingHandlerMaxPerPoll == NetRequestLimit::kCommand );
 
-    bool NetMessageRouter::countOverLimit( int32 connectionID, uint8 kind, bool bReliable )
+    bool NetMessageRouter::countOverLimit( int32 connectionID, uint8 kind, NetChannelKind channel )
     {
+        const bool bReliable = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
         // 처리기 없는 종류도 서버는 거절하지 않고 미룬다(유니티 NGO 의 DeferredMessageManager 처럼). 서버도 씬을 다시 여는 동안 처리기가 빈다.
         // 언리얼처럼 모르는 것을 받자마자 끊으면 그 틈에 정상 클라이언트가 끊긴다. 대신 보류 줄로 시킬 수 있는 일에 요청 상한을 건다.
         const bool   bMissingHandler = bReliable && _arrKindHandler[kind] == nullptr && kind >= NetMessageRange::kFramework;
@@ -930,15 +931,15 @@ namespace sw
                 refuseWrongDirection( peers, message._connectionID, pData[0], role );
                 continue;
             }
-            const bool bReliable  = message._channel == NetChannelKind::ReliableOrdered || message._channel == NetChannelKind::ReliableUnordered;
-            const bool bOverLimit = role == NetPeerRole::Server && message._size > 0 && countOverLimit( message._connectionID, pData[0], bReliable );
+            const bool bOverLimit = role == NetPeerRole::Server && message._size > 0 && countOverLimit( message._connectionID, pData[0], message._channel );
             if ( bOverLimit )
             {
                 refuseOverLimit( peers, message._connectionID, pData[0], message._channel );
                 continue;
             }
             // 처리기 없는 메시지를 부르는 쪽이 받아 가면(테스트 · 하니스) 보류하지 않는다.
-            if ( deliverOrHold( peers, role, message, pData, pOutUnhandled == nullptr ) != NetHandleResult::NotMine || pOutUnhandled == nullptr )
+            const MissingHandlerAction missingHandler = pOutUnhandled == nullptr ? MissingHandlerAction::Hold : MissingHandlerAction::Return;
+            if ( deliverOrHold( peers, role, message, pData, missingHandler ) != NetHandleResult::NotMine || pOutUnhandled == nullptr )
                 continue;
             NetReceivedMessage unhandled;
             unhandled._buffer.assign( pData, pData + message._size );

@@ -56,7 +56,7 @@ SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
 {
     const AbsolutePath                             packPath  = test::makeScratchPath( "SwPackWriterTest.pack" );
     const vector<std::pair<string, vector<uint8>>> listEntry = Util::makeEntries();
-    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", PackCompressionKind::Zlib ), listEntry ) );
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ), listEntry ) );
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath ) );
@@ -66,7 +66,7 @@ SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
     for ( const std::pair<string, vector<uint8>>& entry : listEntry )
     {
         vector<uint8> bytes;
-        SW_REQUIRE_TRUE( reader.readFile( entry.first, bytes ) );
+        SW_REQUIRE_TRUE( reader.readFile( entry.first, ByteRange::whole(), bytes ) );
         SW_EXPECT_TRUE( bytes == entry.second );
     }
     reader.close();
@@ -108,7 +108,7 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
     {
         vector<uint8> bytes;
         PackFileEntry fileEntry;
-        SW_REQUIRE_TRUE( reader.readFile( entry.first, bytes ) );
+        SW_REQUIRE_TRUE( reader.readFile( entry.first, ByteRange::whole(), bytes ) );
         SW_EXPECT_TRUE( bytes == entry.second );
         SW_REQUIRE_TRUE( reader.getFileEntry( entry.first, fileEntry ) );
         uniqueOffset.insert( fileEntry._dataOffset );
@@ -161,7 +161,7 @@ SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
     VectorUtil::sort( listEntry, []( const std::pair<string, vector<uint8>>& left, const std::pair<string, vector<uint8>>& right )
     { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
     PackStreamWriter writer;
-    SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", PackCompressionKind::Zlib ) ).has_value() );
+    SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ) ).has_value() );
     for ( std::pair<string, vector<uint8>>& entry : listEntry )
     {
         SW_REQUIRE_TRUE( writer.append( entry.first, PackEntryStorage::Blocks, std::move( entry.second ) ).has_value() );
@@ -241,7 +241,7 @@ SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath ) );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( reader.readFile( keptPath, bytes ) );
+    SW_REQUIRE_TRUE( reader.readFile( keptPath, ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == vector<uint8>( 3 * kPackSectorAlignment, uint8{ 3 } ) );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );

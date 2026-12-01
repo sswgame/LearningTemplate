@@ -254,7 +254,7 @@ namespace sw::editor
             static string makeCacheNameBase( const IRawAssetImporter& importer, const SourceFile& file )
             {
                 string base = importer.isImportedPathEmbedded() ? file._sourcePath.str().substr( 0, file._sourcePath.str().size() - file._assetPath.size() )
-                                                                : PathText::getDirectoryPart( PathText::normalizeSeparators( file._importedPath.str() ) );
+                                                                : PathText::normalizeSeparators( PathText::getDirectoryPart( file._importedPath.str() ) );
                 if ( base.empty() == false && base.back() != '/' )
                     base.push_back( '/' );
                 return base;
@@ -265,8 +265,8 @@ namespace sw::editor
             {
                 if ( importer.isImportedPathEmbedded() )
                     return {};
-                const string name = PathText::getFileNamePart( PathText::normalizeSeparators( file._importedPath.str() ) );
-                return name.substr( 0, name.find( '.' ) );
+                const string_view name = PathText::getFileNamePart( file._importedPath.str() ); // 이름 나누기는 `/` · `\` 를 함께 본다
+                return string( name.substr( 0, name.find( '.' ) ) );
             }
 
             /** @brief 결과 이름(@p name, 기준 폴더 뒤)에서 줄기를 `*` 로 바꿉니다. 줄기로 시작하지 않으면(다른 원본 이름의 결과) false — 그 원본은 DDC 에 넣지 않는다. */
@@ -1054,7 +1054,9 @@ namespace sw::editor
         // 머리는 맨 앞(XML 선언 뒤) 한 줄이라 앞쪽만 읽는다.
         constexpr uint64 kHeadByteCount = 256;
         vector<uint8>    head;
-        if ( FileUtil::isRegularFile( importedPath ) && FileUtil::readFile( importedPath, head, 0, kHeadByteCount ).has_value() &&
+        FileStat         importedStat{};
+        if ( FileUtil::getFileStat( importedPath, importedStat ) &&
+             FileUtil::readFile( importedPath, head, ByteRange{ 0, MathUtil::min( kHeadByteCount, importedStat._sizeBytes ) } ).has_value() &&
              AssetGUIDHeader::read( string_view( reinterpret_cast<const char*>( head.data() ), head.size() ) )._state == AssetGUIDHeaderState::Found )
             return 0;
         const uint64 primaryHash = AssetImportDigestUtil::computeFileHash( importedPath );
@@ -1171,7 +1173,7 @@ namespace sw::editor
         if ( AssetImportDigestInternal::splitRawPath( rawPath, rawFolderName, rawFolder, relativePath ) == false )
             return {};
 
-        const string domainFolder   = PathText::getDirectoryPart( rawFolder );
+        const string domainFolder{ PathText::getDirectoryPart( rawFolder ) };
         const string importedFolder = domainFolder.empty() ? string( importedFolderName ) : PathText::joinPath( domainFolder, importedFolderName );
         return PathText::replaceExtension( PathText::joinPath( importedFolder, relativePath ), importedExtension );
     }

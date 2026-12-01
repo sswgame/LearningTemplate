@@ -71,7 +71,7 @@ namespace sw
             {
             }
 
-            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override { _owner.handleOpened( handle, remote, bAccepted ); }
+            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override { _owner.handleOpened( handle, remote, origin ); }
             void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { _owner.handleReceived( handle, pData, size ); }
             void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
             {
@@ -83,7 +83,7 @@ namespace sw
             StreamNetTransport& _owner;
         };
 
-        void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted );
+        void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
         void handleClosed( StreamConnectionHandle handle );
         /** @brief 클라이언트 — 걸려 있는 연결이 없으면 하나 겁니다. */

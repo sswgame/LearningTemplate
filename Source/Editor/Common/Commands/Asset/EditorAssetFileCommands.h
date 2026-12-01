@@ -10,6 +10,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetMove.h"
+#include "Editor/Common/EditorExports.h"
 
 namespace sw::editor
 {
@@ -37,7 +38,7 @@ namespace sw::editor
      *          정체성(GUID — `AssetDatabase.h`)의 짝을 지킨다: 옮기기 · 이름 바꾸기 · 휴지통 · 지우기는 원본 곁 `.meta` 를 함께 다루고, 새로 만들기 · 복제 · 가져오기는 새 GUID 를,
      *          내용 바꾸기(`replaceAssetContent`)는 옛 GUID 를 지킨다.
      */
-    struct EditorAssetFileCommands
+    struct SW_EDITOR_API EditorAssetFileCommands
     {
         /** @brief 에셋 이름 규칙에 맞는 이름이면 true 입니다(비어 있지 않고 `[a-z0-9_.-]` 만, `.` 로 시작하지 않는다). */
         static bool isValidAssetName( string_view name );
@@ -74,7 +75,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool planAssetMoves( const vector<EditorAssetMove>& listMove, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan );
         /**
-         * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorWorkspaceSubsystem::isSceneDirty`).
+         * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorWorkspaceSubsystem::isSceneUnsaved`).
          * @details 패널 서비스가 없는 호스트(셸 없는 테스트)는 연 패널이 없다 — 씬만 본다.
          */
         static void collectOpenDocuments( vector<EditorOpenDocument>& outList );

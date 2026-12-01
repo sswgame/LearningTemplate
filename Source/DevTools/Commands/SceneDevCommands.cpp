@@ -6,8 +6,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "DevTools/Diagnostics/DevSceneStreamingAccess.h"
-
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -18,6 +16,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Reflection/EnumNameCache.h"
+#include "Engine/Scene/Dev/DevSceneStreamingAccess.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneCellSplitter.h"
 #include "Engine/Scene/SceneDataLayerSubsystem.h"
@@ -329,7 +328,7 @@ namespace sw
 
             /**
              * @brief `world.streamqueue`: 로드 큐를 보입니다. 올리려는 셀 조각(줄 차례: 우선순위 · 거리 · 단계)과 HLOD 대리 수, 텍스처 밉 줄(우선순위 · 밉)과 읽는 중 · 업로드 중 수.
-             * @details 셀과 텍스처가 같은 우선순위(`StreamingSourcePriority`)로 줄을 선다 — 둘을 한 화면에 놓아 차례가 어긋났는지 본다. 줄마다 앞 @p kMaxListedEntries 개만 적는다.
+             * @details 셀과 텍스처가 같은 우선순위(`Priority`)로 줄을 선다 — 둘을 한 화면에 놓아 차례가 어긋났는지 본다. 줄마다 앞 @p kMaxListedEntries 개만 적는다.
              */
             static bool runStreamingQueue( const vector<string>& listArgument, string& outReply )
             {
@@ -360,7 +359,7 @@ namespace sw
                     }
                     layers.append( layers.empty() ? "" : "]" );
                     lineBuilder.clear();
-                    lineBuilder.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, getEnumName( entry._priority ), entry._distance, getEnumName( entry._state ) );
+                    lineBuilder.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
                     outReply.append( lineBuilder.view() );
                 }
                 AssetManager* pAssets = pScene->getObjectManager()->findAssetManager();
@@ -375,7 +374,7 @@ namespace sw
                 {
                     const TextureMipRequest& request = textures._listWaiting[index];
                     lineBuilder.clear();
-                    lineBuilder.appendFormat( "\n  %# %# mips %#+%#", request._key, getEnumName( request._priority ), request._firstMip, request._mipCount );
+                    lineBuilder.appendFormat( "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
                     outReply.append( lineBuilder.view() );
                 }
                 return true;

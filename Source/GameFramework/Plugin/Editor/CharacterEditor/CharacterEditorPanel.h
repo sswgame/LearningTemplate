@@ -92,9 +92,11 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         /** @brief 연 캐릭터가 아니라 미저장인 소켓 · 포즈 파일에 쓴다(`CharacterEditorViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        /** @brief 다시 읽기는 소켓 경로 칸에서 읽는다 — 연 문서를 가리키던 칸을 새 자리로 고친다. */
+        /** @brief 소켓 표를 고쳤으면 경로 칸의 자리에 쓴다 — 칸이 연 문서가 아니면 다른 이름 저장이고 기반이 열린 경로를 옮긴다. 고치지 않았으면 소켓 파일을 쓰지 않아 연 문서 그대로다. */
+        string getSaveAssetPath() const override;
+        /** @brief 저장 자리인 소켓 경로 칸에서 연 문서를 가리키던 칸을 새 자리로 고친다. */
         void onAssetMoved( string_view oldPath, string_view newPath ) override;
-        bool canSaveDocument() const override { return isDocumentLoadFailed() == false && _document.isDirty(); }
+        bool canSaveDocument() const override { return isDocumentLoadFailed() == false && _document.isUnsaved(); }
         /** @brief 미리보기 몸 오브젝트입니다. 외형 데이터를 읽기 전이거나 씬이 없으면 무효입니다(자동화 · 테스트). */
         GameObjectHandle getPreviewBody() const { return _previewBody; }
 
@@ -121,8 +123,10 @@ namespace sw::editor
         void revertDocument() override;
         /** @brief 소켓 파일(`*.sockets.xml`)만 문서로 받습니다. */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
-        /** @brief 문서(소켓 파일)를 읽습니다. 포커스한 소켓 파일이 있으면 그것, 아니면 경로 칸(팩 데이터의 소켓 파일)입니다. */
-        ToolAssetLoadResult loadDocument() override;
+        /** @brief 문서(소켓 파일 @p path)를 읽습니다. 경로는 기반이 정한다(포커스 · 열린 문서 · `getDefaultDocumentPath`). */
+        ToolAssetLoadResult loadDocument( string_view path ) override;
+        /** @brief 처음 열 문서입니다. 팩 데이터가 채운 경로 칸의 소켓 파일입니다. */
+        string getDefaultDocumentPath() const override;
         /** @brief 미리보기 씬을 만든 직후 — 카메라를 몸 높이에 맞추고 몸 핸들을 비웁니다(다음 그리기의 `syncPreviewBody` 가 세운다). */
         void populatePreviewScene( Scene& scene ) override;
         /** @brief 맞춤(F)과 창을 처음 열 때의 카메라가 담을 구입니다. */

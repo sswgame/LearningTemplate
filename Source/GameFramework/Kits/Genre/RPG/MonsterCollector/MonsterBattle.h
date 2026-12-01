@@ -123,7 +123,7 @@ namespace sw
         using Kind = MonsterBattleEventKind; ///< 사건별 소리 표(`EnumArray`)의 키라 리플렉션하는 `MonsterBattleEventKind` 이다
         hashed_string _id{};                 ///< 기술, 종, 날씨의 id
         float32       _multiplier{ 1.0f };
-        int32         _side{ 0 };
+        int32         _team{ 0 };
         int32         _value{ 0 };
         Kind          _kind{ Kind::MoveUsed };
     };
@@ -143,9 +143,10 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr int32 kPlayerSide      = 0;
-        static constexpr int32 kFoeSide         = 1;
-        static constexpr int32 kSideCount       = 2;
+        // 두 편은 판의 int32 팀 번호다(`TeamAttitude.h`, 언리얼 Lyra 의 int32 TeamId 자리). 편마다 칸이 있어 팀 없음은 받지 않는다.
+        static constexpr int32 kPlayerTeam      = 0;
+        static constexpr int32 kFoeTeam         = 1;
+        static constexpr int32 kTeamCount       = 2;
         static constexpr int32 kMinStage        = -6;
         static constexpr int32 kMaxStage        = 6;
         static constexpr int32 kNonMovePriority = 7;  ///< 교체, 볼, 도망의 우선도
@@ -160,11 +161,11 @@ namespace sw
         /** @brief 날씨를 설정합니다. @p turns 가 0 이하면 끝없이 지속되며(필드 날씨), id 가 비어 있으면 날씨를 없앱니다. 모르는 id 는 오류를 남기고 지금 날씨를 그대로 둡니다. */
         void setWeather( const hashed_string& weatherID, int32 turns );
         /** @brief 이번 라운드 행동을 정합니다. 쓸 수 없는 행동(시작 전, 없는 슬롯, 기절한 개체, 트레이너전의 볼)이면 false 를 반환합니다. */
-        [[nodiscard]] bool setAction( int32 side, const MonsterAction& action );
+        [[nodiscard]] bool setAction( int32 team, const MonsterAction& action );
         /** @brief 라운드를 처리합니다. 행동을 정하지 않은 쪽은 아무것도 하지 않습니다. `start` 전이거나 끝난 전투이면 아무 일도 없습니다. */
         void resolveRound();
         /** @brief 쓰러진 자리를 @p partyIndex 의 개체로 채웁니다(`needsSwitch` 가 true 일 때 호출합니다). */
-        [[nodiscard]] bool switchFainted( int32 side, int32 partyIndex );
+        [[nodiscard]] bool switchFainted( int32 team, int32 partyIndex );
         void               pollEvents( vector<MonsterBattleEvent>& outListEvent );
         /**
          * @brief 날씨, 도망 횟수, 결과, 야생 여부(리플렉션 상태 칸)와 양쪽(개체, 능력 변화, 정한 행동, 나선 개체, 교체 대기), 턴 순서, 난수, 잡은 개체(손 본문 — 개체는 제 머리로 싣는다)를 씁니다. 카탈로그와 상성표는 싣지 않습니다.
@@ -188,21 +189,21 @@ namespace sw
         float32 computeTypeMultiplier( const hashed_string& moveType, const MonsterInstance& defender ) const;
         /**
          * @brief 기대 피해(난수 평균, 급소 없음, 명중률 곱)입니다. 트레이너 AI 가 씁니다.
-         * @param attackerSide 능력 변화를 반영할 편(−1이면 변화 없음, 아직 나오지 않은 개체). @p defenderSide 도 같다.
+         * @param attackerTeam 능력 변화를 반영할 편(−1이면 변화 없음, 아직 나오지 않은 개체). @p defenderTeam 도 같다.
          */
-        float32 computeExpectedDamage( int32 attackerSide, const MonsterInstance& attacker, const hashed_string& moveID, int32 defenderSide,
+        float32 computeExpectedDamage( int32 attackerTeam, const MonsterInstance& attacker, const hashed_string& moveID, int32 defenderTeam,
                                        const MonsterInstance& defender ) const;
         /** @brief 지금 나선 개체의 실효 스피드입니다(능력 변화와 마비 반영). */
-        float32 computeEffectiveSpeed( int32 side ) const;
+        float32 computeEffectiveSpeed( int32 team ) const;
 
         MatchResult                    getResult() const { return _result; }
         bool                           isWild() const { return _bWild; }
         int32                          getRound() const { return _turnOrder.getRound(); }
-        int32                          getActiveIndex( int32 side ) const { return _arrSide[side]._activeIndex; }
-        const MonsterInstance&         getActive( int32 side ) const;
-        const vector<MonsterInstance>& getParty( int32 side ) const { return _arrSide[side]._listMonster; }
-        int32                          getStage( int32 side, MonsterStat stat ) const { return _arrSide[side]._arrStage[static_cast<size_t>( stat )]; }
-        bool                           needsSwitch( int32 side ) const { return _arrSide[side]._bNeedsSwitch; }
+        int32                          getActiveIndex( int32 team ) const { return _arrTeam[team]._activeIndex; }
+        const MonsterInstance&         getActive( int32 team ) const;
+        const vector<MonsterInstance>& getParty( int32 team ) const { return _arrTeam[team]._listMonster; }
+        int32                          getStage( int32 team, MonsterStat stat ) const { return _arrTeam[team]._arrStage[static_cast<size_t>( stat )]; }
+        bool                           needsSwitch( int32 team ) const { return _arrTeam[team]._bNeedsSwitch; }
         const hashed_string&           getWeather() const { return _weatherID; }
         int32                          getWeatherTurns() const { return _weatherTurns; }
         const MonsterInstance&         getCaptured() const { return _captured; }
@@ -212,7 +213,7 @@ namespace sw
         const ElementChart*            getChart() const { return _pChart; }
 
     private:
-        struct Side
+        struct TeamState
         {
             vector<MonsterInstance> _listMonster{};
             int32                   _arrStage[kMonsterStatCount]{ 0, 0, 0, 0, 0, 0 };
@@ -226,31 +227,31 @@ namespace sw
         /** @brief 시작한 전투가 끝나지 않았는지입니다. 양쪽에 개체가 있어야 나선 개체를 쓸 수 있습니다(`start` 전에는 양쪽이 비어 있다). */
         [[nodiscard]] bool isInProgress() const;
         /** @brief 이 행동을 지금 쓸 수 있는지입니다. `setAction` 과 읽은 상태가 같은 규칙을 씁니다 — 읽은 슬롯이 범위 밖이면 라운드가 배열을 넘어 읽는다. */
-        [[nodiscard]] bool canUseAction( int32 side, const MonsterAction& action ) const;
+        [[nodiscard]] bool canUseAction( int32 team, const MonsterAction& action ) const;
         /** @brief 읽은 한 편의 나선 개체와 교체 대기가 맞는지입니다. */
-        [[nodiscard]] bool isSideStateValid( int32 side ) const;
-        MonsterInstance&   getActiveMutable( int32 side ) { return _arrSide[side]._listMonster[static_cast<size_t>( _arrSide[side]._activeIndex )]; }
-        void               pushEvent( MonsterBattleEvent::Kind kind, int32 side, int32 value = 0, const hashed_string& id = hashed_string{}, float32 multiplier = 1.0f );
-        void               executeAction( int32 side );
-        void               executeMove( int32 side, int32 slot );
+        [[nodiscard]] bool isTeamStateValid( int32 team ) const;
+        MonsterInstance&   getActiveMutable( int32 team ) { return _arrTeam[team]._listMonster[static_cast<size_t>( _arrTeam[team]._activeIndex )]; }
+        void               pushEvent( MonsterBattleEvent::Kind kind, int32 team, int32 value = 0, const hashed_string& id = hashed_string{}, float32 multiplier = 1.0f );
+        void               executeAction( int32 team );
+        void               executeMove( int32 team, int32 slot );
         void               executeBall( float32 ballMultiplier );
         void               executeRun();
-        void               switchTo( int32 side, int32 partyIndex );
+        void               switchTo( int32 team, int32 partyIndex );
         /** @brief 행동 전 상태이상(수면, 얼음, 마비)을 처리합니다. 행동할 수 있으면 true 를 반환합니다. */
-        [[nodiscard]] bool resolveStatusBeforeAct( int32 side );
-        void               applyStatus( int32 targetSide, MonsterStatus status );
-        void               applyStatChange( int32 targetSide, MonsterStat stat, int32 stages );
-        void               applyDamage( int32 side, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id );
-        void               handleFaint( int32 side );
+        [[nodiscard]] bool resolveStatusBeforeAct( int32 team );
+        void               applyStatus( int32 targetTeam, MonsterStatus status );
+        void               applyStatChange( int32 targetTeam, MonsterStat stat, int32 stages );
+        void               applyDamage( int32 team, int32 amount, MonsterBattleEvent::Kind kind, const hashed_string& id );
+        void               handleFaint( int32 team );
         void               awardExp( const MonsterInstance& defeated );
         void               applyEndOfRound();
-        int32              computeStatWithStage( int32 side, const MonsterInstance& monster, MonsterStat stat, bool bCritical, bool bAttacker ) const;
+        int32              computeStatWithStage( int32 team, const MonsterInstance& monster, MonsterStat stat, bool bCritical, bool bAttacker ) const;
         float32            computeWeatherMultiplier( const hashed_string& moveType ) const;
-        optional<int32>    findFirstUsable( int32 side ) const;
+        optional<int32>    findFirstUsable( int32 team ) const;
         void               setResult( MatchResult result );
 
     private:
-        SW_CODEC_STATE Side _arrSide[kSideCount];
+        SW_CODEC_STATE TeamState _arrTeam[kTeamCount];
         SW_TRANSIENT NotificationBuffer<MonsterBattleEvent> _eventBuffer;
         SW_CODEC_STATE TurnOrder                            _turnOrder;
         SW_CODEC_STATE GameRandom                           _random;

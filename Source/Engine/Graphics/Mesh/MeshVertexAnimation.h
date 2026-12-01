@@ -16,6 +16,7 @@
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 
 namespace sw
@@ -64,7 +65,7 @@ namespace sw
         uint32                             _vertexCount{ 0 };
         float32                            _framesPerSecond{ 15.0f };
         float32                            _duration{ 0.0f };
-        uint8                              _bLoop{ SW_TRUE };
+        LoopMode                           _loopMode{ LoopMode::Loop };    ///< 쿠킹본이 반복 여부 한 비트만 담으므로 읽으면 `Once` 또는 `Loop` 다(`PingPong` 은 없다)
         uint8                              _bAnchorRootMotion{ SW_FALSE }; ///< 베이크할 때 루트 모션 본을 시작 위치에 고정했습니다(같은 조건의 유닛만 씁니다)
 
         /** @brief 테이블이 비었으면 true 입니다. */

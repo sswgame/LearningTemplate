@@ -194,11 +194,14 @@ namespace sw::editor
 {
     namespace
     {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        struct CharacterEditorPanelInternal
+        {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 101.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        };
     } // namespace
 
     CharacterEditorPanel::CharacterEditorPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, kInitialSize }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnOpen, CharacterEditorPanelInternal::kInitialSize }
         , _document{ getAssetWriter(), getDocumentCommandStack() } // 기반이 먼저 섰다. 문서의 쓰기 문과 스택이 있다
         , _newName{}
         , _renameBuffer{}
@@ -250,12 +253,12 @@ namespace sw::editor
     bool CharacterEditorPanel::hasUnsavedEditsOutsideStack() const
     {
         // 파일의 미저장은 파일마다의 저장 지점으로 본다(창 스택은 파일 여럿이 나눠 쓴다).
-        return _document.isDirty() || EditorPreviewPanel::hasUnsavedEditsOutsideStack();
+        return _document.isUnsaved() || EditorPreviewPanel::hasUnsavedEditsOutsideStack();
     }
 
     void CharacterEditorPanel::syncDocumentDirty()
     {
-        if ( _document.isDirty() == false )
+        if ( _document.isUnsaved() == false )
             clearDocumentDirty();
     }
 
@@ -264,26 +267,25 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, SocketSet::kExtension );
     }
 
+    string CharacterEditorPanel::getSaveAssetPath() const
+    {
+        return _document.isSocketsUnsaved() ? string{ _document.getPaths()._socketPath.c_str() } : string{ getLoadedAssetPath() };
+    }
+
     void CharacterEditorPanel::onAssetMoved( string_view oldPath, string_view newPath )
     {
         _document.moveSocketFile( oldPath, newPath );
     }
 
-    ToolAssetLoadResult CharacterEditorPanel::loadDocument()
+    ToolAssetLoadResult CharacterEditorPanel::loadDocument( string_view path )
     {
-        // 콘텐츠 브라우저에서 고른 소켓 파일이 있으면 그것을, 없으면 경로 칸(팩 데이터의 소켓 파일)을 연다.
-        const string_view focused = getMatchingFocusedPath();
-        if ( focused.empty() == false )
-        {
-            acceptFocusedDocument();
-            _document.editPaths()._socketPath = focused;
-        }
-        const CharacterEditorPaths& paths = _document.getPaths();
-        if ( paths._socketPath.empty() )
-            return ToolAssetLoadResult::Missing;
-        if ( editor::getSubsystem<AssetPaths>().findLooseFile( string_view( paths._socketPath.c_str() ) ).has_value() == false )
-            return ToolAssetLoadResult::Missing; // 새 소켓 파일 — 저장하면 만든다
-        return _document.loadSocketFile() ? ToolAssetLoadResult::Loaded : ToolAssetLoadResult::Malformed;
+        _document.ensureKindTable();           // 문서는 첫 그리기 전에 열릴 수 있다(시나리오 · 콘텐츠 브라우저) — 종류 표 없이 읽으면 모든 kind 가 모르는 종류다
+        return _document.loadDocument( path ); // 읽으면 경로 칸도 @p path 로 맞는다. 못 읽으면 열린 표 · 칸 · 고름이 그대로다
+    }
+
+    string CharacterEditorPanel::getDefaultDocumentPath() const
+    {
+        return string{ _document.getPaths()._socketPath.c_str() }; // 처음 여는 문서는 팩 데이터가 채운 경로 칸의 소켓 파일이다
     }
 
     ScenePreviewPolicy CharacterEditorPanel::getPreviewPolicy() const

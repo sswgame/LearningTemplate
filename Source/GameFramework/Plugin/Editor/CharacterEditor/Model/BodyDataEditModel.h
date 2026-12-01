@@ -52,7 +52,7 @@ namespace sw::editor
         void               close();
 
         bool            isOpen() const { return _doc.getRoot().isValid(); }
-        bool            isDirty() const { return _state.isUnsaved(); } ///< 이 파일의 편집 단계로 본다(창 스택의 다른 파일 편집과 가른다)
+        bool            isUnsaved() const { return _state.isUnsaved(); } ///< 이 파일의 편집 단계로 본다(창 스택의 다른 파일 편집과 가른다)
         const string&   getText() const { return _text; }
         const DiskPath& getDiskPath() const { return _diskPath; }
         const string&   getError() const { return _error; }

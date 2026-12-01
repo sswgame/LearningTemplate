@@ -702,7 +702,7 @@ namespace sw
          * @details 지원하지 않는 드라이버(`D3D12_SHADER_CACHE_SUPPORT_LIBRARY` 없음)나 검증 층을 켠 실행은 열지 않고 파이프라인을 늘 새로 만든다 — 검증 층은 생성 검사를 그대로 보게 둔다.
          *          다른 드라이버 · 장치의 데이터면 빈 라이브러리로 시작한다(`D3D12_ERROR_DRIVER_VERSION_MISMATCH` · `D3D12_ERROR_ADAPTER_NOT_FOUND`).
          */
-        void initializePipelineLibrary( IDXGIAdapter1& adapter, float64 saveIntervalSeconds );
+        void initializePipelineLibrary( IDXGIAdapter1& adapter, Duration saveInterval );
         /** @brief 라이브러리를 저장하고 놓습니다(종료). */
         void savePipelineLibrary();
         /** @brief 라이브러리 전체를 바이트로 냅니다(`RHIPipelineCacheFile`). 라이브러리는 스스로 동기화한다 — 워커가 도는 동안 다른 스레드가 파이프라인을 더해도 된다. */

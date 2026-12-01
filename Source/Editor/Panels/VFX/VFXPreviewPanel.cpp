@@ -12,11 +12,11 @@
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/VFX/Model/VFXPreviewViewModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
 #include "Engine/Localization/LocalizedText.h"
@@ -66,7 +66,7 @@ namespace sw::editor
 
     private:
         bool                canAcceptDocumentPath( string_view assetPath ) const override;
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         string              captureDocumentText() const override { return _model.captureText(); }
         void                applyDocumentText( string_view text ) override { _model.applyText( text ); }
         /** @brief 방출기 편집 칸(고른 방출기의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 효과면 까닭을 보인다. */
@@ -319,7 +319,7 @@ namespace sw::editor
             EditorSelfTestMarks::recordFormat( "vfx.solo.%#", rowIndex );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdVFX", "SoloTip" ) );
             ImGui::SameLine();
-            const string text         = SW_LOCKEYFORMAT( "EdFormat", "Max", TextArgumentList().addText( "name", row._name.c_str() ).addText( "blend", row._bAdditive ? "additive" : "alpha" ).addText( "looping", row._bLooping ? "yes" : "no" ).addInteger( "maxParticles", static_cast<int64>( row._maxParticles ) ).addText( "texturePath", row._texturePath.c_str() ) );
+            const string text         = SW_LOCKEYFORMAT( "EdFormat", "Max", TextArgumentList().addText( "name", row._name.c_str() ).addText( "blend", row._bAdditive ? "additive" : "alpha" ).addText( "looping", row._loopMode == LoopMode::Loop ? "yes" : "no" ).addInteger( "maxParticles", static_cast<int64>( row._maxParticles ) ).addText( "texturePath", row._texturePath.c_str() ) );
             const bool   bIsolatedOut = _model.getSoloEmitter() != VFXPreviewViewModel::kNoSolo && bSolo == false;
             bool         bPicked      = false;
             {
@@ -349,7 +349,7 @@ namespace sw::editor
 
         if ( isDocumentLoadFailed() == false ) // 읽지 못한 효과는 걸지 않는다
         {
-            _model.syncEffect( getPreviewScene(), getLoadedAssetPath(), EditorWidgets::getEditInteraction() );
+            _model.syncEffect( getPreviewScene(), getLoadedAssetPath(), EditorWidgets::getEditInteraction(), isDocumentDirty() );
             _model.syncPlayback( getPreviewScene(), ImGui::GetIO().DeltaTime );
         }
         // 왼쪽은 미리보기, 오른쪽은 고른 방출기의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
@@ -394,12 +394,11 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, VFXEffectDef::kExtension );
     }
 
-    ToolAssetLoadResult VFXPreviewPanel::loadDocument()
+    ToolAssetLoadResult VFXPreviewPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
-        return _model.loadAsset( path );
+        return _model.loadDocument( path );
     }
 
     void VFXPreviewPanel::populatePreviewScene( Scene& scene )

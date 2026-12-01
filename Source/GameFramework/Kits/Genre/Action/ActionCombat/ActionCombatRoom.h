@@ -241,7 +241,7 @@ namespace sw
         bool isActive() const { return _kind != ActionCombatRoomKind::None; }
         /** @brief 룸 종류를 반환합니다. */
         ActionCombatRoomKind getKind() const { return _kind; }
-        /** @brief 클리어 여부를 반환합니다. */
+        /** @brief 이 룸의 적을 다 쓰러뜨렸으면 true 입니다. 판 결과는 아니다(홀을 비우면 보스 룸이 열린다). 승패는 디렉터가 `MatchResult` 로 낸다. */
         bool isCleared() const { return _bCleared != SW_FALSE; }
         /** @brief 플레이어 무적 여부를 반환합니다. */
         bool isPlayerInvulnerable() const { return _invulnerable.isActive(); }

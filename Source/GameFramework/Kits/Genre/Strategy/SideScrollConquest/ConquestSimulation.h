@@ -25,6 +25,7 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
+#include "GameFramework/Runtime/Foundation/GameMode/MatchResult.h"
 #include "GameFramework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 
 namespace sw
@@ -61,8 +62,8 @@ namespace sw
         float32                _gateHealth{ 0.0f };
         float32                _wallHealth{ 0.0f };
         float32                _captureProgress{ 0.0f };
-        ConquestTeam           _owner{ ConquestTeam::Neutral };
-        ConquestTeam           _captureTeam{ ConquestTeam::Neutral }; ///< 지금 점령 중인 편
+        int32                  _owner{ kNoTeam };
+        int32                  _captureTeam{ kNoTeam }; ///< 지금 점령 중인 편
     };
 } // namespace sw
 
@@ -95,7 +96,7 @@ namespace sw
         float32                _damageDealt{ 0.0f };
         uint32                 _unitID{ kNoUnit };
         int32                  _squadSlot{ constant::invalid_index::kInt32 }; ///< 지휘관 부대 안의 슬롯 번호이다(0 은 바로 뒤). 부대가 아니면 -1
-        ConquestTeam           _team{ ConquestTeam::Neutral };
+        int32                  _team{ kNoTeam };
         ConquestOrder          _order{ ConquestOrder::Follow };
         uint8                  _bAlive{ SW_TRUE };
         uint8                  _bPlanted{ SW_FALSE }; ///< 사다리가 성벽에 걸쳤다
@@ -146,7 +147,7 @@ namespace sw
         Kind             _kind{ Kind::UnitTrained };
         hashed_string    _id{};
         int32            _value{ 0 }; ///< 양 · 수(병사 번호는 `_unitID`)
-        ConquestTeam     _team{ ConquestTeam::Neutral };
+        int32            _team{ kNoTeam };
         optional<uint32> _unitID{}; ///< 병사 번호(`ConquestUnit::_unitID`). 병사와 상관없는 일은 없음
     };
 } // namespace sw
@@ -191,7 +192,7 @@ namespace sw
          * @brief 병사를 바로 생성합니다(스크립트와 테스트용). 플레이어 병사는 지휘관 부대에 들어갑니다.
          * @return 병사 번호이다. 모르는 병종이면 비어 있다.
          */
-        optional<uint32> spawnUnit( const hashed_string& unitID, ConquestTeam team, float32 x, ConquestOrder order );
+        optional<uint32> spawnUnit( const hashed_string& unitID, int32 team, float32 x, ConquestOrder order );
         /** @brief 자원을 더합니다. 음수이면 오류를 남기고 더하지 않습니다(쓰기는 비용으로만 합니다 — 음수 자원은 세이브가 거절합니다). */
         void addResource( const hashed_string& resource, float32 amount );
 
@@ -223,8 +224,8 @@ namespace sw
         const ConquestCommander&        getCommander() const { return _commander; }
         float32                         getElapsed() const { return _elapsed; }
         float32                         getWaveTimer() const { return _waveTimer; }
-        bool                            isVictory() const { return _bVictory == SW_TRUE; }
-        bool                            isDefeat() const { return _bDefeat == SW_TRUE; }
+        /** @brief 판의 결과입니다. 적 거점이 없으면 `Win`, 플레이어 거점이 없으면 `Lose`, 그 전에는 `Ongoing` 입니다. */
+        MatchResult getResult() const { return _result; }
 
     private:
         /** @brief 노릴 대상입니다. 병사, 지휘관, 거점 구조물(성문과 성벽) 중 하나입니다. */
@@ -250,15 +251,15 @@ namespace sw
         /** @brief 읽은 상태 전체가 서로 맞는지입니다(건물 슬롯 · 일꾼 · 병사 번호 · 음수 자원 · 지휘관). 칸 하나로 볼 수 없는 것을 여기서 봅니다. */
         [[nodiscard]] bool            isStateConsistent() const;
         void                          refreshResult();
-        Target                        findNearestTarget( ConquestTeam team, float32 x, float32 maxDistance, bool bUnits, bool bStructures ) const;
-        float32                       computeGateX( const ConquestSite& site, ConquestTeam attacker ) const;
-        bool                          isLaddered( int32 siteIndex, ConquestTeam attacker ) const;
-        float32                       clampMove( ConquestTeam team, float32 fromX, float32 toX ) const;
+        Target                        findNearestTarget( int32 team, float32 x, float32 maxDistance, bool bUnits, bool bStructures ) const;
+        float32                       computeGateX( const ConquestSite& site, int32 attacker ) const;
+        bool                          isLaddered( int32 siteIndex, int32 attacker ) const;
+        float32                       clampMove( int32 team, float32 fromX, float32 toX ) const;
         float32                       computeFormationX( const ConquestUnit& unit ) const;
-        float32                       computeMoraleScale( ConquestTeam team, float32 x ) const;
-        void                          applyAttack( ConquestTeam attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
+        float32                       computeMoraleScale( int32 team, float32 x ) const;
+        void                          applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;
-        void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, ConquestTeam team = ConquestTeam::Neutral, optional<uint32> unitID = nullopt );
+        void                          pushEvent( ConquestEvent::Kind kind, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, optional<uint32> unitID = nullopt );
 
     private:
         SW_CODEC_STATE vector<ConquestSite> _listSite;
@@ -277,9 +278,7 @@ namespace sw
         float32 _waveTimer;
         PROPERTY( RuntimeState )
         uint32 _nextUnitID; ///< 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bVictory;
-        PROPERTY( RuntimeState, Min = 0, Max = 1 )
-        uint8 _bDefeat;
+        PROPERTY( RuntimeState )
+        MatchResult _result;
     };
 } // namespace sw

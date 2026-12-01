@@ -45,7 +45,7 @@ namespace sw
         }
         const AssetID precookedID = location->makeFileID( Internal::makeBinaryFileName( desc ) );
         vector<uint8> precookedBytes;
-        if ( AssetIO::readBinaryAsset( precookedID, precookedBytes ) == false || precookedBytes.empty() )
+        if ( AssetIO::readBinaryAsset( precookedID, ByteRange::whole(), precookedBytes ) == false || precookedBytes.empty() )
         {
             // 빠진 것은 파일이 아니라 (경로, 스테이지, 진입점, 퍼뮤테이션) 조합이다. 찾던 이름(RHI 폴더 포함) 그대로 적는다.
             SW_LOG_ERROR_ID( "ShaderCacheSubsystem.PrecompiledShaderBinaryNot", "Precompiled shader binary not found in the cooked content: '%#' [%#] — %#", desc._source.c_str(), desc._entryPoint.c_str(), precookedID.c_str() );

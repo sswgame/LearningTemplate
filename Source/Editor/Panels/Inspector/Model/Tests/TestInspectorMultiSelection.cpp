@@ -104,7 +104,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
     SW_REQUIRE_NOT_NULL( sw::editor::findSubsystem<sw::SceneSubsystem>() ); // 없으면 기록이 남지 않아 아래가 뜻이 없다
     SW_REQUIRE_TRUE( sw::editor::isEditorShellActive() );                   // 셸(헤드리스 에디터) 안에서 돈다
     sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
-    const bool                            bWasDirty = workspace.isSceneDirty();
+    const bool                            bWasDirty = workspace.isSceneUnsaved();
 
     sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
@@ -146,7 +146,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
         SW_EXPECT_TRUE( stack.getCommand( 1 )._label == "Set Active (multiple)" );
     }
     if ( bWasDirty == false )
-        workspace.clearSceneDirty();
+        workspace.markSceneSaved();
 }
 
 /**

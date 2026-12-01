@@ -129,7 +129,7 @@ namespace sw
     class SW_GF_API CharacterAppearanceCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         /**
          * @brief `<CharacterAppearance>` 원소 하나(프리셋 에셋 파일 `*.appearance.xml` 의 루트)를 읽어 더합니다. 같은 id 가 있으면 바꿉니다(에디터가 다시 내보낸 파일).
          * @details 읽기 규칙은 카탈로그 파일의 원소와 같다. 오류는 @p context 에 남기고 그 프리셋은 더하지 않는다.

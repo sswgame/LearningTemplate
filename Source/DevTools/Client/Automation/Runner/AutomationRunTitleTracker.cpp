@@ -8,6 +8,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "DevTools/Client/Automation/Runner/AutomationScenarioChain.h"
+
 #include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Window/IWindowTitleTarget.h"
@@ -160,7 +162,7 @@ namespace sw
             namedArgument.appendFormat( "-scenario=%#", input._scenarioArgument );
             appendArgument( command, namedArgument.view() );
         }
-        if ( input._bKeepGoing && hasInOriginal( "scenario-keep-going" ) == false )
+        if ( input._failurePolicy == ScenarioFailurePolicy::KeepGoing && hasInOriginal( "scenario-keep-going" ) == false )
             appendArgument( command, "-scenario-keep-going" );
         for ( const string& extra : input._listExtraArgument )
         {

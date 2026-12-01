@@ -9,37 +9,50 @@
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 /**
- * @brief [RequiredOptionalReadTest] XML 필수 읽기는 없거나 깨지면 nullopt, 선택 읽기는 없으면 비고 true · 깨지면 false 다 — 기본값을 받지 않는다. 오류는 로그가 아니라 문맥에 적힌다
+ * @brief [RequiredOptionalReadTest] XML 읽기는 필수면 없을 때 false, 선택이면 없을 때 비고 true, 깨지면 둘 다 false 다. 기본값을 받지 않고, 오류는 로그가 아니라 문맥에 적힌다
  */
 SW_TEST_CASE( RequiredOptionalReadTest, XMLAttributeAndChild )
 {
+    using sw::Requirement;
     sw::XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( "<Unit hp=\"12\" speed=\"1.5\" flying=\"yes\" name=\"Orc\" bad=\"twelve\" huge=\"-3\"><Armor>4</Armor><Broken>x</Broken></Unit>" ) );
     const sw::XMLNode unit = doc.getRoot( "Unit" );
     SW_REQUIRE_TRUE( unit.isValid() );
 
-    sw::ValidationContext context( "unit.xml" );
-    SW_EXPECT_EQUAL( 12, unit.readRequiredAttribute<int32>( "hp", context ).value_or( 0 ) );
-    SW_EXPECT_NEAR( 1.5f, unit.readRequiredAttribute<float32>( "speed", context ).value_or( 0.0f ), 1e-6 );
-    SW_EXPECT_TRUE( unit.readRequiredAttribute<bool>( "flying", context ).value_or( false ) );
-    SW_EXPECT_EQUAL( sw::string( "Orc" ), unit.readRequiredAttribute<sw::string>( "name", context ).value_or( sw::string{} ) );
-    SW_EXPECT_EQUAL( 4, unit.readRequiredChild<int32>( "Armor", context ).value_or( 0 ) );
+    sw::ValidationContext    context( "unit.xml" );
+    sw::optional<int32>      hp;
+    sw::optional<float32>    speed;
+    sw::optional<bool>       flying;
+    sw::optional<sw::string> name;
+    sw::optional<int32>      armor;
+    SW_EXPECT_TRUE( unit.readAttribute( "hp", Requirement::Required, hp, context ) );
+    SW_EXPECT_EQUAL( 12, hp.value_or( 0 ) );
+    SW_EXPECT_TRUE( unit.readAttribute( "speed", Requirement::Required, speed, context ) );
+    SW_EXPECT_NEAR( 1.5f, speed.value_or( 0.0f ), 1e-6 );
+    SW_EXPECT_TRUE( unit.readAttribute( "flying", Requirement::Required, flying, context ) );
+    SW_EXPECT_TRUE( flying.value_or( false ) );
+    SW_EXPECT_TRUE( unit.readAttribute( "name", Requirement::Required, name, context ) );
+    SW_EXPECT_EQUAL( sw::string( "Orc" ), name.value_or( sw::string{} ) );
+    SW_EXPECT_TRUE( unit.readChild( "Armor", Requirement::Required, armor, context ) );
+    SW_EXPECT_EQUAL( 4, armor.value_or( 0 ) );
 
     sw::optional<int32> maybe;
-    SW_EXPECT_TRUE( unit.readOptionalAttribute( "missing", maybe, context ) );
+    SW_EXPECT_TRUE( unit.readAttribute( "missing", Requirement::Optional, maybe, context ) );
     SW_EXPECT_FALSE( maybe.has_value() );
-    SW_EXPECT_TRUE( unit.readOptionalAttribute( "hp", maybe, context ) );
+    SW_EXPECT_TRUE( unit.readAttribute( "hp", Requirement::Optional, maybe, context ) );
     SW_EXPECT_EQUAL( 12, maybe.value_or( 0 ) );
     SW_EXPECT_TRUE( context.getIssues().empty() );
 
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<int32>( "missing", context ).has_value() );
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<int32>( "bad", context ).has_value() );
-    SW_EXPECT_FALSE( unit.readRequiredAttribute<uint32>( "huge", context ).has_value() ); // 음수는 부호 없는 칸에 감기지 않는다
-    SW_EXPECT_FALSE( unit.readOptionalAttribute( "bad", maybe, context ) );
+    sw::optional<uint32> huge;
+    SW_EXPECT_FALSE( unit.readAttribute( "missing", Requirement::Required, maybe, context ) );
+    SW_EXPECT_FALSE( unit.readAttribute( "bad", Requirement::Required, maybe, context ) );
+    SW_EXPECT_FALSE( unit.readAttribute( "huge", Requirement::Required, huge, context ) ); // 음수는 부호 없는 칸에 감기지 않는다
+    SW_EXPECT_FALSE( huge.has_value() );
+    SW_EXPECT_FALSE( unit.readAttribute( "bad", Requirement::Optional, maybe, context ) );
     SW_EXPECT_FALSE( maybe.has_value() );
     sw::optional<int32> child;
-    SW_EXPECT_FALSE( unit.readOptionalChild( "Broken", child, context ) );
-    SW_EXPECT_FALSE( unit.readRequiredChild<int32>( "Shield", context ).has_value() );
+    SW_EXPECT_FALSE( unit.readChild( "Broken", Requirement::Optional, child, context ) );
+    SW_EXPECT_FALSE( unit.readChild( "Shield", Requirement::Required, child, context ) );
 
     // 없음 둘(missing · Shield), 속성 형식 셋(bad · huge · bad), 자식 형식 하나(Broken) — 로그 id 가 결과의 id 다.
     const sw::vector<sw::ValidationIssue>& listIssue = context.getIssues();
@@ -60,16 +73,25 @@ SW_TEST_CASE( RequiredOptionalReadTest, JSONNullIsAbsentAndIntegerReadsAsFloat )
 {
     sw::JSONDocument doc;
     SW_REQUIRE_TRUE( doc.parse( R"({ "count": 3, "ratio": 0.25, "fraction": 1.5, "text": "7", "none": null })" ) );
-    const sw::JSONValue root = doc.getRoot();
-    SW_EXPECT_NEAR( 0.25f, root.readRequired<float32>( "ratio" ).value_or( 0.0f ), 1e-6 );
-    SW_EXPECT_NEAR( 3.0f, root.readRequired<float32>( "count" ).value_or( 0.0f ), 1e-6 ); // 정수는 실수 칸에 읽힌다
+    using sw::Requirement;
+    const sw::JSONValue root  = doc.getRoot();
+    float32             ratio = 0.0f;
+    float32             count = 0.0f;
+    SW_EXPECT_TRUE( root.readMember( "ratio", Requirement::Required, ratio ) );
+    SW_EXPECT_TRUE( root.readMember( "count", Requirement::Required, count ) );
+    SW_EXPECT_NEAR( 0.25f, ratio, 1e-6 );
+    SW_EXPECT_NEAR( 3.0f, count, 1e-6 ); // 정수는 실수 칸에 읽힌다
 
-    sw::optional<int32> maybe{ 5 };
-    SW_EXPECT_TRUE( root.readOptional( "none", maybe ) );
-    SW_EXPECT_FALSE( maybe.has_value() );
+    int32 number = 5;
+    SW_EXPECT_TRUE( root.readMember( "none", Requirement::Optional, number ) );
+    SW_EXPECT_EQUAL( 5, number );
+    SW_EXPECT_LOG( "JSON.MissingRequired" );
+    SW_EXPECT_FALSE( root.readMember( "none", Requirement::Required, number ) ); // null 은 없음이다
 
+    bool bFlag = false;
     SW_EXPECT_LOG( "JSON.WrongType" );
-    SW_EXPECT_FALSE( root.readRequired<int32>( "text" ).has_value() ); // 글로 쓴 숫자는 숫자가 아니다
-    SW_EXPECT_FALSE( root.readRequired<bool>( "count" ).has_value() );
-    SW_EXPECT_FALSE( root.readOptional( "fraction", maybe ) );
+    SW_EXPECT_FALSE( root.readMember( "text", Requirement::Required, number ) ); // 글로 쓴 숫자는 숫자가 아니다
+    SW_EXPECT_FALSE( root.readMember( "count", Requirement::Required, bFlag ) );
+    SW_EXPECT_FALSE( root.readMember( "fraction", Requirement::Optional, number ) );
+    SW_EXPECT_EQUAL( 5, number );
 }

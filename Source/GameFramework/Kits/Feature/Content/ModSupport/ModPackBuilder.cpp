@@ -42,7 +42,7 @@ namespace sw
             return true;
         const string_view          text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
         const shared_ptr<Material> material = Material::create();
-        if ( material->loadFromXML( text ) == false )
+        if ( material->loadFromDetachedText( text ) == false )
         {
             SW_LOG_ERROR_ID( "ModPackBuilder.MaterialUnreadable", "Mod material '%#' could not be read for the material index", relativePath );
             return false;

@@ -73,8 +73,8 @@ namespace sw::editor
          */
         [[nodiscard]] bool isUnsaved() const { return _history.isUnsaved(); }
 
-        /** @brief 편집 직전 상태를 기록합니다(`EditSnapshotHistory::record`). */
-        bool record( const TSnapshot& before, string_view coalesceKey = {} ) { return _history.record( before, coalesceKey ); }
+        /** @brief 편집 직전 상태를 기록합니다(`EditSnapshotHistory::record` — @p label 은 되돌리기 이름). */
+        bool record( const TSnapshot& before, string_view coalesceKey = {}, string_view label = "Edit" ) { return _history.record( before, coalesceKey, label ); }
         void endCoalescing() { _history.endCoalescing(); }
         /** @brief 방금 기록한 편집을 되돌리고 다시 하기에서도 지웁니다(편집 거절). 되돌리기 · 다시 하기는 `getStack` 에만 있고, 넣기는 `bind` 의 apply 가 한다. */
         void cancelLast() { _history.cancelLast(); }

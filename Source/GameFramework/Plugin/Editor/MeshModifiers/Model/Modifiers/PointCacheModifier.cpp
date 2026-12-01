@@ -46,7 +46,7 @@ namespace sw::editor
                 outData       = PointCacheData{};
                 outData._path = string( path );
                 vector<uint8> bytes;
-                if ( AssetIO::readBinaryAsset( AssetID{ path }, bytes ) == false || bytes.size() < kHeaderSize )
+                if ( AssetIO::readBinaryAsset( AssetID{ path }, ByteRange::whole(), bytes ) == false || bytes.size() < kHeaderSize )
                     return false;
                 uint32  vertexCount = 0;
                 uint32  frameCount  = 0;

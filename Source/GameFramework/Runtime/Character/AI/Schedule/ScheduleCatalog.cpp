@@ -249,7 +249,7 @@ namespace sw
         bool bValid              = XMLFields::readProperties( node, appointment, context, { "start", "end" }, &ScheduleCondition::isConditionAttribute );
         appointment._startMinute = Internal::readClock( node, "start", context, pID, bValid ).value_or( -1 );
         appointment._endMinute   = Internal::readClock( node, "end", context, pID, bValid ).value_or( -1 );
-        bValid                   = appointment._condition.loadFromXML( node, _conditionSchema, context, pID ) && bValid;
+        bValid                   = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
         if ( bValid && ( appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute ) )
         {
             context.addError( "Schedule.AppointmentTimeOrder", "appointment '%#' needs start < end - skipped", pID );
@@ -309,7 +309,7 @@ namespace sw
     {
         ScheduleEventDef event;
         bool             bValid = XMLFields::readProperties( node, event, context, {}, &ScheduleCondition::isConditionAttribute );
-        bValid                  = event._condition.loadFromXML( node, _conditionSchema, context, pID ) && bValid;
+        bValid                  = event._condition.load( node, _conditionSchema, context, pID ) && bValid;
         if ( bValid == false )
         {
             context.addError( "ScheduleCatalog.EventInvalidFieldsSkipped", "event '%#' has invalid fields - skipped", pID );
@@ -336,7 +336,7 @@ namespace sw
             context.addError( "ScheduleCatalog.RoutineWithoutIdSkipped", "'%#' has a <Routine> without an id - skipped", ownerName );
             bValid = false;
         }
-        bValid = outRoutine._condition.loadFromXML( node, _conditionSchema, context, ownerName ) && bValid;
+        bValid = outRoutine._condition.load( node, _conditionSchema, context, ownerName ) && bValid;
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Block" ) == false )
@@ -376,14 +376,14 @@ namespace sw
         outTailEndMinute = -1;
         // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다.
         bool bPropertiesValid = XMLFields::readProperties( node, outBlock, context, { "start", "end", "overnight", "onStart", "onEnd" }, &ScheduleCondition::isConditionAttribute );
-        bPropertiesValid      = outBlock._condition.loadFromXML( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
+        bPropertiesValid      = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
         if ( const utf8* const pOnStart = node.findAttribute( "onStart" ); pOnStart != nullptr )
             bPropertiesValid = GameActionCall::compileText( pOnStart, context.getSourceLabel(), outBlock._onStart ) && bPropertiesValid;
         if ( const utf8* const pOnEnd = node.findAttribute( "onEnd" ); pOnEnd != nullptr )
             bPropertiesValid = GameActionCall::compileText( pOnEnd, context.getSourceLabel(), outBlock._onEnd ) && bPropertiesValid;
         // 이 칸의 판정은 문맥에 적고 칸을 다 본 자리에서 낸다.
         bool bOvernight  = false;
-        bPropertiesValid = XMLReadUtil::readAttribute( node, "overnight", XMLRequirement::Optional, context, bOvernight ) && bPropertiesValid;
+        bPropertiesValid = XMLReadUtil::readAttribute( node, "overnight", Requirement::Optional, context, bOvernight ) && bPropertiesValid;
         if ( bPropertiesValid == false )
         {
             context.addError( "ScheduleCatalog.BlockInvalidFieldsSkipped", "'%#' has a block with invalid fields - skipped", ownerName );

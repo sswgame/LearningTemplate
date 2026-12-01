@@ -4,7 +4,6 @@
 
 #include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Kits/Feature/World/Overworld/OverworldTileMover.h"
 #include "GameFramework/Kits/Feature/World/Overworld/OverworldZoneTracker.h"
@@ -73,15 +72,22 @@ namespace
         static constexpr uint8 kWarpPendingBit = 1u << 1;
         static constexpr uint8 kUnusedFlagBit  = 1u << 5;
 
-        /** @brief 워프 맵이 빈 이동기 바이트에서 깃발 바이트의 자리입니다. 리플렉션 머리 + 빈 맵 이름 뒤에 깃발 다섯(이동 · 워프 · 조우 · 상호작용 · 입력)이 한 바이트로 묶여 놓인다. */
+        /** @brief 깃발 바이트의 자리입니다. 깃발 다섯(이동 · 워프 · 조우 · 상호작용 · 입력)이 한 바이트로 묶여 놓이므로, 입력 깃발만 다른 두 이동기의 바이트를 견줘 처음 다른 자리를 찾는다(머리 · 칸 순서를 베끼지 않는다). */
         static size_t findFlagByteOffset()
         {
-            Archive prefix;
-            StateIO::writeReflectedHeader<OverworldTileMover>( prefix );
-            StateIO io( prefix );
-            string  emptyMap;
-            io.value( emptyMap );
-            return static_cast<size_t>( prefix.getSize() );
+            OverworldTileMover inputOn;
+            OverworldTileMover inputOff;
+            inputOff.setInputEnabled( false );
+            const vector<uint8> listOn  = save( inputOn );
+            const vector<uint8> listOff = save( inputOff );
+            SW_ASSERT( listOn.size() == listOff.size() );
+            for ( size_t index = 0; index < listOn.size(); ++index )
+            {
+                if ( listOn[index] != listOff[index] )
+                    return index;
+            }
+            SW_ASSERT( false );
+            return 0;
         }
     };
 } // namespace

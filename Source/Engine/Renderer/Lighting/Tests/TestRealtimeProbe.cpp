@@ -80,8 +80,8 @@ namespace
     sw::shared_ptr<sw::Material> makeTranslucentMaterial()
     {
         sw::shared_ptr<sw::Material> material = sw::Material::create();
-        SW_EXPECT_TRUE( material->loadFromXML( "<MaterialDef formatVersion=\"0\" name=\"ProbeGlass\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
-                                               "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item></_alwaysDefines></_permutations></MaterialDef>" ) );
+        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeGlass\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
+                                                        "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item></_alwaysDefines></_permutations></MaterialDef>" ) );
         return material;
     }
 
@@ -89,7 +89,7 @@ namespace
     sw::shared_ptr<sw::Material> makeOpaqueMaterial()
     {
         sw::shared_ptr<sw::Material> material = sw::Material::create();
-        SW_EXPECT_TRUE( material->loadFromXML( "<MaterialDef formatVersion=\"0\" name=\"ProbeWall\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
+        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeWall\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\"/>" ) );
         return material;
     }
 
@@ -413,8 +413,8 @@ SW_TEST_CASE( SceneVoxelizerTest, LateMaterialIsReadAgain )
     SW_REQUIRE_TRUE( voxelScene.getStaticSources()[0].isPainted() );
     const uint64 generation = registry.getMeshChangeGeneration();
 
-    SW_REQUIRE_TRUE( late->loadFromXML( "<MaterialDef formatVersion=\"0\" name=\"LateGlass\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
-                                        "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item></_alwaysDefines></_permutations></MaterialDef>" ) );
+    SW_REQUIRE_TRUE( late->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"LateGlass\" shaderPath=\"engine/shaders/forward_lit.hlsl\" surfaceModel=\"Lit\" alphaMode=\"Blend\">"
+                                                 "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item></_alwaysDefines></_permutations></MaterialDef>" ) );
     registry.markMeshChanged( sw::vector<uint32>{} );
     SW_EXPECT_EQUAL( generation, registry.getMeshChangeGeneration() );
     registry.markMeshChanged( sw::vector<uint32>{ 0u } );

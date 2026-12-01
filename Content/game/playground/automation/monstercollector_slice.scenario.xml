@@ -5,7 +5,7 @@
   플레이어와 같은 입력 맵 액션(Move · MonsterCollector.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다.
   디렉터는 키트 MonsterCollectorGameModeComponent, 입력 · 그리기 · HUD 는 클라이언트 모듈 GF_Client_MonsterCollector 의 MonsterCollectorAvatarComponent.
   자리: (0,0 — 쉼터)에서 시작, 4 m/s — 네 걸음(4 m)마다 전투. 수치의 근거는 data/monstercollector.xml 머리말.
-  감시 값: MonsterCollector.Phase(0 걷기, 1 전투, 2 승리, 3 패배) · FoeHP · BallCount · CaptureCount · PartySize · LeaderXP · BattleCount · PlayerX · Minigame.LastResult.
+  감시 값: MonsterCollector.Phase(0 걷기, 1 전투) · MonsterCollector.Result(MatchResult) · FoeHP · BallCount · CaptureCount · PartySize · LeaderXP · BattleCount · PlayerX · Minigame.LastResult.
   실행: ctest -R Scenario.playground
 -->
 <Scenario name="game.playground.monstercollector_slice" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -51,12 +51,12 @@
 	<WaitUntil watch="MonsterCollector.Phase" is="Battle" timeoutFrames="120"/>
 	<AdvanceSimulation frames="30"/> <!-- 누른 이동이 끝나는 시간(시간이 내용) -->
 	<Action name="MonsterCollector.Ball"/>
-	<WaitUntil watch="MonsterCollector.Phase" is="Victory" timeoutFrames="30"/>
+	<WaitUntil watch="MonsterCollector.Result" is="Win" timeoutFrames="30"/>
 	<Expect watch="MonsterCollector.CaptureCount" equals="2"/>
 	<ExpectLog id="MonsterCollector.Victory" count="1"/>
 	<!-- 결과를 보여 준 뒤 스스로 끝난다 — 돌아올 씬이 없으니(첫 진입) 입구 씬(허브)으로 간다 -->
 	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWallSeconds="60"/>
-	<ExpectActiveScene path="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<Expect watch="Minigame.Active" is="none"/>
 	<Expect watch="Minigame.LeakCount" equals="0"/>
 	<Pass/>

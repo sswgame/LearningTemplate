@@ -111,7 +111,7 @@ namespace sw::editor
      * @details 씬 대상은 `PropertyGridViewModel::beginTarget` 이 그 프레임에 오브젝트 · 컴포넌트를 찾아 인스턴스로 쓴다. 컴포넌트 대상은 그 컴포넌트가 `onPropertyChanged` 를 받고,
      *          오브젝트 대상은 오브젝트가 받는다. 되돌리기의 주인은 언제나 그 오브젝트다.
      */
-    struct EditorPropertyGridTarget
+    struct SW_EDITOR_API EditorPropertyGridTarget
     {
         void*                                 _pInstance{ nullptr };                   ///< 씬 밖 대상의 인스턴스. 씬 대상은 비워 둔다
         const TypeInfo*                       _pType{ nullptr };                       ///< 씬 밖 대상의 타입. 씬 대상은 비워 둔다

@@ -103,7 +103,7 @@ namespace sw::editor
         {
             SpriteAnimatorComponent* pPrimaryAnimator = pPrimary->getComponent<SpriteAnimatorComponent>();
             if ( pPrimaryAnimator != nullptr )
-                pPrimaryAnimator->play( nodeNameStr, false );
+                pPrimaryAnimator->play( nodeNameStr, LoopMode::Once );
         }
 
         GameObjectManager* pManager = editor::getActiveObjectManager();
@@ -117,7 +117,7 @@ namespace sw::editor
             SpriteAnimatorComponent* pAnimator = pObject->getComponent<SpriteAnimatorComponent>();
             if ( EditorViewportPreviewInternal::matchesAnimationGraphPath( pAnimator, graphPath ) == false )
                 continue;
-            pAnimator->play( nodeNameStr, false );
+            pAnimator->play( nodeNameStr, LoopMode::Once );
         }
     }
 
@@ -211,7 +211,7 @@ namespace sw::editor
 
                     if ( pMaterial != nullptr )
                     {
-                        if ( pCached->loadFromXML( pMaterial->saveToString() ) == false )
+                        if ( pCached->loadFromDetachedText( pMaterial->saveToString() ) == false )
                             SW_LOG_WARNING_ID( "EditorViewportPreview.MaterialPreviewCouldNot", "Material preview could not copy the edited material - the preview shows the cached one" );
                         pCached->rebuildPackedBuffer();
                         pMaterial = pCached;

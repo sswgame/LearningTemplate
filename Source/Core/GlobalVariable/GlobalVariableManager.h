@@ -538,12 +538,12 @@ namespace sw
 
 /**
  * @brief 테스트용 매크로를 쓴 파일(`__FILE__`)이 개발 전용 자리인지 컴파일에서 본다(`isDevelopmentSourcePath` — 자리 표는 `Config/Rules/Layers/DevFolders.json`).
- * @details 자리는 표의 `Dev/` · 모듈 뿌리(DevTools · Editor · GameFrameworkDev · 에디터 플러그인) · 키트 `Editor/`, 그리고 `Tests/` 다. 런타임 코드는 일반 창구
+ * @details 자리는 표의 `Dev/` · 모듈 뿌리(DevTools · Editor · GameFrameworkDev · 에디터 플러그인) · 키트 `Editor/`, 그리고 테스트 소스(`isTestSourcePath`)다. 런타임 코드는 일반 창구
  *          (`RenderDiagnostics` · `DeterministicRunSubsystem` · 프레임 관찰자 · 렌더 리스너 · 개발 부분 등록)만 두고 개발 쪽이 스스로 붙는다.
  *          한 DLL 안의 폴더라 include 게이트가 가르지 못하고, 파일마다 include 자리를 달리하면 유니티 빌드에서 빠진다 — 그래서 경로를 컴파일 시간 상수로 본다.
  */
 #define SW_TEST_GLOBAL_VARIABLE_PATH_CHECK \
-    static_assert( ::sw::isDevelopmentSourcePath( __FILE__ ), "Test global variables live only in development-only sources (Config/Rules/Layers/DevFolders.json, Tests/): move the dev feature there and leave a plain hook in runtime code" )
+    static_assert( ::sw::isDevelopmentSourcePath( __FILE__ ), "Test global variables live only in development-only sources (Config/Rules/Layers/DevFolders.json, Tests/ or Test/): move the dev feature there and leave a plain hook in runtime code" )
 
 /** @brief 테스트용 전역 변수입니다. 개발 구성(Debug · Release)에서 등록되고, Shipping 에서는 상수입니다(등록도 없고 바꿀 길도 없다): `( type, name, defaultValue, desc )`. */
 #if defined( SW_SHIPPING )

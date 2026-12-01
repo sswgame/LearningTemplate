@@ -3,7 +3,7 @@
 <!--
   협동 수집 공포 미니게임 한 주기 — 터미널에서 자물쇠 따개 구매 → 착륙 → 봇 승무원이 고철을 모두 실음 → 이륙 → 회사 착륙 → 매입 → 이륙(마감 판정) → 결과 `win`. 승무원 0 은 플레이어와 같은 입력(Move · CoopScavenger.Use · CoopScavenger.Lever)으로만 움직인다.
   씬: 우주선은 바깥의 서쪽 한 칸이다 — Move x 를 짧게 누르면 한 칸 걷는다(_stepSeconds 0.5). 위협은 착륙 60 초(가장 나쁜 날씨면 50 초) 뒤부터라 이 판에는 나오지 않는다. 시계는 내려 있는 동안만 흐르고(하루 480 초 — 2 초에 0.1 시) 이륙하면 다음 날 6 시다. 고철 넷의 값은 시드가 정하고 합은 40 이상이다(할당량 30).
-  감시 값: Scavenger.Result(0 진행, 1 이김, 2 짐) · .Phase(0 궤도, 1 착륙, 2 게임 오버) · .Quota · .Fulfilled · .DaysLeft · .ShipValue · .Credits · .GroundScrap · .Carried · .Threats · .PlayerInShip · .CanUnlock · Clock.Hour · Clock.Day.
+  감시 값: Scavenger.Result(0 진행, 1 이김, 2 짐) · .Phase(0 궤도, 1 착륙) · .Quota · .Fulfilled · .DaysLeft · .ShipValue · .Credits · .GroundScrap · .Carried · .Threats · .PlayerInShip · .CanUnlock · Clock.Hour · Clock.Day.
   실행: App -scenario=game/playground/automation/coopscavenger_slice.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.coopscavenger_slice" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

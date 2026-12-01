@@ -26,24 +26,6 @@ namespace sw::editor
     {
         struct SpriteClipViewModelInternal
         {
-            /** @brief @p index 가 @p list 범위 안이면 true 입니다. */
-            template <typename T>
-            [[nodiscard]] static bool isValidIndex( const vector<T>& list, int32 index )
-            {
-                return 0 <= index && index < static_cast<int32>( list.size() );
-            }
-
-            /** @brief @p list 에서 @p rSelected 를 지우고 고름을 범위 안(끝이면 하나 앞)으로 둡니다. 고른 것이 없으면 false 입니다. */
-            template <typename T>
-            [[nodiscard]] static bool eraseSelected( vector<T>& list, int32& rSelected )
-            {
-                if ( isValidIndex( list, rSelected ) == false )
-                    return false;
-                list.erase( list.begin() + rSelected );
-                rSelected = MathUtil::min( rSelected, static_cast<int32>( list.size() ) - 1 );
-                return true;
-            }
-
             /** @brief 에디터 설정의 기본 아틀라스입니다. 칸이 없으면 빈 글입니다. */
             [[nodiscard]] static string_view findDefaultAtlas()
             {
@@ -59,12 +41,11 @@ namespace sw::editor
     SpriteClipViewModel::SpriteClipViewModel()
         : _clip{}
         , _atlasPath{}
-        , _status{}
         , _animationName{}
         , _atlasPixelSizeInput{ 0.0f, 0.0f }
-        , _selectedFrame{ -1 }
-        , _selectedKey{ -1 }
-        , _selectedAnimation{ -1 }
+        , _frameSelection{}
+        , _keySelection{}
+        , _animationSelection{}
         , _sliceColumns{ 4 }
         , _sliceRows{ 4 }
         , _previewSeconds{ 0.0f }
@@ -90,31 +71,23 @@ namespace sw::editor
         return clip;
     }
 
-    ToolAssetLoadResult SpriteClipViewModel::loadDocument( string_view path )
+    ToolAssetLoadResult SpriteClipViewModel::readDocument( string_view path, SpriteClipAsset& outStaged, string& outStatus ) const
     {
-        SpriteClipAsset           data;
-        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( data, path, &_status ); // 이미지는 그 아틀라스의 빈 클립으로 온다
-        if ( result == ToolAssetLoadResult::Malformed )
-            return result; // 저장은 기반이 막는다
-
-        // 새 문서는 맨 앞 항목을 고른다(범위는 `applyClip` 이 묶는다).
-        _selectedFrame     = 0;
-        _selectedKey       = 0;
-        _selectedAnimation = 0;
-        _bPreviewPlaying   = SW_FALSE;
+        const ToolAssetLoadResult result = EditorToolAssetCommands::loadToolDocument( outStaged, path, &outStatus ); // 이미지는 그 아틀라스의 빈 클립으로 온다
         if ( result == ToolAssetLoadResult::Missing )
-        {
-            applyClip( makeNewClip( SpriteClipViewModelInternal::findDefaultAtlas() ) );
-        }
-        else if ( SpriteClipViewModelInternal::isImagePath( path ) )
-        {
-            applyClip( makeNewClip( data._atlasPath ) );
-        }
-        else
-        {
-            applyClip( std::move( data ) );
-        }
-        return result;
+            outStaged = makeNewClip( SpriteClipViewModelInternal::findDefaultAtlas() );
+        else if ( result == ToolAssetLoadResult::Loaded && SpriteClipViewModelInternal::isImagePath( path ) )
+            outStaged = makeNewClip( string{ outStaged._atlasPath } );
+        return result; // `Malformed` 면 저장은 문서 패널 기반이 막는다
+    }
+
+    void SpriteClipViewModel::applyDocument( string_view /*path*/, SpriteClipAsset&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _frameSelection.select( 0 );
+        _keySelection.select( 0 );
+        _animationSelection.select( 0 );
+        _bPreviewPlaying = SW_FALSE;
+        applyClip( std::move( staged ) );
     }
 
     bool SpriteClipViewModel::saveDocument( AssetWriter& writer, string_view path )
@@ -145,13 +118,13 @@ namespace sw::editor
 
     SpriteClipFrame* SpriteClipViewModel::editSelectedFrame()
     {
-        return SpriteClipViewModelInternal::isValidIndex( _clip._listFrame, _selectedFrame ) ? &_clip._listFrame[static_cast<size_t>( _selectedFrame )] : nullptr;
+        return _frameSelection.isIn( _clip._listFrame.size() ) ? &_clip._listFrame[static_cast<size_t>( _frameSelection.get() )] : nullptr;
     }
 
     void SpriteClipViewModel::appendFrame()
     {
         _clip._listFrame.push_back( SpriteClipFrame{} );
-        _selectedFrame = _clip.getFrameCount() - 1;
+        _frameSelection.select( _clip.getFrameCount() - 1 );
     }
 
     // 편집 연산 — 본체가 바꿨으면 모델이 정한 되돌리기 이름으로 알린다(`DocumentEditRecorder::edit`, 감사 E-16). View 는 연산만 부른다.
@@ -165,8 +138,8 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Remove Sprite Frame", [&]()
         {
-            const int32 removedFrame = _selectedFrame;
-            if ( SpriteClipViewModelInternal::eraseSelected( _clip._listFrame, _selectedFrame ) == false )
+            const int32 removedFrame = _frameSelection.get();
+            if ( _frameSelection.eraseFrom( _clip._listFrame ) == false )
                 return false;
             for ( SpriteClipAnimation& animation : _clip._listAnimation )
             {
@@ -177,15 +150,16 @@ namespace sw::editor
             }
             // 앞쪽의 빈 구간이 사라지면 고른 구간의 번호도 당긴다 — 그대로 두면 다음 구간이 골라져 거기에 편집이 들어간다.
             int32 removedBefore = 0;
-            for ( int32 animationIndex = 0; animationIndex < _selectedAnimation; ++animationIndex )
+            for ( int32 animationIndex = 0; animationIndex < _animationSelection.get(); ++animationIndex )
             {
                 if ( _clip._listAnimation[static_cast<size_t>( animationIndex )]._frameCount <= 0 )
                     ++removedBefore;
             }
-            _selectedAnimation -= removedBefore;
             VectorUtil::removeIf( _clip._listAnimation, []( const SpriteClipAnimation& animation )
             { return animation._frameCount <= 0; } );
-            selectAnimation( MathUtil::min( _selectedAnimation, static_cast<int32>( _clip._listAnimation.size() ) - 1 ) );
+            _animationSelection.select( _animationSelection.get() - removedBefore );
+            _animationSelection.clamp( _clip._listAnimation.size() );
+            selectAnimation( _animationSelection.get() );
             return true;
         } );
     }
@@ -198,7 +172,7 @@ namespace sw::editor
             if ( pFrame == nullptr )
                 return false;
             const SpriteClipFrame copy        = *pFrame;
-            const int32           insertIndex = _selectedFrame + 1;
+            const int32           insertIndex = _frameSelection.get() + 1;
             _clip._listFrame.insert( _clip._listFrame.begin() + insertIndex, copy );
             for ( SpriteClipAnimation& animation : _clip._listAnimation )
             {
@@ -207,7 +181,7 @@ namespace sw::editor
                 else if ( insertIndex < animation._firstFrame + animation._frameCount )
                     ++animation._frameCount;
             }
-            _selectedFrame = insertIndex;
+            _frameSelection.select( insertIndex );
             return true;
         } );
     }
@@ -216,11 +190,11 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Move Sprite Frame", [&]()
         {
-            const int32 target = _selectedFrame + delta;
-            if ( editSelectedFrame() == nullptr || SpriteClipViewModelInternal::isValidIndex( _clip._listFrame, target ) == false || delta == 0 )
+            const int32 target = _frameSelection.get() + delta;
+            if ( editSelectedFrame() == nullptr || target < 0 || target >= _clip.getFrameCount() || delta == 0 )
                 return false;
-            std::swap( _clip._listFrame[static_cast<size_t>( _selectedFrame )], _clip._listFrame[static_cast<size_t>( target )] );
-            _selectedFrame = target;
+            std::swap( _clip._listFrame[static_cast<size_t>( _frameSelection.get() )], _clip._listFrame[static_cast<size_t>( target )] );
+            _frameSelection.select( target );
             return true;
         } );
     }
@@ -234,7 +208,7 @@ namespace sw::editor
             frame._uvRect = TileGridUtil::computeCellUVRect( cell, _sliceColumns, _sliceRows );
             _clip._listFrame.push_back( frame );
         }
-        _selectedFrame = _clip.getFrameCount() - 1;
+        _frameSelection.select( _clip.getFrameCount() - 1 );
         getEditRecorder().notifyEdited( "Add Sprite Frames" );
     }
 
@@ -260,32 +234,34 @@ namespace sw::editor
 
     SpriteClipKey* SpriteClipViewModel::editSelectedKey()
     {
-        return SpriteClipViewModelInternal::isValidIndex( _clip._listKey, _selectedKey ) ? &_clip._listKey[static_cast<size_t>( _selectedKey )] : nullptr;
+        return _keySelection.isIn( _clip._listKey.size() ) ? &_clip._listKey[static_cast<size_t>( _keySelection.get() )] : nullptr;
     }
 
     void SpriteClipViewModel::addKey()
     {
         _clip._listKey.push_back( SpriteClipKey{} );
-        _selectedKey = static_cast<int32>( _clip._listKey.size() ) - 1;
+        _keySelection.select( static_cast<int32>( _clip._listKey.size() ) - 1 );
         getEditRecorder().notifyEdited( "Add Sprite Key" );
     }
 
     bool SpriteClipViewModel::removeSelectedKey()
     {
         return getEditRecorder().edit( "Remove Sprite Key", [&]()
-        { return SpriteClipViewModelInternal::eraseSelected( _clip._listKey, _selectedKey ); } );
+        { return _keySelection.eraseFrom( _clip._listKey ); } );
     }
 
     void SpriteClipViewModel::selectAnimation( int32 animationIndex )
     {
-        _selectedAnimation = SpriteClipViewModelInternal::isValidIndex( _clip._listAnimation, animationIndex ) ? animationIndex : -1;
-        _animationName     = ( _selectedAnimation >= 0 ) ? _clip._listAnimation[static_cast<size_t>( _selectedAnimation )]._name.c_str() : "";
-        _previewSeconds    = 0.0f;
+        _animationSelection.select( animationIndex );
+        if ( _animationSelection.isIn( _clip._listAnimation.size() ) == false )
+            _animationSelection.clear();
+        _animationName  = _animationSelection.isSet() ? _clip._listAnimation[static_cast<size_t>( _animationSelection.get() )]._name.c_str() : "";
+        _previewSeconds = 0.0f;
     }
 
     SpriteClipAnimation* SpriteClipViewModel::editSelectedAnimation()
     {
-        return SpriteClipViewModelInternal::isValidIndex( _clip._listAnimation, _selectedAnimation ) ? &_clip._listAnimation[static_cast<size_t>( _selectedAnimation )] : nullptr;
+        return _animationSelection.isIn( _clip._listAnimation.size() ) ? &_clip._listAnimation[static_cast<size_t>( _animationSelection.get() )] : nullptr;
     }
 
     bool SpriteClipViewModel::addAnimation()
@@ -322,9 +298,9 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Remove Sprite Animation", [&]()
         {
-            if ( SpriteClipViewModelInternal::eraseSelected( _clip._listAnimation, _selectedAnimation ) == false )
+            if ( _animationSelection.eraseFrom( _clip._listAnimation ) == false )
                 return false;
-            selectAnimation( _selectedAnimation );
+            selectAnimation( _animationSelection.get() );
             return true;
         } );
     }
@@ -364,14 +340,14 @@ namespace sw::editor
         } );
     }
 
-    bool SpriteClipViewModel::setSelectedAnimationLoop( bool bLoop )
+    bool SpriteClipViewModel::setSelectedAnimationLoopMode( LoopMode loopMode )
     {
         return getEditRecorder().edit( "Edit Sprite Animation", [&]()
         {
             SpriteClipAnimation* const pAnimation = editSelectedAnimation();
             if ( pAnimation == nullptr )
                 return false;
-            pAnimation->_bLoop = bLoop ? SW_TRUE : SW_FALSE;
+            pAnimation->_loopMode = loopMode;
             return true;
         } );
     }
@@ -407,10 +383,10 @@ namespace sw::editor
         const optional<int32> cell = TileGridUtil::findCellAtUV( u, v, _sliceColumns, _sliceRows );
         if ( cell.has_value() == false )
             return AtlasPickResult::None;
-        const bool bAdded = bAddFrame || SpriteClipViewModelInternal::isValidIndex( _clip._listFrame, _selectedFrame ) == false;
+        const bool bAdded = bAddFrame || _frameSelection.isIn( _clip._listFrame.size() ) == false;
         if ( bAdded )
             appendFrame();
-        _clip._listFrame[static_cast<size_t>( _selectedFrame )]._uvRect = TileGridUtil::computeCellUVRect( *cell, _sliceColumns, _sliceRows );
+        _clip._listFrame[static_cast<size_t>( _frameSelection.get() )]._uvRect = TileGridUtil::computeCellUVRect( *cell, _sliceColumns, _sliceRows );
         getEditRecorder().notifyEdited( bAdded ? "Add Sprite Frame" : "Edit Sprite Frame" );
         return bAdded ? AtlasPickResult::AddedFrame : AtlasPickResult::EditedFrame;
     }
@@ -426,9 +402,9 @@ namespace sw::editor
 
     bool SpriteClipViewModel::findSelectedFrameBounds( float4& outBounds ) const
     {
-        if ( SpriteClipViewModelInternal::isValidIndex( _clip._listFrame, _selectedFrame ) == false )
+        if ( _frameSelection.isIn( _clip._listFrame.size() ) == false )
             return false;
-        const float4& uv   = _clip._listFrame[static_cast<size_t>( _selectedFrame )]._uvRect;
+        const float4& uv   = _clip._listFrame[static_cast<size_t>( _frameSelection.get() )]._uvRect;
         const float32 left = MathUtil::min( uv._x, uv._x + uv._z );
         const float32 top  = MathUtil::min( uv._y, uv._y + uv._w );
         outBounds          = float4{ left, top, left + MathUtil::abs( uv._z ), top + MathUtil::abs( uv._w ) };
@@ -443,10 +419,10 @@ namespace sw::editor
         const float32 bottom = snapToAtlasPixel( MathUtil::max( uvFrom._y, uvTo._y ), CoordinateAxis::Y );
         if ( right - left <= 0.0f || bottom - top <= 0.0f )
             return AtlasPickResult::None;
-        const bool bAdded = bAddFrame || SpriteClipViewModelInternal::isValidIndex( _clip._listFrame, _selectedFrame ) == false;
+        const bool bAdded = bAddFrame || _frameSelection.isIn( _clip._listFrame.size() ) == false;
         if ( bAdded )
             appendFrame();
-        _clip._listFrame[static_cast<size_t>( _selectedFrame )]._uvRect = float4{ left, top, right - left, bottom - top };
+        _clip._listFrame[static_cast<size_t>( _frameSelection.get() )]._uvRect = float4{ left, top, right - left, bottom - top };
         getEditRecorder().notifyEdited( bAdded ? "Add Sprite Frame" : "Edit Sprite Frame" );
         return bAdded ? AtlasPickResult::AddedFrame : AtlasPickResult::EditedFrame;
     }
@@ -491,7 +467,7 @@ namespace sw::editor
         const bool    bSame   = snapToAtlasPixel( oldEdge, axis ) == snapped;
         if ( bCollapsed || bSame )
             return false;
-        float4&       uv        = _clip._listFrame[static_cast<size_t>( _selectedFrame )]._uvRect;
+        float4&       uv        = _clip._listFrame[static_cast<size_t>( _frameSelection.get() )]._uvRect;
         const bool    bFlippedX = uv._z < 0.0f;
         const bool    bFlippedY = uv._w < 0.0f;
         const float32 width     = moved._z - moved._x;
@@ -506,27 +482,27 @@ namespace sw::editor
         _previewSeconds  = 0.0f;
     }
 
-    void SpriteClipViewModel::findPreviewRange( int32& outFirstFrame, int32& outFrameCount, bool& outLoop ) const
+    void SpriteClipViewModel::findPreviewRange( int32& outFirstFrame, int32& outFrameCount, LoopMode& outLoopMode ) const
     {
         outFirstFrame = 0;
         outFrameCount = _clip.getFrameCount();
-        outLoop       = true;
-        if ( SpriteClipViewModelInternal::isValidIndex( _clip._listAnimation, _selectedAnimation ) == false )
+        outLoopMode   = LoopMode::Loop;
+        if ( _animationSelection.isIn( _clip._listAnimation.size() ) == false )
             return;
-        const SpriteClipAnimation& animation = _clip._listAnimation[static_cast<size_t>( _selectedAnimation )];
+        const SpriteClipAnimation& animation = _clip._listAnimation[static_cast<size_t>( _animationSelection.get() )];
         outFirstFrame                        = MathUtil::clamp( animation._firstFrame, 0, outFrameCount );
         outFrameCount                        = MathUtil::clamp( animation._frameCount, 0, outFrameCount - outFirstFrame );
-        outLoop                              = animation._bLoop == SW_TRUE;
+        outLoopMode                          = animation._loopMode;
     }
 
     void SpriteClipViewModel::advancePreview( float32 deltaSeconds )
     {
         if ( isPreviewPlaying() == false )
             return;
-        int32 firstFrame{ 0 };
-        int32 frameCount{ 0 };
-        bool  bLoop{ true };
-        findPreviewRange( firstFrame, frameCount, bLoop );
+        int32    firstFrame{ 0 };
+        int32    frameCount{ 0 };
+        LoopMode loopMode{ LoopMode::Loop };
+        findPreviewRange( firstFrame, frameCount, loopMode );
         float32 totalSeconds{ 0.0f };
         for ( int32 frameIndex = firstFrame; frameIndex < firstFrame + frameCount; ++frameIndex )
         {
@@ -540,7 +516,7 @@ namespace sw::editor
         _previewSeconds += deltaSeconds;
         if ( _previewSeconds < totalSeconds )
             return;
-        if ( bLoop )
+        if ( loopMode == LoopMode::Loop )
         {
             _previewSeconds = MathUtil::fmod( _previewSeconds, totalSeconds );
             return;
@@ -551,10 +527,10 @@ namespace sw::editor
 
     int32 SpriteClipViewModel::getPreviewFrame() const
     {
-        int32 firstFrame{ 0 };
-        int32 frameCount{ 0 };
-        bool  bLoop{ true };
-        findPreviewRange( firstFrame, frameCount, bLoop );
+        int32    firstFrame{ 0 };
+        int32    frameCount{ 0 };
+        LoopMode loopMode{ LoopMode::Loop };
+        findPreviewRange( firstFrame, frameCount, loopMode );
         if ( frameCount <= 0 )
             return -1;
         float32 remainingSeconds = _previewSeconds;
@@ -579,9 +555,10 @@ namespace sw::editor
         _clip                = std::move( clip );
         _atlasPath           = _clip._atlasPath.c_str();
         _atlasPixelSizeInput = _clip._atlasPixelSize;
-        _selectedFrame       = MathUtil::min( _selectedFrame, _clip.getFrameCount() - 1 );
-        _selectedKey         = MathUtil::min( _selectedKey, static_cast<int32>( _clip._listKey.size() ) - 1 );
-        selectAnimation( MathUtil::min( _selectedAnimation, static_cast<int32>( _clip._listAnimation.size() ) - 1 ) );
+        _frameSelection.clamp( _clip._listFrame.size() );
+        _keySelection.clamp( _clip._listKey.size() );
+        _animationSelection.clamp( _clip._listAnimation.size() );
+        selectAnimation( _animationSelection.get() );
     }
 
     const DocumentEditRecorder& SpriteClipViewModel::getEditRecorder() const

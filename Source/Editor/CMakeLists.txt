@@ -10,7 +10,10 @@
 #    유니티 빌드: TU 내부 도우미는 모두 익명 네임스페이스의 *Internal 구조체로 묶여 있다
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(list_editor_source RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-set(list_editor_all_source ${list_editor_source})
+set(list_editor_all_source ${list_editor_source}) # EditorDev 소스까지 — 정적 모듈 구성은 둘 다 짓지 않는다(아래 sw_declare_excluded_sources)
+# 개발 전용 모듈 EditorDev(`Developer/` — 자체 테스트 · 감시 값)는 따로 짓는다(맨 아래 add_subdirectory). 층 표 밖이고 EditorModule 은 그 헤더를 보지 못한다(TargetLayers `editor`).
+set(editor_dev_regex "/Source/Editor/Developer/")
+list(FILTER list_editor_source EXCLUDE REGEX "${editor_dev_regex}")
 
 # 에디터 폴더는 층이고 아래 층은 위 층의 헤더를 include 하지 못한다. 층 표는 `Config/Rules/Layers/EditorLayers.toml` 이고
 # configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generate/editor_layer_guards.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
@@ -73,7 +76,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			# 뷰 층 안의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는 ImGui 를 모르는 헤드리스 파일이라 같은 층의 모델 부분이 짓는다.
 			set(layer_model_source ${editor_layer_${layer_key}Source})
 			set(layer_view_source ${editor_layer_${layer_key}Source})
-			set(layer_model_regex "/Source/Editor/${layer}/([^/]+/)*Model/")
+			set(layer_model_regex "/(Source|Test/Unit)/Editor/${layer}/([^/]+/)*Model/") # 짝 `Test/Unit/` 의 테스트도 같은 부분으로
 			if(NOT layer STREQUAL "Common")   # Common 은 바로 아래 파일만 가져(하위 폴더는 SW_EDITOR_MODEL_LAYERS 가 코어로 담는다) 여기 Model 폴더가 없다
 				list(APPEND list_editor_view_model_regex "${layer_model_regex}")
 			endif()
@@ -82,7 +85,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			list(APPEND editor_part_model_source_${layer_number} ${layer_model_source})
 			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다. 빠짐 표(`[panelViewExempt]`)의 층 · 경로만 `EditorLayer<N>View` 로 간다.
 			foreach(view_source IN LISTS layer_view_source)
-				file(RELATIVE_PATH view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
+				sw_get_module_relative_path(view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
 				set(is_mvvm_view TRUE)
 				if(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
 					set(is_mvvm_view FALSE)
@@ -158,7 +161,7 @@ set_property(GLOBAL PROPERTY SW_EDITOR_MODEL_IMGUI_BLOCK "${editor_model_imgui_b
 # EditorCore 에 속한 폴더의 정규식(후보 헤더의 절대 경로에 맞춘다). `SW_EDITOR_MODEL_LAYERS` 의 폴더만 만든다(층 표의 나머지는 코어 밖이다).
 set(list_editor_core_regex "")
 foreach(layer IN LISTS SW_EDITOR_MODEL_LAYERS)
-	list(APPEND list_editor_core_regex "/Source/Editor/${layer}/")
+	list(APPEND list_editor_core_regex "/(Source|Test/Unit)/Editor/${layer}/")
 endforeach()
 list(JOIN list_editor_core_regex "|" editor_core_regex)
 list(JOIN list_editor_view_model_regex "|" editor_view_model_regex)
@@ -293,7 +296,7 @@ sw_add_module_library(EditorModule
 	LINK_PRIVATE ${list_editor_view_link}
 	# REFLECTION_HEADERS 를 주지 않는다 — 리플렉션 입력은 폴더를 훑어 REFLECT · ENUM 매크로가 있는 헤더로 정한다(손 목록에 빠뜨리면 StaticType 링크 오류).
 	# 코어 폴더의 헤더는 뺀다 — 그쪽은 EditorCoreReflect 가 한 번만 짓는다(두 곳에 있으면 StaticType 이 중복 정의된다).
-	REFLECTION_EXCLUDE "${editor_core_reflect_regex}"
+	REFLECTION_EXCLUDE "${editor_core_reflect_regex}|${editor_dev_regex}"
 )
 
 # EditorCore 의 오브젝트와 FlagOps 우산을 받는다. View 부분은 이 파일이 끝날 때 이 타깃의 컴파일 옵션을 받는다(sw_add_module_part — DEFER).
@@ -369,3 +372,6 @@ target_include_directories(EditorModule INTERFACE "${CMAKE_SOURCE_DIR}/Source")
 # 에디터 빌드 단추(Build > Compile Editor)가 짓는 묶음 — EditorModule + 모든 확장 모듈(sw_add_editor_extension 이 의존을 더한다).
 add_custom_target(EditorAll DEPENDS EditorModule)
 set_target_properties(EditorAll PROPERTIES FOLDER "Source/Editor")
+
+# 개발 전용 모듈 EditorDev — EditorModule 을 링크하므로 그 뒤에 구성한다(언리얼 Developer 모듈 자리).
+add_subdirectory(Developer)

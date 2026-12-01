@@ -10,7 +10,7 @@
  * 1. 내리기: 올라 있거나 올리는 중인 셀 중 모든 원점에서 로딩 반경 + 여유(`SceneSettings::_unloadMargin`)보다 멀거나 레이어가 꺼진 셀을 되돌린다 — 경계에서 올림 · 내림이 번갈지 않게.
  *    읽는 중이면 읽기를 취소하고, 지어 있으면 오브젝트의 지금 상태를 셀 엔티티로 떠 둔 뒤(`Scene::captureCellNodes`) 내린다 — 다시 올리면 그 상태로 짓는다(상태 보존).
  * 2. 읽기: 원점마다 로딩 반경 안의 셀(`StreamingCellGrid::computeCellsInRange`, 합집합) 중 내용이 없는 셀을 가까운 순으로 프레임당 `_maxCellLoadsPerFrame` 개까지
- *    쿠킹본의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetRangeAsync` — IO 스레드가 읽고 태스크 워커가 엔티티 목록으로 푼다, `SceneDocument::readStreamingCellContent`).
+ *    쿠킹본의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetAsync` — IO 스레드가 읽고 태스크 워커가 엔티티 목록으로 푼다, `SceneDocument::readStreamingCellContent`).
  * 3. 짓기: 내용이 온 셀을 가까운 순으로 게임 스레드에서 엔티티 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild`). 시간 예산(`_addToWorldBudgetMicroseconds`, 언리얼 AddToWorld 시간 예산)에
  *    닿으면 셀 한가운데서도 멈추고 다음 프레임에 잇는다 — 짓는 중인 셀을 먼저 잇고, 프레임마다 엔티티 하나는 짓는다. 다 짓기 전의 오브젝트는 드러나지 않고(병합 · 틱 · 시작 · 등록 밖)
  *    다 지은 뒤 배치를 잇고 한 번에 드러난다(언리얼 레벨 가시성 단계). 셀의 엔티티는 같은 셀이나 늘 올라 있는 엔티티만 가리키므로(쿠커가 검사했다) 셀 하나를 따로 지어도 참조가 끊기지 않는다.
@@ -55,10 +55,10 @@
  * 쿠커가 셀 조각마다 정적 메시를 인스턴스 메시 · 머티리얼마다 합친 메시로 모은 대리 엔티티(늘 올라 있음, 조각의 레이어)를 굽고 조각에 그 파일 id 를 적는다(`SceneDocument::StreamingCell::_hlodFileID`).
  * 조각이 올라 있지 않으면(내려감 · 읽는 중 · 짓는 중 · 실패) 대리를 켜 두고, 다 지어 드러나면 끈다(`updateHLODVisibility` — 갱신 끝, 짓기 뒤). 짓는 동안은 대리가 남아 구멍이 나지 않는다.
  *
- * [우선순위 공유] 셀 읽기 차례 · IO 우선순위와 텍스처 밉 차례 · IO 우선순위가 같은 값이다(`computePriorityAt` — 그 자리 셀을 덮는 원점 중 가장 급한 것, `toAsyncIOPriority`).
+ * [우선순위 공유] 셀 읽기 차례 · IO 우선순위와 텍스처 밉 차례 · IO 우선순위가 같은 값이다(`computePriorityAt` — 그 자리 셀을 덮는 원점 중 가장 급한 것).
  * 메시는 셀을 지을 때 컴포넌트가 읽기를 거므로 셀 짓기 차례(같은 키)를 따른다 — 메시 LOD 스트리밍은 없다.
  *
- * [로드 큐 디버그] 지난 갱신의 올릴 셀 줄(`_listScratchLoadKey`: 우선순위 → 거리 차례)을 개발 도구가 읽는다(개발 명령 `world.streamqueue` · 감시 값 `Scene.PendingCellCount`, DevTools 의 `DevSceneStreamingAccess`).
+ * [로드 큐 디버그] 지난 갱신의 올릴 셀 줄(`_listScratchLoadKey`: 우선순위 → 거리 차례)을 개발 도구가 읽는다(개발 명령 `world.streamqueue` · 감시 값 `Scene.PendingCellCount`, 엔진 개발 폴더의 `DevSceneStreamingAccess`).
  *
  * [셀 내용]
  * 쿠킹본에서 읽은 셀은 색인(좌표 · 레이어 · 내용 구간)만 들고(`SceneDocument::StreamingCell::hasFileContent`), 지은 뒤에는 읽은 엔티티를 버린다 — 다시 올리면 다시 읽는다.
@@ -238,10 +238,10 @@ namespace sw
          * @brief 씬의 로컬 자리 @p position 의 스트리밍 우선순위입니다 — 그 자리 셀을 반경으로 덮는 원점 가운데 가장 급한 것(셀 읽기 차례와 같은 값)이고, 덮는 원점이 없으면 `Lowest` 입니다.
          * @details 텍스처 밉 스트리밍(`TextureStreamingSubsystem`)이 메시 자리로 묻는다. 스트리밍하지 않으면 모두 `Normal` 입니다. 읽기만 하므로 원점을 바꾸지 않는 단계의 워커에서 불러도 된다.
          */
-        StreamingSourcePriority computePriorityAt( const float3& position ) const;
+        Priority computePriorityAt( const float3& position ) const;
 
     private:
-        friend struct DevSceneStreamingAccess; ///< 개발 도구의 로드 큐 · HLOD 세기(`DevTools/Diagnostics/DevSceneStreamingAccess.h`) — 런타임 공개 API 로 두지 않는다
+        friend struct DevSceneStreamingAccess; ///< 개발 도구의 로드 큐 · HLOD 세기(`Engine/Scene/Dev/DevSceneStreamingAccess.h`) — 런타임 공개 API 로 두지 않는다
 
         using CellState = StreamingCellState;
 
@@ -304,9 +304,9 @@ namespace sw
         /** @brief 올릴 셀의 정렬 키 — 덮는 원점의 가장 급한 우선순위, 가장 가까운 원점 거리 제곱, 셀 인덱스(결정적 끝 비교)입니다. */
         struct LoadOrderKey
         {
-            StreamingSourcePriority _priority{ StreamingSourcePriority::Lowest };
-            float32                 _distanceSquared{ 0.0f };
-            uint32                  _slotIndex{ 0 };
+            Priority _priority{ Priority::Lowest };
+            float32  _distanceSquared{ 0.0f };
+            uint32   _slotIndex{ 0 };
         };
 
         /** @brief 셀 좌표의 표 키입니다. */
@@ -316,7 +316,7 @@ namespace sw
         /** @brief 경계 @p bounds 가 원점 @p source 의 반경에 닿으면 true 입니다. */
         static bool isInSource( const StreamingCellBounds& bounds, const StreamingSource& source );
         /** @brief 경계 @p bounds 에 반경이 닿는 원점 가운데 가장 급한 우선순위입니다. 닿는 원점이 없으면 `Lowest` 입니다. */
-        StreamingSourcePriority computeBoundsPriority( const StreamingCellBounds& bounds ) const;
+        Priority computeBoundsPriority( const StreamingCellBounds& bounds ) const;
         /** @brief 어느 원점이든 (그 원점 반경 + @p margin) 안에 경계 @p bounds 가 닿으면 true 입니다. */
         bool isWithinSources( const StreamingCellBounds& bounds, float32 margin ) const;
         /** @brief 셀 내용의 비동기 읽기를 겁니다(`Unloaded` → `Loading`). 걸지 못하면 오류를 남기고 `Failed` 입니다. */

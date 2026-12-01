@@ -16,16 +16,32 @@ namespace
     constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 };
 } // namespace
 
-SW_TEST_CASE( ProjectSettingsPageTest, HasDirtyLooksAtEveryPage )
+/** @brief [ProjectSettingsPageTest] 미저장은 페이지마다 편집 단계로 본다 — 창 스택을 같이 써도 고친 페이지만 미저장이고, 되돌리면 풀린다 */
+SW_TEST_CASE( ProjectSettingsPageTest, HasUnsavedLooksAtEveryPage )
 {
+    const AbsolutePath file = test::makeScratchPath( "ProjectSettingsPageUnsaved" ).join( "probe.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
+    AssetWriter                             writer;
     CommandStack                            stack{ kTestLimit };
     vector<unique_ptr<ProjectSettingsPage>> listPage;
-    SW_EXPECT_FALSE( ProjectSettingsPage::hasDirty( listPage ) );
-    listPage.push_back( make_unique<ProjectSettingsPage>( stack ) );
-    listPage.push_back( make_unique<ProjectSettingsPage>( stack ) );
-    SW_EXPECT_FALSE( ProjectSettingsPage::hasDirty( listPage ) );
-    listPage[1]->_bDirty = true;
-    SW_EXPECT_TRUE( ProjectSettingsPage::hasDirty( listPage ) );
+    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( listPage ) );
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        unique_ptr<ProjectSettingsPage> pPage = make_unique<ProjectSettingsPage>( stack );
+        pPage->_entry._page                   = "Probe/probe.json"; // 형식 이름이 없으면 표 페이지다
+        pPage->_absolutePath                  = file;
+        pPage->open( writer );
+        SW_REQUIRE_TRUE( pPage->_bTypeFound );
+        listPage.push_back( std::move( pPage ) );
+    }
+    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( listPage ) );
+    ProjectSettingsJSONDocument& table = listPage[1]->_tableDocument;
+    SW_REQUIRE_TRUE( table.setLeafText( table.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
+    SW_EXPECT_FALSE( listPage[0]->isUnsaved() );
+    SW_EXPECT_TRUE( listPage[1]->isUnsaved() );
+    SW_EXPECT_TRUE( ProjectSettingsPage::hasUnsaved( listPage ) );
+    SW_REQUIRE_TRUE( stack.undo() );
+    SW_EXPECT_FALSE( ProjectSettingsPage::hasUnsaved( listPage ) );
 }
 
 // 형식을 찾지 못하면 열었다고 표시하되 형식 없음으로 남고, 표시를 켜지 않는다.
@@ -39,7 +55,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, OpeningAnUnknownTypeClearsTypeFound )
     page.open( writer );
     SW_EXPECT_TRUE( page._bOpened );
     SW_EXPECT_FALSE( page._bTypeFound );
-    SW_EXPECT_FALSE( page._bDirty );
+    SW_EXPECT_FALSE( page.isUnsaved() );
 }
 
 /** @brief [ProjectSettingsPageTest] 연 뒤 밖에서 바뀐 설정 파일은 첫 저장이 덮지 않고, 다시 저장하면 덮는다 — 페이지별 Save 단추도 같은 길이다 */

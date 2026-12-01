@@ -121,7 +121,7 @@ namespace sw::editor
         : _listRide{}
         , _gatePosition{}
         , _contentHash{ 0 }
-        , _selectedRide{ kNoRide }
+        , _selectedRide{}
         , _startingCash{ 0 }
         , _entryFee{ 0 }
         , _state{ ParkLayoutState::Unread }
@@ -132,8 +132,8 @@ namespace sw::editor
     {
         _state = state;
         _listRide.clear();
-        _selectedRide = kNoRide;
-        _contentHash  = 0; // 파일이 돌아오면 같은 글이어도 다시 읽는다
+        _selectedRide.clear();
+        _contentHash = 0; // 파일이 돌아오면 같은 글이어도 다시 읽는다
     }
 
     void ParkLayoutViewModel::setMissing()
@@ -179,12 +179,12 @@ namespace sw::editor
 
     void ParkLayoutViewModel::rebuild( const ParkLayout& layout, const CoasterLayoutCatalog& catalog )
     {
-        const bool          bHadSelection = _selectedRide < _listRide.size();
-        const hashed_string selectedID    = bHadSelection ? _listRide[_selectedRide]._id : hashed_string{};
-        const string        selectedName  = bHadSelection ? _listRide[_selectedRide]._name : string{};
+        const bool          bHadSelection = _selectedRide.isIn( _listRide.size() );
+        const hashed_string selectedID    = bHadSelection ? _listRide[static_cast<size_t>( _selectedRide.get() )]._id : hashed_string{};
+        const string        selectedName  = bHadSelection ? _listRide[static_cast<size_t>( _selectedRide.get() )]._name : string{};
 
         _listRide.clear();
-        _selectedRide = kNoRide;
+        _selectedRide.clear();
         _gatePosition = layout.getGatePosition();
         _startingCash = layout.getStartingCash();
         _entryFee     = layout.getEntryFee();
@@ -219,8 +219,8 @@ namespace sw::editor
                 ride._timeSeconds = placement._ride._cycleTime; // `_loadTime` 은 코스터 칸이다 — 평지 놀이기구는 기본값 그대로다
             }
             ParkLayoutViewModelInternal::computeBounds( ride );
-            if ( bHadSelection && _selectedRide == kNoRide && ride._id == selectedID && ride._name == selectedName )
-                _selectedRide = static_cast<uint32>( _listRide.size() );
+            if ( bHadSelection && _selectedRide.isSet() == false && ride._id == selectedID && ride._name == selectedName )
+                _selectedRide.select( static_cast<int32>( _listRide.size() ) );
             _listRide.push_back( std::move( ride ) );
         }
         rebuildIssues();
@@ -292,7 +292,7 @@ namespace sw::editor
 
     void ParkLayoutViewModel::selectRide( uint32 rideIndex )
     {
-        _selectedRide = rideIndex < _listRide.size() ? rideIndex : kNoRide;
+        _selectedRide.select( rideIndex < _listRide.size() ? static_cast<int32>( rideIndex ) : ListSelection::kNone );
     }
 
     uint32 ParkLayoutViewModel::findNearestRide( const float3& position, float32& outDistance ) const
@@ -316,7 +316,7 @@ namespace sw::editor
         for ( uint32 rideIndex = 0; rideIndex < static_cast<uint32>( _listRide.size() ); ++rideIndex )
         {
             const ParkRidePreview& ride      = _listRide[rideIndex];
-            const bool             bSelected = rideIndex == _selectedRide;
+            const bool             bSelected = _selectedRide.isSelected( static_cast<int32>( rideIndex ) );
             const float4&          rideColor = bSelected ? colors._selected : ride._color;
             ParkLayoutViewModelInternal::appendBox( outListSegment, ride._position, ride._size, rideColor );
             if ( ride._bCoaster == false )

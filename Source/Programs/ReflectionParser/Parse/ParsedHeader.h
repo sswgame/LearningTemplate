@@ -206,7 +206,8 @@ namespace sw
         uint8                        _bPacked      : 1; ///< 압축 타입(`ReflectBuiltins.xxx` 의 `packed` 줄)입니다. 스키마 결합형 인코딩 표에 없어 생성 오류로 알립니다
         uint8                        _bIntegerMath : 1; ///< Math 의 성분이 int32 다(Layout `i32`)
         uint8                        _bAngle       : 1; ///< 라디안 float32 하나(Layout `angle`) — 도로 적힌 숫자 경계를 라디안으로 바꾼다
-        [[maybe_unused]] uint8       _reserved     : 5;
+        uint8                        _bDuration    : 1; ///< 시간 길이(int64 나노초 Integer) — 칸 이름의 단위로 적힌 숫자 경계를 나노초로 바꾼다
+        [[maybe_unused]] uint8       _reserved     : 4;
 
         ParsedLayoutType() noexcept
             : _typeName{}
@@ -219,6 +220,7 @@ namespace sw
             , _bPacked{ SW_FALSE }
             , _bIntegerMath{ SW_FALSE }
             , _bAngle{ SW_FALSE }
+            , _bDuration{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
@@ -243,7 +245,6 @@ namespace sw
         string                       _assetType;
         string                       _catalogKeyTag; ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
         string                       _repNotify;     ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
-        string                       _validate;      ///< `Validate = fn` — 같은 타입의 `void fn( ValidationContext& )`
         string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
         string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
         string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
@@ -334,7 +335,6 @@ namespace sw
             , _assetType{}
             , _catalogKeyTag{}
             , _repNotify{}
-            , _validate{}
             , _nameSource{}
             , _editCondition{}
             , _fileFilter{}
@@ -518,8 +518,7 @@ namespace sw
         vector<string>                _listAlias;
         vector<string>                _listRemovedField; ///< `REFLECT( RemovedField = "_oldA, _oldB" )` — 지운 필드 이름(세이브의 해시 공간에 남는다)
         vector<string>                _listRemovedType;  ///< `REFLECT( RemovedType = "sw::OldThing" )` — 지운 타입 이름(바이너리 태그의 타입 해시 공간에 남는다)
-        string                        _validate;         ///< `REFLECT( Validate = fn )` — 같은 타입의 `void fn( ValidationContext& )`(에디터 데이터 검증, 개발 전용)
-        string                        _readValidate;     ///< `REFLECT( ReadValidate = fn )` — 모양은 같고 배포에서도 도는 읽기 검사
+        string                        _readValidate;     ///< `REFLECT( ReadValidate = fn )` — 같은 타입의 `void fn( ValidationContext& )`, 배포에서도 도는 읽기 검사
         string                        _tickMode;         ///< `REFLECT( TickMode = Batch|Task|Main )` 의 글. 비면 Batch(`DeclarationValidator::validateTickMode` 가 철자를 본다)
         string                        _versionName;      ///< `REFLECT( Version = kName )` 의 상수 이름. 숫자로 적었으면 비고 `_version` 이 찬다(생성 코드가 이름을 그대로 쓴다)
         vector<pair<string, string>>  _listCustomMeta;
@@ -557,7 +556,6 @@ namespace sw
             , _listAlias{}
             , _listRemovedField{}
             , _listRemovedType{}
-            , _validate{}
             , _readValidate{}
             , _tickMode{}
             , _versionName{}

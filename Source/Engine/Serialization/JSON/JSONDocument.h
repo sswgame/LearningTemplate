@@ -8,6 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ReadResult.h"
+#include "Core/Foundation/Requirement.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Path/AbsolutePath.h"
@@ -85,7 +86,7 @@ namespace sw
          * @brief 이 값 자체(배열 원소처럼 키가 없는 값)를 타입 T 로 읽습니다. 무효 · null 이면 nullopt, 타입이 다르면(정수 칸의 실수 · 범위 밖 포함)
          *        값을 적어 오류를 남기고 nullopt 입니다.
          * @details 폴백을 받던 `asInt( fallback )` · `asFloat( fallback )` · `asBool( fallback )` 를 대신한다(데이터 주도 계획 D9). 없음을 어떻게 다룰지는
-         *          부르는 쪽이 정한다. 타입으로 가지를 칠 때는 `isNumber()` 같은 검사를 먼저 쓴다. T 는 `readRequired` 와 같다.
+         *          부르는 쪽이 정한다. 타입으로 가지를 칠 때는 `isNumber()` 같은 검사를 먼저 쓴다. T 는 `readMember` 와 같다.
          *          `optional<bool>` 은 조건식에서 "값이 있다"로 읽히므로 `if ( value.read<bool>() )` 로 쓰지 말고 `== true` 로 비교한다.
          */
         template <typename T>
@@ -141,38 +142,23 @@ namespace sw
         [[nodiscard]] bool readFloat3( size_t offset, float3& outValue ) const;
 
         /**
-         * @brief 반드시 있어야 하는 객체 멤버 @p key 를 타입 T 로 읽습니다. 없거나 타입이 다르면(정수 칸의 실수 · 범위 밖 포함) 키와 함께 오류를 남기고 nullopt 입니다.
-         * @details 폴백 인자를 받지 않는다. T 는 int32 · uint32 · int64 · uint64 · float32 · float64 · bool · string 입니다.
+         * @brief 객체 멤버 @p key 를 타입 T 로 읽어 @p inoutValue 에 넣습니다. 읽지 못하면 @p inoutValue 는 그대로입니다.
+         * @details 없으면(또는 null) @p requirement 가 정한다. `Optional` 은 true(기본값은 부르는 쪽이 넣어 둔 값이고 폴백 인자를 받지 않는다),
+         *          `Required` 는 키와 함께 `JSON.MissingRequired` 오류와 false 다. 타입이 다르면(정수 칸의 실수 · 범위 밖 포함) 오류와 false 다.
+         *          XML 의 `XMLReadUtil::readAttribute` 와 같은 규칙이다. T 는 int32 · uint32 · int64 · uint64 · float32 · float64 · bool · string 입니다.
          */
         template <typename T>
-        [[nodiscard]] optional<T> readRequired( string_view key ) const
-        {
-            T                value{};
-            const ReadResult read = parseMember( key, value );
-            if ( read == ReadResult::Missing )
-                reportMissing( key );
-            return read == ReadResult::Read ? optional<T>{ value } : nullopt;
-        }
-        /** @brief 없어도 되는 객체 멤버 @p key 를 읽습니다. 없으면(또는 null) @p outValue 를 비우고 true, 타입이 다르면 오류와 false 입니다. */
-        template <typename T>
-        [[nodiscard]] bool readOptional( string_view key, optional<T>& outValue ) const
-        {
-            T                value{};
-            const ReadResult read = parseMember( key, value );
-            outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
-            return read != ReadResult::Invalid;
-        }
-        /**
-         * @brief 없어도 되는 객체 멤버 @p key 를 읽어 @p inoutValue 에 넣습니다. 없으면(또는 null) 그대로 두고 true, 타입이 다르면 오류와 false 입니다.
-         * @details 기본값은 부르는 쪽이 넣어 둔 값(형식의 초기값)이고 여기서 정하지 않는다 — 폴백 인자를 받지 않는다.
-         */
-        template <typename T>
-        [[nodiscard]] bool readOptionalInto( string_view key, T& inoutValue ) const
+        [[nodiscard]] bool readMember( string_view key, Requirement requirement, T& inoutValue ) const
         {
             T                value{};
             const ReadResult read = parseMember( key, value );
             if ( read == ReadResult::Read )
                 inoutValue = value;
+            if ( read == ReadResult::Missing && requirement == Requirement::Required )
+            {
+                reportMissing( key );
+                return false;
+            }
             return read != ReadResult::Invalid;
         }
 

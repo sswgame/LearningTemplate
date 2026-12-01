@@ -9,6 +9,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ReadResult.h"
+#include "Core/Foundation/Requirement.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Log/LogRecord.h"
@@ -172,64 +173,42 @@ namespace sw
 
         // ------------------------------------------------------------------------------
         // 1-1) 값 읽기 — 폴백 인자 없이. 폴백을 받던 `getAttributeInt` · `getChildFloat` 같은 읽기는 지웠다(D9).
-        //      좁은 칸은 `static_cast<uint8>( … )` 로 감지 말고 `readOptionalAttributeInRange` 로 의미의 범위를 준다("256" 이 0 번 패드가 되지 않게).
-        //      필수: 없거나 깨지면 원소 · 속성 이름으로 오류를 남기고 nullopt.
-        //      선택: 없으면 `out` 이 비고 true(기본값은 Def 초기값이 정한다 — 여기서 정하지 않는다), 깨지면 오류와 false.
-        //      T 는 int32 · uint32 · float32 · bool · string 입니다.
-        //      오류(id 와 글)는 @p context 에 적는다 — 로그는 읽기를 끝낸 자리의 `report` 다(한 읽기 안에서 로그와 문맥이 섞이지 않게).
+        //      좁은 칸은 `static_cast<uint8>( … )` 로 감지 말고 `readAttributeInRange` 로 의미의 범위를 준다("256" 이 0 번 패드가 되지 않게).
+        //      없으면 @p requirement 가 정한다: `Optional` 은 성공(기본값은 Def 초기값이 정하고 여기서 정하지 않는다), `Required` 는 `Xml.MissingRequired` 오류.
+        //      깨지면 원소 · 이름과 함께 오류를 남기고 false 다. T 는 int32 · uint32 · float32 · bool · string 입니다.
+        //      실수 묶음 · 이름 · 이름 목록은 `XMLReadUtil::readAttribute` 다(값을 두는 꼴이라 있는지는 `hasAttribute` 로 본다).
+        //      오류(id 와 글)는 @p context 에 적는다. 로그는 읽기를 끝낸 자리의 `report` 다(한 읽기 안에서 로그와 문맥이 섞이지 않게).
         // ------------------------------------------------------------------------------
-        /** @brief 반드시 있어야 하는 속성을 읽습니다. */
+        /** @brief 속성 하나를 읽습니다. 읽었으면 @p outValue 에 담고, 없거나 깨졌으면 비웁니다. 성공 여부는 위 규칙입니다. */
         template <typename T>
-        [[nodiscard]] optional<T> readRequiredAttribute( const utf8* pName, ValidationContext& context ) const
-        {
-            T                value{};
-            const ReadResult read = parseAttributeValue( pName, value, context );
-            if ( read == ReadResult::Missing )
-                reportMissing( "attribute", pName, context );
-            return read == ReadResult::Read ? optional<T>{ value } : nullopt;
-        }
-        /** @brief 없어도 되는 속성을 읽습니다. 없으면 @p outValue 를 비우고 true, 깨졌으면 false 입니다. */
-        template <typename T>
-        [[nodiscard]] bool readOptionalAttribute( const utf8* pName, optional<T>& outValue, ValidationContext& context ) const
+        [[nodiscard]] bool readAttribute( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
             T                value{};
             const ReadResult read = parseAttributeValue( pName, value, context );
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
-            return read != ReadResult::Invalid;
+            return acceptRead( read, "attribute", pName, requirement, context );
         }
-        /** @brief 반드시 있어야 하는 자식 원소의 글을 읽습니다. */
+        /** @brief 자식 원소 @p pName 의 글을 읽습니다. 규칙은 `readAttribute` 와 같습니다. */
         template <typename T>
-        [[nodiscard]] optional<T> readRequiredChild( const utf8* pName, ValidationContext& context ) const
-        {
-            T                value{};
-            const ReadResult read = parseChildValue( pName, value, context );
-            if ( read == ReadResult::Missing )
-                reportMissing( "child", pName, context );
-            return read == ReadResult::Read ? optional<T>{ value } : nullopt;
-        }
-        /** @brief 없어도 되는 자식 원소의 글을 읽습니다. 없으면 @p outValue 를 비우고 true, 깨졌으면 false 입니다. */
-        template <typename T>
-        [[nodiscard]] bool readOptionalChild( const utf8* pName, optional<T>& outValue, ValidationContext& context ) const
+        [[nodiscard]] bool readChild( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
             T                value{};
             const ReadResult read = parseChildValue( pName, value, context );
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
-            return read != ReadResult::Invalid;
+            return acceptRead( read, "child", pName, requirement, context );
         }
         /**
-         * @brief 없어도 되는 숫자 속성을 [@p minValue, @p maxValue] 안에서 읽습니다(스키마 구조체 없이 손으로 읽는 곳).
-         * @details 없으면 @p inoutValue 를 두고 true 다 — 기본값은 부르는 쪽이 넣어 둔 값(Def 의 초기값)이고 여기서 정하지 않는다.
+         * @brief 숫자 속성을 [@p minValue, @p maxValue] 안에서 읽습니다(스키마 구조체 없이 손으로 읽는 곳).
+         * @details 없으면 @p inoutValue 를 두고 `readAttribute` 와 같은 규칙이다. 기본값은 부르는 쪽이 넣어 둔 값(Def 의 초기값)이고 여기서 정하지 않는다.
          *          깨진 값이나 범위 밖 값은 원소 · 속성 이름으로 오류를 남기고 false 이며 @p inoutValue 는 그대로다(자르지 않는다).
          */
         template <typename T>
-        [[nodiscard]] bool readOptionalAttributeInRange( const utf8* pName, T minValue, T maxValue, T& inoutValue, ValidationContext& context ) const
+        [[nodiscard]] bool readAttributeInRange( const utf8* pName, Requirement requirement, T minValue, T maxValue, T& inoutValue, ValidationContext& context ) const
         {
             T                value{};
             const ReadResult read = parseAttributeValue( pName, value, context );
-            if ( read == ReadResult::Missing )
-                return true;
-            if ( read == ReadResult::Invalid )
-                return false;
+            if ( read != ReadResult::Read )
+                return acceptRead( read, "attribute", pName, requirement, context );
             const bool bInRange = minValue <= value && value <= maxValue;
             if ( bInRange == false )
             {
@@ -332,8 +311,8 @@ namespace sw
         ReadResult parseChildValue( const utf8* pName, float32& outValue, ValidationContext& context ) const;
         ReadResult parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const;
         ReadResult parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const;
-        /** @brief 필수 속성 · 자식이 없다고 원소 이름과 함께 오류로 남깁니다. */
-        void reportMissing( const utf8* pKind, const utf8* pName, ValidationContext& context ) const;
+        /** @brief 읽기 결과 @p read 의 성공 여부입니다. 필수인데 없으면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남깁니다(깨짐은 읽을 때 이미 적었다). */
+        [[nodiscard]] bool acceptRead( ReadResult read, const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
         /** @brief 속성 값이 범위 밖이라고 원소 이름과 함께 오류로 남깁니다. */
         void reportOutOfRange( const utf8* pName, float64 value, float64 minValue, float64 maxValue, ValidationContext& context ) const;
         /** @brief pugixml 노드 포인터로 핸들을 만듭니다. */

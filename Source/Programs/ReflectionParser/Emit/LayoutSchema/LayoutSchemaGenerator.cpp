@@ -272,7 +272,7 @@ namespace sw
                                    type._fullyQualifiedName );
                 baseCast = string( text.view() );
             }
-            // 읽기 검사는 타입 서술자와 같은 함수다(`REFLECT( ReadValidate = fn )` 이 없으면 nullptr). 에디터 검증(`Validate`)은 읽기 끝에 돌지 않는다.
+            // 읽기 검사는 타입 서술자와 같은 함수다(`REFLECT( ReadValidate = fn )` 이 없으면 nullptr). 에디터 데이터 검증(`DataValidator`)은 읽기 끝에 돌지 않는다.
             emit.linef( "static ::sw::LayoutSchema s_layoutSchema( %#, %#, %#, %#, %#, %# );", tableArgs.first, CodeEmit::quoted( plan._canonical ), tableArgs.second, baseCast,
                         type._readValidate.empty() ? "nullptr" : "kReadValidate", pReplicated );
         }

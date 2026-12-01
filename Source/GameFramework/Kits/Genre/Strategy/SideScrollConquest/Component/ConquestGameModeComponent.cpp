@@ -85,7 +85,7 @@ namespace sw
 
     bool ConquestGameModeComponent::isAwaitingCommand() const
     {
-        return isStarted() && _world.isVictory() == false && _world.isDefeat() == false && isAutoPlayOn() == false;
+        return isMatchInProgress() && isAutoPlayOn() == false;
     }
 
     bool ConquestGameModeComponent::submitCommanderMove( float32 axis )
@@ -139,10 +139,10 @@ namespace sw
         {
             const hashed_string* pSound = &_arrEventSound[event._kind];
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
-                pSound = event._team == ConquestTeam::Player ? &_siteTakenSound : &_siteLostSound;
+                pSound = event._team == kConquestPlayerTeam ? &_siteTakenSound : &_siteLostSound;
             getSoundQueue().queueEvent( *pSound );
             if ( event._kind == ConquestEvent::Kind::SiteCaptured )
-                SW_LOG_INFO_ID( "Conquest.SiteCaptured", "[Conquest] site '%#' taken by team %#", event._id.c_str(), static_cast<int32>( event._team ) );
+                SW_LOG_INFO_ID( "Conquest.SiteCaptured", "[Conquest] site '%#' taken by team %#", event._id.c_str(), event._team );
             else if ( event._kind == ConquestEvent::Kind::GateBroken )
                 SW_LOG_INFO_ID( "Conquest.GateBroken", "[Conquest] the gate of '%#' is broken", event._id.c_str() );
             else if ( event._kind == ConquestEvent::Kind::UnitTrained )
@@ -160,14 +160,13 @@ namespace sw
             stepAutoPlay();
         _world.update( frameTime );
         reportEvents();
-        if ( _world.isVictory() == false && _world.isDefeat() == false )
-            return;
-        endMatch( _world.isVictory() ? MatchResult::Win : MatchResult::Lose );
+        if ( _world.getResult() != MatchResult::Ongoing )
+            endMatch( _world.getResult() );
     }
 
     void ConquestGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _world.isVictory() )
+        if ( getMatchResult() == MatchResult::Win )
             addMoneyResult( outListValue, _winReward );
     }
 

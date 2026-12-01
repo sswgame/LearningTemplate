@@ -8,22 +8,22 @@
 -->
 <Scenario name="game.playground.pausemenu" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/playground/maps/rendertest3d.scene.xml"/>
-	<ExpectUI screen="none"/>
+	<Expect watch="UI.ActiveScreen" is="none"/>
 	<Expect watch="Time.Paused" equals="0"/>
 
 	<!-- 키보드: Esc 는 사람의 누름처럼 여러 프레임 — 같은 누름의 뒤로 가기가 막 연 메뉴를 닫지 않는다 -->
 	<Tap slot="Key.Escape" hold="6"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/pause.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="30"/>
 	<WaitUntil watch="Time.Paused" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="10"/> <!-- 키보드로 열었다 — 탐색 방식이라 기본 포커스가 선다 -->
 	<Tap slot="Key.Down" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="10"/>
 	<Tap slot="Key.Enter" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/options.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:db7b591135294205db91782a0cbdc89f" timeoutFrames="30"/>
 	<Expect watch="Time.Paused" equals="1"/>
-	<ExpectUI screens="2"/>
+	<Expect watch="UI.MenuStackDepth" equals="2"/>
 	<Tap slot="Key.Escape" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/pause.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="30"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Options" timeoutFrames="10"/> <!-- 덮였던 화면의 포커스가 돌아온다 -->
 	<Expect watch="Time.Paused" equals="1"/>
 	<Tap slot="Key.Up" hold="1"/>
@@ -34,7 +34,7 @@
 
 	<!-- 패드: Start 로 열고 B(뒤로)로 닫는다 -->
 	<Tap slot="Gamepad.Start" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/pause.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:042f0aebab522b80e56176bc8b5be9de" timeoutFrames="30"/>
 	<WaitUntil watch="Time.Paused" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Resume" timeoutFrames="10"/>
 	<Tap slot="Gamepad.B" hold="1"/>

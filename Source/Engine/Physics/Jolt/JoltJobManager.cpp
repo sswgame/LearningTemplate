@@ -126,7 +126,7 @@ namespace sw
             if ( handle.isValid() == false )
                 reportFatalError( "JoltJobManager: the task pool refused a physics job (pool exhausted or shutting down)" );
             // 스텝을 호출한 스레드가 장벽에서 곧바로 기다린다. 게임 스레드의 대량 잡 뒤에 줄을 서지 않게 High 레인으로 낸다.
-            handle.setPriority( TaskPriority::High );
+            handle.setPriority( Priority::High );
             _jobTaskStage.addTask( handle ); // 제출 전에 넣는다(스테이지 계약)
             batch.submit( handle );
         }

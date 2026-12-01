@@ -2,7 +2,6 @@
 
 #include "GameFramework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -10,12 +9,12 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Content/AssetPaths.h"
@@ -38,12 +37,13 @@ namespace sw::editor
     {
         struct BehaviorTreePanelInternal
         {
-            static constexpr const utf8* kCanvasID           = "BehaviorTreeCanvas";
-            static constexpr string_view kClipboardKind      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
-            static constexpr const utf8* kCanvasSettingsFile = "BehaviorTreeCanvas.json";
-            static constexpr float32     kSidePanelWidth     = 340.0f; ///< 96 DPI 기준입니다
-            static constexpr float32     kColumnSpacing      = 260.0f; ///< 깊이마다 오른쪽으로 벌리는 간격(캔버스 좌표)
-            static constexpr float32     kRowSpacing         = 110.0f; ///< 잎 하나마다 아래로 벌리는 간격(캔버스 좌표)
+            static constexpr EditorPanelSize kInitialSize        = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr const utf8*     kCanvasID           = "BehaviorTreeCanvas";
+            static constexpr string_view     kClipboardKind      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
+            static constexpr const utf8*     kCanvasSettingsFile = "BehaviorTreeCanvas.json";
+            static constexpr float32         kSidePanelWidth     = 340.0f; ///< 96 DPI 기준입니다
+            static constexpr float32         kColumnSpacing      = 260.0f; ///< 깊이마다 오른쪽으로 벌리는 간격(캔버스 좌표)
+            static constexpr float32         kRowSpacing         = 110.0f; ///< 잎 하나마다 아래로 벌리는 간격(캔버스 좌표)
 
             // 핀 번호 = 노드 번호 × 2 + (나가는 핀이면 1). 노드 하나에 들어오는 핀(부모 쪽)과 나가는 핀(자식 쪽)이 하나씩이다.
             static uint32 makeInputPin( uint32 nodeID ) { return nodeID * 2; }
@@ -78,13 +78,8 @@ namespace sw::editor
 {
     SW_EDITOR_PANEL( BehaviorTreePanel, BehaviorTreePanel::kPanelID, EditorPanelCategory::Custom, 9320 );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     BehaviorTreePanel::BehaviorTreePanel()
-        : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
+        : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, BehaviorTreePanelInternal::kInitialSize }
         , _model{}
         , _nodeGraph{}
         , _listIssue{}
@@ -113,33 +108,17 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, BehaviorTreeAsset::kExtension );
     }
 
-    ToolAssetLoadResult BehaviorTreePanel::loadDocument()
+    ToolAssetLoadResult BehaviorTreePanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
-        if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
-
-        _model.clear();
+        // 읽지 못하면 열린 트리 · 고름이 그대로다(모델이 새 값에 읽고 다 읽었을 때만 넘겨받는다).
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        _statusText                      = _model.getStatus();
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result;
         _selectedID     = BehaviorTreeEditModel::kNoNode;
         _bLayoutPending = SW_TRUE;
         _nodeGraph.requestContentFit();
-        const auto diskPath = getDocumentDiskPath();
-        string     text;
-        if ( diskPath.has_value() == false || FileUtil::readTextFile( *diskPath, text ).has_value() == false )
-        {
-            _statusText = "The file could not be read";
-            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould", "Behavior tree file '%#' could not be read", path.c_str() );
-            return ToolAssetLoadResult::Malformed;
-        }
-        if ( const expected<void> parsed = _model.parse( text ); parsed.has_value() == false )
-        {
-            // 읽지 못한 파일은 덮어쓰지 않도록 저장을 막는다(Malformed).
-            _statusText = EditorDisplayNameUtil::makeStatusText( parsed.error() );
-            SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeFileCould2", "Behavior tree file '%#' could not be opened: %# (%#)", path.c_str(), parsed.error().message(), parsed.error().detail() );
-            return ToolAssetLoadResult::Malformed;
-        }
-        _statusText = "Loaded";
-        return ToolAssetLoadResult::Loaded;
+        return result;
     }
 
     bool BehaviorTreePanel::saveDocument( AssetWriter& writer )

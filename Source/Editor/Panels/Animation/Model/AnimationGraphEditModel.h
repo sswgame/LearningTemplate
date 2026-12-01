@@ -14,6 +14,8 @@
 
 namespace sw
 {
+    enum class LoopMode : uint8;
+
     class AnimationGraphAsset;
     struct AnimationGraphLink;
     struct AnimationGraphPoseNodeDef;
@@ -43,7 +45,7 @@ namespace sw::editor
         /** @brief 상태 이름을 @p name 으로 바꾸고 "Rename Animation State" 로 알립니다. */
         static void renameState( string& inoutStateName, const EditorGraphEditSession& session, string_view name );
         /** @brief 상태의 반복(비면 클립을 따른다)을 정하고 "Edit Animation State" 로 알립니다. */
-        static void setStateLoop( optional<bool>& inoutLoop, const EditorGraphEditSession& session, const optional<bool>& loop );
+        static void setStateLoopMode( optional<LoopMode>& inoutLoopMode, const EditorGraphEditSession& session, const optional<LoopMode>& loopMode );
         /** @brief 포즈 노드 칸을 @p edited 로 바꾸고 "Edit Animation Pose Node" 로 알립니다(계약 검사는 부른 쪽이 먼저 했다). */
         static void setPoseNode( AnimationGraphPoseNodeDef& inoutPoseNode, const EditorGraphEditSession& session, AnimationGraphPoseNodeDef&& edited );
         /** @brief 전이 칸(조건 · 블렌드)을 다 고쳤습니다 — "Edit Animation Transition". */

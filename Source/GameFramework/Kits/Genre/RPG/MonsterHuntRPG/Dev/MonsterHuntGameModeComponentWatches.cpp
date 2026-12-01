@@ -24,6 +24,8 @@ namespace sw
 {
     SW_AUTOMATION_GETTER_WATCH( monsterHuntPhase, "MonsterHunt.Phase", "MonsterHuntPhase name of the monster hunt", MonsterHuntGameModeComponent,
                                 &MonsterHuntGameModeComponent::getPhase, Simulation );
+    SW_AUTOMATION_GETTER_WATCH( monsterHuntResult, "MonsterHunt.Result", "MatchResult name of the monster hunt", MonsterHuntGameModeComponent,
+                                &MonsterHuntGameModeComponent::getMatchResult, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterHuntReward, "MonsterHunt.Reward", "Current offer, or the settled reward once the haggling closed", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getReward, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterHuntClues, "MonsterHunt.FoundClues", "Clues investigated", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getFoundClueCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( monsterHuntKnowledge, "MonsterHunt.Knowledge", "Bestiary knowledge level of the hunted monster", MonsterHuntGameModeComponent, &MonsterHuntGameModeComponent::getKnowledge, Simulation );

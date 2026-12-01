@@ -21,4 +21,17 @@ namespace sw
         constexpr PassKey() noexcept = default;
         ~PassKey()                   = default;
     };
+
+    /**
+     * @class KeyIssuer
+     * @brief 위 층이 아래 층 열쇠 @p TKey 를 내는 바탕입니다. 열쇠는 `friend class KeyIssuer<자기>;` 한 줄로 받고, 위 층의 접근 형식이 이것을 private 로 물려받아
+     *        자기 친구 목록에만 열쇠를 낸다(`EngineThreadAccess` 꼴). 그래서 아래 층 헤더는 위 층 형식 이름을 적지 않는다.
+     * @details 물려받는 줄이 허가를 적는 자리다. 테스트는 테스트 파일 안에서 물려받는다. 언리얼 · 유니티 · Godot 은 층 사이 접근을 모듈 공개 API 로만 가르고 이 자리가 없다.
+     */
+    template <typename TKey>
+    class KeyIssuer
+    {
+    protected:
+        [[nodiscard]] static TKey issueKey() { return TKey{}; }
+    };
 } // namespace sw

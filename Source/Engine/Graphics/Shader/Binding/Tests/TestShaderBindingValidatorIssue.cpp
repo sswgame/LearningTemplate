@@ -881,8 +881,15 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
     const uint32      bytes   = shaderslot::GPUStructSize::findBytes( pShader, shaderslot::cbname::kRootConstants );
     SW_REQUIRE_TRUE( bytes != 0 && bytes % sizeof( uint32 ) == 0 );
     // 블록을 dword 멤버로 채워 그 백엔드의 계약 자리에 둔 리플렉션입니다. cbuffer 크기는 16 바이트로 올린 값이라 판정이 보지 않는다.
+    // Vulkan 은 푸시 상수라 CB 목록에 블록이 없고 끝 바이트만 나온다(ShaderReflectionUtilSPIRV 의 computePushConstantBytes).
     const auto makeRoot = []( uint32 byteCount, ShaderTargetFormat format )
     {
+        ShaderReflectionData reflection;
+        if ( format == ShaderTargetFormat::SPIRV_Vulkan )
+        {
+            reflection._pushConstantBytes = byteCount;
+            return reflection;
+        }
         ShaderBufferInfo buffer{};
         buffer._name      = shaderslot::cbname::kRootConstants;
         buffer._totalSize = ( byteCount + 15u ) & ~15u;
@@ -902,7 +909,6 @@ SW_TEST_CASE( ShaderBindingValidatorTest, RootConstantSizeMatchesShaderRow )
             variable._size   = sizeof( uint32 );
             buffer._listVariable.push_back( variable );
         }
-        ShaderReflectionData reflection;
         reflection._listConstantBuffer.push_back( buffer );
         return reflection;
     };

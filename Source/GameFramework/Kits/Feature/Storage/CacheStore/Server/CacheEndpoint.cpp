@@ -175,7 +175,7 @@ namespace sw
         StreamTransportConfig transportSettings;
         transportSettings._ioThreadCount       = 1;
         transportSettings._maxConnections      = 4;
-        transportSettings._idleTimeoutSeconds  = 0.0; // 캐시 연결은 조용해도 유지한다. 구독 연결이 그렇다
+        transportSettings._idleTimeoutSeconds  = Duration::zero(); // 캐시 연결은 조용해도 유지한다. 구독 연결이 그렇다
         unique_ptr<RESPCacheStore> store       = make_unique<RESPCacheStore>( CacheStoreFactoryInternal::getRESPClock() );
         const expected<void>       initialized = store->initialize( std::move( transport ), transportSettings, settings, std::move( tlsContext ) );
         settings._password.wipe(); // 다시 이을 때 쓰는 사본은 저장소가 지닌다

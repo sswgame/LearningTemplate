@@ -149,11 +149,11 @@ namespace sw
         return connection->_bOpened == SW_TRUE ? connection->_client : NetAddress{};
     }
 
-    void ProxyProtocolAcceptTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void ProxyProtocolAcceptTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        if ( bAccepted == false )
+        if ( origin != StreamOpenOrigin::Accepted )
         {
-            _pHandler->onStreamOpened( handle, remote, bAccepted ); // 내가 건 연결은 머리가 없다
+            _pHandler->onStreamOpened( handle, remote, origin ); // 내가 건 연결은 머리가 없다
             return;
         }
         shared_ptr<Connection> connection = make_shared<Connection>();
@@ -201,7 +201,7 @@ namespace sw
         }
         connection->_client  = header._bLocal == SW_TRUE ? connection->_proxy : header._source;
         connection->_bOpened = SW_TRUE;
-        _pHandler->onStreamOpened( handle, connection->_client, true );
+        _pHandler->onStreamOpened( handle, connection->_client, StreamOpenOrigin::Accepted );
         const int32 restSize = static_cast<int32>( connection->_header.size() ) - header._headerSize;
         if ( restSize > 0 )
             _pHandler->onStreamReceived( handle, connection->_header.data() + header._headerSize, restSize );

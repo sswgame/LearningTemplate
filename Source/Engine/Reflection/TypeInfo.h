@@ -345,8 +345,6 @@ namespace sw
          *          같은 FQN 을 다시 등록하면 새 이미지의 주소로 덮어쓴다.
          */
         void* ( *_addComponent )( void* pOwner ); // 불투명하다 — 리플렉션(1 층)은 Object 층(5 층)의 형식을 모른다. 부르는 쪽(Object 층)이 형을 되돌린다
-        /** @brief `REFLECT( Validate = fn )` 의 타입 검증 함수(에디터 데이터 검증)입니다. 배포 · 없으면 nullptr 입니다. 모듈 코드를 가리키므로 `clearContent` 가 비웁니다. */
-        ReflectValidateFunction _pValidate;
         /** @brief `REFLECT( ReadValidate = fn )` 의 읽기 검사 함수입니다(배포에서도 돈다). 없으면 nullptr 입니다. 모듈 코드를 가리키므로 `clearContent` 가 비웁니다. */
         ReflectValidateFunction _pReadValidate;
         /**

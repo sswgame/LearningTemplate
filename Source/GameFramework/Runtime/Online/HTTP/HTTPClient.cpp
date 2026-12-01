@@ -222,10 +222,10 @@ namespace sw
         return count;
     }
 
-    void HTTPClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void HTTPClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
-        (void)bAccepted;
+        (void)origin;
         ScopedLock<mutex> lock{ _mutex };
         const auto        callIt = _mapCall.find( handle.packed() );
         if ( callIt == _mapCall.end() || callIt->second->_requestID == 0 )

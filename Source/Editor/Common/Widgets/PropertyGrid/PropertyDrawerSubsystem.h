@@ -10,6 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
 
 namespace sw
@@ -26,7 +27,7 @@ namespace sw::editor
     class PropertyGridViewModel;
 
     /** @brief 타입별 인스펙터 프로퍼티 UI 관리자 (에디터 범위 소유) */
-    class PropertyDrawerSubsystem : public EditorSubsystem
+    class SW_EDITOR_API PropertyDrawerSubsystem : public EditorSubsystem
     {
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */

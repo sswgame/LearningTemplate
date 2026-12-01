@@ -17,8 +17,9 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
 #include "Editor/Panels/Scene/Model/HierarchyRowTree.h"
+
+#include "Engine/Input/SelectionMode.h"
 
 namespace sw
 {

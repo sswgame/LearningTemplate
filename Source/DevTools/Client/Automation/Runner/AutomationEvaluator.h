@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @class AutomationTextStore
-     * @brief 이름 붙여 기억한 글의 표입니다 — `<Store as="이름">` 이 남긴 감시 값 글(판정이 든다)과 단계가 남긴 글(`storeText`, 실행기가 든다)이 같은 형식을 씁니다.
+     * @brief 이름 붙여 기억한 글의 표입니다. `<Store as="이름">` 이 남긴 감시 값 글을 판정이 든다.
      * @details 한 시나리오에 몇 개뿐이라 선형으로 찾는다. 이름은 하나뿐이다(`set` 이 있으면 바꾼다).
      */
     class AutomationTextStore

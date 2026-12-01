@@ -22,7 +22,7 @@ namespace sw
         , _settings{}
         , _elapsed{ 0.0f }
         , _phaseTime{ 0.0f }
-        , _winningTeam{ constant::invalid_index::kInt32 }
+        , _winningTeam{ kNoTeam }
         , _phase{ MatchPhase::Waiting }
     {
     }
@@ -35,7 +35,7 @@ namespace sw
         _eventBuffer.clear();
         _elapsed     = 0.0f;
         _phaseTime   = 0.0f;
-        _winningTeam = constant::invalid_index::kInt32;
+        _winningTeam = kNoTeam;
         _phase       = MatchPhase::Waiting;
     }
 
@@ -289,11 +289,16 @@ namespace sw
         if ( _phase == MatchPhase::Ended )
             return;
         const bool bHasWinner = winningTeam.has_value() && isValidTeam( *winningTeam );
-        _winningTeam          = bHasWinner ? *winningTeam : constant::invalid_index::kInt32;
+        _winningTeam          = bHasWinner ? *winningTeam : kNoTeam;
         if ( bHasWinner )
             _listTeam[static_cast<size_t>( _winningTeam )]._placement = 1;
         setPhase( MatchPhase::Ended );
         pushEvent( MatchEvent::Kind::MatchEnded, nullopt, nullopt, getWinningTeam(), 0 );
+    }
+
+    optional<int32> MatchState::getWinningTeam() const
+    {
+        return _winningTeam != kNoTeam ? optional<int32>( _winningTeam ) : nullopt;
     }
 
     const MatchTeam* MatchState::findTeam( int32 team ) const

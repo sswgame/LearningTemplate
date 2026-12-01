@@ -262,8 +262,8 @@
 					<InteractorComponent _localID="16055325405208558630" _space="Space3D" _eyeOffset="0,1.6,0" _facing2D="1,0,0" _interactButton="Interact" _bUseLineOfSight="false" _keepDistanceScale="1.25" />
 					<EmoteComponent _localID="17215208849472457045">
 						<_listEmote>
-							<EmoteDef _button="Playground.Cheer" _state="Cheer" _bLoop="true" />
-							<EmoteDef _button="Playground.Greet" _state="Interact" _bLoop="false" />
+							<EmoteDef _button="Playground.Cheer" _state="Cheer" _loopMode="Loop" />
+							<EmoteDef _button="Playground.Greet" _state="Interact" _loopMode="Once" />
 						</_listEmote>
 					</EmoteComponent>
 					<TagComponent _localID="5249839963692551013">

@@ -8,6 +8,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/File/UserDataPath.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -119,7 +120,7 @@ namespace sw
         return false;
     }
 
-    bool UserSettingsSubsystem::loadSchemaFromXMLText( string_view xmlText, string_view sourceName )
+    bool UserSettingsSubsystem::loadSchemaFromDetachedText( string_view xmlText, string_view sourceName )
     {
         const UserSettingsSchema backup  = _schema;
         const bool               bLoaded = _schema.loadFromDetachedText( xmlText, sourceName );
@@ -210,7 +211,7 @@ namespace sw
         // 오류를 남긴다 — 다음 저장이 새 파일을 만들고, 사용자는 치운 파일로 무엇이 있었는지 볼 수 있다.
         // 새 빌드가 쓴 파일(어느 주인의 판이 이 빌드보다 큼)도 `.newer` 로 옮긴다 — 읽은 값을 옛 판 번호로 다시 쓰면 새 빌드가 멱등이 아닌 올림(`Scale`)을 또 돌린다.
         string                           text;
-        const UserSettingsFileReadResult result = FileUtil::readTextFile( filePath, text ).has_value() ? loadUserJSON( text, filePath.str() ) : UserSettingsFileReadResult::Unreadable;
+        const UserSettingsFileReadResult result = FileUtil::readTextFile( filePath, text ).has_value() ? loadUserFromDetachedText( text, filePath.str() ) : UserSettingsFileReadResult::Unreadable;
         if ( result == UserSettingsFileReadResult::Read )
             return true;
         const bool                               bNewer      = result == UserSettingsFileReadResult::NewerThanBuild;
@@ -228,7 +229,7 @@ namespace sw
         return false;
     }
 
-    UserSettingsFileReadResult UserSettingsSubsystem::loadUserJSON( string_view jsonText, string_view sourceName )
+    UserSettingsFileReadResult UserSettingsSubsystem::loadUserFromDetachedText( string_view jsonText, string_view sourceName )
     {
         UserSettingsFileContent          content;
         const UserSettingsFileReadResult result = UserSettingsFileEntry::parseJSON( jsonText, sourceName, _schema, content );
@@ -1218,7 +1219,7 @@ namespace sw
         // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-gv_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
         if ( _userFilePath.empty() )
         {
-            const string gameName = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+            const string gameName{ PathText::getFileNamePart( PathRules::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) ) };
             // 실행마다 새 폴더의 빈 자리다(`reserveUniquePath`) - 프로세스 id 파일을 그대로 쓰면 Windows 가 다시 쓴 id 의 옛 실행 설정을 읽었다.
             if ( bAutomatedRun )
             {

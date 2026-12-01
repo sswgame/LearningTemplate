@@ -154,7 +154,7 @@ namespace sw::editor
             return false;
         }
         // 새 창은 디스크의 씬을 연다(언리얼 Standalone 처럼) — 저장하지 않은 편집은 들어가지 않는다고 알린다.
-        if ( editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty() )
+        if ( editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() )
             editor::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayNewWindowUnsaved" ), NotificationKind::Warning } );
         const ProcessCommand command = makeStandaloneCommand( editor::getSubsystem<CommandLine>(), FileUtil::getExecutablePath(), pScene->getSourcePath(),
                                                               getPreferences<EditorPlayPreferences>()._standaloneArguments );

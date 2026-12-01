@@ -163,7 +163,7 @@ namespace sw
          * @brief 분개 표의 TTL 규칙을 만듭니다(TTL 색인 + 색인 없는 옛 분개의 백필). 지우는 분개의 발행 · 소각 합을 이월 레코드에 더하고 내역 줄을 지우는 쓰기를 같은 트랜잭션에 넣습니다.
          * @details 분개를 끝까지 읽지 못하면 시각도 읽지 않은 것으로 보고 지우지 않는다 — 이월에 넣지 못하는 분개를 지우면 감사 균형이 깨진다.
          */
-        [[nodiscard]] static ServiceTTLRule makeJournalTTLRule( int64 retentionMs );
+        [[nodiscard]] static ServiceTTLRule makeJournalTTLRule( Duration retention );
         /**
          * @brief 분개 @p entry 의 발행 · 소각 다리를 자산별로 @p inoutMapSupply 에 더합니다. 이월과 감사(`LedgerAuditReport`)가 같은 셈을 씁니다.
          * @details 자산 id 로 찾는 맵이다 — 감사는 분개 전부(보존 기간만큼)를 더하므로 목록을 훑으면 분개 수 × 자산 수였다.

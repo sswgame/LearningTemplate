@@ -120,7 +120,7 @@ namespace sw::editor
         // 씬 세대 · 편집 번호는 활성 씬을 따라가는 값이라 둔다(낮추면 지켜보는 쪽이 바뀜을 놓친다).
         clearSelection();
         clearPendingSceneAction();
-        clearSceneDirty();
+        markSceneSaved();
         _scrollToComponentID = 0;
         _focusedAssetPath.clear();
         _pendingOpenPanel = EditorPanelOpenRequest{};
@@ -402,7 +402,7 @@ namespace sw::editor
         ++_sceneEditSerial;
     }
 
-    void EditorWorkspaceSubsystem::markSceneDirty()
+    void EditorWorkspaceSubsystem::markSceneUnsaved()
     {
         notifySceneEdited();
         _sceneDocument.markUnsaved();
@@ -461,8 +461,7 @@ namespace sw::editor
     string EditorWorkspaceSubsystem::makeWindowTitle( string_view gameName, string_view scenePath, bool bDirty, const utf8* pPlayState )
     {
         // 경로의 마지막 조각(`/` · `\` 뒤)에서 씬 접미사를 제거한다.
-        string_view sceneName;
-        PathText::getFileNamePart( scenePath, sceneName );
+        string_view sceneName = PathText::getFileNamePart( scenePath );
         if ( StringUtil::endsWith( sceneName, EditorWorkspaceInternal::kSceneSuffix, TextCase::IgnoreCase ) )
             sceneName = sceneName.substr( 0, sceneName.size() - string_view{ EditorWorkspaceInternal::kSceneSuffix }.size() );
 

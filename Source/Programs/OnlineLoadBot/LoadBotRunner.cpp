@@ -207,10 +207,10 @@ namespace sw
         return botIt != _mapConnectionToBot.end() ? findBot( botIt->second ) : nullptr;
     }
 
-    void LoadBotRunner::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted )
+    void LoadBotRunner::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
         (void)remote;
-        (void)bAccepted;
+        (void)origin;
         LoadBot* pBot = findBotByConnection( handle );
         if ( pBot == nullptr )
             return;

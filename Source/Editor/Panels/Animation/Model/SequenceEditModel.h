@@ -10,8 +10,10 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
+#include "Engine/Input/SelectionMode.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
@@ -63,23 +65,37 @@ namespace sw::editor
      * @details 칸을 패널로 하나씩 옮겨 두면 옮기지 않은 칸(카메라 블렌드 · 프리롤)이 저장 때 기본값으로 돌아갑니다.
      *          설계: `_asset` 에는 필수 칸이 빈 항목이 들어가지 않는다 — 칸은 사본(`_itemEdit`)을 고치고 값이 찬 뒤에만 적용한다(언리얼 Sequencer 가 고른 대상으로 스폰 트랙을 만드는 것과 같다). 스냅숏이 편집 중 상태를 받게 하면 저장 · 재생과 읽기 규칙이 갈라진다.
      *          새 항목 · 키 트랙 · 컷의 대상은 고른 바인딩(`_selectedBinding`)이다 — 이름을 적는 칸은 없다.
+     *          문서 읽기는 기반의 `loadDocument( path )` 다. 없는 파일은 빈 시퀀스(새 문서)이고, 읽지 못하면 애셋 · 메모 · 고름이 그대로다.
      */
-    class SequenceEditModel
+    class SequenceEditModel : public EditorDocumentModel<SequenceAsset>
     {
     public:
         /** @brief 보이는 폭의 하한(프레임)입니다. 키 띠에서 이웃 키가 겹치지 않을 만큼이다. */
         static constexpr int32 kMinViewFrameSpan = 4;
 
         SequenceAsset     _asset;
-        SequenceTrackItem _itemEdit;        ///< 항목 칸이 고치는 사본(초안 또는 고른 항목). 문서 · 되돌리기 스냅숏에 들어가지 않습니다
-        int32             _selectedItem;    ///< 고른 구간 항목(-1 이면 없음). 타임라인 위젯이 고칩니다
-        int32             _selectedTrack;   ///< 고른 키 트랙(-1 이면 없음)
-        int32             _curveTrack;      ///< 커브 편집기가 보는 트랙(-1 이면 닫힘)
-        int32             _curveChannel;    ///< 커브 편집기가 보는 채널
-        uint32            _selectedBinding; ///< 고른 바인딩 id(0 이면 없음). 새 항목 · 트랙 · 컷의 대상입니다
-        string            _note;            ///< 시네마틱 메모(문서 칸 — 저장할 때 애셋의 `_note` 로 간다). 칸을 다 고치면 `commitNote` 를 부른다
+        SequenceTrackItem _itemEdit;     ///< 항목 칸이 고치는 사본(초안 또는 고른 항목). 문서 · 되돌리기 스냅숏에 들어가지 않습니다
+        int32             _curveTrack;   ///< 커브 편집기가 보는 트랙(-1 이면 닫힘)
+        int32             _curveChannel; ///< 커브 편집기가 보는 채널
+        string            _note;         ///< 시네마틱 메모(문서 칸 — 저장할 때 애셋의 `_note` 로 간다). 칸을 다 고치면 `commitNote` 를 부른다
 
         SequenceEditModel();
+
+        // 고른 항목 · 트랙 · 바인딩(되돌리기 스냅숏에 들어가지 않는다)
+        /** @brief 고른 구간 항목 번호입니다. 없으면 -1 입니다. 범위 밖일 수 있어 항목은 `findSelectedItem` 으로 읽습니다. */
+        [[nodiscard]] int32 getSelectedItem() const { return _itemSelection.get(); }
+        /** @brief 구간 항목 @p itemIndex 를 고릅니다(타임라인 위젯 · 컷 차선). 음수면 고름을 풉니다. */
+        void selectItem( int32 itemIndex ) { _itemSelection.select( itemIndex ); }
+        /** @brief 고른 구간 항목입니다. 없거나 번호가 범위 밖이면 nullptr 입니다. */
+        [[nodiscard]] const SequenceTrackItem* findSelectedItem() const;
+        /** @brief 고른 키 트랙 번호입니다. 없으면 -1 입니다. */
+        [[nodiscard]] int32 getSelectedTrack() const { return _trackSelection.get(); }
+        /** @brief 키 트랙 @p trackIndex 를 고릅니다. 음수면 고름을 풉니다. */
+        void selectTrack( int32 trackIndex ) { _trackSelection.select( trackIndex ); }
+        /** @brief 고른 바인딩 id 입니다(0 이면 없음). 새 항목 · 트랙 · 컷의 대상입니다. */
+        [[nodiscard]] uint32 getSelectedBinding() const { return _selectedBinding; }
+        /** @brief 바인딩 @p bindingID 를 고릅니다. */
+        void selectBinding( uint32 bindingID ) { _selectedBinding = bindingID; }
 
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). 창구는 패널이 쥐어 이 모델보다 먼저 사라지지 않는다. */
         void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
@@ -261,6 +277,9 @@ namespace sw::editor
         [[nodiscard]] static bool setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue );
 
     private:
+        ToolAssetLoadResult readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view path, SequenceAsset&& staged, ToolAssetLoadResult result ) noexcept override;
+
         /**
          * @brief 편집 알림 창구입니다. 창구를 걸지 않았으면 멈춘다.
          * @details 편집 연산은 `edit( 이름, 본체 )` 로 고치고, 바뀌었으면 되돌리기 한 단계와 미저장이 된다(위젯이 활성인 동안은 상호작용 구간 하나).
@@ -271,10 +290,13 @@ namespace sw::editor
         [[nodiscard]] optional<int32> findTimelineFrame( float32 keyFrame ) const;
         /** @brief 타임라인 길이(프레임)입니다. 1 이상입니다. */
         [[nodiscard]] int32 getFrameSpan() const;
-        /** @brief `_selectedItem` 이 있는 항목을 가리키면 true 입니다. */
+        /** @brief 고른 구간 항목이 있는 항목을 가리키면 true 입니다. */
         [[nodiscard]] bool hasSelectedItem() const;
 
     private:
+        ListSelection               _itemSelection;   ///< 고른 구간 항목
+        ListSelection               _trackSelection;  ///< 고른 키 트랙
+        uint32                      _selectedBinding; ///< 고른 바인딩 id(0 이면 없음)
         vector<SequenceKeyRef>      _listSelectedKey; ///< 고른 키(트랙 · 프레임)
         vector<SequenceCopiedKey>   _listCopiedKey;   ///< 복사한 키(`copySelectedKeys`)
         SequenceTrackItem           _copiedItem;      ///< 복사한 항목(`copySelectedItem`)

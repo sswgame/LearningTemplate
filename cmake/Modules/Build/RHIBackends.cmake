@@ -17,6 +17,7 @@ function(sw_get_rhi_backend_sources NAME OUT_VAR)
 	sw_glob_source_tree(list_source RECURSE
 		"${CMAKE_SOURCE_DIR}/Source/Engine/Graphics/RHI/${SW_RHI_BACKEND_${NAME}_SOURCE_FOLDER}/*.cpp")
 	list(FILTER list_source EXCLUDE REGEX "/Module/") # 모듈 엔트리는 RHI_* MODULE 이 짓는다 — 배포 정적 링크는 `sw_get_rhi_backend_entry_source` 로 따로 넣는다
+	list(FILTER list_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}") # 백엔드 단위 테스트는 nogpu 실행에 들도록 Engine 이 짓는다(Source/Engine/CMakeLists.txt)
 	set(${OUT_VAR} ${list_source} PARENT_SCOPE)
 endfunction()
 

@@ -21,10 +21,10 @@ namespace
         vector<StreamFrameKind>        _listKind{};
         vector<StreamCloseReason>      _listClosedReason{};
 
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             _listOpened.push_back( handle );
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override

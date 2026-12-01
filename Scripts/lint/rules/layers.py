@@ -12,7 +12,7 @@ Scripts/lint/rules/layers.py
    순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`index_cache` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
 
 파일의 층은 생성기와 같은 함수(`common/layer_table.py`)로 정한다(가장 긴 키가 이긴다):
-- Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`/Tests/`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
+- Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`is_test_path`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
 - Engine · GameFramework(`Runtime`): `[layer]` 키(파일 또는 폴더 접두어).
 - Editor: 층 이름(`Common/<하위>` · `Common` · 최상위 폴더 · `<root>`)의 `[layer]`.
 
@@ -280,24 +280,20 @@ def find_type_name_uses(code: str) -> list[str]:
     return sorted(set_name)
 
 
-def find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mapping[str, Sequence[str]], map_guard: Mapping[str, Sequence[str]],
-                      map_allow: Mapping[str, Sequence[str]]) -> list[str]:
+def find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mapping[str, Sequence[str]], map_guard: Mapping[str, Sequence[str]]) -> list[str]:
     """@p found 는 볼 파일(저장소 기준) → 받는 형식 이름, @p map_definition 은 이름 → 그 이름을 정의하는 파일(`Source/` 기준)이다.
-    정의가 모두 그 타깃이 볼 수 없는 접두어 아래면 위 층 이름이다. 같은 이름이 볼 수 있는 곳에도 있으면 어느 쪽인지 모르므로 넘긴다(정의가 없는 서드파티 이름도).
-    @p map_allow(타깃 → 이름)는 받아도 되는 위 층 접근 형식이다. 정의가 없는 이름이 남아 있으면 낡은 줄이다."""
-    list_problem = [f"{TARGET_LAYERS_FILE} [friendallow] {target}: `{name}` 를 정의하는 곳이 없다. 표에서 지우세요"
-                    for target, list_name in sorted(map_allow.items()) for name in list_name if name not in map_definition]
+    정의가 모두 그 타깃이 볼 수 없는 접두어 아래면 위 층 이름이다. 같은 이름이 볼 수 있는 곳에도 있으면 어느 쪽인지 모르므로 넘긴다(정의가 없는 서드파티 이름도)."""
+    list_problem: list[str] = []
     for path, list_name in found.items():
         target = next((target for target in sorted(map_guard, key=len, reverse=True) if path.startswith(f"Source/{target}/")), None)
         if target is None:
             continue
         tuple_denied = tuple(prefix + "/" for prefix in map_guard[target])
-        set_allowed = set(map_allow.get(target, ()))
         for name in list_name:
             list_owner = map_definition.get(name, ())
-            if name not in set_allowed and list_owner and all(owner.startswith(tuple_denied) for owner in list_owner):
+            if list_owner and all(owner.startswith(tuple_denied) for owner in list_owner):
                 list_problem.append(f"{path}: {target} 가 위 타깃 형식 `{name}`({list_owner[0]}) 를 friend · 전방 선언으로 안다 — 층 가드는 include 만 막는다. "
-                                    "그 층의 접근 형식(`EngineThreadAccess` 꼴: private getKey + 친구)을 위 층에 두고 아래 층은 그 형식 하나만 친구로 받는다")
+                                    "아래 층 열쇠는 `friend class KeyIssuer<열쇠>;` 만 두고, 위 층 접근 형식이 `KeyIssuer<열쇠>` 를 물려받아 자기 친구에게 낸다(`EngineThreadAccess` 꼴)")
     return list_problem
 
 
@@ -318,9 +314,7 @@ class UpwardNamePart(RulePart):
         table_path = self.root / TARGET_LAYERS_FILE
         table = require_config(table_path)
         map_rule = require_value(table, "guard", dict, table_path)
-        map_friend_allow = require_value(table, "friendallow", dict, table_path)
         map_guard = {target: map_rule[guard] for target, guard in NAME_GUARDS.items()}
-        map_allow = {target: map_friend_allow.get(guard, []) for target, guard in NAME_GUARDS.items()}
         list_path = [path for path in list_repo_files(self.root) if path.startswith("Source/") and path.endswith(CPP_LAYERED_SUFFIXES)]
         facts = open_facts(self.root, "layers-names", [__file__], list_path, lambda _, text: find_type_definitions(text), errors="replace",
                           contribute=lambda path, list_name: [f"{name}\t{path[len('Source/'):]}" for name in list_name])
@@ -328,7 +322,7 @@ class UpwardNamePart(RulePart):
         for token in sorted(facts.summary):
             name, owner = token.split("\t")
             map_definition.setdefault(name, []).append(owner)
-        return find_upward_names(found, map_definition, map_guard, map_allow)
+        return find_upward_names(found, map_definition, map_guard)
 
     def self_check(self) -> None:
         code = "namespace sw { class Up; }\nclass Low;\n struct SW_API Gap;\nfriend class sw::Up;\nfriend struct Same;\nclass Def : public Base {};\n"
@@ -338,16 +332,14 @@ class UpwardNamePart(RulePart):
         assert find_type_definitions("class SW_API Up final : public X {};\nstruct Low{};\nclass Fwd;\nstd::a::b c;") == ["Low", "Up"]
         assert find_type_definitions("namespace sw::editor {\nnamespace inner { }\n}") == ["editor", "inner", "sw"], "이름공간도 정의로 센다"
         map_space = {"editor": ["Editor/E.cpp"], "sw": ["Core/C.h", "Editor/E.cpp"]}
-        list_space = find_upward_names({"Source/Engine/k.h": find_type_name_uses("friend void sw::editor::open();\n")}, map_space, {"Engine": ["Editor"]}, {})
+        list_space = find_upward_names({"Source/Engine/k.h": find_type_name_uses("friend void sw::editor::open();\n")}, map_space, {"Engine": ["Editor"]})
         assert len(list_space) == 1 and "`editor`" in list_space[0], "위 층에만 있는 이름공간의 friend 함수"
         map_definition = {"Up": ["Editor/Up.h"], "Low": ["Core/Low.h"], "Twin": ["Editor/Twin.h", "Engine/Twin.h"]}
         map_guard = {"Core": ["Engine", "Editor"], "Engine": ["Editor"]}
         found = {"Source/Core/a.h": ["Up", "Low", "Twin", "ThirdParty"], "Source/Engine/b.h": ["Twin"]}
-        list_problem = find_upward_names(found, map_definition, map_guard, {})
+        list_problem = find_upward_names(found, map_definition, map_guard)
         assert len(list_problem) == 2 and "`Up`" in list_problem[0] and "Core/a.h: Core" in list_problem[1] and "`Twin`" in list_problem[1], list_problem
-        assert find_upward_names({"Source/Editor/c.h": ["Up"]}, map_definition, map_guard, {}) == [], "표에 없는 타깃은 보지 않는다"
-        assert len(find_upward_names(found, map_definition, map_guard, {"Core": ["Up"]})) == 1, "연 접근 형식은 넘긴다"
-        assert len(find_upward_names({}, map_definition, map_guard, {"Core": ["Gone"]})) == 1, "정의가 없는 연 이름은 낡은 줄이다"
+        assert find_upward_names({"Source/Editor/c.h": ["Up"]}, map_definition, map_guard) == [], "표에 없는 타깃은 보지 않는다"
 
 
 class LayersRule(LintRule):
@@ -358,6 +350,6 @@ class LayersRule(LintRule):
     why_not_type = ("위 층 include 는 빌드의 #error 가드가 막지만 그 부분을 컴파일할 때(Debug 빌드)에야 드러나고 아무도 include 하지 않는 헤더는 보지 않는다. "
                     "같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다. "
                     "friend · 전방 선언은 헤더를 읽지 않아 가드에 걸리지 않는다")
-    exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle] · Config/Rules/Layers/TargetLayers.toml [friendallow]"
+    exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle]"
     inputs = ("Config/Rules/Layers/",)
     parts = (UpwardIncludePart, SameLayerCyclePart, UpwardNamePart)

@@ -16,11 +16,11 @@ namespace sw
         , _rangeStartSeconds{ 0.0f }
         , _firstFrame{ 0 }
         , _frameCount{ 1 }
-        , _bLoop{ SW_TRUE }
+        , _loopMode{ LoopMode::Loop }
     {
     }
 
-    bool SpriteClipPlayable::configure( const SpriteClipAsset* pClip, int32 firstFrame, int32 frameCount, bool bLoop, float32 animatorFrameSeconds )
+    bool SpriteClipPlayable::configure( const SpriteClipAsset* pClip, int32 firstFrame, int32 frameCount, LoopMode loopMode, float32 animatorFrameSeconds )
     {
         // 맞추지 않고 거절한다(예전에는 첫 프레임 0 · 프레임 수 1 · 프레임 길이 1/12 초로 조용히 바꿨다).
         const bool bValid = firstFrame >= 0 && frameCount >= 1 && animatorFrameSeconds > 0.0f;
@@ -34,7 +34,7 @@ namespace sw
         _animatorFrameSeconds = animatorFrameSeconds;
         _firstFrame           = firstFrame;
         _frameCount           = frameCount;
-        _bLoop                = bLoop ? SW_TRUE : SW_FALSE;
+        _loopMode             = loopMode;
         _rangeStartSeconds    = ( _pClip != nullptr ) ? _pClip->computeFrameStartSeconds( _firstFrame, _animatorFrameSeconds ) : 0.0f;
         _playLength           = computeFrameStart( _frameCount );
         // 구간의 알림은 같은 첫 프레임과 프레임 수를 가진 이름 붙은 구간에서 복사한다.

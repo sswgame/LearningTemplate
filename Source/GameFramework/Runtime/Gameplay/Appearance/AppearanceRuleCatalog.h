@@ -185,7 +185,7 @@ namespace sw
     class SW_GF_API AppearanceRuleCatalog
     {
     public:
-        [[nodiscard]] bool loadFromXML( const XMLNode& root, ValidationContext& context, string_view sourceName );
+        [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, string_view sourceName );
         void               clear() { _listRule.clear(); }
 
         const vector<AppearanceRuleDef>& getRules() const { return _listRule; }

@@ -79,7 +79,7 @@ namespace sw
                     for ( const string& pathInPack : listPathInPack )
                     {
                         vector<uint8> bytes;
-                        if ( reader.readFile( pathInPack, bytes ) == false )
+                        if ( reader.readFile( pathInPack, ByteRange::whole(), bytes ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", outListPackPath[packIndex].str(), pathInPack );
                             return false;
@@ -194,7 +194,7 @@ namespace sw
                     const Source& source = listSource[sourceIt->second];
                     vector<uint8> bytes;
                     PackFileEntry sourceEntry;
-                    if ( listReader[source._packIndex].getFileEntry( source._pathInPack, sourceEntry ) == false || listReader[source._packIndex].readFile( source._pathInPack, bytes ) == false )
+                    if ( listReader[source._packIndex].getFileEntry( source._pathInPack, sourceEntry ) == false || listReader[source._packIndex].readFile( source._pathInPack, ByteRange::whole(), bytes ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", listPackPath[source._packIndex].str(), source._pathInPack );
                         return false;

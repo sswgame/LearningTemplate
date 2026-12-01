@@ -6,9 +6,14 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
+#include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectedValue.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Layout/LayoutSchemaMigration.h"
 #include "Engine/Serialization/Layout/LayoutSerializer.h"
 #include "Engine/Serialization/Layout/Tests/LayoutSample.h"
+#include "Engine/Serialization/Serializer/PropertyConstraints.h"
 
 using namespace sw;
 
@@ -281,6 +286,71 @@ SW_TEST_CASE( LayoutSerializerTest, EnumArrayMatchesStaticArrayBytes )
     SW_EXPECT_EQUAL( -7, read._arrValue[LayoutSampleMode::Idle] );
     SW_EXPECT_EQUAL( 300000, read._arrValue[LayoutSampleMode::Run] );
     SW_EXPECT_TRUE( LayoutSerializer::equals( byMode, read ) );
+}
+
+/**
+ * @brief [LayoutSerializerTest] 시간 길이 칸의 Min · Max 는 칸 이름의 단위(ms)로 센 수다 — 리플렉션 범위 검사와 레이아웃 스키마(int64 나노초)가 같은 경계를 본다
+ */
+SW_TEST_CASE( LayoutSerializerTest, DurationRangeIsInTheFieldNameUnit )
+{
+    const TypeInfo* pType = LayoutDurationSample::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+
+    LayoutDurationSample inside;
+    inside._timeoutMs = Duration::fromMilliseconds( 1500 );
+    SW_EXPECT_TRUE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &inside } ) );
+    BitWriter writer;
+    SW_REQUIRE_TRUE( LayoutSerializer::write( inside, writer ) );
+    const vector<uint8>  bytes = writer.getBytes();
+    LayoutDurationSample read;
+    SW_REQUIRE_TRUE( LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), read ) == LayoutReadResult::Ok );
+    SW_EXPECT_TRUE( read._timeoutMs == inside._timeoutMs );
+
+    // 1500 ms 를 나노초 하나 넘긴 값과 0.5 ms 아래는 두 길 모두 범위 밖이다.
+    LayoutDurationSample above;
+    above._timeoutMs = Duration::fromMilliseconds( 1500 ) + Duration::fromNanoseconds( 1 );
+    vector<string> listError;
+    PropertyConstraints::collectRangeErrors( *pType, ObjectAddress{ &above }, string(), listError, nullptr );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listError.size() );
+    BitWriter aboveWriter;
+    SW_EXPECT_FALSE( LayoutSerializer::write( above, aboveWriter ) );
+
+    LayoutDurationSample below;
+    below._timeoutMs = Duration::fromMicroseconds( 499 );
+    SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( *pType, ObjectAddress{ &below } ) );
+    BitWriter belowWriter;
+    SW_EXPECT_FALSE( LayoutSerializer::write( below, belowWriter ) );
+}
+
+/**
+ * @brief [LayoutSerializerTest] …Ms 칸은 칸의 수 읽기(`PropertyInfo::readNumber`)에서 밀리초 수로 보이고, 허용 범위(인스펙터 슬라이더가 그리는 Min · Max)와 같은 단위다.
+ *        칸 이름이 없는 내장 표 읽기(`ReflectBuiltinInfo::readNumber`)는 단위를 모르므로 수로 읽지 않는다.
+ */
+SW_TEST_CASE( LayoutSerializerTest, DurationFieldReadsAsKeyUnitNumber )
+{
+    const TypeInfo* pType = LayoutDurationSample::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const PropertyInfo* pProp = pType->findPropertyInHierarchy( hashed_string( "_timeoutMs" ) );
+    SW_REQUIRE_NOT_NULL( pProp );
+    constexpr ReflectBuiltinIndex kDurationIndex = ReflectBuiltinOf<Duration>::kIndex;
+    SW_EXPECT_EQUAL( int64( 1'000'000 ), pProp->getDurationKeyUnit() );
+    SW_EXPECT_TRUE( pProp->isNumber( kDurationIndex ) );
+
+    LayoutDurationSample sample;
+    sample._timeoutMs = Duration::fromMicroseconds( 1250 );
+    float64 number{ 0.0 };
+    SW_REQUIRE_TRUE( pProp->readNumber( kDurationIndex, &sample._timeoutMs, number ) );
+    SW_EXPECT_EQUAL( 1.25, number );
+    SW_EXPECT_FALSE( ReflectBuiltinInfo::readNumber( kDurationIndex, &sample._timeoutMs, number ) );
+
+    const PropertyAllowedRange range = pProp->_metadata->computeAllowedRange( &sample );
+    SW_REQUIRE_TRUE( range._bHasMin && range._bHasMax );
+    SW_EXPECT_EQUAL( 0.5, range._min );
+    SW_EXPECT_EQUAL( 1500.0, range._max );
+
+    // 쓰기도 같은 단위다 — 인스펙터 · 값 트랙 · UI 바인딩이 이 길로 쓴다.
+    SW_REQUIRE_TRUE( pProp->writeNumber( kDurationIndex, &sample._timeoutMs, 16.7 ) );
+    SW_EXPECT_EQUAL( int64( 16'700'000 ), sample._timeoutMs.toNanoseconds() );
 }
 
 namespace sw

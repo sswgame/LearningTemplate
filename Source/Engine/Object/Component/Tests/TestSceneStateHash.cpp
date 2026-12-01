@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -246,6 +247,9 @@ namespace
                     handle                   = GameObjectHandle::make( handle.objectID() + 1, 0 );
                     return true;
                 }
+                case ReflectBuiltinIndex::kDuration:
+                    *static_cast<Duration*>( pValue ) += Duration::fromNanoseconds( 1 );
+                    return true;
                 default:
                     return false;
             }

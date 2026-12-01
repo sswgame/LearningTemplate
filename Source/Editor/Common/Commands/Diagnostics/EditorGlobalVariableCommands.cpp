@@ -4,6 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Path/PathRules.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorPaths.h"
@@ -60,7 +61,7 @@ namespace sw::editor
         const AbsolutePath stateDir = EditorPaths::getEditorStateDirectory();
         if ( stateDir.empty() )
             return {};
-        const string packName = PathText::getFileNamePart( PathText::trimTrailingSlashes( editor::getSubsystem<const GameConfig>()._packRoot.get() ) );
+        const string packName{ PathText::getFileNamePart( PathRules::trimTrailingSlashes( editor::getSubsystem<const GameConfig>()._packRoot.get() ) ) };
         return stateDir.join( "GlobalVariablePresets" ).join( packName );
     }
 

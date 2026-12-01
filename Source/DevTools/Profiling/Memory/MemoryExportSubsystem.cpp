@@ -87,7 +87,7 @@ namespace sw
         };
         TaskSubsystem& taskManager = engine::getSubsystem<TaskSubsystem>();
         TaskHandle     handle      = taskManager.emplaceTask( "MemoryExportWrite", SW_DELEGATE_LAMBDA( TaskDelegate, writeNow ) );
-        handle.setPriority( TaskPriority::Low );
+        handle.setPriority( Priority::Low );
         taskManager.addToStage( _writeStage, handle, "MemoryExportWrite" ); // 제출 전에 넣는다
         handle.submit();
     }

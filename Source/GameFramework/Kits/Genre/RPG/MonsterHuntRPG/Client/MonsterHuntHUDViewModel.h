@@ -31,8 +31,8 @@ namespace sw
 
         const TypeInfo* getTypeInfo() const override;
 
-        /** @brief 이 단계의 위젯 묶음만 보이게 합니다. */
-        void setPhase( MonsterHuntPhase phase );
+        /** @brief 이 단계의 위젯 묶음만 보이게 합니다. 판이 끝났으면(@p result 가 `Ongoing` 이 아니면) 결과 묶음만 보입니다. */
+        void setPhase( MonsterHuntPhase phase, MatchResult result );
         void setReward( int32 reward );
         /** @brief 사냥꾼의 HP 와 스태미나(보이는 정수)입니다. */
         void setHunter( int32 hp, int32 stamina );

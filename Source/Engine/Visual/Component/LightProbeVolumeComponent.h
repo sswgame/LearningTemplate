@@ -17,7 +17,6 @@
 
 namespace sw
 {
-    class ValidationContext;
     struct SceneVoxelizeInput;
 
     /**
@@ -120,14 +119,12 @@ namespace sw
     private:
         /** @brief `_probeDataPath` 의 데이터를 읽습니다. 경로가 비면 데이터를 비웁니다. 읽지 못하면 오류를 남기고 비웁니다. */
         void reloadProbeData();
-        /** @brief 베이크하지 않은 볼륨(경로가 빔)을 경고하고, 크기 · 간격이 0 인 볼륨을 오류로 적습니다(맵 검사). */
-        void validateProbeData( ValidationContext& context ) const;
 
         PROPERTY( Category = "Light Probe", DisplayName = "Extent", Min = 0.0, Tooltip = "Full size of the axis-aligned probe box", Units = m )
         float3 _extent;
         PROPERTY( Category = "Light Probe", DisplayName = "Spacing", Min = 0.1, Tooltip = "Target distance between neighbouring probes", Units = m )
         float32 _spacing;
-        PROPERTY( Category = "Light Probe", DisplayName = "Baked Probes", Tooltip = "Baked .probes asset path (written by the probe bake)", Validate = validateProbeData )
+        PROPERTY( Category = "Light Probe", DisplayName = "Baked Probes", Tooltip = "Baked .probes asset path (written by the probe bake)" )
         AssetRef<LightProbeGrid> _probeDataPath;
         PROPERTY( Category = "Light Probe Bake", DisplayName = "Samples Per Probe", Min = 16, Max = 65536, Tooltip = "Uniform sphere rays each probe casts while baking" )
         uint32 _bakeSampleCount;

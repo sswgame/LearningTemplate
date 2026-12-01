@@ -147,7 +147,7 @@ SW_TEST_CASE( BundledContentFileSourceTest, ListsAndReadsFilesInsideTheBundle )
     SW_EXPECT_FALSE( file.readAt( 8, arrByte, 3 ) ); // 구간 끝을 넘으면 묶음 파일에 바이트가 있어도 실패한다
 
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/engine.pack" ), bytes ) );
+    SW_REQUIRE_TRUE( source.readFile( makeRootedPath( "app/Packs/engine.pack" ), ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes == toBytes( "0123456789" ) );
     string text;
     SW_REQUIRE_TRUE( source.readTextFile( makeRootedPath( "app/Packs/game.pack" ), text ) );
@@ -172,8 +172,8 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
 
         vector<uint8>   bytes;
         uint64          resultOffset{ 0 };
-        AsyncReadHandle range = io.readRange( source.open( makeRootedPath( "app/Packs/second.pack" ) ), 2, 3, AsyncIOPriority::Normal,
-                                              SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&bytes, &resultOffset]( AsyncReadResult& result )
+        AsyncReadHandle range = io.read( source.open( makeRootedPath( "app/Packs/second.pack" ) ), ByteRange{ 2, 3 }, Priority::Normal,
+                                         SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&bytes, &resultOffset]( AsyncReadResult& result )
         {
             bytes        = std::move( result._bytes );
             resultOffset = result._offset;
@@ -183,13 +183,13 @@ SW_TEST_CASE( BundledContentFileSourceTest, BundledRangeGoesThroughAsyncFileIO )
         SW_EXPECT_TRUE( bytes == toBytes( "234" ) );
         SW_EXPECT_EQUAL( uint64{ 2 }, resultOffset ); // 묶음 파일 안 위치가 아니라 파일 기준 위치다
 
-        AsyncReadHandle tooFar = io.readRange( source.open( makeRootedPath( "app/Packs/second.pack" ) ), 8, 3, AsyncIOPriority::Normal );
+        AsyncReadHandle tooFar = io.read( source.open( makeRootedPath( "app/Packs/second.pack" ) ), ByteRange{ 8, 3 }, Priority::Normal );
         tooFar.wait();
         SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange );
 
         vector<uint8>   whole;
-        AsyncReadHandle wholeRead = source.readFileAsync( io, makeRootedPath( "app/Packs/first.pack" ), AsyncIOPriority::High,
-                                                          SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&whole]( AsyncReadResult& result )
+        AsyncReadHandle wholeRead = source.readAsync( io, makeRootedPath( "app/Packs/first.pack" ), ByteRange::whole(), Priority::High,
+                                                      SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&whole]( AsyncReadResult& result )
         { whole = std::move( result._bytes ); } ) );
         wholeRead.wait();
         SW_EXPECT_TRUE( wholeRead.getStatus() == AsyncIOStatus::Succeeded );
@@ -212,14 +212,14 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeReadInBundle )
     SW_REQUIRE_TRUE( io.initialize( AsyncFileIOConfig{} ) );
 
     vector<uint8>   range;
-    AsyncReadHandle rangeRead = source.readRangeAsync( io, makeRootedPath( "app/Packs/second.pack" ), 4, 3, AsyncIOPriority::Normal,
-                                                       SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&range]( AsyncReadResult& result )
+    AsyncReadHandle rangeRead = source.readAsync( io, makeRootedPath( "app/Packs/second.pack" ), ByteRange{ 4, 3 }, Priority::Normal,
+                                                  SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [&range]( AsyncReadResult& result )
     { range = std::move( result._bytes ); } ) );
     rangeRead.wait();
     SW_EXPECT_TRUE( rangeRead.getStatus() == AsyncIOStatus::Succeeded );
     SW_EXPECT_TRUE( range == toBytes( "456" ) );
 
-    AsyncReadHandle tooFar = source.readRangeAsync( io, makeRootedPath( "app/Packs/second.pack" ), 9, 2, AsyncIOPriority::Normal, {} );
+    AsyncReadHandle tooFar = source.readAsync( io, makeRootedPath( "app/Packs/second.pack" ), ByteRange{ 9, 2 }, Priority::Normal, {} );
     tooFar.wait();
     SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange );
     io.shutdown();

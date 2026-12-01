@@ -11,6 +11,7 @@
  *          개발 스위치(`DevTools/Diagnostics/FixedFrameDeltaSubsystem.cpp`)가 기동 때 옮긴다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -43,8 +44,8 @@ namespace sw
         void setFreezeEnvironmentTime( const bool bFreeze ) { _bFreezeEnvironmentTime = bFreeze ? SW_TRUE : SW_FALSE; }
         /** @brief 로딩 화면의 최소 표시 시간을 건너뛸지 정합니다. 로드가 끝나면 바로 닫는다(그동안 게임 시간은 멈춰 있어 결과는 같고 시나리오 시간만 준다). */
         void setSkipLoadingScreenMinimum( const bool bSkip ) { _bSkipLoadingScreenMinimum = bSkip ? SW_TRUE : SW_FALSE; }
-        /** @brief 0 보다 크면 프레임마다 벽시계 대신 이 시간(초)을 흘립니다(시나리오 · 픽셀 비교 · 재현). 0 이하면 벽시계이고, 배포본은 늘 0 입니다. */
-        void setFixedFrameDelta( const float32 seconds ) { _fixedFrameDelta = seconds > 0.0f ? seconds : 0.0f; }
+        /** @brief 0 보다 크면 프레임마다 벽시계 대신 이 시간을 흘립니다(시나리오 · 픽셀 비교 · 재현). 0 이하면 벽시계이고, 배포본은 늘 0 입니다. */
+        void setFixedFrameDelta( const Duration delta ) { _fixedFrameDelta = delta > Duration::zero() ? delta : Duration::zero(); }
         /** @brief 0 보다 크면 벽시계로 흐르되 초당 이 프레임을 넘지 않습니다(`realTime` 시나리오에서 시한의 프레임 환산이 초와 맞게). 이때 고정 시간은 0 이다. */
         void setRealTimeFrameRate( const int32 framesPerSecond ) { _realTimeFrameRate = framesPerSecond > 0 ? framesPerSecond : 0; }
         /** @brief 게임 시한이 읽을 시계를 빌려줍니다(테스트 · 자동화의 `ManualClock`). 시계는 정책을 되돌릴 때까지 살아야 합니다. */
@@ -61,12 +62,12 @@ namespace sw
         friend class LoadingScreenMinimumTime;
         friend class DeterministicRunSubsystem; ///< 엔진 시계(`getClock` · `advanceFrameClock`)
 
-        uint8   _bFinishAssetJobsEachFrame : 1;
-        uint8   _bWaitForAnimationClips    : 1;
-        uint8   _bFreezeEnvironmentTime    : 1;
-        uint8   _bSkipLoadingScreenMinimum : 1;
-        int32   _realTimeFrameRate;
-        float32 _fixedFrameDelta;
+        uint8    _bFinishAssetJobsEachFrame : 1;
+        uint8    _bWaitForAnimationClips    : 1;
+        uint8    _bFreezeEnvironmentTime    : 1;
+        uint8    _bSkipLoadingScreenMinimum : 1;
+        int32    _realTimeFrameRate;
+        Duration _fixedFrameDelta;
         /// 게임 · 키트의 시한(준비 · 재연결 · 턴 릴레이)이 읽는 시계. 널이 아니다. 기본은 운영 시계(`SystemMonotonicClock::get()`)
         /// (게임 코드는 OS 시계 헤더를 볼 수 없다 — TargetLayers.toml 가드). 언리얼 `FApp::GetCurrentTime` 이 고정 스텝(`FApp::UseFixedTimeStep`)과 한 자리에 있는 것과 같다.
         const IClock* _pClock;
@@ -110,7 +111,7 @@ namespace sw
     public:
         /** @brief 벽시계입니다(배포본 · 평소 실행). */
         constexpr FrameTimeMode() noexcept
-            : _fixedFrameDelta{ 0.0f }
+            : _fixedFrameDelta{}
             , _realTimeFrameRate{ 0 }
         {
         }
@@ -120,14 +121,14 @@ namespace sw
         /** @brief @p policy 사본을 읽습니다. */
         [[nodiscard]] static FrameTimeMode fromPolicy( const DeterministicRunPolicy& policy ) noexcept;
 
-        /** @brief 프레임마다 흘릴 고정 시간(초)입니다. 0 이면 벽시계입니다. */
-        [[nodiscard]] float32 getFixedFrameDelta() const noexcept { return _fixedFrameDelta; }
+        /** @brief 프레임마다 흘릴 고정 시간입니다. 0 이면 벽시계입니다. */
+        [[nodiscard]] Duration getFixedFrameDelta() const noexcept { return _fixedFrameDelta; }
         /** @brief 벽시계 실행의 초당 프레임 상한입니다. 0 이면 상한이 없습니다. */
         [[nodiscard]] int32 getRealTimeFrameRate() const noexcept { return _realTimeFrameRate; }
 
     private:
-        float32 _fixedFrameDelta;
-        int32   _realTimeFrameRate;
+        Duration _fixedFrameDelta;
+        int32    _realTimeFrameRate;
     };
 
     /**

@@ -100,10 +100,10 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
     class Ignore final : public IStreamHandler
     {
     public:
-        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             _handle = handle;
         }
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override

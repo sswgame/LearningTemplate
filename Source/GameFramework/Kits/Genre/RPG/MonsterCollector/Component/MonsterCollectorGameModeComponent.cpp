@@ -114,12 +114,12 @@ namespace sw
     {
         if ( isStarted() == false || _storage.getParty().empty() )
             return nullptr;
-        return _phase == MonsterCollectorPhase::Battle ? &_battle.getActive( MonsterBattle::kPlayerSide ) : &_storage.getParty().front();
+        return _phase == MonsterCollectorPhase::Battle ? &_battle.getActive( MonsterBattle::kPlayerTeam ) : &_storage.getParty().front();
     }
 
     int32 MonsterCollectorGameModeComponent::getFoeHP() const
     {
-        return _phase == MonsterCollectorPhase::Battle ? _battle.getActive( MonsterBattle::kFoeSide )._hp : 0;
+        return _phase == MonsterCollectorPhase::Battle ? _battle.getActive( MonsterBattle::kFoeTeam )._hp : 0;
     }
 
     int32 MonsterCollectorGameModeComponent::getLeaderXP() const
@@ -145,7 +145,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitMove( float2 move )
     {
-        if ( isStarted() == false || _phase != MonsterCollectorPhase::Explore )
+        if ( isMatchInProgress() == false || _phase != MonsterCollectorPhase::Explore )
             return false;
         _commandMove = move;
         return true;
@@ -167,7 +167,7 @@ namespace sw
     bool MonsterCollectorGameModeComponent::submitSwitch( int32 partyIndex )
     {
         if ( isAwaitingSwitch() )
-            return _battle.switchFainted( MonsterBattle::kPlayerSide, partyIndex );
+            return _battle.switchFainted( MonsterBattle::kPlayerTeam, partyIndex );
         return playRound( MonsterAction::makeSwitch( partyIndex ) );
     }
 
@@ -178,7 +178,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitRest()
     {
-        const bool bCannotRest = isStarted() == false || _phase != MonsterCollectorPhase::Explore || isNearRest() == false;
+        const bool bCannotRest = isMatchInProgress() == false || _phase != MonsterCollectorPhase::Explore || isNearRest() == false;
         if ( bCannotRest )
             return false;
         _storage.restoreParty();
@@ -233,8 +233,8 @@ namespace sw
 
     optional<int32> MonsterCollectorGameModeComponent::findFoeMoveSlot() const
     {
-        const MonsterInstance& foe    = _battle.getActive( MonsterBattle::kFoeSide );
-        const MonsterInstance& player = _battle.getActive( MonsterBattle::kPlayerSide );
+        const MonsterInstance& foe    = _battle.getActive( MonsterBattle::kFoeTeam );
+        const MonsterInstance& player = _battle.getActive( MonsterBattle::kPlayerTeam );
         optional<int32>        bestSlot;
         float32                bestDamage = 0.0f;
         for ( int32 slot = 0; slot < MonsterInstance::kMoveSlotCount; ++slot )
@@ -242,7 +242,7 @@ namespace sw
             const MonsterMoveSlot& move = foe._arrMove[slot];
             if ( move.isEmpty() || move._pp <= 0 )
                 continue;
-            const float32 damage = _battle.computeExpectedDamage( MonsterBattle::kFoeSide, foe, move._moveID, MonsterBattle::kPlayerSide, player );
+            const float32 damage = _battle.computeExpectedDamage( MonsterBattle::kFoeTeam, foe, move._moveID, MonsterBattle::kPlayerTeam, player );
             if ( bestSlot.has_value() && damage <= bestDamage )
                 continue;
             bestSlot   = slot;
@@ -253,12 +253,12 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::playRound( const MonsterAction& action )
     {
-        const bool bNoCommand = isStarted() == false || _phase != MonsterCollectorPhase::Battle || isAwaitingSwitch();
-        if ( bNoCommand || _battle.setAction( MonsterBattle::kPlayerSide, action ) == false )
+        const bool bNoCommand = isMatchInProgress() == false || _phase != MonsterCollectorPhase::Battle || isAwaitingSwitch();
+        if ( bNoCommand || _battle.setAction( MonsterBattle::kPlayerTeam, action ) == false )
             return false;
         const optional<int32> foeSlot = findFoeMoveSlot();
         if ( foeSlot.has_value() )
-            (void)_battle.setAction( MonsterBattle::kFoeSide, MonsterAction::makeMove( *foeSlot ) ); // 빈 슬롯이 아닌 것을 골랐다
+            (void)_battle.setAction( MonsterBattle::kFoeTeam, MonsterAction::makeMove( *foeSlot ) ); // 빈 슬롯이 아닌 것을 골랐다
         _battle.resolveRound();
         settleBattle();
         return true;
@@ -280,7 +280,7 @@ namespace sw
         {
             queueBattleSound( event );
             if ( event._kind == MonsterBattleEvent::Kind::Fainted )
-                SW_LOG_INFO_ID( "MonsterCollector.Fainted", "[MonsterCollector] '%#' of side %# fainted", event._id.c_str(), event._side );
+                SW_LOG_INFO_ID( "MonsterCollector.Fainted", "[MonsterCollector] '%#' of team %# fainted", event._id.c_str(), event._team );
             else if ( event._kind == MonsterBattleEvent::Kind::LevelUp )
                 SW_LOG_INFO_ID( "MonsterCollector.LevelUp", "[MonsterCollector] the lead reached level %#", event._value );
             else if ( event._kind == MonsterBattleEvent::Kind::BrokeFree )
@@ -289,11 +289,11 @@ namespace sw
         const MatchResult result = _battle.getResult();
         if ( result == MatchResult::Ongoing )
             return;
-        _storage.getParty() = _battle.getParty( MonsterBattle::kPlayerSide ); // 전투는 사본으로 싸운다 — HP · PP · 경험치를 돌려받는다
+        _storage.getParty() = _battle.getParty( MonsterBattle::kPlayerTeam ); // 전투는 사본으로 싸운다 — HP · PP · 경험치를 돌려받는다
         evolveParty();
         if ( result == MatchResult::Lose )
         {
-            finishGame( MonsterCollectorPhase::Defeat );
+            finishGame( MatchResult::Lose );
             return;
         }
         _phase = MonsterCollectorPhase::Explore;
@@ -304,7 +304,7 @@ namespace sw
             SW_LOG_WARNING_ID( "MonsterCollector.StorageFull", "[MonsterCollector] the party and the box are full - '%#' goes free", _battle.getCaptured()._speciesID.c_str() );
         SW_LOG_INFO_ID( "MonsterCollector.Captured", "[MonsterCollector] caught '%#' (%# of %#)", _battle.getCaptured()._speciesID.c_str(), _captureCount, _captureGoal );
         if ( _captureGoal <= _captureCount )
-            finishGame( MonsterCollectorPhase::Victory );
+            finishGame( MatchResult::Win );
     }
 
     void MonsterCollectorGameModeComponent::evolveParty()
@@ -319,12 +319,11 @@ namespace sw
         }
     }
 
-    void MonsterCollectorGameModeComponent::finishGame( MonsterCollectorPhase phase )
+    void MonsterCollectorGameModeComponent::finishGame( MatchResult result )
     {
-        _phase = phase;
-        endMatch( phase == MonsterCollectorPhase::Victory ? MatchResult::Win : MatchResult::Lose );
-        getSoundQueue().queueEvent( phase == MonsterCollectorPhase::Victory ? _wonSound : _lostSound );
-        if ( phase == MonsterCollectorPhase::Victory )
+        endMatch( result );
+        getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
+        if ( result == MatchResult::Win )
             SW_LOG_INFO_ID( "MonsterCollector.Victory", "[MonsterCollector] %# monsters caught in %# battles", _captureCount, _battleCount );
         else
             SW_LOG_INFO_ID( "MonsterCollector.Defeat", "[MonsterCollector] the party fell" );
@@ -339,7 +338,7 @@ namespace sw
 
     void MonsterCollectorGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
-        if ( _phase != MonsterCollectorPhase::Defeat )
+        if ( getMatchResult() != MatchResult::Lose )
             addMoneyResult( outListValue, static_cast<int64>( _captureCount ) * _captureReward );
     }
 
@@ -384,8 +383,8 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        const bool bBattleOpen = _battle.getResult() == MatchResult::Ongoing && _battle.getParty( MonsterBattle::kPlayerSide ).empty() == false &&
-                                 _battle.getParty( MonsterBattle::kFoeSide ).empty() == false;
+        const bool bBattleOpen = _battle.getResult() == MatchResult::Ongoing && _battle.getParty( MonsterBattle::kPlayerTeam ).empty() == false &&
+                                 _battle.getParty( MonsterBattle::kFoeTeam ).empty() == false;
         io.check( _storage.getParty().empty() == false && ( bInBattle == false || bBattleOpen ) && _encounterCounter.restore( stepsSinceEncounter, totalSteps ) );
     }
 } // namespace sw

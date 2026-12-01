@@ -18,7 +18,7 @@ namespace sw
     {
     }
 
-    bool TileMap::loadFromXML( string_view assetRelativePath )
+    bool TileMap::load( string_view assetRelativePath )
     {
         // 새 맵에 채우고 다 읽었을 때만 옮긴다 — 진 다시 읽기가 걷던 맵을 지우지 않는다.
         TileMapXMLData xmlData{};

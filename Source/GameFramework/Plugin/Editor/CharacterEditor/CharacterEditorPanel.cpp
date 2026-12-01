@@ -11,9 +11,9 @@
 #include "Editor/Common/GUI/Panel/EditorPreviewViewport.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
@@ -140,7 +140,7 @@ namespace sw::editor
             return;
         }
         _document.ensureKindTable();
-        _document.pollExternalChange();
+        _document.pollExternalChange( getLoadedAssetPath() );
         drawFileRow();
         drawHistoryRow();
         if ( _document.getStatus().empty() == false )
@@ -149,8 +149,8 @@ namespace sw::editor
         {
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "A socket file was changed on disk while this window has unsaved edits." );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) ) );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) } ) && _document.loadSocketFile() == false )
-                SW_LOG_WARNING_ID( "CharacterEditorPanel.CharacterEditorSocketFile", "Character Editor: the socket file '%#' could not be reloaded - the edits stay", _document.getPaths()._socketPath.c_str() ); // 까닭은 상태 줄에 남았다
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "ReloadFromDiskDiscardEdits" ) } ) && _document.reloadSocketFile( getLoadedAssetPath() ) == false )
+                SW_LOG_WARNING_ID( "CharacterEditorPanel.CharacterEditorSocketFile", "Character Editor: the socket file '%#' could not be reloaded - the edits stay", getLoadedAssetPath().c_str() ); // 까닭은 상태 줄에 남았다
         }
         ImGui::Separator();
 
@@ -306,7 +306,16 @@ namespace sw::editor
         (void)EditorWidgets::drawAssetPathField( "##SocketPath", paths._socketPath, "sockets file", SocketSet::kExtension, nullptr ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "Load" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Load" ) } ) )
-            reloadDocument(); // 경로 칸의 소켓 파일을 다시 읽는다 — 읽음 · 못 읽음 표시와 미저장 기준은 문서 계약이 맞춘다
+        {
+            // 연 문서면 다시 읽고, 다른 파일이면 포커스로 넘겨 문서 바꾸기 길(미저장 확인 · 열린 경로는 기반)로 연다.
+            const string_view fieldPath( paths._socketPath.c_str() );
+            if ( fieldPath == string_view( getLoadedAssetPath() ) )
+                reloadDocument();
+            else if ( canAcceptDocumentPath( fieldPath ) )
+                CharacterEditorViewModel::focusSocketFile( fieldPath );
+            else
+                _document.setStatus( "Not a socket file (*.sockets.xml)" );
+        }
         EditorSelfTestMarks::record( "charactereditor.loadSockets" );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( canSaveDocument() == false );
@@ -478,12 +487,12 @@ namespace sw::editor
             _document.loadReferencePose();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdPlugin", "SavePose" ) ) );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.isDirty() == false );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( pose.isUnsaved() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "SavePose" ) } ) )
                 (void)saveDocumentAndClearDirty(); // 저장 경로는 하나다 — 실패 이유는 상태 줄에 남는다
         }
         ImGui::SameLine();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "BonesOverridden", TextArgumentList().addInteger( "boneCount", static_cast<int64>( pose.getSkeleton().getBoneCount() ) ).addInteger( "overridesCount", static_cast<int64>( pose.getOverride().getOverrides().size() ) ).addText( "dirty", pose.isDirty() ? " (modified)" : "" ) ).c_str() );
+        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "BonesOverridden", TextArgumentList().addInteger( "boneCount", static_cast<int64>( pose.getSkeleton().getBoneCount() ) ).addInteger( "overridesCount", static_cast<int64>( pose.getOverride().getOverrides().size() ) ).addText( "dirty", pose.isUnsaved() ? " (modified)" : "" ) ).c_str() );
 
         ImGui::Separator();
         if ( pose.getSkeleton().getBoneCount() == 0 )
@@ -606,7 +615,7 @@ namespace sw::editor
         gatherBodyTab();
         const BodyCustomizationViewState& state = _bodyState;
         _document.openBodyData( state._bodyShapes ); // 고친 파일은 다시 읽지 않는다
-        _published._bodyDataDirty       = _document.isBodyDataDirty() ? 1u : 0u;
+        _published._bodyDataDirty       = _document.isBodyDataUnsaved() ? 1u : 0u;
         _published._bodyLayerCount      = static_cast<uint32>( state._listLayer.size() );
         _published._bodyHiddenSlotCount = static_cast<uint32>( std::count_if( state._listSlot.begin(), state._listSlot.end(), []( const BodyCustomizationViewState::SlotRow& row )
         { return row._bHidden == SW_TRUE; } ) );
@@ -651,12 +660,12 @@ namespace sw::editor
     {
         // 되돌리기는 창 위의 되돌리기 줄(`drawHistoryRow`)이 한다. 몸 데이터 세 파일의 편집도 창 스택에 고친 차례대로 오른다.
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isBodyDataDirty() == false );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( _document.isBodyDataUnsaved() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "BodyDataSave" ) } ) )
                 (void)_document.saveBodyData( getAssetWriter() ); // 실패 까닭은 상태 줄에 남는다
         }
         EditorSelfTestMarks::record( "charactereditor.body.dataSave" );
-        if ( _document.isBodyDataDirty() )
+        if ( _document.isBodyDataUnsaved() )
         {
             ImGui::SameLine();
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", SW_LOCKEY( "EdPlugin", "BodyDataUnsaved" ) );
@@ -1469,7 +1478,7 @@ namespace sw::editor
                 _document.savePreset();
             EditorSelfTestMarks::record( "charactereditor.savePreset" );
         }
-        if ( _document.getAppearanceModel().isDirty() )
+        if ( _document.getAppearanceModel().isUnsaved() )
         {
             ImGui::SameLine();
             ImGui::TextDisabled( "(unsaved)" );

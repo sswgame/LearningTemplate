@@ -31,7 +31,7 @@ namespace sw::test
     };
 
     /** @brief 끝단 테스트가 실제 소켓을 기다리는 시한입니다. 넉넉히 두되 통과하는 케이스는 왕복만큼만 걸립니다. */
-    inline constexpr int64 kEndpointTimeoutMs = 20000;
+    inline constexpr Duration kEndpointTimeout = Duration::fromSeconds( 20 );
 
     /**
      * @brief @p isDone 이 참이 될 때까지 @p poll 를 돌립니다. 실제 소켓의 답은 시간이 들어 라운드 수로 셀 수 없습니다.
@@ -40,7 +40,7 @@ namespace sw::test
     template <typename TPoll, typename TDone>
     [[nodiscard]] bool pollUntil( TPoll&& poll, TDone&& isDone )
     {
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kEndpointTimeoutMs ) );
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), kEndpointTimeout );
         while ( isDone() == false )
         {
             if ( deadline.isExpired() )

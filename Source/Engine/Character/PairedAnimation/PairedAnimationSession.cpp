@@ -392,7 +392,7 @@ namespace sw
             if ( bAnchor == false && bClipDone )
             {
                 role._stage = PairedAnimationRoleStage::Exited;
-                (void)pAnimator->play( listRoleDef[roleIndex]._exitState, true, 0.0f ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
+                (void)pAnimator->play( listRoleDef[roleIndex]._exitState, LoopMode::Loop, 0.0f ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
                 continue;
             }
             startRolePlayback( *pAnimator, static_cast<uint32>( roleIndex ), 0.0f );
@@ -415,7 +415,7 @@ namespace sw
         role._previousPlayRate = animator.getPlayRate();
         animator.setPlayRate( 1.0f );
         // 클립은 시작 검사에서 읽어 두었다 — 여기서 못 찾으면 `play` 가 오류를 남긴다.
-        (void)animator.play( _def->getRoles()[roleIndex]._clip, false, blendSeconds ); // 시작 검사에서 클립을 읽었고, 실패는 `play` 가 로그로 남긴다
+        (void)animator.play( _def->getRoles()[roleIndex]._clip, LoopMode::Once, blendSeconds ); // 시작 검사에서 클립을 읽었고, 실패는 `play` 가 로그로 남긴다
         role._stage = PairedAnimationRoleStage::Playing;
     }
 
@@ -510,7 +510,7 @@ namespace sw
         if ( tryGetClipTime( *pAnimator, role, clipTime ) == false )
             return;
         const PairedAnimationRoleDef& roleDef = _def->getRoles()[roleIndex];
-        (void)pAnimator->play( roleDef._exitState, true, roleDef._exitBlendSeconds ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
+        (void)pAnimator->play( roleDef._exitState, LoopMode::Loop, roleDef._exitBlendSeconds ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
     }
 
     void PairedAnimationSession::end( GameObjectManager& manager, PairedAnimationSessionState state, PairedAnimationAbortReason abortReason )

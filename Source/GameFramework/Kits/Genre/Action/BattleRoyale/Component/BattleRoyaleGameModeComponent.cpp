@@ -222,7 +222,7 @@ namespace sw
         const BattleRoyalePlayer* const pPlayer = _match.findPlayer( kPlayer );
         if ( pPlayer == nullptr || pPlayer->isAlive() == false )
             return 0.0f;
-        return pPlayer->_healthMachine.getHealth() / pPlayer->_healthMachine.getSettings()._maxHealth;
+        return pPlayer->_healthMachine.getHealthRatio();
     }
 
     bool BattleRoyaleGameModeComponent::isPlayerDowned() const

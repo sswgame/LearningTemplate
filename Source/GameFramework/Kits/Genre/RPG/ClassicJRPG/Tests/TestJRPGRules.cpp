@@ -3,7 +3,9 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Tests/StateBytesTestUtil.h"
@@ -86,64 +88,59 @@ namespace
         }
     };
 
-    /** @brief 전투 상태 바이트를 손으로 씁니다. 초기값은 맞는 상태(적 하나, 멤버 하나)이고 케이스가 칸 하나를 망칩니다. */
+    /** @brief 전투 상태를 만듭니다. 초기값은 맞는 상태(적 하나, 멤버 하나)이고 케이스가 칸 하나를 망칩니다. */
     struct JRPGFixtureBattle
     {
-        sw::hashed_string _enemyID{ "slime" };
-        sw::hashed_string _commandID{};
-        int32             _lockCount{ 0 };
-        int32             _hp{ 500 };
-        int32             _castTurnsLeft{ 0 };
-        int32             _lockTotal{ 0 };
-        int32             _turnsTaken{ 0 };
-        int32             _commandCount{ 1 };
-        int32             _comboPoints{ 0 };
-        int32             _round{ 0 };
-        int32             _fleeAttempts{ 0 };
-        int64             _rewardExp{ 0 };
-        int64             _rewardGold{ 0 };
-        uint8             _commandKind{ 0 };
-        uint8             _defending{ 0 };
-        uint8             _result{ 0 };
+        sw::hashed_string   _enemyID{ "slime" };
+        sw::hashed_string   _commandID{};
+        int32               _lockCount{ 0 };
+        int32               _hp{ 500 };
+        int32               _castTurnsLeft{ 0 };
+        int32               _lockTotal{ 0 };
+        int32               _turnsTaken{ 0 };
+        int32               _commandCount{ 1 };
+        int32               _comboPoints{ 0 };
+        int32               _round{ 0 };
+        int32               _fleeAttempts{ 0 };
+        int64               _rewardExp{ 0 };
+        int64               _rewardGold{ 0 };
+        sw::JRPGCommandKind _commandKind{ sw::JRPGCommandKind::None };
+        uint8               _defending{ 0 };
+        sw::MatchResult     _result{ sw::MatchResult::Ongoing };
 
         void write( sw::Archive& written ) const
         {
-            sw::TurnOrder  order;
-            sw::GameRandom random;
-            random.setSeed( 3 );
-            // 리플렉션 상태 칸(선언 순서 — 열거는 int64) 뒤에 손 본문(턴 순서 · 난수)이다
-            sw::StateIO::writeReflectedHeader<sw::JRPGBattle>( written );
-            written << static_cast<uint32>( 1 );
-            sw::StateIO::writeName( written, _enemyID );
-            written << static_cast<uint32>( _lockCount );
+            // 깨진 칸을 가진 전투 사본을 리플렉션 칸으로 채워 writeState 로 쓴다. 칸 순서 · 열거 폭을 테스트가 베끼지 않는다(쓰기는 값을 검사하지 않는다)
+            sw::JRPGEnemyState enemy;
+            enemy._enemyID       = _enemyID;
+            enemy._hp            = _hp;
+            enemy._castTurnsLeft = _castTurnsLeft;
+            enemy._lockTotal     = _lockTotal;
+            enemy._turnsTaken    = _turnsTaken;
             for ( int32 lock = 0; lock < _lockCount; ++lock )
             {
-                sw::StateIO::writeName( written, "Sword" );
+                enemy._listLock.push_back( "Sword" );
             }
-            written << _hp;
-            written << _castTurnsLeft;
-            written << _lockTotal;
-            written << _turnsTaken;
-            written << static_cast<uint32>( _commandCount );
-            for ( int32 command = 0; command < _commandCount; ++command )
+            sw::JRPGCommand command;
+            command._id   = _commandID;
+            command._kind = _commandKind;
+            sw::JRPGBattle            battle;
+            const sw::TypeInfo* const pType = sw::JRPGBattle::StaticType();
+            pType->findProperty( "_listEnemy" )->getValuePtr<sw::vector<sw::JRPGEnemyState>>( &battle )->push_back( enemy );
+            sw::vector<sw::JRPGCommand>& listCommand   = *pType->findProperty( "_listCommand" )->getValuePtr<sw::vector<sw::JRPGCommand>>( &battle );
+            sw::vector<uint8>&           listDefending = *pType->findProperty( "_listDefending" )->getValuePtr<sw::vector<uint8>>( &battle );
+            for ( int32 index = 0; index < _commandCount; ++index )
             {
-                sw::StateIO::writeName( written, _commandID );
-                written << static_cast<int32>( 0 );
-                written << static_cast<int64>( _commandKind );
+                listCommand.push_back( command );
+                listDefending.push_back( _defending );
             }
-            written << static_cast<uint32>( _commandCount );
-            for ( int32 command = 0; command < _commandCount; ++command )
-            {
-                written << _defending;
-            }
-            written << _rewardExp;
-            written << _rewardGold;
-            written << _comboPoints;
-            written << _round;
-            written << _fleeAttempts;
-            written << static_cast<int64>( _result );
-            order.writeState( written );
-            sw::StateIO::writeRandom( written, random );
+            *pType->findProperty( "_rewardExp" )->getValuePtr<int64>( &battle )        = _rewardExp;
+            *pType->findProperty( "_rewardGold" )->getValuePtr<int64>( &battle )       = _rewardGold;
+            *pType->findProperty( "_comboPoints" )->getValuePtr<int32>( &battle )      = _comboPoints;
+            *pType->findProperty( "_round" )->getValuePtr<int32>( &battle )            = _round;
+            *pType->findProperty( "_fleeAttempts" )->getValuePtr<int32>( &battle )     = _fleeAttempts;
+            *pType->findProperty( "_result" )->getValuePtr<sw::MatchResult>( &battle ) = _result;
+            battle.writeState( written );
         }
     };
 
@@ -219,7 +216,7 @@ namespace
             sw::vector<int32> listDamage;
             for ( const sw::JRPGBattleEvent& event : _listBattleEvent )
             {
-                if ( event._kind == sw::JRPGBattleEvent::Kind::Damage && event._bEnemyActor == false )
+                if ( event._kind == sw::JRPGBattleEvent::Kind::Damage && event._actorTeam == sw::kJRPGPartyTeam )
                     listDamage.push_back( event._value );
             }
             return listDamage;
@@ -1091,17 +1088,17 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRefusals )
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     { fixture._commandCount = 2; } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
-    { fixture._commandKind = 9; } ) );
+    { fixture._commandKind = static_cast<sw::JRPGCommandKind>( 9 ); } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     { fixture._defending = 2; } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     {
-        fixture._commandKind = static_cast<uint8>( sw::JRPGCommandKind::Spell );
+        fixture._commandKind = sw::JRPGCommandKind::Spell;
         fixture._commandID   = "nope";
     } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     {
-        fixture._commandKind = static_cast<uint8>( sw::JRPGCommandKind::Combo );
+        fixture._commandKind = sw::JRPGCommandKind::Combo;
         fixture._commandID   = "nope";
     } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
@@ -1117,7 +1114,7 @@ SW_TEST_CASE_F( JRPGRulesTest, BattleStateRefusals )
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
     { fixture._rewardGold = -1; } ) );
     SW_EXPECT_TRUE( refuses( []( JRPGFixtureBattle& fixture )
-    { fixture._result = 9; } ) );
+    { fixture._result = static_cast<sw::MatchResult>( 9 ); } ) );
 
     // 맞는 시전 상태는 읽히고, 다음 라운드에 터진다.
     JRPGFixtureBattle casting;
@@ -1258,7 +1255,7 @@ SW_TEST_CASE( JRPGTest, DuplicateIDKeepsTheFirstDefinition )
 SW_TEST_CASE( JRPGTest, CatalogRefusesBrokenElements )
 {
     sw::JRPGCatalog catalog;
-    SW_EXPECT_LOG( "JRPGCatalog.NeedsIntegerMore" );
+    SW_EXPECT_LOG( "Xml.AttributeOutOfRange" );
     SW_EXPECT_LOG( "JRPGCatalog.IdNeedsHpMore" );
     SW_EXPECT_LOG( "JRPGCatalog.ComboNeedsTwoMore" );
     SW_EXPECT_LOG( "JRPGCatalog.AreaGroupWithoutEnemies" );

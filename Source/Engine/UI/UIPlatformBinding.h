@@ -18,6 +18,8 @@ namespace sw
     class GenericWindow;
     class Widget;
 
+    enum class HostKind : uint8; // Engine/Foundation/EngineSubsystemHost.h
+
     /**
      * @class UIPlatformBinding
      * @brief 런타임 UI 의 플랫폼 연결입니다. 파일 머리말 참고.
@@ -30,9 +32,9 @@ namespace sw
         /**
          * @brief 연결합니다. UI 서비스가 없으면(헤드리스) 아무 일도 하지 않습니다.
          * @param pWindow 스크린 리더가 접근성 요청을 받을 주 창. 없으면 연결하지 않는다.
-         * @param bEditor 에디터 안이면 끝내기 · 스크린 리더를 걸지 않는다.
+         * @param hostKind `Editor` 면 끝내기 · 스크린 리더를 걸지 않는다.
          */
-        void install( GenericWindow* pWindow, bool bEditor );
+        void install( GenericWindow* pWindow, HostKind hostKind );
         /** @brief `install` 이 끼운 것을 뗍니다. 엔진 서비스와 창이 내려가기 전에 부릅니다. */
         void remove();
 

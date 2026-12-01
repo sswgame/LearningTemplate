@@ -134,7 +134,7 @@ namespace sw
                 if ( impulse < _config._impactMinImpulse )
                     break;
                 const auto lastFound = _mapLastImpact.find( pair );
-                if ( lastFound != _mapLastImpact.end() && now - lastFound->second < static_cast<float64>( _config._repeatIntervalSeconds ) )
+                if ( lastFound != _mapLastImpact.end() && now - lastFound->second < _config._repeatIntervalSeconds.toSeconds() )
                     break; // 같은 짝이 튀며 다시 닿았다 — 억제 시간 안의 충돌은 내지 않는다
                 bool                            bSideB    = false;
                 const SurfaceReactionDef* const pReaction = findReaction( table, surfaceA, surfaceB, SurfaceEvent::Impact, bSideB );
@@ -183,7 +183,7 @@ namespace sw
                 }
                 // 억제 시간이 지난 충돌 기억은 지운다 — 떨어진 짝이 쌓이지 않게(튀어 다시 닿는 짝은 시간 안이라 남는다).
                 const auto lastFound = _mapLastImpact.find( pair );
-                if ( lastFound != _mapLastImpact.end() && now - lastFound->second >= static_cast<float64>( _config._repeatIntervalSeconds ) )
+                if ( lastFound != _mapLastImpact.end() && now - lastFound->second >= _config._repeatIntervalSeconds.toSeconds() )
                     _mapLastImpact.erase( lastFound );
                 break;
             }
@@ -311,7 +311,7 @@ namespace sw
                 if ( found == _mapVoice.end() )
                     break;
                 if ( pSound != nullptr )
-                    pSound->releaseHeldEmitter( found->second._emitter, found->second._playing, _pResolver->getConfig()._loopFadeSeconds );
+                    pSound->releaseHeldEmitter( found->second._emitter, found->second._playing, static_cast<float32>( _pResolver->getConfig()._loopFadeSeconds.toSeconds() ) );
                 _mapVoice.erase( found );
                 break;
             }

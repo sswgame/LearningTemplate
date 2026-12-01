@@ -3,6 +3,7 @@
 #include "Engine/Content/Pack/PackStreamWriter.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Delegate/Delegate.h"
@@ -14,7 +15,6 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Content/ContentHash.h"
-#include "Engine/Content/Pack/PackCompressionKindInfo.h"
 #include "Engine/Content/Pack/PackReader.h"
 #include "Engine/Foundation/EngineParallel.h"
 
@@ -138,9 +138,10 @@ namespace sw
         if ( desc._writeWindowBytes == 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack write window must not be zero (PackConfig _writeWindowBytes)", packPath.str() } );
         ICompressionCodec* pCodec = nullptr;
-        if ( desc._compression != PackCompressionKind::None )
+        if ( desc._compression != CompressionCodecKind::None )
         {
-            pCodec = PackCompressionKindInfo::findCodec( desc._compression );
+            CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
+            pCodec                                       = pRegistry != nullptr ? pRegistry->getCodec( desc._compression ) : nullptr;
             if ( pCodec == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "pack compression type has no registered codec", packPath.str() } );
         }
@@ -541,7 +542,7 @@ namespace sw
             for ( uint64 copied = 0; copied < storedSize; copied += chunk.size() )
             {
                 const uint64 size = storedSize - copied < PackWriterInternal::kCompactChunkBytes ? storedSize - copied : PackWriterInternal::kCompactChunkBytes;
-                if ( FileUtil::readFile( _packPath, chunk, oldOffset + copied, size ).has_value() == false || chunk.size() != size )
+                if ( FileUtil::readFile( _packPath, chunk, ByteRange{ oldOffset + copied, size } ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "slot layout pack cannot be read back for compaction", _packPath.str() } );
                 const expected<void> appended = writeBytes( _file.getSize(), chunk.data(), chunk.size() );
                 if ( appended.has_value() == false )

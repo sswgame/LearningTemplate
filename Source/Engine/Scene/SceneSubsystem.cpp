@@ -407,7 +407,7 @@ namespace sw
         vector<string> listAsset;
         if ( ScenePreloadList::read( AssetID{ listPath }, listAsset ) == false || listAsset.empty() )
             return nullptr; // 읽지 못한 이유는 읽기가 남겼다. 로드는 그대로 간다
-        unique_ptr<PreloadSet> pPreload = make_unique<PreloadSet>( std::move( listAsset ), AsyncIOPriority::Normal, static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_scenePreloadInFlight ), 1 ) ) );
+        unique_ptr<PreloadSet> pPreload = make_unique<PreloadSet>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( MathUtil::max( static_cast<int32>( gv_scenePreloadInFlight ), 1 ) ) );
         if ( _services._pAssetManager != nullptr )
             pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( MathUtil::max( static_cast<int32>( gv_scenePreloadPinMegabytes ), 0 ) ) * constant::memory::kBytesPerMegabyte );
         return pPreload;
@@ -621,7 +621,7 @@ namespace sw
         if ( sourceID != pScene->getSourcePath() )
             SW_LOG_WARNING_ID( "SceneSubsystem.ScenePathNotName", "Scene path '%#' is not a name the cooker cooks - saving as '%#'", pScene->getSourcePath(), sourceID );
         const optional<DiskPath> absPath = engine::getSubsystem<AssetPaths>().toDiskPath( sourceID );
-        return absPath.has_value() && writeActiveScene( AssetWriteAccess::toWritablePath( *absPath ), sourceID );
+        return absPath.has_value() && writeActiveScene( AssetWriteAccess{}.toWritablePath( *absPath ), sourceID );
     }
 
     bool SceneSubsystem::saveActiveSceneAs( const AbsolutePath& absPath )
@@ -686,13 +686,13 @@ namespace sw
                 ScopedTimer parentTimer{ "Scene.save.base" };
                 Scene       parentScene{ "SceneSave.Base", pScene->getSceneEngineSubsystems() };
                 parentScene.setBuildAllDataLayers();
-                bParentMade = parentSource.loadXML( AssetID{ doc._baseScenePath } ) && parentScene.instantiate( parentSource ) && parentScene.serializeToDocument( parent );
+                bParentMade = parentSource.load( AssetID{ doc._baseScenePath }, SerializeFormat::XML ) && parentScene.instantiate( parentSource ) && parentScene.serializeToDocument( parent );
             }
             bool bWritten = false;
             if ( bParentMade )
             {
                 ScopedTimer writeTimer{ "Scene.save.write" };
-                bWritten = doc.saveXMLDelta( absPath, parent );
+                bWritten = doc.saveDelta( absPath, parent );
             }
             if ( bWritten == false )
             {

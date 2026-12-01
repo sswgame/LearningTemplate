@@ -35,3 +35,11 @@ SW_TEST_CASE( DepletingValue, NegativeAmountTakesNothing )
     SW_EXPECT_EQUAL( 0, result._taken );
     SW_EXPECT_TRUE( result._bDepleted == SW_FALSE );
 }
+
+/** @brief [DepletingValue] 비율은 0..1 로 자르고, 최대가 0 이면 나누지 않고 0 이다. */
+SW_TEST_CASE( DepletingValue, RatioClampsAndGuardsZeroMax )
+{
+    SW_EXPECT_NEAR( 0.25f, DepletingValue::ratio( 25, 100 ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, DepletingValue::ratio( 12.0f, 10.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, DepletingValue::ratio( 5.0f, 0.0f ), 1.0e-6f );
+}

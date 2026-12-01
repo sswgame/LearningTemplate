@@ -286,13 +286,26 @@ namespace sw
     SW_ASSET_TYPE( Scene, SceneDocument::kAssetType );
     SW_DATA_INHERITANCE_SCHEMA( Scene, &SceneDocumentInternal::makeInheritanceSchema );
 
-    bool SceneDocument::loadXML( const AssetID& assetID )
+    bool SceneDocument::load( const AssetID& assetID, const SerializeFormat format )
     {
-        vector<string> listChain;
-        return loadXMLChained( assetID, listChain );
+        switch ( format )
+        {
+            case SerializeFormat::XML:
+            {
+                vector<string> listChain;
+                return loadChained( assetID, listChain );
+            }
+            case SerializeFormat::Binary:
+                return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
+                { return staged.readBinary( assetID ); } );
+            case SerializeFormat::JSON:
+                break;
+        }
+        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedLoadFormat", "Scene '%#' is not loaded - scenes are XML or binary, not JSON", assetID.view() );
+        return false;
     }
 
-    bool SceneDocument::loadXMLChained( const AssetID& assetID, vector<string>& inoutListChain )
+    bool SceneDocument::loadChained( const AssetID& assetID, vector<string>& inoutListChain )
     {
         return StagedRead::into( *this, [&]( SceneDocument& staged )
         {
@@ -306,9 +319,9 @@ namespace sw
         } );
     }
 
-    bool SceneDocument::loadXMLFromDiskFile( const AbsolutePath& diskPath )
+    bool SceneDocument::loadFromDiskFile( const AbsolutePath& diskPath )
     {
-        // 디스크 파일은 부르는 쪽이 이름(`loadXMLFromDiskFile`)으로 고른 것이다 — 에셋 id 읽기가 실패한 뒤 넘어오는 길이 아니다.
+        // 디스크 파일은 부르는 쪽이 이름(`loadFromDiskFile`)으로 고른 것이다 — 에셋 id 읽기가 실패한 뒤 넘어오는 길이 아니다.
         return StagedRead::into( *this, [&]( SceneDocument& staged )
         {
             staged._sourcePath = diskPath.str();
@@ -451,7 +464,7 @@ namespace sw
                 return false;
             }
             SceneDocument inner{};
-            if ( inner.loadXMLChained( AssetID{ anchor._sceneInstance }, inoutListChain ) == false )
+            if ( inner.loadChained( AssetID{ anchor._sceneInstance }, inoutListChain ) == false )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.InstanceNotLoaded", "Scene instance '%#' in %# could not load '%#' - the scene is not loaded", anchor._name, sourceName, anchor._sceneInstance );
                 return false;
@@ -531,6 +544,26 @@ namespace sw
 
     bool SceneDocument::saveToFile( const AbsolutePath& absPath ) const
     {
+        return save( absPath, SerializeFormat::XML );
+    }
+
+    bool SceneDocument::save( const AbsolutePath& absPath, const SerializeFormat format ) const
+    {
+        switch ( format )
+        {
+            case SerializeFormat::XML:
+                return writeXMLSource( absPath );
+            case SerializeFormat::Binary:
+                return writeBinary( absPath );
+            case SerializeFormat::JSON:
+                break;
+        }
+        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedSaveFormat", "Scene '%#' is not saved - scenes are XML or binary, not JSON", _name );
+        return false;
+    }
+
+    bool SceneDocument::writeXMLSource( const AbsolutePath& absPath ) const
+    {
         XMLDocument xmlDoc;
         if ( buildXML( xmlDoc ) == false )
             return false;
@@ -544,7 +577,7 @@ namespace sw
         return true;
     }
 
-    bool SceneDocument::saveXMLDelta( const AbsolutePath& absPath, const SceneDocument& parent ) const
+    bool SceneDocument::saveDelta( const AbsolutePath& absPath, const SceneDocument& parent ) const
     {
         XMLDocument fullDoc;
         XMLDocument parentDoc;
@@ -586,7 +619,7 @@ namespace sw
 
         for ( const SceneObjectNode& entity : _listSceneObjectNode )
         {
-            // 읽는 쪽(`loadXML`)이 받지 않는 모양은 쓰지 않는다.
+            // 읽는 쪽(XML `load`)이 받지 않는 모양은 쓰지 않는다.
             if ( entity._fileID == 0 )
             {
                 SW_LOG_ERROR_ID( "SceneDocument.EntityNoIdScene", "Entity '%#' has no id - scene '%#' is not saved", entity._name, _name );
@@ -623,12 +656,6 @@ namespace sw
         return true;
     }
 
-    bool SceneDocument::loadBinary( const AssetID& assetID )
-    {
-        return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
-        { return staged.readBinary( assetID ); } );
-    }
-
     bool SceneDocument::readBinary( const AssetID& assetID )
     {
         const string_view path = assetID.view();
@@ -638,7 +665,7 @@ namespace sw
         // 고정 머리와 머리(이름 · 월드 설정 · 늘 올라 있는 엔티티 · 셀 색인)만 구간으로 읽는다 — 셀 내용은 스트리밍이 셀을 올릴 때 읽는다.
         const string  absPath{ path };
         vector<uint8> fixedHead;
-        if ( AssetIO::readBinaryAssetRange( assetID, 0, SceneDocumentInternal::kFixedHeadBytes, fixedHead ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange{ 0, SceneDocumentInternal::kFixedHeadBytes }, fixedHead ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinaryReadFailedToo", "Binary read failed or too small: %#", absPath );
             return false;
@@ -651,7 +678,7 @@ namespace sw
         fixedArch >> headSize >> contentSize;
         vector<uint8> head;
         const bool    bHeadRead = headSize > SceneDocumentInternal::kFixedHeadBytes &&
-                               AssetIO::readBinaryAssetRange( assetID, SceneDocumentInternal::kFixedHeadBytes, headSize - SceneDocumentInternal::kFixedHeadBytes, head );
+                               AssetIO::readBinaryAsset( assetID, ByteRange{ SceneDocumentInternal::kFixedHeadBytes, headSize - SceneDocumentInternal::kFixedHeadBytes }, head );
         if ( fixedArch.isError() || bHeadRead == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.BinarySceneHeadUnreadable", "Binary scene head (%# bytes) could not be read: %#", headSize, absPath );
@@ -723,7 +750,7 @@ namespace sw
         return true;
     }
 
-    bool SceneDocument::saveBinary( const AbsolutePath& absPath ) const
+    bool SceneDocument::writeBinary( const AbsolutePath& absPath ) const
     {
         // 읽는 쪽이 받지 않는 월드 설정 · 셀은 쓰지 않는다.
         if ( ValidationContext::validateAndReport( _sceneSettings, _name ) == false )
@@ -879,10 +906,10 @@ namespace sw
         // 쿠킹본을 읽으면 소스와 어긋난 씬을 모르고 쓴다(`ContentSource`).
         const AssetSuffix* pSuffix = kAssetType.findSuffix( path ); // 쿠킹본인지는 종류의 접미사 표가 정한다(`.scene.bin`)
         if ( pSuffix != nullptr && pSuffix->_role == AssetSuffixRole::Cooked )
-            return loadBinary( assetID );
+            return load( assetID, SerializeFormat::Binary );
         if ( AssetIO::usesSource() )
-            return loadXML( AssetID{ path } );
-        if ( binPath.empty() == false && loadBinary( AssetID{ binPath } ) )
+            return load( assetID, SerializeFormat::XML );
+        if ( binPath.empty() == false && load( AssetID{ binPath }, SerializeFormat::Binary ) )
             return true;
         SW_LOG_ERROR_ID( "SceneDocument.CookedContentRequiresCooked", "Cooked content requires the cooked scene: %# (cooked name '%#')", path, binPath );
         return false;

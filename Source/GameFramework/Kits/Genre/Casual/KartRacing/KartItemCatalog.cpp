@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    bool KartItemFragment::loadFromXML( const XMLNode& node, ValidationContext& context )
+    bool KartItemFragment::load( const XMLNode& node, ValidationContext& context )
     {
         if ( XMLFields::readProperties( node, *this, context ) == false )
             return false; // 오류는 readProperties 가 남겼고, 그 아이템만 빠진다

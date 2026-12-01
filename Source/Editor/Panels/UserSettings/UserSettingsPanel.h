@@ -5,8 +5,10 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 namespace sw
 {
@@ -22,7 +24,7 @@ namespace sw::editor
      * @brief 카테고리 탭 · 설정 줄(종류별 위젯) · 적용 / 되돌리기 / 기본값 · 확인 카운트다운을 그립니다.
      * @details 게임 메뉴 UI 가 할 일의 견본이기도 합니다 — 값은 `getValue`(보류 우선), 바꾸기는 `setPendingValue`, 회색은 `isSettingEnabled`.
      */
-    class UserSettingsPanel : public EditorPanel
+    class SW_EDITOR_API UserSettingsPanel : public EditorPanel
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -43,7 +45,7 @@ namespace sw::editor
         void drawUserSettingsRow( UserSettingsSubsystem& userSettings, const UserSettingDef& def );
 
     private:
-        uint32 _selectedCategory;
-        uint32 _lastRejectedCount; ///< 마지막 Apply 에서 대상이 거절한 설정 수(어느 설정인지는 매니저가 경고로 남긴다)
+        ListSelection _selectedCategory;
+        uint32        _lastRejectedCount; ///< 마지막 Apply 에서 대상이 거절한 설정 수(어느 설정인지는 매니저가 경고로 남긴다)
     };
 } // namespace sw::editor

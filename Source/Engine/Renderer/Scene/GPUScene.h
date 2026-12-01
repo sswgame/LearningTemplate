@@ -281,7 +281,7 @@ namespace sw
                    _cullLODState._capacityElements >= _cullLayout.getLODStateCount();
         }
         /** @brief LOD 단계 전환의 크로스페이드 시간(초)입니다. 0 이면 크로스페이드가 없다(`GPUSceneSnapshot::_lodCrossfadeSeconds`). */
-        float32 getLODCrossfadeSeconds() const { return _snapshot._lodCrossfadeSeconds; }
+        Duration getLODCrossfadeSeconds() const { return _snapshot._lodCrossfadeSeconds; }
         /** @brief 스냅샷에 LOD 그룹이 하나라도 있으면 true 입니다. */
         bool hasLODGroups() const { return _snapshot.hasLODGroups(); }
         /** @brief 스냅샷에 강조 방식 @p style 의 인스턴스가 하나라도 있으면 true 입니다(`GPUSceneSnapshot::_highlightStyleMask`). */

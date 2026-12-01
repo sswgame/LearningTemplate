@@ -26,6 +26,7 @@ namespace sw
         , _hitCount{ 0 }
         , _deathCount{ 0 }
         , _state{ ActionStageState::NotStarted }
+        , _result{ MatchResult::Ongoing }
     {
         _checkpoints.setForwardOnly( true ); // 지난 체크포인트로 되돌아가지 않는다(건너뛴 것은 인정한다)
     }
@@ -53,6 +54,7 @@ namespace sw
         _hitCount   = 0;
         _deathCount = 0;
         _state      = ActionStageState::Playing;
+        _result     = MatchResult::Ongoing;
     }
 
     void ActionStageRun::update( float32 deltaTime )
@@ -111,8 +113,9 @@ namespace sw
         _listSecretPending.clear(); // 확정되지 않은 것은 원래 자리에 다시 놓는다
         if ( _lives <= 0 )
         {
-            _lives = 0;
-            _state = ActionStageState::GameOver;
+            _lives  = 0;
+            _state  = ActionStageState::Finished;
+            _result = MatchResult::Lose;
             return hashed_string{};
         }
         const CheckpointRecord* pCurrent = _checkpoints.getCurrent();
@@ -124,7 +127,8 @@ namespace sw
         if ( _state != ActionStageState::Playing )
             return false;
         commitSecrets();
-        _state = ActionStageState::Cleared;
+        _state  = ActionStageState::Finished;
+        _result = MatchResult::Win;
         return true;
     }
 
@@ -172,7 +176,12 @@ namespace sw
 
     void ActionStageRun::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 상태 · 경과 · 목숨 · 체크포인트 기록 · 맞은 수 · 죽은 수 — 바닥은 칸의 `PROPERTY( Min )`
+        io.reflected( *this ); // 경과 · 목숨 · 체크포인트 기록 · 맞은 수 · 죽은 수 · 상태 · 결과 — 바닥은 칸의 `PROPERTY( Min )`
+        // 결과는 끝난 판에만 있고, 끝난 판은 깸(Win) 아니면 게임 오버(Lose)다. 어긋난 짝은 HUD · 미니게임 결과가 엇갈린 판을 보인다.
+        const bool bFinished    = _state == ActionStageState::Finished;
+        const bool bResultValid = bFinished ? ( _result == MatchResult::Win || _result == MatchResult::Lose ) : _result == MatchResult::Ongoing;
+        if ( io.check( bResultValid ) == false )
+            return;
         io.reference( _pStage, [this]( const hashed_string& id )
         { return _pCatalog != nullptr ? _pCatalog->findStage( id ) : nullptr; } );
         // 시작한 판은 스테이지가 있어야 한다. 없으면 다음 `reachCheckpoint` · `collectSecret` · `die` 가 빈 정의를 읽는다.

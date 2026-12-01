@@ -1,4 +1,4 @@
-// 상태 문서 패널의 자동 저장 사본과 복원입니다(ImGui 없음).
+// 상태 문서 패널의 상태 글 되돌리기와 자동 저장 사본 · 복원입니다(ImGui 없음).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -7,11 +7,29 @@
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/GUI/Panel/EditorStateDocumentPanel.h"
+#include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 
 #include "Engine/Content/ContentHash.h"
 
 namespace sw::editor
 {
+    EditorStateDocumentPanel::EditorStateDocumentPanel( EditorPanelSize initialSize )
+        : EditorDocumentPanelBase{ initialSize }
+        , _mapCopyTextHash{}
+        , _pStateHistory{}
+    {
+    }
+
+    EditorStateDocumentPanel::~EditorStateDocumentPanel() = default;
+
+    EditorStateTextHistory& EditorStateDocumentPanel::getStateHistory()
+    {
+        if ( _pStateHistory == nullptr )
+            _pStateHistory = make_unique<EditorStateTextHistory>( getDocumentCommandStack() );
+        return *_pStateHistory;
+    }
+
     DocumentAutosaveResult EditorStateDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
     {
         vector<DiskPath> listPath;
@@ -43,6 +61,8 @@ namespace sw::editor
 
     void EditorStateDocumentPanel::flushDocumentInteraction()
     {
+        if ( _pStateHistory != nullptr )
+            _pStateHistory->flush( EditorWidgets::getEditInteraction() ); // 놓은 편집을 한 단계로 올린다
         string_view documentPath;
         string_view text;
         if ( EditorAutosaveCommands::peekPendingDocumentRestore( documentPath, text ) )

@@ -47,7 +47,7 @@ namespace sw::editor
     void EditorPlayToolbarViewModel::requestSession( EditorPlaySessionKind session )
     {
         _uiState._pendingSession = session;
-        const bool bSceneDirty   = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneDirty();
+        const bool bSceneDirty   = editor::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved();
         if ( bSceneDirty && EditorPlaySessionSubsystem::getUIState().isStopped() )
             _uiState._bConfirmUnsavedPlay = SW_TRUE;
         else

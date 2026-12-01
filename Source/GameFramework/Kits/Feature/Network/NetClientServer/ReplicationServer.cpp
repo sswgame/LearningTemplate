@@ -22,7 +22,7 @@ namespace sw
     static_assert( NetClientServerMessage::Table::kWorldScoped, "late join rides world enter/leave and the router drops old-world messages by the world generation byte - the table must be world scoped" );
 
     ReplicationServer::ReplicationServer()
-        : _listClient{}
+        : _clientTable{}
         , _world{}
         , _listPendingEntity{}
         , _settings{}
@@ -69,7 +69,7 @@ namespace sw
         _pHost    = pHost;
         _settings = settings;
         _pPolicy  = pPolicy != nullptr ? pPolicy : &_defaultPolicy;
-        _listClient.clear();
+        _clientTable.clear();
         _world = NetSnapshot{};
         _listPendingEntity.clear();
         _pendingEntityCount = 0;
@@ -79,33 +79,23 @@ namespace sw
 
     ReplicationServer::ClientState& ReplicationServer::acquireClient( int32 connectionID )
     {
-        if ( connectionID >= static_cast<int32>( _listClient.size() ) )
-            _listClient.resize( static_cast<size_t>( connectionID + 1 ) );
-        ClientState& client = _listClient[static_cast<size_t>( connectionID )];
-        if ( client._bActive == SW_FALSE )
+        ClientState* const pClient = _clientTable.acquire( connectionID, [this]( ClientState& client )
         {
-            client          = ClientState{};
-            client._bActive = SW_TRUE;
             client._listSent.initialize( _settings._historySize ); // 범위(2 이상 · 1 이상)는 `initialize` 가 봤다
             client._input.initialize( _settings._inputBufferSize, NetClientServerMessage::kInputFormat, NetInputWindowMode::FollowNewest );
-        }
-        return client;
-    }
-
-    void ReplicationServer::resetClient( int32 connectionID )
-    {
-        if ( connectionID >= 0 && connectionID < static_cast<int32>( _listClient.size() ) )
-            _listClient[static_cast<size_t>( connectionID )] = ClientState{};
+        } );
+        SW_ASSERT( pClient != nullptr ); // 연결 번호는 엔드포인트 슬롯이라 음수가 오지 않는다
+        return *pClient;
     }
 
     void ReplicationServer::onPeerEnteredWorld( int32 connectionID )
     {
-        resetClient( connectionID ); // 처음부터 — 그 연결의 앞 월드에서 확인한 기준선을 잇지 않는다
+        _clientTable.reset( connectionID ); // 처음부터 — 그 연결의 앞 월드에서 확인한 기준선을 잇지 않는다
     }
 
     void ReplicationServer::onPeerLeftWorld( int32 connectionID )
     {
-        resetClient( connectionID );
+        _clientTable.reset( connectionID );
     }
 
     void ReplicationServer::beginTick( uint32 tick )
@@ -172,7 +162,7 @@ namespace sw
         for ( size_t index = 0; index < _listConnectionScratch.size(); ++index )
         {
             const int32  connectionID = _listConnectionScratch[index];
-            ClientState& client       = _listClient[static_cast<size_t>( connectionID )];
+            ClientState& client       = _clientTable.getSlots()[static_cast<size_t>( connectionID )]; // 바로 위에서 켰다
             // 이번 틱의 예산은 설정값과 그 연결의 지금 송신 속도(`NetSendThrottle` 이 조절한다)에서 나온 할당량 중 작은 값이다. 호스트 락은 나눠 돌기 전에 여기서만 잡는다.
             NetConnectionStats stats;
             const int32        bytesPerSecond = _pHost->getConnectionStats( connectionID, stats ) ? static_cast<int32>( stats._sendBytesPerSecond ) : 0;
@@ -346,17 +336,17 @@ namespace sw
 
     optional<uint32> ReplicationServer::findOldestInputTick( int32 connectionID ) const
     {
-        if ( connectionID < 0 || connectionID >= static_cast<int32>( _listClient.size() ) )
-            return nullopt;
-        return _listClient[static_cast<size_t>( connectionID )]._input.findOldestTick();
+        const ClientState* const pClient = _clientTable.find( connectionID );
+        return pClient != nullptr ? pClient->_input.findOldestTick() : nullopt;
     }
 
     bool ReplicationServer::popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& outbExact )
     {
-        outbExact = false;
-        if ( connectionID < 0 || connectionID >= static_cast<int32>( _listClient.size() ) )
+        outbExact                  = false;
+        ClientState* const pClient = _clientTable.find( connectionID );
+        if ( pClient == nullptr )
             return false;
-        ClientState& client = _listClient[static_cast<size_t>( connectionID )];
+        ClientState& client = *pClient;
         // 그 틱의 입력이 있으면 그것을 쓴다. 없으면 지난번에 꺼낸 틱 뒤로 늦게 도착한 입력 중 가장 새로운 것을 쓴다. 반복할 값을 새 값으로 바꾸는 것이다.
         const NetInputEntry* pEntry = client._input.findLatestAtOrBefore( tick, client._input.getWindowFirst() );
         if ( pEntry != nullptr )
@@ -413,7 +403,7 @@ namespace sw
         }
         // 서버 클램프: 보던 시각은 서버의 지금 틱보다 앞일 수 없고, `_maxViewLagTicks` 보다 오래 되감지 않으며, 이 연결이 앞서 본 시각보다 뒤로 가지 않는다(랙 보정 남용을 막는다 — Valve `sv_maxunlag`).
         // 기준은 꺼내는 입력 틱이 아니라 서버 틱이다 — 두 시계는 다르다. 입력 틱으로 자르면 늦게 붙은 클라이언트의 보던 시각이 틱 0 근처로 잘린다.
-        ClientState&  client      = _listClient[static_cast<size_t>( connectionID )];
+        ClientState&  client      = *_clientTable.find( connectionID ); // `popInput` 이 찾았다
         const float64 presentTick = static_cast<float64>( _world._tick );
         const float64 rewindLimit = MathUtil::max( 0.0, presentTick - static_cast<float64>( _settings._maxViewLagTicks ) );
         received.clampViewTicks( MathUtil::min( presentTick, MathUtil::max( rewindLimit, client._viewTick ) ), presentTick );
@@ -431,7 +421,7 @@ namespace sw
             return;
         const float32 gained  = elapsedSeconds / _settings._tickInterval * ( 1.0f + _settings._inputRateTolerance );
         const float32 ceiling = static_cast<float32>( _settings._maxInputCatchUpTicks );
-        for ( ClientState& client : _listClient )
+        for ( ClientState& client : _clientTable.getSlots() )
         {
             if ( client._bActive == SW_TRUE )
                 client._inputBudget = MathUtil::min( ceiling, client._inputBudget + gained );
@@ -443,7 +433,7 @@ namespace sw
         const optional<uint32> oldestTick = findOldestInputTick( connectionID );
         if ( oldestTick.has_value() == false )
             return nullopt;
-        ClientState& client = _listClient[static_cast<size_t>( connectionID )];
+        ClientState& client = *_clientTable.find( connectionID ); // 입력 틱이 있으면 켜진 칸이다
         if ( client._inputBudget < 1.0f )
             return nullopt;
         client._inputBudget -= 1.0f;
@@ -461,9 +451,10 @@ namespace sw
                              static_cast<int32>( buffer.size() ), NetSnapshot::kMaxEntityBytes );
             return false;
         }
-        if ( connectionID < 0 || connectionID >= static_cast<int32>( _listClient.size() ) )
-            return false; // 입력을 꺼낸 적 없는 연결이다. 입력 없이 만든 상태는 예측이 맞출 틱이 없다
-        NetOwnerState& ownerState = _listClient[static_cast<size_t>( connectionID )]._ownerState;
+        ClientState* const pClient = _clientTable.find( connectionID );
+        if ( pClient == nullptr )
+            return false; // 입력을 꺼낸 적 없는(또는 월드를 떠나 비운) 연결이다. 입력 없이 만든 상태는 예측이 맞출 틱이 없다
+        NetOwnerState& ownerState = pClient->_ownerState;
         ownerState._buffer        = buffer;
         ownerState._inputTick     = inputTick;
         ownerState._bPresent      = SW_TRUE;
@@ -508,6 +499,7 @@ namespace sw
 
     uint32 ReplicationServer::getAckedTick( int32 connectionID ) const
     {
-        return connectionID >= 0 && connectionID < static_cast<int32>( _listClient.size() ) ? _listClient[static_cast<size_t>( connectionID )]._ackedTick : 0;
+        const ClientState* const pClient = _clientTable.find( connectionID );
+        return pClient != nullptr ? pClient->_ackedTick : 0;
     }
 } // namespace sw

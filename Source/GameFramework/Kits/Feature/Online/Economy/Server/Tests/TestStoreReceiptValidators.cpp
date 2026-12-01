@@ -58,7 +58,7 @@ namespace
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerConfig serverSettings;
-            serverSettings._requestTimeoutMs = 60000;
+            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( http._server.initialize( http._network.createTransport(), transportSettings, serverSettings, onRequest ) );
             SW_EXPECT_TRUE( http._client.initialize( http._network.createTransport(), transportSettings, HTTPClientConfig{} ) );
         }
@@ -247,7 +247,7 @@ namespace
                 JSONDocument document;
                 int64        startMs = 0;
                 SW_EXPECT_TRUE( document.tryParse( request.getBodyText() ) );
-                SW_EXPECT_TRUE( document.getRoot().readOptionalInto( "startDate", startMs ) );
+                SW_EXPECT_TRUE( document.getRoot().readMember( "startDate", Requirement::Optional, startMs ) );
                 _listHistoryStart.push_back( startMs );
                 const HTTPHeader* pToken = request.findQuery( "paginationToken" );
                 _listHistoryToken.push_back( pToken != nullptr ? pToken->_value : string() );

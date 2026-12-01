@@ -713,7 +713,7 @@ namespace sw
                 for ( const string& pipelinePath : listPipelinePath )
                 {
                     RenderPipelineAsset pipeline;
-                    if ( pipeline.loadFromXMLFile( AssetID{ string_view( pipelinePath ) } ) == false )
+                    if ( pipeline.load( AssetID{ string_view( pipelinePath ) }, SerializeFormat::XML ) == false )
                     {
                         SW_LOG_ERROR_ID( "ShaderCooker.ShippedPipelineUnreadable", "Shader cook: shipped pipeline '%#' (an engine config _listRenderPipeline entry) could not be read", pipelinePath );
                         bAllDrawn = false;

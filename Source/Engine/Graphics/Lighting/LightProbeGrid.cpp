@@ -150,7 +150,7 @@ namespace sw
     expected<void> LightProbeGrid::loadFromAsset( const AssetID& assetID )
     {
         vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, bytes ) == false )
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
             return unexpected( Error{ ErrorKind::NotFound, "probe file could not be read", assetID.view() } );
         return readFromBytes( bytes.data(), bytes.size() );
     }

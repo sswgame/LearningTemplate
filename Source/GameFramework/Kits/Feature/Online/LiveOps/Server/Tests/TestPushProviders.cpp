@@ -88,7 +88,7 @@ namespace
             StreamTransportConfig transportSettings;
             transportSettings._ioThreadCount = 0;
             HTTPServerConfig serverSettings;
-            serverSettings._requestTimeoutMs = 60000;
+            serverSettings._requestTimeoutMs = Duration::fromMilliseconds( 60000 );
             SW_EXPECT_TRUE( _server.initialize( _network.createTransport(), transportSettings, serverSettings, SW_DELEGATE_METHOD( HTTPRequestFunction, &FCMFixture::onRequest, this ) ) );
             SW_EXPECT_TRUE( _client.initialize( _network.createTransport(), transportSettings, HTTPClientConfig{} ) );
             StringBuilder<constant::buffer::kMax64> baseURLBuilder;
@@ -314,7 +314,7 @@ SW_TEST_CASE( APNSPushProviderTest, Payload )
     SW_REQUIRE_TRUE( silentDocument.tryParse( APNSPushProvider::makePayloadJSON( silent ) ) );
     SW_EXPECT_TRUE( PushTestUtil::readText( silentDocument, "aps.alert.loc-key" ).empty() );
     int32 contentAvailable = 0;
-    SW_EXPECT_TRUE( silentDocument.getRoot().get( "aps" ).readOptionalInto( "content-available", contentAvailable ) );
+    SW_EXPECT_TRUE( silentDocument.getRoot().get( "aps" ).readMember( "content-available", Requirement::Optional, contentAvailable ) );
     SW_EXPECT_EQUAL( 1, contentAvailable );
 }
 

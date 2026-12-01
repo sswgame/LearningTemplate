@@ -11,6 +11,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
+
 #include "Engine/Audio/AudioPublishedState.h"
 
 namespace sw
@@ -62,8 +64,8 @@ namespace sw::editor
         static float32 computeMeterFill( float32 decibel );
 
         const vector<hashed_string>& getEventNames() const { return _listEventName; }
-        uint32                       getSelectedEvent() const { return _selectedEvent; }
-        void                         selectEvent( uint32 eventIndex ) { _selectedEvent = eventIndex; }
+        uint32                       getSelectedEvent() const { return static_cast<uint32>( _selectedEvent.get() ); }
+        void                         selectEvent( uint32 eventIndex ) { _selectedEvent.select( static_cast<int32>( eventIndex ) ); }
         /** @brief 고른 이벤트를 한 번 보냅니다(Post Event). 이벤트가 없으면 아무것도 하지 않습니다. */
         void postSelectedEvent() const;
         /** @brief 클립 @p clipPath 를 한 번 재생합니다(Play Clip). 파일이 없으면 false 이고 엔진이 로그를 남긴다. */
@@ -92,6 +94,6 @@ namespace sw::editor
         vector<hashed_string>  _listEventName;       ///< 이름 순. 엔진이나 라이브러리 세대가 바뀔 때만 다시 모은다
         const AudioEngine*     _pEventNameEngine;    ///< `_listEventName` 을 모은 엔진(엔진이 새로 뜨면 세대가 다시 1 부터라 함께 본다)
         uint32                 _eventNameGeneration; ///< `_listEventName` 을 모은 때의 `AudioEngine::getEventLibraryGeneration`
-        uint32                 _selectedEvent;
+        ListSelection          _selectedEvent;
     };
 } // namespace sw::editor

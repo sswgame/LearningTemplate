@@ -15,7 +15,6 @@
 #include "Core/Network/Transport/NativeSocketAddress.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
-#include "Core/Network/Transport/StreamSendQueue.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -149,9 +148,9 @@ namespace sw
             const uint8* getReceiveData() const { return _receiveBuffer.data(); }
 
             /** @brief 빈 슬롯 @p index 를 소켓 @p socket 의 연결로 엽니다(잠금 안). 여는 쪽이 작업 참조를 하나 잡는다 — 열림 콜백(수락)이나 ConnectEx(연결)가 끝나면 놓는다. */
-            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, bool bAccepted, StreamConnectionPhase phase, const StreamTransportConfig& settings )
+            void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportConfig& settings )
             {
-                openStateLocked( remote, bAccepted, phase, settings );
+                openStateLocked( remote, phase, settings );
                 _receiveBuffer.resize( static_cast<size_t>( settings._receiveChunkBytes ) );
                 _receiveOperation._index = index;
                 _sendOperation._index    = index;
@@ -440,7 +439,7 @@ namespace sw
 
         // ---- 슬롯 ----
 
-        StreamConnectionHandle allocateConnection( SOCKET socket, const NetAddress& remote, bool bAccepted, StreamConnectionPhase state, IocpConnection*& pOutConnection )
+        StreamConnectionHandle allocateConnection( SOCKET socket, const NetAddress& remote, StreamConnectionPhase state, IocpConnection*& pOutConnection )
         {
             ScopedLock<mutex> lock{ _tableMutex };
             uint32            index = 0;
@@ -451,7 +450,7 @@ namespace sw
             }
             IocpConnection&   connection = *_listConnection[index];
             ScopedLock<mutex> connectionLock{ connection.getMutex() };
-            connection.openLocked( index, socket, remote, bAccepted, state, _settings.get() );
+            connection.openLocked( index, socket, remote, state, _settings.get() );
             _openCount.fetch_add( 1, std::memory_order_relaxed );
             pOutConnection = &connection;
             return connection.makeHandle( index );
@@ -510,7 +509,7 @@ namespace sw
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
                 handle   = connection.makeHandle( index );
-                bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, Duration::fromSeconds( _settings->_closeLingerSeconds ), _completionPort );
+                bDeliver = connection.completeReceiveLocked( bSucceeded, transferred, _settings->_closeLingerSeconds, _completionPort );
             }
             if ( bDeliver )
             {
@@ -558,7 +557,7 @@ namespace sw
             if ( bOpened )
             {
                 _connectedCount.fetch_add( 1, std::memory_order_relaxed );
-                _pHandler->onStreamOpened( handle, remote, false );
+                _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
                 ScopedLock<mutex> lock{ connection.getMutex() };
                 connection.postReceiveLocked( _completionPort );
                 connection.postSendLocked( _completionPort ); // 연결 중에 쌓인 것을 보낸다.
@@ -637,9 +636,9 @@ namespace sw
                     Internal::setNoDelay( accepted, _settings->_bTCPNoDelay == SW_TRUE );
                     IocpConnection*              pConnection = nullptr;
                     const NetAddress             address     = NativeSocketAddress::fromNative( remote );
-                    const StreamConnectionHandle handle      = allocateConnection( accepted, address, true, StreamConnectionPhase::Open, pConnection );
+                    const StreamConnectionHandle handle      = allocateConnection( accepted, address, StreamConnectionPhase::Open, pConnection );
                     _acceptedCount.fetch_add( 1, std::memory_order_relaxed );
-                    _pHandler->onStreamOpened( handle, address, true ); // 받기는 열림 뒤에 건다. 열림이 항상 첫 콜백이어야 하기 때문이다.
+                    _pHandler->onStreamOpened( handle, address, StreamOpenOrigin::Accepted ); // 받기는 열림 뒤에 건다. 열림이 항상 첫 콜백이어야 하기 때문이다.
                     {
                         ScopedLock<mutex> lock{ pConnection->getMutex() };
                         pConnection->postReceiveLocked( _completionPort );
@@ -686,7 +685,7 @@ namespace sw
                     listConnection.push_back( connection.get() );
                 }
             }
-            const Duration idleTimeout = Duration::fromSeconds( _settings->_idleTimeoutSeconds );
+            const Duration idleTimeout = _settings->_idleTimeoutSeconds;
             for ( IocpConnection* pConnection : listConnection )
             {
                 ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -993,7 +992,7 @@ namespace sw
             state._pConnectEx.store( pConnectEx, std::memory_order_release );
         }
         IocpConnection*              pConnection = nullptr;
-        const StreamConnectionHandle handle      = state.allocateConnection( socket, remote, false, StreamConnectionPhase::Connecting, pConnection );
+        const StreamConnectionHandle handle      = state.allocateConnection( socket, remote, StreamConnectionPhase::Connecting, pConnection );
         ScopedLock<mutex>            lock{ pConnection->getMutex() };
         IocpOperation&               operation = pConnection->beginConnectOperationLocked();
         const NativeSocketAddress    native    = NativeSocketAddress::toNative( remote );
@@ -1022,7 +1021,7 @@ namespace sw
         if ( pConnection == nullptr )
             return;
         ScopedLock<mutex> lock{ pConnection->getMutex() };
-        pConnection->requestCloseLocked( handle, mode, Duration::fromSeconds( _state->_settings->_closeLingerSeconds ), _state->_completionPort );
+        pConnection->requestCloseLocked( handle, mode, _state->_settings->_closeLingerSeconds, _state->_completionPort );
     }
 
     void IocpStreamTransport::setReceivePaused( StreamConnectionHandle handle, bool bPaused )

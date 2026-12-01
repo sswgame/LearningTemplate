@@ -133,7 +133,7 @@ SW_TEST_CASE( AssetEntranceTest, ReadingByIDRecordsTheComposition )
     Util::write( domain, "a.scene.xml", Util::makeScene( "A", Util::kWhen ) );
     const AssetID sceneID = ScopedScratchDomain::makeID( "a.scene.xml" );
     SceneDocument scene{};
-    SW_REQUIRE_TRUE( scene.loadXML( sceneID ) );
+    SW_REQUIRE_TRUE( scene.load( sceneID, SerializeFormat::XML ) );
     SW_EXPECT_TRUE( Util::isRecorded( sceneID ) );
 }
 
@@ -174,7 +174,7 @@ SW_TEST_CASE( AssetEntranceTest, SettingsAndRootFormatsRecordTheComposition )
 
 /**
  * @brief [AssetEntranceTest] 이름이 `loadFromAsset` 이 아닌 입구(타일맵 `load`)도 id 로 읽으면 기록된다
- * @details 예전에는 타일맵이 글을 읽은 뒤 글 입구(`loadFromXML`)로 넘겨 층 · 다시 읽기 · 접속 대조를 조용히 받지 못했다. 린트 assetEntrance 가 이제 `load…` 이름을 모두 본다.
+ * @details 예전에는 타일맵이 글을 읽은 뒤 글 입구(`loadFromDetachedText`)로 넘겨 층 · 다시 읽기 · 접속 대조를 조용히 받지 못했다. 린트 assetEntrance 가 이제 `load…` 이름을 모두 본다.
  */
 SW_TEST_CASE( AssetEntranceTest, TileMapLoadRecordsTheComposition )
 {
@@ -236,7 +236,7 @@ SW_TEST_CASE( AssetEntranceTest, SceneKeepsItsBaseIDThroughTheRule )
     Util::write( domain, "child.scene.xml", sceneXML.view() );
 
     SceneDocument scene{};
-    SW_REQUIRE_TRUE( scene.loadXML( ScopedScratchDomain::makeID( "child.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( scene.load( ScopedScratchDomain::makeID( "child.scene.xml" ), SerializeFormat::XML ) );
     SW_EXPECT_EQUAL( string( "Child" ), scene._name );
     SW_EXPECT_EQUAL( baseID, scene._baseScenePath );
 }

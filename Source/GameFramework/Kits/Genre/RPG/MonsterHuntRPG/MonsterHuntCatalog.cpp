@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    bool MonsterHuntAlchemyFragment::loadFromXML( const XMLNode& node, ValidationContext& context )
+    bool MonsterHuntAlchemyFragment::load( const XMLNode& node, ValidationContext& context )
     {
         if ( XMLFields::readProperties( node, *this, context ) == false )
             return false;

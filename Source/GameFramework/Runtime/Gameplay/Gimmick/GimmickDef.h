@@ -119,7 +119,7 @@ namespace sw
         /** @brief XML 텍스트를 읽습니다. 테스트와 에디터에서 씁니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         /** @brief 다른 데이터 안에 든 `<Gimmick>` 원소를 빈 정의에 읽습니다(던전 카탈로그의 장치 회로). 형식이 깨졌으면 false 이고 이름의 뜻은 `Gimmick::validate` 가 봅니다. */
-        [[nodiscard]] bool loadFromXML( const XMLNode& element, ValidationContext& context );
+        [[nodiscard]] bool load( const XMLNode& element, ValidationContext& context );
 
         /** @brief 노드를 추가하고 그 인덱스를 반환합니다. */
         GimmickNodeDef& addNode( const hashed_string& id, const hashed_string& kind );

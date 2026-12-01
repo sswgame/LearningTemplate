@@ -69,8 +69,8 @@ SW_TEST_CASE( NetEmulationTest, LatencyHoldsPacketsUntilTheirTime )
     SW_REQUIRE_EQUAL( size_t( 1 ), listReceived.size() ); // 꺼져 있으면 그대로
 
     NetEmulationConditions conditions;
-    conditions._latency = 0.1;
-    conditions._jitter  = 0.02;
+    conditions._latency = Duration::fromSeconds( 0.1 );
+    conditions._jitter  = Duration::fromSeconds( 0.02 );
     link._sender.setDefaultConditions( conditions );
     listReceived.clear();
     for ( int32 number = 0; number < 20; ++number )
@@ -91,11 +91,11 @@ SW_TEST_CASE( NetEmulationTest, LossDuplicationAndReorderingFollowTheRates )
 {
     NetEmulationTestLink   link;
     NetEmulationConditions conditions;
-    conditions._latency       = 0.01;
+    conditions._latency       = Duration::fromSeconds( 0.01 );
     conditions._lossRate      = 0.2f;
     conditions._duplicateRate = 0.1f;
     conditions._reorderRate   = 0.1f;
-    conditions._reorderDelay  = 0.05;
+    conditions._reorderDelay  = Duration::fromSeconds( 0.05 );
     link._sender.setDefaultConditions( conditions );
 
     vector<int32> listReceived;
@@ -161,7 +161,7 @@ SW_TEST_CASE( NetEmulationTest, CorruptionFlipsOneBytePerPacket )
     constexpr uint8        kFill        = 0x11;
     NetEmulationTestLink   link;
     NetEmulationConditions conditions;
-    conditions._latency     = 0.01;
+    conditions._latency     = Duration::fromSeconds( 0.01 );
     conditions._corruptRate = 0.1f;
     SW_EXPECT_TRUE( conditions.isActive() );
     link._sender.setDefaultConditions( conditions );
@@ -202,8 +202,8 @@ SW_TEST_CASE( NetEmulationTest, OverridesMakeConditions )
 {
     const expected<NetEmulationConditions> overridden = NetEmulationConditions::parseOverrides( "latencyMs=80  jitterMs=20 lossPercent=5 bandwidthKBps=256", NetEmulationConditions{} );
     SW_REQUIRE_TRUE( overridden.has_value() );
-    SW_EXPECT_NEAR( overridden->_latency, 0.08, 1.0e-9 );
-    SW_EXPECT_NEAR( overridden->_jitter, 0.02, 1.0e-9 );
+    SW_EXPECT_NEAR( overridden->_latency.toSeconds(), 0.08, 1.0e-9 );
+    SW_EXPECT_NEAR( overridden->_jitter.toSeconds(), 0.02, 1.0e-9 );
     SW_EXPECT_NEAR( overridden->_lossRate, 0.05f, 1.0e-6f );
     SW_EXPECT_EQUAL( overridden->_bandwidthBytesPerSecond, 256 * 1024 );
     const expected<NetEmulationConditions> unknownKey = NetEmulationConditions::parseOverrides( "latencyMs=10 pingMs=5", *overridden );
@@ -219,25 +219,25 @@ SW_TEST_CASE( NetEmulationTest, OverridesMakeConditions )
 SW_TEST_CASE( NetEmulationTest, OverrideTextRoundTrips )
 {
     NetEmulationConditions lte;
-    lte._latency                 = 0.035;
-    lte._jitter                  = 0.015;
+    lte._latency                 = Duration::fromSeconds( 0.035 );
+    lte._jitter                  = Duration::fromSeconds( 0.015 );
     lte._lossRate                = 0.01f;
     lte._reorderRate             = 0.005f;
     lte._bandwidthBytesPerSecond = 1024 * 1024;
     NetEmulationConditions lossy;
-    lossy._latency       = 0.08;
+    lossy._latency       = Duration::fromSeconds( 0.08 );
     lossy._lossRate      = 0.05f;
     lossy._duplicateRate = 0.01f;
     for ( const NetEmulationConditions& preset : { NetEmulationConditions{}, lte, lossy } )
     {
         const string           text = preset.makeOverrideText();
         NetEmulationConditions base;
-        base._latency                                 = 9.0; // 글이 모든 키를 써서 앞 상태를 덮는지 본다
+        base._latency                                 = Duration::fromSeconds( 9.0 ); // 글이 모든 키를 써서 앞 상태를 덮는지 본다
         const expected<NetEmulationConditions> result = NetEmulationConditions::parseOverrides( text, base );
         SW_REQUIRE_TRUE_MSG( result.has_value(), text.c_str() );
         const NetEmulationConditions& parsed = *result;
-        SW_EXPECT_NEAR( parsed._latency, preset._latency, 1.0e-6 );
-        SW_EXPECT_NEAR( parsed._jitter, preset._jitter, 1.0e-6 );
+        SW_EXPECT_NEAR( parsed._latency.toSeconds(), preset._latency.toSeconds(), 1.0e-6 );
+        SW_EXPECT_NEAR( parsed._jitter.toSeconds(), preset._jitter.toSeconds(), 1.0e-6 );
         SW_EXPECT_NEAR( parsed._lossRate, preset._lossRate, 1.0e-5f );
         SW_EXPECT_NEAR( parsed._duplicateRate, preset._duplicateRate, 1.0e-5f );
         SW_EXPECT_NEAR( parsed._reorderRate, preset._reorderRate, 1.0e-5f );
@@ -288,7 +288,7 @@ SW_TEST_CASE( NetEmulationTest, OutageDropsEverythingUntilItEnds )
     NetEmulationTestLink link;
     vector<int32>        listReceived;
     link._sender.update( 1.0 );
-    link._sender.startOutage( 0.5 );
+    link._sender.startOutage( Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( link._sender.isInOutage() );
     for ( int32 number = 0; number < 10; ++number )
     {
@@ -313,7 +313,7 @@ SW_TEST_CASE( NetEmulationTest, IncomingConditionsDelayAndDropReceivedPackets )
     NetEmulationTestLink   link;
     NetEmulationTransport  receiver{ link._pReceiver, 29u };
     NetEmulationConditions incoming;
-    incoming._latency = 0.1;
+    incoming._latency = Duration::fromSeconds( 0.1 );
     receiver.setIncomingConditions( incoming );
     for ( int32 number = 0; number < 5; ++number )
     {

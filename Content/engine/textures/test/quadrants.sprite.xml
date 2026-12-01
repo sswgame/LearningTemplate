@@ -8,7 +8,7 @@
 	</_listFrame>
 	<_listKey />
 	<_listAnimation>
-		<SpriteClipAnimation _name="cycle" _firstFrame="0" _frameCount="4" _bLoop="1">
+		<SpriteClipAnimation _name="cycle" _firstFrame="0" _frameCount="4" _loopMode="Loop">
 			<_listNotify />
 		</SpriteClipAnimation>
 	</_listAnimation>

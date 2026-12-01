@@ -3,6 +3,7 @@
 #include "Engine/Content/Pack/PackReader.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Core/Compression/CompressionStream.h"
 #include "Core/Compression/ICompressionCodec.h"
 #include "Core/Container/array.h"
@@ -18,7 +19,6 @@
 #include "Core/Network/Security/INetSecurityProvider.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/Pack/PackCompressionKindInfo.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -177,9 +177,9 @@ namespace sw
         }
 
 #if defined( SW_DO_CHECKS )
-        const PackCompressionKind compression = static_cast<PackCompressionKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
-        const PackEncryptionKind  encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
-        const uint32              fileCount   = static_cast<uint32>( _header._fileCount );
+        const CompressionCodecKind compression = static_cast<CompressionCodecKind>( _header._compressionType ); // 헤더는 잠금 안에서 복사한다
+        const PackEncryptionKind   encryption  = static_cast<PackEncryptionKind>( _header._encryptionType );
+        const uint32               fileCount   = static_cast<uint32>( _header._fileCount );
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
 #if defined( SW_DO_CHECKS )
@@ -344,7 +344,7 @@ namespace sw
         return static_cast<uint64>( _listEntry[*entryIndex]._uncompressedSize );
     }
 
-    ReadResult PackReader::makeReadPlan( uint64 pathHash, uint64 offset, uint64 size, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const
+    ReadResult PackReader::makeReadPlan( uint64 pathHash, ByteRange range, PackReadPlan& outPlan, AsyncFileHandle& outFile ) const
     {
         ScopedLock<mutex> lock{ _fileMutex };
         if ( _file.isValid() == false )
@@ -353,10 +353,10 @@ namespace sw
         if ( entryIndex.has_value() == false )
             return ReadResult::Missing;
 
-        const PackFileEntryOnDisk& entry   = _listEntry[*entryIndex];
-        const uint64               rawSize = entry._uncompressedSize;
-        const uint64               length  = size == kToEntryEnd && offset <= rawSize ? rawSize - offset : size;
-        if ( offset > rawSize || length > rawSize - offset )
+        const PackFileEntryOnDisk& entry  = _listEntry[*entryIndex];
+        const uint64               offset = range._offset;
+        uint64                     length = 0;
+        if ( range.resolveSize( entry._uncompressedSize, length ) == false )
             return ReadResult::Invalid;
 
         // 걸친 블록 [first, last] 만 읽는다. 열 때 항목의 블록 줄이 표 안이고 누적 끝이 오르는 것을 확인했다.
@@ -373,7 +373,7 @@ namespace sw
         outPlan._sliceSize        = static_cast<uint32>( length );
         // `Stored` 항목은 팩 코덱과 상관없이 블록의 저장 바이트가 원본이다 — 풀기 없이 복사만 한다.
         const bool bStored   = static_cast<PackEntryStorage>( entry.getStorageValue() ) == PackEntryStorage::Stored;
-        outPlan._compression = bStored ? PackCompressionKind::None : static_cast<PackCompressionKind>( _header._compressionType );
+        outPlan._compression = bStored ? CompressionCodecKind::None : static_cast<CompressionCodecKind>( _header._compressionType );
         outPlan._bVerifyCRC  = ( _header._flags & static_cast<uint16>( PackFlag::HasCRC32 ) ) != 0;
         outPlan._listBlock.assign( _listBlock.begin() + tableBegin, _listBlock.begin() + tableBegin + ( endBlock - firstBlock ) );
         outPlan._pDigestProvider = _pDigestProvider;
@@ -388,10 +388,10 @@ namespace sw
         outBytes.clear();
         // 블록 k(항목 안 번호 first + k)의 저장 바이트는 [끝(k-1), 끝(k)) 에서 계획의 시작(`_storedBegin`)을 뺀 자리다.
         ICompressionCodec* pCodec = nullptr;
-        if ( plan._compression != PackCompressionKind::None )
+        if ( plan._compression != CompressionCodecKind::None )
         {
-            // 팩 종류 → 코덱 종류는 표 한 곳(`PackCompressionKindInfo::kArrCodecMapping`), 구현은 코덱 레지스트리가 든다.
-            pCodec = PackCompressionKindInfo::findCodec( plan._compression );
+            CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
+            pCodec                                       = pRegistry != nullptr ? pRegistry->getCodec( plan._compression ) : nullptr;
             if ( pCodec == nullptr )
             {
                 SW_LOG_ERROR_ID( "PackReader.UnsupportedCompressionTypePack", "Unsupported compression type %# in pack: %#", static_cast<uint32>( plan._compression ), packPath );
@@ -484,14 +484,14 @@ namespace sw
         return true;
     }
 
-    bool PackReader::readPlanned( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const
+    bool PackReader::readFile( uint64 pathHash, ByteRange range, vector<uint8>& outBytes ) const
     {
         outBytes.clear();
         PackReadPlan     plan{};
         AsyncFileHandle  file;
-        const ReadResult planned = makeReadPlan( pathHash, offset, size, plan, file );
+        const ReadResult planned = makeReadPlan( pathHash, range, plan, file );
         if ( planned == ReadResult::Invalid )
-            SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", offset, size, pathHash );
+            SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", range._offset, range._size, pathHash );
         if ( planned != ReadResult::Read )
             return false;
 
@@ -506,25 +506,15 @@ namespace sw
         return decodeStoredBytes( plan, file.getPath(), storedBytes, outBytes );
     }
 
-    bool PackReader::readFile( uint64 pathHash, vector<uint8>& outBytes ) const
+    bool PackReader::readFile( string_view relativePath, ByteRange range, vector<uint8>& outBytes ) const
     {
-        return readPlanned( pathHash, 0, kToEntryEnd, outBytes );
-    }
-
-    bool PackReader::readRange( uint64 pathHash, uint64 offset, uint64 size, vector<uint8>& outBytes ) const
-    {
-        return readPlanned( pathHash, offset, size, outBytes );
-    }
-
-    bool PackReader::readFile( string_view relativePath, vector<uint8>& outBytes ) const
-    {
-        return readFile( Hash::compute( relativePath, TextCase::IgnoreCase ), outBytes );
+        return readFile( Hash::compute( relativePath, TextCase::IgnoreCase ), range, outBytes );
     }
 
     bool PackReader::readTextFile( string_view relativePath, string& outText ) const
     {
         vector<uint8> bytes;
-        if ( readFile( relativePath, bytes ) == false )
+        if ( readFile( relativePath, ByteRange::whole(), bytes ) == false )
             return false;
 
         const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
@@ -532,29 +522,19 @@ namespace sw
         return true;
     }
 
-    AsyncReadHandle PackReader::readFileAsync( AsyncFileIOSubsystem& io, uint64 pathHash, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
-    {
-        return readPlannedAsync( io, pathHash, 0, kToEntryEnd, priority, onComplete );
-    }
-
-    AsyncReadHandle PackReader::readRangeAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
-    {
-        return readPlannedAsync( io, pathHash, offset, size, priority, onComplete );
-    }
-
-    AsyncReadHandle PackReader::readPlannedAsync( AsyncFileIOSubsystem& io, uint64 pathHash, uint64 offset, uint64 size, AsyncIOPriority priority, const AssetReadCompleteDelegate& onComplete ) const
+    AsyncReadHandle PackReader::readAsync( AsyncFileIOSubsystem& io, uint64 pathHash, ByteRange range, Priority priority, const AssetReadCompleteDelegate& onComplete ) const
     {
         PackReadPlan     plan{};
         AsyncFileHandle  file;
-        const ReadResult planned = makeReadPlan( pathHash, offset, size, plan, file );
+        const ReadResult planned = makeReadPlan( pathHash, range, plan, file );
         if ( planned == ReadResult::Invalid )
-            SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", offset, size, pathHash );
+            SW_LOG_ERROR_ID( "PackReader.RangeOutsideEntry", "Pack range read [%#, +%#) lies outside the entry with path hash %#", range._offset, range._size, pathHash );
         if ( planned != ReadResult::Read )
             return AsyncReadHandle{};
 
         // 완료는 리더가 아니라 계획 · 파일 핸들 사본을 든다 — 그 사이 팩을 내려도 끝까지 읽고 푼다.
-        return io.readRange( file, plan._storedOffset, plan.getStoredSize(), priority,
-                             SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [plan, file, onComplete]( AsyncReadResult& result )
+        return io.read( file, ByteRange{ plan._storedOffset, plan.getStoredSize() }, priority,
+                        SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [plan, file, onComplete]( AsyncReadResult& result )
         {
             vector<uint8> bytes;
             bool          bSuccess = false;

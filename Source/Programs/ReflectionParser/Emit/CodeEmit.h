@@ -27,7 +27,6 @@ namespace sw
         LayoutSchema,  ///< 스키마 결합형 서술자 표 · 스키마
         TickBatch,
         EnumRegistrar,
-        TypeTraits, ///< 타입 API 접근 함수
         Count,
     };
 
@@ -40,7 +39,7 @@ namespace sw
         static const utf8* toString( const CodeEmitSection section ) noexcept
         {
             constexpr const utf8* kArrName[] = { "FileHeader", "TypeRegistrar", "PropertyBinding", "PropertyContainer", "PropertyDesc", "PropertyMetadata", "EventList",
-                                                 "MethodList", "MethodInvoker", "LayoutSchema", "TickBatch", "EnumRegistrar", "TypeTraits" };
+                                                 "MethodList", "MethodInvoker", "LayoutSchema", "TickBatch", "EnumRegistrar" };
             static_assert( SW_COUNT_OF( kArrName ) == static_cast<size_t>( CodeEmitSection::Count ), "CodeEmitSection names are out of date" );
             return kArrName[static_cast<size_t>( section )];
         }

@@ -8,8 +8,8 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
@@ -32,22 +32,18 @@ namespace sw::editor
     {
         struct AdminToolPanelInternal
         {
-            static constexpr int64 kDefaultAmount          = 100;
-            static constexpr int64 kDefaultSanctionSeconds = 3600;
-            static constexpr int64 kDefaultWindowSeconds   = 3600;
+            static constexpr EditorPanelSize kInitialSize            = EditorPanelSize::ofText( 96.0f, 45.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr int64           kDefaultAmount          = 100;
+            static constexpr int64           kDefaultSanctionSeconds = 3600;
+            static constexpr int64           kDefaultWindowSeconds   = 3600;
         };
     } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 45.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     AdminToolPanel::AdminToolPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, AdminToolPanelInternal::kInitialSize )
         , _gmAddressText{}
         , _loginNameText{}
         , _arrPassword{}

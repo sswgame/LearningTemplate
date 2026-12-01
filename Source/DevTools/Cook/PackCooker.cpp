@@ -1175,10 +1175,9 @@ namespace sw
                 bool         bAllGone = true;
                 for ( const AbsolutePath& packPath : listPackFile )
                 {
-                    string_view fileName;
-                    PathText::getFileNamePart( packPath.str(), fileName );
-                    const string name     = string( fileName );
-                    const bool   bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
+                    const string_view fileName = PathText::getFileNamePart( packPath.str() );
+                    const string      name     = string( fileName );
+                    const bool        bSibling = StringUtil::startsWith( fileName, prefix ) && name != baseName;
                     if ( bSibling == false || VectorUtil::contains( listWrittenName, name ) )
                         continue;
                     if ( ContainerUtil::contains( inoutSetLedger, name ) == false )
@@ -1512,7 +1511,7 @@ namespace sw
             for ( const string& directory : rule._listExcludeDirectory )
             {
                 const bool bTopMatches = listDirectory.empty() == false && StringUtil::equals( listDirectory.front(), directory, TextCase::IgnoreCase );
-                const bool bExcluded   = rule._bRecursive ? PackCookerInternal::containsDirectory( listDirectory, directory ) : bTopMatches;
+                const bool bExcluded   = rule.getDepth() == ScanDepth::Recursive ? PackCookerInternal::containsDirectory( listDirectory, directory ) : bTopMatches;
                 if ( bExcluded )
                     return false;
             }

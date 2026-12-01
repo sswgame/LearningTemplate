@@ -14,8 +14,7 @@ namespace sw
     {
         struct NetEmulationPresetTableInternal
         {
-            static constexpr float64 kSecondsPerMillisecond = 1.0 / static_cast<float64>( constant::time::kMillisecondsPerSecond );
-            static constexpr float32 kRatePerPercent        = 0.01f;
+            static constexpr float32 kRatePerPercent = 0.01f;
         };
     } // namespace
 } // namespace sw
@@ -26,8 +25,8 @@ namespace sw
     {
         using Internal = NetEmulationPresetTableInternal;
         NetEmulationConditions conditions;
-        conditions._latency                 = static_cast<float64>( _latencyMs ) * Internal::kSecondsPerMillisecond;
-        conditions._jitter                  = static_cast<float64>( _jitterMs ) * Internal::kSecondsPerMillisecond;
+        conditions._latency                 = _latencyMs;
+        conditions._jitter                  = _jitterMs;
         conditions._lossRate                = _lossPercent * Internal::kRatePerPercent;
         conditions._duplicateRate           = _duplicatePercent * Internal::kRatePerPercent;
         conditions._reorderRate             = _reorderPercent * Internal::kRatePerPercent;

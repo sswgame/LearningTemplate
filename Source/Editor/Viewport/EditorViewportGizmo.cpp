@@ -3,7 +3,7 @@
 #include "Editor/Viewport/EditorViewportGizmo.h"
 
 #include "Editor/Common/Input/EditorInputGUI.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
@@ -86,6 +86,16 @@ namespace sw::editor
     {
         const bool bDrawnLastFrame = _lastDrawFrame + 1 >= ImGui::GetFrameCount();
         return isDragging() || ( bDrawnLastFrame && ( ImGuizmo::IsOver() || ImGuizmo::IsUsing() ) );
+    }
+
+    bool EditorViewportGizmo::isAnyGizmoHovered()
+    {
+        return ImGuizmo::IsOver();
+    }
+
+    bool EditorViewportGizmo::isAnyGizmoDragging()
+    {
+        return ImGuizmo::IsUsing();
     }
 
     void EditorViewportGizmo::draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPos, const float2& canvasSize,

@@ -245,9 +245,9 @@ namespace sw
          */
         [[nodiscard]] bool saveToAsset( const AbsolutePath& absPath ) const;
         /** @brief `saveToAsset` 이 쓰는 글을 @p outText 에 만듭니다(에디터 InputMap 패널의 문서 되돌리기 글). 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
-        [[nodiscard]] bool saveToXMLText( string& outText ) const;
+        [[nodiscard]] bool saveToString( string& outText ) const;
         /**
-         * @brief `saveToXMLText` 의 글(맵 파일 하나 — `loadFromAsset` 과 같은 형식)을 읽습니다. 읽은 파일은 @p sourceAssetPath 하나다(묶음이 아니다).
+         * @brief `saveToString` 의 글(맵 파일 하나 — `loadFromAsset` 과 같은 형식)을 읽습니다. 읽은 파일은 @p sourceAssetPath 하나다(묶음이 아니다).
          * @details 에디터 InputMap 패널의 되돌리기가 쓴다. 실패하면 맵은 부르기 전 그대로다(`loadFromAsset` 과 같다).
          */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceAssetPath );
@@ -699,7 +699,7 @@ namespace sw
         void resetFrameState();
         /** @brief `loadBundle` · `loadBundleTexts` 의 끝입니다 — 다 읽은 맵의 겹침을 보고, 실패면 알리고 맵을 비웁니다(@p sourceName 은 마지막 파일). */
         [[nodiscard]] bool finishBundle( bool bValid, string_view sourceName );
-        /** @brief `saveToAsset` · `saveToXMLText` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
+        /** @brief `saveToAsset` · `saveToString` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
         [[nodiscard]] bool fillMapDocument( XMLDocument& outDoc ) const;
         /** @brief `loadDefinition` 의 맵 전체 값 단계입니다. 시간 문턱 · 가상 커서 · 기본 레이어를 읽고, 더하지 않을 때만 적용합니다. 깨졌거나 거절되면 false 입니다. */
         [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context, bool bAppend );

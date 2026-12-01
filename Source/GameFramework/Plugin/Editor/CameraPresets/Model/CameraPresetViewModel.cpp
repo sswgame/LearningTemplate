@@ -35,29 +35,29 @@ namespace sw::editor
 {
     CameraPresetViewModel::CameraPresetViewModel()
         : _pCatalog{ make_shared<CameraPresetCatalog>() }
-        , _selectedIndex{ -1 }
+        , _selectedIndex{}
         , _targetYawDegrees{ kDefaultTargetYawDegrees }
         , _bViewportDirty{ SW_FALSE }
-        , _status{}
     {
     }
 
-    ToolAssetLoadResult CameraPresetViewModel::loadAsset( string_view assetPath )
+    ToolAssetLoadResult CameraPresetViewModel::readDocument( string_view path, SharedAssetRef<CameraPresetCatalog>& outStaged, string& outStatus ) const
     {
-        _selectedIndex = -1;
-        // 미리 보기는 고치지 않으므로 공유 캐시의 한 벌을 읽는다 — 파일을 고치면 다시 읽은 판이 이 참조에도 닿는다.
-        SharedAssetRef<CameraPresetCatalog> pLoaded = SharedAssetCache<CameraPresetCatalog>::acquire( assetPath );
-        if ( pLoaded == nullptr )
+        outStaged = SharedAssetCache<CameraPresetCatalog>::acquire( path );
+        if ( outStaged == nullptr )
         {
-            _status = "The preset file could not be read - see the log";
+            outStatus = "The preset file could not be read - see the log";
             return ToolAssetLoadResult::Malformed;
         }
-        _pCatalog = std::move( pLoaded );
-        if ( _pCatalog->isEmpty() == false )
-            _selectedIndex = 0;
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void CameraPresetViewModel::applyDocument( string_view /*path*/, SharedAssetRef<CameraPresetCatalog>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _pCatalog = std::move( staged );
+        _selectedIndex.select( _pCatalog->isEmpty() ? ListSelection::kNone : 0 );
         _bViewportDirty = SW_TRUE;
         _status         = "Loaded";
-        return ToolAssetLoadResult::Loaded;
     }
 
     void CameraPresetViewModel::populateScene( Scene& scene )
@@ -76,16 +76,16 @@ namespace sw::editor
 
     const CameraPresetDef* CameraPresetViewModel::findSelectedPreset() const
     {
-        if ( _selectedIndex < 0 || static_cast<size_t>( _selectedIndex ) >= _pCatalog->getCount() )
+        if ( _selectedIndex.isIn( _pCatalog->getCount() ) == false )
             return nullptr;
-        return &_pCatalog->getAt( static_cast<size_t>( _selectedIndex ) );
+        return &_pCatalog->getAt( static_cast<size_t>( _selectedIndex.get() ) );
     }
 
     void CameraPresetViewModel::selectPreset( size_t presetIndex )
     {
         if ( presetIndex >= _pCatalog->getCount() )
             return;
-        _selectedIndex  = static_cast<int32>( presetIndex );
+        _selectedIndex.select( static_cast<int32>( presetIndex ) );
         _bViewportDirty = SW_TRUE;
     }
 

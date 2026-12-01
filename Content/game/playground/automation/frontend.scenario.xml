@@ -9,7 +9,7 @@
 -->
 <Scenario name="game.playground.frontend" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/playground/maps/mainmenu.scene.xml"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/mainmenu.ui.xml" timeoutFrames="60"/> <!-- 타이틀 컴포넌트가 메뉴를 열었다 -->
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="60"/> <!-- 타이틀 컴포넌트가 메뉴를 열었다 -->
 	<Expect watch="Time.Paused" equals="0"/>
 
 	<!-- 패드: 첫 입력은 기본 포커스, 다음부터 아래로 한 칸씩 -->
@@ -25,24 +25,25 @@
 
 	<!-- 끝내기 → 확인 대화 상자(포커스는 확인) → 오른쪽 취소 → A: 메뉴로 돌아오고 포커스는 QuitGame 으로 돌아온다 -->
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Accept" timeoutFrames="10"/>
 	<Tap slot="Gamepad.DPadRight" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Cancel" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/mainmenu.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="30"/>
 	<WaitUntil watch="UI.FocusedWidget" is="QuitGame" timeoutFrames="10"/>
 	<ExpectLog id="App.QuitRequested" count="0"/>
 
 	<!-- 확인 대화 상자의 뒤로 가기(B)도 취소다 -->
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.B" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/mainmenu.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="30"/>
 	<!-- 첫 화면의 뒤로 가기는 아무것도 하지 않는다(일어나지 않음 — 시간이 내용) -->
 	<Tap slot="Gamepad.B" hold="1"/>
 	<AdvanceSimulation frames="10"/>
-	<ExpectUI screen="guid:bf80ccef202c6b984f26e57be78425bd" focus="QuitGame"/>
+	<Expect watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd"/>
+	<Expect watch="UI.FocusedWidget" is="QuitGame"/>
 	<ExpectLog id="App.QuitRequested" count="0"/>
 
 	<!-- 키보드로 바꾸면 버튼 글리프가 키보드 것이 된다 -->
@@ -60,11 +61,11 @@
 	<Tap slot="Key.Down" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="QuitGame" timeoutFrames="10"/>
 	<Tap slot="Key.Enter" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<AdvanceSimulation frames="12"/> <!-- 여는 애니메이션(0.12 초) 뒤의 배치 -->
 	<Expect watch="UI.TextOverflowCount" equals="0"/>
 	<Tap slot="Key.Escape" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/mainmenu.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="30"/>
 	<DevCommand line="settings.apply language.text=ko_kr"/> <!-- 체인의 다음 단계가 의사 문화권을 물려받지 않게 팩의 기본 언어(gamesettings defaultLanguage)로 — 빈 값은 언어를 바꾸지 않는다 -->
 	<Variable name="gv_uiTextScale" value="1"/>
 	<Variable name="gv_uiSafeZone" value="0"/>
@@ -76,7 +77,7 @@
 	<WaitUntil watch="UI.FocusedWidget" is="StartGame" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="Scene.Transitioning" equals="0" timeoutWallSeconds="60"/>
-	<ExpectActiveScene path="guid:57d6125ff94a46bfb947271e54e65b52"/>
+	<Expect watch="Scene.ActivePath" isAsset="guid:57d6125ff94a46bfb947271e54e65b52"/>
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="60"/>
 	<ExpectLog id="App.QuitRequested" count="0"/>
 	<ExpectImage file="mainmenu.ppm" golden="mainmenu" region="0.25,0.2,0.75,0.8"/>

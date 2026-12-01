@@ -10,6 +10,11 @@ namespace sw
 {
     bool ScenarioPlayback::play( const AssetID& scenarioPath, const ScenarioPlayOptions& options )
     {
+        if ( options._loopMode == LoopMode::PingPong )
+        {
+            SW_LOG_ERROR_ID( "ScenarioPlayback.PingPongUnsupported", "[Scenario] cannot play '%#' - _loopMode PingPong is not supported (a scenario cannot run backwards)", scenarioPath.c_str() );
+            return false;
+        }
         IScenarioPlayer* const pPlayer = engine::findSubsystem<IScenarioPlayer>();
         if ( pPlayer == nullptr )
         {

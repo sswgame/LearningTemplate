@@ -136,7 +136,7 @@ namespace sw
         return true;
     }
 
-    int32 SRPGCommanderAI::runPhase( SRPGBattlefield& field, SRPGTeam team ) const
+    int32 SRPGCommanderAI::runPhase( SRPGBattlefield& field, int32 team ) const
     {
         int32       movedCount = 0;
         const int32 limit      = field.countAlive( team );

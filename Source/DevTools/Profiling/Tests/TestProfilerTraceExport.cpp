@@ -111,8 +111,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, OutputBytesMatchTheConcatenatedFormat )
     meta._hostName             = "PC\t1";
     meta._bTruncated           = true;
     meta._listMarker.push_back( { "Slow \"tick\"", 2000 } );
-    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, false } );
-    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, true } );
+    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, sw::NetFlowDirection::Send } );
+    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, sw::NetFlowDirection::Receive } );
     const sw::string json = sw::ProfilerTraceExport::makeTraceJSON( makeThreads(), { 1000 }, { "GT.Frame", "GT.Scene.tick" }, meta );
 
     const sw::string expected =
@@ -415,8 +415,8 @@ SW_TEST_CASE( ProfilerTraceExportTest, MarkersAndHostNameAreWritten )
 SW_TEST_CASE( ProfilerTraceExportTest, NetFlowsAreWrittenAsBoundFlowEvents )
 {
     sw::ProfilerTraceMeta meta = makeMeta();
-    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, false } );
-    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, true } );
+    meta._listFlow.push_back( { 3000, 0x1ABCull, 0x81, sw::NetFlowDirection::Send } );
+    meta._listFlow.push_back( { 4000, 0x1ABCull, 0x81, sw::NetFlowDirection::Receive } );
     const sw::string json = sw::ProfilerTraceExport::makeTraceJSON( makeThreads(), {}, { "a", "b" }, meta );
 
     sw::JSONDocument document;

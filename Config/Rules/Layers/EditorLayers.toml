@@ -33,10 +33,8 @@ Viewport = 5
 # 구체 패널 · 에셋 종류별 동작(열기 · 썸네일 · 뷰포트에 놓기).
 Panels = 6
 AssetTypeActions = 6
-# 자체 테스트 · 시나리오 단계 — 모든 것을 내려다본다.
-SelfTest = 7
-# 셸(ImGuiEditor) — 모듈 진입점.
-"<root>" = 8
+# 셸(ImGuiEditor) — 모듈 진입점. 자체 테스트 · 감시 값은 따로 짓는 개발 모듈 EditorDev(`Developer/`, 자기 매니페스트가 있어 층이 아니다)다.
+"<root>" = 7
 
 # 어느 층에서 include 해도 되는 잎 헤더(위 층을 include 하지 않는다) → 이유. 위 층 가드도, Model → View 가드도 놓지 않는다([modelViewAllowed] 에 또 적지 않는다).
 [prelude]
@@ -46,8 +44,6 @@ SelfTest = 7
 "Editor/Common/Workspace/Layout/EditorStateSubsystem.h" = "에디터 범위 상태 저장소(getEditorState<T>) — Core · EditorSubsystem · EditorSubsystems 만 include 하는 잎 헤더라 토대 층(ImGui 백엔드)의 정적 칸 소유자가 쓴다"
 "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h" = "프로퍼티 표시 이름 규칙(makeDisplayName · chooseLabel) — Core 만 include 하는 잎 헤더라 프리팹 오버라이드 목록(커맨드 층)도 쓴다"
 "Editor/Viewport/Model/EditorOrbitMath.h" = "궤도 카메라 수식(dolly · panWorldPerPixel) — Core 만 include 하는 순수 수학 잎 헤더라 미리보기 뷰포트(4층)와 씬 뷰가 함께 쓴다"
-"Editor/SelfTest/EditorWatchState.h" = "감시 값 대상 전역 변수와 읽기 보조 함수의 선언 — Core 만 include 하는 잎 헤더라 기능 폴더의 *Probes.cpp 가 층을 가리지 않고 쓴다"
-"Editor/SelfTest/EditorSelfTestInput.h" = "입력 흉내 표식(EditorSelfTestMarks::note) — 위젯이 그린 자리를 남기는 잎 헤더(Core 만 include)"
 
 # MVVM View 가 include 하지 못하는 모델 · 씬 헤더(Source 기준 경로의 정규식). docs/agents/EditorUI.md 'MVVM' 절.
 # View 는 뷰 층(모델 층 · `<root>` 밖)에서 `Model` 폴더 밖에 있는 모든 파일이고, 아래 `[panelViewExempt]` 만 빠진다(새 View 파일은 표에 오르지 않아도 가드를 받는다).
@@ -81,7 +77,6 @@ defaultGuard = [
 [panelViewExempt]
 Common = "에디터 토대(확장 등록 표 · 서브시스템 기반)라 작업 공간 · 엔진 서브시스템을 쥔다"
 "Common/Backend" = "ImGui 플랫폼 · 렌더 백엔드와 UI 캡처라 엔진 창 · RHI 장치를 쥔다"
-SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내려다본다"
 "Common/GUI/EditorAutomationStageReset.cpp" = "자동화 단계 사이에 작업 공간을 되돌리는 등록 줄"
 "Common/GUI/EditorChrome.cpp" = "패널 틀 그리기. 알림 · 작업 공간 상태를 아직 직접 읽는다"
 "Common/GUI/EditorThumbnailCache.cpp" = "썸네일 캐시라 에셋 · 텍스처 서비스를 쥔다"
@@ -93,7 +88,6 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "Common/GUI/Panel/EditorPanelRegistrySubsystem.cpp" = "패널 등록 표 서브시스템(언리얼 FGlobalTabmanager)이고 명령 등록 줄이 있다"
 "Common/GUI/Panel/EditorPanelSubsystem.cpp" = "패널 수명 서브시스템이라 작업 공간을 쥔다"
 "Common/GUI/Panel/EditorPanelTitles.cpp" = "패널 제목 표. 아직 ViewModel 로 나누지 않았다"
-"Common/GUI/Panel/EditorPanelWatches.cpp" = "패널 감시 값 등록 줄"
 "Common/GUI/Panel/EditorViewSurface.cpp" = "뷰 렌더 타깃 표면이라 RHI 장치를 쥔다"
 "Common/GUI/Panel/Tests" = "패널 틀 단위 테스트라 문서 상태를 만든다"
 "Common/GUI/Popup/EditorPopupSubsystem.cpp" = "팝업 수명 서브시스템이라 작업 공간을 쥔다"
@@ -101,6 +95,7 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "Common/Input/EditorFileDrop.cpp" = "OS 파일 끌어 놓기를 가져오기 대기열에 넣는다"
 "Common/Input/EditorInputActionSubsystem.cpp" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager)라 입력 서브시스템을 쥔다"
 "Common/Input/EditorInputGUI.cpp" = "입력 어댑터(SW_EDITOR_INPUT_ADAPTER)라 입력 서브시스템을 쥔다"
+"Common/Input/EditorSelfTestInput.cpp" = "자동화 입력을 ImGuiIO 에 넣는 어댑터(EditorInputGUI 와 같은 자리)라 표식 · 대기 입력을 에디터 범위 상태 저장소에 둔다"
 "Common/Input/EditorSearchItem.cpp" = "검색 항목 값. 아직 ViewModel 로 나누지 않았다"
 "Common/Input/Tests" = "입력 단위 테스트"
 "Common/Widgets/EditorComponentMenu.cpp" = "컴포넌트 추가 메뉴라 리플렉션 형식 표와 씬을 쥔다"
@@ -112,7 +107,6 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "Common/Widgets/EditorNodeGraphID.cpp" = "노드 그래프 id 값. 아직 Model 폴더로 옮기지 않았다"
 "Common/Widgets/EditorVirtualList.cpp" = "가상 목록 위젯. 아직 ViewModel 로 나누지 않았다"
 "Common/Widgets/EditorWidgets.cpp" = "기즈모 조작 단추(drawGizmoOperationControls)가 작업 공간 값을 직접 읽고 쓴다. 값을 인자로 받게 나누는 갈래 w-gizmotoolbar"
-"Common/Widgets/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
 "Common/Widgets/Tests" = "위젯 단위 테스트"
 "Viewport/Tests" = "뷰포트 단위 테스트"
 
@@ -126,7 +120,7 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "GameFramework/Kits/Feature/Online/Admin/Editor/AdminLoginSubsystem.cpp" = "관리자 로그인 서브시스템이라 연결 상태를 쥔다"
 "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolConnection.cpp" = "서버 연결이라 네트워크 서비스를 쥔다"
-"GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp" = "자체 테스트 단계"
+"GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp" = "확장 이미지 안의 결속기 · 모델을 확인하는 자체 테스트라 확장 DLL 에 남는다(EditorDev 로 옮기면 EditorDev 가 확장에 의존한다). 패널을 열고 씬 · 작업 공간을 쥔다"
 "GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.cpp" = "관리 도구 서브시스템이라 연결 · 명령 제공자를 쥔다"
 "GameFramework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.cpp" = "명령 제공자 확장 인터페이스"
 "GameFramework/Kits/Feature/Online/Admin/Editor/Tests" = "단위 테스트"
@@ -134,12 +128,12 @@ SelfTest = "자체 테스트 · 시나리오 단계라 모든 층과 씬을 내�
 "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
 "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp" = "맥락 메뉴 명령 등록 줄"
 "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPreviewSubsystem.cpp" = "배치 미리보기 서브시스템이라 씬을 쥔다"
-"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutSelfTests.cpp" = "자체 테스트 단계"
+"GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutSelfTests.cpp" = "확장 이미지 안의 결속기 · 모델을 확인하는 자체 테스트라 확장 DLL 에 남는다(EditorDev 로 옮기면 EditorDev 가 확장에 의존한다). 패널을 열고 씬 · 작업 공간을 쥔다"
 "GameFramework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp" = "뷰포트 시각화라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
 "GameFramework/Plugin/Editor/CharacterEditor/CharacterEditorCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Plugin/Editor/GameplayTools/AI/BehaviorTreeSelfTests.cpp" = "자체 테스트 단계"
+"GameFramework/Plugin/Editor/GameplayTools/AI/BehaviorTreeSelfTests.cpp" = "확장 이미지 안의 결속기 · 모델을 확인하는 자체 테스트라 확장 DLL 에 남는다(EditorDev 로 옮기면 EditorDev 가 확장에 의존한다). 패널을 열고 씬 · 작업 공간을 쥔다"
 "GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
-"GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp" = "자체 테스트 단계"
+"GameFramework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphSelfTests.cpp" = "확장 이미지 안의 결속기 · 모델을 확인하는 자체 테스트라 확장 DLL 에 남는다(EditorDev 로 옮기면 EditorDev 가 확장에 의존한다). 패널을 열고 씬 · 작업 공간을 쥔다"
 "GameFramework/Plugin/Editor/GameplayTools/World" = "스플라인 시각화와 그 테스트라 씬을 읽는다. 아직 ViewModel 로 나누지 않았다"
 "GameFramework/Plugin/Editor/GameplayTools/Zone" = "구역 인스펙터와 그 테스트라 컴포넌트를 쥔다. 아직 ViewModel 로 나누지 않았다"
 "GameFramework/Plugin/Editor/MeshModifiers/MeshModifiersCommands.cpp" = "명령 등록 줄(SW_EDITOR_COMMAND)"
@@ -207,12 +201,14 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Editor/Common/Workspace/Layout/EditorPanelID.h" = "패널 id 형식과 상수 — 값"
 "Editor/Common/Workspace/EditorDragPayload.h" = "끌어 놓기 페이로드 값(`{종류, id}`)과 id → 이름 표. Core 와 내보내기만 include 하고 ImGui 가 없어 Model 명령도 대상 id 를 푼다. 끌기 어댑터(EditorInputGUI)가 값으로 든다"
 "Editor/Common/Workspace/GizmoOperation.h" ="기즈모 조작 열거(이동 · 회전 · 크기) — Core 와 리플렉션 매크로만 include 하는 값. 툴바 · 기즈모 View 가 워크스페이스 값을 읽는다"
-"Editor/Common/Workspace/Selection/SelectionMode.h" = "선택 모드 열거와 수정 키 → 모드 변환 — Core 와 수정 키 상수(Engine/Input/RawInputEvent.h)만 include 하는 값. 씬 뷰 피커 · 시간축 · 계층 · Output Log View 가 누를 때의 모드를 고른다"
+"Engine/Input/SelectionMode.h" = "선택 모드 열거와 수정 키 → 모드 변환 — Core 와 수정 키 상수(Engine/Input/RawInputEvent.h)만 include 하는 값. 씬 뷰 피커 · 시간축 · 계층 · Output Log View 가 누를 때의 모드를 고른다"
+"Editor/Common/Workspace/Selection/ListSelection.h" = "목록 번호 선택 값(단일 · 다중 · 기준 항목) — Core vector 와 SelectionMode.h 만 include 하는 값. 편집 모델이 private 칸으로 들고, Output Log View 가 행 선택으로 든다"
 "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h" = "패널 열기 요청 값(id · 문서 종류 · 띄우기) — 메뉴 막대 View 가 꺼내 연다"
 "Editor/Common/Workspace/Layout/EditorPanelVisibility.h" = "패널 보임 표(리플렉션 설정 값) — 도킹 레이아웃(EditorDockLayout)이 값으로 든다"
 "Editor/Common/Workspace/Play/EditorSessionPolicy.h" = "미저장 · 플레이 중 편집 판정 값(EditorPanel 이 쓴다)"
 "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h" = "에셋 종류 서술(EditorPanel 이 쓴다)"
-"Editor/Common/Workspace/Asset/EditorAssetType.h" = "에셋 종류를 가리키는 값과 에디터 전용 종류 id(EditorPanel · 패널 열기 요청이 값으로 든다 — 등록 표 EditorAssetType.h 에서 나눈 잎)"
+"Editor/Common/Workspace/Asset/EditorDocumentModel.h" = "문서를 여는 뷰모델의 기반 템플릿(읽기 · 넘겨받기 두 단계) — Core 와 EditorAssetTypeRegistry.h 만 include 한다. 패널 View 가 ViewModel 헤더를 거쳐 보고 `loadDocument` 를 부른다"
+"Editor/Common/Workspace/Asset/EditorAssetType.h" ="에셋 종류를 가리키는 값과 에디터 전용 종류 id(EditorPanel · 패널 열기 요청이 값으로 든다 — 등록 표 EditorAssetType.h 에서 나눈 잎)"
 "Editor/Common/Commands/EditorCommandInfo.h" = "명령의 표시 · 배치 데이터(라벨 · 아이콘 · 메뉴) — 값이고, 허용한 EditorCommandSubsystem.h 가 include 한다"
 "Engine/Object/GameObject/Subsystem/ScenePreviewPolicy.h" = "미리보기 씬 틱 정책 값(집합체) — 미리보기 패널이 getPreviewPolicy 로 돌려준다"
 "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h" = "모듈 창 상세 한 모듈의 값(집합체) — makeDetail 이 채우고 View 가 그린다"

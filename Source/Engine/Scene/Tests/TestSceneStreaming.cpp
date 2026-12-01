@@ -107,7 +107,7 @@ namespace
 
         static void setSource( SceneStreamingSubsystem& streaming, const float3& position )
         {
-            const StreamingSource source{ position, streaming.getLoadingRadius(), StreamingSourcePriority::Normal };
+            const StreamingSource source{ position, streaming.getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
         }
 
@@ -178,20 +178,15 @@ namespace
         bool            isFile( const DiskPath& path ) const override { return _inner.isFile( path ); }
         bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
-        bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override { return _inner.readFile( path, outBytes ); }
+        bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override { return _inner.readFile( path, range, outBytes ); }
         bool            readTextFile( const DiskPath& path, string& outText ) const override { return _inner.readTextFile( path, outText ); }
-        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
-        {
-            return _inner.readFileAsync( io, path, priority, onComplete );
-        }
-        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                        const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             const string_view text     = path.str();
-            const bool        bLatched = text.size() >= _fileName.size() && text.substr( text.size() - _fileName.size() ) == _fileName;
+            const bool        bLatched = range.isWhole() == false && text.size() >= _fileName.size() && text.substr( text.size() - _fileName.size() ) == _fileName;
             if ( bLatched == false )
-                return _inner.readRangeAsync( io, path, offset, size, priority, onComplete );
-            return _inner.readRangeAsync( io, path, offset, size, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete]( AsyncReadResult& result )
+                return _inner.readAsync( io, path, range, priority, onComplete );
+            return _inner.readAsync( io, path, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [this, onComplete]( AsyncReadResult& result )
             {
                 while ( _latch.load() == 0 )
                     Futex::wait( _latch, 0 );
@@ -356,12 +351,12 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     const auto                      saveAndLoad = [&domain]( const SceneDocument& doc, const utf8* pFileName )
     {
         const optional<AbsolutePath> binPath = AbsolutePath::tryMake( domain.makeDiskPath( pFileName ).str() );
-        const bool                   bSaved  = binPath.has_value() && doc.saveBinary( *binPath );
+        const bool                   bSaved  = binPath.has_value() && doc.save( *binPath, SerializeFormat::Binary );
         SW_EXPECT_TRUE( bSaved );
         if ( bSaved == false )
             return false;
         SceneDocument loaded{};
-        return loaded.loadBinary( test::ScopedScratchDomain::makeID( pFileName ) );
+        return loaded.load( test::ScopedScratchDomain::makeID( pFileName ), SerializeFormat::Binary );
     };
 
     SceneDocument infiniteBounds                        = Util::makeDocument( Util::kWholeBudgetMicroseconds );
@@ -408,10 +403,10 @@ SW_TEST_CASE( SceneStreamingTest, UnloadWhileReadingCancelsWithoutLeak )
     const test::ScopedScratchDomain domain;
     const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
-    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).saveBinary( *binPath ) );
+    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).save( *binPath, SerializeFormat::Binary ) );
 
     SceneDocument cooked{};
-    SW_REQUIRE_TRUE( cooked.loadBinary( test::ScopedScratchDomain::makeID( kFileName ) ) );
+    SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( kFileName ), SerializeFormat::Binary ) );
     SW_REQUIRE_EQUAL( size_t{ Util::kCellCount }, cooked._listStreamingCell.size() );
     SW_EXPECT_TRUE( cooked._listStreamingCell[0].hasFileContent() );
     SW_EXPECT_TRUE( cooked._listStreamingCell[0]._listSceneObjectNode.empty() ); // 색인만 상주한다
@@ -491,8 +486,8 @@ SW_TEST_CASE( SceneStreamingTest, MovedObjectFollowsTheCellOfItsPosition )
 
     // 두 셀을 함께 올린다 — 옮긴 둘은 새 자리에 하나씩만 선다.
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal},
-        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f );
@@ -563,10 +558,10 @@ SW_TEST_CASE( SceneStreamingTest, NewFileIDSkipsUnreadCellEntities )
     const test::ScopedScratchDomain domain;
     const optional<AbsolutePath>    binPath = AbsolutePath::tryMake( domain.makeDiskPath( kFileName ).str() );
     SW_REQUIRE_TRUE( binPath.has_value() );
-    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).saveBinary( *binPath ) );
+    SW_REQUIRE_TRUE( Util::makeDocument( Util::kWholeBudgetMicroseconds ).save( *binPath, SerializeFormat::Binary ) );
 
     SceneDocument cooked{};
-    SW_REQUIRE_TRUE( cooked.loadBinary( test::ScopedScratchDomain::makeID( kFileName ) ) );
+    SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( kFileName ), SerializeFormat::Binary ) );
     SW_EXPECT_EQUAL( uint64{ Util::kCellCount * Util::kEntitiesPerCell }, cooked._maxCellFileID ); // 셀 셋 × 엔티티 둘 — 파일 id 1..6
 
     Scene scene{ "MaxID" };
@@ -651,8 +646,8 @@ SW_TEST_CASE( SceneStreamingTest, SaveStateRestoresCellsOverAClearedManager )
     streaming.applySaveState( std::move( state ) );
 
     const StreamingSource arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal},
-        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 15.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
     };
     SW_REQUIRE_TRUE( streaming.setExternalSources( span<const StreamingSource>( arrSource, 2 ) ) );
     streaming.update( 0.0f );
@@ -676,8 +671,8 @@ SW_TEST_CASE( SceneStreamingTest, ObjectArrivingAtABuildingCellIsBuiltWithIt )
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( 1u, Util::kCellCount, kEntitiesPerCell ) ) ); // 엔티티 하나가 1 us 보다 오래 걸린다
     SceneStreamingSubsystem& streaming   = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
     const StreamingSource    arrSource[] = {
-        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal},
-        StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), StreamingSourcePriority::Normal}
+        StreamingSource{ float3{ 5.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal},
+        StreamingSource{float3{ 25.0f, 0.0f, 5.0f }, streaming.getLoadingRadius(), Priority::Normal}
     };
     const StreamingCellCoord startCell{ 0, 0 };
     const StreamingCellCoord buildingCell{ 2, 0 };

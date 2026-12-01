@@ -176,7 +176,7 @@ namespace sw
         const MechPilot* const pPilot = _world.findPilot( pilot );
         if ( pPilot == nullptr || ( pPilot->_state != MechPilotState::Active && pPilot->_state != MechPilotState::Down ) )
             return 0.0f;
-        return pPilot->_healthMachine.getHealth() / pPilot->_healthMachine.getSettings()._maxHealth;
+        return pPilot->_healthMachine.getHealthRatio();
     }
 
     int32 MechArenaGameModeComponent::getPlayerAmmo() const

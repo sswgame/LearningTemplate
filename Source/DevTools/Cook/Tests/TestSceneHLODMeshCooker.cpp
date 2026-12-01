@@ -64,7 +64,7 @@ namespace
             settings._loadingRadius                = 10;
             settings._extraAttributes              = "_hlodMergeMaxInstanceCount=\"2\"";
             const string scene                     = test::makeMinimalSceneXML( "HLODMesh", entities.view(), settings );
-            return FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene ).has_value() && outDoc.loadXMLFromDiskFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
+            return FileUtil::writeFile( domain.makeDiskPath( "hlodmesh.scene.xml" ), scene ).has_value() && outDoc.loadFromDiskFile( domain.makeDiskPath( "hlodmesh.scene.xml" ) ) &&
                    SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), outDoc, "hlodmesh.scene.xml" );
         }
     };

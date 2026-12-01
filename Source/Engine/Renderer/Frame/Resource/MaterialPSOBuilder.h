@@ -27,7 +27,7 @@ namespace sw
     class IRHIDevice;
     enum class ExecutionPlacement : uint8;
     enum class RenderViewMode : uint8;
-    enum class TaskPriority : uint8;
+    enum class Priority : uint8;
 
     /**
      * @struct MaterialPSOKey
@@ -95,7 +95,7 @@ namespace sw
          * @param priority 이번 프레임 배치가 필요한 키는 `High`, 미리 만들기(`warmPinnedMaterialPSOs`)는 `Low` 입니다. `Low` 가 아니면 급한 줄에 넣고, 급한 줄이 먼저 나갑니다.
          * @param placement `Worker` 면 빌더 스레드가 만듭니다(처음 넣을 때 시작합니다). `CallingThread` 면 `buildOnCaller` 가 만듭니다.
          */
-        void submit( IRHIDevice* pDevice, Job&& job, TaskPriority priority, ExecutionPlacement placement );
+        void submit( IRHIDevice* pDevice, Job&& job, Priority priority, ExecutionPlacement placement );
         /**
          * @brief 지금까지 넣은 작업을 모두 무효로 합니다 — 줄은 비우고, 만드는 중이거나 끝난 것은 결과에 버림 표시(`Result::_bDiscarded`)가 붙습니다.
          * @details 셰이더 핫 리로드가 부른다: 만드는 중인 작업이 옛 바이트코드를 이미 집었을 수 있어 그 PSO 를 받으면 안 된다.

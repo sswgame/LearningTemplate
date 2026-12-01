@@ -1557,24 +1557,24 @@ namespace sw
         return GuildDeleteAccountInternal::eraseMembership( connection, guildID, accountID, selfGuildRecord, nowMs );
     }
 
-    ServiceTTLRule GuildLogic::makeInviteTTLRule( int64 expireAfterMs )
+    ServiceTTLRule GuildLogic::makeInviteTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = GuildLogicInternal::getInviteTable();
         rule._ttlIndexTable   = GuildLogicInternal::getInviteExpiryTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &GuildLogicInternal::readInviteExpiryMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&GuildLogicInternal::readInviteExpiryMs>();
         rule._backfillVersion = 0;
         return rule;
     }
 
-    ServiceTTLRule GuildLogic::makeApplicationTTLRule( int64 expireAfterMs )
+    ServiceTTLRule GuildLogic::makeApplicationTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = GuildLogicInternal::getApplicationTable();
         rule._ttlIndexTable   = GuildLogicInternal::getApplicationExpiryTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &GuildLogicInternal::readApplicationExpiryMs;
         rule._pfnStageErase   = &GuildLogicInternal::stageApplicationErase;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&GuildLogicInternal::readApplicationExpiryMs>();

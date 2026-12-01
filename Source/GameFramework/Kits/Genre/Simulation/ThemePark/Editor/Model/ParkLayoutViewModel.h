@@ -10,6 +10,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
 namespace sw
@@ -144,7 +145,7 @@ namespace sw::editor
         void collectRows( const EditorListFilter& filter, ParkRideSortColumn column, SortOrder order, vector<uint32>& outListRide ) const;
         /** @brief 놀이기구 @p rideIndex 를 고릅니다. 범위 밖이면 고름을 비웁니다. */
         void   selectRide( uint32 rideIndex );
-        uint32 getSelectedRide() const { return _selectedRide; }
+        uint32 getSelectedRide() const { return _selectedRide.isSet() ? static_cast<uint32>( _selectedRide.get() ) : kNoRide; }
 
         // --- 씬 뷰 ---------------------------------------------------------------
         /** @brief 바닥 평면에서 @p position 에 가장 가까운 놀이기구 번호입니다. 없으면 `kNoRide` 입니다. 거리는 @p outDistance 에 담습니다. */
@@ -163,7 +164,7 @@ namespace sw::editor
         vector<ParkRidePreview> _listRide;
         float3                  _gatePosition;
         uint64                  _contentHash;  ///< 지난번 글(배치 + 코스터)의 해시
-        uint32                  _selectedRide; ///< 고른 놀이기구 번호
+        ListSelection           _selectedRide; ///< 고른 놀이기구 번호
         int32                   _startingCash;
         int32                   _entryFee;
         ParkLayoutState         _state;

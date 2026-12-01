@@ -11,6 +11,7 @@
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Inherit/DataInheritance.h"
@@ -30,6 +31,32 @@ namespace sw
             static constexpr const utf8* kArrPoseNodeChild[]   = { "inputs", "sections" };
             static constexpr const utf8* kArrLinkChild[]       = { "condition", "trigger" };
             static constexpr const utf8* kArrBoneMaskChild[]   = { "roots", "bones" };
+
+            /** @brief `PingPong` 은 애니메이션 커서가 못 하므로 읽는 자리에서 거절합니다. */
+            [[nodiscard]] static bool acceptLoopMode( LoopMode loopMode, const utf8* pOwner, ValidationContext& context )
+            {
+                if ( loopMode != LoopMode::PingPong )
+                    return true;
+                context.addError( "AnimationGraphAsset.LoopModePingPong", "'%#' loopMode PingPong is not supported by animation graphs (use Once or Loop)", pOwner );
+                return false;
+            }
+
+            /** @brief 노드의 선택 속성 `loopMode` 를 읽습니다. 적지 않았으면 비운 채 true, 모르는 이름이나 `PingPong` 이면 오류를 남기고 false 입니다. */
+            [[nodiscard]] static bool readNodeLoopMode( const XMLNode& nodeXML, const string& nodeName, optional<LoopMode>& outLoopMode, ValidationContext& context )
+            {
+                optional<string> text;
+                if ( nodeXML.readAttribute( "loopMode", Requirement::Optional, text, context ) == false )
+                    return false;
+                if ( text.has_value() == false )
+                    return true;
+                outLoopMode = tryParseEnum<LoopMode>( *text );
+                if ( outLoopMode.has_value() == false )
+                {
+                    context.addError( "AnimationGraphAsset.LoopModeUnknown", "node '%#' has unknown loopMode '%#'", nodeName.c_str(), text->c_str() );
+                    return false;
+                }
+                return acceptLoopMode( *outLoopMode, nodeName.c_str(), context );
+            }
 
             /**
              * @brief 원소 하나를 스키마 @p TParams 로 읽고, 자식 원소가 @p arrChild 안의 이름뿐인지 봅니다. 칸 하나라도 틀리면 false 입니다.
@@ -292,7 +319,7 @@ namespace sw
             return false;
         }
         bool bValid = XMLReadUtil::hasOnlyKnownNames( root, {}, { "nodes", "links", "bone_masks", "layers", "comments" }, context );
-        bValid      = loadNodesFromXML( root, context ) && bValid;
+        bValid      = loadNodes( root, context ) && bValid;
         bValid      = parseLinks( root, context ) && bValid;
         bValid      = parseComments( root, context ) && bValid;
         if ( parseLayers( root, context ) == false )
@@ -327,18 +354,17 @@ namespace sw
         return bValid;
     }
 
-    bool AnimationGraphAsset::loadNodesFromXML( const XMLNode& root, ValidationContext& context )
+    bool AnimationGraphAsset::loadNodes( const XMLNode& root, ValidationContext& context )
     {
         using Internal = AnimationGraphAssetInternal;
         bool bValid    = true;
         for ( XMLNode nodeXML = root.findChild( "nodes" ).findChild(); nodeXML.isValid(); nodeXML = nodeXML.findNextSibling() )
         {
-            // `loop` 는 적지 않음 · 참 · 거짓 셋이라 스키마 칸이 아니다 — 적었을 때만 클립 설정을 덮는다.
+            // `loopMode` 는 적지 않음 · Once · Loop 셋이라 스키마 칸이 아니다 — 적었을 때만 클립 설정을 덮는다.
             AnimationGraphNodeParams params;
-            optional<bool>           loop;
+            optional<LoopMode>       loopMode;
             if ( Internal::isTag( nodeXML, "node", "nodes", context ) == false ||
-                 ( Internal::readElement( nodeXML, params, context, Internal::kArrNodeChild, { "loop" } ) && ( nodeXML.getAttributeText( "loop" ).empty() || nodeXML.readOptionalAttribute( "loop", loop, context ) ) ) ==
-                     false )
+                 ( Internal::readElement( nodeXML, params, context, Internal::kArrNodeChild, { "loopMode" } ) && Internal::readNodeLoopMode( nodeXML, params._name, loopMode, context ) ) == false )
             {
                 bValid = false;
                 continue;
@@ -349,7 +375,7 @@ namespace sw
             node._position              = float2{ params._x, params._y };
             node._syncGroup             = params._syncGroup;
             node._maxLODGrade           = params._maxLod;
-            node._loop                  = loop;
+            node._loopMode              = loopMode;
             const XMLNode blendSpaceXML = Internal::findFilledChild( nodeXML, "blend_space" );
             if ( blendSpaceXML.isValid() && parseBlendSpace( blendSpaceXML, node, context ) == false )
                 bValid = false;
@@ -539,6 +565,11 @@ namespace sw
                 bValid = false;
                 continue;
             }
+            if ( Internal::acceptLoopMode( params._loopMode, params._name.c_str(), context ) == false )
+            {
+                bValid = false;
+                continue;
+            }
             AnimationGraphLayerDef layer{};
             layer._name            = params._name;
             layer._clipName        = params._clip;
@@ -549,7 +580,7 @@ namespace sw
             layer._halfLifeSeconds = params._halfLife;
             layer._maxLODGrade     = params._maxLod;
             layer._blend           = params._blend;
-            layer._bLoop           = params._bLoop ? SW_TRUE : SW_FALSE;
+            layer._loopMode        = params._loopMode;
             _listLayer.push_back( layer );
         }
         return bValid;
@@ -586,7 +617,7 @@ namespace sw
             params._halfLife    = layer._halfLifeSeconds;
             params._maxLod      = layer._maxLODGrade;
             params._blend       = layer._blend;
-            params._bLoop       = layer._bLoop == SW_TRUE;
+            params._loopMode    = layer._loopMode;
             XMLFields::writeProperties( layersXML.appendChild( "layer" ), params );
         }
     }
@@ -612,8 +643,8 @@ namespace sw
         params._maxLod        = node._maxLODGrade;
         const XMLNode nodeXML = nodesXML.appendChild( "node" );
         XMLFields::writeProperties( nodeXML, params );
-        if ( node._loop.has_value() )
-            nodeXML.appendAttribute( "loop", *node._loop );
+        if ( node._loopMode.has_value() )
+            nodeXML.appendAttribute( "loopMode", getEnumName( *node._loopMode ) );
         if ( node.hasBlendSpace() )
         {
             const AnimationGraphBlendSpaceDef& def = node._blendSpace;

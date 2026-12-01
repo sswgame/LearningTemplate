@@ -404,11 +404,11 @@ namespace
             _bAnswered = true;
         }
 
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)handle;
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
         }
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override
         {
@@ -466,10 +466,10 @@ namespace
             _requestClient.update();
         }
 
-        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             for ( int32 index = 0; index < 2; ++index )
             {
                 if ( _arrHandle[index] == handle )
@@ -757,7 +757,7 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
 SW_TEST_CASE( OnlineServiceHostTest, SilentAndExcessConnectionsAreClosed )
 {
     OnlineServiceHostConfig settings  = HostFixture::makeSettings();
-    settings._helloTimeoutMs          = 200;
+    settings._helloTimeout            = Duration::fromMilliseconds( 200 );
     settings._maxConnectionsPerRemote = 2;
     HostFixture rig( settings );
     {

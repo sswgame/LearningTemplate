@@ -13,11 +13,13 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
+#include "Engine/Asset/AssetManager.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Scene/Scene.h"
 
 namespace sw::editor
@@ -52,9 +54,19 @@ namespace sw::editor
     PrefabEditorViewModel::PrefabEditorViewModel()
         : _pIsolation{ make_unique<EditorPrefabIsolation>() }
         , _pendingNestedPath{}
-        , _spawnedDocumentPath{}
-        , _status{}
+        , _bRootSpawned{ SW_FALSE }
     {
+    }
+
+    ToolAssetLoadResult PrefabEditorViewModel::readDocument( string_view path, shared_ptr<const PrefabAsset>& outStaged, string& outStatus ) const
+    {
+        if ( path.empty() )
+            return ToolAssetLoadResult::Missing;
+        outStaged = editor::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().loadPrefab( path );
+        if ( outStaged != nullptr )
+            return ToolAssetLoadResult::Loaded;
+        outStatus = "The prefab could not be read - see the log"; // 열린 루트 · 고름은 그대로다
+        return ToolAssetLoadResult::Malformed;
     }
 
     PrefabEditorViewModel::~PrefabEditorViewModel() = default;
@@ -107,7 +119,7 @@ namespace sw::editor
 
     void PrefabEditorViewModel::resetForNewScene()
     {
-        _spawnedDocumentPath.clear(); // 새 씬에는 문서 루트가 아직 없다
+        _bRootSpawned = SW_FALSE; // 새 씬에는 문서 루트가 아직 없다
         _pIsolation->clear();
     }
 
@@ -122,9 +134,10 @@ namespace sw::editor
         _pIsolation->clear();
         if ( pOldRoot != nullptr )
             pManager->destroyGameObject( pOldRoot );
-        _spawnedDocumentPath = documentPath;
+        _bRootSpawned = SW_TRUE;
 
-        GameObject* pRoot = EditorAssetCommands::spawnPrefab( pManager, _spawnedDocumentPath.c_str(), { nullptr, nullptr, EditorSpawnUndo::Skip } );
+        const string path{ documentPath };
+        GameObject*  pRoot = EditorAssetCommands::spawnPrefab( pManager, path.c_str(), { nullptr, nullptr, EditorSpawnUndo::Skip } );
         if ( pRoot == nullptr )
         {
             _status = "Could not spawn the prefab";

@@ -4,6 +4,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Foundation/LoopMode.h"
 #include "Engine/VFX/VFXEmitterClock.h"
 
 using namespace sw;
@@ -18,7 +19,7 @@ namespace
             shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
             pDef->_name                    = "Torch";
             pDef->_duration                = 1.0f;
-            pDef->_bLooping                = true;
+            pDef->_loopMode                = LoopMode::Loop;
             pDef->_spawnRate               = 30.0f;
             pDef->_lifetimeMin             = 1.0f;
             pDef->_lifetimeMax             = 2.0f;
@@ -77,7 +78,7 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopRemainderCarriesIntoTheNextLoop )
     shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
     pDef->_name                    = "Sparks";
     pDef->_duration                = 0.025f;
-    pDef->_bLooping                = true;
+    pDef->_loopMode                = LoopMode::Loop;
     pDef->_spawnRate               = 400.0f;
     pDef->_lifetimeMin             = 0.5f;
     pDef->_lifetimeMax             = 0.5f;
@@ -108,7 +109,7 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopShorterThanTheStepCountsEveryLap )
     shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
     pDef->_name                    = "Sparks";
     pDef->_duration                = 0.25f;
-    pDef->_bLooping                = true;
+    pDef->_loopMode                = LoopMode::Loop;
     VFXBurstDef burst;
     burst._time  = 0.0f;
     burst._count = 3;

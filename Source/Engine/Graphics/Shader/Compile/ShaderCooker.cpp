@@ -51,8 +51,8 @@ namespace sw
 
             static string getStemLower( string_view filePath )
             {
-                const string fileName = PathText::getFileNamePart( filePath );
-                const string stem     = PathText::removeExtension( fileName );
+                const string fileName{ PathText::getFileNamePart( filePath ) };
+                const string stem{ PathText::removeExtension( fileName ) };
                 return StringUtil::toLower( stem.c_str() );
             }
 

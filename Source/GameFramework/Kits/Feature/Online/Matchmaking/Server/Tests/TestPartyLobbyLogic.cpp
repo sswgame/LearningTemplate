@@ -367,7 +367,7 @@ SW_TEST_CASE( PartyLobbyLogicTest, CreateLobbyValidatesAndLists )
     const PartyLobbyCompletion created = rig.take( 4 );
     SW_EXPECT_TRUE( created._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kAlice, created._lobby.getOwnerID() );
-    SW_EXPECT_EQUAL( kNowMs, created._lobby._createdMs );
+    SW_EXPECT_EQUAL( kNowMs, created._lobby._created.count() );
 
     const vector<LobbySnapshot> listLobby = rig.list();
     SW_REQUIRE_EQUAL( size_t( 1 ), listLobby.size() );

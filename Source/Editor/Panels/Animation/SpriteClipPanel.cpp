@@ -13,10 +13,10 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/Animation/Model/SpriteClipViewModel.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Animation/Sprite/SpriteClipAsset.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -50,8 +50,8 @@ namespace sw::editor
         /** @brief 스프라이트 클립 편집 UI를 그립니다. */
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        /** @brief 포커스한 이미지가 아니라 곁 클립 파일(`SpriteClipViewModel::computeClipPath`)에 쓴다. */
-        void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
+        /** @brief 포커스한 이미지가 아니라 곁 클립 파일(`SpriteClipViewModel::computeClipPath`)에 쓴다. 이미지로 연 클립의 저장은 다른 이름 저장이다. */
+        string getSaveAssetPath() const override { return SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ); }
         /** @brief 아틀라스 이미지를 해제합니다. */
         void shutdown() override;
         /** @brief 문서를 읽었습니다(감시 값이 읽지 않은 창을 거른다). */
@@ -94,7 +94,7 @@ namespace sw::editor
         optional<SpriteFrameEdge> findFrameEdgeNear( const float2& imageMin, float32 side, const float2& mouse ) const;
 
         /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
 
     private:
         SpriteClipViewModel       _model;
@@ -380,9 +380,9 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "KeyAngleTip" ) );
     }
 
-    ToolAssetLoadResult SpriteClipPanel::loadDocument()
+    ToolAssetLoadResult SpriteClipPanel::loadDocument( string_view path )
     {
-        return _model.loadDocument( getLoadedAssetPath() );
+        return _model.loadDocument( path );
     }
 
     void SpriteClipPanel::drawAtlasPicker()
@@ -579,29 +579,19 @@ namespace sw::editor
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             (void)_model.commitAnimationRange(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationFrameCountTip" ) );
-        bool bLoop = pAnimation->_bLoop == SW_TRUE;
+        bool bLoop = pAnimation->_loopMode == LoopMode::Loop; // 체크 상자는 Once · Loop 둘만 고른다
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "LoopAlt" ), &bLoop } ) )
         {
-            (void)_model.setSelectedAnimationLoop( bLoop );
+            (void)_model.setSelectedAnimationLoopMode( bLoop ? LoopMode::Loop : LoopMode::Once );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AnimationLoopTip" ) );
     }
 
     bool SpriteClipPanel::saveDocument( AssetWriter& writer )
     {
-        // 포커스한 이미지로 연 클립은 이미지 옆의 새 클립 파일로 저장하고 그 파일을 연다 - 이미지를 덮어쓰면 안 된다.
-        // 이미지 옆에 이미 클립이 있으면 덮지 않는다. 이미지로 연 클립은 빈 새 클립이라 그 파일의 프레임 · 애니메이션을 지운다.
-        const string clipPath = SpriteClipViewModel::computeClipPath( getLoadedAssetPath() );
-        if ( validateSaveAsTarget( clipPath ) == false || _model.saveDocument( writer, clipPath ) == false )
-            return false;
-        if ( clipPath != getLoadedAssetPath() )
-            requestOpenDocument( clipPath );
-        return true;
-    }
-
-    void SpriteClipPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const
-    {
-        appendFileToSave( SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ), outListPath );
+        // 포커스한 이미지로 연 클립은 이미지 옆의 새 클립 파일로 저장한다 - 이미지를 덮어쓰면 안 된다. 이미지 옆에 이미 클립이 있으면 기반이 거절하고(빈 새 클립이 그 파일을 지운다),
+        // 쓰고 나면 그 파일이 열린 문서다(`getSaveAssetPath`).
+        return _model.saveDocument( writer, getSaveAssetPath() );
     }
 
     string SpriteClipPanel::captureDocumentText() const

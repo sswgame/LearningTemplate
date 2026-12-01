@@ -98,7 +98,7 @@ namespace sw
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
          * @brief 에셋 경로의 쿠킹본에서 머리(항목 · 타일 자리 · 구간)만 구간으로 읽습니다 — 타일 바이트는 읽지 않는다(`hasTileBytes` 가 false).
-         * @details 스트리밍 씬의 내비게이션이 쓴다 — 타일은 원점 둘레에서 `NavMeshAssetEntry::_listTileRange` 의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetRangeAsync`).
+         * @details 스트리밍 씬의 내비게이션이 쓴다 — 타일은 원점 둘레에서 `NavMeshAssetEntry::_listTileRange` 의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetAsync`).
          */
         [[nodiscard]] bool loadHeadFromAsset( const AssetID& assetID );
         /** @brief 타일 바이트가 메모리에 있으면 true 입니다(`readBytes` · `setEntry` 로 채웠다). 머리만 읽었으면 false 입니다. */

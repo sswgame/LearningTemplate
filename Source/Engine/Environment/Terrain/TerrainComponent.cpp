@@ -174,8 +174,7 @@ namespace sw
         , _bGeomorph{ SW_FALSE }
         , _heightfield{}
         , _listBaseHeight{}
-        , _listHeightLayer{}
-        , _listComposedHeight{}
+        , _heightOverlay{}
         , _layout{}
         , _listChunk{}
         , _listWantedLOD{}
@@ -387,11 +386,8 @@ namespace sw
             return false;
         if ( _heightfield.initialize( data, getWorldPosition(), _size, _heightMin, _heightMax ) == false )
             return false;
-        // 에셋이 원본이다. 레이어(개발 구성)가 남아 있을 때만 원본 사본을 두고 다시 덮는다. 레이어가 없으면 높이장이 곧 원본이라 사본이 없다(배포는 늘 그렇다).
-        _listBaseHeight.clear();
-        if ( _listHeightLayer.empty() == false )
-            _listBaseHeight = _heightfield.getHeightSamples();
-        composeAllBeforeChunks();
+        // 에셋이 원본이다. 덮개(개발 구성)가 남아 있을 때만 원본 사본을 두고 다시 덮는다. 덮개가 없으면 높이장이 곧 원본이라 사본이 없다(배포는 늘 그렇다).
+        composeAllBeforeChunks( _heightfield.getHeightSamples() );
         applyLayerRules();
         if ( TerrainMeshBuilder::makeLayout( data._resolution, _chunkCells, _layout ) == false )
         {
@@ -413,8 +409,8 @@ namespace sw
 
     bool TerrainComponent::writeHeights( const vector<float32>& listHeight, const TerrainSampleRect& rect )
     {
-        // 레이어가 없으면 원본이 곧 그려진 높이다(합치기 · 원본 사본 비용 0).
-        const vector<float32>& listComposed = applyHeightLayers( listHeight, rect );
+        // 덮개가 없으면 원본이 곧 그려진 높이다(합치기 · 원본 사본 비용 0).
+        const vector<float32>& listComposed = applyHeightOverlay( listHeight, rect );
         if ( writeComposedHeights( listComposed, rect ) == false )
             return false;
         _bHeightsWritten = true;
@@ -429,23 +425,38 @@ namespace sw
         return true;
     }
 
-    const vector<float32>& TerrainComponent::applyHeightLayers( const vector<float32>& listBase, const TerrainSampleRect& rect )
+    const vector<float32>& TerrainComponent::applyHeightOverlay( const vector<float32>& listBase, const TerrainSampleRect& rect )
     {
-        // 레이어는 개발 구성만 넣는다(길 미리보기). 합치기 본문은 Dev 폴더라 배포는 짓지도 부르지도 않는다 — 배포 지형은 레이어가 없어 원본이 곧 그려진 높이다.
-        using ComposeFunction                = const vector<float32>& (TerrainComponent::*)( const vector<float32>&, const TerrainSampleRect& );
-        constexpr ComposeFunction pCompose   = SW_DEV_ONLY_FUNCTION( &TerrainComponent::composeHeights );
-        const bool                bComposing = pCompose != nullptr && _listHeightLayer.empty() == false;
-        return bComposing ? ( this->*pCompose )( listBase, rect ) : listBase;
+        return _heightOverlay != nullptr ? _heightOverlay->compose( listBase, _heightfield.getResolution(), rect ) : listBase;
     }
 
-    void TerrainComponent::composeAllBeforeChunks()
+    void TerrainComponent::composeAllBeforeChunks( const vector<float32>& listBase )
     {
-        if ( _listHeightLayer.empty() || _heightfield.isValid() == false )
+        _listBaseHeight.clear();
+        if ( _heightOverlay == nullptr || _heightfield.isValid() == false )
             return;
+        _listBaseHeight = listBase; // 인자가 높이장 자신일 수 있어 먼저 복사한다
         TerrainSampleRect all{};
         all.include( 0, 0 );
         all.include( _heightfield.getResolution() - 1, _heightfield.getResolution() - 1 );
-        (void)_heightfield.writeHeightSamples( applyHeightLayers( _listBaseHeight, all ), all ); // 크기는 원본과 같다 — 레이어는 크기가 맞을 때만 덮인다
+        (void)_heightfield.writeHeightSamples( applyHeightOverlay( _listBaseHeight, all ), all ); // 크기는 원본과 같다 — 레이어는 크기가 맞을 때만 덮인다
+    }
+
+    void TerrainComponent::setHeightOverlay( unique_ptr<TerrainHeightOverlay> pOverlay )
+    {
+        if ( _heightOverlay == nullptr && pOverlay != nullptr )
+            _listBaseHeight = _heightfield.getHeightSamples(); // 덮개가 없는 동안은 높이장이 곧 원본이다
+        else if ( pOverlay == nullptr )
+            _listBaseHeight.clear();
+        _heightOverlay = std::move( pOverlay );
+    }
+
+    bool TerrainComponent::composeHeights( const TerrainSampleRect& rect )
+    {
+        const vector<float32>& listComposed = applyHeightOverlay( getBaseHeights(), rect );
+        if ( _listChunk.empty() == false )
+            return writeComposedHeights( listComposed, rect );
+        return _heightfield.writeHeightSamples( listComposed, rect ); // 등록 전이면 청크가 없다. 높이장만 고치고 등록이 청크를 짓는다
     }
 
     bool TerrainComponent::writeComposedHeights( const vector<float32>& listComposed, const TerrainSampleRect& rect )
@@ -552,10 +563,7 @@ namespace sw
         _bHeightsWritten     = true;
         _bHolesWritten       = true;
         _bResolutionReplaced = true;
-        _listBaseHeight.clear(); // 원본 사본은 레이어가 있을 때만 둔다
-        if ( _listHeightLayer.empty() == false )
-            _listBaseHeight = listHeight;
-        composeAllBeforeChunks(); // 크기가 다른 레이어는 덮이지 않는다 — 낸 쪽이 새 크기로 다시 넣는다
+        composeAllBeforeChunks( listHeight ); // 크기가 다른 레이어는 덮이지 않는다 — 낸 쪽이 새 크기로 다시 넣는다
         ++_heightfieldGeneration;
         createChunks();
         _listChunkGeneration.assign( _layout.getChunkCount(), _heightfieldGeneration );

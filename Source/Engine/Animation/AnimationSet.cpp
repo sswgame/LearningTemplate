@@ -215,8 +215,8 @@ namespace sw
 
     string AnimationSet::makeRetargetedClipPath( string_view profilePath, string_view sourceClipPath )
     {
-        string profileName = PathText::getFileNamePart( profilePath );
-        profileName        = profileName.substr( 0, profileName.find( '.' ) ); // `kaykit_to_ubc.retarget.xml` → `kaykit_to_ubc`
+        string profileName{ PathText::getFileNamePart( profilePath ) };
+        profileName = profileName.substr( 0, profileName.find( '.' ) ); // `kaykit_to_ubc.retarget.xml` → `kaykit_to_ubc`
         return PathText::joinPath( PathText::joinPath( engine::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathText::getFileNamePart( sourceClipPath ) );
     }
 

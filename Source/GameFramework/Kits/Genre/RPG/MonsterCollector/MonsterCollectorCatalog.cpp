@@ -25,42 +25,14 @@ namespace sw
         {
             static constexpr const utf8* kArrStatName[kMonsterStatCount] = { "HP", "Attack", "Defense", "SpecialAttack", "SpecialDefense", "Speed" };
 
-            /**
-             * @brief "39 52 43 60 50 65" 같은 정수 여섯 개(HP 공격 방어 특공 특방 스피드 순)를 읽습니다.
-             * @details 적었으면 여섯 개가 모두 @p minValue 이상의 정수여야 합니다. 모자라거나 깨진 값은 오류이고 표를 바꾸지 않습니다.
-             *          @p bRequired 가 아니면 적지 않아도 되고 그때는 Def 의 초기값입니다.
-             */
-            [[nodiscard]] static bool readSixInts( const XMLNode& node, const utf8* pName, bool bRequired, int32 minValue, ValidationContext& context,
-                                                   int32 ( &outArrValue )[kMonsterStatCount] )
+            /** @brief 능력치 여섯 칸(HP 공격 방어 특공 특방 스피드 순)을 @p minValue 이상의 정수로 읽습니다. 규칙은 `XMLReadUtil::readIntArray` 입니다. */
+            [[nodiscard]] static bool readStats( const XMLNode& node, const utf8* pName, Requirement requirement, int32 minValue, ValidationContext& context,
+                                                 int32 ( &inoutArrValue )[kMonsterStatCount] )
             {
-                const string_view text = node.getAttributeText( pName );
-                if ( text.empty() )
-                {
-                    if ( bRequired )
-                        context.addError( "MonsterCollectorCatalog.NeedsHPAttackDefense", "<%#> needs %#=\"HP Attack Defense SpecialAttack SpecialDefense Speed\"", node.getName(), pName );
-                    return bRequired == false;
-                }
-                int32 arrValue[kMonsterStatCount] = {};
-                int32 count                       = 0;
-                bool  bValid                      = true;
-                StringUtil::forEachToken( text, XMLReadUtil::kListSeparators, [&]( string_view token )
-                {
-                    int32      value  = 0;
-                    const bool bRoom  = count < kMonsterStatCount;
-                    const bool bValue = StringUtil::parseInt( token, value ) && value >= minValue;
-                    if ( bRoom == false || bValue == false )
-                        bValid = false;
-                    else
-                        arrValue[count] = value;
-                    ++count;
-                } );
-                if ( bValid == false || count != kMonsterStatCount )
-                {
-                    context.addError( "MonsterCollectorCatalog.NeedsSixIntegersMore", "<%# %#=\"%#\"> needs six integers of %# or more", node.getName(), pName, text, minValue );
-                    return false;
-                }
-                std::copy( arrValue, arrValue + kMonsterStatCount, outArrValue );
-                return true;
+                return XMLReadUtil::readIntArray( node, pName, requirement, "HP Attack Defense SpecialAttack SpecialDefense Speed (integers)", context,
+                                                  [minValue]( string_view token, int32& outValue )
+                { return StringUtil::parseInt( token, outValue ) && outValue >= minValue; },
+                                                  inoutArrValue );
             }
 
             /** @brief 지역 · 시간대에 맞는 조우표의 슬롯을 표 순서대로 @p outListSlot 에 모읍니다. 조우가 날 때만 부르므로 목록 할당은 걸음마다 생기지 않는다. */
@@ -253,8 +225,8 @@ namespace sw
             context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._listType.size() ) );
             bValid = false;
         }
-        bValid = Internal::readSixInts( node, "stats", true, 1, context, def._arrBaseStat ) && bValid;
-        bValid = Internal::readSixInts( node, "evYield", false, 0, context, def._arrEvYield ) && bValid;
+        bValid = Internal::readStats( node, "stats", Requirement::Required, 1, context, def._arrBaseStat ) && bValid;
+        bValid = Internal::readStats( node, "evYield", Requirement::Optional, 0, context, def._arrEvYield ) && bValid;
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Learn" ) )

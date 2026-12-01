@@ -9,10 +9,10 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorDisplayNameUtil.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Automation/Watch/AutomationWatchRegistry.h"
@@ -29,6 +29,7 @@ namespace sw::editor
     {
         struct PairedAnimationPanelInternal
         {
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
             /// @brief 화면에 담을 반지름(미터)입니다 — 두 사람이 1 ~ 2 m 떨어져 선다.
             static constexpr float32 kFrameRadius = 2.5f;
 
@@ -73,13 +74,8 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorPairedAnimationSceneFrames, "Editor.PairedAnimationSceneFrames", "Frames the Paired Animation panel asked the renderer to draw its preview scene",
                          &PairedAnimationPanelInternal::readPreviewSceneFrames, Render );
 
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     PairedAnimationPanel::PairedAnimationPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
+        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, PairedAnimationPanelInternal::kInitialSize }
         , _model{ getDocumentCommandStack() } // 기반이 먼저 섰다. 편집이 이 창의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _gizmo{}
         , _previewDriver{}
@@ -103,7 +99,7 @@ namespace sw::editor
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "OpenAPairedanimXmlToScrubItsRoles" ) );
             return;
         }
-        ImGui::TextDisabled( "%s%s", getLoadedAssetPath().c_str(), _model.isDirty() ? "  (modified)" : "" );
+        ImGui::TextDisabled( "%s%s", getLoadedAssetPath().c_str(), _model.isUnsaved() ? "  (modified)" : "" );
         drawHistoryRow();
         drawTimeline();
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdPlugin", "Roles" ), EditorTreeNodeFlags::DefaultOpen } ) )
@@ -148,36 +144,24 @@ namespace sw::editor
         return StringUtil::endsWith( assetPath, PairedAnimationDef::kExtension );
     }
 
-    ToolAssetLoadResult PairedAnimationPanel::loadDocument()
+    ToolAssetLoadResult PairedAnimationPanel::loadDocument( string_view path )
     {
-        const string path = acceptDocumentToLoad();
         if ( path.empty() )
             return ToolAssetLoadResult::Missing;
 
-        const auto readPath = getDocumentDiskPath();
-        if ( readPath.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "The paired animation '%#' has no file on disk to read", path );
-            _status = string( status.view() );
-            return ToolAssetLoadResult::Malformed;
-        }
-        if ( _model.loadFromFile( *readPath ) == false )
-        {
-            StringBuilder<constant::buffer::kMax512> status;
-            status.appendFormat( "The paired animation '%#' could not be read - see the log", readPath->str() );
-            _status = string( status.view() );
-            return ToolAssetLoadResult::Malformed;
-        }
+        // 읽지 못하면 모델 · 미리보기 · 기록은 앞 문서 그대로다. 상태 줄만 까닭으로 바꾼다.
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        _status                          = _model.getStatus();
+        if ( result == ToolAssetLoadResult::Malformed )
+            return result;
         // 역할 수가 바뀌었을 수 있다 — 미리보기 오브젝트를 새로 놓는다(프리팹 경로는 같은 인덱스면 남긴다).
         _previewDriver.destroySpawned( getPreviewScene() );
         _previewDriver.editSlots().resize( _model.getContent()._listRole.size() );
         _listFiredNotify.clear();
         _previousScrubTime = 0.0f;
         resetDocumentHistory();
-        _status = "Loaded";
         _editError.clear();
-        return ToolAssetLoadResult::Loaded;
+        return result;
     }
 
     void PairedAnimationPanel::populatePreviewScene( Scene& scene )
@@ -188,7 +172,7 @@ namespace sw::editor
 
     void PairedAnimationPanel::syncDocumentDirty()
     {
-        if ( _model.isDirty() == false )
+        if ( _model.isUnsaved() == false )
             clearDocumentDirty();
     }
 

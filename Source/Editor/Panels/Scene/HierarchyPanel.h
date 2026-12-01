@@ -6,6 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Panels/Scene/Model/HierarchyViewModel.h"
 
@@ -14,7 +15,7 @@ namespace sw::editor
     class EditorTreeNodeScope;
 
     /** @brief 활성 씬의 오브젝트 아웃라이너 */
-    class HierarchyPanel : public EditorPanel
+    class SW_EDITOR_API HierarchyPanel : public EditorPanel
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */

@@ -24,7 +24,7 @@ namespace sw::editor
         , _listOrder{}
         , _previewID{ 0 }
         , _pendingEdit{}
-        , _selectedNode{ -1 }
+        , _selectedNode{}
         , _pendingPlacedNode{ -1 }
         , _placingNode{ -1 }
     {
@@ -32,23 +32,25 @@ namespace sw::editor
 
     void AudioGraphViewModel::clearNodeRefs()
     {
-        _selectedNode      = -1;
+        _selectedNode.clear();
         _pendingPlacedNode = -1;
         _placingNode       = -1;
     }
 
-    bool AudioGraphViewModel::load( string_view path )
+    ToolAssetLoadResult AudioGraphViewModel::readDocument( string_view path, AudioGraphDef& outStaged, string& /*outStatus*/ ) const
     {
+        if ( outStaged.loadFromAsset( AssetID{ path } ) == false )
+            return ToolAssetLoadResult::Malformed; // 읽기가 오류를 남긴다
+        // 손으로 쓴 파일은 위치가 없어 처리 깊이로 한 번 놓는다. 놓기는 고침이 아니다(저장할 것이 생기지 않는다).
+        (void)AudioGraphViewModel::layoutIfUnplaced( outStaged ); // 이미 놓인 파일이면 아무것도 하지 않는다
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void AudioGraphViewModel::applyDocument( string_view /*path*/, AudioGraphDef&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        _editGraph = std::move( staged );
         clearNodeRefs();
         _pendingEdit = AudioGraphEdit{};
-        if ( _editGraph.loadFromAsset( AssetID{ path } ) == false )
-        {
-            _editGraph = AudioGraphDef{};
-            return false;
-        }
-        // 손으로 쓴 파일은 위치가 없다 — 처리 깊이로 한 번 놓는다. 놓기는 고침이 아니다(저장할 것이 생기지 않는다).
-        (void)AudioGraphViewModel::layoutIfUnplaced( _editGraph ); // 이미 놓인 파일이면 아무것도 하지 않는다
-        return true;
     }
 
     void AudioGraphViewModel::restore( string_view xmlText )
@@ -73,7 +75,7 @@ namespace sw::editor
             return;
         const utf8* const pLabel = _pendingEdit._pLabel;
         _pendingEdit             = AudioGraphEdit{};
-        recordDocumentEdit( pLabel );
+        getEditRecorder().notifyEdited( pLabel );
     }
 
     bool AudioGraphViewModel::isPreviewAudioReady()
@@ -135,7 +137,7 @@ namespace sw::editor
         if ( AudioGraphViewModel::addNode( _editGraph, type, canvasPosition, newIndex ) == false )
             return false;
         _pendingPlacedNode = static_cast<int32>( newIndex );
-        _selectedNode      = static_cast<int32>( newIndex );
+        _selectedNode.select( static_cast<int32>( newIndex ) );
         recordEdit( "Add Audio Graph Node" );
         return true;
     }
@@ -146,7 +148,7 @@ namespace sw::editor
         if ( listNew.empty() )
             return 0;
         // 방금 붙인 사본이라 늘 있다.
-        _selectedNode      = static_cast<int32>( _editGraph.findNodeIndex( listNew.back() ).value() );
+        _selectedNode.select( static_cast<int32>( _editGraph.findNodeIndex( listNew.back() ).value() ) );
         _pendingPlacedNode = static_cast<int32>( _editGraph.findNodeIndex( listNew.front() ).value() ); // 사본은 뒤에 붙는다 — 다음 캔버스 프레임이 첫 사본부터 데이터 자리에 놓는다
         recordEdit( "Duplicate Audio Graph Nodes" );
         return static_cast<uint32>( listNew.size() );
@@ -203,13 +205,12 @@ namespace sw::editor
     {
         uint32 nodeIndex = 0;
         if ( AudioGraphViewModel::tryDecodeNodeID( _editGraph, nodeID, nodeIndex ) )
-            _selectedNode = static_cast<int32>( nodeIndex );
+            _selectedNode.select( static_cast<int32>( nodeIndex ) );
     }
 
     AudioGraphNodeDef* AudioGraphViewModel::editSelectedNode()
     {
-        const bool bSelected = 0 <= _selectedNode && _selectedNode < static_cast<int32>( _editGraph._listNode.size() );
-        return bSelected ? &_editGraph._listNode[static_cast<size_t>( _selectedNode )] : nullptr;
+        return _selectedNode.isIn( _editGraph._listNode.size() ) ? &_editGraph._listNode[static_cast<size_t>( _selectedNode.get() )] : nullptr;
     }
 
     void AudioGraphViewModel::setSelectedAsOutput()
@@ -229,10 +230,10 @@ namespace sw::editor
         AudioGraphViewModel::replaceNodeReferences( _editGraph, previousName, pNode->_name );
     }
 
-    void AudioGraphViewModel::recordDocumentEdit( string_view label ) const
+    const DocumentEditRecorder& AudioGraphViewModel::getEditRecorder() const
     {
         SW_ASSERT( _pEditRecorder != nullptr ); // 문서 패널이 만들 때 건다(`bindDocumentEditRecorder`)
-        _pEditRecorder->notifyEdited( label );
+        return *_pEditRecorder;
     }
 
     void AudioGraphViewModel::markCommentsEdited( EditorGraphCommentEdit edit )

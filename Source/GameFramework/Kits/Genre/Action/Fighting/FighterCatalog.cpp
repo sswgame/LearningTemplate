@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/expected.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
@@ -61,22 +62,6 @@ namespace sw
                 return false;
             }
 
-            /** @brief 없어도 되는 정수 속성을 읽습니다. 없으면 @p inoutValue 를 그대로 두고, 깨졌거나 @p minValue 보다 작으면 오류입니다. */
-            [[nodiscard]] static bool readOptionalInt( const XMLNode& node, const utf8* pName, int32 minValue, ValidationContext& context, int32& inoutValue )
-            {
-                optional<int32> value;
-                const bool      bRead = node.readOptionalAttribute( pName, value, context );
-                if ( bRead == false || ( value.has_value() && *value < minValue ) )
-                {
-                    context.addError( "FighterCatalog.IdNeedsIntegerMore", "<%# id=\"%#\" %#=\"%#\"> needs an integer of %# or more", node.getName(), node.getAttributeText( "id" ), pName,
-                                      node.getAttributeText( pName ), minValue );
-                    return false;
-                }
-                if ( value.has_value() )
-                    inoutValue = *value;
-                return true;
-            }
-
             static void addStance( FighterDef& fighter, const hashed_string& stance )
             {
                 if ( stance.empty() || fighter.findStanceIndex( stance ).has_value() )
@@ -105,8 +90,8 @@ namespace sw
                 move._frame._id   = hashed_string( pMoveID );
                 bValid            = readRequiredCommand( parser, node, "command", context, move._command ) && bValid;
                 move._command._id = move._frame._id;
-                bValid            = readOptionalInt( node, "priority", 0, context, move._command._priority ) && bValid;
-                bValid            = readOptionalInt( node, "maxGap", 1, context, move._command._maxGap ) && bValid;
+                bValid            = node.readAttributeInRange( "priority", Requirement::Optional, 0, MathUtil::kMaxInt32, move._command._priority, context ) && bValid;
+                bValid            = node.readAttributeInRange( "maxGap", Requirement::Optional, 1, MathUtil::kMaxInt32, move._command._maxGap, context ) && bValid;
                 if ( move._stance.empty() == false )
                     move._postureMask = static_cast<uint8>( 1u << static_cast<uint32>( FighterPosture::Stance ) );
                 else

@@ -17,43 +17,22 @@ namespace sw
         outFileName            = fullPath.substr( nameStart );
     }
 
-    void PathText::getFileNamePart( string_view fullPath, string_view& outFileName )
+    string_view PathText::getFileNamePart( string_view fullPath )
     {
-        outFileName = fullPath.substr( PathRules::findFileNameStart( fullPath ) );
+        return fullPath.substr( PathRules::findFileNameStart( fullPath ) );
     }
 
-    string PathText::getFileNamePart( string_view fullPath )
-    {
-        string_view fileView;
-        getFileNamePart( fullPath, fileView );
-        return string{ fileView };
-    }
-
-    void PathText::getDirectoryPart( string_view fullPath, string_view& outDirectoryPath )
+    string_view PathText::getDirectoryPart( string_view fullPath )
     {
         // 루트의 부모는 없다 — 위로 오르는 걸음(`createDirectoryTree` …)이 빈 글에서 멈춘다. 부모가 루트면 루트 구분자를 남긴다(`DiskPath::getParent` 와 한 규칙).
         const size_t parentLength = PathRules::findParentLength( fullPath );
-        outDirectoryPath          = parentLength == string_view::npos ? string_view{} : fullPath.substr( 0, parentLength );
+        return parentLength == string_view::npos ? string_view{} : fullPath.substr( 0, parentLength );
     }
 
-    string PathText::getDirectoryPart( string_view fullPath )
-    {
-        string_view dirView;
-        getDirectoryPart( fullPath, dirView );
-        return string{ dirView };
-    }
-
-    void PathText::getExtension( string_view fileName, string_view& outExtension )
+    string_view PathText::getExtension( string_view fileName )
     {
         const size_t dot = PathRules::findExtensionDot( fileName );
-        outExtension     = dot == string_view::npos ? string_view{} : fileName.substr( dot );
-    }
-
-    string PathText::getExtension( string_view fileName )
-    {
-        string_view extView;
-        getExtension( fileName, extView );
-        return string{ extView };
+        return dot == string_view::npos ? string_view{} : fileName.substr( dot );
     }
 
     bool PathText::hasExtension( string_view fileName, string_view extension )
@@ -114,17 +93,10 @@ namespace sw
         return string( sb.view() );
     }
 
-    void PathText::removeExtension( string_view fileName, string_view& outFileName )
+    string_view PathText::removeExtension( string_view fileName )
     {
         const size_t dot = PathRules::findExtensionDot( fileName );
-        outFileName      = dot == string_view::npos ? fileName : fileName.substr( 0, dot );
-    }
-
-    string PathText::removeExtension( string_view fileName )
-    {
-        string_view stemView;
-        removeExtension( fileName, stemView );
-        return string{ stemView };
+        return dot == string_view::npos ? fileName : fileName.substr( 0, dot );
     }
 
     bool PathText::isAbsolutePath( string_view path )

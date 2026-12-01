@@ -157,7 +157,7 @@ SW_TEST_CASE( ServiceMailTest, SentRecordExpiresByRetentionRule )
     sw::ServiceStoreTestAccess::putBytes( broken, sw::ServiceMail::getSentTable(), "0000000000000016/broken", sw::vector<uint8>{ 'x' }, sw::ServiceRecord::kAbsentVersion );
     SW_REQUIRE_TRUE( database.commit( broken ) == sw::ServiceStoreResult::Ok );
 
-    sw::ServiceTTLRule        rule = sw::ServiceMail::makeSentTTLRule( kRetentionMs ); // 운영과 같은 TTL 색인 규칙
+    sw::ServiceTTLRule        rule = sw::ServiceMail::makeSentTTLRule( sw::Duration::fromMilliseconds( kRetentionMs ) ); // 운영과 같은 TTL 색인 규칙
     sw::ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, sw::UnixMilliseconds{ kNowMs + kRetentionMs - 1 }, 64, 64, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, database.countRecords( sw::ServiceMail::getSentTable() ) );

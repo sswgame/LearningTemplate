@@ -49,7 +49,7 @@ namespace sw
                 const int32                    reach       = static_cast<int32>( grid.getLoadingRadius() / cellSize ) + kExtraCellCount;
                 const StreamingCellCoord       center      = grid.computeCell( origin );
                 // 스트리밍 중이면 실제 원점(원점마다 반경)으로, 셀을 받지 않은 씬(에디터 XML)은 카메라 원점(격자 로딩 반경)으로 범위를 칠한다 — 카메라 원점의 정의가 그 반경이다.
-                const StreamingSource             cameraSource{ origin, grid.getLoadingRadius(), StreamingSourcePriority::Normal };
+                const StreamingSource             cameraSource{ origin, grid.getLoadingRadius(), Priority::Normal };
                 const span<const StreamingSource> listSource = streaming.isStreaming() ? streaming.getActiveSources() : span<const StreamingSource>( &cameraSource, 1 );
                 const auto                        isInRange  = [&grid, &listSource]( const StreamingCellCoord& cell )
                 {

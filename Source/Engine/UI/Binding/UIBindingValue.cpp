@@ -116,20 +116,27 @@ namespace sw
                 return true;
             }
 
-            static UIBindingValue readNumberKind( const PropertyInfo&, ObjectAddress, const ValueAddress value, ReflectBuiltinIndex builtinIndex )
+            static UIBindingValue readNumberKind( const PropertyInfo& leaf, ObjectAddress, const ValueAddress value, ReflectBuiltinIndex builtinIndex )
             {
-                // Number 로 분류한 필드라 표 줄이 있다(없으면 0)
+                // Number 로 분류한 필드다 — 내장 숫자는 표 줄, 시간 길이는 칸 단위로 센 수(`PropertyInfo::readNumber`)
                 const NumberOps* pOps = findNumberOps( builtinIndex );
-                if ( pOps == nullptr )
-                    return UIBindingValue::makeNumber( 0.0, false );
-                return UIBindingValue::makeNumber( pOps->pRead( value.get() ), pOps->bInteger );
+                if ( pOps != nullptr )
+                    return UIBindingValue::makeNumber( pOps->pRead( value.get() ), pOps->bInteger );
+                float64 number = 0.0;
+                return UIBindingValue::makeNumber( leaf.readNumber( builtinIndex, value.get(), number ) ? number : 0.0, false );
             }
-            [[nodiscard]] static bool writeNumberKind( const PropertyInfo&, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex builtinIndex, const UIBindingValue& value )
+            [[nodiscard]] static bool writeNumberKind( const PropertyInfo& leaf, MutableObjectAddress, const MutableValueAddress target, ReflectBuiltinIndex builtinIndex, const UIBindingValue& value )
             {
                 if ( value._kind != ReflectBuiltinClass::Bool && value._kind != ReflectBuiltinClass::Number )
                     return false;
                 const NumberOps* pOps = findNumberOps( builtinIndex );
-                return pOps != nullptr && pOps->pWrite( target.get(), value.toNumber() );
+                if ( pOps != nullptr )
+                    return pOps->pWrite( target.get(), value.toNumber() );
+                // 바뀐 때만 true 다(표 줄의 쓰기와 같은 약속)
+                float64 current = 0.0;
+                if ( leaf.readNumber( builtinIndex, target.get(), current ) == false || current == value.toNumber() )
+                    return false;
+                return leaf.writeNumber( builtinIndex, target.get(), value.toNumber() );
             }
 
             static UIBindingValue readText( const PropertyInfo&, ObjectAddress, const ValueAddress value, ReflectBuiltinIndex builtinIndex )
@@ -429,8 +436,12 @@ namespace sw
                 begin = dot + 1;
             }
         }
-        const PropertyInfo& leaf = outPath.getLeafProperty();
-        outPath._kind            = leaf._bIsContainer == SW_TRUE ? ReflectBuiltinClass::Other : classifyType( leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex );
+        const PropertyInfo&       leaf         = outPath.getLeafProperty();
+        const ReflectBuiltinIndex builtinIndex = leaf.resolveValueFacts( engine::getSubsystem<TypeRegistry>() )._builtinIndex;
+        if ( leaf._bIsContainer == SW_TRUE )
+            outPath._kind = ReflectBuiltinClass::Other;
+        else
+            outPath._kind = leaf.isNumber( builtinIndex ) ? ReflectBuiltinClass::Number : classifyType( builtinIndex ); // 시간 길이는 칸 단위로 센 수다
         return {};
     }
 

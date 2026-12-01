@@ -46,10 +46,10 @@ namespace sw::editor
         IContentFolderWatch* pFolderWatch = findSubsystem<IContentFolderWatch>(); // 개발 도구가 건다 — 없으면 refresh 가 내용을 비교한다
         if ( pFolderWatch == nullptr )
             return;
-        const IContentFolderWatch::ChangedDelegate onChanged  = SW_DELEGATE_METHOD( IContentFolderWatch::ChangedDelegate, &ParkLayoutPreviewSubsystem::onDataFolderChanged, this );
-        const string                               layoutDir  = PathText::getDirectoryPart( _layoutPath );
-        const string                               coasterDir = PathText::getDirectoryPart( coasterPath );
-        _layoutWatch                                          = pFolderWatch->watchAssetFolder( layoutDir, { ".xml" }, onChanged );
+        const IContentFolderWatch::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IContentFolderWatch::ChangedDelegate, &ParkLayoutPreviewSubsystem::onDataFolderChanged, this );
+        const string                               layoutDir{ PathText::getDirectoryPart( _layoutPath ) };
+        const string                               coasterDir{ PathText::getDirectoryPart( coasterPath ) };
+        _layoutWatch = pFolderWatch->watchAssetFolder( layoutDir, { ".xml" }, onChanged );
         if ( coasterDir != layoutDir )
             _coasterWatch = pFolderWatch->watchAssetFolder( coasterDir, { ".xml" }, onChanged );
     }

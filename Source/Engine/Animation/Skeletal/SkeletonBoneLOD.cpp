@@ -116,7 +116,7 @@ namespace sw
         for ( XMLNode bone = coreBones.isValid() ? coreBones.findChild() : XMLNode{}; bone.isValid(); bone = bone.findNextSibling() )
         {
             hashed_string name;
-            const bool    bName = XMLReadUtil::readAttribute( bone, "name", XMLRequirement::Required, context, name );
+            const bool    bName = XMLReadUtil::readAttribute( bone, "name", Requirement::Required, context, name );
             if ( bone.isNamed( "bone" ) == false || XMLReadUtil::hasOnlyKnownNames( bone, { "name" }, {}, context ) == false || bName == false )
             {
                 context.addError( "SkeletonBoneLOD.CoreBonesHolds", "<coreBones> holds only <bone name=\"...\"/> elements" );
@@ -299,9 +299,8 @@ namespace sw
         outSiblingPath.clear();
         if ( StringUtil::endsWith( boneLODPath, kExtension ) == false )
             return;
-        const string_view stemPath = boneLODPath.substr( 0, boneLODPath.size() - kExtension.size() );
-        string_view       stem;
-        PathText::getFileNamePart( stemPath, stem );
+        const string_view                        stemPath = boneLODPath.substr( 0, boneLODPath.size() - kExtension.size() );
+        const string_view                        stem     = PathText::getFileNamePart( stemPath );
         StringBuilder<constant::buffer::kMax256> importedPath;
         importedPath.appendFormat( "%#/%#%#", stemPath, stem, Skeleton::kExtension );
         outImportedPath.assign( importedPath.view() );

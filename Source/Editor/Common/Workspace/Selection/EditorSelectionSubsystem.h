@@ -13,9 +13,9 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Input/SelectionMode.h"
 
 namespace sw
 {

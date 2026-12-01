@@ -9,8 +9,10 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/EditorPopup.h"
 #include "Editor/Common/Input/EditorSearchItem.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 namespace sw::editor
 {
@@ -29,7 +31,7 @@ namespace sw::editor
      *          커맨드를 직접 보관하지 않는다. 열릴 때마다 `EditorCommandSubsystem` 와 패널 목록과 활성 씬을 읽고, 에셋은 워커가 색인한다.
      *          팔레트에 커맨드를 더하려면 등록 줄(`SW_EDITOR_COMMAND`) 하나를 넣는다. 메뉴와 단축키에도 같이 나타난다.
      */
-    class QuickLauncherPopup : public EditorPopup
+    class SW_EDITOR_API QuickLauncherPopup : public EditorPopup
     {
     public:
         /** @brief 팝업 매니저에서 이 팝업을 찾는 id 입니다. */
@@ -82,7 +84,7 @@ namespace sw::editor
         vector<EditorSearchItem>                _listTailItem; ///< Quick Open 의 명령 · 창(색인이 온 뒤에만 거른다). Command Palette 에서는 비어 있다
         EditorAssetIndexJob                     _fileIndexJob;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
-        int32                                   _selectedIndex;
+        ListSelection                           _selectedIndex;
         float32                                 _widestBadgeWidth;        ///< 나올 수 있는 배지 전부(`_listItem` · `_listTailItem` · 에셋 종류 등록 표)의 가장 넓은 폭. 색인이 늦게 와도 그대로다
         float32                                 _badgeFontSize;           ///< `_widestBadgeWidth` 를 잰 글꼴 크기. 0 이면 다시 잰다
         QuickLauncherMode                       _mode;                    ///< 연 입구

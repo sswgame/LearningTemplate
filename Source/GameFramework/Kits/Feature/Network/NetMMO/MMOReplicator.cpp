@@ -94,7 +94,7 @@ namespace sw
     MMOReplicator::MMOReplicator()
         : _mapEntity{}
         , _setAlwaysRelevant{}
-        , _listObserver{}
+        , _observerTable{}
         , _interest{}
         , _settings{}
         , _defaultPolicy{}
@@ -147,7 +147,7 @@ namespace sw
         _cellLoadingRadius = cellGrid.getLoadingRadius();
         _pPolicy           = pPolicy != nullptr ? pPolicy : &_defaultPolicy;
         _mapEntity.clear();
-        _listObserver.clear();
+        _observerTable.clear();
         _sentUpdateCount = 0;
         _tick            = 0;
         return true;
@@ -190,25 +190,19 @@ namespace sw
 
     void MMOReplicator::setObserver( int32 connectionID, uint32 entityID )
     {
-        if ( connectionID < 0 )
-            return;
-        if ( connectionID >= static_cast<int32>( _listObserver.size() ) )
-            _listObserver.resize( static_cast<size_t>( connectionID + 1 ) );
-        Observer& observer = _listObserver[static_cast<size_t>( connectionID )];
-        if ( observer._bActive == SW_FALSE )
+        Observer* const pObserver = _observerTable.acquire( connectionID, [this]( Observer& observer )
         {
-            observer = Observer{};
             observer._updateResult.initialize( static_cast<int32>( NetMMOMessage::kMaxUnconfirmedTicks ) );
             observer._streamingRadius = _cellLoadingRadius;
-        }
-        observer._entityID = entityID;
-        observer._bActive  = SW_TRUE;
+        } );
+        if ( pObserver != nullptr )
+            pObserver->_entityID = entityID;
     }
 
-    bool MMOReplicator::setObserverStreaming( int32 connectionID, float32 loadingRadius, StreamingSourcePriority priority )
+    bool MMOReplicator::setObserverStreaming( int32 connectionID, float32 loadingRadius, Priority priority )
     {
-        const bool bKnown = connectionID >= 0 && connectionID < static_cast<int32>( _listObserver.size() ) && _listObserver[static_cast<size_t>( connectionID )]._bActive;
-        if ( bKnown == false )
+        Observer* const pObserver = _observerTable.find( connectionID );
+        if ( pObserver == nullptr )
         {
             SW_LOG_ERROR_ID( "MMOReplicator.ObserverStreamingUnknown", "MMOReplicator: refused streaming source for connection %# - no observer", connectionID );
             return false;
@@ -227,16 +221,14 @@ namespace sw
                              loadingRadius, connectionID, _settings._leaveRadius );
             return false;
         }
-        Observer& observer          = _listObserver[static_cast<size_t>( connectionID )];
-        observer._streamingRadius   = loadingRadius;
-        observer._streamingPriority = priority;
+        pObserver->_streamingRadius   = loadingRadius;
+        pObserver->_streamingPriority = priority;
         return true;
     }
 
     void MMOReplicator::removeObserver( int32 connectionID )
     {
-        if ( connectionID >= 0 && connectionID < static_cast<int32>( _listObserver.size() ) )
-            _listObserver[static_cast<size_t>( connectionID )] = Observer{};
+        _observerTable.reset( connectionID );
     }
 
     NetHandleResult MMOReplicator::handleNetMessage( const NetMessageContext& context, BitReader& body )
@@ -249,11 +241,8 @@ namespace sw
     void MMOReplicator::onDeliveryNotification( const NetDeliveryNotification& notification )
     {
         // 메시지 펌프(게임 스레드)에서 불린다. 같은 스레드에서 차례로 실행되므로 `update` 의 병렬 본문과 겹치지 않는다.
-        const bool bUnknownConnection = notification._connectionID < 0 || notification._connectionID >= static_cast<int32>( _listObserver.size() );
-        if ( bUnknownConnection )
-            return;
-        Observer& observer = _listObserver[static_cast<size_t>( notification._connectionID )];
-        if ( observer._bActive == SW_FALSE )
+        Observer* const pObserver = _observerTable.find( notification._connectionID );
+        if ( pObserver == nullptr )
             return;
         // 테이블 크기 이상 오래된 틱은 적지 않는다. 적으면 링 버퍼에서 새 틱의 슬롯을 덮어쓰게 된다(그 갱신은 `resolveInFlightUpdates` 가 이미 잃은 것으로 정리했다).
         const uint32 tick     = notification._tag;
@@ -261,7 +250,7 @@ namespace sw
         const bool   bFromNow = tick > _tick; // 이 복제기가 단 값이 아니다(재초기화 전의 통지)
         if ( bTooOld || bFromNow )
             return;
-        observer._updateResult.acquire( tick ) = notification._result == NetDeliveryResult::Delivered ? SW_TRUE : SW_FALSE;
+        pObserver->_updateResult.acquire( tick ) = notification._result == NetDeliveryResult::Delivered ? SW_TRUE : SW_FALSE;
     }
 
     void MMOReplicator::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
@@ -282,27 +271,24 @@ namespace sw
 
     void MMOReplicator::clearVisible( int32 connectionID )
     {
-        if ( connectionID < 0 || connectionID >= static_cast<int32>( _listObserver.size() ) )
+        Observer* const pObserver = _observerTable.find( connectionID );
+        if ( pObserver == nullptr )
             return;
-        Observer& observer = _listObserver[static_cast<size_t>( connectionID )];
-        if ( observer._bActive == SW_FALSE )
-            return;
-        observer._mapVisible.clear();
-        observer._prioritizer = NetPrioritizer{};
-        observer._updateResult.reset();
+        pObserver->_mapVisible.clear();
+        pObserver->_prioritizer = NetPrioritizer{};
+        pObserver->_updateResult.reset();
     }
 
     int32 MMOReplicator::getVisibleCount( int32 connectionID ) const
     {
-        return connectionID >= 0 && connectionID < static_cast<int32>( _listObserver.size() )
-                 ? static_cast<int32>( _listObserver[static_cast<size_t>( connectionID )]._mapVisible.size() )
-                 : 0;
+        const Observer* const pObserver = _observerTable.find( connectionID );
+        return pObserver != nullptr ? static_cast<int32>( pObserver->_mapVisible.size() ) : 0;
     }
 
     void MMOReplicator::collectObserverPositions( vector<float3>& outListPosition ) const
     {
         outListPosition.clear();
-        for ( const Observer& observer : _listObserver )
+        for ( const Observer& observer : _observerTable.getSlots() )
         {
             if ( observer._bActive == SW_FALSE )
                 continue;
@@ -315,7 +301,7 @@ namespace sw
     void MMOReplicator::collectStreamingSources( vector<StreamingSource>& outListSource ) const
     {
         outListSource.clear();
-        for ( const Observer& observer : _listObserver )
+        for ( const Observer& observer : _observerTable.getSlots() )
         {
             if ( observer._bActive == SW_FALSE )
                 continue;
@@ -356,9 +342,10 @@ namespace sw
             return;
         _tickDeltaTime = deltaTime;
         // 관찰자마다 이번 틱의 예산 — 설정값과 그 연결의 지금 송신 속도(`NetSendThrottle` 이 조절한다)에서 나온 할당량 중 작은 값. 호스트 락은 나눠 돌기 전에 여기서만 잡는다.
-        for ( size_t index = 0; index < _listObserver.size(); ++index )
+        vector<Observer>& listObserver = _observerTable.getSlots();
+        for ( size_t index = 0; index < listObserver.size(); ++index )
         {
-            Observer& observer = _listObserver[index];
+            Observer& observer = listObserver[index];
             if ( observer._bActive == SW_FALSE )
                 continue;
             NetConnectionStats stats;
@@ -367,8 +354,8 @@ namespace sw
         }
         ++_tick;
         _observerScratch.prepare( _parallel );
-        _pRangeObserver = _listObserver.data();
-        _parallel.run( static_cast<uint32>( _listObserver.size() ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &MMOReplicator::updateObserverRange, this ) );
+        _pRangeObserver = listObserver.data();
+        _parallel.run( static_cast<uint32>( listObserver.size() ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &MMOReplicator::updateObserverRange, this ) );
         for ( ObserverScratch& scratch : _observerScratch.getSlots() )
         {
             _sentUpdateCount += scratch._sentUpdateCount;

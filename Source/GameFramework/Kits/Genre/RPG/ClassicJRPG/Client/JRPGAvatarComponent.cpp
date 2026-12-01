@@ -304,7 +304,7 @@ namespace sw
         if ( IHUDViewModelBinder* pBinder = game::findSubsystem<IHUDViewModelBinder>() )
             (void)pBinder->bindHUDViewModel( *pOwner, _hudViewModel.get() );
         const JRPGParty& party = director.getParty();
-        _hudViewModel->setPhase( director.getGamePhase() );
+        _hudViewModel->setPhase( director.getGamePhase(), director.getMatchResult() );
         _hudViewModel->setGold( director.getGold() );
         _hudViewModel->setTiming( director.computeTimingRatio(), director.getTimingStep() == party.getMemberCount() );
         _hudViewModel->setLeaderAttack( director.getLeaderAttack() );

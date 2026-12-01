@@ -34,7 +34,7 @@ namespace
             SW_REQUIRE_TRUE( _transport->listen( NetAddress::makeLoopback( kPort ) ) );
         }
 
-        void onStreamOpened( StreamConnectionHandle /*handle*/, const NetAddress& /*remote*/, bool /*bAccepted*/ ) override { ++_openedCount; }
+        void onStreamOpened( StreamConnectionHandle /*handle*/, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ ) override { ++_openedCount; }
         void onStreamReceived( StreamConnectionHandle /*handle*/, const uint8* /*pData*/, int32 /*size*/ ) override {}
         void onStreamClosed( StreamConnectionHandle /*handle*/, StreamCloseReason /*reason*/ ) override { ++_closedCount; }
     };

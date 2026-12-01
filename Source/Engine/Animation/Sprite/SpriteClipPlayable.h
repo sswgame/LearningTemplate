@@ -28,10 +28,10 @@ namespace sw
          * @param animatorFrameSeconds 시간이 없는 프레임(0 ms)이 머무는 시간입니다.
          */
         /** @details 첫 프레임이 음수이거나 프레임 수가 1 미만이거나 프레임 길이가 0 이하이면 오류를 남기고 false 입니다(맞추지 않습니다). */
-        [[nodiscard]] bool configure( const SpriteClipAsset* pClip, int32 firstFrame, int32 frameCount, bool bLoop, float32 animatorFrameSeconds );
+        [[nodiscard]] bool configure( const SpriteClipAsset* pClip, int32 firstFrame, int32 frameCount, LoopMode loopMode, float32 animatorFrameSeconds );
 
-        float32 getPlayLength() const override { return _playLength; }
-        bool    isLoopingByDefault() const override { return _bLoop == SW_TRUE; }
+        float32  getPlayLength() const override { return _playLength; }
+        LoopMode getDefaultLoopMode() const override { return _loopMode; }
         /** @brief (IAnimationPlayable) 지금 구간의 알림 트랙입니다(클립의 구간 `notifies`). 없으면 nullptr 입니다. */
         const AnimationNotifyTrack* findNotifyTrack() const override { return _notifyTrack.isEmpty() ? nullptr : &_notifyTrack; }
 
@@ -55,6 +55,6 @@ namespace sw
         float32                _rangeStartSeconds;
         int32                  _firstFrame;
         int32                  _frameCount;
-        uint8                  _bLoop;
+        LoopMode               _loopMode;
     };
 } // namespace sw

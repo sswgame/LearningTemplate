@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Network/Transport/StreamSendQueue.h"
+#include "Core/Network/Transport/StreamConnectionState.h"
 
 #include <cstring>
 

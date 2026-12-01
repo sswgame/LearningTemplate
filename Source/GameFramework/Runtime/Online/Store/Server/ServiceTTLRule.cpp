@@ -32,7 +32,7 @@ namespace sw
         outReport = ServiceTTLSweepReport{};
         if ( inoutRule.isValid() == false )
             return ServiceStoreResult::Invalid;
-        const UnixMilliseconds cutoff = now - inoutRule._expireAfterMs;
+        const UnixMilliseconds cutoff = now - inoutRule._expireAfter;
         if ( inoutRule._ttlIndexTable.empty() == false )
         {
             if ( inoutRule._pBackfillSource != nullptr )
@@ -108,8 +108,8 @@ namespace sw
 
     bool ServiceTTLRule::isValid() const
     {
-        const bool bBackfillOk = _pBackfillSource == nullptr || ( _ttlIndexTable.empty() == false && _backfillVersion.has_value() && _backfillRolloutMs >= 0 );
-        return _expireAfterMs > 0 && ( _pfnReadTime != nullptr || _ttlIndexTable.empty() == false ) && bBackfillOk;
+        const bool bBackfillOk = _pBackfillSource == nullptr || ( _ttlIndexTable.empty() == false && _backfillVersion.has_value() && _backfillRollout >= Duration::zero() );
+        return _expireAfter > Duration::zero() && ( _pfnReadTime != nullptr || _ttlIndexTable.empty() == false ) && bBackfillOk;
     }
 
     bool ServiceTTLRule::isSchedulable() const
@@ -174,7 +174,7 @@ namespace sw
             bool       bNewPass   = false;
             if ( bPassEnded == false )
                 progress._cursor = listRecord.back()._key;
-            else if ( progress._passStart >= progress._activated + rule._backfillRolloutMs )
+            else if ( progress._passStart >= progress._activated + rule._backfillRollout )
                 progress._state = ServiceTTLBackfillState::Done; // 배포 창이 지난 뒤 시작한 바퀴다 - 옛 판 서버가 쓴 레코드까지 주웠다
             else
             {

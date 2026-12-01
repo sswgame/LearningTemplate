@@ -110,7 +110,7 @@ namespace sw
         /** @brief 에셋 파일에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const CharacterBoneArray* pBones = nullptr );
         /** @brief XML 텍스트로 씁니다. */
-        string saveToXMLText() const;
+        string saveToString() const;
 
         /** @brief 본 덮어쓰기를 추가합니다(같은 본이면 적은 필드를 합칩니다). */
         void setOverride( const BoneOverride& boneOverride );

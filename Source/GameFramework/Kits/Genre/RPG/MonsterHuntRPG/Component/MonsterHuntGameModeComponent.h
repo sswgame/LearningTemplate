@@ -41,15 +41,13 @@
 
 namespace sw
 {
-    /** @brief 몬스터 사냥 판의 단계입니다(감시 값 `MonsterHunt.Phase` 의 수). */
+    /** @brief 몬스터 사냥 판의 진행 단계입니다(감시 값 `MonsterHunt.Phase` 의 수). 승패(괴물 처치 · 사냥꾼 쓰러짐)는 베이스의 결과(`getMatchResult`)다. */
     ENUM()
     enum class MonsterHuntPhase : uint8
     {
         Haggle = 0,  ///< 의뢰인과 보상을 흥정한다
         Investigate, ///< 단서를 찾는다
-        Hunt,        ///< 괴물과 싸운다
-        Victory,     ///< 괴물을 쓰러뜨렸다
-        Defeat       ///< 플레이어가 쓰러졌다
+        Hunt         ///< 괴물과 싸운다
     };
 } // namespace sw
 
@@ -161,8 +159,9 @@ namespace sw
         /** @brief 씬의 스킬 트리를 열고 점수를 줍니다. 트리를 적지 않은 판은 스킬이 없다. */
         [[nodiscard]] bool openSkills();
         /** @brief 배운 스킬과 열린 그룹의 변이원이 더한 능력치입니다. */
-        void    computeStats( StatBlock& outStats ) const;
-        bool    isAlive() const { return _phase == MonsterHuntPhase::Investigate || _phase == MonsterHuntPhase::Hunt; }
+        void computeStats( StatBlock& outStats ) const;
+        /** @brief 판이 돌고 흥정이 끝나 사냥꾼이 움직이는 단계면 true 입니다. */
+        bool    isAlive() const { return isMatchEnded() == false && ( _phase == MonsterHuntPhase::Investigate || _phase == MonsterHuntPhase::Hunt ); }
         float32 computeMonsterDistance() const;
         /** @brief 흥정이 끝났으면 명상으로 횟수를 채우고 조사로 넘어갑니다. */
         void beginInvestigation();
@@ -172,8 +171,8 @@ namespace sw
         void damageMonster( float32 baseDamage, const hashed_string& element );
         /** @brief 쌓인 도감 · 조사 알림을 로그로 냅니다. */
         void reportEvents();
-        /** @brief 승리 · 패배로 판을 끝내고 결과를 보여 주는 시간을 셉니다. */
-        void finishGame( MonsterHuntPhase phase );
+        /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
+        void finishGame( MatchResult result );
 
     private:
         PROPERTY( Category = "Contract", DisplayName = "Contract", Tooltip = "Contract id (catalog)" )

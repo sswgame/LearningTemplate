@@ -33,7 +33,7 @@
 	<Expect watch="CameraDirector.FieldOfView" target="ViewCamera" near="70" tolerance="0.5"/>
 	<Expect watch="CameraDirector.TargetDistance" target="ViewCamera" atLeast="0.4"/>
 	<Expect watch="CameraDirector.TargetDistance" target="ViewCamera" atMost="4"/>
-	<ExpectVariable name="gv_cameraPreset" value="thirdperson"/>
+	<Expect watch="GlobalVariable.Value" key="gv_cameraPreset" is="thirdperson"/>
 
 	<!-- ② 상황 Aim — 들어가기 0.15 s, 나오기 0.2 s -->
 	<Press slot="Mouse.Right"/>

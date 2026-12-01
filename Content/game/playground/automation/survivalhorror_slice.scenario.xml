@@ -4,7 +4,7 @@
   생존 공포 미니게임 한 판 — 열쇠 줍기 → 일기(단서) → 빨간 문 열기 → 어두운 복도에서 손전등 → 서재의 좀비 목격 · 전투 → 다이얼 → 정문 → 결과 `win`. 플레이어와 같은 입력(Move · SurvivalHorror.Use · SurvivalHorror.Light)으로만 움직인다.
   방: 홀 x 0..10(시작 5,4), 복도 x 10..18(어둡다), 서재 x 18..26, 출구 x 26..30. 모두 z 4 를 지나 동쪽으로 간다(4 m/s). 쓸 수 있는 자리는 1.5 m 안의 가장 가까운 것이다.
   좀비는 맷집 1 이고 조사자는 힘 주사위 넷을 굴린다(시드 고정 — 같은 싸움이다).
-  감시 값: SurvivalHorror.Result(0 진행, 1 이김, 2 짐) · .PlayerX · .Items · .Health · .Sanity · .Flashlight · .Dark · .Fighting · .Monsters.
+  감시 값: SurvivalHorror.Result(MatchResult 이름: Ongoing · Win · Lose) · .PlayerX · .Items · .Health · .Sanity · .Flashlight · .Dark · .Fighting · .Monsters.
   실행: App -scenario=game/playground/automation/survivalhorror_slice.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
 <Scenario name="game.playground.survivalhorror_slice" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">

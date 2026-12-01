@@ -19,7 +19,7 @@ namespace sw
         : _listWaypoint{}
         , _segmentSeconds{ 2.0f }
         , _tickSeconds{ constant::time::kDefaultFixedStepSeconds }
-        , _bPingPong{ true }
+        , _loopMode{ LoopMode::PingPong }
         , _turnRate{ Radians::fromRadians( 0.0f ) }
         , _startPosition{}
         , _startRotation{}
@@ -91,11 +91,11 @@ namespace sw
         return static_cast<float64>( pControl->getServerTick() ) * static_cast<float64>( _tickSeconds );
     }
 
-    void InterpToMovementComponent::setPath( const vector<float3>& listWaypoint, float32 segmentSeconds, bool bPingPong )
+    void InterpToMovementComponent::setPath( const vector<float3>& listWaypoint, float32 segmentSeconds, LoopMode loopMode )
     {
         _listWaypoint   = listWaypoint;
         _segmentSeconds = segmentSeconds;
-        _bPingPong      = bPingPong;
+        _loopMode       = loopMode;
     }
 
     bool InterpToMovementComponent::computePose( float64 seconds, float3& outPosition, quaternion& outRotation ) const
@@ -103,7 +103,7 @@ namespace sw
         const GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || _bStarted == false )
             return false;
-        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _bPingPong, seconds );
+        outPosition = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _loopMode, seconds );
         outRotation = quaternion::makeFromYawPitchRoll( _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._x, _startRotation._z );
         return true;
     }
@@ -121,7 +121,7 @@ namespace sw
         SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pScene == nullptr || _bStarted == false )
             return;
-        const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _bPingPong, seconds );
+        const float3 position = pOwner->getManager()->getWorldOrigin().toLocal( _startPosition ) + computeOffset( _listWaypoint, _segmentSeconds, _loopMode, seconds );
         // 첫 자리는 시각이 정한 곳이다(이어 하기 · 늦게 든 서버 · 다시 오른 셀) — 시작 자리에서 걸어간 것으로 두면 키네마틱 바디가 한 프레임에 그 거리를 쓸어 위에 선 것을 날린다.
         if ( _bPlaced == false )
             pScene->teleportTo( position );
@@ -132,17 +132,25 @@ namespace sw
             pScene->setLocalRotation( float3{ _startRotation._x, _startRotation._y + computeTurn( _turnRate, seconds ), _startRotation._z } );
     }
 
-    float3 InterpToMovementComponent::computeOffset( const vector<float3>& listWaypoint, float32 segmentSeconds, bool bPingPong, float64 seconds )
+    float3 InterpToMovementComponent::computeOffset( const vector<float3>& listWaypoint, float32 segmentSeconds, LoopMode loopMode, float64 seconds )
     {
         if ( listWaypoint.empty() || segmentSeconds <= 0.0f )
             return float3{};
-        // 점 열: 시작(0) → 경유점들. 고리는 끝에서 시작으로 한 구간 더, 왕복은 끝에서 되돌아온다.
+        // 점 열: 시작(0) → 경유점들. Once 는 마지막 경유점에서 멈추고, Loop 는 끝에서 시작으로 한 구간 더, PingPong 은 끝에서 되돌아온다.
         const size_t  pointCount   = listWaypoint.size() + 1;
-        const size_t  segmentCount = bPingPong ? ( pointCount - 1 ) * 2 : pointCount;
+        const size_t  segmentCount = loopMode == LoopMode::PingPong ? ( pointCount - 1 ) * 2 : ( loopMode == LoopMode::Loop ? pointCount : pointCount - 1 );
         const float64 cycle        = static_cast<float64>( segmentCount ) * static_cast<float64>( segmentSeconds );
-        float64       phase        = seconds - cycle * static_cast<float64>( static_cast<int64>( seconds / cycle ) );
-        if ( phase < 0.0 )
-            phase += cycle;
+        float64       phase        = 0.0;
+        if ( loopMode == LoopMode::Once )
+        {
+            phase = MathUtil::clamp( seconds, 0.0, cycle );
+        }
+        else
+        {
+            phase = seconds - cycle * static_cast<float64>( static_cast<int64>( seconds / cycle ) );
+            if ( phase < 0.0 )
+                phase += cycle;
+        }
         const float64 segmentPosition = phase / static_cast<float64>( segmentSeconds );
         size_t        segmentIndex    = static_cast<size_t>( segmentPosition );
         if ( segmentIndex >= segmentCount )
@@ -151,14 +159,14 @@ namespace sw
 
         size_t fromIndex = segmentIndex;
         size_t toIndex   = segmentIndex + 1;
-        if ( bPingPong && segmentIndex >= pointCount - 1 )
+        if ( loopMode == LoopMode::PingPong && segmentIndex >= pointCount - 1 )
         {
             // 되돌아가는 쪽: 끝에서 시작으로
             const size_t backIndex = segmentIndex - ( pointCount - 1 );
             fromIndex              = ( pointCount - 1 ) - backIndex;
             toIndex                = fromIndex - 1;
         }
-        if ( bPingPong == false && toIndex == pointCount )
+        if ( loopMode == LoopMode::Loop && toIndex == pointCount )
             toIndex = 0;
         const float3 from = fromIndex == 0 ? float3{} : listWaypoint[fromIndex - 1];
         const float3 to   = toIndex == 0 ? float3{} : listWaypoint[toIndex - 1];

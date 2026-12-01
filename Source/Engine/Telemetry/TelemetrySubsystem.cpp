@@ -10,6 +10,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -46,7 +47,7 @@ namespace sw
 
             static bool isSpoolFile( string_view path )
             {
-                const string name = PathText::getFileNamePart( path );
+                const string name{ PathText::getFileNamePart( path ) };
                 return StringUtil::startsWith( name, TelemetrySubsystem::kSpoolFilePrefix ) && StringUtil::endsWith( name, TelemetrySubsystem::kSpoolExtension );
             }
 
@@ -327,7 +328,7 @@ namespace sw
         context._sessionID   = Process::getSessionID();
         context._buildConfig = build::kConfigName;
         context._platform    = build::kPlatformName;
-        context._game        = PathText::getFileNamePart( PathText::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
+        context._game        = PathText::getFileNamePart( PathRules::trimTrailingSlashes( engine::getSubsystem<GameConfig>()._packRoot.get() ) );
         refreshBuildID(); // 뒤에 오르는 모듈은 등록 호스트의 알림으로 다시 적는다
         if ( ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::findSubsystem<ModuleRegistrationHostSubsystem>(); pRegistrationHost != nullptr )
             _moduleImagesSubscription = pRegistrationHost->onModuleImagesChanged().add( SW_DELEGATE_METHOD( Delegate<void()>, &TelemetrySubsystem::refreshBuildID, this ) );

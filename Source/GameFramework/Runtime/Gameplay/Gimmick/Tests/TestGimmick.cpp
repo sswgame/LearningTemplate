@@ -603,7 +603,7 @@ SW_TEST_CASE( GimmickDefTest, SetParamReplacesAndFindReads )
     SW_EXPECT_TRUE( node.findParam( hashed_string( "B" ) ) == nullptr );
 }
 
-/** @brief [GimmickTest] 내장 Mover 의 mode 는 열거자 이름(`InterpToMovementMode`, 철자 그대로)만 받는다 */
+/** @brief [GimmickTest] 내장 Mover 의 mode 는 열거자 이름(`LoopMode`, 철자 그대로)만 받는다 */
 SW_TEST_CASE( GimmickTest, BuiltinMoverModeReadsEnumeratorNames )
 {
     GimmickNodeRegistry registry;

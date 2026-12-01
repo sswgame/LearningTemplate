@@ -21,6 +21,7 @@ from __future__ import annotations
 import functools
 import re
 from typing import Any, Mapping, Sequence
+from common.paths import find_module_path, is_test_path
 from common.project_constants import CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import LintRule, SourceFile
@@ -39,9 +40,10 @@ ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_
 
 def is_online_kit_types(path: str) -> bool:
     """온라인 키트 뼈대가 짓는 `<Kit>/…/<Kit>Types.h` 이거나 그 테스트 `Test<Kit>Types.cpp` 인가(테스트 이름은 시험하는 파일 이름을 따른다)."""
-    if not path.startswith(ONLINE_KIT_ROOT):
+    module_path = find_module_path(path)   # `Test/Unit/<경로>` 는 `Source/<경로>` 와 같은 자리로 읽는다
+    if module_path is None or not module_path.startswith(ONLINE_KIT_ROOT[len("Source/"):]):
         return False
-    kit = path[len(ONLINE_KIT_ROOT):].split("/")[0]
+    kit = module_path[len(ONLINE_KIT_ROOT) - len("Source/"):].split("/")[0]
     return get_stem(path) in (f"{kit}Types", f"Test{kit}Types")
 
 
@@ -61,7 +63,7 @@ def is_main_type_target(path: str) -> bool:
     """파일 이름 = 주 형식 판정을 받는 파일인가 — Source 의 .h · .cpp(생성 · pch · Fwd · Macros · 온라인 키트 Types 제외)."""
     name = path.rsplit("/", 1)[-1]
     stem = get_stem(path)
-    return (path.startswith("Source/") and path.endswith(CPP_PAIR_SUFFIXES) and name.count(".") == 1 and stem != "pch"
+    return (find_module_path(path) is not None and path.endswith(CPP_PAIR_SUFFIXES) and name.count(".") == 1 and stem != "pch"
             and not stem.endswith(MAIN_TYPE_SKIP_SUFFIXES) and not is_online_kit_types(path))
 
 
@@ -110,7 +112,7 @@ def find_problems(list_path: list[str], table: dict) -> list[str]:
             if folder.lower() in banned:
                 seen_folder.add(prefix)
                 list_problem.append(f"{prefix}: 잡동사니 폴더 '{folder}' — {banned[folder.lower()]}")
-        if "Component" in parts[:-1] and "Tests" not in parts and not relative.startswith(component_roots):
+        if "Component" in parts[:-1] and not is_test_path(relative) and not relative.startswith(component_roots):
             stem = parts[-1].split(".")[0]
             if not stem.endswith(component_suffixes):
                 list_problem.append(f"{relative}: `Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)")
@@ -156,7 +158,7 @@ class FolderLayoutRule(LintRule):
     why_not_type = "파일 자리 · 이름은 형식이 아니다"
     tables = ("", "Baseline")
 
-    roots = ("Source/",)
+    roots = ("Source/", "Test/Unit/")
     suffixes = ENGINE_CPP_SUFFIXES
 
     def inspect(self, file: SourceFile) -> list[tuple[str, str]]:

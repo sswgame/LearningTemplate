@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -45,10 +46,10 @@ namespace sw
 
         /**
          * @brief 파일을 정하고 지금 내용을 읽습니다(없거나 못 읽으면 빈 바이트 — 파이프라인을 다시 만들 뿐이다). 장치를 만들 때 한 번 부릅니다.
-         * @param saveIntervalSeconds 주기 저장 간격(`RHIDeviceDesc::_pipelineCacheSaveIntervalSeconds`, 0 보다 크다).
+         * @param saveInterval 주기 저장 간격(`RHIDeviceDesc::_pipelineCacheSaveIntervalSeconds`, 0 보다 크다).
          * @param serialize 캐시를 바이트로 내는 함수입니다. `saveAndClose` 가 끝날 때까지 부를 수 있어야 한다.
          */
-        void open( const AbsolutePath& path, float64 saveIntervalSeconds, RHIPipelineCacheSerializeDelegate serialize, vector<uint8>& outBytes );
+        void open( const AbsolutePath& path, Duration saveInterval, RHIPipelineCacheSerializeDelegate serialize, vector<uint8>& outBytes );
         /** @brief 파일을 열었으면 true 입니다. */
         bool isOpen() const { return _serialize.isBound(); }
         /** @brief 지난 저장 뒤로 주기가 지났으면 true 입니다 — 이때만 캐시 크기를 묻습니다(`saveIfDue`). */

@@ -109,11 +109,11 @@ namespace
             SW_REQUIRE_TRUE( _database.commit( transaction ) == ServiceStoreResult::Ok );
         }
 
-        ServiceTTLRule makeRule( int64 expireAfterMs = 1000 ) const
+        ServiceTTLRule makeRule( Duration expireAfter = Duration::fromSeconds( 1 ) ) const
         {
             ServiceTTLRule rule;
             rule._table             = _table;
-            rule._expireAfterMs     = expireAfterMs;
+            rule._expireAfter       = expireAfter;
             rule._pfnReadTime       = &readLeadingTime;
             rule._maxScanPerSweep   = 100;
             rule._maxDeletePerSweep = 100;
@@ -129,9 +129,9 @@ namespace
             SW_REQUIRE_TRUE( _database.commit( transaction ) == ServiceStoreResult::Ok );
         }
 
-        ServiceTTLRule makeIndexRule( int64 expireAfterMs = 1000 ) const
+        ServiceTTLRule makeIndexRule( Duration expireAfter = Duration::fromSeconds( 1 ) ) const
         {
-            ServiceTTLRule rule = makeRule( expireAfterMs );
+            ServiceTTLRule rule = makeRule( expireAfter );
             rule._ttlIndexTable = _ttlIndexTable;
             return rule;
         }
@@ -143,10 +143,10 @@ namespace
 /** @brief [ServiceSchedulerTest] 일일 회차: 오늘 시각이 지났으면 오늘, 아직이면 어제다 */
 SW_TEST_CASE( ServiceSchedulerTest, DailyOccurrence )
 {
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 60 ), UnixMilliseconds{ kNowMs } ) == kDayStart + 60 * kMinuteMs );
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 23 * 60 ), UnixMilliseconds{ kNowMs } ) == kDayStart - kDayMs + 23 * 60 * kMinuteMs );
-    const int64 exactMs = kDayStart + 22 * 60 * kMinuteMs;
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 22 * 60 ), UnixMilliseconds{ exactMs } ) == exactMs ); // 정각은 그 회차다
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 60 ), UnixMilliseconds{ kNowMs } ) == UnixMilliseconds{ kDayStart + 60 * kMinuteMs } );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 23 * 60 ), UnixMilliseconds{ kNowMs } ) == UnixMilliseconds{ kDayStart - kDayMs + 23 * 60 * kMinuteMs } );
+    const UnixMilliseconds exact{ kDayStart + 22 * 60 * kMinuteMs };
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( makeDaily( 22 * 60 ), exact ) == exact ); // 정각은 그 회차다
     SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( makeDaily(), UnixMilliseconds{ -1 } ).has_value() );
 }
 
@@ -158,14 +158,14 @@ SW_TEST_CASE( ServiceSchedulerTest, WeeklyOccurrence )
     weekly._kind  = ScheduleKind::Weekly;
 
     weekly._dayOfWeek = 0; // 월요일 - 어제다
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == kDayStart - kDayMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == UnixMilliseconds{ kDayStart - kDayMs } );
     weekly._dayOfWeek = 1; // 화요일 - 오늘이다
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == kDayStart );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == UnixMilliseconds{ kDayStart } );
     weekly._minuteOfDay = 23 * 60; // 오늘 저녁 전이다
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == kDayStart - 7 * kDayMs + 23 * 60 * kMinuteMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == UnixMilliseconds{ kDayStart - 7 * kDayMs + 23 * 60 * kMinuteMs } );
     weekly._minuteOfDay = 0;
     weekly._dayOfWeek   = 2; // 수요일 - 지난주다
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == kDayStart - 6 * kDayMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( weekly, UnixMilliseconds{ kNowMs } ) == UnixMilliseconds{ kDayStart - 6 * kDayMs } );
 }
 
 /** @brief [ServiceSchedulerTest] 기간은 [시작, 끝) 안에서 시작 시각 하나이고, 간격은 UTC 0 기준 배수다 */
@@ -176,15 +176,15 @@ SW_TEST_CASE( ServiceSchedulerTest, WindowAndIntervalOccurrence )
     window._kind        = ScheduleKind::Window;
     window._windowStart = UnixMilliseconds{ kNowMs - 10 };
     window._windowEnd   = UnixMilliseconds{ kNowMs + 10 };
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( window, UnixMilliseconds{ kNowMs } ) == window._windowStart.count() );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( window, UnixMilliseconds{ kNowMs } ) == window._windowStart );
     SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowEnd ).has_value() );
     SW_EXPECT_FALSE( ServiceScheduler::computeLatestOccurrence( window, window._windowStart - 1 ).has_value() );
 
     ScheduleDef interval;
-    interval._jobID      = "interval.sweep";
-    interval._kind       = ScheduleKind::Interval;
-    interval._intervalMs = 10 * kMinuteMs;
-    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( interval, UnixMilliseconds{ kNowMs } ) == ( kNowMs / interval._intervalMs ) * interval._intervalMs );
+    interval._jobID    = "interval.sweep";
+    interval._kind     = ScheduleKind::Interval;
+    interval._interval = Duration::fromMilliseconds( 10 * kMinuteMs );
+    SW_EXPECT_TRUE( ServiceScheduler::computeLatestOccurrence( interval, UnixMilliseconds{ kNowMs } ) == UnixMilliseconds{ ( kNowMs / ( 10 * kMinuteMs ) ) * ( 10 * kMinuteMs ) } );
 }
 
 /** @brief [ServiceSchedulerTest] 일정 검사: 작업 id 글자 · 시각 범위 · 요일 · 기간 · 간격 상한. 틀리면 등록하지 않는다 */
@@ -214,7 +214,7 @@ SW_TEST_CASE( ServiceSchedulerTest, DefinitionRules )
 
     ScheduleDef interval = makeDaily();
     interval._kind       = ScheduleKind::Interval;
-    interval._intervalMs = kMinuteMs - 1;
+    interval._interval   = Duration::fromMilliseconds( kMinuteMs - 1 );
     SW_EXPECT_FALSE( ServiceScheduler::isValidDefinition( interval ) );
 
     ServiceScheduler scheduler;
@@ -237,7 +237,7 @@ SW_TEST_CASE( ServiceSchedulerTest, ExactlyOneServerRunsAnOccurrence )
     rig.poll();
     SW_EXPECT_EQUAL( 0, rig._first.getPendingJobCount() );
 
-    const int64 afterLease = kNowMs + ScheduleDef{}._leaseMs + 1;
+    const int64 afterLease = kNowMs + ScheduleDef{}._lease.toMilliseconds() + 1;
     rig.updateBoth( afterLease );
     SW_EXPECT_EQUAL( size_t( 1 ), rig._firstSink._listRun.size() );
     SW_EXPECT_TRUE( rig._secondSink._listRun.empty() );
@@ -258,7 +258,7 @@ SW_TEST_CASE( ServiceSchedulerTest, ExpiredLeaseIsTakenOver )
     rig.poll();
     SW_EXPECT_TRUE( rig._secondSink._listRun.empty() );
 
-    const int64 afterLease = kNowMs + ScheduleDef{}._leaseMs;
+    const int64 afterLease = kNowMs + ScheduleDef{}._lease.toMilliseconds();
     rig._second.update( UnixMilliseconds{ afterLease } );
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._secondSink._listRun.size() );
@@ -287,23 +287,24 @@ SW_TEST_CASE( ServiceSchedulerTest, MissedOccurrencesRunOnce )
 /** @brief [ServiceSchedulerTest] 저장소가 실패하면 처리기를 부르지 않고, 백오프 전에는 다시 묻지 않으며, 그 뒤에 돈다 */
 SW_TEST_CASE( ServiceSchedulerTest, StoreFailureRetriesLater )
 {
-    constexpr int64  kFirstDelayMs = 5000; // 첫 대기는 [0, 5 초], 둘째는 [2.5 초, 5 초]
-    SchedulerFixture rig;
+    constexpr Duration     kFirstDelay = Duration::fromSeconds( 5 ); // 첫 대기는 [0, 5 초], 둘째는 [2.5 초, 5 초]
+    const UnixMilliseconds now{ kNowMs };
+    SchedulerFixture       rig;
     rig._database.armFault( ServiceStoreFault::RejectCommit );
-    rig._first.update( UnixMilliseconds{ kNowMs } );
+    rig._first.update( now );
     rig.poll();
     SW_EXPECT_TRUE( rig._firstSink._listRun.empty() );
 
     rig._database.armFault( ServiceStoreFault::RejectCommit );
-    rig._first.update( UnixMilliseconds{ kNowMs + kFirstDelayMs } );
+    rig._first.update( now + kFirstDelay );
     SW_EXPECT_EQUAL( 1, rig._first.getPendingJobCount() );
     rig.poll();
     SW_EXPECT_TRUE( rig._firstSink._listRun.empty() );
 
-    rig._first.update( UnixMilliseconds{ kNowMs + kFirstDelayMs + kFirstDelayMs / 2 - 1 } );
+    rig._first.update( now + kFirstDelay + kFirstDelay / 2 - Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_EQUAL( 0, rig._first.getPendingJobCount() );
 
-    rig._first.update( UnixMilliseconds{ kNowMs + kFirstDelayMs * 2 } );
+    rig._first.update( now + kFirstDelay * 2 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._firstSink._listRun.size() );
 }
@@ -336,7 +337,7 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
     rig.poll();
     SW_REQUIRE_EQUAL( 1, rig._database.countRecords( ServiceScheduler::getTable() ) );
 
-    ServiceTTLRule        rule = ServiceScheduler::makeRunTTLRule( 1000 );
+    ServiceTTLRule        rule = ServiceScheduler::makeRunTTLRule( Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs + 500 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceScheduler::getTable() ) ); // 아직 기간 안이다
@@ -346,7 +347,7 @@ SW_TEST_CASE( ServiceSchedulerTest, RunRecordsExpireAndLongWindowsAreRefused )
 
     ServiceScheduler guarded;
     guarded.initialize( rig._store, 3 );
-    guarded.setRunTTLMs( 1000 );
+    guarded.setRunTTL( Duration::fromSeconds( 1 ) );
     ScheduleDef window;
     window._jobID       = "window.job";
     window._kind        = ScheduleKind::Window;
@@ -422,7 +423,7 @@ SW_TEST_CASE( ServiceTTLTest, FailedCommitDoesNotSkipRecords )
 SW_TEST_CASE( ServiceTTLTest, InvalidRuleIsRefused )
 {
     TTLFixture            rig;
-    ServiceTTLRule        rule = rig.makeRule( 0 );
+    ServiceTTLRule        rule = rig.makeRule( Duration::zero() );
     ServiceTTLSweepReport report;
     SW_EXPECT_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Invalid );
     rule              = rig.makeRule();
@@ -540,10 +541,10 @@ SW_TEST_CASE( ServiceTTLTest, IndexBackfillRepeatsUntilRolloutWindowEnds )
 {
     TTLFixture rig;
     rig.put( "a", kNowMs - 5000 );
-    ServiceTTLRule rule     = rig.makeIndexRule();
-    rule._pBackfillSource   = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
-    rule._backfillVersion   = 0;
-    rule._backfillRolloutMs = 10000;
+    ServiceTTLRule rule   = rig.makeIndexRule();
+    rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readLeadingTime>();
+    rule._backfillVersion = 0;
+    rule._backfillRollout = Duration::fromSeconds( 10 );
 
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, UnixMilliseconds{ kNowMs }, 100, 100, report ) == ServiceStoreResult::Ok );
@@ -578,7 +579,7 @@ SW_TEST_CASE( ServiceTTLTest, JobSweepsOnSchedule )
     SW_EXPECT_TRUE( empty.initialize( store, scheduler, {}, kMinuteOfDay ) );
 
     ServiceTTLMonitor badRule;
-    SW_EXPECT_FALSE( badRule.initialize( store, scheduler, { rig.makeRule( 0 ) }, kMinuteOfDay ) );
+    SW_EXPECT_FALSE( badRule.initialize( store, scheduler, { rig.makeRule( Duration::zero() ) }, kMinuteOfDay ) );
 
     ServiceTTLRule unlimited     = rig.makeRule();
     unlimited._maxDeletePerSweep = 0; // 상한은 설정이 정한다 - 없으면 기동 오류다

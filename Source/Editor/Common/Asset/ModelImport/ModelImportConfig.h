@@ -13,6 +13,7 @@
 
 #include "Engine/Destruction/Fracture/FractureSettings.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 namespace sw
 {
@@ -187,8 +188,8 @@ namespace sw::editor
         /** @brief 파일에서 설정을 읽습니다. 규칙 파일은 필수다 — 없거나 읽지 못하면 오류를 남기고 false 입니다(규칙 없이 임포트하면 결과가 말없이 바뀐다). */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& configPath );
 
-        /** @brief JSON 문자열에서 설정을 읽습니다. 모르는 키 · 값, 숫자 세 개가 아닌 `translation`, 객체가 아닌 규칙은 오류입니다. */
-        [[nodiscard]] bool loadFromJSONString( string_view jsonString );
+        /** @brief 글에서 설정을 읽습니다. 지금 읽는 형식은 JSON 뿐이라 다른 @p format 은 오류입니다. 모르는 키 · 값, 숫자 세 개가 아닌 `translation`, 객체가 아닌 규칙도 오류입니다. */
+        [[nodiscard]] bool load( string_view text, SerializeFormat format );
 
         /**
          * @brief 콘텐츠 루트 기준 경로(예: "game/x/models_raw/a.glb")에 맞는 규칙을 반환합니다. 맞는 규칙이 없으면 기본 규칙(`_bMatched` 거짓)입니다.

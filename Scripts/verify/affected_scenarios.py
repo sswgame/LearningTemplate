@@ -22,6 +22,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 from common.compile_database import QUOTED_INCLUDE  # noqa: E402
 
 from common.golden_names import SCENARIO_SUFFIX, is_golden_path  # noqa: E402
+from common.paths import is_test_path  # noqa: E402
 from lint.asset_guid import META_EXTENSION, ImportedFolder, parse_meta  # noqa: E402
 
 #: 다른 파일을 적는 글 에셋. 나머지(그림 · 소리 · 모델)는 잎이다.
@@ -194,7 +195,7 @@ def read_reach(project_root: Path, list_changed: Sequence[str], list_content: Se
     map_text, map_reference = read_reference_map(project_root, list_content)
     list_changed_content = [path[len("Content/"):] for path in list_changed if path.startswith("Content/")]
     map_source = {path: (project_root / path).read_text(encoding="utf-8", errors="replace")
-                  for path in list_changed if path.startswith("Source/") and path.endswith(".cpp") and "/Tests/" not in path}
+                  for path in list_changed if path.startswith("Source/") and path.endswith(".cpp") and not is_test_path(path)}
     map_scenario_text = {path: text for path, text in map_text.items() if path.endswith(SCENARIO_SUFFIX)}
     return find_asset_reach(list_changed_content, map_reference) + find_source_reach(map_source, map_scenario_text)
 

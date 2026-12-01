@@ -13,7 +13,7 @@
 	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
 	<Expect watch="Demo.Gold" target="InventoryDemo" equals="100"/>
 	<DevCommand line="exec InventoryDemo openShop"/>
-	<WaitUntil watch="UI.ActiveScreen" is="common/ui/shop/shop.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="30"/>
 	<Expect watch="Shop.LastStatus" is="none"/>
 
 	<!-- ⑴ 포션: 첫 입력은 기본 포커스(Close), 위로 셋 → Offer0 -->
@@ -26,7 +26,7 @@
 	<Tap slot="Gamepad.DPadUp" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer0" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Expect watch="Shop.Busy" equals="1"/> <!-- 확인 창 아래의 상점은 줄을 끄고 고르기를 버린다(감시 값은 맨 위의 상점 화면을 읽는다) -->
 	<WaitUntil watch="UI.FocusedWidget" is="Accept" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
@@ -37,14 +37,14 @@
 	<ExpectLog id="ShopScreen.PurchaseFinished" count="1"/>
 
 	<!-- ⑵ 장화 -->
-	<WaitUntil watch="UI.ActiveScreen" is="common/ui/shop/shop.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="30"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer0" timeoutFrames="10"/> <!-- 확인 창이 닫히면 덮였던 줄로 포커스가 돌아온다 -->
 	<Tap slot="Gamepad.DPadDown" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer1" timeoutFrames="10"/>
 	<Tap slot="Gamepad.DPadDown" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer2" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="Shop.PurchaseCount" equals="2" timeoutFrames="30"/>
 	<Expect watch="Shop.LastStatus" is="Succeeded"/>
@@ -52,13 +52,13 @@
 	<Expect watch="Equipment.ItemCount" target="Player" key="boots_low" equals="1"/>
 
 	<!-- ⑶ 잔액 부족 — 투구 60 > 50: 확인 창을 띄우지 않고 상태 글로 알린다, 돈 · 가방 그대로 -->
-	<WaitUntil watch="UI.ActiveScreen" is="common/ui/shop/shop.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="30"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer2" timeoutFrames="10"/>
 	<Tap slot="Gamepad.DPadUp" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer1" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<AdvanceSimulation frames="10"/> <!-- 확인 창이 뜨지 않는다(일어나지 않음 — 시간이 내용) -->
-	<ExpectUI screen="guid:31d3621cede3fdd40788ddaf304c9288"/>
+	<Expect watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288"/>
 	<ExpectLog id="ShopScreen.NotEnoughMoney" count="1"/>
 	<Expect watch="Shop.PurchaseCount" equals="2"/>
 	<Expect watch="Demo.Gold" target="InventoryDemo" equals="50"/>
@@ -74,7 +74,7 @@
 	<Tap slot="Gamepad.DPadUp" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer0" timeoutFrames="10"/>
 	<Tap slot="Gamepad.A" hold="1"/>
-	<WaitUntil watch="UI.ActiveScreen" is="engine/ui/confirm.ui.xml" timeoutFrames="20"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="Shop.PurchaseCount" equals="3" timeoutFrames="30"/>
 	<Expect watch="Shop.LastStatus" is="NoRoom"/>
@@ -82,7 +82,7 @@
 	<Expect watch="Equipment.ItemCount" target="Player" key="potion_health" equals="6"/>
 
 	<!-- ⑸ 세이브 → 새 무대(돈 100) → 불러오기: 돈 · 가방이 남는다 -->
-	<WaitUntil watch="UI.ActiveScreen" is="common/ui/shop/shop.ui.xml" timeoutFrames="30"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="30"/>
 	<Tap slot="Gamepad.B" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
 	<Store watch="Save.Written" as="writtenBefore"/>

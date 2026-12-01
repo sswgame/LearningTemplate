@@ -90,7 +90,7 @@ namespace sw
         const utf8*             _pIneligibleReason; ///< 적격이 아니면 이유이고, 적격이면 nullptr 입니다
         const Dependency*       _pDependency;
         BaseCastFunction        _pBaseCast;     ///< 기반 클래스가 있으면 있습니다. 그 스키마는 의존 0 번입니다
-        ReflectValidateFunction _pReadValidate; ///< `REFLECT( ReadValidate = fn )` 입니다. 읽기 끝에 부릅니다(에디터 검증 `Validate` 는 부르지 않는다)
+        ReflectValidateFunction _pReadValidate; ///< `REFLECT( ReadValidate = fn )` 입니다. 읽기 끝에 부릅니다(에디터 데이터 검증 `DataValidator` 는 부르지 않는다)
         uint32                  _fieldCount;
         uint32                  _dependencyCount;
         /** @brief 의존 스키마를 확인한 결과입니다. 첫 사용이 채우고, 그 뒤로는 원자 읽기 한 번입니다. */

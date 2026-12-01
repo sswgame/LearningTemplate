@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Common/EditorExports.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanel.h"
 #include "Editor/Panels/Catalog/CatalogTableEditor.h"
 #include "Editor/Panels/DataTable/Model/DataTableViewModel.h"
@@ -22,7 +23,7 @@ namespace sw::editor
      * @details 번역 칸의 색이 상태입니다 — 주황은 원문이 바뀐 뒤의 번역(낡음), 노랑은 검토 표시, 빨강 테두리 글은 최대 길이를 넘은 번역입니다.
      *          저장하면 실행 중인 게임이 그 프로젝트를 다시 읽습니다.
      */
-    class DataTablePanel : public EditorDocumentPanel
+    class SW_EDITOR_API DataTablePanel : public EditorDocumentPanel
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelRegistrySubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -58,7 +59,7 @@ namespace sw::editor
         /** @brief 데이터 XML(`.xml`)을 받습니다 — 어떤 데이터 XML 이든 원소 표(또는 원문)로 연다. */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
         /** @brief 받아들인 게임 데이터 파일을 디스크 자리(`getDocumentDiskPath`)에서 읽습니다. 읽지 못하면 `Malformed` 라 저장이 막힌다. */
-        ToolAssetLoadResult loadDocument() override;
+        ToolAssetLoadResult loadDocument( string_view path ) override;
         /** @brief 고친 현지화 표를 되돌리고 열린 게임 데이터 표를 디스크에서 다시 읽습니다("저장 안 함" · `panel.reloadDocument`). */
         void revertDocument() override;
 

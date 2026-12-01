@@ -144,9 +144,9 @@ SW_TEST_CASE( PackReaderTest, ReadsEntriesAndHeader )
     SW_REQUIRE_TRUE( reader.readTextFile( "maps/deep/cave.xml", text ) );
     SW_EXPECT_TRUE( text == "<Cave/>" );
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( reader.readFile( "top.txt", bytes ) );
+    SW_REQUIRE_TRUE( reader.readFile( "top.txt", ByteRange::whole(), bytes ) );
     SW_EXPECT_EQUAL( size_t{ 5 }, bytes.size() );
-    SW_EXPECT_FALSE( reader.readFile( "maps/nope.xml", bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( "maps/nope.xml", ByteRange::whole(), bytes ) );
 
     PackFileEntry entry;
     SW_REQUIRE_TRUE( reader.getFileEntry( "top.txt", entry ) );
@@ -211,7 +211,7 @@ SW_TEST_CASE( PackReaderTest, MovedReaderKeepsTheFile )
     PackReader moved = std::move( reader );
     SW_EXPECT_TRUE( moved.hasFile( "top.txt" ) );
     vector<uint8> bytes;
-    SW_EXPECT_TRUE( moved.readFile( "top.txt", bytes ) );
+    SW_EXPECT_TRUE( moved.readFile( "top.txt", ByteRange::whole(), bytes ) );
 }
 
 SW_TEST_CASE( PackReaderTest, OpeningAgainReplacesTheOldContents )
@@ -394,14 +394,14 @@ SW_TEST_CASE( PackReaderTest, CorruptedPayloadFailsTheChecksum )
     image._listData[0] ^= 0xFFu; // 해시 순 첫 항목의 첫 바이트
     SW_REQUIRE_TRUE( file.open( image, reader ) );
     vector<uint8> bytes;
-    SW_EXPECT_FALSE( reader.readFile( image.getPath( 0 ), bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( image.getPath( 0 ), ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes.empty() );
-    SW_EXPECT_TRUE( reader.readFile( image.getPath( 1 ), bytes ) ); // 다른 항목은 읽힌다
+    SW_EXPECT_TRUE( reader.readFile( image.getPath( 1 ), ByteRange::whole(), bytes ) ); // 다른 항목은 읽힌다
 
     PackImage zeroed            = Util::makeValidImage();
     zeroed._listBlock[0]._crc32 = 0;
     SW_REQUIRE_TRUE( file.open( zeroed, reader ) );
-    SW_EXPECT_FALSE( reader.readFile( zeroed.getPath( 0 ), bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( zeroed.getPath( 0 ), ByteRange::whole(), bytes ) );
 }
 
 SW_TEST_CASE( PackReaderTest, ChecksumIsOptionalByFlag )
@@ -413,7 +413,7 @@ SW_TEST_CASE( PackReaderTest, ChecksumIsOptionalByFlag )
     image._listData[0] ^= 0xFFu;
     SW_REQUIRE_TRUE( file.open( image, reader ) );
     vector<uint8> bytes;
-    SW_EXPECT_TRUE( reader.readFile( image.getPath( 0 ), bytes ) );
+    SW_EXPECT_TRUE( reader.readFile( image.getPath( 0 ), ByteRange::whole(), bytes ) );
 }
 
 // ---------------------------------------------------------------------- 정렬 배열 색인 · 범위 읽기
@@ -448,13 +448,13 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     vector<std::pair<string, vector<uint8>>> listEntry;
     listEntry.emplace_back( "textures/mips.dds", content );
     listEntry.emplace_back( "small.txt", vector<uint8>{ 'h', 'i' } );
-    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", PackCompressionKind::Zlib ), listEntry ) );
+    SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ), listEntry ) );
 
     PackReader reader;
     SW_REQUIRE_TRUE( reader.open( packPath ) );
     const uint64  pathHash = Hash::compute( string_view( "textures/mips.dds" ), TextCase::IgnoreCase );
     vector<uint8> whole;
-    SW_REQUIRE_TRUE( reader.readFile( pathHash, whole ) );
+    SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange::whole(), whole ) );
     SW_REQUIRE_TRUE( whole == content );
 
     const uint32                    size       = static_cast<uint32>( content.size() );
@@ -472,15 +472,24 @@ SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
     for ( const std::pair<uint32, uint32>& range : arrRange )
     {
         vector<uint8> slice;
-        SW_REQUIRE_TRUE( reader.readRange( pathHash, range.first, range.second, slice ) );
+        SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange{ range.first, range.second }, slice ) );
         SW_EXPECT_TRUE( slice == vector<uint8>( whole.begin() + range.first, whole.begin() + range.first + range.second ) );
     }
 
     SW_EXPECT_LOG( "PackReader.RangeOutsideEntry" );
     vector<uint8> outside;
-    SW_EXPECT_FALSE( reader.readRange( pathHash, size - 1, 2, outside ) );
-    SW_EXPECT_FALSE( reader.readRange( pathHash, uint64{ size } + 1, 0, outside ) );
-    SW_EXPECT_FALSE( reader.readRange( Hash::compute( string_view( "nope.dds" ), TextCase::IgnoreCase ), 0, 1, outside ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ size - 1, 2 }, outside ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ uint64{ size } + 1, 0 }, outside ) );
+    SW_EXPECT_FALSE( reader.readFile( Hash::compute( string_view( "nope.dds" ), TextCase::IgnoreCase ), ByteRange{ 0, 1 }, outside ) );
+    // 끝까지(`kToEnd`)는 시작이 항목 안일 때만 된다. 경로 입구도 같은 판정을 탄다.
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ uint64{ size } + 1, ByteRange::kToEnd }, outside ) );
+    SW_EXPECT_FALSE( reader.readFile( "textures/mips.dds", ByteRange{ size - 1, 2 }, outside ) );
+    SW_EXPECT_TRUE( outside.empty() );
+    vector<uint8> tail;
+    SW_REQUIRE_TRUE( reader.readFile( "textures/mips.dds", ByteRange{ blockSize + 3, ByteRange::kToEnd }, tail ) );
+    SW_EXPECT_TRUE( tail == vector<uint8>( whole.begin() + blockSize + 3, whole.end() ) );
+    SW_REQUIRE_TRUE( reader.readFile( "textures/mips.dds", ByteRange{ size, ByteRange::kToEnd }, tail ) );
+    SW_EXPECT_TRUE( tail.empty() );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -503,13 +512,13 @@ SW_TEST_CASE( PackReaderTest, CorruptBlockIsRefused )
     SW_REQUIRE_TRUE( file.open( image, reader ) );
     const uint64  pathHash = Hash::compute( string_view( "big.bin" ), TextCase::IgnoreCase );
     vector<uint8> bytes;
-    SW_EXPECT_FALSE( reader.readFile( pathHash, bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange::whole(), bytes ) );
     SW_EXPECT_TRUE( bytes.empty() );
-    SW_EXPECT_FALSE( reader.readRange( pathHash, 2 * kPackMinBlockSize, 1, bytes ) );
-    SW_EXPECT_FALSE( reader.readRange( pathHash, kPackMinBlockSize, 2 * kPackMinBlockSize, bytes ) ); // 블록 1 · 2 에 걸친다
-    SW_REQUIRE_TRUE( reader.readRange( pathHash, 10, kPackMinBlockSize, bytes ) );                    // 블록 0 · 1
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ 2 * kPackMinBlockSize, 1 }, bytes ) );
+    SW_EXPECT_FALSE( reader.readFile( pathHash, ByteRange{ kPackMinBlockSize, 2 * kPackMinBlockSize }, bytes ) ); // 블록 1 · 2 에 걸친다
+    SW_REQUIRE_TRUE( reader.readFile( pathHash, ByteRange{ 10, kPackMinBlockSize }, bytes ) );                    // 블록 0 · 1
     SW_EXPECT_TRUE( bytes.size() == kPackMinBlockSize && bytes[0] == static_cast<uint8>( content[10] ) );
-    SW_EXPECT_TRUE( reader.readRange( pathHash, 3 * kPackMinBlockSize, 10, bytes ) ); // 블록 3
+    SW_EXPECT_TRUE( reader.readFile( pathHash, ByteRange{ 3 * kPackMinBlockSize, 10 }, bytes ) ); // 블록 3
 }
 
 // ---------------------------------------------------------------------- 항목 저장 방식
@@ -529,7 +538,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     const string        compressedPath = "data/level.xml";
     const bool          bStoredFirst   = PackStreamWriter::makePathHash( storedPath ) < PackStreamWriter::makePathHash( compressedPath );
     PackStreamWriter    writer;
-    SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", PackCompressionKind::Zlib ) ).has_value() );
+    SW_REQUIRE_TRUE( writer.open( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecKind::Zlib ) ).has_value() );
     for ( uint32 order = 0; order < 2; ++order )
     {
         const bool bStored = ( order == 0 ) == bStoredFirst;
@@ -548,7 +557,7 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
 
     const uint64  storedHash = Hash::compute( storedPath, TextCase::IgnoreCase );
     vector<uint8> whole;
-    SW_REQUIRE_TRUE( reader.readFile( storedHash, whole ) );
+    SW_REQUIRE_TRUE( reader.readFile( storedHash, ByteRange::whole(), whole ) );
     SW_REQUIRE_TRUE( whole == stored );
     const std::pair<uint32, uint32> arrRange[] = {
         {                                       0,       128},
@@ -559,11 +568,15 @@ SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
     for ( const std::pair<uint32, uint32>& range : arrRange )
     {
         vector<uint8> slice;
-        SW_REQUIRE_TRUE( reader.readRange( storedHash, range.first, range.second, slice ) );
+        SW_REQUIRE_TRUE( reader.readFile( storedHash, ByteRange{ range.first, range.second }, slice ) );
         SW_EXPECT_TRUE( slice == vector<uint8>( stored.begin() + range.first, stored.begin() + range.first + range.second ) );
     }
-    SW_REQUIRE_TRUE( reader.readFile( compressedPath, whole ) );
+    SW_REQUIRE_TRUE( reader.readFile( compressedPath, ByteRange::whole(), whole ) );
     SW_EXPECT_TRUE( whole == compressed );
+    // 압축(`Blocks`) 항목의 구간은 걸친 블록을 풀어 자른다. 거절하지 않는다.
+    vector<uint8> compressedSlice;
+    SW_REQUIRE_TRUE( reader.readFile( compressedPath, ByteRange{ blockSize - 2, blockSize + 4 }, compressedSlice ) );
+    SW_EXPECT_TRUE( compressedSlice == vector<uint8>( compressed.begin() + blockSize - 2, compressed.begin() + 2 * blockSize + 2 ) );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -595,8 +608,8 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
 
     vector<uint8>   range;
     bool            bSucceeded = false;
-    AsyncReadHandle read       = reader.readRangeAsync( io, Hash::compute( string_view( "maps/deep/cave.xml" ), TextCase::IgnoreCase ), 1, 4, AsyncIOPriority::Normal,
-                                                        SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&range, &bSucceeded]( bool bSuccess, vector<uint8>& bytes )
+    AsyncReadHandle read       = reader.readAsync( io, Hash::compute( string_view( "maps/deep/cave.xml" ), TextCase::IgnoreCase ), ByteRange{ 1, 4 }, Priority::Normal,
+                                                   SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&range, &bSucceeded]( bool bSuccess, vector<uint8>& bytes )
           {
         bSucceeded = bSuccess;
         range      = std::move( bytes );
@@ -606,6 +619,6 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
     SW_EXPECT_TRUE( bSucceeded );
     SW_EXPECT_TRUE( string( range.begin(), range.end() ) == "Cave" );
 
-    SW_EXPECT_FALSE( reader.readRangeAsync( io, Hash::compute( string_view( "top.txt" ), TextCase::IgnoreCase ), 3, 3, AsyncIOPriority::Normal, {} ).isValid() ); // 5 바이트 항목의 3+3
+    SW_EXPECT_FALSE( reader.readAsync( io, Hash::compute( string_view( "top.txt" ), TextCase::IgnoreCase ), ByteRange{ 3, 3 }, Priority::Normal, {} ).isValid() ); // 5 바이트 항목의 3+3
     io.shutdown();
 }

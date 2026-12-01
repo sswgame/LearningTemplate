@@ -11,7 +11,7 @@ namespace sw
     InterestReplicationPolicy::InterestReplicationPolicy()
         : _interest{}
         , _mapPosition{}
-        , _listObserver{}
+        , _observerTable{}
         , _listKeyScratch{}
         , _listEnterScratch{}
         , _listMergeScratch{}
@@ -29,7 +29,7 @@ namespace sw
             return false;
         }
         _mapPosition.clear();
-        _listObserver.clear();
+        _observerTable.clear();
         _listRelevancyChanged.clear();
         return true;
     }
@@ -50,28 +50,21 @@ namespace sw
 
     void InterestReplicationPolicy::setObserver( int32 connectionID, const AbsolutePosition& center )
     {
-        if ( connectionID < 0 )
-            return;
-        if ( connectionID >= static_cast<int32>( _listObserver.size() ) )
-            _listObserver.resize( static_cast<size_t>( connectionID + 1 ) );
-        Observer& observer = _listObserver[static_cast<size_t>( connectionID )];
-        observer._center   = center._value;
-        observer._bActive  = SW_TRUE;
+        Observer* const pObserver = _observerTable.acquire( connectionID, []( Observer& ) {} );
+        if ( pObserver != nullptr )
+            pObserver->_center = center._value;
     }
 
     void InterestReplicationPolicy::removeObserver( int32 connectionID )
     {
-        if ( connectionID >= 0 && connectionID < static_cast<int32>( _listObserver.size() ) )
-        {
-            Observer& observer = _listObserver[static_cast<size_t>( connectionID )];
-            _listRelevancyChanged.insert( _listRelevancyChanged.end(), observer._listVisible.begin(), observer._listVisible.end() ); // 이 연결에 보이던 것이 빠진다
-            observer = Observer{};
-        }
+        if ( const Observer* const pObserver = _observerTable.find( connectionID ) )
+            _listRelevancyChanged.insert( _listRelevancyChanged.end(), pObserver->_listVisible.begin(), pObserver->_listVisible.end() ); // 이 연결에 보이던 것이 빠진다
+        _observerTable.reset( connectionID );
     }
 
     void InterestReplicationPolicy::updateRelevancy()
     {
-        for ( Observer& observer : _listObserver )
+        for ( Observer& observer : _observerTable.getSlots() )
         {
             if ( observer._bActive == SW_FALSE )
                 continue;
@@ -104,10 +97,7 @@ namespace sw
 
     const InterestReplicationPolicy::Observer* InterestReplicationPolicy::findObserver( int32 connectionID ) const
     {
-        const bool bInRange = 0 <= connectionID && connectionID < static_cast<int32>( _listObserver.size() );
-        if ( bInRange == false || _listObserver[static_cast<size_t>( connectionID )]._bActive == SW_FALSE )
-            return nullptr;
-        return &_listObserver[static_cast<size_t>( connectionID )];
+        return _observerTable.find( connectionID );
     }
 
     bool InterestReplicationPolicy::isRelevant( int32 connectionID, const NetEntityState& entity ) const

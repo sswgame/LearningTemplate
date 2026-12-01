@@ -60,7 +60,7 @@ namespace sw
         void               setTable( const vector<int64>& listXPToNext );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
         /** @brief 표(`<Level xp>`) 또는 공식 속성을 읽습니다. 깨진 값 · 범위 밖 값이면 오류를 남기고 곡선을 바꾸지 않은 채 false 입니다. */
-        [[nodiscard]] bool loadFromXML( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
 
         /** @brief @p level 에서 다음 레벨까지 필요한 경험치입니다. 최고 레벨이면 0 입니다. */
         int64 getXPToNext( int32 level ) const;

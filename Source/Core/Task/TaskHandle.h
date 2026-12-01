@@ -5,22 +5,12 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Foundation/Macros.h"
+#include "Core/Foundation/Priority.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Task/TaskDelegate.h"
 
 namespace sw
 {
-    /**
-     * @enum TaskPriority
-     * @brief 태스크의 실행 우선순위입니다.
-     */
-    enum class TaskPriority : uint8
-    {
-        High   = 0, ///< 프레임에 결정적인 렌더링 · 물리 태스크(가장 먼저 처리)
-        Normal = 1, ///< 일반 게임플레이 · 계산 태스크(기본값)
-        Low    = 2  ///< 백그라운드 I/O · 에셋 파싱 · 통계 태스크
-    };
-
     /**
      * @enum TaskThreadAffinity
      * @brief 태스크를 실행할 스레드를 정합니다.
@@ -65,11 +55,11 @@ namespace sw
         /** @brief 내부 TaskNode 포인터를 반환합니다. */
         TaskNode* getNode() const { return _pNode; }
 
-        /** @brief 태스크의 우선순위를 정합니다. */
-        TaskHandle& setPriority( TaskPriority priority );
+        /** @brief 태스크의 우선순위를 정합니다. 태스크 큐는 High · Normal · Low 세 줄이라 Highest 는 High 로, Lowest 는 Low 로 접어 둔다. */
+        TaskHandle& setPriority( Priority priority );
 
-        /** @brief 태스크의 우선순위를 반환합니다. */
-        TaskPriority getPriority() const;
+        /** @brief 태스크의 우선순위를 반환합니다(High · Normal · Low 가운데 하나). */
+        Priority getPriority() const;
 
         /**
          * @brief 이 태스크가 targetTask 보다 반드시 먼저 끝나도록 DAG 선후 의존성을 겁니다.

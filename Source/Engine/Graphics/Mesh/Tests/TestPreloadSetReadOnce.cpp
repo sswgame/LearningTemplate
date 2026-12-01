@@ -36,26 +36,20 @@ namespace
         bool            isFile( const DiskPath& path ) const override { return _inner.isFile( path ); }
         bool            isFolder( const DiskPath& path ) const override { return _inner.isFolder( path ); }
         bool            collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const override { return _inner.collectFiles( folder, outListPath ); }
-        bool            readFile( const DiskPath& path, vector<uint8>& outBytes ) const override
+        bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override
         {
             count( path.str() );
-            return _inner.readFile( path, outBytes );
+            return _inner.readFile( path, range, outBytes );
         }
         bool readTextFile( const DiskPath& path, string& outText ) const override
         {
             count( path.str() );
             return _inner.readTextFile( path, outText );
         }
-        AsyncReadHandle readFileAsync( AsyncFileIOSubsystem& io, const DiskPath& path, AsyncIOPriority priority, const AsyncReadCompleteDelegate& onComplete ) const override
+        AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, const AsyncReadCompleteDelegate& onComplete ) const override
         {
             count( path.str() );
-            return _inner.readFileAsync( io, path, priority, onComplete );
-        }
-        AsyncReadHandle readRangeAsync( AsyncFileIOSubsystem& io, const DiskPath& path, uint64 offset, uint64 size, AsyncIOPriority priority,
-                                        const AsyncReadCompleteDelegate& onComplete ) const override
-        {
-            count( path.str() );
-            return _inner.readRangeAsync( io, path, offset, size, priority, onComplete );
+            return _inner.readAsync( io, path, range, priority, onComplete );
         }
 
     private:
@@ -128,7 +122,7 @@ SW_TEST_CASE( PreloadSetTest, PinnedAssetIsReadOnce )
     AssetStreamingQueueSubsystem queue;
     queue.initialize();
     {
-        PreloadSet preload{ vector<string>{ path }, AsyncIOPriority::Normal, 4 };
+        PreloadSet preload{ vector<string>{ path }, Priority::Normal, 4 };
         preload.enablePinning( engine::getSubsystem<AssetManager>(), uint64{ 1 } << 20 );
         SW_REQUIRE_TRUE( test::waitUntil( [&]()
         {

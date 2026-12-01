@@ -22,7 +22,6 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/NetAddress.h"
 #include "Core/Network/Transport/IStreamTransport.h"
-#include "Core/Network/Transport/StreamTransportDecorator.h"
 
 namespace sw
 {
@@ -93,7 +92,7 @@ namespace sw
             {
             }
 
-            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override { _owner.handleOpened( handle, remote, bAccepted ); }
+            void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override { _owner.handleOpened( handle, remote, origin ); }
             void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { _owner.handleReceived( handle, pData, size ); }
             void onStreamWritable( StreamConnectionHandle handle ) override { _owner._pHandler->onStreamWritable( handle ); }
             void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override { _owner.handleClosed( handle, reason ); }
@@ -102,7 +101,7 @@ namespace sw
             ProxyProtocolAcceptTransport& _owner;
         };
 
-        void                   handleOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted );
+        void                   handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void                   handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
         void                   handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
         shared_ptr<Connection> findConnection( StreamConnectionHandle handle ) const;

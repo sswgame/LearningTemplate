@@ -77,7 +77,7 @@ namespace
         static void streamAround( Scene& scene, const float3& position )
         {
             SceneStreamingSubsystem& streaming = scene.getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
-            const StreamingSource    source{ position, streaming.getLoadingRadius(), StreamingSourcePriority::Normal };
+            const StreamingSource    source{ position, streaming.getLoadingRadius(), Priority::Normal };
             SW_EXPECT_TRUE( streaming.setExternalSources( span<const StreamingSource>( &source, 1 ) ) );
             streaming.update( 0.0f );
             scene.getObjectManager()->mergePendingAdds();

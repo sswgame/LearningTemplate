@@ -193,8 +193,8 @@ namespace sw
         if ( reader.readProperties( rootParams ) == false )
             return false;
         _bPlanar                 = rootParams._bPlanar ? SW_TRUE : SW_FALSE;
-        const RigXMLList targets = reader.readArray( "targets", XMLRequirement::Optional );
-        const RigXMLList nodes   = reader.readArray( "nodes", XMLRequirement::Required );
+        const RigXMLList targets = reader.readArray( "targets", Requirement::Optional );
+        const RigXMLList nodes   = reader.readArray( "nodes", Requirement::Required );
         if ( reader.finish() == false )
             return false;
         if ( nodes.size() == 0 )
@@ -209,7 +209,7 @@ namespace sw
         }
         for ( size_t index = 0; index < nodes.size(); ++index )
         {
-            if ( loadNodeFromXML( nodes.at( index ), issues ) == false )
+            if ( loadNode( nodes.at( index ), issues ) == false )
                 return false;
         }
         return true;
@@ -275,11 +275,11 @@ namespace sw
         return true;
     }
 
-    bool RigAsset::loadNodeFromXML( const XMLNode& value, ValidationContext& issues )
+    bool RigAsset::loadNode( const XMLNode& value, ValidationContext& issues )
     {
         RigXMLReader  reader( value, issues );
         hashed_string typeName{};
-        if ( reader.readAttribute( "type", XMLRequirement::Required, typeName ) == false )
+        if ( reader.readAttribute( "type", Requirement::Required, typeName ) == false )
             return false;
         unique_ptr<RigNode> node = engine::getSubsystem<RigNodeRegistrySubsystem>().createNode( typeName );
         if ( node == nullptr )

@@ -108,7 +108,7 @@ namespace sw::editor
         /** @brief 고치지 않는 까닭입니다. */
         [[nodiscard]] ProjectSettingsReadOnlyReason getReadOnlyReason() const { return _readOnlyReason; }
         /** @brief 지금 트리를 쓴 글이 마지막으로 읽거나 쓴 글과 다르면 true 입니다. */
-        [[nodiscard]] bool isModified() const;
+        [[nodiscard]] bool isUnsaved() const;
         /** @brief 파일에 쓸 글입니다(들여쓰기 · 끝 줄바꿈은 읽은 파일을 따른다). 열려 있지 않으면 빈 글입니다. */
         [[nodiscard]] string makeText() const;
         /** @brief 루트에서 닿는 말단 값(글 · 수 · 불 · null) 수입니다(감시 값). */

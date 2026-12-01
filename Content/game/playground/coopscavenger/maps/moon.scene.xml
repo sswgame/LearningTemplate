@@ -107,7 +107,7 @@
 							<entry key="FinePaid">ScavengerFine</entry>
 							<entry key="ScrapSold">ScavengerSold</entry>
 							<entry key="QuotaMet"></entry>
-							<entry key="GameOver"></entry>
+							<entry key="QuotaMissed"></entry>
 						</_arrEventSound>
 					</ScavengerGameModeComponent>
 					<ScavengerAvatarComponent _localID="2904416683715529087" _componentName="ScavengerAvatarComponent"

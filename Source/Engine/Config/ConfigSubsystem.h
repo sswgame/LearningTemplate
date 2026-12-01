@@ -180,7 +180,7 @@ namespace sw
             const ReadResult   read = readLayeredFile( resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, jsonStr, label );
             if ( read != ReadResult::Read )
                 return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기 · 합치기가 오류로 남겼다)
-            if ( loadConfigFromJSON<T>( jsonStr, label.c_str() ) == false )
+            if ( loadConfigFromDetachedText<T>( jsonStr, label.c_str() ) == false )
                 return ReadResult::Invalid;
             _mapSource[getConfigKey<T>()] = HotReloadKind{ resolvedPath, resolvedOverridePath, resolvedQualityPath, qualityTier, T::StaticType()->_name,
                                                            SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ) }; // 배포는 다시 읽지 않는다
@@ -246,7 +246,7 @@ namespace sw
          * @details 이미 같은 타입이 있으면(호스트 자리 포함) 그 객체에 값으로 덮어쓴다 — 서비스 표가 쥔 주소가 바뀌지 않는다.
          */
         template <typename T>
-        [[nodiscard]] bool loadConfigFromJSON( const string& jsonStr, const utf8* pSourceLabel = "json" )
+        [[nodiscard]] bool loadConfigFromDetachedText( const string& jsonStr, const utf8* pSourceLabel = "json" )
         {
             static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
 
@@ -289,7 +289,7 @@ namespace sw
             if ( source.getQualityTier().empty() == false &&
                  applyQualityTier( string( jsonStr ), source.getQualityTiers(), source.getQualityTier(), "baked_config render quality", jsonStr ) == false )
                 return ReadResult::Invalid;
-            return loadConfigFromJSON<T>( jsonStr, "baked_config" ) ? ReadResult::Read : ReadResult::Invalid;
+            return loadConfigFromDetachedText<T>( jsonStr, "baked_config" ) ? ReadResult::Read : ReadResult::Invalid;
         }
 
         /**

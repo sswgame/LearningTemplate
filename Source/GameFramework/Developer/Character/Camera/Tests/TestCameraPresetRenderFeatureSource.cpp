@@ -5,7 +5,8 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Scene/Dev/SceneCookTransform.h"
+
+#include "EngineDev/Scene/SceneCookTransform.h"
 
 // 카메라 프리셋 렌즈의 렌더 기능 출처: 조리개를 연 원근 프리셋이 있는 카탈로그는 피사계 심도를 쓴다(쿠킹의 패스 대조가 본다).
 

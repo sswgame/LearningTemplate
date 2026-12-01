@@ -12,9 +12,9 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/Selection/SelectionMode.h"
 
 #include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Input/SelectionMode.h"
 
 namespace sw::editor
 {

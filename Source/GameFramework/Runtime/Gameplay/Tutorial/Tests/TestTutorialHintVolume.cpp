@@ -52,7 +52,7 @@ namespace
         /** @brief @p walkerX 는 활성자가 처음 놓이는 자리입니다. */
         explicit HintVolumeRig( float32 walkerX )
         {
-            const bool bSchemaLoaded = _scope.emplaceSubsystem<UserSettingsSubsystem>().loadSchemaFromXMLText(
+            const bool bSchemaLoaded = _scope.emplaceSubsystem<UserSettingsSubsystem>().loadSchemaFromDetachedText(
                 "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"gameplay\"/><Setting id=\"gameplay.showTutorials\" category=\"gameplay\" type=\"Bool\" default=\"true\"/></UserSettingsSchema>", "test" );
             SW_EXPECT_TRUE( bSchemaLoaded );
             SW_EXPECT_TRUE( _scope.bind<IPlayerNotificationSink>( &_sink ) );

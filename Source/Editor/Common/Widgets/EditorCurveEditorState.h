@@ -9,6 +9,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/Widgets/EditorCurveView.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Curve/FloatCurve.h"
 
@@ -31,14 +32,18 @@ namespace sw::editor
     struct SW_EDITOR_API EditorCurveEditorState
     {
         EditorCurveView _view{};
-        FloatCurve      _working{};                                       ///< 편집 중인 복사본
-        uint32          _selectedKey{ constant::invalid_index::kUint32 }; ///< 선택한 키
-        uint32          _menuKey{ constant::invalid_index::kUint32 };     ///< 오른쪽 클릭 메뉴가 가리키는 키다. 빈 곳이면 없다
-        float32         _menuTime{ 0.0f };                                ///< 오른쪽 클릭한 위치(커브 좌표)
+        FloatCurve      _working{};                                   ///< 편집 중인 복사본
+        uint32          _menuKey{ constant::invalid_index::kUint32 }; ///< 오른쪽 클릭 메뉴가 가리키는 키다. 빈 곳이면 없다
+        float32         _menuTime{ 0.0f };                            ///< 오른쪽 클릭한 위치(커브 좌표)
         float32         _menuValue{ 0.0f };
         EditorCurveDrag _drag{ EditorCurveDrag::None };
         bool            _bDragMoved{ false }; ///< 드래그하는 동안 실제로 움직였으면 true 다. 놓을 때만 편집으로 남긴다
         bool            _bFitPending{ true }; ///< 다음 그리기에서 화면을 커브에 맞춘다. 처음 열 때와 F 키를 눌렀을 때 켠다
+
+        /** @brief 선택한 키 번호입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
+        [[nodiscard]] uint32 getSelectedKey() const { return _selectedKey.isSet() ? static_cast<uint32>( _selectedKey.get() ) : constant::invalid_index::kUint32; }
+        /** @brief 키 @p index 를 고릅니다. `constant::invalid_index::kUint32` 면 선택을 풉니다. */
+        void selectKey( uint32 index ) { _selectedKey.select( index == constant::invalid_index::kUint32 ? ListSelection::kNone : static_cast<int32>( index ) ); }
 
         // 언리얼 Curve Editor 와 유니티 CurveField 에 해당합니다. 미리보기는 프로퍼티 행이, 편집기는 그 행에서 여는 팝업이 그립니다.
         /** @brief 폭 전체와 높이 @p height 의 미리보기(꺾은선)를 그립니다. 눌렀으면 true 입니다. */
@@ -51,5 +56,8 @@ namespace sw::editor
          * @param pMarkScope 레이블 앞부분입니다. 그리는 자리마다 다르다 — 시퀀서 곡선 탭과 인스펙터 곡선 팝업이 한 프레임에 함께 보이면 같은 레이블이 두 자리에 남는다.
          */
         static bool drawEditor( EditorCurveEditorState& state, const utf8* pMarkScope );
+
+    private:
+        ListSelection _selectedKey{}; ///< 선택한 키
     };
 } // namespace sw::editor

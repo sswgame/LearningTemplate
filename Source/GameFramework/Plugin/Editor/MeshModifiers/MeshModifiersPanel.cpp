@@ -16,8 +16,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Input/EditorSelfTestInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/SelfTest/EditorSelfTestInput.h"
 
 #include "Engine/Curve/FloatCurve.h"
 #include "Engine/Localization/LocalizedText.h"
@@ -36,7 +36,8 @@ namespace sw::editor
     {
         struct MeshModifiersPanelInternal
         {
-            static constexpr const utf8* kAxisNames = "X\0Y\0Z\0";
+            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 75.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr const utf8*     kAxisNames   = "X\0Y\0Z\0";
 
             static bool drawTextInput( const utf8* pLabel, const string& value, string& outValue )
             {
@@ -227,13 +228,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 75.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-    } // namespace
-
     MeshModifiersPanel::MeshModifiersPanel()
-        : EditorStateDocumentPanel( kInitialSize )
+        : EditorStateDocumentPanel( MeshModifiersPanelInternal::kInitialSize )
         , _model{}
         , _curveState{}
     {

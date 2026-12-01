@@ -16,6 +16,7 @@
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/EditorSubsystem.h"
+#include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Engine/Foundation/GameObjectHandle.h"
@@ -163,8 +164,8 @@ namespace sw::editor
         MeshModifierStack&       getStack() { return _stack; }
         const MeshModifierStack& getStack() const { return _stack; }
         const string&            getMeshPath() const { return _meshPath; }
-        int32                    getSelectedIndex() const { return _selectedIndex; }
-        void                     setSelectedIndex( int32 index ) { _selectedIndex = index; }
+        int32                    getSelectedIndex() const { return _selectedIndex.get(); }
+        void                     setSelectedIndex( int32 index ) { _selectedIndex.select( index ); }
         float32                  getPreviewTime() const { return _previewTime; }
         void                     setPreviewTime( float32 time );
         /** @brief 미리보기 시간을 재생하는지입니다. 켜면 `advancePreviewTime` 이 시간을 흘려 애니메이션 모디파이어가 움직입니다. */
@@ -186,8 +187,8 @@ namespace sw::editor
         const MeshModifierBounds& getSelectedModifierInputBounds();
 
         /** @brief 뷰포트와 패널이 함께 보는 격자 제어점 번호입니다. 고른 점이 없으면 -1 입니다(패널은 읽기만 하고 범위는 그리는 쪽이 자릅니다). */
-        int32 getSelectedControlPoint() const { return _selectedControlPoint; }
-        void  setSelectedControlPoint( int32 index ) { _selectedControlPoint = index; }
+        int32 getSelectedControlPoint() const { return _selectedControlPoint.get(); }
+        void  setSelectedControlPoint( int32 index ) { _selectedControlPoint.select( index ); }
         /** @brief 제어점을 옮길 때 대칭 짝도 함께 옮기는지입니다(패널의 Mirror 체크와 뷰포트 끌기가 같이 씁니다). */
         bool isMirrorEditing() const { return _bMirrorEditing; }
         void setMirrorEditing( bool bMirrorEditing ) { _bMirrorEditing = bMirrorEditing; }
@@ -280,10 +281,10 @@ namespace sw::editor
         MeshModifierTextureSampler  _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`trySampleTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
         ModifierInputs              _modifierInputs; ///< 모디파이어 평가에 넘기는 바깥 입력 창구(`getModifierInputs`)
         float32                     _previewTime;
-        int32                       _selectedIndex;
+        ListSelection               _selectedIndex;
         MeshModifierBounds          _inputBounds;       ///< 고른 모디파이어의 입력 상자 캐시(`getSelectedModifierInputBounds`, 앞부분 캐시에서 센다)
         int32                       _stagePreviewIndex; ///< `_stagePreviewMesh` 를 만든 고른 번호(-1 이면 없음)
-        int32                       _selectedControlPoint;
+        ListSelection               _selectedControlPoint;
         uint32                      _mirrorAxis;
     };
 } // namespace sw::editor

@@ -49,15 +49,15 @@ namespace sw
     /** @brief 명단에서 읽은 계정 하나의 자리입니다. 나가면 이 자리를 채워 달라고 맡긴다(`MatchBackfillSender::submitPlayerLeft`). */
     struct MatchSeat
     {
-        string _modeID{};
-        uint64 _matchID{ 0 };
-        uint64 _ticketID{ 0 }; ///< 이 자리를 준 티켓이다(로비 경기는 0). 같은 경기에 백필로 다시 들어온 사람은 티켓이 다르다
-        int64  _expiresMs{ 0 };
-        int64  _placedMs{ 0 }; ///< 이 자리를 준 명단의 배정 시각(`MatchFormed::_placedMs`)이다. 버스와 기록은 순서 없이 온다 — 더 오래된 명단은 자리를 바꾸지 않는다
-        int32  _team{ 0 };
-        int32  _teamCount{ 0 };
-        int32  _averageRating{ 0 };
-        uint8  _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
+        string           _modeID{};
+        uint64           _matchID{ 0 };
+        uint64           _ticketID{ 0 }; ///< 이 자리를 준 티켓이다(로비 경기는 0). 같은 경기에 백필로 다시 들어온 사람은 티켓이 다르다
+        UnixMilliseconds _expires{};
+        UnixMilliseconds _placed{}; ///< 이 자리를 준 명단의 배정 시각(`MatchFormed::_placed`)이다. 버스와 기록은 순서 없이 온다 — 더 오래된 명단은 자리를 바꾸지 않는다
+        int32            _team{ 0 };
+        int32            _teamCount{ 0 };
+        int32            _averageRating{ 0 };
+        uint8            _bTaken{ SW_FALSE }; ///< 꺼냈다(`takeSeat`). 같은 명단이 버스와 기록으로 두 번 와도 다시 채우지 않는다
     };
 } // namespace sw
 
@@ -108,24 +108,24 @@ namespace sw
     private:
         void onListReply( const CacheReply& reply );
         void onRecordReply( const string& recordName, const CacheReply& reply );
-        /** @brief 명단의 계정을 @p expiresMs 까지 받습니다. 이미 더 늦게까지 받는 계정은 그대로 둡니다. */
-        void acceptMatch( const MatchFormed& match, int64 expiresMs );
+        /** @brief 명단의 계정을 @p expires 까지 받습니다. 이미 더 늦게까지 받는 계정은 그대로 둡니다. */
+        void acceptMatch( const MatchFormed& match, UnixMilliseconds expires );
         /** @brief 받을 사람이 정원을 넘으면 가장 오래된 경기의 사람부터 받지 않습니다(경기 하나만 남으면 그만둔다). */
         void trimToCapacity();
 
     private:
-        mutable mutex                                          _mutex;                  ///< 접속 예정자 목록을 지킨다(인증기는 네트워크 스레드)
-        unordered_map<AccountID, int64> _mapAccountToExpiresMs SW_GUARDED_BY( _mutex ); ///< 접속 예정자와 받는 시한이다
-        mutable uint8 _bReadRequested                          SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
-        unordered_map<string, int64>                           _mapRecordToExpiresMs;   ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다
-        unordered_map<AccountID, MatchSeat>                    _mapAccountToSeat;       ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
-        CacheStoreRouter*                                      _pRouter;
-        Subscription                                           _replyOwner; ///< 라우터 답의 주인 몫(`startReading` 이 열고 `shutdown` 이 놓는다)
-        uint64                                                 _serverID;
-        MatchServerAgentPolicy                                 _policy;       ///< 운영 값(`initialize`)
-        uint8                                                  _bListPending; ///< 목록 읽기를 기다린다
-        int64                                                  _nextListReadMs;
-        int64                                                  _nowMs;
-        int32                                                  _seatCapacity; ///< 이 서버의 정원이다
+        mutable mutex                                                   _mutex;                  ///< 접속 예정자 목록을 지킨다(인증기는 네트워크 스레드)
+        unordered_map<AccountID, UnixMilliseconds> _mapAccountToExpires SW_GUARDED_BY( _mutex ); ///< 접속 예정자와 받는 시한이다
+        mutable uint8 _bReadRequested                                   SW_GUARDED_BY( _mutex ); ///< 명단에 없는 계정이 접속을 시도했다. 다음 `update` 가 목록을 바로 읽는다
+        unordered_map<string, UnixMilliseconds>                         _mapRecordToExpires;     ///< 읽었거나 읽는 중인 기록 이름과 끝나는 시각이다. 같은 기록을 다시 읽지 않는다
+        unordered_map<AccountID, MatchSeat>                             _mapAccountToSeat;       ///< 명단의 계정마다 경기 · 팀이다(서버 루프만 쓴다)
+        CacheStoreRouter*                                               _pRouter;
+        Subscription                                                    _replyOwner; ///< 라우터 답의 주인 몫(`startReading` 이 열고 `shutdown` 이 놓는다)
+        uint64                                                          _serverID;
+        MatchServerAgentPolicy                                          _policy;       ///< 운영 값(`initialize`)
+        uint8                                                           _bListPending; ///< 목록 읽기를 기다린다
+        UnixMilliseconds                                                _nextListRead;
+        UnixMilliseconds                                                _now;
+        int32                                                           _seatCapacity; ///< 이 서버의 정원이다
     };
 } // namespace sw

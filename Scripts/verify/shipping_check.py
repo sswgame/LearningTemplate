@@ -43,7 +43,7 @@ from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
 from common.time_limits import read_script_time_limit
 from common.host_platform import executable_name, is_windows_host
-from common.paths import get_bin_dir, get_build_dir
+from common.paths import get_bin_dir, get_build_dir, is_test_path
 from common.run_process import run_process, spawn_process
 from common.cmake_build import run_cmake
 from package.pack_files import LIST_SHARED_PACK_NAME, PACK_FOLDER_NAME, list_pack_name_of_game
@@ -191,7 +191,7 @@ def collect_test_variable_names(project_root: Path) -> list[str]:
     """`Source/` 의 테스트용 전역 변수 이름(테스트 폴더 밖 — 테스트 폴더는 배포 구성이 짓지 않는다)."""
     setName: set[str] = set()
     for path in (project_root / "Source").rglob("*.cpp"):
-        if "Tests" in path.parts:
+        if is_test_path(path.relative_to(project_root)):
             continue
         setName.update(TEST_VARIABLE_PATTERN.findall(path.read_text(encoding="utf-8", errors="replace")))
     return sorted(setName)

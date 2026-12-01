@@ -36,10 +36,10 @@ namespace
         mutex                  _mutex{};
         string                 _received{};
         StreamConnectionHandle _handle{};
-        void                   onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, bool bAccepted ) override
+        void                   onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
         {
             (void)remote;
-            (void)bAccepted;
+            (void)origin;
             std::scoped_lock<mutex> lock{ _mutex };
             _handle = handle;
             _bOpened.store( true, std::memory_order_release );
@@ -85,7 +85,7 @@ namespace
         OpsHTTPEndpoint              _endpoint{ _clock };
         OpsHTTPProbe                 _probe{};
 
-        static constexpr int64 kRequestTimeoutMs = 5000;
+        static constexpr Duration kRequestTimeout = Duration::fromMilliseconds( 5000 );
 
         ~OpsLoopbackFixture()
         {
@@ -99,7 +99,7 @@ namespace
             settings._ioThreadCount = 0;
             OpsHTTPEndpointConfig opsSettings;
             opsSettings._bindAddress      = NetAddress::makeLoopback( 0 );
-            opsSettings._requestTimeoutMs = kRequestTimeoutMs;
+            opsSettings._requestTimeoutMs = kRequestTimeout;
             const bool bEndpoint          = _endpoint.initialize( std::move( _serverTransport ), settings, opsSettings, &_metrics, &_health );
             const bool bClient            = _clientTransport->initialize( &_probe, settings );
             if ( bEndpoint == false || bClient == false )
@@ -233,7 +233,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, UnfinishedHeadGets408AfterTheDeadline )
     SW_REQUIRE_TRUE( rig.start() );
     rig.send( "GET /metrics HTTP/1.1\r\nHost: x" ); // 빈 줄이 오지 않는다
     rig.poll( 5 );
-    rig._clock.advance( Duration::fromMilliseconds( OpsLoopbackFixture::kRequestTimeoutMs - 1 ) );
+    rig._clock.advance( OpsLoopbackFixture::kRequestTimeout - Duration::fromMilliseconds( 1 ) );
     rig._endpoint.update();
     rig.poll( 5 );
     SW_EXPECT_TRUE( rig._probe.getReceived().empty() );
@@ -254,7 +254,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, TricklingHeadGets408OnTheNextBytes )
     SW_REQUIRE_TRUE( rig.start() );
     rig.send( "GET /met" );
     rig.poll( 5 );
-    rig._clock.advance( Duration::fromMilliseconds( OpsLoopbackFixture::kRequestTimeoutMs ) );
+    rig._clock.advance( OpsLoopbackFixture::kRequestTimeout );
     rig.send( "rics HTTP/1.1\r\n\r\n" ); // 마감 뒤에 끝난 머리는 처리기로 가지 않는다
     rig.poll( 50 );
     const string received = rig._probe.getReceived();
@@ -274,7 +274,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     OpsHTTPEndpointConfig opsSettings;
     SW_EXPECT_TRUE( opsSettings._bindAddress == NetAddress::makeLoopback( 9100 ) ); // 기본은 이 기계만
     opsSettings._bindAddress      = NetAddress::makeLoopback( 0 );
-    opsSettings._requestTimeoutMs = OpsLoopbackFixture::kRequestTimeoutMs;
+    opsSettings._requestTimeoutMs = OpsLoopbackFixture::kRequestTimeout;
     StreamTransportConfig transportSettings;
     transportSettings._maxConnections = 8;
     health.markTick( MonotonicClock::now() );
