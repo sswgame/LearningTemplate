@@ -7,6 +7,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -266,8 +267,6 @@ namespace sw
          * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
          */
         static bool stepAppearanceRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
-        /** @brief 등장 · 사라지기 시간(초) 기본값입니다. 컴포넌트마다 `_appearSeconds` 로 바꿉니다(0 이면 바로). */
-        static constexpr float32 kDefaultAppearSeconds = 0.4f;
 
         /** @brief 가시 여부를 설정합니다. */
         void setVisible( bool bVisible );
@@ -371,8 +370,8 @@ namespace sw
         SW_TRANSIENT uint32 _sortKey;
         /** @brief 강조(방식 None = 없음)입니다. 저장하지 않습니다. */
         SW_TRANSIENT InstanceHighlight _highlight;
-        PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginDisappearance); 0 shows it at once", Min = 0.0, Max = 5.0, Units = s )
-        float32              _appearSeconds;
+        PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginDisappearance); 0 shows it at once", Min = 0.0, Max = 5.0 )
+        Duration             _appearSeconds;
         SW_TRANSIENT float32 _appearance;     ///< 등장 비율(0 ~ 1, 저장하지 않음). `getAppearance`
         SW_TRANSIENT float32 _appearanceRate; ///< 등장 비율의 초당 변화(양수 등장 · 음수 사라지기 · 0 멈춤, 저장하지 않음)
         /** @brief 순간이동이 표시한 등장 요청입니다(`onTeleported`, 워커가 쓴다). 도착 단계가 꺼내 `beginAppearance` 한다. 비트필드에 두면 이웃 비트와 레이스다. */

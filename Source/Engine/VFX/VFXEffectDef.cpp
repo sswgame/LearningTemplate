@@ -58,7 +58,7 @@ namespace sw
             {
                 const utf8* _pFieldName;
                 VFXSimulationTargetSet ( *_pComputeTargets )( const VFXEmitterDef& def );
-                bool _bMayExtendLifetime; ///< 입자 수명을 `_lifetimeMax` 보다 늘릴 수 있다(지금은 없다 — 생기면 GPU 방출기의 "끝났다" 를 다시 정해야 한다)
+                bool _bMayExtendLifetime; ///< 입자 수명을 `_lifetimeMaxSeconds` 보다 늘릴 수 있다(지금은 없다 — 생기면 GPU 방출기의 "끝났다" 를 다시 정해야 한다)
             };
 
             static VFXSimulationTargetSet everyTarget( const VFXEmitterDef& /*def*/ ) { return VFXSimulationTargetSet::makeAll(); }
@@ -74,33 +74,33 @@ namespace sw
 
             /** @brief 방출기의 모든 칸입니다. 칸을 더하면 여기에 줄을 더한다(`VFXEffectDefTest.EveryEmitterFieldDeclaresItsTargets`). */
             static constexpr ModuleRow kArrModuleRow[] = {
-                {         "_name",      &everyTarget, false},
-                {   "_renderMode",      &everyTarget, false},
-                {  "_texturePath",      &everyTarget, false},
-                {    "_blendMode",      &everyTarget, false},
-                {     "_sortMode",      &everyTarget, false},
-                {       "_sprite",      &everyTarget, false},
-                {         "_mesh",      &meshTargets, false},
-                {     "_loopMode",      &everyTarget, false},
-                { "_maxParticles",      &everyTarget, false},
-                {     "_duration",      &everyTarget, false},
-                {    "_spawnRate",      &everyTarget, false},
-                {    "_listBurst",      &everyTarget, false},
-                {  "_lifetimeMin",      &everyTarget, false},
-                {  "_lifetimeMax",      &everyTarget, false},
-                {        "_shape",     &shapeTargets, false},
-                {        "_space",      &everyTarget, false},
-                {  "_velocityMin",      &everyTarget, false},
-                {  "_velocityMax",      &everyTarget, false},
-                {      "_gravity",      &everyTarget, false},
-                {        "_force",     &forceTargets, false},
-                {     "_rotation",  &rotationTargets, false},
-                { "_sizeOverLife",      &everyTarget, false},
-                {"_colorOverLife",      &everyTarget, false},
-                {    "_collision", &collisionTargets, false},
-                {        "_light",     &lightTargets, false},
-                {"_tintParameter",      &everyTarget, false},
-                {"_sizeParameter",      &everyTarget, false},
+                {              "_name",      &everyTarget, false},
+                {        "_renderMode",      &everyTarget, false},
+                {       "_texturePath",      &everyTarget, false},
+                {         "_blendMode",      &everyTarget, false},
+                {          "_sortMode",      &everyTarget, false},
+                {            "_sprite",      &everyTarget, false},
+                {              "_mesh",      &meshTargets, false},
+                {          "_loopMode",      &everyTarget, false},
+                {      "_maxParticles",      &everyTarget, false},
+                {   "_durationSeconds",      &everyTarget, false},
+                {         "_spawnRate",      &everyTarget, false},
+                {         "_listBurst",      &everyTarget, false},
+                {"_lifetimeMinSeconds",      &everyTarget, false},
+                {"_lifetimeMaxSeconds",      &everyTarget, false},
+                {             "_shape",     &shapeTargets, false},
+                {             "_space",      &everyTarget, false},
+                {       "_velocityMin",      &everyTarget, false},
+                {       "_velocityMax",      &everyTarget, false},
+                {           "_gravity",      &everyTarget, false},
+                {             "_force",     &forceTargets, false},
+                {          "_rotation",  &rotationTargets, false},
+                {      "_sizeOverLife",      &everyTarget, false},
+                {     "_colorOverLife",      &everyTarget, false},
+                {         "_collision", &collisionTargets, false},
+                {             "_light",     &lightTargets, false},
+                {     "_tintParameter",      &everyTarget, false},
+                {     "_sizeParameter",      &everyTarget, false},
             };
         };
     } // namespace
@@ -252,9 +252,9 @@ namespace sw
             Check::expect( _light._intensity > 0.0f, context, _name, "_light._intensity must be above 0 when _light._maxLights is set" );
         }
         Check::expect( _loopMode != LoopMode::PingPong, context, _name, "_loopMode must be Once or Loop (an emitter cannot run backwards)" );
-        Check::expect( _duration > 0.0f, context, _name, "_duration must be above 0" );
-        Check::expect( _lifetimeMin > 0.0f, context, _name, "_lifetimeMin must be above 0" );
-        Check::expect( _lifetimeMin <= _lifetimeMax, context, _name, "_lifetimeMax must not be below _lifetimeMin" );
+        Check::expect( _durationSeconds > Duration::zero(), context, _name, "_durationSeconds must be above 0" );
+        Check::expect( _lifetimeMinSeconds > Duration::zero(), context, _name, "_lifetimeMinSeconds must be above 0" );
+        Check::expect( _lifetimeMinSeconds <= _lifetimeMaxSeconds, context, _name, "_lifetimeMaxSeconds must not be below _lifetimeMinSeconds" );
         const bool bEmits = _spawnRate > 0.0f || _listBurst.empty() == false;
         Check::expect( bEmits, context, _name, "needs _spawnRate above 0 or a burst" );
 
@@ -278,7 +278,7 @@ namespace sw
         for ( const VFXBurstDef& burst : _listBurst )
         {
             Check::expect( burst._count >= 1, context, _name, "a burst needs _count of 1 or more" );
-            Check::expect( burst._time <= _duration, context, _name, "a burst _time must be inside _duration" );
+            Check::expect( burst._time <= static_cast<float32>( _durationSeconds.toSeconds() ), context, _name, "a burst _time must be inside _durationSeconds" );
         }
 
         Check::validateRequiredCurve( _sizeOverLife, context, _name, "_sizeOverLife" );
@@ -331,7 +331,7 @@ namespace sw
                 SW_LOG_INFO_ID( "VFXEffectDef.VFXEmitterUsesSimulates2", "VFX '%#': emitter '%#' uses %# - it simulates on the GPU in every build", sourceLabel, emitter._name, emitter.findModuleExcluding( ProcessorKind::CPU ) );
             // 풀이 찰 수 있는 데이터는 읽을 때 알린다 — 일정만으로 정해지는 상한(생성률 × 가장 긴 수명 + 버스트 전부)이다. CPU 는 차는 순간에도 경고하고,
             // GPU 는 버린 수를 간접 인자 버퍼에 센다(SW_VFX_ARGS_WORD_DROPPED — 읽어 오는 길은 아직 없다).
-            float32 worstAlive = emitter._spawnRate * emitter._lifetimeMax;
+            float32 worstAlive = emitter._spawnRate * static_cast<float32>( emitter._lifetimeMaxSeconds.toSeconds() );
             for ( const VFXBurstDef& burst : emitter._listBurst )
             {
                 worstAlive += static_cast<float32>( burst._count );

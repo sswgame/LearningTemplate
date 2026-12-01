@@ -5,5 +5,5 @@
   <Strain thresholds="30 25"/>
   <Links strength="120" supportStrength="20000"/>
   <Impact impulseToStrain="0.8" minImpulse="15" radius="0.3"/>
-  <Debris lifetime="6" maxBodies="48" smallVolume="0.001" fadeTime="0.4" sleepRemoveTime="1.0" keepCollisionVolume="0.02" hullShrink="0.005"/>
+  <Debris lifetimeSeconds="6" maxBodies="48" smallVolume="0.001" fadeTimeSeconds="0.4" sleepRemoveTimeSeconds="1.0" keepCollisionVolume="0.02" hullShrink="0.005"/>
 </DestructionProfile>

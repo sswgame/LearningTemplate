@@ -42,7 +42,7 @@ SW_TEST_CASE( DecalComponentTest, LifetimeFadesOutAtTheEnd )
     SW_REQUIRE_NOT_NULL( pObject );
     DecalComponent* pDecal = pObject->addComponent<DecalComponent>();
     SW_REQUIRE_NOT_NULL( pDecal );
-    pDecal->setLifetime( 2.0f, 1.0f );
+    pDecal->setLifetime( Duration::fromSeconds( 2 ), Duration::fromSeconds( 1 ) );
 
     {
         TickContext context{ *pDecal->getOwner(), GameSeconds{ 0.5f } };

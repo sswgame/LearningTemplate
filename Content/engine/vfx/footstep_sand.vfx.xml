@@ -5,7 +5,7 @@
 <VFXEffectDef>
 	<_listEmitter>
 		<VFXEmitterDef _name="Grains" _texturePath="guid:9d6790535755c5cc665b36378db9c994" _blendMode="Alpha" _loopMode="Once"
-		               _maxParticles="10" _duration="0.1" _spawnRate="0" _lifetimeMin="0.35" _lifetimeMax="0.55"
+		               _maxParticles="10" _durationSeconds="0.1" _spawnRate="0" _lifetimeMinSeconds="0.35" _lifetimeMaxSeconds="0.55"
 		               _velocityMin="-0.7, 0.8, -0.7" _velocityMax="0.7, 1.6, 0.7" _gravity="0, -9.8, 0">
 			<_listBurst><VFXBurstDef _time="0" _count="10"/></_listBurst>
 			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.05" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.03" _interpolation="Linear"/></_listKey></_sizeOverLife>
@@ -17,7 +17,7 @@
 			</_colorOverLife>
 		</VFXEmitterDef>
 		<VFXEmitterDef _name="Haze" _texturePath="guid:f1f661a2be3289ef6a164ea5b4b39571" _blendMode="Alpha" _loopMode="Once"
-		               _maxParticles="3" _duration="0.1" _spawnRate="0" _lifetimeMin="0.4" _lifetimeMax="0.6"
+		               _maxParticles="3" _durationSeconds="0.1" _spawnRate="0" _lifetimeMinSeconds="0.4" _lifetimeMaxSeconds="0.6"
 		               _velocityMin="-0.3, 0.1, -0.3" _velocityMax="0.3, 0.3, 0.3" _gravity="0, 0, 0">
 			<_listBurst><VFXBurstDef _time="0" _count="3"/></_listBurst>
 			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.1" _interpolation="Linear"/><FloatCurveKey _time="1" _value="0.35" _interpolation="Linear"/></_listKey></_sizeOverLife>

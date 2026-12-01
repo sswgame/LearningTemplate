@@ -43,10 +43,10 @@ namespace
             emitter._renderMode           = VFXRenderMode::Mesh;
             emitter._mesh._meshID         = "Cube";
             emitter._maxParticles         = 64;
-            emitter._duration             = 100.0f;
+            emitter._durationSeconds      = Duration::fromSeconds( 100.0 );
             emitter._spawnRate            = 10.0f;
-            emitter._lifetimeMin          = 0.35f;
-            emitter._lifetimeMax          = 0.35f;
+            emitter._lifetimeMinSeconds   = Duration::fromSeconds( 0.35 );
+            emitter._lifetimeMaxSeconds   = Duration::fromSeconds( 0.35 );
             emitter._sizeOverLife         = makeFlatCurve();
             emitter._colorOverLife._red   = makeFlatCurve();
             emitter._colorOverLife._green = makeFlatCurve();
@@ -108,7 +108,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, ParticleKeepsItsSlotAndDeadSlotsAreReused )
     shared_ptr<const VFXEmitterDef> pDef = make_shared<const VFXEmitterDef>( Util::makeMeshEmitter() );
     VFXCPUSimulation                simulation{ pDef, 11u, 1.0f };
     constexpr float32               kStep     = 0.1f;
-    const float32                   lifeDelta = kStep / pDef->_lifetimeMin;
+    const float32                   lifeDelta = kStep / static_cast<float32>( pDef->_lifetimeMinSeconds.toSeconds() );
     struct SlotState
     {
         float32 _life{ 0.0f };

@@ -41,10 +41,10 @@ namespace
             emitter._name                 = string( name );
             emitter._texturePath          = "game/vfx/spark.dds";
             emitter._maxParticles         = 64;
-            emitter._duration             = 1.0f;
+            emitter._durationSeconds      = Duration::fromSeconds( 1.0 );
             emitter._spawnRate            = 10.0f;
-            emitter._lifetimeMin          = 0.5f;
-            emitter._lifetimeMax          = 1.0f;
+            emitter._lifetimeMinSeconds   = Duration::fromSeconds( 0.5 );
+            emitter._lifetimeMaxSeconds   = Duration::fromSeconds( 1.0 );
             emitter._sizeOverLife         = makeCurve();
             emitter._colorOverLife._red   = makeCurve();
             emitter._colorOverLife._green = makeCurve();
@@ -104,8 +104,8 @@ namespace
             return xml;
         }
 
-        static constexpr string_view kValidAttributes = "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _blendMode=\"Additive\" _maxParticles=\"64\" _duration=\"1\" _spawnRate=\"40\" "
-                                                        "_lifetimeMin=\"0.4\" _lifetimeMax=\"0.8\" _velocityMin=\"-1, 2, -1\" _velocityMax=\"1, 4, 1\" _gravity=\"0, -9.8, 0\"";
+        static constexpr string_view kValidAttributes = "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _blendMode=\"Additive\" _maxParticles=\"64\" _durationSeconds=\"1\" _spawnRate=\"40\" "
+                                                        "_lifetimeMinSeconds=\"0.4\" _lifetimeMaxSeconds=\"0.8\" _velocityMin=\"-1, 2, -1\" _velocityMax=\"1, 4, 1\" _gravity=\"0, -9.8, 0\"";
 
         [[nodiscard]] static bool writeScratchFile( const AbsolutePath& path, string_view text ) { return FileUtil::writeFile( path, reinterpret_cast<const uint8*>( text.data() ), text.size() ).has_value(); }
     };
@@ -138,7 +138,7 @@ SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
     for ( const utf8* pName : { "Sparks", "Smoke" } )
     {
         StringBuilder<constant::buffer::kMax256> attributes;
-        attributes.appendFormat( "_name=\"%#\" _texturePath=\"game/vfx/spark.dds\" _maxParticles=\"64\" _duration=\"1\" _spawnRate=\"40\" _lifetimeMin=\"0.4\" _lifetimeMax=\"0.8\"", pName );
+        attributes.appendFormat( "_name=\"%#\" _texturePath=\"game/vfx/spark.dds\" _maxParticles=\"64\" _durationSeconds=\"1\" _spawnRate=\"40\" _lifetimeMinSeconds=\"0.4\" _lifetimeMaxSeconds=\"0.8\"", pName );
         string       one   = Util::makeEffectXML( attributes.view() );
         const size_t first = one.find( "<VFXEmitterDef " );
         const size_t last  = one.find( "</VFXEmitterDef>" ) + string_view( "</VFXEmitterDef>" ).size();
@@ -157,7 +157,7 @@ SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
     SW_REQUIRE_TRUE( effect.loadFromDiskFile( path ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( effect._listEmitter.size() ) );
     SW_EXPECT_EQUAL( 8u, effect._listEmitter[0]._maxParticles );
-    SW_EXPECT_NEAR( 0.8f, effect._listEmitter[0]._lifetimeMax, 0.0001f );
+    SW_EXPECT_NEAR( 0.8f, static_cast<float32>( effect._listEmitter[0]._lifetimeMaxSeconds.toSeconds() ), 0.0001f );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( effect._listEmitter[0]._sizeOverLife._listKey.size() ) );
 }
 
@@ -330,11 +330,11 @@ SW_TEST_CASE( VFXEffectDefTest, EachBrokenFieldFailsValidation )
         emitter._light._radius    = 1.0f;
     } );
     Util::expectRejected( "zero duration", []( VFXEmitterDef& emitter )
-    { emitter._duration = 0.0f; } );
+    { emitter._durationSeconds = Duration::fromSeconds( 0.0 ); } );
     Util::expectRejected( "zero lifetime", []( VFXEmitterDef& emitter )
-    { emitter._lifetimeMin = 0.0f; } );
+    { emitter._lifetimeMinSeconds = Duration::fromSeconds( 0.0 ); } );
     Util::expectRejected( "lifetime order", []( VFXEmitterDef& emitter )
-    { emitter._lifetimeMax = 0.25f; } );
+    { emitter._lifetimeMaxSeconds = Duration::fromSeconds( 0.25 ); } );
     Util::expectRejected( "never emits", []( VFXEmitterDef& emitter )
     { emitter._spawnRate = 0.0f; } );
     Util::expectRejected( "velocity x order", []( VFXEmitterDef& emitter )
@@ -394,12 +394,12 @@ SW_TEST_CASE( VFXEffectDefTest, CurveKeyTimeIsALifeRatio )
 SW_TEST_CASE( VFXEffectDefTest, BoundaryValuesAreAccepted )
 {
     Util::expectAccepted( "equal lifetime", []( VFXEmitterDef& emitter )
-    { emitter._lifetimeMax = emitter._lifetimeMin; } );
+    { emitter._lifetimeMaxSeconds = emitter._lifetimeMinSeconds; } );
     Util::expectAccepted( "burst at the end of the duration", []( VFXEmitterDef& emitter )
     {
         VFXBurstDef burst;
         burst._count = 1;
-        burst._time  = emitter._duration;
+        burst._time  = static_cast<float32>( emitter._durationSeconds.toSeconds() );
         emitter._listBurst.push_back( burst );
     } );
     Util::expectAccepted( "burst only", []( VFXEmitterDef& emitter )
@@ -541,7 +541,7 @@ SW_TEST_CASE( VFXEffectDefTest, EffectValidationRules )
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 
     effect._listEmitter.pop_back();
-    effect._listEmitter[1]._duration = 0.0f;
+    effect._listEmitter[1]._durationSeconds = Duration::fromSeconds( 0.0 );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 }
 
@@ -558,7 +558,7 @@ SW_TEST_CASE( VFXEffectDefTest, LoadReadsTheDocumentAndSortsCurves )
     SW_EXPECT_TRUE( emitter._name == "Sparks" );
     SW_EXPECT_EQUAL( VFXBlendMode::Additive, emitter._blendMode );
     SW_EXPECT_EQUAL( 64u, emitter._maxParticles );
-    SW_EXPECT_NEAR( 0.8f, emitter._lifetimeMax, 0.0001f );
+    SW_EXPECT_NEAR( 0.8f, static_cast<float32>( emitter._lifetimeMaxSeconds.toSeconds() ), 0.0001f );
     SW_EXPECT_NEAR( -9.8f, emitter._gravity._y, 0.0001f );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( emitter._sizeOverLife._listKey.size() ) );
     SW_EXPECT_NEAR( 0.0f, emitter._sizeOverLife._listKey[0]._time, 0.0f );
@@ -590,7 +590,7 @@ SW_TEST_CASE( VFXEffectDefTest, MissingRequiredFieldLeavesAnEmptyEffect )
 {
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     const AbsolutePath path = test::makeScratchPath( "partial.vfx.xml" );
-    SW_REQUIRE_TRUE( Util::writeScratchFile( path, Util::makeEffectXML( "_name=\"Sparks\" _duration=\"1\" _spawnRate=\"40\"" ) ) );
+    SW_REQUIRE_TRUE( Util::writeScratchFile( path, Util::makeEffectXML( "_name=\"Sparks\" _durationSeconds=\"1\" _spawnRate=\"40\"" ) ) );
     VFXEffectDef effect;
     SW_EXPECT_FALSE( effect.loadFromDiskFile( path ) );
     SW_EXPECT_TRUE( effect._listEmitter.empty() );
@@ -628,7 +628,7 @@ SW_TEST_CASE( VFXEffectDefTest, PoolTooSmallWarnsButLoads )
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitterMayNeed" );
     const AbsolutePath path = test::makeScratchPath( "pool.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile(
-        path, Util::makeEffectXML( "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _maxParticles=\"2\" _duration=\"1\" _spawnRate=\"40\" _lifetimeMin=\"0.4\" _lifetimeMax=\"0.8\"" ) ) );
+        path, Util::makeEffectXML( "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _maxParticles=\"2\" _durationSeconds=\"1\" _spawnRate=\"40\" _lifetimeMinSeconds=\"0.4\" _lifetimeMaxSeconds=\"0.8\"" ) ) );
     VFXEffectDef effect;
     SW_EXPECT_TRUE( effect.loadFromDiskFile( path ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( effect._listEmitter.size() ) );

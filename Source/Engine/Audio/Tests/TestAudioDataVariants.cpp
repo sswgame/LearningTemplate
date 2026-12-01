@@ -265,7 +265,7 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( childXML.view(), "child.audiograph.xml" ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( graph._listNode.size() ) );
     SW_EXPECT_EQUAL( baseID, graph._baseID );
-    graph._durationSeconds = 3.0f;
+    graph._durationSeconds = Duration::fromSeconds( 3 );
 
     const optional<AbsolutePath> childPath = AbsolutePath::tryMake( domain.makeDiskPath( "child.audiograph.xml" ).str() );
     SW_REQUIRE_TRUE( childPath.has_value() );
@@ -277,7 +277,7 @@ SW_TEST_CASE( AudioDataVariantTest, GraphVariantSavesOnlyItsDifference )
 
     AudioGraphDef reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromAsset( test::ScopedScratchDomain::makeID( "child.audiograph.xml" ) ) );
-    SW_EXPECT_NEAR( 3.0f, reloaded._durationSeconds, 0.0f );
+    SW_EXPECT_NEAR( 3.0f, static_cast<float32>( reloaded._durationSeconds.toSeconds() ), 0.0f );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( reloaded._listNode.size() ) );
     SW_EXPECT_EQUAL( graph.saveToString(), reloaded.saveToString() );
 }

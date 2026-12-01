@@ -32,6 +32,7 @@
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -137,8 +138,8 @@ namespace sw
         vector<AudioGraphNodeDef> _listNode{};
         PROPERTY( Tooltip = "Node whose signal is the sound (mono)" )
         hashed_string _output{};
-        PROPERTY( Min = 0.0, Tooltip = "Length of one sound; envelopes release at its end and looping events restart the graph", Units = s )
-        float32 _durationSeconds{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Length of one sound; envelopes release at its end and looping events restart the graph" )
+        Duration _durationSeconds{};
         /** @brief 그래프 에디터의 주석 상자입니다(소리는 읽지 않는 배치 데이터 — `_editorPosition` 과 같다). */
         PROPERTY( Tooltip = "Comment boxes of the graph editor; the sound does not read them" )
         vector<GraphCommentBox> _listComment{};
