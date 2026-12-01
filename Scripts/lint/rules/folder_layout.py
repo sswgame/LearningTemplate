@@ -34,6 +34,7 @@ BASELINE_COMMENT = ("folder-layout 의 기준선 — 파일 → 종류(main-type
                     "줄면 `py -3 -m Scripts lint folder-layout --ratchet`, 올리는 것은 통합의 `--accept <파일 · 폴더>` 뿐이다(손으로 고치지 않는다).")
 MAIN_TYPE_SKIP_SUFFIXES = ("Fwd", "Macros", "API", "Exports")   # API · Exports: 내보내기 매크로만 든 ABI 헤더(`DevToolsAPI.h` · `EditorExports.h`)
 ONLINE_KIT_ROOT = "Source/GameFramework/Kits/Feature/Online/"
+KEPT = "kept"   # inspect 줄 종류 — 예외 칸이 판정을 막았다(기준선에 세지 않고 낡은 예외 판정에만 쓴다)
 #: 진입점 — 테스트 자식 프로세스 역할(`SW_TEST_CHILD_ROLE`)도 테스트 실행기가 부르는 진입점이다
 ENTRY_POINT = re.compile(r"\b(?:w?main|WinMain|wWinMain|android_main)\s*\(|\bSW_TEST_(?:CASE(?:_\w+)?|CHILD_ROLE)\s*\(")
 
@@ -146,6 +147,8 @@ def count_rows(found: Mapping[str, list[tuple[str, str]]]) -> dict[str, dict[str
     map_count: dict[str, dict[str, int]] = {}
     for path, rows in found.items():
         for kind, _ in rows:
+            if kind == KEPT:
+                continue
             map_count.setdefault(path, {}).setdefault(kind, 0)
             map_count[path][kind] += 1
     return map_count
@@ -162,17 +165,17 @@ class FolderLayoutRule(LintRule):
     suffixes = ENGINE_CPP_SUFFIXES
 
     def inspect(self, file: SourceFile) -> list[tuple[str, str]]:
-        """(기준선 종류, 안내) — 잡동사니 줄기와 주 형식."""
+        """(기준선 종류, 안내) — 잡동사니 줄기와 주 형식. 예외가 판정을 막았으면 (`kept`, 칸) 줄 — inspect 는 자식 프로세스라 표의 쓴 줄 기록이 부모에 닿지 않는다."""
         table = self.table
         rows: list[tuple[str, str]] = []
         stem_word = find_banned_stem(file.path, table["_bannedFileStems"])
         if stem_word is not None:
             rows.append((f"stem:{stem_word}", f"{file.path}: 파일 줄기 끝 '{stem_word}' 는 잡동사니 이름이다 — {table['_bannedFileStems'][stem_word]}"))
-        if is_main_type_target(file.path) and file.path not in table["_multiTypeHeaders"]:
+        if is_main_type_target(file.path):
             has_header = (self.root / (file.path[:-len(".cpp")] + ".h")).is_file() if file.path.endswith(".cpp") else True
             problem = find_main_type_problem(file.path, file.code_with_macros, has_header, table["_registrationFileSuffixes"])
             if problem is not None:
-                rows.append(("main-type", problem))
+                rows.append((KEPT, "_multiTypeHeaders") if file.path in table["_multiTypeHeaders"] else ("main-type", problem))
         return rows
 
     @functools.cached_property
@@ -182,9 +185,10 @@ class FolderLayoutRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[str, str]]]) -> list[str]:
         table = self.read_table()
         exceptions = ExceptionTable(self.get_table(), table, ("_multiTypeHeaders",))
-        for path in exceptions.get("_multiTypeHeaders"):
-            if path in scope.list_file:
-                exceptions.mark_used("_multiTypeHeaders", path)
+        for path, rows in found.items():
+            for kind, section in rows:
+                if kind == KEPT:
+                    exceptions.mark_used(section, path)
         baseline = Baseline.load(self.root, self.id)
         list_path = [path for path in scope.list_file if self.selects(path)]
         map_old = read_staged_renames(self.root, scope) if list_path else {}

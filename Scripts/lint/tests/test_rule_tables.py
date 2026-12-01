@@ -73,7 +73,7 @@ class ExceptionTableTest(unittest.TestCase):
         self.assertEqual(2, len(table.list_problems(whole_repo=True)))
 
     def test_empty_reason_is_a_problem_even_for_a_partial_run(self) -> None:
-        table = self.make(_owners={"Source/A": " "}, _limits={"A.h": {"_limit": 3, "_reason": ""}, "B.h": {"_limit": 2, "_reason": "까닭"}})
+        table = self.make(_owners={"Source/A": " ", "Source/B": "까닭"}, _paths={"Source/C": ""})
         problems = table.list_problems(whole_repo=False)
         self.assertEqual(2, len(problems))
         self.assertTrue(all("까닭이 비었다" in line for line in problems))

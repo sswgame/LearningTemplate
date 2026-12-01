@@ -13,11 +13,11 @@ Scripts/lint/rule_tables.py
 머리: 모든 표는 `_comment`(무엇을 담고 누가 읽는가) 하나를 머리로 두고, 칸 키는 모두 `_` 접두 camelCase 다 — 읽을 때 형식이 확인한다.
 
 두 형식:
-- `ExceptionTable` — 칸 → {키: 까닭}(언리얼 ini 의 섹션 → 키 = 값). 값은 까닭 글이거나 `_reason` 을 든 객체(까닭 + 상한 같은 값)다. 까닭이 빈 줄은
+- `ExceptionTable` — 칸 → {키: 까닭}(언리얼 ini 의 섹션 → 키 = 값). 값은 까닭 글이다(까닭과 수를 함께 드는 줄은 `Baseline` 의 `_reason`). 까닭이 빈 줄은
   위반이고(clang-tidy NOLINT 는 까닭을 강제하지 않아 이유 없는 예외가 쌓인다), 판정이 쓴 키를 기록해 저장소 전체 실행에서 쓰이지 않은 줄을 낡은 예외로 낸다
   (ESLint `--report-unused-disable-directives`).
-- `Baseline` — 파일 → 종류 → 수. 늘면 실패, 줄면 `--ratchet` 이 낮추고, 올리는 길은 `--accept` 하나다. 파일 하나가 한 줄이라 갈래가 다른 파일을 고쳐도
-  병합이 부딪히지 않는다.
+- `Baseline` — 파일 → 종류 → 수(줄마다 선택 `_reason`). 늘면 실패, 줄면 `--ratchet` 이 낮추고, 올리는 길은 `--accept` 하나다. 파일 하나가 한 줄이라
+  갈래가 다른 파일을 고쳐도 병합이 부딪히지 않는다.
 """
 
 from __future__ import annotations
@@ -62,15 +62,13 @@ def read_rule_table(project_root: Path, rule_id: str, kind: str = "") -> dict:
 
 
 def get_reason(value: object) -> str:
-    """예외 값의 까닭 — 글이면 그것, 객체면 `_reason`."""
-    if isinstance(value, dict):
-        value = value.get("_reason", "")
+    """예외 값의 까닭 글(글이 아니면 빈 글 — 까닭 없는 줄로 센다)."""
     return value.strip() if isinstance(value, str) else ""
 
 
 class ExceptionTable:
     """
-    사유가 붙은 예외 표 — 칸(@p sections) → {키: 까닭 또는 `_reason` 객체}. 판정은 `allows` · `allows_prefix` 로 묻고(쓴 키가 기록된다),
+    사유가 붙은 예외 표 — 칸(@p sections) → {키: 까닭}. 판정은 `allows` · `allows_prefix` 로 묻고(쓴 키가 기록된다),
     끝에 `list_problems` 가 까닭 빈 줄과(저장소 전체일 때) 쓰이지 않은 줄을 낸다. 칸이 없으면 멈춘다.
     """
 
@@ -144,7 +142,13 @@ class Baseline:
         require_table_head(path, data)
         self.path = path
         self.comment: str = data["_comment"]
-        self.files: dict[str, dict[str, int]] = {file: dict(counts) for file, counts in data["_files"].items()}
+        self.files: dict[str, dict[str, int]] = {}
+        self.reasons: dict[str, str] = {}   # 줄마다 선택 `_reason` — 까닭이 있는 줄은 수가 모두 0 이어도 남는다(상한 0 도 제약이다)
+        for file, counts in data["_files"].items():
+            counts = dict(counts)
+            if "_reason" in counts:
+                self.reasons[file] = counts.pop("_reason")
+            self.files[file] = counts
 
     @classmethod
     def load(cls, project_root: Path, rule_id: str, new_comment: str = "") -> "Baseline":
@@ -200,7 +204,8 @@ class Baseline:
 
     def dump(self) -> str:
         # 파일 하나가 한 줄이고 합계 줄은 두지 않는다 — 병렬 브랜치가 다른 파일을 낮출 때 병합이 부딪히지 않는다.
-        list_line = [f"    {json.dumps(path)}: {json.dumps(self.files[path])}" for path in sorted(self.files) if self.files[path]]
+        list_line = [f"    {json.dumps(path)}: {json.dumps({**self.files[path], **({'_reason': self.reasons[path]} if path in self.reasons else {})}, ensure_ascii=False)}"
+                     for path in sorted(self.files) if self.files[path] or path in self.reasons]
         return f"{{\n  \"_comment\": {json.dumps(self.comment, ensure_ascii=False)},\n  \"_files\": {{\n" + ",\n".join(list_line) + "\n  }\n}\n"
 
     def write(self, project_root: Path) -> None:
