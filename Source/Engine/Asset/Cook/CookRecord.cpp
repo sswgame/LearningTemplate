@@ -86,11 +86,13 @@ namespace sw
             [[nodiscard]] static DerivedDataEntryState scanEntry( const AbsolutePath& path, string_view keyDescription, SinkFn&& sink, uint64& outPayloadHash )
             {
                 outPayloadHash = 0;
-                if ( FileUtil::isRegularFile( path ) == false )
+                FileStat entryStat{};
+                if ( FileUtil::getFileStat( path, entryStat ) == false )
                     return DerivedDataEntryState::Missing;
+                const uint64  fileSize = entryStat._sizeBytes;
                 const size_t  headSize = kEntryHeaderSize + keyDescription.size();
                 vector<uint8> chunk;
-                if ( FileUtil::readFile( path, chunk, 0, headSize ).has_value() == false )
+                if ( FileUtil::readFile( path, chunk, ByteRange{ 0, MathUtil::min( uint64{ headSize }, fileSize ) } ).has_value() == false ) // 짧은 파일은 아래 머리 판정이 거른다
                     return DerivedDataEntryState::Unreadable;
                 const string_view text{ reinterpret_cast<const char*>( chunk.data() ), chunk.size() };
                 const string_view header          = DerivedDataCache::kEntryHeader;
@@ -107,16 +109,13 @@ namespace sw
                 if ( text.substr( kEntryHeaderSize ) != keyDescription )
                     return DerivedDataEntryState::KeyCollision;
                 uint64 state = ContentHash::kInitialState;
-                for ( uint64 offset = headSize;; )
+                for ( uint64 offset = headSize; offset < fileSize; offset += chunk.size() )
                 {
-                    if ( FileUtil::readFile( path, chunk, offset, ContentHash::kStreamChunkBytes ).has_value() == false )
+                    if ( FileUtil::readFile( path, chunk, ByteRange{ offset, MathUtil::min( ContentHash::kStreamChunkBytes, fileSize - offset ) } ).has_value() == false )
                         return DerivedDataEntryState::Unreadable;
                     state = ContentHash::appendBytes( state, chunk.data(), chunk.size() );
-                    if ( chunk.empty() == false && sink( chunk.data(), chunk.size() ) == false )
+                    if ( sink( chunk.data(), chunk.size() ) == false )
                         return DerivedDataEntryState::Unreadable;
-                    offset += chunk.size();
-                    if ( chunk.size() < ContentHash::kStreamChunkBytes )
-                        break;
                 }
                 return state == outPayloadHash ? DerivedDataEntryState::Valid : DerivedDataEntryState::PayloadCorrupt;
             }
@@ -160,15 +159,17 @@ namespace sw
             /** @brief 파일 @p sourcePath 를 조각으로 @p writer 끝에 붙입니다(한 벡터로 들지 않는다). */
             [[nodiscard]] static bool appendFile( AtomicFileWriter& writer, const AbsolutePath& sourcePath )
             {
+                FileStat sourceStat{};
+                if ( FileUtil::getFileStat( sourcePath, sourceStat ) == false )
+                    return false;
                 vector<uint8> chunk;
-                for ( uint64 offset = 0;; )
+                for ( uint64 offset = 0; offset < sourceStat._sizeBytes; offset += chunk.size() )
                 {
-                    if ( FileUtil::readFile( sourcePath, chunk, offset, ContentHash::kStreamChunkBytes ).has_value() == false || writer.append( chunk.data(), chunk.size() ).has_value() == false )
+                    if ( FileUtil::readFile( sourcePath, chunk, ByteRange{ offset, MathUtil::min( ContentHash::kStreamChunkBytes, sourceStat._sizeBytes - offset ) } ).has_value() == false ||
+                         writer.append( chunk.data(), chunk.size() ).has_value() == false )
                         return false;
-                    offset += chunk.size();
-                    if ( chunk.size() < ContentHash::kStreamChunkBytes )
-                        return true;
                 }
+                return true;
             }
 
             /**

@@ -256,13 +256,13 @@ namespace sw
             }
 
             /**
-             * @brief 파일의 [offset, offset + maxReadCount) 를 @p outBuffer 에 읽습니다(버퍼 크기는 실제로 읽은 만큼입니다). 실패하면 로그를 남기고 false 입니다.
+             * @brief 파일의 @p range 를 @p outBuffer 에 읽습니다. 구간이 파일 끝을 넘거나 짧게 읽히면 로그를 남기고 실패입니다.
              * @details `readFile` · `readTextFile` 의 본체입니다. OS 핸들로 열기 · 크기 · 위치 지정 읽기 · 닫기다(`PlatformFileUtil` 의 네이티브 핸들 - 비동기 IO 와 같은 입구).
              *          stdio(`fopen` → 끝으로 이동 → 위치 질의 → 되감기 → `fread`)보다 시스템 호출이 적고, Windows 는 UTF-16 으로 연다(좁은 문자 `fopen` 은 ANSI 코드 페이지로 읽는다).
              *          공유는 읽기 · 쓰기 · 지우기를 막지 않는다 - 읽는 동안에도 저장(`writeAtomically`)이 이 파일을 새 파일로 바꿔 끼울 수 있다.
              */
             template <typename BufferType>
-            [[nodiscard]] static ReadResult readRange( const DiskPath& fileName, uint64 offset, uint64 maxReadCount, BufferType& outBuffer, bool bMissingIsError )
+            [[nodiscard]] static ReadResult readRange( const DiskPath& fileName, ByteRange range, BufferType& outBuffer, bool bMissingIsError )
             {
                 requireDiskIOAllowed( fileName.str() );
                 const NativeFileHandle handle = PlatformFileUtil::openNativeFileForRead( fileName );
@@ -283,17 +283,17 @@ namespace sw
                     return ReadResult::Invalid;
                 }
                 const uint64 uFileSize = static_cast<uint64>( fileSize );
-                if ( offset > uFileSize )
+                uint64       dataSize  = 0;
+                if ( range.resolveSize( uFileSize, dataSize ) == false )
                 {
                     PlatformFileUtil::closeNativeFile( handle );
-                    SW_LOG_ERROR_ID( "File.ReadPastEnd", "Read offset %# exceeds size %# of: %#", offset, uFileSize, fileName.str() );
+                    SW_LOG_ERROR_ID( "File.ReadPastEnd", "Read range [%#, +%#) exceeds size %# of: %#", range._offset, range._size, uFileSize, fileName.str() );
                     return ReadResult::Invalid;
                 }
 
-                const uint64 dataSize = MathUtil::min( uFileSize - offset, maxReadCount );
                 outBuffer.resize( static_cast<size_t>( dataSize ) );
                 size_t     readBytes = 0;
-                const bool bRead     = PlatformFileUtil::readNativeFileAt( handle, offset, outBuffer.data(), static_cast<size_t>( dataSize ), readBytes );
+                const bool bRead     = PlatformFileUtil::readNativeFileAt( handle, range._offset, outBuffer.data(), static_cast<size_t>( dataSize ), readBytes );
                 PlatformFileUtil::closeNativeFile( handle );
                 // 측정한 크기만큼 읽지 못했으면 실패다: 읽기 오류이거나, 읽는 도중 누가 파일을 줄였다(에디터 저장 · 핫 리로드). 버퍼를 줄이고
                 // true 를 돌려주면 잘린 JSON · XML · 설정이 "정상으로 읽은 것" 이 되고, 체크섬이 없는 호출부는 알 길이 없다.
@@ -309,7 +309,7 @@ namespace sw
             /** @brief `readTextFile` · `readOptionalTextFile` 의 본체입니다 - 읽고, 연 횟수를 세고, UTF-8 BOM 을 뗀다. @p bMissingIsError 만 다르다. */
             [[nodiscard]] static ReadResult readText( const DiskPath& fileName, string& outText, bool bMissingIsError )
             {
-                const ReadResult result = readRange( fileName, 0, std::numeric_limits<uint64>::max(), outText, bMissingIsError );
+                const ReadResult result = readRange( fileName, ByteRange::whole(), outText, bMissingIsError );
                 if ( result != ReadResult::Read )
                     return result;
                 PlatformFileUtil::recordFileOpenedForRead( fileName, outText.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
@@ -553,9 +553,9 @@ namespace sw
                                                 "writeFile", fileName.str() );
     }
 
-    expected<void> FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const uint64 offset, const uint64 maxReadCount )
+    expected<void> FileUtil::readFile( const DiskPath& fileName, vector<uint8>& outBytes, const ByteRange range )
     {
-        if ( FileUtilInternal::readRange( fileName, offset, maxReadCount, outBytes, true ) != ReadResult::Read )
+        if ( FileUtilInternal::readRange( fileName, range, outBytes, true ) != ReadResult::Read )
             return FileUtilInternal::failIO( "readFile", fileName.str() );
         PlatformFileUtil::recordFileOpenedForRead( fileName, outBytes.size() ); // 디스크 흉내 지연은 위치 지정 읽기가 이미 냈다
         return {};

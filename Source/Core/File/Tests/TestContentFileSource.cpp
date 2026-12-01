@@ -46,6 +46,12 @@ namespace
             AsyncReadHandle tooFar = source.readAsync( io, path, ByteRange{ whole.size() - 1, 2 }, Priority::Normal, {} );
             tooFar.wait();
             SW_EXPECT_TRUE( tooFar.getStatus() == AsyncIOStatus::OutOfRange ); // 끝을 넘으면 짧게 읽지 않는다
+
+            // 동기 읽기도 같은 구간 판정이다(`ByteRange::resolveSize`).
+            vector<uint8> syncRange;
+            SW_REQUIRE_TRUE( source.readFile( path, ByteRange{ offset, size }, syncRange ) );
+            SW_EXPECT_TRUE( syncRange == range );
+            SW_EXPECT_FALSE( source.readFile( path, ByteRange{ whole.size() - 1, 2 }, syncRange ) );
         }
 
         static MemoryContentFileSource makeSource()
@@ -148,6 +154,7 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
     const vector<uint8> bytes    = Util::toBytes( "header|mip0mip0mip0|mip1|m2" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( diskPath, bytes.data(), bytes.size() ).has_value() );
     const DiskContentFileSource disk;
+    SW_EXPECT_LOG( "File.ReadPastEnd" ); // 디스크 소스의 동기 읽기는 끝을 넘는 구간을 거절하며 남긴다
     Util::expectRangeMatchesWholeRead( io, disk, diskPath, 7, 12 );
 
     io.shutdown();

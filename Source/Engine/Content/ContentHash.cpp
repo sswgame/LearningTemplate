@@ -82,7 +82,7 @@ namespace sw
         vector<uint8> chunk;
         for ( uint64 offset = 0; offset < fileSize; offset += kStreamChunkBytes )
         {
-            if ( FileUtil::readFile( absPath, chunk, offset, kStreamChunkBytes ).has_value() == false || chunk.empty() )
+            if ( FileUtil::readFile( absPath, chunk, ByteRange{ offset, MathUtil::min( kStreamChunkBytes, fileSize - offset ) } ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "file cannot be read for its content hash", absPath.str() } );
             state = appendBytes( state, chunk.data(), chunk.size() );
             if ( pOutByteCount != nullptr )

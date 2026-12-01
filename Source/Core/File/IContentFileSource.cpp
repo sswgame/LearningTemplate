@@ -57,9 +57,9 @@ namespace sw
         return bWalked;
     }
 
-    bool DiskContentFileSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
+    bool DiskContentFileSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
     {
-        return FileUtil::readFile( path, outBytes ).has_value();
+        return FileUtil::readFile( path, outBytes, range ).has_value();
     }
 
     bool DiskContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
@@ -119,12 +119,14 @@ namespace sw
         return true;
     }
 
-    bool MemoryContentFileSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
+    bool MemoryContentFileSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
     {
-        const auto it = _mapFile.find( path );
-        if ( it == _mapFile.end() )
+        const auto it   = _mapFile.find( path );
+        uint64     size = 0;
+        if ( it == _mapFile.end() || range.resolveSize( it->second->size(), size ) == false )
             return false;
-        outBytes = *it->second;
+        const uint8* pBegin = it->second->data() + range._offset;
+        outBytes.assign( pBegin, pBegin + size );
         return true;
     }
 

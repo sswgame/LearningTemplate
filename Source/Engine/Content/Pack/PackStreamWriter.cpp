@@ -542,7 +542,7 @@ namespace sw
             for ( uint64 copied = 0; copied < storedSize; copied += chunk.size() )
             {
                 const uint64 size = storedSize - copied < PackWriterInternal::kCompactChunkBytes ? storedSize - copied : PackWriterInternal::kCompactChunkBytes;
-                if ( FileUtil::readFile( _packPath, chunk, oldOffset + copied, size ).has_value() == false || chunk.size() != size )
+                if ( FileUtil::readFile( _packPath, chunk, ByteRange{ oldOffset + copied, size } ).has_value() == false )
                     return unexpected( Error{ ErrorKind::ExternalFailure, "slot layout pack cannot be read back for compaction", _packPath.str() } );
                 const expected<void> appended = writeBytes( _file.getSize(), chunk.data(), chunk.size() );
                 if ( appended.has_value() == false )

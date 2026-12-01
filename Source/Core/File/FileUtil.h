@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/File/ByteRange.h"
 #include "Core/File/PathText.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -305,10 +306,11 @@ namespace sw
         /** @brief UTF-8 글을 파일에 씁니다. 모드 · 결과는 바이트 판과 같고, 빈 글은 빈 파일(덧붙이기면 할 일 없음)로 성공입니다. */
         [[nodiscard]] static expected<void> writeFile( const AbsolutePath& fileName, string_view text, FileWriteOptions options = FileWriteOptions{} );
         /**
-         * @brief 파일의 [offset, offset + maxReadCount) 를 outBytes 에 담습니다.
-         * @details 측정한 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) false 입니다. 인자는 64비트라 4 GB 이상의 파일도 다룹니다.
+         * @brief 파일의 @p range 를 outBytes 에 담습니다(기본은 파일 전체).
+         * @details 구간이 파일 끝을 넘거나(`ByteRange::resolveSize`) 잰 크기만큼 읽지 못하면(읽기 오류 · 읽는 도중 파일이 줄어듦) 실패입니다. 끝까지 조각으로 읽는 쪽은 파일 크기로 마지막 조각을 줄인다.
+         *          구간이 맨 뒤 기본 인자인 것은 부르는 곳 대부분이 전체 읽기여서다. 구간 읽기 입구를 따로 두지 않는다(비동기 `AsyncFileIOSubsystem::read` 와 같은 판정).
          */
-        [[nodiscard]] static expected<void> readFile( const DiskPath& fileName, vector<uint8>& outBytes, uint64 offset = 0, uint64 maxReadCount = MathUtil::kMaxUInt64 );
+        [[nodiscard]] static expected<void> readFile( const DiskPath& fileName, vector<uint8>& outBytes, ByteRange range = ByteRange::whole() );
         /** @brief 파일 전체를 UTF-8 텍스트로 읽습니다(UTF-8 BOM 은 자동으로 뗍니다). 잘린 읽기는 false 입니다. 없는 파일은 오류 로그를 남긴다 - 없을 수 있는 파일은 `readOptionalTextFile`. */
         [[nodiscard]] static expected<void> readTextFile( const DiskPath& fileName, string& outText );
         /**

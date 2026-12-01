@@ -73,14 +73,15 @@ namespace sw
         return true;
     }
 
-    bool BundledContentFileSource::readFile( const DiskPath& path, vector<uint8>& outBytes ) const
+    bool BundledContentFileSource::readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const
     {
         const AsyncFileHandle handle = open( path );
-        if ( handle.isValid() == false )
+        uint64                size   = 0;
+        if ( handle.isValid() == false || range.resolveSize( handle.getSize(), size ) == false )
             return false;
         // 곧 전부 읽어 덮으니 0 으로 채우지 않는다. 다 읽지 못하면 초기화하지 않은 바이트를 남기지 않게 비운다.
-        VectorUtil::resizeForOverwrite( outBytes, static_cast<size_t>( handle.getSize() ) );
-        if ( handle.readAt( 0, outBytes.data(), outBytes.size() ) )
+        VectorUtil::resizeForOverwrite( outBytes, static_cast<size_t>( size ) );
+        if ( size == 0 || handle.readAt( range._offset, outBytes.data(), outBytes.size() ) )
             return true;
         outBytes.clear();
         return false;
@@ -89,7 +90,7 @@ namespace sw
     bool BundledContentFileSource::readTextFile( const DiskPath& path, string& outText ) const
     {
         vector<uint8> bytes;
-        if ( readFile( path, bytes ) == false )
+        if ( readFile( path, ByteRange::whole(), bytes ) == false )
             return false;
         const string_view text = StringUtil::skipUTF8Bom( string_view{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() } );
         outText.assign( text.data(), text.size() );
