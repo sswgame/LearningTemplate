@@ -23,3 +23,9 @@ Character = 3
 # 4 — 게임플레이: 어빌리티 · 외형 · 인벤토리 · 퀘스트 · 판 상태 · 날씨 연출 · 장치 · 존
 Gameplay = 4
 "Foundation/Flow/GameInstance.cpp" = 4 # 게임 인스턴스 조립(서브시스템 · 카탈로그를 만든다)은 맨 위 층이다 — 선언(.h)은 아래 층이 쓴다(엔진 표의 Module/ModuleRegistrarHeads.h 와 같은 나눔)
+
+# 폴더 하나의 .cpp 가 include 하지 못하는 헤더(Source 기준) — 엔진 표의 [folderGuard] 와 같다(`sw_add_folder_guards`).
+[folderGuard]
+# AI 는 시뮬레이션이다. 시간은 틱 길이 · 게임 시계로 받는다 — 벽시계(세이브 시각 · 서비스 시각)를 읽으면 리플레이 · 롤백이 실행마다 갈린다.
+# MonotonicClock.h 는 게임 층 타깃 가드(TargetLayers.toml)가 이미 막는다. WallClock 은 Foundation · Online 의 서비스 시각이 써서 타깃 가드로 막지 못한다.
+"Character/AI" = ["Core/Time/WallClock.h"]

@@ -13,6 +13,9 @@ Engine(`Source/Engine`)과 GameFramework 런타임(`Source/GameFramework/Runtime
 
 파일마다 층을 표에서 정한다(키는 모듈 폴더 아래 경로 접두어, 가장 긴 것이 이긴다). 표에 없는 파일이 있으면 멈춘다(configure 가 서지 않는다).
 
+층 가드는 위 층만 막는다. 같은 부분 안의 폴더 하나가 아래 층 헤더를 읽지 못하게 할 때는 `[folderGuard]` 줄(폴더 → 막는 헤더)을 둔다.
+물리는 렌더러 · 오디오와 같은 Engine 타깃 · 같은 층이라 타깃 · 층 가드로 가를 수 없어서다. 가드는 그 폴더의 .cpp 에만 소스 속성으로 건다(`sw_add_folder_guards`).
+
 """
 
 from __future__ import annotations
@@ -84,11 +87,62 @@ def get_layer_guard_name(module: str, layer: int) -> str:
     return f"{module}LayerGuards/layer{layer}"
 
 
+FOLDER_GUARD_SECTION = "folderGuard"
+
+
+def get_folder_guard_name(module: str, folder: str) -> str:
+    """`[folderGuard]` 줄 하나의 가드 폴더(`<빌드>/generated/sw` 기준). 폴더 키의 `/` 는 `_` 로 펴서 가드 이름이 한 마디가 되게 한다(`write_guard_set` 이 부모 폴더를 정리한다)."""
+    return f"{module}FolderGuards/{folder.replace('/', '_')}"
+
+
+def read_folder_guards(module: str) -> dict[str, list[str]]:
+    """`[folderGuard]` 폴더(모듈 폴더 기준 접두어) → 그 폴더의 .cpp 가 include 하지 못하는 헤더(Source 기준). 절이 없으면 빈 표다(층 표마다 고르는 절).
+    폴더 · 헤더가 없거나 헤더 목록이 비었으면 멈춘다 — 옮긴 뒤 남은 줄이 아무것도 막지 않는 채로 지나가지 않게."""
+    table = find_layer_table(module)
+    rule_file = table.get_rule_file()
+    map_guard: dict[str, list[str]] = dict(read_layer_table(module).get(FOLDER_GUARD_SECTION, {}))
+    source_dir = get_project_root() / "Source"
+    for folder, list_header in map_guard.items():
+        if not isinstance(list_header, list) or not list_header or not all(isinstance(header, str) for header in list_header):
+            raise GeneratorError(rule_file, f"[{FOLDER_GUARD_SECTION}] '{folder}' 는 막을 헤더(Source 기준) 목록이어야 한다")
+        if not (source_dir / table._root_folder / folder).is_dir():
+            raise GeneratorError(rule_file, f"[{FOLDER_GUARD_SECTION}] '{folder}' 폴더가 Source/{table._root_folder} 아래에 없다 — 줄을 고치거나 지우세요")
+        list_missing = [header for header in list_header if not (source_dir / header).is_file()]
+        if list_missing:
+            raise GeneratorError(rule_file, f"[{FOLDER_GUARD_SECTION}] '{folder}' 가 막는 헤더가 없다: {', '.join(list_missing)}")
+    return map_guard
+
+
+def collect_folder_guards(module: str) -> dict[str, tuple[list[str], str]]:
+    """`[folderGuard]` 가드 전부(가드 이름 → (막는 헤더, 글)). 층 가드와 같은 `write_guard_set` 으로 쓴다."""
+    return {get_folder_guard_name(module, folder): (sorted(list_header),
+                                                    f"#error \"{module} folder '{folder}' cannot include @HEADER@ (Config/Rules/Layers/{module}Layers.toml [{FOLDER_GUARD_SECTION}]). "
+                                                    "Read time from the tick (step delta, frame clock) instead - the line's comment in the table says why.\"\n")
+            for folder, list_header in read_folder_guards(module).items()}
+
+
 def collect_upper_layer_guards(module: str, list_layer: Sequence[int], map_header: dict[int, list[str]], message: str) -> dict[str, tuple[list[str], str]]:
     """가드 이름(`get_layer_guard_name`) → (그 층보다 위 층의 헤더, `#error` 글). 생성기와 `syntax`(워크트리 표로 다시 만든다)가 같이 쓴다."""
     return {get_layer_guard_name(module, layer): (sorted(header for upper in list_layer if upper > layer for header in map_header.get(upper, [])),
                                                   f"#error \"{message.format(layer=layer)}\"\n")
             for layer in list_layer}
+
+
+def get_mirror_to_root(table: LayerTable) -> str:
+    """단위 테스트 짝 폴더(`Test/Unit/<모듈 폴더>`)를 모듈 폴더에서 본 상대 경로. 소비하는 CMake 가 모듈 폴더 뒤에 붙이고 정규화한다."""
+    project_root = get_project_root()
+    return posixpath.relpath((project_root / "Test" / "Unit" / table._root_folder).as_posix(), (project_root / "Source" / table._root_folder).as_posix())
+
+
+def collect_folder_guard_sources(module: str, map_source: dict[int, list[str]]) -> dict[str, list[str]]:
+    """`[folderGuard]` 폴더 → 그 폴더(와 단위 테스트 짝)의 .cpp(층 표의 소스 목록과 같은 모양). 판정은 모듈 폴더 기준 접두어다."""
+    mirror_prefix = get_mirror_to_root(find_layer_table(module)) + "/"
+    list_source = sorted(source for list_layer_source in map_source.values() for source in list_layer_source)
+    map_result: dict[str, list[str]] = {}
+    for folder in read_folder_guards(module):
+        map_result[folder] = [source for source in list_source
+                              if source.removeprefix(mirror_prefix).startswith(folder + "/")]
+    return map_result
 
 
 def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]], dict[int, list[str]]]:
@@ -111,7 +165,7 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]],
             map_source.setdefault(layer, []).append(relative)
         else:
             map_header.setdefault(layer, []).append(f"{table._root_folder}/{relative}")
-    mirror_to_root = posixpath.relpath(mirror_dir.as_posix(), root_dir.as_posix())   # 소비하는 CMake 가 모듈 폴더 뒤에 붙이고 정규화한다
+    mirror_to_root = get_mirror_to_root(table)
     for relative, layer in assign_layers(map_layer, list_mirror, rule_file.name, module).items():
         if Path(relative).suffix in SOURCE_SUFFIX:
             map_source.setdefault(layer, []).append(f"{mirror_to_root}/{relative}")
@@ -144,9 +198,15 @@ def generate_module_layer_guards(module: str, output_path: Path) -> None:
     for layer in list_layer:
         list_line.append(f'set({table._var_prefix}_{layer}_SOURCES "{";".join(map_source.get(layer, []))}")')
         list_line.append(f'set({table._var_prefix}_{layer}_HEADERS "{";".join(map_header.get(layer, []))}")')
+    # [folderGuard] — 줄마다 번호를 매긴다(폴더 키에 `/` 가 있어 변수 이름에 쓰지 않는다). `sw_add_folder_guards` 가 소스 속성으로 가드 폴더를 앞에 둔다.
+    map_folder_source = collect_folder_guard_sources(module, map_source)
+    list_line.append(f'set({table._var_prefix}_FOLDER_GUARD_LIST "{";".join(str(index) for index in range(len(map_folder_source)))}")')
+    for index, (folder, list_folder_source) in enumerate(map_folder_source.items()):
+        list_line.append(f'set({table._var_prefix}_FOLDER_GUARD_{index}_DIR "{get_folder_guard_name(module, folder)}")')
+        list_line.append(f'set({table._var_prefix}_FOLDER_GUARD_{index}_SOURCES "{";".join(list_folder_source)}")')
     list_line.append("")
     file_count = sum(len(v) for v in map_source.values()) + sum(len(v) for v in map_header.values())
-    write_generated_file(output_path, "\n".join(list_line), tag=f"{module}Layers", summary=f"{file_count} files · {len(list_layer)} layers")
+    write_generated_file(output_path, "\n".join(list_line), tag=f"{module}Layers", summary=f"{file_count} files · {len(list_layer)} layers · {len(map_folder_source)} folder guards")
 
 
 CORE_HEADER_SUFFIX = {".h", ".hpp", ".inl"}
@@ -215,10 +275,11 @@ def generate_core_layer_guards(output_path: Path) -> None:
 
 
 def collect_all_module_layer_guards() -> dict[str, tuple[list[str], str]]:
-    """Engine · GameFramework · Core 층 부분의 가드 전부(가드 이름 → (막는 헤더, 글))."""
+    """Engine · GameFramework · Core 층 부분의 가드와 `[folderGuard]` 가드 전부(가드 이름 → (막는 헤더, 글))."""
     map_guard = collect_core_layer_guards()
     for table in LIST_LAYER_TABLE:
         map_guard.update(collect_module_layer_guards(table._module))
+        map_guard.update(collect_folder_guards(table._module))
     return map_guard
 
 

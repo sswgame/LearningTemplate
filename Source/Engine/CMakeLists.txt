@@ -356,6 +356,7 @@ foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
 	target_include_directories(EngineLayer${layer} PRIVATE "${CMAKE_BINARY_DIR}/generated/engineabi")
 	add_dependencies(EngineLayer${layer} SwCookCodeDigest)
 endforeach()
+sw_add_folder_guards(SW_ENGINE_LAYER "${CMAKE_CURRENT_SOURCE_DIR}") # 층 표의 [folderGuard] — 물리는 OS 시계를 읽지 못한다
 
 # ------------------------------------------------------------------------------
 # 11) RHI 백엔드 MODULE 플러그인 (DX는 Windows 전용, GL/Vulkan은 전 플랫폼) — Dev 만 짓는다. 런타임 로드라 링크하지 않는다.
