@@ -281,8 +281,8 @@ namespace sw
         float32 _rigLookBobRate{};
         PROPERTY( Category = "Rig", Tooltip = "Z of the look target while it moves", Units = m )
         float32 _rigLookDepth{};
-        PROPERTY( Category = "Rig", Tooltip = "Time the frozen picture (-gv_stressTestAnimate=0) shows", Min = 0.0, Units = s )
-        float32 _rigStillTime{};
+        PROPERTY( Category = "Rig", Tooltip = "Time the frozen picture (-gv_stressTestAnimate=0) shows", Min = 0.0 )
+        Duration _rigStillSeconds{};
         PROPERTY( Category = "Rig", Tooltip = "How far the knights turn left and right so the cape swings", Min = 0.0 )
         Radians _rigSwayAngle{};
         PROPERTY( Category = "Rig", Units = "rad/s" )

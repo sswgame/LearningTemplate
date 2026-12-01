@@ -194,7 +194,7 @@ namespace sw
         if ( bNoSession )
             return; // 혼자 하는 게임 — 몸 이동은 프레임마다 예전 길로 돈다
         const NetLinkValue&    link   = *pLink;
-        const optional<uint32> stride = NetClock::computeStride( getTickSeconds() );
+        const optional<uint32> stride = NetClock::computeStride( _tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShooterNetPawn.TickIntervalNotMultiple", "Shooter net pawn: tick interval %# s is not a multiple of the server tick (%# s) - the networked movement stays off", getTickSeconds(), NetClock::kTickSeconds );

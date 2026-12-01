@@ -164,9 +164,9 @@ SW_TEST_CASE( UIScreenServicesTest, SubtitleRemoveByLineID )
         UISubtitleSubsystem service;
         SW_REQUIRE_TRUE( service.configure( makeSubtitleTestConfig() ) );
         ISubtitleSink& sink    = service.getSubtitleSink();
-        const uint32   firstID = sink.postSubtitle( "", "first", 5.0f );
-        (void)sink.postSubtitle( "", "second", 5.0f );
-        const uint32 thirdID = sink.postSubtitle( "", "third", 5.0f );
+        const uint32   firstID = sink.postSubtitle( "", "first", Duration::fromSeconds( 5.0 ) );
+        (void)sink.postSubtitle( "", "second", Duration::fromSeconds( 5.0 ) );
+        const uint32 thirdID = sink.postSubtitle( "", "third", Duration::fromSeconds( 5.0 ) );
         service.update( RealSeconds{ 0.1f } );
         SW_EXPECT_EQUAL( uint32( 2 ), service.getActiveLineCount() );
         SW_EXPECT_EQUAL( uint32( 1 ), service.getQueuedLineCount() );

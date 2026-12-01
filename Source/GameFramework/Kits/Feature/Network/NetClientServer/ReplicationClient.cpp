@@ -38,7 +38,7 @@ namespace sw
             return false;
         }
         const float32          tickIntervalSeconds = static_cast<float32>( settings._tickIntervalSeconds.toSeconds() );
-        const optional<uint32> stride              = NetClock::computeStride( tickIntervalSeconds );
+        const optional<uint32> stride              = NetClock::computeStride( settings._tickIntervalSeconds );
         if ( stride.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientTickInterval", "ReplicationClient: refused to start - tick interval %# s is not a multiple of the server tick (%# s)", tickIntervalSeconds, NetClock::kTickSeconds );
