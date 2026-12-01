@@ -5,7 +5,7 @@
 # 끈 검사는 **이 코드베이스에서 쓸 수 없다고 실측한 것만** 적는다. 끈 이유를 같이 남긴다 —
 # 이유가 없으면 다음 사람이 다시 켜고 같은 오탐을 다시 분류한다. 개별 자리의 예외는 여기가
 # 아니라 그 자리의 NOLINTNEXTLINE(검사명) 으로 두고, 왜 의도된 것인지 주석을 붙인다.
-# 실행: `py -3 -m Scripts tidy` (전체 · --changed · --files — Scripts/lint/clang_tidy.py).
+# 실행: `py -3 -m Scripts tidy` (전체 · --changed · --files — Scripts/lint/tidy.py).
 # ==============================================================================
 Checks: >
   -*,
@@ -121,15 +121,15 @@ Checks: >
 # -misc/cppcoreguidelines-non-private-member-variables-in-classes  6104+198
 #                                                       (규약) 리플렉션 데이터 형식(REFLECT 필드)과 POD 설명자는 공개 필드가 본질이다.
 # -readability-braces-around-statements           4744  (규약) 한 줄 if 는 중괄호를 뺀다(docs/agents/CppStyle.md "Braces").
-# -misc-include-cleaner                           4720  (린트) include 는 clang-format(IncludeCategories) · 저장소 린트(LayerIncludes · CppStyle.md 의 층)가 본다.
+# -misc-include-cleaner                           4720  (린트) include 는 clang-format(IncludeCategories) · 저장소 린트(layers · CppStyle.md 의 층)가 본다.
 #                                                       이 검사는 PCH · 강제 포함 헤더를 모르고 "직접 포함" 을 요구해 층 규칙과 어긋난다.
 # -readability-redundant-member-init              3383  (규약) 필드는 생성자 초기화 목록에서 모두 적는다(CppStyle — `_value{}` 도 의도다).
-# -readability/cppcoreguidelines-magic-numbers    2567  (린트) 매직 리터럴은 MagicLiterals 린트가 정책 값만 골라 본다. 수학 · 그래픽스 상수까지 짚는다.
+# -readability/cppcoreguidelines-magic-numbers    2567  (린트) 매직 리터럴은 magic-literals 린트가 정책 값만 골라 본다. 수학 · 그래픽스 상수까지 짚는다.
 # -readability-simplify-boolean-expr              2140  (규약) 불리언은 `== false` 로 비교한다(CppStyle "Booleans") — 그 꼴을 전부 짚는다.
 # -modernize-use-nodiscard                        1167  (규약) [[nodiscard]] 는 읽기 결과 형식(sw::expected · sw::optional)에 붙여 형식으로 막는다.
 #                                                       모든 const 게터에 붙이라는 이 검사는 -Werror=unused-result 와 맞물려 호출부를 무더기로 깬다.
 # -modernize/cppcoreguidelines-avoid-c-arrays      828  (취향) constexpr 정적 표 · 고정 버퍼다. std::array 로 바꿔도 결함이 줄지 않는다.
-# -readability-identifier-length                   820  (린트) 이름은 NamingWords 린트와 docs/agents/NamingCpp.md 가 본다(i · x · y 는 관례).
+# -readability-identifier-length                   820  (린트) 이름은 naming-words 린트와 docs/agents/NamingCpp.md 가 본다(i · x · y 는 관례).
 # -cppcoreguidelines-avoid-do-while                699  (취향) 매크로의 `do { } while (0)` 이 거의 전부다.
 # -cppcoreguidelines-special-member-functions      620  (취향) 가상 소멸자 하나만 둔 인터페이스까지 다섯 멤버를 다 적으라 한다(hicpp 별칭 포함).
 # -modernize/cppcoreguidelines-use-default-member-init  591
@@ -146,7 +146,7 @@ Checks: >
 # -modernize-use-auto                              311  (규약) auto 는 반복자 · 구조적 바인딩에만(CppStyle).
 # -readability-qualified-auto                      105  (규약) 반복자를 auto* 로 바꾼다. SW_ENABLE_STL_CONTAINER 구성의 std 반복자는 포인터가 아니라 컴파일이 깨진다.
 # -cppcoreguidelines-avoid-non-const-global-variables  170
-#                                                       (린트) MutableStatics 린트가 허용 목록(테스트 전역 gv_ · 등록 표)과 함께 본다.
+#                                                       (린트) code-patterns 린트(가변 정적)가 허용 목록(테스트 전역 gv_ · 등록 표)과 함께 본다.
 # -readability-function-cognitive-complexity       146  (취향) 길이 지표다. 결함이 아니다.
 # -portability-template-virtual-member-function    119  (취향) MSVC 와 다른 컴파일러의 인스턴스화 차이를 짚는다. 모든 플랫폼이 Clang 이다.
 # -readability-named-parameter                     111  (취향) 쓰지 않는 인자의 이름을 빼는 것이 관례다.
@@ -160,7 +160,7 @@ Checks: >
 # -modernize-return-braced-init-list · raw-string-literal · concat-nested-namespaces  25+24+12
 #                                                       (취향) 문체 제안이다.
 # -readability-identifier-naming                     0  (린트) 스타일 옵션(CheckOptions)이 없어 짚을 것이 없는데 TU 마다 모든 선언을 훑는다.
-#                                                       이름은 NamingWords 린트가 본다. 2026-12-02 대표 TU 5 개 검사 시간의 1.1%.
+#                                                       이름은 naming-words 린트가 본다. 2026-12-02 대표 TU 5 개 검사 시간의 1.1%.
 # -readability-non-const-parameter                   0  (취향) 캐시된 TU 출력 4 만 개에서 0 건이다. 2026-12-02 대표 TU 5 개 검사 시간의 1.8%.
 #
 # 정책 검사 넷(2026-12-01, 건수는 Saved/TidyCache 전체에서 파일 · 줄 중복을 뺀 값):
