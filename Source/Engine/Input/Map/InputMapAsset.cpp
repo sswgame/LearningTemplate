@@ -199,8 +199,8 @@ namespace sw
             _def._virtualCursorStick = params._virtualCursor;
             return true;
         }
-        const bool bTimingRefused = setDoubleClickTime( params._doubleClickTime ) == false || setDoubleClickMaxDistance( params._doubleClickMaxDistance ) == false ||
-                                    setHoldThreshold( params._holdThreshold ) == false || setDragThreshold( params._dragThreshold ) == false;
+        const bool bTimingRefused = setDoubleClickTime( static_cast<float32>( params._doubleClickSeconds.toSeconds() ) ) == false || setDoubleClickMaxDistance( params._doubleClickMaxDistance ) == false ||
+                                    setHoldThreshold( static_cast<float32>( params._holdThresholdSeconds.toSeconds() ) ) == false || setDragThreshold( params._dragThreshold ) == false;
         if ( bTimingRefused )
             return false;
         _def._virtualCursorStick = params._virtualCursor;
@@ -541,9 +541,9 @@ namespace sw
         const XMLNode      root = doc.appendRoot( "InputMap" );
         InputMapRootParams rootParams;
         rootParams._defaultLayer           = _def._defaultLayerName;
-        rootParams._doubleClickTime        = _triggerRules._doubleClickTime;
+        rootParams._doubleClickSeconds     = Duration::fromSeconds( _triggerRules._doubleClickTime );
         rootParams._doubleClickMaxDistance = _triggerRules._doubleClickMaxDistance;
-        rootParams._holdThreshold          = _triggerRules._holdThreshold;
+        rootParams._holdThresholdSeconds   = Duration::fromSeconds( _triggerRules._holdThreshold );
         rootParams._dragThreshold          = _triggerRules._dragThreshold;
         rootParams._virtualCursor          = _def._virtualCursorStick;
         XMLFields::writeProperties( root, rootParams );
@@ -586,9 +586,9 @@ namespace sw
         {
             InputMapRootParams rootParams;
             rootParams._defaultLayer           = _def._defaultLayerName;
-            rootParams._doubleClickTime        = _triggerRules._doubleClickTime;
+            rootParams._doubleClickSeconds     = Duration::fromSeconds( _triggerRules._doubleClickTime );
             rootParams._doubleClickMaxDistance = _triggerRules._doubleClickMaxDistance;
-            rootParams._holdThreshold          = _triggerRules._holdThreshold;
+            rootParams._holdThresholdSeconds   = Duration::fromSeconds( _triggerRules._holdThreshold );
             rootParams._dragThreshold          = _triggerRules._dragThreshold;
             rootParams._virtualCursor          = source._bVirtualCursor == SW_TRUE ? _def._virtualCursorStick : InputMapVirtualCursor::Off;
             XMLFields::writeProperties( root, rootParams );

@@ -5,7 +5,7 @@
   Every game gets the same free-camera controls without adding actions to its own map; the game is paused, so keys shared with gameplay do not clash.
   The action names are a contract with CameraDirectorComponent (Photo.Move / Rise / Look / Roll / Zoom / Exposure) - a missing action stops photo mode from starting.
 -->
-<InputMap defaultLayer="PhotoMode" holdThreshold="0.4">
+<InputMap defaultLayer="PhotoMode" holdThresholdSeconds="0.4">
 	<layers>
 		<layer name="PhotoMode" enabled="1" blockLower="0"/>
 	</layers>

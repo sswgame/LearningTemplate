@@ -6,7 +6,7 @@
   The dev console toggle lives on the always-on Debug layer; its editing actions live on the DevConsole layer,
   which DevConsoleController enables only while the console is open. Typed characters are text input, not actions.
 -->
-<InputMap defaultLayer="Title" doubleClickTime="0.35" doubleClickMaxDistance="6" holdThreshold="0.4">
+<InputMap defaultLayer="Title" doubleClickSeconds="0.35" doubleClickMaxDistance="6" holdThresholdSeconds="0.4">
 	<layers>
 		<layer name="Title" enabled="1" blockLower="1"/>
 		<layer name="Gameplay" enabled="0" blockLower="0"/>

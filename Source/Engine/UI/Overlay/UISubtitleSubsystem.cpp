@@ -84,7 +84,7 @@ namespace sw
 
     bool UISubtitleSubsystem::configure( const SubtitleConfig& config )
     {
-        bool bValid = config._maxVisibleLineCount > 0 && config._minDisplaySeconds > Duration::zero() && config._readingSecondsPerCharacter > 0.0f;
+        bool bValid = config._maxVisibleLineCount > 0 && config._minDisplaySeconds > Duration::zero() && config._readingPerCharacterSeconds > Duration::zero();
         for ( const float32 scale : config._arrSizeScale )
         {
             bValid = bValid && scale > 0.0f;
@@ -92,9 +92,9 @@ namespace sw
         if ( bValid == false )
         {
             SW_LOG_ERROR_ID( "UISubtitle.InvalidConfig",
-                             "EngineConfig _subtitles: _maxVisibleLineCount, _minDisplaySeconds, _readingSecondsPerCharacter and every _arrSizeScale must be > 0 "
+                             "EngineConfig _subtitles: _maxVisibleLineCount, _minDisplaySeconds, _readingPerCharacterSeconds and every _arrSizeScale must be > 0 "
                              "(lines %#, min %# s, per character %# s, scales %# %# %#)",
-                             config._maxVisibleLineCount, config._minDisplaySeconds.toSeconds(), config._readingSecondsPerCharacter, config._arrSizeScale[0], config._arrSizeScale[1], config._arrSizeScale[2] );
+                             config._maxVisibleLineCount, config._minDisplaySeconds.toSeconds(), config._readingPerCharacterSeconds.toSeconds(), config._arrSizeScale[0], config._arrSizeScale[1], config._arrSizeScale[2] );
             return false;
         }
         _config = config;
@@ -214,7 +214,7 @@ namespace sw
             (void)StringUtil::decodeUTF8( text, offset );
             ++characterCount;
         }
-        return MathUtil::max( static_cast<float32>( _config._minDisplaySeconds.toSeconds() ), static_cast<float32>( characterCount ) * _config._readingSecondsPerCharacter );
+        return MathUtil::max( static_cast<float32>( _config._minDisplaySeconds.toSeconds() ), static_cast<float32>( characterCount ) * static_cast<float32>( _config._readingPerCharacterSeconds.toSeconds() ) );
     }
 
     float32 UISubtitleSubsystem::computeSizeScale( int32 sizeSetting ) const

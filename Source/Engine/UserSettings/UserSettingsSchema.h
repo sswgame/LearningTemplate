@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -141,8 +142,8 @@ namespace sw
         float64 _maxValue{ 0.0 }; ///< 숫자의 위 끝입니다.
         PROPERTY( Name = "step", Min = 0.0 )
         float64 _step{ 0.0 }; ///< 숫자의 눈금입니다(0 이면 연속).
-        PROPERTY( Min = 0.0, Units = s )
-        float32 _confirmSeconds{ 0.0f }; ///< 0 보다 크면 바뀐 값을 그 시간 안에 확인하지 않으면 되돌립니다(화면 모드).
+        PROPERTY( Min = 0.0 )
+        Duration _confirmSeconds{}; ///< 0 보다 크면 바뀐 값을 그 시간 안에 확인하지 않으면 되돌립니다(화면 모드).
         PROPERTY( Max = 15 )
         uint32 _bindIndex{ 0 }; ///< 키 바인딩에서 액션의 몇 번째 바인딩인지입니다.
         uint32 _order{ 0 };     ///< 스키마에 적힌 순서(카테고리 안 표시 순서)
