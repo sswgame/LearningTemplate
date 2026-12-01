@@ -7,6 +7,8 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Config/EngineConfig.h"
@@ -181,6 +183,7 @@ namespace sw
         , _arrContactLog{}
         , _contactLogCount{ 0 }
         , _stepCount{ 0 }
+        , _pendingSimulationState3D{}
         , _pFloor{ make_unique<FloorTracking>( manager ) }
         , _openReadScopeCount{ 0 }
         , _debrisBudget{}
@@ -358,6 +361,52 @@ namespace sw
         _listCharacterMove3D.clear();
         _bFrameEventsPending = SW_FALSE;
         _stepTimer.reset();
+        _pendingSimulationState3D.clear(); // 맡긴 상태는 비우기 전의 바디 것이다
+    }
+
+    bool ScenePhysicsSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
+    {
+        outBytes.clear();
+        vector<uint8> bytes3D;
+        if ( _pScene3D != nullptr && _pScene3D->saveSimulationState( bytes3D ) == false )
+            return false;
+        ByteOrderCodec::appendFloat32( outBytes, _stepTimer._accumulator );
+        ByteOrderCodec::appendUint64( outBytes, _stepCount );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( bytes3D.size() ) );
+        outBytes.insert( outBytes.end(), bytes3D.begin(), bytes3D.end() );
+        return true;
+    }
+
+    bool ScenePhysicsSubsystem::restoreSimulationState( span<const uint8> bytes )
+    {
+        ByteReader          reader{ bytes.data(), bytes.size() };
+        const float32       accumulator = reader.readFloat32();
+        const uint64        stepCount   = reader.readUint64();
+        const vector<uint8> bytes3D     = reader.readByteVector();
+        if ( reader.isFullyRead() == false || MathUtil::isFinite( accumulator ) == false || accumulator < 0.0f )
+        {
+            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateUnread", "The physics state of the replay key could not be read - the physics is not restored" );
+            return false;
+        }
+        _stepTimer._accumulator   = accumulator;
+        _stepCount                = stepCount;
+        _pendingSimulationState3D = bytes3D;
+        return true;
+    }
+
+    void ScenePhysicsSubsystem::applyPendingSimulationState()
+    {
+        if ( _pendingSimulationState3D.empty() )
+            return;
+        vector<uint8> bytes;
+        bytes.swap( _pendingSimulationState3D );
+        IPhysicsScene3D* const pScene = getScene3D();
+        if ( pScene == nullptr )
+        {
+            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateNoScene", "The replay key carries a 3D physics state but there is no 3D physics scene to restore it into" );
+            return;
+        }
+        (void)pScene->restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() } ); // 지면 씬이 까닭을 남겼다 — 재생 해시 대조가 갈린 틱에서 멈춘다
     }
 
     void ScenePhysicsSubsystem::registerCollider2D( BoxCollider2DComponent* pCollider )
@@ -823,6 +872,8 @@ namespace sw
         // 그룹 구간과 자세 쓰기 줄(`_listPoseWrite`)이 컴포넌트 날 포인터를 들고 있으므로 프레임 전체를 콜백 동결로 감싼다. 훅이 지운 컴포넌트는 파괴 단계에서 해체된다.
         const StructuralFreezeScope freeze = _manager.freezeComponentDestroy();
         (void)_manager.tickFixedStepGroup( FixedStepGroup::FrameBegin, FixedStepContext{ *this, deltaTime, 0.0f, 0, 0, 0.0f }, freeze );
+        // 키로 되돌린 상태는 바디를 다시 지은(FrameBegin) 뒤, 첫 스텝 앞에 얹는다 — 차례가 바뀌면 바디가 없거나 한 스텝을 상태 없이 돈다.
+        applyPendingSimulationState();
         sweepContinuousColliders2D();
 
         const uint32  stepCount = static_cast<uint32>( _stepTimer.consume( frameTime ) );

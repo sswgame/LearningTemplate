@@ -41,9 +41,9 @@
 
 ### 0.5 리플레이(배포 기능)
 
-- 형식(`.swreplay`) 위에 남은 단계: P5 ReplayBar(배속 · 자유 시점 · 불러오기) → P6 로컬 킬캠(같은 기록의 마지막 N 초 + Restore 표시) → P7 배포(`ReplayPlayer::play`, 인자 `-replay` · `-replayRecord` · `-replayExit`) → P8 시나리오를 리플레이 위로(ScenarioPlayback · 시퀀서 Scenario · ScenarioAsset 삭제, `<ReplayRecord>` · `<ReplayPlay>` · `<ExpectReplayHashes>`) → P9 결정성(Jolt 상태를 키에(키 복원 뒤 물리 웜스타트가 가장 큰 위험) · 복원 순서 고정 · 워커 MXCSR · DeterministicMathUtil · 벽시계 · 난수). 서버 쪽 틱 인자는 세션 `finishServerTick` 으로 모은다.
+- 형식(`.swreplay`) 위에 남은 단계: P5 ReplayBar(배속 · 자유 시점 · 불러오기) → P6 로컬 킬캠(같은 기록의 마지막 N 초 + Restore 표시) → P7 배포(`ReplayPlayer::play`, 인자 `-replay` · `-replayRecord` · `-replayExit`) → P8 시나리오를 리플레이 위로(ScenarioPlayback · 시퀀서 Scenario · ScenarioAsset 삭제, `<ReplayRecord>` · `<ReplayPlay>` · `<ExpectReplayHashes>`) → P9 결정성 남은 몫: 키를 다른 프로세스에서 되돌릴 때 오브젝트 id 를 복원한다(지금은 새 id 라 물리 상태의 사용자 값 짝이 없어 거절된다) · `PhysicsContactTracker` 접촉 쌍을 키에 싣는다(되돌린 뒤 이어지는 접촉이 시작 이벤트로 나온다) · Jolt 관절 구속 · `CharacterVirtual` 상태 · Box2D 월드 상태(API 가 없어 같은 차례로 다시 짓는 길을 정한다) · DeterministicMathUtil 을 시뮬레이션 경로에 · 시뮬레이션이 벽시계 · 전역 난수를 읽지 못하게 형식으로 막는다 · 서버 쪽 틱 인자를 세션 `finishServerTick` 으로 모은다.
 - 규칙: 배속은 렌더 프레임당 기록 프레임 수(시간 배율 금지), 자유 시점은 해시에서 뺀 재생 카메라, 스트리밍은 Arrival 트랙이 몬다, 재생 중 해시가 갈라지면 멈춘다. 넷 스냅숏과 네트 판 킬캠 샷캠 연출만 따로 둔다.
-- 테스트: 단위(Jolt · Box2D 헤드리스 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음, 워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원), 시나리오(shooter3d 녹화 → 재생 everyTick, D3D12 기록 → Vulkan · GL 재생 해시 같음, 자유 시점 유무 해시 같음, 킬캠 복귀 뒤 전체 해시), shipping-check 줄 넷(녹화 · 재생 검증 · 잘림 거절 · 판 거절). 확인할 것: GameStateSnapshot 의 프로세스 의존 값, FixedStepTimer 누산기가 키에 드는지, 병렬 틱 순서, 다른 CPU 의 CRT 수학.
+- 테스트: 단위(Jolt · Box2D 헤드리스 씬 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음, 워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원 — Jolt 씬 단독 300 스텝은 `PhysicsScene3DTest.SimulationStateReplaysNextStepsExactly`), 시나리오(shooter3d 녹화 → 재생 everyTick, D3D12 기록 → Vulkan · GL 재생 해시 같음, 자유 시점 유무 해시 같음, 킬캠 복귀 뒤 전체 해시), shipping-check 줄 넷(녹화 · 재생 검증 · 잘림 거절 · 판 거절). 확인할 것: 병렬 틱 순서, 다른 CPU 의 CRT 수학.
 
 ### 0.6 컨테이너 · 문자열 최적화(합친 뒤, 측정 먼저)
 

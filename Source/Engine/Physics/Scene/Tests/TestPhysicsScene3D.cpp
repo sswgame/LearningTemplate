@@ -853,3 +853,120 @@ SW_TEST_CASE( PhysicsScene3DTest, SliderJointUsesSharedRule )
     flat._minLimit = 0.1f;
     SW_EXPECT_FALSE( flat.isSliderUsable() );
 }
+
+namespace
+{
+    struct PhysicsSimulationStateTestInternal
+    {
+        static constexpr uint32  kBoxCount = 4;
+        static constexpr float32 kFrame    = 1.0f / 60.0f;
+
+        /**
+         * @brief 바닥 하나와 쌓은 동적 상자 넷을 짓습니다(사용자 값: 바닥 100, 상자 1 ~ 4).
+         * @param bReverseOrder 참이면 바디 하나를 지었다 지운 뒤 상자를 거꾸로 짓는다 — Jolt 번호 · 엔진 핸들이 처음 씬과 달라 되돌리기가 바디를 다시 짓는다.
+         */
+        static bool buildStack( IPhysicsScene3D& scene, bool bReverseOrder, vector<PhysicsBodyHandle>& outListBox )
+        {
+            PhysicsBodyDesc3D floor;
+            floor._listShape.push_back( PhysicsShapeDesc3D{} );
+            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+            floor._type                      = PhysicsBodyType::Static;
+            floor._userData                  = 100;
+            if ( bReverseOrder )
+                scene.destroyBody( scene.createBody( floor ) );
+            if ( scene.createBody( floor ).isValid() == false )
+                return false;
+            outListBox.assign( kBoxCount, PhysicsBodyHandle{} );
+            for ( uint32 order = 0; order < kBoxCount; ++order )
+            {
+                const uint32      index        = bReverseOrder ? kBoxCount - 1 - order : order;
+                PhysicsBodyDesc3D box          = floor;
+                box._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                box._position                  = float3{ 0.1f * static_cast<float32>( index ), 0.5f + 1.05f * static_cast<float32>( index ), 0.0f };
+                box._type                      = PhysicsBodyType::Dynamic;
+                box._mass                      = 1.0f;
+                box._userData                  = index + 1;
+                outListBox[index]              = scene.createBody( box );
+                if ( outListBox[index].isValid() == false )
+                    return false;
+            }
+            return true;
+        }
+
+        /** @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리를 @p outListPosition 끝에 붙입니다. */
+        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listBox, uint32 stepCount, vector<float3>& outListPosition )
+        {
+            for ( uint32 step = 0; step < stepCount; ++step )
+            {
+                scene.step( kFrame );
+                for ( const PhysicsBodyHandle box : listBox )
+                {
+                    float3     position{};
+                    quaternion rotation{};
+                    (void)scene.getBodyTransform( box, position, rotation );
+                    outListPosition.push_back( position );
+                }
+            }
+        }
+    };
+} // namespace
+
+/**
+ * @brief [PhysicsScene3DTest] 뜬 시뮬레이션 상태를 다른 차례로 지은 새 씬에 되돌리면 다음 300 스텝이 기록과 비트까지 같다 — 한 스레드 스텝과 잡 스텝 둘 다
+ * @details 상자가 쌓여 닿은 뒤에 뜬다. 접촉 캐시(웜스타트)가 빠지면 첫 스텝의 충격량이 달라 자리가 갈린다. 리플레이 키(`ScenePhysicsSubsystem::writeSimulationState`)의 바탕이다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
+{
+    using Internal                              = PhysicsSimulationStateTestInternal;
+    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pRecorded != nullptr );
+    vector<PhysicsBodyHandle> listRecordedBox;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, listRecordedBox ) );
+    vector<float3> listBeforeSave;
+    Internal::stepAndRecord( *pRecorded, listRecordedBox, 30, listBeforeSave );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
+    vector<float3> listExpected;
+    Internal::stepAndRecord( *pRecorded, listRecordedBox, 300, listExpected );
+
+    // 0 은 늘 잡 시스템(워커)으로, 큰 값은 늘 호출 스레드로 스텝한다 — 기록은 기본값(작은 씬이라 한 스레드)이다.
+    for ( const uint32 serialStepMaxActiveBodies : { 0u, 1000000u } )
+    {
+        PhysicsSettings settings                  = system.getSettings();
+        settings._serialStepMaxActiveBodies       = serialStepMaxActiveBodies;
+        const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( settings );
+        SW_REQUIRE_TRUE( pReplay != nullptr );
+        vector<PhysicsBodyHandle> listReplayBox;
+        SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, listReplayBox ) );
+        SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() } ) );
+        vector<float3> listActual;
+        Internal::stepAndRecord( *pReplay, listReplayBox, 300, listActual );
+        SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
+        uint32 differingCount = 0;
+        for ( size_t index = 0; index < listActual.size(); ++index )
+        {
+            const bool bSame = listActual[index]._x == listExpected[index]._x && listActual[index]._y == listExpected[index]._y && listActual[index]._z == listExpected[index]._z;
+            differingCount += bSame ? 0u : 1u;
+        }
+        SW_EXPECT_EQUAL( differingCount, 0u );
+    }
+}
+
+/** @brief [PhysicsScene3DTest] 바디 수가 뜰 때와 다르면 되돌리기는 오류를 남기고 거절한다(Jolt 는 더하거나 뺀 바디를 다루지 않는다) */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
+{
+    SW_EXPECT_LOG( "PhysicsScene.SimulationStateBodyCount" );
+    using Internal                           = PhysicsSimulationStateTestInternal;
+    const PhysicsSubsystem&           system = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pSaved = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pSaved != nullptr );
+    vector<PhysicsBodyHandle> listBox;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pSaved, false, listBox ) );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
+    pSaved->destroyBody( listBox[0] );
+    SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() } ) );
+}

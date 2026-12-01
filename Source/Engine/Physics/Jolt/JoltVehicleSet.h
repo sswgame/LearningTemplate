@@ -50,6 +50,14 @@ namespace sw
         bool              getState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const;
         /** @brief 차체가 @p listBody 에 든 차를 지웁니다(바디를 지우기 전에 씬이 부른다). */
         void destroyAttachedTo( span<const PhysicsBodyHandle> listBody );
+        /** @brief 차체가 @p body 인 차가 있는지입니다(구속이 그 바디를 붙들고 있어 다시 지을 수 없다). */
+        bool isAttachedTo( PhysicsBodyHandle body ) const
+        {
+            bool bAttached = false;
+            _vehicles.forEachHandle( [&bAttached, body]( auto /*handle*/, const Record& record )
+            { bAttached = bAttached || record._chassis == body; } );
+            return bAttached;
+        }
         /** @brief 모든 차를 시스템에서 빼고 지웁니다(씬이 바디를 지우기 전에 부른다). */
         void clear();
 
