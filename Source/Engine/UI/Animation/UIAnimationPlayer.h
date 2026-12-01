@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -73,11 +74,11 @@ namespace sw
         bool isAnyPlaying() const { return _listActive.empty() == false || _listTween.empty() == false; }
 
         /**
-         * @brief 위젯 @p widget 의 프로퍼티 @p propertyPath 를 지금 값에서 @p endValue(텍스트 표기)까지 @p duration 초 동안 옮깁니다(코드 한 줄 트윈, Godot 의 `Tween` 에 해당).
+         * @brief 위젯 @p widget 의 프로퍼티 @p propertyPath 를 지금 값에서 @p endValue(텍스트 표기)까지 @p duration 동안 옮깁니다(코드 한 줄 트윈, Godot 의 `Tween` 에 해당).
          * @details 같은 위젯과 경로의 트윈이 있으면 그것을 대신한다(지금 값에서 새 끝값으로). 실수 필드가 아니면 끝에서 한 번에 바뀐다.
          * @return 위젯이 없거나 경로나 값을 읽지 못하면 경고하고 false 입니다.
          */
-        bool   tween( const WidgetID& widget, string_view propertyPath, string_view endValue, float32 duration, BlendCurve curve = BlendCurve::EaseOut );
+        bool   tween( const WidgetID& widget, string_view propertyPath, string_view endValue, Duration duration, BlendCurve curve = BlendCurve::EaseOut );
         uint32 getTweenCount() const { return static_cast<uint32>( _listTween.size() ); }
 
         /** @brief 시간을 @p deltaSeconds 만큼 진행해 값을 쓰고 이벤트를 보냅니다. 끝난 애니메이션과 트윈은 끝 값을 쓰고 뺍니다. */
@@ -116,7 +117,7 @@ namespace sw
             UIAnimatedValue    _to{};
             string             _path{};
             float32            _elapsed{ 0.0f };
-            float32            _duration{ 0.0f };
+            Duration           _duration{};
             WidgetID           _widget{ kInvalidWidgetID };
             BlendCurve         _curve{ BlendCurve::EaseOut };
             bool               _bFinished{ SW_FALSE }; ///< `update` 가 이번 갱신에서 끝났다고 표시합니다. 같은 갱신의 `VectorUtil::removeIf` 가 한 번에 지웁니다.

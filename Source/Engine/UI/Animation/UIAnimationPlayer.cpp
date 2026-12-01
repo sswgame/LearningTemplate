@@ -19,7 +19,7 @@ namespace sw
         struct UIAnimationPlayerInternal
         {
             /** @brief 이보다 짧은 길이는 0 으로 본다(한 번에 끝). */
-            static constexpr float32 kMinDuration = 1.0e-5f;
+            static constexpr Duration kMinDuration = Duration::fromMicroseconds( 10 );
             /** @brief 한 틱에 넘길 수 있는 반복 횟수입니다. 아주 긴 프레임이 짧은 반복 애니메이션을 끝없이 돌리지 않게 합니다. */
             static constexpr uint32 kMaxPassesPerTick = 64;
         };
@@ -98,7 +98,7 @@ namespace sw
         ActiveAnimation active = makeActive( *pAnimation, speed, loopCount, direction );
 
         // 움직임 줄이기이거나 길이가 0 이면 끝 값을 바로 쓰고 이벤트를 모두 보낸다(닫기 애니메이션의 명령도 그대로 간다).
-        if ( gv_uiReduceMotion || active._duration < UIAnimationPlayerInternal::kMinDuration )
+        if ( gv_uiReduceMotion || active._duration < static_cast<float32>( UIAnimationPlayerInternal::kMinDuration.toSeconds() ) ) // 에셋 길이(_duration)가 float 라 견주는 자리에서 한 번 되돌린다
         {
             const float32 end = direction == PlayDirection::Reverse ? 0.0f : active._duration;
             fireEvents( active, active._time, end, true );
@@ -226,7 +226,7 @@ namespace sw
         return track._listKey.empty() == false;
     }
 
-    bool UIAnimationPlayer::tween( const WidgetID& widget, string_view propertyPath, string_view endValue, float32 duration, BlendCurve curve )
+    bool UIAnimationPlayer::tween( const WidgetID& widget, string_view propertyPath, string_view endValue, Duration duration, BlendCurve curve )
     {
         Widget* pWidget = _pTree->findWidgetByID( widget );
         if ( pWidget == nullptr )
@@ -301,10 +301,11 @@ namespace sw
         {
             Widget* pWidget = _pTree->findWidgetByID( tween._widget );
             tween._elapsed += step;
-            const bool bFinished = pWidget == nullptr || bReduceMotion || tween._elapsed >= tween._duration;
+            const float32 durationSeconds = static_cast<float32>( tween._duration.toSeconds() ); // 누적기 _elapsed 가 float 라 견주는 자리에서 한 번 되돌린다
+            const bool    bFinished       = pWidget == nullptr || bReduceMotion || tween._elapsed >= durationSeconds;
             if ( pWidget != nullptr )
             {
-                const float32 weight = bFinished ? 1.0f : evaluateUICurve( tween._curve, tween._elapsed / tween._duration );
+                const float32 weight = bFinished ? 1.0f : evaluateUICurve( tween._curve, tween._elapsed / durationSeconds );
                 // false 는 값이 같거나 경로가 사라진 경우이므로 쓸 것이 없다
                 (void)tween._property.writeValue( *pWidget, UIAnimatedValue::blend( tween._from, tween._to, weight, tween._property._componentCount ) );
             }

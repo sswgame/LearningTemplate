@@ -14,6 +14,7 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -72,7 +73,7 @@ namespace sw
          * @param minSeconds 이보다 짧은 소리는 만들지 않습니다(클립 자신의 샘플레이트로 측정한 길이). 0 이면 길이를 보지 않습니다.
          * @return 짧거나 지원하지 않는 형식이거나 헤더가 틀렸으면 nullptr 입니다.
          */
-        static shared_ptr<const AudioStreamSource> tryCreate( string_view path, vector<uint8>& inoutBytes, float32 minSeconds );
+        static shared_ptr<const AudioStreamSource> tryCreate( string_view path, vector<uint8>& inoutBytes, Duration minSeconds );
 
         const AudioStreamInfo& getInfo() const { return _info; }
         /** @brief 재생 채널 수(1 · 2)입니다. 3 채널 이상인 파일은 다운믹스해 2 입니다. */

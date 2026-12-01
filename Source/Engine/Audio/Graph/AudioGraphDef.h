@@ -132,7 +132,7 @@ namespace sw
         /** @brief 노드 수의 상한입니다. */
         static constexpr uint32 kMaxNodeCount = 32;
         /** @brief 길이의 상한(초)입니다. 프레임 수가 32 비트에 들어가야 한다. */
-        static constexpr float32 kMaxDurationSeconds = 3600.0f;
+        static constexpr Duration kMaxDurationSeconds = Duration::fromSeconds( 3600 );
 
         PROPERTY( Tooltip = "Nodes; inputs must name nodes of this graph and must not form a cycle" )
         vector<AudioGraphNodeDef> _listNode{};

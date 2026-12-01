@@ -303,7 +303,7 @@ namespace sw
         }
         FadingEntry fading{};
         fading._widget           = entry._widget;
-        fading._remainingSeconds = kFadeSeconds;
+        fading._remainingSeconds = static_cast<float32>( kFadeSeconds.toSeconds() ); // 남은 시간은 프레임마다 깎는 누적기라 float
         _listFading.push_back( fading );
     }
 

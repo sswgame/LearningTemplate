@@ -27,7 +27,10 @@ namespace sw
             /** @brief 채널의 지금 값입니다. */
             static void evaluateChannel( const UIStyleTransitionState::Channel& channel, float32 ( &outArr )[4] )
             {
-                const float32 progress = channel._duration > 0.0f ? MathUtil::clamp( ( channel._elapsed - channel._delay ) / channel._duration, 0.0f, 1.0f ) : 1.0f;
+                // 누적기 _elapsed 가 float 라 견주는 자리에서 한 번 되돌린다
+                const float32 duration = static_cast<float32>( channel._duration.toSeconds() );
+                const float32 delay    = static_cast<float32>( channel._delay.toSeconds() );
+                const float32 progress = duration > 0.0f ? MathUtil::clamp( ( channel._elapsed - delay ) / duration, 0.0f, 1.0f ) : 1.0f;
                 const float32 weight   = evaluateUICurve( channel._curve, progress );
                 for ( uint32 index = 0; index < 4; ++index )
                 {
@@ -38,7 +41,14 @@ namespace sw
             /** @brief 채널이 지연과 길이를 모두 지났는지 봅니다(`update` 가 채널을 쓰고, 지우는 판정도 같은 식으로 합니다). */
             [[nodiscard]] static bool isFinished( const UIStyleTransitionState::Channel& channel )
             {
-                return channel._elapsed >= channel._delay + channel._duration;
+                return channel._elapsed >= static_cast<float32>( ( channel._delay + channel._duration ).toSeconds() );
+            }
+
+            /** @brief 텍스트의 초 단위 숫자 @p token 을 길이로 읽습니다. 숫자가 아니거나 범위를 넘으면 false 입니다. */
+            [[nodiscard]] static bool parseSeconds( string_view token, Duration& outDuration )
+            {
+                float32 seconds = 0.0f;
+                return StringUtil::parseFloat( token, seconds ) && Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, outDuration );
             }
 
             /** @brief 항목 하나(`_field 0.2 EaseOut`)를 @p inoutTransition 에 더합니다. */
@@ -71,12 +81,12 @@ namespace sw
                 if ( tokenCount < 2 )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]'", item } );
                 UIStyleTransition::Entry entry{};
-                if ( StringUtil::parseFloat( arrToken[1], entry._duration ) == false || entry._duration < 0.0f )
+                if ( parseSeconds( arrToken[1], entry._duration ) == false || entry._duration < Duration::zero() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable duration", item } );
                 // 길이 다음 단어: 숫자면 지연(곡선 없음), 아니면 곡선이다. 곡선 다음 숫자는 지연이다.
-                uint32  nextToken = 2;
-                float32 delay     = 0.0f;
-                if ( nextToken < tokenCount && StringUtil::parseFloat( arrToken[nextToken], delay ) )
+                uint32   nextToken = 2;
+                Duration delay{};
+                if ( nextToken < tokenCount && parseSeconds( arrToken[nextToken], delay ) )
                 {
                     entry._delay = delay;
                     ++nextToken;
@@ -91,13 +101,13 @@ namespace sw
                     ++nextToken;
                     if ( nextToken < tokenCount )
                     {
-                        if ( StringUtil::parseFloat( arrToken[nextToken], delay ) == false )
+                        if ( parseSeconds( arrToken[nextToken], delay ) == false )
                             return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item has an unreadable delay", item } );
                         entry._delay = delay;
                         ++nextToken;
                     }
                 }
-                if ( nextToken < tokenCount || entry._delay < 0.0f )
+                if ( nextToken < tokenCount || entry._delay < Duration::zero() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "a transition item must be 'field seconds [curve] [delay]' with a delay of zero or more", item } );
                 const bool bAll = StringUtil::equals( arrToken[0], string_view( kAllName ) );
                 if ( bAll == false )
@@ -222,7 +232,7 @@ namespace sw
                                               uint32 oldStates, uint32 newStates, bool bHaveFrom, float32 ( &inoutFrom )[4], UIStyleTransitionState::Channel& outChannel )
     {
         const UIStyleTransition::Entry* pEntry         = styleTransition.findEntry( field );
-        const bool                      bOwnTransition = pEntry != nullptr && pEntry->_duration > 0.0f;
+        const bool                      bOwnTransition = pEntry != nullptr && pEntry->_duration > Duration::zero();
         // 새 값: 시트가 정했으면 그 값, 아니면 위젯이 자기 필드로 그리는 값이다(읽지 못하는 위젯은 바로 바뀐다).
         UIStyleTransitionState::Channel channel{};
         if ( newStyle.has( field ) )
@@ -331,7 +341,7 @@ namespace sw
             uint32                  changedProperties = 0;
             for ( UIStyleTransitionState::Channel& channel : state._listChannel )
             {
-                channel._elapsed = bReduceMotion ? channel._delay + channel._duration : channel._elapsed + step;
+                channel._elapsed = bReduceMotion ? static_cast<float32>( ( channel._delay + channel._duration ).toSeconds() ) : channel._elapsed + step;
                 float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
                 if ( Internal::isFinished( channel ) )
                     std::copy( std::begin( channel._arrTo ), std::end( channel._arrTo ), std::begin( arrValue ) );
