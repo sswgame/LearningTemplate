@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
 
@@ -42,7 +43,7 @@ namespace sw
         PROPERTY( Required, Min = 1, Max = 10000000 )
         int32 _maxDeletePerSweep{ 0 };
 
-        int64 getExpireAfterMs() const;
+        Duration getExpireAfter() const;
         /** @brief 쓸기 상한 둘을 @p inoutRule 에 옮깁니다. */
         void applySweepLimits( ServiceTTLRule& inoutRule ) const;
     };

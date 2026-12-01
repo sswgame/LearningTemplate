@@ -76,7 +76,7 @@ SW_TEST_CASE( ServiceAuditLogTest, ExpiresByTTLIndexAndBackfillsLegacyLines )
     ServiceAuditLog::stageEntry( fresh, makeEntry( "acct.03", 5000 ), 0, 3 );
     SW_REQUIRE_TRUE( database.commit( fresh ) == ServiceStoreResult::Ok );
 
-    ServiceTTLRule        rule = ServiceAuditLog::makeTTLRule( 1000 );
+    ServiceTTLRule        rule = ServiceAuditLog::makeTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, 2000, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 3, report._backfilledCount ); // 셋 다 키에서 줄을 만든다 - 이미 있는 줄은 겹쳐 넣어 한 줄이다

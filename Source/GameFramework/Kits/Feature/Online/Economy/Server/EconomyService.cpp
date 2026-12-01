@@ -127,8 +127,8 @@ namespace sw
         }
         _store.bindStore( &store );
         _settings = settings;
-        _refundCursorJob.setPeriod( settings._refundCursorRetryMs ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
-        _deliveryJob.setPeriod( settings._deliveryScanIntervalMs );  // 기동 직후 한 번 읽는다
+        _refundCursorJob.setPeriod( Duration::fromMilliseconds( settings._refundCursorRetryMs ) ); // 첫 틱에 읽고, 못 읽었으면 이 간격 뒤에 다시 읽는다
+        _deliveryJob.setPeriod( Duration::fromMilliseconds( settings._deliveryScanIntervalMs ) );  // 기동 직후 한 번 읽는다
         _presenceFinds.bind( settings._pPresence );
         _pMetricRegistry = settings._pMetricRegistry;
         if ( settings._pScheduler != nullptr )

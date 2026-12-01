@@ -503,7 +503,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperHistoryExpiresWithoutNewMessages )
     const hashed_string historyTable{ "chat_history" };
     SW_REQUIRE_EQUAL( 1, database.countRecords( historyTable ) );
 
-    ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDayMs );
+    ServiceTTLRule        rule = ChatLogic::makeTTLRule( sw::Duration::fromMilliseconds( 30 * kChatDayMs ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNowMs + 29 * kChatDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // 아직 기간 안이다
@@ -532,7 +532,7 @@ SW_TEST_CASE( ChatLogicTest, LegacyWhisperHistoryIsBackfilledAndExpires )
     SW_REQUIRE_EQUAL( 0, database.countRecords( expiryTable ) );
     SW_REQUIRE_EQUAL( 1, database.countRecords( historyTable ) );
 
-    ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDayMs );
+    ServiceTTLRule        rule = ChatLogic::makeTTLRule( sw::Duration::fromMilliseconds( 30 * kChatDayMs ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNowMs + 29 * kChatDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
@@ -703,7 +703,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     SW_EXPECT_TRUE( rig.send( kAlice, "new", kWorld, laterMs )._result == ChatResult::Ok );
     rig.flush( laterMs );
     SW_EXPECT_EQUAL( 2, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
-    ServiceTTLRule        rule = ChatLogic::makeTTLRule( 1000 );
+    ServiceTTLRule        rule = ChatLogic::makeTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, ( kNowMs / kChatDayMs + 1 ) * kChatDayMs + 1000, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
@@ -860,7 +860,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_EXPECT_EQUAL( 1, database.countRecords( senderExpiryTable ) );                                                    // Bob 의 줄만 남는다
     SW_EXPECT_TRUE( ChatLogic::eraseAccount( database, kAlice, UnixMilliseconds{ kNowMs } ) == ServiceStoreResult::Ok ); // 멱등
 
-    ServiceTTLRule        senderRule = ChatLogic::makeSenderTTLRule( 30 * kChatDayMs );
+    ServiceTTLRule        senderRule = ChatLogic::makeSenderTTLRule( sw::Duration::fromMilliseconds( 30 * kChatDayMs ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, senderRule, kNowMs + 31 * kChatDayMs, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( senderTable ) );

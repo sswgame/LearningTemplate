@@ -50,7 +50,7 @@ namespace sw
                 while ( tracker.isIdle() == false )
                 {
                     if ( store.pollCompletions() == 0 )
-                        SystemMonotonicClock::sleep( Duration::fromMilliseconds( ServiceStore::kIdlePollSleepMilliseconds ) );
+                        SystemMonotonicClock::sleep( ServiceStore::kIdlePollSleep );
                 }
             }
 

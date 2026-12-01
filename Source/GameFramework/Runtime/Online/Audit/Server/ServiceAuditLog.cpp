@@ -61,12 +61,12 @@ namespace sw
         return s_table;
     }
 
-    ServiceTTLRule ServiceAuditLog::makeTTLRule( int64 expireAfterMs )
+    ServiceTTLRule ServiceAuditLog::makeTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
         rule._table           = getTable();
         rule._ttlIndexTable   = getExpiryTable();
-        rule._expireAfterMs   = expireAfterMs;
+        rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &readTimeMs;
         rule._pBackfillSource = ServiceTTLRule::makeRecordBackfillSource<&readTimeMs>();
         rule._backfillVersion = 0;

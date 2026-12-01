@@ -11,7 +11,7 @@ SW_TEST_CASE( ServicePeriodicJobTest, StartsOnceThenOnPeriodOrRequest )
 {
     using sw::UnixMilliseconds;
     sw::ServicePeriodicJob job;
-    job.setPeriod( 1000 );
+    job.setPeriod( sw::Duration::fromMilliseconds( 1000 ) );
 
     SW_EXPECT_TRUE( job.tryStart( UnixMilliseconds{ 0 } ) );     // 처음은 주기가 지난 상태
     SW_EXPECT_FALSE( job.tryStart( UnixMilliseconds{ 5000 } ) ); // 도는 중
