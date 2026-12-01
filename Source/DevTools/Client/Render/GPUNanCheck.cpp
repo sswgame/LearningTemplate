@@ -130,7 +130,7 @@ namespace sw
         if ( parameters.apply( commands, pipeline ) == false )
             return;
         constants._textureIndex = commands.bindComputeTextureParameter( EngineTextureRole::SourceColor, srv ); // gpu_nan_check.hlsl 이 SourceColor 칸으로 읽는다
-        commands.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        commands.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         commands.dispatchThreads( width, height, 1 );
         _bScannedThisFrame = SW_TRUE;
     }

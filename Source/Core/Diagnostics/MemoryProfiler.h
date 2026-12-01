@@ -416,7 +416,7 @@ namespace sw
          * @brief 메모리 해제를 기록합니다. 이 프로파일러가 센 블록만 넘깁니다 — 할당기는 블록 헤더의 기록기 번호로 거른다.
          * @details 센 블록이면 추적을 지금 꺼 두었어도 뺍니다. 할당을 셀 때와 해제를 셀 때가 늘 짝이라 살아 있는 양이 어긋나지 않는다.
          */
-        void recordFree( void* pPtr, size_t size, MemoryTag tag, const AllocationRecord& born = AllocationRecord{} ) override;
+        void recordFree( void* pPtr, size_t size, MemoryTag tag, const AllocationRecord& born ) override;
 
         /** @brief 태그별 할당 통계를 지금 스레드 슬롯에서 합쳐 읽은 값입니다(슬롯 수만큼 읽는다 — 할당마다가 아니라 프레임 · 패널에서 부른다). 최고치도 이때 올린다. */
         MemoryProfileStats getStats( MemoryTag tag ) const;

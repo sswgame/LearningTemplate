@@ -39,7 +39,7 @@ namespace sw
         [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
 
     private:
-        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override;
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override;
         // 목록 읽기는 기반의 보호 입구(`ServiceRecordReader`)로만 온다 — 공개로 겹쳐 쓰면 저장 함수가 이 포장에서 한 쪽 읽기를 직접 부를 수 있다(감사 O-18).
         // 읽은 쪽(인자 · 결과 지문)을 기억해 다음 커밋에 범위 조건(`requireRange`)으로 건다
         [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;

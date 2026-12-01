@@ -615,11 +615,11 @@ namespace sw
             return false;
         constants._albedoIndex = cmd.bindComputeTextureParameter( EngineTextureRole::GBufferAlbedo, albedo._srv );
         constants._mode        = kModeClear;
-        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.dispatchCompute( 1, 1, 1 );
         graphPass.uavBarrier( ViewGraphResource::deferredTileArgs() );
         constants._mode = kModeClassify;
-        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.dispatchCompute( columns, rows, 1 );
         graphPass.transition( ViewGraphResource::deferredTileArgs(), RenderGraphAccess::IndirectArgs );
         graphPass.transition( ViewGraphResource::deferredTileList(), RenderGraphAccess::ShaderRead );
@@ -638,7 +638,7 @@ namespace sw
             if ( bindForDraw( context, tilePSO, kInvalidDescriptorIndex ) == false )
                 continue;
             cmd.bindStructuredBuffer( tileListSRV, shaderslot::kPassBuffer );
-            cmd.drawIndirect( tileArgs, tileClass * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), 1 );
+            cmd.drawIndirect( tileArgs, tileClass * static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), 1, nullptr, 0 );
         }
         cmd.endRenderPass();
         return true;
@@ -718,7 +718,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputeImplementationNoSource", "Pass '%#' compute implementation has no SourceColor view - it does not run", passDesc._name );
             return;
         }
-        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.dispatchThreads( constants._width, constants._height, 1 );
         (void)markAttachmentCleared( target );
     }
@@ -769,7 +769,7 @@ namespace sw
             const TransientAttachmentPool::Attachment source = activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
             constants._arrInputIndex[inputIndex]             = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], source._uav );
         }
-        context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         context._pCmd->dispatchThreads( constants._width, constants._height, 1 );
         // 뒤 패스가 샘플하면 레벨 콜백이 셰이더 읽기로 옮긴다. 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다.
         (void)markAttachmentCleared( target );
@@ -823,7 +823,7 @@ namespace sw
             Memory::copy( &bits, &value._resolvedValue, sizeof( bits ) );
             push( bits );
         }
-        cmd.setComputeRootConstants( wordCount, arrWord );
+        cmd.setComputeRootConstants( wordCount, arrWord, 0 );
         cmd.dispatchThreads( width, height, 1 );
         (void)markAttachmentCleared( target._attachment ); // 컴퓨트가 칠했으니 이번 프레임 첫 렌더 패스가 지우면 안 된다
     }
@@ -1658,7 +1658,7 @@ namespace sw
             context._pCmd->setIndexBuffer( mesh.getRenderData().getIndexBuffer(), mesh.getRenderData().getIndexStride(), 0 );
             if ( bindForDraw( context, pass._pso, kInvalidDescriptorIndex ) )
             {
-                context._pCmd->drawIndexedInstanced( indexCount, element._instanceCount );
+                context._pCmd->drawIndexedInstanced( indexCount, element._instanceCount, 0, 0, 0 );
                 SW_PROFILE_COUNT( "RT.Draw.extensionDraws", 1 ); // CPU 직접 그리기(요소마다 PSO · 스트림 · 상수 슬롯)
             }
         }

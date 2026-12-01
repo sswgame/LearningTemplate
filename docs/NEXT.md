@@ -15,7 +15,7 @@
 
 ### 0.2 결함 수정(통합 끝 커밋에서, 위부터)
 
-- clang-tidy 결함 검사 18 개(약 440 건)를 갈래로 나눠 고친다. preflight tidy 로 메인 캐시가 찬 뒤 `tidy --out` JSON 으로 센다. 켜 둔 정책 검사 `google-default-arguments`(가상 함수 기본 인자, 554 건)도 함께 고친다.
+- clang-tidy 결함 검사(bugprone · cert · clang-analyzer)를 검사별 갈래로 나눠 고친다. preflight tidy 로 메인 캐시가 찬 뒤 `tidy --out` JSON 으로 센다.
 - 적는 색 칸을 `SRGBColor` 로 옮긴다(지형 · 식생 · 물 · 데칼은 옮겼다). 남은 칸은 `Meta = "Color"` 를 찾아 다시 뽑는다.
   - `FarmPlotViewComponent` 색 넷: meadow 의 Ready · Grass 값이 1 을 넘는 밝힘 틴트라 `float4` 로 두고 tint 캐시 앞에서 `SRGBColor` 로 감싼다. 머티리얼에 HDR 틴트 매개변수를 두거나 값을 0~1 로 다시 맞춰 옮긴다. Shooter 효과 색(`_tracerColor` · `_muzzleFlashColor` · `_effectColor`)은 HDR 선형 `float4` 칸인데 `ShooterGameModeComponent::spawnEffect` · `spawnTracer` 가 `SRGBColor` 로 감싸 머티리얼 Color 패킹이 sRGB 로 한 번 더 푼다. `SRGBColor` 는 코드에서 만든 값의 범위를 보지 않아 깨지지는 않는다. 같은 HDR 틴트 매개변수로 두 곳을 함께 옮긴다.
   - `VoxelBlockCatalog::_color` 는 정점 색으로 적은 값 그대로 간다. `FractureSettings::_interiorColor` 처럼 정점 색에 넘길 때 `toLinear` 로 푼다.

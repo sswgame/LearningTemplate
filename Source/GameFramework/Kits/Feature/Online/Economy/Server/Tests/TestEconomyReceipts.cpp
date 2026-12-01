@@ -247,7 +247,7 @@ namespace
         {
             return _rig._database.listRecords( table, query, outListRecord );
         }
-        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo = nullptr ) override
+        ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitInfo* pOutInfo ) override
         {
             if ( _bCutDone == SW_FALSE )
             {

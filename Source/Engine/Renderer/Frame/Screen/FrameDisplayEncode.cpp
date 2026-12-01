@@ -163,7 +163,7 @@ namespace sw
         constants._sourceHeight = static_cast<float32>( getHeight() );
         constants._scale        = scale;
         constants._quarterTurns = quarterTurns;
-        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants );
+        cmd.setGraphicsRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         cmd.draw( 3, 0 );
     }
 } // namespace sw
