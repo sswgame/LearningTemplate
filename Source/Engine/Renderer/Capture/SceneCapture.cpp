@@ -27,7 +27,7 @@ namespace sw
              * @details 벽시계로만 재면 빈 셰이더 캐시의 첫 실행(GL · DX11 은 변형마다 수 초)이 일하는 중에 실패했다. 언리얼 썸네일 · 초상화도 셰이더 컴파일을 끝까지 기다린 뒤 찍는다.
              *          컴파일은 끝나거나 실패로 끝난다(실패한 변형은 '만드는 중' 이 아니다) — 이 시한은 씬 쪽 일(에셋)이 멈춘 경우를 잡는다.
              */
-            static constexpr int64 kReadyWaitSeconds = 30;
+            static constexpr Duration kReadyWait = Duration::fromSeconds( 30 );
         };
     } // namespace
 
@@ -92,13 +92,13 @@ namespace sw
         _job._bRead                   = false;
         _job._pendingPSOBatches       = 0;
         _job._pResult                 = &outResult;
-        MonotonicNanoseconds deadline = MonotonicClock::now() + Duration::fromSeconds( SceneCaptureInternal::kReadyWaitSeconds );
+        MonotonicNanoseconds deadline = MonotonicClock::now() + SceneCaptureInternal::kReadyWait;
         while ( _job._bSucceeded && _job._bRead == false )
         {
             if ( MonotonicClock::now() > deadline )
             {
                 SW_LOG_ERROR_ID( "SceneCapture.CaptureNeverDrewComplete", "The capture never drew a complete frame within %# s (scene work %#, or batches waiting for their material PSO) - nothing was read ('%#')",
-                                 SceneCaptureInternal::kReadyWaitSeconds, CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ), _pipeline._path.c_str() );
+                                 SceneCaptureInternal::kReadyWait.toSeconds(), CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ), _pipeline._path.c_str() );
                 _job._bSucceeded = false;
                 break;
             }
@@ -112,7 +112,7 @@ namespace sw
             const bool bRan                   = _pRenderThread->executeAndWait( SW_DELEGATE_METHOD( RenderCommandDelegate, &SceneCapture::renderFrameOnRenderThread, this ) );
             _job._bSucceeded                  = bRan && _job._bSucceeded;
             if ( _job._pendingPSOBatches > 0 ) // 셰이더를 컴파일하는 중이다 — 진척이 있으니 시한을 다시 센다
-                deadline = MonotonicClock::now() + Duration::fromSeconds( SceneCaptureInternal::kReadyWaitSeconds );
+                deadline = MonotonicClock::now() + SceneCaptureInternal::kReadyWait;
         }
         _job._pResult = nullptr;
         _scene.shutdown(); // 씬의 소유(메시 · 머티리얼)를 여기서 놓는다 — 씬보다 먼저 사라지는 쪽이 놓아야 한다

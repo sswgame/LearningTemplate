@@ -67,8 +67,8 @@ namespace sw
         constexpr int32 kClipboardPollCount = 20;
         /** @brief 클립보드 속성을 한 번에 읽는 최대 길이(32 비트 단위)입니다. 64 MB 다. */
         constexpr int64 kClipboardMaxLongs = int64{ 1 } << 24;
-        /** @brief INCR 로 보내는 중 상대가 다음 조각을 청하지 않고 기다려 주는 시간(ms)입니다. 넘으면 상대가 사라진 것으로 보고 건을 버린다. */
-        constexpr int64 kClipboardIncrIdleMilliseconds = 10 * constant::time::kMillisecondsPerSecond;
+        /** @brief INCR 로 보내는 중 상대가 다음 조각을 청하지 않고 기다려 주는 시간입니다. 넘으면 상대가 사라진 것으로 보고 건을 버린다. */
+        constexpr Duration kClipboardIncrIdle = Duration::fromSeconds( 10 );
 
         struct X11ClipboardWait
         {
@@ -942,7 +942,7 @@ namespace sw
         const int64 lowerBoundBytes = static_cast<int64>( _clipboardText.size() ); // 형식 32 는 C `long` 배열이다
         XChangeProperty( pDisplay, static_cast<Window>( requestor ), static_cast<Atom>( property ), XInternAtom( pDisplay, "INCR", 0 ), 32, PropModeReplace,
                          reinterpret_cast<const uint8*>( &lowerBoundBytes ), 1 );
-        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kClipboardIncrIdleMilliseconds ) ) );
+        _listClipboardIncr.emplace_back( requestor, property, _clipboardText, Deadline::after( SystemMonotonicClock::get(), kClipboardIncrIdle ) );
     }
 
     bool X11Window::handleIncrPropertyEvent( const void* pEvent )
@@ -972,7 +972,7 @@ namespace sw
             XFlush( pDisplay );
             transfer._offset += chunkBytes;
             transfer._bFinished = chunkBytes == 0; // 길이 0 조각이 끝 신호다
-            transfer._deadline  = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( kClipboardIncrIdleMilliseconds ) );
+            transfer._deadline  = Deadline::after( SystemMonotonicClock::get(), kClipboardIncrIdle );
             return true;
         }
         return false;

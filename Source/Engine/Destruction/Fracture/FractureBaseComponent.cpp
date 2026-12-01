@@ -91,8 +91,8 @@ namespace sw
         /** @brief 잎 셰이프 미리 짓기가 이 스레드에서 쓴 시간이다. 창마다 다시 채워, 파괴물이 많아도 한 프레임에 예산만큼만 쓴다. */
         struct FractureLeafWarmBudget
         {
-            int64           _windowStartNanoseconds{ 0 };
-            FrameTimeBudget _budget{}; ///< 이 창의 예산과 쓴 시간(결정적 실행이면 무제한)
+            MonotonicNanoseconds _windowStart{};
+            FrameTimeBudget      _budget{}; ///< 이 창의 예산과 쓴 시간(결정적 실행이면 무제한)
         };
 
         thread_local FractureLeafWarmBudget s_leafWarmBudget;
@@ -158,7 +158,7 @@ namespace sw
             static constexpr float32 kMoveEpsilon          = 1.0e-4f;
             static constexpr float32 kSpawnGraceTime       = 0.3f; ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
             /// 미리 짓기 예산을 다시 채우는 창이다. 한 프레임(60 Hz 16.7 ms · 240 Hz 4.2 ms)보다 짧아 보통 프레임마다 채워지고, 아주 빠른 프레임에서는 몇 프레임에 한 번이 된다.
-            static constexpr int64 kLeafWarmWindowNanoseconds = constant::time::kNanosecondsPerSecond / 250;
+            static constexpr Duration kLeafWarmWindow = Duration::fromMilliseconds( 4 );
 
             /**
              * @brief 온전한 동안 잎 셰이프를 예산 안에서 미리 짓습니다. 다 짓지 못한 잎은 처음 깨질 때 바디를 만들며 짓습니다.
@@ -170,11 +170,11 @@ namespace sw
                 if ( gv_fractureShapeWarmMicroseconds <= 0 || leafShapes.getPendingCount() == 0 )
                     return;
                 // 창을 다시 여는 때만 벽시계다. 무엇을 지을지는 예산이 정하고, 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다.
-                const int64 now = MonotonicClock::now().count();
-                if ( now - s_leafWarmBudget._windowStartNanoseconds >= kLeafWarmWindowNanoseconds )
+                const MonotonicNanoseconds now = MonotonicClock::now();
+                if ( now - s_leafWarmBudget._windowStart >= kLeafWarmWindow )
                 {
-                    s_leafWarmBudget._windowStartNanoseconds = now;
-                    s_leafWarmBudget._budget                 = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( gv_fractureShapeWarmMicroseconds ) ) );
+                    s_leafWarmBudget._windowStart = now;
+                    s_leafWarmBudget._budget      = FrameTimeBudget::fromDuration( Duration::fromMicroseconds( static_cast<int64>( gv_fractureShapeWarmMicroseconds ) ) );
                 }
                 FrameTimeBudget& budget = s_leafWarmBudget._budget;
                 if ( budget.isExhausted() )

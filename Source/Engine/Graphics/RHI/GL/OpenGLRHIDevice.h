@@ -94,7 +94,7 @@ namespace sw
          *          그 사이 게임 스레드의 자원 생성(머티리얼 상수 버퍼)이 버려져 기본 머티리얼이 없는 씬이 됐다. 포기는 GL 호출을 잃는 일이라 교착 규모(5 초)로 둔다.
          *          언리얼 GL RHI 는 모든 GL 호출을 한 스레드로 넘겨 이 경합이 없다. 버퍼 생성은 그렇게 넘긴다(`createGlBuffer`). 텍스처 · PSO 생성과 갱신은 아직 이 대기로 컨텍스트를 빌린다.
          */
-        static constexpr uint32 kContextAcquireTimeoutMs = 5000;
+        static constexpr Duration kContextAcquireTimeout = Duration::fromSeconds( 5 );
 
         /** @brief GL 버퍼 하나의 생성 서술입니다(`createGlBuffer`). 대상은 받지 않는다. 버퍼 객체는 어느 대상에나 걸 수 있어 늘 `GL_COPY_WRITE_BUFFER` 로 만든다. */
         struct OpenGLBufferCreateDesc
@@ -217,12 +217,12 @@ namespace sw
          * @details GL 컨텍스트는 한 스레드만 current 로 가질 수 있다. 렌더 워커는 프레임이 끝나면
          *          놓으므로(`RenderThread::executePacket`) 기다리면 한 프레임 안에 차례가 온다.
          *          그래서 한 번 시도하고 포기하는 대신 조용히 다시 잡는다. 잡지 못하면 가진 스레드와 가진 시간을 로그에 남긴다.
-         * @param timeoutMs 포기하기까지 기다리는 시간(ms)입니다.
+         * @param timeout 포기하기까지 기다리는 시간입니다.
          * @return 가져왔으면 true 입니다. 제한 시간을 넘기면 false 이며 그때만 로그를 남깁니다.
          */
-        bool acquireGraphicsContextBlocking( uint32 timeoutMs = kContextAcquireTimeoutMs );
+        bool acquireGraphicsContextBlocking( Duration timeout = kContextAcquireTimeout );
         /**
-         * @brief 컨텍스트를 이 스레드에 바인딩합니다. 다른 스레드가 가지고 있으면 `kContextAcquireTimeoutMs` 까지 기다립니다.
+         * @brief 컨텍스트를 이 스레드에 바인딩합니다. 다른 스레드가 가지고 있으면 `kContextAcquireTimeout` 까지 기다립니다.
          * @details 렌더 워커와 자원 생성 가드(ScopedOpenGLContext)가 같은 규칙을 쓴다. 한 번만 시도하면 자원 생성 가드가 잡은 짧은 순간에 렌더 스레드가
          *          `[Error]` 를 남기고 그 프레임의 GL 호출을 모두 잃는다.
          */

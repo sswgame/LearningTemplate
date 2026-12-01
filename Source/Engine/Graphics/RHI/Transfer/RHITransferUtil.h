@@ -35,12 +35,12 @@ namespace sw
     class SW_API RHITransferUtil
     {
     public:
-        /** @brief 기다리는 상한(밀리초)입니다. DX11 `waitIdle` 의 상한(10 초)과 같습니다. */
-        static constexpr uint32 kWaitTimeoutMilliseconds = 10000;
+        /** @brief 기다리는 상한입니다. DX11 `waitIdle` 의 상한(10 초)과 같습니다. */
+        static constexpr Duration kWaitTimeout = Duration::fromSeconds( 10 );
         /** @brief 이 횟수까지는 `yield` 만 하고, 그 뒤로는 짧게 잡니다. 끝나기 직전이면 곧바로 보고, 오래 걸리면 코어를 놓아 줍니다. */
         static constexpr uint32 kYieldCountBeforeSleep = 32;
-        /** @brief 양보를 마친 뒤 한 번에 자는 시간(마이크로초)입니다. */
-        static constexpr uint32 kSleepMicroseconds = 200;
+        /** @brief 양보를 마친 뒤 한 번에 자는 시간입니다. */
+        static constexpr Duration kSleep = Duration::fromMicroseconds( 200 );
 
         /**
          * @brief 폴링 함수 `poll()`(`AsyncLoadState` 를 돌려주는 호출 가능한 것)가 `Pending` 을 벗어날 때까지 되풀이합니다.
@@ -48,9 +48,9 @@ namespace sw
          * @return `Ready`, `Failed`, 또는 시간이 다 되면 오류를 남기고 `TimedOut` 입니다.
          */
         template <typename PollFn>
-        [[nodiscard]] static RHITransferWaitResult waitWhilePending( PollFn&& poll, uint32 timeoutMilliseconds = kWaitTimeoutMilliseconds )
+        [[nodiscard]] static RHITransferWaitResult waitWhilePending( PollFn&& poll, Duration timeout = kWaitTimeout )
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilliseconds ) );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
             for ( uint32 iteration = 0;; ++iteration )
             {
                 const AsyncLoadState status = poll();
@@ -60,7 +60,7 @@ namespace sw
                     return RHITransferWaitResult::Failed;
                 if ( deadline.isExpired() )
                 {
-                    reportTimeout( timeoutMilliseconds );
+                    reportTimeout( timeout );
                     return RHITransferWaitResult::TimedOut;
                 }
                 backoff( iteration );
@@ -74,9 +74,9 @@ namespace sw
          * @return 시간 안에 `Busy` 를 벗어났으면 true 입니다. 시간이 다 되면 오류를 남기고 false 입니다(`Rejected` 로 바꿔 돌려주지 않는다).
          */
         template <typename SubmitFn>
-        [[nodiscard]] static bool submitWhileBusy( SubmitFn&& submit, RHITransferSubmit& outSubmit, uint32 timeoutMilliseconds = kWaitTimeoutMilliseconds )
+        [[nodiscard]] static bool submitWhileBusy( SubmitFn&& submit, RHITransferSubmit& outSubmit, Duration timeout = kWaitTimeout )
         {
-            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( timeoutMilliseconds ) );
+            const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
             for ( uint32 iteration = 0;; ++iteration )
             {
                 outSubmit = submit();
@@ -84,7 +84,7 @@ namespace sw
                     return true;
                 if ( deadline.isExpired() )
                 {
-                    reportTimeout( timeoutMilliseconds );
+                    reportTimeout( timeout );
                     return false;
                 }
                 backoff( iteration );
@@ -224,8 +224,8 @@ namespace sw
 
     private:
         /** @brief 시간 초과 오류를 로그로 남깁니다(템플릿 본문이 로그 매크로를 헤더에 들이지 않게 cpp 에 둡니다). */
-        static void reportTimeout( uint32 timeoutMilliseconds );
-        /** @brief 기다리는 `iteration` 번째 걸음입니다. 처음 `kYieldCountBeforeSleep` 번은 다른 스레드에 양보하고, 그 뒤로는 `kSleepMicroseconds` 만큼 잡니다. */
+        static void reportTimeout( Duration timeout );
+        /** @brief 기다리는 `iteration` 번째 걸음입니다. 처음 `kYieldCountBeforeSleep` 번은 다른 스레드에 양보하고, 그 뒤로는 `kSleep` 만큼 잡니다. */
         static void backoff( uint32 iteration );
         /** @brief 이 스레드가 `ScopedForbidBlockingTransfer` 안이면 Debug 에서 단언이 걸립니다. */
         static void assertBlockingAllowed();
