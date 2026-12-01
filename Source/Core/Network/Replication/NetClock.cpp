@@ -23,7 +23,7 @@ namespace sw
     optional<uint32> NetClock::computeStride( Duration interval )
     {
         constexpr float32 kStrideTolerance = 1.0e-2f;
-        const float32     stride           = static_cast<float32>( interval.toSeconds() ) / kTickSeconds;
+        const float32     stride           = interval.toSecondsFloat32() / kTickSeconds;
         const float32     rounded          = MathUtil::round( stride );
         if ( rounded < 1.0f || MathUtil::abs( stride - rounded ) > kStrideTolerance )
             return nullopt;

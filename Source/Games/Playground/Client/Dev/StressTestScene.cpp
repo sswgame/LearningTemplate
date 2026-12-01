@@ -2073,7 +2073,7 @@ namespace sw
             pObjects->getSubsystem<AnimationSubsystem>().setLODViewPosition( listCamera.front()->getCameraPosition() );
 
         // `-gv_stressTestAnimate=0` 이면 화면을 멈춰 둡니다(스크린샷 비교용). 시선 목표와 몸 돌리기를 움직이지 않습니다.
-        const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : static_cast<float32>( _settings._rigStillSeconds.toSeconds() );
+        const float32 time = ( gv_stressTestAnimate != 0 ) ? _benchElapsed : _settings._rigStillSeconds.toSecondsFloat32();
         if ( MeshComponent* pBall = pObjects->resolveComponent( _rigLookTarget ) )
             pBall->setLocalPosition( float3{ _settings._rigLookSwing * MathUtil::sin( time * _settings._rigLookSwingRate ),
                                              _settings._rigLookHeight + _settings._rigLookBob * MathUtil::sin( time * _settings._rigLookBobRate ), _settings._rigLookDepth } );

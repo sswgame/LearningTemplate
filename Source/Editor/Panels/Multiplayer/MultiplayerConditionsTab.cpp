@@ -47,7 +47,7 @@ namespace sw::editor
     MultiplayerConditionsTab::MultiplayerConditionsTab()
         : _viewModel{}
         , _viewState{}
-        , _spikeSeconds{ static_cast<float32>( EditorNetEmulationOptions::kDefaultSpikeSeconds.toSeconds() ) }
+        , _spikeSeconds{ EditorNetEmulationOptions::kDefaultSpikeSeconds.toSecondsFloat32() }
         , _bApplyToAll{ false }
     {
     }
