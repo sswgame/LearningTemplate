@@ -659,7 +659,7 @@ namespace sw
         if ( bOverridesTick == false )
             pComp->_bCanEverTick = SW_FALSE;
         pComp->_tickGroup    = tickGroup;
-        pComp->_tickInterval = tickInterval.toSecondsFloat32(); // 틱 차례 계산(`TickTurn`)이 씬 시간 float 초로 센다(서브틱 주기와 같은 길)
+        pComp->_tickInterval = tickInterval;
         pComp->setOwner( this );
         pComp->_pPoolEntry = pPoolEntry;
         pComp->_pTypeInfo  = pTypeInfo; // 타입은 여기서 한 번 정해진다. 이름(아래)은 타입과 무관하다

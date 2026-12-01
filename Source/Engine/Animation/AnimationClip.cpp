@@ -93,7 +93,7 @@ namespace sw
         , _codecByteCount{ 0 }
         , _notifyTrack{}
         , _listCurve{}
-        , _duration{ 0.0f }
+        , _duration{}
         , _rootMotionTrack{ constant::invalid_index::kInt32 }
         , _codecID{ AnimationCodecID::Raw }
         , _loopMode{ LoopMode::Loop }
@@ -125,7 +125,7 @@ namespace sw
         const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodec( _codecID );
         if ( pCodec == nullptr || _codecByteCount == 0 )
             return false;
-        return pCodec->sample( getCodecData(), _codecByteCount, MathUtil::clamp( time, 0.0f, _duration ), outTrackPose, pTrackMask );
+        return pCodec->sample( getCodecData(), _codecByteCount, MathUtil::clamp( time, 0.0f, getPlayLength() ), outTrackPose, pTrackMask );
     }
 
     bool AnimationClip::makeTrackToBoneMap( const Skeleton& skeleton, vector<optional<uint32>>& outListBone ) const
@@ -216,7 +216,7 @@ namespace sw
 
         // 반복 경계를 넘었다. 끝까지 간 구간, 온 바퀴들, 처음부터 현재까지를 이어서 합친다.
         const BoneTransform start    = sampleRootMotionTrack( 0.0f );
-        const BoneTransform end      = sampleRootMotionTrack( _duration );
+        const BoneTransform end      = sampleRootMotionTrack( getPlayLength() );
         const float3        loopMove = end._translation - start._translation;
         const quaternion    loopTurn = ( start._rotation.inverse() * end._rotation ).normalize();
         delta._translation           = ( end._translation - previous._translation ) + ( current._translation - start._translation );
@@ -250,7 +250,7 @@ namespace sw
         AnimationClipInternal::Writer writer{ outBytes };
         kFormat.write( outBytes );
         writer.writeUint( _loopMode == LoopMode::Loop ? AnimationClipInternal::kFlagLoop : 0u );
-        writer.writeFloat( _duration );
+        writer.writeFloat( _duration.toSecondsFloat32() ); // 파일은 float 초다
         writer.writeString( _name.c_str() );
         writer.writeUint( static_cast<uint32>( _listTrackName.size() ) );
         for ( const hashed_string& trackName : _listTrackName )
@@ -288,10 +288,10 @@ namespace sw
             ByteReader reader{ pData, pData != nullptr ? byteCount : 0 };
             if ( kFormat.read( reader, sourceLabel ) == false )
                 return false;
-            const uint32 flags = reader.readUint32();
-            staged._loopMode   = ( flags & AnimationClipInternal::kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
-            staged._duration   = reader.readFloat32();
-            staged._name       = AnimationClipInternal::readName( reader );
+            const uint32 flags            = reader.readUint32();
+            staged._loopMode              = ( flags & AnimationClipInternal::kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
+            const float32 durationSeconds = reader.readFloat32();
+            staged._name                  = AnimationClipInternal::readName( reader );
             // 실패는 끈적하다 — 아래 끝의 `isFullyRead` 가 한 번에 본다.
             (void)reader.readCountedList( staged._listTrackName, sizeof( uint32 ), [&]( hashed_string& trackName )
             {
@@ -328,7 +328,7 @@ namespace sw
 
             const bool bCodecKnown    = codecValue < static_cast<uint32>( AnimationCodecID::Count );
             const bool bRootInRange   = staged._rootMotionTrack >= constant::invalid_index::kInt32 && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
-            const bool bValidHeader   = staged._duration >= 0.0f;
+            const bool bValidHeader   = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
             const bool bMalformedClip = reader.isFullyRead() == false || bCodecKnown == false || bRootInRange == false || bValidHeader == false;
             if ( bMalformedClip )
             {

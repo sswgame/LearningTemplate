@@ -33,7 +33,7 @@ namespace sw
     IntentReplayBar::IntentReplayBar()
         : _pSession{ nullptr }
         , _scrubSubscription{}
-        , _tickSeconds{ constant::time::kDefaultFixedStepSeconds }
+        , _tickInterval{ Duration::fromSeconds( constant::time::kDefaultFixedStepSeconds ) }
         , _shownMin{ 0.0f }
         , _shownMax{ 0.0f }
         , _furthestTick{ 0 }
@@ -50,12 +50,12 @@ namespace sw
         close();
     }
 
-    bool IntentReplayBar::open( UISubsystem& ui, string_view documentPath, IntentRewindSession& session, float32 tickSeconds, uint32 seekTicksPerFrame )
+    bool IntentReplayBar::open( UISubsystem& ui, string_view documentPath, IntentRewindSession& session, Duration tickInterval, uint32 seekTicksPerFrame )
     {
         close();
-        if ( tickSeconds <= 0.0f || seekTicksPerFrame == 0 )
+        if ( tickInterval <= Duration::zero() || seekTicksPerFrame == 0 )
         {
-            SW_LOG_ERROR_ID( "IntentReplayBar.IntentReplayBarRefusedOpenTick", "IntentReplayBar: refused to open - tick length %# s and %# seek ticks per frame must both be positive", tickSeconds, seekTicksPerFrame );
+            SW_LOG_ERROR_ID( "IntentReplayBar.IntentReplayBarRefusedOpenTick", "IntentReplayBar: refused to open - tick length %# s and %# seek ticks per frame must both be positive", tickInterval.toSeconds(), seekTicksPerFrame );
             return false;
         }
         UIOwnedScreen   screen( ui, ui.openScreen( documentPath ) );
@@ -73,7 +73,7 @@ namespace sw
             return false;
         }
         _pSession                              = &session;
-        _tickSeconds                           = tickSeconds;
+        _tickInterval                          = tickInterval;
         _seekTicksPerFrame                     = seekTicksPerFrame;
         _screen                                = std::move( screen );
         _bOpen                                 = SW_TRUE;
@@ -152,7 +152,8 @@ namespace sw
         if ( pTime != nullptr )
         {
             fixed_string<constant::buffer::kMax64> text;
-            formatstring( text.data(), text.capacity(), "%.1f / %.1f s", static_cast<float32>( tick ) * _tickSeconds, static_cast<float32>( _furthestTick ) * _tickSeconds );
+            const float32                          tickSeconds = _tickInterval.toSecondsFloat32();
+            formatstring( text.data(), text.capacity(), "%.1f / %.1f s", static_cast<float32>( tick ) * tickSeconds, static_cast<float32>( _furthestTick ) * tickSeconds );
             pTime->setText( text.c_str() );
         }
     }
@@ -163,7 +164,7 @@ namespace sw
         if ( command == hashed_string( IntentReplayBarInternal::kStepBack ) )
         {
             const uint32 tick      = _pSession->getWorldTick();
-            const uint32 stepTicks = static_cast<uint32>( MathUtil::round( 1.0f / _tickSeconds ) );
+            const uint32 stepTicks = static_cast<uint32>( MathUtil::round( 1.0f / _tickInterval.toSecondsFloat32() ) );
             uint32       earliest  = 0;
             if ( _pSession->findEarliestSeekableTick( earliest ) == false )
                 return;

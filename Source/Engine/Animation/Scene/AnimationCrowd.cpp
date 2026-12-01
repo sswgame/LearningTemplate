@@ -141,7 +141,7 @@ namespace sw
 
     float32 AnimationCrowdBucket::computeTime( float64 clock ) const
     {
-        const float64 duration = static_cast<float64>( _clip->getDuration() );
+        const float64 duration = static_cast<float64>( _clip->getPlayLength() );
         if ( duration <= 0.0 )
             return 0.0f;
         return static_cast<float32>( AnimationCrowdInternal::wrap( clock * static_cast<float64>( _key._playRate ) + static_cast<float64>( _key._variation ) * _variationSpan,
@@ -150,7 +150,7 @@ namespace sw
 
     float32 AnimationCrowdBucket::computeNextTime( float64 clock ) const
     {
-        const float64 duration = _nextClip != nullptr ? static_cast<float64>( _nextClip->getDuration() ) : 0.0;
+        const float64 duration = _nextClip != nullptr ? static_cast<float64>( _nextClip->getPlayLength() ) : 0.0;
         if ( duration <= 0.0 )
             return 0.0f;
         const float64 elapsed = ( clock - _blendStartClock ) * static_cast<float64>( _key._playRate );
@@ -216,7 +216,7 @@ namespace sw
                                                       const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const AnimationClip>& clip )
     {
         const bool bInvalidBucketRequest = request._pClip == nullptr || skeleton == nullptr || sourceMesh == nullptr || clip == nullptr || clip.get() != request._pClip ||
-                                           clip->getDuration() <= 0.0f;
+                                           clip->getPlayLength() <= 0.0f;
         if ( bInvalidBucketRequest )
             return nullptr;
         AnimationCrowdBucketKey key{};
@@ -229,7 +229,7 @@ namespace sw
         // 같은 상태면 칸을 바꾸지 않는다 — 유닛 시각과 묶음 시각은 같은 dt 로 흘러 어긋나지 않는다(바꾸면 메시가 바뀌어 배치가 다시 짜인다).
         if ( pCurrent != nullptr && pCurrent->_key.isSameState( key ) )
             return pCurrent;
-        key._variation = selectVariation( request, clip->getDuration() );
+        key._variation = selectVariation( request, clip->getPlayLength() );
         bool bCreated  = false;
         return getOrCreateBucket( key, skeleton, clip, nullptr, sourceMesh, bCreated );
     }
@@ -239,8 +239,8 @@ namespace sw
                                                            const shared_ptr<const AnimationClip>& nextClip )
     {
         const bool bMissingInput        = request._pClip == nullptr || request._pNextClip == nullptr || skeleton == nullptr || sourceMesh == nullptr || clip == nullptr || nextClip == nullptr;
-        const bool bInvalidBlendRequest = bMissingInput || clip.get() != request._pClip || nextClip.get() != request._pNextClip || clip->getDuration() <= 0.0f ||
-                                          nextClip->getDuration() <= 0.0f;
+        const bool bInvalidBlendRequest = bMissingInput || clip.get() != request._pClip || nextClip.get() != request._pNextClip || clip->getPlayLength() <= 0.0f ||
+                                          nextClip->getPlayLength() <= 0.0f;
         if ( bInvalidBlendRequest )
             return nullptr;
         AnimationCrowdBucketKey key{};
@@ -267,7 +267,7 @@ namespace sw
         fromKey._pNextClip              = nullptr;
         fromKey._fadeSeconds            = 0.0f;
         const bool bFromSameState       = pCurrent != nullptr && pCurrent->isBlend() == false && pCurrent->_key.isSameState( fromKey );
-        key._variation                  = bFromSameState ? pCurrent->_key._variation : selectVariation( request, clip->getDuration() );
+        key._variation                  = bFromSameState ? pCurrent->_key._variation : selectVariation( request, clip->getPlayLength() );
         key._blendStartFrame            = _frameIndex;
         bool                  bCreated  = false;
         AnimationCrowdBucket* pBucket   = getOrCreateBucket( key, skeleton, clip, nextClip, sourceMesh, bCreated );
@@ -317,7 +317,7 @@ namespace sw
             return found->second;
         // 묶음은 원본 메시를 그린다 — 결과는 묶음의 스킨 칸 하나라 사본이 필요 없다(AnimationSkinSlot).
         unique_ptr<AnimationCrowdBucket> bucket = sw::make_unique<AnimationCrowdBucket>( key, skeleton, clip, nextClip, sourceMesh );
-        bucket->_variationSpan                  = static_cast<float64>( clip->getDuration() ) / static_cast<float64>( MathUtil::max( _settings._variationsPerClip, 1u ) );
+        bucket->_variationSpan                  = static_cast<float64>( clip->getPlayLength() ) / static_cast<float64>( MathUtil::max( _settings._variationsPerClip, 1u ) );
         bucket->_idleStartTime                  = _clock;
         AnimationCrowdBucket* pBucket           = bucket.get();
         _listBucket.push_back( std::move( bucket ) );

@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -55,8 +56,8 @@ namespace sw
         float32               _sampleRate{ 30.0f };
         uint32                _sampleCount{ 0 };
 
-        uint32  getTrackCount() const { return static_cast<uint32>( _listTrackName.size() ); }
-        float32 getDuration() const { return ( _sampleCount > 1 && _sampleRate > 0.0f ) ? static_cast<float32>( _sampleCount - 1 ) / _sampleRate : 0.0f; }
+        uint32   getTrackCount() const { return static_cast<uint32>( _listTrackName.size() ); }
+        Duration getDuration() const { return ( _sampleCount > 1 && _sampleRate > 0.0f ) ? Duration::fromSeconds( static_cast<float32>( _sampleCount - 1 ) / _sampleRate ) : Duration::zero(); }
         /** @brief 표본 하나의 트랙 하나입니다. */
         const BoneTransform& getSample( uint32 sampleIndex, uint32 trackIndex ) const { return _listSample[sampleIndex * getTrackCount() + trackIndex]; }
         /** @brief 두 샘플 사이를 보간해 @p outPose(트랙 수)에 씁니다. 이동과 스케일은 선형, 회전은 nlerp 입니다. 코덱의 기준값입니다. */

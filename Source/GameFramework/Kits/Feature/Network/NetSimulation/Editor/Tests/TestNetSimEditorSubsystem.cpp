@@ -17,10 +17,10 @@ using namespace sw::editor;
 SW_TEST_CASE( NetSimStepPacerTest, FrameTimeBecomesFixedSteps )
 {
     NetSimStepPacer pacer;
-    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.5, 1.0, 4 ) ); // 아직 한 스텝이 안 된다
-    SW_EXPECT_EQUAL( uint32( 1 ), pacer.consume( 0.5, 1.0, 4 ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.5, Duration::fromSeconds( 1 ), 4 ) ); // 아직 한 스텝이 안 된다
+    SW_EXPECT_EQUAL( uint32( 1 ), pacer.consume( 0.5, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_NEAR( 0.0, pacer.getAccumulatedSeconds(), 1e-9 );
-    SW_EXPECT_EQUAL( uint32( 2 ), pacer.consume( 2.5, 1.0, 4 ) );
+    SW_EXPECT_EQUAL( uint32( 2 ), pacer.consume( 2.5, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_NEAR( 0.5, pacer.getAccumulatedSeconds(), 1e-9 ); // 남는 몫은 다음 프레임으로 간다
     pacer.reset();
     SW_EXPECT_EQUAL( 0.0, pacer.getAccumulatedSeconds() );
@@ -30,16 +30,16 @@ SW_TEST_CASE( NetSimStepPacerTest, FrameTimeBecomesFixedSteps )
 SW_TEST_CASE( NetSimStepPacerTest, BacklogBeyondTheCapIsDropped )
 {
     NetSimStepPacer pacer;
-    SW_EXPECT_EQUAL( uint32( 4 ), pacer.consume( 100.0, 1.0, 4 ) );
+    SW_EXPECT_EQUAL( uint32( 4 ), pacer.consume( 100.0, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_EQUAL( 0.0, pacer.getAccumulatedSeconds() );
-    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.25, 1.0, 4 ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.25, Duration::fromSeconds( 1 ), 4 ) );
 }
 
 /** @brief 결함: 상한에 딱 닿기만 해도 남은 몫을 버려, 느린 프레임이 이어지면 재생 시간이 그만큼 빠졌다. */
 SW_TEST_CASE( NetSimStepPacerTest, ReachingTheCapKeepsTheRemainder )
 {
     NetSimStepPacer pacer;
-    SW_EXPECT_EQUAL( uint32( 4 ), pacer.consume( 4.5, 1.0, 4 ) );
+    SW_EXPECT_EQUAL( uint32( 4 ), pacer.consume( 4.5, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_NEAR( 0.5, pacer.getAccumulatedSeconds(), 1e-9 );
 }
 
@@ -47,13 +47,13 @@ SW_TEST_CASE( NetSimStepPacerTest, ReachingTheCapKeepsTheRemainder )
 SW_TEST_CASE( NetSimStepPacerTest, UnusableFrameTimeIsIgnored )
 {
     NetSimStepPacer pacer;
-    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.5, 1.0, 4 ) );
-    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( std::numeric_limits<float64>::quiet_NaN(), 1.0, 4 ) );
-    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( -3.0, 1.0, 4 ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( 0.5, Duration::fromSeconds( 1 ), 4 ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( std::numeric_limits<float64>::quiet_NaN(), Duration::fromSeconds( 1 ), 4 ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), pacer.consume( -3.0, Duration::fromSeconds( 1 ), 4 ) );
     SW_EXPECT_NEAR( 0.5, pacer.getAccumulatedSeconds(), 1e-9 );
-    SW_EXPECT_EQUAL( uint32( 1 ), pacer.consume( 0.5, 1.0, 4 ) ); // 이어서 돈다
+    SW_EXPECT_EQUAL( uint32( 1 ), pacer.consume( 0.5, Duration::fromSeconds( 1 ), 4 ) ); // 이어서 돈다
 
-    SW_EXPECT_EQUAL( uint32( 4 ), pacer.consume( std::numeric_limits<float64>::infinity(), 1.0, 4 ) ); // 무한대는 밀린 시간이라 버린다
+    SW_EXPECT_EQUAL( uint32( 4 ), pacer.consume( std::numeric_limits<float64>::infinity(), Duration::fromSeconds( 1 ), 4 ) ); // 무한대는 밀린 시간이라 버린다
     SW_EXPECT_EQUAL( 0.0, pacer.getAccumulatedSeconds() );
 }
 

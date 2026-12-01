@@ -217,7 +217,7 @@ namespace sw
         , _reservedFlags{ 0 }
         , _poolEntrySlot{ kNotInPoolEntry }
         , _listSubTick{}
-        , _tickInterval{ 0.0f }
+        , _tickInterval{}
     {
         // 여기서 기본값을 적용하지 않는다. 생성 중에는 객체가 아직 Component 라 가상
         // `getTypeInfo()` 가 파생 타입이 아니라 기반 타입의 TypeInfo 를 내놓는다 — MeshComponent 를
@@ -330,7 +330,7 @@ namespace sw
 
         if ( SubTickInfo* pInfo = VectorUtil::findBy<&SubTickInfo::_subTickID>( _listSubTick, subTickID ) )
         {
-            pInfo->_interval = interval.toSecondsFloat32(); // 틱 차례 계산(`TickTurn`)이 게임 시간 float 초로 센다
+            pInfo->_interval = interval;
             pInfo->_group    = group;
             pInfo->_phase    = phase;
             pInfo->_priority = priority;
@@ -343,7 +343,7 @@ namespace sw
 
         SubTickInfo newInfo{};
         newInfo._subTickID = subTickID;
-        newInfo._interval  = interval.toSecondsFloat32();
+        newInfo._interval  = interval;
         newInfo._group     = group;
         newInfo._phase     = phase;
         newInfo._priority  = priority;

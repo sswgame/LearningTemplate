@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MathUtil.h"
@@ -32,21 +33,18 @@ namespace sw
         static constexpr size_t kMaxPendingTrigger = static_cast<size_t>( ControlIntent::kMaxTriggers ) * 4u;
 
         PredictedPawnReplicator()
-            : _tickInterval{ 0.0f }
-            , _tickNanoseconds{ 0 }
+            : _tickInterval{}
             , _accumulatedNanoseconds{ 0 }
             , _reconciledTick{ 0 }
         {
         }
 
         /** @brief 고정 틱 간격과 보정 녹이기 설정을 받고 상태를 비웁니다. 간격이 0 이하거나 녹이기 설정이 쓸 수 없으면 false 입니다(다른 값으로 대신 돌지 않는다). */
-        [[nodiscard]] bool initialize( float32 tickInterval, const PredictionSmootherSettings& smoothing )
+        [[nodiscard]] bool initialize( Duration tickInterval, const PredictionSmootherSettings& smoothing )
         {
-            const int64 tickNanoseconds = toNanoseconds( tickInterval );
-            if ( tickNanoseconds <= 0 || _smoother.initialize( smoothing ) == false )
+            if ( tickInterval <= Duration::zero() || _smoother.initialize( smoothing ) == false )
                 return false;
-            _tickInterval    = tickInterval;
-            _tickNanoseconds = tickNanoseconds;
+            _tickInterval = tickInterval;
             restart();
             return true;
         }
@@ -73,23 +71,25 @@ namespace sw
             const int64 frameNanoseconds = toNanoseconds( seconds );
             if ( frameNanoseconds <= 0 )
                 return 0;
+            const int64 tickNanoseconds = _tickInterval.toNanoseconds();
             _accumulatedNanoseconds += frameNanoseconds;
-            const int64 elapsedTicks = _accumulatedNanoseconds / _tickNanoseconds;
+            const int64 elapsedTicks = _accumulatedNanoseconds / tickNanoseconds;
             if ( elapsedTicks > kMaxTicksPerFrame )
             {
                 _accumulatedNanoseconds = 0;
                 return kMaxTicksPerFrame;
             }
-            _accumulatedNanoseconds -= elapsedTicks * _tickNanoseconds;
+            _accumulatedNanoseconds -= elapsedTicks * tickNanoseconds;
             return static_cast<int32>( elapsedTicks );
         }
 
         /** @brief 지난 틱과 다음 틱 사이에서 지금 그리는 비율(0..1)입니다(그리기 보간). */
         float32 computeTickAlpha() const
         {
-            return _tickNanoseconds > 0 ? MathUtil::saturate( static_cast<float32>( static_cast<float64>( _accumulatedNanoseconds ) / static_cast<float64>( _tickNanoseconds ) ) ) : 0.0f;
+            const int64 tickNanoseconds = _tickInterval.toNanoseconds();
+            return tickNanoseconds > 0 ? MathUtil::saturate( static_cast<float32>( static_cast<float64>( _accumulatedNanoseconds ) / static_cast<float64>( tickNanoseconds ) ) ) : 0.0f;
         }
-        float32 getTickInterval() const { return _tickInterval; }
+        Duration getTickInterval() const { return _tickInterval; }
 
         /** @brief 이번 프레임 의도의 발동을 모읍니다. 발동은 한 프레임만 참이라 입력 틱이 없던 프레임의 것도 다음 입력 틱에 실어야 한다(프레임마다 부른다). */
         void collectTriggers( const vector<ControlTrigger>& listTrigger )
@@ -154,9 +154,8 @@ namespace sw
             return nanoseconds > 0.0 ? static_cast<int64>( nanoseconds + 0.5 ) : 0; // NaN 은 비교가 거짓이라 0 이다
         }
 
-        float32 _tickInterval;
-        int64   _tickNanoseconds;
-        int64   _accumulatedNanoseconds;
-        uint32  _reconciledTick; ///< 마지막으로 맞춘 소유자 상태의 입력 틱
+        Duration _tickInterval;
+        int64    _accumulatedNanoseconds;
+        uint32   _reconciledTick; ///< 마지막으로 맞춘 소유자 상태의 입력 틱
     };
 } // namespace sw

@@ -21,21 +21,22 @@ namespace sw::editor
     {
     }
 
-    uint32 NetSimStepPacer::consume( float64 frameSeconds, float64 tickInterval, uint32 maxSteps )
+    uint32 NetSimStepPacer::consume( float64 frameSeconds, Duration tickInterval, uint32 maxSteps )
     {
+        const float64 intervalSeconds = tickInterval.toSeconds(); // 프레임 시간이 float 초 누적이라 그 단위로 견준다
         // NaN 이 한 번 들어가면 모은 시간이 영원히 NaN 이라 재생이 말없이 멈췄다. 음수는 뒤로 가는 시간이다.
         const bool bFrameTimeUsable = frameSeconds > 0.0;
         if ( bFrameTimeUsable == false )
             return 0;
         _accumulatedSeconds += frameSeconds;
         uint32 stepCount = 0;
-        while ( _accumulatedSeconds >= tickInterval && stepCount < maxSteps )
+        while ( _accumulatedSeconds >= intervalSeconds && stepCount < maxSteps )
         {
-            _accumulatedSeconds -= tickInterval;
+            _accumulatedSeconds -= intervalSeconds;
             ++stepCount;
         }
         // 상한을 넘겨 밀린 것만 버린다. 예전에는 상한에 딱 닿기만 해도 남은 몫을 버려 그만큼 재생이 느려졌다.
-        if ( _accumulatedSeconds >= tickInterval )
+        if ( _accumulatedSeconds >= intervalSeconds )
             _accumulatedSeconds = 0.0;
         return stepCount;
     }
@@ -134,7 +135,7 @@ namespace sw::editor
     {
         if ( _pHarness == nullptr )
             return 0;
-        const uint32 stepCount = _stepPacer.consume( frameSeconds, _pHarness->getTickInterval().toSeconds(), kMaxStepsPerFrame );
+        const uint32 stepCount = _stepPacer.consume( frameSeconds, _pHarness->getTickInterval(), kMaxStepsPerFrame );
         _pHarness->stepTicks( stepCount );
         return stepCount;
     }

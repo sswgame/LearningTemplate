@@ -100,7 +100,7 @@ SW_TEST_CASE( AnimationClipBytesTest, WellFormedBytesRead )
     const vector<uint8> bytes = XTestUtil::makeClipBytes();
     AnimationClip       clip;
     SW_REQUIRE_TRUE( clip.readFromBytes( bytes.data(), bytes.size(), "good" ) );
-    SW_EXPECT_NEAR( 2.0f, clip.getDuration(), 0.0f );
+    SW_EXPECT_TRUE( clip.getDuration() == Duration::fromSeconds( 2 ) );
     SW_EXPECT_TRUE( clip.getName() == hashed_string( "Clip" ) );
     SW_REQUIRE_EQUAL( 2u, clip.getTrackCount() );
     SW_EXPECT_TRUE( clip.getTrackNames()[1] == hashed_string( "Head" ) );
@@ -124,7 +124,7 @@ SW_TEST_CASE( AnimationClipBytesTest, FailedReadKeepsThePreviousClip )
     SW_EXPECT_TRUE( clip.getName() == hashed_string( "Clip" ) );
     SW_EXPECT_EQUAL( 2u, clip.getTrackCount() );
     SW_EXPECT_EQUAL( size_t{ 1 }, clip.getCurves().size() );
-    SW_EXPECT_NEAR( 2.0f, clip.getDuration(), 0.0f );
+    SW_EXPECT_TRUE( clip.getDuration() == Duration::fromSeconds( 2 ) );
 }
 
 /** @brief [AnimationClipBytesTest] 어느 길이로 잘려도 거절하고 반쯤 읽은 클립을 남기지 않는다 */

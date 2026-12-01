@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -37,11 +38,11 @@ namespace sw
 
         /**
          * @brief 문서 @p documentPath 로 막대를 엽니다. 이미 열려 있으면 먼저 닫습니다.
-         * @param tickSeconds 한 틱의 시간(초) — 시각 글과 1 초 되감기를 계산한다
+         * @param tickInterval 한 틱의 시간 — 시각 글과 1 초 되감기를 계산한다
          * @param seekTicksPerFrame 되감는 동안 프레임마다 돌 틱 수(1 이상)
          * @return 문서를 열지 못했거나 필요한 위젯 · 인자가 없으면 false 이고 오류를 남깁니다(막대는 닫힌 채).
          */
-        [[nodiscard]] bool open( UISubsystem& ui, string_view documentPath, IntentRewindSession& session, float32 tickSeconds, uint32 seekTicksPerFrame );
+        [[nodiscard]] bool open( UISubsystem& ui, string_view documentPath, IntentRewindSession& session, Duration tickInterval, uint32 seekTicksPerFrame );
         /** @brief 막대를 닫습니다. 열려 있지 않으면 아무 일도 없습니다. */
         void close();
         /**
@@ -65,7 +66,7 @@ namespace sw
         IntentRewindSession* _pSession;
         Subscription         _scrubSubscription;         ///< 슬라이더 값 변경 구독. 화면이 먼저 닫혀 슬라이더가 사라지면 무효가 된다
         Subscription         _arrCommandRegistration[3]; ///< 화면 명령(뒤로 · 정지 · 닫기) 등록 구독. 화면이 먼저 닫히면 무효가 된다
-        float32              _tickSeconds;
+        Duration             _tickInterval;
         float32              _shownMin;
         float32              _shownMax;
         uint32               _furthestTick;

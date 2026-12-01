@@ -30,8 +30,8 @@ SW_TEST_CASE( IntentReplayBarTest, RefusesToOpenWithoutPositiveSteps )
     UISubsystem         uiSystem;
     IntentRewindSession session;
     IntentReplayBar     bar;
-    SW_EXPECT_FALSE( bar.open( uiSystem, "common/ui/replaybar.ui.xml", session, 0.0f, 4 ) );
-    SW_EXPECT_FALSE( bar.open( uiSystem, "common/ui/replaybar.ui.xml", session, 1.0f / 60.0f, 0 ) );
+    SW_EXPECT_FALSE( bar.open( uiSystem, "common/ui/replaybar.ui.xml", session, Duration::zero(), 4 ) );
+    SW_EXPECT_FALSE( bar.open( uiSystem, "common/ui/replaybar.ui.xml", session, Duration::fromSeconds( 1 ) / 60, 0 ) );
     SW_EXPECT_FALSE( bar.isOpen() );
     SW_EXPECT_TRUE( bar.shouldHostStep() );
 }

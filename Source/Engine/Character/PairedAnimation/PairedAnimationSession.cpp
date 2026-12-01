@@ -212,7 +212,7 @@ namespace sw
             return PairedAnimationStartResult::ClipNotFound;
         }
         role._pClip       = pClip;
-        role._clipSeconds = pClip->getDuration();
+        role._clipSeconds = pClip->getPlayLength();
         const bool bClipLengthMismatch =
             roleDef._bAnchor ? MathUtil::abs( role._clipSeconds - def.getDuration() ) > kTimeEpsilon : roleDef._startSeconds + role._clipSeconds > def.getDuration() + kTimeEpsilon;
         if ( bClipLengthMismatch )

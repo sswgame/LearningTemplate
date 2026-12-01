@@ -47,6 +47,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -106,13 +107,13 @@ namespace sw
     struct TickItem
     {
         Component* _pComponent{ nullptr };
+        Duration   _interval{}; ///< 주기. 0 이면 매 프레임(`TickInterval.h`)
         uint32     _subTickID{ 0 };
         uint8      _group{ 0 };                                     ///< `TickGroup`
         uint8      _orderKey{ 64 };                                 ///< `TickPhase` + 우선순위(0..63)
         uint8      _bHasPrerequisite{ SW_FALSE };                   ///< 선행 조건을 가진 서브틱이다. 기본 경로가 아니라 스테이지에서 처리한다
         uint8      _waveOrdinal{ 0 };                               ///< 같은 그룹 · 같은 순서 키인 앞 항목의 수(파도 키의 둘째 칸) — Batch 모드에서만 쓴다
         uint32     _batchIndex{ constant::invalid_index::kUint32 }; ///< 파도의 일괄 목록 안 위치다. 파도에 없으면 무효 값이다(레지스트리만 쓴다)
-        float32    _interval{ 0.0f };                               ///< 주기(초). 0 이면 매 프레임(`TickInterval.h`)
     };
 } // namespace sw
 
@@ -155,7 +156,7 @@ namespace sw
     {
         TickBatchFunction        _pFunction{ nullptr }; ///< 이 목록 타입의 일괄 틱 함수(목록 키의 첫 칸)
         uint32                   _subTickID{ 0 };       ///< 목록 키의 둘째 칸 — 0 은 주 틱
-        float32                  _interval{ 0.0f };     ///< 목록 키의 셋째 칸 — 주기(초), 0 은 매 프레임
+        Duration                 _interval{};           ///< 목록 키의 셋째 칸 — 주기, 0 은 매 프레임
         vector<TickBatchElement> _listElement;          ///< 계층에서 켜진 Batch 모드 오브젝트의 그 항목
     };
 

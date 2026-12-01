@@ -1021,7 +1021,7 @@ namespace sw::editor
                     inoutRawByteTotal += imported._stats._rawByteCount;
                     inoutCompressedByteTotal += imported._stats._compressedByteCount;
                     SW_LOG_INFO_ID( "ModelImporter.ClipBytesXMax", "Clip '%#' (%#): %# s, %# -> %# bytes (x%#), max error %# mm", imported._clip.getName().c_str(), rule._animationCodec.c_str(),
-                                    imported._clip.getDuration(), imported._stats._rawByteCount, imported._stats._compressedByteCount, imported._stats.computeRatio(),
+                                    imported._clip.getDuration().toSeconds(), imported._stats._rawByteCount, imported._stats._compressedByteCount, imported._stats.computeRatio(),
                                     imported._stats._maxError * 1000.0f );
                 }
                 StringBuilder<constant::buffer::kMax256> setNameBuilder;
