@@ -20,19 +20,19 @@
 namespace
 {
     constexpr const utf8* kMatchXML = R"(<BattleRoyaleCatalog mapSize="100">
-  <Player health="100" downedHealth="50" bleedout="10" reviveTime="2" reviveHealthRatio="0.5" revivers="2" slots="4"/>
-  <Zone startRadius="1000"><Phase wait="1000" shrink="1" ratio="1" damage="0"/></Zone>
+  <Player health="100" downedHealth="50" bleedout="10" reviveTimeSeconds="2" reviveHealthRatio="0.5" revivers="2" slots="4"/>
+  <Zone startRadius="1000"><Phase waitSeconds="1000" shrinkSeconds="1" ratio="1" damage="0"/></Zone>
   <SupplyDrop table="gold" times="0.5,0.2"/>
 </BattleRoyaleCatalog>)";
 
     // 맵 구석(0, 0)은 원 밖이다. 초당 피해만 다르다.
     constexpr const utf8* kBurnXML = R"(<BattleRoyaleCatalog mapSize="100">
   <Player health="100" downedHealth="50" bleedout="10"/>
-  <Zone startRadius="10"><Phase wait="1000" shrink="1" ratio="1" damage="10"/></Zone>
+  <Zone startRadius="10"><Phase waitSeconds="1000" shrinkSeconds="1" ratio="1" damage="10"/></Zone>
 </BattleRoyaleCatalog>)";
 
     constexpr const utf8* kLethalXML = R"(<BattleRoyaleCatalog mapSize="100">
-  <Zone startRadius="10"><Phase wait="1000" shrink="1" ratio="1" damage="2000"/></Zone>
+  <Zone startRadius="10"><Phase waitSeconds="1000" shrinkSeconds="1" ratio="1" damage="2000"/></Zone>
 </BattleRoyaleCatalog>)";
 
     // 방어구는 아이템 조각이다. 자기장 테스트(kBurnXML)도 같은 조끼를 입는다(자기장 · 팔다리 피해는 감소율을 보지 않는다).

@@ -6,14 +6,14 @@
   방어구 · 가방은 아이템(common/data/items.xml)의 BattleRoyaleArmor · BattleRoyaleBackpack 조각이다(helmet_knight · helmet_skeleton · shield_round · cape_rogue).
 -->
 <BattleRoyaleCatalog mapSize="100">
-	<Player health="100" downedHealth="60" bleedout="6" reviveTime="3" reviveHealthRatio="0.4" revivers="2" slots="4"/>
+	<Player health="100" downedHealth="60" bleedout="6" reviveTimeSeconds="3" reviveHealthRatio="0.4" revivers="2" slots="4"/>
 	<Flight speed="25" altitude="60" jumpStart="0.25" jumpEnd="0.75" offset="0.6"/>
 	<Fall freeFallSpeed="30" freeFallHorizontal="14" parachuteSpeed="10" parachuteHorizontal="8" autoOpenHeight="20"/>
 	<Zone startRadius="0">
-		<Phase wait="1" shrink="12" ratio="0.5" damage="2"/>
-		<Phase wait="4" shrink="8" ratio="0.5" damage="5"/>
-		<Phase wait="4" shrink="6" ratio="0.4" damage="10"/>
-		<Phase wait="3" shrink="6" ratio="0" damage="20"/>
+		<Phase waitSeconds="1" shrinkSeconds="12" ratio="0.5" damage="2"/>
+		<Phase waitSeconds="4" shrinkSeconds="8" ratio="0.5" damage="5"/>
+		<Phase waitSeconds="4" shrinkSeconds="6" ratio="0.4" damage="10"/>
+		<Phase waitSeconds="3" shrinkSeconds="6" ratio="0" damage="20"/>
 	</Zone>
 	<LootSpot id="crate" table="crate" chance="0.9" rolls="1" rollsMax="2"/>
 	<SupplyDrop table="airdrop" times="15"/>

@@ -40,12 +40,12 @@ namespace
     constexpr const utf8* kMechCatalogXML = R"(<MechCatalog deckCostLimit="2000">
   <Class id="Near" melee="2" shot="0.5"/>
   <Class id="Far" down="2"/>
-  <Mech id="gunner" name="Gunner" cost="300" hp="100" down="100" downRecovery="0" downTime="1" wakeInvulnerable="1" boostRegen="0" overheatPenalty="0" dashSpeed="20" dashTime="0.1" dashCost="25" jumpCost="15" jumpSpeed="10" hoverPerSecond="30" lockOnBreak="1.2">
-    <Weapon id="rifle" kind="Shot" weapon="rifle" down="10" stagger="0.2" knockback="1"/>
-    <Weapon id="missile" kind="Special" projectile="missile" homing="90" cooldown="1" down="0" stagger="0"/>
+  <Mech id="gunner" name="Gunner" cost="300" hp="100" down="100" downRecovery="0" downTimeSeconds="1" wakeInvulnerable="1" boostRegen="0" overheatPenalty="0" dashSpeed="20" dashTimeSeconds="0.1" dashCost="25" jumpCost="15" jumpSpeed="10" hoverPerSecond="30" lockOnBreak="1.2">
+    <Weapon id="rifle" kind="Shot" weapon="rifle" down="10" staggerSeconds="0.2" knockback="1"/>
+    <Weapon id="missile" kind="Special" projectile="missile" homing="90" cooldown="1" down="0" staggerSeconds="0"/>
     <Weapon id="saber" kind="Melee" moves="slash1,slash2" range="2" down="0"/>
   </Mech>
-  <Mech id="brawler" name="Brawler" class="Near" cost="300" hp="100" down="100" downTime="1" boostRegen="0" lockOnBreak="1.2">
+  <Mech id="brawler" name="Brawler" class="Near" cost="300" hp="100" down="100" downTimeSeconds="1" boostRegen="0" lockOnBreak="1.2">
     <Weapon id="saber" kind="Melee" moves="slash1,slash2" range="2" down="0"/>
   </Mech>
   <Mech id="sniper" name="Sniper" class="Far" cost="300" hp="100" down="100" downRecovery="0" boostRegen="0" lockOnBreak="1.2"/>
@@ -53,7 +53,7 @@ namespace
   <Mech id="heavy" name="Heavy" cost="900" hp="300" boostRegen="0" lockOnBreak="1.2">
     <Weapon id="rifle" kind="Shot" weapon="rifle"/>
   </Mech>
-  <Mech id="flyer" name="Flyer" cost="300" hp="100" transformTime="1" skillSlots="1" boostRegen="0" lockOnBreak="1.2">
+  <Mech id="flyer" name="Flyer" cost="300" hp="100" transformTimeSeconds="1" skillSlots="1" boostRegen="0" lockOnBreak="1.2">
     <Mode id="ms" speed="9"><Weapon id="rifle" kind="Shot" weapon="rifle"/></Mode>
     <Mode id="jet" speed="20"><Weapon id="missile" kind="Special" projectile="missile" down="0"/></Mode>
   </Mech>
@@ -113,7 +113,7 @@ namespace
             SW_REQUIRE_TRUE( _moves.loadFromDetachedText( kMechMoveXML, "MechArenaTest" ) );
             SW_REQUIRE_TRUE( _mechs.loadFromDetachedText( kMechCatalogXML, "MechArenaTest" ) );
             _settings._fixedStep           = kMechStep;
-            _settings._respawnDelay        = 0.5f;
+            _settings._respawnDelaySeconds = Duration::fromSeconds( 0.5 );
             _settings._respawnInvulnerable = 0.0f;
         }
 

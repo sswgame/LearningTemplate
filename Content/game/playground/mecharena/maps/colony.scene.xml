@@ -102,7 +102,7 @@
 							<entry key="MechSwapped">MechArenaRespawned</entry>
 							<entry key="MatchEnded"></entry>
 						</_arrEventSound>
-						<_rules _arenaHalfSize="30" _ceiling="20" _respawnDelay="3" _respawnInvulnerable="1.5" _timeLimit="90" _teamGauge="800" _seed="7" />
+						<_rules _arenaHalfSize="30" _ceiling="20" _respawnDelaySeconds="3" _respawnInvulnerable="1.5" _timeLimit="90" _teamGauge="800" _seed="7" />
 						<_listPlayerMech>
 							<item>trooper</item>
 							<item>duelist</item>

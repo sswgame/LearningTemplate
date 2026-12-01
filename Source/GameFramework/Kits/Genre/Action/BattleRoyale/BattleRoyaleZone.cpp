@@ -86,7 +86,7 @@ namespace sw
             const BattleRoyaleZonePhaseDef* pPhase = findPhase();
             if ( _stage == BattleRoyaleZoneStage::Shrinking && pPhase != nullptr )
             {
-                const float32 ratio = pPhase->_shrinkTime > 0.0f ? MathUtil::saturate( 1.0f - _stageRemaining / pPhase->_shrinkTime ) : 1.0f;
+                const float32 ratio = static_cast<float32>( pPhase->_shrinkTimeSeconds.toSeconds() ) > 0.0f ? MathUtil::saturate( 1.0f - _stageRemaining / static_cast<float32>( pPhase->_shrinkTimeSeconds.toSeconds() ) ) : 1.0f;
                 _center             = float2{ MathUtil::lerp( _fromCenter._x, _nextCenter._x, ratio ), MathUtil::lerp( _fromCenter._y, _nextCenter._y, ratio ) };
                 _radius             = MathUtil::lerp( _fromRadius, _nextRadius, ratio );
             }
@@ -95,7 +95,7 @@ namespace sw
             if ( _stage == BattleRoyaleZoneStage::Waiting )
             {
                 _stage          = BattleRoyaleZoneStage::Shrinking;
-                _stageRemaining = pPhase != nullptr ? pPhase->_shrinkTime : 0.0f;
+                _stageRemaining = pPhase != nullptr ? static_cast<float32>( pPhase->_shrinkTimeSeconds.toSeconds() ) : 0.0f;
                 _fromCenter     = _center;
                 _fromRadius     = _radius;
                 pushEvent( BattleRoyaleZoneEvent::Kind::ShrinkStarted );
@@ -212,7 +212,7 @@ namespace sw
             }
         }
         _stage          = BattleRoyaleZoneStage::Waiting;
-        _stageRemaining = phase._waitTime;
+        _stageRemaining = static_cast<float32>( phase._waitTimeSeconds.toSeconds() );
         pushEvent( BattleRoyaleZoneEvent::Kind::NextZoneRevealed );
     }
 

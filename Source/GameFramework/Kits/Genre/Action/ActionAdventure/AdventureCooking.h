@@ -49,7 +49,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 요리 재료의 아이템 조각입니다(`<Item id="hydromelon"><AdventureIngredient effect="Chilly" potency="1" duration="150" hearts="2"/></Item>`, 공통 `ItemCatalog`).
+     * @brief 요리 재료의 아이템 조각입니다(`<Item id="hydromelon"><AdventureIngredient effect="Chilly" potency="1" durationSeconds="150" hearts="2"/></Item>`, 공통 `ItemCatalog`).
      * @details 효과가 없는 재료(사과, 고기)는 어느 효과와도 섞인다. 효과는 요리 카탈로그의 `<Effect>` 이어야 하고, 다른 파일이라 요리할 때 본다(`UndeclaredEffect`).
      */
     REFLECT()
@@ -64,7 +64,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _potency{ 0.0f };
         PROPERTY( Min = 0.0 )
-        float32 _duration{ 0.0f }; ///< 단위는 초
+        Duration _durationSeconds{};
         PROPERTY( Name = "hearts", Min = 0 )
         int32 _heartQuarters{ 0 };
     };
@@ -87,7 +87,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _heartScale{ 2.0f };
         PROPERTY( Min = 0.0 )
-        float32 _durationPerIngredient{ 30.0f }; ///< 효과 요리에서 재료 하나마다 더하는 시간(초)
+        Duration _durationPerIngredientSeconds{ Duration::fromSeconds( 30 ) }; ///< 효과 요리에서 재료 하나마다 더하는 시간
         PROPERTY( Name = "maxIngredients", Min = 1 )
         int32 _maxIngredientCount{ 5 };
         PROPERTY( Name = "dubiousHearts", Min = 0 )
@@ -128,7 +128,7 @@ namespace sw
 
     /**
      * @class AdventureCooking
-     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureCooking maxIngredients="5" heartScale="2" durationPerIngredient="30" station="CookingPot" generic="simmeredDish"
+     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureCooking maxIngredients="5" heartScale="2" durationPerIngredientSeconds="30" station="CookingPot" generic="simmeredDish"
      *        dubious="dubiousFood" dubiousHearts="4"><Effect id="Chilly" tier2="4" tier3="7" maxDurationSeconds="1800"/></AdventureCooking>`
      * @details 재료 수치는 공통 `ItemCatalog` 의 조각(`AdventureIngredientFragment`)이다. `<Effect>` 가 하나도 없으면 읽기 실패다.
      */

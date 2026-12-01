@@ -38,9 +38,9 @@ namespace sw
             HealthSettings healthMachine;
             healthMachine._maxHealth          = mech._maxHealth;
             healthMachine._poiseMax           = mech._downMax;
-            healthMachine._poiseRegenDelay    = mech._downRecoveryDelay;
+            healthMachine._poiseRegenDelay    = static_cast<float32>( mech._downRecoveryDelaySeconds.toSeconds() );
             healthMachine._poiseRegenRate     = mech._downRecovery;
-            healthMachine._poiseBreakDuration = mech._downTime;
+            healthMachine._poiseBreakDuration = static_cast<float32>( mech._downTimeSeconds.toSeconds() );
             healthMachine._bDownedEnabled     = SW_FALSE;
             return healthMachine;
         }
@@ -51,7 +51,7 @@ namespace sw
             RegenGaugeSettings boost;
             boost._max                  = mech._boostMax;
             boost._regenRate            = mech._boostRegen;
-            boost._regenDelay           = mech._boostRegenDelay;
+            boost._regenDelay           = static_cast<float32>( mech._boostRegenDelaySeconds.toSeconds() );
             boost._drainPerSecond       = mech._hoverPerSecond;
             boost._overheatCooldown     = mech._overheatPenalty;
             boost._overheatRecoverLevel = mech._overheatRecover;
@@ -858,7 +858,7 @@ namespace sw
                 }
             }
             if ( hitPilot >= 0 )
-                resolveHit( pilotIndex, hitPilot, projectile._damage, slot._downValue, slot._knockback, slot._staggerTime, false, slot._kind, hashed_string{} );
+                resolveHit( pilotIndex, hitPilot, projectile._damage, slot._downValue, slot._knockback, static_cast<float32>( slot._staggerTimeSeconds.toSeconds() ), false, slot._kind, hashed_string{} );
             return;
         }
         // 맞은 뒤의 반응(다운치 · 경직 · 넉백 · 종류)은 탄에 베끼지 않고 슬롯을 가리킨다(`findProjectileSlot`).
@@ -1114,7 +1114,7 @@ namespace sw
     MatchSettings MechArenaSimulation::makeMatchSettings() const
     {
         MatchSettings matchSettings;
-        matchSettings._respawnDelay = _settings._respawnDelay;
+        matchSettings._respawnDelay = static_cast<float32>( _settings._respawnDelaySeconds.toSeconds() );
         matchSettings._timeLimit    = _settings._timeLimit;
         matchSettings._scorePerKill = 1;
         return matchSettings;
@@ -1255,7 +1255,7 @@ namespace sw
                 if ( bCanTransform )
                 {
                     pilot._mode = ( pilot._mode + 1 ) % static_cast<int32>( pMech->_listMode.size() );
-                    pilot._transformCooldown.start( pMech->_transformTime );
+                    pilot._transformCooldown.start( static_cast<float32>( pMech->_transformTimeSeconds.toSeconds() ) );
                     pilot._dashRemaining.clear();
                     pushEvent( MechArenaEvent::Kind::Transformed, pilotIndex, nullopt, static_cast<float32>( pilot._mode ), pilot.getMode()->_id );
                 }
@@ -1295,7 +1295,7 @@ namespace sw
                 move = move / moveLength;
             if ( bPressedDash && pilot._boost.trySpend( pMech->_dashCost * costScale ) )
             {
-                pilot._dashRemaining.start( pMech->_dashTime );
+                pilot._dashRemaining.start( static_cast<float32>( pMech->_dashTimeSeconds.toSeconds() ) );
                 pilot._dashDirection = Internal::flattenDirection( move, pilot._forward );
             }
             const bool bCanJump = bPressedJump && pilot._bGrounded == SW_TRUE && pilot._boost.trySpend( pMech->_jumpCost * costScale );
@@ -1497,7 +1497,7 @@ namespace sw
             const MechWeaponSlotDef* pSlot = findProjectileSlot( event._projectile._payload );
             if ( pSlot == nullptr )
                 continue; // 쏠 때와 상태 읽기가 번호를 봤으므로 닿지 않는다
-            resolveHit( event._projectile._owner.toIndex(), event._hit._other.toIndex(), event._projectile._damage, pSlot->_downValue, pSlot->_knockback, pSlot->_staggerTime, false, pSlot->_kind, hashed_string{} );
+            resolveHit( event._projectile._owner.toIndex(), event._hit._other.toIndex(), event._projectile._damage, pSlot->_downValue, pSlot->_knockback, static_cast<float32>( pSlot->_staggerTimeSeconds.toSeconds() ), false, pSlot->_kind, hashed_string{} );
         }
     }
 } // namespace sw

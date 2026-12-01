@@ -12,15 +12,15 @@
 
 namespace
 {
-    constexpr const utf8* kCookXML = R"(<AdventureCooking maxIngredients="3" heartScale="2" durationPerIngredient="30">
+    constexpr const utf8* kCookXML = R"(<AdventureCooking maxIngredients="3" heartScale="2" durationPerIngredientSeconds="30">
   <Effect id="Chilly" tier2="2" tier3="3" maxDurationSeconds="200"/>
   <Effect id="Spicy"/>
 </AdventureCooking>)";
 
     // 재료 수치는 아이템 조각이다. ghostly 의 효과 Ghost 는 요리 카탈로그에 없다.
     constexpr const utf8* kCookItemXML = R"(<ItemCatalog>
-  <Item id="melon" maxStack="5"><AdventureIngredient effect="Chilly" potency="1" duration="50" hearts="1"/></Item>
-  <Item id="pepper" maxStack="5"><AdventureIngredient effect="Spicy" potency="1" duration="50" hearts="1"/></Item>
+  <Item id="melon" maxStack="5"><AdventureIngredient effect="Chilly" potency="1" durationSeconds="50" hearts="1"/></Item>
+  <Item id="pepper" maxStack="5"><AdventureIngredient effect="Spicy" potency="1" durationSeconds="50" hearts="1"/></Item>
   <Item id="apple" maxStack="5"><AdventureIngredient hearts="2"/></Item>
   <Item id="ghostly" maxStack="5"><AdventureIngredient effect="Ghost"/></Item>
   <Item id="rock" maxStack="5"/>
