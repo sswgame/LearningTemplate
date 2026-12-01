@@ -33,7 +33,7 @@ Viewport = 5
 # 구체 패널 · 에셋 종류별 동작(열기 · 썸네일 · 뷰포트에 놓기).
 Panels = 6
 AssetTypeActions = 6
-# 자체 테스트 · 시나리오 단계 — 모든 것을 내려다본다.
+# 자체 테스트 실행기 · Test Runner 창 — 모든 것을 내려다본다. 케이스(`SW_EDITOR_SELF_TEST`, Common 층 헤더)는 다루는 층의 `Tests/` 폴더에 둔다.
 SelfTest = 7
 # 시나리오 단계 · 감시 값 — 자체 테스트와 같이 모든 것을 내려다본다.
 Automation = 7
@@ -98,6 +98,7 @@ Automation = "시나리오 단계 · 감시 값이라 모든 층과 씬을 내�
 "Common/GUI/Panel/EditorViewSurface.cpp" = "뷰 렌더 타깃 표면이라 RHI 장치를 쥔다"
 "Common/GUI/Panel/Tests" = "패널 틀 단위 테스트라 문서 상태를 만든다"
 "Common/GUI/Popup/EditorPopupSubsystem.cpp" = "팝업 수명 서브시스템이라 작업 공간을 쥔다"
+"Common/GUI/Tests" = "자체 테스트 케이스와 프로브 도우미라 작업 공간 · 씬 · RHI 장치를 만진다"
 "Common/Input/EditorDefaultCommands.cpp" = "기본 에디터 명령 등록 줄(SW_EDITOR_COMMAND)"
 "Common/Input/EditorFileDrop.cpp" = "OS 파일 끌어 놓기를 가져오기 대기열에 넣는다"
 "Common/Input/EditorInputActionSubsystem.cpp" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager)라 입력 서브시스템을 쥔다"
@@ -117,6 +118,15 @@ Automation = "시나리오 단계 · 감시 값이라 모든 층과 씬을 내�
 "Common/Widgets/EditorWidgetWatches.cpp" = "위젯 감시 값 등록 줄"
 "Common/Widgets/Tests" = "위젯 단위 테스트"
 "Viewport/Tests" = "뷰포트 단위 테스트"
+"Panels/Tests" = "여러 도구 창을 한꺼번에 여는 자체 테스트"
+"Panels/ContentBrowser/Tests" = "콘텐츠 브라우저 자체 테스트라 디스크 · 작업 공간을 만진다"
+"Panels/GlobalVariables/Tests" = "전역 변수 창 자체 테스트"
+"Panels/Inspector/Tests" = "인스펙터 자체 테스트라 씬 오브젝트를 만든다"
+"Panels/MapCheck/Tests" = "맵 검사 자체 테스트라 씬 오브젝트와 검증 표를 만진다"
+"Panels/Prefab/Tests" = "프리팹 자체 테스트라 씬 오브젝트를 만든다"
+"Panels/Profiler/Tests" = "프로파일러 자체 테스트라 RHI 장치를 읽는다"
+"Panels/Scene/Tests" = "씬 뷰 · 게임 뷰 · Hierarchy · 개발 도구 자체 테스트라 씬 오브젝트를 만든다"
+"Panels/UserSettings/Tests" = "사용자 설정 창 자체 테스트"
 
 # 에디터 확장 모듈(`sw_add_editor_extension`)에서 View 가드를 받지 않는 폴더 · .cpp(Source 기준) → 까닭. 확장 모듈도 `Model` 밖 .cpp 는 모두 기본으로 View 이고
 # (`<확장>PanelView` 부분이 짓는다) 여기 오른 것만 확장 본체가 짓는다. 파일을 하나도 빼지 않는 줄은 구성이 멈춘다.

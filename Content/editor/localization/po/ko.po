@@ -1694,7 +1694,7 @@ msgctxt "EdField.Key"
 msgid "Key"
 msgstr "키"
 
-#: Source/Editor/SelfTest/EditorGeneralSelfTests.cpp
+#: Source/Editor/Common/GUI/Tests/EditorGUISelfTests.cpp
 msgctxt "EdField.Label"
 msgid "Label"
 msgstr "이름표"
@@ -2996,7 +2996,7 @@ msgid "Events"
 msgstr "이벤트"
 
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
-#: Source/Editor/SelfTest/EditorGeneralSelfTests.cpp
+#: Source/Editor/Panels/Profiler/Tests/ProfilerSelfTests.cpp
 msgctxt "EdSection.GPUMemory"
 msgid "GPU Memory"
 msgstr "GPU 메모리"
