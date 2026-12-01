@@ -54,7 +54,6 @@
 ### 이름 바로잡기에서 남긴 몫
 
 - 에디터 Job 파일 · Commands 값 형식 옮기기(층 껍데기에 걸린다).
-- N4 밖의 contentRoot · assetID · _listAssetFolder · EditorAssetKindCount*. RigIKNodes NamedJointLimit. 키트 Dev/ 의 `*DevCommands` 접미(5 개). SharedConditionsRun(Engine/Behavior 와 함께).
 - N11 기준선(NamingWordsBaseline · FolderLayoutBaseline)의 옛 이름 · 파일 이름은 그 파일을 고칠 때 줄인다(`--ratchet`).
 ### 리팩토링 1 물결에서 남긴 몫
 
