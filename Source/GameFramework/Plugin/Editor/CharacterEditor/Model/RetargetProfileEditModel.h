@@ -9,6 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
+
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 
 namespace sw::editor
@@ -19,14 +21,15 @@ namespace sw::editor
      * @class RetargetProfileEditModel
      * @brief 편집 중인 리타깃 프로필 한 벌입니다. 파일 머리말 참고.
      */
-    class RetargetProfileEditModel
+    class RetargetProfileEditModel : public EditorDocumentModel<RetargetProfile>
     {
     public:
         /** @brief 편집 알림 창구를 겁니다 — 문서 패널이 만들 때 한 번 건다(`EditorDocumentPanel::getDocumentEditRecorder`). */
         void bindDocumentEditRecorder( const DocumentEditRecorder& recorder ) { _pEditRecorder = &recorder; }
 
         const RetargetProfile& getProfile() const { return _profile; }
-        /** @brief 문서를 통째로 바꿉니다(읽기 · 되돌리기 · 새 문서). 편집이 아니라 알리지 않는다. */
+        // 파일 읽기는 기반의 `loadDocument( path )` 다. 새 프로필에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 열린 프로필이 그대로다.
+        /** @brief 문서를 통째로 바꿉니다(되돌리기). 편집이 아니라 알리지 않는다. */
         void replace( RetargetProfile profile ) { _profile = std::move( profile ); }
 
         /** @brief 두 스켈레톤 경로를 정하고 "Retarget skeletons" 로 알립니다. */
@@ -47,6 +50,12 @@ namespace sw::editor
         void setBonePairs( vector<RetargetBonePair>&& listPair );
 
     private:
+        /**
+         * @brief @p path 의 프로필을 새 값에 읽습니다. 없는 에셋은 새 프로필(`Missing`)이고, 읽지 못하면 `Malformed` 입니다.
+         * @details 파일은 런타임과 같은 공유 캐시의 한 벌로 읽고 창은 그 사본을 고친다(저장하면 핫 리로드가 한 벌을 제자리에서 다시 읽는다).
+         */
+        ToolAssetLoadResult readDocument( string_view path, RetargetProfile& outStaged, string& outStatus ) const override;
+        void                applyDocument( string_view /*path*/, RetargetProfile&& staged, ToolAssetLoadResult /*result*/ ) noexcept override { _profile = std::move( staged ); }
         /** @brief 문서를 고쳤음을 알립니다(이 모델의 편집 연산만 부른다 — 감사 E-16). 창구를 걸지 않았으면 멈춘다. */
         void recordDocumentEdit( string_view label ) const;
 

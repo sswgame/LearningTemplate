@@ -316,30 +316,17 @@ namespace sw::editor
 
     ToolAssetLoadResult RetargetPanel::loadDocument( string_view path )
     {
-        if ( path.empty() )
-            return ToolAssetLoadResult::Missing;
-        if ( AssetIO::hasAsset( AssetID{ path } ) == false )
+        const ToolAssetLoadResult result = _model.loadDocument( path );
+        if ( result == ToolAssetLoadResult::Malformed )
         {
-            // 없는 경로는 새 프로필이다 — 빈 문서로 시작하고 저장하면 파일을 만든다(스켈레톤 · 뿌리와 골반이 묶이기 전에는 저장되지 않는다).
-            _model.replace( RetargetProfile{} );
-            syncFromProfile();
-            _status = "New profile - set both skeletons and the root and pelvis pairs, then save";
-            return ToolAssetLoadResult::Missing;
+            _status = "The retarget profile could not be read - see the log"; // 열린 프로필 · 칸 · 미리보기는 그대로다
+            return result;
         }
-        // 파일은 런타임과 같은 공유 캐시의 한 벌로 읽고 창은 그 사본을 고친다(저장하면 핫 리로드가 한 벌을 제자리에서 다시 읽는다). 못 읽으면 빈 문서다.
-        const shared_ptr<const RetargetProfile> pLoaded = SharedAssetCache<RetargetProfile>::acquire( path ).snapshot();
-        const bool                              bLoaded = pLoaded != nullptr;
-        _model.replace( bLoaded ? *pLoaded : RetargetProfile{} );
-        // 문서를 새로 읽으면 스켈레톤 파일도 지금 것을 본다. 못 읽어도 비워진 프로필에 맞춘다 — 앞 문서의 글이 칸에 남아 있으면 고칠 때 섞인다.
+        // 문서를 새로 읽으면 스켈레톤 파일도 지금 것을 본다. 칸도 새 프로필에 맞춘다 — 앞 문서의 글이 칸에 남아 있으면 고칠 때 섞인다.
         _preview.reloadSkeletons( _model.getProfile() );
         syncFromProfile();
-        if ( bLoaded == false )
-        {
-            _status = "The retarget profile could not be read - see the log";
-            return ToolAssetLoadResult::Malformed;
-        }
-        _status = "Loaded";
-        return ToolAssetLoadResult::Loaded;
+        _status = result == ToolAssetLoadResult::Missing ? "New profile - set both skeletons and the root and pelvis pairs, then save" : "Loaded";
+        return result;
     }
 
     void RetargetPanel::applyDocumentText( string_view text )
