@@ -57,7 +57,7 @@ namespace sw
         /** @brief @p seconds 동안 돈 요(라디안, 한 바퀴 안)입니다. */
         static float32 computeTurn( Radians turnRate, float64 seconds );
         /** @brief 경로를 정합니다 — 코드로 바닥을 세우는 쪽(테스트 · 키트)이 플레이 시작 전에 부릅니다. 데이터로 세우는 씬은 속성을 씁니다. */
-        void setPath( const vector<float3>& listWaypoint, float32 segmentSeconds, LoopMode loopMode );
+        void setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode );
         /** @brief 틱 @p tick 의 자세로 트랜스폼을 옮깁니다. */
         void applyTick( uint32 tick ) { applySeconds( static_cast<float64>( tick ) * _tickSeconds.toSeconds() ); }
         /** @brief 바닥 시각 @p seconds(틱 × 틱 길이, 두 틱 사이면 그리기)의 자세로 트랜스폼을 옮깁니다. 네트 걸음의 간격이 이 바닥의 틱 길이와 달라도 같은 시각이면 같은 자세다. */

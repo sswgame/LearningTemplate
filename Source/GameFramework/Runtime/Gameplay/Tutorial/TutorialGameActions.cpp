@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ActionRegistry.h"
@@ -29,8 +30,8 @@ namespace sw
 
         PROPERTY( Meta = "Localizable", Tooltip = "Hint text or localization key; [action=Name] shows the current input glyph" )
         string _text{};
-        PROPERTY( Min = 0.5, Units = s, Tooltip = "Seconds the hint stays on screen" )
-        float32 _duration{ 6.0f };
+        PROPERTY( Min = 0.5, Tooltip = "Seconds the hint stays on screen" )
+        Duration _durationSeconds{ Duration::fromSeconds( 6 ) };
     };
 
     namespace
@@ -64,7 +65,7 @@ namespace sw
                 IPlayerNotificationSink* pNotifications = game::findSubsystem<IPlayerNotificationSink>();
                 if ( pNotifications == nullptr )
                     return ActionResult::Failed; // 서버처럼 알림 화면이 없다
-                pNotifications->postNotification( params._text, params._duration, PlayerNotificationKind::Hint );
+                pNotifications->postNotification( params._text, static_cast<float32>( params._durationSeconds.toSeconds() ), PlayerNotificationKind::Hint );
                 return ActionResult::Succeeded;
             }
         };

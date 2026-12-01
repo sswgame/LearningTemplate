@@ -157,9 +157,9 @@ namespace sw
         return _settings._onlineHubServerID;
     }
 
-    float32 OnlineSessionSubsystem::getHubReconnectSeconds() const
+    Duration OnlineSessionSubsystem::getHubReconnectTimeout() const
     {
-        return static_cast<float32>( _settings._onlineHubReconnectSeconds.toSeconds() );
+        return _settings._onlineHubReconnectSeconds;
     }
 
     void OnlineSessionSubsystem::disconnect()

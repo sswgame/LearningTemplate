@@ -91,10 +91,10 @@ namespace sw
         return static_cast<float64>( pControl->getServerTick() ) * _tickSeconds.toSeconds();
     }
 
-    void InterpToMovementComponent::setPath( const vector<float3>& listWaypoint, float32 segmentSeconds, LoopMode loopMode )
+    void InterpToMovementComponent::setPath( const vector<float3>& listWaypoint, Duration segment, LoopMode loopMode )
     {
         _listWaypoint   = listWaypoint;
-        _segmentSeconds = Duration::fromSeconds( segmentSeconds );
+        _segmentSeconds = segment;
         _loopMode       = loopMode;
     }
 

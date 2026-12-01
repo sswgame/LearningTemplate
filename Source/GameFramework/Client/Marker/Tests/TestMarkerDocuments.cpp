@@ -86,7 +86,7 @@ SW_TEST_CASE( MarkerDocumentTest, DamageNumberExpiresWithItsDefaultLifeTime )
     DamageNumberComponent* pNumber = pObject->addComponent<DamageNumberComponent>();
     SW_REQUIRE_NOT_NULL( pNumber );
     SW_EXPECT_TRUE( pNumber->getFloatSpeed() > 0.0f );
-    const float32 lifeTime = pNumber->getLifeTime();
+    const float32 lifeTime = static_cast<float32>( pNumber->getLifeTime().toSeconds() );
     SW_REQUIRE_TRUE( lifeTime > 0.0f );
     const GameObjectHandle handle = pObject->getHandle();
     manager.beginPlay();

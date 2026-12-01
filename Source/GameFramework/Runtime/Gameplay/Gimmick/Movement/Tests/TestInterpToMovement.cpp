@@ -74,7 +74,7 @@ namespace
                 GameObject* pMover               = _manager.createGameObject( hashed_string( "Mover" ) );
                 _arrMoverRoot[index]             = pMover->addComponent<SceneComponent>();
                 InterpToMovementComponent* pPath = pMover->addComponent<InterpToMovementComponent>();
-                pPath->setPath( listWaypoint, 1000.0f, LoopMode::Loop );
+                pPath->setPath( listWaypoint, sw::Duration::fromSeconds( 1000 ), LoopMode::Loop );
             }
             _pSource = _manager.createGameObject( hashed_string( "NetPawn" ) )->addComponent<ServerTickSourceTestComponent>();
             _manager.beginPlay();
@@ -119,7 +119,7 @@ SW_TEST_CASE( InterpToMovementTest, WithoutSourceFollowsControlTick )
     pMover->addComponent<InterpToMovementComponent>()->setPath( vector<float3>{
                                                                     float3{ 1000.0f, 0.0f, 0.0f }
     },
-                                                                1000.0f, LoopMode::Loop );
+                                                                sw::Duration::fromSeconds( 1000 ), LoopMode::Loop );
     manager.beginPlay();
     manager.update( 1.0f / 60.0f );
     manager.update( 1.0f / 60.0f );
@@ -178,7 +178,7 @@ SW_TEST_CASE( InterpToMovementTest, PathStaysAtItsAbsolutePlaceAfterOriginShift 
         vector<float3>{
             float3{ 1000.0f, 0.0f, 0.0f }
     },
-        1000.0f, LoopMode::Loop );
+        sw::Duration::fromSeconds( 1000 ), LoopMode::Loop );
     manager.beginPlay();
     constexpr uint32 kTick = 60;
     pPath->applyTick( kTick );

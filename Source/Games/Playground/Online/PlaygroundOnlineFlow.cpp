@@ -374,7 +374,7 @@ namespace sw
     bool PlaygroundOnlineFlow::canReturnToHub( OnlineSessionSubsystem& session ) const
     {
         const AccountClient* const pAccount = session.find<AccountClient>();
-        return session.getHubReconnectSeconds() > 0.0f &&
+        return session.getHubReconnectTimeout() > Duration::zero() &&
                ( _bHubTicket == SW_FALSE || ( pAccount != nullptr && pAccount->isLoggedIn() && session.getHubServerID().empty() == false ) );
     }
 
@@ -448,7 +448,7 @@ namespace sw
             return;
         }
         if ( _reconnectDeadline == MonotonicNanoseconds{} )
-            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().now() + Duration::fromSeconds( static_cast<float64>( session.getHubReconnectSeconds() ) );
+            _reconnectDeadline = game::getSubsystem<DeterministicRunSubsystem>().getClock().now() + session.getHubReconnectTimeout();
         if ( _bHubTicket == SW_TRUE )
         {
             _matchState = PlaygroundMatchState::HubTicket;

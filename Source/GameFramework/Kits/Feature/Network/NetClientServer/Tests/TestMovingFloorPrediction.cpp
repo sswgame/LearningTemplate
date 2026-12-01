@@ -74,7 +74,7 @@ namespace
             if ( kind == FloorTestKind::Rotation )
                 _pFloor->setTurnRate( Radians::fromRadians( 0.5f ) );
             else
-                _pFloor->setPath( vector<float3>{ waypoint }, 2.0f, LoopMode::PingPong );
+                _pFloor->setPath( vector<float3>{ waypoint }, sw::Duration::fromSeconds( 2 ), LoopMode::PingPong );
 
             GameObject* pWalker = _manager.createGameObject( hashed_string( "Walker" ) );
             pWalker->addComponent<CharacterControllerComponent>()->setLocalPosition( float3{ kind == FloorTestKind::Rotation ? 1.0f : 0.0f, 0.35f, 0.0f } );
