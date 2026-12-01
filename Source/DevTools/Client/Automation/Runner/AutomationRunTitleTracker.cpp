@@ -10,11 +10,12 @@
 
 #include "DevTools/Client/Automation/Runner/AutomationScenarioChain.h"
 
-#include "Engine/Automation/IAutomationRuntime.h"
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Window/IWindowTitleTarget.h"
 
 #include "sw/config/CookContract.gen.h"
+
+#include "EngineDev/Automation/IAutomationRuntime.h"
 
 #include <algorithm>
 

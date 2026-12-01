@@ -10,7 +10,7 @@
 #include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Automation/AutomationResult.h"
+#include "EngineDev/Automation/AutomationResult.h"
 
 namespace sw
 {
@@ -43,18 +43,9 @@ namespace sw
 {
     class CommandLine;
     class Engine;
+    class IAutomationShutdownWatch; // 정의는 호스트 창구 `ModuleManager/Host/IHostDevLayer.h`(배포 App 도 받는다)
     class SubsystemCollection;
     struct CommandletState;
-
-    /**
-     * @class IAutomationShutdownWatch
-     * @brief 시나리오 실행 뒤 프로세스 종료를 지켜보는 감시 하나입니다. 들고 있는 동안 감시하고, 놓으면(소멸) 내립니다 — 호스트가 엔진을 다 내린 뒤에 놓는다.
-     */
-    class IAutomationShutdownWatch
-    {
-    public:
-        virtual ~IAutomationShutdownWatch() = default;
-    };
 
     /**
      * @class IAutomationRuntime

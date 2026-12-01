@@ -27,10 +27,11 @@
 #include "Editor/SelfTest/EditorScenarioStepValidation.h"
 #include "Editor/SelfTest/EditorStabilityWait.h"
 
-#include "Engine/Automation/AutomationResult.h"
 #include "Engine/Automation/Scenario/AutomationScenario.h"
 #include "Engine/Automation/Scenario/AutomationStepRegistry.h"
 #include "Engine/Automation/Scenario/IAutomationStepContext.h"
+
+#include "EngineDev/Automation/AutomationResult.h"
 
 #include <imgui_internal.h>
 
