@@ -88,12 +88,12 @@ SW_TEST_CASE( ProgressionCatalogsTest, WeatherReadsDurationsAndRejectsOrder )
     WeatherCatalog catalog;
     SW_EXPECT_LOG( "WeatherState.WeatherDurationOrder" );
     SW_EXPECT_LOG( "WeatherState.WeatherInvalidFieldsSkipped" );
-    (void)catalog.loadFromDetachedText( R"(<WeatherCatalog transition="5">
+    (void)catalog.loadFromDetachedText( R"(<WeatherCatalog transitionSeconds="5">
         <Weather id="Rain" weight="2" minDurationSeconds="60" maxDurationSeconds="120" seasons="Spring:3,Summer"/>
         <Weather id="Bad" minDurationSeconds="300" maxDurationSeconds="100"/>
     </WeatherCatalog>)",
                                         "weather" );
-    SW_EXPECT_NEAR( 5.0f, catalog.getTransitionTime(), 1e-6f );
+    SW_EXPECT_TRUE( catalog.getTransitionSeconds() == Duration::fromSeconds( 5 ) );
     const WeatherDef* pRain = catalog.find( hashed_string( "Rain" ) );
     SW_REQUIRE_NOT_NULL( pRain );
     SW_EXPECT_TRUE( pRain->_minDurationSeconds == Duration::fromSeconds( 60 ) );

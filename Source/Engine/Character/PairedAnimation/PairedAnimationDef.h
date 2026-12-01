@@ -67,8 +67,8 @@ namespace sw
         float3               _offset{};             ///< 앵커 요로 돌릴 앵커 기준 자리(m)
         Radians              _yaw{};                ///< 앵커 요에 더할 요
         float32              _startSeconds{ 0.0f }; ///< 공유 타임라인에서 들어오는 시각
-        float32              _enterBlendSeconds{ 0.0f };
-        float32              _exitBlendSeconds{ 0.0f };
+        Duration             _enterBlendSeconds{};
+        Duration             _exitBlendSeconds{};
         float32              _warpEndSeconds{ 0.0f };   ///< `Warp` 창 끝(역할 클립 시각)
         float32              _maxAlignDistance{ 0.0f }; ///< 진입 조건 — 시작 때 루트와 목표의 거리 상한(m)
         PairedAnimationAlign _align{ PairedAnimationAlign::None };

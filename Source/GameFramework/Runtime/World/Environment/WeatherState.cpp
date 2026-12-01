@@ -37,11 +37,11 @@ namespace sw
         // 적지 않은 칸은 초기값이다. 깨진 값 · 범위 밖 값은 오류다(자르지 않는다). 날씨는 그 원소를, 전환 시간은 표 전체를 넣지 않는다.
         // 빈 카탈로그에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 그래서 옛 바인딩이 남지 않는다.
         WeatherCatalogRootParams rootParams;
-        rootParams._transition         = _transitionTime;
+        rootParams._transitionSeconds  = _transitionSeconds;
         rootParams._materialCollection = _materialCollection;
         if ( root.readProperties( rootParams, context ) == false )
             return 0;
-        _transitionTime                        = rootParams._transition;
+        _transitionSeconds                     = rootParams._transitionSeconds;
         _materialCollection                    = rootParams._materialCollection.path();
         using Element                          = XMLCatalogElement<WeatherCatalog>;
         static constexpr Element kArrElement[] = {
@@ -141,7 +141,7 @@ namespace sw
         _pPrevious         = nullptr;
         _pCurrent          = pickWeather( season, _random, nullptr );
         _remaining         = _pCurrent != nullptr ? pickDuration( *_pCurrent, _random ) : 0.0f;
-        _transitionElapsed = _pCatalog != nullptr ? _pCatalog->getTransitionTime() : 0.0f;
+        _transitionElapsed = _pCatalog != nullptr ? static_cast<float32>( _pCatalog->getTransitionSeconds().toSeconds() ) : 0.0f; // 누적기 _transitionElapsed 가 float 다
     }
 
     const WeatherDef* WeatherState::pickWeather( const hashed_string& season, GameRandom& random, const WeatherDef* pExclude ) const
@@ -209,7 +209,7 @@ namespace sw
         {
             _pPrevious         = _pCurrent;
             _pCurrent          = pWeather;
-            _transitionElapsed = bImmediate ? _pCatalog->getTransitionTime() : 0.0f;
+            _transitionElapsed = bImmediate ? static_cast<float32>( _pCatalog->getTransitionSeconds().toSeconds() ) : 0.0f;
         }
         _remaining = duration > 0.0f ? duration : pickDuration( *pWeather, _random );
     }
@@ -229,7 +229,7 @@ namespace sw
 
     float32 WeatherState::getBlend() const
     {
-        const float32 transition = _pCatalog != nullptr ? _pCatalog->getTransitionTime() : 0.0f;
+        const float32 transition = _pCatalog != nullptr ? static_cast<float32>( _pCatalog->getTransitionSeconds().toSeconds() ) : 0.0f;
         if ( _pPrevious == nullptr || transition <= 0.0f )
             return 1.0f;
         return MathUtil::saturate( _transitionElapsed / transition );

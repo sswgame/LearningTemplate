@@ -139,8 +139,8 @@ namespace sw::editor
         if ( check.has_value() == false )
             return check;
         recordUndo( interaction == EditInteraction::Continuous ? PairedAnimationEditModelInternal::makeCoalesceKey( "blend", roleIndex ) : string{} );
-        _content._listRole[roleIndex]._enterBlendSeconds = enterSeconds;
-        _content._listRole[roleIndex]._exitBlendSeconds  = exitSeconds;
+        _content._listRole[roleIndex]._enterBlendSeconds = Duration::fromSeconds( enterSeconds ); // 슬라이더가 주는 float 초를 여기서 한 번 바꾼다
+        _content._listRole[roleIndex]._exitBlendSeconds  = Duration::fromSeconds( exitSeconds );
         return {};
     }
 

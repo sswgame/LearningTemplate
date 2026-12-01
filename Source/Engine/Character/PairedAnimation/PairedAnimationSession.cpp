@@ -395,7 +395,7 @@ namespace sw
                 (void)pAnimator->crossfade( listRoleDef[roleIndex]._exitState, LoopMode::Loop, Duration::zero() ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
                 continue;
             }
-            startRolePlayback( *pAnimator, static_cast<uint32>( roleIndex ), 0.0f );
+            startRolePlayback( *pAnimator, static_cast<uint32>( roleIndex ), Duration::zero() );
             role._entryAnchorTime = entryTime;
             // 앵커 클립 길이는 타임라인 길이와 허용치 안에서 같다. 그 안에서 클립 끝을 넘는 시각만 끝으로 맞춘다.
             const bool bSought = pAnimator->seekCurrentTime( MathUtil::min( roleTime, role._clipSeconds ) );
@@ -405,7 +405,7 @@ namespace sw
         return PairedAnimationStartResult::Started;
     }
 
-    void PairedAnimationSession::startRolePlayback( SkeletalAnimatorComponent& animator, uint32 roleIndex, float32 blendSeconds )
+    void PairedAnimationSession::startRolePlayback( SkeletalAnimatorComponent& animator, uint32 roleIndex, Duration blendSeconds )
     {
         // 모든 역할이 같은 속도로 흘러야 앵커 시각에서 역할 시각을 정확히 안다. 끝나면 되돌린다. 속도를 매 프레임 쓰는 보폭 보정은 그동안 쥐어 둔다.
         LocomotionWarpingComponent* pLocomotion = PairedAnimationSessionInternal::findSibling<LocomotionWarpingComponent>( animator );
@@ -415,7 +415,7 @@ namespace sw
         role._previousPlayRate = animator.getPlayRate();
         animator.setPlayRate( 1.0f );
         // 클립은 시작 검사에서 읽어 두었다 — 여기서 못 찾으면 `play` 가 오류를 남긴다.
-        (void)animator.crossfade( _def->getRoles()[roleIndex]._clip, LoopMode::Once, Duration::fromSeconds( blendSeconds ) ); // 시작 검사에서 클립을 읽었고, 실패는 `play` 가 로그로 남긴다
+        (void)animator.crossfade( _def->getRoles()[roleIndex]._clip, LoopMode::Once, blendSeconds ); // 시작 검사에서 클립을 읽었고, 실패는 `play` 가 로그로 남긴다
         role._stage = PairedAnimationRoleStage::Playing;
     }
 
@@ -510,7 +510,7 @@ namespace sw
         if ( tryGetClipTime( *pAnimator, role, clipTime ) == false )
             return;
         const PairedAnimationRoleDef& roleDef = _def->getRoles()[roleIndex];
-        (void)pAnimator->crossfade( roleDef._exitState, LoopMode::Loop, Duration::fromSeconds( roleDef._exitBlendSeconds ) ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
+        (void)pAnimator->crossfade( roleDef._exitState, LoopMode::Loop, roleDef._exitBlendSeconds ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
     }
 
     void PairedAnimationSession::end( GameObjectManager& manager, PairedAnimationSessionState state, PairedAnimationAbortReason abortReason )

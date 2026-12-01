@@ -57,6 +57,17 @@ namespace sw
                 }
             }
 
+            /** @brief 음수 길이면 오류를 남깁니다. */
+            static void requireNonNegative( CharacterDataReader& reader, const XMLNode& node, const utf8* pName, Duration value )
+            {
+                if ( value < Duration::zero() )
+                {
+                    fixed_string<constant::buffer::kMax256> message;
+                    formatstring( message.data(), message.capacity(), "attribute '%#' is negative", pName );
+                    reader.addError( "Character.PairedNegative", node, message );
+                }
+            }
+
             /**
              * @brief `align` 글(열거자 이름 `None` · `Snap` · `Warp`)을 풉니다. 없거나 모르는 값이면 오류를 남기고 `None` 입니다(읽기는 `finish` 에서 실패한다).
              * @details 글 그대로 푼다 — 이름으로 읽으면 `None` 이 빈 이름과 같아 "적지 않음"과 가를 수 없다.
@@ -127,9 +138,9 @@ namespace sw
             }
             if ( role._bAnchor == false && role._align == PairedAnimationAlign::Warp )
                 node.appendAttribute( "warpEnd", CharacterDataReader::formatFloat( role._warpEndSeconds ).c_str() );
-            node.appendAttribute( "enterBlendSeconds", CharacterDataReader::formatFloat( role._enterBlendSeconds ).c_str() );
+            node.appendAttribute( "enterBlendSeconds", CharacterDataReader::formatFloat( static_cast<float32>( role._enterBlendSeconds.toSeconds() ) ).c_str() );
             node.appendAttribute( "exitState", role._exitState.view() );
-            node.appendAttribute( "exitBlendSeconds", CharacterDataReader::formatFloat( role._exitBlendSeconds ).c_str() );
+            node.appendAttribute( "exitBlendSeconds", CharacterDataReader::formatFloat( static_cast<float32>( role._exitBlendSeconds.toSeconds() ) ).c_str() );
         }
         for ( const PairedAnimationNotifyDef& notify : content._listNotify )
         {
@@ -245,8 +256,8 @@ namespace sw
         role._bRequired         = params._bRequired;
         role._bAnchor           = params._bAnchor;
         role._startSeconds      = params._start;
-        role._enterBlendSeconds = static_cast<float32>( params._enterBlendSeconds.toSeconds() ); // 역할 값은 타임라인 float 로 둔다
-        role._exitBlendSeconds  = static_cast<float32>( params._exitBlendSeconds.toSeconds() );
+        role._enterBlendSeconds = params._enterBlendSeconds;
+        role._exitBlendSeconds  = params._exitBlendSeconds;
         PairedAnimationDefInternal::requireNonNegative( reader, node, "start", role._startSeconds );
         PairedAnimationDefInternal::requireNonNegative( reader, node, "enterBlendSeconds", role._enterBlendSeconds );
         PairedAnimationDefInternal::requireNonNegative( reader, node, "exitBlendSeconds", role._exitBlendSeconds );
@@ -300,7 +311,7 @@ namespace sw
             role._warpEndSeconds = params._warpEnd;
             PairedAnimationDefInternal::requireFinite( reader, node, "warpEnd", role._warpEndSeconds );
             // 크로스페이드가 끝나야 루트 모션 프레임의 클립이 이 역할의 클립이 된다 — 그 전에 창이 끝나면 한 번도 휘지 않는다.
-            if ( role._warpEndSeconds <= role._enterBlendSeconds )
+            if ( role._warpEndSeconds <= static_cast<float32>( role._enterBlendSeconds.toSeconds() ) ) // warpEnd 는 클립 타임라인 시각(float)이다
                 reader.addError( "Character.PairedWarpEndOrder", node, "attribute 'warpEnd' must be after 'enterBlendSeconds'" );
         }
         else if ( node.hasAttribute( "warpEnd" ) )
