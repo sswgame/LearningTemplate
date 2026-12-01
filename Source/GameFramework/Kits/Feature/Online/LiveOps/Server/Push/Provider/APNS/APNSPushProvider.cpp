@@ -162,7 +162,7 @@ namespace sw
         HTTPClientRequest request;
         request._method    = HTTPMethod::Post;
         request._url       = std::move( *sameOrigin );
-        request._timeoutMs = _settings._requestTimeoutMs;
+        request._timeoutMs = _settings._requestTimeout.toMilliseconds();
         request._bodyBytes.append( makePayloadJSON( message ) );
         request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다
         request._listHeader.push_back( HTTPHeader{ "apns-topic", _settings._topic } );

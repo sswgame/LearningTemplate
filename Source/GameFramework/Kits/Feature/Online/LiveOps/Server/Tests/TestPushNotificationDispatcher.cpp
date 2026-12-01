@@ -25,9 +25,9 @@ namespace
         LiveOpsKitConfig settings;
         settings._pushMaxDevicePerAccount     = kMaxDevicePerAccount;
         settings._pushMaxRetry                = 5;
-        settings._pushFirstBackoffMs          = 1000;
+        settings._pushFirstBackoffMs          = Duration::fromMilliseconds( 1000 );
         settings._pushAccountBurst            = 6;
-        settings._pushAccountRefillIntervalMs = 600000;
+        settings._pushAccountRefillIntervalMs = Duration::fromMilliseconds( 600000 );
         settings._pushMaxTrackedAccountCount  = 100000;
         return settings;
     }
@@ -134,7 +134,7 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
     rig.notify();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
 
-    const int64 firstBackoffMs = makePushSettings()._pushFirstBackoffMs;
+    const int64 firstBackoffMs = makePushSettings()._pushFirstBackoffMs.toMilliseconds(); // 수동 시각(밀리초)에 더한다
     size_t      expectedSent   = 1;
     int64       minimumMs      = 0; // 첫 대기는 [0, 첫 지연], 그다음은 [지연/2, 지연]
     for ( int64 maximumMs : { firstBackoffMs, firstBackoffMs, firstBackoffMs * 2, firstBackoffMs * 4 } )

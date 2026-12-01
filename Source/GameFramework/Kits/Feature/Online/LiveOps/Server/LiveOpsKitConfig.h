@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -36,15 +37,15 @@ namespace sw
         /** @brief 일시 실패와 제공자 지연을 다시 시도하는 횟수입니다. */
         PROPERTY( Required, Min = 1, Max = 16 )
         int32 _pushMaxRetry{ 0 };
-        /** @brief 첫 재시도까지의 밀리초입니다. 시도마다 두 배가 됩니다. */
+        /** @brief 첫 재시도까지의 대기입니다. 시도마다 두 배가 됩니다. */
         PROPERTY( Required, Min = 1, Max = 60000 )
-        int64 _pushFirstBackoffMs{ 0 };
+        Duration _pushFirstBackoffMs{};
         /** @brief 계정마다 한꺼번에 보낼 수 있는 알림 수입니다(도배 제한). */
         PROPERTY( Required, Min = 1, Max = 1000 )
         int32 _pushAccountBurst{ 0 };
-        /** @brief 계정마다 알림 하나가 다시 차는 간격(밀리초)입니다. */
+        /** @brief 계정마다 알림 하나가 다시 차는 간격입니다. */
         PROPERTY( Required, Min = 1000 )
-        int64 _pushAccountRefillIntervalMs{ 0 };
+        Duration _pushAccountRefillIntervalMs{};
         /** @brief 도배 제한이 보관하는 계정 수의 상한입니다. */
         PROPERTY( Required, Min = 1, Max = 10000000 )
         int32 _pushMaxTrackedAccountCount{ 0 };
