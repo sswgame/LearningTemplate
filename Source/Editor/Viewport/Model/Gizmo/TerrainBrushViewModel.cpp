@@ -2,7 +2,6 @@
 
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
@@ -28,6 +27,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 #include "EngineDev/Environment/Terrain/TerrainHeightLayerStack.h"
 
@@ -448,35 +448,19 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief `terrain.brush <raise|lower|flatten|paint|smooth|hole|fill|erase> [radius] [strength] [layer]` — 시나리오가 브러시를 고정 값으로 맞춥니다. */
+            /** @brief `terrain.brush <TerrainBrushMode 열거자 이름> [radius] [strength] [layer]` — 시나리오가 브러시를 고정 값으로 맞춥니다. */
             static bool runBrush( const vector<string>& listArgument, string& outReply )
             {
                 if ( listArgument.empty() || listArgument.size() > 4 )
                     return false;
-                static constexpr auto kArrModeName = makeKeyedEnumTable<TerrainBrushMode, const utf8*>( {
-                    {     TerrainBrushMode::Raise,   "raise"},
-                    {     TerrainBrushMode::Lower,   "lower"},
-                    {   TerrainBrushMode::Flatten, "flatten"},
-                    {TerrainBrushMode::PaintLayer,   "paint"},
-                    {    TerrainBrushMode::Smooth,  "smooth"},
-                    {   TerrainBrushMode::CutHole,    "hole"},
-                    {  TerrainBrushMode::FillHole,    "fill"},
-                    {TerrainBrushMode::EraseLayer,   "erase"},
-                } );
-                TerrainBrushOptions   options      = get()._options;
-                bool                  bKnownMode   = false;
-                for ( const TerrainBrushMode mode : EnumRange<TerrainBrushMode>{} )
-                {
-                    if ( listArgument[0] == kArrModeName[mode] )
-                    {
-                        options._mode = mode;
-                        bKnownMode    = true;
-                    }
-                }
-                if ( bKnownMode == false )
+                TerrainBrushOptions              options = get()._options;
+                const optional<TerrainBrushMode> mode    = tryParseEnum<TerrainBrushMode>( listArgument[0] );
+                if ( mode.has_value() )
+                    options._mode = *mode;
+                else
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "unknown brush mode '%#'", listArgument[0] );
+                    replyBuilder.appendFormat( "unknown brush mode '%#' (TerrainBrushMode enumerator name, exact spelling)", listArgument[0] );
                     outReply = string( replyBuilder.view() );
                     return false;
                 }
