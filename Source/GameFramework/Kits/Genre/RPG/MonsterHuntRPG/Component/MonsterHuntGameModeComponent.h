@@ -156,7 +156,7 @@ namespace sw
         /** @brief 사냥꾼의 짐(오일 · 물약 · 명상할 술)으로 가방을 엽니다. */
         [[nodiscard]] bool openBag();
         /** @brief 계약이 적은 퀘스트를 일지에서 시작합니다. 적지 않은 계약이면 빈 일지다. 적었는데 퀘스트 카탈로그 · 퀘스트가 없으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool openQuest();
+        [[nodiscard]] bool startQuest();
         /** @brief 씬의 스킬 트리를 열고 점수를 줍니다. 트리를 적지 않은 판은 스킬이 없다. */
         [[nodiscard]] bool openSkills();
         /** @brief 배운 스킬과 열린 그룹의 변이원이 더한 능력치입니다. */

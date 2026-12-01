@@ -52,7 +52,7 @@ namespace sw
 {
     /**
      * @brief 서버가 낸 외부 로그인 nonce(`IssueLoginNonce`, 소문자 16진 `LoginConstant::kLoginNonceTextSize` 글자)입니다.
-     * @details `parse` 만 만들므로 클라이언트가 스스로 지은 nonce 를 제공자 요청에 실을 자리가 없다. 서버는 그 nonce 를 휘발 저장소에서 지워 한 번만 받는다(`LoginLogic::beginVerification`).
+     * @details `parse` 만 만들므로 클라이언트가 스스로 지은 nonce 를 제공자 요청에 실을 자리가 없다. 서버는 그 nonce 를 휘발 저장소에서 지워 한 번만 받는다(`LoginLogic::prepareVerification`).
      */
     class LoginNonce
     {

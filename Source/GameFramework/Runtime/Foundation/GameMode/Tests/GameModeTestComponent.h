@@ -1,7 +1,7 @@
 /**
  * @file GameModeTestComponent.h
  * @brief 디렉터 열기 테스트(`TestGameModeComponent.cpp`)가 다는 디렉터입니다 — 개발 구성만 코드젠하고 "Add Component" 메뉴에 나오지 않는다.
- * @details 앞 판의 값을 되돌리지 않는 모양(더하기만, 조건이 맞을 때만 적기)으로 일부러 적는다 — 되돌림은 기반(`GameModeComponent::openGame`)이 한다.
+ * @details 앞 판의 값을 되돌리지 않는 모양(더하기만, 조건이 맞을 때만 적기)으로 일부러 적는다 — 되돌림은 기반(`GameModeComponent::resetAndStartGame`)이 한다.
  */
 #pragma once
 #include "Core/Container/string.h"

@@ -416,7 +416,7 @@ namespace sw
             const JRPGEncounterGroup* pGroup = _walker.step( _area.key() );
             if ( pGroup == nullptr )
                 continue;
-            openBattle( pGroup->_listEnemyID, false );
+            startBattle( pGroup->_listEnemyID, false );
             return;
         }
         if ( isNear( _goalPosition ) == false )
@@ -426,10 +426,10 @@ namespace sw
         {
             listEnemyID.push_back( boss.key() );
         }
-        openBattle( listEnemyID, true );
+        startBattle( listEnemyID, true );
     }
 
-    void JRPGGameModeComponent::openBattle( const vector<hashed_string>& listEnemyID, bool bBoss )
+    void JRPGGameModeComponent::startBattle( const vector<hashed_string>& listEnemyID, bool bBoss )
     {
         _commandMove    = float2{ 0.0f, 0.0f };
         _strideProgress = 0.0f;
@@ -645,8 +645,8 @@ namespace sw
         } );
         if ( bRead == false )
             return;
-        const bool bInBattle  = isInBattle();
-        const auto openBattle = [this]( JRPGBattle& battle )
+        const bool bInBattle   = isInBattle();
+        const auto startBattle = [this]( JRPGBattle& battle )
         {
             battle.initialize( *_pCatalog, _judge, _battleSettings, _seed );
             battle.bindParty( _party );
@@ -654,13 +654,13 @@ namespace sw
         };
         if ( bInBattle )
         {
-            if ( io.valueOpened( _battle, openBattle ) == false )
+            if ( io.valueOpened( _battle, startBattle ) == false )
                 return;
         }
         else if ( io.isReading() )
         {
             JRPGBattle battle;
-            (void)openBattle( battle ); // 늘 열린다
+            (void)startBattle( battle ); // 늘 열린다
             _battle = std::move( battle );
         }
         io.end();

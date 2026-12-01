@@ -158,7 +158,7 @@ namespace sw
         void updateTiming( float32 deltaTime );
         void resolveRound();
         /** @brief 적 무리로 전투를 열고 첫 멤버의 명령을 기다립니다. */
-        void openBattle( const vector<hashed_string>& listEnemyID, bool bBoss );
+        void startBattle( const vector<hashed_string>& listEnemyID, bool bBoss );
         /** @brief @p firstMember 부터 살아 있는 첫 멤버입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<int32> findLivingMember( int32 firstMember ) const;
         /** @brief 전투 알림의 소리를 쌓습니다 — 멤버의 공격 · 주문은 직업 · 주문 표의 소리, 나머지는 이 판의 이벤트다. */

@@ -126,7 +126,7 @@ namespace sw
             beginBossWait( director );
             return;
         }
-        _room.beginHall();
+        _room.startHall();
         _phase = VelmoraPhase::Hall;
         SW_LOG_INFO_ID( "Velmora.HallStarted", "[Velmora] '%#': a fight with %# enemies", region._name, _room.getAliveEnemyCount() );
     }
@@ -165,7 +165,7 @@ namespace sw
         {
             if ( _bossDelay.update( frameTime ) )
             {
-                _room.beginBoss();
+                _room.startBoss();
                 _phase = VelmoraPhase::Boss;
                 SW_LOG_INFO_ID( "Velmora.BossStarted", "[Velmora] '%#': the boss fight begins with %# enemies", pArena->_name, _room.getAliveEnemyCount() );
             }

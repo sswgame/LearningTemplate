@@ -143,7 +143,7 @@ namespace sw
         return bPacked;
     }
 
-    bool MonsterHuntGameModeComponent::openQuest()
+    bool MonsterHuntGameModeComponent::startQuest()
     {
         const hashed_string& questID = _pCatalog->findContract( _contract.key() )->_questID; // 계약은 validateSetup 이 보았다
         _questLog                    = QuestLog{};
@@ -261,7 +261,7 @@ namespace sw
 
     bool MonsterHuntGameModeComponent::startGame()
     {
-        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pRecipes ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _elementChart.path(), _pChart ) == false || validateSetup() == false || openQuest() == false )
+        if ( acquireBoundCatalog( _pCatalog ) == false || acquireBoundCatalog( _pRecipes ) == false || acquireBoundCatalog( _pItemCatalog ) == false || acquireRequired( _elementChart.path(), _pChart ) == false || validateSetup() == false || startQuest() == false )
             return false;
         const bool bOpened = _haggle.initialize( *_pCatalog, _contract.key() ) && _investigation.initialize( *_pCatalog, _contract.key(), _questLog ) &&
                              _combat.initialize( *_pCatalog, _seed ) && openBag() && openSkills();

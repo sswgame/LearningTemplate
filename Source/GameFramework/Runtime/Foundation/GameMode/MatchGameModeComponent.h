@@ -37,7 +37,7 @@ namespace sw
         MatchGameModeComponent();
         ~MatchGameModeComponent() override;
 
-        /** @brief 판이 끝났으면(`finishMatch`) true 입니다. 다시 연 판(`openGame`)은 false 입니다. */
+        /** @brief 판이 끝났으면(`finishMatch`) true 입니다. 다시 연 판(`resetAndStartGame`)은 false 입니다. */
         bool isMatchEnded() const { return _matchResult != MatchResult::Ongoing; }
         /** @brief 판이 열렸고 아직 끝나지 않았으면 true 입니다. 키트 Phase 에는 끝 단계가 없어 명령 입구는 이것으로 끝난 판을 거절한다. */
         bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }

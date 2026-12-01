@@ -96,7 +96,7 @@ namespace
         static sw::ActionCombatRoomFrameInput makeAttack( sw::FacingDirection facing = sw::FacingDirection::Right ) { return makeInput( sw::float2{ 0.0f, 0.0f }, facing, true ); }
 
         /** @brief 적 하나를 세운 보스 룸을 시작합니다. 보스 룸은 `getBossHPFill` 로 체력이 보인다. */
-        static void beginBossWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
+        static void startBossWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
         {
             sw::ActionCombatRoomLayout   layout;
             sw::ActionCombatRoomSpawnDef spawn;
@@ -104,10 +104,10 @@ namespace
             spawn._position  = position;
             layout._listBossSpawn.push_back( spawn );
             room.setLayout( layout );
-            room.beginBoss();
+            room.startBoss();
         }
 
-        static void beginHallWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
+        static void startHallWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
         {
             sw::ActionCombatRoomLayout   layout;
             sw::ActionCombatRoomSpawnDef spawn;
@@ -115,7 +115,7 @@ namespace
             spawn._position  = position;
             layout._listHallSpawn.push_back( spawn );
             room.setLayout( layout );
-            room.beginHall();
+            room.startHall();
         }
     };
 } // namespace
@@ -130,7 +130,7 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackHitsFacingBoxWithArmorAndCooldown )
     sw::game::ScopedGameScope scopedScope( bench._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginBossWith( room, kGrunt, sw::float2{ 1.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startBossWith( room, kGrunt, sw::float2{ 1.0f, 0.0f } );
     SW_EXPECT_NEAR( 1.0f, room.getBossHPFill(), kRoomTolerance );
 
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack( sw::FacingDirection::Left ) ); // 등 뒤로 휘두른다 — 쿨다운만 돈다
@@ -165,7 +165,7 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackDirectionsAndMinimumDamage )
     settings._playerAttackDamage          = 1.0f;
     settings._attackCooldownSeconds       = sw::Duration::fromMilliseconds( 125 );
     room.setSettings( settings );
-    ActionCombatRoomTestUtil::beginBossWith( room, kGrunt, sw::float2{ 0.0f, 1.0f } );
+    ActionCombatRoomTestUtil::startBossWith( room, kGrunt, sw::float2{ 0.0f, 1.0f } );
 
     (void)room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack( sw::FacingDirection::Up ) );
     SW_EXPECT_NEAR( 1.0f, room.getBossHPFill(), kRoomTolerance );
@@ -190,7 +190,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ClearReportsOnce )
 
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginHallWith( room, kGunner, sw::float2{ 1.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( room, kGunner, sw::float2{ 1.0f, 0.0f } );
     SW_EXPECT_TRUE( room.getKind() == sw::ActionCombatRoomKind::Hall );
     SW_EXPECT_NEAR( 0.0f, room.getBossHPFill(), kRoomTolerance ); // 보스 룸이 아니다
     const sw::ActionCombatRoomFrameResult cleared = room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() );
@@ -212,14 +212,14 @@ SW_TEST_CASE( ActionCombatRoomTest, EmptyBossRoomIsNotABossKill )
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     sw::ActionCombatRoom empty;
-    empty.beginBoss();
+    empty.startBoss();
     SW_EXPECT_TRUE( empty.isActive() );
     const sw::ActionCombatRoomFrameResult emptyResult = empty.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
     SW_EXPECT_TRUE( emptyResult._bClearedThisFrame == SW_TRUE );
     SW_EXPECT_TRUE( emptyResult._bBossDefeated == SW_FALSE );
 
     sw::ActionCombatRoom unknown;
-    ActionCombatRoomTestUtil::beginBossWith( unknown, sw::hashed_string( "ghost" ), sw::float2{} );
+    ActionCombatRoomTestUtil::startBossWith( unknown, sw::hashed_string( "ghost" ), sw::float2{} );
     SW_EXPECT_EQUAL( 0, unknown.getAliveEnemyCount() );
     const sw::ActionCombatRoomFrameResult unknownResult = unknown.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
     SW_EXPECT_TRUE( unknownResult._bBossDefeated == SW_FALSE );
@@ -237,12 +237,12 @@ SW_TEST_CASE( ActionCombatRoomTest, MissingCatalogServiceSpawnsNothing )
         SW_REQUIRE_TRUE( bench.setUp() );
         sw::game::ScopedGameScope scopedScope( bench._scope );
         sw::ActionCombatRoom      source;
-        ActionCombatRoomTestUtil::beginHallWith( source, kGrunt, sw::float2{ 1.0f, 0.0f } );
+        ActionCombatRoomTestUtil::startHallWith( source, kGrunt, sw::float2{ 1.0f, 0.0f } );
         source.writeState( written );
     }
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginHallWith( room, kGrunt, sw::float2{ 1.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 1.0f, 0.0f } );
     SW_EXPECT_EQUAL( 0, room.getAliveEnemyCount() );
 
     sw::Archive reading( written.getData(), written.getSize() );
@@ -260,7 +260,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ContactDamageRespectsInvulnerability )
     sw::game::ScopedGameScope scopedScope( bench._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginHallWith( room, kGrunt, sw::float2{ 0.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 0.0f, 0.0f } );
     const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
 
     SW_EXPECT_EQUAL( 7, room.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer );
@@ -271,7 +271,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ContactDamageRespectsInvulnerability )
 
     // 닿지 않으면 맞지 않는다: 적 상자 끝 0.5 와 몸 끝 0.28 사이가 벌어진 곳.
     sw::ActionCombatRoom apart;
-    ActionCombatRoomTestUtil::beginHallWith( apart, kGrunt, sw::float2{ 0.79f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( apart, kGrunt, sw::float2{ 0.79f, 0.0f } );
     SW_EXPECT_EQUAL( 0, apart.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer );
 }
 
@@ -291,7 +291,7 @@ SW_TEST_CASE( ActionCombatRoomTest, DashGrantsInvulnerabilityWithoutShorteningIt
     sw::ActionCombatRoom room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     room.setSettings( settings );
-    ActionCombatRoomTestUtil::beginHallWith( room, kGrunt, sw::float2{ 0.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 0.0f, 0.0f } );
     const sw::ActionCombatRoomFrameInput idle = ActionCombatRoomTestUtil::makeInput();
     const sw::ActionCombatRoomFrameInput dash = ActionCombatRoomTestUtil::makeInput( sw::float2{ 0.0f, 0.0f }, sw::FacingDirection::Right, false, true );
     SW_EXPECT_NEAR( 1.0f, room.getDashFill(), kRoomTolerance );
@@ -329,7 +329,7 @@ SW_TEST_CASE( ActionCombatRoomTest, WalkersApproachAndNegativeTimeIsIgnored )
     sw::game::ScopedGameScope scopedScope( bench._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginHallWith( room, kWalker, sw::float2{ 5.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( room, kWalker, sw::float2{ 5.0f, 0.0f } );
     const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
 
     // 정의대로면 프레임마다 0.5 씩 다가와 상자 끝이 몸에 닿는 x <= 0.78 은 9 번째 프레임이다.
@@ -345,7 +345,7 @@ SW_TEST_CASE( ActionCombatRoomTest, WalkersApproachAndNegativeTimeIsIgnored )
 
     // 플레이어 바로 위에 선 적의 방향은 0 이라 움직이지도 깨지지도 않는다.
     sw::ActionCombatRoom onTop;
-    ActionCombatRoomTestUtil::beginHallWith( onTop, kWalker, sw::float2{ 0.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( onTop, kWalker, sw::float2{ 0.0f, 0.0f } );
     SW_EXPECT_EQUAL( 7, onTop.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer );
     SW_EXPECT_EQUAL( 1, onTop.getAliveEnemyCount() );
 }
@@ -360,7 +360,7 @@ SW_TEST_CASE( ActionCombatRoomTest, VolleysFollowDelayAndCoolTime )
     sw::game::ScopedGameScope scopedScope( bench._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginHallWith( room, kGunner, sw::float2{ 20.0f, 0.0f } ); // 탄이 닿지 않는 거리
+    ActionCombatRoomTestUtil::startHallWith( room, kGunner, sw::float2{ 20.0f, 0.0f } ); // 탄이 닿지 않는 거리
     const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
 
     SW_EXPECT_EQUAL( 0, room.update( sw::GameSeconds{ kRoomStep }, input )._enemyVolleyCount ); // 0.25
@@ -372,7 +372,7 @@ SW_TEST_CASE( ActionCombatRoomTest, VolleysFollowDelayAndCoolTime )
     SW_EXPECT_EQUAL( 1, room.update( sw::GameSeconds{ kRoomStep }, input )._enemyVolleyCount ); // 1 초 뒤
 
     sw::ActionCombatRoom melee;
-    ActionCombatRoomTestUtil::beginHallWith( melee, kGrunt, sw::float2{ 20.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( melee, kGrunt, sw::float2{ 20.0f, 0.0f } );
     for ( int32 frame = 0; frame < 8; ++frame )
     {
         SW_EXPECT_EQUAL( 0, melee.update( sw::GameSeconds{ kRoomStep }, input )._enemyVolleyCount );
@@ -392,7 +392,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ProjectilesHitOrExpire )
     // x = 1.5 에서 쏜 탄(속도 2)은 쏜 프레임에 1.0, 다음 프레임에 0.5 로, 그 상자 끝 0.25 가 몸 끝 0.28 안이다.
     sw::ActionCombatRoom near_;
     near_.setSettings( ActionCombatRoomTestUtil::makeSettings() ); // 맞은 뒤 무적 시간은 설정 칸이다
-    ActionCombatRoomTestUtil::beginHallWith( near_, kGunner, sw::float2{ 1.5f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( near_, kGunner, sw::float2{ 1.5f, 0.0f } );
     SW_EXPECT_EQUAL( 0, near_.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer );
     SW_EXPECT_EQUAL( 0, near_.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer ); // 쏜 프레임
     SW_EXPECT_EQUAL( 9, near_.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer );
@@ -401,7 +401,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ProjectilesHitOrExpire )
     // x = 4 에서는 수명 1 초에 2 만큼만 날아 사라진다(다음 탄도 같다).
     sw::ActionCombatRoom distant;
     distant.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginHallWith( distant, kGunner, sw::float2{ 4.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( distant, kGunner, sw::float2{ 4.0f, 0.0f } );
     for ( int32 frame = 0; frame < 16; ++frame )
     {
         SW_EXPECT_EQUAL( 0, distant.update( sw::GameSeconds{ kRoomStep }, input )._damageToPlayer );
@@ -427,7 +427,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotAngleRotatesTheAim )
     {
         sw::ActionCombatRoom room;
         room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-        ActionCombatRoomTestUtil::beginHallWith( room, kSideGunner, sw::float2{ 0.0f, 1.5f } );
+        ActionCombatRoomTestUtil::startHallWith( room, kSideGunner, sw::float2{ 0.0f, 1.5f } );
         SW_EXPECT_EQUAL( 1, room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() )._enemyVolleyCount );
         const sw::ActionCombatRoomFrameInput moved = ActionCombatRoomTestUtil::makeInput( arrSpot[caseIndex] );
         SW_EXPECT_EQUAL( arrExpected[caseIndex], room.update( sw::GameSeconds{ kRoomStep }, moved )._damageToPlayer );
@@ -446,10 +446,10 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotsResolveFromTheProjectileCatalog )
         SW_REQUIRE_TRUE( bench.setUp() );
         sw::game::ScopedGameScope scopedScope( bench._scope );
         sw::ActionCombatRoom      ghost;
-        ActionCombatRoomTestUtil::beginHallWith( ghost, sw::hashed_string( "ghostShot" ), sw::float2{ 5.0f, 0.0f } );
+        ActionCombatRoomTestUtil::startHallWith( ghost, sw::hashed_string( "ghostShot" ), sw::float2{ 5.0f, 0.0f } );
         SW_EXPECT_EQUAL( 0, ghost.getAliveEnemyCount() );
         sw::ActionCombatRoom forever;
-        ActionCombatRoomTestUtil::beginHallWith( forever, sw::hashed_string( "forever" ), sw::float2{ 5.0f, 0.0f } );
+        ActionCombatRoomTestUtil::startHallWith( forever, sw::hashed_string( "forever" ), sw::float2{ 5.0f, 0.0f } );
         SW_EXPECT_EQUAL( 0, forever.getAliveEnemyCount() );
     }
 
@@ -460,9 +460,9 @@ SW_TEST_CASE( ActionCombatRoomTest, ShotsResolveFromTheProjectileCatalog )
     sw::game::ScopedGameScope scopedScope( scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginHallWith( room, kGunner, sw::float2{ 5.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( room, kGunner, sw::float2{ 5.0f, 0.0f } );
     SW_EXPECT_EQUAL( 0, room.getAliveEnemyCount() );
-    ActionCombatRoomTestUtil::beginHallWith( room, kGrunt, sw::float2{ 5.0f, 0.0f } ); // 쏘지 않는 종은 탄 카탈로그가 없어도 선다
+    ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 5.0f, 0.0f } ); // 쏘지 않는 종은 탄 카탈로그가 없어도 선다
     SW_EXPECT_EQUAL( 1, room.getAliveEnemyCount() );
 }
 
@@ -476,7 +476,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ClearRemovesRemainingProjectiles )
     sw::game::ScopedGameScope scopedScope( bench._scope );
     sw::ActionCombatRoom      room;
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
-    ActionCombatRoomTestUtil::beginHallWith( room, kSlowGunner, sw::float2{ 1.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( room, kSlowGunner, sw::float2{ 1.0f, 0.0f } );
 
     SW_REQUIRE_TRUE( room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() )._enemyVolleyCount == 1 );        // 탄은 x = 0.75
     const sw::ActionCombatRoomFrameResult cleared = room.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeAttack() ); // 쏜 적을 쓰러뜨렸다, 탄은 x = 0.5
@@ -531,7 +531,7 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     room.onPlayerDefeated(); // 비활성이면 아무 일도 없다
     SW_EXPECT_TRUE( listLog.empty() );
 
-    ActionCombatRoomTestUtil::beginBossWith( room, kGunner, sw::float2{ 1.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startBossWith( room, kGunner, sw::float2{ 1.0f, 0.0f } );
     SW_REQUIRE_EQUAL( size_t( 1 ), listLog.size() );
     SW_EXPECT_EQUAL( sw::string( "locked" ), listLog[0] );
     SW_EXPECT_EQUAL( sw::string( "zone1" ), lastZone );
@@ -544,7 +544,7 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     SW_EXPECT_TRUE( bLastBoss == SW_TRUE );
 
     listLog.clear();
-    ActionCombatRoomTestUtil::beginHallWith( room, kGrunt, sw::float2{ 1.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( room, kGrunt, sw::float2{ 1.0f, 0.0f } );
     room.onPlayerDefeated();
     SW_REQUIRE_EQUAL( size_t( 3 ), listLog.size() );
     SW_EXPECT_EQUAL( sw::string( "defeated" ), listLog[1] );
@@ -572,7 +572,7 @@ SW_TEST_CASE( ActionCombatRoomTest, StateRoundTripResumes )
     { ++gateCount; } ) );
 
     sw::ActionCombatRoom original;
-    ActionCombatRoomTestUtil::beginBossWith( original, kGunner, sw::float2{ 1.5f, 0.0f } );
+    ActionCombatRoomTestUtil::startBossWith( original, kGunner, sw::float2{ 1.5f, 0.0f } );
     const sw::ActionCombatRoomFrameInput input = ActionCombatRoomTestUtil::makeInput();
     (void)original.update( sw::GameSeconds{ kRoomStep }, input );
     (void)original.update( sw::GameSeconds{ kRoomStep }, input ); // 탄이 x = 1.0 에 있다
@@ -609,7 +609,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsBrokenBytes )
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     sw::ActionCombatRoom source;
-    ActionCombatRoomTestUtil::beginHallWith( source, kGunner, sw::float2{ 20.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( source, kGunner, sw::float2{ 20.0f, 0.0f } );
     (void)source.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() );
     (void)source.update( sw::GameSeconds{ kRoomStep }, ActionCombatRoomTestUtil::makeInput() ); // 탄 하나가 난다
     sw::Archive written;
@@ -670,7 +670,7 @@ SW_TEST_CASE( ActionCombatRoomTest, ReadRejectsUnknownMonster )
     sw::game::ScopedGameScope scopedScope( bench._scope );
 
     sw::ActionCombatRoom source;
-    ActionCombatRoomTestUtil::beginHallWith( source, kGrunt, sw::float2{ 5.0f, 0.0f } );
+    ActionCombatRoomTestUtil::startHallWith( source, kGrunt, sw::float2{ 5.0f, 0.0f } );
     sw::Archive written;
     source.writeState( written );
 
@@ -705,7 +705,7 @@ SW_TEST_CASE( ActionCombatRoomTest, RoomDeterminism )
             layout._listHallSpawn.push_back( spawn );
         }
         room.setLayout( layout );
-        room.beginHall();
+        room.startHall();
         return room.getAliveEnemyCount() == 4;
     };
     const auto step = []( sw::ActionCombatRoom& room, int32 stepIndex )

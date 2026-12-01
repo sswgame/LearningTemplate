@@ -207,12 +207,12 @@ namespace sw
             if ( _encounterCounter.roll( rule, &_random ) == false )
                 continue;
             _encounterCounter.markEncounter();
-            openBattle();
+            startBattle();
             return;
         }
     }
 
-    void MonsterCollectorGameModeComponent::openBattle()
+    void MonsterCollectorGameModeComponent::startBattle()
     {
         hashed_string speciesID;
         int32         level = 0;
@@ -358,21 +358,21 @@ namespace sw
         } );
         if ( bStorage == false )
             return;
-        const bool bInBattle  = _phase == MonsterCollectorPhase::Battle;
-        const auto openBattle = [this]( MonsterBattle& battle )
+        const bool bInBattle   = _phase == MonsterCollectorPhase::Battle;
+        const auto startBattle = [this]( MonsterBattle& battle )
         {
             battle.initialize( *_pCatalog, *_pChart, _seed );
             return true;
         };
         if ( bInBattle )
         {
-            if ( io.valueOpened( _battle, openBattle ) == false )
+            if ( io.valueOpened( _battle, startBattle ) == false )
                 return;
         }
         else if ( io.isReading() )
         {
             MonsterBattle battle;
-            (void)openBattle( battle ); // 늘 열린다
+            (void)startBattle( battle ); // 늘 열린다
             _battle = std::move( battle );
         }
         int32 stepsSinceEncounter = _encounterCounter.getStepsSinceEncounter();

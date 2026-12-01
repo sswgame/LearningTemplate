@@ -248,7 +248,7 @@ namespace sw
          */
         template <typename TContinue>
         void validateSharedAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed );
-        /** @brief 제공자를 찾아 확인을 맡깁니다. 서버 nonce 를 쓰는 제공자면 그 앞에서 nonce 를 소비합니다(`beginVerification`). */
+        /** @brief 제공자를 찾아 확인을 맡깁니다. 표 검사와 서버 nonce 소비는 앞 단계 `prepareVerification` 이 끝냈습니다. */
         void startVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token, const LoginGrant& buildGrant,
                                 UnixMilliseconds now, uint64 requestTag );
         /** @brief 철회할 제공자가 있으면 주기마다 철회 대기열을 읽고, 끝난 철회의 항목을 지웁니다. `update` 가 부릅니다. */
@@ -258,10 +258,11 @@ namespace sw
         [[nodiscard]] bool isAbandoned( uint64 requestTag ) const { return _uniqueSetAbandonedTag.count( requestTag ) != 0; }
         /** @brief 빌드 버전을 확인합니다. 최소 버전 미만이면 `UpdateRequired` 이고 @p outGrant 에 상점 주소를 채웁니다. 권장 버전 미만이면 Ok 와 `_bUpdateRecommended` 를 반환합니다. */
         LoginServiceResult evaluateClientBuild( const AccountClientInfo& clientInfo, LoginGrant& outGrant ) const;
-        void               beginVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
-                                              const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag );
-        void               finishVerification( const PendingVerification& pending, const PlatformLoginVerification& verification );
-        void               removeOfflineIdentities();
+        /** @brief 외부 확인의 사전 준비입니다. 제공자와 표 크기를 보고, 서버 nonce 를 쓰는 제공자면 휘발 저장소에서 nonce 를 지운 뒤 `startVerification` 으로 넘깁니다. */
+        void prepareVerification( LoginOperation operation, string_view provider, const SecretBytes& ticketBytes, const LoginSessionToken& token,
+                                  const LoginGrant& buildGrant, UnixMilliseconds now, uint64 requestTag );
+        void finishVerification( const PendingVerification& pending, const PlatformLoginVerification& verification );
+        void removeOfflineIdentities();
         /** @brief 요청 하나의 저장 일을 맡깁니다. 완료가 `applyCompletion` 으로 간다. */
         void submitCall( LoginCallInput&& input );
         /**
