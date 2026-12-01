@@ -88,6 +88,16 @@ namespace sw::editor
         return isDragging() || ( bDrawnLastFrame && ( ImGuizmo::IsOver() || ImGuizmo::IsUsing() ) );
     }
 
+    bool EditorViewportGizmo::isAnyGizmoHovered()
+    {
+        return ImGuizmo::IsOver();
+    }
+
+    bool EditorViewportGizmo::isAnyGizmoDragging()
+    {
+        return ImGuizmo::IsUsing();
+    }
+
     void EditorViewportGizmo::draw( const EditorGizmoViewState& state, const float32* pView, const float32* pProj, const float2& canvasPos, const float2& canvasSize,
                                     const EditorViewportOverlayBars& overlayBars, const utf8* pCenterMark )
     {

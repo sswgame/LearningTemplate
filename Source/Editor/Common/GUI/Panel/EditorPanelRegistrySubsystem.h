@@ -175,8 +175,13 @@ namespace sw::editor
          */
         void restoreCorePanelVisibility();
         void drawOpenPanels();
-        /** @brief 감시 대상 패널(`-gv_editorWatchPanel` 의 id)의 마지막 그리기 · 모으기 시간(ns)과 열린 패널 전체의 그리기 합입니다. 재지 않았거나 그 패널이 없으면 false 입니다. */
-        [[nodiscard]] bool findWatchedPanelTimes( uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const;
+        /**
+         * @brief 프레임마다 열린 패널의 그리기 · 모으기 시간을 잴지 정합니다. 감시 값을 내는 개발 모듈(EditorDev)이 감시 대상 패널이 있는 동안 켠다.
+         * @details 패널 관리자는 개발 모듈의 시나리오 변수를 읽지 않고 켜기만 받는다(EditorDev → Editor 한 방향).
+         */
+        void setDrawTimed( bool bTimed ) { _bDrawTimed = bTimed ? SW_TRUE : SW_FALSE; }
+        /** @brief 패널 @p panelID 의 마지막으로 잰 그리기 · 모으기 시간(ns)과 건너뛴 모으기 수입니다. 재지 않았거나 그 패널이 닫혔거나 없으면 false 입니다. */
+        [[nodiscard]] bool findPanelTimes( string_view panelID, uint64& outDrawNanos, uint64& outGatherNanos, uint64& outSkippedGatherCount ) const;
         /** @brief 마지막으로 잰 프레임의 열린 패널 전체 그리기 시간(ns)입니다(감시 값 `Editor.PanelsDrawUs`). */
         uint64 getLastPanelsDrawNanoseconds() const { return _lastPanelsDrawNanos; }
         /** @brief 마지막으로 등록 목록을 맞출 때 패널을 만드는 데 든 시간(ns)입니다 — 닫힌 패널까지 모두 만든다(감시 값 `Editor.PanelCreateMs`, 지연 생성의 판정 근거). */
@@ -211,6 +216,7 @@ namespace sw::editor
         uint64                   _lastPanelsDrawNanos{ 0 };  ///< 마지막으로 잰 프레임의 열린 패널 전체 그리기 시간(ns)
         uint64                   _lastPanelCreateNanos{ 0 }; ///< 마지막 등록 맞추기에서 패널을 만든 시간(ns)
         uint8                    _bPanelTimesReported : 1;   ///< 한 번 기록했으면 더 모으지 않는다
+        uint8                    _bDrawTimed          : 1;   ///< 감시 값이 패널 시간을 읽는 동안 켠다(`setDrawTimed`)
     };
 } // namespace sw::editor
 

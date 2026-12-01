@@ -44,6 +44,12 @@ namespace sw::editor
          * @details ImGuizmo::IsOver 는 지금 마우스로 답하지만 그리지 않는 프레임에도 마지막 행렬로 답한다 - 선택을 푼 뒤 그 자리의 클릭을 가로채므로 그렸는지를 함께 본다.
          */
         [[nodiscard]] bool isMouseOverDrawnGizmo() const;
+        /**
+         * @brief 이번 프레임의 ImGuizmo 호버(`ImGuizmo::IsOver`) · 조작(`ImGuizmo::IsUsing`)입니다.
+         * @details ImGuizmo 는 정적 라이브러리라 상태가 DLL 마다 따로다. 에디터 이미지 밖(EditorDev 자체 테스트)은 직접 부르지 않고 이 함수로 묻는다.
+         */
+        [[nodiscard]] static bool isAnyGizmoHovered();
+        [[nodiscard]] static bool isAnyGizmoDragging();
         /** @brief 기즈모를 마지막으로 그린 ImGui 프레임 번호입니다. -1 이면 아직 그린 적이 없습니다. */
         int32 getLastDrawFrame() const { return _lastDrawFrame; }
         /** @brief 그 프레임에 기즈모를 단 오브젝트 수입니다. */
