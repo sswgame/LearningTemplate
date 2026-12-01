@@ -52,7 +52,7 @@ namespace sw::test
         void invoke() const { _pfnInvoke( _pContext ); }
     };
 
-    /** @struct TestCaseResult @brief 끝난 케이스 하나의 판정입니다(`TestRunOptions::_onCaseResult`). 글은 콜백 안에서만 유효합니다. */
+    /** @struct TestCaseResult @brief 끝난 케이스 하나의 판정입니다(`TestRunParams::_onCaseResult`). 글은 콜백 안에서만 유효합니다. */
     struct TestCaseResult
     {
         const utf8* _pName{ nullptr };
@@ -62,8 +62,8 @@ namespace sw::test
         bool        _bSkipped{ false };
     };
 
-    /** @struct TestRunOptions @brief 실행기의 명령줄 값입니다. */
-    struct TestRunOptions
+    /** @struct TestRunParams @brief 실행기의 명령줄 값입니다. */
+    struct TestRunParams
     {
         string            _filter{ "*" };    ///< 케이스 이름 와일드카드(쉼표로 여럿, 앞에 `-` 면 뺀다)
         string            _sourceFolder{};   ///< 비지 않으면 정의한 파일의 모듈 경로에 이 폴더(`/` 구분, 쉼표로 여럿, 예: `Source/Editor/` 는 `Test/Unit/Editor/` 와 같다)가 든 케이스만 돈다 — 에디터 이미지의 케이스를 에디터 안에서, 게임이 싣는 키트 케이스를 그 게임으로(`--test-source`)
@@ -121,7 +121,7 @@ namespace sw::test
          * @details 에디터 · 편집기 플러그인 케이스는 `App -test` 에 등록되지 않는다 — 그쪽으로 자식을 띄우는 곳이 돌리지 못할 이름을 고르지 않게 거른다. 구분자는 `/` 로 적는다.
          */
         static vector<string> collectCaseNamesOutside( std::initializer_list<string_view> listFolder );
-        /** @brief 거르개 @p filter(태그 포함)와 소스 폴더 @p sourceFolder(`TestRunOptions::_sourceFolder` 와 같은 뜻)에 맞는 케이스 이름입니다(이름 순, 자식 역할은 빼고). 실행 전에 목록을 보이는 쪽(에디터 Test Runner)이 쓴다. */
+        /** @brief 거르개 @p filter(태그 포함)와 소스 폴더 @p sourceFolder(`TestRunParams::_sourceFolder` 와 같은 뜻)에 맞는 케이스 이름입니다(이름 순, 자식 역할은 빼고). 실행 전에 목록을 보이는 쪽(에디터 Test Runner)이 쓴다. */
         static vector<string> collectMatchingCaseNames( string_view filter, string_view sourceFolder );
         /**
          * @brief 거른 케이스를 섞어 돌립니다. 모두 통과하면 true 입니다.
@@ -131,6 +131,6 @@ namespace sw::test
          *          적었는데 나오지 않은 로그 가운데 하나라도 있으면 실패다. 비활성 케이스는 돌지 않고 까닭과 함께 센다. 시한을 넘긴 케이스는 실행을 끝낸다(`ProcessExitCode::TimedOut`).
          * @param pOutListFailure 비지 않으면 실패 줄(`<케이스>: <파일>(<줄>): error: …`)을 받는다. 표준 출력을 남기지 않는 실행이 로그에 사유를 적을 때 쓴다.
          */
-        [[nodiscard]] static bool run( const TestRunOptions& options, vector<string>* pOutListFailure = nullptr );
+        [[nodiscard]] static bool run( const TestRunParams& params, vector<string>* pOutListFailure = nullptr );
     };
 } // namespace sw::test

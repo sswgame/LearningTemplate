@@ -491,10 +491,10 @@ namespace sw
     {
         _bPacingReady = SW_FALSE;
         // 적 종류(프리팹 + 프리셋)는 씬 데이터가 정본이다(C++ 에 기본값이 없다). 비었거나 외형 표에 없는 프리셋이면 이유를 남기고 적을 내지 않는다.
-        const AppearanceDatabase*           pAppearance = game::findSubsystem<AppearanceDatabase>();
-        const bool                          bEnemiesSet = _listEnemyKind.empty() == false && _eliteEnemyKind._prefab.empty() == false;
-        const ShooterAutoPlayOptions* const pOptions    = game::findSubsystem<ShooterAutoPlayOptions>();
-        if ( pOptions != nullptr && pOptions->isEnemiesOff() )
+        const AppearanceDatabase*          pAppearance = game::findSubsystem<AppearanceDatabase>();
+        const bool                         bEnemiesSet = _listEnemyKind.empty() == false && _eliteEnemyKind._prefab.empty() == false;
+        const ShooterAutoPlayParams* const pParams     = game::findSubsystem<ShooterAutoPlayParams>();
+        if ( pParams != nullptr && pParams->isEnemiesOff() )
             return; // 개발 스위치 — 적 없는 판(두 사람 대전 시나리오)
         if ( _bSpawnEnemies == SW_FALSE )
             return; // 사람끼리만 두는 맵이다(씬 데이터)

@@ -44,7 +44,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Equipment.Worn` — 칸(key)에 낀 아이템 id 입니다. 비었으면 `(empty)` 입니다. */
-            [[nodiscard]] static bool readWorn( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetWorn( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
                 if ( pEquipment == nullptr )
@@ -55,7 +55,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Equipment.BagItem` — 가방 칸(key, 0 부터)의 아이템 id 와 인스턴스 값 수(`<id>` · `<id> +N`)입니다. 비었으면 `(empty)` 입니다. */
-            [[nodiscard]] static bool readBagItem( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBagItem( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
                 int32                              bagSlot    = 0;
@@ -83,7 +83,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Equipment.BagUsedSlots` — 가방에서 아이템이 든 칸 수입니다. */
-            [[nodiscard]] static bool readBagUsedSlots( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBagUsedSlots( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
                 if ( pEquipment == nullptr )
@@ -94,7 +94,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Equipment.BagCount` — 가방 칸(key, 0 부터)에 든 개수입니다(빈 칸은 0). */
-            [[nodiscard]] static bool readBagCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBagCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
                 int32                              bagSlot    = 0;
@@ -110,7 +110,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Equipment.ItemCount` — 가방에 든 아이템(key) 개수의 합입니다. */
-            [[nodiscard]] static bool readItemCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetItemCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
                 if ( pEquipment == nullptr )
@@ -120,7 +120,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Equipment.Stat`: 낀 장비 능력치(key, 예: armor)의 합입니다(숨김 칸 제외, `Equipment::computeStats`). */
-            [[nodiscard]] static bool readStat( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetStat( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterEquipmentComponent* pEquipment = findTarget( query, outValue );
                 if ( pEquipment == nullptr )
@@ -134,11 +134,11 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( equipmentWorn, "Equipment.Worn", "Item the character's equipment wears in the slot named by key ('(empty)' when empty)",
-                               &CharacterEquipmentComponentWatchesInternal::readWorn, true, true, Simulation );
+                               &CharacterEquipmentComponentWatchesInternal::tryGetWorn, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( equipmentBagItem, "Equipment.BagItem", "Item in the equipment bag slot key ('<id>' or '<id> +N' with N instance values, '(empty)')",
-                               &CharacterEquipmentComponentWatchesInternal::readBagItem, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( equipmentBagUsedSlots, "Equipment.BagUsedSlots", "Equipment bag slots that hold an item", &CharacterEquipmentComponentWatchesInternal::readBagUsedSlots, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( equipmentBagCount, "Equipment.BagCount", "How many items the equipment bag slot key holds (0 when empty)", &CharacterEquipmentComponentWatchesInternal::readBagCount, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( equipmentItemCount, "Equipment.ItemCount", "How many of the item key the equipment bag holds", &CharacterEquipmentComponentWatchesInternal::readItemCount, true, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( equipmentStat, "Equipment.Stat", "Sum of the stat key over the worn equipment (suppressed slots excluded)", &CharacterEquipmentComponentWatchesInternal::readStat, true, true, Simulation );
+                               &CharacterEquipmentComponentWatchesInternal::tryGetBagItem, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( equipmentBagUsedSlots, "Equipment.BagUsedSlots", "Equipment bag slots that hold an item", &CharacterEquipmentComponentWatchesInternal::tryGetBagUsedSlots, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( equipmentBagCount, "Equipment.BagCount", "How many items the equipment bag slot key holds (0 when empty)", &CharacterEquipmentComponentWatchesInternal::tryGetBagCount, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( equipmentItemCount, "Equipment.ItemCount", "How many of the item key the equipment bag holds", &CharacterEquipmentComponentWatchesInternal::tryGetItemCount, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( equipmentStat, "Equipment.Stat", "Sum of the stat key over the worn equipment (suppressed slots excluded)", &CharacterEquipmentComponentWatchesInternal::tryGetStat, true, true, Simulation );
 } // namespace sw

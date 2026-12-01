@@ -219,7 +219,7 @@ namespace sw::editor
                 case UserSettingKind::Enum:
                 {
                     vector<UserSettingOption> listOption;
-                    userSettings.collectOptions( def._id, listOption );
+                    userSettings.collectChoices( def._id, listOption );
                     // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다 — 예전에는 저장 값(`borderless`)이었다. 저장 · 비교는 값으로 한다.
                     const utf8* pPreview = value.empty() ? "(default)" : value.c_str();
                     for ( const UserSettingOption& option : listOption )

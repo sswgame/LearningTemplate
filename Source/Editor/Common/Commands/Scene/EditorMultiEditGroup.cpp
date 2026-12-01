@@ -57,7 +57,7 @@ namespace sw::editor
             return false;
         for ( size_t index = 1; index < listInstance.size(); ++index )
         {
-            if ( PropertySerializer::arePropertyValuesEqual( prop, listInstance[0], listInstance[index], context ) == false )
+            if ( PropertySerializer::isPropertyValueEqual( prop, listInstance[0], listInstance[index], context ) == false )
                 return true;
         }
         return false;

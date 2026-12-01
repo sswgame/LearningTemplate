@@ -478,8 +478,8 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::commitLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant,
-                                                     bool& outbHashStale )
+    LoginServiceResult LoginStoreLogic::passwordLogin( const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult, UnixMilliseconds now, LoginGrant& outGrant,
+                                                       bool& outbHashStale )
     {
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};

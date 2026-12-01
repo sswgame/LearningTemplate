@@ -16,7 +16,7 @@ namespace sw::editor
             /** @brief 편집 잠금이 풀려 있으면 포커스 창의 스택, 아니면 nullptr 입니다. */
             static CommandStack* findUnlockedStack()
             {
-                if ( EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
+                if ( EditorPlaySessionSubsystem::allowsSceneEdits() == false )
                     return nullptr;
                 return getFocusedCommandStack();
             }

@@ -31,7 +31,7 @@ namespace sw::editor
         {
             if ( pObj == nullptr )
                 return;
-            if ( EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() == false )
+            if ( EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
             {
                 edit();
                 return;

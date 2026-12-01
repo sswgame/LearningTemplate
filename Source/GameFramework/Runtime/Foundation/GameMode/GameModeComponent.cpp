@@ -144,9 +144,9 @@ namespace sw
         const TypeInfo* const pType = findCachedTypeInfo();
         if ( pType == nullptr )
             reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be reset", getTypeName().c_str() );
-        ReflectVisitOptions options;
-        options._roleMask = PropertyRoleMask::makeRuntimeState();
-        const ReflectPropertyVisitor propertyVisitor{ options };
+        ReflectVisitParams params;
+        params._roleMask = PropertyRoleMask::makeRuntimeState();
+        const ReflectPropertyVisitor propertyVisitor{ params };
         ReflectedInstance            fresh; // 기본 생성자의 값이 기본값이다 — 상태 칸이 없는 디렉터는 만들지 않는다
         (void)propertyVisitor.visitProperties( *pType, static_cast<void*>( this ), [this, pType, &fresh]( const ReflectVisitField& field )
         {

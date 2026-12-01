@@ -649,9 +649,9 @@ namespace sw
         }
         // 상수 버퍼 페이지 구간(감사 R-4)은 D3D11.1 의 두 능력이 있어야 한다 — 오프셋 바인딩과 부분 갱신. Windows 8+ 런타임 · WDDM 1.2 드라이버면 기능 수준 11_0 에서도 켜진다.
         {
-            D3D11_FEATURE_DATA_D3D11_OPTIONS options{};
-            if ( SUCCEEDED( _device->CheckFeatureSupport( D3D11_FEATURE_D3D11_OPTIONS, &options, sizeof( options ) ) ) )
-                _bConstantBufferSlices = options.ConstantBufferOffsetting != FALSE && options.ConstantBufferPartialUpdate != FALSE ? SW_TRUE : SW_FALSE;
+            D3D11_FEATURE_DATA_D3D11_OPTIONS featureData{};
+            if ( SUCCEEDED( _device->CheckFeatureSupport( D3D11_FEATURE_D3D11_OPTIONS, &featureData, sizeof( featureData ) ) ) )
+                _bConstantBufferSlices = featureData.ConstantBufferOffsetting != FALSE && featureData.ConstantBufferPartialUpdate != FALSE ? SW_TRUE : SW_FALSE;
             // 필수 능력이다 — 없으면 머티리얼마다 매 프레임 구간을 못 받아 오류가 쌓이므로 장치를 세우지 않는다(폴백 없음).
             if ( _bConstantBufferSlices == SW_FALSE )
             {

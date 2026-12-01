@@ -20,7 +20,7 @@ namespace sw
     struct LiveOpsKitConfig
     {
         REFLECT_BODY();
-        /** @brief 가짜 푸시 제공자("fake")를 등록합니다(DevOnline 단위만 — 확장점 `LiveOpsDevOptions`, 그 단위가 없는 구성은 기동 실패). */
+        /** @brief 가짜 푸시 제공자("fake")를 등록합니다(DevOnline 단위만 — 확장점 `LiveOpsDevExtension`, 그 단위가 없는 구성은 기동 실패). */
         PROPERTY()
         bool _bFakePush{ false };
         /** @brief 실제 푸시 제공자 설정 JSON 입니다(항목 형식은 `PushProviderConfig::readEntry`). 비우면 실제 제공자가 없습니다. */

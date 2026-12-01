@@ -225,7 +225,7 @@ namespace sw
                     return false;
                 pMissing->setOriginalElement( element );
                 // 아는 타입인데 이름으로 만들지 못한다 — 데이터로 놓을 수 없는 컴포넌트(`REFLECT( NotPlaceable )` · 추상)다. 데이터가 틀렸으니 오류다(원문은 남겨 저장이 지우지 않는다).
-                const TypeInfo* pKnownType = engine::areEngineSubsystemsBound() ? engine::getSubsystem<TypeRegistry>().findType( hashed_string( element._typeName ) ) : nullptr;
+                const TypeInfo* pKnownType = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<TypeRegistry>().findType( hashed_string( element._typeName ) ) : nullptr;
                 if ( pKnownType != nullptr )
                 {
                     SW_LOG_ERROR_ID( "ObjectStateSerializer.ComponentNotPlaceable", "'%#' has a component '%#' that data cannot place (not placeable or abstract - code spawns it) - not created, kept as MissingComponent",
@@ -328,7 +328,7 @@ namespace sw
             static bool visitAllProperties( const TypeRegistry& registry, TRemapVisitor& remapVisitor, GameObject* pObject, ObjectIDSpace idSpace, const utf8* pLeafKind )
             {
                 // 칸 차례(기반부터)와 구조체 값 · 컨테이너 안으로 내려가기는 걷기 한 곳(`ReflectPropertyVisitor`)이 정하고, 잎(핸들)을 바꾸는 일은 방문자가 맡는다.
-                const ReflectPropertyVisitor propertyVisitor{ registry, TRemapVisitor::makeVisitOptions() };
+                const ReflectPropertyVisitor propertyVisitor{ registry, TRemapVisitor::makeVisitParams() };
                 bool                         bAllVisited = true;
                 for ( Component* pComp : pObject->getComponents() )
                 {
@@ -403,15 +403,15 @@ namespace sw
             }
 
             /**
-             * @brief 저장할 때 `GameObjectHandle` 값을 저장할 id 로 바꿔 쓰는 텍스트와 바이너리 처리기입니다. 부착과 같은 규칙입니다(`ObjectSaveOptions::getSavedObjectID`).
+             * @brief 저장할 때 `GameObjectHandle` 값을 저장할 id 로 바꿔 쓰는 텍스트와 바이너리 처리기입니다. 부착과 같은 규칙입니다(`ObjectSaveParams::getSavedObjectID`).
              * @details 세 형식이 모두 이 처리기를 거친다. 런타임 id 를 그대로 적으면 씬 파일을 다시 열 때 같은 값을 받은 다른 오브젝트를 가리킬 수 있다.
              *          핸들은 내장 타입이라 기본 컨텍스트에 8 바이트 바이너리 처리기가 있다. 텍스트 처리기만 바꾸면 바이너리(쿠킹한 씬, 세이브)는 런타임
              *          id 를 그대로 싣고, 읽는 배치가 그 id 를 파일 id 로 찾지 못해 핸들이 비게 된다. 바이너리도 같은 8 바이트 형태로 바꿔 적는다.
              */
             struct ReferenceWriter
             {
-                const ObjectSaveOptions* _pOptions{ nullptr };
-                const GameObject*        _pOuter{ nullptr }; ///< 지금 쓰는 오브젝트다. 컴포넌트 핸들의 대상이 이 오브젝트의 것인지(소유자 0) 가린다
+                const ObjectSaveParams* _pParams{ nullptr };
+                const GameObject*       _pOuter{ nullptr }; ///< 지금 쓰는 오브젝트다. 컴포넌트 핸들의 대상이 이 오브젝트의 것인지(소유자 0) 가린다
 
                 /** @brief 컴포넌트 핸들의 런타임 id 글(`오브젝트:컴포넌트`)입니다. 같은 실행의 스냅샷이 쓰고, 읽기 처리기의 숫자 분기가 읽는다. */
                 static string writeRuntimeComponentText( const void* pValue )
@@ -431,7 +431,7 @@ namespace sw
                  */
                 bool writesFileForm() const
                 {
-                    return _pOptions->_pSavedIDMap != nullptr || _pOptions->_bOmitExternalParent || _pOptions->getPurpose() == SerializePurpose::SaveGame;
+                    return _pParams->_pSavedIDMap != nullptr || _pParams->_bOmitExternalParent || _pParams->getPurpose() == SerializePurpose::SaveGame;
                 }
 
                 /** @brief 파일 형태의 컴포넌트 참조 하나입니다. `_keyHash` 가 0 이면 "대상 없음" 입니다. */
@@ -479,7 +479,7 @@ namespace sw
 
                     if ( pTargetObject != _pOuter )
                     {
-                        reference._objectID = _pOptions->_bOmitExternalParent ? 0 : _pOptions->getSavedObjectID( handle.objectID() );
+                        reference._objectID = _pParams->_bOmitExternalParent ? 0 : _pParams->getSavedObjectID( handle.objectID() );
                         if ( reference._objectID == 0 )
                             return ComponentReference{};
                     }
@@ -533,8 +533,8 @@ namespace sw
                 uint64 computeSavedID( const void* pValue ) const
                 {
                     const GameObjectHandle& handle = *static_cast<const GameObjectHandle*>( pValue );
-                    const bool              bOmit  = handle.isValid() == false || _pOptions->_bOmitExternalParent;
-                    return bOmit ? 0 : _pOptions->getSavedObjectID( handle.objectID() );
+                    const bool              bOmit  = handle.isValid() == false || _pParams->_bOmitExternalParent;
+                    return bOmit ? 0 : _pParams->getSavedObjectID( handle.objectID() );
                 }
 
                 string write( const void* pValue ) const { return sw::to_string( computeSavedID( pValue ) ); }
@@ -556,12 +556,12 @@ namespace sw
             class GameObjectWriteContext
             {
             public:
-                GameObjectWriteContext( const GameObject* pGameObject, const ObjectSaveOptions& options )
-                    : _writer{ &options, pGameObject }
-                    , _context{ makeGameObjectContext( const_cast<GameObject*>( pGameObject ), options.getPurpose(),
+                GameObjectWriteContext( const GameObject* pGameObject, const ObjectSaveParams& params )
+                    : _writer{ &params, pGameObject }
+                    , _context{ makeGameObjectContext( const_cast<GameObject*>( pGameObject ), params.getPurpose(),
                                                        SW_DELEGATE_METHOD( SerializeContext::TextWriteFn, &ReferenceWriter::writeComponent, &_writer ), nullptr ) }
                 {
-                    _context.setSchemaLayout( options._bSchemaLayout == SW_TRUE );
+                    _context.setSchemaLayout( params._bSchemaLayout == SW_TRUE );
                     const SerializeContext::BinaryReadFn* pComponentBinaryReader = _context.findBinaryReader( getComponentHandleTypeName() );
                     if ( pComponentBinaryReader != nullptr )
                         _context.registerBinaryHandler( getComponentHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFn, &ReferenceWriter::writeComponentBinary, &_writer ),
@@ -594,12 +594,12 @@ namespace sw
 namespace sw
 {
     template <typename TSerializer>
-    expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveOptions& options )
+    expected<string> ObjectStateSerializer::saveToText( const GameObject* pGameObject, const ObjectSaveParams& params )
     {
         if ( pGameObject == nullptr )
             return unexpected( Error{ ErrorKind::InvalidArgument, "no game object to save" } );
 
-        pGameObject->prepareSerialize( options );
+        pGameObject->prepareSerialize( params );
 
         const TypeInfo* pTypeInfo = pGameObject->getTypeInfo();
         if ( pTypeInfo == nullptr )
@@ -607,12 +607,12 @@ namespace sw
 
         // 텍스트로 저장하는 경로(씬과 프리팹 저작)는 쓰기 전에 검증한다. 결과만 남기고 저장은 그대로 한다. 바이너리(플레이, 되돌리기 스냅샷)는 검증하지 않는다.
         // 빈 필수 이름 칸도 여기서 경고로 남는다(다음 로드는 그 글을 RequiredMissing 으로 거절한다). 기본값 견본은 검증하지 않는다(`_bSkipValidation`).
-        if ( options._bSkipValidation == SW_FALSE )
+        if ( params._bSkipValidation == SW_FALSE )
             (void)ObjectValidation::reportGameObject( *pGameObject, true );
 
-        const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
+        const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, params );
         // XML · JSON 모두 실패를 까닭으로 돌려준다 — 빈 글을 실패로 읽던 호출처가 없다(로그는 무엇을 저장하던 중인지 아는 호출처가 남긴다).
-        expected<string> text = TSerializer::serialize( pGameObject, *pTypeInfo, SerializeWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() );
+        expected<string> text = TSerializer::serialize( pGameObject, *pTypeInfo, SerializeWriteParams::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() );
         if ( text.has_value() && text->empty() ) // XML 은 문서를 글로 못 쓰면 빈 글이다
             text = unexpected( Error{ ErrorKind::ExternalFailure, "the document could not be written", pTypeInfo->_name.c_str() } );
         if ( text.has_value() == false )
@@ -644,7 +644,7 @@ namespace sw
         if ( context._bRestorePreviousOnFailure && pGameObject->getComponents().empty() == false )
         {
             previousIdentity = captureIdentity( pGameObject );
-            if ( save( pGameObject, previousBytes, ObjectSaveOptions{ SerializePurpose::Snapshot } ) == false )
+            if ( save( pGameObject, previousBytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
                 previousBytes.clear();
         }
         pGameObject->clearComponents();
@@ -711,7 +711,7 @@ namespace sw
         constexpr ReadStrictness kStrictness = bRequireComplete ? ReadStrictness::Strict : ReadStrictness::Soft;
         return loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadOptions::versioned( kObjectReflectedSchemaVersion, kStrictness ), serializeContext ).isRead();
+            return TSerializer::deserialize( pGameObject, *pTypeInfo, text, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, kStrictness ), serializeContext ).isRead();
         } );
     }
 
@@ -731,26 +731,26 @@ namespace sw
         return false;
     }
 
-    expected<string> ObjectStateSerializer::save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveOptions& options )
+    expected<string> ObjectStateSerializer::save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& params )
     {
         switch ( format )
         {
             case SerializeFormat::XML:
-                return saveToText<XMLSerializer>( pGameObject, options );
+                return saveToText<XMLSerializer>( pGameObject, params );
             case SerializeFormat::JSON:
-                return saveToText<JSONSerializer>( pGameObject, options );
+                return saveToText<JSONSerializer>( pGameObject, params );
             case SerializeFormat::Binary:
                 break;
         }
         return unexpected( Error{ ErrorKind::InvalidArgument, "binary state is not text - write it with the byte buffer save" } );
     }
 
-    bool ObjectStateSerializer::save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveOptions& options )
+    bool ObjectStateSerializer::save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& params )
     {
         if ( pGameObject == nullptr )
             return false;
 
-        pGameObject->prepareSerialize( options );
+        pGameObject->prepareSerialize( params );
 
         const TypeInfo* pTypeInfo = pGameObject->getTypeInfo();
         if ( pTypeInfo == nullptr )
@@ -764,8 +764,8 @@ namespace sw
         writer.writePod( static_cast<uint32>( 0 ) );
 
         const size_t                                                bodyStart = writer.getByteCount();
-        const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, options );
-        if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, SerializeWriteOptions::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
+        const ObjectStateSerializerInternal::GameObjectWriteContext writeContext( pGameObject, params );
+        if ( BinarySerializer::serialize( pGameObject, *pTypeInfo, outBuffer, SerializeWriteParams::versioned( kObjectReflectedSchemaVersion ), writeContext.getContext() ) == false )
             return false;
         writer.writePodAt( sizeHeaderPos, static_cast<uint32>( writer.getByteCount() - bodyStart ) );
 
@@ -790,7 +790,7 @@ namespace sw
 
         const bool bLoaded = loadStateInPlace( pGameObject, context, [&]( const SerializeContext& serializeContext )
         {
-            return BinarySerializer::deserialize( pGameObject, *pTypeInfo, pBody, bodySize, SerializeReadOptions::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
+            return BinarySerializer::deserialize( pGameObject, *pTypeInfo, pBody, bodySize, SerializeReadParams::versioned( kObjectReflectedSchemaVersion, ReadStrictness::Soft ), serializeContext ).isRead();
         } );
         return bLoaded ? reader.getOffset() : 0;
     }
@@ -1185,7 +1185,7 @@ namespace sw
             const bool  bExternal = pOwner != pObject;
             if ( bExternal && entry._bExternalParentAllowed == false )
             {
-                // 프리팹 루트에는 부모가 없다. 프리팹을 쓰는 쪽은 다른 오브젝트로의 부착을 싣지 않는다(`ObjectSaveOptions::_bOmitExternalParent`).
+                // 프리팹 루트에는 부모가 없다. 프리팹을 쓰는 쪽은 다른 오브젝트로의 부착을 싣지 않는다(`ObjectSaveParams::_bOmitExternalParent`).
                 SW_LOG_WARNING_ID( "ObjectStateSerializer.PrefabStateCarriesParent", "Prefab state of '%#' carries a parent reference to '%#' (id %#, %#) - a prefab root has no parent, the reference is dropped",
                                    pObject->getName().c_str(), reference._ownerName.empty() ? "?" : reference._ownerName.c_str(), reference._ownerID,
                                    reference._componentKey.c_str() );

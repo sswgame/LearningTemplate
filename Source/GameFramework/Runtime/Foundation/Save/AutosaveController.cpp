@@ -396,14 +396,14 @@ namespace sw
         if ( bCaptured == false || writeSlotInfo( info, infoBytes ) == false )
             return false;
 
-        LocalStoreWriteOptions stateOptions{};
-        LocalStoreWriteOptions infoOptions{};
-        stateOptions._seal = LocalStoreSubsystem::kGameSaveSeal;
-        infoOptions._seal  = LocalStoreSubsystem::kGameSaveSeal;
-        _savingSlot        = info;
+        LocalStoreWriteParams stateParams{};
+        LocalStoreWriteParams infoParams{};
+        stateParams._seal = LocalStoreSubsystem::kGameSaveSeal;
+        infoParams._seal  = LocalStoreSubsystem::kGameSaveSeal;
+        _savingSlot       = info;
         // 기록은 상태 바로 뒤에 맡긴다 - 저장소는 맡은 순서로 쓰므로, 끝낼 때 맡긴 종료 저장도 기록까지 남는다(완료를 기다렸다 맡기면 저장소가 닫힌 뒤가 된다).
-        _saveRequest = _pStore->submitWrite( info._slotName, std::move( stateBytes ), stateOptions, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onSlotWritten, this ) );
-        _infoRequest = _pStore->submitWrite( _settings.makeInfoSlotName( slot ), std::move( infoBytes ), infoOptions,
+        _saveRequest = _pStore->submitWrite( info._slotName, std::move( stateBytes ), stateParams, SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onSlotWritten, this ) );
+        _infoRequest = _pStore->submitWrite( _settings.makeInfoSlotName( slot ), std::move( infoBytes ), infoParams,
                                              SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
         return true;
     }

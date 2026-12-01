@@ -37,12 +37,12 @@ namespace sw::editor
         return cellGrid;
     }
 
-    bool TerrainBrush::applyHole( vector<uint8>& inoutListHole, uint32 cellResolution, const vector<TerrainBrushSample>& listSample, const TerrainBrushOptions& options )
+    bool TerrainBrush::applyHole( vector<uint8>& inoutListHole, uint32 cellResolution, const vector<TerrainBrushSample>& listSample, const TerrainBrushParams& params )
     {
-        const bool bHoleMode = getTarget( options._mode ) == TerrainBrushTarget::Hole && options._mode != TerrainBrushMode::Count;
+        const bool bHoleMode = getTarget( params._mode ) == TerrainBrushTarget::Hole && params._mode != TerrainBrushMode::Count;
         if ( bHoleMode == false || inoutListHole.size() != static_cast<size_t>( cellResolution ) * cellResolution )
             return false;
-        const uint8 holeFlag = options._mode == TerrainBrushMode::CutHole ? 1u : 0u;
+        const uint8 holeFlag = params._mode == TerrainBrushMode::CutHole ? 1u : 0u;
         bool        bChanged = false;
         for ( const TerrainBrushSample& sample : listSample )
         {
@@ -56,36 +56,36 @@ namespace sw::editor
         return bChanged;
     }
 
-    float32 TerrainBrush::computeFalloffWeight( float32 distance, const TerrainBrushOptions& options )
+    float32 TerrainBrush::computeFalloffWeight( float32 distance, const TerrainBrushParams& params )
     {
-        if ( options._radius <= 0.0f || distance >= options._radius )
+        if ( params._radius <= 0.0f || distance >= params._radius )
             return 0.0f;
-        const float32 inner = options._radius * ( 1.0f - MathUtil::saturate( options._falloff ) );
+        const float32 inner = params._radius * ( 1.0f - MathUtil::saturate( params._falloff ) );
         if ( distance <= inner )
             return 1.0f;
-        const float32 t = ( distance - inner ) / ( options._radius - inner );
+        const float32 t = ( distance - inner ) / ( params._radius - inner );
         return 1.0f - t * t * ( 3.0f - 2.0f * t );
     }
 
-    void TerrainBrush::collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushOptions& options,
+    void TerrainBrush::collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushParams& params,
                                        vector<TerrainBrushSample>& outListSample )
     {
         outListSample.clear();
-        const bool bInvalidBrushInputs = grid._resolution < 2 || grid._cellSize._x <= 0.0f || grid._cellSize._y <= 0.0f || options._radius <= 0.0f;
+        const bool bInvalidBrushInputs = grid._resolution < 2 || grid._cellSize._x <= 0.0f || grid._cellSize._y <= 0.0f || params._radius <= 0.0f;
         if ( bInvalidBrushInputs )
             return;
         const float32 maxIndex = static_cast<float32>( grid._resolution - 1 );
-        const float32 minX     = MathUtil::clamp( std::floor( ( center._x - options._radius - grid._origin._x ) / grid._cellSize._x ), 0.0f, maxIndex );
-        const float32 maxX     = MathUtil::clamp( std::ceil( ( center._x + options._radius - grid._origin._x ) / grid._cellSize._x ), 0.0f, maxIndex );
-        const float32 minZ     = MathUtil::clamp( std::floor( ( center._y - options._radius - grid._origin._y ) / grid._cellSize._y ), 0.0f, maxIndex );
-        const float32 maxZ     = MathUtil::clamp( std::ceil( ( center._y + options._radius - grid._origin._y ) / grid._cellSize._y ), 0.0f, maxIndex );
+        const float32 minX     = MathUtil::clamp( std::floor( ( center._x - params._radius - grid._origin._x ) / grid._cellSize._x ), 0.0f, maxIndex );
+        const float32 maxX     = MathUtil::clamp( std::ceil( ( center._x + params._radius - grid._origin._x ) / grid._cellSize._x ), 0.0f, maxIndex );
+        const float32 minZ     = MathUtil::clamp( std::floor( ( center._y - params._radius - grid._origin._y ) / grid._cellSize._y ), 0.0f, maxIndex );
+        const float32 maxZ     = MathUtil::clamp( std::ceil( ( center._y + params._radius - grid._origin._y ) / grid._cellSize._y ), 0.0f, maxIndex );
         for ( uint32 sampleZ = static_cast<uint32>( minZ ); sampleZ <= static_cast<uint32>( maxZ ); ++sampleZ )
         {
             for ( uint32 sampleX = static_cast<uint32>( minX ); sampleX <= static_cast<uint32>( maxX ); ++sampleX )
             {
                 const float32 dx     = grid._origin._x + static_cast<float32>( sampleX ) * grid._cellSize._x - center._x;
                 const float32 dz     = grid._origin._y + static_cast<float32>( sampleZ ) * grid._cellSize._y - center._y;
-                const float32 weight = computeFalloffWeight( std::sqrt( dx * dx + dz * dz ), options );
+                const float32 weight = computeFalloffWeight( std::sqrt( dx * dx + dz * dz ), params );
                 if ( weight > 0.0f )
                     outListSample.push_back( TerrainBrushSample{ sampleX, sampleZ, weight } );
             }
@@ -93,14 +93,14 @@ namespace sw::editor
     }
 
     bool TerrainBrush::applyHeight( vector<float32>& inOutListHeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
-                                    const TerrainBrushOptions& options, float32 flattenHeight, float32 deltaTime )
+                                    const TerrainBrushParams& params, float32 flattenHeight, float32 deltaTime )
     {
-        const bool bNotHeightMode = getTarget( options._mode ) != TerrainBrushTarget::Height || options._mode == TerrainBrushMode::Count;
+        const bool bNotHeightMode = getTarget( params._mode ) != TerrainBrushTarget::Height || params._mode == TerrainBrushMode::Count;
         if ( bNotHeightMode || inOutListHeight.size() != static_cast<size_t>( resolution ) * resolution )
             return false;
         // 스무드의 목표(이웃 평균)는 쓰기 전에 모두 구한다. 다른 모드는 비워 둔다.
         vector<float32> listSmoothTarget;
-        if ( options._mode == TerrainBrushMode::Smooth )
+        if ( params._mode == TerrainBrushMode::Smooth )
         {
             listSmoothTarget.reserve( listSample.size() );
             for ( const TerrainBrushSample& sample : listSample )
@@ -130,9 +130,9 @@ namespace sw::editor
             if ( sample._sampleX >= resolution || sample._sampleZ >= resolution )
                 continue;
             float32&      height = inOutListHeight[static_cast<size_t>( sample._sampleZ ) * resolution + sample._sampleX];
-            const float32 amount = options._strength * sample._weight * deltaTime;
+            const float32 amount = params._strength * sample._weight * deltaTime;
             const float32 before = height;
-            switch ( options._mode )
+            switch ( params._mode )
             {
                 case TerrainBrushMode::Raise:
                 {
@@ -169,10 +169,10 @@ namespace sw::editor
     }
 
     bool TerrainBrush::applyLayerWeight( vector<SurfaceLayerWeights>& inOutListWeight, uint32 resolution, const vector<TerrainBrushSample>& listSample,
-                                         const TerrainBrushOptions& options, float32 deltaTime )
+                                         const TerrainBrushParams& params, float32 deltaTime )
     {
-        const bool bErase            = options._mode == TerrainBrushMode::EraseLayer;
-        const bool bCannotPaintLayer = ( options._mode != TerrainBrushMode::PaintLayer && bErase == false ) || options._layerIndex >= SurfaceLayerWeights::kLayerCount ||
+        const bool bErase            = params._mode == TerrainBrushMode::EraseLayer;
+        const bool bCannotPaintLayer = ( params._mode != TerrainBrushMode::PaintLayer && bErase == false ) || params._layerIndex >= SurfaceLayerWeights::kLayerCount ||
                                        inOutListWeight.size() != static_cast<size_t>( resolution ) * resolution;
         if ( bCannotPaintLayer )
             return false;
@@ -182,8 +182,8 @@ namespace sw::editor
             if ( sample._sampleX >= resolution || sample._sampleZ >= resolution )
                 continue;
             SurfaceLayerWeights& weight = inOutListWeight[static_cast<size_t>( sample._sampleZ ) * resolution + sample._sampleX];
-            const float32        amount = MathUtil::saturate( options._strength * sample._weight * deltaTime );
-            const float32        target = weight.get( options._layerIndex );
+            const float32        amount = MathUtil::saturate( params._strength * sample._weight * deltaTime );
+            const float32        target = weight.get( params._layerIndex );
             if ( amount <= 0.0f || ( bErase ? target <= 0.0f : target >= 1.0f ) )
                 continue;
             // 목표 레이어를 1(칠하기) · 0(지우기) 쪽으로 amount 만큼 당기고, 나머지 레이어는 같은 비율로 맞춰 합 1 을 지킨다.
@@ -192,9 +192,9 @@ namespace sw::editor
             const float32 others    = 1.0f - target;
             if ( others <= 0.0f ) // 지우는 레이어가 전부다 — 바탕이 받는다
             {
-                if ( options._layerIndex == 0 )
+                if ( params._layerIndex == 0 )
                     continue;
-                weight.set( options._layerIndex, newWeight );
+                weight.set( params._layerIndex, newWeight );
                 weight.set( 0, 1.0f - newWeight );
                 bChanged = true;
                 continue;
@@ -202,7 +202,7 @@ namespace sw::editor
             const float32 scale = ( 1.0f - newWeight ) / others;
             for ( uint32 layer = 0; layer < SurfaceLayerWeights::kLayerCount; ++layer )
             {
-                weight.set( layer, layer == options._layerIndex ? newWeight : weight.get( layer ) * scale );
+                weight.set( layer, layer == params._layerIndex ? newWeight : weight.get( layer ) * scale );
             }
             bChanged = true;
         }

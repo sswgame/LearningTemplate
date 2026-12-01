@@ -290,8 +290,8 @@ namespace sw::internal
      * @param bRememberIgnoredSites false 면 "늘 무시" 를 이번만 넘기기로 다룬다(같은 자리에서 다시 묻는다).
      * @details 설정을 읽기 전(초기화 구간)은 둘 다 true 다. 배포(Shipping)에서는 단언이 멈추지 않으므로 값만 남는다.
      */
-    SW_API void setAssertDialogOptions( bool bShowDialog, bool bRememberIgnoredSites ) noexcept;
-    /** @brief 설치된 대화상자를 띄우는 설정이면 true 입니다(`setAssertDialogOptions`). */
+    SW_API void setAssertDialogParams( bool bShowDialog, bool bRememberIgnoredSites ) noexcept;
+    /** @brief 설치된 대화상자를 띄우는 설정이면 true 입니다(`setAssertDialogParams`). */
     [[nodiscard]] SW_API bool isAssertDialogShown() noexcept;
     /** @brief "늘 무시" 를 기억하는 설정이면 true 입니다. */
     [[nodiscard]] SW_API bool isIgnoredAssertSiteRemembered() noexcept;

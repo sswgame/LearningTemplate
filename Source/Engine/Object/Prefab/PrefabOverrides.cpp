@@ -132,10 +132,10 @@ namespace sw
                     return unexpected( Error{ ErrorKind::Unsupported, "the default sample object could not be made" } );
                 if ( componentType.empty() == false && scratch.addComponentByName( pObject, componentType, false ) == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "the component type could not be made", componentType.c_str() } );
-                ObjectSaveOptions options{ SerializePurpose::Authoring };
-                options._bOmitExternalParent = SW_TRUE;
-                options._bSkipValidation     = SW_TRUE;
-                return ObjectStateSerializer::save( pObject, format, options );
+                ObjectSaveParams params{ SerializePurpose::Authoring };
+                params._bOmitExternalParent = SW_TRUE;
+                params._bSkipValidation     = SW_TRUE;
+                return ObjectStateSerializer::save( pObject, format, params );
             }
 
             /** @brief 기본값과 같아도 저장이 남기는 칸(필수 칸)입니다. 타입을 모르면 비어 있습니다. */

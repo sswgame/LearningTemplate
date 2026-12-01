@@ -350,7 +350,7 @@ namespace sw
         IEngineRenderDriver* _pRenderDriver; // 소유하지 않는다.
         /**
          * @brief 프레임 경로(`beginFrame`)가 쓰는 엔진 서비스입니다. `initialize` 가 바인딩된 서비스 테이블에서 한 번 읽습니다(소유하지 않음).
-         * @details 비어 있으면 그 일을 건너뜁니다. 종료 · 리로드 경로는 서비스가 이미 해제됐을 수 있어 `engine::areEngineSubsystemsBound()` 로 확인한 뒤 전역 조회를 씁니다.
+         * @details 비어 있으면 그 일을 건너뜁니다. 종료 · 리로드 경로는 서비스가 이미 해제됐을 수 있어 `engine::isEveryEngineSubsystemBound()` 로 확인한 뒤 전역 조회를 씁니다.
          */
         SceneSubsystem*  _pSceneManager;
         IEngineUIDriver* _pUIDriver;

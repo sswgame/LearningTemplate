@@ -24,7 +24,7 @@ namespace sw
             count += static_cast<uint32>( pManager->getPrimitiveRegistry().countAssetWaiters() );
             count += pManager->getSubsystem<SceneNavigationSubsystem>().getWaitingMeshCount();
         }
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             count += engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>().countLoadsInFlight();
         return count;
     }

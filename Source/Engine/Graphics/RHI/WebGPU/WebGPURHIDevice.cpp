@@ -507,16 +507,16 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 어댑터 → 기능 대조 → 한도 → 장치 요청의 순서가 곧 의미라 나누지 않는다.
     bool WebGPURHIDevice::createDeviceInternal( const RHIDeviceDesc& desc )
     {
-        WGPURequestAdapterOptions adapterOptions{};
-        adapterOptions.featureLevel         = WGPUFeatureLevel_Core;
-        adapterOptions.powerPreference      = desc._bPreferMinimumPower ? WGPUPowerPreference_LowPower : WGPUPowerPreference_HighPerformance;
-        adapterOptions.forceFallbackAdapter = desc._bSoftwareAdapter ? 1u : 0u;
-        adapterOptions.compatibleSurface    = nullptr; // 표면은 장치 뒤에 구성한다 — 브라우저 캔버스는 어느 어댑터든 받는다
+        WGPURequestAdapterOptions adapterParams{};
+        adapterParams.featureLevel         = WGPUFeatureLevel_Core;
+        adapterParams.powerPreference      = desc._bPreferMinimumPower ? WGPUPowerPreference_LowPower : WGPUPowerPreference_HighPerformance;
+        adapterParams.forceFallbackAdapter = desc._bSoftwareAdapter ? 1u : 0u;
+        adapterParams.compatibleSurface    = nullptr; // 표면은 장치 뒤에 구성한다 — 브라우저 캔버스는 어느 어댑터든 받는다
         WGPURequestAdapterCallbackInfo adapterCallback{};
         adapterCallback.mode      = WGPUCallbackMode_WaitAnyOnly;
         adapterCallback.callback  = &WebGPURHIDeviceInternal::onAdapter;
         adapterCallback.userdata1 = static_cast<void*>( &_adapter );
-        if ( waitForFuture( wgpuInstanceRequestAdapter( _instance, &adapterOptions, adapterCallback ), "requestAdapter" ) == false || _adapter == nullptr )
+        if ( waitForFuture( wgpuInstanceRequestAdapter( _instance, &adapterParams, adapterCallback ), "requestAdapter" ) == false || _adapter == nullptr )
         {
             _initResult = RHIInitResult::DriverUnsupported; // 브라우저 · 드라이버가 WebGPU 를 주지 않는다 — 환경 탓이다
             return false;

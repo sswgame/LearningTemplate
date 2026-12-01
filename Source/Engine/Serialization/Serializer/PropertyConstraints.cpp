@@ -283,7 +283,7 @@ namespace sw
         return listRangeError.empty();
     }
 
-    bool PropertyConstraints::areValuesWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )
+    bool PropertyConstraints::isEveryValueWithinDeclaredRange( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
         return PropertyConstraintsInternal::isEveryValueWithinRange( typeInfo, instance );
     }
@@ -314,9 +314,9 @@ namespace sw
         return isWithinDeclaredRanges( typeInfo, instance, listRestored ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
     }
 
-    bool PropertyConstraints::areValuesReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
+    bool PropertyConstraints::isEveryReadValueAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
-        return areValuesWithinDeclaredRanges( typeInfo, instance ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
+        return isEveryValueWithinDeclaredRange( typeInfo, instance ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
     }
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )

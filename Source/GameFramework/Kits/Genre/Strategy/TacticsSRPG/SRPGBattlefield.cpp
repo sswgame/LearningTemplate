@@ -622,7 +622,7 @@ namespace sw
         }
     }
 
-    void SRPGBattlefield::collectDevelopOptions( int32 unitIndex, vector<hashed_string>& outListUnitID ) const
+    void SRPGBattlefield::collectDevelopChoices( int32 unitIndex, vector<hashed_string>& outListUnitID ) const
     {
         outListUnitID.clear();
         const SRPGUnit* pUnit = findUnit( unitIndex );
@@ -639,7 +639,7 @@ namespace sw
     bool SRPGBattlefield::developUnit( int32 unitIndex, const hashed_string& targetUnitID )
     {
         vector<hashed_string> listOption;
-        collectDevelopOptions( unitIndex, listOption );
+        collectDevelopChoices( unitIndex, listOption );
         bool bAllowed = false;
         for ( const hashed_string& option : listOption )
         {

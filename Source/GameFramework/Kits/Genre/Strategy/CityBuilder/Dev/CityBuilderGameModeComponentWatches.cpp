@@ -19,7 +19,7 @@ namespace sw
         struct CityBuilderGameModeComponentWatchesInternal
         {
             /** @brief 감시 값 `City.Money` 입니다. 금고가 없으면 값이 없습니다. */
-            [[nodiscard]] static bool readMoney( const CityBuilderGameModeComponent& gameMode, float64& outValue )
+            [[nodiscard]] static bool tryGetMoney( const CityBuilderGameModeComponent& gameMode, float64& outValue )
             {
                 const Wallet* const pCityWallet = gameMode.findCityWallet();
                 if ( pCityWallet == nullptr )
@@ -31,7 +31,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_GETTER_WATCH( cityPopulation, "City.Population", "Population of the city", CityBuilderGameModeComponent, &CityBuilderGameModeComponent::getPopulation, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( cityMoney, "City.Money", "Money in the city treasury", CityBuilderGameModeComponent, &CityBuilderGameModeComponentWatchesInternal::readMoney, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( cityMoney, "City.Money", "Money in the city treasury", CityBuilderGameModeComponent, &CityBuilderGameModeComponentWatchesInternal::tryGetMoney, Simulation );
     SW_AUTOMATION_GETTER_WATCH( cityBuildCount, "City.BuildCount", "Roads laid and buildings placed by commands this game (successes only)", CityBuilderGameModeComponent,
                                 &CityBuilderGameModeComponent::getBuildCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( cityDemolishCount, "City.DemolishCount", "Tiles demolished by commands this game", CityBuilderGameModeComponent, &CityBuilderGameModeComponent::getDemolishCount, Simulation );

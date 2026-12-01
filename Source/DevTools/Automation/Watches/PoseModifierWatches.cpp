@@ -20,7 +20,7 @@ namespace sw
         struct PoseModifierWatchesInternal
         {
             /** @brief `Rig.Output` 의 몸통입니다. 대상 · 리그 · 키 모양(`노드.출력`) · 노드 출력 중 하나가 없으면 까닭을 적고 false 입니다. */
-            [[nodiscard]] static bool readRigOutput( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetRigOutput( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( "PoseModifierComponent", outValue );
                 if ( pRig == nullptr )
@@ -43,6 +43,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( rigOutput, "Rig.Output", "Output named key ('<node>.<output>') of the rig node on target, from the last evaluation", &PoseModifierWatchesInternal::readRigOutput, true,
+    SW_AUTOMATION_QUERY_WATCH( rigOutput, "Rig.Output", "Output named key ('<node>.<output>') of the rig node on target, from the last evaluation", &PoseModifierWatchesInternal::tryGetRigOutput, true,
                                true, Simulation );
 } // namespace sw

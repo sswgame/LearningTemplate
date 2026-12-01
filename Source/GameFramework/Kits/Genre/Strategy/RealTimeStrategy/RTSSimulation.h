@@ -376,7 +376,7 @@ namespace sw
         /** @brief 그 플레이어(팀)가 지금 그 유닛을 볼 수 있는지 반환합니다. */
         bool isVisibleTo( int32 player, RTSUnitID unitID ) const;
         /** @brief 두 플레이어가 서로 적인지 반환합니다. 팀이 다르면 적이며(`isHostileTeam`), 주인 없음 같은 없는 플레이어는 누구와도 적이 아닙니다. */
-        bool areEnemies( int32 playerA, int32 playerB ) const;
+        bool isEnemy( int32 playerA, int32 playerB ) const;
         /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지거나 무승부면 없습니다. */
         optional<int32> getWinningTeam() const;
         /** @brief 남은 팀이 하나 이하라 판이 끝났으면 true 입니다. 마지막 팀들이 같은 걸음에 함께 탈락하면 이긴 팀 없이 끝난다(무승부). */

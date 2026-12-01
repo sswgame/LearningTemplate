@@ -66,9 +66,9 @@ SW_TEST_CASE( SceneRenderFeatureTest, PrefabNestedDecalIsAFeature )
     SW_REQUIRE_NOT_NULL( pRoot );
     SW_REQUIRE_NOT_NULL( pDecal );
     SW_REQUIRE_NOT_NULL( pDecal->addComponent<DecalComponent>() );
-    const ObjectSaveOptions options{ SerializePurpose::Authoring };
-    const expected<string>  rootState  = ObjectStateSerializer::save( pRoot, SerializeFormat::XML, options );
-    const expected<string>  decalState = ObjectStateSerializer::save( pDecal, SerializeFormat::XML, options );
+    const ObjectSaveParams params{ SerializePurpose::Authoring };
+    const expected<string> rootState  = ObjectStateSerializer::save( pRoot, SerializeFormat::XML, params );
+    const expected<string> decalState = ObjectStateSerializer::save( pDecal, SerializeFormat::XML, params );
     SW_REQUIRE_TRUE( rootState.has_value() && decalState.has_value() );
 
     PrefabAsset asset;

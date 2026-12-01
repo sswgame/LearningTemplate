@@ -69,7 +69,7 @@ namespace sw
         /** @brief 이름의 공급자가 있는지 봅니다. */
         bool hasOptionProvider( const hashed_string& name ) const;
         /** @brief 공급자의 선택지를 채웁니다. 없으면 false 이고 @p outListOption 은 비어 있습니다. */
-        [[nodiscard]] bool collectOptions( const hashed_string& name, vector<UserSettingOption>& outListOption ) const;
+        [[nodiscard]] bool collectChoices( const hashed_string& name, vector<UserSettingOption>& outListOption ) const;
 
         /** @brief 모두 비웁니다. */
         void clear();

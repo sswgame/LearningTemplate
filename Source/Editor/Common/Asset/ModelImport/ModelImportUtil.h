@@ -98,7 +98,7 @@ namespace sw::editor
         static void free( void* pUser, void* pAddress );
 
         /** @brief cgltf 가 sw 할당자를 쓰게 하는 옵션을 만듭니다. 할당량이 메모리 태그에 잡힙니다. */
-        static cgltf_options makeOptions();
+        static cgltf_options makeParams();
 
         /** @brief glTF 의 바깥 파일 URI 인지입니다(`data:` 로 본문에 든 것과 빈 것은 아니다). */
         static bool isExternalURI( const utf8* pURI );

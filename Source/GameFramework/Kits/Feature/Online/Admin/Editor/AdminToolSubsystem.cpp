@@ -245,12 +245,12 @@ namespace sw::editor
         send( { AdminMethod::ListLiveEvents::kID, AdminRequest{} } );
     }
 
-    void AdminToolSubsystem::requestPutLiveEvent( string_view definitionJSON, string_view memo )
+    void AdminToolSubsystem::requestSetLiveEvent( string_view definitionJSON, string_view memo )
     {
         AdminRequest request;
         request._eventJSON = string( definitionJSON );
         request._memo      = string( memo );
-        send( { AdminMethod::PutLiveEvent::kID, std::move( request ), NetIdempotencyKey::create() } );
+        send( { AdminMethod::SetLiveEvent::kID, std::move( request ), NetIdempotencyKey::create() } );
     }
 
     void AdminToolSubsystem::requestRemoveLiveEvent( string_view eventID, string_view memo )
@@ -312,7 +312,7 @@ namespace sw::editor
         {
             send( { AdminMethod::ListReports::kID, makeReportsRequest( true ), NetIdempotencyKey{}, ReplyRoute::Refresh } ); // 처리한 신고가 열린 목록에서 빠진다
         }
-        else if ( reply._method == AdminMethod::PutLiveEvent::kID || reply._method == AdminMethod::RemoveLiveEvent::kID )
+        else if ( reply._method == AdminMethod::SetLiveEvent::kID || reply._method == AdminMethod::RemoveLiveEvent::kID )
         {
             send( { AdminMethod::ListLiveEvents::kID, AdminRequest{}, NetIdempotencyKey{}, ReplyRoute::Refresh } ); // 서버가 다시 읽은 뒤의 목록이다. 다른 서버는 주기와 버스로 따라온다
         }

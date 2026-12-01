@@ -22,7 +22,7 @@ namespace sw
     {
         struct StateHashWatchesInternal
         {
-            [[nodiscard]] static bool readStateHash( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetStateHash( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pManager == nullptr )
                 {
@@ -40,5 +40,5 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( sceneStateHash, "Scene.StateHash", "Per-object state hash lines of the active scene (Store it, then Expect sameAs after a save round trip)",
-                               &StateHashWatchesInternal::readStateHash, false, false, Simulation );
+                               &StateHashWatchesInternal::tryGetStateHash, false, false, Simulation );
 } // namespace sw

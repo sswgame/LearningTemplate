@@ -45,7 +45,7 @@ namespace sw
             case AdminMethod::ClearMaintenance::kID:
             case AdminMethod::PostAnnouncement::kID:
             case AdminMethod::RemoveAnnouncement::kID:
-            case AdminMethod::PutLiveEvent::kID:
+            case AdminMethod::SetLiveEvent::kID:
             case AdminMethod::RemoveLiveEvent::kID:
             {
                 return AdminRole::Operator;

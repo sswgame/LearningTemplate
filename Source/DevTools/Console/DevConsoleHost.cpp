@@ -43,7 +43,7 @@ namespace sw
         _hostKind             = hostKind;
         _devConsoleController = make_unique<DevConsoleController>();
         // 에디터가 있으면 입력을 받지 않는다(Output Log 입력 줄이 같은 콘솔이다). 시작 명령만 실행한다.
-        if ( hostKind == HostKind::Runtime && engine::areEngineSubsystemsBound() )
+        if ( hostKind == HostKind::Runtime && engine::isEveryEngineSubsystemBound() )
         {
             // 그리는 쪽은 런타임 UI 오버레이다(클라이언트 전용 부분) — 전용 서버는 그 소스를 짓지 않아 그리는 쪽 없이 입력과 시작 명령만 돈다.
             IDevToolsClientPart* const  pClientPart = IDevToolsClientPart::find();
@@ -69,7 +69,7 @@ namespace sw
     void DevConsoleHost::runPendingExec()
     {
         // 시작 씬이 다 열린 뒤에 실행한다. 씬을 보는 명령(teleport, select, debugdraw.demo)이 빈 씬에 닿지 않게 하기 위해서다.
-        const bool bConsoleNotReadyToExecute = _bExecPending == SW_FALSE || _devConsoleController == nullptr || engine::areEngineSubsystemsBound() == false;
+        const bool bConsoleNotReadyToExecute = _bExecPending == SW_FALSE || _devConsoleController == nullptr || engine::isEveryEngineSubsystemBound() == false;
         if ( bConsoleNotReadyToExecute )
             return;
         const SceneSubsystem& sceneManager = engine::getSubsystem<SceneSubsystem>();

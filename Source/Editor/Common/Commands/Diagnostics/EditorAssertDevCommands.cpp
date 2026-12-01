@@ -26,7 +26,7 @@ namespace sw::editor
             static void onDiagnosticsChanged()
             {
                 const EditorDiagnosticsPreferences& preferences = getPreferences<EditorDiagnosticsPreferences>();
-                ::sw::internal::setAssertDialogOptions( preferences._bShowAssertDialog, preferences._bRememberIgnoredAsserts );
+                ::sw::internal::setAssertDialogParams( preferences._bShowAssertDialog, preferences._bRememberIgnoredAsserts );
             }
 
             /** @brief 기억한 "늘 무시" 자리 수입니다. 대화상자가 없는 구성은 0 입니다. */

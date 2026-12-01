@@ -261,7 +261,7 @@ namespace sw
         const vector<AppearanceRuleDef>& getRules() const { return _listRule; }
         const AppearanceRuleDef*         findRule( const hashed_string& id ) const;
         /** @brief 두 규칙이 함께 맞을 수 없음이 글에서 바로 드러나면 true 입니다. */
-        static bool areExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs );
+        static bool isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs );
 
     private:
         void reportConflicts( ValidationContext& context, string_view sourceName ) const;

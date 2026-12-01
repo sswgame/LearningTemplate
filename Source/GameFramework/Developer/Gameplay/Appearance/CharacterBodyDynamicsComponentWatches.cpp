@@ -53,7 +53,7 @@ namespace sw
             }
 
             template <float32 ( CharacterBodyDynamicsComponent::*Getter )() const>
-            [[nodiscard]] static bool readValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterBodyDynamicsComponent* pFound = findTarget( query, outValue );
                 if ( pFound == nullptr )
@@ -65,17 +65,17 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( bodyFootLift, "Body.FootLift", "Heel foot lift (m) the target's body dynamics hands to foot IK",
-                               &CharacterBodyDynamicsDevInternal::readValue<&CharacterBodyDynamicsComponent::getFootLift>, true, false, Simulation );
+                               &CharacterBodyDynamicsDevInternal::tryGetValue<&CharacterBodyDynamicsComponent::getFootLift>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( bodyPupilSize, "Body.PupilSize", "Pupil size (0..1) after light adaptation and emotion",
-                               &CharacterBodyDynamicsDevInternal::readValue<&CharacterBodyDynamicsComponent::getPupilSize>, true, false, Simulation );
+                               &CharacterBodyDynamicsDevInternal::tryGetValue<&CharacterBodyDynamicsComponent::getPupilSize>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( bodyEyeLuminance, "Body.EyeLuminance", "Light measured at the eye (sun when unoccluded, ambient, point lights)",
-                               &CharacterBodyDynamicsDevInternal::readValue<&CharacterBodyDynamicsComponent::getEyeLuminance>, true, false, Simulation );
+                               &CharacterBodyDynamicsDevInternal::tryGetValue<&CharacterBodyDynamicsComponent::getEyeLuminance>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( bodyJiggle, "Body.JiggleDisplacement", "Largest distance (m) a jiggle tip is away from its animated pose",
-                               &CharacterBodyDynamicsDevInternal::readValue<&CharacterBodyDynamicsComponent::computeJiggleDisplacement>, true, false, Simulation );
+                               &CharacterBodyDynamicsDevInternal::tryGetValue<&CharacterBodyDynamicsComponent::computeJiggleDisplacement>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( bodyFluidWetness, "Body.FluidWetness", "Largest tear / saliva mask value on the target",
-                               &CharacterBodyDynamicsDevInternal::readValue<&CharacterBodyDynamicsComponent::computeFluidWetness>, true, false, Simulation );
+                               &CharacterBodyDynamicsDevInternal::tryGetValue<&CharacterBodyDynamicsComponent::computeFluidWetness>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( bodySmearDilution, "Body.SmearDilution", "Largest makeup smear dilution (0..1) on the target",
-                               &CharacterBodyDynamicsDevInternal::readValue<&CharacterBodyDynamicsComponent::computeMaxSmearDilution>, true, false, Simulation );
+                               &CharacterBodyDynamicsDevInternal::tryGetValue<&CharacterBodyDynamicsComponent::computeMaxSmearDilution>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( bodyFluidEffects, "Body.FluidEffects", "Tear drip / saliva strand effects emitting on the target",
-                               &CharacterBodyDynamicsDevInternal::readValue<&CharacterBodyDynamicsComponent::computeActiveFluidEffects>, true, false, Simulation );
+                               &CharacterBodyDynamicsDevInternal::tryGetValue<&CharacterBodyDynamicsComponent::computeActiveFluidEffects>, true, false, Simulation );
 } // namespace sw

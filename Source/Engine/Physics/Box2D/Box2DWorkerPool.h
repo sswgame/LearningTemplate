@@ -2,7 +2,7 @@
  * @file Box2DWorkerPool.h
  * @brief Box2D 월드 하나에 붙는 전용 워커 스레드 묶음입니다(`b2WorldDef::enqueueTask` · `finishTask`). Box2D 헤더를 include 하므로 `Physics/Box2D` 밖에서는 보지 않습니다.
  * @details 바디가 수천인 2D 장면에서 Box2D 의 스텝(충돌, 솔버 스테이지, 바디 마무리)을 여러 스레드로 나눈다. 유니티의 Physics2D 다중 스레드 옵션
- *          (`Physics2D.simulationMode` · job options), Box2D 예제의 enkiTS 연결과 같은 자리다. 워커 수는 `PhysicsSettings::_workerCount2D` 다.
+ *          (`Physics2D.simulationMode` · job params), Box2D 예제의 enkiTS 연결과 같은 자리다. 워커 수는 `PhysicsSettings::_workerCount2D` 다.
  *
  *          왜 엔진 공유 작업 풀이 아닌가. Box2D 의 솔버는 워커 수만큼 태스크를 한꺼번에 넣고, 0 번이 아닌 태스크는 0 번이 스테이지를 열 때까지
  *          바쁘게 기다린다. 공유 풀의 스레드가 다른 일(게임 틱 잡)로 막히거나, 기다리는 태스크들이 스레드를 다 차지하면 0 번이 돌 자리가 없어 교착한다.

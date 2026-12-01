@@ -53,9 +53,9 @@ namespace sw::editor
         /** @brief 선택한 타깃이 깊이 어태치먼트이면 true 입니다. */
         bool isSelectedDepth() const;
         /** @brief 현재 보고 있는 채널을 반환합니다. */
-        RenderTargetChannel getChannel() const { return _viewState._viewOptions._channel; }
+        RenderTargetChannel getChannel() const { return _viewState._viewParams._channel; }
         /** @brief 깊이를 선형화해 보면 true 입니다. */
-        bool isDepthLinearized() const { return _viewState._viewOptions._bLinearizeDepth != SW_FALSE; }
+        bool isDepthLinearized() const { return _viewState._viewParams._bLinearizeDepth != SW_FALSE; }
         /** @brief 마우스 아래 픽셀 값을 마지막으로 읽었으면 true 입니다. 마우스가 미리보기 밖으로 나가도 값은 남습니다. */
         bool hasProbedPixel() const { return _viewState._bProbedPixel != SW_FALSE; }
         /** @brief 마지막으로 읽은 픽셀 값입니다. */
@@ -65,7 +65,7 @@ namespace sw::editor
         /** @brief 스냅샷 분포에 센 값 수입니다(감시 값 `Editor.RenderTargetHistogramCount`). 분포가 없으면 0 입니다. */
         uint32 getHistogramCount() const { return _viewState._bHasHistogram != SW_FALSE ? _viewState._histogram._countedCount : 0u; }
         /** @brief 값 범위를 고정해 보면 true 입니다. */
-        bool isValueRangeFixed() const { return _viewState._viewOptions._bFixedRange != SW_FALSE; }
+        bool isValueRangeFixed() const { return _viewState._viewParams._bFixedRange != SW_FALSE; }
 
     private:
         /** @brief 검색 입력란과 요약 행을 그립니다. */

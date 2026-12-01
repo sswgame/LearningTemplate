@@ -22,7 +22,7 @@ namespace sw
     enum class ObjectIDSpace : uint8;
 
     struct AABB;
-    struct ObjectSaveOptions;
+    struct ObjectSaveParams;
     struct SceneTransformWrite;
 
     class GameObjectManager;
@@ -270,9 +270,9 @@ namespace sw
         /**
          * @brief `_pParent` 에서 부착 직렬화 필드를 채웁니다. 같은 오브젝트의 부모는 소유자 필드를 비우고, 다른 오브젝트는 이름과 id 를 적습니다.
          * @details 부모가 없는데 찾지 못한 참조를 남겨 두었으면(`keepUnresolvedAttach`) 그것을 그대로 적는다. 지우지 않는다. 남겨 둔 id 가
-         *          지금 쓰는 공간(`options._pSavedIDMap` 유무)과 다르면 id 를 비우고 이름과 컴포넌트 키만 적는다.
+         *          지금 쓰는 공간(`params._pSavedIDMap` 유무)과 다르면 id 를 비우고 이름과 컴포넌트 키만 적는다.
          */
-        void syncAttachSerializeProperties( const ObjectSaveOptions& options ) const;
+        void syncAttachSerializeProperties( const ObjectSaveParams& params ) const;
         /** @brief 상태에서 읽은 부착 필드를 반환합니다. 공간은 `ObjectStateBatch` 가 알고 있으므로 `_idSpace` 는 채우지 않습니다. */
         SceneAttachReference getLoadedAttachReference() const;
         /**

@@ -121,8 +121,8 @@ namespace sw
         blackboard.setFloat( "MeleeReach", pPlayer->getMeleeReach() );
         // 근접 강제는 쏘지 않는다. 쏘면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 근접이 날지가 판마다 갈렸다.
         // 쏘지 않으면 적은 제 공격 자리(멈춤 거리 1.45 m)까지 오고, 그 자리는 근접 거리(2.2 m) 안이라 휘두름이 반드시 난다.
-        const ShooterAutoPlayOptions* const pOptions     = game::findSubsystem<ShooterAutoPlayOptions>();
-        const bool                          bMeleeForced = pOptions != nullptr && pOptions->isMeleeForced();
+        const ShooterAutoPlayParams* const pParams      = game::findSubsystem<ShooterAutoPlayParams>();
+        const bool                         bMeleeForced = pParams != nullptr && pParams->isMeleeForced();
         blackboard.setBool( "Melee", _bMelee == SW_TRUE || bMeleeForced );
         blackboard.setBool( "MeleeOnly", bMeleeForced );
         // 무기: 0 소총 · 1 산탄총. 탄은 탄창 + 예비 — 트리가 남은 쪽만 고른다.

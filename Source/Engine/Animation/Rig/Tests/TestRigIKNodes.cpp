@@ -316,7 +316,7 @@ SW_TEST_CASE_F( RigIKTest, PoleChoosesTheKneeSide )
 }
 
 // match_rotation 은 끝 회전을 대상 회전으로 맞추고, keep_end_rotation 을 끄면 IK 가 돌린 그대로 둔다.
-SW_TEST_CASE_F( RigIKTest, TwoBoneEndRotationOptions )
+SW_TEST_CASE_F( RigIKTest, TwoBoneEndRotationParams )
 {
     const quaternion goalRotation = quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, 1.0f );
     SW_REQUIRE_TRUE( load( R"(<item type="TwoBoneIK" name="Leg" root="hip.l" mid="knee.l" end="foot.l" target="Goal" match_rotation="true" />)" ) );

@@ -262,7 +262,7 @@ namespace sw
             return pBase;
 
         // 칸 차례(기반부터)는 걷기 한 곳이 정한다(`ReflectPropertyVisitor`). 값 주소는 걷기가 준다(비트필드는 nullptr — 만들 것이 없다).
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
         (void)propertyVisitor.visitProperties( typeInfo, pBase, [&]( const ReflectVisitField& field )
         {
             const PropertyInfo& prop     = field._property;
@@ -299,7 +299,7 @@ namespace sw
             return;
         if ( SchemaMigrateInternal::destroyIfDefaultConstructed( pInstance, typeInfo ) )
             return;
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
         (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitField& field )
         {
             const PropertyInfo& prop     = field._property;
@@ -573,13 +573,13 @@ namespace sw
         return finishVersionedRead( bStreamVersion ? streamVersion : softVersion, currentVersion, typeInfo, listOrphan, orphanPolicy );
     }
 
-    SerializeRead runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadOptions& options, const PayloadSoftReadFn& softRead )
+    SerializeRead runPayloadVersionedRead( const MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params, const PayloadSoftReadFn& softRead )
     {
         SerializeReadResult      softResult{ SerializeReadResult::NotParsed };
         uint32                   readVersion{ 0 };
-        const SchemaOrphanPolicy orphanPolicy = options.getStrictness() == ReadStrictness::Soft ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
+        const SchemaOrphanPolicy orphanPolicy = params.getStrictness() == ReadStrictness::Soft ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
         const bool               bRead        = runVersionedDeserialize(
-            0, instance, typeInfo, options.getExpectedVersion(), SchemaVersionSource::Payload, orphanPolicy,
+            0, instance, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Payload, orphanPolicy,
             SW_DELEGATE_LAMBDA( SoftDeserializeFn,
                                                      [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outSoftVersion ) -> bool
                              {
@@ -591,7 +591,7 @@ namespace sw
             return { SerializeReadResult::Read, readVersion };
         if ( softResult == SerializeReadResult::NotParsed )
             return { softResult, readVersion };
-        return { readVersion != options.getExpectedVersion() ? SerializeReadResult::VersionMismatch : SerializeReadResult::Rejected, readVersion };
+        return { readVersion != params.getExpectedVersion() ? SerializeReadResult::VersionMismatch : SerializeReadResult::Rejected, readVersion };
     }
 } // namespace sw
 

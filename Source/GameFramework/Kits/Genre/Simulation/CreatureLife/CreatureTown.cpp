@@ -751,13 +751,13 @@ namespace sw
         {
             io.check( _topology.isInside( house._tile ) ); // 마을 크기가 정하는 범위만 손으로
         }
-        io.check( areLinksValid() );
+        io.check( isEveryLinkValid() );
         _eventBuffer.clear();
         updateAppealTier();
         _eventBuffer.clear(); // 복원한 단계는 알리지 않는다
     }
 
-    bool CreatureTown::areLinksValid() const
+    bool CreatureTown::isEveryLinkValid() const
     {
         if ( _pCatalog == nullptr && ( _listHabitat.empty() == false || _listCreature.empty() == false ) )
             return false; // 카탈로그 없이는 서식지도 생물도 생기지 않는다(`refreshHabitats`, `attractVisitorsAt`)

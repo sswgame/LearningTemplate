@@ -53,7 +53,7 @@ namespace sw::editor
         return text;
     }
 
-    string ModelImportRule::makeClipOptionsText() const
+    string ModelImportRule::makeClipParamsText() const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
         resultBuilder.appendFormat( "codec=%#;root=%#;rate=%#;precision=%#;shell=%#", _animationCodec, _rootMotionBone, BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),

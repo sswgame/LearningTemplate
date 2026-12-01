@@ -241,11 +241,11 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_STEP( replayRecord, "ReplayRecord", &ReplayAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<ReplayRecordStepParams>,
-                        AutomationStepOptions{}.withHold( &ReplayAutomationStepsInternal::holdRecord ), Simulation );
+                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdRecord ), Simulation );
     SW_AUTOMATION_STEP( replayPlay, "ReplayPlay", &ReplayAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<ReplayPlayStepParams>,
-                        AutomationStepOptions{}.withHold( &ReplayAutomationStepsInternal::holdPlay ), Simulation );
+                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdPlay ), Simulation );
     SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, &AutomationStep::validateProperties<ReplayHashesStepParams>,
-                        AutomationStepOptions{}, Simulation );
+                        AutomationStepDesc{}, Simulation );
 } // namespace sw
 
 #include "ReplayAutomationSteps.cpp.gen.inl"

@@ -264,7 +264,7 @@ namespace sw::editor
             static bool writeSnapshot()
             {
                 Scene* pScene = editor::getActiveScene();
-                if ( pScene == nullptr || EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
+                if ( pScene == nullptr || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
                     return false;
                 const string                           sourceID = pScene->getSourcePath();
                 fixed_string<constant::buffer::kMax64> domainPrefix;

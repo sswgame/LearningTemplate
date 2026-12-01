@@ -591,7 +591,7 @@ namespace sw
         return true;
     }
 
-    bool Archive::serializeObject( const void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteOptions& options,
+    bool Archive::serializeObject( const void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteParams& params,
                                    const SerializeContext& context )
     {
         if ( pInstance == nullptr )
@@ -599,7 +599,7 @@ namespace sw
             _bError = SW_TRUE;
             return false;
         }
-        const CompressionCodecKind codec = options.getCompression();
+        const CompressionCodecKind codec = params.getCompression();
         if ( format != SerializeFormat::Binary && codec != CompressionCodecKind::None )
         {
             SW_LOG_ERROR_ID( "Archive.TextCompression", "Archive object compression is for the binary format only - text objects are written as plain text" );
@@ -613,7 +613,7 @@ namespace sw
             {
                 // 임시 버퍼에 쓴 뒤 섹션으로 옮긴다 — 실패한 쓰기가 반쯤 쓴 바이트를 아카이브에 남기지 않는다.
                 vector<uint8> bytes;
-                if ( BinarySerializer::serialize( pInstance, typeInfo, bytes, options, context ) == false )
+                if ( BinarySerializer::serialize( pInstance, typeInfo, bytes, params, context ) == false )
                 {
                     _bError = SW_TRUE;
                     return false;
@@ -626,7 +626,7 @@ namespace sw
             }
             case SerializeFormat::JSON:
             {
-                const expected<string> jsonStr = JSONSerializer::serialize( pInstance, typeInfo, options, context );
+                const expected<string> jsonStr = JSONSerializer::serialize( pInstance, typeInfo, params, context );
                 if ( jsonStr.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "Archive.JSONNotWritable", "Archive JSON object could not be written: %# (%#)", jsonStr.error().message(), jsonStr.error().detail() );
@@ -637,14 +637,14 @@ namespace sw
                 return true;
             }
             case SerializeFormat::XML:
-                ( *this ) << XMLSerializer::serialize( pInstance, typeInfo, options, context );
+                ( *this ) << XMLSerializer::serialize( pInstance, typeInfo, params, context );
                 return true;
         }
         _bError = SW_TRUE;
         return false;
     }
 
-    bool Archive::deserializeObject( void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeReadOptions& options,
+    bool Archive::deserializeObject( void* pInstance, const TypeInfo& typeInfo, const SerializeFormat format, const SerializeReadParams& params,
                                      const SerializeContext& context )
     {
         if ( pInstance == nullptr )
@@ -663,15 +663,15 @@ namespace sw
             const bool    bSectionRead = codec == static_cast<uint8>( CompressionCodecKind::None ) ? readSection( bytes ) : readCompressedSection( bytes );
             if ( bSectionRead == false || bytes.empty() )
                 return false;
-            return BinarySerializer::deserialize( pInstance, typeInfo, bytes.data(), bytes.size(), options, context ).isRead();
+            return BinarySerializer::deserialize( pInstance, typeInfo, bytes.data(), bytes.size(), params, context ).isRead();
         }
 
         string text;
         ( *this ) >> text;
         if ( _bError == SW_TRUE || text.empty() )
             return false;
-        return format == SerializeFormat::JSON ? JSONSerializer::deserialize( pInstance, typeInfo, text, options, context ).isRead()
-                                               : XMLSerializer::deserialize( pInstance, typeInfo, text, options, context ).isRead();
+        return format == SerializeFormat::JSON ? JSONSerializer::deserialize( pInstance, typeInfo, text, params, context ).isRead()
+                                               : XMLSerializer::deserialize( pInstance, typeInfo, text, params, context ).isRead();
     }
 
     bool Archive::convertToBinary( string_view text, const SerializeFormat format, const TypeInfo& typeInfo )
@@ -693,13 +693,13 @@ namespace sw
         return true;
     }
 
-    string Archive::convertFromBinary( const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteOptions& options )
+    string Archive::convertFromBinary( const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteParams& params )
     {
         const bool bNothingToConvert = _pData == nullptr || _offset >= _dataSize || typeInfo._size == 0;
         if ( bNothingToConvert )
             return {};
 
-        return SerializerTranscode::transcodeFromBinary( _pData + _offset, _dataSize - _offset, typeInfo, format, options );
+        return SerializerTranscode::transcodeFromBinary( _pData + _offset, _dataSize - _offset, typeInfo, format, params );
     }
 
     void Archive::writeVarUint( uint64 value )

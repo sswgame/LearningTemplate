@@ -24,11 +24,11 @@ namespace sw
         struct PropertySerializerInternal
         {
             /**
-             * @brief 값 둘(같은 형식 @p typeName)이 같은지입니다(`arePropertyValuesEqual` 의 값 하나).
+             * @brief 값 둘(같은 형식 @p typeName)이 같은지입니다(`isPropertyValueEqual` 의 값 하나).
              * @details 언리얼 `FProperty::Identical` 처럼 형식이 정한 길로 값을 바로 견준다 — 성분 배치가 정해진 내장 타입(`ReflectBuiltinLayout`, 상태 직렬화 · 상태 해시와 같은 표)은
              *          메모리, 글 · 이름은 철자, 열거형은 값, 반사 구조체는 칸마다다. 처리기만 아는 잎(핸들 · 자산 참조 · 압축 타입 …)만 바이트로 옮겨 견준다.
              */
-            static bool areValuesEqual( const ValueAddress a, const ValueAddress b, const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
+            static bool isValueEqual( const ValueAddress a, const ValueAddress b, const hashed_string& typeName, const ReflectValueBinding* pBinding, const SerializeContext& context )
             {
                 const ValueSerializer::ValueCodecs codecs = ValueSerializer::findValueCodecs( typeName, pBinding, context );
                 switch ( codecs._builtinIndex )
@@ -51,11 +51,11 @@ namespace sw
                         return pEnumInfo->readValueFromMemory( a.get() ) == pEnumInfo->readValueFromMemory( b.get() );
                     if ( const TypeInfo* pStructInfo = codecs.findStructType( context ) )
                     {
-                        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+                        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
                         return propertyVisitor.visitProperties( *pStructInfo, a.get(), [&]( const ReflectVisitConstField& field )
                         {
                             const bool bSame = PropertySerializer::shouldSerializeProperty( *pStructInfo, field._property, context ) == false ||
-                                               PropertySerializer::arePropertyValuesEqual( field._property, ObjectAddress{ a.get() }, ObjectAddress{ b.get() }, context );
+                                               PropertySerializer::isPropertyValueEqual( field._property, ObjectAddress{ a.get() }, ObjectAddress{ b.get() }, context );
                             return bSame ? ReflectVisitFlow::Continue : ReflectVisitFlow::Stop;
                         } );
                     }
@@ -68,7 +68,7 @@ namespace sw
             }
 
             /** @brief 컨테이너 둘이 같은지입니다. 값 원소의 시퀀스는 원소마다, 맵 · 중첩 컨테이너 · 소유 포인터 원소는 바이트로 옮겨 견준다. */
-            static bool areContainersEqual( const ValueAddress a, const ValueAddress b, const NestedContainerInfo& shape, const SerializeContext& context )
+            static bool isContainerEqual( const ValueAddress a, const ValueAddress b, const NestedContainerInfo& shape, const SerializeContext& context )
             {
                 const bool                       bValueElement = shape._elementNested == nullptr && ValueSerializer::isOwnedPointerElementType( shape._elementTypeName ) == false;
                 const ISequenceContainerWrapper* pSequence     = shape._wrapper != nullptr && bValueElement ? shape._wrapper->asSequence() : nullptr;
@@ -87,7 +87,7 @@ namespace sw
                 {
                     const ValueAddress elementA{ pSequence->getElementConst( a.get(), elementIndex ) };
                     const ValueAddress elementB{ pSequence->getElementConst( b.get(), elementIndex ) };
-                    if ( areValuesEqual( elementA, elementB, shape._elementTypeName, pBinding, context ) == false )
+                    if ( isValueEqual( elementA, elementB, shape._elementTypeName, pBinding, context ) == false )
                         return false;
                 }
                 return true;
@@ -157,7 +157,7 @@ namespace sw
         return ValueSerializer::serializeValueBinary( ValueAddress{ pValue }, prop._typeName, prop.findValueBinding(), outBytes, context );
     }
 
-    bool PropertySerializer::arePropertyValuesEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context )
+    bool PropertySerializer::isPropertyValueEqual( const PropertyInfo& prop, ObjectAddress instanceA, ObjectAddress instanceB, const SerializeContext& context )
     {
         const void* const pInstanceA = instanceA.get();
         const void* const pInstanceB = instanceB.get();
@@ -171,13 +171,13 @@ namespace sw
         if ( pA == nullptr || pB == nullptr )
             return pA == pB;
         if ( prop._bIsContainer == SW_TRUE && prop.hasContainerWrapper() )
-            return PropertySerializerInternal::areContainersEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop.getContainerShape(), context );
-        return PropertySerializerInternal::areValuesEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop._typeName, prop.findValueBinding(), context );
+            return PropertySerializerInternal::isContainerEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop.getContainerShape(), context );
+        return PropertySerializerInternal::isValueEqual( ValueAddress{ pA }, ValueAddress{ pB }, prop._typeName, prop.findValueBinding(), context );
     }
 
     bool PropertySerializer::restorePropertyValue( const PropertyInfo& prop, ObjectAddress defaults, MutableObjectAddress instance, const SerializeContext& context )
     {
-        if ( canCarryProperty( prop, context ) == false || arePropertyValuesEqual( prop, ObjectAddress{ instance.get() }, defaults, context ) )
+        if ( canCarryProperty( prop, context ) == false || isPropertyValueEqual( prop, ObjectAddress{ instance.get() }, defaults, context ) )
             return true;
         return copyPropertyValue( prop, defaults, instance, context );
     }

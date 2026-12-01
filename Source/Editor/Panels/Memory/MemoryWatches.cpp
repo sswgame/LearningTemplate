@@ -24,7 +24,7 @@ namespace sw::editor
                 return pPanel != nullptr && pPanel->isOpen() ? pPanel : nullptr;
             }
 
-            [[nodiscard]] static bool readSnapshotCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetSnapshotCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const MemoryPanel* pPanel = findOpenPanel( __func__ );
                 if ( pPanel == nullptr )
@@ -33,7 +33,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readFinishedExportCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetFinishedExportCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const MemoryPanel* pPanel = findOpenPanel( __func__ );
                 if ( pPanel == nullptr )
@@ -42,7 +42,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readTableRows( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetTableRows( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const MemoryPanel* pPanel = findOpenPanel( __func__ );
                 if ( pPanel == nullptr )
@@ -51,7 +51,7 @@ namespace sw::editor
                 return true;
             }
 
-            [[nodiscard]] static bool readCompareMode( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetCompareMode( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const MemoryPanel* pPanel = findOpenPanel( __func__ );
                 if ( pPanel == nullptr )
@@ -62,8 +62,8 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorMemorySnapshotCount, "Editor.MemorySnapshotCount", "Snapshots the Memory panel holds", &MemoryWatchesInternal::readSnapshotCount, Simulation );
-    SW_AUTOMATION_WATCH( editorMemoryTableRows, "Editor.MemoryTableRows", "Rows of the Memory panel table drawn last (after filters)", &MemoryWatchesInternal::readTableRows, Simulation );
-    SW_AUTOMATION_WATCH( editorMemoryExportCount, "Editor.MemoryExportCount", "Finished CSV exports of the Memory panel (written or failed)", &MemoryWatchesInternal::readFinishedExportCount, Simulation );
-    SW_AUTOMATION_WATCH( editorMemoryCompareMode, "Editor.MemoryCompareMode", "1 while the Memory panel compares two snapshots", &MemoryWatchesInternal::readCompareMode, Simulation );
+    SW_AUTOMATION_WATCH( editorMemorySnapshotCount, "Editor.MemorySnapshotCount", "Snapshots the Memory panel holds", &MemoryWatchesInternal::tryGetSnapshotCount, Simulation );
+    SW_AUTOMATION_WATCH( editorMemoryTableRows, "Editor.MemoryTableRows", "Rows of the Memory panel table drawn last (after filters)", &MemoryWatchesInternal::tryGetTableRows, Simulation );
+    SW_AUTOMATION_WATCH( editorMemoryExportCount, "Editor.MemoryExportCount", "Finished CSV exports of the Memory panel (written or failed)", &MemoryWatchesInternal::tryGetFinishedExportCount, Simulation );
+    SW_AUTOMATION_WATCH( editorMemoryCompareMode, "Editor.MemoryCompareMode", "1 while the Memory panel compares two snapshots", &MemoryWatchesInternal::tryGetCompareMode, Simulation );
 } // namespace sw::editor

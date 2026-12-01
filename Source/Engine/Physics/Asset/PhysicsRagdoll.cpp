@@ -47,11 +47,11 @@ namespace sw
                 return true;
             }
 
-            static uint8 resolveLayer( const PhysicsRagdollOptions& options, const hashed_string& layerName )
+            static uint8 resolveLayer( const PhysicsRagdollParams& params, const hashed_string& layerName )
             {
-                if ( options._pSettings == nullptr || layerName.empty() )
+                if ( params._pSettings == nullptr || layerName.empty() )
                     return 0;
-                const optional<uint8> layer = options._pSettings->findLayerIndex( layerName );
+                const optional<uint8> layer = params._pSettings->findLayerIndex( layerName );
                 if ( layer.has_value() == false )
                     SW_LOG_ERROR_ID( "PhysicsRagdoll.RagdollBodyNamesUnknown", "Ragdoll body names unknown layer '%#' - using layer 0", layerName.c_str() );
                 return layer.value_or( uint8{ 0 } );
@@ -68,7 +68,7 @@ namespace sw
     }
 
     bool PhysicsRagdoll::create( IPhysicsScene3D& scene, const PhysicsAsset& asset, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,
-                                 const PhysicsRagdollOptions& options, PhysicsRagdoll& outRagdoll )
+                                 const PhysicsRagdollParams& params, PhysicsRagdoll& outRagdoll )
     {
         outRagdoll = PhysicsRagdoll{};
         if ( PhysicsRagdollInternal::isSkeletonValid( skeleton ) == false || asset.validateAgainstSkeleton( skeleton._listBoneName, "ragdoll" ) == false )
@@ -100,11 +100,11 @@ namespace sw
             PhysicsBodyDesc3D&         desc      = listDesc[bodyIndex];
             PhysicsRagdollInternal::decomposePose( skeleton._listModelSpaceBone[static_cast<size_t>( boneIndex )] * worldFromModel, desc._position, desc._rotation );
             desc._listShape        = body._listShape;
-            desc._userData         = options._userData;
+            desc._userData         = params._userData;
             desc._material         = body._material;
             desc._mass             = body._mass;
-            desc._type             = options._bodyType;
-            desc._layer            = PhysicsRagdollInternal::resolveLayer( options, body._layer.empty() ? asset._defaultLayer : body._layer );
+            desc._type             = params._bodyType;
+            desc._layer            = PhysicsRagdollInternal::resolveLayer( params, body._layer.empty() ? asset._defaultLayer : body._layer );
             desc._bAllowTypeChange = true;
         }
         scene.createBodies( span<const PhysicsBodyDesc3D>{ listDesc.data(), listDesc.size() }, outRagdoll._listBody );

@@ -257,10 +257,10 @@ namespace
         }
 
         /** @brief 맨 요청 하나를 보내고 답을 받습니다. 몸은 쓴 그대로 간다. */
-        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const NetRequestOptions& options = NetRequestOptions{} )
+        RawResponseSink sendRaw( int32 index, uint16 method, const BitWriter& body, const NetRequestParams& requestParams = NetRequestParams{} )
         {
             RawResponseSink sink;
-            (void)getClient( index ).sendRequest( method, body, options, SW_DELEGATE_METHOD( OnlineResponseDelegate, &RawResponseSink::onResponse, &sink ) );
+            (void)getClient( index ).sendRequest( method, body, requestParams, SW_DELEGATE_METHOD( OnlineResponseDelegate, &RawResponseSink::onResponse, &sink ) );
             poll();
             SW_EXPECT_EQUAL( 1, sink._count );
             return sink;
@@ -757,10 +757,10 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     AccountServiceFixture rig;
     const int32           client    = rig.addClient();
     const AccountID       accountID = rig.registerAccount( client, "alice_01" );
-    NetRequestOptions     options;
-    options._idempotencyKey = NetIdempotencyKey::create();
+    NetRequestParams      requestParams;
+    requestParams._idempotencyKey = NetIdempotencyKey::create();
     rig._pRig->_database.armFault( ServiceStoreFault::RejectRead );
-    SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), options )._errorCode );
-    SW_EXPECT_EQUAL( OnlineError::kOk, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), options )._errorCode ); // 기억했다면 같은 오류다
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode );
+    SW_EXPECT_EQUAL( OnlineError::kOk, rig.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode ); // 기억했다면 같은 오류다
     SW_EXPECT_NOT_EQUAL( uint64( 0 ), rig._accountService.findSessionID( accountID ) );
 }

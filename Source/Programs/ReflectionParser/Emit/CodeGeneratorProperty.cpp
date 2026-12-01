@@ -388,7 +388,7 @@ namespace sw
             declTypes.append( declTypes.size() > 0 ? ", " : "" );
             declTypes.append( CodeGeneratorPropertyInternal::makePropertyDeclType( prop ) );
         }
-        emit.linef( "static_assert( arePropertyValuesAllowed<%#>() );", declTypes.view() );
+        emit.linef( "static_assert( isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
 
         vector<string> listRow;
         for ( size_t propIndex = 0; propIndex < typeInfo._listProperty.size(); ++propIndex )

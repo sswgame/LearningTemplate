@@ -367,7 +367,7 @@ namespace sw
             packet._drawMode = drawMode;
             if ( const SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>() )
                 packet._simulationOnlySerial = pSimulationOnly->getLastSkippedSerial();
-            // 이 프레임을 찍어 달라고 맡긴 것(`ScreenshotRequestQueueSubsystem::putForNextPacket`)은 다음에 그리는 이 패킷에 싣는다. 그리지 않는 패킷은 싣지 않는다(다음에 그리는 패킷이 받는다).
+            // 이 프레임을 찍어 달라고 맡긴 것(`ScreenshotRequestQueueSubsystem::requestForNextPacket`)은 다음에 그리는 이 패킷에 싣는다. 그리지 않는 패킷은 싣지 않는다(다음에 그리는 패킷이 받는다).
             ScreenshotRequestQueueSubsystem* const pMailbox = drawMode == FrameDrawMode::Draw ? engine::findSubsystem<ScreenshotRequestQueueSubsystem>() : nullptr;
             if ( pMailbox != nullptr )
                 packet._screenshot = pMailbox->takeForPacket();

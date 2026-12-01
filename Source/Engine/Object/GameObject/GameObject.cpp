@@ -880,13 +880,13 @@ namespace sw
             _pOwnerManager->getTickRegistry().markObjectDirty( this );
     }
 
-    void GameObject::prepareSerialize( const ObjectSaveOptions& options ) const
+    void GameObject::prepareSerialize( const ObjectSaveParams& params ) const
     {
         for ( Component* pComp : _listComponent )
         {
             SceneComponent* pSceneComp = castTo<SceneComponent>( pComp );
             if ( pSceneComp != nullptr )
-                pSceneComp->syncAttachSerializeProperties( options );
+                pSceneComp->syncAttachSerializeProperties( params );
         }
     }
 } // namespace sw

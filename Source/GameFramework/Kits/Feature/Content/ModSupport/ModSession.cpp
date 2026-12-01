@@ -141,7 +141,7 @@ namespace sw
             static vector<string> splitList( string_view text )
             {
                 vector<string> listID;
-                for ( const string_view part : StringUtil::split( text, ",", StringSplitOptions{ true, true } ) )
+                for ( const string_view part : StringUtil::split( text, ",", StringSplitParams{ true, true } ) )
                 {
                     listID.emplace_back( part );
                 }

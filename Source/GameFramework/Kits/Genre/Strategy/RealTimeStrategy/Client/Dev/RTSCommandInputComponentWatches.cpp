@@ -35,14 +35,14 @@ namespace sw
         struct RTSCommandInputComponentWatchesInternal
         {
             /** @brief 감시 값 `Skirmish.SelectedCount` 입니다. */
-            [[nodiscard]] static bool readSelectedCount( const RTSCommandInputComponent& commandInput, float64& outValue )
+            [[nodiscard]] static bool tryGetSelectedCount( const RTSCommandInputComponent& commandInput, float64& outValue )
             {
                 outValue = static_cast<float64>( commandInput.getSelection().getSelected().size() );
                 return true;
             }
 
             /** @brief 감시 값 `Skirmish.SelectedMovingCount` 입니다. 고른 유닛 가운데 앞 명령이 이동인 수입니다. */
-            [[nodiscard]] static bool readSelectedMovingCount( const RTSCommandInputComponent& commandInput, float64& outValue )
+            [[nodiscard]] static bool tryGetSelectedMovingCount( const RTSCommandInputComponent& commandInput, float64& outValue )
             {
                 const SkirmishGameModeComponent* const pDirector = commandInput.findGameMode();
                 if ( pDirector == nullptr )
@@ -61,7 +61,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedCount, "Skirmish.SelectedCount", "Units in the human selection", RTSCommandInputComponent, &RTSCommandInputComponentWatchesInternal::readSelectedCount, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedCount, "Skirmish.SelectedCount", "Units in the human selection", RTSCommandInputComponent, &RTSCommandInputComponentWatchesInternal::tryGetSelectedCount, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( skirmishSelectedMovingCount, "Skirmish.SelectedMovingCount", "Selected units whose current order is a move", RTSCommandInputComponent,
-                                   &RTSCommandInputComponentWatchesInternal::readSelectedMovingCount, Simulation );
+                                   &RTSCommandInputComponentWatchesInternal::tryGetSelectedMovingCount, Simulation );
 } // namespace sw

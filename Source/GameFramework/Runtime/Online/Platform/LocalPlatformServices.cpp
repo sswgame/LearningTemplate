@@ -62,7 +62,7 @@ namespace sw
         slot.append( fileName.data(), fileName.size() );
         if ( ILocalStore::isValidSlotName( slot ) == false )
             return false;
-        (void)_store->submitWrite( slot, bytes, LocalStoreWriteOptions{} );
+        (void)_store->submitWrite( slot, bytes, LocalStoreWriteParams{} );
         return true;
     }
 
@@ -177,7 +177,7 @@ namespace sw
     void LocalPlatformServices::writeTextSlot( const utf8* pSlot, string_view text )
     {
         const uint8* const pBegin = reinterpret_cast<const uint8*>( text.data() );
-        (void)_store->submitWrite( pSlot, vector<uint8>( pBegin, pBegin + text.size() ), LocalStoreWriteOptions{} );
+        (void)_store->submitWrite( pSlot, vector<uint8>( pBegin, pBegin + text.size() ), LocalStoreWriteParams{} );
     }
 
     bool LocalPlatformServices::readKeyValueSlot( const utf8* pSlot, map<string, string>& outMapValue )

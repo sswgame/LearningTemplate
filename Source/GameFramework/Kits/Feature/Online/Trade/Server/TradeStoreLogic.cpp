@@ -264,7 +264,7 @@ namespace sw
             if ( isIdleExpired( session._snapshot, _settings, now ) )
             {
                 TradeSnapshot                      closed;
-                const optional<TradeServiceResult> serviceResult = commitClose( attempt, session, TradeCloseReason::Timeout, now, closed );
+                const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, closed );
                 if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
                     return serviceResult;
                 outSnapshot = closed;
@@ -336,7 +336,7 @@ namespace sw
             if ( isIdleExpired( session._snapshot, _settings, now ) == false )
                 return TradeResult::WrongState;
             TradeSnapshot                      closed;
-            const optional<TradeServiceResult> serviceResult = commitClose( attempt, session, TradeCloseReason::Timeout, now, closed );
+            const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, closed );
             if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
                 return serviceResult;
             outSnapshot = closed;
@@ -365,7 +365,7 @@ namespace sw
             if ( session._snapshot.isClosed() )
                 return TradeResult::WrongState;
             TradeSnapshot                      closed;
-            const optional<TradeServiceResult> serviceResult = commitClose( attempt, session, reason, now, closed );
+            const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, reason, now, closed );
             if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
                 return serviceResult;
             outSnapshot = closed;
@@ -419,7 +419,7 @@ namespace sw
             if ( read != TradeResult::Ok )
                 return read;
             TradeSnapshot                      closed;
-            const optional<TradeServiceResult> serviceResult = commitClose( attempt, session, TradeCloseReason::ServerRestart, now, closed );
+            const optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::ServerRestart, now, closed );
             if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
                 return serviceResult;
             outListClosed.push_back( closed );
@@ -441,7 +441,7 @@ namespace sw
         return TradeResult::Ok;
     }
 
-    optional<TradeServiceResult> TradeStoreLogic::commitClose( ServiceCommitAttempt& attempt, const SessionRead& session, TradeCloseReason reason, UnixMilliseconds now, TradeSnapshot& outClosed )
+    optional<TradeServiceResult> TradeStoreLogic::closeSession( ServiceCommitAttempt& attempt, const SessionRead& session, TradeCloseReason reason, UnixMilliseconds now, TradeSnapshot& outClosed )
     {
         outClosed = session._snapshot;
         TradeStateMachine::close( outClosed, TradeState::Cancelled, reason, now );

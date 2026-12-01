@@ -273,7 +273,7 @@ namespace sw
 
     void StateHashHistorySubsystem::recordActiveScene( uint64 tick )
     {
-        if ( isRecording() == false || engine::areEngineSubsystemsBound() == false )
+        if ( isRecording() == false || engine::isEveryEngineSubsystemBound() == false )
             return;
         StateHashSample latest;
         if ( tryGetLatest( latest ) && latest._tick == tick )

@@ -16,7 +16,7 @@
 #include "Engine/Reflection/PropertyInfo.h"
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
-#include "Programs/ReflectionParser/Config/ParserOptions.h"
+#include "Programs/ReflectionParser/Config/ParserParams.h"
 #include "Programs/ReflectionParser/Emit/CodeEmit.h"
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
@@ -208,10 +208,10 @@ namespace sw
         };
     } // namespace
 
-    ReflectionPipeline::ReflectionPipeline( const ParserOptions& options, const ParserSession& session )
-        : _pOptions{ &options }
+    ReflectionPipeline::ReflectionPipeline( const ParserParams& params, const ParserSession& session )
+        : _pParams{ &params }
         , _pSession{ &session }
-        , _incrementalCheck{ options, session._config, CursorReader::takeString( clang_getClangVersion() ) }
+        , _incrementalCheck{ params, session._config, CursorReader::takeString( clang_getClangVersion() ) }
         , _runStartTime{ 0 }
         , _listIncludePath{}
         , _arrEmitBytes{}
@@ -226,9 +226,9 @@ namespace sw
             microseconds.store( 0, std::memory_order_relaxed );
         }
         // 출력 디렉터리를 include 경로 맨 앞에 한 번만 넣는다(원본이 다른 생성 헤더를 include 할 수 있다).
-        _listIncludePath.reserve( options._listIncludePath.size() + 1 );
-        _listIncludePath.push_back( options._outputDir.str() );
-        for ( const string& includePath : options._listIncludePath )
+        _listIncludePath.reserve( params._listIncludePath.size() + 1 );
+        _listIncludePath.push_back( params._outputDir.str() );
+        for ( const string& includePath : params._listIncludePath )
         {
             _listIncludePath.push_back( includePath );
         }
@@ -244,26 +244,26 @@ namespace sw
         [[maybe_unused]] uint32 noReflect  = 0;
 
         // 이번 실행의 시작을 먼저 적는다 — 이 뒤에 바뀐 의존은 0 으로 적혀 다음 실행이 다시 본다(`GeneratedFileUtil::markRunStart`).
-        _runStartTime = GeneratedFileUtil::markRunStart( _pOptions->_outputDir );
+        _runStartTime = GeneratedFileUtil::markRunStart( _pParams->_outputDir );
 
         // 기록은 입력 수만큼 먼저 잡는다. 파싱 대기 입력이 기록을 가리키므로 자라며 옮겨지면 안 된다.
         vector<InputRecord> listInput;
-        listInput.reserve( _pOptions->_listInputFile.size() );
+        listInput.reserve( _pParams->_listInputFile.size() );
         vector<PendingInput>  listPending;       // 헤더 입력(한 TU 로 묶는다)
         vector<PendingInput>  listPendingSource; // .cpp 입력(하나씩 파싱한다)
         unordered_set<string> setVisitedInput;
-        for ( const AbsolutePath& inputFile : _pOptions->_listInputFile )
+        for ( const AbsolutePath& inputFile : _pParams->_listInputFile )
         {
             // 같은 헤더가 두 번 오면 한 번만 처리한다. 묶음 TU 에서는 둘째 대상이 선언을 하나도 못 받아 빈 산출물로 첫째를 덮는다.
             if ( setVisitedInput.insert( inputFile.str() ).second == false )
                 continue;
 
-            listInput.push_back( InputRecord{ &inputFile, GeneratedPaths::make( _pOptions->_outputDir, inputFile ), GeneratedManifest{}, SW_FALSE, 0 } );
+            listInput.push_back( InputRecord{ &inputFile, GeneratedPaths::make( _pParams->_outputDir, inputFile ), GeneratedManifest{}, SW_FALSE, 0 } );
             InputRecord&          record = listInput.back();
             const GeneratedPaths& paths  = record._paths;
             record._bHasManifest         = GeneratedManifest::read( paths._manifestPath, record._manifest ) ? SW_TRUE : SW_FALSE;
             // `--dump` 는 무엇을 뽑았는지 보려는 실행이라 최신이어도 다시 파싱한다.
-            if ( _pOptions->_bDump == false && _incrementalCheck.isUpToDate( inputFile, paths, record._bHasManifest == SW_TRUE ? &record._manifest : nullptr ) )
+            if ( _pParams->_bDump == false && _incrementalCheck.isUpToDate( inputFile, paths, record._bHasManifest == SW_TRUE ? &record._manifest : nullptr ) )
             {
                 SW_LOG_TRACE_ID( "ReflectionPipeline.UpDateSkippingAST", "Up-to-date, skipping AST parsing: %#", inputFile.str() );
                 ++upToDate;
@@ -305,7 +305,7 @@ namespace sw
 
         addPhaseTime( ParsePhase::Check, phaseTimer.lap().toSecondsFloat32() );
         SW_LOG_INFO_ID( "ReflectionPipeline.ParsingInputUpDate", "Parsing %# of %# input(s) (%# up to date, %# without annotations).", listPending.size() + listPendingSource.size(),
-                        _pOptions->_listInputFile.size(), upToDate, noReflect );
+                        _pParams->_listInputFile.size(), upToDate, noReflect );
         // .cpp 는 첫 줄이 `pch.h` 라 번역 단위 비용이 거의 그 공통 앞부분이다. 묶음 TU 도 같은 앞부분을 다시 읽는다.
         // 그래서 번역 단위가 문턱(`tuning.min_translation_units_for_pch`) 이상이고 .cpp 가 있으면 `pch.h` 를 한 번 PCH 로 굽고 모두 그것을 읽는다(언리얼 UBT 의 모듈 공유 PCH).
         const size_t translationUnitCount = ( listPending.empty() ? 0 : 1 ) + listPendingSource.size();
@@ -371,7 +371,7 @@ namespace sw
     bool ReflectionPipeline::bakeModulePch( ModulePch& outPch ) const
     {
         // 원본은 내용이 같으면 다시 쓰지 않는다. 출력 폴더 안이라 의존(스탬프 · depfile)에 들지 않는다.
-        const AbsolutePath headerPath = _pOptions->_outputDir.join( ReflectionPipelineInternal::kModulePchHeaderName );
+        const AbsolutePath headerPath = _pParams->_outputDir.join( ReflectionPipelineInternal::kModulePchHeaderName );
         if ( GeneratedFileUtil::writeIfChanged( headerPath, "#include \"pch.h\"\n" ) == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePchHeaderNotWritten", "Could not write the module PCH header %#.", headerPath.str() );
@@ -385,20 +385,20 @@ namespace sw
             SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePchNotParsed", "The module PCH (pch.h) did not parse - the .cpp inputs start with it, so fix the errors above." );
             return false;
         }
-        outPch._pchPath = _pOptions->_outputDir.join( ReflectionPipelineInternal::kModulePchName );
+        outPch._pchPath = _pParams->_outputDir.join( ReflectionPipelineInternal::kModulePchName );
         if ( context.save( outPch._pchPath.str() ) == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePchNotSaved", "Could not save the module PCH to %#.", outPch._pchPath.str() );
             return false;
         }
-        outPch._listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pOptions->_outputDir, _runStartTime );
+        outPch._listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime );
         return true;
     }
 
     bool ReflectionPipeline::parseBatch( const vector<PendingInput>& listPending, const ModulePch* pPch, int32& outErrorCount ) const
     {
         // 묶음 TU 의 원본 — 입력 헤더를 차례로 include 한다. 디스크에 쓰지 않고 내용으로 넘긴다(입력 헤더들도 이미 읽은 내용으로).
-        const string              batchPath = _pOptions->_outputDir.join( ReflectionPipelineInternal::kBatchSourceName ).str();
+        const string              batchPath = _pParams->_outputDir.join( ReflectionPipelineInternal::kBatchSourceName ).str();
         string                    batchSource;
         vector<string>            listTargetFile;
         vector<ParserUnsavedFile> listUnsaved;
@@ -431,7 +431,7 @@ namespace sw
         const vector<ParsedHeader>& listHeader = visitor.getParsedHeaders();
         // 묶음의 의존은 묶음 전체로 적는다. `#pragma once` 로 두 번째 include 는 새 파일 항목이 생기지 않아, 헤더별로 가르면 먼저 include 한
         // 헤더에만 붙는다 — 그러면 그 헤더만 다시 파싱되고 나머지는 옛 것을 든다.
-        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pOptions->_outputDir, _runStartTime );
+        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime );
         if ( pPch != nullptr )
             ReflectionPipelineInternal::appendDependencies( listDependency, pPch->_listDependency );
         for ( size_t index = 0; index < listPending.size(); ++index )
@@ -490,7 +490,7 @@ namespace sw
         }
 
         // PCH 안의 헤더가 이 번역 단위의 include 목록에 나오는지는 libclang 판에 달렸다. PCH 를 구울 때 모은 의존을 늘 더한다.
-        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pOptions->_outputDir, _runStartTime );
+        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime );
         if ( pPch != nullptr )
             ReflectionPipelineInternal::appendDependencies( listDependency, pPch->_listDependency );
         const bool bWritten = writeOutputs( *pending._pRecord, parsed, pending._inputWriteTime, listDependency );
@@ -547,7 +547,7 @@ namespace sw
         const GeneratedPaths& paths     = record._paths;
         LayoutSchemaGenerator layoutSchema( parsed, inputFile.str() );
         const bool            bLayoutPlanned = layoutSchema.makePlan();
-        if ( _pOptions->_bDump && ( parsed._listType.empty() == false || parsed._listEnum.empty() == false ) )
+        if ( _pParams->_bDump && ( parsed._listType.empty() == false || parsed._listEnum.empty() == false ) )
             parsed.printDump( inputFile.str(), layoutSchema );
         if ( bLayoutPlanned == false )
         {
@@ -555,7 +555,7 @@ namespace sw
             return false;
         }
 
-        const CodeGenerator generator( parsed, layoutSchema, inputFile.str(), *_pSession, _pOptions->_moduleName );
+        const CodeGenerator generator( parsed, layoutSchema, inputFile.str(), *_pSession, _pParams->_moduleName );
         string              headerText;
         if ( generator.makeHeaderText( headerText ) == false )
         {
@@ -662,7 +662,7 @@ namespace sw
      */
     bool ReflectionPipeline::writeDepfile( const vector<InputRecord>& listInput ) const
     {
-        if ( _pOptions->_depfilePath.empty() )
+        if ( _pParams->_depfilePath.empty() )
             return true;
 
         vector<string> listTarget;
@@ -683,9 +683,9 @@ namespace sw
                 listDependency.push_back( dependency._path.str() );
             }
         }
-        listTarget.push_back( _pOptions->_outputDir.join( sw::config::kFileReflectionFlagOps ).str() );
-        listTarget.push_back( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ).str() );
-        listTarget.push_back( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
+        listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectionFlagOps ).str() );
+        listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectedTypesList ).str() );
+        listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
         VectorUtil::sortUnique( listDependency );
 
         // 목표는 이 단계의 모든 산출물(CMake 의 OUTPUT 과 같은 목록), 의존은 스탬프들의 합. 경로는 절대 · 슬래시.
@@ -700,9 +700,9 @@ namespace sw
             text.appendFormat( " \\\n  %#", ReflectionPipelineInternal::escapeDepfilePath( dependency ) );
         }
         text.append( '\n' );
-        if ( GeneratedFileUtil::writeIfChanged( _pOptions->_depfilePath, text.view() ) == false )
+        if ( GeneratedFileUtil::writeIfChanged( _pParams->_depfilePath, text.view() ) == false )
         {
-            SW_LOG_ERROR_ID( "ReflectionPipeline.FailedWriteDepfile", "Failed to write depfile %#", _pOptions->_depfilePath.str() );
+            SW_LOG_ERROR_ID( "ReflectionPipeline.FailedWriteDepfile", "Failed to write depfile %#", _pParams->_depfilePath.str() );
             return false;
         }
         return true;
@@ -725,7 +725,7 @@ namespace sw
             }
             listLine.insert( listLine.end(), record._manifest._listLayoutSchema.begin(), record._manifest._listLayoutSchema.end() );
         }
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
     }
 
     bool ReflectionPipeline::writeReflectedTypesList( const vector<InputRecord>& listInput ) const
@@ -743,7 +743,7 @@ namespace sw
             for ( const string& typeFqn : record._manifest._listTypeFqn )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#\t%#", typeFqn, _pOptions->_moduleName );
+                textBuilder.appendFormat( "%#\t%#", typeFqn, _pParams->_moduleName );
                 listLine.push_back( string( textBuilder.view() ) );
             }
         }
@@ -753,9 +753,9 @@ namespace sw
             return false;
         }
         VectorUtil::sortUnique( listLine );
-        if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pOptions->_moduleName ) == false )
+        if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pParams->_moduleName ) == false )
             return false;
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileReflectedTypesList ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileReflectedTypesList ), listLine );
     }
 
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& listInput ) const
@@ -772,7 +772,7 @@ namespace sw
             listLine.insert( listLine.end(), record._manifest._listAssetField.begin(), record._manifest._listAssetField.end() );
         }
         VectorUtil::sortUnique( listLine );
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
     }
 
     void ReflectionPipeline::logEmitBytes() const
@@ -806,7 +806,7 @@ namespace sw
         const auto toMs = [this]( const ParsePhase phase )
         { return static_cast<float64>( _arrPhaseMicroseconds[static_cast<size_t>( phase )].load( std::memory_order_relaxed ) ) / static_cast<float64>( constant::time::kMicrosecondsPerMillisecond ); };
         SW_LOG_INFO_ID( "ReflectionParser.PhaseTime", "Module %# (%# of %# input(s) parsed): total %# ms, setup %# ms, check %# ms, pch %# ms, parse %# ms, visit %# ms, emit %# ms, lists %# ms",
-                        _pOptions->_moduleName, parsedCount, _pOptions->_listInputFile.size(), totalSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ),
+                        _pParams->_moduleName, parsedCount, _pParams->_listInputFile.size(), totalSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond ),
                         toMs( ParsePhase::Setup ), toMs( ParsePhase::Check ), toMs( ParsePhase::Pch ), toMs( ParsePhase::Parse ), toMs( ParsePhase::Visit ), toMs( ParsePhase::Emit ),
                         toMs( ParsePhase::Lists ) );
     }
@@ -835,6 +835,6 @@ namespace sw
             emit.line( emitdirective::kNoEnumFlags );
         emit.line( emitdirective::kEndif );
 
-        return GeneratedFileUtil::writeIfChanged( _pOptions->_outputDir.join( sw::config::kFileReflectionFlagOps ), buffer.view() );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileReflectionFlagOps ), buffer.view() );
     }
 } // namespace sw

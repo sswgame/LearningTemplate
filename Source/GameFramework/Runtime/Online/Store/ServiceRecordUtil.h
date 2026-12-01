@@ -75,13 +75,13 @@ namespace sw
             outBytes.clear();
             BitWriter  scratch;
             const bool bInRange = LayoutSerializer::findSchema<T>().has_value() == false || LayoutSerializer::write( record, scratch );
-            const bool bValid   = PropertyConstraints::areValuesReadAccepted( *T::StaticType(), ObjectAddress{ &record } ); // 읽기 끝이 손상으로 볼 레코드는 쓰지 않는다
+            const bool bValid   = PropertyConstraints::isEveryReadValueAccepted( *T::StaticType(), ObjectAddress{ &record } ); // 읽기 끝이 손상으로 볼 레코드는 쓰지 않는다
             bool       bWritten = false;
             // 모르는 칸을 드는 레코드는 읽을 때 담은 칸을 받은 그대로 뒤에 싣는다(옛 빌드가 고쳐 써도 새 빌드의 값이 남는다).
             if constexpr ( ServiceRecordKeepsUnknown<T>::value )
-                bWritten = bInRange && bValid && BinarySerializer::serialize( &record, *T::StaticType(), outBytes, SerializeWriteOptions::versioned( version ).withUnknown( record._unknownProperties._listField ) );
+                bWritten = bInRange && bValid && BinarySerializer::serialize( &record, *T::StaticType(), outBytes, SerializeWriteParams::versioned( version ).withUnknown( record._unknownProperties._listField ) );
             else
-                bWritten = bInRange && bValid && BinarySerializer::serialize( &record, *T::StaticType(), outBytes, SerializeWriteOptions::versioned( version ) );
+                bWritten = bInRange && bValid && BinarySerializer::serialize( &record, *T::StaticType(), outBytes, SerializeWriteParams::versioned( version ) );
             if ( bWritten )
                 return true;
             outBytes.clear();
@@ -139,7 +139,7 @@ namespace sw
             const uint8*              pData = inOldBody.readBytesView( size );
             TOld                      oldRecord{};
             vector<SchemaOrphanValue> listOrphan;
-            if ( pData == nullptr || BinarySerializer::deserialize( &oldRecord, *TOld::StaticType(), pData, static_cast<size_t>( size ), SerializeReadOptions::soft( listOrphan ) )._result != SerializeReadResult::Read ||
+            if ( pData == nullptr || BinarySerializer::deserialize( &oldRecord, *TOld::StaticType(), pData, static_cast<size_t>( size ), SerializeReadParams::soft( listOrphan ) )._result != SerializeReadResult::Read ||
                  listOrphan.empty() == false )
                 return false;
             TNew newRecord{};
@@ -153,7 +153,7 @@ namespace sw
         }
 
     private:
-        /** @brief 레코드 머리의 판을 읽습니다(`SerializeWriteOptions::versioned` 가 쓴 머리와 같은 배치). 머리가 잘렸으면 false 입니다. */
+        /** @brief 레코드 머리의 판을 읽습니다(`SerializeWriteParams::versioned` 가 쓴 머리와 같은 배치). 머리가 잘렸으면 false 입니다. */
         static bool readVersionHeader( const vector<uint8>& bytes, uint32& outVersion )
         {
             if ( bytes.size() < sizeof( uint32 ) )
@@ -194,7 +194,7 @@ namespace sw
             constexpr size_t kVersionSize = sizeof( uint32 );
             if ( bytes.size() <= kVersionSize || isVersion( bytes, version ) == false )
                 return false;
-            const SerializeReadResult result = BinarySerializer::deserialize( &outRecord, *T::StaticType(), bytes.data() + kVersionSize, bytes.size() - kVersionSize, SerializeReadOptions::soft( outListUnknown ) )._result;
+            const SerializeReadResult result = BinarySerializer::deserialize( &outRecord, *T::StaticType(), bytes.data() + kVersionSize, bytes.size() - kVersionSize, SerializeReadParams::soft( outListUnknown ) )._result;
             if ( result != SerializeReadResult::Read )
                 return false;
             // 이름이 있는 orphan 은 이 빌드가 아는 칸인데 읽지 못한 것이다(모르는 열거자) — 담아 다시 쓰면 그 칸의 제 값이 사라진다. 손상으로 본다.

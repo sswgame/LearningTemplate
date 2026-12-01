@@ -45,12 +45,12 @@ namespace sw::editor
              */
             static bool drawNetPlayControls( const EditorPlayToolbarViewState& state )
             {
-                EditorNetPlayOptions playOptions = state._netPlayOptions;
-                if ( EditorNetModeCombo::draw( playOptions, state._bNetRunning != SW_FALSE, "toolbar.netMode" ) )
-                    getModel().setNetPlayOptions( playOptions ); // 바뀐 구성은 다음 Play 에 쓰인다
+                EditorNetPlayParams playParams = state._netPlayParams;
+                if ( EditorNetModeCombo::draw( playParams, state._bNetRunning != SW_FALSE, "toolbar.netMode" ) )
+                    getModel().setNetPlayParams( playParams ); // 바뀐 구성은 다음 Play 에 쓰인다
                 // 툴바는 한 줄 높이다 — 뒤 단추(Standalone 이면 에디터 안 Play)가 다음 줄로 내려가면 잘려 눌리지 않는다.
                 ImGui::SameLine();
-                if ( playOptions._mode == EditorNetMode::Standalone && state._bNetRunning == SW_FALSE )
+                if ( playParams._mode == EditorNetMode::Standalone && state._bNetRunning == SW_FALSE )
                     return false;
                 if ( state._bNetRunning == SW_FALSE )
                 {
@@ -152,7 +152,7 @@ namespace sw::editor
             }
 
             /** @brief 카메라에서 시작 · 시간 배율을 그립니다. */
-            static void drawSessionOptions( const EditorPlayToolbarViewState& state )
+            static void drawSessionParams( const EditorPlayToolbarViewState& state )
             {
                 // 예전 "Cam" 체크 상자 — 빈 상자와 줄임말만 보였다. 카메라 아이콘 토글(켜면 중립 바탕)로 두고 뜻은 툴팁이 말한다.
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Icon, "##startAtCamera", getState()._bStartAtCamera != SW_FALSE, SW_EDITOR_ICON( "Camera" ), SW_LOCKEY( "EdCommon", "PlayStartAtCamera" ) } ) )
@@ -209,9 +209,9 @@ namespace sw::editor
             {
                 {
                     const EditorChromeScope groupScope = EditorChrome::beginGroup();
-                    if ( section == Section::SessionOptions )
+                    if ( section == Section::SessionParams )
                     {
-                        drawSessionOptions( state );
+                        drawSessionParams( state );
                         drawAutoplayButton();
                     }
                     else
@@ -256,7 +256,7 @@ namespace sw::editor
                     EditorInputGUI::openPopup( kOverflowPopupID );
                 EditorAutomationMarks::record( "toolbar.overflow" );
                 // 접힌 펼침 안의 단추도 내놓은 것이다 — 기본 배율(모니터 DPI)이 크면 세션 옵션이 펼침에 들어 자체 테스트가 "단추 없음" 으로 졌다.
-                if ( firstOverflow <= static_cast<size_t>( Section::SessionOptions ) )
+                if ( firstOverflow <= static_cast<size_t>( Section::SessionParams ) )
                     getState()._bAutoplayOffered = GameAutoplay::findActive() != nullptr ? SW_TRUE : SW_FALSE;
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "ToolbarOverflow" ) );
                 const EditorPopupScope popupScope = EditorInputGUI::beginPopup( kOverflowPopupID );

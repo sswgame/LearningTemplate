@@ -92,8 +92,8 @@ namespace sw::editor
         editor::getSubsystem<EditorRenderViewSubsystem>().requestAnimationFrame();
     }
 
-    bool EditorPanel::areSceneEditsAllowed()
+    bool EditorPanel::allowsSceneEdits()
     {
-        return EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed();
+        return EditorPlaySessionSubsystem::getUIState().allowsSceneEdits();
     }
 } // namespace sw::editor

@@ -53,12 +53,12 @@ namespace
     };
 
     /** @brief 설정(에디터 환경설정 Editor/Diagnostics)을 입힌 뒤 기본값(둘 다 켬)으로 되돌린다 — 다른 케이스가 기본 설정을 본다. */
-    struct ScopedAssertDialogOptionsForTest
+    struct ScopedAssertDialogParamsForTest
     {
-        ScopedAssertDialogOptionsForTest( bool bShowDialog, bool bRememberIgnoredSites ) { internal::setAssertDialogOptions( bShowDialog, bRememberIgnoredSites ); }
-        ~ScopedAssertDialogOptionsForTest() { internal::setAssertDialogOptions( true, true ); }
-        ScopedAssertDialogOptionsForTest( const ScopedAssertDialogOptionsForTest& )            = delete;
-        ScopedAssertDialogOptionsForTest& operator=( const ScopedAssertDialogOptionsForTest& ) = delete;
+        ScopedAssertDialogParamsForTest( bool bShowDialog, bool bRememberIgnoredSites ) { internal::setAssertDialogParams( bShowDialog, bRememberIgnoredSites ); }
+        ~ScopedAssertDialogParamsForTest() { internal::setAssertDialogParams( true, true ); }
+        ScopedAssertDialogParamsForTest( const ScopedAssertDialogParamsForTest& )            = delete;
+        ScopedAssertDialogParamsForTest& operator=( const ScopedAssertDialogParamsForTest& ) = delete;
     };
 } // namespace
 
@@ -107,8 +107,8 @@ SW_TEST_CASE( AssertDialogTest, CaptureComesBeforeTheDialog )
 /** @brief 대화상자를 끄는 설정이면 묻지 않고 멈춰야 한다고 답한다(대화상자를 걸지 않은 실행과 같다). */
 SW_TEST_CASE( AssertDialogTest, HiddenDialogBreaksWithoutAsking )
 {
-    const ScopedAssertDialogForTest        dialog( &AssertDialogTestInternal::answerIgnoreOnce );
-    const ScopedAssertDialogOptionsForTest options( false, true );
+    const ScopedAssertDialogForTest       dialog( &AssertDialogTestInternal::answerIgnoreOnce );
+    const ScopedAssertDialogParamsForTest params( false, true );
     SW_EXPECT_FALSE( internal::isAssertDialogShown() );
     SW_EXPECT_TRUE( internal::shouldBreakOnAssert( "false", nullptr, __FILE__, __LINE__ ) );
     SW_EXPECT_EQUAL( 0u, AssertDialogTestInternal::_s_callCount );
@@ -119,7 +119,7 @@ SW_TEST_CASE( AssertDialogTest, IgnoreAlwaysRespectsRememberOptionAndClear )
 {
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerIgnoreAlways );
     {
-        const ScopedAssertDialogOptionsForTest options( true, false );
+        const ScopedAssertDialogParamsForTest params( true, false );
         AssertDialogTestInternal::failAtOneSite( false );
         AssertDialogTestInternal::failAtOneSite( false );
         SW_EXPECT_EQUAL( 2u, AssertDialogTestInternal::_s_callCount );

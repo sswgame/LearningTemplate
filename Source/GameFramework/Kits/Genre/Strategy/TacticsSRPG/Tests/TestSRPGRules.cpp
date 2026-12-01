@@ -865,18 +865,18 @@ SW_TEST_CASE_F( SRPGRulesTest, Development )
     open();
     const int32                   gm = place( "gm", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } ).value();
     sw::vector<sw::hashed_string> listOption;
-    _field.collectDevelopOptions( gm, listOption );
+    _field.collectDevelopChoices( gm, listOption );
     SW_EXPECT_TRUE( listOption.empty() ); // 레벨 1
     SW_EXPECT_FALSE( _field.developUnit( gm, "gundam" ) );
 
     _field.grantXP( gm, 10 );
     SW_EXPECT_EQUAL( 2, unit( gm )._unitLevel.getLevel() );
-    _field.collectDevelopOptions( gm, listOption );
+    _field.collectDevelopChoices( gm, listOption );
     SW_REQUIRE_EQUAL( size_t( 1 ), listOption.size() );
     SW_EXPECT_FALSE( _field.developUnit( gm, "striker" ) ); // 분기가 아니다
 
     unit( gm )._bAlive = SW_FALSE;
-    _field.collectDevelopOptions( gm, listOption );
+    _field.collectDevelopChoices( gm, listOption );
     SW_EXPECT_TRUE( listOption.empty() );
     SW_EXPECT_FALSE( _field.developUnit( gm, "gundam" ) );
     unit( gm )._bAlive = SW_TRUE;

@@ -20,20 +20,20 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `Assets.Pending` 입니다. 씬이 기다리는 에셋 일의 수입니다(`AutomationCaptureUtil::countPendingJobs`). 0 이면 화면이 다 읽힌 상태입니다. */
-        [[nodiscard]] bool readAssetsPending( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetAssetsPending( const GameObjectManager* pManager, float64& outValue )
         {
             outValue = static_cast<float64>( AutomationCaptureUtil::countPendingJobs( pManager ) );
             return true;
         }
 
         /** @brief `Assets.Pending` 의 활동 수 — 남은 일 수 그 자체입니다(로드 · 업로드 · PSO 하나가 끝날 때마다 바뀐다). */
-        [[nodiscard]] uint64 readAssetsActivity( const GameObjectManager* pManager )
+        [[nodiscard]] uint64 getAssetsActivity( const GameObjectManager* pManager )
         {
             return AutomationCaptureUtil::countPendingJobs( pManager );
         }
 
         /** @brief 감시 값 `Render.ScenarioPresentCapture` 입니다. 시나리오가 Present 캡처를 켜 두었으면 1 입니다(루트 `presentCapture`). 렌더 스레드가 없으면 false 입니다. */
-        [[nodiscard]] bool readScenarioPresentCapture( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetScenarioPresentCapture( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const RenderThreadSubsystem* const pSubsystem    = engine::findSubsystem<RenderThreadSubsystem>();
             const RenderThread* const          pRenderThread = pSubsystem != nullptr ? pSubsystem->findRenderThread() : nullptr;
@@ -44,7 +44,7 @@ namespace sw
         }
 
         /** @brief 받았지만 아직 쓰지 않은 스크린샷(에디터 툴바 · 개발 명령 `screenshot` · 패킷 사진)이 있으면 진행 중입니다 — 시나리오가 그 파일 · 로그를 보기 전에 끝나게 한다. */
-        AutomationReadiness readScreenshotRequests()
+        AutomationReadiness getScreenshotRequestsReadiness()
         {
             const ScreenshotRequestQueueSubsystem* pMailbox = engine::findSubsystem<ScreenshotRequestQueueSubsystem>();
             return pMailbox != nullptr && pMailbox->hasUnfinishedRequest() ? AutomationReadiness::waiting( 0, "a screenshot request is not written yet" ) : AutomationReadiness::ready();
@@ -52,9 +52,9 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WALL_WATCH( assetsPending, "Assets.Pending", "Meshes still loading, waiting for animation or dithering in, plus textures still loading or uploading and batches waiting for their material PSO (0 = settled)",
-                              &readAssetsPending, &readAssetsActivity, Render );
+                              &tryGetAssetsPending, &getAssetsActivity, Render );
     SW_AUTOMATION_WATCH( renderScenarioPresentCapture, "Render.ScenarioPresentCapture",
                          "1 while the scenario keeps the Present capture on (root presentCapture, default true); 0 means only frames that take a picture capture",
-                         &readScenarioPresentCapture, Render );
-    SW_AUTOMATION_FINISH_BLOCKER( screenshotRequests, "ScreenshotRequests", &readScreenshotRequests );
+                         &tryGetScenarioPresentCapture, Render );
+    SW_AUTOMATION_FINISH_BLOCKER( screenshotRequests, "ScreenshotRequests", &getScreenshotRequestsReadiness );
 } // namespace sw

@@ -324,7 +324,7 @@ SW_TEST_CASE_F( ReceiptEndToEndTest, MissingSecretStopsAssembly )
 }
 
 /** @brief [ReceiptEndToEndTest] 경제 키트 조립: 설정 옵션이 고른 제공자로 서버가 서고, 서비스가 넘긴 조회 구간으로 구글 환불 조회가 끝점에 닿는다. 신뢰 파일이 빠지면 서지 않는다 */
-SW_TEST_CASE( ReceiptKitAssemblyTest, KitOptionsSelectTheProviders )
+SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
 {
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "e2e.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/></CurrencyCatalog>)" ).has_value() );

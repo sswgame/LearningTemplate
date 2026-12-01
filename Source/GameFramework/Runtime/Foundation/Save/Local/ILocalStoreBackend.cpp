@@ -45,10 +45,10 @@ namespace sw
                 vector<uint8> envelopeBytes;
                 completion._result = storage.readSlot( request._slot, envelopeBytes );
                 if ( completion._result == LocalStoreResult::Ok )
-                    completion._result = LocalSealContext::open( sealContext, request._options._seal, envelopeBytes.data(), envelopeBytes.size(), completion._bytes,
+                    completion._result = LocalSealContext::open( sealContext, request._params._seal, envelopeBytes.data(), envelopeBytes.size(), completion._bytes,
                                                                  completion._formatVersion );
                 // 봉인 슬롯은 직전 세대로 돌아가지 않는다. 지금 파일을 일부러 깨면 앞서 봉인한 옛 내용으로 되감을 수 있기 때문이다.
-                if ( completion._result == LocalStoreResult::Corrupt && request._options._seal == LocalStoreSeal::None )
+                if ( completion._result == LocalStoreResult::Corrupt && request._params._seal == LocalStoreSeal::None )
                 {
                     // 지금 봉투가 깨졌다(장치 결함 · 밖에서 고친 파일) — 바닥이 남긴 직전 세대로 돌아간다. 그것도 지면 Corrupt 그대로다.
                     vector<uint8> previousBytes;
@@ -71,7 +71,7 @@ namespace sw
             case LocalStoreOperation::Write:
             {
                 vector<uint8> envelopeBytes;
-                completion._result = LocalSealContext::seal( sealContext, request._bytes.data(), request._bytes.size(), request._options, envelopeBytes );
+                completion._result = LocalSealContext::seal( sealContext, request._bytes.data(), request._bytes.size(), request._params, envelopeBytes );
                 if ( completion._result == LocalStoreResult::Ok )
                     completion._result = storage.writeSlot( request._slot, envelopeBytes );
                 break;

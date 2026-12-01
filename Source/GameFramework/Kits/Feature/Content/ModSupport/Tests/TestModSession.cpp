@@ -341,7 +341,7 @@ SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
     // 같은 GUID 가 이미 기본 에셋으로 풀리게 둔다 — 프로세스 표에 한 줄을 더해 걸고, 끝에 원래 표로 되돌린다.
     const AssetIndex previous = AssetIndex::install( AssetIndex{} );
     AssetIndex       withBase = previous;
-    withBase.put( guid, "data/welcome.xml" );
+    withBase.assign( guid, "data/welcome.xml" );
     (void)AssetIndex::install( withBase );
     {
         ModSession session( assets );

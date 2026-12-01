@@ -11,7 +11,7 @@ using namespace sw;
 
 namespace
 {
-    struct AutomationStepOptionsTestUtil
+    struct AutomationStepDescTestUtil
     {
         static bool               run( IAutomationStepContext&, const AutomationStep& ) { return true; }
         static expected<void>     prepare( IAutomationStepContext&, const AutomationStep& ) { return {}; }
@@ -20,13 +20,13 @@ namespace
 } // namespace
 
 /**
- * @brief [AutomationStepOptionsTest] 선택 항목을 적지 않으면 틱 뒤에 도는 평범한 단계이고, 적은 항목은 다른 칸을 건드리지 않고 등록 칸으로 가는지 검증
+ * @brief [AutomationStepParamsTest] 선택 항목을 적지 않으면 틱 뒤에 도는 평범한 단계이고, 적은 항목은 다른 칸을 건드리지 않고 등록 칸으로 가는지 검증
  */
-SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties )
+SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
 {
-    using Util = AutomationStepOptionsTestUtil;
+    using Util = AutomationStepDescTestUtil;
 
-    const AutomationStepRegistration plain = AutomationStepRegistration::make( "Plain", &Util::run, nullptr, AutomationStepOptions{}, AutomationReadSource::Simulation );
+    const AutomationStepRegistration plain = AutomationStepRegistration::make( "Plain", &Util::run, nullptr, AutomationStepDesc{}, AutomationReadSource::Simulation );
     SW_EXPECT_TRUE( plain._pPrepare == nullptr );
     SW_EXPECT_TRUE( plain._pHold == nullptr );
     SW_EXPECT_FALSE( plain._bBeforeInput );
@@ -34,7 +34,7 @@ SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties
     SW_EXPECT_TRUE( plain._wallBudget == Duration::zero() );
     SW_EXPECT_TRUE( plain._source == AutomationReadSource::Simulation );
 
-    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepOptions{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ),
+    const AutomationStepRegistration full = AutomationStepRegistration::make( "Full", &Util::run, nullptr, AutomationStepDesc{}.withPrepare( &Util::prepare ).withHold( &Util::hold ).withBeforeInput().withDesktop().withWallBudget( Duration::fromSeconds( 7 ) ),
                                                                               AutomationReadSource::Render );
     SW_EXPECT_TRUE( full._pPrepare == &Util::prepare );
     SW_EXPECT_TRUE( full._pHold == &Util::hold );
@@ -43,15 +43,15 @@ SW_TEST_CASE( AutomationStepOptionsTest, OptionsReachTheirRegistrationProperties
     SW_EXPECT_TRUE( full._wallBudget == Duration::fromSeconds( 7 ) );
     SW_EXPECT_TRUE( full._source == AutomationReadSource::Render );
 
-    const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepOptions{}.withHold( &Util::hold ), AutomationReadSource::Simulation );
+    const AutomationStepRegistration waitOnly = AutomationStepRegistration::make( "Wait", nullptr, nullptr, AutomationStepDesc{}.withHold( &Util::hold ), AutomationReadSource::Simulation );
     SW_EXPECT_TRUE( waitOnly.isWaitOnly() );
     SW_EXPECT_FALSE( full.isWaitOnly() );
 }
 
 /**
- * @brief [AutomationStepOptionsTest] 스키마 검사 함수가 모르는 속성을 거절하고 스키마에 맞는 단계를 통과시키는지 검증
+ * @brief [AutomationStepParamsTest] 스키마 검사 함수가 모르는 속성을 거절하고 스키마에 맞는 단계를 통과시키는지 검증
  */
-SW_TEST_CASE( AutomationStepOptionsTest, ValidatePropertiesFollowsTheSchema )
+SW_TEST_CASE( AutomationStepParamsTest, ValidatePropertiesFollowsTheSchema )
 {
     AutomationStep step;
     step._kind = "Pass";
@@ -64,9 +64,9 @@ SW_TEST_CASE( AutomationStepOptionsTest, ValidatePropertiesFollowsTheSchema )
 }
 
 /**
- * @brief [AutomationStepOptionsTest] `<Screenshot stability>` 는 열거자 철자 그대로만 받고, 적지 않으면 Render 다 — 모르는 값은 읽기에서 진다
+ * @brief [AutomationStepParamsTest] `<Screenshot stability>` 는 열거자 철자 그대로만 받고, 적지 않으면 Render 다 — 모르는 값은 읽기에서 진다
  */
-SW_TEST_CASE( AutomationStepOptionsTest, ScreenshotStabilityReadsEnumeratorNames )
+SW_TEST_CASE( AutomationStepParamsTest, ScreenshotStabilityReadsEnumeratorNames )
 {
     AutomationStep step;
     step._kind = "Screenshot";

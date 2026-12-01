@@ -108,7 +108,7 @@ namespace sw
         if ( io.isReading() && io.isOk() )
         {
             // 더미에는 빈 카드가 들어가지 않는다. 겹친 번호는 `takeByID` 가 앞의 것만 찾아 뒤의 것이 남는다.
-            io.check( arePilesValid( { this }, []( const Card& card )
+            io.check( isPileSetValid( { this }, []( const Card& card )
             { return card.isValid(); } ) );
         }
     }

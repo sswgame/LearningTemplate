@@ -165,10 +165,10 @@ namespace sw
         return *this;
     }
 
-    expected<int32> Process::execute( const ProcessCommand& command, const ProcessOptions& options, const ProcessOutputDelegate& onOutput )
+    expected<int32> Process::execute( const ProcessCommand& command, const ProcessParams& params, const ProcessOutputDelegate& onOutput )
     {
         Process proc;
-        if ( proc.launch( command, options ) == false )
+        if ( proc.launch( command, params ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not launch the command", command.toCommandLine() } );
 
         string line;

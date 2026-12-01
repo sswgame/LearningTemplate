@@ -107,7 +107,7 @@ namespace sw
         _heads = engine::ModuleRegistrarHeads{};
         if ( _library.isValid() == false )
             return;
-        const bool bRegistrationOrphaned = _bTypesRegistered == SW_TRUE && engine::areEngineSubsystemsBound() == false;
+        const bool bRegistrationOrphaned = _bTypesRegistered == SW_TRUE && engine::isEveryEngineSubsystemBound() == false;
         if ( bRegistrationOrphaned )
             _bTypesRegistered = SW_FALSE; // 걷을 곳이 없다 — 아래에서 라이브러리를 프로세스 끝까지 둔다
         else

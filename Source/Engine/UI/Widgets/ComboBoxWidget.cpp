@@ -126,7 +126,7 @@ namespace sw
         return StaticType();
     }
 
-    void ComboBoxWidget::setOptions( const vector<string>& listOption )
+    void ComboBoxWidget::setChoices( const vector<string>& listOption )
     {
         _listOption = listOption;
         if ( _selectedIndex != constant::invalid_index::kUint32 && _selectedIndex >= _listOption.size() )

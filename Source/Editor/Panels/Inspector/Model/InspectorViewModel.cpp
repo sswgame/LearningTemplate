@@ -165,7 +165,7 @@ namespace sw::editor
             case InspectorContent::NoActiveScene:
             case InspectorContent::SelectionGone:
             case InspectorContent::PreviewEmpty:
-            case InspectorContent::ImportOptions:
+            case InspectorContent::ImportParams:
                 break;
         }
         return rules;
@@ -207,7 +207,7 @@ namespace sw::editor
     InspectorViewModel::InspectorViewModel()
         : _favorites{ PropertyGridFavorites::kPropertyFileName }
         , _actionFavorites{ PropertyGridFavorites::kActionFileName }
-        , _importOptions{}
+        , _importParams{}
         , _pMultiEdit{ make_unique<MultiEdit>() }
         , _presetJob{}
         , _listPresetFile{}
@@ -233,7 +233,7 @@ namespace sw::editor
             _bFavoritesLoaded = SW_TRUE;
         }
         outState._lockedObjectID     = _lockedObjectID;
-        outState._bSceneEditsAllowed = EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() ? SW_TRUE : SW_FALSE;
+        outState._bSceneEditsAllowed = EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() ? SW_TRUE : SW_FALSE;
         outState._listComponent.clear();
         outState._listFavorite.clear();
         outState._listDataLayer.clear();
@@ -292,8 +292,8 @@ namespace sw::editor
             {
                 // 오브젝트가 없고 고른 에셋이 임포트 원본이면 그 임포트 설정을 보인다(유니티 · 언리얼의 에셋 인스펙터 자리).
                 const string_view primaryAsset = editor::getMainSceneSelection().getPrimaryAsset();
-                const bool        bImport      = primaryAsset.empty() == false && _importOptions.refresh( primaryAsset );
-                outState._content              = bImport ? InspectorContent::ImportOptions : InspectorContent::NothingSelected;
+                const bool        bImport      = primaryAsset.empty() == false && _importParams.refresh( primaryAsset );
+                outState._content              = bImport ? InspectorContent::ImportParams : InspectorContent::NothingSelected;
                 return;
             }
             Scene* pScene = editor::getActiveScene();

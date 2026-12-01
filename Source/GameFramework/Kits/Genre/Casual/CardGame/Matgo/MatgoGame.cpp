@@ -287,7 +287,7 @@ namespace sw
         }
     }
 
-    bool MatgoGame::areHandsEmpty() const
+    bool MatgoGame::isEveryHandEmpty() const
     {
         for ( const MatgoPlayer& matgoPlayer : _listPlayer )
         {
@@ -309,7 +309,7 @@ namespace sw
         const bool         bCanStop    = score >= _settings._goThreshold && score > matgoPlayer._scoreAtLastGo;
         if ( bCanStop )
         {
-            if ( areHandsEmpty() )
+            if ( isEveryHandEmpty() )
             {
                 finishGame( player ); // 마지막 패라 고를 할 수 없으므로 스톱으로 끝낸다
                 return;
@@ -318,7 +318,7 @@ namespace sw
             _eventBuffer.push( MatgoEvent{ player, score, Card::kNoCard, MatgoEvent::Kind::GoStopChoice } );
             return;
         }
-        if ( areHandsEmpty() )
+        if ( isEveryHandEmpty() )
         {
             _phase  = MatgoPhase::Finished;
             _winner = constant::invalid_index::kInt32;
@@ -504,7 +504,7 @@ namespace sw
             listPile.push_back( &entry._hand );
             listPile.push_back( &entry._captured );
         }
-        io.check( CardPile::arePilesValid( listPile, &HwatuDeck::isDeckCard ) );
+        io.check( CardPile::isPileSetValid( listPile, &HwatuDeck::isDeckCard ) );
         _eventBuffer.clear();
     }
 

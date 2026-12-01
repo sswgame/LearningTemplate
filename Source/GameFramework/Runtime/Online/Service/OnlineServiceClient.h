@@ -65,7 +65,7 @@ namespace sw
     };
 
     /** @brief 서비스 요청의 옵션입니다. 전송 옵션에 요청 종류를 더합니다. 키트 클라이언트(`OnlineProtocolClient::call`)가 메서드 서술자의 `kAnonymous` 로 채웁니다. */
-    struct OnlineRequestOptions : NetRequestOptions
+    struct OnlineRequestParams : NetRequestParams
     {
         OnlineRequestKind _kind{ OnlineRequestKind::Session };
     };
@@ -238,13 +238,13 @@ namespace sw
         void update( MonotonicMilliseconds now );
 
         /** @brief 요청을 보내고 id 를 반환합니다. Hello 전이거나 세션 요청을 보류 중이면(세션 요청만) 모아 둡니다. id 는 콜백의 `_requestID` 와 같으며, 콜백은 정확히 한 번 불립니다. */
-        uint64 sendRequest( uint16 method, const BitWriter& body, const OnlineRequestOptions& options, const OnlineResponseDelegate& onResponse );
+        uint64 sendRequest( uint16 method, const BitWriter& body, const OnlineRequestParams& params, const OnlineResponseDelegate& onResponse );
         /** @brief 세션 요청(`OnlineRequestKind::Session`)으로 보냅니다. */
-        uint64 sendRequest( uint16 method, const BitWriter& body, const NetRequestOptions& options, OnlineResponseDelegate onResponse )
+        uint64 sendRequest( uint16 method, const BitWriter& body, const NetRequestParams& params, OnlineResponseDelegate onResponse )
         {
-            OnlineRequestOptions sessionOptions;
-            static_cast<NetRequestOptions&>( sessionOptions ) = options;
-            return sendRequest( method, body, sessionOptions, std::move( onResponse ) );
+            OnlineRequestParams sessionParams;
+            static_cast<NetRequestParams&>( sessionParams ) = params;
+            return sendRequest( method, body, sessionParams, std::move( onResponse ) );
         }
         /**
          * @brief 보내지 않은 요청 하나를 @p errorCode 응답으로 끝내고 id 를 반환합니다. 본문을 쓰지 못한 요청(범위 밖 값)이 씁니다(`ServiceClientCallTable::sendMessage`).
@@ -283,7 +283,7 @@ namespace sw
         struct QueuedCall
         {
             SecretBuffer           _bodyBytes{}; ///< 보낸 그대로의 몸(로그인 비밀번호 · 티켓이 실린다). 요청은 옮기기만 한다
-            NetRequestOptions      _options{};
+            NetRequestParams       _params{};
             OnlineResponseDelegate _onResponse{};
             uint64                 _requestID{ 0 };
             MonotonicMilliseconds  _deadline{ 0 };

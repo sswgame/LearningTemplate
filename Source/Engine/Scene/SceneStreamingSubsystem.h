@@ -347,9 +347,9 @@ namespace sw
          */
         GameObject* resolveHLODObject( CellSlot& slot );
         /** @brief 조각의 데이터 레이어가 모두 켜져 있으면 true 입니다. */
-        bool areSlotLayersActive( const CellSlot& slot ) const;
+        bool isEverySlotLayerActive( const CellSlot& slot ) const;
         /** @brief 같은 좌표에서 @p slotIndex 앞의 조각 가운데 켜진 것이 모두 지어졌으면(또는 실패했으면) true 입니다 — 뒤 조각은 앞 조각을 가리킬 수 있다. */
-        bool areEarlierSlotsBuilt( uint32 slotIndex ) const;
+        bool isEveryEarlierSlotBuilt( uint32 slotIndex ) const;
 
     private:
         /** @brief 셀에 들지 않았다는 조각 번호입니다(`moveObjectGroup`). */

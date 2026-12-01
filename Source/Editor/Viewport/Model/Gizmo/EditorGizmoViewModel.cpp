@@ -38,7 +38,7 @@ namespace sw::editor
         const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outState._operation                       = workspace.getGizmoOperation();
         outState._bLocalSpace                     = workspace.isGizmoLocalSpace();
-        outState._bEditsAllowed                   = EditorPlaySessionSubsystem::areSceneEditsAllowed();
+        outState._bEditsAllowed                   = EditorPlaySessionSubsystem::allowsSceneEdits();
         outState._bPreviewScope                   = selection.isPreviewScope();
         vector<GameObject*> listSelected;
         selection.getTopLevelObjects( listSelected );
@@ -89,7 +89,7 @@ namespace sw::editor
 
     void EditorGizmoViewModel::applyWorlds( const EditorGizmoCommand& command ) const
     {
-        if ( _pTarget == nullptr || EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
+        if ( _pTarget == nullptr || EditorPlaySessionSubsystem::allowsSceneEdits() == false )
             return;
         // 대상 하나는 엔진이 분해한다(엔진의 오일러 규칙 — ImGuizmo 의 XYZ 분해는 여러 축이 섞인 회전을 틀어지게 한다). 표면 붙이기는 월드 위치로 한다.
         if ( command._listTarget.size() == 1 )
@@ -130,7 +130,7 @@ namespace sw::editor
     {
         // 상호작용을 먼저 닫는다 — 다음 Ctrl+Z 는 이 드래그의 단계를 되돌려야 한다.
         _pUndo->_interaction.reset();
-        if ( _bDragged && _pTarget != nullptr && EditorPlaySessionSubsystem::areSceneEditsAllowed() )
+        if ( _bDragged && _pTarget != nullptr && EditorPlaySessionSubsystem::allowsSceneEdits() )
         {
             const uint32 count = static_cast<uint32>( _listObject.size() );
             for ( uint32 objectIndex = 0; objectIndex < count; ++objectIndex )

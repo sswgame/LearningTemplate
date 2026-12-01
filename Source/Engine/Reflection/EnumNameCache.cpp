@@ -18,7 +18,7 @@ namespace sw
 
     const utf8* findEnumName( const hashed_string& enumTypeFqn, int64 value )
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
         const EnumInfo* pInfo = engine::getSubsystem<TypeRegistry>().findEnumByTypeFqn( enumTypeFqn );
         return pInfo != nullptr ? pInfo->valueToCString( value ) : nullptr;
@@ -33,7 +33,7 @@ namespace sw
 
     const EnumInfo* EnumNameCache::find( const hashed_string& enumTypeFqn ) const
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
         // 세대는 찾기 전에 읽는다. 찾는 사이 등록이나 해제가 끼면 옛 세대가 남아 다음 호출이 다시 찾는다.
         const uint32    generation = TypeRegistry::getGeneration();
@@ -47,7 +47,7 @@ namespace sw
 
     void reportEnumInfoMissing( const hashed_string& enumTypeFqn )
     {
-        const bool bBound = engine::areEngineSubsystemsBound();
+        const bool bBound = engine::isEveryEngineSubsystemBound();
         SW_LOG_ERROR_ID( "Reflection.EnumInfoMissing", "enum '%#' cannot read text - %#", enumTypeFqn.c_str(),
                          bBound ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)" );
     }

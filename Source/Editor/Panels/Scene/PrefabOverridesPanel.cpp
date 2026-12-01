@@ -111,7 +111,7 @@ namespace sw::editor
 
         ImGui::Separator();
 
-        const bool bEditsAllowed = EditorPanel::areSceneEditsAllowed();
+        const bool bEditsAllowed = EditorPanel::allowsSceneEdits();
         if ( bEditsAllowed == false )
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorScene", "SceneEditsLocked" ) );
         {

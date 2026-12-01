@@ -179,7 +179,7 @@ namespace sw
     {
         if ( _recorder.isRecording() == false )
             return;
-        ScenarioRecordOptions settings;
+        ScenarioRecordParams settings;
         settings._name                    = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( _recordPath ) ) ); // a.scenario.xml → a
         settings._fixedDelta              = _pRunner != nullptr ? _pRunner->getScenario().getFixedDelta() : settings._fixedDelta;
         settings._firstFrame              = 0;
@@ -220,12 +220,12 @@ namespace sw
             return;
         // 보는 사람이 없으면 내보내지 않는다(그림 · 사진은 같다). 표시 경로를 보는 시나리오는 매 프레임 내보낸다. 지켜보는 실행(-unattended 없음)은 늘 보이고
         // `gv_scenarioPresentInterval` 프레임마다 내보낸다(배속 — `begin` 이 1 이상인지 확인했다).
-        const bool   bPresents       = _pRunner->getScenario().getTestOptions()._bPresents;
+        const bool   bPresents       = _pRunner->getScenario().getTestParams()._bPresents;
         const bool   bPresentSkipped = _bUnattended && bPresents == false;
         const uint32 presentInterval = bPresentSkipped ? 0u : ( bPresents ? 1u : static_cast<uint32>( gv_scenarioPresentInterval ) );
         _pRenderDriver->setPresentInterval( presentInterval );
         // Present 캡처는 단계마다 정한다(기본 켬). 끈 단계(`presentCapture="false"`)는 사진을 찍는 프레임만 캡처를 켜는 길을 본다 — 다음 단계가 다시 켠다.
-        _pRenderDriver->setScenarioCaptureEnabled( _pRunner->getScenario().getTestOptions()._bKeepsPresentCapture );
+        _pRenderDriver->setScenarioCaptureEnabled( _pRunner->getScenario().getTestParams()._bKeepsPresentCapture );
         // 무인 실행은 창도 띄우지 않는다(App 이 띄우지 않았다 — 언리얼 -RenderOffScreen). 내보내는 단계만 메인 창을 보이고, 다음 단계가 다시 정한다.
         GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( _bUnattended && pWindow != nullptr )
@@ -255,7 +255,7 @@ namespace sw
         _reproduceInput._backendName      = AutomationRunner::findBackendName();
         _reproduceInput._scenarioArgument = string( scenarioArgument );
         _reproduceInput._failurePolicy    = failurePolicy;
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             const CommandLine& commandLine = engine::getSubsystem<CommandLine>();
             (void)commandLine.getArgument( CommandLineArgument::ENABLE_EDITOR, _reproduceInput._bEditor ); // 적지 않았으면 false 그대로
@@ -320,7 +320,7 @@ namespace sw
             // 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)도 새 프로세스처럼 — 에디터가 등록한 되돌리기를 부른다. 게임과 함께 사라질 상태는 아래 재시작이 비운다.
             (void)AutomationStageResetRegistry::resetAll();
             // 앞 단계의 사본 폴더를 거둔다 — 패널 · 문서를 새로 만든 뒤라 연 파일이 없다. 남기면 이 프로세스의 색인 · Quick Open 이 원본과 같은 이름의 사본을 집는다.
-            for ( const AutomationScratchFolder& folder : _pRunner->getScenario().getTestOptions()._listScratchFolder )
+            for ( const AutomationScratchFolder& folder : _pRunner->getScenario().getTestParams()._listScratchFolder )
                 (void)AutomationScratchWorkspace::discard( folder ); // 못 지우면 경고가 남는다 — 다음 단계의 prepare 는 자기 사본만 새로 만든다
             // 뷰 대상(풀 · 시간 누적 기록)은 여기서 버리지 않는다. 앞 단계의 기록도 이 단계의 로딩 프레임도 시나리오 시작 프레임에 한 번 버린다(`onFrameBegin`).
             // 단계 사이 초기화가 든 시간이다 - 다음 시나리오가 시작하기까지의 프레임(새 게임 · 첫 씬)은 그 실행의 timeline `start` 가 센다.
@@ -353,10 +353,10 @@ namespace sw
             string                 startScene;
             // 이 단계의 `<Launch>` 는 이 단계의 명령줄이다 — 아래 재시작의 사용자 설정 적용(`GameInstance` → `reapplyAll`)이 설정에 묶인 변수를 기본값으로 덮지 않게 한다.
             vector<string> listStageGlobal;
-            for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestOptions()._listLaunchVariable )
+            for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
                 listStageGlobal.push_back( variable._name );
             engine::getSubsystem<CommandLine>().setStageGlobalVariables( std::move( listStageGlobal ) );
-            for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestOptions()._listLaunchVariable )
+            for ( const AutomationAttribute& variable : _pRunner->getScenario().getTestParams()._listLaunchVariable )
             {
                 GlobalVariableInfo* const pVariable = globalVariables.findVariable( variable._name );
                 if ( pVariable == nullptr )
@@ -700,27 +700,27 @@ namespace sw
     {
         // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다.
         inoutState.enterHeadless();
-        AutomationPerBackendOptions options;
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO, options._scenarioPath );
-        (void)commandLine.getArgument( CommandLineArgument::LOG_FILE, options._logFilePath );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, options._reportPath );
-        (void)commandLine.getArgument( CommandLineArgument::SHADER_REQUEST_LOG, options._shaderRequestLogPath );
-        options._executablePath          = FileUtil::getExecutablePath();
-        options._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, options._splitOffset );
-        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SLOTS, options._slotCount );
+        AutomationPerBackendParams params;
+        (void)commandLine.getArgument( CommandLineArgument::SCENARIO, params._scenarioPath );
+        (void)commandLine.getArgument( CommandLineArgument::LOG_FILE, params._logFilePath );
+        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_REPORT, params._reportPath );
+        (void)commandLine.getArgument( CommandLineArgument::SHADER_REQUEST_LOG, params._shaderRequestLogPath );
+        params._executablePath          = FileUtil::getExecutablePath();
+        params._listPassThroughArgument = AutomationPerBackend::filterPassThroughArguments( commandLine.getOriginalArguments() );
+        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SPLIT_OFFSET, params._splitOffset );
+        (void)commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SLOTS, params._slotCount );
         expected<AutomationBackendSplit> split = AutomationBackendSplit::None;
         string                           splitText;
         if ( commandLine.getArgument( CommandLineArgument::SCENARIO_BACKEND_SPLIT, splitText ) )
             split = AutomationPerBackend::parseBackendSplit( splitText );
         if ( split.has_value() )
-            options._split = *split;
+            params._split = *split;
         const expected<vector<string>> listBackend = AutomationPerBackend::parseBackendList( backends );
         if ( listBackend.has_value() )
-            options._listBackend = *listBackend;
-        if ( options._scenarioPath.empty() || listBackend.has_value() == false || split.has_value() == false )
+            params._listBackend = *listBackend;
+        if ( params._scenarioPath.empty() || listBackend.has_value() == false || split.has_value() == false )
         {
-            if ( options._scenarioPath.empty() )
+            if ( params._scenarioPath.empty() )
             {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", "-scenario-backends needs -scenario=<path>" );
             }
@@ -746,7 +746,7 @@ namespace sw
             return;
         }
         // 상태 자리 변수(`-gv_editorStateDir` 등)를 그대로 넘기면 자식 모두가 한 자리를 함께 쓴다 — 사용자 데이터 뿌리와 같은 결함이라 띄우지 않는다.
-        if ( const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( options._listPassThroughArgument ); shared.has_value() )
+        if ( const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( params._listPassThroughArgument ); shared.has_value() )
         {
             SW_LOG_ERROR_ID( "AutomationUserData.SharedStateArgument", "[Scenario] -scenario-backends would hand '%#' to every backend child - they would share one state folder; drop it",
                              shared->c_str() );
@@ -755,7 +755,7 @@ namespace sw
             return;
         }
         // 이미 통과한 단계는 부모가 빼야 부모 보고의 단계 목록 · 시한 · 나누기가 자식과 같다(자식이 다시 걸러도 그대로다).
-        const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( options._scenarioPath );
+        const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( params._scenarioPath );
         if ( scenarioList.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.SkipFileUnreadable", "[Scenario] %#: %#", scenarioList.error().message(), scenarioList.error().detail() );
@@ -763,9 +763,9 @@ namespace sw
             inoutState._failureExitCode = getAutomationExitStatus( AutomationResult::LoadError );
             return;
         }
-        options._scenarioPath       = *scenarioList;
-        options._userDataRoot       = std::move( *userDataRoot );
-        const int32 exitCode        = AutomationPerBackend::run( options );
+        params._scenarioPath        = *scenarioList;
+        params._userDataRoot        = std::move( *userDataRoot );
+        const int32 exitCode        = AutomationPerBackend::run( params );
         inoutState._bFailed         = exitCode != 0;
         inoutState._failureExitCode = exitCode;
     }

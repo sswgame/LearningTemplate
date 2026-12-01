@@ -106,14 +106,14 @@ namespace sw
 
     float3 PhysicsSubsystem::getConfiguredGravity()
     {
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             return engine::getSubsystem<PhysicsSubsystem>().getSettings()._gravity;
         return PhysicsSettings{}._gravity;
     }
 
     uint32 PhysicsSubsystem::getGroundQueryLayerMask()
     {
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             return engine::getSubsystem<PhysicsSubsystem>().getSettings().makeGroundQueryLayerMask();
         return MathUtil::kMaxUInt32;
     }

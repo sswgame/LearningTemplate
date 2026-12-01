@@ -248,7 +248,7 @@ namespace sw
          */
         void recordFrameUploads( IRHICommandList& cmd, IRHIDevice& device );
         /** @brief 지금 스냅샷의 메시(동적 메시 밖)를 게임 스레드가 넘기기 전에 만들었는지입니다(`GPUSceneSnapshot::_bMeshesCreatedBeforeHandoff`) — 렌더 스레드는 다시 만들지 않는다. */
-        bool areMeshesCreatedBeforeHandoff() const { return _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE; }
+        bool isEveryMeshCreatedBeforeHandoff() const { return _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE; }
         /** @brief GPU 버퍼를 해제합니다. */
         void releaseGPU( IRHIDevice* pDevice );
         /**
@@ -474,7 +474,7 @@ namespace sw
          *          개수를 0으로 올리지 않는다. 컬링 디스패치와 가시 목록 바인딩은 이 값을 따라야
          *          한다. 둘이 어긋나면 개수 0짜리 인자로 그리거나(빈 화면), 갱신되지 않은 목록을 읽는다.
          */
-        bool areIndirectCountsGPUFilled() const { return _bGPUFillsIndirectCounts != SW_FALSE; }
+        bool isIndirectCountGPUFilled() const { return _bGPUFillsIndirectCounts != SW_FALSE; }
         /** @brief 메인 뷰의 간접 인자 버퍼를 반환합니다. 뷰를 가리지 않는 검사(upload 의 재업로드 판정과 반환값)에 씁니다. */
         RHIBufferHandle getIndirectArgsBuffer() const { return _cullArgs._buffer; }
         /** @brief 간접 커맨드 개수를 반환합니다. */

@@ -1,7 +1,7 @@
 /**
  * @file ReflectionPipeline.h
  * @brief 입력 헤더 목록 → 산출물까지, 파서 실행 한 번의 흐름입니다.
- * @details 증분 판정 → 키워드 거르기 → 파싱 · 수집 → 코드젠 · 쓰기 → FlagOps 우산. CLI(`ParserOptions`) · 증분 판정(`GeneratedFiles`)은
+ * @details 증분 판정 → 키워드 거르기 → 파싱 · 수집 → 코드젠 · 쓰기 → FlagOps 우산. CLI(`ParserParams`) · 증분 판정(`GeneratedFiles`)은
  *          따로 있어 어느 하나만 다시 쓸 수 있습니다.
  */
 #pragma once
@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    struct ParserOptions;
+    struct ParserParams;
     struct ParserSession;
 
     /** @brief 파서 실행의 단계입니다(단계별 시간 로그 `ReflectionParser.PhaseTime`). */
@@ -34,7 +34,7 @@ namespace sw
     class ReflectionPipeline
     {
     public:
-        ReflectionPipeline( const ParserOptions& options, const ParserSession& session );
+        ReflectionPipeline( const ParserParams& params, const ParserSession& session );
 
         /**
          * @brief 입력을 모두 처리하고 FlagOps 우산을 씁니다.
@@ -132,7 +132,7 @@ namespace sw
         [[nodiscard]] bool writeLayoutSchemaList( const vector<InputRecord>& listInput ) const;
 
     private:
-        const ParserOptions* _pOptions;
+        const ParserParams*  _pParams;
         const ParserSession* _pSession;
         IncrementalCheck     _incrementalCheck;
         uint64               _runStartTime;    ///< 이번 실행의 시작(출력 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다

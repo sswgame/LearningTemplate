@@ -41,7 +41,7 @@ namespace sw
             {
                 const optional<DiskPath>                 looseFile = engine::getSubsystem<AssetPaths>().findLooseFile( path );
                 const string                             loosePath = looseFile.has_value() ? looseFile->str() : string{};
-                const bool                               bPackOnly = engine::areEngineSubsystemsBound() && engine::getSubsystem<AssetManager>().getPackManager().isAllowLooseFiles() == false;
+                const bool                               bPackOnly = engine::isEveryEngineSubsystemBound() && engine::getSubsystem<AssetManager>().getPackManager().isAllowLooseFiles() == false;
                 StringBuilder<constant::buffer::kMax512> reason;
                 reason.appendFormat( "[read] not found (content root '%#', working folder '%#', ", engine::getSubsystem<AssetPaths>().getRootFolderPath().str(), FileUtil::getCurrentPath().str() );
                 if ( loosePath.empty() )
@@ -255,7 +255,7 @@ namespace sw
     AutomationScenario::AutomationScenario()
         : _listStep{}
         , _listAdvanceSpan{}
-        , _testOptions{}
+        , _testParams{}
         , _name{}
         , _sourcePath{}
         , _fixedDelta{ constant::time::kDefaultFixedStepSeconds }
@@ -397,10 +397,10 @@ namespace sw
         }
         if ( name == "requireForeground" || name == "editor" || name == "present" || name == "presentCapture" )
         {
-            bool&                target = name == "requireForeground" ? _testOptions._bRequiresForeground
-                                        : name == "editor"            ? _testOptions._bRequiresEditor
-                                        : name == "present"           ? _testOptions._bPresents
-                                                                      : _testOptions._bKeepsPresentCapture;
+            bool&                target = name == "requireForeground" ? _testParams._bRequiresForeground
+                                        : name == "editor"            ? _testParams._bRequiresEditor
+                                        : name == "present"           ? _testParams._bPresents
+                                                                      : _testParams._bKeepsPresentCapture;
             const expected<bool> read   = Internal::readBool( name == "requireForeground" ? "requireForeground"
                                                               : name == "editor"          ? "editor"
                                                               : name == "present"         ? "present"
@@ -413,12 +413,12 @@ namespace sw
         }
         if ( name == "requiresModule" )
         {
-            _testOptions._listRequiredModule.clear();
-            for ( const string_view moduleName : StringUtil::split( pText, ",", StringSplitOptions{ true, true } ) )
+            _testParams._listRequiredModule.clear();
+            for ( const string_view moduleName : StringUtil::split( pText, ",", StringSplitParams{ true, true } ) )
             {
-                _testOptions._listRequiredModule.emplace_back( moduleName );
+                _testParams._listRequiredModule.emplace_back( moduleName );
             }
-            if ( _testOptions._listRequiredModule.empty() )
+            if ( _testParams._listRequiredModule.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "requiresModule needs at least one module name (comma separated)" } );
             return {};
         }
@@ -470,7 +470,7 @@ namespace sw
             const string_view elementName = atNode.getName();
             if ( atNode.isNamed( "Load" ) )
             {
-                if ( _testOptions._load._bDeclared )
+                if ( _testParams._load._bDeclared )
                     return unexpected( Error{ ErrorKind::AlreadyExists, "only one <Load> may sit under <Scenario>", _sourcePath } );
                 if ( expected<void> loaded = parseLoad( atNode ); loaded.has_value() == false )
                     return loaded;
@@ -487,7 +487,7 @@ namespace sw
                 folder._scratchID = std::move( params._as );
                 if ( expected<void> valid = ValidationContext::validateToExpected( folder, {} ); valid.has_value() == false )
                     return valid;
-                _testOptions._listScratchFolder.push_back( std::move( folder ) );
+                _testParams._listScratchFolder.push_back( std::move( folder ) );
                 continue;
             }
             if ( atNode.isNamed( "AllowLog" ) )
@@ -500,12 +500,12 @@ namespace sw
                                     atNode.getFirstAttribute().getNext().getNext().isValid() == false;
                 if ( bValid == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<AllowLog> needs exactly id=\"<log id>\" and reason=\"<why it is allowed>\" (no wildcard)", id } );
-                _testOptions._listAllowedLog.push_back( AutomationAttribute{ string( id ), string( reason ) } );
+                _testParams._listAllowedLog.push_back( AutomationAttribute{ string( id ), string( reason ) } );
                 continue;
             }
             if ( atNode.isNamed( "Launch" ) )
             {
-                if ( expected<void> launch = Internal::readLaunchVariable( atNode, _testOptions._listLaunchVariable ); launch.has_value() == false )
+                if ( expected<void> launch = Internal::readLaunchVariable( atNode, _testParams._listLaunchVariable ); launch.has_value() == false )
                     return launch;
                 continue;
             }
@@ -626,11 +626,11 @@ namespace sw
                                               "overwrite each other's files",
                                               step.describe() } );
             }
-            if ( _testOptions._load._bDeclared && step._kind == "Pass" )
+            if ( _testParams._load._bDeclared && step._kind == "Pass" )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a scenario with <Load> ends when its measurement window closes - remove <Pass/>", step.describe() } );
         }
         // 프레임 시한은 적은 프레임(고정 대기 · 단계)만 센다 — 붙잡는 대기는 저마다 제 시한이 있다. 그래서 마지막 단계가 시한 밖이면 실행 전에 늘 지는 파일이다.
-        const bool bLastStepPastTimeout = _testOptions._load._bDeclared == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
+        const bool bLastStepPastTimeout = _testParams._load._bDeclared == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;
         if ( bLastStepPastTimeout )
         {
             utf8 arrFrames[constant::buffer::kMax64]{};
@@ -642,7 +642,7 @@ namespace sw
         return {};
     }
 
-    string AutomationTestOptions::makeLaunchArguments() const
+    string AutomationTestParams::makeLaunchArguments() const
     {
         StringBuilder<constant::buffer::kMax256> arguments;
         for ( const AutomationAttribute& variable : _listLaunchVariable )
@@ -654,8 +654,8 @@ namespace sw
 
     expected<void> AutomationScenario::parseLoad( const XMLNode& node )
     {
-        using Internal                = AutomationScenarioInternal;
-        _testOptions._load._bDeclared = true;
+        using Internal               = AutomationScenarioInternal;
+        _testParams._load._bDeclared = true;
         for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
         {
             const string_view name  = attribute.getName();
@@ -665,25 +665,25 @@ namespace sw
                 const expected<uint32> read = Internal::readUint( pText, "clients" );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                _testOptions._load._clientCount = *read;
+                _testParams._load._clientCount = *read;
             }
             else if ( name == "meshes" )
             {
                 const expected<uint32> read = Internal::readUint( pText, "meshes" );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                _testOptions._load._meshCount = *read;
+                _testParams._load._meshCount = *read;
             }
             else if ( name == "movers" )
             {
                 const expected<uint32> read = Internal::readUint( pText, "movers" );
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                _testOptions._load._moverCount = *read;
+                _testParams._load._moverCount = *read;
             }
             else if ( name == "durationSeconds" || name == "rampUpSeconds" )
             {
-                Duration& outTime = name == "durationSeconds" ? _testOptions._load._durationSeconds : _testOptions._load._rampUp;
+                Duration& outTime = name == "durationSeconds" ? _testParams._load._durationSeconds : _testParams._load._rampUp;
                 float32   number  = 0.0f;
                 if ( StringUtil::parseFloat( string_view{ pText }, number ) == false || number < 0.0f || Duration::parseKeyUnit( name, number, outTime ) == false )
                     return unexpected( Internal::makeValueError( "<Load> needs a non-negative number", name, pText ) );
@@ -696,12 +696,12 @@ namespace sw
                     return unexpected( Error{ ErrorKind::NotFound, "<Load network> presets could not be read", presetPath.get() } );
                 if ( presetTable.findPreset( pText ) == nullptr )
                     return unexpected( Error{ ErrorKind::NotFound, "<Load> names an unknown network preset", pText }.appendDetail( " (" ).appendDetail( presetTable.makePresetNames() ).appendDetail( ")" ) );
-                _testOptions._load._network = pText;
+                _testParams._load._network = pText;
             }
             else
                 return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> has an unknown attribute", name } );
         }
-        if ( _testOptions._load._durationSeconds <= Duration::zero() )
+        if ( _testParams._load._durationSeconds <= Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "<Load> needs durationSeconds > 0 (the measurement window)" } );
         return {};
     }

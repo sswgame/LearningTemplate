@@ -42,8 +42,8 @@ namespace sw
         void synchronizeProperties() override;
 
         /** @brief 항목들을 바꿉니다(고른 인덱스가 범위 밖이면 없음). */
-        void                  setOptions( const vector<string>& listOption );
-        const vector<string>& getOptions() const { return _listOption; }
+        void                  setChoices( const vector<string>& listOption );
+        const vector<string>& getChoices() const { return _listOption; }
         /** @brief 고른 인덱스를 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). 범위 밖이면 없음(`constant::invalid_index::kUint32`). */
         void   setSelectedIndex( uint32 index );
         uint32 getSelectedIndex() const { return _selectedIndex; }

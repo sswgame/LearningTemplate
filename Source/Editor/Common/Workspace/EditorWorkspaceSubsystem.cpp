@@ -394,9 +394,9 @@ namespace sw::editor
 
     void EditorWorkspaceSubsystem::notifySceneEdited()
     {
-        if ( EditorPlaySessionSubsystem::areSceneEditsHeld() )
+        if ( EditorPlaySessionSubsystem::isSceneEditHeld() )
         {
-            SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.SceneEditedWhileScene", "The scene was edited while scene edits are held (a light probe bake) - the edit path did not ask EditorPlaySessionSubsystem::areSceneEditsAllowed" );
+            SW_LOG_ERROR_ID( "EditorWorkspaceSubsystem.SceneEditedWhileScene", "The scene was edited while scene edits are held (a light probe bake) - the edit path did not ask EditorPlaySessionSubsystem::allowsSceneEdits" );
             EditorPlaySessionSubsystem::recordSceneEditWhileHeld();
         }
         ++_sceneEditSerial;

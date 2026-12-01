@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Panels/Multiplayer/Model/EditorNetEmulationOptions.h"
+#include "Editor/Panels/Multiplayer/Model/EditorNetEmulationParams.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Network/Transport/NetEmulationTransport.h"
@@ -11,7 +11,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorNetEmulationOptionsInternal
+        struct EditorNetEmulationParamsInternal
         {
             /** @brief 비율(0~1) ↔ 백분율입니다. */
             static constexpr float32 kPercent = 100.0f;
@@ -23,29 +23,29 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    EditorNetEmulationOptions EditorNetEmulationOptions::makeLinkOptions( const NetEmulationConditions& conditions )
+    EditorNetEmulationParams EditorNetEmulationParams::makeLinkParams( const NetEmulationConditions& conditions )
     {
-        using Internal = EditorNetEmulationOptionsInternal;
-        EditorNetEmulationOptions emulationOptions;
-        emulationOptions._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
-        emulationOptions._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
-        emulationOptions._lossPercent                 = conditions._lossRate * Internal::kPercent;
-        emulationOptions._bandwidthKilobytesPerSecond = conditions._bandwidthBytesPerSecond / static_cast<int32>( constant::memory::kBytesPerKilobyte );
-        return emulationOptions;
+        using Internal = EditorNetEmulationParamsInternal;
+        EditorNetEmulationParams emulationParams;
+        emulationParams._latencyMilliseconds         = static_cast<float32>( conditions._latency.toSeconds() * constant::time::kMillisecondsPerSecond );
+        emulationParams._jitterMilliseconds          = static_cast<float32>( conditions._jitter.toSeconds() * constant::time::kMillisecondsPerSecond );
+        emulationParams._lossPercent                 = conditions._lossRate * Internal::kPercent;
+        emulationParams._bandwidthKilobytesPerSecond = conditions._bandwidthBytesPerSecond / static_cast<int32>( constant::memory::kBytesPerKilobyte );
+        return emulationParams;
     }
 
-    NetEmulationConditions EditorNetEmulationOptions::makeConditions( const EditorNetEmulationOptions& emulationOptions )
+    NetEmulationConditions EditorNetEmulationParams::makeConditions( const EditorNetEmulationParams& emulationParams )
     {
-        using Internal = EditorNetEmulationOptionsInternal;
+        using Internal = EditorNetEmulationParamsInternal;
         NetEmulationConditions conditions;
-        conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationOptions._latencyMilliseconds ) );
-        conditions._jitter                  = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationOptions._jitterMilliseconds ) );
-        conditions._lossRate                = MathUtil::clamp( emulationOptions._lossPercent, 0.0f, Internal::kPercent ) / Internal::kPercent;
-        conditions._bandwidthBytesPerSecond = MathUtil::max( 0, emulationOptions._bandwidthKilobytesPerSecond ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
+        conditions._latency                 = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._latencyMilliseconds ) );
+        conditions._jitter                  = Duration::fromMilliseconds( MathUtil::max( 0.0f, emulationParams._jitterMilliseconds ) );
+        conditions._lossRate                = MathUtil::clamp( emulationParams._lossPercent, 0.0f, Internal::kPercent ) / Internal::kPercent;
+        conditions._bandwidthBytesPerSecond = MathUtil::max( 0, emulationParams._bandwidthKilobytesPerSecond ) * static_cast<int32>( constant::memory::kBytesPerKilobyte );
         return conditions;
     }
 
-    const utf8* EditorNetEmulationOptions::toString( NetEmulationDirection direction )
+    const utf8* EditorNetEmulationParams::toString( NetEmulationDirection direction )
     {
         switch ( direction )
         {
@@ -59,21 +59,21 @@ namespace sw::editor
         return "both";
     }
 
-    string EditorNetEmulationOptions::makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationOptions& emulationOptions )
+    string EditorNetEmulationParams::makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams )
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
-        commandBuilder.appendFormat( "net.emulation %# %#", toString( direction ), makeConditions( emulationOptions ).makeOverrideText() );
+        commandBuilder.appendFormat( "net.emulation %# %#", toString( direction ), makeConditions( emulationParams ).makeOverrideText() );
         return string( commandBuilder.view() );
     }
 
-    string EditorNetEmulationOptions::makePresetCommand( string_view presetName )
+    string EditorNetEmulationParams::makePresetCommand( string_view presetName )
     {
         StringBuilder<constant::buffer::kMax256> commandBuilder;
         commandBuilder.appendFormat( "net.emulation both %#", presetName );
         return string( commandBuilder.view() );
     }
 
-    string EditorNetEmulationOptions::makeSpikeCommand( Duration spike )
+    string EditorNetEmulationParams::makeSpikeCommand( Duration spike )
     {
         utf8 arrBuffer[constant::buffer::kMax32];
         (void)StringUtil::formatNumber( arrBuffer, constant::buffer::kMax32, spike > Duration::zero() ? spike.toSecondsFloat32() : 0.0f );
@@ -82,9 +82,9 @@ namespace sw::editor
         return string( commandBuilder.view() );
     }
 
-    bool EditorNetEmulationOptions::tryParseTarget( string_view text, int32 processCount, int32& outFirstIndex, int32& outLastIndex )
+    bool EditorNetEmulationParams::tryParseTarget( string_view text, int32 processCount, int32& outFirstIndex, int32& outLastIndex )
     {
-        using Internal         = EditorNetEmulationOptionsInternal;
+        using Internal         = EditorNetEmulationParamsInternal;
         int32      firstIndex  = 0;
         int32      lastIndex   = constant::invalid_index::kInt32;
         int32      number      = 0;

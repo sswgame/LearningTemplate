@@ -55,12 +55,12 @@ SW_TEST_CASE( RenderFramePacketDeltasTest, UndrawnPacketScreenshotStillCompletes
     RenderThread      unbound; // 장치가 붙지 않았다 — `executePacket` 이 그리기 전에 나간다
     RenderFramePacket packet;
     packet._bValid = SW_TRUE;
-    SW_REQUIRE_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ shotPath, PacketScreenshotExposure::AsDrawn } ) );
+    SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ shotPath, PacketScreenshotExposure::AsDrawn } ) );
     packet._screenshot = queue.takeForPacket();
     unbound.executeInline( packet );
     SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketSerial() );
 
-    SW_REQUIRE_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ shotPath, PacketScreenshotExposure::AsDrawn } ) );
+    SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ shotPath, PacketScreenshotExposure::AsDrawn } ) );
     packet._screenshot = queue.takeForPacket(); // 제출하지 못한 채(장치 없는 submit) 다음 프레임이 패킷을 다시 채운다
     packet.resetForFrame();
     SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketSerial() );

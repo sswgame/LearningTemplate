@@ -48,8 +48,8 @@ namespace
                                                        "baseColorFactor": [ 1, 0.5, 0.25, 1 ], "metallicFactor": 0.2, "roughnessFactor": 0.9 }%# } ] })",
                            occlusion );
         outSourcePath = root.join( "models_raw/crate.gltf" );
-        cgltf_options options{};
-        return cgltf_parse( &options, json.c_str(), json.size(), &outParsed._pData ) == cgltf_result_success;
+        cgltf_options params{};
+        return cgltf_parse( &params, json.c_str(), json.size(), &outParsed._pData ) == cgltf_result_success;
     }
 } // namespace
 
@@ -117,8 +117,8 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
         "materials": [ { "name": "Embedded", "normalTexture": { "index": 1 }, "pbrMetallicRoughness": { "baseColorTexture": { "index": 0 } } } ] })";
     const AbsolutePath sourcePath = root.join( "models_raw/embedded.gltf" );
     ParsedGltf         parsed;
-    cgltf_options      options{};
-    SW_REQUIRE_TRUE( cgltf_parse( &options, json.data(), json.size(), &parsed._pData ) == cgltf_result_success );
+    cgltf_options      params{};
+    SW_REQUIRE_TRUE( cgltf_parse( &params, json.data(), json.size(), &parsed._pData ) == cgltf_result_success );
 
     ModelImportResult result;
     SW_REQUIRE_TRUE( ModelImportMaterial::readPBRMaterial( *parsed._pData, sourcePath, result ) );

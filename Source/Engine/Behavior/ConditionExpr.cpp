@@ -427,7 +427,7 @@ namespace sw
     {
     }
 
-    bool ConditionExpr::areCallsRegistered() const
+    bool ConditionExpr::isEveryCallRegistered() const
     {
         if ( _registryGeneration == ConditionRegistry::getRemovalGeneration() )
             return true;
@@ -476,7 +476,7 @@ namespace sw
         using Internal = ConditionExprInternal;
         if ( _listInstruction.empty() )
             return 1.0;
-        if ( areCallsRegistered() == false )
+        if ( isEveryCallRegistered() == false )
         {
             SW_LOG_ERROR_ID( "ConditionExpr.Stale", "Condition '%#' was compiled before a module it calls was unloaded - compile it again after a hot reload", _text.c_str() );
             return 0.0;

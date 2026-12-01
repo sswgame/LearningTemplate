@@ -45,7 +45,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayPresetStore.h"
 
 #include "Engine/Scene/SceneObjectHash.h"
@@ -139,7 +139,7 @@ namespace sw::editor
         EditorNetPlaySessionSubsystem();
         ~EditorNetPlaySessionSubsystem() override;
         const utf8* getSubsystemName() const override { return kSubsystemName; }
-        /** @brief 사용자 프리셋 파일을 읽고, 마지막으로 고른 프리셋이 있으면 다음 세션의 구성(`getPlayOptions`)으로 둡니다. 깨진 파일은 치우고 기동은 잇습니다. */
+        /** @brief 사용자 프리셋 파일을 읽고, 마지막으로 고른 프리셋이 있으면 다음 세션의 구성(`getPlayParams`)으로 둡니다. 깨진 파일은 치우고 기동은 잇습니다. */
         SubsystemInitResult initializeSubsystem() override;
 
         EditorNetPlaySessionSubsystem( const EditorNetPlaySessionSubsystem& )            = delete;
@@ -150,11 +150,11 @@ namespace sw::editor
          * @param firstScenePath 비어 있지 않으면 모든 프로세스(서버 · 호스트 · 클라이언트)가 팩 설정의 시작 씬 대신 이 씬으로 시작합니다(`-gv_firstScene`).
          *        언리얼 PIE 의 별도 서버가 편집 중인 레벨을 여는 것에 해당한다(기억에 의존). 비우면 게임의 시작 씬이다.
          */
-        [[nodiscard]] bool start( const EditorNetPlayOptions& playOptions, string_view firstScenePath );
+        [[nodiscard]] bool start( const EditorNetPlayParams& playParams, string_view firstScenePath );
         /**
          * @brief 서버 하나만 멈춘 채(`-gv_serverStartPaused=1`) 띄우고 `intent.play <파일>` 을 겁니다(서버 디버깅 S7 되감기 · O7 운영에서 개발로).
          * @details 클라이언트는 없다. 서버가 틱 0 에서 멈춰 있으므로 부른 쪽이 `sendServerCommand( "step N" )` 으로 목표 틱까지 정확히 진행한다.
-         *          구성은 `getPlayOptions` 를 따르되 모드는 전용 서버로 고정한다. 실패하면 띄운 프로세스를 끄고 false 입니다.
+         *          구성은 `getPlayParams` 를 따르되 모드는 전용 서버로 고정한다. 실패하면 띄운 프로세스를 끄고 false 입니다.
          */
         [[nodiscard]] bool startReplayServer( const string& intentFilePath );
         /**
@@ -202,8 +202,8 @@ namespace sw::editor
         /** @brief 지금 서버에 붙어 있다고 마지막으로 알린 클라이언트 수입니다. `Net session connected to` 줄이 켜고 서버를 잃은 줄(`GameNetSessionSubsystem.NetSessionLostServer`)이 끕니다. 프로브와 테스트가 접속 여부를 이 값으로 확인합니다. */
         int32 getConnectedClientCount() const;
         /** @brief 패널과 툴바가 편집하는 다음 세션의 구성입니다. `start` 는 받은 구성을 따로 복사해서 씁니다. */
-        EditorNetPlayOptions& getPlayOptions() { return _pendingPlayOptions; }
-        uint16                getPort() const { return _port; }
+        EditorNetPlayParams& getPlayParams() { return _pendingPlayParams; }
+        uint16               getPort() const { return _port; }
         /** @brief 전용 서버 세션이면 서버의 디버그 채널 포트(루프백 TCP)입니다. 리슨 호스트 세션 · 멈춘 세션은 0 입니다(Inspector 탭이 붙는다). */
         uint16 getDebugChannelPort() const { return _debugChannelPort; }
         /** @brief 위 채널의 토큰입니다. 세션마다 새로 만듭니다. 채널이 없으면 비어 있습니다. */
@@ -227,7 +227,7 @@ namespace sw::editor
          *          자동화의 편집기 상태 폴더는 프로세스마다 비어 있어 새 프로세스도 프리셋 없는 기본 구성이다.
          */
         void resetToFreshEditor() override;
-        /** @brief 사용자 프리셋입니다. 패널이 저장 · 고르기 · 지우기를 하고, 고른 구성을 `getPlayOptions` 에 복사합니다. */
+        /** @brief 사용자 프리셋입니다. 패널이 저장 · 고르기 · 지우기를 하고, 고른 구성을 `getPlayParams` 에 복사합니다. */
         EditorNetPlayPresetStore& getPresetStore() { return _presetStore; }
 
         /** @brief 이 플랫폼의 기본 실행 파일 경로입니다. 에디터 실행 파일 옆이며, Windows 에서는 @p pBaseName 에 `.exe` 를 붙입니다. */
@@ -237,7 +237,7 @@ namespace sw::editor
          * @details 창은 왼쪽 위부터 `_windowColumnCount` 개씩 한 줄에 놓고 다음 줄로 내려간다. 셀 사이는 창 틀(제목 줄 · 테두리)만큼 띄우는데, 그 두께는
          *          자식 창이 제 틀에서 읽는다(`GenericWindow::createMainWindow`). 창 배치를 끈 구성이면 빈 목록이다.
          */
-        static vector<string> makeWindowArguments( const EditorNetPlayOptions& playOptions, int32 windowIndex );
+        static vector<string> makeWindowArguments( const EditorNetPlayParams& playParams, int32 windowIndex );
         /**
          * @brief 전용 서버의 명령줄 인자입니다(듣는 포트 · 디버그 채널 포트 · 상태 해시 이력, 재생이면 멈춘 채 시작, 첫 씬). 디버그 채널 토큰은 받지 않는다.
          * @details 명령줄은 같은 기계의 다른 사용자도 읽는다(Linux `/proc/<pid>/cmdline`, 프로세스 목록) — 토큰은 띄운 뒤 표준 입력으로 넘긴다(`makeDebugChannelTokenCommand`).
@@ -307,9 +307,9 @@ namespace sw::editor
         vector<EditorNetPlayLogLine>     _listPollScratch;
         AbsolutePath                     _traceDirectory;
         AbsolutePath                     _mergedTracePath;
-        string                           _debugChannelToken;  ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
-        EditorNetPlayOptions             _activePlayOptions;  ///< 실행 중인 세션의 구성
-        EditorNetPlayOptions             _pendingPlayOptions; ///< 다음 세션의 구성(`getPlayOptions`)
+        string                           _debugChannelToken; ///< 전용 서버의 디버그 채널 토큰(세션마다 새로). 채널이 없으면 비어 있다
+        EditorNetPlayParams              _activePlayParams;  ///< 실행 중인 세션의 구성
+        EditorNetPlayParams              _pendingPlayParams; ///< 다음 세션의 구성(`getPlayParams`)
         EditorNetPlayPresetStore         _presetStore;
         Deadline                         _stopDeadline; ///< `WaitingForExit` 의 시한(넘으면 남은 프로세스를 강제 종료한다)
         uint16                           _port;

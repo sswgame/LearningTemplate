@@ -247,8 +247,8 @@ namespace sw
     } // namespace
 
     // 액션 단계는 입력 단계처럼 시작할 때 가상 입력으로 옮겨진다(프레임에 할 일이 없다).
-    SW_AUTOMATION_STEP( actionTap, "Action", nullptr, &AutomationActionStepsInternal::validateAction, AutomationStepOptions{}.withPrepare( &AutomationActionStepsInternal::prepareAction ), Simulation );
-    SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepOptions{}.withPrepare( &AutomationActionStepsInternal::preparePressOrRelease ), Simulation );
-    SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepOptions{}.withPrepare( &AutomationActionStepsInternal::preparePressOrRelease ), Simulation );
-    SW_AUTOMATION_STEP( actionAxis, "ActionAxis", nullptr, &AutomationActionStepsInternal::validateAxis, AutomationStepOptions{}.withPrepare( &AutomationActionStepsInternal::prepareAxis ), Simulation );
+    SW_AUTOMATION_STEP( actionTap, "Action", nullptr, &AutomationActionStepsInternal::validateAction, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareAction ), Simulation );
+    SW_AUTOMATION_STEP( actionPress, "ActionPress", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::preparePressOrRelease ), Simulation );
+    SW_AUTOMATION_STEP( actionRelease, "ActionRelease", nullptr, &AutomationStep::validateProperties<AutomationActionButtonParams>, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::preparePressOrRelease ), Simulation );
+    SW_AUTOMATION_STEP( actionAxis, "ActionAxis", nullptr, &AutomationActionStepsInternal::validateAxis, AutomationStepDesc{}.withPrepare( &AutomationActionStepsInternal::prepareAxis ), Simulation );
 } // namespace sw

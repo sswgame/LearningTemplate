@@ -183,7 +183,7 @@ namespace sw
 #endif
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
 #if defined( SW_DO_CHECKS )
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             const utf8* pCompressionName = engine::getSubsystem<TypeRegistry>().enumToString( compression );
             const utf8* pEncryptionName  = engine::getSubsystem<TypeRegistry>().enumToString( encryption );

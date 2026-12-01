@@ -158,9 +158,9 @@ namespace sw
             GameEventUtil::send( event );
             return false;
         }
-        LocalStoreWriteOptions options{}; // 판은 바이트(스냅샷 봉투)의 머리에 있다 — 그릇에 또 적지 않는다
-        options._seal = LocalStoreSubsystem::kGameSaveSeal;
-        holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitWrite( slotName, std::move( snapshotBytes ), options,
+        LocalStoreWriteParams params{}; // 판은 바이트(스냅샷 봉투)의 머리에 있다 — 그릇에 또 적지 않는다
+        params._seal = LocalStoreSubsystem::kGameSaveSeal;
+        holdSlotRequest( _owner.getSubsystem<LocalStoreSubsystem>().submitWrite( slotName, std::move( snapshotBytes ), params,
                                                                                  SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &SaveGameSubsystem::onSlotWritten, this ) ) );
         return true;
     }

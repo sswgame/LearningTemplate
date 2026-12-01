@@ -10000,17 +10000,17 @@ msgctxt "Enum.EditorGameViewAspect.Ratio16x9"
 msgid "16:9"
 msgstr "16:9"
 
-#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h
+#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h
 msgctxt "Enum.EditorNetMode.DedicatedServer"
 msgid "Dedicated Server"
 msgstr "전용 서버"
 
-#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h
+#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h
 msgctxt "Enum.EditorNetMode.ListenHost"
 msgid "Listen Host"
 msgstr "리슨 호스트"
 
-#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h
+#: Source/Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h
 msgctxt "Enum.EditorNetMode.Standalone"
 msgid "Standalone"
 msgstr "단독"

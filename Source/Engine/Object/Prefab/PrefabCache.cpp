@@ -672,15 +672,15 @@ namespace sw
         const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         listScratchPartID;
         PrefabCacheInternal::collectPartTree( scratchRegistry, pScratchRoot->getObjectID(), listScratchPartID );
-        ObjectSaveOptions options{ SerializePurpose::Authoring };
-        options._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리가 정한다
+        ObjectSaveParams params{ SerializePurpose::Authoring };
+        params._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리가 정한다
         unordered_map<string, string> mapBaseState;
         for ( const uint64 scratchPartID : listScratchPartID )
         {
             string partPath;
             if ( scratchRegistry.makePartPath( scratchPartID, pScratchRoot->getObjectID(), partPath ) == false )
                 continue;
-            expected<string> baseState = ObjectStateSerializer::save( scratch.findGameObjectByID( scratchPartID ), SerializeFormat::XML, options );
+            expected<string> baseState = ObjectStateSerializer::save( scratch.findGameObjectByID( scratchPartID ), SerializeFormat::XML, params );
             if ( baseState.has_value() == false )
             {
                 SW_LOG_WARNING_ID( "PrefabAsset.NestedPartBaseNotSaved", "Nested part '%#' base state could not be saved: %# (%#)", partPath.c_str(), baseState.error().message(), baseState.error().detail() );
@@ -700,12 +700,12 @@ namespace sw
             if ( baseIt == mapBaseState.end() )
                 continue; // 프리팹이 더는 스폰하지 않는 부품 — 다음 로드에 다시 생기지 않는다
             PrefabPartOverride part{ partPath, {} };
-            ObjectSaveOptions  partOptions{ SerializePurpose::Authoring };
-            partOptions._pSavedIDMap         = pSavedIDMap;
-            partOptions._bOmitExternalParent = pSavedIDMap == nullptr ? SW_TRUE : SW_FALSE;
+            ObjectSaveParams   partParams{ SerializePurpose::Authoring };
+            partParams._pSavedIDMap         = pSavedIDMap;
+            partParams._bOmitExternalParent = pSavedIDMap == nullptr ? SW_TRUE : SW_FALSE;
             if ( pPart->getParent() != nullptr )
-                partOptions._omitAttachToObjectID = pPart->getParent()->getObjectID(); // 부모는 노드의 자리가 정한다
-            const expected<string> partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, partOptions );
+                partParams._omitAttachToObjectID = pPart->getParent()->getObjectID(); // 부모는 노드의 자리가 정한다
+            const expected<string> partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, partParams );
             if ( const expected<void> overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseIt->second, part._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
                  overrides.has_value() == false )
             {

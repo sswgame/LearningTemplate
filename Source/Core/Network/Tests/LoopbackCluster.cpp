@@ -54,7 +54,7 @@ namespace sw::test
         {
             step( deltaTime );
         }
-        return bStarted && areClientsConnected();
+        return bStarted && isEveryLoopbackClientConnected();
     }
 
     void LoopbackCluster::enterWorld()
@@ -137,7 +137,7 @@ namespace sw::test
         return _listThread[static_cast<size_t>( endpointIndex )];
     }
 
-    bool LoopbackCluster::areClientsConnected() const
+    bool LoopbackCluster::isEveryLoopbackClientConnected() const
     {
         for ( size_t index = 1; index < _listEndpoint.size(); ++index )
         {

@@ -64,7 +64,7 @@ namespace sw
         /** @brief 상품 카탈로그입니다(`<OfferCatalog>`). */
         PROPERTY( Required )
         AssetRef<OfferCatalog> _offerCatalog{};
-        /** @brief 가짜 영수증 제공자("fake")를 등록합니다(DevOnline 단위만 — 확장점 `EconomyDevOptions`, 그 단위가 없는 구성은 기동 실패). */
+        /** @brief 가짜 영수증 제공자("fake")를 등록합니다(DevOnline 단위만 — 확장점 `EconomyDevExtension`, 그 단위가 없는 구성은 기동 실패). */
         PROPERTY()
         bool _bFakeReceipts{ false };
         /** @brief 스토어의 샌드박스 영수증을 받습니다(스테이징 서버). */

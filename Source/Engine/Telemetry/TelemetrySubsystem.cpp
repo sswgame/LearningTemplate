@@ -793,7 +793,7 @@ namespace sw
         {
             if ( chunk.empty() )
                 return;
-            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteOptions{ FileWritePlacement::Append } ).has_value() )
+            if ( FileUtil::writeFile( _currentFile, chunk, FileWriteParams{ FileWritePlacement::Append } ).has_value() )
                 _currentFileBytes += chunk.size();
             else
                 SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );

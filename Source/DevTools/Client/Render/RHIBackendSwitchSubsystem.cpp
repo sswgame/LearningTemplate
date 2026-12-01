@@ -43,7 +43,7 @@ namespace sw
             /** @brief gv_rhiBackend 의 변수 정보를 찾습니다. 없거나 엔진 서비스가 묶이지 않았으면(크래시 보고 프로세스) nullptr 입니다. */
             static GlobalVariableInfo* findBackendVariable()
             {
-                if ( engine::areEngineSubsystemsBound() == false )
+                if ( engine::isEveryEngineSubsystemBound() == false )
                     return nullptr;
                 return engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_rhiBackend" );
             }
@@ -307,7 +307,7 @@ namespace sw
                     "Remove the GPU device as a TDR would (DirectX 12; Vulkan marks it lost) to check that the engine then answers by _deviceLostPolicy (Quit: exit code DeviceLost; Recreate: a new device) without hanging; with a wait, the render thread first blocks that long where the fence wait is",
                     &RHIBackendSwitchSubsystemInternal::runRemoveDevice );
 #if SW_WITH_DYNAMIC_MODULES
-    SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, &AutomationBackendSteps::validateSwapBackend, AutomationStepOptions{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( AutomationBackendSteps::kSwapBackendWallSeconds ), Simulation );
+    SW_AUTOMATION_STEP( swapBackend, "SwapBackend", &RHIBackendSwitchSubsystemInternal::runSwapBackend, &AutomationBackendSteps::validateSwapBackend, AutomationStepDesc{}.withPrepare( &RHIBackendSwitchSubsystemInternal::prepareSwapBackend ).withWallBudget( AutomationBackendSteps::kSwapBackendWallSeconds ), Simulation );
 #endif
     // 설명의 백엔드 이름 목록은 쿠킹 표에서 만든다 — 손으로 적은 목록이 WebGPU 를 빠뜨렸다.
 #define SW_RHI_BACKEND_WATCH_NAME_ROW( Backend, ShaderFolder, Argument, CommandLineName, ... ) " " #Backend

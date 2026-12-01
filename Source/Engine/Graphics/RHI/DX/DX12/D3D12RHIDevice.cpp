@@ -850,10 +850,10 @@ namespace sw
                                 softwareDesc.AdapterLuid.HighPart == deviceLuid.HighPart;
         }
 
-        D3D12_FEATURE_DATA_D3D12_OPTIONS options{};
-        if ( SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS, &options, sizeof( options ) ) ) )
+        D3D12_FEATURE_DATA_D3D12_OPTIONS featureData{};
+        if ( SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS, &featureData, sizeof( featureData ) ) ) )
         {
-            if ( options.ResourceBindingTier >= D3D12_RESOURCE_BINDING_TIER_3 )
+            if ( featureData.ResourceBindingTier >= D3D12_RESOURCE_BINDING_TIER_3 )
                 SW_LOG_TRACE_ID( "D3D12.DeviceSupportsResourceBinding", "Device supports Resource Binding Tier 3 (Bindless)." );
             else
                 SW_LOG_WARNING_ID( "D3D12.DeviceDoesNOTSupport", "Device does NOT support Resource Binding Tier 3. Fallback may be required." );
@@ -2432,12 +2432,12 @@ namespace sw
         //  정적 샘플러 s0..s7 (binding_slots.hlsli 4 의 세트), space0.
         // 비용: shaderslot::dx12::kRootSignatureDwords = 3*2 + 3*1 + 16 = 25 dword (한계 64). t/u 를 루트 디스크립터로 두면 51 이 된다.
         {
-            D3D12_FEATURE_DATA_D3D12_OPTIONS options{};
-            if ( SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS, &options, sizeof( options ) ) ) &&
-                 options.ResourceBindingTier < D3D12_RESOURCE_BINDING_TIER_2 )
+            D3D12_FEATURE_DATA_D3D12_OPTIONS featureData{};
+            if ( SUCCEEDED( _device->CheckFeatureSupport( D3D12_FEATURE_D3D12_OPTIONS, &featureData, sizeof( featureData ) ) ) &&
+                 featureData.ResourceBindingTier < D3D12_RESOURCE_BINDING_TIER_2 )
             {
                 SW_LOG_ERROR_ID( "D3D12.ResourceBindingTierUnbounded", "Resource Binding Tier %# - unbounded texture arrays need Tier 2 or higher.",
-                                 static_cast<uint32>( options.ResourceBindingTier ) );
+                                 static_cast<uint32>( featureData.ResourceBindingTier ) );
             }
         }
 

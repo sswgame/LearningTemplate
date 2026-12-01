@@ -70,7 +70,7 @@ namespace sw
         int32   countOpenGates() const;
         int32   countEscaped() const { return countState( SurvivorState::Escaped ); }
         int32   countSacrificed() const { return countState( SurvivorState::Sacrificed ); }
-        bool    areGatesPowered() const { return _match.areGatesPowered(); }
+        bool    isEveryGatePowered() const { return _match.isEveryGatePowered(); }
         float32 getPlayerX() const;
         /** @brief 생존자 0 이 하고 있는 일(`SurvivorActivity`)의 수입니다. */
         SurvivorActivity getPlayerActivity() const;

@@ -479,7 +479,7 @@ SW_TEST_CASE_F( PushEndToEndTest, BadSettingsStopAssembly )
 }
 
 /** @brief [PushKitAssemblyTest] 라이브 운영 키트 조립: 설정 옵션이 고른 제공자로 서버가 서고 오프라인 푸시 창을 내놓는다. 신뢰 파일이 빠지면 서지 않는다 */
-SW_TEST_CASE( PushKitAssemblyTest, KitOptionsSelectTheProviders )
+SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
 {
     FakeAPNSServer apns;
     apns.start();

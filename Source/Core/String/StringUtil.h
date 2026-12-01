@@ -50,7 +50,7 @@ namespace sw
 namespace sw
 {
     /** @brief `StringUtil::split` 의 선택입니다. 기본은 아무것도 바꾸지 않는다(빈 토큰도 남는다 — `"a,,b"` → `a` · 빈 글 · `b`). */
-    struct StringSplitOptions
+    struct StringSplitParams
     {
         bool        _bTrim{ false };        ///< 토큰마다 앞뒤 공백을 뗀다
         bool        _bDropEmpty{ false };   ///< (자른 뒤) 빈 토큰을 버린다
@@ -395,11 +395,11 @@ namespace sw
          *          (빈 토큰을 늘 버린다), 줄은 `forEachLine` 입니다. 빈 글은 `_bDropEmpty` 가 아니면 빈 토큰 하나입니다(파이썬 `str.split( sep )` 과 같다).
          *          따옴표(`_quote`) · 괄호(`_bracketPairs`) 안의 구분자는 가르지 않는다(어노테이션 인자 `a, "x, y"` · 형식 철자 `map<K, V>, f32(_x,_y)`).
          */
-        [[nodiscard]] static vector<string_view> split( string_view text, string_view separators, StringSplitOptions options = {} );
+        [[nodiscard]] static vector<string_view> split( string_view text, string_view separators, StringSplitParams params = {} );
         /** @brief `split` 의 흔한 선택입니다. 토큰 앞뒤 공백을 떼고 빈 토큰을 버린다(목록 값 `"A, B"`). */
-        static constexpr StringSplitOptions kSplitTrimDropEmpty{ ._bTrim = true, ._bDropEmpty = true };
+        static constexpr StringSplitParams kSplitTrimDropEmpty{ ._bTrim = true, ._bDropEmpty = true };
         /** @brief `split` 의 흔한 선택입니다. 빈 토큰만 버리고 공백은 둔다. */
-        static constexpr StringSplitOptions kSplitDropEmpty{ ._bDropEmpty = true };
+        static constexpr StringSplitParams kSplitDropEmpty{ ._bDropEmpty = true };
         /**
          * @brief 사람이 적은 명령 · 인자 줄을 낱말로 나눕니다. 공백(스페이스 · 탭 · 줄바꿈)이 가르고, 큰따옴표 사이는 공백이 있어도 한 낱말이다(따옴표는 뺀다 — `-a="x y"` 는 `-a=x y`, `""` 는 빈 낱말 하나).
          * @details 역슬래시 이스케이프는 없고 셸이 아니다(`$` `;` `&` 는 글자 그대로). 콘솔 · 시나리오 명령 줄과 프로세스 인자 줄이 함께 쓴다.

@@ -144,7 +144,7 @@ namespace sw::editor
         const EditorPreferencesRegistration* pSection = EditorExtensionRegistry<EditorPreferencesRegistration>::find( sectionID );
         // 글은 이 화면이 되돌리기 기록에 써 둔 값이다(`syncHistorySource`). orphan 은 버린다.
         vector<SchemaOrphanValue> listOrphan;
-        if ( pSection == nullptr || JSONSerializer::deserialize( pSection->_pInstance, *pSection->_pfnGetType(), text, SerializeReadOptions::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )
+        if ( pSection == nullptr || JSONSerializer::deserialize( pSection->_pInstance, *pSection->_pfnGetType(), text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )
             return;
         if ( pSection->_pfnOnChanged != nullptr )
             pSection->_pfnOnChanged();

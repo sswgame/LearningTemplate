@@ -229,7 +229,7 @@ SW_TEST_CASE( SkirmishMatchTest, ChangingTheMapChangesTheMatch )
     SW_REQUIRE_EQUAL( 3, match.getPlayerCount() );
     SW_EXPECT_TRUE( match.isHumanPlayer( 2 ) );
     SW_EXPECT_EQUAL( kStartWorkers, match.makeSummary( 2 )._workers );
-    SW_EXPECT_TRUE( match.getWorld().areEnemies( 0, 2 ) );
+    SW_EXPECT_TRUE( match.getWorld().isEnemy( 0, 2 ) );
 
     const SkirmishTestMap baseMap;
     SkirmishTestMap       walled;

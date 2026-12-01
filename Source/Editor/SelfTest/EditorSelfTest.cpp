@@ -72,13 +72,13 @@ namespace sw::editor
                 (void)EditorAutomationMarks::setEnabled( true ); // 이 서브시스템이 있으니 에디터 범위도 있다
                 SW_LOG_INFO_ID( "EditorSelfTest.RunningEditorSelfTests", "Running editor self tests matching '%#'", _filter.c_str() );
 
-                test::TestRunOptions options;
-                options._filter        = _filter;
-                options._sourceFolder  = EditorSelfTestCase::kSourceFolder;
-                options._pCrashHandler = editor::findSubsystem<CrashHandler>(); // 크래시 보고에 도는 케이스가 남는다
-                options._onCaseResult  = Delegate<void( const test::TestCaseResult& )>( [this]( const test::TestCaseResult& caseResult )
+                test::TestRunParams params;
+                params._filter        = _filter;
+                params._sourceFolder  = EditorSelfTestCase::kSourceFolder;
+                params._pCrashHandler = editor::findSubsystem<CrashHandler>(); // 크래시 보고에 도는 케이스가 남는다
+                params._onCaseResult  = Delegate<void( const test::TestCaseResult& )>( [this]( const test::TestCaseResult& caseResult )
                 { recordResult( caseResult ); } );
-                _pRun                  = make_unique<test::HostFrameTestRun>( std::move( options ) );
+                _pRun                 = make_unique<test::HostFrameTestRun>( std::move( params ) );
                 // 첫 케이스 앞에서 에디터가 멈추기를 기다린다 — 기동 직후 패널이 처음 그려지고 기본 도킹이 자리 잡는다.
                 _stabilityWait.emplace();
                 return true;

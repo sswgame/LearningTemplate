@@ -41,7 +41,7 @@ namespace sw::editor
         , _lastGeneration{ 0 }
         , _pPreviewTextureID{ nullptr }
         , _previewTexture{ 0 }
-        , _viewOptions{}
+        , _viewParams{}
         , _snapshot{}
         , _snapshotPath{}
         , _snapshotHandle{}
@@ -61,8 +61,8 @@ namespace sw::editor
         , _bHasHistogram{ SW_FALSE }
     {
         // 선형화의 기본 면은 카메라 기본값이다. 다른 카메라를 보면 창에서 고친다.
-        _viewOptions._nearPlane = CameraComponent::kDefaultNearZ;
-        _viewOptions._farPlane  = CameraComponent::kDefaultFarZ;
+        _viewParams._nearPlane = CameraComponent::kDefaultNearZ;
+        _viewParams._farPlane  = CameraComponent::kDefaultFarZ;
     }
 
     void RenderTargetViewModel::gather( RenderTargetViewState& outState )
@@ -84,7 +84,7 @@ namespace sw::editor
             outState._listSerial = _listSerial;
         }
         outState._selectedName                           = _selectedName;
-        outState._viewOptions                            = _viewOptions;
+        outState._viewParams                             = _viewParams;
         outState._pLiveTextureID                         = _pPreviewTextureID;
         outState._pSnapshotTextureID                     = _pSnapshotTextureID;
         outState._snapshotDepthRange                     = _snapshotDepthRange;
@@ -123,15 +123,15 @@ namespace sw::editor
 
     void RenderTargetViewModel::setChannel( RenderTargetChannel channel )
     {
-        if ( _viewOptions._channel == channel )
+        if ( _viewParams._channel == channel )
             return;
-        _viewOptions._channel = channel;
-        _bSnapshotImageDirty  = SW_TRUE;
+        _viewParams._channel = channel;
+        _bSnapshotImageDirty = SW_TRUE;
     }
 
     void RenderTargetViewModel::setExposure( float32 exposure )
     {
-        _viewOptions.setExposure( exposure );
+        _viewParams.setExposure( exposure );
         _bSnapshotImageDirty = SW_TRUE;
     }
 
@@ -158,31 +158,31 @@ namespace sw::editor
 
     void RenderTargetViewModel::setLinearizeDepth( bool bLinearize )
     {
-        _viewOptions._bLinearizeDepth = bLinearize ? SW_TRUE : SW_FALSE;
-        _bSnapshotImageDirty          = SW_TRUE;
+        _viewParams._bLinearizeDepth = bLinearize ? SW_TRUE : SW_FALSE;
+        _bSnapshotImageDirty         = SW_TRUE;
     }
 
     void RenderTargetViewModel::setAutoDepthRange( bool bAutoRange )
     {
-        _viewOptions._bAutoDepthRange = bAutoRange ? SW_TRUE : SW_FALSE;
-        _bSnapshotImageDirty          = SW_TRUE;
+        _viewParams._bAutoDepthRange = bAutoRange ? SW_TRUE : SW_FALSE;
+        _bSnapshotImageDirty         = SW_TRUE;
     }
 
     void RenderTargetViewModel::setDepthPlanes( float32 nearPlane, float32 farPlane )
     {
-        _viewOptions.setDepthPlanes( nearPlane, farPlane );
+        _viewParams.setDepthPlanes( nearPlane, farPlane );
         _bSnapshotImageDirty = SW_TRUE;
     }
 
     void RenderTargetViewModel::setFixedRange( bool bFixed )
     {
-        _viewOptions._bFixedRange = bFixed ? SW_TRUE : SW_FALSE;
-        _bSnapshotImageDirty      = SW_TRUE;
+        _viewParams._bFixedRange = bFixed ? SW_TRUE : SW_FALSE;
+        _bSnapshotImageDirty     = SW_TRUE;
     }
 
     void RenderTargetViewModel::setValueRange( float32 low, float32 high )
     {
-        _viewOptions.setValueRange( low, high );
+        _viewParams.setValueRange( low, high );
         _bSnapshotImageDirty = SW_TRUE;
     }
 
@@ -192,7 +192,7 @@ namespace sw::editor
         if ( pSelected == nullptr || hasSnapshot() == false )
             return false;
         int2 texel{};
-        if ( RenderTargetViewOptions::mapPreviewToTexel( localPos, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
+        if ( RenderTargetViewParams::mapPreviewToTexel( localPos, drawSize, _snapshot._layout._width, _snapshot._layout._height, texel ) == false )
             return false;
         float4     value{};
         const bool bDepth = pSelected->_bDepth != SW_FALSE;
@@ -210,7 +210,7 @@ namespace sw::editor
         outProbe._listDecodedValue.clear();
         if ( bDepth )
         {
-            outProbe._linearDepth  = RenderTargetViewOptions::linearizeDepth( value._x, _viewOptions._nearPlane, _viewOptions._farPlane );
+            outProbe._linearDepth  = RenderTargetViewParams::linearizeDepth( value._x, _viewParams._nearPlane, _viewParams._farPlane );
             outProbe._channelCount = 1;
             return true;
         }
@@ -390,11 +390,11 @@ namespace sw::editor
         if ( pSelected == nullptr || hasSnapshot() == false )
             return;
         // 분포는 색 그대로 보기(GPU 텍스처)에서도 센다 — 스냅샷은 고르면 늘 읽는다.
-        _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewOptions ) ? SW_TRUE : SW_FALSE;
+        _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams ) ? SW_TRUE : SW_FALSE;
 
         RenderTargetPreviewImage image{};
-        if ( RenderTargetViewOptions::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewOptions,
-                                                        image ) == false )
+        if ( RenderTargetViewParams::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
+                                                       image ) == false )
             return;
         _snapshotDepthRange = float2{ image._depthLow, image._depthHigh };
 

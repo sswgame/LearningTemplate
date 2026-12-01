@@ -122,7 +122,7 @@ namespace sw
     bool ModSetDigest::parseText( string_view text, ModSetDigest& outDigest )
     {
         vector<ModDigestEntry> listEntry;
-        for ( const string_view part : StringUtil::split( text, ";", StringSplitOptions{ false, true } ) )
+        for ( const string_view part : StringUtil::split( text, ";", StringSplitParams{ false, true } ) )
         {
             const size_t   at   = part.find( '@' );
             const size_t   hash = part.find( '#' );

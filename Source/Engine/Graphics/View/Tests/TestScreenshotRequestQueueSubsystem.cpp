@@ -25,8 +25,8 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, EachTicketReadsItsOwnResult )
     SW_EXPECT_FALSE( queue.hasUnfinishedRequest() );
     const AbsolutePath first   = makeShotPath( "a.png" );
     const AbsolutePath second  = makeShotPath( "b.png" );
-    const uint32       ticketA = queue.put( first, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
-    const uint32       ticketB = queue.put( second, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32       ticketA = queue.requestFile( first, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32       ticketB = queue.requestFile( second, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     SW_EXPECT_NOT_EQUAL( ticketA, ticketB );
     SW_EXPECT_TRUE( queue.hasUnfinishedRequest() );
     SW_EXPECT_TRUE( queue.findResult( ticketA ) == ScreenshotTicketState::Pending );
@@ -55,9 +55,9 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, FullQueueFailsTheNewTicket )
     const AbsolutePath              path = makeShotPath( "full.png" );
     for ( uint32 index = 0; index < ScreenshotRequestQueueSubsystem::kMaxPendingCount; ++index )
     {
-        (void)queue.put( path, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+        (void)queue.requestFile( path, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     }
-    const uint32 overflow = queue.put( path, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32 overflow = queue.requestFile( path, RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     SW_EXPECT_TRUE( queue.findResult( overflow ) == ScreenshotTicketState::Failed );
 }
 
@@ -74,8 +74,8 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PacketSlotHoldsOne )
     ScreenshotRequestQueueSubsystem queue;
     SW_EXPECT_TRUE( queue.isPacketSlotFree() );
     const AbsolutePath first = makeShotPath( "p.png" );
-    SW_EXPECT_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ first, PacketScreenshotExposure::Instant } ) );
-    SW_EXPECT_FALSE( queue.putForNextPacket( PacketScreenshotRequest{ makeShotPath( "q.png" ), PacketScreenshotExposure::AsDrawn } ) );
+    SW_EXPECT_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ first, PacketScreenshotExposure::Instant } ) );
+    SW_EXPECT_FALSE( queue.requestForNextPacket( PacketScreenshotRequest{ makeShotPath( "q.png" ), PacketScreenshotExposure::AsDrawn } ) );
     SW_EXPECT_TRUE( queue.hasUnfinishedRequest() );
     PacketScreenshotClaim claim = queue.takeForPacket();
     SW_REQUIRE_FALSE( claim.empty() );
@@ -95,19 +95,19 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PacketClaimReportsOnEveryExit )
 {
     SW_EXPECT_LOG( "PacketScreenshotClaim.NotWritten" );
     ScreenshotRequestQueueSubsystem queue;
-    SW_REQUIRE_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ makeShotPath( "drop.png" ), PacketScreenshotExposure::AsDrawn } ) );
+    SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ makeShotPath( "drop.png" ), PacketScreenshotExposure::AsDrawn } ) );
     {
         const PacketScreenshotClaim dropped = queue.takeForPacket();
     }
     SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketSerial() ); // 사라질 때 "쓰지 못함"
 
-    SW_REQUIRE_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ makeShotPath( "over.png" ), PacketScreenshotExposure::AsDrawn } ) );
+    SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ makeShotPath( "over.png" ), PacketScreenshotExposure::AsDrawn } ) );
     PacketScreenshotClaim held = queue.takeForPacket();
     held                       = PacketScreenshotClaim{}; // 패킷을 다시 채울 때(`RenderFramePacket::resetForFrame`) 덮인다
     SW_EXPECT_EQUAL( 2u, queue.getCompletedPacketSerial() );
     SW_EXPECT_TRUE( held.empty() );
 
-    SW_REQUIRE_TRUE( queue.putForNextPacket( PacketScreenshotRequest{ makeShotPath( "moved.png" ), PacketScreenshotExposure::AsDrawn } ) );
+    SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ makeShotPath( "moved.png" ), PacketScreenshotExposure::AsDrawn } ) );
     PacketScreenshotClaim source = queue.takeForPacket();
     PacketScreenshotClaim target = std::move( source ); // 워커에 넘긴다 — 옮긴 쪽은 알리지 않는다
     SW_EXPECT_TRUE( source.empty() );
@@ -121,8 +121,8 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PacketClaimReportsOnEveryExit )
 SW_TEST_CASE( ScreenshotRequestQueueTest, EarlierTicketSurvivesLaterResults )
 {
     ScreenshotRequestQueueSubsystem queue;
-    const uint32                    editorTicket  = queue.put( makeShotPath( "editor.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
-    const uint32                    startupTicket = queue.put( makeShotPath( "startup.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32                    editorTicket  = queue.requestFile( makeShotPath( "editor.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32                    startupTicket = queue.requestFile( makeShotPath( "startup.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     ScreenshotRequest               request;
     SW_REQUIRE_TRUE( queue.take( request ) );
     queue.reportCompleted( request._ticket, true );
@@ -137,12 +137,12 @@ SW_TEST_CASE( ScreenshotRequestQueueTest, PNGBytesAreTakenOnceByTicket )
 {
     ScreenshotRequestQueueSubsystem queue;
     SW_EXPECT_LOG( "ScreenshotRequestQueueSubsystem.EmptyByteRequestName" ); // 이름 없는 요청은 오류로 거절한다
-    SW_EXPECT_EQUAL( 0u, queue.putForPNGBytes( "", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM ) );
+    SW_EXPECT_EQUAL( 0u, queue.requestPNGBytes( "", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM ) );
     SW_EXPECT_FALSE( queue.hasUnfinishedRequest() );
 
-    const uint32 ticketA = queue.putForPNGBytes( "thumb.a", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM );
-    const uint32 ticketB = queue.putForPNGBytes( "thumb.b", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM );
-    const uint32 ticketC = queue.put( makeShotPath( "c.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
+    const uint32 ticketA = queue.requestPNGBytes( "thumb.a", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM );
+    const uint32 ticketB = queue.requestPNGBytes( "thumb.b", RHITextureHandle{ 7 }, RHIFormat::R8G8B8A8_UNORM );
+    const uint32 ticketC = queue.requestFile( makeShotPath( "c.png" ), RHITextureHandle{}, RHIFormat::R8G8B8A8_UNORM );
     SW_REQUIRE_TRUE( ticketA != 0 && ticketB != 0 );
     ScreenshotRequest request;
     SW_REQUIRE_TRUE( queue.take( request ) );

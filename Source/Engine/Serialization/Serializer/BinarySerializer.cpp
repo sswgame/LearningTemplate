@@ -252,7 +252,7 @@ namespace sw
                 FieldReadResult result    = FieldReadResult::Read;
                 uint32          readCount = 0;
                 // 쓰기와 같은 걷기다(`ReflectPropertyVisitor`) — 차례가 어긋날 수 없다.
-                const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+                const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
                 const bool                   bAllRead = propertyVisitor.visitProperties( state._typeInfo, static_cast<const void*>( state._pInstance ), [&]( const ReflectVisitConstField& field )
                                   {
                     const PropertyInfo& prop = field._property;
@@ -392,7 +392,7 @@ namespace sw
             }
 
             /** @brief 버전 머리 뒤 본문을 읽습니다. 판이 다르면 본문을 읽지 않고 `VersionMismatch` 입니다. */
-            [[nodiscard]] static SerializeRead readVersioned( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeReadOptions& options,
+            [[nodiscard]] static SerializeRead readVersioned( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeReadParams& params,
                                                               const SerializeContext& context )
             {
                 if ( pInstance == nullptr || pData == nullptr )
@@ -403,9 +403,9 @@ namespace sw
                     return {};
                 const uint8* pBody    = pData + reader.getOffset();
                 const size_t bodySize = dataSize - reader.getOffset();
-                if ( options.getStrictness() == ReadStrictness::Strict )
+                if ( params.getStrictness() == ReadStrictness::Strict )
                 {
-                    if ( readVersion != options.getExpectedVersion() )
+                    if ( readVersion != params.getExpectedVersion() )
                         return { SerializeReadResult::VersionMismatch, readVersion };
                     return { readBody( pInstance, typeInfo, pBody, bodySize, ReadStrictness::Strict, nullptr, context ), readVersion };
                 }
@@ -418,7 +418,7 @@ namespace sw
                 const bool               bIgnoreOrphan = context.shouldSkipUnknownProperties() && context.shouldSkipUnreadableProperties();
                 const SchemaOrphanPolicy orphanPolicy  = bIgnoreOrphan ? SchemaOrphanPolicy::Ignore : SchemaOrphanPolicy::Reject;
                 const bool               bRead         = runVersionedDeserialize(
-                    readVersion, MutableObjectAddress{ pInstance }, typeInfo, options.getExpectedVersion(), SchemaVersionSource::Stream, orphanPolicy,
+                    readVersion, MutableObjectAddress{ pInstance }, typeInfo, params.getExpectedVersion(), SchemaVersionSource::Stream, orphanPolicy,
                     SW_DELEGATE_LAMBDA( SoftDeserializeFn,
                                                               [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& ) -> bool
                                       {
@@ -426,7 +426,7 @@ namespace sw
                 } ) );
                 if ( bRead )
                     return { SerializeReadResult::Read, readVersion };
-                return { readVersion != options.getExpectedVersion() ? SerializeReadResult::VersionMismatch : SerializeReadResult::Rejected, readVersion };
+                return { readVersion != params.getExpectedVersion() ? SerializeReadResult::VersionMismatch : SerializeReadResult::Rejected, readVersion };
             }
 
             /**
@@ -512,14 +512,14 @@ namespace sw
 
 namespace sw
 {
-    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const SerializeWriteOptions& options,
+    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outListBuffer, const SerializeWriteParams& params,
                                       const SerializeContext& context )
     {
         static const vector<SchemaOrphanValue> s_listNoUnknown;
-        const vector<SchemaOrphanValue>&       listUnknown = options.getUnknown() != nullptr ? *options.getUnknown() : s_listNoUnknown;
+        const vector<SchemaOrphanValue>&       listUnknown = params.getUnknown() != nullptr ? *params.getUnknown() : s_listNoUnknown;
         ByteWriter                             writer( outListBuffer );
-        if ( options.hasVersionHeader() )
-            writer.writePod( options.getVersion() );
+        if ( params.hasVersionHeader() )
+            writer.writePod( params.getVersion() );
 
         const PropertyListView listProp = typeInfo.getPropertiesWithBase();
         // 다시 싣는 칸은 이 빌드가 모르는 칸(읽을 때 이름이 없었다)이고 같은 와이어 버전으로 적힌 것뿐이다. 아는 칸이나 다른 버전의 값을 그대로 실으면
@@ -548,7 +548,7 @@ namespace sw
         }
         uint32 propCount{ static_cast<uint32>( listUnknown.size() ) };
         // 칸 차례(기반부터)는 걷기 한 곳이 정한다(`ReflectPropertyVisitor`) — 세는 걸음과 쓰는 걸음이 같은 칸을 같은 차례로 본다.
-        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+        const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
         (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitConstField& field )
         {
             if ( PropertySerializer::shouldSerializeProperty( typeInfo, field._property, context ) )
@@ -610,30 +610,30 @@ namespace sw
         return true;
     }
 
-    SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeReadOptions& options,
+    SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeReadParams& params,
                                                  const SerializeContext& context )
     {
-        if ( options.hasVersionHeader() )
-            return BinarySerializerInternal::readVersioned( pInstance, typeInfo, pData, dataSize, options, context );
-        return { BinarySerializerInternal::readBody( pInstance, typeInfo, pData, dataSize, options.getStrictness(), options.getOrphanOutput(), context ), 0 };
+        if ( params.hasVersionHeader() )
+            return BinarySerializerInternal::readVersioned( pInstance, typeInfo, pData, dataSize, params, context );
+        return { BinarySerializerInternal::readBody( pInstance, typeInfo, pData, dataSize, params.getStrictness(), params.getOrphanOutput(), context ), 0 };
     }
 
-    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteOptions& options,
+    bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteParams& params,
                                       const SerializeContext& context )
     {
         vector<uint8> buffer;
-        const bool    bWritten = serialize( pInstance, typeInfo, buffer, options, context );
+        const bool    bWritten = serialize( pInstance, typeInfo, buffer, params, context );
         return BinarySerializerInternal::writeBufferToArchive( bWritten, buffer, outArchive );
     }
 
-    SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadOptions& options,
+    SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadParams& params,
                                                  const SerializeContext& context )
     {
-        const BinarySerializerInternal::MeasureStreamFn measure = options.hasVersionHeader() ? &BinarySerializerInternal::measureVersionedStream
-                                                                                             : &BinarySerializerInternal::measureTaggedStream;
+        const BinarySerializerInternal::MeasureStreamFn measure = params.hasVersionHeader() ? &BinarySerializerInternal::measureVersionedStream
+                                                                                            : &BinarySerializerInternal::measureTaggedStream;
         return BinarySerializerInternal::deserializeArchiveStream( inArchive, measure, [&]( const uint8* pData, size_t dataSize )
         {
-            return deserialize( pInstance, typeInfo, pData, dataSize, options, context );
+            return deserialize( pInstance, typeInfo, pData, dataSize, params, context );
         } );
     }
 } // namespace sw

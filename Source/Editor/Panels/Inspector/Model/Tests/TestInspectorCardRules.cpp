@@ -41,7 +41,7 @@ SW_TEST_CASE( InspectorCardRulesTest, ContentWithoutCardsHasNoScene )
 {
     using sw::editor::InspectorContent;
     for ( const InspectorContent content : { InspectorContent::NothingSelected, InspectorContent::NoActiveScene, InspectorContent::SelectionGone,
-                                             InspectorContent::PreviewEmpty, InspectorContent::ImportOptions } )
+                                             InspectorContent::PreviewEmpty, InspectorContent::ImportParams } )
     {
         const sw::editor::InspectorCardRules rules = sw::editor::InspectorCardRules::forContent( content );
         SW_EXPECT_TRUE( rules._scope == sw::editor::EditorPropertyGridScope::None );

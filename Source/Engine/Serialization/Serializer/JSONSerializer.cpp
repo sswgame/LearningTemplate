@@ -56,25 +56,25 @@ namespace sw
 
             /**
              * @brief 쓰기 옵션대로 @p doc 의 루트 객체를 채웁니다. 버전 머리는 첫 키 `_schemaVersion` 이다.
-             * @return 모르는 칸 다시 싣기(`SerializeWriteOptions::withUnknown`)를 받으면 오류입니다. 텍스트 형식은 그 바이트를 실을 자리가 없다.
+             * @return 모르는 칸 다시 싣기(`SerializeWriteParams::withUnknown`)를 받으면 오류입니다. 텍스트 형식은 그 바이트를 실을 자리가 없다.
              */
-            [[nodiscard]] static expected<void> buildDocument( JSONDocument& doc, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options,
+            [[nodiscard]] static expected<void> buildDocument( JSONDocument& doc, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,
                                                                const SerializeContext& context )
             {
-                if ( options.getUnknown() != nullptr )
+                if ( params.getUnknown() != nullptr )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "kept unknown fields are written only by BinarySerializer", typeInfo._name.c_str() } );
                 JSONValue root = doc.makeObject();
-                if ( options.hasVersionHeader() )
-                    root.set( kSchemaVersionKey ).setUint( options.getVersion() );
+                if ( params.hasVersionHeader() )
+                    root.set( kSchemaVersionKey ).setUint( params.getVersion() );
                 if ( pInstance != nullptr )
                     writeProperties( root, pInstance, typeInfo, context );
                 return {};
             }
 
             /** @brief 옵션의 들여쓰기를 `JSONDocument::dump` 의 값으로 바꿉니다. 0 은 한 줄입니다. */
-            [[nodiscard]] static int32 toDumpIndent( const SerializeWriteOptions& options )
+            [[nodiscard]] static int32 toDumpIndent( const SerializeWriteParams& params )
             {
-                return options.getIndentSpaces() == 0 ? JSONDocument::kSingleLineIndent : static_cast<int32>( options.getIndentSpaces() );
+                return params.getIndentSpaces() == 0 ? JSONDocument::kSingleLineIndent : static_cast<int32>( params.getIndentSpaces() );
             }
 
             /**
@@ -450,7 +450,7 @@ namespace sw
             /** @brief 이 목적이 쓰는 칸을 모두 @p dst(객체)에 씁니다. 차례(기반부터)는 걷기 한 곳(`ReflectPropertyVisitor`)이 정한다 — XML · 바이너리 쓰기와 같은 차례다. */
             static void writeProperties( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context )
             {
-                const ReflectPropertyVisitor propertyVisitor{ ReflectVisitOptions{} };
+                const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };
                 (void)propertyVisitor.visitProperties( typeInfo, pInstance, [&]( const ReflectVisitConstField& field )
                 {
                     if ( PropertySerializer::shouldSerializeProperty( typeInfo, field._property, context ) )
@@ -561,34 +561,34 @@ namespace sw
 
 namespace sw
 {
-    expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options, const SerializeContext& context )
+    expected<string> JSONSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params, const SerializeContext& context )
     {
         JSONDocument         doc;
-        const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, options, context );
+        const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, params, context );
         if ( built.has_value() == false )
             return unexpected( built.error() );
-        return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONSerializerInternal::toDumpIndent( options ) );
+        return JSONSerializerInternal::dumpDocument( doc, typeInfo, JSONSerializerInternal::toDumpIndent( params ) );
     }
 
-    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const SerializeReadOptions& options,
+    SerializeRead JSONSerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, string_view jsonStr, const SerializeReadParams& params,
                                                const SerializeContext& context )
     {
-        if ( options.hasVersionHeader() )
+        if ( params.hasVersionHeader() )
         {
             // 절차는 세 형식이 공통이다(`runPayloadVersionedRead`). 판은 본문 안의 `_schemaVersion` 이다.
-            return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, options,
+            return runPayloadVersionedRead( MutableObjectAddress{ pInstance }, typeInfo, params,
                                             SW_DELEGATE_LAMBDA( PayloadSoftReadFn,
                                                                 [&]( const MutableObjectAddress target, const TypeInfo& targetType, vector<SchemaOrphanValue>& listOrphan, uint32& outVersion )
             {
                 return JSONSerializerInternal::readSoft( target.get(), targetType, jsonStr, &listOrphan, &outVersion, context );
             } ) );
         }
-        if ( options.getStrictness() == ReadStrictness::Soft )
-            return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonStr, options.getOrphanOutput(), nullptr, context ), 0 };
+        if ( params.getStrictness() == ReadStrictness::Soft )
+            return { JSONSerializerInternal::readSoft( pInstance, typeInfo, jsonStr, params.getOrphanOutput(), nullptr, context ), 0 };
         JSONDocument     document;
         const StrictRead read = document.parse( jsonStr ) ? JSONSerializerInternal::readStrictRoot( document.getRoot(), pInstance, typeInfo, context )
                                                           : StrictRead( typeInfo, SerializeReadResult::NotParsed, {}, {} );
-        return { read.reportResult( options.getSourceName() ), 0 };
+        return { read.reportResult( params.getSourceName() ), 0 };
     }
 
     void JSONSerializer::collectMissingRequired( const JSONValue& object, const TypeInfo& typeInfo, vector<string>& outListPath, const string& prefix )
@@ -662,17 +662,17 @@ namespace sw
         }
     }
 
-    bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteOptions& options,
+    bool JSONSerializer::saveToFile( const AbsolutePath& absPath, const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params,
                                      const SerializeContext& context )
     {
         JSONDocument         doc;
-        const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, options, context );
+        const expected<void> built = JSONSerializerInternal::buildDocument( doc, pInstance, typeInfo, params, context );
         if ( built.has_value() == false )
         {
             SW_LOG_ERROR_ID( "JSONSerializer.NotWritten", "%# was not written: %# (%#)", absPath.c_str(), built.error().message(), built.error().detail() );
             return false;
         }
-        return doc.saveToFile( absPath, JSONSerializerInternal::toDumpIndent( options ) );
+        return doc.saveToFile( absPath, JSONSerializerInternal::toDumpIndent( params ) );
     }
 
     void JSONSerializer::writeObject( JSONValue dst, const void* pInstance, const TypeInfo& typeInfo,

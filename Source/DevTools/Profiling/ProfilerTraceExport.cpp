@@ -648,7 +648,7 @@ namespace sw
         DevCommandResult runTrace( const vector<string>& listArgument )
         {
             string reply;
-            if ( engine::areEngineSubsystemsBound() == false )
+            if ( engine::isEveryEngineSubsystemBound() == false )
                 return DevCommandFailure::invalidArguments();
             bool       bOn{ false };
             const auto word = listArgument.empty() ? ProfilerTraceExport::CommandWord::Unknown : ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );

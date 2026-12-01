@@ -135,7 +135,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | `Config` | Preset or deployment configuration; a service's `initialize` configuration |
 | `Settings` | User or game settings changed at run time; project-wide engine tables (`PhysicsSettings`) |
 | `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `SW_EDITOR_PREFERENCES`). 게임 · 프로젝트 설정은 `Settings`(언리얼 Editor Preferences ↔ Project Settings) |
-| `Params` | Call arguments bundled into one value |
+| `Params` | Call arguments bundled into one value. `Options` 접미는 쓰지 않는다(호출 선택 · 명령줄 인자도 `Params`, 만들기 · 등록 서술은 `Desc`) |
 | `Context` | The environment handed to a callee for one call, pass or frame. A per-thing record the owner keeps is a `Record` |
 | `Unit` | A game-play unit, an animated skeletal mesh in `AnimationSubsystem`, or a measurement unit |
 

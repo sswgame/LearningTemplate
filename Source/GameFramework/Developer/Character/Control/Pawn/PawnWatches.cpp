@@ -19,7 +19,7 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `Pawn.Controller` 입니다. 폰을 쥔 조종자 오브젝트의 이름이고, 아무도 쥐지 않았으면 `none` 입니다. */
-        [[nodiscard]] bool readPawnController( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetPawnController( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const PawnComponent* pPawn = query.findTargetComponent<PawnComponent>( "pawn", outValue );
             if ( pPawn == nullptr )
@@ -30,6 +30,6 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( pawnController, "Pawn.Controller", "Name of the object whose controller possesses the pawn on target, none when free", &readPawnController, true,
+    SW_AUTOMATION_QUERY_WATCH( pawnController, "Pawn.Controller", "Name of the object whose controller possesses the pawn on target, none when free", &tryGetPawnController, true,
                                false, Simulation );
 } // namespace sw

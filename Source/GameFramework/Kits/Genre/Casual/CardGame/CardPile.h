@@ -96,7 +96,7 @@ namespace sw
          * @details 카드의 뜻(덱 구성)은 게임마다 달라 판정을 받는다. 게임마다 `readState` 끝에서 같은 모양으로 부른다.
          */
         template <typename TPredicate>
-        [[nodiscard]] static bool arePilesValid( const vector<const CardPile*>& listPile, TPredicate isCardValid )
+        [[nodiscard]] static bool isPileSetValid( const vector<const CardPile*>& listPile, TPredicate isCardValid )
         {
             for ( const CardPile* pPile : listPile )
             {

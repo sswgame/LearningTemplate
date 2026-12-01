@@ -43,7 +43,7 @@ namespace sw::editor
 {
     /**
      * @brief 커맨드가 씬을 바꾸는지입니다. 모든 커맨드가 정한다(테이블 줄 · `SW_EDITOR_COMMAND` 의 필수 칸 — 빠뜨리면 컴파일되지 않는다).
-     * @details `Scene` · `SceneUnrecorded` 면 레지스트리가 커맨드 자신의 켜짐 조건과 함께 편집 허용 답(`EditorPlaySessionSubsystem::areSceneEditsAllowed` — 플레이 중 · 베이크처럼 편집을
+     * @details `Scene` · `SceneUnrecorded` 면 레지스트리가 커맨드 자신의 켜짐 조건과 함께 편집 허용 답(`EditorPlaySessionSubsystem::allowsSceneEdits` — 플레이 중 · 베이크처럼 편집을
      *          막는 작업 중이면 false)을 묻는다(`EditorCommandSubsystem::isEnabled`). 커맨드마다 그 답을 기억해 묻지 않게 하는 한 창구다.
      *          `Scene` 은 레지스트리가 거래 구간(`EditorTransaction`)을 열어 동작에 넘긴다 — 한 번 실행이 되돌리기 한 단계이고(언리얼 `FScopedTransaction`),
      *          동작 형식이 거래를 요구하므로(`EditorSceneCommandActionFn`) 기록 없이 씬을 바꾸는 명령을 등록할 수 없다. 시나리오 `editor/undocoverage` 가 전수를 되돌려 본다.

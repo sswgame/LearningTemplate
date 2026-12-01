@@ -385,7 +385,7 @@ namespace sw
         void grantXP( StaffMember& staff, int64 amount );
         void rollMarketPrices();
         /** @brief 읽은 상태의 손님, 주문, 직원, 메뉴, 자리가 서로와 카탈로그에 맞는지 반환합니다. `readState` 가 사본에 부릅니다. */
-        [[nodiscard]] bool areLinksValid() const;
+        [[nodiscard]] bool isEveryLinkValid() const;
 
         [[nodiscard]] optional<int32> findCustomerIndex( uint32 customerID ) const;
         optional<int32>               findIdleStaff( StaffRole role ) const;

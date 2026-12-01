@@ -30,7 +30,7 @@ namespace sw
         struct AdventureGameModeComponentWatchesInternal
         {
             /** @brief 디렉터(씬에 하나)의 지금 지역 이름입니다(감시 값 `Adventure.Region`). */
-            [[nodiscard]] static bool readRegion( const AutomationWatchQuery& query, AutomationWatchValue& outValue, bool bRespawn )
+            [[nodiscard]] static bool tryGetRegion( const AutomationWatchQuery& query, AutomationWatchValue& outValue, bool bRespawn )
             {
                 // 디렉터는 씬에 하나다 — 둘이면 오류로 값이 없다(등록 순서로 고르지 않는다).
                 const AdventureGameModeComponent* pDirector = query._pManager != nullptr ? query._pManager->getComponentRegistry().findUnique<AdventureGameModeComponent>() : nullptr;
@@ -43,9 +43,9 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readCurrentRegion( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return readRegion( query, outValue, false ); }
+            [[nodiscard]] static bool tryGetCurrentRegion( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return tryGetRegion( query, outValue, false ); }
 
-            [[nodiscard]] static bool readRespawnRegion( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return readRegion( query, outValue, true ); }
+            [[nodiscard]] static bool tryGetRespawnRegion( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return tryGetRegion( query, outValue, true ); }
         };
     } // namespace
 
@@ -54,6 +54,6 @@ namespace sw
     SW_AUTOMATION_GETTER_WATCH( adventureHealth, "Adventure.Health", "Adventure player health in quarter hearts", AdventureGameModeComponent, &AdventureGameModeComponent::getHealthQuarters, Simulation );
     SW_AUTOMATION_GETTER_WATCH( adventureHearts, "Adventure.Hearts", "Adventure player heart containers", AdventureGameModeComponent, &AdventureGameModeComponent::getHeartCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( adventureFalls, "Adventure.Falls", "Times the adventure player fell this game", AdventureGameModeComponent, &AdventureGameModeComponent::getFallCount, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( adventureRegion, "Adventure.Region", "Region id the adventure player stands in", &AdventureGameModeComponentWatchesInternal::readCurrentRegion, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( adventureRespawn, "Adventure.Respawn", "Region id the adventure player rises in after a fall", &AdventureGameModeComponentWatchesInternal::readRespawnRegion, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( adventureRegion, "Adventure.Region", "Region id the adventure player stands in", &AdventureGameModeComponentWatchesInternal::tryGetCurrentRegion, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( adventureRespawn, "Adventure.Respawn", "Region id the adventure player rises in after a fall", &AdventureGameModeComponentWatchesInternal::tryGetRespawnRegion, false, false, Simulation );
 } // namespace sw

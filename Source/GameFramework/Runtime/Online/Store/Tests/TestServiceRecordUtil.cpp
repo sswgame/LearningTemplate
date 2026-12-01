@@ -31,7 +31,7 @@ namespace sw
             ServiceRecordTestShape0 shape;
             shape._hp = hp;
             vector<uint8> bytes;
-            if ( BinarySerializer::serialize( &shape, *ServiceRecordTestShape0::StaticType(), bytes, SerializeWriteOptions::versioned( version ) ) == false )
+            if ( BinarySerializer::serialize( &shape, *ServiceRecordTestShape0::StaticType(), bytes, SerializeWriteParams::versioned( version ) ) == false )
                 bytes.clear(); // 쓰지 못하면 빈 바이트 — 읽는 단언이 진다
             return bytes;
         }
@@ -94,7 +94,7 @@ SW_TEST_CASE( ServiceRecordUtilTest, ReadValidateRefusesDurableBytes )
     sw::vector<uint8> oddBytes;
     SW_EXPECT_LOG( "ServiceRecordUtil.RecordVersionNotWritten" );
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::encode( odd, oddBytes ) );
-    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *sw::ServiceRecordTestChecked::StaticType(), oddBytes, sw::SerializeWriteOptions::versioned( sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestChecked>() ).withUnknown( odd._unknownProperties._listField ) ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &odd, *sw::ServiceRecordTestChecked::StaticType(), oddBytes, sw::SerializeWriteParams::versioned( sw::ServiceRecordUtil::getVersion<sw::ServiceRecordTestChecked>() ).withUnknown( odd._unknownProperties._listField ) ) );
     SW_EXPECT_LOG( "ServiceRecordUtil.DurableRecordVersionBytes" );
     SW_EXPECT_FALSE( sw::ServiceRecordUtil::readDurable( "test/odd", oddBytes, restored ) );
     SW_EXPECT_EQUAL( 4, restored._count );

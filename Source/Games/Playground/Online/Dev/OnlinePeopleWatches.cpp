@@ -101,7 +101,7 @@ namespace sw
 
             /** @brief 흐름에서 감시 값 하나를 읽습니다. */
             template <typename TRead>
-            [[nodiscard]] static bool readFlow( float64& outValue, TRead read )
+            [[nodiscard]] static bool tryGetFlow( float64& outValue, TRead read )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
@@ -111,32 +111,32 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readFriendCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetFriendCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
+                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
                 { return flow.getFriends().getEntries().size(); } );
             }
 
-            [[nodiscard]] static bool readRefusedCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetRefusedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
+                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
                 { return flow.getPeopleRefusedCount(); } );
             }
 
-            [[nodiscard]] static bool readTradeSettledCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetTradeSettledCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
+                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
                 { return flow.getTradeSettledCount(); } );
             }
 
-            [[nodiscard]] static bool readFriendPendingCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetFriendPendingCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
+                return tryGetFlow( outValue, []( OnlineSessionSubsystem& /*session*/, PlaygroundOnlineFlow& flow )
                 { return flow.getFriends().getPendingRequestCount(); } );
             }
 
             /** @brief 거래 한쪽이 내놓은 금화입니다. 거래가 없으면 값이 없습니다. */
-            [[nodiscard]] static bool readOfferedGold( bool bOwnSide, float64& outValue )
+            [[nodiscard]] static bool tryGetOfferedGold( bool bOwnSide, float64& outValue )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 PlaygroundOnlineFlow*   pFlow    = nullptr;
@@ -157,19 +157,19 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readOwnOffer( const GameObjectManager* /*pManager*/, float64& outValue ) { return readOfferedGold( true, outValue ); }
-            [[nodiscard]] static bool readPeerOffer( const GameObjectManager* /*pManager*/, float64& outValue ) { return readOfferedGold( false, outValue ); }
+            [[nodiscard]] static bool tryGetOwnOffer( const GameObjectManager* /*pManager*/, float64& outValue ) { return tryGetOfferedGold( true, outValue ); }
+            [[nodiscard]] static bool tryGetPeerOffer( const GameObjectManager* /*pManager*/, float64& outValue ) { return tryGetOfferedGold( false, outValue ); }
 
-            [[nodiscard]] static bool readTradeLockedCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            [[nodiscard]] static bool tryGetTradeLockedCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                return readFlow( outValue, []( OnlineSessionSubsystem& session, PlaygroundOnlineFlow& /*flow*/ )
+                return tryGetFlow( outValue, []( OnlineSessionSubsystem& session, PlaygroundOnlineFlow& /*flow*/ )
                 {
                     const TradeSnapshot& snapshot = session.get<TradeClient>().getSnapshot();
                     return static_cast<int32>( snapshot._arrSide[0]._bLocked ) + static_cast<int32>( snapshot._arrSide[1]._bLocked );
                 } );
             }
 
-            [[nodiscard]] static bool readTradeState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetTradeState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
@@ -182,7 +182,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readTradeRefusal( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetTradeRefusal( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
                 const PlaygroundOnlineFlow* const pFlow = game::findSubsystem<PlaygroundOnlineFlow>();
                 if ( pFlow == nullptr )
@@ -202,13 +202,13 @@ namespace sw
     SW_DEV_COMMAND( PlaygroundOnlineTrade, "playground.online.trade", "playground.online.trade invite <display name> | accept | offer <gold> | lock | confirm | cancel", "Run one step of a gold trade with a player who is online",
                     &OnlinePeopleInternal::runTrade );
 
-    SW_AUTOMATION_WATCH( playgroundFriendCount, "Playground.FriendCount", "Friends in the friend list model", &OnlinePeopleInternal::readFriendCount, Simulation );
-    SW_AUTOMATION_WATCH( playgroundFriendPendingCount, "Playground.FriendPendingCount", "Incoming friend requests in the friend list model", &OnlinePeopleInternal::readFriendPendingCount, Simulation );
-    SW_AUTOMATION_WATCH( playgroundTradeOwnOffer, "Playground.TradeOwnOffer", "Gold this player offers in the trade (no value without a trade)", &OnlinePeopleInternal::readOwnOffer, Simulation );
-    SW_AUTOMATION_WATCH( playgroundTradePeerOffer, "Playground.TradePeerOffer", "Gold the other player offers in the trade (no value without a trade)", &OnlinePeopleInternal::readPeerOffer, Simulation );
-    SW_AUTOMATION_WATCH( playgroundTradeLockedCount, "Playground.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlinePeopleInternal::readTradeLockedCount, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( playgroundTradeState, "Playground.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlinePeopleInternal::readTradeState, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( playgroundTradeRefusal, "Playground.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &OnlinePeopleInternal::readTradeRefusal, false, false, Simulation );
-    SW_AUTOMATION_WATCH( playgroundPeopleRefusedCount, "Playground.PeopleRefusedCount", "Friend requests and trade calls the server refused", &OnlinePeopleInternal::readRefusedCount, Simulation );
-    SW_AUTOMATION_WATCH( playgroundTradeSettledCount, "Playground.TradeSettledCount", "Trades the server has settled for this player", &OnlinePeopleInternal::readTradeSettledCount, Simulation );
+    SW_AUTOMATION_WATCH( playgroundFriendCount, "Playground.FriendCount", "Friends in the friend list model", &OnlinePeopleInternal::tryGetFriendCount, Simulation );
+    SW_AUTOMATION_WATCH( playgroundFriendPendingCount, "Playground.FriendPendingCount", "Incoming friend requests in the friend list model", &OnlinePeopleInternal::tryGetFriendPendingCount, Simulation );
+    SW_AUTOMATION_WATCH( playgroundTradeOwnOffer, "Playground.TradeOwnOffer", "Gold this player offers in the trade (no value without a trade)", &OnlinePeopleInternal::tryGetOwnOffer, Simulation );
+    SW_AUTOMATION_WATCH( playgroundTradePeerOffer, "Playground.TradePeerOffer", "Gold the other player offers in the trade (no value without a trade)", &OnlinePeopleInternal::tryGetPeerOffer, Simulation );
+    SW_AUTOMATION_WATCH( playgroundTradeLockedCount, "Playground.TradeLockedCount", "Sides of the trade that locked their offer (0 to 2)", &OnlinePeopleInternal::tryGetTradeLockedCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( playgroundTradeState, "Playground.TradeState", "State of the last trade the server sent (none, Invited, Open, Settled, Failed, Cancelled)", &OnlinePeopleInternal::tryGetTradeState, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( playgroundTradeRefusal, "Playground.TradeRefusal", "Result of the last refused trade call: a TradeResult name or an OnlineError name (Ok before one)", &OnlinePeopleInternal::tryGetTradeRefusal, false, false, Simulation );
+    SW_AUTOMATION_WATCH( playgroundPeopleRefusedCount, "Playground.PeopleRefusedCount", "Friend requests and trade calls the server refused", &OnlinePeopleInternal::tryGetRefusedCount, Simulation );
+    SW_AUTOMATION_WATCH( playgroundTradeSettledCount, "Playground.TradeSettledCount", "Trades the server has settled for this player", &OnlinePeopleInternal::tryGetTradeSettledCount, Simulation );
 } // namespace sw

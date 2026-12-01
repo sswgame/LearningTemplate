@@ -172,7 +172,7 @@ namespace sw
 
     MaterialCache* MaterialCache::findBound()
     {
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
         return &engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
     }

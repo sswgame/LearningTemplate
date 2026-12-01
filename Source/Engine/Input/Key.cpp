@@ -15,7 +15,7 @@ namespace sw
 
     const utf8* getKeyName( Key key )
     {
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             return engine::getSubsystem<TypeRegistry>().enumToString( key );
         return "Unknown";
     }
@@ -27,7 +27,7 @@ namespace sw
 
     const utf8* getMouseButtonName( MouseButton button )
     {
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             return engine::getSubsystem<TypeRegistry>().enumToString( button );
         return "Unknown";
     }

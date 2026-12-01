@@ -168,7 +168,7 @@ namespace sw
              * @brief 노드 목록이 규칙(부모가 자기보다 앞, 원본 경로나 펼친 상태가 있음, 펼친 노드는 부품 경로가 있고 저작본 노드는 없음)을 지키면 true 입니다.
              *        어긴 노드를 오류로 알립니다.
              */
-            static bool areNodesWellFormed( const vector<PrefabInstanceNode>& listNode, string_view sourceName )
+            static bool isEveryNodeWellFormed( const vector<PrefabInstanceNode>& listNode, string_view sourceName )
             {
                 for ( size_t index = 0; index < listNode.size(); ++index )
                 {
@@ -461,11 +461,11 @@ namespace sw
                                            node._name );
                         continue;
                     }
-                    ObjectSaveOptions options{ SerializePurpose::Authoring };
-                    options._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리(부모 노드 · attach)가 적는다
+                    ObjectSaveParams saveParams{ SerializePurpose::Authoring };
+                    saveParams._bOmitExternalParent = SW_TRUE; // 부모는 노드의 자리(부모 노드 · attach)가 적는다
                     // 부품 아래 부품(원본이 스폰하는 것)을 고친 것은 노드의 `<Part>` 로 싣는다 — 노드로 담지 않으므로 싣지 않으면 Apply 가 버린다.
                     vector<PrefabPartOverride> listDeepPart;
-                    const expected<string>     partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, options );
+                    const expected<string>     partState = ObjectStateSerializer::save( pPart, SerializeFormat::XML, saveParams );
                     const expected<void>       overrides = partState.has_value() ? PrefabOverrides::computeOverrides( *partState, baseState, node._overrideXML ) : expected<void>{ unexpected( partState.error() ) };
                     const bool                 bOverridesMade =
                         overrides.has_value() && pPrefabs->collectPartOverrides( *pPart, *pSource, nullptr, listDeepPart ) && PrefabOverrides::appendPartOverrides( node._overrideXML, listDeepPart );
@@ -498,10 +498,10 @@ namespace sw
             [[nodiscard]] static bool bakeSpawnTemplate( GameObjectManager& scratch, const string& objectName, ReadStateFunc&& readState, vector<uint8>& outTemplate )
             {
                 outTemplate.clear();
-                GameObject*       pTemp = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
-                ObjectSaveOptions options{ SerializePurpose::Authoring };
-                options._bOmitExternalParent = SW_TRUE;
-                const bool bBaked            = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::save( pTemp, outTemplate, options );
+                GameObject*      pTemp = scratch.createGameObject( hashed_string( objectName.empty() ? kRoot : objectName.c_str() ) );
+                ObjectSaveParams saveParams{ SerializePurpose::Authoring };
+                saveParams._bOmitExternalParent = SW_TRUE;
+                const bool bBaked               = pTemp != nullptr && readState( pTemp ) && ObjectStateSerializer::save( pTemp, outTemplate, saveParams );
                 scratch.clear();
                 return bBaked && outTemplate.empty() == false;
             }
@@ -630,7 +630,7 @@ namespace sw
         vector<PrefabInstanceNode> listNode;
         const bool                 bRootRead  = XMLFields::readProperties( root, rootParams, context, { "formatVersion", DataInheritance::kBaseAttribute } );
         const bool                 bNodesRead = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, listNode, context ) &&
-                                PrefabAssetInternal::areNodesWellFormed( listNode, sourceName );
+                                PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
         (void)context.report();
         if ( bNodesRead == false )
             return false;
@@ -691,7 +691,7 @@ namespace sw
         _name = root.get( "_name" ).asString();
 
         vector<PrefabInstanceNode> listNode;
-        if ( PrefabAssetInternal::readNodesFromJSON( root, constant::invalid_index::kInt32, listNode, sourceName ) == false || PrefabAssetInternal::areNodesWellFormed( listNode, sourceName ) == false )
+        if ( PrefabAssetInternal::readNodesFromJSON( root, constant::invalid_index::kInt32, listNode, sourceName ) == false || PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName ) == false )
             return false;
 
         // 변형은 XML 과 같다 — 부모 경로와 다른 점(글 하나)만 적고, 읽으면 상태는 XML 이다(`makeInstanceState`).
@@ -892,7 +892,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PrefabAsset.BinaryPrefabStreamCorrupted", "Binary prefab stream corrupted in %#", absPath );
             return false;
         }
-        if ( PrefabAssetInternal::areNodesWellFormed( listNode, absPath ) == false )
+        if ( PrefabAssetInternal::isEveryNodeWellFormed( listNode, absPath ) == false )
             return false;
         _listNestedInstance = std::move( listNode );
 
@@ -1153,10 +1153,10 @@ namespace sw
         }
         // 프리팹 루트에는 부모가 없다 — 자식 인스턴스로 프리팹을 만들어도 원래 부모를 싣지 않는다. 실으면 그 프리팹을 스폰할 때마다
         // 그 이름의 오브젝트에 붙는다(언리얼 · 유니티의 프리팹 루트도 부모를 들지 않는다).
-        ObjectSaveOptions options{ SerializePurpose::Authoring };
-        options._bOmitExternalParent = SW_TRUE;
-        _name                        = pGameObject->getName().c_str();
-        expected<string> state       = ObjectStateSerializer::save( pGameObject, SerializeFormat::XML, options );
+        ObjectSaveParams saveParams{ SerializePurpose::Authoring };
+        saveParams._bOmitExternalParent = SW_TRUE;
+        _name                           = pGameObject->getName().c_str();
+        expected<string> state          = ObjectStateSerializer::save( pGameObject, SerializeFormat::XML, saveParams );
         if ( state.has_value() == false )
             SW_LOG_ERROR_ID( "PrefabAsset.StateNotCaptured", "Prefab '%#' could not capture its object state: %# (%#)", _name, state.error().message(), state.error().detail() );
         _stateData   = state.has_value() ? std::move( *state ) : string{};
@@ -1164,7 +1164,7 @@ namespace sw
         _bValid      = state.has_value() ? SW_TRUE : SW_FALSE;
 
         PrefabCache* pPrefabs = pNestedPrefabs;
-        if ( pPrefabs == nullptr && engine::areEngineSubsystemsBound() )
+        if ( pPrefabs == nullptr && engine::isEveryEngineSubsystemBound() )
             pPrefabs = &engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
         PrefabAssetInternal::captureNestedParts( *pGameObject, pPrefabs, _listNestedInstance );
     }
@@ -1185,9 +1185,9 @@ namespace sw
         if ( StringUtil::trim( getStateData() ).empty() == false && applyStateTo( pBase ) == false )
             return false;
 
-        ObjectSaveOptions options{ SerializePurpose::Authoring };
-        options._bOmitExternalParent = SW_TRUE;
-        expected<string> state       = ObjectStateSerializer::save( pBase, SerializeFormat::XML, options );
+        ObjectSaveParams saveParams{ SerializePurpose::Authoring };
+        saveParams._bOmitExternalParent = SW_TRUE;
+        expected<string> state          = ObjectStateSerializer::save( pBase, SerializeFormat::XML, saveParams );
         if ( state.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PrefabOverrides.BaseStateNotSaved", "Prefab base state could not be saved: %# (%#)", state.error().message(), state.error().detail() );
@@ -1269,8 +1269,8 @@ namespace sw
         GameObject*       pTemp = scratch.createGameObject( hashed_string( _name.c_str() ) );
         if ( applyStateTo( pTemp ) == false )
             return {};
-        const ObjectSaveOptions options{ SerializePurpose::Authoring };
-        expected<string>        text = ObjectStateSerializer::save( pTemp, targetFormat, options );
+        const ObjectSaveParams saveParams{ SerializePurpose::Authoring };
+        expected<string>       text = ObjectStateSerializer::save( pTemp, targetFormat, saveParams );
         if ( text.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.StateNotConverted", "Prefab '%#' state could not be written in the other format: %# (%#)", _name, text.error().message(), text.error().detail() );
@@ -1316,7 +1316,7 @@ namespace sw
 
     bool PrefabAsset::setNestedInstances( vector<PrefabInstanceNode> listNode )
     {
-        if ( PrefabAssetInternal::areNodesWellFormed( listNode, _name ) == false )
+        if ( PrefabAssetInternal::isEveryNodeWellFormed( listNode, _name ) == false )
             return false;
         _listNestedInstance = std::move( listNode );
         discardSpawnTemplate();

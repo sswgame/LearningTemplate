@@ -20,7 +20,7 @@ namespace sw
         struct AutosaveWatchesDevInternal
         {
             /** @brief 이번 실행에서 끝난 자동 저장 수입니다. 자동 저장이 없는 게임이면 값이 없습니다. */
-            [[nodiscard]] static bool readSaveCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetSaveCount( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
                 const AutosaveController* pAutosave = game::findSubsystem<AutosaveController>();
@@ -31,7 +31,7 @@ namespace sw
             }
 
             /** @brief 마지막으로 닿은 체크포인트 이름입니다. */
-            [[nodiscard]] static bool readLastCheckpoint( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLastCheckpoint( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const AutosaveController* pAutosave = game::findSubsystem<AutosaveController>();
@@ -46,6 +46,6 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( autosaveSaveCount, "Autosave.SaveCount", "Autosaves this run finished", &AutosaveWatchesDevInternal::readSaveCount, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( autosaveLastCheckpoint, "Autosave.LastCheckpoint", "Name of the last checkpoint reached", &AutosaveWatchesDevInternal::readLastCheckpoint, false, false, Simulation );
+    SW_AUTOMATION_WATCH( autosaveSaveCount, "Autosave.SaveCount", "Autosaves this run finished", &AutosaveWatchesDevInternal::tryGetSaveCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( autosaveLastCheckpoint, "Autosave.LastCheckpoint", "Name of the last checkpoint reached", &AutosaveWatchesDevInternal::tryGetLastCheckpoint, false, false, Simulation );
 } // namespace sw

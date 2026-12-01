@@ -34,7 +34,7 @@ namespace sw
             if ( entry._path == path )
                 return &entry;
         }
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
         MaterialCache& cache     = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
         Material*      pMaterial = cache.acquire( path.view() );
@@ -90,7 +90,7 @@ namespace sw
         const uint64 frame = _frame;
         for ( Entry& entry : _listEntry )
         {
-            if ( entry._lastUsedFrame == frame || engine::areEngineSubsystemsBound() == false )
+            if ( entry._lastUsedFrame == frame || engine::isEveryEngineSubsystemBound() == false )
                 continue;
             engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( entry._path.view() );
             entry._pMaterial = nullptr;
@@ -102,7 +102,7 @@ namespace sw
 
     void PostProcessMaterialManager::releaseAll()
     {
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             MaterialCache& cache = engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
             for ( const Entry& entry : _listEntry )

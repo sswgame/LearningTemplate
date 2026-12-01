@@ -115,7 +115,7 @@ namespace sw::editor
         vector<vector<uint8>> listState( listSource.size() );
         for ( size_t sourceIndex = 0; sourceIndex < listSource.size(); ++sourceIndex )
         {
-            if ( ObjectStateSerializer::save( listSource[sourceIndex], listState[sourceIndex], ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
+            if ( ObjectStateSerializer::save( listSource[sourceIndex], listState[sourceIndex], ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
                 return nullptr;
         }
 
@@ -317,7 +317,7 @@ namespace sw::editor
     {
         if ( pObj == nullptr || pObj->isActive() == bActive )
             return;
-        if ( EditorPlaySessionSubsystem::areSceneEditsAllowed() == false )
+        if ( EditorPlaySessionSubsystem::allowsSceneEdits() == false )
         {
             // 의도한 우회다: 플레이 중에는 기록 없이 켜고 끈다(실행 중 객체 확인용). 거절이 아니므로 로그를 남기지 않는다.
             pObj->setActive( bActive );
@@ -619,7 +619,7 @@ namespace sw::editor
                 copied._name    = pObj->getName();
                 copied._savedID = pObj->getObjectID();
                 copied._bRoot   = pObj == pRoot;
-                if ( ObjectStateSerializer::save( pObj, copied._stateBytes, ObjectSaveOptions{ SerializePurpose::Authoring } ) == false )
+                if ( ObjectStateSerializer::save( pObj, copied._stateBytes, ObjectSaveParams{ SerializePurpose::Authoring } ) == false )
                     return 0;
                 if ( bEditorActive )
                     copied._prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().getPlacedPrefabPath( *pObj );

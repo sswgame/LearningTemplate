@@ -14,28 +14,28 @@ namespace sw::editor
 {
     namespace
     {
-        [[nodiscard]] bool readThemeName( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetThemeName( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
             outValue.setText( EditorThemeUtil::getActiveTheme()._name );
             return true;
         }
 
         /** @brief 액센트 색을 0xRRGGBB 정수로 반환합니다. 채널마다 0..255 로 반올림하므로 `equals` 로 정확히 비교할 수 있습니다. */
-        [[nodiscard]] bool readAccentColor( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAccentColor( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( SW_THEME_COLOR( "Base", "Accent" ).toRGBA() >> 8 ); // 0xRRGGBBAA 에서 알파를 뺀다
             return true;
         }
 
-        [[nodiscard]] bool readUIScale( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetUIScale( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( EditorThemeUtil::getDPIScale() );
             return true;
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( editorThemeName, "Editor.ThemeName", "Active theme token set name (dark, light, highcontrast, ...)", &readThemeName,
+    SW_AUTOMATION_QUERY_WATCH( editorThemeName, "Editor.ThemeName", "Active theme token set name (dark, light, highcontrast, ...)", &tryGetThemeName,
                                false, false, Simulation );
-    SW_AUTOMATION_WATCH( editorAccentColor, "Editor.AccentColor", "Accent color as 0xRRGGBB", &readAccentColor, Simulation );
-    SW_AUTOMATION_WATCH( editorUIScale, "Editor.UIScale", "Editor UI scale (1 = 96 DPI)", &readUIScale, Simulation );
+    SW_AUTOMATION_WATCH( editorAccentColor, "Editor.AccentColor", "Accent color as 0xRRGGBB", &tryGetAccentColor, Simulation );
+    SW_AUTOMATION_WATCH( editorUIScale, "Editor.UIScale", "Editor UI scale (1 = 96 DPI)", &tryGetUIScale, Simulation );
 } // namespace sw::editor

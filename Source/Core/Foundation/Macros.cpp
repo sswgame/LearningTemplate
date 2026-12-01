@@ -92,7 +92,7 @@ namespace sw::internal
         reportLowLevel( LowLevelReportLevel::Error, pFile, line, arrText, SW_ASSERT_LOG_ID );
     }
 
-    void setAssertDialogOptions( bool bShowDialog, bool bRememberIgnoredSites ) noexcept
+    void setAssertDialogParams( bool bShowDialog, bool bRememberIgnoredSites ) noexcept
     {
         s_bShowAssertDialog.store( bShowDialog, std::memory_order_release );
         s_bRememberIgnoredAssertSites.store( bRememberIgnoredSites, std::memory_order_release );

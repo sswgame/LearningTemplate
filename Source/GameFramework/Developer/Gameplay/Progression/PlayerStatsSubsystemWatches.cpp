@@ -27,7 +27,7 @@ namespace sw
         struct PlayerStatsSubsystemWatchesInternal
         {
             /** @brief 감시 값 `Stats.Value`(key = 통계 id)입니다. */
-            [[nodiscard]] static bool readValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
                 if ( pSubsystem == nullptr || pSubsystem->isActive() == false )
@@ -40,7 +40,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Stats.AchievementUnlocked`(key = 업적 id)입니다. 풀렸으면 1 입니다. */
-            [[nodiscard]] static bool readAchievementUnlocked( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetAchievementUnlocked( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const PlayerStatsSubsystem* const pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
                 if ( pSubsystem == nullptr || pSubsystem->isActive() == false )
@@ -53,7 +53,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Stats.PlatformAchievementCount` 입니다. 플랫폼(로컬 구현)이 받은 업적 수 — 추적기에서 플랫폼까지 닿았는지 본다. */
-            [[nodiscard]] static bool readPlatformAchievementCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetPlatformAchievementCount( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
                 const PlayerStatsSubsystem* const  pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
@@ -66,7 +66,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( statsValue, "Stats.Value", "Player stat value (key = stat id)", &PlayerStatsSubsystemWatchesInternal::readValue, false, true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( statsAchievementUnlocked, "Stats.AchievementUnlocked", "1 when the achievement is unlocked (key = achievement id)", &PlayerStatsSubsystemWatchesInternal::readAchievementUnlocked, false, true, Simulation );
-    SW_AUTOMATION_WATCH( statsPlatformAchievementCount, "Stats.PlatformAchievementCount", "Achievements the local platform service has taken", &PlayerStatsSubsystemWatchesInternal::readPlatformAchievementCount, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( statsValue, "Stats.Value", "Player stat value (key = stat id)", &PlayerStatsSubsystemWatchesInternal::tryGetValue, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( statsAchievementUnlocked, "Stats.AchievementUnlocked", "1 when the achievement is unlocked (key = achievement id)", &PlayerStatsSubsystemWatchesInternal::tryGetAchievementUnlocked, false, true, Simulation );
+    SW_AUTOMATION_WATCH( statsPlatformAchievementCount, "Stats.PlatformAchievementCount", "Achievements the local platform service has taken", &PlayerStatsSubsystemWatchesInternal::tryGetPlatformAchievementCount, Simulation );
 } // namespace sw

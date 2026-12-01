@@ -40,13 +40,13 @@ namespace sw::editor
 {
     namespace
     {
-        [[nodiscard]] bool readPlayState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetPlayState( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             outValue.setEnum( EditorPlaySessionSubsystem::getState() );
             return true;
         }
 
-        [[nodiscard]] bool readSceneDirty( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSceneDirty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const bool bEditorActive = isWatchEditorActive( __func__ );
             if ( bEditorActive == false )
@@ -56,7 +56,7 @@ namespace sw::editor
         }
 
         /** @brief 창 제목에 미저장 표시(`*`)가 있으면 1 입니다. 셸이 실제로 창에 설정한 제목을 읽습니다. */
-        [[nodiscard]] bool readWindowTitleDirty( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetWindowTitleDirty( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const MainWindowSubsystem* pWindowHost = editor::findSubsystem<MainWindowSubsystem>();
             if ( pWindowHost == nullptr ) // 필수 서비스: 없으면 버그
@@ -72,13 +72,13 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readRenderDocAvailable( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetRenderDocAvailable( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = RenderDocCapture::isAvailable() ? 1.0 : 0.0;
             return true;
         }
 
-        [[nodiscard]] bool readObjectCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetObjectCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const GameObjectManager* pActive = editor::getActiveObjectManager();
             if ( pActive == nullptr )
@@ -93,7 +93,7 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readSelectionCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSelectionCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const bool bEditorActive = isWatchEditorActive( __func__ );
             if ( bEditorActive == false )
@@ -103,7 +103,7 @@ namespace sw::editor
         }
 
         /** @brief 디버그 대상(`DebugHUDRegistrySubsystem::getTarget`)을 메인 씬의 첫 선택과 견줍니다(씬 뷰 HUD 가 선택을 따르는지). 선택이 없으면 `None` 입니다. */
-        [[nodiscard]] bool readDebugTargetFollowsSelection( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetDebugTargetFollowsSelection( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
             const bool bEditorActive = isWatchEditorActive( __func__ );
             if ( bEditorActive == false )
@@ -116,7 +116,7 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readSelectedIsEditorCamera( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSelectedIsEditorCamera( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const bool bEditorActive = isWatchEditorActive( __func__ );
             if ( bEditorActive == false )
@@ -128,7 +128,7 @@ namespace sw::editor
         }
 
         /** @brief Ctrl+Z 가 가는 스택(포커스한 문서 패널의 스택, 없으면 메인 스택 — 감사 E-3)의 기록 수입니다. History 창이 보이는 것과 같다. */
-        [[nodiscard]] bool readUndoCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetUndoCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const CommandStack* pStack = editor::getFocusedCommandStack();
             if ( pStack == nullptr ) // 필수 서비스: 없으면 버그
@@ -141,7 +141,7 @@ namespace sw::editor
         }
 
         /** @brief Ctrl+Z 가 되돌릴 명령(위치 바로 앞)이 쥔 바이트입니다(`CommandStack::measureHeldBytes`). 되돌릴 것이 없으면 0 — 거래 하나의 크기 판정(설계 E-6 · E-7). */
-        [[nodiscard]] bool readLastUndoBytes( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetLastUndoBytes( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const CommandStack* pStack = editor::getFocusedCommandStack();
             if ( pStack == nullptr ) // 필수 서비스: 없으면 버그
@@ -154,8 +154,8 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief Ctrl+Z 가 가는 스택의 위치입니다(`readUndoCount` 와 같은 스택). */
-        [[nodiscard]] bool readUndoIndex( const GameObjectManager* /*pManager*/, float64& outValue )
+        /** @brief Ctrl+Z 가 가는 스택의 위치입니다(`tryGetUndoCount` 와 같은 스택). */
+        [[nodiscard]] bool tryGetUndoIndex( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const CommandStack* pStack = editor::getFocusedCommandStack();
             if ( pStack == nullptr ) // 필수 서비스: 없으면 버그
@@ -168,7 +168,7 @@ namespace sw::editor
         }
 
         /** @brief 툴이 겨누는 씬과 Undo 스택이 메인 씬의 것이면 1 입니다 — 포커스를 쥔 미리보기 창이 닫힌 뒤에도 남아 있으면 0 입니다(선택은 포커스를 잃어도 남는 것이 정상이라 보지 않는다). */
-        [[nodiscard]] bool readToolFocusIsMain( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetToolFocusIsMain( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const CommandStack* pMainStack = editor::findSubsystem<CommandStack>();
             if ( pMainStack == nullptr ) // 필수 서비스: 없으면 버그
@@ -227,7 +227,7 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readSceneHash( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetSceneHash( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
             uint64 hash = 0;
             if ( computeEditedSceneHash( hash ) == false )
@@ -239,7 +239,7 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readSelectedNames( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetSelectedNames( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
             string text;
             if ( makeSelectedNames( text ) == false )
@@ -251,7 +251,7 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readUndoState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetUndoState( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
             string text;
             if ( makeUndoState( text ) == false )
@@ -264,7 +264,7 @@ namespace sw::editor
         }
 
         /** @brief 씬 내용 · 선택 · 되돌리기 스택 · 변경 표시를 한 해시로 접습니다. 경계 하나를 넘은 뒤 "편집 상태가 그대로다" 를 한 줄로 단언합니다. */
-        [[nodiscard]] bool readEditorStateHash( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetEditorStateHash( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
         {
             uint64     sceneHash = 0;
             string     selected;
@@ -283,14 +283,14 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readLoadingScreenShown( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetLoadingScreenShown( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = editor::getSubsystem<UISubsystem>().isLoadingScreenShown() ? 1.0 : 0.0;
             return true;
         }
 
         /** @brief 플레이 세션이 Simulate(조종 없이 월드만 실행)이면 1, 플레이어가 조종하면 0 입니다. 정지 상태이면 값을 내지 않습니다. */
-        [[nodiscard]] bool readPlaySimulating( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetPlaySimulating( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             if ( EditorPlaySessionSubsystem::isStopped() )
                 return false;
@@ -299,7 +299,7 @@ namespace sw::editor
         }
 
         /** @brief `-gv_editorWatchObject` 오브젝트 자신의 활성 비트(1 또는 0)입니다. */
-        [[nodiscard]] bool readObjectActive( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetObjectActive( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const GameObject* pObject = findWatchedObject();
             if ( pObject == nullptr )
@@ -309,7 +309,7 @@ namespace sw::editor
         }
 
         /** @brief `-gv_editorWatchObject` 오브젝트를 에디터에서만 숨겼으면 1 입니다. */
-        [[nodiscard]] bool readObjectHiddenInEditor( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetObjectHiddenInEditor( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const GameObject* pObject = findWatchedObject();
             if ( pObject == nullptr )
@@ -319,7 +319,7 @@ namespace sw::editor
         }
 
         /** @brief 게임 디버그 HUD 의 켜짐(`debug.hud`) 상태입니다. 화면이 열렸는지(엔진 감시 값 `DebugHUDSubsystem.Shown`)와 달리 정지 상태에서도 켜짐 여부를 반환합니다. 조종자가 없으면 값을 내지 않습니다. */
-        [[nodiscard]] bool readDebugHUDEnabled( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetDebugHUDEnabled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const DebugHUDSubsystem* pHUD = editor::findSubsystem<DebugHUDSubsystem>();
             if ( pHUD == nullptr )
@@ -329,14 +329,14 @@ namespace sw::editor
         }
 
         /** @brief 켜진 디버그 HUD 섹션 수입니다. HUD 가 꺼져 있어도 셉니다. */
-        [[nodiscard]] bool readDebugHUDShownSections( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetDebugHUDShownSections( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( DebugHUDSubsystem::getShownSectionCount() );
             return true;
         }
 
         /** @brief 렌더 스레드에 살아 있는 화면 밖 씬 렌더러 수입니다(미리보기 씬 하나에 하나). 그 씬이 사라진 다음 렌더 프레임에 줄어듭니다. 서브시스템이 없으면 false 입니다. */
-        [[nodiscard]] bool readScenePreviewRenderers( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetScenePreviewRenderers( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const OffscreenSceneRenderers* pRenderers = editor::findSubsystem<OffscreenSceneRenderers>();
             if ( pRenderers == nullptr ) // 필수 서비스: 없으면 버그
@@ -360,9 +360,9 @@ namespace sw::editor
         if ( pActive == nullptr )
             return false;
         vector<pair<string, uint64>> listEntry;
-        ObjectSaveOptions            options{ SerializePurpose::Authoring };
-        options._bOmitExternalParent = SW_TRUE;
-        pActive->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&listEntry, &options]( const GameObject* pObject )
+        ObjectSaveParams             params{ SerializePurpose::Authoring };
+        params._bOmitExternalParent = SW_TRUE;
+        pActive->forEachGameObject( editor::EditorSceneIterationAccess::getKey(), [&listEntry, &params]( const GameObject* pObject )
         {
             if ( pObject == nullptr || pObject->isPendingDestroy() )
                 return;
@@ -373,7 +373,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> keyBuilder;
             keyBuilder.appendFormat( "%#|%#", pObject->getName().c_str(), pParent != nullptr ? pParent->getName().c_str() : "" );
             string                 key( keyBuilder.view() );
-            const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, options );
+            const expected<string> state = ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
             if ( state.has_value() == false )
             {
                 // 저장하지 못한 오브젝트는 0 으로 접는다 — 해시가 같아 보이지 않게 오류를 남긴다.
@@ -398,45 +398,45 @@ namespace sw::editor
         return true;
     }
 
-    SW_AUTOMATION_WATCH( editorPlayState, "Editor.PlayState", "PlaySessionState name of the play session", &readPlayState, Simulation );
+    SW_AUTOMATION_WATCH( editorPlayState, "Editor.PlayState", "PlaySessionState name of the play session", &tryGetPlayState, Simulation );
     SW_AUTOMATION_WATCH( editorPlaySimulating, "Editor.PlaySimulating", "While a session runs: 1 simulating (ejected or Simulate), 0 the player is possessed",
-                         &readPlaySimulating, Simulation );
-    SW_AUTOMATION_WATCH( editorSceneDirty, "Editor.SceneDirty", "1 while the edited scene has unsaved changes", &readSceneDirty, Simulation );
+                         &tryGetPlaySimulating, Simulation );
+    SW_AUTOMATION_WATCH( editorSceneDirty, "Editor.SceneDirty", "1 while the edited scene has unsaved changes", &tryGetSceneDirty, Simulation );
     SW_AUTOMATION_WATCH( editorWindowTitleDirty, "Editor.WindowTitleDirty", "1 when the editor window title carries the unsaved mark (*)",
-                         &readWindowTitleDirty, Simulation );
+                         &tryGetWindowTitleDirty, Simulation );
     SW_AUTOMATION_WATCH( editorRenderDocAvailable, "Editor.RenderDocAvailable", "1 when RenderDoc is attached (-renderdoc or launched from RenderDoc)",
-                         &readRenderDocAvailable, Render );
-    SW_AUTOMATION_WATCH( editorObjectCount, "Editor.ObjectCount", "Objects in the active scene", &readObjectCount, Simulation );
-    SW_AUTOMATION_WATCH( editorSelectionCount, "Editor.SelectionCount", "Selected objects", &readSelectionCount, Simulation );
+                         &tryGetRenderDocAvailable, Render );
+    SW_AUTOMATION_WATCH( editorObjectCount, "Editor.ObjectCount", "Objects in the active scene", &tryGetObjectCount, Simulation );
+    SW_AUTOMATION_WATCH( editorSelectionCount, "Editor.SelectionCount", "Selected objects", &tryGetSelectionCount, Simulation );
     SW_AUTOMATION_WATCH( editorDebugTargetFollowsSelection, "Editor.DebugTargetFollowsSelection",
                          "AutomationObjectMatch name of the debug target (debug.target) against the main scene's primary selection (None without a selection)",
-                         &readDebugTargetFollowsSelection, Simulation );
+                         &tryGetDebugTargetFollowsSelection, Simulation );
     SW_AUTOMATION_WATCH( editorSelectedIsEditorCamera, "Editor.SelectedIsEditorCamera", "1 when the primary selection is the viewport's editor camera",
-                         &readSelectedIsEditorCamera, Simulation );
-    SW_AUTOMATION_WATCH( editorUndoCount, "Editor.UndoCount", "Commands on the undo stack Ctrl+Z goes to (the focused document panel's stack, else the main stack)", &readUndoCount, Simulation );
-    SW_AUTOMATION_WATCH( editorUndoIndex, "Editor.UndoIndex", "Position on the undo stack Ctrl+Z goes to (commands not undone)", &readUndoIndex, Simulation );
-    SW_AUTOMATION_WATCH( editorLastUndoBytes, "Editor.LastUndoBytes", "Bytes the command Ctrl+Z would undo holds (name and steps; 0 when there is nothing to undo)", &readLastUndoBytes, Simulation );
+                         &tryGetSelectedIsEditorCamera, Simulation );
+    SW_AUTOMATION_WATCH( editorUndoCount, "Editor.UndoCount", "Commands on the undo stack Ctrl+Z goes to (the focused document panel's stack, else the main stack)", &tryGetUndoCount, Simulation );
+    SW_AUTOMATION_WATCH( editorUndoIndex, "Editor.UndoIndex", "Position on the undo stack Ctrl+Z goes to (commands not undone)", &tryGetUndoIndex, Simulation );
+    SW_AUTOMATION_WATCH( editorLastUndoBytes, "Editor.LastUndoBytes", "Bytes the command Ctrl+Z would undo holds (name and steps; 0 when there is nothing to undo)", &tryGetLastUndoBytes, Simulation );
     SW_AUTOMATION_WATCH( editorToolFocusIsMain, "Editor.ToolFocusIsMain", "1 when the scene and undo stack tools aim at are the main scene's (0 while a preview window holds the focus)",
-                         &readToolFocusIsMain, Simulation );
+                         &tryGetToolFocusIsMain, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorSceneHash, "Editor.SceneHash", "Hash of the edited scene content (every object's name, parent and saved state; the scene view camera is left out)",
-                               &readSceneHash, false, false, Simulation );
+                               &tryGetSceneHash, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorSelectedNames, "Editor.SelectedNames", "Selected object names, sorted and comma separated ('(none)' when nothing is selected)",
-                               &readSelectedNames, false, false, Simulation );
+                               &tryGetSelectedNames, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorUndoState, "Editor.UndoState", "Undo stack as '<index>/<count>:<label>|<label>...' from the oldest command",
-                               &readUndoState, false, false, Simulation );
+                               &tryGetUndoState, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( editorStateHash, "Editor.StateHash", "Hash of the edited scene content, the selection, the undo stack and the unsaved flag",
-                               &readEditorStateHash, false, false, Simulation );
+                               &tryGetEditorStateHash, false, false, Simulation );
     // 활동 수 없음: 로딩 화면은 비동기 씬 로드를 따른다 — `Scene.Transitioning` 과 같은 까닭(워커 잡 하나가 끝에 넘긴다)으로 낼 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorLoadingScreenShown, "Editor.LoadingScreenShown", "1 while the runtime UI shows its loading screen",
-                              &readLoadingScreenShown, nullptr, Simulation );
-    SW_AUTOMATION_WATCH( editorObjectActive, "Editor.ObjectActive", "Own active bit of the object named by gv_editorWatchObject", &readObjectActive, Simulation );
+                              &tryGetLoadingScreenShown, nullptr, Simulation );
+    SW_AUTOMATION_WATCH( editorObjectActive, "Editor.ObjectActive", "Own active bit of the object named by gv_editorWatchObject", &tryGetObjectActive, Simulation );
     SW_AUTOMATION_WATCH( editorObjectHiddenInEditor, "Editor.ObjectHiddenInEditor", "1 when the object named by gv_editorWatchObject is hidden in the editor only",
-                         &readObjectHiddenInEditor, Simulation );
+                         &tryGetObjectHiddenInEditor, Simulation );
     SW_AUTOMATION_WATCH( editorDebugHUDEnabled, "Editor.DebugHUDEnabled", "1 when the game debug HUD is switched on (debug.hud), even while stopped",
-                         &readDebugHUDEnabled, Simulation );
+                         &tryGetDebugHUDEnabled, Simulation );
     SW_AUTOMATION_WATCH( editorDebugHUDShownSections, "Editor.DebugHUDShownSections", "Debug HUD sections switched on (debug.hudSections plus defaults)",
-                         &readDebugHUDShownSections, Simulation );
+                         &tryGetDebugHUDShownSections, Simulation );
     SW_AUTOMATION_WATCH( editorScenePreviewRenderers, "Editor.ScenePreviewRenderers",
                          "Scene preview renderers alive on the render thread (one per open preview window, retired the render frame after it closes)",
-                         &readScenePreviewRenderers, Render );
+                         &tryGetScenePreviewRenderers, Render );
 } // namespace sw::editor

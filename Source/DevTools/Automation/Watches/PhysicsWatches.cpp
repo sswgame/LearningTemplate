@@ -49,7 +49,7 @@ namespace sw
         struct PhysicsWatchesInternal
         {
             /** @brief 감시 값 `Physics.AwakeBodies` 입니다. 씬의 동적 바디(3D · 2D) 가운데 잠들지 않은 수입니다. */
-            [[nodiscard]] static bool readAwakeBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetAwakeBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -63,7 +63,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Physics.StreamingHeldBodies` 입니다. 바닥(스트리밍 셀)이 없어 시뮬레이션에서 뺀 동적 강체 · 캐릭터 컨트롤러 수입니다(`PhysicsComponent::isStreamingHeld`). */
-            [[nodiscard]] static bool readStreamingHeldBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetStreamingHeldBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -77,7 +77,7 @@ namespace sw
             }
 
             /** @brief 질의 감시 값 `Object.StreamingHeld` 입니다. 대상의 강체 · 캐릭터 컨트롤러 가운데 하나라도 바닥 셀이 없어 쥐였으면 1, 아니면(물리 컴포넌트가 없어도) 0 입니다. */
-            [[nodiscard]] static bool readObjectStreamingHeld( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetObjectStreamingHeld( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr )
@@ -92,7 +92,7 @@ namespace sw
             }
 
             /** @brief 질의 감시 값 `Object.Speed` 입니다. 대상의 강체(3D · 2D) 선속도나 캐릭터 컨트롤러 속도의 크기(m/s)입니다. 둘 다 없으면 값이 없습니다. */
-            [[nodiscard]] static bool readObjectSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetObjectSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr )
@@ -125,7 +125,7 @@ namespace sw
              * @brief 질의 감시 값 `Physics.OverlapCount` 입니다. 대상 오브젝트가 낀 겹침(트리거 · 센서) 오브젝트 쌍 수입니다 — 트리거 계약의 진입 · 이탈과 같은 장부(`PhysicsOverlapTracker`).
              * @details 트리거에 대면 안에 든 대상 수, 대상에 대면 들어 있는 트리거 수다(트리거 여부가 다른 쌍은 따로 센다). 시나리오가 "안에서 생기면 1, 지우면 0" 을 기다린다.
              */
-            [[nodiscard]] static bool readOverlapCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetOverlapCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr || pTarget->getManager() == nullptr )
@@ -139,7 +139,7 @@ namespace sw
              * @brief 질의 감시 값 `Physics.TraceDistance` 입니다. 대상의 자리에서 대상의 로컬 +X 쪽으로 트레이스 채널(키) 광선을 쏴 처음 맞은 거리(m)입니다. 안 맞으면 0 입니다.
              * @details 대상 자신의 바디는 보지 않는다. 시나리오가 "카메라 채널은 캐릭터를 무시하고 벽에 맞는다" 를 본다(`ScenePhysicsSubsystem::makeTraceFilter`).
              */
-            [[nodiscard]] static bool readTraceDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetTraceDistance( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 constexpr float32 kMaxDistance = 100.0f;
                 const GameObject* pTarget      = query.findTargetObject( outValue );
@@ -167,18 +167,18 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_SCENE_WATCH( physicsAwakeBodies, "Physics.AwakeBodies", "Dynamic rigid bodies (3D and 2D) of the scene that are not asleep - 0 once everything has come to rest",
-                               &PhysicsWatchesInternal::readAwakeBodies, Simulation );
+                               &PhysicsWatchesInternal::tryGetAwakeBodies, Simulation );
     SW_AUTOMATION_SCENE_WATCH( physicsStreamingHeldBodies, "Physics.StreamingHeldBodies",
                                "Dynamic rigid bodies and character controllers held out of the simulation because the streaming cell under them is not loaded",
-                               &PhysicsWatchesInternal::readStreamingHeldBodies, Simulation );
+                               &PhysicsWatchesInternal::tryGetStreamingHeldBodies, Simulation );
     SW_AUTOMATION_QUERY_WATCH( objectStreamingHeld, "Object.StreamingHeld",
                                "1 when the target's rigid body or character controller is held out of the simulation because the streaming cell under it is not loaded and nothing supports it",
-                               &PhysicsWatchesInternal::readObjectStreamingHeld, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( objectSpeed, "Object.Speed", "Speed of the target's rigid body or character controller (m/s)", &PhysicsWatchesInternal::readObjectSpeed, true, false, Simulation );
+                               &PhysicsWatchesInternal::tryGetObjectStreamingHeld, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( objectSpeed, "Object.Speed", "Speed of the target's rigid body or character controller (m/s)", &PhysicsWatchesInternal::tryGetObjectSpeed, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( physicsOverlapCount, "Physics.OverlapCount", "Overlap (trigger or sensor) object pairs the target is in - inside a trigger counts 1, the trigger counts its occupants",
-                               &PhysicsWatchesInternal::readOverlapCount, true, false, Simulation );
+                               &PhysicsWatchesInternal::tryGetOverlapCount, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( physicsTraceDistance, "Physics.TraceDistance", "Distance (m) a ray of the trace channel (key) cast from the target along its local +X travels before it hits; 0 when it hits nothing",
-                               &PhysicsWatchesInternal::readTraceDistance, true, true, Simulation );
+                               &PhysicsWatchesInternal::tryGetTraceDistance, true, true, Simulation );
 } // namespace sw
 
 // Engine/Physics/Component/JointComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -193,7 +193,7 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `Cloth.HorizontalOffset` 입니다. 대상 천의 아랫줄 가운데가 윗줄 가운데에서 수평으로 벗어난 거리(m)입니다 — 바람에 날린 정도. */
-        [[nodiscard]] bool readClothHorizontalOffset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetClothHorizontalOffset( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( "Cloth", outValue );
             if ( pCloth == nullptr )
@@ -214,7 +214,7 @@ namespace sw
 
         /** @brief 감시 값 `Cloth.HighestY` · `Cloth.LowestY` 입니다 — 대상 천의 정점 월드 높이(m) 가운데 가장 높은 · 낮은 값. 천이 없으면(아직 만들지 않았거나 실패) 값이 없습니다. */
         template <bool bHighest>
-        [[nodiscard]] bool readClothHeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetClothHeight( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const ClothComponent* pCloth = query.findTargetComponent<ClothComponent>( "cloth", outValue );
             if ( pCloth == nullptr || pCloth->getVertices().empty() )
@@ -229,9 +229,9 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( clothHorizontalOffset, "Cloth.HorizontalOffset", "Horizontal distance (m) from the top edge centre to the bottom edge centre of the target's cloth", &readClothHorizontalOffset, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( clothHighestY, "Cloth.HighestY", "World height (m) of the target cloth's highest vertex", &readClothHeight<true>, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( clothLowestY, "Cloth.LowestY", "World height (m) of the target cloth's lowest vertex", &readClothHeight<false>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( clothHorizontalOffset, "Cloth.HorizontalOffset", "Horizontal distance (m) from the top edge centre to the bottom edge centre of the target's cloth", &tryGetClothHorizontalOffset, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( clothHighestY, "Cloth.HighestY", "World height (m) of the target cloth's highest vertex", &tryGetClothHeight<true>, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( clothLowestY, "Cloth.LowestY", "World height (m) of the target cloth's lowest vertex", &tryGetClothHeight<false>, true, false, Simulation );
     // 천 LOD 감시 값(시나리오 `game/playground/automation/clothlod`) — 씬의 첫 천을 읽는다.
     SW_AUTOMATION_GETTER_WATCH( clothIterationCount, "Cloth.IterationCount", "Solver iterations given to the first cloth's soft body (0: no soft body, e.g. suspended by LOD)", ClothComponent, &ClothComponent::getAppliedIterationCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( clothLODSuspended, "Cloth.LODSuspended", "1 while the first cloth is suspended by its LOD (_maxLOD) and shows its rest grid", ClothComponent, &ClothComponent::isLODSuspended, Simulation );

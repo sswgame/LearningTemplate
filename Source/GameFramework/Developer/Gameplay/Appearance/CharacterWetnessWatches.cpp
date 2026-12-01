@@ -41,7 +41,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Surface.Submersion` 입니다. 대상의 마지막 잠긴 비율(0..1)입니다. */
-            [[nodiscard]] static bool readSubmersion( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSubmersion( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterWetnessComponent* pFound = findTarget( query, outValue );
                 if ( pFound == nullptr )
@@ -51,7 +51,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Surface.RainExposure` 입니다. 대상이 맞는 비(날씨 값, 지붕 아래면 0)입니다. */
-            [[nodiscard]] static bool readRainExposure( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetRainExposure( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CharacterWetnessComponent* pFound = findTarget( query, outValue );
                 if ( pFound == nullptr )
@@ -62,7 +62,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( surfaceSubmersion, "Surface.Submersion", "Submerged fraction (0..1) the target's CharacterWetnessComponent measured last", &CharacterWetnessWatchesInternal::readSubmersion, true,
+    SW_AUTOMATION_QUERY_WATCH( surfaceSubmersion, "Surface.Submersion", "Submerged fraction (0..1) the target's CharacterWetnessComponent measured last", &CharacterWetnessWatchesInternal::tryGetSubmersion, true,
                                false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceRainExposure, "Surface.RainExposure", "Rain strength on the target (weather value; 0 under a roof)", &CharacterWetnessWatchesInternal::readRainExposure, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( surfaceRainExposure, "Surface.RainExposure", "Rain strength on the target (weather value; 0 under a roof)", &CharacterWetnessWatchesInternal::tryGetRainExposure, true, false, Simulation );
 } // namespace sw

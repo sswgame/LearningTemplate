@@ -74,12 +74,12 @@ namespace sw::editor
                     outReply = "not recording";
                     return false;
                 }
-                ScenarioRecordOptions options;
-                options._name                       = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
+                ScenarioRecordParams params;
+                params._name                        = PathText::removeExtension( PathText::removeExtension( PathText::getFileNamePart( getState()._outputPath ) ) ); // a.scenario.xml → a
                 const GenericWindow* pWindow        = editor::getSubsystem<MainWindowSubsystem>().getWindow();
-                options._clientWidth                = pWindow != nullptr ? pWindow->getWidth() : 0;
-                options._clientHeight               = pWindow != nullptr ? pWindow->getHeight() : 0;
-                const ScenarioRecordOutput output   = getState()._recorder.stop( options );
+                params._clientWidth                 = pWindow != nullptr ? pWindow->getWidth() : 0;
+                params._clientHeight                = pWindow != nullptr ? pWindow->getHeight() : 0;
+                const ScenarioRecordOutput output   = getState()._recorder.stop( params );
                 const AbsolutePath         diskPath = ScenarioRecorder::makeOutputDiskPath( getState()._outputPath );
                 AssetWriter                writer;
                 if ( writer.writeText( diskPath, output._xmlText ) != AssetWriteResult::Written )

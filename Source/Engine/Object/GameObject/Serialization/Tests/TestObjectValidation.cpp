@@ -51,7 +51,7 @@ SW_TEST_CASE( ObjectValidationTest, LoadSaveAndEditValidateTheObject )
     pComp->_speed = -2.0f;
 
     // 저장 — 결과를 남기고 저장은 한다
-    const sw::expected<sw::string> state = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::XML, sw::ObjectSaveOptions{ sw::SerializePurpose::Authoring } );
+    const sw::expected<sw::string> state = sw::ObjectStateSerializer::save( pObject, sw::SerializeFormat::XML, sw::ObjectSaveParams{ sw::SerializePurpose::Authoring } );
     SW_REQUIRE_TRUE( state.has_value() );
     sw::ValidationContext context;
     SW_REQUIRE_EQUAL( 1u, sw::ObjectValidation::validateGameObject( *pObject, context ) );

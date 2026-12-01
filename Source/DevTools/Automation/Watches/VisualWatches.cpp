@@ -117,7 +117,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Mesh.LOD` — 대상 오브젝트의 메시마다 판정 한 줄(`MeshLODSubsystem::explainLOD`)입니다. */
-            [[nodiscard]] static bool readLOD( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLOD( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const GameObject* pTarget = query.findTargetObject( outValue );
                 if ( pTarget == nullptr )
@@ -133,7 +133,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Mesh.LODIndex` — 대상 오브젝트 첫 메시 컴포넌트의 지금 단계입니다. */
-            [[nodiscard]] static bool readLODIndex( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLODIndex( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const MeshComponent* pMesh = query.findTargetComponent<MeshComponent>( "mesh component", outValue );
                 if ( pMesh == nullptr )
@@ -146,8 +146,8 @@ namespace sw
 
     SW_DEV_COMMAND( MeshLODExplain, "lod.explain", "lod.explain <object>",
                     "Explain the LOD pick of an object's meshes: current level, screen size, thresholds and who picks (cpu, gpu, forced, section)", &MeshLODDiagnosticsInternal::runExplain );
-    SW_AUTOMATION_QUERY_WATCH( meshLOD, "Mesh.LOD", "LOD pick of the target's meshes: level, screen size, thresholds and who picks", &MeshLODDiagnosticsInternal::readLOD, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( meshLODIndex, "Mesh.LODIndex", "Current LOD level of the target's first mesh component", &MeshLODDiagnosticsInternal::readLODIndex, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( meshLOD, "Mesh.LOD", "LOD pick of the target's meshes: level, screen size, thresholds and who picks", &MeshLODDiagnosticsInternal::tryGetLOD, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( meshLODIndex, "Mesh.LODIndex", "Current LOD level of the target's first mesh component", &MeshLODDiagnosticsInternal::tryGetLODIndex, true, false, Simulation );
 } // namespace sw
 
 // Engine/Visual/Component/LightComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -158,7 +158,7 @@ namespace sw
         struct LightWatchesInternal
         {
             /** @brief 감시 값 `Light.Intensity` 입니다. 대상 빛의 지금 세기(적은 세기 × 날씨 배율)입니다. */
-            [[nodiscard]] static bool readIntensity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetIntensity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const LightComponent* pLight = query.findTargetComponent<LightComponent>( "Light", outValue );
                 if ( pLight == nullptr )
@@ -169,7 +169,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( lightIntensity, "Light.Intensity", "Current intensity of the target's light (authored intensity x weather scale)", &LightWatchesInternal::readIntensity, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( lightIntensity, "Light.Intensity", "Current intensity of the target's light (authored intensity x weather scale)", &LightWatchesInternal::tryGetIntensity, true, false, Simulation );
 } // namespace sw
 
 // Engine/VFX/VFXEffectPoolSubsystem.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -180,7 +180,7 @@ namespace sw
         struct VFXEffectPoolWatchesInternal
         {
             /** @brief 감시 값 `VFX.PoolPlayed` 입니다. 효과 `key`(경로)를 이 씬에서 튼 수(누적)입니다. */
-            [[nodiscard]] static bool readPlayed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPlayed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pManager == nullptr )
                     return false;
@@ -189,7 +189,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `VFX.PoolSize` 입니다. 효과 `key`(경로)의 풀이 만든 오브젝트 수입니다. */
-            [[nodiscard]] static bool readPoolSize( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPoolSize( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 if ( query._pManager == nullptr )
                     return false;
@@ -199,9 +199,9 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( vfxPoolPlayed, "VFX.PoolPlayed", "Times the pooled one-shot effect at path key played in this scene (cumulative)", &VFXEffectPoolWatchesInternal::readPlayed, false,
+    SW_AUTOMATION_QUERY_WATCH( vfxPoolPlayed, "VFX.PoolPlayed", "Times the pooled one-shot effect at path key played in this scene (cumulative)", &VFXEffectPoolWatchesInternal::tryGetPlayed, false,
                                true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VFXEffectPoolWatchesInternal::readPoolSize, false, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VFXEffectPoolWatchesInternal::tryGetPoolSize, false, true, Simulation );
 } // namespace sw
 
 // Engine/VFX/VFXComponent.cpp 에서 옮긴 개발 등록(배포 엔진에 컴파일되지 않게).
@@ -212,7 +212,7 @@ namespace sw
         struct VFXComponentWatchesInternal
         {
             /** @brief 감시 값 `VFX.ParticlesInBox` 입니다. 대상 효과의 CPU 입자 가운데 월드 상자 key("최소 x y z 최대 x y z") 안에 있는 수입니다. */
-            [[nodiscard]] static bool readParticlesInBox( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetParticlesInBox( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const VFXComponent* pEffect = query.findTargetComponent<VFXComponent>( "VFXComponent", outValue );
                 if ( pEffect == nullptr )
@@ -249,7 +249,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox", "CPU particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ'",
-                               &VFXComponentWatchesInternal::readParticlesInBox, true, true, Render );
+                               &VFXComponentWatchesInternal::tryGetParticlesInBox, true, true, Render );
 } // namespace sw
 
 // Engine/Visual/TextureStreamingSubsystem.cpp 에서 옮긴 감시 읽기(아래 등록이 부른다).
@@ -258,7 +258,7 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `Texture.StreamingQueueCount` 입니다. 위쪽 밉을 기다리거나 읽는 중이거나 업로드 중인 텍스처 요청 수(텍스처 로드 큐 — `TextureCache::captureStreamingQueue`)입니다. */
-        [[nodiscard]] bool readTextureStreamingQueueCount( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetTextureStreamingQueueCount( const GameObjectManager* pManager, float64& outValue )
         {
             AssetManager* pAssets = pManager != nullptr ? pManager->findAssetManager() : nullptr;
             if ( pAssets == nullptr )
@@ -275,5 +275,5 @@ namespace sw
 {
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",
-                         &readTextureStreamingQueueCount, Render );
+                         &tryGetTextureStreamingQueueCount, Render );
 } // namespace sw

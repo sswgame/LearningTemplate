@@ -294,7 +294,7 @@ namespace sw
         return VectorUtil::findBy<&AppearanceRuleDef::_id>( _listRule, id );
     }
 
-    bool AppearanceRuleCatalog::areExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs )
+    bool AppearanceRuleCatalog::isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs )
     {
         for ( const AppearanceRuleCondition& left : lhs._listCondition )
         {
@@ -315,7 +315,7 @@ namespace sw
             {
                 const AppearanceRuleDef& lhs = _listRule[lhsIndex];
                 const AppearanceRuleDef& rhs = _listRule[rhsIndex];
-                if ( lhs._priority != rhs._priority || areExclusive( lhs, rhs ) )
+                if ( lhs._priority != rhs._priority || isExclusive( lhs, rhs ) )
                     continue;
                 for ( const AppearanceRuleAction& left : lhs._listAction )
                 {

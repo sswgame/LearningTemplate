@@ -14,28 +14,28 @@ namespace sw
 {
     namespace
     {
-        [[nodiscard]] bool readTexturePoolMegabytes( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetTexturePoolMegabytes( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( engine::getSubsystem<EngineConfig>()._render._textureStreaming._poolMegabytes );
             return true;
         }
 
-        [[nodiscard]] bool readShadowLocalMinTileResolution( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetShadowLocalMinTileResolution( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( engine::getSubsystem<EngineConfig>()._render._shadowLocalMinTileResolution );
             return true;
         }
 
-        [[nodiscard]] bool readShadowLocalCullSlotLimit( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetShadowLocalCullSlotLimit( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             outValue = static_cast<float64>( engine::getSubsystem<EngineConfig>()._render._shadowLocalCullSlotLimit );
             return true;
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( renderQualityTexturePoolMegabytes, "RenderQuality.TexturePoolMegabytes", "Texture streaming pool budget (MB) the renderer reads each frame", &readTexturePoolMegabytes, Render );
+    SW_AUTOMATION_WATCH( renderQualityTexturePoolMegabytes, "RenderQuality.TexturePoolMegabytes", "Texture streaming pool budget (MB) the renderer reads each frame", &tryGetTexturePoolMegabytes, Render );
     SW_AUTOMATION_WATCH( renderQualityShadowLocalMinTileResolution, "RenderQuality.ShadowLocalMinTileResolution",
-                         "Smallest local shadow atlas tile side (texels) the renderer reads each frame", &readShadowLocalMinTileResolution, Render );
+                         "Smallest local shadow atlas tile side (texels) the renderer reads each frame", &tryGetShadowLocalMinTileResolution, Render );
     SW_AUTOMATION_WATCH( renderQualityShadowLocalCullSlotLimit, "RenderQuality.ShadowLocalCullSlotLimit", "Local shadow lights that get their own culling slot each frame",
-                         &readShadowLocalCullSlotLimit, Render );
+                         &tryGetShadowLocalCullSlotLimit, Render );
 } // namespace sw

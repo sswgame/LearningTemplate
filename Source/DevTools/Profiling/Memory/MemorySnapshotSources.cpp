@@ -257,7 +257,7 @@ namespace sw
         sources._pProfiler           = MemoryProfiler::getActive();
         sources._allocationSiteLimit = allocationSiteLimit;
         CacheStats::collect( sources._listCacheStats );
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return sources;
         if ( const AssetManager* pAssets = engine::findSubsystem<AssetManager>(); pAssets != nullptr )
         {

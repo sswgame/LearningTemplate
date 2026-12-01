@@ -106,12 +106,12 @@ namespace sw
 {
     vector<string_view> InstancedStructText::splitList( string_view text, utf8 separator )
     {
-        StringSplitOptions options;
-        options._bTrim        = true;
-        options._bDropEmpty   = true;
-        options._quote        = kQuote;
-        options._bQuoteEscape = true;
-        return StringUtil::split( text, string_view( &separator, 1 ), options );
+        StringSplitParams params;
+        params._bTrim        = true;
+        params._bDropEmpty   = true;
+        params._quote        = kQuote;
+        params._bQuoteEscape = true;
+        return StringUtil::split( text, string_view( &separator, 1 ), params );
     }
 
     bool InstancedStructText::unquote( string_view value, string& outText )

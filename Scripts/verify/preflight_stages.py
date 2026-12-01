@@ -16,7 +16,7 @@ from pathlib import Path
 
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
-from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightOptions, StageContext, Stage, StageFailedError, list_failed_ctest, list_tree_changes, read_lines
+from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, list_failed_ctest, list_tree_changes, read_lines
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
 from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
@@ -402,7 +402,7 @@ class SanitizeStage(Stage):
     record = "linux"
     blocks_push = False
 
-    def make_skip_note(self, options: PreflightOptions) -> str | None:
+    def make_skip_note(self, options: PreflightParams) -> str | None:
         # sanitize 도 클론을 HEAD 로 되돌려(reset --hard · clean) 아직 옮기지 않은 기록 골든을 지운다.
         return "--record — goldens 로 옮긴 뒤 linux_verify.py sanitize 를 따로 돌린다" if options.record else None
 

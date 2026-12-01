@@ -52,7 +52,7 @@ namespace sw
          * @brief 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required )`)을 모두 찾았는지 반환합니다. bind/unbind 때 한 번 센 플래그입니다.
          * @details `Component::getTypeInfo()` 가 캐스트마다 이것을 부르므로 부를 때마다 칸을 훑지 않는다.
          */
-        SW_API bool areEngineSubsystemsBound();
+        SW_API bool isEveryEngineSubsystemBound();
         /**
          * @brief 모듈(게임 · 에디터)에 넘길 범위 @p outScope 에 지금 찾아 둔 서브시스템을 그 타입으로 겁니다(빌려 건다 — 서브시스템이 범위보다 오래 산다).
          * @param bGameModuleOnly true 면 `GameVisible` 로 등록한 칸만 겁니다 — 게임 모듈은 호스트 전용 서브시스템을 찾지 못한다.

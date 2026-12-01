@@ -188,10 +188,10 @@ namespace sw
         const TypeInfo* pType = findCachedTypeInfo();
         if ( pType == nullptr )
             return;
-        ReflectVisitOptions options;
-        options._roleMask    = PropertyRoleMask::makeRuntimeState();
-        options._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
-        const ReflectPropertyVisitor propertyVisitor{ engine::getSubsystem<TypeRegistry>(), options };
+        ReflectVisitParams params;
+        params._roleMask    = PropertyRoleMask::makeRuntimeState();
+        params._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
+        const ReflectPropertyVisitor propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params };
         (void)propertyVisitor.visitProperties( *pType, static_cast<const void*>( this ), [&inoutBuilder, &propertyVisitor]( const ReflectVisitConstField& field )
         { return ComponentInternal::foldField( inoutBuilder, propertyVisitor, field ); } );
     }
@@ -505,7 +505,7 @@ namespace sw
     void Component::applyTypeDefaults( const TypeInfo* pTypeInfo )
     {
         // 기본값은 엔진 범위의 `ComponentDefaultsSubsystem` 가 든다. 서비스가 묶이지 않은 곳(서비스 없는 도구 · 테스트)은 기본값 없이 만든다.
-        if ( pTypeInfo != nullptr && engine::areEngineSubsystemsBound() )
+        if ( pTypeInfo != nullptr && engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<ComponentDefaultsSubsystem>().apply( this, *pTypeInfo );
     }
 

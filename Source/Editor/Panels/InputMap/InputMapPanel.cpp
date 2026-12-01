@@ -298,7 +298,7 @@ namespace sw::editor
         const bool bRemove = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "RemoveBindingTip" ) );
         if ( bTriggerProperties )
-            drawTriggerOptions( action, bindIndex, binding, rightEdgeX );
+            drawTriggerParams( action, bindIndex, binding, rightEdgeX );
         return bRemove;
     }
 
@@ -340,7 +340,7 @@ namespace sw::editor
         }
     }
 
-    void InputMapPanel::drawTriggerOptions( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, float32 rightEdgeX )
+    void InputMapPanel::drawTriggerParams( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, float32 rightEdgeX )
     {
         // 바인딩마다 발화 시간(초)과 값 부호 뒤집기. 시간을 쓰지 않는 트리거(Pressed 등)면 시간 필드는 숨긴다.
         const InputMap& inputMap      = _document.getInputMap();

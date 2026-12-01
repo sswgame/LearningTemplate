@@ -146,9 +146,9 @@ namespace
             return *_listLog.back();
         }
 
-        uint64 send( StreamConnectionHandle handle, uint16 method, const vector<uint8>& bodyBytes, const NetRequestOptions& options, ResponseLog& log )
+        uint64 send( StreamConnectionHandle handle, uint16 method, const vector<uint8>& bodyBytes, const NetRequestParams& params, ResponseLog& log )
         {
-            return _clientSide._client.sendRequest( handle, method, bodyBytes.data(), static_cast<int32>( bodyBytes.size() ), options, log.makeCallback() );
+            return _clientSide._client.sendRequest( handle, method, bodyBytes.data(), static_cast<int32>( bodyBytes.size() ), params, log.makeCallback() );
         }
     };
 } // namespace
@@ -159,8 +159,8 @@ SW_TEST_CASE( NetRequestTest, ResponseMatchesRequestAndUnknownMethodIsRefused )
     SW_REQUIRE_EQUAL( 1, rig._clientSide._openedCount );
     ResponseLog& echoLog    = rig.makeLog();
     ResponseLog& unknownLog = rig.makeLog();
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1, 2, 3 }, NetRequestOptions{}, echoLog ) != 0 );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 9, vector<uint8>{ 4 }, NetRequestOptions{}, unknownLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1, 2, 3 }, NetRequestParams{}, echoLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 9, vector<uint8>{ 4 }, NetRequestParams{}, unknownLog ) != 0 );
     rig._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( echoLog._listStatus.size() ) );
     SW_EXPECT_TRUE( echoLog._listStatus[0] == NetRequestStatus::Ok );
@@ -172,11 +172,11 @@ SW_TEST_CASE( NetRequestTest, ResponseMatchesRequestAndUnknownMethodIsRefused )
 
 SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
 {
-    RequestFixture    rig;
-    ResponseLog&      log = rig.makeLog();
-    NetRequestOptions options;
-    options._timeout = Duration::fromMilliseconds( 20 );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 5 }, options, log ) != 0 );
+    RequestFixture   rig;
+    ResponseLog&     log = rig.makeLog();
+    NetRequestParams params;
+    params._timeout = Duration::fromMilliseconds( 20 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ 5 }, params, log ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );
     rig._clientSide._clock.advance( sw::Duration::fromMilliseconds( 30 ) ); // 시한(20 ms)을 넘긴다 — 실제로 자지 않는다
@@ -193,7 +193,7 @@ SW_TEST_CASE( NetRequestTest, CancelCompletesLocallyAndMarksServerRequest )
 {
     RequestFixture rig;
     ResponseLog&   log       = rig.makeLog();
-    const uint64   requestID = rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestOptions{}, log );
+    const uint64   requestID = rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestParams{}, log );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( rig._echo._listDeferred.size() ) );
     SW_EXPECT_TRUE( rig._clientSide._client.cancel( requestID ) );
@@ -214,10 +214,10 @@ SW_TEST_CASE( NetRequestTest, IdempotentRetryAfterReconnectIsProcessedOnce )
     ResponseLog&                 retryLog = rig.makeLog();
     ResponseLog&                 freshLog = rig.makeLog(); // 끝까지 처리 중이라 rig 소멸(연결 닫힘)이 ConnectionLost 콜백을 부른다
     const StreamConnectionHandle first    = rig._pair._clientHandle;
-    NetRequestOptions            options;
-    options._idempotencyKey = NetIdempotencyKey{ 0x1234u, 0x5678u };
+    NetRequestParams             params;
+    params._idempotencyKey = NetIdempotencyKey{ 0x1234u, 0x5678u };
 
-    SW_EXPECT_TRUE( rig.send( first, 2, vector<uint8>{ 9 }, options, lostLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( first, 2, vector<uint8>{ 9 }, params, lostLog ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
     rig._pair._client.close( first, StreamCloseMode::Abort ); // 응답 전에 끊긴다
@@ -231,27 +231,27 @@ SW_TEST_CASE( NetRequestTest, IdempotentRetryAfterReconnectIsProcessedOnce )
     const StreamConnectionHandle second = rig._pair._client.connect( NetAddress::makeLoopback( rig._pair._serverTransport->getListenPort() ) );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 2, static_cast<int32>( rig._serverSide._listOpened.size() ) );
-    SW_EXPECT_TRUE( rig.send( second, 2, vector<uint8>{ 9 }, options, retryLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( second, 2, vector<uint8>{ 9 }, params, retryLog ) != 0 );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( 1, rig._echo._callCount );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._listStatus.size() ) );
     SW_EXPECT_TRUE( retryLog._listStatus[0] == NetRequestStatus::Ok );
     SW_EXPECT_TRUE( retryLog._listBody[0] == ( vector<uint8>{ 7 } ) );
 
-    SW_EXPECT_TRUE( rig.send( second, 2, vector<uint8>{ 9 }, NetRequestOptions{}, freshLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( second, 2, vector<uint8>{ 9 }, NetRequestParams{}, freshLog ) != 0 );
     rig._pair.step( 2 );
     SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 키가 없으면 다른 요청이다
 }
 
 SW_TEST_CASE( NetRequestTest, InFlightDuplicateKeyWaitsForFirstResponse )
 {
-    RequestFixture    rig;
-    NetRequestOptions options;
-    options._idempotencyKey = NetIdempotencyKey{ 7u, 8u };
-    ResponseLog& firstLog   = rig.makeLog();
-    ResponseLog& secondLog  = rig.makeLog();
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, options, firstLog ) != 0 );
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, options, secondLog ) != 0 );
+    RequestFixture   rig;
+    NetRequestParams params;
+    params._idempotencyKey = NetIdempotencyKey{ 7u, 8u };
+    ResponseLog& firstLog  = rig.makeLog();
+    ResponseLog& secondLog = rig.makeLog();
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, firstLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, secondLog ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
     const uint8 arrBody[2] = { 3, 4 };
@@ -271,7 +271,7 @@ SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
     ResponseLog&   log = rig.makeLog();
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestOptions{}, log ) != 0 );
+        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, NetRequestParams{}, log ) != 0 );
     }
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( 2, rig._echo._callCount );
@@ -294,13 +294,13 @@ SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
     caller._traceID = LogTraceID{ 0xAB, 0xCD };
     {
         ScopedLogContext scope( caller ); // 보내는 스레드의 문맥 — 옵션이 비면 이것이 실린다
-        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestOptions{}, log ) != 0 );
-        NetRequestOptions explicitOptions;
-        explicitOptions._traceID = LogTraceID{ 0x1, 0x2 }; // 옵션에 적은 것이 이긴다
-        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, explicitOptions, log ) != 0 );
+        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestParams{}, log ) != 0 );
+        NetRequestParams explicitParams;
+        explicitParams._traceID = LogTraceID{ 0x1, 0x2 }; // 옵션에 적은 것이 이긴다
+        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, explicitParams, log ) != 0 );
     }
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 3 }, NetRequestOptions{}, log ) != 0 ); // 아무 데도 없으면 서버가 만든다
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 4 }, NetRequestOptions{}, log ) != 0 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 3 }, NetRequestParams{}, log ) != 0 ); // 아무 데도 없으면 서버가 만든다
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 4 }, NetRequestParams{}, log ) != 0 );
     rig._pair.step( 4 ); // 문맥 밖에서 돈다 — 처리기의 문맥은 서버가 건 것이다
     SW_REQUIRE_EQUAL( 4, static_cast<int32>( rig._echo._listTraceID.size() ) );
     SW_EXPECT_TRUE( rig._echo._listTraceID[0] == caller._traceID );
@@ -322,13 +322,13 @@ SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
  */
 SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
 {
-    RequestFixture    rig;
-    NetRequestOptions options;
-    options._idempotencyKey = NetIdempotencyKey{ 11u, 12u };
+    RequestFixture   rig;
+    NetRequestParams params;
+    params._idempotencyKey  = NetIdempotencyKey{ 11u, 12u };
     ResponseLog& pendingLog = rig.makeLog();
     ResponseLog& retryLog   = rig.makeLog();
     ResponseLog& replayLog  = rig.makeLog();
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, options, pendingLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, pendingLog ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, rig._echo._callCount );
     const uint8 arrPending[1] = { 1 };
@@ -336,7 +336,7 @@ SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
     rig._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( pendingLog._listStatus.size() ) );
 
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, options, retryLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, retryLog ) != 0 );
     rig._pair.step( 2 );
     SW_REQUIRE_EQUAL( 2, rig._echo._callCount ); // 기억하지 않았으니 다시 처리한다
     const uint8 arrDone[1] = { 2 };
@@ -344,7 +344,7 @@ SW_TEST_CASE( NetRequestTest, ForgottenResponseLetsTheSameKeyRetry )
     rig._pair.step( 4 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( retryLog._listStatus.size() ) );
 
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, options, replayLog ) != 0 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{}, params, replayLog ) != 0 );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( 2, rig._echo._callCount ); // 끝난 결과는 기억한 답이다
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( replayLog._listBody.size() ) );
@@ -362,7 +362,7 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
     ResponseLog&    log = rig.makeLog();
     for ( int32 index = 0; index < kRequestCount; ++index )
     {
-        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ static_cast<uint8>( index ) }, NetRequestOptions{}, log ) != 0 );
+        SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 2, vector<uint8>{ static_cast<uint8>( index ) }, NetRequestParams{}, log ) != 0 );
     }
     rig._pair.step( 4 );
     SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( rig._echo._listDeferred.size() ) );
@@ -384,7 +384,7 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
 
     // 꺼진 서버에 온 요청은 처리기에 가지 않고 버려진다(설정 · 끝점을 짚지 않는다).
     const int32 callCountBefore = rig._echo._callCount;
-    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 9 }, NetRequestOptions{}, log ) != 0 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 9 }, NetRequestParams{}, log ) != 0 );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( callCountBefore, rig._echo._callCount );
 }

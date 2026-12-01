@@ -103,9 +103,9 @@ SW_TEST_CASE( ImportedAssetStoreTest, ClipSettingsTextIgnoresOtherRuleProperties
     ModelImportRule second;
     second._bImportMaterials = SW_FALSE;
     second._listClipName.push_back( "idle" );
-    SW_EXPECT_EQUAL( first.makeClipOptionsText(), second.makeClipOptionsText() );
+    SW_EXPECT_EQUAL( first.makeClipParamsText(), second.makeClipParamsText() );
     second._animationPrecision = first._animationPrecision * 2.0f + 1.0f;
-    SW_EXPECT_TRUE( first.makeClipOptionsText() != second.makeClipOptionsText() );
+    SW_EXPECT_TRUE( first.makeClipParamsText() != second.makeClipParamsText() );
 }
 
 /**

@@ -1104,19 +1104,19 @@ namespace sw
         return StringUtilInternal::parseFiniteFloatToken( token, outValue );
     }
 
-    vector<string_view> StringUtil::split( string_view text, string_view separators, StringSplitOptions options )
+    vector<string_view> StringUtil::split( string_view text, string_view separators, StringSplitParams params )
     {
         vector<string_view> listToken;
         const auto          pushToken = [&]( size_t tokenStart, size_t tokenEnd )
         {
             string_view token = text.substr( tokenStart, tokenEnd - tokenStart );
-            if ( options._bTrim )
+            if ( params._bTrim )
                 token = trim( token );
-            if ( options._bDropEmpty == false || token.empty() == false )
+            if ( params._bDropEmpty == false || token.empty() == false )
                 listToken.push_back( token );
         };
         size_t tokenStart = 0;
-        if ( options._quote == '\0' && options._bracketPairs.empty() )
+        if ( params._quote == '\0' && params._bracketPairs.empty() )
         {
             // 따옴표 · 괄호가 없으면 구분자만 찾는다(가장 흔한 길).
             for ( size_t tokenEnd = text.find_first_of( separators ); tokenEnd != string_view::npos; tokenEnd = text.find_first_of( separators, tokenStart ) )
@@ -1134,18 +1134,18 @@ namespace sw
             const utf8 character = text[index];
             if ( bInQuote )
             {
-                if ( options._bQuoteEscape && character == '\\' )
+                if ( params._bQuoteEscape && character == '\\' )
                     ++index;
-                else if ( character == options._quote )
+                else if ( character == params._quote )
                     bInQuote = false;
                 continue;
             }
-            if ( options._quote != '\0' && character == options._quote )
+            if ( params._quote != '\0' && character == params._quote )
             {
                 bInQuote = true;
                 continue;
             }
-            const size_t bracketIndex = options._bracketPairs.find( character );
+            const size_t bracketIndex = params._bracketPairs.find( character );
             if ( bracketIndex != string_view::npos )
             {
                 depth += bracketIndex % 2 == 0 ? 1 : -1;

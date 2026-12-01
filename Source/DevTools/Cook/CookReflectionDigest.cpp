@@ -35,9 +35,9 @@ namespace sw
             static void collectValues( const TypeInfo& type, const void* pInstance, const TypeRegistry& registry, vector<DefaultValue>& outListValue )
             {
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-                ReflectVisitOptions     options;
-                options._bIntoValues = SW_TRUE;
-                const ReflectPropertyVisitor propertyVisitor{ registry, options };
+                ReflectVisitParams      params;
+                params._bIntoValues = SW_TRUE;
+                const ReflectPropertyVisitor propertyVisitor{ registry, params };
                 vector<uint8>                bytes;
                 (void)propertyVisitor.visitProperties( type, pInstance, [&]( const ReflectVisitConstField& field )
                 {

@@ -161,7 +161,7 @@ namespace sw
                     reply.appendFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
                     return DevCommandFailure::make( reply.view() );
                 }
-                DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( pHost == nullptr )
                 {
                     return DevCommandFailure::make( "bugreport.input.start: engine services are not bound" );
@@ -175,7 +175,7 @@ namespace sw
             /** @brief `bugreport.input.stop` — 세션 입력 기록을 멈춘다. 담은 프레임은 다음 bugreport 가 담는다. */
             static DevCommandResult runInputStop( const vector<string>& listArgument )
             {
-                DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( listArgument.empty() == false || pHost == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pHost->stopSessionInput();
@@ -191,7 +191,7 @@ namespace sw
             static DevCommandResult runReplay( const vector<string>& listArgument )
             {
                 string                       replyText;
-                DevToolsHostSubsystem* const pHost = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
+                DevToolsHostSubsystem* const pHost = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DevToolsHostSubsystem>() : nullptr;
                 if ( listArgument.size() > 1 || pHost == nullptr )
                     return DevCommandFailure::invalidArguments();
                 const AbsolutePath folder = listArgument.empty() ? BugReport::findLatestDirectory( BugReport::getRoot() ) : FileUtil::toDiskPath( listArgument[0] );
@@ -221,7 +221,7 @@ namespace sw
                 string reply;
                 if ( listArgument.size() > 1 )
                     return DevCommandFailure::invalidArguments();
-                if ( engine::areEngineSubsystemsBound() == false )
+                if ( engine::isEveryEngineSubsystemBound() == false )
                 {
                     return DevCommandFailure::make( "bugreport.goto: engine services are not bound" );
                 }
@@ -400,7 +400,7 @@ namespace sw
         if ( ILogBackend* pSink = Logger::getGlobalBackend(); pSink != nullptr )
             inputs._logFilePath = FileUtil::toDiskPath( pSink->getLogFilePath() );
 
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return inputs;
         inputs._report._game           = engine::getSubsystem<PackEngineSettings>()._windowTitle;
         const FrameRenderer* pRenderer = engine::findSubsystem<FrameRenderer>();

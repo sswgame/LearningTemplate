@@ -149,7 +149,7 @@ namespace sw
             }
 
             /** @brief 읽은 빈 슬롯 목록을 봅니다. 겹치거나 살아 있는 슬롯을 내주면 `allocateUnit` 이 살아 있는 유닛을 덮어씁니다. */
-            [[nodiscard]] static bool areFreeSlotsValid( const vector<uint32>& listFreeSlot, const PagedArray<RTSUnit, PagedArraySequence>& listUnit )
+            [[nodiscard]] static bool isFreeSlotListValid( const vector<uint32>& listFreeSlot, const PagedArray<RTSUnit, PagedArraySequence>& listUnit )
             {
                 vector<uint8> listSeen( listUnit.size(), SW_FALSE );
                 for ( const uint32 slot : listFreeSlot )
@@ -613,7 +613,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 전투
     // ------------------------------------------------------------------------------
-    bool RTSSimulation::areEnemies( int32 playerA, int32 playerB ) const
+    bool RTSSimulation::isEnemy( int32 playerA, int32 playerB ) const
     {
         const RTSPlayer* pA = findPlayer( playerA );
         const RTSPlayer* pB = findPlayer( playerB );
@@ -622,7 +622,7 @@ namespace sw
 
     bool RTSSimulation::canAttack( const RTSUnit& attacker, const RTSUnit& target ) const
     {
-        const bool bCannotAttack = attacker._pDef->canAttack() == false || target._bAlive == SW_FALSE || target.isResource() || areEnemies( attacker._owner, target._owner ) == false;
+        const bool bCannotAttack = attacker._pDef->canAttack() == false || target._bAlive == SW_FALSE || target.isResource() || isEnemy( attacker._owner, target._owner ) == false;
         if ( bCannotAttack )
             return false;
         return target._pDef->_bAir ? attacker._pDef->_bTargetsAir != SW_FALSE : attacker._pDef->_bTargetsGround != SW_FALSE;
@@ -912,7 +912,7 @@ namespace sw
         const RTSUnit* pTarget = findUnit( targetID );
         if ( pTarget != nullptr && pTarget->_id != unitID )
         {
-            if ( areEnemies( pUnit->_owner, pTarget->_owner ) && canAttack( *pUnit, *pTarget ) )
+            if ( isEnemy( pUnit->_owner, pTarget->_owner ) && canAttack( *pUnit, *pTarget ) )
                 return issueAttack( unitID, targetID, bQueue );
             if ( pUnit->_pDef->_bWorker )
             {
@@ -1885,7 +1885,7 @@ namespace sw
         // 지갑은 플레이어를 추가한 쪽이 빌려 준 것이라 싣지 않는다. 같은 수의 플레이어를 먼저 추가한 월드에만 읽어야 한다.
         if ( io.check( playerCount == _listPlayer.size() ) == false )
             return;
-        if ( io.isReading() && io.check( Internal::areFreeSlotsValid( listFreeSlot, listUnit ) ) == false )
+        if ( io.isReading() && io.check( Internal::isFreeSlotListValid( listFreeSlot, listUnit ) ) == false )
             return;
         vector<RTSPlayer> restoredPlayer;
         if ( io.isReading() )

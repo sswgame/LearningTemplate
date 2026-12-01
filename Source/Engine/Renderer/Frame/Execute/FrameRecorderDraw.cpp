@@ -247,7 +247,7 @@ namespace sw
     {
         // 정점 셰이더는 인스턴스 슬롯 ÷ 슬롯당 칸 수로 타일을 고른다 — 슬롯마다 가시 구간이 따로인 GPU 개수 길에서만 맞다(`GPUScene::fillSlotArgs`).
         const GPUScene& scene      = _state._gpuScene;
-        const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.areIndirectCountsGPUFilled() && _pDevice->supportsInstancedSceneDraw() &&
+        const bool      bScenePath = isDrawMergeEnabled() && _framePassRecorder.isGPUCullingActive() && scene.isIndirectCountGPUFilled() && _pDevice->supportsInstancedSceneDraw() &&
                                 _state._listShadowTileView.empty() == false && _state._shadowTileViews._srv != kInvalidDescriptorIndex;
         if ( bScenePath == false )
             return false;
@@ -879,7 +879,7 @@ namespace sw
             return;
         // GPU 가 개수를 맡은 업로드인데 이번 프레임 컬링이 돌지 않았으면 인자는 지난 프레임의 가시 구간 것이고 거는 목록은 차례 목록이라 서로 맞지 않는다. 그리지 않는다.
         // 컬링하지 못할 조건은 업로드 앞에서 CPU 개수 길로 보내므로(`FramePassRecorder::canGenerateCommandsOnGPU` · `GPUScene::hasAllCullViewBuffers`) 여기 닿는 것은 파이프라인 선언 오류뿐이다.
-        if ( _state._gpuScene.areIndirectCountsGPUFilled() && _framePassRecorder.isGPUCullingActive() == false )
+        if ( _state._gpuScene.isIndirectCountGPUFilled() && _framePassRecorder.isGPUCullingActive() == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SceneDrawWithoutCulling",
                                   "Pass '%#' draws scene batches with GPU-filled indirect counts, but GPU culling did not run this frame - the batches are not drawn", context._passName );
@@ -1169,7 +1169,7 @@ namespace sw
 
     void FrameRecorder::drawTextureLayerBakes()
     {
-        if ( _pDevice == nullptr || _pCmd == nullptr || engine::areEngineSubsystemsBound() == false )
+        if ( _pDevice == nullptr || _pCmd == nullptr || engine::isEveryEngineSubsystemBound() == false )
             return;
         TextureCache&                   textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         vector<TextureLayerBakeRequest> listRequest;

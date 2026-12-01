@@ -35,8 +35,8 @@ namespace sw
             [[nodiscard]] static expected<void> validateTransportSecurity( const string& connection )
             {
                 utf8*             pError   = nullptr;
-                PQconninfoOption* pOptions = PQconninfoParse( connection.c_str(), &pError );
-                if ( pOptions == nullptr )
+                PQconninfoOption* pEntries = PQconninfoParse( connection.c_str(), &pError );
+                if ( pEntries == nullptr )
                 {
                     const Error error{ ErrorKind::InvalidArgument, "postgres connection string could not be parsed", pError != nullptr ? pError : "out of memory" };
                     if ( pError != nullptr )
@@ -46,7 +46,7 @@ namespace sw
                 string_view host;
                 string_view hostAddress;
                 string_view sslMode;
-                for ( const PQconninfoOption* pOption = pOptions; pOption->keyword != nullptr; ++pOption )
+                for ( const PQconninfoOption* pOption = pEntries; pOption->keyword != nullptr; ++pOption )
                 {
                     const string_view value = pOption->val != nullptr ? string_view( pOption->val ) : string_view{}; // 적지 않은 칸은 NULL 이다(기본값을 넣지 않는다)
                     if ( string_view( pOption->keyword ) == "host" )
@@ -57,7 +57,7 @@ namespace sw
                         sslMode = value;
                 }
                 expected<void> result = PostgresCodec::validateTransportSecurity( host, hostAddress, sslMode );
-                PQconninfoFree( pOptions ); // 위 보기들이 가리키던 글을 놓는다 — 결과의 오류 글은 복사본이다
+                PQconninfoFree( pEntries ); // 위 보기들이 가리키던 글을 놓는다 — 결과의 오류 글은 복사본이다
                 return result;
             }
 

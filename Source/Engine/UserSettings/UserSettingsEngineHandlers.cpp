@@ -327,7 +327,7 @@ namespace sw
     void UserSettingsEngineHandlers::collectResolutions( vector<UserSettingOption>& outListOption )
     {
         outListOption.clear();
-        // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsSubsystem::collectOptionsOf`).
+        // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsSubsystem::collectChoicesOf`).
         const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
         if ( pWindow == nullptr )
             return;

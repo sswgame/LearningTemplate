@@ -5,7 +5,7 @@
  *       OpenSSL 은 GameFramework 만 링크합니다 — 온라인을 쓰지 않는 게임의 Engine.dll 은 libssl · libcrypto 에 매이지 않는다.
  * @details 인증서 · 키는 PEM 파일 경로로 받는다(두 플랫폼 같은 길 — 전용 서버는 서버 설정 `Config/Server/<게임>.json` 의 `_tlsCertificateFile` ·
  *          `_tlsPrivateKeyFile` 이 경로를 준다). 상대 경로는 프로젝트 루트 기준이다. 경로를 비우면 개발 인증서(DerivedData 의 `Certificates/devserver.pem` — 인증서와 키를
- *          한 PEM 에, 없으면 만든다)를 쓴다. 개발 인증서는 DevOnline 단위(`NetSecurity.cpp`)가 확장점 `NetSecurityDevOptions` 에 올리고, 그 단위가 없는
+ *          한 PEM 에, 없으면 만든다)를 쓴다. 개발 인증서는 DevOnline 단위(`NetSecurity.cpp`)가 확장점 `NetSecurityDevExtension` 에 올리고, 그 단위가 없는
  *          구성(배포)은 오류다.
  */
 #pragma once
@@ -58,21 +58,21 @@ namespace sw
                                                                                        string_view alpnProtocol = {} );
         /**
          * @brief 개발용 인증서 · 키가 없으면 만듭니다(서버 · 클라이언트가 같은 PC · 같은 폴더를 보는 경우). 쓴 경로를 돌려준다.
-         * @details 확장점 `NetSecurityDevOptions` 가 비었으면(DevOnline 단위가 없는 구성 — 배포) 오류다.
+         * @details 확장점 `NetSecurityDevExtension` 가 비었으면(DevOnline 단위가 없는 구성 — 배포) 오류다.
          */
         [[nodiscard]] static expected<void> ensureDevCertificate( INetSecurityProvider& provider, AbsolutePath& outCertificateFile, AbsolutePath& outPrivateKeyFile );
     };
 
     /**
-     * @struct NetSecurityDevOptions
+     * @struct NetSecurityDevExtension
      * @brief 개발 인증서의 확장점입니다. DevOnline 단위(`NetSecurity.cpp`)가 올린다(`DevOnlineExtension.h`). 같은 모듈(GameFramework) 안에서만 쓴다.
      */
-    struct NetSecurityDevOptions
+    struct NetSecurityDevExtension
     {
         using EnsureDevCertificateFunction = expected<void> ( * )( INetSecurityProvider& provider, AbsolutePath& outCertificateFile, AbsolutePath& outPrivateKeyFile );
 
         EnsureDevCertificateFunction _pEnsureDevCertificate{ nullptr };
 
-        static RegistrationSlot<const NetSecurityDevOptions>& getDevOnline(); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
+        static RegistrationSlot<const NetSecurityDevExtension>& getDevOnline(); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
     };
 } // namespace sw

@@ -36,7 +36,7 @@ namespace sw::editor
     class EditorPlayLayoutSubsystem final : public EditorSubsystem
     {
     public:
-        uint8 _bOptionsApplied   : 1; ///< 이 세션의 플레이 옵션(최대화)을 적용했다
+        uint8 _bParamsApplied    : 1; ///< 이 세션의 플레이 옵션(최대화)을 적용했다
         uint8 _bMaximizedForPlay : 1; ///< Maximize On Play 가 게임 뷰를 최대화했다. 멈추거나 Eject 하면 배치를 되돌린다
         uint8 _bSeenEjected      : 1; ///< 지난 UI 프레임에 본 Eject 상태(전이를 찾는다)
 
@@ -45,13 +45,13 @@ namespace sw::editor
         const utf8*                  getSubsystemName() const override { return kSubsystemName; }
         void                         resetToFreshEditor() override
         {
-            _bOptionsApplied   = SW_FALSE;
+            _bParamsApplied    = SW_FALSE;
             _bMaximizedForPlay = SW_FALSE;
             _bSeenEjected      = SW_FALSE;
         }
 
         EditorPlayLayoutSubsystem()
-            : _bOptionsApplied{ SW_FALSE }
+            : _bParamsApplied{ SW_FALSE }
             , _bMaximizedForPlay{ SW_FALSE }
             , _bSeenEjected{ SW_FALSE }
         {
@@ -98,8 +98,8 @@ namespace sw::editor
         const EditorPlayStateSnapshot play   = EditorPlaySessionSubsystem::getUIState(); // UI 쪽 — 게임 스레드가 넘긴 세션 전이를 본다
         if ( play.isStopped() )
         {
-            layout._bOptionsApplied = SW_FALSE;
-            layout._bSeenEjected    = SW_FALSE;
+            layout._bParamsApplied = SW_FALSE;
+            layout._bSeenEjected   = SW_FALSE;
             if ( layout._bMaximizedForPlay == SW_TRUE )
             {
                 layout._bMaximizedForPlay = SW_FALSE;
@@ -108,9 +108,9 @@ namespace sw::editor
             }
             return;
         }
-        if ( layout._bOptionsApplied == SW_FALSE )
+        if ( layout._bParamsApplied == SW_FALSE )
         {
-            layout._bOptionsApplied = SW_TRUE;
+            layout._bParamsApplied = SW_TRUE;
             // Simulate 는 씬 뷰로 지켜보는 세션이라 게임 뷰를 키우지 않는다(유니티 Maximize On Play 도 게임 뷰의 플레이에만).
             if ( getPreferences<EditorPlayPreferences>()._bMaximizeOnPlay && play.isSimulating() == false )
                 layout._bMaximizedForPlay = panels.maximizePanel( editorpanel::kGameView ) ? SW_TRUE : SW_FALSE;

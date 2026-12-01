@@ -120,7 +120,7 @@ namespace sw
         [[nodiscard]] static string toCacheKey( string_view path );
 
         /** @brief 한 줄을 적습니다 — 같은 GUID 의 옛 자리와 같은 자리의 다른 GUID 를 비운다(`merge` · `record` · `move` 가 함께 쓴다). */
-        void put( const AssetGUID& guid, string_view assetID );
+        void assign( const AssetGUID& guid, string_view assetID );
 
     private:
         unordered_map<AssetGUID, string>     _mapGUIDToPath;

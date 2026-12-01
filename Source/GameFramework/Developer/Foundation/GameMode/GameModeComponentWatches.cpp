@@ -43,7 +43,7 @@ namespace sw
              * @details 최고는 분포의 p100 이라 칸 아래 끝이다(약 12% 안, `FrameProfilerSubsystem::getPercentileNanos`). 열린 디렉터가 없거나 계측이 꺼져 있으면 값이 없다(`Scene.ComponentTickMs` 와 같은 길).
              */
             template <bool bPeak>
-            [[nodiscard]] static bool readStepMilliseconds( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetStepMilliseconds( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
@@ -66,7 +66,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_MEASURED_WATCH( gameModeStepMs, "GameMode.StepMs", "Rule step (updateGame) time of the last profiled frame in milliseconds, summed over the active scene's game modes (no value while the profiler is off)",
-                                  &GameModeComponentDevInternal::readStepMilliseconds<false>, Simulation );
+                                  &GameModeComponentDevInternal::tryGetStepMilliseconds<false>, Simulation );
     SW_AUTOMATION_MEASURED_WATCH( gameModeStepPeakMs, "GameMode.StepPeakMs", "Longest profiled frame of rule steps (updateGame) in milliseconds since the profiler window opened (bucket lower bound; profiler on)",
-                                  &GameModeComponentDevInternal::readStepMilliseconds<true>, Simulation );
+                                  &GameModeComponentDevInternal::tryGetStepMilliseconds<true>, Simulation );
 } // namespace sw

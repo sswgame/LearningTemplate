@@ -59,7 +59,7 @@ namespace sw
     };
 
     /** @brief 미리 정의된 이름 번호가 0 부터 빈틈없이 이어지는지 확인합니다. */
-    constexpr bool arePredefinedNameIndicesContiguous() noexcept
+    constexpr bool isPredefinedNameIndexContiguous() noexcept
     {
         for ( uint32 nameIndex = 0; nameIndex < static_cast<uint32>( SW_COUNT_OF( kArrPredefinedNameIndex ) ); ++nameIndex )
         {
@@ -72,7 +72,7 @@ namespace sw
     // 번호가 곧 intern 인덱스다. 미리 정의된 이름은 빈 테이블에 줄 순서대로 적재되고, basic_hashed_string 은
     // PredefinedNameType 을 그대로 인덱스로 캐스팅한다. 중간에 줄 하나를 끼워 넣고 번호를 다시 매기지 않으면 그 뒤의
     // 이름이 모두 다른 문자열을 가리킨다.
-    static_assert( arePredefinedNameIndicesContiguous(),
+    static_assert( isPredefinedNameIndexContiguous(),
                    "PredefinedNameType.xxx: REGISTER_NAME 번호는 줄 순서(0부터)와 같아야 합니다." );
 } // namespace sw
 

@@ -152,20 +152,20 @@ namespace sw
         };
 
         /**
-         * @struct GameNetDevOptions
+         * @struct GameNetDevExtension
          * @brief 게임 포트의 개발 대체물 — 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 여는 허용입니다(`DevOnlineExtension.h`).
          * @details 값이 걸려 있지 않은 구성(배포)은 평문 공개 포트를 거절한다(`makeServerParams`). 구성 이름으로 묻지 않고 등록으로 묻는다 — 다른 개발 대체물과 같은 길이다.
          */
-        struct GameNetDevOptions
+        struct GameNetDevExtension
         {
-            static RegistrationSlot<const GameNetDevOptions>& getDevOnline();
+            static RegistrationSlot<const GameNetDevExtension>& getDevOnline();
         };
 
-        constexpr GameNetDevOptions kGameNetDevOptions{};
+        constexpr GameNetDevExtension kGameNetDevExtension{};
     } // namespace
 
-    SW_DEFINE_DEV_ONLINE_EXTENSION( GameNetDevOptions, "a plaintext game port outside loopback (_bGameConnectTicket off)" )
-    SW_REGISTER_DEV_ONLINE_EXTENSION( GameNetDevOptions, kGameNetDevOptions );
+    SW_DEFINE_DEV_ONLINE_EXTENSION( GameNetDevExtension, "a plaintext game port outside loopback (_bGameConnectTicket off)" )
+    SW_REGISTER_DEV_ONLINE_EXTENSION( GameNetDevExtension, kGameNetDevExtension );
 
     /**
      * @brief 합성 대조가 어긋난 뒤 끊기 전에 기다리는 시간(초)입니다.
@@ -248,7 +248,7 @@ namespace sw
         const bool          bConnect   = gv_netConnectAddress.get().empty() == false;
         const GameNetLaunch overridden = _launchOverride.isBound() ? _launchOverride( outParams ) : GameNetLaunch::None;
         // 공유 형식(`ServerConfig`)만 찾는다 — 서버 서비스 문맥(`Engine/Server/`)은 클라이언트 구성에 없다. 걸려 있으면 전용 서버다.
-        const ServerConfig* pServerConfig = engine::areEngineSubsystemsBound() ? engine::findSubsystem<const ServerConfig>() : nullptr;
+        const ServerConfig* pServerConfig = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<const ServerConfig>() : nullptr;
         if ( overridden != GameNetLaunch::None )
         {
             // 두 역할을 함께 주면 어느 쪽을 바랐는지 모른다 — 한쪽을 골라 띄우지 않는다.
@@ -348,9 +348,9 @@ namespace sw
             outParams._hostSettings._security._pProvider      = pProvider;
             outParams._hostSettings._security._pAuthenticator = &_connectSecurity;
         }
-        // U4: 개발 허용(`GameNetDevOptions`)이 없는 서버(배포)는 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 열지 않는다. 공개 포트는 접속 티켓(암호화 + 세션 비밀 결속)이 있어야 한다.
+        // U4: 개발 허용(`GameNetDevExtension`)이 없는 서버(배포)는 평문(`LanUnsecured`) 게임 포트를 루프백 밖에 열지 않는다. 공개 포트는 접속 티켓(암호화 + 세션 비밀 결속)이 있어야 한다.
         // 언리얼 · 유니티 NGO 는 평문이 기본이고 암호화가 선택이다 — 여기서는 기본을 닫고 LAN 파티 같은 평문 운영은 루프백 · 개발 빌드로만 남긴다.
-        const bool bPlainPublicPort = DevOnlineExtension<GameNetDevOptions>::isRegistered() == false && outParams._hostSettings._security._mode == NetSecurityMode::LanUnsecured && outParams._bLoopbackOnly == false;
+        const bool bPlainPublicPort = DevOnlineExtension<GameNetDevExtension>::isRegistered() == false && outParams._hostSettings._security._mode == NetSecurityMode::LanUnsecured && outParams._bLoopbackOnly == false;
         if ( bPlainPublicPort )
         {
             SW_LOG_ERROR_ID( "GameNetSessionSubsystem.ShippingServerOpensNon", "A shipping server opens a non-loopback game port only with _bGameConnectTicket (encrypted, session-bound) - the game port stays closed" );
@@ -903,7 +903,7 @@ namespace sw
 
     bool GameNetSessionSubsystem::recordStateHashAtServerTick() const
     {
-        StateHashHistorySubsystem* pStateHashHistory = engine::areEngineSubsystemsBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
+        StateHashHistorySubsystem* pStateHashHistory = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<StateHashHistorySubsystem>() : nullptr;
         uint64                     serverTick        = 0;
         if ( pStateHashHistory == nullptr || pStateHashHistory->isRecording() == false || tryGetServerTick( serverTick ) == false )
             return false;

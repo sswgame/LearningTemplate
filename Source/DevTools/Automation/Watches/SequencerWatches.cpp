@@ -43,7 +43,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Sequence.BoundObject` 입니다 — 바인딩 id key 가 묶인 오브젝트의 이름이고, 묶이지 않았으면 `none` 입니다. */
-            [[nodiscard]] static bool readBoundObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBoundObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
                 if ( pPlayer == nullptr )
@@ -60,7 +60,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Sequence.Frame` 입니다 — 대상 플레이어의 지금 프레임입니다. */
-            [[nodiscard]] static bool readFrame( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFrame( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
                 if ( pPlayer == nullptr )
@@ -70,7 +70,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Sequence.History` 입니다 — 대상 플레이어의 기록에서 종류 key(`Event` · `CameraSignal` · `Finished` ...)의 줄 수입니다. */
-            [[nodiscard]] static bool readHistory( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetHistory( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
                 if ( pPlayer == nullptr )
@@ -89,7 +89,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Sequence.InputBlocked` 입니다 — 대상 플레이어가 컷씬 레이어로 플레이어 입력(이동 · 시선 · 게임 동작)을 막고 있으면 1 입니다. */
-            [[nodiscard]] static bool readInputBlocked( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetInputBlocked( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
                 if ( pPlayer == nullptr )
@@ -99,7 +99,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Sequence.PlayRate` 입니다 — 지금 걸린 재생 속도(빨리감기 배율 포함, 음수 = 역방향 속도 값)입니다. */
-            [[nodiscard]] static bool readPlayRate( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPlayRate( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
                 if ( pPlayer == nullptr )
@@ -109,7 +109,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Sequence.Reversed` 입니다 — 지금 거꾸로 진행하면 1(속도 부호와 왕복이 뒤집은 방향)입니다. */
-            [[nodiscard]] static bool readReversed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetReversed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SequencePlayerComponent* pPlayer = findTargetPlayer( query, outValue );
                 if ( pPlayer == nullptr )
@@ -120,15 +120,15 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( sequenceFrame, "Sequence.Frame", "Current frame of the target's sequence player", &SequencePlayerComponentWatchesInternal::readFrame, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( sequenceFrame, "Sequence.Frame", "Current frame of the target's sequence player", &SequencePlayerComponentWatchesInternal::tryGetFrame, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceHistory, "Sequence.History", "Lines of one kind (key: Started, Finished, Stopped, Event, CameraSignal, UnboundBinding, Span) in the target's recent sequence history",
-                               &SequencePlayerComponentWatchesInternal::readHistory, true, true, Simulation );
+                               &SequencePlayerComponentWatchesInternal::tryGetHistory, true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequencePlayRate, "Sequence.PlayRate", "Play rate applied to the target's sequence player now (fast forward included; negative plays backwards)",
-                               &SequencePlayerComponentWatchesInternal::readPlayRate, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( sequenceReversed, "Sequence.Reversed", "1 while the target's sequence plays backwards (negative rate or a ping-pong turn)", &SequencePlayerComponentWatchesInternal::readReversed,
+                               &SequencePlayerComponentWatchesInternal::tryGetPlayRate, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( sequenceReversed, "Sequence.Reversed", "1 while the target's sequence plays backwards (negative rate or a ping-pong turn)", &SequencePlayerComponentWatchesInternal::tryGetReversed,
                                true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceInputBlocked, "Sequence.InputBlocked", "1 while the target's sequence player blocks player movement, look and game actions with the Cutscene input layer",
-                               &SequencePlayerComponentWatchesInternal::readInputBlocked, true, false, Simulation );
+                               &SequencePlayerComponentWatchesInternal::tryGetInputBlocked, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( sequenceBoundObject, "Sequence.BoundObject", "Name of the object the target's sequence player binds to binding id key; none when unbound",
-                               &SequencePlayerComponentWatchesInternal::readBoundObject, true, true, Simulation );
+                               &SequencePlayerComponentWatchesInternal::tryGetBoundObject, true, true, Simulation );
 } // namespace sw

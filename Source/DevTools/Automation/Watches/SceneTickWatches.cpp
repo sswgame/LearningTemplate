@@ -22,7 +22,7 @@ namespace sw
             static constexpr float64 kPercentScale = 100.0;
 
             /** @brief 마지막으로 접힌 프레임의 컴포넌트 틱 시간(초, 두 단계의 그룹 디스패치 합)입니다. 프로파일러가 없거나 꺼져 있으면 false 입니다. */
-            [[nodiscard]] static bool readTickSeconds( float64& outSeconds )
+            [[nodiscard]] static bool tryGetTickSeconds( float64& outSeconds )
             {
                 FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
@@ -33,11 +33,11 @@ namespace sw
             }
 
             /** @brief 감시 값 `Scene.ComponentTickMs` 입니다. 마지막으로 끝난 프레임의 컴포넌트 틱 시간(ms, 두 단계의 그룹 디스패치 합)입니다. */
-            [[nodiscard]] static bool readComponentTickMs( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetComponentTickMs( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
                 float64 tickSeconds{ 0 };
-                if ( readTickSeconds( tickSeconds ) == false )
+                if ( tryGetTickSeconds( tickSeconds ) == false )
                     return false;
                 outValue = tickSeconds * static_cast<float64>( constant::time::kMillisecondsPerSecond );
                 return true;
@@ -47,7 +47,7 @@ namespace sw
              * @brief 감시 값 `Scene.ComponentTickShare` 입니다. 컴포넌트 틱 시간 / 실제 프레임 시간(백분율)입니다.
              * @details 주기를 선언할 형식(`Component::kTickInterval`)을 고르고 퇴행을 보는 값이다.
              */
-            [[nodiscard]] static bool readComponentTickShare( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetComponentTickShare( const GameObjectManager* pManager, float64& outValue )
             {
                 (void)pManager;
                 const GameTimeScaleSubsystem* pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
@@ -55,7 +55,7 @@ namespace sw
                     return false;
                 const float64 frameSeconds = static_cast<float64>( pTimeScale->getUnscaledDeltaTime().count() );
                 float64       tickSeconds{ 0 };
-                if ( frameSeconds <= 0.0 || readTickSeconds( tickSeconds ) == false )
+                if ( frameSeconds <= 0.0 || tryGetTickSeconds( tickSeconds ) == false )
                     return false;
                 outValue = tickSeconds / frameSeconds * kPercentScale;
                 return true;
@@ -64,7 +64,7 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_WATCH( sceneComponentTickMs, "Scene.ComponentTickMs", "Component tick time of the last profiled frame (ms, both tick phases; no value while the profiler is off)",
-                         &SceneTickWatchesInternal::readComponentTickMs, Simulation );
+                         &SceneTickWatchesInternal::tryGetComponentTickMs, Simulation );
     SW_AUTOMATION_WATCH( sceneComponentTickShare, "Scene.ComponentTickShare", "Component tick time as a percent of the real frame time (tick interval tiers start above 10; profiler on)",
-                         &SceneTickWatchesInternal::readComponentTickShare, Simulation );
+                         &SceneTickWatchesInternal::tryGetComponentTickShare, Simulation );
 } // namespace sw

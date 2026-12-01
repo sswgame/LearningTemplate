@@ -731,7 +731,7 @@ namespace sw
     {
         _screen.reset();
         _window.reset();
-        if ( _bProfilerEnabledByHUD == SW_TRUE && engine::areEngineSubsystemsBound() )
+        if ( _bProfilerEnabledByHUD == SW_TRUE && engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<FrameProfilerSubsystem>().setEnabled( false );
         _bProfilerEnabledByHUD = SW_FALSE;
         _pUI                   = nullptr;

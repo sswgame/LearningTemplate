@@ -15,7 +15,7 @@ namespace sw
     {
         // 목록은 잠금 밖에서 짓고 바꿔 넣기만 잠근다 — 단계 읽기가 로그를 남겨도 이 잠금을 쥔 채 로거에 들어가지 않는다.
         vector<string> listAllowedID;
-        for ( const AutomationAttribute& allowed : scenario.getTestOptions()._listAllowedLog )
+        for ( const AutomationAttribute& allowed : scenario.getTestParams()._listAllowedLog )
         {
             if ( allowed._name.empty() == false )
                 listAllowedID.push_back( allowed._name );

@@ -91,7 +91,7 @@ namespace sw
         /** @brief 결과의 GPU 핸들입니다(아직 없으면 0). */
         static uint64 findResultHandle( const BakeSet& set );
         /** @brief 모든 입력 핸들이 준비됐으면 true 입니다. 실패한 것이 있으면 오류를 한 번 남기고 false 입니다. */
-        static bool areInputsReady( const BakeSet& set );
+        static bool isEveryInputReady( const BakeSet& set );
 
     private:
         vector<SmearTexture> _listSmearTexture{};

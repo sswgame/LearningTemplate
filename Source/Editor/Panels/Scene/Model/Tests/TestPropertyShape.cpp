@@ -421,7 +421,7 @@ SW_TEST_CASE( PropertyShapeTest, BaseCapsuleHandlesAndHeightDrag )
 /**
  * @brief [PropertyShapeTest] 선언 선택지 — 캐릭터 캡슐은 바닥 원점(`ShapeOrigin=Base`), 오디오 존은 월드 축(`ShapeAxes=World`)이다. 결함이면 캡슐이 발밑을 가운데로 그리거나 존이 돌아간다
  */
-SW_TEST_CASE( PropertyShapeTest, DeclarationOptionsAreRead )
+SW_TEST_CASE( PropertyShapeTest, DeclarationParamsAreRead )
 {
     const sw::TypeInfo* pCharacterType = sw::findStaticType<sw::CharacterControllerComponent>();
     const sw::TypeInfo* pVolumeType    = sw::findStaticType<sw::VolumeShape>();

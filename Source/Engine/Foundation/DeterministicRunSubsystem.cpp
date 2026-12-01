@@ -29,7 +29,7 @@ namespace sw
 
     LoadingScreenMinimumTime LoadingScreenMinimumTime::current() noexcept
     {
-        return engine::areEngineSubsystemsBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : LoadingScreenMinimumTime{};
+        return engine::isEveryEngineSubsystemBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : LoadingScreenMinimumTime{};
     }
 
     LoadingScreenMinimumTime LoadingScreenMinimumTime::fromPolicy( const DeterministicRunPolicy& policy ) noexcept
@@ -41,7 +41,7 @@ namespace sw
 
     FrameTimeMode FrameTimeMode::current() noexcept
     {
-        return engine::areEngineSubsystemsBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : FrameTimeMode{};
+        return engine::isEveryEngineSubsystemBound() ? fromPolicy( engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() ) : FrameTimeMode{};
     }
 
     FrameTimeMode FrameTimeMode::fromPolicy( const DeterministicRunPolicy& policy ) noexcept

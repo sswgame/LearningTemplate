@@ -168,7 +168,7 @@ namespace sw
         {
             // PSO 를 만드는 스레드는 하나라(`MaterialPSOBuilder.h`) 그 안에서 셰이더를 처음 컴파일하면 변형들의 컴파일(한 건 수백 ms)이 한 줄로 선다 — 셰이더는 백그라운드 로드 워커가 나눠 얻고,
             // 만드는 쪽은 같은 요청에 합류해 남은 것만 기다린다(언리얼도 셰이더 컴파일 작업과 PSO 생성을 나눈다).
-            if ( engine::areEngineSubsystemsBound() == false )
+            if ( engine::isEveryEngineSubsystemBound() == false )
                 return;
             vector<ShaderCompileDesc> listShader;
             RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), desc, listShader );

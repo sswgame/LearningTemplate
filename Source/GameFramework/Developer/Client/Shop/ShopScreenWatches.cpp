@@ -50,7 +50,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Shop.PurchaseCount` 입니다. 열린 상점 화면에서 끝난 구매 수(성공 · 실패 모두)입니다. */
-            [[nodiscard]] static bool readPurchaseCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPurchaseCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const ShopScreen* pShop = findTopShop( outValue );
@@ -61,7 +61,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Shop.LastStatus` 입니다. 마지막 구매 결과 이름(`ShopPurchaseStatus`)이고, 아직 없으면 `none` 입니다. */
-            [[nodiscard]] static bool readLastStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLastStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const ShopScreen* pShop = findTopShop( outValue );
@@ -75,7 +75,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Shop.Busy` 입니다. 구매 확인 · 답을 기다리는 동안 1 입니다. */
-            [[nodiscard]] static bool readBusy( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBusy( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const ShopScreen* pShop = findTopShop( outValue );
@@ -87,8 +87,8 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( shopPurchaseCount, "Shop.PurchaseCount", "Finished purchases (succeeded or failed) of the open shop screen", &ShopScreenDevInternal::readPurchaseCount, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( shopLastStatus, "Shop.LastStatus", "Status name of the last purchase of the open shop screen (ShopPurchaseStatus); none before the first", &ShopScreenDevInternal::readLastStatus,
+    SW_AUTOMATION_QUERY_WATCH( shopPurchaseCount, "Shop.PurchaseCount", "Finished purchases (succeeded or failed) of the open shop screen", &ShopScreenDevInternal::tryGetPurchaseCount, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( shopLastStatus, "Shop.LastStatus", "Status name of the last purchase of the open shop screen (ShopPurchaseStatus); none before the first", &ShopScreenDevInternal::tryGetLastStatus,
                                false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( shopBusy, "Shop.Busy", "1 while the open shop screen waits for a purchase confirmation or answer", &ShopScreenDevInternal::readBusy, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( shopBusy, "Shop.Busy", "1 while the open shop screen waits for a purchase confirmation or answer", &ShopScreenDevInternal::tryGetBusy, false, false, Simulation );
 } // namespace sw

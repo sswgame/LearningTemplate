@@ -21,7 +21,7 @@ namespace sw::editor
     namespace
     {
         /** @brief 애니메이션 그래프 패널의 개수 하나를 읽습니다(@p count 는 패널의 개수 함수). 패널이 없으면 값을 내지 않습니다. */
-        [[nodiscard]] bool readAnimationGraphCount( uint32 ( AnimationGraphPanel::*count )() const, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphCount( uint32 ( AnimationGraphPanel::*count )() const, float64& outValue )
         {
             const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             if ( pPanels == nullptr )
@@ -33,48 +33,48 @@ namespace sw::editor
             return true;
         }
 
-        [[nodiscard]] bool readAnimationGraphLinkCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphLinkCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readAnimationGraphCount( &AnimationGraphPanel::getLinkCount, outValue );
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::getLinkCount, outValue );
         }
 
-        [[nodiscard]] bool readAnimationGraphConditionCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphConditionCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readAnimationGraphCount( &AnimationGraphPanel::countConditionLinks, outValue );
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::countConditionLinks, outValue );
         }
 
-        [[nodiscard]] bool readAnimationGraphLayerCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphLayerCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readAnimationGraphCount( &AnimationGraphPanel::getLayerCount, outValue );
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::getLayerCount, outValue );
         }
 
-        [[nodiscard]] bool readAnimationGraphBoneMaskCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphBoneMaskCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readAnimationGraphCount( &AnimationGraphPanel::getBoneMaskCount, outValue );
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::getBoneMaskCount, outValue );
         }
 
-        [[nodiscard]] bool readAnimationGraphMaskEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphMaskEntryCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readAnimationGraphCount( &AnimationGraphPanel::countBoneMaskEntries, outValue );
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::countBoneMaskEntries, outValue );
         }
 
-        [[nodiscard]] bool readAnimationGraphBranchSectionCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphBranchSectionCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readAnimationGraphCount( &AnimationGraphPanel::countBranchSections, outValue );
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::countBranchSections, outValue );
         }
 
-        [[nodiscard]] bool readAnimationGraphSectionStartMs( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphSectionStartMs( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readAnimationGraphCount( &AnimationGraphPanel::computeLastSectionStartMs, outValue );
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::computeLastSectionStartMs, outValue );
         }
 
-        [[nodiscard]] bool readAnimationGraphMaskBoneRowCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetAnimationGraphMaskBoneRowCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            return readAnimationGraphCount( &AnimationGraphPanel::getMaskBoneRowCount, outValue );
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::getMaskBoneRowCount, outValue );
         }
 
         /** @brief `-gv_editorWatchObject` 오브젝트의 로컬 위치 X 입니다. 시퀀서 키 트랙 미리보기가 옮긴 값입니다. */
-        [[nodiscard]] bool readObjectPositionX( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetObjectPositionX( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             float3 position{};
             if ( readWatchedObjectLocalPosition( position ) == false )
@@ -84,7 +84,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 패널이 선택한 키 트랙의 키 프레임 수입니다. 패널이 닫혔거나 선택한 트랙이 없으면 값을 내지 않습니다. */
-        [[nodiscard]] bool readSequencerKeyFrameCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerKeyFrameCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             if ( pPanels == nullptr )
@@ -109,7 +109,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 문서의 바인딩 수입니다. */
-        [[nodiscard]] bool readSequencerBindingCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerBindingCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -119,7 +119,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 의 바인딩 문맥(이 시퀀스를 트는 플레이어)에서 묶이지 않은 바인딩 수입니다. */
-        [[nodiscard]] bool readSequencerUnboundCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerUnboundCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -129,7 +129,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 문서의 카메라 컷 수입니다(컷 차선). */
-        [[nodiscard]] bool readSequencerCutCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerCutCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -141,7 +141,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 에서 고른 키 수입니다. */
-        [[nodiscard]] bool readSequencerSelectedKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerSelectedKeyCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -151,7 +151,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 의 오류 배지가 붙은 트랙 수입니다. */
-        [[nodiscard]] bool readSequencerTrackIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerTrackIssueCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -161,7 +161,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 에서 고른 키 트랙 번호입니다(없으면 -1). */
-        [[nodiscard]] bool readSequencerSelectedTrack( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerSelectedTrack( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -171,7 +171,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 의 키 띠 · 컷 차선이 보이는 프레임 폭입니다(확대하면 준다). */
-        [[nodiscard]] bool readSequencerViewFrameSpan( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerViewFrameSpan( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -181,7 +181,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 문서의 구간 항목 수입니다(컷 포함). */
-        [[nodiscard]] bool readSequencerItemCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerItemCount( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -190,7 +190,7 @@ namespace sw::editor
             return true;
         }
         /** @brief Sequencer 시간 막대의 지금 프레임입니다(재생 · 거꾸로 재생 · 스크럽이 바꾼다). */
-        [[nodiscard]] bool readSequencerFrame( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerFrame( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -200,7 +200,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 미리보기가 재생 중(일시정지 아님)이면 1 입니다. */
-        [[nodiscard]] bool readSequencerPlaying( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerPlaying( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -210,7 +210,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 미리보기가 거꾸로 재생하면 1 입니다. */
-        [[nodiscard]] bool readSequencerReversed( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerReversed( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -220,7 +220,7 @@ namespace sw::editor
         }
 
         /** @brief Sequencer 시간 눈금자가 지난 그리기에서 패널 안에 보였으면 1 입니다(아래 목록을 스크롤해도 머리 영역에 남아야 한다). */
-        [[nodiscard]] bool readSequencerRulerVisible( const GameObjectManager* /*pManager*/, float64& outValue )
+        [[nodiscard]] bool tryGetSequencerRulerVisible( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const SequencerPanel* pPanel = findOpenSequencer( __func__ );
             if ( pPanel == nullptr )
@@ -230,40 +230,40 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorSequencerFrame, "Editor.SequencerFrame", "Current frame of the Sequencer panel's time bar (play, play reverse and scrubbing move it)", &readSequencerFrame, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerPlaying, "Editor.SequencerPlaying", "1 while the Sequencer panel's preview plays (not paused)", &readSequencerPlaying, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerReversed, "Editor.SequencerReversed", "1 while the Sequencer panel's preview plays backwards", &readSequencerReversed, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerFrame, "Editor.SequencerFrame", "Current frame of the Sequencer panel's time bar (play, play reverse and scrubbing move it)", &tryGetSequencerFrame, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerPlaying, "Editor.SequencerPlaying", "1 while the Sequencer panel's preview plays (not paused)", &tryGetSequencerPlaying, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerReversed, "Editor.SequencerReversed", "1 while the Sequencer panel's preview plays backwards", &tryGetSequencerReversed, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerRulerVisible, "Editor.SequencerRulerVisible", "1 when the Sequencer panel's time ruler was inside the panel on its last draw (it stays in the fixed header while the tracks scroll)",
-                         &readSequencerRulerVisible, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerBindingCount, "Editor.SequencerBindingCount", "Bindings in the sequence open in the Sequencer panel", &readSequencerBindingCount, Simulation );
+                         &tryGetSequencerRulerVisible, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerBindingCount, "Editor.SequencerBindingCount", "Bindings in the sequence open in the Sequencer panel", &tryGetSequencerBindingCount, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerUnboundCount, "Editor.SequencerUnboundCount", "Bindings of the open sequence that the scene's Sequence Player does not bind to a live object",
-                         &readSequencerUnboundCount, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerCutCount, "Editor.SequencerCutCount", "Camera cuts in the sequence open in the Sequencer panel", &readSequencerCutCount, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerSelectedKeyCount, "Editor.SequencerSelectedKeyCount", "Keys selected in the Sequencer panel's key strips", &readSequencerSelectedKeyCount, Simulation );
+                         &tryGetSequencerUnboundCount, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerCutCount, "Editor.SequencerCutCount", "Camera cuts in the sequence open in the Sequencer panel", &tryGetSequencerCutCount, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerSelectedKeyCount, "Editor.SequencerSelectedKeyCount", "Keys selected in the Sequencer panel's key strips", &tryGetSequencerSelectedKeyCount, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerTrackIssueCount, "Editor.SequencerTrackIssueCount", "Key tracks with an error badge in the Sequencer panel (unknown binding, channel count, empty target path, keys outside the timeline)",
-                         &readSequencerTrackIssueCount, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerSelectedTrack, "Editor.SequencerSelectedTrack", "Index of the key track selected in the Sequencer panel (-1: none)", &readSequencerSelectedTrack, Simulation );
+                         &tryGetSequencerTrackIssueCount, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerSelectedTrack, "Editor.SequencerSelectedTrack", "Index of the key track selected in the Sequencer panel (-1: none)", &tryGetSequencerSelectedTrack, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerViewFrameSpan, "Editor.SequencerViewFrameSpan", "Frames the Sequencer panel's key strips and cut lane show (the timeline length when fitted)",
-                         &readSequencerViewFrameSpan, Simulation );
-    SW_AUTOMATION_WATCH( editorSequencerItemCount, "Editor.SequencerItemCount", "Span items (camera cuts included) in the sequence open in the Sequencer panel", &readSequencerItemCount, Simulation );
+                         &tryGetSequencerViewFrameSpan, Simulation );
+    SW_AUTOMATION_WATCH( editorSequencerItemCount, "Editor.SequencerItemCount", "Span items (camera cuts included) in the sequence open in the Sequencer panel", &tryGetSequencerItemCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphLinkCount, "Editor.AnimationGraphLinkCount", "Transitions in the open animation graph document",
-                         &readAnimationGraphLinkCount, Simulation );
+                         &tryGetAnimationGraphLinkCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphConditionCount, "Editor.AnimationGraphConditionCount", "Transitions with a condition in the open animation graph document",
-                         &readAnimationGraphConditionCount, Simulation );
+                         &tryGetAnimationGraphConditionCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphLayerCount, "Editor.AnimationGraphLayerCount", "Layers in the open animation graph document",
-                         &readAnimationGraphLayerCount, Simulation );
+                         &tryGetAnimationGraphLayerCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphBoneMaskCount, "Editor.AnimationGraphBoneMaskCount", "Bone masks in the open animation graph document",
-                         &readAnimationGraphBoneMaskCount, Simulation );
+                         &tryGetAnimationGraphBoneMaskCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphMaskEntryCount, "Editor.AnimationGraphMaskEntryCount", "Entries of every bone mask in the open animation graph document",
-                         &readAnimationGraphMaskEntryCount, Simulation );
+                         &tryGetAnimationGraphMaskEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphBranchSectionCount, "Editor.AnimationGraphBranchSectionCount", "Montage sections with a branch in the open animation graph document",
-                         &readAnimationGraphBranchSectionCount, Simulation );
+                         &tryGetAnimationGraphBranchSectionCount, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphSectionStartMs, "Editor.AnimationGraphSectionStartMs", "Start (milliseconds) of the latest montage section in the open animation graph document",
-                         &readAnimationGraphSectionStartMs, Simulation );
+                         &tryGetAnimationGraphSectionStartMs, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphMaskBoneRowCount, "Editor.AnimationGraphMaskBoneRowCount",
-                         "Bones the Layers tab skeleton view laid out for the selected bone mask (0 without a skeleton)", &readAnimationGraphMaskBoneRowCount, Simulation );
+                         "Bones the Layers tab skeleton view laid out for the selected bone mask (0 without a skeleton)", &tryGetAnimationGraphMaskBoneRowCount, Simulation );
     SW_AUTOMATION_WATCH( editorObjectPositionX, "Editor.ObjectPositionX", "Local position X of the object named by gv_editorWatchObject",
-                         &readObjectPositionX, Simulation );
+                         &tryGetObjectPositionX, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerKeyFrameCount, "Editor.SequencerKeyFrameCount", "Key frames of the key track selected in the Sequencer panel",
-                         &readSequencerKeyFrameCount, Simulation );
+                         &tryGetSequencerKeyFrameCount, Simulation );
 } // namespace sw::editor

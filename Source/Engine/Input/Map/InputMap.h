@@ -683,7 +683,7 @@ namespace sw
         /** @brief 가상 조이스틱 바인딩의 값을 읽습니다. 활성화 버튼을 처음 누른 지점이 앵커입니다. */
         bool evaluateVirtualJoystick( const ActionBinding& binding, float2& outValue, SlotRead read ) const;
         /** @brief 눌린 수정 키(Ctrl · Shift · Alt · Super)가 단축키 바인딩의 마스크와 정확히 같은지 봅니다. 방아쇠 키 자신이 수정 키면 그 키는 비교에서 뺍니다. */
-        bool areShortcutModifiersExact( const ActionBinding& binding, SlotRead read ) const;
+        bool isShortcutModifierSetExact( const ActionBinding& binding, SlotRead read ) const;
         /**
          * @brief `loadFromAsset` 와 `appendFromAsset` 가 함께 쓰는 본문입니다. @p bAppend 면 맵을 비우지 않고, 맵 전체 값을 받지 않고, 이미 있는 이름을 오류로 봅니다.
          * @details 두 입구가 각자 읽으면 레이어 · 액션 읽기 규칙이 둘로 갈라진다. @p bCheckConflicts 가 거짓이면 겹침 · 가상 커서 검사를 부른 쪽이 다 읽은 뒤에 한다(`loadSources`).

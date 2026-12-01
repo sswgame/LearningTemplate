@@ -66,9 +66,9 @@ namespace
             poll();
         }
 
-        LiveOpsServiceResult put( const LiveEventDef& definition, UnixMilliseconds now = kStart )
+        LiveOpsServiceResult setEvent( const LiveEventDef& definition, UnixMilliseconds now = kStart )
         {
-            _service.putEvent( definition, makeGM(), "memo", now, 5 );
+            _service.setEvent( definition, makeGM(), "memo", now, 5 );
             poll();
             return takeResult();
         }
@@ -137,7 +137,7 @@ namespace
 SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
 {
     LiveOpsFixture rig;
-    SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     SW_EXPECT_EQUAL( 1, rig._database.countRecords( ServiceAuditLog::getTable() ) );
     rig.update( kStart );
     const vector<LiveEventState> listOpen = rig.active( "kr", kStart );
@@ -152,7 +152,7 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
     const uint64 hashBefore = rig._database.computeContentHash();
     LiveEventDef bad        = LiveOpsTestUtil::makeEvent();
     bad._end                = bad._start;
-    SW_EXPECT_TRUE( rig.put( bad ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.setEvent( bad ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( hashBefore, rig._database.computeContentHash() );
 
     rig._service.removeEvent( "none", makeGM(), "m", kStart, 6 );
@@ -172,8 +172,8 @@ SW_TEST_CASE( LiveOpsLogicTest, StoreFailuresKeepPreviousState )
 {
     LiveOpsFixture rig;
     rig._database.armFault( ServiceStoreFault::RejectCommit );
-    SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ).hasError( OnlineError::kUnavailable ) );
+    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     rig.update( kStart );
     SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart ).size() );
 
@@ -190,7 +190,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StateChangeFiresOnOpenAndClose )
     rig.update( kStart - Duration::fromMilliseconds( 2 ) );
     SW_EXPECT_FALSE( rig._service.takeStateChange() ); // 빈 상태는 알리지 않는다
 
-    SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     rig.update( kStart - Duration::fromMilliseconds( 1 ) );
     SW_EXPECT_FALSE( rig._service.takeStateChange() ); // 아직 창 밖이다
 
@@ -211,8 +211,8 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
     LiveEventDef   withPush = LiveOpsTestUtil::makeEvent( "with.push" );
     withPush._listParameter.push_back( LiveOpsTestUtil::makeParameter( LiveOpsPush::kTitleParameter, "push.title.key" ) );
     withPush._listRegion.push_back( "kr" );
-    SW_EXPECT_TRUE( rig.put( withPush ) == LiveOpsResult::Ok );
-    SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( withPush ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent( "no.push" ) ) == LiveOpsResult::Ok );
 
     rig.update( kStart );
     rig.update( kStart + Duration::fromMilliseconds( 1 ) );
@@ -225,7 +225,7 @@ SW_TEST_CASE( LiveOpsLogicTest, StartPushOncePerWindow )
     SW_REQUIRE_EQUAL( size_t( 1 ), listStart[0]._listRegion.size() );
 
     LiveOpsFixture late;
-    SW_EXPECT_TRUE( late.put( withPush ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( late.setEvent( withPush ) == LiveOpsResult::Ok );
     late.update( kStart + LiveOpsPush::kStartGrace + Duration::fromMilliseconds( 1 ) );
     listStart.clear();
     late._service.takeStartedEvents( listStart );
@@ -240,8 +240,8 @@ SW_TEST_CASE( LiveOpsLogicTest, AudienceFilters )
     regional._listRegion.push_back( "kr" );
     LiveEventDef hidden    = LiveOpsTestUtil::makeEvent( "hidden" );
     hidden._bClientVisible = SW_FALSE;
-    SW_EXPECT_TRUE( rig.put( regional ) == LiveOpsResult::Ok );
-    SW_EXPECT_TRUE( rig.put( hidden ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( regional ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( hidden ) == LiveOpsResult::Ok );
     rig.update( kStart );
 
     SW_EXPECT_EQUAL( size_t( 1 ), rig.active( "kr", kStart ).size() );
@@ -259,7 +259,7 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
     definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "percent", "@sale.percent" ) );
     definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "missing", "@no.such.key" ) );
     definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "plain", "literal" ) );
-    SW_EXPECT_TRUE( rig.put( definition ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
     rig.update( kStart );
 
     string value;
@@ -277,7 +277,7 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
 SW_TEST_CASE( LiveOpsLogicTest, KillSwitchHidesEverything )
 {
     LiveOpsFixture rig;
-    SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     rig.update( kStart );
     (void)rig._service.takeStateChange();
 
@@ -299,17 +299,17 @@ SW_TEST_CASE( LiveOpsLogicTest, JSONRoundTrip )
     SW_EXPECT_LOG( "JSON.ParseError" );
     SW_EXPECT_LOG( "Serialization.NotRead" ); // 깨진 JSON 은 엄격한 읽기가 어느 형식인지 더해 알린다
     LiveOpsFixture rig;
-    SW_EXPECT_TRUE( rig.put( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
+    SW_EXPECT_TRUE( rig.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     rig.update( kStart );
     vector<string> listJSON;
     rig._service.collectEventJSON( listJSON );
     SW_REQUIRE_EQUAL( size_t( 1 ), listJSON.size() );
 
-    rig._service.putEventJSON( listJSON[0], makeGM(), "m", kStart, 6 );
+    rig._service.setEventJSON( listJSON[0], makeGM(), "m", kStart, 6 );
     rig.poll();
     SW_EXPECT_TRUE( rig.takeResult() == LiveOpsResult::Ok );
 
-    rig._service.putEventJSON( "{ not json", makeGM(), "m", kStart, 7 );
+    rig._service.setEventJSON( "{ not json", makeGM(), "m", kStart, 7 );
     SW_EXPECT_TRUE( rig.takeResult().hasError( OnlineError::kInvalidRequest ) );
 }
 

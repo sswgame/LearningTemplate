@@ -22,7 +22,7 @@ namespace sw
         {
             static DevCommandResult runDebugDrawCategory( const vector<string>& listArgument )
             {
-                if ( engine::areEngineSubsystemsBound() == false )
+                if ( engine::isEveryEngineSubsystemBound() == false )
                     return DevCommandFailure::invalidArguments();
                 DebugDrawQueueSubsystem& queue = engine::getSubsystem<DebugDrawQueueSubsystem>();
                 if ( listArgument.empty() )
@@ -51,7 +51,7 @@ namespace sw
             static constexpr const utf8* kNoLoggerReason = "vlog: the visual logger is not available";
 
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 nullptr 이고 부르는 쪽이 `kNoLoggerReason` 으로 실패한다. */
-            static VisualLoggerSubsystem* findLogger() { return engine::areEngineSubsystemsBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr; }
+            static VisualLoggerSubsystem* findLogger() { return engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<VisualLoggerSubsystem>() : nullptr; }
 
             static DevCommandResult runOn( const vector<string>& listArgument )
             {
@@ -126,7 +126,7 @@ namespace sw
                 if ( StringUtil::parseInt( string_view( listArgument[0].c_str(), listArgument[0].size() ), frame ) == false || frame < 0 )
                     return DevCommandFailure::invalidArguments();
                 VisualLoggerSubsystem*   pLogger = findLogger();
-                DebugDrawQueueSubsystem* pQueue  = engine::areEngineSubsystemsBound() ? engine::findSubsystem<DebugDrawQueueSubsystem>() : nullptr;
+                DebugDrawQueueSubsystem* pQueue  = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<DebugDrawQueueSubsystem>() : nullptr;
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
                 if ( pQueue == nullptr )

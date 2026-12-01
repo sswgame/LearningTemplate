@@ -43,7 +43,7 @@ namespace sw
                 if ( key._slotIndex >= streaming._listCell.size() )
                     continue; // 그 뒤 월드를 바꿨다(복원이 조각을 다시 만들었다)
                 const SceneStreamingSubsystem::CellSlot& slot     = streaming.getSlot( key._slotIndex );
-                const bool                               bPending = slot._state != StreamingCellState::Loaded && slot._state != StreamingCellState::Failed && streaming.areSlotLayersActive( slot );
+                const bool                               bPending = slot._state != StreamingCellState::Loaded && slot._state != StreamingCellState::Failed && streaming.isEverySlotLayerActive( slot );
                 if ( bPending )
                     outListEntry.push_back( LoadQueueEntry{ slot._cell, slot._listDataLayer, key._priority, MathUtil::sqrt( key._distanceSquared ), slot._state } );
             }

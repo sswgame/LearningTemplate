@@ -105,7 +105,7 @@ def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
 
 
 @dataclass(frozen=True)
-class PreflightOptions:
+class PreflightParams:
     start: str           # --from
     ctest_jobs: int
     dry_run: bool = False
@@ -121,7 +121,7 @@ class StageContext:
     명령을 돌리고 로그에서 볼 줄을 찍는다. 갈래(스레드)도 부르므로 상태는 스레드마다 둔다 — 줄 머리(`단계 n/전체 이름`), 실패 요약에 적을 단계, 그 스레드가 적은 실패 수.
     """
 
-    def __init__(self, root: Path, sha: str, options: PreflightOptions, quarantine_exclude: str) -> None:
+    def __init__(self, root: Path, sha: str, options: PreflightParams, quarantine_exclude: str) -> None:
         self.root = root
         self.sha = sha
         self.options = options
@@ -404,7 +404,7 @@ class Stage(abc.ABC):
     def run(self, shell: StageContext) -> None:
         """갈래를 띄운 뒤 앞에서 도는 일 — 지면 `StageFailedError`."""
 
-    def make_skip_note(self, options: PreflightOptions) -> str | None:
+    def make_skip_note(self, options: PreflightParams) -> str | None:
         """실행 인자 때문에 건너뛰면 그 까닭(그러면 통과 기록도 남기지 않는다)."""
         return None
 

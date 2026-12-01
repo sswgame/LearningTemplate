@@ -73,7 +73,7 @@ namespace sw
                     }
                 }
                 const bool bRecycleValid = settings.isRecycleCountValid( state._recycleCount );
-                return bRecycleValid && 0 <= state._moveCount && CardPile::arePilesValid( listPile, &CardPile::isStandardCard );
+                return bRecycleValid && 0 <= state._moveCount && CardPile::isPileSetValid( listPile, &CardPile::isStandardCard );
             }
         };
     } // namespace

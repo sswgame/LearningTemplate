@@ -38,7 +38,7 @@ namespace sw
     {
         struct ArenaGameModeComponentWatchesInternal
         {
-            [[nodiscard]] static bool readPlayerX( const ArenaGameModeComponent& gameMode, float64& outValue )
+            [[nodiscard]] static bool tryGetPlayerX( const ArenaGameModeComponent& gameMode, float64& outValue )
             {
                 float3 position{};
                 if ( gameMode.findUnitPosition( gameMode.getPlayerObject(), position ) == false )
@@ -47,7 +47,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readPlayerZ( const ArenaGameModeComponent& gameMode, float64& outValue )
+            [[nodiscard]] static bool tryGetPlayerZ( const ArenaGameModeComponent& gameMode, float64& outValue )
             {
                 float3 position{};
                 if ( gameMode.findUnitPosition( gameMode.getPlayerObject(), position ) == false )
@@ -57,7 +57,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Arena.PlayerControllerKind` 입니다. 자동 전투 AI 가 쥐었으면 `AI`, 아니면 `Player` 입니다. */
-            [[nodiscard]] static bool readPlayerControllerKind( const ArenaGameModeComponent& gameMode, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPlayerControllerKind( const ArenaGameModeComponent& gameMode, AutomationWatchValue& outValue )
             {
                 outValue.setEnum( gameMode.isPlayerDrivenByAI() ? PawnControllerKind::AI : PawnControllerKind::Player );
                 return true;
@@ -65,10 +65,10 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_COMPONENT_WATCH( arenaPlayerX, "Arena.PlayerX", "World X of the arena player", ArenaGameModeComponent, &ArenaGameModeComponentWatchesInternal::readPlayerX, Simulation );
-    SW_AUTOMATION_COMPONENT_WATCH( arenaPlayerZ, "Arena.PlayerZ", "World Z of the arena player", ArenaGameModeComponent, &ArenaGameModeComponentWatchesInternal::readPlayerZ, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( arenaPlayerX, "Arena.PlayerX", "World X of the arena player", ArenaGameModeComponent, &ArenaGameModeComponentWatchesInternal::tryGetPlayerX, Simulation );
+    SW_AUTOMATION_COMPONENT_WATCH( arenaPlayerZ, "Arena.PlayerZ", "World Z of the arena player", ArenaGameModeComponent, &ArenaGameModeComponentWatchesInternal::tryGetPlayerZ, Simulation );
     SW_AUTOMATION_GETTER_WATCH( arenaPlayerShotCount, "Arena.PlayerShotCount", "Projectiles the player team fired this game", ArenaGameModeComponent, &ArenaGameModeComponent::getPlayerShotCount, Simulation );
     SW_AUTOMATION_GETTER_WATCH( arenaKillCount, "Arena.KillCount", "Enemies felled this game", ArenaGameModeComponent, &ArenaGameModeComponent::getKillCount, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( arenaPlayerControllerKind, "Arena.PlayerControllerKind", "PawnControllerKind name of who holds the player (AI is the auto battle AI)", ArenaGameModeComponent,
-                                   &ArenaGameModeComponentWatchesInternal::readPlayerControllerKind, Simulation );
+                                   &ArenaGameModeComponentWatchesInternal::tryGetPlayerControllerKind, Simulation );
 } // namespace sw

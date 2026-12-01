@@ -16,7 +16,7 @@ namespace sw
         struct InventoryShopDemoWatchInternal
         {
             /** @brief 감시 값 `Demo.Gold` — 시연 지갑의 가게 통화 잔액입니다. */
-            [[nodiscard]] static bool readGold( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetGold( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const InventoryShopDemoComponent* pDemo = query.findTargetComponent<InventoryShopDemoComponent>( "InventoryShopDemoComponent", outValue );
                 if ( pDemo == nullptr )
@@ -27,5 +27,5 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( demoGold, "Demo.Gold", "Shop currency balance of the inventory shop demo wallet", &InventoryShopDemoWatchInternal::readGold, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( demoGold, "Demo.Gold", "Shop currency balance of the inventory shop demo wallet", &InventoryShopDemoWatchInternal::tryGetGold, true, false, Simulation );
 } // namespace sw

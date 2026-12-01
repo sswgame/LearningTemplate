@@ -12,7 +12,7 @@
 namespace sw
 {
     struct ParserConfig;
-    struct ParserOptions;
+    struct ParserParams;
 
     /**
      * @brief 입력 하나의 산출물 경로입니다.
@@ -122,7 +122,7 @@ namespace sw
     {
     public:
         /** @param libclangVersion libclang 판 글(`clang_getClangVersion`). Emit 층은 libclang 을 몰라 부르는 쪽이 읽어 넘긴다. */
-        IncrementalCheck( const ParserOptions& options, const ParserConfig& config, string_view libclangVersion );
+        IncrementalCheck( const ParserParams& params, const ParserConfig& config, string_view libclangVersion );
 
         /**
          * @brief 스탬프가 있고(없으면 자리 표시자) 입력 · 도구보다 새로우며, 스탬프의 원본 경로 · 명령줄 해시가 이번 실행과 같으면 true
@@ -134,7 +134,7 @@ namespace sw
         uint64 getArgsHash() const { return _argsHash; }
 
         /** @brief 산출물을 정하는 명령줄(입력 목록 · 출력 폴더 · `--dump` · `--depfile` 을 뺀 모두)과 libclang 판(`clang_getClangVersion`)의 해시입니다. 순서도 본다(`--include` 순서는 찾는 순서다). */
-        static uint64 makeArgsHash( const ParserOptions& options, string_view libclangVersion );
+        static uint64 makeArgsHash( const ParserParams& params, string_view libclangVersion );
 
     private:
         uint64 _newestToolWriteTime;

@@ -435,7 +435,7 @@ namespace sw
         (void)bake._skinMesh->setSections( sourceMesh->getSections() );
         bake._skinMesh->setSkin( sourceMesh->getSkinVertices(), sourceMesh->getSkinBinding() );
         // 결정적 실행은 이번 프레임에 끝낸다 — 언제 넘어가느냐가 워커 도착에 달리지 않게. 작업 풀이 없으면(테스트 · 도구) 지금 한다.
-        const bool bRunNow = engine::areEngineSubsystemsBound() == false || FrameJobCompletion::current().shouldFinishThisFrame();
+        const bool bRunNow = engine::isEveryEngineSubsystemBound() == false || FrameJobCompletion::current().shouldFinishThisFrame();
         if ( bRunNow )
         {
             bake.run();
@@ -464,7 +464,7 @@ namespace sw
 
     void AnimationCrowd::waitForVertexAnimations()
     {
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
             engine::getSubsystem<TaskSubsystem>().waitStage( _vertexAnimationStage, "AnimationCrowd::waitForVertexAnimations" );
     }
 

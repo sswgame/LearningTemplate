@@ -415,13 +415,13 @@ SW_TEST_CASE( EngineRegistrationTest, SecondBindIsRejectedAndKeepsTheFirst )
 /** @brief [EngineRegistrationTest] 하네스의 엔진이 선 프로세스에서 엔진 서비스를 또 묶으면 거절되고 지금 엔진의 서비스가 그대로다(프로세스당 엔진 하나) */
 SW_TEST_CASE( EngineRegistrationTest, RunningEngineRejectsASecondEngineBinding )
 {
-    SW_REQUIRE_TRUE( engine::areEngineSubsystemsBound() );
+    SW_REQUIRE_TRUE( engine::isEveryEngineSubsystemBound() );
     QuitRequestSubsystem* const             pBefore = &engine::getSubsystem<QuitRequestSubsystem>();
     SubsystemCollection                     otherScope;
     const engine::EngineSubsystemBindResult result = engine::bindEngineSubsystems( otherScope );
     SW_EXPECT_TRUE( result._kind == engine::EngineSubsystemBindKind::AlreadyBound );
     engine::unbindEngineSubsystems( otherScope ); // 두 번째 엔진의 종료 길 — 지금 엔진의 칸을 비우지 않는다
-    SW_EXPECT_TRUE( engine::areEngineSubsystemsBound() );
+    SW_EXPECT_TRUE( engine::isEveryEngineSubsystemBound() );
     SW_EXPECT_TRUE( &engine::getSubsystem<QuitRequestSubsystem>() == pBefore );
     SW_EXPECT_TRUE( engine::getEngineSubsystems() != &otherScope );
 }

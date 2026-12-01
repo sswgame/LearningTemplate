@@ -88,7 +88,7 @@ namespace sw
     void MeshComponent::resolveMaterialAsset()
     {
         const hashed_string path = _materialPath.empty() ? getDefaultMaterialPath() : hashed_string( _materialPath.c_str() );
-        if ( path == _requestedMaterialPath || engine::areEngineSubsystemsBound() == false )
+        if ( path == _requestedMaterialPath || engine::isEveryEngineSubsystemBound() == false )
             return;
         _requestedMaterialPath = path;
 
@@ -426,7 +426,7 @@ namespace sw
         if ( _acquiredMaterialPath.empty() == false )
         {
             _pMaterial = nullptr;
-            if ( engine::areEngineSubsystemsBound() )
+            if ( engine::isEveryEngineSubsystemBound() )
                 engine::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().release( _acquiredMaterialPath.view() );
             _acquiredMaterialPath = hashed_string{};
         }

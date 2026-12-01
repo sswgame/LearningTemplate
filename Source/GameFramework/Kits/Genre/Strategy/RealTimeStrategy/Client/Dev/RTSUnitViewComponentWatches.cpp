@@ -29,7 +29,7 @@ namespace sw
          * @brief 감시 값 `Skirmish.ViewLagMax` 입니다. 모든 유닛 뷰 가운데 메시가 디렉터의 유닛 자리에서 가장 멀리 벗어난 거리입니다.
          *        측정한 뷰가 하나도 없으면(뷰가 없거나 모두 비교 불가) false 를 돌려 시나리오가 빈 측정으로 통과하지 못하게 합니다.
          */
-        [[nodiscard]] bool readViewLagMax( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetViewLagMax( const GameObjectManager* pManager, float64& outValue )
         {
             if ( pManager == nullptr )
                 return false;
@@ -50,5 +50,5 @@ namespace sw
         }
     } // namespace
 
-    SW_AUTOMATION_WATCH( skirmishViewLagMax, "Skirmish.ViewLagMax", "Largest distance between a unit view mesh and the game mode's unit position", &readViewLagMax, Simulation );
+    SW_AUTOMATION_WATCH( skirmishViewLagMax, "Skirmish.ViewLagMax", "Largest distance between a unit view mesh and the game mode's unit position", &tryGetViewLagMax, Simulation );
 } // namespace sw

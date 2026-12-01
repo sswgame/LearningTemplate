@@ -88,7 +88,7 @@ namespace sw
         /** @brief 레이어 @p name 이 켜져 있으면 true 입니다. */
         [[nodiscard]] bool isLayerActive( string_view name ) const;
         /** @brief @p listLayer 가 모두 켜져 있으면 true 입니다. 빈 목록은 true 입니다. */
-        [[nodiscard]] bool areLayersActive( const vector<string>& listLayer ) const;
+        [[nodiscard]] bool isEveryLayerActive( const vector<string>& listLayer ) const;
         /** @brief 켜진 레이어 집합이 바뀔 때마다 오르는 번호입니다. 레이어에 기댄 판정을 들고 있는 쪽이 다시 볼 때를 안다. */
         uint64 getActiveSerial() const { return _activeSerial; }
         /** @brief 켜진 레이어 이름을 정렬해 채웁니다(비우고 채웁니다). */

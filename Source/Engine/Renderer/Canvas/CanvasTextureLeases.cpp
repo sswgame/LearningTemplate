@@ -27,7 +27,7 @@ namespace sw
         {
             state._bSeen = SW_FALSE;
         }
-        const bool bServices = engine::areEngineSubsystemsBound();
+        const bool bServices = engine::isEveryEngineSubsystemBound();
         for ( const CanvasTargetDrawList& target : frame._listTarget )
         {
             CanvasTargetLease* pState = findTarget( target._targetPath );

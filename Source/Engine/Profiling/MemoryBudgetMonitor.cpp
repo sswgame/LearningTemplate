@@ -118,7 +118,7 @@ namespace sw
     void MemoryBudgetMonitor::addFrameProfilerCounters( const MemoryProfiler& profiler )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        if ( engine::areEngineSubsystemsBound() == false )
+        if ( engine::isEveryEngineSubsystemBound() == false )
             return;
         FrameProfilerSubsystem& frameProfiler = engine::getSubsystem<FrameProfilerSubsystem>();
         if ( frameProfiler.isEnabled() == false )

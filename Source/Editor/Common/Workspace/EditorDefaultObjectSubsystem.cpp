@@ -110,7 +110,7 @@ namespace sw::editor
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         if ( defaultInstance.get() != nullptr )
-            return PropertySerializer::canCarryProperty( prop, context ) == false || PropertySerializer::arePropertyValuesEqual( prop, instance, defaultInstance, context );
+            return PropertySerializer::canCarryProperty( prop, context ) == false || PropertySerializer::isPropertyValueEqual( prop, instance, defaultInstance, context );
         if ( prop._metadata->_defaultValue.empty() )
             return true;
         const string current = PropertySerializer::formatPropertyText( prop, instance, context );

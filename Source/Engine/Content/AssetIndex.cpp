@@ -71,10 +71,10 @@ namespace sw
             ScopedSharedLock<shared_mutex> lock{ _mutex };
             return _registry.findGUID( assetID );
         }
-        void put( const AssetGUID& guid, string_view assetID )
+        void assign( const AssetGUID& guid, string_view assetID )
         {
             ScopedLock<shared_mutex> lock{ _mutex };
-            _registry.put( guid, assetID );
+            _registry.assign( guid, assetID );
         }
         bool move( string_view oldAssetID, string_view newAssetID )
         {
@@ -82,7 +82,7 @@ namespace sw
             const optional<AssetGUID> guid = _registry.findGUID( oldAssetID );
             if ( guid.has_value() == false )
                 return false;
-            _registry.put( *guid, newAssetID );
+            _registry.assign( *guid, newAssetID );
             return true;
         }
 
@@ -107,7 +107,7 @@ namespace sw
             }
             for ( const AssetIndexEntry& entry : layer._listEntry )
             {
-                registry.put( entry._guid, entry._assetID );
+                registry.assign( entry._guid, entry._assetID );
             }
             for ( const AssetIdentityRedirect& redirect : layer._listRedirect )
             {
@@ -132,7 +132,7 @@ namespace sw
         return registry;
     }
 
-    void AssetIndex::put( const AssetGUID& guid, string_view assetID )
+    void AssetIndex::assign( const AssetGUID& guid, string_view assetID )
     {
         const AssetIDKey key{ assetID };
         // 이 GUID 의 옛 자리를 비운다 — 옮긴 에셋의 옛 경로로 찾으면 없어야 한다.
@@ -179,7 +179,7 @@ namespace sw
     {
         AssetIndexSubsystem* const pTable = engine::findSubsystem<AssetIndexSubsystem>();
         if ( pTable != nullptr )
-            pTable->put( guid, assetID );
+            pTable->assign( guid, assetID );
     }
 
     bool AssetIndex::move( string_view oldAssetID, string_view newAssetID )

@@ -177,7 +177,7 @@ namespace sw::editor
     {
         if ( inoutListSpan.empty() )
             return;
-        if ( EditorPlaySessionSubsystem::getUIState().areSceneEditsAllowed() == false )
+        if ( EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
         {
             inoutListSpan.clear();
             return;

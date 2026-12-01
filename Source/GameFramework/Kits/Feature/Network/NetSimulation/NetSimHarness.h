@@ -396,7 +396,7 @@ namespace sw
         void  collectClients( vector<NetSimWorld*>& outListWorld ) const;
         int32 getClientCount() const { return static_cast<int32>( _listClient.size() ); }
         /** @brief 살아 있는 클라이언트가 모두 서버에 연결됐으면 true 입니다. */
-        bool areAllClientsConnected() const;
+        bool isEveryClientConnected() const;
 
         uint32               getTick() const { return _tick; }
         MonotonicNanoseconds getTime() const { return _time; }
@@ -417,7 +417,6 @@ namespace sw
         Link* findLink( int32 worldIndex );
         /** @brief 월드를 만들어 소유째 돌려줍니다. 씬을 빌리지 못하면 빈 포인터입니다. */
         unique_ptr<NetSimWorld> createWorld( NetPeerRole role, int32 worldIndex, Link& link );
-        void                    applyLinkConditions( int32 worldIndex, const NetSimLinkConditions& conditions );
         void                    updateNetwork();
 
     private:

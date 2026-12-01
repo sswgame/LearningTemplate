@@ -1,7 +1,7 @@
 /**
  * @file LiveOpsLogic.h
  * @brief 라이브 운영 로직입니다. 이벤트 정의 다시 읽기(30초 주기와 버스), 계정별 열린 이벤트 계산(원격 설정 값 해석), 경계 알림 판정, 운영의 변경(감사 기록과 한 트랜잭션)을 처리합니다. 전송은 모릅니다.
- * @details - 정의는 영속 테이블 `liveops_event` 에 있으며 키는 이벤트 id 이다. 운영 도구(GF_Admin, 게임 조립)가 `putEvent` 나 `removeEvent` 로 바꾸면 버스 `liveops.changed` 로 다른 서버가 바로 다시 읽는다.
+ * @details - 정의는 영속 테이블 `liveops_event` 에 있으며 키는 이벤트 id 이다. 운영 도구(GF_Admin, 게임 조립)가 `setEvent` 나 `removeEvent` 로 바꾸면 버스 `liveops.changed` 로 다른 서버가 바로 다시 읽는다.
  *            버스는 최대 한 번만 배달하므로 주기적인 읽기가 놓친 변경을 메운다.
  *          - 매개변수 값이 `@<설정 키>` 이면 원격 설정(`RemoteConfig`)의 문자열이나 정수로 해석한다. 이벤트를 다시 쓰지 않고 값을 운영 설정으로 바꿀 수 있다.
  *            기능 플래그 `feature.liveops` 가 꺼지면 아무 이벤트도 보이지 않는다. 플래그가 없으면 켜진 것으로 본다. 긴급 스위치이다.
@@ -125,10 +125,10 @@ namespace sw
 
         // 운영 함수들이다. GF_Admin 은 서버 조립 문맥의 `ILiveEventControl` 로 부르고 완료를 `takeControlCompletions` 로 받는다.
         // 같은 프로세스의 코드와 테스트는 직접 부르고 `takeCompletions` 로 받는다. 한 서비스의 완료를 두 쪽이 함께 거두지 않는다. @p instigatorID 는 감사 기록의 GM 계정이며 0이면 system 이다.
-        void putEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
+        void setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
         void removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         // ILiveEventControl
-        void putEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
+        void setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void collectEventJSON( vector<string>& outListJSON ) const override;
         void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override;
         void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }

@@ -268,7 +268,7 @@ namespace sw
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
         {
             const RTSPlayer* pOther = world.findPlayer( player );
-            if ( pOther->_bDefeated || world.areEnemies( self._player, player ) == false )
+            if ( pOther->_bDefeated || world.isEnemy( self._player, player ) == false )
                 continue;
             const float32 distance = float3::getHorizontalDistance( pSelf->_startPosition, pOther->_startPosition );
             if ( distance < bestDistance )

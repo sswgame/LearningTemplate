@@ -213,7 +213,7 @@ SW_TEST_CASE_F( RESPStoreTest, GetMapsReplies )
     SW_EXPECT_TRUE( run( CacheRequest::makeGet( "k" ) )._result == ServiceStoreResult::Invalid );
 }
 
-SW_TEST_CASE_F( RESPStoreTest, SetCarriesOptionsAndMapsReplies )
+SW_TEST_CASE_F( RESPStoreTest, SetCarriesParamsAndMapsReplies )
 {
     start();
     _server.pushAll( { "+OK\r\n", "$-1\r\n", "+OK\r\n", "-ERR\r\n" } );

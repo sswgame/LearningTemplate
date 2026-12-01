@@ -58,7 +58,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `UI.ActiveScreen` 입니다. 활성 화면(입력과 포커스를 받는 맨 위 화면)의 문서 경로이고, 코드 화면이거나 없으면 `none` 입니다. 문서는 `isAsset` 으로 견준다. */
-            [[nodiscard]] static bool readActiveScreen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetActiveScreen( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
@@ -92,7 +92,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `UI.FocusedWidget` 입니다. 포커스 위젯 이름(조각 안이면 `조각.이름`)이고 없으면 `none` 입니다. */
-            [[nodiscard]] static bool readFocusedWidget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFocusedWidget( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const UISubsystem* pUISystem = findReadyUI( outValue );
@@ -103,7 +103,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `UI.MenuStackDepth` 입니다. 포커스를 받는 열린 화면 수(`UISubsystem::getMenuStackDepth` — HUD · Overlay · 닫는 중 제외)입니다. */
-            [[nodiscard]] static bool readMenuStackDepth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetMenuStackDepth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const UISubsystem* pUISystem = findReadyUI( outValue );
@@ -126,7 +126,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `UI.FocusedText` 입니다. 포커스를 가진 입력 칸의 확정 글입니다. */
-            [[nodiscard]] static bool readFocusedText( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFocusedText( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const TextInputWidget* pInput = findFocusedTextInput( outValue );
@@ -137,7 +137,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `UI.FocusedComposition` 입니다. 포커스를 가진 입력 칸의 IME 조합 글(확정 전)이고, 조합이 없으면 빈 글입니다. */
-            [[nodiscard]] static bool readFocusedComposition( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFocusedComposition( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const TextInputWidget* pInput = findFocusedTextInput( outValue );
@@ -148,7 +148,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `UI.ActionGlyph`(key = 액션 이름)입니다. 지금 입력 장치로 그 액션을 그리는 글리프 글입니다(리치 텍스트 `[action=…]` 이 보이는 것과 같다). */
-            [[nodiscard]] static bool readActionGlyph( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetActionGlyph( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const UISubsystem* pUISystem = findReadyUI( outValue );
                 if ( pUISystem == nullptr )
@@ -158,7 +158,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Input.GlyphStyle` 입니다. 버튼 표시의 장치 종류(0 키보드 · 마우스, 1 Xbox, 2 PlayStation, 3 Switch — `InputGlyphStyle`)이며 마지막으로 쓴 장치를 따릅니다. */
-            [[nodiscard]] static bool readGlyphStyle( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetGlyphStyle( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const UISubsystem* pUISystem = findReadyUI( outValue );
@@ -195,7 +195,7 @@ namespace sw
              * @brief 감시 값 `UI.TextOverflowCount` 입니다. 게임 화면(개발 겹치기 · 닫는 중 · 레이어로 숨긴 화면 제외)에서 글이 제 칸을 넘은 글 위젯 수입니다.
              * @details 안전 영역 · 글자 배율 · 의사 현지화(`qps-ploc` — 글이 30~40 % 길어진다)를 걸고 0 을 단언한다. 언리얼 위젯 리플렉터의 잘림 표시 · 유니티 UI Toolkit 의 넘침 검사 자리다.
              */
-            [[nodiscard]] static bool readTextOverflowCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetTextOverflowCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 const UISubsystem* pUISystem = findReadyUI( outValue );
@@ -213,7 +213,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `Time.Paused` 입니다. 게임 시간 정지 요청(일시정지 메뉴 · 로딩 화면 — `GameTimeScaleSubsystem::addPauseRequest`)이 하나라도 걸려 있으면 1 입니다. */
-            [[nodiscard]] static bool readTimePaused( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetTimePaused( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 (void)query;
                 outValue.setNumber( engine::getSubsystem<GameTimeScaleSubsystem>().isPaused() ? 1.0 : 0.0 );
@@ -238,7 +238,7 @@ namespace sw
              * @brief 로딩 화면이 떠 있으면 게임 입력이 막혀 있고 그림이 덮여 있습니다. `ScenePlaying` 시나리오는 로딩 화면이 사라질 때까지 시작하지 않고, 화면 캡처도 미뤄집니다.
              * @details 화면 UI 를 막은 동안(멈춘 에디터, `isOnScreenSuppressed`)은 로딩 화면이 그려지지도 입력을 막지도 않는다 — 그동안 닫을 게임 update 가 돌지 않아 남아 있을 뿐이다.
              */
-            static AutomationReadiness readLoadingScreen()
+            static AutomationReadiness getLoadingScreenReadiness()
             {
                 const UISubsystem* pUISystem = engine::findSubsystem<UISubsystem>();
                 if ( pUISystem == nullptr || pUISystem->isInitialized() == false )
@@ -250,20 +250,20 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_QUERY_WATCH( uiActiveScreen, "UI.ActiveScreen", "Document path of the active UI screen (the top screen taking input and focus); none for a code screen or no screen",
-                               &UIWatchesInternal::readActiveScreen, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIWatchesInternal::readFocusedWidget, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiMenuStackDepth, "UI.MenuStackDepth", "Open screens taking focus (HUD, overlays and closing screens are not counted)", &UIWatchesInternal::readMenuStackDepth,
+                               &UIWatchesInternal::tryGetActiveScreen, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiFocusedWidget, "UI.FocusedWidget", "Name of the focused UI widget; none without focus", &UIWatchesInternal::tryGetFocusedWidget, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiMenuStackDepth, "UI.MenuStackDepth", "Open screens taking focus (HUD, overlays and closing screens are not counted)", &UIWatchesInternal::tryGetMenuStackDepth,
                                false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIWatchesInternal::readFocusedText, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiFocusedText, "UI.FocusedText", "Committed text of the focused text input", &UIWatchesInternal::tryGetFocusedText, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiFocusedComposition, "UI.FocusedComposition", "IME composition (not yet committed) of the focused text input; empty without one",
-                               &UIWatchesInternal::readFocusedComposition, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( uiActionGlyph, "UI.ActionGlyph", "Glyph text of the action named by key for the device in use (the [action=] rich text)", &UIWatchesInternal::readActionGlyph,
+                               &UIWatchesInternal::tryGetFocusedComposition, false, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( uiActionGlyph, "UI.ActionGlyph", "Glyph text of the action named by key for the device in use (the [action=] rich text)", &UIWatchesInternal::tryGetActionGlyph,
                                false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( inputGlyphStyle, "Input.GlyphStyle", "InputGlyphStyle name of the button glyphs (follows the last used device)",
-                               &UIWatchesInternal::readGlyphStyle, false, false, Simulation );
+                               &UIWatchesInternal::tryGetGlyphStyle, false, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( uiTextOverflowCount, "UI.TextOverflowCount", "Text widgets on game screens whose desired size is larger than their arranged size",
-                               &UIWatchesInternal::readTextOverflowCount, false, false, Render );
-    SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::readTimePaused, false, false, Simulation );
-    SW_AUTOMATION_START_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::readLoadingScreen );
-    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepOptions{}, Render );
+                               &UIWatchesInternal::tryGetTextOverflowCount, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( timePaused, "Time.Paused", "1 while a game time pause request is held (pause menu, loading screen)", &UIWatchesInternal::tryGetTimePaused, false, false, Simulation );
+    SW_AUTOMATION_START_BLOCKER( uiLoadingScreen, "UILoadingScreen", &UIWatchesInternal::getLoadingScreenReadiness );
+    SW_AUTOMATION_STEP( uiLayoutDump, "UILayoutDump", &UIWatchesInternal::runLayoutDump, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepDesc{}, Render );
 } // namespace sw

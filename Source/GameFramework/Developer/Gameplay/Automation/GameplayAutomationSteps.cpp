@@ -185,11 +185,11 @@ namespace sw
     } // namespace
 
     // 시간 감기는 씬 틱 뒤에 돈다 — 감은 시각의 알림은 다음 틱의 디렉터 · 일정이 받는다.
-    SW_AUTOMATION_STEP( worldAdvanceGameTime, "AdvanceGameTime", &GameplayAutomationStepsInternal::runAdvanceGameTime, &GameplayAutomationStepsInternal::validateAdvanceGameTime, AutomationStepOptions{}, Simulation );
+    SW_AUTOMATION_STEP( worldAdvanceGameTime, "AdvanceGameTime", &GameplayAutomationStepsInternal::runAdvanceGameTime, &GameplayAutomationStepsInternal::validateAdvanceGameTime, AutomationStepDesc{}, Simulation );
 
     // 탈것 단계는 씬 틱 뒤(틱 밖)에 돈다 — `VehicleSeatComponent` 은 틱 안에서 부르지 않는다.
-    SW_AUTOMATION_STEP( controlMount, "Mount", &GameplayAutomationStepsInternal::runMountStep, &AutomationStep::validateProperties<MountStepParams>, AutomationStepOptions{}, Simulation );
-    SW_AUTOMATION_STEP( controlDismount, "Dismount", &GameplayAutomationStepsInternal::runDismountStep, &AutomationStep::validateProperties<DismountStepParams>, AutomationStepOptions{}, Simulation );
+    SW_AUTOMATION_STEP( controlMount, "Mount", &GameplayAutomationStepsInternal::runMountStep, &AutomationStep::validateProperties<MountStepParams>, AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( controlDismount, "Dismount", &GameplayAutomationStepsInternal::runDismountStep, &AutomationStep::validateProperties<DismountStepParams>, AutomationStepDesc{}, Simulation );
 } // namespace sw
 
 #include "GameplayAutomationSteps.cpp.gen.inl"

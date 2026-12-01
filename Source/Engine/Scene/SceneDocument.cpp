@@ -101,10 +101,10 @@ namespace sw
             static void parseDataLayers( string_view text, vector<string>& outListLayer )
             {
                 outListLayer.clear();
-                StringSplitOptions options{};
-                options._bTrim      = true;
-                options._bDropEmpty = true;
-                for ( const string_view name : StringUtil::split( text, ",", options ) )
+                StringSplitParams splitParams{};
+                splitParams._bTrim      = true;
+                splitParams._bDropEmpty = true;
+                for ( const string_view name : StringUtil::split( text, ",", splitParams ) )
                 {
                     outListLayer.emplace_back( name );
                 }

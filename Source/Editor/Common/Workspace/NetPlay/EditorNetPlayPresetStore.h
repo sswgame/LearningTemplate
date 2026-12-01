@@ -1,6 +1,6 @@
 /**
  * @file EditorNetPlayPresetStore.h
- * @brief 멀티 프로세스 재생의 사용자 프리셋(이름 붙인 `EditorNetPlayOptions`)을 사용자 파일 하나에 저장 · 고르기 · 지우기를 합니다. ImGui 에 의존하지 않습니다.
+ * @brief 멀티 프로세스 재생의 사용자 프리셋(이름 붙인 `EditorNetPlayParams`)을 사용자 파일 하나에 저장 · 고르기 · 지우기를 합니다. ImGui 에 의존하지 않습니다.
  * @details 파일은 `Saved/Editor/NetPlayPresets.json` 이고 커밋하지 않는다. 바꾸는 호출은 즉시 파일을 다시 쓴다 — 에디터가 죽어도
  *          마지막으로 고른 프리셋이 남는다. 깨진 파일은 환경설정 · 단축키와 같은 한 경로(`EditorUserFile::quarantineCorruptFile`)로 치운다.
  */
@@ -13,7 +13,7 @@
 
 #include "Editor/Common/Config/EditorUserFile.h"
 #include "Editor/Common/EditorExports.h"
-#include "Editor/Common/Workspace/NetPlay/EditorNetPlayOptions.h"
+#include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 
 namespace sw::editor
 {
@@ -36,19 +36,19 @@ namespace sw::editor
          */
         [[nodiscard]] EditorUserFileResult load( const AbsolutePath& filePath );
         /**
-         * @brief @p name 으로 @p playOptions 를 저장하고(같은 이름이 있으면 덮는다) 그 프리셋을 고른 것으로 둔 뒤 파일을 씁니다.
+         * @brief @p name 으로 @p playParams 를 저장하고(같은 이름이 있으면 덮는다) 그 프리셋을 고른 것으로 둔 뒤 파일을 씁니다.
          * @return 이름이 비었거나, `load` 하지 않았거나, 파일을 쓰지 못하면 false 입니다(이유는 오류로 남긴다).
          */
-        [[nodiscard]] bool savePreset( string_view name, const EditorNetPlayOptions& playOptions );
+        [[nodiscard]] bool savePreset( string_view name, const EditorNetPlayParams& playParams );
         /** @brief @p name 을 고른 것으로 두고 파일을 씁니다. 없는 이름이거나 쓰지 못하면 false 이고 고른 것은 그대로입니다(바꾸는 호출은 모두 그렇다). */
         [[nodiscard]] bool selectPreset( string_view name );
         /** @brief @p name 을 지우고 파일을 씁니다. 고른 프리셋이었으면 고른 것도 비웁니다. 없는 이름이거나 쓰지 못하면 false 입니다. */
         [[nodiscard]] bool removePreset( string_view name );
 
         /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
-        const EditorNetPlayOptions* findPreset( string_view name ) const;
+        const EditorNetPlayParams* findPreset( string_view name ) const;
         /** @brief 고른 프리셋의 구성입니다. 고른 것이 없으면 nullptr 입니다. */
-        const EditorNetPlayOptions*        findSelectedPreset() const { return findPreset( _file._selectedPresetName ); }
+        const EditorNetPlayParams*         findSelectedPreset() const { return findPreset( _file._selectedPresetName ); }
         const vector<EditorNetPlayPreset>& getPresets() const { return _file._listPreset; }
         const string&                      getSelectedPresetName() const { return _file._selectedPresetName; }
 

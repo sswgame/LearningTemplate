@@ -44,7 +44,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `CameraManager.Blending` 입니다. 대상 매니저가 블렌드 중이면 1 입니다. */
-            [[nodiscard]] static bool readBlending( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBlending( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CameraManagerComponent* pManager = findTargetManager( query, outValue );
                 if ( pManager == nullptr )
@@ -54,7 +54,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `CameraManager.PendingCamera` 입니다. 대기 뷰의 오브젝트 이름이고, 대기 뷰가 없으면 `none` 입니다. */
-            [[nodiscard]] static bool readPendingCamera( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPendingCamera( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const CameraManagerComponent* pManager = findTargetManager( query, outValue );
                 if ( pManager == nullptr )
@@ -66,7 +66,7 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( cameraManagerBlending, "CameraManager.Blending", "1 while the target's camera manager blends between views", &CameraManagerComponentWatchesInternal::readBlending, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( cameraManagerBlending, "CameraManager.Blending", "1 while the target's camera manager blends between views", &CameraManagerComponentWatchesInternal::tryGetBlending, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( cameraManagerPendingCamera, "CameraManager.PendingCamera", "Name of the object the target's camera manager is about to look through; none without a pending view",
-                               &CameraManagerComponentWatchesInternal::readPendingCamera, true, false, Simulation );
+                               &CameraManagerComponentWatchesInternal::tryGetPendingCamera, true, false, Simulation );
 } // namespace sw

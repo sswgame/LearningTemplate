@@ -98,7 +98,7 @@ namespace sw::editor
         io.MouseDoubleClickTime    = map.getDoubleClickTime().toSecondsFloat32();
         io.MouseDoubleClickMaxDist = map.getDoubleClickMaxDistance();
         // 글을 치는 중에는 Ctrl+S 같은 단축키도 그 글 칸의 것이다(예전 처리와 같다). 재배치 창이 키를 받는 중에도 실행하지 않는다.
-        if ( areActionsBlocked() )
+        if ( isEveryActionBlocked() )
             return;
         // 발화 판정은 Model 이 한다. 실행은 판정이 끝난 뒤 — 명령이 등록부를 다시 만들어도(모듈 리로드) 순회 중인 목록을 읽지 않는다.
         vector<string> listCommandID;
@@ -114,19 +114,19 @@ namespace sw::editor
         _listQueuedCommand.push_back( QueuedCommand{ string( commandID ), target } );
     }
 
-    bool EditorInputActionSubsystem::areActionsBlocked() const
+    bool EditorInputActionSubsystem::isEveryActionBlocked() const
     {
         return _bCommandsSuspended || ImGui::GetIO().WantTextInput;
     }
 
     bool EditorInputActionSubsystem::wasActionTriggered( string_view action ) const
     {
-        return areActionsBlocked() == false && _shortcuts.wasActionTriggered( action );
+        return isEveryActionBlocked() == false && _shortcuts.wasActionTriggered( action );
     }
 
     bool EditorInputActionSubsystem::isActionDown( string_view action ) const
     {
-        return areActionsBlocked() == false && _shortcuts.isActionDown( action );
+        return isEveryActionBlocked() == false && _shortcuts.isActionDown( action );
     }
 
     bool EditorInputActionSubsystem::decideKeyboardOwner()

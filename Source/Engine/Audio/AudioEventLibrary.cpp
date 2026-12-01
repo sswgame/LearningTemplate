@@ -207,12 +207,12 @@ namespace sw
 
     bool AudioEventLibrary::loadFromAsset( const AssetID& assetID )
     {
-        return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadOptions{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
+        return ReflectedXMLFile::loadAsset( assetID, *this, ReflectedXMLReadParams{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
     }
 
     bool AudioEventLibrary::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadOptions{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
+        return ReflectedXMLFile::loadAssetFromDetachedText( xmlText, sourceName, *this, ReflectedXMLReadParams{ nullptr, &AudioEventLibraryInternal::flattenPresets } );
     }
 
     void AudioEventLibrary::validate( ValidationContext& context ) const

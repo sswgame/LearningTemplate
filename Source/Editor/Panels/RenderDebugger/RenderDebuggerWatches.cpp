@@ -31,7 +31,7 @@ namespace sw::editor
         };
 
         /** @brief 렌더 디버거 창 값 하나를 읽습니다. 창이 열려 있지 않으면 값을 내지 않습니다. */
-        [[nodiscard]] bool readRenderDebuggerValue( RenderDebuggerWatchKind kind, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderDebuggerValue( RenderDebuggerWatchKind kind, AutomationWatchValue& outValue )
         {
             const EditorPanelRegistrySubsystem* pPanels = getWatchPanelManager( __func__ );
             const RenderDebuggerPanel*          pPanel  = pPanels != nullptr ? pPanels->findPanel<RenderDebuggerPanel>() : nullptr;
@@ -79,60 +79,60 @@ namespace sw::editor
         }
 
         /** @brief 렌더 스레드가 공개하는 값의 활동 수 — 그린 프레임 수입니다. */
-        [[nodiscard]] uint64 readRenderDebuggerActivity( const GameObjectManager* /*pManager*/ )
+        [[nodiscard]] uint64 getRenderDebuggerActivity( const GameObjectManager* /*pManager*/ )
         {
             return RenderPresentCounter::read();
         }
 
-        [[nodiscard]] bool readRenderDebuggerTab( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderDebuggerTab( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderDebuggerValue( RenderDebuggerWatchKind::Tab, outValue );
+            return tryGetRenderDebuggerValue( RenderDebuggerWatchKind::Tab, outValue );
         }
 
-        [[nodiscard]] bool readRenderDebuggerEvents( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderDebuggerEvents( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderDebuggerValue( RenderDebuggerWatchKind::EventCount, outValue );
+            return tryGetRenderDebuggerValue( RenderDebuggerWatchKind::EventCount, outValue );
         }
 
-        [[nodiscard]] bool readRenderDebuggerStopEvent( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderDebuggerStopEvent( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderDebuggerValue( RenderDebuggerWatchKind::StopEvent, outValue );
+            return tryGetRenderDebuggerValue( RenderDebuggerWatchKind::StopEvent, outValue );
         }
 
-        [[nodiscard]] bool readRenderDebuggerGraphPasses( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderDebuggerGraphPasses( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderDebuggerValue( RenderDebuggerWatchKind::GraphPasses, outValue );
+            return tryGetRenderDebuggerValue( RenderDebuggerWatchKind::GraphPasses, outValue );
         }
 
-        [[nodiscard]] bool readRenderDebuggerGraphNodes( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderDebuggerGraphNodes( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderDebuggerValue( RenderDebuggerWatchKind::GraphNodes, outValue );
+            return tryGetRenderDebuggerValue( RenderDebuggerWatchKind::GraphNodes, outValue );
         }
 
-        [[nodiscard]] bool readRenderDebuggerBuffers( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderDebuggerBuffers( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderDebuggerValue( RenderDebuggerWatchKind::BufferCount, outValue );
+            return tryGetRenderDebuggerValue( RenderDebuggerWatchKind::BufferCount, outValue );
         }
 
-        [[nodiscard]] bool readRenderDebuggerBufferRows( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
+        [[nodiscard]] bool tryGetRenderDebuggerBufferRows( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
         {
-            return readRenderDebuggerValue( RenderDebuggerWatchKind::BufferRows, outValue );
+            return tryGetRenderDebuggerValue( RenderDebuggerWatchKind::BufferRows, outValue );
         }
     } // namespace
 
     SW_AUTOMATION_WATCH( editorRenderDebuggerTab, "Editor.RenderDebuggerTab", "RenderDebuggerTab name of the tab the Render Debugger panel shows",
-                         &readRenderDebuggerTab, Render );
+                         &tryGetRenderDebuggerTab, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerEvents, "Editor.RenderDebuggerEvents", "Main-view scene draws the frame debugger recorded in the last published frame",
-                              &readRenderDebuggerEvents, &readRenderDebuggerActivity, Render );
+                              &tryGetRenderDebuggerEvents, &getRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerStopEvent, "Editor.RenderDebuggerStopEvent",
-                              "Recorded draw the frame debugger stops at (0 = first); -1 while it records the whole frame or is off", &readRenderDebuggerStopEvent,
-                              &readRenderDebuggerActivity, Render );
+                              "Recorded draw the frame debugger stops at (0 = first); -1 while it records the whole frame or is off", &tryGetRenderDebuggerStopEvent,
+                              &getRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerGraphPasses, "Editor.RenderDebuggerGraphPasses", "Passes of the render graph capture the Render Debugger panel shows",
-                              &readRenderDebuggerGraphPasses, &readRenderDebuggerActivity, Render );
+                              &tryGetRenderDebuggerGraphPasses, &getRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerGraphNodes, "Editor.RenderDebuggerGraphNodes", "Pass nodes the Render Debugger graph canvas drew last frame (must equal the passes)",
-                              &readRenderDebuggerGraphNodes, &readRenderDebuggerActivity, Render );
+                              &tryGetRenderDebuggerGraphNodes, &getRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerBuffers, "Editor.RenderDebuggerBuffers", "Frame graph buffers (RenderGraphImportedResourceTable) the Render Debugger panel lists",
-                              &readRenderDebuggerBuffers, &readRenderDebuggerActivity, Render );
+                              &tryGetRenderDebuggerBuffers, &getRenderDebuggerActivity, Render );
     SW_AUTOMATION_WALL_WATCH( editorRenderDebuggerBufferRows, "Editor.RenderDebuggerBufferRows", "Rows of the buffer the Render Debugger panel read back (0 before the read arrives)",
-                              &readRenderDebuggerBufferRows, &readRenderDebuggerActivity, Render );
+                              &tryGetRenderDebuggerBufferRows, &getRenderDebuggerActivity, Render );
 } // namespace sw::editor

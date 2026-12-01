@@ -13,7 +13,7 @@
  * @code
  *     uint64 XClient::requestFoo( FooDelegate onFoo )
  *     {
- *         return _fooCallTable.send( *_pClient, XMethod::kFoo, body, NetRequestOptions{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &XClient::onFooResponse, this ), onFoo );
+ *         return _fooCallTable.send( *_pClient, XMethod::kFoo, body, NetRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &XClient::onFooResponse, this ), onFoo );
  *     }
  *     void XClient::onFooResponse( const OnlineResponse& response )
  *     {
@@ -37,7 +37,7 @@ namespace sw
      * @class ServiceClientCallTable
      * @brief 요청 id 와 델리게이트를 짝짓는 테이블입니다.
      * @details 클라이언트, 본문, 옵션, 응답 델리게이트 타입은 `send` 의 템플릿 인자라 이 헤더는 `OnlineServiceClient.h` 를 끌어오지 않는다.
-     *          @p TClient 는 `sendRequest( method, body, options, onResponse )`, `rejectRequest( errorCode, onResponse )`, `peekNextRequestID()` 를 가진다(`OnlineServiceClient`).
+     *          @p TClient 는 `sendRequest( method, body, params, onResponse )`, `rejectRequest( errorCode, onResponse )`, `peekNextRequestID()` 를 가진다(`OnlineServiceClient`).
      *          대기 중인 호출은 버리는 API 가 없다. 클라이언트는 요청마다 콜백을 정확히 한 번 부르므로(끊김과 시한도 실패 응답이다) 테이블은 응답으로만 빈다.
      */
     template <typename TDelegate>
@@ -45,23 +45,23 @@ namespace sw
     {
     public:
         /** @brief 요청을 보내고 @p onDone 을 그 요청 id 에 붙인 뒤 요청 id 를 반환합니다. 응답 처리기 @p onResponse 는 `take` 로 @p onDone 을 꺼냅니다. */
-        template <typename TClient, typename TBody, typename TOptions, typename TOnResponse>
-        uint64 send( TClient& client, uint16 method, const TBody& body, const TOptions& options, const TOnResponse& onResponse, const TDelegate& onDone )
+        template <typename TClient, typename TBody, typename TParams, typename TOnResponse>
+        uint64 send( TClient& client, uint16 method, const TBody& body, const TParams& params, const TOnResponse& onResponse, const TDelegate& onDone )
         {
             return dispatch( client, onDone, [&]()
-            { return client.sendRequest( method, body, options, onResponse ); } );
+            { return client.sendRequest( method, body, params, onResponse ); } );
         }
 
         /**
          * @brief @p message 를 키트 메시지 목록 @p TMessages 로 써서 보냅니다(`send`).
          * @details 범위 밖 값이 있어 쓰지 못하면 보내지 않고 `kInvalidRequest` 응답으로 끝냅니다(`reject`). 서버가 같은 본문을 거절한 것과 같은 결과입니다.
          */
-        template <typename TMessages, typename TClient, typename TMessage, typename TOptions, typename TOnResponse>
-        uint64 sendMessage( TClient& client, uint16 method, const TMessage& message, const TOptions& options, const TOnResponse& onResponse, const TDelegate& onDone )
+        template <typename TMessages, typename TClient, typename TMessage, typename TParams, typename TOnResponse>
+        uint64 sendMessage( TClient& client, uint16 method, const TMessage& message, const TParams& params, const TOnResponse& onResponse, const TDelegate& onDone )
         {
             BitWriter body = BitWriter::makeSecret(); // 요청에 비밀번호 · 티켓이 실린다
             if ( TMessages::write( body, message ) )
-                return send( client, method, body, options, onResponse, onDone );
+                return send( client, method, body, params, onResponse, onDone );
             return reject( client, OnlineError::kInvalidRequest, onResponse, onDone );
         }
 

@@ -33,7 +33,7 @@ namespace sw
         struct CityBuildInputComponentWatchesInternal
         {
             /** @brief 감시 값 `City.CursorCellX` · `City.CursorCellZ` 입니다. 커서가 땅 밖이면 값이 없습니다. */
-            [[nodiscard]] static bool readCursorCellX( const CityBuildInputComponent& buildInput, float64& outValue )
+            [[nodiscard]] static bool tryGetCursorCellX( const CityBuildInputComponent& buildInput, float64& outValue )
             {
                 int2  tile{};
                 int32 size = 1;
@@ -43,7 +43,7 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readCursorCellZ( const CityBuildInputComponent& buildInput, float64& outValue )
+            [[nodiscard]] static bool tryGetCursorCellZ( const CityBuildInputComponent& buildInput, float64& outValue )
             {
                 int2  tile{};
                 int32 size = 1;
@@ -57,7 +57,7 @@ namespace sw
 
     SW_AUTOMATION_GETTER_WATCH( cityTool, "City.Tool", "Selected build tool (0 road, then the catalog buildings in order)", CityBuildInputComponent, &CityBuildInputComponent::getSelectedTool, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( cityCursorCellX, "City.CursorCellX", "Ground tile X under the pointer; absent while the pointer is off the ground", CityBuildInputComponent,
-                                   &CityBuildInputComponentWatchesInternal::readCursorCellX, Simulation );
+                                   &CityBuildInputComponentWatchesInternal::tryGetCursorCellX, Simulation );
     SW_AUTOMATION_COMPONENT_WATCH( cityCursorCellZ, "City.CursorCellZ", "Ground tile Z (city row) under the pointer; absent while the pointer is off the ground", CityBuildInputComponent,
-                                   &CityBuildInputComponentWatchesInternal::readCursorCellZ, Simulation );
+                                   &CityBuildInputComponentWatchesInternal::tryGetCursorCellZ, Simulation );
 } // namespace sw

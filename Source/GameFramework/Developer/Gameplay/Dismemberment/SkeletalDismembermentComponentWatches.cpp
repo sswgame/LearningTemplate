@@ -47,7 +47,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `SkeletalDismemberment.SeveredCount` 입니다. 대상에서 잘린 영역 수입니다. */
-            [[nodiscard]] static bool readSeveredCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetSeveredCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SkeletalDismembermentComponent* pFound = findTarget( query, outValue );
                 if ( pFound == nullptr )
@@ -57,7 +57,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `SkeletalDismemberment.MeshLODCount` 입니다. 대상 몸 메시(같은 오브젝트의 SkeletalMeshComponent)의 LOD 단계 수(LOD 0 포함)입니다 — 자른 뒤에도 원본과 같아야 한다. */
-            [[nodiscard]] static bool readMeshLODCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetMeshLODCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SkeletalDismembermentComponent* pFound = findTarget( query, outValue );
                 const SkeletalMeshComponent*          pUnit  = pFound != nullptr ? pFound->getOwner()->getComponent<SkeletalMeshComponent>() : nullptr;
@@ -72,7 +72,7 @@ namespace sw
             }
 
             /** @brief 감시 값 `SkeletalDismemberment.RegionSurfaceValue` 입니다. 영역 `key` 의 표면 상태에 오른 잘린 면 채널(_severedSurfaceChannel) 값입니다. 표에 없는 영역이면 값이 없습니다. */
-            [[nodiscard]] static bool readRegionSurfaceValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetRegionSurfaceValue( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SkeletalDismembermentComponent* pFound = findTarget( query, outValue );
                 if ( pFound == nullptr )
@@ -95,8 +95,8 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( dismembermentSeveredCount, "SkeletalDismemberment.SeveredCount", "Body regions severed from the target", &SkeletalDismembermentComponentDevInternal::readSeveredCount, true, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( dismembermentMeshLODCount, "SkeletalDismemberment.MeshLODCount", "LOD levels of the target's body mesh (LOD 0 included); a cut keeps the count", &SkeletalDismembermentComponentDevInternal::readMeshLODCount, true,
+    SW_AUTOMATION_QUERY_WATCH( dismembermentSeveredCount, "SkeletalDismemberment.SeveredCount", "Body regions severed from the target", &SkeletalDismembermentComponentDevInternal::tryGetSeveredCount, true, false, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( dismembermentMeshLODCount, "SkeletalDismemberment.MeshLODCount", "LOD levels of the target's body mesh (LOD 0 included); a cut keeps the count", &SkeletalDismembermentComponentDevInternal::tryGetMeshLODCount, true,
                                false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( dismembermentRegionSurfaceValue, "SkeletalDismemberment.RegionSurfaceValue", "Severed surface channel value of the target's body region named key", &SkeletalDismembermentComponentDevInternal::readRegionSurfaceValue, true, true, Simulation );
+    SW_AUTOMATION_QUERY_WATCH( dismembermentRegionSurfaceValue, "SkeletalDismemberment.RegionSurfaceValue", "Severed surface channel value of the target's body region named key", &SkeletalDismembermentComponentDevInternal::tryGetRegionSurfaceValue, true, true, Simulation );
 } // namespace sw

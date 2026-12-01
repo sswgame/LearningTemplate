@@ -247,7 +247,7 @@ namespace sw
 
     bool Material::resolveTextureAssets( IRHIDevice* pRHI )
     {
-        if ( pRHI == nullptr || engine::areEngineSubsystemsBound() == false )
+        if ( pRHI == nullptr || engine::isEveryEngineSubsystemBound() == false )
             return true; // 엔진 서비스 없이 도는 도구 · 테스트는 텍스처를 풀지 않는다(텍스처 캐시가 없다)
         // 빌린 장치는 빌리는 이 자리에서 적는다. 늦은 색 공간 알림의 표지 다시 담기(`syncTextureDisplaySignals`)와 인스턴스 덮어쓰기(`getRHIDevice`)가 이 값을 본다.
         _pRHIDevice = pRHI;
@@ -384,7 +384,7 @@ namespace sw
     {
         if ( _listAcquiredTexturePath.empty() )
             return;
-        if ( engine::areEngineSubsystemsBound() )
+        if ( engine::isEveryEngineSubsystemBound() )
         {
             TextureCache& textures = engine::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
             for ( const string& path : _listBorrowedTexturePath )

@@ -31,7 +31,7 @@ namespace sw
 
     bool SceneEnvironmentSubsystem::isEnvironmentTimeFrozen()
     {
-        return engine::areEngineSubsystemsBound() && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFreezeEnvironmentTime == SW_TRUE;
+        return engine::isEveryEngineSubsystemBound() && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bFreezeEnvironmentTime == SW_TRUE;
     }
 
     void SceneEnvironmentSubsystem::update( float32 deltaTime )
@@ -86,7 +86,7 @@ namespace sw
 
     MaterialGlobals SceneEnvironmentSubsystem::collectMaterialGlobals()
     {
-        if ( _bGlobalParametersRequested == SW_FALSE && engine::areEngineSubsystemsBound() )
+        if ( _bGlobalParametersRequested == SW_FALSE && engine::isEveryEngineSubsystemBound() )
         {
             _bGlobalParametersRequested = SW_TRUE;
             _globalParameters           = MaterialParameterCollection::acquire( AssetID{ engine::getSubsystem<EngineDefaultAssets>()._materialGlobals.get() } ); // 읽지 못하면 받기가 오류를 남긴다

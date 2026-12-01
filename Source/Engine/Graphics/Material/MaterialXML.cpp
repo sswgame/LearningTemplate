@@ -194,8 +194,8 @@ namespace sw
                 MaterialMultiCompile multiCompile{};
                 multiCompile._name     = multiCompileProperties._name;
                 multiCompile._selected = multiCompileProperties._selected;
-                XMLNode optionsNode    = item.findChild( "_options" );
-                MaterialXMLInternal::parseStringListItems( optionsNode, multiCompile._listOption );
+                XMLNode optionListNode = item.findChild( "_options" );
+                MaterialXMLInternal::parseStringListItems( optionListNode, multiCompile._listOption );
                 if ( multiCompile._selected.empty() == false || multiCompile._listOption.empty() == false )
                     outDesc._listMultiCompile.push_back( std::move( multiCompile ) );
             }
