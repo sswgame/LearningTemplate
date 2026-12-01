@@ -39,7 +39,7 @@
                     _combatShooterRange="3"
                     _cubeSpacing="2"
                     _cameraHeightRatio="0.28"
-                    _cameraRefreshDelay="0.5"
+                    _cameraRefreshDelaySeconds="0.5"
                     _waveHeight="0.75"
                     _wavePhaseStep="21.199439"
                     _waveScaleMin="0.6"

@@ -154,11 +154,11 @@ namespace sw
             return HubActionResult::CoolingDown;
         if ( float3::getHorizontalDistance( pAvatar->_profile._position, creature._def._position ) > _rules._attackRange )
             return HubActionResult::OutOfRange;
-        pAvatar->_attackCooldown.start( _rules._attackCooldownSeconds );
+        pAvatar->_attackCooldown.start( static_cast<float32>( _rules._attackCooldownSeconds.toSeconds() ) );
         if ( DepletingValue::take( creature._health, _rules._attackPower )._bDepleted == SW_FALSE )
             return HubActionResult::Ok;
         creature._bPresent = SW_FALSE;
-        creature._respawn.start( _rules._creatureRespawnSeconds );
+        creature._respawn.start( static_cast<float32>( _rules._creatureRespawnSeconds.toSeconds() ) );
         grantDefeatReward( *pAvatar, creature._def._position );
         return HubActionResult::Ok;
     }
@@ -174,7 +174,7 @@ namespace sw
         if ( float3::getHorizontalDistance( pAvatar->_profile._position, herb._def._position ) > _rules._gatherRange )
             return HubActionResult::OutOfRange;
         herb._bPresent = SW_FALSE;
-        herb._respawn.start( _rules._herbRespawnSeconds );
+        herb._respawn.start( static_cast<float32>( _rules._herbRespawnSeconds.toSeconds() ) );
         ++pAvatar->_profile._herbCount;
         addExperience( *pAvatar, _rules._herbExperience );
         return HubActionResult::Ok;
