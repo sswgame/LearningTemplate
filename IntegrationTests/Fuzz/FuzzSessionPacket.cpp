@@ -15,7 +15,7 @@ namespace
 {
     struct FuzzSessionPacketInternal
     {
-        static constexpr float64 kStepSeconds  = 1.0 / 60.0;
+        static constexpr sw::Duration kStep  = sw::Duration::fromSeconds( 1 ) / 60;
         static constexpr uint16  kServerPort   = 4000;
         static constexpr uint16  kAttackerPort = 5000;
 
@@ -24,13 +24,13 @@ namespace
         {
             sw::NetConnection connection;
             sw::ByteReader    reader( pData, size );
-            float64           time = 0.0;
+            sw::MonotonicNanoseconds time{};
             while ( reader.getRemainingByteCount() > sizeof( uint16 ) )
             {
                 const size_t       packetSize = std::min<size_t>( reader.readUint16(), reader.getRemainingByteCount() );
                 const uint8* const pPacket    = pData + ( size - reader.getRemainingByteCount() );
                 sw::BitReader      packet( pPacket, static_cast<int32>( packetSize ) );
-                time += kStepSeconds;
+                time += kStep;
                 (void)connection.readPacket( time, packet );
                 if ( reader.skipBytes( packetSize ) == false )
                     return;
@@ -66,11 +66,11 @@ namespace
             writer.writeUint32( headerID );
             writer.writeUint32( sw::NetEndpoint::computePacketChecksum( headerID, pData, static_cast<int32>( size ) ) );
             writer.writeBytes( pData, size );
-            float64 time = 0.0;
+            sw::MonotonicNanoseconds time{};
             for ( int32 round = 0; round < 2; ++round ) // 같은 패킷이 두 번 와도(중복) 선다
             {
                 (void)pAttacker->send( pServerTransport->getLocalAddress(), datagram.data(), static_cast<int32>( datagram.size() ) );
-                time += kStepSeconds;
+                time += kStep;
                 server.update( time );
             }
         }

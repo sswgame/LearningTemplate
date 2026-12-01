@@ -64,8 +64,6 @@ namespace sw
         bool isRunning() const { return _bRunning.load( std::memory_order_acquire ); }
         /** @brief 스레드가 `update` 를 돈 수입니다(진단 · 테스트). */
         uint64 getUpdateCount() const { return _updateCount.load( std::memory_order_relaxed ); }
-        /** @brief 스레드가 `update` 에 넘기는 시각(초, 단조 증가 — 프로세스 안에서 공통)입니다. */
-        static float64 getTime();
 
     private:
         /** @brief 스레드 본문입니다. @p stopToken 이 정지를 받을 때까지 엔드포인트를 갱신합니다. */

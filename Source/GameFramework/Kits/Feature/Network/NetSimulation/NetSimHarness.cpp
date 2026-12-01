@@ -72,10 +72,10 @@ namespace sw
         return _pInner != nullptr ? _pInner->getLocalAddress() : NetAddress{};
     }
 
-    void NetSimTrafficCounter::update( float64 time )
+    void NetSimTrafficCounter::update( MonotonicNanoseconds now )
     {
         if ( _pInner != nullptr )
-            _pInner->update( time );
+            _pInner->update( now );
     }
 
     bool NetSimTrafficCounter::waitForReceive( Duration timeout )
@@ -201,7 +201,7 @@ namespace sw
         , _pServer{}
         , _listClient{}
         , _pGame{ nullptr }
-        , _time{ 0.0 }
+        , _time{}
         , _tick{ 0 }
         , _nextWorldIndex{ 1 }
         , _bStepping{ SW_FALSE }
@@ -216,9 +216,9 @@ namespace sw
     bool NetSimHarness::initialize( const SceneEngineSubsystems& services, const NetSimConfig& settings, INetSimGame* pGame )
     {
         shutdown();
-        if ( settings._tickInterval <= 0.0 )
+        if ( settings._tickInterval <= Duration::zero() )
         {
-            SW_LOG_ERROR_ID( "NetSimHarness.NetSimHarnessTickIntervalMust", "NetSimHarness: tick interval must be positive (%#)", settings._tickInterval );
+            SW_LOG_ERROR_ID( "NetSimHarness.NetSimHarnessTickIntervalMust", "NetSimHarness: tick interval must be positive (%# ns)", settings._tickInterval.toNanoseconds() );
             return false;
         }
         _settings = settings;
@@ -226,7 +226,7 @@ namespace sw
             return false; // 게임 세션과 같은 송신 속도 조절. 없으면 하니스를 세우지 않는다(읽기가 알렸다)
         _services       = services;
         _pGame          = pGame;
-        _time           = 0.0;
+        _time           = MonotonicNanoseconds{};
         _tick           = 0;
         _nextWorldIndex = 1;
         _pNetwork       = make_unique<LoopbackNetwork>();
@@ -292,7 +292,7 @@ namespace sw
         NetEndpointConfig hostSettings = _settings._hostSettings;
         hostSettings._saltSeed         = mixNetSimSeed( _settings._seed, 0x10000u + static_cast<uint64>( worldIndex ) ) | 1u;
         // 송신 간격이 틱의 배수일 때 틱 시각(틱 × 간격)의 반올림 오차로 한 틱 늦게 나갈 수 있다. 반 틱 앞당겨서 "k 틱마다 한 번" 이 정확히 지켜지게 한다.
-        hostSettings._sendInterval = MathUtil::max( Duration::zero(), hostSettings._sendInterval - Duration::fromSeconds( _settings._tickInterval * 0.5 ) );
+        hostSettings._sendInterval = MathUtil::max( Duration::zero(), hostSettings._sendInterval - _settings._tickInterval / 2 );
         Scene* pBorrowedScene      = nullptr;
         if ( _settings._pSceneSource != nullptr )
         {
@@ -442,8 +442,8 @@ namespace sw
             return;
         _bStepping = SW_TRUE;
         ++_tick;
-        _time                   = static_cast<float64>( _tick ) * _settings._tickInterval;
-        const float32 deltaTime = static_cast<float32>( _settings._tickInterval );
+        _time                   = MonotonicNanoseconds{} + _settings._tickInterval * static_cast<int64>( _tick ); // 틱 수에서 셈해 흘림이 쌓이지 않는다
+        const float32 deltaTime = static_cast<float32>( _settings._tickInterval.toSeconds() );
         _pServer->update( deltaTime );
         for ( unique_ptr<NetSimWorld>& pWorld : _listClient )
         {

@@ -134,7 +134,7 @@ namespace sw::editor
     {
         if ( _pHarness == nullptr )
             return 0;
-        const uint32 stepCount = _stepPacer.consume( frameSeconds, _pHarness->getTickInterval(), kMaxStepsPerFrame );
+        const uint32 stepCount = _stepPacer.consume( frameSeconds, _pHarness->getTickInterval().toSeconds(), kMaxStepsPerFrame );
         _pHarness->stepTicks( stepCount );
         return stepCount;
     }

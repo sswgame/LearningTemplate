@@ -23,11 +23,6 @@ namespace sw
         stop();
     }
 
-    float64 NetEndpointThread::getTime()
-    {
-        return MonotonicClock::nowSeconds();
-    }
-
     bool NetEndpointThread::start( NetEndpoint* pHost, const NetEndpointThreadConfig& settings )
     {
         if ( pHost == nullptr || _thread.joinable() )
@@ -56,10 +51,10 @@ namespace sw
         const Duration maxWait = _settings._maxWait > Duration::zero() ? _settings._maxWait : Duration::zero();
         while ( stopToken.isStopRequested() == false )
         {
-            _pHost->update( getTime() );
+            _pHost->update( MonotonicClock::now() );
             _updateCount.fetch_add( 1, std::memory_order_relaxed );
             // 받을 것이 오거나(UDP poll) 다음 기한(재전송 · 타임아웃 · 유지)이 되거나 다른 스레드가 보낼 것을 넣어 깨울 때까지 잔다.
-            (void)_pHost->waitForReceive( getTime(), maxWait );
+            (void)_pHost->waitForReceive( MonotonicClock::now(), maxWait );
         }
         _pHost->releaseUpdateThread();
     }

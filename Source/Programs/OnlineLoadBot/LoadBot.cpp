@@ -46,7 +46,7 @@ namespace sw
         if ( _bOpen == false )
             return;
         _host.disconnectAll();
-        _host.update( 0.0 ); // 끊김 패킷이 나가게 한 번 돈다
+        _host.update( LoadBotRunner::kRunStart ); // 끊김 패킷이 나가게 한 번 돈다
         _transport.close();
         _bOpen = false;
         _state = State::Idle;
@@ -56,7 +56,7 @@ namespace sw
     {
         if ( _bOpen == false )
             return;
-        _host.update( ( now - LoadBotRunner::kRunStart ).toSeconds() ); // NetEndpoint 는 실수 초 시각을 받는다. 바꾸는 곳은 여기 하나다
+        _host.update( now );
 
         _host.pollEvents( _listEvent );
         for ( const NetEndpointEvent& event : _listEvent )

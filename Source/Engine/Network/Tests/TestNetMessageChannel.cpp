@@ -62,12 +62,12 @@ SW_TEST_CASE( NetMessageChannelTest, ReplicatedSchemaMismatchIsRefusedAtHandshak
     SW_REQUIRE_TRUE( server.listen() );
     SW_REQUIRE_TRUE( sameClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4100 ) } ) );
     SW_REQUIRE_TRUE( otherClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4100 ) } ) );
-    float64 time = 0.0;
+    MonotonicNanoseconds time = MonotonicNanoseconds{};
     SW_EXPECT_LOG( "Net.ConnectionRefused" );
     SW_EXPECT_LOG( "Net.ServerRefused" );
     for ( int32 frame = 0; frame < 20; ++frame )
     {
-        time += 1.0 / 60.0;
+        time += Duration::fromSeconds( 1 ) / 60;
         server.update( time );
         sameClient.update( time );
         otherClient.update( time );
