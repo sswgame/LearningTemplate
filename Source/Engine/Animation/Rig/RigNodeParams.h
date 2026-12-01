@@ -7,6 +7,7 @@
  *          언리얼 애님 노드의 UPROPERTY 파라미터 구조체 자리다 — 키 · 기본값 · 범위를 한 곳에 둔다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
@@ -124,8 +125,8 @@ namespace sw
         hashed_string _bone{};
         PROPERTY( Name = "initial" )
         uint32 _initial{ 0 };
-        PROPERTY( Name = "settle_seconds", Min = 0.0, Units = s )
-        float32 _settleSeconds{ 0.0f };
+        PROPERTY( Name = "settleSeconds", Min = 0.0 )
+        Duration _settleSeconds{};
     };
 
     /** @brief 거리 제한(`Distance`)의 칸입니다. `min <= max` 는 노드가 본다. */
@@ -415,8 +416,8 @@ namespace sw
         float32 _gravityScale{ RigSpringSettings{}._gravityScale };
         PROPERTY( Name = "particle_radius", Min = 0.0, Units = m )
         float32 _particleRadius{ RigSpringSettings{}._particleRadius };
-        PROPERTY( Name = "fixed_step", Min = 0.0001, Units = s )
-        float32 _fixedStep{ RigSpringSettings{}._fixedStep };
+        PROPERTY( Name = "fixedStepSeconds", Min = 0.0001 )
+        Duration _fixedStepSeconds{ Duration::fromSeconds( RigSpringSettings{}._fixedStep ) };
         PROPERTY( Name = "max_substeps", Min = 1 )
         uint32 _maxSubsteps{ RigSpringSettings{}._maxSubStep };
         PROPERTY( Name = "teleport_distance", Min = 0.0, Units = m )

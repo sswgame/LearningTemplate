@@ -5,7 +5,7 @@
 		<node id="2" name="Walk" x="280" y="80" loopMode="Loop" />
 	</nodes>
 	<links>
-		<link id="100" from="1" to="2" blend="0.1" />
-		<link id="101" from="2" to="1" blend="0.1" />
+		<link id="100" from="1" to="2" blendSeconds="0.1" />
+		<link id="101" from="2" to="1" blendSeconds="0.1" />
 	</links>
 </AnimationGraphAsset>

@@ -11,64 +11,64 @@
 		<node id="7" name="TurnOff" x="480.0" y="200.0" loopMode="Once" />
 	</nodes>
 	<links>
-		<link id="1" from="1" to="7" blend="0.1">
+		<link id="1" from="1" to="7" blendSeconds="0.1">
 			<condition param="Dead" op="GreaterEqual" value="0.5" />
 		</link>
-		<link id="2" from="2" to="7" blend="0.1">
+		<link id="2" from="2" to="7" blendSeconds="0.1">
 			<condition param="Dead" op="GreaterEqual" value="0.5" />
 		</link>
-		<link id="3" from="3" to="7" blend="0.1">
+		<link id="3" from="3" to="7" blendSeconds="0.1">
 			<condition param="Dead" op="GreaterEqual" value="0.5" />
 		</link>
-		<link id="4" from="4" to="7" blend="0.1">
+		<link id="4" from="4" to="7" blendSeconds="0.1">
 			<condition param="Dead" op="GreaterEqual" value="0.5" />
 		</link>
-		<link id="5" from="5" to="7" blend="0.1">
+		<link id="5" from="5" to="7" blendSeconds="0.1">
 			<condition param="Dead" op="GreaterEqual" value="0.5" />
 		</link>
-		<link id="6" from="6" to="7" blend="0.1">
+		<link id="6" from="6" to="7" blendSeconds="0.1">
 			<condition param="Dead" op="GreaterEqual" value="0.5" />
 		</link>
-		<link id="7" from="1" to="2" blend="0.2" />
-		<link id="8" from="2" to="6" blend="0.08">
+		<link id="7" from="1" to="2" blendSeconds="0.2" />
+		<link id="8" from="2" to="6" blendSeconds="0.08">
 			<trigger param="Hit" />
 		</link>
-		<link id="9" from="3" to="6" blend="0.08">
+		<link id="9" from="3" to="6" blendSeconds="0.08">
 			<trigger param="Hit" />
 		</link>
-		<link id="10" from="4" to="6" blend="0.08">
+		<link id="10" from="4" to="6" blendSeconds="0.08">
 			<trigger param="Hit" />
 		</link>
-		<link id="11" from="5" to="6" blend="0.08">
+		<link id="11" from="5" to="6" blendSeconds="0.08">
 			<trigger param="Hit" />
 		</link>
-		<link id="12" from="2" to="5" blend="0.12">
+		<link id="12" from="2" to="5" blendSeconds="0.12">
 			<trigger param="Attack" />
 		</link>
-		<link id="13" from="3" to="5" blend="0.12">
+		<link id="13" from="3" to="5" blendSeconds="0.12">
 			<trigger param="Attack" />
 		</link>
-		<link id="14" from="4" to="5" blend="0.12">
+		<link id="14" from="4" to="5" blendSeconds="0.12">
 			<trigger param="Attack" />
 		</link>
-		<link id="15" from="5" to="2" blend="0.2" />
-		<link id="16" from="6" to="2" blend="0.2" />
-		<link id="17" from="2" to="3" blend="0.25">
+		<link id="15" from="5" to="2" blendSeconds="0.2" />
+		<link id="16" from="6" to="2" blendSeconds="0.2" />
+		<link id="17" from="2" to="3" blendSeconds="0.25">
 			<condition param="Move" op="Equal" value="1.0" />
 		</link>
-		<link id="18" from="2" to="4" blend="0.25">
+		<link id="18" from="2" to="4" blendSeconds="0.25">
 			<condition param="Move" op="Equal" value="2.0" />
 		</link>
-		<link id="19" from="3" to="2" blend="0.25">
+		<link id="19" from="3" to="2" blendSeconds="0.25">
 			<condition param="Move" op="Equal" value="0.0" />
 		</link>
-		<link id="20" from="3" to="4" blend="0.25">
+		<link id="20" from="3" to="4" blendSeconds="0.25">
 			<condition param="Move" op="Equal" value="2.0" />
 		</link>
-		<link id="21" from="4" to="2" blend="0.25">
+		<link id="21" from="4" to="2" blendSeconds="0.25">
 			<condition param="Move" op="Equal" value="0.0" />
 		</link>
-		<link id="22" from="4" to="3" blend="0.25">
+		<link id="22" from="4" to="3" blendSeconds="0.25">
 			<condition param="Move" op="Equal" value="1.0" />
 		</link>
 	</links>

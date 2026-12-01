@@ -35,17 +35,17 @@
 		</node>
 	</nodes>
 	<links>
-		<link id="1" from="1" to="2" blend="0.15">
+		<link id="1" from="1" to="2" blendSeconds="0.15">
 			<trigger param="Sow" />
 		</link>
-		<link id="2" from="1" to="3" blend="0.15">
+		<link id="2" from="1" to="3" blendSeconds="0.15">
 			<trigger param="Water" />
 		</link>
-		<link id="3" from="1" to="4" blend="0.15">
+		<link id="3" from="1" to="4" blendSeconds="0.15">
 			<trigger param="Harvest" />
 		</link>
-		<link id="4" from="2" to="1" blend="0.2" />
-		<link id="5" from="3" to="1" blend="0.2" />
-		<link id="6" from="4" to="1" blend="0.2" />
+		<link id="4" from="2" to="1" blendSeconds="0.2" />
+		<link id="5" from="3" to="1" blendSeconds="0.2" />
+		<link id="6" from="4" to="1" blendSeconds="0.2" />
 	</links>
 </AnimationGraphAsset>

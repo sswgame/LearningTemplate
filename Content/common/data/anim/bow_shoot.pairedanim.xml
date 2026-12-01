@@ -6,8 +6,8 @@
   발사는 공유 알림 ReleaseArrow 가 활 오브젝트의 알림 표(SpawnPrefab — 투사체 프리팹, 시위 소켓)로 간다. 시각을 바꾸면 생성기의 kReleaseSeconds 도 바꾼다(TestMakeBowProps 가 대조한다).
 -->
 <PairedAnimation duration="1.0666667">
-  <Role name="Archer" anchor="true" required="true" clip="2H_Ranged_Shoot" enterBlend="0.15" exitState="Idle" exitBlend="0.2"/>
-  <Role name="Bow" required="true" clip="Bow_Shoot_Bow" align="None" enterBlend="0" exitState="Bow_Idle" exitBlend="0.1"/>
-  <Role name="Arrow" required="false" clip="Arrow_Nock" start="0.2" align="None" enterBlend="0" exitState="Arrow_Hidden" exitBlend="0"/>
+  <Role name="Archer" anchor="true" required="true" clip="2H_Ranged_Shoot" enterBlendSeconds="0.15" exitState="Idle" exitBlendSeconds="0.2"/>
+  <Role name="Bow" required="true" clip="Bow_Shoot_Bow" align="None" enterBlendSeconds="0" exitState="Bow_Idle" exitBlendSeconds="0.1"/>
+  <Role name="Arrow" required="false" clip="Arrow_Nock" start="0.2" align="None" enterBlendSeconds="0" exitState="Arrow_Hidden" exitBlendSeconds="0"/>
   <Notify name="ReleaseArrow" time="0.6" role="Bow"/>
 </PairedAnimation>

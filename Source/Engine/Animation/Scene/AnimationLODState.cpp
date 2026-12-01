@@ -106,7 +106,7 @@ namespace sw
         state._bVisible        = bVisible ? SW_TRUE : SW_FALSE;
         state._screenSize      = bVisible ? screenSize : 0.0f;
         state._significance    = state._screenSize;
-        state._nodeFadeSeconds = settings._nodeFadeSeconds;
+        state._nodeFadeSeconds = static_cast<float32>( settings._nodeFadeSeconds.toSeconds() ); // 상태는 프레임마다 float 로 읽는다
         if ( settings._listRateLevel.empty() == false )
         {
             const uint32                 levelIndex = settings.selectRateLevel( state._screenSize );

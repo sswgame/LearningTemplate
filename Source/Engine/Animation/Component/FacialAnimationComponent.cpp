@@ -40,7 +40,7 @@ namespace sw
             }
 
             /** @brief 0 ~ 1 사이 [min, max] 의 값입니다. */
-            static float32 pickBetween( float32 minValue, float32 maxValue, float32 random ) { return minValue + ( maxValue - minValue ) * random; }
+            static float32 pickBetween( Duration minValue, Duration maxValue, float32 random ) { return static_cast<float32>( minValue.toSeconds() + ( maxValue - minValue ).toSeconds() * random ); } // 타이머는 float 누적기라 초로 돌려준다
 
             /** @brief 깜빡임 정도입니다 — 길이의 앞 절반에 감고 뒤 절반에 뜬다. */
             static float32 computeBlinkAmount( float32 elapsed, float32 duration )
@@ -174,7 +174,7 @@ namespace sw
         if ( isAnimationActive() == false )
             loadRig();
         bindToUnit();
-        _blinkTimer = FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minInterval, getFacialRig().getBlink()._maxInterval, _random.nextFloat() );
+        _blinkTimer = FacialAnimationInternal::pickBetween( getFacialRig().getBlink()._minIntervalSeconds, getFacialRig().getBlink()._maxIntervalSeconds, _random.nextFloat() );
     }
 
     void FacialAnimationComponent::onEndPlay()
@@ -412,16 +412,17 @@ namespace sw
     void FacialAnimationComponent::advanceTime( float32 deltaSeconds )
     {
         // 깜빡임: 타이머가 다 되면 길이만큼 감았다 뜨고, 다음 간격을 뽑는다.
-        const FacialBlinkDef& blink = getFacialRig().getBlink();
+        const FacialBlinkDef& blink         = getFacialRig().getBlink();
+        const float32         blinkDuration = static_cast<float32>( blink._durationSeconds.toSeconds() );
         if ( _bBlink == SW_TRUE && blink._listTarget.empty() == false )
         {
             if ( _blinkElapsed >= 0.0f )
             {
                 _blinkElapsed += deltaSeconds;
-                if ( _blinkElapsed >= blink._duration )
+                if ( _blinkElapsed >= blinkDuration )
                 {
                     _blinkElapsed = -1.0f;
-                    _blinkTimer   = FacialAnimationInternal::pickBetween( blink._minInterval, blink._maxInterval, _random.nextFloat() );
+                    _blinkTimer   = FacialAnimationInternal::pickBetween( blink._minIntervalSeconds, blink._maxIntervalSeconds, _random.nextFloat() );
                 }
             }
             else
@@ -430,7 +431,7 @@ namespace sw
                 if ( _blinkTimer <= 0.0f )
                     _blinkElapsed = 0.0f;
             }
-            _blinkAmount = FacialAnimationInternal::computeBlinkAmount( _blinkElapsed, blink._duration );
+            _blinkAmount = FacialAnimationInternal::computeBlinkAmount( _blinkElapsed, blinkDuration );
         }
         else
         {
@@ -447,7 +448,7 @@ namespace sw
             {
                 const float32 amplitude = gaze._saccadeAmplitude.radians();
                 _saccadeOffset          = float2{ ( _random.nextFloat() * 2.0f - 1.0f ) * amplitude, ( _random.nextFloat() * 2.0f - 1.0f ) * amplitude };
-                _saccadeTimer           = FacialAnimationInternal::pickBetween( gaze._saccadeMinInterval, gaze._saccadeMaxInterval, _random.nextFloat() );
+                _saccadeTimer           = FacialAnimationInternal::pickBetween( gaze._saccadeMinIntervalSeconds, gaze._saccadeMaxIntervalSeconds, _random.nextFloat() );
             }
         }
         else

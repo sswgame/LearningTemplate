@@ -27,7 +27,7 @@ SW_TEST_CASE( FacialRigTest, BadBlinkIntervalLeavesEmptyRig )
 {
     FacialRig rig;
     SW_EXPECT_LOG( "FacialRig.FacialRigBlinkIntervals" );
-    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"/></_listExpression><_blink _minInterval="0"/></FacialRig>)", "FacialRigTest" ) );
+    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"/></_listExpression><_blink _minIntervalSeconds="0"/></FacialRig>)", "FacialRigTest" ) );
     SW_EXPECT_TRUE( rig.getExpressions().empty() );
 }
 
@@ -39,7 +39,7 @@ SW_TEST_CASE( FacialRigTest, FailedReloadKeepsPreviousRig )
     FacialRig rig;
     SW_REQUIRE_TRUE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Happy"/></_listExpression></FacialRig>)", "FacialRigTest" ) );
     SW_EXPECT_LOG( "FacialRig.FacialRigBlinkIntervals" );
-    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Sad"/></_listExpression><_blink _minInterval="0"/></FacialRig>)", "FacialRigTest" ) );
+    SW_EXPECT_FALSE( rig.loadFromDetachedText( R"(<FacialRig><_listExpression><FacialPose _name="Sad"/></_listExpression><_blink _minIntervalSeconds="0"/></FacialRig>)", "FacialRigTest" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), rig.getExpressions().size() );
     SW_EXPECT_TRUE( rig.getExpressions()[0]._name == hashed_string( "Happy" ) );
 }
