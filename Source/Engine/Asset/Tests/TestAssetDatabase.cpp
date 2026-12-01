@@ -206,10 +206,10 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheRegistryLayer )
 }
 
 /**
- * @brief [AssetDatabaseTest] 원본 `.meta` 의 산출물 표에 없는 산출물은 정체성이 없고 결함이다 — 이름에서 GUID 를 짐작하지 않는다(표를 쓰기 전의 옛 산출물)
- * @details 음성 대조: 색인이 표에 없는 이름을 `fromName` 으로 메우면 결함 단언과 GUID 없음 단언이 진다.
+ * @brief [AssetDatabaseTest] 원본 `.meta` 의 산출물 표에 없는 산출물(새 산출물 종류 · 표를 쓰지 않은 자동 실행의 임포트)은 임포트가 그 줄에 적을 GUID(원본 GUID + 이름)로 오른다
+ * @details 음성 대조: 색인이 줄 없는 산출물을 결함으로 두면 결함 없음 단언과 GUID 단언이 진다.
  */
-SW_TEST_CASE( AssetDatabaseTest, OutputMissingFromTheTableHasNoIdentity )
+SW_TEST_CASE( AssetDatabaseTest, OutputMissingFromTheTableReadsTheDerivedIdentity )
 {
     const AssetIdentityRules        rules  = AssetDatabaseTestUtil::makeRules();
     const AssetGUID                 source = AssetGUID::create();
@@ -224,10 +224,36 @@ SW_TEST_CASE( AssetDatabaseTest, OutputMissingFromTheTableHasNoIdentity )
     };
     vector<AssetIdentityIssue> listIssue;
     const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::UnlistedOutput, "common/models/tree.skeleton.xml" ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listIssue.size() );
-    SW_EXPECT_FALSE( database.findGUID( "common/models/tree.skeleton.xml" ).has_value() );
-    SW_EXPECT_TRUE( database.findGUID( "common/models/tree.mesh" ).has_value() );
+    SW_EXPECT_TRUE( listIssue.empty() );
+    const optional<AssetGUID> skeleton = database.findGUID( "common/models/tree.skeleton.xml" );
+    SW_REQUIRE_TRUE( skeleton.has_value() );
+    SW_EXPECT_TRUE( *skeleton == AssetGUID::fromName( source, ".skeleton.xml" ) );
+    const optional<AssetGUID> mesh = database.findGUID( "common/models/tree.mesh" );
+    SW_REQUIRE_TRUE( mesh.has_value() );
+    SW_EXPECT_TRUE( mesh->toString() == listOutput[0]._guid ); // 줄이 있으면 줄이 이긴다
+}
+
+/**
+ * @brief [AssetDatabaseTest] 쿠킹 · 파일 감시의 정체성 읽기는 표에 없는 산출물도 GUID 를 내고 원본 `.meta` 를 바꾸지 않는다
+ * @details 음성 대조: 읽기가 표에 줄을 적으면 바이트 비교가, 줄이 없을 때 없음을 내면 GUID 단언이 진다.
+ */
+SW_TEST_CASE( AssetDatabaseTest, ReadingAnUnlistedOutputLeavesTheMetaUntouched )
+{
+    const AssetIdentityRules rules      = AssetDatabaseTestUtil::makeRules();
+    const AssetGUID          source     = AssetGUID::create();
+    const AbsolutePath       sourceMeta = sw::test::makeScratchPath( "common/models_raw/stone.glb.meta" );
+    const AbsolutePath       skeleton   = sw::test::makeScratchPath( "common/models/stone.skeleton.xml" );
+    const string             metaText   = AssetMeta::makeText( "common/models_raw/stone.glb", source, {
+    },
+                                                               { { ".mesh", AssetGUID::create().toString() } } );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourceMeta, metaText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( skeleton, "<Skeleton/>" ).has_value() );
+    const optional<AssetGUID> guid = rules.readIdentity( skeleton, "common/models/stone.skeleton.xml" );
+    SW_REQUIRE_TRUE( guid.has_value() );
+    SW_EXPECT_TRUE( *guid == AssetGUID::fromName( source, ".skeleton.xml" ) );
+    string after;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( sourceMeta, after ).has_value() );
+    SW_EXPECT_EQUAL( metaText, after );
 }
 
 /** @brief [AssetDatabaseTest] 디스크의 산출물 하나의 정체성(파일 감시 · 쿠킹)도 원본 `.meta` 의 산출물 표 줄이다 */
@@ -618,8 +644,6 @@ namespace
                     return "missing-meta";
                 case AssetIdentityIssueKind::OrphanMeta:
                     return "orphan-meta";
-                case AssetIdentityIssueKind::UnlistedOutput:
-                    return "unlisted-output";
                 case AssetIdentityIssueKind::InvalidMeta:
                     return "invalid-meta";
                 case AssetIdentityIssueKind::InvalidRedirect:

@@ -285,8 +285,14 @@ namespace sw
         string toXML() const;
         /** @brief @p text 를 엄격하게 읽고 GUID 를 돌려줍니다. 읽지 못하거나 GUID · 원본 자리가 글 표기가 아니면 @p sourceLabel 과 이유를 오류로 남기고 없음입니다. */
         [[nodiscard]] optional<AssetGUID> parseXML( string_view text, string_view sourceLabel );
-        /** @brief 산출물 표에서 이름 @p outputName(대소문자 무시)의 GUID 입니다. 줄이 없거나 GUID 가 글 표기가 아니면 없음입니다. */
+        /**
+         * @brief 산출물 이름 @p outputName(대소문자 무시)의 GUID 입니다. 표에 줄이 있으면 그 GUID, 없으면 원본 GUID 와 이름에서 만든 값(`AssetGUID::fromName`)입니다.
+         * @details 줄이 없을 때의 값은 임포트가 그 줄에 적을 값과 같다. 그래서 표를 쓰지 않는 실행(자동 실행의 임포트 · 쿠킹 · 런타임 색인)도 파일을 건드리지 않고 같은 정체성을 읽는다.
+         *          줄의 GUID 나 원본 GUID 가 글 표기가 아니면 없음입니다.
+         */
         [[nodiscard]] optional<AssetGUID> findOutputGUID( string_view outputName ) const;
+        /** @brief 산출물 표에 이름 @p outputName(대소문자 무시)의 줄이 있으면 true 입니다. */
+        [[nodiscard]] bool hasOutputRow( string_view outputName ) const;
         /** @brief 원본을 @p sourcePath 로 옮긴 서술로 고칩니다 — 이름만 바꾸고 GUID · 내용 주소 · 임포트 예외 · 산출물 표는 그대로입니다(읽은 서술에만 부른다). */
         void renameSource( string_view sourcePath );
         /** @brief 원본 에셋 id @p sourcePath 의 서술 id(`<id>.meta`)입니다 — 색인 키 · 오류 표시용 글. 디스크 자리는 `AbsolutePath` 판입니다. */
@@ -311,7 +317,6 @@ namespace sw
         InvalidHeader,   ///< 머리를 읽지 못했다 · 자리가 틀렸다
         MissingMeta,     ///< 원본 곁에 `.meta` 가 없다
         OrphanMeta,      ///< `.meta` 곁에 원본이 없고 저장소 주소도 아니다(원본만 옮기거나 지웠다)
-        UnlistedOutput,  ///< 산출물 자리의 파일인데 원본 `.meta` 의 산출물 표에 그 이름이 없다(다시 임포트한다)
         InvalidMeta,     ///< `.meta` 를 읽지 못했다 · 원본 이름이 맞지 않는다 · 곁에 원본이 있는데 저장소 주소를 적었다
         InvalidRedirect, ///< 리다이렉트 표(`redirects.xml`)의 정체성 대체 줄이 틀렸다
         Unreadable,      ///< 파일을 읽지 못했다
@@ -345,8 +350,8 @@ namespace sw
         /**
          * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
          * @details 결함은 @p outListIssue 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
-         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 임포트 산출물 폴더의 정체성 없는 파일(머리 · `.meta` 없음)은 산출물이다 — 원본 표에 이름이 없으면
-         *          결함이고, 원본 `.meta` 가 없으면(내용 주소 공유 결과 `_shared/`) 정체성이 없다. 판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Tests/AssetIdentityCases.json`).
+         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 임포트 산출물 폴더의 정체성 없는 파일(머리 · `.meta` 없음)은 산출물이다. 원본 표에 이름이 없으면
+         *          `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 원본 `.meta` 가 없으면(내용 주소 공유 결과 `_shared/`) 정체성이 없다. 판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Tests/AssetIdentityCases.json`).
          */
         static AssetDatabase build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
         /**
