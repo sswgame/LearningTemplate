@@ -21,7 +21,7 @@ from generate.generator_output import BUILD_ROOT_NAME, GeneratorError, require_b
 from generate.target_guards import GUARD_FOLDER_NAME, HEADER_TOKEN, MONOTONIC_CLOCK_HEADER, RULE_FILE, collect_dev_allow_headers, collect_guards, generate_target_guards, read_guard_rules, write_guard_files, write_guard_set  # noqa: E402
 
 DEBUG_DRAW_HEADER = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
-DEV_HEADER = "Engine/Scene/Dev/SceneCookTransform.h"
+DEV_HEADER = "Engine/Scene/Dev/DevSceneStreamingAccess.h"
 
 
 class GeneratorOutputDirTest(unittest.TestCase):

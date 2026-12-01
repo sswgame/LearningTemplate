@@ -2188,9 +2188,6 @@
 		<entry key="EditorInputMap.LoadReplayTip"
 		       text="리플레이 파일에서 프레임을 읽어 지금 기록을 바꿉니다. 재생 중이면 먼저 멈춥니다."
 		       sourceHash="7904278dd8250a83" />
-		<entry key="EditorInputMap.MapPathTip"
-		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 에셋 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다."
-		       sourceHash="363b2678670a43ee" />
 		<entry key="EditorInputMap.NewActionNameTip"
 		       text="게임 코드가 새 액션을 조회할 때 쓰는 이름입니다(예: Jump, Move)."
 		       sourceHash="83496480a49ebf96" />
@@ -3717,9 +3714,6 @@
 		<entry key="EditorUIPreview.BuildFailed"
 		       text="문서를 만들지 못했습니다(로그를 확인합니다)."
 		       sourceHash="d17190e882579c0a" />
-		<entry key="EditorUIPreview.DocumentPathTip"
-		       text="미리 볼 UI 문서(*.ui.xml)의 에셋 경로입니다. 바꾸면 미리보기를 다시 만듭니다."
-		       sourceHash="f236ddb3bf3f6e45" />
 		<entry key="EditorUIPreview.EnterPathHint"
 		       text="UI 문서 경로(*.ui.xml)를 입력합니다."
 		       sourceHash="7759119c25d5a622" />
