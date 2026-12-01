@@ -65,19 +65,14 @@ namespace sw
         // 적지 않은 칸은 생성자의 초기값이다. 깨진 값 · 범위 밖 값은 표 전체를 읽지 않는 오류다(자르지 않는다).
         SpawnTableRootParams rootParams{ _pacing, _budgetPerMinute, _maxBudget, _startBudget, _bRefundOnDespawn == SW_TRUE, _minIntervalSeconds, _maxIntervalSeconds, _maxAlive };
         bool                 bValid = root.readProperties( rootParams, context );
-        if ( rootParams._maxIntervalSeconds < rootParams._minIntervalSeconds ) // 리플렉션 Min 은 Duration 칸을 다른 칸으로 가리키지 못한다
-        {
-            context.addError( "SpawnDirector.SpawnTableIntervalRange", "maxInterval is smaller than minInterval" );
-            bValid = false;
-        }
-        _pacing             = rootParams._pacing;
-        _budgetPerMinute    = rootParams._budgetPerMinute;
-        _maxBudget          = rootParams._maxBudget;
-        _startBudget        = rootParams._startBudget;
-        _bRefundOnDespawn   = rootParams._bRefund ? SW_TRUE : SW_FALSE;
-        _minIntervalSeconds = rootParams._minIntervalSeconds;
-        _maxIntervalSeconds = rootParams._maxIntervalSeconds;
-        _maxAlive           = rootParams._maxAlive;
+        _pacing                     = rootParams._pacing;
+        _budgetPerMinute            = rootParams._budgetPerMinute;
+        _maxBudget                  = rootParams._maxBudget;
+        _startBudget                = rootParams._startBudget;
+        _bRefundOnDespawn           = rootParams._bRefund ? SW_TRUE : SW_FALSE;
+        _minIntervalSeconds         = rootParams._minIntervalSeconds;
+        _maxIntervalSeconds         = rootParams._maxIntervalSeconds;
+        _maxAlive                   = rootParams._maxAlive;
         // 키가 없으면 곡선이 대체값을 쓴다(곡선의 계약). 모르는 이름 · 깨진 키는 오류다.
         using Element                          = XMLCatalogElement<SpawnTable>;
         static constexpr Element kArrElement[] = {
