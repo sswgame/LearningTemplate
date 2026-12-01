@@ -164,6 +164,7 @@ namespace sw
         };
     } // namespace
 
+    // 종류가 정하는 사실(비트 · 깃발 · 재사용 조건)은 `RenderPassKindInfo` 표와 XML 에 두고, CPU 상태를 읽는 패스 몸통만 여기 코드로 둔다(언리얼 RDG · 유니티 SRP · Godot 도 패스 몸통은 코드다).
     // 실행 함수는 종류 → 함수 표(`PassExecutorTable`)에서 배열 칸 하나로 찾는다. 뷰 패스 종류를 더하고 칸을 빠뜨리면 `findPassExecutor` 의 static_assert 가 멈춘다.
     void FrameRecorder::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
