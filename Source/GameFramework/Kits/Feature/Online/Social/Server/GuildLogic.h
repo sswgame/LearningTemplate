@@ -53,6 +53,15 @@ namespace sw
 {
     class ILedgerPolicy;
     class ServiceStore;
+    class ServiceIndexTable;
+    class ServiceLinkTable;
+    template <typename TRecord>
+    class ServiceRecordTable;
+    struct GuildApplicationStoreRecord;
+    struct GuildGrantStoreRecord;
+    struct GuildInviteStoreRecord;
+    struct GuildMemberStoreRecord;
+    struct GuildStoreRecord;
 
     /** @brief 길드 요청 종류입니다. */
     enum class GuildOperation : uint8
@@ -191,6 +200,19 @@ namespace sw
     class SW_KIT_SERVER_API GuildLogic
     {
     public:
+        static const ServiceRecordTable<GuildStoreRecord>&            getGuildTable();              ///< "social_guild" 이다
+        static const ServiceRecordTable<GuildMemberStoreRecord>&      getMemberTable();             ///< "social_guild_member" 이다
+        static const ServiceLinkTable&                                getAccountGuildTable();       ///< "social_account_guild" 이다
+        static const ServiceLinkTable&                                getNameTable();               ///< "social_guild_name" 이다
+        static const ServiceRecordTable<GuildInviteStoreRecord>&      getInviteTable();             ///< "social_guild_invite" 이다
+        static const ServiceIndexTable&                               getInviteExpiryTable();       ///< "social_guild_invite_expiry" 이다
+        static const ServiceRecordTable<GuildApplicationStoreRecord>& getApplicationTable();        ///< "social_guild_application" 이다
+        static const ServiceIndexTable&                               getApplicationExpiryTable();  ///< "social_guild_application_expiry" 이다
+        static const ServiceIndexTable&                               getAccountApplicationTable(); ///< "social_account_application" 이다. 신청의 역색인 `<계정>/<길드>`(값 없음)입니다. 신청 키가 길드 앞이라 탈퇴 정리가 계정의 신청을 여기서 찾는다. 신청을 쓰고 지우는 트랜잭션이 함께 맞춘다.
+        static const ServiceLinkTable&                                getDepositorTable();          ///< "social_guild_depositor" 이다. 이전 불가 자산을 맡긴 사람(`<길드>/<계정>`)입니다. 원장은 보유자를 열거하지 못하므로 해산 확인과 창고 목록이 이것으로 몫을 찾습니다.
+        static const ServiceRecordTable<GuildGrantStoreRecord>&       getGrantTable();              ///< "social_guild_storage_grant" 이다. 맡긴 사람이 준 꺼내기 허용(`<길드>/<맡긴 사람>/<받는 계정>/<자산>`)입니다.
+        static const ServiceLinkTable&                                getSequenceTable();           ///< "social_sequence" 이다
+
         GuildLogic();
 
         /** @param policy 운영 값(서버 설정에서 읽은 것 — 설정 읽기가 범위를 이미 봤다) */

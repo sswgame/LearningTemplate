@@ -30,32 +30,6 @@ namespace sw
             static constexpr const utf8* kWhisperPrefix = "whisper.";
             static constexpr Duration    kIndexDay      = Duration::fromSeconds( constant::time::kSecondsPerDay ); ///< TTL 색인 줄 하나가 맡는 날짜 폭
 
-            static const ServiceRecordTable<ChatMessage>& getHistoryTable()
-            {
-                static const ServiceRecordTable<ChatMessage> s_table{ "chat_history" };
-                return s_table;
-            }
-
-            static const ServiceIndexTable& getHistoryIndexTable()
-            {
-                static const ServiceIndexTable s_table{ "chat_history_expiry" };
-                return s_table;
-            }
-
-            /** @brief 보낸 사람 색인 `<보낸 계정 16진>/<보낸 시각 16진>/<기록 키>`(값 없음)입니다. 탈퇴 정리가 계정의 기록을 찾는다. 접두어 아래가 시각 순서다. */
-            static const ServiceIndexTable& getSenderTable()
-            {
-                static const ServiceIndexTable s_table{ "chat_history_sender" };
-                return s_table;
-            }
-
-            /** @brief 보낸 사람 색인의 TTL 색인 `<날짜 끝 16진>/<보낸 계정 16진>/`(보낸 사람 · 날짜마다 한 줄)입니다. */
-            static const ServiceIndexTable& getSenderIndexTable()
-            {
-                static const ServiceIndexTable s_table{ "chat_history_sender_expiry" };
-                return s_table;
-            }
-
             static UnixMilliseconds getDayEnd( UnixMilliseconds sent )
             {
                 const int64 dayMs = kIndexDay.toMilliseconds(); // 시각 틱이 밀리초라 날짜 경계를 그 단위로 나눈다
@@ -179,24 +153,24 @@ namespace sw
                 for ( const ChatMessage& message : listMessage )
                 {
                     const string historyKey = ChatLogicInternal::makeHistoryKey( message );
-                    if ( transaction.tryPut( ChatLogicInternal::getHistoryTable(), historyKey, message ) == false )
+                    if ( transaction.tryPut( ChatLogic::getHistoryTable(), historyKey, message ) == false )
                     {
                         ++write._rejectedCount; // 표가 오류 로그를 남겼다. 이 기록만 빼고 나머지는 쓴다
                         continue;
                     }
                     if ( message._senderID == kInvalidAccountID )
                         continue; // 시스템 메시지다
-                    transaction.put( ChatLogicInternal::getSenderTable(), ChatLogicInternal::makeSenderKey( message._senderID, message._sent.count(), historyKey ) );
+                    transaction.put( ChatLogic::getSenderTable(), ChatLogicInternal::makeSenderKey( message._senderID, message._sent.count(), historyKey ) );
                     const string senderIndexKey = ChatLogicInternal::makeSenderIndexKey( message._senderID, message._sent );
                     VectorUtil::addUnique( listSenderIndexKey, senderIndexKey );
                 }
                 for ( const string& senderIndexKey : listSenderIndexKey )
                 {
-                    transaction.put( ChatLogicInternal::getSenderIndexTable(), senderIndexKey, ServiceRecord::kAnyVersion );
+                    transaction.put( ChatLogic::getSenderIndexTable(), senderIndexKey, ServiceRecord::kAnyVersion );
                 }
                 for ( const string& indexKey : listIndexKey )
                 {
-                    transaction.put( ChatLogicInternal::getHistoryIndexTable(), indexKey, ServiceRecord::kAnyVersion );
+                    transaction.put( ChatLogic::getHistoryIndexTable(), indexKey, ServiceRecord::kAnyVersion );
                 }
                 const bool bCommitted = transaction.isEmpty() || ServiceCommitRunner::commitOnce( connection, transaction ) == ServiceStoreResult::Ok;
                 write._bCommitted     = bCommitted ? SW_TRUE : SW_FALSE;
@@ -210,12 +184,12 @@ namespace sw
                 vector<ServiceRecord>                    listRecord;
                 StringBuilder<constant::buffer::kMax256> channelPrefix;
                 channelPrefix.appendFormat( "%#/", channelID );
-                if ( ServiceRecordReader::readPage( connection, ChatLogicInternal::getHistoryTable(), channelPrefix.view(), cursor, maxCount, SortOrder::Descending, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), channelPrefix.view(), cursor, maxCount, SortOrder::Descending, listRecord )._result != ServiceStoreResult::Ok )
                     return read;
                 for ( const ServiceRecord& record : listRecord )
                 {
                     ChatMessage message;
-                    if ( ChatLogicInternal::getHistoryTable().decode( record, message ) == false )
+                    if ( ChatLogic::getHistoryTable().decode( record, message ) == false )
                     {
                         read._listMessage.clear();
                         return read;
@@ -242,7 +216,7 @@ namespace sw
                 vector<ServiceRecord>                    listRecord;
                 StringBuilder<constant::buffer::kMax256> channelPrefix;
                 channelPrefix.appendFormat( "%#/", request._channelID );
-                if ( ServiceRecordReader::readPage( connection, Internal::getHistoryTable(), channelPrefix.view(), cursorKey, contextCount, SortOrder::Descending, listRecord )._result != ServiceStoreResult::Ok )
+                if ( ServiceRecordReader::readPage( connection, ChatLogic::getHistoryTable(), channelPrefix.view(), cursorKey, contextCount, SortOrder::Descending, listRecord )._result != ServiceStoreResult::Ok )
                     return ChatServiceResult::fail( OnlineError::kUnavailable );
                 if ( listRecord.empty() || listRecord.front()._key != messageKey )
                     return ChatServiceResult::fail( OnlineError::kNotFound );
@@ -250,7 +224,7 @@ namespace sw
                 for ( auto recordIt = listRecord.rbegin(); recordIt != listRecord.rend(); ++recordIt )
                 {
                     ChatMessage message;
-                    if ( ChatLogicInternal::getHistoryTable().decode( *recordIt, message ) == false )
+                    if ( ChatLogic::getHistoryTable().decode( *recordIt, message ) == false )
                         return ChatServiceResult::fail( OnlineError::kUnavailable ); // 손상된 영속 기록은 건너뛰지 않고 이 신고를 실패로 돌려준다
                     ServiceReportLine& line = report._listLine.emplace_back();
                     line._senderName        = std::move( message._senderName );
@@ -845,8 +819,8 @@ namespace sw
     ServiceTTLRule ChatLogic::makeTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
-        rule._table           = ChatLogicInternal::getHistoryTable();
-        rule._ttlIndexTable   = ChatLogicInternal::getHistoryIndexTable();
+        rule._table           = ChatLogic::getHistoryTable();
+        rule._ttlIndexTable   = ChatLogic::getHistoryIndexTable();
         rule._expireAfter     = expireAfter;
         rule._pfnReadTime     = &ChatLogicInternal::readHistoryTimeMs;
         rule._pBackfillSource = make_shared<ChatHistoryBackfillSource>();
@@ -858,8 +832,8 @@ namespace sw
     {
         // 백필은 없다 — 색인보다 먼저 쓴 기록은 보낸 사람 줄이 없고, 기록 TTL(같은 기간)이 지운다
         ServiceTTLRule rule;
-        rule._table         = ChatLogicInternal::getSenderTable();
-        rule._ttlIndexTable = ChatLogicInternal::getSenderIndexTable();
+        rule._table         = ChatLogic::getSenderTable();
+        rule._ttlIndexTable = ChatLogic::getSenderIndexTable();
         rule._expireAfter   = expireAfter;
         rule._pfnReadTime   = &ChatLogicInternal::readSenderTimeMs;
         return rule;
@@ -877,7 +851,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listSender;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getSenderTable(), prefix, "", kPage, SortOrder::Ascending, listSender )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, ChatLogic::getSenderTable(), prefix, "", kPage, SortOrder::Ascending, listSender )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listSender.empty() )
@@ -886,16 +860,16 @@ namespace sw
             vector<string>     listSenderIndexKey; // 같은 날짜의 줄이 쪽 안에 여럿이어도 TTL 색인 줄은 한 번만 지운다(같은 키를 두 번 쓰는 트랜잭션은 거절된다)
             for ( const ServiceRecord& record : listSender )
             {
-                transaction.erase( Internal::getSenderTable(), record._key, record._version );
+                transaction.erase( ChatLogic::getSenderTable(), record._key, record._version );
                 UnixMilliseconds sent{};
                 if ( record._key.size() <= prefix.size() + width + 1 || Internal::readSenderTimeMs( record, sent ) == false )
                     continue; // 깨진 색인 줄이다 — 지우기만 한다
                 const string historyKey = record._key.substr( prefix.size() + width + 1 );
-                transaction.erase( Internal::getHistoryTable(), historyKey );
+                transaction.erase( ChatLogic::getHistoryTable(), historyKey );
                 const string senderIndexKey = Internal::makeSenderIndexKey( accountID, sent );
                 if ( VectorUtil::contains( listSenderIndexKey, senderIndexKey ) == false )
                 {
-                    transaction.erase( Internal::getSenderIndexTable(), senderIndexKey );
+                    transaction.erase( ChatLogic::getSenderIndexTable(), senderIndexKey );
                     listSenderIndexKey.push_back( senderIndexKey );
                 }
                 const string channelID = historyKey.substr( 0, historyKey.rfind( '/' ) );
@@ -911,7 +885,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> channelPrefix;
             channelPrefix.appendFormat( "%#/", channelID );
-            const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, Internal::getHistoryTable(), channelPrefix.view() );
+            const ServiceStoreResult erased = ServiceCommitRunner::erasePrefix( connection, ChatLogic::getHistoryTable(), channelPrefix.view() );
             if ( erased != ServiceStoreResult::Ok )
                 return erased;
         }
@@ -1044,5 +1018,32 @@ namespace sw
     void ChatLogic::applyReport( uint64 requestTag, ChatServiceResult result )
     {
         completeSimple( ChatMethod::Report::kID, requestTag, result );
+    }
+} // namespace sw
+
+namespace sw
+{
+    const ServiceRecordTable<ChatMessage>& ChatLogic::getHistoryTable()
+    {
+        static const ServiceRecordTable<ChatMessage> s_table{ "chat_history" };
+        return s_table;
+    }
+
+    const ServiceIndexTable& ChatLogic::getHistoryIndexTable()
+    {
+        static const ServiceIndexTable s_table{ "chat_history_expiry" };
+        return s_table;
+    }
+
+    const ServiceIndexTable& ChatLogic::getSenderTable()
+    {
+        static const ServiceIndexTable s_table{ "chat_history_sender" };
+        return s_table;
+    }
+
+    const ServiceIndexTable& ChatLogic::getSenderIndexTable()
+    {
+        static const ServiceIndexTable s_table{ "chat_history_sender_expiry" };
+        return s_table;
     }
 } // namespace sw

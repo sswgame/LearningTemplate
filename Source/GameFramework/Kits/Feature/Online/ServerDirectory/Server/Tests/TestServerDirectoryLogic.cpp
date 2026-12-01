@@ -202,9 +202,8 @@ namespace
         /** @brief 다른 서버가 쓴 것처럼 서비스를 거치지 않고 점검을 넣습니다. */
         void writeMaintenanceDirectly( const MaintenanceWindow& window )
         {
-            static const ServiceRecordTable<MaintenanceWindow> s_maintenanceTable{ "sd_maintenance" };
-            ServiceTransaction                                 transaction;
-            transaction.put( s_maintenanceTable, window._scope, window, 0 );
+            ServiceTransaction transaction;
+            transaction.put( ServerDirectoryLogic::getMaintenanceTable(), window._scope, window, 0 );
             SW_REQUIRE_TRUE( _database.commit( transaction ) == ServiceStoreResult::Ok );
         }
     };
@@ -359,8 +358,8 @@ SW_TEST_CASE( ServerDirectoryLogicTest, OperatorGuardRefusesNonOperators )
     }
 
     ServiceRecord record;
-    SW_EXPECT_TRUE( rig._database.readRecord( hashed_string( "sd_maintenance" ), "game", record ) == ServiceStoreResult::NotFound );
-    SW_EXPECT_TRUE( rig._database.readRecord( hashed_string( "sd_notice" ), ServiceKeyUtil::makeHex64( 4 ), record ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig._database.readRecord( ServerDirectoryLogic::getMaintenanceTable(), "game", record ) == ServiceStoreResult::NotFound );
+    SW_EXPECT_TRUE( rig._database.readRecord( ServerDirectoryLogic::getAnnouncementTable(), ServiceKeyUtil::makeHex64( 4 ), record ) == ServiceStoreResult::NotFound );
 
     vector<ServiceAuditEntry> listEntry;
     string                    nextCursor;

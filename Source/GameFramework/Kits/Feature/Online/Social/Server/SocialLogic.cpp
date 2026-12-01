@@ -33,25 +33,6 @@ namespace sw
             static constexpr Duration kPresenceTTL     = Duration::fromMilliseconds( 90000 );
             static constexpr Duration kPresenceRefresh = Duration::fromMilliseconds( 30000 );
 
-            static const ServiceRecordTable<SocialLinkStoreRecord>& getLinkTable()
-            {
-                static const ServiceRecordTable<SocialLinkStoreRecord> s_table{ "social_link" };
-                return s_table;
-            }
-
-            static const ServiceRecordTable<SocialCountStoreRecord>& getCountTable()
-            {
-                static const ServiceRecordTable<SocialCountStoreRecord> s_table{ "social_count" };
-                return s_table;
-            }
-
-            /** @brief 막음의 역색인 `<막힌 사람>/<막은 사람>`(값 없음)입니다. 막힌 쪽 줄은 없으므로 탈퇴 정리가 "나를 막은 사람" 을 여기서 찾는다. */
-            static const ServiceIndexTable& getBlockedByTable()
-            {
-                static const ServiceIndexTable s_table{ "social_blocked_by" };
-                return s_table;
-            }
-
             /** @brief 줄 키 `<주인>/<상대>` 의 역색인 키 `<상대>/<주인>` 입니다. */
             static string makeReverseKey( const string& key )
             {
@@ -88,7 +69,7 @@ namespace sw
             [[nodiscard]] static bool decodeLink( const ServiceRecord& raw, SocialLinkState& outState, UnixMilliseconds& outSince )
             {
                 SocialLinkStoreRecord record;
-                if ( getLinkTable().decode( raw, record ) == false || record._state == SocialLinkState::Count )
+                if ( SocialLogic::getLinkTable().decode( raw, record ) == false || record._state == SocialLinkState::Count )
                     return false;
                 outState = record._state;
                 outSince = record._since;
@@ -108,7 +89,7 @@ namespace sw
             [[nodiscard]] static bool decodeCounts( const ServiceRecord& raw, SocialCounts& outCounts )
             {
                 SocialCountStoreRecord record;
-                if ( getCountTable().decode( raw, record ) == false )
+                if ( SocialLogic::getCountTable().decode( raw, record ) == false )
                     return false;
                 outCounts._friendCount   = record._friendCount;
                 outCounts._incomingCount = record._incomingCount;
@@ -141,18 +122,18 @@ namespace sw
                 if ( bWasBlocked != bBlocked ) // 막음이 서거나 풀릴 때 역색인을 같은 트랜잭션에서 맞춘다
                 {
                     if ( bBlocked )
-                        inoutTransaction.put( getBlockedByTable(), makeReverseKey( key ) );
+                        inoutTransaction.put( SocialLogic::getBlockedByTable(), makeReverseKey( key ) );
                     else
-                        inoutTransaction.erase( getBlockedByTable(), makeReverseKey( key ) );
+                        inoutTransaction.erase( SocialLogic::getBlockedByTable(), makeReverseKey( key ) );
                 }
                 if ( newState == SocialLinkState::None )
                 {
                     if ( record._version != ServiceRecord::kAbsentVersion )
-                        inoutTransaction.erase( getLinkTable(), key, record._version );
+                        inoutTransaction.erase( SocialLogic::getLinkTable(), key, record._version );
                     return;
                 }
                 if ( newState != oldState )
-                    inoutTransaction.put( getLinkTable(), key, encodeLink( newState, now ), record._version );
+                    inoutTransaction.put( SocialLogic::getLinkTable(), key, encodeLink( newState, now ), record._version );
             }
 
             /** @brief 개수 변화를 트랜잭션에 붙입니다. 바뀌지 않은 개수(상한 판정의 근거)의 버전 조건은 읽기 집합 연결(`ServiceReadSetConnection`)이 붙인다. */
@@ -161,7 +142,7 @@ namespace sw
                 if ( delta.isZero() )
                     return;
                 addCounts( counts, delta );
-                inoutTransaction.put( getCountTable(), key, encodeCounts( counts ), record._version );
+                inoutTransaction.put( SocialLogic::getCountTable(), key, encodeCounts( counts ), record._version );
             }
         };
 
@@ -190,8 +171,8 @@ namespace sw
                 const string  countKey = ServiceKeyUtil::makeHex64( otherID );
                 ServiceRecord otherLink;
                 ServiceRecord otherCount;
-                if ( Internal::readOrAbsent( connection, Internal::getLinkTable(), otherKey, otherLink ) == false ||
-                     Internal::readOrAbsent( connection, Internal::getCountTable(), countKey, otherCount ) == false )
+                if ( Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), otherKey, otherLink ) == false ||
+                     Internal::readOrAbsent( connection, SocialLogic::getCountTable(), countKey, otherCount ) == false )
                     return ServiceStoreResult::Unavailable;
                 SocialLinkState  selfState  = SocialLinkState::None;
                 SocialLinkState  otherState = SocialLinkState::None;
@@ -205,14 +186,14 @@ namespace sw
                     counts = SocialCounts{};
                 ServiceTransaction transaction;
                 if ( pSelfLink != nullptr )
-                    transaction.erase( Internal::getLinkTable(), selfKey, pSelfLink->_version );
+                    transaction.erase( SocialLogic::getLinkTable(), selfKey, pSelfLink->_version );
                 if ( otherLink._version != ServiceRecord::kAbsentVersion )
-                    transaction.erase( Internal::getLinkTable(), otherKey, otherLink._version );
+                    transaction.erase( SocialLogic::getLinkTable(), otherKey, otherLink._version );
                 Internal::stageCounts( transaction, countKey, otherCount, counts, makeOtherDelta( otherState ) );
                 if ( selfState == SocialLinkState::Blocked )
-                    transaction.erase( Internal::getBlockedByTable(), Internal::makeReverseKey( selfKey ) );
+                    transaction.erase( SocialLogic::getBlockedByTable(), Internal::makeReverseKey( selfKey ) );
                 if ( otherState == SocialLinkState::Blocked || pSelfLink == nullptr )
-                    transaction.erase( Internal::getBlockedByTable(), Internal::makeReverseKey( otherKey ) );
+                    transaction.erase( SocialLogic::getBlockedByTable(), Internal::makeReverseKey( otherKey ) );
                 return ServiceCommitRunner::commitOnce( connection, transaction );
             }
         };
@@ -298,10 +279,10 @@ namespace sw
                 const string  otherLinkKey  = Internal::makeLinkKey( _otherID, _accountID );
                 const string  selfCountKey  = ServiceKeyUtil::makeHex64( _accountID );
                 const string  otherCountKey = ServiceKeyUtil::makeHex64( _otherID );
-                const bool    bReadOk       = Internal::readOrAbsent( connection, Internal::getLinkTable(), selfLinkKey, selfLink ) &&
-                                     Internal::readOrAbsent( connection, Internal::getLinkTable(), otherLinkKey, otherLink ) &&
-                                     Internal::readOrAbsent( connection, Internal::getCountTable(), selfCountKey, selfCount ) &&
-                                     Internal::readOrAbsent( connection, Internal::getCountTable(), otherCountKey, otherCount );
+                const bool    bReadOk       = Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), selfLinkKey, selfLink ) &&
+                                     Internal::readOrAbsent( connection, SocialLogic::getLinkTable(), otherLinkKey, otherLink ) &&
+                                     Internal::readOrAbsent( connection, SocialLogic::getCountTable(), selfCountKey, selfCount ) &&
+                                     Internal::readOrAbsent( connection, SocialLogic::getCountTable(), otherCountKey, otherCount );
                 if ( bReadOk == false )
                     return ServiceStoreResult::Unavailable;
 
@@ -352,7 +333,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax128> prefixBuilder;
                 prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
                 const string prefix( prefixBuilder.view() );
-                read._result = ServiceRecordReader::readPage( connection, SocialLogicInternal::getLinkTable(), prefix, "", SocialLimit::kMaxLinkPage, SortOrder::Ascending, listRecord )._result;
+                read._result = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), prefix, "", SocialLimit::kMaxLinkPage, SortOrder::Ascending, listRecord )._result;
                 if ( read._result != ServiceStoreResult::Ok )
                     return read;
                 for ( const ServiceRecord& record : listRecord )
@@ -429,7 +410,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listLink;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getLinkTable(), prefix, "", kPage, SortOrder::Ascending, listLink )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getLinkTable(), prefix, "", kPage, SortOrder::Ascending, listLink )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listLink.empty() )
@@ -440,7 +421,7 @@ namespace sw
                 if ( ServiceKeyUtil::parseHex64( string_view( link._key ).substr( prefix.size() ), otherID ) == false )
                 {
                     ServiceTransaction broken; // 지운 계정의 깨진 줄이다 — 지우기만 한다
-                    broken.erase( Internal::getLinkTable(), link._key, link._version );
+                    broken.erase( SocialLogic::getLinkTable(), link._key, link._version );
                     const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, broken );
                     if ( committed != ServiceStoreResult::Ok )
                         return committed;
@@ -455,7 +436,7 @@ namespace sw
         while ( true )
         {
             vector<ServiceRecord>    listBlocker;
-            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, Internal::getBlockedByTable(), prefix, "", kPage, SortOrder::Ascending, listBlocker )._result;
+            const ServiceStoreResult listed = ServiceRecordReader::readPage( connection, SocialLogic::getBlockedByTable(), prefix, "", kPage, SortOrder::Ascending, listBlocker )._result;
             if ( listed != ServiceStoreResult::Ok )
                 return listed;
             if ( listBlocker.empty() )
@@ -466,7 +447,7 @@ namespace sw
                 if ( ServiceKeyUtil::parseHex64( string_view( blocker._key ).substr( prefix.size() ), blockerID ) == false )
                 {
                     ServiceTransaction broken;
-                    broken.erase( Internal::getBlockedByTable(), blocker._key, blocker._version );
+                    broken.erase( SocialLogic::getBlockedByTable(), blocker._key, blocker._version );
                     const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, broken );
                     if ( committed != ServiceStoreResult::Ok )
                         return committed;
@@ -478,7 +459,7 @@ namespace sw
             }
         }
         ServiceTransaction counts;
-        counts.erase( Internal::getCountTable(), ServiceKeyUtil::makeHex64( accountID ) );
+        counts.erase( SocialLogic::getCountTable(), ServiceKeyUtil::makeHex64( accountID ) );
         return ServiceCommitRunner::commitOnce( connection, counts );
     }
 
@@ -805,5 +786,26 @@ namespace sw
         completion._requestTag = requestTag;
         completion._result     = result;
         _completionBuffer.push( std::move( completion ) );
+    }
+} // namespace sw
+
+namespace sw
+{
+    const ServiceRecordTable<SocialLinkStoreRecord>& SocialLogic::getLinkTable()
+    {
+        static const ServiceRecordTable<SocialLinkStoreRecord> s_table{ "social_link" };
+        return s_table;
+    }
+
+    const ServiceRecordTable<SocialCountStoreRecord>& SocialLogic::getCountTable()
+    {
+        static const ServiceRecordTable<SocialCountStoreRecord> s_table{ "social_count" };
+        return s_table;
+    }
+
+    const ServiceIndexTable& SocialLogic::getBlockedByTable()
+    {
+        static const ServiceIndexTable s_table{ "social_blocked_by" };
+        return s_table;
     }
 } // namespace sw

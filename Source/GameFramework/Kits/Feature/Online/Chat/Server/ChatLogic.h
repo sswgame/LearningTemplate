@@ -130,6 +130,11 @@ namespace sw
     class SW_KIT_SERVER_API ChatLogic
     {
     public:
+        static const ServiceRecordTable<ChatMessage>& getHistoryTable();      ///< "chat_history" 이다
+        static const ServiceIndexTable&               getHistoryIndexTable(); ///< "chat_history_expiry" 이다
+        static const ServiceIndexTable&               getSenderTable();       ///< "chat_history_sender" 이다. 보낸 사람 색인 `<보낸 계정 16진>/<보낸 시각 16진>/<기록 키>`(값 없음)입니다. 탈퇴 정리가 계정의 기록을 찾는다. 접두어 아래가 시각 순서다.
+        static const ServiceIndexTable&               getSenderIndexTable();  ///< "chat_history_sender_expiry" 이다. 보낸 사람 색인의 TTL 색인 `<날짜 끝 16진>/<보낸 계정 16진>/`(보낸 사람 · 날짜마다 한 줄)입니다.
+
         ChatLogic();
         ~ChatLogic();
 

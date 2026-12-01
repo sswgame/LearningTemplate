@@ -316,7 +316,7 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
     rig._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ rig._now } );
     rig._dispatcher.notifyTopicOnce( "event.2", "news", message, UnixMilliseconds{ rig._now } );
     rig.poll();
-    const hashed_string claimTable{ "liveops_push" };
+    const hashed_string& claimTable = PushNotificationDispatcher::getTopicClaimTable().getName();
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( claimTable ) );
 
     ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
@@ -338,9 +338,9 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
     rig.addDevice( "token-c", kNow, 8 );
     SW_REQUIRE_TRUE( PushNotificationDispatcher::deleteAccount( rig._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     vector<ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig._database.listRecords( PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listRecord.empty() );
-    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), { PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( rig._database.listRecords( PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
 }
 
@@ -353,13 +353,13 @@ SW_TEST_CASE( PushDispatcherTest, SameTokenMovesToTheNewAccount )
     rig.notify(); // kAccount 앞 알림
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
     vector<ServiceRecord> listRecord;
-    SW_REQUIRE_TRUE( rig._database.listRecords( hashed_string( "liveops_device" ), { PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, listRecord ) ==
+    SW_REQUIRE_TRUE( rig._database.listRecords( PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, listRecord ) ==
                      ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
 
     rig._dispatcher.unregisterDevice( kAccount + 1, "fake", "shared", 0 );
     rig.poll();
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "liveops_device_owner" ) ) );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( PushNotificationDispatcher::getDeviceOwnerTable() ) );
 }
 
 /** @brief [PushDispatcherTest] 기기 수 · 재시도 값은 설정이 정한다 — 적지 않은 키트 설정은 읽지 못하고, 값이 없는 발송기 설정으로는 서지 않는다 */

@@ -500,7 +500,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperHistoryExpiresWithoutNewMessages )
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
     SW_EXPECT_TRUE( rig.whisper( kAlice, kBob, "psst" )._result == ChatResult::Ok );
     rig.flush();
-    const hashed_string historyTable{ "chat_history" };
+    const hashed_string& historyTable = ChatLogic::getHistoryTable().getName();
     SW_REQUIRE_EQUAL( 1, database.countRecords( historyTable ) );
 
     ServiceTTLRule        rule = ChatLogic::makeTTLRule( 30 * kChatDay );
@@ -509,7 +509,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperHistoryExpiresWithoutNewMessages )
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // 아직 기간 안이다
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 31 * kChatDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( historyTable ) );
-    SW_EXPECT_EQUAL( 0, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ChatLogic::getHistoryIndexTable() ) );
 }
 
 /** @brief [ChatLogicTest] 색인 없이 쓴 옛 귓속말 기록도 31 일 뒤 쓸기에서 지워진다 — 운영 규칙의 백필이 채널 · 날짜 줄을 채운다(감사 O-9) */
@@ -519,8 +519,8 @@ SW_TEST_CASE( ChatLogicTest, LegacyWhisperHistoryIsBackfilledAndExpires )
     ChatFixture           rig( database, nullptr, kServerA, ChatTestUtil::makeOpenSettings() );
     SW_EXPECT_TRUE( rig.whisper( kAlice, kBob, "psst" )._result == ChatResult::Ok );
     rig.flush();
-    const hashed_string   historyTable{ "chat_history" };
-    const hashed_string   expiryTable{ "chat_history_expiry" };
+    const hashed_string&  historyTable = ChatLogic::getHistoryTable().getName();
+    const hashed_string&  expiryTable  = ChatLogic::getHistoryIndexTable().getName();
     vector<ServiceRecord> listIndex; // 색인보다 먼저 쓴 기록으로 만든다
     SW_REQUIRE_TRUE( database.listRecords( expiryTable, { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
     ServiceTransaction dropIndex;
@@ -702,12 +702,12 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     const UnixMilliseconds later = kNow + 2 * kChatDay; // 다른 날짜다 - 색인 줄이 따로 있다
     SW_EXPECT_TRUE( rig.send( kAlice, "new", kWorld, later )._result == ChatResult::Ok );
     rig.flush( later );
-    SW_EXPECT_EQUAL( 2, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
+    SW_EXPECT_EQUAL( 2, database.countRecords( ChatLogic::getHistoryIndexTable() ) );
     ServiceTTLRule        rule = ChatLogic::makeTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, UnixMilliseconds{ ( kNow.count() / kChatDay.toMilliseconds() + 1 ) * kChatDay.toMilliseconds() + 1000 }, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
-    SW_EXPECT_EQUAL( 1, database.countRecords( hashed_string( "chat_history_expiry" ) ) );
+    SW_EXPECT_EQUAL( 1, database.countRecords( ChatLogic::getHistoryIndexTable() ) );
     const ChatCompletion trimmed = rig.history( kAlice );
     SW_REQUIRE_EQUAL( size_t( 1 ), trimmed._listHistory.size() );
     SW_EXPECT_EQUAL( string( "new" ), trimmed._listHistory[0]._text );
@@ -841,9 +841,9 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_REQUIRE_TRUE( rig.whisper( kAlice, kBob, "psst" )._result == ChatResult::Ok );
     SW_REQUIRE_TRUE( rig.whisper( kBob, kAlice, "reply" )._result == ChatResult::Ok );
     rig.flush();
-    const hashed_string historyTable{ "chat_history" };
-    const hashed_string senderTable{ "chat_history_sender" };
-    const hashed_string senderExpiryTable{ "chat_history_sender_expiry" };
+    const hashed_string& historyTable      = ChatLogic::getHistoryTable().getName();
+    const hashed_string& senderTable       = ChatLogic::getSenderTable().getName();
+    const hashed_string& senderExpiryTable = ChatLogic::getSenderIndexTable().getName();
     SW_REQUIRE_EQUAL( 4, database.countRecords( historyTable ) );
     SW_REQUIRE_EQUAL( 4, database.countRecords( senderTable ) );
 
