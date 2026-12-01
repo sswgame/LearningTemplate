@@ -26,8 +26,6 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr Duration kTickInterval = kFixedStepTickInterval;
-
         NoiseEmitterComponent();
         ~NoiseEmitterComponent() override = default;
 

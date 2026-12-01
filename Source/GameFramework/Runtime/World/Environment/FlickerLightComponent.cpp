@@ -27,8 +27,6 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr Duration kTickInterval = kFixedStepTickInterval;
-
         FlickerLightComponent();
         ~FlickerLightComponent() override = default;
 
