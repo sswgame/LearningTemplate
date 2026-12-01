@@ -1,4 +1,5 @@
 #pragma once
+#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
@@ -61,8 +62,6 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        string _name{};
-        PROPERTY()
         string _suffix{};
         PROPERTY()
         string _color{}; ///< 색 · 일반 데이터(임포트 규칙의 BC7 · BC3 · BC1)
@@ -81,23 +80,26 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        string _name{};
-        PROPERTY()
         vector<string> _listPlatform{}; ///< 이 대상을 쓰는 빌드 플랫폼(`build::kPlatformName` — Windows · Linux · Android · Web). 플랫폼 하나는 대상 하나에만 든다
         PROPERTY()
-        vector<string> _listFamily{};
+        vector<string> _listFamily{}; ///< `TextureFormatSettings::_mapFamily` 의 키. 순서가 우선순위라 배열이다
     };
 
-    /** @struct TextureFormatSettings @brief 텍스처 형식 쿠킹 표입니다. Godot 의 플랫폼별 압축 형식 파일 · 언리얼 `TextureFormatPriority` 자리입니다(기억에 의존한 비교). */
+    /**
+     * @struct TextureFormatSettings
+     * @brief 텍스처 형식 쿠킹 표입니다. Godot 의 플랫폼별 압축 형식 파일 · 언리얼 `TextureFormatPriority` 자리입니다(기억에 의존한 비교).
+     * @details 대상 · 묶음은 이름 → 객체 표다. 플랫폼 덮어쓰기(`Config/Platform/<플랫폼>/EngineConfig.json`)는 객체만 키 단위로 합치고 배열은 통째로 바꾸므로,
+     *          배열이면 칸 하나를 바꾸려 해도 플랫폼 판이 목록 전체를 베껴야 한다. 옛 배열 꼴(`_listTarget` · `_listFamily`)은 모르는 키로 거절된다.
+     */
     REFLECT()
     struct SW_API TextureFormatSettings
     {
         REFLECT_BODY();
 
         PROPERTY()
-        vector<TextureFormatTargetSettings> _listTarget{}; ///< 실행은 빌드 플랫폼의 대상을 고르고(`findPlatformTarget`), 쿠킹은 모든 대상의 묶음을 굽는다(`resolveCookFamilies`)
+        map<string, TextureFormatTargetSettings> _mapTarget{}; ///< 키는 대상 이름. 실행은 빌드 플랫폼의 대상을 고르고(`findPlatformTarget`), 쿠킹은 모든 대상의 묶음을 굽는다(`resolveCookFamilies`)
         PROPERTY()
-        vector<TextureFormatFamilySettings> _listFamily{};
+        map<string, TextureFormatFamilySettings> _mapFamily{}; ///< 키는 묶음 이름(대상의 `_listFamily` 가 가리킨다)
     };
 } // namespace sw
 
@@ -508,14 +510,12 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetConfig::_listBudget` 의 원소). 같은 태그 두 번 · 0 이하 크기는 `MemoryBudgetConfig::validate` 가 거절한다. */
+    /** @brief 메모리 태그 예산 한 줄입니다(`MemoryBudgetConfig::_mapBudget` 의 값, 키가 태그 이름). 모르는 태그 · 대소문자만 다른 같은 태그 · 0 이하 크기는 `MemoryBudgetConfig::validate` 가 거절한다. */
     REFLECT()
     struct SW_API MemoryBudgetEntry
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Memory tag name (MemoryTag: Texture, Mesh, Audio, Animation, Physics, Navigation, Scene, UI, Script ... case-insensitive)" )
-        string _tag;
         PROPERTY( Min = 0.0, Tooltip = "Budget in MiB, greater than 0. One [MemoryBudget] warning when it is exceeded" )
         float64 _megabytes{ 0.0 };
     };
@@ -523,14 +523,15 @@ namespace sw
     /**
      * @struct MemoryBudgetConfig
      * @brief 메모리 태그 예산 표입니다(`MemoryBudgetMonitor` 가 프로파일러에 건다). 언리얼 LLM 의 태그별 예산(플랫폼 .ini) 자리다.
+     * @details 표인 까닭은 플랫폼 덮어쓰기가 태그 하나의 예산만 바꾸게 하려는 것이다(배열은 통째로 바뀐다). 옛 배열 꼴(`_listBudget`)은 모르는 키로 거절된다.
      */
     REFLECT()
     struct SW_API MemoryBudgetConfig
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "One budget line per tag - tags without a line have no budget (no warning)" )
-        vector<MemoryBudgetEntry> _listBudget;
+        PROPERTY( Tooltip = "Memory tag name (MemoryTag: Texture, Mesh, Audio, Animation, Physics, Navigation, Scene, UI, Script ... case-insensitive) -> budget. Tags without a line have no budget (no warning)" )
+        map<string, MemoryBudgetEntry> _mapBudget;
 
         /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다. 까닭의 대상은 항목이다. 몸통은 태그 이름 표를 아는 `MemoryBudgetMonitor.cpp` 에 있다. */
         void validate( ValidationContext& context ) const;

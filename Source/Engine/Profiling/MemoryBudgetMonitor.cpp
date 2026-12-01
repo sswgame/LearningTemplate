@@ -43,13 +43,13 @@ namespace sw
     void MemoryBudgetConfig::validate( ValidationContext& context ) const
     {
         array<uint8, kMemoryTagCount> arrListed{};
-        for ( size_t index = 0; index < _listBudget.size(); ++index )
+        for ( const auto& budget : _mapBudget )
         {
-            const MemoryBudgetEntry&                 entry = _listBudget[index];
+            const MemoryBudgetEntry&                 entry = budget.second;
             MemoryTag                                tag{ MemoryTag::Unknown };
             StringBuilder<constant::buffer::kMax128> detailBuilder;
-            detailBuilder.appendFormat( "entry %# '%#'", index, entry._tag );
-            if ( MemoryProfiler::findMemoryTagByName( entry._tag, tag ) == false )
+            detailBuilder.appendFormat( "'%#'", budget.first );
+            if ( MemoryProfiler::findMemoryTagByName( budget.first, tag ) == false )
             {
                 context.addError( "MemoryBudgetConfig.Invalid", "_memoryBudget: a budget entry names an unknown memory tag (%#)", detailBuilder.view() );
                 return;
@@ -60,7 +60,7 @@ namespace sw
                 return;
             }
             uint8& listed = arrListed[static_cast<uint32>( tag )];
-            if ( listed == SW_TRUE )
+            if ( listed == SW_TRUE ) // 태그 이름은 대소문자를 무시하므로 표의 키가 달라도 같은 태그일 수 있다
             {
                 context.addError( "MemoryBudgetConfig.Invalid", "_memoryBudget: a budget entry lists its tag twice (%#)", detailBuilder.view() );
                 return;
@@ -82,11 +82,11 @@ namespace sw
     void MemoryBudgetMonitor::applyBudget( const MemoryBudgetConfig& budget, MemoryProfiler& profiler )
     {
         array<uint64, kMemoryTagCount> arrBudgetBytes{};
-        for ( const MemoryBudgetEntry& entry : budget._listBudget )
+        for ( const auto& entry : budget._mapBudget )
         {
             MemoryTag tag{ MemoryTag::Unknown };
-            if ( MemoryProfiler::findMemoryTagByName( entry._tag, tag ) )
-                arrBudgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
+            if ( MemoryProfiler::findMemoryTagByName( entry.first, tag ) )
+                arrBudgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
         }
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {

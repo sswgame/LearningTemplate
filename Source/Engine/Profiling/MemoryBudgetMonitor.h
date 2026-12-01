@@ -32,7 +32,7 @@ namespace sw
         MemoryBudgetMonitor();
 
         /**
-         * @brief 예산 JSON(엔진 설정의 `_memoryBudget` 섹션 모양)을 읽어 @p profiler 에 겁니다. 모양: `{ "_listBudget": [ { "_tag": "Texture", "_megabytes": 512 }, … ] }`.
+         * @brief 예산 JSON(엔진 설정의 `_memoryBudget` 섹션 모양)을 읽어 @p profiler 에 겁니다. 모양: `{ "_mapBudget": { "Texture": { "_megabytes": 512 }, … } }`.
          * @details 모르는 키 · 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기는 오류입니다(조용히 넘기지 않는다). 실패하면 아무 예산도 바꾸지 않습니다.
          * @param outError 실패 이유(어느 항목이 왜)
          */

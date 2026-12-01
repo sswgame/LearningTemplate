@@ -22,26 +22,26 @@ namespace sw
         {
             static constexpr string_view kDDSExtension = ".dds";
 
-            /** @brief @p settings 의 묶음 하나를 형식 이름까지 풉니다. 모르는 이름이면 오류를 남기고 false 입니다. */
-            [[nodiscard]] static bool resolveFamily( const TextureFormatFamilySettings& settings, TextureFormatFamily& outFamily )
+            /** @brief 이름이 @p name 인 묶음 @p settings 를 형식 이름까지 풉니다. 모르는 이름이면 오류를 남기고 false 입니다. */
+            [[nodiscard]] static bool resolveFamily( const string& name, const TextureFormatFamilySettings& settings, TextureFormatFamily& outFamily )
             {
-                const auto resolveFormat = [&]( const string& name, RHIFormat& outFormat )
+                const auto resolveFormat = [&]( const string& formatName, RHIFormat& outFormat )
                 {
-                    if ( const optional<RHIFormat> format = tryParseEnum<RHIFormat>( name ) )
+                    if ( const optional<RHIFormat> format = tryParseEnum<RHIFormat>( formatName ) )
                     {
                         // 묶음은 선형 형식만 적는다. sRGB 는 텍스처마다 임포트 규칙이 정해 쿠킹이 짝으로 바꾼다.
                         if ( RHIFormatInfo::isSRGB( *format ) )
                         {
-                            SW_LOG_ERROR_ID( "TextureFormats.SRGBFormat", "Texture format family '%#' names sRGB format '%#' - name the linear format; each texture's import rule picks sRGB", settings._name, name );
+                            SW_LOG_ERROR_ID( "TextureFormats.SRGBFormat", "Texture format family '%#' names sRGB format '%#' - name the linear format; each texture's import rule picks sRGB", name, formatName );
                             return false;
                         }
                         outFormat = *format;
                         return true;
                     }
-                    SW_LOG_ERROR_ID( "TextureFormats.UnknownFormat", "Texture format family '%#' names format '%#' which RHIFormat does not have", settings._name, name );
+                    SW_LOG_ERROR_ID( "TextureFormats.UnknownFormat", "Texture format family '%#' names format '%#' which RHIFormat does not have", name, formatName );
                     return false;
                 };
-                outFamily._name   = settings._name;
+                outFamily._name   = name;
                 outFamily._suffix = settings._suffix;
                 return resolveFormat( settings._color, outFamily._color ) && resolveFormat( settings._normal, outFamily._normal ) && resolveFormat( settings._mask, outFamily._mask ) &&
                        resolveFormat( settings._hdr, outFamily._hdr );
@@ -80,29 +80,20 @@ namespace sw
     bool TextureFormatFamily::resolveTarget( const TextureFormatSettings& settings, string_view targetName, vector<TextureFormatFamily>& outListFamily )
     {
         outListFamily.clear();
-        const TextureFormatTargetSettings* pTarget = nullptr;
-        for ( const TextureFormatTargetSettings& target : settings._listTarget )
-        {
-            if ( target._name == targetName )
-                pTarget = &target;
-        }
-        if ( pTarget == nullptr || pTarget->_listFamily.empty() )
+        const auto targetIter = settings._mapTarget.find( targetName );
+        if ( targetIter == settings._mapTarget.end() || targetIter->second._listFamily.empty() )
         {
             SW_LOG_ERROR_ID( "TextureFormats.UnknownTarget", "Texture format target '%#' is not in the table or lists no family", targetName );
             return false;
         }
-        for ( const string& familyName : pTarget->_listFamily )
+        for ( const string& familyName : targetIter->second._listFamily )
         {
-            const TextureFormatFamilySettings* pFamily = nullptr;
-            for ( const TextureFormatFamilySettings& family : settings._listFamily )
-            {
-                if ( family._name == familyName )
-                    pFamily = &family;
-            }
+            const auto          familyIter = settings._mapFamily.find( familyName );
+            const bool          bKnown     = familyIter != settings._mapFamily.end();
             TextureFormatFamily resolved;
-            if ( pFamily == nullptr )
+            if ( bKnown == false )
                 SW_LOG_ERROR_ID( "TextureFormats.UnknownFamily", "Texture format target '%#' lists family '%#' which the table does not have", targetName, familyName );
-            if ( pFamily == nullptr || TextureFormatSelectionInternal::resolveFamily( *pFamily, resolved ) == false )
+            if ( bKnown == false || TextureFormatSelectionInternal::resolveFamily( familyName, familyIter->second, resolved ) == false )
             {
                 outListFamily.clear();
                 return false;
@@ -116,13 +107,13 @@ namespace sw
     {
         string targetName;
         uint32 matchCount{ 0 };
-        for ( const TextureFormatTargetSettings& target : settings._listTarget )
+        for ( const auto& target : settings._mapTarget )
         {
-            for ( const string& platform : target._listPlatform )
+            for ( const string& platform : target.second._listPlatform )
             {
                 if ( platform != platformName )
                     continue;
-                targetName = target._name;
+                targetName = target.first;
                 ++matchCount;
             }
         }
@@ -137,10 +128,10 @@ namespace sw
     bool TextureFormatFamily::resolveCookFamilies( const TextureFormatSettings& settings, vector<TextureFormatFamily>& outListFamily )
     {
         outListFamily.clear();
-        for ( const TextureFormatTargetSettings& target : settings._listTarget )
+        for ( const auto& target : settings._mapTarget )
         {
             vector<TextureFormatFamily> listTargetFamily;
-            if ( resolveTarget( settings, target._name, listTargetFamily ) == false )
+            if ( resolveTarget( settings, target.first, listTargetFamily ) == false )
             {
                 outListFamily.clear();
                 return false; // 까닭은 resolveTarget 이 남겼다
