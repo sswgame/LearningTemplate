@@ -44,6 +44,14 @@ namespace sw::editor
             static constexpr Color           kStickRing{ Color::fromBytes( 100, 100, 100, 255 ) };
             static constexpr Color           kStickDeadzone{ Color::fromBytes( 80, 40, 40, 255 ) };
             static constexpr Color           kStickDot{ Color::fromBytes( 50, 200, 50, 255 ) };
+            static constexpr EditorPx        kStickRadius{ 50.0f };
+            static constexpr EditorPx        kStickDotRadius{ 6.0f };
+            /** @brief 마우스 모니터 두 줄이 같이 쓰는 둘째 · 셋째 열의 시작(글자 칸 수)입니다. */
+            static constexpr float32 kMouseSecondColumn = 28.0f;
+            static constexpr float32 kMouseThirdColumn  = 50.0f;
+            /** @brief 이름 칸의 글자 칸 수입니다. */
+            static constexpr float32 kNameFieldColumns    = 28.0f;
+            static constexpr float32 kPatternFieldColumns = 21.0f;
 
             /** @brief 마우스 버튼 상태 문구의 색입니다. 눌림과 뗌에 따라 다릅니다. */
             static constexpr Color kButtonDownText{ 0.2f, 1.0f, 0.2f, 1.0f };
@@ -439,7 +447,7 @@ namespace sw::editor
 
     void InputMapPanel::drawCommandPatternTester()
     {
-        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "PatternNumpadNotation" ), "Pattern (numpad notation)" ), _testComboPattern, 150.0f );
+        EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "PatternNumpadNotation" ), "Pattern (numpad notation)" ), _testComboPattern, EditorChrome::measureColumns( InputMapPanelInternal::kPatternFieldColumns ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "PatternTip" ) );
         ImGui::SameLine();
         if ( _document.getInputMap().getActionBuffer().wasCommandPatternTriggered( sw::hashed_string( _testComboPattern.c_str() ), sw::Duration::fromSeconds( 0.8 ) ) )
@@ -497,7 +505,7 @@ namespace sw::editor
     {
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "AddNewActionLayer" ) } ) )
         {
-            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewActionName" ), "New Action Name" ), _newActionName, 200.0f );
+            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewActionName" ), "New Action Name" ), _newActionName, EditorChrome::measureColumns( InputMapPanelInternal::kNameFieldColumns ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewActionNameTip" ) );
 
             ImGui::SameLine();
@@ -517,7 +525,7 @@ namespace sw::editor
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "CreateActionTip" ) );
 
-            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewLayerName" ), "New Layer Name" ), _newLayerName, 200.0f );
+            EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "NewLayerName" ), "New Layer Name" ), _newLayerName, EditorChrome::measureColumns( InputMapPanelInternal::kNameFieldColumns ) );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "NewLayerNameTip" ) );
             ImGui::SameLine();
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "Priority" ) );
@@ -651,13 +659,13 @@ namespace sw::editor
             const float32 smoothDy = state._mouseSmoothDelta._y;
 
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Position", TextArgumentList().addInteger( "mx", static_cast<int64>( mx ) ).addInteger( "my", static_cast<int64>( my ) ) ).c_str() );
-            ImGui::SameLine( 200.0f );
+            ImGui::SameLine( EditorChrome::measureColumns( InputMapPanelInternal::kMouseSecondColumn ) );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Delta", TextArgumentList().addInteger( "dx", static_cast<int64>( dx ) ).addInteger( "dy", static_cast<int64>( dy ) ) ).c_str() );
-            ImGui::SameLine( 350.0f );
+            ImGui::SameLine( EditorChrome::measureColumns( InputMapPanelInternal::kMouseThirdColumn ) );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SmoothDelta", TextArgumentList().addDecimal( "smoothDx", static_cast<float64>( smoothDx ), 2 ).addDecimal( "smoothDy", static_cast<float64>( smoothDy ), 2 ) ).c_str() );
 
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Wheel", TextArgumentList().addDecimal( "mouseWheel", static_cast<float64>( state._mouseWheel ), 2 ) ).c_str() );
-            ImGui::SameLine( 200.0f );
+            ImGui::SameLine( EditorChrome::measureColumns( InputMapPanelInternal::kMouseSecondColumn ) );
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Buttons" ) );
             ImGui::SameLine();
             ImGui::TextColored( EditorColorUtil::toImVec4( state._bMouseLeftDown ? InputMapPanelInternal::kButtonDownText : InputMapPanelInternal::kButtonUpText ), "[L]" );
@@ -678,10 +686,11 @@ namespace sw::editor
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Battery", TextArgumentList().addText( "level", state._pBatteryName ) ).c_str() );
 
                 drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "LeftStick" ), state._leftStick._x, state._leftStick._y, 0.15f );
-                ImGui::SameLine( 180.0f );
+                // 스틱 그림은 DPI 배율을 따르는 그룹이라 고정 x 대신 앞 그룹 끝에 잇는다.
+                ImGui::SameLine();
                 drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "RightStick" ), state._rightStick._x, state._rightStick._y, 0.15f );
 
-                ImGui::SameLine( 360.0f );
+                ImGui::SameLine();
                 {
                     const EditorChromeScope groupScope = EditorChrome::beginGroup();
                     ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "LeftTrigger", TextArgumentList().addDecimal( "leftTrigger", static_cast<float64>( state._leftTrigger ), 2 ) ).c_str() );
@@ -722,19 +731,17 @@ namespace sw::editor
         {
             const EditorChromeScope groupScope = EditorChrome::beginGroup();
             ImGui::Text( "%s", pLabel );
-            const ImVec2      pos            = ImGui::GetCursorScreenPos();
-            constexpr float32 kStickRadiusPx = 50.0f; ///< 기준 배율(DPI 1)의 px
-            const float32     radius         = kStickRadiusPx * EditorThemeUtil::getDPIScale();
-            const ImVec2      center         = ImVec2( pos.x + radius, pos.y + radius );
+            const ImVec2  pos    = ImGui::GetCursorScreenPos();
+            const float32 radius = InputMapPanelInternal::kStickRadius.toScreen();
+            const ImVec2  center = ImVec2( pos.x + radius, pos.y + radius );
 
             ImDrawList* pDraw = ImGui::GetWindowDrawList();
             pDraw->AddCircleFilled( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickBg ) );
             pDraw->AddCircle( center, radius, EditorColorUtil::toImU32( InputMapPanelInternal::kStickRing ) );
             pDraw->AddCircle( center, radius * deadzone, EditorColorUtil::toImU32( InputMapPanelInternal::kStickDeadzone ) );
 
-            const ImVec2      dotPos            = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
-            constexpr float32 kStickDotRadiusPx = 6.0f; ///< 기준 배율(DPI 1)의 px
-            pDraw->AddCircleFilled( dotPos, kStickDotRadiusPx * EditorThemeUtil::getDPIScale(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
+            const ImVec2 dotPos = ImVec2( center.x + stickX * radius, center.y - stickY * radius );
+            pDraw->AddCircleFilled( dotPos, InputMapPanelInternal::kStickDotRadius.toScreen(), EditorColorUtil::toImU32( InputMapPanelInternal::kStickDot ) );
 
             ImGui::Dummy( ImVec2( radius * 2.0f, radius * 2.0f ) );
             ImGui::Text( "X: %+.2f  Y: %+.2f", static_cast<float64>( stickX ), static_cast<float64>( stickY ) );
@@ -744,7 +751,7 @@ namespace sw::editor
     void InputMapPanel::drawInputGraphTab()
     {
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "RealTimeInputGraphsLast120Frames" ) );
-        ImGui::SameLine( 450.0f );
+        ImGui::SameLine();
         bool bPaused = _document.isPlotPaused();
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdLabel", "PauseGraph" ), &bPaused } ) )
             _document.setPlotPaused( bPaused );

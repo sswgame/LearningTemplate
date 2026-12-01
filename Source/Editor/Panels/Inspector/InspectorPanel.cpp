@@ -451,8 +451,8 @@ namespace sw::editor
         static constexpr const utf8* kPopupID          = "InspectorAddComponent";
         static constexpr const utf8* kMarkPrefix       = "inspector.addComponent";
         const EditorIconLabel        label             = EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Plus" ), SW_LOCKEY( "EdButton", "AddComponent" ), "Add Component" ); // 자기 버퍼를 든 값이라 그리는 동안 붙잡아 둔다
-        constexpr float32            kMaxButtonWidthPx = 220.0f;                                                                                                               ///< 기준 배율(DPI 1)의 px
-        const float32                buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, kMaxButtonWidthPx * EditorThemeUtil::getDPIScale() );
+        constexpr float32            kMaxButtonColumns = 31.0f;                                                                                                                ///< 글자 칸 수
+        const float32                buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, EditorChrome::measureColumns( kMaxButtonColumns ) );
         ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
         const bool bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
         EditorAutomationMarks::record( kMarkPrefix );

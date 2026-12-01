@@ -264,8 +264,8 @@ namespace sw::editor
                 const EditorIDScope idScope( static_cast<int32>( busIndex ) );
                 drawBusStrip( busIndex );
             }
-            constexpr float32 kStripSpacingPx = 18.0f; ///< 기준 배율(DPI 1)의 px
-            ImGui::SameLine( 0.0f, kStripSpacingPx * EditorThemeUtil::getDPIScale() );
+            constexpr EditorPx kStripSpacing{ 18.0f };
+            ImGui::SameLine( 0.0f, kStripSpacing.toScreen() );
         }
     }
 
