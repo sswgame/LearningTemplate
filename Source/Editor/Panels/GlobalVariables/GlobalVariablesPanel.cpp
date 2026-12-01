@@ -145,7 +145,7 @@ namespace sw::editor
 
             static bool drawVariableWidget( GlobalVariablesViewModel& model, GlobalVariableInfo& info )
             {
-                ImGui::SetNextItemWidth( -1.0f );
+                EditorWidth::fill().applyToNextItem();
                 if ( info._pData == nullptr )
                 {
                     ImGui::TextDisabled( "(null data)" );

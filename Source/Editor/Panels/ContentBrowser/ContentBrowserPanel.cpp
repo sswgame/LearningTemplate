@@ -774,7 +774,7 @@ namespace sw::editor
     void ContentBrowserPanel::drawRenameField( float32 width )
     {
         if ( width > 0.0f )
-            ImGui::SetNextItemWidth( width );
+            EditorWidth::measured( width ).applyToNextItem();
         if ( _bFocusRenameInput == SW_TRUE )
         {
             ImGui::SetKeyboardFocusHere();
@@ -1338,7 +1338,7 @@ namespace sw::editor
                         {
                             const EditorChromeScope groupScope = EditorChrome::beginGroup();
                             const ImVec2            cursor     = ImGui::GetCursorScreenPos();
-                            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", cell, cell ) ) )
+                            if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "##tile", EditorSize::measured( cell, cell ) ) ) )
                                 _model.selectAsset( entry );
                             EditorAutomationMarks::recordFormat( "contentBrowser.asset.%#", entry._name );
                             drawAssetContextMenu( entry );

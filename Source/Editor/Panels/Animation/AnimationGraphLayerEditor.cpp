@@ -416,7 +416,7 @@ namespace sw::editor
                         }
                     }
                     ImGui::TableNextColumn();
-                    ImGui::SetNextItemWidth( -FLT_MIN );
+                    EditorWidth::fill().applyToNextItem();
                     EditorWidgets::sliderFloat( SW_WIDGET_ID( "##weight" ), &entry._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
                     if ( ImGui::IsItemDeactivatedAfterEdit() )
                         pInoutEdit = "Edit Bone Mask";

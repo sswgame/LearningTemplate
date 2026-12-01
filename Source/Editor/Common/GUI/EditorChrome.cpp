@@ -204,6 +204,11 @@ namespace sw::editor
         return ImVec2{ _width.toImGui(), _height.toImGui() };
     }
 
+    EditorSize EditorSize::measured( const ImVec2& screenSize )
+    {
+        return measured( screenSize.x, screenSize.y );
+    }
+
     float2 EditorChrome::resolveTextExtent( const EditorTextExtent& extent )
     {
         // 글자 너비 · 줄 높이는 글꼴(UI 배율 포함)에서 오므로 배율을 따로 곱하지 않는다. 작은 창(960×540 · 배율 1.5)에서도 닫기 단추가 화면 안에 남게 작업 영역의 90 % 로 자른다.

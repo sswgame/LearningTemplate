@@ -445,7 +445,7 @@ namespace sw::editor
                 pDrawList->AddRectFilled( cellMin, ImVec2{ cellMin.x + cell, cellMin.y + cell }, ImGui::GetColorU32( ImVec4{ shade, shade, shade, 1.0f } ) );
             }
         }
-        ImGui::Dummy( ImVec2{ cell * static_cast<float32>( pSnapshot->_columns ), cell * static_cast<float32>( pSnapshot->_rows ) } );
+        EditorWidgets::dummy( EditorSize::measured( cell * static_cast<float32>( pSnapshot->_columns ), cell * static_cast<float32>( pSnapshot->_rows ) ) );
         EditorAutomationMarks::record( "renderDebugger.occlusionTiles" );
     }
 } // namespace sw::editor

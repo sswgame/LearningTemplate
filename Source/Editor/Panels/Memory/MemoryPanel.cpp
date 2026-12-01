@@ -32,7 +32,6 @@ namespace sw::editor
             static constexpr float32 kNameColumnWeight  = 3.0f;  ///< 이름 칸(첫 칸)의 폭 몫 — 경로 · 콜스택 글
             static constexpr float32 kValueWeight       = 1.0f;  ///< 나머지 칸의 폭 몫
             static constexpr float32 kBarWeight         = 3.0f;  ///< 태그 막대 칸의 폭 몫
-            static constexpr float32 kFullWidth         = -1.0f; ///< ImGui 의 "남은 폭 전부"
             static constexpr int32   kTableIDStride     = 2;     ///< 시트마다 표 id 두 칸(시트 표 · 비교 표)
             static constexpr size_t  kDiffTailColumns   = 2;     ///< 비교 표 끝의 색 칸(Delta · Status)
             /// 빈 바이트의 절반 넘게 가장 큰 구간 밖에 있으면 경고색이다 — 빈 양만 보고 큰 자원(렌더 타깃)이 들어갈 것이라 믿을 수 없는 지점이다.
@@ -212,7 +211,7 @@ namespace sw::editor
             ImGui::TableNextColumn();
             ImGui::TextUnformatted( bar._name.c_str() );
             ImGui::TableNextColumn();
-            ImGui::ProgressBar( bar._fraction, ImVec2( MemoryPanelInternal::kFullWidth, ImGui::GetTextLineHeight() ), "" );
+            EditorWidgets::progressBar( bar._fraction, EditorSize{ EditorWidth::fill(), EditorHeight::measured( ImGui::GetTextLineHeight() ) }, "" );
             ImGui::TableNextColumn();
             MemoryPanelInternal::textRightAligned( bar._bytesText );
         }

@@ -46,6 +46,7 @@
         "Source/Editor/SelfTest/EditorGeneralSelfTests.cpp": "배율이 창 DPI 를 따르는지와 이름표 열 폭을 재는 테스트다",
         "Source/Editor/SelfTest/EditorPanelSelfTests.cpp": "패널이 쓸 만한 최소 크기(96 DPI 값)를 배율과 견주는 테스트다"
     },
+    "_imguiSize": {},
     "_editorContentScan": {
         "Source/Editor/Common/Asset/EditorContentScan.cpp|folder": "입구 자신이다(훑은 뒤 남의 시나리오 사본을 뺀다)",
         "Source/Editor/Common/Job/EditorFileCollectJob.cpp|input._folder": "프리셋 폴더 하나(인스펙터 · 전역 변수 프리셋, 재귀 아님)를 훑는 일반 잡이다 — 트리를 걷지 않는다. 콘텐츠 트리를 훑는 곳은 EditorContentScan 을 쓴다",

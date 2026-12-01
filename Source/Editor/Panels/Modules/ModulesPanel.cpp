@@ -192,7 +192,7 @@ namespace sw::editor
     {
         constexpr float32 kComboColumns = 20.0f; ///< 글자 칸 수
         const float32     comboWidth    = EditorChrome::measureColumns( kComboColumns );
-        ImGui::SetNextItemWidth( comboWidth );
+        EditorWidth::measured( comboWidth ).applyToNextItem();
         const int32 kindFilter   = _model.getKindFilter();
         const utf8* pKindPreview = kindFilter < 0 ? SW_LOCKEY( "EditorSettings", "ModuleKindAll" ) : LocalizedText::findEnum( static_cast<ModuleKind>( kindFilter ) );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleKindFilter", pKindPreview ) )
@@ -209,7 +209,7 @@ namespace sw::editor
         ImGui::SameLine();
         const utf8* arrStateName[] = { SW_LOCKEY( "EditorSettings", "ModuleStateAll" ), SW_LOCKEY( "EditorSettings", "ModuleStateOn" ),
                                        SW_LOCKEY( "EditorSettings", "ModuleStateOff" ) };
-        ImGui::SetNextItemWidth( comboWidth );
+        EditorWidth::measured( comboWidth ).applyToNextItem();
         const uint32 stateFilter = static_cast<uint32>( _model.getStateFilter() );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##ModuleStateFilter", arrStateName[stateFilter] ) )
         {

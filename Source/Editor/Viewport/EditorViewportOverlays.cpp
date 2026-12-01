@@ -76,7 +76,7 @@ namespace sw::editor
                 {
                     labelWidth = MathUtil::max( labelWidth, ImGui::CalcTextSize( arrLabel[index] ).x );
                 }
-                ImGui::SetNextItemWidth( labelWidth + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f );
+                EditorWidth::measured( labelWidth + ImGui::GetFrameHeight() + ImGui::GetStyle().FramePadding.x * 2.0f ).applyToNextItem();
 
                 int32 currentIndex = fallbackIndex;
                 for ( int32 index = 0; index < valueCount; ++index )
@@ -462,7 +462,7 @@ namespace sw::editor
         using Internal = EditorViewportOverlaysInternal;
         // 손잡이: 끌면 옮기고, 놓으면 가까운 가장자리에 붙인다. 오른쪽 클릭은 바 메뉴.
         const ImVec2 gripSize{ Internal::kGripWidth.toScreen(), ImGui::GetFrameHeight() };
-        ImGui::InvisibleButton( "##grip", gripSize );
+        EditorWidgets::invisibleButton( "##grip", EditorSize::measured( gripSize ) );
         {
             const ImVec2  gripMin   = ImGui::GetItemRectMin();
             const ImU32   dotColor  = ImGui::GetColorU32( ImGui::IsItemHovered() || ImGui::IsItemActive() ? ImGuiCol_Text : ImGuiCol_TextDisabled );

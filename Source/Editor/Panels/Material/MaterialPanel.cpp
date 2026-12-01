@@ -463,7 +463,7 @@ namespace sw::editor
         const MaterialPreviewInputs inputs = MaterialPreviewInputs::readInputs( _model.getMaterial().getProperties() );
         const float32               side   = MaterialPanelInternal::kPreviewSide.toScreen();
         const ImVec2                minPos = ImGui::GetCursorScreenPos();
-        ImGui::Dummy( ImVec2( side, side ) );
+        EditorWidgets::dummy( EditorSize::measured( side, side ) );
         EditorAutomationMarks::record( "material.preview" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMaterial", "PreviewTip" ) );
 

@@ -159,7 +159,7 @@ namespace sw::editor
 
                     // 선택 팝업이다(언리얼의 에셋 피커, 유니티의 Object Picker). 그 칸이 받는 종류만 모델이 모아 주고(`collectAssetEntries`), 여기서는 검색으로 거른다.
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), kButtonWidth ) ) )
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "Search" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                     {
                         _assetPicker._search.clear();
                         model.collectAssetEntries( row._rowID, _assetPicker._listEntry );
@@ -198,13 +198,13 @@ namespace sw::editor
                     EditorChrome::sameLineIfFits( kButtonWidth );
                     {
                         const EditorChromeScope disabledScope = EditorChrome::beginDisabled( currentPath.empty() );
-                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), kButtonWidth ) ) )
+                        if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( SW_EDITOR_ICON( "FolderOpen" ), EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                             revealInContentBrowser( currentPath );
                     }
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ShowInContentBrowser" ) );
 
                     EditorChrome::sameLineIfFits( kButtonWidth );
-                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", kButtonWidth ) ) )
+                    if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "x##clear", EditorSize{ EditorWidth::measured( kButtonWidth ), EditorHeight::inherit() } ) ) )
                         action = AssetFieldAction::Cleared;
                     EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "ClearAssetReference" ) );
                 }

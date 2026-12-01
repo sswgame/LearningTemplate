@@ -393,7 +393,7 @@ namespace sw::editor
             EditorAutomationMarks::record( "ragdoll.reset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "PlaceTheBodyAgainInItsStart" ) );
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdField", "ImpulseNS" ) );
-            ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x * 0.5f );
+            EditorWidth::measured( ImGui::GetContentRegionAvail().x * 0.5f ).applyToNextItem();
             (void)EditorWidgets::sliderFloat( SW_WIDGET_ID( "##ImpulseNs" ), &_model.editImpulse(), 0.0f, RagdollPreviewPanelInternal::kMaxImpulse );
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "StateBuiltBodiesAsleep", TextArgumentList().addText( "state", _ragdollState._pStateName ).addInteger( "bodyCount", static_cast<int64>( _ragdollState._listBuiltBody.size() ) ).addText( "settled", _ragdollState._bAsleep != SW_FALSE ? "yes" : "no" ) ).c_str() );
         }

@@ -247,8 +247,8 @@ namespace sw::editor
             arrHeight[bucket] = static_cast<float32>( histogram._arrBucket[bucket] );
         }
         const ImVec2 size{ ImGui::GetContentRegionAvail().x, ImGui::GetTextLineHeight() * kHistogramLines };
-        ImGui::PlotHistogram( "##rthistogram", arrHeight, static_cast<int32>( RenderTargetHistogram::kBucketCount ), 0, nullptr, 0.0f,
-                              static_cast<float32>( MathUtil::max( histogram._peakCount, 1u ) ), size );
+        EditorWidgets::plotHistogram( "##rthistogram", arrHeight, static_cast<int32>( RenderTargetHistogram::kBucketCount ), 0, nullptr, 0.0f,
+                                      static_cast<float32>( MathUtil::max( histogram._peakCount, 1u ) ), EditorSize::measured( size ) );
         EditorAutomationMarks::record( "renderTargets.histogram" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "HistogramTip" ) );
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorRenderTarget", "Histogram",
@@ -434,7 +434,7 @@ namespace sw::editor
         }
 
         const ImVec2 imageMin = ImGui::GetCursorScreenPos();
-        ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), ImVec2{ drawWidth, drawHeight } );
+        EditorWidgets::image( pTextureID, EditorSize::measured( drawWidth, drawHeight ) );
         EditorAutomationMarks::record( "renderTargets.preview" );
         probeHoveredPixel( float2{ imageMin.x, imageMin.y }, float2{ drawWidth, drawHeight } );
     }

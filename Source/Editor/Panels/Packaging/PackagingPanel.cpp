@@ -250,7 +250,7 @@ namespace sw::editor
                 break;
             }
         }
-        ImGui::ProgressBar( fraction, ImVec2( -1.0f, 0.0f ), overlay.c_str() );
+        EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
         if ( progress._state == PackagingState::Failed && progress._failure.empty() == false )
             EditorThemeUtil::textError( progress._failure.c_str() );
         else if ( progress._state == PackagingState::Succeeded )

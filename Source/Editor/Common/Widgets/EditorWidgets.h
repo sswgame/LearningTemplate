@@ -82,6 +82,7 @@ enum ImGuiDir : int; // imgui.h 도 같은 꼴로 앞서 선언한다(밑 형식
 namespace sw
 {
     struct float3;
+    struct float4;
 } // namespace sw
 
 namespace sw::editor
@@ -158,9 +159,9 @@ namespace sw::editor
         const utf8*           _pLabel          = nullptr;
         bool                  _bSelected       = false;
         EditorSelectableFlags _flags           = EditorSelectableFlags::None;
-        float32               _width           = 0.0f;    ///< 0 이면 남은 폭 전부(ImGui 규칙). 높이는 늘 글 줄 높이다
-        const utf8*           _pDisabledReason = nullptr; ///< nullptr 가 아니면 행을 막는다. 글이 있으면 툴팁으로 보인다
-        EditorButtonShortcut  _shortcut{};                ///< 툴팁에 흐리게 붙일 단축키. 툴팁을 띄울 때만 글을 짓는다
+        EditorWidth           _width           = EditorWidth::inherit(); ///< `inherit` 면 남은 폭 전부(ImGui 규칙). ImGui `Selectable` 은 음수 폭을 채우기로 읽지 않아 `fill` 꼴은 쓰지 않는다. 높이는 늘 글 줄 높이다
+        const utf8*           _pDisabledReason = nullptr;                ///< nullptr 가 아니면 행을 막는다. 글이 있으면 툴팁으로 보인다
+        EditorButtonShortcut  _shortcut{};                               ///< 툴팁에 흐리게 붙일 단축키. 툴팁을 띄울 때만 글을 짓는다
     };
 
     /**
@@ -182,26 +183,24 @@ namespace sw::editor
     struct SW_EDITOR_API EditorButtonDesc
     {
         EditorButtonShape    _shape           = EditorButtonShape::Icon;
-        const utf8*          _pID             = nullptr; ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
-        bool                 _bOn             = false;   ///< 토글 상태. 눌림만 있는 단추는 false
-        const utf8*          _pIcon           = nullptr; ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
-        const utf8*          _pTooltip        = nullptr; ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
-        const utf8*          _pIconOff        = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
-        const utf8*          _pTooltipOff     = nullptr; ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
-        bool                 _bDefaultOn      = false;   ///< `RowStateIcon` 의 기본 상태
-        const utf8*          _pDisabledReason = nullptr; ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
-        EditorButtonShortcut _shortcut{};                ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
-        const utf8*          _pTooltipDetail = nullptr;  ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
-        float32              _width          = 0.0f;     ///< `Text` 의 폭. 0 이면 이름표에 맞추고 음수면 오른쪽 끝에서 그만큼 뗀다(`ImGui::Button` 크기 규칙)
-        float32              _height         = 0.0f;     ///< `Text` 의 높이. 0 이면 줄 높이
-        ImGuiDir             _arrowDir{};                ///< `Arrow` 의 방향
+        const utf8*          _pID             = nullptr;              ///< 아이콘 · Small 은 PushID 할 id(대개 `##…`), Chip · Text 는 보이는 이름표
+        bool                 _bOn             = false;                ///< 토글 상태. 눌림만 있는 단추는 false
+        const utf8*          _pIcon           = nullptr;              ///< 아이콘 글자(`SW_EDITOR_ICON`). Chip 은 쓰지 않는다
+        const utf8*          _pTooltip        = nullptr;              ///< 툴팁. `StateIcon` · `RowStateIcon` 은 켜졌을 때의 툴팁
+        const utf8*          _pIconOff        = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 아이콘
+        const utf8*          _pTooltipOff     = nullptr;              ///< `StateIcon` · `RowStateIcon` 의 꺼짐 툴팁
+        bool                 _bDefaultOn      = false;                ///< `RowStateIcon` 의 기본 상태
+        const utf8*          _pDisabledReason = nullptr;              ///< nullptr 가 아니면 단추를 막는다. 글이 있으면 툴팁 대신 이 까닭을 보이고, 빈 글이면 툴팁을 그대로 보인다
+        EditorButtonShortcut _shortcut{};                             ///< 툴팁 아래에 흐리게 붙일 단축키(명령 단추). 까닭 툴팁에는 붙이지 않는다
+        const utf8*          _pTooltipDetail = nullptr;               ///< 툴팁 둘째 줄(명령 설명). 툴팁을 띄울 때만 그리므로 이름과 매 프레임 이어 붙이지 않는다
+        EditorSize           _size           = EditorSize::inherit(); ///< `Text` 의 크기. `inherit` 축은 이름표 폭 · 줄 높이에 맞춘다
+        ImGuiDir             _arrowDir{};                             ///< `Arrow` 의 방향
 
         /** @brief 크기를 정한 `Text` 단추입니다(정사각 칸 · 폭 고정 단추). 크기 칸이 뒤에 있어 중괄호 초기화로는 길어진다. */
-        static EditorButtonDesc sizedText( const utf8* pLabel, float32 width, float32 height = 0.0f )
+        static EditorButtonDesc sizedText( const utf8* pLabel, const EditorSize& size )
         {
             EditorButtonDesc desc{ EditorButtonShape::Text, pLabel };
-            desc._width  = width;
-            desc._height = height;
+            desc._size = size;
             return desc;
         }
         /** @brief 화살표 단추입니다. 방향 칸이 맨 뒤라 `sizedText` 처럼 따로 만든다. */
@@ -677,6 +676,24 @@ namespace sw::editor
         static bool        colorEdit4( EditorWidgetID id, float32* arrColor, int32 flags = 0 );
         /** @brief 목록 상자를 엽니다. 열렸으면 범위 끝에서 닫힌다. */
         [[nodiscard]] static EditorMenuScope beginListBox( EditorWidgetID id, const EditorSize& size );
+
+        // ------------------------------------------------------------------------------
+        // 크기를 받는 ImGui 그리기. 위젯 밖은 이 판만 부른다(code-patterns `_imguiSize`). 크기가 `EditorSize` 라 배율 없는 리터럴이 들어오지 않는다.
+        // ------------------------------------------------------------------------------
+        /** @brief 진행 막대입니다. @p pOverlay 가 nullptr 이면 백분율을 보인다. */
+        static void progressBar( float32 fraction, const EditorSize& size, const utf8* pOverlay = nullptr );
+        /** @brief 꺾은선 그래프입니다. 값은 @p offset 부터 돌아 읽는다(고리 버퍼). */
+        static void plotLines( const utf8* pLabel, const float32* pValues, int32 count, int32 offset, const utf8* pOverlay, float32 minValue, float32 maxValue, const EditorSize& size );
+        /** @brief 막대 그래프입니다. 인자는 `plotLines` 와 같다. */
+        static void plotHistogram( const utf8* pLabel, const float32* pValues, int32 count, int32 offset, const utf8* pOverlay, float32 minValue, float32 maxValue, const EditorSize& size );
+        /** @brief 아무것도 그리지 않고 @p size 만큼 자리를 차지합니다. */
+        static void dummy( const EditorSize& size );
+        /** @brief 보이지 않는 맞힘 영역(캔버스 · 손잡이)입니다. 눌렸으면 true 입니다. @p flags 는 `ImGuiButtonFlags_` 값이다. */
+        static bool invisibleButton( const utf8* pID, const EditorSize& size, int32 flags = 0 );
+        /** @brief 텍스처 전체를 @p size 로 그립니다. */
+        static void image( const void* pTextureID, const EditorSize& size );
+        /** @brief 텍스처의 @p uvRect(x, y 는 시작, z, w 는 폭 · 높이) 부분을 @p size 로 그립니다. */
+        static void image( const void* pTextureID, const EditorSize& size, const float4& uvRect );
 
         /** @brief 힌트 글 입력 칸 하나의 결과입니다. */
         struct HintFieldResult

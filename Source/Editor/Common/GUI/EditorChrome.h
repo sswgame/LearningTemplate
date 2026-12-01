@@ -168,6 +168,8 @@ namespace sw::editor
         static EditorSize px( const EditorPx& width, const EditorPx& height ) { return EditorSize{ EditorWidth::px( width ), EditorHeight::px( height ) }; }
         /** @brief 이번 프레임에 ImGui 로 잰 화면 px 두 값입니다. */
         static EditorSize measured( float32 screenWidth, float32 screenHeight ) { return EditorSize{ EditorWidth::measured( screenWidth ), EditorHeight::measured( screenHeight ) }; }
+        /** @brief 이번 프레임에 잰 화면 px 크기(`EditorChrome::measureTextExtent` · 그림 크기)입니다. */
+        static EditorSize measured( const ImVec2& screenSize );
 
         /** @brief 높이만 @p height 로 바꾼 크기입니다. */
         [[nodiscard]] EditorSize withHeight( const EditorHeight& height ) const { return EditorSize{ _width, height }; }

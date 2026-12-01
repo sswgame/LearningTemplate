@@ -389,9 +389,9 @@ namespace sw::editor
     void RetargetPanel::drawSkeletonRows()
     {
         const float32 fieldWidth = -EditorChrome::measureColumns( RetargetPanelInternal::kLabelColumns );
-        ImGui::SetNextItemWidth( fieldWidth );
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
         const bool bSourceDone = EditorWidgets::drawAssetPathField( "Source skeleton", _sourceSkeleton.data(), _sourceSkeleton.max_size(), "*.skeleton.xml", ".skeleton.xml", "retarget.sourceSkeleton" )._bDeactivatedAfterEdit;
-        ImGui::SetNextItemWidth( fieldWidth );
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
         const bool bTargetDone = EditorWidgets::drawAssetPathField( "Target skeleton", _targetSkeleton.data(), _targetSkeleton.max_size(), "*.skeleton.xml", ".skeleton.xml", "retarget.targetSkeleton" )._bDeactivatedAfterEdit;
         if ( bSourceDone || bTargetDone )
         {
@@ -617,7 +617,7 @@ namespace sw::editor
             ImGui::SameLine( EditorChrome::measureColumns( kBoneNameColumns ) );
             const float3 degrees      = poseBone._rotation.degrees();
             float32      arrDegree[3] = { degrees._x, degrees._y, degrees._z };
-            ImGui::SetNextItemWidth( fieldWidth );
+            EditorWidth::measured( fieldWidth ).applyToNextItem();
             if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Rotation" ), arrDegree, Internal::kPoseDragSpeed, -Internal::kPoseDegreeLimit, Internal::kPoseDegreeLimit, "%.1f" ) )
             {
                 poseBone._rotation = EulerAngles::fromDegrees( float3{ arrDegree[0], arrDegree[1], arrDegree[2] } );

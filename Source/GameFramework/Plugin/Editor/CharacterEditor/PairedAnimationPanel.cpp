@@ -237,7 +237,7 @@ namespace sw::editor
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdPluginFormat", "ClipS", TextArgumentList().addText( "role", role._bAnchor ? "anchor" : ( role._bRequired ? "required" : "optional" ) ).addText( "clip", role._clip.c_str() ).addText( "stage", pStage ).addDecimal( "clipSeconds", static_cast<float64>( preview._clipSeconds ), 3 ).addText( "clipLength", _previewDriver.editSlots()[roleIndex]._clipSeconds > 0.0f ? "known" : "unknown" ) ).c_str() );
 
             PairedAnimationRoleSlot& slot = _previewDriver.editSlots()[roleIndex];
-            ImGui::SetNextItemWidth( -1.0f );
+            EditorWidth::fill().applyToNextItem();
             fixed_string<constant::buffer::kMax128> prefabMark;
             formatstring( prefabMark.data(), prefabMark.capacity(), "pairedanim.role.%#.prefab", role._name.c_str() );
             (void)EditorWidgets::drawAssetPathField( "##Prefab", slot._prefabPath.data(), slot._prefabPath.max_size(), "Preview prefab (asset id, not saved)", ".prefab.xml,.prefab.json",

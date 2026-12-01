@@ -262,7 +262,7 @@ namespace sw::editor
         ImVec2       canvasSize = ImGui::GetContentRegionAvail();
         canvasSize.x            = MathUtil::max( canvasSize.x, 64.0f );
         canvasSize.y            = MathUtil::max( canvasSize.y, 64.0f );
-        ImGui::InvisibleButton( "##tilegrid", canvasSize, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight );
+        EditorWidgets::invisibleButton( "##tilegrid", EditorSize::measured( canvasSize ), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle | ImGuiButtonFlags_MouseButtonRight );
         EditorAutomationMarks::record( "tileMap.canvas" );
         const bool bHovered = ImGui::IsItemHovered();
         const bool bActive  = ImGui::IsItemActive();
@@ -562,7 +562,7 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax256>& tileSetInput = _document.editTileSetInput();
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "TileSet" ) );
-            ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) - ImGui::GetStyle().ItemSpacing.x );
+            EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             (void)EditorWidgets::drawAssetPathField( "##TileSet", tileSetInput, "tile set", ".tileset.xml", "tileMap.tileSet" ); // 콘텐츠 브라우저에서 끌어 놓을 수 있다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "TileSetTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "Use" ) ) );
@@ -587,15 +587,15 @@ namespace sw::editor
             ImGui::AlignTextToFramePadding();
             ImGui::TextDisabled( "%s", edges[edgeIndex] );
             ImGui::SameLine( EditorChrome::measureColumns( 2.0f ) + ImGui::GetStyle().ItemSpacing.x ); // 글자 폭(N · W)과 무관하게 칸 시작을 맞춘다
-            ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - 2.0f * ( numberWidth + style.ItemSpacing.x ) - EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Apply" ) ) - style.ItemSpacing.x );
+            EditorWidth::fillLeaving( 2.0f * ( numberWidth + style.ItemSpacing.x ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Apply" ) ) + style.ItemSpacing.x ).applyToNextItem();
             EditorWidgets::inputText( SW_WIDGET_ID( "##target" ), preset._target.data(), preset._target.capacity() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetTip" ) );
             ImGui::SameLine();
-            ImGui::SetNextItemWidth( numberWidth );
+            EditorWidth::measured( numberWidth ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##tx" ), &preset._tileX, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetXTip" ) );
             ImGui::SameLine();
-            ImGui::SetNextItemWidth( numberWidth );
+            EditorWidth::measured( numberWidth ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##ty" ), &preset._tileY, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileMap", "EdgeTargetYTip" ) );
             ImGui::SameLine();
@@ -641,8 +641,7 @@ namespace sw::editor
             if ( pAtlasTexture != nullptr && brush._defaultVisual._listFrameCell.empty() == false )
             {
                 const float4 uvRect = tileSet.computeCellUVRect( brush._defaultVisual._listFrameCell.front() );
-                ImGui::Image( reinterpret_cast<ImTextureID>( pAtlasTexture ), ImVec2( swatchSide, swatchSide ), ImVec2( uvRect._x, uvRect._y ),
-                              ImVec2( uvRect._x + uvRect._z, uvRect._y + uvRect._w ) );
+                EditorWidgets::image( pAtlasTexture, EditorSize::measured( swatchSide, swatchSide ), uvRect );
                 ImGui::SameLine();
             }
             fixed_string<constant::buffer::kMax256> label;

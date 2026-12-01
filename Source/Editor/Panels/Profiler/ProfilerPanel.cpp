@@ -347,7 +347,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "profiler.capture.pauseOnSpike" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "PauseOnSpike" ) );
         EditorChrome::sameLineIfFits( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) );
+        EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" ) ).applyToNextItem();
         EditorWidgets::dragFloat( SW_WIDGET_ID( "##spikeMs" ), &_capture.editSpikeThresholdMs(), 0.1f, 0.1f, 1000.0f, "%.1f ms" );
         EditorAutomationMarks::record( "profiler.capture.spikeMs" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorProfiler", "SpikeThreshold" ) );
@@ -529,7 +529,7 @@ namespace sw::editor
 
     bool ProfilerPanel::handleTimelineInput( const TimelineGeometry& geometry )
     {
-        ImGui::InvisibleButton( "##TimelineCanvas", ImVec2{ geometry._totalWidth, MathUtil::max( geometry._totalHeight, geometry._laneHeight ) } );
+        EditorWidgets::invisibleButton( "##TimelineCanvas", EditorSize::measured( geometry._totalWidth, MathUtil::max( geometry._totalHeight, geometry._laneHeight ) ) );
         const bool   bHovered = ImGui::IsItemHovered();
         const ImVec2 mouse    = ImGui::GetMousePos();
         if ( bHovered && EditorInputGUI::readPointer()._wheel != 0.0f )
@@ -681,9 +681,9 @@ namespace sw::editor
             // 이름은 그래프 안 머리글(overlay)에만 둔다 — ImGui 이름표를 주면 오른쪽에 같은 이름이 한 번 더 붙고 그래프가 창 폭의 2/3 에서 멈췄다.
             fixed_string<constant::buffer::kMax64> plotID{ "##" };
             plotID.append( pSeriesName );
-            ImGui::SetNextItemWidth( -1.0f );
-            ImGui::PlotLines( plotID.c_str(), _listScratchSeries.data(), static_cast<int32>( _listScratchSeries.size() ), 0, overlay.c_str(), 0.0f,
-                              maxMs, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 2.5f ) ) );
+            EditorWidth::fill().applyToNextItem();
+            EditorWidgets::plotLines( plotID.c_str(), _listScratchSeries.data(), static_cast<int32>( _listScratchSeries.size() ), 0, overlay.c_str(), 0.0f,
+                                      maxMs, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 2.5f ) ) ) );
             // 그래프의 한 프레임을 누르면 테이블의 "Last" 가 그 프레임 값이 된다. 유니티 Profiler 의 프레임 선택과 같다. 선택한 프레임에는 세로줄을 그린다.
             const ImVec2  plotMin    = ImGui::GetItemRectMin();
             const ImVec2  plotMax    = ImGui::GetItemRectMax();
@@ -786,9 +786,9 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Current", TextArgumentList().addDecimal( "currentFPS", static_cast<float64>( stats._currentFPS ), 1 ).addDecimal( "currentMs", static_cast<float64>( stats._currentMs ), 2 ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "AverageAvgMinMax", TextArgumentList().addDecimal( "averageFPS", static_cast<float64>( stats._averageFPS ), 1 ).addDecimal( "averageMs", static_cast<float64>( stats._averageMs ), 2 ).addDecimal( "minMs", static_cast<float64>( stats._minMs ), 2 ).addDecimal( "maxMs", static_cast<float64>( stats._maxMs ), 2 ) ).c_str() );
 
-        ImGui::SetNextItemWidth( -1.0f );
-        ImGui::PlotLines( "##frameTime", _performance.getHistory(), static_cast<int32>( ProfilerPerformanceViewModel::kHistoryCount ), static_cast<int32>( _performance.getHistoryOffset() ),
-                          "Frame Time (ms)", 0.0f, 33.3f, EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) ) );
+        EditorWidth::fill().applyToNextItem();
+        EditorWidgets::plotLines( "##frameTime", _performance.getHistory(), static_cast<int32>( ProfilerPerformanceViewModel::kHistoryCount ), static_cast<int32>( _performance.getHistoryOffset() ),
+                                  "Frame Time (ms)", 0.0f, 33.3f, EditorSize::measured( EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, 4.0f ) ) ) );
 
         ImGui::Separator();
 

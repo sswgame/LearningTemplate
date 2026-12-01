@@ -132,7 +132,7 @@ namespace sw::editor
                 const EditorStyleScope colors{
                     { ImGuiCol_PlotHistogram, bLimitReached ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Success" ) }
                 };
-                ImGui::ProgressBar( usage, ImVec2{ -1.0f, 0.0f }, overlay.c_str() );
+                EditorWidgets::progressBar( usage, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, overlay.c_str() );
             }
 
             /** @brief 열린 오디오 이벤트 창입니다. 닫혔으면 nullptr 입니다(감시 값이 읽는다). */

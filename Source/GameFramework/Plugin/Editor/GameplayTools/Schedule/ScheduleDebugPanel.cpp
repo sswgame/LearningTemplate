@@ -151,7 +151,7 @@ namespace sw::editor
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, SW_LOCKEY( "EdSchedule", "FollowClock" ), &bFollowClock } ) )
             _model.setFollowClock( bFollowClock );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -1.0f );
+        EditorWidth::fill().applyToNextItem();
         int32        previewMinute = _state._previewMinute;
         const string clockText     = ScheduleTimelineRows::formatClock( previewMinute );
         if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##SchedulePreviewMinute" ), &previewMinute, 0, kScheduleMinutesPerDay - 1, clockText.c_str() ) )

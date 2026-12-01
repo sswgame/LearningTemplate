@@ -236,7 +236,7 @@ namespace sw::editor
             fixed_string<constant::buffer::kMax256> label;
             formatstring( label.data(), label.capacity(), "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
             const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
-            if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedTrack(), EditorSelectableFlags::None, labelWidth } ) )
+            if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedTrack(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
                 document.selectTrack( row );
             EditorAutomationMarks::recordFormat( "sequencer.track.%#", row );
         }
@@ -446,7 +446,7 @@ namespace sw::editor
         {
             const SequenceBinding& binding = _document._asset._listBinding[bindingIndex];
             const EditorIDScope    idScope( static_cast<int32>( binding._id ) );
-            if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document.getSelectedBinding(), EditorSelectableFlags::None, labelWidth } ) )
+            if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document.getSelectedBinding(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
                 _document.selectBinding( binding._id );
             EditorAutomationMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
             ImGui::SameLine();
@@ -642,7 +642,7 @@ namespace sw::editor
         const int32 firstFrame = _document.getViewFirstFrame();
         const int32 lastFirst  = _document._asset._frameMax - _document.getViewFrameSpan();
         int32       scroll     = firstFrame;
-        ImGui::SetNextItemWidth( -1.0f );
+        EditorWidth::fill().applyToNextItem();
         if ( EditorWidgets::sliderInt( SW_WIDGET_ID( "##viewScroll" ), &scroll, _document._asset._frameMin, MathUtil::max( lastFirst, _document._asset._frameMin ), SW_LOCKEY( "EditorSequencer", "ViewRangeFormat" ) ) )
             _document.setViewFirstFrame( scroll );
         EditorAutomationMarks::record( "sequencer.viewScroll" );
@@ -991,7 +991,7 @@ namespace sw::editor
             // 이름표 열 · 값 · 커브 단추 순서(인스펙터 줄과 같다) — 값 칸은 단추 몫을 뺀 남은 폭이다.
             const utf8* const pCurve = SW_LOCKEY( "EditorSequencer", "CurveButton" );
             EditorWidgets::drawPropertyRowLabel( track.getChannelName( channelIndex ) );
-            ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - EditorChrome::measureSmallButton( pCurve ) - ImGui::GetStyle().ItemSpacing.x );
+            EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pCurve ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
             const float32 speed = bRotation ? PropertyGridLayout::kAngleDragSpeed : 0.05f;
             if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, speed, 0.0f, 0.0f, bRotation ? "%.2f deg" : "%.3f" ) )
             {

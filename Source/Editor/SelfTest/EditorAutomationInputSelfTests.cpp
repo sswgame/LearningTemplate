@@ -347,10 +347,10 @@ namespace sw::editor
                 ImGui::SetNextWindowFocus();
                 if ( ImGui::Begin( "Self Test Hit Probe##EditorSelfTestHitProbe", nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking ) )
                 {
-                    (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Covered##SelfTestHit", kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ) );
+                    (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Covered##SelfTestHit", EditorSize::measured( kHitProbeWidgetSize ) ) );
                     EditorAutomationMarks::record( "selftest.hit.covered" );
                     const ImVec2 coveredMin = ImGui::GetItemRectMin();
-                    (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Open##SelfTestHit", kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ) );
+                    (void)EditorWidgets::drawButton( EditorButtonDesc::sizedText( "Open##SelfTestHit", EditorSize::measured( kHitProbeWidgetSize ) ) );
                     EditorAutomationMarks::record( "selftest.hit.open" );
                     {
                         const EditorChildScope childScope = EditorWidgets::beginChild( "##SelfTestHitContent", EditorSize::measured( kHitProbeWidgetSize.x, kHitProbeWidgetSize.y ), ImGuiChildFlags_Borders );

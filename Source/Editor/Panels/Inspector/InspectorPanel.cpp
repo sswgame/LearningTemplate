@@ -279,7 +279,7 @@ namespace sw::editor
                 if ( bEditing == false )
                     shown = row._valueText.c_str();
                 fixed_string<constant::buffer::kMax256>& buffer = bEditing ? _importEditBuffer : shown;
-                ImGui::SetNextItemWidth( -FLT_MIN );
+                EditorWidth::fill().applyToNextItem();
                 EditorWidgets::inputText( SW_WIDGET_ID( "##value" ), buffer.data(), buffer.capacity() );
                 if ( ImGui::IsItemDeactivatedAfterEdit() && string_view{ buffer.c_str() } != string_view{ row._valueText } )
                 {
@@ -479,7 +479,7 @@ namespace sw::editor
             constexpr float32 kMaxButtonColumns = 31.0f; ///< 글자 칸 수
             const float32     buttonWidth       = MathUtil::min( ImGui::GetContentRegionAvail().x, EditorChrome::measureColumns( kMaxButtonColumns ) );
             ImGui::SetCursorPosX( ImGui::GetCursorPosX() + ( ImGui::GetContentRegionAvail().x - buttonWidth ) * 0.5f );
-            bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, buttonWidth ) );
+            bOpen = EditorWidgets::drawButton( EditorButtonDesc::sizedText( label, EditorSize{ EditorWidth::measured( buttonWidth ), EditorHeight::inherit() } ) );
             EditorAutomationMarks::record( pMarkPrefix );
         }
         else

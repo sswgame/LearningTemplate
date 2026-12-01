@@ -49,7 +49,6 @@ namespace sw::editor
             static constexpr EditorPx kPreviewHeight{ 260.0f };        ///< 미리보기 뷰포트 높이(96 DPI 픽셀)
             static constexpr EditorPx kCustomizationReserve{ 150.0f }; ///< 꾸미기 머리글이 펼쳐졌을 때 뷰포트 아래에 남기는 높이(머리글 + 슬라이더 몇 줄, 96 DPI 픽셀)
             static constexpr float32  kUVDragSpeed = 0.002f;           ///< 체액 경로 점을 끄는 빠르기(UV)
-            static constexpr float32  kFillWidth   = -1.0f;            ///< ImGui 다음 칸 폭 "남은 폭 모두"
 
             /** @brief 입력칸 글 버퍼입니다(별칭 · 묶음 — 그리기마다 데이터 값으로 채우고 놓을 때 쓴다). */
             using TextBuffer = fixed_string<constant::buffer::kMax128>;
@@ -380,7 +379,7 @@ namespace sw::editor
     void CharacterEditorPanel::drawSocketList()
     {
         const utf8* const pAdd = SW_LOCKEY( "EditorCharacterEditor", "AddSocketButton" );
-        ImGui::SetNextItemWidth( ImGui::GetContentRegionAvail().x - EditorChrome::measureSmallButton( pAdd ) - ImGui::GetStyle().ItemSpacing.x );
+        EditorWidth::fillLeaving( EditorChrome::measureSmallButton( pAdd ) + ImGui::GetStyle().ItemSpacing.x ).applyToNextItem();
         EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NewSocketName" ), SW_LOCKEY( "EditorCharacterEditor", "NewSocketHint" ), _newName.data(), _newName.max_size() );
         ImGui::SameLine();
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pAdd } ) )
@@ -790,13 +789,13 @@ namespace sw::editor
             {
                 const EditorChromeScope disabledScope = EditorChrome::beginDisabled( visuals.isOpen() == false );
                 Internal::TextBuffer    alias{ row._alias.c_str() };
-                ImGui::SetNextItemWidth( Internal::kFillWidth );
+                EditorWidth::fill().applyToNextItem();
                 EditorWidgets::inputText( SW_WIDGET_ID( "##alias" ), alias.data(), alias.max_size() );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     (void)BodyCustomizationViewModel::setSectionAlias( visuals, row, alias.c_str() );
                 ImGui::TableNextColumn();
                 Internal::TextBuffer groups{ row._groups.c_str() };
-                ImGui::SetNextItemWidth( Internal::kFillWidth );
+                EditorWidth::fill().applyToNextItem();
                 EditorWidgets::inputText( SW_WIDGET_ID( "##groups" ), groups.data(), groups.max_size() );
                 if ( ImGui::IsItemDeactivatedAfterEdit() )
                     (void)BodyCustomizationViewModel::setSectionGroups( visuals, row, StringUtil::replace( groups.c_str(), " ", "" ) );
@@ -1084,7 +1083,7 @@ namespace sw::editor
             {
                 // 표면 집기 배치 — 켜고 미리보기 탭에서 몸을 누르고 끈다(맞은 UV 가 층 가운데가 된다).
                 const bool bPlacing = _bBodyPicking == SW_TRUE && _bodyPickLayer == index;
-                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, EditorSelectableFlags::None, ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x } ) )
+                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ), bPlacing, EditorSelectableFlags::None, EditorWidth::measured( ImGui::CalcTextSize( SW_LOCKEY( "EdPlugin", "PickPlaceLayer" ) ).x ) } ) )
                 {
                     _bBodyPicking  = bPlacing ? SW_FALSE : SW_TRUE;
                     _bodyPickLayer = bPlacing ? constant::invalid_index::kUint32 : index;

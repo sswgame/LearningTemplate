@@ -541,7 +541,7 @@ namespace sw::editor
         const float32    width         = ImGui::GetContentRegionAvail().x;
         const float32    height        = ImGui::GetFrameHeight();
         const ImVec2     origin        = ImGui::GetCursorScreenPos();
-        ImGui::Dummy( ImVec2{ width, height } );
+        EditorWidgets::dummy( EditorSize::measured( width, height ) );
         ImDrawList* pDrawList  = ImGui::GetWindowDrawList();
         const ImU32 frameColor = ImGui::ColorConvertFloat4ToU32( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Base", "Border" ) ) );
         if ( CatalogCurve::sampleGradient( _listCurve, gradient, kSegmentCount + 1, _listGradientColor ) == false )

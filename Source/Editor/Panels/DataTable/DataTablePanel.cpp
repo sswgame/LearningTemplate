@@ -253,7 +253,7 @@ namespace sw::editor
             overlay.appendFormat( "%#  %#/%#", listCulture[cultureIndex], progress._currentCount, totalCount );
             const string  overlayText{ overlay.view() };
             const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
-            ImGui::ProgressBar( fraction, ImVec2{ EditorChrome::measureTextExtent( EditorTextExtent::ofText( DataTablePanelInternal::kProgressColumns, 0.0f ) ).x, 0.0f }, overlayText.c_str() );
+            EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlayText.c_str() );
             ImGui::SameLine();
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorDataTable", "CultureProgress",
                                                      TextArgumentList()
@@ -341,7 +341,7 @@ namespace sw::editor
             if ( bTooLong )
                 cellStyle.push( EditorStyleColor{ ImGuiCol_Border, SW_THEME_COLOR( "Signal", "Error" ) } );
             // 확인 단추 자리를 남기고 칸이 나머지 폭을 채운다(폭 인자 0 은 이 값을 쓴다).
-            ImGui::SetNextItemWidth( bConfirmable ? -( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : -1.0f );
+            ( bConfirmable ? EditorWidth::fillLeaving( EditorChrome::measureSmallButton( SW_LOCKEY( "EditorDataTable", "ConfirmTranslation" ) ) + ImGui::GetStyle().ItemSpacing.x ) : EditorWidth::fill() ).applyToNextItem();
             bChanged = EditorWidgets::drawTextField( "##tr", text );
             if ( ImGui::IsItemActivated() )
                 _model.beginRecordEdit( record ); // 활성이 된 프레임에는 아직 글이 바뀌지 않았다

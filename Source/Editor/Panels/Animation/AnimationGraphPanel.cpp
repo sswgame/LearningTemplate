@@ -633,7 +633,7 @@ namespace sw::editor
             _nameEditBuffer = pNode->_name;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Clip" ) );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         EditorWidgets::drawTextField( "##stateName", _nameEditBuffer );
         EditorAutomationMarks::record( "animationGraph.state.name" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
@@ -646,7 +646,7 @@ namespace sw::editor
         int32             loopIndex = pNode->_loopMode.has_value() == false ? 0 : ( *pNode->_loopMode == LoopMode::Loop ? 1 : 2 );
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         if ( EditorWidgets::combo( SW_WIDGET_ID( "##stateLoop" ), &loopIndex, arrLoop, 3 ) )
         {
             AnimationGraphEditModel::setStateLoopMode( pNode->_loopMode, getDocumentEditRecorder(), loopIndex == 0 ? optional<LoopMode>{} : optional<LoopMode>( loopIndex == 1 ? LoopMode::Loop : LoopMode::Once ) );
@@ -709,7 +709,7 @@ namespace sw::editor
         if ( edited._mirrorAxis != AnimationMirrorAxis::None )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxis" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxisTip" ) );
-            ImGui::SetNextItemWidth( -FLT_MIN );
+            EditorWidth::fill().applyToNextItem();
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( edited._mirrorAxis ) ) )
             {
                 for ( const AnimationMirrorAxis axis : { AnimationMirrorAxis::X, AnimationMirrorAxis::Y, AnimationMirrorAxis::Z } )
@@ -737,7 +737,7 @@ namespace sw::editor
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionName" ) );
                 bEdited = drawNameField( "##sectionName", section._name ) || bEdited;
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionStart" ), SW_LOCKEY( "EditorAnimationGraph", "SectionStartTip" ) );
-                ImGui::SetNextItemWidth( -FLT_MIN );
+                EditorWidth::fill().applyToNextItem();
                 bDraftChanged = EditorWidgets::dragFloat( SW_WIDGET_ID( "##sectionStart" ), &section._startSeconds, AnimationGraphPanelInternal::kSectionStartDragSpeed, 0.0f, AnimationGraphPanelInternal::kSectionStartMax, "%.2f s" ) || bDraftChanged;
                 bEdited       = ImGui::IsItemDeactivatedAfterEdit() || bEdited;
                 EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionStart.%#", static_cast<uint64>( sectionIndex ) );
@@ -830,7 +830,7 @@ namespace sw::editor
             _parameterEditBuffer = pLink->_parameter.view(); // 빈 이름은 빈 칸이다("None" 이 아니다)
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Param" ) );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         EditorWidgets::drawTextField( "##conditionParam", _parameterEditBuffer );
         EditorAutomationMarks::record( "animationGraph.condition.param" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionParamTip" ) );
@@ -854,7 +854,7 @@ namespace sw::editor
                                                                                        : static_cast<int32>( pLink->_compare ) + 1;
         ImGui::TextUnformatted( "Op" );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         {
             const EditorMenuScope combo = EditorWidgets::beginCombo( "##conditionOp", getChoiceName( choiceIndex ) );
             EditorAutomationMarks::record( "animationGraph.condition.op" );
@@ -877,7 +877,7 @@ namespace sw::editor
         }
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Value" ) );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -FLT_MIN );
+        EditorWidth::fill().applyToNextItem();
         EditorWidgets::dragFloat( SW_WIDGET_ID( "##conditionValue" ), &pLink->_threshold, 0.05f );
         EditorAutomationMarks::record( "animationGraph.condition.value" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionValueTip" ) );

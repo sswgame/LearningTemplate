@@ -205,7 +205,7 @@ namespace sw::editor
             _bScrollConsoleToEnd = SW_FALSE;
         }
         constexpr ImGuiInputTextFlags kFlags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion;
-        ImGui::SetNextItemWidth( -1.0f );
+        EditorWidth::fill().applyToNextItem();
         const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##InspectorCommand" ), SW_LOCKEY( "EditorMultiplayer", "InspectorConsoleHint" ), _commandLine.data(),
                                                                 _commandLine.capacity(), kFlags, &MultiplayerInspectorTabInternal::onCommandLineEdit, &_viewModel );
         if ( bEntered )

@@ -737,7 +737,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( button._pTip );
         }
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( -1.0f );
+        EditorWidth::fill().applyToNextItem();
         (void)EditorWidgets::drawTextField( "##uipreviewpalettefilter", _paletteFilter );
         EditorAutomationMarks::record( "uipreview.palette.filter" );
 
@@ -797,7 +797,7 @@ namespace sw::editor
             const ImVec2 corner{ origin._x + center._x - half, origin._y + center._y - half };
             ImGui::SetCursorScreenPos( corner );
             const EditorIDScope idScope( row._pMark );
-            ImGui::InvisibleButton( "##handle", ImVec2{ half * 2.0f, half * 2.0f } );
+            EditorWidgets::invisibleButton( "##handle", EditorSize::measured( half * 2.0f, half * 2.0f ) );
             EditorAutomationMarks::recordFormat( "uipreview.handle.%#", row._pMark );
             ImGui::GetWindowDrawList()->AddRectFilled( corner, ImVec2{ corner.x + half * 2.0f, corner.y + half * 2.0f }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
             if ( ImGui::IsItemActivated() )
@@ -838,7 +838,7 @@ namespace sw::editor
         bool bDropped{};
         {
             const EditorIDScope idScope( "layouthandle" );
-            ImGui::InvisibleButton( "##reorder", ImVec2{ half * 2.0f, half * 2.0f } );
+            EditorWidgets::invisibleButton( "##reorder", EditorSize::measured( half * 2.0f, half * 2.0f ) );
             EditorAutomationMarks::record( "uipreview.handle.reorder" );
             ImGui::GetWindowDrawList()->AddCircleFilled( center, half, color );
             if ( ImGui::IsItemActivated() )
@@ -1135,7 +1135,7 @@ namespace sw::editor
         const float2 drawSize = UIPreviewLogic::fitImage( viewport._physicalSize, float2{ avail.x, avail.y } );
         const ImVec2 cursor   = ImGui::GetCursorScreenPos();
         const float2 origin{ cursor.x, cursor.y };
-        ImGui::Image( reinterpret_cast<ImTextureID>( _pTextureID ), ImVec2{ drawSize._x, drawSize._y } );
+        EditorWidgets::image( _pTextureID, EditorSize::measured( drawSize._x, drawSize._y ) );
         const bool bImageHovered = ImGui::IsItemHovered();
         EditorAutomationMarks::record( "uipreview.image" );
         string draggedType;

@@ -593,7 +593,7 @@ namespace sw::editor
 
     void OutputLogPanel::drawCommandLine()
     {
-        ImGui::SetNextItemWidth( -1.0f );
+        EditorWidth::fill().applyToNextItem();
         constexpr ImGuiInputTextFlags kFlags     = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackHistory | ImGuiInputTextFlags_CallbackCompletion;
         const bool                    bSubmitted = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ConsoleCommand" ), SW_LOCKEY( "EditorConsole", "CommandHint" ), _commandBuffer.data(),
                                                                                      _commandBuffer.capacity(), kFlags, &OutputLogPanelInternal::onCommandLineEdit, &_devConsole );

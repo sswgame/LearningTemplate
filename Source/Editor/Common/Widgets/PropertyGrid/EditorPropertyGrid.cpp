@@ -994,7 +994,7 @@ namespace sw::editor
                 drawMethodFavoriteToggle( pTypeInfo, method );
                 fixed_string<constant::buffer::kMax128> buttonLabel;
                 formatstring( buttonLabel.data(), buttonLabel.capacity(), "Run %#", pLabelName );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), -FLT_MIN ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
                 {
                     _model.invokeMethod( method, {} );
                 }

@@ -212,7 +212,7 @@ namespace sw::editor
                 const Color hovered{ color._r + kAxisHoverBrighten, color._g + kAxisHoverBrighten, color._b + kAxisHoverBrighten, 1.0f };
                 ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( hovered ) );
                 ImGui::PushStyleColor( ImGuiCol_ButtonActive, EditorColorUtil::toImVec4( color ) );
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pAxisLabel, buttonSize.x, buttonSize.y ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( pAxisLabel, EditorSize::measured( buttonSize ) ) ) )
                 {
                     axisValue = resetValue;
                     bChanged  = true;
@@ -363,7 +363,7 @@ namespace sw::editor
         }
 
         ImGui::SameLine( availX - lineHeight * 0.5f );
-        if ( drawButton( EditorButtonDesc::sizedText( "+", lineHeight, lineHeight ) ) )
+        if ( drawButton( EditorButtonDesc::sizedText( "+", EditorSize::measured( lineHeight, lineHeight ) ) ) )
             EditorInputGUI::openPopup( "ComponentSettings" );
         drawTooltip( SW_LOCKEY( "EdCommon", "ComponentCardOptions" ) );
 
@@ -453,7 +453,7 @@ namespace sw::editor
                     break;
                 }
                 case EditorButtonShape::Text:
-                    bPressed = ImGui::Button( desc._pID, ImVec2{ desc._width, desc._height } );
+                    bPressed = ImGui::Button( desc._pID, desc._size.toImGui() );
                     break;
                 case EditorButtonShape::SmallText:
                     bPressed = ImGui::SmallButton( desc._pID );
@@ -862,13 +862,13 @@ namespace sw::editor
                 drawPropertyRowLabel( pLabel );
 
             const float32 availWidth    = ImGui::GetContentRegionAvail().x;
-            const float32 clearBtnWidth = 24.0f;
+            const float32 clearBtnWidth = EditorPx{ 24.0f }.toScreen();
             const float32 inputWidth    = ( assetPath.empty() == false ) ? ( availWidth - clearBtnWidth - 4.0f ) : availWidth;
 
             const utf8* pDisplayPath = assetPath.empty() ? "(None / Drop Asset)" : assetPath.c_str();
             ImGui::PushStyleColor( ImGuiCol_Button, EditorColorUtil::toImVec4( EditorWidgetsInternal::kAssetSlotButton ) );
             ImGui::PushStyleColor( ImGuiCol_ButtonHovered, EditorColorUtil::toImVec4( EditorWidgetsInternal::kAssetSlotButtonHovered ) );
-            (void)drawButton( EditorButtonDesc::sizedText( pDisplayPath, inputWidth ) );
+            (void)drawButton( EditorButtonDesc::sizedText( pDisplayPath, EditorSize{ EditorWidth::measured( inputWidth ), EditorHeight::inherit() } ) );
             ImGui::PopStyleColor( 2 );
             drawTooltip( SW_LOCKEY( "EdCommon", "AssetSlotDrop" ) );
             slotItem = ImGui::GetCurrentContext()->LastItemData;
@@ -883,7 +883,7 @@ namespace sw::editor
             if ( assetPath.empty() == false )
             {
                 ImGui::SameLine();
-                if ( drawButton( EditorButtonDesc::sizedText( "x", clearBtnWidth ) ) )
+                if ( drawButton( EditorButtonDesc::sizedText( "x", EditorSize{ EditorWidth::measured( clearBtnWidth ), EditorHeight::inherit() } ) ) )
                 {
                     assetPath.clear();
                     bChanged = true;
@@ -1236,6 +1236,37 @@ namespace sw::editor
     {
         return EditorMenuScope{ ImGui::BeginListBox( id.c_str(), size.toImGui() ), EditorMenuScope::Kind::ListBox };
     }
+
+    void EditorWidgets::progressBar( float32 fraction, const EditorSize& size, const utf8* pOverlay )
+    {
+        ImGui::ProgressBar( fraction, size.toImGui(), pOverlay );
+    }
+    void EditorWidgets::plotLines( const utf8* pLabel, const float32* pValues, int32 count, int32 offset, const utf8* pOverlay, float32 minValue, float32 maxValue,
+                                   const EditorSize& size )
+    {
+        ImGui::PlotLines( pLabel, pValues, count, offset, pOverlay, minValue, maxValue, size.toImGui() );
+    }
+    void EditorWidgets::plotHistogram( const utf8* pLabel, const float32* pValues, int32 count, int32 offset, const utf8* pOverlay, float32 minValue, float32 maxValue,
+                                       const EditorSize& size )
+    {
+        ImGui::PlotHistogram( pLabel, pValues, count, offset, pOverlay, minValue, maxValue, size.toImGui() );
+    }
+    void EditorWidgets::dummy( const EditorSize& size )
+    {
+        ImGui::Dummy( size.toImGui() );
+    }
+    bool EditorWidgets::invisibleButton( const utf8* pID, const EditorSize& size, int32 flags )
+    {
+        return ImGui::InvisibleButton( pID, size.toImGui(), static_cast<ImGuiButtonFlags>( flags ) );
+    }
+    void EditorWidgets::image( const void* pTextureID, const EditorSize& size )
+    {
+        ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), size.toImGui() );
+    }
+    void EditorWidgets::image( const void* pTextureID, const EditorSize& size, const float4& uvRect )
+    {
+        ImGui::Image( reinterpret_cast<ImTextureID>( pTextureID ), size.toImGui(), ImVec2{ uvRect._x, uvRect._y }, ImVec2{ uvRect._x + uvRect._z, uvRect._y + uvRect._w } );
+    }
 } // namespace sw::editor
 
 namespace sw::editor
@@ -1278,7 +1309,7 @@ namespace sw::editor
             flags |= ImGuiSelectableFlags_AllowDoubleClick;
         if ( EnumUtil::hasFlag( desc._flags, EditorSelectableFlags::AllowOverlap ) )
             flags |= ImGuiSelectableFlags_AllowOverlap;
-        const bool bPressed = ImGui::Selectable( desc._pLabel, desc._bSelected, flags, ImVec2{ desc._width, 0.0f } );
+        const bool bPressed = ImGui::Selectable( desc._pLabel, desc._bSelected, flags, ImVec2{ desc._width.toImGui(), 0.0f } );
         EditorSelectableInternal::drawReasonOrShortcutTooltip( desc._pDisabledReason, desc._shortcut );
         return bPressed && bDisabled == false;
     }

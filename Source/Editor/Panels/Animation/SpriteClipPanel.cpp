@@ -337,7 +337,7 @@ namespace sw::editor
         const float4&      uvRect = _model.getFrames()[static_cast<size_t>( frameIndex )]._uvRect;
         constexpr EditorPx kThumbnailSide{ 96.0f };
         const float32      side = kThumbnailSide.toScreen();
-        ImGui::Image( reinterpret_cast<ImTextureID>( pTexture ), ImVec2( side, side ), ImVec2( uvRect._x, uvRect._y ), ImVec2( uvRect._x + uvRect._z, uvRect._y + uvRect._w ) );
+        EditorWidgets::image( pTexture, EditorSize::measured( side, side ), uvRect );
     }
 
     void SpriteClipPanel::drawKeySection()
@@ -392,11 +392,11 @@ namespace sw::editor
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "AtlasCellsClickSelectedFrameShiftClickNew" ) );
         EditorWidgets::drawHelpMarker( SW_LOCKEY( "EditorSpriteClip", "AtlasDragTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Columns" ) );
-        ImGui::SetNextItemWidth( EditorChrome::measureStepperInput( 4.0f ) );
+        EditorWidth::measured( EditorChrome::measureStepperInput( 4.0f ) ).applyToNextItem();
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Columns" ), &_model.editSliceColumns() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "SliceColumnsTip" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Rows" ) );
-        ImGui::SetNextItemWidth( EditorChrome::measureStepperInput( 4.0f ) );
+        EditorWidth::measured( EditorChrome::measureStepperInput( 4.0f ) ).applyToNextItem();
         EditorWidgets::inputInt( SW_WIDGET_ID( "##Rows" ), &_model.editSliceRows() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "SliceRowsTip" ) );
         _model.clampSliceGrid();
@@ -417,7 +417,7 @@ namespace sw::editor
         constexpr EditorPx kPreviewSide{ 256.0f };
         const float32      side     = kPreviewSide.toScreen();
         const ImVec2       imageMin = ImGui::GetCursorScreenPos();
-        ImGui::Image( reinterpret_cast<ImTextureID>( pTexture ), ImVec2( side, side ) );
+        EditorWidgets::image( pTexture, EditorSize::measured( side, side ) );
         const bool bHovered = ImGui::IsItemHovered();
         EditorAutomationMarks::recordRect( "spriteClip.atlas", float2{ imageMin.x, imageMin.y }, float2{ imageMin.x + side, imageMin.y + side } );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSpriteClip", "AtlasCellTip" ) );

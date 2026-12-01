@@ -369,7 +369,7 @@ namespace sw::editor
                 { pModifier->setEnabled( bEnabled ); } );
             }
             ImGui::SameLine();
-            if ( EditorWidgets::drawSelectable( { pModifier->getName().c_str(), selected == index, EditorSelectableFlags::None, ImGui::GetContentRegionAvail().x - buttonWidth } ) )
+            if ( EditorWidgets::drawSelectable( { pModifier->getName().c_str(), selected == index, EditorSelectableFlags::None, EditorWidth::measured( ImGui::GetContentRegionAvail().x - buttonWidth ) } ) )
                 selected = index;
             MeshModifiersPanelInternal::recordMark( pMarkPrefix, static_cast<size_t>( index ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( "^" ) );
@@ -973,7 +973,7 @@ namespace sw::editor
                         ImGui::TableNextColumn();
                         {
                             const EditorIDScope idScope2( static_cast<int32>( column ) );
-                            ImGui::SetNextItemWidth( -1.0f );
+                            EditorWidth::fill().applyToNextItem();
                             bChanged |= drawNumberCell( session, def, bHasColumns, column, &listNumber[element] );
                         }
                         element += bHasColumns ? MeshModifierParamEdit::getColumnWidth( def._pColumn[column] ) : 1;

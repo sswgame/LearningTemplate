@@ -206,7 +206,7 @@ namespace sw::editor
             ImGui::SameLine();
             const ImVec2 meterMin  = ImGui::GetCursorScreenPos();
             const ImVec2 meterSize = ImVec2{ Internal::kMeterWidth.toScreen(), Internal::kStripHeight.toScreen() };
-            ImGui::Dummy( meterSize );
+            EditorWidgets::dummy( EditorSize::measured( meterSize ) );
             ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
             const ImVec2 meterMax{ meterMin.x + meterSize.x, meterMin.y + meterSize.y };
             pDrawList->AddRectFilled( meterMin, meterMax, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );
@@ -223,7 +223,7 @@ namespace sw::editor
                 const EditorStyleScope colors{
                     { ImGuiCol_Button, status._bMuted ? SW_THEME_COLOR( "Signal", "Error" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
                 };
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", toggleSize.x, toggleSize.y ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "M", EditorSize::measured( toggleSize ) ) ) )
                     _model.setBusMuted( busIndex, status._bMuted == false );
             }
             EditorAutomationMarks::recordFormat( "audiomixer.mute.%#", name );
@@ -233,7 +233,7 @@ namespace sw::editor
                 const EditorStyleScope colors{
                     { ImGuiCol_Button, status._bSolo ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Base", "ToggleInactive" ) }
                 };
-                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", toggleSize.x, toggleSize.y ) ) )
+                if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( "S", EditorSize::measured( toggleSize ) ) ) )
                     _model.setBusSolo( busIndex, status._bSolo == false );
             }
             EditorAutomationMarks::recordFormat( "audiomixer.solo.%#", name );

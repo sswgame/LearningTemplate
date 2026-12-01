@@ -103,7 +103,7 @@ namespace sw::editor
             ImGui::AlignTextToFramePadding();
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Preset" ) );
             ImGui::SameLine();
-            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
+            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
             string pickedName;
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##NetPlayPreset", selectedName.empty() ? "(none)" : selectedName.c_str() ) )
             {
@@ -118,7 +118,7 @@ namespace sw::editor
             EditorAutomationMarks::record( "multiplayer.preset" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "Preset" ) );
             ImGui::SameLine();
-            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) );
+            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldComboEm" ) ).applyToNextItem();
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##NetPlayPresetName" ), SW_LOCKEY( "EditorMultiplayer", "PresetNameHint" ), _presetName.data(), _presetName.capacity() );
             ImGui::SameLine();
             const string saveName = _presetName.empty() ? selectedName : string( _presetName.c_str() );
@@ -147,12 +147,12 @@ namespace sw::editor
             return bChanged;
         const float32 fieldWidth = ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldNumberEm" );
         EditorChrome::sameLineIfFits( fieldWidth * 2.0f + ImGui::CalcTextSize( "x" ).x + ImGui::GetStyle().ItemSpacing.x * 2.0f );
-        ImGui::SetNextItemWidth( fieldWidth );
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
         bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowWidth" ), &playOptions._windowWidth, 0, 0 );
         ImGui::SameLine();
         ImGui::TextUnformatted( "x" );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( fieldWidth );
+        EditorWidth::measured( fieldWidth ).applyToNextItem();
         bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowHeight" ), &playOptions._windowHeight, 0, 0 );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "WindowSize" ) );
         // 단추가 붙은 칸은 `measureStepperInput` 폭 — 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌려 ':' 만 보였다(uiaudit 31). 이름표로 무엇을 세는지 밝힌다.
@@ -163,7 +163,7 @@ namespace sw::editor
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted( pColumns );
         ImGui::SameLine();
-        ImGui::SetNextItemWidth( stepperWidth );
+        EditorWidth::measured( stepperWidth ).applyToNextItem();
         bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowColumns" ), &playOptions._windowColumnCount, 1, 1 );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "WindowColumns" ) );
         // 범위 밖 값(입력 · 프리셋)은 그리는 프레임마다 맞춘다 — 맞춘 값도 구성으로 돌려준다.
@@ -193,7 +193,7 @@ namespace sw::editor
             // 프리셋을 고르면 구성이 통째로 바뀐다 — 편집 칸은 늘 구성을 따른다(입력은 아래에서 곧바로 구성에 쓰므로 같은 글이다).
             if ( ( _clientArguments == playOptions._clientArguments.c_str() ) == false )
                 _clientArguments = playOptions._clientArguments.c_str();
-            ImGui::SetNextItemWidth( -1.0f );
+            EditorWidth::fill().applyToNextItem();
             if ( EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##ClientArguments" ), SW_LOCKEY( "EditorMultiplayer", "ClientArgumentsHint" ), _clientArguments.data(), _clientArguments.capacity() ) )
             {
                 playOptions._clientArguments = _clientArguments.c_str();
@@ -226,7 +226,7 @@ namespace sw::editor
                 (void)viewModel.sendServerCommand( "pause" ); // 답은 서버 로그 줄로 온다
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "PauseServer" ) );
             ImGui::SameLine();
-            ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) );
+            EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ).applyToNextItem();
             EditorWidgets::inputInt( SW_WIDGET_ID( "##StepTicks" ), &_stepTickCount, 0, 0 );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "StepTickCount" ) );
             _stepTickCount = MathUtil::clamp( _stepTickCount, 1, MultiplayerSessionTabInternal::kMaxStepTickCount );
@@ -303,7 +303,7 @@ namespace sw::editor
         const int32 processCount = static_cast<int32>( state._listProcess.size() );
         if ( _logSource >= processCount )
             _logSource = constant::invalid_index::kInt32;
-        ImGui::SetNextItemWidth( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) );
+        EditorWidth::measured( ImGui::GetFontSize() * SW_THEME_METRIC( "Layout", "FieldMediumEm" ) ).applyToNextItem();
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##LogSource", _logSource < 0 ? "All processes" : state._listProcess[static_cast<size_t>( _logSource )]._label.c_str() ) )
         {
             if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "AllProcesses" ), "All processes" ), _logSource < 0 } ) )

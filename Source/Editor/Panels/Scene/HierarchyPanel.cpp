@@ -292,7 +292,7 @@ namespace sw::editor
         {
             if ( pendingHeight <= 0.0f )
                 return;
-            ImGui::Dummy( ImVec2( 0.0f, pendingHeight - rowSpacing ) ); // Dummy 도 줄 간격을 더한다
+            EditorWidgets::dummy( EditorSize{ EditorWidth::inherit(), EditorHeight::measured( pendingHeight - rowSpacing ) } ); // Dummy 도 줄 간격을 더한다
             pendingHeight = 0.0f;
         };
         for ( const HierarchyRowEntry& entry : _state._listEntry )

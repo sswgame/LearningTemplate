@@ -78,7 +78,7 @@ namespace sw::editor
                                                      .addText( "state", _viewState._bPlaying != SW_FALSE ? "playing" : "stopped" ) )
                                     .c_str() );
         const float32 span = static_cast<float32>( MathUtil::max( _viewState._frameMax - _viewState._frameMin, 1 ) );
-        ImGui::ProgressBar( static_cast<float32>( _viewState._currentFrame - _viewState._frameMin ) / span, ImVec2( -1.0f, 0.0f ), "" );
+        EditorWidgets::progressBar( static_cast<float32>( _viewState._currentFrame - _viewState._frameMin ) / span, EditorSize{ EditorWidth::fill(), EditorHeight::inherit() }, "" );
 
         ImGui::SeparatorText( SW_LOCKEY( "EditorSequenceDebugger", "ActiveSection" ) );
         if ( _viewState._listActiveItem.empty() )
@@ -95,7 +95,7 @@ namespace sw::editor
 
     void SequenceDebuggerPanel::drawPlayerPicker()
     {
-        ImGui::SetNextItemWidth( -1.0f );
+        EditorWidth::fill().applyToNextItem();
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EditorSequenceDebugger", "PlayerLabel" ), "Player" ), _viewState._watchedName.c_str() ) )
         {
             for ( uint32 index = 0; index < static_cast<uint32>( _viewState._listPlayer.size() ); ++index )
