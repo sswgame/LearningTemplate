@@ -621,7 +621,8 @@ namespace sw
         // 결정적 실행의 프레임 고정 시간(0 이면 벽시계) — 채우는 쪽(자동화 · 개발 스위치)이 없는 배포본은 늘 0 이다.
         // 엔진 시계(게임 시한)도 같은 고정 시간만큼 민다.
         engine::getSubsystem<DeterministicRunSubsystem>().advanceFrameClock();
-        const FrameTime frameTime = _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), FrameTimeMode::current().getFixedFrameDelta() );
+        const FrameTime frameTime =
+            _frameClock.advance( engine::getSubsystem<GameTimeScaleSubsystem>().get(), static_cast<float32>( FrameTimeMode::current().getFixedFrameDelta().toSeconds() ) );
 
         // 사용자 설정의 화면 변경(창 방식, 해상도, VSync)은 OS 리사이즈와 같은 시점인 프레임 시작 전에 처리한다.
         _userSettingsHost.update( frameTime._deltaTime );

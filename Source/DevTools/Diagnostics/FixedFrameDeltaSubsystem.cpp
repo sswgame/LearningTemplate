@@ -33,7 +33,7 @@ namespace sw
             {
                 DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
                 DeterministicRunPolicy     policy = run.getPolicy();
-                policy.setFixedFrameDelta( gv_fixedFrameDelta );
+                policy.setFixedFrameDelta( Duration::fromSeconds( static_cast<float32>( gv_fixedFrameDelta ) ) );
                 run.setPolicy( policy );
             }
 

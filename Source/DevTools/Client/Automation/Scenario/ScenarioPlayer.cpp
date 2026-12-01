@@ -56,10 +56,10 @@ namespace sw
         _pRunner->startFromPath( _path, {} );
         _humanInputSerial = engine::getSubsystem<InputSubsystem>().getHumanInputSerial();
         if ( _options._bFixedDelta && _pRunner->isActive() )
-            setFixedFrameDelta( _pRunner->getScenario().getFixedDelta() );
+            setFixedFrameDelta( Duration::fromSeconds( _pRunner->getScenario().getFixedDelta() ) );
     }
 
-    void ScenarioPlayer::setFixedFrameDelta( float32 fixedFrameDelta )
+    void ScenarioPlayer::setFixedFrameDelta( Duration fixedFrameDelta )
     {
         DeterministicRunSubsystem& run    = engine::getSubsystem<DeterministicRunSubsystem>();
         DeterministicRunPolicy     policy = run.getPolicy();

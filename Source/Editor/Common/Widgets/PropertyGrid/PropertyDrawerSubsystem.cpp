@@ -404,7 +404,7 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 시간 길이: 칸 이름의 단위와 상관없이 초로 드래그합니다. 바뀐 프레임에만 나노초로 다시 담습니다. */
+        /** @brief 시간 길이 인자(칸 이름이 없다): 초로 드래그합니다. 바뀐 프레임에만 나노초로 다시 담습니다. 프로퍼티는 칸 단위로 그린다(`DurationProperty`). */
         bool drawDurationWidget( EditorWidgetID id, Duration& value )
         {
             constexpr float32 kDragSpeedSeconds = 0.01f;
@@ -546,6 +546,44 @@ namespace sw::editor
                 showTooltipIfHovered( row );
                 if ( bChanged )
                     model.setRowNumber( row._rowID, kIsInteger ? static_cast<float64>( widgetValue ) : static_cast<float64>( widgetValue ) / scale );
+                return true;
+            }
+        };
+
+        /**
+         * @brief 시간 길이 칸입니다. 칸 단위(…Ms 면 밀리초)로 센 수를 드래그하고, 범위가 있으면 같은 단위로 슬라이더를 그린다(언리얼 `ForceUnits` 칸과 같은 자리).
+         * @details 배율(`row._scale`)은 모델이 칸 단위로 정했다. 바뀐 수는 그 단위 그대로 모델 명령(`setRowNumber`)으로 돌려주고 나노초로 바꾸는 일은 칸이 한다(`PropertyInfo::writeNumber`).
+         */
+        class DurationProperty : public BuiltinPropertyBase
+        {
+        public:
+            bool draw( const PropertyValueRow& row, PropertyGridViewModel& model ) override
+            {
+                const Duration* pValue = findRowValue<Duration>( row );
+                if ( pValue == nullptr )
+                    return true;
+                if ( row._bReadOnly != SW_FALSE )
+                {
+                    drawReadOnlyText( row, row._valueText.c_str() );
+                    return true;
+                }
+                constexpr float32               kDragSpeed = 0.1f;
+                const PropertyGridNumericRange& range      = row._range;
+                const float64                   minValue   = range._widgetMin;
+                const float64                   maxValue   = range._widgetMax;
+                const float64*                  pMin       = range._bHasWidgetMin ? &minValue : nullptr;
+                const float64*                  pMax       = range._bHasWidgetMax ? &maxValue : nullptr;
+                const utf8* const               pFormat    = model.getUnitNumberFormat( row._rowID, getNumberFormat<float64>() );
+
+                float64 shown    = static_cast<float64>( pValue->toNanoseconds() ) * static_cast<float64>( row._scale );
+                bool    bChanged = false;
+                if ( range._bSlider )
+                    bChanged = EditorWidgets::sliderScalar( kValueWidgetID, ImGuiDataType_Double, &shown, pMin, pMax, pFormat );
+                else
+                    bChanged = EditorWidgets::dragScalar( kValueWidgetID, ImGuiDataType_Double, &shown, kDragSpeed, pMin, pMax, pFormat );
+                showTooltipIfHovered( row );
+                if ( bChanged )
+                    model.setRowNumber( row._rowID, shown );
                 return true;
             }
         };
@@ -941,6 +979,8 @@ namespace sw::editor
             constexpr PropertyGridValueWidget kWidget = PropertyGridWidgetFor<T>::kWidget;
             if constexpr ( std::is_same_v<T, ComponentHandle> )
                 return make_unique<ComponentHandleProperty>();
+            else if constexpr ( kWidget == PropertyGridValueWidget::Duration )
+                return make_unique<DurationProperty>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Number )
                 return make_unique<NumericProperty<T>>();
             else if constexpr ( kWidget == PropertyGridValueWidget::Checkbox )

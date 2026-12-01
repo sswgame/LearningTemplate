@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/pair.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -67,6 +68,14 @@ namespace sw
             }
             return pLevels;
         }
+
+        /** @brief @p prop 의 값이나 원소 형식이 시간 길이면 칸 이름 접미가 뜻하는 한 단위의 나노초, 아니면 0 입니다. 생성자 끝에서 한 번 부른다. */
+        int64 findDurationKeyUnit( const PropertyInfo& prop )
+        {
+            const hashed_string& durationName = ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<Duration>::kIndex );
+            const bool           bDuration    = prop._bIsContainer == SW_TRUE ? prop._elementTypeName == durationName : prop._typeName == durationName;
+            return bDuration ? Duration::findKeyUnitNanoseconds( prop._name.view() ) : 0;
+        }
     } // namespace
 } // namespace sw
 
@@ -99,7 +108,36 @@ namespace sw
         , _reservedFlags{ 0 }
         , _offset{ 0 }
         , _bitMask{ MathUtil::kMaxUInt8 }
+        , _durationKeyUnit{ 0 }
     {
+    }
+
+    bool PropertyInfo::isNumber( const ReflectBuiltinIndex builtinIndex ) const
+    {
+        if ( builtinIndex == ReflectBuiltinOf<Duration>::kIndex )
+            return _durationKeyUnit != 0;
+        return ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) == ReflectBuiltinClass::Number;
+    }
+
+    bool PropertyInfo::readNumber( const ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue ) const
+    {
+        if ( builtinIndex != ReflectBuiltinOf<Duration>::kIndex )
+            return ReflectBuiltinInfo::readNumber( builtinIndex, pValue, outValue );
+        if ( pValue == nullptr || _durationKeyUnit == 0 )
+            return false;
+        outValue = static_cast<const Duration*>( pValue )->toKeyUnit( _durationKeyUnit );
+        return true;
+    }
+
+    bool PropertyInfo::writeNumber( const ReflectBuiltinIndex builtinIndex, void* pValue, const float64 value ) const
+    {
+        if ( builtinIndex != ReflectBuiltinOf<Duration>::kIndex )
+            return ReflectBuiltinInfo::writeNumber( builtinIndex, pValue, value );
+        Duration duration;
+        if ( pValue == nullptr || Duration::fromKeyUnit( value, _durationKeyUnit, duration ) == false )
+            return false;
+        *static_cast<Duration*>( pValue ) = duration;
+        return true;
     }
 
     bool PropertyInfo::resolveBitField( size_t ownerSize, SetBitFunction pSetBit )
@@ -227,9 +265,11 @@ namespace sw
         , _reservedFlags{ 0 }
         , _offset{ offset }
         , _bitMask{ MathUtil::kMaxUInt8 }
+        , _durationKeyUnit{ 0 }
     {
         if ( alias.empty() == false )
             _listAlias.push_back( alias );
+        _durationKeyUnit = findDurationKeyUnit( *this );
     }
 
     PropertyInfo::PropertyInfo( const PropertyDesc& desc )
@@ -249,6 +289,7 @@ namespace sw
                 _keyTypeName = hashed_string( container._pKeyTypeName );
             _pNestedLevels   = makeNestedLevels( container._pNested );
             _nestedContainer = _pNestedLevels != nullptr ? _pNestedLevels->data() : nullptr;
+            _durationKeyUnit = findDurationKeyUnit( *this ); // 원소 형식을 이제 안다
         }
         if ( desc._pBinding == nullptr )
             return;
