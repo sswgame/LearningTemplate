@@ -40,14 +40,20 @@ namespace
             ByteOrderCodec::appendUint32( bytes, 0 );
             ByteOrderCodec::appendUint32( bytes, mipCount );
             for ( uint32 index = 0; index < 11; ++index )
+            {
                 ByteOrderCodec::appendUint32( bytes, 0 );
+            }
             ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatSize );
             ByteOrderCodec::appendUint32( bytes, DDSFormat::kPixelFormatFourCCFlag );
             ByteOrderCodec::appendUint32( bytes, DDSFormat::kDx10FourCC );
             for ( uint32 index = 0; index < 5; ++index )
+            {
                 ByteOrderCodec::appendUint32( bytes, 0 );
+            }
             for ( uint32 index = 0; index < 5; ++index )
+            {
                 ByteOrderCodec::appendUint32( bytes, 0 ); // caps · caps2 · caps3 · caps4 · 예약
+            }
             ByteOrderCodec::appendUint32( bytes, format._dxgiFormat );
             ByteOrderCodec::appendUint32( bytes, 3 ); // TEXTURE2D
             ByteOrderCodec::appendUint32( bytes, 0 );
@@ -55,11 +61,15 @@ namespace
             ByteOrderCodec::appendUint32( bytes, 0 );
             outPayloadBytes = 0;
             for ( uint32 mip = 0; mip < mipCount; ++mip )
+            {
                 outPayloadBytes += computeMipBytes( format, width, height, mip );
+            }
             const size_t headerBytes = bytes.size();
             bytes.resize( headerBytes + static_cast<size_t>( outPayloadBytes ) );
             for ( size_t index = headerBytes; index < bytes.size(); ++index )
+            {
                 bytes[index] = static_cast<uint8>( ( index * 31u ) & 0xFFu );
+            }
             return bytes;
         }
 

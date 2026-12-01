@@ -390,7 +390,9 @@ namespace
     void patchUint32( vector<uint8>& bytes, size_t offset, uint32 value )
     {
         for ( size_t index = 0; index < sizeof( uint32 ); ++index )
+        {
             bytes[offset + index] = static_cast<uint8>( value >> ( index * 8u ) );
+        }
     }
 } // namespace
 

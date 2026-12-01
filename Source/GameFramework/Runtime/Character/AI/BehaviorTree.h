@@ -223,7 +223,7 @@ namespace sw
          * @details 한 틱에 끝나는 작업만 있는 트리(경제 AI 처럼 작업마다 성공 강제)는 도는 잎이 늘 없다. 그때 "이번 틱에 실제로 한 일" 을 보여 준다.
          */
         const utf8* getActiveLeafName() const;
-        bool        isNodeActive( int32 index ) const { return index >= 0 && index < static_cast<int32>( _listActive.size() ) && _listActive[static_cast<size_t>( index )] != SW_FALSE; }
+        bool        isNodeActive( int32 index ) const { return 0 <= index && index < static_cast<int32>( _listActive.size() ) && _listActive[static_cast<size_t>( index )] != SW_FALSE; }
         float32     getElapsedTime() const { return _elapsedTime; }
 
     private:

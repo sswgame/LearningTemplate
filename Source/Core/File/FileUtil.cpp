@@ -793,7 +793,9 @@ namespace sw
 
         size_t commonCount = 0;
         while ( commonCount < listRoot.size() && commonCount < listPath.size() && FileUtilInternal::isSameComponent( listRoot[commonCount], listPath[commonCount] ) )
+        {
             ++commonCount;
+        }
         if ( PlatformFileSystem::kPathsAreCaseInsensitive && commonCount == 0 )
             return false; // 드라이브 · 서버가 다르면 상대 경로가 없다
 

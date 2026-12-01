@@ -40,7 +40,9 @@ namespace
     bool readLiteral( string_view text, size_t& inoutPos, string& outValue )
     {
         while ( inoutPos < text.size() && ( text[inoutPos] == ' ' || text[inoutPos] == '\t' || text[inoutPos] == '\r' || text[inoutPos] == '\n' ) )
+        {
             ++inoutPos;
+        }
         if ( inoutPos >= text.size() || text[inoutPos] != '"' )
             return false;
         const size_t end = text.find( '"', inoutPos + 1 );
@@ -58,7 +60,9 @@ namespace
         {
             size_t cursor = pos + macro.size();
             while ( cursor < text.size() && text[cursor] == ' ' )
+            {
                 ++cursor;
+            }
             if ( cursor >= text.size() || text[cursor] != '(' )
                 continue;
             ++cursor;
@@ -67,7 +71,9 @@ namespace
             if ( readLiteral( text, cursor, ns ) == false )
                 continue;
             while ( cursor < text.size() && text[cursor] == ' ' )
+            {
                 ++cursor;
+            }
             if ( cursor >= text.size() || text[cursor] != ',' )
                 continue;
             ++cursor;
@@ -107,7 +113,9 @@ namespace
         SW_EXPECT_TRUE( componentTable.loadFromAsset( AssetID{ assets._componentIconTable.get() } ) );
         scan._setColorKey.insert( EditorComponentIconTable::makeColorKey( componentTable._neutralColor ) );
         for ( const EditorComponentCategoryIcon& row : componentTable._listCategory )
+        {
             scan._setColorKey.insert( EditorComponentIconTable::makeColorKey( row._color ) );
+        }
         editor::getSubsystem<TypeRegistry>().forEachType(
             [&scan]( const TypeInfo& type )
         {

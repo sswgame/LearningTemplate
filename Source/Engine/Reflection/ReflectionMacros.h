@@ -99,7 +99,9 @@ namespace sw
                 {
                     const utf8 closing = character == '(' ? ')' : '}';
                     while ( index < markerAt && pSignature[index] != closing )
+                    {
                         ++index;
+                    }
                     index += 1 + kScopeSeparatorSize; // 닫는 괄호와 뒤따르는 `::`
                     continue;
                 }

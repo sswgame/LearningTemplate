@@ -253,8 +253,8 @@ namespace sw
                                          desc._axis._y, desc._axis._z, desc._normalAxis._x, desc._normalAxis._y, desc._normalAxis._z );
                         return false;
                     }
-                    const bool bTwistValid = bFiniteLimits && desc._minLimit >= -MathUtil::kPi && desc._minLimit <= desc._maxLimit && desc._maxLimit <= MathUtil::kPi;
-                    const bool bSwingValid = desc._swingLimitNormal >= 0.0f && desc._swingLimitNormal <= MathUtil::kPi && desc._swingLimitPlane >= 0.0f && desc._swingLimitPlane <= MathUtil::kPi;
+                    const bool bTwistValid = bFiniteLimits && -MathUtil::kPi <= desc._minLimit && desc._minLimit <= desc._maxLimit && desc._maxLimit <= MathUtil::kPi;
+                    const bool bSwingValid = 0.0f <= desc._swingLimitNormal && desc._swingLimitNormal <= MathUtil::kPi && 0.0f <= desc._swingLimitPlane && desc._swingLimitPlane <= MathUtil::kPi;
                     if ( bTwistValid == false || bSwingValid == false )
                     {
                         SW_LOG_ERROR_ID( "JoltPhysicsScene.ConeLimitsInvalid", "createJoint: cone twist [%#, %#] or swing (%#, %#) limits are not usable - twist in [-pi, pi] with lower <= upper, swing in [0, pi]",

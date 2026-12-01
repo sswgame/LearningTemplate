@@ -1018,7 +1018,7 @@ namespace sw
 
     bool FramePassRecorder::dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount )
     {
-        SW_ASSERT( jobCount > 0 && jobCount <= FrameRendererUtil::kMaxCullViewsPerDispatch && firstJob + jobCount <= _listCullJob.size() );
+        SW_ASSERT( 0 < jobCount && jobCount <= FrameRendererUtil::kMaxCullViewsPerDispatch && firstJob + jobCount <= _listCullJob.size() );
         // 묶음의 슬롯마다 뷰 표의 한 행이다. 가림을 보는 슬롯은 혼자 돈다(`dispatchCullAndSort`) — 피라미드 · 차례 표시는 그 한 행의 것이다.
         GPUCullParams cullParams{};
         fillCullHeader( instanceCount, jobCount, cullParams );

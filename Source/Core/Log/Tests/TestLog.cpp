@@ -973,7 +973,9 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
         // 상한을 넘기면 거절 경고가 리스너가 있는 채로 남는다 — 락 안에서 남기면 방송이 같은 락을 잡는다.
         bool bRejected = false;
         for ( uint32 attempt = 0; attempt < 16 && bRejected == false; ++attempt )
+        {
             bRejected = logger.addOutput( sw::make_unique<CountingLogOutput>() ) == false;
+        }
         SW_EXPECT_TRUE( bRejected );
         SW_EXPECT_EQUAL( 1u, limitWarningCount );
 

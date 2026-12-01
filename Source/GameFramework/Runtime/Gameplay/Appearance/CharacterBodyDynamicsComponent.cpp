@@ -124,7 +124,9 @@ namespace sw
     void CharacterBodyDynamicsComponent::clearSmears()
     {
         for ( SkinLayerSmearState& smear : _listSmear )
+        {
             smear.clear();
+        }
     }
 
     float32 CharacterBodyDynamicsComponent::computeTriggerStrength( const hashed_string& trigger ) const
@@ -169,7 +171,9 @@ namespace sw
         if ( pProfile == nullptr )
             return;
         for ( const BodyFluidDef& fluid : pProfile->_listFluid )
+        {
             _listFluid.push_back( FluidStream{ {}, fluid._name, {}, 0.0f } );
+        }
     }
 
     void CharacterBodyDynamicsComponent::serializeState( StateIO& io )
@@ -258,7 +262,9 @@ namespace sw
             updatePupil( manager, *pAppearance, *pProfile, seconds );
         updateFluids( *pAppearance, *pProfile, seconds );
         for ( ManualTrigger& manual : _listManualTrigger )
+        {
             manual._remainingSeconds = MathUtil::max( 0.0f, manual._remainingSeconds - seconds );
+        }
     }
 
     float32 CharacterBodyDynamicsComponent::measureEyeLuminance( GameObjectManager& manager, const float3& eye ) const
@@ -353,11 +359,15 @@ namespace sw
                 if ( length2 <= 0.0f )
                     continue;
                 for ( size_t layerIndex = 0; layerIndex < _listSmear.size(); ++layerIndex )
+                {
                     _listSmear[layerIndex].advect( to, flow * ( 1.0f / length2 ), def._radius * 2.0f, _fluidSmearStrength * seconds, _listSmearResistance[layerIndex], CharacterBodyDynamicsInternal::kSmearDilution );
+                }
             }
             uint32 arrivedCount = 0; // 이번에 경로 끝(턱)에 닿은 줄기 — 방울이 된다
             for ( const float32 distance : stream._listDistance )
+            {
                 arrivedCount += distance > length ? 1u : 0u;
+            }
             VectorUtil::removeIf( stream._listDistance, [length]( float32 distance )
             { return distance > length; } );
             updateFluidEffect( appearance, def, stream, amount, arrivedCount, seconds );
@@ -367,7 +377,9 @@ namespace sw
             // 닦기: 눈가에서 옆으로 끈다(첫 체액 출처 둘레 — 출처가 없으면 얼굴 가운데로 본다).
             const float2 center = profile._listFluid.empty() ? float2{ 0.5f, 0.5f } : profile._listFluid.front().samplePath( 0.0f );
             for ( size_t layerIndex = 0; layerIndex < _listSmear.size(); ++layerIndex )
+            {
                 _listSmear[layerIndex].drag( center, float2{ 1.0f, 0.0f }, CharacterBodyDynamicsInternal::kWipeRadius, _pendingWipe, _listSmearResistance[layerIndex] );
+            }
             _pendingWipe = 0.0f;
         }
     }
@@ -409,7 +421,9 @@ namespace sw
         if ( bWanted == ( stream._bEffectOn == SW_TRUE ) )
             return;
         for ( uint32 emitterIndex = 0; emitterIndex < pEffect->getEmitterCount(); ++emitterIndex )
+        {
             (void)pEffect->setEmitterEnabled( emitterIndex, bWanted );
+        }
         stream._bEffectOn = bWanted ? SW_TRUE : SW_FALSE;
     }
 
@@ -430,7 +444,9 @@ namespace sw
     {
         float32 count = 0.0f;
         for ( const FluidStream& stream : _listFluid )
+        {
             count += stream._bEffectOn == SW_TRUE ? 1.0f : 0.0f;
+        }
         return count;
     }
 
@@ -477,7 +493,9 @@ namespace sw
                 if ( pMask == nullptr )
                     continue;
                 for ( const float32 texel : pMask->getTexels() )
+                {
                     largest = MathUtil::max( largest, texel );
+                }
             }
         }
         return largest;
@@ -493,7 +511,9 @@ namespace sw
             for ( uint32 y = 0; y < resolution; ++y )
             {
                 for ( uint32 x = 0; x < resolution; ++x )
+                {
                     largest = MathUtil::max( largest, smear.sampleDilution( float2{ static_cast<float32>( x ) / last, static_cast<float32>( y ) / last } ) );
+                }
             }
         }
         return largest;

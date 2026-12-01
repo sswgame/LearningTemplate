@@ -27,7 +27,9 @@ namespace
         {
             vector<GPUInstance> listSlot;
             for ( uint32 slot = 0; slot < slotCount; ++slot )
+            {
                 listSlot.push_back( slot == holeSlot ? GPUSceneSlotBuffer::makeHole() : makeInstance( static_cast<float32>( slot ) ) );
+            }
             return listSlot;
         }
 

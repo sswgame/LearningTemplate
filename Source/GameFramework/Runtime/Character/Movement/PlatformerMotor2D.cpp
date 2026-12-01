@@ -286,7 +286,7 @@ namespace sw
                 const bool    bLeadWall = map.getTile( map.computeTileX( leadX ), blockY ) == PlatformTile::Solid;
                 float2        lifted    = next;
                 lifted._y += lift + PlatformerMotor2DInternal::kSkin;
-                const bool bStepOver = bLeadWall && lift > 0.0f && lift <= _settings._halfExtents._x + PlatformerMotor2DInternal::kSlopeStepSlack * map.getTileSize() && isBlocked( map, lifted, false, 0.0f ) == false;
+                const bool bStepOver = bLeadWall && 0.0f < lift && lift <= _settings._halfExtents._x + PlatformerMotor2DInternal::kSlopeStepSlack * map.getTileSize() && isBlocked( map, lifted, false, 0.0f ) == false;
                 if ( bStepOver )
                 {
                     _position = lifted;

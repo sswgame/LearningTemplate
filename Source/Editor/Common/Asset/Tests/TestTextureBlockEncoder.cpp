@@ -190,12 +190,16 @@ SW_TEST_CASE( TextureBlockEncoderTest, BandsDoNotChangeTheBytes )
     constexpr uint32 kRows   = 4;
     vector<uint8>    listSource( static_cast<size_t>( kWidth ) * kHeight * 4 );
     for ( size_t index = 0; index < listSource.size(); ++index )
+    {
         listSource[index] = static_cast<uint8>( index * 37 + index / 91 );
+    }
     for ( const RHIFormat format : { RHIFormat::ASTC_4x4_UNORM, RHIFormat::ETC2_RGBA8_UNORM, RHIFormat::EAC_RG11_UNORM, RHIFormat::EAC_R11_UNORM } )
     {
         vector<uint8> listRow;
         for ( uint32 firstRow = 0; firstRow < kHeight; firstRow += kRows )
+        {
             SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data() + static_cast<size_t>( firstRow ) * kWidth * 4, kWidth, MathUtil::min( kRows, kHeight - firstRow ), listRow ) );
+        }
         vector<uint8> listSerial;
         vector<uint8> listParallel;
         SW_REQUIRE_TRUE( TextureBlockEncoder::encodeMip( format, listSource.data(), kWidth, kHeight, listSerial ) );
@@ -348,7 +352,9 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImpostorAtlasVariantKeepsTheFrameMipChain
     SW_EXPECT_EQUAL( static_cast<size_t>( 16 * 16 * 4 ), listMipBytes.back().size() ); // 64 → 32 → 16, 프레임 한 변 4
     vector<const uint8*> listMip;
     for ( const vector<uint8>& level : listMipBytes )
+    {
         listMip.push_back( level.data() );
+    }
 
     const AbsolutePath root       = test::makeScratchPath( "TextureImpostorVariantCook" );
     const AbsolutePath outputPath = root.join( "models/tree/tree.impostor_albedo.etc2.dds" );

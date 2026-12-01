@@ -66,7 +66,9 @@ namespace
         static void removeAll()
         {
             for ( const string& domain : { string( "common" ), string( DomainRoundTripInternal::kGamePack ) } )
+            {
                 (void)FileUtil::removeDirectory( DomainRoundTripInternal::makeDomainFolder( domain ) );
+            }
         }
     };
 } // namespace

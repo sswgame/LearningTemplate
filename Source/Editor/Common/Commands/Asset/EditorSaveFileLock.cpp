@@ -65,7 +65,9 @@ namespace sw::editor
         // 장부를 먼저 적는다 — 잠근 뒤 프로세스가 죽어도 다음 실행이 무엇을 풀지 안다.
         StringBuilder<constant::buffer::kMax1024> ledger;
         for ( const DiskPath& path : listSavePath )
+        {
             ledger.appendFormat( "%#\n", path.str() );
+        }
         const AbsolutePath ledgerPath = Internal::getLedgerPath();
         if ( FileUtil::writeFile( ledgerPath, ledger.view() ).has_value() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "could not write the lock ledger", ledgerPath.str() } );

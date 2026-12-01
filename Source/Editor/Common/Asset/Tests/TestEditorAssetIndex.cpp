@@ -359,7 +359,9 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
         return string( assetID.view() );
     };
     for ( uint32 number = 0; number < kCount; ++number )
+    {
         Internal::write( root, makeID( number ), "<Prefab/>\n" );
+    }
     Internal::write( root, "game/burst/target.png", "png" );
     EditorAssetIndex index = Internal::scan( root );
     SW_REQUIRE_EQUAL( 0u, index.countReferrerFiles( "game/burst/target.png" ) );

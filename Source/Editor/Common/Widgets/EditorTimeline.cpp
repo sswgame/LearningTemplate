@@ -108,9 +108,13 @@ namespace sw::editor
                 }
                 float64 magnitude{ 1.0 };
                 while ( magnitude > minStep )
+                {
                     magnitude /= kTickBase;
+                }
                 while ( magnitude * kTickBase <= minStep )
+                {
                     magnitude *= kTickBase;
+                }
                 for ( const float64 multiple : kArrTickMultiple )
                 {
                     if ( magnitude * multiple >= minStep )

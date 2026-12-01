@@ -131,7 +131,9 @@ SW_TEST_CASE( LRUMapTest, EachOperationHashesTheKeyOnce )
     LRUCache<HashCountingKey, int32> map;
     static constexpr int32           kKeyCount = 40; // 최소 버킷 수(16)를 넘겨 버킷 다시 만들기를 두 번 지난다
     for ( int32 value = 0; value < kKeyCount; ++value )
+    {
         map.insertOrAssign( HashCountingKey{ value, &hashCount }, value );
+    }
     SW_EXPECT_EQUAL( static_cast<uint32>( kKeyCount ), hashCount );
 
     hashCount = 0;

@@ -487,9 +487,13 @@ namespace sw::editor
         vector<string> listMissingAction;
         EditorShortcutMap::collectActionMismatches( inputMap.getActionNames(), registry.getCommands(), listUnknownAction, listMissingAction );
         for ( const string& action : listUnknownAction )
+        {
             SW_LOG_ERROR_ID( "Editor.InputActionNotCommand", "editor.input.xml action '%#' is neither a command's input action nor a code action (EditorInputActionNames.h)", action.c_str() );
+        }
         for ( const string& action : listMissingAction )
+        {
             SW_LOG_ERROR_ID( "Editor.CodeActionNotInInputMap", "Code input action '%#' (EditorInputActionNames.h) is missing from editor.input.xml", action.c_str() );
+        }
         // 코드가 그리는 메뉴 경로에 테이블의 항목이 하나도 없으면 그 메뉴(툴바 팝업)가 비어 있는 채로 뜬다.
         for ( const utf8* pHostedPath : commandmenu::kArrHostedMenuPath )
         {

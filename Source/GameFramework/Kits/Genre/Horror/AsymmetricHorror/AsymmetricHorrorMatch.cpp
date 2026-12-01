@@ -318,22 +318,22 @@ namespace sw
 
     const AsymmetricHorrorGenerator* AsymmetricHorrorMatch::findGenerator( int32 generator ) const
     {
-        return generator >= 0 && generator < static_cast<int32>( _listGenerator.size() ) ? &_listGenerator[static_cast<size_t>( generator )] : nullptr;
+        return 0 <= generator && generator < static_cast<int32>( _listGenerator.size() ) ? &_listGenerator[static_cast<size_t>( generator )] : nullptr;
     }
 
     const AsymmetricHorrorGate* AsymmetricHorrorMatch::findGate( int32 gate ) const
     {
-        return gate >= 0 && gate < static_cast<int32>( _listGate.size() ) ? &_listGate[static_cast<size_t>( gate )] : nullptr;
+        return 0 <= gate && gate < static_cast<int32>( _listGate.size() ) ? &_listGate[static_cast<size_t>( gate )] : nullptr;
     }
 
     const AsymmetricHorrorWindow* AsymmetricHorrorMatch::findWindow( int32 window ) const
     {
-        return window >= 0 && window < static_cast<int32>( _listWindow.size() ) ? &_listWindow[static_cast<size_t>( window )] : nullptr;
+        return 0 <= window && window < static_cast<int32>( _listWindow.size() ) ? &_listWindow[static_cast<size_t>( window )] : nullptr;
     }
 
     PalletState AsymmetricHorrorMatch::getPalletState( int32 pallet ) const
     {
-        return pallet >= 0 && pallet < static_cast<int32>( _listPalletState.size() ) ? _listPalletState[static_cast<size_t>( pallet )] : PalletState::Broken;
+        return 0 <= pallet && pallet < static_cast<int32>( _listPalletState.size() ) ? _listPalletState[static_cast<size_t>( pallet )] : PalletState::Broken;
     }
 
     float32 AsymmetricHorrorMatch::getInteractRange() const
@@ -876,11 +876,11 @@ namespace sw
         switch ( target._activity )
         {
             case SurvivorActivity::Repairing:
-                return index >= 0 && index < static_cast<int32>( _listGenerator.size() ) ? &_listGenerator[static_cast<size_t>( index )]._progress : nullptr;
+                return 0 <= index && index < static_cast<int32>( _listGenerator.size() ) ? &_listGenerator[static_cast<size_t>( index )]._progress : nullptr;
             case SurvivorActivity::Healing:
                 return isValidSurvivor( index ) ? &_listSurvivor[static_cast<size_t>( index )]._healing : nullptr;
             case SurvivorActivity::OpeningGate:
-                return index >= 0 && index < static_cast<int32>( _listGate.size() ) ? &_listGate[static_cast<size_t>( index )]._progress : nullptr;
+                return 0 <= index && index < static_cast<int32>( _listGate.size() ) ? &_listGate[static_cast<size_t>( index )]._progress : nullptr;
             case SurvivorActivity::None:
             case SurvivorActivity::Vaulting:
             case SurvivorActivity::InLocker:
@@ -982,7 +982,7 @@ namespace sw
         {
             case SurvivorActivity::Repairing:
             {
-                if ( target >= 0 && target < static_cast<int32>( _listGenerator.size() ) )
+                if ( 0 <= target && target < static_cast<int32>( _listGenerator.size() ) )
                     (void)_listGenerator[static_cast<size_t>( target )]._progress.leave( static_cast<uint32>( survivorIndex ) );
                 break;
             }
@@ -999,13 +999,13 @@ namespace sw
             }
             case SurvivorActivity::OpeningGate:
             {
-                if ( target >= 0 && target < static_cast<int32>( _listGate.size() ) )
+                if ( 0 <= target && target < static_cast<int32>( _listGate.size() ) )
                     (void)_listGate[static_cast<size_t>( target )]._progress.leave( static_cast<uint32>( survivorIndex ) );
                 break;
             }
             case SurvivorActivity::InLocker:
             {
-                if ( target >= 0 && target < static_cast<int32>( _listLockerOccupant.size() ) )
+                if ( 0 <= target && target < static_cast<int32>( _listLockerOccupant.size() ) )
                     _listLockerOccupant[static_cast<size_t>( target )] = constant::invalid_index::kInt32;
                 break;
             }
@@ -1810,7 +1810,7 @@ namespace sw
     {
         const AsymmetricHorrorRules& rules            = _pCatalog->getRules();
         const int32                  standing         = countStandingSurvivors();
-        const bool                   bShouldOpenHatch = _bHatchPlaced == SW_TRUE && _bHatchOpen == SW_FALSE && _bHatchClosed == SW_FALSE && standing > 0 && standing <= rules._endgame._hatchRemaining;
+        const bool                   bShouldOpenHatch = _bHatchPlaced == SW_TRUE && _bHatchOpen == SW_FALSE && _bHatchClosed == SW_FALSE && 0 < standing && standing <= rules._endgame._hatchRemaining;
         if ( bShouldOpenHatch )
         {
             _bHatchOpen = SW_TRUE;

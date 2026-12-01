@@ -107,14 +107,18 @@ SW_TEST_CASE( HTTPMessageParserTest, KeepsTheStrictestLimits )
     trailer.reset( sw::HTTPMessageKind::Response, 1024, 128 );
     sw::string longTrailer = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n";
     for ( int32 line = 0; line < 20; ++line )
+    {
         longTrailer += "X-T: 1\r\n";
+    }
     SW_EXPECT_TRUE( feed( trailer, longTrailer ) == sw::HTTPParseState::Failed );
 
     sw::HTTPMessageParser raw;
     raw.reset( sw::HTTPMessageKind::Response, 8, 128 ); // 원시 상한 128 + 8 × 2
     sw::string padded = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
     for ( int32 chunk = 0; chunk < 8; ++chunk )
+    {
         padded += "1;a=bcdefghij\r\nx\r\n";
+    }
     SW_EXPECT_TRUE( feed( raw, padded ) == sw::HTTPParseState::Failed );
     SW_EXPECT_EQUAL( sw::HTTPConstant::kStatusContentTooLarge, raw.getFailureStatus() );
 
@@ -219,9 +223,13 @@ SW_TEST_CASE( HTTPMessageParserTest, ProviderURLIsHTTPSOnly )
 
     SW_EXPECT_TRUE( sw::SecureURL::parseFromConfig( "https://api.test/v1" ).has_value() );
     for ( const utf8* pLoopback : { "http://127.0.0.1:8080/token", "http://[::1]:8080/", "http://localhost:9000" } )
+    {
         SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pLoopback ).has_value(), pLoopback );
+    }
     for ( const utf8* pRemote : { "http://api.test/v1", "http://10.0.0.5/", "http://127.0.0.1.example/" } )
+    {
         SW_EXPECT_TRUE_MSG( sw::SecureURL::parseFromConfig( pRemote ).has_value() == false, pRemote );
+    }
 }
 
 /**
@@ -252,9 +260,13 @@ SW_TEST_CASE( HTTPMessageParserTest, SameOriginNormalizesAndKeepsSecretsOutOfThe
     SW_REQUIRE_TRUE( base.has_value() );
     SW_EXPECT_EQUAL( sw::string( "api.test" ), base->getAddress()._host );
     for ( const utf8* pSame : { "https://api.test/v1", "HTTPS://API.TEST/v1", "https://api.test:443/v1" } )
+    {
         SW_EXPECT_TRUE_MSG( base->parseSameOrigin( pSame ).has_value(), pSame );
+    }
     for ( const utf8* pOther : { "https://api.test:444/v1", "https://api.test.evil/v1", "https://api.test@evil.test/v1", "https://api.test/v1#x", "ftp://api.test/v1" } )
+    {
         SW_EXPECT_TRUE_MSG( base->parseSameOrigin( pOther ).has_value() == false, pOther );
+    }
 
     const sw::expected<sw::SecureURL> leaving = base->parseSameOrigin( "https://evil.test/v1?key=SECRET" );
     SW_REQUIRE_FALSE( leaving.has_value() );
@@ -350,7 +362,9 @@ SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
     SW_REQUIRE_TRUE( date.has_value() );
     SW_EXPECT_EQUAL( kDateMs, *date );
     for ( const utf8* pText : { "", "Sun, 06 Xxx 1994 08:49:37 GMT", "Sun, 06 anF 1994 08:49:37 GMT", "Sun, 31 Feb 1994 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Nov 1994 08:49:37 KST", "Sunday, 06-Nov-94 08:49:37 GMT" } )
+    {
         SW_EXPECT_FALSE( sw::HTTPClientResponse::parseDate( pText ).has_value() );
+    }
 }
 
 /**

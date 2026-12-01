@@ -700,7 +700,9 @@ namespace sw
         message.xclient.format       = kAtomPropertyFormat; // 클라이언트 메시지 값은 32 비트 칸이다
         message.xclient.data.l[0]    = static_cast<long>( _x11Window );
         for ( uint32 index = 0; index < kXdndDataWordCount; ++index )
+        {
             message.xclient.data.l[index + 1] = static_cast<long>( arrData[index] );
+        }
         XSendEvent( pDisplay, static_cast<Window>( _xdndSource ), 0, NoEventMask, &message );
         XFlush( pDisplay );
     }
@@ -768,7 +770,9 @@ namespace sw
                 {
                     const Atom* pTypeList = reinterpret_cast<const Atom*>( pData );
                     for ( unsigned long index = 0; index < itemCount; ++index )
+                    {
                         _bXdndURIList = ( _bXdndURIList != SW_FALSE || pTypeList[index] == uriList ) ? SW_TRUE : SW_FALSE;
+                    }
                 }
                 if ( pData != nullptr )
                     XFree( pData );
@@ -776,7 +780,9 @@ namespace sw
             else
             {
                 for ( uint32 index = kXdndInlineTypeFirst; index <= kXdndInlineTypeLast; ++index )
+                {
                     _bXdndURIList = ( _bXdndURIList != SW_FALSE || static_cast<Atom>( event.xclient.data.l[index] ) == uriList ) ? SW_TRUE : SW_FALSE;
+                }
             }
             if ( _bXdndURIList != SW_FALSE )
                 dispatchFileDrop( WindowFileDropEvent{ WindowFileDropPhase::Enter, 0, 0, {} } );

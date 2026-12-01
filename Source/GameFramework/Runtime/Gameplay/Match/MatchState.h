@@ -189,8 +189,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        bool isValidParticipant( int32 participant ) const { return participant >= 0 && participant < static_cast<int32>( _listParticipant.size() ); }
-        bool isValidTeam( int32 team ) const { return team >= 0 && team < static_cast<int32>( _listTeam.size() ); }
+        bool isValidParticipant( int32 participant ) const { return 0 <= participant && participant < static_cast<int32>( _listParticipant.size() ); }
+        bool isValidTeam( int32 team ) const { return 0 <= team && team < static_cast<int32>( _listTeam.size() ); }
         void setPhase( MatchPhase phase );
         void eliminateTeam( int32 team );
         void resolveEndConditions();

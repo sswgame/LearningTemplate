@@ -47,7 +47,7 @@ namespace sw
         for ( const HousingSocketDef& socket : part._listSocket )
         {
             const float3& position = socket._position;
-            const bool    bInside  = MathUtil::abs( position._x ) <= halfX && MathUtil::abs( position._z ) <= halfZ && position._y >= -MathUtil::kCoarseEpsilon &&
+            const bool    bInside  = MathUtil::abs( position._x ) <= halfX && MathUtil::abs( position._z ) <= halfZ && -MathUtil::kCoarseEpsilon <= position._y &&
                                  position._y <= part._height + MathUtil::kCoarseEpsilon;
             if ( bInside == false )
             {
@@ -63,7 +63,9 @@ namespace sw
             for ( const HousingPartDef& other : getParts() )
             {
                 for ( const HousingSocketDef& socket : other._listSocket )
+                {
                     bKnownKind = bKnownKind || socket._kind == part._snapKind;
+                }
             }
             if ( bKnownKind == false )
             {
@@ -87,9 +89,13 @@ namespace sw
         // 스냅 지점 · 판은 모든 부품을 읽은 뒤에 본다(앞 부품이 뒤 부품의 소켓 종류를 가리킬 수 있다). 이어받기(`replaces`)는 참조 표(`datacatalogreferences.xml`)가 본다. 하나라도 틀리면 파일 전체를 거절한다 — 틀린 부품을 빼고 쓰면 그 부품의 세이브가 조용히 사라진다.
         vector<string> listProblem;
         for ( const HousingPartDef& part : getParts() )
+        {
             (void)validatePart( part, listProblem );
+        }
         for ( const string& problem : listProblem )
+        {
             context.addError( "HousingPartCatalog.PartInvalid", "%#", problem );
+        }
         return listProblem.empty() ? result._loadedCount : 0;
     }
 

@@ -66,7 +66,9 @@ namespace
         {
             VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 11u, 1.0f };
             for ( uint32 step = 0; step < stepCount; ++step )
+            {
                 simulation.step( kStep, nullptr );
+            }
             vector<GPUParticle> listParticle;
             simulation.writeParticles( listParticle );
             return listParticle;
@@ -167,7 +169,9 @@ SW_TEST_CASE( VFXModulesTest, RotationAdvancesWithAngularVelocity )
     const vector<GPUParticle> listParticle = Util::runSteps( emitter, 10 );
     SW_REQUIRE_FALSE( listParticle.empty() );
     for ( const GPUParticle& particle : listParticle )
+    {
         SW_EXPECT_NEAR( 0.25f + 2.0f * Util::kStep * 10.0f, particle._rotationLife._x, 1.0e-4f );
+    }
 
     emitter._rotation._angleMax = 0.0f; // 최대가 최소보다 작다
     {
@@ -217,7 +221,7 @@ SW_TEST_CASE( VFXModulesTest, TurbulenceIsDivergenceFree )
     for ( int32 cell = -40; cell < 40; ++cell )
     {
         const float32 value = VFXModuleMath::hashLatticeValue( cell, cell * 3, -cell, 1u );
-        SW_EXPECT_TRUE( value >= -1.0f && value < 1.0f );
+        SW_EXPECT_TRUE( -1.0f <= value && value < 1.0f );
     }
     SW_EXPECT_TRUE( VFXModuleMath::hashLatticeValue( -5, 2, 9, 0u ) != VFXModuleMath::hashLatticeValue( -5, 2, 9, 1u ) ); // 채널이 다르면 다른 노이즈다
 }

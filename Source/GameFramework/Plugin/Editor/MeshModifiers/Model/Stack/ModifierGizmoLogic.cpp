@@ -18,7 +18,7 @@ namespace sw::editor
         {
             static utf8 toLower( utf8 value )
             {
-                return ( value >= 'A' && value <= 'Z' ) ? static_cast<utf8>( value - 'A' + 'a' ) : value;
+                return ( 'A' <= value && value <= 'Z' ) ? static_cast<utf8>( value - 'A' + 'a' ) : value;
             }
 
             /** @brief 대소문자를 무시하고 @p text 안에 @p word 가 있는지 봅니다. */

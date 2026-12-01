@@ -283,7 +283,7 @@ namespace sw
                             break;
                         default:
                         {
-                            const bool bOctal = escaped >= '0' && escaped <= '7';
+                            const bool bOctal = '0' <= escaped && escaped <= '7';
                             if ( bOctal == false )
                             {
                                 result.push_back( escaped ); // `\\` · `\"` · `\'`
@@ -291,7 +291,7 @@ namespace sw
                             }
                             uint32 value  = 0;
                             size_t digits = 0;
-                            while ( digits < 3 && index < body.size() && body[index] >= '0' && body[index] <= '7' )
+                            while ( digits < 3 && index < body.size() && '0' <= body[index] && body[index] <= '7' )
                             {
                                 value = value * 8 + static_cast<uint32>( body[index] - '0' );
                                 ++index;

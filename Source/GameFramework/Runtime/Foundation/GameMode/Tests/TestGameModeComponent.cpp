@@ -44,7 +44,9 @@ SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
             StateIO::collectUnsupportedStateProperties( type, listUnsupported );
     } );
     for ( const string& field : listUnsupported )
+    {
         SW_EXPECT_TRUE_MSG( false, field.c_str() );
+    }
     SW_EXPECT_EQUAL( size_t{ 0 }, listUnsupported.size() );
 }
 

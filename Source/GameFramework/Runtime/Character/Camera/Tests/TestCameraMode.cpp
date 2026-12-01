@@ -221,7 +221,7 @@ SW_TEST_CASE( CameraModeTest, RotateStepIsShownOverTime )
     SW_EXPECT_EQUAL( state._rotateYawShown, 0.0f );
 
     (void)CameraModeState::evaluate( def, CameraTarget{}, 0.1f, state, nullptr );
-    SW_EXPECT_TRUE( state._rotateYawShown > 0.5f && state._rotateYawShown < 1.0f );
+    SW_EXPECT_TRUE( 0.5f < state._rotateYawShown && state._rotateYawShown < 1.0f );
     for ( uint32 step = 0; step < 100; ++step )
     {
         (void)CameraModeState::evaluate( def, CameraTarget{}, 0.1f, state, nullptr );
@@ -251,7 +251,7 @@ SW_TEST_CASE( CameraModeTest, SpringArmPullsInAtOnceAndEasesBack )
     SW_EXPECT_NEAR( CameraModeState::evaluate( def, target, 0.016f, state, &nearWall )._position.getLength(), 1.0f, CameraModeTestUtil::kNear );
 
     const float32 recovering = CameraModeState::evaluate( def, target, 0.2f, state, &clear )._position.getLength();
-    SW_EXPECT_TRUE( recovering > 1.0f && recovering < 10.0f );
+    SW_EXPECT_TRUE( 1.0f < recovering && recovering < 10.0f );
     for ( uint32 step = 0; step < 100; ++step )
     {
         (void)CameraModeState::evaluate( def, target, 0.1f, state, &clear );

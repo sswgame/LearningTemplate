@@ -44,7 +44,9 @@ namespace sw
         , _arrSlot{}
     {
         for ( uint8& slot : _arrSlot )
+        {
             slot = kAbsentSlot;
+        }
     }
 
     bool ComputeShaderBindings::resolve( const ShaderBindingLayout& layout, const ComputeShaderParameterTable& table, string_view label, ComputeShaderBindings& outBindings )

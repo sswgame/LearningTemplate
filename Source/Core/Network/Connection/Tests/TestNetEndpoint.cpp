@@ -138,8 +138,8 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
         pair.run( 1.0 / 60.0 );
     }
     SW_EXPECT_TRUE( pair.getServer().getRejectedPacketCount() > 0 );          // 깨진 패킷을 체크섬이 걸렀다
-    SW_EXPECT_TRUE( stats._rtt > 0.12f && stats._rtt < 0.3f );                // 지연 80 ms 왕복 + 흔들림
-    SW_EXPECT_TRUE( stats._packetLoss > 0.12f && stats._packetLoss < 0.45f ); // 보낸 쪽 손실 20 % + 깨짐 5 %
+    SW_EXPECT_TRUE( 0.12f < stats._rtt && stats._rtt < 0.3f );                // 지연 80 ms 왕복 + 흔들림
+    SW_EXPECT_TRUE( 0.12f < stats._packetLoss && stats._packetLoss < 0.45f ); // 보낸 쪽 손실 20 % + 깨짐 5 %
     SW_EXPECT_EQUAL( 1, pair.getServer().getConnectedCount() );               // 나쁜 망에서도 끊기지 않았다
 
     // 서버 → 클라이언트 방송.
@@ -600,9 +600,9 @@ SW_TEST_CASE( NetEndpointTest, IdleConnectionsSendKeepAlivesInsteadOfEveryInterv
     pair.run( 4.0 );
     const uint64 clientIdleSent = clientStats._sentPacketCount - clientSent;
     const uint64 serverIdleSent = serverStats._sentPacketCount - serverSent;
-    SW_EXPECT_TRUE( clientIdleSent >= 8 && clientIdleSent <= 40 ); // 30 Hz 였다면 120
-    SW_EXPECT_TRUE( serverIdleSent >= 8 && serverIdleSent <= 40 );
-    SW_EXPECT_TRUE( clientStats._rtt > 0.0f && clientStats._rtt < 0.1f ); // 유지 패킷도 RTT 를 측정한다(지연 없는 망)
+    SW_EXPECT_TRUE( 8 <= clientIdleSent && clientIdleSent <= 40 ); // 30 Hz 였다면 120
+    SW_EXPECT_TRUE( 8 <= serverIdleSent && serverIdleSent <= 40 );
+    SW_EXPECT_TRUE( 0.0f < clientStats._rtt && clientStats._rtt < 0.1f ); // 유지 패킷도 RTT 를 측정한다(지연 없는 망)
     SW_EXPECT_TRUE( clientStats._packetLoss < 0.01f );                    // 확인만 담은 답은 확인을 바라지 않으니 잃은 것으로 세지 않는다
     SW_EXPECT_EQUAL( 1, pair.getServer().getConnectedCount() );
 
@@ -661,7 +661,7 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
     runSteady( kUpdateCount );
     const uint64 visited = server.getSlotVisitCount() - visitBefore;
     // 전 슬롯 훑기는 256 × 600, 살아 있는 연결만 매번 훑어도 8 × 600 = 4800 이다. 한가한 연결은 유지 간격(0.25 초)과 받은 유지 패킷 때만 본다.
-    SW_EXPECT_TRUE_MSG( visited > 0 && visited < static_cast<uint64>( kClientCount * kUpdateCount / 4 ), "idle connections are visited only when due" );
+    SW_EXPECT_TRUE_MSG( 0 < visited && visited < static_cast<uint64>( kClientCount * kUpdateCount / 4 ), "idle connections are visited only when due" );
     SW_EXPECT_EQUAL( kClientCount, server.getConnectedCount() ); // 기한 큐가 유지 패킷 · 타임아웃을 놓치지 않는다
 
     // 보낼 것이 생기면 다음 유지 시각을 기다리지 않는다 — 넣은 메시지가 그 연결을 바로 기한으로 만든다.
@@ -831,7 +831,7 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
         NetTestUtil::addServerAndClient( cluster, NetEndpointConfig{} );
         SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
         const float64 seconds = NetEndpointTestInternal::measureArrivalSeconds( cluster, 3, Duration::fromSeconds( 10 ) );
-        SW_EXPECT_TRUE_MSG( seconds > 1.5 && seconds < 3.5, "the default cap moves 192 KB at about 100 KB/s, several packets per send turn" );
+        SW_EXPECT_TRUE_MSG( 1.5 < seconds && seconds < 3.5, "the default cap moves 192 KB at about 100 KB/s, several packets per send turn" );
     }
     // 상한 20 KB/s — 192 KB 는 머리 몫까지 10 초 남짓. 타임아웃(5 초)보다 오래 포화돼도 확인 · 유지가 가 연결이 산다.
     {
@@ -841,7 +841,7 @@ SW_TEST_CASE( NetEndpointTest, SendRateCapPacesLargeMessagesAndKeepsTheConnectio
         NetTestUtil::addServerAndClient( cluster, settings );
         SW_REQUIRE_TRUE( cluster.connectClients( 30 ) );
         const float64 seconds = NetEndpointTestInternal::measureArrivalSeconds( cluster, 3, Duration::fromSeconds( 20 ) );
-        SW_EXPECT_TRUE_MSG( seconds > 9.0 && seconds < 12.5, "a 20 KB/s cap paces 192 KB to about ten seconds" );
+        SW_EXPECT_TRUE_MSG( 9.0 < seconds && seconds < 12.5, "a 20 KB/s cap paces 192 KB to about ten seconds" );
         SW_EXPECT_TRUE( cluster.areClientsConnected() );
         SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
         const NetConnection* pClientSide = cluster.getClient( 0 ).findConnection( 0 );

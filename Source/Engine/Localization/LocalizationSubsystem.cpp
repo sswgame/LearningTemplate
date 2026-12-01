@@ -820,7 +820,9 @@ namespace sw
             {
                 StringTable& table = getOrCreateTableLocked( culture );
                 for ( const auto& [keyHash, text] : cooked.getTexts() )
+                {
                     table.setStringByHash( keyHash, text );
+                }
             }
         }
 
@@ -845,7 +847,9 @@ namespace sw
                 if ( sourceIt == project._mapCookedTable.end() )
                     continue;
                 for ( const auto& [keyHash, text] : sourceIt->second.getTexts() )
+                {
                     pseudoTable.setStringByHash( keyHash, PseudoLocalizer::transform( text, pCulture->_pseudoMode ) );
+                }
             }
         }
 

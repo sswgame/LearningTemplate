@@ -63,7 +63,7 @@ SW_TEST_CASE( IESProfileTest, BakedTableIsNormalizedRowsOfVerticalSamples )
     SW_EXPECT_NEAR( 0.0f, listValue[IESProfile::kBakedVerticalCount - 1], 0.0f ); // 수직 180°
     for ( const float32 value : listValue )
     {
-        SW_EXPECT_TRUE( value >= 0.0f && value <= 1.0f );
+        SW_EXPECT_TRUE( 0.0f <= value && value <= 1.0f );
     }
     // 읽기가 같은 표를 미리 굽는다 — 프로브 버퍼는 float4 하나에 수직 칸 넷을 담는다(LightProbeElementBuilder::appendLightProfile).
     SW_REQUIRE_EQUAL( static_cast<size_t>( IESProfile::kBakedFloat4Count ) * 4u, profile->_listBakedValue.size() );

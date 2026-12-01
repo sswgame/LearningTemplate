@@ -152,7 +152,9 @@ SW_TEST_CASE( PagedArrayTest, SequenceKeepsAddressesAcrossGrowthAndMove )
     PinnedList                       listPinned;
     vector<PagedArrayPinnedElement*> listAddress;
     for ( int32 index = 0; index < count; ++index )
+    {
         listAddress.push_back( &listPinned.emplace_back( index ) );
+    }
     SW_EXPECT_EQUAL( static_cast<size_t>( count ), listPinned.size() );
 
     PinnedList listMoved( std::move( listPinned ) );

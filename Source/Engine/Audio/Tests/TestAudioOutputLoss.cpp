@@ -84,7 +84,9 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
     SW_EXPECT_FALSE( service.isOutputOpen() );
     int32 offlineTickCount = 1;
     for ( int32 tick = 0; tick < 12 && FakeOutputDevice::s_openCount == openCountBeforeLoss; ++tick, ++offlineTickCount )
+    {
         service.update( 0.1f ); // 첫 다시 열기는 [0, 첫 지연(1 초)] 안에 해 본다(지터 — 장치가 아직 없다)
+    }
     SW_EXPECT_TRUE( FakeOutputDevice::s_openCount > openCountBeforeLoss );
     SW_EXPECT_FALSE( service.isOutputOpen() );
 
@@ -96,7 +98,9 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
 
     FakeOutputDevice::s_bDeviceAvailable = true; // 헤드폰을 다시 꽂았다
     for ( int32 tick = 0; tick < 40 && service.isOutputOpen() == false; ++tick )
+    {
         service.update( 0.1f ); // 백오프(1 · 2 초 …) 안에 다시 연다
+    }
     SW_EXPECT_TRUE( service.isOutputOpen() );
 }
 
@@ -116,7 +120,9 @@ SW_TEST_CASE( AudioSubsystemTest, ReopenFollowsTheNewDeviceLayout )
     SW_EXPECT_LOG( "AudioSubsystem.OutputLost" );
     service.notifyOutputLost();
     for ( int32 tick = 0; tick < 40 && ( tick == 0 || service.isOutputOpen() == false ); ++tick )
+    {
         service.update( 0.1f ); // 백오프(1 · 2 초 …) 안에 다시 연다
+    }
     SW_EXPECT_TRUE( service.isOutputOpen() );
     SW_EXPECT_TRUE( service.getEngine().getChannelLayout() == sw::AudioChannelLayout::Stereo );
 }
@@ -150,7 +156,9 @@ SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
     const int32  openCount = FakeOutputDevice::s_openCount;
     const uint64 frames    = service.getEngine().getStats()._renderedFrameCount;
     for ( int32 tick = 0; tick < 30; ++tick )
+    {
         service.update( 0.1f );
+    }
     SW_EXPECT_EQUAL( openCount, FakeOutputDevice::s_openCount );
     SW_EXPECT_EQUAL( frames, service.getEngine().getStats()._renderedFrameCount );
 

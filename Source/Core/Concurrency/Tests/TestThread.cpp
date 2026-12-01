@@ -153,7 +153,9 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     SW_REQUIRE_EQUAL( size_t( 5 ), kinds.size() );
     uint32 attemptCount = 0;
     for ( const utf8 kind : kinds )
+    {
         attemptCount += kind == 'T' ? 1 : 0;
+    }
     SW_EXPECT_EQUAL( 1u, attemptCount );
     SW_EXPECT_TRUE( kinds.compare( kinds.size() - 2, 2, "AR" ) == 0 );
     SW_EXPECT_TRUE( lastThreadID == std::this_thread::get_id() );
@@ -184,7 +186,9 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
         bWorkerWaiting.store( true );
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
         while ( capture.getCount() == 0 && deadline.isExpired() == false )
+        {
             ThreadUtil::yield();
+        }
     } };
     const bool bWaiting = waitForThreadTestFlag( bWorkerWaiting, 5000 );
     SW_EXPECT_TRUE( bWaiting );
@@ -233,7 +237,9 @@ SW_TEST_CASE( ThreadTest, MoveAssignJoinsTheCurrentThreadFirst )
     thread        next{ ThreadTestAccess::getKey(), [&finishedCount]( const StopToken& stopToken )
     {
         while ( stopToken.isStopRequested() == false )
+        {
             ThreadUtil::yield();
+        }
         finishedCount.fetch_add( 10 );
     } };
     worker = std::move( next ); // 첫 스레드를 합류한다(정지 요청은 토큰을 받지 않는 함수에 아무 일도 하지 않는다)
@@ -254,7 +260,9 @@ SW_TEST_CASE( ThreadTest, MemberFunctionTakesTheStopTokenAsLastArgument )
         thread         worker{ ThreadTestAccess::getKey(), &StopTokenLastArgumentOwner::run, &owner, 7 };
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
         while ( owner._loopCount.load() == 0 && deadline.isExpired() == false )
+        {
             ThreadUtil::yield();
+        }
     }
     SW_EXPECT_EQUAL( 7, owner._seenValue.load() );
     SW_EXPECT_TRUE( owner._loopCount.load() >= 1 );
@@ -281,7 +289,9 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
     {
         pStarted->store( true );
         while ( pRelease->load() == false )
+        {
             ThreadUtil::yield();
+        }
     } };
     SW_EXPECT_TRUE( waitForThreadTestFlag( *pStarted, 5000 ) );
     {

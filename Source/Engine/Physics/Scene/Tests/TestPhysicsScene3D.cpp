@@ -221,7 +221,7 @@ SW_TEST_CASE( PhysicsScene3DTest, LargeActivePileDoesNotAbort )
     float3     position{};
     quaternion rotation{};
     SW_REQUIRE_TRUE( pScene->getBodyTransform( listBody.back(), position, rotation ) );
-    SW_EXPECT_TRUE( position._y > 0.0f && position._y < static_cast<float32>( kSide ) + 1.0f ); // 더미가 무너지지도 날아가지도 않았다
+    SW_EXPECT_TRUE( 0.0f < position._y && position._y < static_cast<float32>( kSide ) + 1.0f ); // 더미가 무너지지도 날아가지도 않았다
 }
 
 /**

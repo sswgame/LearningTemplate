@@ -497,7 +497,9 @@ namespace sw
                 const ShaderCompileDesc& first = listDesc[listOrder[begin]];
                 size_t                   end   = begin + 1;
                 while ( end < listOrder.size() && listDesc[listOrder[end]]._targetFormat == first._targetFormat && listDesc[listOrder[end]]._source.str() == first._source.str() )
+                {
                     ++end;
+                }
                 return end;
             }
 
@@ -1097,7 +1099,9 @@ namespace sw
         {
             size_t end = begin;
             while ( end < listOrder.size() && end - begin < Internal::BatchChunk::kChunkSize )
+            {
                 end = Internal::findGroupEnd( listDesc, listOrder, end );
+            }
             Internal::BatchChunk chunk{ listDesc, listOrder, begin, end, recordScope, session, writeSlot };
             chunk.run();
             begin = end;

@@ -720,7 +720,7 @@ namespace sw::editor
                 {
                     // 끌기의 누름은 앞 클릭과 잇지 않는다 — 같은 자리를 더블클릭 시간 안에 다시 누르면 ImGui 가 더블클릭으로 보아 끌기 칸이 글 입력으로 바뀌어
                     // 단계 사이 벽시계 간격이 결과를 바꿨다(editor.inspectorundoscale). 더블클릭은 `EditorClick count="2"` 로 적는다(Playwright clickCount).
-                    if ( event._bDown != SW_FALSE && event._bFreshClick != SW_FALSE && event._code >= 0 && event._code < ImGuiMouseButton_COUNT )
+                    if ( event._bDown != SW_FALSE && event._bFreshClick != SW_FALSE && 0 <= event._code && event._code < ImGuiMouseButton_COUNT )
                         io.MouseClickedTime[event._code] = -FLT_MAX;
                     io.AddMouseButtonEvent( event._code, event._bDown != SW_FALSE );
                     break;

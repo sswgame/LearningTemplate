@@ -20,7 +20,9 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FixedFrameDeltaAdvancesClockByFrame
 
     constexpr int64 kFrameCount = 120;
     for ( int64 frame = 0; frame < kFrameCount; ++frame )
+    {
         deterministicRun.advanceFrameClock();
+    }
     const int64 frameNanoseconds = FrameTimeMode::fromPolicy( policy ).getFixedFrameDelta().toNanoseconds();
     SW_EXPECT_EQUAL( kFrameCount * frameNanoseconds, ( deterministicRun.getClock().now() - start ).toNanoseconds() );
 

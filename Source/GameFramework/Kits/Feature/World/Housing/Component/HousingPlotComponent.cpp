@@ -394,7 +394,9 @@ namespace sw
         for ( const HousingPlacement& placement : listPlacement )
         {
             while ( viewIndex < _listView.size() && _listView[viewIndex]._placementID < placement._placementID )
+            {
                 destroySpawned( manager, _listView[viewIndex++]._object );
+            }
             if ( viewIndex < _listView.size() && _listView[viewIndex]._placementID == placement._placementID )
             {
                 PartView& view = _listView[viewIndex++];
@@ -424,7 +426,9 @@ namespace sw
             listNext.push_back( view );
         }
         while ( viewIndex < _listView.size() )
+        {
             destroySpawned( manager, _listView[viewIndex++]._object );
+        }
         _listView = std::move( listNext );
     }
 

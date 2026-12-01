@@ -40,10 +40,14 @@ namespace sw::editor
             {
                 size_t lineStart = begin;
                 while ( lineStart > 0 && text[lineStart - 1] != '\n' )
+                {
                     --lineStart;
+                }
                 size_t end = lineStart;
                 while ( end < begin && ( text[end] == ' ' || text[end] == '\t' ) )
+                {
                     ++end;
+                }
                 return string( text.substr( lineStart, end - lineStart ) );
             }
 

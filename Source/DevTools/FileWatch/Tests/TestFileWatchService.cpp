@@ -72,7 +72,9 @@ namespace
         {
             ++_batchCount;
             for ( const FileChangeEvent& changeEvent : listEvent )
+            {
                 _listName.push_back( changeEvent._filename );
+            }
         }
         FileChangeDelegate makeDelegate() { return SW_DELEGATE_METHOD( FileChangeDelegate, &Receiver::onChanged, this ); }
     };
@@ -244,7 +246,9 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "moved" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "copy" ) ).has_value() );
     for ( uint32 number = 0; number < kFileCount; ++number )
+    {
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "v1" ).has_value() );
+    }
 
     ServiceFixture     fixture;
     SetReceiver        receiver;
@@ -253,10 +257,14 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
     receiver._uniqueSetFile = listDiskFiles( root ); // 받는 쪽은 기동 때 디스크를 읽었다
     fixture.runUntilIdle();                          // 첫 스냅숏이 지어졌다
 
-    for ( uint32 number = 0; number < kGroup; ++number ) // 지우기
+    for ( uint32 number = 0; number < kGroup; ++number )
+    { // 지우기
         SW_REQUIRE_TRUE( FileUtil::removeFile( root.join( makeFileName( number ) ) ).has_value() );
-    for ( uint32 number = kGroup; number < 2 * kGroup; ++number ) // 옮기기(move-asset)
+    }
+    for ( uint32 number = kGroup; number < 2 * kGroup; ++number )
+    { // 옮기기(move-asset)
         SW_REQUIRE_TRUE( FileUtil::renamePath( root.join( makeFileName( number ) ), root.join( "moved" ).join( makeFileName( number ) ) ).has_value() );
+    }
     for ( uint32 number = 2 * kGroup; number < 3 * kGroup; ++number ) // 시각을 지키는 복사(압축 풀기 · robocopy)
     {
         const AbsolutePath source = root.join( makeFileName( number ) );
@@ -267,10 +275,14 @@ SW_TEST_CASE( FileWatchServiceTest, RescanAfterOverflowMatchesDisk )
         SW_REQUIRE_TRUE( FileUtil::copyFile( source, target ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( target, writeTime - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );
     }
-    for ( uint32 number = 3 * kGroup; number < 4 * kGroup; ++number ) // 고치기(크기가 바뀐다)
+    for ( uint32 number = 3 * kGroup; number < 4 * kGroup; ++number )
+    { // 고치기(크기가 바뀐다)
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "version two" ).has_value() );
-    for ( uint32 number = kFileCount; number < kFileCount + kGroup; ++number ) // 만들기
+    }
+    for ( uint32 number = kFileCount; number < kFileCount + kGroup; ++number )
+    { // 만들기
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( makeFileName( number ) ), "new" ).has_value() );
+    }
 
     fixture._listOpen[0]->pushOverflow();
     fixture._service.update( fixture._now );
@@ -290,7 +302,9 @@ SW_TEST_CASE( FileWatchServiceTest, FolderMoveExpandsToFiles )
     const AbsolutePath root = makeFolder( "FolderMove" );
     SW_REQUIRE_TRUE( FileUtil::ensureDirectoryExists( root.join( "before" ) ).has_value() );
     for ( uint32 number = 0; number < 50; ++number )
+    {
         SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "before" ).join( makeFileName( number ) ), "v1" ).has_value() );
+    }
 
     ServiceFixture     fixture;
     SetReceiver        receiver;

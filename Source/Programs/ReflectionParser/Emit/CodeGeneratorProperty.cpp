@@ -58,7 +58,9 @@ namespace sw
             {
                 const ParsedLayoutType* pLeaf = site._layoutType != nullptr ? &*site._layoutType : nullptr;
                 while ( pLeaf != nullptr && pLeaf->_element != nullptr )
+                {
                     pLeaf = pLeaf->_element.get();
+                }
                 return pLeaf != nullptr && pLeaf->_bDuration == SW_TRUE ? Duration::findKeyUnitNanoseconds( site._name ) : 0;
             }
 

@@ -245,7 +245,7 @@ namespace sw
             return false;
         const uint64  headSize = reader.readPod<uint64>();
         vector<uint8> head;
-        const bool    bHeadRead = headSize >= NavMeshAssetInternal::kFixedHeadBytes && headSize <= *fileSize && AssetIO::readBinaryAsset( assetID, ByteRange{ 0, headSize }, head );
+        const bool    bHeadRead = NavMeshAssetInternal::kFixedHeadBytes <= headSize && headSize <= *fileSize && AssetIO::readBinaryAsset( assetID, ByteRange{ 0, headSize }, head );
         if ( bHeadRead == false || readHead( head.data(), head.size(), *fileSize - headSize, nullptr, label ) == false )
         {
             SW_LOG_ERROR_ID( "NavMeshAsset.Truncated", "'%#' is truncated, longer than its entries or holds non-finite bounds", label );

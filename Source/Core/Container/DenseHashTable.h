@@ -164,7 +164,9 @@ namespace sw::internal
         {
             _listBucket.assign( bucketCount, kEmptySlot );
             for ( uint32 denseIndex = 0; denseIndex < static_cast<uint32>( listNode.size() ); ++denseIndex )
+            {
                 link( listNode, denseIndex ); // 태그가 해시를 들고 있다 — 키를 다시 해시하지 않는다
+            }
         }
 
     private:

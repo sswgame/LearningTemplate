@@ -86,7 +86,9 @@ namespace sw::editor
     {
         unordered_set<string> uniqueListed;
         for ( const AbsolutePath& path : inoutListSourcePath )
+        {
             uniqueListed.insert( path.str() );
+        }
         vector<AbsolutePath> listMetaPath;
         (void)EditorContentScan::collectSidecarFiles( folder, listMetaPath ); // 폴더를 훑지 못한 까닭은 FileUtil 이 남긴다
         for ( const AbsolutePath& metaPath : listMetaPath )

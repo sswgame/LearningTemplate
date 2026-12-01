@@ -86,7 +86,7 @@ namespace sw
             /** @brief 제어 문자(줄 바꿈, 탭 포함)이면 true 입니다. 한 줄 필드는 이런 글자를 넣지 않습니다. */
             static bool isControlCodepoint( uint32 codepoint )
             {
-                return codepoint < 0x20u || ( codepoint >= 0x7Fu && codepoint <= 0x9Fu );
+                return codepoint < 0x20u || ( 0x7Fu <= codepoint && codepoint <= 0x9Fu );
             }
 
             /** @brief 붙여넣을 글에서 제어 문자를 뺍니다(HTML 입력 칸처럼 줄 바꿈은 없애 한 줄로 이어 붙입니다). */

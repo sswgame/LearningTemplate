@@ -34,7 +34,9 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
         s_deadlockDetectorUnderTest.recordLockAcquired( &lock );
     }
     for ( int32 index = 2; index >= 0; --index )
+    {
         s_deadlockDetectorUnderTest.recordLockReleased( &arrLock[index] );
+    }
 
     s_deadlockDetectorUnderTest.shutdown();
     SW_EXPECT_TRUE( mutex::getLockObserver() == pBefore );

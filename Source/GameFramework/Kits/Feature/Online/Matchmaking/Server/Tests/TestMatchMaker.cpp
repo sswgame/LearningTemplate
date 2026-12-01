@@ -34,7 +34,9 @@ namespace
         ticket._region   = pRegion;
         ticket._enqueued = UnixMilliseconds{ enqueuedMs };
         for ( int32 index = 0; index < memberCount; ++index )
+        {
             ticket._listMember.push_back( MatchMember{ ticketID * 10 + static_cast<uint64>( index ), rating } );
+        }
         return ticket;
     }
 

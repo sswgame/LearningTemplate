@@ -390,7 +390,9 @@ namespace
             SequenceTimelineUtil::applyPlayback( nullptr, asset, step, SequenceBindingView{}, cameraCut, &listCrossed );
             vector<int32> listFrame;
             for ( const SequenceTrackItem* pItem : listCrossed )
+            {
                 listFrame.push_back( pItem->_start );
+            }
             return listFrame;
         }
 
@@ -409,7 +411,9 @@ SW_TEST_CASE( SequencePlaybackTest, ForwardFiresEveryEventOnce )
     player.play();
     vector<int32> listFired = Util::collectFired( asset, player.getStartStep() );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
+    {
         Util::append( listFired, Util::collectFired( asset, player.update( 0.05f ) ) );
+    }
     SW_EXPECT_FALSE( player.isPlaying() );
     SW_EXPECT_EQUAL( 10, player.getCurrentFrame() );
     SW_REQUIRE_EQUAL( size_t( 3 ), listFired.size() );
@@ -431,7 +435,9 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseFiresEveryEventOnceFromTheEnd )
     SW_EXPECT_EQUAL( 10, player.getCurrentFrame() );
     vector<int32> listFired = Util::collectFired( asset, player.getStartStep() );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
+    {
         Util::append( listFired, Util::collectFired( asset, player.update( 0.05f ) ) );
+    }
     SW_EXPECT_EQUAL( 0, player.getCurrentFrame() );
     SW_REQUIRE_EQUAL( size_t( 3 ), listFired.size() );
     SW_EXPECT_EQUAL( 10, listFired[0] );
@@ -560,7 +566,9 @@ SW_TEST_CASE( SequencePlaybackTest, PlaybackRangeLimitsThePlayback )
     SW_EXPECT_EQUAL( 3, player.getCurrentFrame() );
     vector<int32> listFired = Util::collectFired( asset, player.getStartStep() );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
+    {
         Util::append( listFired, Util::collectFired( asset, player.update( 0.05f ) ) );
+    }
     SW_EXPECT_EQUAL( 7, player.getCurrentFrame() );
     SW_REQUIRE_EQUAL( size_t( 1 ), listFired.size() );
     SW_EXPECT_EQUAL( 5, listFired[0] );
@@ -602,7 +610,9 @@ SW_TEST_CASE( SequencePlaybackTest, IntegerTicksDoNotDrift )
     player.setLoopMode( LoopMode::Loop );
     player.play();
     for ( int32 tick = 0; tick < 590; ++tick )
+    {
         (void)player.update( 1.0f / 60.0f );
+    }
     SW_EXPECT_EQUAL( 25, player.getCurrentFrame() );
     SW_EXPECT_TRUE( player.isPlaying() );
 }
@@ -632,7 +642,9 @@ SW_TEST_CASE( SequencePlaybackTest, ReverseCameraCutsComeInReverseOrder )
     vector<SequenceCameraSignal> listSignal;
     SequenceTimelineUtil::collectPlaybackCameraSignals( asset, player.getStartStep(), listSignal );
     for ( int32 tick = 0; tick < 100 && player.isPlaying(); ++tick )
+    {
         SequenceTimelineUtil::collectPlaybackCameraSignals( asset, player.update( 0.05f ), listSignal );
+    }
     vector<string> listCut;
     uint32         beginCount = 0;
     uint32         endCount   = 0;
@@ -762,14 +774,18 @@ SW_TEST_CASE( SequencePlaybackTest, EasedKeysGiveTheSameValueInReverse )
 
     pPlayer->play();
     while ( pPlayer->isPlaying() && pPlayer->getCurrentFrame() < 4 )
+    {
         Util::update( manager, *pPlayer, 1.0f / 30.0f );
+    }
     SW_REQUIRE_EQUAL( 4, pPlayer->getCurrentFrame() );
     const float32 forwardX = Util::readX( *pHero );
     SW_EXPECT_NEAR( 3.52f, forwardX, 1e-4f ); // 10 × (3 · 0.4² - 2 · 0.4³)
 
     pPlayer->play( PlayDirection::Reverse );
     while ( pPlayer->isPlaying() && pPlayer->getCurrentFrame() > 4 )
+    {
         Util::update( manager, *pPlayer, 1.0f / 30.0f );
+    }
     SW_REQUIRE_EQUAL( 4, pPlayer->getCurrentFrame() );
     SW_EXPECT_NEAR( forwardX, Util::readX( *pHero ), 1e-6f );
 }

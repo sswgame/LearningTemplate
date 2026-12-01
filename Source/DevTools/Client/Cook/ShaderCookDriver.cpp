@@ -802,7 +802,9 @@ namespace sw
                         break;
                 }
                 for ( const string& value : listValue )
+                {
                     bAddsValue = listCovered[axisIndex].insert( value ).second || bAddsValue;
+                }
             }
             if ( bAddsValue )
                 listSample.push_back( request );
@@ -914,7 +916,9 @@ namespace sw
                 writer.key( ShaderStageInfo::find( stage )._pTag );
                 writer.beginArray();
                 for ( const string& argument : ShaderBackendCall::makeCommandLineArguments( stage, format ) )
+                {
                     writer.valueString( argument );
+                }
                 writer.endArray();
             }
             writer.endObject();
@@ -942,7 +946,9 @@ namespace sw
         writer.key( "tint" );
         writer.beginArray();
         for ( const string& argument : ShaderBackendCall::makeTintArguments() )
+        {
             writer.valueString( argument );
+        }
         writer.endArray();
         // define 은 쿠커가 컴파일에 넣는 것 그대로다(`ShaderCooker::makeCompileDesc`, 엔진 define · 스테이지 매크로 · 형식 define 은 위 칸).
         // 요청의 `formats` 는 쿠커가 그 요청을 굽는 형식 폴더다(`findBinarySlot`). shader-syntax 는 거기 없는 형식으로 컴파일하지 않는다.

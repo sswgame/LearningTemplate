@@ -132,7 +132,7 @@ namespace sw
     {
         if ( _state != State::Closed || _packPath.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack stream writer writes one pack - make a new writer for the next", packPath.str() } );
-        const bool bBlockSizeValid = desc._blockSize >= kPackMinBlockSize && desc._blockSize <= kPackMaxBlockSize && ( desc._blockSize & ( desc._blockSize - 1 ) ) == 0;
+        const bool bBlockSizeValid = kPackMinBlockSize <= desc._blockSize && desc._blockSize <= kPackMaxBlockSize && ( desc._blockSize & ( desc._blockSize - 1 ) ) == 0;
         if ( bBlockSizeValid == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "pack block size must be a power of two within the format limits (PackConfig _blockSize)", packPath.str() } );
         if ( desc._writeWindowBytes == 0 )

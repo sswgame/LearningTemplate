@@ -443,7 +443,7 @@ namespace sw
         outBlock._endMinute   = Internal::readClock( node, "end", context, ownerName, bValid ).value_or( -1 );
         // `overnight="true"` 인 칸은 끝이 시작보다 이른 것이 정상이다(22:00–6:00, 자정을 넘는다). 끝이 0:00 이면 24:00 으로 읽는다.
         // 표시가 없는 칸의 start ≥ end 는 실수라서 아래에서 경고하고 뺀다.
-        const bool bWrapsMidnight = bValid && bOvernight && outBlock._startMinute > 0 && outBlock._endMinute >= 0 &&
+        const bool bWrapsMidnight = bValid && bOvernight && outBlock._startMinute > 0 && 0 <= outBlock._endMinute &&
                                     outBlock._endMinute < outBlock._startMinute;
         if ( bWrapsMidnight )
         {

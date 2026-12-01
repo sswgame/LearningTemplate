@@ -81,7 +81,9 @@ namespace sw
                 BitWriter&       payload    = trafficWriter.beginMessage<GameNetSessionMessage::Table, GameNetSessionMessage::Traffic>();
                 const int32      totalBytes = MathUtil::min( messageBytes, NetConnection::kMaxSingleMessageSize );
                 for ( int32 byteIndex = 1; byteIndex < totalBytes; ++byteIndex )
+                {
                     payload.writeBits( 0u, 8 );
+                }
                 vector<int32> listConnection;
                 pSession->getPeers().collectConnected( listConnection );
                 int32 sentCount = 0;

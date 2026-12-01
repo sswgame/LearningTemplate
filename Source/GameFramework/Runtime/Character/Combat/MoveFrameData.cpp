@@ -228,7 +228,7 @@ namespace sw
             return 0;
         for ( const MoveHitbox& hitbox : _move._listHitbox )
         {
-            if ( _frame >= hitbox._fromFrame && _frame <= hitbox._toFrame )
+            if ( hitbox._fromFrame <= _frame && _frame <= hitbox._toFrame )
                 outListHitbox.push_back( hitbox );
         }
         return static_cast<uint32>( outListHitbox.size() );

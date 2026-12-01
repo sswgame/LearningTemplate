@@ -265,7 +265,9 @@ namespace sw
                 const float32   normalSpeed = relative.Dot( normal );
                 const float3    force       = JoltUtil::toEngine( normal * ( 0.5f * dragDensity * area * MathUtil::abs( normalSpeed ) * normalSpeed * JoltSoftBodyManagerInternal::kFaceVertexShare ) );
                 for ( const JPH::uint32 vertexIndex : face.mVertex )
+                {
                     _listWindForce[vertexIndex] += force;
+                }
             }
             for ( size_t vertexIndex = 0; vertexIndex < _listWindForce.size(); ++vertexIndex )
             {

@@ -40,14 +40,18 @@ namespace
         {
             uint64 total = 0;
             for ( const TextureStreamingCandidate& candidate : listCandidate )
+            {
                 total += candidate.computeResidentBytes( candidate._residentFirstMip );
+            }
             return total;
         }
 
         static void apply( vector<TextureStreamingCandidate>& inoutListCandidate, const vector<TextureStreamingDecision>& listDecision )
         {
             for ( const TextureStreamingDecision& decision : listDecision )
+            {
                 inoutListCandidate[decision._candidateIndex]._residentFirstMip = decision._targetFirstMip;
+            }
         }
     };
 } // namespace
@@ -162,7 +166,9 @@ SW_TEST_CASE( TextureStreamingPolicyTest, BoundaryOscillationIsDamped )
     }
     SW_REQUIRE_TRUE( listChangeFrame.size() >= 2u ); // 경계를 오가므로 바뀌기는 한다
     for ( size_t index = 1; index < listChangeFrame.size(); ++index )
+    {
         SW_EXPECT_TRUE( listChangeFrame[index] - listChangeFrame[index - 1] >= kMinFrames );
+    }
 
     // 여유 띠: 예산의 50 % 를 남기면 아래쪽 바이트로도 올리지 않는다(2400 + 336 + 1024 > 2000).
     config._promoteBudgetMarginPercent  = 50;

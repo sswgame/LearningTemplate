@@ -120,7 +120,9 @@ namespace sw
                     continue;
                 bFound = true;
                 for ( const string& extension : imported._listSourceExtension )
+                {
                     func( string_view{ extension } );
+                }
             }
             assertSourceFolder( bFound, sourceFolder );
         }

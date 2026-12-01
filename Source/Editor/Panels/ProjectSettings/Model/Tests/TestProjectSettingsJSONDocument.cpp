@@ -250,7 +250,9 @@ SW_TEST_CASE( ProjectSettingsEntryTest, GamePresetIsTypedNotTable )
     vector<ProjectSettingsEntry> listTable;
     SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, listTyped, listTable ) );
     for ( const ProjectSettingsEntry& table : listTable )
+    {
         SW_EXPECT_FALSE( StringUtil::startsWith( table._relativePath, "Config/Game/" ) );
+    }
 }
 
 /** @brief [ProjectSettingsJSONDocumentTest] 자동 저장 사본 글을 입히면 값은 사본이고 저장 기준은 디스크 글이라 바뀐 상태다. 틀린 글은 문서를 건드리지 않는다 */

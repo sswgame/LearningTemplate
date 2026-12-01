@@ -139,7 +139,9 @@ namespace sw
         ComputeShaderParameters()
         {
             for ( uint32& value : _arrValue )
+            {
                 value = static_cast<uint32>( kInvalidDescriptorIndex );
+            }
         }
 
         /** @brief 상수 버퍼 · 읽기 버퍼 매개변수를 채웁니다. */

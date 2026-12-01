@@ -36,14 +36,18 @@ namespace sw
         {
             // 비교만 한다 — 내용이 같은 칸은 올리지 않는다(배치를 다시 나눠 배치 번호가 그대로인 칸).
             for ( uint32 slot = 0; slot < slotCount; ++slot )
+            {
                 writeSlot( slot, listSlotInstance[slot] );
+            }
             return;
         }
         for ( const GPUInstanceDirtyRange& range : listDirtyRange )
         {
             const uint32 end = MathUtil::min( range._start + range._count, slotCount );
             for ( uint32 slot = range._start; slot < end; ++slot )
+            {
                 writeSlot( slot, listSlotInstance[slot] );
+            }
         }
     }
 

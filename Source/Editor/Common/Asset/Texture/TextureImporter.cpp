@@ -164,7 +164,9 @@ namespace sw::editor
                 else
                 {
                     for ( uint32 bandIndex = 0; bandIndex < bandCount; ++bandIndex )
+                    {
                         job( bandIndex, listBand[bandIndex] );
+                    }
                 }
                 SW_LOG_INFO_ID( "TextureImporter.CompressedXMipsFormat", "Compressed %#x%# (%# mips, format %#) in %# bands on %# workers: %# ms", static_cast<uint32>( metadata.width ), static_cast<uint32>( metadata.height ),
                                 static_cast<uint32>( metadata.mipLevels ), static_cast<uint32>( format ), bandCount,
@@ -258,14 +260,18 @@ namespace sw::editor
                 return DirectX::EvaluateImage( image, [&outAlpha]( const DirectX::XMVECTOR* pPixels, size_t width, size_t )
                 {
                     for ( size_t x = 0; x < width; ++x )
+                    {
                         outAlpha.push_back( DirectX::XMVectorGetW( pPixels[x] ) );
+                    }
                 } );
             };
             vector<float32> listAlpha;
             HRESULT         hr           = collectAlpha( *inoutMipChain.GetImage( 0, 0, 0 ), listAlpha );
             size_t          coveredCount = 0;
             for ( const float32 alpha : listAlpha )
+            {
                 coveredCount += alpha >= alphaRef ? 1 : 0;
+            }
             const float64 targetCoverage = listAlpha.empty() ? 0.0 : static_cast<float64>( coveredCount ) / static_cast<float64>( listAlpha.size() );
             for ( size_t level = 1; SUCCEEDED( hr ) && level < inoutMipChain.GetMetadata().mipLevels; ++level )
             {
@@ -284,7 +290,9 @@ namespace sw::editor
                 hr = DirectX::TransformImage( mip, [scale]( DirectX::XMVECTOR* pOut, const DirectX::XMVECTOR* pIn, size_t width, size_t )
                 {
                     for ( size_t x = 0; x < width; ++x )
+                    {
                         pOut[x] = DirectX::XMVectorSetW( pIn[x], std::min( DirectX::XMVectorGetW( pIn[x] ) * scale, 1.0f ) );
+                    }
                 }, scaled );
                 if ( SUCCEEDED( hr ) )
                     std::memcpy( mip.pixels, scaled.GetImage( 0, 0, 0 )->pixels, mip.slicePitch );

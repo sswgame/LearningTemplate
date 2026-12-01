@@ -183,7 +183,9 @@ namespace sw
         if ( cmd._listChild != nullptr )
         {
             for ( const Command& child : *cmd._listChild )
+            {
                 subscribeOwners( child );
+            }
         }
     }
 
@@ -257,7 +259,9 @@ namespace sw
         if ( cmd._listChild != nullptr )
         {
             for ( const Command& child : *cmd._listChild )
+            {
                 bytes += measureHeldBytes( child );
+            }
         }
         return bytes;
     }
@@ -267,7 +271,9 @@ namespace sw
         // 기록 전체를 센다 — 명령 수가 한도(수백) 안이라 push 마다 세도 싸고, 따로 든 합계가 빼기 · 비우기 · 맡김 길과 어긋날 일이 없다.
         uint64 totalBytes{ 0 };
         for ( const Command& cmd : _listCommand )
+        {
             totalBytes += measureHeldBytes( cmd );
+        }
         size_t dropCount{ 0 };
         // 가장 새 명령 하나는 남긴다 — 그 하나가 바이트 한도보다 커도 방금 한 편집은 되돌릴 수 있어야 한다.
         while ( _listCommand.size() - dropCount > 1 &&

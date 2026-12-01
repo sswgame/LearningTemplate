@@ -195,7 +195,7 @@ namespace sw
         // 곡선 위 사건은 실수 성분을 본다. 볼 성분이 없는 트랙의 사건은 조용히 안 보내지 않고 트랙째 뺀다(문서가 틀렸다는 뜻이다).
         for ( const UIAnimationCurveEvent& curveEvent : track._listCurveEvent )
         {
-            const bool bComponentExists = outTrack._property._kind == UIAnimatedValueKind::Float && curveEvent._component >= 0 &&
+            const bool bComponentExists = outTrack._property._kind == UIAnimatedValueKind::Float && 0 <= curveEvent._component &&
                                           curveEvent._component < static_cast<int32>( outTrack._property._componentCount );
             if ( bComponentExists == false )
             {
@@ -422,7 +422,7 @@ namespace sw
         {
             for ( const UIAnimationKey& key : listKey )
             {
-                if ( key._time > from && key._time < to )
+                if ( from < key._time && key._time < to )
                     appendSegmentEvents( key._time );
             }
         }

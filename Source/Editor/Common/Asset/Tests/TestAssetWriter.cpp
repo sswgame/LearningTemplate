@@ -141,7 +141,9 @@ SW_TEST_CASE( AssetWriterTest, EveryFileIsCheckedBeforeTheFirstWrite )
     const DiskPath                  arrPath[] = { domain.makeDiskPath( "a.xml" ), domain.makeDiskPath( "b.xml" ), domain.makeDiskPath( "c.xml" ) };
     AssetWriter                     writer;
     for ( const DiskPath& path : arrPath )
+    {
         SW_REQUIRE_TRUE( writer.writeText( path, "opened" ) == AssetWriteResult::Written );
+    }
     SW_EXPECT_TRUE( writer.validateSave( arrPath ) );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a.xml" ), "outside" ).has_value() );
@@ -150,7 +152,9 @@ SW_TEST_CASE( AssetWriterTest, EveryFileIsCheckedBeforeTheFirstWrite )
     SW_EXPECT_FALSE( writer.validateSave( arrPath ) );
     SW_EXPECT_TRUE( writer.validateSave( arrPath ) );
     for ( const DiskPath& path : arrPath )
+    {
         SW_EXPECT_TRUE( writer.writeText( path, "saved" ) == AssetWriteResult::Written );
+    }
 }
 
 /** @brief [AssetWriterTest] 되돌리기 쓰기는 자기가 쓴 글만 바꾼다 — 그 사이 밖에서 바뀐 파일은 알리고 남긴다 */

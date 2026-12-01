@@ -168,7 +168,9 @@ namespace sw
         auto isCandidate = [&listCandidate, &candidateCursor]( uint32 worldIndex )
         {
             while ( candidateCursor < listCandidate.size() && listCandidate[candidateCursor] < worldIndex )
+            {
                 ++candidateCursor;
+            }
             return candidateCursor < listCandidate.size() && listCandidate[candidateCursor] == worldIndex;
         };
         // 자리 없는 복제 객체를 @p worldIndex 앞까지 차례로 넣는다(우선도 1 — `evaluateNetObject` 와 같다).

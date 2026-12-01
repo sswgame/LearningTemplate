@@ -16,9 +16,9 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be between one packet (1200 bytes) and _maxBytesPerSecond", "_minBytesPerSecond" } );
         if ( config._increaseBytesPerSecond <= 0 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be greater than 0", "_increaseBytesPerSecond" } );
-        if ( ( config._decreaseFactor > 0.0 && config._decreaseFactor < 1.0 ) == false )
+        if ( ( 0.0 < config._decreaseFactor && config._decreaseFactor < 1.0 ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be in (0, 1)", "_decreaseFactor" } );
-        if ( ( config._lossThreshold > 0.0 && config._lossThreshold < 1.0 ) == false )
+        if ( ( 0.0 < config._lossThreshold && config._lossThreshold < 1.0 ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be in (0, 1)", "_lossThreshold" } );
         if ( config._maxQueueDelaySeconds <= Duration::zero() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "must be greater than 0", "_maxQueueDelaySeconds" } );

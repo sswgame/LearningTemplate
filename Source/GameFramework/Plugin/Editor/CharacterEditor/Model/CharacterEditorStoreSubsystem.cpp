@@ -60,7 +60,9 @@ namespace sw::editor
             formatstring( slot.data(), slot.capacity(), "%#%#", CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, number );
             bool bTaken = false;
             for ( const UserAppearancePresetRecord& preset : listPreset )
+            {
                 bTaken = bTaken || string_view( preset._thumbnailSlot.c_str() ) == string_view( slot.c_str() );
+            }
             if ( bTaken == false )
                 return string{ slot.c_str() };
         }

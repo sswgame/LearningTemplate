@@ -17,7 +17,9 @@ namespace sw
         {
             float32 sum = 0.0f;
             for ( const RagdollComponent::PendingImpulse& impulse : ragdoll._listPendingImpulse )
+            {
                 sum += impulse._impulse._z;
+            }
             return sum;
         }
     };

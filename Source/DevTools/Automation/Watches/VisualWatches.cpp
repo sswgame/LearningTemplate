@@ -220,7 +220,9 @@ namespace sw
                 const vector<string_view> listToken = StringUtil::split( query._key, " " );
                 bool                      bParsed   = listToken.size() == SW_COUNT_OF( arrBound );
                 for ( size_t index = 0; bParsed && index < listToken.size(); ++index )
+                {
                     bParsed = StringUtil::parseFloat( listToken[index], arrBound[index] );
+                }
                 if ( bParsed == false )
                 {
                     outValue.setText( "key must be 'minX minY minZ maxX maxY maxZ'" );

@@ -107,7 +107,9 @@ namespace sw
         vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = view._listPostProcessMaterialPass;
         bool                                              bChained = false;
         for ( size_t index = 0; index < listDraw.size(); ++index )
+        {
             bChained = bChained || ( listDraw[index]._location == location && isChainedDraw( listDraw, index ) );
+        }
         if ( bChained == false )
         {
             chain.release( _pDevice );

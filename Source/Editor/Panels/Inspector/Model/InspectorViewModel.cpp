@@ -281,7 +281,9 @@ namespace sw::editor
             outState._bActive                                      = activeState._bActive ? SW_TRUE : SW_FALSE;
             outState._bActiveMixed                                 = activeState._bMixed ? SW_TRUE : SW_FALSE;
             for ( const EditorMultiEditGroup& common : _pMultiEdit->_listCommon )
+            {
                 outState._listComponent.push_back( Internal::makeComponentCard( *common._listComponent[0], 0 ) );
+            }
             outState._unsharedCount = static_cast<uint32>( InspectorMultiSelection::countUnsharedComponents( *pPrimary, _pMultiEdit->_listCommon ) );
             // 다중 선택의 즐겨찾기는 주 선택 오브젝트 기준이다.
         }

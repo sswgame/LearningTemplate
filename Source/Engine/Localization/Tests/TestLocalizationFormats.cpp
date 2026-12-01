@@ -604,7 +604,9 @@ namespace sw
             ScopedSharedLock<shared_mutex> lock{ manager._mutex };
             size_t                         count = 0;
             for ( const LocalizationSubsystem::MountedProject& project : manager._listProject )
+            {
                 count += project._mapCookedTable.size();
+            }
             return count;
         }
     };

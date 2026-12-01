@@ -359,7 +359,9 @@ namespace sw
                 writer.writeVarUint( layout.getNextPlacementID() );
                 writer.writeVarUint( listRemovedID.size() );
                 for ( const uint32 removedID : listRemovedID )
+                {
                     writer.writeVarUint( removedID );
+                }
                 writer.writeVarUint( listUpsert.size() );
                 bool bTransformsWritten = true;
                 for ( const HousingPlacement* pPlacement : listUpsert )
@@ -514,7 +516,9 @@ namespace sw
                 break;
         }
         for ( const HousingTransform& transform : listTransform )
+        {
             _listReachTarget.push_back( layout.computeLocalPosition( transform ) );
+        }
         if ( isWithinReach( entry, plot, edit._connectionID, _listReachTarget ) == false )
             return HousingPlaceResult::OutOfReach;
         switch ( edit._op )
@@ -738,7 +742,9 @@ namespace sw
             return NetHandleResult::Malformed;
         op._listRemovedID.reserve( removedCount );
         for ( uint32 index = 0; index < removedCount && body.hasOverflowed() == false; ++index )
+        {
             op._listRemovedID.push_back( body.readVarUint<uint32>() );
+        }
         uint32 upsertCount = 0;
         upsertCount        = body.readCount( Internal::kMaxDeltaEntries );
         if ( body.hasOverflowed() )

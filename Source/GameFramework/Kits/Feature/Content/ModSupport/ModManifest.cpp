@@ -99,7 +99,7 @@ namespace sw
             return false;
         for ( const utf8 ch : id )
         {
-            const bool bAllowed = ( ch >= 'a' && ch <= 'z' ) || ( ch >= '0' && ch <= '9' ) || ch == '_';
+            const bool bAllowed = ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || ch == '_';
             if ( bAllowed == false )
                 return false;
         }

@@ -22,7 +22,9 @@ namespace sw
         {
             vector<string> listResult;
             for ( const string_view token : StringUtil::split( inner, ",", { ._bTrim = true, ._bDropEmpty = true, ._bracketPairs = "<>()" } ) )
+            {
                 listResult.emplace_back( token );
+            }
             return listResult;
         }
 

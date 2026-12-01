@@ -183,7 +183,9 @@ namespace sw
             for ( const NetSentObject& old : pBaseline->_listNetObject )
             {
                 while ( relevantCursor < listRelevant.size() && listWorld[listRelevant[relevantCursor]]._netObjectID < old._netObjectID )
+                {
                     ++relevantCursor;
+                }
                 const bool bStillRelevant = relevantCursor < listRelevant.size() && listWorld[listRelevant[relevantCursor]]._netObjectID == old._netObjectID;
                 if ( bStillRelevant == false )
                     listRemoved.push_back( old._netObjectID );

@@ -245,7 +245,9 @@ namespace sw::editor
             const SequenceEditModel& document = _panel._document;
             document._asset._listTrack[static_cast<size_t>( row )].collectKeyFrames( _panel._listKeyFrame );
             for ( const float32 keyFrame : _panel._listKeyFrame )
+            {
                 outListKey.emplace_back( static_cast<float64>( keyFrame ), document.isKeySelected( row, keyFrame ) );
+            }
         }
 
         void onRowPressed( int32 row, const EditorTimelinePress& press ) override

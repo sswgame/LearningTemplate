@@ -48,7 +48,9 @@ namespace sw
         _pCatalog = pCatalog;
         _listSoundState.assign( pCatalog->getSoundBindings().size(), SoundState{} );
         for ( const WeatherSceneBinding& binding : pCatalog->getSceneBindings() )
+        {
             _boundTargetMask = static_cast<uint8>( _boundTargetMask | WeatherSceneWriterInternal::makeBit( static_cast<uint32>( binding._target ) ) );
+        }
     }
 
     float32 WeatherSceneWriter::computeScale( const WeatherCatalog& catalog, const WeatherState& weather, WeatherSceneTarget target )
@@ -70,31 +72,41 @@ namespace sw
             case WeatherSceneTarget::SunIntensity:
             {
                 for ( LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Directional ) ) )
+                {
                     pLight->setIntensityScale( scale );
+                }
                 break;
             }
             case WeatherSceneTarget::SkyIntensity:
             {
                 for ( SkyComponent* pSky : registry.getAll<SkyComponent>() )
+                {
                     pSky->setIntensityScale( scale );
+                }
                 break;
             }
             case WeatherSceneTarget::FogDensity:
             {
                 for ( FogComponent* pFog : registry.getAll<FogComponent>() )
+                {
                     pFog->setDensityScale( scale );
+                }
                 break;
             }
             case WeatherSceneTarget::WindStrength:
             {
                 for ( WindComponent* pWind : registry.getAll<WindComponent>() )
+                {
                     pWind->setStrengthScale( scale );
+                }
                 break;
             }
             case WeatherSceneTarget::WindSpeed:
             {
                 for ( WindComponent* pWind : registry.getAll<WindComponent>() )
+                {
                     pWind->setSpeedScale( scale );
+                }
                 break;
             }
         }

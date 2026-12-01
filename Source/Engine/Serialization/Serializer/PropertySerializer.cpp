@@ -248,7 +248,7 @@ namespace sw
         if ( prop.readNumber( ReflectBuiltinOf<Duration>::kIndex, pValue, number ) == false )
             return string();
         constexpr float64                       kExactIntegerLimit = 9007199254740992.0; // 2^53 — 이 안의 정수는 float64 가 정확히 든다
-        const bool                              bInteger           = number > -kExactIntegerLimit && number < kExactIntegerLimit && number == static_cast<float64>( static_cast<int64>( number ) );
+        const bool                              bInteger           = -kExactIntegerLimit < number && number < kExactIntegerLimit && number == static_cast<float64>( static_cast<int64>( number ) );
         StringBuilder<constant::buffer::kMax64> text;
         if ( bInteger )
             text.appendFormat( "%#", static_cast<int64>( number ) );

@@ -204,7 +204,9 @@ SW_TEST_CASE( SkyLightTest, SmallSunMovesStayUnderTheRecaptureAngle )
     const float32 small = MathUtil::toRadian( 1.0f );
     sky.setSun( float3{ MathUtil::sin( small ), -MathUtil::cos( small ), 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );
     for ( uint32 frame = 0; frame < Util::kIntervalFrames * 2u; ++frame )
+    {
         SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
+    }
     SW_EXPECT_EQUAL( 1u, cache.getRevision() );
     // 5° — 간격이 찬 프레임에 거른다.
     const float32 large = MathUtil::toRadian( 5.0f );

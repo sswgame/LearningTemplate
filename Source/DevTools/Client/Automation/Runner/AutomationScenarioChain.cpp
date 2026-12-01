@@ -89,11 +89,15 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "could not read the SW_SCENARIO_SKIP_FILE list", filePath } );
         vector<string> listPassed;
         for ( const string_view line : StringUtil::split( text, "\r\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+        {
             listPassed.emplace_back( line );
+        }
         vector<string>       listRemoved;
         const vector<string> listKept = removePassedStages( splitList( scenarioList ), listPassed, listRemoved );
         for ( const string& removed : listRemoved )
+        {
             SW_LOG_INFO_ID( "AutomationScenarioChain.StageAlreadyPassed", "[Scenario] chain stage skipped - already passed: %# (%#)", removed.c_str(), kScenarioSkipFileVariable );
+        }
         string kept;
         for ( const string& stage : listKept )
         {

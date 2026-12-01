@@ -516,7 +516,9 @@ namespace sw::editor
                 else
                 {
                     for ( ClipTask& task : listTask )
+                    {
                         importClip( 0, task );
+                    }
                 }
 
                 for ( ClipTask& task : listTask )
@@ -809,7 +811,9 @@ namespace sw::editor
                     const vector<vector<uint8>> listMipBytes = impostor.makeAtlasMipChain( atlas, bAlbedo );
                     vector<const uint8*>        listMip;
                     for ( const vector<uint8>& level : listMipBytes )
+                    {
                         listMip.push_back( level.data() );
+                    }
                     const AbsolutePath& basePath = bAlbedo ? albedoPath : normalPath;
                     for ( const TextureFormatFamily& family : listCookFamily )
                     {
@@ -1214,7 +1218,9 @@ namespace sw::editor
         // `.mesh` · `.fracture` 는 그 자리에 둔 채 백업한다(원자적 바꿔 끼우기로 다시 쓴다 — 도는 동안 요청 로드가 없는 메시를 읽지 않게). 옆 파일은 앞 판에서도 먼저 지웠다.
         bool bSetAside = transaction.prepareOverwrite( outputPath ) && transaction.prepareOverwrite( FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) ) );
         for ( size_t index = 0; bSetAside && index < listOldSideFile.size(); ++index )
+        {
             bSetAside = transaction.setAside( listOldSideFile[index] );
+        }
         // 이제 옆 폴더에서 이 모델의 것(다른 원본의 자취 밖)은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
         const unordered_set<string> uniqueNested = ModelImporterInternal::collectNestedFootprints( outputPath );
         bSetAside                                = bSetAside && transaction.recordFill( makeImportedSideFolder( outputPath ), vector<string>( uniqueNested.begin(), uniqueNested.end() ) );
@@ -1264,7 +1270,9 @@ namespace sw::editor
         vector<string> listProblem;
         (void)ImportedAssetStore::removeUnreferenced( listDomain, listProblem );
         for ( const string& problem : listProblem )
+        {
             SW_LOG_ERROR_ID( "ModelImporter.SharedResultsNotSwept", "%#", problem.c_str() );
+        }
     }
 
     AssetImportSummary ModelImporter::importAllModels( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, const ModelImportConfig& config, WriteMode mode )

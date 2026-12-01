@@ -201,7 +201,9 @@ SW_TEST_CASE( EditorFileTransactionTest, ConcurrentTransactionsNeverShareAJourna
             const string& journalPath = listPerThread[first][round];
             bDistinct                 = bDistinct && journalPath.empty() == false;
             for ( int32 second = first + 1; second < kThreadCount; ++second )
+            {
                 bDistinct = bDistinct && journalPath != listPerThread[second][round];
+            }
         }
     }
     SW_EXPECT_TRUE( bDistinct );

@@ -597,7 +597,7 @@ namespace sw
         for ( HousingPlacement& placement : _listPlacement )
         {
             // id 는 오름차순이고 다음 id 보다 작다 — 겹치거나 앞지른 id 는 불러온 뒤 놓은 것과 부딪힌다.
-            if ( ( placement._placementID > previousID && placement._placementID < _placementIDAllocator.getNextValue() ) == false )
+            if ( ( previousID < placement._placementID && placement._placementID < _placementIDAllocator.getNextValue() ) == false )
             {
                 SW_LOG_ERROR_ID( "HousingLayout.SavedPlacementIDInvalid", "Housing plot '%#': saved placement id %# is out of order or not below the next id %#", _settings._plotID.c_str(),
                                  placement._placementID, _placementIDAllocator.getNextValue() );

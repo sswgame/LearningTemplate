@@ -48,7 +48,9 @@ namespace
         {
             float32 total = 0.0f;
             for ( const float32 weight : listWeight )
+            {
                 total += weight;
+            }
             return total;
         }
 
@@ -95,7 +97,9 @@ namespace
                 for ( const float2& point : listPoint )
                 {
                     while ( listHull.size() >= start + 2 && orient( listHull[listHull.size() - 2], listHull.back(), point ) <= 0 )
+                    {
                         listHull.pop_back();
+                    }
                     listHull.push_back( point );
                 }
                 listHull.pop_back();

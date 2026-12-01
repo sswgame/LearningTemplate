@@ -70,7 +70,9 @@ namespace sw
                 choice._commandLinePath = commandLinePath;
                 choice._deferredPath    = engine::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
                 for ( const DataPath& path : engine::getSubsystem<EngineConfig>()._render._listRenderPipeline )
+                {
                     choice._listFamilyPath.push_back( path.get() );
+                }
                 choice._listRequiredFeature = engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
                 choice._bDeferred           = gv_deferredShading;
                 return RenderPipelineRequest::choose( choice );
@@ -213,7 +215,9 @@ namespace sw
     void FrameRendererSubsystem::shutdownSubsystem()
     {
         for ( Subscription& subscription : _arrPipelineVariableSubscription )
+        {
             subscription.reset();
+        }
         _configReloadedSubscription.reset();
         _packetBuilder->shutdown();
         _offscreenRenderers->shutdown(); // 주 렌더러의 PSO 캐시를 빌려 쓴다 — 먼저 내린다

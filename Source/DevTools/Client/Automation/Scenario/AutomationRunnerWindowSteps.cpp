@@ -390,7 +390,7 @@ namespace sw
                         bool        bInside = false;
                         for ( const RECT& rect : context._listRect )
                         {
-                            if ( screenX >= rect.left && screenX < rect.right && screenY >= rect.top && screenY < rect.bottom )
+                            if ( rect.left <= screenX && screenX < rect.right && rect.top <= screenY && screenY < rect.bottom )
                             {
                                 bInside = true;
                                 break;

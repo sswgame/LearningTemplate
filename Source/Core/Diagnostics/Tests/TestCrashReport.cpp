@@ -198,7 +198,9 @@ SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
     SW_EXPECT_TRUE( text.find( truncatedLine ) != string::npos );
     uint32 lineCount = 0;
     for ( const utf8 character : text )
+    {
         lineCount += character == '\n' ? 1u : 0u;
+    }
     SW_EXPECT_EQUAL( CrashBreadcrumbRing::kMaxBreadcrumb, lineCount );
 
     _handler.writeContextFile( "breadcrumb test", nullptr, 1, 2 );

@@ -20,7 +20,9 @@ namespace
             const CameraPresetCatalog& catalog = model.getCatalog();
             size_t                     index   = 0;
             while ( index < catalog.getCount() && catalog.getAt( index )._id != hashed_string( pID ) )
+            {
                 ++index;
+            }
             return index;
         }
     };

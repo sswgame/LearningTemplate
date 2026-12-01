@@ -65,7 +65,7 @@ SW_TEST_CASE( HairShadingTest, WhiteHairLobesIntegrateNearOne )
     for ( const float3& toView : arrView )
     {
         const float3 energy = integrateOverSphere( surface, toView );
-        SW_EXPECT_TRUE( energy._x > 0.85f && energy._x < 1.15f );
+        SW_EXPECT_TRUE( 0.85f < energy._x && energy._x < 1.15f );
         SW_EXPECT_NEAR( energy._x, energy._z, 1.0e-4f ); // 흰색이면 채널이 같다
     }
 }
@@ -76,7 +76,7 @@ SW_TEST_CASE( HairShadingTest, BlackHairKeepsOnlyTheSurfaceReflection )
     HairSurface surface{};
     surface._baseColor  = float3{ 0.0f, 0.0f, 0.0f };
     const float3 energy = integrateOverSphere( surface, float3{ 0.0f, 0.0f, 1.0f } );
-    SW_EXPECT_TRUE( energy._x > 0.02f && energy._x < 0.1f );
+    SW_EXPECT_TRUE( 0.02f < energy._x && energy._x < 0.1f );
 }
 
 // 큐티클 이동: R 하이라이트는 sin θi + sin θr = −2α 에서 가장 밝다(뿌리 쪽으로 옮겨 간다). 이동이 0 이면 정반사(합 0)가 가장 밝다.

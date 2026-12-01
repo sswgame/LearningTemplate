@@ -153,7 +153,7 @@ namespace
             SW_REQUIRE_TRUE( prediction.record( tick, makeInput( tick, walkFromTick ), client._state ) );
             if ( tick == 10 )
                 firstLocal = client.computeFloorLocal( tick );
-            if ( tick > 10 && tick < walkFromTick )
+            if ( 10 < tick && tick < walkFromTick )
                 outSlip = MathUtil::max( outSlip, float3::getDistance( firstLocal, client.computeFloorLocal( tick ) ) );
             // 서버는 지연 뒤에, 세 틱치를 한 프레임에 몰아 받는다 — 바닥은 명령마다 그 명령의 틱이다.
             while ( tick > kDelayTicks && tick % 3u == 0u && serverTick < tick - kDelayTicks )

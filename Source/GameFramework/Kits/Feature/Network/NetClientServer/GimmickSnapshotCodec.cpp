@@ -102,7 +102,7 @@ namespace sw
             }
             // 조각이 0 .. count-1 이 하나씩 모두 있어야 회로 하나다.
             const uint8 chunkCount = listChunk[begin]._count;
-            bool        bComplete  = chunkCount >= 1 && chunkCount <= kMaxChunksPerCircuit && end - begin == chunkCount;
+            bool        bComplete  = 1 <= chunkCount && chunkCount <= kMaxChunksPerCircuit && end - begin == chunkCount;
             for ( size_t index = begin; index < end && bComplete; ++index )
             {
                 bComplete = listChunk[index]._count == chunkCount && listChunk[index]._index == index - begin;

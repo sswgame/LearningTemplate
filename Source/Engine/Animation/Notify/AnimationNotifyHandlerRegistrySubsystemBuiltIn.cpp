@@ -270,7 +270,9 @@ namespace sw
                     const float32            foliageRadius = context._entry.getFloatParam( s_foliage );
                     GameObjectManager* const pManager      = context._owner.getMutableManager();
                     for ( size_t pointIndex = 0; foliageRadius > 0.0f && pManager != nullptr && pointIndex < listCurrent.size(); ++pointIndex )
+                    {
                         (void)FoliageComponent::cutAll( *pManager, listCurrent[pointIndex], foliageRadius );
+                    }
                     for ( const MeleeHit& melee : listHit )
                     {
                         record( context, melee._hit._zone, melee._hit._point, melee._target.objectID(), context._fired._phase );

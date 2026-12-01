@@ -399,7 +399,9 @@ SW_TEST_CASE( MaterialRenderStateTest, TextureCountAboveEmulatedSlotsIsLoadError
         StringBuilder<constant::buffer::kMax4096> body;
         body.append( "<_properties>" );
         for ( uint32 index = 0; index < count; ++index )
+        {
             body.appendFormat( "<item name=\"_map%#\" type=\"Texture2D\"/>", index );
+        }
         body.append( "</_properties>" );
         return string( body.view() );
     };

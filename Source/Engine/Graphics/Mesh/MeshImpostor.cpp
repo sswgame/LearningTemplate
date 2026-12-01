@@ -192,7 +192,9 @@ namespace sw
                     const vector<Texel> listSource = inoutListTexel;
                     vector<uint8>       listFilled( listSource.size(), SW_FALSE );
                     for ( size_t index = 0; index < listSource.size(); ++index )
+                    {
                         listFilled[index] = ( listSource[index]._bCovered == SW_TRUE || listSource[index]._albedo._w > 0.0f ) ? SW_TRUE : SW_FALSE;
+                    }
                     for ( uint32 y = 0; y < resolution; ++y )
                     {
                         for ( uint32 x = 0; x < resolution; ++x )
@@ -260,7 +262,9 @@ namespace sw
                             else
                             {
                                 for ( uint32 channel = 0; channel < kTexelBytes; ++channel )
+                                {
                                     arrSum[channel] += toUnit( pTexel[channel] );
+                                }
                             }
                         }
                         uint8* pOut = outListMip.data() + ( static_cast<size_t>( y ) * size + x ) * kTexelBytes;
@@ -275,7 +279,9 @@ namespace sw
                         }
                         // 노멀은 정규화하지 않는다. 짧아진 길이가 잎 노멀의 갈림이고 impostor.hlsl 이 그 길이로 확산을 줄인다(Toksvig 2004 의 평균 노멀 길이).
                         for ( uint32 channel = 0; channel < kTexelBytes; ++channel )
+                        {
                             pOut[channel] = toByte( arrSum[channel] * kBoxAverage );
+                        }
                     }
                 }
             }
@@ -285,7 +291,9 @@ namespace sw
             {
                 vector<uint8> payload;
                 for ( const vector<uint8>& level : listMip )
+                {
                     payload.insert( payload.end(), level.begin(), level.end() );
+                }
                 return ImageFileWriter::writeDDS( path, payload, size, size, static_cast<uint32>( listMip.size() ), bAlbedo ? kDXGIR8G8B8A8UnormSRGB : kDXGIR8G8B8A8Unorm, size * kTexelBytes );
             }
 
@@ -409,7 +417,9 @@ namespace sw
         impostor._frameResolution = frameResolution;
         impostor._center          = ( minimum + maximum ) * 0.5f;
         for ( const MeshVertex& vertex : data._listVertex )
+        {
             impostor._radius = MathUtil::max( impostor._radius, ( Internal::getPosition( vertex ) - impostor._center ).getLength() );
+        }
         if ( impostor.isValid() == false )
         {
             SW_LOG_ERROR_ID( "MeshImpostor.BakeSettings", "Impostor bake settings are out of range: %# frames per axis (even, %#..%#), %# px frames (power of two, %#..%#), atlas at most %# px, radius %#",

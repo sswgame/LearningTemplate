@@ -27,7 +27,9 @@ SW_TEST_CASE( IDAllocatorTest, AtomicStartsAtOneLikeMonotonic )
     AtomicAllocator     atomicAllocator;
     IDAllocator<uint32> plainAllocator;
     for ( int32 index = 0; index < 10; ++index )
+    {
         SW_EXPECT_EQUAL( plainAllocator.allocate(), atomicAllocator.allocate() );
+    }
     SW_EXPECT_EQUAL( 11u, atomicAllocator.getNextValue() );
 
     // 정해 둔 id 는 다음 값을 그 뒤로 밀고, 이미 지난 id 는 다음 값을 되돌리지 않는다.
@@ -82,7 +84,9 @@ SW_TEST_CASE( IDAllocatorTest, AtomicIDsAreUniqueAcrossThreads )
             {
                 listIDs.reserve( kIDsPerThread );
                 for ( int32 index = 0; index < kIDsPerThread; ++index )
+                {
                     listIDs.push_back( allocator.allocate() );
+                }
             } );
         }
     } // 스레드는 범위를 나가며 합류한다
@@ -131,7 +135,9 @@ SW_TEST_CASE( IDAllocatorTest, MonotonicMatchesHandWrittenCounter )
     IDAllocator<uint64> allocator;
     uint64              handNext{ 1 };
     for ( int32 index = 0; index < 100; ++index )
+    {
         SW_EXPECT_EQUAL( handNext++, allocator.allocate() );
+    }
     SW_EXPECT_EQUAL( handNext, allocator.getNextValue() );
 }
 

@@ -51,7 +51,9 @@ namespace sw
             attributes._arrTangent[3] = snorm8::fromFloat( vertex.isOnSeam() ? vertex._arrTangent[3] : handedness ).getRaw();
             Memory::copy( attributes._arrUV, vertex._arrUV, sizeof( attributes._arrUV ) );
             for ( uint32 channel = 0; channel < 4; ++channel )
+            {
                 attributes._arrColor[channel] = half::fromFloat( vertex._arrColor[channel] ); // R-15 — 정점 색은 half(65504 넘는 값은 무한대가 된다)
+            }
             Memory::copy( pOutAttribute + static_cast<size_t>( vertexIndex ) * sizeof( RHIPackedMeshAttributes ), &attributes, sizeof( attributes ) );
         }
     }

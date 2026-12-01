@@ -133,7 +133,9 @@ namespace sw
         for ( NetObjectState& netObject : _listPendingNetObject )
         {
             while ( oldIndex < listOld.size() && listOld[oldIndex]._netObjectID < netObject._netObjectID )
+            {
                 ++oldIndex;
+            }
             NetObjectState* const pOld       = oldIndex < listOld.size() && listOld[oldIndex]._netObjectID == netObject._netObjectID ? &listOld[oldIndex] : nullptr;
             const bool            bUnchanged = pOld != nullptr && pOld->_typeID == netObject._typeID && pOld->_buffer == netObject._buffer;
             netObject._revision              = bUnchanged ? pOld->_revision : ++_lastRevision;
@@ -220,287 +222,290 @@ namespace sw
                 continue; // 사라졌거나, 깨어 있어 후보로 다시 물었다
             const uint32 worldIndex = static_cast<uint32>( worldIt - world._listNetObject.begin() );
             while ( evaluatedCursor < listEvaluated.size() && listEvaluated[evaluatedCursor]._worldIndex < worldIndex )
+            {
                 listMerged.push_back( listEvaluated[evaluatedCursor++] );
-            listMerged.push_back( NetRelevantObject{ worldIndex, record._priority } );
-        }
-        while ( evaluatedCursor < listEvaluated.size() )
-            listMerged.push_back( listEvaluated[evaluatedCursor++] );
-        client._bFullyEvaluated = SW_TRUE;
+                listMerged.push_back( NetRelevantObject{ worldIndex, record._priority } );
+            }
+            while ( evaluatedCursor < listEvaluated.size() )
+            {
+                listMerged.push_back( listEvaluated[evaluatedCursor++] );
+            }
+            client._bFullyEvaluated = SW_TRUE;
 
-        // 받는 쪽이 이미 지금 판을 가진 휴면 복제 객체는 기준에서 그대로 둔다 — 받는 쪽이 가질 목록(사라짐 판정)에는 들지만 우선도 · 델타 후보에서는 빠진다.
-        NetPrioritizer& prioritizer = client._prioritizer;
-        prioritizer.beginAccumulate();
-        vector<uint32>& listRelevantIndex = scratch._listRelevantIndex;
-        listRelevantIndex.clear();
-        client._listLastRelevant.clear();
-        for ( const NetRelevantObject& relevant : listMerged )
-        {
-            const NetObjectState& netObject = world._listNetObject[relevant._worldIndex];
-            listRelevantIndex.push_back( relevant._worldIndex );
-            client._listLastRelevant.push_back( RelevantRecord{ netObject._netObjectID, relevant._priority } );
-            const NetSentObject* pHave           = pBaseline != nullptr ? pBaseline->findNetObject( netObject._netObjectID ) : nullptr;
-            const bool           bAlreadyCurrent = pHave != nullptr && pHave->_revision == netObject._revision && isNetObjectDormant( netObject );
-            if ( bAlreadyCurrent == false )
-                prioritizer.accumulate( netObject._netObjectID, relevant._priority, 1.0f ); // 스냅샷 하나에 한 번 누적한다
-        }
-        prioritizer.removeUntouched(); // 더는 관련 없거나 받는 쪽에 자리 잡은 휴면 복제 객체는 잊는다. 다시 후보가 되면 0부터 쌓는다
-        resolveUnconfirmedSends( client, listRelevantIndex );
-        // 쌓인 우선도가 큰 것부터 처리한다. 관련 복제 객체는 id 순이므로 이분 탐색으로 찾는다.
-        vector<uint32>& listOrderNetObject = scratch._listOrderNetObject;
-        prioritizer.collectOrder( listOrderNetObject );
-        vector<int32>& listOrder = scratch._listOrder;
-        listOrder.resize( listOrderNetObject.size() );
-        for ( size_t index = 0; index < listOrderNetObject.size(); ++index )
-        {
-            const auto relevantIt = std::lower_bound( listRelevantIndex.begin(), listRelevantIndex.end(), listOrderNetObject[index], [&world]( uint32 worldIndex, uint32 netObjectID )
-            { return world._listNetObject[worldIndex]._netObjectID < netObjectID; } );
-            listOrder[index]      = static_cast<int32>( relevantIt - listRelevantIndex.begin() );
+            // 받는 쪽이 이미 지금 판을 가진 휴면 복제 객체는 기준에서 그대로 둔다 — 받는 쪽이 가질 목록(사라짐 판정)에는 들지만 우선도 · 델타 후보에서는 빠진다.
+            NetPrioritizer& prioritizer = client._prioritizer;
+            prioritizer.beginAccumulate();
+            vector<uint32>& listRelevantIndex = scratch._listRelevantIndex;
+            listRelevantIndex.clear();
+            client._listLastRelevant.clear();
+            for ( const NetRelevantObject& relevant : listMerged )
+            {
+                const NetObjectState& netObject = world._listNetObject[relevant._worldIndex];
+                listRelevantIndex.push_back( relevant._worldIndex );
+                client._listLastRelevant.push_back( RelevantRecord{ netObject._netObjectID, relevant._priority } );
+                const NetSentObject* pHave           = pBaseline != nullptr ? pBaseline->findNetObject( netObject._netObjectID ) : nullptr;
+                const bool           bAlreadyCurrent = pHave != nullptr && pHave->_revision == netObject._revision && isNetObjectDormant( netObject );
+                if ( bAlreadyCurrent == false )
+                    prioritizer.accumulate( netObject._netObjectID, relevant._priority, 1.0f ); // 스냅샷 하나에 한 번 누적한다
+            }
+            prioritizer.removeUntouched(); // 더는 관련 없거나 받는 쪽에 자리 잡은 휴면 복제 객체는 잊는다. 다시 후보가 되면 0부터 쌓는다
+            resolveUnconfirmedSends( client, listRelevantIndex );
+            // 쌓인 우선도가 큰 것부터 처리한다. 관련 복제 객체는 id 순이므로 이분 탐색으로 찾는다.
+            vector<uint32>& listOrderNetObject = scratch._listOrderNetObject;
+            prioritizer.collectOrder( listOrderNetObject );
+            vector<int32>& listOrder = scratch._listOrder;
+            listOrder.resize( listOrderNetObject.size() );
+            for ( size_t index = 0; index < listOrderNetObject.size(); ++index )
+            {
+                const auto relevantIt = std::lower_bound( listRelevantIndex.begin(), listRelevantIndex.end(), listOrderNetObject[index], [&world]( uint32 worldIndex, uint32 netObjectID )
+                { return world._listNetObject[worldIndex]._netObjectID < netObjectID; } );
+                listOrder[index]      = static_cast<int32>( relevantIt - listRelevantIndex.begin() );
+            }
+
+            // 입력(빈틈없이 받은 다음 틱)은 전송 전에 게임 스레드가 넣었다 — 여러 워커가 읽기만 한다.
+            const NetDeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
+            BitWriter&           writer = scratch._messageWriter.beginMessage<NetClientServerMessage::Table, NetClientServerMessage::Snapshot>();
+            // 보낸 기록은 그 틱의 슬롯에 바로 쓴다. 같은 틱을 두 번 보내서 기준 슬롯과 겹치면 사본을 거친다. 슬롯의 이전 버퍼는 남는다.
+            NetSentSnapshot& slot = client._listSent.acquire( world._tick );
+            if ( &slot == pBaseline )
+            {
+                NetSentSnapshot written;
+                NetSnapshot::writeDelta( writer, source, pBaseline, client._snapshotBudgetBytes, written, scratch._listCurrent );
+                slot = std::move( written );
+            }
+            else
+            {
+                NetSnapshot::writeDelta( writer, source, pBaseline, client._snapshotBudgetBytes, slot, scratch._listCurrent );
+            }
+            // 받는 쪽이 이미 지금 상태인 복제 객체는 확정으로 보고 우선도를 0으로 되돌린다. 이번에 실은 복제 객체도 확인을 기다리는 전송으로 두고 0으로 되돌린다.
+            // 못 실은 복제 객체는 우선도가 쌓인 채로 남아 다음 스냅샷에서 앞선다.
+            for ( size_t index = 0; index < listRelevantIndex.size(); ++index )
+            {
+                const uint32 netObjectID = world._listNetObject[listRelevantIndex[index]]._netObjectID;
+                if ( scratch._listCurrent[index] == NetSnapshot::kNetObjectAlreadyCurrent )
+                    prioritizer.markSent( netObjectID );
+                else if ( scratch._listCurrent[index] == NetSnapshot::kNetObjectWritten )
+                    prioritizer.markSentUnconfirmed( netObjectID, world._tick );
+            }
+            (void)scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 여러 스레드가 동시에 호출해도 NetEndpoint 가 보호한다
         }
 
-        // 입력(빈틈없이 받은 다음 틱)은 전송 전에 게임 스레드가 넣었다 — 여러 워커가 읽기만 한다.
-        const NetDeltaSource source{ world._listNetObject, listRelevantIndex, listOrder, client._ownerState, world._tick, client._input.getFirstMissingTick() };
-        BitWriter&           writer = scratch._messageWriter.beginMessage<NetClientServerMessage::Table, NetClientServerMessage::Snapshot>();
-        // 보낸 기록은 그 틱의 슬롯에 바로 쓴다. 같은 틱을 두 번 보내서 기준 슬롯과 겹치면 사본을 거친다. 슬롯의 이전 버퍼는 남는다.
-        NetSentSnapshot& slot = client._listSent.acquire( world._tick );
-        if ( &slot == pBaseline )
+        void ReplicationServer::resolveUnconfirmedSends( ClientState & client, const vector<uint32>& listRelevantIndex ) const
         {
-            NetSentSnapshot written;
-            NetSnapshot::writeDelta( writer, source, pBaseline, client._snapshotBudgetBytes, written, scratch._listCurrent );
-            slot = std::move( written );
+            // 여러 워커가 클라이언트마다 따로 부른다. 이 클라이언트의 상태만 쓰고 월드는 읽기만 한다.
+            NetPrioritizer&        prioritizer = client._prioritizer;
+            const NetSentSnapshot* pAcked      = client._bHasAck == SW_TRUE ? client._listSent.find( client._ackedTick ) : nullptr;
+            const uint32           capacity    = static_cast<uint32>( client._listSent.getCapacity() );
+            for ( const uint32 worldIndex : listRelevantIndex )
+            {
+                const uint32 netObjectID = _world._listNetObject[worldIndex]._netObjectID;
+                uint32       sentTick    = 0;
+                if ( prioritizer.findUnconfirmedSendTick( netObjectID, sentTick ) == false )
+                    continue;
+                const bool bAckedPast = client._bHasAck == SW_TRUE && client._ackedTick >= sentTick;
+                const bool bExpired   = _world._tick - sentTick >= capacity; // 보낸 기록이 링 버퍼에서 밀려났으므로 더 기다리지 않는다
+                if ( bAckedPast == false && bExpired == false )
+                    continue; // 아직 전송 중이다
+                // 확인된 기록이 그때 보낸 판을 들고 있으면 닿은 것이다 — 바이트가 아니라 판으로 비교한다.
+                const NetSentSnapshot* pSent      = bExpired ? nullptr : client._listSent.find( sentTick );
+                const NetSentObject*   pSentState = pSent != nullptr ? pSent->findNetObject( netObjectID ) : nullptr;
+                const NetSentObject*   pHave      = pAcked != nullptr ? pAcked->findNetObject( netObjectID ) : nullptr;
+                const bool             bDelivered = pSentState != nullptr && pHave != nullptr && pHave->_revision == pSentState->_revision;
+                prioritizer.resolveSend( netObjectID, bDelivered );
+            }
         }
-        else
+
+        NetHandleResult ReplicationServer::receive( NetClientServerMessage::SnapshotAck, const NetMessageContext& context, const NetSnapshotAckBody& body )
         {
-            NetSnapshot::writeDelta( writer, source, pBaseline, client._snapshotBudgetBytes, slot, scratch._listCurrent );
+            ClientState& client = acquireClient( context._connectionID );
+            const uint32 tick   = body._tick;
+            if ( ( client._bHasAck == SW_FALSE || tick > client._ackedTick ) && tick <= _world._tick )
+            {
+                client._ackedTick = tick;
+                client._bHasAck   = SW_TRUE;
+            }
+            return NetHandleResult::Handled;
         }
-        // 받는 쪽이 이미 지금 상태인 복제 객체는 확정으로 보고 우선도를 0으로 되돌린다. 이번에 실은 복제 객체도 확인을 기다리는 전송으로 두고 0으로 되돌린다.
-        // 못 실은 복제 객체는 우선도가 쌓인 채로 남아 다음 스냅샷에서 앞선다.
-        for ( size_t index = 0; index < listRelevantIndex.size(); ++index )
+
+        NetHandleResult ReplicationServer::receive( NetClientServerMessage::Input, const NetMessageContext& context, BitReader& body )
         {
-            const uint32 netObjectID = world._listNetObject[listRelevantIndex[index]]._netObjectID;
-            if ( scratch._listCurrent[index] == NetSnapshot::kNetObjectAlreadyCurrent )
-                prioritizer.markSent( netObjectID );
-            else if ( scratch._listCurrent[index] == NetSnapshot::kNetObjectWritten )
-                prioritizer.markSentUnconfirmed( netObjectID, world._tick );
+            ClientState& client = acquireClient( context._connectionID );
+            return handleInput( client, body ) ? NetHandleResult::Handled : NetHandleResult::Malformed;
         }
-        (void)scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ) ); // 여러 스레드가 동시에 호출해도 NetEndpoint 가 보호한다
-    }
 
-    void ReplicationServer::resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const
-    {
-        // 여러 워커가 클라이언트마다 따로 부른다. 이 클라이언트의 상태만 쓰고 월드는 읽기만 한다.
-        NetPrioritizer&        prioritizer = client._prioritizer;
-        const NetSentSnapshot* pAcked      = client._bHasAck == SW_TRUE ? client._listSent.find( client._ackedTick ) : nullptr;
-        const uint32           capacity    = static_cast<uint32>( client._listSent.getCapacity() );
-        for ( const uint32 worldIndex : listRelevantIndex )
+        bool ReplicationServer::handleInput( ClientState & client, BitReader & reader )
         {
-            const uint32 netObjectID = _world._listNetObject[worldIndex]._netObjectID;
-            uint32       sentTick    = 0;
-            if ( prioritizer.findUnconfirmedSendTick( netObjectID, sentTick ) == false )
-                continue;
-            const bool bAckedPast = client._bHasAck == SW_TRUE && client._ackedTick >= sentTick;
-            const bool bExpired   = _world._tick - sentTick >= capacity; // 보낸 기록이 링 버퍼에서 밀려났으므로 더 기다리지 않는다
-            if ( bAckedPast == false && bExpired == false )
-                continue; // 아직 전송 중이다
-            // 확인된 기록이 그때 보낸 판을 들고 있으면 닿은 것이다 — 바이트가 아니라 판으로 비교한다.
-            const NetSentSnapshot* pSent      = bExpired ? nullptr : client._listSent.find( sentTick );
-            const NetSentObject*   pSentState = pSent != nullptr ? pSent->findNetObject( netObjectID ) : nullptr;
-            const NetSentObject*   pHave      = pAcked != nullptr ? pAcked->findNetObject( netObjectID ) : nullptr;
-            const bool             bDelivered = pSentState != nullptr && pHave != nullptr && pHave->_revision == pSentState->_revision;
-            prioritizer.resolveSend( netObjectID, bDelivered );
+            // 이미 꺼낸 틱과 이미 가진 틱은 버퍼에 넣지 않고 넘긴다. 길이나 개수가 상한을 넘거나 모자라면 하나도 넣지 않고 손상된 메시지로 본다.
+            // 보던 틱은 항목마다의 스탬프로 온다 — 꺼낼 때(`popInput`) 그 입력의 값으로 정한다.
+            return client._input.read( reader ); // 번들은 메시지 끝이다 — 남는 바이트가 있으면 하나도 넣지 않는다
         }
-    }
 
-    NetHandleResult ReplicationServer::receive( NetClientServerMessage::SnapshotAck, const NetMessageContext& context, const NetSnapshotAckBody& body )
-    {
-        ClientState& client = acquireClient( context._connectionID );
-        const uint32 tick   = body._tick;
-        if ( ( client._bHasAck == SW_FALSE || tick > client._ackedTick ) && tick <= _world._tick )
+        optional<uint32> ReplicationServer::findOldestInputTick( int32 connectionID ) const
         {
-            client._ackedTick = tick;
-            client._bHasAck   = SW_TRUE;
+            const ClientState* const pClient = _clientTable.find( connectionID );
+            return pClient != nullptr ? pClient->_input.findOldestTick() : nullopt;
         }
-        return NetHandleResult::Handled;
-    }
 
-    NetHandleResult ReplicationServer::receive( NetClientServerMessage::Input, const NetMessageContext& context, BitReader& body )
-    {
-        ClientState& client = acquireClient( context._connectionID );
-        return handleInput( client, body ) ? NetHandleResult::Handled : NetHandleResult::Malformed;
-    }
-
-    bool ReplicationServer::handleInput( ClientState& client, BitReader& reader )
-    {
-        // 이미 꺼낸 틱과 이미 가진 틱은 버퍼에 넣지 않고 넘긴다. 길이나 개수가 상한을 넘거나 모자라면 하나도 넣지 않고 손상된 메시지로 본다.
-        // 보던 틱은 항목마다의 스탬프로 온다 — 꺼낼 때(`popInput`) 그 입력의 값으로 정한다.
-        return client._input.read( reader ); // 번들은 메시지 끝이다 — 남는 바이트가 있으면 하나도 넣지 않는다
-    }
-
-    optional<uint32> ReplicationServer::findOldestInputTick( int32 connectionID ) const
-    {
-        const ClientState* const pClient = _clientTable.find( connectionID );
-        return pClient != nullptr ? pClient->_input.findOldestTick() : nullopt;
-    }
-
-    bool ReplicationServer::popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& outbExact )
-    {
-        outbExact                  = false;
-        ClientState* const pClient = _clientTable.find( connectionID );
-        if ( pClient == nullptr )
-            return false;
-        ClientState& client = *pClient;
-        // 그 틱의 입력이 있으면 그것을 쓴다. 없으면 지난번에 꺼낸 틱 뒤로 늦게 도착한 입력 중 가장 새로운 것을 쓴다. 반복할 값을 새 값으로 바꾸는 것이다.
-        const NetInputEntry* pEntry = client._input.findLatestAtOrBefore( tick, client._input.getWindowFirst() );
-        if ( pEntry != nullptr )
+        bool ReplicationServer::popInput( int32 connectionID, uint32 tick, vector<uint8> & outInputBuffer, bool& outbExact )
         {
-            client._lastInput = pEntry->_bytes;
-            client._bHasInput = SW_TRUE;
-            outbExact         = pEntry->_tick == tick;
+            outbExact                  = false;
+            ClientState* const pClient = _clientTable.find( connectionID );
+            if ( pClient == nullptr )
+                return false;
+            ClientState& client = *pClient;
+            // 그 틱의 입력이 있으면 그것을 쓴다. 없으면 지난번에 꺼낸 틱 뒤로 늦게 도착한 입력 중 가장 새로운 것을 쓴다. 반복할 값을 새 값으로 바꾸는 것이다.
+            const NetInputEntry* pEntry = client._input.findLatestAtOrBefore( tick, client._input.getWindowFirst() );
+            if ( pEntry != nullptr )
+            {
+                client._lastInput = pEntry->_bytes;
+                client._bHasInput = SW_TRUE;
+                outbExact         = pEntry->_tick == tick;
+            }
+            // 아직 받은 입력이 없으면 쓴 틱도 없다 — 여기서 창을 밀면 호출자가 같은 틱을 다시 물을 때 첫 입력을 영영 꺼내지 못한다.
+            if ( client._bHasInput == SW_FALSE )
+                return false;
+            // 이 틱까지는 다 썼다. 더 받지 않고, 확인 틱이 넘어가므로 클라이언트도 다시 싣지 않는다.
+            client._input.setWindow( tick + 1u, NetInputReceiveBuffer::kNoWindowEnd );
+            outInputBuffer = client._lastInput;
+            return true;
         }
-        // 아직 받은 입력이 없으면 쓴 틱도 없다 — 여기서 창을 밀면 호출자가 같은 틱을 다시 물을 때 첫 입력을 영영 꺼내지 못한다.
-        if ( client._bHasInput == SW_FALSE )
-            return false;
-        // 이 틱까지는 다 썼다. 더 받지 않고, 확인 틱이 넘어가므로 클라이언트도 다시 싣지 않는다.
-        client._input.setWindow( tick + 1u, NetInputReceiveBuffer::kNoWindowEnd );
-        outInputBuffer = client._lastInput;
-        return true;
-    }
 
-    bool ReplicationServer::popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& outbExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID )
-    {
-        outListClaim.clear();
-        vector<uint8> listInput;
-        if ( popInput( connectionID, tick, listInput, outbExact ) == false )
-            return false;
-        BitReader     reader( listInput.data(), static_cast<int32>( listInput.size() ) );
-        ControlIntent received;
-        if ( received.read( reader ) == false )
+        bool ReplicationServer::popIntent( int32 connectionID, uint32 tick, ControlIntent & outIntent, bool& outbExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID )
         {
-            SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformed", "ReplicationServer: connection %# sent a malformed control intent for tick %# (%# byte(s))", connectionID, tick,
-                               static_cast<int32>( listInput.size() ) );
-            return false;
+            outListClaim.clear();
+            vector<uint8> listInput;
+            if ( popInput( connectionID, tick, listInput, outbExact ) == false )
+                return false;
+            BitReader     reader( listInput.data(), static_cast<int32>( listInput.size() ) );
+            ControlIntent received;
+            if ( received.read( reader ) == false )
+            {
+                SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformed", "ReplicationServer: connection %# sent a malformed control intent for tick %# (%# byte(s))", connectionID, tick,
+                                   static_cast<int32>( listInput.size() ) );
+                return false;
+            }
+            const uint32          claimCount = reader.readVarUint<uint32>();
+            bool                  bClaimsOk  = reader.hasOverflowed() == false && claimCount <= static_cast<uint32>( NetClientServerMessage::kMaxClaimsPerIntent );
+            vector<MeleeHitClaim> listClaim;
+            for ( uint32 claimIndex = 0; bClaimsOk && claimIndex < claimCount; ++claimIndex )
+            {
+                MeleeHitClaim claim;
+                bClaimsOk = MeleeHitClaim::read( reader, claim );
+                if ( bClaimsOk )
+                    listClaim.push_back( claim );
+            }
+            const uint32 pawnNetObjectID = bClaimsOk ? reader.readVarUint<uint32>() : 0u;
+            bClaimsOk                    = bClaimsOk && reader.hasOverflowed() == false;
+            if ( bClaimsOk == false )
+            {
+                SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );
+                return false;
+            }
+            // 되풀이한 입력이면 한 번 누름 · 한 번 맞음이 두 번 되지 않게 발동 칸과 주장을 지운다.
+            if ( outbExact == false )
+            {
+                received._listTrigger.clear();
+                listClaim.clear();
+            }
+            // 서버 클램프: 보던 시각은 서버의 지금 틱보다 앞일 수 없고, `_maxViewLagTicks` 보다 오래 되감지 않으며, 이 연결이 앞서 본 시각보다 뒤로 가지 않는다(랙 보정 남용을 막는다 — Valve `sv_maxunlag`).
+            // 기준은 꺼내는 입력 틱이 아니라 서버 틱이다 — 두 시계는 다르다. 입력 틱으로 자르면 늦게 붙은 클라이언트의 보던 시각이 틱 0 근처로 잘린다.
+            ClientState&  client      = *_clientTable.find( connectionID ); // `popInput` 이 찾았다
+            const float64 presentTick = static_cast<float64>( _world._tick );
+            const float64 rewindLimit = MathUtil::max( 0.0, presentTick - static_cast<float64>( _settings._maxViewLagTicks ) );
+            received.clampViewTicks( MathUtil::min( presentTick, MathUtil::max( rewindLimit, client._viewTick ) ), presentTick );
+            client._viewTick = received._viewTick.getServerTick( presentTick );
+            outIntent        = received;
+            outListClaim     = std::move( listClaim );
+            if ( pOutPawnNetObjectID != nullptr )
+                *pOutPawnNetObjectID = pawnNetObjectID;
+            return true;
         }
-        const uint32          claimCount = reader.readVarUint<uint32>();
-        bool                  bClaimsOk  = reader.hasOverflowed() == false && claimCount <= static_cast<uint32>( NetClientServerMessage::kMaxClaimsPerIntent );
-        vector<MeleeHitClaim> listClaim;
-        for ( uint32 claimIndex = 0; bClaimsOk && claimIndex < claimCount; ++claimIndex )
-        {
-            MeleeHitClaim claim;
-            bClaimsOk = MeleeHitClaim::read( reader, claim );
-            if ( bClaimsOk )
-                listClaim.push_back( claim );
-        }
-        const uint32 pawnNetObjectID = bClaimsOk ? reader.readVarUint<uint32>() : 0u;
-        bClaimsOk                    = bClaimsOk && reader.hasOverflowed() == false;
-        if ( bClaimsOk == false )
-        {
-            SW_LOG_WARNING_ID( "ReplicationServer.ReplicationServerConnectionSentMalformedClaims", "ReplicationServer: connection %# sent malformed melee claims for tick %# (%# claim(s))", connectionID, tick, claimCount );
-            return false;
-        }
-        // 되풀이한 입력이면 한 번 누름 · 한 번 맞음이 두 번 되지 않게 발동 칸과 주장을 지운다.
-        if ( outbExact == false )
-        {
-            received._listTrigger.clear();
-            listClaim.clear();
-        }
-        // 서버 클램프: 보던 시각은 서버의 지금 틱보다 앞일 수 없고, `_maxViewLagTicks` 보다 오래 되감지 않으며, 이 연결이 앞서 본 시각보다 뒤로 가지 않는다(랙 보정 남용을 막는다 — Valve `sv_maxunlag`).
-        // 기준은 꺼내는 입력 틱이 아니라 서버 틱이다 — 두 시계는 다르다. 입력 틱으로 자르면 늦게 붙은 클라이언트의 보던 시각이 틱 0 근처로 잘린다.
-        ClientState&  client      = *_clientTable.find( connectionID ); // `popInput` 이 찾았다
-        const float64 presentTick = static_cast<float64>( _world._tick );
-        const float64 rewindLimit = MathUtil::max( 0.0, presentTick - static_cast<float64>( _settings._maxViewLagTicks ) );
-        received.clampViewTicks( MathUtil::min( presentTick, MathUtil::max( rewindLimit, client._viewTick ) ), presentTick );
-        client._viewTick = received._viewTick.getServerTick( presentTick );
-        outIntent        = received;
-        outListClaim     = std::move( listClaim );
-        if ( pOutPawnNetObjectID != nullptr )
-            *pOutPawnNetObjectID = pawnNetObjectID;
-        return true;
-    }
 
-    void ReplicationServer::accumulateInputBudget( float32 elapsedSeconds )
-    {
-        if ( elapsedSeconds <= 0.0f )
-            return;
-        const float32 gained  = elapsedSeconds / _settings._tickIntervalSeconds.toSecondsFloat32() * ( 1.0f + _settings._inputRateTolerance );
-        const float32 ceiling = static_cast<float32>( _settings._maxInputCatchUpTicks );
-        for ( ClientState& client : _clientTable.getSlots() )
+        void ReplicationServer::accumulateInputBudget( float32 elapsedSeconds )
         {
-            if ( client._bActive == SW_TRUE )
-                client._inputBudget = MathUtil::min( ceiling, client._inputBudget + gained );
+            if ( elapsedSeconds <= 0.0f )
+                return;
+            const float32 gained  = elapsedSeconds / _settings._tickIntervalSeconds.toSecondsFloat32() * ( 1.0f + _settings._inputRateTolerance );
+            const float32 ceiling = static_cast<float32>( _settings._maxInputCatchUpTicks );
+            for ( ClientState& client : _clientTable.getSlots() )
+            {
+                if ( client._bActive == SW_TRUE )
+                    client._inputBudget = MathUtil::min( ceiling, client._inputBudget + gained );
+            }
         }
-    }
 
-    optional<uint32> ReplicationServer::popNextIntent( int32 connectionID, ControlIntent& outIntent, uint32& outPawnNetObjectID, vector<MeleeHitClaim>& outListClaim )
-    {
-        const optional<uint32> oldestTick = findOldestInputTick( connectionID );
-        if ( oldestTick.has_value() == false )
-            return nullopt;
-        ClientState& client = *_clientTable.find( connectionID ); // 입력 틱이 있으면 켜진 칸이다
-        if ( client._inputBudget < 1.0f )
-            return nullopt;
-        client._inputBudget -= 1.0f;
-        bool bExact = false;
-        if ( popIntent( connectionID, *oldestTick, outIntent, bExact, outListClaim, &outPawnNetObjectID ) == false )
-            return nullopt; // 깨진 입력 — 그 틱은 지나갔다(`popInput` 이 창을 밀었다)
-        return oldestTick;
-    }
-
-    bool ReplicationServer::setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer )
-    {
-        if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxNetObjectBytes )
+        optional<uint32> ReplicationServer::popNextIntent( int32 connectionID, ControlIntent & outIntent, uint32 & outPawnNetObjectID, vector<MeleeHitClaim> & outListClaim )
         {
-            SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerOwnerStateConnection", "ReplicationServer: owner state of connection %# has %# bytes, more than the snapshot limit %# - not set", connectionID,
-                             static_cast<int32>( buffer.size() ), NetSnapshot::kMaxNetObjectBytes );
-            return false;
+            const optional<uint32> oldestTick = findOldestInputTick( connectionID );
+            if ( oldestTick.has_value() == false )
+                return nullopt;
+            ClientState& client = *_clientTable.find( connectionID ); // 입력 틱이 있으면 켜진 칸이다
+            if ( client._inputBudget < 1.0f )
+                return nullopt;
+            client._inputBudget -= 1.0f;
+            bool bExact = false;
+            if ( popIntent( connectionID, *oldestTick, outIntent, bExact, outListClaim, &outPawnNetObjectID ) == false )
+                return nullopt; // 깨진 입력 — 그 틱은 지나갔다(`popInput` 이 창을 밀었다)
+            return oldestTick;
         }
-        ClientState* const pClient = _clientTable.find( connectionID );
-        if ( pClient == nullptr )
-            return false; // 입력을 꺼낸 적 없는(또는 월드를 떠나 비운) 연결이다. 입력 없이 만든 상태는 예측이 맞출 틱이 없다
-        NetOwnerState& ownerState = pClient->_ownerState;
-        ownerState._buffer        = buffer;
-        ownerState._inputTick     = inputTick;
-        ownerState._bPresent      = SW_TRUE;
-        return true;
-    }
 
-    uint64 ReplicationServer::getOversizedNetObjectCount() const
-    {
-        return _oversizedNetObjectCount;
-    }
-
-    bool ReplicationServer::isNetObjectDormant( const NetObjectState& netObject ) const
-    {
-        const uint32 tick = _world._tick;
-        return tick >= netObject._wakeTick && tick - netObject._wakeTick >= static_cast<uint32>( _settings._dormancyTicks );
-    }
-
-    void ReplicationServer::prepareCandidates( bool bNeedsAllIndex )
-    {
-        // 정책이 관련 여부가 바뀌었다고 알린 복제 객체를 깨운다(관찰자가 다가가 휴면 가구가 보이게 되는 등). 월드는 id 순이다.
-        vector<NetObjectState>& listWorld = _world._listNetObject;
-        _listWokenScratch.clear();
-        _pPolicy->collectWokenNetObjects( _listWokenScratch );
-        for ( const uint32 netObjectID : _listWokenScratch )
+        bool ReplicationServer::setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer )
         {
-            const auto netObjectIt = std::lower_bound( listWorld.begin(), listWorld.end(), netObjectID, []( const NetObjectState& netObject, uint32 id )
-            { return netObject._netObjectID < id; } );
-            if ( netObjectIt != listWorld.end() && netObjectIt->_netObjectID == netObjectID )
-                netObjectIt->_wakeTick = _world._tick;
+            if ( static_cast<int32>( buffer.size() ) > NetSnapshot::kMaxNetObjectBytes )
+            {
+                SW_LOG_ERROR_ID( "ReplicationServer.ReplicationServerOwnerStateConnection", "ReplicationServer: owner state of connection %# has %# bytes, more than the snapshot limit %# - not set", connectionID,
+                                 static_cast<int32>( buffer.size() ), NetSnapshot::kMaxNetObjectBytes );
+                return false;
+            }
+            ClientState* const pClient = _clientTable.find( connectionID );
+            if ( pClient == nullptr )
+                return false; // 입력을 꺼낸 적 없는(또는 월드를 떠나 비운) 연결이다. 입력 없이 만든 상태는 예측이 맞출 틱이 없다
+            NetOwnerState& ownerState = pClient->_ownerState;
+            ownerState._buffer        = buffer;
+            ownerState._inputTick     = inputTick;
+            ownerState._bPresent      = SW_TRUE;
+            return true;
         }
-        // 연결마다 묻는 후보는 깨어 있는 복제 객체다 — 연결당 평가가 월드 크기가 아니라 깨어 있는 수에 비례한다.
-        _listAwakeIndex.clear();
-        _listAllIndex.clear();
-        for ( size_t worldIndex = 0; worldIndex < listWorld.size(); ++worldIndex )
-        {
-            if ( isNetObjectDormant( listWorld[worldIndex] ) == false )
-                _listAwakeIndex.push_back( static_cast<uint32>( worldIndex ) );
-            if ( bNeedsAllIndex )
-                _listAllIndex.push_back( static_cast<uint32>( worldIndex ) );
-        }
-    }
 
-    uint32 ReplicationServer::getAckedTick( int32 connectionID ) const
-    {
-        const ClientState* const pClient = _clientTable.find( connectionID );
-        return pClient != nullptr ? pClient->_ackedTick : 0;
-    }
-} // namespace sw
+        uint64 ReplicationServer::getOversizedNetObjectCount() const
+        {
+            return _oversizedNetObjectCount;
+        }
+
+        bool ReplicationServer::isNetObjectDormant( const NetObjectState& netObject ) const
+        {
+            const uint32 tick = _world._tick;
+            return tick >= netObject._wakeTick && tick - netObject._wakeTick >= static_cast<uint32>( _settings._dormancyTicks );
+        }
+
+        void ReplicationServer::prepareCandidates( bool bNeedsAllIndex )
+        {
+            // 정책이 관련 여부가 바뀌었다고 알린 복제 객체를 깨운다(관찰자가 다가가 휴면 가구가 보이게 되는 등). 월드는 id 순이다.
+            vector<NetObjectState>& listWorld = _world._listNetObject;
+            _listWokenScratch.clear();
+            _pPolicy->collectWokenNetObjects( _listWokenScratch );
+            for ( const uint32 netObjectID : _listWokenScratch )
+            {
+                const auto netObjectIt = std::lower_bound( listWorld.begin(), listWorld.end(), netObjectID, []( const NetObjectState& netObject, uint32 id )
+                { return netObject._netObjectID < id; } );
+                if ( netObjectIt != listWorld.end() && netObjectIt->_netObjectID == netObjectID )
+                    netObjectIt->_wakeTick = _world._tick;
+            }
+            // 연결마다 묻는 후보는 깨어 있는 복제 객체다 — 연결당 평가가 월드 크기가 아니라 깨어 있는 수에 비례한다.
+            _listAwakeIndex.clear();
+            _listAllIndex.clear();
+            for ( size_t worldIndex = 0; worldIndex < listWorld.size(); ++worldIndex )
+            {
+                if ( isNetObjectDormant( listWorld[worldIndex] ) == false )
+                    _listAwakeIndex.push_back( static_cast<uint32>( worldIndex ) );
+                if ( bNeedsAllIndex )
+                    _listAllIndex.push_back( static_cast<uint32>( worldIndex ) );
+            }
+        }
+
+        uint32 ReplicationServer::getAckedTick( int32 connectionID ) const
+        {
+            const ClientState* const pClient = _clientTable.find( connectionID );
+            return pClient != nullptr ? pClient->_ackedTick : 0;
+        }
+    } // namespace sw

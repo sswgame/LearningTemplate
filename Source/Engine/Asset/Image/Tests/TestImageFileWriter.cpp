@@ -26,7 +26,9 @@ SW_TEST_CASE( ImageFileWriterTest, PNGRoundTripsThroughZlib )
     constexpr uint32 kHeight = 2;
     vector<uint8>    rgbaBytes( MathUtil::multiplySize( kWidth, kHeight, 4u ) );
     for ( size_t index = 0; index < rgbaBytes.size(); ++index )
+    {
         rgbaBytes[index] = static_cast<uint8>( index * 7u );
+    }
 
     vector<uint8> pngBytes;
     ImageFileWriter::encodePNGRGBA8( rgbaBytes, kWidth, kHeight, pngBytes );

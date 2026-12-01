@@ -62,9 +62,13 @@ SW_TEST_CASE( DequeTest, WrapsAndGrowsKeepingOrder )
     sw::deque<int32> queue;
     // 머리가 버퍼 끝 근처에 오게 한 뒤(넣고 빼기) 앞뒤로 넣어 감아 돌기 + 키우기가 겹치게 한다.
     for ( int32 index = 0; index < 6; ++index )
+    {
         queue.push_back( index );
+    }
     for ( int32 index = 0; index < 6; ++index )
+    {
         queue.pop_front();
+    }
     SW_EXPECT_TRUE( queue.empty() );
 
     for ( int32 index = 0; index < 20; ++index )
@@ -165,7 +169,9 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
             SW_REQUIRE_EQUAL( expected.size(), actual.size() );
         }
         for ( size_t index = 0; index < expected.size(); ++index )
+        {
             SW_EXPECT_EQUAL( expected[index], actual[index]._value );
+        }
         SW_EXPECT_EQUAL( static_cast<int32>( expected.size() ), LiveCountValue::s_liveCount );
 
         // 복사 · 이동 · 범위 삽입(자기 범위)도 같은 순서다.
@@ -178,7 +184,9 @@ SW_TEST_CASE( DequeTest, EraseAndInsertMatchStdDeque )
         expectedMoved.insert( expectedMoved.begin() + 1, expected.begin(), expected.begin() + 3 );
         SW_REQUIRE_EQUAL( expectedMoved.size(), moved.size() );
         for ( size_t index = 0; index < expectedMoved.size(); ++index )
+        {
             SW_EXPECT_EQUAL( expectedMoved[index], moved[index]._value );
+        }
     }
     SW_EXPECT_EQUAL( 0, LiveCountValue::s_liveCount );
 }
@@ -191,7 +199,9 @@ SW_TEST_CASE( DequeTest, IteratorsResizeAndSelfReference )
     sw::deque<string> queue{ "a", "b", "c" };
     string            joined;
     for ( auto iter = queue.rbegin(); iter != queue.rend(); ++iter )
+    {
         joined += *iter;
+    }
     SW_EXPECT_TRUE( joined == "cba" );
 
     const sw::deque<string>&          constQueue = queue;
@@ -202,7 +212,9 @@ SW_TEST_CASE( DequeTest, IteratorsResizeAndSelfReference )
     // 꽉 찬 상태에서 자기 원소를 넣으면 키우기 전에 떠 둬야 한다.
     sw::deque<string> full;
     for ( int32 index = 0; index < 8; ++index )
+    {
         full.push_back( "x" );
+    }
 #if !defined( SW_ENABLE_STL_CONTAINER )
     SW_REQUIRE_EQUAL( full.size(), full.capacity() );
 #endif

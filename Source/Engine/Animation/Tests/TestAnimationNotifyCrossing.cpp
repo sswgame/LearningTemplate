@@ -30,7 +30,9 @@ namespace
         {
             uint32 count = 0;
             for ( const AnimationFiredNotify& fired : listFired )
+            {
                 count += fired._name == hashed_string( pName ) ? 1u : 0u;
+            }
             return count;
         }
     };
@@ -45,7 +47,9 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, LoopFiresEachNotifyOncePerPass )
     cursor.reset();
     vector<AnimationFiredNotify> listFired;
     for ( int32 stepIndex = 0; stepIndex < 170; ++stepIndex )
+    {
         track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, LoopMode::Loop ), 1.0f, 1.0f, nullptr, listFired );
+    }
     SW_EXPECT_EQUAL( 3u, Util::countNamed( listFired, "Start" ) );
     SW_EXPECT_EQUAL( 3u, Util::countNamed( listFired, "Middle" ) );
     SW_EXPECT_EQUAL( 2u, Util::countNamed( listFired, "End" ) );
@@ -60,7 +64,9 @@ SW_TEST_CASE( AnimationNotifyCrossingTest, NonLoopingEndFiresOnce )
     cursor.reset();
     vector<AnimationFiredNotify> listFired;
     for ( int32 stepIndex = 0; stepIndex < 90; ++stepIndex )
+    {
         track.collectFired( cursor.advance( 1.0f / 60.0f, 1.0f, LoopMode::Once ), 1.0f, 1.0f, nullptr, listFired );
+    }
     SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "Start" ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "Middle" ) );
     SW_EXPECT_EQUAL( 1u, Util::countNamed( listFired, "End" ) );

@@ -77,7 +77,7 @@ namespace sw
                 const int32   nextIndex = grid.computeIndex( next );
                 const float32 distance  = current._cost + enterCost * ( direction >= 4 ? MathUtil::kSqrt2 : 1.0f );
                 float32&      slot      = _listDistance[static_cast<size_t>( nextIndex )];
-                if ( slot >= 0.0f && slot <= distance )
+                if ( 0.0f <= slot && slot <= distance )
                     continue;
                 slot = distance;
                 _listOpen.push_back( OpenEntry{ distance, nextIndex } );
@@ -101,7 +101,7 @@ namespace sw
                     if ( FlowFieldInternal::canStep( grid, int2{ x, y }, direction ) == false )
                         continue;
                     const float32 neighborDistance = _listDistance[static_cast<size_t>( _topology.toIndex( x + GridTopology::kArrOffsetX[direction], y + GridTopology::kArrOffsetY[direction] ) )];
-                    if ( neighborDistance >= 0.0f && neighborDistance < bestDistance )
+                    if ( 0.0f <= neighborDistance && neighborDistance < bestDistance )
                     {
                         bestDistance  = neighborDistance;
                         bestDirection = static_cast<int8>( direction );

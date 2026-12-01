@@ -72,7 +72,9 @@ namespace sw::editor
                 const string name = sanitize( collection.getName() );
                 text.appendFormat( "collection\t%#\t\n", name );
                 for ( const string& reference : collection.getAssetReferences() )
+                {
                     text.appendFormat( "collection\t%#\t%#\n", name, sanitize( reference ) );
+                }
             }
         };
     } // namespace
@@ -319,7 +321,9 @@ namespace sw::editor
                 return false; // 같은 항목을 밖에서도 고쳤다 — 어느 쪽을 남길지 고르지 않는다
         }
         for ( const string& key : listChanged )
+        {
             onDisk.copyItemFrom( *this, key, bShared );
+        }
         (void)fromText( onDisk.toText( bShared ), bShared );                // 밖에서 바꾼 다른 항목을 받아들인다
         ( bShared ? _listSharedChanged : _listLocalChanged ) = listChanged; // 쓰기가 지면 다음 저장이 다시 얹는다
         return true;

@@ -134,7 +134,9 @@ namespace sw
         {
             _listEntry.clear();
             for ( Range& range : _listKeyBatch )
+            {
                 range = Range{};
+            }
         }
     };
 } // namespace sw

@@ -80,7 +80,9 @@ namespace sw
                     {
                         StringBuilder<constant::buffer::kMax256> order;
                         for ( size_t at = listEntry.size(); at > 0; --at )
+                        {
                             order.appendFormat( at == listEntry.size() ? "+%# %#" : " +%# %#", listEntry[at - 1]._frameDelta, listEntry[at - 1]._name );
+                        }
                         outOrder = string( order.view() );
                         return true;
                     }

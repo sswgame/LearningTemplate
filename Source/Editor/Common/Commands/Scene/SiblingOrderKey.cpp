@@ -37,6 +37,8 @@ namespace sw::editor
         const uint64 widest = static_cast<uint64>( std::numeric_limits<uint32>::max() ) / ( static_cast<uint64>( count ) + 1 );
         const uint64 step   = widest < kAppendStep ? ( widest == 0 ? 1 : widest ) : kAppendStep;
         for ( uint32 index = 0; index < count; ++index )
+        {
             outListKey.push_back( static_cast<uint32>( step * ( static_cast<uint64>( index ) + 1 ) ) );
+        }
     }
 } // namespace sw::editor

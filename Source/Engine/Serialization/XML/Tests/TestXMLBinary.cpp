@@ -87,7 +87,9 @@ SW_TEST_CASE( XMLBinaryTest, CookedDocumentReadsLikeTheText )
     SW_EXPECT_FALSE( second.findNextSibling( "Crop" ).isValid() );
     uint32 attributeCount = 0;
     for ( XMLAttribute attribute = second.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
+    {
         ++attributeCount;
+    }
     SW_EXPECT_EQUAL( 3u, attributeCount );
     SW_EXPECT_FALSE( second.getSourceOffset().has_value() );
 
@@ -161,10 +163,14 @@ SW_TEST_CASE( XMLBinaryTest, TooDeepDocumentsAreRefused )
     {
         string text;
         for ( uint32 index = 0; index < depth; ++index )
+        {
             text.append( "<a>" );
+        }
         text.append( "x" );
         for ( uint32 index = 0; index < depth; ++index )
+        {
             text.append( "</a>" );
+        }
         return text;
     };
     XMLDocument limit;

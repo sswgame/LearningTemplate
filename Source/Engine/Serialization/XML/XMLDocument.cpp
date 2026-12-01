@@ -369,7 +369,9 @@ namespace sw
             static const XMLBinaryNode* findCookedSibling( const XMLBinaryNode* pNode, const utf8* pName )
             {
                 while ( pNode != nullptr && pName != nullptr && XMLNode::isSameName( XMLBinary::getText( *pNode, pNode->_name ), pName ) == false )
+                {
                     pNode = XMLBinary::findNode( *pNode, pNode->_nextSibling );
+                }
                 return pNode;
             }
 
@@ -377,12 +379,16 @@ namespace sw
             static void copyCooked( const XMLBinaryNode& source, pugi::xml_node target )
             {
                 for ( const XMLBinaryAttribute* pAttribute = XMLBinary::findAttribute( source ); pAttribute != nullptr; pAttribute = XMLBinary::findNextAttribute( *pAttribute ) )
+                {
                     target.append_attribute( XMLBinary::getText( *pAttribute, pAttribute->_name ) ).set_value( XMLBinary::getText( *pAttribute, pAttribute->_value ) );
+                }
                 const utf8* pText = XMLBinary::getText( source, source._text );
                 if ( pText[0] != 0 )
                     setElementText( target, pText );
                 for ( const XMLBinaryNode* pChild = XMLBinary::findNode( source, source._firstChild ); pChild != nullptr; pChild = XMLBinary::findNode( *pChild, pChild->_nextSibling ) )
+                {
                     copyCooked( *pChild, target.append_child( XMLBinary::getText( *pChild, pChild->_name ) ) );
+                }
             }
 
             /**
@@ -618,7 +624,9 @@ namespace sw
         {
             const XMLBinaryAttribute* pAttribute = pName != nullptr ? XMLBinary::findAttribute( *pCooked ) : nullptr;
             while ( pAttribute != nullptr && isSameName( XMLBinary::getText( *pAttribute, pAttribute->_name ), pName ) == false )
+            {
                 pAttribute = XMLBinary::findNextAttribute( *pAttribute );
+            }
             return pAttribute != nullptr ? XMLBinary::getText( *pAttribute, pAttribute->_value ) : nullptr;
         }
         const pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
@@ -1254,7 +1262,9 @@ namespace sw
             // 첫 엘리먼트다 — 주석을 남긴 문서(`parseKeepingComments`)는 루트 앞에 주석 노드가 온다.
             pugi::xml_node node = _impl->doc.first_child();
             while ( node && node.type() != pugi::node_element )
+            {
                 node = node.next_sibling();
+            }
             return XMLNode{ node.internal_object() };
         }
         return XMLNode{ XMLDocumentInternal::findChild( _impl->doc, pName ).internal_object() };

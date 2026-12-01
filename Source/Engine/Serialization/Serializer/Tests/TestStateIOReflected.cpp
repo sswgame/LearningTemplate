@@ -423,6 +423,8 @@ SW_TEST_CASE( StateIOReflectedTest, EveryRuntimeStateFieldIsCarried )
             sw::StateIO::collectUnsupportedStateProperties( type, listUnsupported );
     } );
     for ( const sw::string& field : listUnsupported )
+    {
         SW_EXPECT_TRUE_MSG( false, field.c_str() );
+    }
     SW_EXPECT_EQUAL( size_t{ 0 }, listUnsupported.size() );
 }

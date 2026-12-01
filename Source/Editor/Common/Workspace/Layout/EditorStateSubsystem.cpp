@@ -39,6 +39,8 @@ namespace sw::editor
     {
         ScopedLock<mutex> lock{ _mutex };
         for ( Entry& entry : _listEntry )
+        {
             entry._pHolder->reset();
+        }
     }
 } // namespace sw::editor

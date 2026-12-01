@@ -92,7 +92,9 @@ namespace sw
         { return left._time > right._time; } );
         line.append( "; steps" );
         for ( size_t index = 0; index < listCost.size() && index < kStepKindKeep; ++index )
+        {
             line.appendFormat( " %# %#ms/%#f", listCost[index]._stepKind, toMilliseconds( listCost[index]._time ), listCost[index]._frameCount );
+        }
         if ( _listSlowestWait.empty() == false )
         {
             const AutomationSlowWait& wait = _listSlowestWait.front();

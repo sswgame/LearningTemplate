@@ -243,7 +243,9 @@ SW_TEST_CASE( FileTest, WritesMakeTheirParentFolder )
     SW_EXPECT_TRUE( writer.append( &byte, 1 ).has_value() );
     SW_EXPECT_TRUE( writer.commit().has_value() );
     for ( const utf8* pPath : { "text/a/leaf.txt", "bytes/a/leaf.bin", "append/a/leaf.txt", "stream/a/leaf.bin" } )
+    {
         SW_EXPECT_TRUE( sw::FileUtil::isRegularFile( root.join( pPath ) ) );
+    }
     SW_EXPECT_TRUE( sw::FileUtil::removeDirectory( root ).has_value() );
 }
 

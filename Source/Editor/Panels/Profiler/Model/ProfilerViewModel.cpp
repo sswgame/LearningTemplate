@@ -49,7 +49,9 @@ namespace sw::editor
         outState._listRow.clear();
         // 로그 보고와 같은 순서(바이트가 큰 항목부터)와 같은 이름을 쓴다.
         for ( const RHIMemoryKind kind : tracker.makeKindOrderByLiveBytes() )
+        {
             outState._listRow.push_back( ProfilerGPUMemoryRow{ kind, tracker.getStats( kind ) } );
+        }
         return true;
     }
 
@@ -83,7 +85,9 @@ namespace sw::editor
         outState._bHasScene                              = SW_TRUE;
         outState._listRow.reserve( stats._listDistribution.size() );
         for ( const EditorSceneCommands::ComponentDistributionRow& row : stats._listDistribution )
+        {
             outState._listRow.push_back( ProfilerComponentRow{ row._typeName, row._instanceCount } );
+        }
     }
 
     void ProfilerViewModel::openTracyViewer()

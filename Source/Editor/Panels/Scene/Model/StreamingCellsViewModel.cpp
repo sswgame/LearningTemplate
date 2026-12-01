@@ -77,7 +77,9 @@ namespace sw::editor
             outState._content = StreamingCellsContent::Violations;
             outState._listViolation.reserve( preview._listViolation.size() );
             for ( const StreamingCellReference& violation : preview._listViolation )
+            {
                 outState._listViolation.push_back( StreamingCellViolationRow{ findObjectName( violation._fromObjectID ), findObjectName( violation._toObjectID ) } );
+            }
             return;
         }
 
@@ -93,8 +95,10 @@ namespace sw::editor
         outState._alwaysLoadedCount    = static_cast<uint32>( preview._listAlwaysLoadedID.size() );
         outState._listCell.reserve( preview._listCell.size() );
         for ( const StreamingCellPreviewCell& cell : preview._listCell )
+        {
             outState._listCell.push_back( StreamingCellRow{ cell._cell._x, cell._cell._z, static_cast<uint32>( cell._listObjectID.size() ),
                                                             computeState( grid, sceneSettings, cell._cell, pCamera ) } );
+        }
     }
 
     bool StreamingCellsViewModel::refreshPreview()

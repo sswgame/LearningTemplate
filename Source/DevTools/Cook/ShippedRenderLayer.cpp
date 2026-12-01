@@ -51,7 +51,9 @@ namespace sw
         }
         vector<string> listTier{ string() }; // 빈 이름 = 단계 없음
         for ( const string& tierName : tiers.getRoot().getMemberNames() )
+        {
             listTier.push_back( tierName );
+        }
         for ( const pair<string, string>& layer : listLayer )
         {
             for ( const string& tierName : listTier )

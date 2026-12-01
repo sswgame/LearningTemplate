@@ -35,7 +35,7 @@ namespace sw
         /** @brief 범위 안인지 봅니다. */
         bool isValid() const
         {
-            return _pageSize >= kMinPageSize && _pageSize <= kMaxPageSize && _maxPageCount >= 1 && _maxPageCount <= kMaxPageCount && _retainFrameCount >= 1 &&
+            return kMinPageSize <= _pageSize && _pageSize <= kMaxPageSize && 1 <= _maxPageCount && _maxPageCount <= kMaxPageCount && 1 <= _retainFrameCount &&
                    _retainFrameCount <= kMaxRetainFrameCount;
         }
     };

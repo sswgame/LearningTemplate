@@ -328,7 +328,9 @@ namespace sw::editor
             if ( row._kind == PropertyRowKind::Category )
             {
                 while ( _listOpenScope.empty() == false )
+                {
                     closeRowScope( listOpenNode );
+                }
                 if ( categoryTable.isOpen() )
                     endTable( categoryTable );
                 categoryTable = drawCategoryRow( row );
@@ -342,7 +344,9 @@ namespace sw::editor
                 continue;
             }
             while ( _listOpenScope.empty() == false && _listOpenScope.back()._depth >= row._depth )
+            {
                 closeRowScope( listOpenNode );
+            }
             if ( row._depth > 0 && ( _listOpenScope.empty() || _listOpenScope.back()._bTreeOpen == 0 ) )
             {
                 ++index;
@@ -365,7 +369,9 @@ namespace sw::editor
             ++index;
         }
         while ( _listOpenScope.empty() == false )
+        {
             closeRowScope( listOpenNode );
+        }
         if ( categoryTable.isOpen() )
             endTable( categoryTable );
     }

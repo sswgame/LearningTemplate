@@ -1152,7 +1152,7 @@ namespace sw
                 using Internal    = GuildLogicInternal;
                 const bool bGrant = _request._operation == GuildOperation::GrantWithdrawal;
                 const bool bValid = _request._assetID.isEmpty() == false && _request._idempotencyKey.isValid() && _request._targetID != kInvalidAccountID &&
-                                    _request._targetID != _request._accountID && ( bGrant == false || ( _request._amount > 0 && _request._amount <= LedgerConstant::kMaxAmount ) );
+                                    _request._targetID != _request._accountID && ( bGrant == false || ( 0 < _request._amount && _request._amount <= LedgerConstant::kMaxAmount ) );
                 if ( bValid == false )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
                 if ( _pLedgerPolicy == nullptr || _pLedgerPolicy->isTransferable( _request._assetID.getText() ) )

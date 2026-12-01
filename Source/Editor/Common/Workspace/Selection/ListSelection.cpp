@@ -151,7 +151,9 @@ namespace sw::editor
         const auto it        = std::lower_bound( _listIndex.begin(), _listIndex.end(), index );
         const auto shiftFrom = _listIndex.erase( it, it != _listIndex.end() && *it == index ? it + 1 : it );
         for ( auto shiftIt = shiftFrom; shiftIt != _listIndex.end(); ++shiftIt )
+        {
             --*shiftIt;
+        }
 
         if ( _bRange )
         {
@@ -196,7 +198,9 @@ namespace sw::editor
         const int32 last  = getRangeLast();
         _listIndex.reserve( _listIndex.size() + static_cast<size_t>( last - first + 1 ) );
         for ( int32 index = first; index <= last; ++index )
+        {
             _listIndex.push_back( index );
+        }
         std::sort( _listIndex.begin(), _listIndex.end() );
         _listIndex.erase( std::unique( _listIndex.begin(), _listIndex.end() ), _listIndex.end() );
         _bRange = SW_FALSE;

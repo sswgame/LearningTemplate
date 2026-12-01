@@ -154,7 +154,9 @@ SW_TEST_CASE( EditorAssetPlacementTest, RotateStepsWrapAndMapToTheUpAxis )
     yaw                = EditorPlacementDrag::stepYaw( yaw, step, 1 );
     SW_EXPECT_NEAR( step, yaw, 1e-5f );
     for ( int32 index = 0; index < 3; ++index )
+    {
         yaw = EditorPlacementDrag::stepYaw( yaw, step, 1 );
+    }
     SW_EXPECT_NEAR( 0.0f, yaw, 1e-6f ); // 네 번 — 한 바퀴
     yaw = EditorPlacementDrag::stepYaw( 0.0f, step, -1 );
     SW_EXPECT_NEAR( 3.0f * step, yaw, 1e-5f );

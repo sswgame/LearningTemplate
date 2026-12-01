@@ -114,7 +114,9 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, AssetMeshOrderIgnoresArrivalAndAddre
         const vector<uint32> listOrder = GPUSceneBuilderTestAccess::partitionOpaque( builder, listMeshPerSlot );
         vector<string>       listAsset;
         for ( const uint32 slot : listOrder )
+        {
             listAsset.push_back( listMeshPerSlot[slot]->getSourceAsset().str() );
+        }
         return listAsset;
     };
     const shared_ptr<Mesh> meshA1     = Mesh::createForAsset( idA, MeshCPUAccess::Keep );
@@ -164,7 +166,9 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MeshSwapKeepsOrderOnlyWhenFreshParti
     const vector<AssetID>    listID{ AssetID{ "test/swap_a.mesh" }, AssetID{ "test/swap_b.mesh" }, AssetID{ "test/swap_c.mesh" } };
     vector<shared_ptr<Mesh>> listMesh;
     for ( const AssetID& id : listID )
+    {
         listMesh.push_back( Mesh::createForAsset( id, MeshCPUAccess::Keep ) );
+    }
     GPUSceneBuilder      builder;
     const vector<uint32> listOrder = GPUSceneBuilderTestAccess::partitionOpaque( builder, listMesh );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), listOrder.size() );

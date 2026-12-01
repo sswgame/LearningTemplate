@@ -8,9 +8,9 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 - `.clang-format` (`py -3 -m Scripts format`). A function body goes on its own lines unless defined inside a class body.
 - **Booleans**: `if ( _bValid == false )`, never negation; compare pointers to `nullptr`. `uint8` flags use `SW_TRUE` / `SW_FALSE`. (린트 cpp-style 이 잡는다)
-- **Braces**: none for a single-line `if` body; if one branch of an `if`/`else` chain needs braces, all take them. Loops always take braces.
+- **Braces**: none for a single-line `if` body; if one branch of an `if`/`else` chain needs braces, all take them. Loops always take braces (린트 cpp-style 이 잡는다).
 - `switch` over an enum: all enumerators handled → no `default:` (컴파일 `-Werror=switch` · `covered-switch-default` 강제), otherwise `default:`. A `case` with more than one statement takes braces, and then every case with a body does.
-- No `if` initializers; name an unclear or three-part condition in a local. Range checks read `kMin <= value && value <= kMax`.
+- No `if` initializers; name an unclear or three-part condition in a local. Range checks read `kMin <= value && value <= kMax` (린트 cpp-style 이 잡는다).
 
 ### Constructors and fields
 

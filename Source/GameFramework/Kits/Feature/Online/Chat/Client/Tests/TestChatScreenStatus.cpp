@@ -18,7 +18,9 @@ SW_TEST_CASE( ChatScreenStatusTest, EveryResultHasItsOwnText )
         const string text = ChatScreen::makeStatusText( ChatServiceResult{ static_cast<ChatResult>( index ) }, Duration::fromMilliseconds( 1500 ) );
         SW_EXPECT_FALSE( text.empty() );
         for ( const string& other : listText )
+        {
             SW_EXPECT_FALSE( other == text );
+        }
         listText.push_back( text );
     }
     SW_EXPECT_TRUE( StringUtil::contains( ChatScreen::makeStatusText( ChatServiceResult{ ChatResult::Muted }, Duration::fromMilliseconds( 12000 ) ), "12" ) );

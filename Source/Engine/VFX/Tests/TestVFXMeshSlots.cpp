@@ -64,7 +64,9 @@ namespace
             simulation.writeInstanceSlots( listSlot );
             unordered_map<uint32, float32> lifeBySlot;
             for ( size_t index = 0; index < listSlot.size() && index < listParticle.size(); ++index )
+            {
                 lifeBySlot[listSlot[index]] = listParticle[index]._rotationLife._y;
+            }
             return lifeBySlot;
         }
 
@@ -90,7 +92,9 @@ namespace
             const uint32   firstSlot = static_cast<uint32>( registry.getAll().size() ) + batch.getFirstEntrySlot();
             vector<uint32> listEntry;
             for ( const uint32 slot : listState )
+            {
                 listEntry.push_back( slot - firstSlot );
+            }
             VectorUtil::sort( listEntry );
             return listEntry;
         }
@@ -154,23 +158,31 @@ SW_TEST_CASE( VFXMeshSlotsTest, SlotsStartAtZeroAndRestartResetsThem )
     shared_ptr<const VFXEmitterDef> pDef = make_shared<const VFXEmitterDef>( Util::makeMeshEmitter() );
     VFXCPUSimulation                simulation{ pDef, 3u, 1.0f };
     for ( uint32 stepIndex = 0; stepIndex < 3; ++stepIndex )
+    {
         simulation.step( 0.1f, nullptr );
+    }
     vector<uint32> listFirst;
     simulation.writeInstanceSlots( listFirst );
     SW_REQUIRE_TRUE( listFirst.empty() == false );
     vector<uint32> listSorted = listFirst;
     VectorUtil::sort( listSorted );
     for ( uint32 index = 0; index < static_cast<uint32>( listSorted.size() ); ++index )
+    {
         SW_EXPECT_EQUAL( index, listSorted[index] ); // 아직 죽은 입자가 없다 — 0, 1, 2 … 를 빈틈없이 받는다
+    }
 
     for ( uint32 stepIndex = 0; stepIndex < 20; ++stepIndex )
+    {
         simulation.step( 0.1f, nullptr );
+    }
     simulation.restart();
     vector<uint32> listEmpty;
     simulation.writeInstanceSlots( listEmpty );
     SW_EXPECT_TRUE( listEmpty.empty() );
     for ( uint32 stepIndex = 0; stepIndex < 3; ++stepIndex )
+    {
         simulation.step( 0.1f, nullptr );
+    }
     vector<uint32> listAgain;
     simulation.writeInstanceSlots( listAgain );
     SW_EXPECT_TRUE( listAgain == listFirst );

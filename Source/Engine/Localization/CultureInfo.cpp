@@ -497,7 +497,7 @@ namespace sw
             }
             position += runLength;
 
-            const uint32 monthIndex = value._month >= 1 && value._month <= 12 ? static_cast<uint32>( value._month - 1 ) : 0u;
+            const uint32 monthIndex = 1 <= value._month && value._month <= 12 ? static_cast<uint32>( value._month - 1 ) : 0u;
             switch ( character )
             {
                 case 'y':

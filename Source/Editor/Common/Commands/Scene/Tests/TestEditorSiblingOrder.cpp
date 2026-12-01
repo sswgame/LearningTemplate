@@ -31,7 +31,9 @@ namespace
         static void applyEdits( const sw::vector<sw::editor::EditorSiblingOrder::SiblingOrderEdit>& listEdit )
         {
             for ( const sw::editor::EditorSiblingOrder::SiblingOrderEdit& edit : listEdit )
+            {
                 edit._pObject->setSiblingOrder( edit._key );
+            }
         }
     };
 } // namespace

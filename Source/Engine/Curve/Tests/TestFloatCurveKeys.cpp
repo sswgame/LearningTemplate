@@ -55,7 +55,7 @@ SW_TEST_CASE( FloatCurveKeysTest, EvaluatesEachSegmentByItsInterpolation )
     SW_EXPECT_NEAR( 10.0f, *curve.evaluate( 1.5f ), 1e-5f ); // 상수 — 다음 키까지 앞 값
     SW_EXPECT_NEAR( 20.0f, *curve.evaluate( 2.0f ), 1e-5f ); // 키 자리
     const float32 cubic = *curve.evaluate( 2.5f );
-    SW_EXPECT_TRUE( cubic > 0.0f && cubic < 20.0f );              // 3 차 — 양 끝 사이
+    SW_EXPECT_TRUE( 0.0f < cubic && cubic < 20.0f );              // 3 차 — 양 끝 사이
     SW_EXPECT_NEAR( 0.0f, *curve.evaluate( 10.0f ), 1e-5f );      // 끝 뒤는 끝 값
     SW_EXPECT_NEAR( 0.0f, *curve.evaluate( -1.0f ), 1e-5f );      // 앞 앞은 첫 값
     SW_EXPECT_FALSE( FloatCurve{}.evaluate( 0.0f ).has_value() ); // 키 없음

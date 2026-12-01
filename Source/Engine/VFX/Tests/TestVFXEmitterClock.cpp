@@ -47,7 +47,9 @@ SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsScheduleWithinLifetimeWi
 
     VFXEmitterClock full{ pDef, 1.0f };
     for ( uint64 stepIndex = 0; stepIndex < skipCount; ++stepIndex )
+    {
         static_cast<void>( full.spawnStep( step ) );
+    }
     for ( uint64 stepIndex = skipCount; stepIndex < kTarget; ++stepIndex )
     {
         const VFXSpawnStep expected = full.spawnStep( step );
@@ -88,7 +90,9 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopRemainderCarriesIntoTheNextLoop )
     pDef->_listBurst.push_back( burst );
     VFXEmitterClock clock( pDef, 1.0f );
     for ( int32 stepIndex = 0; stepIndex < 60; ++stepIndex )
+    {
         (void)clock.spawnStep( constant::time::kDefaultFixedStepSeconds );
+    }
     // 400(생성률 1 초) + 41(버스트) — 실수 나머지가 마지막 하나를 다음 단계로 넘길 수 있어 하나를 봐준다
     SW_EXPECT_TRUE( clock.getSpawnedCount() >= 440u && clock.getSpawnedCount() <= 441u );
 }
@@ -99,8 +103,10 @@ SW_TEST_CASE( VFXEmitterClockTest, DueStepsDoNotDriftOverLongRuns )
     VFXEmitterClock clock( VFXEmitterClockTestUtil::makeLoopingDef(), 1.0f );
     uint64          stepCount = 0;
     for ( int32 frameIndex = 0; frameIndex < 8640; ++frameIndex )
+    {
         stepCount += clock.takeDueSteps( 1.0f / 144.0f );
-    SW_EXPECT_TRUE( stepCount >= 3599u && stepCount <= 3600u );
+    }
+    SW_EXPECT_TRUE( 3599u <= stepCount && stepCount <= 3600u );
 }
 
 /** @brief [VFXEmitterClockTest] 단계보다 짧은 반복은 한 단계에 지난 바퀴 수만큼 버스트 · 생성률을 냅니다(넘는 몫을 버리지 않는다) */
@@ -117,6 +123,8 @@ SW_TEST_CASE( VFXEmitterClockTest, LoopShorterThanTheStepCountsEveryLap )
     VFXEmitterClock clock{ pDef, 1.0f };
     uint32          total = 0;
     for ( uint32 stepIndex = 0; stepIndex < 4; ++stepIndex )
+    {
         total += clock.spawnStep( 1.0f )._count; // 한 단계에 네 바퀴
-    SW_EXPECT_EQUAL( 3u * 17u, total );          // 4 초 = 16 바퀴 + 열여섯째 경계에서 막 시작한 바퀴
+    }
+    SW_EXPECT_EQUAL( 3u * 17u, total ); // 4 초 = 16 바퀴 + 열여섯째 경계에서 막 시작한 바퀴
 }

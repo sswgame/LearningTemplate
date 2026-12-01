@@ -237,7 +237,9 @@ namespace sw::editor
         for ( const FitPenetrationSummary& penetration : fit._listPenetration )
         {
             for ( const float3& point : penetration._listPoint )
+            {
                 Internal::addCross( _previewState._listPenetrationLine, float3::transform( point, world ), Internal::kPenetrationMarkLength, prototype );
+            }
         }
     }
 
@@ -252,7 +254,9 @@ namespace sw::editor
         // 드라이브가 고른 구간 · 고른 구간을 윤곽으로 긋는다(지금 포즈 — 집기와 같다). 표면 스키닝은 윤곽이 있을 때만 한다(CPU 스키닝이 공짜가 아니다).
         bool bOutline = _bodySelectedSection.has_value() && *_bodySelectedSection < _bodyState._listSection.size();
         for ( const BodyCustomizationViewState::SectionRow& row : _bodyState._listSection )
+        {
             bOutline = bOutline || row._bHighlighted == SW_TRUE;
+        }
         vector<BodySurfacePick> listSurface;
         if ( bOutline )
             Internal::buildPickSurfaces( listObject, listSurface );

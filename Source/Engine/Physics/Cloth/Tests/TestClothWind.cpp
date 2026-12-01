@@ -27,7 +27,9 @@ namespace
                 return 0.0f;
             float32 sum = 0.0f;
             for ( size_t column = 0; column < columns; ++column )
+            {
                 sum += listVertex[listVertex.size() - columns + column]._z;
+            }
             return sum / static_cast<float32>( columns );
         }
 

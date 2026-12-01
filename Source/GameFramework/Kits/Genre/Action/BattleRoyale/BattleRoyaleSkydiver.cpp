@@ -100,7 +100,7 @@ namespace sw
 
     bool BattleRoyaleFlightPath::canJump( float32 time ) const
     {
-        return time >= computeJumpOpenTime() && time <= computeJumpCloseTime();
+        return computeJumpOpenTime() <= time && time <= computeJumpCloseTime();
     }
 
     BattleRoyaleSkydiver::BattleRoyaleSkydiver()
