@@ -111,12 +111,12 @@ namespace sw::editor
 
         void collectRow( int32 row, vector<EditorTimelineKey>& outListKey, vector<EditorTimelineSection>& outListSection ) override
         {
-            const PairedAnimationContentDef&       content     = _panel._model.getContent();
-            const PairedAnimationRoleDef&          role        = content._listRole[static_cast<size_t>( row )];
-            const float32                          begin       = role._bAnchor ? 0.0f : role._startSeconds;
-            const vector<PairedAnimationRoleSlot>& slots       = _panel._previewDriver.editSlots();
-            const float32                          clipSeconds = static_cast<size_t>( row ) < slots.size() ? slots[static_cast<size_t>( row )]._clipSeconds : 0.0f;
-            const float32                          end         = clipSeconds > 0.0f ? begin + clipSeconds : content._duration;
+            const PairedAnimationContentDef&       content    = _panel._model.getContent();
+            const PairedAnimationRoleDef&          role       = content._listRole[static_cast<size_t>( row )];
+            const float32                          begin      = role._bAnchor ? 0.0f : role._startSeconds;
+            const vector<PairedAnimationRoleSlot>& slots      = _panel._previewDriver.editSlots();
+            const Duration                         clipLength = static_cast<size_t>( row ) < slots.size() ? slots[static_cast<size_t>( row )]._clipLength : Duration::zero();
+            const float32                          end        = clipLength > Duration::zero() ? begin + clipLength.toSecondsFloat32() : content._duration.toSecondsFloat32();
             outListSection.emplace_back( static_cast<float64>( begin ), static_cast<float64>( end ), ImGui::GetColorU32( ImGuiCol_Header ), role._clip.c_str(), false );
             for ( size_t notifyIndex = 0; notifyIndex < content._listNotify.size(); ++notifyIndex )
             {
@@ -138,7 +138,7 @@ namespace sw::editor
             if ( _panel._selectedNotify < 0 || static_cast<size_t>( _panel._selectedNotify ) >= listNotify.size() )
                 return;
             const uint32  notifyIndex = static_cast<uint32>( _panel._selectedNotify );
-            const float32 time        = MathUtil::clamp( listNotify[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, _panel._model.getContent()._duration );
+            const float32 time        = MathUtil::clamp( listNotify[notifyIndex]._time + static_cast<float32>( delta ), 0.0f, _panel._model.getContent()._duration.toSecondsFloat32() );
             _panel.reportEdit( _panel._model.setNotifyTime( notifyIndex, time, EditInteraction::Commit ) );
         }
 
@@ -300,8 +300,8 @@ namespace sw::editor
         // 역할 트랙: 눈금자와 역할마다 한 행. 누르면 공유 시각이 그리로 가고 키를 끌면 알림이 옮겨 간다. 보이는 범위는 길이 전체로 고정한다.
         EditorTimeline timeline;
         timeline._pID              = "##pairedanimTracks";
-        timeline._viewEnd          = static_cast<float64>( _model.getContent()._duration );
-        timeline._rangeEnd         = static_cast<float64>( _model.getContent()._duration );
+        timeline._viewEnd          = _model.getContent()._duration.toSeconds();
+        timeline._rangeEnd         = _model.getContent()._duration.toSeconds();
         timeline._time             = static_cast<float64>( now );
         timeline._labelWidth       = EditorChrome::measureColumns( PairedAnimationPanelInternal::kTrackLabelColumns );
         timeline._pValueFormat     = "%.2f";
