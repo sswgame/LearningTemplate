@@ -3,32 +3,60 @@
 #include "Editor/Panels/Catalog/Model/CatalogFileSession.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
+
+#include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/AssetTypeRegistry.h"
 
 namespace sw::editor
 {
-    CatalogFileSession::CatalogFileSession( CommandStack& stack )
+    CatalogFileSession::CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource )
         : _document{ stack }
+        , _pInheritanceSource{ pInheritanceSource }
         , _listWarning{}
-        , _assetID{}
         , _kindLabel{}
         , _previousText{}
-        , _status{}
         , _validationState{ ValidationState::None }
     {
     }
 
-    void CatalogFileSession::open( string_view assetID, string_view kindLabel, string_view text, DataInheritanceSource* pInheritanceSource )
+    void CatalogFileSession::open( string_view kindLabel, string_view text )
     {
-        _assetID   = string( assetID );
         _kindLabel = string( kindLabel );
-        _document.setInheritanceSource( pInheritanceSource );
+        _document.setInheritanceSource( _pInheritanceSource );
         (void)_document.load( text );
         _previousText = string( text );
         _status.clear();
         clearValidation();
+    }
+
+    ToolAssetLoadResult CatalogFileSession::readDocument( string_view path, CatalogFileText& outStaged, string& outStatus ) const
+    {
+        if ( path.empty() )
+            return ToolAssetLoadResult::Missing; // 아직 고른 파일이 없다 — 빈 문서라 저장할 것이 없다
+        const string             assetID{ path };
+        const optional<DiskPath> absolutePath = EditorPaths::getAssetPaths().findLooseFile( assetID ); // 붙인 도메인과 게임 폴더를 거치므로 루트에 직접 붙이지 않는다
+        if ( absolutePath.has_value() == false || FileUtil::readTextFile( *absolutePath, outStaged._text ).has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "CatalogPanel.CouldNotReadCatalog", "Could not read catalog file '%#'", assetID.c_str() );
+            outStatus = "Could not read the file";
+            return ToolAssetLoadResult::Malformed;
+        }
+        vector<const AssetTypeDef*> listKind;
+        AssetTypeRegistry::collectPathMatches( assetID, listKind );
+        outStaged._kindLabel = listKind.size() == 1 ? string( listKind[0]->_name ) : string();
+        SW_LOG_INFO_ID( "Catalog.Opened", "Catalog opened %#", assetID.c_str() );
+        return ToolAssetLoadResult::Loaded;
+    }
+
+    void CatalogFileSession::applyDocument( string_view /*path*/, CatalogFileText&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    {
+        open( staged._kindLabel, staged._text );
     }
 
     void CatalogFileSession::onSaved( string replacedText )

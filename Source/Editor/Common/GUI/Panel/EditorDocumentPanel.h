@@ -264,7 +264,12 @@ namespace sw::editor
          *          `Malformed` 면 열린 문서를 건드리지 않는다. 문서 모델이 있는 패널은 `EditorDocumentModel::loadDocument` 에 넘겨 이 약속을 형식으로 지킨다.
          */
         virtual ToolAssetLoadResult loadDocument( string_view path ) = 0;
-        void                        drawContent() final { drawDocumentContent(); }
+        /**
+         * @brief 받아들인 문서 · 열린 문서 · 포커스가 모두 없을 때 처음 읽을 문서(에셋 id)입니다. 기본은 없음입니다.
+         * @details 기본 문서를 여는 패널(`EditorDocumentLoadPolicy::OnOpen`)이 데이터의 기본 경로를 돌려준다. 열린 경로는 기반 하나가 들어야 해서 파생이 그 경로를 따로 들지 않게 여기로 받는다.
+         */
+        virtual string getDefaultDocumentPath() const { return {}; }
+        void           drawContent() final { drawDocumentContent(); }
         /** @brief 파일 막대 단추가 눌린 뒤의 일입니다. 저장은 `saveDocumentAndClearDirty`, 다시 읽기는 `reloadDocument` 한 길이다. */
         void applyDocumentFileAction( EditorDocumentFileAction action );
 

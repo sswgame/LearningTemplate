@@ -68,7 +68,7 @@ namespace sw::editor
         /** @param recorder 편집 알림 창구입니다(문서 패널이 쥔다 — `EditorDocumentPanel::getDocumentEditRecorder`). 고친 뒤 이리 알려 되돌리기 · 미저장이 된다. */
         explicit AudioEventEditModel( const DocumentEditRecorder& recorder );
 
-        /** @brief @p libraryName 파일을 읽어 고치기 시작합니다. 읽지 못하면 고치기를 끝내고 false 입니다. */
+        /** @brief @p libraryName 파일을 읽어 고치기 시작합니다. 읽지 못하면 false 이고 고치던 사본 · 이벤트는 그대로입니다. */
         bool begin( const hashed_string& libraryName, const hashed_string& eventName );
         /** @brief 사본을 버리고 고치기를 끝냅니다. */
         void end();

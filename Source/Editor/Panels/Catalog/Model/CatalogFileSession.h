@@ -1,7 +1,8 @@
 /**
  * @file CatalogFileSession.h
- * @brief 카탈로그 창에 열린 파일 하나의 상태입니다 — 문서, 저장 직전 글, 디스크 충돌, 검증 결과, 상태 줄(ImGui · 디스크 없음).
- * @details 창은 디스크를 읽고 쓰고 로더를 돌린 뒤 결과를 여기에 알린다. 그래서 "무엇이 언제 바뀌는가" 를 화면 없이 테스트한다.
+ * @brief 카탈로그 창에 열린 파일 하나의 상태입니다 — 문서, 저장 직전 글, 디스크 충돌, 검증 결과, 상태 줄(ImGui 없음).
+ * @details 파일 읽기는 문서 모델 입구(`EditorDocumentModel::loadDocument`)가 하고, 읽지 못하면 열린 파일이 그대로다. 열린 파일의 에셋 id 는 문서 패널이 든다.
+ *          창은 쓰기와 로더를 돌린 뒤 결과를 여기에 알린다. 그래서 "무엇이 언제 바뀌는가" 를 화면 없이 테스트한다.
  *          저장은 언리얼 · Godot 처럼 파일이 밖에서 바뀌었으면 말없이 덮어쓰지 않는다: 첫 저장은 알리고 멈추고, 같은 글에서 다시 저장하면 덮어쓴다(되돌리기 단추에 밖의 글이 남는다).
  */
 #pragma once
@@ -9,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -71,28 +73,32 @@ namespace sw::editor
         Failed
     };
 
+    /** @brief 읽기 단계가 채우는 파일 하나입니다(`CatalogFileSession::readDocument`). */
+    struct CatalogFileText
+    {
+        string _kindLabel{};
+        string _text{};
+    };
+
     /** @class CatalogFileSession @brief 파일 머리말을 참고하세요. */
-    class CatalogFileSession
+    class CatalogFileSession : public EditorDocumentModel<CatalogFileText>
     {
     public:
         /** @brief 마지막 검증의 결과입니다(`CatalogValidationState`). */
         using ValidationState = CatalogValidationState;
 
-        /** @brief 문서의 되돌리기를 @p stack(카탈로그 창의 문서 스택)에 올립니다. */
-        explicit CatalogFileSession( CommandStack& stack );
-
         /**
-         * @brief 파일을 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다).
+         * @brief 문서의 되돌리기를 @p stack(카탈로그 창의 문서 스택)에 올립니다.
          * @param pInheritanceSource 항목 상속의 부모 파일을 읽는 곳입니다. 없으면 원문만 봅니다. 소유하지 않습니다.
          */
-        void open( string_view assetID, string_view kindLabel, string_view text, DataInheritanceSource* pInheritanceSource = nullptr );
+        explicit CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource = nullptr );
 
-        bool                   hasFile() const { return _assetID.empty() == false; }
-        const string&          getAssetID() const { return _assetID; }
+        /** @brief 글 @p text 를 종류 @p kindLabel 의 파일로 엽니다. 깨진 원문도 글 상자로 고치게 열립니다(이유는 문서가 안다). 파일 읽기(`loadDocument`)가 넘겨받을 때 부른다. */
+        void open( string_view kindLabel, string_view text );
+
         const string&          getKindLabel() const { return _kindLabel; }
         const CatalogDocument& getDocument() const { return _document; }
         CatalogDocument&       editDocument() { return _document; }
-        const string&          getStatus() const { return _status; }
         void                   setStatus( string_view status ) { _status = string( status ); }
         void                   clearStatus() { _status.clear(); }
         ValidationState        getValidationState() const { return _validationState; }
@@ -112,12 +118,17 @@ namespace sw::editor
         void onValidated( bool bLoaded, vector<string>&& listWarning );
 
     private:
-        CatalogDocument _document;
-        vector<string>  _listWarning;
-        string          _assetID;
-        string          _kindLabel;
-        string          _previousText;
-        string          _status;
-        ValidationState _validationState;
+        /** @brief 에셋 id @p path 의 글을 읽고 종류를 찾습니다. 읽지 못하면 `Malformed` 이고 열린 파일은 그대로다(앞 파일의 글을 이 파일에 저장하지 않는다). */
+        ToolAssetLoadResult readDocument( string_view path, CatalogFileText& outStaged, string& outStatus ) const override;
+        /** @brief 읽은 파일을 엽니다(`open`). */
+        void applyDocument( string_view path, CatalogFileText&& staged, ToolAssetLoadResult result ) noexcept override;
+
+    private:
+        CatalogDocument        _document;
+        DataInheritanceSource* _pInheritanceSource; ///< 항목 상속의 부모를 읽는 곳(창이 쥔다). 없으면 원문만 본다
+        vector<string>         _listWarning;
+        string                 _kindLabel;
+        string                 _previousText;
+        ValidationState        _validationState;
     };
 } // namespace sw::editor

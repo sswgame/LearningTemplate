@@ -696,9 +696,7 @@ SW_TEST_CASE( CatalogFileSessionTest, RestoreBringsBackTheTextBeforeTheSaveAndKe
 {
     CommandStack       sessionStack{ kTestLimit };
     CatalogFileSession session{ sessionStack };
-    SW_EXPECT_FALSE( session.hasFile() );
-    session.open( "game/a.xml", "Items", "<r x=\"1\"/>" );
-    SW_EXPECT_TRUE( session.hasFile() );
+    session.open( "Items", "<r x=\"1\"/>" );
     SW_EXPECT_FALSE( session.canRestorePrevious() );
 
     SW_REQUIRE_TRUE( session.editDocument().setCell( 0, "x", "2" ) );
@@ -721,7 +719,7 @@ SW_TEST_CASE( CatalogFileSessionTest, ASaveOverAnOutsideChangeKeepsThatText )
 {
     CommandStack       sessionStack{ kTestLimit };
     CatalogFileSession session{ sessionStack };
-    session.open( "game/a.xml", "Items", "<r/>" );
+    session.open( "Items", "<r/>" );
     SW_REQUIRE_TRUE( session.editDocument().setCell( 0, "x", "1" ) );
     session.onSaved( "<outside again/>" );
     SW_EXPECT_TRUE( session.canRestorePrevious() );
@@ -732,7 +730,7 @@ SW_TEST_CASE( CatalogFileSessionTest, ValidationNeedsALoadWithoutWarningsAndSays
 {
     CommandStack       sessionStack{ kTestLimit };
     CatalogFileSession session{ sessionStack };
-    session.open( "game/a.xml", "Items", "<r/>" );
+    session.open( "Items", "<r/>" );
     SW_EXPECT_TRUE( session.getValidationState() == CatalogFileSession::ValidationState::None );
 
     session.onValidated( true, {} );
@@ -750,7 +748,7 @@ SW_TEST_CASE( CatalogFileSessionTest, ValidationNeedsALoadWithoutWarningsAndSays
     session.onValidated( true, {} );
     SW_EXPECT_TRUE( session.getStatus().find( "unsaved" ) != string::npos ); // 고치던 글은 검증에 들지 않았다
 
-    session.open( "game/b.xml", "Items", "<r/>" ); // 다른 파일을 열면 앞 결과가 남지 않는다
+    session.open( "Items", "<r/>" ); // 다른 파일을 열면 앞 결과가 남지 않는다
     SW_EXPECT_TRUE( session.getValidationState() == CatalogFileSession::ValidationState::None );
     SW_EXPECT_TRUE( session.getWarnings().empty() );
 }

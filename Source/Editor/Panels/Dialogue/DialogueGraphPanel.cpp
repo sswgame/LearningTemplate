@@ -209,7 +209,7 @@ namespace sw::editor
         updateFocusedDocument();
         ensureDocumentLoaded();
 
-        _preview.update( _graph, ImGui::GetIO().DeltaTime );
+        _preview.update( _graph, getLoadedAssetPath(), ImGui::GetIO().DeltaTime );
 
         drawGraphToolbar();
 
@@ -433,7 +433,7 @@ namespace sw::editor
         if ( result == ToolAssetLoadResult::Malformed )
             return result; // 열린 그래프 · 미리보기가 그대로다
         applyLoadedGraph( std::move( data ), result );
-        _preview.resetForDocument( path );
+        _preview.stop();
         return result;
     }
 
@@ -448,11 +448,11 @@ namespace sw::editor
         EditorWidgets::drawToolbarSeparator();
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "PlayPreview" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "PlayPreview" ) } ) )
-            _preview.play( _graph );
+            _preview.play( _graph, getLoadedAssetPath() );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PlayPreviewTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "AdvancePreview" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "AdvancePreview" ) } ) )
-            _preview.step( _graph, DialogueStepInput{} );
+            _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "AdvancePreviewTip" ) );
         EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "StopPreview" ) ) );
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "StopPreview" ) } ) )
@@ -481,7 +481,7 @@ namespace sw::editor
                 {
                     DialogueStepInput input{};
                     input._choiceIndex = choiceIndex;
-                    _preview.step( _graph, input );
+                    _preview.step( _graph, getLoadedAssetPath(), input );
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewChoiceTip" ) );
             }
@@ -493,12 +493,12 @@ namespace sw::editor
             {
                 DialogueStepInput input{};
                 input._bConditionMet = true;
-                _preview.step( _graph, input );
+                _preview.step( _graph, getLoadedAssetPath(), input );
             }
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewTrueTip" ) );
             EditorChrome::sameLineIfFits( EditorChrome::measureSmallButton( SW_LOCKEY( "EdText", "False" ) ) );
             if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "False" ) } ) )
-                _preview.step( _graph, DialogueStepInput{} );
+                _preview.step( _graph, getLoadedAssetPath(), DialogueStepInput{} );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "PreviewFalseTip" ) );
         }
     }
