@@ -202,14 +202,14 @@ namespace sw
         }
     }
 
-    uint32 AnimationCrowd::selectVariation( const AnimationSharedPoseRequest& request, const AnimationClip& clip ) const
+    uint32 AnimationCrowd::selectVariation( const AnimationSharedPoseRequest& request, Duration duration ) const
     {
+        const float64 clipLength = duration.toSeconds();
         // 묶음 v 의 시각 = 시계 × 속도 + v × (길이 / 칸 수). 유닛 시각과의 차이를 칸 폭으로 나눠 반올림하면 가장 가까운 칸이다.
-        const float32 duration       = clip.getPlayLength();
         const uint32  variationCount = MathUtil::max( _settings._variationsPerClip, 1u );
-        const float64 span           = static_cast<float64>( duration ) / static_cast<float64>( variationCount );
+        const float64 span           = clipLength / static_cast<float64>( variationCount );
         const float64 offset         = AnimationCrowdInternal::wrap( static_cast<float64>( request._time ) - _clock * static_cast<float64>( request._playRate ),
-                                                                     static_cast<float64>( duration ) );
+                                                                     clipLength );
         return static_cast<uint32>( MathUtil::round( offset / span ) ) % variationCount;
     }
 
@@ -230,7 +230,7 @@ namespace sw
         // 같은 상태면 칸을 바꾸지 않는다 — 유닛 시각과 묶음 시각은 같은 dt 로 흘러 어긋나지 않는다(바꾸면 메시가 바뀌어 배치가 다시 짜인다).
         if ( pCurrent != nullptr && pCurrent->_key.isSameState( key ) )
             return pCurrent;
-        key._variation = selectVariation( request, *clip );
+        key._variation = selectVariation( request, clip->getDuration() );
         bool bCreated  = false;
         return getOrCreateBucket( key, skeleton, clip, nullptr, sourceMesh, bCreated );
     }
@@ -266,9 +266,9 @@ namespace sw
         // 출발 칸 — 같은 출발 상태의 묶음에서 왔으면 그 칸(보이던 포즈), 아니면 유닛 시각에 가까운 칸.
         AnimationCrowdBucketKey fromKey = key;
         fromKey._pNextClip              = nullptr;
-        fromKey._fadeSeconds            = 0.0f;
+        fromKey._fadeSeconds            = Duration::zero();
         const bool bFromSameState       = pCurrent != nullptr && pCurrent->isBlend() == false && pCurrent->_key.isSameState( fromKey );
-        key._variation                  = bFromSameState ? pCurrent->_key._variation : selectVariation( request, *clip );
+        key._variation                  = bFromSameState ? pCurrent->_key._variation : selectVariation( request, clip->getDuration() );
         key._blendStartFrame            = _frameIndex;
         bool                  bCreated  = false;
         AnimationCrowdBucket* pBucket   = getOrCreateBucket( key, skeleton, clip, nextClip, sourceMesh, bCreated );

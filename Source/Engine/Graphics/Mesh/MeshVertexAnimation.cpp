@@ -119,7 +119,7 @@ namespace sw
         MeshVertexAnimationInternal::appendValue( outBytes, _frameCount );
         MeshVertexAnimationInternal::appendValue( outBytes, _vertexCount );
         MeshVertexAnimationInternal::appendValue( outBytes, _framesPerSecond );
-        MeshVertexAnimationInternal::appendValue( outBytes, _duration );
+        MeshVertexAnimationInternal::appendValue( outBytes, _duration.toSecondsFloat32() ); // 파일은 float 초다
         MeshVertexAnimationInternal::appendValue( outBytes, flags );
         MeshVertexAnimationInternal::appendValue( outBytes, _boundsCenter._x );
         MeshVertexAnimationInternal::appendValue( outBytes, _boundsCenter._y );
@@ -153,7 +153,9 @@ namespace sw
         boundsHalfExtent._y = reader.readFloat32();
         boundsHalfExtent._z = reader.readFloat32();
         // 원소 수는 나눠서 맞춘다(`readPodList`) — 곱하면 2^30 프레임 × 2^31 정점이 0 바이트로 넘쳐 머리만 있는 파일이 통과하고 거대한 표를 잡는다.
-        const bool                         bReadable = reader.hasOverflowed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f;
+        Duration   parsedDuration{};
+        const bool bReadable = reader.hasOverflowed() == false && frameCount > 0 && vertexCount > 0 && frameRate > 0.0f && duration >= 0.0f &&
+                               Duration::fromKeyUnit( duration, constant::time::kNanosecondsPerSecond, parsedDuration );
         vector<MeshVertexAnimationElement> listFrameVertex;
         const bool                         bMalformedVertexAnimation = bReadable == false || reader.readPodList( listFrameVertex, static_cast<uint64>( frameCount ) * vertexCount ) == false || reader.isFullyRead() == false;
         if ( bMalformedVertexAnimation )
@@ -167,7 +169,7 @@ namespace sw
         _frameCount        = frameCount;
         _vertexCount       = vertexCount;
         _framesPerSecond   = frameRate;
-        _duration          = duration;
+        _duration          = parsedDuration;
         _loopMode          = ( flags & MeshVertexAnimationInternal::kFlagLoop ) != 0 ? LoopMode::Loop : LoopMode::Once;
         _bAnchorRootMotion = ( flags & MeshVertexAnimationInternal::kFlagAnchorRoot ) != 0 ? SW_TRUE : SW_FALSE;
         _contentID         = IdentityToken::make();

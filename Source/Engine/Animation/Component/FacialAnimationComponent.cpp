@@ -46,11 +46,11 @@ namespace sw
             /** @brief 깜빡임 정도입니다 — 길이의 앞 절반에 감고 뒤 절반에 뜬다. */
             static float32 computeBlinkAmount( float32 elapsed, Duration duration )
             {
-                const float32 durationSeconds     = duration.toSecondsFloat32(); // 흐른 시간이 deltaTime(float) 누적이라 초로 견준다
-                const bool    bOutsideBlinkWindow = elapsed < 0.0f || durationSeconds <= 0.0f || elapsed >= durationSeconds;
+                const float32 length              = duration.toSecondsFloat32(); // 경과 누적기가 float 라 초로 견준다
+                const bool    bOutsideBlinkWindow = elapsed < 0.0f || length <= 0.0f || elapsed >= length;
                 if ( bOutsideBlinkWindow )
                     return 0.0f;
-                return 1.0f - MathUtil::abs( 2.0f * elapsed / durationSeconds - 1.0f );
+                return 1.0f - MathUtil::abs( 2.0f * elapsed / length - 1.0f );
             }
         };
     } // namespace
@@ -462,7 +462,7 @@ namespace sw
         {
             _speechTime += deltaSeconds;
             const float32 duration = _speechSampleRate > 0 ? static_cast<float32>( _listSpeechSample.size() ) / static_cast<float32>( _speechSampleRate )
-                                                           : _speechTrack.getDuration();
+                                                           : _speechTrack.getDuration().toSecondsFloat32();
             if ( _speechTime >= duration )
                 _bSpeaking = SW_FALSE;
         }

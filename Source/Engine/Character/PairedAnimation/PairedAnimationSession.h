@@ -149,7 +149,7 @@ namespace sw
         {
             TComponentHandle<SkeletalAnimatorComponent> _animator{};
             const IAnimationPlayable*                   _pClip{ nullptr }; ///< 비교에만 쓴다(애니메이터의 클립 표가 소유)
-            float32                                     _clipSeconds{ 0.0f };
+            Duration                                    _clipLength{};
             float32                                     _entryAnchorTime{ 0.0f };
             float32                                     _previousPlayRate{ 1.0f };
             PairedAnimationRoleStage                    _stage{ PairedAnimationRoleStage::Unbound };

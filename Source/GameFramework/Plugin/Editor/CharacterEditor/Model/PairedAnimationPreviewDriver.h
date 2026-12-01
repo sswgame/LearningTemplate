@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Math/VectorMath.h"
@@ -33,7 +34,7 @@ namespace sw::editor
         GameObjectHandle                           _object{};         ///< 놓은 오브젝트
         float3                                     _placedPosition{}; ///< 지난 그리기에 창이 놓은 자리 — 다르면 기즈모가 옮긴 것이다
         float32                                    _placedYaw{ 0.0f };
-        float32                                    _clipSeconds{ 0.0f }; ///< 역할 클립 길이(못 읽었으면 0)
+        Duration                                   _clipLength{}; ///< 역할 클립 길이(못 읽었으면 0)
     };
 
     /**

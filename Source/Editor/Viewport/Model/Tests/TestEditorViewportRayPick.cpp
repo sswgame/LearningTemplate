@@ -141,7 +141,7 @@ SW_TEST_CASE( EditorViewportRayPickTest, VertexAnimatedMeshPicksDrawnPose )
     sw::shared_ptr<sw::MeshVertexAnimation> animation = sw::make_shared<sw::MeshVertexAnimation>();
     animation->_frameCount                            = 1;
     animation->_vertexCount                           = vertexCount;
-    animation->_duration                              = 1.0f;
+    animation->_duration                              = sw::Duration::fromSeconds( 1 );
     SW_REQUIRE_TRUE( animation->quantize( listPosition, listNormal ) );
     mesh->setVertexAnimation( animation );
 

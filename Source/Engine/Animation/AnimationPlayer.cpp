@@ -21,7 +21,7 @@ namespace sw
 
     AnimationPlayer::AnimationPlayer()
         : _arrSlot{}
-        , _fadeDuration{ 0.0f }
+        , _fadeDuration{}
         , _fadeElapsed{ 0.0f }
         , _speed{ 1.0f }
         , _inertializationHalfLife{}
@@ -38,7 +38,7 @@ namespace sw
         _arrSlot[0]._pPlayable = pPlayable;
         _arrSlot[0]._loopMode  = loopMode;
         _arrSlot[1]            = Slot{};
-        _fadeDuration          = 0.0f;
+        _fadeDuration          = Duration::zero();
         _fadeElapsed           = 0.0f;
         return true;
     }
@@ -59,7 +59,7 @@ namespace sw
         _arrSlot[1]            = Slot{};
         _arrSlot[1]._pPlayable = pPlayable;
         _arrSlot[1]._loopMode  = loopMode;
-        _fadeDuration          = fadeSeconds.toSecondsFloat32(); // 누적기 _fadeElapsed 가 float 라 여기서 한 번 되돌린다
+        _fadeDuration          = fadeSeconds;
         _fadeElapsed           = 0.0f;
         return true;
     }
@@ -101,11 +101,11 @@ namespace sw
         if ( _arrSlot[1]._pPlayable == nullptr )
             return;
         _fadeElapsed += delta;
-        if ( _fadeElapsed < _fadeDuration )
+        if ( _fadeElapsed < _fadeDuration.toSecondsFloat32() ) // 누적기 _fadeElapsed 가 float 라 견줄 때만 초로 바꾼다
             return;
         _arrSlot[0]   = _arrSlot[1];
         _arrSlot[1]   = Slot{};
-        _fadeDuration = 0.0f;
+        _fadeDuration = Duration::zero();
         _fadeElapsed  = 0.0f;
     }
 
@@ -121,9 +121,9 @@ namespace sw
 
     float32 AnimationPlayer::getBlendAlpha() const
     {
-        if ( _arrSlot[1]._pPlayable == nullptr || _fadeDuration <= 0.0f )
+        if ( _arrSlot[1]._pPlayable == nullptr || _fadeDuration <= Duration::zero() )
             return 0.0f;
-        return MathUtil::clamp( _fadeElapsed / _fadeDuration, 0.0f, 1.0f );
+        return MathUtil::clamp( _fadeElapsed / _fadeDuration.toSecondsFloat32(), 0.0f, 1.0f );
     }
 
     void AnimationPlayer::setCurrentTime( float32 time )

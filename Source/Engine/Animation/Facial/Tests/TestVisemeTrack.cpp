@@ -171,7 +171,7 @@ SW_TEST_CASE( LipSyncTest, TrackSampleInterpolatesAndEndsAtZero )
 {
     const VisemeTrack track = LipSyncTestUtil::makeTrack();
     SW_EXPECT_EQUAL( track.getFrameCount(), 2u );
-    SW_EXPECT_NEAR( track.getDuration(), 0.2f, 1e-5f );
+    SW_EXPECT_NEAR( track.getDuration().toSecondsFloat32(), 0.2f, 1e-5f );
 
     vector<float32> listWeight;
     track.sample( 0.05f, listWeight ); // 두 프레임의 한가운데

@@ -12,17 +12,10 @@ namespace sw
     {
         struct KillcamShotInternal
         {
-            /** @brief 따라가기 구간 하나 — 탄이 @p fromDistance 에서 @p toDistance 까지 간다. */
-            struct Segment
+            /** @brief 탄이 @p fromDistance 에서 @p toDistance 까지 가는 시간입니다. */
+            static Duration computeFollowSeconds( float32 fromDistance, float32 toDistance, const KillcamSettings& settings )
             {
-                float32 _fromDistance{ 0.0f };
-                float32 _toDistance{ 0.0f };
-                float32 _followSeconds{ 0.0f };
-            };
-
-            static float32 computeFollowSeconds( float32 fromDistance, float32 toDistance, const KillcamSettings& settings )
-            {
-                return MathUtil::max( toDistance - fromDistance, 0.0f ) / MathUtil::max( settings._bulletSpeed, 0.5f );
+                return Duration::fromSeconds( MathUtil::max( toDistance - fromDistance, 0.0f ) / MathUtil::max( settings._bulletSpeed, 0.5f ) );
             }
 
             /** @brief 탄을 뒤에서 따라가는 카메라입니다. */
@@ -140,24 +133,24 @@ namespace sw
         return false;
     }
 
-    float32 KillcamShot::computeDuration( const KillcamShot& shot, const KillcamSettings& settings )
+    Duration KillcamShot::computeDuration( const KillcamShot& shot, const KillcamSettings& settings )
     {
-        using Internal    = KillcamShotInternal;
-        float32 seconds   = 0.0f;
-        float32 travelled = 0.0f;
+        using Internal     = KillcamShotInternal;
+        Duration length    = Duration::zero();
+        float32  travelled = 0.0f;
         for ( const KillcamHit& hit : shot.getHits() )
         {
-            seconds += Internal::computeFollowSeconds( travelled, hit._distance, settings ) + settings._hitHoldSeconds.toSecondsFloat32();
+            length += Internal::computeFollowSeconds( travelled, hit._distance, settings ) + settings._hitHoldSeconds;
             travelled = MathUtil::max( travelled, hit._distance );
         }
         if ( shot.getHits().empty() )
-            seconds = Internal::computeFollowSeconds( 0.0f, Internal::computeEndDistance( shot ), settings );
-        return MathUtil::min( seconds, settings._maxSeconds.toSecondsFloat32() );
+            length = Internal::computeFollowSeconds( 0.0f, Internal::computeEndDistance( shot ), settings );
+        return length < settings._maxSeconds ? length : settings._maxSeconds;
     }
 
     KillcamPose KillcamShot::sample( const KillcamShot& shot, const KillcamSettings& settings, float32 seconds )
     {
-        const float32 duration = computeDuration( shot, settings );
+        const float32 duration = computeDuration( shot, settings ).toSecondsFloat32(); // 연출 시각이 float 초다
         KillcamPose   pose     = sampleClamped( shot, settings, MathUtil::clamp( seconds, 0.0f, duration ) );
         // 길이 상한에서 잘린 연출도 끝은 끝이다 — 단계로 알린다(카메라는 그 자리를 유지).
         if ( seconds >= duration )
@@ -176,7 +169,7 @@ namespace sw
         for ( int32 hitIndex = 0; hitIndex < static_cast<int32>( listHit.size() ); ++hitIndex )
         {
             const KillcamHit& hit           = listHit[static_cast<size_t>( hitIndex )];
-            const float32     followSeconds = Internal::computeFollowSeconds( travelled, hit._distance, settings );
+            const float32     followSeconds = Internal::computeFollowSeconds( travelled, hit._distance, settings ).toSecondsFloat32();
             if ( left < followSeconds )
                 return Internal::makeFollowPose( shot, settings, travelled + left * settings._bulletSpeed, hitIndex );
             left -= followSeconds;

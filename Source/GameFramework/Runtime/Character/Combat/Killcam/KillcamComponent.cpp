@@ -97,7 +97,7 @@ namespace sw
         _pose     = KillcamShot::sample( _playing, _settings, 0.0f );
         applyPose();
         pManager->getCameraRegistry().setCutCamera( _cameraCut, pCamera );
-        SW_LOG_INFO_ID( "Killcam.Play", "Killcam replays a shot with %# hit(s) for %# s", _playing.getHits().size(), KillcamShot::computeDuration( _playing, _settings ) );
+        SW_LOG_INFO_ID( "Killcam.Play", "Killcam replays a shot with %# hit(s) for %# s", _playing.getHits().size(), KillcamShot::computeDuration( _playing, _settings ).toSeconds() );
         return true;
     }
 

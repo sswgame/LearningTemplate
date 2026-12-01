@@ -44,7 +44,7 @@ namespace sw
         {
             ActiveEffect& active = _listActive[index];
             active._time += deltaSeconds;
-            if ( active._pEffect->_loopMode == LoopMode::Once && active._time >= active._pEffect->getDuration() )
+            if ( active._pEffect->_loopMode == LoopMode::Once && active._time >= active._pEffect->getDuration().toSecondsFloat32() )
                 _listActive.erase( _listActive.begin() + static_cast<ptrdiff_t>( index ) );
             else
                 ++index;

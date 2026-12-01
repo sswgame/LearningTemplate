@@ -163,7 +163,7 @@ namespace sw
         InputActionValueType   _valueType;
         ActionPhase            _phase;
         float2                 _value;
-        float32                _holdDuration{};
+        float32                _heldSeconds{};
         uint8                  _bTriggered : 1;
         uint8                  _bDown      : 1;
         [[maybe_unused]] uint8 _reserved   : 6;
@@ -555,8 +555,8 @@ namespace sw
         bool wasActionReleased( const hashed_string& action ) const;
         bool wasActionReleased( ActionHandle handle ) const;
 
-        float32 getActionHoldDuration( const hashed_string& action ) const;
-        float32 getActionHoldDuration( ActionHandle handle ) const;
+        float32 getActionHeldSeconds( const hashed_string& action ) const;
+        float32 getActionHeldSeconds( ActionHandle handle ) const;
 
         float2 getVector2D( ActionHandle handle ) const;
 
@@ -597,7 +597,7 @@ namespace sw
         {
             vector<InputBindingState> _listBindingState;
             float2                    _currentValue;
-            float32                   _holdDuration;
+            float32                   _heldSeconds;
             ActionPhase               _currentPhase;
             uint8                     _bDown        : 1;
             uint8                     _bPressed     : 1;
@@ -609,7 +609,7 @@ namespace sw
             ActionFrameState()
                 : _listBindingState{}
                 , _currentValue{ 0.0f, 0.0f }
-                , _holdDuration{ 0.0f }
+                , _heldSeconds{ 0.0f }
                 , _currentPhase{ ActionPhase::None }
                 , _bDown{ SW_FALSE }
                 , _bPressed{ SW_FALSE }

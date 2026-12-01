@@ -47,8 +47,8 @@ namespace sw
         float32 getSpeed() const { return _speed; }
         /** @brief 페이드 중에 다른 페이드로 끊긴 횟수입니다. 끊길 때 섞이던 슬롯이 버려지므로, 포즈를 내는 쪽은 이 값이 오르면 직전 포즈에서 이어서 섞어야 합니다. */
         uint32 getInterruptCount() const { return _interruptCount; }
-        /** @brief 현재(또는 마지막) 페이드 길이(초)입니다. */
-        float32 getFadeDuration() const { return _fadeDuration; }
+        /** @brief 현재(또는 마지막) 페이드 길이입니다. */
+        Duration getFadeDuration() const { return _fadeDuration; }
         /** @brief `inertialize` 로 넘어간 횟수입니다. 포즈를 내는 쪽은 이 값이 오르면 직전 포즈에서 inertialization 을 시작합니다. */
         uint32 getInertializationCount() const { return _inertializationCount; }
         /** @brief 마지막 `inertialize` 의 반감기입니다. */
@@ -90,7 +90,7 @@ namespace sw
         };
 
         Slot     _arrSlot[2];
-        float32  _fadeDuration;
+        Duration _fadeDuration;
         float32  _fadeElapsed;
         float32  _speed;
         Duration _inertializationHalfLife;

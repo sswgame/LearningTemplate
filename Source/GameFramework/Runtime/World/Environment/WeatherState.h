@@ -249,7 +249,7 @@ namespace sw
 
     private:
         const WeatherDef* pickWeather( const hashed_string& season, GameRandom& random, const WeatherDef* pExclude ) const;
-        float32           pickDuration( const WeatherDef& weather, GameRandom& random ) const;
+        Duration          pickDuration( const WeatherDef& weather, GameRandom& random ) const;
 
     private:
         const WeatherCatalog*     _pCatalog;

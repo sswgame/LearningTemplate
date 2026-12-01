@@ -56,8 +56,8 @@ namespace sw
         /** @brief 소리 그래프인지입니다. */
         bool isGraph() const { return _pGraph != nullptr; }
 
-        /** @brief 길이(초)입니다. */
-        float32 getDurationSeconds() const { return _sampleRate == 0 ? 0.0f : static_cast<float32>( _frameCount ) / static_cast<float32>( _sampleRate ); }
+        /** @brief 길이입니다. */
+        Duration getDurationSeconds() const { return _sampleRate == 0 ? Duration::zero() : Duration::fromSeconds( static_cast<float64>( _frameCount ) / static_cast<float64>( _sampleRate ) ); }
 
         /**
          * @brief 디코드한 PCM(정수 8, 16, 24, 32 비트와 float 32 비트)을 float 클립으로 바꿉니다. 3 채널 이상은 채널 마스크(WAV 순서)의 배치로

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -132,10 +133,10 @@ namespace sw
      */
     struct RhythmTimingPoint
     {
-        float32 _beat{ 0.0f };
-        float32 _time{ 0.0f };
-        float32 _secondsPerBeat{ 0.5f };
-        float32 _stopSeconds{ 0.0f };
+        float32  _beat{ 0.0f };
+        float32  _time{ 0.0f };
+        float32  _secondsPerBeat{ 0.5f };
+        Duration _stopSeconds{};
     };
 } // namespace sw
 

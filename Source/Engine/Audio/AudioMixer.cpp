@@ -91,8 +91,8 @@ namespace sw
                 duck._sourceIndex    = desc.findBusIndex( duckDesc._sourceBus ).value(); // 위 validate 가 모르는 덕킹 버스를 거른다
                 duck._thresholdDb    = duckDesc._thresholdDb;
                 duck._depthDb        = duckDesc._depthDb;
-                duck._attackSeconds  = duckDesc._attackSeconds.toSecondsFloat32();
-                duck._releaseSeconds = duckDesc._releaseSeconds.toSecondsFloat32();
+                duck._attackSeconds  = duckDesc._attackSeconds;
+                duck._releaseSeconds = duckDesc._releaseSeconds;
                 bus._listDuck.push_back( duck );
             }
             for ( const AudioEffectDef& effectDesc : busDesc._listEffect )
@@ -218,7 +218,7 @@ namespace sw
                 const float32 sourceDb = AudioMath::linearToDb( _listBusState[duck._sourceIndex]._peak );
                 const float32 targetDb = duck._thresholdDb <= sourceDb ? duck._depthDb : 0.0f;
                 // 더 깊어지는 방향이 공격, 되돌아오는 방향이 릴리스이다. 시간 0 은 한 블록에 끝까지 간다.
-                const float32 seconds     = targetDb < duck._currentDb ? duck._attackSeconds : duck._releaseSeconds;
+                const float32 seconds     = ( targetDb < duck._currentDb ? duck._attackSeconds : duck._releaseSeconds ).toSecondsFloat32(); // 블록 길이가 float 초다
                 const float32 coefficient = seconds <= 0.0f ? 1.0f : 1.0f - MathUtil::exp( -blockSeconds / seconds );
                 duck._currentDb += ( targetDb - duck._currentDb ) * coefficient;
                 deepestDb = MathUtil::min( deepestDb, duck._currentDb );

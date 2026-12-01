@@ -927,7 +927,7 @@ namespace sw::editor
             return true;
         }
         const UIAnimation* pChosen = player.findAnimation( _animation );
-        outDuration                = pChosen != nullptr ? pChosen->computeDuration() : 0.0f;
+        outDuration                = pChosen != nullptr ? pChosen->computeDuration().toSecondsFloat32() : 0.0f;
         outTime                    = MathUtil::clamp( _animationScrub, 0.0f, outDuration );
         return false;
     }

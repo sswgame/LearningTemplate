@@ -115,7 +115,7 @@ namespace sw
 
     float32 AnimationNotifyTrack::computeEndTime( const AnimationNotifyEvent& event, float32 playLength )
     {
-        const float32 endTime = event._time + event._durationSeconds.toSecondsFloat32(); // 클립 시각(float)에 더한다
+        const float32 endTime = event._time + event._durationSeconds.toSecondsFloat32(); // 클립 시각 축이 float 초다
         return playLength > 0.0f ? MathUtil::min( endTime, playLength ) : endTime;
     }
 
@@ -140,7 +140,7 @@ namespace sw
                 fired._pSource    = pSource;
                 fired._time       = event._time;
                 fired._weight     = weight;
-                fired._duration   = event._durationSeconds.toSecondsFloat32();
+                fired._duration   = event._durationSeconds;
                 fired._eventIndex = static_cast<uint32>( eventIndex );
                 fired._phase      = bState ? AnimationNotifyPhase::Begin : AnimationNotifyPhase::Instant;
                 outListFired.push_back( fired );
@@ -152,7 +152,7 @@ namespace sw
                 fired._pSource    = pSource;
                 fired._time       = endTime;
                 fired._weight     = weight;
-                fired._duration   = event._durationSeconds.toSecondsFloat32();
+                fired._duration   = event._durationSeconds;
                 fired._eventIndex = static_cast<uint32>( eventIndex );
                 fired._phase      = AnimationNotifyPhase::End;
                 outListFired.push_back( fired );

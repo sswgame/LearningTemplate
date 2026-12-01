@@ -116,7 +116,7 @@ SW_TEST_CASE( TickIntervalTest, EveryPathTicksOnTheSameFrames )
         for ( const TickIntervalTestComponent* pComponent : rig._listComponent )
         {
             SW_EXPECT_EQUAL( kPeriodCount, pComponent->_tickCount );
-            SW_EXPECT_NEAR( static_cast<float32>( frameCount ) * kFrameSeconds, pComponent->_tickSeconds, 1.0e-5f );
+            SW_EXPECT_NEAR( static_cast<float32>( frameCount ) * kFrameSeconds, pComponent->_tickElapsedSeconds, 1.0e-5f );
             SW_EXPECT_EQUAL( frameCount / kFramesPerSlow, pComponent->_slowCount );
             SW_EXPECT_TRUE( hasExpectedFrames( *pComponent, frameCount ) );
         }
@@ -148,7 +148,7 @@ SW_TEST_CASE( TickIntervalTest, LongFrameCountsIntervalsAndDisabledTimeIsDropped
     rig.run( 1, kIntervalSeconds * 3.0f );
     SW_EXPECT_EQUAL( 1u, component._tickCount );
     SW_EXPECT_EQUAL( size_t{ 3 }, component._listTickFrame.size() );
-    SW_EXPECT_NEAR( kIntervalSeconds * 3.0f, component._tickSeconds, 1.0e-5f );
+    SW_EXPECT_NEAR( kIntervalSeconds * 3.0f, component._tickElapsedSeconds, 1.0e-5f );
 
     component.getOwner()->setActive( false );
     rig.run( 10, kIntervalSeconds );

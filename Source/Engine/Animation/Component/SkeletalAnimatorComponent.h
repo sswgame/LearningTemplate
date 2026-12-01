@@ -341,7 +341,7 @@ namespace sw
          * @brief 화면에 보인 지난 두 포즈입니다. inertialization · 이어 섞기의 출발 포즈와 출발 속도가 여기서 나옵니다.
          * @details 출발 포즈는 "지금 화면에 보이는 포즈" 여야 한다. 화면 밖 · 숨김으로 포즈를 건너뛴 프레임이 끼면(`AnimationFrameContext::_bOnScreen` 거짓) 아무도 보지 않은
          *          옛 포즈라 무효로 표시한다(`invalidate`) — 다시 보일 때 옛 포즈에서 출발해 튀지 않는다. LOD 주기로 건너뛴 화면 안 프레임은 지난 포즈가 그대로
-         *          보이므로 남기고, 속도는 두 포즈 사이의 실제 시간(`getIntervalSeconds`)으로 구한다(한 프레임 시간으로 나누면 주기 배만큼 빠르다).
+         *          보이므로 남기고, 속도는 두 포즈 사이의 실제 시간(`getRecordDeltaSeconds`)으로 구한다(한 프레임 시간으로 나누면 주기 배만큼 빠르다).
          */
         struct PoseHistory
         {
@@ -351,11 +351,11 @@ namespace sw
             void record( const Pose& pose )
             {
                 std::swap( _previous, _last );
-                _last             = pose;
-                _intervalSeconds  = _secondsSinceLast;
-                _secondsSinceLast = 0.0f;
-                _bPreviousValid   = _bLastValid;
-                _bLastValid       = SW_TRUE;
+                _last               = pose;
+                _recordDeltaSeconds = _secondsSinceLast;
+                _secondsSinceLast   = 0.0f;
+                _bPreviousValid     = _bLastValid;
+                _bLastValid         = SW_TRUE;
             }
             /** @brief 기록을 무효로 표시합니다(포즈가 화면에 보이지 않은 프레임이 끼었다). */
             void invalidate()
@@ -371,12 +371,12 @@ namespace sw
                 return ( _bLastValid == SW_TRUE && _bPreviousValid == SW_TRUE && _previous.getBoneCount() == _last.getBoneCount() ) ? &_previous : nullptr;
             }
             /** @brief 두 기록 사이의 시간(초)입니다. 출발 속도를 구할 때 씁니다. */
-            float32 getIntervalSeconds() const { return _intervalSeconds; }
+            float32 getRecordDeltaSeconds() const { return _recordDeltaSeconds; }
 
         private:
             Pose    _last{};
             Pose    _previous{};
-            float32 _intervalSeconds{ 0.0f };
+            float32 _recordDeltaSeconds{ 0.0f };
             float32 _secondsSinceLast{ 0.0f };
             uint8   _bLastValid{ SW_FALSE };
             uint8   _bPreviousValid{ SW_FALSE };

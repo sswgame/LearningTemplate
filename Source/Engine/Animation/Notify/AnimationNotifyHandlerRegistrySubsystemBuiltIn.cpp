@@ -372,7 +372,7 @@ namespace sw
                     MotionWarpWindow window;
                     window._target       = context._entry.getNameParam( s_target );
                     window._pClip        = context._fired._pSource;
-                    window._endTime      = MathUtil::min( context._fired._time + context._fired._duration, context._fired._pSource->getPlayLength() );
+                    window._endTime      = MathUtil::min( context._fired._time + context._fired._duration.toSecondsFloat32(), context._fired._pSource->getPlayLength() );
                     window._bTranslation = context._entry.getBoolParam( s_translation );
                     window._bRotation    = context._entry.getBoolParam( s_rotation );
                     window._bVertical    = context._entry.getBoolParam( s_vertical );

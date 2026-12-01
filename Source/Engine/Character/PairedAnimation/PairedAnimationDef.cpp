@@ -113,7 +113,7 @@ namespace sw
         const bool  bWriteAll = fieldWrite == AssetFieldWrite::WriteAll;
         XMLDocument document;
         XMLNode     root = document.appendRoot( PairedAnimationDefInternal::kRootName );
-        root.appendAttribute( "durationSeconds", CharacterDataReader::formatFloat( content._duration ).c_str() );
+        root.appendAttribute( "durationSeconds", CharacterDataReader::formatFloat( content._duration.toSecondsFloat32() ).c_str() );
         for ( const PairedAnimationRoleDef& role : content._listRole )
         {
             XMLNode node = root.appendChild( "Role" );
@@ -225,8 +225,8 @@ namespace sw
     void PairedAnimationDef::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
         PairedAnimationRootParams rootParams;
-        (void)reader.readProperties( root, rootParams );                     // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
-        _content._duration = rootParams._durationSeconds.toSecondsFloat32(); // 타임라인 위 시각(클립 · 알림)이 float 초라 같은 축으로 둔다
+        (void)reader.readProperties( root, rootParams ); // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
+        _content._duration = rootParams._durationSeconds;
         if ( rootParams._durationSeconds <= Duration::zero() )
             reader.addError( "Character.PairedDurationInvalid", root, "attribute 'durationSeconds' must be positive" );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
@@ -387,7 +387,7 @@ namespace sw
 
         for ( const PairedAnimationRoleDef& role : _content._listRole )
         {
-            if ( role._startSeconds >= _content._duration )
+            if ( role._startSeconds >= _content._duration.toSecondsFloat32() ) // 타임라인 위 시각이 float 초다
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "role '%#' starts at or after the end of the timeline", role._name.c_str() );
@@ -396,7 +396,7 @@ namespace sw
         }
         for ( const PairedAnimationNotifyDef& notify : _content._listNotify )
         {
-            if ( notify._time > _content._duration )
+            if ( notify._time > _content._duration.toSecondsFloat32() )
             {
                 fixed_string<constant::buffer::kMax256> message;
                 formatstring( message.data(), message.capacity(), "notify '%#' is after the end of the timeline", notify._name.c_str() );

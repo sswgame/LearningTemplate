@@ -6,20 +6,20 @@
 
 namespace sw
 {
-    float32 UIAnimation::computeDuration() const
+    Duration UIAnimation::computeDuration() const
     {
-        float32 duration = 0.0f;
+        float32 endTime = 0.0f; // 키 · 이벤트 시각이 float 초다
         for ( const UIAnimationTrack& track : _listTrack )
         {
             for ( const UIAnimationKey& key : track._listKey )
             {
-                duration = MathUtil::max( duration, key._time );
+                endTime = MathUtil::max( endTime, key._time );
             }
         }
         for ( const UIAnimationEvent& event : _listEvent )
         {
-            duration = MathUtil::max( duration, event._time );
+            endTime = MathUtil::max( endTime, event._time );
         }
-        return duration;
+        return Duration::fromSeconds( endTime );
     }
 } // namespace sw

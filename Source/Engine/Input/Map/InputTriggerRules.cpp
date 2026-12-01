@@ -37,8 +37,8 @@ namespace sw
 
         if ( state._bDown == SW_TRUE )
         {
-            state._holdDuration += deltaSeconds;
-            if ( state._holdDuration >= holdTime )
+            state._heldSeconds += deltaSeconds;
+            if ( state._heldSeconds >= holdTime )
                 state._bHoldThreshold = SW_TRUE;
             state._pulseTimer += deltaSeconds;
         }
@@ -64,8 +64,8 @@ namespace sw
     {
         if ( state._bDown == SW_FALSE )
         {
-            state._holdDuration = 0.0f;
-            state._pulseTimer   = 0.0f;
+            state._heldSeconds = 0.0f;
+            state._pulseTimer  = 0.0f;
         }
     }
 
@@ -118,7 +118,7 @@ namespace sw
             }
         }
         const Duration effective = ( binding._triggerSeconds > Duration{} ) ? binding._triggerSeconds : mapTime;
-        return effective.toSecondsFloat32(); // 누적기(`_holdDuration`)와 견주는 자리라 float 로 돌린다
+        return effective.toSecondsFloat32(); // 누적기(`_heldSeconds`)와 견주는 자리라 float 로 돌린다
     }
 
     bool InputTriggerRules::isPointerBinding( const ActionBinding& binding )
@@ -206,11 +206,11 @@ namespace sw
             }
             case ActionTrigger::HoldAndRelease:
             {
-                return state._bReleased == SW_TRUE && state._holdDuration >= getEffectiveTriggerTime( binding );
+                return state._bReleased == SW_TRUE && state._heldSeconds >= getEffectiveTriggerTime( binding );
             }
             case ActionTrigger::Tap:
             {
-                return state._bReleased == SW_TRUE && state._holdDuration < getEffectiveTriggerTime( binding );
+                return state._bReleased == SW_TRUE && state._heldSeconds < getEffectiveTriggerTime( binding );
             }
             case ActionTrigger::Pulse:
             {
@@ -230,10 +230,10 @@ namespace sw
                     return true;
                 const float32 navDelay = _navRepeatDelaySeconds.toSecondsFloat32();
                 const float32 navRate  = _navRepeatRateSeconds.toSecondsFloat32();
-                if ( state._bDown == SW_TRUE && state._holdDuration >= navDelay )
+                if ( state._bDown == SW_TRUE && state._heldSeconds >= navDelay )
                 {
-                    const float32 repeatTime     = state._holdDuration - navDelay;
-                    const float32 prevRepeatTime = ( state._holdDuration - deltaSeconds ) - navDelay;
+                    const float32 repeatTime     = state._heldSeconds - navDelay;
+                    const float32 prevRepeatTime = ( state._heldSeconds - deltaSeconds ) - navDelay;
                     if ( prevRepeatTime < 0.0f )
                         return true;
                     const int32 stepNow  = static_cast<int32>( repeatTime / navRate );

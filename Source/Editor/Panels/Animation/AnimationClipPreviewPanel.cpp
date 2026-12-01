@@ -172,14 +172,14 @@ namespace sw::editor
         AnimationClipPreviewInfo info;
         if ( _model.gatherClipInfo( getPreviewScene(), getLoadedAssetPath(), info ) == false )
             return; // 읽지 못했다 — 상태 줄이 알렸다
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DurationSTracksCurves", TextArgumentList().addDecimal( "duration", static_cast<float64>( info._durationSeconds ), 2 ).addInteger( "trackCount", static_cast<int64>( info._trackCount ) ).addInteger( "curvesCount", static_cast<int64>( info._curveCount ) ).addText( "loopingByDefault", info._defaultLoopMode == LoopMode::Loop ? "yes" : "no" ).addText( "rootMotionTrack", info._bHasRootMotion != SW_FALSE ? "yes" : "no" ).addText( "findNotifyTrack", info._bHasNotifyTrack != SW_FALSE ? "yes" : "no" ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "DurationSTracksCurves", TextArgumentList().addDecimal( "duration", info._durationSeconds.toSeconds(), 2 ).addInteger( "trackCount", static_cast<int64>( info._trackCount ) ).addInteger( "curvesCount", static_cast<int64>( info._curveCount ) ).addText( "loopingByDefault", info._defaultLoopMode == LoopMode::Loop ? "yes" : "no" ).addText( "rootMotionTrack", info._bHasRootMotion != SW_FALSE ? "yes" : "no" ).addText( "findNotifyTrack", info._bHasNotifyTrack != SW_FALSE ? "yes" : "no" ) ).c_str() );
     }
 
     bool AnimationClipPreviewPanel::findPreviewClipDuration( float32& outSeconds ) const
     {
-        if ( _model.getClipSeconds() <= 0.0f || _model.hasBody( getPreviewScene() ) == false )
+        if ( _model.getClipLength() <= Duration::zero() || _model.hasBody( getPreviewScene() ) == false )
             return false;
-        outSeconds = _model.getClipSeconds();
+        outSeconds = _model.getClipLength().toSecondsFloat32();
         return true;
     }
 
@@ -211,7 +211,7 @@ namespace sw::editor
     {
         if ( _model.readPlayTime( getPreviewScene(), outTime ) == false )
             return false;
-        outDuration = _model.getClipSeconds();
+        outDuration = _model.getClipLength().toSecondsFloat32();
         return true;
     }
 

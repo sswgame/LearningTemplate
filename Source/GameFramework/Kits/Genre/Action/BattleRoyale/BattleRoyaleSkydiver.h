@@ -3,6 +3,7 @@
  * @brief 비행기 경로와 낙하를 다룹니다. 경로는 맵을 가로지르는 시드 기반 무작위 직선이며 뛰어내릴 수 있는 구간이 있고, 낙하는 자유 낙하에서 낙하산으로 이어지며 수평 이동과 착지 지점 예측을 지원합니다.
  */
 #pragma once
+#include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
@@ -31,15 +32,15 @@ namespace sw
          */
         [[nodiscard]] static bool makeRandom( const BattleRoyaleFlightDef& settings, float32 mapSize, uint32 seed, BattleRoyaleFlightPath& outPath );
 
-        float32 computeLength() const;
-        float32 computeDuration() const;
+        float32  computeLength() const;
+        Duration computeDuration() const;
         /** @brief 이륙 뒤 @p time 초의 비행기 수평 위치를 반환합니다. 경로가 끝난 뒤에는 끝 위치를 반환합니다. */
         float2 computePosition( float32 time ) const;
         /** @brief 그 시각에 뛰어내릴 수 있는지 반환합니다. */
         bool    canJump( float32 time ) const;
-        float32 computeJumpOpenTime() const { return computeDuration() * _jumpStartRatio; }
+        float32 computeJumpOpenTime() const { return computeDuration().toSecondsFloat32() * _jumpStartRatio; }
         /** @brief 이 시각에 아직 비행기에 탄 사람은 모두 내립니다. */
-        float32 computeJumpCloseTime() const { return computeDuration() * _jumpEndRatio; }
+        float32 computeJumpCloseTime() const { return computeDuration().toSecondsFloat32() * _jumpEndRatio; }
     };
 } // namespace sw
 

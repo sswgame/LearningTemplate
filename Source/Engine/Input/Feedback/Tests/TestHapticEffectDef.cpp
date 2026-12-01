@@ -48,7 +48,7 @@ SW_TEST_CASE( HapticEffectTest, InterpolatesBetweenKeysAndHoldsTheEnd )
 {
     HapticEffectDef effect;
     SW_EXPECT_TRUE( effect.loadFromDetachedText( kRampXML ) );
-    SW_EXPECT_NEAR( effect.getDuration(), 0.5f, 1.0e-6f );
+    SW_EXPECT_NEAR( effect.getDuration().toSecondsFloat32(), 0.5f, 1.0e-6f );
     const float2 middle = effect.evaluate( 0.25f );
     SW_EXPECT_NEAR( middle._x, 0.5f, 1.0e-5f );
     SW_EXPECT_NEAR( middle._y, 0.5f, 1.0e-5f );

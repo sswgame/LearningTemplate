@@ -139,7 +139,7 @@ namespace sw
         const IAnimationPlayable* _pSource{ nullptr };
         float32                   _time{ 0.0f };
         float32                   _weight{ 1.0f };
-        float32                   _duration{ 0.0f };
+        Duration                  _duration{};
         uint32                    _eventIndex{ 0 };
         AnimationNotifyPhase      _phase{ AnimationNotifyPhase::Instant };
     };

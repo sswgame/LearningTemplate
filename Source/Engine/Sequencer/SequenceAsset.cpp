@@ -627,11 +627,11 @@ namespace sw
             /** @brief 문맥에 프레임 속도가 없을 때 쓰는 값입니다. */
             static constexpr float32 kFallbackFramesPerSecond = 30.0f;
 
-            /** @brief 항목 구간의 길이(초)입니다. 끝 프레임도 구간이라 하나를 더한다. */
-            static float32 computeSpanSeconds( const SequenceSpanContext& context )
+            /** @brief 항목 구간의 길이입니다. 끝 프레임도 구간이라 하나를 더한다. */
+            static Duration computeSpanSeconds( const SequenceSpanContext& context )
             {
                 const float32 fps = context._framesPerSecond > 0.0f ? context._framesPerSecond : kFallbackFramesPerSecond;
-                return static_cast<float32>( context._pItem->_end - context._pItem->_start + 1 ) / fps;
+                return Duration::fromSeconds( static_cast<float32>( context._pItem->_end - context._pItem->_start + 1 ) / fps );
             }
 
             static SkeletalAnimatorComponent* findAnimator( const SequenceSpanContext& context )
@@ -720,7 +720,7 @@ namespace sw
                 const SequenceBinding* pBinding = context._pAsset != nullptr ? context._pAsset->findBinding( context._pItem->_binding ) : nullptr;
                 const string           speaker  = pBinding != nullptr && pBinding->_name.empty() == false ? LocalizedMessage( pBinding->_name ).str() : string{};
                 // 보이는 시간은 벽시계다 — 2 배속이면 구간이 반 시간에 지나간다(속도 0 은 플레이어가 거절한다).
-                context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, Duration::fromSeconds( computeSpanSeconds( context ) / MathUtil::abs( context._playRate ) ) );
+                context._pState->_subtitleLineID = pSubtitles->postSubtitle( speaker, text, computeSpanSeconds( context ).scaledBy( 1.0 / static_cast<float64>( MathUtil::abs( context._playRate ) ) ) );
             }
 
             static void leaveSubtitle( const SequenceSpanContext& context )

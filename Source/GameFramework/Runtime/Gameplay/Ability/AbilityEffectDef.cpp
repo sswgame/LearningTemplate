@@ -34,11 +34,11 @@ namespace sw
         return baseValue;
     }
 
-    float32 AbilityEffectSpec::computeDuration() const
+    Duration AbilityEffectSpec::computeDuration() const
     {
         if ( _pDef == nullptr || _pDef->_durationPolicy != EffectDurationPolicy::HasDuration )
-            return 0.0f;
-        return MathUtil::max( 0.0f, _pDef->_durationSeconds.compute( _level ) );
+            return Duration::zero();
+        return Duration::fromSeconds( MathUtil::max( 0.0f, _pDef->_durationSeconds.compute( _level ) ) ); // 레벨 직선은 float 초다(GAS DurationMagnitude)
     }
 
     optional<float32> AbilityEffectSpec::getSetByCallerMagnitude( const hashed_string& name ) const

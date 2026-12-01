@@ -384,7 +384,7 @@ SW_TEST_CASE( BattleRoyaleDropTest, PathTimingBoundaries )
     path._jumpStartRatio = 0.25f;
     path._jumpEndRatio   = 0.75f;
     SW_EXPECT_NEAR( 100.0f, path.computeLength(), kZoneTolerance );
-    SW_EXPECT_NEAR( 10.0f, path.computeDuration(), kZoneTolerance );
+    SW_EXPECT_NEAR( 10.0f, path.computeDuration().toSecondsFloat32(), kZoneTolerance );
     SW_EXPECT_NEAR( 50.0f, path.computePosition( 5.0f )._x, kZoneTolerance );
     SW_EXPECT_NEAR( 0.0f, path.computePosition( -3.0f )._x, kZoneTolerance );
     SW_EXPECT_NEAR( 100.0f, path.computePosition( 30.0f )._x, kZoneTolerance );
@@ -396,7 +396,7 @@ SW_TEST_CASE( BattleRoyaleDropTest, PathTimingBoundaries )
     sw::BattleRoyaleFlightPath still;
     still._start = sw::float2{ 3.0f, 4.0f };
     still._end   = still._start;
-    SW_EXPECT_NEAR( 0.0f, still.computeDuration(), kZoneTolerance );
+    SW_EXPECT_NEAR( 0.0f, still.computeDuration().toSecondsFloat32(), kZoneTolerance );
     SW_EXPECT_NEAR( 3.0f, still.computePosition( 1.0f )._x, kZoneTolerance );
 }
 

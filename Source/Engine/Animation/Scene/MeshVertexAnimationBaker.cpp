@@ -103,7 +103,7 @@ namespace sw
             return false;
         }
         outAnimation._framesPerSecond   = effectiveRate;
-        outAnimation._duration          = duration;
+        outAnimation._duration          = clip.getDuration();
         outAnimation._loopMode          = bLoop ? LoopMode::Loop : LoopMode::Once;
         outAnimation._bAnchorRootMotion = bAnchorRootMotion ? SW_TRUE : SW_FALSE;
         return true;
