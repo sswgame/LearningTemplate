@@ -361,7 +361,7 @@ namespace sw
             (void)_director.getBuiltinIntensityModel().addSignal( hashed_string( "damageTaken" ), amount );
     }
 
-    void ShooterGameModeComponent::spawnEffect( const float3& position, float32 size, const float4& color, Duration lifetimeSeconds )
+    void ShooterGameModeComponent::spawnEffect( const float3& position, float32 size, const float4& linearColor, Duration lifetimeSeconds )
     {
         GameObjectManager* pManager = getObjectManager();
         MeshComponent*     pMesh    = pManager != nullptr ? acquirePooledMesh( *pManager, _effectPool, _effectPoolSize, "ShotEffect", lifetimeSeconds ) : nullptr;
@@ -370,11 +370,11 @@ namespace sw
         pMesh->setLocalPosition( position );
         pMesh->setLocalRotation( float3{ 0.0f, 0.0f, 0.0f } );
         pMesh->setLocalScale( float3{ size } );
-        (void)_tintCache.apply( *pMesh, SRGBColor{ color._x, color._y, color._z, color._w } ); // 풀에서 꺼낼 때마다 다시 칠한다. shortcut: 효과 색은 HDR 선형 float4 인데 Color 매개변수가 sRGB 로 푼다, 머티리얼이 HDR 틴트 매개변수를 받을 때 선형으로 넘긴다
+        (void)_tintCache.applyLinear( *pMesh, linearColor ); // 풀에서 꺼낼 때마다 다시 칠한다
         pMesh->setVisible( true );
     }
 
-    void ShooterGameModeComponent::spawnTracer( const float3& from, const float3& to, float32 width, const float4& color, Duration lifetimeSeconds )
+    void ShooterGameModeComponent::spawnTracer( const float3& from, const float3& to, float32 width, const float4& linearColor, Duration lifetimeSeconds )
     {
         const float3  span   = to - from;
         const float32 length = span.getLength();
@@ -391,7 +391,7 @@ namespace sw
         pMesh->setLocalPosition( from + span * 0.5f );
         pMesh->setLocalRotation( float3{ pitch, yaw, 0.0f } );
         pMesh->setLocalScale( float3{ width, width, length } );
-        (void)_tintCache.apply( *pMesh, SRGBColor{ color._x, color._y, color._z, color._w } ); // 풀에서 꺼낼 때마다 다시 칠한다. shortcut: 효과 색은 HDR 선형 float4 인데 Color 매개변수가 sRGB 로 푼다, 머티리얼이 HDR 틴트 매개변수를 받을 때 선형으로 넘긴다
+        (void)_tintCache.applyLinear( *pMesh, linearColor ); // 풀에서 꺼낼 때마다 다시 칠한다
         pMesh->setVisible( true );
     }
 

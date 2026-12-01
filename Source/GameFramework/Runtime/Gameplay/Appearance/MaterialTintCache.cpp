@@ -12,28 +12,30 @@ namespace sw
     {
     }
 
-    shared_ptr<MaterialInstance> MaterialTintCache::acquire( Material* pMaterial, const SRGBColor& color )
+    shared_ptr<MaterialInstance> MaterialTintCache::acquireLinear( Material* pMaterial, const float4& linearColor )
     {
         if ( pMaterial == nullptr )
             return nullptr;
         for ( const Entry& entry : _listEntry )
         {
-            if ( entry._color == color && entry._instance->getParent() == pMaterial )
+            const float4& cached     = entry._linearColor;
+            const bool    bSameColor = cached._x == linearColor._x && cached._y == linearColor._y && cached._z == linearColor._z && cached._w == linearColor._w;
+            if ( bSameColor && entry._instance->getParent() == pMaterial )
                 return entry._instance;
         }
         Entry entry;
         entry._instance = MaterialInstance::create( pMaterial );
         if ( entry._instance == nullptr )
             return nullptr;
-        entry._instance->setVectorParameter( hashed_string( kMaterialColorParameter ), color.toEncoded() ); // 패킹이 sRGB 를 선형으로 푼다
-        entry._color = color;
+        entry._instance->setLinearColorParameter( hashed_string( kMaterialColorParameter ), linearColor );
+        entry._linearColor = linearColor;
         _listEntry.push_back( entry );
         return entry._instance;
     }
 
-    bool MaterialTintCache::apply( MeshComponent& mesh, const SRGBColor& color )
+    bool MaterialTintCache::applyLinear( MeshComponent& mesh, const float4& linearColor )
     {
-        shared_ptr<MaterialInstance> instance = acquire( mesh.getMaterial(), color );
+        shared_ptr<MaterialInstance> instance = acquireLinear( mesh.getMaterial(), linearColor );
         if ( instance == nullptr )
             return false;
         mesh.setMaterialInstance( std::move( instance ) );

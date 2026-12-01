@@ -26,7 +26,6 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사 18 개(약 440 건)와 `google-default-arguments`(가상 함수 기본 인자 554 건)를 `tidy --out` JSON 으로 세어 갈래로 나눠 고친다.
-- `FarmPlotViewComponent` 색 넷과 Shooter 효과 색(`_tracerColor` · `_muzzleFlashColor` · `_effectColor`)을 머티리얼 HDR 틴트 매개변수로 옮긴다. `VoxelBlockCatalog::_color` 를 정점 색에 넘길 때 `toLinear` 로 푼다. 다 옮기면 `PropertyGridLayout::isColorRequested` 의 `Meta = "Color"` 갈래와 `Color.h` 의 `decodeSRGB` 경계 문단을 지운다.
 - 결정성 후보를 고친다: 빠짐 · 들어옴으로 순위(머티리얼 · 메시를 처음 쓴 칸)가 바뀌어도 구성원 고치기가 배치 차례를 그대로 두는 것(순위를 에셋 GUID 로 바꾸거나 순위가 바뀌면 다시 나눈다), 포인터 키 `unordered_map` 을 도는 렌더 경로. GPU 불투명 배치 안 차례는 원자 연산 차례 그대로 두니(`GPUScene::uploadBatchTable` 주석) 아래 장면이 같은 깊이 겹침 때문인지 본다. 대상 장면: passvisibility · serializepasses · shooter3d_hitdecals · hitdecalbody · skycloudshadow · 넷 교전 결과.
 
 ## 3. 단일화

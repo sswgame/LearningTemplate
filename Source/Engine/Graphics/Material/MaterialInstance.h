@@ -97,6 +97,11 @@ namespace sw
         /** @brief 벡터 파라미터를 설정합니다. 정적 종류 칸 거절은 `setScalarParameter` 와 같습니다. */
         void setVectorParameter( hashed_string name, const float4& value );
         /**
+         * @brief Color 파라미터에 선형 색을 씁니다. 칸이 sRGB(`bSrgb`)여도 풀지 않고 1 넘는 HDR 값도 받습니다(언리얼 `SetVectorParameterValue( FLinearColor )`).
+         * @details `setVectorParameter` 는 sRGB Color 칸의 값을 적은 색으로 보고 패킹에서 푼다. 코드가 만든 선형 · HDR 틴트는 이 세터로 쓴다.
+         */
+        void setLinearColorParameter( hashed_string name, const float4& linearColor );
+        /**
          * @brief 텍스처 파라미터를 텍스처 에셋으로 덮어씁니다(에셋 경로, 예: `engine/textures/perlin.dds`). 빈 경로면 덮어쓰기를 지웁니다.
          * @details 언리얼 MIC 의 `SetTextureParameterValue( UTexture* )`, 유니티 `MaterialPropertyBlock.SetTexture( Texture )` 처럼 디스크립터
          *          인덱스가 아니라 텍스처 자체를 가리킨다. 경로만 적고, 다음 `getRenderBinding` 이 TextureCache 로 요청하고 반환한다.
@@ -152,9 +157,10 @@ namespace sw
         /** @brief 값 덮어쓰기의 모양입니다. 스칼라 · 벡터는 이진으로 들고 글은 조회 때만 만든다. */
         enum class ValueKind : uint8
         {
-            Text,   ///< 글 그대로(`setParameter`). 패킹 때 프로퍼티 종류대로 읽는다.
-            Scalar, ///< `setScalarParameter`
-            Vector  ///< `setVectorParameter`
+            Text,       ///< 글 그대로(`setParameter`). 패킹 때 프로퍼티 종류대로 읽는다.
+            Scalar,     ///< `setScalarParameter`
+            Vector,     ///< `setVectorParameter`
+            LinearColor ///< `setLinearColorParameter`. 네 칸이고 sRGB 를 풀지 않는다
         };
 
         /**
@@ -171,7 +177,7 @@ namespace sw
             uint8                   _bDirty{ SW_TRUE }; ///< 마지막 사본 뒤에 바뀌었다 — 다음 사본이 이 칸만 다시 쓴다
 
             /** @brief float 칸 수입니다. */
-            uint32 getFloatCount() const { return _kind == ValueKind::Vector ? 4u : 1u; }
+            uint32 getFloatCount() const { return _kind == ValueKind::Scalar ? 1u : 4u; }
             /** @brief 조회용 글입니다. */
             string makeText() const;
         };

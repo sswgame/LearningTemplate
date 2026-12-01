@@ -290,6 +290,8 @@ namespace sw
         // 못 읽는 값은 패커가 오류로 남기고 칸은 부모 값 그대로다.
         if ( inoutOverride._kind == ValueKind::Text )
             (void)MaterialPacking::packValueIntoBuffer( *pProp, inoutOverride._text, inoutBytes );
+        else if ( inoutOverride._kind == ValueKind::LinearColor )
+            (void)MaterialPacking::packLinearColorIntoBuffer( *pProp, inoutOverride._arrValue, inoutBytes );
         else
             (void)MaterialPacking::packFloatsIntoBuffer( *pProp, inoutOverride._arrValue, inoutOverride.getFloatCount(), inoutBytes );
     }
@@ -520,6 +522,12 @@ namespace sw
     {
         const float32 arrValue[4] = { value._x, value._y, value._z, value._w };
         assignFloats( name, ValueKind::Vector, arrValue, 4 );
+    }
+
+    void MaterialInstance::setLinearColorParameter( hashed_string name, const float4& linearColor )
+    {
+        const float32 arrValue[4] = { linearColor._x, linearColor._y, linearColor._z, linearColor._w };
+        assignFloats( name, ValueKind::LinearColor, arrValue, 4 );
     }
 
     void MaterialInstance::setTextureParameter( hashed_string name, string_view textureAssetPath )
