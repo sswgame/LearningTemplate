@@ -26,6 +26,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Delegate/SubscriptionList.h"
@@ -194,6 +195,18 @@ namespace sw
         void update( float32 deltaTime ) override;
         /** @brief 워커에 넘긴 군중 진행을 기다리고 결과(⑥)를 오브젝트 · 컨트롤러에 씁니다(`FlushPostAnimation` 단계 본문 앞, 게임 스레드). 넘긴 것이 없으면 할 일이 없습니다. */
         void completeFrameJob() override;
+        /**
+         * @brief 리플레이 키가 싣는 내비게이션 상태를 씁니다 — 에이전트마다 주인 오브젝트 id 와 이동 결과 칸 · 군중 상태(`NavAgentCrowdSync::writeAgentState`), 주인 id 차례.
+         * @details 씬 스냅숏은 목적지만 싣는다. 군중의 통로 · 속도 · 목표 요청이 빠지면 되돌린 에이전트가 경로를 처음부터 찾고 속도 0 에서 출발해 기록과 갈린다.
+         *          군중 진행을 워커에 넘긴 채(⑤ 뒤 ⑥ 앞)면 컴포넌트 칸과 군중이 다른 틱이라 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
+        /**
+         * @brief `writeSimulationState` 의 짝입니다. 씬 스냅숏 복원(오브젝트와 감독이 다시 세운 파생 오브젝트) 뒤에 부릅니다. 군중 상태는 다음 갱신이 에이전트를 군중에 넣을 때 입힌다.
+         * @param mapObjectID 뜬 오브젝트 id → 지금 id(`GameStateSnapshot` 복원이 낸 표). 표에 없는 오브젝트는 스냅숏이 싣지 않아 다시 서지 않은 것이라 건너뛴다.
+         * @return 짝지은 오브젝트에 에이전트가 없거나 바이트가 깨졌으면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool restoreSimulationState( const vector<uint8>& bytes, const unordered_map<uint64, uint64>& mapObjectID );
         /** @brief 씬 원본 경로를 받아 쿠킹한 내비메시(`<씬>.navmesh`)를 찾는 이름으로 둡니다(`setSourcePath`). */
         void onSceneLoading( string_view sourcePath ) override { setSourcePath( sourcePath ); }
         /**

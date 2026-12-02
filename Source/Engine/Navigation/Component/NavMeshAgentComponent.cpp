@@ -66,6 +66,7 @@ namespace sw
         , _linkType{}
         , _listRoutePoint{}
         , _routeTarget{}
+        , _pendingCrowdState{}
         , _crowdAgentID{ NavigationConstant::kInvalidAgentID }
         , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _crowdIndex{ SceneNavigationSubsystem::kNotRegistered }
@@ -176,6 +177,7 @@ namespace sw
             stop();
         _velocity        = float3{ 0.0f, 0.0f, 0.0f };
         _desiredVelocity = float3{ 0.0f, 0.0f, 0.0f };
+        _pendingCrowdState.clear();
         return SpawnStateReset::Reset;
     }
 
