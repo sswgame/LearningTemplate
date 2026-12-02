@@ -2925,6 +2925,9 @@ namespace sw
         // Vulkan 은 쓰기 전에 반드시 리셋해야 한다. 안 하면 결과가 정의되지 않는다.
         if ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _timestampPool != VK_NULL_HANDLE )
             vkCmdResetQueryPool( _listCommandBuffer[getFrameSlot()], _timestampPool, getTimestampBase(), constant::render::kMaxGPUTimestampSlot );
+        // 새 스왑체인의 이미지는 UNDEFINED 다. 이 프레임이 백버퍼에 쓰지 않아도(resize 앞 프레임은 복사를 건너뛴다) present 가 PRESENT_SRC 를 보게 처음 쓰일 때 옮긴다.
+        if ( _swapChain.takeCurrentImageFirstUse() )
+            transitionImageLayout( _listCommandBuffer[getFrameSlot()], _swapChain.getCurrentImage(), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
 
         // 프레임 스트림의 첫 세그먼트. 리스트가 제출될 때마다 여기서 잘리고 새 세그먼트가 열린다.
         _activeFrameBuffer  = _listCommandBuffer[getFrameSlot()];

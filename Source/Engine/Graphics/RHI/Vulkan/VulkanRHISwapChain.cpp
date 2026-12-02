@@ -541,6 +541,7 @@ namespace sw
         _imageIndex             = 0;
         _createdTransform       = static_cast<uint32>( capabilities.currentTransform );
         _listImageFence.assign( _listImage.size(), VK_NULL_HANDLE );
+        _listImageUsed.assign( _listImage.size(), SW_FALSE );
 
         return createImageViews( device );
     }
@@ -744,6 +745,7 @@ namespace sw
         // 스왑체인이 소유한 이미지이므로 핸들만 버린다. 쥐고 있던 이미지도 같이 사라진다 — 남기면 새 스왑체인에서 첫 acquire 를 건너뛰어 이미지 없이 그린다.
         _listImage.clear();
         _listImageFence.clear();
+        _listImageUsed.clear();
         _imageIndex  = 0;
         _bImageHeld  = SW_FALSE;
         _acquireWait = nullptr;
@@ -819,6 +821,14 @@ namespace sw
         if ( toSwapChainStatus( result ) == VulkanSwapChainStatus::Failed )
             SW_LOG_ERROR_ONCE_ID( "Vulkan.VkQueuePresentKHRFailedErrorCode", "vkQueuePresentKHR failed! Error code: %#", static_cast<int32>( result ) );
         return toSwapChainStatus( result );
+    }
+
+    bool VulkanRHISwapChain::takeCurrentImageFirstUse()
+    {
+        if ( _imageIndex >= _listImageUsed.size() || _listImageUsed[_imageIndex] != SW_FALSE )
+            return false;
+        _listImageUsed[_imageIndex] = SW_TRUE;
+        return true;
     }
 
     VkImage VulkanRHISwapChain::getCurrentImage() const
