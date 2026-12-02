@@ -134,7 +134,8 @@ namespace sw
          * @brief 현재 이미지가 이 스왑체인에서 처음 쓰이면 true 를 돌려주고 쓰인 것으로 적습니다.
          * @details 스왑체인 이미지는 UNDEFINED 로 태어나고, 엔진은 쓰지 않는 동안 PRESENT_SRC 로 둔다고 본다(LOAD 렌더 패스 · 백버퍼 읽기 블릿 · present).
          *          present 는 PRESENT_SRC 를 요구한다(VUID-VkPresentInfoKHR-pImageIndices-01430, https://docs.vulkan.org/refpages/latest/refpages/source/VkPresentInfoKHR.html).
-         *          백버퍼에 쓰지 않는 프레임(resize 앞 프레임의 복사 건너뛰기)도 그 가정을 지키게, 부르는 쪽은 true 면 프레임 첫머리에서 UNDEFINED → PRESENT_SRC 로 옮긴다.
+         *          백버퍼에 쓰지 않는 프레임(resize 앞 프레임의 복사 건너뛰기, 획득 뒤 열리지 않은 패스)도 그 가정을 지키게, 획득한 자리에서
+         *          `VulkanRHIDevice::prepareAcquiredImageForPresent` 가 true 면 UNDEFINED → PRESENT_SRC 로 옮긴다(메인 창과 다른 창 모두).
          */
         [[nodiscard]] bool takeCurrentImageFirstUse();
         /**

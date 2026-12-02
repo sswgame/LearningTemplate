@@ -215,7 +215,7 @@ namespace sw
         [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
         void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
         void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ) != nullptr; }
+        [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain, currentCommandBuffer() ) != nullptr; }
         /** @brief present 모드를 새 VSync 값으로 바꾸도록 스왑체인을 다음 `beginFrame` 에서 다시 만들게 표시합니다. */
         void applyVSyncInternal() override;
         /** @brief 주 창의 SDR 포맷이 바뀌었으면 다른 창의 스왑체인을 그 포맷으로 다시 짓습니다. 주 창을 다시 만든 뒤(GPU 가 쉴 때) 부른다. */
@@ -624,8 +624,15 @@ namespace sw
          * @brief 렌더 패스가 고른 스왑체인(`RHIRenderPassInfo::_pSwapChain`)을 이 백엔드의 것으로 풉니다. nullptr 은 메인 창입니다.
          * @details 다른 창은 이 프레임에 처음 쓰일 때 이미지를 획득하고(낡았으면 그 자리에서 다시 만든다) 그 신호를 이 프레임의 첫 제출이 기다리게 하며,
          *          `endFrame` 의 신호 · 표시 목록에 오른다. 이번 프레임에 그릴 수 없으면 nullptr 입니다.
+         *          획득한 이미지가 처음 쓰이면 @p cmd 에 PRESENT_SRC 전이를 기록한다(`prepareAcquiredImageForPresent`). 획득 뒤 패스가 열리지 않아도 표시할 수 있다.
          */
-        VulkanRHISwapChain* useSwapChain( IRHISwapChain* pSwapChain );
+        VulkanRHISwapChain* useSwapChain( IRHISwapChain* pSwapChain, VkCommandBuffer cmd );
+        /**
+         * @brief 방금 획득한 @p swapChain 의 이미지가 그 스왑체인에서 처음 쓰이면 @p cmd 에 UNDEFINED → PRESENT_SRC 를 기록합니다.
+         * @details 획득한 이미지는 이 프레임 끝에 표시되고, present 는 PRESENT_SRC 를 요구한다(VUID-VkPresentInfoKHR-pImageIndices-01430).
+         *          그래서 "쓰지 않는 동안 스왑체인 이미지는 PRESENT_SRC" 를 획득 자리에서 세운다. 메인 창(`beginFrame`)과 다른 창(`useSwapChain`)이 이 한 곳을 지난다.
+         */
+        void prepareAcquiredImageForPresent( VkCommandBuffer cmd, VulkanRHISwapChain& swapChain );
         /** @brief 다른 창의 스왑체인 · 프레임버퍼 · 세마포어를 새 크기(창 크기, 논리)로 다시 만듭니다. GPU 는 비어 있어야 합니다. */
         [[nodiscard]] bool rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent );
         /** @brief `useSwapChain` 이 낡았다고 본 창들을 한 번의 GPU 대기로 다시 만듭니다(`beginFrame` 첫머리 — 메인 창 재생성과 같은 자리). */

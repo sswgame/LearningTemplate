@@ -2236,7 +2236,15 @@ namespace sw
         return bBuilt;
     }
 
-    VulkanRHISwapChain* VulkanRHIDevice::useSwapChain( IRHISwapChain* pSwapChain )
+    void VulkanRHIDevice::prepareAcquiredImageForPresent( VkCommandBuffer cmd, VulkanRHISwapChain& swapChain )
+    {
+        if ( cmd == VK_NULL_HANDLE ) // 기록할 곳이 없으면 처음 쓰임 표시를 남겨 다음 획득이 옮기게 한다
+            return;
+        if ( swapChain.takeCurrentImageFirstUse() )
+            transitionImageLayout( cmd, swapChain.getCurrentImage(), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
+    }
+
+    VulkanRHISwapChain* VulkanRHIDevice::useSwapChain( IRHISwapChain* pSwapChain, VkCommandBuffer cmd )
     {
         _renderThread.assumeHeldByJoinedTask(); // 렌더 패스를 여는 기록(렌더 스레드와 그 병렬 기록 태스크)이 부른다 — 다른 창은 프레임 스트림만 고른다
         if ( pSwapChain == nullptr || pSwapChain == &_swapChain )
@@ -2264,6 +2272,8 @@ namespace sw
         if ( acquireWait != VK_NULL_HANDLE )
             _listPendingAcquireWait.push_back( acquireWait );
         reportQueueResult( window.waitForImageReuse( _device, _listInFlightFence[getFrameSlot()] ), "useSwapChain: vkWaitForFences (image in flight)" );
+        // 표시 목록에 오르면 이 이미지는 프레임 끝에 표시된다. 뒤의 패스가 열리지 않아도(NoBackBuffer) PRESENT_SRC 여야 한다.
+        prepareAcquiredImageForPresent( cmd, window );
         (void)_windowSwapChains.markUsedThisFrame( window );
         return &window;
     }
@@ -2926,8 +2936,7 @@ namespace sw
         if ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _timestampPool != VK_NULL_HANDLE )
             vkCmdResetQueryPool( _listCommandBuffer[getFrameSlot()], _timestampPool, getTimestampBase(), constant::render::kMaxGPUTimestampSlot );
         // 새 스왑체인의 이미지는 UNDEFINED 다. 이 프레임이 백버퍼에 쓰지 않아도(resize 앞 프레임은 복사를 건너뛴다) present 가 PRESENT_SRC 를 보게 처음 쓰일 때 옮긴다.
-        if ( _swapChain.takeCurrentImageFirstUse() )
-            transitionImageLayout( _listCommandBuffer[getFrameSlot()], _swapChain.getCurrentImage(), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
+        prepareAcquiredImageForPresent( _listCommandBuffer[getFrameSlot()], _swapChain );
 
         // 프레임 스트림의 첫 세그먼트. 리스트가 제출될 때마다 여기서 잘리고 새 세그먼트가 열린다.
         _activeFrameBuffer  = _listCommandBuffer[getFrameSlot()];
