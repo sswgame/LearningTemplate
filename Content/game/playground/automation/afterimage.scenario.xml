@@ -13,7 +13,7 @@
 	<WaitUntil watch="Afterimage.CaptureCount" atLeast="3" timeoutSeconds="3"/>
 	<Expect watch="Afterimage.Visible" atLeast="1"/>
 	<Expect watch="Afterimage.Visible" atMost="6"/>
-	<Screenshot file="afterimage_still.ppm" stability="Assets"/>
+	<Screenshot file="afterimage_still.ppm"/>
 	<DevCommand line="object.place Actor 1.5 0 0"/>
 	<AdvanceSimulation frames="8"/> <!-- 옮긴 뒤 잔상이 쌓이는 시간(시간이 내용) -->
 	<DevCommand line="object.place Actor 3 0 0"/>

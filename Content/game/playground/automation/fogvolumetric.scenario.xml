@@ -16,7 +16,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<Expect watch="Render.FogVolumeState" is="Disabled"/>
-	<Screenshot file="fog_plain.ppm" stability="Assets"/>
+	<Screenshot file="fog_plain.ppm"/>
 	<LoadScene path="guid:c8b55a066b522e9826b37e481a3191bc" timeoutFrames="600"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<Screenshot file="fog_volume.ppm"/>
