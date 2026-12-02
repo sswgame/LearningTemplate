@@ -2259,7 +2259,7 @@ namespace sw
         if ( _bFrameStarted == SW_FALSE || isDeviceLost() )
             return nullptr;
 
-        VulkanSwapChainStatus status = window.isValid() ? acquireSwapChainImage( window, "useSwapChain: vkAcquireNextImageKHR" ) : VulkanSwapChainStatus::OutOfDate;
+        VulkanSwapChainStatus status = window.isValid() ? window.acquireNextImage( _device, getFrameSlot() ) : VulkanSwapChainStatus::OutOfDate;
         if ( status == VulkanSwapChainStatus::OutOfDate || status == VulkanSwapChainStatus::SurfaceLost )
         {
             // 창 크기가 바뀌었거나 표면이 낡았다 — 프레임 중간에 GPU 를 비우지 않고 이번 프레임은 이 창을 건너뛴다.
@@ -2552,18 +2552,6 @@ namespace sw
             vkDestroyFence( _device, fence, nullptr );
         }
         return bIdle;
-    }
-
-    VulkanSwapChainStatus VulkanRHIDevice::acquireSwapChainImage( VulkanRHISwapChain& swapChain, const utf8* pWhat )
-    {
-        VulkanSwapChainStatus status = VulkanSwapChainStatus::Timeout;
-        (void)waitForGPU( pWhat, [this, &swapChain, &status]( Duration slice )
-        {
-            status = swapChain.acquireNextImage( _device, getFrameSlot(), static_cast<uint64>( slice.toNanoseconds() ) );
-            // 잃은 장치도 대기를 끝내고 부르는 쪽에 넘긴다 — 부르는 쪽이 마지막 패스 표지와 함께 보고한다(`reportQueueResult`).
-            return status == VulkanSwapChainStatus::Timeout ? RHIFenceWaitStep::Pending : RHIFenceWaitStep::Reached;
-        } );
-        return status; // 시한을 넘겼으면 Timeout 이고 waitForGPU 가 장치 소실로 보고했다
     }
 
     bool VulkanRHIDevice::debugRemoveDevice()
@@ -2940,7 +2928,7 @@ namespace sw
         // 앞 프레임이 present 하지 않았다면 그때 획득한 이미지를 스왑체인이 아직 쥐고 있고, acquireNextImage 는 그 이미지를 돌려준다(VulkanRHISwapChain 머리말).
         _listPendingAcquireWait.clear();
         {
-            VulkanSwapChainStatus status = acquireSwapChainImage( _swapChain, "beginFrame: vkAcquireNextImageKHR" );
+            VulkanSwapChainStatus status = _swapChain.acquireNextImage( _device, getFrameSlot() ); // Timeout 은 아래에서 그 프레임만 건너뛴다
             if ( status == VulkanSwapChainStatus::SurfaceLost )
             {
                 // 사양: 서피스를 잃으면 스왑체인만이 아니라 서피스부터 다시 만든다. 잃은 서피스로 다시 acquire 하면 계속 진다.
@@ -2950,7 +2938,7 @@ namespace sw
                     _bSurfaceLost = SW_TRUE;
                     return;
                 }
-                status = acquireSwapChainImage( _swapChain, "beginFrame: vkAcquireNextImageKHR (new surface)" );
+                status = _swapChain.acquireNextImage( _device, getFrameSlot() );
             }
             if ( status == VulkanSwapChainStatus::DeviceLost )
             {
@@ -2967,7 +2955,7 @@ namespace sw
                     return;
                 }
 
-                status = acquireSwapChainImage( _swapChain, "beginFrame: vkAcquireNextImageKHR (retry)" );
+                status = _swapChain.acquireNextImage( _device, getFrameSlot() );
             }
 
             // Suboptimal 은 "창과 어긋났지만 이번 프레임은 그릴 수 있다" 는 뜻이다. 위에서 이미 한 번 다시

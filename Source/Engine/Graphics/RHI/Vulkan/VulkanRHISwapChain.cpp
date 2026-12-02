@@ -5,6 +5,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 
+#include "Engine/Graphics/RHI/Backend/RHIFenceWait.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Reflection/EnumNameCache.h"
@@ -755,16 +756,18 @@ namespace sw
         _acquireWait = nullptr;
     }
 
-    VulkanSwapChainStatus VulkanRHISwapChain::acquireNextImage( VkDevice device, uint32 frameSlot, uint64 timeoutNanoseconds )
+    VulkanSwapChainStatus VulkanRHISwapChain::acquireNextImage( VkDevice device, uint32 frameSlot )
     {
         if ( _swapChain == nullptr || frameSlot >= _listImageAvailableSemaphore.size() )
             return VulkanSwapChainStatus::OutOfDate;
         if ( _bImageHeld )
             return VulkanSwapChainStatus::Success;
 
-        const VkResult              result = vkAcquireNextImageKHR( device, _swapChain, timeoutNanoseconds,
-                                                                    _listImageAvailableSemaphore[frameSlot], VK_NULL_HANDLE, &_imageIndex );
-        const VulkanSwapChainStatus status = toSwapChainStatus( result );
+        // UINT64_MAX 는 무한 대기다. 상한을 넘긴 Timeout 은 그 프레임만 건너뛴다(머리말).
+        const uint64                timeoutNanoseconds = static_cast<uint64>( RHIFenceWait::kSlice.toNanoseconds() );
+        const VkResult              result             = vkAcquireNextImageKHR( device, _swapChain, timeoutNanoseconds,
+                                                                                _listImageAvailableSemaphore[frameSlot], VK_NULL_HANDLE, &_imageIndex );
+        const VulkanSwapChainStatus status             = toSwapChainStatus( result );
         if ( status == VulkanSwapChainStatus::Failed )
             SW_LOG_ERROR_ONCE_ID( "Vulkan.VkAcquireNextImageKHRFailedErrorCode", "vkAcquireNextImageKHR failed! Error code: %#", static_cast<int32>( result ) );
         // Suboptimal 도 이미지를 넘겨준 것이다 — 쥐고, 그 신호를 기다린다.

@@ -126,10 +126,11 @@ namespace sw
          * @brief 이번 프레임에 그릴 이미지를 받아 옵니다. 성공하면 `getImageIndex()` 가 갱신됩니다.
          * @details 앞 프레임이 표시하지 않고 쥔 이미지가 있으면 다시 획득하지 않고 그것을 돌려준다(기다릴 세마포어도 없다).
          *          새로 획득했으면 그 신호를 이 프레임의 첫 제출이 기다려야 한다 — `takeAcquireWait` 로 꺼낸다.
+         *          이미지가 GPU 대기 조각 하나(`RHIFenceWait::kSlice`) 안에 나오지 않으면 `Timeout` 이고 부르는 쪽은 그 프레임만 건너뛴다. 가린 · 최소화한 창의 FIFO 표시 엔진은 이미지를 오래 쥘 수 있어(사양상 정상)
+         *          장치 소실로 보지 않는다. GPU 멈춤은 펜스 대기(`VulkanRHIDevice::waitForFence`)의 시한이 잡는다.
          * @param frameSlot 이번 프레임의 인플라이트 슬롯. 이 슬롯의 acquire 세마포어가 신호됩니다.
-         * @param timeoutNanoseconds 이미지가 없을 때 기다릴 상한입니다. 장치의 공통 GPU 대기(`VulkanRHIDevice::acquireSwapChainImage`)가 조각 시간을 넘긴다.
          */
-        VulkanSwapChainStatus acquireNextImage( VkDevice device, uint32 frameSlot, uint64 timeoutNanoseconds );
+        VulkanSwapChainStatus acquireNextImage( VkDevice device, uint32 frameSlot );
         /** @brief 방금 획득한 이미지의 acquire 세마포어를 꺼냅니다. 한 번 꺼내면 비웁니다. 물려받은 이미지면 VK_NULL_HANDLE 입니다. */
         VkSemaphore takeAcquireWait();
         /**

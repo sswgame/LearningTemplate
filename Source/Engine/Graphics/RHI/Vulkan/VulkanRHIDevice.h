@@ -345,11 +345,6 @@ namespace sw
          * @details `vkDeviceWaitIdle` 은 시한을 받지 않는다. 큐마다 빈 제출에 펜스를 달면 그 펜스는 제출 순서에서 앞선 모든 명령 뒤에 신호한다(사양 동기화 장 Fences).
          */
         [[nodiscard]] bool waitForQueuesIdle( const utf8* pWhat );
-        /**
-         * @brief @p swapChain 의 다음 이미지를 받습니다. 조각 시간을 `vkAcquireNextImageKHR` 의 timeout 으로 넘겨 공통 GPU 대기의 시한 안에서 되풀이한다.
-         * @details 시한을 넘기면 `waitForGPU` 가 이유를 남기고 장치 소실로 보고한 뒤 `Timeout` 을 준다. 그 밖의 결과(잃은 장치 포함)는 부르는 쪽이 가른다.
-         */
-        [[nodiscard]] VulkanSwapChainStatus acquireSwapChainImage( VulkanRHISwapChain& swapChain, const utf8* pWhat );
 
     private:
         struct VulkanBufferRecord;
