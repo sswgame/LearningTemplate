@@ -87,6 +87,9 @@ endif()
 # 주인(CONTENT_OWNER)을 비워 호스트 소유로 둔다. 개발 호스트가 늘 DevTools 를 링크한다.
 # 셰이더 쿠커는 이 컴파일러를 모른다. `IShaderSourceGenerator` 정적 등록(`MaterialGraphGeneratedPaths.cpp`)으로 붙는다.
 # ------------------------------------------------------------------------------
-sw_add_reflection_step(DevTools
-	MODULE DevTools
-)
+# 배포 구성은 DevTools 를 짓지 않고 `Test/` 도 include 경로에 없다. 반사 단계만 서면 ContentModuleCheck(ALL)가 끌어와 테스트 틀 헤더를 찾다 진다.
+if(NOT SW_SHIPPING_BUILD)
+	sw_add_reflection_step(DevTools
+		MODULE DevTools
+	)
+endif()

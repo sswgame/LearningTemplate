@@ -1155,8 +1155,7 @@ namespace sw
             { "g_OutputBuffer", 32 },
             // MaterialData — 머티리얼 패커가 리플렉션 오프셋으로 채운다
             { kEngineStructuredBufferNames[EngineStructuredBuffer::Materials], GPUStructSize::kLayoutFromReflection },
-            // 상수 버퍼 — PassCB 는 필드 이름으로 따로 대조한다(validatePassConstants), MaterialCB 는 리플렉션 오프셋으로 채운다
-            { cbname::kPass, GPUStructSize::kLayoutFromReflection },
+            // 상수 버퍼 — 엔진 상수 버퍼(kEngineConstantBuffers)는 표에 두지 않는다. 검사기가 필드 이름으로 따로 대조한다(validatePassConstants). MaterialCB 는 리플렉션 오프셋으로 채운다
             { cbname::kMaterial, GPUStructSize::kLayoutFromReflection },
             // 컴퓨트 상수 버퍼(scene_compute_params.hlsli, 두 언어 공유 선언)
             { cbname::kCull, sizeof( shadermath::GPUCullParams ) },

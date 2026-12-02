@@ -779,9 +779,10 @@ namespace sw
                     return;
                 for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
                 {
+                    EngineConstantBuffer engineBuffer{};
                     if ( buffer._name == shaderslot::cbname::kRootConstants )
                         validateRootConstantSize( reflection );
-                    else
+                    else if ( shaderslot::findEngineConstantBuffer( buffer._name, engineBuffer ) == false ) // 엔진 상수 버퍼는 필드 이름으로 대조한다(validatePassConstants)
                         validateGPUStructSize( buffer, "상수 버퍼", true );
                 }
             }
