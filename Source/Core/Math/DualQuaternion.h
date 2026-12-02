@@ -34,7 +34,7 @@ namespace sw
         /**
          * @brief 변환 행렬에서 만듭니다.
          * @details 스케일은 버립니다(강체 변환만 담는 표현이라 담을 자리가 없습니다). 회전은
-         *          `float4x4::decompose` 로 뽑으므로 스케일이 섞인 행렬에서도 맞습니다.
+         *          `float4x4::decomposeLossy` 로 뽑으므로 스케일이 섞인 행렬에서도 맞습니다.
          */
         static DualQuaternion fromMatrix( const float4x4& mat );
         /**

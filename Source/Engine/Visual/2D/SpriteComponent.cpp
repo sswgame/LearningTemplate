@@ -314,7 +314,7 @@ namespace sw
         const float2   localSize    = ( _drawMode == SpriteDrawMode::Simple ) ? float2{ 1.0f, 1.0f } : _size;
         const float32  halfDiagonal = 0.5f * MathUtil::sqrt( localSize._x * localSize._x + localSize._y * localSize._y );
         const float4x4 world        = getWorldMatrix();
-        const float3   scale        = world.getScale();
+        const float3   scale        = world.getAxisLengths();
         outCenter                   = world.getTranslation();
         outRadius                   = halfDiagonal * MathUtil::max( scale._x, scale._y );
         return true;

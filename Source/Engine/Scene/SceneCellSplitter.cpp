@@ -323,7 +323,7 @@ namespace sw
                         float3     scale{};
                         quaternion rotation{};
                         float3     position{};
-                        if ( world.decompose( scale, rotation, position ) == false )
+                        if ( world.decomposeLossy( scale, rotation, position ) == false )
                             continue; // 스케일 0 — 그릴 것이 없다
                         const float3 euler = rotation.getEulerAngles();
                         if ( pGroup == nullptr )

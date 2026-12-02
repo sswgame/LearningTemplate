@@ -323,7 +323,7 @@ namespace sw
         float3         scale{};
         quaternion     rotation{};
         float3         translation{};
-        localMatrix.decompose( scale, rotation, translation );
+        localMatrix.decomposeLossy( scale, rotation, translation );
         setLocalPosition( translation );
         setLocalRotation( rotation.getEulerAngles() );
         // 배율을 바꾸지 않는 쓰기(카메라 lookAt, 부모 아래 물리 자세)가 반올림 차이만큼 로컬 배율을 끌고 가 상태 해시를 바꾸지 않게 한다.
@@ -343,7 +343,7 @@ namespace sw
     bool SceneComponent::decomposeWorldMatrix( float3& outPosition, quaternion& outRotation, float3& outScale ) const
     {
         float3 scale{};
-        if ( getWorldMatrix().decompose( scale, outRotation, outPosition ) == false )
+        if ( getWorldMatrix().decomposeLossy( scale, outRotation, outPosition ) == false )
         {
             outScale = scale;
             return false;

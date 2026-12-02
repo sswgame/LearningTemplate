@@ -92,7 +92,7 @@ GPUParticle loadParticle( ParticleDrawData draw, uint local )
     return particle;
 }
 
-// 방출기 행렬의 최대 축 배율 — 입자 크기에 곱한다(C++ float4x4::getMaximumAxisScale 과 같은 식). 행벡터 규약이라 축 i 는 세 열의 i 번째 성분이다.
+// 방출기 행렬의 최대 축 배율 — 입자 크기에 곱한다(C++ float4x4::getMaximumAxisLength 과 같은 식). 행벡터 규약이라 축 i 는 세 열의 i 번째 성분이다.
 // 루트 상수 16 칸이 다 차서 배율을 칸으로 받지 않고 열에서 다시 구한다.
 float computeEmitterSizeScale()
 {

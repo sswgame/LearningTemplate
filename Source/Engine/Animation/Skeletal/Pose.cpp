@@ -36,7 +36,7 @@ namespace sw
     BoneTransform BoneTransform::makeFromMatrix( const float4x4& matrix )
     {
         BoneTransform transform{};
-        (void)matrix.decompose( transform._scale, transform._rotation, transform._translation );
+        (void)matrix.decomposeLossy( transform._scale, transform._rotation, transform._translation );
         return transform;
     }
 

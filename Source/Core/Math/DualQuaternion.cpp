@@ -36,7 +36,7 @@ namespace sw
     DualQuaternion DualQuaternion::fromMatrix( const float4x4& mat )
     {
         // 스케일이 섞인 행렬에 makeFromRotationMatrix 를 바로 걸면 회전이 틀린다. 축 길이로
-        // 먼저 나눠야 한다. 그 일은 Core 의 decompose 가 이미 하므로 여기서 다시 적지 않는다.
+        // 먼저 나눠야 한다. 그 일은 Core 의 decomposeLossy 가 이미 하므로 여기서 다시 적지 않는다.
         // (스케일 (2,1,1) + Z 90도 행렬이 112.6도로 읽히던 경우다.)
         float3 scale{};
         return fromMatrix( mat, scale );
@@ -44,10 +44,10 @@ namespace sw
 
     DualQuaternion DualQuaternion::fromMatrix( const float4x4& mat, float3& outScale )
     {
-        // 축 하나가 0 이면 decompose 는 회전을 단위로 두고 false 다 — 그 본의 점은 스케일 0 으로 이동 자리에 모이므로 회전은 뜻이 없다.
+        // 축 하나가 0 이면 decomposeLossy 는 회전을 단위로 두고 false 다 — 그 본의 점은 스케일 0 으로 이동 자리에 모이므로 회전은 뜻이 없다.
         quaternion rot{};
         float3     trans{};
-        static_cast<void>( mat.decompose( outScale, rot, trans ) );
+        static_cast<void>( mat.decomposeLossy( outScale, rot, trans ) );
         return DualQuaternion( rot, trans );
     }
 

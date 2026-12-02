@@ -1737,7 +1737,7 @@ namespace sw
             float3         scale;
             quaternion     rotation;
             float3         translation;
-            if ( local.decompose( scale, rotation, translation ) == false )
+            if ( local.decomposeLossy( scale, rotation, translation ) == false )
                 continue;
             BoneTransform transform = inoutLayerPose.getBoneTransform( boneIndex );
             transform._rotation     = rotation.normalize();
