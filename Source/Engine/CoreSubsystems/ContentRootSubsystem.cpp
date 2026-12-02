@@ -11,8 +11,8 @@ namespace sw
 {
     ContentRootSubsystem::ContentRootSubsystem( CrashHandlerSubsystem& crashHandler )
         : _crashHandler{ crashHandler }
-        , _assetPaths{}
         , _assetComposition{}
+        , _assetPaths{ _assetComposition }
         , _assetTags{ _assetComposition }
     {
     }

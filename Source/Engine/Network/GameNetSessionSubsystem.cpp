@@ -26,6 +26,7 @@
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Config/ServerConfig.h"
 #include "Engine/Content/AssetIndex.h"
+#include "Engine/Content/AssetPaths.h"
 #include "Engine/EngineFrameHooks.h"
 #include "Engine/Foundation/EngineSubsystemRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -988,9 +989,12 @@ namespace sw
         engine::getSubsystem<AssetComposition>().collectTagDependentChanges( _digestSentRevision, listEntry );
         if ( listEntry.empty() )
             return;
-        int32 sentCount = 0;
+        const AssetPaths& assetPaths = engine::getSubsystem<AssetPaths>();
+        int32             sentCount  = 0;
         for ( const AssetDigestEntry& entry : listEntry )
         {
+            if ( assetPaths.isMountedDiskDomainID( entry._assetID ) )
+                continue; // 붙인 디스크 도메인(테스트 · 도구 작업 폴더)은 에셋 색인 밖이라 GUID 가 없고, 서버도 그 줄을 찾을 수 없다
             const optional<AssetGUID> guid = AssetIndex::resolveGUID( entry._assetID );
             if ( guid.has_value() == false )
             {
