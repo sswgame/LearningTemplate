@@ -13,7 +13,9 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
@@ -96,11 +98,17 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 조종 회전(조종 시스템 단계 — 틱 앞)을 몸을 움직이는 컴포넌트(같은 오브젝트, 뒤 그룹)가 같은 프레임에 쓴다.
+        /** @brief 눈 자리와 흔들림 위상(상태 칸)을 코덱 상태로도 싣는다(`StateIO::reflected`). 받은 카메라는 시작에서 그 값을 열고 시작 자리로 덮지 않는다. */
+        static constexpr bool kStateBytesRoot = true;
 
         FirstPersonCameraComponent();
         ~FirstPersonCameraComponent() override = default;
 
         void onBeginPlay() override;
+        void onEndPlay() override;
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 받은 상태는 `onBeginPlay` 가 열고, 연 결과로 시작 시점 · 눈 자리를 새 판에서만 둔다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
         void onTick( TickContext& context ) override;
         /** @brief 루트 카메라의 눈 자리를 옮깁니다(머리 흔들림이 옮긴 만큼 걸은 것으로 재지 않게). */
         void onWorldOriginShifted( const float3& delta ) override;
@@ -144,8 +152,9 @@ namespace sw
         PROPERTY( Category = "Head Bob", DisplayName = "Head Bob", Tooltip = "Walking bob of the view; zero amplitude turns it off" )
         CameraHeadBobDef _headBob{};
 
-        SW_TRANSIENT FirstPersonLook _look;
-        // 눈 자리와 흔들림 위상은 되살린 카메라가 기록과 같은 그림을 내도록 상태로 싣는다(`isStateRestored` 면 onBeginPlay 가 지우지 않는다).
+        SW_TRANSIENT FirstPersonLook        _look;
+        SW_CODEC_STATE DeferredStateRestore _restore; ///< 시작 전에 받은 상태
+        // 눈 자리와 흔들림 위상은 되살린 카메라가 기록과 같은 그림을 내도록 상태로 싣는다(코덱 상태를 받았으면 onBeginPlay 가 지우지 않는다).
         PROPERTY( RuntimeState )
         float3 _eyePosition{ 0.0f, 0.0f, 0.0f };
         PROPERTY( RuntimeState )

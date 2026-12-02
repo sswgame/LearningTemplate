@@ -8,6 +8,7 @@
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraModeState.h"
@@ -16,9 +17,16 @@
 #include "GameFramework/Runtime/Character/Camera/CameraUserSettings.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 눈 자리 · 흔들림 위상을 모든 게임의 상태 스냅샷에 싣는다. */
+        const StatefulComponentRegistrar<FirstPersonCameraComponent> s_firstPersonCameraComponentStateRegistration{ "FirstPersonCameraComponent" };
+    } // namespace
+
     float3 FirstPersonLook::computeViewModelPosition( const float3& eyePosition, const float3& offset ) const
     {
         // 롤이 없으니 시점의 오른쪽은 수평이고, 위는 앞 × 오른쪽이다 — 카메라 로컬 축과 같다.
@@ -30,6 +38,7 @@ namespace sw
 
     FirstPersonCameraComponent::FirstPersonCameraComponent()
         : _look{}
+        , _restore{}
         , _pendingDeltaTime{ 0.0f }
     {
         setCanEverTick( true );
@@ -40,15 +49,17 @@ namespace sw
         Component::onBeginPlay();
         if ( _look.setMaxPitch( _maxPitch.radians() ) == false )
             SW_LOG_ERROR_ID( "FirstPersonCameraComponent.FirstPersonCameraMaxPitchOutside", "FirstPersonCamera: the Max Pitch %# is outside [0, pi/2] - the pitch limit stays at its default", _maxPitch.radians() );
+        // 받은 상태를 먼저 연다. 아래 시작 값은 새 판에서만 두므로 연 값을 덮지 않는다.
+        const bool bFresh = _restore.open( *this ) == GameStateInitResult::Fresh;
         // 시작 시점은 폰의 조종 회전으로도 넘긴다. 조종자가 쥐면 이 값에서 이어 간다.
-        // 되살린 폰은 조종 회전을 상태로 받았다. 시작 시점으로 덮지 않고 그 회전을 시점으로 받는다(`Component::isStateRestored`).
+        // 되살린 폰은 조종 회전을 상태로 받았다. 시작 시점으로 덮지 않고 그 회전을 시점으로 받는다.
         const PawnComponent* pPawn = findPawn();
-        if ( isStateRestored() && pPawn != nullptr )
+        if ( bFresh == false && pPawn != nullptr )
             _look.setAngles( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch );
         else
             setAngles( _yaw.radians(), _pitch.radians() );
-        // 눈은 카메라가 놓인 자리에서 시작한다 — 몸을 움직이는 컴포넌트가 첫 틱에 넣는다. 되살린 카메라는 읽은 눈 자리 · 흔들림 위상에서 잇는다.
-        if ( isStateRestored() == false )
+        // 눈은 카메라가 놓인 자리에서 시작한다. 몸을 움직이는 컴포넌트가 첫 틱에 넣는다. 되살린 카메라는 읽은 눈 자리 · 흔들림 위상에서 잇는다.
+        if ( bFresh )
         {
             GameObject*            pOwner  = getOwner();
             const CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
@@ -57,6 +68,17 @@ namespace sw
             _modeState.reset(); // 눈 자리가 정해지기 전의 평가가 흔들림 위상에 거리를 넣지 않게
         }
         applyToCamera();
+    }
+
+    void FirstPersonCameraComponent::onEndPlay()
+    {
+        _restore.close();
+        Component::onEndPlay();
+    }
+
+    void FirstPersonCameraComponent::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
     }
 
     void FirstPersonCameraComponent::onTick( TickContext& context )

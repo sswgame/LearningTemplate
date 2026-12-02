@@ -575,9 +575,9 @@ namespace sw
             return;
         _director.initialize( _pProfile.get(), _pTable.get(), static_cast<uint32>( _pacingSeed ) );
         _bPacingReady = SW_TRUE;
-        // 시작 단계 사건(첫 적 세우기)은 새 판에서만 돈다. 되살린 감독(스냅숏 · 리플레이 키)은 단계 · 산 적을 상태에서 받는다 — 여기서 돌리면 키에 없던 적이 더 서서
-        // 물리 상태의 바디 수가 키와 어긋났다(`Component::isStateRestored`).
-        if ( isStateRestored() == false )
+        // 시작 단계 사건(첫 적 세우기)은 새 판에서만 돈다. 판을 연 뒤 입힐 상태(스냅숏 · 리플레이 키)를 들고 있으면 감독은 단계와 산 적을 그 상태에서 받는다.
+        // 여기서 돌리면 키에 없던 적이 더 서서 물리 상태의 바디 수가 키와 어긋났다. `startGame` 은 열기(`DeferredStateRestore::open`) 앞이라 든 바이트로 가른다.
+        if ( getDeferredStateRestore().getHeldBytes().empty() )
             applyDirectorEvents();
     }
 

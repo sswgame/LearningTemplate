@@ -128,12 +128,11 @@ namespace sw
             if ( pGameMode != nullptr && pGameMode->isAutoPlayOn() )
                 pPawn->setAutoPossess( PawnAutoPossess::None );
         }
-        // 시작 시점은 새 판에서만 둔다. 되살린 플레이어는 폰이 상태로 받은 조종 회전에서 잇는다(`Component::isStateRestored`).
-        if ( pCamera != nullptr && isStateRestored() == false )
-            pCamera->setAngles( _startYaw.radians(), _startPitch.radians() );
         if ( pGameMode != nullptr && pGameMode->isStarted() )
             initializeBody( *pGameMode );
-        (void)_restore.open( *this );
+        // 시작 시점은 새 판에서만 둔다. 코덱 상태를 받은 플레이어는 폰이 상태로 받은 조종 회전에서 잇는다.
+        if ( _restore.open( *this ) == GameStateInitResult::Fresh && pCamera != nullptr )
+            pCamera->setAngles( _startYaw.radians(), _startPitch.radians() );
     }
 
     void VoxelPlayerComponent::onEndPlay()
