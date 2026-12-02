@@ -138,12 +138,6 @@ namespace sw
         _ownerID = HousingOwnerID::isPersistent( owner ) || owner == _ownerID ? owner : HousingOwnerID::kNone; // 레이아웃이 빌린 지갑의 주소는 그대로다
     }
 
-    void HousingPlotComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored == false )
-            SW_LOG_ERROR_ID( "HousingPlot.StateNotRestored", "Housing plot '%#': the saved state could not be read - the plot keeps its current layout", _settings._plotID.c_str() );
-    }
-
     int64 HousingPlotComponent::getFunds() const
     {
         return _pCatalog != nullptr ? _wallet.getBalance( _pCatalog->getRoot()._currency ) : 0;

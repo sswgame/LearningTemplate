@@ -72,12 +72,6 @@ namespace sw
         SW_LOG_INFO_ID( "AsymmetricHorror.Started", "[AsymmetricHorror] %# survivors against '%#', %# generators to the gates", _match.getSurvivorCount(), _killer.c_str(), countRemainingGenerators() );
     }
 
-    void AsymmetricHorrorGameModeComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored == false )
-            SW_LOG_WARNING_ID( "AsymmetricHorror.StateRefused", "[AsymmetricHorror] the saved match does not fit this build - the current match goes on" );
-    }
-
     bool AsymmetricHorrorGameModeComponent::submitSurvivorInput( int32 survivor, const AsymmetricHorrorCommand& command )
     {
         const bool bKnown = 0 <= survivor && survivor < static_cast<int32>( _listCommand.size() );

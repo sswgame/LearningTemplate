@@ -55,7 +55,6 @@ namespace sw
     protected:
         /** @brief 도시 데이터를 읽고 땅을 칠한 새 도시를 엽니다. */
         [[nodiscard]] bool startGame() override;
-        void               onStateRestored( bool bRestored ) override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
 

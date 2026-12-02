@@ -387,7 +387,7 @@ namespace sw
         Archive archive( bytes.data(), bytes.size() );
         if ( readState( archive ) == false )
         {
-            onStateRestored( false );
+            SW_LOG_ERROR_ID( "HousingPlot.StateNotRestored", "Housing plot '%#': '%#' could not be read - the plot keeps its current layout", _settings._plotID.c_str(), absolutePath.str() );
             return false;
         }
         _lastResult = HousingPlaceResult::Ok;

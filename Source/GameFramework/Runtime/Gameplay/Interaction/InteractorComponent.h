@@ -93,7 +93,7 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 시작 전에 받은 상태는 대상 정의가 읽힌 뒤(`onBeginPlay`) 연다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
-        /** @brief 받은 페어드 진행으로 세션을 다시 세웁니다. */
+        /** @brief 복원했으면 읽기 전에 들어온 누름을 비우고, 받은 페어드 진행으로 세션을 다시 세웁니다. */
         void onStateApplied( bool bRestored ) override;
 
     private:

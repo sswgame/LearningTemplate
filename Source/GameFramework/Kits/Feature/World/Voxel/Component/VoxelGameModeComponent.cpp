@@ -154,14 +154,6 @@ namespace sw
         io.end();
     }
 
-    void VoxelGameModeComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored )
-            SW_LOG_INFO_ID( "VoxelGameMode.WorldStateRestoredChunks", "[Voxel] world state restored - %# chunks", _world.getChunkCountX() * _world.getChunkCountZ() );
-        else
-            SW_LOG_WARNING_ID( "VoxelGameMode.SavedWorldStateDoes", "[Voxel] the saved world state does not match this build - keeping the seeded island" );
-    }
-
     // ------------------------------------------------------------------------------
     // 지형
     // ------------------------------------------------------------------------------

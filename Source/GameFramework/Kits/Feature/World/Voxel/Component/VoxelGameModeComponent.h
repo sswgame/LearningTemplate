@@ -77,7 +77,6 @@ namespace sw
     protected:
         /** @brief 시드로 지형을 생성합니다. 블록 카탈로그가 없거나 블록 이름 PROPERTY 가 카탈로그에 없으면 오류를 남기고 false 를 반환합니다. */
         [[nodiscard]] bool startGame() override;
-        void               onStateRestored( bool bRestored ) override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;

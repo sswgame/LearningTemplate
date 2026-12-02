@@ -241,7 +241,6 @@ namespace sw
     protected:
         /** @brief 막는 상자를 모으고 페이싱 감독을 시작합니다(데이터를 읽지 못하면 적이 오지 않을 뿐 판은 시작합니다). */
         [[nodiscard]] bool startGame() override;
-        void               onStateRestored( bool bRestored ) override;
         void               onGameStarted() override;
         /** @brief 시간이 멈춘 프레임 · 끝난 판에서도 플레이어 보기 · 바닥 걸음을 잇고 판의 걸음은 베이스에 맡깁니다. */
         void updateGame( GameSeconds frameTime ) override;

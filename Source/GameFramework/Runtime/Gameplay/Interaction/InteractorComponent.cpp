@@ -613,8 +613,12 @@ namespace sw
 
     void InteractorComponent::onStateApplied( bool bRestored )
     {
+        if ( bRestored == false )
+            return;
+        // 읽기 전에 들어와 아직 쓰지 않은 누름은 읽은 판의 것이 아니라 비운다. 누르고 있는지(`_bHeld`)는 장치의 지금 값이라 둔다(비우면 다음 입력이 새 누름이 된다).
+        _bPressed                         = SW_FALSE;
         GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
-        if ( bRestored && pManager != nullptr )
+        if ( pManager != nullptr )
             resumePairedAnimation( *pManager );
     }
 

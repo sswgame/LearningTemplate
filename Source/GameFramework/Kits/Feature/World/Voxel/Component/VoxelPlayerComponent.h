@@ -76,6 +76,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 플레이 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 끝에 연다. 읽지 못하면 처음 위치에서 시작한다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
+        /** @brief 복원했으면 읽기 전 판의 손(쌓인 블록 편집 · 부수기 진행 · 놓기 간격)을 비웁니다. */
+        void    onStateApplied( bool bRestored ) override;
         float32 getBreakProgress() const { return _breakProgress; }
         uint32  getBrokenCount() const { return _brokenCount; }
         uint32  getPlacedCount() const { return _placedCount; }

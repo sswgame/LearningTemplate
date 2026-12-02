@@ -349,6 +349,9 @@ namespace sw
         GameObjectManager* const pManager = getObjectManager();
         if ( bRestored == false && pManager != nullptr )
             pManager->restoreDerivedStates( *this, {} ); // 거절한 상태와 함께 읽은 몸 상태다 — 앞 판으로 다시 세우는 몸에 입히지 않는다
+        // 거절은 읽은 쪽(코덱, `DeferredStateRestore`)이 이미 경고했다. 성공 로그는 디렉터마다 두지 않고 여기 한 곳에 둔다.
+        if ( bRestored )
+            SW_LOG_INFO_ID( "GameMode.StateRestored", "GameMode '%#': the saved state is restored", getTypeName().c_str() );
         // 새 판을 열며 쌓은 소리(첫 짓기 · 웨이브)는 복원한 판의 것이 아니다.
         _soundQueue.clear();
         GameModeComponentInternal::notifyKeepingState( *this, bRestored, [this, bRestored]()

@@ -201,8 +201,7 @@ namespace sw
 
     void OverworldGameModeComponent::onStateRestored( bool bRestored )
     {
-        if ( bRestored == false )
-            SW_LOG_WARNING_ID( "OverworldGameMode.SavedTownStateDoes", "[Overworld] the saved town state does not match this build - starting at the spawn tile" );
+        (void)bRestored;
         // 대화 진행은 러너가 싣는다. 앞 판의 대화 상대는 버리고 러너가 다 들어온 뒤(첫 규칙 걸음) 다시 잇는다.
         _talkTarget    = GameObjectHandle{};
         _pendingTarget = GameObjectHandle{};

@@ -149,9 +149,9 @@ namespace sw
          *          파생은 칸을 다시 적지 않는다. 한 칸을 두 곳이 알지 않는다. 읽기는 사본 없이 제자리에서 돌고, 끝까지 맞지 않으면 `readState` 가 앞 상태로 되돌린다(디렉터마다 되돌림을 적지 않는다).
          */
         SW_DECLARE_STATE_IO_OR_REVERT();
-        /** @brief 시작 전에 받은 바이트는 `onBeginPlay` 가 판을 연 뒤 적용한다. 읽지 못하면 `onStateRestored( false )` 가 알리고 읽기 전 판 그대로 간다. */
+        /** @brief 시작 전에 받은 바이트는 `onBeginPlay` 가 판을 연 뒤 적용한다. 읽지 못하면 읽은 쪽이 경고하고 읽기 전 판 그대로 간다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
-        /** @brief 적용 결과를 파생에 알리고(`onStateRestored`) 뷰 오브젝트를 다시 세웁니다. */
+        /** @brief 복원했으면 로그를 남기고, 결과를 파생에 알리고(`onStateRestored`), 뷰 오브젝트를 다시 세웁니다. */
         void onStateApplied( bool bRestored ) override;
         /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
         void despawnViews();
@@ -200,8 +200,8 @@ namespace sw
         /** @brief 상태 칸을 모두 기본값으로 되돌리고 `startGame` 으로 새 판을 엽니다. 판을 여는 유일한 입구입니다(플레이 시작, 복원에 실패한 판을 새로 열 때). */
         [[nodiscard]] bool resetAndStartGame();
         /**
-         * @brief 복원 바이트를 적용한 뒤에 불립니다. 결과를 알립니다. 실패했으면 판은 읽기 전 그대로입니다.
-         * @details 여기서는 월드마다 다른 것(핸들 · 뷰 · 파생 캐시)만 다시 세운다. 다음 틱이 읽는 값은 `serializeGameState` 가 싣고 여기서 덮지 않는다(검사 구성은 앞뒤 상태 바이트를 견줘 오류로 알린다).
+         * @brief 복원 바이트를 적용하거나 다시 읽힌 에셋에 다시 묶은 뒤에 불립니다. 실패했으면 판은 읽기 전 그대로입니다.
+         * @details 결과 로그는 베이스가 남기므로 로그만 남기려고 재정의하지 않는다. 여기서는 월드마다 다른 것(핸들 · 뷰 · 파생 캐시)만 다시 세운다. 다음 틱이 읽는 값은 `serializeGameState` 가 싣고 여기서 덮지 않는다(검사 구성은 앞뒤 상태 바이트를 견줘 오류로 알린다).
          */
         virtual void onStateRestored( bool bRestored ) { (void)bRestored; }
         /** @brief 번 돈 @p profit 이 있으면(0 보다 크면) 결과 값 `MinigameResultValue::kMoneyName` 으로 더합니다 — 손해는 바탕 판으로 나가지 않는다. */

@@ -142,6 +142,17 @@ namespace sw
         Component::onEndPlay();
     }
 
+    void VoxelPlayerComponent::onStateApplied( bool bRestored )
+    {
+        if ( bRestored == false )
+            return;
+        // 앞 판에서 쌓은 편집을 플러시가 읽은 판에 쓰지 않게 한다. 다시 지은 인스턴스(처음 값)와 같다.
+        _listPendingEdit.clear();
+        _breakProgress = 0.0f;
+        _bHasTarget    = SW_FALSE;
+        _placeCooldown.clear();
+    }
+
     void VoxelPlayerComponent::serializeState( StateIO& io )
     {
         io.header( VoxelPlayerComponentInternal::kStateFormat );
