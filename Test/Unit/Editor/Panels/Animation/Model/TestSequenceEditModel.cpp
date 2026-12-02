@@ -871,7 +871,7 @@ SW_TEST_CASE( SequenceEditModelTest, EditOperationNotifiesOnceWithModelName )
 }
 
 /**
- * @brief [SequenceEditModelTest] 채널 값 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — 문서 패널의 `notifyDocumentEdited` 와 같은 `DocumentEditSpan` 길)
+ * @brief [SequenceEditModelTest] 채널 값 끌기는 끄는 동안 알림이 여러 번 와도 놓을 때 되돌리기 한 단계다(상호작용 구간 — 문서 패널의 `EditorStateTextHistory` 와 같은 `DocumentEditSpan` 길)
  * @details 감사 E-16 으로 알림이 놓을 때 한 번에서 값마다로 바뀌었다 — 구간이 묶지 못하면 끌기 한 번이 프레임마다 한 단계가 된다(감사 P0-1 의 되풀이).
  */
 SW_TEST_CASE( SequenceEditModelTest, ChannelDragIsOneUndoStep )

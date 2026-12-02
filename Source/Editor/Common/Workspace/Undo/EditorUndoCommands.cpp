@@ -35,6 +35,26 @@ namespace sw::editor
         return pStack != nullptr && pStack->redo();
     }
 
+    bool EditorUndoCommands::undo( CommandStack& stack )
+    {
+        return EditorPlaySessionSubsystem::allowsSceneEdits() && stack.undo();
+    }
+
+    bool EditorUndoCommands::redo( CommandStack& stack )
+    {
+        return EditorPlaySessionSubsystem::allowsSceneEdits() && stack.redo();
+    }
+
+    bool EditorUndoCommands::canUndo( const CommandStack& stack )
+    {
+        return EditorPlaySessionSubsystem::allowsSceneEdits() && stack.canUndo();
+    }
+
+    bool EditorUndoCommands::canRedo( const CommandStack& stack )
+    {
+        return EditorPlaySessionSubsystem::allowsSceneEdits() && stack.canRedo();
+    }
+
     bool EditorUndoCommands::jumpTo( size_t stepIndex )
     {
         CommandStack* const pStack = EditorUndoCommandsInternal::findUnlockedStack();

@@ -6981,7 +6981,7 @@
     "appendDerivedObjects": "GameObjectManager::recordDerivedSpawn — 세우는 공용 길(PrefabCache::spawnDerived · GameModeComponent::spawnPrefab)이 주인과 차례를 적는다(2026-12-02)",
     "canCoalesce": "DocumentEditRecorder::edit — 스냅숏 문서는 합치기 키 대신 끄는 구간 하나가 한 단계다(2026-12-02)",
     "endCoalescing": "flushEdit — 끄는 구간은 읽기 함수가 정하고 창이 그리기마다 flushEdit 을 부른다(2026-12-02)",
-    "_lastCoalesceKey": "SnapshotUndoRecorder 의 끄는 구간(_bHolding) — 합치기 키가 없다(2026-12-02)",
+    "_lastCoalesceKey": "UndoRecorder 의 끄는 구간(_bHolding) — 합치기 키가 없다(2026-12-02)",
     "recordUndo": "DocumentEditRecorder::edit · MeshModifierEditorSubsystem::applyEdit — 전 값은 창구가 mutate 앞에서 잡는다(2026-12-02)",
     "bindAccessibilityQueryHandler": "registerAccessibilityQueryHandler — 나중에 불리는 함수 · 관찰자 · 규칙 칸에 거는 것은 register/unregister(낱말 표 등록 짝, 언리얼 Register/Unregister)(2026-12-02)",
     "bindCloseQueryHandler": "registerCloseQueryHandler — 나중에 불리는 함수 · 관찰자 · 규칙 칸에 거는 것은 register/unregister(낱말 표 등록 짝, 언리얼 Register/Unregister)(2026-12-02)",
@@ -7131,6 +7131,8 @@
     "SceneSimulationStateKind": "SubsystemSimulationStateKind — 씬 · 엔진 · 게임 인스턴스 서브시스템이 한 선언 계약(Core/Subsystem)을 쓴다",
     "SceneSimulationRestoreContext": "SubsystemSimulationRestoreContext — 씬 · 엔진 · 게임 인스턴스 서브시스템이 한 선언 계약(Core/Subsystem)을 쓴다",
     "SceneSimulationState": "SubsystemSimulationState — 씬 · 엔진 · 게임 인스턴스 서브시스템이 한 선언 계약(Core/Subsystem)을 쓴다",
+    "SnapshotUndoRecorder": "UndoRecorder — 단계를 올리는 길 · 주인 바꾸기 · 저장 지점이 셋(스냅숏 기록 · 상태 글 기록 · EditorTransaction)이던 것을 하나로 합쳤다(2026-12-03)",
+    "recordDocumentText": "EditorStateTextHistory::recordEdit — 문서 패널의 글 구간 기록이 상태 패널의 것과 둘이던 것을 하나로 합쳤다(2026-12-03)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

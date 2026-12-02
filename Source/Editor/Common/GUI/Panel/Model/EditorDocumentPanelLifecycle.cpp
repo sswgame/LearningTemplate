@@ -15,10 +15,7 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/UndoStep.h"
+#include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/ContentHash.h"
@@ -53,16 +50,12 @@ namespace sw::editor
         , _savingAssetPath{}
         , _lastSavedDocumentText{}
         , _assetsMovedSubscription{}
-        , _pUndoTarget{ make_shared<EditorDocumentPanel*>( this ) }
-        , _pEditRecorder{ make_unique<DocumentEditRecorder>( SW_DELEGATE_METHOD( DocumentEditRecorder::RecordDelegate, &EditorDocumentPanel::notifyDocumentEdited, this ) ) }
-        , _pEditSpan{ make_unique<DocumentEditSpan>() }
-        , _pUndoOwner{ make_unique<UndoStepOwner>() }
-        , _pStackInteraction{ make_unique<CommandStackInteractionScope>() }
+        , _pTextHistory{ make_unique<EditorStateTextHistory>( getDocumentCommandStack(), SW_DELEGATE_LAMBDA( EditorStateTextHistory::InteractionDelegate, []()
+    { return EditorWidgets::getEditInteraction(); } ) ) }
         , _listRecentPath{}
         , _listOpenCandidate{}
         , _openFilter{}
         , _movedText{}
-        , _documentSerial{ 0 }
         , _lastCopyTextHash{ 0 }
         , _bLoaded{ SW_FALSE }
         , _bConfirmSwitch{ SW_FALSE }
@@ -70,6 +63,7 @@ namespace sw::editor
         , _bMovedUnsaved{ SW_FALSE }
         , _reserved{ 0 }
     {
+        bindTextSource();
         if ( loadPolicy == EditorDocumentLoadPolicy::OnFocus )
             _bLoaded = SW_TRUE;
         // 열린 문서의 에셋을 옮기면 경로가 따라가고, 글을 고친 참조 문서는 다시 읽는다 — 옛 id 로 남으면 다음 저장이 옛 자리에 파일을 다시 만들거나 고친 참조를 덮는다(감사 P0-4).
@@ -178,9 +172,26 @@ namespace sw::editor
             editor::getSubsystem<AssetHotReloadSubsystem>().applySavedAsset( _loadedAssetPath );
     }
 
-    EditorDocumentPanel::~EditorDocumentPanel()
+    EditorDocumentPanel::~EditorDocumentPanel() = default; // 글 기록이 사라지며 그 단계가 문서 스택에서 빠진다(스택은 기반의 문서라 더 오래 산다)
+
+    const DocumentEditRecorder& EditorDocumentPanel::getDocumentEditRecorder() const
     {
-        *_pUndoTarget = nullptr; // Ctrl+Z 의 스택은 패널 id 로 찾으므로 사라질 스택을 풀 일이 없다(`setFocusedPanel`)
+        return _pTextHistory->getEditRecorder();
+    }
+
+    void EditorDocumentPanel::bindTextSource()
+    {
+        EditorStateTextSource source;
+        source._capture = SW_DELEGATE_LAMBDA( Delegate<string()>, [this]()
+        {
+            const Stopwatch stopwatch; // 차이 저장의 판정 근거(편집당 1 ms) — 구간의 시작 · 끝과 단발 편집에서만 만든다
+            string          text     = captureDocumentText();
+            _lastCaptureMicroseconds = static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() / constant::time::kNanosecondsPerMicrosecond );
+            return text;
+        } );
+        source._restore = SW_DELEGATE_LAMBDA( Delegate<void( string_view )>, [this]( string_view text )
+        { applyDocumentText( text ); } );
+        _pTextHistory->selectSource( source );
     }
 
     optional<DiskPath> EditorDocumentPanel::toDocumentDiskPath( string_view assetPath )
@@ -214,7 +225,9 @@ namespace sw::editor
         _acceptedAssetPath = string{ focused }; // 열린 경로는 읽기에 성공해야 바뀐다(`reloadDocument`)
         _movedText.clear();
         _bMovedUnsaved = SW_FALSE;
-        ++_documentSerial;
+        // 앞 문서의 글 단계를 뺀다 — 남기면 다른 문서로 바꾼 뒤 Ctrl+Z 가 앞 문서의 구간을 지금 글에 붙여 문서가 깨진 채 dirty 가 된다
+        _pTextHistory->clear();
+        bindTextSource();
         _pendingFocusPath.clear();
         _bLoaded        = SW_FALSE;
         _bConfirmSwitch = SW_FALSE;
@@ -260,18 +273,15 @@ namespace sw::editor
              EditorAutosaveCommands::takePendingDocumentRestore( _loadedAssetPath, restoredText ) == false )
             return;
         const string before = captureDocumentText();
-        applyDocumentText( restoredText );
-        _pEditSpan->resetBaseline( restoredText );
-        syncStackInteraction();
-        if ( before != restoredText )
-            pushDocumentEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) );
+        restoreDocumentFromUndo( restoredText );
+        _pTextHistory->recordEdit( DocumentEdit::make( before, restoredText, "Restore Autosave Copy" ) ); // 글이 같으면 올리지 않는다
     }
 
     DocumentAutosaveResult EditorDocumentPanel::takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry )
     {
         if ( isDocumentDirty() == false || _bLoadFailed == SW_TRUE || _loadedAssetPath.empty() )
             return DocumentAutosaveResult::Nothing;
-        if ( _pEditSpan->isHolding() || EditorWidgets::getEditInteraction() == EditInteraction::Continuous )
+        if ( _pTextHistory->isHolding() || EditorWidgets::getEditInteraction() == EditInteraction::Continuous )
             return DocumentAutosaveResult::Deferred; // 끄는 중간 상태를 사본으로 두지 않는다 — 다음 프레임에 다시 묻는다
         string       text     = captureDocumentText();
         const uint64 textHash = text.empty() ? 0u : ContentHash::computeBytes( reinterpret_cast<const uint8*>( text.data() ), text.size() );
@@ -346,42 +356,24 @@ namespace sw::editor
 
     bool EditorDocumentPanel::hasUnsavedEditsOutsideStack() const
     {
-        return _pEditSpan->isHolding();
+        return _pTextHistory->isHolding();
     }
 
     void EditorDocumentPanel::flushDocumentInteraction()
     {
-        if ( _pEditSpan->isHolding() == false || EditorWidgets::getEditInteraction() == EditInteraction::Continuous )
-            return;
-        const optional<DocumentEdit> edit = _pEditSpan->finish( captureDocumentText() );
-        syncStackInteraction(); // 기록 전에 닫는다 — 기록은 열린 상호작용과 무관하지만 다음 Ctrl+Z 는 이 단계를 되돌려야 한다
-        if ( edit.has_value() )
-            pushDocumentEdit( *edit );
-    }
-
-    void EditorDocumentPanel::syncStackInteraction()
-    {
-        const bool bHolding = _pEditSpan->isHolding();
-        if ( bHolding == _pStackInteraction->isOpen() )
-            return;
-        if ( bHolding )
-            *_pStackInteraction = getDocumentCommandStack().openInteraction();
-        else
-            _pStackInteraction->reset();
+        _pTextHistory->flush(); // 위젯을 놓은 프레임에 쥔 구간을 한 단계로 올린다(감사 P0-1)
     }
 
     void EditorDocumentPanel::syncDocumentUndoBaseline()
     {
         _lastSavedDocumentText = captureDocumentText();
-        _pEditSpan->resetBaseline( _lastSavedDocumentText ); // 문서를 다시 읽었거나 저장했다 — 쥔 구간의 기준선이 없다
-        syncStackInteraction();
+        _pTextHistory->resetBaseline(); // 문서를 다시 읽었거나 저장했다 — 쥔 구간의 기준선이 없다
     }
 
     void EditorDocumentPanel::restoreDocumentFromUndo( string_view text )
     {
         applyDocumentText( text );
-        _pEditSpan->resetBaseline( string{ text } );
-        syncStackInteraction(); // 미저장은 스택의 판이 정한다 — 되돌리기로 저장한 판에 오면 깨끗하다
+        _pTextHistory->resetBaseline(); // 미저장은 스택의 판이 정한다 — 되돌리기로 저장한 판에 오면 깨끗하다
     }
 
     expected<void> EditorDocumentPanel::validateUndoRoundTrip()
@@ -395,54 +387,6 @@ namespace sw::editor
         if ( captureDocumentText() != before )
             return unexpected( Error{ ErrorKind::InvalidArgument, "applying the document text and capturing it again gives other text - undo would not restore the document", _loadedAssetPath } );
         return {};
-    }
-
-    void EditorDocumentPanel::notifyDocumentEdited( string_view label )
-    {
-        // 상호작용 구간(감사 P0-1): 위젯이 활성인 동안의 편집(슬라이더 · 노드 끌기 · 칠하기 · 글 칸)은 쥐고, 풀린 프레임에 (구간 전 글, 끝 글)을 한 번 기록한다
-        // (`flushDocumentInteraction`). 예전에는 합치기 키로 합쳤는데 기록이 거래 구간 안이라 병합에 닿지 않아 끌기 한 번이 프레임마다 한 단계였고, 한도(128)를 넘겨
-        // 씬 편집 기록까지 밀어냈다. 언리얼이 누를 때 FScopedTransaction 을 열고 뗄 때 닫는 것과 같은 모양이다.
-        // 바뀐 것이 없으면 아무것도 하지 않는다 — 매 프레임 알리는 패널이 활성 위젯(글 칸) 동안 dirty 로 표시하면 제목이 바뀌어 그 칸이 포커스를 잃는다.
-        // 직렬화는 구간이 필요할 때만 한다(시작 · 끝 두 번 — 감사 E-9). 끄는 동안의 알림은 표시만 한다.
-        const optional<DocumentEdit> edit = _pEditSpan->notifyEdited( label, EditorWidgets::getEditInteraction(), [this]()
-        {
-            const Stopwatch stopwatch; // 차이 저장의 판정 근거(편집당 1 ms) — 구간의 시작 · 단발 편집에서만 만든다
-            string          text     = captureDocumentText();
-            _lastCaptureMicroseconds = static_cast<uint64>( stopwatch.getElapsed().toNanoseconds() / constant::time::kNanosecondsPerMicrosecond );
-            return text;
-        } );
-        syncStackInteraction();
-        if ( edit.has_value() )
-            pushDocumentEdit( *edit ); // 쥔 구간은 `hasUnsavedEditsOutsideStack` 이 미저장으로 센다
-    }
-
-    void EditorDocumentPanel::pushDocumentEdit( const DocumentEdit& edit )
-    {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        // 이 편집이 속한 문서를 적어 둔다 — 되돌리기는 그 문서가 아직 열려 있을 때만 적용한다. 주의: `this` 와 바뀐 구간만 잡으면
-        // 다른 문서로 바꾼 뒤 Ctrl+Z 할 때 앞 문서의 구간을 지금 문서의 텍스트에 붙여, 지금 문서가 깨진 채 dirty 가 되고 저장하면
-        // 그대로 쓰인다. (구간 다시 짜기는 길이가 맞지 않아도 메모리를 넘지 않으므로, 막는 곳은 적용하는 쪽 하나면 된다.)
-        // 패널은 `this` 가 아니라 표지로 잡는다 — 백엔드 교체는 패널을 다시 만들지만 되돌리기 스택은 남긴다. 사라진 패널의 항목은 건너뛴다.
-        const uint32                           documentSerial = _documentSerial;
-        const shared_ptr<EditorDocumentPanel*> pTarget        = _pUndoTarget;
-        transaction.recordDocumentText(
-            *edit._pBefore, *edit._pAfter, edit._label, *_pUndoOwner,
-            SW_DELEGATE_LAMBDA( EditorDocumentRestoreDelegate, [pTarget, documentSerial]( string_view snapshot )
-        {
-            EditorDocumentPanel* pPanel = *pTarget;
-            if ( pPanel == nullptr || documentSerial != pPanel->_documentSerial )
-            {
-                SW_LOG_WARNING_ID( "EditorDocumentPanel.UndoSkippedNoLonger", "Undo skipped: the edited document is no longer open in its panel" );
-                return;
-            }
-            pPanel->restoreDocumentFromUndo( snapshot );
-        } ),
-            SW_DELEGATE_LAMBDA( EditorDocumentCaptureDelegate, [pTarget]()
-        {
-            EditorDocumentPanel* pPanel = *pTarget;
-            return pPanel != nullptr ? pPanel->captureDocumentText() : string{};
-        } ),
-            getDocumentCommandStack() ); // 새 판이 올라 저장 지점과 달라진다(미저장)
     }
 
     void EditorDocumentPanel::rememberRecent( vector<string>& inoutListPath, string_view assetPath, size_t maxCount )

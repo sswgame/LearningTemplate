@@ -86,7 +86,7 @@
 	<ExpectLog id="Asset.Moved" contains="kept.material" count="1"/>
 	<Variable name="gv_editorWatchAsset" value="scratch/assetmove/target/kept.material"/>
 	<WaitUntil watch="Editor.MaterialDocumentIsWatchAsset" equals="1" timeoutFrames="60"/>
-	<!-- 새 자리에서 다시 읽은 문서에 미저장 편집이 얹히고, 되돌리기 기록도 이어진다(단계는 경로가 아니라 문서 번호로 자기 문서를 본다) -->
+	<!-- 새 자리에서 다시 읽은 문서에 미저장 편집이 얹히고, 되돌리기 기록도 이어진다(단계는 경로가 아니라 패널의 글 기록에 묶여 다른 문서를 받아들일 때만 비운다) -->
 	<EditorWaitStable/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="1"/>
 	<Expect watch="Editor.MaterialModifiedPropertyCount" equals="1"/>
@@ -96,7 +96,6 @@
 	<WaitUntil watch="Editor.MaterialModifiedPropertyCount" equals="0" timeoutFrames="60"/>
 	<EditorKey key="Ctrl+Y"/>
 	<WaitUntil watch="Editor.MaterialModifiedPropertyCount" equals="1" timeoutFrames="60"/>
-	<ExpectLog id="EditorDocumentPanel.UndoSkippedNoLonger" count="0"/>
 	<DevCommand line="panel.saveDocument material"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.DirtyDocumentCount" equals="0"/>

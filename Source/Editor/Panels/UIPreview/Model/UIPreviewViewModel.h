@@ -41,7 +41,7 @@ namespace sw::editor
 {
     class AssetWriter;
 
-    class UndoStepOwner;
+    class UndoRecorder;
 
     /**
      * @struct UIPreviewWatchValues
@@ -295,8 +295,7 @@ namespace sw::editor
         bool applyMove( uint32 generation, uint32 parentOrdinal, uint32 fromIndex, uint32 toIndex );
 
     private:
-        CommandStack*                     _pDocumentStack;      ///< 되돌리기가 갈 패널 문서의 스택(빌림 — 패널이 모델과 함께 든다)
-        unique_ptr<UndoStepOwner>         _pUndoOwner;          ///< 이 미리보기가 남긴 코드 되돌리기 단계의 주인(모델이 사라지면 그 명령이 빠진다). 포인터라 헤더가 되돌리기 배관(`UndoStep.h`)을 끌지 않는다(MVVM View include 계약)
+        unique_ptr<UndoRecorder>          _pUndoRecorder;       ///< 패널 문서의 스택에 되돌리기를 올린다(모델이 사라지면 그 명령이 빠진다). 포인터라 헤더가 되돌리기 배관을 끌지 않는다(MVVM View include 계약)
         Delegate<void( bool )>            _onDirtyChanged;      ///< 문서 dirty 를 패널에 알린다
         Delegate<void()>                  _onTargetReleasing;   ///< 렌더 텍스처를 놓기 직전에 뷰에 알린다
         vector<UIPreviewWidgetRow>        _listRow;             ///< 위젯 목록 행. 트리나 그 구조 세대가 바뀔 때만 다시 짓는다

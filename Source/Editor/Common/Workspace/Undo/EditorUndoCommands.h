@@ -7,6 +7,11 @@
 
 #include "Editor/Common/EditorExports.h"
 
+namespace sw
+{
+    class CommandStack;
+} // namespace sw
+
 namespace sw::editor
 {
     /**
@@ -23,6 +28,15 @@ namespace sw::editor
     {
         static bool undo();
         static bool redo();
+        /**
+         * @brief 정한 스택 @p stack 을 되돌립니다. 창 안의 Undo · Redo 단추(`EditorDocumentPanelBase::drawUndoRedoButtons`)가 쓴다. 판정은 포커스 판과 같다.
+         * @details 단추가 스택을 바로 부르면 Ctrl+Z 는 플레이 · 베이크 중에 막히는데 단추는 막히지 않아 입구가 둘이 된다.
+         */
+        static bool undo( CommandStack& stack );
+        static bool redo( CommandStack& stack );
+        /** @brief @p stack 을 지금 되돌릴 수 있으면 true 입니다(편집 잠금 · 열린 편집 · 기록 없음이면 false). 단추를 켜고 끄는 판정이다. */
+        static bool canUndo( const CommandStack& stack );
+        static bool canRedo( const CommandStack& stack );
         /** @brief @p stepIndex 시점(0 은 처음 상태)으로 되돌리거나 다시 실행합니다. */
         static bool jumpTo( size_t stepIndex );
         /** @brief 기록을 모두 지웁니다. 열린 편집이 있으면 거절합니다 — 비우면 열린 거래가 쌓던 기록과 깊이를 함께 잃는다. */

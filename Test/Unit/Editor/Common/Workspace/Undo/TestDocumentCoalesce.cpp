@@ -1,4 +1,4 @@
-// DocumentCoalesceTest — 문서 편집의 상호작용 구간(`DocumentEditSpan`)을 `EditorTransaction` 경로로 본다: 끌기 한 번(프레임마다 거래 구간 하나)이
+// DocumentCoalesceTest — 문서 편집의 상호작용 구간을 문서 패널과 같은 기록(`EditorStateTextHistory`)으로 본다: 끌기 한 번(프레임마다 거래 구간 하나)이
 // 되돌리기 한 단계이고, 그 단계는 문서 패널이 답한 스택에 간다(nogpu).
 // 예전에는 합치기 키(`CommandStack::pushCoalesce`)로 합쳤는데 기록이 거래 구간 안이라 병합에 닿지 않아 끌기 한 번이 프레임마다 한 단계였고(감사 P0-1),
 // 옛 테스트는 `pushCoalesce` 를 직접 불러 그 길을 보지 못했다. 미리보기 창의 문서 편집은 전역 스택으로 가 그 창의 Ctrl+Z 가 비어 있었다(P0-2).
@@ -8,56 +8,55 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
-#include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
+#include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 namespace
 {
-    /** @brief 문서 하나(글 한 벌)와 그 되돌리기 배관입니다 — 문서 패널의 `pushDocumentEdit` 와 같은 길로 기록한다. */
+    /** @brief 문서 하나(글 한 벌)와 그 되돌리기 기록입니다. 문서 패널(`EditorDocumentPanel::bindTextSource`)과 같은 길로 기록한다. */
     struct DocumentCoalesceTestDocument
     {
-        sw::string                   _text{};
-        sw::editor::DocumentEditSpan _span{};
-        sw::editor::UndoStepOwner    _owner{};
-        uint32                       _captureCount{ 0 }; ///< 알림이 문서 전체 글을 만든 횟수(`notifyEdited` 의 capture)
+        sw::string                         _text{};
+        sw::editor::EditInteraction        _interaction{ sw::editor::EditInteraction::Commit }; ///< 위젯 상태(패널은 `EditorWidgets::getEditInteraction`)
+        uint32                             _captureCount{ 0 };                                  ///< 문서 전체 글을 만든 횟수
+        sw::editor::EditorStateTextHistory _history;
 
-        void       restore( sw::string_view text ) { _text = sw::string{ text }; }
-        sw::string capture() const { return _text; }
-
-        /** @brief 한 프레임의 편집입니다 — 그 프레임의 거래 구간 안에서 알린다(문서 패널 · 명령 레지스트리가 여는 구간과 같다). */
-        void editInFrame( sw::string_view text, sw::editor::EditInteraction interaction, sw::CommandStack& targetStack )
+        DocumentCoalesceTestDocument( sw::CommandStack& targetStack, sw::string_view text )
+            : _text{ text }
+            , _history{ targetStack, SW_DELEGATE_METHOD( sw::editor::EditorStateTextHistory::InteractionDelegate, &DocumentCoalesceTestDocument::readInteraction, this ) }
         {
-            sw::editor::EditorTransaction transaction;
-            _text                                             = sw::string{ text };
-            const sw::optional<sw::editor::DocumentEdit> edit = _span.notifyEdited( "Drag", interaction, [this]()
-            {
-                ++_captureCount;
-                return _text;
-            } );
-            if ( edit.has_value() )
-                record( transaction, *edit, targetStack );
+            sw::editor::EditorStateTextSource source;
+            source._capture = SW_DELEGATE_METHOD( sw::Delegate<sw::string()>, &DocumentCoalesceTestDocument::capture, this );
+            source._restore = SW_DELEGATE_METHOD( sw::Delegate<void( sw::string_view )>, &DocumentCoalesceTestDocument::restore, this );
+            _history.selectSource( source );
+            _captureCount = 0;
+        }
+
+        sw::editor::EditInteraction readInteraction() const { return _interaction; }
+        void                        restore( sw::string_view text ) { _text = sw::string{ text }; }
+        sw::string                  capture()
+        {
+            ++_captureCount;
+            return _text;
+        }
+
+        /** @brief 한 프레임의 편집입니다. 그 프레임의 거래 구간 안에서 알린다(문서 패널 · 명령 레지스트리가 여는 구간과 같다). */
+        void editInFrame( sw::string_view text, sw::editor::EditInteraction interaction )
+        {
+            const sw::editor::EditorTransaction transaction;
+            _text        = sw::string{ text };
+            _interaction = interaction;
+            _history.getEditRecorder().notifyEdited( "Drag" );
         }
 
         /** @brief 위젯이 풀린 프레임입니다(`flushDocumentInteraction`). */
-        void releaseInFrame( sw::CommandStack& targetStack )
+        void releaseInFrame()
         {
-            sw::editor::EditorTransaction transaction;
-            if ( _span.isHolding() == false )
-                return;
-            const sw::optional<sw::editor::DocumentEdit> edit = _span.finish( _text );
-            if ( edit.has_value() )
-                record( transaction, *edit, targetStack );
-        }
-
-        void record( sw::editor::EditorTransaction& transaction, const sw::editor::DocumentEdit& edit, sw::CommandStack& targetStack )
-        {
-            transaction.recordDocumentText( *edit._pBefore, *edit._pAfter, edit._label, _owner,
-                                            SW_DELEGATE_METHOD( sw::editor::EditorDocumentRestoreDelegate, &DocumentCoalesceTestDocument::restore, this ),
-                                            SW_DELEGATE_METHOD( sw::editor::EditorDocumentCaptureDelegate, &DocumentCoalesceTestDocument::capture, this ),
-                                            targetStack );
+            const sw::editor::EditorTransaction transaction;
+            _interaction = sw::editor::EditInteraction::Commit;
+            _history.flush();
         }
     };
 } // namespace
@@ -72,17 +71,15 @@ SW_TEST_CASE( DocumentCoalesceTest, TransactionScopedEditsCoalesce )
     SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
-    DocumentCoalesceTestDocument document;
-    document._text = "roughness=0.5";
-    document._span.resetBaseline( document._text );
+    DocumentCoalesceTestDocument document{ stack, "roughness=0.5" };
 
-    document.editInFrame( "roughness=0.6", sw::editor::EditInteraction::Continuous, stack );
-    document.editInFrame( "roughness=0.7", sw::editor::EditInteraction::Continuous, stack );
-    document.editInFrame( "roughness=0.8", sw::editor::EditInteraction::Continuous, stack );
+    document.editInFrame( "roughness=0.6", sw::editor::EditInteraction::Continuous );
+    document.editInFrame( "roughness=0.7", sw::editor::EditInteraction::Continuous );
+    document.editInFrame( "roughness=0.8", sw::editor::EditInteraction::Continuous );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 0 } ); // 구간 동안은 기록하지 않는다
-    SW_EXPECT_TRUE( document._span.isHolding() );
+    SW_EXPECT_TRUE( document._history.isHolding() );
 
-    document.releaseInFrame( stack );
+    document.releaseInFrame();
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 1 } );
 
     stack.undo();
@@ -101,17 +98,15 @@ SW_TEST_CASE( DocumentCoalesceTest, SpanReturningToStartRecordsNothing )
     SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
-    DocumentCoalesceTestDocument document;
-    document._text = "a";
-    document._span.resetBaseline( document._text );
+    DocumentCoalesceTestDocument document{ stack, "a" };
 
-    document.editInFrame( "b", sw::editor::EditInteraction::Commit, stack );
-    document.editInFrame( "c", sw::editor::EditInteraction::Commit, stack );
+    document.editInFrame( "b", sw::editor::EditInteraction::Commit );
+    document.editInFrame( "c", sw::editor::EditInteraction::Commit );
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 2 } );
 
-    document.editInFrame( "d", sw::editor::EditInteraction::Continuous, stack );
-    document.editInFrame( "c", sw::editor::EditInteraction::Continuous, stack ); // 끌다가 구간 전 값으로 돌아왔다
-    document.releaseInFrame( stack );
+    document.editInFrame( "d", sw::editor::EditInteraction::Continuous );
+    document.editInFrame( "c", sw::editor::EditInteraction::Continuous ); // 끌다가 구간 전 값으로 돌아왔다
+    document.releaseInFrame();
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 2 } );
 }
 
@@ -128,12 +123,10 @@ SW_TEST_CASE( DocumentCoalesceTest, RecordGoesToTheDocumentStack )
     sw::CommandStack previewStack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    DocumentCoalesceTestDocument document;
-    document._text = "before";
-    document._span.resetBaseline( document._text );
+    DocumentCoalesceTestDocument document{ previewStack, "before" };
 
-    document.editInFrame( "after", sw::editor::EditInteraction::Continuous, previewStack );
-    document.releaseInFrame( previewStack );
+    document.editInFrame( "after", sw::editor::EditInteraction::Continuous );
+    document.releaseInFrame();
     SW_EXPECT_EQUAL( previewStack.getCommandCount(), size_t{ 1 } );
     SW_EXPECT_EQUAL( workspaceStack.getCommandCount(), size_t{ 0 } );
 
@@ -151,20 +144,18 @@ SW_TEST_CASE( DocumentCoalesceTest, HeldSpanCapturesOnlyAtStart )
     SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
-    DocumentCoalesceTestDocument document;
-    document._text = "tile=0";
-    document._span.resetBaseline( document._text );
+    DocumentCoalesceTestDocument document{ stack, "tile=0" };
 
     for ( char frame = '1'; frame <= '9'; ++frame )
     {
         sw::string text{ "tile=" };
         text += frame;
-        document.editInFrame( text, sw::editor::EditInteraction::Continuous, stack );
+        document.editInFrame( text, sw::editor::EditInteraction::Continuous );
     }
     SW_EXPECT_EQUAL( document._captureCount, uint32{ 1 } ); // 첫 프레임이 구간을 열 때만
-    SW_EXPECT_TRUE( document._span.isHolding() );
+    SW_EXPECT_TRUE( document._history.isHolding() );
 
-    document.releaseInFrame( stack );
+    document.releaseInFrame();
     SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 1 } );
     stack.undo();
     SW_EXPECT_TRUE( document._text == "tile=0" );

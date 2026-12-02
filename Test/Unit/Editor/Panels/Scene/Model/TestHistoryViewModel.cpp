@@ -19,12 +19,12 @@ namespace
     {
         static void doNothing() {}
 
-        static sw::CommandStack::Command makeCommand( const sw::editor::UndoStepOwner& owner, const char* pLabel )
+        static sw::CommandStack::Command makeCommand( const char* pLabel )
         {
             sw::CommandStack::Command cmd;
             cmd._label = pLabel;
-            cmd._undo  = sw::editor::UndoStep::makeTransient( SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &HistoryViewModelTestInternal::doNothing ), owner, 0u );
-            cmd._redo  = sw::editor::UndoStep::makeTransient( SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &HistoryViewModelTestInternal::doNothing ), owner, 0u );
+            cmd._undo  = SW_UNDO_STEP( HistoryViewModelTestInternal::doNothing );
+            cmd._redo  = SW_UNDO_STEP( HistoryViewModelTestInternal::doNothing );
             return cmd;
         }
     };
@@ -35,12 +35,11 @@ SW_TEST_CASE( HistoryViewModelTest, GatherAndJumpFollowTheStack )
 {
     using Internal = HistoryViewModelTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{
+    sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    stack.push( Internal::makeCommand( owner, "Move" ) );
-    stack.push( Internal::makeCommand( owner, "" ) );
+    stack.push( Internal::makeCommand( "Move" ) );
+    stack.push( Internal::makeCommand( "" ) );
 
     sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );
@@ -74,11 +73,10 @@ SW_TEST_CASE( HistoryViewModelTest, RefusedWhileEditOpen )
 {
     using Internal = HistoryViewModelTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{
+    sw::CommandStack stack{
         sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
-    stack.push( Internal::makeCommand( owner, "Move" ) );
+    stack.push( Internal::makeCommand( "Move" ) );
 
     sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &stack ) );

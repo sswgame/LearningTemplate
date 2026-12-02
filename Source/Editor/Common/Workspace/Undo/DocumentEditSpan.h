@@ -17,7 +17,7 @@ namespace sw::editor
      * @struct DocumentEdit
      * @brief 되돌리기 한 단계로 기록할 문서 편집입니다 — 구간 전 글, 끝 글, 이름.
      * @details 글은 공유 버퍼다 — 연속한 편집에서 앞 단계의 끝 글이 곧 다음 단계의 전 글이고 구간의 기준선이라 한 벌만 든다(타일맵 · 그래프 문서는 MB 단위).
-     *          VS Code piece tree · Godot `UndoRedo` 처럼 바뀐 것만 남기는 것은 기록 쪽(`EditorTransaction::recordDocumentText` 의 바뀐 구간)이 한다.
+     *          VS Code piece tree · Godot `UndoRedo` 처럼 바뀐 것만 남기는 것은 기록 쪽(`EditorStateTextHistory` 의 바뀐 구간)이 한다.
      */
     struct DocumentEdit
     {

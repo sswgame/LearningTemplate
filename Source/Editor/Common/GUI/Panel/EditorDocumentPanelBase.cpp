@@ -10,6 +10,7 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorDocument.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoCommands.h"
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -45,22 +46,22 @@ namespace sw::editor
 
     bool EditorDocumentPanelBase::canUndoDocument() const
     {
-        return getEditorDocument().getStack().canUndo();
+        return EditorUndoCommands::canUndo( getEditorDocument().getStack() );
     }
 
     bool EditorDocumentPanelBase::canRedoDocument() const
     {
-        return getEditorDocument().getStack().canRedo();
+        return EditorUndoCommands::canRedo( getEditorDocument().getStack() );
     }
 
     bool EditorDocumentPanelBase::undoDocument()
     {
-        return getEditorDocument().getStack().undo();
+        return EditorUndoCommands::undo( getEditorDocument().getStack() ); // Ctrl+Z 와 같은 입구(편집 잠금)
     }
 
     bool EditorDocumentPanelBase::redoDocument()
     {
-        return getEditorDocument().getStack().redo();
+        return EditorUndoCommands::redo( getEditorDocument().getStack() );
     }
 
     void EditorDocumentPanelBase::drawUndoRedoButtons( const utf8* pMarkPrefix, bool bSameLineIfFits )
