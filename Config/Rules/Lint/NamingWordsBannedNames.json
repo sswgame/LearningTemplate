@@ -5150,7 +5150,7 @@
     "PackCompressionKind": "CompressionCodecKind — 압축 종류는 Core CompressionCodecKind 하나다. 팩 · 스트림 · 네트워크가 같은 번호를 쓰고 팩 쪽 대응 표(kArrCodecMapping)를 지웠다",
     "PackCompressionKindInfo": "CompressionCodecRegistrySubsystem::getCodec( CompressionCodecKind ) — 팩 종류 ↔ 코덱 종류 표가 열거 하나로 합쳐져 사라졌다",
     "findCodecType": "없음 — 팩 종류와 코덱 종류가 CompressionCodecKind 하나라 옮길 것이 없다",
-    "recordDocumentEdit": "편집 모델은 getEditRecorder().edit · notifyEdited, 패널 안쪽에서 문서 스택에 단계를 올리는 입구는 EditorDocumentPanel::pushDocumentEdit( DocumentEdit ) 다",
+    "recordDocumentEdit": "편집 모델은 getEditRecorder().edit · notifyEdited, 알림 없이 바꾼 글을 문서 스택에 올리는 입구는 EditorStateTextHistory::recordEdit( DocumentEdit ) 다",
     "isSceneDirty": "isSceneUnsaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름",
     "markSceneDirty": "markSceneUnsaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름",
     "clearSceneDirty": "markSceneSaved — 씬 미저장은 씬 문서 스택의 판 번호다 — EditorDocument::isUnsaved · markUnsaved · markSaved 와 같은 이름",

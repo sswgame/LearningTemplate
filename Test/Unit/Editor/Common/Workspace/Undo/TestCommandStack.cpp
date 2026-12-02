@@ -17,6 +17,7 @@ namespace
     struct CommandStackTestInternal
     {
         static void doNothing() {}
+        static void applyNothing( uint32 /*unused*/ ) {} ///< 데이터 단계의 처리기(인자 없는 단계는 쓰는 곳이 없어 인자 하나를 둔다)
 
         /** @brief 넉넉한 한도입니다 — 한도를 보지 않는 테스트가 쓴다. */
         static constexpr sw::UndoBufferLimit kRoomyLimit{ 128u, 1ull << 20 };
@@ -26,8 +27,8 @@ namespace
         {
             sw::CommandStack::Command cmd;
             cmd._label = pLabel;
-            cmd._undo  = SW_UNDO_STEP( CommandStackTestInternal::doNothing );
-            cmd._redo  = SW_UNDO_STEP( CommandStackTestInternal::doNothing );
+            cmd._undo  = SW_UNDO_STEP( CommandStackTestInternal::applyNothing, 0u );
+            cmd._redo  = SW_UNDO_STEP( CommandStackTestInternal::applyNothing, 0u );
             return cmd;
         }
 

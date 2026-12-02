@@ -17,14 +17,14 @@ namespace
 {
     struct HistoryViewModelTestInternal
     {
-        static void doNothing() {}
+        static void applyNothing( uint32 /*unused*/ ) {} ///< 데이터 단계의 처리기(인자 없는 단계는 쓰는 곳이 없어 인자 하나를 둔다)
 
         static sw::CommandStack::Command makeCommand( const char* pLabel )
         {
             sw::CommandStack::Command cmd;
             cmd._label = pLabel;
-            cmd._undo  = SW_UNDO_STEP( HistoryViewModelTestInternal::doNothing );
-            cmd._redo  = SW_UNDO_STEP( HistoryViewModelTestInternal::doNothing );
+            cmd._undo  = SW_UNDO_STEP( HistoryViewModelTestInternal::applyNothing, 0u );
+            cmd._redo  = SW_UNDO_STEP( HistoryViewModelTestInternal::applyNothing, 0u );
             return cmd;
         }
     };
