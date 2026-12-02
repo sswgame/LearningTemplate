@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from common import app_arguments
+from common.project_constants import RELEASE_PRESET
 from common.command import Command, ScriptContext
 from common.golden_names import IMAGE_SUFFIX, is_golden_path, parse_mismatched_goldens, parse_recorded_goldens
 from common.paths import get_build_dir
@@ -31,7 +32,7 @@ class RegenGoldensCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('chain', help='ctest 체인 이름에서 `Scenario.` 뒤(예: playground.shooter3d)')
         parser.add_argument('--backend', help='이 백엔드 하나에서만 돈다(나누기를 빼고 모든 단계를). 없으면 체인 명령 그대로')
-        parser.add_argument('--preset', default='Ninja-Release')
+        parser.add_argument('--preset', default=RELEASE_PRESET)
         parser.add_argument('--rounds', type=int, default=3, help='확인 · 다시 뜨기를 되풀이할 최대 횟수')
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

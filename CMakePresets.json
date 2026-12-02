@@ -44,13 +44,36 @@
       }
     },
     {
-      "name": "Linux-Debug",
-      "displayName": "Linux Ninja Debug (Clang)",
-      "description": "Linux Debug build using Ninja + Clang — 컴파일러는 DetectToolchain 이 Tools/LLVM 에서 고른다. X11 · ALSA · epoll · POSIX 구현은 이 구성만 짓는다",
-      "inherits": "base-linux",
+      "name": "base-debug",
+      "hidden": true,
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
+    },
+    {
+      "name": "base-release",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "base-release-all-kits",
+      "hidden": true,
+      "inherits": "base-release",
+      "cacheVariables": {
+        "SW_BUILD_UNUSED_KITS": "ON",
+        "SW_ENABLE_UNITY_BUILD": "ON"
+      }
+    },
+    {
+      "name": "Linux-Debug",
+      "displayName": "Linux Ninja Debug (Clang)",
+      "description": "Linux Debug build using Ninja + Clang — 컴파일러는 DetectToolchain 이 Tools/LLVM 에서 고른다. X11 · ALSA · epoll · POSIX 구현은 이 구성만 짓는다",
+      "inherits": [
+        "base-linux",
+        "base-debug"
+      ]
     },
     {
       "name": "Linux-Debug-ASan",
@@ -86,18 +109,16 @@
       "name": "Linux-Release",
       "displayName": "Linux Ninja Release (Clang)",
       "description": "Linux Release build — 게임과 모든 키트의 전체 빌드. 텍스처 임포트가 Debug 보다 훨씬 빨라 게임 시나리오 체인은 이 구성으로 돈다",
-      "inherits": "base-linux",
-      "cacheVariables": {
-        "SW_BUILD_UNUSED_KITS": "ON",
-        "CMAKE_BUILD_TYPE": "Release",
-        "SW_ENABLE_UNITY_BUILD": "ON"
-      }
+      "inherits": [
+        "base-linux",
+        "base-release-all-kits"
+      ]
     },
     {
       "name": "base-shipping",
       "hidden": true,
+      "inherits": "base-release",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
         "SW_HOST_BUILD_DIR": "auto",
         "SW_SHIPPING_BUILD": "ON"
       }
@@ -106,21 +127,19 @@
       "name": "Ninja-Debug",
       "displayName": "Windows Ninja Debug (Clang-cl)",
       "description": "Windows Debug build using Ninja + Clang-cl — 활성 게임 Playground 가 온라인 키트(계정 · 채팅 · 경제 · 우편함과 서버 짝)까지 짓는다. 게임은 Playground 하나다",
-      "inherits": "base-windows",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Debug"
-      }
+      "inherits": [
+        "base-windows",
+        "base-debug"
+      ]
     },
     {
       "name": "Ninja-Release",
       "displayName": "Windows Ninja Release (Clang-cl)",
       "description": "Windows Release build using Ninja + Clang-cl — 게임과 모든 키트가 컴파일되는지 보는 전체 빌드(일상 개발은 Ninja-Debug — 게임과 그 키트만)",
-      "inherits": "base-windows",
-      "cacheVariables": {
-        "SW_BUILD_UNUSED_KITS": "ON",
-        "CMAKE_BUILD_TYPE": "Release",
-        "SW_ENABLE_UNITY_BUILD": "ON"
-      }
+      "inherits": [
+        "base-windows",
+        "base-release-all-kits"
+      ]
     },
     {
       "name": "Ninja-Release-ASan",
@@ -170,9 +189,11 @@
       "name": "Ninja-Release-Server",
       "displayName": "Windows Ninja Release - Dedicated Server (Clang-cl)",
       "description": "전용 서버 타깃(SW_TARGET_TYPE=Server) Release — 창 · GPU · 에디터 · RHI 백엔드 없음, Server 실행 파일만. 묶음 검증이 짓고 `Server --test` 를 돈다(단언 · 검사는 SW_DO_CHECKS 로 Release 에도 있다 — 언리얼 Development Server 타깃). 게임은 Ninja-Debug 와 같다(Playground — 온라인 키트의 서버 짝). 빌드 폴더 build/Ninja-Release-Server",
-      "inherits": "base-windows",
+      "inherits": [
+        "base-windows",
+        "base-release"
+      ],
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
         "SW_TARGET_TYPE": "Server"
       }
     },
@@ -298,6 +319,22 @@
     {
       "name": "Linux-Fuzz",
       "configurePreset": "Linux-Fuzz"
+    },
+    {
+      "name": "Web-Shipping",
+      "configurePreset": "Web-Shipping"
+    },
+    {
+      "name": "Web-Release",
+      "configurePreset": "Web-Release"
+    },
+    {
+      "name": "Android-Shipping",
+      "configurePreset": "Android-Shipping"
+    },
+    {
+      "name": "Android-Release",
+      "configurePreset": "Android-Release"
     }
   ]
 }

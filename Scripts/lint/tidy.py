@@ -45,7 +45,7 @@ from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, PCH_HEADER
                                      expand_pch_header, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                      rewrite_command)
 from common.exit_code import ExitCode
-from common.project_constants import KEY_LLVM_TOOLS_SUBDIR
+from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, SANITIZER_PRESET
 from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache
 from common.run_process import run_process
 from common.toolchain_config import load_search_paths
@@ -53,7 +53,7 @@ from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
 from setup.llvm import clang_tidy_file_name
 
 #: 유니티 빌드를 끈 묶음 검증 구성 — 유니티 구성(Ninja-Release)의 DB 에는 묶음 TU 만 있어 바꾼 파일을 고르지 못한다.
-DEFAULT_PRESET = "Ninja-Release-ASan"
+DEFAULT_PRESET = SANITIZER_PRESET
 #: `경로:줄:열: warning|error: 메시지 [검사,별칭]`
 DIAGNOSTIC_PATTERN = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): (?P<level>warning|error): (?P<message>.*?) \[(?P<check>[^\]]+)\]$")
 #: 캐시 키의 포함 닫힘을 훑는 꼴 — 따옴표 · 꺾쇠, 그리고 둘 다 아닌 매크로 포함(풀지 못해 그 TU 는 캐시하지 않는다).

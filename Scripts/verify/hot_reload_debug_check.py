@@ -12,6 +12,7 @@ import json
 import pathlib
 import sys
 
+from common.project_constants import DEBUG_PRESET
 from common.command import Command, ScriptContext
 from common import app_arguments
 from common.paths import get_bin_dir, get_build_dir
@@ -75,7 +76,7 @@ class HotReloadDebugCheckCommand(Command):
     help = "핫 리로드 디버그 확인 — 디버거(lldb)가 붙은 채 모듈을 다시 지어 올리고 중단점이 새 모듈에서 멈추는지 본다(--variant code · layout)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument('--preset', default='Ninja-Debug')
+        parser.add_argument('--preset', default=DEBUG_PRESET)
         parser.add_argument('--variant', choices=('code', 'layout'), default='code')
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

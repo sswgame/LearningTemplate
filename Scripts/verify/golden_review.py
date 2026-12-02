@@ -21,6 +21,7 @@ from pathlib import Path
 
 import numpy as np
 
+from common.project_constants import RELEASE_PRESET
 from common.command import Command, CommandError, ScriptContext
 from common.exit_code import ExitCode
 from common.png import write_rgb_png
@@ -188,7 +189,7 @@ class GoldenReviewCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--golden", nargs="+", help="볼 골든(Content 기준 id 나 파일 경로). 없으면 build/verify.failures.md 의 진 골든")
         parser.add_argument("--old", type=Path, help="옮겨 둔 옛 골든 폴더 — 주면 옛 = 이 폴더의 같은 파일 이름, 새 = 지금 골든")
-        parser.add_argument("--preset", default="Ninja-Release", help="찍은 그림을 찾을 빌드 프리셋")
+        parser.add_argument("--preset", default=RELEASE_PRESET, help="찍은 그림을 찾을 빌드 프리셋")
         parser.add_argument("--out", type=Path, help="PNG 를 쓸 폴더(기본 메인 작업 폴더의 build/golden-review)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:

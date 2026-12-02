@@ -53,7 +53,7 @@ from common.paths import get_bin_dir  # noqa: E402
 from common.cmake_build import run_cmake  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.host_platform import executable_name, HOST  # noqa: E402
-from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET  # noqa: E402
+from common.project_constants import ANDROID_SHIPPING_PRESET, GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET  # noqa: E402
 from package.pack_files import PACK_FOLDER_NAME, PackageError, select_staged_packs  # noqa: E402
 
 #: 단계 이름 — 창이 `[package] step k/n <이름>` 으로 읽는다. 순서가 진행 순서다.
@@ -66,8 +66,8 @@ WEB_PLATFORM = "Web"
 ANDROID_PLATFORM = "Android"
 MAP_PLATFORM_PRESET: dict[str, dict[str, str]] = {
     DESKTOP_PLATFORM: MAP_TARGET_PRESET,
-    WEB_PLATFORM: {"Client": "Web-Shipping"},
-    ANDROID_PLATFORM: {"Client": "Android-Shipping"},
+    WEB_PLATFORM: {"Client": WEB_SHIPPING_PRESET},
+    ANDROID_PLATFORM: {"Client": ANDROID_SHIPPING_PRESET},
 }
 MAP_TARGET_EXECUTABLE: dict[str, str] = {"Client": executable_name("App"), "Server": executable_name("Server")}
 #: 실행 파일 옆에 두는 공유 라이브러리 확장자.

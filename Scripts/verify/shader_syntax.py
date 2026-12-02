@@ -39,6 +39,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.project_constants import RELEASE_PRESET
 from common.command import Command, ScriptContext
 from common.compile_database import DEFAULT_BASE, lower_priority
 from common.config_file import read_json, require_table, require_value
@@ -50,7 +51,7 @@ from common.paths import get_bin_dir, get_build_dir
 from common.result_cache import ResultCache
 from common.run_process import run_process
 
-DEFAULT_PRESET = "Ninja-Release"
+DEFAULT_PRESET = RELEASE_PRESET
 DEFAULT_JOBS = 8
 SHADER_EXTENSIONS = {".hlsl", ".hlsli"}
 INCLUDE_PATTERN = re.compile(r'^\s*#\s*include\s+"([^"]+)"', re.MULTILINE)

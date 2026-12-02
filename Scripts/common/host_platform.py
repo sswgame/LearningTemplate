@@ -13,8 +13,8 @@ CMake 쪽의 같은 자리는 `cmake/Modules/Build/OutputLayout.cmake` 의 `SW_P
 
 from __future__ import annotations
 
-import platform
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,7 +22,7 @@ from pathlib import Path
 @dataclass(frozen=True)
 class HostTraits:
     """호스트 OS 한 줄."""
-    name: str                   # platform.system() 의 이름("Windows" · "Linux")
+    name: str                   # 사람이 읽는 이름("Windows" · "Linux")
     key: str                    # 설정 표(search_paths.json 등)의 열쇠("windows" · "linux")
     executable_suffix: str       # 실행 파일 접미사
     shared_library_prefix: str    # 공유 라이브러리 접두사(POSIX 의 lib)
@@ -30,15 +30,16 @@ class HostTraits:
     path_separator: str          # 환경 변수 PATH 의 구분자
 
 
+# 열쇠는 `sys.platform` 이다. `platform.system()` 은 Windows 의 Python 3.12+ 에서 WMI 를 거쳐 import 마다 느리다.
 MAP_HOST_TRAITS: dict[str, HostTraits] = {
-    "Windows": HostTraits("Windows", "windows", ".exe", "", ".dll", ";"),
-    "Linux": HostTraits("Linux", "linux", "", "lib", ".so", ":"),
+    "win32": HostTraits("Windows", "windows", ".exe", "", ".dll", ";"),
+    "linux": HostTraits("Linux", "linux", "", "lib", ".so", ":"),
 }
 
 
 def resolve_host_traits() -> HostTraits:
     """지금 호스트의 줄이다. 표에 없으면 멈춘다(폴백하지 않는다)."""
-    system_name = platform.system()
+    system_name = sys.platform
     if system_name not in MAP_HOST_TRAITS:
         raise RuntimeError(f"[HostPlatform] 지원하지 않는 호스트 OS '{system_name}' — Scripts/common/host_platform.py 표에 줄을 더한다")
     return MAP_HOST_TRAITS[system_name]
