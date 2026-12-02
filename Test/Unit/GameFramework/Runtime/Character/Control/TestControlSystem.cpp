@@ -718,10 +718,9 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pKeyed->getController() ) );
     SW_REQUIRE_NOT_NULL( pAI );
     pAI->getBlackboard().setFloat( "Seen", 2.0f );
-    Archive written;
-    pKeyed->writeState( written );
     vector<uint8> bytes;
-    written.writeData( bytes );
+    ComponentStateCodec::captureObject( *pKeyed->getOwner(), bytes ); // 조종자는 폰의 파생이라 오브젝트 상태에 함께 실린다
+    SW_REQUIRE_TRUE( bytes.empty() == false );
     ControlIntentHistory history;
     history.record( 0, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlRig::makeMove( 1.0f ) );
     history.record( 1, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlRig::makeMove( 1.0f ) );
@@ -732,7 +731,7 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     PawnComponent*    pSpawned  = restoredManager.createGameObject( hashed_string( "Enemy_2" ) )->addComponent<PawnComponent>();
     pRestored->setAutoPossess( PawnAutoPossess::AI );
     pSpawned->setAutoPossess( PawnAutoPossess::AI );
-    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    ComponentStateCodec::restoreObject( *pRestored->getOwner(), bytes );
     restoredManager.beginPlay();
     uint32 skipped = 9;
     SW_EXPECT_EQUAL( 0u, IntentPlayback::resumeAt( restoredManager, history, 1, &skipped ) );
