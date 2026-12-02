@@ -49,7 +49,7 @@ namespace sw
             // 키의 칸은 `FloatCurveKey` 의 PROPERTY 다(시간 · 값은 Required). 이 형식은 보간을 적지 않으면 직선이다(코드 초기값은 Cubic).
             FloatCurveKey key{};
             key._interpolation = CurveInterpolation::Linear;
-            if ( XMLFields::readProperties( keyNode, key, context ) == false )
+            if ( XMLFields::overlayProperties( keyNode, key, context ) == false ) // readProperties 는 적지 않은 보간을 Cubic 으로 되돌린다
             {
                 bValid = false;
                 continue;
