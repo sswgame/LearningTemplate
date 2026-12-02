@@ -166,8 +166,10 @@ namespace sw
                     else if ( XMLNode::isSameName( pName, "Occlusion" ) )
                     {
                         // 섹션이 있으면 흐린다 — `mode` 를 적지 않으면 Fade 다. 레이어는 `<Collision>` 과 같은 까닭으로 반드시 적는다.
-                        inoutDef._occlusion._mode = CameraOcclusionMode::Fade;
-                        bValid                    = XMLFields::readProperties( child, inoutDef._occlusion, context ) && bValid;
+                        // readProperties 는 미리 넣은 값을 형식 기본값(None)으로 되돌리므로 Fade 는 기본값 인스턴스로 넘긴다.
+                        CameraOcclusionDef occlusionDefaults;
+                        occlusionDefaults._mode = CameraOcclusionMode::Fade;
+                        bValid                  = XMLFields::readProperties( child, &inoutDef._occlusion, &occlusionDefaults, *CameraOcclusionDef::StaticType(), context ) && bValid;
                         if ( inoutDef._occlusion._listLayer.empty() )
                         {
                             context.addError( "CameraPreset.OcclusionNeedsLayers", "preset '%#' <Occlusion> needs layers (the physics layers whose objects fade)", inoutDef._id.c_str() );

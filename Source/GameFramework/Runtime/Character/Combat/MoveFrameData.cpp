@@ -87,10 +87,10 @@ namespace sw
 
         bValid = GameDataXML::readChildrenInto( node, "Hitbox", move._listHitbox, [&]( const XMLNode& child, MoveHitbox& outHitbox )
         {
-            // 프레임 구간을 적지 않으면 기술의 활성 구간이다(이 기술의 데이터에서 온 값).
+            // 프레임 구간을 적지 않으면 기술의 활성 구간이다(이 기술의 데이터에서 온 값). readProperties 는 적지 않은 칸을 0 으로 되돌리므로 덮어쓰기로 읽는다.
             outHitbox._fromFrame = move._startup;
             outHitbox._toFrame   = move.getLastActiveFrame();
-            if ( XMLFields::readProperties( child, outHitbox, context ) == false ) // 크기 >= 0 · to >= from · 모양은 ENUM() 이름
+            if ( XMLFields::overlayProperties( child, outHitbox, context ) == false ) // 크기 >= 0 · to >= from · 모양은 ENUM() 이름
                 return false;
             if ( outHitbox._fromFrame > lastFrame )
             {
@@ -105,7 +105,7 @@ namespace sw
             // 구간을 적지 않으면 활성 구간 다음부터 기술 끝까지다.
             outWindow._fromFrame = move.getLastActiveFrame() + 1;
             outWindow._toFrame   = lastFrame;
-            if ( XMLFields::readProperties( child, outWindow, context ) == false ) // to >= from 은 PROPERTY 가 본다
+            if ( XMLFields::overlayProperties( child, outWindow, context ) == false ) // to >= from 은 PROPERTY 가 본다
                 return false;
             if ( outWindow._listMoveID.empty() || outWindow._toFrame < outWindow._fromFrame )
             {
