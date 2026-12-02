@@ -150,6 +150,13 @@ namespace sw
         return AutomationReadiness::ready();
     }
 
+    void RenderConvergenceSample::addTemporalView( uint32 cameraStillFrameCount, uint32 nextJitterSampleIndex )
+    {
+        _cameraStillFrameCount = _bTemporalAccumulation == SW_TRUE ? MathUtil::min( _cameraStillFrameCount, cameraStillFrameCount ) : cameraStillFrameCount;
+        _temporalJitterPhase   = MathUtil::max( _temporalJitterPhase, nextJitterSampleIndex );
+        _bTemporalAccumulation = SW_TRUE;
+    }
+
     AutomationReadiness RenderConvergenceSample::evaluateAutoExposure( float32 maxErrorEv ) const
     {
         if ( _bAutoExposure == SW_FALSE )

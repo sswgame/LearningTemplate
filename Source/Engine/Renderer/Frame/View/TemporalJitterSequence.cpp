@@ -25,17 +25,16 @@ namespace sw
 namespace sw
 {
     TemporalJitterSequence::TemporalJitterSequence()
-        : _sampleIndex{ 0 }
+        : _frame{ 0 }
+        , _originFrame{ 0 }
     {
     }
 
-    float2 TemporalJitterSequence::advance( uint32 width, uint32 height, uint32 phaseCount )
+    float2 TemporalJitterSequence::computeNdcOffset( uint32 sampleIndex, uint32 width, uint32 height )
     {
-        const uint32 cycle       = phaseCount > 0u ? phaseCount : kSampleCount;
-        const float2 pixelOffset = getPixelOffset( _sampleIndex % cycle );
-        _sampleIndex             = ( _sampleIndex + 1u ) % cycle;
         if ( width == 0u || height == 0u )
             return float2{};
+        const float2 pixelOffset = getPixelOffset( sampleIndex );
         // 픽셀 하나는 NDC 로 2 / 크기다.
         return float2{ pixelOffset._x * 2.0f / static_cast<float32>( width ), pixelOffset._y * 2.0f / static_cast<float32>( height ) };
     }

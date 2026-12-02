@@ -150,9 +150,6 @@ namespace sw
         float4x4 _previousViewProj{};
         /// @brief 지난번 이 뷰를 그린 눈의 월드 위치입니다(`g_PrevViewPosition`). `_previousViewProj` 와 같은 때 바뀐다.
         float3 _previousViewPosition{};
-        /// @brief TAA 서브픽셀 지터 순서입니다. 지터 패스(`_bTemporalJitter`)가 도는 프레임(그 출력의 기록을 쓰는 프레임)만 한 칸 넘기고 래스터 뷰-투영에 싣는다(`FrameRecorder::applyViewProjection`).
-        /// 순번은 뷰 대상과 함께 처음부터 시작한다. 시나리오는 시작 프레임에 뷰 대상을 새로 만든다(`FrameRenderer::discardViewTargets`).
-        TemporalJitterSequence _temporalJitter{};
         /**
          * @brief 자동 노출의 적응 EV 기록 둘(1x1 R32 실수 RT — 히스토그램 컴퓨트가 도는 백엔드는 RW 도)입니다. 프레임마다 번갈아 한쪽을 읽고 다른 쪽에 씁니다.
          * @details 풀과 수명이 같다 — `updateViewTransients` 가 만들고 `releaseViewTransients` 가 놓는다. 새로 만든 기록은 값이 없으므로 그 프레임은 기록을 버린다.
@@ -208,6 +205,8 @@ namespace sw
          */
         uint8 _bHistoryReset{ SW_TRUE };
         uint8 _bFrameSkipped{ SW_FALSE };     ///< 지난번 그린 뒤 그리지 않은 프레임이 있었다(`markFrameSkipped`) — 다음 `beginViewHistory` 가 기록을 버린다
+        uint8 _bResumedAfterSkip{ SW_FALSE }; ///< 이번에 그린 프레임은 건너뛴 프레임 뒤라 기록을 버렸다
+        uint8 _bPeriodicDraw{ SW_FALSE };     ///< 지난번과 이번에 그린 프레임이 모두 건너뛴 프레임 뒤다(갱신 주기를 낮춘 뷰). 누적이 쌓이지 않아 사진 앞 정착이 기다리지 않는다
         uint8 _bUpscaleThisFrame{ SW_FALSE }; ///< 이번 프레임에 Present 가 FSR 1(EASU + RCAS)로 키운다(`prepareUpscale`)
         /// @brief 사각형 배율의 하한입니다(풀 배율 `_resolutionScale` 의 하한과 같다).
         static constexpr float32 kMinRectScale = 0.1f;
@@ -230,8 +229,12 @@ namespace sw
         void beginViewHistory()
         {
             _bHistoryReset = ( _bHasHistory == SW_FALSE || _settings._bCut == SW_TRUE || _bFrameSkipped == SW_TRUE ) ? SW_TRUE : SW_FALSE;
-            _bHasHistory   = SW_TRUE;
-            _bFrameSkipped = SW_FALSE;
+            // 한 번 건너뛰고 다시 매 프레임 그리는 뷰(렌더 텍스처를 기다린 프레임)는 정착이 기다리고, 두 번 잇달아 건너뛴 뒤에 그린 뷰만 뺀다.
+            const uint8 bResumed = _bHasHistory == SW_TRUE ? _bFrameSkipped : SW_FALSE;
+            _bPeriodicDraw       = ( bResumed == SW_TRUE && _bResumedAfterSkip == SW_TRUE ) ? SW_TRUE : SW_FALSE;
+            _bResumedAfterSkip   = bResumed;
+            _bHasHistory         = SW_TRUE;
+            _bFrameSkipped       = SW_FALSE;
             for ( FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
             {
                 attachmentHistory._history.beginFrame( _bHistoryReset == SW_TRUE );
@@ -269,6 +272,17 @@ namespace sw
         }
         /** @brief 이번 프레임에 이 뷰를 그리지 않습니다 — 다음에 그리는 프레임은 시간 누적 기록을 버립니다. */
         void markFrameSkipped() { _bFrameSkipped = SW_TRUE; }
+        /**
+         * @brief 이번 프레임 그린 시간 누적을 사진 앞 정착이 기다려야 하면 true 입니다. 기록 첨부가 쌓였고, 갱신 주기를 낮춰 그릴 때마다 기록을 버리는 뷰가 아니다.
+         *        정착은 이런 뷰 모두의 정지 프레임 · 지터 위상을 기다린다(`FrameRenderer::getConvergenceSample`).
+         */
+        bool hasTemporalAccumulation() const { return _bRenderThisFrame == SW_TRUE && _bPeriodicDraw == SW_FALSE && hasWrittenAttachmentHistory(); }
+        /** @brief 이 뷰의 지터 한 바퀴 표본 수입니다. 렌더 크기(풀) / 출력 크기 배율로 정한다(`TemporalJitterSequence::computePhaseCount` — 시간 업스케일이면 늘어난다). */
+        uint32 computeTemporalJitterPhaseCount() const
+        {
+            const uint32 outputWidth = _transientPool.getOutputWidth();
+            return TemporalJitterSequence::computePhaseCount( outputWidth > 0 ? static_cast<float32>( _transientPool.getWidth() ) / static_cast<float32>( outputWidth ) : 1.0f );
+        }
 
         /**
          * @brief 풀 크기는 그대로 두고 그리는 사각형만 @p rectScale 로 정합니다(자동 렌더 배율). 지난 사각형 배율은 `_previousRectScale` 로 옮깁니다.

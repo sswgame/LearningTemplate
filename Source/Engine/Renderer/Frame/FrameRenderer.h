@@ -226,24 +226,11 @@ namespace sw
         uint32 getLastPendingPSOBatchCount() const { return _lastPendingPSOBatchCount; }
         /** @brief 마지막 프레임의 볼륨 안개 상태(켜졌거나 왜 꺼졌는지)입니다. 렌더 스레드가 주 렌더러의 값을 올린다(`FrameFog::publishMainVolumeState`). */
         FogVolumeState getFogVolumeState() const { return _fog.getVolumeState(); }
-        /** @brief 주 시점의 마지막 정착 값(정지 프레임 · 노출 오차 상한 · TAA · 노출을 돌렸는지)입니다. 렌더 스레드가 올린다(`RenderConvergenceSample::publish` — 렌더 정착 조건). */
-        RenderConvergenceSample getMainConvergenceSample() const
-        {
-            RenderConvergenceSample sample{};
-            sample._stillFrameCount       = _state.getMainView()._stillFrameCount;
-            sample._exposureErrorEv       = _state.getMainView()._exposureErrorEv;
-            sample._exposureAdaptationEv  = _state.getMainView()._exposureAdaptationEv;
-            sample._giAccumulatedFrames   = _state._probeUpdater.getAccumulatedFrames();
-            sample._giError               = _state._probeUpdater.getError();
-            sample._cameraStillFrameCount = _state.getMainView()._cameraStillFrameCount;
-            sample._temporalJitterPhase   = _state.getMainView()._temporalJitter.getNextSampleIndex();
-            // 시간 누적은 기록 첨부(TAA · 볼륨 구름 · XML 이 더한 것)다 — 하나라도 쌓이면 정지 프레임을 기다린다.
-            const bool bTemporal          = _state.getMainView().hasWrittenAttachmentHistory();
-            sample._bTemporalAccumulation = bTemporal ? SW_TRUE : SW_FALSE;
-            sample._bAutoExposure         = _state.getMainView()._autoExposureHistory.isWritten() ? SW_TRUE : SW_FALSE;
-            sample._bRealtimeGI           = _state._probeUpdater.isActive() ? SW_TRUE : SW_FALSE;
-            return sample;
-        }
+        /**
+         * @brief 마지막 프레임의 정착 값(정지 프레임 · 노출 오차 상한 · TAA · 노출을 돌렸는지)입니다. 렌더 스레드가 올린다(`RenderConvergenceSample::publish` — 렌더 정착 조건).
+         * @details 시간 누적(카메라 정지 프레임 · 지터 위상)은 그린 뷰 모두(주 시점 + 추가 뷰)에서 모은다. 노출 · 물체 정지 프레임은 주 시점의 것이다.
+         */
+        RenderConvergenceSample getConvergenceSample() const;
         /**
          * @brief 풀스크린 패스가 이 역할의 입력을 바인딩하지 않게 합니다. 언리얼의 r.AmbientOcclusion.Levels=0 같은 쇼 플래그입니다.
          * @details 셰이더는 그 인덱스를 kInvalidIndex 로 읽고 폴백한다(AO 는 1). 같은 프레임 안에서 "이 입력이 실제로 이미지를 바꾸는가" 를 비교할 수 있다.
