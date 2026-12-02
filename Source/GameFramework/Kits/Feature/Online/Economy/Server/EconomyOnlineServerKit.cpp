@@ -71,7 +71,7 @@ namespace sw
                         return fake;
                 }
                 // 여기부터 실패하면 세운 것을 스스로 내린다 — 초기화에 실패한 키트는 stop · shutdown 을 받지 않는다.
-                expected<void> providers = createReceiptProviders( *providersFile, *trustFile, context._clock );
+                expected<void> providers = createReceiptProviders( *providersFile, *trustFile, context );
                 if ( providers.has_value() == false )
                 {
                     _receiptRegistry.shutdown();
@@ -136,9 +136,11 @@ namespace sw
 
         private:
             /** @brief 설정 파일을 읽어 실제 영수증 제공자를 만들고 레지스트리에 등록합니다. 파일을 정하지 않았으면 실제 제공자가 없습니다. */
-            [[nodiscard]] expected<void> createReceiptProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock )
+            [[nodiscard]] expected<void> createReceiptProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const OnlineServerKitContext& context )
             {
-                expected<void> providers = _receiptProviders.initialize( providersFile, trustFile, clock );
+                HTTP2ConnectionDesc http2Settings;
+                http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
+                expected<void> providers                  = _receiptProviders.initialize( providersFile, trustFile, context._clock, http2Settings );
                 if ( providers.has_value() == false )
                     return providers;
                 for ( int32 index = 0; index < _receiptProviders.getProviderCount(); ++index )

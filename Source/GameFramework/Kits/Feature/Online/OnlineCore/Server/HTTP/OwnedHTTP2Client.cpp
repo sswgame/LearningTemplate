@@ -24,11 +24,11 @@ namespace sw
         shutdown();
     }
 
-    bool OwnedHTTP2Client::initialize()
+    bool OwnedHTTP2Client::initialize( const HTTP2ConnectionDesc& connectionSettings )
     {
         HTTPClientDesc settings;
         settings._maxConcurrentRequests = HTTPConstant::kHTTP2MaxConcurrentRequests;
-        return _client.initialize( StreamTransportFactory::createPlatformTransport(), StreamTransportDesc{}, settings );
+        return _client.initialize( StreamTransportFactory::createPlatformTransport(), StreamTransportDesc{}, settings, connectionSettings );
     }
 
     void OwnedHTTP2Client::shutdown()

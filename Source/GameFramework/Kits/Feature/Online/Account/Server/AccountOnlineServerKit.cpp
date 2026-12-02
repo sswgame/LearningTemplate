@@ -101,7 +101,7 @@ namespace sw
                     return loginReady;
                 // 여기부터 실패하면 세운 로그인 서비스를 스스로 내린다 — 초기화에 실패한 키트는 shutdown 을 받지 않는다.
                 expected<void> assembled =
-                    createPlatformProviders( *providersFile, *trustFile, linkSecretKeyEnvironment, context._clock )
+                    createPlatformProviders( *providersFile, *trustFile, linkSecretKeyEnvironment, context )
                         .and_then( [&]
                 { return exposeAccount( context, entry, kitConfig ); } )
                         .and_then( [&]
@@ -175,9 +175,11 @@ namespace sw
 
             /** @brief 제공자 설정 파일을 읽어 제공자를 만들고 로그인 서비스에 등록합니다. 파일을 정하지 않았으면 외부 로그인이 없습니다. */
             [[nodiscard]] expected<void> createPlatformProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const string& linkSecretKeyEnvironment,
-                                                                  const IClock& clock )
+                                                                  const OnlineServerKitContext& context )
             {
-                expected<void> result = _platformProviders.initialize( providersFile, trustFile, clock );
+                HTTP2ConnectionDesc http2Settings;
+                http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
+                expected<void> result                     = _platformProviders.initialize( providersFile, trustFile, context._clock, http2Settings );
                 if ( result.has_value() == false )
                     return result;
                 bool bNeedsSecretVault = false;

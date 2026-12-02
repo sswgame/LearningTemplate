@@ -98,7 +98,7 @@ namespace sw
                 if ( _dispatcher.initialize( context._pStore, kitConfig ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the push dispatcher refused its settings (it logged which one)" } );
                 // 오프라인 푸시는 우편함 키트가 접속하지 않은 계정의 새 우편에, 이벤트 운영은 GM 키트가 쓴다. 부르는 것은 모든 키트가 시작한 뒤다.
-                expected<void> assembled = createPushProviders( *providersFile, *trustFile, context._clock )
+                expected<void> assembled = createPushProviders( *providersFile, *trustFile, context )
                                                .and_then( [&]
                 { return registerFakePush( kitConfig._bFakePush ); } )
                                                .and_then( [&]
@@ -161,9 +161,11 @@ namespace sw
             }
 
             /** @brief 설정 파일을 읽어 실제 푸시 제공자를 만들고 발송기에 등록합니다. 파일을 정하지 않았으면 실제 제공자가 없습니다. */
-            [[nodiscard]] expected<void> createPushProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const IClock& clock )
+            [[nodiscard]] expected<void> createPushProviders( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const OnlineServerKitContext& context )
             {
-                expected<void> providers = _providerSet.initialize( providersFile, trustFile, clock );
+                HTTP2ConnectionDesc http2Settings;
+                http2Settings._maxControlRepliesPerSecond = context._pConfig->_maxHTTP2ControlRepliesPerSecond;
+                expected<void> providers                  = _providerSet.initialize( providersFile, trustFile, context._clock, http2Settings );
                 if ( providers.has_value() == false )
                     return providers;
                 for ( int32 index = 0; index < _providerSet.getProviderCount(); ++index )

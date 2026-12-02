@@ -17,6 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Network/HTTPMessageParser.h"
 
@@ -56,6 +57,7 @@ namespace sw
         int32  _maxResponseBodyBytes{ HTTPConstant::kDefaultMaxBodyBytes };
         int32  _maxHeaderBlockBytes{ 64 * 1024 };                            ///< 받는 헤더 블록(HEADERS + CONTINUATION)의 합 상한 — 넘으면 연결 오류
         uint32 _maxHeaderListBytes{ HPACKDecoder::kDefaultHeaderListBytes }; ///< 푼 헤더 목록의 상한(SETTINGS_MAX_HEADER_LIST_SIZE 로 알린다) — 넘으면 연결 오류
+        int32  _maxControlRepliesPerSecond{ 0 };                             ///< 필수(1 이상, 온라인 서버 설정). 1 초 동안 답하는 PING · SETTINGS 수. 넘으면 연결 오류(제어 프레임 홍수, CVE-2019-9512 · 9515)
     };
 } // namespace sw
 
@@ -93,8 +95,8 @@ namespace sw
          * @param requestID 0 이 아닌 요청 id(응답의 `_requestID`).
          */
         void submit( uint64 requestID, HTTP2EncodedRequest&& request, SecretBuffer& outBytes );
-        /** @brief 받은 평문 바이트를 먹입니다. 실패면 연결 오류(그 이유)이고 요청은 모두 실패로 끝났습니다. */
-        [[nodiscard]] expected<void> feed( const uint8* pData, size_t size, SecretBuffer& outBytes );
+        /** @brief 받은 평문 바이트를 먹입니다. @p now 로 제어 프레임 답의 1 초 창을 잽니다. 실패면 연결 오류(그 이유)이고 요청은 모두 실패로 끝났습니다. */
+        [[nodiscard]] expected<void> feed( const uint8* pData, size_t size, MonotonicMilliseconds now, SecretBuffer& outBytes );
         /** @brief 요청 하나를 실패(@p pFailure)로 끝내고 열린 스트림이면 RST_STREAM(CANCEL)을 씁니다. 모르는 요청 id 는 무시합니다. */
         void cancel( uint64 requestID, const utf8* pFailure, SecretBuffer& outBytes );
         /** @brief 남은 요청을 모두 실패로 끝내고 연결을 쓸 수 없게 합니다(전송이 닫혔다). */
@@ -135,8 +137,10 @@ namespace sw
         void                         openStream( Queued&& queued, SecretBuffer& outBytes );
         void                         promoteQueued( SecretBuffer& outBytes );
         void                         flushData( SecretBuffer& outBytes );
-        [[nodiscard]] expected<void> handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
-        [[nodiscard]] expected<void> handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
+        [[nodiscard]] expected<void> handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, MonotonicMilliseconds now, SecretBuffer& outBytes );
+        [[nodiscard]] expected<void> handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, MonotonicMilliseconds now, SecretBuffer& outBytes );
+        /** @brief 답할 제어 프레임(PING · SETTINGS) 하나를 셉니다. 1 초 창에서 `_maxControlRepliesPerSecond` 를 넘으면 연결 오류입니다. */
+        [[nodiscard]] expected<void> countControlReply( MonotonicMilliseconds now );
         [[nodiscard]] expected<void> handleWindowUpdate( const HTTP2FrameHeader& header, const uint8* pBody );
         [[nodiscard]] expected<void> handleHeaders( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
         [[nodiscard]] expected<void> handleContinuation( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes );
@@ -166,6 +170,8 @@ namespace sw
         uint32                          _peerMaxConcurrentStreams;
         uint32                          _nextStreamID;
         uint32                          _continuationStreamID; ///< 0 이 아니면 CONTINUATION 만 와야 한다
+        MonotonicMilliseconds           _controlWindowStart;   ///< 답한 제어 프레임을 세는 1 초 창의 시작
+        int32                           _controlReplyCount;    ///< 이 창에서 답한 PING · SETTINGS 수
         uint8                           _bHeaderEndStream;
         uint8                           _bStarted;
         uint8                           _bGoAway;

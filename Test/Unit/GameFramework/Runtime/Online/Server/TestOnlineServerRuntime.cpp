@@ -389,7 +389,10 @@ namespace
             settings._config._maxPingsPerSecond         = 4;
             settings._config._maxOutstandingPings        = 4;
             settings._config._maxRequestTimeoutSeconds  = Duration::fromSeconds( 300 );
-            settings._store._driver                     = OnlineServerStoreDesc::kMemoryDriverName;
+            settings._config._maxReadsPerEvent          = 16;
+            settings._config._maxReadBytesPerEvent      = 256 * 1024;
+            settings._config._maxHTTP2ControlRepliesPerSecond = 32;
+            settings._store._driver                    = OnlineServerStoreDesc::kMemoryDriverName;
             settings._cache._driver                     = OnlineServerStoreDesc::kMemoryDriverName;
             for ( const utf8* pName : listKitName )
             {

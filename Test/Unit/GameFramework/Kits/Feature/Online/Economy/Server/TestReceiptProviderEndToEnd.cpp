@@ -216,7 +216,9 @@ namespace
         {
             const optional<AbsolutePath> providersFile = AbsolutePath::tryMake( _secrets.writeProvidersFile( _endpoint.makeBaseURL() ) );
             const optional<AbsolutePath> trustFile     = AbsolutePath::tryMake( _endpoint._trustFile );
-            expected<void>               providers     = _providers.initialize( providersFile, trustFile, _clock );
+            HTTP2ConnectionDesc          http2Settings;
+            http2Settings._maxControlRepliesPerSecond = 32; // 온라인 서버 설정 파일의 값
+            expected<void> providers                  = _providers.initialize( providersFile, trustFile, _clock, http2Settings );
             if ( providers.has_value() == false )
                 return providers;
             for ( int32 index = 0; index < _providers.getProviderCount(); ++index )

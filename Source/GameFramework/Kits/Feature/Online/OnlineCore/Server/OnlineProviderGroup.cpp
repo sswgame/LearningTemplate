@@ -7,8 +7,9 @@
 
 namespace sw
 {
-    OnlineProviderClients::OnlineProviderClients( const IClock& clock )
+    OnlineProviderClients::OnlineProviderClients( const IClock& clock, const HTTP2ConnectionDesc& http2Settings )
         : _pClock{ &clock }
+        , _http2Settings{ http2Settings }
         , _listHTTPClient{}
         , _listHTTP2Client{}
     {
@@ -21,6 +22,7 @@ namespace sw
 
     OnlineProviderClients::OnlineProviderClients( OnlineProviderClients&& other ) noexcept
         : _pClock{ other._pClock }
+        , _http2Settings{ other._http2Settings }
         , _listHTTPClient{ std::move( other._listHTTPClient ) }
         , _listHTTP2Client{ std::move( other._listHTTP2Client ) }
     {
@@ -37,7 +39,7 @@ namespace sw
     expected<OwnedHTTP2Client*> OnlineProviderClients::startHTTP2Client()
     {
         unique_ptr<OwnedHTTP2Client>& client = _listHTTP2Client.emplace_back( make_unique<OwnedHTTP2Client>( *_pClock ) );
-        if ( client->initialize() == false )
+        if ( client->initialize( _http2Settings ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "cannot start the HTTP/2 client of the online provider" } );
         return client.get();
     }

@@ -68,6 +68,8 @@ namespace sw
         , _peerMaxConcurrentStreams{ kUnlimitedStreams }
         , _nextStreamID{ 1 }
         , _continuationStreamID{ 0 }
+        , _controlWindowStart{}
+        , _controlReplyCount{ 0 }
         , _bHeaderEndStream{ SW_FALSE }
         , _bStarted{ SW_FALSE }
         , _bGoAway{ SW_FALSE }
@@ -177,7 +179,7 @@ namespace sw
         }
     }
 
-    expected<void> HTTP2Connection::feed( const uint8* pData, size_t size, SecretBuffer& outBytes )
+    expected<void> HTTP2Connection::feed( const uint8* pData, size_t size, MonotonicMilliseconds now, SecretBuffer& outBytes )
     {
         if ( _bFailed == SW_TRUE )
             return unexpected( Error{ ErrorKind::InvalidArgument, "HTTP/2 connection already failed" } );
@@ -193,7 +195,7 @@ namespace sw
             if ( _inBytes.size() - offset < HTTP2FrameHeader::kHeaderSize + header._length )
                 break;
             const uint8*   pBody   = _inBytes.data() + offset + HTTP2FrameHeader::kHeaderSize;
-            expected<void> handled = handleFrame( header, pBody, outBytes );
+            expected<void> handled = handleFrame( header, pBody, now, outBytes );
             if ( handled.has_value() == false )
                 return handled;
             offset += HTTP2FrameHeader::kHeaderSize + header._length;
@@ -203,7 +205,7 @@ namespace sw
         return {};
     }
 
-    expected<void> HTTP2Connection::handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
+    expected<void> HTTP2Connection::handleFrame( const HTTP2FrameHeader& header, const uint8* pBody, MonotonicMilliseconds now, SecretBuffer& outBytes )
     {
         if ( _continuationStreamID != 0 && ( header._type != static_cast<uint8>( HTTP2FrameType::Continuation ) || header._streamID != _continuationStreamID ) )
             return failConnection( "expected CONTINUATION" );
@@ -211,7 +213,7 @@ namespace sw
         {
             case HTTP2FrameType::Settings:
             {
-                return handleSettings( header, pBody, outBytes );
+                return handleSettings( header, pBody, now, outBytes );
             }
             case HTTP2FrameType::WindowUpdate:
             {
@@ -235,6 +237,9 @@ namespace sw
                     return failConnection( "malformed PING" );
                 if ( ( header._flags & HTTP2FrameHeader::kFlagAck ) != 0 )
                     return {};
+                expected<void> counted = countControlReply( now );
+                if ( counted.has_value() == false )
+                    return counted;
                 uint8 arrOpaque[kPingOpaqueSize];
                 for ( size_t index = 0; index < kPingOpaqueSize; ++index )
                 {
@@ -273,12 +278,29 @@ namespace sw
         return {}; // 모르는 종류는 무시한다(RFC 9113 4.1)
     }
 
-    expected<void> HTTP2Connection::handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, SecretBuffer& outBytes )
+    expected<void> HTTP2Connection::countControlReply( MonotonicMilliseconds now )
+    {
+        // 답을 끌어내는 프레임은 상대가 공짜로 보내고 쓰기 비용은 우리가 치른다(nghttp2 · Go net/http2 도 답 프레임 수를 묶는다). 우리는 1 초 창으로 센다.
+        if ( now - _controlWindowStart >= Duration::fromSeconds( 1 ) )
+        {
+            _controlWindowStart = now;
+            _controlReplyCount  = 0;
+        }
+        ++_controlReplyCount;
+        if ( _controlReplyCount > _settings._maxControlRepliesPerSecond )
+            return failConnection( "too many PING or SETTINGS frames" );
+        return {};
+    }
+
+    expected<void> HTTP2Connection::handleSettings( const HTTP2FrameHeader& header, const uint8* pBody, MonotonicMilliseconds now, SecretBuffer& outBytes )
     {
         if ( header._streamID != 0 )
             return failConnection( "SETTINGS on a stream" );
         if ( ( header._flags & HTTP2FrameHeader::kFlagAck ) != 0 )
             return header._length == 0 ? expected<void>{} : failConnection( "SETTINGS acknowledgement has a body" );
+        expected<void> counted = countControlReply( now );
+        if ( counted.has_value() == false )
+            return counted;
         vector<HTTP2Setting> listSetting;
         if ( HTTP2FrameHeader::readSettings( pBody, header._length, listSetting ) == false )
             return failConnection( "malformed SETTINGS" );
@@ -369,6 +391,9 @@ namespace sw
     {
         if ( _continuationStreamID == 0 )
             return failConnection( "CONTINUATION without HEADERS" );
+        // 빈 CONTINUATION 은 블록을 키우지 않아 바이트 상한에 걸리지 않는다. 끝이 아닌 빈 조각을 거절해 조각 수도 `_maxHeaderBlockBytes` 로 묶는다(CVE-2024-27316 꼴).
+        if ( header._length == 0 && ( header._flags & HTTP2FrameHeader::kFlagEndHeaders ) == 0 )
+            return failConnection( "empty CONTINUATION" );
         _listHeaderBlock.append( pBody, header._length );
         if ( static_cast<int32>( _listHeaderBlock.size() ) > _settings._maxHeaderBlockBytes )
             return failConnection( "header block is too large" );

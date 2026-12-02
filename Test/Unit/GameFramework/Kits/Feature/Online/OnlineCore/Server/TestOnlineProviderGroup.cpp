@@ -6,6 +6,7 @@
 
 #include "Engine/Network/HTTPMessageParser.h"
 
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/HTTP/OwnedHTTP2Client.h"
 #include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "GameFramework/Runtime/Online/HTTP/OwnedHTTPClient.h"
 
@@ -41,6 +42,13 @@ namespace
 
         static sw::expected<sw::unique_ptr<FakeProvider>> createProvider( const FakeGroupConfig& config, sw::string_view trustFile, sw::OnlineProviderClients& clients )
         {
+            if ( config._mode == "http2" )
+            {
+                const sw::expected<sw::OwnedHTTP2Client*> startedHTTP2 = clients.startHTTP2Client();
+                if ( startedHTTP2.has_value() == false )
+                    return sw::unexpected( startedHTTP2.error() );
+                return sw::make_unique<FakeProvider>( FakeProvider{ config._name } );
+            }
             const sw::expected<sw::OwnedHTTPClient*> started = clients.startHTTPClient();
             if ( started.has_value() == false )
                 return sw::unexpected( started.error() );
@@ -62,6 +70,14 @@ namespace
     };
 
     using FakeGroup = sw::OnlineProviderGroup<FakeGroupConfig>;
+
+    /** @brief 온라인 서버 설정 파일이 주는 HTTP/2 연결 상한입니다. */
+    sw::HTTP2ConnectionDesc makeHTTP2Settings( int32 maxControlRepliesPerSecond = 32 )
+    {
+        sw::HTTP2ConnectionDesc settings;
+        settings._maxControlRepliesPerSecond = maxControlRepliesPerSecond;
+        return settings;
+    }
 
     /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). */
     sw::string describe( const sw::expected<void>& result )
@@ -88,11 +104,11 @@ SW_TEST_CASE( OnlineProviderGroupTest, BuildsEveryProviderInOrder )
 {
     sw::SystemMonotonicClock clock;
     FakeGroup                group;
-    SW_REQUIRE_TRUE( group.initialize( sw::nullopt, sw::nullopt, clock ) );
+    SW_REQUIRE_TRUE( group.initialize( sw::nullopt, sw::nullopt, clock, makeHTTP2Settings() ) );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
 
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "group.json", R"({ "providers": [ { "name": "a" }, { "name": "b" } ] })" );
-    SW_REQUIRE_TRUE( group.initialize( providersFile, sw::nullopt, clock ) );
+    SW_REQUIRE_TRUE( group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
     SW_REQUIRE_EQUAL( 2, group.getProviderCount() );
     SW_EXPECT_EQUAL( sw::string( "a" ), group.getProvider( 0 )->_name );
     SW_EXPECT_EQUAL( sw::string( "b" ), group.getProvider( 1 )->_name );
@@ -108,7 +124,7 @@ SW_TEST_CASE( OnlineProviderGroupTest, MissingSecretDiscardsTheWholeGroup )
     sw::SystemMonotonicClock             clock;
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "secret.json", R"({ "providers": [ { "name": "a" }, { "name": "b", "mode": "noSecret" } ] })" );
-    const sw::expected<void>             result        = group.initialize( providersFile, sw::nullopt, clock );
+    const sw::expected<void>             result        = group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings() );
     SW_REQUIRE_FALSE( result.has_value() );
     SW_EXPECT_TRUE( result.error().detail() == "b: FAKE_ENV" );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
@@ -122,7 +138,7 @@ SW_TEST_CASE( OnlineProviderGroupTest, HTTPSWithoutTrustFileIsRejected )
     sw::SystemMonotonicClock             clock;
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "https.json", R"({ "providers": [ { "name": "a", "mode": "https" } ] })" );
-    const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock ) );
+    const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
     SW_EXPECT_TRUE( error.find( "needs a CA bundle PEM" ) != sw::string::npos );
     SW_EXPECT_TRUE( error.find( "a: _fakeTrustFile" ) != sw::string::npos );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
@@ -136,7 +152,24 @@ SW_TEST_CASE( OnlineProviderGroupTest, NullProviderIsAnError )
     sw::SystemMonotonicClock             clock;
     FakeGroup                            group;
     const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "null.json", R"({ "providers": [ { "name": "a", "mode": "null" } ] })" );
-    const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock ) );
+    const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
     SW_EXPECT_TRUE( error.find( "the online provider has invalid settings a" ) != sw::string::npos );
     SW_EXPECT_EQUAL( 0, group.getProviderCount() );
+}
+
+/**
+ * @brief [OnlineProviderGroupTest] 제어 프레임 상한(`_maxControlRepliesPerSecond`)이 빠지면 HTTP/2 클라이언트가 서지 않아 그룹이 멈춘다(결함: 상한 없이 PING · SETTINGS 에 모두 답했다)
+ */
+SW_TEST_CASE( OnlineProviderGroupTest, HTTP2ClientNeedsControlReplyLimit )
+{
+    SW_EXPECT_LOG( "HTTP2Client.MissingControlReplyLimit" );
+    sw::SystemMonotonicClock             clock;
+    FakeGroup                            group;
+    const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "http2.json", R"({ "providers": [ { "name": "a", "mode": "http2" } ] })" );
+    const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings( 0 ) ) );
+    SW_EXPECT_TRUE( error.find( "cannot start the HTTP/2 client" ) != sw::string::npos );
+    SW_EXPECT_EQUAL( 0, group.getProviderCount() );
+    SW_REQUIRE_TRUE( group.initialize( providersFile, sw::nullopt, clock, makeHTTP2Settings() ) );
+    SW_EXPECT_EQUAL( 1, group.getProviderCount() );
+    group.shutdown();
 }
