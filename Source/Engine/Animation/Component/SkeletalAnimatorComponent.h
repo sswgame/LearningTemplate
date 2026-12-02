@@ -45,16 +45,41 @@ namespace sw
      * @struct AnimationLayerDef
      * @brief 코드가 더하는 레이어 하나의 서술입니다(`addLayer`). 마스크는 본 하나와 그 자손입니다(비었으면 모든 본).
      * @details 합치는 방법(`AnimationLayerBlend`)은 그래프 에셋 헤더에 있다. 데이터로 정하는 레이어(본 마스크 프리셋, 본별 가중치)는 그래프의 "layers" 다.
+     *          칸이 상태 칸이라 애니메이터의 되살릴 값(`AnimationLayerPlayback`)에 그대로 실린다.
      */
-    struct AnimationLayerDef
+    REFLECT()
+    struct SW_API AnimationLayerDef
     {
-        hashed_string       _clipName;
-        hashed_string       _maskRootBone;
-        float32             _weight{ 1.0f };
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        hashed_string _clipName;
+        PROPERTY( RuntimeState )
+        hashed_string _maskRootBone;
+        PROPERTY( RuntimeState )
+        float32 _weight{ 1.0f };
+        PROPERTY( RuntimeState )
         AnimationLayerBlend _blend{ AnimationLayerBlend::Override };
-        LoopMode            _loopMode{ LoopMode::Loop }; ///< `PingPong` 은 `addLayer` 가 거절한다
+        PROPERTY( RuntimeState )
+        LoopMode _loopMode{ LoopMode::Loop }; ///< `PingPong` 은 `addLayer` 가 거절한다
         /** @brief 다시 시작(`restartLayer`)할 때 끊긴 레이어 포즈에서 이어 갈 inertialization 반감기입니다. 0 이면 즉시 새 포즈입니다(뒤에 두어 기존 집합 초기화가 그대로 맞습니다). */
+        PROPERTY( RuntimeState )
         Duration _halfLifeSeconds{};
+    };
+
+    /**
+     * @struct AnimationLayerPlayback
+     * @brief 레이어 하나의 되살릴 값입니다. 코드 레이어는 서술 전부를, 그래프 레이어는 가중치만 쓴다. 클립 레이어는 `_playback._player` 를, 연결 레이어 슬롯은 채운 그래프의 상태를 싣는다.
+     */
+    REFLECT()
+    struct SW_API AnimationLayerPlayback
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        AnimationLayerDef _desc;
+        PROPERTY( RuntimeState )
+        AnimationGraphPlayerState _playback;
     };
 } // namespace sw
 
@@ -170,7 +195,7 @@ namespace sw
      *            같은 트리거를 주 그래프와 함께 쓰면 먼저 도는 주 그래프가 끕니다. 언리얼은 인스턴스가 따로 변수를 들지만, 여기는 게임 코드가 레이어를 몰라도 되도록 한 벌로 둡니다.
      *          - 단계: 시간(상태 기계, 알림, 루트 모션, 커브. 매 프레임) → 기본 포즈(샘플, 크로스페이드, 레이어, 시퀀서 덮어쓰기. LOD 가
      *            허락한 프레임) → 게임 스레드에서 루트 모션을 오브젝트 트랜스폼에 씁니다.
-     *          - 핫 리로드: 현재 상태와 시간을 PROPERTY(`_currentState`, `_stateTime`)로 보관해 모듈이 바뀌어도 그 자리에서 이어 갑니다.
+     *          - 되살리기: 파라미터와 재생 상태(상태 이름 · 슬롯 시각 · 페이드 · 레이어)가 상태 칸이라 리플레이 키 · 세이브 · 핫 리로드 뒤 그 자리에서 이어 갑니다(`restorePlayback`).
      *          - 루트 모션: `_bExtractRootMotion` 이면 클립의 루트 모션 트랙 움직임을 오브젝트에 옮기고, 그 본은 클립 시작 위치에 고정합니다.
      *            옮기기 전에 고치는 쪽(`IRootMotionModifier`. 모션 워핑)이 월드 이동과 회전을 바꿀 수 있고, 같은 오브젝트에 캐릭터 컨트롤러가 있으면
      *            이동은 컨트롤러가 질의로 처리합니다(`_bRootMotionThroughController`. 중력은 컨트롤러가 더합니다). 회전은 트랜스폼에 씁니다.
@@ -182,6 +207,9 @@ namespace sw
 
     public:
         REFLECT_BODY();
+
+        /** @brief 주인이 다시 세우는 파생 캐릭터(사격장 적)는 주인의 상태 바이트가 이 상태 칸을 싣는다(`StateIO::reflected`). 칸에 핸들이 없어 상태 바이트로 실린다. */
+        static constexpr bool kStateBytesRoot = true;
 
         SkeletalAnimatorComponent();
         ~SkeletalAnimatorComponent() override;
@@ -237,6 +265,12 @@ namespace sw
         bool isWaitingForAnimationAssets() const { return _bClipsPending == SW_TRUE; }
         /** @brief 시작 때 요청한 클립을 그 자리에서 기다려(같은 로드 블록, 이 스레드가 돕는다) 마무리합니다. 테스트 · 에디터 미리보기처럼 이번 프레임에 포즈가 필요할 때 부릅니다. */
         void waitForAnimationAssets();
+        /**
+         * @brief 상태 바이트로 상태 칸을 읽은 직후 부릅니다 — 주인이 파생 오브젝트를 다시 세워 상태를 입힌 자리(`ShooterEnemyComponent::launchRestored`).
+         * @details 읽은 되살릴 값으로 플레이어 · 레이어를 되돌린다. 시작 전이거나 클립을 읽는 중이면 그래프가 선 뒤에 한다. 오브젝트 상태로 되살린 인스턴스(`isStateRestored`)는
+         *          시작이 스스로 부르므로 부르지 않는다.
+         */
+        void resumeRestoredPlayback();
 
         /** @brief 상태 기계 파라미터입니다. 게임 코드가 틱에서 씁니다. */
         AnimationParameterSet&       getParameters() { return _parameters; }
@@ -295,8 +329,8 @@ namespace sw
         void setRootMotionThroughController( bool bThrough ) { _bRootMotionThroughController = bThrough ? SW_TRUE : SW_FALSE; }
         /** @brief 재생 속도 배율을 반환합니다. */
         float32 getPlayRate() const { return _playRate; }
-        /** @brief 지금 상태의 재생 시각(초)입니다. 반복 재생이면 클립 길이를 넘을 수 있습니다(에디터 미리보기의 문지르기 막대가 읽는다). */
-        float32 getStateTime() const { return _stateTime; }
+        /** @brief 지금 상태의 재생 시각(초)입니다(에디터 미리보기의 문지르기 막대가 읽는다). */
+        float32 getStateTime() const { return _graphPlayer.getPlayer().getCurrentTime(); }
         /** @brief 지금 재생 중인 항목(현재와 다음 슬롯, 레이어)을 @p outListPlayable 에 채웁니다(비우고 채웁니다). */
         void collectActivePlayables( vector<const IAnimationPlayable*>& outListPlayable ) const;
         /** @brief 이번 프레임의 커브 값입니다. 없는 커브는 0 입니다. */
@@ -491,8 +525,19 @@ namespace sw
          * @details 셋을 같은 경로로 다시 거는 길(`setAnimationSetPath`)이라 상태와 위상을 잇는다. 옛 판은 다시 읽은 뒤 한 프레임 넘게 살아 있어(`AssetLoadTable::followRefs`) 그 사이 날 포인터가 끊기지 않는다.
          */
         void refreshReloadedClips();
-        /** @brief 시작 상태를 재생합니다(핫 리로드로 되살아났으면 그 상태 · 시각에서 잇는다). */
+        /** @brief 시작 상태를 재생합니다. */
         void startInitialState();
+        /** @brief 그래프가 선 뒤의 첫 재생입니다. 되살린 인스턴스는 읽은 값으로 되돌리고(`restorePlayback`), 아니면 `_bPlayOnBegin` 일 때 시작 상태를 튼다. */
+        void startBeginPlayback();
+        /** @brief 살아 있는 플레이어 · 레이어를 되살릴 값(`_playback` · `_listGraphLayerPlayback` · `_listCodeLayerPlayback`)에 비춥니다. */
+        void capturePlayback();
+        /** @brief @p listLayer 를 @p outListPlayback 에 비춥니다(같은 차례). */
+        void captureLayerPlayback( const vector<LayerState>& listLayer, vector<AnimationLayerPlayback>& outListPlayback ) const;
+        /**
+         * @brief 되살릴 값으로 플레이어 · 그래프 레이어 · 코드 레이어를 되돌립니다(그래프가 선 뒤, 게임 스레드). 포즈 버퍼(이어 섞기 · inertialization)는 싣지 않으므로 비운다.
+         * @return 이름을 못 찾았거나 그래프 레이어 수가 다르면 오류를 남기고 false 입니다. 시작 상태로 물러서지 않는다 — 기록과 다른 포즈로 이어 가지 않는다.
+         */
+        bool restorePlayback();
         /** @brief 클립을 기다리는 동안 미룬 재생(코드의 `play`, 없으면 시작 상태)을 합니다. */
         void runDeferredPlayback();
         /**
@@ -585,10 +630,17 @@ namespace sw
         vector<AnimationLinkedLayerBinding> _listLinkedLayer{};
         PROPERTY( Category = "Animation", DisplayName = "Initial State", Tooltip = "State (or clip) played at begin play; empty uses the graph entry node" )
         string _initialState{};
-        PROPERTY( Category = "Animation", DisplayName = "Current State", Tooltip = "Currently playing state (kept across hot reload)", ReadOnly )
-        string _currentState{};
-        PROPERTY( Category = "Animation", DisplayName = "State Time", Tooltip = "Playback time of the current state in seconds (kept across hot reload)", Min = 0.0 )
-        float32 _stateTime{ 0.0f };
+        /**
+         * @brief 주 그래프 플레이어의 되살릴 값입니다. 시간 단계 끝 · 재생 호출 · 레이어 호출마다 `capturePlayback` 이 비춘다.
+         * @details 살아 있는 플레이어는 재생할 것을 포인터로 쥐는데, 그 포인터는 클립을 다 읽고 그래프를 지어야 생긴다. 상태 읽기는 시작 전에 오므로 이름으로 비춘 값을 싣고,
+         *          되살린 인스턴스는 그래프가 선 뒤 `restorePlayback` 이 이 값으로 플레이어를 되돌린다(리플레이 키 · 세이브 · 핫 리로드 · 상태 바이트가 같은 길).
+         */
+        PROPERTY( RuntimeState )
+        AnimationGraphPlayerState _playback;
+        PROPERTY( RuntimeState )
+        vector<AnimationLayerPlayback> _listGraphLayerPlayback; ///< 그래프 레이어(`_listGraphLayer`)의 되살릴 값 — 같은 차례
+        PROPERTY( RuntimeState )
+        vector<AnimationLayerPlayback> _listCodeLayerPlayback; ///< 코드 레이어(`_listLayer`)의 되살릴 값 — 같은 차례라 레이어 번호를 쥔 쪽(래그돌 움찔)이 그대로 잇는다
         PROPERTY( Category = "Playback", DisplayName = "Play Rate", Tooltip = "Playback speed multiplier", Min = 0.0, Max = 10.0 )
         float32 _playRate{ 1.0f };
         PROPERTY( Category = "Playback", DisplayName = "Blend Seconds", Tooltip = "Default crossfade length for transitions", Min = 0.0, Max = 5.0 )
@@ -602,8 +654,9 @@ namespace sw
         Subscription                            _phaseTaskRegistration; ///< 유닛 단계 작업 등록 구독(놓으면 유닛에서 빠진다)
         SW_TRANSIENT AnimationGraphAsset        _graph;
         SW_TRANSIENT AnimationGraphPlayer       _graphPlayer;
-        SW_TRANSIENT AnimationParameterSet      _parameters;
-        SharedAssetRef<AnimationSet>            _animationSet; ///< `_animationSetPath` 의 셋(`refreshAnimationSet`)
+        PROPERTY( RuntimeState )
+        AnimationParameterSet        _parameters{}; ///< 게임 코드가 쓰는 파라미터 그 자체다(트리거 포함) — 비추지 않고 바로 싣는다
+        SharedAssetRef<AnimationSet> _animationSet; ///< `_animationSetPath` 의 셋(`refreshAnimationSet`)
         /** @brief 시작 때 요청한 클립 하나입니다. */
         struct ClipLoad
         {
@@ -669,6 +722,7 @@ namespace sw
         SW_TRANSIENT uint8     _bClipsPending                : 1; ///< 시작 때 요청한 클립을 읽는 중이다(`isWaitingForAnimationAssets`)
         SW_TRANSIENT uint8     _bStartPending                : 1; ///< 클립이 다 읽히면 시작 상태를 재생한다
         SW_TRANSIENT uint8     _bPlayDeferred                : 1; ///< 클립이 다 읽히면 미룬 play 를 한다
-        [[maybe_unused]] uint8 _reserved                     : 7;
+        SW_TRANSIENT uint8     _bPlaybackRestorePending      : 1; ///< 읽은 되살릴 값(`_playback`)으로 그래프가 선 뒤 플레이어를 되돌린다(`restorePlayback`)
+        [[maybe_unused]] uint8 _reserved                     : 6;
     };
 } // namespace sw

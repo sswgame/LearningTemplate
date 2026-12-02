@@ -91,6 +91,11 @@ namespace sw
         if ( archive.isOk() == false )
             return false;
         finishLaunch( gameMode );
+        // 애니메이터는 읽은 재생 상태에서 잇는다 — 히트박스가 기록과 같은 자세를 따르고 휘두름 알림도 같은 틱에 온다.
+        GameObject*                pOwner    = getOwner();
+        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        if ( pAnimator != nullptr )
+            pAnimator->resumeRestoredPlayback();
         return true;
     }
 
@@ -116,6 +121,9 @@ namespace sw
         ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
         if ( pMovement != nullptr )
             io.reflected( *pMovement );
+        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
+        if ( pAnimator != nullptr )
+            io.reflected( *pAnimator );
     }
 
     void ShooterEnemyComponent::finishLaunch( GameObjectHandle gameMode )

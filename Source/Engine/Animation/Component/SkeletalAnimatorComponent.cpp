@@ -51,6 +51,7 @@ namespace sw
         // 알림이 먼저다 — 받는 쪽(모션 워핑 창)이 이번 프레임의 루트 모션을 바꿀 수 있다.
         dispatchNotifies();
         applyRootMotion( skeletalMesh );
+        capturePlayback(); // 알림을 받은 쪽이 재생을 바꿨을 수 있다 — 프레임 끝의 키 · 해시가 그 값을 읽는다
     }
 
     void SkeletalAnimatorComponent::onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh )
@@ -72,7 +73,7 @@ namespace sw
     void SkeletalAnimatorComponent::collectDebugState( AnimationDebugState& inoutState ) const
     {
         inoutState._stateName = _graphPlayer.getCurrentStateName();
-        inoutState._stateTime = _stateTime;
+        inoutState._stateTime = getStateTime();
         for ( const AnimationFiredNotify& notify : _listFiredNotify )
         {
             inoutState._listNotify.push_back( notify._name );
@@ -248,7 +249,6 @@ namespace sw
         : _clipSource{ *this }
         , _graph{}
         , _graphPlayer{}
-        , _parameters{}
         , _animationSet{}
         , _mapClip{}
         , _listClipLoad{}
@@ -304,6 +304,7 @@ namespace sw
         , _bClipsPending{ SW_FALSE }
         , _bStartPending{ SW_FALSE }
         , _bPlayDeferred{ SW_FALSE }
+        , _bPlaybackRestorePending{ SW_FALSE }
         , _reserved{ 0 }
     {
         _graphPlayer.setPlayableSource( &_clipSource );
@@ -326,6 +327,9 @@ namespace sw
     {
         Component::onBeginPlay();
         _clipReload.markSeen(); // 받기 전에 적는다 — 받는 도중의 다시 읽기를 놓치지 않는다
+        // 되살린 인스턴스(리플레이 키 · 세이브 · 핫 리로드)는 시작 상태를 틀지 않고 읽은 재생 상태에서 잇는다 — 그래프가 선 뒤 `startBeginPlayback` 이 되돌린다.
+        if ( isStateRestored() )
+            _bPlaybackRestorePending = SW_TRUE;
         _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
         linkToUnit();
         // 스폰이 디스크를 기다리지 않게 클립은 워커가 읽는다. 다 읽힐 때까지 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤 나타난다),
@@ -335,20 +339,124 @@ namespace sw
         else
             loadGraph();
         // 결정적 실행이면 첫 포즈를 디스크 지연에 맡기지 않는다(`DeterministicRunPolicy::setWaitForAnimationClips`, 언리얼 자동화의 FlushAsyncLoading) — 첫 프레임에 포즈가 있느냐가 래그돌 · 물리의 이력을 가른다.
+        const uint8 bStartWhenReady = _bPlayOnBegin == SW_TRUE || _bPlaybackRestorePending == SW_TRUE ? SW_TRUE : SW_FALSE;
         if ( _bClipsPending == SW_TRUE && engine::getSubsystem<DeterministicRunSubsystem>().getPolicy()._bWaitForAnimationClips == SW_TRUE )
         {
-            _bStartPending = _bPlayOnBegin;
+            _bStartPending = bStartWhenReady;
             waitForAnimationAssets();
             return;
         }
         if ( _bClipsPending == SW_TRUE )
         {
-            _bStartPending = _bPlayOnBegin;
+            _bStartPending = bStartWhenReady;
             _pSkeletalMesh->holdUntilAnimationAssetsReady();
+            return;
+        }
+        startBeginPlayback();
+    }
+
+    void SkeletalAnimatorComponent::startBeginPlayback()
+    {
+        if ( _bPlaybackRestorePending == SW_TRUE )
+        {
+            _bPlaybackRestorePending = SW_FALSE;
+            (void)restorePlayback(); // 못 되돌리면 오류를 남겼다
             return;
         }
         if ( _bPlayOnBegin == SW_TRUE )
             startInitialState();
+    }
+
+    void SkeletalAnimatorComponent::resumeRestoredPlayback()
+    {
+        _bPlaybackRestorePending = SW_TRUE;
+        if ( hasBegunPlay() == false )
+            return; // 시작이 그래프를 지은 뒤 되돌린다
+        if ( _bClipsPending == SW_TRUE )
+        {
+            _bStartPending = SW_TRUE;
+            return; // 클립이 다 읽히면 `runDeferredPlayback` 이 되돌린다
+        }
+        startBeginPlayback();
+    }
+
+    void SkeletalAnimatorComponent::captureLayerPlayback( const vector<LayerState>& listLayer, vector<AnimationLayerPlayback>& outListPlayback ) const
+    {
+        outListPlayback.resize( listLayer.size() );
+        for ( size_t layerIndex = 0; layerIndex < listLayer.size(); ++layerIndex )
+        {
+            const LayerState&       layer    = listLayer[layerIndex];
+            AnimationLayerPlayback& playback = outListPlayback[layerIndex];
+            playback._desc                   = layer._desc;
+            if ( layer._pLinkedGraph != nullptr )
+            {
+                playback._playback = layer._pLinkedGraph->_player.captureState();
+                continue;
+            }
+            playback._playback._stateName = hashed_string{};
+            playback._playback._player    = layer._player.captureState();
+        }
+    }
+
+    void SkeletalAnimatorComponent::capturePlayback()
+    {
+        // 읽은 값을 아직 되돌리지 않았으면 그 값이 상태다 — 클립을 기다리는 동안의 빈 플레이어로 덮지 않는다.
+        if ( _bPlaybackRestorePending == SW_TRUE )
+            return;
+        _playback = _graphPlayer.captureState();
+        captureLayerPlayback( _listGraphLayer, _listGraphLayerPlayback );
+        captureLayerPlayback( _listLayer, _listCodeLayerPlayback );
+    }
+
+    bool SkeletalAnimatorComponent::restorePlayback()
+    {
+        // 그래프 밖 이름(클립)은 표에 있어야 풀이가 찾는다 — 슬롯과 코드 레이어의 클립을 그 자리에서 읽어 둔다(그래프 노드 · 블렌드 스페이스 이름이면 셋에 없어 건너뛴다).
+        (void)preloadClip( _playback._player._current._name );
+        (void)preloadClip( _playback._player._next._name );
+        bool bRestored = _graphPlayer.restoreState( _playback );
+        if ( _listGraphLayerPlayback.size() == _listGraphLayer.size() )
+        {
+            for ( size_t layerIndex = 0; layerIndex < _listGraphLayer.size(); ++layerIndex )
+            {
+                LayerState&                   layer = _listGraphLayer[layerIndex];
+                const AnimationLayerPlayback& saved = _listGraphLayerPlayback[layerIndex];
+                layer._desc._weight                 = saved._desc._weight;
+                const bool bLayerRestored           = layer._pLinkedGraph != nullptr ? layer._pLinkedGraph->_player.restoreState( saved._playback )
+                                                                                     : layer._player.restoreState( saved._playback._player, _clipSource );
+                bRestored                           = bLayerRestored && bRestored;
+            }
+        }
+        else
+        {
+            bRestored = false; // 그래프 데이터가 저장한 뒤 바뀌었다 — 다른 레이어 차례로 읽지 않는다
+        }
+        // 코드 레이어는 같은 차례로 다시 단다 — 번호를 쥔 쪽(래그돌 움찔)이 그 번호로 잇는다.
+        const vector<AnimationLayerPlayback> listCodeLayer = _listCodeLayerPlayback;
+        clearLayers();
+        for ( const AnimationLayerPlayback& saved : listCodeLayer )
+        {
+            const expected<uint32> layerIndex = addLayer( saved._desc ); // 못 찾은 클립은 addLayer 가 오류를 남겼다
+            bRestored                         = layerIndex.has_value() && _listLayer[*layerIndex]._player.restoreState( saved._playback._player, _clipSource ) && bRestored;
+        }
+        // 이어 섞기 · inertialization 은 포즈 버퍼에서 나와 싣지 않는다. 되돌린 슬롯에서 새로 시작하고, 플레이어의 세기는 본 것으로 맞춰 끊김으로 읽지 않는다.
+        const AnimationPlayer& player = _graphPlayer.getPlayer();
+        _seenInterruptCount           = player.getInterruptCount();
+        _seenInertializationCount     = player.getInertializationCount();
+        _baseHistory.invalidate();
+        _inertializer.reset();
+        _bCarryingOver           = SW_FALSE;
+        _bInertializationPending = SW_FALSE;
+        _carryOverElapsed        = 0.0f;
+        _carryOverDuration       = 0.0f;
+        if ( _pSkeletalMesh != nullptr )
+            _pSkeletalMesh->markPoseDirty();
+        if ( bRestored == false )
+        {
+            SW_LOG_ERROR_ID( "SkeletalAnimator.RestoredPlaybackUnresolved", "'%#': the restored animation state '%#' does not match graph '%#' and set '%#' - the animator does not resume it",
+                             getOwnerName().c_str(), _playback._stateName.c_str(), _animationGraphPath.c_str(), _animationSetPath.c_str() );
+        }
+        capturePlayback();
+        return bRestored;
     }
 
     SpawnStateReset SkeletalAnimatorComponent::resetToSpawnState()
@@ -356,32 +464,35 @@ namespace sw
         _parameters        = AnimationParameterSet{};
         _deferredPlayState = hashed_string{};
         clearLayers(); // 코드 레이어는 실행 중에 단 것이다(래그돌 움찔) — 단 쪽도 자기 번호를 잊는다
-        _currentState.clear();
-        _stateTime = 0.0f;
+        _bPlaybackRestorePending = SW_FALSE;
         // 지난 삶의 포즈(쓰러진 자세)에서 이어 섞지 않는다 — 다시 켜진 첫 포즈가 시작 상태다.
         _baseHistory.invalidate();
         _inertializer.reset();
         _carryOverElapsed  = 0.0f;
         _carryOverDuration = 0.0f;
         if ( hasBegunPlay() == false )
+        {
+            _graphPlayer.stop(); // 시작 전에는 재생이 없다 — 비춘 값도 비운다
+            capturePlayback();
             return SpawnStateReset::Reset;
+        }
         if ( _bClipsPending == SW_TRUE )
             _bStartPending = _bPlayOnBegin;
         else if ( _bPlayOnBegin == SW_TRUE )
             startInitialState();
         else
             stop();
+        capturePlayback();
         return SpawnStateReset::Reset;
     }
 
     void SkeletalAnimatorComponent::startInitialState()
     {
-        // 핫 리로드로 되살아났으면 그 상태 · 시각에서 잇는다. 아니면 처음 상태부터.
-        const float32 resumeTime = _stateTime;
-        if ( _currentState.empty() == false && crossfade( hashed_string( _currentState ), LoopMode::Loop, Duration::zero() ) )
-            _graphPlayer.getPlayer().setCurrentTime( resumeTime );
-        else if ( crossfade( hashed_string( _initialState ), LoopMode::Loop, Duration::zero() ) && _initialTime > 0.0f )
+        if ( crossfade( hashed_string( _initialState ), LoopMode::Loop, Duration::zero() ) && _initialTime > 0.0f )
+        {
             _graphPlayer.getPlayer().setCurrentTime( _initialTime );
+            capturePlayback();
+        }
     }
 
     void SkeletalAnimatorComponent::refreshAnimationSet()
@@ -465,7 +576,8 @@ namespace sw
         }
         if ( _graph._listNode.empty() )
         {
-            requestClipLoad( hashed_string( _currentState ) );
+            requestClipLoad( _playback._player._current._name ); // 되살린 인스턴스가 이어 갈 클립
+            requestClipLoad( _playback._player._next._name );
             requestClipLoad( hashed_string( _initialState ) );
         }
     }
@@ -515,14 +627,15 @@ namespace sw
     {
         if ( _bPlayDeferred == SW_TRUE )
         {
-            _bPlayDeferred = SW_FALSE;
-            _bStartPending = SW_FALSE; // 기다리는 동안 코드가 다른 상태를 재생하라고 했다 — 그것이 이긴다
+            _bPlayDeferred           = SW_FALSE;
+            _bStartPending           = SW_FALSE; // 기다리는 동안 코드가 다른 상태를 재생하라고 했다 — 그것이 이긴다
+            _bPlaybackRestorePending = SW_FALSE;
             (void)crossfade( _deferredPlayState, _deferredPlayLoopMode, _deferredPlayBlendSeconds );
         }
         else if ( _bStartPending == SW_TRUE )
         {
             _bStartPending = SW_FALSE;
-            startInitialState();
+            startBeginPlayback();
         }
     }
 
@@ -776,7 +889,7 @@ namespace sw
             else
             {
                 layer._clip = _mapClip[def._clipName];
-                (void)layer._player.play( layer._clip.get(), def._loopMode );
+                (void)layer._player.play( layer._clip.get(), def._loopMode, def._clipName );
             }
             _listGraphLayer.push_back( std::move( layer ) );
         }
@@ -834,6 +947,7 @@ namespace sw
             runDeferredPlayback();
         else if ( bResume && crossfade( state, loopMode, Duration::zero() ) )
             player.setNormalizedTime( phase );
+        capturePlayback();
     }
 
     void SkeletalAnimatorComponent::rebindCodeLayers()
@@ -851,7 +965,7 @@ namespace sw
                 continue;
             }
             layer._clip = _mapClip[layer._desc._clipName];
-            (void)layer._player.play( layer._clip.get(), layer._desc._loopMode );
+            (void)layer._player.play( layer._clip.get(), layer._desc._loopMode, layer._desc._clipName );
             layer._player.setNormalizedTime( phase );
         }
     }
@@ -922,8 +1036,7 @@ namespace sw
         else if ( pNode == nullptr || pNode->hasPoseNode() == false )                          // 포즈 노드는 그래프를 읽을 때 지었다
             (void)preloadClip( pNode != nullptr ? hashed_string( pNode->_name ) : stateName ); // 못 찾으면 아래 play 가 오류를 남긴다
         const bool bFound = _graphPlayer.play( stateName, loopMode, blendSeconds );
-        _currentState     = _graphPlayer.getCurrentStateName().c_str();
-        _stateTime        = 0.0f;
+        capturePlayback();
         if ( bFound == false && stateName.empty() == false )
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationClipNotFound", "Animation clip '%#' was not found in '%#'", stateName.c_str(), _animationSetPath.c_str() );
         if ( _pSkeletalMesh != nullptr )
@@ -948,7 +1061,7 @@ namespace sw
             return false;
         }
         _graphPlayer.getPlayer().setCurrentTime( seconds );
-        _stateTime = seconds;
+        capturePlayback();
         if ( _pSkeletalMesh != nullptr )
             _pSkeletalMesh->markPoseDirty();
         return true;
@@ -957,8 +1070,7 @@ namespace sw
     void SkeletalAnimatorComponent::stop()
     {
         _graphPlayer.stop();
-        _currentState.clear();
-        _stateTime = 0.0f;
+        capturePlayback();
         if ( _pSkeletalMesh != nullptr )
             _pSkeletalMesh->markPoseDirty();
     }
@@ -979,15 +1091,20 @@ namespace sw
         layer._desc         = desc;
         layer._desc._weight = MathUtil::saturate( desc._weight ); // setLayerWeight 와 같은 제한
         layer._clip         = _mapClip[desc._clipName];
-        (void)layer._player.play( layer._clip.get(), desc._loopMode );
+        (void)layer._player.play( layer._clip.get(), desc._loopMode, desc._clipName );
         _listLayer.push_back( std::move( layer ) );
+        capturePlayback();
         return static_cast<uint32>( _listLayer.size() - 1 );
     }
 
     void SkeletalAnimatorComponent::setLayerWeight( uint32 layerIndex, float32 weight )
     {
-        if ( layerIndex < _listLayer.size() )
-            _listLayer[layerIndex]._desc._weight = MathUtil::saturate( weight );
+        if ( layerIndex >= _listLayer.size() )
+            return;
+        _listLayer[layerIndex]._desc._weight = MathUtil::saturate( weight );
+        // 프레임마다 부르는 쪽(래그돌 움찔)이 있어 이 칸만 비춘다. 읽은 값을 아직 되돌리기 전이면 목록 길이가 달라 다음 비추기에 맡긴다.
+        if ( layerIndex < _listCodeLayerPlayback.size() )
+            _listCodeLayerPlayback[layerIndex]._desc._weight = _listLayer[layerIndex]._desc._weight;
     }
 
     void SkeletalAnimatorComponent::restartLayer( uint32 layerIndex )
@@ -995,9 +1112,11 @@ namespace sw
         if ( layerIndex >= _listLayer.size() )
             return;
         LayerState& layer = _listLayer[layerIndex];
-        (void)layer._player.play( layer._clip.get(), layer._desc._loopMode );
+        (void)layer._player.play( layer._clip.get(), layer._desc._loopMode, layer._desc._clipName );
         // 반감기가 있으면 다음 평가가 끊긴 레이어 포즈에서 새 포즈로 이어 간다(얹은 적이 없으면 이어 갈 포즈가 없다).
         layer._bRestartPending = ( layer._desc._halfLifeSeconds > Duration::zero() && layer._history.findLast() != nullptr ) ? SW_TRUE : SW_FALSE;
+        if ( layerIndex < _listCodeLayerPlayback.size() )
+            _listCodeLayerPlayback[layerIndex]._playback._player = layer._player.captureState();
         if ( _pSkeletalMesh != nullptr )
             _pSkeletalMesh->markPoseDirty();
     }
@@ -1005,6 +1124,7 @@ namespace sw
     void SkeletalAnimatorComponent::clearLayers()
     {
         _listLayer.clear();
+        _listCodeLayerPlayback.clear();
     }
 
     bool SkeletalAnimatorComponent::setGraphLayerWeight( const hashed_string& layerName, float32 weight )
@@ -1020,6 +1140,7 @@ namespace sw
                 return false;
             }
             layer._desc._weight = MathUtil::saturate( weight );
+            capturePlayback();
             return true;
         }
         SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphLayerNot", "Animation graph layer '%#' was not found in '%#'", layerName.c_str(), _animationGraphPath.c_str() );
@@ -1303,8 +1424,8 @@ namespace sw
                 accumulatePlayableCurves( *arrPlayable[slotIndex], arrTime[slotIndex], arrWeight[slotIndex] );
         }
 
-        // 핫 리로드가 복원할 상태 · 시각을 PROPERTY 에 비춘다(게임 스레드가 아니어도 이 컴포넌트만의 칸이다).
-        _stateTime = player.getCurrentTime();
+        // 되살릴 값을 상태 칸에 비춘다(게임 스레드가 아니어도 이 컴포넌트만의 칸이다). 키 · 상태 해시는 프레임 사이에 읽는다.
+        capturePlayback();
     }
 
     void SkeletalAnimatorComponent::updateLODFades( float32 deltaSeconds )

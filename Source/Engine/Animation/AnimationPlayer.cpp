@@ -5,6 +5,8 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Graph/AnimationGraphPlayer.h"
+
 namespace sw
 {
     namespace
@@ -30,12 +32,13 @@ namespace sw
     {
     }
 
-    bool AnimationPlayer::play( const IAnimationPlayable* pPlayable, LoopMode loopMode )
+    bool AnimationPlayer::play( const IAnimationPlayable* pPlayable, LoopMode loopMode, const hashed_string& name )
     {
         if ( acceptLoopMode( loopMode ) == false )
             return false;
         _arrSlot[0]            = Slot{};
         _arrSlot[0]._pPlayable = pPlayable;
+        _arrSlot[0]._name      = pPlayable != nullptr ? name : hashed_string{};
         _arrSlot[0]._loopMode  = loopMode;
         _arrSlot[1]            = Slot{};
         _fadeDuration          = Duration::zero();
@@ -43,11 +46,11 @@ namespace sw
         return true;
     }
 
-    bool AnimationPlayer::crossfade( const IAnimationPlayable* pPlayable, Duration fadeSeconds, LoopMode loopMode )
+    bool AnimationPlayer::crossfade( const IAnimationPlayable* pPlayable, Duration fadeSeconds, LoopMode loopMode, const hashed_string& name )
     {
         const bool bPlayWithoutCrossfade = pPlayable == nullptr || _arrSlot[0]._pPlayable == nullptr || fadeSeconds <= Duration::zero();
         if ( bPlayWithoutCrossfade )
-            return play( pPlayable, loopMode );
+            return play( pPlayable, loopMode, name );
         if ( acceptLoopMode( loopMode ) == false )
             return false;
         // 페이드 중에 또 넘어가면 지금 섞이던 다음 슬롯이 새 출발점이다(가중치가 더 큰 쪽을 남긴다). 버린 슬롯만큼 포즈가 튀므로 끊긴 횟수를 센다.
@@ -58,21 +61,67 @@ namespace sw
             _arrSlot[0] = _arrSlot[1];
         _arrSlot[1]            = Slot{};
         _arrSlot[1]._pPlayable = pPlayable;
+        _arrSlot[1]._name      = name;
         _arrSlot[1]._loopMode  = loopMode;
         _fadeDuration          = fadeSeconds;
         _fadeElapsed           = 0.0f;
         return true;
     }
 
-    bool AnimationPlayer::inertialize( const IAnimationPlayable* pPlayable, Duration halfLifeSeconds, LoopMode loopMode )
+    bool AnimationPlayer::inertialize( const IAnimationPlayable* pPlayable, Duration halfLifeSeconds, LoopMode loopMode, const hashed_string& name )
     {
-        if ( play( pPlayable, loopMode ) == false )
+        if ( play( pPlayable, loopMode, name ) == false )
             return false;
         // 재생할 것이 없거나 반감기가 없으면 풀어 낼 차이도 없다 — 그냥 바로 재생이다.
         if ( pPlayable == nullptr || halfLifeSeconds <= Duration::zero() )
             return true;
         _inertializationHalfLife = halfLifeSeconds;
         ++_inertializationCount;
+        return true;
+    }
+
+    AnimationPlayerState AnimationPlayer::captureState() const
+    {
+        AnimationPlayerState state;
+        AnimationSlotState*  arrSaved[2] = { &state._current, &state._next };
+        for ( uint32 slotIndex = 0; slotIndex < 2; ++slotIndex )
+        {
+            const Slot&         slot  = _arrSlot[slotIndex];
+            AnimationSlotState& saved = *arrSaved[slotIndex];
+            saved._name               = slot._pPlayable != nullptr ? slot._name : hashed_string{};
+            saved._time               = slot._cursor.getTime();
+            saved._loopMode           = slot._loopMode;
+            saved._bFresh             = slot._cursor.isFresh() ? SW_TRUE : SW_FALSE;
+        }
+        state._fadeSeconds = _fadeDuration;
+        state._fadeElapsed = _fadeElapsed;
+        return state;
+    }
+
+    bool AnimationPlayer::restoreState( const AnimationPlayerState& state, const IAnimationPlayableSource& source )
+    {
+        // 두 슬롯을 다 찾은 뒤에만 바꾼다 — 반쯤 되돌린 플레이어를 남기지 않는다.
+        Slot                      arrRestored[2];
+        const AnimationSlotState* arrSaved[2] = { &state._current, &state._next };
+        for ( uint32 slotIndex = 0; slotIndex < 2; ++slotIndex )
+        {
+            const AnimationSlotState& saved = *arrSaved[slotIndex];
+            if ( saved._name.empty() )
+                continue;
+            const IAnimationPlayable* pPlayable = source.findPlayable( saved._name );
+            if ( pPlayable == nullptr || acceptLoopMode( saved._loopMode ) == false )
+                return false;
+            Slot& slot      = arrRestored[slotIndex];
+            slot._pPlayable = pPlayable;
+            slot._name      = saved._name;
+            slot._loopMode  = saved._loopMode;
+            slot._cursor.restore( saved._time, saved._bFresh == SW_TRUE );
+        }
+        const bool bFading = arrRestored[1]._pPlayable != nullptr;
+        _arrSlot[0]        = arrRestored[0];
+        _arrSlot[1]        = arrRestored[1];
+        _fadeDuration      = bFading ? state._fadeSeconds : Duration::zero();
+        _fadeElapsed       = bFading ? state._fadeElapsed : 0.0f;
         return true;
     }
 
@@ -175,7 +224,7 @@ namespace sw
 
     void AnimationParameterSet::setFloat( const hashed_string& name, float32 value )
     {
-        for ( Entry& entry : _listEntry )
+        for ( AnimationParameterEntry& entry : _listEntry )
         {
             if ( entry._name == name )
             {
@@ -183,7 +232,7 @@ namespace sw
                 return;
             }
         }
-        Entry entry{};
+        AnimationParameterEntry entry{};
         entry._name  = name;
         entry._value = value;
         _listEntry.push_back( entry );
@@ -191,7 +240,7 @@ namespace sw
 
     float32 AnimationParameterSet::getFloat( const hashed_string& name ) const
     {
-        for ( const Entry& entry : _listEntry )
+        for ( const AnimationParameterEntry& entry : _listEntry )
         {
             if ( entry._name == name )
                 return entry._value;

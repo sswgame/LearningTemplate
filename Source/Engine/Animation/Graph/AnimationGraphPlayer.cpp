@@ -41,7 +41,25 @@ namespace sw
         const AnimationGraphNode* pNode = ( _pGraph != nullptr && stateName.empty() == false ) ? _pGraph->findNodeByName( stateName.c_str() ) : nullptr;
         _currentNodeID                  = pNode != nullptr ? pNode->_id : 0;
         _currentStateName               = stateName;
-        (void)_player.play( pPlayable, loopMode );
+        (void)_player.play( pPlayable, loopMode, stateName );
+    }
+
+    AnimationGraphPlayerState AnimationGraphPlayer::captureState() const
+    {
+        AnimationGraphPlayerState state;
+        state._stateName = _currentStateName;
+        state._player    = _player.captureState();
+        return state;
+    }
+
+    bool AnimationGraphPlayer::restoreState( const AnimationGraphPlayerState& state )
+    {
+        if ( _pSource == nullptr || _player.restoreState( state._player, *_pSource ) == false )
+            return false;
+        const AnimationGraphNode* pNode = ( _pGraph != nullptr && state._stateName.empty() == false ) ? _pGraph->findNodeByName( state._stateName.c_str() ) : nullptr;
+        _currentNodeID                  = pNode != nullptr ? pNode->_id : 0;
+        _currentStateName               = state._stateName;
+        return true;
     }
 
     void AnimationGraphPlayer::stop()
@@ -128,9 +146,9 @@ namespace sw
             return false;
         }
         if ( blendMode == AnimationBlendMode::Inertialization )
-            return _player.inertialize( pPlayable, blendSeconds, loopMode );
+            return _player.inertialize( pPlayable, blendSeconds, loopMode, name );
         if ( blendSeconds > Duration::zero() )
-            return _player.crossfade( pPlayable, blendSeconds, loopMode );
-        return _player.play( pPlayable, loopMode );
+            return _player.crossfade( pPlayable, blendSeconds, loopMode, name );
+        return _player.play( pPlayable, loopMode, name );
     }
 } // namespace sw

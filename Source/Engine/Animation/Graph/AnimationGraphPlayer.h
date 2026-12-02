@@ -39,6 +39,23 @@ namespace sw
 namespace sw
 {
     /**
+     * @struct AnimationGraphPlayerState
+     * @brief `AnimationGraphPlayer` 의 되살릴 값입니다(지금 상태 이름과 재생 슬롯). 노드 id 는 이름에서 다시 구한다.
+     * @details 언리얼 리플레이는 몽타주 위치 · 블렌드를 복제해 되살리고(`FRepAnimMontageInfo`), 유니티 Animator 는 상태 해시 · 정규화 시각(`AnimatorStateInfo`)으로 되돌린다.
+     *          여기도 포즈 버퍼 대신 상태 이름 · 슬롯 시각 · 페이드 경과를 싣고 포즈는 다음 평가가 다시 낸다.
+     */
+    REFLECT()
+    struct SW_API AnimationGraphPlayerState
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        hashed_string _stateName;
+        PROPERTY( RuntimeState )
+        AnimationPlayerState _player;
+    };
+
+    /**
      * @class AnimationGraphPlayer
      * @brief 현재 상태 하나와 그 재생(`AnimationPlayer`)을 가집니다. 그래프가 없으면 이름으로 바로 재생하는 단순 플레이어입니다.
      * @details 매 갱신은 다음 순서로 진행한다. (1) 현재 상태에서 나가는 조건 링크 중 참인 첫 것으로 넘어간다(트리거는 끈다). (2) 시간을 흘린다.
@@ -76,6 +93,10 @@ namespace sw
         void update( float32 deltaSeconds, AnimationParameterSet* pParameter, vector<AnimationFiredNotify>* pOutListFired );
         /** @brief "끝나면 다음" 링크로 바로 넘어갑니다. 더 없으면 false 입니다. */
         bool advance();
+        /** @brief 되살릴 값(상태 이름 · 재생 슬롯)을 냅니다. */
+        AnimationGraphPlayerState captureState() const;
+        /** @brief @p state 로 되돌립니다. 재생할 것은 걸어 둔 풀이(`setPlayableSource`)로 다시 찾고, 풀이가 없거나 못 찾은 이름이 있으면 false 이며 그대로입니다. */
+        [[nodiscard]] bool restoreState( const AnimationGraphPlayerState& state );
 
         const hashed_string& getCurrentStateName() const { return _currentStateName; }
         /** @brief 지금 노드 id 입니다. 그래프 밖이면 0 입니다. */

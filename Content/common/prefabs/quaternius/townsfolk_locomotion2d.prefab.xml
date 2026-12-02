@@ -24,8 +24,6 @@
 			                           _animationGraphPath="guid:8ea1f6221fa3d348a1ff80eb856c9f22"
 			                           _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e"
 			                           _initialState="Locomotion"
-			                           _currentState=""
-			                           _stateTime="0"
 			                           _playRate="1"
 			                           _blendSeconds="0.2"
 			                           _syncGroup=""

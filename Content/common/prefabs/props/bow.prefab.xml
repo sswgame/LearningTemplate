@@ -24,8 +24,6 @@
 			                           _animationGraphPath=""
 			                           _animationSetPath="guid:fa0311628483579e2bef4594f26749cf"
 			                           _initialState="Bow_Idle"
-			                           _currentState=""
-			                           _stateTime="0"
 			                           _playRate="1"
 			                           _blendSeconds="0.1"
 			                           _syncGroup=""

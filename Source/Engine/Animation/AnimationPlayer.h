@@ -13,6 +13,53 @@
 
 namespace sw
 {
+    class IAnimationPlayableSource;
+
+    /**
+     * @struct AnimationSlotState
+     * @brief 재생 슬롯 하나의 되살릴 값입니다. 재생할 것은 이름으로 싣고, 되살릴 때 재생할 것 풀이(`IAnimationPlayableSource`)로 다시 찾습니다.
+     */
+    REFLECT()
+    struct SW_API AnimationSlotState
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        hashed_string _name; ///< 재생할 것의 이름(빈 슬롯이면 빈 이름)
+        PROPERTY( RuntimeState )
+        float32 _time{ 0.0f };
+        PROPERTY( RuntimeState )
+        LoopMode _loopMode{ LoopMode::Once };
+        PROPERTY( RuntimeState )
+        uint8                  _bFresh   : 1; ///< 다음 걸음이 지금 시각을 포함한다(`AnimationClipCursor::isFresh`)
+        [[maybe_unused]] uint8 _reserved : 7;
+
+        AnimationSlotState()
+            : _bFresh{ SW_TRUE }
+            , _reserved{ 0 }
+        {
+        }
+    };
+
+    /**
+     * @struct AnimationPlayerState
+     * @brief `AnimationPlayer` 의 되살릴 값입니다(두 슬롯과 페이드 경과). 끊김 · inertialization 횟수는 포즈를 내는 쪽이 본 값과 견주는 세기라 싣지 않는다.
+     */
+    REFLECT()
+    struct SW_API AnimationPlayerState
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        AnimationSlotState _current;
+        PROPERTY( RuntimeState )
+        AnimationSlotState _next;
+        PROPERTY( RuntimeState )
+        Duration _fadeSeconds{};
+        PROPERTY( RuntimeState )
+        float32 _fadeElapsed{ 0.0f };
+    };
+
     /**
      * @class AnimationPlayer
      * @brief 현재 슬롯과 다음 슬롯(크로스페이드 대상)을 가집니다. 시간을 흘리고, 지나간 알림을 섞임 가중치와 함께 모읍니다.
@@ -24,16 +71,26 @@ namespace sw
     public:
         AnimationPlayer();
 
-        /** @brief 즉시 재생합니다(페이드 없음). nullptr 이면 멈춥니다. `PingPong` 은 못 하므로 오류를 남기고 false 를 돌려주며 아무것도 바꾸지 않습니다(아래 셋도 같다). */
-        bool play( const IAnimationPlayable* pPlayable, LoopMode loopMode );
+        /**
+         * @brief 즉시 재생합니다(페이드 없음). nullptr 이면 멈춥니다. `PingPong` 은 못 하므로 오류를 남기고 false 를 돌려주며 아무것도 바꾸지 않습니다(아래 셋도 같다).
+         * @param name 재생할 것을 풀이(`IAnimationPlayableSource`)에서 찾는 이름입니다. 되살릴 값(`captureState`)이 이 이름을 싣는다 — 비우면 그 슬롯은 되살리지 못한다.
+         */
+        bool play( const IAnimationPlayable* pPlayable, LoopMode loopMode, const hashed_string& name = hashed_string{} );
         /** @brief @p fadeSeconds 동안 섞으며 넘어갑니다. 현재 재생이 없거나 길이가 0 이면 즉시 재생합니다. */
-        bool crossfade( const IAnimationPlayable* pPlayable, Duration fadeSeconds, LoopMode loopMode );
+        bool crossfade( const IAnimationPlayable* pPlayable, Duration fadeSeconds, LoopMode loopMode, const hashed_string& name = hashed_string{} );
         /**
          * @brief 섞지 않고 바로 넘어가되, 포즈를 내는 쪽이 끊긴 순간의 차이를 @p halfLifeSeconds 반감기로 풀어 내게 합니다(inertialization).
          * @details 플레이어는 포즈를 모르므로 요청 횟수와 반감기만 남긴다. 포즈를 내는 쪽(스켈레탈 애니메이터)은 `getInertializationCount` 가 오르면
          *          `PoseInertializer::begin` 으로 직전 포즈와 새 포즈의 차이를 잡는다. 페이드 중이었으면 섞이던 슬롯은 버린다(차이가 이어 준다).
          */
-        bool inertialize( const IAnimationPlayable* pPlayable, Duration halfLifeSeconds, LoopMode loopMode );
+        bool inertialize( const IAnimationPlayable* pPlayable, Duration halfLifeSeconds, LoopMode loopMode, const hashed_string& name = hashed_string{} );
+        /** @brief 되살릴 값(슬롯의 이름 · 시각 · 반복, 페이드 경과)을 냅니다. */
+        AnimationPlayerState captureState() const;
+        /**
+         * @brief @p state 로 두 슬롯과 페이드를 되돌립니다. 이름은 @p source 로 다시 찾습니다. 못 찾은 이름이 있으면 false 이고 플레이어는 그대로입니다.
+         * @details 끊김 · inertialization 횟수는 그대로 둔다. 포즈를 내는 쪽이 되돌린 뒤 자기가 본 횟수를 지금 값으로 맞춘다.
+         */
+        [[nodiscard]] bool restoreState( const AnimationPlayerState& state, const IAnimationPlayableSource& source );
         /** @brief 멈추고 비웁니다. */
         void stop() { (void)play( nullptr, LoopMode::Once ); }
         /**
@@ -84,6 +141,7 @@ namespace sw
         struct Slot
         {
             const IAnimationPlayable* _pPlayable{ nullptr };
+            hashed_string             _name; ///< 재생할 것의 이름(`play` 의 이름 — 페이드로 슬롯을 옮겨도 함께 간다)
             AnimationClipCursor       _cursor{};
             AnimationTimeStep         _lastStep{};
             LoopMode                  _loopMode{ LoopMode::Once };
@@ -115,13 +173,29 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 상태 기계 파라미터 하나(이름과 값)입니다. */
+    REFLECT()
+    struct SW_API AnimationParameterEntry
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        hashed_string _name;
+        PROPERTY( RuntimeState )
+        float32 _value{ 0.0f };
+    };
+
     /**
      * @class AnimationParameterSet
      * @brief 상태 기계 파라미터(이름 → 실수)입니다. 불은 0/1, 트리거는 한 번 쓰이면 0 으로 돌아가는 1 입니다.
+     * @details 목록이 상태 칸이라 주인의 상태 칸으로 들어가면 리플레이 키 · 세이브 · 상태 해시가 같은 값을 싣는다(`HealthStateMachine` 과 같은 꼴).
      */
+    REFLECT()
     class SW_API AnimationParameterSet
     {
     public:
+        REFLECT_BODY();
+
         AnimationParameterSet() = default;
 
         void    setFloat( const hashed_string& name, float32 value );
@@ -134,12 +208,7 @@ namespace sw
         void consumeTrigger( const hashed_string& name ) { setFloat( name, 0.0f ); }
 
     private:
-        /** @brief 이름과 값 한 쌍입니다. 파라미터는 몇 개뿐이라 선형으로 찾습니다. */
-        struct Entry
-        {
-            hashed_string _name;
-            float32       _value{ 0.0f };
-        };
-        vector<Entry> _listEntry;
+        PROPERTY( RuntimeState )
+        vector<AnimationParameterEntry> _listEntry; ///< 파라미터는 몇 개뿐이라 선형으로 찾는다
     };
 } // namespace sw
