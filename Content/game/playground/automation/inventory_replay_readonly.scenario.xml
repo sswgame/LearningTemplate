@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="1efde48c48384004b82b2e126206aeb0"?>
+<!--
+  리플레이를 트는 동안 인벤토리 화면은 읽기 전용이다(ReplaySubsystem::isPlayingInGame). 무대 maps/inventorydemo.
+  포션을 주운 뒤 기록 → 틀고 멈춘다 → 화면을 열어 패드로 집기 · 옆 칸에 놓기(Move 명령)를 낸다 → 명령은 적용되지 않고 가방 · 상태 해시가 그대로다 → 끝까지 틀어도 갈라지지 않는다.
+  UI 명령은 기록에 실리지 않는다. 적용되면 재생 장면이 기록과 갈려 `Replay.Diverged` 로 멈춘다.
+  실행: App -scenario=game/playground/automation/inventory_replay_readonly.scenario.xml -unattended
+-->
+<Scenario name="game.playground.inventory_replay_readonly" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/inventorydemo.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<DevCommand line="item.pickup Player PotionPile"/>
+	<Expect watch="Equipment.BagCount" target="Player" key="0" equals="3"/>
+
+	<!-- 기록 → 틀고 첫 틱에 멈춘다 -->
+	<ReplayRecord file="inventory_replay_readonly.swreplay" ticks="60" keyIntervalTicks="30"/>
+	<DevCommand line="replay.play {out}/inventory_replay_readonly.swreplay"/>
+	<Expect watch="Replay.Playing" equals="1"/>
+	<DevCommand line="replay.speed 0"/>
+	<DevCommand line="replay.seek 0s"/>
+	<WaitUntil watch="Replay.PlaybackTick" equals="0" timeoutFrames="5"/>
+	<Store watch="Scene.StateHash" as="pausedHash"/>
+
+	<!-- 재생 중 화면 명령: Slot0 집기 → Slot1 에 놓기(Move) -->
+	<DevCommand line="exec InventoryDemo openInventory"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeoutFrames="30"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Inventory.HeldSlot" equals="0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot1" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Inventory.HeldSlot" equals="-1" timeoutFrames="10"/> <!-- 놓기를 받았다(명령은 거절) -->
+	<ExpectLog id="InventoryScreen.ReadOnlyDuringReplay" count="1"/>
+	<Expect watch="Equipment.BagCount" target="Player" key="0" equals="3"/>
+	<Expect watch="Equipment.BagUsedSlots" target="Player" equals="1"/>
+	<Expect watch="Scene.StateHash" sameAs="pausedHash"/>
+
+	<!-- 끝까지 틀어도 기록과 같다 -->
+	<DevCommand line="replay.speed 4"/>
+	<WaitUntil watch="Replay.Playing" equals="0" timeoutFrames="60"/>
+	<ExpectLog id="InventoryScreen.ReadOnlyDuringReplay" count="1"/>
+	<ExpectLog id="InventoryScreen.CommandApplied" count="0"/>
+	<ExpectLog id="Replay.Diverged" count="0"/>
+	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
+	<Pass/>
+</Scenario>

@@ -25,6 +25,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "GameFramework/Client/Inventory/InventorySlotWidget.h"
+#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
@@ -235,6 +236,12 @@ namespace sw
         CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr )
             return InventoryCommandResult::InvalidSlot;
+        // 리플레이를 트는 동안 화면은 읽기 전용이다. 명령은 기록에 실리지 않아 내면 재생이 갈린다(언리얼 데모 재생은 관전자의 서버 RPC 를 버린다).
+        if ( ReplaySubsystem::isPlayingInGame() )
+        {
+            SW_LOG_INFO_ID( "InventoryScreen.ReadOnlyDuringReplay", "Inventory %# was not applied - the screen is read-only while a replay plays", getEnumName( command._kind ) );
+            return _lastResult;
+        }
         vector<InventorySlot> listDropped;
         _lastResult = pCharacter->applyCommand( command, listDropped );
         _commandCount.add();

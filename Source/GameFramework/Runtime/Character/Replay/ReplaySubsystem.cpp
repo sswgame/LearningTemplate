@@ -498,6 +498,12 @@ namespace sw
             returnFromKillcam(); // 기록 중의 재생은 킬캠뿐이다
     }
 
+    bool ReplaySubsystem::isPlayingInGame()
+    {
+        const ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
+        return pReplay != nullptr && pReplay->isPlaying();
+    }
+
     const ReplayPlayer* ReplaySubsystem::findPlayer() const
     {
         return _pPlayback != nullptr ? &_pPlayback->_player : nullptr;
