@@ -74,7 +74,7 @@ namespace
         RenderThread*       findRenderThread() const override { return nullptr; }
         void                flushSubmittedPackets() override {}
         void                waitRenderThreadIdle( RHIWaitIdleReason /*reason*/ ) override {}
-        void                submitFrame( float32 /*deltaTime*/, const FrameViewports& /*views*/, const ViewCameraProviderDelegate& /*provider*/, FrameDrawMode /*drawMode*/ ) override {}
+        void                submitFrame( RealSeconds /*renderDeltaTime*/, const FrameViewports& /*views*/, const ViewCameraProviderDelegate& /*provider*/, FrameDrawMode /*drawMode*/ ) override {}
         bool                hasPendingBackendChange() const override { return _bPending == SW_TRUE; }
         BackendChangeResult applyPendingBackendChange() override
         {

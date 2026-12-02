@@ -218,3 +218,28 @@ SW_TEST_CASE( FrameViewTargetTest, AttachmentHistoriesAreFoundByName )
     view.findAttachmentHistory( hashed_string( "UserTrail" ) )->markWritten();
     SW_EXPECT_TRUE( view.hasWrittenAttachmentHistory() );
 }
+
+/**
+ * @brief [FrameViewTargetTest] 그리라는 요청을 받고 그리지 못한 뷰(렌더 텍스처 대기)는 다음 주기까지 요청이 없어도 밀린 채 남고, 한 번 그리면 풀린다
+ * @details 사진 앞 정착(`RenderExtraViewDraw`)이 이것을 기다린다. 변이: 요청이 없는 프레임에 밀림을 지우면 둘째 단언이 진다(사진에 버리기 전 그림이 남는다).
+ */
+SW_TEST_CASE( FrameViewTargetTest, FailedDrawRequestStaysPendingUntilDrawn )
+{
+    FrameViewTarget view;
+    view.acceptDrawRequest( SW_TRUE ); // 갱신 주기가 됐다 — 렌더 텍스처가 아직 없어 그리지 못한다
+    view._bRenderThisFrame = SW_FALSE;
+    SW_EXPECT_TRUE( view.isDrawPending() );
+    view.acceptDrawRequest( SW_FALSE ); // 다음 주기 전 — 요청이 없다
+    view._bRenderThisFrame = SW_FALSE;
+    SW_EXPECT_TRUE( view.isDrawPending() );
+    view.acceptDrawRequest( SW_TRUE );
+    view._bRenderThisFrame = SW_TRUE; // 이번에는 그렸다
+    SW_EXPECT_FALSE( view.isDrawPending() );
+    view.acceptDrawRequest( SW_FALSE );
+    view._bRenderThisFrame = SW_FALSE;
+    SW_EXPECT_FALSE( view.isDrawPending() );
+
+    FrameViewTarget hidden; // 보이지 않아 요청을 받은 적이 없는 뷰는 기다리지 않는다
+    hidden.acceptDrawRequest( SW_FALSE );
+    SW_EXPECT_FALSE( hidden.isDrawPending() );
+}

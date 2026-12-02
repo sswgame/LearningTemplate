@@ -22,8 +22,7 @@
 	<Expect watch="Minimap.MarkerY" target="Player" key="Chest" near="0.3" tolerance="0.01"/>
 	<Expect watch="Minimap.MarkerX" target="Player" key="PortalA" near="-1" tolerance="0.01"/>
 	<Expect watch="Minimap.MarkerX" target="Player" key="Tree" near="0.6" tolerance="0.01"/>
-	<AdvanceSimulation frames="20"/> <!-- 캡처는 초당 열 번(시간이 내용) -->
-	<Screenshot file="outdoors_map.ppm" stability="Assets"/> <!-- Assets: 사진 내용인 미니맵은 추가 뷰라 렌더 정착이 버리고, 갱신 주기가 게임 시간이라 멈춘 동안 다시 그리지 않는다 -->
+	<Screenshot file="outdoors_map.ppm"/> <!-- 렌더 정착이 미니맵 캡처(초당 열 번)가 다시 그려지기를 기다린다(RenderExtraViewDraw) -->
 	<DevCommand line="object.place Cliff 10 -60 8.25"/>
 	<DevCommand line="object.place Platform 0 -60 8.25"/>
 	<AdvanceSimulation frames="20"/>

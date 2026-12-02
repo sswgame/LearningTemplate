@@ -174,11 +174,17 @@ namespace sw
         return mainView;
     }
 
-    void RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView, float32 deltaTime,
-                                                   const FrameRenderer* pFrameRenderer )
+    void RenderPacketViewSetup::restartViewSchedule()
+    {
+        if ( _renderViewScheduler != nullptr )
+            _renderViewScheduler->clear();
+    }
+
+    void RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView,
+                                                   RealSeconds renderDeltaTime, const FrameRenderer* pFrameRenderer )
     {
         // 추가 뷰(캡처 카메라 · 화면 사각형) — 갱신 주기 · 보이는가 · 예산으로 이번 프레임에 그릴 것을 고른다. 쉬는 뷰도 실린다.
-        _renderViewClock += static_cast<float64>( MathUtil::max( 0.0f, deltaTime ) );
+        _renderViewClock += static_cast<float64>( MathUtil::max( 0.0f, renderDeltaTime.count() ) );
         const uint32 maxExtraViewCount = RenderViewCollector::getMaxExtraViewCount();
         if ( _renderViewScheduler != nullptr && activeScene.getObjectManager() != nullptr )
         {

@@ -65,6 +65,8 @@ namespace sw
         float32 getLastAutoRenderScale() const { return _views.getLastAutoRenderScale(); }
         /** @brief 자동 렌더 배율을 고정합니다(0 = 풂, 개발 도구 전용 창구 — `RenderPacketViewSetup::setForcedAutoRenderScale`). */
         void setForcedAutoRenderScale( float32 scale ) { _views.setForcedAutoRenderScale( scale ); }
+        /** @brief 추가 뷰 갱신 주기를 처음부터 셉니다(`RenderPacketViewSetup::restartViewSchedule` — 렌더러가 뷰 대상을 버릴 때 `EngineRenderDriver::discardViewTargets`). */
+        void restartViewSchedule() { _views.restartViewSchedule(); }
         /** @brief 씬 스냅샷 빌더가 머티리얼이 달라도 배치를 합치는지 반환합니다(없으면 false). 백엔드 교체 뒤 로그가 읽습니다. */
         bool isMergeBatchesAcrossMaterials() const;
 
@@ -74,10 +76,11 @@ namespace sw
          * @brief 주 출력, 주 광원, 라이트, 카메라, 그림자, 추가 뷰, 애니메이션 LOD 뷰를 싣고 씬 스냅샷을 내보냅니다(GPU 업로드 요청 포함).
          * @param pActiveScene 활성 씬입니다. null 이면 주 출력만 싣습니다.
          * @param sceneViewCameraProvider 씬 뷰 카메라 조회입니다. 씬 뷰가 있을 때만, 씬 틱과 기본 카메라 보장 뒤에 부릅니다.
+         * @param renderDeltaTime 실제 경과입니다 — 추가 뷰 갱신 주기의 시계(`IEngineRenderDriver::submitFrame`).
          * @param rhi 주 출력 크기가 0 일 때(백버퍼 경로) 스왑체인 크기를 읽습니다.
          */
         void populateScene( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, Scene* pActiveScene,
-                            float32 deltaTime, const RHI& rhi, const FrameRenderer* pFrameRenderer );
+                            RealSeconds renderDeltaTime, const RHI& rhi, const FrameRenderer* pFrameRenderer );
         /**
          * @brief 화면 2D(런타임 UI 의 캔버스, 월드 UI 캔버스, 개발 테스트 이미지), 글리프 아틀라스 구간, 색각 보정을 싣습니다(게임 스레드 — 언리얼 `FSlateApplication` 이 그린 요소 목록을 `FSlateRHIRenderer` 로 넘기는 자리).
          * @param bSceneMain 씬 뷰가 주 출력인 프레임이면 화면 UI 를 싣지 않습니다. UI 는 게임 화면(게임 뷰, 백버퍼)에만 있습니다.

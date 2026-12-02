@@ -1560,10 +1560,11 @@ namespace sw
 
     void FrameRenderer::prepareExtraView( const RHIUploadPhase& phase, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState )
     {
-        FrameViewTarget& view  = getOrCreateExtraView( request._viewID );
-        view._bSeenThisFrame   = SW_TRUE;
-        view._settings         = request._settings;
-        view._outputKind       = request._outputKind;
+        FrameViewTarget& view = getOrCreateExtraView( request._viewID );
+        view._bSeenThisFrame  = SW_TRUE;
+        view._settings        = request._settings;
+        view._outputKind      = request._outputKind;
+        view.acceptDrawRequest( request._bRender );
         view._bRenderThisFrame = request._bRender;
         view._outputWidth      = request._outputWidth;
         view._outputHeight     = request._outputHeight;
@@ -1654,6 +1655,9 @@ namespace sw
             const bool bWaited = pView.get() == &mainView ? pView->hasWrittenAttachmentHistory() : pView->hasTemporalAccumulation();
             if ( bWaited )
                 sample.addTemporalView( pView->_cameraStillFrameCount, _state._temporalJitter.getNextSampleIndex( pView->computeTemporalJitterPhaseCount() ) );
+            // 갱신 주기를 낮춘 뷰(CCTV · 미니맵)는 누적이 없어 위에서 빠진다. 버린 뒤 한 번은 그려져야 사진의 렌더 텍스처가 앞 단계의 그림이 아니다.
+            if ( pView->isDrawPending() )
+                ++sample._pendingExtraViewCount;
         }
         return sample;
     }

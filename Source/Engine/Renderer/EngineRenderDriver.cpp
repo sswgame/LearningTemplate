@@ -165,6 +165,9 @@ namespace sw
             return; // 렌더 스레드가 없으면 그린 적이 없다 — 버릴 기록이 없다
         // 받은 패킷(앞 단계의 프레임)을 먼저 끝낸다 — 버린 뒤에 그것이 그려지면 새 뷰 대상에 앞 단계의 기록이 남는다.
         _pRenderThread->pollPackets();
+        // 추가 뷰 갱신 주기도 처음부터 — 이 프레임의 패킷이 모든 뷰를 그리라고 싣는다(버린 뷰가 앞 단계에서 흐른 시간에 따라 늦게 다시 그려지지 않게).
+        if ( _pPacketBuilder != nullptr )
+            _pPacketBuilder->restartViewSchedule();
         RenderThread* const pRenderThread = _pRenderThread;
         _pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pRenderThread]( IRHIDevice& )
         {
@@ -309,7 +312,7 @@ namespace sw
         _pRHI->getDevice().resize( RHILogicalExtent{ width, height } ); // 창 크기는 사용자가 보는 방향이다
     }
 
-    void EngineRenderDriver::submitFrame( const float32 deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
+    void EngineRenderDriver::submitFrame( const RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, const FrameDrawMode drawMode )
     {
         // 장치를 잃었으면 검은 화면으로 계속 돌지 않는다 — 렌더 스레드가 잃은 프레임을 Present 한 다음 게임 스레드 프레임에서 정책대로 끝낸다.
         if ( _pRHI != nullptr && _pRHI->hasDevice() && _bDeviceLostHandled == SW_FALSE )
@@ -372,7 +375,7 @@ namespace sw
             if ( pMailbox != nullptr )
                 packet._screenshot = pMailbox->takeForPacket();
 
-            _pPacketBuilder->populateScene( packet, views, sceneViewCameraProvider, pActiveScene, deltaTime, *_pRHI, _pFrameRenderer );
+            _pPacketBuilder->populateScene( packet, views, sceneViewCameraProvider, pActiveScene, renderDeltaTime, *_pRHI, _pFrameRenderer );
             // 렌더 정착 사진의 프레임은 뷰마다 노출을 이 프레임의 측정값으로 맞춘다. 컷 뒤 적응해 온 길(텍스처가 언제 도착했는지)이 사진에 남지 않는다.
             // 뷰 설정을 채운 뒤에 세운다(`populateScene` 이 주 시점 설정을 통째로 대입한다).
             if ( packet._screenshot.getExposure() == PacketScreenshotExposure::Instant )

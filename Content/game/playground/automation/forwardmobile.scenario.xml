@@ -11,8 +11,7 @@
 	<Launch variable="gv_renderPipeline" value="engine/pipeline/forwardmobilepipeline.xml"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<AdvanceSimulation frames="20"/> <!-- 미니맵 캡처는 초당 열 번이라 첫 그림이 들어올 때까지 둔다 -->
-	<Screenshot file="forwardmobile.ppm" stability="Assets"/> <!-- Assets: 사진 내용인 미니맵은 추가 뷰라 렌더 정착이 버리고, 갱신 주기가 게임 시간이라 멈춘 동안 다시 그리지 않는다 -->
+	<Screenshot file="forwardmobile.ppm"/> <!-- 렌더 정착이 미니맵 캡처(초당 열 번)가 기록을 버린 뒤 다시 그려지기를 기다린다(RenderExtraViewDraw) -->
 	<ExpectImage file="forwardmobile.ppm" golden="forwardmobile"/>
 	<Pass/>
 </Scenario>

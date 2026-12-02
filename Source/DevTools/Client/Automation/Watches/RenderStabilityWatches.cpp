@@ -114,6 +114,12 @@ namespace sw
             return RenderConvergenceSample::readPublished().evaluateRealtimeGI( maxError );
         }
 
+        /** @brief 조건 `RenderExtraViewDraw` 입니다(`RenderConvergenceSample::evaluateExtraViewDraw` — 문턱이 없다). */
+        AutomationReadiness getExtraViewDrawReadiness()
+        {
+            return RenderConvergenceSample::readPublished().evaluateExtraViewDraw();
+        }
+
         /** @brief `RenderTemporalAccumulation` 의 문턱 — 가만히 있던 프레임 수(1 이상 정수, TAA 기록 섞는 비율의 역수 몇 배). */
         expected<void> configureTemporalAccumulation( float64 threshold )
         {
@@ -147,4 +153,5 @@ namespace sw
     SW_AUTOMATION_STABILITY_CONDITION( renderTemporalAccumulation, "RenderTemporalAccumulation", &getTemporalAccumulationReadiness, &configureTemporalAccumulation );
     SW_AUTOMATION_STABILITY_CONDITION( renderAutoExposure, "RenderAutoExposure", &getAutoExposureReadiness, &configureAutoExposure );
     SW_AUTOMATION_STABILITY_CONDITION( renderRealtimeGI, "RenderRealtimeGI", &getRealtimeGIReadiness, &configureRealtimeGI );
+    SW_AUTOMATION_STABILITY_CONDITION( renderExtraViewDraw, "RenderExtraViewDraw", &getExtraViewDrawReadiness, nullptr );
 } // namespace sw
