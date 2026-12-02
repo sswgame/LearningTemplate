@@ -42,7 +42,7 @@ from common.command import Command, ScriptContext
 from common import app_arguments
 from common.condition_wait import wait_until
 from common.exit_code import ExitCode
-from common.project_constants import GAME_NAME
+from common.project_constants import GAME_NAME, WEB_RELEASE_PRESET
 from common.time_limits import read_script_time_limit
 from common.run_process import kill_process_tree, spawn_process
 from common.paths import get_build_dir
@@ -72,7 +72,7 @@ STOP_TIMEOUT_SECONDS = read_script_time_limit("_webStopSeconds")
 #: Chromium 이 사용자 데이터 폴더를 쥐는 잠금 파일(Windows). 같은 프로필로 다시 띄우려면 앞 브라우저가 이것을 놓아야 한다.
 PROFILE_LOCK_NAME = "lockfile"
 #: 시나리오 실행은 개발 빌드다 — 배포 빌드(`PRESET_NAME`)에는 실행기도 시나리오 팩도 없다.
-SCENARIO_PRESET_NAME = "Web-Release"
+SCENARIO_PRESET_NAME = WEB_RELEASE_PRESET
 #: 시나리오가 끝나기까지의 상한(초) — 시나리오의 프레임 시한이 먼저 진다. 이것은 앱이 멈춘 때의 끝이다.
 SCENARIO_SECONDS = read_script_time_limit("_webScenarioSeconds")
 #: 확인 페이지의 보고 스크립트. `probe` 쿼리가 run 1(write) · run 2(read)를 가른다. Module.FS 는 Web.cmake 의 EXPORTED_RUNTIME_METHODS 가 내보낸다.

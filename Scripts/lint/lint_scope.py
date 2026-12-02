@@ -20,22 +20,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Sequence
 
-from common.git import run_git_bytes, run_git_in_hook_repository
-
-
-def run_git_lines(project_root: Path, list_argument: list[str]) -> list[str]:
-    """`-z` 로 찍은 git 경로 목록. 실패하면 멈춘다 — 빈 목록이면 커밋 훅이 검사 없이 통과한다."""
-    result = run_git_in_hook_repository([*list_argument, "-z"], cwd=project_root)   # 커밋하는 인덱스(`git commit -a` 의 임시 인덱스 포함)를 본다
-    if result.return_code != 0:
-        raise RuntimeError(f"git {' '.join(list_argument)} 실패: {result.stderr.strip()}")
-    return [path for path in result.stdout.split("\0") if path]
+from common.git import list_hook_repository_paths, run_git_bytes, run_git_in_hook_repository
 
 
 @functools.cache
 def read_index_keys(project_root: Path) -> dict[str, str]:
     """인덱스(스테이지)의 경로 → 블롭 id(`ls-files -s`, 작업 트리를 걷지 않는다)."""
     map_key: dict[str, str] = {}
-    for entry in run_git_lines(project_root, ["ls-files", "-s"]):
+    for entry in list_hook_repository_paths(["ls-files", "-s"], cwd=project_root):
         head, _, path = entry.partition("\t")
         map_key[path] = head.split()[1]
     return map_key
@@ -58,7 +50,7 @@ def read_checkout_changes(project_root: Path) -> CheckoutChanges:
     set_changed: set[str] = set()
     set_deleted: set[str] = set()
     set_untracked: set[str] = set()
-    for entry in run_git_lines(project_root, ["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--no-renames"]):
+    for entry in list_hook_repository_paths(["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--no-renames"], cwd=project_root):
         code, path = entry[:2], entry[3:]   # `XY 경로` — Y 는 작업 트리 쪽
         if code == "??":
             set_untracked.add(path)
@@ -107,7 +99,7 @@ def make_whole_scope(project_root: Path) -> LintScope:
 
 def make_changed_scope(project_root: Path) -> LintScope:
     """작업 트리가 HEAD 와 다른 파일과 새 파일 — `format` 의 기본 대상."""
-    set_changed = {*run_git_lines(project_root, ["diff", "--name-only", "HEAD"]), *run_git_lines(project_root, ["ls-files", "--others", "--exclude-standard"])}
+    set_changed = {*list_hook_repository_paths(["diff", "--name-only", "HEAD"], cwd=project_root), *list_hook_repository_paths(["ls-files", "--others", "--exclude-standard"], cwd=project_root)}
     return LintScope(tuple(sorted(path for path in set_changed if (project_root / path).is_file())), (), False)
 
 
@@ -177,10 +169,10 @@ def make_staged_scope(project_root: Path) -> LintScope:
     병합 중이면 스테이지 내용이 모든 부모와 다른 파일(손으로 푼 충돌 · 병합하며 고친 파일)만 본다 — 한쪽 부모와 같은 파일은 그 브랜치의 커밋에서
     이미 린트를 지났다. 두 브랜치가 따로는 맞고 합치면 어긋나는 의미 충돌(한쪽이 지운 이름을 다른 쪽이 새로 쓴다)은 묶음 검증 첫 단계 `lint --all` 이 본다.
     """
-    list_changed = run_git_lines(project_root, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"])
-    list_removed = run_git_lines(project_root, ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D"])
+    list_changed = list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACM"], cwd=project_root)
+    list_removed = list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=D"], cwd=project_root)
     for parent in list_merge_parents(project_root):
-        set_differ = set(run_git_lines(project_root, ["diff", "--cached", "--name-only", "--no-renames", parent]))
+        set_differ = set(list_hook_repository_paths(["diff", "--cached", "--name-only", "--no-renames", parent], cwd=project_root))
         list_changed = [path for path in list_changed if path in set_differ]
         list_removed = [path for path in list_removed if path in set_differ]
     return LintScope(tuple(sorted(path for path in list_changed if (project_root / path).is_file())), tuple(sorted(list_removed)), False)

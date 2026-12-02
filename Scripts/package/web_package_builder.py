@@ -27,11 +27,12 @@ import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 
+from common.project_constants import WEB_SHIPPING_PRESET
 from common.command import CommandError
 from common.run_process import run_process
 from package.pack_files import is_chunk_manifest, PackageError, PACK_FOLDER_NAME, select_staged_packs
 
-PRESET_NAME = "Web-Shipping"
+PRESET_NAME = WEB_SHIPPING_PRESET
 #: 빌드가 내는 두 파일 — pthread 판 Emscripten 은 작업자 JS 를 따로 두지 않고 App.js 가 작업자도 띄운다.
 LIST_APP_FILE_NAME = ("App.js", "App.wasm")
 #: 팩이 놓일 가상 파일 시스템 자리 — 웹의 실행 파일 경로가 `/App` 이라 실행 파일 옆 `Packs` 다(App 이 exeDir/Packs 를 먼저 찾는다).

@@ -70,7 +70,7 @@ from common.exit_code import ExitCode
 from common.git import find_merge_base, list_changed_files, run_git_or_raise
 from common.host_platform import is_windows_host
 from common.paths import get_project_root, is_test_path
-from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE
+from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE, RELEASE_PRESET, RELEASE_SERVER_PRESET
 from common.run_process import run_process
 from common.verify_config import MemoryAdmission
 from generate.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
@@ -80,9 +80,9 @@ from generate.target_guards import GUARD_FOLDER_NAME, write_guard_set, write_tar
 from common.cpp_text import is_reflection_input
 
 #: 유니티 빌드 구성이어도 된다 — 묶음 TU 는 담은 파일로 푼다. 개발 중 늘 짓는 구성이라 생성 헤더가 가장 새것이다.
-DEFAULT_PRESET = "Ninja-Release"
+DEFAULT_PRESET = RELEASE_PRESET
 #: 전용 서버 구성. 서버 전용 타깃 가드(`guards/serverbuild`, Renderer · Audio · UI · Client/ 를 막는다)가 이 구성의 명령에만 있어 Release 만 보면 놓친다.
-SERVER_PRESET = "Ninja-Release-Server"
+SERVER_PRESET = RELEASE_SERVER_PRESET
 DEFAULT_JOBS = 4
 PROGRESS_STEP = 100
 #: 묶음 TU(`…/Unity/unity_3_cxx.cxx`)가 담은 파일.

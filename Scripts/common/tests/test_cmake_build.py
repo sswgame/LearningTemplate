@@ -16,7 +16,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.run_process import ProcessResult  # noqa: E402
 
-from common.cmake_build import build_preset_or_exit, run_cmake  # noqa: E402
+from common.cmake_build import build_preset_or_exit, find_preset_argument, read_preset_names, require_preset, run_cmake  # noqa: E402
+from common.paths import get_project_root  # noqa: E402
+from common.project_constants import ALL_PRESETS  # noqa: E402
+
+
+class PresetNameTest(unittest.TestCase):
+    def test_every_script_preset_has_configure_and_build_presets(self) -> None:
+        root = get_project_root()
+        for section in ("configurePresets", "buildPresets"):
+            missing = sorted(set(ALL_PRESETS) - read_preset_names(root, section))
+            self.assertEqual([], missing, f"CMakePresets.json {section}")
+
+    def test_preset_argument_picks_the_section(self) -> None:
+        self.assertEqual(("Web-Shipping", "buildPresets"), find_preset_argument(["--build", "--preset", "Web-Shipping"]))
+        self.assertEqual(("Web-Shipping", "configurePresets"), find_preset_argument(["--preset=Web-Shipping", "-DX=1"]))
+        self.assertIsNone(find_preset_argument(["--build", "build/x", "--target", "CookAssets"]))
+
+    def test_a_missing_preset_stops_with_its_name(self) -> None:
+        with self.assertRaises(SystemExit) as raised:
+            require_preset("No-Such-Preset", "buildPresets", get_project_root())
+        self.assertIn("'No-Such-Preset'", str(raised.exception.code))
 
 
 class RunCmakeTest(unittest.TestCase):

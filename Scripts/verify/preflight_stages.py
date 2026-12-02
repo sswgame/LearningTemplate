@@ -20,7 +20,7 @@ from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
 from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, list_tree_changes, read_lines
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
-from common.project_constants import SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
+from common.project_constants import RELEASE_PRESET, RELEASE_SERVER_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET, STD_CONTAINER_PRESET
 
 MAX_TREE_LINES = 20
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
@@ -57,9 +57,9 @@ class ImportedAssets(Prerequisite):
             raise StageFailedError(f"{RELEASE.preset} import")
 
 
-RELEASE = PresetBuild("Ninja-Release")
-SANITIZER = PresetBuild("Ninja-Release-ASan")
-SERVER = PresetBuild("Ninja-Release-Server")
+RELEASE = PresetBuild(RELEASE_PRESET)
+SANITIZER = PresetBuild(SANITIZER_PRESET)
+SERVER = PresetBuild(RELEASE_SERVER_PRESET)
 IMPORTED = ImportedAssets()
 
 
@@ -100,7 +100,7 @@ class StdContainerBuildJob(Job):
     """컨테이너 저장을 std 로 바꾼 구성(SW_ENABLE_STL_CONTAINER)을 증분 빌드한다. 그 구성의 테스트는 돌리지 않는다."""
 
     name = "std container build"
-    preset = "Ninja-Release-STL"
+    preset = STD_CONTAINER_PRESET
     record = preset
 
     def run(self, shell: StageContext) -> bool:

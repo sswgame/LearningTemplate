@@ -23,6 +23,7 @@ import argparse
 import pathlib
 
 from common import app_arguments  # noqa: E402
+from common.project_constants import DEBUG_PRESET  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
 from common.paths import get_build_dir  # noqa: E402
@@ -39,7 +40,7 @@ class ScenarioBisectCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument('chain', nargs='?')
         parser.add_argument('stage', nargs='?')
-        parser.add_argument('--preset', default='Ninja-Debug')
+        parser.add_argument('--preset', default=DEBUG_PRESET)
         parser.add_argument('--backend', default='dx12')
         parser.add_argument('--show', action='store_true', help='창을 띄워 돈다(-unattended 를 뺀다 — 판정은 같다)')
         parser.add_argument('--golden-margins', nargs='*', metavar='보고 폴더 · 파일',

@@ -4100,7 +4100,7 @@
     "sw_vcpkg_resolve_windows_port_tools": "sw_resolve_vcpkg_windows_port_tools — 함수 이름은 sw_<동사>_<대상> — Toolchain/Vcpkg 만 sw_vcpkg_<동사> 였다",
     "sw_vcpkg_write_overlay_triplets": "sw_write_vcpkg_overlay_triplets — 함수 이름은 sw_<동사>_<대상> — Toolchain/Vcpkg 만 sw_vcpkg_<동사> 였다",
     "sw_add_reflect_builtins_gen": "sw_add_reflect_builtins_step — gen 줄임말 대신 sw_add_reflection_step 과 같은 step",
-    "SW_USE_VCPKG": "SW_ENABLE_VCPKG — 옵션 접두는 SW_ENABLE_ — 옛 이름이 캐시에 꺼져 있으면 BuildOptions.cmake 가 멈춘다",
+    "SW_USE_VCPKG": "지운 CMake 옵션 — vcpkg 는 늘 쓴다(SW_ENABLE_VCPKG 를 거쳐 옵션째 지웠다)",
     "PythonUtils": "PythonScript.cmake — 파일 이름은 내용으로",
     "AssetAndToolTargets": "CookTargets.cmake — 파일 이름은 내용으로",
     "BuildLayout": "OutputLayout.cmake — 파일 이름은 내용으로",
@@ -7138,6 +7138,11 @@
     "SceneSimulationState": "SubsystemSimulationState — 씬 · 엔진 · 게임 인스턴스 서브시스템이 한 선언 계약(Core/Subsystem)을 쓴다",
     "SnapshotUndoRecorder": "UndoRecorder — 단계를 올리는 길 · 주인 바꾸기 · 저장 지점이 셋(스냅숏 기록 · 상태 글 기록 · EditorTransaction)이던 것을 하나로 합쳤다(2026-12-03)",
     "recordDocumentText": "EditorStateTextHistory::recordEdit — 문서 패널의 글 구간 기록이 상태 패널의 것과 둘이던 것을 하나로 합쳤다(2026-12-03)",
+    "test-root": "지운 move-source 인자 — 테스트를 맨 위 Test/ 로 옮기는 이전이 끝났다(옛 Source/**/Tests 0)",
+    "sw_git": "지운 셸 git 입구(Scripts/common/git.sh) — 부르는 셸이 없었다. 셸은 git 을 띄우지 않고 파이썬 common/git.py 를 쓴다",
+    "read_scenario_report": "stage_report.read_stage_report — 단계 보고 읽기가 둘이었고 이쪽은 부르는 곳이 없었다",
+    "SW_ENABLE_VCPKG": "지운 CMake 옵션 — 모든 프리셋이 vcpkg 를 쓰고 끄는 구성이 없었다",
+    "SW_ENABLE_TIME_TRACE": "지운 CMake 옵션 — 켜는 프리셋 · 스크립트가 없었다. 컴파일 시간을 잴 때는 CMAKE_CXX_FLAGS 로 -ftime-trace 를 직접 준다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

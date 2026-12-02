@@ -7,6 +7,7 @@
 """
 import argparse
 
+from common.project_constants import RELEASE_PRESET
 from common.command import Command, ScriptContext
 from common.run_process import run_process
 from common import app_arguments
@@ -20,7 +21,7 @@ class WatchScenariosCommand(Command):
     help = "사람이 보면서 시나리오를 돌린다(창을 띄운다 — 판정은 무인 실행과 같다). --stages 는 engine/automation/editor 의 단계 이름 묶음"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument('--preset', default='Ninja-Release')
+        parser.add_argument('--preset', default=RELEASE_PRESET)
         parser.add_argument('--backend', default='dx12')
         parser.add_argument('--stages')
         parser.add_argument('--speed', type=int, default=1, help='그린 프레임 N 개마다 하나를 내보낸다(1 = 매 프레임)')

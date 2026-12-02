@@ -6,12 +6,12 @@
 
 # ------------------------------------------------------------------------------
 # 1) sw_get_vcpkg_paths — vcpkg 설치 트리의 include · bin/lib 폴더 후보
-# vcpkg 를 쓰지 않는 구성(SW_ENABLE_VCPKG=OFF)이면 둘 다 빈 목록이다 — 그래서 아래 함수들은 늘 정의돼 있다.
+# 트리플릿이 정해지기 전이면 둘 다 빈 목록이다.
 # ------------------------------------------------------------------------------
 function(sw_get_vcpkg_paths OUT_INC_DIRS OUT_BIN_DIRS)
 	set(list_include_dir "")
 	set(list_bin_dir "")
-	if(SW_ENABLE_VCPKG AND VCPKG_TARGET_TRIPLET)
+	if(VCPKG_TARGET_TRIPLET)
 		foreach(installed_root "${VCPKG_INSTALLED_DIR}" "${SW_VCPKG_ROOT}/installed")
 			if(installed_root AND NOT installed_root STREQUAL "/installed")
 				list(APPEND list_include_dir "${installed_root}/${VCPKG_TARGET_TRIPLET}/include")

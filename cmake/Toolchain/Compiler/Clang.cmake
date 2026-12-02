@@ -114,10 +114,6 @@ if(MSVC)
 		$<$<CONFIG:Release>:-clang:-fno-math-errno> # 수학 함수의 errno 설정 오버헤드 제거
 		$<$<CONFIG:Release>:-clang:-fno-trapping-math> # 부동소수점 예외 트랩 비활성화
 	)
-
-	if(SW_ENABLE_TIME_TRACE)
-		target_compile_options(sw_compiler_clang INTERFACE -clang:-ftime-trace)
-	endif()
 else()
 	# GNU 드라이버
 	target_compile_options(sw_compiler_clang INTERFACE
@@ -137,10 +133,6 @@ else()
 		$<$<CONFIG:Release>:-fno-math-errno> # 수학 함수의 errno 설정 오버헤드 제거
 		$<$<CONFIG:Release>:-fno-trapping-math> # 부동소수점 예외 트랩 비활성화
 	)
-
-	if(SW_ENABLE_TIME_TRACE)
-		target_compile_options(sw_compiler_clang INTERFACE -ftime-trace)
-	endif()
 endif()
 
 # ------------------------------------------------------------------------------
