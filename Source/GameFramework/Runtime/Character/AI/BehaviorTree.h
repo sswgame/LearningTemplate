@@ -25,6 +25,7 @@
 namespace sw
 {
     class Blackboard;
+    class StateIO;
 
     /** @brief 노드 종류입니다. 이름이 데이터 파일의 노드 원소 이름이다(`BehaviorTreeXML`). */
     ENUM()
@@ -176,6 +177,29 @@ namespace sw
 namespace sw
 {
     /**
+     * @brief 실행기 하나의 되살릴 값입니다(`BehaviorTreeRunner::captureState` · `restoreState`). 목록은 노드 번호 차례라 같은 트리에만 되돌린다.
+     * @details 언리얼 `UBehaviorTreeComponent` 는 세이브에 블랙보드만 싣지만, 리플레이 키에서 다음 판단이 기록과 같으려면 도는 가지의 커서 · 대기 타이머 · 쿨다운 ·
+     *          확률 씨앗(`_tickCount`)까지 있어야 한다. 이동 목적지는 실행기 쪽 로컬 자리 그대로이고, 원점은 싣는 쪽(`AIControllerComponent`)이 옮긴다.
+     */
+    struct SW_GF_API BehaviorTreeRunnerState
+    {
+        vector<int32>   _listCursor{};
+        vector<float32> _listTimer{};
+        vector<float32> _listCooldownUntil{};
+        vector<int32>   _listCounter{};
+        vector<uint8>   _listActive{};
+        vector<uint8>   _listLastCondition{};
+        vector<float3>  _listMoveTarget{};
+        vector<uint32>  _listMoveSerial{};
+        uint32          _ownMoveSerial{ 0 };
+        float32         _elapsedTime{ 0.0f };
+        int32           _tickCount{ 0 };
+
+        /** @brief 목록 수 뒤에 칸을 싣습니다. 읽을 때 목록 길이가 서로 다르거나 깃발이 0 · 1 이 아니면 거절한다. */
+        void serializeState( StateIO& io );
+    };
+
+    /**
      * @class BehaviorTreeRunner
      * @brief 행위자 하나의 트리 실행 상태입니다. 매 틱 루트부터 내려가되, 도는 중인(Running) 가지는 멈춘 곳에서 이어갑니다.
      * @details 루트가 끝나면(성공이든 실패든) 다음 틱에 처음부터 다시 돈다.
@@ -207,6 +231,13 @@ namespace sw
         void reset();
         /** @brief 월드 원점이 옮겨졌습니다 — 이동 노드가 요청해 둔 목적지를 @p delta 만큼 옮깁니다(블랙보드와 함께 옮겨야 다시 길을 잡지 않는다). */
         void shiftWorldOrigin( const float3& delta );
+        /**
+         * @brief 다음 틱 판단을 바꾸는 실행 상태를 @p outState 에 뜹니다.
+         * @details shortcut: 슬롯 러너(`setSlotTree`)는 싣지 않는다. 지금 슬롯을 채우는 실행 코드가 없어서다. 게임 코드가 슬롯을 쓰기 시작하면 슬롯 이름별로 더한다.
+         */
+        void captureState( BehaviorTreeRunnerState& outState ) const;
+        /** @brief 뜬 상태를 되돌립니다. 목록 길이가 지금 트리의 노드 수와 다르면(트리가 바뀌었거나 아직 읽지 않았다) 아무것도 바꾸지 않고 false 입니다. 도는 작업의 시작 · 중단은 부르지 않는다. */
+        [[nodiscard]] bool restoreState( const BehaviorTreeRunnerState& state );
 
         /** @brief 도는 중(Running)인 잎 노드입니다. 없으면 비어 있습니다. */
         optional<int32> getActiveLeaf() const { return _activeLeaf; }

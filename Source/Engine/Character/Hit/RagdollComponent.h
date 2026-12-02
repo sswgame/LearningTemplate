@@ -77,10 +77,16 @@ namespace sw
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
         /**
-         * @brief 쓰러진 상태(`RagdollState::Ragdoll`)만 싣습니다 — 이것이 없으면 쓰러진 몸이 불러온 뒤 다시 서 있다(체력은 0 인 채로).
-         * @details 누운 자세는 싣지 않는다 — 되돌린 몸은 그 자리에서 다시 쓰러진다. 부분 래그돌 · 반응 · 기상은 잠깐의 섞임이라 애니메이션으로 시작한다.
+         * @brief 다음 틱의 바디 가중치 · 동적 여부와 움찔 가중치를 바꾸는 상태(`serializeSimulationState`)를 싣습니다. 서 있고 맞은 적도 없는 몸은 쓰는 것이 없다.
+         * @details 누운 자세는 싣지 않는다. 바디 자세는 리플레이 키의 물리 상태가, 섞기 전 애니메이션 포즈는 애니메이터 상태가 되돌린다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
+        /**
+         * @brief 머리말 없이 상태 칸만 싣습니다(상태 · 움찔 레이어 번호와 경과 · 바디별 남은 반응 시간 · 가라앉음 · 기상 · 부분 래그돌 · 돌아가기). 읽으면 바로 적용한다.
+         * @details 상태 바이트로 몸을 싣는 감독(사격장 적 — 씬 스냅숏에 없는 파생 오브젝트)도 이것을 부른다. 움찔 레이어 번호는 애니메이터가 코드 레이어를 같은 차례로
+         *          다시 달아 그대로 맞는다(`SkeletalAnimatorComponent::restorePlayback`). 언리얼 리플레이가 래그돌을 바디 상태와 Physical Animation 프로필 가중치로 복제하는 자리다.
+         */
+        void serializeSimulationState( StateIO& io );
 
         /** @brief 물리 에셋 경로를 바꿉니다(바디를 다시 만듭니다). */
         void          setPhysicsAssetPath( string_view path );
@@ -220,15 +226,15 @@ namespace sw
         SharedAssetRef<PhysicsAsset> _asset;
         SW_TRANSIENT PhysicsRagdoll  _ragdoll;
         SW_TRANSIENT vector<hashed_string> _listBoneName;
-        SW_TRANSIENT vector<float32> _listBodyWeight;       ///< 바디마다 물리 섞임 가중치다.
-        SW_TRANSIENT vector<float32> _listReactionTime;     ///< 바디마다 남은 맞음 반응 시간이다(초).
-        SW_TRANSIENT vector<uint8> _listBodyDynamic;        ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
-        SW_TRANSIENT vector<uint8> _listAppliedDynamic;     ///< 바디에 실제로 적용된 종류다.
-        SW_TRANSIENT vector<uint8> _listPartialMask;        ///< 부분 래그돌에 속한 바디다.
-        SW_TRANSIENT vector<float32> _listBlendStartWeight; ///< 돌아가기를 시작할 때의 바디 가중치다.
-        SW_TRANSIENT vector<float32> _listBoneWeight;       ///< 뼈마다 섞임 가중치다(후처리가 읽는다).
-        SW_TRANSIENT vector<float4x4> _listPhysicsModel;    ///< 지난 물리 프레임의 뼈 모델 공간 행렬이다(오브젝트 기준).
-        SW_TRANSIENT vector<float4x4> _listAnimationModel;  ///< 물리를 섞기 전 애니메이션 포즈의 뼈 모델 공간 행렬이다(파워드 래그돌 모터의 목표).
+        SW_TRANSIENT vector<float32> _listBodyWeight;         ///< 바디마다 물리 섞임 가중치다.
+        SW_CODEC_STATE vector<float32> _listReactionTime;     ///< 바디마다 남은 맞음 반응 시간이다(초).
+        SW_TRANSIENT vector<uint8> _listBodyDynamic;          ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
+        SW_TRANSIENT vector<uint8> _listAppliedDynamic;       ///< 바디에 실제로 적용된 종류다.
+        SW_CODEC_STATE vector<uint8> _listPartialMask;        ///< 부분 래그돌에 속한 바디다.
+        SW_CODEC_STATE vector<float32> _listBlendStartWeight; ///< 돌아가기를 시작할 때의 바디 가중치다.
+        SW_TRANSIENT vector<float32> _listBoneWeight;         ///< 뼈마다 섞임 가중치다(후처리가 읽는다).
+        SW_TRANSIENT vector<float4x4> _listPhysicsModel;      ///< 지난 물리 프레임의 뼈 모델 공간 행렬이다(오브젝트 기준).
+        SW_TRANSIENT vector<float4x4> _listAnimationModel;    ///< 물리를 섞기 전 애니메이션 포즈의 뼈 모델 공간 행렬이다(파워드 래그돌 모터의 목표).
         SW_TRANSIENT vector<float3> _listKinematicStartPosition;
         SW_TRANSIENT vector<float3> _listKinematicTargetPosition;
         SW_TRANSIENT vector<quaternion> _listKinematicStartRotation;
@@ -239,16 +245,16 @@ namespace sw
         const Skeleton*                    _pBoneNameSkeleton;
         SkeletalMeshComponent*             _pUnit;
         SW_TRANSIENT AssetReloadWatch<PhysicsAsset> _assetReload;
-        SW_TRANSIENT optional<uint32> _flinchLayer; ///< 움찔 레이어 — 첫 맞음에 더한다
-        SW_TRANSIENT float32          _partialWeight;
-        SW_TRANSIENT float32          _sleepElapsed;
-        SW_TRANSIENT float32          _blendBackElapsed;
-        SW_TRANSIENT float32          _flinchElapsed;
-        SW_TRANSIENT float32          _lastDeltaSeconds;
-        SW_TRANSIENT uint8            _bHasPhysicsPose : 1;
-        SW_TRANSIENT uint8            _bAsleep         : 1;
-        SW_TRANSIENT uint8            _bRebuild        : 1;
-        SW_TRANSIENT uint8            _bGettingUp      : 1; ///< 기상 클립을 재생 중이다. 끝나면 `_getUpExitState` 로 간다.
+        SW_CODEC_STATE optional<uint32> _flinchLayer; ///< 움찔 레이어 — 첫 맞음에 더한다
+        SW_CODEC_STATE float32          _partialWeight;
+        SW_CODEC_STATE float32          _sleepElapsed;
+        SW_CODEC_STATE float32          _blendBackElapsed;
+        SW_CODEC_STATE float32          _flinchElapsed;
+        SW_TRANSIENT float32            _lastDeltaSeconds;
+        SW_TRANSIENT uint8              _bHasPhysicsPose : 1;
+        SW_CODEC_STATE uint8            _bAsleep         : 1;
+        SW_TRANSIENT uint8              _bRebuild        : 1;
+        SW_CODEC_STATE uint8            _bGettingUp      : 1; ///< 기상 클립을 재생 중이다. 끝나면 `_getUpExitState` 로 간다.
         PROPERTY( Category = "Ragdoll", DisplayName = "Ragdoll On Fatal Hit", Tooltip = "Go ragdoll when a hit is marked fatal" )
         uint8 _bRagdollOnFatalHit : 1;
         PROPERTY( Category = "Ragdoll", DisplayName = "Auto Get Up", Tooltip = "Get up by itself once the ragdoll settles" )
