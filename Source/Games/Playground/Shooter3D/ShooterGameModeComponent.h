@@ -384,8 +384,8 @@ namespace sw
 
         SW_TRANSIENT vector<ShooterArenaBox> _listBox;
         SW_TRANSIENT vector<ArenaFloor> _listFloor;           ///< 움직이는 바닥(번호 차례)
-        SW_TRANSIENT vector<ShooterFloorStep> _listFloorStep; ///< 이번 프레임의 바닥 걸음
-        SW_TRANSIENT float64                  _floorSeconds;  ///< 지난 프레임의 바닥 시각
+        SW_TRANSIENT vector<ShooterFloorStep> _listFloorStep; ///< 이번 프레임의 바닥 걸음(상태에 싣는다 — 다음 틱의 몸이 읽는다)
+        SW_TRANSIENT float64                  _floorSeconds;  ///< 지난 프레임의 바닥 시각(상태에 싣는다 — 다음 걸음의 시작)
         SW_TRANSIENT vector<ShooterEnemyView> _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다 — 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
         shared_ptr<const AIDirectorProfile>   _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
         BoundAssetRef<SpawnTable>             _pTable;
