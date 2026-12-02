@@ -107,7 +107,8 @@ namespace sw
          * @param mapUserData 뜰 때의 사용자 값 → 지금 사용자 값. 다른 실행에서 되돌리면 오브젝트 id 가 새로 매겨진다. 씬 스냅숏 복원이 내는 표를 그대로 넘긴다
          *        (`GameStateSnapshot::readEnvelope`). 같은 값이면 제 값으로 가는 칸을 넣는다. 표에 없는 사용자 값이 있으면 오류다.
          * @details 바디 번호가 뜰 때와 다르면 그 바디를 같은 번호로 다시 짓는다(Jolt `BodyInterface::CreateBodyWithID`). 상태 바이트와 접촉 캐시가 바디 번호로 짝짓기 때문이다.
-         *          엔진 핸들은 그대로다. 짝이 없는 바디 · 관절 · 캐릭터가 있거나(더해지거나 빠진 것), 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
+         *          엔진 핸들은 그대로다. 뜬 뒤에 선 바디 · 캐릭터(키를 찍은 프레임에 아직 짓지 않은 래그돌 등)는 짝 없이 그대로 두고, 그 바디가 다시 지을 번호를 쥐고 있으면
+         *          관절과 함께 새 번호로 옮긴다. 뜬 바디 · 관절 · 캐릭터가 빠졌거나, 관절이 걸린 바디의 번호가 다르거나, 바이트가 깨졌으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
         {
