@@ -6,11 +6,12 @@
  *          - `SingleProducerSingleConsumer` + `RejectNew`: 생산자 하나가 묶음으로 넣고 소비자 하나가 묶음으로 꺼낸다(오디오 샘플, 언리얼 `Audio::TCircularAudioBuffer`).
  *            위치는 늘기만 하는 `uint32` 라 2^32 에서 넘쳐도 차(`write - read`)와 마스크가 맞다. 용량을 실행 중에 정하려면 `kRingDynamicCapacity` 를 준다.
  *          - `SeqlockSingleWriter` · `SeqlockMultipleWriters` + `OverwriteOldest`: 잠금 없이 넣고 다른 스레드가 읽는 진단 기록(프로파일러, 네트워크 흐름, 크래시 빵부스러기).
- *            칸마다 순번 스탬프를 두는 seqlock 이다(언리얼 Trace 의 스레드 버퍼, 리눅스 커널 seqlock).
+ *            칸마다 순번을 두는 seqlock(`SeqlockCell`)이다(언리얼 Trace 의 스레드 버퍼, 리눅스 커널 seqlock).
  *          정책마다 저장 꼴(평범한 배열, 캐시 라인을 뗀 원자 위치 둘, 칸마다 원자 낱말)이 달라 스레드 모델마다 부분 특수화로 둔다. 한 꼴로 합치면 단일 스레드 링도 원자 연산 값을 낸다.
  *          키(틱 · 시퀀스)로 칸을 찾는 링은 `KeyedRingBuffer`, 여러 스레드가 넣고 빼는 큐는 `ConcurrentQueue` 다.
  */
 #pragma once
+#include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/array.h"
@@ -21,7 +22,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include <cstring>
 #include <type_traits>
 
 namespace sw
@@ -48,8 +48,7 @@ namespace sw
     /**
      * @class RingBuffer
      * @brief seqlock 진단 링입니다(`SeqlockSingleWriter` · `SeqlockMultipleWriters`). 다른 스레드 모델은 아래 부분 특수화입니다.
-     * @details 넣는 쪽은 스탬프를 `kWriting` 으로 바꾸고 값을 쓴 뒤 "쓴 번호 + 1" 로 올린다. 읽는 쪽은 읽기 전과 후의 스탬프가 그 번호와 같을 때만 값을 받으므로
-     *          쓰는 중이거나 읽는 동안 덮인 칸은 건너뛴다. 값은 64 비트 원자 낱말로 나눠 담아 덮이는 중에 읽어도 데이터 레이스가 아니다.
+     * @details 칸마다 `SeqlockCell` 이고 칸 순번은 "쓴 번호 + 1" 이다. 읽는 쪽은 그 순번만 받으므로 쓰는 중이거나 읽는 동안 덮인 칸은 건너뛴다.
      *          seqlock 의 규약은 쓰기가 하나일 때만 성립한다. `SeqlockMultipleWriters` 는 리눅스 커널 `seqlock_t` 처럼 쓰기끼리 잠금으로 한 줄로 세우고
      *          (잠금 없이 칸을 다투면 한 바퀴 차이 나는 두 쓰기가 같은 칸에 섞여 쓴다), 읽기는 잠그지 않는다. 멈춘 스레드를 대신 보고하는 쪽은 `tryPushWithoutWaiting`.
      * @tparam T          값 형식(복사가 바이트 복사인 형식)
@@ -64,12 +63,9 @@ namespace sw
         static_assert( TThreading == RingThreading::SeqlockSingleWriter || TThreading == RingThreading::SeqlockMultipleWriters, "the primary RingBuffer is the seqlock ring" );
         static_assert( TOverflow == RingOverflow::OverwriteOldest, "a seqlock ring overwrites the oldest value (writers never wait for readers)" );
         static_assert( TCapacity != kRingDynamicCapacity && ( TCapacity & ( TCapacity - 1 ) ) == 0, "a seqlock RingBuffer needs a fixed power-of-2 capacity" );
-        static_assert( std::is_trivially_copyable<T>::value, "a seqlock RingBuffer copies values as raw words" );
         static_assert( std::is_default_constructible<T>::value, "a seqlock RingBuffer rebuilds a value into a default-constructed one" );
 
-        static constexpr uint32 kWordCount = static_cast<uint32>( ( sizeof( T ) + sizeof( uint64 ) - 1 ) / sizeof( uint64 ) );
-        static constexpr uint64 kMask      = TCapacity - 1;
-        static constexpr uint64 kWriting   = ~0ull; ///< 쓰는 중인 칸의 스탬프(어떤 "번호 + 1" 과도 다르다)
+        static constexpr uint64 kMask = TCapacity - 1;
 
     public:
         /** @brief 새것으로 넣습니다. 가득 차 있으면 가장 오래된 값을 덮어씁니다. `SeqlockMultipleWriters` 는 다른 쓰기가 끝나기를 잠깐 기다립니다. */
@@ -111,21 +107,9 @@ namespace sw
             const uint64 first   = written > TCapacity ? written - TCapacity : 0;
             for ( uint64 readIndex = first; readIndex < written; ++readIndex )
             {
-                const Cell&  cell           = _arrCell[readIndex & kMask];
-                const uint64 sequenceBefore = cell._sequence.load( std::memory_order_acquire );
-                if ( sequenceBefore != readIndex + 1 )
-                    continue; // 아직 쓰는 중이거나 다음 바퀴가 덮었다
-                uint64 arrWord[kWordCount];
-                for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
-                {
-                    arrWord[wordIndex] = cell._arrWord[wordIndex].load( std::memory_order_relaxed );
-                }
-                std::atomic_thread_fence( std::memory_order_acquire );
-                if ( cell._sequence.load( std::memory_order_relaxed ) != sequenceBefore )
-                    continue;
                 T value{};
-                std::memcpy( &value, arrWord, sizeof( T ) );
-                visitor( static_cast<const T&>( value ) );
+                if ( _arrCell[readIndex & kMask].tryRead( value, readIndex + 1 ) ) // 아직 쓰는 중이거나 다음 바퀴가 덮은 칸은 건너뛴다
+                    visitor( static_cast<const T&>( value ) );
             }
         }
 
@@ -135,33 +119,23 @@ namespace sw
         static constexpr uint32 capacity() { return TCapacity; }
 
     private:
-        struct Cell
-        {
-            atomic<uint64> _sequence{ 0 }; ///< 쓴 번호 + 1, 쓰는 중이면 `kWriting`, 쓴 적이 없으면 0
-            atomic<uint64> _arrWord[kWordCount]{};
-        };
+        static constexpr SeqlockWriters kWriters = TThreading == RingThreading::SeqlockMultipleWriters ? SeqlockWriters::Multiple : SeqlockWriters::Single;
 
-        /** @brief 쓰기가 하나뿐일 때의 seqlock 쓰기입니다. 여러 쓰기 링은 `_writerLock` 을 쥐고 부릅니다. */
+        /** @brief 쓰기가 하나뿐일 때의 넣기입니다. 칸 순번은 "쓴 번호 + 1" 이다. 여러 쓰기 링은 `_writerLock` 을 쥐고 부릅니다. */
         void pushAsSoleWriter( const T& value )
         {
             const uint64 writeIndex = _writeCount.load( std::memory_order_relaxed );
-            uint64       arrWord[kWordCount]{};
-            std::memcpy( arrWord, &value, sizeof( T ) );
-            Cell& cell = _arrCell[writeIndex & kMask];
-            cell._sequence.store( kWriting, std::memory_order_relaxed );
-            std::atomic_thread_fence( std::memory_order_release );
-            for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
-            {
-                cell._arrWord[wordIndex].store( arrWord[wordIndex], std::memory_order_relaxed );
-            }
-            cell._sequence.store( writeIndex + 1, std::memory_order_release );
+            if constexpr ( kWriters == SeqlockWriters::Multiple )
+                _arrCell[writeIndex & kMask].writeSerialized( value, writeIndex + 1 );
+            else
+                _arrCell[writeIndex & kMask].write( value, writeIndex + 1 ); // 칸이 단일 쓰기 약속을 검사한다
             _writeCount.store( writeIndex + 1, std::memory_order_release );
         }
 
     private:
-        atomic<uint64> _writeCount{ 0 }; ///< 지금까지 넣은 수(넣을 차례의 번호)
-        SpinLock       _writerLock;      ///< 여러 쓰기를 한 줄로 세운다(리눅스 커널 seqlock_t 의 쓰기 잠금). 읽기는 잡지 않는다
-        Cell           _arrCell[TCapacity]{};
+        atomic<uint64>           _writeCount{ 0 }; ///< 지금까지 넣은 수(넣을 차례의 번호)
+        SpinLock                 _writerLock;      ///< 여러 쓰기를 한 줄로 세운다(리눅스 커널 seqlock_t 의 쓰기 잠금). 읽기는 잡지 않는다
+        SeqlockCell<T, kWriters> _arrCell[TCapacity]{};
     };
 
     /**
