@@ -264,10 +264,11 @@ namespace sw
         [[nodiscard]] bool configure( WGPUDevice device, RHILogicalExtent extent, bool bVSync );
         /** @brief 이번 프레임의 텍스처를 받습니다. 같은 프레임에 다시 부르면 처음 결과를 돌려준다. 낡았으면 다시 구성하고 이번 프레임은 false 입니다(그 창의 그리기를 건너뛴다). */
         [[nodiscard]] bool acquire( WGPUDevice device );
-        /** @brief 받은 텍스처를 표시합니다(브라우저는 프레임 콜백이 끝나면 스스로 표시한다). */
-        void present();
-        /** @brief 받은 텍스처와 뷰를 놓고 다음 프레임이 다시 받게 합니다(프레임 끝 — 받다 실패한 창도 부른다). */
-        void releaseCurrent();
+        /**
+         * @brief 프레임 끝입니다. 받은 텍스처를 @p bPresent 면 표시하고 아니면 표면에서 버린 뒤, 텍스처와 뷰를 놓아 다음 프레임이 다시 받게 합니다.
+         * @details 받다 실패한 창도 부른다. 놓기와 표면 정리를 한 함수로 묶어 표면에 지금 텍스처가 남은 채 놓는 길을 없앴다(남으면 다음 받기가 Error 다).
+         */
+        void finishFrame( WGPUDevice device, bool bPresent );
         /** @brief 표면을 놓습니다. */
         void destroy();
 
@@ -275,6 +276,10 @@ namespace sw
         WGPUTexture       getCurrentTexture() const { return _currentTexture; }
         WGPUTextureFormat getFormat() const { return _format; }
         RHIFormat         getRHIFormat() const { return _rhiFormat; }
+
+    private:
+        /** @brief 받은 텍스처와 뷰 참조를 놓습니다. 표면 쪽 정리는 부르는 쪽(`finishFrame` · `destroy`)이 한다. */
+        void releaseCurrent();
 
     private:
         WGPUSurface            _surface;
