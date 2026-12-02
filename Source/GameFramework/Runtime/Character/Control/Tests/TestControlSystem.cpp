@@ -816,7 +816,10 @@ SW_TEST_CASE( ControlSystemTest, AIStateSurvivesRestore )
     SW_EXPECT_FALSE( blackboard.isSet( "Stale" ) ); // 읽기는 통째로 바꾼다
 }
 
-/** @brief [ControlSystemTest] 자동 빙의가 세운 AI 조종자(파생 오브젝트)의 판단 상태는 폰이 싣고, 되살린 폰에 다시 선 조종자가 첫 판단 전에 받는다 */
+/**
+ * @brief [ControlSystemTest] 자동 빙의가 세운 AI 조종자는 폰이 세운 파생이라, 그 판단 상태가 폰 오브젝트 상태에 실리고 되살린 폰이 다시 세운 조종자가 첫 판단 전에 받는다
+ * @details 키 복원과 같은 차례다. 오브젝트 상태를 입힌 뒤 시작하면 폰의 시작이 조종자를 세우고, 다음 시작 단계가 조종 프레임보다 먼저 그 조종자에 상태를 입힌다.
+ */
 SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
 {
     GameObjectManager manager;
@@ -826,25 +829,40 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     manager.update( 1.0f / 60.0f );
     AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pPawn->getController() ) );
     SW_REQUIRE_NOT_NULL( pAI );
+    SW_EXPECT_TRUE( pAI->getOwner()->isTransient() ); // 파생이라 씬 섹션에 실리지 않는다
     pAI->moveTo( float3{ 3.0f, 0.0f, 4.0f } );
     pAI->getBlackboard().setFloat( "Seen", 2.0f );
-    Archive written;
-    pPawn->writeState( written );
     vector<uint8> bytes;
-    written.writeData( bytes );
+    ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes );
+    SW_REQUIRE_TRUE( bytes.empty() == false );
 
     GameObjectManager restoredManager;
     PawnComponent*    pRestored = restoredManager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
     pRestored->setAutoPossess( PawnAutoPossess::AI );
-    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    ComponentStateCodec::restoreObject( *pRestored->getOwner(), bytes );
     restoredManager.beginPlay();
+    SW_EXPECT_TRUE( pRestored->isPossessed() ); // 실린 조종자 상태가 있어 시작에서 바로 세웠다
     restoredManager.update( 1.0f / 60.0f );
     const AIControllerComponent* pRestoredAI = static_cast<const AIControllerComponent*>( restoredManager.resolveComponent( pRestored->getController() ) );
     SW_REQUIRE_NOT_NULL( pRestoredAI );
     SW_EXPECT_TRUE( pRestoredAI->hasDestination() );
     SW_EXPECT_NEAR( 3.0f, pRestoredAI->getDestination()._x, 1.0e-3f );
     SW_EXPECT_TRUE( pRestoredAI->getBlackboard().getFloat( "Seen" ) == sw::optional<float32>( 2.0f ) );
-    SW_EXPECT_TRUE( pRestored->captureControlState()._spawnedControllerBytes.empty() == false ); // 입힌 뒤에는 산 조종자에서 다시 뜬다
+    vector<uint8> bytesAgain;
+    ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain );
+    SW_EXPECT_TRUE( bytesAgain.empty() == false ); // 입힌 뒤에는 산 조종자에서 다시 뜬다
+}
+
+/** @brief [ControlSystemTest] 실린 조종자 상태가 없는 폰은 시작에서 조종자를 세우지 않고 첫 조종 프레임에 쥔다(새 판의 빙의 때는 그대로다) */
+SW_TEST_CASE( ControlSystemTest, FreshAIPawnPossessesOnTheFirstControlFrame )
+{
+    GameObjectManager manager;
+    PawnComponent*    pPawn = manager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    pPawn->setAutoPossess( PawnAutoPossess::AI );
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pPawn->isPossessed() );
+    manager.update( 1.0f / 60.0f );
+    SW_EXPECT_TRUE( pPawn->isPossessed() );
 }
 
 /**

@@ -38,7 +38,7 @@ namespace sw
                 const string& prefabPath = pawn.getAIControllerPrefab();
                 if ( prefabPath.empty() )
                 {
-                    // 폰이 실은 조종자 상태(`PawnControlState`)는 지역 id 로 짝을 찾는다. `addComponent` 가 이름 · 순번에서 id 를 정해 다시 세워도 같다.
+                    // 폰 오브젝트 상태에 실린 조종자 상태(파생 몸 기록)는 지역 id 로 짝을 찾는다. `addComponent` 가 이름 · 순번에서 id 를 정해 다시 세워도 같다.
                     GameObject* pObject = manager.createGameObject( hashed_string( "AIController" ) );
                     return pObject != nullptr ? pObject->addComponent<AIControllerComponent>() : nullptr;
                 }
@@ -364,36 +364,37 @@ namespace sw
             // 꺼진 폰(풀에서 쉬는 인스턴스)은 켜질 때까지 쥐지 않는다 — 시도한 것으로 적지 않는다.
             const bool bWantsController = pPawn != nullptr && pPawn->getAutoPossess() != PawnAutoPossess::None && pPawn->_bAutoPossessDone == SW_FALSE &&
                                           pPawn->getOwner() != nullptr && pPawn->getOwner()->isActiveInHierarchy();
-            if ( bWantsController == false )
-                continue;
-            pPawn->_bAutoPossessDone = SW_TRUE;
-            if ( pPawn->isPossessed() == false )
+            if ( bWantsController )
                 _listAutoPossessPawn.push_back( TComponentHandle<PawnComponent>{ pPawn } );
         }
         // 조종자를 세우면 레지스트리가 바뀐다 — 다 모은 뒤에 세운다.
         for ( const TComponentHandle<PawnComponent>& handle : _listAutoPossessPawn )
         {
             PawnComponent* pPawn = manager.resolveComponent( handle );
-            if ( pPawn == nullptr || pPawn->isPossessed() )
-                continue;
-            ControllerComponent*   pController = nullptr;
-            const optional<uint32> playerIndex = PawnComponent::findPlayerIndex( pPawn->getAutoPossess() );
-            if ( playerIndex.has_value() )
-                pController = getOrCreatePlayerController( manager, *playerIndex );
-            else if ( pPawn->getAutoPossess() == PawnAutoPossess::AI )
-                pController = ControlSystemInternal::createAIController( manager, *pPawn );
-            if ( pController == nullptr )
-                continue;
-            const bool bSpawnedForPawn = pPawn->getAutoPossess() == PawnAutoPossess::AI;
-            pController->setSpawnedForPawn( bSpawnedForPawn );
-            // 폰에서 다시 세우는 파생이다 — 스냅숏에 실으면 복원한 폰이 새 조종자를 또 세워, 이어 하기마다 폰을 쥐지 않은 조종자가 하나씩 남는다.
-            if ( bSpawnedForPawn )
-                pController->getOwner()->setTransient( true );
-            pController->possess( *pPawn );
-            // 되살린 폰이면 키에 실린 조종자 상태(블랙보드 · 행동 트리 · 목적지)를 다시 세운 조종자에 입힌다 — 첫 판단 전이다.
-            if ( bSpawnedForPawn )
-                pPawn->applyPendingControllerState( *pController );
+            if ( pPawn != nullptr )
+                autoPossessPawn( manager, *pPawn );
         }
         _listAutoPossessPawn.clear();
+    }
+
+    void ControlSystem::autoPossessPawn( GameObjectManager& manager, PawnComponent& pawn )
+    {
+        pawn._bAutoPossessDone = SW_TRUE;
+        if ( pawn.isPossessed() )
+            return;
+        ControllerComponent*   pController = nullptr;
+        const optional<uint32> playerIndex = PawnComponent::findPlayerIndex( pawn.getAutoPossess() );
+        if ( playerIndex.has_value() )
+            pController = getOrCreatePlayerController( manager, *playerIndex );
+        else if ( pawn.getAutoPossess() == PawnAutoPossess::AI )
+            pController = ControlSystemInternal::createAIController( manager, pawn );
+        if ( pController == nullptr )
+            return;
+        const bool bSpawnedForPawn = pawn.getAutoPossess() == PawnAutoPossess::AI;
+        pController->setSpawnedForPawn( bSpawnedForPawn );
+        // 폰이 세운 파생으로 적는다. 스냅숏에 실으면 복원한 폰이 새 조종자를 또 세워 이어 하기마다 쥐지 않은 조종자가 남고, 파생으로 적으면 그 상태가 폰 오브젝트 상태에 실린다.
+        if ( bSpawnedForPawn )
+            manager.recordDerivedSpawn( *pController->getOwner(), pawn, PawnComponent::kSpawnedControllerOrderKey );
+        pController->possess( pawn );
     }
 } // namespace sw

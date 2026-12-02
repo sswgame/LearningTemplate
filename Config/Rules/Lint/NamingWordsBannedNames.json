@@ -1,6 +1,9 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "_spawnedControllerBytes": "ControlSystem::autoPossessPawn — 자동 빙의가 세운 조종자는 폰이 세운 파생(GameObjectManager::recordDerivedSpawn)이라 그 상태는 폰 오브젝트 상태의 파생 몸 기록으로 실린다",
+    "_pendingControllerStateBytes": "GameObjectManager::restoreDerivedStates — 읽고 아직 입히지 않은 파생 몸 상태는 매니저가 든다",
+    "applyPendingControllerState": "GameObjectManager::dispatchPendingBeginPlay — 다시 세운 파생 몸의 상태는 다음 시작 단계 머리에서 입힌다",
     "IntentReplayBar": "ReplayBar — 재생 막대는 리플레이 세션(ReplaySubsystem)을 부리는 하나다. 되감기 세션(IntentRewindSession)을 부리던 막대는 쓰는 곳이 없어 합쳤다",
     "ShaderTargetFormat": "RHIBackend — 셰이더 컴파일 대상은 백엔드와 1:1 이라 하나로 합쳤다(ShaderTargetFormatTable 은 RHIBackend 로 찾는다)",
     "getShaderTargetFormat": "getBackendType — 셰이더 컴파일 대상은 백엔드 그대로다(IRHIDevice::getBackendType)",
