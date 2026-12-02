@@ -19,6 +19,9 @@
 
 namespace sw
 {
+    class BitReader;
+    class BitWriter;
+    class GameObject;
     class Inventory;
     class ItemCatalog;
     class ShopCatalog;
@@ -131,11 +134,13 @@ namespace sw
      * @class LocalShopPurchaseProvider
      * @brief 오프라인 상점의 공급자입니다. 가게(`ShopManager` — 재고 · 가격 배율 · 잠금)에서 지갑으로 사서 인벤토리에 넣습니다. 넷 모두 빌려 쓰며 이 객체보다 오래 살아야 합니다.
      * @details 사기는 `ShopManager::buy` 하나라 전부 되거나 아무것도 바뀌지 않는다. 목록은 가게 카탈로그의 진열 순서이고, 잠긴 항목은 빠진다. 보일 이름은 아이템 정의의 `_name` 이다.
+     *          사기 전에 명령 입구(`ControlSystem::acceptCommand`)를 @p commandTarget 으로 거친다. 재생 중이면 `Rejected` 로 답하고 아무것도 바꾸지 않으며,
+     *          기록 중이면 구매가 명령 트랙에 실린다. 재생은 @p commandTarget 이 내보내는 `IGameCommandReceiver` 가 같은 구매를 다시 낸다(`readPurchase`).
      */
     class SW_GF_API LocalShopPurchaseProvider final : public IShopPurchaseProvider
     {
     public:
-        LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, Inventory& inventory, const hashed_string& shopID );
+        LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, Inventory& inventory, const hashed_string& shopID, GameObject& commandTarget );
 
         void   collectOffers( vector<ShopOffer>& outListOffer ) const override;
         int64  getBalance( const hashed_string& currency ) const override;
@@ -143,7 +148,13 @@ namespace sw
         bool   isPurchasePending() const override { return false; }
         void   beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
+        /** @brief 명령 트랙에 싣는 구매 하나입니다(상품 id · 수량). */
+        static void writePurchase( BitWriter& writer, string_view offerID, int32 count );
+        /** @brief `writePurchase` 의 바이트를 읽습니다. 넘침이거나 id 가 상한을 넘으면 false 입니다. 상품 · 수량 검사는 `ShopManager::buy` 가 한다. */
+        [[nodiscard]] static bool readPurchase( BitReader& reader, hashed_string& outOfferID, int32& outCount );
+
     private:
+        GameObject&        _commandTarget; ///< 구매를 기록 · 재생할 오브젝트(재생 때 `IGameCommandReceiver` 를 내보낸다)
         const ShopCatalog& _shops;
         const ItemCatalog& _items;
         ShopManager&       _shop;

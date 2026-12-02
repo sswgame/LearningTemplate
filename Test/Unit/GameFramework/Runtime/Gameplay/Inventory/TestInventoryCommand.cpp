@@ -104,6 +104,25 @@ SW_TEST_CASE( InventoryCommandTest, CommandBytesRoundTripThroughIntent )
     SW_EXPECT_EQUAL( 2, readCommand._count );
     SW_EXPECT_TRUE( readCommand._equipSlot == command._equipSlot );
 
+    sw::InventoryCommand dye{};
+    dye._kind             = sw::InventoryCommandKind::SetCustomization;
+    dye._equipSlot        = sw::hashed_string( "Head" );
+    dye._itemID           = sw::hashed_string( "potion" );
+    dye._pickupName       = sw::hashed_string( "PotionPile" );
+    dye._value._parameter = sw::hashed_string( "Tint" );
+    dye._value._option    = sw::hashed_string( "Red" );
+    dye._value._number._x = 0.25f;
+    dye._value._number._w = 1.0f;
+    sw::BitWriter dyeWriter;
+    dye.write( dyeWriter );
+    sw::InventoryCommand readDye{};
+    sw::BitReader        dyeReader( dyeWriter.getBytes().data(), dyeWriter.getByteCount() );
+    SW_REQUIRE_TRUE( readDye.read( dyeReader ) );
+    SW_EXPECT_TRUE( readDye._kind == sw::InventoryCommandKind::SetCustomization );
+    SW_EXPECT_TRUE( readDye._itemID == dye._itemID );
+    SW_EXPECT_TRUE( readDye._pickupName == dye._pickupName );
+    SW_EXPECT_TRUE( readDye._value == dye._value );
+
     sw::BitWriter badWriter;
     badWriter.writeVarUint( 200u ); // 없는 종류
     badWriter.writeVarInt( 0 );
@@ -167,6 +186,34 @@ SW_TEST_CASE( InventoryCommandTest, DropEquipUnequipAndUse )
     const sw::optional<int32> stoneSlot = fixture._bag.findFirstSlot( sw::hashed_string( "stone" ) );
     SW_REQUIRE_TRUE( stoneSlot.has_value() );
     SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Use, stoneSlot.value() ) == sw::InventoryCommandResult::NotUsable );
+}
+
+/** @brief [InventoryCommandTest] 주기는 모르는 아이템 · 0 이하 수량 · 자리 없음을 거절하고, 받으면 가방에 넣는다. 스키마 · 월드가 필요한 종류는 가방만으로 적용하지 않는다 */
+SW_TEST_CASE( InventoryCommandTest, GiveChecksTheBagAndWorldKindsNeedTheComponent )
+{
+    BagFixture           fixture;
+    sw::InventoryCommand give{};
+    give._kind   = sw::InventoryCommandKind::Give;
+    give._itemID = sw::hashed_string( "ghost" );
+    give._count  = 1;
+    SW_EXPECT_TRUE( give.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::Refused );
+    give._itemID = kPotion;
+    give._count  = 0;
+    SW_EXPECT_TRUE( give.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::InvalidCount );
+    give._count = 3;
+    SW_EXPECT_TRUE( give.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::Ok );
+    SW_EXPECT_EQUAL( 3, fixture._bag.getItemCount( kPotion ) );
+    give._count = 41; // 네 칸 × 겹침 10 을 넘는다
+    SW_EXPECT_TRUE( give.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::NoRoom );
+    SW_EXPECT_EQUAL( 3, fixture._bag.getItemCount( kPotion ) );
+
+    sw::InventoryCommand pickUp{};
+    pickUp._kind = sw::InventoryCommandKind::PickUp;
+    SW_EXPECT_TRUE( pickUp.apply( fixture._bag, fixture._equipment, fixture._listDropped ) == sw::InventoryCommandResult::InvalidSlot );
+    sw::InventoryCommand dye{};
+    dye._kind      = sw::InventoryCommandKind::SetCustomization;
+    dye._equipSlot = sw::hashed_string( "Head" );
+    SW_EXPECT_TRUE( dye.validate( fixture._bag, fixture._equipment ) == sw::InventoryCommandResult::EmptySlot );
 }
 
 /**

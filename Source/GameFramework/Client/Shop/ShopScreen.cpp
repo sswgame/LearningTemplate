@@ -131,7 +131,7 @@ namespace sw
             screen.rebuild();
             return;
         }
-        // 리플레이를 트는 동안 화면은 읽기 전용이다. 구매는 기록에 실리지 않아 지갑 · 가방이 바뀌면 재생이 갈린다(`InventoryScreen::run` 과 같다).
+        // 리플레이를 트는 동안 화면은 읽기 전용이다. 오프라인 공급자는 명령 입구(`ControlSystem::acceptCommand`)가 다시 거절하지만, 온라인 공급자의 구매는 서버가 정본이라 기록에 실리지 않아 여기서 막는다.
         if ( ReplaySubsystem::isPlayingInGame() )
         {
             SW_LOG_INFO_ID( "ShopScreen.ReadOnlyDuringReplay", "Shop: '%#' was not bought - the screen is read-only while a replay plays", screen._listOffer[offerIndex]._offerID.c_str() );

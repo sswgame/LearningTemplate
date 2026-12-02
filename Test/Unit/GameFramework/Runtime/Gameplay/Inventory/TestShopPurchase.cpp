@@ -1,5 +1,9 @@
 #include "pch.h"
 
+#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/Object/GameObject/GameObject.h"
+
 #include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -19,6 +23,7 @@ namespace
         sw::ShopManager               _shop;
         sw::Wallet                    _wallet;
         sw::Inventory                 _inventory;
+        sw::GameObject                _shopObject; ///< 명령 입구가 보는 오브젝트(관리자가 없어 기록 · 재생 없이 바로 허락된다)
         sw::LocalShopPurchaseProvider _provider;
 
         LocalShopFixture()
@@ -27,7 +32,8 @@ namespace
             , _shop{}
             , _wallet{}
             , _inventory{}
-            , _provider{ _shops, _items, _shop, _wallet, _inventory, sw::hashed_string( "general" ) }
+            , _shopObject{ sw::hashed_string( "Shop" ) }
+            , _provider{ _shops, _items, _shop, _wallet, _inventory, sw::hashed_string( "general" ), _shopObject }
         {
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="potion" name="Potion" category="Food" maxStack="10" weight="0.1" value="20"/>
@@ -156,4 +162,20 @@ SW_TEST_CASE( ShopPurchaseTest, ProviderReleaseNotifiesTheBoundScreenOnce )
         pFixture->_provider.unregisterScreen();
     }
     SW_EXPECT_EQUAL( releasedCount, 1 );
+}
+
+/** @brief [ShopPurchaseTest] 명령 트랙에 싣는 구매 바이트는 상품 id · 수량을 그대로 돌려주고, 잘린 바이트는 거절한다 */
+SW_TEST_CASE( ShopPurchaseTest, PurchaseBytesRoundTrip )
+{
+    sw::BitWriter writer;
+    sw::LocalShopPurchaseProvider::writePurchase( writer, "potion", 3 );
+    sw::hashed_string offerID;
+    int32             count = 0;
+    sw::BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
+    SW_REQUIRE_TRUE( sw::LocalShopPurchaseProvider::readPurchase( reader, offerID, count ) );
+    SW_EXPECT_TRUE( offerID == sw::hashed_string( "potion" ) );
+    SW_EXPECT_EQUAL( 3, count );
+
+    sw::BitReader cut( writer.getBytes().data(), 2 );
+    SW_EXPECT_FALSE( sw::LocalShopPurchaseProvider::readPurchase( cut, offerID, count ) );
 }

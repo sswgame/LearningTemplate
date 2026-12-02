@@ -159,6 +159,15 @@ namespace sw
     {
         if ( _bStarted == SW_FALSE )
             return InventoryCommandResult::InvalidSlot;
+        if ( command._kind == InventoryCommandKind::SetCustomization )
+        {
+            const InventoryCommandResult checked = command.validate( _bag, _equipment );
+            if ( checked != InventoryCommandResult::Ok )
+                return checked;
+            return setEquippedValue( command._equipSlot, command._value ) ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
+        }
+        if ( command._kind == InventoryCommandKind::PickUp )
+            return pickUpWorldItem( command._pickupName );
         vector<InventorySlot>        listDropped;
         const uint32                 equipmentRevision = _equipment.getRevision();
         const InventoryCommandResult result            = command.apply( _bag, _equipment, listDropped );
@@ -194,21 +203,23 @@ namespace sw
         (void)owner.runCommand( command );
     }
 
-    EquipResult CharacterEquipmentComponent::equipFromBag( int32 bagSlot, const hashed_string& slot )
-    {
-        if ( _bStarted == SW_FALSE || bagSlot < 0 || bagSlot >= _bag.getSlotCount() )
-            return EquipResult::EmptySlot;
-        const EquipResult result = _equipment.equipFromInventory( _bag, bagSlot, slot );
-        updateAppearance();
-        return result;
-    }
-
     bool CharacterEquipmentComponent::unequipToBag( const hashed_string& slot )
     {
-        if ( _bStarted == SW_FALSE || _equipment.unequipToInventory( slot, _bag ) == false )
-            return false;
-        updateAppearance();
-        return true;
+        InventoryCommand command{};
+        command._kind                                 = InventoryCommandKind::Unequip;
+        command._equipSlot                            = slot;
+        const optional<InventoryCommandResult> result = applyCommand( command );
+        return result.has_value() && *result == InventoryCommandResult::Ok;
+    }
+
+    InventoryCommandResult CharacterEquipmentComponent::pickUpWorldItem( const hashed_string& pickupName )
+    {
+        GameObjectManager* const pManager = getOwner()->getMutableManager();
+        GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( pickupName ) : nullptr;
+        PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
+        if ( pPickup == nullptr )
+            return InventoryCommandResult::InvalidSlot;
+        return pPickup->pickUp( _bag ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
     }
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )
