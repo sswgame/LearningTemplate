@@ -1426,8 +1426,7 @@ namespace sw
 
         if ( bPresent )
         {
-            if ( _windowSwapChains.getFrameList().empty() )
-                _swapChain.present(); // 메인 창만 그린 프레임(대부분) — acquireSwapChainImage 를 부르지 않는 렌더러도 백버퍼 패스가 이미 받았다
+            _swapChain.present(); // 이번 프레임에 백버퍼를 쓴 패스 · 복사가 받았을 때만 표시한다(`useSwapChain`). 받지 않았으면 아무것도 하지 않는다
             for ( WebGPURHISwapChain* pSwapChain : _windowSwapChains.getFrameList() )
             {
                 pSwapChain->present();
@@ -1573,6 +1572,18 @@ namespace sw
     void WebGPURHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
     {
         _windowSwapChains.remove( static_cast<WebGPURHISwapChain&>( swapChain ) ); // 이 프레임 목록에서도 뺀다 — 예전에는 부순 창이 표시 목록에 매달렸다
+    }
+
+    const WebGPURHISwapChain* WebGPURHIDevice::useSwapChain( const IRHISwapChain* pSwapChain )
+    {
+        if ( pSwapChain != nullptr && pSwapChain != &_swapChain )
+        {
+            const WebGPURHISwapChain* const pWindow = static_cast<const WebGPURHISwapChain*>( pSwapChain );
+            return pWindow->getCurrentView() != nullptr ? pWindow : nullptr;
+        }
+        if ( _swapChain.getCurrentView() == nullptr && _swapChain.acquire( _device ) == false )
+            return nullptr; // 최소화 · 다시 구성 — 이번 프레임은 메인 창에 그리지 않는다
+        return &_swapChain;
     }
 
     bool WebGPURHIDevice::acquireSwapChainImageInternal( IRHISwapChain& swapChain )

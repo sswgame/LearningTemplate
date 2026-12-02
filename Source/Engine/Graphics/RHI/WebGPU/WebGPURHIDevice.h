@@ -355,6 +355,13 @@ namespace sw
         [[nodiscard]] bool           acquireSwapChainImageInternal( IRHISwapChain& swapChain ) override;
 
     private:
+        /**
+         * @brief 백버퍼를 쓰는 패스 · 복사가 고른 스왑체인(nullptr 은 메인 창)을 이번 프레임에 받은 것으로 풉니다. 못 받았으면 nullptr 입니다.
+         * @details 메인 창은 처음 쓰는 자리에서 받는다. 백버퍼에 쓰지 않는 프레임(resize 앞 복사 건너뛰기 · 최소화)은 받지 않으므로 표시하지 않고, 캔버스는 앞 그림을 둔다.
+         *          받지 않은 표면을 표시하면 검증 실패다("Validate that surface.currentFrame is not None", https://webgpu-native.github.io/webgpu-headers/Surfaces.html).
+         *          다른 창은 `acquireSwapChainImage` 로 받은 것만 돌려준다(그래야 `endFrame` 의 표시 목록에 오른다).
+         */
+        [[nodiscard]] const WebGPURHISwapChain* useSwapChain( const IRHISwapChain* pSwapChain );
         /** @brief 비동기 요청(어댑터 · 장치)을 기다립니다. 브라우저는 ASYNCIFY · JSPI 로 링크해야 이 대기가 된다(cmake/Toolchain/Platform/Web.cmake). */
         [[nodiscard]] bool waitForFuture( WGPUFuture future, const utf8* pWhat ) const;
         /** @brief 어댑터를 받고 필수 기능 · 한도를 대조해 장치를 만듭니다. 필수 기능이 없으면 `DriverUnsupported` 로 멈춘다. */
