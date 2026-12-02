@@ -1025,7 +1025,9 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateReplaysNextStepsExactly )
     }
 }
 
-/** @brief [PhysicsScene3DTest] 바디 수가 뜰 때와 다르면 되돌리기는 오류를 남기고 거절한다(Jolt 는 더하거나 뺀 바디를 다루지 않는다) */
+/**
+ * @brief [PhysicsScene3DTest] 뜬 상태가 쥔 바디가 씬에서 빠졌으면 같은 안정 열쇠로 다시 지을 수 없어 오류를 남기고 거절한다
+ */
 SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
 {
     SW_EXPECT_LOG( "PhysicsScene.SimulationStateBodyCount" );
@@ -1039,6 +1041,67 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesDifferentBodies )
     SW_REQUIRE_TRUE( pSaved->saveSimulationState( state ) );
     pSaved->destroyBody( listBox[0] );
     SW_EXPECT_FALSE( pSaved->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( false ) ) );
+}
+
+/**
+ * @brief [PhysicsScene3DTest] 뜬 뒤에 선 바디(키를 찍은 프레임에 아직 짓지 않은 래그돌 자리)는 짝 없이 남고, 뜬 바디는 다음 300 스텝이 기록과 같다
+ * @details 다시 지은 씬에서 관절이 걸린 새 바디를 먼저 지어 뜬 바닥의 Jolt 번호를 쥐게 한다. 되돌리기는 그 바디를 관절과 함께 새 번호로 옮긴 뒤 뜬 바디를 제 번호로 다시 짓는다.
+ *          리플레이 킬캠의 첫 키 복원이 `PhysicsScene.SimulationStateBodyCount` 로 거절되던 자리다.
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
+{
+    using Internal                              = PhysicsSimulationStateTestInternal;
+    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pRecorded != nullptr );
+    vector<PhysicsBodyHandle> listRecordedBox;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pRecorded, false, listRecordedBox ) );
+    vector<float3>               listBeforeSave;
+    vector<Internal::ContactKey> listContactBeforeSave;
+    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 30, listBeforeSave, listContactBeforeSave );
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
+    vector<float3>               listExpected;
+    vector<Internal::ContactKey> listExpectedContact;
+    Internal::stepAndRecord( *pRecorded, listRecordedBox, false, 300, listExpected, listExpectedContact );
+
+    const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pReplay != nullptr );
+    // 바닥에서 먼 진자 하나(월드에 경첩으로 매단 동적 바디). 먼저 지어 뜬 씬의 첫 Jolt 번호를 쥔다.
+    PhysicsBodyDesc3D hingeBodyDesc;
+    hingeBodyDesc._listShape.push_back( PhysicsShapeDesc3D{} );
+    hingeBodyDesc._listShape[0]._type        = PhysicsShapeType3D::Box;
+    hingeBodyDesc._listShape[0]._halfExtents = float3{ 0.2f, 0.4f, 0.2f };
+    hingeBodyDesc._position                  = float3{ 60.5f, 10.0f, 0.0f };
+    hingeBodyDesc._type                      = PhysicsBodyType::Dynamic;
+    hingeBodyDesc._mass                      = 1.0f;
+    hingeBodyDesc._userData                  = 999;
+    const PhysicsBodyHandle hingeBody        = pReplay->createBody( hingeBodyDesc );
+    SW_REQUIRE_TRUE( hingeBody.isValid() );
+    PhysicsJointDesc3D hinge;
+    hinge._bodyA                        = hingeBody;
+    hinge._anchor                       = float3{ 60.0f, 11.0f, 0.0f };
+    hinge._axis                         = float3{ 0.0f, 0.0f, 1.0f };
+    hinge._type                         = PhysicsJointType::Hinge;
+    const PhysicsJointHandle hingeJoint = pReplay->createJoint( hinge );
+    SW_REQUIRE_TRUE( hingeJoint.isValid() );
+    vector<PhysicsBodyHandle> listReplayBox;
+    SW_REQUIRE_TRUE( Internal::buildStack( *pReplay, true, listReplayBox ) );
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap( true ) ) );
+    SW_EXPECT_TRUE( pReplay->isBodyValid( hingeBody ) );
+    SW_EXPECT_TRUE( pReplay->isJointValid( hingeJoint ) );
+
+    vector<float3>               listActual;
+    vector<Internal::ContactKey> listActualContact;
+    Internal::stepAndRecord( *pReplay, listReplayBox, true, 300, listActual, listActualContact );
+    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
+    SW_EXPECT_EQUAL( Internal::countDiffering( listActual, listExpected ), 0u );
+    SW_EXPECT_TRUE( listActualContact == listExpectedContact );
+    // 옮긴 진자는 관절에 매달린 채 흔들린다(관절이 옛 바디를 가리키면 떨어진다).
+    float3     hingeBodyPosition{};
+    quaternion hingeBodyRotation{};
+    SW_REQUIRE_TRUE( pReplay->getBodyTransform( hingeBody, hingeBodyPosition, hingeBodyRotation ) );
+    SW_EXPECT_TRUE( ( hingeBodyPosition - hinge._anchor ).getLengthSquared() < 4.0f );
 }
 
 /** @brief [PhysicsScene3DTest] 뜰 때의 사용자 값이 옮김 표에 없으면(씬 스냅숏이 되살리지 않은 오브젝트) 오류를 남기고 거절한다. 옛 값을 그대로 쓰면 남의 바디와 짝지을 수 있다 */
