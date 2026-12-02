@@ -15,8 +15,8 @@ from typing import Callable, Sequence
 
 from common.config_file import read_json
 from common.automation_report_keys import ReportKey
-from common.git import list_changed_files, list_tracked_files, read_head_commit
-from common.golden_names import PLATFORM_SUFFIX, parse_golden_image, read_scenario_name_text
+from common.git import list_changed_files, read_head_commit
+from common.golden_names import read_scenario_name_text
 from common.paths import get_bin_dir
 from common.stage_report import PASSED_RESULTS, to_stage_report
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, find_report_commits, ingest, open_database, read_parent_report, read_reports
@@ -341,42 +341,3 @@ def print_golden_margins(folders: Sequence[str], preset: str) -> int:
     return 0
 
 
-def count_golden_coverage(list_golden_path: Sequence[str], tag_by_backend: dict[str, str]) -> tuple[dict[tuple[str, str], int], int, list[str]]:
-    """골든 파일 경로들(`<폴더>/golden/<시나리오>.<이름>.<꼬리>[.linux].ppm`)을 (플랫폼, 백엔드)마다 센다.
-
-    돌려주는 것: (플랫폼, 백엔드) → 골든 수, 골든 열쇠(폴더 · 시나리오 · 이름) 수, 쿠킹 표에 없는 꼬리의 파일(지운 백엔드의 골든).
-    """
-    backend_by_tag = {tag: backend for backend, tag in tag_by_backend.items()}
-    counts: dict[tuple[str, str], int] = {}
-    keys: set[str] = set()
-    unknown: list[str] = []
-    for path in list_golden_path:
-        golden = parse_golden_image(path)
-        if golden is None or golden.backend_tag not in backend_by_tag:
-            unknown.append(path)
-            continue
-        keys.add(golden.key)
-        slot = (golden.platform, backend_by_tag[golden.backend_tag])
-        counts[slot] = counts.get(slot, 0) + 1
-    return counts, len(keys), unknown
-
-
-def print_golden_coverage() -> int:
-    """플랫폼 · 만들 수 있는 백엔드마다 골든 수를 낸다 — 체인 백엔드 집합(쿠킹 표 `scenario_backends`, 한 곳)과 골든 폴더를 대조한다.
-
-    체인 밖 백엔드(데스크톱 WebGPU)의 골든 0 이 여기서 드러난다. 체인 백엔드가 모든 열쇠를 갖췄는지는 단위 테스트 `ScenarioGoldensTest` 가
-    `<SkipUnless>` 를 보아 판정한다 — 여기는 집계와, 쿠킹 표에 없는 꼬리(지운 백엔드의 골든)를 실패로 내는 일만 한다.
-    """
-    from common.cook_contract_config import CookContractConfig
-    spec = CookContractConfig.load(REPO)
-    tag_by_backend = {backend.name: backend.command_line_name for backend in spec.list_backend}
-    counts, key_count, unknown = count_golden_coverage(list_tracked_files(REPO, '*/golden/*.ppm'), tag_by_backend)
-    print(f'골든 열쇠(폴더 · 시나리오 · 이름) {key_count} — * 는 검증 체인 백엔드(Config/Engine/CookContract.json scenario_backends)')
-    for platform, suffix in PLATFORM_SUFFIX.items():
-        chain = spec.map_scenario_backends_by_platform[platform]
-        for backend in spec.map_backend_order_by_platform[platform]:
-            count = counts.get((platform, backend), 0)
-            print(f'  {platform:8} {"*" if backend in chain else " "} {backend:10} {tag_by_backend[backend] + suffix:10} {count:5d}{"  ← 골든 없음" if count == 0 else ""}')
-    for path in unknown:
-        print(f'  [쿠킹 표에 없는 백엔드 꼬리] {path}')
-    return 1 if unknown else 0

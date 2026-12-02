@@ -23,7 +23,9 @@
         "automation.hang": "게임 스레드를 일부러 멈춰 멈춤 감시를 보는 명령 - 체인을 죽인다. 혼자 돌려야 한다",
         "input.xtest": "Linux X11 XTEST 입력 - linux-verify 절차가 손으로 쓴다. Windows 체인에 없다",
         "net.serverOverlay": "-gv_serverPoseOverlayPort 로 띄운 클라이언트에서만 답한다(꺼져 있으면 명령 실패)",
-        "renderdoc.capture": "RenderDoc 이 붙은 실행에서만 뜻이 있다",
+        "replay.diff": "시나리오는 단계 ExpectReplayHashes 를 쓴다. 이 명령은 손으로 두 기록을 견주는 길이다",
+        "replay.play": "시나리오는 단계 ReplayPlay 를 쓴다. 이 명령은 손으로 기록을 트는 길이다",
+        "renderdoc.capture":"RenderDoc 이 붙은 실행에서만 뜻이 있다",
         "renderdoc.ui": "RenderDoc 이 붙은 실행에서만 뜻이 있다",
         "scene.leakcurve": "씬을 여러 번 다시 읽는 측정 - 체인 시간을 크게 늘리고 씬을 바꾼다"
     },

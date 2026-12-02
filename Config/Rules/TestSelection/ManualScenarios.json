@@ -4,12 +4,12 @@
         {
             "path": "game/playground/automation/debugger/hotreloadbreakpoint.scenario.xml",
             "reason": "lldb 아래에서 띄워 브레이크포인트 · PDB 잠금을 보고, 돌아가는 동안 게임 모듈을 다시 짓는다",
-            "command": "py -3 Scripts/verify/hot_reload_debug_check.py"
+            "command": "py -3 -m Scripts hot-reload-debug-check --variant code"
         },
         {
             "path": "game/playground/automation/debugger/hotreloadlayout.scenario.xml",
             "reason": "lldb 아래에서 띄우고, 돌아가는 동안 헤더를 바꿔 게임 모듈을 다시 짓는다",
-            "command": "py -3 Scripts/verify/hot_reload_debug_check.py"
+            "command": "py -3 -m Scripts hot-reload-debug-check --variant layout"
         },
         {
             "path": "game/playground/automation/web/dominput.scenario.xml",

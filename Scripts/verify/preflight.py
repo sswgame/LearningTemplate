@@ -6,7 +6,7 @@
 - 로그는 build/<프리셋>/Testing/Logs/verify.* · build/verify.*.log.
 - 시작에 작업 트리가 깨끗해야 하고(검증한 것이 커밋 그 자체), 끝에 HEAD 가 그대로이고 추적 파일이 바뀌지 않았어야 한다. Windows 가 모두 통과하면 build/verify.ok 에 sha 를 적고
   끝 줄 WINDOWS_OK=<sha> 를 찍는다 — git pre-push 훅(`verify-history pre-push`)이 main 으로 가는 sha 가 그것인지 본다. Linux 까지 돌면 VERIFIED=<sha> 가 마지막 줄이다.
-  실제 실행은 시작에서 git 훅을 다시 깐다(`git-hooks` 와 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
+  실제 실행은 시작에서 git 훅을 다시 깐다(`setup` 이 까는 것과 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
 - 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 ASan 빌드 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다).
@@ -21,7 +21,7 @@
   모두 통과하면 그 단계 기록을 HEAD 로 잇고 남은 단계는 평소대로 돈다.
 - 단계 기록: 단계가 통과하면 그 sha 를 build/verify.stages.json 에 적고, 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(Config/Dev/Verify.json 의 _nonInputPaths — 문서 ·
   스킬)면 그 단계를 건너뛴다. 거꾸로 적는 목록이라 빠뜨리면 더 돌 뿐이다. lint --all 은 문서 · 스킬도 읽어 build 범위면 늘 돈다.
-- 이력(Saved/TestHistory/history.sqlite): ctest 보고는 단계 시작 표지 뒤의 것만 이 sha · 검증 실행(verify)으로 쌓고, 단계마다 걸린 시간을 쌓아 지난 p95 보다 느리면 경고한다.
+- 이력(Saved/TestHistory/history.sqlite): ctest 보고는 단계 시작 표지 뒤의 것만 이 sha · 검증 실행(verify)으로 쌓고, 단계마다 걸린 시간을 쌓아 시작 줄의 예상 시간(p50)으로 쓴다.
 - ctest 는 격리 표(Config/Rules/TestSelection/Quarantine.json)를 -E 로 빼고 돈다(만료가 지났으면 처음에 진다). 슬롯 수는 Config/Dev/Verify.json 의 _ctestJobs 를 상한으로, 남은 커밋 메모리에 들어가는 만큼이다(_jobMegabytes).
 - Debug 는 짓지 않는다 — 단언 · 검사는 SW_DO_CHECKS 로 Release 에 있고, CPU 단위는 ASan(Release + clang-cl ASan)이 돈다(사용자 결정 2026-11-18).
 - 체인(부하 측정 제외)은 그래픽 API 검증 층(-rhi-validation) · 교착 탐지(-deadlock-detection) · bindless 죽은 번호 검사를 켠다 — 검증 층 오류 · 경고는 로그 게이트에서 진다.

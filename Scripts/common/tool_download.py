@@ -6,7 +6,6 @@ Scripts/common/tool_download.py
 
 from __future__ import annotations
 
-import hashlib
 import os
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import TYPE_CHECKING, Any, Callable
@@ -14,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Callable
 if TYPE_CHECKING:
     import tarfile
 
+from .file_digest import file_sha256
 from .toolchain_config import load_search_paths
 from .project_constants import DIR_TOOLS_CACHE
 from .paths import get_project_root
@@ -39,20 +39,6 @@ def resolve_tools_subdir(subdir_key: str,
     if not subdir:
         raise KeyError(f"[Config Error] Missing required key '{subdir_key}' in search_paths config")
     return (get_project_root() / str(subdir)).resolve()
-
-
-def file_sha256(path: Path) -> str:
-    """
-    파일의 무결성 검증을 위해 SHA-256 해시값을 계산하여 소문자 16진수 문자열로 반환합니다.
-
-    Args:
-        path: 해시를 계산할 파일 경로
-
-    Returns:
-        64자리 16진수 SHA-256 해시 문자열
-    """
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def download_url(url: str, dest_path: Path, *, label: str = "Download") -> None:

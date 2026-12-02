@@ -12,7 +12,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from generate.generator_output import CodeGenerator, GeneratorError, make_generated_cmake_banner, make_generated_header, write_generated_file
-from common.config_file import require_config
+from common.app_exit_codes import read_exit_codes
+from common.config_file import ConfigError, require_config
 from common.paths import get_project_root
 
 TAG = "ProcessExitCodes"
@@ -23,22 +24,18 @@ CONFIG_RELATIVE = "Config/Engine/ProcessExitCodes.json"
 CODE_RANGE = range(0, 126)
 
 
-def _read_code(row: dict[str, object]) -> int:
-    code = row["code"]
-    if not isinstance(code, int) or isinstance(code, bool):
-        raise GeneratorError(CONFIG_RELATIVE, f"code 는 정수여야 한다: {code!r}")
+def _validate_code(code: int) -> int:
     if code not in CODE_RANGE:
         raise GeneratorError(CONFIG_RELATIVE, f"code {code} 가 {CODE_RANGE.start}..{CODE_RANGE.stop - 1} 밖이다(그 위는 셸 · 시그널 코드다)")
     return code
 
 
 def load_rows(path: Path) -> list[tuple[str, int, str]]:
-    """(name, code, label) 줄 목록입니다. 겹침 · 범위 밖 · 예약된 코드 · 0 이 Passed 가 아닌 표는 오류로 멈춘다."""
-    data = require_config(path)
+    """(name, code, label) 줄 목록입니다. 겹침 · 범위 밖 · 예약된 코드 · 0 이 Passed 가 아닌 표는 오류로 멈춘다. 줄 읽기는 스크립트가 쓰는 `read_exit_codes` 하나다."""
     try:
-        list_row = [(str(row["name"]), _read_code(row), str(row["label"])) for row in data["exit_codes"]]
-        reserved = {_read_code(row): str(row["reason"]) for row in data["reserved_codes"]}
-    except (OSError, KeyError, TypeError, ValueError) as exception:
+        list_row = [(name, _validate_code(code), label) for name, code, label in read_exit_codes(path=path)]
+        reserved = {_validate_code(row["code"]): str(row["reason"]) for row in require_config(path)["reserved_codes"]}
+    except (ConfigError, OSError, KeyError, TypeError, ValueError) as exception:
         raise GeneratorError(CONFIG_RELATIVE, f"칸이 없거나 꼴이 틀렸다({exception!r})") from exception
     for column, kind in ((0, "name"), (1, "code"), (2, "label")):
         list_value = [row[column] for row in list_row]

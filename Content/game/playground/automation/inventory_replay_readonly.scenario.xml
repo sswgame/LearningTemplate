@@ -15,7 +15,7 @@
 
 	<!-- 기록 → 틀고 첫 틱에 멈춘다 -->
 	<ReplayRecord file="inventory_replay_readonly.swreplay" ticks="60" keyIntervalTicks="30"/>
-	<DevCommand line="replay.play {out}/inventory_replay_readonly.swreplay"/>
+	<ReplayPlay file="inventory_replay_readonly.swreplay"/>
 	<Expect watch="Replay.Playing" equals="1"/>
 	<DevCommand line="replay.speed 0"/>
 	<DevCommand line="replay.seek 0s"/>
@@ -101,7 +101,7 @@
 	<DevCommand line="replay.save {out}/inventory_replay_commands.swreplay"/>
 
 	<!-- 틀기: 기록한 명령이 같은 틱에 다시 나 상태 해시가 끝까지 같다 -->
-	<DevCommand line="replay.play {out}/inventory_replay_commands.swreplay"/>
+	<ReplayPlay file="inventory_replay_commands.swreplay"/>
 	<Expect watch="Replay.Playing" equals="1"/>
 	<DevCommand line="replay.speed 4"/>
 	<WaitUntil watch="Replay.Playing" equals="0" timeoutFrames="600"/>

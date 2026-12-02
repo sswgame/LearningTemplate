@@ -12,7 +12,6 @@
   py -3 -m Scripts scenario-bisect playground.shooter3d --advances                              # 진행(AdvanceSimulation) 목록(condition · photo · other, render)
   py -3 -m Scripts scenario-bisect playground wildwest_mount --determinism --preset Ninja-Release   # 혼자 · 앞 단계 하나 · 두 번 이어 돌린 사진을 바이트로 견준다
   py -3 -m Scripts scenario-bisect --golden-margins [보고 폴더…]                # 흔들리는 골든: 보고의 goldenSamples[] 를 모아 골든별 최대 · 여유
-  py -3 -m Scripts scenario-bisect --golden-coverage                            # 플랫폼 · 백엔드마다 골든 수(체인 백엔드 표와 대조)
 
 Linux 는 `linux_verify.py bisect` 가 같은 함수(`bisect_stages`)를 자기 실행기(Xvfb · lavapipe)로 부른다.
 """
@@ -30,7 +29,7 @@ from common.paths import get_build_dir  # noqa: E402
 from common.cmake_build import build_preset_or_exit  # noqa: E402
 from verify.scenario_determinism import find_determinism_problems, make_runner  # noqa: E402
 from verify.history_store import DEFAULT_DATABASE, PARENT_REPORT_NAME, open_database, read_reports  # noqa: E402
-from verify.scenario_reports import REPO, bisect_stages, choose_split_chain_stages, describe_code_change, describe_stage_failures, find_latest_per_backend_folder, make_run_report_folder, print_advance_steps, print_golden_coverage, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
+from verify.scenario_reports import REPO, bisect_stages, choose_split_chain_stages, describe_code_change, describe_stage_failures, find_latest_per_backend_folder, make_run_report_folder, print_advance_steps, print_golden_margins, read_backend_chain_order, read_chain_failures, read_scenario_name, record_rerun, resolve_target, retry_failed_stages, stage_failed_in_reports  # noqa: E402
 
 
 class ScenarioBisectCommand(Command):
@@ -45,7 +44,6 @@ class ScenarioBisectCommand(Command):
         parser.add_argument('--show', action='store_true', help='창을 띄워 돈다(-unattended 를 뺀다 — 판정은 같다)')
         parser.add_argument('--golden-margins', nargs='*', metavar='보고 폴더 · 파일',
                             help='체인 대신: 시나리오 보고(goldenSamples[])를 모아 골든마다 실행 사이 최대 차이와 여유를 낸다(기본 build/<preset>/Bin/Saved/Automation)')
-        parser.add_argument('--golden-coverage', action='store_true', help='체인 대신: 플랫폼 · 백엔드마다 저장소 골든 수(체인 백엔드 표와 대조, 체인 밖 백엔드의 골든 0 이 드러난다)')
         parser.add_argument('--rerun-failed', action='store_true',
                             help='단계 대신: 마지막 체인 실행(Bin/Saved/Automation 의 per-backend 보고)에서 진 단계를 그 백엔드로 혼자 → 앞 단계를 붙여 → 이분 탐색으로 다시 돈다(보고 뒤에 코드가 바뀌었으면 혼자만)')
         parser.add_argument('--from-stage', metavar='단계', help='단계 대신: 그 단계부터 체인 끝까지만 --backend 로 돌고 진 단계를 낸다')
@@ -54,8 +52,6 @@ class ScenarioBisectCommand(Command):
         parser.add_argument('--advances', action='store_true', help='단계 대신: 체인의 진행(<AdvanceSimulation>)마다 프레임 수 · render · 다음 단계 · 분류(condition · photo · other)')
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
-        if args.golden_coverage:
-            return print_golden_coverage()
         if args.golden_margins is not None:
             return print_golden_margins(args.golden_margins, args.preset)
         chain_mode = args.rerun_failed or args.from_stage or args.advances

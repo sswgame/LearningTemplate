@@ -9,10 +9,10 @@
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 from typing import Callable, Iterable, NamedTuple, Sequence
 
+from common.file_digest import file_sha256
 from common.time_limits import read_script_time_limit  # noqa: E402
 
 #: 묶음 하나(단계 둘까지)의 시한 — 단일 시나리오 프로세스 시한(`time_limits.get_chain_kill_seconds( 1 )`)의 두 배에 기동 여유(그보다 긴지는 생성기 time_limits 가 본다).
@@ -56,7 +56,7 @@ def list_output_folders(automation_dir: Path, scenario_name: str) -> set[Path]:
 
 def read_images(folder: Path) -> dict[str, str]:
     """폴더의 사진(상대 경로 → 내용 해시)."""
-    return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+    return {path.relative_to(folder).as_posix(): file_sha256(path)
             for path in sorted(folder.rglob("*")) if path.suffix.lower() in IMAGE_SUFFIXES}
 
 

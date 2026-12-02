@@ -10,8 +10,9 @@ from __future__ import annotations
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Callable, TypeVar
+from typing import Callable, Iterable, Iterator, TypeVar
 
 from .config_file import ConfigError, require_table, require_value
 from .host_platform import read_available_commit_bytes
@@ -21,6 +22,7 @@ VERIFY_CONFIG_PATH = Path("Config") / "Dev" / "Verify.json"
 MEGABYTE = 1 << 20
 RECHECK_SECONDS = 5.0   # 자리를 기다리는 일이 남은 메모리를 다시 재는 간격(도는 일이 끝나면 곧바로 깬다)
 T = TypeVar("T")
+R = TypeVar("R")
 #: 병렬 실행에서 메모리가 바닥나 진 자식의 출력(ASan 할당기 · LLVM 의 bad_alloc 처리기 · C++ 런타임).
 OUT_OF_MEMORY_PATTERN = re.compile(r"AddressSanitizer: out of memory|LLVM ERROR: out of memory|Allocation failed|std::bad_alloc")
 
@@ -81,6 +83,12 @@ class MemoryAdmission:
             with self._condition:
                 self._list_started.remove(started)
                 self._condition.notify_all()
+
+
+def map_in_threads(function: Callable[[T], R], list_item: Iterable[T], workers: int) -> Iterator[R]:
+    """@p list_item 마다 @p function 을 스레드 @p workers 개로 돌려 결과를 입력 차례대로 내준다(자식 프로세스를 기다리는 일 — tidy · syntax · shader-syntax 가 함께 쓴다)."""
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        yield from pool.map(function, list_item)
 
 
 def read_verify_number(key: str, project_root: Path | None = None) -> float:

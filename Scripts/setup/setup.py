@@ -49,7 +49,7 @@ from common.project_constants import (
 )
 from common.paths import get_project_root, normalize_path
 from common.host_platform import is_windows_host, HOST
-from common.tool_search import get_or_find_cached, is_vcpkg_root
+from setup.tool_search import get_or_find_cached, is_vcpkg_root
 from common.exit_code import ExitCode  # noqa: E402
 from generate.generator_output import write_generated_file
 from generate.toolchain_variables import generate_toolchain_cmake
@@ -260,18 +260,11 @@ class SetupCommand(Command):
         )
         parser.add_argument("--install", action="store_true", help="LLVM · vcpkg 가 없으면 Tools/ 에 받는다. 못 받으면 실패로 끝난다.")
         parser.add_argument("--platform", choices=["web", "android", "all"], help="웹 · Android 빌드 도구도 Tools/ 아래에 받는다(판은 search_paths.defaults.json)")
-        parser.add_argument("--sync-claude-json", action="store_true", help="~/.claude.json 의 드라이브 글자 대소문자만 다른 프로젝트 키들의 mcpServers 를 합집합으로 맞춘다(setup/mcp_config_sync.py)")
         # configure 는 이 뒤에 늘 ToolchainVars.cmake 를 만든다 — 같은 프로세스에서 해 파이썬을 한 번 덜 띄운다(DetectToolchain.cmake).
         parser.add_argument("--cmake-vars", type=Path, help="toolchain_config.json 을 CMake set() 목록으로도 쓴다(generate/toolchain_variables.py)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         logging.basicConfig(level=logging.INFO, format="%(message)s")
-        if args.sync_claude_json:
-            from setup.mcp_config_sync import sync_mcp_config
-
-            logging.info(f"[Environment] ~/.claude.json: 맞춘 키 {sync_mcp_config(Path.home() / '.claude.json')} 개")
-            return ExitCode.PASSED
-
         # 프리셋은 JSON 이라 search_paths 를 못 읽는다. NDK · emsdk 판이 경로에 한 번 더 적히므로 configure 마다 둘이 같은지 본다.
         sdk = PlatformSdk()
         sdk.require_presets_match()

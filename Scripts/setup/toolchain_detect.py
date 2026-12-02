@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from common.tool_search import find_first_valid_root, platform_search_roots, select_latest_version
+from setup.tool_search import find_first_valid_root, platform_search_roots, select_latest_version
 from common.host_platform import platform_key
 from common.paths import normalize_path
 from common.host_platform import is_windows_host

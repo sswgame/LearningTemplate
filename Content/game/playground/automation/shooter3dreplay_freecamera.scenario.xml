@@ -16,12 +16,12 @@
 	<DevCommand line="replay.save {out}/freecamera.swreplay"/>
 	<ExpectLog id="DevCommand.Reply" contains="recording stopped" count="1"/>
 
-	<DevCommand line="replay.play {out}/freecamera.swreplay"/>
+	<ReplayPlay file="freecamera.swreplay"/>
 	<WaitUntil watch="Replay.Playing" equals="1" timeoutFrames="2"/>
 	<WaitUntil watch="Replay.Playing" equals="0" timeoutSeconds="60"/>
 	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
 
-	<DevCommand line="replay.play {out}/freecamera.swreplay"/>
+	<ReplayPlay file="freecamera.swreplay"/>
 	<WaitUntil watch="Replay.Playing" equals="1" timeoutFrames="2"/>
 	<DevCommand line="photo.on"/>
 	<WaitUntil watch="Replay.Playing" equals="0" timeoutSeconds="60"/>

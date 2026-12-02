@@ -15,7 +15,7 @@
 	<!-- ① 기록 → 저장 → 틀기 → 막대 -->
 	<ReplayRecord file="replaybar.swreplay" ticks="90" keyIntervalTicks="30"/>
 	<Expect watch="Replay.BarOpen" equals="0"/>
-	<DevCommand line="replay.play {out}/replaybar.swreplay"/>
+	<ReplayPlay file="replaybar.swreplay"/>
 	<Expect watch="Replay.Playing" equals="1"/>
 	<WaitUntil watch="Replay.BarOpen" equals="1" timeoutFrames="5"/>
 	<!-- ② 배속 0 은 멈춘다 -->
