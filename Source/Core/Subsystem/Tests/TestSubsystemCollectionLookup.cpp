@@ -53,6 +53,8 @@ namespace
     class ScopeInstanceSubsystem final : public Subsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation();
+
         uint32 _queuedCount{ 0 };
 
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
@@ -76,6 +78,39 @@ namespace
         void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
     };
 
+    /** @brief 두 함수는 재정의했지만 키 선언(`kSimulationState`)을 빠뜨린 서브시스템입니다. 게임 인스턴스 수명으로 등록할 수 없다. */
+    class ScopeUndeclaredInstanceSubsystem final : public Subsystem
+    {
+    public:
+        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
+        void                shutdownSubsystem() override {}
+        const utf8*         getSubsystemName() const override { return "ScopeUndeclaredInstance"; }
+        void                resetGameInstanceState( GameInstanceBoundary boundary ) override { (void)boundary; }
+        const utf8*         findGameInstanceState() const override { return nullptr; }
+    };
+
+    /** @brief 표지(`SubsystemSimulationStateRequired`)를 두는 기반과, 선언을 빠뜨린 파생 · 선언한 파생입니다(`GameInstanceSubsystem` 과 같은 모양). */
+    class ScopeRequiredBaseSubsystem : public Subsystem
+    {
+    public:
+        static constexpr SubsystemSimulationStateRequired kSimulationState{};
+
+        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
+        void                shutdownSubsystem() override {}
+    };
+    class ScopeUndeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
+    {
+    public:
+        const utf8* getSubsystemName() const override { return "ScopeUndeclaredDerived"; }
+    };
+    class ScopeDeclaredDerivedSubsystem final : public ScopeRequiredBaseSubsystem
+    {
+    public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
+
+        const utf8* getSubsystemName() const override { return "ScopeDeclaredDerived"; }
+    };
+
     // 등록 줄의 수명 검사(`SW_ENGINE_SUBSYSTEM` · `SW_MODULE_SUBSYSTEM` 의 static_assert)가 보는 판정이다.
     static_assert( kSubsystemLifetimeMatches<ScopeProbeSubsystem, SubsystemLifetime::Process> );
     static_assert( kSubsystemLifetimeMatches<ScopeProbeSubsystem, SubsystemLifetime::GameInstance> == false );
@@ -84,6 +119,14 @@ namespace
     static_assert( kSubsystemLifetimeMatches<ScopeHalfInstanceSubsystem, SubsystemLifetime::GameInstance> == false );
     static_assert( kSubsystemLifetimeMatches<ScopeHalfInstanceSubsystem, SubsystemLifetime::Process> == false );
     static_assert( kSubsystemLifetimeMatches<IScopeProbe, SubsystemLifetime::Process> ); // 서브시스템이 아닌 창구
+    // 게임 인스턴스 수명은 키 선언까지 있어야 한다. 선언이 있으면 프로세스 수명이 될 수 없다.
+    static_assert( kSubsystemLifetimeMatches<ScopeUndeclaredInstanceSubsystem, SubsystemLifetime::GameInstance> == false );
+    static_assert( kSubsystemSimulationStateDeclared<ScopeInstanceSubsystem> );
+    // 컬렉션(`SubsystemCollection::add`)이 거절하는 판정이다. 기반의 표지만 물려받은 파생은 빠진 것이다.
+    static_assert( kSubsystemSimulationStateMissing<ScopeUndeclaredDerivedSubsystem> );
+    static_assert( kSubsystemSimulationStateDeclared<ScopeUndeclaredDerivedSubsystem> == false );
+    static_assert( kSubsystemSimulationStateMissing<ScopeDeclaredDerivedSubsystem> == false );
+    static_assert( kSubsystemSimulationStateDeclared<ScopeDeclaredDerivedSubsystem> );
 
     /** @brief 인터페이스를 상속하지 않고 멤버로 든 서브시스템입니다(`publishPart`). */
     class ScopePartOwnerSubsystem final : public Subsystem
@@ -490,4 +533,18 @@ SW_TEST_CASE( SubsystemCollectionLookupTest, CollectsInitializedSubsystemsOfMoun
         pSubsystem->resetGameInstanceState( GameInstanceBoundary::Ended );
     }
     SW_EXPECT_TRUE( listSubsystem[1]->findGameInstanceState() == nullptr );
+}
+
+/**
+ * @brief [SubsystemCollectionLookupTest] 넣을 때 형식의 키 선언(`kSimulationState`)이 서브시스템에 붙고, 선언 없는 형식은 `Process` 다. 결함이면 키가 엔진 · 게임 범위를 걸을 때 싣는 서브시스템을 놓친다
+ */
+SW_TEST_CASE( SubsystemCollectionLookupTest, AddStampsSimulationStateDeclaration )
+{
+    SubsystemCollection collection;
+    const Subsystem&    process  = collection.emplaceSubsystem<ScopeProbeSubsystem>( nullptr );
+    const Subsystem&    instance = collection.emplaceSubsystem<ScopeInstanceSubsystem>();
+    const Subsystem&    derived  = collection.emplaceSubsystem<ScopeDeclaredDerivedSubsystem>();
+    SW_EXPECT_TRUE( process.getSimulationState().getKind() == SubsystemSimulationStateKind::Process );
+    SW_EXPECT_TRUE( instance.getSimulationState().getKind() == SubsystemSimulationStateKind::Presentation );
+    SW_EXPECT_TRUE( derived.getSimulationState().getKind() == SubsystemSimulationStateKind::Derived );
 }

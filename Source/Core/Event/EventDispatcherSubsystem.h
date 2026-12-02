@@ -54,6 +54,7 @@ namespace sw
     class SW_API EventDispatcherSubsystem final : public Subsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 구독은 건 쪽이 복원 때 다시 걸고, 큐는 키를 찍기 전에 비운다(`ControlSceneRewindWorld::captureKey`)
         /** @brief 서브시스템 이름입니다. 초기화 · 종료할 것이 없고 수명(서비스 범위 — 엔진 범위보다 먼저 서고 나중에 사라진다)만 컬렉션이 정한다. */
         static constexpr const utf8* kSubsystemName = "Event";
 
@@ -151,6 +152,9 @@ namespace sw
 
         /** @brief 큐에 쌓인 이벤트를 모두 브로드캐스트하고 프레임 아레나를 되감습니다. */
         void processEvents();
+
+        /** @brief 큐에 쌓인 이벤트를 나누지 않고 버립니다(구독은 남는다). 버스 스레드에서 부릅니다. 되감기가 버린 시간선의 이벤트를 지우는 자리다. */
+        void discardQueuedEvents();
 
         /** @brief 모든 구독과 큐를 비웁니다. */
         void clear();

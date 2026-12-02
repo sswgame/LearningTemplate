@@ -23,5 +23,7 @@ namespace sw
         SubsystemInitResult        initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                       shutdownSubsystem() override {}
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Game;
+        /** @brief 파생은 같은 이름의 `SubsystemSimulationState` 로 키에 싣는지를 꼭 선언한다. 이 표지를 물려받은 채 게임 범위에 넣으면 컴파일 오류다(`SubsystemCollection::add`). */
+        static constexpr SubsystemSimulationStateRequired kSimulationState{};
     };
 } // namespace sw

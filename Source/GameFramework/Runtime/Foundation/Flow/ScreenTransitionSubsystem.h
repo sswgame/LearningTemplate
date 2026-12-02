@@ -71,8 +71,9 @@ namespace sw
     class SW_GF_API ScreenTransitionSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ScreenTransitionSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면 전환
+        static constexpr const utf8*              kSubsystemName   = "ScreenTransitionSubsystem";
+        const utf8*                               getSubsystemName() const override { return kSubsystemName; }
         /** @brief 게임 인스턴스가 내려갈 때 전환 상태를 지웁니다. */
         void shutdownSubsystem() override { reset(); }
 

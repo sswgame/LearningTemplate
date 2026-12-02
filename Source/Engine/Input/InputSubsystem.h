@@ -81,9 +81,10 @@ namespace sw
     class SW_API InputSubsystem final : public Subsystem
     {
     public:
-        using ActiveDeviceChangedDelegate = Delegate<void( InputGlyphStyle )>;
-        using GamepadConnectionDelegate   = Delegate<void( uint32, bool )>;
-        using TextInputDelegate           = Delegate<void( string_view )>;
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 장치 입력이다. 재생은 기록한 의도로 돈다
+        using ActiveDeviceChangedDelegate                          = Delegate<void( InputGlyphStyle )>;
+        using GamepadConnectionDelegate                            = Delegate<void( uint32, bool )>;
+        using TextInputDelegate                                    = Delegate<void( string_view )>;
 
         InputSubsystem();
         ~InputSubsystem() override;

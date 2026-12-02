@@ -1,14 +1,15 @@
 /**
  * @file SubsystemSimulationChunks.h
  * @brief 리플레이 · 되감기 키에 서브시스템의 시뮬레이션 상태를 [이름 · 판 · 길이 · 바이트] 덩이로 쓰고 읽는 코덱입니다. 씬 서브시스템과 엔진 · 게임 인스턴스 서브시스템이 같은 코덱을 쓴다.
- * @details 선언(`SubsystemSimulationState`)은 Core/Subsystem 에 있다. 그 층은 Log 아래라 오류를 남기는 코덱은 여기 둔다.
+ * @details 선언(`SubsystemSimulationState`)은 `Subsystem.h`, 복원 문맥은 `SubsystemSimulationRestoreContext.h`(Core/Subsystem)에 있다. 그 층은 Log 아래라 오류를 남기는 코덱은 여기 둔다.
  */
 #pragma once
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/Subsystem/SubsystemSimulationState.h"
+#include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 namespace sw
 {
