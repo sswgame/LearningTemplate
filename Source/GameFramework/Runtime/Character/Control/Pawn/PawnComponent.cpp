@@ -185,7 +185,7 @@ namespace sw
     {
         if ( _pendingControllerStateBytes.empty() || controller.getOwner() == nullptr )
             return;
-        // 세운 조종자는 같은 프리팹(폰의 `_aiControllerPrefab`)에서 나와 컴포넌트 지역 id 키가 같다 — 뜬 오브젝트의 컴포넌트 상태가 그 자리로 간다.
+        // 세운 조종자는 같은 프리팹(폰의 `_aiControllerPrefab`)이나 이름 · 순번 id 로 붙인 기본 조종자(`ControlSystem`)라 컴포넌트 지역 id 키가 같다.
         ComponentStateCodec::restoreObject( *controller.getOwner(), _pendingControllerStateBytes );
         _pendingControllerStateBytes.clear();
     }
