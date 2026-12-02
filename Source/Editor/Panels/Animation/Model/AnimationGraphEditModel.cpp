@@ -2,12 +2,17 @@
 
 #include "Editor/Panels/Animation/Model/AnimationGraphEditModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
+
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
+#include "Engine/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -73,5 +78,138 @@ namespace sw::editor
     void AnimationGraphEditModel::commitTransitionEdit( const DocumentEditRecorder& recorder )
     {
         recorder.notifyEdited( "Edit Animation Transition" );
+    }
+
+    namespace
+    {
+        struct AnimationGraphEditModelInternal
+        {
+            static AnimationParameterEntry* findEntry( AnimationGraphAsset& inoutGraph, const hashed_string& name )
+            {
+                return VectorUtil::findBy<&AnimationParameterEntry::_name>( inoutGraph._listParameter, name );
+            }
+
+            /** @brief "New<종류>" 에서 시작해 선언에 없을 때까지 번호를 붙인 이름입니다. */
+            static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterKind kind )
+            {
+                fixed_string<constant::buffer::kMax64> text;
+                formatstring( text.data(), text.capacity(), "New%#", getEnumName( kind ) );
+                hashed_string name( text.view() );
+                for ( uint32 number = 2; graph.findParameter( name ) != nullptr; ++number )
+                {
+                    formatstring( text.data(), text.capacity(), "New%#%#", getEnumName( kind ), number );
+                    name = hashed_string( text.view() );
+                }
+                return name;
+            }
+        };
+    } // namespace
+
+    void AnimationGraphEditModel::addParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationParameterKind kind )
+    {
+        inoutGraph.declareParameter( AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, kind ), kind );
+        recorder.notifyEdited( "Add Animation Parameter" );
+    }
+
+    void AnimationGraphEditModel::renameParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, const hashed_string& newName )
+    {
+        AnimationParameterEntry* pEntry = AnimationGraphEditModelInternal::findEntry( inoutGraph, name );
+        if ( pEntry == nullptr || newName == name )
+            return;
+        if ( newName.empty() || inoutGraph.findParameter( newName ) != nullptr )
+        {
+            SW_LOG_WARNING_ID( "AnimationGraphParameters.NameEmptyOrTaken", "Parameter name '%#' is empty or already used - the name stays '%#'", newName.c_str(), name.c_str() );
+            return;
+        }
+        // 이름을 쓰는 칸이 함께 따라가지 않으면 저장한 글이 선언 대조에서 로드 오류다.
+        inoutGraph.forEachParameterUse( [&name, &newName]( hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
+        {
+            if ( use == name )
+                use = newName;
+        } );
+        pEntry->_name = newName;
+        recorder.notifyEdited( "Rename Animation Parameter" );
+    }
+
+    void AnimationGraphEditModel::setParameterKind( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, const AnimationParameterKind kind )
+    {
+        AnimationParameterEntry* pEntry = AnimationGraphEditModelInternal::findEntry( inoutGraph, name );
+        if ( pEntry == nullptr || pEntry->_kind == kind )
+            return;
+        uint32 refusedCount = 0;
+        inoutGraph.forEachParameterUse( [&name, kind, &refusedCount]( const hashed_string& use, AnimationParameterKind useKind, AnimationParameterKind otherKind, const utf8*, string_view, uint32 )
+        { refusedCount += ( use == name && useKind != kind && otherKind != kind ) ? 1u : 0u; } );
+        if ( refusedCount > 0 )
+        {
+            SW_LOG_WARNING_ID( "AnimationGraphParameters.KindRefusedByUses", "Parameter '%#' stays %# - %# field(s) that use it cannot read %# (pick another parameter there first)", name.c_str(),
+                               getEnumName( pEntry->_kind ), refusedCount, getEnumName( kind ) );
+            return;
+        }
+        pEntry->_kind  = kind;
+        pEntry->_value = 0.0f; // 불 · 트리거의 기본값은 0 · 1 뿐이고, 트리거는 꺼진 채 시작한다
+        recorder.notifyEdited( "Edit Animation Parameter" );
+    }
+
+    void AnimationGraphEditModel::setParameterDefault( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, const float32 value )
+    {
+        AnimationParameterEntry* pEntry = AnimationGraphEditModelInternal::findEntry( inoutGraph, name );
+        if ( pEntry == nullptr || pEntry->_kind == AnimationParameterKind::Trigger )
+            return;
+        // 같은 값이어도 알린다 — 끄는 칸은 끄는 동안 값을 바로 써 두고 놓을 때 이 명령을 부른다.
+        pEntry->_value = pEntry->_kind == AnimationParameterKind::Bool ? ( value != 0.0f ? 1.0f : 0.0f ) : value;
+        recorder.notifyEdited( "Edit Animation Parameter" );
+    }
+
+    void AnimationGraphEditModel::removeParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name )
+    {
+        const uint32 useCount = countParameterUses( inoutGraph, name );
+        if ( useCount > 0 )
+        {
+            SW_LOG_WARNING_ID( "AnimationGraphParameters.RemoveRefusedByUses", "Parameter '%#' is used by %# field(s) - pick another parameter there before removing it", name.c_str(), useCount );
+            return;
+        }
+        if ( VectorUtil::removeIf( inoutGraph._listParameter, [&name]( const AnimationParameterEntry& entry )
+        { return entry._name == name; } ) > 0 )
+            recorder.notifyEdited( "Remove Animation Parameter" );
+    }
+
+    uint32 AnimationGraphEditModel::countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name )
+    {
+        uint32 count = 0;
+        graph.forEachParameterUse( [&name, &count]( const hashed_string& use, AnimationParameterKind, AnimationParameterKind, const utf8*, string_view, uint32 )
+        { count += ( use.empty() == false && use == name ) ? 1u : 0u; } );
+        return count;
+    }
+
+    uint32 AnimationGraphEditModel::countUndeclaredParameterUses( const AnimationGraphAsset& graph )
+    {
+        uint32 count = 0;
+        graph.forEachParameterUse( [&graph, &count]( const hashed_string& use, AnimationParameterKind kind, AnimationParameterKind otherKind, const utf8*, string_view, uint32 )
+        {
+            if ( use.empty() )
+                return;
+            const AnimationParameterEntry* pDeclared = graph.findParameter( use );
+            count += ( pDeclared == nullptr || ( pDeclared->_kind != kind && pDeclared->_kind != otherKind ) ) ? 1u : 0u;
+        } );
+        return count;
+    }
+
+    void AnimationGraphEditModel::fitParameter( AnimationGraphAsset& inoutGraph, hashed_string& inoutName, const AnimationParameterKind kind, const AnimationParameterKind otherKind )
+    {
+        const auto accepts = [kind, otherKind]( const AnimationParameterEntry& entry )
+        { return entry._kind == kind || entry._kind == otherKind; };
+        const AnimationParameterEntry* pCurrent = inoutGraph.findParameter( inoutName );
+        if ( pCurrent != nullptr && accepts( *pCurrent ) )
+            return;
+        for ( const AnimationParameterEntry& entry : inoutGraph._listParameter )
+        {
+            if ( accepts( entry ) )
+            {
+                inoutName = entry._name;
+                return;
+            }
+        }
+        inoutName = AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, kind );
+        inoutGraph.declareParameter( inoutName, kind );
     }
 } // namespace sw::editor

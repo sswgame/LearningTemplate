@@ -148,6 +148,9 @@ class SelectUnitsTest(unittest.TestCase):
             self.assertEqual(borrow_unit("Source/Core/Tests/TestNew2.cpp", units, tree_root, same_folder=True).arguments, "cl -DTestOld")
             self.assertIsNone(borrow_unit("Source/Core/Client/New.cpp", units, tree_root, same_folder=True))
             self.assertIsNotNone(borrow_unit("Source/Core/Client/New.cpp", units, tree_root))
+            # 아래 Model 폴더의 TU 가 앞에 있어도 자기 폴더 TU 의 명령을 빌린다(Model 층 가드로 보면 뷰 파일이 진다).
+            nested = {"source/core/model/edit.cpp": SyntaxUnit(source / "Core/Model/Edit.cpp", "d", "cl -DEdit"), **units}
+            self.assertEqual(borrow_unit("Source/Core/NewView.cpp", nested, tree_root).arguments, "cl -DUser")
 
     def test_server_pass_reflection_input_uses_only_its_own_folder(self) -> None:
         """서버 응답 파일에 없는 리플렉션 헤더(Renderer)는 서버 구성에서 위 폴더 대상(Engine 층 0)을 빌리지 않는다."""

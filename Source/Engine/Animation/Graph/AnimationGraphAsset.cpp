@@ -358,47 +358,19 @@ namespace sw
     bool AnimationGraphAsset::validateParameterUses( ValidationContext& context ) const
     {
         bool bValid = true;
-        // 전이 비교는 수치로 보므로 실수 · 불 둘 다 받는다. 나머지 자리는 종류 하나다.
-        const auto check = [this, &context, &bValid]( const hashed_string& name, AnimationParameterKind kind, AnimationParameterKind otherKind, const utf8* pUse, const string& owner )
+        forEachParameterUse( [this, &context, &bValid]( const hashed_string& name, AnimationParameterKind kind, AnimationParameterKind otherKind, const utf8* pUse, string_view ownerName,
+                                                        uint32 ownerID )
         {
             if ( name.empty() )
                 return;
             const AnimationParameterEntry* pDeclared = findParameter( name );
             if ( pDeclared != nullptr && ( pDeclared->_kind == kind || pDeclared->_kind == otherKind ) )
                 return;
+            const string owner = ownerName.empty() ? to_string( ownerID ) : string( ownerName );
             context.addError( "AnimationGraphAsset.ParameterUndeclared", "%# '%#' uses parameter '%#' as %#, but <parameters> does not declare it with that kind", pUse, owner.c_str(),
                               name.c_str(), getEnumName( kind ) );
             bValid = false;
-        };
-        constexpr AnimationParameterKind kFloat   = AnimationParameterKind::Float;
-        constexpr AnimationParameterKind kBool    = AnimationParameterKind::Bool;
-        constexpr AnimationParameterKind kTrigger = AnimationParameterKind::Trigger;
-        for ( const AnimationGraphLink& link : _listLink )
-        {
-            if ( link._condition == AnimationConditionKind::Compare )
-                check( link._parameter, kFloat, kBool, "link", to_string( link._id ) );
-            else if ( link._condition == AnimationConditionKind::Trigger )
-                check( link._parameter, kTrigger, kTrigger, "link", to_string( link._id ) );
-        }
-        for ( const AnimationGraphNode& node : _listNode )
-        {
-            if ( node.hasBlendSpace() )
-            {
-                check( node._blendSpace._parameterX, kFloat, kFloat, "blend space", node._name );
-                check( node._blendSpace._parameterY, kFloat, kFloat, "blend space", node._name );
-            }
-            if ( node.hasPoseNode() == false )
-                continue;
-            check( node._poseNode._weightParameter, kFloat, kFloat, "pose node", node._name );
-            for ( const AnimationMontageSection& section : node._poseNode._listSection )
-            {
-                check( section._branchParameter, kBool, kBool, "montage section of", node._name );
-            }
-        }
-        for ( const AnimationGraphLayerDef& layer : _listLayer )
-        {
-            check( layer._weightParameter, kFloat, kFloat, "layer", string( layer._name.view() ) );
-        }
+        } );
         return bValid;
     }
 

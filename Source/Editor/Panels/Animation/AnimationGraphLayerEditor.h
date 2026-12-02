@@ -56,8 +56,8 @@ namespace sw::editor
         const utf8* drawLayerList( AnimationGraphAsset& inoutGraph );
         /** @brief 고른 레이어의 이름 · 클립 · 마스크 행입니다. 편집했으면 @p pInoutEdit 에 되돌리기 이름을 둡니다. */
         void drawLayerIdentityRows( AnimationGraphAsset& inoutGraph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit );
-        /** @brief 고른 레이어의 가중치 · 블렌드 · 반복 · 반감기 행입니다. */
-        void drawLayerBlendRows( AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit );
+        /** @brief 고른 레이어의 가중치 · 가중치 파라미터(@p graph 의 선언에서 고른다) · 블렌드 · 반복 · 반감기 행입니다. */
+        void drawLayerBlendRows( const AnimationGraphAsset& graph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit );
         /** @brief 본 마스크 목록과 추가 · 삭제 버튼입니다. */
         const utf8* drawMaskList( AnimationGraphAsset& inoutGraph );
         /** @brief 고른 마스크의 이름과 프리셋 파일 행입니다. 이름을 바꾸면 그 마스크를 쓰는 레이어도 따라 옮깁니다. */
