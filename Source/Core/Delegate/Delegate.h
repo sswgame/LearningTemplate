@@ -20,9 +20,11 @@ namespace sw
     /** @brief 대상 하나를 붙이는 콜백입니다(함수 · 멤버 함수 · 람다). */
     template <typename T>
     class Delegate;
-    /** @brief 여러 Delegate 를 모아 한꺼번에 호출(broadcast)합니다. */
+    /** @brief 여러 Delegate 를 모아 한꺼번에 호출(broadcast)합니다. 구현은 `MulticastDelegateImpl`, 이름은 닫기를 맡는 래퍼의 별칭입니다. */
     template <typename T>
-    class MulticastDelegate;
+    class MulticastDelegateImpl;
+    template <typename T>
+    using MulticastDelegate = SubscriptionSourceOf<MulticastDelegateImpl<T>>;
 
     // ------------------------------------------------------------------------------
     // 2) Delegate — create / operator() / isBound. 람다는 SBO 또는 힙에 둔다
@@ -337,21 +339,17 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 시그니처별로 특수화하는 멀티캐스트 델리게이트입니다. */
-    template <typename Signature>
-    class MulticastDelegate;
-
     // ------------------------------------------------------------------------------
     // 4) MulticastDelegate — add(구독) / broadcast. 구독이 풀리는 것은 broadcast 가 끝난 뒤로 미룬다
     // ------------------------------------------------------------------------------
     /**
-     * @class MulticastDelegate
+     * @class MulticastDelegateImpl
      * @brief 여러 델리게이트를 모아 두고 한꺼번에 호출하는 컨테이너입니다.
      * @details 등록은 `add` 가 돌려주는 `Subscription` 이 소유합니다. 구독이 사라지면 항목이 빠지고, 이 객체가 먼저 사라지면 구독이 무효가 됩니다.
      *          복사본은 항목을 가져가지만 구독은 원본에 남습니다(`broadcastSnapshot` 용 사본). 이동은 구독도 데려갑니다.
      */
     template <typename R, typename... Args>
-    class MulticastDelegate<R( Args... )> : public SubscriptionSource
+    class MulticastDelegateImpl<R( Args... )> : public SubscriptionSource
     {
         using delegate_type = Delegate<R( Args... )>;
 
@@ -364,16 +362,19 @@ namespace sw
 
     public:
         /** @brief 빈 구독 리스트로 둡니다. */
-        MulticastDelegate() noexcept
+        MulticastDelegateImpl() noexcept
             : _listDelegate{}
             , _listPendingAdd{}
             , _removedCount{ 0 }
             , _broadcastDepth{ 0 }
         {
         }
-        /** @brief 출처를 닫습니다(진행 중인 구독 해제를 기다린 뒤 항목이 사라진다). */
-        ~MulticastDelegate() override { closeSubscriptions(); }
 
+    protected:
+        /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다 — 진행 중인 구독 해제를 기다린 뒤 항목이 사라진다. */
+        ~MulticastDelegateImpl() override = default;
+
+    public:
         // ------------------------------------------------------------------------------
         // 복사 · 이동 — broadcast 상태는 값의 일부가 아니다
         //
@@ -390,7 +391,7 @@ namespace sw
         // 구독(`Subscription`)은 복사가 데려가지 않고 이동이 데려간다(`SubscriptionSource`). 대입은 교체되는 항목의 구독을 무효화한다.
         // ------------------------------------------------------------------------------
         /** @brief 구독 리스트만 복제합니다. broadcast 상태와 구독은 가져오지 않습니다. */
-        MulticastDelegate( const MulticastDelegate& other )
+        MulticastDelegateImpl( const MulticastDelegateImpl& other )
             : SubscriptionSource( other )
             , _listDelegate{ other.copyLiveEntries() }
             , _listPendingAdd{}
@@ -400,7 +401,7 @@ namespace sw
         }
 
         /** @brief 구독 리스트를 넘겨받습니다. 원본은 빈 상태로 남습니다. */
-        MulticastDelegate( MulticastDelegate&& other ) noexcept
+        MulticastDelegateImpl( MulticastDelegateImpl&& other ) noexcept
             : SubscriptionSource( static_cast<SubscriptionSource&&>( other ) ) // 기반 몫만 옮긴다. 아래 칸은 아직 그대로다
             , _listDelegate{ other.takeLiveEntries() }
             , _listPendingAdd{}
@@ -410,7 +411,7 @@ namespace sw
         }
 
         /** @brief 구독 리스트만 대입합니다. 이 객체의 broadcast 깊이는 그대로 둡니다. */
-        MulticastDelegate& operator=( const MulticastDelegate& other )
+        MulticastDelegateImpl& operator=( const MulticastDelegateImpl& other )
         {
             if ( this != &other )
             {
@@ -421,7 +422,7 @@ namespace sw
         }
 
         /** @brief 구독 리스트를 넘겨받습니다. 이 객체의 broadcast 깊이는 그대로 둡니다. */
-        MulticastDelegate& operator=( MulticastDelegate&& other ) noexcept
+        MulticastDelegateImpl& operator=( MulticastDelegateImpl&& other ) noexcept
         {
             if ( this != &other )
             {
@@ -432,7 +433,7 @@ namespace sw
         }
 
         /** @brief 두 멀티캐스트 델리게이트가 같은 대상 목록을 가졌는지 비교합니다. */
-        bool operator==( const MulticastDelegate& other ) const
+        bool operator==( const MulticastDelegateImpl& other ) const
         {
             if ( _listDelegate.size() != other._listDelegate.size() )
                 return false;
@@ -447,7 +448,7 @@ namespace sw
         }
 
         /** @brief 다른지 비교합니다. */
-        bool operator!=( const MulticastDelegate& other ) const { return ( *this == other ) == false; }
+        bool operator!=( const MulticastDelegateImpl& other ) const { return ( *this == other ) == false; }
 
         /** @brief 등록된 델리게이트가 하나라도 있는지 확인합니다. */
         bool isBound() const { return _listDelegate.empty() == false; }

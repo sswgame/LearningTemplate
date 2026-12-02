@@ -490,7 +490,11 @@ namespace sw
         if ( clang_Cursor_isNull( declaration ) != 0 )
             return {};
         const CXCursor specialized = clang_getSpecializedCursorTemplate( declaration );
-        return CursorReaderInternal::joinSemanticScopes( clang_Cursor_isNull( specialized ) == 0 ? specialized : declaration, CursorReaderInternal::ScopeJoin::SkipInlineNamespace );
+        string         identity    = CursorReaderInternal::joinSemanticScopes( clang_Cursor_isNull( specialized ) == 0 ? specialized : declaration, CursorReaderInternal::ScopeJoin::SkipInlineNamespace );
+        // 구독 출처는 닫기 래퍼로 감싼 구현이다(`MulticastDelegate` = `SubscriptionSourceOf<MulticastDelegateImpl<…>>`) — 정체는 구현 쪽이다.
+        if ( identity == typeidentity::kSubscriptionSourceWrapper )
+            return getTypeIdentity( clang_Type_getTemplateArgumentAsType( canonical, 0 ) );
+        return identity;
     }
 
     bool CursorReader::containsTypeIdentity( const CXType type, const string_view identity )

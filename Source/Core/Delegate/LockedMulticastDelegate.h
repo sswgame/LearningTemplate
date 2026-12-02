@@ -26,16 +26,18 @@
 
 namespace sw
 {
-    /** @brief 시그니처별로 특수화하는 스레드 안전 멀티캐스트 델리게이트입니다. */
+    /** @brief 시그니처별로 특수화하는 스레드 안전 멀티캐스트 델리게이트의 구현입니다. 이름(`LockedMulticastDelegate`)은 닫기를 맡는 래퍼의 별칭입니다. */
     template <typename Signature>
-    class LockedMulticastDelegate;
+    class LockedMulticastDelegateImpl;
+    template <typename Signature>
+    using LockedMulticastDelegate = SubscriptionSourceOf<LockedMulticastDelegateImpl<Signature>>;
 
     /**
-     * @class LockedMulticastDelegate
+     * @class LockedMulticastDelegateImpl
      * @brief 등록은 `add` 가 돌려주는 `Subscription` 이 소유합니다. 어느 스레드에서나 등록 · 해제 · 방송할 수 있습니다. 복사 · 이동은 막혀 있습니다(주인의 멤버로 둔다).
      */
     template <typename R, typename... Args>
-    class LockedMulticastDelegate<R( Args... )> final : public SubscriptionSource
+    class LockedMulticastDelegateImpl<R( Args... )> : public SubscriptionSource
     {
         using multicast_type = MulticastDelegate<R( Args... )>;
 
@@ -66,7 +68,7 @@ namespace sw
         static constexpr uint32 kRetireWaitStepMs   = 10;
         static constexpr uint32 kRetireWaitReportMs = 10000; ///< 기다림이 이만큼 이어지면 알린다(포기하지 않는다)
 
-        LockedMulticastDelegate()
+        LockedMulticastDelegateImpl()
             : SubscriptionSource{}
             , _mutex{}
             , _inner{}
@@ -77,14 +79,16 @@ namespace sw
             , _bBound{ SW_FALSE }
         {
         }
-        /** @brief 출처를 닫습니다. 다른 스레드에서 진행 중인 해제(그 안의 방송 대기 포함)가 끝난 뒤 멤버가 사라진다. */
-        ~LockedMulticastDelegate() override { closeSubscriptions(); }
+        LockedMulticastDelegateImpl( const LockedMulticastDelegateImpl& )            = delete;
+        LockedMulticastDelegateImpl& operator=( const LockedMulticastDelegateImpl& ) = delete;
+        LockedMulticastDelegateImpl( LockedMulticastDelegateImpl&& )                 = delete;
+        LockedMulticastDelegateImpl& operator=( LockedMulticastDelegateImpl&& )      = delete;
 
-        LockedMulticastDelegate( const LockedMulticastDelegate& )            = delete;
-        LockedMulticastDelegate& operator=( const LockedMulticastDelegate& ) = delete;
-        LockedMulticastDelegate( LockedMulticastDelegate&& )                 = delete;
-        LockedMulticastDelegate& operator=( LockedMulticastDelegate&& )      = delete;
+    protected:
+        /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다 — 다른 스레드에서 진행 중인 해제(그 안의 방송 대기 포함)가 끝난 뒤 멤버가 사라진다. */
+        ~LockedMulticastDelegateImpl() override = default;
 
+    public:
         /** @brief 델리게이트를 등록하고 그 등록을 소유하는 구독을 돌려줍니다. 비어 있으면 빈 구독입니다. */
         [[nodiscard]] Subscription add( const delegate_type& newDelegate )
         {

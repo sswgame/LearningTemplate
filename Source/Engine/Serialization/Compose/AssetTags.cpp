@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
@@ -234,13 +235,11 @@ namespace sw
         , _listContribution{}
         , _tags{}
         , _contributionIDAllocator{}
+        , _pSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &AssetTags::releaseContribution, this ) ) }
     {
     }
 
-    AssetTags::~AssetTags()
-    {
-        closeSubscriptions();
-    }
+    AssetTags::~AssetTags() = default;
 
     bool AssetTags::setAxisTags( const AssetTagSet& tags )
     {
@@ -358,13 +357,13 @@ namespace sw
             _listContribution.push_back( std::move( contribution ) );
             listChanged = rebuildTags();
         }
-        Subscription subscription = issueSubscription( id );
+        Subscription subscription = _pSubscriptions->issue( id );
         if ( listChanged.empty() == false )
             _composition.notifyTagsChanged( listChanged );
         return subscription;
     }
 
-    void AssetTags::releaseSubscription( uint64 id )
+    void AssetTags::releaseContribution( uint64 id )
     {
         vector<string> listChanged;
         {

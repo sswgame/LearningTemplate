@@ -18,6 +18,7 @@
 #pragma once
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -53,9 +54,6 @@ namespace sw
     class RigidBody2DComponent;
     class RigidBodyComponent;
     class SceneStreamingSubsystem;
-    class Subscription;
-    template <typename TKey>
-    class SubscriptionList;
 
     /**
      * @struct ContactStayListener
@@ -420,50 +418,50 @@ namespace sw
         PhysicsSubsystem* findInitializedPhysicsSystem() const;
 
     private:
-        GameObjectManager&                                      _manager;             ///< 이 서비스를 가진 매니저(이벤트의 오브젝트 id 를 푼다)
-        PhysicsSubsystem*                                       _pPhysicsSystem;      ///< 매니저의 서비스 묶음에서 받은 물리 서비스(빌림)
-        vector<BoxCollider2DComponent*>                         _listCollider2D;      ///< 콜라이더가 자기 자리(`_colliderIndex`)를 든다
-        vector<BoxCollider2DComponent*>                         _listMovedCollider2D; ///< 이번 프레임에 움직인 콜라이더(연속 판정의 상대 운동, `sweepContinuousColliders2D` 가 다시 채운다)
-        vector<SweptOverlap2D>                                  _listSweptOverlap2D;  ///< 이번 프레임에 연속 콜라이더가 쓸고 지나간 겹침(`step` 이 비운다)
-        unique_ptr<IPhysicsScene3D>                             _pScene3D;
-        unique_ptr<IPhysicsScene2D>                             _pScene2D;
-        FixedStepTimer                                          _stepTimer;
-        vector<PhysicsComponent*>                               _arrListComponent[3]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
-        vector<uint32>                                          _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
-        vector<uint32>                                          _listBodyPoseSlot2D;  ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
-        vector<PhysicsContactEvent3D>                           _listFrameEvent3D;
-        vector<PhysicsContactEvent2D>                           _listFrameEvent2D;
-        vector<size_t>                                          _listStepEventEnd3D;                 ///< 이번 프레임의 스텝마다 그 스텝까지 `_listFrameEvent3D` 에 쌓인 수 — 알림이 온 스텝을 가른다
-        vector<size_t>                                          _listStepEventEnd2D;                 ///< 위와 같다(2D)
-        PoseReadBuffer<PhysicsDimension3D>                      _poseRead3D;                         ///< 스텝마다 움직인 3D 바디의 자세 읽기
-        PoseReadBuffer<PhysicsDimension2D>                      _poseRead2D;                         ///< 위와 같다(2D)
-        vector<PoseWrite>                                       _listPoseWrite;                      ///< 이번 프레임 끝 자세 쓰기(`queuePoseWrite`)
-        vector<PhysicsCharacterMove3D>                          _listCharacterMove3D;                ///< 이번 스텝의 캐릭터 이동(`queueCharacterMove`, 재사용)
-        vector<SceneTransformWrite>                             _listTransformWrite;                 ///< 그 가운데 부모 없는 것의 일괄 쓰기(`applyPoseWrites` 가 채운다, 재사용)
-        vector<PhysicsContactEvent3D>                           _listDispatchEvent3D;                ///< `dispatchEvents` 가 처리하는 동안의 사본(재사용)
-        vector<PhysicsContactEvent2D>                           _listDispatchEvent2D;                ///< 위와 같다
-        vector<SweptOverlap2D>                                  _listDispatchSwept;                  ///< 위와 같다
-        PhysicsOverlapTracker                                   _overlapTracker;                     ///< 바디 쌍 겹침 → 오브젝트 쌍 진입 · 이탈 · 유지(겹침을 나누는 유일한 길)
-        vector<SpawnedObject>                                   _listSpawnedObject;                  ///< 첫 바디가 생겨 아직 첫 스텝의 나눠 주기를 지나지 않은 오브젝트(`markObjectSpawned`)
-        vector<PhysicsOverlapEvent>                             _listOverlapTransition;              ///< 이번 프레임 진입 · 이탈(`dispatchEvents` 재사용)
-        vector<PhysicsOverlapEvent>                             _listOverlapStay;                    ///< 이번 프레임 겹침 유지(올린 듣는 쪽이 있을 때만, 재사용)
-        unordered_map<uint64, vector<ContactStayListenerEntry>> _mapStayListener;                    ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
-        unordered_map<uint64, uint64>                           _mapStayListenerObject;              ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
-        vector<ContactStayListenerEntry>                        _listStayTarget;                     ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
-        PhysicsContactLogEntry                                  _arrContactLog[kContactLogCapacity]; ///< 시작 · 끝 접촉 고리(진단 — `collectContactLog`)
-        uint64                                                  _contactLogCount;                    ///< 기록한 누계(다음 칸은 `% kContactLogCapacity`)
-        uint64                                                  _stepCount;
-        vector<uint8>                                           _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
-        unordered_map<uint64, uint64>                           _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
-        unique_ptr<FloorTracking>                               _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
-        uint32                                                  _openReadScopeCount;       ///< 열린 읽기 구간 수(`openReadScope` · `closeReadScope`, 게임 스레드)
-        DebrisBudget                                            _debrisBudget;
-        Duration                                                _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)
-        uint8                                                   _bConfigured         : 1;
-        uint8                                                   _bFrameEventsPending : 1;   ///< 마지막 `step` 의 이벤트를 아직 나눠 주지 않았다(`deliverFrameEvents`)
-        uint8                                                   _bStreamingHolds     : 1;   ///< 스트리밍하는 씬이라 바닥을 묻는 중이다(`updateStreamingHolds` — 스트리밍이 끝나면 한 번 모두 푼다)
-        uint64                                                  _lastStayListenerID;        ///< 마지막으로 준 유지 듣는 쪽 번호(0 은 없음)
-        unique_ptr<SubscriptionList<uint64>>                    _stayListenerSubscriptions; ///< 유지 듣는 쪽의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        GameObjectManager&                                             _manager;             ///< 이 서비스를 가진 매니저(이벤트의 오브젝트 id 를 푼다)
+        PhysicsSubsystem*                                              _pPhysicsSystem;      ///< 매니저의 서비스 묶음에서 받은 물리 서비스(빌림)
+        vector<BoxCollider2DComponent*>                                _listCollider2D;      ///< 콜라이더가 자기 자리(`_colliderIndex`)를 든다
+        vector<BoxCollider2DComponent*>                                _listMovedCollider2D; ///< 이번 프레임에 움직인 콜라이더(연속 판정의 상대 운동, `sweepContinuousColliders2D` 가 다시 채운다)
+        vector<SweptOverlap2D>                                         _listSweptOverlap2D;  ///< 이번 프레임에 연속 콜라이더가 쓸고 지나간 겹침(`step` 이 비운다)
+        unique_ptr<IPhysicsScene3D>                                    _pScene3D;
+        unique_ptr<IPhysicsScene2D>                                    _pScene2D;
+        FixedStepTimer                                                 _stepTimer;
+        vector<PhysicsComponent*>                                      _arrListComponent[3]; ///< 단계(`PhysicsComponentPhase`)마다 하나. 컴포넌트가 자기 자리(`_physicsIndex`)를 든다
+        vector<uint32>                                                 _listBodyPoseSlot3D;  ///< 3D 바디 핸들의 칸 번호 → 강체 칸 번호(없으면 `PhysicsPoseStorageSubsystem::kInvalidSlot`, `registerBodyOwner`)
+        vector<uint32>                                                 _listBodyPoseSlot2D;  ///< 2D 바디 핸들의 칸 번호 → 강체 칸 번호
+        vector<PhysicsContactEvent3D>                                  _listFrameEvent3D;
+        vector<PhysicsContactEvent2D>                                  _listFrameEvent2D;
+        vector<size_t>                                                 _listStepEventEnd3D;                 ///< 이번 프레임의 스텝마다 그 스텝까지 `_listFrameEvent3D` 에 쌓인 수 — 알림이 온 스텝을 가른다
+        vector<size_t>                                                 _listStepEventEnd2D;                 ///< 위와 같다(2D)
+        PoseReadBuffer<PhysicsDimension3D>                             _poseRead3D;                         ///< 스텝마다 움직인 3D 바디의 자세 읽기
+        PoseReadBuffer<PhysicsDimension2D>                             _poseRead2D;                         ///< 위와 같다(2D)
+        vector<PoseWrite>                                              _listPoseWrite;                      ///< 이번 프레임 끝 자세 쓰기(`queuePoseWrite`)
+        vector<PhysicsCharacterMove3D>                                 _listCharacterMove3D;                ///< 이번 스텝의 캐릭터 이동(`queueCharacterMove`, 재사용)
+        vector<SceneTransformWrite>                                    _listTransformWrite;                 ///< 그 가운데 부모 없는 것의 일괄 쓰기(`applyPoseWrites` 가 채운다, 재사용)
+        vector<PhysicsContactEvent3D>                                  _listDispatchEvent3D;                ///< `dispatchEvents` 가 처리하는 동안의 사본(재사용)
+        vector<PhysicsContactEvent2D>                                  _listDispatchEvent2D;                ///< 위와 같다
+        vector<SweptOverlap2D>                                         _listDispatchSwept;                  ///< 위와 같다
+        PhysicsOverlapTracker                                          _overlapTracker;                     ///< 바디 쌍 겹침 → 오브젝트 쌍 진입 · 이탈 · 유지(겹침을 나누는 유일한 길)
+        vector<SpawnedObject>                                          _listSpawnedObject;                  ///< 첫 바디가 생겨 아직 첫 스텝의 나눠 주기를 지나지 않은 오브젝트(`markObjectSpawned`)
+        vector<PhysicsOverlapEvent>                                    _listOverlapTransition;              ///< 이번 프레임 진입 · 이탈(`dispatchEvents` 재사용)
+        vector<PhysicsOverlapEvent>                                    _listOverlapStay;                    ///< 이번 프레임 겹침 유지(올린 듣는 쪽이 있을 때만, 재사용)
+        unordered_map<uint64, vector<ContactStayListenerEntry>>        _mapStayListener;                    ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
+        unordered_map<uint64, uint64>                                  _mapStayListenerObject;              ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
+        vector<ContactStayListenerEntry>                               _listStayTarget;                     ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
+        PhysicsContactLogEntry                                         _arrContactLog[kContactLogCapacity]; ///< 시작 · 끝 접촉 고리(진단 — `collectContactLog`)
+        uint64                                                         _contactLogCount;                    ///< 기록한 누계(다음 칸은 `% kContactLogCapacity`)
+        uint64                                                         _stepCount;
+        vector<uint8>                                                  _pendingSimulationState3D; ///< 바디가 다시 선 뒤 되돌릴 3D 상태(`restoreSimulationState`)
+        unordered_map<uint64, uint64>                                  _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
+        unique_ptr<FloorTracking>                                      _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
+        uint32                                                         _openReadScopeCount;       ///< 열린 읽기 구간 수(`openReadScope` · `closeReadScope`, 게임 스레드)
+        DebrisBudget                                                   _debrisBudget;
+        Duration                                                       _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)
+        uint8                                                          _bConfigured         : 1;
+        uint8                                                          _bFrameEventsPending : 1;   ///< 마지막 `step` 의 이벤트를 아직 나눠 주지 않았다(`deliverFrameEvents`)
+        uint8                                                          _bStreamingHolds     : 1;   ///< 스트리밍하는 씬이라 바닥을 묻는 중이다(`updateStreamingHolds` — 스트리밍이 끝나면 한 번 모두 푼다)
+        uint64                                                         _lastStayListenerID;        ///< 마지막으로 준 유지 듣는 쪽 번호(0 은 없음)
+        unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _stayListenerSubscriptions; ///< 유지 듣는 쪽의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 
     /**

@@ -333,7 +333,15 @@ namespace sw
                         return written;
                     break;
                 }
-                return clang_Type_getTemplateArgumentAsType( clang_getCanonicalType( fieldType ), 0 );
+                // 정규 타입은 닫기 래퍼(`SubscriptionSourceOf<MulticastDelegateImpl<F>>`)라 함수 타입은 한 겹 안쪽 인자다.
+                CXType canonical = clang_getCanonicalType( fieldType );
+                for ( int32 depth = 0; depth < 2; ++depth )
+                {
+                    canonical = clang_Type_getTemplateArgumentAsType( canonical, 0 );
+                    if ( canonical.kind == CXType_FunctionProto )
+                        break;
+                }
+                return canonical;
             }
 
             static CXChildVisitResult methodAnnotationVisitor( CXCursor cursor, CXCursor, CXClientData data )

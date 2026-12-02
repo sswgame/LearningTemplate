@@ -26,12 +26,13 @@
 namespace sw
 {
     /**
-     * @class SubscriptionList
+     * @class SubscriptionListImpl
      * @brief 살아 있는 구독을 들고, 풀린 구독을 주인의 해제 델리게이트로 알리는 목록입니다. 사라지면 남은 구독을 모두 무효화합니다.
+     * @details 쓰는 이름은 닫기를 맡는 래퍼의 별칭 `SubscriptionList` 이다.
      * @tparam TKey 등록 열쇠 — `uint64` 번호나 항목 포인터
      */
-    template <typename TKey = uint64>
-    class SubscriptionList final : public SubscriptionSource
+    template <typename TKey>
+    class SubscriptionListImpl : public SubscriptionSource
     {
         static_assert( std::is_same_v<TKey, uint64> || std::is_pointer_v<TKey>, "SubscriptionList keys are uint64 ids or item pointers" );
 
@@ -39,17 +40,15 @@ namespace sw
         /** @brief 열쇠 @p key 의 구독이 풀렸을 때 부르는 주인의 함수입니다. 목록 잠금은 풀려 있다. */
         using ReleaseFunction = Delegate<void( TKey )>;
 
-        explicit SubscriptionList( const ReleaseFunction& onRelease ) noexcept
+        explicit SubscriptionListImpl( const ReleaseFunction& onRelease ) noexcept
             : _onRelease{ onRelease }
         {
         }
-        /** @brief 닫습니다 — 다른 스레드에서 진행 중인 해제 델리게이트가 끝날 때까지 기다린다(주인이 이 목록을 맨 끝 멤버로 두면 주인의 다른 멤버보다 먼저 닫힌다). */
-        ~SubscriptionList() override { closeSubscriptions(); }
 
-        SubscriptionList( const SubscriptionList& )            = delete;
-        SubscriptionList& operator=( const SubscriptionList& ) = delete;
-        SubscriptionList( SubscriptionList&& )                 = delete;
-        SubscriptionList& operator=( SubscriptionList&& )      = delete;
+        SubscriptionListImpl( const SubscriptionListImpl& )            = delete;
+        SubscriptionListImpl& operator=( const SubscriptionListImpl& ) = delete;
+        SubscriptionListImpl( SubscriptionListImpl&& )                 = delete;
+        SubscriptionListImpl& operator=( SubscriptionListImpl&& )      = delete;
 
         /** @brief 등록 @p key 를 소유하는 구독을 만듭니다. 항목 열쇠는 해제 함수 없이 내주지 않는다(풀릴 때 부를 곳이 없다). */
         [[nodiscard]] Subscription issue( const TKey key ) noexcept
@@ -64,6 +63,10 @@ namespace sw
         void detach( const TKey key ) noexcept { detachSubscription( toID( key ) ); }
         /** @brief 살아 있는 구독을 모두 무효화합니다(해제 델리게이트는 부르지 않는다 — 주인이 등록을 따로 비운다). */
         void detachAll() noexcept { detachAllSubscriptions(); }
+
+    protected:
+        /** @brief 닫기는 래퍼가 먼저 한다 — 다른 스레드에서 진행 중인 해제 델리게이트가 끝날 때까지 기다린다(주인이 이 목록을 맨 끝 멤버로 두면 주인의 다른 멤버보다 먼저 닫힌다). */
+        ~SubscriptionListImpl() override = default;
 
     private:
         static uint64 toID( const TKey key ) noexcept
@@ -90,4 +93,7 @@ namespace sw
     private:
         ReleaseFunction _onRelease;
     };
+
+    template <typename TKey = uint64>
+    using SubscriptionList = SubscriptionSourceOf<SubscriptionListImpl<TKey>>;
 } // namespace sw

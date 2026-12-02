@@ -16,22 +16,22 @@
 namespace sw
 {
     /**
-     * @class DelegateSlot
+     * @class DelegateSlotImpl
      * @brief 델리게이트(@p TDelegate — `Delegate<…>` 이나 그 별칭) 하나를 담는 칸입니다. `bind` 가 구독을 돌려주고, 그 구독이 풀리면 칸이 빕니다.
+     * @details 쓰는 이름은 닫기를 맡는 래퍼의 별칭 `DelegateSlot` 이다.
      */
     template <typename TDelegate>
-    class DelegateSlot final : public SubscriptionSource
+    class DelegateSlotImpl : public SubscriptionSource
     {
     public:
         using delegate_type = TDelegate;
 
-        DelegateSlot() = default;
-        ~DelegateSlot() override { closeSubscriptions(); }
-        DelegateSlot( const DelegateSlot& )            = delete;
-        DelegateSlot& operator=( const DelegateSlot& ) = delete;
+        DelegateSlotImpl()                                     = default;
+        DelegateSlotImpl( const DelegateSlotImpl& )            = delete;
+        DelegateSlotImpl& operator=( const DelegateSlotImpl& ) = delete;
         /** @brief 칸과 그 구독을 함께 옮깁니다(구독이 새 자리를 가리킨다). 칸을 담은 객체가 옮겨질 때 쓴다. */
-        DelegateSlot( DelegateSlot&& )            = default;
-        DelegateSlot& operator=( DelegateSlot&& ) = default;
+        DelegateSlotImpl( DelegateSlotImpl&& )            = default;
+        DelegateSlotImpl& operator=( DelegateSlotImpl&& ) = default;
 
         /** @brief 칸에 @p delegate 를 겁니다. 칸이 이미 차 있으면 부른 쪽의 결함이라 단언합니다(주인이 둘이다). */
         [[nodiscard]] Subscription bind( delegate_type delegate )
@@ -47,6 +47,9 @@ namespace sw
         const delegate_type& get() const { return _delegate; }
 
     protected:
+        /** @brief 닫기는 래퍼(`SubscriptionSourceOf`)가 먼저 한다. */
+        ~DelegateSlotImpl() override = default;
+
         void releaseSubscription( uint64 id ) override
         {
             // 지금 건 것의 구독만 칸을 비운다(훑기가 비운 뒤 다시 건 것을 앞 구독이 지우지 않게).
@@ -58,4 +61,7 @@ namespace sw
         delegate_type _delegate{};
         uint64        _bindingID{ 0 }; ///< 지금 칸을 쥔 구독의 번호
     };
+
+    template <typename TDelegate>
+    using DelegateSlot = SubscriptionSourceOf<DelegateSlotImpl<TDelegate>>;
 } // namespace sw

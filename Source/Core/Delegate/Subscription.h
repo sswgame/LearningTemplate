@@ -127,15 +127,13 @@ namespace sw
      * @details 파생 클래스는 등록할 때 `issueSubscription( id )` 로 구독을 만들어 돌려주고, 구독이 풀릴 때 불리는 `releaseSubscription( id )` 에서
      *          그 등록을 지웁니다. 복사본은 구독을 넘겨받지 않습니다(구독은 원본의 등록이다). 이동은 구독을 데려갑니다(구독이 새 자리를 가리킨다).
      *          `releaseSubscription` 은 목록 잠금을 놓은 뒤 부른다 — 파생 클래스가 자기 잠금을 잡아도 순서가 뒤집히지 않는다.
-     *          파생 소멸자는 첫 줄에서 `closeSubscriptions()` 를 부릅니다 — 파생 멤버가 사라지기 전에 진행 중인 해제를 기다려야 하기 때문이다.
-     *          빠뜨리면 기반 소멸자가 멈춘다(그 형식을 지우는 첫 테스트에서 드러난다).
+     *          파생 형식(구현)은 소멸자를 protected 로 두고, 쓰는 이름은 `SubscriptionSourceOf<구현>` 의 별칭이다. 그 final 래퍼의 소멸자가 구현 멤버보다
+     *          먼저 닫으므로(진행 중인 해제를 기다린다) 닫기를 빠뜨릴 수 없다. 닫기는 private 이라 래퍼 말고는 부르지 못한다.
      */
     class SubscriptionSource
     {
     public:
         SubscriptionSource() noexcept = default;
-        /** @brief 파생 소멸자가 닫았는지 확인합니다. 닫지 않았으면 멈춥니다. */
-        virtual ~SubscriptionSource() { assertClosed(); }
 
         /** @brief 복사본은 구독을 넘겨받지 않습니다. */
         SubscriptionSource( const SubscriptionSource& ) noexcept
@@ -183,8 +181,13 @@ namespace sw
 
     private:
         friend class Subscription;
+        template <typename TImpl>
+        friend class SubscriptionSourceOf;
 
     protected:
+        /** @brief 닫혔는지 확인합니다. 래퍼(`SubscriptionSourceOf`)를 거치지 않고 지운 파생이면 멈춥니다. */
+        virtual ~SubscriptionSource() { assertClosed(); }
+
         /** @brief 이 스레드가 지금 이 출처의 `BroadcastScope` 안이면 true 입니다. 방송 안의 해제가 자기 방송을 기다리지 않게 가른다. */
         [[nodiscard]] SW_API bool isInBroadcastOnThisThread() const noexcept;
 
@@ -209,14 +212,14 @@ namespace sw
         /** @brief 살아 있는 구독을 모두 무효화합니다. 등록은 파생 클래스가 따로 지웁니다(전체 비우기). 출처는 산다 — 진행 중인 해제는 기다리지 않습니다. */
         SW_API void detachAllSubscriptions() noexcept;
 
+    private:
         /**
-         * @brief 출처를 닫습니다 — 구독을 모두 무효화하고, 다른 스레드에서 진행 중인 `releaseSubscription` 이 끝날 때까지 기다립니다. 파생 소멸자 첫 줄에서 부릅니다.
+         * @brief 출처를 닫습니다 — 구독을 모두 무효화하고, 다른 스레드에서 진행 중인 `releaseSubscription` 이 끝날 때까지 기다립니다. `SubscriptionSourceOf` 소멸자만 부릅니다.
          * @details 기다림은 끝까지 한다(포기하면 해제가 소멸된 파생을 만진다). 이 스레드가 이 출처의 해제 안에서 닫으면 그 해제는 기다리지 않는다(자기를 기다리게 된다).
          *          두 번 불러도 된다. 닫힌 뒤 `issueSubscription` 은 결함이다.
          */
         SW_API void closeSubscriptions() noexcept;
 
-    private:
         /** @brief @p other 의 제어 블록을 데려옵니다. 이 객체는 블록이 없어야 합니다. */
         SW_API void takeSubscriptionsFrom( SubscriptionSource& other ) noexcept;
         /** @brief 구독을 무효화하고 블록 참조를 놓습니다(이동 대입 — 출처는 산다). 진행 중인 해제는 기다리지 않습니다. */
@@ -227,4 +230,34 @@ namespace sw
     private:
         atomic<SubscriptionControl*> _pControl{ nullptr }; ///< 제어 블록. 첫 구독 전에는 nullptr, 닫히면 닫힘 표시(`Subscription.cpp`)
     };
+
+    /**
+     * @class SubscriptionSourceOf
+     * @brief 출처 구현 @p TImpl 을 감싸 소멸자 첫 줄에서 닫는 final 래퍼입니다. 출처 형식의 이름은 이것의 별칭이다(`MulticastDelegate` · `SubscriptionList` …).
+     * @details 구현 멤버는 이 소멸자가 끝난 뒤에 사라지므로, 다른 스레드의 해제가 쓰는 멤버가 먼저 사라질 수 없다.
+     *          구현은 소멸자를 protected 로 둔다. 래퍼 없이 구현을 바로 만들면 지울 수 없어 컴파일이 멈춘다.
+     */
+    template <typename TImpl>
+    class SubscriptionSourceOf final : public TImpl
+    {
+        static_assert( std::is_base_of_v<SubscriptionSource, TImpl>, "SubscriptionSourceOf wraps a SubscriptionSource implementation" );
+        static_assert( std::is_destructible_v<TImpl> == false, "SubscriptionSource implementations keep their destructor protected - only SubscriptionSourceOf may destroy them" );
+
+    public:
+        using TImpl::TImpl;
+
+        SubscriptionSourceOf()                                         = default;
+        SubscriptionSourceOf( const SubscriptionSourceOf& )            = default;
+        SubscriptionSourceOf( SubscriptionSourceOf&& )                 = default;
+        SubscriptionSourceOf& operator=( const SubscriptionSourceOf& ) = default;
+        SubscriptionSourceOf& operator=( SubscriptionSourceOf&& )      = default;
+        ~SubscriptionSourceOf() override { static_cast<SubscriptionSource*>( this )->closeSubscriptions(); }
+    };
+
+    /**
+     * @brief 주인이 멤버로 드는 구독 목록의 구현입니다(`SubscriptionList.h`, 이름은 그 헤더의 별칭 `SubscriptionList`).
+     * @details 정의를 끌어오지 않는 헤더는 `unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>>` 칸을 두고 .cpp 에서 만든다(별칭 템플릿은 두 번 선언할 수 없다).
+     */
+    template <typename TKey>
+    class SubscriptionListImpl;
 } // namespace sw

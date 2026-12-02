@@ -317,6 +317,6 @@ namespace sw
     void SubscriptionSource::assertClosed() const noexcept
     {
         if ( _pControl.load( std::memory_order_acquire ) != getClosedControl() )
-            SW_LOW_LEVEL_FATAL( "SubscriptionSource destroyed without closeSubscriptions - call it first in the derived destructor" );
+            SW_LOW_LEVEL_FATAL( "SubscriptionSource destroyed without closeSubscriptions - name the type through SubscriptionSourceOf<Impl> and keep the Impl destructor protected" );
     }
 } // namespace sw
