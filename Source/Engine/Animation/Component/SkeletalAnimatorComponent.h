@@ -30,7 +30,9 @@
 #include "Engine/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
@@ -208,7 +210,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 주인이 다시 세우는 파생 캐릭터(사격장 적)는 주인의 상태 바이트가 이 상태 칸을 싣는다(`StateIO::reflected`). 칸에 핸들이 없어 상태 바이트로 실린다. */
+        /** @brief 재생 상태 칸을 코덱 상태로도 싣는다(`StateIO::reflected`). 받은 애니메이터는 시작에서 그 값을 열고 시작 상태를 틀지 않는다. 주인이 다시 세우는 파생 몸(사격장 적)도 몸 바이트로 같은 코덱을 탄다. */
         static constexpr bool kStateBytesRoot = true;
 
         SkeletalAnimatorComponent();
@@ -216,6 +218,11 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 받은 상태는 `onBeginPlay` 가 그래프를 읽기 전에 연다. 시작 뒤에 받은 상태(풀에서 다시 쓰는 파생 몸)는 `onStateApplied` 가 그 자리에서 되돌린다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
+        /** @brief 시작 뒤에 받은 재생 상태로 플레이어 · 레이어를 되돌립니다. 클립을 읽는 중이면 읽힌 뒤에 한다. 시작 안에서 연 상태는 시작이 그래프를 지은 뒤 되돌린다. */
+        void onStateApplied( bool bRestored ) override;
         void onPropertyChanged( hashed_string propertyName ) override;
         /**
          * @brief 풀 반환: 게임플레이가 쓴 파라미터(`Dead` · 트리거)와 코드 레이어(맞음 움찔)를 걷고 시작 상태(`_initialState`)부터 다시 재생합니다(지난 포즈에서 섞지 않는다).
@@ -265,12 +272,6 @@ namespace sw
         bool isWaitingForAnimationAssets() const { return _bClipsPending == SW_TRUE; }
         /** @brief 시작 때 요청한 클립을 그 자리에서 기다려(같은 로드 블록, 이 스레드가 돕는다) 마무리합니다. 테스트 · 에디터 미리보기처럼 이번 프레임에 포즈가 필요할 때 부릅니다. */
         void waitForAnimationAssets();
-        /**
-         * @brief 상태 바이트로 상태 칸을 읽은 직후 부릅니다 — 주인이 파생 오브젝트를 다시 세워 상태를 입힌 자리(`ShooterEnemyComponent::launchRestored`).
-         * @details 읽은 되살릴 값으로 플레이어 · 레이어를 되돌린다. 시작 전이거나 클립을 읽는 중이면 그래프가 선 뒤에 한다. 오브젝트 상태로 되살린 인스턴스(`isStateRestored`)는
-         *          시작이 스스로 부르므로 부르지 않는다.
-         */
-        void resumeRestoredPlayback();
 
         /** @brief 상태 기계 파라미터입니다. 키는 그래프가 선언하고(시작 때 그래프를 읽으며 정한다) 게임 코드가 틱에서 형식 키로 씁니다. */
         AnimationParameterSet&       getParameters() { return _parameters; }
@@ -657,8 +658,9 @@ namespace sw
         SW_TRANSIENT AnimationGraphAsset        _graph;
         SW_TRANSIENT AnimationGraphPlayer       _graphPlayer;
         PROPERTY( RuntimeState )
-        AnimationParameterSet        _parameters{}; ///< 게임 코드가 쓰는 파라미터 그 자체다(트리거 포함) — 비추지 않고 바로 싣는다
-        SharedAssetRef<AnimationSet> _animationSet; ///< `_animationSetPath` 의 셋(`refreshAnimationSet`)
+        AnimationParameterSet               _parameters{}; ///< 게임 코드가 쓰는 파라미터 그 자체다(트리거 포함) — 비추지 않고 바로 싣는다
+        SharedAssetRef<AnimationSet>        _animationSet; ///< `_animationSetPath` 의 셋(`refreshAnimationSet`)
+        SW_CODEC_STATE DeferredStateRestore _restore;      ///< 시작 전에 받은 상태
         /** @brief 시작 때 요청한 클립 하나입니다. */
         struct ClipLoad
         {

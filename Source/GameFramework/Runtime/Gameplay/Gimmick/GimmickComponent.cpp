@@ -14,11 +14,13 @@
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Reflection/InstancedStruct.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Reflection/TypeFqn.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/Condition/IGameFlagsOwner.h"
 #include "GameFramework/Runtime/Foundation/Presentation/GameSound.h"
+#include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
@@ -130,6 +132,9 @@ namespace sw
                 { (void)GameSound::play( AssetID{ sound } ); } );
             }
         };
+
+        /** @brief 회로 상태 · 쉬는 자세 · 체크포인트를 모든 게임의 상태 스냅샷에 싣는다. */
+        const StatefulComponentRegistrar<GimmickComponent> s_gimmickComponentStateRegistration{ "GimmickComponent" };
     } // namespace
 } // namespace sw
 
@@ -137,6 +142,7 @@ namespace sw
 {
     GimmickComponent::GimmickComponent()
         : _circuit{}
+        , _restore{}
         , _listBinding{}
         , _listBoundParam{}
         , _listNodeTag{}
@@ -330,14 +336,33 @@ namespace sw
         const bool bRestoreState = _circuit.isBuilt() == false && rebuild() && _state.isEmpty() == false;
         if ( bRestoreState )
             applySavedState( _state );
+        // 받은 상태는 노드를 연결하기 전에 연다. `onStateApplied` 의 적용이 작동기를 돌리지 않는다(`onPostLoad` 와 같은 차례).
+        const bool bFresh = _restore.open( *this ) == GameStateInitResult::Fresh;
         resolveNodeBindings();
-        // 되살린 기믹(스냅숏 · 리플레이 키)은 작동기가 옮긴 대상의 자리도 함께 되살렸다 — 여기서 다시 적용하면 대상이 회로의 다음 자리로 한 걸음 앞서 간다(`isStateRestored`).
-        if ( isStateRestored() )
+        // 받은 기믹(스냅숏 · 리플레이 키)은 작동기가 옮긴 대상의 자리도 함께 되살렸다. 여기서 다시 적용하면 대상이 회로의 다음 자리로 한 걸음 앞서 간다.
+        if ( bFresh == false )
             return;
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         if ( pManager != nullptr && _circuit.isBuilt() )
             applyActuators( *pManager );
+    }
+
+    void GimmickComponent::onEndPlay()
+    {
+        _restore.close();
+        Component::onEndPlay();
+    }
+
+    void GimmickComponent::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
+    }
+
+    void GimmickComponent::onStateApplied( bool bRestored )
+    {
+        if ( bRestored && _circuit.isBuilt() && _state.isEmpty() == false )
+            applySavedState( _state );
     }
 
     const GameObject* GimmickComponent::resolveTarget( const GameObjectManager& manager, int32 node ) const

@@ -99,11 +99,6 @@ namespace sw
         if ( bRestored == false )
             return;
         finishLaunch( _gameMode );
-        // 애니메이터는 읽은 재생 상태에서 잇는다 — 히트박스가 기록과 같은 자세를 따르고 휘두름 알림도 같은 틱에 온다.
-        GameObject*                pOwner    = getOwner();
-        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
-        if ( pAnimator != nullptr )
-            pAnimator->resumeRestoredPlayback();
     }
 
     void ShooterEnemyComponent::serializeState( StateIO& io )
@@ -121,11 +116,9 @@ namespace sw
         ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
         if ( pMovement != nullptr )
             io.reflected( *pMovement );
-        SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
-        if ( pAnimator != nullptr )
-            io.reflected( *pAnimator );
         io.end(); // 판을 올려 읽었으면 올린 바이트의 남은 몫을 본다
-        // 래그돌(쓰러진 시체 · 맞음 반응), 폰의 조종 회전 · 자동 빙의가 세운 AI 조종자 상태는 그 컴포넌트의 코덱이 같은 몸 바이트에 싣는다(`ComponentStateCodec::captureObject` 의 몸 상태).
+        // 애니메이터 재생 상태(히트박스가 기록과 같은 자세를 따르고 휘두름 알림도 같은 틱에 온다), 래그돌(쓰러진 시체 · 맞음 반응), 폰의 조종 회전 · 자동 빙의가 세운
+        // AI 조종자 상태는 그 컴포넌트의 코덱이 같은 몸 바이트에 싣는다(`ComponentStateCodec::captureObject` 의 몸 상태).
     }
 
     void ShooterEnemyComponent::finishLaunch( GameObjectHandle gameMode )

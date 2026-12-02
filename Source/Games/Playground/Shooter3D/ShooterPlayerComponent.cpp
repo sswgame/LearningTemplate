@@ -184,6 +184,7 @@ namespace sw
         , _listPendingTracer{}
         , _soundQueue{}
         , _body{}
+        , _restore{}
         , _bodyMuzzle{ 0.0f, 0.0f, 0.0f }
         , _lastTracerWidth{ 0.0f }
         , _lastTracerStartAhead{ 0.0f }
@@ -244,14 +245,8 @@ namespace sw
     void ShooterPlayerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        // 첫 값(무기 장전 · 가득 찬 체력 · 시작 자리 · 시작 시점)은 새 판에서만 둔다. 되살린 플레이어(리플레이 키 · 세이브)는 읽은 상태에서 잇고 데이터만 다시 들인다.
-        const bool bFreshSpawn = isStateRestored() == false;
-        if ( bFreshSpawn == false && ( _weaponIndex < 0 || _weaponIndex >= kWeaponCount ) )
-        {
-            SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponSlotOutOfRange", "[Shooter] the restored weapon slot %# is not one of the %# slots - the player does not stand", _weaponIndex, kWeaponCount );
-            setCanEverTick( false );
-            return;
-        }
+        // 데이터(무기 정의 · 체력 설정)를 들이고 첫 값(장전 · 가득 찬 체력)을 둔 뒤 받은 상태를 연다. 받은 플레이어(리플레이 키 · 세이브)는 연 값이 첫 값을 덮어
+        // 탄약 · 쿨다운 · 퍼짐 난수 · 체력을 읽은 값에서 잇는다. 시작 자리 · 시작 시점은 새 판에서만 둔다.
         if ( equipWeapons() == false )
         {
             setCanEverTick( false ); // 무기 데이터가 틀리면 플레이어가 서지 않는다 — 이유는 equipWeapons 가 남겼다
@@ -261,15 +256,19 @@ namespace sw
         settings._maxHealth               = _maxHealth;
         settings._healthRegenDelaySeconds = _regenDelaySeconds;
         settings._healthRegenRate         = _regenPerSecond;
-        if ( ( bFreshSpawn ? _healthMachine.initialize( settings ) : _healthMachine.replaceSettings( settings ) ) == false )
+        if ( _healthMachine.initialize( settings ) == false )
         {
             setCanEverTick( false ); // 체력 설정이 범위 밖이면 플레이어가 서지 않는다 — 이유는 HealthStateMachine 가 남겼다
             return;
         }
-        if ( bFreshSpawn )
+        _weaponIndex           = 0;
+        _downTimer             = 0.0f;
+        const bool bFreshSpawn = _restore.open( *this ) == GameStateInitResult::Fresh;
+        if ( bFreshSpawn == false && _weaponIndex >= kWeaponCount )
         {
-            _weaponIndex = 0;
-            _downTimer   = 0.0f;
+            SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponSlotOutOfRange", "[Shooter] the restored weapon slot %# is not one of the %# slots - the player does not stand", _weaponIndex, kWeaponCount );
+            setCanEverTick( false );
+            return;
         }
         GameObject*                   pOwner    = getOwner();
         FirstPersonCameraComponent*   pCamera   = pOwner != nullptr ? pOwner->getComponent<FirstPersonCameraComponent>() : nullptr;
@@ -298,7 +297,13 @@ namespace sw
         if ( pHUDOwner != nullptr && pBinder != nullptr && _hudViewModel != nullptr )
             (void)pBinder->bindHUDViewModel( *pHUDOwner, nullptr ); // 뷰모델은 이 컴포넌트와 함께 사라진다 — HUD 에서 먼저 뗀다
         despawnViews();
+        _restore.close();
         Component::onEndPlay();
+    }
+
+    void ShooterPlayerComponent::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
     }
 
     void ShooterPlayerComponent::despawnViews()
@@ -608,13 +613,11 @@ namespace sw
                 continue;
             }
             // 기본 탄과 받음은 게임이 기동할 때 봤다(`WeaponCatalog::validateProjectiles`). 여기서 틀리면 그 슬롯이 서지 않는다.
-            // 되살린 총은 정의 · 탄만 다시 들이고 탄약 · 쿨다운 · 퍼짐 난수는 읽은 값에서 잇는다.
+            // 받은 상태는 장전 뒤에 열려 탄약 · 쿨다운 · 퍼짐 난수를 덮는다(정의 · 탄은 지금 데이터 그대로다).
             const ProjectileDef* pProjectile = pProjectiles->find( pDef->_projectileID.key() );
-            WeaponState&         weapon      = _arrWeapon[weaponIndex];
-            const bool           bEquipped   = pProjectile != nullptr &&
-                                   ( isStateRestored() ? weapon.replaceDefinition( *pDef, *pProjectile )
-                                                       : weapon.equip( *pDef, *pProjectile, pDef->_maxReserveAmmo / 2, WorldSeed::makeForWorld( *this, 0x51ed270bu + static_cast<uint32>( weaponIndex ) ) ) );
-            bArmed = bArmed && bEquipped;
+            const bool           bEquipped   = pProjectile != nullptr && _arrWeapon[weaponIndex].equip( *pDef, *pProjectile, pDef->_maxReserveAmmo / 2,
+                                                                                                        WorldSeed::makeForWorld( *this, 0x51ed270bu + static_cast<uint32>( weaponIndex ) ) );
+            bArmed                           = bArmed && bEquipped;
         }
         return bArmed;
     }

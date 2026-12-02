@@ -86,17 +86,17 @@ namespace sw
          */
         [[nodiscard]] bool launch( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw, float32 health, float32 speed );
         /**
-         * @brief 다음 틱 결과를 바꾸는 상태(체력 상한 · 상태 칸 · 같은 오브젝트의 몸 이동 · 애니메이터 상태 칸)의 코덱 본문입니다(`ComponentStateCodec`, 게임 인스턴스가 등록).
-         * @details 래그돌 · 폰의 조종 상태는 그 컴포넌트의 코덱이 싣는다. 붙지 않은 적 · 복제 모습은 실을 것이 없다(빈 바이트).
+         * @brief 다음 틱 결과를 바꾸는 상태(체력 상한 · 상태 칸 · 같은 오브젝트의 몸 이동)의 코덱 본문입니다(`ComponentStateCodec`, 게임 인스턴스가 등록).
+         * @details 애니메이터 · 래그돌 · 폰의 조종 상태는 그 컴포넌트의 코덱이 싣는다. 붙지 않은 적 · 복제 모습은 실을 것이 없다(빈 바이트).
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 코덱이 다시 세운 적에 준 바이트는 감독이 `launchRestored` 를 부를 때까지 `_restore` 가 든다(`launch` 가 아니라 받은 값으로 붙는다). */
         SW_DEFERRED_STATE_RESTORE( _restore );
-        /** @brief 읽은 값으로 `_gameMode` 에 붙고 애니메이터를 읽은 재생에서 잇습니다. */
+        /** @brief 읽은 값으로 `_gameMode` 에 붙습니다. */
         void onStateApplied( bool bRestored ) override;
         /**
          * @brief 코덱이 준 상태로 붙습니다(복원한 감독, 게임 스레드). `launch` 와 같이 붙지만 단계 · 쿨다운 · 몸 이동은 읽은 값에서 잇는다.
-         * @details 적은 `onBeginPlay` 가 아니라 감독이 부르는 이 함수에서 첫 값을 받으므로 `isStateRestored` 로 가를 스폰 초기화가 없다.
+         * @details 적은 `onBeginPlay` 가 아니라 감독이 부르는 이 함수에서 첫 값을 받으므로 시작에서 가를 스폰 초기화가 없다.
          *          몸 상태는 감독이 몸을 꾸민 뒤 다음 시작 단계 앞에 온다(`GameObjectManager::restoreDerivedStates`). 아직 오지 않았으면 받는 때에 붙는다.
          * @return 와 있던 바이트를 읽지 못하면 false 이다. 부르는 쪽이 오브젝트를 걷는다(새 판의 값으로 대신 서지 않는다).
          */

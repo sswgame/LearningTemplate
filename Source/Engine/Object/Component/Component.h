@@ -407,7 +407,8 @@ namespace sw
          *          플레이가 시작될 때 불리고, 플레이 중에 붙은 컴포넌트는 다음 틱 단계에서 불린다. 붙인 직후에 설정한 필드와 상태 로드가 채운
          *          PROPERTY 를 볼 수 있다. 활성 여부와 무관하게 불린다(언리얼과 같다). 되돌리기나 핫 리로드로 다시 만든 인스턴스는 새 인스턴스이므로
          *          다시 불린다. 런타임에만 있는 상태는 여기서 만든다. 직접 부르지 말고 `dispatchBeginPlay` 를 쓴다.
-         *          스폰 전용 초기화(시작 자리 · 시작 각도 · 체력 가득)는 `isStateRestored` 가 false 일 때만 한다. 플레이 중에 되살린 인스턴스는 읽은 상태가 곧 그 값이다.
+         *          스폰 전용 초기화(시작 자리 · 시작 각도 · 체력 가득)는 초기화 뒤 코덱 상태를 열고(`DeferredStateRestore::open`) 결과가 `Fresh` 일 때만 한다.
+         *          스냅숏 · 리플레이 키 · 셀 다시 짓기는 코덱 상태를 시작 전에 넣으므로, 받은 인스턴스는 연 값이 곧 그 값이다(언리얼 리플레이가 BeginPlay 뒤 스트림 상태를 넣는 차례).
          */
         virtual void onBeginPlay();
         /** @brief 게임플레이가 끝날 때(플레이 종료, 컴포넌트 해체) 불리는 정리 콜백입니다. `onBeginPlay` 가 불린 인스턴스에만 한 번 불립니다. */
@@ -470,18 +471,6 @@ namespace sw
         void dispatchPostLoad();
         /** @brief 이 컴포넌트의 `onPostLoad` 가 아직 오지 않았고 곧 온다면 true 입니다. `onRegister` 가 같은 빌드를 두 번 하지 않게 본다. */
         bool isPostLoadPending() const { return _bPostLoadPending == SW_TRUE; }
-        /**
-         * @brief 플레이 중인 월드에서 실행 상태(저작이 아닌 목적 — 스냅샷 · 세이브)를 읽어 다시 세운 인스턴스로 표시합니다. 직렬화기(`ObjectStateSerializer`)만 부른다.
-         * @details 상태 읽기가 끝난 직후 · 시작(onBeginPlay) 전, 게임 스레드에서 병렬 틱 밖일 때만 부른다(틱 워커가 읽는 비트와 같은 바이트다).
-         */
-        void markStateRestored() { _bStateRestored = SW_TRUE; }
-        /**
-         * @brief 이 인스턴스가 플레이 중에 스냅샷 · 세이브에서 되살아났으면 true 입니다(리플레이 키 · 세이브 불러오기 · 핫 리로드 · 씬 넘김 · 스트리밍 셀 다시 짓기).
-         * @details onBeginPlay 가 이것을 보고 스폰 전용 초기화를 건너뛴다. 처음 시작 초기화가 되살린 자리를 시작 자리로 덮으면 리플레이가 첫 틱에서 갈린다.
-         *          언리얼 리플레이 재생에서 액터가 권한이 없어(`HasAuthority` false) BeginPlay 의 스폰 초기화를 건너뛰고 스트림의 상태를 받는 자리다.
-         *          플레이 밖의 복원(에디터 Stop 의 편집 상태 되돌리기)은 표시하지 않는다. 다음 Play 는 새 판이다.
-         */
-        bool isStateRestored() const { return _bStateRestored == SW_TRUE; }
         /**
          * @brief 상태 코덱(`ComponentStateCodec`)이 준 바이트를 읽은 뒤 불립니다. 늦게 적용하는 컴포넌트(`DeferredStateRestore`)는 적용한 때입니다. @p bRestored 가 false 면 읽기를 거절해 지금 상태 그대로입니다.
          * @details 실린 값은 이미 읽혔다. 여기서는 상태에서 따라 나오는 것(핸들 · 모습 · 캐시)만 다시 세운다. 언리얼 `PostLoad`, 유니티 `OnAfterDeserialize` 자리다.
@@ -738,7 +727,6 @@ namespace sw
         SW_TRANSIENT uint8        _bPostLoadPending  : 1; ///< 상태를 읽었고 `onPostLoad` 가 배치 끝에 온다. `markPostLoadPending` 과 `dispatchPostLoad` 만 바꾼다
         SW_TRANSIENT uint8        _bStaged           : 1; ///< 나눠 짓는 셀에 들어 아직 드러나지 않았다. 저장소 잠금 아래에서 `stageGameObjects` · `releaseStagedGameObjects` 만 바꾼다
         SW_TRANSIENT uint8        _bTransient        : 1; ///< 실행 중에 붙은 파생 컴포넌트다 — 저장 · 상태 해시가 건너뛴다(`setTransient`)
-        SW_TRANSIENT uint8        _bStateRestored    : 1; ///< 플레이 중에 실행 상태를 읽어 다시 섰다. `markStateRestored` 만 바꾼다
         /**
          * @brief `_pPoolEntry` 의 버킷 안 위치입니다. 버킷에 없으면 `kNotInPoolEntry` 입니다. 제거를 O(1) 로 하려고 둡니다.
          * @details 플래그(4 B) 뒤, `_listSubTick` 앞의 정렬 패딩에 들어간다. 앞쪽으로 옮기면 객체가 커진다. 저장소의 `_mutex` 아래에서만 바뀐다.

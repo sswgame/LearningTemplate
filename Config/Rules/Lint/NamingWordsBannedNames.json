@@ -7174,6 +7174,9 @@
     "AnimationParameterSet::isTrue": "AnimationParameterSet::get( const AnimationBoolParameter& )",
     "AnimationParameterSet::setTrigger": "AnimationParameterSet::fire( const AnimationTriggerParameter& ) — 트리거는 따로 든 종류다",
     "AnimationParameterSet::consumeTrigger": "AnimationParameterSet::consumeTriggerByName — 전이가 쓴 트리거만 끈다",
+    "isStateRestored": "초기화 뒤 DeferredStateRestore::open 의 결과(GameStateInitResult::Fresh 일 때만 스폰 초기화) — 오브젝트 상태를 읽었다는 전역 깃발은 그 형식의 상태가 입혀졌는지 모른다",
+    "markStateRestored": "지웠다 — 받은 상태는 코덱(SW_DEFERRED_STATE_RESTORE)이 들고 있다가 onBeginPlay 의 open 에서 입힌다",
+    "resumeRestoredPlayback": "SkeletalAnimatorComponent::onStateApplied — 애니메이터가 자기 코덱으로 재생 상태를 받는다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }
