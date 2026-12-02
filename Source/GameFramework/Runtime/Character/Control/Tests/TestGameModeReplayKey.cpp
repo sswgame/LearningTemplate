@@ -7,10 +7,12 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Asset/AssetManager.h"
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -24,6 +26,17 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 using namespace sw;
+
+void sw::DerivedOwnerTestComponent::onBeginPlay()
+{
+    Component::onBeginPlay();
+    AssetManager* const      pAssets  = game::findSubsystem<AssetManager>();
+    GameObject* const        pOwner   = getOwner();
+    GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+    GameObject* const        pBody    = pAssets != nullptr && pManager != nullptr ? pAssets->getAssetCache<PrefabCache>().spawnDerived( pManager, _bodyPrefab, *this, 0, "OwnedBody" ) : nullptr;
+    GameModeBodyCounterTestComponent::decorate( pBody );
+    _body = pBody != nullptr ? pBody->getHandle() : GameObjectHandle{};
+}
 
 namespace
 {
@@ -177,7 +190,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
 
 /**
  * @brief [GameModeReplayKeyTest] 결함: 디렉터가 세운 몸의 컴포넌트 상태(코덱이 있는 칸)는 씬 섹션에 실리지 않아, 디렉터가 손으로 싣지 않으면 리플레이 키가 몸을 갓 스폰한 값으로 다시 세웠다.
- *        베이스(`GameModeComponent`)가 세운 몸마다 (짝 열쇠, 코덱 바이트)를 싣고 같은 열쇠로 다시 세울 때 입혀, 되돌린 몸 둘의 다음 60 틱 상태가 찍은 뒤와 같다.
+ *        상태 코덱이 디렉터 오브젝트의 바이트에 세운 몸마다 (짝 열쇠, 몸 바이트)를 싣고 같은 열쇠로 다시 세운 몸에 입혀, 되돌린 몸 둘의 다음 60 틱 상태가 찍은 뒤와 같다.
  * @details 디렉터(`GameModeEnemyTestComponent`)는 몸 상태를 싣지 않는다 — 스폰 번호만 싣는다.
  */
 SW_TEST_CASE( GameModeReplayKeyTest, SpawnedBodyStateFollowsTheKey )
@@ -258,7 +271,7 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedBodyStateFollowsTheKey )
 /**
  * @brief [GameModeReplayKeyTest] 결함: 아레나는 유닛 몸과 적 AI 조종자의 상태를 유닛 기록에 손으로 실었고, 베이스가 싣는 길로 옮기려 해도 풀로 받은 몸과 둘째 종류의 열쇠를 본 테스트가 없었다.
  *        아레나 모양(몸 · 조종자를 풀에서 서로 다른 종류의 열쇠로 세우고 디렉터는 상태를 싣지 않는다)에서 되돌린 넷의 다음 60 틱이 찍은 뒤와 같다.
- * @details 풀 길(`spawnPrefab` 의 `PrefabPoolPolicy`)은 꺼낸 뒤 열쇠를 적고 상태를 입힌다. 복원은 풀을 비우므로 다시 선 것은 새 인스턴스다.
+ * @details 풀 길(`spawnPrefab` 의 `PrefabPoolPolicy`)은 꺼낸 뒤 열쇠를 적고, 상태는 다음 시작 단계 앞에서 입혀진다. 복원은 풀을 비우므로 다시 선 것은 새 인스턴스다.
  */
 SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
 {
@@ -339,6 +352,150 @@ SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
         {
             SW_EXPECT_EQUAL( listRecorded[index][step], GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listRestored[index] ) ) );
         }
+    }
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeReplayKeyTest] 결함: 몸 상태를 `spawnPrefab` 안에서 입혀, 디렉터가 그 뒤에 몸을 꾸미면(사격장 `finishLaunch` 의 warp · 프리셋, 아레나의 바라보는 쪽) 입힌 코덱 칸을 덮었다.
+ *        상태를 다음 시작 단계 앞(`GameObjectManager::dispatchPendingBeginPlay`)에서 입혀, 세운 뒤 수를 꾸미기 값으로 덮는 디렉터에서도 되돌린 몸 둘이 찍은 수를 받고 다음 60 틱이 같다.
+ */
+SW_TEST_CASE( GameModeReplayKeyTest, DecoratedBodyKeepsTheKeyState )
+{
+    constexpr uint32                kStepCount = 60;
+    constexpr float32               kStep      = 1.0f / 60.0f;
+    const test::ScopedScratchDomain domain;
+    const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
+                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/gamemodedecorate.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    pScene->setSourcePath( "scenes/gamemodedecorate.scene" );
+    GameObjectManager&          manager   = *pScene->getObjectManager();
+    GameModeEnemyTestComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeEnemyTestComponent>();
+    SW_REQUIRE_NOT_NULL( pDirector );
+    pDirector->_enemyPrefab   = test::ScopedScratchDomain::makeID( "body.prefab.xml" ).str();
+    pDirector->_bDecorateBody = SW_TRUE;
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    pDirector->addEnemy();
+    for ( uint32 step = 0; step < 10; ++step )
+    {
+        manager.update( kStep ); // 수가 꾸미기 값에서 멀어진 뒤에 찍는다
+    }
+    constexpr size_t kBodyCount = 2;
+    SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kBodyCount );
+    const vector<GameObjectHandle> listCaptured = pDirector->_listEnemy;
+
+    MemoryLocalStoreBackend store;
+    GameModeKeyTestGame     instance{ store };
+    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSystem::getOrCreate( manager ).setTick( 0 );
+    vector<uint8> key;
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    vector<uint32> listAtKey;
+    for ( const GameObjectHandle& handle : listCaptured )
+    {
+        listAtKey.push_back( GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( handle ) ) );
+        SW_REQUIRE_TRUE( listAtKey.back() != GameModeBodyCounterTestComponent::kPresetCount && listAtKey.back() != ~uint32{ 0 } );
+    }
+    vector<vector<uint32>> listRecorded( kBodyCount );
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        for ( size_t index = 0; index < kBodyCount; ++index )
+        {
+            listRecorded[index].push_back( GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listCaptured[index] ) ) );
+        }
+    }
+
+    SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
+    const GameObject* const                 pRestored         = manager.findGameObjectByName( hashed_string( "Director" ) );
+    const GameModeEnemyTestComponent* const pRestoredDirector = pRestored != nullptr ? pRestored->getComponent<GameModeEnemyTestComponent>() : nullptr;
+    SW_REQUIRE_NOT_NULL( pRestoredDirector );
+    SW_REQUIRE_TRUE( pRestoredDirector->_bDecorateBody == SW_TRUE ); // 복원한 디렉터도 다시 세우며 꾸몄다
+    SW_REQUIRE_EQUAL( pRestoredDirector->_listEnemy.size(), kBodyCount );
+    const vector<GameObjectHandle> listRestored = pRestoredDirector->_listEnemy;
+    for ( size_t index = 0; index < kBodyCount; ++index )
+    {
+        SW_EXPECT_EQUAL( listAtKey[index], GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listRestored[index] ) ) ); // 꾸미기 뒤에 입혔다
+    }
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        for ( size_t index = 0; index < kBodyCount; ++index )
+        {
+            SW_EXPECT_EQUAL( listRecorded[index][step], GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listRestored[index] ) ) );
+        }
+    }
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeReplayKeyTest] 결함: 몸 상태를 싣고 입히는 길이 `GameModeComponent` 안에만 있어, 디렉터가 아닌 주인(외형 부품 · 절단 조각 · 플레이어 몸)이 세운 파생은
+ *        키 복원이 갓 스폰한 값으로 다시 세웠다. 길을 상태 코덱(`ComponentStateCodec::captureObject`)과 매니저로 올려, 코덱도 몸 상태도 싣지 않는 주인
+ *        (`DerivedOwnerTestComponent`)이 시작에서 세우고 꾸민 몸이 찍은 수를 받고 다음 60 틱이 같다.
+ */
+SW_TEST_CASE( GameModeReplayKeyTest, NonDirectorOwnerBodyFollowsTheKey )
+{
+    constexpr uint32                kStepCount = 60;
+    constexpr float32               kStep      = 1.0f / 60.0f;
+    const test::ScopedScratchDomain domain;
+    const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
+                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/derivedowner.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    pScene->setSourcePath( "scenes/derivedowner.scene" );
+    GameObjectManager&         manager = *pScene->getObjectManager();
+    DerivedOwnerTestComponent* pOwner  = manager.createGameObject( hashed_string( "Owner" ) )->addComponent<DerivedOwnerTestComponent>();
+    SW_REQUIRE_NOT_NULL( pOwner );
+    pOwner->_bodyPrefab = test::ScopedScratchDomain::makeID( "body.prefab.xml" ).str();
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay(); // 주인이 시작하며 몸을 세운다
+    for ( uint32 step = 0; step < 10; ++step )
+    {
+        manager.update( kStep );
+    }
+    const GameObjectHandle captured = pOwner->_body;
+    SW_REQUIRE_NOT_NULL( manager.resolveGameObject( captured ) );
+
+    MemoryLocalStoreBackend store;
+    GameModeKeyTestGame     instance{ store };
+    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSystem::getOrCreate( manager ).setTick( 0 );
+    vector<uint8> key;
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    const uint32 atKey = GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( captured ) );
+    SW_REQUIRE_TRUE( atKey != GameModeBodyCounterTestComponent::kPresetCount && atKey != ~uint32{ 0 } );
+    vector<uint32> listRecorded;
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        listRecorded.push_back( GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( captured ) ) );
+    }
+
+    SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
+    const GameObject* const                pRestored      = manager.findGameObjectByName( hashed_string( "Owner" ) );
+    const DerivedOwnerTestComponent* const pRestoredOwner = pRestored != nullptr ? pRestored->getComponent<DerivedOwnerTestComponent>() : nullptr;
+    SW_REQUIRE_NOT_NULL( pRestoredOwner );
+    const GameObjectHandle restored = pRestoredOwner->_body;
+    SW_REQUIRE_NOT_NULL( manager.resolveGameObject( restored ) ); // 복원 안에서 주인이 다시 시작하며 몸을 세웠다
+    SW_EXPECT_EQUAL( atKey, GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( restored ) ) );
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        SW_EXPECT_EQUAL( listRecorded[step], GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( restored ) ) );
     }
     manager.endPlay();
 }

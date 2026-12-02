@@ -6,8 +6,10 @@
 
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -21,6 +23,7 @@
 #include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -244,8 +247,18 @@ namespace sw
         static constexpr size_t     kMinDerivedSpawnCompactThreshold = 64; ///< 덜어 내기를 이보다 자주 돌지 않는다
         /** @brief 파생 오브젝트 id → 세운 주인 · 차례(`recordDerivedSpawn`)입니다. 오브젝트마다 칸을 두면 풀 블록이 커져 파생만 따로 든다. 지워진 것은 다음 기록이 덜어 낸다. */
         unordered_map<uint64, DerivedSpawnRecord> _mapDerivedSpawn;
-        size_t                                    _derivedSpawnCompactThreshold{ kMinDerivedSpawnCompactThreshold }; ///< 표가 이 수를 넘으면 지워진 것을 덜어 낸다
-        mutable mutex                             _derivedSpawnMutex;                                                ///< 틱 중 스폰(구조 변경 큐)도 적는다
+        /** @brief 주인 컴포넌트 id → 그 주인이 세운 파생 오브젝트 id 입니다(`collectDerivedSpawnsOf`). 주인이 바뀐 것 · 지워진 것은 읽을 때 거르고, 덜어 내기가 다시 짓는다. */
+        unordered_map<uint64, vector<uint64>> _mapSpawnerDerived;
+        /** @brief 읽고 아직 입히지 않은 파생 몸 상태 하나입니다(`restoreDerivedStates`). `_object` 가 있으면 주인이 그 열쇠로 다시 세웠다. */
+        struct RestoredDerivedState
+        {
+            ComponentHandle  _spawner{};
+            GameObjectHandle _object{};
+            DerivedBodyState _state{};
+        };
+        vector<RestoredDerivedState> _listRestoredDerived;
+        size_t                       _derivedSpawnCompactThreshold{ kMinDerivedSpawnCompactThreshold }; ///< 표가 이 수를 넘으면 지워진 것을 덜어 낸다
+        mutable mutex                _derivedSpawnMutex;                                                ///< 틱 중 스폰(구조 변경 큐)도 적는다
 
         State( GameObjectManager& manager, StructuralChangeBuffer& structuralChangeBuffer, ObjectIDAllocatorSubsystem& objectIDAllocator, const SceneEngineSubsystems& services )
             : _worldOrigin{}
@@ -260,6 +273,8 @@ namespace sw
             , _sceneScope{ services._pEngineSubsystems }
             , _listSceneSubsystem{}
             , _mapDerivedSpawn{}
+            , _mapSpawnerDerived{}
+            , _listRestoredDerived{}
             , _derivedSpawnMutex{}
         {
         }
@@ -574,15 +589,74 @@ namespace sw
 
     bool GameObjectManager::dispatchPendingBeginPlay()
     {
-        return _pState->_registry.dispatchPendingBeginPlay();
+        State& state = *_pState;
+        // 주인이 다시 세운 파생 몸에 읽은 상태를 입힌다. 이 단계 앞의 일(틱 뒤 큐 · 상태 복원)이 몸을 세우고 꾸민 뒤라, 그 꾸미기가 입힌 칸을 덮지 못한다.
+        // 언리얼 리플레이가 스폰한 액터에 스트림 상태를 `PostNetInit` 앞, 스폰 코드가 끝난 뒤에 넣는 자리다.
+        vector<State::RestoredDerivedState> listApply;
+        {
+            ScopedLock<mutex>                    lock{ state._derivedSpawnMutex };
+            vector<State::RestoredDerivedState>& listRestored = state._listRestoredDerived;
+            size_t                               keptCount    = 0;
+            for ( size_t index = 0; index < listRestored.size(); ++index )
+            {
+                State::RestoredDerivedState& restored = listRestored[index];
+                if ( restored._object.isValid() )
+                {
+                    listApply.push_back( std::move( restored ) );
+                    continue;
+                }
+                const Component* const pSpawner = state._registry.resolveComponent( restored._spawner );
+                if ( pSpawner == nullptr || pSpawner->isPendingDestroy() || pSpawner->hasBegunPlay() )
+                    continue; // 주인이 시작했는데 그 열쇠를 다시 세우지 않았다(저장 뒤 사라진 몸)
+                if ( keptCount != index )
+                    listRestored[keptCount] = std::move( restored );
+                ++keptCount;
+            }
+            listRestored.resize( keptCount );
+        }
+        for ( const State::RestoredDerivedState& restored : listApply )
+        {
+            GameObject* const pObject = state._registry.resolveGameObject( restored._object );
+            if ( pObject != nullptr && pObject->isPendingDestroy() == false )
+                ComponentStateCodec::restoreObject( *pObject, restored._state._bytes );
+        }
+        const bool bStarted = state._registry.dispatchPendingBeginPlay();
+        if ( build::kDoChecks && listApply.empty() == false )
+        {
+            // 시작(onBeginPlay)이 입힌 칸을 덮으면 키 복원 · 리플레이가 첫 틱에서 갈린다 — 시작 직후 다시 떠서 견준다.
+            vector<uint8> bytesAfter;
+            for ( const State::RestoredDerivedState& restored : listApply )
+            {
+                const GameObject* const pObject = state._registry.resolveGameObject( restored._object );
+                if ( pObject == nullptr || pObject->isPendingDestroy() )
+                    continue;
+                ComponentStateCodec::captureObject( *pObject, bytesAfter );
+                if ( bytesAfter == restored._state._bytes )
+                    continue;
+                SW_LOG_ERROR_ID( "GameObjectManager.DerivedStateOverwritten",
+                                 "Derived object '%#': its restored component state changed during its start (onBeginPlay) - carry the field in the state codec or set it before the state is applied",
+                                 pObject->getName().c_str() );
+            }
+        }
+        return bStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 false 가 될 때까지 부른다
     }
 
     void GameObjectManager::recordDerivedSpawn( GameObject& derived, const Component& spawner, uint64 orderKey )
     {
         derived.setTransient( true );
-        State&            state = *_pState;
-        ScopedLock<mutex> lock{ state._derivedSpawnMutex };
-        state._mapDerivedSpawn[derived.getObjectID()] = DerivedSpawnRecord{ derived.getHandle(), spawner.getHandle(), orderKey };
+        State&                state         = *_pState;
+        const ComponentHandle spawnerHandle = spawner.getHandle();
+        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
+        const auto            found                   = state._mapDerivedSpawn.find( derived.getObjectID() );
+        const bool            bIndexed                = found != state._mapDerivedSpawn.end() && found->second._spawner == spawnerHandle; // 같은 주인이 풀에서 다시 꺼냈다
+        state._mapDerivedSpawn[derived.getObjectID()] = DerivedSpawnRecord{ derived.getHandle(), spawnerHandle, orderKey };
+        if ( bIndexed == false )
+            state._mapSpawnerDerived[spawnerHandle.componentID()].push_back( derived.getObjectID() );
+        for ( State::RestoredDerivedState& restored : state._listRestoredDerived )
+        {
+            if ( restored._spawner == spawnerHandle && restored._state._orderKey == orderKey )
+                restored._object = derived.getHandle(); // 입히기는 다음 시작 단계 머리다(`dispatchPendingBeginPlay`)
+        }
         if ( state._mapDerivedSpawn.size() < state._derivedSpawnCompactThreshold )
             return;
         // 스스로 사라지는 파생(투사체 · 조각)의 줄이 쌓이지 않게 지워진 것을 덜어 낸다. 지울 때 빼지 않는 까닭은 병렬 틱의 지우기가 저장소 잠금 밖에서 돌기 때문이다.
@@ -596,7 +670,92 @@ namespace sw
         {
             state._mapDerivedSpawn.erase( objectID );
         }
+        state._mapSpawnerDerived.clear();
+        for ( const auto& entry : state._mapDerivedSpawn )
+        {
+            state._mapSpawnerDerived[entry.second._spawner.componentID()].push_back( entry.first );
+        }
         state._derivedSpawnCompactThreshold = MathUtil::max( State::kMinDerivedSpawnCompactThreshold, state._mapDerivedSpawn.size() * 2 );
+    }
+
+    void GameObjectManager::collectDerivedSpawnsOf( const Component& spawner, vector<DerivedSpawnRecord>& outListRecord ) const
+    {
+        outListRecord.clear();
+        const State&          state         = *_pState;
+        const ComponentHandle spawnerHandle = spawner.getHandle();
+        {
+            ScopedLock<mutex> lock{ state._derivedSpawnMutex };
+            const auto        found = state._mapSpawnerDerived.find( spawnerHandle.componentID() );
+            if ( found == state._mapSpawnerDerived.end() )
+                return;
+            for ( const uint64 objectID : found->second )
+            {
+                const auto record = state._mapDerivedSpawn.find( objectID );
+                if ( record == state._mapDerivedSpawn.end() || record->second._spawner != spawnerHandle )
+                    continue; // 다른 주인이 다시 꺼냈다
+                const GameObject* const pDerived = state._registry.resolveGameObject( record->second._object );
+                if ( pDerived != nullptr && pDerived->isPendingDestroy() == false && pDerived->isActive() )
+                    outListRecord.push_back( record->second );
+            }
+        }
+        VectorUtil::sort( outListRecord, []( const DerivedSpawnRecord& lhs, const DerivedSpawnRecord& rhs )
+        { return lhs._orderKey < rhs._orderKey; } );
+    }
+
+    bool GameObjectManager::hasDerivedStateOf( const Component& spawner ) const
+    {
+        const State&          state         = *_pState;
+        const ComponentHandle spawnerHandle = spawner.getHandle();
+        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
+        const auto            found = state._mapSpawnerDerived.find( spawnerHandle.componentID() );
+        if ( found != state._mapSpawnerDerived.end() && found->second.empty() == false )
+            return true;
+        for ( const State::RestoredDerivedState& restored : state._listRestoredDerived )
+        {
+            if ( restored._spawner == spawnerHandle )
+                return true;
+        }
+        return false;
+    }
+
+    void GameObjectManager::restoreDerivedStates( const Component& spawner, vector<DerivedBodyState>&& listState )
+    {
+        State&                state         = *_pState;
+        const ComponentHandle spawnerHandle = spawner.getHandle();
+        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
+        VectorUtil::removeIf( state._listRestoredDerived, [spawnerHandle]( const State::RestoredDerivedState& restored )
+        { return restored._spawner == spawnerHandle; } );
+        for ( DerivedBodyState& body : listState )
+        {
+            State::RestoredDerivedState& restored = state._listRestoredDerived.emplace_back();
+            restored._spawner                     = spawnerHandle;
+            restored._state                       = std::move( body );
+        }
+    }
+
+    bool GameObjectManager::hasRestoredDerivedState( const Component& spawner, uint64 orderKey ) const
+    {
+        const State&          state         = *_pState;
+        const ComponentHandle spawnerHandle = spawner.getHandle();
+        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
+        for ( const State::RestoredDerivedState& restored : state._listRestoredDerived )
+        {
+            if ( restored._spawner == spawnerHandle && restored._state._orderKey == orderKey )
+                return true;
+        }
+        return false;
+    }
+
+    void GameObjectManager::collectRestoredDerivedStates( const Component& spawner, vector<DerivedBodyState>& outListState ) const
+    {
+        const State&          state         = *_pState;
+        const ComponentHandle spawnerHandle = spawner.getHandle();
+        ScopedLock<mutex>     lock{ state._derivedSpawnMutex };
+        for ( const State::RestoredDerivedState& restored : state._listRestoredDerived )
+        {
+            if ( restored._spawner == spawnerHandle )
+                outListState.push_back( restored._state );
+        }
     }
 
     void GameObjectManager::collectDerivedSpawns( vector<DerivedSpawnRecord>& outListRecord ) const
@@ -730,6 +889,10 @@ namespace sw
         _pState->_registry.clear();
         _pState->_tickScheduler.getTickRegistry().clear();
         markTickStagesDirty();
+        {
+            ScopedLock<mutex> lock{ _pState->_derivedSpawnMutex };
+            _pState->_listRestoredDerived.clear(); // 읽은 몸 상태의 주인이 지워졌다 — 다음 복원이 새로 둔다
+        }
         // 컴포넌트가 바디 · 등록을 놓았다 — 서비스가 남은 것을 버린다(물리는 빈 씬과 쌓인 시간을 버리고 다음 씬은 처음 쓸 때 새로 만든다).
         for ( SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {

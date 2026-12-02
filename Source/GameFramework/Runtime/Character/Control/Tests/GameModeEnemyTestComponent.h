@@ -52,6 +52,32 @@ namespace sw
             io.header( FormatDesc{ "TGBC" } );
             io.value( _tickCount );
         }
+
+        /** @brief 세운 쪽이 몸을 꾸미며 넣는 값입니다(`launch` · 프리셋처럼 코덱 칸을 덮는다). */
+        static constexpr uint32 kPresetCount = 7;
+        /** @brief @p pBody 의 수를 꾸미기 값으로 덮습니다. 수 컴포넌트가 없으면 아무것도 하지 않는다. */
+        static void decorate( GameObject* pBody )
+        {
+            GameModeBodyCounterTestComponent* const pCounter = pBody != nullptr ? pBody->getComponent<GameModeBodyCounterTestComponent>() : nullptr;
+            if ( pCounter != nullptr )
+                pCounter->_tickCount = kPresetCount;
+        }
+    };
+
+    /**
+     * @brief 디렉터가 아닌 주인(외형 부품 · 절단 조각 · 플레이어 몸을 세우는 쪽)의 모양입니다. 시작할 때 몸 하나를 파생으로 세우고(`PrefabCache::spawnDerived`) 꾸민다.
+     * @details 몸 상태를 싣지 않는다. 키 복원이 이 주인을 다시 시작하면 같은 열쇠로 다시 세우고, 몸 상태는 상태 코덱이 이 오브젝트의 바이트로 실어 꾸미기 뒤에 입힌다.
+     */
+    REFLECT( HideInMenu )
+    struct DerivedOwnerTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string           _bodyPrefab{}; ///< 세울 몸 프리팹(씬에 실려 복원한 주인도 같은 것을 세운다)
+        GameObjectHandle _body{};
+
+        void onBeginPlay() override; // 몸체는 테스트 .cpp(`TestGameModeReplayKey.cpp`) — 이 헤더가 프리팹 캐시를 끌지 않게
     };
 
     /**
@@ -83,11 +109,14 @@ namespace sw
         PrefabPoolPolicy         _pool{};           ///< 적 · 조종자를 받는 풀(0 이면 매번 스폰)
         vector<GameObjectHandle> _listEnemy{};      ///< 세운 적(`_listEnemyNumber` 와 같은 칸)
         vector<GameObjectHandle> _listController{}; ///< 세운 조종자(`_listEnemy` 와 같은 칸)
-        uint8                    _bEffectPending : 1;
-        [[maybe_unused]] uint8   _reserved       : 7;
+        PROPERTY()
+        uint8                  _bDecorateBody  : 1; ///< 세운 적의 수를 꾸미기 값으로 덮는다(`GameModeBodyCounterTestComponent::decorate`)
+        uint8                  _bEffectPending : 1;
+        [[maybe_unused]] uint8 _reserved       : 6;
 
         GameModeEnemyTestComponent()
-            : _bEffectPending{ SW_FALSE }
+            : _bDecorateBody{ SW_FALSE }
+            , _bEffectPending{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
@@ -144,6 +173,8 @@ namespace sw
                 SceneComponent*   pRoot  = pEnemy != nullptr ? pEnemy->getPrimarySceneComponent() : nullptr;
                 if ( pRoot != nullptr )
                     pRoot->setWorldPosition( float3{ 0.3f * height, 1.0f + 1.2f * height, 0.0f } ); // 서로 부딪히게 쌓는다
+                if ( _bDecorateBody == SW_TRUE )
+                    GameModeBodyCounterTestComponent::decorate( pEnemy );
                 _listEnemy.push_back( pEnemy != nullptr ? pEnemy->getHandle() : GameObjectHandle{} );
                 if ( _controllerPrefab.empty() )
                     continue;

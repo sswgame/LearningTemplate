@@ -876,7 +876,7 @@ namespace sw
     {
         const EnemyRecord& saved = restored._record;
         // 몸 상태가 없는 기록은 저장할 때 오브젝트가 이미 없던 적이다. 세우지 않고 아래에서 다음 갱신이 하던 대로 감독에 돌려준다.
-        // 세우면 베이스가 같은 열쇠의 몸 상태를 입히고(`spawnPrefab`), 적 규칙은 받은 바이트로 붙는다.
+        // 세우면 매니저가 꾸미기(외형 프리셋) 뒤에 같은 열쇠의 몸 상태를 입히고(`GameObjectManager::restoreDerivedStates`), 적 규칙은 그 바이트를 받는 때 붙는다.
         const bool             bSaved = hasRestoredDerivedState( DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, saved._netObjectID ) );
         ShooterEnemyComponent* pEnemy = bSaved ? spawnEnemyObject( manager, saved._kindIndex, saved._appearanceSeed, saved._netObjectID ) : nullptr;
         if ( pEnemy != nullptr && pEnemy->launchRestored( getOwner()->getHandle() ) )

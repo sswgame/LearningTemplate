@@ -454,7 +454,7 @@ namespace sw
             return;
         // 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
         unordered_map<const TypeInfo*, uint8> mapHasCodec;
-        pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [this, &mapHasCodec]( const GameObject* pObject )
+        pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [this, &mapHasCodec, pManager]( const GameObject* pObject )
         {
             bool bStateful = false;
             for ( const Component* pComponent : pObject->getComponents() )
@@ -462,6 +462,8 @@ namespace sw
                 const TypeInfo* const pType = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
                 if ( pType == nullptr )
                     continue;
+                // 코덱이 없어도 파생을 세운 주인이면 그 몸들의 상태를 싣는다(`ComponentStateCodec::captureObject`).
+                bStateful           = bStateful || pManager->hasDerivedStateOf( *pComponent );
                 const auto inserted = mapHasCodec.try_emplace( pType, uint8{ SW_FALSE } );
                 if ( inserted.second )
                 {

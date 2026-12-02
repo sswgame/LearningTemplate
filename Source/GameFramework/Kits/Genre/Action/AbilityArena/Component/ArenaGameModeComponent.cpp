@@ -237,7 +237,7 @@ namespace sw
         uint8 bUnitsRequested = _bUnitsRequested;
         io.flag( bUnitsRequested );
 
-        // 유닛은 파생 오브젝트라 기록마다 어느 유닛을 어디 세웠는지 싣는다. 몸 · 조종자의 컴포넌트 상태는 베이스가 짝 열쇠(유닛 번호)로 싣는다(`serializeDerivedBodies`).
+        // 유닛은 파생 오브젝트라 기록마다 어느 유닛을 어디 세웠는지 싣는다. 몸 · 조종자의 컴포넌트 상태는 상태 코덱이 짝 열쇠(유닛 번호)로 싣는다(`ComponentStateCodec::captureObject`).
         vector<RestoredUnit> listUnit;
         if ( io.isWriting() && _bStateRestored == SW_TRUE )
         {
@@ -516,7 +516,7 @@ namespace sw
                     pEffect->_context._effectCauser = pEffect->_context._instigator;
                 }
             }
-            // 저장할 때 있던 자동 전투 AI 는 그 자리(대기 유닛 앞)에서 다시 세운다. 상태는 세울 때 베이스가 입힌다.
+            // 저장할 때 있던 자동 전투 AI 는 그 자리(대기 유닛 앞)에서 다시 세운다. 상태는 세운 뒤 다음 시작 단계 앞에서 매니저가 입힌다.
             if ( hasRestoredDerivedState( DerivedSpawnRecord::makeOrderKey( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ) ) )
                 (void)spawnAutoBattleController( manager );
         }
@@ -535,7 +535,7 @@ namespace sw
         SpawnRequest request;
         request._kind     = restored._kind;
         request._position = restored._position;
-        request._unitID   = restored._unitID; // 레벨 배율은 몸 상태(어트리뷰트 base)가 싣는다. 몸 · 조종자 상태는 세울 때 베이스가 같은 열쇠로 입힌다
+        request._unitID   = restored._unitID; // 레벨 배율은 몸 상태(어트리뷰트 base)가 싣는다. 몸 · 조종자 상태는 세운 뒤 매니저가 같은 열쇠로 입힌다
         if ( spawnUnit( manager, request ) == false || _listUnit.empty() || _listUnit.back()._unitID != restored._unitID )
         {
             SW_LOG_ERROR_ID( "ArenaGameMode.RestoredUnitNotSpawned", "[Arena] restored unit %# could not be spawned again - the replay leaves the recording here", restored._unitID );
@@ -568,7 +568,6 @@ namespace sw
         // 늘기만 해서 리플레이 키의 짝 열쇠로 쓴다. 세우지 못하면 번호 하나를 버린다. 복원한 유닛은 읽은 번호 그대로다
         const uint32            unitID              = request._unitID != IDAllocator<uint32>::kInvalid ? request._unitID : _unitIDs.allocate();
         const uint64            orderKey            = DerivedSpawnRecord::makeOrderKey( ArenaGameModeComponentInternal::kUnitSpawnKind, unitID );
-        const bool              bRestored           = hasRestoredDerivedState( orderKey );                                                            // 세우면 베이스가 상태를 입히고 목록에서 뺀다 — 먼저 묻는다
         GameObject*             pObject             = spawnPrefab( manager, prefabPath, orderKey, pName, bPlayer ? PrefabPoolPolicy{} : _enemyPool ); // 플레이어 몸은 다시 등장할 때만 스폰한다
         GameObjectHandle        handle              = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
         MeshComponent*          pMesh               = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
@@ -609,9 +608,8 @@ namespace sw
         }
 
         pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( request._position ) );
-        // 다시 세운 몸은 입힌 상태의 바라보는 쪽을 그대로 둔다.
-        const float3 facing = bRestored ? pUnitComponent->getFacing() : ArenaUnitComponent::flattenDirection( float3{ 0.0f, 0.0f, 0.0f } - request._position, float3{ 0.0f, 0.0f, 1.0f } );
-        pUnitComponent->assignGameMode( getOwner()->getHandle(), facing );
+        // 다시 세운 몸이면 읽은 상태(바라보는 쪽 포함)를 이 꾸미기 뒤, 다음 시작 단계 앞에 입힌다(`GameObjectManager::restoreDerivedStates`).
+        pUnitComponent->assignGameMode( getOwner()->getHandle(), ArenaUnitComponent::flattenDirection( float3{ 0.0f, 0.0f, 0.0f } - request._position, float3{ 0.0f, 0.0f, 1.0f } ) );
 
         ArenaUnit unit;
         unit._object = pObject->getHandle();
