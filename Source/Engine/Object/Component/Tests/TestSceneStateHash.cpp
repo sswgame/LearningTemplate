@@ -143,6 +143,55 @@ SW_TEST_CASE( SceneStateHashTest, RotationChangesTheHash )
 }
 
 /**
+ * @brief [SceneStateHashTest] 회전한 부모 아래에서 월드 행렬을 그대로 다시 써도(`setWorldTransform`) 로컬 배율의 비트와 해시가 그대로다. 월드 배율은 계층 배율 곱 그대로 읽힌다
+ * @details 행렬을 풀어 얻은 축 길이는 회전하면 몇 ulp 흔들린다. 그 값을 로컬 배율에 되쓰면 카메라 lookAt, 부모 아래 물리 자세 쓰기마다 배율이 끌려가 상태 해시가 갈린다.
+ *          회전 셋 가운데 하나라도 축 길이가 흔들리면 고치기 전 코드에서 진다.
+ */
+SW_TEST_CASE( SceneStateHashTest, WorldTransformRewriteKeepsExactScale )
+{
+    GameObjectManager manager;
+    SceneComponent*   pParent = addStateHashTestObject( manager, "Rig", float3{ 1.0f, 2.0f, 3.0f } );
+    SceneComponent*   pChild  = addStateHashTestObject( manager, "Lens", float3{ 0.5f, 0.0f, -1.0f } );
+    SW_REQUIRE_NOT_NULL( pParent );
+    SW_REQUIRE_NOT_NULL( pChild );
+    SW_REQUIRE_TRUE( pChild->attachToComponent( pParent ) );
+    pParent->setLocalScale( float3{ 1.5f, 1.5f, 1.5f } );
+    const float3 childPosition{ 0.5f, 0.0f, -1.0f };
+    const float3 childScale{ 2.0f, 1.0f, 0.5f };
+    const float3 exactWorld{ 3.0f, 1.5f, 0.75f };
+    const auto   isSameBits = []( const float3& lhs, const float3& rhs ) // float3 의 == 는 허용치 비교라 성분을 그대로 견준다
+    { return lhs._x == rhs._x && lhs._y == rhs._y && lhs._z == rhs._z; };
+    const float3 arrRotation[] = {
+        float3{ 0.3f,  0.7f, 1.1f},
+        float3{-2.0f,  0.4f, 2.9f},
+        float3{ 1.3f, -0.9f, 0.2f}
+    };
+    for ( const float3& euler : arrRotation )
+    {
+        const float3 childRotation{ euler._z, euler._x, euler._y };
+        pParent->setLocalRotation( euler );
+        pChild->setLocalPosition( childPosition );
+        pChild->setLocalRotation( childRotation );
+        pChild->setLocalScale( childScale );
+        const uint64 before = SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager );
+
+        SW_EXPECT_TRUE( isSameBits( pChild->getWorldScale(), exactWorld ) );
+        float3     position{};
+        quaternion rotation{};
+        float3     scale{};
+        SW_REQUIRE_TRUE( pChild->decomposeWorldMatrix( position, rotation, scale ) );
+        SW_EXPECT_TRUE( isSameBits( scale, exactWorld ) );
+
+        pChild->setWorldTransform( pChild->getWorldMatrix() );
+        SW_EXPECT_TRUE( isSameBits( pChild->getLocalScale(), childScale ) );
+        // 위치 · 회전은 행렬 왕복이라 ulp 가 달라질 수 있어 되돌리고 배율이 든 해시만 본다
+        pChild->setLocalPosition( childPosition );
+        pChild->setLocalRotation( childRotation );
+        SW_EXPECT_EQUAL( before, SceneObjectHash::compute( SceneIterationTestAccess::getKey(), manager ) );
+    }
+}
+
+/**
  * @brief [SceneStateHashTest] NaN 위치의 오브젝트가 있어도 만든 순서와 무관하게 같은 해시다(이름은 만들 때 유일해지므로 정렬은 이름으로 정해지고 실수 비교가 끼지 않는다)
  */
 SW_TEST_CASE( SceneStateHashTest, NanPositionIsIndependentOfCreationOrder )

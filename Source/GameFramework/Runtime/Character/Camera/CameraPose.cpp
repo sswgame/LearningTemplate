@@ -59,7 +59,7 @@ namespace sw
         float3     worldScale{};
         quaternion worldRotation{};
         float3     worldTranslation{};
-        if ( camera.getWorldMatrix().decompose( worldScale, worldRotation, worldTranslation ) == false )
+        if ( camera.decomposeWorldMatrix( worldTranslation, worldRotation, worldScale ) == false )
             worldScale = float3{ 1.0f, 1.0f, 1.0f };
         camera.setWorldTransform( float4x4::makeTrs( pose._position, pose._rotation, worldScale ) );
     }
@@ -70,7 +70,7 @@ namespace sw
         float3     worldScale{};
         quaternion worldRotation{};
         float3     worldTranslation{};
-        if ( camera.getWorldMatrix().decompose( worldScale, worldRotation, worldTranslation ) )
+        if ( camera.decomposeWorldMatrix( worldTranslation, worldRotation, worldScale ) )
         {
             pose._position = worldTranslation;
             pose._rotation = worldRotation;

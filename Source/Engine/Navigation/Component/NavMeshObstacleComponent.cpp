@@ -19,6 +19,16 @@ namespace sw
         {
             /** @brief 원기둥을 뚫는 다각형의 꼭짓점 수입니다. */
             static constexpr uint32 kCylinderSideCount = 8;
+
+            /** @brief 장애물 크기에 쓰는 월드 배율입니다. 행렬 축 길이 대신 계층 배율로 맞춘 값이라 회전해도 저작한 크기 그대로 뚫는다. */
+            static float3 readWorldScale( const SceneComponent& scene )
+            {
+                float3     position{};
+                quaternion rotation{};
+                float3     scale{};
+                (void)scene.decomposeWorldMatrix( position, rotation, scale ); // 축이 0 이면 행렬 배율 그대로 — 납작한 부피다
+                return scale;
+            }
         };
     } // namespace
 } // namespace sw
@@ -84,7 +94,7 @@ namespace sw
             return false;
         const float4x4 world       = pScene->getWorldMatrix();
         const float3   worldCenter = float3::transform( _center, world );
-        const float3   scale       = world.getScale();
+        const float3   scale       = NavMeshObstacleComponentInternal::readWorldScale( *pScene );
         const float32  halfHeight  = _halfExtents._y * MathUtil::abs( scale._y );
         outVolume._minY            = worldCenter._y - halfHeight;
         outVolume._maxY            = worldCenter._y + halfHeight;
@@ -147,7 +157,7 @@ namespace sw
             return false;
         // 뚫는 부피(`makeVolume`)와 같은 자세 규칙이다 — 상자는 오브젝트의 요만 따른다(장애물 캐시의 상자는 Y 축으로만 돈다).
         const float4x4 world = pScene->getWorldMatrix();
-        const float3   scale = world.getScale();
+        const float3   scale = NavMeshObstacleComponentInternal::readWorldScale( *pScene );
         outDesc._center      = pOwner->getManager()->getWorldOrigin().toAbsolute( float3::transform( _center, world ) ); // 캐시는 내비메시처럼 절대 자리다
         outDesc._bCylinder   = _shape == NavObstacleShape::Cylinder;
         if ( outDesc._bCylinder )
