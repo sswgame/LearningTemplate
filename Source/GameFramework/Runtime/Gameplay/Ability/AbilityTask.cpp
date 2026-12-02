@@ -31,11 +31,6 @@ namespace sw
         (void)bAbilityEnded;
     }
 
-    void AbilityTask::serializeState( StateIO& io )
-    {
-        (void)io;
-    }
-
     void AbilityTask::endTask()
     {
         finish( false );

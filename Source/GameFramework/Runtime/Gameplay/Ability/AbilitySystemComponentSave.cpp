@@ -184,12 +184,7 @@ namespace sw
             SavedActiveAbility saved;
             saved._abilityID     = ability.getDef()._id;
             saved._bInputPressed = ability.isInputPressed() ? SW_TRUE : SW_FALSE;
-            Archive activationArchive;
-            {
-                StateIO activationIO( activationArchive );
-                ability.serializeActivation( activationIO ); // 쓰기는 값을 바꾸지 않는다(`StateIO::writeObject` 와 같은 약속)
-            }
-            activationArchive.writeData( saved._activationBytes );
+            ability.captureActivation( saved._activationBytes );
             outState._listActiveAbility.push_back( std::move( saved ) );
         }
         for ( const AbilityComponentSaveInternal::TagCount& entry : listTagCount )

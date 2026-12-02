@@ -47,10 +47,12 @@ namespace sw
         /** @brief 작업이 끝났을 때 불립니다. 어빌리티가 끝나서 함께 끝났으면 @p bAbilityEnded 가 true 입니다. 등록해 둔 구독은 여기서 해제합니다. */
         virtual void onDestroy( bool bAbilityEnded );
         /**
-         * @brief 다음 틱을 바꾸는 진행(남은 시간 · 받은 수)을 씁니다 · 읽습니다. 기본은 실을 것이 없습니다.
+         * @brief 다음 틱을 바꾸는 진행(남은 시간 · 받은 수)을 씁니다 · 읽습니다.
          * @details 읽기는 상태 복원이 다시 세운 발동이 같은 순서로 다시 붙인 작업에 입힌다(`Ability::serializeActivation`). 설정(지연 길이 · 태그)은 다시 붙일 때 들어온다.
+         *          순수 가상이라 진행을 가진 새 작업이 재정의를 빠뜨리면 컴파일되지 않는다. 기본 몸통이 있으면 그 작업만 키 복원 뒤 처음부터 다시 센다.
+         *          실을 진행이 없는 작업도 빈 몸통을 적는다.
          */
-        virtual void serializeState( StateIO& io );
+        virtual void serializeState( StateIO& io ) = 0;
 
         /** @brief 이 작업을 끝냅니다. 이미 끝났으면 아무것도 하지 않습니다. */
         void endTask();

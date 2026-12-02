@@ -46,6 +46,32 @@ namespace
         }
     };
 
+    /** @brief 이벤트로만 발동하는 어빌리티입니다. 이벤트 크기(초)만큼 돌진 이펙트를 쥐고 있다가 그 핸들로 떼고 끝난다. 이벤트 없이 다시 세우면 바로 취소된다. */
+    class EventRushAbility final : public Ability
+    {
+    public:
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override
+        {
+            if ( pTriggerEvent == nullptr )
+            {
+                cancelAbility();
+                return;
+            }
+            _rushHandle = applyEffectSpecToOwner( makeOutgoingSpec( hashed_string( "GE_Rush" ) ) );
+            (void)waitDelay( Duration::fromSeconds( pTriggerEvent->_magnitude ), SW_DELEGATE_METHOD( Delegate<void()>, &EventRushAbility::handleDelayFinished, this ) );
+        }
+
+    private:
+        void handleDelayFinished()
+        {
+            (void)getAbilitySystem()->removeActiveEffect( _rushHandle );
+            endAbility();
+        }
+
+    private:
+        ActiveEffectHandle _rushHandle{};
+    };
+
     /** @brief 같은 카탈로그를 쓰는 전투 어트리뷰트 오브젝트 둘(저장하는 쪽 · 받는 쪽)입니다. */
     struct AbilitySaveFixture
     {
@@ -209,6 +235,38 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesRunningAbilityAtSameStage )
     SW_EXPECT_EQUAL( sourceEndStep, targetEndStep );
     SW_EXPECT_NEAR( 90.0f, Rig::base( *rig._pTarget, CombatAttributes::health() ), 1.0e-4f ); // 끝날 때의 피해는 한 번
     SW_EXPECT_EQUAL( 0, rig._pTarget->getOwnedTagCounts().getCount( activationTag ) );
+}
+
+/** @brief [AbilitySystemTest] 이벤트로 발동한 어빌리티는 같은 이벤트로 다시 서고, 다시 세우는 동안 받은 이펙트 핸들로 복원한 이펙트를 뗀다 */
+SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesEventTriggeredAbilityWithItsEffectHandle )
+{
+    Rig         rig;
+    const TagID effectTag = "Test.Rushing"_tag;
+    rig.addEffect( "GE_Rush", EffectDurationPolicy::Infinite, Duration::zero(), Duration::zero(), CombatAttributes::maxMana(), 50.0f, effectTag );
+    AbilityDef def;
+    def._id = hashed_string( "GA_EventRush" );
+    AbilitySpecHandle       sourceHandle;
+    const AbilitySpecHandle targetHandle = rig.giveBoth<EventRushAbility>( def, sourceHandle );
+    AbilityEventData        event;
+    event._eventTag  = "Event.Rush"_tag;
+    event._magnitude = 0.4f;
+    event._target    = rig._pSource->getOwner()->getHandle();
+    SW_REQUIRE_TRUE( rig._pSource->tryActivateAbility( sourceHandle, &event ) == AbilityActivationResult::Activated );
+    rig._pSource->advanceTime( GameSeconds{ 0.1f } );
+
+    SW_REQUIRE_TRUE( rig.roundTrip() );
+    SW_REQUIRE_TRUE( rig._pTarget->isAbilityActive( targetHandle ) );
+    SW_EXPECT_EQUAL( 1u, rig._pTarget->getActiveEffectCount() ); // 다시 세운 발동은 돌진을 또 걸지 않는다
+
+    for ( int32 step = 0; step < 10; ++step )
+    {
+        rig._pSource->advanceTime( GameSeconds{ 0.05f } );
+        rig._pTarget->advanceTime( GameSeconds{ 0.05f } );
+        SW_EXPECT_EQUAL( rig._pSource->isAbilityActive( sourceHandle ), rig._pTarget->isAbilityActive( targetHandle ) );
+        SW_EXPECT_EQUAL( rig._pSource->getOwnedTagCounts().getCount( effectTag ), rig._pTarget->getOwnedTagCounts().getCount( effectTag ) );
+    }
+    SW_EXPECT_FALSE( rig._pTarget->isAbilityActive( targetHandle ) );
+    SW_EXPECT_EQUAL( 0u, rig._pTarget->getActiveEffectCount() ); // 받은 핸들이 복원한 이펙트를 가리켜 끝날 때 떼었다
 }
 
 /** @brief [AbilitySystemTest] 받는 쪽에 부여되지 않은 어빌리티가 실행 중이던 상태는 통째로 거절한다 — 체력도 바뀌지 않는다 */
