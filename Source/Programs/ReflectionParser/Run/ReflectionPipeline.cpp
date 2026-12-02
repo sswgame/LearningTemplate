@@ -72,7 +72,9 @@ namespace sw
                 string                      _outputDirPrefix;     ///< 슬래시 · 끝에 `/` — 이 아래는 이 단계 자신의 산출물이라 의존이 아니다
                 string                      _outputDirRealPrefix; ///< 같은 폴더의 실제 경로(8.3 짧은 이름 · 심볼릭 링크를 푼 것). include 경로는 실제 경로로 온다
                 uint64                      _runStartTime;
+                const IncrementalCheck*     _pWriteTimeCache; ///< 경로마다 stat 한 번 — 병렬 번역 단위들이 같은 헤더를 함께 본다
                 vector<ManifestDependency>* _pListDependency;
+                unordered_set<string>       _setSeenPath; ///< `_pListDependency` 에 넣은 경로. include 발생마다 목록을 훑지 않게
             };
 
             /** @brief include 된 파일 하나를 의존으로 적습니다 — 시스템 헤더 · 출력 폴더 · 디스크에 없는 파일(묶음 TU 의 가상 원본)은 뺍니다. */
@@ -94,27 +96,21 @@ namespace sw
                                        ( collector._outputDirRealPrefix.empty() == false && PathText::isPathUnderRoot( collector._outputDirRealPrefix, path->str(), RootInclusion::ExcludeRoot ) );
                 if ( bSkipPath )
                     return;
-                const uint64 writeTime = GeneratedFileUtil::getWriteTime( *path );
-                if ( writeTime == 0 )
+                const uint64 writeTime = collector._pWriteTimeCache->getDependencyWriteTime( *path );
+                if ( writeTime == 0 || collector._setSeenPath.insert( path->str() ).second == false )
                     return;
-                for ( const ManifestDependency& existing : *collector._pListDependency )
-                {
-                    if ( existing._path == *path )
-                        return;
-                }
                 // 이번 실행이 시작된 뒤에 바뀐 것은 0 으로 — 파싱하는 동안 저장한 편집을 다음 실행이 놓치지 않게(`markRunStart`).
                 collector._pListDependency->push_back( ManifestDependency{ std::move( *path ), writeTime >= collector._runStartTime ? 0 : writeTime } );
             }
 
             /** @brief 번역 단위가 include 한 프로젝트 헤더들을 모읍니다(입력 자신도 들어간다 — 해가 없다). */
-            static vector<ManifestDependency> collectDependencies( CXTranslationUnit translationUnit, const AbsolutePath& outputDir, uint64 runStartTime )
+            static vector<ManifestDependency> collectDependencies( CXTranslationUnit translationUnit, const AbsolutePath& outputDir, uint64 runStartTime, const IncrementalCheck& writeTimeCache )
             {
                 vector<ManifestDependency> listDependency;
                 // 출력 폴더는 받은 꼴과 실제 경로 둘로 거른다 — clang 은 include 한 파일을 실제 경로로 주는데, 받은 경로는 8.3 짧은 이름
                 // (`RUNNER~1`)이거나 링크일 수 있다(Windows CI 의 TEMP 가 그렇다).
                 const AbsolutePath realOutputDir = FileUtil::makeCanonicalPath( outputDir ).value_or( AbsolutePath{} );
-                InclusionCollector collector{ translationUnit, outputDir.str(), realOutputDir.str(),
-                                              runStartTime, &listDependency };
+                InclusionCollector collector{ translationUnit, outputDir.str(), realOutputDir.str(), runStartTime, &writeTimeCache, &listDependency, {} };
                 for ( string* pPrefix : { &collector._outputDirPrefix, &collector._outputDirRealPrefix } )
                 {
                     if ( pPrefix->empty() == false && pPrefix->back() != '/' )
@@ -173,15 +169,15 @@ namespace sw
             /** @brief @p listExtra 가운데 @p inoutList 에 없는 의존을 더합니다(PCH 를 구울 때 모은 의존을 번역 단위의 의존에 합친다). */
             static void appendDependencies( vector<ManifestDependency>& inoutList, const vector<ManifestDependency>& listExtra )
             {
-                const size_t ownCount = inoutList.size();
+                unordered_set<string> setOwnPath;
+                setOwnPath.reserve( inoutList.size() );
+                for ( const ManifestDependency& own : inoutList )
+                {
+                    setOwnPath.insert( own._path.str() );
+                }
                 for ( const ManifestDependency& extra : listExtra )
                 {
-                    bool bFound = false;
-                    for ( size_t index = 0; index < ownCount && bFound == false; ++index )
-                    {
-                        bFound = inoutList[index]._path == extra._path;
-                    }
-                    if ( bFound == false )
+                    if ( setOwnPath.count( extra._path.str() ) == 0 )
                         inoutList.push_back( extra );
                 }
             }
@@ -393,7 +389,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePchNotSaved", "Could not save the module PCH to %#.", outPch._pchPath.str() );
             return false;
         }
-        outPch._listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime );
+        outPch._listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
         return true;
     }
 
@@ -433,7 +429,7 @@ namespace sw
         const vector<ParsedHeader>& listHeader = visitor.getParsedHeaders();
         // 묶음의 의존은 묶음 전체로 적는다. `#pragma once` 로 두 번째 include 는 새 파일 항목이 생기지 않아, 헤더별로 가르면 먼저 include 한
         // 헤더에만 붙는다 — 그러면 그 헤더만 다시 파싱되고 나머지는 옛 것을 든다.
-        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime );
+        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
         if ( pPch != nullptr )
             ReflectionPipelineInternal::appendDependencies( listDependency, pPch->_listDependency );
         for ( size_t index = 0; index < listPending.size(); ++index )
@@ -492,7 +488,7 @@ namespace sw
         }
 
         // PCH 안의 헤더가 이 번역 단위의 include 목록에 나오는지는 libclang 판에 달렸다. PCH 를 구울 때 모은 의존을 늘 더한다.
-        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime );
+        vector<ManifestDependency> listDependency = ReflectionPipelineInternal::collectDependencies( context.getTranslationUnit(), _pParams->_outputDir, _runStartTime, _incrementalCheck );
         if ( pPch != nullptr )
             ReflectionPipelineInternal::appendDependencies( listDependency, pPch->_listDependency );
         const bool bWritten = writeOutputs( *pending._pRecord, parsed, pending._inputWriteTime, listDependency );

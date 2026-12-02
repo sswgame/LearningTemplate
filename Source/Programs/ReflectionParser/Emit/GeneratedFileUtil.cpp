@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -312,12 +313,26 @@ namespace sw
         // include 한 헤더도 같아야 한다. 없어졌으면(시각 0) 다시 만든다.
         for ( const ManifestDependency& dependency : record._listDependency )
         {
-            auto cacheIt = _mapDependencyWriteTime.find( dependency._path.str() );
-            if ( cacheIt == _mapDependencyWriteTime.end() )
-                cacheIt = _mapDependencyWriteTime.emplace( dependency._path.str(), GeneratedFileUtil::getWriteTime( dependency._path ) ).first;
-            if ( dependency._writeTime == 0 || cacheIt->second != dependency._writeTime )
+            if ( dependency._writeTime == 0 || getDependencyWriteTime( dependency._path ) != dependency._writeTime )
                 return false;
         }
         return true;
+    }
+
+    uint64 IncrementalCheck::getDependencyWriteTime( const AbsolutePath& path ) const
+    {
+        {
+            ScopedLock<mutex> guard( _dependencyTimeMutex );
+            const auto        cacheIt = _mapDependencyWriteTime.find( path.str() );
+            if ( cacheIt != _mapDependencyWriteTime.end() )
+                return cacheIt->second;
+        }
+        const uint64 writeTime = GeneratedFileUtil::getWriteTime( path );
+        if ( writeTime != 0 )
+        {
+            ScopedLock<mutex> guard( _dependencyTimeMutex );
+            _mapDependencyWriteTime.emplace( path.str(), writeTime );
+        }
+        return writeTime;
     }
 } // namespace sw

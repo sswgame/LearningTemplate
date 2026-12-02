@@ -5,6 +5,7 @@
  *          여기 한 벌입니다. 입력 하나에 대해 알아야 할 사실(원본 경로 · 타입 · Flags 여부)은 스탬프에 적고, 생성 글을 다시 읽어 추측하지 않습니다.
  */
 #pragma once
+#include "Core/Concurrency/mutex.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/EngineMinimal.h"
@@ -136,10 +137,19 @@ namespace sw
         /** @brief 산출물을 정하는 명령줄(입력 목록 · 출력 폴더 · `--dump` · `--depfile` 을 뺀 모두)과 libclang 판(`clang_getClangVersion`)의 해시입니다. 순서도 본다(`--include` 순서는 찾는 순서다). */
         static uint64 makeArgsHash( const ParserParams& params, string_view libclangVersion );
 
+        /**
+         * @brief 의존 파일의 쓰기 시각입니다(없으면 0). 경로마다 한 실행에 한 번만 stat 한다. 증분 판정과 파싱 워커들이 함께 부른다.
+         * @details 없는 파일(0)은 캐시하지 않는다. 실행 중에 생긴 헤더를 의존에서 빠뜨리지 않으려는 것이다. 캐시한 시각이 그 뒤 편집보다 오래돼도
+         *          스탬프에 적힌 시각이 다음 실행의 시각과 달라 다시 파싱하므로 놓치는 편집은 없다(Bazel · UBT 의 실행 단위 파일 상태 캐시와 같은 자리).
+         */
+        uint64 getDependencyWriteTime( const AbsolutePath& path ) const;
+
     private:
         uint64 _newestToolWriteTime;
         uint64 _argsHash;
-        /** @brief 의존 파일의 쓰기 시각 캐시 — 같은 헤더를 입력마다 다시 측정하지 않는다(한 실행 안에서만, 한 스레드에서만 쓴다). */
+        /** @brief `_mapDependencyWriteTime` 을 지킨다. stat 은 잠금 밖에서 한다(워커가 stat 을 줄 서서 기다리지 않게). */
+        mutable mutex _dependencyTimeMutex;
+        /** @brief 의존 파일의 쓰기 시각 캐시(한 실행 안에서만). */
         mutable unordered_map<string, uint64> _mapDependencyWriteTime;
     };
 } // namespace sw
