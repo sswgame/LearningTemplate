@@ -256,11 +256,11 @@ namespace sw
         SW_TRANSIENT float32 _hourOfDay;       ///< 뷰가 읽는 시각.
         PROPERTY( RuntimeState )
         FarmTool               _tool{ FarmTool::Hoe };
-        SW_TRANSIENT FarmTool  _lastUsedTool;
-        SW_TRANSIENT uint32    _toolUseCount;
+        SW_TRANSIENT FarmTool  _lastUsedTool;         ///< `_toolUseCount` 가 오를 때 뷰가 고를 동작. 규칙은 읽지 않는다
+        SW_TRANSIENT uint32    _toolUseCount;         ///< 뷰가 바뀜만 보는 신호(`FarmerComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
         SW_TRANSIENT uint8     _bRaining         : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)
         SW_TRANSIENT uint8     _bPossessionDirty : 1; ///< 농부 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
-        SW_TRANSIENT uint8     _bFarmerWalking   : 1; ///< 지난 틱에 이동 의도가 있었다(`isFarmerWalking` — 저장하지 않는다)
+        SW_TRANSIENT uint8     _bFarmerWalking   : 1; ///< 지난 틱에 이동 의도가 있었다(`isFarmerWalking`). 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다
         [[maybe_unused]] uint8 _reserved         : 5;
     };
 } // namespace sw

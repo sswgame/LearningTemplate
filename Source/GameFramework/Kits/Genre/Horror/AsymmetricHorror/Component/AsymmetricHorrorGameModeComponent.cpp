@@ -74,7 +74,6 @@ namespace sw
 
     void AsymmetricHorrorGameModeComponent::onStateRestored( bool bRestored )
     {
-        _bot.initialize( _botSettings ); // 살인마의 기억은 저장하지 않는다 — 다시 감지한다
         if ( bRestored == false )
             SW_LOG_WARNING_ID( "AsymmetricHorror.StateRefused", "[AsymmetricHorror] the saved match does not fit this build - the current match goes on" );
     }
@@ -285,6 +284,7 @@ namespace sw
         if ( bMatch == false )
             return;
         io.value( _killerRelease );
+        io.value( _bot ); // 수치는 `startGame` 이 넣었다(복원은 판이 열린 뒤에만 온다)
         io.check( io.isWriting() || _match.getSurvivorCount() == static_cast<int32>( _listCommand.size() ) );
         io.end();
     }

@@ -38,7 +38,7 @@ namespace sw
     /**
      * @class OverworldGameModeComponent
      * @brief 마을 한 판을 진행합니다. 플레이가 시작되면 씬의 타일 레이어로 걷는 맵을 만들고, 주인공을 맵의 스폰 칸에 세웁니다.
-     * @details 걸음 상태(칸, 바라보는 방향, 걷는 중)는 PROPERTY 가 아니라 `writeState` 로 게임 상태 스냅샷에 실려 핫 리로드와 세이브를 넘긴다.
+     * @details 걸음 상태(칸, 바라보는 방향, 걷는 중인 걸음의 출발 칸 · 지난 시간)와 대화 수는 `serializeGameState` 로 게임 상태 스냅샷에 실려 핫 리로드와 세이브를 넘긴다.
      *          대화는 저장하지 않는다(복원하면 대화 밖에서 시작한다).
      */
     REFLECT( Category = "Overworld", DisplayName = "Overworld Game Mode", Tooltip = "Runs the tile-step overworld: hero walking, tile collision and talking to villagers" )
@@ -128,14 +128,14 @@ namespace sw
         SW_CODEC_STATE OverworldTileMover _mover;
         SW_TRANSIENT vector<Villager> _listVillager;
         SW_TRANSIENT float3           _mapOrigin;     ///< 땅 레이어의 왼위 모서리(월드)
-        SW_TRANSIENT float3           _heroPosition;  ///< 뷰가 읽는 주인공 발 자리
-        SW_TRANSIENT int2             _stepFromTile;  ///< 걷는 중인 걸음의 출발 칸
+        SW_TRANSIENT float3           _heroPosition;  ///< 뷰가 읽는 주인공 발 자리(걸음 상태로 매 걸음 다시 계산한다)
+        SW_CODEC_STATE int2           _stepFromTile;  ///< 걷는 중인 걸음의 출발 칸
         SW_TRANSIENT float32          _tileSize;      ///< 땅 타일셋의 한 칸 크기
-        SW_TRANSIENT float32          _stepElapsed;   ///< 걷는 중인 걸음의 지난 시간
+        SW_CODEC_STATE float32        _stepElapsed;   ///< 걷는 중인 걸음의 지난 시간
         SW_TRANSIENT GameObjectHandle _talkTarget;    ///< 열린 대화의 주민(없으면 무효)
         SW_TRANSIENT GameObjectHandle _pendingTarget; ///< `TalkRequest::Start` 의 주민
-        SW_TRANSIENT int32            _shownLineCount;
-        SW_TRANSIENT int32            _finishedTalkCount;
+        SW_CODEC_STATE int32          _shownLineCount;
+        SW_CODEC_STATE int32          _finishedTalkCount;
         SW_TRANSIENT TalkRequest      _pendingTalk;
     };
 } // namespace sw
