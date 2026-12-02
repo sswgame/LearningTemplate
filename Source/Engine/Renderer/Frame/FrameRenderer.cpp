@@ -461,7 +461,6 @@ namespace sw
             resetPassCbRing();
             prepareRainOcclusion( packet );
             const FrameViewResources::ViewPassSceneState sceneState = prepareViewPassSceneState( phase );
-            _passExecutor.setIdentityWorld( _state._frameContext );
             // 시드는 씬 경로와 같은 updatePassConstants 로 채운다. 따로 채우면 라이트, 블룸, 아웃라인 색 상수가
             // 빠지기 쉽다. 뷰-투영은 패킷의 주 시점이다(역행렬과 절두체도 함께 갱신된다).
             updatePassConstants( phase, _state._frameContext, packet._viewProj, sceneState );
@@ -969,7 +968,6 @@ namespace sw
         if ( selection._bTargetsChanged == SW_TRUE )
             reportRenderTargetMemory();
         _passExecutor.applyViewProjection( context, _state.getMainView(), mainViewProj );
-        context._passValues.setMatrix( passConstantNames().get( PassConstant::World ), context._world );
 
         context._passValues.setFloat4( passConstantNames().get( PassConstant::KeyLightDirIntensity ), _state._frameLight._dirIntensity );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::KeyLightColor ), _state._frameLight._colorAmbient );

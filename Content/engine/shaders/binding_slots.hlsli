@@ -9,7 +9,7 @@
  * 규칙: 이 파일에는 #define 과 주석만 둔다 (C++ 컴파일러가 그대로 읽는다). 산술식·함수형 매크로 금지. 값은 숫자 리터럴(정수 · `u` · `f` 접미)만.
  *
  * 번호 지도 (그래픽스 셰이더, space0 — 절 번호는 이 파일의 1~10 절):
- *   b0 PassCB · b1 MaterialCB(픽스처) · b2 루트 상수 에뮬(DX11/GL) | b0 space2 루트 상수(DX12 · Vulkan 푸시 상수) — 1 절
+ *   b0 PassCB · b1 MaterialCB(픽스처) · b2 루트 상수 에뮬(DX11/GL) · b3 ViewCB · b4 FrameCB | b0 space2 루트 상수(DX12 · Vulkan 푸시 상수) — 1 절
  *   t0..t3 비어 있음 · t4 인스턴스 · t5 머티리얼 데이터 · t6 가시 인스턴스 ID · t7 모프 정점 · t8 라이트 ·
  *   t9 배치 테이블 · t10 VAT · t11 패스 전용(캔버스 사각형 · 입자 · 그림자 타일 표) · t12 라이트 그리드 · t13 라이트 프로브 | t14 빈 자리(띠 안) | t15 G버퍼 머티리얼(에뮬) |
  *   t16..t31 머티리얼 텍스처(에뮬 — DX11 · GL 만, 띠 밖) — 2 절
@@ -30,6 +30,7 @@
  *   ├────────────────────┼──────────────┼─────────────────────┼─────────────────────┼──────────────────┤
  *   │ PassCB / 컴퓨트 CB │ b0           │ 루트 CBV            │ UBO  binding 0      │ UBO 0            │
  *   │ MaterialCB (픽스처)│ b1           │ 루트 CBV            │ UBO  binding 1      │ UBO 1            │
+ *   │ ViewCB · FrameCB   │ b3 · b4      │ 루트 CBV            │ UBO  binding 3 · 4  │ UBO 3 · 4        │
  *   │ 엔진 텍스처 칸     │ t32..t63(에뮬)│ (없음)             │ (없음)              │ 텍스처 유닛 32..63│
  *   │ 인스턴스 구조버퍼  │ t4           │ t 테이블            │ SSBO binding 16+4   │ SSBO 4           │
  *   │ 머티리얼 데이터    │ t5           │ t 테이블            │ SSBO binding 16+5   │ SSBO 5           │
@@ -41,7 +42,7 @@
  *   │ 루트 상수          │ b0 space2    │ 32비트 루트 상수    │ 푸시 상수           │ (UBO 에뮬)       │
  *   └────────────────────┴──────────────┴─────────────────────┴─────────────────────┴──────────────────┘
  *   - DX12: b# 는 루트 CBV(GPU 주소), t#/u# 슬롯은 디스크립터 테이블(오프라인 힙의 뷰를 드로우 직전 온라인 블록에 복사 — 언리얼
- *     FD3D12DescriptorCache), 텍스처 배열은 힙 시작을 가리키는 테이블. 루트 예산은 3*2 + 3*1 + 16 = 25/64 dword (ShaderBindingSlots.h dx12).
+ *     FD3D12DescriptorCache), 텍스처 배열은 힙 시작을 가리키는 테이블. 루트 예산은 5*2 + 3*1 + 16 = 29/64 dword (ShaderBindingSlots.h dx12).
  *   - Vulkan: set 0 은 "슬롯 세트" — 레지스터 종류별 시프트(DXC -fvk-b/t/u-shift)로 binding 이 정해진다. 드로우/디스패치
  *     직전에 바인딩 상태가 바뀌었으면 세트를 새로 할당해 쓴다(언리얼 Vulkan RHI 와 같은 방식). set 1 은 텍스처 배열.
  *   - OpenGL: DescriptorSet 을 무시하고 binding 만 본다 — b# 가 곧 UBO #, t# 가 곧 텍스처 유닛/SSBO #, u# 는 SSBO 16+#.
@@ -59,10 +60,17 @@
 // ------------------------------------------------------------------------------
 // 1) 상수버퍼 (b#, space0)
 // ------------------------------------------------------------------------------
+// 엔진 상수 버퍼는 갱신 빈도로 셋이다(언리얼 View 유니폼 버퍼 · 패스 유니폼 버퍼, 유니티 SRP UnityPerFrame · UnityPerCamera 와 같은 나눔).
+//   FrameCB b4: 프레임마다 한 번 올린다(키 라이트 · 하늘 · 안개 · 전역 머티리얼 값). 모든 뷰 · 패스가 같은 슬롯을 건다.
+//   ViewCB  b3: 뷰마다 한 번 올린다(뷰-투영 · 지터 · 방향광 캐스케이드 · 카메라 후처리). 그 뷰의 패스가 같은 슬롯을 건다.
+//   PassCB  b0: 패스마다 올린다(패스 플래그 · 엔진 텍스처 번호 · 구조 버퍼 수 · 풀스크린 패스 칸). 드로우마다 바뀌는 값은 루트 상수 · 인스턴스 버퍼에 있다.
+// 칸이 어느 버퍼에 드는지는 binding.hlsli 의 선언 자리가 정하고, C++ 표(PassConstantInfo::getBuffer)와 굽기 검사가 대조한다.
 #define SW_SLOT_PASS_CB     0
 #define SW_SLOT_MATERIAL_CB 1
+#define SW_SLOT_VIEW_CB     3
+#define SW_SLOT_FRAME_CB    4
 #define SW_SLOT_COMPUTE_CB  0
-#define SW_CB_SLOT_COUNT    3 // b0..b2 — b2 는 DX11/GL 루트 상수 에뮬 자리(SW_SLOT_ROOT_CB_EMUL)
+#define SW_CB_SLOT_COUNT    5 // b0..b4. b2 는 DX11/GL 루트 상수 에뮬 자리(SW_SLOT_ROOT_CB_EMUL). 한도: D3D11 14 · GLES 3.0 단계당 12 · Vulkan 동적 UBO 8 · WebGPU 단계당 12
 
 // 루트/푸시 상수 — DX12 b0 space2 (32비트 루트 상수), Vulkan 푸시 상수, DX11/GL 은 UBO 에뮬. setComputeRootConstants 전용.
 #define SW_SLOT_ROOT_CB      0
@@ -393,7 +401,7 @@
 //       params = (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수, g_SwLightProbes 의 첫 원소 번호, 0) — 수와 번호는 정확한 정수 실수(2^24 안)다.
 //       텍셀 순서는 단계 → 행 → 열(단계 l 의 (x, y) 는 첫 원소 + (l × 변 + y) × 변 + x). 단계 l 의 거칠기는 l / (단계 수 − 1) 이다.
 #define SW_LIGHT_TYPE_REFLECTION_PROBE 13
-// 스카이 라이트(하늘을 거칠기 단계마다 거른 환경광 — C++ SkyLightData)는 라이트 원소가 아니다: 씬에 하나이고 위치가 없어 PassCB g_SkyLight 가 자리를 싣는다
+// 스카이 라이트(하늘을 거칠기 단계마다 거른 환경광 — C++ SkyLightData)는 라이트 원소가 아니다: 씬에 하나이고 위치가 없어 FrameCB g_SkyLight 가 자리를 싣는다
 // (언리얼 · 유니티도 뷰 유니폼이다 — 라이트 루프를 돌지 않는 셰이더(물 · 툰)도 읽는다). 원소는 같은 g_SwLightProbes(t13)에 붙는다:
 //       g_SkyLight = (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수 — 0 이면 스카이 라이트 없음, 첫 원소 번호, 0).
 //       첫 원소부터 텍셀(반사 프로브와 같은 차례 · 같은 거칠기 식), 그 뒤(첫 원소 + 단계 수 × 변 × 변)에 SH9 원소 SW_LIGHT_PROBE_FLOAT4_COUNT 개(확산).

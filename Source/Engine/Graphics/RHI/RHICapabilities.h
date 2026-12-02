@@ -114,6 +114,12 @@ namespace sw
         uint8 _bParallelCommandRecording{ SW_FALSE }; ///< 멀티스레드 커맨드 리스트 병렬 기록 및 제출 지원 (DX12/VK)
         uint8 _bRequiresWindowRecreate{ SW_FALSE };   ///< OS 윈도우 픽셀 포맷 1회 제한(Windows WGL 등)으로 핫스왑 시 윈도우 재생성 필요
         /**
+         * @brief 상수 버퍼 쓰기(`updateConstantBuffer`)가 커맨드 리스트에 기록돼 그 리스트의 그리기에만 보장되는지입니다(DX11 — 리스트가 deferred context 라 Map(DISCARD) 가 리스트 안에서 재생된다).
+         * @details 거짓인 백엔드(DX12 · Vulkan · GL · WebGPU)는 쓰기가 기록할 때 장치의 프레임 칸에 바로 닿아 다른 리스트의 그리기도 같은 값을 본다.
+         *          뷰 · 프레임 상수 버퍼를 한 번 올려 나눠 쓰는 렌더러(`PassConstantRing` 의 표)가 참이면 리스트마다 따로 올린다.
+         */
+        uint8 _bListScopedConstantWrites{ SW_FALSE };
+        /**
          * @brief 워커 스레드에서 GPU 리소스(텍스처 · PSO · 버퍼)를 만들어도 되는지입니다(그리기가 아니라 생성만).
          * @details DX12 · Vulkan 은 디바이스 레벨 생성이 스펙상 스레드 안전하고, DX11 도 ID3D11Device 는
          *          (컨텍스트와 달리) 안전합니다. OpenGL 은 `glGen*` · 셰이더 링크가 현재 컨텍스트를 필요로 해 안 됩니다.

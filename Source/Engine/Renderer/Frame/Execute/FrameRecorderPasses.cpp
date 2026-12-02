@@ -569,7 +569,6 @@ namespace sw
         // 2) 종류마다 간접 그리기 — 인스턴스 하나가 타일 하나(정점 여섯). 타일 목록은 패스 전용 구조버퍼 칸(t11)에 PSO · 공통 바인딩 뒤에 건다(렌즈 플레어와 같다).
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return true;
-        setIdentityWorld( context );
         context._passValues.setUint( passConstantNames().get( PassConstant::DeferredTileCapacity ), view._deferredTileCapacity );
         const RHIBufferSRVIndex tileListSRV = graphPass.getBufferSRV( ViewGraphResource::deferredTileList() );
         const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::deferredTileArgs() );
@@ -1191,7 +1190,6 @@ namespace sw
         registerDeclaredInputs( context, input._passDesc );
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
             return;
-        setIdentityWorld( context );
         const RHITextureHandle targetTexture = findTransient( target );
         for ( const FrameViewTarget::PostProcessMaterialPass& draw : listDraw )
         {
@@ -1275,7 +1273,6 @@ namespace sw
             }
         }
         context.endRenderPass();
-        setIdentityWorld( context );
     }
 
     void FrameRecorder::executeLensFlarePass( const PassExecuteInput& input )
@@ -1294,7 +1291,6 @@ namespace sw
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
         // drawFullscreen 과 같은 순서다. 스프라이트 버퍼는 PSO 와 공통 바인딩(bindForDraw) 뒤에 건다 — setPipelineState 가 슬롯 상태를 비운다(안개 패스와 같다).
-        setIdentityWorld( context );
         // 구간마다 그리기 하나 — Image 구간은 텍스처를 머티리얼 칸 0 으로 빌려 건다(데칼과 같다). 아직 읽는 중인 텍스처의 구간은 이번 프레임에 뺀다(흰 사각형으로 대신하지 않는다).
         for ( const LensFlareDrawRange& range : sprites.getDrawRanges() )
         {
@@ -1571,7 +1567,8 @@ namespace sw
         const RHIRenderPassLoadOp depthLoad   = pass._depthTarget.empty() ? RHIRenderPassLoadOp::Load : getColorLoadFor( pass._depthTarget );
         if ( beginColorPass( context, pass._colorTarget, pass._depthTarget, targetClear, getColorLoadFor( pass._colorTarget ), depthLoad ) == false )
             return false;
-        bool bAllDrawn{ true };
+        static const hashed_string s_extensionWorld{ shaderslot::kExtensionWorld }; // 요소마다 쓰는 이름이라 한 번만 intern 한다
+        bool                       bAllDrawn{ true };
         for ( const ExtensionDrawElement& element : _extensionHost.getDrawElements() )
         {
             // 메시 표는 셋업(`FrameExtensionHost::collectFrame`)이 채웠다 — 기록 중에는 읽기만 한다. 없으면 셋업이 이유를 남겼다.
@@ -1593,8 +1590,8 @@ namespace sw
             }
             ExtensionConstantScope<FramePassContext> elementScope( context, _frameArena );
             elementScope.apply( element._arrConstant, element._constantCount );
-            context._world = element._world;
-            context.setPipeline( pass._pso ); // 정점 슬롯을 비운다 — 메시 스트림은 그 뒤에 건다
+            context._passValues.setMatrix( s_extensionWorld, element._world ); // 확장 셰이더가 PassCB 덧붙인 칸으로 받는다(extension_draw_demo.hlsl)
+            context.setPipeline( pass._pso );                                  // 정점 슬롯을 비운다 — 메시 스트림은 그 뒤에 건다
             RHIMeshVertexStreams::bind( *context._pCmd, mesh.getRenderData().getVertexBuffer(), mesh.getAttributeStreamOffset(), mesh.getVertexFormat() );
             context._pCmd->setIndexBuffer( mesh.getRenderData().getIndexBuffer(), mesh.getRenderData().getIndexStride(), 0 );
             if ( bindForDraw( context, pass._pso, kInvalidDescriptorIndex ) )
@@ -1603,7 +1600,6 @@ namespace sw
                 SW_PROFILE_COUNT( "RT.Draw.extensionDraws", 1 ); // CPU 직접 그리기(요소마다 PSO · 스트림 · 상수 슬롯)
             }
         }
-        setIdentityWorld( context );
         context.endRenderPass();
         return bAllDrawn;
     }

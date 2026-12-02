@@ -83,10 +83,10 @@ namespace
             return ShaderBindingLayout::make( listStage );
         }
 
-        static const ShaderEngineCbMember* findCbMember( const ShaderBindingLayout& layout, const utf8* pName )
+        static const ShaderEngineCbMember* findCbMember( const ShaderBindingLayout& layout, const utf8* pName, EngineConstantBuffer buffer = EngineConstantBuffer::Pass )
         {
             const hashed_string key{ string_view( pName ) };
-            for ( const ShaderEngineCbMember& member : layout.getEngineCbMembers() )
+            for ( const ShaderEngineCbMember& member : layout.getEngineCbPlan( buffer )._listMember )
             {
                 if ( member._valueKey == key )
                     return &member;
@@ -107,7 +107,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EmptyInputsMakeEmptyLayout )
 
     const ShaderBindingLayout noStage = ShaderBindingLayout::make( Util::StageList{} );
     SW_EXPECT_TRUE( noStage.isEmpty() );
-    SW_EXPECT_EQUAL( 0u, noStage.getEngineCbSize() );
+    SW_EXPECT_EQUAL( 0u, noStage.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
 
     const ShaderReflectionData* pNoReflection{ nullptr };
     Util::StageList             listNull;
@@ -322,17 +322,17 @@ SW_TEST_CASE( ShaderBindingLayoutTest, DuplicateNamesKeepFirstSlot )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 엔진 CB 크기: 머티리얼 CB 는 빠지고, CB 마다의 크기와 멤버 끝 중 큰 값의 최댓값이다
+ * @brief [ShaderBindingLayoutTest] 엔진 CB 크기: 머티리얼 CB · 엔진 버퍼가 아닌 CB 는 빠지고, 선언 크기와 멤버 끝 중 큰 값이다
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbSizeSkipsMaterialAndTakesMaximum )
 {
     using Util = ShaderBindingLayoutTestUtil;
     ShaderReflectionData reflection;
     Util::addConstantBuffer( reflection, shaderslot::cbname::kMaterial, 1, 1024 )._listVariable.push_back( Util::makeVariable( "g_MaterialValue", 0, 4 ) );
-    Util::addConstantBuffer( reflection, "PassCB", 0, 16 )._listVariable.push_back( Util::makeVariable( "g_Past", 32, 16 ) ); // 크기(16)보다 멤버 끝(48)이 크다
+    Util::addConstantBuffer( reflection, shaderslot::cbname::kPass, 0, 16 )._listVariable.push_back( Util::makeVariable( "g_Past", 32, 16 ) ); // 크기(16)보다 멤버 끝(48)이 크다
 
     const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
-    SW_EXPECT_EQUAL( 48u, layout.getEngineCbSize() );
+    SW_EXPECT_EQUAL( 48u, layout.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
     SW_EXPECT_TRUE( Util::findCbMember( layout, "g_MaterialValue" ) == nullptr );
 
     const ShaderEngineCbMember* pPast = Util::findCbMember( layout, "g_Past" );
@@ -341,9 +341,33 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbSizeSkipsMaterialAndTakesMaximum 
     SW_EXPECT_EQUAL( 16u, pPast->_size );
 
     ShaderReflectionData sizeWins;
-    Util::addConstantBuffer( sizeWins, "PassCB", 0, 256 )._listVariable.push_back( Util::makeVariable( "g_Time", 0, 4 ) );
-    Util::addConstantBuffer( sizeWins, "Other", 2, 64 );
-    SW_EXPECT_EQUAL( 256u, Util::makeSingleStage( sizeWins ).getEngineCbSize() );
+    Util::addConstantBuffer( sizeWins, shaderslot::cbname::kPass, 0, 256 )._listVariable.push_back( Util::makeVariable( "g_Time", 0, 4 ) );
+    Util::addConstantBuffer( sizeWins, "Other", 2, 64 )._listVariable.push_back( Util::makeVariable( "g_Other", 0, 4 ) );
+    const ShaderBindingLayout sizeLayout = Util::makeSingleStage( sizeWins );
+    SW_EXPECT_EQUAL( 256u, sizeLayout.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
+    SW_EXPECT_TRUE( Util::findCbMember( sizeLayout, "g_Other" ) == nullptr ); // 엔진 버퍼가 아닌 cbuffer(컴퓨트 매개변수 · 루트 상수 에뮬)는 채우지 않는다
+}
+
+/**
+ * @brief [ShaderBindingLayoutTest] 칸은 선언한 cbuffer(PassCB · ViewCB · FrameCB)의 계획에만 들고, 오프셋은 그 버퍼 안의 것이다. 읽지 않는 버퍼의 계획은 비어 있다
+ */
+SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbPlansFollowTheDeclaringBuffer )
+{
+    using Util = ShaderBindingLayoutTestUtil;
+    ShaderReflectionData reflection;
+    Util::addConstantBuffer( reflection, shaderslot::cbname::kView, shaderslot::kViewConstantBuffer, 64 )._listVariable.push_back( Util::makeVariable( "g_ViewProj", 0, 64 ) );
+    Util::addConstantBuffer( reflection, shaderslot::cbname::kPass, shaderslot::kPassConstantBuffer, 16 )._listVariable.push_back( Util::makeVariable( "g_Flags", 0, 4 ) );
+
+    const ShaderBindingLayout layout = Util::makeSingleStage( reflection );
+    SW_EXPECT_TRUE( Util::findCbMember( layout, "g_ViewProj", EngineConstantBuffer::View ) != nullptr );
+    SW_EXPECT_TRUE( Util::findCbMember( layout, "g_ViewProj", EngineConstantBuffer::Pass ) == nullptr );
+    SW_EXPECT_TRUE( Util::findCbMember( layout, "g_Flags", EngineConstantBuffer::Pass ) != nullptr );
+    SW_EXPECT_EQUAL( 64u, layout.getEngineCbPlan( EngineConstantBuffer::View )._size );
+    SW_EXPECT_EQUAL( 16u, layout.getEngineCbPlan( EngineConstantBuffer::Pass )._size );
+    SW_EXPECT_TRUE( layout.getEngineCbPlan( EngineConstantBuffer::Frame ).isEmpty() );
+    // 같은 배치는 같은 해시다 — 뷰의 패스들이 ViewCB 슬롯 하나를 나눠 쓴다(PassConstantRing 의 뷰 표 키).
+    SW_EXPECT_EQUAL( layout.getEngineCbPlan( EngineConstantBuffer::View )._layoutHash, Util::makeSingleStage( reflection ).getEngineCbPlan( EngineConstantBuffer::View )._layoutHash );
+    SW_EXPECT_TRUE( layout.getEngineCbPlan( EngineConstantBuffer::View )._layoutHash != layout.getEngineCbPlan( EngineConstantBuffer::Pass )._layoutHash );
 }
 
 /**
