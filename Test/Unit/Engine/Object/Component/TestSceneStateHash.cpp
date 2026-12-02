@@ -450,6 +450,35 @@ SW_TEST_CASE( StateHashTest, LayoutAndHandHandlerPropertiesFold )
     SW_EXPECT_EQUAL( foldComponentState( *pProbe ), first );
 }
 
+/**
+ * @brief [StateHashTest] 오브젝트 핸들 칸은 가리키는 오브젝트의 이름으로 접는다. 같은 이름이면 objectID 가 달라도 같은 해시이고, 빈 핸들 · 지워진 대상 · 있는 대상은 서로 다르다
+ * @details 키 복원 뒤 세운 오브젝트(버린 픽업)는 기록 때와 다른 id 를 받는다. 그것을 가리키는 상호작용 대상 칸이 id 로 접혀 inventory_replay_readonly 재생이 갈렸다.
+ */
+SW_TEST_CASE( StateHashTest, ObjectHandleFoldsTheTargetNameNotItsID )
+{
+    GameObjectManager       recorded;
+    GameObject*             pRecordedTarget = recorded.createGameObject( hashed_string( "Pickup" ) );
+    StateHashTestComponent* pRecorded       = static_cast<StateHashTestComponent*>( recorded.addComponentByName( recorded.createGameObject( hashed_string( "Player" ) ), hashed_string( "sw::StateHashTestComponent" ) ) );
+    GameObjectManager       replayed;
+    (void)replayed.createGameObject( hashed_string( "Filler" ) ); // 재생 쪽 발급기가 앞서 있다
+    (void)replayed.createGameObject( hashed_string( "Filler2" ) );
+    GameObject*             pReplayedTarget = replayed.createGameObject( hashed_string( "Pickup" ) );
+    StateHashTestComponent* pReplayed       = static_cast<StateHashTestComponent*>( replayed.addComponentByName( replayed.createGameObject( hashed_string( "Player" ) ), hashed_string( "sw::StateHashTestComponent" ) ) );
+    SW_REQUIRE_TRUE( pRecorded != nullptr && pReplayed != nullptr && pRecordedTarget != nullptr && pReplayedTarget != nullptr );
+    SW_REQUIRE_TRUE( pRecordedTarget->getObjectID() != pReplayedTarget->getObjectID() );
+
+    const uint64 recordedEmpty = foldComponentState( *pRecorded );
+    pRecorded->_targetObject   = pRecordedTarget->getHandle();
+    pReplayed->_targetObject   = pReplayedTarget->getHandle();
+    SW_EXPECT_EQUAL( foldComponentState( *pRecorded ), foldComponentState( *pReplayed ) );
+    SW_EXPECT_TRUE( foldComponentState( *pRecorded ) != recordedEmpty );
+
+    pRecorded->_targetObject = GameObjectHandle::make( pRecordedTarget->getObjectID() + 1000, 0 ); // 매니저에 없는 대상
+    const uint64 missing     = foldComponentState( *pRecorded );
+    SW_EXPECT_TRUE( missing != recordedEmpty );
+    SW_EXPECT_TRUE( missing != foldComponentState( *pReplayed ) );
+}
+
 namespace
 {
     /** @brief State 역할 줄이면 그 형식의 기본값 하나를 `changeStateValue` 로 바꿔 봅니다. State 가 아닌 줄은 형식을 건드리지 않는다(압축 타입은 이름만 선언돼 있다). */

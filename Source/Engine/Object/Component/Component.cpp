@@ -69,10 +69,32 @@ namespace sw
             }
 
             /**
+             * @brief 오브젝트 핸들 하나를 가리키는 오브젝트의 이름으로 접습니다. 비었으면 0, 매니저에서 찾지 못하면(지워진 대상) 2 를 접습니다.
+             * @details objectID 는 엔진 범위 발급기가 단조로 낸다. 키 복원은 같은 프로세스에서 오브젝트 id 를 지키지만 그 뒤에 세운 오브젝트(버린 픽업)는 기록 때와 다른 id 를 받아,
+             *          그것을 가리키는 칸(상호작용 대상)이 재생에서만 갈렸다. 씬 상태 해시가 오브젝트를 이름으로 짝짓는 것(`SceneObjectHash::collectObjects`)과 같은 정체를 쓴다.
+             */
+            static void foldObjectHandle( Hasher& inoutBuilder, const GameObjectHandle& handle, const GameObjectManager* pManager )
+            {
+                if ( handle.objectID() == 0 )
+                {
+                    inoutBuilder.add( uint8{ 0 } );
+                    return;
+                }
+                const GameObject* const pTarget = pManager != nullptr ? pManager->resolveGameObject( handle ) : nullptr;
+                if ( pTarget == nullptr )
+                {
+                    inoutBuilder.add( uint8{ 2 } );
+                    return;
+                }
+                inoutBuilder.add( uint8{ 1 } );
+                inoutBuilder.add( pTarget->getName() );
+            }
+
+            /**
              * @brief 잎 값 하나를 접습니다. 형식이 State 역할 밖이면 false 입니다(부르는 쪽이 멈춘다).
              * @details 내장 타입은 `ReflectBuiltins.xxx` 의 State 역할 · Layout 이 정한다(`StateIO::reflected` 와 같은 칸). Layout 이 none 인 State 타입만 손으로 접는다.
              */
-            static bool foldLeaf( Hasher& inoutBuilder, const ReflectValueFacts& facts, const void* pValue )
+            static bool foldLeaf( Hasher& inoutBuilder, const ReflectValueFacts& facts, const void* pValue, const GameObjectManager* pManager )
             {
                 const ReflectBuiltinIndex builtinIndex = facts._builtinIndex;
                 if ( builtinIndex != ReflectBuiltinIndex::kNone )
@@ -122,8 +144,7 @@ namespace sw
                         }
                         case ReflectBuiltinIndex::kGameObjectHandle:
                         {
-                            // objectID 는 매니저가 만든 순서로 매긴다 — 같은 입력 · 같은 순서의 실행에서 같은 값이라 결정적이다
-                            inoutBuilder.add( static_cast<const GameObjectHandle*>( pValue )->objectID() );
+                            foldObjectHandle( inoutBuilder, *static_cast<const GameObjectHandle*>( pValue ), pManager );
                             return true;
                         }
                         case ReflectBuiltinIndex::kDuration:
@@ -165,7 +186,7 @@ namespace sw
             }
 
             /** @brief 상태 칸 하나를 접습니다. 구조체 값 · 구조체 원소는 걷기가 안쪽 칸으로 내려가 접으므로 여기서는 원소 수만 접는다. */
-            static ReflectVisitFlow foldField( Hasher& inoutBuilder, const ReflectPropertyVisitor& propertyVisitor, const ReflectVisitConstField& field )
+            static ReflectVisitFlow foldField( Hasher& inoutBuilder, const ReflectPropertyVisitor& propertyVisitor, const ReflectVisitConstField& field, const GameObjectManager* pManager )
             {
                 const PropertyInfo& prop = field._property;
                 if ( prop._bIsBitField == SW_TRUE )
@@ -186,7 +207,7 @@ namespace sw
                     for ( size_t elementIndex = 0; elementIndex < elementCount; ++elementIndex )
                     {
                         const void* pElement = pSequence->getElementConst( field._pValue, elementIndex );
-                        if ( foldLeaf( inoutBuilder, elementFacts, pElement ) == false && foldStateValue( inoutBuilder, prop, pElement ) == false )
+                        if ( foldLeaf( inoutBuilder, elementFacts, pElement, pManager ) == false && foldStateValue( inoutBuilder, prop, pElement ) == false )
                             stopForUnsupportedField( field._owner, prop );
                     }
                     return ReflectVisitFlow::Continue;
@@ -194,7 +215,7 @@ namespace sw
                 const ReflectValueFacts valueFacts = prop.resolveValueFacts( propertyVisitor.getRegistry() );
                 if ( valueFacts.findStructType() != nullptr )
                     return ReflectVisitFlow::Continue;
-                if ( foldLeaf( inoutBuilder, valueFacts, field._pValue ) == false && foldStateValue( inoutBuilder, prop, field._pValue ) == false )
+                if ( foldLeaf( inoutBuilder, valueFacts, field._pValue, pManager ) == false && foldStateValue( inoutBuilder, prop, field._pValue ) == false )
                     stopForUnsupportedField( field._owner, prop );
                 return ReflectVisitFlow::Continue;
             }
@@ -209,9 +230,10 @@ namespace sw
         ReflectVisitParams params;
         params._roleMask    = PropertyRoleMask::makeRuntimeState();
         params._bIntoValues = SW_TRUE; // 구조체 칸 · 구조체 원소는 안쪽 칸으로 접는다
-        const ReflectPropertyVisitor propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params };
-        (void)propertyVisitor.visitProperties( *pType, static_cast<const void*>( this ), [&inoutBuilder, &propertyVisitor]( const ReflectVisitConstField& field )
-        { return ComponentInternal::foldField( inoutBuilder, propertyVisitor, field ); } );
+        const ReflectPropertyVisitor   propertyVisitor{ engine::getSubsystem<TypeRegistry>(), params };
+        const GameObjectManager* const pManager = _pOwner != nullptr ? _pOwner->getManager() : nullptr;
+        (void)propertyVisitor.visitProperties( *pType, static_cast<const void*>( this ), [&inoutBuilder, &propertyVisitor, pManager]( const ReflectVisitConstField& field )
+        { return ComponentInternal::foldField( inoutBuilder, propertyVisitor, field, pManager ); } );
     }
 
     Component::Component()
