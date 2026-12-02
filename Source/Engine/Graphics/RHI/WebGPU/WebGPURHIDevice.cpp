@@ -262,6 +262,7 @@ namespace sw
         , _rotation{}
         , _bConfigured{ SW_FALSE }
         , _bVSync{ SW_TRUE }
+        , _bAcquireTried{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -377,7 +378,11 @@ namespace sw
 
     bool WebGPURHISwapChain::acquire( WGPUDevice device )
     {
-        releaseCurrent();
+        // 프레임에 한 번만 받는다. 받은 텍스처를 표시하기 전에 다시 받으면 오류다(webgpu.h Surfaces.md: `surface.currentFrame` 이 None 이어야 한다).
+        // 실패한 프레임도 다시 묻지 않는다. 다시 물으면 낡은 표면을 프레임 중간에 다시 구성하고 뒤 패스만 그린 반쪽 프레임을 표시한다.
+        if ( _bAcquireTried != SW_FALSE )
+            return _currentView != nullptr;
+        _bAcquireTried = SW_TRUE;
         if ( _surface == nullptr || _bConfigured == SW_FALSE || getImageExtent().isEmpty() )
             return false;
         WGPUSurfaceTexture surfaceTexture{};
@@ -418,6 +423,7 @@ namespace sw
             wgpuTextureRelease( _currentTexture );
         _currentView    = nullptr;
         _currentTexture = nullptr;
+        _bAcquireTried  = SW_FALSE;
     }
 
     void WebGPURHISwapChain::destroy()
@@ -1399,7 +1405,7 @@ namespace sw
             }
             _listPendingCommandBuffer.clear();
             _swapChain.releaseCurrent();
-            for ( WebGPURHISwapChain* pSwapChain : _windowSwapChains.getFrameList() )
+            for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
             {
                 pSwapChain->releaseCurrent();
             }
@@ -1432,8 +1438,9 @@ namespace sw
                 pSwapChain->present();
             }
         }
+        // 받다 실패한 창도 다음 프레임에 다시 받게 가진 창 전부를 놓는다(`WebGPURHISwapChain::acquire` 는 프레임에 한 번만 묻는다).
         _swapChain.releaseCurrent();
-        for ( WebGPURHISwapChain* pSwapChain : _windowSwapChains.getFrameList() )
+        for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
         {
             pSwapChain->releaseCurrent();
         }
@@ -1581,8 +1588,8 @@ namespace sw
             const WebGPURHISwapChain* const pWindow = static_cast<const WebGPURHISwapChain*>( pSwapChain );
             return pWindow->getCurrentView() != nullptr ? pWindow : nullptr;
         }
-        if ( _swapChain.getCurrentView() == nullptr && _swapChain.acquire( _device ) == false )
-            return nullptr; // 최소화 · 다시 구성 — 이번 프레임은 메인 창에 그리지 않는다
+        if ( _swapChain.acquire( _device ) == false )
+            return nullptr; // 최소화 · 다시 구성 — 이번 프레임은 메인 창에 그리지 않는다(`acquire` 가 실패도 프레임 끝까지 기억한다)
         return &_swapChain;
     }
 
