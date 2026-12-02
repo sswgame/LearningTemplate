@@ -3,250 +3,75 @@ name: deprecation-and-migration
 description: Manages deprecation and migration. Use when removing old systems, APIs, or features. Use when migrating users from one implementation to another. Use when migrating a database schema in production, such as renaming or dropping a column without downtime (expand/contract). Use when deciding whether to maintain or sunset existing code.
 ---
 
-# Deprecation and Migration
+# 폐기와 이전
 
-## Overview
+코드는 자산이 아니라 부채다. 모든 줄에는 유지 비용(결함 수정, 의존 갱신, 읽는 사람의 부담)이 든다. 폐기는 값을 못 하는 코드를 지우는 일이고, 이전은 쓰는 곳을 옛 것에서 새 것으로 옮기는 일이다.
 
-Code is a liability, not an asset. Every line of code has ongoing maintenance cost — bugs to fix, dependencies to update, security patches to apply, and new engineers to onboard. Deprecation is the discipline of removing code that no longer earns its keep, and migration is the process of moving users safely from the old to the new.
+## 언제
 
-Most engineering organizations are good at building things. Few are good at removing them. This skill addresses that gap.
+- 옛 시스템 · API · 라이브러리를 새 것으로 바꿀 때
+- 필요 없어진 기능을 접을 때
+- 같은 일을 하는 구현이 둘일 때 하나로 합칠 때
+- 주인 없는 코드를 정리할 때
 
-## When to Use
+## 원칙
 
-- Replacing an old system, API, or library with a new one
-- Sunsetting a feature that's no longer needed
-- Consolidating duplicate implementations
-- Removing dead code that nobody owns but everybody depends on
-- Planning the lifecycle of a new system (deprecation planning starts at design time)
-- Deciding whether to maintain a legacy system or invest in migration
+- 값은 코드가 아니라 기능이다. 더 적은 코드 · 더 나은 형식으로 같은 기능이 되면 옛 코드를 지운다.
+- 이 저장소는 합쳐 단일화가 기본이다. 한 층에 규칙 · 모델이 둘이면 범위가 커도 하나로 통일한다. 고칠 양(파일 · 호출 수)은 남길 근거가 아니고, 기계적이면 스크립트(`rename-symbol` · `move-source` · `move-asset`)로 한다.
+- 배포 전 데이터 호환은 옛 판을 남길 근거가 아니다. 옛 이름은 금지 이름 표에 올려 다시 못 짓게 한다. 이미 배포된 저장 · 네트워크 형식만 호환 기간을 둔다.
+- 새로 만들 때 "3 년 뒤 어떻게 지우나" 를 묻는다. 좁은 인터페이스 · 작은 표면이 지우기 쉽다.
 
-## Core Principles
+## 폐기 결정
 
-### Code Is a Liability
+1. 이 시스템이 아직 고유한 값을 주는가. 주면 유지한다.
+2. 쓰는 곳이 몇 곳인가(CodeGraph `callers` · `impact` 로 센다).
+3. 대체가 있는가. 없으면 대체를 먼저 만든다.
+4. 쓰는 곳마다 이전 비용은 얼마인가. 기계적이면 바로 한다.
+5. 폐기하지 않을 때 계속 드는 비용은 무엇인가.
 
-Every line of code has ongoing cost: it needs tests, documentation, security patches, dependency updates, and mental overhead for anyone working nearby. The value of code is the functionality it provides, not the code itself. When the same functionality can be provided with less code, less complexity, or better abstractions — the old code should go.
+## 이전 절차
 
-### Hyrum's Law Makes Removal Hard
+1. **대체를 만든다.** 옛 것의 핵심 용도를 덮고 테스트로 증명한다.
+2. **쓰는 곳을 옮긴다.** 접점을 찾고, 대체로 바꾸고, 동작이 같은지 테스트로 확인하고, 옛 것 참조를 지운다. 옛 것을 만든 쪽이 이전까지 책임진다.
+3. **옛 것을 지운다.** 남은 쓰는 곳이 0 임을 확인하고(호출 그래프 · 린트), 코드 · 테스트 · 문서 · 설정을 함께 지운다. 폐기 안내 · 호환 껍데기는 남기지 않는다.
+4. 옛 이름이 다시 생기지 않게 금지 이름 표에 올린다.
 
-With enough users, every observable behavior becomes depended on — including bugs, timing quirks, and undocumented side effects. This is why deprecation requires active migration, not just announcement. Users can't "just switch" when they depend on behaviors the replacement doesn't replicate.
+## 이전 패턴
 
-### Deprecation Planning Starts at Design Time
+- **Strangler**: 옛 것과 새 것을 나란히 두고 쓰는 곳을 점차 옮긴 뒤 옛 것을 지운다. 이전이 여러 묶음에 걸칠 때만 쓴다. 한 번에 바꿀 수 있으면 그냥 바꾼다.
+- **Adapter**: 옛 인터페이스를 새 구현에 연결해 쓰는 곳이 옮겨 가는 동안만 둔다. 이전이 끝나면 바로 지운다.
 
-When building something new, ask: "How would we remove this in 3 years?" Systems designed with clean interfaces, feature flags, and minimal surface area are easier to deprecate than systems that leak implementation details everywhere.
+## 배포된 데이터 형식
 
-## The Deprecation Decision
+저장 파일 · 네트워크 프로토콜 · 서버 저장소처럼 이미 배포된 데이터는 되돌릴 수 없는 유일한 것이다. 제자리에서 바꾸지 않고 덧붙임 순서로 한다: 새 칸을 더하고(옛 읽기가 무시), 새 · 옛 둘을 쓰고, 읽기를 새 칸으로 바꾸고, 옛 칸 쓰기를 끊은 뒤 따로 지운다. 단계마다 새 · 옛 코드가 모두 유효해야 하고, 되돌리는 길을 테스트한다. 덧붙임을 먼저, 파괴는 마지막에 혼자 한다.
 
-Before deprecating anything, answer these questions:
+## 좀비 코드
 
-```
-1. Does this system still provide unique value?
-   → If yes, maintain it. If no, proceed.
+주인이 없는데 쓰는 곳이 있는 코드다. 오래 안 바뀌었고 실패하는 테스트를 아무도 안 고친다. 주인을 정해 제대로 유지하거나, 구체적인 이전 계획으로 폐기한다. 어중간하게 둘 수 없다.
 
-2. How many users/consumers depend on it?
-   → Quantify the migration scope.
+## 합리화 표
 
-3. Does a replacement exist?
-   → If no, build the replacement first. Don't deprecate without an alternative.
+| 변명 | 현실 |
+| --- | --- |
+| "아직 돈다, 왜 지우나" | 안 돌보는 코드는 복잡도가 조용히 불어난다. |
+| "나중에 필요할지도 모른다" | 필요하면 git 이력에서 꺼내거나 다시 만든다. |
+| "이전 비용이 너무 크다" | 2~3 년 유지 비용과 견준다. 기계적이면 스크립트로 한다. |
+| "둘 다 계속 유지할 수 있다" | 같은 일을 하는 둘은 유지 · 테스트 · 문서가 두 배다. |
+| "새 시스템이 끝나면 폐기한다" | 폐기 계획은 설계 때 시작한다. |
 
-4. What's the migration cost for each consumer?
-   → If trivially automated, do it. If manual and high-effort, weigh against maintenance cost.
+## 위험 신호
 
-5. What's the ongoing maintenance cost of NOT deprecating?
-   → Security risk, engineer time, opportunity cost of complexity.
-```
+- 대체 없이 폐기함
+- 쓰는 곳을 세지 않고 지움
+- 폐기 중인 시스템에 새 기능을 더함
+- 이전이 끝났는데 어댑터 · 호환 껍데기가 남음
+- 옛 이름을 금지 이름 표에 올리지 않음
+- 배포된 데이터 형식을 제자리에서 바꿈
 
-## Compulsory vs Advisory Deprecation
+## 끝났는지
 
-| Type | When to Use | Mechanism |
-|------|-------------|-----------|
-| **Advisory** | Migration is optional, old system is stable | Warnings, documentation, nudges. Users migrate on their own timeline. |
-| **Compulsory** | Old system has security issues, blocks progress, or maintenance cost is unsustainable | Hard deadline. Old system will be removed by date X. Provide migration tooling. |
-
-**Default to advisory.** Use compulsory only when the maintenance cost or risk justifies forcing migration. Compulsory deprecation requires providing migration tooling, documentation, and support — you can't just announce a deadline.
-
-## The Migration Process
-
-### Step 1: Build the Replacement
-
-Don't deprecate without a working alternative. The replacement must:
-
-- Cover all critical use cases of the old system
-- Have documentation and migration guides
-- Be proven in production (not just "theoretically better")
-
-### Step 2: Announce and Document
-
-```markdown
-## Deprecation Notice: OldService
-
-**Status:** Deprecated as of 2025-03-01
-**Replacement:** NewService (see migration guide below)
-**Removal date:** Advisory — no hard deadline yet
-**Reason:** OldService requires manual scaling and lacks observability.
-            NewService handles both automatically.
-
-### Migration Guide
-1. Replace `import { client } from 'old-service'` with `import { client } from 'new-service'`
-2. Update configuration (see examples below)
-3. Run the migration verification script: `npx migrate-check`
-```
-
-### Step 3: Migrate Incrementally
-
-Migrate consumers one at a time, not all at once. For each consumer:
-
-```
-1. Identify all touchpoints with the deprecated system
-2. Update to use the replacement
-3. Verify behavior matches (tests, integration checks)
-4. Remove references to the old system
-5. Confirm no regressions
-```
-
-**The Churn Rule:** If you own the infrastructure being deprecated, you are responsible for migrating your users — or providing backward-compatible updates that require no migration. Don't announce deprecation and leave users to figure it out.
-
-### Step 4: Remove the Old System
-
-Only after all consumers have migrated:
-
-```
-1. Verify zero active usage (metrics, logs, dependency analysis)
-2. Remove the code
-3. Remove associated tests, documentation, and configuration
-4. Remove the deprecation notices
-5. Celebrate — removing code is an achievement
-```
-
-## Migration Patterns
-
-### Strangler Pattern
-
-Run old and new systems in parallel. Route traffic incrementally from old to new. When the old system handles 0% of traffic, remove it.
-
-```
-Phase 1: New system handles 0%, old handles 100%
-Phase 2: New system handles 10% (canary)
-Phase 3: New system handles 50%
-Phase 4: New system handles 100%, old system idle
-Phase 5: Remove old system
-```
-
-### Adapter Pattern
-
-Create an adapter that translates calls from the old interface to the new implementation. Consumers keep using the old interface while you migrate the backend.
-
-```typescript
-// Adapter: old interface, new implementation
-class LegacyTaskService implements OldTaskAPI {
-  constructor(private newService: NewTaskService) {}
-
-  // Old method signature, delegates to new implementation
-  getTask(id: number): OldTask {
-    const task = this.newService.findById(String(id));
-    return this.toOldFormat(task);
-  }
-
-  // Translate the new shape back into what old consumers expect
-  private toOldFormat(task: Task): OldTask {
-    return { id: Number(task.id), title: task.title, done: task.status === 'done' };
-  }
-}
-```
-
-### Feature Flag Migration
-
-Use feature flags to switch consumers from old to new system one at a time:
-
-```typescript
-function getTaskService(userId: string): TaskService {
-  if (featureFlags.isEnabled('new-task-service', { userId })) {
-    return new NewTaskService();
-  }
-  return new OldTaskService();
-}
-```
-
-### Database Schema Migrations (Expand/Contract)
-
-A schema change is the riskiest migration because the data is the one thing you cannot roll back by reverting a deploy. The failure mode is coupling the schema change to the code change: rename a column in the same release that starts using the new name, and during the rollout window — when old and new code run at once — one of them is querying a column that doesn't exist. The fix is to **never change a column in place**. Migrate in additive phases so old and new code are both valid at every step.
-
-```
-EXPAND ──────────────→ MIGRATE ──────────────→ CONTRACT
-add the new column,    backfill existing rows,  once no code reads the
-nullable, alongside    dual-write old+new from  old column, drop it in
-the old one            the app                  a later, separate deploy
-```
-
-**Worked example — renaming `name` to `full_name`:**
-
-1. **Expand.** Add `full_name` as nullable. Deploy. (Old code ignores it; nothing breaks.)
-2. **Dual-write.** App writes both `name` and `full_name` on every insert/update. Deploy.
-3. **Backfill.** Copy `name → full_name` for existing rows, in batches, so you don't lock the table.
-4. **Switch reads.** Point the app at `full_name`, keep writing both. Deploy and bake.
-5. **Contract.** Stop writing `name`, then — in a *separate, later* deploy — drop the column.
-
-Each step is independently deployable and reversible: if step 4 misbehaves, roll the code back and `full_name` is still being populated. Treat each phase as a thin vertical slice.
-
-**Rules:**
-- **Additive first, destructive last and alone.** Adds (new nullable column, new table, new index) are safe in any deploy; drops and renames get their own deploy *after* no code references the old shape.
-- **Every migration has a tested down path.** A migration you can't reverse is a deploy you can't roll back. Write and run the `down` before merging.
-- **Backfill in batches, off the hot path.** A single `UPDATE` over millions of rows locks the table; chunk it and throttle.
-- **Build large indexes without blocking writes** (e.g. Postgres `CREATE INDEX CONCURRENTLY`).
-- **Decouple from code by feature flag** when the cutover is risky, exactly as in the Feature Flag Migration pattern above.
-
-## Zombie Code
-
-Zombie code is code that nobody owns but everybody depends on. It's not actively maintained, has no clear owner, and accumulates security vulnerabilities and compatibility issues. Signs:
-
-- No commits in 6+ months but active consumers exist
-- No assigned maintainer or team
-- Failing tests that nobody fixes
-- Dependencies with known vulnerabilities that nobody updates
-- Documentation that references systems that no longer exist
-
-**Response:** Either assign an owner and maintain it properly, or deprecate it with a concrete migration plan. Zombie code cannot stay in limbo — it either gets investment or removal.
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "It still works, why remove it?" | Working code that nobody maintains accumulates security debt and complexity. Maintenance cost grows silently. |
-| "Someone might need it later" | If it's needed later, it can be rebuilt. Keeping unused code "just in case" costs more than rebuilding. |
-| "The migration is too expensive" | Compare migration cost to ongoing maintenance cost over 2-3 years. Migration is usually cheaper long-term. |
-| "We'll deprecate it after we finish the new system" | Deprecation planning starts at design time. By the time the new system is done, you'll have new priorities. Plan now. |
-| "Users will migrate on their own" | They won't. Provide tooling, documentation, and incentives — or do the migration yourself (the Churn Rule). |
-| "We can maintain both systems indefinitely" | Two systems doing the same thing is double the maintenance, testing, documentation, and onboarding cost. |
-| "Just rename the column, it's one line" | During the rollout, old and new code run together — one will query a column that no longer exists. Expand/contract, never rename in place. |
-| "I'll add the column and drop the old one in the same migration" | That couples a safe add to a destructive drop. Drops get their own deploy, after no code references the old shape. |
-| "We'll write the rollback if we need it" | A migration with no down path is a deploy you can't reverse. Write and run the `down` before merging. |
-
-## Red Flags
-
-- Deprecated systems with no replacement available
-- Deprecation announcements with no migration tooling or documentation
-- "Soft" deprecation that's been advisory for years with no progress
-- Zombie code with no owner and active consumers
-- New features added to a deprecated system (invest in the replacement instead)
-- Deprecation without measuring current usage
-- Removing code without verifying zero active consumers
-- A schema change and the code that depends on it shipped in the same deploy
-- A column renamed or dropped in place rather than via expand/contract
-- A migration merged with no tested down path, or a backfill that locks the table
-
-## Verification
-
-After completing a deprecation:
-
-- [ ] Replacement is production-proven and covers all critical use cases
-- [ ] Migration guide exists with concrete steps and examples
-- [ ] All active consumers have been migrated (verified by metrics/logs)
-- [ ] Old code, tests, documentation, and configuration are fully removed
-- [ ] No references to the deprecated system remain in the codebase
-- [ ] Deprecation notices are removed (they served their purpose)
-
-After a database schema migration:
-
-- [ ] The change ships in additive phases (expand → backfill → contract), not a single in-place edit
-- [ ] Old and new code are both valid against the schema at every deploy step
-- [ ] Each migration has a tested down path; backfills run in throttled batches
-- [ ] Destructive steps (drop/rename) ship in their own deploy after no code references the old shape
+- [ ] 대체가 핵심 용도를 덮고 테스트로 증명됐다
+- [ ] 쓰는 곳이 모두 옮겨졌다(호출 그래프 · 린트로 확인)
+- [ ] 옛 코드 · 테스트 · 문서 · 설정이 모두 지워졌다
+- [ ] 옛 이름이 금지 이름 표에 있다
+- [ ] 배포된 데이터 형식이면 덧붙임 단계로 옮겼고 되돌리는 길을 테스트했다

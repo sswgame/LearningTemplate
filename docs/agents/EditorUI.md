@@ -2,110 +2,108 @@
 
 패널은 MVVM(View 는 ImGui 와 ViewState 만, 모델 접근은 ViewModel 하나)으로 짓는다. 색 · 간격은 토큰 키로만, 결함은 공용 위젯 · 토큰에서 고치고, 화면은 `uiaudit` · `uicapture` 캡처를 아래 체크리스트로 직접 본다. 입력 · 맥락 메뉴는 입력 맵과 `EditorInputGUI` 하나가 정한다.
 
-UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이 기준을 넘으면 다시 연다). 뷰모델 칸 모델은 리플렉션 칸 하나다(사용자 2026-11-28). 소스 관리는 Git 만 붙인다.
+UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이 기준을 넘으면 다시 연다). 뷰모델 칸 모델은 리플렉션 칸 하나다. 소스 관리는 Git 만 붙인다.
 
-## MVVM: View, ViewModel, model
+## MVVM: View, ViewModel, 모델
 
-| Layer | Where | Does | Must not |
+| 층 | 자리 | 하는 일 | 하지 않는 일 |
 | --- | --- | --- | --- |
-| Model | `Common/Workspace` · `Common/Commands` · `Engine/*` | Scene, assets, editor commands, workspace | — |
-| ViewModel | `Panels/<Panel>/Model/<Name>ViewModel.{h,cpp}` | The only panel code that reads or writes the model. `gather( <Name>ViewState& )` fills a value-only state; intent arrives as command methods | Include `imgui.h` (generated `#error`) or model headers in its **header** (forward-declare) |
-| ViewState | next to the ViewModel | Plain values: strings, numbers, enums, ids, vectors of row structs | Hold a pointer or reference into the scene |
-| View | `Panels/<Panel>/<Name>Panel.{h,cpp}` | ImGui calls, reading the ViewState, calling ViewModel commands | Include a model, scene or service header |
+| Model | `Common/Workspace` · `Common/Commands` · `Engine/*` | 씬 · 에셋 · 에디터 명령 · 작업 공간 | — |
+| ViewModel | `Panels/<Panel>/Model/<Name>ViewModel.{h,cpp}` | 모델을 읽고 쓰는 패널 코드는 이것뿐이다. `gather( <Name>ViewState& )` 가 값만 담은 상태를 채우고, 의도는 명령 메서드로 들어온다 | **헤더**에 `imgui.h`(생성 `#error`) · 모델 헤더를 include 한다(전방 선언) |
+| ViewState | ViewModel 옆 | 값만: 문자열 · 수 · 열거 · id · 행 구조체 벡터 | 씬을 가리키는 포인터 · 참조를 쥔다 |
+| View | `Panels/<Panel>/<Name>Panel.{h,cpp}` | ImGui 호출, ViewState 읽기, ViewModel 명령 부르기 | 모델 · 씬 · 서비스 헤더를 include 한다 |
 
-**Build-enforced**: view files (`[panelViewGuard] views` in `Config/Rules/Layers/EditorLayers.toml`, extension modules via `sw_add_editor_extension( <name> PANEL_VIEW_SOURCES … )`) compile with `#error` guards for the `patterns` headers and for `Engine/` · `DevTools/` · `GameFramework/` outside `[panelViewAllowedFolders]`. `[panelViewAllowed]` lists allowed value headers, each with a reason. A file joins `views` once it includes no guarded header.
+**빌드가 강제한다**: View 파일(`Config/Rules/Layers/EditorLayers.toml` 의 `[panelViewGuard] views`, 확장 모듈은 `sw_add_editor_extension( <name> PANEL_VIEW_SOURCES … )`)은 `patterns` 헤더와, `[panelViewAllowedFolders]` 밖의 `Engine/` · `DevTools/` · `GameFramework/` 에 `#error` 방어가 걸려 컴파일된다. `[panelViewAllowed]` 는 허용하는 값 헤더를 이유와 함께 적는다. 막힌 헤더를 하나도 include 하지 않게 되면 그 파일이 `views` 에 든다.
 
-- **One `gather` per frame, at the top of `drawContent`, through `EditorPanel::gatherViewState( viewModel, args… )`.** Keep the state in a panel member so vectors reuse storage. A ViewModel whose state comes only from the model exposes `uint64 getGatherGeneration() const` so an unchanged frame skips the gather; one that takes per-frame view input (scroll, clip rect) does not.
-- **Commands are methods named for the intent** (`setLayerInitiallyActive( name, bOn )`), taking ids and values, never pointers — the only mutation path from the View. A command changing engine state the game thread owns (render target size, play session) posts an `EditorUICommand` to `EditorUICommandQueueSubsystem` instead of calling the engine.
-- **Registered commands live outside the View**: `SW_EDITOR_COMMAND` with an action and `SW_DEV_COMMAND` do not compile in a view TU — put them in `Model/` or `Common/Commands`. A view registers only a submenu command (`SW_EDITOR_COMMAND` with `nullptr` as the action) and `SW_EDITOR_PANEL_OPEN_COMMAND`. A command whose result the window must show posts a request value to the ViewModel (`postRequest`).
-- **Document edits go through the undo stack** (`SW_UNDO_STEP`, mark the scene dirty). Scene settings through `EditorSceneSettingsCommands::apply`; objects through `EditorSceneCommands` · `EditorTransaction`. A view-only command records nothing and says so in a comment.
-- **Headless test** for every data-editing ViewModel command: `Test/Unit/Editor/Panels/<Panel>/Model/Test<Name>ViewModel.cpp` with a local `CommandStack` (`ScopedEditorScope`) — run, check one undo step, undo, redo. It runs under `App --test-editor -unattended`, not `App --test` ([Test/Integration/README](../../Test/Integration/README.md)).
-- **Document panels**: a panel editing one asset file derives from `EditorDocumentPanel`; one without a document path from `EditorStateDocumentPanel`.
-- **Names**: `…ViewModel` · `…EditModel` follow [NamingCpp](NamingCpp.md) 용어 table; never a bare `…Model`. Shared pure rules keep their own name (`…Util`, `…Rules`).
-- **Shared windows a View may use**: `EditorPanelRegistrySubsystem` · `EditorCommandSubsystem` · `EditorInputActionSubsystem::findInEditorScope`, `EditorPanel::allowsSceneEdits`, `EditorPaths::getAssetPaths`, `EditorViewSurface` for viewport images. An engine service one panel needs is found by a **private** static on its ViewModel; the View never sees the service.
-- **ViewModel headers stay light**: value headers only; an owner object from undo plumbing is a forward-declared `unique_ptr`. The shared GUI headers (`EditorPanel.h` · `EditorPanelRegistrySubsystem.h` · `EditorPreviewPanel.h` · `EditorDocumentPanel.h`) reach no banned folder — keep them that way.
-- **Trees and long lists**: the ViewModel owns expansion state (`SetNextItemOpen` in, `TreeNodeEx` result back as a command), caches flattened rows until the structure changes, and fills details only for on-screen rows (`HierarchyViewModel`). An unbounded flat list draws through `EditorVirtualList` — never a bare `ImGuiListClipper`, never every row.
-- **Inspector extensions** (`IComponentInspector`) take `EditorPropertyGridTarget` by value, never a component pointer, and include no component headers; values come from an edit model, registration via `SW_EDITOR_INSPECTOR_FOR_TYPE`.
-- **Property grid** (`Common/Widgets/PropertyGrid`, ViewModel `Model/PropertyGridViewModel`): the View holds only row ids; commands take a row id (`setRowValue` · `setPropertyText` · `setAssetPath` · container and map commands …). A widget calls `PropertyGridUndo::trackRowEdit` right after it is drawn and **before** its write command. Edits that restructure a value run after all rows are drawn. Drawers (`IPropertyDrawer::draw( const PropertyValueRow&, PropertyGridViewModel& )`) return edits as commands; scene reads they need are value gatherers in `Model/`.
-- **AssetTypeActions and viewport visualizers split the same way**: registration and placement in `Model/`; visualizers gather into `EditorVisualizerDrawList` (`SW_EDITOR_VISUALIZER_GATHER`) and draw only values. Interactive tools register with `SW_EDITOR_VISUALIZER_TOOL` (view TU only), draw from their Model and send commands back; picking takes ids from `EditorViewportPickViewModel`.
+- **프레임마다 `gather` 한 번, `drawContent` 맨 위에서 `EditorPanel::gatherViewState( viewModel, args… )` 로.** 벡터가 저장 공간을 다시 쓰도록 상태는 패널 멤버에 둔다. 상태가 모델에서만 오는 ViewModel 은 `uint64 getGatherGeneration() const` 를 내놓아 안 바뀐 프레임은 gather 를 건너뛴다. 프레임마다 뷰 입력(스크롤 · 클립 영역)을 받는 것은 내놓지 않는다.
+- **명령은 의도로 이름 짓는 메서드**(`setLayerInitiallyActive( name, bOn )`)이고 포인터 없이 id · 값을 받는다. View 에서 바꾸는 길은 이것뿐이다. 게임 스레드가 가진 엔진 상태(렌더 타깃 크기 · 플레이 세션)를 바꾸는 명령은 엔진을 직접 부르지 않고 `EditorUICommandQueueSubsystem` 에 `EditorUICommand` 를 올린다.
+- **등록하는 명령은 View 밖에 둔다**: 동작이 있는 `SW_EDITOR_COMMAND` 와 `SW_DEV_COMMAND` 는 View TU 에서 컴파일되지 않는다 — `Model/` 이나 `Common/Commands` 에 둔다. View 가 등록하는 것은 하위 메뉴 명령(동작이 `nullptr` 인 `SW_EDITOR_COMMAND`)과 `SW_EDITOR_PANEL_OPEN_COMMAND` 뿐이다. 결과를 창이 보여야 하는 명령은 ViewModel 에 요청 값을 올린다(`postRequest`).
+- **문서 편집은 되돌리기 스택을 지난다**(`SW_UNDO_STEP`, 씬을 더럽힘으로 표시). 씬 설정은 `EditorSceneSettingsCommands::apply`, 오브젝트는 `EditorSceneCommands` · `EditorTransaction`. 보기만 바꾸는 명령은 기록하지 않고 주석으로 그렇게 적는다.
+- **헤드리스 테스트**는 데이터를 고치는 ViewModel 명령마다 둔다: `Test<Name>ViewModel.cpp`(위치는 [FolderLayout](FolderLayout.md) 3 절)가 지역 `CommandStack`(`ScopedEditorScope`)으로 실행 → 되돌리기 한 단계 확인 → 되돌리기 → 다시 하기를 본다. `App --test` 가 아니라 `App --test-editor -unattended` 에서 돈다([Test/Integration/README](../../Test/Integration/README.md)).
+- **문서 패널**: 에셋 파일 하나를 고치는 패널은 `EditorDocumentPanel` 에서, 문서 경로가 없는 패널은 `EditorStateDocumentPanel` 에서 파생한다.
+- **이름**: `…ViewModel` · `…EditModel` 은 [NamingCpp](NamingCpp.md) 용어 표를 따르고 이름만 `…Model` 로 두지 않는다. 같이 쓰는 순수 규칙은 제 이름(`…Util`, `…Rules`)을 지킨다.
+- **View 가 쓸 수 있는 공용 창구**: `EditorPanelRegistrySubsystem` · `EditorCommandSubsystem` · `EditorInputActionSubsystem::findInEditorScope`, `EditorPanel::allowsSceneEdits`, `EditorPaths::getAssetPaths`, 뷰포트 이미지는 `EditorViewSurface`. 패널 하나가 필요한 엔진 서비스는 그 ViewModel 의 **비공개** 정적 함수로 찾고 View 는 서비스를 보지 않는다.
+- **ViewModel 헤더는 가볍게**: 값 헤더만. 되돌리기 배선의 소유 객체는 전방 선언한 `unique_ptr` 이다. 공용 GUI 헤더(`EditorPanel.h` · `EditorPanelRegistrySubsystem.h` · `EditorPreviewPanel.h` · `EditorDocumentPanel.h`)는 막힌 폴더에 닿지 않게 둔다.
+- **트리와 긴 목록**: ViewModel 이 펼침 상태(`SetNextItemOpen` 을 넣고 `TreeNodeEx` 결과를 명령으로 돌려받는다)를 쥐고, 구조가 바뀔 때까지 납작하게 편 행을 캐시하며, 화면에 보이는 행만 세부를 채운다(`HierarchyViewModel`). 끝이 없는 납작 목록은 `EditorVirtualList` 로 그린다 — `ImGuiListClipper` 를 그대로 쓰거나 모든 행을 그리지 않는다.
+- **인스펙터 확장**(`IComponentInspector`)은 `EditorPropertyGridTarget` 을 값으로 받고 컴포넌트 포인터를 받지 않으며 컴포넌트 헤더를 include 하지 않는다. 값은 편집 모델에서 오고 등록은 `SW_EDITOR_INSPECTOR_FOR_TYPE`.
+- **속성 격자**(`Common/Widgets/PropertyGrid`, ViewModel `Model/PropertyGridViewModel`): View 는 행 id 만 쥐고 명령은 행 id 를 받는다(`setRowValue` · `setPropertyText` · `setAssetPath` · 컨테이너 · 맵 명령 …). 위젯은 그린 직후 쓰기 명령 **앞에서** `PropertyGridUndo::trackRowEdit` 를 부른다. 값 구조를 바꾸는 편집은 모든 행을 그린 뒤 돈다. 그리기 함수(`IPropertyDrawer::draw( const PropertyValueRow&, PropertyGridViewModel& )`)는 편집을 명령으로 돌려주고, 그들이 필요한 씬 읽기는 `Model/` 의 값 수집기다.
+- **AssetTypeActions 와 뷰포트 시각화도 같은 모양으로 나눈다**: 등록 · 배치는 `Model/`, 시각화는 `EditorVisualizerDrawList` 에 모아(`SW_EDITOR_VISUALIZER_GATHER`) 값만 그린다. 상호작용 도구는 `SW_EDITOR_VISUALIZER_TOOL`(View TU 에서만)로 등록하고 Model 에서 그려 명령을 돌려보내며, 집기는 `EditorViewportPickViewModel` 에서 id 를 받는다.
 
-## Tokens, not numbers
+## 숫자가 아니라 토큰
 
-- Colours, spacing, radii, borders, font and icon sizes come only from `Content/editor/theme/<name>.tokens.json`. Code names a key: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. A set writes `_base` (the parent file name, `"dark.tokens.json"`; same rule as every JSON config, `PlatformConfigOverride::applyBaseFile`), its own `_name` · `_displayName`, and only the keys that differ.
-- Every set has the same keys (checked on load; unit test `EditorThemeKeys`). A new key goes into all five files in one commit.
-- A defect seen in many panels is fixed once — in a token, `EditorThemeUtil`, or a shared widget (`EditorWidgets` · `EditorChrome`). A per-panel `PushStyleColor` or size literal is the wrong fix.
-- Use the shared shapes:
-  - toolbar: `EditorCommandGUI::drawToolbarButton` (dialog: `drawCommandButton`) — tooltip and shortcut come from the command; groups `drawToolbarSeparator`; other buttons and toggles `EditorWidgets::drawButton( EditorButtonDesc )` (the shape is `EditorButtonShape`; a view-options popup is an `Icon` button with the `Filter` icon);
-  - search row `drawFilterBar` (bare field `drawSearchField`);
-  - empty state `drawEmptyState` · `drawEmptyHint` · `drawNoSearchResultHint`;
-  - short labels with long text in a tooltip (`drawPropertyRowLabel` · `drawInlineLabel` · `drawTooltip` · `drawHelpMarker`); rare settings under `beginAdvancedSection`;
-  - status `drawPanelStatus`, counts `drawCountLabel`, clamped names `drawClampedLabel`, widths `EditorChrome::setNextItemWidthColumns`;
-  - labels go left: `drawTextField` · `drawTextFieldMultiline` · `beginCombo`; never `ImGui::BeginCombo` with a visible label.
-- Type-enforced: editor code cannot call ImGui input widgets or buttons (`Button` · `SmallButton` · `ImageButton`; `EditorImGuiInputGuard.h`, only `EditorWidgets.cpp` is exempt), so buttons go through `drawButton`; `EditorWidgets::inputInt` · `dragFloat` · `combo` … take an `EditorWidgetID` (`SW_WIDGET_ID( "##…" )`, checked at compile time, or `EditorWidgetID::fromString`).
+- 색 · 간격 · 모서리 · 테두리 · 글꼴 · 아이콘 크기는 `Content/editor/theme/<name>.tokens.json` 에서만 온다. 코드는 키를 부른다: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. 세트는 `_base`(부모 파일 이름 `"dark.tokens.json"`, 모든 JSON 설정과 같은 규칙 `PlatformConfigOverride::applyBaseFile`)와 제 `_name` · `_displayName`, 다른 키만 적는다.
+- 세트마다 키가 같다(로드 때 검사, 단위 테스트 `EditorThemeKeys`). 새 키는 다섯 파일에 한 커밋으로 넣는다.
+- 여러 패널에서 보이는 결함은 한 번에 고친다 — 토큰, `EditorThemeUtil`, 공용 위젯(`EditorWidgets` · `EditorChrome`)에서. 패널마다 `PushStyleColor` 나 크기 리터럴을 쓰는 것은 틀린 고침이다.
+- 공용 모양을 쓴다:
+  - 도구 모음: `EditorCommandGUI::drawToolbarButton`(대화상자는 `drawCommandButton`) — 툴팁 · 단축키는 명령에서 온다. 묶음은 `drawToolbarSeparator`, 다른 버튼 · 토글은 `EditorWidgets::drawButton( EditorButtonDesc )`(모양은 `EditorButtonShape`, 보기 옵션 팝업은 `Filter` 아이콘의 `Icon` 버튼);
+  - 검색 줄 `drawFilterBar`(칸만은 `drawSearchField`);
+  - 빈 상태 `drawEmptyState` · `drawEmptyHint` · `drawNoSearchResultHint`;
+  - 짧은 라벨, 긴 글은 툴팁(`drawPropertyRowLabel` · `drawInlineLabel` · `drawTooltip` · `drawHelpMarker`), 드문 설정은 `beginAdvancedSection` 아래;
+  - 상태 `drawPanelStatus`, 개수 `drawCountLabel`, 잘린 이름 `drawClampedLabel`, 너비 `EditorChrome::setNextItemWidthColumns`;
+  - 라벨은 왼쪽: `drawTextField` · `drawTextFieldMultiline` · `beginCombo`, 보이는 라벨이 있는 `ImGui::BeginCombo` 는 쓰지 않는다.
+- 형식이 막는다: 에디터 코드는 ImGui 입력 위젯 · 버튼(`Button` · `SmallButton` · `ImageButton`)을 부를 수 없고(`EditorImGuiInputGuard.h`, `EditorWidgets.cpp` 만 예외) 버튼은 `drawButton` 을 지난다. `EditorWidgets::inputInt` · `dragFloat` · `combo` … 은 `EditorWidgetID`(`SW_WIDGET_ID( "##…" )` 는 컴파일 때 검사, 또는 `EditorWidgetID::fromString`)를 받는다.
 
-## App-screen rules for the editor
+## 에디터의 앱 화면 규칙
 
-From taste-skill `references/app-screens.md`:
+- **강조색은 데이터와 선택에만**(선택한 행 · 탭, 대화상자의 주 동작, 그린 계열, 조치가 필요한 상태). 틀 · 머리글 · 도구 모음에는 쓰지 않는다.
+- **켜진 토글은 중립 단계**(`Base.ToggleActive`)이고 강조색으로 채우지 않는다.
+- **글꼴은 하나의 그로테스크**, 고정폭은 로그 · ID · 코드에만. 크기는 `Typography.*`, 패널마다 제목 크기를 두지 않는다.
+- **상태색은 상태에만**(`Signal.*`): 객체당 빨간 표시는 많아야 하나, 0 은 0 으로 쓰고 없음은 회색 줄표.
+- **표**: 줄무늬 없음, 문장형 회색 머리글, 숫자는 오른쪽 정렬.
+- **빛 번짐 · 그라디언트 · 그림자는** 놓인 패널에 쓰지 않는다. 그림자는 떠 있는 것에만.
+- **빈 영역은 틀을 둔다.** 왜 비었고 다음에 무엇을 할지 한 문장으로 적는다.
+- 대비: 글자 ≥ 4.5:1(`Base.TextMuted` 포함), 아이콘 · 초점 ≥ 3:1, highcontrast 글자 ≥ 7:1.
 
-- **Accent on data and selection only** (selected row or tab, a dialog's primary action, a plotted series, a status needing action) — not on chrome, headers or toolbars.
-- **A toggle that is on is a neutral step** (`Base.ToggleActive`), never the accent fill.
-- **One grotesk** for all text; monospace only for logs, IDs and code. Sizes from `Typography.*`; no per-panel heading sizes.
-- **Status colours only for status** (`Signal.*`): at most one red mark per object; zero prints as zero, missing as a grey dash.
-- **Tables**: no zebra, sentence-case grey headers, numbers right-aligned.
-- **No glows, gradients or shadows** on resting panels; shadows only on what floats.
-- **An empty area keeps its frame** and says why and what to do next in one sentence.
-- Contrast: words ≥ 4.5:1 (`Base.TextMuted` included), icons and focus ≥ 3:1, highcontrast text ≥ 7:1.
+## 캡처
 
-## Capture
+- 화면 확인은 `editor/uiaudit.scenario.xml`(패널 하나씩) · `editor/uicapture.scenario.xml`(기본 배치를 dark · light · highcontrast × 모든 백엔드) 캡처 PNG 로 한다. `<CaptureEditorUI maxClippedWindows="N"/>` 이 마젠타(문턱 0) · 잘린 창을 센다. 그림이 렌더러에서 나오는 캡처(미리보기 · 썸네일 · 씬 뷰)만 `everyBackend="true"` 를 적어 모든 백엔드에서 돈다.
 
-- 화면 확인은 `editor/uiaudit.scenario.xml`(패널 하나씩) · `editor/uicapture.scenario.xml`(기본 배치를 dark · light · highcontrast × 모든 백엔드) 캡처 PNG 로 한다. `<CaptureEditorUI maxClippedWindows="N"/>` 이 마젠타(문턱 0) · 잘린 창을 센다. 그림이 렌더러에서 나오는 캡처(미리보기 · 썸네일 · 씬 뷰)만 `everyBackend="true"` 를 적어 모든 백엔드에서 돈다. 화소 골든은 두지 않는다.
+## 검토 체크리스트
 
-## Review checklist
+PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 | 패널 | 파일 | 결함 | 고친 곳`. P0 쓸 수 없음, P1 읽기 어렵거나 오해함, P2 일관성, P3 다듬기. P0 · P1 은 뿌리에서 고치고 다시 캡처한다.
 
-Read each PNG at full size. One line per defect: `priority | panel | file | defect | where fixed`. P0 unusable, P1 hard to read or misleading, P2 consistency, P3 polish. Fix P0 · P1 at the root, capture again.
-
-| Item | Defect when |
+| 항목 | 결함 |
 | --- | --- |
-| Clipping | Text or icon cut with no ellipsis or tooltip; a window counted by `maxClippedWindows`; a column or combo too narrow for its value |
-| Overlap | Two widgets overlap by 1px or more; a value drawn over its slider or label |
-| Alignment | Labels and fields in one column start more than 1px apart; off vertical centre; different label-column widths in one panel |
-| Spacing | Gaps that are not `Spacing.*` tokens; two gap sizes for the same relation in one panel |
-| Contrast | Body or muted text under 4.5:1; icons and focus under 3:1; highcontrast text under 7:1 |
-| Accent overuse | Accent fill on chrome, headers or an on-toggle; more than one hue family outside data and status |
-| Empty state | An empty list or panel with no reason and next step |
-| Error state | Told by colour alone; no cause or fix; not a `Signal.Error` colour |
-| Consistency | Same-role buttons of different heights; one action named differently across panels; icon sizes differ for one purpose; internal variable names as labels |
-| Type | A second text face outside logs; a per-panel heading size |
-| Missing art | Magenta, a tofu glyph, a localisation key shown instead of text |
+| 잘림 | 줄임표나 툴팁 없이 글자 · 아이콘이 잘림, `maxClippedWindows` 가 센 창, 값보다 좁은 열 · 콤보 |
+| 겹침 | 두 위젯이 1px 이상 겹침, 슬라이더 · 라벨 위에 값이 그려짐 |
+| 정렬 | 한 열의 라벨과 칸이 1px 넘게 어긋남, 세로 가운데에서 벗어남, 한 패널의 라벨 열 너비가 다름 |
+| 간격 | `Spacing.*` 토큰이 아닌 간격, 한 패널에서 같은 관계에 두 간격 |
+| 대비 | 본문 · 흐린 글자 4.5:1 미만, 아이콘 · 초점 3:1 미만, highcontrast 글자 7:1 미만 |
+| 강조 과다 | 틀 · 머리글 · 켜진 토글에 강조색 채움, 데이터 · 상태 밖에서 색상 계열이 둘 이상 |
+| 빈 상태 | 이유와 다음 단계 없는 빈 목록 · 패널 |
+| 오류 상태 | 색만으로 알림, 원인 · 해결 없음, `Signal.Error` 색이 아님 |
+| 일관성 | 같은 역할 버튼의 높이가 다름, 한 동작이 패널마다 다르게 불림, 한 용도의 아이콘 크기가 다름, 내부 변수 이름이 라벨 |
+| 글꼴 | 로그 밖에 둘째 글꼴, 패널마다 제목 크기 |
+| 빠진 그림 | 마젠타, 두부 글리프, 글자 대신 보이는 현지화 키 |
 
-Not judgeable from one picture: tab order, focus visibility, 24×24 hit targets — write "not judged".
+그림 한 장으로 판정할 수 없는 것(탭 순서 · 초점 가시성 · 24×24 클릭 영역)은 "판정 안 함" 으로 적는다.
 
-## Editing rules
+## 편집 규칙
 
 - 있는 기능을 새로 만들지 않는다. 범용 시각 편집 프레임워크를 만들지 않는다 — 데이터 의미로 도구를 고르고, 같은 결합이 반복될 때만 공용 헬퍼.
 - 미리보기 전용 사본을 두지 않는다. 선택 · 문서가 바뀌면 끌기를 끝내고, 빠른 끌기는 Undo 한 단계. 사라진 본 · 소켓 참조는 조용히 버리지 않고 표시한다.
-- 창 메시지를 날것으로 미뤄 ImGui 가 큐에서 읽게 하지 않는다 — 번역은 창을 가진 스레드에서. UI 스레드는 나누지 않는다([NEXT](../NEXT.md) "지킬 결정").
+- 창 메시지를 날것으로 미뤄 ImGui 가 큐에서 읽게 하지 않는다 — 번역은 창을 가진 스레드에서.
 - 자동 저장은 원본을 덮지 않는다.
 - 첫 그리기가 느린 패널은 동기 준비를 `onPanelOpened` 가 띄우는 잡으로, Model 이 `isReady()`, View 는 준비 전 한 줄. 시간 문턱은 시나리오 판정에 넣지 않는다.
 
-## Input and context menus
+## 입력과 맥락 메뉴
 
-Panels declare *what* (commands for a target, payload kinds); *when* is decided in one place. Keys, buttons and gestures belong to the input map (`Content/editor/input/editor.input.xml`, layer `Editor.Global` plus `Editor.Panel.<id>` for the focused panel); `EditorInputGUI` holds only context menus, drag-and-drop payloads and edit keys while typing.
+패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
 
-| Rule | |
+| 규칙 | |
 | --- | --- |
-| R1 | A context menu opens on **release**, and not if the press passed `dragThreshold` or flew/panned the view |
-| R2 | Opening on an item outside the selection selects it; inside, the multi-selection stays; empty space keeps the selection |
-| R3 | The menu acts on the whole selection; single-target commands (Rename) are disabled for a multi-selection |
-| R4 | Menu items point at a command id; label, enabled state and shortcut text come from the command — no hand-written `"Ctrl+D"` |
-| R5 | One target kind, one menu, whichever panel opens it; panel-only items go into a section of that kind |
-| R6 | Core items open without extensions; a menu with no enabled item does not open |
-| R7 | Viewport and 2D canvas: right-drag flies (2D pans), Alt+right-drag orbits/zooms, a release under the threshold opens the menu |
-| R8 | No hidden right-click action that is not a menu item |
-| R9 | The game view passes the right button to the game |
-| R10 | Middle click (under the drag threshold) on a property field resets it to its default, only where it differs; one undo step (`EditorInputGUI::kResetToDefaultButton`, `EditorWidgets::beginResetToDefaultGroup` · `EditorChromeScope::finishResetToDefaultGroup`). In inheriting data the default is the inherited value |
-| R11 | A drop target filters by payload kind, then by content, **before** it highlights (`EditorInputGUI::peekPayload` · `EditorWidgets::peekAssetDrag`); with no accepting target the preview dims. A drop is one model command = one undo step. OS file drops come through `GenericWindow::registerFileDropHandler` into `EditorFileDrop`; paths are untrusted (absolute, no `..`, regular file, importable extension, size · count limits) |
-| R12 | A draggable list row selects on release under the drag threshold (`wasItemClickedWithoutDrag`), not on press |
-| R13 | Property Paste is enabled only when the clipboard parses as the field's type (`canPasteText`); Ctrl+C · Ctrl+V over a field are the row menu's Copy · Paste (`property.copyValue` · `property.pasteValue`); an asset field's menu adds Browse to Asset and Find References |
+| R1 | 맥락 메뉴는 **뗄 때** 열리고, 누른 뒤 `dragThreshold` 를 넘었거나 뷰를 날리거나 밀었으면 열리지 않는다 |
+| R2 | 선택 밖의 항목에서 열면 그것을 선택하고, 안이면 다중 선택을 유지하며, 빈 곳은 선택을 유지한다 |
+| R3 | 메뉴는 선택 전체에 작용한다. 단일 대상 명령(이름 바꾸기)은 다중 선택에서 꺼진다 |
+| R4 | 메뉴 항목은 명령 id 를 가리킨다. 라벨 · 켜짐 상태 · 단축키 글은 명령에서 온다 — `"Ctrl+D"` 를 손으로 적지 않는다 |
+| R5 | 대상 종류 하나에 메뉴 하나, 어느 패널이 열어도 같다. 패널에만 있는 항목은 그 종류의 구역에 넣는다 |
+| R6 | 핵심 항목은 확장 없이 열리고, 켜진 항목이 없는 메뉴는 열리지 않는다 |
+| R7 | 뷰포트와 2D 캔버스: 오른쪽 끌기는 날기(2D 는 이동), Alt+오른쪽 끌기는 궤도 · 확대, 문턱 아래로 떼면 메뉴 |
+| R8 | 메뉴 항목이 아닌 숨은 오른쪽 클릭 동작은 없다 |
+| R9 | 게임 뷰는 오른쪽 버튼을 게임에 넘긴다 |
+| R10 | 속성 칸에서 가운데 클릭(끌기 문턱 아래)은 기본값으로 되돌린다. 기본값과 다를 때만, 되돌리기 한 단계(`EditorInputGUI::kResetToDefaultButton`, `EditorWidgets::beginResetToDefaultGroup` · `EditorChromeScope::finishResetToDefaultGroup`). 상속하는 데이터에서 기본값은 물려받은 값이다 |
+| R11 | 끌어놓기 대상은 강조하기 **전에** 페이로드 종류, 그다음 내용으로 거른다(`EditorInputGUI::peekPayload` · `EditorWidgets::peekAssetDrag`). 받는 대상이 없으면 미리보기를 흐리게 한다. 놓기는 모델 명령 하나 = 되돌리기 한 단계. OS 파일 끌어놓기는 `GenericWindow::registerFileDropHandler` 로 `EditorFileDrop` 에 들어오고, 경로는 믿지 않는다(절대 경로, `..` 없음, 일반 파일, 가져올 수 있는 확장자, 크기 · 개수 한도) |
+| R12 | 끌 수 있는 목록 행은 누를 때가 아니라 끌기 문턱 아래로 뗄 때 선택한다(`wasItemClickedWithoutDrag`) |
+| R13 | 속성 붙여넣기는 클립보드가 칸의 형식으로 읽힐 때만 켜진다(`canPasteText`). 칸 위의 Ctrl+C · Ctrl+V 는 행 메뉴의 복사 · 붙여넣기(`property.copyValue` · `property.pasteValue`)이고, 에셋 칸의 메뉴는 에셋으로 찾아가기 · 참조 찾기를 더한다 |
 
-Type-enforced: `Common/Input/EditorImGuiInputGuard.h` re-declares ImGui input, popup, drag-drop and input-widget functions `[[deprecated]]` as errors in every editor target. Only adapter files marked by CMake source properties (`SW_EDITOR_INPUT_ADAPTER` · `SW_EDITOR_NODE_GRAPH_ADAPTER` · `SW_EDITOR_WIDGET_ADAPTER`) are exempt — an in-source `#define` is a redefinition error. Drag payloads are one POD `{kind, uint64 id}` (`EditorDragPayload`), accepted by kind, never by name. A command takes its target (`EditorCommandTarget`) and runs at the start of the next frame (`queueCommand`).
+형식이 막는다: `Common/Input/EditorImGuiInputGuard.h` 가 모든 에디터 타깃에서 ImGui 입력 · 팝업 · 끌어놓기 · 입력 위젯 함수를 `[[deprecated]]` 오류로 다시 선언한다. CMake 소스 속성(`SW_EDITOR_INPUT_ADAPTER` · `SW_EDITOR_NODE_GRAPH_ADAPTER` · `SW_EDITOR_WIDGET_ADAPTER`)이 표시한 어댑터 파일만 예외다 — 소스 안 `#define` 은 재정의 오류다. 끌기 페이로드는 POD 하나 `{kind, uint64 id}`(`EditorDragPayload`)이고 이름이 아니라 종류로 받는다. 명령은 대상(`EditorCommandTarget`)을 받아 다음 프레임 시작에 돈다(`queueCommand`).

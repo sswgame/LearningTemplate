@@ -42,7 +42,7 @@ C/C++(`ms-vscode.cpptools`, `C_Cpp.codeFolding` 켜짐) · clangd 확장이 없�
 
 ```bash
 py -3 Tools/Scripts/ExtensionTool.py package Tools/comment-fold   # 단위 테스트 뒤 Tools/comment-fold/dist/comment-fold-<판>.vsix
-code --install-extension Tools/comment-fold/dist/comment-fold-1.0.0.vsix
+code --install-extension Tools/comment-fold/dist/comment-fold-<판>.vsix
 ```
 
 `py -3 Tools/Scripts/ExtensionTool.py install Tools/comment-fold` 는 위 둘을 한 번에 합니다. Node.js · npm 은 필요 없습니다(VS Code 안의 Node 로 테스트를 돌리고, VSIX 는 파이썬이 씁니다). 런타임 의존은 없습니다.
