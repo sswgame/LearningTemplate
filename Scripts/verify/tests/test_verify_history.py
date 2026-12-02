@@ -1,5 +1,5 @@
 """
-테스트 이력(`history_store.py` · `changed_tests.py`) — 실행 종류 · 표지(--since) · 흔들림 판정 · 느려짐 경고 · 단계 시간 · changed 단계.
+테스트 이력(`history_store.py` · `changed_tests.py`) — 실행 종류 · 표지(--since) · 흔들림 판정 · 단계 시간 · changed 단계.
 
 실행: python -X utf8 Scripts/verify/tests/test_verify_history.py (CTest `Scripts.VerifyHistory`). 빌드 · git 을 띄우지 않는다.
 """
@@ -21,7 +21,7 @@ from common.app_exit_codes import AppExitCode  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
 from common.run_process import ProcessResult  # noqa: E402
 from verify.changed_tests import CTEST_DEFAULT_TIMEOUT_SECONDS, ChangedFile, ChangedRow, ChangedRun, CtestItem, EDITOR_UNIT_TEST_ITEM, SINGLE_SCENARIO_TIMEOUT_SECONDS, decide_changed, find_feature_folder, find_golden_scenario, fold_scenario_failures, fold_scenario_rows, format_changed_summary, format_changed_table, list_new_references, make_row_failures, make_editor_unit_run, make_retry_batches, make_scenario_runs, make_stage_report_path, make_unit_runs, parse_branch, parse_ctest_items, parse_name_status, read_batch_rows, read_unit_rows, select_editor_files, select_scenarios, select_unit_folders  # noqa: E402
-from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_scenario_costs, compute_stats, decide_flaky, find_flaky, find_scenario_cost, find_slow_runs, ingest, make_ctest_exclude, make_scenario_costs_text, read_parent_report, read_reports, record_stage  # noqa: E402
+from verify.history_store import QuarantineEntry, SCHEMA, compute_percentile, compute_stats, decide_flaky, find_flaky, ingest, make_ctest_exclude, read_parent_report, read_reports, record_stage  # noqa: E402
 
 
 def make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
@@ -298,14 +298,8 @@ class VerifyHistoryTest(unittest.TestCase):
         assert decide_flaky(flaky, group_count, 0.01, 20)[0] is False and decide_flaky([], 100, 0.01, 20) == (True, "FLAKY=0 rate=0.00% limit=1.00% groups=100 commits<=20")
         assert ingest(connection, [{"name": "s", "result": "Failed", "startedAtUnixMs": 200, "backend": "dx12"}], "c2", "rerun") == 1
         assert find_flaky(connection, 20, set())[1] == 1, "다시 돌리기는 흔들림 판정에 들지 않는다"
-        timed = [{"name": "t", "result": "Passed", "startedAtUnixMs": 300 + index, "milliseconds": 100, "backend": "vk"} for index in range(3)]
-        ingest(connection, timed, "c3", "verify")
-        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 400, "milliseconds": 160, "backend": "vk"}], 1.5) != []
-        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 400, "milliseconds": 140, "backend": "vk"}], 1.5) == []
-        assert find_slow_runs(connection, [{"name": "t", "result": "Passed", "startedAtUnixMs": 302, "milliseconds": 900, "backend": "vk"}], 1.5) == [], "표본이 모자라면 견주지 않는다"
-        for index in range(3):
-            assert record_stage(connection, "cpu", "c", "passed", 100.0, index, 1.5) is None, "표본이 모자라면 경고하지 않는다"
-        assert record_stage(connection, "cpu", "c", "passed", 200.0, 10, 1.5) is not None and record_stage(connection, "cpu", "c", "failed", 900.0, 11, 1.5) is None
+        record_stage(connection, "cpu", "c", "passed", 100.0, 1)
+        assert connection.execute("SELECT seconds FROM stage WHERE name = 'cpu'").fetchall() == [(100.0,)]
 
     def test_statistics_and_costs(self) -> None:
         connection = sqlite3.connect(":memory:")
@@ -324,21 +318,6 @@ class VerifyHistoryTest(unittest.TestCase):
         assert skip_stats.failures == 0 and skip_stats.flakiness == 0.0, "건너뜀은 실패가 아니다"
         assert compute_percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0.95) == 10.0
         assert make_ctest_exclude([QuarantineEntry("Scenario.a.b", "r", datetime.date(2030, 1, 1))]) == r"^Scenario\.a\.b$"
-        # 시간표: 통과한 실행만, 백엔드별 p50 을 더한다. 표에 없는 이름은 중앙값, 빈 표는 오류.
-        list_cost = [{"name": "c", "result": result, "startedAtUnixMs": 100 + index, "milliseconds": wall, "backend": backend}
-                     for index, (result, wall, backend) in enumerate([("Passed", 1000, "dx12"), ("Passed", 3000, "dx12"), ("Passed", 2000, "dx12"),
-                                                                     ("Failed", 90000, "dx12"), ("Passed", 500, "vulkan")])]
-        assert ingest(connection, list_cost, "abc") == 5
-        map_cost = compute_scenario_costs(connection)
-        assert map_cost["c"] == 2.5, map_cost   # dx12 p50 2 초 + vulkan 0.5 초, 진 90 초는 빠진다
-        assert find_scenario_cost(map_cost, "c") == 2.5
-        assert find_scenario_cost({"x": 1.0, "y": 3.0, "z": 9.0}, "new") == 3.0
-        try:
-            find_scenario_cost({}, "new")
-            raise AssertionError("빈 표는 오류여야 한다")
-        except ValueError:
-            pass
-        assert json.loads(make_scenario_costs_text(map_cost))["scenarioSeconds"] == map_cost
 
 
 if __name__ == "__main__":

@@ -1,11 +1,10 @@
 """
-시나리오 · 테스트 실행 이력(sqlite) — 보고 쌓기, 흔들림 · p95 추세 · 느려짐 · 단계 시간 · 시간표, 격리 표. 명령은 `verify_history.py` 다.
+시나리오 · 테스트 실행 이력(sqlite) — 보고 쌓기, 흔들림 · p95 추세 · 단계 시간, 격리 표. 명령은 `verify_history.py` 다.
 """
 
 from __future__ import annotations
 
 import datetime
-import json
 import re
 import sqlite3
 import sys
@@ -22,8 +21,6 @@ DEFAULT_DATABASE = Path("Saved") / "TestHistory" / "history.sqlite"
 QUARANTINE_PATH = Path("Config") / "Rules" / "TestSelection" / "Quarantine.json"
 RUN_KINDS = ("verify", "manual", "rerun")
 STAGE_RESULTS = ("passed", "failed", "skipped")
-SLOW_MIN_SAMPLES = 3
-SCENARIO_COSTS_PATH = Path("Config") / "Dev" / "ScenarioCosts.json"
 PARENT_REPORT_NAME = "parent.json"   # `-scenario-report` 없이 돈 per-backend 실행의 부모 보고(기본 폴더 안)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS run (
@@ -176,33 +173,10 @@ def find_report_commits(connection: sqlite3.Connection, list_report: Iterable[di
     return {row[0] for row in list_row if row is not None and row[0]}
 
 
-def find_slow_runs(connection: sqlite3.Connection, list_report: Iterable[dict], slow_factor: float) -> list[str]:
-    """보고 가운데 통과했는데 같은 (이름, 백엔드)의 앞선 통과 실행 p95 의 `slow_factor` 배를 넘은 것. ingest 전에 부른다(자기 자신을 표본에 넣지 않게)."""
-    list_warning: list[str] = []
-    for report in list_report:
-        if report[ReportKey.result] != "Passed":
-            continue
-        previous = [float(row[0]) for row in connection.execute(
-            "SELECT wallMilliseconds FROM run WHERE name = ? AND backend = ? AND result = 'Passed' AND startedAtUnixMs < ?",
-            (report[ReportKey.name], report.get(ReportKey.backend, ""), int(report[ReportKey.startedAtUnixMs])))]
-        if len(previous) < SLOW_MIN_SAMPLES:
-            continue
-        p95 = compute_percentile(previous, 0.95)
-        wall = float(report.get(ReportKey.milliseconds, 0))
-        if p95 > 0 and wall > slow_factor * p95:
-            list_warning.append(f"{report[ReportKey.name]} [{report.get(ReportKey.backend, '')}] {wall:.0f} ms — 지난 p95 {p95:.0f} ms 의 {wall / p95:.1f} 배")
-    return list_warning
-
-
-def record_stage(connection: sqlite3.Connection, name: str, commit_sha: str, result: str, seconds: float, now_unix_ms: int, slow_factor: float) -> str | None:
-    """단계 시간을 쌓고, 통과한 단계가 지난 통과 시간 p95 의 `slow_factor` 배를 넘으면 경고 글을 돌려준다."""
-    previous = [float(row[0]) for row in connection.execute("SELECT seconds FROM stage WHERE name = ? AND result = 'passed'", (name,))]
+def record_stage(connection: sqlite3.Connection, name: str, commit_sha: str, result: str, seconds: float, now_unix_ms: int) -> None:
+    """단계 시간을 쌓는다(예상 시간 p50 의 입력)."""
     connection.execute("INSERT OR REPLACE INTO stage VALUES (?, ?, ?, ?, ?)", (name, commit_sha, result, seconds, now_unix_ms))
     connection.commit()
-    if result != "passed" or len(previous) < SLOW_MIN_SAMPLES:
-        return None
-    p95 = compute_percentile(previous, 0.95)
-    return f"단계 {name} {seconds:.0f} 초 — 지난 p95 {p95:.0f} 초의 {seconds / p95:.1f} 배" if p95 > 0 and seconds > slow_factor * p95 else None
 
 
 def compute_stage_p50(connection: sqlite3.Connection) -> dict[str, float]:
@@ -259,30 +233,6 @@ def compute_stats(connection: sqlite3.Connection, min_runs: int) -> list[TestSta
         list_stats.append(TestStats(name, backend, len(list_run), list_passed.count(False), flips / (len(list_run) - 1),
                                    compute_percentile(list_wall[half:], 0.95), compute_percentile(list_wall[:half], 0.95)))
     return sorted(list_stats, key=lambda stats: (-stats.flakiness, -stats.get_trend(), stats.name))
-
-
-def compute_scenario_costs(connection: sqlite3.Connection) -> dict[str, float]:
-    """시나리오 → 초. 통과한 실행만(진 실행은 시간 제한에서 잘린다), 백엔드마다 p50 을 내 더한다 — 체인은 한 시나리오를 백엔드마다 차례로 돈다."""
-    rows = connection.execute("SELECT name, backend, wallMilliseconds FROM run WHERE result = 'Passed'").fetchall()
-    groups: dict[str, dict[str, list[float]]] = {}
-    for name, backend, wall in rows:
-        groups.setdefault(name, {}).setdefault(backend, []).append(float(wall))
-    return {name: round(sum(compute_percentile(list_wall, 0.5) for list_wall in by_backend.values()) / 1000.0, 1)
-            for name, by_backend in sorted(groups.items())}
-
-
-def find_scenario_cost(map_cost: dict[str, float], name: str) -> float:
-    """표의 초. 표에 없는 시나리오(새로 더했다)는 표의 중앙값이다. 표가 비면 나눌 근거가 없어 오류다."""
-    if name in map_cost:
-        return map_cost[name]
-    if not map_cost:
-        raise ValueError(f"{SCENARIO_COSTS_PATH} 가 비었다 — `verify-history costs --write` 로 먼저 쓴다")
-    return compute_percentile(list(map_cost.values()), 0.5)
-
-
-def make_scenario_costs_text(map_cost: dict[str, float]) -> str:
-    return json.dumps({"_comment": "verify-history costs --write 가 쓴다 — 시나리오 → 초(통과한 실행의 백엔드별 p50 합). 사람이 커밋할 때만 바뀐다",
-                       "scenarioSeconds": map_cost}, ensure_ascii=False, indent=2) + "\n"
 
 
 @dataclass(frozen=True)
