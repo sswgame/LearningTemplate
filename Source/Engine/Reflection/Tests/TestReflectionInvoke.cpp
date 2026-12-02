@@ -1,10 +1,12 @@
 #include "pch.h"
 
+#include "Core/Foundation/Duration.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/PropertyEditorMetadata.h"
 #include "Engine/Reflection/PropertyMetadata.h"
+#include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/ReflectionInvoke.h"
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -106,6 +108,20 @@ SW_TEST_CASE( ReflectionInvokeTest, EnumArgumentReadsNameValueAndDefault )
     SW_EXPECT_TRUE( sw::ReflectionInvoke::callWithText( *pSetStatus, &subject, { "Flying" } ) == sw::ReflectCallResult::ArgumentMismatch );
     SW_EXPECT_TRUE( sw::ReflectionInvoke::call( *pSetStatus, &subject, { sw::ReflectedValue::make( int32{ 9 } ) } ) == sw::ReflectCallResult::ArgumentMismatch );
     SW_EXPECT_TRUE( subject._status == sw::SampleStatus::Moving );
+}
+
+/**
+ * @brief [ReflectionInvokeTest] 시간 길이 인자는 단위를 붙인 나노초 글(`200000000ns`, 콘솔 `exec` 의 꼴)로 받고, 단위 없는 수는 거절한다
+ */
+SW_TEST_CASE( ReflectionInvokeTest, DurationArgumentReadsNanosecondText )
+{
+    sw::TaskValue value;
+    SW_REQUIRE_TRUE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::makeText( "200000000ns" ), sw::ReflectBuiltinIndex::kDuration, value ) );
+    const sw::Duration* pDuration = value.getPointer<sw::Duration>();
+    SW_REQUIRE_NOT_NULL( pDuration );
+    SW_EXPECT_TRUE( *pDuration == sw::Duration::fromMilliseconds( 200 ) );
+    SW_EXPECT_FALSE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::makeText( "0.2" ), sw::ReflectBuiltinIndex::kDuration, value ) );
+    SW_EXPECT_FALSE( sw::ReflectBuiltinInfo::convertToBuiltin( sw::ReflectedValue::make( int32{ 200 } ), sw::ReflectBuiltinIndex::kDuration, value ) );
 }
 
 /**

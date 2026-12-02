@@ -309,6 +309,19 @@ namespace sw
                     outValue = TaskValue{ T{ count } };
                     return true;
                 }
+                else if constexpr ( std::is_same_v<T, Duration> )
+                {
+                    // 시간 길이는 단위를 붙인 정수 나노초 글(`200000000ns`)만 받는다. `formatBuiltin` 과 SerializeContext 글 처리기의 꼴이고, 단위 없는 수는 몇 단위인지 짐작하지 않고 거절한다.
+                    string_view text = source._bText ? StringUtil::trim( source._text ) : string_view{};
+                    int64       nanoseconds{ 0 };
+                    if ( StringUtil::endsWith( text, "ns" ) == false )
+                        return false;
+                    text.remove_suffix( 2 );
+                    if ( StringUtil::parseInt64( text, nanoseconds ) == false )
+                        return false;
+                    outValue = TaskValue{ Duration::fromNanoseconds( nanoseconds ) };
+                    return true;
+                }
                 else
                 {
                     // 행렬 · 핸들은 같은 타입으로만 받는다(같은 타입은 부르는 쪽이 이미 그대로 넘겼다).
