@@ -84,6 +84,41 @@ namespace sw
 
 namespace sw
 {
+    class Subsystem;
+
+    /**
+     * @brief 도구 상태 칸(`ToolState<T>`, `Core/Subsystem/ToolState.h`)의 형식 없는 바탕입니다. 주인 서브시스템 목록에 걸려 `Subsystem::resetToolState` 가 시작 값으로 되돌린다.
+     * @details 칸은 주인의 멤버라 주인보다 먼저 사라진다. 목록은 살아 있는 주인의 `resetToolState` 만 걷는다.
+     */
+    class ToolStateSlot
+    {
+    public:
+        ToolStateSlot( const ToolStateSlot& )            = delete;
+        ToolStateSlot& operator=( const ToolStateSlot& ) = delete;
+
+        /** @brief 주인 @p owner 의 목록에 한 번 겁니다. 주인보다 먼저 만들어지는 칸(호스트가 만들어 넘기는 렌더러)이 주인을 받을 때 부른다. */
+        void registerOwner( Subsystem& owner );
+        /** @brief 주인 목록에 걸렸으면 true 입니다. 걸리지 않은 칸에 도구가 쓰면 단언이다(되돌릴 길이 없다). */
+        bool isRegistered() const { return _bRegistered != 0; }
+
+    protected:
+        ToolStateSlot()
+            : _pNextToolState{ nullptr }
+            , _bRegistered{ 0 }
+        {
+        }
+        virtual ~ToolStateSlot() = default;
+
+    private:
+        friend class Subsystem;
+        /** @brief 도구 층을 지워 시작 값으로 둡니다. */
+        virtual void resetToStart() = 0;
+
+    private:
+        ToolStateSlot* _pNextToolState;
+        uint8          _bRegistered : 1;
+    };
+
     /**
      * @class Subsystem
      * @brief 서브시스템입니다. `SubsystemCollection` 이 소유하고 의존 순서로 초기화 · 종료 · 소멸합니다.
@@ -123,11 +158,18 @@ namespace sw
         /** @brief 지금 든 게임 인스턴스 상태의 이름입니다(`"queued subtitles"`). 비었으면 nullptr 입니다. `resetGameInstanceState` 가 비우는 것과 같은 것을 본다(개발의 누수 검사가 이름을 댄다). */
         virtual const utf8* findGameInstanceState() const { return nullptr; }
         /**
-         * @brief 디버그 도구로 바꾼 프로세스 수명 값(씬 뷰 보기 모드, 프레임 디버거 멈춤 지점, 디버그 그리기 범주, 믹서 버스 음소거)을 새 프로세스의 값으로 되돌립니다.
-         * @details 게임을 다시 시작해도 남는 값이라 `resetGameInstanceState` 는 건드리지 않는다. 자동화 체인이 단계 사이에 모든 서브시스템에 부른다. 에디터 패널을 새로 만들어도
-         *          패널이 서브시스템에 써 둔 값은 남아 앞 단계의 보기 모드로 다음 단계가 찍혔다. 무엇을 되돌릴지는 값을 쥔 서브시스템이 정한다(전역 변수 · 사용자 설정은 세션이 되돌린다).
+         * @brief 디버그 도구(에디터 창 · 콘솔 명령)가 바꾼 프로세스 수명 값을 시작 값으로 되돌립니다. 이 서브시스템의 `ToolState` 칸을 모두 걷는다.
+         * @details 게임을 다시 시작해도 남는 값이라 `resetGameInstanceState` 는 건드리지 않는다. 자동화 체인이 단계 사이에 모든 서브시스템에 부른다.
+         *          가상 재정의가 아니다: 도구 상태를 `ToolState` 로 쥐면 되돌리기가 따라오고, 재정의를 빠뜨려 새는 길이 없다(언리얼 콘솔 변수가 SetBy 층을 지워 아래 층 값으로 돌아가는 것과 같은 자리).
+         *          전역 변수 · 사용자 설정은 세션이 따로 되돌린다.
          */
-        virtual void resetToolState() {}
+        void resetToolState()
+        {
+            for ( ToolStateSlot* pSlot = _pFirstToolState; pSlot != nullptr; pSlot = pSlot->_pNextToolState )
+            {
+                pSlot->resetToStart();
+            }
+        }
 
         /** @brief 이름입니다(의존 칸이 부르는 식별자, 문자열 리터럴). */
         virtual const utf8* getSubsystemName() const = 0;
@@ -154,8 +196,19 @@ namespace sw
 
     private:
         friend class SubsystemCollection;
-        MemoryTag _memoryTag{ MemoryTag::EngineMisc }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`
+        friend class ToolStateSlot;
+        MemoryTag      _memoryTag{ MemoryTag::EngineMisc }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`
+        ToolStateSlot* _pFirstToolState{ nullptr };         ///< 도구 상태 칸 목록(`ToolStateSlot::registerOwner`)
     };
+
+    inline void ToolStateSlot::registerOwner( Subsystem& owner )
+    {
+        if ( _bRegistered != 0 )
+            return; // 두 번 걸면 목록이 고리가 된다
+        _pNextToolState        = owner._pFirstToolState;
+        owner._pFirstToolState = this;
+        _bRegistered           = 1;
+    }
 
     /** @brief 형식 @p T 가 재정의한 게임 인스턴스 상태 함수의 수입니다(0 ~ 2). 서브시스템이 아닌 형식(인터페이스만 거는 등록 줄)은 0 이다. */
     template <typename T, typename = void>

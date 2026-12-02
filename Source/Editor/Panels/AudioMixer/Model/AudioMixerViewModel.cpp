@@ -125,19 +125,19 @@ namespace sw::editor
     void AudioMixerViewModel::setBusVolume( uint32 busIndex, float32 volume ) const
     {
         if ( busIndex < _listBusStatus.size() )
-            getAudioSubsystem().setBusVolume( _listBusStatus[busIndex]._name, volume );
+            getAudioSubsystem().setToolBusVolume( _listBusStatus[busIndex]._name, volume );
     }
 
     void AudioMixerViewModel::setBusMuted( uint32 busIndex, bool bMuted ) const
     {
         if ( busIndex < _listBusStatus.size() )
-            getAudioSubsystem().getEngine().setBusMuted( _listBusStatus[busIndex]._name, bMuted );
+            getAudioSubsystem().setToolBusMuted( _listBusStatus[busIndex]._name, bMuted );
     }
 
     void AudioMixerViewModel::setBusSolo( uint32 busIndex, bool bSolo ) const
     {
         if ( busIndex < _listBusStatus.size() )
-            getAudioSubsystem().getEngine().setBusSolo( _listBusStatus[busIndex]._name, bSolo );
+            getAudioSubsystem().setToolBusSolo( _listBusStatus[busIndex]._name, bSolo );
     }
 
     const AudioMixerWatchValues& AudioMixerViewModel::getWatchValues()

@@ -79,7 +79,7 @@ namespace sw
         , _bPassResourcesReady{ SW_FALSE }
         , _bLightGridPSOMissingLogged{ SW_FALSE }
         , _viewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
-        , _sceneViewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
+        , _sceneViewMode{ RenderViewMode::Lit }
         , _supportedViewModeMask{ ~0u }
         , _publishedViewRectWidth{ 0 }
         , _publishedViewRectHeight{ 0 }
@@ -1845,15 +1845,16 @@ namespace sw
     {
         if ( acceptViewMode( viewMode, "setSceneViewMode" ) == false )
             return;
-        const uint8 previous = _sceneViewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
-        if ( previous == static_cast<uint8>( viewMode ) )
+        const RenderViewMode previous = _sceneViewMode.get();
+        _sceneViewMode.set( viewMode );
+        if ( previous == viewMode )
             return;
         SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", RenderViewModeInfo::find( viewMode )._pName );
     }
 
     RenderViewMode FrameRenderer::getSceneViewMode() const
     {
-        return static_cast<RenderViewMode>( _sceneViewMode.load( std::memory_order_relaxed ) );
+        return _sceneViewMode.get();
     }
 
     bool FrameRenderer::initializeOffscreen( IRHIDevice* pDevice, FrameRenderer& mainRenderer, const RenderPipelineRequest& pipeline )
