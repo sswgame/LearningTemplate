@@ -56,15 +56,21 @@ namespace sw
         float32  _weight{ 0.0f };                                      ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
         /// g_SwDrawSource: 원본(SourceColor) 역할의 텍스처 번호. 쿠키 칸 · 이어 그린 후처리는 원본이 그리기마다 바뀌어 `bindForDraw` 가 레지스트리에서 채운다
         uint32 _source{ constant::invalid_index::kUint32 };
+        /// g_SwDrawConstants: 확장 요소 상수(`ExtensionDrawElement::_arrConstant`, 칸 수 대조는 `FrameRecorder::drawExtensionElements`). 확장 요소 그리기만 채운다
+        float4 _arrConstant[2]{};
 
+        /** @brief 원본 칸(`_source`)의 끝 dword 입니다. 셰이더 블록이 이만큼 길면 원본을 루트에서 읽는다(`FrameRecorder::bindForDraw`). */
+        static constexpr uint32 kSourceDwordEnd = 24;
         /** @brief 셰이더 블록이 읽는 dword 수입니다(마지막 멤버의 끝). */
-        static constexpr uint32 kDwordCount = 24;
+        static constexpr uint32 kDwordCount = 32;
     };
     // 빈틈 없이 이어 놓여야 셰이더 블록과 같은 자리다. 끝이 kDwordCount 와 맞으면 float4x4 도 dword 16 칸이다.
     static_assert( offsetof( DrawRootConstants, _matrix ) == offsetof( DrawRootConstants, _surfaceQuarterTurns ) + sizeof( uint32 ) &&
                        offsetof( DrawRootConstants, _first ) == offsetof( DrawRootConstants, _matrix ) + sizeof( float4x4 ) &&
                        offsetof( DrawRootConstants, _source ) == offsetof( DrawRootConstants, _weight ) + sizeof( float32 ) &&
-                       offsetof( DrawRootConstants, _source ) + sizeof( uint32 ) == DrawRootConstants::kDwordCount * sizeof( uint32 ),
+                       offsetof( DrawRootConstants, _source ) + sizeof( uint32 ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
+                       offsetof( DrawRootConstants, _arrConstant ) == DrawRootConstants::kSourceDwordEnd * sizeof( uint32 ) &&
+                       sizeof( DrawRootConstants ) == DrawRootConstants::kDwordCount * sizeof( uint32 ),
                    "DrawRootConstants 의 자리가 binding.hlsli SwRootConstants 와 다르다" );
     static_assert( DrawRootConstants::kDwordCount <= shaderslot::kRootConstantDwords, "그리기 루트 상수가 블록(SW_ROOT_DWORD_COUNT)을 넘는다" );
 
@@ -136,7 +142,7 @@ namespace sw
         RHIPipelineStateHandle     _lastLayoutPSO{ 0 };
         const ShaderBindingLayout* _pLastLayout{ nullptr };
         uint32                     _lastLayoutRootDwords{ 0 }; ///< 그 PSO 에 싣는 루트 상수 칸 수(셰이더 블록과 `DrawRootConstants::kDwordCount` 가운데 작은 것)
-        /// 그 PSO 의 셰이더 블록 길이를 알고 `kDwordCount` 이상인지. 그런 셰이더는 원본 번호를 PassCB 가 아니라 루트(g_SwDrawSource)에서 읽는다(binding.hlsli 2 절)
+        /// 그 PSO 의 셰이더 블록 길이를 알고 `kSourceDwordEnd` 이상인지. 그런 셰이더는 원본 번호를 PassCB 가 아니라 루트(g_SwDrawSource)에서 읽는다(binding.hlsli 2 절)
         uint8 _bLastLayoutReadsRootSource{ SW_FALSE };
 
         /** @brief 렌더 패스를 엽니다. 패스를 열면 커맨드 리스트가 PSO 와 슬롯을 비우므로(`IRHICommandContext`) 바인딩 캐시도 잊습니다 — 패스 기록은 리스트를 직접 열지 않고 이것을 부른다. */

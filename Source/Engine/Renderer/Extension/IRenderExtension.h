@@ -226,22 +226,26 @@ namespace sw
     /** @brief 메시 배치 요소 하나입니다 — 메시 하나를 월드 행렬 하나로 인스턴스 수만큼 그립니다. 모두 값입니다. */
     struct ExtensionDrawElement
     {
-        static constexpr uint32 kMaxConstantCount = 4;
+        /// 요소 상수 칸 수입니다(루트 상수 g_SwDrawConstants, binding.hlsli). 행렬과 함께 그리기 루트 블록 128 B 를 채운다.
+        static constexpr uint32 kConstantCount    = 2;
         static constexpr uint32 kMaxInstanceCount = 4096;
 
         /// @brief 메시 리소스 ID입니다 — 내장 도형 이름("Cube" 등) 또는 `.mesh` 경로(`MeshComponent::_meshID` 와 같은 철자). 비면 요소가 거절됩니다.
-        hashed_string     _mesh{};
-        float4x4          _world{}; ///< 기본은 단위 행렬입니다.
-        uint32            _instanceCount{ 1 };
-        ExtensionConstant _arrConstant[kMaxConstantCount]{}; ///< 이 요소를 그릴 때만 쓰는 패스 상수입니다.
-        uint32            _constantCount{ 0 };
+        hashed_string _mesh{};
+        float4x4      _world{}; ///< 기본은 단위 행렬입니다.
+        uint32        _instanceCount{ 1 };
+        /**
+         * @brief 이 요소를 그릴 때만 쓰는 상수입니다. 선형 값이라 적는 색은 `Color::decodeSRGB` 로 풀어 넣는다. 셰이더는 `SW_ROOT( g_SwDrawConstants )[번호]` 로 읽는다.
+         * @details 이름(PassCB 칸)으로 넘기면 요소마다 PassCB 칸을 새로 잡아야 해서 자리로 넘긴다. 언리얼 Custom Primitive Data 도 번호로 읽는다.
+         */
+        float4 _arrConstant[kConstantCount]{};
     };
 
     /** @brief `IExtensionSceneProxy::collectDrawElements` 가 요소를 내는 곳입니다. 규칙을 어긴 요소는 오류를 남기고 거절합니다. */
     class SW_API ExtensionDrawCollector
     {
     public:
-        /** @brief 요소를 더합니다. 메시 ID 가 비었거나, 인스턴스 수가 범위 밖이거나, 상수가 상한을 넘으면 거절하고 false 입니다. */
+        /** @brief 요소를 더합니다. 메시 ID 가 비었거나 인스턴스 수가 범위 밖이면 거절하고 false 입니다. */
         [[nodiscard]] bool                  add( const ExtensionDrawElement& element );
         const vector<ExtensionDrawElement>& getElements() const { return _listElement; }
 
@@ -292,7 +296,7 @@ namespace sw
         const ExtensionViewInfo& getView() const { return _view; }
         /** @brief 풀스크린 삼각형을 그립니다(정점은 셰이더가 `SV_VertexID` 로 만든다). @p constants 는 패스 상수입니다(최대 `kExtensionMaxConstantCount`). */
         [[nodiscard]] bool drawFullscreen( vector_reference<const ExtensionConstant> constants );
-        /** @brief 이번 프레임에 모든 프록시가 낸 요소를 그립니다(요소마다 월드 행렬 · 상수 · 인스턴스 수). 메시가 없는 요소는 오류를 한 번 남기고 건너뜁니다. */
+        /** @brief 이번 프레임에 모든 프록시가 낸 요소를 그립니다(요소마다 월드 행렬 · 요소 상수 · 인스턴스 수). @p constants 는 모든 요소가 보는 패스 상수입니다. 메시가 없는 요소는 오류를 한 번 남기고 건너뜁니다. */
         [[nodiscard]] bool drawProxyElements( vector_reference<const ExtensionConstant> constants );
 
     private:

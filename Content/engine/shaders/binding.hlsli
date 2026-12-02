@@ -514,6 +514,8 @@ SW_ROOT_CONSTANTS_BEGIN
     uint     g_SwDrawTexture; // 렌즈 플레어 Image 구간의 텍스처 번호(MaterialTexture::sampleIndex 의 뜻, 절차적 구간은 kInvalidIndex)
     float    g_SwDrawWeight;  // 후처리 머티리얼의 블렌더블 무게(0..1, post_process_material_main.hlsli)
     uint     g_SwDrawSource;  // 원본(SourceColor) 역할의 텍스처 번호. C++ bindForDraw 가 레지스트리에서 그리기마다 채운다
+    // 확장 요소 상수(C++ ExtensionDrawElement::_arrConstant). 확장 셰이더는 이름이 아니라 번호로 읽는다(언리얼 Custom Primitive Data 자리). 다른 그리기는 읽지 않는다.
+    float4 g_SwDrawConstants[2];
 };
 SW_ROOT_CONSTANTS_END
     // 원본 번호는 그리기마다 바뀐다(쿠키 아틀라스 칸 · 이어 그린 후처리 머티리얼). PassCB 칸 g_SourceColorIndex 는 위에서 선언을 마쳤고,
