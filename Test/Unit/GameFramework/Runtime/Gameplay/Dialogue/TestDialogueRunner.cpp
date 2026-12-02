@@ -6,6 +6,7 @@
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Presentation/ISubtitleSink.h"
@@ -449,7 +450,7 @@ SW_TEST_CASE( DialogueRunnerTest, ProgressSurvivesRestore )
     GameObjectManager        restoredManager;
     DialogueRunnerComponent* pRestored = restoredManager.createGameObject( hashed_string( "Talk" ) )->addComponent<DialogueRunnerComponent>();
     pRestored->setGraph( makeConversation() );
-    pRestored->restoreState( vector<uint8>( bytes ) ); // 시작 전에 받은 것은 시작할 때 적용한다
+    ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( bytes ) ); // 시작 전에 받은 것은 시작할 때 적용한다
     SW_EXPECT_TRUE( pRestored->getState() == DialogueRunnerState::Idle );
     restoredManager.beginPlay();
     SW_EXPECT_TRUE( pRestored->getState() == DialogueRunnerState::WaitingForChoice );
@@ -464,7 +465,7 @@ SW_TEST_CASE( DialogueRunnerTest, ProgressSurvivesRestore )
     pOther->setGraph( other._asset );
     restoredManager.update( 1.0f / 60.0f );
     SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
-    pOther->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pOther, std::move( bytes ) );
     SW_EXPECT_TRUE( pOther->getState() == DialogueRunnerState::Idle );
     manager.endPlay();
     restoredManager.endPlay();

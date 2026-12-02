@@ -11,11 +11,11 @@
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/GameState/DeferredStateRestore.h"
 
 namespace sw
 {
@@ -112,7 +112,7 @@ namespace sw
         void onPropertyChanged( hashed_string propertyName ) override;
         /** @brief 대화의 진행(상태 · 지금 노드 · 진행 번호)입니다. 줄 · 선택지는 노드에서 다시 선다. 그래프를 연 뒤(`onBeginPlay`)에 되돌린다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        void restoreState( vector<uint8>&& bytes );
+        SW_DEFERRED_STATE_RESTORE( _restore );
 
         [[nodiscard]] bool loadGraphFile( const AssetID& assetID );
         [[nodiscard]] bool loadGraphFromDetachedText( string_view xmlContent );

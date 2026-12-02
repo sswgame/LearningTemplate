@@ -99,11 +99,6 @@ namespace sw
             showNode( *pNode );
     }
 
-    void DialogueRunnerComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _restore.receive( *this, std::move( bytes ) );
-    }
-
     void DialogueRunnerComponent::onPostLoad()
     {
         Component::onPostLoad();

@@ -10,11 +10,11 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/GameState/DeferredStateRestore.h"
 
 namespace sw
 {

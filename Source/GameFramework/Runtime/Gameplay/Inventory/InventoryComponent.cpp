@@ -98,11 +98,6 @@ namespace sw
         _restore.serialize( io, kStateFormat, _inventory, "the inventory" );
     }
 
-    void InventoryComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _restore.receive( *this, std::move( bytes ) );
-    }
-
     ItemGrantResult InventoryComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
     {
         Inventory& bag = getPortOwner<InventoryComponent>( *this, offsetof( InventoryComponent, _itemReceiverPort ) )._inventory;

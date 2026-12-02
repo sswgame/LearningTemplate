@@ -163,11 +163,6 @@ namespace sw
             (void)_teleport.consume( *pRoot ); // 트랜스폼 복원의 순간이동은 되돌린 자리다 — 다음 틱이 모터를 멈추지 않게
     }
 
-    void KinematicVehicleComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _restore.receive( *this, std::move( bytes ) );
-    }
-
     bool KinematicVehicleComponent::attachRail()
     {
         GameObject*             pOwner   = getOwner();

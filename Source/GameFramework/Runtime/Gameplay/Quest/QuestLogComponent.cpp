@@ -147,9 +147,4 @@ namespace sw
     {
         _restore.serialize( io, kStateFormat, _questLog, "the quest log" );
     }
-
-    void QuestLogComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _restore.receive( *this, std::move( bytes ) );
-    }
 } // namespace sw

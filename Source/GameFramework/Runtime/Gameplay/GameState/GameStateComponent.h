@@ -13,6 +13,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -20,7 +21,6 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Foundation/Condition/IGameFlagsOwner.h"
-#include "GameFramework/Runtime/Gameplay/GameState/DeferredStateRestore.h"
 #include "GameFramework/Runtime/World/Environment/WeatherSceneWriter.h"
 #include "GameFramework/Runtime/World/Environment/WeatherState.h"
 #include "GameFramework/Runtime/World/Environment/WorldClock.h"
@@ -113,8 +113,8 @@ namespace sw
 
         /** @brief 구간 넷(플래그, 시계, 날씨, 땅)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 열리기 전이면 보관하고 있던 바이트를 그대로 씁니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief 열리기 전이면 보관해 두었다가 `initialize` 에서 적용하고, 열린 뒤면 바로 적용합니다. `ComponentStateCodec::restoreObject` 가 부릅니다. */
-        void restoreState( vector<uint8>&& bytes );
+        /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
+        SW_DEFERRED_STATE_RESTORE( _restore );
 
         bool isInitialized() const { return _restore.isOpen(); }
         /** @brief 이번 판이 새 판으로 열렸으면 true 이고, 복원한 판이면 false 입니다. 디렉터가 시작값을 넣을지 판단할 때 묻습니다. */

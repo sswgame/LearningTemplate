@@ -86,9 +86,9 @@ namespace sw
         io.end();
     }
 
-    void ElementStatusComponent::restoreState( vector<uint8>&& bytes )
+    void ElementStatusComponent::onStateApplied( bool bRestored )
     {
-        _restore.receive( *this, std::move( bytes ) );
+        (void)bRestored;
         publishSignal();
     }
 

@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -257,7 +258,7 @@ SW_TEST_CASE( ElementGridTest, ObjectStatusSurvivesRestore )
 
     GameObjectManager       restoredManager;
     ElementStatusComponent* pRestored = addTorch( restoredManager );
-    pRestored->restoreState( std::move( bytes ) ); // 시작 전에 받은 것은 테이블을 읽은 뒤 적용한다
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) ); // 시작 전에 받은 것은 테이블을 읽은 뒤 적용한다
     restoredManager.beginPlay();
     SW_EXPECT_TRUE( pRestored->hasStatus( hashed_string( "Burning" ) ) );
     manager.endPlay();

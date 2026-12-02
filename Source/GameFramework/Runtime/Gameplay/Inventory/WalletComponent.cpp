@@ -28,9 +28,4 @@ namespace sw
     {
         _restore.serialize( io, kStateFormat, _wallet, "the wallet" );
     }
-
-    void WalletComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _restore.receive( *this, std::move( bytes ) );
-    }
 } // namespace sw

@@ -186,11 +186,6 @@ namespace sw
             _listClockEvent.clear();
     }
 
-    void GameStateComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _restore.receive( *this, std::move( bytes ) );
-    }
-
     GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult )
     {
         outResult                  = GameStateInitResult::Refused;

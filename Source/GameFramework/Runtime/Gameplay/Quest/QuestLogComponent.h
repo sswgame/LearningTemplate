@@ -68,8 +68,8 @@ namespace sw
 
         /** @brief 일지 구간 하나를 씁니다. 열리기 전이면 들고 있던 바이트를 그대로 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief 열리기 전이면 들고 있다가 `initialize` 에서, 열린 뒤면 바로 적용합니다. `ComponentStateCodec::restoreObject` 가 부릅니다. */
-        void restoreState( vector<uint8>&& bytes );
+        /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
+        SW_DEFERRED_STATE_RESTORE( _restore );
 
         bool            isOpen() const { return _restore.isOpen(); }
         bool            isFreshGame() const { return _restore.isFreshGame(); }

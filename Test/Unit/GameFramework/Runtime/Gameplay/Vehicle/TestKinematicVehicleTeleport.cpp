@@ -5,6 +5,7 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -82,7 +83,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
 
     GameObjectManager          restoredManager;
     KinematicVehicleComponent* pRestored = addCart( restoredManager );
-    pRestored->restoreState( vector<uint8>( bytes ) );
+    ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( bytes ) );
     Archive held;
     pRestored->writeState( held ); // 시작 전에 다시 떠도 받은 바이트 그대로다
     vector<uint8> heldBytes;
@@ -93,7 +94,7 @@ SW_TEST_CASE( KinematicVehicleTeleportTest, MotorStateSurvivesRestore )
 
     pVehicle->getMotor().setVelocity( float3{} );
     pVehicle->getOwner()->getPrimarySceneComponent()->teleportTo( float3{ 0.0f, 0.0f, 5.0f }, TeleportType::ResetPhysics );
-    pVehicle->restoreState( std::move( bytes ) );
+    ComponentStateCodec::restoreComponent( *pVehicle, std::move( bytes ) );
     manager.update( kFrame );
     SW_EXPECT_TRUE( pVehicle->getMotor().getForwardSpeed() > 10.0f );
     manager.endPlay();

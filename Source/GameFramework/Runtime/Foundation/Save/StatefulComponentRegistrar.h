@@ -13,7 +13,7 @@ namespace sw
 {
     /**
      * @class StatefulComponentRegistrar
-     * @brief @p TComponent 의 `serializeState` / `restoreState` 를 코덱 한 줄(`ComponentStateCodec`)로 엔진 코덱 표에 올리는 정적 등록입니다. 컴포넌트를 정의한 .cpp 에 하나 둡니다.
+     * @brief @p TComponent 의 `serializeState` / `readState` 를 코덱 한 줄(`ComponentStateCodec`)로 엔진 코덱 표에 올리는 정적 등록입니다. 컴포넌트를 정의한 .cpp 에 하나 둡니다. 약속은 `ComponentStateCodec::make` 가 본다.
      * @details 상태 코덱은 세이브 · 핫 리로드 · 스트리밍 셀 · 씬 전환이 함께 쓴다. 게임마다 한 줄씩 넣으면 빠뜨린 게임만 그 상태를 조용히 잃으므로 타입을 정의한 쪽이 한 번 등록한다.
      *          층이 위인 컴포넌트(Actor 의 카메라 디렉터)도 기반 층(Foundation)의 게임 인스턴스가 include 하지 않고 올라온다. 등록은 프레임워크 모듈의 정적 초기화에서 돈다.
      *          게임 모듈의 타입은 이것을 쓰지 않고 게임 인스턴스 생성자에서 `getStateSnapshot().registerStatefulComponent<T>()` 로 등록한다(모듈 리로드와 수명이 같다).
@@ -22,8 +22,6 @@ namespace sw
     template <typename TComponent>
     class StatefulComponentRegistrar final
     {
-        static_assert( ComponentStateCodecTraits::kHasStateCodec<TComponent>, "StatefulComponentRegistrar needs serializeState with readState or restoreState" );
-
     public:
         explicit StatefulComponentRegistrar( const utf8* pTypeName, SourceLocation site = SourceLocation::current() )
             : _codec{ ComponentStateCodec::make<TComponent>( pTypeName ) }
