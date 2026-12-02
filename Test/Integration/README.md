@@ -91,8 +91,8 @@ App --test --test-run-disabled              # 꺼 둔 케이스도
 
 ## 하네스
 
-- 네트워크: Core 엔드포인트는 `LoopbackCluster`, 온라인 키트 끝단은 `OnlineHostTestUtil.h`(`OnlineTestFixture` — 호스트 + 클라이언트, 키트 서버 쪽은 같은 프로토콜 항목의 가짜).
-- 그 밖: `AnimationTestUtil` · `RHIFakeDevice` · `FakeFontRasterizer`, 자식 프로세스는 `Core/Process` · 크래시 보고.
+- 네트워크: Core 엔드포인트는 `LoopbackCluster`, 온라인 키트 끝단은 `OnlineTestFixture`(호스트 + 클라이언트, 키트 서버 쪽은 같은 프로토콜 항목의 가짜).
+- 그 밖: `FakeRHIDevice` · `FakeFontRasterizer` · `FakeWindow`, 자식 프로세스는 `Core/Process` · 크래시 보고.
 - 화면이 있어야 하는 것은 시나리오가 맡는다: `UIPreviewViewModel`(`editor/uipreview` · `uipreviewdesigner`), 섀도 복사본의 성공 길(핫 리로드 시나리오), 화면이 뜨는 게임 흐름(`loadingscreen`), `Editor/Common` · `Editor/Panels` 의 그리기 코드.
 
 ## 리플렉션 파서

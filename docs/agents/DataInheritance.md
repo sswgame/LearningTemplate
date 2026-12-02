@@ -19,7 +19,7 @@
 
 1. `SW_ASSET_TYPE` 한 줄([AssetLoading](AssetLoading.md) "에셋 읽기 입구"). 다른 에셋을 가리키는 칸은 `AssetRef<T>`.
 2. 리플렉션 형식: 목록 원소의 이름 칸에 `PROPERTY( InheritKey )`(본보기 `RenderGraphPassDesc`). **Engine 형식도 문서 표에 한 줄**(`<Document root="…"><Field name="_listStage" key="_name"/></Document>`) — 팩 쿠커는 게임 모듈 전에 돌아 리플렉션을 읽지 않는다. 빠지면 `DataInheritance.NoSchema`, 코드와 다르면 `AssetComposerTest` 가 진다.
-3. Engine 손 XML 형식: `SW_DATA_INHERITANCE_SCHEMA` + `AssetComposer::compose`(본보기 `MaterialXML::makeInheritanceSchema`). 게임 · 키트 손 형식은 문서 표 줄만으로 된다. DevTools 가 처음 `SW_DATA_INHERITANCE_SCHEMA` 를 쓰는 커밋에서 `DataInheritance.h` 의 `SW_REGISTRAR_MODULE == "Engine"` 단언을 `DataInheritance::isCookVisibleModule( string_view )`(Engine · DevTools 만 참)로 바꾼다.
+3. Engine 손 XML 형식: `SW_DATA_INHERITANCE_SCHEMA` + `AssetComposer::compose`(본보기 `MaterialXML::makeInheritanceSchema`). 게임 · 키트 · DevTools 손 형식은 문서 표 줄만으로 된다(`SW_DATA_INHERITANCE_SCHEMA` 는 Engine 모듈만 쓸 수 있다 — `SW_REGISTRAR_MODULE` 단언).
 4. 칸 덮어쓰기로 안 풀리는(차이가 쌓이는) Engine 형식만 `SW_DATA_INHERITANCE_MERGE`.
 5. 카탈로그(한 파일에 항목 여럿)는 `Content/engine/settings/datacataloginheritance.xml` 에 `<Entry name key>` 한 줄 — 읽는 코드는 고치지 않는다.
 6. 조건 · 동작은 등록된 어휘를 쓴다(아래 "행동 어휘"). 칸을 더하면 실행이 읽고 시나리오가 효과를 확인한다 — 읽히지 않는 칸은 넣지 않는다.
