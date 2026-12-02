@@ -899,8 +899,8 @@ namespace sw
         const float2&          low        = _settings._characterBlendMinimum;
         const float2&          high       = _settings._characterBlendMaximum;
         AnimationParameterSet& parameters = pAnimator->getParameters();
-        parameters.setFloat( hashed_string( _settings._characterBlendParameterX.c_str() ), MathUtil::lerp( low._x, high._x, alphaX ) );
-        parameters.setFloat( hashed_string( _settings._characterBlendParameterY.c_str() ), MathUtil::lerp( low._y, high._y, alphaY ) );
+        (void)parameters.setNumberByName( hashed_string( _settings._characterBlendParameterX.c_str() ), MathUtil::lerp( low._x, high._x, alphaX ) );
+        (void)parameters.setNumberByName( hashed_string( _settings._characterBlendParameterY.c_str() ), MathUtil::lerp( low._y, high._y, alphaY ) );
         return true;
     }
 

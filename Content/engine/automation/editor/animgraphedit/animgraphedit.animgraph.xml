@@ -1,5 +1,9 @@
 <?asset guid="3c018a892095620be07c7b60fa5386bc"?>
 <AnimationGraphAsset>
+	<parameters>
+		<parameter name="Speed" kind="Float" />
+		<parameter name="Go" kind="Bool" />
+	</parameters>
 	<nodes>
 		<node id="1" name="Idle" x="40" y="80" loopMode="Loop" />
 		<node id="2" name="Walk" x="280" y="80" loopMode="Loop" />

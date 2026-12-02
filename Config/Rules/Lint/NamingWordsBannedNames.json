@@ -7168,6 +7168,12 @@
     "Blackboard::getObject": "Blackboard::get( const BlackboardKey<T>& ) — 키는 이름 · 종류를 함께 든 형식이고 선언한 키만 쓴다",
     "Blackboard::copyValue": "Blackboard::copyByName — 트리 데이터의 복사만 이름으로 부르고 두 키의 종류가 같아야 한다",
     "getThreatKey": "RTSCommanderAIInternal::kThreatKey — 블랙보드 키는 constexpr BlackboardKey<T> 로 한 번 선언한다",
+    "AnimationParameterSet::setFloat": "AnimationParameterSet::set( const AnimationFloatParameter&, … ) — 키는 그래프의 <parameters> 가 선언하고 코드는 형식 키로 쓴다(데이터 이름은 setNumberByName)",
+    "AnimationParameterSet::getFloat": "AnimationParameterSet::get( const AnimationFloatParameter& ) — 그래프가 이름으로 읽는 곳은 getValueByName",
+    "AnimationParameterSet::setBool": "AnimationParameterSet::set( const AnimationBoolParameter&, bool )",
+    "AnimationParameterSet::isTrue": "AnimationParameterSet::get( const AnimationBoolParameter& )",
+    "AnimationParameterSet::setTrigger": "AnimationParameterSet::fire( const AnimationTriggerParameter& ) — 트리거는 따로 든 종류다",
+    "AnimationParameterSet::consumeTrigger": "AnimationParameterSet::consumeTriggerByName — 전이가 쓴 트리거만 끈다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

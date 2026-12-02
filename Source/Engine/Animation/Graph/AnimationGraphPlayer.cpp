@@ -78,10 +78,10 @@ namespace sw
             {
                 if ( link._fromNode != _currentNodeID || link._condition == AnimationConditionKind::None )
                     continue;
-                if ( link.isConditionMet( pParameter->getFloat( link._parameter ) ) == false )
+                if ( link.isConditionMet( pParameter->getValueByName( link._parameter ) ) == false )
                     continue;
                 if ( link._condition == AnimationConditionKind::Trigger )
-                    pParameter->consumeTrigger( link._parameter );
+                    pParameter->consumeTriggerByName( link._parameter );
                 const AnimationGraphNode* pTarget = _pGraph->findNode( link._toNode );
                 if ( pTarget != nullptr )
                     (void)enterNodeThroughLink( *pTarget, link, nullopt );

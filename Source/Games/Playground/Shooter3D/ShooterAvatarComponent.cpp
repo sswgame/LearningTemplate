@@ -250,7 +250,7 @@ namespace sw
             if ( bAlive )
             {
                 _hitTimer.start( _hitPauseSeconds );
-                pAnimator->getParameters().setTrigger( hashed_string( ShooterAnimationParameter::kHit ) );
+                pAnimator->getParameters().fire( ShooterAnimationParameter::kHit );
             }
         }
         (void)_hitTimer.update( stepTime );
@@ -260,8 +260,8 @@ namespace sw
                                                                                 pose._bOnGround == SW_TRUE, _walkThreshold );
         const LocomotionDirection direction     = _locomotion.update( candidate, step );
         const float2              localVelocity = LocomotionMath::computeLocalVelocity( pose._velocity, _bodyYaw );
-        parameters.setFloat( hashed_string( ShooterAnimationParameter::kMove ), ShooterAvatarComponentInternal::computeMoveCode( direction, localVelocity._x, _runThreshold ) );
-        parameters.setBool( hashed_string( ShooterAnimationParameter::kDead ), bAlive == false );
+        parameters.set( ShooterAnimationParameter::kMove, ShooterAvatarComponentInternal::computeMoveCode( direction, localVelocity._x, _runThreshold ) );
+        parameters.set( ShooterAnimationParameter::kDead, bAlive == false );
         // 발 미끄러짐 — 이동 클립의 발 속도에 실제 수평 속도를 맞추고(언리얼 재생 속도 매칭), 범위에 막힌 몫은 보폭 워핑이 맡는다. 쓰러지면 클립 그대로.
         const float3& velocity    = pose._velocity;
         const float32 moveSpeed   = MathUtil::sqrt( velocity._x * velocity._x + velocity._z * velocity._z );
@@ -278,8 +278,8 @@ namespace sw
         _aimWeight                   = MathUtil::moveToward( _aimWeight, aimTarget, _layerBlendRate * step );
         _shootWeight                 = MathUtil::moveToward( _shootWeight, shootTarget, _layerBlendRate * 2.0f * step );
         // 레이어(클립 · 상체 마스크)는 그래프 데이터("layers" · "bone_masks")가 갖는다 — 코드는 가중치 파라미터만 쓴다.
-        parameters.setFloat( hashed_string( ShooterAnimationParameter::kAimWeight ), _aimWeight );
-        parameters.setFloat( hashed_string( ShooterAnimationParameter::kShootWeight ), _shootWeight );
+        parameters.set( ShooterAnimationParameter::kAimWeight, _aimWeight );
+        parameters.set( ShooterAnimationParameter::kShootWeight, _shootWeight );
         // 두 손 무기는 리그가 몸을 돌리고 오른손을 견착 자리에 IK 로 둔다(왼손은 총의 SupportHand). 상체 층(권총 클립)은 손가락 쥠과 몸의 반동만 맡는다 —
         // 한 손 권총 자세로 소총을 들면 머리 옆으로 간다. 언리얼 ALS · 유니티 Animation Rigging 의 두 손 무기 IK 와 같은 자리다.
         const bool             bTwoHanded = pose._bTwoHanded == SW_TRUE;

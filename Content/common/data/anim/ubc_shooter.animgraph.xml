@@ -3,6 +3,14 @@
      UAL1 클립으로 든다. 노드 이름이 클립 이름이라, UAL1 에 짝이 없는 뒷걸음 · 옆 달리기는 한 표본 블렌드 공간으로 같은 클립을 다른 이름으로 든다.
      선 자세는 idle_loop 다 — pistol_idle_loop 는 총을 머리 옆으로 들어 소총이 머리 위로 간다. -->
 <AnimationGraphAsset>
+	<parameters>
+		<parameter name="Move" kind="Float" />
+		<parameter name="Dead" kind="Bool" />
+		<parameter name="Hit" kind="Trigger" />
+		<parameter name="AimWeight" kind="Float" />
+		<parameter name="ShootWeight" kind="Float" />
+		<parameter name="Speed" kind="Float" />
+	</parameters>
 	<nodes>
 		<node id="1" name="idle_loop" x="40.0" y="40.0" loopMode="Loop" />
 		<node id="2" name="walk_loop" x="260.0" y="40.0" loopMode="Loop" />

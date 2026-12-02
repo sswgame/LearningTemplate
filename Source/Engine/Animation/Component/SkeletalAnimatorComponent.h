@@ -272,7 +272,7 @@ namespace sw
          */
         void resumeRestoredPlayback();
 
-        /** @brief 상태 기계 파라미터입니다. 게임 코드가 틱에서 씁니다. */
+        /** @brief 상태 기계 파라미터입니다. 키는 그래프가 선언하고(시작 때 그래프를 읽으며 정한다) 게임 코드가 틱에서 형식 키로 씁니다. */
         AnimationParameterSet&       getParameters() { return _parameters; }
         const AnimationParameterSet& getParameters() const { return _parameters; }
         /** @brief 그래프 플레이어(현재 상태, 재생)를 반환합니다. */
@@ -516,6 +516,8 @@ namespace sw
         void requestNodeClipLoads( const AnimationGraphAsset& graph );
         /** @brief `_listLinkedLayer` 의 그래프 파일을 다시 읽습니다. 레이어가 빌린 것을 먼저 놓습니다. 포즈는 `rebuildLinkedGraphs` 뒤에 나옵니다. */
         void loadLinkedGraphs();
+        /** @brief 주 그래프와 연결 레이어 그래프의 파라미터 선언으로 `_parameters` 의 키를 정합니다(되살린 값은 남는다). */
+        void declareParameters();
         /** @brief 클립 하나를 비동기로 요청합니다. 이름이 비었거나 이미 표에 있거나 요청한 클립이면 아무것도 하지 않습니다. */
         void requestClipLoad( const hashed_string& clipName );
         /** @brief 요청한 클립이 다 읽혔으면 표에 넣고 그래프를 지은 뒤 미뤄 둔 재생을 합니다. 아직 읽는 중이면 false 입니다. */

@@ -39,7 +39,7 @@ namespace sw
                     return;
                 SkeletalAnimatorComponent* pAnimator = rider.getComponent<SkeletalAnimatorComponent>();
                 if ( pAnimator != nullptr )
-                    pAnimator->getParameters().setFloat( parameter, bSeated ? 1.0f : 0.0f );
+                    (void)pAnimator->getParameters().setNumberByName( parameter, bSeated ? 1.0f : 0.0f );
             }
 
             /** @brief 탑승자의 걷기를 멈추는 구독입니다. 쥔 동안 물리 캡슐이 사라져서 탈것과 부딪치지 않습니다. 컨트롤러가 없으면 빈 구독입니다. */

@@ -435,12 +435,12 @@ namespace sw
         if ( pAnimator == nullptr )
             return;
         AnimationParameterSet& parameters = pAnimator->getParameters();
-        parameters.setFloat( hashed_string( ShooterAnimationParameter::kMove ), moveCode );
-        parameters.setBool( hashed_string( ShooterAnimationParameter::kDead ), isDead() );
+        parameters.set( ShooterAnimationParameter::kMove, moveCode );
+        parameters.set( ShooterAnimationParameter::kDead, isDead() );
         if ( _bAttackStarting == SW_TRUE )
-            parameters.setTrigger( hashed_string( "Attack" ) );
+            parameters.fire( ShooterAnimationParameter::kAttack );
         if ( _bHitPending == SW_TRUE )
-            parameters.setTrigger( hashed_string( ShooterAnimationParameter::kHit ) );
+            parameters.fire( ShooterAnimationParameter::kHit );
         _bAttackStarting = SW_FALSE;
         _bHitPending     = SW_FALSE;
     }

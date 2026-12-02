@@ -5,20 +5,23 @@
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Animation/AnimationPlayer.h"
+
 namespace sw
 {
     /**
      * @struct ShooterAnimationParameter
-     * @brief 애니 그래프 데이터의 매개변수 · `Move` 값입니다. 그래프 XML 의 전이 조건과 같은 값이어야 한다(데이터 계약).
+     * @brief 애니 그래프 데이터의 매개변수 · `Move` 값입니다. 키는 그래프 XML 의 `<parameters>` 가 같은 이름 · 종류로 선언한다(애니메이터가 선언과 대조한다).
      */
     struct ShooterAnimationParameter
     {
-        static constexpr string_view kMove = "Move"; ///< 이동 코드(float) — 아래 kMove* 값
-        static constexpr string_view kHit  = "Hit";  ///< 맞음(트리거)
-        static constexpr string_view kDead = "Dead"; ///< 쓰러짐(bool)
+        static constexpr AnimationFloatParameter   kMove{ "Move" };     ///< 이동 코드 — 아래 kMove* 값
+        static constexpr AnimationTriggerParameter kHit{ "Hit" };       ///< 맞음
+        static constexpr AnimationTriggerParameter kAttack{ "Attack" }; ///< 적의 공격 시작
+        static constexpr AnimationBoolParameter    kDead{ "Dead" };     ///< 쓰러짐
 
-        static constexpr string_view kAimWeight   = "AimWeight";   ///< 상체 겨누기 레이어 가중치(float 0..1) — 그래프 "layers" 의 Aim `weight_param`
-        static constexpr string_view kShootWeight = "ShootWeight"; ///< 상체 사격 레이어 가중치(float 0..1) — 그래프 "layers" 의 Shoot `weight_param`
+        static constexpr AnimationFloatParameter kAimWeight{ "AimWeight" };     ///< 상체 겨누기 레이어 가중치(0..1) — 그래프 "layers" 의 Aim `weight_param`
+        static constexpr AnimationFloatParameter kShootWeight{ "ShootWeight" }; ///< 상체 사격 레이어 가중치(0..1) — 그래프 "layers" 의 Shoot `weight_param`
 
         static constexpr float32 kMoveIdle     = 0.0f;
         static constexpr float32 kMoveWalk     = 1.0f;

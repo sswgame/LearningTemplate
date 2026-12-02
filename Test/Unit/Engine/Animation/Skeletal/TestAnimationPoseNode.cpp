@@ -138,6 +138,16 @@ namespace
                 return nullptr;
             return pType->_create( vector<const IAnimationPlayable*>{ &input }, def, "Reload" );
         }
+
+        /** @brief 이 파일의 노드가 읽는 파라미터 선언입니다(몽타주 분기 Done · 섞기 가중치 Speed — 그래프의 `<parameters>` 가 하는 일). */
+        static vector<AnimationParameterEntry> makeTestParameters()
+        {
+            vector<AnimationParameterEntry> listDeclared( 2 );
+            listDeclared[0]._name = hashed_string( "Done" );
+            listDeclared[0]._kind = AnimationParameterKind::Bool;
+            listDeclared[1]._name = hashed_string( "Speed" );
+            return listDeclared;
+        }
     };
     using Util = AnimationPoseNodeTestUtil;
 } // namespace
@@ -167,6 +177,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MontageFollowsSectionsAndBranches )
 
     Util::RecordingSampler sampler;
     AnimationParameterSet  parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams    params;
     params._pSampler   = &sampler;
     params._pParameter = &parameter;
@@ -177,7 +188,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MontageFollowsSectionsAndBranches )
     SW_EXPECT_NEAR( 0.25f, sampler._lastTime, 1.0e-5f ); // Start 안
     SW_REQUIRE_TRUE( node->evaluatePose( params, 1.25f, pose ) );
     SW_EXPECT_NEAR( 0.75f, sampler._lastTime, 1.0e-5f ); // Start 0.5 + Loop 한 바퀴(0.5) 뒤 0.25
-    parameter.setBool( hashed_string( "Done" ), true );
+    SW_REQUIRE_TRUE( parameter.setNumberByName( hashed_string( "Done" ), 1.0f ) );
     SW_REQUIRE_TRUE( node->evaluatePose( params, 1.75f, pose ) );
     SW_EXPECT_NEAR( 1.25f, sampler._lastTime, 1.0e-5f ); // Loop 끝(0.25 남음)에서 End 로 갈라져 0.25
     SW_REQUIRE_TRUE( node->evaluatePose( params, 5.0f, pose ) );
@@ -214,6 +225,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
     const MirrorPoseNode      node( clip, AnimationMirrorAxis::X );
     Util::RecordingSampler    sampler;
     AnimationParameterSet     parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams       params;
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
@@ -298,6 +310,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 
     Util::RecordingSampler sampler;
     AnimationParameterSet  parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams    params;
     params._pSampler      = &sampler;
     params._pParameter    = &parameter;
@@ -339,7 +352,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
 {
     AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Done\" kind=\"Bool\"/></parameters><nodes><node id=\"1\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
                                                  "<section name=\"Start\" start=\"0\" next=\"Loop\"/>"
                                                  "<section name=\"Loop\" start=\"0.5\" next=\"Loop\" branch_param=\"Done\" branch=\"End\"/>"
                                                  "<section name=\"End\" start=\"1\"/>"
@@ -353,6 +366,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
 
     Util::RecordingSampler sampler;
     AnimationParameterSet  parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     AnimationPoseParams    params;
     params._pSampler   = &sampler;
     params._pParameter = &parameter;
@@ -366,7 +380,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
         SW_REQUIRE_TRUE( pNode->evaluatePose( params, time, pose ) );
     }
     SW_EXPECT_EQUAL( 1u, MontagePoseNodeTestAccess::getCurrentSection( montage ) ); // Loop 을 돈다
-    parameter.setBool( hashed_string( "Done" ), true );
+    SW_REQUIRE_TRUE( parameter.setNumberByName( hashed_string( "Done" ), 1.0f ) );
     SW_REQUIRE_TRUE( pNode->evaluatePose( params, 2.0f, pose ) );
     SW_EXPECT_EQUAL( 2u, MontagePoseNodeTestAccess::getCurrentSection( montage ) );     // 분기로 End
     SW_EXPECT_NEAR( 1.5f, MontagePoseNodeTestAccess::getClipTime( montage ), 1.0e-4f ); // 끝에서 멈춘다
@@ -425,6 +439,11 @@ SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
         node._name               = typeName.c_str();
         node._id                 = 1;
         node._poseNode           = def;
+        graph.declareParameter( def._weightParameter, AnimationParameterKind::Float );
+        for ( const AnimationMontageSection& section : def._listSection )
+        {
+            graph.declareParameter( section._branchParameter, AnimationParameterKind::Bool );
+        }
         AnimationGraphAsset reread;
         SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
     }
@@ -443,6 +462,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     unique_ptr<IAnimationPoseNode> montage = Util::makeReloadMontage( clip );
     SW_REQUIRE_NOT_NULL( montage.get() );
     AnimationParameterSet        parameter;
+    SW_REQUIRE_TRUE( parameter.declare( Util::makeTestParameters() ) );
     Util::LinearRootMotionSource source;
 
     // 0.25 → 1.25: Start 0.25..0.5, Loop 0.5..1.0, Loop 0.5..0.75 — 클립 시각으로 1 초를 지났고 조각은 셋이다.
@@ -461,7 +481,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodesExtractRootMotionAndCurves )
     const Util::FixedPlayable slow( 1.0f );
     const Util::FixedPlayable run( 2.0f );
     const BlendPosesNode      blend( slow, run, hashed_string( "Speed" ) );
-    parameter.setFloat( hashed_string( "Speed" ), 0.25f );
+    SW_REQUIRE_TRUE( parameter.setNumberByName( hashed_string( "Speed" ), 0.25f ) );
     source._pFast             = &run;
     step._previousTime        = 0.0f;
     step._currentTime         = 0.5f;

@@ -47,7 +47,7 @@ namespace sw
 
         SkeletalAnimatorComponent* pAnimator = pOwner->getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
-            pAnimator->getParameters().setFloat( _speedParameter, _speed );
+            (void)pAnimator->getParameters().setNumberByName( _speedParameter, _speed ); // 선언에 없는 이름은 오류를 남긴다
         if ( context.getDeltaTime().count() > 0.0f && stepDistance / context.getDeltaTime().count() > _faceMinSpeed )
         {
             const float3  rotation  = pBody->getLocalRotation();

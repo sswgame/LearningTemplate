@@ -170,7 +170,7 @@ namespace sw
 
     void SkeletalBlendSpaceState::updateWeights( const AnimationParameterSet& parameters )
     {
-        const float2 parameter{ parameters.getFloat( _pDef->_parameterX ), _pDef->_parameterY.empty() ? 0.0f : parameters.getFloat( _pDef->_parameterY ) };
+        const float2 parameter{ parameters.getValueByName( _pDef->_parameterX ), _pDef->_parameterY.empty() ? 0.0f : parameters.getValueByName( _pDef->_parameterY ) };
         _pDef->_space.computeSampleWeights( parameter, _listWeight );
         BlendSpace::foldToHeaviest( _listWeight, _lodFade._weight ); // 접는 가지가 길이에도 들어가야 위상이 맞는다
         _playLength = BlendSpace::computeBlendedLength( _listLength, _listWeight );
@@ -461,7 +461,7 @@ namespace sw
 
     SpawnStateReset SkeletalAnimatorComponent::resetToSpawnState()
     {
-        _parameters        = AnimationParameterSet{};
+        _parameters.resetToDefaults();
         _deferredPlayState = hashed_string{};
         clearLayers(); // 코드 레이어는 실행 중에 단 것이다(래그돌 움찔) — 단 쪽도 자기 번호를 잊는다
         _bPlaybackRestorePending = SW_FALSE;
@@ -509,6 +509,7 @@ namespace sw
         if ( _animationGraphPath.empty() == false && _graph.loadFromAsset( AssetID{ _animationGraphPath } ) == false )
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphCouldNot", "Animation graph '%#' could not be loaded", _animationGraphPath.c_str() );
         loadLinkedGraphs();
+        declareParameters();
         requestClipLoads();
         if ( _listClipLoad.empty() )
         {
@@ -598,6 +599,21 @@ namespace sw
                 SW_LOG_ERROR_ID( "SkeletalAnimator.LinkedLayerGraphCouldNot", "Linked layer graph '%#' for slot '%#' could not be loaded", binding._graphPath.c_str(), binding._slot.c_str() );
             _listLinkedGraph.push_back( std::move( linked ) );
         }
+    }
+
+    void SkeletalAnimatorComponent::declareParameters()
+    {
+        // 연결 레이어 그래프도 같은 파라미터 칸을 읽는다 — 선언을 합친다. 같은 이름이 다른 종류면 declare 가 오류를 남긴다.
+        vector<AnimationParameterEntry> listDeclared = _graph._listParameter;
+        for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
+        {
+            for ( const AnimationParameterEntry& parameter : linked->_graph._listParameter )
+            {
+                listDeclared.push_back( parameter );
+            }
+        }
+        if ( _parameters.declare( listDeclared ) == false )
+            SW_LOG_ERROR_ID( "SkeletalAnimator.ParameterKindConflict", "'%#': graph '%#' and its linked layer graphs declare a parameter with two kinds (errors above)", getOwnerName().c_str(), _animationGraphPath.c_str() );
     }
 
     bool SkeletalAnimatorComponent::finishClipLoadsIfComplete()
@@ -722,6 +738,7 @@ namespace sw
         if ( _animationGraphPath.empty() == false && _graph.loadFromAsset( AssetID{ _animationGraphPath } ) == false )
             SW_LOG_ERROR_ID( "SkeletalAnimator.AnimationGraphCouldNot", "Animation graph '%#' could not be loaded", _animationGraphPath.c_str() );
         loadLinkedGraphs();
+        declareParameters();
         applyGraphPlayables();
         if ( bWasPending )
             runDeferredPlayback();
@@ -1352,7 +1369,7 @@ namespace sw
         for ( LayerState& layer : _listGraphLayer )
         {
             if ( layer._pGraphLayer->_weightParameter.empty() == false )
-                layer._desc._weight = MathUtil::saturate( _parameters.getFloat( layer._pGraphLayer->_weightParameter ) );
+                layer._desc._weight = MathUtil::saturate( _parameters.getValueByName( layer._pGraphLayer->_weightParameter ) );
             if ( layer._pLinkedGraph != nullptr )
             {
                 updateBlendSpaceWeights( layer._pLinkedGraph->_listBlendSpace, layer._pLinkedGraph->_player.getPlayer() );
