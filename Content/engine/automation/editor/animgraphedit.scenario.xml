@@ -9,10 +9,12 @@
   다른 프로세스의 마지막 저장(원래 모양)이 끼어 Load 가 옛 내용을 읽었다(체인에서만 지던 원인). Quick Open 은 파일 이름으로 찾아 원본과 사본 중 하나가 걸리므로 쓰지 않는다.
   경로 없는 기본 문서(상태 폴더의 AnimationGraphData.xml)에 쓰면 체인의 뒤 시나리오(graphaddnode)가 노드 셋으로 시작한다.
   기본 문서는 노드 둘 · 전이 하나라 테스트 그래프는 전이를 둘로 두어 열렸는지 가린다(여는 것은 다음 프레임 이후라 WaitUntil 로 기다린다).
+  조건 파라미터는 글 대신 그래프 선언 목록에서 고른다. Parameters 탭에서 Float 를 하나 더하고, Speed 를 Speed2 로 바꾸면 조건이 따라가
+  (Editor.AnimationGraphUndeclaredParameterUses 0, 조건 상자에 Speed2 가 보인다), 쓰지 않는 파라미터를 지우고 되돌리기로 되살린다(Editor.AnimationGraphParameterCount).
   끝에서 추가한 노드를 지우고 저장하는 것은 지우기 · 저장 확인의 일부다(사본에만 쓰므로 원본은 바뀌지 않는다).
   실행: App -EnableEditor -scenario=engine/automation/editor/animgraphedit.scenario.xml -unattended
 -->
-<Scenario name="editor.animgraphedit" fixedDelta="0.0166667" timeoutFrames="1100" startAfter="Immediately" input="exclusive">
+<Scenario name="editor.animgraphedit" fixedDelta="0.0166667" timeoutFrames="1700" startAfter="Immediately" input="exclusive">
 	<Scratch from="engine/automation/editor/animgraphedit" as="scratch/animgraphedit"/>
 	<EditorWaitStable/>
 	<ResizeWindow width="1920" height="1080"/>
@@ -46,9 +48,7 @@
 	<EditorWaitStable/>
 	<EditorClick mark="animationGraph.condition.param"/>
 	<EditorWaitStable/>
-	<EditorText value="Speed"/>
-	<EditorWaitStable/>
-	<EditorKey key="Enter"/>
+	<EditorClick mark="animationGraph.condition.param.Speed"/>
 	<EditorWaitStable/>
 	<EditorClick mark="animationGraph.condition.op"/>
 	<EditorWaitStable/>
@@ -67,6 +67,41 @@
 	<EditorClick mark="animationGraph.load"/>
 	<WaitUntil watch="Editor.AnimationGraphConditionCount" equals="1" timeoutFrames="75"/>
 	<Expect watch="Editor.AnimationGraphLinkCount" equals="3"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.tab.parameters" state="Down"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.tab.parameters" state="Up"/>
+	<WaitUntil watch="Editor.AnimationGraphParameterCount" equals="2" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.parameter.add.Float"/>
+	<WaitUntil watch="Editor.AnimationGraphParameterCount" equals="3" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.parameter.0.name"/>
+	<EditorWaitStable/>
+	<EditorKey key="End"/>
+	<EditorText value="2"/>
+	<EditorWaitStable/>
+	<EditorKey key="Enter"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AnimationGraphUndeclaredParameterUses" equals="0"/>
+	<EditorClick mark="animationGraph.parameter.2.remove"/>
+	<WaitUntil watch="Editor.AnimationGraphParameterCount" equals="2" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<DevCommand line="editor edit.undo"/>
+	<WaitUntil watch="Editor.AnimationGraphParameterCount" equals="3" timeoutFrames="60"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.tab.graph" state="Down"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.tab.graph" state="Up"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.link.2"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.condition.param"/>
+	<EditorWaitStable/>
+	<EditorClick mark="animationGraph.condition.param.Speed2"/>
+	<EditorWaitStable/>
+	<Expect watch="Editor.AnimationGraphConditionCount" equals="1"/>
+	<Expect watch="Editor.AnimationGraphUndeclaredParameterUses" equals="0"/>
 	<EditorWaitStable/>
 	<EditorClick mark="animationGraph.node.Attack"/>
 	<EditorWaitStable/>

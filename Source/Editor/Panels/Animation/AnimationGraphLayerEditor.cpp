@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
+#include "Editor/Panels/Animation/AnimationGraphParameterEditor.h"
 #include "Editor/Panels/Animation/Model/AnimationGraphLayerEditModel.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
@@ -109,7 +110,7 @@ namespace sw::editor
         {
             const EditorIDScope idScope( "layerDetail" );
             drawLayerIdentityRows( inoutGraph, layer, pEdit );
-            drawLayerBlendRows( layer, pEdit );
+            drawLayerBlendRows( inoutGraph, layer, pEdit );
         }
         return pEdit;
     }
@@ -237,20 +238,17 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerMaskTip" ) );
     }
 
-    void AnimationGraphLayerEditor::drawLayerBlendRows( AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
+    void AnimationGraphLayerEditor::drawLayerBlendRows( const AnimationGraphAsset& graph, AnimationGraphLayerDef& inoutLayer, const utf8*& pInoutEdit )
     {
-        string committed;
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Weight" ) );
         EditorWidgets::sliderFloat( SW_WIDGET_ID( "##layerWeight" ), &inoutLayer._weight, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp );
         if ( ImGui::IsItemDeactivatedAfterEdit() )
             pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightTip" ) );
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "WeightParam" ) );
-        if ( drawCommittedText( "##layerWeightParam", inoutLayer._weightParameter.c_str(), committed ) )
-        {
-            inoutLayer._weightParameter = hashed_string( committed.c_str() );
-            pInoutEdit                  = "Edit Animation Layer";
-        }
+        if ( AnimationGraphParameterEditor::drawPicker( "##layerWeightParam", "animationGraph.layer.weightParam", graph, inoutLayer._weightParameter, AnimationParameterKind::Float,
+                                                        AnimationParameterKind::Float, true ) )
+            pInoutEdit = "Edit Animation Layer";
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "LayerWeightParamTip" ) );
 
         AnimationGraphLayerEditorInternal::drawRowLabel( SW_LOCKEY( "EdWidget", "Blend" ) );

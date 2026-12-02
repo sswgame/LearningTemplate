@@ -73,6 +73,16 @@ namespace sw::editor
             return tryGetAnimationGraphCount( &AnimationGraphPanel::getMaskBoneRowCount, outValue );
         }
 
+        [[nodiscard]] bool tryGetAnimationGraphParameterCount( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::getParameterCount, outValue );
+        }
+
+        [[nodiscard]] bool tryGetAnimationGraphUndeclaredParameterUses( const GameObjectManager* /*pManager*/, float64& outValue )
+        {
+            return tryGetAnimationGraphCount( &AnimationGraphPanel::countUndeclaredParameterUses, outValue );
+        }
+
         /** @brief `-gv_editorWatchObject` 오브젝트의 로컬 위치 X 입니다. 시퀀서 키 트랙 미리보기가 옮긴 값입니다. */
         [[nodiscard]] bool tryGetObjectPositionX( const GameObjectManager* /*pManager*/, float64& outValue )
         {
@@ -262,6 +272,11 @@ namespace sw::editor
                          &tryGetAnimationGraphSectionStartMs, Simulation );
     SW_AUTOMATION_WATCH( editorAnimationGraphMaskBoneRowCount, "Editor.AnimationGraphMaskBoneRowCount",
                          "Bones the Layers tab skeleton view laid out for the selected bone mask (0 without a skeleton)", &tryGetAnimationGraphMaskBoneRowCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAnimationGraphParameterCount, "Editor.AnimationGraphParameterCount", "Parameters the open animation graph document declares",
+                         &tryGetAnimationGraphParameterCount, Simulation );
+    SW_AUTOMATION_WATCH( editorAnimationGraphUndeclaredParameterUses, "Editor.AnimationGraphUndeclaredParameterUses",
+                         "Fields in the open animation graph document that name a parameter the declarations lack or declare with another kind (the saved file would not load)",
+                         &tryGetAnimationGraphUndeclaredParameterUses, Simulation );
     SW_AUTOMATION_WATCH( editorObjectPositionX, "Editor.ObjectPositionX", "Local position X of the object named by gv_editorWatchObject",
                          &tryGetObjectPositionX, Simulation );
     SW_AUTOMATION_WATCH( editorSequencerKeyFrameCount, "Editor.SequencerKeyFrameCount", "Key frames of the key track selected in the Sequencer panel",

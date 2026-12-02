@@ -313,8 +313,59 @@ namespace sw
         const AnimationParameterEntry* findParameter( const hashed_string& name ) const;
         /** @brief 파라미터 @p name 이 선언에 없으면 @p kind 로 더합니다(기본값 0). 에디터가 이름을 쓰는 노드를 더할 때 부른다. 비었거나 이미 있으면 그대로입니다. */
         void declareParameter( const hashed_string& name, AnimationParameterKind kind );
+        /**
+         * @brief 그래프 안에서 이름으로 파라미터를 부르는 칸마다 @p fn 을 부릅니다(빈 칸도 부른다).
+         * @details `fn( name, kind, otherKind, pUse, ownerName, ownerID )`. 칸은 @p kind 나 @p otherKind 를 받는다(전이 비교만 실수 · 불 둘 다 받는다).
+         *          주인이 링크면 이름이 비고 id 가 링크 id 다. 로드의 선언 대조와 에디터의 이름 바꾸기 · 쓰임 세기가 이 목록 하나를 쓰므로 칸을 더하면 여기만 고친다.
+         */
+        template <typename TFn>
+        void forEachParameterUse( TFn&& fn ) const
+        {
+            visitParameterUses( *this, fn );
+        }
+        /** @brief 칸의 이름을 고칠 수 있는 `forEachParameterUse` 입니다. */
+        template <typename TFn>
+        void forEachParameterUse( TFn&& fn )
+        {
+            visitParameterUses( *this, fn );
+        }
 
     private:
+        template <typename TGraph, typename TFn>
+        static void visitParameterUses( TGraph& graph, TFn& fn )
+        {
+            constexpr AnimationParameterKind kFloat   = AnimationParameterKind::Float;
+            constexpr AnimationParameterKind kBool    = AnimationParameterKind::Bool;
+            constexpr AnimationParameterKind kTrigger = AnimationParameterKind::Trigger;
+            for ( auto& link : graph._listLink )
+            {
+                if ( link._condition == AnimationConditionKind::Compare )
+                    fn( link._parameter, kFloat, kBool, "link", string_view{}, link._id );
+                else if ( link._condition == AnimationConditionKind::Trigger )
+                    fn( link._parameter, kTrigger, kTrigger, "link", string_view{}, link._id );
+            }
+            for ( auto& node : graph._listNode )
+            {
+                const string_view nodeName( node._name.c_str() );
+                if ( node.hasBlendSpace() )
+                {
+                    fn( node._blendSpace._parameterX, kFloat, kFloat, "blend space", nodeName, node._id );
+                    fn( node._blendSpace._parameterY, kFloat, kFloat, "blend space", nodeName, node._id );
+                }
+                if ( node.hasPoseNode() == false )
+                    continue;
+                fn( node._poseNode._weightParameter, kFloat, kFloat, "pose node", nodeName, node._id );
+                for ( auto& section : node._poseNode._listSection )
+                {
+                    fn( section._branchParameter, kBool, kBool, "montage section of", nodeName, node._id );
+                }
+            }
+            for ( auto& layer : graph._listLayer )
+            {
+                fn( layer._weightParameter, kFloat, kFloat, "layer", layer._name.view(), 0u );
+            }
+        }
+
         /** @brief 글을 펼치고(`_base`) 읽습니다. 세 읽기 입구의 공통 단계입니다. @p sourceLabel 은 오류에 적는 이름입니다. 틀리면 그래프는 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool parseText( string_view text, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief "parameters" 를 읽습니다. 이름이 비거나 겹치면 @p context 에 오류를 적고 false 입니다. */

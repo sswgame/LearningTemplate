@@ -15,6 +15,7 @@
 namespace sw
 {
     enum class LoopMode : uint8;
+    enum class AnimationParameterKind : uint8;
 
     class AnimationGraphAsset;
     struct AnimationGraphLink;
@@ -51,6 +52,27 @@ namespace sw::editor
         static void setPoseNode( AnimationGraphPoseNodeDef& inoutPoseNode, const DocumentEditRecorder& recorder, AnimationGraphPoseNodeDef&& edited );
         /** @brief 전이 칸(조건 · 블렌드)을 다 고쳤습니다 — "Edit Animation Transition". */
         static void commitTransitionEdit( const DocumentEditRecorder& recorder );
+
+        // 파라미터 목록(유니티 Animator 의 Parameters 탭 · 언리얼 AnimBP 변수 목록). 저장한 글이 로드의 선언 대조(`AnimationGraphAsset::validateParameterUses`)를 지나는 편집만 들인다.
+        /** @brief 종류 @p kind 의 파라미터를 겹치지 않는 이름("NewFloat", "NewFloat2" …)으로 더하고 "Add Animation Parameter" 로 알립니다. */
+        static void addParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, AnimationParameterKind kind );
+        /** @brief 파라미터 @p name 을 @p newName 으로 바꾸고 그 이름을 쓰는 칸도 함께 바꿉니다("Rename Animation Parameter"). 새 이름이 비었거나 이미 있으면 경고만 남깁니다. */
+        static void renameParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, const hashed_string& newName );
+        /** @brief 파라미터의 종류를 바꾸고 기본값을 0 으로 되돌립니다("Edit Animation Parameter"). 쓰는 칸이 새 종류를 받지 않으면 경고만 남깁니다. */
+        static void setParameterKind( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, AnimationParameterKind kind );
+        /** @brief 기본값을 정합니다("Edit Animation Parameter"). 불은 0 · 1 로 맞추고, 트리거는 꺼진 채 시작해야 해서 바꾸지 않습니다. */
+        static void setParameterDefault( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name, float32 value );
+        /** @brief 파라미터를 지웁니다("Remove Animation Parameter"). 쓰는 칸이 있으면 지우지 않고 경고만 남깁니다(유니티는 그 조건을 함께 지우지만, 여기서는 칸을 먼저 다른 이름으로 고르게 한다). */
+        static void removeParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name );
+        /** @brief 이름 @p name 을 쓰는 칸 수입니다. */
+        [[nodiscard]] static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name );
+        /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다. 0 이 아니면 저장한 글이 로드 오류다. */
+        [[nodiscard]] static uint32 countUndeclaredParameterUses( const AnimationGraphAsset& graph );
+        /**
+         * @brief 칸 @p inoutName 이 @p kind 나 @p otherKind 의 선언을 가리키게 맞춥니다. 이미 맞으면 그대로, 아니면 그 종류의 첫 선언, 없으면 그 종류로 새로 선언합니다.
+         * @details 전이의 비교를 트리거로(또는 반대로) 바꿀 때 부른다. 알림은 부른 쪽의 편집 명령이 한다.
+         */
+        static void fitParameter( AnimationGraphAsset& inoutGraph, hashed_string& inoutName, AnimationParameterKind kind, AnimationParameterKind otherKind );
         /** @brief Resource 상대 경로 @p path 의 애니메이션 그래프 문서를 읽습니다(`EditorToolAssetCommands::loadToolDocument`). */
         static ToolAssetLoadResult loadGraph( AnimationGraphAsset& outGraph, string_view path );
         /** @brief 애니메이션 그래프 문서를 @p path 에 씁니다. 실패하면 커맨드가 오류를 남기고 false 입니다. */

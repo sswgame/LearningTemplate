@@ -107,8 +107,8 @@ namespace sw::editor
         : EditorGraphDocumentPanel{ EditorAssetType{ AnimationGraphAsset::kAssetType }, "Move Animation Graph Nodes", &ed::SetCurrentEditor }
         , _preview{}
         , _layerEditor{}
+        , _parameterEditor{}
         , _nameEditBuffer{}
-        , _parameterEditBuffer{}
         , _nameFieldBuffer{}
         , _nameFieldShown{}
         , _listPoseTypeName{}
@@ -170,14 +170,21 @@ namespace sw::editor
             if ( graphTab )
                 drawGraphInspector();
         }
-        const EditorTabScope layersTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Layers" ) );
-        EditorAutomationMarks::record( "animationGraph.tab.layers" );
-        if ( layersTab )
         {
-            const utf8* pEdit = _layerEditor.draw( _graph );
-            if ( pEdit != nullptr )
-                AnimationGraphEditModel::commitLayerEdit( getDocumentEditRecorder(), pEdit );
+            const EditorTabScope layersTab = EditorWidgets::beginTabItem( SW_LOCKEY( "EdSection", "Layers" ) );
+            EditorAutomationMarks::record( "animationGraph.tab.layers" );
+            if ( layersTab )
+            {
+                const utf8* pEdit = _layerEditor.draw( _graph );
+                if ( pEdit != nullptr )
+                    AnimationGraphEditModel::commitLayerEdit( getDocumentEditRecorder(), pEdit );
+            }
         }
+        // 유니티 Animator 의 Parameters 탭 자리. 조건 · 가중치 · 분기 칸은 이 목록에서 고른다. 기존 탭 차례(그래프가 먼저 열림)를 지키려고 끝에 둔다.
+        const EditorTabScope parametersTab = EditorWidgets::beginTabItem( "Parameters" );
+        EditorAutomationMarks::record( "animationGraph.tab.parameters" );
+        if ( parametersTab && _parameterEditor.draw( _graph, getDocumentEditRecorder() ) )
+            _poseDraftNodeID = 0; // 초안이 바뀌기 전 이름을 들고 있을 수 있다
     }
 
     void AnimationGraphPanel::drawAnimationToolbar()
@@ -580,6 +587,11 @@ namespace sw::editor
         return count;
     }
 
+    uint32 AnimationGraphPanel::countUndeclaredParameterUses() const
+    {
+        return AnimationGraphEditModel::countUndeclaredParameterUses( _graph );
+    }
+
     uint32 AnimationGraphPanel::countBranchSections() const
     {
         uint32 count{ 0 };
@@ -719,7 +731,9 @@ namespace sw::editor
         if ( edited._weightParameter.empty() == false )
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeight" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeWeightTip" ) );
-            bEdited = drawNameField( "##poseWeight", edited._weightParameter ) || bEdited;
+            bEdited = AnimationGraphParameterEditor::drawPicker( "##poseWeight", "animationGraph.pose.weight", _graph, edited._weightParameter, AnimationParameterKind::Float,
+                                                                 AnimationParameterKind::Float, false ) ||
+                      bEdited;
         }
 
         if ( edited._mirrorAxis != AnimationMirrorAxis::None )
@@ -760,8 +774,11 @@ namespace sw::editor
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionNext" ), SW_LOCKEY( "EditorAnimationGraph", "SectionNextTip" ) );
                 bEdited = drawNameField( "##sectionNext", section._next ) || bEdited;
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParam" ), SW_LOCKEY( "EditorAnimationGraph", "SectionBranchParamTip" ) );
-                bEdited = drawNameField( "##sectionBranchParam", section._branchParameter ) || bEdited;
-                EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
+                fixed_string<constant::buffer::kMax64> branchParamMark;
+                formatstring( branchParamMark.data(), branchParamMark.capacity(), "animationGraph.pose.sectionBranchParam.%#", static_cast<uint64>( sectionIndex ) );
+                bEdited = AnimationGraphParameterEditor::drawPicker( "##sectionBranchParam", branchParamMark.c_str(), _graph, section._branchParameter, AnimationParameterKind::Bool,
+                                                                     AnimationParameterKind::Bool, true ) ||
+                          bEdited;
                 EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "SectionBranch" ) );
                 bEdited = drawNameField( "##sectionBranch", section._branch ) || bEdited;
                 EditorAutomationMarks::recordFormat( "animationGraph.pose.sectionBranch.%#", static_cast<uint64>( sectionIndex ) );
@@ -842,19 +859,19 @@ namespace sw::editor
             return;
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Condition" ) );
         bool bEdited = false;
-        if ( ImGui::IsAnyItemActive() == false )
-            _parameterEditBuffer = pLink->_parameter.view(); // 빈 이름은 빈 칸이다("None" 이 아니다)
+        // 파라미터는 선언에서 고른다. 트리거 조건은 트리거만, 비교는 실수 · 불을 보인다. 조건 없는 전이에서 고르면 비교 조건이 된다(유니티 전이에 조건을 더하는 자리).
+        const bool                   bTrigger  = pLink->_condition == AnimationConditionKind::Trigger;
+        const AnimationParameterKind kind      = bTrigger ? AnimationParameterKind::Trigger : AnimationParameterKind::Float;
+        const AnimationParameterKind otherKind = bTrigger ? AnimationParameterKind::Trigger : AnimationParameterKind::Bool;
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Param" ) );
         ImGui::SameLine();
-        EditorWidth::fill().applyToNextItem();
-        EditorWidgets::drawTextField( "##conditionParam", _parameterEditBuffer );
-        EditorAutomationMarks::record( "animationGraph.condition.param" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionParamTip" ) );
-        if ( ImGui::IsItemDeactivatedAfterEdit() )
+        if ( AnimationGraphParameterEditor::drawPicker( "##conditionParam", "animationGraph.condition.param", _graph, pLink->_parameter, kind, otherKind, false ) )
         {
-            pLink->_parameter = hashed_string( _parameterEditBuffer.c_str() );
-            bEdited           = true;
+            if ( pLink->_condition == AnimationConditionKind::None )
+                pLink->_condition = AnimationConditionKind::Compare;
+            bEdited = true;
         }
+        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "ConditionParamTip" ) );
         // 비교 — 항목 0 은 조건 없음(끝나면 다음), 1..Count 는 `CompareOp` 순서, 마지막은 트리거다.
         constexpr int32 kTriggerChoice = static_cast<int32>( CompareOp::Count ) + 1;
         const auto      getChoiceName  = []( int32 choice ) -> const utf8*
@@ -884,7 +901,14 @@ namespace sw::editor
                         pLink->_condition = choice == 0 ? AnimationConditionKind::None : choice == kTriggerChoice ? AnimationConditionKind::Trigger
                                                                                                                   : AnimationConditionKind::Compare;
                         if ( pLink->_condition == AnimationConditionKind::Compare )
+                        {
                             pLink->_compare = static_cast<CompareOp>( choice - 1 );
+                            AnimationGraphEditModel::fitParameter( _graph, pLink->_parameter, AnimationParameterKind::Float, AnimationParameterKind::Bool );
+                        }
+                        else if ( pLink->_condition == AnimationConditionKind::Trigger )
+                        {
+                            AnimationGraphEditModel::fitParameter( _graph, pLink->_parameter, AnimationParameterKind::Trigger, AnimationParameterKind::Trigger );
+                        }
                         bEdited = true;
                     }
                     EditorAutomationMarks::recordFormat( "animationGraph.condition.op.%#", static_cast<uint64>( choice ) );

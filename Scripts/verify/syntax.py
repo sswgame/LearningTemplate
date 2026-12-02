@@ -386,6 +386,8 @@ def borrow_unit(relative: str, units: dict[str, SyntaxUnit], tree_root: Path, sa
     while len(folder.parts) > 1:
         prefix = folder.as_posix().lower() + "/"
         list_key = [key for key in units if key.startswith(prefix) and (not same_folder or "/" not in key[len(prefix):])]
+        # 자기 폴더의 TU 가 아래 폴더(Model 같은 층 가드가 다른 폴더)보다 앞선다.
+        list_key = [key for key in list_key if "/" not in key[len(prefix):]] or list_key
         if list_key:
             unit = units[next((key for key in list_key if make_branch(key) == wanted), list_key[0])]
             return SyntaxUnit(tree_root / relative, unit.directory, unit.arguments)

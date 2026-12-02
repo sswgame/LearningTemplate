@@ -4,6 +4,8 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Animation/Model/AnimationGraphEditModel.h"
 
+#include "Engine/Animation/Graph/AnimationGraphAsset.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -24,4 +26,61 @@ SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateNotifiesOnceWithItsName )
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Rename Animation State" );
     SW_EXPECT_TRUE( stateName == "Run" );
+}
+
+/**
+ * @brief [AnimationGraphEditModelTest] 파라미터 목록 편집은 저장한 글이 선언 대조를 지나는 그래프만 남긴다
+ * @details 이름을 바꾸면 쓰는 칸(전이 조건 · 레이어 가중치)도 따라가고, 쓰는 칸이 있는 파라미터는 지우거나 받지 않는 종류로 바꾸지 못한다.
+ *          비교를 트리거로 바꾸면 칸이 트리거 선언을 가리키게 맞춰진다(없으면 새로 선언한다).
+ */
+SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
+{
+    uint32                     count{ 0 };
+    string                     lastLabel;
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&count, &lastLabel]( string_view label )
+    {
+        ++count;
+        lastLabel = string{ label };
+    } ) };
+    AnimationGraphAsset graph;
+    graph.declareParameter( hashed_string( "Speed" ), AnimationParameterKind::Float );
+    AnimationGraphLink link{};
+    link._id        = 1;
+    link._condition = AnimationConditionKind::Compare;
+    link._compare   = CompareOp::Greater;
+    link._parameter = hashed_string( "Speed" );
+    graph._listLink.push_back( link );
+    AnimationGraphLayerDef layer{};
+    layer._name            = hashed_string( "Aim" );
+    layer._clipName        = hashed_string( "Aim" );
+    layer._weightParameter = hashed_string( "Speed" );
+    graph._listLayer.push_back( layer );
+    SW_EXPECT_EQUAL( AnimationGraphEditModel::countParameterUses( graph, hashed_string( "Speed" ) ), 2u );
+
+    AnimationGraphEditModel::renameParameter( graph, recorder, hashed_string( "Speed" ), hashed_string( "Pace" ) );
+    SW_EXPECT_TRUE( lastLabel == "Rename Animation Parameter" );
+    SW_EXPECT_TRUE( graph._listLink[0]._parameter == hashed_string( "Pace" ) );
+    SW_EXPECT_TRUE( graph._listLayer[0]._weightParameter == hashed_string( "Pace" ) );
+    SW_EXPECT_EQUAL( AnimationGraphEditModel::countUndeclaredParameterUses( graph ), 0u );
+
+    // 쓰는 칸이 있으면 지우기 · 받지 않는 종류로 바꾸기는 알림 없이 그대로다.
+    const uint32 countBeforeRefused = count;
+    AnimationGraphEditModel::removeParameter( graph, recorder, hashed_string( "Pace" ) );
+    AnimationGraphEditModel::setParameterKind( graph, recorder, hashed_string( "Pace" ), AnimationParameterKind::Trigger );
+    SW_EXPECT_EQUAL( count, countBeforeRefused );
+    SW_EXPECT_EQUAL( graph._listParameter.size(), static_cast<size_t>( 1 ) );
+    SW_EXPECT_TRUE( graph.findParameter( hashed_string( "Pace" ) )->_kind == AnimationParameterKind::Float );
+
+    // 비교를 트리거로 바꾸면 트리거 선언이 없어 새로 선언하고, 칸이 그 이름을 가리킨다.
+    graph._listLink[0]._condition = AnimationConditionKind::Trigger;
+    AnimationGraphEditModel::fitParameter( graph, graph._listLink[0]._parameter, AnimationParameterKind::Trigger, AnimationParameterKind::Trigger );
+    SW_EXPECT_TRUE( graph._listLink[0]._parameter == hashed_string( "NewTrigger" ) );
+    SW_EXPECT_EQUAL( AnimationGraphEditModel::countUndeclaredParameterUses( graph ), 0u );
+
+    // 더한 이름은 겹치지 않고, 쓰지 않는 파라미터는 지워진다.
+    AnimationGraphEditModel::addParameter( graph, recorder, AnimationParameterKind::Trigger );
+    SW_EXPECT_TRUE( graph.findParameter( hashed_string( "NewTrigger2" ) ) != nullptr );
+    AnimationGraphEditModel::removeParameter( graph, recorder, hashed_string( "NewTrigger2" ) );
+    SW_EXPECT_TRUE( lastLabel == "Remove Animation Parameter" );
+    SW_EXPECT_TRUE( graph.findParameter( hashed_string( "NewTrigger2" ) ) == nullptr );
 }
