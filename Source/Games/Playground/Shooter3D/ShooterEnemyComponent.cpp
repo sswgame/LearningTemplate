@@ -77,6 +77,10 @@ namespace sw
         if ( pMovement != nullptr )
             pMovement->teleport( position );
         finishLaunch( gameMode );
+        // 조종 회전도 지금 바라보는 쪽에서 시작한다(AI 조종자가 이어 받는다). 되살린 적은 상태 바이트의 조종 회전을 쓴다.
+        PawnComponent* pPawn = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        if ( pPawn != nullptr )
+            pPawn->requestControlRotation( _yaw, 0.0f );
         return true;
     }
 
@@ -124,6 +128,18 @@ namespace sw
         SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator != nullptr )
             io.reflected( *pAnimator );
+        // 감독이 다시 세우는 적은 씬 스냅숏에 없다. 래그돌(쓰러진 시체 · 맞음 반응 · 움찔), 폰의 조종 회전, 자동 빙의가 세운 AI 조종자 상태도 이 바이트에 싣는다.
+        RagdollComponent* pRagdoll = pOwner != nullptr ? pOwner->getComponent<RagdollComponent>() : nullptr;
+        if ( pRagdoll != nullptr )
+            pRagdoll->serializeSimulationState( io );
+        PawnComponent* pPawn = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
+        if ( pPawn != nullptr )
+        {
+            PawnControlState control = io.isWriting() ? pPawn->captureControlState() : PawnControlState{};
+            io.value( control );
+            if ( io.isReading() && io.isOk() )
+                pPawn->restoreControlState( std::move( control ) );
+        }
     }
 
     void ShooterEnemyComponent::finishLaunch( GameObjectHandle gameMode )
@@ -155,10 +171,6 @@ namespace sw
             pAgent->setRadius( _radius );
             pAgent->warp( pOwner->getManager()->getWorldOrigin().toLocal( AbsolutePosition{ _position } ) ); // 내비 에이전트는 씬 자리로 돈다
         }
-        // 조종 회전도 지금 바라보는 쪽에서 시작한다(AI 조종자가 이어 받는다).
-        PawnComponent* pPawn = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        if ( pPawn != nullptr )
-            pPawn->requestControlRotation( _yaw, 0.0f );
     }
 
     void ShooterEnemyComponent::launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw )

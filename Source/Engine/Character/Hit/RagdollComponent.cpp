@@ -185,14 +185,81 @@ namespace sw
 
     void RagdollComponent::serializeState( StateIO& io )
     {
-        if ( io.isWriting() && _state != RagdollState::Ragdoll )
-            return; // 서 있는 몸은 실을 것이 없다
+        if ( io.isWriting() )
+        {
+            bool bResting = _state == RagdollState::Animated && _flinchLayer.has_value() == false && _bGettingUp == false;
+            for ( const float32 reactionTime : _listReactionTime )
+            {
+                bResting = bResting && reactionTime <= 0.0f;
+            }
+            if ( bResting )
+                return; // 서 있고 맞은 적도 없는 몸은 실을 것이 없다
+        }
         io.header( RagdollComponentInternal::kStateFormat );
+        serializeSimulationState( io );
+        if ( io.isReading() )
+            io.end();
+    }
+
+    void RagdollComponent::serializeSimulationState( StateIO& io )
+    {
+        RagdollState    state            = _state;
+        uint8           bHasFlinchLayer  = _flinchLayer.has_value() ? SW_TRUE : SW_FALSE;
+        uint32          flinchLayer      = _flinchLayer.value_or( 0 );
+        float32         flinchElapsed    = _flinchElapsed;
+        vector<float32> listReactionTime = _listReactionTime;
+        float32         sleepElapsed     = _sleepElapsed;
+        uint8           bAsleep          = _bAsleep ? SW_TRUE : SW_FALSE;
+        uint8           bGettingUp       = _bGettingUp ? SW_TRUE : SW_FALSE;
+        float32         partialWeight    = _partialWeight;
+        vector<uint8>   listPartialMask  = _listPartialMask;
+        float32         blendBackElapsed = _blendBackElapsed;
+        vector<float32> listBlendStart   = _listBlendStartWeight;
+        io.enumValue( state, RagdollState::BlendingBack );
+        io.flag( bHasFlinchLayer );
+        io.value( flinchLayer );
+        io.value( flinchElapsed );
+        io.list( listReactionTime );
+        io.value( sleepElapsed );
+        io.flag( bAsleep );
+        io.flag( bGettingUp );
+        io.value( partialWeight );
+        io.list( listPartialMask );
+        io.value( blendBackElapsed );
+        io.list( listBlendStart );
         if ( io.isWriting() )
             return;
-        io.end();
-        if ( io.isOk() )
+        bool bValid = MathUtil::isFinite( flinchElapsed ) && MathUtil::isFinite( sleepElapsed ) && MathUtil::isFinite( blendBackElapsed ) && 0.0f <= partialWeight && partialWeight <= 1.0f;
+        for ( const float32 reactionTime : listReactionTime )
+        {
+            bValid = bValid && 0.0f <= reactionTime && MathUtil::isFinite( reactionTime );
+        }
+        for ( const uint8 bInPartial : listPartialMask )
+        {
+            bValid = bValid && bInPartial <= SW_TRUE;
+        }
+        if ( io.check( bValid ) == false )
+            return;
+        // 쓰러진 몸은 래그돌 들머리(캐릭터 컨트롤러 멈춤)를 다시 지난 뒤 가라앉음 경과를 되돌린다. 일어선 몸이면 멈춤을 놓는다(`getUp` 과 같다).
+        if ( state == RagdollState::Ragdoll && _state != RagdollState::Ragdoll )
             startRagdoll( float3{}, nullopt );
+        else if ( state != RagdollState::Ragdoll )
+            _controllerSuspension.reset();
+        _state = state;
+        _flinchLayer.reset();
+        if ( bHasFlinchLayer == SW_TRUE )
+            _flinchLayer = flinchLayer;
+        _flinchElapsed        = flinchElapsed;
+        _listReactionTime     = std::move( listReactionTime );
+        _sleepElapsed         = sleepElapsed;
+        _bAsleep              = bAsleep;
+        _bGettingUp           = bGettingUp;
+        _partialWeight        = partialWeight;
+        _listPartialMask      = std::move( listPartialMask );
+        _blendBackElapsed     = blendBackElapsed;
+        _listBlendStartWeight = std::move( listBlendStart );
+        if ( _pUnit != nullptr )
+            _pUnit->markPoseDirty();
     }
 
     void RagdollComponent::setPhysicsAssetPath( string_view path )

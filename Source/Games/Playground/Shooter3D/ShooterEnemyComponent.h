@@ -85,7 +85,7 @@ namespace sw
          */
         [[nodiscard]] bool launch( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw, float32 health, float32 speed );
         /**
-         * @brief 다음 틱 결과를 바꾸는 상태(체력 상한 · 상태 칸 · 같은 오브젝트의 몸 이동 상태 칸)를 씁니다. 감독이 상태를 저장할 때 적마다 부른다(`launchRestored` 의 짝).
+         * @brief 다음 틱 결과를 바꾸는 상태(체력 상한 · 상태 칸 · 같은 오브젝트의 몸 이동 · 애니메이터 상태 칸 · 래그돌 · 폰의 조종 상태)를 씁니다. 감독이 상태를 저장할 때 적마다 부른다(`launchRestored` 의 짝).
          */
         void writeSimulationState( vector<uint8>& outBytes );
         /**
@@ -135,7 +135,7 @@ namespace sw
         /** @brief 체력을 깎고 움찔하거나 쓰러진다(틱 밖 · 게임 스레드). 이번 피해로 쓰러졌으면 true 입니다(이미 쓰러졌으면 false). */
         [[nodiscard]] bool applyDamage( float32 amount );
         void               enterPhase( ShooterEnemyPhase phase );
-        /** @brief 지금 칸(자리 · 요 · 빠르기 · 단계)으로 씬 자리 · HP 바 · 몸 이동 · 내비 에이전트 · 조종 회전을 맞추고 붙었다고 적습니다(`launch` · `launchRestored` 의 끝). */
+        /** @brief 지금 칸(자리 · 요 · 빠르기 · 단계)으로 씬 자리 · HP 바 · 몸 이동 · 내비 에이전트를 맞추고 붙었다고 적습니다(`launch` · `launchRestored` 의 끝). 조종 회전은 `launch` 만 정한다. */
         void finishLaunch( GameObjectHandle gameMode );
         /** @brief `writeSimulationState` · `launchRestored` 의 본문입니다. */
         void serializeSimulationState( StateIO& io );

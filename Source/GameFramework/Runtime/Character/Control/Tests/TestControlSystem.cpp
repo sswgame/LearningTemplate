@@ -764,3 +764,34 @@ SW_TEST_CASE( ControlSystemTest, AIStateSurvivesRestore )
     SW_EXPECT_TRUE( blackboard.isSet( "Alert" ) );
     SW_EXPECT_FALSE( blackboard.isSet( "Stale" ) ); // 읽기는 통째로 바꾼다
 }
+
+/** @brief [ControlSystemTest] 자동 빙의가 세운 AI 조종자(파생 오브젝트)의 판단 상태는 폰이 싣고, 되살린 폰에 다시 선 조종자가 첫 판단 전에 받는다 */
+SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
+{
+    GameObjectManager manager;
+    PawnComponent*    pPawn = manager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    pPawn->setAutoPossess( PawnAutoPossess::AI );
+    manager.beginPlay();
+    manager.update( 1.0f / 60.0f );
+    AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pPawn->getController() ) );
+    SW_REQUIRE_NOT_NULL( pAI );
+    pAI->moveTo( float3{ 3.0f, 0.0f, 4.0f } );
+    pAI->getBlackboard().setFloat( "Seen", 2.0f );
+    Archive written;
+    pPawn->writeState( written );
+    vector<uint8> bytes;
+    written.writeData( bytes );
+
+    GameObjectManager restoredManager;
+    PawnComponent*    pRestored = restoredManager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    pRestored->setAutoPossess( PawnAutoPossess::AI );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    restoredManager.beginPlay();
+    restoredManager.update( 1.0f / 60.0f );
+    const AIControllerComponent* pRestoredAI = static_cast<const AIControllerComponent*>( restoredManager.resolveComponent( pRestored->getController() ) );
+    SW_REQUIRE_NOT_NULL( pRestoredAI );
+    SW_EXPECT_TRUE( pRestoredAI->hasDestination() );
+    SW_EXPECT_NEAR( 3.0f, pRestoredAI->getDestination()._x, 1.0e-3f );
+    SW_EXPECT_TRUE( pRestoredAI->getBlackboard().getFloat( "Seen" ) == sw::optional<float32>( 2.0f ) );
+    SW_EXPECT_TRUE( pRestored->captureControlState()._spawnedControllerBytes.empty() == false ); // 입힌 뒤에는 산 조종자에서 다시 뜬다
+}

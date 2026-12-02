@@ -139,9 +139,10 @@ namespace sw
             return;
         }
         // 판단은 간격마다 한 번, 그 사이 시간을 모아 돈다. 바라보기 · 이동 축은 매 프레임 이번 프레임 시간으로 낸다(목표는 판단 사이에도 남는다).
-        // 차례를 흩는 위상은 컴포넌트 id 다 — 같은 간격의 적들이 한 프레임에 몰려 돌지 않는다.
+        // 차례를 흩는 위상은 폰 오브젝트 이름의 해시다. 같은 간격의 적들이 한 프레임에 몰려 돌지 않고, 다시 세운 조종자(키 복원 · 다른 실행의 재생)도 같은 프레임에 판단한다.
+        // 컴포넌트 id 는 실행마다 새로 매겨져 쓰지 않는다. shortcut: 이름이 같은 폰끼리는 같은 프레임에 돈다. 몰림이 측정되면 스폰한 쪽이 이름에 차례를 붙인다.
         ControlFrameContext thinkContext = context;
-        if ( _thinkSchedule.advance( context, _thinkInterval, static_cast<uint32>( getComponentID() ), thinkContext._deltaTime ) == false )
+        if ( _thinkSchedule.advance( context, _thinkInterval, static_cast<uint32>( pawn.getOwnerName().getHash() ), thinkContext._deltaTime ) == false )
             return;
         updateBlackboard( thinkContext, pawn );
         (void)_runner.tick( _blackboard, this, thinkContext._deltaTime.count() ); // 루트의 결과는 쓰지 않는다 — 잎이 이미 목표를 정했다
@@ -277,43 +278,82 @@ namespace sw
         if ( pOwner == nullptr || pOwner->getManager() == nullptr )
             return;
         // 쓸 값으로 채운 사본을 놓고, 읽을 때는 끝까지 맞으면 옮긴다.
-        const WorldOrigin& origin          = pOwner->getManager()->getWorldOrigin();
-        Blackboard         blackboard      = _blackboard;
-        hashed_string      stateName       = _stateName;
-        float3             destination     = origin.toAbsolute( _destination );
-        float3             focusPoint      = origin.toAbsolute( _focusPoint );
-        uint32             heldButtonMask  = _heldButtonMask;
-        NavMoveStatus      moveStatus      = _moveStatus;
-        uint8              bHasDestination = static_cast<uint8>( _bHasDestination );
-        uint8              bHasFocus       = static_cast<uint8>( _bHasFocus );
+        const WorldOrigin&      origin     = pOwner->getManager()->getWorldOrigin();
+        Blackboard              blackboard = _blackboard;
+        BehaviorTreeRunnerState runnerState;
+        if ( io.isWriting() )
+            _runner.captureState( runnerState );
+        for ( float3& target : runnerState._listMoveTarget )
+        {
+            target = origin.toAbsolute( target );
+        }
+        hashed_string stateName    = _stateName;
+        float3        destination  = origin.toAbsolute( _destination );
+        float3        focusPoint   = origin.toAbsolute( _focusPoint );
+        float32       thinkElapsed = _thinkSchedule._elapsed.count();
+        float32       arrAnalog[ControlIntent::kAnalogCount]{};
+        uint32        heldButtonMask    = _heldButtonMask;
+        uint32        pressedButtonMask = _pressedButtonMask;
+        NavMoveStatus moveStatus        = _moveStatus;
+        uint8         bHasDestination   = static_cast<uint8>( _bHasDestination );
+        uint8         bHasFocus         = static_cast<uint8>( _bHasFocus );
+        uint8         bDestinationSent  = static_cast<uint8>( _bDestinationSent );
+        uint8         bStopPending      = static_cast<uint8>( _bStopPending );
         io.header( AIControllerComponentInternal::kStateFormat );
         blackboard.serializeState( io, origin );
+        io.value( runnerState );
         io.value( stateName );
         io.value( destination );
         io.value( focusPoint );
+        io.value( thinkElapsed );
+        // 틱 사이(판단 밖)에 부른 setAnalog · pressButton 은 다음 의도에 실린다 — 키가 그 사이에서 찍히면 함께 싣는다.
+        for ( int32 analogIndex = 0; analogIndex < ControlIntent::kAnalogCount; ++analogIndex )
+        {
+            arrAnalog[analogIndex] = _pending._arrAnalog[analogIndex];
+            io.value( arrAnalog[analogIndex] );
+        }
         io.value( heldButtonMask );
+        io.value( pressedButtonMask );
         io.enumValue( moveStatus, NavMoveStatus::Failed );
         io.flag( bHasDestination );
         io.flag( bHasFocus );
+        io.flag( bDestinationSent );
+        io.flag( bStopPending );
         if ( io.isWriting() )
             return;
         io.end();
-        if ( io.isOk() == false )
+        bool bAnalogInRange = true;
+        for ( const float32 analog : arrAnalog )
+        {
+            bAnalogInRange = bAnalogInRange && -1.0f <= analog && analog <= 1.0f; // NaN 도 거절한다
+        }
+        if ( io.check( bAnalogInRange && 0.0f <= thinkElapsed && MathUtil::isFinite( thinkElapsed ) ) == false )
             return;
-        _blackboard        = std::move( blackboard );
-        _stateName         = stateName;
-        _destination       = origin.toLocal( destination );
-        _focusPoint        = origin.toLocal( focusPoint );
+        for ( float3& target : runnerState._listMoveTarget )
+        {
+            target = origin.toLocal( target );
+        }
+        // 실행기는 트리를 읽어야 노드 수를 안다. 판단 전에 세운 조종자(키 복원 뒤 자동 빙의)도 여기서 트리를 읽는다.
+        (void)prepareBehaviorTree(); // 읽지 못하면 오류를 남겼다 — 노드 수가 맞지 않아 아래에서 거절된다
+        if ( io.check( _runner.restoreState( runnerState ) ) == false )
+            return;
+        _blackboard    = std::move( blackboard );
+        _stateName     = stateName;
+        _destination   = origin.toLocal( destination );
+        _focusPoint    = origin.toLocal( focusPoint );
+        _thinkSchedule = ControlFrameInterval{ GameSeconds{ thinkElapsed } };
+        _pending       = ControlIntent{};
+        for ( int32 analogIndex = 0; analogIndex < ControlIntent::kAnalogCount; ++analogIndex )
+        {
+            _pending._arrAnalog[analogIndex] = arrAnalog[analogIndex];
+        }
         _heldButtonMask    = heldButtonMask;
+        _pressedButtonMask = pressedButtonMask;
         _moveStatus        = moveStatus;
         _bHasDestination   = bHasDestination;
         _bHasFocus         = bHasFocus;
-        _bDestinationSent  = SW_FALSE; // 내비 에이전트에 다시 건다
-        _bStopPending      = bHasDestination == SW_FALSE ? SW_TRUE : SW_FALSE;
-        _pending           = ControlIntent{};
-        _pressedButtonMask = 0;
-        _runner.reset();
-        _thinkSchedule = ControlFrameInterval{};
+        _bDestinationSent  = bDestinationSent; // 내비 에이전트는 걸어 둔 목적지를 자기 상태로 되살린다(`NavMeshAgentComponent::serializeState`)
+        _bStopPending      = bStopPending;
     }
 
     void AIControllerComponent::onWorldOriginShifted( const float3& delta )

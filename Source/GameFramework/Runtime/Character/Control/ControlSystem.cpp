@@ -353,6 +353,9 @@ namespace sw
             if ( bSpawnedForPawn )
                 pController->getOwner()->setTransient( true );
             pController->possess( *pPawn );
+            // 되살린 폰이면 키에 실린 조종자 상태(블랙보드 · 행동 트리 · 목적지)를 다시 세운 조종자에 입힌다 — 첫 판단 전이다.
+            if ( bSpawnedForPawn )
+                pPawn->applyPendingControllerState( *pController );
         }
         _listAutoPossessPawn.clear();
     }

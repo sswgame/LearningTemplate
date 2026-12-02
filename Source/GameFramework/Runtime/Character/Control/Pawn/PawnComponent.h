@@ -43,6 +43,23 @@ namespace sw
         Player2,  ///< 로컬 플레이어 2
         Player3,  ///< 로컬 플레이어 3
     };
+
+    /**
+     * @brief 폰이 싣는 조종 상태입니다(`PawnComponent::captureControlState` · `restoreControlState`). 바라보는 쪽과, 자동 빙의가 이 폰을 위해 세운 조종자의 상태 바이트입니다.
+     * @details 세운 조종자는 파생 오브젝트라 씬 스냅숏에 없다. 언리얼은 AIController 를 Pawn 과 다른 액터로 두고 세이브 · 리플레이가 컨트롤러 상태를 따로 직렬화하지만,
+     *          여기는 폰에서 다시 세우는 조종자라 주인인 폰이 그 바이트를 들고 다시 세운 조종자에 입힌다. 폰을 상태 바이트로 싣는 감독(사격장 적)도 이 값 하나만 싣는다.
+     */
+    struct SW_GF_API PawnControlState
+    {
+        float32       _controlYaw{ 0.0f };
+        float32       _controlPitch{ 0.0f };
+        vector<uint8> _spawnedControllerBytes{}; ///< 세운 조종자 오브젝트의 컴포넌트 상태(`ComponentStateCodec::captureObject`). 세운 조종자가 없으면 비었다
+
+        /** @brief 앞을 보고 조종자 상태도 없으면 true 입니다(쓸 것이 없다). */
+        bool isEmpty() const { return _controlYaw == 0.0f && _controlPitch == 0.0f && _spawnedControllerBytes.empty(); }
+        /** @brief 머리말 없이 칸만 싣습니다. 읽을 때 유한하지 않은 각을 거절한다. */
+        void serializeState( StateIO& io );
+    };
 } // namespace sw
 
 namespace sw
@@ -76,8 +93,18 @@ namespace sw
          */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
-        /** @brief 바라보는 쪽(조종 회전)입니다 — 빙의가 폰의 의도에서 잇는 값이라(`ControllerComponent::possess`) 이것이 없으면 불러온 플레이어가 늘 같은 쪽을 본다. 앞(0)이면 쓰는 것이 없다. */
+        /**
+         * @brief 조종 상태(`PawnControlState`)입니다. 바라보는 쪽은 빙의가 폰의 의도에서 잇는 값이라(`ControllerComponent::possess`) 이것이 없으면 불러온 플레이어가 늘 같은 쪽을 본다.
+         * @details 앞(0)을 보고 세운 조종자 상태도 없으면 쓰는 것이 없다.
+         */
         SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 지금 조종 상태를 뜹니다. 자동 빙의가 세운 조종자가 쥐고 있으면 그 오브젝트 상태를, 아직 입히지 않은 되살린 바이트가 있으면 그것을 싣는다. */
+        [[nodiscard]] PawnControlState captureControlState() const;
+        /**
+         * @brief 뜬 조종 상태를 되돌립니다. 조종자 바이트는 자동 빙의가 조종자를 세운 직후 입힌다(`ControlSystem::autoPossess`).
+         * @details 이미 세운 조종자가 쥐고 있으면 그 자리에서 입힌다.
+         */
+        void restoreControlState( PawnControlState&& state );
 
         /** @brief 이번 틱의 의도입니다. */
         const ControlIntent& getIntent() const { return _intent; }
@@ -158,6 +185,8 @@ namespace sw
         bool consumeControlRotationRequest( float2& outRotation );
         /** @brief 조종자 없는 폰의 조종 회전에 요청과 오프셋을 넣습니다. 피치는 상한에서 자르며, 쥔 이가 없어도 코드가 정한 시선과 반동이 남습니다. */
         void applyPendingControlRotation();
+        /** @brief 되살린 조종자 바이트가 있으면 @p controller(자동 빙의가 이 폰을 위해 세운 것)의 오브젝트에 입히고 비웁니다. */
+        void applyPendingControllerState( ControllerComponent& controller );
 
     private:
         PROPERTY( Category = "Control", DisplayName = "Buttons", Tooltip = "Intent button names in bit order (an InputMap action of the same name drives each for a player)" )
@@ -183,6 +212,7 @@ namespace sw
         PawnAutoPossess _autoPossess{ PawnAutoPossess::None };
 
         SW_CODEC_STATE ControlIntent _intent;
+        SW_CODEC_STATE vector<uint8> _pendingControllerStateBytes;            ///< 되살린 세운 조종자 상태. 자동 빙의가 조종자를 세우면 입히고 비운다
         SW_TRANSIENT TComponentHandle<ControllerComponent> _controller;       ///< 쥔 조종자 컴포넌트
         SW_TRANSIENT TComponentHandle<ControllerComponent> _ridingController; ///< 탈것을 모는 동안 탈것을 쥔 조종자(`setRidingController`)
         SW_TRANSIENT atomic<int32> _yawOffsetUnits;                           ///< 쌓인 요 오프셋(`kRotationOffsetUnitsPerRadian` 단위 고정소수점)

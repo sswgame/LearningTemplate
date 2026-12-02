@@ -7,6 +7,7 @@
 #include "Engine/Behavior/ActionRegistry.h"
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Navigation/INavMover.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeNodeData.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
@@ -380,6 +381,70 @@ namespace sw
         {
             target = target + delta;
         }
+    }
+
+    void BehaviorTreeRunner::captureState( BehaviorTreeRunnerState& outState ) const
+    {
+        outState._listCursor        = _listCursor;
+        outState._listTimer         = _listTimer;
+        outState._listCooldownUntil = _listCooldownUntil;
+        outState._listCounter       = _listCounter;
+        outState._listActive        = _listActive;
+        outState._listLastCondition = _listLastCondition;
+        outState._listMoveTarget    = _listMoveTarget;
+        outState._listMoveSerial    = _listMoveSerial;
+        outState._ownMoveSerial     = _ownMoveSerial;
+        outState._elapsedTime       = _elapsedTime;
+        outState._tickCount         = _tickCount;
+    }
+
+    bool BehaviorTreeRunner::restoreState( const BehaviorTreeRunnerState& state )
+    {
+        // 목록 길이는 서로 같다(`BehaviorTreeRunnerState::serializeState` 가 읽을 때 봤다) — 하나만 노드 수와 견준다.
+        const size_t nodeCount = _pTree != nullptr ? static_cast<size_t>( _pTree->getNodeCount() ) : 0;
+        if ( state._listActive.size() != nodeCount || state._listCursor.size() != nodeCount )
+            return false;
+        _listCursor        = state._listCursor;
+        _listTimer         = state._listTimer;
+        _listCooldownUntil = state._listCooldownUntil;
+        _listCounter       = state._listCounter;
+        _listActive        = state._listActive;
+        _listLastCondition = state._listLastCondition;
+        _listMoveTarget    = state._listMoveTarget;
+        _listMoveSerial    = state._listMoveSerial;
+        _ownMoveSerial     = state._ownMoveSerial;
+        _elapsedTime       = state._elapsedTime;
+        _tickCount         = state._tickCount;
+        _activeLeaf.reset();
+        _lastSucceededLeaf.reset();
+        return true;
+    }
+
+    void BehaviorTreeRunnerState::serializeState( StateIO& io )
+    {
+        io.list( _listCursor );
+        io.list( _listTimer );
+        io.list( _listCooldownUntil );
+        io.list( _listCounter );
+        io.list( _listActive );
+        io.list( _listLastCondition );
+        io.list( _listMoveTarget, uint32( sizeof( float32 ) * 3 ), [&io]( float3& target )
+        { io.value( target ); } );
+        io.list( _listMoveSerial );
+        io.value( _ownMoveSerial );
+        io.value( _elapsedTime );
+        io.value( _tickCount );
+        if ( io.isWriting() )
+            return;
+        const size_t nodeCount   = _listActive.size();
+        const bool   bSameLength = _listCursor.size() == nodeCount && _listTimer.size() == nodeCount && _listCooldownUntil.size() == nodeCount && _listCounter.size() == nodeCount &&
+                                 _listLastCondition.size() == nodeCount && _listMoveTarget.size() == nodeCount && _listMoveSerial.size() == nodeCount;
+        bool bFlagsInRange = true;
+        for ( size_t index = 0; bSameLength && index < nodeCount; ++index )
+        {
+            bFlagsInRange = bFlagsInRange && _listActive[index] <= SW_TRUE && _listLastCondition[index] <= SW_TRUE;
+        }
+        (void)io.check( bSameLength && bFlagsInRange );
     }
 
     const utf8* BehaviorTreeRunner::getActiveLeafName() const

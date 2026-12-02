@@ -8,6 +8,7 @@
 #include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Input/Map/CommonInputActions.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
@@ -43,6 +44,7 @@ namespace sw
 {
     PawnComponent::PawnComponent()
         : _intent{}
+        , _pendingControllerStateBytes{}
         , _controller{}
         , _ridingController{}
         , _yawOffsetUnits{ 0 }
@@ -102,6 +104,7 @@ namespace sw
         _requestedYawUnits.store( 0, std::memory_order_relaxed );
         _requestedPitchUnits.store( 0, std::memory_order_relaxed );
         _bRotationRequested.store( false, std::memory_order_relaxed );
+        _pendingControllerStateBytes.clear();
         _bAutoPossessDone = SW_FALSE;
         return SpawnStateReset::Reset;
     }
@@ -123,24 +126,68 @@ namespace sw
         _pitchOffsetUnits.fetch_add( static_cast<int32>( deltaPitch * scale ), std::memory_order_relaxed );
     }
 
+    void PawnControlState::serializeState( StateIO& io )
+    {
+        io.value( _controlYaw );
+        io.value( _controlPitch );
+        io.list( _spawnedControllerBytes );
+        (void)io.check( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) );
+    }
+
     void PawnComponent::serializeState( StateIO& io )
     {
-        float32 yaw   = _intent._controlYaw;
-        float32 pitch = _intent._controlPitch;
-        if ( io.isWriting() && yaw == 0.0f && pitch == 0.0f )
-            return;
+        PawnControlState state;
+        if ( io.isWriting() )
+        {
+            state = captureControlState();
+            if ( state.isEmpty() )
+                return;
+        }
         io.header( PawnComponentInternal::kStateFormat );
-        io.value( yaw );
-        io.value( pitch );
+        io.value( state );
         if ( io.isWriting() )
             return;
         io.end();
-        if ( io.check( MathUtil::isFinite( yaw ) && MathUtil::isFinite( pitch ) ) == false )
+        if ( io.isOk() )
+            restoreControlState( std::move( state ) );
+    }
+
+    PawnControlState PawnComponent::captureControlState() const
+    {
+        PawnControlState state;
+        state._controlYaw                            = _intent._controlYaw;
+        state._controlPitch                          = _intent._controlPitch;
+        state._spawnedControllerBytes                = _pendingControllerStateBytes; // 아직 세우지 않았으면 받은 그대로 다음 키에 넘긴다
+        const GameObject* const          pOwner      = getOwner();
+        const GameObjectManager* const   pManager    = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        const ControllerComponent* const pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;
+        if ( pController != nullptr && pController->isSpawnedForPawn() && pController->getOwner() != nullptr )
+            ComponentStateCodec::captureObject( *pController->getOwner(), state._spawnedControllerBytes );
+        return state;
+    }
+
+    void PawnComponent::restoreControlState( PawnControlState&& state )
+    {
+        _intent._controlYaw          = state._controlYaw;
+        _intent._controlPitch        = state._controlPitch;
+        _pendingControllerStateBytes = std::move( state._spawnedControllerBytes );
+        if ( isPossessed() == false )
             return;
-        _intent._controlYaw   = yaw;
-        _intent._controlPitch = pitch;
-        if ( isPossessed() )
-            requestControlRotation( yaw, pitch );
+        requestControlRotation( state._controlYaw, state._controlPitch );
+        GameObject* const          pOwner      = getOwner();
+        GameObjectManager* const   pManager    = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        ControllerComponent* const pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;
+        if ( pController != nullptr && pController->isSpawnedForPawn() )
+            applyPendingControllerState( *pController );
+    }
+
+    void PawnComponent::applyPendingControllerState( ControllerComponent& controller )
+    {
+        if ( _pendingControllerStateBytes.empty() || controller.getOwner() == nullptr )
+            return;
+        // 세운 조종자는 같은 프리팹(폰의 `_aiControllerPrefab`)에서 나와 컴포넌트 지역 id 키가 같다 — 뜬 오브젝트의 컴포넌트 상태가 그 자리로 간다.
+        ComponentStateCodec::restoreObject( *controller.getOwner(), _pendingControllerStateBytes );
+        _pendingControllerStateBytes.clear();
     }
 
     void PawnComponent::requestControlRotation( float32 yaw, float32 pitch )
