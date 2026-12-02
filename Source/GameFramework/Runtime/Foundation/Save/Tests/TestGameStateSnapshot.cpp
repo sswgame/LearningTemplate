@@ -106,7 +106,10 @@ namespace
 
 using namespace sw;
 
-/** @brief [GameStateSnapshotTest] 같은 목적으로 쓴 봉투는 다시 읽히고, 머리가 플레이 시간 · 저장 시각을 싣는다 */
+/**
+ * @brief [GameStateSnapshotTest] 같은 목적으로 쓴 봉투는 다시 읽히고, 머리가 플레이 시간을 싣는다. 저장 시각은 세이브에만 적고 스냅숏은 0 이다
+ * @details 리플레이 키 · 미니게임 스냅숏은 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 벽시계를 싣지 않는다(`GameStateSnapshot::writeEnvelope`).
+ */
 SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
 {
     GameStateSnapshot   snapshot;
@@ -116,7 +119,14 @@ SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
     const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
     SW_REQUIRE_TRUE( info.has_value() );
     SW_EXPECT_NEAR( 12.5, info->_playTime, 1.0e-9 );
-    SW_EXPECT_TRUE( info->_savedTime > UnixMilliseconds{ 0 } );
+    SW_EXPECT_TRUE( info->_savedTime == UnixMilliseconds{ 0 } );
+
+    vector<uint8> saveBytes;
+    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 12.5, makeMinigameBytes(), saveBytes ) );
+    const optional<GameStateSnapshot::SaveInfo> saveInfo = GameStateSnapshot::readSaveInfo( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
+    SW_REQUIRE_TRUE( saveInfo.has_value() );
+    SW_EXPECT_TRUE( saveInfo->_savedTime > UnixMilliseconds{ 0 } );
 }
 
 /** @brief [GameStateSnapshotTest] 머리가 없거나 판이 다른 버퍼는 이유를 대며 거절한다 — 옛 형식 리더를 두지 않는다 */

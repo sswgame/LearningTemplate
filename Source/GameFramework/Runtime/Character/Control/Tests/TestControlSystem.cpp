@@ -623,7 +623,9 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
     vector<ControlIntent> listIntent;
     SW_REQUIRE_TRUE( loaded.copyTrack( 0, listIntent ) );
     SW_REQUIRE_EQUAL( size_t{ 4 }, listIntent.size() );
-    SW_EXPECT_EQUAL( -0.5f, listIntent[3]._move._y );
+    ControlIntent expected = ControlRig::makeMove( -0.5f );
+    expected.quantize(); // 기록은 양자화한 의도다(-0.5 는 -64/127 칸)
+    SW_EXPECT_EQUAL( expected._move._y, listIntent[3]._move._y );
 }
 
 // ---------------------------------------------------------------------- 재생 진입점

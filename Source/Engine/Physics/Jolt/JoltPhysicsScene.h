@@ -583,8 +583,17 @@ namespace sw
         /** @brief 소프트 바디 칸을 읽어 사용자 값을 @p mapUserData 로 옮기고 @p listSoftBody 와 자리마다 견줍니다. 다르거나 모자라면 오류를 남기고 false 입니다. */
         static bool readSimulationSoftBodies( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationSoftBody>& listSoftBody,
                                               vector<SavedSimulationSoftBody>& outListSaved );
-        /** @brief 구속 칸을 읽어 @p listConstraint 와 자리마다 견주고, 구속마다 Jolt 바이트를 @p outListBytes 에 냅니다. 수 · 열쇠가 다르거나 모자라면 오류를 남기고 false 입니다. */
-        static bool readSimulationConstraints( ByteReader& reader, const vector<SimulationConstraint>& listConstraint, vector<span<const uint8>>& outListBytes );
+        /**
+         * @brief @p listConstraint 의 구속마다 시스템 안 차례를 0 부터 빈틈 없이 접은 풀이 차례입니다(자리는 @p listConstraint 와 같다).
+         * @details Jolt 는 섬 안의 구속을 시스템 안 차례로 푼다(`ConstraintManager::sSortConstraints`). 되돌리기가 이 차례로 구속을 다시 넣어야 첫 스텝이 같다.
+         */
+        vector<uint32> computeConstraintSolveOrder( const vector<SimulationConstraint>& listConstraint ) const;
+        /**
+         * @brief 구속 칸을 읽어 @p listConstraint 와 자리마다 견주고, 구속마다 Jolt 바이트를 @p outListBytes 에, 뜰 때의 풀이 차례를 @p outListSolveOrder 에 냅니다.
+         *        수 · 열쇠가 다르거나, 풀이 차례가 범위 밖이거나 겹치거나, 모자라면 오류를 남기고 false 입니다.
+         */
+        static bool readSimulationConstraints( ByteReader& reader, const vector<SimulationConstraint>& listConstraint, vector<span<const uint8>>& outListBytes,
+                                               vector<uint32>& outListSolveOrder );
         /** @brief 캐릭터 칸을 읽어 사용자 값을 @p mapUserData 로 옮기고 @p listCharacter 와 자리마다 견줍니다. 다르거나 모자라면 오류를 남기고 false 입니다. */
         static bool readSimulationCharacters( ByteReader& reader, const unordered_map<uint64, uint64>& mapUserData, const vector<SimulationCharacter>& listCharacter,
                                               vector<SavedSimulationCharacter>& outListSaved );

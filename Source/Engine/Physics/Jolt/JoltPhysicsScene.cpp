@@ -1825,8 +1825,8 @@ namespace sw
     {
         /** @brief 상태 바이트에 바디 짝 표를 앞에 두는 칸 하나의 크기입니다(사용자 값 · 차례 · Jolt 번호). */
         constexpr size_t kSimulationBodyEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + sizeof( uint32 );
-        /** @brief 구속 칸 하나의 최소 크기입니다(A 자리 · B 자리 · 차례 · Jolt 바이트 길이). */
-        constexpr size_t kSimulationConstraintEntryBytes = sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 );
+        /** @brief 구속 칸 하나의 최소 크기입니다(A 자리 · B 자리 · 차례 · 풀이 차례 · Jolt 바이트 길이). */
+        constexpr size_t kSimulationConstraintEntryBytes = sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 ) + sizeof( uint32 );
         /** @brief 캐릭터 칸 하나의 최소 크기입니다(사용자 값 · 차례 · 속도 둘(실수 셋씩) · 요 속도 · Jolt 바이트 길이). */
         constexpr size_t kSimulationVelocityBytes       = sizeof( float32 ) + sizeof( float32 ) + sizeof( float32 );
         constexpr size_t kSimulationCharacterEntryBytes = sizeof( uint64 ) + sizeof( uint32 ) + kSimulationVelocityBytes + kSimulationVelocityBytes + sizeof( float32 ) + sizeof( uint32 );
@@ -1865,12 +1865,15 @@ namespace sw
         // 관절 · 바퀴 차의 구속 상태(누적 충격량 · 모터 · 바퀴 회전)와 캐릭터. Jolt 의 SaveState 는 둘 다 싣지 않는다(캐릭터는 시스템 밖이다).
         vector<SimulationConstraint> listConstraint;
         collectSimulationConstraints( mapBodyIndex, listConstraint );
+        const vector<uint32> listSolveOrder = computeConstraintSolveOrder( listConstraint );
         writer.writeUint32( static_cast<uint32>( listConstraint.size() ) );
-        for ( const SimulationConstraint& constraint : listConstraint )
+        for ( size_t index = 0; index < listConstraint.size(); ++index )
         {
+            const SimulationConstraint& constraint = listConstraint[index];
             writer.writeUint32( constraint._bodyIndexA );
             writer.writeUint32( constraint._bodyIndexB );
             writer.writeUint32( constraint._ordinal );
+            writer.writeUint32( listSolveOrder[index] );
             JPH::StateRecorderImpl constraintRecorder;
             constraint._pConstraint->SaveState( constraintRecorder );
             JoltPhysicsSceneInternal::writeRecorded( writer, constraintRecorder );
@@ -2032,7 +2035,8 @@ namespace sw
         vector<SimulationConstraint> listConstraint;
         collectSimulationConstraints( mapBodyIndex, listConstraint );
         vector<span<const uint8>> listConstraintBytes;
-        if ( readSimulationConstraints( reader, listConstraint, listConstraintBytes ) == false )
+        vector<uint32>            listSolveOrder;
+        if ( readSimulationConstraints( reader, listConstraint, listConstraintBytes, listSolveOrder ) == false )
             return false;
         vector<SimulationCharacter> listCharacter;
         collectSimulationCharacters( listCharacter );
@@ -2072,6 +2076,21 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateNotRestored", "restoreSimulationState: Jolt could not read the state bytes" );
             return false;
+        }
+        // Jolt 는 섬 안의 구속을 시스템 안 차례로 푼다(`ConstraintManager::sSortConstraints`). 관절을 다른 차례로 다시 지은 씬은 그대로 두면 첫 스텝부터 갈려,
+        // 뜰 때의 풀이 차례로 빼고 다시 넣는다. 짝 표 밖 구속(꺼진 바디)은 풀리지 않아 차례가 상관없다.
+        vector<JPH::Constraint*> listBySolveOrder( listConstraint.size(), nullptr );
+        for ( size_t index = 0; index < listConstraint.size(); ++index )
+        {
+            listBySolveOrder[listSolveOrder[index]] = listConstraint[index]._pConstraint;
+        }
+        for ( JPH::Constraint* const pConstraint : listBySolveOrder )
+        {
+            _system.RemoveConstraint( pConstraint );
+        }
+        for ( JPH::Constraint* const pConstraint : listBySolveOrder )
+        {
+            _system.AddConstraint( pConstraint );
         }
         for ( size_t index = 0; index < listConstraint.size(); ++index )
         {
@@ -2174,7 +2193,36 @@ namespace sw
         return true;
     }
 
-    bool JoltPhysicsScene::readSimulationConstraints( ByteReader& reader, const vector<SimulationConstraint>& listConstraint, vector<span<const uint8>>& outListBytes )
+    vector<uint32> JoltPhysicsScene::computeConstraintSolveOrder( const vector<SimulationConstraint>& listConstraint ) const
+    {
+        const JPH::Constraints             listSystemConstraint = _system.GetConstraints();
+        unordered_map<const void*, uint32> mapSystemOrder;
+        mapSystemOrder.reserve( listSystemConstraint.size() );
+        for ( uint32 order = 0; order < static_cast<uint32>( listSystemConstraint.size() ); ++order )
+        {
+            mapSystemOrder[listSystemConstraint[order].GetPtr()] = order;
+        }
+        // 짝 표 구속은 모두 시스템에 들었다(`createValidJoint` · 바퀴 차가 넣는다). 시스템 차례를 0 부터 빈틈 없는 차례로 접는다.
+        vector<uint32> listSystemOrder( listConstraint.size() );
+        vector<uint32> listByOrder( listConstraint.size() );
+        for ( uint32 index = 0; index < static_cast<uint32>( listConstraint.size() ); ++index )
+        {
+            const unordered_map<const void*, uint32>::const_iterator iter = mapSystemOrder.find( listConstraint[index]._pConstraint );
+            listSystemOrder[index]                                        = iter != mapSystemOrder.end() ? iter->second : MathUtil::kMaxUInt32;
+            listByOrder[index]                                            = index;
+        }
+        std::sort( listByOrder.begin(), listByOrder.end(), [&listSystemOrder]( uint32 lhs, uint32 rhs )
+        { return listSystemOrder[lhs] != listSystemOrder[rhs] ? listSystemOrder[lhs] < listSystemOrder[rhs] : lhs < rhs; } );
+        vector<uint32> listSolveOrder( listConstraint.size() );
+        for ( uint32 position = 0; position < static_cast<uint32>( listByOrder.size() ); ++position )
+        {
+            listSolveOrder[listByOrder[position]] = position;
+        }
+        return listSolveOrder;
+    }
+
+    bool JoltPhysicsScene::readSimulationConstraints( ByteReader& reader, const vector<SimulationConstraint>& listConstraint, vector<span<const uint8>>& outListBytes,
+                                                      vector<uint32>& outListSolveOrder )
     {
         const uint32 savedCount = reader.readCount( kSimulationConstraintEntryBytes );
         if ( reader.hasOverflowed() )
@@ -2190,17 +2238,28 @@ namespace sw
         }
         // 뜰 때와 같은 열쇠(짝 표 자리) 순으로 정렬돼 있어 자리마다 견준다.
         outListBytes.assign( savedCount, span<const uint8>{} );
+        outListSolveOrder.assign( savedCount, 0 );
+        vector<uint8> listOrderSeen( savedCount, uint8{ 0 } );
         for ( uint32 index = 0; index < savedCount; ++index )
         {
             const uint32 bodyIndexA = reader.readUint32();
             const uint32 bodyIndexB = reader.readUint32();
             const uint32 ordinal    = reader.readUint32();
+            const uint32 solveOrder = reader.readUint32();
             outListBytes[index]     = JoltPhysicsSceneInternal::readRecorded( reader );
             if ( reader.hasOverflowed() )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateTruncated", "restoreSimulationState: the state bytes are truncated" );
                 return false;
             }
+            if ( solveOrder >= savedCount || listOrderSeen[solveOrder] != 0 )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateConstraintOrder", "restoreSimulationState: the solve order %# of joint or vehicle #%# is out of range or repeated - the state bytes are broken",
+                                 solveOrder, index );
+                return false;
+            }
+            listOrderSeen[solveOrder]        = 1;
+            outListSolveOrder[index]         = solveOrder;
             const SimulationConstraint& live = listConstraint[index];
             if ( live._bodyIndexA != bodyIndexA || live._bodyIndexB != bodyIndexB || live._ordinal != ordinal )
             {
