@@ -496,7 +496,7 @@ namespace sw
         {
             ID3D12GraphicsCommandList* pList = job._list.Get();
 
-            // 추적 상태에서 출발해 같은 상태로 돌아간다(서브리소스마다 — recordTextureStateDetour). 복사 큐 작업은 COMMON → COPY_DEST → COMMON 이다.
+            // 추적 상태에서 출발해 같은 상태로 돌아간다(서브리소스마다 — recordTextureStateDetour). 복사 큐 작업은 배리어 없이 COMMON 에서 암시적 승격 · 감쇠한다.
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, true );
 
             for ( uint32 mip = 0; mip < mipCount; ++mip )
