@@ -150,7 +150,7 @@ namespace sw
         , _bSpatialIndexUser{ SW_FALSE }
         , _listGridTarget{}
         , _pairedAnimationPath{}
-        , _pendingStateBytes{}
+        , _restore{}
         , _pendingPairedBytes{}
         , _pairedResumeFrames{ 0 }
         , _bPairedAbortOnCancel{ SW_FALSE }
@@ -168,8 +168,7 @@ namespace sw
             _bSpatialIndexUser = SW_TRUE;
         }
         // 시작 전에 받은 상태는 대상 정의가 읽힌 뒤(대상의 `onPostLoad`)인 지금 적용한다.
-        if ( _pendingStateBytes.empty() == false )
-            applyPendingState();
+        (void)_restore.open( *this );
         if ( pOwner == nullptr || _interactButton.empty() )
             return;
         const PawnComponent* pPawn = pOwner->getComponent<PawnComponent>();
@@ -180,6 +179,7 @@ namespace sw
 
     void InteractorComponent::onEndPlay()
     {
+        _restore.close();
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         setFocus( GameObjectHandle{}, TComponentHandle<InteractableComponent>{} );
@@ -566,21 +566,56 @@ namespace sw
 
     void InteractorComponent::serializeState( StateIO& io )
     {
-        // 읽기는 `restoreState` 가 맡는다(대상 정의 · 페어드 참가자가 서야 해서 받은 자리에서 바로 읽지 않는다).
-        SW_ASSERT( io.isWriting() );
-        vector<uint8>                pairedBytes = _pendingPairedBytes; // 참가자를 기다리는 동안은 그 바이트가 곧 진행이다
-        const GameObjectManager*     pManager    = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
-        const PairedAnimationSystem* pSystem     = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
-        if ( pairedBytes.empty() && pSystem != nullptr && _pairedSessionID != 0 )
-            pSystem->captureResumeBytes( _pairedSessionID, pairedBytes );
-        serializeBody( io, _session, pairedBytes );
+        if ( io.isWriting() )
+        {
+            vector<uint8>                pairedBytes = _pendingPairedBytes; // 참가자를 기다리는 동안은 그 바이트가 곧 진행이다
+            const GameObjectManager*     pManager    = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+            const PairedAnimationSystem* pSystem     = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
+            if ( pairedBytes.empty() && pSystem != nullptr && _pairedSessionID != 0 )
+                pSystem->captureResumeBytes( _pairedSessionID, pairedBytes );
+            serializeBody( io, _session, pairedBytes );
+            return;
+        }
+        GameObject*        pOwner   = getOwner();
+        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        if ( io.check( pManager != nullptr ) == false )
+            return;
+        // 재생 중에 받았으면 지금 쥔 페어드 세션을 뺀다. 참가자 애니메이터는 복원이 되돌렸으니 중단의 종료 크로스페이드로 덮지 않는다.
+        PairedAnimationSystem* pSystem = PairedAnimationSystem::find( *pManager );
+        if ( pSystem != nullptr && _pairedSessionID != 0 )
+            pSystem->dropSession( _pairedSessionID );
+        _pairedSessionID     = 0;
+        _bPairedStartPending = SW_FALSE;
+        _pairedResumeFrames  = 0;
+        _pendingPairedBytes.clear();
+        // 진행 중 대상은 `_focus` 다. 컴포넌트 핸들은 이 실행의 대상에서 다시 찾는다.
+        GameObject*            pFocus  = pManager->resolveGameObject( _focus );
+        InteractableComponent* pTarget = pFocus != nullptr ? pFocus->getComponent<InteractableComponent>() : nullptr;
+        setFocus( pFocus != nullptr ? _focus : GameObjectHandle{}, pTarget != nullptr ? TComponentHandle<InteractableComponent>{ pTarget } : TComponentHandle<InteractableComponent>{} );
+
+        InteractionSession restored;
+        vector<uint8>      pairedBytes;
+        serializeBody( io, restored, pairedBytes );
+        io.end();
+        if ( io.isOk() == false )
+        {
+            // 본문은 몽타주 단계 · 되돌릴 상태를 제자리에 읽는다. 반쯤 읽은 값으로 잇지 않는다.
+            _session              = InteractionSession{};
+            _montageStep          = constant::invalid_index::kInt32;
+            _resumeState          = hashed_string{};
+            _bPairedAbortOnCancel = SW_FALSE;
+            _pairedAnimationPath.clear();
+            return;
+        }
+        _session            = std::move( restored );
+        _pendingPairedBytes = std::move( pairedBytes );
     }
 
-    void InteractorComponent::restoreState( vector<uint8>&& bytes )
+    void InteractorComponent::onStateApplied( bool bRestored )
     {
-        _pendingStateBytes = std::move( bytes );
-        if ( hasBegunPlay() )
-            applyPendingState();
+        GameObjectManager* const pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        if ( bRestored && pManager != nullptr )
+            resumePairedAnimation( *pManager );
     }
 
     void InteractorComponent::serializeBody( StateIO& io, InteractionSession& inoutSession, vector<uint8>& inoutPairedBytes )
@@ -606,52 +641,6 @@ namespace sw
         io.flag( _bPairedAbortOnCancel );
         io.value( _pairedAnimationPath );
         io.list( inoutPairedBytes );
-    }
-
-    void InteractorComponent::applyPendingState()
-    {
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        vector<uint8>      bytes    = std::move( _pendingStateBytes );
-        _pendingStateBytes.clear();
-        if ( pManager == nullptr )
-            return;
-        // 재생 중에 받았으면 지금 쥔 페어드 세션을 뺀다. 참가자 애니메이터는 복원이 되돌렸으니 중단의 종료 크로스페이드로 덮지 않는다.
-        PairedAnimationSystem* pSystem = PairedAnimationSystem::find( *pManager );
-        if ( pSystem != nullptr && _pairedSessionID != 0 )
-            pSystem->dropSession( _pairedSessionID );
-        _pairedSessionID     = 0;
-        _bPairedStartPending = SW_FALSE;
-        _pairedResumeFrames  = 0;
-        _pendingPairedBytes.clear();
-        // 진행 중 대상은 `_focus` 다. 컴포넌트 핸들은 이 실행의 대상에서 다시 찾는다.
-        GameObject*            pFocus  = pManager->resolveGameObject( _focus );
-        InteractableComponent* pTarget = pFocus != nullptr ? pFocus->getComponent<InteractableComponent>() : nullptr;
-        setFocus( pFocus != nullptr ? _focus : GameObjectHandle{}, pTarget != nullptr ? TComponentHandle<InteractableComponent>{ pTarget } : TComponentHandle<InteractableComponent>{} );
-
-        InteractionSession restored;
-        vector<uint8>      pairedBytes;
-        bool               bRead = false;
-        {
-            Archive archive( bytes.data(), static_cast<uint64>( bytes.size() ) );
-            StateIO io( archive );
-            serializeBody( io, restored, pairedBytes );
-            io.end();
-            bRead = io.isOk();
-        }
-        if ( bRead == false )
-        {
-            SW_LOG_WARNING_ID( "Interactor.SavedStateUnread", "'%#': the saved interaction state does not fit its target - the interaction is not resumed", pOwner->getName().c_str() );
-            _session              = InteractionSession{};
-            _montageStep          = constant::invalid_index::kInt32;
-            _resumeState          = hashed_string{};
-            _bPairedAbortOnCancel = SW_FALSE;
-            _pairedAnimationPath.clear();
-            return;
-        }
-        _session            = std::move( restored );
-        _pendingPairedBytes = std::move( pairedBytes );
-        resumePairedAnimation( *pManager );
     }
 
     void InteractorComponent::resumePairedAnimation( GameObjectManager& manager )

@@ -1,6 +1,7 @@
 // RTSSelectionTest — RTS 선택: 같은 종류 고르기, 겹친 유닛 · 상한을 넘는 상태 거절, 그리고 명령 입력 컴포넌트의 저장 계약(고른 유닛 · 부대는 이 컴포넌트의 구간이다). 키트 GF_Client_RealTimeStrategy(nogpu).
 #include "pch.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -158,7 +159,7 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     }
     vector<uint8> bytes;
     written.writeData( bytes );
-    pCommandInput->restoreState( vector<uint8>( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *pCommandInput, vector<uint8>( bytes ) );
     SW_EXPECT_TRUE( pCommandInput->isSelected( selected ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), pCommandInput->getSelection().getGroup( 0 ).size() );
     SW_EXPECT_EQUAL( grouped.packed(), pCommandInput->getSelection().getGroup( 0 )[0].packed() );
@@ -170,8 +171,8 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     rewritten.writeData( rewrittenBytes );
     SW_EXPECT_TRUE( rewrittenBytes == bytes );
 
-    SW_EXPECT_LOG( "RTSCommandInput.SavedSelectionRefused" );
+    SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
     bytes.pop_back();
-    pCommandInput->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *pCommandInput, std::move( bytes ) );
     SW_EXPECT_TRUE( pCommandInput->isSelected( selected ) );
 }

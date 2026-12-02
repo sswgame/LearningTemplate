@@ -79,7 +79,7 @@ namespace sw
         , _target{}
         , _listPendingEdit{}
         , _soundQueue{}
-        , _pendingStateBytes{}
+        , _restore{}
         , _intentSlots{}
         , _startPosition{}
         , _breakProgress{ 0.0f }
@@ -133,8 +133,13 @@ namespace sw
             pCamera->setAngles( _startYaw.radians(), _startPitch.radians() );
         if ( pGameMode != nullptr && pGameMode->isStarted() )
             initializeBody( *pGameMode );
-        if ( _pendingStateBytes.empty() == false )
-            applyPendingState();
+        (void)_restore.open( *this );
+    }
+
+    void VoxelPlayerComponent::onEndPlay()
+    {
+        _restore.close();
+        Component::onEndPlay();
     }
 
     void VoxelPlayerComponent::serializeState( StateIO& io )
@@ -156,22 +161,6 @@ namespace sw
             _body.setPosition( position );
             _bBodyPlaced = SW_TRUE;
         }
-    }
-
-    void VoxelPlayerComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _pendingStateBytes = std::move( bytes );
-        if ( hasBegunPlay() )
-            applyPendingState();
-    }
-
-    void VoxelPlayerComponent::applyPendingState()
-    {
-        Archive    archive( _pendingStateBytes.data(), _pendingStateBytes.size() );
-        const bool bRead = readState( archive );
-        _pendingStateBytes.clear();
-        if ( bRead == false )
-            SW_LOG_WARNING_ID( "VoxelPlayer.SavedPlayerStateDoes", "[Voxel] the saved player state does not match this build - starting at the spawn" );
     }
 
     void VoxelPlayerComponent::onTick( TickContext& context )

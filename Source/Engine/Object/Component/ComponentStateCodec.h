@@ -11,7 +11,7 @@
  *          - `void serializeState( StateIO& io )`: 지금 상태를 쓴다. 첫 값은 그 컴포넌트의 형식 버전으로 둔다.
  *          - `[[nodiscard]] bool readState( Archive& archive )`: 받은 바이트를 읽는다(`SW_DECLARE_STATE_IO` 류가 낸다). 읽지 못하면 지금 값을 둔다.
  *          - 받은 자리에서 읽지 못하는 컴포넌트(카탈로그 · 플레이 시작을 기다린다)는 `SW_DEFERRED_STATE_RESTORE( 멤버 )` 로 선언한다. 코덱은 그 `DeferredStateRestore` 에 바이트를 넘기고,
- *            들고 있는 동안은 그 바이트를 그대로 뜬다. 손으로 쓴 `restoreState` · `getPendingStateBytes` 는 옮기는 중인 옛 길이다(`make` 의 shortcut 주석).
+ *            들고 있는 동안은 그 바이트를 그대로 뜬다. 손으로 바이트를 보관하는 `restoreState` · `getPendingStateBytes` 는 `make` 가 거절한다.
  *          읽은 뒤에는 두 길 모두 `Component::onStateApplied` 가 불린다.
  */
 #pragma once
@@ -54,7 +54,7 @@ namespace sw
             : std::is_same<bool, decltype( std::declval<T&>().readState( std::declval<Archive&>() ) )>
         {
         };
-        /** @brief 손으로 바이트를 보관하던 옛 약속(`restoreState`)이 남았는지 봅니다. 남았으면 코덱이 거절한다. */
+        /** @brief 손으로 바이트를 보관하는 `restoreState` 가 있는지 봅니다. 있으면 코덱이 거절한다(보관은 `DeferredStateRestore` 하나로 한다). */
         template <typename T, typename = void>
         struct HasHandRestore : std::false_type
         {
@@ -63,7 +63,7 @@ namespace sw
         struct HasHandRestore<T, std::void_t<decltype( std::declval<T&>().restoreState( std::declval<vector<uint8>&&>() ) )>> : std::true_type
         {
         };
-        /** @brief 손으로 보관한 바이트를 보이던 옛 약속(`getPendingStateBytes`)이 남았는지 봅니다. */
+        /** @brief 손으로 보관한 바이트를 보이는 `getPendingStateBytes` 가 있는지 봅니다. 있으면 코덱이 거절한다. */
         template <typename T, typename = void>
         struct HasHandPendingBytes : std::false_type
         {
@@ -100,11 +100,9 @@ namespace sw
         static ComponentStateCodec make( const utf8* pTypeName )
         {
             using namespace ComponentStateCodecTraits;
-            static_assert( HasReadState<TComponent>::value || HasHandRestore<TComponent>::value, "ComponentStateCodec needs [[nodiscard]] bool readState( Archive& ) - declare SW_DECLARE_STATE_IO or its variants" );
-            static_assert( IsDeferred<TComponent>::value == false || HasReadState<TComponent>::value, "SW_DEFERRED_STATE_RESTORE applies the held bytes with readState( Archive& )" );
-            static_assert( IsDeferred<TComponent>::value == false || ( HasHandRestore<TComponent>::value == false && HasHandPendingBytes<TComponent>::value == false ),
-                           "a component that declares SW_DEFERRED_STATE_RESTORE does not keep its own restoreState / getPendingStateBytes" );
-            // shortcut: 손 보관(`restoreState` · `getPendingStateBytes`)이 남은 형식이 있어 옛 길을 둔다. 모두 `SW_DEFERRED_STATE_RESTORE` 로 옮기면 옛 길을 지우고 둘 다 static_assert 로 거절한다.
+            static_assert( HasReadState<TComponent>::value, "ComponentStateCodec needs [[nodiscard]] bool readState( Archive& ) - declare SW_DECLARE_STATE_IO or its variants" );
+            static_assert( HasHandRestore<TComponent>::value == false && HasHandPendingBytes<TComponent>::value == false,
+                           "do not hold restore bytes by hand (restoreState / getPendingStateBytes) - declare SW_DEFERRED_STATE_RESTORE( member ) and open it when ready" );
             return ComponentStateCodec{ pTypeName, &TComponent::StaticType, &ComponentStateCodec::writeState<TComponent>, &ComponentStateCodec::readState<TComponent> };
         }
 
@@ -118,10 +116,6 @@ namespace sw
             if constexpr ( ComponentStateCodecTraits::IsDeferred<TComponent>::value )
             {
                 component.getDeferredStateRestore().receive( component, std::move( bytes ) );
-            }
-            else if constexpr ( ComponentStateCodecTraits::HasHandRestore<TComponent>::value )
-            {
-                component.restoreState( std::move( bytes ) ); // 옛 길(`make` 의 shortcut 주석)
             }
             else
             {
@@ -163,14 +157,6 @@ namespace sw
                 if ( heldBytes.empty() == false )
                 {
                     outBytes = heldBytes;
-                    return;
-                }
-            }
-            else if constexpr ( ComponentStateCodecTraits::HasHandPendingBytes<TComponent>::value )
-            {
-                if ( typed.getPendingStateBytes().empty() == false ) // 옛 길(`make` 의 shortcut 주석)
-                {
-                    outBytes = typed.getPendingStateBytes();
                     return;
                 }
             }

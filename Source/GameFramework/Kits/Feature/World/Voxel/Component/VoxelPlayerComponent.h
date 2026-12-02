@@ -16,6 +16,7 @@
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -57,6 +58,7 @@ namespace sw
         ~VoxelPlayerComponent() override;
 
         void onBeginPlay() override;
+        void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
         // ---- 다른 컴포넌트가 읽는 값입니다(이 컴포넌트가 쓰지 않는 그룹에서 읽습니다) ----
@@ -72,13 +74,11 @@ namespace sw
         [[nodiscard]] bool findTarget( VoxelCoord& outBlock ) const;
         /** @brief 몸의 위치와 핫바를 기록합니다. `ComponentStateCodec::captureObject` 가 부릅니다. 부순 · 놓은 블록 수는 상태 칸이라 씬 스냅숏이 옮긴다(`onBeginPlay` 가 덮지 않는다). */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief `writeState` 가 기록한 바이트로 복원합니다. 플레이 시작 전이면 보관했다가 `onBeginPlay` 끝에 적용합니다. 읽지 못하면 처음 위치에서 시작합니다. */
-        void restoreState( vector<uint8>&& bytes );
-        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약 — 있으면 그것이 곧 상태다). */
-        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
-        float32              getBreakProgress() const { return _breakProgress; }
-        uint32               getBrokenCount() const { return _brokenCount; }
-        uint32               getPlacedCount() const { return _placedCount; }
+        /** @brief 플레이 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 끝에 연다. 읽지 못하면 처음 위치에서 시작한다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
+        float32 getBreakProgress() const { return _breakProgress; }
+        uint32  getBrokenCount() const { return _brokenCount; }
+        uint32  getPlacedCount() const { return _placedCount; }
         /** @brief 몸을 처음 놓은 위치입니다. 테스트와 감시 값이 걸은 거리를 측정할 때 기준으로 씁니다. */
         const AbsolutePosition& getStartPosition() const { return _startPosition; }
 
@@ -114,8 +114,6 @@ namespace sw
         void placeBlock( const VoxelGameModeComponent& gameMode, const VoxelBlockCatalog& catalog );
         void scheduleFlush();
         void flushPending();
-        /** @brief 보관해 둔 복원 바이트를 적용합니다. */
-        void applyPendingState();
 
     private:
         PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m )
@@ -156,13 +154,13 @@ namespace sw
         SW_CODEC_STATE VoxelBody   _body;
         SW_CODEC_STATE VoxelHotbar _hotbar;
         SW_TRANSIENT VoxelRayHit   _target;
-        SW_TRANSIENT vector<BlockEdit> _listPendingEdit;
-        SW_TRANSIENT GameSoundQueue    _soundQueue;       ///< 재생할 소리입니다. 오디오는 게임 스레드에서 틱이 끝난 뒤 재생합니다.
-        SW_TRANSIENT vector<uint8>    _pendingStateBytes; ///< 플레이 시작 전에 받은 복원 바이트입니다(`restoreState`).
-        SW_TRANSIENT IntentSlots      _intentSlots;
-        SW_TRANSIENT AbsolutePosition _startPosition; ///< 몸을 처음 놓은 절대 자리(복셀 월드 좌표)
-        SW_TRANSIENT float32          _breakProgress;
-        SW_TRANSIENT Countdown        _placeCooldown; ///< 버튼을 누르고 있을 때의 놓기 간격입니다(늦은 만큼 이어서 셉니다).
+        SW_TRANSIENT vector<BlockEdit>      _listPendingEdit;
+        SW_TRANSIENT GameSoundQueue         _soundQueue; ///< 재생할 소리입니다. 오디오는 게임 스레드에서 틱이 끝난 뒤 재생합니다.
+        SW_CODEC_STATE DeferredStateRestore _restore;    ///< 플레이 시작 전에 받은 상태
+        SW_TRANSIENT IntentSlots            _intentSlots;
+        SW_TRANSIENT AbsolutePosition       _startPosition; ///< 몸을 처음 놓은 절대 자리(복셀 월드 좌표)
+        SW_TRANSIENT float32                _breakProgress;
+        SW_TRANSIENT Countdown              _placeCooldown; ///< 버튼을 누르고 있을 때의 놓기 간격입니다(늦은 만큼 이어서 셉니다).
         PROPERTY( RuntimeState )
         uint32 _brokenCount{ 0 };
         PROPERTY( RuntimeState )

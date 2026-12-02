@@ -76,7 +76,7 @@ namespace sw
         , _bRestoringState{ SW_FALSE }
         , _bWantsTick{ SW_FALSE }
         , _bManualTime{ SW_FALSE }
-        , _pendingStateBytes{}
+        , _restore{}
         , _healthAttribute{ CombatAttributes::health() } // 프레임워크 공용 어트리뷰트 세트의 이름(엔진 상수) — 다른 세트를 쓰는 데이터가 덮는다
         , _maxHealthAttribute{ CombatAttributes::maxHealth() }
         , _bShowDamageNumbers{ SW_FALSE }
@@ -111,12 +111,13 @@ namespace sw
         Component::onBeginPlay();
         if ( _abilitySetID.empty() == false )
             (void)grantAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다
-        (void)applyPendingState();                        // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
+        (void)_restore.open( *this );                     // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
         IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), true );
     }
 
     void AbilitySystemComponent::onEndPlay()
     {
+        _restore.close();
         cancelAllAbilities();
         Component::onEndPlay();
     }
@@ -146,7 +147,7 @@ namespace sw
             _blockedAbilityTagCounts.updateCount( tag, -_blockedAbilityTagCounts.getCount( tag ) );
         }
         _listAttributeSet.clear();
-        _pendingStateBytes.clear();
+        _restore.reset();
         _time                       = 0.0f;
         _effectLogCount             = 0;
         _blockedHealthDecreaseCount = 0;

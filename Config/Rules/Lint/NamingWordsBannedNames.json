@@ -7143,6 +7143,7 @@
     "read_scenario_report": "stage_report.read_stage_report — 단계 보고 읽기가 둘이었고 이쪽은 부르는 곳이 없었다",
     "SW_ENABLE_VCPKG": "지운 CMake 옵션 — 모든 프리셋이 vcpkg 를 쓰고 끄는 구성이 없었다",
     "SW_ENABLE_TIME_TRACE": "지운 CMake 옵션 — 켜는 프리셋 · 스크립트가 없었다. 컴파일 시간을 잴 때는 CMAKE_CXX_FLAGS 로 -ftime-trace 를 직접 준다",
+    "readStateOrRevert": "readState — GameMode 의 되돌리는 읽기는 상태 코덱 계약 readState( Archive& ) 하나로 부른다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

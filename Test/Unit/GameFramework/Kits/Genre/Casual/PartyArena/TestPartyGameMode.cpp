@@ -3,6 +3,7 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -108,7 +109,7 @@ SW_TEST_CASE_F( PartyGameModeTest, PlayerCommandsMoveAndTheStateRoundTrips )
 
     vector<uint8> bytes = saveState();
     advance( 30 );
-    _pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( movedX, _pGameMode->getPlayerX(), 1.0e-4f );
     SW_EXPECT_EQUAL( 0, _pGameMode->getRound() );
     _manager.endPlay();

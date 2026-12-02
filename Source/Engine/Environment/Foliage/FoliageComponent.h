@@ -193,8 +193,8 @@ namespace sw
          * @details 컴포넌트 기준이라 월드 원점 옮기기 · 다른 판 번호의 배치에서도 맞는다. 배치는 규칙에서 다시 계산하므로 싣지 않는다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief `writeState` 의 바이트로 벤 자리를 되돌리고 셀 보이기를 맞춥니다. 맞지 않는 바이트는 알리고 지금 값으로 둡니다. 게임 스레드, 틱 밖에서 부릅니다. */
-        void restoreState( vector<uint8>&& bytes );
+        /** @brief 되돌린 벤 자리로 셀 보이기를 맞춥니다(상태 코덱, 게임 스레드, 틱 밖). */
+        void onStateApplied( bool bRestored ) override;
         /** @brief 지금 베여 숨은 인스턴스 수입니다. */
         uint32 getCutInstanceCount() const { return _cutInstanceCount; }
 

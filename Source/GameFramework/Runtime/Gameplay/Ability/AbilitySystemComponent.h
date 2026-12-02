@@ -19,9 +19,11 @@
 
 #include "Engine/Character/Hit/IHitReceiver.h"
 #include "Engine/Foundation/GameObjectHandle.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Combat/Health/IHealthSource.h"
@@ -125,7 +127,7 @@ namespace sw
      *          체력 어트리뷰트의 이름은 `_healthAttribute` 와 `_maxHealthAttribute` 로 바꿀 수 있다.
      *
      *          저장: 설정은 PROPERTY 로, 런타임 상태(어트리뷰트 base, 걸린 이펙트, 이펙트 밖 태그, 실행 중 어빌리티의 진행)는 `ComponentStateCodec` 계약
-     *          (`serializeState` / `restoreState`, `AbilitySaveState`)으로 모든 게임의 상태 스냅샷에 실린다(정적 등록 — 게임이 적지 않는다).
+     *          (`serializeState` / `readState`, `AbilitySaveState`)으로 모든 게임의 상태 스냅샷에 실린다(정적 등록 — 게임이 적지 않는다).
      *          부여한 어빌리티는 싣지 않고 플레이를 시작할 때 세트가 다시 준다. 실행 중이던 어빌리티는 같은 단계로 다시 세운다(`Ability::resumeActivation`).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Ability System Component", Tooltip = "Attributes, gameplay effects, abilities and gameplay tags (Unreal GAS style)" )
@@ -177,11 +179,9 @@ namespace sw
          * @details 읽기는 끝까지 맞고 세트 · 카탈로그 · 부여한 어빌리티와도 맞을 때만 한 번에 적용한다(`applySaveState`). 맞지 않으면 아무것도 바꾸지 않고 거절한다.
          *          세이브와 리플레이 키가 같은 본문이다. 이펙트 · 쿨다운을 이어 가는 이상 그것을 건 발동도 이어 가야 상태가 맞는다.
          */
-        void serializeState( StateIO& io );
-        /** @brief 다시 만든 컴포넌트가 상태를 받습니다. 플레이 시작 전이면 보관했다가 세트를 준 뒤(`onBeginPlay`) 적용합니다 — 세트가 어트리뷰트를 만든 뒤라야 읽힌다. */
-        void restoreState( vector<uint8>&& bytes );
-        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약 — 있으면 그것이 곧 상태다). */
-        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 플레이 시작 전에 받은 상태는 세트를 준 뒤(`onBeginPlay`) 연다. 세트가 어트리뷰트를 만든 뒤라야 읽힌다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
 
         // --------------------------------------------------------------------------
         // 1) 시간, 카탈로그, 세트
@@ -544,8 +544,6 @@ namespace sw
          * @details 훅을 끈 채 base · 이펙트 · 태그를 모두 쓴 뒤 한 번에 클램프한다. 하나씩 쓰면 체력이 그 순간의 최대 체력(기본값)으로 잘린다(180/200 → 100/200).
          */
         [[nodiscard]] bool applySaveState( const AbilitySaveState& state );
-        /** @brief 보관한 상태(`restoreState`)를 읽어 적용합니다. 보관한 것이 없으면 false 입니다. */
-        bool applyPendingState();
 
         // ---- 스레드와 연결된 UI ----
         /**
@@ -578,18 +576,18 @@ namespace sw
         const AbilityCatalog*                                                                              _pCatalog;
         const AbilityClassRegistry*                                                                        _pClassRegistry;
         SW_CODEC_STATE float32                                                                             _time;
-        SW_TRANSIENT IDAllocator<uint64>   _handleIDAllocator;
-        SW_TRANSIENT AbilityEffectLogEntry _arrEffectLog[kEffectLogCapacity]; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
-        SW_TRANSIENT uint32                _effectLogCount;                   ///< 적은 누계(다음 칸은 `% kEffectLogCapacity`)
-        SW_TRANSIENT uint32                _listLockDepth;
-        SW_TRANSIENT uint32                _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
-        const AbilityEffectContext*        _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
-        SW_TRANSIENT uint8                 _bHasPendingRemoval;
-        SW_TRANSIENT uint8                 _bRefreshingOngoingTags; ///< `refreshOngoingTagRequirements` 안이다 — 그 안에서 바뀐 태그로 다시 들어가지 않는다
-        SW_TRANSIENT uint8                 _bRestoringState;        ///< `applySaveState` 안이다 — 집계 · 태그 반응 · 피해 숫자를 미룬다
-        SW_TRANSIENT uint8                 _bWantsTick;             ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
-        SW_TRANSIENT uint8                 _bManualTime;            ///< `setManualTime` — 틱을 늘 끈다
-        SW_TRANSIENT vector<uint8> _pendingStateBytes;              ///< 플레이 시작 전에 받은 상태(`restoreState`)
+        SW_TRANSIENT IDAllocator<uint64>    _handleIDAllocator;
+        SW_TRANSIENT AbilityEffectLogEntry  _arrEffectLog[kEffectLogCapacity]; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
+        SW_TRANSIENT uint32                 _effectLogCount;                   ///< 적은 누계(다음 칸은 `% kEffectLogCapacity`)
+        SW_TRANSIENT uint32                 _listLockDepth;
+        SW_TRANSIENT uint32                 _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
+        const AbilityEffectContext*         _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
+        SW_TRANSIENT uint8                  _bHasPendingRemoval;
+        SW_TRANSIENT uint8                  _bRefreshingOngoingTags; ///< `refreshOngoingTagRequirements` 안이다 — 그 안에서 바뀐 태그로 다시 들어가지 않는다
+        SW_TRANSIENT uint8                  _bRestoringState;        ///< `applySaveState` 안이다 — 집계 · 태그 반응 · 피해 숫자를 미룬다
+        SW_TRANSIENT uint8                  _bWantsTick;             ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
+        SW_TRANSIENT uint8                  _bManualTime;            ///< `setManualTime` — 틱을 늘 끈다
+        SW_CODEC_STATE DeferredStateRestore _restore;                ///< 플레이 시작 전에 받은 상태
 
         // ---- 저장되는 설정 ----
         PROPERTY( Category = "Ability System", DisplayName = "Ability Set", Tooltip = "Ability set id in the AbilityCatalog, granted on begin play" )

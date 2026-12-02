@@ -75,7 +75,7 @@ namespace sw
         : _listSpawned{}
         , _listPool{}
         , _listFollowedAsset{}
-        , _pendingStateBytes{}
+        , _restore{}
         , _soundQueue{}
         , _compactThreshold{ GameModeComponentInternal::kMinCompactThreshold }
         , _pendingRuleDeltaTime{}
@@ -98,14 +98,14 @@ namespace sw
             return;
         _bStarted = SW_TRUE;
         hookTickAfter();
-        if ( _pendingStateBytes.empty() == false )
-            applyPendingState();
+        (void)_restore.open( *this );
         scheduleFlush();
         onGameStarted();
     }
 
     void GameModeComponent::onEndPlay()
     {
+        _restore.close();
         despawnViews();
         _bStarted = SW_FALSE;
         Component::onEndPlay();
@@ -314,25 +314,6 @@ namespace sw
         return pManager != nullptr && pManager->hasRestoredDerivedState( *this, orderKey );
     }
 
-    bool GameModeComponent::readStateOrRevert( Archive& archive )
-    {
-        Archive previous;
-        writeState( previous );
-        if ( StateIO::readInPlace( *this, archive ) )
-            return true;
-        previous.setReadModeAndResetPosition( true );
-        if ( StateIO::readInPlace( *this, previous ) == false )
-            SW_LOG_ERROR_ID( "GameMode.StateNotReverted", "GameMode '%#': a refused state was read halfway and the state before it cannot be read back", getTypeName().c_str() );
-        return false;
-    }
-
-    void GameModeComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _pendingStateBytes = std::move( bytes );
-        if ( _bStarted == SW_TRUE )
-            applyPendingState();
-    }
-
     void GameModeComponent::despawnViews()
     {
         GameObjectManager* pManager = getObjectManager();
@@ -363,11 +344,8 @@ namespace sw
         return pDevSwitch != nullptr && pDevSwitch->isGameAutoplayOn();
     }
 
-    void GameModeComponent::applyPendingState()
+    void GameModeComponent::onStateApplied( bool bRestored )
     {
-        Archive    archive( _pendingStateBytes.data(), _pendingStateBytes.size() );
-        const bool bRestored = readStateOrRevert( archive );
-        _pendingStateBytes.clear();
         GameObjectManager* const pManager = getObjectManager();
         if ( bRestored == false && pManager != nullptr )
             pManager->restoreDerivedStates( *this, {} ); // 거절한 상태와 함께 읽은 몸 상태다 — 앞 판으로 다시 세우는 몸에 입히지 않는다

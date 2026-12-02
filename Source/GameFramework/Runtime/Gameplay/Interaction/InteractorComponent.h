@@ -12,6 +12,7 @@
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -87,16 +88,15 @@ namespace sw
          * @brief 상호작용 진행(`InteractionSession` · 몽타주 단계 · 누름 가장자리)과 이 하는 쪽이 연 페어드 애니메이션 세션의 진행을 씁니다(상태 코덱).
          * @details 대상은 `_focus`(상태 칸)라 복원이 안정 정체로 다시 잇고, 정의는 대상의 것을 id 로 대조해 쥔다. 페어드 세션은 세션 주인인 시스템의 길
          *          (`PairedAnimationSystem::collectRoleObjects` · `captureResumeBytes` · `resumeSession`)로 싣고 다시 세운다. `PairedAnimationComponent` 와 같은 길이다.
+         *          읽기는 지금 쥔 페어드 세션을 종료 크로스페이드 없이 빼고 시작한다(게임 스레드, 틱 밖). 읽지 못하면 상호작용 없이 잇는다.
          */
-        void serializeState( StateIO& io );
-        /** @brief 상태를 돌려줍니다. 시작 전이면 보관했다가 `onBeginPlay` 가 적용한다. 재생 중이면 지금 쥔 페어드 세션을 종료 크로스페이드 없이 빼고 받은 진행으로 다시 세운다. */
-        void restoreState( vector<uint8>&& bytes );
-        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약). */
-        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 시작 전에 받은 상태는 대상 정의가 읽힌 뒤(`onBeginPlay`) 연다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
+        /** @brief 받은 페어드 진행으로 세션을 다시 세웁니다. */
+        void onStateApplied( bool bRestored ) override;
 
     private:
-        /** @brief 보관한 상태를 적용합니다(게임 스레드, 틱 밖). 읽지 못하면 경고하고 상호작용 없이 잇는다. */
-        void applyPendingState();
         /** @brief 상태 바이트 본문입니다. 쓰기 · 읽기가 같은 차례를 쓴다. 읽을 때 진행은 @p inoutSession 에 받고, 정의는 `_focus` 의 대상에서 id 로 찾는다. */
         void serializeBody( StateIO& io, InteractionSession& inoutSession, vector<uint8>& inoutPairedBytes );
         /** @brief 받은 페어드 진행(`_pendingPairedBytes`)으로 세션을 다시 세웁니다. 참가자의 클립을 읽는 중이면 바이트를 둔 채 다음 틱 뒤에 다시 시도한다. */
@@ -167,9 +167,9 @@ namespace sw
         SW_TRANSIENT uint8                                   _bPressed;
         SW_TRANSIENT uint8                                   _bPairedStartPending; ///< 페어드 애니메이션 시작을 틱 뒤로 미뤘다. 그 사이 취소되면 내려 시작하지 않는다
         SW_TRANSIENT uint8                                   _bSpatialIndexUser;   ///< 씬 공간 색인의 `_space` 층 사용자로 세어졌다(BeginPlay ~ EndPlay)
-        SW_TRANSIENT vector<Component*> _listGridTarget;                           ///< 공간 색인 질의 결과(틱마다 다시 채운다)
-        SW_TRANSIENT string             _pairedAnimationPath;                      ///< 쥔 페어드 세션의 에셋 경로(고른 세트). 복원이 이 에셋으로 다시 세운다
-        SW_TRANSIENT vector<uint8> _pendingStateBytes;                             ///< 시작 전에 받은 복원 바이트(`restoreState`)
+        SW_TRANSIENT vector<Component*>     _listGridTarget;                       ///< 공간 색인 질의 결과(틱마다 다시 채운다)
+        SW_TRANSIENT string                 _pairedAnimationPath;                  ///< 쥔 페어드 세션의 에셋 경로(고른 세트). 복원이 이 에셋으로 다시 세운다
+        SW_CODEC_STATE DeferredStateRestore _restore;                              ///< 시작 전에 받은 상태
         SW_TRANSIENT vector<uint8> _pendingPairedBytes;                            ///< 참가자가 준비되기를 기다리는 페어드 진행
         SW_TRANSIENT uint16        _pairedResumeFrames;                            ///< 페어드 진행을 다시 세우려고 기다린 틱 수. 상한을 넘으면 경고하고 버린다
         SW_TRANSIENT uint8         _bPairedAbortOnCancel;                          ///< 쥔 페어드 세션이 진행 중인 상호작용의 것이다. 취소하면 중단하고, 완료한 뒤에는 자기 끝까지 간다

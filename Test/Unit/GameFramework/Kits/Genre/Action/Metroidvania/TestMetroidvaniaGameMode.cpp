@@ -3,6 +3,7 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -165,7 +166,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     Archive written;
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
-    test._pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getAbilityCount() );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getVisitedAreaCount() );
     SW_EXPECT_TRUE( test._pGameMode->getDeathRest().getRespawnSite() == hashed_string( "bench" ) );

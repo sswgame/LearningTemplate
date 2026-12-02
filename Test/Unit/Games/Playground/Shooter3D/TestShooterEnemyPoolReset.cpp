@@ -7,6 +7,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/RagdollComponent.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -159,7 +160,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredEnemyContinuesFromTheWrittenSta
     vector<uint8> bytes;
     archive.writeData( bytes );
     SW_REQUIRE_FALSE( pTarget->launchRestored( GameObjectHandle{} ) ); // 받은 상태가 없으면 새 판의 값으로 서지 않는다
-    pTarget->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *pTarget, std::move( bytes ) );
 
     SW_REQUIRE_TRUE( pTarget->launchRestored( GameObjectHandle{} ) );
     SW_EXPECT_TRUE( pTarget->isAlive() );

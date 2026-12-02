@@ -58,7 +58,7 @@ namespace sw
 {
     WesternHorseComponent::WesternHorseComponent()
         : _horse{}
-        , _pendingStateBytes{}
+        , _restore{}
         , _bOpened{ SW_FALSE }
         , _bFailed{ SW_FALSE }
         , _reserved{ 0 }
@@ -75,6 +75,7 @@ namespace sw
         if ( pMount != nullptr && pMount->findHorse() == &_horse )
             pMount->linkHorse( nullptr );
         _bOpened = SW_FALSE;
+        _restore.close();
         Component::onEndPlay();
     }
 
@@ -90,7 +91,7 @@ namespace sw
                 _bFailed = SW_TRUE;
                 return;
             }
-            applyPendingState();
+            (void)_restore.open( *this );
         }
         _horse.update( context.getDeltaTime(), context.getDeltaTime().count() * _gameHoursPerSecond );
         vector<WesternHorseEvent> listEvent;
@@ -139,26 +140,5 @@ namespace sw
         if ( bOpened == SW_TRUE )
             io.valueAtomic( _horse );
         io.end();
-    }
-
-    void WesternHorseComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _pendingStateBytes = std::move( bytes );
-        if ( _bOpened == SW_TRUE )
-            applyPendingState();
-    }
-
-    void WesternHorseComponent::applyPendingState()
-    {
-        if ( _pendingStateBytes.empty() )
-            return;
-        Archive    archive( _pendingStateBytes.data(), _pendingStateBytes.size() );
-        const bool bRead = readState( archive );
-        _pendingStateBytes.clear();
-        if ( bRead == false )
-        {
-            const GameObject* pOwner = getOwner();
-            SW_LOG_WARNING_ID( "WesternHorse.HorseStateCouldNot", "[Western] horse '%#' state could not be restored - it starts fresh", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
-        }
     }
 } // namespace sw

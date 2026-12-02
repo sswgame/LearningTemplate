@@ -10,6 +10,7 @@
 
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
@@ -29,7 +30,7 @@ namespace sw
      * @details 첫 틱에 디렉터(`_gameMode`)의 카탈로그로 말을 열고 같은 오브젝트의 `WesternHorseMountComponent` 에 빌려 준다(`linkHorse`). 디렉터가 판을 열지 못했거나
      *          품종이 카탈로그에 없거나 탈것 컴포넌트가 없으면 오류를 한 번 남기고 서지 않는다(기본 품종으로 바꾸지 않는다).
      *          PostUpdate 틱에서 시간을 흘린다 — 탈것 컴포넌트(PostPhysics)가 그 프레임의 질주로 스태미나를 쓴 뒤다. 게임 시간은 실제 초 × `_gameHoursPerSecond` 이다.
-     *          상태는 스냅숏에 싣는다(`writeState` · `restoreState`, 이 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다). 복원 바이트는 말을 연 뒤에 적용한다.
+     *          상태는 스냅숏에 싣는다(`writeState` · `readState`, 이 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다). 복원 바이트는 말을 연 뒤에 적용한다.
      */
     REFLECT( Category = "Western", DisplayName = "Western Horse", Tooltip = "Owns one WesternHorse (stamina, bond, fear), lends it to the Western Horse Mount and runs its time" )
     class SW_KIT_API WesternHorseComponent : public Component
@@ -49,10 +50,8 @@ namespace sw
 
         /** @brief 말 상태를 씁니다. 첫 값은 표와 버전이고, 말을 열었는지와 (열었으면) 말 상태가 뒤따릅니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief `writeState` 의 바이트를 받아 둡니다. 말을 연 뒤에 적용하며, 읽지 못하면 알리고 새 말로 갑니다. */
-        void restoreState( vector<uint8>&& bytes );
-        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약 — 있으면 그것이 곧 상태다). */
-        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+        /** @brief 말을 열기 전에 받은 상태는 `_restore` 가 들고 있다가 말을 연 뒤 연다. 읽지 못하면 새 말로 간다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
 
         /** @brief 말을 열었으면 그 상태이고, 아니면 nullptr 입니다(HUD · 감시 값이 읽는다). */
         const WesternHorse* findHorse() const { return _bOpened == SW_TRUE ? &_horse : nullptr; }
@@ -62,8 +61,6 @@ namespace sw
     private:
         /** @brief 디렉터의 카탈로그로 말을 열고 탈것 컴포넌트에 빌려 줍니다. 열지 못하면 까닭을 오류로 남기고 false 입니다. */
         [[nodiscard]] bool initializeHorse();
-        /** @brief 받아 둔 복원 바이트를 말에 적용합니다. */
-        void applyPendingState();
 
     private:
         PROPERTY( Category = "Horse", DisplayName = "Game Mode", Tooltip = "Object with the western game mode whose catalog has this breed" )
@@ -75,10 +72,10 @@ namespace sw
         PROPERTY( Category = "Horse", DisplayName = "Game Hours Per Second", Min = 0.0, Tooltip = "Game time that passes per real second (core drain, brush cooldown)" )
         float32 _gameHoursPerSecond{ 0.0f };
 
-        SW_CODEC_STATE WesternHorse _horse;
-        SW_TRANSIENT vector<uint8> _pendingStateBytes; ///< 말을 열기 전에 받은 복원 바이트
-        SW_CODEC_STATE uint8       _bOpened  : 1;      ///< 말을 열고 탈것 컴포넌트에 빌려 주었다
-        SW_TRANSIENT uint8         _bFailed  : 1;      ///< 열지 못했다(오류를 남겼다 — 다시 시도하지 않는다)
-        [[maybe_unused]] uint8     _reserved : 6;
+        SW_CODEC_STATE WesternHorse         _horse;
+        SW_CODEC_STATE DeferredStateRestore _restore;      ///< 말을 열기 전에 받은 상태
+        SW_CODEC_STATE uint8                _bOpened  : 1; ///< 말을 열고 탈것 컴포넌트에 빌려 주었다
+        SW_TRANSIENT uint8                  _bFailed  : 1; ///< 열지 못했다(오류를 남겼다 — 다시 시도하지 않는다)
+        [[maybe_unused]] uint8              _reserved : 6;
     };
 } // namespace sw

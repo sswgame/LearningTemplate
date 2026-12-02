@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/PropertyInfo.h"
@@ -204,9 +205,10 @@ SW_TEST_CASE( RestaurantGameModeTest, OpenDaySurvivesARoundTrip )
     SW_REQUIRE_TRUE( restored.initialize( domain, 2, 100 ) );
     restored.beginPlay();
     vector<uint8> truncated( bytes.begin(), bytes.end() - 4 );
-    restored._pGameMode->restoreState( std::move( truncated ) );
+    SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( truncated ) );
     SW_EXPECT_EQUAL( RestaurantPhase::Prepare, restored._pGameMode->getPhase() );
-    restored._pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( bytes ) );
     SW_REQUIRE_EQUAL( RestaurantPhase::Open, restored._pGameMode->getPhase() );
     restored.runUntilClosed( 200 );
     SW_EXPECT_EQUAL( RestaurantPhase::Closed, restored._pGameMode->getPhase() );

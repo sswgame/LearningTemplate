@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/PropertyInfo.h"
@@ -176,9 +177,10 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, BattleStateSurvivesARoundTrip )
     SW_REQUIRE_TRUE( restored.initialize( domain ) );
     restored.beginPlay();
     vector<uint8> truncated( bytes.begin(), bytes.end() - 4 );
-    restored._pGameMode->restoreState( std::move( truncated ) );
+    SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( truncated ) );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, restored._pGameMode->getPhase() );
-    restored._pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( bytes ) );
     SW_REQUIRE_EQUAL( MonsterCollectorPhase::Battle, restored._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( source._pGameMode->getFoeHP(), restored._pGameMode->getFoeHP() );
     SW_EXPECT_EQUAL( source._pGameMode->getPlayerX(), restored._pGameMode->getPlayerX() );

@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -193,7 +194,7 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
     ScavengerGameModeComponent* pRestored = ScavengerGameModeBench::addDirector( restoredManager, "company", true );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
-    pRestored->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_EQUAL( ScavengerPhase::Landed, pRestored->getPhase() );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     constexpr int32 kMaxSteps = 3000;

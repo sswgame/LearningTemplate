@@ -444,7 +444,7 @@ namespace sw
         , _eventLog{}
         , _listEventGroupPose{}
         , _networkSync{}
-        , _pendingStateBytes{}
+        , _restoredSnapshotBytes{}
         , _pendingDamage{}
         , _listLeafStaticBody{}
         , _listRuntime{}
@@ -1566,27 +1566,24 @@ namespace sw
     {
         io.header( FractureComponentBaseInternal::kStateFormat );
         vector<uint8> bytes;
-        if ( io.isWriting() && _bStateReady == SW_TRUE && _state.getEventCount() > 0 )
-            makeNetworkSnapshot( bytes );
+        if ( io.isWriting() )
+        {
+            // 읽고 아직 적용하지 않은 동안은 그 바이트가 곧 상태다. 지금 구조를 쓰면 세이브를 온전한 벽으로 덮는다.
+            if ( _restoredSnapshotBytes.empty() == false )
+                bytes = _restoredSnapshotBytes;
+            else if ( _bStateReady == SW_TRUE && _state.getEventCount() > 0 )
+                makeNetworkSnapshot( bytes );
+        }
         io.value( bytes );
         if ( io.isReading() )
         {
             io.end();
-            if ( io.isOk() )
+            if ( io.isOk() && bytes.empty() == false )
+            {
                 applyNetworkSnapshot( bytes.data(), bytes.size() );
+                _restoredSnapshotBytes = std::move( bytes );
+            }
         }
-    }
-
-    void FractureBaseComponent::restoreState( vector<uint8>&& bytes )
-    {
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-        {
-            SW_LOG_WARNING_ID( "FractureComponent.SavedStateUnreadable", "'%#': the saved destruction state did not read - the object starts intact", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-            return;
-        }
-        if ( _pendingDamage.isEmpty() == false )
-            _pendingStateBytes = std::move( bytes );
     }
 
     void FractureBaseComponent::driveGroup( uint32 groupID, const float3& absoluteCenter, const quaternion& rotation )
@@ -1634,7 +1631,7 @@ namespace sw
 
     void FractureBaseComponent::applySnapshotNow( ScenePhysicsSubsystem& physics, const vector<uint8>& bytes )
     {
-        _pendingStateBytes.clear(); // 이 뒤로는 구조 상태가 곧 상태다(맞지 않는 바이트는 아래가 알리고 버린다)
+        _restoredSnapshotBytes.clear(); // 이 뒤로는 구조 상태가 곧 상태다(맞지 않는 바이트는 아래가 알리고 버린다)
         const utf8*               pOwnerName = getOwner() != nullptr ? getOwner()->getName().c_str() : "?";
         vector<uint8>             stateBytes;
         vector<FractureGroupPose> listPose;

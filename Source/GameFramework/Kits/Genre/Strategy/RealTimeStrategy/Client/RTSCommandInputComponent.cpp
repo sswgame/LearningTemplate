@@ -67,6 +67,8 @@ namespace sw
         io.header( kStateFormat );
         uint64       matchID   = _selectionMatchID;
         RTSSelection selection = _selection;
+        if ( io.isReading() )
+            selection.setMaxCount( _maxSelectionCount ); // 상한을 넘는 고르기(꾸민 바이트)는 읽기가 거절한다
         io.value( matchID );
         io.value( selection );
         io.end();
@@ -74,14 +76,6 @@ namespace sw
             return;
         _selectionMatchID = matchID;
         _selection        = std::move( selection );
-    }
-
-    void RTSCommandInputComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _selection.setMaxCount( _maxSelectionCount ); // 상한을 넘는 고르기(꾸민 바이트)는 읽기가 거절한다
-        Archive archive( bytes.data(), bytes.size() );
-        if ( readState( archive ) == false )
-            SW_LOG_WARNING_ID( "RTSCommandInput.SavedSelectionRefused", "[Skirmish] the saved unit selection does not match this build - the selection is kept as it is" );
     }
 
     bool RTSCommandInputComponent::findDragBox( float3& outCenter, float3& outScale ) const

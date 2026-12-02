@@ -154,7 +154,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
 
     ComponentStateCodec::restoreComponent( *pPaired, std::move( bytes ) );
     SW_REQUIRE_TRUE( pPaired->getSessionState() == PairedAnimationSessionState::Playing );
-    SW_EXPECT_TRUE( pPaired->getPendingStateBytes().empty() );
+    SW_EXPECT_TRUE( pPaired->getDeferredStateRestore().getHeldBytes().empty() );
     SW_EXPECT_NEAR( 0.3f, pAttacker->getGraphPlayer().getPlayer().getCurrentTime(), 1e-4f ); // 뜬 시각(평가 뒤)으로 되감겼다
     SW_EXPECT_NEAR( 0.3f, pVictim->getGraphPlayer().getPlayer().getCurrentTime(), 1e-4f );
     for ( const Util::Frame& recorded : listRecorded )

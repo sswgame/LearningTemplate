@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -143,7 +144,7 @@ SW_TEST_CASE_F( RhythmGameModeTest, LaneCommandsAreJudgedAndTheStateRoundTrips )
     SW_EXPECT_TRUE( _pGameMode->submitMusicTime( 3.9f ) );
     advance( 1 );
     SW_EXPECT_EQUAL( 2, _pGameMode->getJudged() ); // 레인 1 을 놓쳤다
-    _pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 1, _pGameMode->getJudged() );
     SW_EXPECT_TRUE( _pGameMode->getSession().isHolding( 0 ) );
     SW_EXPECT_NEAR( 2.01f, _pGameMode->getMusicTime(), 1.0e-4f );

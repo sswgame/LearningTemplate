@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -134,7 +135,7 @@ SW_TEST_CASE( ParkGameModeTest, LayoutIsPlacedAtTheDirectorObject )
     pGameMode->writeState( written );
     SW_EXPECT_TRUE( pGameMode->submitToggleRideOpen( 0 ) ); // 상태를 쓴 뒤 연다
     SW_REQUIRE_TRUE( pGameMode->getSimulation().getRides()[0]._bOpen == SW_TRUE );
-    pGameMode->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    sw::ComponentStateCodec::restoreComponent( *pGameMode, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_TRUE( pGameMode->getSimulation().getRides()[0]._bOpen == SW_FALSE ); // 쓴 때의 닫힘으로 돌아왔다
     SW_EXPECT_EQUAL( 2u, pGameMode->getParkRevision() );
     manager.endPlay();
