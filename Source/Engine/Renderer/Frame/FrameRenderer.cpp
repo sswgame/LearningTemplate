@@ -764,8 +764,8 @@ namespace sw
                 applyViewTransparentOrder( phase, view );
         }
 
-        // 상수 버퍼 슬롯은 드로우마다 하나씩 나가므로 배치 수에 맞춰 기록 시작 전에 늘려 둔다.
-        ensurePassCbCapacityForFrame();
+        // 병렬 기록은 상수 버퍼 슬롯을 늘릴 수 없다 — 지금까지 한 프레임 최고 수위의 두 배를 기록 전에 붙여 둔다(직렬 기록은 모자라면 그 자리에서 는다).
+        _state._passCbRing.reserveForRecording();
 
         // 머티리얼 퍼뮤테이션 PSO 도 같은 이유로 여기서 정한다. 기록 중에는 만들 수 없고, 패스들은 병렬로 기록된다.
         // 만드는 일은 빌더 스레드가 한다(`MaterialPSOBuilder`) — 먼저 지난 프레임까지 끝난 결과를 캐시에 합치고, 이번 프레임에 필요한 키를 줄에 넣는다.
@@ -1141,19 +1141,6 @@ namespace sw
             _state._frameContext._passCb      = seed._range;
             _state._frameContext._passCbIndex = seed._index;
         }
-    }
-
-    void FrameRenderer::ensurePassCbCapacityForFrame()
-    {
-        const uint32 batchCount = static_cast<uint32>( _state._gpuScene.getOpaqueBatches().size() + _state._gpuScene.getTransparentBatches().size() );
-        // 그림자 패스는 타일(캐스케이드 · 점광 · 스폿 면)마다 씬을 한 번씩 그린다 — 어림값의 그림자 한 번을 타일 수로 바꾼다.
-        const uint32 shadowTileCount = MathUtil::max( _passExecutor.computeShadowTileCountPerView(), 1u ) + ( _state._rainOcclusion.isActive() ? 1u : 0u ); // 비 가림 맵도 씬 한 번이다
-        // 모듈 프록시의 요소는 요소마다 슬롯을 하나씩 쓴다(`drawExtensionElements`) — 그리는 패스 · 뷰 수를 모르므로 넉넉히 네 배로 어림한다(모자라면 링이 알리고 다음 프레임이 키운다).
-        const uint32 moduleElementCount = static_cast<uint32>( _extensionHost.getDrawElements().size() ) * 4u;
-        // 데칼은 텍스처가 같은 이웃 묶음마다 슬롯 하나다(에뮬 백엔드. 네이티브 bindless 는 패스에 하나, `executeDecalPass`). 묶음 수 상한은 데칼 수인데, 그리는 뷰 수를 모르므로 두 배로 어림한다.
-        const uint32 decalCount = static_cast<uint32>( _state._listFrameDecalDraw.size() ) * 2u;
-        const uint32 estimate   = batchCount * ( _s_kDrawCbPassEstimate - 1u + shadowTileCount ) + PassConstantRing::kInitialSlotCount + moduleElementCount + decalCount;
-        _state._passCbRing.ensureCapacity( _pDevice, MathUtil::max( estimate, _state._passCbRing.getHighWater() + PassConstantRing::kInitialSlotCount ) );
     }
 
     RHIPipelineStateHandle FrameRenderer::getEnginePSO( RenderPassKind passType ) const

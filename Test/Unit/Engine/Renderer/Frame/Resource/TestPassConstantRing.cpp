@@ -95,7 +95,7 @@ SW_TEST_CASE( PassConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSepara
 
 /**
  * @brief [PassConstantRingTest] 슬롯은 덩어리 버퍼를 자른 구간이다: 한 덩어리의 슬롯은 같은 버퍼 · 256 B 정렬 오프셋 · 서로 다른 디스크립터를 갖고, 칸이 모자라면 덩어리 단위로 늘며 상한 없이 늘어난다
- * @details 변이: 슬롯마다 버퍼를 만들면 첫 단언이, 오프셋을 칸 크기로 늘리지 않으면 둘째 단언이, 늘리기가 덩어리를 붙이지 않으면 셋째 단언이 진다. 고갈은 앞 슬롯을 나눠 주지 않고 false 다.
+ * @details 변이: 슬롯마다 버퍼를 만들면 첫 단언이, 오프셋을 칸 크기로 늘리지 않으면 둘째 단언이, 늘리기가 덩어리를 붙이지 않으면 셋째 단언이 진다.
  */
 SW_TEST_CASE( PassConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
 {
@@ -105,10 +105,8 @@ SW_TEST_CASE( PassConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
     SW_EXPECT_EQUAL( PassConstantRing::kInitialSlotCount, ring.getSlotCount() );
     ring.beginFrame();
 
-    PassConstantRing::Slot first{};
-    PassConstantRing::Slot second{};
-    SW_REQUIRE_TRUE( ring.acquire( first ) );
-    SW_REQUIRE_TRUE( ring.acquire( second ) );
+    const PassConstantRing::Slot first  = ring.acquire();
+    const PassConstantRing::Slot second = ring.acquire();
     SW_EXPECT_TRUE( first._range._buffer == second._range._buffer );
     SW_EXPECT_EQUAL( first._range._offset + PassConstantRing::kSlotBytes, second._range._offset );
     SW_EXPECT_EQUAL( 0u, second._range._offset % constant::render::kConstantBufferAlignment );
@@ -120,15 +118,46 @@ SW_TEST_CASE( PassConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
     ring.ensureCapacity( &device, needed );
     const uint32 grown = ring.getSlotCount();
     SW_EXPECT_TRUE( grown >= needed && grown % PassConstantRing::kSlotsPerChunk == 0 );
-
-    // 이번 프레임 몫을 다 쓰면 앞 슬롯을 나눠 주지 않는다
-    ring.beginFrame();
-    PassConstantRing::Slot slot{};
-    for ( uint32 index = 1; index < grown; ++index )
-    {
-        SW_REQUIRE_TRUE( ring.acquire( slot ) );
-    }
-    SW_EXPECT_FALSE( ring.acquire( slot ) );
     ring.release( &device );
     SW_EXPECT_EQUAL( 0u, ring.getSlotCount() );
+}
+
+/**
+ * @brief [PassConstantRingTest] 링은 고갈되지 않는다: 직렬 기록에서 몫을 넘긴 슬롯은 덩어리를 붙여 새 칸으로 주고(앞 슬롯을 나눠 주지 않는다), 다음 프레임 예약은 잰 최고 수위의 두 배를 붙인다
+ * @details 변이: 몫을 넘긴 `acquire` 가 앞 칸을 다시 주면 칸이 겹쳐 첫 단언이, 예약이 최고 수위를 보지 않으면 둘째 단언이, 첫 프레임을 잰 것으로 치면 셋째 단언이 진다.
+ */
+SW_TEST_CASE( PassConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping )
+{
+    test::FakeRHIDevice device;
+    PassConstantRing    ring;
+    SW_REQUIRE_TRUE( ring.initialize( &device ) );
+    SW_EXPECT_FALSE( ring.hasMeasuredFrame() ); // 잰 프레임이 없으면 병렬로 기록하지 않는다
+    ring.beginFrame();
+
+    // 첫 프레임: 처음 몫(64 칸)의 세 배를 받는다 — 칸마다 서로 다른 디스크립터 · 구간이다
+    const uint32              requestCount = PassConstantRing::kInitialSlotCount * 3u;
+    vector<RHIBufferSRVIndex> listIndex;
+    listIndex.reserve( requestCount );
+    for ( uint32 index = 0; index < requestCount; ++index )
+    {
+        listIndex.push_back( ring.acquire()._index );
+    }
+    bool bAllDistinct = true;
+    for ( uint32 left = 0; left < requestCount; ++left )
+    {
+        for ( uint32 right = left + 1u; right < requestCount; ++right )
+        {
+            bAllDistinct = bAllDistinct && listIndex[left] != listIndex[right] && listIndex[left] != kInvalidDescriptorIndex;
+        }
+    }
+    SW_EXPECT_TRUE( bAllDistinct );
+    SW_EXPECT_TRUE( ring.getSlotCount() > requestCount ); // 0 번 시드 칸 + 받은 칸
+    SW_EXPECT_EQUAL( requestCount + 1u, ring.getHighWater() );
+
+    // 다음 프레임: 잰 수가 있다 — 예약은 그 두 배를 붙여 병렬 기록이 늘리지 않게 한다
+    ring.beginFrame();
+    SW_EXPECT_TRUE( ring.hasMeasuredFrame() );
+    ring.reserveForRecording();
+    SW_EXPECT_TRUE( ring.getSlotCount() >= ring.getHighWater() * 2u );
+    ring.release( &device );
 }

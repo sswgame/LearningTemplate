@@ -1256,6 +1256,8 @@ namespace sw
          *       빌드되므로 전역 변수를 export 하지 않는다. 정책은 Engine, 메커니즘은 디바이스가 맡는다.
          */
         void setParallelRecording( bool bEnable ) { _bParallelRecording.store( bEnable, std::memory_order_relaxed ); }
+        /** @brief 지금 병렬 기록 구간인지입니다. 이 구간에서는 버퍼 생성 · bindless 등록이 멈춤 오류다(`setParallelRecording`). 기록 중에 늘어나는 풀(`PassConstantRing`)이 늘려도 되는지 가른다. */
+        bool isParallelRecording() const { return _bParallelRecording.load( std::memory_order_relaxed ); }
 
         /**
          * @class PassRecordingScope

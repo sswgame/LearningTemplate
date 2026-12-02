@@ -9,7 +9,9 @@
  *
  *          슬롯은 덩어리(상수 버퍼 페이지 하나, `kChunkBytes`)를 `kSlotBytes` 로 자른 구간이고 구간마다 디스크립터가 하나다. 버퍼는 덩어리마다 하나라
  *          칸 수만큼 버퍼를 만들던 때보다 객체가 `kSlotsPerChunk` 배 적다. 언리얼 프레임 단위 유니폼 버퍼 할당 · D3D12 선형 할당기와 같은 자리다.
- *          칸 수 상한은 없다. 모자라면 다음 프레임 기록 전에 덩어리를 더 붙인다(기록 중에는 버퍼 생성 · 디스크립터 등록이 금지라 그 프레임은 오류를 남기고 그 드로우를 건너뛴다).
+ *          칸 수 상한은 없고 `acquire` 는 늘 칸을 준다. 직렬 기록에서 모자라면 그 자리에서 덩어리를 붙인다. 병렬 기록 중에는 버퍼 생성 · 디스크립터 등록이 금지라
+ *          기록 전에 `reserveForRecording` 이 지금까지 한 프레임 최고 수위의 두 배를 붙여 두고(std::vector 의 배로 늘리기와 같은 여유), 그래도 넘치면 멈춘다.
+ *          드로우를 건너뛰는 길은 없다(틀린 그림을 내지 않는다).
  *
  *          0 번 슬롯은 프레임 시드 전용입니다(직렬 경로의 `FramePassContext` 가 듭니다). 패스와 드로우는 1 번부터 받습니다.
  *
@@ -146,15 +148,22 @@ namespace sw
         /** @brief 프레임마다 한 번 올린 FrameCB 슬롯 표입니다. */
         SharedConstantBufferTable& getFrameTable() { return _frameTable; }
         /**
-         * @brief 슬롯을 하나 빌립니다. 드로우마다 하나씩입니다. 슬롯이 없거나 이번 프레임 몫이 다 나갔으면 false 입니다.
-         * @details 커서는 원자적이라 병렬 기록에서도 안전합니다. 슬롯 배열은 기록 시작 전에 잡아 두고 병렬 구간에서
-         *          크기가 변하지 않습니다. 모자라면 앞 슬롯을 공유하지 않고 false 를 돌려주며 프레임당 한 번 오류를 남깁니다(다음 프레임이 키운다).
+         * @brief 슬롯을 하나 빌립니다. 드로우마다 하나씩이고 늘 성공합니다(앞 슬롯을 나눠 주지 않는다).
+         * @details 커서는 원자적이라 병렬 기록에서도 안전합니다. 이번 프레임 몫이 다 나갔으면 직렬 기록은 덩어리를 붙여 주고,
+         *          병렬 기록(레지스트리 불변 구간 — `IRHIDevice::isParallelRecording`)은 늘릴 수 없어 멈춘다. `reserveForRecording` 이 그 구간 몫을 미리 붙인다.
          */
-        [[nodiscard]] bool acquire( Slot& outSlot );
+        [[nodiscard]] Slot acquire();
+        /**
+         * @brief 기록 앞에서 부릅니다. 지금까지 한 프레임에서 쓴 최고 수위의 두 배까지 덩어리를 붙여 병렬 기록이 늘리지 않게 한다.
+         * @details 장면 내용으로 칸 수를 어림하지 않는다. 직렬로 기록한 첫 프레임이 실제 수를 재고(그래프가 컴파일되기 전 첫 프레임은 직렬이다), 이후 프레임은 그 두 배를 쥔다.
+         */
+        void reserveForRecording() { ensureCapacity( _pDevice, _highWater.load( std::memory_order_relaxed ) * 2u ); }
+        /** @brief 앞 프레임이 슬롯 수를 쟀는지입니다. 재기 전의 프레임은 병렬로 기록하지 않는다(예약할 바닥값이 없다 — 직렬 기록이 늘리며 잰다). */
+        bool hasMeasuredFrame() const { return _bMeasuredFrame != 0; }
         /**
          * @brief 슬롯 수를 `needed` 이상으로 늘립니다(덩어리 단위). 기록 시작 전에만 부릅니다.
          * @details 버퍼 생성과 bindless 등록은 레지스트리를 바꾸므로 병렬 기록 중에는 할 수 없습니다
-         *          (IRHIDevice::setParallelRecording). 배치 수를 아는 프레임 시작 지점에서 미리 키웁니다. 묶음이 여럿이면 모두 같은 수로 키운다.
+         *          (IRHIDevice::setParallelRecording). 묶음이 여럿이면 모두 같은 수로 키운다.
          */
         void ensureCapacity( IRHIDevice* pDevice, uint32 needed );
 
@@ -175,15 +184,17 @@ namespace sw
 
         /** @brief @p frameSlots 에 덩어리를 하나 더 붙입니다. 버퍼나 디스크립터를 못 만들면 만든 것을 되돌리고 false 입니다. */
         static bool appendChunk( IRHIDevice* pDevice, FrameSlots& frameSlots );
+        /** @brief 이번 묶음이 @p ticket 번 슬롯을 갖도록 덩어리를 붙입니다. 병렬 기록 중이거나 덩어리를 못 만들면 멈춥니다(건너뛸 길이 없다). */
+        void growForTicket( uint32 ticket );
 
     private:
-        FrameSlots     _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
-        uint32         _frameSlotsCount{ 1 };   ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
-        uint32         _currentFrameSlots{ 0 }; ///< 이번 프레임의 묶음
-        atomic<uint32> _cursor;
-        atomic<uint32> _highWater;
-        /// @brief 슬롯 고갈 경고를 프레임당 한 번만 남기기 위한 래치입니다.
-        atomic<uint8>             _bExhaustedLogged;
+        FrameSlots                _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
+        IRHIDevice*               _pDevice{ nullptr };     ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
+        uint32                    _frameSlotsCount{ 1 };   ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
+        uint32                    _currentFrameSlots{ 0 }; ///< 이번 프레임의 묶음
+        uint8                     _bMeasuredFrame : 1;     ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
+        atomic<uint32>            _cursor;
+        atomic<uint32>            _highWater;
         SharedConstantBufferTable _viewTable;
         SharedConstantBufferTable _frameTable;
     };

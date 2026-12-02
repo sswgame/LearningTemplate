@@ -370,9 +370,10 @@ namespace sw
         const IRHIDevice::PassRecordingScope recordingScope{ *pDevice };
         // 병렬 기록이 가능하면(백엔드 capability, TaskSubsystem, 레벨이 나올 만큼 컴파일된 그래프) 레벨마다 여러 리스트로 기록한다.
         // 첫 프레임처럼 그래프가 아직 컴파일되지 않았으면(getExecutionOrder() 가 비어 있으면) 직렬 경로로 간다.
+        // 상수 슬롯 수를 아직 재지 않았어도 직렬이다 — 병렬 기록은 슬롯을 늘릴 수 없어 잰 수의 두 배를 미리 붙여 두고 그린다(`PassConstantRing::reserveForRecording`).
         const bool bCanRunParallel = _state._pTaskManager != nullptr &&
                                      pDevice->getCapabilities()._bParallelCommandRecording != SW_FALSE &&
-                                     _state._graph.getExecutionOrder().size() > 1;
+                                     _state._graph.getExecutionOrder().size() > 1 && _state._passCbRing.hasMeasuredFrame();
         if ( bCanRunParallel )
             return _state._graph.executeParallel( _graphContext, *_state._pTaskManager, *pDevice );
 
@@ -673,19 +674,16 @@ namespace sw
         view._previousViewPosition = eye;
     }
 
-    bool FrameRecorder::acquirePassCb( FramePassContext& context )
+    void FrameRecorder::acquirePassCb( FramePassContext& context )
     {
         // 슬롯 하나를 잡는다. 패스 진입 때 한 번 부르고, 한 패스 안에서 상수가 바뀌는 반복(그림자 타일)은 반복마다 다시 부른다.
-        // 못 잡으면(링 고갈) false — 부르는 쪽은 그 패스 · 타일을 그리지 않는다. 앞 슬롯으로 그리면 상수가 섞인다(링이 이유를 남겼다).
+        // 링은 늘 칸을 준다(모자라면 직렬 기록은 늘리고 병렬 기록은 멈춘다 — `PassConstantRing::acquire`). 그리기를 건너뛰는 길은 없다.
         // 그리기마다 슬롯을 잡는 패스(데칼 · 확장 요소 · 그림자 타일)의 객체당 상수 비용 — 패스 수보다 크게 늘면 인스턴스 버퍼로 옮길 후보다.
         // ViewCB · FrameCB 슬롯은 뷰 · 프레임마다 한 번이라 따로 센다(RT.Bind.cbAcquires.View · .Frame — `ShaderParameterBinder::resolveSharedConstantBuffer`).
         ShaderParameterBinder::countConstantBufferAcquire( EngineConstantBuffer::Pass );
-        PassConstantRing::Slot slot{};
-        if ( _state._passCbRing.acquire( slot ) == false )
-            return false;
-        context._passCb      = slot._range;
-        context._passCbIndex = slot._index;
-        return true;
+        const PassConstantRing::Slot slot = _state._passCbRing.acquire();
+        context._passCb                   = slot._range;
+        context._passCbIndex              = slot._index;
         // 값은 드로우 직전 ShaderParameterBinder::bindGraphics 가 리플렉션 오프셋으로 채운다
         // (context._passValues 에 이미 프레임 시드가 들어 있으므로 따로 먼저 올릴 필요가 없다).
     }
@@ -1302,9 +1300,10 @@ namespace sw
         viewGraphContext._pResourceTable        = &_viewResourceTable;
         passContext._pGraphPass                 = &viewGraphContext;
         // 상수 버퍼도 패스마다 따로 잡는다. 커맨드 기록은 지연되는데 상수 쓰기는 즉시 일어나므로,
-        // 하나를 공유하면 재생 시점에 마지막 패스 값만 남는다. 못 잡으면(링 고갈, 오류는 링이 남겼다) 이 패스를 그리지 않는다.
-        if ( passContext._pCmd == nullptr || acquirePassCb( passContext ) == false )
+        // 하나를 공유하면 재생 시점에 마지막 패스 값만 남는다.
+        if ( passContext._pCmd == nullptr )
             return;
+        acquirePassCb( passContext );
         if ( bModulePass )
         {
             executeExtensionPass( passContext, _extensionHost.getPasses()[moduleIndex] );
