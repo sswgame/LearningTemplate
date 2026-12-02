@@ -3,6 +3,7 @@
  * @brief 스켈레톤 적 하나(폰) — 땅에서 일어나 AI 조종자의 의도대로 걸어오고, 휘두르기 버튼이 눌리면 휘두르고, 맞으면 움찔하고, 쓰러집니다.
  */
 #pragma once
+#include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
@@ -22,8 +23,10 @@
 namespace sw
 {
     enum class PawnAutoPossess : uint8;
+    class StateIO;
 
     /** @brief 적 하나의 행동 단계입니다. */
+    ENUM()
     enum class ShooterEnemyPhase : uint8
     {
         Rising = 0, ///< 땅에서 일어나는 중(스폰 클립) — 움직이지 않는다
@@ -61,6 +64,9 @@ namespace sw
         REFLECT_INTERFACE( IHealthSource, _healthSourcePort );
         REFLECT_INTERFACE( IHitReceiver, _hitReceiverPort );
 
+        /** @brief 적은 감독이 다시 세우는 파생 오브젝트라 상태 칸을 감독의 상태 바이트에 싣는다(`writeSimulationState`). */
+        static constexpr bool kStateBytesRoot = true;
+
         ShooterEnemyComponent();
         ~ShooterEnemyComponent() override = default;
 
@@ -78,6 +84,16 @@ namespace sw
          * @return 체력이 범위 밖(1 보다 작음)이라 거절되면 false 이다. 거절하면 아무것도 바꾸지 않으므로 부르는 쪽이 오브젝트를 정리한다(체력을 올려 대신 서지 않는다).
          */
         [[nodiscard]] bool launch( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw, float32 health, float32 speed );
+        /**
+         * @brief 다음 틱 결과를 바꾸는 상태(체력 상한 · 상태 칸 · 같은 오브젝트의 몸 이동 상태 칸)를 씁니다. 감독이 상태를 저장할 때 적마다 부른다(`launchRestored` 의 짝).
+         */
+        void writeSimulationState( vector<uint8>& outBytes );
+        /**
+         * @brief `writeSimulationState` 가 쓴 상태로 다시 세웁니다(복원한 감독, 게임 스레드). `launch` 와 같이 붙지만 단계 · 쿨다운 · 몸 이동은 읽은 값에서 잇는다.
+         * @details 적은 `onBeginPlay` 가 아니라 감독이 부르는 이 함수에서 첫 값을 받으므로 `isStateRestored` 로 가를 스폰 초기화가 없다.
+         * @return 바이트를 읽지 못하면 false 이다. 부르는 쪽이 오브젝트를 걷는다(새 판의 값으로 대신 서지 않는다).
+         */
+        [[nodiscard]] bool launchRestored( GameObjectHandle gameMode, const vector<uint8>& stateBytes );
         /**
          * @brief 네트 클라이언트의 복제 모습으로 세웁니다(게임 스레드). 규칙은 돌지 않는다 — 판단 · 체력 · 맞음은 서버 몫이고, 자리와 단계를 서버가 보낸 값으로 받아(`setReplicatedPose`) 그리기와 히트박스만 맡는다.
          * @details 언리얼의 Simulated Proxy 자리다. 폰의 자동 빙의는 끈다(AI 조종자가 서지 않는다).
@@ -119,6 +135,10 @@ namespace sw
         /** @brief 체력을 깎고 움찔하거나 쓰러진다(틱 밖 · 게임 스레드). 이번 피해로 쓰러졌으면 true 입니다(이미 쓰러졌으면 false). */
         [[nodiscard]] bool applyDamage( float32 amount );
         void               enterPhase( ShooterEnemyPhase phase );
+        /** @brief 지금 칸(자리 · 요 · 빠르기 · 단계)으로 씬 자리 · HP 바 · 몸 이동 · 내비 에이전트 · 조종 회전을 맞추고 붙었다고 적습니다(`launch` · `launchRestored` 의 끝). */
+        void finishLaunch( GameObjectHandle gameMode );
+        /** @brief `writeSimulationState` · `launchRestored` 의 본문입니다. */
+        void serializeSimulationState( StateIO& io );
         /** @brief 복제 모습의 한 틱입니다 — 받은 자리를 씬에 옮기고 애니메이터를 맞춥니다. */
         void updateReplica( float32 step );
         /** @brief 같은 오브젝트의 애니메이터 파라미터를 씁니다(자기 오브젝트). */
@@ -165,24 +185,38 @@ namespace sw
         PROPERTY( Category = "Enemy", DisplayName = "Walk Clip Speed", Tooltip = "Below this speed the standing clip plays", Min = 0.0, Units = "m/s" )
         float32 _walkClipSpeed{ 0.3f };
 
-        SW_TRANSIENT float3             _position; ///< 발(절대)
-        SW_TRANSIENT float32            _yaw;
-        SW_TRANSIENT float3             _replicaVelocity; ///< 복제 모습 — 두 스냅샷에서 낸 속도(걷기 클립을 고르는 빠르기)
-        SW_TRANSIENT HealthStateMachine _healthMachine;   ///< 체력(플레이어와 같은 Base 체력 — 실드 · 회복 · 기절은 쓰지 않는다)
-        SW_TRANSIENT float32            _speed;
-        SW_TRANSIENT float32            _phaseTime;
-        SW_TRANSIENT Countdown          _attackCooldown; ///< 휘두르기 간격(늦음을 잇는다)
-        SW_TRANSIENT uint32             _netObjectID;    ///< 복제 객체 번호(0 은 아직 없음)
-        SW_TRANSIENT ShooterEnemyPhase  _phase;
-        SW_TRANSIENT PawnAutoPossess    _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
-        SW_TRANSIENT uint8              _bLaunched                : 1;
-        SW_TRANSIENT uint8              _bHitPending              : 1; ///< 다음 틱에 애니메이터에 Hit 트리거를 건다
-        SW_TRANSIENT uint8              _bAttackLanded            : 1; ///< 이번 휘두름이 이미 맞았다
-        SW_TRANSIENT uint8              _bAttackStarting          : 1; ///< 다음 틱에 애니메이터에 Attack 트리거를 건다
-        SW_TRANSIENT uint8              _bAttackHitEvent          : 1; ///< 이번 휘두름의 맞는 알림을 받았다(다음 틱이 맞힘을 처리한다)
-        SW_TRANSIENT uint8              _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
-        SW_TRANSIENT uint8              _bReplica                 : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다)
-        [[maybe_unused]] uint8          _reserved                 : 1;
+        // 다음 틱 결과를 바꾸는 칸은 상태 칸이다. 감독이 상태를 저장할 때 적마다 싣고 다시 세울 때 입힌다(`writeSimulationState`).
+        // 싣지 않는 칸은 붙을 때 다시 정하는 것(넷 번호 · 붙음)과 복제 모습의 값이다.
+        PROPERTY( RuntimeState )
+        float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 발(절대)
+        PROPERTY( RuntimeState )
+        float32             _yaw{ 0.0f };
+        SW_TRANSIENT float3 _replicaVelocity; ///< 복제 모습 — 두 스냅샷에서 낸 속도(걷기 클립을 고르는 빠르기)
+        PROPERTY( RuntimeState )
+        HealthStateMachine _healthMachine{}; ///< 체력(플레이어와 같은 Base 체력 — 실드 · 회복 · 기절은 쓰지 않는다)
+        PROPERTY( RuntimeState )
+        float32 _speed{ 3.0f };
+        PROPERTY( RuntimeState )
+        float32 _phaseTime{ 0.0f };
+        PROPERTY( RuntimeState )
+        Countdown           _attackCooldown{}; ///< 휘두르기 간격(늦음을 잇는다)
+        SW_TRANSIENT uint32 _netObjectID;      ///< 복제 객체 번호(0 은 아직 없음)
+        PROPERTY( RuntimeState )
+        ShooterEnemyPhase            _phase{ ShooterEnemyPhase::Rising };
+        SW_TRANSIENT PawnAutoPossess _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
+        SW_TRANSIENT uint8           _bLaunched : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bHitPending : 1; ///< 다음 틱에 애니메이터에 Hit 트리거를 건다
+        PROPERTY( RuntimeState )
+        uint8 _bAttackLanded : 1; ///< 이번 휘두름이 이미 맞았다
+        PROPERTY( RuntimeState )
+        uint8 _bAttackStarting : 1; ///< 다음 틱에 애니메이터에 Attack 트리거를 건다
+        PROPERTY( RuntimeState )
+        uint8 _bAttackHitEvent : 1; ///< 이번 휘두름의 맞는 알림을 받았다(다음 틱이 맞힘을 처리한다)
+        PROPERTY( RuntimeState )
+        uint8                  _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
+        SW_TRANSIENT uint8     _bReplica                 : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다)
+        [[maybe_unused]] uint8 _reserved                 : 1;
 
     private:
         /** @brief 체력 읽기 계약을 주인의 `getHealthReading` 으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

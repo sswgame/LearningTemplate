@@ -15,6 +15,8 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
@@ -46,15 +48,8 @@ namespace sw
 namespace sw
 {
     ShooterEnemyComponent::ShooterEnemyComponent()
-        : _position{ 0.0f, 0.0f, 0.0f }
-        , _yaw{ 0.0f }
-        , _replicaVelocity{ 0.0f, 0.0f, 0.0f }
-        , _healthMachine{}
-        , _speed{ 3.0f }
-        , _phaseTime{ 0.0f }
-        , _attackCooldown{}
+        : _replicaVelocity{ 0.0f, 0.0f, 0.0f }
         , _netObjectID{ 0 }
-        , _phase{ ShooterEnemyPhase::Rising }
         , _autoPossessBeforeReplica{ PawnAutoPossess::None }
         , _bLaunched{ SW_FALSE }
         , _bHitPending{ SW_FALSE }
@@ -72,13 +67,61 @@ namespace sw
     {
         if ( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( health ) ) == false )
             return false;
-        _gameMode = gameMode;
         _position = position._value;
         _yaw      = yaw;
         _speed    = speed;
         _attackCooldown.start( _attackIntervalSeconds / 2 );
-        _bLaunched = SW_TRUE;
         enterPhase( ShooterEnemyPhase::Rising );
+        GameObject*                   pOwner    = getOwner();
+        ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
+        if ( pMovement != nullptr )
+            pMovement->teleport( position );
+        finishLaunch( gameMode );
+        return true;
+    }
+
+    bool ShooterEnemyComponent::launchRestored( GameObjectHandle gameMode, const vector<uint8>& stateBytes )
+    {
+        Archive archive( stateBytes.data(), stateBytes.size() );
+        {
+            StateIO io( archive );
+            serializeSimulationState( io );
+            io.end();
+        } // 판을 올려 읽었으면 남은 바이트 · 오류가 이때 아카이브에 돌아온다
+        if ( archive.isOk() == false )
+            return false;
+        finishLaunch( gameMode );
+        return true;
+    }
+
+    void ShooterEnemyComponent::writeSimulationState( vector<uint8>& outBytes )
+    {
+        Archive archive;
+        {
+            StateIO io( archive );
+            serializeSimulationState( io );
+        }
+        archive.writeData( outBytes );
+    }
+
+    void ShooterEnemyComponent::serializeSimulationState( StateIO& io )
+    {
+        // 체력 설정은 상태 칸이 아니라 스폰 때 받은 값이다. 상한을 앞에 두고, 읽을 때는 그 설정으로 연 뒤 칸을 읽는다.
+        float32 maxHealth = _healthMachine.getSettings()._maxHealth;
+        io.value( maxHealth );
+        if ( io.isReading() && io.check( _healthMachine.initialize( ShooterEnemyComponentInternal::makeHealthRules( maxHealth ) ) ) == false )
+            return;
+        io.reflected( *this );
+        GameObject*                   pOwner    = getOwner();
+        ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
+        if ( pMovement != nullptr )
+            io.reflected( *pMovement );
+    }
+
+    void ShooterEnemyComponent::finishLaunch( GameObjectHandle gameMode )
+    {
+        _gameMode              = gameMode;
+        _bLaunched             = SW_TRUE;
         GameObject*     pOwner = getOwner();
         SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
         if ( pScene != nullptr )
@@ -92,23 +135,22 @@ namespace sw
         ShooterBodyMovementComponent* pMovement = pOwner != nullptr ? pOwner->getComponent<ShooterBodyMovementComponent>() : nullptr;
         if ( pMovement != nullptr )
         {
-            pMovement->teleport( position );
-            pMovement->setWalkSpeed( speed );
-            _bodySuspension = pMovement->suspend();
+            pMovement->setWalkSpeed( _speed );
+            if ( _phase != ShooterEnemyPhase::Chasing )
+                _bodySuspension = pMovement->suspend();
         }
         NavMeshAgentComponent* pAgent = pOwner != nullptr ? pOwner->getComponent<NavMeshAgentComponent>() : nullptr;
         if ( pAgent != nullptr )
         {
-            pAgent->setMaxSpeed( speed );
+            pAgent->setMaxSpeed( _speed );
             pAgent->setStoppingDistance( _reach * _stopFraction );
             pAgent->setRadius( _radius );
-            pAgent->warp( pOwner->getManager()->getWorldOrigin().toLocal( position ) ); // 내비 에이전트는 씬 자리로 돈다
+            pAgent->warp( pOwner->getManager()->getWorldOrigin().toLocal( AbsolutePosition{ _position } ) ); // 내비 에이전트는 씬 자리로 돈다
         }
-        // 조종 회전도 처음 바라보는 쪽에서 시작한다(AI 조종자가 이어 받는다).
+        // 조종 회전도 지금 바라보는 쪽에서 시작한다(AI 조종자가 이어 받는다).
         PawnComponent* pPawn = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
         if ( pPawn != nullptr )
-            pPawn->requestControlRotation( yaw, 0.0f );
-        return true;
+            pPawn->requestControlRotation( _yaw, 0.0f );
     }
 
     void ShooterEnemyComponent::launchReplica( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw )
