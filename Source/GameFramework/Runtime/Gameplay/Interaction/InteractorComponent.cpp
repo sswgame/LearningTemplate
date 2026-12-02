@@ -16,9 +16,13 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/Combat/TargetFilter.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Interaction/IInteractionAuthority.h"
@@ -30,6 +34,10 @@ namespace sw
     {
         struct InteractorComponentInternal
         {
+            static constexpr FormatDesc kStateFormat{ "INTR" };
+            /** @brief 복원한 페어드 진행이 참가자의 클립 로딩을 기다리는 최대 틱 수입니다(`PairedAnimationComponent` 의 시작 재시도와 같다). */
+            static constexpr uint16 kMaxPairedResumeFrames{ 300 };
+
             /**
              * @brief 상호작용 정의가 이름 붙인 이펙트를 하는 쪽에 겁니다(건 길 @p sourceName). 이름이 비면 아무것도 하지 않습니다.
              * @details 하는 쪽에 AbilitySystemComponent 가 없는데 정의가 이펙트를 적었으면 데이터와 개체가 맞지 않는 것이라 오류다(대신 아무 일도 없는 것으로 넘기지 않는다).
@@ -114,6 +122,9 @@ namespace sw
                 inoutResumeState = hashed_string{};
             }
         };
+
+        /** @brief 진행 중인 상호작용과 연 페어드 세션을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
+        const StatefulComponentRegistrar<InteractorComponent> s_interactorComponentStateRegistration{ "InteractorComponent" };
     } // namespace
 } // namespace sw
 
@@ -130,7 +141,6 @@ namespace sw
         , _listCandidate{}
         , _listCandidateComponent{}
         , _listSessionEvent{}
-        , _focus{}
         , _focusComponent{}
         , _highlightComponent{}
         , _bHeld{ SW_FALSE }
@@ -139,6 +149,11 @@ namespace sw
         , _bPairedStartPending{ SW_FALSE }
         , _bSpatialIndexUser{ SW_FALSE }
         , _listGridTarget{}
+        , _pairedAnimationPath{}
+        , _pendingStateBytes{}
+        , _pendingPairedBytes{}
+        , _pairedResumeFrames{ 0 }
+        , _bPairedAbortOnCancel{ SW_FALSE }
     {
     }
 
@@ -152,6 +167,9 @@ namespace sw
             pManager->getSubsystem<SceneSpatialGridSubsystem>().addLayerReader( InteractableComponent::getSpatialLayer( _space ) );
             _bSpatialIndexUser = SW_TRUE;
         }
+        // 시작 전에 받은 상태는 대상 정의가 읽힌 뒤(대상의 `onPostLoad`)인 지금 적용한다.
+        if ( _pendingStateBytes.empty() == false )
+            applyPendingState();
         if ( pOwner == nullptr || _interactButton.empty() )
             return;
         const PawnComponent* pPawn = pOwner->getComponent<PawnComponent>();
@@ -354,18 +372,24 @@ namespace sw
             _session.cancel();
             return;
         }
-        // 이미 끝난 상호작용(누름 단계)의 세션은 취소할 일이 없다 — 다음 상호작용의 취소가 이 세션을 끊지 않게 적지 않는다.
-        if ( _session.isActive() )
-            _pairedSessionID = sessionID;
+        // 세션 주인은 시스템이고, 연 쪽은 세션이 끝날 때까지 진행을 상태에 싣는다. 이미 끝난 상호작용(누름 단계)의 세션은 다음 상호작용의 취소가 끊지 않는다.
+        _pairedSessionID      = sessionID;
+        _pairedAnimationPath  = step._listPairedAnimationPath[setIndex];
+        _bPairedAbortOnCancel = _session.isActive() ? SW_TRUE : SW_FALSE;
+        PairedAnimationSystem::getOrCreate( manager ).collectRoleObjects( sessionID, manager, _listPairedRoleObject );
     }
 
     void InteractorComponent::deferPairedAnimationAbort( TickContext& context )
     {
         _bPairedStartPending = SW_FALSE;
-        if ( _pairedSessionID == 0 )
+        if ( _pairedSessionID == 0 || _bPairedAbortOnCancel == SW_FALSE )
             return;
         const uint32 sessionID = _pairedSessionID;
         _pairedSessionID       = 0;
+        _bPairedAbortOnCancel  = SW_FALSE;
+        _pendingPairedBytes.clear();
+        _listPairedRoleObject.clear();
+        _pairedAnimationPath.clear();
         context.deferPostTickOnScene( [sessionID]( GameObjectManager& manager )
         {
             PairedAnimationSystem* pSystem = PairedAnimationSystem::find( manager );
@@ -468,10 +492,10 @@ namespace sw
             }
             if ( event == InteractionSessionEvent::Completed )
             {
-                // 페어드 애니메이션은 상호작용이 끝나도 자기 타임라인 끝까지 간다.
-                _resumeState     = hashed_string{};
-                _montageStep     = constant::invalid_index::kInt32;
-                _pairedSessionID = 0;
+                // 페어드 애니메이션은 상호작용이 끝나도 자기 타임라인 끝까지 간다(세션은 계속 쥐어 진행을 싣고, 다음 상호작용의 취소로는 끊지 않는다).
+                _resumeState          = hashed_string{};
+                _montageStep          = constant::invalid_index::kInt32;
+                _bPairedAbortOnCancel = SW_FALSE;
                 finishSession( context, owner );
             }
         }
@@ -503,6 +527,12 @@ namespace sw
     void InteractorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
+        // 복원한 페어드 진행이 참가자의 클립을 기다리면 틱 뒤(게임 스레드)에 다시 시도한다.
+        if ( _pendingPairedBytes.empty() == false )
+        {
+            context.deferPostTickOnComponent( *this, []( InteractorComponent& self, GameObjectManager& sceneManager )
+            { self.resumePairedAnimation( sceneManager ); } );
+        }
         GameObject&              owner    = context.getSelf();
         const GameObjectManager& manager  = context.getManager();
         const PawnComponent*     pPawn    = _interactIndex.has_value() ? owner.getComponent<PawnComponent>() : nullptr;
@@ -532,5 +562,120 @@ namespace sw
             context.deferPostTickOnComponent( *this, []( InteractorComponent& self, GameObjectManager& sceneManager )
             { self.syncHighlight( sceneManager ); } );
         }
+    }
+
+    void InteractorComponent::serializeState( StateIO& io )
+    {
+        // 읽기는 `restoreState` 가 맡는다(대상 정의 · 페어드 참가자가 서야 해서 받은 자리에서 바로 읽지 않는다).
+        SW_ASSERT( io.isWriting() );
+        vector<uint8>                pairedBytes = _pendingPairedBytes; // 참가자를 기다리는 동안은 그 바이트가 곧 진행이다
+        const GameObjectManager*     pManager    = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const PairedAnimationSystem* pSystem     = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
+        if ( pairedBytes.empty() && pSystem != nullptr && _pairedSessionID != 0 )
+            pSystem->captureResumeBytes( _pairedSessionID, pairedBytes );
+        serializeBody( io, _session, pairedBytes );
+    }
+
+    void InteractorComponent::restoreState( vector<uint8>&& bytes )
+    {
+        _pendingStateBytes = std::move( bytes );
+        if ( hasBegunPlay() )
+            applyPendingState();
+    }
+
+    void InteractorComponent::serializeBody( StateIO& io, InteractionSession& inoutSession, vector<uint8>& inoutPairedBytes )
+    {
+        io.header( InteractorComponentInternal::kStateFormat );
+        const InteractionDef* pDef  = inoutSession.getDefinition();
+        hashed_string         defID = pDef != nullptr ? pDef->_id : hashed_string{};
+        io.value( defID );
+        shared_ptr<const InteractionDef> def;
+        if ( io.isReading() && io.isOk() && defID.empty() == false )
+        {
+            // 정의는 싣지 않고 대상(`_focus`, 상태 칸)의 것을 id 로 대조해 쥔다. 표를 다시 읽었어도 같은 id 면 새 판으로 잇는다.
+            GameObjectManager*           pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+            GameObject*                  pFocus   = pManager != nullptr ? pManager->resolveGameObject( _focus ) : nullptr;
+            const InteractableComponent* pTarget  = pFocus != nullptr ? pFocus->getComponent<InteractableComponent>() : nullptr;
+            def                                   = pTarget != nullptr ? pTarget->shareDefinition() : nullptr;
+            io.check( def != nullptr && def->_id == defID );
+        }
+        inoutSession.serializeState( io, std::move( def ) );
+        io.value( _montageStep );
+        io.value( _resumeState );
+        io.flag( _bWasHeld );
+        io.flag( _bPairedAbortOnCancel );
+        io.value( _pairedAnimationPath );
+        io.list( inoutPairedBytes );
+    }
+
+    void InteractorComponent::applyPendingState()
+    {
+        GameObject*        pOwner   = getOwner();
+        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        vector<uint8>      bytes    = std::move( _pendingStateBytes );
+        _pendingStateBytes.clear();
+        if ( pManager == nullptr )
+            return;
+        // 재생 중에 받았으면 지금 쥔 페어드 세션을 뺀다. 참가자 애니메이터는 복원이 되돌렸으니 중단의 종료 크로스페이드로 덮지 않는다.
+        PairedAnimationSystem* pSystem = PairedAnimationSystem::find( *pManager );
+        if ( pSystem != nullptr && _pairedSessionID != 0 )
+            pSystem->dropSession( _pairedSessionID );
+        _pairedSessionID     = 0;
+        _bPairedStartPending = SW_FALSE;
+        _pairedResumeFrames  = 0;
+        _pendingPairedBytes.clear();
+        // 진행 중 대상은 `_focus` 다. 컴포넌트 핸들은 이 실행의 대상에서 다시 찾는다.
+        GameObject*            pFocus  = pManager->resolveGameObject( _focus );
+        InteractableComponent* pTarget = pFocus != nullptr ? pFocus->getComponent<InteractableComponent>() : nullptr;
+        setFocus( pFocus != nullptr ? _focus : GameObjectHandle{}, pTarget != nullptr ? TComponentHandle<InteractableComponent>{ pTarget } : TComponentHandle<InteractableComponent>{} );
+
+        InteractionSession restored;
+        vector<uint8>      pairedBytes;
+        bool               bRead = false;
+        {
+            Archive archive( bytes.data(), static_cast<uint64>( bytes.size() ) );
+            StateIO io( archive );
+            serializeBody( io, restored, pairedBytes );
+            io.end();
+            bRead = io.isOk();
+        }
+        if ( bRead == false )
+        {
+            SW_LOG_WARNING_ID( "Interactor.SavedStateUnread", "'%#': the saved interaction state does not fit its target - the interaction is not resumed", pOwner->getName().c_str() );
+            _session              = InteractionSession{};
+            _montageStep          = constant::invalid_index::kInt32;
+            _resumeState          = hashed_string{};
+            _bPairedAbortOnCancel = SW_FALSE;
+            _pairedAnimationPath.clear();
+            return;
+        }
+        _session            = std::move( restored );
+        _pendingPairedBytes = std::move( pairedBytes );
+        resumePairedAnimation( *pManager );
+    }
+
+    void InteractorComponent::resumePairedAnimation( GameObjectManager& manager )
+    {
+        if ( _pendingPairedBytes.empty() )
+            return;
+        shared_ptr<const PairedAnimationDef> def       = _pairedAnimationPath.empty() ? nullptr : SharedAssetCache<PairedAnimationDef>::acquire( _pairedAnimationPath ).snapshot();
+        uint32                               sessionID = 0;
+        const PairedAnimationStartResult     result    = def != nullptr ? PairedAnimationSystem::getOrCreate( manager ).resumeSession( manager, std::move( def ), _listPairedRoleObject, _pendingPairedBytes, sessionID )
+                                                                        : PairedAnimationStartResult::AssetNotLoaded;
+        if ( result == PairedAnimationStartResult::ParticipantNotReady && _pairedResumeFrames < InteractorComponentInternal::kMaxPairedResumeFrames )
+        {
+            ++_pairedResumeFrames; // 바이트를 둔 채 다음 틱 뒤에 다시 시도한다
+            return;
+        }
+        _pendingPairedBytes.clear();
+        _pairedResumeFrames = 0;
+        if ( result == PairedAnimationStartResult::Started )
+        {
+            _pairedSessionID = sessionID;
+            return;
+        }
+        _bPairedAbortOnCancel = SW_FALSE;
+        SW_LOG_WARNING_ID( "Interactor.SavedPairedAnimationRefused", "'%#': the saved paired animation '%#' of the interaction was not resumed (result %#)",
+                           getOwner() != nullptr ? getOwner()->getName().c_str() : "(no owner)", _pairedAnimationPath.c_str(), static_cast<uint32>( result ) );
     }
 } // namespace sw

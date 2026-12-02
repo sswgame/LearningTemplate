@@ -16,6 +16,7 @@
 
 #include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
 #include "Engine/Foundation/ComponentHandle.h"
+#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 namespace sw
@@ -75,6 +76,21 @@ namespace sw
          * @brief 세션을 참가자에 손대지 않고 목록에서 뺍니다(게임 스레드, 틱 밖). 키 · 세이브 복원이 씁니다. 참가자 상태는 복원이 이미 되돌렸으므로 `abortSession` 의 종료 크로스페이드로 덮지 않는다.
          */
         void dropSession( uint32 sessionID );
+        /**
+         * @brief 세션의 역할(에셋 순서)마다 참가 오브젝트를 @p outListRoleObject 에 적습니다. 바인딩 없는 역할은 빈 핸들이고, 세션이 없으면 비웁니다.
+         * @details 세션을 연 주인 컴포넌트가 시작에 성공한 때 불러 상태 칸(`PROPERTY( RuntimeState )`)에 둔다. 오브젝트 상태 로드가 안정 정체로 다시 잇는다.
+         *          세션 주인은 이 시스템이므로 여는 쪽(`PairedAnimationComponent` · `InteractorComponent`)은 이 함수와 `captureResumeBytes` · `resumeSession` 으로만 싣고 다시 세운다.
+         */
+        void collectRoleObjects( uint32 sessionID, const GameObjectManager& manager, vector<GameObjectHandle>& outListRoleObject ) const;
+        /** @brief 키 · 세이브가 주인 컴포넌트의 상태에 싣는 세션 진행 바이트(`PairedAnimationSession::captureResumeSnapshot`)를 씁니다. 세션이 없거나 다음 갱신이 끝낼 자리면 비웁니다. */
+        void captureResumeBytes( uint32 sessionID, vector<uint8>& outBytes ) const;
+        /**
+         * @brief `captureResumeBytes` 의 바이트와 `collectRoleObjects` 의 참가 오브젝트로 세션을 다시 세웁니다(게임 스레드, 틱 밖, `restoreSession`).
+         * @details 역할 수가 에셋과 다르거나 바이트가 깨졌으면 `InvalidSnapshot`, 참가 오브젝트나 그 애니메이터가 없으면 `ParticipantMissing` 이다. 주인이 쥐던 세션은 부르기 전에 `dropSession` 으로 뺀다.
+         * @param outSessionID 다시 세웠으면 그 id, 아니면 0 입니다.
+         */
+        [[nodiscard]] PairedAnimationStartResult resumeSession( GameObjectManager& manager, shared_ptr<const PairedAnimationDef> def, const vector<GameObjectHandle>& listRoleObject,
+                                                                const vector<uint8>& resumeBytes, uint32& outSessionID );
         /** @brief id 의 세션입니다. 없으면(빠졌으면) nullptr 입니다. */
         const PairedAnimationSession* findSession( uint32 sessionID ) const;
         /** @brief 그 애니메이터가 재생 중인 세션에 묶여 있으면 true 입니다. 같은 오브젝트의 보폭 보정(`LocomotionWarpingComponent`)은 묻지 않고 세션이 쥐어 둔다. */

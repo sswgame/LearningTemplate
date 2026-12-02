@@ -83,7 +83,25 @@ namespace sw
         bool                      isInteracting() const { return _session.isActive(); }
         const InteractionSession& getSession() const { return _session; }
 
+        /**
+         * @brief 상호작용 진행(`InteractionSession` · 몽타주 단계 · 누름 가장자리)과 이 하는 쪽이 연 페어드 애니메이션 세션의 진행을 씁니다(상태 코덱).
+         * @details 대상은 `_focus`(상태 칸)라 복원이 안정 정체로 다시 잇고, 정의는 대상의 것을 id 로 대조해 쥔다. 페어드 세션은 세션 주인인 시스템의 길
+         *          (`PairedAnimationSystem::collectRoleObjects` · `captureResumeBytes` · `resumeSession`)로 싣고 다시 세운다. `PairedAnimationComponent` 와 같은 길이다.
+         */
+        void serializeState( StateIO& io );
+        /** @brief 상태를 돌려줍니다. 시작 전이면 보관했다가 `onBeginPlay` 가 적용한다. 재생 중이면 지금 쥔 페어드 세션을 종료 크로스페이드 없이 빼고 받은 진행으로 다시 세운다. */
+        void restoreState( vector<uint8>&& bytes );
+        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약). */
+        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+
     private:
+        /** @brief 보관한 상태를 적용합니다(게임 스레드, 틱 밖). 읽지 못하면 경고하고 상호작용 없이 잇는다. */
+        void applyPendingState();
+        /** @brief 상태 바이트 본문입니다. 쓰기 · 읽기가 같은 차례를 쓴다. 읽을 때 진행은 @p inoutSession 에 받고, 정의는 `_focus` 의 대상에서 id 로 찾는다. */
+        void serializeBody( StateIO& io, InteractionSession& inoutSession, vector<uint8>& inoutPairedBytes );
+        /** @brief 받은 페어드 진행(`_pendingPairedBytes`)으로 세션을 다시 세웁니다. 참가자의 클립을 읽는 중이면 바이트를 둔 채 다음 틱 뒤에 다시 시도한다. */
+        void resumePairedAnimation( GameObjectManager& manager );
+
         void makeView( InteractionView& outViewer ) const;
         void gatherCandidates( const GameObjectManager& manager, const GameObject& owner, const InteractionView& viewer );
         /** @brief 대상 하나가 쓸 수 있고 닿으면 후보 목록에 넣습니다. 목록을 도는 길과 격자 질의 길이 같은 판정을 쓰는 자리입니다. */
@@ -128,17 +146,20 @@ namespace sw
         uint8 _bUseLineOfSight : 1;
         PROPERTY( Category = "Interaction", DisplayName = "Keep Distance Scale", Tooltip = "A focused target stays focused until it is this many times its reach away (hysteresis)", Min = 1.0 )
         float32 _keepDistanceScale{ 1.25f };
+        PROPERTY( RuntimeState, HideInInspector )
+        vector<GameObjectHandle> _listPairedRoleObject{}; ///< 쥔 페어드 세션의 역할(에셋 순서)마다 참가 오브젝트. 상태 코덱의 페어드 진행과 짝이다
 
         SW_TRANSIENT InteractionSession _session;
         SW_TRANSIENT optional<int32>   _interactIndex;   ///< 폰 스키마의 `_interactButton` 번호(시작할 때 한 번 찾는다)
         SW_TRANSIENT hashed_string     _resumeState;     ///< 몽타주를 틀기 전 애니메이터 상태입니다. 취소하면 이 상태로 돌아갑니다(몽타주가 없었으면 비어 있다).
         SW_TRANSIENT int32             _montageStep;     ///< 이번 상호작용에서 몽타주를 튼 단계 번호입니다(상호작용이 아니면 -1).
-        SW_TRANSIENT uint32            _pairedSessionID; ///< 이번 상호작용이 시작한 페어드 애니메이션 세션 id 입니다(없으면 0). 취소하면 중단한다
+        SW_TRANSIENT uint32            _pairedSessionID; ///< 이 하는 쪽이 마지막으로 연 페어드 애니메이션 세션 id 입니다(없으면 0). 끝날 때까지 상태 코덱이 진행을 싣는다
         SW_TRANSIENT InteractionPrompt _prompt;
         SW_TRANSIENT vector<InteractionCandidate> _listCandidate;
         SW_TRANSIENT vector<TComponentHandle<InteractableComponent>> _listCandidateComponent;
         SW_TRANSIENT vector<InteractionSessionEvent> _listSessionEvent;
-        SW_TRANSIENT GameObjectHandle                _focus;
+        PROPERTY( RuntimeState, HideInInspector )
+        GameObjectHandle _focus{}; ///< 고른 대상(진행 중이면 상호작용 대상). 상태 칸이라 복원이 다시 잇고 `_focusComponent` 를 여기서 다시 찾는다
         SW_TRANSIENT TComponentHandle<InteractableComponent> _focusComponent;
         SW_TRANSIENT TComponentHandle<InteractableComponent> _highlightComponent; ///< 강조를 켜 둔 대상입니다(틱 뒤 `syncHighlight` 가 `_focusComponent` 로 맞춘다)
         SW_TRANSIENT uint8                                   _bHeld;
@@ -147,5 +168,10 @@ namespace sw
         SW_TRANSIENT uint8                                   _bPairedStartPending; ///< 페어드 애니메이션 시작을 틱 뒤로 미뤘다. 그 사이 취소되면 내려 시작하지 않는다
         SW_TRANSIENT uint8                                   _bSpatialIndexUser;   ///< 씬 공간 색인의 `_space` 층 사용자로 세어졌다(BeginPlay ~ EndPlay)
         SW_TRANSIENT vector<Component*> _listGridTarget;                           ///< 공간 색인 질의 결과(틱마다 다시 채운다)
+        SW_TRANSIENT string             _pairedAnimationPath;                      ///< 쥔 페어드 세션의 에셋 경로(고른 세트). 복원이 이 에셋으로 다시 세운다
+        SW_TRANSIENT vector<uint8> _pendingStateBytes;                             ///< 시작 전에 받은 복원 바이트(`restoreState`)
+        SW_TRANSIENT vector<uint8> _pendingPairedBytes;                            ///< 참가자가 준비되기를 기다리는 페어드 진행
+        SW_TRANSIENT uint16        _pairedResumeFrames;                            ///< 페어드 진행을 다시 세우려고 기다린 틱 수. 상한을 넘으면 경고하고 버린다
+        SW_TRANSIENT uint8         _bPairedAbortOnCancel;                          ///< 쥔 페어드 세션이 진행 중인 상호작용의 것이다. 취소하면 중단하고, 완료한 뒤에는 자기 끝까지 간다
     };
 } // namespace sw

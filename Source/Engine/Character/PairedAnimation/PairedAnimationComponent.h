@@ -85,8 +85,6 @@ namespace sw
     private:
         /** @brief 보관한 상태를 적용합니다. 참가자의 클립을 아직 읽는 중이면(`ParticipantNotReady`) 바이트를 둔 채 그 결과를 돌려준다(틱이 다시 시도한다). */
         PairedAnimationStartResult applyPendingState();
-        /** @brief 지금 세션의 역할마다 참가 오브젝트를 `_listRoleObject` 에 적습니다. */
-        void recordRoleObjects( GameObjectManager& manager );
         /** @brief 마지막으로 시작한 세션입니다. 없거나 목록에서 빠졌으면 nullptr 입니다. */
         const PairedAnimationSession* findSession() const;
         /** @brief 경로의 에셋을 캐시(`SharedAssetCache<PairedAnimationDef>`)에서 받습니다. 경로가 비면 코드가 넣은 에셋을 그대로 둡니다. */

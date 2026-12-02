@@ -82,11 +82,11 @@ namespace sw
     {
         // 읽기는 `restoreState` 가 맡는다(참가자가 준비되기를 기다릴 수 있어 받은 자리에서 바로 읽지 않는다).
         SW_ASSERT( io.isWriting() );
-        vector<uint8>                  snapshotBytes;
-        PairedAnimationSessionSnapshot snapshot;
-        const PairedAnimationSession*  pSession = findSession();
-        if ( pSession != nullptr && pSession->captureResumeSnapshot( snapshot ) )
-            (void)snapshot.writeBytes( snapshotBytes ); // 지면 비운 채다(이을 세션 없음)
+        vector<uint8>                snapshotBytes;
+        const GameObjectManager*     pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        const PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
+        if ( pSystem != nullptr && _sessionID != 0 )
+            pSystem->captureResumeBytes( _sessionID, snapshotBytes );
         PairedAnimationComponentInternal::serializeBody( io, snapshotBytes );
     }
 
@@ -118,10 +118,7 @@ namespace sw
             io.end();
             bRead = io.isOk();
         }
-        PairedAnimationSessionSnapshot snapshot;
-        const bool                     bSnapshotRead = bRead && ( snapshotBytes.empty() || PairedAnimationSessionSnapshot::readBytes( snapshotBytes, snapshot ) == ReadResult::Read );
-        const bool                     bRolesFit     = _def != nullptr && _listRoleObject.size() == _def->getRoles().size();
-        if ( pManager == nullptr || bSnapshotRead == false || ( snapshotBytes.empty() == false && bRolesFit == false ) )
+        if ( pManager == nullptr || bRead == false )
         {
             _pendingStateBytes.clear();
             SW_LOG_WARNING_ID( "PairedAnimation.SavedStateUnread", "'%#': the saved paired animation state of '%#' does not fit this asset - the session is not resumed",
@@ -134,29 +131,14 @@ namespace sw
             return PairedAnimationStartResult::Started; // 이을 세션이 없었다
         }
         // 참가자는 역할 순서의 오브젝트 핸들이다. 상태 칸이라 복원이 안정 정체(저장 id)로 이 실행의 오브젝트에 다시 이었다.
-        vector<PairedAnimationBinding> listBinding;
-        for ( size_t roleIndex = 0; roleIndex < _listRoleObject.size(); ++roleIndex )
-        {
-            if ( _listRoleObject[roleIndex].isValid() == false )
-                continue;
-            GameObject*                pObject   = pManager->resolveGameObject( _listRoleObject[roleIndex] );
-            SkeletalAnimatorComponent* pAnimator = pObject != nullptr ? pObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
-            if ( pAnimator == nullptr )
-            {
-                _pendingStateBytes.clear();
-                SW_LOG_WARNING_ID( "PairedAnimation.SavedStateParticipantMissing", "'%#': paired animation '%#' role '%#' lost its participant - the session is not resumed", pOwner->getName().c_str(),
-                                   _pairedAnimationPath.c_str(), _def->getRoles()[roleIndex]._name.c_str() );
-                return PairedAnimationStartResult::ParticipantMissing;
-            }
-            listBinding.push_back( PairedAnimationBinding{ _def->getRoles()[roleIndex]._name, TComponentHandle<SkeletalAnimatorComponent>( pAnimator ) } );
-        }
-        const PairedAnimationStartResult result = PairedAnimationSystem::getOrCreate( *pManager ).restoreSession( *pManager, _def, listBinding, snapshot );
+        uint32                           sessionID = 0;
+        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( *pManager ).resumeSession( *pManager, _def, _listRoleObject, snapshotBytes, sessionID );
         if ( result == PairedAnimationStartResult::ParticipantNotReady && _startRetryFrames < kMaxStartRetryFrames )
             return result; // 바이트를 둔 채 다음 틱에 다시 시도한다
         _pendingStateBytes.clear();
         if ( result == PairedAnimationStartResult::Started )
         {
-            _sessionID = snapshot._sessionID;
+            _sessionID = sessionID;
         }
         else
         {
@@ -269,26 +251,9 @@ namespace sw
         if ( result == PairedAnimationStartResult::Started )
         {
             _sessionID = sessionID;
-            recordRoleObjects( *pManager );
+            PairedAnimationSystem::getOrCreate( *pManager ).collectRoleObjects( sessionID, *pManager, _listRoleObject );
         }
         return result;
-    }
-
-    void PairedAnimationComponent::recordRoleObjects( GameObjectManager& manager )
-    {
-        const PairedAnimationSession* pSession = findSession();
-        _listRoleObject.clear();
-        if ( pSession == nullptr )
-            return;
-        const uint32 roleCount = static_cast<uint32>( pSession->getDef().getRoles().size() );
-        _listRoleObject.reserve( roleCount );
-        for ( uint32 roleIndex = 0; roleIndex < roleCount; ++roleIndex )
-        {
-            const TComponentHandle<SkeletalAnimatorComponent>& animator  = pSession->getRoleAnimator( roleIndex );
-            const SkeletalAnimatorComponent*                   pAnimator = animator.isValid() ? manager.resolveComponent( animator ) : nullptr;
-            const GameObject*                                  pObject   = pAnimator != nullptr ? pAnimator->getOwner() : nullptr;
-            _listRoleObject.push_back( pObject != nullptr ? pObject->getHandle() : GameObjectHandle{} );
-        }
     }
 
     bool PairedAnimationComponent::appendRoleComponentBindings( GameObjectManager& manager, vector<PairedAnimationBinding>& inoutListBinding ) const
