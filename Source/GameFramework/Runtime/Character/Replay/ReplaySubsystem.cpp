@@ -18,6 +18,7 @@
 #include "Engine/Replay/ReplayFile.h"
 #include "Engine/Replay/ReplayLaunchSubsystem.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneObjectHash.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
@@ -62,11 +63,11 @@ namespace sw
     {
         GameObjectManager&         _manager;
         ControlSceneRewindWorld    _world;
-        unique_ptr<ReplayRecorder> _pRecorder;       ///< 세계 주소를 빌린다(이 묶음이 힙에 있어 흔들리지 않는다)
-        uint64                     _streamingSerial; ///< 도착을 마지막으로 거둔 스트리밍 번호(`SceneStreamingSubsystem::getChangeSerial`)
-        vector<uint64>             _listArrival;     ///< 거둔 셀 키(프레임마다 다시 쓴다)
-        vector<uint8>              _killcamKey;      ///< 킬캠이 돌아올 죽은 자리의 키(킬캠 중이 아니면 비었다)
-        uint64                     _killcamHash;     ///< 죽은 자리의 상태 해시(복귀한 자리와 견준다)
+        unique_ptr<ReplayRecorder> _pRecorder;         ///< 세계 주소를 빌린다(이 묶음이 힙에 있어 흔들리지 않는다)
+        uint64                     _streamingSerial;   ///< 도착을 마지막으로 거둔 스트리밍 번호(`SceneStreamingSubsystem::getChangeSerial`)
+        vector<uint64>             _listArrival;       ///< 거둔 셀 키(프레임마다 다시 쓴다)
+        vector<uint8>              _killcamKey;        ///< 킬캠이 돌아올 죽은 자리의 키(킬캠 중이 아니면 비었다)
+        vector<SceneObjectHash>    _listKillcamObject; ///< 죽은 자리의 오브젝트별 해시(복귀한 자리와 견주고, 다르면 오브젝트 이름을 남긴다)
 
         // 세계의 고정 dt 는 되감기 세션(`stepTick`)만 쓴다. 기록 · 재생은 틱마다 기록한 dt 로 돈다.
         // 이 세계는 틀 트랙을 읽지 않아(`loadRecording` 을 부르지 않는다) 킬캠 복귀의 키 복원이 폰을 의도 재생에 넘기지 않는다.
@@ -77,7 +78,7 @@ namespace sw
             , _streamingSerial{ 0 }
             , _listArrival{}
             , _killcamKey{}
-            , _killcamHash{ 0 }
+            , _listKillcamObject{}
         {
         }
     };
@@ -303,7 +304,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "the recorded scene went away (the recording stops this frame)" } );
 
         // 죽은 자리를 키로 찍고 표시한다. 재생기도 이 틱에서 같은 키로 돌아가므로 기록은 복귀 뒤로 그대로 이어진다.
-        recording._killcamHash = ControlSystem::computeStateHash( recording._manager );
+        ControlSystem::collectStateObjects( recording._manager, recording._listKillcamObject );
         if ( recording._pRecorder->captureRestorePoint( recording._killcamKey ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the key of the death tick could not be captured" } );
         // 킬캠은 지난 틱을 다시 돈다. 그 틱들이 기록에 다시 들지 않게 기록기를 먼저 뗀다(뗀 틱에 다시 붙는다, `ReplayRecorder::getAttachTick`).
@@ -345,12 +346,25 @@ namespace sw
             return;
         }
         // 재생기는 이 틱에서 같은 키로 돌아가므로 해시가 달라도 기록은 맞다. 다르면 키 복원이 상태를 잃는 것이라 플레이어가 본 게임이 바뀐다.
-        const uint64 restoredHash = ControlSystem::computeStateHash( recording._manager );
-        if ( restoredHash != recording._killcamHash )
+        // 두 목록이 한 프로세스에 다 있으므로 리플레이 요약(이름 해시) 대신 이름 그대로 견준다.
+        vector<SceneObjectHash> listRestored;
+        ControlSystem::collectStateObjects( recording._manager, listRestored );
+        const uint64   restoredHash = SceneObjectHash::fold( listRestored );
+        const uint64   deathHash    = SceneObjectHash::fold( recording._listKillcamObject );
+        vector<string> listDiffering;
+        if ( SceneObjectHash::findDifferingObjects( recording._listKillcamObject, listRestored, listDiffering ) )
         {
-            SW_LOG_ERROR_ID( "ReplaySubsystem.KillcamStateDiffers", "Replay killcam: the state restored at death tick %# hashes %# but was %# before the killcam - the key snapshot loses state", deathTick, restoredHash,
-                             recording._killcamHash );
+            string differing;
+            for ( const string& name : listDiffering )
+            {
+                if ( differing.empty() == false )
+                    differing += ", ";
+                differing += name;
+            }
+            SW_LOG_ERROR_ID( "ReplaySubsystem.KillcamStateDiffers", "Replay killcam: the state restored at death tick %# hashes %# but was %# before the killcam, differing objects: %# - the key snapshot loses state",
+                             deathTick, restoredHash, deathHash, differing.c_str() );
         }
+        recording._listKillcamObject.clear();
         if ( ControlSystem::getOrCreate( recording._manager ).attachReplayRecorder( *recording._pRecorder ) == false )
         {
             stopRecording(); // 조종 시스템이 까닭을 남겼다

@@ -80,6 +80,41 @@ SW_TEST_CASE( StateHashReportLineTest, DifferingObjectsAreNamed )
 }
 
 /**
+ * @brief [StateHashReportLineTest] 리플레이 요약(`appendDigest`)과 재생 쪽 목록을 견주면 해시가 다른 오브젝트 · 재생에만 있는 오브젝트는 이름으로,
+ *        기록에만 있는 오브젝트는 `#<이름 해시>` 로 짚고, 항목 크기의 배수가 아닌 요약은 거절한다
+ */
+SW_TEST_CASE( StateHashReportLineTest, ADigestNamesTheObjectsThatDiffer )
+{
+    const vector<SceneObjectHash> listRecorded = {
+        SceneObjectHash{  "Door", 0x1111ull},
+        SceneObjectHash{  "Hero", 0x2222ull},
+        SceneObjectHash{"Sentry", 0x3333ull}
+    };
+    vector<uint8> digest;
+    SceneObjectHash::appendDigest( listRecorded, digest );
+    SW_REQUIRE_EQUAL( listRecorded.size() * SceneObjectHash::kDigestEntryBytes, digest.size() );
+
+    vector<string> listName;
+    SW_EXPECT_TRUE( SceneObjectHash::findDifferingFromDigest( digest, listRecorded, listName ) );
+    SW_EXPECT_TRUE( listName.empty() );
+
+    // Hero 의 해시가 다르고, Door 는 기록에만, Turret 은 재생에만 있다.
+    vector<SceneObjectHash> listReplayed = listRecorded;
+    listReplayed[1]._hash                = 0x9999ull;
+    listReplayed.erase( listReplayed.begin() );
+    listReplayed.push_back( SceneObjectHash{ "Turret", 0x4444ull } );
+    SW_EXPECT_TRUE( SceneObjectHash::findDifferingFromDigest( digest, listReplayed, listName ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), listName.size() );
+    SW_EXPECT_TRUE( listName[0].size() == 9 && listName[0][0] == '#' ); // 기록에만 있는 Door 는 이름을 모른다
+    SW_EXPECT_TRUE( listName[1] == "Hero" );
+    SW_EXPECT_TRUE( listName[2] == "Turret" );
+
+    digest.pop_back();
+    SW_EXPECT_FALSE( SceneObjectHash::findDifferingFromDigest( digest, listRecorded, listName ) );
+    SW_EXPECT_TRUE( listName.empty() );
+}
+
+/**
  * @brief [StateHashReportLineTest] 틱을 단 오브젝트 목록은 틱과 함께 되읽히고, 틱 머리가 없거나 숫자가 아니면 거절한다
  */
 SW_TEST_CASE( StateHashReportLineTest, ATickedObjectReportRoundTripsAndRejectsAMissingTick )
