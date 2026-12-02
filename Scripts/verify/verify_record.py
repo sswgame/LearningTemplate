@@ -12,8 +12,8 @@ Scripts/verify/verify_record.py
 - `build/verify.ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지
   본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
 - 기록 JSON(stages · failed_tests)은 `update_record` 하나로 고친다(잠금 + 임시 파일 원자 교체). 깨진 파일은 `read_record` 가 까닭을 찍고 멈춘다.
-- `build/verify.failed_tests.json`: 기록 칸(`cpu.nogpu` · `gpu-release` · `linux`) → {진 커밋 sha, 진 테스트 이름, 면제(진 실행이 `--from` 으로 건너뛴 앞 단계 → 그때 통과 sha)}.
-  `preflight.sh --rerun-failed` 가 단계 차례에서 가장 앞의 칸을 고른다(`plan_rerun`). 그 sha 에서 앞 단계가 모두 통과했거나 면제됐고 그 뒤 바뀐 파일이
+- `build/verify.failed_tests.json`: 기록 칸(`cpu.nogpu` · `cpu.server` · `gpu-release` · `linux`) → {진 커밋 sha, 진 테스트 이름, 면제(진 실행이 `--from` 으로 건너뛴 앞 단계 → 그때 통과 sha)}.
+  `preflight.sh --rerun-failed` 가 단계 차례에서 진 이름이 있는 가장 앞 단계의 칸을 모두 고른다(`plan_rerun`). 그 sha 에서 앞 단계가 모두 통과했거나 면제됐고 그 뒤 바뀐 파일이
   모두 진 테스트에만 닿는 경로(`_nonInputPaths` 또는 `_rerunFailedPaths` 글롭)일 때만 진 이름만 다시 돈다. 아니면 거절한다. Bazel 의 테스트 결과 캐시처럼 입력이
   같은 테스트만 결과를 잇는 자리라, 빌드 산출물 · 설정이 바뀌면 통과한 테스트도 다시 봐야 해서 단계 전체를 돈다.
 
@@ -265,24 +265,45 @@ def read_failed_tests(main_tree: Path) -> dict[str, dict]:
     return read_record(main_tree / FAILED_TESTS_FILE)
 
 
-def plan_rerun(project_root: Path, sha: str, list_target: Sequence[tuple[str, Sequence[str]]]) -> tuple[str, list[str], str, str]:
+def plan_rerun(project_root: Path, sha: str, list_target: Sequence[tuple[Sequence[str], Sequence[str]]]) -> tuple[dict[str, tuple[str, ...]], str, str]:
     """
-    (고른 기록 칸, 다시 돌 테스트 이름, 진 커밋, 까닭). @p list_target 은 단계 차례대로 (기록 칸, 그 앞 단계 기록 이름)이다. 진 이름이 있는 가장 앞의 칸을 고른다.
-    앞 단계가 지면 뒤 단계는 돌지 않으므로 뒤 칸은 그보다 옛 실행의 것이다. 고른 칸은 `decide_rerun` 이 기록 파일 · git · `Config/Dev/Verify.json` 과 견준다.
+    (고른 단계의 기록 칸 → 다시 돌 테스트 이름, 진 커밋, 까닭). 칸 표가 비면 거절이다. @p list_target 은 단계 차례대로 (그 단계의 기록 칸들, 그 앞 단계 기록 이름)이다.
+    진 이름이 있는 가장 앞의 단계를 골라 그 단계의 칸을 모두 돌려준다(이름이 없는 칸은 빈 이름 — 그 일은 전체를 돌고 진 기록은 진 커밋에 둔다).
+    앞 단계가 지면 뒤 단계는 돌지 않으므로 뒤 칸은 그보다 옛 실행의 것이다. 고른 칸마다 `decide_rerun` 이 기록 파일 · git · `Config/Dev/Verify.json` 과 견준다.
     """
     main_tree = get_main_working_tree(project_root)
     map_failure = read_failed_tests(main_tree)
-    record, list_before = next(((record, before) for record, before in list_target if (map_failure.get(record) or {}).get("tests")),
-                               (" · ".join(record for record, _ in list_target), ()))
-    failure = map_failure.get(record)
+
+    def has_tests(record: str) -> bool:
+        return bool((map_failure.get(record) or {}).get("tests"))
+
+    list_record, list_before = next(((records, before) for records, before in list_target if any(has_tests(record) for record in records)),
+                                    ([record for records, _ in list_target for record in records], ()))
+    list_failed = [record for record in list_record if has_tests(record)]
+    if not list_failed:
+        return {}, *decide_rerun(" · ".join(list_record), None, {}, (), [], (), ())[1:]
+    set_base = {map_failure[record]["sha"] for record in list_failed}
+    if len(set_base) > 1:
+        list_note = [f"{record} {map_failure[record]['sha'][:10]}" for record in list_failed]
+        return {}, "", f"{' · '.join(list_failed)}: 칸마다 진 커밋이 다르다({', '.join(list_note)}) - 단계 전체를 돈다"
+    base = set_base.pop()
     list_changed: list[str] | None = []
-    if failure and failure.get("sha") and failure["sha"] != sha:
+    if base and base != sha:
         try:
-            list_changed = list_changed_files(project_root, failure["sha"], sha)
+            list_changed = list_changed_files(project_root, base, sha)
         except RuntimeError:
             list_changed = None
-    return (record, *decide_rerun(record, failure, read_stages(main_tree), list_before, list_changed,
-                                  read_verify_list("_nonInputPaths", project_root), read_verify_list("_rerunFailedPaths", project_root)))
+    map_stage = read_stages(main_tree)
+    list_prefix, list_pattern = read_verify_list("_nonInputPaths", project_root), read_verify_list("_rerunFailedPaths", project_root)
+    map_test: dict[str, tuple[str, ...]] = {record: () for record in list_record}
+    list_reason: list[str] = []
+    for record in list_failed:
+        list_test, base, reason = decide_rerun(record, map_failure[record], map_stage, list_before, list_changed, list_prefix, list_pattern)
+        if not list_test:
+            return {}, base, reason
+        map_test[record] = tuple(list_test)
+        list_reason.append(reason)
+    return map_test, base, "; ".join(list_reason)
 
 
 def write_failed_tests(project_root: Path, stage: str, sha: str, list_test: Sequence[str], list_skipped: Sequence[str] = ()) -> int:
