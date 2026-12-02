@@ -27,6 +27,7 @@
 #include "DevTools/ModuleReload/HotReload/ModuleCompiler.h"
 #include "DevTools/ModuleReload/HotReload/ModuleLibraryPatch.h"
 
+#include "Engine/Foundation/CommandletRegistration.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Module/EngineABIDigest.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
