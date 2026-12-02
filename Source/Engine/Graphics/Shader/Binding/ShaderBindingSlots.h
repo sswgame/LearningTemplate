@@ -269,6 +269,8 @@ namespace sw
         SwBatchCount,                 ///< 씬 배치 표(g_SwBatches)의 원소 수
         SwLightCount,                 ///< 씬 라이트 버퍼의 빛 원소 수. 0 이면 셰이더가 빛을 돌지 않는다(앰비언트만)
         SwLightElementCount,          ///< 씬 라이트 버퍼의 전체 원소 수(빛 + 그림자 타일 원소). 셰이더가 그 밖을 읽지 않는다(LightBuffer::loadElement)
+        SwMaskVolumeFirst,            ///< 라이트 버퍼 안 마스크 볼륨의 첫 원소(그림자 타일 뒤, `GPULightBuffer::getMaskVolumeFirst`)
+        SwMaskVolumeCount,            ///< 마스크 볼륨 원소 수. 0 이면 셰이더가 읽지 않는다(mask_volume.hlsli MaskVolume::isMasked)
         SwLightGridBase,              ///< 지금 뷰의 라이트 그리드 첫 단어. 없으면 constant::invalid_index::kUint32 이고 셰이더는 목록 전체를 돈다
         SwLightGridWordCount,         ///< 라이트 그리드 버퍼의 단어 수. 셰이더가 그 밖을 읽지 않는다(LightGrid::loadWord)
         SwLightProbeElementCount,     ///< 라이트 프로브 버퍼의 원소(float4) 수. 셰이더가 그 밖을 읽지 않는다
@@ -846,6 +848,8 @@ namespace sw
             {                PassConstant::SwBatchCount,              "g_SwBatchCount"},
             {                PassConstant::SwLightCount,              "g_SwLightCount"},
             {         PassConstant::SwLightElementCount,       "g_SwLightElementCount"},
+            {           PassConstant::SwMaskVolumeFirst,         "g_SwMaskVolumeFirst"},
+            {           PassConstant::SwMaskVolumeCount,         "g_SwMaskVolumeCount"},
             {             PassConstant::SwLightGridBase,           "g_SwLightGridBase"},
             {        PassConstant::SwLightGridWordCount,      "g_SwLightGridWordCount"},
             {    PassConstant::SwLightProbeElementCount,  "g_SwLightProbeElementCount"},

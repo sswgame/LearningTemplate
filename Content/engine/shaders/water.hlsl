@@ -28,6 +28,7 @@ static const float kAbsorptionPerMeter = 0.8f;
 // 깊이 비교의 여유(장치 깊이) — 물 표면과 같은 깊이의 장면(물가에 닿은 바닥)을 물 앞으로 오판하지 않는다.
 static const float kDepthCompareBias = 1e-5f;
 #include "gerstner.hlsli"
+#include "mask_volume.hlsli"
 #include "scene_refraction.hlsli"
 
 // water.material 의 프로퍼티와 같은 이름 · 타입이다.
@@ -210,7 +211,10 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
         color                  = lerp( refracted, color, alpha );
         alpha                  = 1.0f;
     }
-    return float4( color, alpha );
+    // 마스크 볼륨(배 선체 안 등)이 물 표면을 끈 자리는 그리지 않는다(언리얼 Water Body Exclusion Volume · 유니티 HDRP Water Excluder 자리).
+    // 버리지 않고 알파 0 의 검정을 낸다 — 블렌드가 뒤 장면을 그대로 두고, 이 뒤 storeSurface 의 미분 읽기가 버린 픽셀 없이 이웃과 맞는다(binding.hlsli 8-1 절).
+    const bool bMasked = MaskVolume::isMasked( context._worldPosition, SW_MASK_CHANNEL_WATER_SURFACE );
+    return bMasked ? float4( 0.0f, 0.0f, 0.0f, 0.0f ) : float4( color, alpha );
 }
 
 #include "material_shader_main.hlsli"

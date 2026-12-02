@@ -1,0 +1,87 @@
+/**
+ * @file MaskVolumeComponent.h
+ * @brief 마스크 볼륨입니다. 붙은 오브젝트를 따라 움직이는 상자 · 구 안에서 고른 효과(채널)를 끕니다(배 선체 안의 물 표면 · 물속 판정).
+ * @details 언리얼 Water Body Exclusion Volume · 유니티 HDRP Water Excluder 자리이고, 채널을 둔 것은 유니티 렌더링 레이어 마스크 · Godot 가시성 레이어처럼
+ *          한 장치를 여러 효과가 함께 읽게 하려는 것이다. 렌더러는 볼륨 목록을 라이트 버퍼 꼬리에 실어 픽셀이 제 월드 위치로 묻는다(binding_slots.hlsli 10 절 SW_MASK_*).
+ *          스텐실 · 마스크 텍스처는 패스 하나 · 첨부 하나를 더 들고 반투명마다 순서를 맞춰야 해서, 볼륨 몇 개를 도는 쪽이 모바일 하한에서도 싸다.
+ *          게임 질의(`findChannelsAt`)와 셰이더는 같은 단위 모양 행(`computeUnitRows`)을 읽는다.
+ */
+#pragma once
+#include "Core/Container/vector.h"
+#include "Core/Foundation/EnumUtil.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/VectorMath.h"
+
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/Component/VolumeShape.h"
+#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "binding_slots.hlsli"
+
+namespace sw
+{
+    class GameObjectManager;
+    struct GPULight;
+
+    /**
+     * @brief 마스크 볼륨이 끄는 효과의 집합입니다. 값은 셰이더와 같은 정의(binding_slots.hlsli SW_MASK_CHANNEL_*)다.
+     * @details 물 표면 · 물속만 읽는 쪽이 있고, 나머지는 같은 볼륨을 읽을 효과의 자리다(강수 · 식생 · 볼륨 안개 · 데칼).
+     */
+    ENUM( Flags )
+    enum class MaskChannel : uint8
+    {
+        None          = 0,
+        WaterSurface  = SW_MASK_CHANNEL_WATER_SURFACE,  ///< 물 표면을 그리지 않는다(water.hlsl)
+        Underwater    = SW_MASK_CHANNEL_UNDERWATER,     ///< 물속이 아니다(`WaterBodyComponent::isUnderwater` — 물속 안개 · 젖음 · 발밑 표면 · 수영 구역)
+        Precipitation = SW_MASK_CHANNEL_PRECIPITATION,  ///< 비 · 눈이 들지 않는다
+        Foliage       = SW_MASK_CHANNEL_FOLIAGE,        ///< 식생을 놓지 않는다
+        VolumetricFog = SW_MASK_CHANNEL_VOLUMETRIC_FOG, ///< 볼륨 안개 밀도를 넣지 않는다
+        Decal         = SW_MASK_CHANNEL_DECAL,          ///< 데칼을 받지 않는다
+        Water         = WaterSurface | Underwater,      ///< 선체 기본값 — 물 표면과 물속
+    };
+
+    /**
+     * @class MaskVolumeComponent
+     * @brief 마스크 볼륨 하나입니다(파일 머리말 참고). 모양은 컴포넌트 변환(위치 · 회전 · 배율)을 따른다 — 배 선체에 붙이면 기울어진 선체를 그대로 덮는다.
+     */
+    REFLECT( Category = "Environment", DisplayName = "Mask Volume", Tooltip = "Box or sphere that switches the chosen effects off inside it (water inside a hull, rain indoors)", Meta = "Icon=Cube, IconColor=Environment" )
+    class SW_API MaskVolumeComponent : public SceneComponent
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( MaskVolumeComponent );
+
+        MaskVolumeComponent()           = default;
+        ~MaskVolumeComponent() override = default;
+
+        void               setVolume( const VolumeShape& volume ) { _volume = volume; }
+        const VolumeShape& getVolume() const { return _volume; }
+        void               setChannels( MaskChannel channels ) { _channels = channels; }
+        MaskChannel        getChannels() const { return _channels; }
+
+        /**
+         * @brief 월드 위치를 단위 모양(상자는 [-1, 1]³, 구는 단위 구)으로 옮기는 행 셋입니다(unit.i = dot( 행 i, ( 위치, 1 ) )). 무한 모양은 0 행이라 어디서나 원점이다.
+         * @return 크기가 0 인 모양(반 크기 · 반지름 0, 배율 0)이면 false — 아무것도 가리지 않는다
+         */
+        [[nodiscard]] bool computeUnitRows( float4 ( &outArrRow )[3] ) const;
+        /** @brief 월드 점 @p worldPosition 이 모양 안(경계 포함)이면 true 입니다. */
+        [[nodiscard]] bool containsPoint( const float3& worldPosition ) const;
+        /** @brief 라이트 버퍼 꼬리 원소로 씁니다(배치는 binding_slots.hlsli 10 절). 모양이 비면 false 이고 @p outElement 는 그대로입니다. */
+        [[nodiscard]] bool writeGPUElement( GPULight& outElement ) const;
+
+        /** @brief @p manager 의 켜진 마스크 볼륨 가운데 @p worldPosition 을 덮는 것의 채널을 모두 합칩니다. 없으면 `None` 입니다. 게임 스레드, 읽기만 합니다. */
+        [[nodiscard]] static MaskChannel findChannelsAt( const GameObjectManager& manager, const float3& worldPosition );
+        /**
+         * @brief @p manager 의 켜진 마스크 볼륨을 GPU 원소로 @p outList 에 지우고 채웁니다(렌더 패킷 수집). 프레임 상한(SW_MAX_FRAME_MASK_VOLUME)을 넘은 볼륨은 빼고 한 번 경고합니다.
+         * @details 채널이 없거나 모양이 빈 볼륨은 싣지 않는다 — 셰이더가 도는 수를 줄인다.
+         */
+        static void collectGPUElements( const GameObjectManager& manager, vector<GPULight>& outList );
+
+    private:
+        PROPERTY( Category = "Mask", DisplayName = "Shape", Tooltip = "Box half extents or sphere radius in the component's local space (it turns and scales with the component)" )
+        VolumeShape _volume{};
+        PROPERTY( Category = "Mask", DisplayName = "Channels", Tooltip = "Effects switched off inside the shape" )
+        MaskChannel _channels{ MaskChannel::Water };
+    };
+} // namespace sw

@@ -384,6 +384,10 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     // 지난번 그린 프레임의 환경 시간(초, g_MaterialGlobalEnvironment.w 의 지난 값 — C++ MaterialGlobals::selectPreviousEnvironmentTime). 화면 속도가 위치 오프셋 훅을
     // 이 시간으로 한 번 더 푼다(VertexContext::computePreviousWorldPosition). 위 uint 다섯 뒤 남는 자리에 둬 PassCB 크기가 늘지 않는다(PassConstantRing::kSlotBytes).
     float g_PrevEnvironmentTime;
+    // 마스크 볼륨(binding_slots.hlsli 10 절 SW_MASK_*, C++ GPULightBuffer::getMaskVolumeFirst)의 라이트 버퍼 안 첫 원소와 수. 수가 0 이면 읽지 않는다.
+    // 위 uint 다섯 · float 하나(24 바이트) 뒤 다음 float4 경계까지 남는 8 바이트라 PassCB 크기가 늘지 않는다.
+    uint g_SwMaskVolumeFirst;
+    uint g_SwMaskVolumeCount;
     // 표면 변형 층의 창(C++ SurfaceDeformBinding::_params) — (창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위). z 가 0 이면 층이 없다. 텍스처는 엔진 칸 SurfaceDeform(g_SurfaceDeformIndex)
     float4 g_SurfaceDeformParams;
     // 전역 머티리얼 값(C++ MaterialGlobals) — 머티리얼마다 같은 값을 원소에 들지 않고 여기서 읽는다. 값이 바뀌어도 머티리얼을 다시 패킹하지 않는다.
