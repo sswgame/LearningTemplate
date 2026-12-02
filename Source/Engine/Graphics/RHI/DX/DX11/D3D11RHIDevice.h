@@ -221,6 +221,8 @@ namespace sw
         RHIColorSpace getBackBufferColorSpace() const override { return _swapChain.getColorSpace(); }
         void          refreshDisplayOutputSupport() override { _swapChain.refreshDisplayOutputSupport(); }
 
+        RHIPhysicalExtent getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
+
         /** @brief VS 가 GPUScene 인스턴스 버퍼를 구조 버퍼 SRV(g_SwInstances, t4)로 읽을 수 있어 true 입니다. */
         bool supportsInstancedSceneDraw() const override { return true; }
 

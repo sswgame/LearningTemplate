@@ -458,8 +458,16 @@ namespace sw
          *          (Present · Canvas · 개발 겹치기 · 에디터 UI)에서 클립 위치를 돌려 스왑체인 이미지에 바로 쓴다(`findTargetTransform`).
          */
         virtual RHISurfaceTransform getSurfaceTransform() const { return getForcedSurfaceTransform(); }
-        /** @brief 주 스왑체인의 회전과 논리 크기(백버퍼 크기)입니다. 실제 이미지 크기(`RHIPhysicalExtent`)는 여기서만 나온다. */
+        /** @brief 주 스왑체인의 회전과 논리 크기(백버퍼 크기)입니다. 렌더러가 이 프레임을 짠 이미지 크기(`RHIPhysicalExtent`)는 여기서 나온다. */
         RHISurfaceRotation getSurfaceRotation() const { return RHISurfaceRotation{ getSurfaceTransform(), _backBufferExtent }; }
+        /**
+         * @brief 지금 쥔 주 스왑체인 이미지의 실제 크기입니다. 백버퍼와 주고받는 복사(`IRHICommandContext::blitTexture`)는 이 값으로 크기를 견준다.
+         * @details 보통 `getSurfaceRotation().getPhysicalExtent()` 와 같다. 다른 때는 창 크기가 엔진의 `resize` 보다 먼저 바뀐 프레임이다. Vulkan 은 OUT_OF_DATE 로
+         *          스왑체인을 다시 만들 때 서피스의 currentExtent(지금 창 크기)를 따르므로 이미지가 먼저 바뀐다
+         *          (https://docs.vulkan.org/refpages/latest/refpages/source/VkSurfaceCapabilitiesKHR.html). DXGI 는 `ResizeBuffers` 가 실패하면 옛 크기로 남는다.
+         *          스왑체인을 가진 백엔드는 그 스왑체인의 이미지 크기를 돌려준다.
+         */
+        virtual RHIPhysicalExtent getBackBufferImageExtent() const { return getSurfaceRotation().getPhysicalExtent(); }
         /**
          * @brief 주 스왑체인에 그리는 대상 @p texture 의 회전입니다. 백버퍼(`kRHIBackBufferTexture`)면 서피스 회전, 텍스처면 Identity 다.
          * @details 화면에 쓰는 그리기는 모두 이 판정 하나로 클립 위치 · 뷰포트 · 가위를 돌린다(렌더러는 패스를 열기 전에, 열린 패스에 그리는 쪽은 `IRHICommandContext::getOpenPassSurfaceRotation`).
