@@ -15,17 +15,17 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
 	<Expect watch="Editor.SceneViewMode" is="Lit"/>
-	<Screenshot file="shadowcascade_lit.ppm" stability="Assets"/>
+	<Screenshot file="shadowcascade_lit.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.unlit"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Unlit" timeoutFrames="90"/>
-	<Screenshot file="shadowcascade_unlit.ppm" stability="Assets"/>
+	<Screenshot file="shadowcascade_unlit.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.shadowcascades"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="ShadowCascades" timeoutFrames="90"/>
-	<Screenshot file="shadowcascade.ppm" stability="Assets"/>
+	<Screenshot file="shadowcascade.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImagesDiffer first="shadowcascade_lit.ppm" second="shadowcascade.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
 	<ExpectImagesDiffer first="shadowcascade_unlit.ppm" second="shadowcascade.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>

@@ -19,40 +19,40 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.GameViewRequested" equals="1"/>
 	<Expect watch="Editor.GameViewMode" is="Lit"/>
-	<Screenshot file="viewmodes_game_lit.ppm" stability="Assets"/>
+	<Screenshot file="viewmodes_game_lit.ppm"/>
 	<!-- ② 씬 뷰 Lit 과 보기 모드마다 -->
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus scene_view"/>
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
 	<Expect watch="Editor.SceneViewMode" is="Lit"/>
-	<Screenshot file="viewmodes_scene_lit.ppm" stability="Assets"/>
+	<Screenshot file="viewmodes_scene_lit.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.unlit"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Unlit" timeoutFrames="90"/>
-	<Screenshot file="viewmodes_scene_unlit.ppm" stability="Assets"/>
+	<Screenshot file="viewmodes_scene_unlit.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.wireframe"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Wireframe" timeoutFrames="90"/>
-	<Screenshot file="viewmodes_scene_wireframe.ppm" stability="Assets"/>
+	<Screenshot file="viewmodes_scene_wireframe.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.depth"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Depth" timeoutFrames="90"/>
-	<Screenshot file="viewmodes_scene_depth.ppm" stability="Assets"/>
+	<Screenshot file="viewmodes_scene_depth.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.overdraw"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Overdraw" timeoutFrames="90"/>
-	<Screenshot file="viewmodes_scene_overdraw.ppm" stability="Assets"/>
+	<Screenshot file="viewmodes_scene_overdraw.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.normals"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Normals" timeoutFrames="90"/>
 	<Expect watch="Editor.GameViewMode" is="Lit"/>
-	<Screenshot file="viewmodes_scene_normals.ppm" stability="Assets"/>
+	<Screenshot file="viewmodes_scene_normals.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="viewmodes_scene_unlit.ppm" golden="viewmodes_scene_unlit"/>
 	<ExpectImage file="viewmodes_scene_wireframe.ppm" golden="viewmodes_scene_wireframe"/>
@@ -66,7 +66,7 @@
 	<Expect watch="Editor.GameViewRequested" equals="1"/>
 	<Expect watch="Editor.SceneViewMode" is="Normals"/>
 	<Expect watch="Editor.GameViewMode" is="Lit"/>
-	<Screenshot file="viewmodes_game_after.ppm" stability="Assets"/>
+	<Screenshot file="viewmodes_game_after.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImage file="viewmodes_game_after.ppm" golden="viewmodes_game_after"/>
 	<EditorWaitStable/>

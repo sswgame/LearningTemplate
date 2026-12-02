@@ -17,17 +17,17 @@
 	<EditorWaitStable/>
 	<Expect watch="Editor.SceneViewDrawn" equals="1"/>
 	<Expect watch="Editor.SceneViewMode" is="Lit"/>
-	<Screenshot file="shadingpath_lit.ppm" stability="Assets"/>
+	<Screenshot file="shadingpath_lit.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.unlit"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="Unlit" timeoutFrames="90"/>
-	<Screenshot file="shadingpath_unlit.ppm" stability="Assets"/>
+	<Screenshot file="shadingpath_unlit.ppm"/>
 	<EditorClick mark="viewport.viewMode"/>
 	<EditorWaitStable/>
 	<EditorClick mark="viewport.viewMode.shadingpath"/>
 	<WaitUntil watch="Editor.SceneViewMode" is="ShadingPath" timeoutFrames="90"/>
-	<Screenshot file="shadingpath.ppm" stability="Assets"/>
+	<Screenshot file="shadingpath.ppm"/>
 	<EditorWaitStable/>
 	<ExpectImagesDiffer first="shadingpath_lit.ppm" second="shadingpath.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
 	<ExpectImagesDiffer first="shadingpath_unlit.ppm" second="shadingpath.ppm" region="0.1,0.1,0.9,0.9" minDiffering="0.05"/>
