@@ -131,6 +131,38 @@ SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DFollowsScale )
 }
 
 /**
+ * @brief [PhysicsShapeScaleTest] 회전한 트랜스폼에서 읽은 배율은 로컬 배율 그대로다(거울 부호는 X) — 행렬 축 길이의 반올림 차이가 셰이프에 들지 않는다
+ * @details 차이가 들면 키 복원으로 돌아간 상자(회전한 채 다시 짓는다)가 처음 지은 상자와 다른 셰이프가 되어 `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes/Jolt` 가
+ *          되돌린 뒤 첫 틱에서 갈렸다. 회전 셋 가운데 하나라도 축 길이가 1 에서 벗어나면 고치기 전 코드에서 진다.
+ */
+SW_TEST_CASE( PhysicsShapeScaleTest, RotatedWorldPoseReadsExactScale )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Tilted" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    RigidBodyComponent* pBody = pObject->addComponent<RigidBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pBody );
+    const float3 arrRotation[] = {
+        float3{ 0.3f,  0.7f, 1.1f},
+        float3{-2.0f,  0.4f, 2.9f},
+        float3{ 1.3f, -0.9f, 0.2f}
+    };
+    for ( const float3& euler : arrRotation )
+    {
+        float3     position{};
+        quaternion rotation{};
+        float3     scale{};
+        pBody->setLocalRotation( euler );
+        pBody->setLocalScale( float3{ 1.0f, 1.0f, 1.0f } );
+        SW_REQUIRE_TRUE( PhysicsComponent::readWorldPose( *pBody, position, rotation, scale ) );
+        SW_EXPECT_TRUE( scale._x == 1.0f && scale._y == 1.0f && scale._z == 1.0f );
+        pBody->setLocalScale( float3{ -1.5f, 1.5f, 1.5f } );
+        SW_REQUIRE_TRUE( PhysicsComponent::readWorldPose( *pBody, position, rotation, scale ) );
+        SW_EXPECT_TRUE( scale._x == -1.5f && scale._y == 1.5f && scale._z == 1.5f );
+    }
+}
+
+/**
  * @brief [PhysicsShapeScaleTest] 시작한 동적 3D 강체의 배율을 바꿔도 바디는 그대로(핸들 그대로 — 셰이프만 간다)이고 속도가 이어진다
  */
 SW_TEST_CASE( PhysicsShapeScaleTest, RigidBody3DRescaleKeepsVelocity )

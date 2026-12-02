@@ -186,6 +186,36 @@ namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        struct PhysicsComponentInternal
+        {
+            /**
+             * @brief 월드 행렬에서 푼 배율 @p matrixScale 의 크기를 계층의 로컬 배율 곱(언리얼 `FTransform` 의 배율 합성)으로 맞춥니다. 부호(거울)는 행렬 쪽을 둔다.
+             * @details 회전한 행렬의 축 길이는 몇 ulp 흔들린다(배율 1 이 0.99999994). 그 값으로 셰이프를 지으면 같은 트랜스폼에서 다시 지은 바디(키 복원 · 다시 짓기)의
+             *          크기 · 관성이 처음 지은 바디와 달라 다음 스텝부터 갈렸고, 자세 쓰기가 그 배율을 트랜스폼에 되써 상태 해시도 갈렸다.
+             *          곱과 반올림 차이 안이면 곱을 쓰고, 기울임(회전한 자식 + 고르지 않은 부모 배율)으로 정말 다르면 행렬 값을 둔다.
+             */
+            static float3 snapToComposedScale( const SceneComponent& component, const float3& matrixScale )
+            {
+                float3 composed = component.getLocalScale();
+                for ( const SceneComponent* pParent = component.getParent(); pParent != nullptr; pParent = pParent->getParent() )
+                {
+                    composed = float3::multiply( composed, pParent->getLocalScale() );
+                }
+                const auto snap = []( float32 fromMatrix, float32 product )
+                {
+                    const float32 magnitude = MathUtil::abs( product );
+                    const bool    bRounding = MathUtil::abs( MathUtil::abs( fromMatrix ) - magnitude ) <= MathUtil::kLooseEpsilon * MathUtil::max( 1.0f, magnitude );
+                    if ( bRounding == false )
+                        return fromMatrix;
+                    return fromMatrix < 0.0f ? -magnitude : magnitude;
+                };
+                return float3{ snap( matrixScale._x, composed._x ), snap( matrixScale._y, composed._y ), snap( matrixScale._z, composed._z ) };
+            }
+        };
+    } // namespace
+
     bool PhysicsComponent::readWorldPose( const SceneComponent& component, float3& outPosition, quaternion& outRotation, float3& outScale )
     {
         float3     position{};
@@ -202,7 +232,7 @@ namespace sw
         }
         outPosition = position;
         outRotation = rotation.normalize();
-        outScale    = scale;
+        outScale    = PhysicsComponentInternal::snapToComposedScale( component, scale );
         return true;
     }
 
