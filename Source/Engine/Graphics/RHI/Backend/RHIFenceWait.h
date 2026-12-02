@@ -4,6 +4,8 @@
  * @details 제한 시간(`EngineConfig::_rhi._gpuWaitTimeoutSeconds`)을 넘기면 장치 소실 경로로 넘긴다(`IRHIDevice::waitForGPU`). 백엔드마다 무한 대기(UINT64_MAX · INFINITE)와
  *          유한 대기가 섞여 있으면 드라이버가 멈췄을 때 어떤 백엔드는 영원히 서고 어떤 백엔드는 오류를 낸다. 언리얼 D3D12 · Vulkan RHI 도 펜스 대기에 시한을 두고 넘기면
  *          GPU 행으로 보고한다(기억에 의존한 비교).
+ *          차단 대기 API(vkWaitForFences · SetEventOnCompletion · glClientWaitSync · wgpuInstanceWaitAny)는 공급사 헤더가 그 백엔드의 다른 함수와 함께 선언해 include 로 가둘 수 없다.
+ *          그래서 백엔드마다 이 루프를 지나는 멤버 하나(Vulkan `waitForFence`, DX12 `waitForFenceValue`, DX11 `waitForEventQuery`, GL `waitForSync`, WebGPU `waitForFuture`)만 부른다.
  */
 #pragma once
 #include "Core/Foundation/Duration.h"

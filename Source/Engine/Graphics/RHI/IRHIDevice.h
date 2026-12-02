@@ -215,7 +215,7 @@ namespace sw
      *          - `waitIdle`: 앞서 제출한 모든 GPU 작업이 끝난 뒤 돌아오고 해제 큐를 비운다. 돌아온 직후 읽기 버퍼를 콜백 없이 읽을 수 있다
      *            (`WaitIdleLeavesTheSubmittedCopyReadableOnEveryBackend`). 잃은 장치(DX12 제거, Vulkan 손실)는 끝나지 않을 일을 기다리지 않고 큐만 비운다.
      *            기다림을 확인했으면 남은 통지(`notifyFrameCompletion`)는 `Completed`, 못 기다렸으면(잃은 장치 · 시간 초과) `Abandoned` 다. 해제(`enqueueGPURelease`)는 어느 쪽이든 놓는다.
-     *            구현: DX11 이벤트 쿼리, DX12 펜스, Vulkan `vkDeviceWaitIdle`, GL `glFinish`, WebGPU 낸 프레임마다 프레임 펜스(`wgpuInstanceWaitAny`).
+     *            구현: DX11 이벤트 쿼리, DX12 펜스, Vulkan 큐마다 빈 제출의 펜스, GL 펜스, WebGPU 낸 프레임마다 프레임 펜스(`wgpuInstanceWaitAny`).
      *            펜스 · 쿼리 · 퓨처 대기는 모두 `waitForGPU` 하나로 간다(제한 시간 `_rhi._gpuWaitTimeoutSeconds`, 넘으면 장치 소실).
      *            브라우저는 DOM 이벤트 콜백 스택을 멈출 수 없다 — 창 콜백에서 부르지 않는다(적어 두고 프레임에서, `WebWindow`).
      *          - `enqueueGPURelease`: 맡긴 프레임의 GPU 작업이 끝난 뒤에만 부른다. 프레임 수를 세어 짐작하지 않는다
@@ -231,7 +231,7 @@ namespace sw
      *            (`TextureReadbackMatchesUpload`, 계약 테스트는 U7).
      *          - `readTimestamps`: 기다리지 않고 마지막으로 모은 프레임을 준다. 묶음을 다시 쓰기 직전에 지난 결과를 모으는 자리(`beginFrame`)에서만
      *            GPU 를 기다린다(DX12 · Vulkan 펜스, DX11 쿼리 상한 대기, GL 은 준비된 슬롯만 읽는다). `GPUTimestampsMarkUnwrittenSlotsAllBackends`.
-     *          - 백버퍼 크기 변경: 백버퍼를 가리키는 GPU 참조가 끝난 뒤에 놓는다(DX12 `waitForPreviousFrame`, Vulkan 재생성 때 `vkDeviceWaitIdle`, DX11 은 런타임이 참조 중인 버퍼를 지키고 GL 은 해당 없음).
+     *          - 백버퍼 크기 변경: 백버퍼를 가리키는 GPU 참조가 끝난 뒤에 놓는다(DX12 `waitForPreviousFrame`, Vulkan 재생성 때 `waitForQueuesIdle`, DX11 은 런타임이 참조 중인 버퍼를 지키고 GL 은 해당 없음).
      *          - 종료(`shutdown`): 위 `waitIdle` 을 거쳐 해제 큐가 빈 뒤에 네이티브 디바이스를 놓고, 빈 것을 단언한다.
      */
     class SW_API IRHIDevice
@@ -346,7 +346,7 @@ namespace sw
         /**
          * @brief 지금 기록 중인 프레임의 GPU 작업이 끝나면 @p completionDelegate 를 `Completed` 로, 끝났는지 모른 채 큐를 비우면 `Abandoned` 로 부릅니다.
          * @details 되읽기(`AsyncBufferReadback`)와 구간 재사용 펜스(`RHIFence`)가 쓴다. 기준 프레임 · 부르는 스레드 · 렌더 스레드 제약은 `enqueueGPURelease` 와 같다.
-         *          `Completed` 는 대기를 확인한 경우(펜스 · 쿼리 · `glFinish` · `vkDeviceWaitIdle` · WebGPU 프레임 펜스)뿐이다. 언리얼 `FRHIGPUFence` 의 "끝났나" 질의와 같은 자리를 콜백으로 둔다.
+         *          `Completed` 는 대기를 확인한 경우(펜스 · 쿼리 · WebGPU 프레임 펜스)뿐이다. 언리얼 `FRHIGPUFence` 의 "끝났나" 질의와 같은 자리를 콜백으로 둔다.
          */
         void notifyFrameCompletion( const RHIFrameCompletionDelegate& completionDelegate ) { _releaseQueue.enqueueCompletion( completionDelegate, _frameFenceRing.getRecordingSerial() ); }
         /** @brief 해제 큐에서 아직 불리지 않은 해제 · 통지 수입니다(전송을 기다리는 해제는 그 전송이 끝난 뒤부터 센다). `waitIdle` 과 `shutdown` 뒤에는 0 이어야 합니다(`shutdown` 이 단언한다). */

@@ -1379,10 +1379,17 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return false;
 
+        bool bIdle = false;
         {
             ScopedOpenGLContext contextScope( this );
-            glFinish();
-            // GPU 가 쉰다 — 낸 프레임이 모두 끝났으니 펜스를 놓는다.
+            // glFinish 는 시한을 받지 않는다. 펜스는 앞선 모든 명령 뒤에 신호하므로 그 펜스를 공통 GPU 대기로 기다리면 같은 지점이다.
+            void* pIdleSync = glFenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
+            if ( pIdleSync == nullptr )
+                reportDeviceLost( "waitIdle: glFenceSync returned no fence" );
+            else
+                bIdle = waitForSync( pIdleSync, "waitIdle: glClientWaitSync" );
+            glDeleteSync( static_cast<GLsync>( pIdleSync ) ); // 0 은 GL 이 무시한다
+            // GPU 가 쉰다(잃었으면 더 기다릴 것이 없다). 낸 프레임 펜스를 놓는다.
             for ( void*& rpSync : _arrFrameDoneSync )
             {
                 if ( rpSync != nullptr )
@@ -1390,14 +1397,26 @@ namespace sw
                 rpSync = nullptr;
             }
             _frameFenceRing.markAllCompleted();
-            // glFinish 가 낸 전송도 모두 끝냈다. 펜스를 놓고 워터마크를 올린다.
+            // 낸 전송도 모두 끝났다. 펜스를 놓고 워터마크를 올린다.
             _transferQueue.retireAll( []( void*& pSync )
             {
                 glDeleteSync( static_cast<GLsync>( pSync ) ); // 펜스 없는 항목(glFenceSync 실패)은 0 이라 GL 이 무시한다
                 pSync = nullptr;
             } );
         }
-        return isDeviceLost() == false; // glFinish 는 잃은 문맥에서도 돌아온다 — 잃었으면 끝났는지 모른다
+        return bIdle && isDeviceLost() == false; // 잃었으면 끝났는지 모른다
+    }
+
+    bool OpenGLRHIDevice::waitForSync( void* pSync, const utf8* pWhat )
+    {
+        // https://registry.khronos.org/OpenGL-Refpages/gl4/html/glClientWaitSync.xhtml (ALREADY_SIGNALED · CONDITION_SATISFIED · TIMEOUT_EXPIRED · WAIT_FAILED)
+        return waitForGPU( pWhat, [pSync]( Duration slice )
+        {
+            const GLenum waitResult = glClientWaitSync( static_cast<GLsync>( pSync ), GL_SYNC_FLUSH_COMMANDS_BIT, static_cast<GLuint64>( slice.toNanoseconds() ) );
+            if ( waitResult == GL_TIMEOUT_EXPIRED )
+                return RHIFenceWaitStep::Pending;
+            return waitResult == GL_WAIT_FAILED ? RHIFenceWaitStep::DeviceLost : RHIFenceWaitStep::Reached;
+        } );
     }
 
     bool OpenGLRHIDevice::debugRemoveDevice()
@@ -1572,14 +1591,7 @@ namespace sw
         {
             (void)busySerial;
             void*& rpSlotSync = _arrFrameDoneSync[slot];
-            // https://registry.khronos.org/OpenGL-Refpages/gl4/html/glClientWaitSync.xhtml (ALREADY_SIGNALED · CONDITION_SATISFIED · TIMEOUT_EXPIRED · WAIT_FAILED)
-            (void)waitForGPU( "endFrame: frame ring slot", [&rpSlotSync]( Duration slice )
-            {
-                const GLenum waitResult = glClientWaitSync( static_cast<GLsync>( rpSlotSync ), GL_SYNC_FLUSH_COMMANDS_BIT, static_cast<GLuint64>( slice.toNanoseconds() ) );
-                if ( waitResult == GL_TIMEOUT_EXPIRED )
-                    return RHIFenceWaitStep::Pending;
-                return waitResult == GL_WAIT_FAILED ? RHIFenceWaitStep::DeviceLost : RHIFenceWaitStep::Reached;
-            } );
+            (void)waitForSync( rpSlotSync, "endFrame: frame ring slot" );
             glDeleteSync( static_cast<GLsync>( rpSlotSync ) );
             rpSlotSync = nullptr;
             return true; // 실패는 장치 손실로 넘어갔다. 펜스는 새로 달아 칸은 다시 쓴다

@@ -175,7 +175,7 @@ namespace sw
         /** @brief 프레임 스트림 컨텍스트입니다. 백버퍼 패스와 Present 가 여기에 기록합니다. */
         IRHICommandContext* getFrameStreamContext() override;
 
-        /** @brief GPU 가 끝날 때까지 기다리고(glFinish) 지연 해제 큐를 비웁니다. */
+        /** @brief GPU 가 끝날 때까지 기다리고(펜스 하나를 `waitForSync` 로) 지연 해제 큐를 비웁니다. */
         bool waitIdleInternal() override;
 
         /**
@@ -388,6 +388,11 @@ namespace sw
          * @details 링이 가득 차면(프레임 `kMaxFrameCountInFlight` 개가 GPU 에 남음) 가장 오래된 프레임이 끝날 때까지 기다린다 — DX12 · Vulkan 의 링 슬롯 대기와 같다.
          */
         void retireFrameOnGPU();
+        /**
+         * @brief 펜스 @p pSync(GLsync)가 신호할 때까지 공통 GPU 대기(`IRHIDevice::waitForGPU`)로 기다립니다. GL 백엔드의 차단 대기는 이 한 곳이다. 컨텍스트를 쥔 스레드에서 부른다.
+         * @return 시한을 넘기거나 GL_WAIT_FAILED 면 장치 소실로 보고하고 false 다.
+         */
+        [[nodiscard]] bool waitForSync( void* pSync, const utf8* pWhat );
         /**
          * @brief 방금 낸 전송 뒤에 펜스를 달고(`glFenceSync` + `glFlush`) 시리얼을 발급합니다. GL 컨텍스트를 가진 스레드에서, 전송 명령을 낸 직후에 부릅니다.
          * @details `glFlush` 가 있어야 프레임을 돌리지 않아도 펜스가 신호한다(계약 7). 시리얼은 컨텍스트를 쥔 채 큐에 낸 순서대로 매긴다.

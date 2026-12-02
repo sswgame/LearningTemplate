@@ -4,7 +4,7 @@
  * @details 장치 기반(`IRHIDevice`)이 하나 들고 다섯 백엔드가 같은 링을 쓴다 — DX11(이벤트 쿼리) · GL(`glFenceSync`) · Vulkan(`VkFence`) · WebGPU(작업 완료 콜백) · DX12(큐 펜스 값 = 시리얼). 네이티브 펜스 객체는 백엔드가 칸(`getSlot`)마다 들고,
  *          링은 "어느 시리얼이 어느 칸에 있고 어디까지 끝났나" 만 안다. 해제 키는 `getRecordingSerial` 하나이고 핸들 칸 · 상수 버퍼 구간의 재사용 키(`getReuseKey`)도 이 시리얼에서 나온다. 어느 스레드에서 읽어도 원자적이라
  *          전송 완료 콜백(폴링 스레드)이 읽어도 경쟁이 아니다. DX12 는 프레임 밖 GPU 유휴 대기도 같은 펜스에 Signal 해 시리얼을 올린다(칸 하나가 빈 채 넘어간다).
- *          기록 칸은 기록 도중에 바뀌면 안 되므로 프레임 스트림이 기록 중일 때의 유휴 대기는 시리얼을 올리지 않는다(DX12 `_idleFence`, Vulkan `vkDeviceWaitIdle`).
+ *          기록 칸은 기록 도중에 바뀌면 안 되므로 프레임 스트림이 기록 중일 때의 유휴 대기는 시리얼을 올리지 않는다(DX12 `_idleFence`, Vulkan 큐마다 빈 제출의 펜스).
  *          언리얼 RHI 의 프레임 펜스(`FRHIGPUFence` 링 + `MaxFramesInFlight`)와 Godot `RenderingDevice` 의 프레임 링(`frames[frame_count]` + 칸 펜스 대기)과 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
