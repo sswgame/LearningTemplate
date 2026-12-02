@@ -26,6 +26,7 @@ namespace sw
     class AbilitySystemComponent;
     class AbilityTask;
     class GameObject;
+    class StateIO;
 
     // ------------------------------------------------------------------------------
     // 1) 정의. 어빌리티 클래스의 기본값입니다(언리얼 `UGameplayAbility` 의 CDO 프로퍼티에 해당)
@@ -79,6 +80,10 @@ namespace sw
      *
      *          스레드: `onTickAbility` 와 작업은 컴포넌트의 틱(병렬 워커)에서 돈다. 그 안에서 다른 오브젝트를 바꿀 때는
      *          `applyEffectSpecToTarget` 처럼 프레임워크가 제공하는 함수를 쓴다. 틱 중이면 이 함수들이 적용을 틱 직후로 미룬다. 오브젝트 생성은 `GameObjectManager::executeOrDeferPostTick` 로 한다.
+     *
+     *          상태 복원(세이브 · 리플레이 키 · 롤백): 실행 중이던 발동은 컴포넌트가 `activateAbility` 를 다시 불러 세운 뒤(`isRestoringActivation`) 실어 둔 진행
+     *          (`serializeActivation`)을 입힌다. 그동안 커밋 · 이펙트 적용은 상태에 이미 들어 있어 건너뛴다. 프레임워크 밖의 일(탄 쏘기 · 오브젝트 생성)은 구현이
+     *          `isRestoringActivation` 을 보고 건너뛴다. 언리얼 GAS 가 서버의 발동을 클라이언트에서 `ActivateAbility` 로 다시 돌리고 이미 받은 이펙트는 예측 키로 거르는 것과 같은 꼴이다.
      *
      *          핫 리로드: 모듈을 내리기 전에 컴포넌트가 그 모듈 타입(`getTypeInfo` 의 모듈 이름)의 어빌리티를 정리한다(`TypeRegistry::subscribeModuleUnloading`). 모듈을 다시 로드하면
      *          컴포넌트의 `_abilitySetID` 가 어빌리티를 다시 부여한다. 코드로 준 어빌리티는 게임이 다시 줘야 한다.
@@ -165,6 +170,15 @@ namespace sw
         const AbilityEventData& getTriggerEventData() const { return _triggerEventData; }
         /** @brief 이 어빌리티의 입력이 지금 눌려 있으면 true 입니다. */
         bool isInputPressed() const { return _bInputPressed == SW_TRUE; }
+        /** @brief 상태 복원이 실행 중이던 발동을 다시 세우는 `activateAbility` 안이면 true 입니다. 상태에 이미 든 바깥 일(탄 · 생성)을 또 하지 않게 구현이 봅니다. */
+        bool isRestoringActivation() const { return _bRestoringActivation == SW_TRUE; }
+
+        /**
+         * @brief 실행 중 발동의 진행(다음 틱을 바꾸는 값)을 씁니다 · 읽습니다. 읽기는 다시 세운 발동(`activateAbility` 뒤)에 입힙니다.
+         * @details 기본은 끝나지 않은 작업마다 `AbilityTask::serializeState` 를 붙인 순서로 싣고, 읽을 때 작업 수가 다르면 거절한다.
+         *          `onTickAbility` 로 시간을 세거나 단계마다 작업을 바꾸는 구현은 재정의해 자기 칸을 더하고 기반을 부른다.
+         */
+        virtual void serializeActivation( StateIO& io );
 
         // --------------------------------------------------------------------------
         // 이펙트. 레벨과 컨텍스트가 채워진 스펙을 만들고 적용한다
@@ -198,6 +212,11 @@ namespace sw
         void linkToAbilitySystem( AbilitySystemComponent* pAbilitySystem, AbilitySpecHandle specHandle, int32 level );
         /** @brief 컴포넌트가 발동을 확정한 뒤 부릅니다. 상태를 갱신하고 `activateAbility` 를 부릅니다. */
         void beginActivation( const AbilityEventData* pTriggerEvent );
+        /**
+         * @brief 상태 복원이 실행 중이던 발동을 다시 세웁니다. 커밋 · 이펙트를 건너뛰며 `beginActivation` 을 부르고 @p activationBytes 를 `serializeActivation` 으로 입힙니다.
+         * @return 다시 섰고 진행을 끝까지 읽었으면 true 입니다. false 면 발동을 취소해 둔다.
+         */
+        [[nodiscard]] bool resumeActivation( bool bInputPressed, const vector<uint8>& activationBytes );
         /** @brief 어빌리티를 끝냅니다. 작업을 정리하고, 컴포넌트에 알린 뒤 `onEndAbility` 를 부릅니다. */
         void finishActivation( bool bWasCancelled );
         /** @brief 작업과 `onTickAbility` 를 진행합니다. 컴포넌트의 시간 진행에서 부릅니다. */
@@ -218,11 +237,12 @@ namespace sw
         int32                           _level;
         uint32                          _activationSerial; ///< 발동마다 늘어난다. 콜백 안에서 끝나고 다시 시작했는지 구분하는 데 쓴다
         uint32                          _taskTickDepth;    ///< 작업을 순회하는 중이면 0 보다 크다. 그동안에는 작업을 지우지 않는다
-        uint8                           _bActive           : 1;
-        uint8                           _bTriggeredByEvent : 1;
-        uint8                           _bInputPressed     : 1;
-        uint8                           _bEnding           : 1; ///< 끝내는 중이다. 작업을 정리하거나 알리는 도중에 다시 끝내지 않는다
-        [[maybe_unused]] uint8          _reserved          : 4;
+        uint8                           _bActive              : 1;
+        uint8                           _bTriggeredByEvent    : 1;
+        uint8                           _bInputPressed        : 1;
+        uint8                           _bEnding              : 1; ///< 끝내는 중이다. 작업을 정리하거나 알리는 도중에 다시 끝내지 않는다
+        uint8                           _bRestoringActivation : 1; ///< `resumeActivation` 안이다 — 커밋 · 이펙트 적용을 건너뛴다
+        [[maybe_unused]] uint8          _reserved             : 3;
     };
 } // namespace sw
 

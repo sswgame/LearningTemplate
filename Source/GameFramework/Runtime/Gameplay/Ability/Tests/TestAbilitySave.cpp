@@ -1,4 +1,4 @@
-// AbilitySystemTest(저장) — 어빌리티 컴포넌트의 상태 스냅샷: base 를 훅 없이 다 쓴 뒤 한 번에 자르기, 걸린 이펙트의 남은 시간 · 주기, 이펙트 밖 태그, 깨진 바이트 거절.
+// AbilitySystemTest(저장) — 어빌리티 컴포넌트의 상태 스냅샷: base 를 훅 없이 다 쓴 뒤 한 번에 자르기, 걸린 이펙트의 남은 시간 · 주기, 이펙트 밖 태그, 실행 중 어빌리티의 단계, 깨진 바이트 거절.
 #include "pch.h"
 
 #include "Core/Foundation/Duration.h"
@@ -10,6 +10,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameConditions.h"
+#include "GameFramework/Runtime/Gameplay/Ability/Ability.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -21,6 +22,30 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 대시 꼴 어빌리티입니다. 커밋하고 자기 이펙트를 건 뒤 지연을 기다리고, 끝날 때 자기에게 피해를 건다(종료 틱 · 피해가 기록과 같아야 한다). */
+    class TimedStrikeAbility final : public Ability
+    {
+    public:
+        void activateAbility( const AbilityEventData* pTriggerEvent ) override
+        {
+            (void)pTriggerEvent;
+            if ( commitAbility() == false )
+            {
+                cancelAbility();
+                return;
+            }
+            (void)applyEffectSpecToOwner( makeOutgoingSpec( hashed_string( "GE_Rush" ) ) );
+            (void)waitDelay( Duration::fromSeconds( 0.5f ), SW_DELEGATE_METHOD( Delegate<void()>, &TimedStrikeAbility::handleDelayFinished, this ) );
+        }
+
+    private:
+        void handleDelayFinished()
+        {
+            (void)applyEffectSpecToOwner( makeOutgoingSpec( hashed_string( "GE_Strike" ) ) );
+            endAbility();
+        }
+    };
+
     /** @brief 같은 카탈로그를 쓰는 전투 어트리뷰트 오브젝트 둘(저장하는 쪽 · 받는 쪽)입니다. */
     struct AbilitySaveFixture
     {
@@ -71,6 +96,18 @@ namespace
             StateIO::writeObject( *_pSource, written );
             Archive reading( written.getData(), written.getSize() );
             return StateIO::readInPlace( *_pTarget, reading );
+        }
+
+        /** @brief 양쪽에 같은 정의의 어빌리티를 줍니다(세트가 플레이 시작에 주는 자리). 받는 쪽 핸들을 돌려주고 저장하는 쪽 핸들은 @p outSourceHandle 에 담는다. */
+        template <typename TAbility>
+        AbilitySpecHandle giveBoth( const AbilityDef& def, AbilitySpecHandle& outSourceHandle ) const
+        {
+            unique_ptr<TAbility> pSourceAbility = make_unique<TAbility>();
+            pSourceAbility->setDef( def );
+            outSourceHandle                     = _pSource->giveAbility( std::move( pSourceAbility ), 1, AbilitySystemComponent::kNoInputID );
+            unique_ptr<TAbility> pTargetAbility = make_unique<TAbility>();
+            pTargetAbility->setDef( def );
+            return _pTarget->giveAbility( std::move( pTargetAbility ), 1, AbilitySystemComponent::kNoInputID );
         }
 
         static float32 base( const AbilitySystemComponent& abilities, const hashed_string& name ) { return abilities.getAttributeBaseValue( name ).value_or( -9999.0f ); }
@@ -128,6 +165,68 @@ SW_TEST_CASE( AbilitySystemTest, SaveRoundTripKeepsCooldownAndDot )
     SW_EXPECT_NEAR( 70.0f, Rig::base( *rig._pTarget, CombatAttributes::health() ), 1.0e-3f );
     SW_EXPECT_EQUAL( 0, rig._pTarget->getOwnedTagCounts().getCount( cooldownTag ) );
     SW_EXPECT_EQUAL( 0u, rig._pTarget->getActiveEffectCount() );
+}
+
+/** @brief [AbilitySystemTest] 어빌리티 도중에 뜬 상태를 받은 쪽이 같은 단계로 이어 간다 — 다음 틱마다 태그 · 이펙트 · 체력과 끝나는 틱이 저장한 쪽과 같다 */
+SW_TEST_CASE( AbilitySystemTest, SaveRoundTripResumesRunningAbilityAtSameStage )
+{
+    Rig         rig;
+    const TagID activationTag = "Test.Striking"_tag;
+    const TagID effectTag     = "Test.Rushing"_tag;
+    rig.addEffect( "GE_StrikeCooldown", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 2.0f ), Duration::zero(), hashed_string{}, 0.0f, "Cooldown.Strike"_tag );
+    rig.addEffect( "GE_Rush", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 0.5f ), Duration::zero(), CombatAttributes::maxMana(), 50.0f, effectTag );
+    rig.addEffect( "GE_Strike", EffectDurationPolicy::Instant, Duration::zero(), Duration::zero(), CombatAttributes::health(), -10.0f, TagID{} );
+    AbilityDef def;
+    def._id = hashed_string( "GA_TimedStrike" );
+    def._activationOwnedTags.addTag( activationTag );
+    def._pCooldownEffect = rig._catalog.findEffect( hashed_string( "GE_StrikeCooldown" ) );
+    AbilitySpecHandle       sourceHandle;
+    const AbilitySpecHandle targetHandle = rig.giveBoth<TimedStrikeAbility>( def, sourceHandle );
+    SW_REQUIRE_TRUE( rig._pSource->tryActivateAbility( sourceHandle ) == AbilityActivationResult::Activated );
+    rig._pSource->advanceTime( GameSeconds{ 0.2f } );
+
+    SW_REQUIRE_TRUE( rig.roundTrip() );
+    SW_EXPECT_TRUE( rig._pTarget->isAbilityActive( targetHandle ) );
+    SW_EXPECT_EQUAL( 1, rig._pTarget->getOwnedTagCounts().getCount( activationTag ) ); // 다시 세운 발동이 붙인 하나뿐이다
+    SW_EXPECT_EQUAL( 2u, rig._pTarget->getActiveEffectCount() );                       // 쿨다운 · 돌진 — 다시 세운 발동은 커밋 · 이펙트를 또 걸지 않는다
+
+    int32 sourceEndStep = -1;
+    int32 targetEndStep = -1;
+    for ( int32 step = 0; step < 12; ++step )
+    {
+        rig._pSource->advanceTime( GameSeconds{ 0.05f } );
+        rig._pTarget->advanceTime( GameSeconds{ 0.05f } );
+        SW_EXPECT_EQUAL( rig._pSource->isAbilityActive( sourceHandle ), rig._pTarget->isAbilityActive( targetHandle ) );
+        SW_EXPECT_EQUAL( rig._pSource->getOwnedTagCounts().getCount( activationTag ), rig._pTarget->getOwnedTagCounts().getCount( activationTag ) );
+        SW_EXPECT_EQUAL( rig._pSource->getOwnedTagCounts().getCount( effectTag ), rig._pTarget->getOwnedTagCounts().getCount( effectTag ) );
+        SW_EXPECT_EQUAL( Rig::base( *rig._pSource, CombatAttributes::health() ), Rig::base( *rig._pTarget, CombatAttributes::health() ) );
+        if ( sourceEndStep < 0 && rig._pSource->isAbilityActive( sourceHandle ) == false )
+            sourceEndStep = step;
+        if ( targetEndStep < 0 && rig._pTarget->isAbilityActive( targetHandle ) == false )
+            targetEndStep = step;
+    }
+    SW_EXPECT_TRUE( sourceEndStep >= 0 );
+    SW_EXPECT_EQUAL( sourceEndStep, targetEndStep );
+    SW_EXPECT_NEAR( 90.0f, Rig::base( *rig._pTarget, CombatAttributes::health() ), 1.0e-4f ); // 끝날 때의 피해는 한 번
+    SW_EXPECT_EQUAL( 0, rig._pTarget->getOwnedTagCounts().getCount( activationTag ) );
+}
+
+/** @brief [AbilitySystemTest] 받는 쪽에 부여되지 않은 어빌리티가 실행 중이던 상태는 통째로 거절한다 — 체력도 바뀌지 않는다 */
+SW_TEST_CASE( AbilitySystemTest, SaveRejectsRunningAbilityThatIsNotGranted )
+{
+    Rig        rig;
+    AbilityDef def;
+    def._id = hashed_string( "GA_TimedStrike" );
+    rig.addEffect( "GE_Rush", EffectDurationPolicy::HasDuration, Duration::fromSeconds( 0.5f ), Duration::zero(), hashed_string{}, 0.0f, TagID{} );
+    unique_ptr<TimedStrikeAbility> pAbility = make_unique<TimedStrikeAbility>();
+    pAbility->setDef( def );
+    const AbilitySpecHandle handle = rig._pSource->giveAbility( std::move( pAbility ), 1, AbilitySystemComponent::kNoInputID );
+    SW_REQUIRE_TRUE( rig._pSource->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
+    SW_REQUIRE_TRUE( rig._pSource->setAttributeBaseValue( CombatAttributes::health(), 40.0f ) );
+
+    SW_EXPECT_LOG( "AbilitySystemComponent.SavedAbilityNotGranted" );
+    SW_EXPECT_FALSE( rig.roundTrip() );
+    SW_EXPECT_NEAR( 100.0f, Rig::base( *rig._pTarget, CombatAttributes::health() ), 1.0e-4f );
 }
 
 /** @brief [AbilitySystemTest] 이어지지 않는 일(진행 중 상호작용)이 건 효과는 세이브에 싣지 않고 그 태그도 남지 않는다 — 실으면 불러온 뒤 지울 쪽이 없다 */

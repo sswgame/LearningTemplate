@@ -124,9 +124,9 @@ namespace sw
      *          `_bShowDamageNumbers` 가 켜져 있으면 체력이 깎일 때 피해 숫자 창구(`IDamageNumberSink`, 클라이언트 전용 구현)로 숫자를 띄운다.
      *          체력 어트리뷰트의 이름은 `_healthAttribute` 와 `_maxHealthAttribute` 로 바꿀 수 있다.
      *
-     *          저장: 설정은 PROPERTY 로, 런타임 상태(어트리뷰트 base, 걸린 이펙트, 이펙트 밖 태그)는 `ComponentStateCodec` 계약
+     *          저장: 설정은 PROPERTY 로, 런타임 상태(어트리뷰트 base, 걸린 이펙트, 이펙트 밖 태그, 실행 중 어빌리티의 진행)는 `ComponentStateCodec` 계약
      *          (`serializeState` / `restoreState`, `AbilitySaveState`)으로 모든 게임의 상태 스냅샷에 실린다(정적 등록 — 게임이 적지 않는다).
-     *          부여한 어빌리티는 싣지 않고 플레이를 시작할 때 세트가 다시 준다. 실행 중이던 어빌리티는 이어 가지 않는다(언리얼 GAS 와 같다).
+     *          부여한 어빌리티는 싣지 않고 플레이를 시작할 때 세트가 다시 준다. 실행 중이던 어빌리티는 같은 단계로 다시 세운다(`Ability::resumeActivation`).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Ability System Component", Tooltip = "Attributes, gameplay effects, abilities and gameplay tags (Unreal GAS style)" )
     class SW_GF_API AbilitySystemComponent : public Component
@@ -173,8 +173,9 @@ namespace sw
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
         void                          onTick( TickContext& context ) override;
         /**
-         * @brief `ComponentStateCodec` 계약입니다. 어트리뷰트 base, 걸린 이펙트(정의 id · 남은 시간 · 스택 · 계산해 둔 모디파이어), 이펙트 밖 태그를 놓습니다.
-         * @details 읽기는 끝까지 맞고 세트 · 카탈로그와도 맞을 때만 한 번에 적용한다(`applySaveState`). 맞지 않으면 아무것도 바꾸지 않고 거절한다.
+         * @brief `ComponentStateCodec` 계약입니다. 어트리뷰트 base, 걸린 이펙트(정의 id · 남은 시간 · 스택 · 계산해 둔 모디파이어), 이펙트 밖 태그, 실행 중 어빌리티(id · 진행)를 놓습니다.
+         * @details 읽기는 끝까지 맞고 세트 · 카탈로그 · 부여한 어빌리티와도 맞을 때만 한 번에 적용한다(`applySaveState`). 맞지 않으면 아무것도 바꾸지 않고 거절한다.
+         *          세이브와 리플레이 키가 같은 본문이다. 이펙트 · 쿨다운을 이어 가는 이상 그것을 건 발동도 이어 가야 상태가 맞는다.
          */
         void serializeState( StateIO& io );
         /** @brief 다시 만든 컴포넌트가 상태를 받습니다. 플레이 시작 전이면 보관했다가 세트를 준 뒤(`onBeginPlay`) 적용합니다 — 세트가 어트리뷰트를 만든 뒤라야 읽힌다. */
@@ -533,7 +534,7 @@ namespace sw
         void retireAbilitySpec( AbilitySpec& spec );
 
         // ---- 저장 ----
-        /** @brief 지금 상태를 @p outState 에 모읍니다. 이펙트 밖 태그는 가진 태그에서 걸린 이펙트와 실행 중 어빌리티가 준 몫을 뺀 것입니다. */
+        /** @brief 지금 상태를 @p outState 에 모읍니다. 이펙트 밖 태그는 가진 태그에서 걸린 이펙트와 실행 중 어빌리티가 준 몫을 뺀 것입니다(다시 건 이펙트 · 다시 세운 발동이 붙인다). */
         void captureSaveState( AbilitySaveState& outState ) const;
         /**
          * @brief 읽은 상태를 적용합니다. 세트에 없는 어트리뷰트나 카탈로그에 없는 이펙트가 있으면 알리고 아무것도 바꾸지 않은 채 false 입니다.

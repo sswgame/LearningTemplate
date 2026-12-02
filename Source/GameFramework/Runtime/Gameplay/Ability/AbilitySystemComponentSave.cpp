@@ -168,11 +168,29 @@ namespace sw
             outState._listEffect.push_back( std::move( saved ) );
         }
 
-        // 실행 중 어빌리티가 붙인 태그는 빼고 싣는다 — 어빌리티는 이어 가지 않으므로 실으면 뗄 주인이 없는 태그로 남는다.
+        // 실행 중 어빌리티는 진행과 함께 싣고, 그 발동이 붙인 태그는 이펙트 밖 몫에서 뺀다 — 다시 세운 발동이 붙인다.
         for ( const unique_ptr<AbilitySpec>& pSpec : _abilitySpecs )
         {
-            if ( pSpec->_bPendingRemove == SW_FALSE && pSpec->_pAbility->isActive() )
-                AbilityComponentSaveInternal::subtractTags( listTagCount, pSpec->_pAbility->getDef()._activationOwnedTags );
+            if ( pSpec->_bPendingRemove == SW_TRUE || pSpec->_pAbility->isActive() == false )
+                continue;
+            Ability& ability = *pSpec->_pAbility;
+            AbilityComponentSaveInternal::subtractTags( listTagCount, ability.getDef()._activationOwnedTags );
+            if ( ability.getDef()._id.empty() )
+            {
+                // 다시 세울 때 부여된 어빌리티를 id 로 찾는다 — 카탈로그 밖(코드)에서 id 없이 준 어빌리티는 싣지 못한다.
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedAbilityWithoutID", "Ability state of '%#': a running ability has no id and is not saved", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+                continue;
+            }
+            SavedActiveAbility saved;
+            saved._abilityID     = ability.getDef()._id;
+            saved._bInputPressed = ability.isInputPressed() ? SW_TRUE : SW_FALSE;
+            Archive activationArchive;
+            {
+                StateIO activationIO( activationArchive );
+                ability.serializeActivation( activationIO ); // 쓰기는 값을 바꾸지 않는다(`StateIO::writeObject` 와 같은 약속)
+            }
+            activationArchive.writeData( saved._activationBytes );
+            outState._listActiveAbility.push_back( std::move( saved ) );
         }
         for ( const AbilityComponentSaveInternal::TagCount& entry : listTagCount )
         {
@@ -211,6 +229,14 @@ namespace sw
                 return false;
             }
             listDef.push_back( std::move( pDef ) );
+        }
+        for ( const SavedActiveAbility& saved : state._listActiveAbility )
+        {
+            if ( findAbilitySpecHandle( saved._abilityID ).isValid() == false )
+            {
+                SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedAbilityNotGranted", "Ability state of '%#': running ability '%#' is not granted here - refused", ownerName.c_str(), saved._abilityID.c_str() );
+                return false;
+            }
         }
 
         // 2) 쓰기 — 실행 중 어빌리티를 끝내고(그 태그가 빠진다), 지금 이펙트를 뗀 뒤 태그 · base · 이펙트를 훅 없이 쓴다.
@@ -303,6 +329,16 @@ namespace sw
                 _effectAppliedMulticast.broadcast( *pActiveEffect );
             }
             refreshOngoingTagRequirements();
+
+            // 실행 중이던 어빌리티를 같은 단계로 다시 세운다. 이펙트 · 태그가 다 선 뒤라 발동이 보는 상태가 기록과 같다.
+            for ( const SavedActiveAbility& saved : state._listActiveAbility )
+            {
+                Ability* pAbility = findAbility( findAbilitySpecHandle( saved._abilityID ) ); // 1) 에서 있음을 봤다
+                // 바꾸기를 시작한 뒤라 통째로 거절하지 못한다. 못 이은 어빌리티만 끝낸 채 두고 알린다(다음 틱이 기록과 갈릴 수 있다).
+                const bool bResumed = pAbility->resumeActivation( saved._bInputPressed == SW_TRUE, saved._activationBytes );
+                if ( bResumed == false )
+                    SW_LOG_ERROR_ID( "AbilitySystemComponent.SavedAbilityNotResumed", "Ability state of '%#': running ability '%#' did not resume at its saved stage - ended", ownerName.c_str(), saved._abilityID.c_str() );
+            }
         }
 
         // 3) 한 번에 집계 · 클램프 — 먼저 모든 current 를 훅 없이 세운 뒤(체력 클램프가 읽는 최대 체력이 버프 · 레벨 업을 반영한다) base 와 current 를 훅으로 자른다.
