@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/IInputCaptureQuery.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -15,6 +16,7 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
+#include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
@@ -132,6 +134,7 @@ namespace sw
         , _eventCount{ 0 }
         , _valueCount{ 0 }
         , _bMoveUsed{ SW_FALSE }
+        , _bCursorRead{ SW_FALSE }
     {
     }
 
@@ -147,13 +150,31 @@ namespace sw
         , _eventCount{ 0 }
         , _valueCount{ 0 }
         , _bMoveUsed{ SW_FALSE }
+        , _bCursorRead{ SW_FALSE }
     {
     }
 
-    const InputSubsystem& GameModeInput::getDevices() const
+    bool GameModeInput::findCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const
     {
-        SW_ASSERT( _pDevices != nullptr );
-        return *_pDevices;
+        if ( _bCursorRead == SW_FALSE )
+        {
+            _bCursorRead = SW_TRUE;
+            if ( _pLive != nullptr )
+            {
+                float3     point{};
+                const bool bFound       = pRig != nullptr && _pDevices != nullptr && pRig->findGroundPoint( _pDevices->getMousePositionNormalized(), 0.0f, point );
+                _outIntent._cursorPoint = bFound ? optional<float3>( _manager.getWorldOrigin().toAbsolute( point ) ) : optional<float3>{};
+            }
+            else
+            {
+                _outIntent._cursorPoint = _pRecorded->_cursorPoint;
+            }
+            _outIntent.quantize(); // 읽기가 거절하는 값을 실제 플레이에서도 비운다
+        }
+        if ( _outIntent._cursorPoint.has_value() == false )
+            return false;
+        outPoint = *_outIntent._cursorPoint;
+        return true;
     }
 
     float32& GameModeInput::findValueSlot( ControlIntent& intent, uint8 index )
