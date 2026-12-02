@@ -14,7 +14,7 @@
  *
  *          고정 스텝으로 돈다(`_stepTime`). 스텝을 실행한 틱마다 회로 상태를 `_state`(PROPERTY, `GimmickState`)에 써 두므로, 레벨 세이브와 핫 리로드와 플레이 복원이
  *          그 상태에서 이어진다(자기 기술형 A). 체크포인트는 `captureCheckpoint` 와 `restoreCheckpoint` 로, 처음 상태로의 복귀는 `resetCircuit` 으로 한다.
- *          체크포인트는 프로세스 밖으로 나가지 않으므로 바이트가 아니라 값으로 둔다. 롤백 · 넷 스냅샷은 `GimmickStateSnapshot` 이 스키마 결합형으로 싣는다.
+ *          체크포인트(`_checkpoint`)도 `_state` 처럼 런타임 상태 칸이라 키 · 세이브를 넘는다. 롤백 · 넷 스냅샷은 `GimmickStateSnapshot` 이 스키마 결합형으로 싣는다.
  *
  *          저장 상태를 회로에 적용하는 경로는 `applySavedState` 하나다(로드, 플레이 시작, 체크포인트). 상태는 노드 id 로 짝짓고(`Gimmick::loadState`),
  *          노드가 늘거나 준 것은 경고 뒤 이어 가며, 같은 id 인데 종류나 상태 버전이 바뀐 노드가 있으면 오류를 남기고 회로를 돌리지 않는다. 조용히 처음 상태로 바꾸지 않는다.
@@ -228,6 +228,9 @@ namespace sw
         vector<GimmickRestPose> _listRestPose{};
         PROPERTY( RuntimeState, HideInInspector )
         GimmickState _state{};
+        /** @brief 잡은 체크포인트입니다. 비어 있으면 잡은 것이 없다. 키 · 세이브 뒤의 `restoreCheckpoint` 가 기록과 같은 자리로 돌아가도록 상태에 싣는다. */
+        PROPERTY( RuntimeState, HideInInspector )
+        GimmickState _checkpoint{};
         PROPERTY( Category = "Circuit", DisplayName = "Step Time", Min = 0.001, Tooltip = "Fixed simulation step", Units = s )
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
@@ -242,7 +245,6 @@ namespace sw
         SW_TRANSIENT vector<float32> _listPlateWeight;            ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
         SW_TRANSIENT vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`resolveNodeBindings` 가 모은다)
         SW_TRANSIENT ValidationContext          _issues;
-        SW_TRANSIENT GimmickState               _checkpoint;                    ///< 비어 있으면 잡은 체크포인트가 없다
         SW_TRANSIENT uint8                      _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };
 } // namespace sw

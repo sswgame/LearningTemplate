@@ -147,7 +147,6 @@ namespace sw
         , _listPlateWeight{}
         , _listFlagBinding{}
         , _issues{}
-        , _checkpoint{}
         , _bFlagOwnerMissingReported{ SW_FALSE }
     {
     }

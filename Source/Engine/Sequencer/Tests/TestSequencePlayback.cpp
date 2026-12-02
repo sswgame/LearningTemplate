@@ -8,6 +8,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -17,6 +18,8 @@
 #include "Engine/Sequencer/SequencePlayer.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 using namespace sw;
 
@@ -819,4 +822,85 @@ SW_TEST_CASE( SequencePlaybackTest, ConfinedCutsceneKeepsTheTargetInsideTheRadiu
     pHero->getPrimarySceneComponent()->setLocalPosition( float3{ 1.0f, 0.0f, 0.0f } );
     Util::update( manager, *pPlayer, 1.0f / 30.0f );
     SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f ); // 안이면 그대로
+}
+
+/**
+ * @brief [SequencePlaybackTest] 컷씬 도중(왕복이 꺾인 뒤) 뜬 상태를 다시 지은 플레이어에 돌려주면 시작이 스스로 틀지 않고 같은 틱 위치 · 방향에서 이어,
+ *        다음 틱들의 트랙 값이 기록과 같고 멈추면 저장 쪽의 되돌릴 값(재생 전 위치 · 활성)으로 돌아간다
+ */
+SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlayback )
+{
+    using Util          = SequencePlaybackTestUtil;
+    SequenceAsset asset = Util::makeMoveSequence( SequenceFinishPolicy::RestoreState );
+    (void)asset._listTrack[0].setChannelKey( 0, 10.0f, 10.0f ); // 0 프레임 5 → 10 프레임 10
+
+    GameObjectManager        recordManager;
+    GameObject*              pRecordHero = nullptr;
+    SequencePlayerComponent* pRecord     = Util::makeScene( recordManager, pRecordHero );
+    SW_REQUIRE_NOT_NULL( pRecord );
+    pRecord->setSequence( asset );
+    pRecord->setBinding( 1, pRecordHero->getHandle() );
+    pRecord->setLoopMode( LoopMode::PingPong );
+    pRecord->play();
+    for ( int32 tickIndex = 0; tickIndex < 5; ++tickIndex )
+    {
+        Util::update( recordManager, *pRecord, 0.1f ); // 15 프레임을 지나 끝에서 꺾여 돌아오는 중이다
+    }
+    SW_REQUIRE_TRUE( pRecord->isPlaying() && pRecord->isReversed() );
+    Archive archive;
+    StateIO::writeObject( *pRecord, archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+
+    GameObjectManager        resumeManager;
+    GameObject*              pResumeHero = nullptr;
+    SequencePlayerComponent* pResume     = Util::makeScene( resumeManager, pResumeHero );
+    SW_REQUIRE_NOT_NULL( pResume );
+    pResume->setSequence( asset );
+    pResume->setBinding( 1, pResumeHero->getHandle() );
+    pResume->setLoopMode( LoopMode::PingPong );
+    ComponentStateCodec::restoreComponent( *pResume, std::move( bytes ) ); // 시작 전이라 보관한다
+    resumeManager.beginPlay();
+    SW_REQUIRE_TRUE( pResume->isPlaying() );
+    SW_EXPECT_EQUAL( pRecord->getCurrentFrame(), pResume->getCurrentFrame() );
+    SW_EXPECT_TRUE( pResume->isReversed() );
+    SW_EXPECT_EQUAL( 0u, pResume->getHistory().countKind( SequenceHistoryKind::Started ) ); // 스스로 틀지 않았다
+    SW_EXPECT_NEAR( Util::readX( *pRecordHero ), Util::readX( *pResumeHero ), 1e-5f );
+    SW_EXPECT_TRUE( pResumeHero->isActive() );
+
+    for ( int32 tickIndex = 0; tickIndex < 8; ++tickIndex )
+    {
+        Util::update( recordManager, *pRecord, 0.07f );
+        Util::update( resumeManager, *pResume, 0.07f );
+        SW_EXPECT_EQUAL( pRecord->getCurrentFrame(), pResume->getCurrentFrame() );
+        SW_EXPECT_EQUAL( pRecord->isReversed(), pResume->isReversed() );
+        SW_EXPECT_NEAR( Util::readX( *pRecordHero ), Util::readX( *pResumeHero ), 1e-5f );
+    }
+
+    pResume->stop();
+    SW_EXPECT_NEAR( 1.0f, Util::readX( *pResumeHero ), 1e-4f ); // 실린 되돌릴 값이다(다시 지은 쪽의 지금 값이 아니다)
+    SW_EXPECT_FALSE( pResumeHero->isActive() );
+    resumeManager.endPlay();
+}
+
+/** @brief [SequencePlaybackTest] 멈춘 플레이어의 상태를 돌려주면 스스로 틀기(Auto Play)를 하지 않고 멈춘 채 시작한다 */
+SW_TEST_CASE( SequencePlaybackTest, SavedStoppedStateDoesNotAutoPlay )
+{
+    using Util = SequencePlaybackTestUtil;
+    GameObjectManager        manager;
+    GameObject*              pHero   = nullptr;
+    SequencePlayerComponent* pPlayer = Util::makeScene( manager, pHero );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->setSequence( Util::makeMoveSequence( SequenceFinishPolicy::RestoreState ) );
+    pPlayer->setBinding( 1, pHero->getHandle() );
+    Archive archive;
+    StateIO::writeObject( *pPlayer, archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+
+    ComponentStateCodec::restoreComponent( *pPlayer, std::move( bytes ) );
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pPlayer->isPlaying() );
+    SW_EXPECT_FALSE( pHero->isActive() );
+    manager.endPlay();
 }
