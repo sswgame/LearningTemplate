@@ -19,14 +19,14 @@
 
 	<SwapBackend backend="vk"/>
 	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="60"/>
-	<DevCommand line="replay.play {out}/crossbackend.swreplay"/>
+	<ReplayPlay file="crossbackend.swreplay"/>
 	<WaitUntil watch="Replay.Playing" equals="1" timeoutFrames="2"/>
 	<WaitUntil watch="Replay.Playing" equals="0" timeoutSeconds="60"/>
 	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
 
 	<SwapBackend backend="gl"/>
 	<WaitUntil watch="RHI.SwapPending" equals="0" timeoutFrames="60"/>
-	<DevCommand line="replay.play {out}/crossbackend.swreplay"/>
+	<ReplayPlay file="crossbackend.swreplay"/>
 	<WaitUntil watch="Replay.Playing" equals="1" timeoutFrames="2"/>
 	<WaitUntil watch="Replay.Playing" equals="0" timeoutSeconds="60"/>
 	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="2"/>

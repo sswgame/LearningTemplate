@@ -28,7 +28,7 @@
 	<DevCommand line="replay.save {out}/velmora_roundtrip.swreplay"/>
 	<ExpectLog id="DevCommand.Reply" contains="recording stopped" count="1"/>
 	<Expect watch="Replay.Recording" equals="0"/>
-	<DevCommand line="replay.play {out}/velmora_roundtrip.swreplay"/>
+	<ReplayPlay file="velmora_roundtrip.swreplay"/>
 	<WaitUntil watch="Replay.Playing" equals="1" timeoutFrames="2"/>
 	<WaitUntil watch="Replay.Playing" equals="0" timeoutSeconds="30"/>
 	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>

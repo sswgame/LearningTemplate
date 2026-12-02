@@ -59,7 +59,6 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 from common.paths import CODE_ROOTS, is_test_path, to_source_form
 from common.project_constants import ENGINE_CPP_SUFFIXES
-from lint.acronyms import find_bad_words
 from common.cpp_text import match_brace, strip_comments_and_strings
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, is_under, list_files_with_text, read_parent_texts, read_staged_renames, read_text
@@ -77,6 +76,21 @@ RATCHET_COMMAND = "py -3 -m Scripts lint naming-words --ratchet"
 BANNED_NAMES_END_KEY = "~"
 BANNED_NAMES_ADVICE = re.compile(r"^([A-Za-z_]\w*) — ")   # 이름 이력 줄의 안내 `새 이름 — 까닭`
 BANNED_NAMES_END_TEXT = "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다, 2026-11-28)"
+#: 약어 표기 판정의 낱말: 약어 복수(`PSOs` · `IDs`)를 먼저, 그다음 대문자 덩어리 · 첫 대문자 낱말 · 소문자 낱말
+ACRONYM_WORD = re.compile(r"[A-Z]{2,}s(?![a-z])|[A-Z]+(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+")
+
+
+def find_bad_words(name: str, acronyms: set[str]) -> list[str]:
+    """@p name 안에서 약어(`_acronyms`)를 첫 글자만 대문자로 쓴 낱말들(`Json` · `Id` · `FourCc`). `gv_` 이름은 보지 않는다. 규칙은 `docs/agents/NamingCpp.md` Acronyms."""
+    if name.startswith("gv_") or re.search(r"[a-z]", name) is None:
+        return []
+    list_bad = []
+    for part in name.split("_"):
+        for word in ACRONYM_WORD.findall(part):
+            letters = re.sub(r"\d+$", "", word)
+            if len(letters) >= 2 and letters[0].isupper() and letters[1:].islower() and letters.upper() in acronyms:
+                list_bad.append(word)
+    return list_bad
 
 
 def find_banned_names_end_problem(banned: Mapping[str, str]) -> list[str]:
