@@ -22,7 +22,7 @@
 ## 2. 결함 수정
 
 - clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로, 이동 뒤 사용(실패하면 옮기지 않는다는 약속을 rvalue 인자로 하는 `ConcurrentQueue::enqueue` · `DedicatedWorker::submit` 은 `T&` 로 받아 성공할 때만 옮기는 꼴로 바꾼다).
-- 결정성: GPU 불투명 배치 안 차례는 원자 연산 차례 그대로 두니(`GPUScene::uploadBatchTable` 주석) 아래 장면이 같은 깊이 겹침 때문인지 본다. 대상 장면: passvisibility · serializepasses · shooter3d_hitdecals · hitdecalbody · skycloudshadow · 넷 교전 결과.
+- 결정성: GPU 불투명 배치 안 차례를 원래 차례(차례 목록 번호)로 지키는 압축을 넣는다. 판정은 끝났다(같은 메시 인스턴스가 맞닿은 선의 깊이 동률 화소에서 나중 인스턴스가 이겨 그림이 흔들린다, `GPUScene::uploadBatchTable` 주석). 언리얼 FInstanceCullingContext 의 차례 보존 압축(블록 개수 → 블록 접두 합 → 흩뿌리기)을 한 갈래로 쓴다: `GPUCullLayout` 의 슬롯 가시 구간을 두 배로 잡아 뒤 절반을 성긴 칸(배치 가시 구간 시작 + 머리 배치 안 번호)으로 쓰고, appendVisible 은 원자 자리 대신 그 칸에 적고 64 칸 블록 개수만 더한다(웨이브 연산이 없어 DX11 · WebGPU 갈래가 따로 없다). 새 커널 둘(배치마다 그룹 하나가 블록 개수를 접두 합하고 instanceCount 를 쓴다, 칸마다 스레드 하나가 앞 절반으로 흩뿌리고 성긴 칸을 비운다)을 `IndirectArgsCompact` 처럼 gpu_cull.hlsl 의 정의 · RenderPassKind 줄로 더한다. 앞 단계는 성긴 칸을 남겨 뒤 단계가 합집합을 다시 모으고, 투명 정렬(instance_sort)은 흩뿌린 뒤에 돈다. 비용(성긴 칸 읽기 · 쓰기 한 번씩, 디스패치 둘)을 주석에 적고 확인은 passvisibility · serializepasses 혼자 실행 10 번의 해시로 한다.
 
 ## 3. 단일화
 
