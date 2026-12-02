@@ -141,10 +141,6 @@ namespace sw
     WeaponState::WeaponState()
         : _def{}
         , _shot{}
-        , _random{ 1u }
-        , _cooldown{}
-        , _reload{}
-        , _currentSpread{}
         , _bFireSound{ SW_FALSE }
         , _bReloadSound{ SW_FALSE }
         , _bEmptySound{ SW_FALSE }
@@ -154,6 +150,22 @@ namespace sw
 
     bool WeaponState::equip( const WeaponDef& weapon, const ProjectileDef& projectile, int32 reserveAmmo, WorldSeed spreadSeed )
     {
+        if ( replaceDefinition( weapon, projectile ) == false )
+            return false;
+        _random.setSeed( spreadSeed.getValue() );
+        _cooldown.clear();
+        _reload.clear();
+        _currentSpread = weapon._minSpread.radians();
+        _magazineAmmo  = weapon._magazineSize;
+        _reserveAmmo   = MathUtil::clamp( reserveAmmo, 0, weapon._maxReserveAmmo );
+        _bFireSound    = SW_FALSE;
+        _bReloadSound  = SW_FALSE;
+        _bEmptySound   = SW_FALSE;
+        return true;
+    }
+
+    bool WeaponState::replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile )
+    {
         if ( weapon.canAccept( projectile ) == false )
         {
             SW_LOG_ERROR_ID( "Weapon.EquipRefusedProjectile", "weapon '%#' does not accept projectile '%#' (accepts='%#')", weapon._id.c_str(), projectile._id.c_str(), weapon._accepts.c_str() );
@@ -161,15 +173,6 @@ namespace sw
         }
         _def  = weapon;
         _shot = ResolvedShot::resolve( projectile, weapon._listModifier, {} );
-        _random.setSeed( spreadSeed.getValue() );
-        _cooldown.clear();
-        _reload.clear();
-        _currentSpread = weapon._minSpread;
-        _magazineAmmo  = weapon._magazineSize;
-        _reserveAmmo   = MathUtil::clamp( reserveAmmo, 0, weapon._maxReserveAmmo );
-        _bFireSound    = SW_FALSE;
-        _bReloadSound  = SW_FALSE;
-        _bEmptySound   = SW_FALSE;
         return true;
     }
 
@@ -191,7 +194,7 @@ namespace sw
             return;
         // 이번 프레임 안에서 준비된 총만 늦은 몫을 든다. 이미 준비돼 있던 총(쉬는 중)은 0 에 머문다 — 쉰 시간을 다음 발로 잇지 않는다.
         _cooldown.update( frameTime );
-        _currentSpread = MathUtil::max( _def._minSpread, _currentSpread - _def._spreadRecovery * deltaTime );
+        _currentSpread = MathUtil::max( _def._minSpread, getCurrentSpread() - _def._spreadRecovery * deltaTime ).radians();
 
         if ( _reload.update( frameTime ) )
         {
@@ -206,7 +209,7 @@ namespace sw
     WeaponFireResult WeaponState::pullTrigger( const Ray& aim, bool bTriggerJustPressed, WeaponShot& outShot )
     {
         outShot._listRay.clear();
-        outShot._spreadAtFire = _currentSpread;
+        outShot._spreadAtFire = getCurrentSpread();
         if ( _reload.isActive() )
             return WeaponFireResult::Reloading;
         if ( _def._bAutomatic == SW_FALSE && bTriggerJustPressed == false )
@@ -229,7 +232,7 @@ namespace sw
         _bFireSound = SW_TRUE;
         // 늦은 몫을 다음 간격에서 뺀다(연사가 fps 에 매이지 않는다). 몫은 한 간격까지만 — 한 번 당기면 한 발이다.
         _cooldown.restart( _def._fireIntervalSeconds );
-        const float32 coneHalfAngle = _currentSpread.radians();
+        const float32 coneHalfAngle = _currentSpread;
         for ( int32 pelletIndex = 0; pelletIndex < _def._pelletCount; ++pelletIndex )
         {
             Ray ray;
@@ -237,7 +240,7 @@ namespace sw
             ray._direction = WeaponInternal::applySpread( aim._direction, coneHalfAngle, _random );
             outShot._listRay.push_back( ray );
         }
-        _currentSpread = MathUtil::min( _def._maxSpread, _currentSpread + _def._spreadPerShot );
+        _currentSpread = MathUtil::min( _def._maxSpread, getCurrentSpread() + _def._spreadPerShot ).radians();
         return WeaponFireResult::Fired;
     }
 
@@ -274,14 +277,10 @@ namespace sw
 
     void WeaponState::serializeState( StateIO& io )
     {
-        io.reflected( *this ); // 탄 수의 범위는 칸의 `PROPERTY( Min )` 이 지킨다
+        io.reflected( *this ); // 탄 수의 범위는 칸의 `PROPERTY( Min )` 이, 난수 · 남은 시간은 값 형식의 코덱(`StateIO::findStateValue`)이 지킨다
         io.expect( _def._id );
         // 장전한 탄은 쓰는 쪽이 `loadProjectile` 로 먼저 맞춘다 — 다른 탄의 상태는 받지 않는다(탄 값이 들어맞지 않는다).
         io.expect( _shot._projectileID );
-        io.value( _random );
-        io.value( _cooldown );
-        io.value( _reload );
-        io.value( _currentSpread ); // 리플렉션 밖 값 — `GameRandom` · `Countdown` · `Radians` 는 손 코덱이 있다
         if ( io.isWriting() )
             return;
         // 되돌리기 전에 생긴 소리는 내지 않는다.

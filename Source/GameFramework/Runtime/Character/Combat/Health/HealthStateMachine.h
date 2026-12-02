@@ -136,7 +136,8 @@ namespace sw
      * @details 넘친 피해는 실드에서 체력으로 넘어가지만, 체력에서 출혈 체력으로는 넘어가지 않는다. 기절한 순간의 한 방이 바로 죽이지 않게 하려는 것이다.
      *          기절 중에는 실드, 재생, 경직이 멈추고 `heal` 도 듣지 않는다. 복원하는 길은 부활(`startRevive`) 하나뿐이다.
      *          부활은 여럿이 함께 살릴 수 있도록 속도 배율을 받는다. `startRevive` 를 다시 부르면 배율만 바뀐다.
-     *          상태는 리플렉션 상태 칸(`StateIO::reflected`)과 손 본문의 남은 시간(`Countdown`) · 마지막 가해자(`optional`)다 — 둘 다 리플렉션 형식이 아니다.
+     *          상태는 모두 리플렉션 상태 칸이다. 남은 시간(`Countdown`)은 값 형식의 코덱으로, 마지막 가해자(`optional`)는 원소 0 · 1 개 시퀀스로 실린다.
+     *          그래서 주인 컴포넌트의 상태 칸으로 들어가면 오브젝트 스냅숏 · 상태 해시도 같은 칸을 싣는다.
      */
     REFLECT()
     class SW_GF_API HealthStateMachine
@@ -152,6 +153,11 @@ namespace sw
          * @details 범위 밖 값(`HealthRules` 의 `PROPERTY( Min · Max )`)은 오류를 남기고 거절하며 false 를 반환한다. 거절하면 상태는 그대로이다. 값을 조용히 맞추지 않는다.
          */
         [[nodiscard]] bool initialize( const HealthRules& settings );
+        /**
+         * @brief 설정만 바꾸고 상태(체력 · 기절 · 남은 시간)는 둡니다. 상태 칸을 읽어 되살린 개체가 데이터의 설정을 다시 받을 때 `initialize` 대신 부릅니다.
+         * @return 범위 밖 설정이거나 지금 체력 · 실드 · 출혈 체력이 새 상한을 넘으면 오류를 남기고 false 이며 그대로입니다(상태 바이트 읽기의 칸 사이 검사와 같다).
+         */
+        [[nodiscard]] bool replaceSettings( const HealthRules& settings );
         /** @brief 지금 설정 그대로 처음 상태로 되돌립니다(가득 찬 체력, 기절 횟수와 알림을 비움). 설정을 새로 받지 않으므로 실패하지 않습니다. 이미 `initialize` 한 개체를 다시 쓸 때 부릅니다. */
         void reset();
         /** @brief 같은 설정으로 가득 찬 상태로 복원합니다(리스폰). 기절 횟수는 남기며, 지우려면 `resetDownCount` 를 부릅니다. */
@@ -248,16 +254,19 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _timeSinceDamage{ 0.0f }; ///< 마지막 피해 뒤 지난 시간(재생 지연)
         PROPERTY( RuntimeState )
-        float32                  _timeSincePoiseDamage{ 0.0f }; ///< 마지막 경직 피해 뒤 지난 시간
-        SW_CODEC_STATE Countdown _poiseBreak;
-        SW_CODEC_STATE Countdown _invulnerable;
+        float32 _timeSincePoiseDamage{ 0.0f }; ///< 마지막 경직 피해 뒤 지난 시간
+        PROPERTY( RuntimeState )
+        Countdown _poiseBreak{};
+        PROPERTY( RuntimeState )
+        Countdown _invulnerable{};
         PROPERTY( RuntimeState )
         float32 _reviveElapsed{ 0.0f }; ///< 배율을 곱해 쌓인 부활 시간
         PROPERTY( RuntimeState )
         float32 _reviveSpeedScale{ 1.0f };
         PROPERTY( RuntimeState )
-        int32          _reviverID{ constant::invalid_index::kInt32 };
-        SW_CODEC_STATE optional<int32> _lastInstigatorID; ///< 상태 바이트에는 `kNoInstigator` 로 적는다
+        int32 _reviverID{ constant::invalid_index::kInt32 };
+        PROPERTY( RuntimeState )
+        optional<int32> _lastInstigatorID{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _downCount{ 0 };
         PROPERTY( RuntimeState )

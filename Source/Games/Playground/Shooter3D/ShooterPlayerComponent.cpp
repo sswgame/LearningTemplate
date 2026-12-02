@@ -175,34 +175,20 @@ namespace sw
 namespace sw
 {
     ShooterPlayerComponent::ShooterPlayerComponent()
-        : _arrWeapon{}
-        , _healthMachine{}
-        , _weaponSockets{}
+        : _weaponSockets{}
         , _listPendingShot{}
         , _listPendingSwing{}
-        , _listMeleePrevious{}
         , _listMeleeCurrent{}
         , _listMeleeHitTarget{}
         , _listPendingEffect{}
         , _listPendingTracer{}
         , _soundQueue{}
         , _body{}
-        , _hitMarkerTimer{}
-        , _timeSinceShot{ 10.0f }
-        , _downTimer{ 0.0f }
         , _bodyMuzzle{ 0.0f, 0.0f, 0.0f }
-        , _lookYaw{ 0.0f }
         , _lastTracerWidth{ 0.0f }
         , _lastTracerStartAhead{ 0.0f }
         , _serverHealth{ 0.0f }
         , _hudViewModel{}
-        , _meleeElapsed{ 0.0f }
-        , _weaponIndex{ 0 }
-        , _shotCount{ 0 }
-        , _hitCount{ 0 }
-        , _hitReactionCount{ 0 }
-        , _killCount{ 0 }
-        , _downCount{ 0 }
         , _serverKillCount{ 0 }
         , _bWeaponModelDirty{ SW_FALSE }
         , _bViewWeaponSynced{ SW_FALSE }
@@ -258,6 +244,14 @@ namespace sw
     void ShooterPlayerComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        // 첫 값(무기 장전 · 가득 찬 체력 · 시작 자리 · 시작 시점)은 새 판에서만 둔다. 되살린 플레이어(리플레이 키 · 세이브)는 읽은 상태에서 잇고 데이터만 다시 들인다.
+        const bool bFreshSpawn = isStateRestored() == false;
+        if ( bFreshSpawn == false && ( _weaponIndex < 0 || _weaponIndex >= kWeaponCount ) )
+        {
+            SW_LOG_ERROR_ID( "ShooterPlayer.RestoredWeaponSlotOutOfRange", "[Shooter] the restored weapon slot %# is not one of the %# slots - the player does not stand", _weaponIndex, kWeaponCount );
+            setCanEverTick( false );
+            return;
+        }
         if ( equipWeapons() == false )
         {
             setCanEverTick( false ); // 무기 데이터가 틀리면 플레이어가 서지 않는다 — 이유는 equipWeapons 가 남겼다
@@ -267,18 +261,19 @@ namespace sw
         settings._maxHealth               = _maxHealth;
         settings._healthRegenDelaySeconds = _regenDelaySeconds;
         settings._healthRegenRate         = _regenPerSecond;
-        if ( _healthMachine.initialize( settings ) == false )
+        if ( ( bFreshSpawn ? _healthMachine.initialize( settings ) : _healthMachine.replaceSettings( settings ) ) == false )
         {
             setCanEverTick( false ); // 체력 설정이 범위 밖이면 플레이어가 서지 않는다 — 이유는 HealthStateMachine 가 남겼다
             return;
         }
-        _weaponIndex                            = 0;
-        _downTimer                              = 0.0f;
+        if ( bFreshSpawn )
+        {
+            _weaponIndex = 0;
+            _downTimer   = 0.0f;
+        }
         GameObject*                   pOwner    = getOwner();
         FirstPersonCameraComponent*   pCamera   = pOwner != nullptr ? pOwner->getComponent<FirstPersonCameraComponent>() : nullptr;
         ShooterBodyMovementComponent* pMovement = findMovement();
-        // 시작 자리 · 시작 시점은 새 판에서만 둔다. 되살린 플레이어(리플레이 키 · 세이브)는 읽은 자리 · 조종 회전에서 잇는다.
-        const bool bFreshSpawn = isStateRestored() == false;
         if ( pMovement == nullptr )
             SW_LOG_ERROR_ID( "ShooterPlayer.PlayerObjectNoShooterBodyMovementComponent", "[Shooter] the player object has no ShooterBodyMovementComponent - the player cannot move" );
         else if ( bFreshSpawn )
@@ -613,9 +608,12 @@ namespace sw
                 continue;
             }
             // 기본 탄과 받음은 게임이 기동할 때 봤다(`WeaponCatalog::validateProjectiles`). 여기서 틀리면 그 슬롯이 서지 않는다.
+            // 되살린 총은 정의 · 탄만 다시 들이고 탄약 · 쿨다운 · 퍼짐 난수는 읽은 값에서 잇는다.
             const ProjectileDef* pProjectile = pProjectiles->find( pDef->_projectileID.key() );
+            WeaponState&         weapon      = _arrWeapon[weaponIndex];
             const bool           bEquipped   = pProjectile != nullptr &&
-                                   _arrWeapon[weaponIndex].equip( *pDef, *pProjectile, pDef->_maxReserveAmmo / 2, WorldSeed::makeForWorld( *this, 0x51ed270bu + static_cast<uint32>( weaponIndex ) ) );
+                                   ( isStateRestored() ? weapon.replaceDefinition( *pDef, *pProjectile )
+                                                       : weapon.equip( *pDef, *pProjectile, pDef->_maxReserveAmmo / 2, WorldSeed::makeForWorld( *this, 0x51ed270bu + static_cast<uint32>( weaponIndex ) ) ) );
             bArmed = bArmed && bEquipped;
         }
         return bArmed;
