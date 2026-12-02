@@ -23,6 +23,7 @@ from typing import Mapping, Sequence
 
 from common import app_arguments
 from common.automation_report_keys import ReportKey
+from common.condition_wait import wait_until
 from common.exit_code import ExitCode
 from common.host_platform import executable_name
 from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS, count_id, problem_lines, read_log
@@ -97,15 +98,8 @@ class ChildProcess:
 
     def wait_for_log(self, log_id: str, timeout_seconds: float, count: int = 1, *, while_running: ChildProcess | None = None) -> bool:
         """로그에 id 가 @p log_id 인 줄이 @p count 개 나오면 참, 이 프로세스(또는 @p while_running)가 먼저 끝나거나 묶음의 다른 프로세스가 뜻밖에 끝나거나 시간을 넘기면 거짓."""
-        deadline = time.monotonic() + timeout_seconds
-        while time.monotonic() < deadline:
-            exited = any(process.process.poll() is not None for process in (self, while_running) if process is not None) or self.find_lost_peer() is not None  # 끝난 뒤 마지막 줄까지 읽고 정한다
-            if self.count_log(log_id) >= count:
-                return True
-            if exited:
-                return False
-            time.sleep(_POLL_SECONDS)
-        return False
+        return wait_until(lambda: self.count_log(log_id) >= count, timeout_seconds, poll_seconds=_POLL_SECONDS,
+                          stop=lambda: any(process.process.poll() is not None for process in (self, while_running) if process is not None) or self.find_lost_peer() is not None)
 
     def scenario_report(self) -> dict:
         """

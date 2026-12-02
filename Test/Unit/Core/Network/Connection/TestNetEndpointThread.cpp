@@ -346,7 +346,8 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
 {
     // 타임아웃 0.5 초 — 게임 스레드가 1 초 멈춰도(로딩 · 긴 프레임) 네트워크 스레드가 유지 패킷을 주고받아 끊기지 않는다.
     NetEndpointDesc settings;
-    settings._timeout = Duration::fromMilliseconds( 500 );
+    settings._timeout           = Duration::fromMilliseconds( 500 );
+    settings._keepAliveInterval = settings._sendInterval; // 한가한 연결도 보내기 간격마다 유지 패킷을 보낸다 — 멈춘 길이를 받은 패킷 수로 잰다
     test::LoopbackCluster cluster( 3u );
     SW_REQUIRE_TRUE( NetEndpointThreadTestInternal::startThreadedCluster( cluster, 1, settings ) );
     SW_REQUIRE_TRUE( cluster.getClient( 0 ).connectAsync( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ).waitFor( NetEndpointThreadTestInternal::kFutureWait ) );
@@ -356,8 +357,15 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     {
         SW_REQUIRE_TRUE( cluster.getClient( 0 ).send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, NetEndpointThreadTestInternal::makeTaggedMessage( 9, index ) ) );
     }
-    // 멈춤 자체가 이 케이스의 입력이다 — 게임 스레드는 연결 타임아웃(0.5 초)의 두 배 동안 아무것도 부르지 않는다.
-    ThreadUtil::sleep( Duration::fromMilliseconds( 1000 ) );
+    // 멈춤 자체가 이 케이스의 입력이다 — 게임 스레드는 연결 타임아웃(0.5 초)의 두 배 동안 update · receive 를 부르지 않는다.
+    // 벽시계로 자지 않고 받은 패킷 수로 잰다: 한 연결의 패킷은 `_sendInterval` 보다 촘촘히 나가지 않으므로, 멈춘 뒤 stallPacketCount 개를 받았으면
+    // 그 사이 (stallPacketCount - 1) × `_sendInterval` ≥ 타임아웃 두 배가 지났고 그동안 유지 패킷이 오갔다. 통계는 사본이라 읽어도 네트워크 일을 돌리지 않는다.
+    const uint64       stallPacketCount = static_cast<uint64>( ( 2 * settings._timeout.toMilliseconds() ) / settings._sendInterval.toMilliseconds() ) + 2;
+    NetConnectionStats stallStats;
+    SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionStats( 0, stallStats ) );
+    const uint64 receivedBeforeStall = stallStats._receivedPacketCount;
+    SW_REQUIRE_TRUE( test::waitUntil( [&]()
+    { return cluster.getClient( 0 ).getConnectionStats( 0, stallStats ) && stallStats._receivedPacketCount >= receivedBeforeStall + stallPacketCount; } ) );
     SW_EXPECT_EQUAL( 1, cluster.getServer().getConnectedCount() );
     SW_EXPECT_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Connected );
     vector<NetEndpointEvent> listEvent;

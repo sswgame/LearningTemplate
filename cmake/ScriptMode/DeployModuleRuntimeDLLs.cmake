@@ -22,8 +22,14 @@ file(MAKE_DIRECTORY "${STAGE_DIR}")
 # 모듈을 복사하지 않고 하드 링크로 둔다(Debug 모듈은 수십 MB). 다른 볼륨이면 복사로 넘어간다.
 file(CREATE_LINK "${MODULE_FILE}" "${STAGE_DIR}/${module_name}" COPY_ON_ERROR)
 
-# 병렬 링크가 같은 `vcpkg.exe` 를 동시에 띄우면 백신 검사 · 다른 링크가 잡은 순간에 실행이 "resource busy or locked" 로 실패한다
-# (CI Windows STL 잡). 잠깐 쉬고 다시 띄운다 — 스테이지 폴더는 매번 비우고 시작하므로 반복해도 결과가 같다.
+# 병렬 링크가 같은 `vcpkg.exe` 를 동시에 띄우면 다른 링크가 잡은 순간에 실행이 "resource busy or locked" 로 실패한다(CI Windows STL 잡).
+# 모듈 스테이지들의 부모 폴더 잠금으로 applocal · Bin 복사를 한 번에 하나씩 돌린다 — 앞 링크가 놓는 때를 기다린다(시한은 멈춘 빌드를 잡는 안전판).
+get_filename_component(stage_root "${STAGE_DIR}" DIRECTORY)
+file(LOCK "${stage_root}/deploy-runtime-dlls.lock" GUARD FILE TIMEOUT 600 RESULT_VARIABLE lock_result)
+if(NOT lock_result EQUAL 0)
+	message(FATAL_ERROR "[DeployModuleRuntimeDLLs] could not lock ${stage_root}/deploy-runtime-dlls.lock for ${module_name}: ${lock_result}")
+endif()
+# 백신 검사가 실행 파일을 잡는 것은 이 빌드 밖이라 기다릴 조건이 없다 — 그때만 잠깐 쉬고 다시 띄운다. 스테이지 폴더는 매번 비우고 시작하므로 반복해도 결과가 같다.
 set(attempt 0)
 while(TRUE)
 	math(EXPR attempt "${attempt} + 1")
