@@ -31,6 +31,8 @@ namespace sw
      *          후처리 값(`_postProcess`)은 프리셋의 `<PostProcess>` 섹션이고, 포즈를 카메라에 쓰면 카메라 컴포넌트로 가서 렌더러가 뷰마다 읽습니다.
      *          피사계 심도 렌즈 값(`_depthOfField`, 엔진)도 같은 길로 카메라 컴포넌트와 렌더 뷰까지 가서 피사계 심도 패스가 읽는다.
      *          렌즈 시프트(`_lensShift`)도 카메라 컴포넌트에 써서 투영 행렬이 비대칭이 된다(`CameraComponent::getLensShift`).
+     *          가림 구멍(`_occlusionHole`)도 포즈에 싣는다. 디렉터 카메라를 뷰 타깃으로 따라가는 카메라 매니저는 포즈만 옮겨 그리므로, 카메라에만 두면
+     *          화면을 그리는 카메라에 구멍이 닿지 않는다(언리얼 PlayerCameraManager 도 뷰 타깃의 POV 와 후처리를 함께 받는다).
      */
     struct SW_GF_API CameraPose
     {
@@ -38,6 +40,7 @@ namespace sw
         float3                   _position{};
         PostProcessValues        _postProcess{};
         CameraDepthOfFieldValues _depthOfField{};        ///< 초점 거리(m), 조리개 f 값(0 = 없음), 센서 높이(mm)
+        float4                   _occlusionHole{};       ///< 가림 구멍(`CameraComponent::getOcclusionHole` 과 같은 꼴, 반지름 0 이면 없음). 디렉터가 프레임마다 다시 정해 상태 저장에 싣지 않는다
         float2                   _lensShift{};           ///< 투영 중심을 화면 크기 비율만큼 옮긴다(건축 사진의 시프트 렌즈). +x 오른쪽, +y 위
         float32                  _fieldOfViewY{ 0.70f }; ///< 수직 시야각(rad) — 원근일 때
         float32                  _orthoHeight{ 10.0f };  ///< 화면 높이(m) — 직교일 때
@@ -55,7 +58,7 @@ namespace sw
          * @details 부모(몸 · 탈것)가 움직이고 돌면 카메라도 계층을 따라간다. 월드로 쓰면 부모를 버리고 원점 근처에 남는다.
          */
         static void applyToCameraLocal( CameraComponent& camera, const CameraPose& pose );
-        /** @brief 렌즈(원근 · 직교, 시야각, 높이, 가까운 · 먼 면, 피사계 심도)와 후처리 값만 씁니다(자리 · 회전은 두지 않는다). */
+        /** @brief 렌즈(원근 · 직교, 시야각, 높이, 가까운 · 먼 면, 피사계 심도), 후처리 값, 가림 구멍만 씁니다(자리 · 회전은 두지 않는다). */
         static void applyLensToCamera( CameraComponent& camera, const CameraPose& pose );
         /** @brief 카메라의 지금 월드 위치, 회전, 렌즈를 포즈로 읽습니다. 뷰 타깃 블렌드의 입력입니다. */
         static CameraPose makePoseFromCamera( const CameraComponent& camera );

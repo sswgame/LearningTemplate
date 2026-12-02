@@ -14,6 +14,7 @@
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Runtime/Character/Camera/CameraDirectorComponent.h"
+#include "GameFramework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "GameFramework/Runtime/Character/Camera/CameraOcclusionFader.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPresetCatalog.h"
@@ -194,15 +195,26 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     pDirector->setInputEnabled( false );
     CameraOcclusionTestUtil::FixedOccluderProbe probe;
     pDirector->setCollisionProbe( &probe );
+    // 화면은 디렉터 카메라를 뷰 타깃으로 따라가는 카메라 매니저의 카메라가 그린다(사격장 장면의 PlayerCamera → ViewCamera).
+    GameObject* pScreen = manager.createGameObject( hashed_string( "Screen" ) );
+    SW_REQUIRE_NOT_NULL( pScreen );
+    CameraComponent*        pScreenCamera  = pScreen->addComponent<CameraComponent>();
+    CameraManagerComponent* pCameraManager = pScreen->addComponent<CameraManagerComponent>();
+    SW_REQUIRE_NOT_NULL( pScreenCamera );
+    SW_REQUIRE_NOT_NULL( pCameraManager );
+    pCameraManager->setViewTarget( pRig->getHandle() );
     manager.beginPlay();
 
     probe._objectID = pWall->getObjectID();
     pDirector->updateCamera( 0.25f );
+    pCameraManager->updateCamera( 0.0f );
     SW_EXPECT_NEAR( 0.5f, pWallMesh->getCameraFade()._opacity, 1.0e-4f );
     SW_EXPECT_TRUE( pWallMesh->getCameraFade()._mode == CameraOcclusionMode::Hole );
     SW_EXPECT_TRUE( pTrimMesh->getCameraFade() == pWallMesh->getCameraFade() ); // 자식 계층도 같은 값이다
     SW_EXPECT_NEAR( 0.2f, pCamera->getOcclusionHole()._z, 1.0e-6f );
     SW_EXPECT_TRUE( pCamera->getOcclusionHole()._x > 0.0f && pCamera->getOcclusionHole()._x < 1.0f ); // 대상은 화면 안이다
+    SW_EXPECT_NEAR( 0.2f, pScreenCamera->getOcclusionHole()._z, 1.0e-6f );                            // 그리는 카메라에도 같은 원이 간다
+    SW_EXPECT_NEAR( pCamera->getOcclusionHole()._x, pScreenCamera->getOcclusionHole()._x, 1.0e-6f );
     pDirector->updateCamera( 0.5f );
     SW_EXPECT_NEAR( 0.0f, pDirector->getOcclusionFader().findOpacity( pWall->getObjectID() ), 1.0e-4f );
 
@@ -211,7 +223,9 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     SW_EXPECT_FALSE( pWallMesh->getCameraFade().isActive() );
     SW_EXPECT_FALSE( pTrimMesh->getCameraFade().isActive() );
     pDirector->updateCamera( 0.0f );
+    pCameraManager->updateCamera( 0.0f );
     SW_EXPECT_TRUE( pDirector->getOcclusionFader().getOccluders().empty() );
     SW_EXPECT_NEAR( 0.0f, pCamera->getOcclusionHole()._z, 1.0e-6f ); // 흐린 물체가 없으면 원을 뗀다
+    SW_EXPECT_NEAR( 0.0f, pScreenCamera->getOcclusionHole()._z, 1.0e-6f );
     manager.endPlay();
 }

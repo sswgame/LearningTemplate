@@ -43,6 +43,7 @@ namespace sw
         camera.setPostProcess( pose._postProcess );
         camera.setDepthOfField( pose._depthOfField );
         camera.setLensShift( pose._lensShift );
+        camera.setOcclusionHole( pose._occlusionHole );
     }
 
     void CameraPose::applyToCameraLocal( CameraComponent& camera, const CameraPose& pose )
@@ -86,6 +87,7 @@ namespace sw
         pose._postProcess   = camera.getPostProcess();
         pose._depthOfField  = camera.getDepthOfField();
         pose._lensShift     = camera.getLensShift();
+        pose._occlusionHole = camera.getOcclusionHole();
         return pose;
     }
 } // namespace sw

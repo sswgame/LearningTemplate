@@ -238,9 +238,11 @@ namespace sw
         void onCameraShakeRequested( const CameraShakeRequest& request );
         /** @brief 포즈 계산과 쓰기를 합니다(게임 스레드, 틱 밖 — 암 충돌이 물리를 쓸어 본다). */
         void resolveCamera();
-        /** @brief 켠 프리셋의 `<Occlusion>` 으로 가린 물체를 모아 페이드를 한 걸음 나아가고 그 메시에 값을 씁니다. 방식이 None 이어도 흐린 물체가 남았으면 되돌린다. */
-        void updateOcclusion( float32 deltaTime, const CameraTarget& target, const CameraPose& pose, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager,
-                              CameraComponent* pCamera );
+        /**
+         * @brief 켠 프리셋의 `<Occlusion>` 으로 가린 물체를 모아 페이드를 한 걸음 나아가고 그 메시에 값을 씁니다. 방식이 None 이어도 흐린 물체가 남았으면 되돌린다.
+         *        구멍 방식이면 대상 둘레 원을 @p inoutPose 의 `_occlusionHole` 에 적는다(포즈를 카메라에 쓸 때 함께 간다).
+         */
+        void updateOcclusion( float32 deltaTime, const CameraTarget& target, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager, CameraPose& inoutPose );
         /** @brief 흐린 물체를 모두 되돌리고 페이드 상태를 비웁니다(플레이가 끝날 때). */
         void releaseOcclusion();
         /** @brief 시작 프리셋을 고릅니다. 순환 액션이 있으면 플레이어가 고른 프리셋(카탈로그에 있을 때), 아니면 `_initialPreset`, 그것도 아니면 첫 프리셋을 씁니다. */
