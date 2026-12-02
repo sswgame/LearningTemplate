@@ -270,7 +270,7 @@ namespace sw::editor
 
     bool ProjectSettingsDocument::isUnsaved() const
     {
-        return _current.isValid() && ( _state.isUnsaved() || _state.isHolding() ); // 쥔 구간은 놓을 때 단계가 된다 — 그동안도 미저장이다
+        return _current.isValid() && _state.isUnsaved(); // 쥔 구간도 미저장으로 센다(`SnapshotUndoRecorder::isUnsaved`)
     }
 
     bool ProjectSettingsDocument::applyEdit( string_view label, const Delegate<bool()>& apply )
