@@ -4,7 +4,7 @@
   리플레이를 트는 동안 인벤토리 화면은 읽기 전용이다(명령 입구 ControlSystem::acceptCommand). 무대 maps/inventorydemo.
   ⑴ 포션을 주운 뒤 기록 → 틀고 멈춘다 → 화면을 열어 패드로 집기 · 옆 칸에 놓기(Move 명령)를 낸다 → 명령은 적용되지 않고 가방 · 상태 해시가 그대로다 → 끝까지 틀어도 갈라지지 않는다.
   ⑵ 기록 중 옮기기 · 버리기 · 구매를 한다 → 명령 트랙에 실려 틀면 같은 틱에 다시 나고 `Replay.Diverged` 가 없다(재생 끝의 돈 · 버린 픽업이 기록과 같다).
-  실행: App -scenario=game/playground/automation/desktop/inventory_replay_readonly.scenario.xml -unattended
+  실행: App -scenario=game/playground/automation/inventory_replay_readonly.scenario.xml -unattended
 -->
 <Scenario name="game.playground.inventory_replay_readonly" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/playground/maps/inventorydemo.scene.xml"/>
