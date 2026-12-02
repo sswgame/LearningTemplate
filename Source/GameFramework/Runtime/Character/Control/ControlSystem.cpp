@@ -36,10 +36,9 @@ namespace sw
                 const string& prefabPath = pawn.getAIControllerPrefab();
                 if ( prefabPath.empty() )
                 {
-                    // 이름 · 순번에서 정한 지역 id 로 붙인다. 폰이 실은 조종자 상태(`PawnControlState`)는 지역 id 로 짝을 찾는데,
-                    // `addComponent` 는 세울 때마다 새 난수 id 를 줘 되살린 조종자에서 짝을 잃는다. 프리팹 길은 프리팹에 적힌 id 라 같다.
+                    // 폰이 실은 조종자 상태(`PawnControlState`)는 지역 id 로 짝을 찾는다. `addComponent` 가 이름 · 순번에서 id 를 정해 다시 세워도 같다.
                     GameObject* pObject = manager.createGameObject( hashed_string( "AIController" ) );
-                    return static_cast<AIControllerComponent*>( GameObject::addComponentTo<AIControllerComponent>( pObject ) );
+                    return pObject != nullptr ? pObject->addComponent<AIControllerComponent>() : nullptr;
                 }
                 AssetManager*          pAssetManager = game::findSubsystem<AssetManager>();
                 GameObject*            pObject       = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Derived, "AIController" ) : nullptr;

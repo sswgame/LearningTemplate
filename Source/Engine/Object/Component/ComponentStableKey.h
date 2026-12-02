@@ -6,8 +6,8 @@
  *          예전 키 `이름#n`(같은 이름 가운데 몇 번째)은 순번이라 앞 형제를 지우거나 끼우면 덮어쓰기 · 쌓인 세이브가 경고 없이 다른 대상으로 갔다 —
  *          유니티 fileID, 언리얼 SCS 노드의 변수 GUID, Godot 의 고유 노드 이름처럼 저작 때 정한 id 로 바꿨다.
  *          옛 키(`이름#n`) 글은 받지 않는다 — 저장소의 씬 · 프리팹은 모두 id 키로 옮겼다(`findComponent` · `matchesKey` 는 지역 id 키만 푼다).
- *          id 를 적지 않은 컴포넌트(코드가 붙인 것 · 막 만든 것)는 이름과 순번에서 결정적으로 정하고(`resolveLocalIDs`), 구조를 바꾸기 전(지우기 · 순서 바꾸기 ·
- *          이름 바꾸기)에 굳힌다(`freezeLocalIDs`).
+ *          id 를 적지 않은 컴포넌트(이름으로 막 만든 것)는 이름과 순번에서 결정적으로 정하고(`resolveLocalIDs`), 구조를 바꾸기 전(지우기 · 순서 바꾸기 ·
+ *          이름 바꾸기)에 굳힌다(`freezeLocalIDs`). 코드가 붙인 것(`GameObject::addComponent`)은 같은 값을 붙일 때 적는다(`freezeLocalID`). 난수 id 는 에디터 복사만 쓴다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -53,7 +53,12 @@ namespace sw
          * @details `GameObject::removeComponent` · `moveComponent` 와 에디터 이름 바꾸기가 부른다. 로드 중에는 부르지 않는다(뒤 형제의 적힌 id 를 아직 읽지 않았다).
          */
         static void freezeLocalIDs( GameObject& owner );
-        /** @brief 복사한 컴포넌트(@p pComp)에 오브젝트 안에서 겹치지 않는 새 id 를 줍니다 — 같은 오브젝트에 상태를 베껴 붙이면 원본의 id 가 따라온다. */
+        /**
+         * @brief 코드가 막 붙인 @p pComp 하나에 지금 정해진 id(`getLocalID`)를 적습니다. 이미 적혀 있으면 그대로입니다. 형제는 굳히지 않는다.
+         * @details `GameObject::addComponent` 가 부른다. 끝에 붙은 컴포넌트라 앞 형제의 순번 · id 는 바뀌지 않는다.
+         */
+        static void freezeLocalID( Component* pComp );
+        /** @brief 에디터가 복사한 컴포넌트(@p pComp)에 오브젝트 안에서 겹치지 않는 난수 id 를 줍니다. 같은 오브젝트에 상태를 베껴 붙이면 원본의 id 가 따라온다. */
         static void assignFreshLocalID( Component* pComp );
         /** @brief 운영체제 난수 64 비트 지역 id(0 이 아님)입니다 — 겹침 검사는 부르는 쪽이 한다(중첩 프리팹 노드의 id 도 이것으로 만든다). */
         static uint64 makeRandomLocalID();
