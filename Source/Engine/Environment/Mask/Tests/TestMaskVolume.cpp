@@ -4,13 +4,14 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Environment/Fog/FogSettings.h"
+#include "Engine/Environment/Foliage/FoliageComponent.h"
 #include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
-// 마스크 볼륨 — 게임 질의(채널 · 모양 · 붙은 오브젝트의 회전 · 배율), GPU 원소, 물속 판정이 볼륨을 따르는지.
+// 마스크 볼륨 — 게임 질의(채널 · 모양 · 붙은 오브젝트의 회전 · 배율), GPU 원소, 물속 판정 · 식생 배치가 볼륨을 따르는지.
 
 using namespace sw;
 
@@ -102,6 +103,50 @@ SW_TEST_CASE( MaskVolumeTest, GPUElementsMatchTheQuery )
     SW_EXPECT_NEAR( -1.0f, toUnit( element._params, center - float3{ 0.0f, 0.0f, 4.0f } ), 1.0e-5f );
     SW_EXPECT_NEAR( static_cast<float32>( SW_MASK_SHAPE_BOX ), element._extra._x, 1.0e-6f );
     SW_EXPECT_NEAR( static_cast<float32>( SW_MASK_CHANNEL_WATER_SURFACE | SW_MASK_CHANNEL_UNDERWATER ), element._extra._y, 1.0e-6f );
+}
+
+/**
+ * @brief [MaskVolumeTest] 식생은 Foliage 채널 볼륨 안에 놓지 않는다 — 땅에 닿는 상자 안만 비고 밖은 볼륨이 없을 때와 같다.
+ *        땅 위에 뜬 Foliage 볼륨 · 다른 채널 볼륨은 아무것도 비우지 않는다(옛 `_listExclusion` 사각형 자리를 볼륨으로 옮긴 꼴)
+ */
+SW_TEST_CASE( MaskVolumeTest, FoliageChannelEmptiesPlacements )
+{
+    GameObjectManager manager;
+    GameObject*       pField = manager.createGameObject( hashed_string( "Field" ) );
+    SW_REQUIRE_NOT_NULL( pField );
+    FoliageComponent* pFoliage = pField->addComponent<FoliageComponent>();
+    SW_REQUIRE_NOT_NULL( pFoliage );
+    pFoliage->setLocalPosition( float3{ 0.0f, 2.0f, 0.0f } ); // 지형이 없어 높이 2 의 평면이다
+    pFoliage->setRegionSize( float2{ 40.0f, 40.0f } );
+    FoliageLayer layer;
+    layer._rule._density = 0.5f;
+    pFoliage->setLayers( { layer } );
+
+    vector<PlacementInstance> listOpen;
+    SW_REQUIRE_TRUE( pFoliage->computeLayerPlacements( 0, listOpen ) );
+    SW_REQUIRE_TRUE( listOpen.empty() == false );
+
+    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 4.0f, 3.0f, 6.0f } ), MaskChannel::Foliage, float3{ 5.0f, 2.0f, -3.0f } ) );
+    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 6.0f, 2.0f, 6.0f } ), MaskChannel::Foliage, float3{ -10.0f, 9.0f, -10.0f } ) );
+    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeUnbound(), MaskChannel::Water, float3{} ) );
+    vector<PlacementInstance> listMasked;
+    SW_REQUIRE_TRUE( pFoliage->computeLayerPlacements( 0, listMasked ) );
+
+    auto isInGroundBox = []( const PlacementInstance& instance )
+    { return MathUtil::abs( instance._planePosition._x - 5.0f ) <= 4.0f && MathUtil::abs( instance._planePosition._y + 3.0f ) <= 6.0f; };
+    size_t keptCount = 0;
+    for ( const PlacementInstance& instance : listOpen )
+    {
+        keptCount += isInGroundBox( instance ) ? 0u : 1u;
+    }
+    bool bOutside = true;
+    for ( const PlacementInstance& instance : listMasked )
+    {
+        bOutside = bOutside && isInGroundBox( instance ) == false && MathUtil::abs( instance._height - 2.0f ) <= 1.0e-5f;
+    }
+    SW_EXPECT_TRUE( keptCount < listOpen.size() );
+    SW_EXPECT_TRUE( bOutside );
+    SW_EXPECT_EQUAL( keptCount, listMasked.size() );
 }
 
 /**

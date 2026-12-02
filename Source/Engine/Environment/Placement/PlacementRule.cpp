@@ -122,13 +122,10 @@ namespace sw
             }
 
             /** @brief 후보 하나를 최소 거리 앞까지 판정합니다. 통과하지 못하면 `_bPassed` 만 끈다. */
-            static void evaluateCandidate( const PlacementRule& rule, const IPlacementSurface* pSurface, const vector<PlacementExclusion>& listExclusion,
+            static void evaluateCandidate( const PlacementRule& rule, const IPlacementSurface* pSurface, const vector<PlacedVolumeShape>& listExclusion,
                                            const float2& position, uint32 candidateIndex, PlacementCandidate& outCandidate )
             {
                 outCandidate = PlacementCandidate{};
-                if ( PlacementScatter::isExcluded( listExclusion, position ) )
-                    return;
-
                 PlacementSurfaceSample sample;
                 if ( pSurface == nullptr )
                     sample._normal = float3{ 0.0f, 1.0f, 0.0f }; // 표면이 없으면 높이 0 의 평평한 땅이다(`IPlacementSurface` 머리말)
@@ -139,6 +136,9 @@ namespace sw
                     SW_LOG_ERROR_ONCE_ID( "Placement.SurfaceNormalMissing", "Placement surface answered (%#, %#) without a normal - the candidate is dropped", position._x, position._y );
                     return;
                 }
+                // 제외 모양은 3D 라 표면 높이를 안 뒤에 본다(언덕 위 볼륨이 아래 골짜기까지 비우지 않는다).
+                if ( PlacementScatter::isExcluded( listExclusion, float3{ position._x, sample._height, position._y } ) )
+                    return;
 
                 const float32 slope = PlacementScatter::computeSlope( sample._normal );
                 if ( slope < rule._slopeMin.radians() || rule._slopeMax.radians() < slope )
@@ -159,11 +159,11 @@ namespace sw
             /** @brief 후보 구간 하나를 판정합니다(`sampleCandidates` · `resampleCandidates` 가 `parallelFor` 로 나눈다). `_pDirtyArea` 가 있으면 그 안의 후보만. */
             struct SampleJob
             {
-                const PlacementRule*              _pRule{ nullptr };
-                const PlacementRegion*            _pRegion{ nullptr };
-                const IPlacementSurface*          _pSurface{ nullptr };
-                const vector<PlacementExclusion>* _pExclusion{ nullptr };
-                const PlacementRegion*            _pDirtyArea{ nullptr };
+                const PlacementRule*             _pRule{ nullptr };
+                const PlacementRegion*           _pRegion{ nullptr };
+                const IPlacementSurface*         _pSurface{ nullptr };
+                const vector<PlacedVolumeShape>* _pExclusion{ nullptr };
+                const PlacementRegion*           _pDirtyArea{ nullptr };
 
                 /** @brief 후보 @p candidateIndex 를 판정해 제 칸 @p outCandidate 에 씁니다(`parallelFor` 본문). 더티 영역 밖이면 칸을 그대로 둔다. */
                 void operator()( uint32 candidateIndex, PlacementCandidate& outCandidate ) const
@@ -205,27 +205,12 @@ namespace sw
         return MathUtil::acos( MathUtil::clamp( normal._y / length, -1.0f, 1.0f ) );
     }
 
-    bool PlacementScatter::isExcluded( const vector<PlacementExclusion>& listExclusion, const float2& planePosition )
+    bool PlacementScatter::isExcluded( const vector<PlacedVolumeShape>& listExclusion, const float3& position )
     {
-        for ( const PlacementExclusion& exclusion : listExclusion )
+        for ( const PlacedVolumeShape& exclusion : listExclusion )
         {
-            const float32 deltaU = planePosition._x - exclusion._center._x;
-            const float32 deltaV = planePosition._y - exclusion._center._y;
-            switch ( exclusion._shape )
-            {
-                case PlacementExclusionShape::Circle:
-                {
-                    if ( deltaU * deltaU + deltaV * deltaV < exclusion._radius * exclusion._radius )
-                        return true;
-                    break;
-                }
-                case PlacementExclusionShape::Rect:
-                {
-                    if ( MathUtil::abs( deltaU ) < exclusion._halfExtent._x && MathUtil::abs( deltaV ) < exclusion._halfExtent._y )
-                        return true;
-                    break;
-                }
-            }
+            if ( exclusion.contains( position ) )
+                return true;
         }
         return false;
     }
@@ -241,7 +226,7 @@ namespace sw
     }
 
     void PlacementScatter::scatter( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
-                                    const vector<PlacementExclusion>& listExclusion, const vector<float32>& listEntryWeight,
+                                    const vector<PlacedVolumeShape>& listExclusion, const vector<float32>& listEntryWeight,
                                     vector<PlacementInstance>& outListInstance )
     {
         vector<PlacementCandidate> listCandidate;
@@ -250,7 +235,7 @@ namespace sw
     }
 
     void PlacementScatter::sampleCandidates( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
-                                             const vector<PlacementExclusion>& listExclusion, vector<PlacementCandidate>& outListCandidate )
+                                             const vector<PlacedVolumeShape>& listExclusion, vector<PlacementCandidate>& outListCandidate )
     {
         using Internal = PlacementRuleInternal;
         bool         bClamped{ false };
@@ -265,7 +250,7 @@ namespace sw
     }
 
     bool PlacementScatter::resampleCandidates( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
-                                               const vector<PlacementExclusion>& listExclusion, const PlacementRegion& dirtyArea,
+                                               const vector<PlacedVolumeShape>& listExclusion, const PlacementRegion& dirtyArea,
                                                vector<PlacementCandidate>& inoutListCandidate )
     {
         using Internal = PlacementRuleInternal;

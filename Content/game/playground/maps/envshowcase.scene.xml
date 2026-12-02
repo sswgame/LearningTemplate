@@ -370,7 +370,6 @@
 								</_listMesh>
 							</FoliageLayer>
 						</_listLayer>
-						<_listExclusion />
 					</FoliageComponent>
 				</_listComponent>
 			</GameObject>
