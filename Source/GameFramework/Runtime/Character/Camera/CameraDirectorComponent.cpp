@@ -633,7 +633,7 @@ namespace sw
         (void)_director.step( deltaTime, target );
         _director.setCollisionProbe( nullptr );
         CameraPose pose = _director.getPose();
-        updateOcclusion( deltaTime, target, pose, pProbe, pManager, pCamera );
+        updateOcclusion( deltaTime, target, pProbe, pManager, pose );
         _channelImpulse.step( deltaTime );
         const bool bManagerView = pManager != nullptr && CameraManagerComponent::isViewTarget( *pManager, pOwner->getHandle() );
         if ( _channelImpulse.isActive() && bManagerView == false )
@@ -656,8 +656,7 @@ namespace sw
         _bPhotoModeCut = false;
     }
 
-    void CameraDirectorComponent::updateOcclusion( float32 deltaTime, const CameraTarget& target, const CameraPose& pose, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager,
-                                                   CameraComponent* pCamera )
+    void CameraDirectorComponent::updateOcclusion( float32 deltaTime, const CameraTarget& target, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager, CameraPose& inoutPose )
     {
         const CameraPresetDef&    preset = _director.getActivePreset();
         const CameraOcclusionDef& def    = preset._occlusion;
@@ -667,7 +666,7 @@ namespace sw
         {
             _listOccluderID.clear();
             if ( def._mode != CameraOcclusionMode::None && pProbe != nullptr && _photoMode.isActive() == false )
-                pProbe->collectOccluders( pivot, pose._position, def._radius, def._listLayer, _listOccluderID );
+                pProbe->collectOccluders( pivot, inoutPose._position, def._radius, def._listLayer, _listOccluderID );
             _occlusionFader.step( def, _listOccluderID, deltaTime );
             if ( pManager != nullptr )
             {
@@ -692,15 +691,14 @@ namespace sw
                 }
             }
         }
-        // 구멍은 화면에서 대상 둘레 원이다(뷰마다 하나 — 패스 상수). 구멍 방식으로 흐린 물체가 남은 동안만 건다.
-        if ( pCamera == nullptr )
-            return;
+        // 구멍은 화면에서 대상 둘레 원이다(뷰마다 하나, 패스 상수). 구멍 방식으로 흐린 물체가 남은 동안만 건다.
+        // 포즈에 실어야 이 카메라를 뷰 타깃으로 따라가는 카메라 매니저의 카메라(화면을 그리는 쪽)까지 간다.
         float4     hole{ 0.0f, 0.0f, 0.0f, 0.0f };
         float2     screen{};
         const bool bHole = _occlusionFader.getMode() == CameraOcclusionMode::Hole && _occlusionFader.getOccluders().empty() == false;
-        if ( bHole && CameraPose::computeScreenPoint( pose, target._aspectRatio, pivot, screen ) )
+        if ( bHole && CameraPose::computeScreenPoint( inoutPose, target._aspectRatio, pivot, screen ) )
             hole = float4{ screen._x, screen._y, def._holeRadius, def._holeSoftness };
-        pCamera->setOcclusionHole( hole );
+        inoutPose._occlusionHole = hole;
     }
 
     void CameraDirectorComponent::releaseOcclusion()
