@@ -20,9 +20,11 @@
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "GameFramework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
@@ -78,6 +80,8 @@ namespace sw
         SW_REGISTERED_COMPONENT( ShooterPlayerComponent );
 
         static constexpr int32 kWeaponCount = 3;
+        /** @brief 무기 · 체력 · 근접 · 기록(상태 칸)을 코덱 상태로도 싣는다(`StateIO::reflected`). 받은 플레이어는 시작에서 첫 값을 둔 뒤 그 값을 연다. */
+        static constexpr bool kStateBytesRoot = true;
         /// 탄 맞음 반응을 묻는 표면 종류(표면 종류 표의 `ProjectileHit` 줄)다. 적의 몸은 Flesh, 상자 · 바닥은 Default 다. 기동할 때 장전할 수 있는 모든 탄에 두 종류의 줄이 있는지 본다.
         static constexpr const utf8* kSurfaceBody  = "Flesh";
         static constexpr const utf8* kSurfaceCover = "Default";
@@ -98,6 +102,9 @@ namespace sw
 
         void onBeginPlay() override;
         void onEndPlay() override;
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 받은 상태는 `onBeginPlay` 가 무기를 장전하고 체력을 연 뒤 연다. 연 결과로 시작 자리 · 시작 시점을 새 판에서만 둔다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
         void onTick( TickContext& context ) override;
         void onWorldOriginShifted( const float3& delta ) override;
 
@@ -360,7 +367,7 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Cover Sound" )
         hashed_string _hitCoverSound{};
 
-        // 게임 상태는 다음 틱의 결과를 바꾸므로 스냅숏 · 리플레이 키 · 상태 해시에 싣는다. 되살린 플레이어는 onBeginPlay 가 첫 값으로 덮지 않는다(`isStateRestored`).
+        // 게임 상태는 다음 틱의 결과를 바꾸므로 스냅숏 · 리플레이 키 · 상태 해시에 싣는다. 받은 플레이어는 onBeginPlay 가 첫 값을 둔 뒤 코덱 상태를 열어 덮는다.
         // 싣지 않는 칸은 다시 내는 것이다: 틱 안에서 쌓고 틱 뒤에 비우는 대기열, 몸 · 소켓 · HUD 같은 모습, 네트 서버가 다시 보내는 값.
         PROPERTY( RuntimeState )
         WeaponState _arrWeapon[kWeaponCount]{};
@@ -375,9 +382,10 @@ namespace sw
         // 맞힌 적은 복원 뒤 감독이 새로 세우는 파생 오브젝트라 핸들이 이어지지 않는다(shortcut: 근접 창 0.25 초 안에서 되살리면 같은 적을 한 번 더 맞힐 수 있다, 적 상태를 싣게 되면 함께 싣는다).
         SW_TRANSIENT vector<GameObjectHandle> _listMeleeHitTarget; ///< 이번 근접 창에서 이미 맞힌 오브젝트
         SW_TRANSIENT vector<EffectRequest> _listPendingEffect;
-        SW_TRANSIENT vector<TracerRequest> _listPendingTracer;
-        SW_TRANSIENT GameSoundQueue        _soundQueue; ///< 낼 소리(틱이 끝난 뒤 처리한다. 오디오는 게임 스레드에서 다룬다).
-        SW_TRANSIENT GameObjectHandle      _body;
+        SW_TRANSIENT vector<TracerRequest>  _listPendingTracer;
+        SW_TRANSIENT GameSoundQueue         _soundQueue; ///< 낼 소리(틱이 끝난 뒤 처리한다. 오디오는 게임 스레드에서 다룬다).
+        SW_TRANSIENT GameObjectHandle       _body;
+        SW_CODEC_STATE DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( RuntimeState )
         Countdown _hitMarkerTimer{};
         PROPERTY( RuntimeState )

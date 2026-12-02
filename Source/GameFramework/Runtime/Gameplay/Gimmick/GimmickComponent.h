@@ -31,9 +31,11 @@
 #include "Engine/Foundation/ComponentHandle.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
@@ -79,12 +81,20 @@ namespace sw
         SW_REGISTERED_COMPONENT( GimmickComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics;
+        /** @brief 회로 상태 · 쉬는 자세 · 체크포인트(상태 칸)를 코덱 상태로도 싣는다(`StateIO::reflected`). 받은 기믹은 시작에서 그 값을 열고 작동기를 다시 적용하지 않는다. */
+        static constexpr bool kStateBytesRoot = true;
 
         GimmickComponent();
         ~GimmickComponent() override = default;
 
         void onPostLoad() override;
         void onBeginPlay() override;
+        void onEndPlay() override;
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 받은 상태는 `onBeginPlay` 가 노드를 연결하기 전에 연다. 연 결과로 시작의 작동기 적용을 새 판에서만 한다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
+        /** @brief 받은 회로 상태를 회로에 입힙니다(`applySavedState`). 시작에서 연 것이면 노드 연결 전이라 작동기는 돌지 않는다(`onPostLoad` 와 같은 길). */
+        void onStateApplied( bool bRestored ) override;
         void onTick( TickContext& context ) override;
         void onPropertyChanged( hashed_string propertyName ) override;
 
@@ -236,7 +246,8 @@ namespace sw
         PROPERTY( Category = "Circuit", DisplayName = "Step Time", Min = 0.001, Tooltip = "Fixed simulation step", Units = s )
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
-        SW_TRANSIENT Gimmick _circuit;
+        SW_TRANSIENT Gimmick                _circuit;
+        SW_CODEC_STATE DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         SW_TRANSIENT vector<Binding> _listBinding;
         SW_TRANSIENT vector<BoundParams> _listBoundParam;         ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
         SW_TRANSIENT vector<TagContainer> _listNodeTag;           ///< 노드마다 근접 트리거의 태그(`resolveNodeBindings` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다

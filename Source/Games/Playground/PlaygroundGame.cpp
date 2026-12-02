@@ -45,6 +45,7 @@
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Games/Playground/Shooter3D/ShooterEnemyComponent.h"
 #include "Games/Playground/Shooter3D/ShooterNetPawnComponent.h"
+#include "Games/Playground/Shooter3D/ShooterPlayerComponent.h"
 
 #include "ModuleAPI/Export/GameModuleExports.h"
 
@@ -94,6 +95,8 @@ namespace sw
         getStateSnapshot().registerStatefulComponent<GameModeComponent>();
         // 사격장 적의 규칙 상태다. 적은 감독이 세운 몸이라 감독의 몸 상태(`GameModeComponent`)가 이 코덱 바이트를 싣는다.
         getStateSnapshot().registerStatefulComponent<ShooterEnemyComponent>();
+        // 사격장 플레이어의 무기 · 체력 상태다. 시작에서 첫 값을 둔 뒤 이 바이트를 연다.
+        getStateSnapshot().registerStatefulComponent<ShooterPlayerComponent>();
     }
 
     PlaygroundGame::~PlaygroundGame() = default;

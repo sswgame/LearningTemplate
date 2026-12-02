@@ -17,11 +17,15 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Foundation/DeterministicRunSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/Reflection/TypeFqn.h"
 
 namespace sw
 {
+    SW_COMPONENT_STATE_CODEC( SkeletalAnimatorComponent )
+
     void SkeletalAnimatorComponent::prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
     {
         (void)skeletalMesh;
@@ -250,6 +254,7 @@ namespace sw
         , _graph{}
         , _graphPlayer{}
         , _animationSet{}
+        , _restore{}
         , _mapClip{}
         , _listClipLoad{}
         , _deferredPlayState{}
@@ -327,9 +332,10 @@ namespace sw
     {
         Component::onBeginPlay();
         _clipReload.markSeen(); // 받기 전에 적는다 — 받는 도중의 다시 읽기를 놓치지 않는다
-        // 되살린 인스턴스(리플레이 키 · 세이브 · 핫 리로드)는 시작 상태를 틀지 않고 읽은 재생 상태에서 잇는다 — 그래프가 선 뒤 `startBeginPlayback` 이 되돌린다.
-        if ( isStateRestored() )
-            _bPlaybackRestorePending = SW_TRUE;
+        // 받은 상태(리플레이 키 · 세이브 · 핫 리로드)는 그래프를 읽기 전에 연다. 그래프 읽기가 되살릴 클립을 함께 요청하고, 그래프가 선 뒤 `startBeginPlayback` 이 되돌린다.
+        // 여는 동안 되돌리기 대기를 세워 두어 `onStateApplied` 가 그래프 없이 되돌리지 않게 한다.
+        _bPlaybackRestorePending = SW_TRUE;
+        _bPlaybackRestorePending = _restore.open( *this ) == GameStateInitResult::Restored ? SW_TRUE : SW_FALSE;
         _graphPlayer.setDefaultBlendSeconds( _blendSeconds );
         linkToUnit();
         // 스폰이 디스크를 기다리지 않게 클립은 워커가 읽는다. 다 읽힐 때까지 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤 나타난다),
@@ -367,11 +373,17 @@ namespace sw
             startInitialState();
     }
 
-    void SkeletalAnimatorComponent::resumeRestoredPlayback()
+    void SkeletalAnimatorComponent::serializeState( StateIO& io )
     {
+        io.reflected( *this );
+    }
+
+    void SkeletalAnimatorComponent::onStateApplied( bool bRestored )
+    {
+        // 대기 중이면 시작(또는 클립 도착)이 방금 읽은 값으로 되돌린다.
+        if ( bRestored == false || _bPlaybackRestorePending == SW_TRUE )
+            return;
         _bPlaybackRestorePending = SW_TRUE;
-        if ( hasBegunPlay() == false )
-            return; // 시작이 그래프를 지은 뒤 되돌린다
         if ( _bClipsPending == SW_TRUE )
         {
             _bStartPending = SW_TRUE;
@@ -670,6 +682,7 @@ namespace sw
         if ( _pSkeletalMesh != nullptr )
             _phaseTaskRegistration.reset();
         _pSkeletalMesh = nullptr;
+        _restore.close();
         Component::onEndPlay();
     }
 

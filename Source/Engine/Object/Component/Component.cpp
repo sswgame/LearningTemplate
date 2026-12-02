@@ -229,7 +229,6 @@ namespace sw
         , _bPostLoadPending{ SW_FALSE }
         , _bStaged{ SW_FALSE }
         , _bTransient{ SW_FALSE }
-        , _bStateRestored{ SW_FALSE }
         , _poolEntrySlot{ kNotInPoolEntry }
         , _listSubTick{}
         , _tickInterval{}
