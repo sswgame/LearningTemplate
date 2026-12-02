@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import functools
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -52,7 +53,16 @@ def run_cmake(list_argument: Sequence[str | Path], *, cwd: Path, capture: bool =
     preset = find_preset_argument(list_argument)
     if preset is not None:
         require_preset(*preset, cwd)
-    return run_process(["cmake", *list_argument], cwd=cwd, capture=capture)
+    return run_process([find_cmake(), *list_argument], cwd=cwd, capture=capture)
+
+
+@functools.lru_cache(maxsize=None)
+def find_cmake() -> str:
+    """PATH 의 cmake 실행 파일. 구성 · 빌드(`run_cmake`)와 `cmake -P` 로 함수를 부르는 스크립트 테스트가 같은 cmake 를 쓴다. 없으면 멈춘다."""
+    path = shutil.which("cmake")
+    if path is None:
+        raise SystemExit("[Scripts] PATH 에 cmake 가 없다 — CMake 를 설치하고 bin 폴더를 PATH 에 넣는다")
+    return path
 
 
 def build_preset_or_exit(preset: str, *, cwd: Path) -> None:
