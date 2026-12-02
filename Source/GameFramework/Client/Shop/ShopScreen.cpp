@@ -17,6 +17,7 @@
 #include "Engine/UI/Widgets/ListViewWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
+#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include <algorithm>
@@ -128,6 +129,16 @@ namespace sw
         {
             screen._bBusy = SW_FALSE;
             screen.rebuild();
+            return;
+        }
+        // 리플레이를 트는 동안 화면은 읽기 전용이다. 구매는 기록에 실리지 않아 지갑 · 가방이 바뀌면 재생이 갈린다(`InventoryScreen::run` 과 같다).
+        if ( ReplaySubsystem::isPlayingInGame() )
+        {
+            SW_LOG_INFO_ID( "ShopScreen.ReadOnlyDuringReplay", "Shop: '%#' was not bought - the screen is read-only while a replay plays", screen._listOffer[offerIndex]._offerID.c_str() );
+            ShopPurchaseReceipt refused{};
+            refused._offerID = screen._listOffer[offerIndex]._offerID;
+            refused._status  = ShopPurchaseStatus::Rejected;
+            screen.applyReceipt( refused );
             return;
         }
         screen.setStatus( SW_LOCKEYREF( "Shop", "Purchasing" ) );

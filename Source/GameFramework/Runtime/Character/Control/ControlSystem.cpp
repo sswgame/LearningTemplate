@@ -168,8 +168,7 @@ namespace sw
     InputSubsystem* ControlSystem::findLiveInput( const GameObjectManager& manager )
     {
         // 재생 세계가 틱을 돌 때만 걸리는 기록(`isPlayingBack`)으로는 트는 동안의 호스트 dt 0 프레임을 못 거른다 — 세션이 트는지도 본다.
-        const ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
-        if ( pReplay != nullptr && pReplay->isPlaying() )
+        if ( ReplaySubsystem::isPlayingInGame() )
             return nullptr;
         const ControlSystem* const pControl = find( manager );
         if ( pControl == nullptr )

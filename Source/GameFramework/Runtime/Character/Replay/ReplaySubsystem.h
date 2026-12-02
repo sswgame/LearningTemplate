@@ -113,6 +113,11 @@ namespace sw
         /** @brief 재생을 멈추고 게임 시간 정지를 풉니다. 킬캠이었으면 죽은 자리로 돌아가 기록을 잇는다(`startKillcam`). 틀고 있지 않으면 할 일이 없습니다. */
         void stopPlayback();
         bool isPlaying() const { return _pPlayback != nullptr; }
+        /**
+         * @brief 게임 범위의 리플레이 세션이 트는 중이면 true 입니다(언리얼 `UWorld::IsPlayingReplay` 자리). 세션이 없으면 false 다.
+         * @details 트는 동안 UI 는 읽기 전용이다. 게임 상태를 바꾸는 화면 명령(인벤토리 · 상점)은 이 값을 보고 내지 않는다. 그 명령은 기록에 실리지 않아 재생이 기록과 갈린다.
+         */
+        static bool isPlayingInGame();
         /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
         const ReplayPlayer* findPlayer() const;
         /** @brief 마지막 재생이 멈춘 까닭입니다. 새 재생을 시작하면 `None` 으로 돌아간다. */
