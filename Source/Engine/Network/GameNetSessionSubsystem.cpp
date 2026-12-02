@@ -649,6 +649,10 @@ namespace sw
     {
         _wireContent = GameNetWireContent{};
         _deferredListen.reset();
+        // 이 세션이 정한 전역 로그 시계(`finishServerTick` · 리슨 호스트 프레임)를 거둔다 — 남기면 세션 뒤의 줄에 옛 `[tick=N]` 이 붙는다
+        if ( _bServerTickKnown == SW_TRUE || _bFrameClockShown == SW_TRUE )
+            Logger::clearClockNumber();
+        _bFrameClockShown = SW_FALSE;
         if ( _role == GameNetRole::None && _listShard.empty() )
             return;
         // 스레드를 먼저 멈춘다 — 끊기 패킷은 disconnectAll 이 바로 보낸다(update 를 돌 스레드가 없어도).

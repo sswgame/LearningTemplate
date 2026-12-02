@@ -216,7 +216,8 @@ namespace sw::editor
             {
                 const float32 labelWidth = SW_THEME_METRIC( "Layout", "PropertyLabelWidth" ) * EditorThemeUtil::getDPIScale(); // 라벨 열은 테마 토큰이다
                 EditorSelfTestProbe::beginProbeWindow();
-                EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Label" ) );
+                // 테스트 소스는 글 수집이 건너뛰므로 배포 코드가 표에 올린 키를 빌려 쓴다
+                EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdField", "Name" ) );
                 (void)context.expect( EditorSelfTestProbe::isNear( ImGui::GetCursorPosX(), labelWidth, 0.5f ), "the value column does not start at the label width" );
                 const float32 expectedWidth = ImGui::GetContentRegionAvail().x - 1.0f;
                 (void)context.expect( EditorSelfTestProbe::isNear( ImGui::CalcItemWidth(), expectedWidth, 1.0f ), "the value does not fill the rest of the row" );

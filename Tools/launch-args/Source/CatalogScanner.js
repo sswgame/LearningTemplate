@@ -416,7 +416,7 @@ class CatalogScanner {
                 }
                 for (const dirent of listDirent) {
                     const entryPath = path.join(directoryPath, dirent.name);
-                    if (dirent.isFolder()) {
+                    if (dirent.isDirectory()) {
                         if (kSkippedFolderNameSet.has(dirent.name) === false)
                             listPending.push(entryPath);
                         continue;
@@ -512,6 +512,9 @@ class CatalogScanner {
             return;
         }
         variable.listEnumerator = listDefinition[0].listEnumerator.slice();
+        // 끝 열거자 `Count` 는 개수 표식이라 고를 값이 아니다(리플렉션 파서 `CursorReader::resolveCountEnumerator` 와 같은 규칙)
+        if (variable.listEnumerator[variable.listEnumerator.length - 1] === 'Count')
+            variable.listEnumerator.pop();
         const lastSegment = variable.defaultText.split('::').pop().trim();
         if (variable.listEnumerator.includes(lastSegment))
             variable.defaultText = lastSegment;

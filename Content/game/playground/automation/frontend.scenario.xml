@@ -66,7 +66,7 @@
 	<Expect watch="UI.TextOverflowCount" equals="0"/>
 	<Tap slot="Key.Escape" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:bf80ccef202c6b984f26e57be78425bd" timeoutFrames="30"/>
-	<DevCommand line="settings.apply language.text=ko_kr"/> <!-- 체인의 다음 단계가 의사 문화권을 물려받지 않게 팩의 기본 언어(gamesettings defaultLanguage)로 — 빈 값은 언어를 바꾸지 않는다 -->
+	<DevCommand line="settings.apply language.text="/> <!-- 체인의 다음 단계가 의사 문화권을 물려받지 않게 기동 때 고른 언어로 돌린다(빈 값 = 게임 기본 언어, `UserSettingsEngineHandlers::applyLanguage`) -->
 	<Variable name="gv_uiTextScale" value="1"/>
 	<Variable name="gv_uiSafeZone" value="0"/>
 

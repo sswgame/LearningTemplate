@@ -687,15 +687,25 @@ namespace sw
     {
         if ( isTextureHandleValid( sourceTexture, "blitTexture(src)" ) == false || isTextureHandleValid( destinationTexture, "blitTexture(dst)" ) == false )
             return;
-        // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식 · 이미지 크기(실제 크기)다.
-        // 미리 돌린 서피스(Android · 개발 강제 회전)의 이미지에는 복사로 쓰지 않는다 — 복사는 돌리지 못해 그림이 눕는다. 읽기(사본 뜨기)는 이미지 그대로라 받는다.
+        // 허용 조합은 여기 한 곳이 정한다(RHICheckedTextureBlit). 백버퍼는 장치가 채택한 형식과 지금 쥔 스왑체인 이미지의 크기다.
+        // 미리 돌린 서피스(Android · 개발 강제 회전)의 이미지에는 복사로 쓰지 않는다. 복사는 돌리지 못해 그림이 눕는다. 읽기(사본 뜨기)는 이미지 그대로라 받는다.
         IRHIDevice&             device     = getContextDevice();
         const bool              bBackWrite = device.getSurfaceTransform() == RHISurfaceTransform::Identity;
-        const RHIPhysicalExtent image      = device.getSurfaceRotation().getPhysicalExtent();
-        const RHITextureInfo    backInfo   = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), image._width, image._height );
-        RHITextureInfo          sourceInfo{};
-        RHITextureInfo          destinationInfo{};
-        const auto              describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo, bool bWrite ) -> const RHITextureInfo*
+        const RHIPhysicalExtent image      = device.getBackBufferImageExtent();
+        const RHIPhysicalExtent planned    = device.getSurfaceRotation().getPhysicalExtent();
+        // 창 크기가 엔진의 resize 보다 먼저 바뀐 프레임이면 이 프레임의 텍스처는 옛 크기라 이미지와 맞지 않는다. 범위 밖 복사는 장치 소실이므로 이 프레임 복사만
+        // 건너뛰고 오류로 치지 않는다(다음 프레임이 새 크기로 짓는다). 언리얼도 뷰포트 크기 변경이 반영되기 전 프레임은 그리지 않는다.
+        const bool bBackBlit = sourceTexture == kRHIBackBufferTexture || destinationTexture == kRHIBackBufferTexture;
+        if ( bBackBlit && image != planned )
+        {
+            SW_LOG_INFO_ID( "RHI.BlitSkippedSwapChainResize", "blitTexture: the swap chain image is %#x%# but this frame was built for %#x%# (resize pending); skipped", image._width,
+                            image._height, planned._width, planned._height );
+            return;
+        }
+        const RHITextureInfo backInfo = RHICheckedTextureBlit::makeBackBufferInfo( device.getBackBufferFormat(), image._width, image._height );
+        RHITextureInfo       sourceInfo{};
+        RHITextureInfo       destinationInfo{};
+        const auto           describe = [&]( RHITextureHandle texture, RHITextureInfo& outInfo, bool bWrite ) -> const RHITextureInfo*
         {
             if ( texture == kRHIBackBufferTexture )
                 return bWrite == false || bBackWrite ? &backInfo : nullptr;

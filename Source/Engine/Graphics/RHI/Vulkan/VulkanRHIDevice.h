@@ -293,6 +293,7 @@ namespace sw
 
         /** @brief 스왑체인을 만든 서피스 회전입니다(회전한 Android 화면만 Identity 가 아니다 — `VulkanRHISwapChain::create`). */
         RHISurfaceTransform getSurfaceTransform() const override { return _swapChain.getSurfaceTransform(); }
+        RHIPhysicalExtent   getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
 
         /** @brief 깊이 이미지의 aspect 마스크(VkImageAspectFlags)를 반환합니다. */
         uint32 depthAspectMask() const;

@@ -245,6 +245,8 @@ namespace sw
         RHIColorSpace getBackBufferColorSpace() const override { return _swapChain.getColorSpace(); }
         void          refreshDisplayOutputSupport() override { _swapChain.refreshDisplayOutputSupport(); }
 
+        RHIPhysicalExtent getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
+
         /** @brief 루트 시그니처의 무제한 텍스처 배열 테이블(t0 space1)로 g_SwBindlessTex2D[] 를 샘플링합니다. SM6.6 힙 인덱싱이 아닙니다. */
         bool supportsNativeBindlessSampling() const override { return _bBindlessRootSignature != SW_FALSE; }
 
