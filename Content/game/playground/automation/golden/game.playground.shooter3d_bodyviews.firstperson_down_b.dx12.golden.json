@@ -1,8 +1,8 @@
 {
     "backend": "dx12",
     "platform": "windows",
-    "commit": "41172b1f84db326af8eae77a77c907dc9d5c436f-dirty",
-    "recordedUnixMs": 1796008539893,
+    "commit": "1cd2a5e59833fd04b80b1216c010e62acdb8cc02-dirty",
+    "recordedUnixMs": 1796247074795,
     "reason": "missing",
     "width": 160,
     "height": 90,
