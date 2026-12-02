@@ -405,6 +405,51 @@ SW_TEST_CASE( ArchiveTest, ArchiveSubArchiveAndSectionSlice )
 }
 
 /**
+ * @brief [ArchiveTest] 결함: 기본 복사가 자기 버퍼를 가리키는 데이터 포인터를 그대로 베껴, 사본이 원본 버퍼를 읽었다(원본이 사라지면 매달림).
+ *        복사는 컴파일에서 막히고, 이동 · 읽기 뷰 · 빌린 바이트에 쓰기 뒤에도 자기 바이트를 읽는지 검증
+ */
+SW_TEST_CASE( ArchiveTest, MoveAndReadViewReadOwnBytes )
+{
+    static_assert( std::is_copy_constructible_v<sw::Archive> == false && std::is_copy_assignable_v<sw::Archive> == false );
+
+    sw::Archive moved;
+    {
+        sw::Archive owner;
+        owner << int32{ 7 } << int32{ 8 };
+        owner.setReadModeAndResetPosition( true );
+        int32 first{ 0 };
+        owner >> first;
+        moved = std::move( owner );
+        owner << int32{ 99 }; // 옮긴 뒤 원본에 쓰거나 원본이 사라져도 옮긴 쪽은 제 바이트를 읽는다
+    }
+    int32 second{ 0 };
+    moved >> second;
+    SW_EXPECT_EQUAL( 8, second );
+    SW_EXPECT_TRUE( moved.isOk() );
+
+    sw::Archive view = moved.createReadView();
+    SW_EXPECT_EQUAL( moved.getOffset(), view.getOffset() );
+    SW_EXPECT_TRUE( view.getData() == moved.getData() );
+    (void)view.setOffset( 0 );
+    int32 fromView{ 0 };
+    view >> fromView;
+    SW_EXPECT_EQUAL( 7, fromView );
+
+    // 빌린 바이트에 쓰면 자기 버퍼로 옮긴 뒤 붙인다. 빌린 바이트를 잃지 않는다.
+    sw::Archive borrowed( moved.getData(), moved.getSize() );
+    borrowed << int32{ 9 };
+    SW_EXPECT_TRUE( borrowed.getData() != moved.getData() );
+    SW_EXPECT_EQUAL( moved.getSize() + sizeof( int32 ), borrowed.getSize() );
+    int32 x{ 0 };
+    int32 y{ 0 };
+    int32 z{ 0 };
+    borrowed >> x >> y >> z;
+    SW_EXPECT_EQUAL( 7, x );
+    SW_EXPECT_EQUAL( 8, y );
+    SW_EXPECT_EQUAL( 9, z );
+}
+
+/**
  * @brief [ArchiveTest] 가변 길이 정수(VarInt / ZigZag) 경계값 및 압축율 전수 검증
  */
 SW_TEST_CASE( ArchiveTest, VarIntAndZigZagBoundaryEncoding )

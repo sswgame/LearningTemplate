@@ -57,9 +57,9 @@ namespace sw
 
         /** @brief 빈 쓰기 버퍼로 시작합니다. */
         Archive();
-        /** @brief 버퍼를 복사합니다. */
-        Archive( const Archive& ) = default;
-        /** @brief 버퍼 소유권을 넘깁니다. */
+        /** @brief 복사는 막는다. 같은 바이트를 다른 커서로 읽으려면 `createReadView` 를 쓴다(언리얼 `FArchive` 도 복사하지 않는다). */
+        Archive( const Archive& ) = delete;
+        /** @brief 버퍼 소유권을 넘깁니다. 데이터 위치를 매번 계산하므로 이동 뒤 버퍼 주소가 바뀌어도 된다. */
         Archive( Archive&& ) = default;
         /** @brief 디스크 파일에서 읽거나 쓸 아카이브를 엽니다. 에셋 id 는 받지 않습니다 — 에셋은 `AssetIO::readBinaryAsset` 로 읽어 버퍼 생성자로 엽니다. */
         explicit Archive( const AbsolutePath& fileName, bool bReadMode = true );
@@ -68,16 +68,21 @@ namespace sw
         /** @brief 쓰기 모드면 버퍼를 정리합니다. */
         ~Archive();
 
-        /** @brief 버퍼를 복사 대입합니다. */
-        Archive& operator=( const Archive& ) = default;
+        Archive& operator=( const Archive& ) = delete;
         /** @brief 이동 대입입니다. */
         Archive& operator=( Archive&& ) = default;
+
+        /**
+         * @brief 같은 바이트를 빌려 읽는 아카이브를 만듭니다. 읽기 위치와 오류 상태를 이어받고, 풀 문자열 표는 싣지 않습니다.
+         * @details 이 아카이브가 살아 있고 더 쓰지 않는 동안만 유효합니다(`readSubArchive` 와 같은 빌림).
+         */
+        [[nodiscard]] Archive createReadView() const;
 
         /** @brief 아카이브의 버퍼 데이터를 대상 벡터에 복사합니다. */
         void writeData( vector<uint8>& outListDestination ) const;
 
-        /** @brief 데이터 포인터를 반환합니다. */
-        const uint8* getData() const { return _pData; }
+        /** @brief 데이터 포인터를 반환합니다. 빌린 바이트가 있으면 그것이고, 없으면 자기 버퍼입니다. */
+        const uint8* getData() const { return _pBorrowed != nullptr ? _pBorrowed : _bytes.data(); }
         /** @brief 전체 데이터 크기를 반환합니다. */
         uint64 getSize() const { return _dataSize; }
         /** @brief 현재 읽기/쓰기 오프셋을 반환합니다. */
@@ -130,9 +135,9 @@ namespace sw
         explicit operator bool() const { return isOk(); }
 
         /** @brief 읽을 수 있는 남은 바이트 수를 반환합니다. */
-        uint64 getRemainingBytes() const { return ( _pData != nullptr && _offset < _dataSize ) ? ( _dataSize - _offset ) : 0; }
+        uint64 getRemainingBytes() const { return ( getData() != nullptr && _offset < _dataSize ) ? ( _dataSize - _offset ) : 0; }
         /** @brief 남은 바이트가 @p byteSize 이상이면 true 입니다. 뺄셈으로 비교하는데, 덧셈은 큰 값에서 오버플로되기 때문입니다. */
-        bool hasBytesAvailable( uint64 byteSize ) const { return ( _pData != nullptr && byteSize <= _dataSize - _offset ); }
+        bool hasBytesAvailable( uint64 byteSize ) const { return ( getData() != nullptr && byteSize <= _dataSize - _offset ); }
 
         /**
          * @brief 원소 개수(uint32)를 읽습니다. 원소마다 적어도 @p minBytesPerElement 바이트를 쓰므로, 남은 바이트로 담을 수 없는 개수면 오류를 남기고 0 입니다.
@@ -320,11 +325,14 @@ namespace sw
          *          버리는 자리가 이 함수 하나라 연산자들에 `(void)` 가 흩어지지 않는다.
          */
         void readLatched( void* pOutBuffer, uint64 byteSize );
+        /** @brief 빌린 바이트를 자기 버퍼로 옮깁니다. 쓰기 전에 부릅니다(새 바이트는 빌린 바이트 뒤에 붙는다). */
+        void copyBorrowedBytes();
 
     private:
-        StringPool             _stringPool;
-        vector<uint8>          _bytes;
-        const uint8*           _pData;
+        StringPool    _stringPool;
+        vector<uint8> _bytes;
+        // 빌린 바이트(버퍼 생성자 · `readSubArchive`)만 가리키고 자기 버퍼면 nullptr 이다. 자기 버퍼를 가리키게 두면 복사 · 이동한 쪽이 원본 버퍼를 가리킨다.
+        const uint8*           _pBorrowed;
         uint64                 _dataSize;
         uint64                 _offset;
         uint8                  _bReadMode : 1;

@@ -535,7 +535,7 @@ namespace sw
         template <typename TState>
         [[nodiscard]] static bool applyStateSection( const Section& section, TState& inoutState, const utf8* pName )
         {
-            Archive body = section._body;
+            Archive body = section._body.createReadView();
             if ( upgradeSectionBody( TState::kStateFormat, section._version, body ) == false )
                 return false;
             TState     state = inoutState;

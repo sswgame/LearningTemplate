@@ -465,6 +465,46 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateDeferredRemoveDuringBroadcast )
 }
 
 /**
+ * @brief [DelegateTest] broadcast 는 항목을 복사하지 않고 그 자리에서 부른다. 콜백이 자기 구독을 풀고 항목을 여럿 더해도 부르고 있는 델리게이트는 살아 있고,
+ *        더한 항목은 끝난 뒤에 붙어 다음 broadcast 부터 불린다(캡처가 인라인 버퍼를 넘어 힙에 있으므로 ASan 이 해제 뒤 사용을 잡는다)
+ */
+SW_TEST_CASE( DelegateTest, MulticastDelegateAddAndRemoveInsideBroadcastKeepsCalleeAlive )
+{
+    sw::MulticastDelegate<void()> multiDel;
+    sw::vector<sw::Subscription>  listAdded;
+    sw::Subscription              self;
+    int32                         selfCallCount     = 0;
+    int32                         addedCallCount    = 0;
+    int32                         markerAfterReset  = 0;
+    size_t                        countInsideBroadcast = 0;
+
+    self = multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&, marker = int32{ 1234 }]()
+    {
+        ++selfCallCount;
+        self.reset();
+        for ( int32 addIndex = 0; addIndex < 64; ++addIndex )
+        {
+            listAdded.push_back( multiDel.add( SW_DELEGATE_LAMBDA( sw::Delegate<void()>, [&addedCallCount]()
+            { ++addedCallCount; } ) ) );
+        }
+        listAdded.front().reset(); // 아직 붙지 않은 항목을 푼다
+        markerAfterReset     = marker;
+        countInsideBroadcast = multiDel.getCount();
+    } ) );
+
+    multiDel.broadcast();
+    SW_EXPECT_EQUAL( 1, selfCallCount );
+    SW_EXPECT_EQUAL( 1234, markerAfterReset );          // 자기 구독을 푼 뒤에도 캡처가 살아 있다
+    SW_EXPECT_EQUAL( size_t{ 1 }, countInsideBroadcast ); // 더한 항목은 끝난 뒤에 붙는다
+    SW_EXPECT_EQUAL( 0, addedCallCount );
+    SW_EXPECT_EQUAL( size_t{ 63 }, multiDel.getCount() );
+
+    multiDel.broadcast();
+    SW_EXPECT_EQUAL( 1, selfCallCount );
+    SW_EXPECT_EQUAL( 63, addedCallCount );
+}
+
+/**
  * @brief [DelegateTest] `broadcastUntil` 은 결과가 멈춤을 고른 곳에서 서고, 그 사이 자기 구독을 푼 항목은 순회가 끝난 뒤 빠진다
  */
 SW_TEST_CASE( DelegateTest, MulticastDelegateBroadcastUntilStopsAndDefersRemove )
@@ -546,7 +586,7 @@ SW_TEST_CASE( DelegateTest, MulticastDelegateMovesInsteadOfCopying )
 
 /**
  * @brief [DelegateTest] 방송 중에 복사해도 사본은 지연 제거에 갇히지 않는다
- * @details `_broadcastDepth` 와 지연 제거 큐는 값이 아니라 *그 인스턴스의 호출 스택 상태*다.
+ * @details `_broadcastDepth` 와 broadcast 중에 미룬 일은 값이 아니라 *그 인스턴스의 호출 스택 상태*다.
  *          복사 생성자가 `= default` 면 그 둘까지 같이 복사된다 — broadcast 중에 복사하면
  *          사본이 깊이 0 이 아닌 채로 태어나, 그 사본에서 `remove` 한 것이 영영 반영되지 않는다
  *          (자기 broadcast 는 1→2→1 로만 오가므로 0 이 안 된다).
