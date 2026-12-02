@@ -1,12 +1,14 @@
 /**
  * @file ReplayAutomationSteps.cpp
  * @brief 시나리오가 리플레이 세션(`ReplaySubsystem`)으로 기록 · 재생 · 해시 비교를 하는 단계입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
- * @details - `<ReplayRecord file="a.swreplay" ticks="30" keyIntervalTicks="120"/>`: 활성 장면 기록을 시작하고 조종 틱 `ticks` 개를 돌 때까지 시나리오 시계를 붙잡은 뒤
- *            파일에 쓴다(`ReplayFile::writeFile`). 상대 경로는 시나리오 산출물 폴더 아래다.
- *          - `<ReplayPlay file="a.swreplay" seekSeconds="0.25" ticksPerFrame="8"/>`: 파일을 읽어(`ReplayFile::readFile`) 활성 장면에 틀고, 끝날 때까지 붙잡는다. 끝까지 기록과 같아야 통과다.
+ * @details 시작과 끝을 따로 둔 짝이다(언리얼 `UGameInstance::StartRecordingReplay` · `StopRecordingReplay` · `PlayReplay` 자리). 사이에 시나리오가 조작하고 조건으로 기다린다.
+ *          - `<ReplayStartRecording keyIntervalTicks="60"/>`: 활성 장면 기록을 시작한다. 틱 수만큼 기록하려면 `<WaitUntil watch="Replay.RecordedTicks" atLeast="30"/>` 로 기다린다.
+ *          - `<ReplayStopRecording file="a.swreplay"/>`: 기록을 끝내 파일에 쓴다(`ReplayFile::writeFile`). 상대 경로는 시나리오 산출물 폴더 아래다. 기록이 끊겼으면 실패다.
+ *          - `<ReplayStartPlayback file="a.swreplay" seekSeconds="0.25" ticksPerFrame="8"/>`: 파일을 읽어(`ReplayFile::readFile`) 활성 장면에 틀기 시작한다.
  *            `seekSeconds` 를 적으면 틀자마자 기록을 시작한 뒤 그 시각의 틱으로 탐색한다. `ticksPerFrame` 은 배속이다(기본 1).
+ *          - `<ExpectReplayFinished timeoutFrames="3600"/>`: 재생이 멈출 때까지 붙잡고, 끝 틱까지 기록과 같았어야 통과다(갈라짐 · 장면 바뀜 · 멈춤은 실패).
  *          - `<ExpectReplayHashes file="a.swreplay" other="b.swreplay"/>`: 두 기록의 틱 상태 해시를 견주어 갈라진 틱이 있으면 실패다(백엔드끼리 · 프로세스끼리 같은 궤적인지).
- *          기다림은 모두 조건 대기다(`holdUntilReady`). 고정 프레임 수를 기다리지 않는다. 언리얼 `demorec` · `demoplay` 를 자동화 테스트에서 부르는 자리다.
+ *          기다림은 조건 대기다(`holdUntilReady`). 고정 프레임 수를 기다리지 않는다.
  */
 #include "pch.h"
 
@@ -31,25 +33,29 @@
 
 namespace sw
 {
-    /** @brief `ReplayRecord` 의 인자입니다. */
+    /** @brief `ReplayStartRecording` 의 인자입니다. */
     REFLECT()
-    struct ReplayRecordStepParams
+    struct ReplayStartRecordingStepParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 1 )
+        uint32 _keyIntervalTicks{ 60 };
+    };
+
+    /** @brief `ReplayStopRecording` 의 인자입니다. */
+    REFLECT()
+    struct ReplayStopRecordingStepParams
     {
         REFLECT_BODY();
 
         PROPERTY( Required )
         string _file{};
-        PROPERTY( Required, Min = 1 )
-        uint32 _ticks{ 0 };
-        PROPERTY( Min = 1 )
-        uint32 _keyIntervalTicks{ 60 };
-        PROPERTY( Min = 1 )
-        uint32 _timeoutFrames{ 1800 };
     };
 
-    /** @brief `ReplayPlay` 의 인자입니다. `seekSeconds` 를 적지 않으면 탐색하지 않습니다. */
+    /** @brief `ReplayStartPlayback` 의 인자입니다. `seekSeconds` 를 적지 않으면 탐색하지 않습니다. */
     REFLECT()
-    struct ReplayPlayStepParams
+    struct ReplayStartPlaybackStepParams
     {
         REFLECT_BODY();
 
@@ -59,6 +65,14 @@ namespace sw
         optional<Duration> _seekSeconds{};
         PROPERTY( Min = 1 )
         uint32 _ticksPerFrame{ 1 }; ///< 렌더 프레임마다 도는 기록 틱 수(배속, `replay.speed`)
+    };
+
+    /** @brief `ExpectReplayFinished` 의 인자입니다. */
+    REFLECT()
+    struct ReplayFinishedStepParams
+    {
+        REFLECT_BODY();
+
         PROPERTY( Min = 1 )
         uint32 _timeoutFrames{ 1800 };
     };
@@ -79,11 +93,6 @@ namespace sw
     {
         struct ReplayAutomationStepsInternal
         {
-            /** @brief 붙잡은 단계가 일을 시작했다는 표시입니다. 단계가 놓이면 실행기가 지운다. */
-            struct StartedStep final : IAutomationStepState
-            {
-            };
-
             static bool runNothing( IAutomationStepContext& context, const AutomationStep& step )
             {
                 (void)context;
@@ -119,73 +128,58 @@ namespace sw
                 return false;
             }
 
-            static AutomationStepHold holdRecord( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+            static bool runStartRecording( IAutomationStepContext& context, const AutomationStep& step )
             {
-                const ReplayRecordStepParams params  = step.readValidatedProperties<ReplayRecordStepParams>();
-                ReplaySubsystem* const       pReplay = findReplay( context, step );
+                const ReplayStartRecordingStepParams params  = step.readValidatedProperties<ReplayStartRecordingStepParams>();
+                ReplaySubsystem* const               pReplay = findReplay( context, step );
                 if ( pReplay == nullptr )
-                    return AutomationStepHold::Run;
-                if ( context.findHeldStepState( step ) == nullptr )
-                {
-                    const expected<void> started = pReplay->startRecording( params._keyIntervalTicks );
-                    if ( started.has_value() == false )
-                    {
-                        recordError( context, step, "start recording", started.error() );
-                        return AutomationStepHold::Run;
-                    }
-                    (void)context.setHeldStepState( step, make_unique<StartedStep>() );
-                }
-                // 기록이 끊겨도(장면이 바뀜 · 내려감) 기다림을 놓는다. 끊긴 까닭은 세션이 남겼다.
-                const bool                               bReady = pReplay->isRecording() == false || pReplay->getRecordedTickCount() >= params._ticks;
-                StringBuilder<constant::buffer::kMax256> waitingFor;
-                waitingFor.appendFormat( "the replay recording to reach %# tick(s)", params._ticks );
-                const AutomationStepHold hold = context.holdUntilReady( step, input, bReady, params._timeoutFrames, waitingFor.view() );
-                if ( hold == AutomationStepHold::Skip )
-                    pReplay->stopRecording();
-                if ( hold != AutomationStepHold::Run )
-                    return hold;
-                if ( pReplay->isRecording() == false )
-                {
-                    context.recordFailure( step, "the recording stopped before it reached its ticks (see the log)" );
-                    return hold;
-                }
-                if ( bReady == false )
-                {
-                    pReplay->stopRecording();
-                    context.recordFailure( step, "the recording did not reach its ticks within timeoutFrames" );
-                    return hold;
-                }
+                    return true;
+                const expected<void> started = pReplay->startRecording( params._keyIntervalTicks );
+                if ( started.has_value() == false )
+                    recordError( context, step, "start recording", started.error() );
+                return true;
+            }
+
+            static bool runStopRecording( IAutomationStepContext& context, const AutomationStep& step )
+            {
+                const ReplayStopRecordingStepParams params  = step.readValidatedProperties<ReplayStopRecordingStepParams>();
+                ReplaySubsystem* const              pReplay = findReplay( context, step );
+                if ( pReplay == nullptr )
+                    return true;
+                // 기록이 끊겼으면(장면이 바뀜 · 내려감) 끝낼 기록이 없어 실패다. 끊긴 까닭은 세션이 로그에 남겼다.
                 const expected<ReplayFile> finished = pReplay->finishRecording();
                 const expected<void>       written  = finished.has_value() ? finished->writeFile( context.resolveOutputPath( params._file ) ) : expected<void>( unexpected( finished.error() ) );
                 if ( written.has_value() == false )
                     recordError( context, step, "write the replay", written.error() );
-                return hold;
+                return true;
             }
 
-            static AutomationStepHold holdPlay( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+            static bool runStartPlayback( IAutomationStepContext& context, const AutomationStep& step )
             {
-                const ReplayPlayStepParams params  = step.readValidatedProperties<ReplayPlayStepParams>();
-                ReplaySubsystem* const     pReplay = findReplay( context, step );
+                const ReplayStartPlaybackStepParams params  = step.readValidatedProperties<ReplayStartPlaybackStepParams>();
+                ReplaySubsystem* const              pReplay = findReplay( context, step );
+                ReplayFile                          file;
+                if ( pReplay == nullptr || readReplay( context, step, params._file, file ) == false )
+                    return true;
+                expected<void> played = pReplay->startPlayback( std::move( file ) );
+                if ( played.has_value() )
+                    played = pReplay->setPlaybackTicksPerFrame( params._ticksPerFrame );
+                if ( played.has_value() && params._seekSeconds.has_value() )
+                    played = pReplay->seekPlayback( pReplay->findPlayer()->findTickAtTime( *params._seekSeconds ) );
+                if ( played.has_value() == false )
+                {
+                    pReplay->stopPlayback();
+                    recordError( context, step, "play the replay", played.error() );
+                }
+                return true;
+            }
+
+            static AutomationStepHold holdUntilPlaybackEnds( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
+            {
+                const ReplayFinishedStepParams params  = step.readValidatedProperties<ReplayFinishedStepParams>();
+                ReplaySubsystem* const         pReplay = findReplay( context, step );
                 if ( pReplay == nullptr )
                     return AutomationStepHold::Run;
-                if ( context.findHeldStepState( step ) == nullptr )
-                {
-                    ReplayFile file;
-                    if ( readReplay( context, step, params._file, file ) == false )
-                        return AutomationStepHold::Run;
-                    expected<void> played = pReplay->startPlayback( std::move( file ) );
-                    if ( played.has_value() )
-                        played = pReplay->setPlaybackTicksPerFrame( params._ticksPerFrame );
-                    if ( played.has_value() && params._seekSeconds.has_value() )
-                        played = pReplay->seekPlayback( pReplay->findPlayer()->findTickAtTime( *params._seekSeconds ) );
-                    if ( played.has_value() == false )
-                    {
-                        pReplay->stopPlayback();
-                        recordError( context, step, "play the replay", played.error() );
-                        return AutomationStepHold::Run;
-                    }
-                    (void)context.setHeldStepState( step, make_unique<StartedStep>() );
-                }
                 const bool               bReady = pReplay->isPlaying() == false;
                 const AutomationStepHold hold   = context.holdUntilReady( step, input, bReady, params._timeoutFrames, "the replay to play to its end" );
                 if ( hold == AutomationStepHold::Skip )
@@ -217,6 +211,10 @@ namespace sw
                         break;
                     }
                     case ReplayPlaybackEnd::None:
+                    {
+                        context.recordFailure( step, "no replay has played (ReplayStartPlayback did not start one)" );
+                        break;
+                    }
                     case ReplayPlaybackEnd::Stopped:
                     {
                         context.recordFailure( step, "the replay was stopped before its end" );
@@ -250,10 +248,14 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( replayRecord, "ReplayRecord", &ReplayAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<ReplayRecordStepParams>,
-                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdRecord ), Simulation );
-    SW_AUTOMATION_STEP( replayPlay, "ReplayPlay", &ReplayAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<ReplayPlayStepParams>,
-                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdPlay ), Simulation );
+    SW_AUTOMATION_STEP( replayStartRecording, "ReplayStartRecording", &ReplayAutomationStepsInternal::runStartRecording, &AutomationStep::validateProperties<ReplayStartRecordingStepParams>,
+                        AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( replayStopRecording, "ReplayStopRecording", &ReplayAutomationStepsInternal::runStopRecording, &AutomationStep::validateProperties<ReplayStopRecordingStepParams>,
+                        AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( replayStartPlayback, "ReplayStartPlayback", &ReplayAutomationStepsInternal::runStartPlayback, &AutomationStep::validateProperties<ReplayStartPlaybackStepParams>,
+                        AutomationStepDesc{}, Simulation );
+    SW_AUTOMATION_STEP( replayExpectFinished, "ExpectReplayFinished", &ReplayAutomationStepsInternal::runNothing, &AutomationStep::validateProperties<ReplayFinishedStepParams>,
+                        AutomationStepDesc{}.withHold( &ReplayAutomationStepsInternal::holdUntilPlaybackEnds ), Simulation );
     SW_AUTOMATION_STEP( replayExpectHashes, "ExpectReplayHashes", &ReplayAutomationStepsInternal::runExpectHashes, &AutomationStep::validateProperties<ReplayHashesStepParams>,
                         AutomationStepDesc{}, Simulation );
 } // namespace sw

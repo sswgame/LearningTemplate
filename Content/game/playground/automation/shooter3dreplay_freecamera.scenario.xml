@@ -10,21 +10,17 @@
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="1"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="30"/>
-	<DevCommand line="replay.record 60"/>
-	<WaitUntil watch="Replay.Recording" equals="1" timeoutFrames="2"/>
+	<ReplayStartRecording keyIntervalTicks="60"/>
 	<WaitUntil watch="Killcam.ShotCount" atLeast="1" timeoutSeconds="30"/>
-	<DevCommand line="replay.save {out}/freecamera.swreplay"/>
-	<ExpectLog id="DevCommand.Reply" contains="recording stopped" count="1"/>
+	<ReplayStopRecording file="freecamera.swreplay"/>
 
-	<ReplayPlay file="freecamera.swreplay"/>
-	<WaitUntil watch="Replay.Playing" equals="1" timeoutFrames="2"/>
-	<WaitUntil watch="Replay.Playing" equals="0" timeoutSeconds="60"/>
+	<ReplayStartPlayback file="freecamera.swreplay"/>
+	<ExpectReplayFinished timeoutFrames="3600"/>
 	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
 
-	<ReplayPlay file="freecamera.swreplay"/>
-	<WaitUntil watch="Replay.Playing" equals="1" timeoutFrames="2"/>
+	<ReplayStartPlayback file="freecamera.swreplay"/>
 	<DevCommand line="photo.on"/>
-	<WaitUntil watch="Replay.Playing" equals="0" timeoutSeconds="60"/>
+	<ExpectReplayFinished timeoutFrames="3600"/>
 	<DevCommand line="photo.off"/>
 	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="2"/>
 	<ExpectLog id="Replay.Diverged" count="0"/>

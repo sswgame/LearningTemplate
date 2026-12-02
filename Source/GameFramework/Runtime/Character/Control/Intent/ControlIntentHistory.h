@@ -81,7 +81,7 @@ namespace sw
         [[nodiscard]] expected<void> readChunks( const ReplayFile& file, string_view label );
         /**
          * @brief 에셋 @p assetID(씬 데이터의 트랙 칸 - 낱개 파일 또는 팩)의 의도 트랙을 읽습니다. 규칙은 `loadFromBytes` 와 같습니다.
-         * @details 런타임 입구는 에셋뿐이다. 디스크 녹화 파일은 개발 명령이 쓰고(`replay.save`) 읽는다(`intent.play` 가 `loadFromBytes` 로, GameFrameworkDev).
+         * @details 런타임 입구는 에셋뿐이다. 디스크 녹화 파일은 개발 경로가 쓰고(시나리오 `<ReplayStopRecording>` · 명령줄 `-replayRecord`) 읽는다(`intent.play` 가 `loadFromBytes` 로, GameFrameworkDev).
          *          언리얼 데모 녹화(`demorec`)가 개발 도구인 것과 같은 자리이고, 플레이어 데이터가 아니라 로컬 저장 슬롯에 두지 않는다.
          */
         [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );

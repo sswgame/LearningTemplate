@@ -77,7 +77,7 @@ namespace sw
         void addChunk( ReplayTrack track, uint32 tick, vector<uint8> bytes );
         /**
          * @brief 머리 · 덩이 · 끝 표시를 @p outBytes 에 씁니다(덮어씀).
-         * @details 디스크에 두는 일은 이 형식이 하지 않는다(언리얼 `INetworkReplayStreamer` 가 그릇을 고르는 자리). 개발 명령 `replay.save` 는 경로 파일로, 플레이어 리플레이는 `ILocalStore` 슬롯으로 둔다.
+         * @details 디스크에 두는 일은 이 형식이 하지 않는다(언리얼 `INetworkReplayStreamer` 가 그릇을 고르는 자리). 시나리오 단계 `ReplayStopRecording` · 명령줄 `-replayRecord` 는 경로 파일로, 플레이어 리플레이는 `ILocalStore` 슬롯으로 둔다.
          */
         void write( vector<uint8>& outBytes ) const;
         /**

@@ -5,13 +5,13 @@
   ① 기록 중에 플레이어가 쓰러지면(cheat.shooter.down) replay.killcam 이 기록의 마지막 1 초를 다시 튼다(기록 중이고 트는 중).
   ② 끝나면 죽은 자리 키로 돌아가 상태 해시를 죽은 자리와 견주고(다르면 ReplaySubsystem.KillcamStateDiffers) 기록기를 다시 붙여 기록을 잇는다.
   ③ 복귀 뒤까지 기록한 파일을 처음부터 틀면 죽은 틱의 Restore 에서 같은 키로 돌아가 끝까지 틱마다 해시가 같다(Replay.Diverged 없음).
-  기다림은 조건 대기(Replay.Playing · ReplayPlay)이고 전체 재생은 배속 8 로 돈다.
+  기다림은 조건 대기(Replay.Playing · ExpectReplayFinished)이고 전체 재생은 배속 8 로 돈다.
   실행: App -scenario=game/playground/automation/shooter3dreplay_killcamplay.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3dreplay)
 -->
 <Scenario name="game.playground.shooter3dreplay_killcamplay" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
-	<DevCommand line="replay.record 30"/>
+	<ReplayStartRecording keyIntervalTicks="30"/>
 	<Expect watch="Replay.Recording" equals="1"/>
 	<AdvanceSimulation frames="120"/> <!-- 킬캠이 다시 틀 기록(시간이 내용) -->
 
@@ -29,8 +29,9 @@
 	<AdvanceSimulation frames="10"/> <!-- 복귀 뒤에 기록할 틱(시간이 내용) -->
 
 	<!-- ③ 전체 기록을 다시 틀면 Restore 를 지나 끝까지 해시가 같다 -->
-	<DevCommand line="replay.save {out}/replaykillcam.swreplay"/>
+	<ReplayStopRecording file="replaykillcam.swreplay"/>
 	<Expect watch="Replay.Recording" equals="0"/>
-	<ReplayPlay file="replaykillcam.swreplay" ticksPerFrame="8" timeoutFrames="120"/> <!-- 끝까지 가지 못하면(갈라짐 · 장면 바뀜 · 시간 초과) 단계가 실패한다 -->
+	<ReplayStartPlayback file="replaykillcam.swreplay" ticksPerFrame="8"/>
+	<ExpectReplayFinished timeoutFrames="120"/> <!-- 끝까지 가지 못하면(갈라짐 · 장면 바뀜 · 시간 초과) 단계가 실패한다 -->
 	<Pass/>
 </Scenario>

@@ -4,7 +4,7 @@
   리플레이 재생 막대 · 배속 · 일시정지 · 자유 시점(ReplaySubsystem · ReplayBarHostSubsystem) — 무대 maps/photomode. 값으로 판정한다(골든 없음).
   ① 기록 → 저장 → 틀면 막대가 열린다 ② 배속 0 은 멈춘다 ③ 자유 시점을 켜고 포토 모드 조작(W)으로 움직여도 상태 해시가 같다(재생 카메라는 파생 오브젝트)
   ④ 배속 4 는 프레임마다 기록 틱 넷을 돈다 ⑤ 끝까지 틀면 막대가 닫힌다.
-  틀기는 명령줄 재생(-replay)과 같은 시작(ReplaySubsystem::startPlayback)을 거친다. 명령줄은 기동 때 한 번 읽어 한 프로세스 안에서 기록 → 재생을 잇지 못하므로 개발 명령으로 튼다.
+  틀기는 명령줄 재생(-replay)과 같은 시작(ReplaySubsystem::startPlayback)을 거친다. 명령줄은 기동 때 한 번 읽어 한 프로세스 안에서 기록 → 재생을 잇지 못하므로 단계(ReplayStartPlayback)로 튼다.
   자유 시점을 켠 채 틀어도 재생기가 틱마다 기록 해시와 견주므로 갈라지면 `Replay.Diverged` 로 멈추고 ④ 가 진다.
   실행: App -scenario=game/playground/automation/replaybar.scenario.xml -unattended (체인: ctest -R Scenario.playground)
 -->
@@ -13,9 +13,11 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 
 	<!-- ① 기록 → 저장 → 틀기 → 막대 -->
-	<ReplayRecord file="replaybar.swreplay" ticks="90" keyIntervalTicks="30"/>
+	<ReplayStartRecording keyIntervalTicks="30"/>
+	<WaitUntil watch="Replay.RecordedTicks" atLeast="90" timeoutFrames="300"/>
+	<ReplayStopRecording file="replaybar.swreplay"/>
 	<Expect watch="Replay.BarOpen" equals="0"/>
-	<ReplayPlay file="replaybar.swreplay"/>
+	<ReplayStartPlayback file="replaybar.swreplay"/>
 	<Expect watch="Replay.Playing" equals="1"/>
 	<WaitUntil watch="Replay.BarOpen" equals="1" timeoutFrames="5"/>
 	<!-- ② 배속 0 은 멈춘다 -->
@@ -43,7 +45,7 @@
 	<DevCommand line="replay.freecam off"/>
 	<Expect watch="Replay.FreeCamera" equals="0"/>
 	<!-- ⑤ 끝 -->
-	<WaitUntil watch="Replay.Playing" equals="0" timeoutFrames="60"/>
+	<ExpectReplayFinished timeoutFrames="60"/>
 	<WaitUntil watch="Replay.BarOpen" equals="0" timeoutFrames="5"/>
 	<Pass/>
 </Scenario>
