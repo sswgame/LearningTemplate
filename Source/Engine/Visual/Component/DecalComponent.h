@@ -78,6 +78,11 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
         void onTick( TickContext& context ) override;
+        /**
+         * @brief 상태 해시에 아무것도 접지 않습니다. 데칼은 맞은 자리에 남긴 연출이다 — 그 자리를 낸 맞음은 맞은 쪽의 상태(체력 · 반응)로 해시에 든다.
+         * @details 카메라(`CameraComponent::foldStateHash`)와 같은 까닭이다. 실수 잡음만큼 다른 자리가 리플레이 갈라짐으로 잡히지 않게 한다.
+         */
+        void foldStateHash( Hasher& inoutBuilder ) const override { (void)inoutBuilder; }
 
         /** @brief 그리기 값을 채웁니다(게임 스레드 — 패킷 수집). 노멀 텍스처가 없으면 노멀 칸을 끈다. 불투명도에 수명 · 씻김을 곱한다. */
         void writeDrawData( DecalDrawData& outData ) const;

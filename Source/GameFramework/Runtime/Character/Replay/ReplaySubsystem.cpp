@@ -93,7 +93,8 @@ namespace sw
         CameraPose              _freeCameraBase;     ///< 자유 시점을 켤 때 화면 카메라의 렌즈 · 후처리(움직임이 그 위에 자리 · 시선 · 시야각을 덮는다)
         PhotoModeCamera         _freeCameraMotion;   ///< 재생 카메라의 자리 · 시선 · 시야각(키 복원 뒤 다시 세울 값이기도 하다)
         PhotoModeControls       _freeCameraControls; ///< 재생 카메라를 움직이는 포토 모드 조작 맵
-        Subscription            _pauseRequest;       ///< 호스트의 씬 틱을 dt 0 으로 붙잡는다. 맨 먼저 풀린다
+        Subscription            _pauseRequest;       ///< 호스트의 게임 시간을 0 으로 붙잡는다. 맨 먼저 풀린다
+        Subscription            _sceneUpdateHold;    ///< 호스트 프레임이 재생 중인 씬을 틱하지 않게 한다 — 씬은 재생 세계만 돌린다(`SceneSubsystem::holdActiveSceneUpdate`)
         uint8                   _bFreeCamera : 1;
 
         Playback( GameInstance& instance, GameObjectManager& manager, ReplayFile file )
@@ -107,6 +108,7 @@ namespace sw
             , _freeCameraMotion{}
             , _freeCameraControls{}
             , _pauseRequest{}
+            , _sceneUpdateHold{}
             , _bFreeCamera{ SW_FALSE }
         {
         }
@@ -280,9 +282,12 @@ namespace sw
         unique_ptr<Playback> pPlayback = make_unique<Playback>( _instance, manager, std::move( file ) );
         if ( pPlayback->_player.open( pPlayback->_file, &pPlayback->_world, ReplaySubsystemInternal::kSeekTicksPerFrame ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the replay could not be opened (see the error above)" } );
-        pPlayback->_pauseRequest = pTimeScale->addPauseRequest( GamePauseReason::Host );
-        _pPlayback               = std::move( pPlayback );
-        _lastPlaybackEnd         = ReplayPlaybackEnd::None;
+        pPlayback->_pauseRequest      = pTimeScale->addPauseRequest( GamePauseReason::Host );
+        SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
+        if ( pScenes != nullptr )
+            pPlayback->_sceneUpdateHold = pScenes->holdActiveSceneUpdate();
+        _pPlayback       = std::move( pPlayback );
+        _lastPlaybackEnd = ReplayPlaybackEnd::None;
         return {};
     }
 

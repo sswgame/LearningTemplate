@@ -7,6 +7,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Path/AbsolutePath.h"
@@ -319,6 +320,13 @@ namespace sw
          * @details 구독자는 이 매니저보다 오래 살아야 합니다. 호스트는 매니저를 먼저 해제하므로 구독을 따로 해제하지 않습니다.
          */
         SceneObjectsInvalidatedDelegate& onSceneObjectsInvalidated() { return _onSceneObjectsInvalidated; }
+        /**
+         * @brief 돌려받은 구독이 살아 있는 동안 이 서브시스템의 프레임 틱(`update`)이 활성 씬을 돌리지 않게 합니다.
+         * @details 다른 길이 그 씬을 직접 돌릴 때 쓴다 — 리플레이 재생은 기록한 틱을 `Scene::update` 로 돌리므로 호스트 프레임이 같은 씬을 dt 0 으로 한 번 더 틱하면
+         *          컴포넌트 틱(1인칭 시점 되돌리기 같은)이 그 틱의 결과를 덮었다. 시간을 0 으로 멈추는 것(`GameTimeScaleSubsystem::addPauseRequest`)은 틱을 막지 않는다.
+         *          언리얼 데모 재생이 재생 월드만 틱하고 원래 월드를 틱하지 않는 자리다.
+         */
+        [[nodiscard]] Subscription holdActiveSceneUpdate();
         /** @brief 씬 로드를 받아들일 때 알리는 델리게이트입니다(`SceneLoadRequestedDelegate`). 구독은 돌려받은 `Subscription` 이 풉니다. */
         SceneLoadRequestedDelegate& onSceneLoadRequested() { return _onSceneLoadRequested; }
 
@@ -340,7 +348,7 @@ namespace sw
         };
         /** @brief 활성 씬을 @p absPath 에 쓰고, @p sourceID 가 있으면 씬의 소스로 삼습니다. 저장이 막혔거나 활성 씬이 없으면 false 입니다. */
         [[nodiscard]] bool writeActiveScene( const AbsolutePath& absPath, const string& sourceID );
-        /** @brief 활성 씬만 틱합니다. */
+        /** @brief 활성 씬만 틱합니다. 붙잡힌 동안(`holdActiveSceneUpdate`)에는 틱하지 않습니다. */
         void update( float32 deltaTime );
         /**
          * @brief 이번 프레임에 그려질 미리보기 씬(@p listDrawnSceneKey)을 `deltaTime * 시간 배율` 로 틱합니다. 전역 `GameTimeScaleSubsystem` 은 곱하지 않습니다(게임 월드 전용).
@@ -421,13 +429,15 @@ namespace sw
         WorldPlayChangedDelegate        _onWorldPlayChanged;        ///< `onWorldPlayChanged`
         NetLinkValue                    _netLink;                   ///< 새로 받아들이는 씬에 올릴 넷 링크(`setNetLink`). 비어 있으면 올리지 않는다
 
-        unique_ptr<PreloadJob>        _pScenePreload;     ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
-        uint32                        _preloadHeldFrames; ///< 로드가 끝난 뒤 프리로드를 붙들고 지난 프레임 수
-        unique_ptr<PreloadJob>        _pAheadPreload;     ///< 열기 전에 미리 읽는 씬의 프리로드(`preloadScene`). 없으면 nullptr
-        string                        _aheadPreloadPath;  ///< 미리 읽는 씬 경로
-        uint32                        _aheadHeldFrames;   ///< 미리 읽기를 시작하고 지난 프레임 수
-        SceneLoadLeakCheck            _leakCheck;         ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
-        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;  ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`holdPlaySnapshot`). 없으면 nullptr
+        unique_ptr<PreloadJob>        _pScenePreload;              ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
+        uint32                        _preloadHeldFrames;          ///< 로드가 끝난 뒤 프리로드를 붙들고 지난 프레임 수
+        unique_ptr<PreloadJob>        _pAheadPreload;              ///< 열기 전에 미리 읽는 씬의 프리로드(`preloadScene`). 없으면 nullptr
+        string                        _aheadPreloadPath;           ///< 미리 읽는 씬 경로
+        uint32                        _aheadHeldFrames;            ///< 미리 읽기를 시작하고 지난 프레임 수
+        SceneLoadLeakCheck            _leakCheck;                  ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
+        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;           ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`holdPlaySnapshot`). 없으면 nullptr
+        uint32                        _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `holdActiveSceneUpdate` 구독 수(게임 스레드)
+        SubscriptionList<>            _activeUpdateHolds;          ///< `holdActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
 
         SW_SUBSYSTEM_SLOT( SceneSubsystem, Required );
     };
