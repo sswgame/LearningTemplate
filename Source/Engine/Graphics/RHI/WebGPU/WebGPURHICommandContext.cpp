@@ -189,11 +189,11 @@ namespace sw
                 const RHITextureHandle handle = beginInfo._arrColorTarget[attachment];
                 if ( handle == kRHIBackBufferTexture && attachment == 0 )
                 {
-                    // 백버퍼 — 이 프레임에 받은 스왑체인 텍스처다(`acquireSwapChainImage`). 없으면(최소화 · 다시 구성) 이 패스의 그리기를 알리지 않고 버린다.
-                    const WebGPURHISwapChain* pSwapChain = beginInfo._pSwapChain != nullptr ? static_cast<const WebGPURHISwapChain*>( beginInfo._pSwapChain ) : &_pDevice->_swapChain;
-                    view                                 = pSwapChain->getCurrentView();
-                    if ( view == nullptr )
+                    // 백버퍼는 이 프레임에 받은 스왑체인 텍스처다(메인 창은 여기서 처음 받는다). 없으면(최소화 · 다시 구성) 이 패스의 그리기를 알리지 않고 버린다.
+                    const WebGPURHISwapChain* pSwapChain = _pDevice->useSwapChain( beginInfo._pSwapChain );
+                    if ( pSwapChain == nullptr )
                         return RHIRenderPassBeginResult::NoBackBuffer;
+                    view            = pSwapChain->getCurrentView();
                     outTargetExtent = pSwapChain->getImageExtent();
                 }
                 else
@@ -585,7 +585,10 @@ namespace sw
         const auto resolve = [this]( RHITextureHandle handle ) -> WGPUTexture
         {
             if ( handle == kRHIBackBufferTexture )
-                return _pDevice->_swapChain.getCurrentTexture();
+            {
+                const WebGPURHISwapChain* const pMain = _pDevice->useSwapChain( nullptr ); // 메인 창 텍스처를 처음 쓰는 자리면 여기서 받는다
+                return pMain != nullptr ? pMain->getCurrentTexture() : nullptr;
+            }
             const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( handle );
             return pRecord != nullptr ? pRecord->_texture : nullptr;
         };
