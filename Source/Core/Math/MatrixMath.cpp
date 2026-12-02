@@ -657,7 +657,7 @@ namespace sw
         return MathUtil::sqrt( MathUtil::max( lengthSqX, MathUtil::max( lengthSqY, lengthSqZ ) ) );
     }
 
-    quaternion float4x4::getRotation() const noexcept
+    quaternion float4x4::getRotationLossy() const noexcept
     {
         float3     scale{};
         quaternion rot{};

@@ -210,7 +210,7 @@ namespace sw::editor
             const bool       bSelected = socket._name == _document.getSelectedSocket();
             const float32    length    = bSelected ? Internal::kSelectedSocketAxisLength : Internal::kSocketAxisLength;
             const float3     origin    = world.getTranslation();
-            const quaternion rotation  = world.getRotation();
+            const quaternion rotation  = world.getRotationLossy();
             for ( uint32 axis = 0; axis < 3; ++axis )
             {
                 EditorVisualizerLine line{};
