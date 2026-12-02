@@ -222,6 +222,8 @@ namespace sw
 
     void AdventureGameModeComponent::reconcileWithRegions( const AdventureRegionCatalog& regions )
     {
+        if ( _encounterRegion.empty() == false && regions.find( _encounterRegion ) == nullptr )
+            _encounterRegion = hashed_string{}; // 게이트를 연다 — 전투 쪽도 빠진 지역의 싸움을 닫는다. 서 있던 지역 · 기다리는 전투는 다음 걸음의 진입 · 열기가 다시 정한다
         if ( regions.find( _campaign.getRespawnRegion() ) == nullptr )
         {
             SW_LOG_WARNING_ID( "Adventure.RespawnRegionGone", "Adventure: the loaded game rises in region '%#', which is not in the region catalog (expansion off?) - rising in '%#' instead",
@@ -323,20 +325,20 @@ namespace sw
 
     void AdventureGameModeComponent::serializeGameState( StateIO& io )
     {
-        // 싸움은 싣지 않는다 — 불러온 판은 그 지역에 다시 들어서며 전투를 처음부터 연다(보스 앞 자동 저장도 같은 자리에서 다시 싸운다).
-        // 그래서 확장 팩을 끈 판이 확장 지역의 적 종을 모르는 바이트를 만나지 않는다. 판 상태(퀘스트 · 깃발 · 지갑)는 같은 오브젝트의 판 상태가 싣는다.
+        // 다음 걸음이 읽는 지역 · 전투 · 남은 입력까지 싣는다. 키 복원 · 리플레이가 전투 중간에서 기록과 같게 잇는다(전투 쪽 상태는 전투를 도는 컴포넌트가 싣는다).
+        // 판 상태(퀘스트 · 깃발 · 지갑)는 같은 오브젝트의 판 상태가 싣는다. 지금 표에 없는 지역(확장 팩을 끈 판)은 `reconcileWithRegions` 가 닫는다.
         io.header( kStateFormat );
         // 자리 · 쓰러진 수는 상태 칸이다(`GameModeComponent::serializeState`). 판 진행(리플렉션 칸이 아닌 멤버) · 방향(리플렉션 열거가 아니다)은 손 본문이 싣는다.
         io.value( _campaign );
         io.enumValue( _facing, FacingDirection::Up );
+        io.value( _commandMove );
+        io.value( _currentRegion );
+        io.value( _pendingEncounter );
+        io.value( _encounterRegion );
+        SW_STATE_BITFLAG( io, _bUseQueued );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _commandMove      = float2{ 0.0f, 0.0f };
-        _bUseQueued       = SW_FALSE;
-        _currentRegion    = hashed_string{};
-        _pendingEncounter = hashed_string{};
-        _encounterRegion  = hashed_string{};
         // 앞 판이 이번 프레임에 쌓은 자동 저장 알림은 되돌린 판의 것이 아니다.
         _pendingArea       = hashed_string{};
         _pendingBoss       = hashed_string{};
