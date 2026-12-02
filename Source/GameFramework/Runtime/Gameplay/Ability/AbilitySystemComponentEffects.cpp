@@ -205,15 +205,17 @@ namespace sw
         return true;
     }
 
-    bool AbilitySystemComponent::hasActiveEffectFromSource( const hashed_string& effectID, const hashed_string& sourceName ) const
+    ActiveEffectHandle AbilitySystemComponent::findActiveEffectFromSource( const hashed_string& effectID, const hashed_string& sourceName ) const
     {
-        for ( const unique_ptr<ActiveGameplayEffect>& pActiveEffect : _activeEffects )
+        // 목록은 적용 순서다(복원도 그 순서로 다시 건다). 뒤에서 찾아 같은 출처의 옛 이펙트보다 방금 발동이 건 것을 고른다.
+        for ( size_t effectIndex = _activeEffects.size(); effectIndex > 0; --effectIndex )
         {
-            const bool bSame = pActiveEffect->_bPendingRemove == SW_FALSE && pActiveEffect->_spec._context._sourceName == sourceName && pActiveEffect->_spec._pDef->_id == effectID;
+            const ActiveGameplayEffect& activeEffect = *_activeEffects[effectIndex - 1];
+            const bool                  bSame        = activeEffect._bPendingRemove == SW_FALSE && activeEffect._spec._context._sourceName == sourceName && activeEffect._spec._pDef->_id == effectID;
             if ( bSame )
-                return true;
+                return activeEffect._handle;
         }
-        return false;
+        return ActiveEffectHandle{};
     }
 
     int32 AbilitySystemComponent::removeActiveEffectsFromSource( const hashed_string& sourceName )

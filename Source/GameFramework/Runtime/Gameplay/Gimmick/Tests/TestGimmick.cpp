@@ -6,6 +6,8 @@
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
@@ -509,6 +511,50 @@ SW_TEST_CASE( GimmickTest, SavedStateRestoresExactly )
     SW_EXPECT_TRUE( result._match == GimmickStateMatch::Exact );
     SW_EXPECT_EQUAL( savedHash, rig._circuit.computeStateHash() );
     SW_EXPECT_EQUAL( 1u, rig._circuit.getStepIndex() );
+}
+
+// 대기 노드(Timer · Pulse · Delay)의 남은 스텝은 노드 상태 칸에 있다. 노드는 상태 없는 함수라 다시 세울 객체가 없고, 칸을 옮기면 다음 스텝부터 같다.
+SW_TEST_CASE( GimmickTest, StateBytesContinueWaitingNodes )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickDef def;
+    def.addNode( hashed_string( "t" ), hashed_string( "Timer" ) ).setParam( hashed_string( "interval" ), "0.1" );
+    def.addNode( hashed_string( "p" ), hashed_string( "Pulse" ) ).setParam( hashed_string( "seconds" ), "0.2" );
+    def.addNode( hashed_string( "d" ), hashed_string( "Delay" ) ).setParam( hashed_string( "seconds" ), "0.05" );
+    SW_REQUIRE_TRUE( def.addWire( "t.OnTick", "p.In" ) );
+    SW_REQUIRE_TRUE( def.addWire( "t.OnTick", "d.In" ) );
+    Gimmick           source;
+    Gimmick           target;
+    ValidationContext issues;
+    SW_REQUIRE_TRUE( source.populate( def, registry, issues ) );
+    SW_REQUIRE_TRUE( target.populate( def, registry, issues ) );
+    for ( int32 step = 0; step < 20; ++step )
+    {
+        source.step(); // 펄스 · 지연이 도는 도중에 뜬다
+    }
+
+    Archive written;
+    {
+        StateIO io( written );
+        source.serializeState( io );
+    }
+    Archive reading( written.getData(), written.getSize() );
+    StateIO io( reading );
+    target.serializeState( io );
+    io.end();
+    SW_REQUIRE_TRUE( io.isOk() );
+
+    const int32 pulse = source.findNode( hashed_string( "p" ) ).value();
+    const int32 delay = source.findNode( hashed_string( "d" ) ).value();
+    for ( int32 step = 0; step < 40; ++step )
+    {
+        source.step();
+        target.step();
+        SW_EXPECT_EQUAL( source.computeStateHash(), target.computeStateHash() );
+        SW_EXPECT_EQUAL( source.getOutputBits( pulse ), target.getOutputBits( pulse ) );
+        SW_EXPECT_EQUAL( source.getOutputBits( delay ), target.getOutputBits( delay ) );
+    }
 }
 
 // 노드를 더한 판으로 옛 저장을 읽으면, 허락할 때만 짝 맞는 노드를 옮기고 새 노드는 처음 상태다.

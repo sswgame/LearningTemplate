@@ -3,6 +3,8 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Navigation/INavMover.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTree.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
@@ -484,6 +486,51 @@ SW_TEST_CASE( BehaviorTreeTest, WaitLastsItsSeconds )
     SW_EXPECT_TRUE( rig._runner.getActiveLeaf() == 0 );
     SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( rig.tick( 0.6f ) == ActionResult::Running ); // 새로 잰다
+}
+
+// 실행 중 진행(대기 타이머 · 시간 제한 · 도는 작업)은 러너 상태 칸에 있다. 작업은 상태 없는 함수라 다시 세울 객체가 없다.
+SW_TEST_CASE( BehaviorTreeTest, StateRoundTripContinuesTheRunningBranch )
+{
+    BehaviorFixture source;
+    BehaviorFixture target;
+    for ( BehaviorFixture* pRig : { &source, &target } )
+    {
+        const int32 root = pRig->_tree.addSequence( nullopt ).value();
+        (void)pRig->_tree.addWait( root, sw::Duration::fromSeconds( 0.5f ) );
+        const int32 limit = pRig->_tree.addTimeLimit( root, sw::Duration::fromSeconds( 0.3f ) ).value();
+        (void)pRig->addAction( limit, ActionResult::Running );
+        pRig->build();
+    }
+    const int32 action = 3;
+    for ( int32 step = 0; step < 4; ++step )
+    {
+        (void)source.tick( 0.1f ); // 대기 도중(0.4 초)에 뜬다
+    }
+
+    BehaviorTreeRunnerState captured;
+    source._runner.captureState( captured );
+    Archive written;
+    {
+        StateIO io( written );
+        captured.serializeState( io );
+    }
+    BehaviorTreeRunnerState read;
+    Archive                 reading( written.getData(), written.getSize() );
+    StateIO                 io( reading );
+    read.serializeState( io );
+    io.end();
+    SW_REQUIRE_TRUE( io.isOk() );
+    SW_REQUIRE_TRUE( target._runner.restoreState( read ) );
+
+    for ( int32 step = 0; step < 10; ++step )
+    {
+        SW_EXPECT_TRUE( source.tick( 0.1f ) == target.tick( 0.1f ) );
+        SW_EXPECT_TRUE( source._runner.getActiveLeaf() == target._runner.getActiveLeaf() );
+        SW_EXPECT_EQUAL( source._probe._arrTick[action], target._probe._arrTick[action] );
+        SW_EXPECT_EQUAL( source._probe._arrStart[action], target._probe._arrStart[action] );
+        SW_EXPECT_EQUAL( source._probe._arrAbort[action], target._probe._arrAbort[action] );
+    }
+    SW_EXPECT_TRUE( source._probe._arrAbort[action] > 0u ); // 시간 제한이 작업을 끊는 데까지 갔다
 }
 
 // ---------------------------------------------------------------------- 이동
