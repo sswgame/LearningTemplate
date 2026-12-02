@@ -17,6 +17,7 @@
 
 namespace sw
 {
+    class CameraDirectorComponent;
     class GameModeComponent;
     class GameModeViewComponent;
     class GameObject;
@@ -33,7 +34,7 @@ namespace sw
      *          의도 칸은 한 번의 입력 함수 안에서 처음 읽은 차례로 정한다: 같은 상태 · 같은 앞선 답이면 뷰 코드가 같은 차례로 읽으므로 기록과 재생이 같은 칸을 고른다.
      *          칸 수: 발동(`wasActionTriggered` · `wasActionPressed`) 32, 누름(`isActionDown`) 32, 2D 축은 첫째가 이동 칸 나머지가 값 칸 둘, 1D 축은 값 칸 하나(값 칸 5).
      *          한 틱에 참인 발동은 `ControlIntent::kMaxTriggers` 까지다. 넘는 칸 · 발동은 누르지 않은 것으로 답한다(실제 플레이와 재생이 같은 답).
-     *          장치(`getDevices`, 포인터 자리)는 기록에 들지 않는다. 장치를 읽는 뷰(RTS · 도시 건설 커서)는 재생에서 실제 장치를 읽는다.
+     *          포인터도 같은 길이다(`findCursorPoint`). 뷰는 장치를 받지 않으므로 재생 중에 실제 마우스를 읽을 길이 없다.
      */
     class SW_GF_API GameModeInput final
     {
@@ -49,10 +50,14 @@ namespace sw
         float32 getAxis1D( const hashed_string& action ) const;
         float2  getVector2D( const hashed_string& action ) const;
 
-        /** @brief 입력 장치입니다. 장치가 없는 자리(테스트)에서 부르면 안 됩니다. */
-        const InputSubsystem& getDevices() const;
-        GameObjectManager&    getManager() const { return _manager; }
-        uint32                getLocalUser() const { return _localUser; }
+        /**
+         * @brief 포인터 아래 땅(카메라 @p pRig 기준 높이 0 평면)의 월드 절대 점을 @p outPoint 에 적습니다. 가리킨 땅이 없으면 false 입니다.
+         * @details 답은 의도의 커서 점(`ControlIntent::_cursorPoint`)에 적고 거기서 읽는다. 재생은 기록한 점을 답하고 카메라 · 장치를 보지 않는다
+         *          (재생 때 카메라는 실제 입력으로 움직여 같은 화면 자리가 다른 땅을 가리킨다). 한 입력 함수 안에서 처음 읽은 답을 다시 준다.
+         */
+        bool               findCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const;
+        GameObjectManager& getManager() const { return _manager; }
+        uint32             getLocalUser() const { return _localUser; }
 
     private:
         enum class Query : uint8
@@ -82,7 +87,7 @@ namespace sw
         const GameInputView*  _pLive;     ///< 실제 입력(재생이면 nullptr)
         const ControlIntent*  _pRecorded; ///< 재생할 의도(실제 입력이면 nullptr)
         ControlIntent&        _outIntent; ///< 답을 적는 의도(기록에 넣을 값)
-        const InputSubsystem* _pDevices;
+        const InputSubsystem* _pDevices;  ///< 포인터를 읽는 실제 장치(재생 · 테스트면 쓰지 않는다)
         GameObjectManager&    _manager;
         uint32                _localUser;
         // 질의 함수가 const 라(뷰의 입력 함수가 const 참조로 받는다) 답을 적는 칸은 mutable 이다. 값은 이 입력 함수 한 번 동안만 산다.
@@ -90,7 +95,8 @@ namespace sw
         mutable uint8        _buttonCount;
         mutable uint8        _eventCount;
         mutable uint8        _valueCount;
-        mutable uint8        _bMoveUsed : 1;
+        mutable uint8        _bMoveUsed   : 1;
+        mutable uint8        _bCursorRead : 1;
     };
 
     /** @brief 입력 함수를 부르는 사람입니다. */

@@ -119,7 +119,7 @@ namespace sw
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.getMatch().logStatus();
         if ( director.isLocalPlayerHuman() && director.isMatchEnded() == false )
-            updateHumanCommands( inputMap.getManager(), director, inputMap.getDevices(), inputMap );
+            updateHumanCommands( inputMap.getManager(), director, inputMap );
     }
 
     void RTSCommandInputComponent::applyMatch( GameObjectManager& manager, const SkirmishGameModeComponent& director )
@@ -203,11 +203,11 @@ namespace sw
         return bValid;
     }
 
-    void RTSCommandInputComponent::updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const InputSubsystem& input, const GameModeInput& inputMap )
+    void RTSCommandInputComponent::updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const GameModeInput& inputMap )
     {
         const RTSSimulation& world = director.getWorld();
         float3               point{};
-        const bool           bPointValid = findGroundPoint( manager, director, input, point );
+        const bool           bPointValid = findGroundPoint( manager, director, inputMap, point );
         const bool           bShift      = inputMap.isActionDown( _addToSelectionAction );
         const bool           bControl    = inputMap.isActionDown( _groupModifierAction );
         updateDrag( director, inputMap, point, bPointValid );
@@ -413,13 +413,12 @@ namespace sw
                                                                                                                                                                       : "refused" );
     }
 
-    bool RTSCommandInputComponent::findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const InputSubsystem& input, float3& outPoint ) const
+    bool RTSCommandInputComponent::findGroundPoint( GameObjectManager& manager, const SkirmishGameModeComponent& director, const GameModeInput& inputMap, float3& outPoint ) const
     {
         // 카메라 디렉터가 이 프레임의 PostPhysics 틱 뒤에 낸 포즈로 포인터 아래 땅을 찾는다.
         const CameraDirectorComponent* const pRig = findCameraRig( manager );
-        if ( pRig == nullptr || pRig->findGroundPoint( input.getMousePositionNormalized(), 0.0f, outPoint ) == false )
+        if ( inputMap.findCursorPoint( pRig, outPoint ) == false ) // RTS 월드는 절대 자리다
             return false;
-        outPoint            = manager.getWorldOrigin().toAbsolute( outPoint ); // RTS 월드는 절대 자리다
         const NavGrid& grid = director.getWorld().getGrid();
         return 0.0f <= outPoint._x && outPoint._x < static_cast<float32>( grid.getWidth() ) && 0.0f <= outPoint._z && outPoint._z < static_cast<float32>( grid.getHeight() );
     }
