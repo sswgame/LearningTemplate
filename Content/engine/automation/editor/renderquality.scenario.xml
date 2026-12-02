@@ -16,11 +16,11 @@
 	<DevCommand line="settings.apply graphics.renderQuality=low"/>
 	<WaitUntil watch="RenderQuality.TexturePoolMegabytes" equals="256" timeoutFrames="60"/>
 	<Expect watch="RenderQuality.ShadowLocalMinTileResolution" equals="64"/>
-	<Expect watch="RenderQuality.ShadowLocalCullSlotLimit" equals="4"/>
+	<Expect watch="RenderQuality.ShadowLocalCullSlotLimit" differsFrom="slotHigh"/> <!-- 단계 값 자체는 TestConfigSubsystem 이 본다 — 여기는 설정을 따라오는지만(값을 바꿔도 밀리지 않게) -->
 	<DevCommand line="settings.apply graphics.renderQuality=ultra"/>
 	<WaitUntil watch="RenderQuality.TexturePoolMegabytes" equals="896" timeoutFrames="60"/>
 	<Expect watch="RenderQuality.ShadowLocalMinTileResolution" equals="256"/>
-	<Expect watch="RenderQuality.ShadowLocalCullSlotLimit" equals="32"/>
+	<Expect watch="RenderQuality.ShadowLocalCullSlotLimit" differsFrom="slotHigh"/>
 	<DevCommand line="settings.apply graphics.renderQuality=high"/>
 	<AdvanceSimulation frames="1"/> <!-- 설정 명령은 다음 프레임 시작에 든다(프레임 경계) -->
 	<Expect watch="RenderQuality.TexturePoolMegabytes" sameAs="poolHigh"/>

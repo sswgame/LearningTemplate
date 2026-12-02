@@ -131,10 +131,7 @@ namespace sw
 
     void VelmoraEncounterGameModeComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        if ( deltaTime <= 0.0f )
-            return;
-        ActionCombatRoomFrameInput input;
+        ActionCombatRoomFrameInput input; // 시간이 멈춘 프레임은 GameModeComponent::runRules 가 걸렀다
         input._bAttackPressed = _bAttackQueued;
         input._bDashPressed   = _bDashQueued;
         _bAttackQueued        = SW_FALSE;

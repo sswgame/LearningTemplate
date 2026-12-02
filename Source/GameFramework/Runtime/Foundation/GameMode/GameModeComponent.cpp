@@ -253,7 +253,10 @@ namespace sw
             return;
         if ( _bViewsSpawned == SW_FALSE )
             scheduleFlush(); // 상태 저장 전에 걷었다(또는 처음) — 지금 상태대로 다시 세운다
-        // 디렉터 계약 ① 의 재는 자리 — 걸음 시간을 모든 디렉터가 줄 추가 없이 낸다.
+        // 게임 시간이 멈춘 프레임(로딩 화면 · 일시 정지)은 규칙을 돌리지 않는다 — 조종 시스템도 이 프레임에 빙의 · 의도를 건너뛰어(ControlSystem::runMain),
+        // 돌리면 조종자가 붙기 전의 폰을 보고 한 번뿐인 일(자동 탑승)을 실패한다. 언리얼 일시 정지 중 GameMode 틱과 같은 자리.
+        const bool bTimeStopped = frameTime.count() <= 0.0f;
+        if ( bTimeStopped == false )
         {
             SW_PROFILE_SCOPE( kStepScopeName );
             updateGame( frameTime );

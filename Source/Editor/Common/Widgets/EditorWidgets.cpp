@@ -296,13 +296,14 @@ namespace sw::editor
     {
         const EditorIDScope labelID( pLabel );
 
-        ImGui::Columns( 2 );
-        ImGui::SetColumnWidth( 0, labelWidth.toImGui() );
+        // 라벨 열은 열 API(`ImGui::Columns`, 낡은 API) 대신 고정 폭 들여쓰기로 둔다 — 열은 끌 수 있는 경계를 그려, 경계가 값 칸 위에 놓이면
+        // 값을 끄는 입력이 열 크기를 바꿨다(editor.inspectorundoscale 의 끌기가 값을 쓰지 못했다). 라벨 폭만 필요하니 열이 할 일이 없다.
+        const float32 valueStartX = ImGui::GetCursorPosX() + labelWidth.toImGui();
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted( pLabel );
-        ImGui::NextColumn();
+        ImGui::SameLine( valueStartX );
 
-        ImGui::PushMultiItemsWidths( 3, ImGui::CalcItemWidth() ); // 축마다 `drawAxis` 가 하나씩 뺀다(어댑터라 원시 짝을 쓴다 — 나누는 식은 ImGui 를 따른다)
+        ImGui::PushMultiItemsWidths( 3, ImGui::GetContentRegionAvail().x ); // 축마다 `drawAxis` 가 하나씩 뺀다(어댑터라 원시 짝을 쓴다 — 나누는 식은 ImGui 를 따른다)
         bool              bChanged{ false };
         ImGuiLastItemData firstValueItem;
         {
@@ -315,13 +316,12 @@ namespace sw::editor
 
             // 비단락(|=)으로 세 축을 모두 그린다.
             bChanged |= EditorWidgetsInternal::drawAxis( "X", values._x, SW_THEME_COLOR( "Viewport", "AxisX" ), buttonSize, resetValue, speed );
-            // 마지막 항목을 X 값 칸으로 남긴다 — 열 마감(`Columns( 1 )`) 뒤의 마지막 항목은 값 칸이 아니라, 행 뒤에 표지를 남기는 쪽(인스펙터 그리드 `inspector.property.*`)이
-            // 그 자리를 끌어 값이 바뀌지 않았다(editor.inspectorundoscale). 아래 `slotItem` 과 같은 방법.
+            // 마지막 항목을 X 값 칸으로 남긴다 — 행 뒤에 표지를 남기는 쪽(인스펙터 그리드 `inspector.property.*`)이 끄는 자리가 값 칸이어야 한다.
             firstValueItem = ImGui::GetCurrentContext()->LastItemData;
             bChanged |= EditorWidgetsInternal::drawAxis( "Y", values._y, SW_THEME_COLOR( "Viewport", "AxisY" ), buttonSize, resetValue, speed );
             bChanged |= EditorWidgetsInternal::drawAxis( "Z", values._z, SW_THEME_COLOR( "Viewport", "AxisZ" ), buttonSize, resetValue, speed );
         }
-        ImGui::Columns( 1 );
+        ImGui::NewLine(); // drawAxis 가 마지막 축 뒤에도 SameLine 을 남겼다 — 다음 행은 새 줄에서
         ImGui::GetCurrentContext()->LastItemData = firstValueItem;
         return bChanged;
     }
