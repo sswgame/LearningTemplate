@@ -6,6 +6,7 @@
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Tests/FakeRHIDevice.h"
 #include "Engine/Renderer/Frame/View/FrameViewTarget.h"
+#include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 
 // 뷰의 시간 누적 기록(RN-10) — 매 프레임 그리지 않는 뷰(갱신 주기를 낮춘 CCTV)는 그리는 프레임마다 기록을 버린다. 지난 뷰-투영은 몇 프레임 전인데 물체의 지난 행렬은 한 프레임 전이다.
 
@@ -83,6 +84,64 @@ SW_TEST_CASE( FrameViewTargetTest, SkyCloudHistoryResetsWhenCloudsDidNotRun )
     view.markFrameSkipped();
     view.beginViewHistory();
     SW_EXPECT_TRUE( cloudHistory.isReset() );
+}
+
+/**
+ * @brief [FrameViewTargetTest] 볼륨 구름의 시간 표본은 렌더러의 지터 위상에서 얻는다 — 늦게 생긴 추가 뷰도 주 시점과 같은 표본을 쓰고, 정착은 두 뷰가 함께 바퀴 처음에 닿을 때 선다
+ * @details TAA 없이 구름 기록만 쌓는 주 시점(Forward)이다. 프레임 흐름은 `FrameRenderer` 를 따른다: 프레임마다 `advanceFrame`, 셋업의 `beginViewHistory` · 쓰기 표시,
+ *          주 시점의 `hasRestartedAttachmentHistory` 면 `restart`, 패스는 `computeHistorySample( getSampleIndex )`, 정착은 `getConvergenceSample` 처럼 두 뷰를 더한다.
+ *          앞 씬이 흘린 프레임(kPreviousSceneFrames)이 있어도 같은 프레임에 서야 한다.
+ *          변이: 주 시점의 원점 옮기기를 TAA 기록에만 두면 위상이 앞 씬 프레임 수를 따라가 서는 프레임이 24 가 아니다. 표본 번호를 기록마다 세면 추가 뷰의 표본이 주 시점과 다르다.
+ */
+SW_TEST_CASE( FrameViewTargetTest, LateViewCloudSampleFollowsTheRendererPhase )
+{
+    constexpr uint32       kMinStillFrames      = 16;
+    constexpr uint32       kExtraViewFrame      = 5;
+    constexpr uint32       kPreviousSceneFrames = 3;
+    TemporalJitterSequence jitter;
+    for ( uint32 frame = 0; frame < kPreviousSceneFrames; ++frame )
+    {
+        jitter.advanceFrame();
+    }
+    const hashed_string cloud( "SkyCloudColor" );
+    FrameViewTarget     mainView;
+    FrameViewTarget     extraView;
+    mainView._listAttachmentHistory.emplace_back()._attachment  = cloud;
+    extraView._listAttachmentHistory.emplace_back()._attachment = cloud;
+    extraView._bRenderThisFrame                                 = SW_TRUE;
+    uint32 readyFrame                                           = 0;
+    for ( uint32 frame = 0; frame < 64u && readyFrame == 0; ++frame )
+    {
+        jitter.advanceFrame();
+        const bool bExtra = frame >= kExtraViewFrame;
+        mainView.beginViewHistory();
+        mainView.findAttachmentHistory( cloud )->markWritten();
+        if ( bExtra )
+        {
+            extraView.beginViewHistory();
+            extraView.findAttachmentHistory( cloud )->markWritten();
+        }
+        if ( mainView.hasRestartedAttachmentHistory() )
+            jitter.restart();
+        mainView._cameraStillFrameCount = RenderConvergenceSample::advanceStillFrames( mainView._cameraStillFrameCount, mainView.hasRestartedAttachmentHistory(), true, false );
+        RenderConvergenceSample sample{};
+        sample.addTemporalView( mainView._cameraStillFrameCount, jitter.getNextSampleIndex( mainView.computeTemporalJitterPhaseCount() ) );
+        if ( bExtra )
+        {
+            const float3 mainSample  = TemporalJitterSequence::computeHistorySample( jitter.getSampleIndex( mainView.computeTemporalJitterPhaseCount() ) );
+            const float3 extraSample = TemporalJitterSequence::computeHistorySample( jitter.getSampleIndex( extraView.computeTemporalJitterPhaseCount() ) );
+            SW_EXPECT_NEAR( mainSample._x, extraSample._x, 0.0f );
+            SW_EXPECT_NEAR( mainSample._y, extraSample._y, 0.0f );
+            SW_EXPECT_NEAR( mainSample._z, extraSample._z, 0.0f );
+            extraView._cameraStillFrameCount = RenderConvergenceSample::advanceStillFrames( extraView._cameraStillFrameCount, extraView.hasRestartedAttachmentHistory(), true, false );
+            SW_EXPECT_TRUE( extraView.hasTemporalAccumulation() );
+            sample.addTemporalView( extraView._cameraStillFrameCount, jitter.getNextSampleIndex( extraView.computeTemporalJitterPhaseCount() ) );
+        }
+        if ( sample.evaluateTemporalAccumulation( kMinStillFrames ).isWaiting() == false )
+            readyFrame = frame;
+    }
+    SW_EXPECT_EQUAL( 24u, readyFrame );
+    SW_EXPECT_EQUAL( 0u, jitter.getNextSampleIndex( extraView.computeTemporalJitterPhaseCount() ) ); // 다음 프레임(사진)이 두 뷰 모두 표본 0 이다
 }
 
 /** @brief [FrameViewTargetTest] 쉰 프레임 뒤에도 잇는 기록(자동 노출)은 컷 · 새 텍스처에서만 버리고, 번갈아 쓰는 두 칸은 쓴 프레임마다 바뀐다 */
