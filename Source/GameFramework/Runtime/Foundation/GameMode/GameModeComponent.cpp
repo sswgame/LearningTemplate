@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -33,6 +34,36 @@ namespace sw
         {
             /** @brief 세운 핸들 목록을 덜어 내기 시작하는 크기입니다(그 뒤로는 덜어 낸 크기의 두 배마다). */
             static constexpr uint32 kMinCompactThreshold = 64;
+
+            /**
+             * @brief @p notify(`onStateRestored` 를 부른다)가 실린 상태를 덮지 않았는지 검사 구성에서 봅니다. 앞뒤 상태 바이트가 다르면 오류입니다.
+             * @details 다시 세우기는 월드마다 다른 것(핸들 · 뷰 · 파생 캐시)만 고친다. 실린 칸을 덮으면 키 복원 · 리플레이 재생이 기록과 갈린다.
+             *          읽지 못한 복원(false)은 판이 읽기 전 그대로라 보지 않는다.
+             */
+            template <typename TNotify>
+            static void notifyKeepingState( const GameModeComponent& gameMode, bool bRestored, TNotify&& notify )
+            {
+                const bool    bCheck = build::kDoChecks && bRestored;
+                vector<uint8> before;
+                if ( bCheck )
+                    writeBytes( gameMode, before );
+                notify();
+                if ( bCheck == false )
+                    return;
+                vector<uint8> after;
+                writeBytes( gameMode, after );
+                if ( before == after )
+                    return;
+                SW_LOG_ERROR_ID( "GameMode.StateRestoreOverwroteState", "GameMode '%#': onStateRestored changed carried state - carry the field in serializeGameState instead of resetting it there",
+                                 gameMode.getTypeName().c_str() );
+            }
+
+            static void writeBytes( const GameModeComponent& gameMode, vector<uint8>& outBytes )
+            {
+                Archive state;
+                gameMode.writeState( state );
+                state.writeData( outBytes );
+            }
         };
     } // namespace
 } // namespace sw
@@ -133,7 +164,8 @@ namespace sw
             if ( StateIO::readInPlace( *this, state ) == false )
                 SW_LOG_ERROR_ID( "GameMode.ReloadedAssetNotReverted", "GameMode '%#': the running game cannot go back to the previous asset either", getTypeName().c_str() );
         }
-        onStateRestored( bRebound );
+        GameModeComponentInternal::notifyKeepingState( *this, bRebound, [this, bRebound]()
+        { onStateRestored( bRebound ); } );
         despawnViews(); // 새 판의 모습으로 다시 세운다(이번 규칙 틱이 플러시를 잡는다)
     }
 
@@ -331,7 +363,8 @@ namespace sw
         _pendingStateBytes.clear();
         // 새 판을 열며 쌓은 소리(첫 짓기 · 웨이브)는 복원한 판의 것이 아니다.
         _soundQueue.clear();
-        onStateRestored( bRestored );
+        GameModeComponentInternal::notifyKeepingState( *this, bRestored, [this, bRestored]()
+        { onStateRestored( bRestored ); } );
         // 지금 상태대로 다시 세운다. 틱 밖(상태 복원 · 시작)이면 그 자리에서 세워, 리플레이 키 복원이 세운 바디를 (디렉터, 상태의 열쇠)로 짝짓는다(`GameObjectManager::recordDerivedSpawn`).
         despawnViews();
         scheduleFlush();
