@@ -193,7 +193,7 @@ namespace sw
         registerRainOcclusion( context );
         // 후처리 텍스처(LUT · 먼지 마스크)도 패스를 가리지 않는다 — 톤맵이 Tonemap 패스에도 후처리 체인(Present)에도 있고, 파이프라인 XML 이 자리를 정한다.
         registerPostProcessTextures( context );
-        // 시간 누적 기록(첫 출력의 `_bHistory`)을 읽는 칸 · 표본도 패스 종류를 보지 않는다. XML 에 시간 누적 패스를 더하면 코드 없이 받는다.
+        // 시간 누적 기록(첫 출력의 `_history`)을 읽는 칸 · 표본도 패스 종류를 보지 않는다. XML 에 시간 누적 패스를 더하면 코드 없이 받는다.
         bindOutputHistory( context, passDesc );
 
         // 이 패스가 바인딩할 뎁스다. 파이프라인 XML 의 `_depthAttachment` 가 기준이고, 비어 있으면
@@ -338,7 +338,7 @@ namespace sw
 
     void FrameRecorder::copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
-        // 기록 첨부(`_bHistory`)를 쓴 패스는 끝에 출력을 기록으로 복사한다 — 패스 종류를 보지 않는다(다음 프레임의 이 패스 · 읽는 패스가 지난 내용으로 읽는다).
+        // 기록 첨부(`_history`)를 쓴 패스는 끝에 출력을 기록으로 복사한다 — 패스 종류를 보지 않는다(다음 프레임의 이 패스 · 읽는 패스가 지난 내용으로 읽는다).
         // 기록 텍스처는 셋업이 만들었고(`FrameViewResources::updateOutputHistory`), 이 패스가 복사 대상으로 선언했다(`appendEngineResourceAccesses`). 꺼져 원본을 가리키는 출력은 복사하지 않는다.
         const FrameViewTarget& view = *_pActiveView;
         for ( const RenderGraphPassDesc::ResolvedAttachment& output : passDesc._listResolvedColorOutput )
@@ -397,7 +397,7 @@ namespace sw
 
     const FrameViewHistory* FrameRecorder::findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const
     {
-        // 시간 누적 패스(TAA · 볼륨 구름)가 읽는 자기 기록 — 첫 컬러 출력의 기록이다(로드 검증이 그 출력에 `_bHistory` 를 요구한다).
+        // 시간 누적 패스(TAA · 볼륨 구름)가 읽는 자기 기록 — 첫 컬러 출력의 기록이다(로드 검증이 그 출력에 `_history` 를 요구한다).
         return passDesc._listResolvedColorOutput.empty() ? nullptr : view.findAttachmentHistory( passDesc._listResolvedColorOutput[0]._attachment );
     }
 
@@ -408,6 +408,27 @@ namespace sw
             return nullptr;
         const RenderGraphTextureCopyDestination historyResource{ passDesc._listResolvedColorOutput[0]._historyResource };
         return context._pGraphPass->isRegistered( historyResource ) ? pHistory : nullptr;
+    }
+
+    bool FrameRecorder::declarePassHistoryWeight( const FramePassContext& context, const RenderGraphPassDesc& passDesc, float32 historyWeight )
+    {
+        // 기록 칸마다 쓰는 패스는 하나라 병렬 기록에서도 같은 칸을 둘이 쓰지 않는다. 정착 표본은 기록이 끝난 뒤 읽는다(`FrameRenderer::getConvergenceSample`).
+        if ( passDesc._listResolvedColorOutput.empty() == false )
+        {
+            for ( FrameAttachmentHistory& attachmentHistory : _pActiveView->_listAttachmentHistory )
+            {
+                if ( attachmentHistory._attachment != passDesc._listResolvedColorOutput[0]._attachment )
+                    continue;
+                // 고정 비율로 섞는 패스인데 첨부가 다른 방식을 고르면 정착이 이 기록을 엉뚱한 조건으로 기다린다
+                if ( attachmentHistory._blend != RenderHistoryBlend::FixedWeight )
+                {
+                    SW_LOG_ERROR_ONCE_ID( "FrameRecorder.HistoryBlendNotFixedWeight", "Pass '%#' blends its history by a fixed weight - declare _history=\"FixedWeight\" on attachment '%#'", passDesc._name,
+                                          attachmentHistory._attachment.c_str() );
+                }
+                attachmentHistory._historyWeight = historyWeight;
+            }
+        }
+        return findReadablePassHistory( context, passDesc ) != nullptr;
     }
 
     RHIRenderPassLoadOp FrameRecorder::getColorLoadFor( const hashed_string& name )
@@ -1023,8 +1044,8 @@ namespace sw
         const hashed_string& target  = input._declaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
         // 기록 칸 · 표본은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 지난 프레임에 구름이 없음)은 기록 비율을 0 으로 둬 새로 채우기만 한다.
-        const bool bReadable = findReadablePassHistory( context, input._passDesc ) != nullptr;
         float4     volume    = _state._frameSky._cloudVolume;
+        const bool bReadable = declarePassHistoryWeight( context, input._passDesc, volume._z );
         volume._z            = bReadable ? volume._z : 0.0f;
         context._passValues.setFloat4( passConstantNames().get( PassConstant::SkyCloudVolume ), volume );
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
@@ -1040,9 +1061,8 @@ namespace sw
         if ( input._passType == RenderPassKind::VolumetricFog )
         {
             // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
-            const bool bReadable = findReadablePassHistory( context, input._passDesc ) != nullptr;
+            const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
             context._passValues.setFloat4( passConstantNames().get( PassConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
-            _fog.recordHistoryFrame( bReadable );
             // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
             if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
                 context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::LocalFogVolumes ), _state._localFogVolumeBuffer );

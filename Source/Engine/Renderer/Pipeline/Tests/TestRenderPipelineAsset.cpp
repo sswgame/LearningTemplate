@@ -650,7 +650,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FogVolumeOutputsMatchTheFroxelGrid )
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
     // 크기만 틀린 froxel 패스다. 다른 칸은 엔진 파이프라인의 VolumetricFog 패스와 같게 둔다(풀스크린 상태, 기록 첨부). 다른 검증 오류가 섞이면 크기 검증을 빼도 로드가 진다.
     const string_view   screenSizedXML = "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
-                                         "<RenderPassAttachment _name=\"Froxels\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"DontCare\" _bHistory=\"true\"/>"
+                                         "<RenderPassAttachment _name=\"Froxels\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,0\" _loadOp=\"DontCare\" _history=\"FixedWeight\"/>"
                                          "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"VolumetricFog\" _cullMode=\"None\" _bEnableDepthTest=\"false\" _bEnableDepthWrite=\"false\">"
                                          "<_listInput/><_listOutput><item>Froxels</item></_listOutput><_listPermutation/></RenderGraphPassDesc></_listPass></RenderPipelineDesc>";
     RenderPipelineAsset screenSized;
@@ -874,7 +874,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionNormalComesFromOneSource 
 }
 
 /**
- * @brief [RenderPipelineAssetTest] 첨부의 고정 크기는 가로 · 세로를 함께 적고 배율 규칙과 섞지 않는다. 기록(`_bHistory`)은 어느 패스의 출력에도 칸 하나로 붙고, 쓰는 패스는 하나다
+ * @brief [RenderPipelineAssetTest] 첨부의 고정 크기는 가로 · 세로를 함께 적고 배율 규칙과 섞지 않는다. 기록(`_history`)은 어느 패스의 출력에도 칸 하나로 붙고, 쓰는 패스는 하나다
  * @details 변이: 고정 크기 검사를 지우면 한 변만 적은 첨부가 읽혀 둘째 묶음이 진다. 기록 자원 이름을 풀지 않으면 컴퓨트 출력의 기록 이름 단언이 진다. 쓰는 패스 검사를 지우면 마지막 단언이 진다.
  */
 SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
@@ -902,12 +902,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
     const RenderPassAttachment* pTAA = VectorUtil::findIf( deferred.getDesc()._listAttachment, []( const RenderPassAttachment& attachment )
     { return attachment._name == "TAAColor"; } );
     SW_REQUIRE_TRUE( pTAA != nullptr );
-    SW_EXPECT_TRUE( pTAA->_bHistory != SW_FALSE );
+    SW_EXPECT_TRUE( pTAA->_history == RenderHistoryBlend::Adaptive );
 
-    // 사용자 컴퓨트 패스의 출력도 칸 하나로 기록이 붙는다(코드가 종류를 보지 않는다)
+    // 사용자 컴퓨트 패스의 출력도 칸 하나로 기록이 붙는다(코드가 종류를 보지 않는다). 고른 섞는 방식이 해석한 출력에 실린다
     RenderPipelineAsset history;
-    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( history, makeXML( "_bHistory=\"true\"" ) ) );
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( history, makeXML( "_history=\"FixedWeight\"" ) ) );
     SW_EXPECT_TRUE( history.getGraphPass()[0]._listResolvedColorOutput[0]._historyResource == hashed_string( "LutHistory" ) );
+    SW_EXPECT_TRUE( history.getGraphPass()[0]._listResolvedColorOutput[0]._historyBlend == RenderHistoryBlend::FixedWeight );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentFixedSizeInvalid" );
     SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentHistoryTwoWriters" );
@@ -916,7 +917,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
     RenderPipelineAsset rejected;
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "_width=\"32\"" ) ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "_width=\"32\" _height=\"32\" _resolutionDivisor=\"2\"" ) ) );
-    const string      twoWritersSource = makeXML( "_bHistory=\"true\"" );
+    const string      twoWritersSource = makeXML( "_history=\"FixedWeight\"" );
     const string      secondPass       = "<RenderGraphPassDesc _name=\"Second\" _type=\"Compute\" _shaderPath=\"game/playground/shaders/compute_channelswap.hlsl\" _cullMode=\"None\" _bEnableDepthTest=\"false\" "
                                          "_bEnableDepthWrite=\"false\"><_listInput><item>A</item></_listInput><_listOutput><item>Lut</item></_listOutput></RenderGraphPassDesc>";
     const string_view whole            = twoWritersSource;
@@ -927,6 +928,41 @@ SW_TEST_CASE( RenderPipelineAssetTest, AttachmentSizeAndHistoryFollowTheRules )
     twoWriters.append( string_view( secondPass ) );
     twoWriters.append( whole.substr( listEnd ) );
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, string( twoWriters.view() ) ) );
+}
+
+/**
+ * @brief [RenderPipelineAssetTest] 기록 첨부는 섞는 방식을 골라야 읽힌다. 옛 꼴(참 · 거짓)은 모르는 열거 값이고, Adaptive 는 지터 패스(TAA)만 쓴다
+ * @details 사진 앞 정착이 방식마다 다른 조건으로 기록을 기다린다(`RenderHistoryBlend`). 방식 없이 기록만 두는 꼴이 없으니 새 기록이 정착에서 말없이 빠지지 않는다.
+ *          변이: Adaptive 검사를 지우면 지터 없는 컴퓨트 패스의 Adaptive 기록이 읽혀 마지막 단언이 진다.
+ */
+SW_TEST_CASE( RenderPipelineAssetTest, AttachmentHistoryChoosesItsBlend )
+{
+    const auto makeXML = []( string_view historyAttribute )
+    {
+        StringBuilder<constant::buffer::kMax1024> xml;
+        xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
+                    "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>" );
+        xml.appendFormat( "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\" %#/>", historyAttribute );
+        xml.appendFormat( "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" %#><_listInput><item>A</item></_listInput><_listOutput><item>Out</item></_listOutput>"
+                          "</RenderGraphPassDesc></_listPass></RenderPipelineDesc>",
+                          ComputePassTestUtil::withShader() );
+        return string( xml.view() );
+    };
+    RenderPipelineAsset feedback;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( feedback, makeXML( "_history=\"Feedback\"" ) ) );
+    SW_EXPECT_TRUE( feedback.getGraphPass()[0]._listResolvedColorOutput[0]._historyBlend == RenderHistoryBlend::Feedback );
+    RenderPipelineAsset none;
+    SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( none, makeXML( "" ) ) );
+    SW_EXPECT_TRUE( none.getGraphPass()[0]._listResolvedColorOutput[0]._historyResource.empty() ); // 고르지 않으면 기록이 없다
+
+    SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentHistoryAdaptiveWithoutJitter" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
+    RenderPipelineAsset rejected;
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "_history=\"true\"" ) ) );
+    SW_EXPECT_FALSE( RenderPipelineTestUtil::load( rejected, makeXML( "_history=\"Adaptive\"" ) ) );
 }
 
 /**
@@ -988,7 +1024,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FullscreenPassBindsByName )
         xml.append( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
                     "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
                     "<RenderPassAttachment _name=\"D\" _format=\"D24_UNORM_S8_UINT\" _clearDepth=\"1\" _loadOp=\"Clear\"/>"
-                    "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _bHistory=\"true\"/>"
+                    "<RenderPassAttachment _name=\"Out\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _history=\"Feedback\"/>"
                     "</_listAttachment><_listPass>" );
         xml.appendFormat( "<RenderGraphPassDesc _name=\"Pass\" _type=\"Fullscreen\" _inputBinding=\"%#\" %# %#><_listInput>%#</_listInput><_listOutput><item>Out</item></_listOutput><_listValue>",
                           binding, shader, ComputePassTestUtil::kNoState, inputs );
@@ -1076,7 +1112,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, TemporalPassBindsHistoryAndJitterByDescri
     };
     const auto hasRole = []( uint64 mask, EngineTextureRole role )
     { return ( ( mask >> static_cast<uint32>( role ) ) & 1u ) != 0; };
-    const string_view kHistory = "_bHistory=\"true\"";
+    const string_view kHistory = "_history=\"FixedWeight\"";
 
     // XML 에만 더한 시간 누적 패스(코드에 종류 분기가 없는 접촉 그림자)가 기록 칸 · 지터를 받는다
     RenderPipelineAsset temporal;
@@ -1101,6 +1137,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, TemporalPassBindsHistoryAndJitterByDescri
     SW_EXPECT_LOG( "RenderPipelineAsset.PassHistoryRoleIsInput" );
     SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentHistoryMissing" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PassTemporalJitterMissing" );
+    SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentHistoryAdaptiveWithoutJitter" ); // 지터를 지운 TAA 의 Adaptive 기록
     SW_EXPECT_LOG( "RenderPipelineAsset.PassTemporalJitterTwice" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineValidationFoundIssues" );
     SW_EXPECT_LOG( "RenderPipelineAsset.PipelineIssueNotLoaded" );
@@ -1125,7 +1162,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineComputeHistoryRoleIsRejected )
         StringBuilder<constant::buffer::kMax1024> xml;
         xml.appendFormat( "<RenderPipelineDesc _name=\"Test\"><_listAttachment>"
                           "<RenderPassAttachment _name=\"A\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"DontCare\"/>"
-                          "<RenderPassAttachment _name=\"B\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _bHistory=\"true\"/>"
+                          "<RenderPassAttachment _name=\"B\" _format=\"R16G16B16A16_FLOAT\" _clearColor=\"0,0,0,1\" _loadOp=\"Load\" _history=\"FixedWeight\"/>"
                           "</_listAttachment><_listPass><RenderGraphPassDesc _name=\"Pass\" _type=\"Compute\" %# %#>"
                           "<_listInput><item>A</item></_listInput><_listOutput><item>B</item></_listOutput></RenderGraphPassDesc></_listPass></RenderPipelineDesc>",
                           ComputePassTestUtil::withShader(), passAttributes );

@@ -8,7 +8,7 @@
 		<RenderPassAttachment _name="SceneDistortion" _format="R16G16_FLOAT" _clearColor="0,0,0,0" _loadOp="Clear" />
 		<!-- 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a) — 낮춘 해상도에 걷고 뷰의 기록과 섞는다(volumetric_clouds.hlsl). 볼륨 구름이 없는 뷰는 만들지 않는다.
 		     나눗수는 여기가 아니라 품질 값 EngineConfig _render._skyClouds._resolutionDivisor(1 · 2 · 4)가 정한다(FrameViewResources). 셰이더는 첨부 크기에서 나눗수를 받는다. -->
-		<RenderPassAttachment _name="SkyCloudColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _bHistory="true" />
+		<RenderPassAttachment _name="SkyCloudColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _history="FixedWeight" />
 		<!-- 대기 LUT 넷(sky.hlsl 의 LUT 패스 — Hillaire 2020, 언리얼 SkyAtmosphere 와 같은 크기). 패스가 텍셀을 모두 쓰므로 지우지 않는다. 대기 모드가 아닌 뷰는 만들지 않는다.
 		     전달률 · 다중 산란 크기는 C++ SkyAtmosphereTables 의 상수와 같아야 한다(CPU 거울이 같은 텍셀을 굽는다 — 테스트가 대조한다). 공중 원근은 3D 텍스처 대신 깊이 조각 32 개를
 		     가로로 이은 2D 다(32x32 칸 × 32 조각): 2D 배열은 조각마다 렌더 타깃 뷰 · 그리기가 따로라 GL · WebGPU 에서 한 번에 못 쓰고, 이어 붙인 2D 는 다섯 백엔드 · 웹이 같은 풀스크린 한 번이다. -->
@@ -20,7 +20,7 @@
 		<RenderPassAttachment _name="CloudShadowMap" _format="R16G16_FLOAT" _clearColor="1,1,0,0" _loadOp="DontCare" _width="256" _height="256" />
 		<!-- 볼륨 안개 froxel 아틀라스(화면 칸 80 × (45 × 깊이 조각 32) — binding_slots.hlsli SW_FOG_VOLUME_DIM_*). 주입(소멸 계수 × 빛 rgb, 소멸 계수 a)은 뷰의 기록과 섞고,
 		     누적(조각 끝까지의 산란 rgb, 투과율 a)은 안개 패스가 읽는다. 볼륨 안개가 없는 뷰는 만들지 않는다. 크기가 격자와 다르면 파이프라인 로드가 거절한다. -->
-		<RenderPassAttachment _name="FogFroxels" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _width="80" _height="1440" _bHistory="true" />
+		<RenderPassAttachment _name="FogFroxels" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,0" _loadOp="DontCare" _width="80" _height="1440" _history="FixedWeight" />
 		<RenderPassAttachment _name="FogVolume" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="DontCare" _width="80" _height="1440" />
 	</_listAttachment>
 </RenderFeatureDesc>

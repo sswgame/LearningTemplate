@@ -6,7 +6,7 @@
 <RenderPipelineDesc _base="guid:c755b53333008817343dd6bd2fea1ed9" _name="FullscreenPassPipeline" _requiredCapabilities="">
 	<_listAttachment>
 		<RenderPassAttachment _name="TonemapColor" _op="Remove" />
-		<RenderPassAttachment _name="TrailColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Load" _role="" _resolutionDivisor="1" _bHistory="true" />
+		<RenderPassAttachment _name="TrailColor" _format="R16G16B16A16_FLOAT" _clearColor="0,0,0,1" _loadOp="Load" _role="" _resolutionDivisor="1" _history="Feedback" />
 	</_listAttachment>
 	<_listPass>
 		<RenderGraphPassDesc _name="Tonemap" _op="Remove" />

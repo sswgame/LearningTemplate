@@ -230,31 +230,6 @@ SW_TEST_CASE( FogTest, VolumeOffInConfigIsDisabledWithoutError )
 }
 
 /**
- * @brief [FogTest] froxel 기록의 첫 표본 몫은 기록을 새로 시작하면 1 이고, 쌓은 프레임마다 기록 비율을 곱한다 — 사진 앞 정착(`RenderVolumetricFog`)이 이것을 기다린다
- * @details 변이: 기록을 못 읽는 프레임(컷 · 렌더 정착의 기록 버리기)에 수를 0 으로 되돌리지 않으면 마지막 단언이 진다(덜 모인 안개를 다 모였다고 본다).
- */
-SW_TEST_CASE( FogTest, VolumeHistoryErrorDecaysByHistoryWeight )
-{
-    VolumetricFogSettings config{};
-    config._historyWeight = 0.9f;
-    config._bVolumetric   = true;
-    FogSettings settings{};
-    settings._bVolumetric = true;
-    FrameFog fog;
-    fog.applyFrameFog( true, settings );
-    fog.prepareVolumetricFog( true, true, config );
-    SW_EXPECT_NEAR( 1.0f, fog.computeHistoryError(), 1e-6f ); // 아직 쌓지 않았다
-    fog.recordHistoryFrame( false );
-    SW_EXPECT_NEAR( 1.0f, fog.computeHistoryError(), 1e-6f ); // 첫 표본뿐
-    fog.recordHistoryFrame( true );
-    fog.recordHistoryFrame( true );
-    SW_EXPECT_NEAR( 0.81f, fog.computeHistoryError(), 1e-5f );
-    SW_EXPECT_EQUAL( 3u, fog.getHistoryFrameCount() );
-    fog.recordHistoryFrame( false ); // 컷
-    SW_EXPECT_NEAR( 1.0f, fog.computeHistoryError(), 1e-6f );
-}
-
-/**
  * @brief [FogTest] 안개 진단 상수는 볼륨이 켜진 뷰에서만 진단 보기를 싣고, 단면 번호는 froxel 조각 범위로 묶인다 — 꺼진 뷰가 없는 볼륨을 읽지 않는다
  */
 SW_TEST_CASE( FogTest, DebugParamsNeedTheVolume )

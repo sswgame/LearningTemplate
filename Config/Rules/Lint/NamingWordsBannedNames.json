@@ -2012,6 +2012,7 @@
     "_adoptedCount": "_attachedCount — AttachResult 와 짝",
     "_arrNoticeHandler": "_arrNotificationHandler — 망 · 플레이어 알림은 Notification(언리얼 FNotificationInfo · 넷 PacketNotify, NamingCpp.md 알림 줄)",
     "_assetSettledFrameCount": "_assetStableFrameCount — 화면 · 자산이 멈출 때까지 기다림은 stable(Playwright 의 stable 판정 · toHaveScreenshot 연속 일치)",
+    "_bHistory": "_history(RenderHistoryBlend) — 기록 첨부는 섞는 방식(FixedWeight · Adaptive · Feedback)을 함께 골라 사진 앞 정착 조건에서 말없이 빠지지 않는다",
     "_bHistoryParked": "_bHistorySuspended — suspendHistory 와 짝",
     "_bNoticeSettled": "_bNotificationCompleted — 망 · 플레이어 알림은 Notification(언리얼 FNotificationInfo · 넷 PacketNotify, NamingCpp.md 알림 줄)",
     "_bTargetsRepointed": "_bTargetsRebound — 대상 다시 묶기는 rebind(Vulkan · D3D 바인딩 말)",

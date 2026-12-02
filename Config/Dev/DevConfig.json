@@ -74,7 +74,7 @@
             "RenderTemporalAccumulation": 16,
             "RenderAutoExposure": 0.05,
             "RenderRealtimeGI": 0.0002,
-            "RenderVolumetricFog": 0.002
+            "RenderHistoryConvergence": 0.002
         }
     },
     "_shaderCookSample": {

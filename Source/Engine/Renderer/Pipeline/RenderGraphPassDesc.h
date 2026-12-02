@@ -477,6 +477,23 @@ namespace sw
      */
     inline constexpr const utf8* kSwapchainOutputName = "Swapchain";
 
+    /**
+     * @enum RenderHistoryBlend
+     * @brief 기록 첨부(`RenderPassAttachment::_history`)를 쓰는 패스가 지난 기록을 섞는 방식입니다. 사진 앞 정착이 어느 조건으로 그 기록을 기다리는지가 이것으로 정해진다.
+     * @details 언리얼은 기법마다(TAA · 볼륨 구름) 기록 비율과 컷 처리를 따로 두고, 렌더 정착은 이 저장소의 자동화 몫이라 기록마다 조건을 고르게 했다.
+     */
+    ENUM()
+    enum class RenderHistoryBlend : uint8
+    {
+        None = 0, ///< 기록 없음
+        /// 패스가 정한 고정 비율로 지난 기록을 섞는다(볼륨 구름 · 볼륨 안개). 패스가 비율을 적고(`FrameRecorder::declarePassHistoryWeight`) 정착 조건 `RenderHistoryConvergence` 가 첫 표본의 남은 몫을 기다린다
+        FixedWeight,
+        /// 비율이 픽셀마다 바뀐다(TAA, 이웃 범위로 자른다). 정착은 지터 패스의 조건 `RenderTemporalAccumulation`(정지 프레임 · 지터 위상)이 보므로 쓰는 패스가 `_bTemporalJitter` 여야 한다(검증)
+        Adaptive,
+        /// 일부러 남기는 잔상(피드백 효과)이다. 다다를 그림이 없어 정착이 기다리지 않는다
+        Feedback,
+    };
+
     /// @brief 렌더 패스 어태치먼트 하나(이름, 포맷, 첫 사용의 로드 · 저장 동작, 초기값)입니다.
 
     REFLECT()
@@ -549,12 +566,14 @@ namespace sw
         uint32 _height{ 0 };
 
         /**
-         * @brief 프레임을 넘어 지난 프레임 내용의 복사본(기록)을 뷰마다 둔다(언리얼 `FTemporalAAHistory` · 유니티 `RTHandle` 기록 자리). 시간 누적 패스(TAA · VolumetricClouds)의 출력은 이 칸을 적어야 한다(검증).
-         * @details 기록은 출력과 같은 크기 · 형식의 텍스처 하나를 더 잡는다 — 메모리 예산에 든다는 것을 데이터가 말한다. 이 첨부를 쓰는 패스는 하나이고(검증) 그 패스가 끝에 출력을 기록으로 복사한다 —
+         * @brief 프레임을 넘어 지난 프레임 내용의 복사본(기록)을 뷰마다 두고, 패스가 그 기록을 섞는 방식을 고른다(언리얼 `FTemporalAAHistory` · 유니티 `RTHandle` 기록 자리). None(기본)이면 기록이 없다.
+         *        시간 누적 패스(TAA · VolumetricClouds)의 출력은 None 이 아니어야 한다(검증).
+         * @details 기록은 출력과 같은 크기 · 형식의 텍스처 하나를 더 잡는다. 메모리 예산에 든다는 것을 데이터가 말한다. 이 첨부를 쓰는 패스는 하나이고(검증) 그 패스가 끝에 출력을 기록으로 복사한다.
          *          패스 종류와 상관없이 칸 하나로 붙는다(`FrameViewTarget::_listAttachmentHistory`, 그래프 자원 `<첨부>History`).
+         *          기록을 두려면 섞는 방식을 함께 골라야 하므로, 새 기록이 사진 앞 정착 조건에서 말없이 빠지지 않는다.
          */
         PROPERTY()
-        uint8 _bHistory : 1;
+        RenderHistoryBlend _history{ RenderHistoryBlend::None };
 
         /**
          * @brief `_clearColor` 를 sRGB 로 적은 배경색으로 보고, 선형 장면 색을 담는 첨부(톤맵 · 화면 부호화 앞)를 지울 때 선형으로 풀어 쓴다(`getOps`).
@@ -569,12 +588,11 @@ namespace sw
          * @details 타일 GPU 는 이 첨부를 타일 메모리에만 둔다(`isMemoryless`, Vulkan TRANSIENT_ATTACHMENT + LAZILY_ALLOCATED, 언리얼 TexCreate_Memoryless · 유니티 RenderTextureMemoryless).
          */
         uint8                  _bRenderPassLocal : 1;
-        [[maybe_unused]] uint8 _reservedFlags    : 5;
+        [[maybe_unused]] uint8 _reservedFlags    : 6;
 
         /** @brief 기록 없는 첨부로 만듭니다(깃발 칸은 비트필드라 생성자가 정한다). */
         RenderPassAttachment() noexcept
-            : _bHistory{ SW_FALSE }
-            , _bClearColorSRGB{ SW_FALSE }
+            : _bClearColorSRGB{ SW_FALSE }
             , _bRenderPassLocal{ SW_FALSE }
             , _reservedFlags{ 0 }
         {
@@ -583,6 +601,8 @@ namespace sw
         /** @brief 첨부를 만들고 여는 데 쓰는 값들입니다. `_bClearColorSRGB` 면 클리어 색을 선형으로 풀어 담는다. */
         [[nodiscard]] SW_API RHIAttachmentOps getOps() const;
 
+        /** @brief 기록을 두는 첨부(`_history` 가 None 이 아님)면 true 입니다. */
+        [[nodiscard]] bool hasHistory() const { return _history != RenderHistoryBlend::None; }
         /** @brief 고정 크기 첨부(`_width` · `_height`)면 true 입니다. */
         [[nodiscard]] bool isFixedSize() const { return _width != 0 || _height != 0; }
         /**
@@ -704,8 +724,10 @@ namespace sw
         struct ResolvedAttachment
         {
             hashed_string _attachment;
-            /// @brief 첨부가 기록을 둘 때(`RenderPassAttachment::_bHistory`) 그 기록의 그래프 자원 이름(`<첨부>History`)입니다. 비면 기록이 없다. 출력이면 이 패스가 끝에 기록으로 복사한다.
+            /// @brief 첨부가 기록을 둘 때(`RenderPassAttachment::_history`) 그 기록의 그래프 자원 이름(`<첨부>History`)입니다. 비면 기록이 없다. 출력이면 이 패스가 끝에 기록으로 복사한다.
             hashed_string _historyResource;
+            /// @brief 그 기록의 섞는 방식입니다(`RenderPassAttachment::_history` 그대로, 기록이 없으면 None). 뷰 기록이 옮겨 사진 앞 정착이 읽는다.
+            RenderHistoryBlend _historyBlend{ RenderHistoryBlend::None };
             /// @brief 이름 바인딩 풀스크린 패스가 이 첨부의 번호를 적는 PassCB 칸(입력 `g_<첨부>Index`, 기록 있는 출력 `g_<첨부>HistoryIndex`)입니다. 다른 패스는 비어 있다.
             hashed_string     _indexConstant;
             EngineTextureRole _role{ EngineTextureRole::Invalid };
@@ -825,7 +847,7 @@ namespace sw
         /**
          * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`EngineTextureRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassKindInfo::_defaultHistoryRole`)이다.
          * @details 실행의 공통 단계가 건다(`FrameRecorder::bindOutputHistory`). 기록을 버리는 프레임은 그 칸에 이번 원본(SourceColor 입력)을 걸고, 원본 입력이 없으면 걸지 않는다.
-         *          첫 출력이 기록 첨부(`_bHistory`)여야 하고 역할 바인딩으로 그리는 그래픽스 패스만 적는다(검증). 이름 바인딩 패스는 `g_<출력>HistoryIndex` 로 받는다.
+         *          첫 출력이 기록 첨부(`_history`)여야 하고 역할 바인딩으로 그리는 그래픽스 패스만 적는다(검증). 이름 바인딩 패스는 `g_<출력>HistoryIndex` 로 받는다.
          */
         PROPERTY( SkipIfEmpty )
         string _historyRole;

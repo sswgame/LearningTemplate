@@ -103,7 +103,7 @@ namespace sw
 
     RHITextureHandle FrameRenderer::getTAAHistory() const
     {
-        // 지터 패스(`_bTemporalJitter` — TAA)의 첫 출력(`_bHistory`)의 기록이다. 기록 · 지터는 패스 종류가 아니라 서술 칸이 정한다.
+        // 지터 패스(`_bTemporalJitter` — TAA)의 첫 출력(`_history`)의 기록이다. 기록 · 지터는 패스 종류가 아니라 서술 칸이 정한다.
         const RenderGraphPassDesc* pTAAPass = _pipelineResource.findTemporalJitterPass();
         const FrameViewHistory*    pHistory = ( pTAAPass != nullptr && pTAAPass->_listResolvedColorOutput.empty() == false )
                                                 ? _state.getMainView().findAttachmentHistory( pTAAPass->_listResolvedColorOutput[0]._attachment )
@@ -1647,9 +1647,6 @@ namespace sw
         sample._giError              = _state._probeUpdater.getError();
         sample._bAutoExposure        = mainView._autoExposureHistory.isWritten() ? SW_TRUE : SW_FALSE;
         sample._bRealtimeGI          = _state._probeUpdater.isActive() ? SW_TRUE : SW_FALSE;
-        sample._bVolumetricFog       = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
-        sample._fogHistoryFrames     = _fog.getHistoryFrameCount();
-        sample._fogError             = _fog.computeHistoryError();
         // 시간 누적은 기록 첨부(TAA · 볼륨 구름 · XML 이 더한 것)다. 쌓이는 뷰 모두의 카메라 정지 프레임 · 지터 위상을 기다린다. 갱신 주기를 낮춘 추가 뷰만 뺀다.
         // 주 시점은 늘 기다린다(건너뛴 프레임이 잇달아도 정지 프레임이 0 이라 기다리는 쪽이 맞다).
         sample._cameraStillFrameCount = mainView._cameraStillFrameCount;
@@ -1657,7 +1654,23 @@ namespace sw
         {
             const bool bWaited = pView.get() == &mainView ? pView->hasWrittenAttachmentHistory() : pView->hasTemporalAccumulation();
             if ( bWaited )
+            {
                 sample.addTemporalView( pView->_cameraStillFrameCount, _state._temporalJitter.getNextSampleIndex( pView->computeTemporalJitterPhaseCount() ) );
+                // 고정 비율 기록(볼륨 구름 · 볼륨 안개)은 첫 표본의 남은 몫을 기다린다(조건 `RenderHistoryConvergence`). 비율은 그 패스가 적었다(`FrameRecorder::declarePassHistoryWeight`).
+                // Adaptive(TAA)는 위 정지 프레임 · 지터 위상이, Feedback(잔상)은 아무 조건도 기다리지 않는다(`RenderHistoryBlend`).
+                for ( const FrameAttachmentHistory& attachmentHistory : pView->_listAttachmentHistory )
+                {
+                    if ( attachmentHistory._history.isWritten() == false || attachmentHistory._blend != RenderHistoryBlend::FixedWeight )
+                        continue;
+                    if ( attachmentHistory.hasDeclaredHistoryWeight() == false )
+                    {
+                        // 몫이 1 로 남아 정착이 끝나지 않는다. 비율을 모른 채 준비됨으로 넘기면 덜 모인 기록이 사진에 찍힌다
+                        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.HistoryWeightUndeclared", "Attachment '%#' is a FixedWeight history but its pass never declared the weight (FrameRecorder::declarePassHistoryWeight)",
+                                              attachmentHistory._attachment.c_str() );
+                    }
+                    sample.addFixedWeightHistory( attachmentHistory._accumulatedFrames, attachmentHistory.computeFirstSampleShare() );
+                }
+            }
             // 갱신 주기를 낮춘 뷰(CCTV · 미니맵)는 누적이 없어 위에서 빠진다. 버린 뒤 한 번은 그려져야 사진의 렌더 텍스처가 앞 단계의 그림이 아니다.
             if ( pView->isDrawPending() )
                 ++sample._pendingExtraViewCount;

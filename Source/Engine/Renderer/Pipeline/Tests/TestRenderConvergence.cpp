@@ -3,6 +3,7 @@
 
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
 #include "Engine/Renderer/Frame/View/TemporalJitterSequence.h"
 
@@ -134,6 +135,46 @@ SW_TEST_CASE( RenderConvergenceTest, RealtimeGIWaitsForTheHistory )
     SW_EXPECT_TRUE( early.getProgress() != later.getProgress() );
     sample._giError = 0.0002f;
     SW_EXPECT_FALSE( sample.evaluateRealtimeGI( 0.0002f ).isWaiting() );
+}
+
+/**
+ * @brief [RenderConvergenceTest] 고정 비율 기록의 첫 표본 몫은 비율^(쌓은 프레임 − 1)이고, 기록 수렴 조건은 기록 가운데 가장 많이 남은 몫을 문턱과 견준다
+ * @details 볼륨 구름(0.93)은 TAA 정지 프레임 16 뒤에도 첫 표본이 31 % 남는다. 변이: 몫의 최대 대신 마지막 기록을 두면 덜 모인 구름을 안개(0.9)가 가려 준비됨이 된다.
+ *          비율을 적지 않은 기록은 몫이 1 이라 끝나지 않는다. 변이: 적지 않은 비율(음수)을 0 으로 자르면 첫 프레임 뒤 몫이 0 이 되어 그 단언이 진다.
+ */
+SW_TEST_CASE( RenderConvergenceTest, HistoryConvergenceWaitsForTheSlowestFixedWeightHistory )
+{
+    FrameAttachmentHistory clouds{};
+    clouds._historyWeight     = 0.93f;
+    clouds._accumulatedFrames = 1;
+    SW_EXPECT_NEAR( 1.0f, clouds.computeFirstSampleShare(), 1e-6f ); // 기록을 버린 첫 프레임에는 이번 표본뿐
+    clouds._accumulatedFrames = 17;
+    SW_EXPECT_NEAR( 0.3131f, clouds.computeFirstSampleShare(), 1e-3f );
+    FrameAttachmentHistory fog{};
+    fog._historyWeight     = 0.9f;
+    fog._accumulatedFrames = 60;
+    SW_EXPECT_TRUE( fog.computeFirstSampleShare() <= 0.002f );
+
+    FrameAttachmentHistory undeclared{};
+    undeclared._accumulatedFrames = 200;
+    SW_EXPECT_FALSE( undeclared.hasDeclaredHistoryWeight() );
+    SW_EXPECT_NEAR( 1.0f, undeclared.computeFirstSampleShare(), 1e-6f );
+
+    RenderConvergenceSample sample{};
+    SW_EXPECT_TRUE( sample.evaluateHistoryConvergence( 0.002f ).isNotApplicable() );
+    sample.addFixedWeightHistory( clouds._accumulatedFrames, clouds.computeFirstSampleShare() );
+    sample.addFixedWeightHistory( fog._accumulatedFrames, fog.computeFirstSampleShare() );
+    const AutomationReadiness waiting = sample.evaluateHistoryConvergence( 0.002f );
+    SW_EXPECT_TRUE( waiting.isWaiting() );
+    SW_EXPECT_EQUAL( 17u, static_cast<uint32>( waiting.getProgress() ) ); // 진척은 덜 모인 구름의 프레임 수
+
+    clouds._accumulatedFrames = 91; // 0.93^90 ≈ 0.0015
+    RenderConvergenceSample later{};
+    later.addFixedWeightHistory( clouds._accumulatedFrames, clouds.computeFirstSampleShare() );
+    later.addFixedWeightHistory( fog._accumulatedFrames, fog.computeFirstSampleShare() );
+    SW_EXPECT_FALSE( later.evaluateHistoryConvergence( 0.002f ).isWaiting() );
+    later.addFixedWeightHistory( undeclared._accumulatedFrames, undeclared.computeFirstSampleShare() );
+    SW_EXPECT_TRUE( later.evaluateHistoryConvergence( 0.002f ).isWaiting() ); // 비율을 모르는 기록이 하나라도 있으면 기다린다
 }
 
 /** @brief [RenderConvergenceTest] 노출 조건은 재지 않는 뷰에서 해당 없음, 오차 상한이 문턱 이하면 준비됨, 위면 진행 중이고 상한이 줄면 진척이 바뀐다 */

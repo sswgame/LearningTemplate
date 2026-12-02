@@ -412,7 +412,7 @@ namespace sw
          *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다. 쇼 플래그로 끈 역할은 건너뛴다.
          */
         void registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc );
-        /** @brief 패스 @p passDesc 가 쓴 기록 첨부(`_bHistory` 출력)를 기록 텍스처로 복사합니다 — 패스 종류와 상관없는 패스 끝 단계입니다(`executePass`). */
+        /** @brief 패스 @p passDesc 가 쓴 기록 첨부(`_history` 출력)를 기록 텍스처로 복사합니다 — 패스 종류와 상관없는 패스 끝 단계입니다(`executePass`). */
         void copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /**
          * @brief 첫 출력이 기록 첨부인 패스의 앞 단계입니다(패스 종류를 보지 않는다). 기록의 시간 표본(`g_TemporalSample`)을 싣고, 기록 칸(`_resolvedHistoryRole`)에 지난 기록을 겁니다.
@@ -430,6 +430,11 @@ namespace sw
          *        그래프가 기록 자원을 이 패스에 등록하지 않았으면 nullptr 입니다. 셰이더 읽기 전이는 부르는 쪽이 한다(공통 단계 `bindOutputHistory` 가 이미 옮긴 패스가 있다).
          */
         const FrameViewHistory* findReadablePassHistory( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
+        /**
+         * @brief 고정 기록 비율 @p historyWeight 로 자기 기록을 섞는 패스(볼륨 구름 · 볼륨 안개)가 그 비율을 지금 뷰의 기록에 적고, 이번 프레임에 기록을 읽을 수 있는지 돌려줍니다(`findReadablePassHistory`).
+         * @details 사진 앞 정착 조건 `RenderHistoryConvergence` 가 적힌 비율로 첫 표본의 남은 몫을 잰다(`FrameAttachmentHistory::computeFirstSampleShare`). 기법마다 정착 조건을 따로 두지 않는다.
+         */
+        bool declarePassHistoryWeight( const FramePassContext& context, const RenderGraphPassDesc& passDesc, float32 historyWeight );
         /** @brief 역할의 셰이더 이름입니다. intern 된 hashed_string 입니다. */
         const hashed_string& inputRoleName( EngineTextureRole role ) const;
         /**
