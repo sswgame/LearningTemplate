@@ -131,7 +131,7 @@ namespace sw
         SequenceRestoreEntry();
     };
 
-    /** @brief 시퀀스가 재생 · 미리보기 동안 쥐는 것들입니다(스폰한 오브젝트, 구간 상태, 되돌릴 값). 플레이어와 에디터 미리보기가 하나씩 든다. 저장하지 않는다. */
+    /** @brief 시퀀스가 재생 · 미리보기 동안 쥐는 것들입니다(스폰한 오브젝트, 구간 상태, 되돌릴 값). 플레이어와 에디터 미리보기가 하나씩 든다. 플레이어는 되돌릴 값만 상태에 싣는다(`SequencePlayerComponent::serializeState`). */
     struct SW_API SequencePlaybackState
     {
         vector<SequenceSpawnedObject> _listSpawned;
@@ -244,8 +244,9 @@ namespace sw
          *        창을 벗어나면 지웁니다. 스폰한 오브젝트는 @p inoutListSpawned 가 기억하고 그 항목의 바인딩이 된다(`SequenceBindingView`). 오브젝트 이름은 바인딩 이름이다.
          * @details 프리롤 동안 꺼 둔 채 두는 까닭: 프리팹의 메시 · 머티리얼 · 애니메이션 에셋이 읽히고 PSO 가 만들어져(`FrameRenderer` 가 씬의 머티리얼마다 만든다) 컷의 첫 프레임이
          *          튀지 않는다. 스폰은 컴포넌트 틱 중이면 상태가 틱 뒤에 채워지므로(`PrefabCache::spawn`) 끄기도 틱 뒤로 미룬다. 프리팹 캐시가 없는 매니저는 오류를 남기고 아무것도 하지 않는다.
+         *          스폰은 @p spawner 의 파생(`PrefabCache::spawnDerived`, 차례 = 항목 번호)이라 스냅샷에 실리지 않는다. 키 · 세이브를 복원하면 재생 진행에서 다시 세운다.
          */
-        static void applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, vector<SequenceSpawnedObject>& inoutListSpawned );
+        static void applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutListSpawned );
         /** @brief 시퀀스가 스폰한 오브젝트를 모두 지우고 목록을 비웁니다. 재생을 멈출 때 부릅니다. */
         static void releaseSpawns( GameObjectManager* pManager, vector<SequenceSpawnedObject>& inoutListSpawned );
         /**

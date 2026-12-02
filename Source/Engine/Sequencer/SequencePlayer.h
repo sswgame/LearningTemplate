@@ -13,6 +13,8 @@
 
 namespace sw
 {
+    class StateIO;
+
     /** @brief 시퀀스 한 프레임의 틱 수입니다. 2 · 3 · 4 · 5 · 6 · 8 로 나뉘어 반 · 3 분의 1 배속의 갱신이 정수로 떨어진다(언리얼 `FFrameTime` 의 서브프레임 자리). */
     constexpr int64 kSequenceTicksPerFrame = 960;
 
@@ -103,6 +105,12 @@ namespace sw
         int32 getCurrentFrame() const { return toFrame( _positionTicks ); }
         bool  isPlaying() const { return _bPlaying == SW_TRUE; }
         bool  isPaused() const { return _bPaused == SW_TRUE; }
+
+        /**
+         * @brief 재생 진행(틱 위치 · 방향 · 왕복 뒤집힘 · 재생 · 일시정지 · 재생 범위)을 쓰고 읽습니다. 에셋 · 속도 · 반복 · fps 는 주인의 칸이 정해 싣지 않는다.
+         * @details 읽기는 지금 에셋의 범위 안인지 보고 모두 맞을 때만 옮긴다(반쯤 읽은 진행을 남기지 않는다). 에셋을 먼저 열어 둔 뒤 읽는다.
+         */
+        void serializeState( StateIO& io );
 
         void                 collectActiveItems( vector<const SequenceTrackItem*>& outListItem ) const;
         const SequenceAsset& getAsset() const { return _asset; }

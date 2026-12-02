@@ -5,6 +5,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Serialization/Serializer/StateIO.h"
+
 namespace sw
 {
     SequencePlaybackStep SequencePlaybackStep::makeEmpty( int32 frame )
@@ -254,6 +256,37 @@ namespace sw
     {
         const int32 clamped = MathUtil::clamp( frame, _rangeStart, _rangeEnd );
         _positionTicks      = static_cast<int64>( clamped ) * kSequenceTicksPerFrame;
+    }
+
+    void SequencePlayer::serializeState( StateIO& io )
+    {
+        int64         position   = _positionTicks;
+        int32         rangeStart = _rangeStart;
+        int32         rangeEnd   = _rangeEnd;
+        PlayDirection direction  = _direction;
+        uint8         bPlaying   = _bPlaying;
+        uint8         bPaused    = _bPaused;
+        uint8         bReversed  = _bPingPongReversed;
+        io.value( position );
+        io.value( rangeStart );
+        io.value( rangeEnd );
+        io.enumValue( direction, PlayDirection::Reverse );
+        io.flag( bPlaying );
+        io.flag( bPaused );
+        io.flag( bReversed );
+        if ( io.isWriting() )
+            return;
+        const bool bRangeInside    = _asset._frameMin <= rangeStart && rangeStart <= rangeEnd && rangeEnd <= _asset._frameMax;
+        const bool bPositionInside = static_cast<int64>( rangeStart ) * kSequenceTicksPerFrame <= position && position <= static_cast<int64>( rangeEnd ) * kSequenceTicksPerFrame;
+        if ( io.check( bRangeInside && bPositionInside ) == false )
+            return;
+        _positionTicks     = position;
+        _rangeStart        = rangeStart;
+        _rangeEnd          = rangeEnd;
+        _direction         = direction;
+        _bPlaying          = bPlaying;
+        _bPaused           = bPaused;
+        _bPingPongReversed = bReversed;
     }
 
     void SequencePlayer::collectActiveItems( vector<const SequenceTrackItem*>& outListItem ) const
