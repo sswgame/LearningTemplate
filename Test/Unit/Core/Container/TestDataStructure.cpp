@@ -1956,6 +1956,27 @@ SW_TEST_CASE( DataStructureTest, VectorIteratorGenerationCatchesUseAfterChange )
     }
     SW_EXPECT_EQUAL( size_t( 4 ), list.size() );
 
+    // 바깥 벡터가 다시 할당되거나 안쪽 벡터를 옮기고 맞바꿔도 안쪽 반복자는 산다(std 와 같다). 세대 칸이 힙 버퍼를 따라가서다.
+    // 세대 칸을 벡터 객체 안에 두면 바깥 재할당 뒤 반복자가 놓아 준 버퍼를 읽어 ASan 이 해제 뒤 사용으로 멈춘다.
+    sw::vector<sw::vector<int32>> listOuter;
+    listOuter.emplace_back( sw::vector<int32>{ 1, 2, 3 } );
+    auto         innerIt       = listOuter[0].begin();
+    const size_t outerCapacity = listOuter.capacity();
+    while ( listOuter.capacity() == outerCapacity )
+    {
+        listOuter.emplace_back();
+    }
+    ++innerIt;
+    SW_EXPECT_EQUAL( 2, *innerIt );
+    sw::vector<int32> listMoved = std::move( listOuter[0] );
+    SW_EXPECT_EQUAL( 2, *innerIt );
+    sw::vector<int32> listSwapped{ 7, 8 };
+    listMoved.swap( listSwapped );
+    ++innerIt;
+    SW_EXPECT_EQUAL( 3, *innerIt );
+    ++innerIt;
+    SW_EXPECT_TRUE( innerIt == listSwapped.end() );
+
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 순회 중 push_back 뒤 전진 단언은 이 테스트가 보려는 대상이다
     auto stale = list.begin();

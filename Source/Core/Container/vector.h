@@ -84,7 +84,9 @@ namespace sw::internal
      * @details 벡터는 크기나 버퍼를 바꾸는 연산마다 세대를 올린다. 순회 중 `push_back` 이 버퍼를 옮겨 `auto& x` 가 놓아 준 메모리를 가리키는 꼴을 다음 `++` 에서 잡는다
      *          (MSVC `_ITERATOR_DEBUG_LEVEL` · 언리얼 `TArray` 범위 for 의 크기 검사 자리). 용량이 남아 버퍼가 그대로여도 단언해, 결과가 용량에 따라 갈리지 않는다.
      *          배포 구성의 반복자는 `T*` 그대로다(크기 · 비용 0). std 구성은 std 반복자라 이 검사가 없다.
-     *          세대 칸은 벡터 안에 있다. 벡터 자체가 옮겨지면(이동 · 바깥 벡터 재할당) 옛 반복자는 옛 자리를 읽으므로, 이동은 양쪽 세대를 올려 단언으로 드러낸다.
+     *          세대 칸은 힙 버퍼와 함께 사는 작은 힙 블록이다(MSVC `_Container_proxy` 자리). 벡터 이동 · swap · 바깥 벡터 재할당 때 버퍼와 함께 옮겨 가
+     *          std 처럼 반복자가 살아 있고, 벡터가 죽으면 놓아 죽은 벡터의 반복자 사용은 해제 뒤 사용으로 드러난다. 힙 버퍼가 없는 동안(빈 벡터 · 인라인 버퍼)은
+     *          벡터 안의 칸을 쓴다. 그때의 원소는 벡터 객체와 함께 옮겨져 이동 뒤 반복자가 어차피 무효다.
      * @tparam T 원소 형식. const 가 붙으면 `const_iterator` 다.
      */
     template <typename T>
@@ -363,22 +365,38 @@ namespace sw
         void fillConstructRangeInternal( size_t first, size_t last, const T& value );
 
     #if defined( SW_DO_CHECKS )
-        iterator        makeIterator( T* pElement ) noexcept { return iterator( pElement, &_iteratorGeneration ); }
-        const_iterator  makeIterator( const T* pElement ) const noexcept { return const_iterator( pElement, &_iteratorGeneration ); }
+        /** @brief 반복자가 가리킬 세대 칸입니다. 힙 세대 블록이 있으면 그것, 없으면 벡터 안의 칸입니다. */
+        uint32*         getIteratorGenerationSlot() const noexcept { return _pHeapGeneration != nullptr ? _pHeapGeneration : &_localGeneration; }
+        iterator        makeIterator( T* pElement ) noexcept { return iterator( pElement, getIteratorGenerationSlot() ); }
+        const_iterator  makeIterator( const T* pElement ) const noexcept { return const_iterator( pElement, getIteratorGenerationSlot() ); }
         static const T* toPointer( const_iterator it ) noexcept { return it._pElement; }
         /** @brief @p position 이 이 벡터의 지금 세대 반복자인지 단언하고 원소 번호를 돌려줍니다(insert · erase 의 입구). */
         size_t computeOffset( const_iterator position ) const noexcept
         {
-            SW_LOW_LEVEL_ASSERT( position._pGeneration == &_iteratorGeneration && position._generation == _iteratorGeneration,
+            const uint32* pSlot = getIteratorGenerationSlot();
+            SW_LOW_LEVEL_ASSERT( position._pGeneration == pSlot && position._generation == *pSlot,
                                  "vector insert/erase got an iterator from another vector or from before a size/buffer change" );
             return static_cast<size_t>( position._pElement - _pData );
         }
-        void bumpIteratorGeneration() noexcept { ++_iteratorGeneration; }
+        void bumpIteratorGeneration() noexcept { ++*getIteratorGenerationSlot(); }
+        /** @brief 힙 버퍼를 처음 잡을 때 세대 블록을 함께 잡습니다. 벡터가 죽을 때까지 두고, 이동 · swap 때 버퍼와 함께 넘긴다. */
+        void allocateHeapGenerationInternal()
+        {
+            if ( _pHeapGeneration != nullptr )
+                return;
+            _pHeapGeneration  = static_cast<uint32*>( Memory::allocate( sizeof( uint32 ) ) );
+            *_pHeapGeneration = 0;
+        }
+        void freeHeapGenerationInternal() noexcept { Memory::free( _pHeapGeneration ); }
+        void swapHeapGenerationInternal( vector& other ) noexcept { std::swap( _pHeapGeneration, other._pHeapGeneration ); }
     #else
         static iterator       makeIterator( T* pElement ) noexcept { return pElement; }
         static const_iterator makeIterator( const T* pElement ) noexcept { return pElement; }
         size_t                computeOffset( const_iterator position ) const noexcept { return static_cast<size_t>( position - _pData ); }
         static void           bumpIteratorGeneration() noexcept {}
+        static void           allocateHeapGenerationInternal() noexcept {}
+        static void           freeHeapGenerationInternal() noexcept {}
+        static void           swapHeapGenerationInternal( vector& ) noexcept {}
     #endif
         static const T* toPointer( const T* pElement ) noexcept { return pElement; }
 
@@ -389,7 +407,8 @@ namespace sw
         size_t _size     = 0;
         size_t _capacity = 0;
     #if defined( SW_DO_CHECKS )
-        uint32 _iteratorGeneration = 0; ///< 크기 · 버퍼를 바꾸는 연산마다 오르는 세대(검사 구성만, 배포 sizeof 는 그대로)
+        uint32*        _pHeapGeneration = nullptr; ///< 힙 버퍼와 함께 옮겨 가는 세대 블록(검사 구성만, 배포 sizeof 는 그대로)
+        mutable uint32 _localGeneration = 0;       ///< 힙 버퍼를 잡기 전(빈 벡터 · 인라인 버퍼)의 세대 칸
     #endif
     };
 
@@ -451,7 +470,8 @@ namespace sw
     {
         if ( new_cap <= _capacity )
             return;
-        bumpIteratorGeneration();
+        bumpIteratorGeneration(); // 벡터 안의 칸을 쓰던 반복자도 여기서 무효가 된다 — 그 뒤 힙 세대 블록으로 넘어간다
+        allocateHeapGenerationInternal();
         T* pNewData = do_allocate( new_cap );
         relocateRangeInternal( pNewData, _pData, _size );
         if ( is_inline( _pData ) == false )
@@ -654,9 +674,9 @@ namespace sw
         : Allocator( std::move( other.get_allocator() ) )
     {
         SW_SCOPED_RACE_WRITE_OTHER( other );
-        other.bumpIteratorGeneration(); // 버퍼가 이쪽으로 오고 옛 반복자의 세대 칸은 저쪽에 남는다
         if ( other.is_inline( other._pData ) )
         {
+            other.bumpIteratorGeneration(); // 인라인 원소는 옮겨져 저쪽 반복자가 무효다
             _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
             relocateRangeInternal( _pData, other._pData, other._size );
@@ -665,6 +685,7 @@ namespace sw
         }
         else
         {
+            swapHeapGenerationInternal( other ); // 힙 버퍼와 함께 세대 블록이 넘어와 저쪽 반복자가 이쪽 원소를 그대로 가리킨다(std 와 같다)
             _pData    = other._pData;
             _size     = other._size;
             _capacity = other._capacity;
@@ -700,6 +721,7 @@ namespace sw
         clearInternal();
         if ( is_inline( _pData ) == false )
             do_deallocate( _pData, _capacity );
+        freeHeapGenerationInternal();
     }
 
     template <typename T, typename Allocator>
@@ -746,8 +768,7 @@ namespace sw
         {
             SW_SCOPED_RACE_WRITE();
             SW_SCOPED_RACE_WRITE_OTHER( other );
-            bumpIteratorGeneration();
-            other.bumpIteratorGeneration();
+            bumpIteratorGeneration(); // 이쪽 옛 원소는 사라진다
             clearInternal();
             if ( is_inline( _pData ) == false )
             {
@@ -766,10 +787,12 @@ namespace sw
 
             if ( other.is_inline( other._pData ) )
             {
+                other.bumpIteratorGeneration(); // 인라인 원소는 옮겨져 저쪽 반복자가 무효다
                 relocateRangeInternal( _pData, other._pData, other._size );
             }
             else
             {
+                swapHeapGenerationInternal( other ); // 이쪽 옛 블록(올린 세대)은 저쪽이 들고, 저쪽 블록은 버퍼와 함께 넘어와 저쪽 반복자가 이쪽 원소를 그대로 가리킨다
                 _pData    = other._pData;
                 _capacity = other._capacity;
                 if ( other.has_inline_buffer() )
@@ -1505,8 +1528,7 @@ namespace sw
         }
         else
         {
-            bumpIteratorGeneration();
-            other.bumpIteratorGeneration();
+            swapHeapGenerationInternal( other ); // 세대 블록이 버퍼를 따라가 양쪽 반복자가 살아 있다(std 와 같다)
             std::swap( _pData, other._pData );
             std::swap( _size, other._size );
             std::swap( _capacity, other._capacity );
