@@ -178,6 +178,55 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, StateCarriesTheMatchSeed )
     second._manager.endPlay();
 }
 
+/**
+ * @brief [BattleRoyaleGameModeTest] 전투 도중의 키 상태를 새 디렉터에 복원하고 같은 프레임을 돌리면 기록과 같은 바이트가 된다
+ * @details 결함: 낙하 단계를 위치에서 다시 셈하고 컴퓨터의 길 · 다시 구할 때까지 남은 시간을 비워, 복원 직후 길을 새로 구해 기록과 갈렸다.
+ */
+SW_TEST_CASE( BattleRoyaleGameModeTest, RestoredKeyStepsLikeTheRecord )
+{
+    constexpr int32 kStepsAfterKey = 12;
+    vector<uint8>   keyBytes;
+    vector<uint8>   recordedBytes;
+    {
+        BattleRoyaleDirectorTest recorded;
+        SW_REQUIRE_TRUE( recorded.open() );
+        game::ScopedGameScope scopedScope( recorded._scope );
+        recorded._manager.beginPlay();
+        SW_REQUIRE_TRUE( recorded.runUntil( BattleRoyalePhase::Battle ) );
+        for ( int32 frame = 0; frame < 3; ++frame )
+        {
+            recorded._manager.update( kBattleRoyaleGameModeFrame ); // 컴퓨터가 길을 구하고 기다리는 중에 키를 뜬다
+        }
+        Archive key;
+        recorded._pGameMode->writeState( key );
+        keyBytes.assign( key.getData(), key.getData() + key.getSize() );
+        for ( int32 frame = 0; frame < kStepsAfterKey; ++frame )
+        {
+            recorded._manager.update( kBattleRoyaleGameModeFrame );
+        }
+        Archive after;
+        recorded._pGameMode->writeState( after );
+        recordedBytes.assign( after.getData(), after.getData() + after.getSize() );
+        recorded._manager.endPlay();
+    }
+    BattleRoyaleDirectorTest replayed;
+    SW_REQUIRE_TRUE( replayed.open() );
+    game::ScopedGameScope scopedScope( replayed._scope );
+    replayed._manager.beginPlay();
+    SW_REQUIRE_TRUE( replayed._pGameMode->isStarted() );
+    replayed._pGameMode->restoreState( std::move( keyBytes ) );
+    SW_REQUIRE_TRUE( replayed._pGameMode->getMatchPhase() == BattleRoyalePhase::Battle );
+    for ( int32 frame = 0; frame < kStepsAfterKey; ++frame )
+    {
+        replayed._manager.update( kBattleRoyaleGameModeFrame );
+    }
+    Archive after;
+    replayed._pGameMode->writeState( after );
+    const vector<uint8> replayedBytes( after.getData(), after.getData() + after.getSize() );
+    SW_EXPECT_TRUE( replayedBytes == recordedBytes );
+    replayed._manager.endPlay();
+}
+
 /** @brief [BattleRoyaleGameModeTest] 판이 열리기 전의 입력 명령은 거절한다 — 클라이언트가 먼저 돌아도 판을 바꾸지 않는다 */
 SW_TEST_CASE( BattleRoyaleGameModeTest, InputBeforeTheMatchOpensIsRefused )
 {
