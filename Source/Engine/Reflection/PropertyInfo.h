@@ -280,17 +280,27 @@ namespace sw
                 pInstance->onPropertyChanged( _name );
         }
 
-        /** @brief 프로퍼티 값의 포인터입니다. 비트필드는 nullptr 입니다. 위치는 `getRawPointer` 가 정합니다. */
+        /**
+         * @brief 프로퍼티 값의 포인터입니다. 비트필드는 nullptr 입니다. 위치는 `getRawPointer` 가 정합니다.
+         * @details 깃발은 bool 이든 비트필드든 `getValue<bool>` · `setValue` 로 읽고 쓴다. bool 포인터로 받으면 비트필드로 옮긴 칸에서 nullptr 를 밟으므로 막는다.
+         *          형식을 정해 받는 쪽은 곧바로 역참조하니 비트필드면 단언한다. `void` 로 받는 쪽만 nullptr 를 보고 거른다.
+         */
         template <typename T>
         T* getValuePointer( void* pInstance ) const
         {
+            static_assert( std::is_same_v<std::remove_cv_t<T>, bool> == false, "flag fields can be bit fields - use getValue<bool> / setValue<bool>" );
+            if constexpr ( std::is_void_v<T> == false )
+                SW_ASSERT( _bIsBitField == SW_FALSE && "bit field has no address - use getValue / setValue" );
             return static_cast<T*>( getRawPointer( pInstance ) );
         }
 
-        /** @brief 프로퍼티 값의 포인터입니다. 비트필드는 nullptr 입니다. 위치는 `getRawPointer` 가 정합니다. */
+        /** @brief 프로퍼티 값의 포인터입니다. 비트필드는 nullptr 입니다. 막는 형식은 위 판과 같습니다. */
         template <typename T>
         const T* getValuePointer( const void* pInstance ) const
         {
+            static_assert( std::is_same_v<std::remove_cv_t<T>, bool> == false, "flag fields can be bit fields - use getValue<bool> / setValue<bool>" );
+            if constexpr ( std::is_void_v<T> == false )
+                SW_ASSERT( _bIsBitField == SW_FALSE && "bit field has no address - use getValue / setValue" );
             return static_cast<const T*>( getRawPointer( pInstance ) );
         }
 
@@ -341,10 +351,15 @@ namespace sw
         [[nodiscard]] bool readNumber( ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue ) const;
         /**
          * @brief 객체 @p pInstance 에서 이 칸 값(@p builtinIndex 형식)을 수로 읽습니다. 수 · 시간 길이는 `readNumber`, bool 은 0/1, 비트필드 깃발도 0/1 입니다.
-         * @details 비트필드는 값 주소가 없어 `readNumber` 로는 못 읽는다. 칸 하나를 수로 보는 도구(자동화 감시 값)는 이 함수로 읽는다.
+         * @details 비트필드는 값 주소가 없어 `readNumber` 로는 못 읽는다. 객체에서 칸 하나를 수로 보는 길(자동화 · 에디터 감시 값, 시퀀서 값 트랙)은 이 함수로 읽는다.
          * @return 수 · bool 이 아니거나 @p pInstance 가 nullptr 이면 false(@p outValue 는 그대로)
          */
         [[nodiscard]] bool readObjectNumber( ReflectBuiltinIndex builtinIndex, const void* pInstance, float64& outValue ) const;
+        /**
+         * @brief 수 @p value 를 객체 @p pInstance 의 이 칸(@p builtinIndex 형식)에 씁니다. `readObjectNumber` 의 짝이라 bool · 비트필드 깃발은 0 이 아니면 켠다.
+         * @return 수 · bool 이 아니거나, 그 형식이 담지 못하는 값이거나, @p pInstance 가 nullptr 이면 false
+         */
+        [[nodiscard]] bool writeObjectNumber( ReflectBuiltinIndex builtinIndex, void* pInstance, float64 value ) const;
         /**
          * @brief 수 @p value 를 이 칸의 값 · 원소 주소 @p pValue 에 씁니다. 시간 길이는 칸 단위로 센 수를 가장 가까운 나노초로 바꾼다.
          * @return 수가 아니거나 그 형식이 담지 못하는 값이면 false(@p pValue 는 그대로)

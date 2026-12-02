@@ -474,6 +474,35 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
 }
 
 /**
+ * @brief [ReflectionBitfieldTest] 비트필드 깃발 칸에 수를 쓰면 그 비트만 바뀐다 — 시퀀서 값 트랙이 쓰는 길(`PropertyInfo::writeObjectNumber`)
+ */
+SW_TEST_CASE( ReflectionBitfieldTest, BitfieldWritesAsObjectNumber )
+{
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pPropCanJump = pType->findProperty( sw::hashed_string( "_bCanJump" ) );
+    const sw::PropertyInfo* pPropScore   = pType->findProperty( sw::hashed_string( "_score" ) );
+    SW_REQUIRE_NOT_NULL( pPropCanJump );
+    SW_REQUIRE_NOT_NULL( pPropScore );
+
+    sw::BitfieldTestSubject subject;
+    subject._bActive                        = SW_TRUE;
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName );
+    SW_EXPECT_TRUE( pPropCanJump->writeObjectNumber( flagIndex, &subject, 1.0 ) );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bCanJump );
+    SW_EXPECT_EQUAL( SW_TRUE, subject._bActive ); // 같은 바이트의 이웃 비트는 그대로다
+
+    float64 number = -1.0;
+    SW_EXPECT_TRUE( pPropCanJump->writeObjectNumber( flagIndex, &subject, 0.0 ) );
+    SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
+    SW_EXPECT_NEAR( 0.0, number, 1e-9 );
+
+    SW_EXPECT_TRUE( pPropScore->writeObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, 42.0 ) );
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, number ) );
+    SW_EXPECT_NEAR( 42.0, number, 1e-9 );
+}
+
+/**
  * @brief [ReflectionBitfieldTest] 비트필드 JSON, XML, Binary 직렬화 라운드트립 검증
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldSerializationRoundtrip )

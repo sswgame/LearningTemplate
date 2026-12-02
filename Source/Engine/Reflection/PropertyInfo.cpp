@@ -165,6 +165,18 @@ namespace sw
         return true;
     }
 
+    bool PropertyInfo::writeObjectNumber( const ReflectBuiltinIndex builtinIndex, void* pInstance, const float64 value ) const
+    {
+        if ( pInstance == nullptr )
+            return false;
+        if ( _bIsBitField == SW_TRUE || ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) == ReflectBuiltinClass::Bool )
+        {
+            setValue<bool>( static_cast<uint8*>( pInstance ), value != 0.0 );
+            return true;
+        }
+        return writeNumber( builtinIndex, getRawPointer( pInstance ), value );
+    }
+
     bool PropertyInfo::writeNumber( const ReflectBuiltinIndex builtinIndex, void* pValue, const float64 value ) const
     {
         if ( builtinIndex != ReflectBuiltinOf<Duration>::kIndex )

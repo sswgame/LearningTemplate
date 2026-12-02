@@ -20,6 +20,7 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/Reflection/ReflectValueBinding.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/Scene.h"
@@ -33,7 +34,7 @@ namespace sw::editor
     namespace
     {
         /**
-         * @brief 주 선택 오브젝트의 `-gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`) 값을 읽습니다. 숫자 프로퍼티(float32, int32, uint32)만 읽습니다.
+         * @brief 주 선택 오브젝트의 `-gv_editorWatchProperty`(`<컴포넌트 타입>.<프로퍼티>`) 값을 읽습니다. 수 · bool · 비트필드 깃발(0/1)을 읽습니다(`PropertyInfo::readObjectNumber`).
          * @details 선택이 없거나 그 컴포넌트나 프로퍼티가 없으면 값을 내지 않는다.
          */
         [[nodiscard]] bool tryGetSelectedProperty( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -52,15 +53,7 @@ namespace sw::editor
             const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( watchedProperty.substr( dot + 1 ).c_str() ) );
             if ( pProperty == nullptr )
                 return false;
-            if ( pProperty->_typeName == hashed_string( "float32" ) )
-                outValue = static_cast<float64>( *pProperty->getValuePointer<float32>( pComponent ) );
-            else if ( pProperty->_typeName == hashed_string( "int32" ) )
-                outValue = static_cast<float64>( *pProperty->getValuePointer<int32>( pComponent ) );
-            else if ( pProperty->_typeName == hashed_string( "uint32" ) )
-                outValue = static_cast<float64>( *pProperty->getValuePointer<uint32>( pComponent ) );
-            else
-                return false;
-            return true;
+            return pProperty->readObjectNumber( pProperty->resolveValueFacts( editor::getSubsystem<TypeRegistry>() )._builtinIndex, static_cast<const void*>( pComponent ), outValue );
         }
 
         /**
@@ -89,7 +82,7 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 선택한 오브젝트 모두의 `-gv_editorWatchProperty` 값의 합입니다. 다중 편집이 모든 오브젝트에 적용되었는지 확인하는 데 씁니다. 숫자 프로퍼티만 읽습니다. */
+        /** @brief 선택한 오브젝트 모두의 `-gv_editorWatchProperty` 값의 합입니다. 다중 편집이 모든 오브젝트에 적용되었는지 확인하는 데 씁니다. 읽는 형식은 `Editor.SelectedProperty` 와 같습니다. */
         [[nodiscard]] bool tryGetSelectedPropertySum( const GameObjectManager* /*pManager*/, float64& outValue )
         {
             const bool   bEditorActive   = isWatchEditorActive( __func__ );
@@ -101,6 +94,7 @@ namespace sw::editor
             editor::getMainSceneSelection().getSelectedObjects( listSelected );
             const hashed_string typeName( watchedProperty.substr( 0, dot ).c_str() );
             const hashed_string propertyName( watchedProperty.substr( dot + 1 ).c_str() );
+            const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
             float64             sum{ 0.0 };
             for ( GameObject* pObject : listSelected )
             {
@@ -108,14 +102,10 @@ namespace sw::editor
                 if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
                     return false;
                 const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( propertyName );
-                if ( pProperty == nullptr )
+                float64             value     = 0.0;
+                if ( pProperty == nullptr || pProperty->readObjectNumber( pProperty->resolveValueFacts( registry )._builtinIndex, static_cast<const void*>( pComponent ), value ) == false )
                     return false;
-                if ( pProperty->_typeName == hashed_string( "float32" ) )
-                    sum += static_cast<float64>( *pProperty->getValuePointer<float32>( pComponent ) );
-                else if ( pProperty->_typeName == hashed_string( "int32" ) )
-                    sum += static_cast<float64>( *pProperty->getValuePointer<int32>( pComponent ) );
-                else
-                    return false;
+                sum += value;
             }
             outValue = sum;
             return listSelected.empty() == false;
