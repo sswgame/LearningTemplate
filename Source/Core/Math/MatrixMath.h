@@ -387,8 +387,8 @@ namespace sw
          * @details 경계 구를 이 행렬로 옮길 때 반지름에 곱합니다. 회전 · 부등 스케일이 섞여도 구가 물체를 덮습니다(언리얼 `GetMaximumAxisScale`).
          */
         float32 getMaximumAxisLength() const noexcept;
-        /** @brief 회전을 구합니다(decomposeLossy() 의 회전 부분). */
-        quaternion getRotation() const noexcept;
+        /** @brief 회전을 구합니다(decomposeLossy() 의 회전 부분). 축 길이로 나눠 얻으므로 같은 근사입니다. */
+        quaternion getRotationLossy() const noexcept;
         /** @brief 이동(마지막 행)을 반환합니다. */
         float3 getTranslation() const noexcept;
 

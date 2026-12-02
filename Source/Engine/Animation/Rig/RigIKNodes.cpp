@@ -127,7 +127,7 @@ namespace sw
                     if ( chainIndex + 1 < listChainBone.size() )
                     {
                         const float3 toNext   = listReference[listChainBone[chainIndex + 1]].getTranslation() - listReference[bone].getTranslation();
-                        const float3 boneAxis = float3::transform( toNext, listReference[bone].getRotation().inverse() ).normalize();
+                        const float3 boneAxis = float3::transform( toNext, listReference[bone].getRotationLossy().inverse() ).normalize();
                         limit._boneAxis       = ( boneAxis.getLengthSquared() > 0.5f ) ? boneAxis : float3::UnitY;
                     }
                 }
@@ -352,7 +352,7 @@ namespace sw
                     // 모델 공간 축을 레퍼런스 포즈의 본 로컬 축으로 바꾼다. 원형(`_params`)의 축은 그대로 두어 다시 묶어도 같은 값이다.
                     vector<float4x4> listReference;
                     RigIKNodesInternal::computeReferenceModel( *context._pSkeleton, listReference );
-                    _aimAxis = float3::transform( _params._aimAxis.normalize(), listReference[_bone].getRotation().inverse() ).normalize();
+                    _aimAxis = float3::transform( _params._aimAxis.normalize(), listReference[_bone].getRotationLossy().inverse() ).normalize();
                 }
                 for ( ChainEntry& entry : _listChain )
                 {

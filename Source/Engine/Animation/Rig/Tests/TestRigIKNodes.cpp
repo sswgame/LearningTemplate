@@ -164,7 +164,7 @@ namespace
         void refreshModel() { _pose.computeModelSpace( _skeleton.getParentIndices(), _listModel ); }
 
         [[nodiscard]] float3     position( uint32 bone ) const { return _listModel[bone].getTranslation(); }
-        [[nodiscard]] quaternion rotation( uint32 bone ) const { return _listModel[bone].getRotation(); }
+        [[nodiscard]] quaternion rotation( uint32 bone ) const { return _listModel[bone].getRotationLossy(); }
         [[nodiscard]] float32    segment( uint32 from, uint32 to ) const { return ( position( to ) - position( from ) ).getLength(); }
 
         /** @brief 두 회전이 같으면(부호 무시) 1 에 가까운 값입니다. */
