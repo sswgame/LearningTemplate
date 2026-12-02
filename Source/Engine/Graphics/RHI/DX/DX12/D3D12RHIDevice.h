@@ -616,7 +616,7 @@ namespace sw
         /**
          * @brief 전송 리스트 @p pList 에 텍스처를 추적 상태에서 @p detourState 로(@p bLeave) 또는 그 반대로 옮기는 배리어를 기록합니다. 추적 값은 바꾸지 않는다.
          * @details 복사 전이는 추적 상태에서 출발해 같은 상태로 돌아와야 SRV 바인딩 경로(COMMON 암묵 승격)가 그대로 맞는다. 상태가 서브리소스마다 갈라졌으면 서브리소스마다 낸다(R-10).
-         *          추적하지 않는 텍스처(오프스크린이 아닌 것)는 COMMON 이다.
+         *          추적하지 않는 텍스처(오프스크린이 아닌 것)는 COMMON 이다. 복사 큐 리스트에는 아무것도 기록하지 않는다(COMMON 에서 암시적 승격 · 감쇠).
          */
         void recordTextureStateDetour( ID3D12GraphicsCommandList* pList, RHITextureHandle texture, ID3D12Resource* pResource, D3D12_RESOURCE_STATES detourState, bool bLeave );
         /** @brief 오프스크린 레코드를 찾아 @p slice 면의 뷰와 함께 복사합니다. 오프스크린 레코드가 없으면 false 입니다(락 없음 — 레코드는 만든 뒤 바뀌지 않는다). */
@@ -769,7 +769,7 @@ namespace sw
         [[nodiscard]] bool beginTransferJob( D3D12TransferJob& outJob, D3D12_COMMAND_LIST_TYPE type );
         /**
          * @brief 텍스처 전체 업로드를 복사 큐로 낼지 정합니다. 복사 큐가 있고, 모든 서브리소스의 추적 상태가 COMMON 이며, 앞선 쓰기 전송이 없을 때만 참입니다.
-         * @details 복사 큐는 COMMON · COPY_DEST · COPY_SOURCE 상태만 다룬다. 첫 업로드 전에는 그래픽스 큐가 이 텍스처를 읽지 않는다(bindless 등록이 첫 업로드 완료를 기다린다,
+         * @details 복사 큐는 COMMON 상태로 시작하는 리소스만 받고 배리어 없이 COPY_DEST 로 암시적 승격한다. 첫 업로드 전에는 그래픽스 큐가 이 텍스처를 읽지 않는다(bindless 등록이 첫 업로드 완료를 기다린다,
          *          `RHITransferSerials::isFirstUploadComplete`). 두 번째 쓰기부터는 그래픽스 큐가 읽는 중일 수 있어 그래픽스 큐에 낸다.
          */
         [[nodiscard]] bool isCopyQueueUpload( RHITextureHandle texture );

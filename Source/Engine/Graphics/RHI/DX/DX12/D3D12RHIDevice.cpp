@@ -164,6 +164,11 @@ namespace sw
     {
         // 전송 리스트의 복사는 추적 상태에서 잠시 @p detourState 로 갔다가 같은 상태로 돌아온다 — 추적 값은 바꾸지 않는다. 서브리소스마다 상태가 갈라졌으면
         // 서브리소스마다 배리어를 낸다(R-10). 추적하지 않는 텍스처는 COMMON 에서 출발한다.
+        // 복사 큐 리스트에는 배리어를 내지 않는다. 복사 큐는 COMMON 에서 시작한 리소스만 받고(isCopyQueueUpload 가 보장), 복사가 COPY_DEST · COPY_SOURCE 로
+        // 암시적 승격하며, ExecuteCommandLists 가 끝나면 COMMON 으로 감쇠한다. COPY_DEST 로 바꾸는 배리어는 디버그 레이어가 오류로 본다(enhanced barriers 의 복사 큐는
+        // COMMON 레이아웃만 쓴다). https://learn.microsoft.com/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#implicit-state-transitions
+        if ( pList->GetType() == D3D12_COMMAND_LIST_TYPE_COPY )
+            return;
         const auto emit = [pList, pResource, detourState, bLeave]( uint32 subresource, D3D12_RESOURCE_STATES tracked )
         {
             if ( tracked == detourState )
@@ -2835,7 +2840,7 @@ namespace sw
     {
         if ( _copyQueue == nullptr )
             return false;
-        // 복사 큐 리스트는 COMMON · COPY_* 상태만 옮긴다. 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
+        // 복사 큐는 COMMON 상태의 리소스만 받는다(배리어 없이 암시적 승격 · 감쇠). 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
         // 추적 상태가 없는 텍스처는 COMMON 에서 출발한다고 본다(recordTextureStateDetour).
         const TextureRecord* const pRecord = _gpuTextures.get( texture );
         if ( pRecord == nullptr || findTextureTransferSerial( texture ) != 0 )
