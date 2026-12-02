@@ -74,10 +74,19 @@ namespace sw
         int32    _maxQueuedSendBytes{ StreamLimit::kDefaultMaxQueuedSendBytes };      ///< 넘으면 `QueueFull`
         int32    _maxHeldReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 읽기를 멈출 수 없는 전송(웹)이 멈춘 동안 들고 있는 바이트 상한 — 넘으면 닫는다
         int32    _listenBacklog{ 512 };
+        int32    _maxReadsPerEvent{ 16 };                            ///< 읽기 차례 한 번에 한 연결을 읽는 횟수 상한. 남은 바이트는 다음 루프 차례로 미룬다(Netty `maxMessagesPerRead` 16)
+        int32    _maxReadBytesPerEvent{ 256 * 1024 };                ///< 읽기 차례 한 번의 바이트 상한. `_receiveChunkBytes` 이상이어야 한다
         Duration _idleTimeoutSeconds{ Duration::fromSeconds( 60 ) }; ///< 0 = 끈다. 위 층의 핑 간격보다 길게
         Duration _connectTimeoutSeconds{ Duration::fromSeconds( 10 ) };
         Duration _closeLingerSeconds{ Duration::fromSeconds( 5 ) }; ///< 우아한 종료가 저쪽 FIN 을 기다리는 상한
         uint8    _bTCPNoDelay{ SW_TRUE };                           ///< TCP_NODELAY — 요청-응답은 지연 확인과 Nagle 이 겹치면 40 ms 씩 늦는다
+
+        /**
+         * @brief 플랫폼 전송이 `initialize` 에서 부르는 검사입니다. 틀린 값이면 오류를 남기고 false 다(고쳐 쓰지 않는다).
+         * @details 읽기 예산 계약: 한 연결은 읽기 차례 한 번에 `_maxReadsPerEvent` 번 · `_maxReadBytesPerEvent` 바이트까지만 읽는다. epoll 은 에지 트리거라 남긴 연결을 준비 목록에
+         *          넣어 돌아가며 읽고(epoll(7) 의 기아 주의), IOCP 는 완료 하나가 읽기 한 번(`_receiveChunkBytes` 이하)이라 같은 계약을 그대로 지킨다.
+         */
+        [[nodiscard]] bool validate() const;
     };
 } // namespace sw
 

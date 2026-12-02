@@ -6,7 +6,6 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -15,6 +14,7 @@
 #include "Core/Network/Transport/NativeSocketAddress.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
+#include "Core/Network/Transport/StreamConnectionTable.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -131,7 +131,6 @@ namespace sw
         public:
             IocpConnection()
                 : StreamConnectionState{}
-                , _mutex{}
                 , _receiveBuffer{}
                 , _receiveOperation{}
                 , _sendOperation{}
@@ -144,7 +143,6 @@ namespace sw
             {
             }
 
-            mutex&       getMutex() { return _mutex; }
             const uint8* getReceiveData() const { return _receiveBuffer.data(); }
 
             /** @brief 빈 슬롯 @p index 를 소켓 @p socket 의 연결로 엽니다(잠금 안). 여는 쪽이 작업 참조를 하나 잡는다 — 열림 콜백(수락)이나 ConnectEx(연결)가 끝나면 놓는다. */
@@ -383,7 +381,6 @@ namespace sw
             }
 
         private:
-            mutex         _mutex;
             vector<uint8> _receiveBuffer;
             IocpOperation _receiveOperation; ///< 연결 중에는 ConnectEx 가 같은 슬롯을 쓴다(받기는 연결이 열린 뒤에 건다).
             IocpOperation _sendOperation;
@@ -411,80 +408,39 @@ namespace sw
     {
         using Internal = IocpStreamTransportInternal;
 
-        mutable mutex                                      _tableMutex;
-        vector<unique_ptr<IocpConnection>> _listConnection SW_GUARDED_BY( _tableMutex );
-        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot     SW_GUARDED_BY( _tableMutex );
-        unique_ptr<IocpAcceptSlot[]>                       _arrAcceptSlot;
-        vector<sw::thread>                                 _listThread;
-        OnceInit<StreamTransportDesc>                      _settings; ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
-        OnceInit<IStreamHandler*>                          _pHandler; ///< 위와 같다.
-        HANDLE                                             _completionPort{ nullptr };
-        atomic<SOCKET>                                     _listenSocket{ INVALID_SOCKET }; ///< I/O 스레드가 읽는 동안 `shutdown` 이 다른 스레드에서 비운다. 유효하게 보이면 `_arrAcceptSlot` 도 보인다(`listen` 이 칸을 먼저 만든다)
-        LPFN_ACCEPTEX                                      _pAcceptEx{ nullptr };
-        atomic<LPFN_CONNECTEX>                             _pConnectEx{ nullptr };
-        atomic<int64>                                      _nextSweepNanoseconds{ 0 }; // 원자 칸이라 정수 틱(MonotonicNanoseconds::count)으로 든다
-        atomic<int32>                                      _pendingAcceptCount{ 0 };
-        atomic<int32>                                      _openCount{ 0 };
-        atomic<uint64>                                     _acceptedCount{ 0 };
-        atomic<uint64>                                     _connectedCount{ 0 };
-        atomic<uint64>                                     _closedCount{ 0 };
-        atomic<uint64>                                     _receivedBytes{ 0 };
-        atomic<uint64>                                     _sentBytes{ 0 };
-        atomic<uint64>                                     _receiveCallCount{ 0 };
-        atomic<uint64>                                     _sendCallCount{ 0 };
-        StopSource                                         _stop;
-        atomic<bool>                                       _bExitThreads{ false };   ///< I/O 스레드가 끝난다. 종료 키는 깨우기만 한다(한 배치에서 종료 키 여럿을 한 스레드가 가져갈 수 있다).
-        atomic<bool>                                       _bPortFailed{ false };    ///< 완료 포트가 실패했다. I/O 스레드는 모두 나가고, 마지막 스레드가 `failPort` 로 맡은 것을 끝낸다
-        atomic<int32>                                      _runningThreadCount{ 0 }; ///< 아직 도는 I/O 스레드 수(`initialize` 가 띄우기 전에 정한다)
-        uint16                                             _listenPort{ 0 };
-        NetAddressFamily                                   _listenFamily{ NetAddressFamily::Ipv4 }; ///< 리슨 소켓의 주소군 — 받기 칸의 소켓을 같은 군으로 연다
-        uint8                                              _bInitialized{ SW_FALSE };
+        StreamConnectionTable<IocpConnection> _table;
+        unique_ptr<IocpAcceptSlot[]>          _arrAcceptSlot;
+        vector<sw::thread>                    _listThread;
+        OnceInit<StreamTransportDesc>         _settings; ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
+        OnceInit<IStreamHandler*>             _pHandler; ///< 위와 같다.
+        HANDLE                                _completionPort{ nullptr };
+        atomic<SOCKET>                        _listenSocket{ INVALID_SOCKET }; ///< I/O 스레드가 읽는 동안 `shutdown` 이 다른 스레드에서 비운다. 유효하게 보이면 `_arrAcceptSlot` 도 보인다(`listen` 이 칸을 먼저 만든다)
+        LPFN_ACCEPTEX                         _pAcceptEx{ nullptr };
+        atomic<LPFN_CONNECTEX>                _pConnectEx{ nullptr };
+        atomic<int64>                         _nextSweepNanoseconds{ 0 }; // 원자 칸이라 정수 틱(MonotonicNanoseconds::count)으로 든다
+        atomic<int32>                         _pendingAcceptCount{ 0 };
+        StopSource                            _stop;
+        atomic<bool>                          _bExitThreads{ false };   ///< I/O 스레드가 끝난다. 종료 키는 깨우기만 한다(한 배치에서 종료 키 여럿을 한 스레드가 가져갈 수 있다).
+        atomic<bool>                          _bPortFailed{ false };    ///< 완료 포트가 실패했다. I/O 스레드는 모두 나가고, 마지막 스레드가 `failPort` 로 맡은 것을 끝낸다
+        atomic<int32>                         _runningThreadCount{ 0 }; ///< 아직 도는 I/O 스레드 수(`initialize` 가 띄우기 전에 정한다)
+        uint16                                _listenPort{ 0 };
+        NetAddressFamily                      _listenFamily{ NetAddressFamily::Ipv4 }; ///< 리슨 소켓의 주소군 — 받기 칸의 소켓을 같은 군으로 연다
+        uint8                                 _bInitialized{ SW_FALSE };
 
         // ---- 슬롯 ----
 
-        StreamConnectionHandle allocateConnection( SOCKET socket, const NetAddress& remote, StreamConnectionPhase state, IocpConnection*& pOutConnection )
+        /** @brief 새 연결 슬롯을 엽니다. 표가 가득 찼으면 nullptr 이다(부르는 쪽이 소켓을 닫는다). */
+        IocpConnection* allocateConnection( SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
         {
-            ScopedLock<mutex> lock{ _tableMutex };
-            uint32            index = 0;
-            if ( _freeSlot.tryPop( index ) == false )
-            {
-                index = static_cast<uint32>( _listConnection.size() );
-                _listConnection.push_back( make_unique<IocpConnection>() );
-            }
-            IocpConnection&   connection = *_listConnection[index];
-            ScopedLock<mutex> connectionLock{ connection.getMutex() };
-            connection.openLocked( index, socket, remote, state, _settings.get() );
-            _openCount.fetch_add( 1, std::memory_order_relaxed );
-            pOutConnection = &connection;
-            return connection.makeHandle( index );
-        }
-
-        /** @brief 핸들의 슬롯을 반환합니다. 세대는 부르는 쪽이 연결 잠금 안에서 `isLive` 로 확인합니다. 슬롯 객체는 지워지지 않습니다. */
-        IocpConnection* findConnection( StreamConnectionHandle handle ) const
-        {
-            ScopedLock<mutex> lock{ _tableMutex };
-            if ( handle.isValid() == false || handle.index() >= _listConnection.size() )
-                return nullptr;
-            return _listConnection[handle.index()].get();
-        }
-
-        IocpConnection& getConnection( uint32 index ) const
-        {
-            ScopedLock<mutex> lock{ _tableMutex };
-            return *_listConnection[index];
+            return _table.allocate( [&]( IocpConnection& connection, uint32 index )
+            { connection.openLocked( index, socket, remote, phase, _settings.get() ); }, outHandle );
         }
 
         void retire( IocpConnection& connection, StreamConnectionHandle handle, StreamCloseReason reason )
         {
             _pHandler->onStreamClosed( handle, reason );
-            ScopedLock<mutex> lock{ _tableMutex };
-            {
-                ScopedLock<mutex> connectionLock{ connection.getMutex() };
-                connection.freeLocked();
-            }
-            _freeSlot.push( handle.index() );
-            _openCount.fetch_sub( 1, std::memory_order_relaxed );
-            _closedCount.fetch_add( 1, std::memory_order_relaxed );
+            _table.release( connection, handle.index(), []( IocpConnection& freed )
+            { freed.freeLocked(); } );
         }
 
         /** @brief 작업 하나(또는 콜백 중 표시)를 놓고, 마지막이면 닫힘을 알립니다. */
@@ -506,7 +462,7 @@ namespace sw
 
         void handleReceive( uint32 index, bool bSucceeded, DWORD transferred )
         {
-            IocpConnection&        connection = getConnection( index );
+            IocpConnection&        connection = _table.get( index );
             StreamConnectionHandle handle{};
             bool                   bDeliver = false;
             {
@@ -516,8 +472,7 @@ namespace sw
             }
             if ( bDeliver )
             {
-                _receivedBytes.fetch_add( transferred, std::memory_order_relaxed );
-                _receiveCallCount.fetch_add( 1, std::memory_order_relaxed );
+                _table.getCounters().addReceived( transferred );
                 // 받기는 다시 걸기 전이라 버퍼가 그대로다. 작업 수는 아직 유지한다. 콜백 중에 닫혀도 슬롯이 반환되지 않는다.
                 _pHandler->onStreamReceived( handle, connection.getReceiveData(), static_cast<int32>( transferred ) );
                 ScopedLock<mutex> lock{ connection.getMutex() };
@@ -528,7 +483,7 @@ namespace sw
 
         void handleSend( uint32 index, bool bSucceeded, DWORD transferred )
         {
-            IocpConnection&        connection = getConnection( index );
+            IocpConnection&        connection = _table.get( index );
             StreamConnectionHandle handle{};
             bool                   bWritable = false;
             {
@@ -537,10 +492,7 @@ namespace sw
                 bWritable = connection.completeSendLocked( bSucceeded, transferred, _completionPort );
             }
             if ( bSucceeded )
-            {
-                _sentBytes.fetch_add( transferred, std::memory_order_relaxed );
-                _sendCallCount.fetch_add( 1, std::memory_order_relaxed );
-            }
+                _table.getCounters().addSent( transferred, 1 );
             if ( bWritable )
                 _pHandler->onStreamWritable( handle );
             finishOperation( connection, index );
@@ -548,7 +500,7 @@ namespace sw
 
         void handleConnect( uint32 index, bool bSucceeded )
         {
-            IocpConnection&        connection = getConnection( index );
+            IocpConnection&        connection = _table.get( index );
             StreamConnectionHandle handle{};
             NetAddress             remote{};
             bool                   bOpened = false;
@@ -559,7 +511,7 @@ namespace sw
             }
             if ( bOpened )
             {
-                _connectedCount.fetch_add( 1, std::memory_order_relaxed );
+                _table.getCounters()._connectedCount.fetch_add( 1, std::memory_order_relaxed );
                 _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
                 ScopedLock<mutex> lock{ connection.getMutex() };
                 connection.postReceiveLocked( _completionPort );
@@ -629,18 +581,20 @@ namespace sw
                 sockaddr_storage remote{};
                 int32            length = sizeof( remote );
                 (void)getpeername( accepted, reinterpret_cast<sockaddr*>( &remote ), &length );
-                const bool bFull = _openCount.load( std::memory_order_relaxed ) >= _settings->_maxConnections;
-                if ( bFull || CreateIoCompletionPort( reinterpret_cast<HANDLE>( accepted ), _completionPort, Internal::kSocketKey, 0 ) == nullptr )
+                const bool             bFull   = _table.getOpenCount() >= _settings->_maxConnections;
+                const NetAddress       address = NativeSocketAddress::fromNative( remote );
+                StreamConnectionHandle handle{};
+                IocpConnection*        pConnection = nullptr;
+                if ( bFull == false && CreateIoCompletionPort( reinterpret_cast<HANDLE>( accepted ), _completionPort, Internal::kSocketKey, 0 ) != nullptr )
+                    pConnection = allocateConnection( accepted, address, StreamConnectionPhase::Open, handle ); // 표가 가득 차면 nullptr
+                if ( pConnection == nullptr )
                 {
                     Internal::closeAbortive( accepted );
                 }
                 else
                 {
                     Internal::setNoDelay( accepted, _settings->_bTCPNoDelay == SW_TRUE );
-                    IocpConnection*              pConnection = nullptr;
-                    const NetAddress             address     = NativeSocketAddress::fromNative( remote );
-                    const StreamConnectionHandle handle      = allocateConnection( accepted, address, StreamConnectionPhase::Open, pConnection );
-                    _acceptedCount.fetch_add( 1, std::memory_order_relaxed );
+                    _table.getCounters()._acceptedCount.fetch_add( 1, std::memory_order_relaxed );
                     _pHandler->onStreamOpened( handle, address, StreamOpenOrigin::Accepted ); // 받기는 열림 뒤에 건다. 열림이 항상 첫 콜백이어야 하기 때문이다.
                     {
                         ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -660,7 +614,7 @@ namespace sw
 
         void handleRetireProbe( uint32 index )
         {
-            IocpConnection&        connection = getConnection( index );
+            IocpConnection&        connection = _table.get( index );
             StreamConnectionHandle handle{};
             StreamCloseReason      reason  = StreamCloseReason::None;
             bool                   bRetire = false;
@@ -679,21 +633,12 @@ namespace sw
             if ( now.count() < expected || _nextSweepNanoseconds.compare_exchange_strong( expected, ( now + StreamConnectionState::kSweepInterval ).count() ) == false )
                 return;
             retryFailedAccepts();
-            vector<IocpConnection*> listConnection;
-            {
-                ScopedLock<mutex> lock{ _tableMutex };
-                listConnection.reserve( _listConnection.size() );
-                for ( const unique_ptr<IocpConnection>& connection : _listConnection )
-                {
-                    listConnection.push_back( connection.get() );
-                }
-            }
             const Duration idleTimeout = _settings->_idleTimeoutSeconds;
-            for ( IocpConnection* pConnection : listConnection )
+            _table.forEachSlot( [&]( IocpConnection& connection, uint32 )
             {
-                ScopedLock<mutex> lock{ pConnection->getMutex() };
-                pConnection->closeIfExpiredLocked( now, idleTimeout, _completionPort );
-            }
+                ScopedLock<mutex> lock{ connection.getMutex() };
+                connection.closeIfExpiredLocked( now, idleTimeout, _completionPort );
+            } );
         }
 
         /** @brief 완료를 한 배치 기다려 처리합니다. 반환값은 처리한 수이고, 종료 키를 받으면 @p outbStop 이 켜집니다. */
@@ -782,7 +727,7 @@ namespace sw
             if ( listenSocket != INVALID_SOCKET )
                 closesocket( listenSocket ); // 걸린 AcceptEx 가 취소된다
             Deadline reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
-            while ( _openCount.load() > 0 || _pendingAcceptCount.load() > 0 )
+            while ( _table.getOpenCount() > 0 || _pendingAcceptCount.load() > 0 )
             {
                 for ( uint32 index = 0; _arrAcceptSlot != nullptr && index < static_cast<uint32>( Internal::kAcceptPostCount ); ++index )
                 {
@@ -790,22 +735,12 @@ namespace sw
                     if ( slot._socket != INVALID_SOCKET && HasOverlappedIoCompleted( &slot._operation._overlapped ) )
                         handleAccept( index, false ); // 멈추는 중이라 다시 걸지 않는다
                 }
-                vector<IocpConnection*> listConnection;
-                {
-                    ScopedLock<mutex> lock{ _tableMutex };
-                    for ( const unique_ptr<IocpConnection>& connection : _listConnection )
-                    {
-                        listConnection.push_back( connection.get() );
-                    }
-                }
-                for ( uint32 index = 0; index < static_cast<uint32>( listConnection.size() ); ++index )
-                {
-                    failConnectionOperations( *listConnection[index], index );
-                }
+                _table.forEachSlot( [this]( IocpConnection& connection, uint32 index )
+                { failConnectionOperations( connection, index ); } );
                 if ( reportDeadline.isExpired() )
                 {
                     SW_LOG_WARNING_ID( "IocpStreamTransport.CompletionPortFailureStillPending", "%# connection(s) and %# accept(s) still held by the OS after the completion port failed - waiting",
-                                       _openCount.load(), _pendingAcceptCount.load() );
+                                       _table.getOpenCount(), _pendingAcceptCount.load() );
                     reportDeadline = Deadline::after( SystemMonotonicClock::get(), Internal::kPortFailureReport );
                 }
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
@@ -852,7 +787,7 @@ namespace sw
 
     bool IocpStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings )
     {
-        const bool bCannotInitialize = pHandler == nullptr || _state->_bInitialized == SW_TRUE || PlatformSocketUtil::initialize() == false;
+        const bool bCannotInitialize = pHandler == nullptr || _state->_bInitialized == SW_TRUE || settings.validate() == false || PlatformSocketUtil::initialize() == false;
         if ( bCannotInitialize )
             return false;
         const int32 threadCount = settings._ioThreadCount > 0 ? settings._ioThreadCount : 1;
@@ -885,17 +820,14 @@ namespace sw
         const SOCKET listenSocket = state._listenSocket.exchange( INVALID_SOCKET, std::memory_order_acq_rel );
         if ( listenSocket != INVALID_SOCKET )
             closesocket( listenSocket ); // 걸린 AcceptEx 가 실패로 돌아온다.
+        state._table.forEachSlot( [&state]( IocpConnection& connection, uint32 )
         {
-            ScopedLock<mutex> lock{ state._tableMutex };
-            for ( const unique_ptr<IocpConnection>& connection : state._listConnection )
-            {
-                ScopedLock<mutex> connectionLock{ connection->getMutex() };
-                connection->closeSocketLocked( StreamCloseReason::Shutdown, true, state._completionPort );
-            }
-        }
+            ScopedLock<mutex> connectionLock{ connection.getMutex() };
+            connection.closeSocketLocked( StreamCloseReason::Shutdown, true, state._completionPort );
+        } );
         // 닫힘 콜백이 모두 나가고 걸린 수락이 돌아올 때까지 돈다(스레드가 없으면 여기서 돈다).
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
-        while ( ( state._openCount.load() > 0 || state._pendingAcceptCount.load() > 0 ) && deadline.isExpired() == false )
+        while ( ( state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0 ) && deadline.isExpired() == false )
         {
             if ( state._listThread.empty() )
             {
@@ -909,8 +841,8 @@ namespace sw
                 ThreadUtil::sleep( Duration::fromMilliseconds( 1 ) );
             }
         }
-        if ( state._openCount.load() > 0 || state._pendingAcceptCount.load() > 0 )
-            SW_LOG_ERROR_ID( "IocpStreamTransport.IocpStreamTransportShutdownTimedOut", "IocpStreamTransport::shutdown timed out with %# connections and %# accepts outstanding", state._openCount.load(), state._pendingAcceptCount.load() );
+        if ( state._table.getOpenCount() > 0 || state._pendingAcceptCount.load() > 0 )
+            SW_LOG_ERROR_ID( "IocpStreamTransport.IocpStreamTransportShutdownTimedOut", "IocpStreamTransport::shutdown timed out with %# connections and %# accepts outstanding", state._table.getOpenCount(), state._pendingAcceptCount.load() );
         state._bExitThreads.store( true, std::memory_order_release );
         for ( size_t index = 0; index < state._listThread.size(); ++index )
         {
@@ -994,12 +926,17 @@ namespace sw
             pConnectEx = IocpStreamTransportInternal::findExtension<LPFN_CONNECTEX>( socket, WSAID_CONNECTEX );
             state._pConnectEx.store( pConnectEx, std::memory_order_release );
         }
-        IocpConnection*              pConnection = nullptr;
-        const StreamConnectionHandle handle      = state.allocateConnection( socket, remote, StreamConnectionPhase::Connecting, pConnection );
-        ScopedLock<mutex>            lock{ pConnection->getMutex() };
-        IocpOperation&               operation = pConnection->beginConnectOperationLocked();
-        const NativeSocketAddress    native    = NativeSocketAddress::toNative( remote );
-        const BOOL                   bStarted  = pConnectEx != nullptr && pConnectEx( socket, native.get(), native._length, nullptr, 0, nullptr, &operation._overlapped ) == TRUE;
+        StreamConnectionHandle handle{};
+        IocpConnection*        pConnection = state.allocateConnection( socket, remote, StreamConnectionPhase::Connecting, handle );
+        if ( pConnection == nullptr )
+        {
+            closesocket( socket ); // 슬롯 표가 가득 찼다
+            return StreamConnectionHandle{};
+        }
+        ScopedLock<mutex>         lock{ pConnection->getMutex() };
+        IocpOperation&            operation = pConnection->beginConnectOperationLocked();
+        const NativeSocketAddress native    = NativeSocketAddress::toNative( remote );
+        const BOOL                bStarted  = pConnectEx != nullptr && pConnectEx( socket, native.get(), native._length, nullptr, 0, nullptr, &operation._overlapped ) == TRUE;
         if ( bStarted == FALSE && ( pConnectEx == nullptr || WSAGetLastError() != ERROR_IO_PENDING ) )
         {
             // 바로 실패했다. 닫힘은 I/O 스레드에서 내야 하므로 실패한 완료를 직접 넣는다(여는 쪽의 작업 수를 그 완료가 놓는다).
@@ -1011,7 +948,7 @@ namespace sw
 
     StreamSendResult IocpStreamTransport::send( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
-        IocpConnection* pConnection = _state->findConnection( handle );
+        IocpConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return StreamSendResult::Closed;
         ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -1020,7 +957,7 @@ namespace sw
 
     void IocpStreamTransport::close( StreamConnectionHandle handle, StreamCloseMode mode )
     {
-        IocpConnection* pConnection = _state->findConnection( handle );
+        IocpConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return;
         ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -1029,7 +966,7 @@ namespace sw
 
     void IocpStreamTransport::setReceivePaused( StreamConnectionHandle handle, bool bPaused )
     {
-        IocpConnection* pConnection = _state->findConnection( handle );
+        IocpConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return;
         ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -1049,7 +986,7 @@ namespace sw
 
     NetAddress IocpStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
     {
-        IocpConnection* pConnection = _state->findConnection( handle );
+        IocpConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return NetAddress{};
         ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -1058,17 +995,7 @@ namespace sw
 
     StreamTransportStats IocpStreamTransport::getStats() const
     {
-        const State&         state = *_state;
-        StreamTransportStats stats;
-        stats._acceptedCount    = state._acceptedCount.load();
-        stats._connectedCount   = state._connectedCount.load();
-        stats._closedCount      = state._closedCount.load();
-        stats._receivedBytes    = state._receivedBytes.load();
-        stats._sentBytes        = state._sentBytes.load();
-        stats._receiveCallCount = state._receiveCallCount.load();
-        stats._sendCallCount    = state._sendCallCount.load();
-        stats._openCount        = state._openCount.load();
-        return stats;
+        return _state->_table.getStats();
     }
 } // namespace sw
 

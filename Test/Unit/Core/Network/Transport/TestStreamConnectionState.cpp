@@ -1,7 +1,10 @@
-// StreamConnectionState — IOCP · epoll 이 함께 쓰는 연결 상태 전이: 우아한 종료 단계, 닫기 요청 결정, 시한, 세대.
+// StreamConnectionState · StreamConnectionTable — IOCP · epoll 이 함께 쓰는 연결 상태 전이(우아한 종료 단계, 닫기 요청 결정, 시한, 세대)와 슬롯 표.
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
+#include "Core/Network/Transport/StreamConnectionTable.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -86,4 +89,36 @@ SW_TEST_CASE( StreamConnectionStateTest, RetireOnceAndFreeAdvancesGeneration )
 
     connection.freeLocked();
     SW_EXPECT_FALSE( connection.isCurrentGenerationLocked( handle ) );
+}
+
+/** @brief [StreamConnectionStateTest] 슬롯 표 — 연 슬롯은 핸들로 잠금 없이 찾고, 돌려준 슬롯은 세대가 올라 옛 핸들이 살아 있지 않으며 같은 번호로 다시 열린다 */
+SW_TEST_CASE( StreamConnectionStateTest, TableReusesSlotWithNewGeneration )
+{
+    StreamConnectionTable<StateOnlyConnection> table;
+    StreamConnectionHandle                     first{};
+    StateOnlyConnection*                       pFirst = table.allocate( []( StateOnlyConnection& connection, uint32 ) { connection.open( StreamConnectionPhase::Open ); }, first );
+    SW_REQUIRE_TRUE( pFirst != nullptr );
+    StreamConnectionHandle second{};
+    SW_REQUIRE_TRUE( table.allocate( []( StateOnlyConnection& connection, uint32 ) { connection.open( StreamConnectionPhase::Connecting ); }, second ) != nullptr );
+    SW_EXPECT_EQUAL( 2, table.getOpenCount() );
+    SW_EXPECT_TRUE( table.find( first ) == pFirst );
+    SW_EXPECT_TRUE( table.find( StreamConnectionHandle{} ) == nullptr );
+
+    {
+        ScopedLock<mutex> lock{ pFirst->getMutex() };
+        pFirst->closeSocket( StreamCloseReason::Reset );
+    }
+    table.release( *pFirst, first.index(), []( StateOnlyConnection& freed ) { freed.freeLocked(); } );
+    SW_EXPECT_EQUAL( 1, table.getOpenCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, table.getStats()._closedCount );
+    SW_EXPECT_FALSE( pFirst->isLiveLocked( first ) );
+
+    StreamConnectionHandle reused{};
+    SW_REQUIRE_TRUE( table.allocate( []( StateOnlyConnection& connection, uint32 ) { connection.open( StreamConnectionPhase::Open ); }, reused ) == pFirst );
+    SW_EXPECT_EQUAL( first.index(), reused.index() );
+    SW_EXPECT_TRUE( reused.generation() != first.generation() );
+
+    int32 slotCount = 0;
+    table.forEachSlot( [&]( StateOnlyConnection&, uint32 ) { ++slotCount; } );
+    SW_EXPECT_EQUAL( 2, slotCount ); // 빈 칸 목록을 먼저 써 새 칸을 만들지 않았다
 }

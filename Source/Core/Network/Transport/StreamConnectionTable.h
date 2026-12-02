@@ -1,0 +1,168 @@
+/**
+ * @file StreamConnectionTable.h
+ * @brief 스트림 전송의 연결 슬롯 표입니다(슬롯 할당 · 핸들로 찾기 · 반환 · 훑기 · 통계). 플랫폼 전송(IOCP · epoll)이 같은 표 하나를 쓴다.
+ * @details 슬롯은 `PagedArray`(고정 청크 표) 안에 제자리 생성되어 주소가 옮겨지지 않는다. 그래서 핸들로 찾기(`find`) · 번호로 얻기(`get`) · 훑기(`forEachSlot`)는
+ *          표 잠금을 잡지 않는다. 표 잠금은 슬롯을 열고 돌려줄 때(빈 칸 목록 · 청크 발행)만 잡으므로 보내기 · 받기 · 받기 쉼 · 주소 조회 길에는 전역 잠금이 없다.
+ *          세대 확인은 부르는 쪽이 그 연결의 잠금 안에서 한다(`StreamConnectionState::isLiveLocked`). 언리얼 `FChunkedFixedUObjectArray` 도 같은 이유로 고정 청크 표 위에서
+ *          잠금 없이 읽는다. 담을 수 있는 슬롯 수는 `kCapacity` 이고, 넘으면 `allocate` 가 nullptr 이다(수락은 닫고 연결은 무효 핸들을 돌려준다).
+ */
+#pragma once
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/IDAllocator.h"
+#include "Core/Container/PagedArray.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Network/Transport/StreamConnectionState.h"
+
+namespace sw
+{
+    /** @brief 전송 누계 통계 중 슬롯 표 밖에서 세는 몫입니다(열린 · 닫힌 수는 표가 센다). 모두 relaxed 원자 값이다. */
+    struct StreamTransportCounters
+    {
+        atomic<uint64> _acceptedCount{ 0 };
+        atomic<uint64> _connectedCount{ 0 };
+        atomic<uint64> _receivedBytes{ 0 };
+        atomic<uint64> _sentBytes{ 0 };
+        atomic<uint64> _receiveCallCount{ 0 };
+        atomic<uint64> _sendCallCount{ 0 };
+
+        void addReceived( uint64 byteCount )
+        {
+            _receivedBytes.fetch_add( byteCount, std::memory_order_relaxed );
+            _receiveCallCount.fetch_add( 1, std::memory_order_relaxed );
+        }
+        void addSent( uint64 byteCount, uint64 callCount )
+        {
+            _sentBytes.fetch_add( byteCount, std::memory_order_relaxed );
+            _sendCallCount.fetch_add( callCount, std::memory_order_relaxed );
+        }
+    };
+
+    /**
+     * @class StreamConnectionTable
+     * @tparam TConnection `StreamConnectionState` 를 상속한 플랫폼 연결 형식(기본 생성할 수 있어야 한다)
+     */
+    template <typename TConnection>
+    class StreamConnectionTable
+    {
+        static_assert( std::is_base_of_v<StreamConnectionState, TConnection>, "StreamConnectionTable needs a connection type derived from StreamConnectionState" );
+
+    public:
+        /** @brief 청크 하나의 슬롯 수입니다. 청크는 처음 닿을 때 만든다(연결이 적은 전송이 큰 청크를 들지 않게 작게 둔다). */
+        static constexpr uint32 kSlotsPerChunk = 64;
+        /** @brief 청크 표의 칸 수입니다. 표 하나가 드는 고정 크기는 칸마다 포인터 둘이다. */
+        static constexpr uint32 kMaxChunkCount = 4096;
+
+    private:
+        using SlotArray = PagedArray<TConnection, PagedArrayIndexed<kSlotsPerChunk, kMaxChunkCount>>;
+
+    public:
+        /** @brief 담을 수 있는 슬롯 수입니다(64 × 4096 = 262 144). */
+        static constexpr uint64 kCapacity = SlotArray::kCapacity;
+
+        StreamConnectionTable()                                          = default;
+        StreamConnectionTable( const StreamConnectionTable& )            = delete;
+        StreamConnectionTable& operator=( const StreamConnectionTable& ) = delete;
+
+        /**
+         * @brief 빈 슬롯 하나를 잡아 @p fnOpenLocked(TConnection&, uint32 index) 로 엽니다(표 잠금과 그 연결의 잠금 안). 열린 수를 하나 올린다.
+         * @return 연 슬롯. 표가 가득 찼으면(`kCapacity`) nullptr 이고 @p outHandle 은 그대로다.
+         */
+        template <typename FnOpenLocked>
+        TConnection* allocate( FnOpenLocked&& fnOpenLocked, StreamConnectionHandle& outHandle )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            uint32            index = 0;
+            if ( _freeSlot.tryPop( index ) == false )
+            {
+                index = _slotCount.load( std::memory_order_relaxed );
+                if ( _listSlot.ensure( index ) == nullptr )
+                    return nullptr;
+                _slotCount.store( index + 1, std::memory_order_release ); // 청크를 발행한 뒤에 늘린다. 잠금 없이 훑는 쪽은 늘어난 수까지 청크를 본다
+            }
+            TConnection&      connection = *_listSlot.find( index );
+            ScopedLock<mutex> connectionLock{ connection.getMutex() };
+            fnOpenLocked( connection, index );
+            _openCount.fetch_add( 1, std::memory_order_relaxed );
+            outHandle = connection.makeHandle( index );
+            return &connection;
+        }
+
+        /** @brief 핸들의 슬롯입니다. 잠금을 잡지 않는다. 무효 · 범위 밖 · 아직 없는 칸이면 nullptr 이다. 세대는 부르는 쪽이 연결 잠금 안에서 본다. */
+        TConnection* find( StreamConnectionHandle handle ) const
+        {
+            if ( handle.isValid() == false )
+                return nullptr;
+            return _listSlot.find( handle.index() );
+        }
+
+        /** @brief 번호 @p index 의 슬롯입니다(이 표가 내준 번호여야 한다 — 입출력 통지에 실린 번호). 잠금을 잡지 않는다. */
+        TConnection& get( uint32 index ) const
+        {
+            TConnection* pConnection = _listSlot.find( index );
+            SW_ASSERT( pConnection != nullptr );
+            return *pConnection;
+        }
+
+        /**
+         * @brief 닫힘을 알린 슬롯을 돌려줍니다. 그 연결의 잠금 안에서 @p fnFreeLocked(TConnection&) 로 비운 뒤 빈 칸 목록에 넣는다.
+         * @details 표 잠금을 먼저 잡는다(`allocate` 와 같은 순서). 비우기 전에 빈 칸 목록에 넣으면 다른 스레드가 아직 닫는 중인 슬롯을 연다.
+         */
+        template <typename FnFreeLocked>
+        void release( TConnection& connection, uint32 index, FnFreeLocked&& fnFreeLocked )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            {
+                ScopedLock<mutex> connectionLock{ connection.getMutex() };
+                fnFreeLocked( connection );
+            }
+            _freeSlot.push( index );
+            _openCount.fetch_sub( 1, std::memory_order_relaxed );
+            _closedCount.fetch_add( 1, std::memory_order_relaxed );
+        }
+
+        /**
+         * @brief 만든 슬롯마다(빈 슬롯 포함) @p fn(TConnection&, uint32 index) 를 부릅니다. 잠금을 잡지도, 목록을 복사하지도 않는다.
+         * @details 훑는 사이 열리고 닫히는 슬롯이 있으므로 @p fn 은 그 연결의 잠금 안에서 상태를 다시 본다. 훑기를 시작한 뒤 새로 만든 칸은 다음 훑기가 본다.
+         */
+        template <typename Fn>
+        void forEachSlot( Fn&& fn ) const
+        {
+            const uint32 slotCount = _slotCount.load( std::memory_order_acquire );
+            for ( uint32 index = 0; index < slotCount; ++index )
+            {
+                fn( *_listSlot.find( index ), index );
+            }
+        }
+
+        int32 getOpenCount() const { return _openCount.load( std::memory_order_acquire ); }
+
+        StreamTransportCounters& getCounters() { return _counters; }
+
+        /** @brief 누계 통계입니다. */
+        StreamTransportStats getStats() const
+        {
+            StreamTransportStats stats;
+            stats._acceptedCount    = _counters._acceptedCount.load( std::memory_order_relaxed );
+            stats._connectedCount   = _counters._connectedCount.load( std::memory_order_relaxed );
+            stats._closedCount      = _closedCount.load( std::memory_order_relaxed );
+            stats._receivedBytes    = _counters._receivedBytes.load( std::memory_order_relaxed );
+            stats._sentBytes        = _counters._sentBytes.load( std::memory_order_relaxed );
+            stats._receiveCallCount = _counters._receiveCallCount.load( std::memory_order_relaxed );
+            stats._sendCallCount    = _counters._sendCallCount.load( std::memory_order_relaxed );
+            stats._openCount        = _openCount.load( std::memory_order_relaxed );
+            return stats;
+        }
+
+    private:
+        mutable SlotArray                    _listSlot{};     ///< 찾기는 잠금 없이, 청크 발행(`ensure`)은 `_mutex` 아래에서
+        mutex                                _mutex{};        ///< 빈 칸 목록과 청크 발행만 지킨다(패킷 길은 잡지 않는다)
+        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot{};     ///< `_mutex` 아래
+        atomic<uint32>                       _slotCount{ 0 }; ///< 만든 슬롯 수(청크 발행 뒤 release 로 늘린다)
+        atomic<int32>                        _openCount{ 0 };
+        atomic<uint64>                       _closedCount{ 0 };
+        StreamTransportCounters              _counters{};
+    };
+} // namespace sw
