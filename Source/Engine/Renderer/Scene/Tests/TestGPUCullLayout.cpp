@@ -42,6 +42,29 @@ SW_TEST_CASE( GPUCullLayoutTest, SegmentsAreContiguous )
 }
 
 /**
+ * @brief [GPUCullLayoutTest] 차례 보존 압축의 배치별 블록 칸이 겹치지 않고 블록 칸 수 안에 든다(gpu_cull.hlsl computeBlockStart · 흩뿌리기의 이분 탐색)
+ * @details 배치 b 의 블록은 (가시 구간 시작 / 64) + b 부터 칸 수 / 64(올림) 개다. 64 의 배수가 아닌 구간 · 빈 배치 · 한 칸 배치를 섞어 이어 붙인다.
+ *          변이: 배치 번호를 더하지 않으면 64 칸 안에 끝나는 배치 둘이 한 블록을 나눠 진다. 블록 칸 수에서 배치 수를 빼면 마지막 블록이 넘어 진다.
+ */
+SW_TEST_CASE( GPUCullLayoutTest, CompactBlocksDoNotOverlap )
+{
+    const uint32     arrCapacity[] = { 1u, 63u, 64u, 65u, 0u, 2u, 127u, 129u, 1u, 1u, 200u, 64u };
+    constexpr uint32 kBatchCount   = static_cast<uint32>( sizeof( arrCapacity ) / sizeof( arrCapacity[0] ) );
+    uint32           visibleBase   = 0u;
+    uint32           nextFree      = 0u; // 앞 배치 블록의 끝
+    for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
+    {
+        const uint32 blockStart = GPUCullLayout::computeBlockStart( visibleBase, batchIndex );
+        const uint32 blockCount = ( arrCapacity[batchIndex] + 63u ) / 64u;
+        SW_EXPECT_TRUE( blockStart >= nextFree );
+        nextFree = blockStart + blockCount;
+        visibleBase += arrCapacity[batchIndex];
+    }
+    SW_EXPECT_TRUE( nextFree <= GPUCullLayout::computeBlockWords( visibleBase, kBatchCount ) );
+    SW_EXPECT_EQUAL( 2u * visibleBase + 2u * GPUCullLayout::computeBlockWords( visibleBase, kBatchCount ), GPUCullLayout::computeVisiblePerSlot( visibleBase, kBatchCount ) );
+}
+
+/**
  * @brief [GPUCullLayoutTest] 컬링 상수(뷰 표, scene_compute_params.hlsli `GPUCullParams` · `GPUCullView`)의 C++ 배치가 상수 버퍼 배치(16 바이트 칸)와 같다
  * @details 앞 칸 32 바이트(장면 크기 넷 · 행 수 uint4) 뒤에 행이 304 바이트씩 이어진다. 변이: 행에 칸을 더하거나 앞 칸의 채움을 빼면 셰이더가 다음 행의 절두체를 읽어 진다.
  */

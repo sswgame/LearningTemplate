@@ -319,6 +319,16 @@ namespace sw
          */
         IndirectArgsReset,
         /**
+         * @brief 차례 보존 압축의 블록 시작 컴퓨트(gpu_cull.hlsl 의 `SW_CULL_BLOCK_OFFSETS`)입니다. 배치 × 슬롯마다 그룹 하나가 64 칸 블록의 보이는 수를 차례로 더해
+         *        블록마다 그리는 칸의 시작 자리와 배치의 인스턴스 개수를 쓴다(언리얼 FInstanceCullingContext 의 블록 접두 합 자리). 컬링 · 2 단계 가림의 뒤 단계 다음 디스패치다.
+         */
+        VisibleInstanceBlockOffsets,
+        /**
+         * @brief 차례 보존 압축의 흩뿌리기 컴퓨트(gpu_cull.hlsl 의 `SW_CULL_COMPACT_INSTANCES`)입니다. 블록 × 슬롯마다 그룹 하나가 성긴 칸의 항목을 칸 차례대로 그리는 칸에 옮긴다.
+         *        블록 시작 다음 · 투명 정렬 앞에 돈다.
+         */
+        VisibleInstanceCompact,
+        /**
          * @brief 컬링 뒤 살아남은 간접 인자만 구간마다 앞으로 모으고 개수를 적는 컴퓨트(gpu_cull.hlsl 의 `SW_CULL_COMPACT_ARGS`)입니다. 컬링 · 2 단계 가림의 뒤 단계 다음 디스패치다.
          */
         IndirectArgsCompact,

@@ -194,9 +194,10 @@ namespace sw
             refreshCPUFilteredSlotLists( phase );
             uploadCPUIndirectCounts( pDevice );
         }
-        // 컬링이 도는 프레임은 슬롯마다의 가시 구간을 시작 인스턴스로 건너뛰므로 스트림이 모든 슬롯의 칸만큼이다(`fillSlotArgs`). 컬링이 없으면 거는 목록의 길이다.
-        ensureInstanceSlotStream( pDevice, _bGPUFillsIndirectCounts != SW_FALSE ? _cullLayout.getVisibleCount()
-                                                                                : MathUtil::max( _snapshot.getVisibleSlotCount(), getCPUFilteredInstanceListCount() ) );
+        // 컬링이 도는 프레임은 슬롯마다의 가시 구간을 시작 인스턴스로 건너뛰므로 스트림이 마지막 슬롯의 그리는 칸 끝까지다(`fillSlotArgs` — 성긴 칸 · 블록 칸은 그리지 않는다).
+        // 컬링이 없으면 거는 목록의 길이다.
+        const uint32 drawnVisibleEnd = _cullLayout._slotCount > 0 ? _cullLayout.getVisibleBase( _cullLayout._slotCount - 1u ) + _snapshot.getVisibleSlotCount() : 0u;
+        ensureInstanceSlotStream( pDevice, _bGPUFillsIndirectCounts != SW_FALSE ? drawnVisibleEnd : MathUtil::max( _snapshot.getVisibleSlotCount(), getCPUFilteredInstanceListCount() ) );
 
         _indirectCommandCount = argsCount;
         _snapshot._bCPUDirty  = SW_FALSE;
@@ -358,9 +359,9 @@ namespace sw
         // 목록은 절두체에 종속이라 슬롯마다 자기 구간이 있다(`GPUCullLayout`).
         constexpr RHIBufferUsage kVisibleUsage =
             RHIBufferUsage::Structured | RHIBufferUsage::ShaderResource | RHIBufferUsage::UnorderedAccess;
-        // 가시 목록은 인스턴스 수가 아니라 가시 구간의 합만큼이다(LOD 그룹의 낮은 단계 배치가 구간을 더 가진다).
+        // 가시 목록은 인스턴스 수가 아니라 가시 구간의 합만큼이다(LOD 그룹의 낮은 단계 배치가 구간을 더 가진다). 슬롯마다 그 두 배와 블록 칸을 더 잡아 컬링이 차례를 지키며 압축한다.
         SW_PROFILE_SCOPE( "RT.GPUScene.visibleBuffers" );
-        _cullLayout._visiblePerSlot = _snapshot.getVisibleSlotCount();
+        _cullLayout._visiblePerSlot = GPUCullLayout::computeVisiblePerSlot( _snapshot.getVisibleSlotCount(), static_cast<uint32>( _snapshot.getAllBatches().size() ) );
         // 인스턴스가 0 이면 버퍼를 놓는 것이라 false 가 맞다.
         const uint32 visibleCount   = _cullLayout.getVisibleCount();
         const bool   bVisibleBuffer = _cullVisible.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), visibleCount, kVisibleUsage, true, true, nullptr );
@@ -596,10 +597,9 @@ namespace sw
             _listScratchBatchInfo[argumentIndex]._localBoundsExtent   = bHasBounds ? ( pBatchMesh->getLocalBoundsMax() - pBatchMesh->getLocalBoundsMin() ) * 0.5f : float3{};
             _listScratchBatchInfo[argumentIndex]._uvDensity           = pBatchMesh != nullptr ? pBatchMesh->getUVDensity() : 0.0f;
             _listScratchBatchInfo[argumentIndex]._meanEdgeLength      = pBatchMesh != nullptr ? pBatchMesh->getMeanEdgeLength() : 0.0f;
-            // 투명은 압축한 뒤 GPU 가 깊이순으로 다시 정렬한다. 한 워크그룹에 안 담기는 큰 배치는 여러 디스패치로 정렬한다.
-            // 불투명은 정렬하지 않아 배치 안 차례가 웨이브의 원자 연산 차례를 따른다(gpu_cull.hlsl appendVisible, 실행마다 다르다). 깊이가 비트까지 같은 화소에서는
-            // 나중에 그린 인스턴스가 이긴다(기본 패스 LessEqual · 프리패스 뒤 Equal). 같은 메시의 인스턴스가 맞닿거나 파고든 선(쌓인 상자 · 바위)이 그런 화소라
-            // 그림이 몇 화소씩 흔들린다. 배치 사이 차례로 생긴 같은 결함은 e6a5fb83e1 이 고쳤고, 배치 안 차례를 지키는 압축은 NEXT "결정성" 줄이다.
+            // 컬링 압축은 배치 안 차례를 그리는 차례대로 지킨다(gpu_cull.hlsl 차례 보존 압축). 깊이가 비트까지 같은 화소(기본 패스 LessEqual · 프리패스 뒤 Equal —
+            // 맞닿은 같은 메시 인스턴스)는 나중에 그린 인스턴스가 이기므로 원자 연산 차례로 모으면 그림이 실행마다 흔들린다. 투명은 압축 뒤 GPU 가 뷰의 정렬 순번으로
+            // 다시 정렬하고 차례를 칸으로 바꾼다(추가 뷰는 순번이 주 시점과 다르다). 한 워크그룹에 안 담기는 큰 배치는 여러 디스패치로 정렬한다.
             GPUBatchSortMode sortMode = GPUBatchSortMode::None;
             if ( infoBatch._blendMode == BlendMode::Transparent )
                 sortMode = ( infoBatch._instanceCount <= kGPUSortMaxElements ) ? GPUBatchSortMode::OneGroup : GPUBatchSortMode::MultiPass;

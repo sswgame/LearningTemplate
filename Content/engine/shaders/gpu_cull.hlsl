@@ -5,18 +5,25 @@
 /**
  * gpu_cull.hlsl — GPU 컬링 + **드로우 커맨드 생성** (언리얼 FInstanceCullingContext 와 같은 자리).
  *
- * 스레드 하나가 인스턴스 하나를 맡는다. 절두체를 통과하면
- *   1) 자기 배치의 `instanceCount` 를 InterlockedAdd 로 하나 올려 **자리 번호를 받고**,
- *   2) 그 자리에 자기 인스턴스 번호를 적는다 (`g_VisibleInstanceIDs`).
- * 그래서 간접 인자의 개수와 인스턴스 목록이 **함께** 만들어진다. 정점 셰이더는 입력 어셈블러가 주는 인스턴스 슬롯
- * (`SW_INSTANCESLOT` — 간접 인자의 startInstanceLocation + 서수)으로 `g_SwVisibleInstanceIDs[slot]` 을 읽어 자기 인스턴스를 찾는다
- * (`InstanceData::resolveID`).
+ * 스레드 하나가 인스턴스 하나를 맡는다. 절두체를 통과하면 자기 배치의 **성긴 칸**(머리 배치 안 번호 자리)에 항목을 적고 그 칸이 든 64 칸 블록의 개수를 하나 올린다.
+ * 같은 파일의 커널 둘이 이어서 차례를 지키며 압축한다(언리얼 FInstanceCullingContext 의 차례 보존 압축):
+ *   1) 블록 시작(`SW_CULL_BLOCK_OFFSETS`) — 배치마다 블록 개수를 차례로 더해 블록마다 그리는 칸의 시작 자리를 쓰고, 합을 그 배치의 `instanceCount` 로 쓴다.
+ *   2) 흩뿌리기(`SW_CULL_COMPACT_INSTANCES`) — 블록마다 칸의 접두 합으로 성긴 칸의 항목을 그리는 칸에 옮긴다.
+ * 그래서 그리는 칸의 차례는 그리는 차례(차례 목록 번호)와 같다. 자리를 원자 연산으로 받으면 웨이브 완료 순서가 그리는 순서가 되어, 깊이가 비트까지 같은 화소
+ * (LessEqual · 프리패스 뒤 Equal — 맞닿은 같은 메시 인스턴스)가 실행마다 갈렸다. 웨이브 연산을 쓰지 않아 모든 백엔드가 같은 커널을 쓴다.
+ * 정점 셰이더는 입력 어셈블러가 주는 인스턴스 슬롯(`SW_INSTANCESLOT` — 간접 인자의 startInstanceLocation + 서수)으로 `g_SwVisibleInstanceIDs[slot]` 을 읽어
+ * 자기 인스턴스를 찾는다(`InstanceData::resolveID`).
+ * 추가 비용은 성긴 칸 비우기 · 읽기 한 번씩과 보이는 항목 쓰기 한 번(그리는 칸으로 옮기기), 블록 칸(칸 수의 1/64), 디스패치 둘이다.
  *
  * 주의: 보이는 **개수만** 세어 `instanceCount` 에 넣으면 드로우는 늘 배치 앞쪽 N 개를 그린다 — 앞이 안 보이고 뒤가
  * 보이는 상황에서 **보이는 쪽이 사라지고 안 보이는 쪽이 그려진다**. 개수만으로는 무엇을 그릴지 고를 수 없어 압축 목록을 만든다.
  *
- * 개수는 디스패치 전에 0 이어야 한다 — 같은 파일의 되돌리기 커널(`SW_CULL_RESET_ARGS`, C++ RenderPassKind::IndirectArgsReset)이 컬링 바로 앞에서
- * 배치마다 0 을 쓴다. CPU 는 배치 표가 바뀔 때만 인자 전체를 올린다.
+ * 성긴 칸은 비어 있고 블록 개수는 0 이어야 한다 — 같은 파일의 되돌리기 커널(`SW_CULL_RESET_ARGS`, C++ RenderPassKind::IndirectArgsReset)이 컬링 바로 앞에서
+ * 비운다(배치마다 개수 0 도 쓴다). CPU 는 배치 표가 바뀔 때만 인자 전체를 올린다.
+ *
+ * 가시 목록의 슬롯 구간(C++ GPUCullLayout::computeVisiblePerSlot — 가시 칸 수 V, 블록 칸 수 W = V / 64 + 배치 수):
+ *   [0, V) 그리는 칸(정점 셰이더가 읽는다), [V, 2V) 성긴 칸(빈 칸은 kInvalidIndex), [2V, 2V + W) 블록 개수, [2V + W, 2V + 2W) 블록 시작 자리.
+ *   배치 b 의 블록 k 는 블록 칸 (b 의 가시 구간 시작 / 64) + b + k 다. 배치를 64 칸에 맞춰 늘이지 않고도 겹치지 않는다(C++ GPUCullLayout::computeBlockStart · 단위 테스트).
  *
  * 바인딩 계약(binding_slots.hlsli): CB b0, 인스턴스 읽기 t0, 배치 구간 읽기 t1, HZB 피라미드 읽기 t2, 차례 → 칸 읽기 t3, 간접 인자 쓰기 u0,
  * 가시 ID 쓰기 u1, LOD 전환 상태 u2, 가려진 차례 표시 u3(2 단계 가림).
@@ -33,9 +40,10 @@
  * 2 단계 가림(행의 _cullPhase.x, C++ FramePassRecorder::recordLateOcclusion — Adria · VQEngine · Niagara 의 two-phase occlusion):
  *   1 앞 단계 — 프레임 그래프에서 지난 프레임 HZB 로 판정하고, 가려져 빠진 불투명(sortMode 0) 차례를 u3 의 목록에 모은다. 머리(binding_slots.hlsli SW_OCCLUDED_ORDERS_*)는
  *     목록 길이와 뒤 단계 그룹 수다(되돌리기 커널이 앞 단계 행이면 비운다).
- *   2 뒤 단계 — 깊이 프리패스 뒤 그 깊이로 다시 지은 HZB 로 목록의 차례만 다시 판정해 이제 보이는 것을 같은 간접 인자에 더한다(개수를 되돌리지 않는다 — 앞 단계 개수 위에 센다).
- *     목록 길이만큼만 돌도록 머리의 그룹 수로 간접 디스패치한다(언리얼 FInstanceCullingContext 의 occluded instance 목록 자리).
- *   투명 정렬 배치(sortMode 1 · 2)는 앞 단계 판정만 본다 — 뒤 단계가 더하면 정렬(instance_sort.hlsl)이 끝난 목록 뒤에 붙어 블렌드 순서가 틀린다.
+ *   2 뒤 단계 — 깊이 프리패스 뒤 그 깊이로 다시 지은 HZB 로 목록의 차례만 다시 판정해 이제 보이는 것을 앞 단계가 남긴 성긴 칸 · 블록 개수에 더한다(되돌리지 않는다).
+ *     압축 커널 둘이 합집합을 다시 차례대로 모아 같은 간접 인자가 둘을 함께 그린다. 목록 길이만큼만 돌도록 머리의 그룹 수로 간접 디스패치한다
+ *     (언리얼 FInstanceCullingContext 의 occluded instance 목록 자리).
+ *   투명 정렬 배치(sortMode 1 · 2)는 앞 단계 판정만 본다. 뒤 단계 압축도 그 배치를 건너뛴다 — 정렬(instance_sort.hlsl)이 차례를 칸으로 바꿔 둔 목록이다.
  *   0 은 한 단계(2 단계를 끈 설정 · 그림자 · 추가 뷰)다.
  */
 
@@ -89,7 +97,7 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VisibleInstanceIDs, 1 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_LODState, 2 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_OccludedOrders, 3 ); // 앞 단계가 가려 빠뜨린 차례 목록(머리 + 차례, 2 단계 가림의 앞 · 뒤 단계만 읽고 쓴다)
 
-/// 커널 셋의 그룹 크기다. 앞 단계가 목록에 64 개를 더할 때마다 뒤 단계 그룹 수를 하나 올린다.
+/// 커널들의 그룹 크기다. 앞 단계가 목록에 64 개를 더할 때마다 뒤 단계 그룹 수를 하나 올린다. 흩뿌리기 커널은 그룹 하나가 블록 하나라 블록 칸 수(1 << SW_CULL_COMPACT_BLOCK_SHIFT)와 같아야 한다.
 #define SW_CULL_THREAD_COUNT 64
 
 /// 컬링 단계(행의 _cullPhase.x) — 머리말 참고. 한 단계(0)는 목록 버퍼를 건드리지 않는다.
@@ -97,6 +105,9 @@ static const uint kCullPhaseEarly    = SW_CULL_PHASE_EARLY;
 static const uint kCullPhaseLate     = SW_CULL_PHASE_LATE;
 static const uint kOccludedCountWord = SW_OCCLUDED_ORDERS_COUNT_WORD;
 static const uint kOccludedListBase  = SW_OCCLUDED_ORDERS_HEADER_UINTS;
+/// 차례 보존 압축의 블록 칸 수(머리말의 슬롯 구간).
+static const uint kCompactBlockShift = SW_CULL_COMPACT_BLOCK_SHIFT;
+static const uint kCompactBlockCells = 1u << SW_CULL_COMPACT_BLOCK_SHIFT;
 /// 이보다 작은 클립 w 는 카메라 뒤로 본다(화면 크기를 눈까지의 거리로 잰다 — 눈이 경계 구 안이면 1 이다).
 static const float kMinOcclusionClipW = SW_OCCLUSION_MIN_CLIP_W;
 /// 이보다 작은 클립 w 는 카메라 뒤 · 눈 가까이로 본다(눈까지의 거리로 잰다. CPU `LODView::computeAllowedError` 의 `kEpsilon` 자리).
@@ -106,6 +117,49 @@ static const uint kLODFadeOutgoing = 16u;
 /// LOD 전환 상태의 위쪽 8비트에 적어 두는 칸 차례(InstanceData::_slotSerial 의 아래 8비트)의 자리 — 다르면 칸을 다른 물체가 받은 것이라 전환을 처음부터 한다.
 static const uint kLODStateSerialShift = 24u;
 static const uint kLODStateSerialMask  = 0xFFu;
+
+/** @brief 블록 칸 수 W 입니다(머리말의 슬롯 구간). */
+uint computeBlockWords()
+{
+    return ( g_Cull._visibleSlotCount >> kCompactBlockShift ) + g_Cull._batchCount;
+}
+
+/** @brief 행 @p viewIndex 의 성긴 칸 @p cell(가시 구간 번호)의 원소 번호입니다. @p cell 이 V 이상이면 바로 뒤의 블록 개수 칸이다(되돌리기 커널이 둘을 한 번에 비운다). */
+uint sparseIndex( uint viewIndex, uint cell )
+{
+    return g_Cull._views[viewIndex]._segment.y + g_Cull._visibleSlotCount + cell;
+}
+
+/** @brief 행 @p viewIndex 의 블록 칸 @p block 의 개수 원소 번호입니다. */
+uint blockCountIndex( uint viewIndex, uint block )
+{
+    return g_Cull._views[viewIndex]._segment.y + 2u * g_Cull._visibleSlotCount + block;
+}
+
+/** @brief 행 @p viewIndex 의 블록 칸 @p block 의 시작 자리 원소 번호입니다. */
+uint blockOffsetIndex( uint viewIndex, uint block )
+{
+    return blockCountIndex( viewIndex, block ) + computeBlockWords();
+}
+
+/** @brief 배치 @p batchIndex 의 첫 블록 칸입니다(C++ GPUCullLayout::computeBlockStart 와 같은 식). 배치 번호에 따라 늘어난다. */
+uint computeBlockStart( uint batchIndex )
+{
+    return ( g_BatchInfo[batchIndex]._visibleBase >> kCompactBlockShift ) + batchIndex;
+}
+
+/** @brief 배치 @p batchIndex 의 가시 구간 칸 수입니다. 가시 구간은 빈틈없이 이어지고 마지막 배치가 V 에서 끝난다(C++ GPUSceneSnapshot::appendBatch). */
+uint computeBatchCapacity( uint batchIndex )
+{
+    const uint end = ( batchIndex + 1u < g_Cull._batchCount ) ? g_BatchInfo[batchIndex + 1u]._visibleBase : g_Cull._visibleSlotCount;
+    return end - g_BatchInfo[batchIndex]._visibleBase;
+}
+
+/** @brief 배치 @p batchIndex 의 블록 수입니다. */
+uint computeBatchBlockCount( uint batchIndex )
+{
+    return ( computeBatchCapacity( batchIndex ) + kCompactBlockCells - 1u ) >> kCompactBlockShift;
+}
 
 /**
  * @brief 빠진 인스턴스 하나를 셉니다(행의 _cullStats.x 가 1 일 때만). 통계 원소의 `_indexCountPerInstance` 는 절두체 밖, `_instanceCount` 는 가림이다.
@@ -256,55 +310,28 @@ bool isOccluded( uint viewIndex, float3 center, float3 extent )
 // 컬링 커널만 쓰는 도우미다. 간접 인자 되돌리기 · 압축 커널은 메시지 대상 패스가 아니라 메시지 문맥이 없다(gpu_message.hlsli).
 #if defined( SW_GPU_MESSAGE_TARGET )
 /**
- * @brief 가시 목록에 항목 하나를 적습니다 — 배치 @p batchIndex 의 자리 하나를 예약하고 그 자리에 @p entry(인스턴스 번호 + 크로스페이드 코드)를 씁니다.
- * @details 자리 번호는 배치 안에서의 순서라 배치의 가시 구간 시작을 더해야 전역 자리가 된다.
+ * @brief 배치 @p batchIndex 의 성긴 칸 @p cellInBatch(머리 배치 안 번호)에 @p entry(인스턴스 번호 + 크로스페이드 코드)를 적고 그 칸의 블록 개수를 하나 올립니다.
+ * @details 그리는 자리는 압축 커널 둘이 칸 차례대로 정한다(머리말). 블록 개수의 원자 연산은 보이는 항목마다 한 번이고 같은 주소를 두고 다투는 스레드는 64 이하다.
  */
-void appendVisible( GPUMessageContext message, uint viewIndex, uint batchIndex, uint entry )
+void appendVisible( GPUMessageContext message, uint viewIndex, uint batchIndex, uint cellInBatch, uint entry )
 {
-    // 배치 번호가 표 밖이면 아래 g_BatchInfo · g_IndirectArgs 가 범위 밖을 읽고 쓴다 — 여기서 알린다(막지는 않는다, 백엔드가 범위 밖을 다르게 다룬다).
+    // 배치 번호가 표 밖이면 아래 g_BatchInfo 가 범위 밖을 읽는다 — 여기서 알린다(막지는 않는다, 백엔드가 범위 밖을 다르게 다룬다).
     SW_GPU_ASSERT( message, batchIndex < g_Cull._batchCount, SW_GPU_ASSERT_ID_CULL_BATCH_RANGE, batchIndex );
-    uint       slot         = 0;
-    const uint countAddress = slotArgsAddress( viewIndex, batchIndex, kSceneDrawArgsInstanceCountOffset );
-    #if defined( SW_NO_WAVE_OPS )
-    // 웨이브 인트린식이 없는 형식(DX11 SM5.0 · WebGPU 의 선택 기능 subgroups)은 컴파일러가 SW_NO_WAVE_OPS 를 정의한다. 스레드마다 원자 연산을 한다.
-    // 다른 형식도 장치가 웨이브 능력을 알리지 않으면(RHICapabilities::_bWaveOperations) 런타임이 같은 매크로를 붙인 변형을 고른다(RenderPassKindInfo::appendWaveOperationDefine).
-    g_IndirectArgs.InterlockedAdd( countAddress, 1u, slot );
-    #else
-    // 웨이브 안에서 먼저 모으고 **웨이브당 한 번만** 원자 연산을 한다. 같은 배치에 인스턴스가 많을수록
-    // (인스턴스드 렌더링에서는 그게 정상이다) 같은 주소에 대한 경합이 스레드 수만큼 쌓이기 때문이다.
-    // 언리얼의 인스턴스 컬링도 같은 이유로 웨이브 단위로 접는다.
-    //
-    // 한 웨이브 안에 **여러 배치**가 섞일 수 있으므로 batchIndex 가 같은 레인끼리만 묶는다.
-    // WaveMatch 는 SM6.5+ 라 쓰지 않고, 같은 값끼리 모으는 표준 관용구를 쓴다.
-    const uint firstBatch = WaveReadLaneFirst( batchIndex );
-    if ( firstBatch == batchIndex )
-    {
-        // 이 웨이브에서 batchIndex 가 첫 레인과 같은 레인들만 여기 들어온다.
-        const uint laneCount = WaveActiveCountBits( true );
-        const uint laneRank  = WavePrefixCountBits( true );
-        uint       waveBase  = 0;
-        if ( WaveIsFirstLane() )
-            g_IndirectArgs.InterlockedAdd( countAddress, laneCount, waveBase );
-        slot = WaveReadLaneFirst( waveBase ) + laneRank;
-    }
-    else
-    {
-        // 첫 레인과 배치가 다른 레인들 — 드문 경우라 그냥 각자 원자 연산을 한다.
-        g_IndirectArgs.InterlockedAdd( countAddress, 1u, slot );
-    }
-    #endif
-
-    const uint writeAt = g_BatchInfo[batchIndex]._visibleBase + slot; // 슬롯 구간 안의 자리
-    // 가시 구간은 배치의 개수만큼 잡혀 있어야 한다 — 넘으면 항목을 버린 것이다(그 인스턴스가 이번 프레임에 안 그려진다).
-    SW_GPU_ASSERT( message, writeAt < g_Cull._visibleSlotCount, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, writeAt );
-    if ( writeAt < g_Cull._visibleSlotCount )
-        g_VisibleInstanceIDs[g_Cull._views[viewIndex]._segment.y + writeAt] = entry;
+    const uint cell = g_BatchInfo[batchIndex]._visibleBase + cellInBatch; // 가시 구간 번호
+    // 머리 배치 안 번호는 배치의 가시 구간 안이어야 한다 — 넘으면 항목을 버린 것이다(그 인스턴스가 이번 프레임에 안 그려진다). 다른 배치의 칸을 덮지 않게 막는다.
+    const bool bInRange = cellInBatch < computeBatchCapacity( batchIndex );
+    SW_GPU_ASSERT( message, bInRange, SW_GPU_ASSERT_ID_CULL_VISIBLE_RANGE, cell );
+    if ( bInRange == false )
+        return;
+    g_VisibleInstanceIDs[sparseIndex( viewIndex, cell )] = entry;
+    InterlockedAdd( g_VisibleInstanceIDs[blockCountIndex( viewIndex, computeBlockStart( batchIndex ) + ( cellInBatch >> kCompactBlockShift ) )], 1u );
 }
 #endif // SW_GPU_MESSAGE_TARGET
 
 /**
  * @brief 앞 단계에서 가려진 차례 @p orderIndex 를 뒤 단계 목록 끝에 더합니다. 목록 길이가 그룹 크기의 배수를 넘는 자리마다 뒤 단계 그룹 수를 하나 올린다.
  * @details 차례 하나는 앞 단계에서 한 번만 오므로 목록은 차례 수(g_Cull._instanceCount)를 넘지 않는다. C++ 가 머리 + 차례 수만큼 잡는다.
+ *          목록의 차례는 실행마다 다르지만 그림에 닿지 않는다. 뒤 단계도 성긴 칸(차례 자리)에 적고 압축이 칸 차례로 다시 모은다 — 그래서 웨이브당 원자 연산 한 번을 그대로 쓴다.
  */
 void appendOccluded( uint orderIndex )
 {
@@ -312,7 +339,8 @@ void appendOccluded( uint orderIndex )
 #if defined( SW_NO_WAVE_OPS )
     InterlockedAdd( g_OccludedOrders[kOccludedCountWord], 1u, listIndex );
 #else
-    // 가시 목록(appendVisible)과 같이 웨이브당 원자 연산 한 번이다. 주소가 하나라 경합이 가려진 차례 수만큼 쌓인다.
+    // 웨이브당 원자 연산 한 번이다. 주소가 하나라 스레드마다 하면 경합이 가려진 차례 수만큼 쌓인다.
+    // 웨이브 인트린식이 없는 형식(DX11 SM5.0 · WebGPU)과 웨이브 능력을 알리지 않는 장치는 SW_NO_WAVE_OPS 변형이다(RenderPassKindInfo::appendWaveOperationDefine).
     const uint laneCount = WaveActiveCountBits( true );
     const uint laneRank  = WavePrefixCountBits( true );
     uint       waveBase  = 0u;
@@ -383,21 +411,25 @@ void advanceLODFade( uint viewIndex, uint instanceId, uint slotSerial, uint head
 }
 
 #if defined( SW_CULL_RESET_ARGS )
-// 되돌리기 커널 — 배치 × 행마다 스레드 하나(그룹의 y 가 행). 컬링이 이 위에서 InterlockedAdd 로 센다.
-// 뒤 단계 행(C++ recordLateOcclusion 이 스레드 하나로 돌린다)은 개수를 되돌리지 않고, 앞 단계 목록 머리의 그룹 수를 u0 에 건 간접 디스패치 인자로 옮긴다.
+// 되돌리기 커널 — 행마다 V + W 스레드(그룹의 y 가 행, C++ GPUCullLayout::computeResetThreadCount — W 가 배치 수를 품는다). 칸 번호 스레드는 성긴 칸을 비우고(kInvalidIndex)
+// 블록 개수를 0 으로, 배치 번호 스레드는 개수를 0 으로 쓴다. 컬링이 이 위에서 성긴 칸에 적고 블록 개수를 센다. 블록 시작 칸은 블록 시작 커널이 모두 새로 쓴다.
+// 뒤 단계 행(C++ recordLateOcclusion 이 스레드 하나로 돌린다)은 아무것도 비우지 않고(앞 단계가 남긴 칸 위에 더한다), 앞 단계 목록 머리의 그룹 수를 u0 에 건 간접 디스패치 인자로 옮긴다.
 SW_NUMTHREADS( SW_CULL_THREAD_COUNT, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_GroupID )
 {
-    const uint batchIndex = dispatchThreadID.x;
-    const uint viewIndex  = groupID.y;
+    const uint threadIndex = dispatchThreadID.x;
+    const uint viewIndex   = groupID.y;
     if ( isViewInRange( viewIndex ) == false )
         return;
     if ( g_Cull._views[viewIndex]._cullPhase.x == kCullPhaseLate )
     {
-        if ( batchIndex == 0u )
+        if ( threadIndex == 0u )
             g_IndirectArgs.Store3( 0u, uint3( g_OccludedOrders[0], g_OccludedOrders[1], g_OccludedOrders[2] ) );
         return;
     }
+    if ( threadIndex < g_Cull._visibleSlotCount + computeBlockWords() )
+        g_VisibleInstanceIDs[sparseIndex( viewIndex, threadIndex )] = ( threadIndex < g_Cull._visibleSlotCount ) ? kInvalidIndex : 0u;
+    const uint batchIndex = threadIndex;
     if ( batchIndex >= g_Cull._batchCount )
         return;
     g_IndirectArgs.Store( slotArgsAddress( viewIndex, batchIndex, kSceneDrawArgsInstanceCountOffset ), 0u );
@@ -413,6 +445,105 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     {
         g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsIndexCountOffset ), 0u );
         g_IndirectArgs.Store( slotArgsAddress( viewIndex, g_Cull._views[viewIndex]._cullStats.y, kSceneDrawArgsInstanceCountOffset ), 0u );
+    }
+}
+#elif defined( SW_CULL_BLOCK_OFFSETS )
+/**
+ * 블록 시작 커널 — 배치 × 행마다 그룹 하나(그룹의 x 가 배치, y 가 행). 배치의 블록 개수를 차례로 더해 블록마다 그리는 칸의 시작 자리를 쓰고 합을 instanceCount 로 쓴다.
+ * 스레드마다 이어진 블록 몇 개를 맡고 그 합을 그룹 공유로 모은다. 배리어는 데이터에 걸린 반복 밖에 둔다(FXC X4026 — instance_sort.hlsl 과 같은 까닭).
+ * 블록 개수는 고치지 않는다 — 2 단계 가림의 뒤 단계가 그 위에 더하고 이 커널이 다시 돈다. 뒤 단계 행은 투명 정렬 배치를 건너뛴다(머리말).
+ */
+groupshared uint s_arrChunkCount[SW_CULL_THREAD_COUNT];
+
+SW_NUMTHREADS( SW_CULL_THREAD_COUNT, 1, 1 )
+void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
+{
+    const uint batchIndex = groupID.x;
+    const uint viewIndex  = groupID.y;
+    if ( batchIndex >= g_Cull._batchCount || isViewInRange( viewIndex ) == false )
+        return;
+    if ( g_Cull._views[viewIndex]._cullPhase.x == kCullPhaseLate && g_BatchInfo[batchIndex]._sortMode != 0u )
+        return;
+    const uint blockStart = computeBlockStart( batchIndex );
+    const uint blockCount = computeBatchBlockCount( batchIndex );
+    const uint chunkSize  = ( blockCount + SW_CULL_THREAD_COUNT - 1u ) / SW_CULL_THREAD_COUNT;
+    const uint firstBlock = min( groupThreadID.x * chunkSize, blockCount );
+    const uint endBlock   = min( firstBlock + chunkSize, blockCount );
+    uint       chunkCount = 0u;
+    SW_LOOP for ( uint countBlock = firstBlock; countBlock < endBlock; ++countBlock )
+    {
+        chunkCount += g_VisibleInstanceIDs[blockCountIndex( viewIndex, blockStart + countBlock )];
+    }
+    s_arrChunkCount[groupThreadID.x] = chunkCount;
+    GroupMemoryBarrierWithGroupSync();
+
+    uint offset = 0u;
+    for ( uint lane = 0u; lane < groupThreadID.x; ++lane )
+    {
+        offset += s_arrChunkCount[lane];
+    }
+    if ( groupThreadID.x == SW_CULL_THREAD_COUNT - 1u )
+        g_IndirectArgs.Store( slotArgsAddress( viewIndex, batchIndex, kSceneDrawArgsInstanceCountOffset ), offset + chunkCount );
+    SW_LOOP for ( uint writeBlock = firstBlock; writeBlock < endBlock; ++writeBlock )
+    {
+        const uint block                                           = blockStart + writeBlock;
+        g_VisibleInstanceIDs[blockOffsetIndex( viewIndex, block )] = offset;
+        offset += g_VisibleInstanceIDs[blockCountIndex( viewIndex, block )];
+    }
+}
+#elif defined( SW_CULL_COMPACT_INSTANCES )
+/**
+ * 흩뿌리기 커널 — 블록 칸 × 행마다 그룹 하나(그룹의 x 가 블록 칸, y 가 행)이고 스레드 하나가 성긴 칸 하나다. 블록 안에서 자기 앞의 보이는 칸 수를 그룹 공유 접두 합으로 세어
+ * 블록 시작 자리에 더한 그리는 칸으로 항목을 옮긴다. 블록 칸에는 빈자리가 있다(배치마다 배치 번호만큼 밀린다) — 그 그룹은 일이 없다.
+ */
+groupshared uint s_arrRank[SW_CULL_THREAD_COUNT];
+
+/** @brief 블록 칸 @p block 이 든 배치입니다 — 첫 블록 칸(computeBlockStart)이 @p block 이하인 가장 뒤 배치를 이분 탐색한다. 배치가 하나 이상이어야 한다. */
+uint findBlockBatch( uint block )
+{
+    uint low  = 0u; // computeBlockStart( 0 ) = 0 <= block
+    uint high = g_Cull._batchCount;
+    SW_LOOP while ( high - low > 1u )
+    {
+        const uint middle = ( low + high ) >> 1u;
+        if ( computeBlockStart( middle ) <= block )
+            low = middle;
+        else
+            high = middle;
+    }
+    return low;
+}
+
+SW_NUMTHREADS( SW_CULL_THREAD_COUNT, 1, 1 )
+void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID )
+{
+    const uint viewIndex = groupID.y;
+    if ( g_Cull._batchCount == 0u || isViewInRange( viewIndex ) == false )
+        return;
+    const uint block        = groupID.x;
+    const uint batchIndex   = findBlockBatch( block );
+    const uint blockInBatch = block - computeBlockStart( batchIndex );
+    const bool bLateSorted  = g_Cull._views[viewIndex]._cullPhase.x == kCullPhaseLate && g_BatchInfo[batchIndex]._sortMode != 0u;
+    if ( blockInBatch >= computeBatchBlockCount( batchIndex ) || bLateSorted )
+        return;
+    const uint visibleBase     = g_BatchInfo[batchIndex]._visibleBase;
+    const uint cellInBatch     = ( blockInBatch << kCompactBlockShift ) + groupThreadID.x;
+    const uint entry           = ( cellInBatch < computeBatchCapacity( batchIndex ) ) ? g_VisibleInstanceIDs[sparseIndex( viewIndex, visibleBase + cellInBatch )] : kInvalidIndex;
+    const bool bVisible        = entry != kInvalidIndex;
+    s_arrRank[groupThreadID.x] = bVisible ? 1u : 0u;
+    GroupMemoryBarrierWithGroupSync();
+    // 포함 접두 합(Hillis-Steele) — 읽기와 쓰기 사이에 배리어를 둔다.
+    SW_UNROLL for ( uint distance = 1u; distance < SW_CULL_THREAD_COUNT; distance <<= 1u )
+    {
+        const uint addend = ( groupThreadID.x >= distance ) ? s_arrRank[groupThreadID.x - distance] : 0u;
+        GroupMemoryBarrierWithGroupSync();
+        s_arrRank[groupThreadID.x] += addend;
+        GroupMemoryBarrierWithGroupSync();
+    }
+    if ( bVisible )
+    {
+        const uint rank                                                                = g_VisibleInstanceIDs[blockOffsetIndex( viewIndex, block )] + s_arrRank[groupThreadID.x] - 1u; // 배치 안 그리는 자리
+        g_VisibleInstanceIDs[g_Cull._views[viewIndex]._segment.y + visibleBase + rank] = entry;
     }
 }
 #elif defined( SW_CULL_COMPACT_ARGS )
@@ -505,6 +636,8 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
         return;
     // 투명 정렬 배치(sortMode 1 · 2)는 차례를 적는다 — instance_sort.hlsl 이 차례로 정렬한 뒤 칸으로 바꾼다. 나머지는 칸을 바로 적는다.
     const uint visibleId = ( headInfo._sortMode != 0u ) ? orderIndex : instanceId;
+    // 성긴 칸은 머리 배치 안 번호다 — 배치의 차례가 이어져 있어 칸 차례가 곧 그리는 차례다. LOD 단계 배치도 머리와 같은 칸 수를 가진다.
+    const uint cellInBatch = orderIndex - headInfo._instanceBase;
 
     // 바운드 중심은 이미 월드 공간이다 (GPUScene 이 월드 행렬의 이동 성분으로 채우고, instance_animation 도
     // 회전 뒤에 다시 맞춘다). 여기서 또 world 를 곱하면 이동이 두 번 들어간다.
@@ -540,7 +673,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     // LOD 그룹이 아니면 머리 배치에 한 번 쓴다.
     if ( g_Cull._views[viewIndex]._lodControl.x == 0u || headInfo._lodLevelCount <= 1u )
     {
-        appendVisible( message, viewIndex, headBatch, visibleId );
+        appendVisible( message, viewIndex, headBatch, cellInBatch, visibleId );
         return;
     }
 
@@ -559,18 +692,20 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID, uint3 groupID : SV_Gr
     SW_GPU_ASSERT( message, previous < headInfo._lodLevelCount, SW_GPU_ASSERT_ID_CULL_LOD_PREVIOUS, previous );
     SW_GPU_ASSERT( message, level <= kVisibleEntryLevelMask && previous <= kVisibleEntryLevelMask, SW_GPU_ASSERT_ID_CULL_LOD_LEVEL_BITS, max( level, previous ) );
     SW_GPU_ASSERT( message, fadeLevel <= 16u, SW_GPU_ASSERT_ID_CULL_FADE_LEVEL, fadeLevel );
-    if ( fadeLevel >= 16u )
+    // 두 단계가 같으면 한 배치의 같은 성긴 칸에 둘을 적어 블록 개수만 둘이 된다 — 전환 없이 한 번만 적는다(전환 중에는 늘 다르다, advanceLODFade).
+    if ( fadeLevel >= 16u || previous == level )
     {
-        appendVisible( message, viewIndex, headBatch + level, instanceId | ( level << kVisibleEntryLevelShift ) );
+        appendVisible( message, viewIndex, headBatch + level, cellInBatch, instanceId | ( level << kVisibleEntryLevelShift ) );
     }
     else if ( fadeLevel == 0u )
     {
-        appendVisible( message, viewIndex, headBatch + previous, instanceId | ( previous << kVisibleEntryLevelShift ) ); // 전환이 막 시작했다 — 직전 단계가 아직 다 보인다
+        appendVisible( message, viewIndex, headBatch + previous, cellInBatch, instanceId | ( previous << kVisibleEntryLevelShift ) ); // 전환이 막 시작했다 — 직전 단계가 아직 다 보인다
     }
     else
     {
-        appendVisible( message, viewIndex, headBatch + level, instanceId | ( level << kVisibleEntryLevelShift ) | ( fadeLevel << kVisibleEntryFadeShift ) );
-        appendVisible( message, viewIndex, headBatch + previous, instanceId | ( previous << kVisibleEntryLevelShift ) | ( ( kLODFadeOutgoing | fadeLevel ) << kVisibleEntryFadeShift ) );
+        appendVisible( message, viewIndex, headBatch + level, cellInBatch, instanceId | ( level << kVisibleEntryLevelShift ) | ( fadeLevel << kVisibleEntryFadeShift ) );
+        appendVisible( message, viewIndex, headBatch + previous, cellInBatch,
+                       instanceId | ( previous << kVisibleEntryLevelShift ) | ( ( kLODFadeOutgoing | fadeLevel ) << kVisibleEntryFadeShift ) );
     }
 }
 #endif // SW_CULL_RESET_ARGS
