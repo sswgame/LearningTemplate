@@ -131,6 +131,13 @@ namespace sw
         /** @brief 방금 획득한 이미지의 acquire 세마포어를 꺼냅니다. 한 번 꺼내면 비웁니다. 물려받은 이미지면 VK_NULL_HANDLE 입니다. */
         VkSemaphore takeAcquireWait();
         /**
+         * @brief 현재 이미지가 이 스왑체인에서 처음 쓰이면 true 를 돌려주고 쓰인 것으로 적습니다.
+         * @details 스왑체인 이미지는 UNDEFINED 로 태어나고, 엔진은 쓰지 않는 동안 PRESENT_SRC 로 둔다고 본다(LOAD 렌더 패스 · 백버퍼 읽기 블릿 · present).
+         *          present 는 PRESENT_SRC 를 요구한다(VUID-VkPresentInfoKHR-pImageIndices-01430, https://docs.vulkan.org/refpages/latest/refpages/source/VkPresentInfoKHR.html).
+         *          백버퍼에 쓰지 않는 프레임(resize 앞 프레임의 복사 건너뛰기)도 그 가정을 지키게, 부르는 쪽은 true 면 프레임 첫머리에서 UNDEFINED → PRESENT_SRC 로 옮긴다.
+         */
+        [[nodiscard]] bool takeCurrentImageFirstUse();
+        /**
          * @brief 현재 이미지를 마지막으로 쓴 프레임이 GPU 에서 끝날 때까지 기다리고, 그 자리를 @p frameFence 로 적습니다.
          * @details 마지막으로 쓴 프레임이 지금 프레임 슬롯(@p frameFence)이면 기다리지 않는다 — 부르는 쪽은 그 펜스를 `beginFrame` 에서 이미 기다렸다(리셋 뒤일 수 있다).
          * @return `vkWaitForFences` 결과(VkResult 값)입니다. 기다릴 것이 없으면 VK_SUCCESS 입니다.
@@ -219,6 +226,8 @@ namespace sw
         vector<VkSemaphore> _listRenderFinishedSemaphore;
         /// @brief 이미지 인덱스별로, 그 이미지를 마지막으로 쓴 디바이스 인플라이트 펜스입니다(소유하지 않는 사본).
         vector<VkFence> _listImageFence;
+        /// @brief 이미지 인덱스별로, 이 스왑체인에서 한 번이라도 PRESENT_SRC 로 옮겼는지입니다(`takeCurrentImageFirstUse`).
+        vector<uint8> _listImageUsed;
         /// @brief 방금 획득해 이 프레임의 첫 제출이 기다릴 세마포어입니다(`takeAcquireWait`).
         VkSemaphore _acquireWait;
 

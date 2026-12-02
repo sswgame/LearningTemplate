@@ -77,7 +77,7 @@ namespace sw
          *          틱 중이면 만들기를 틱 직후로 미룬다. 틱 안에서는 컴포넌트를 붙일 수 없기 때문이다.
          *          수명 · 빠르기 · 색은 컴포넌트 칸의 기본값이다 — 게임은 gamesettings `<Defaults>` 로 바꾼다(언리얼 클래스 기본값 자리).
          */
-        static void spawnNumber( GameObjectManager& manager, const float3& position, int32 value );
+        static void spawnNumber( const GameObjectManager& manager, const float3& position, int32 value );
 
         /** @brief 같은 오브젝트의 화면 마커 컴포넌트를 반환합니다. 없으면 nullptr 입니다. */
         WidgetComponent* findWidgetComponent() const;
