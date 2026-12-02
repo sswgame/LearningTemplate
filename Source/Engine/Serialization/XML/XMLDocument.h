@@ -183,6 +183,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readAttribute( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
+            static_assert( kIsReadableValue<T>, "XMLNode::readAttribute: int32 / uint32 / float32 / bool / string only" );
             T                value{};
             const ReadResult read = parseAttributeValue( pName, value, context );
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
@@ -192,6 +193,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readChild( const utf8* pName, Requirement requirement, optional<T>& outValue, ValidationContext& context ) const
         {
+            static_assert( kIsReadableValue<T>, "XMLNode::readChild: int32 / uint32 / float32 / bool / string only" );
             T                value{};
             const ReadResult read = parseChildValue( pName, value, context );
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
@@ -205,6 +207,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readAttributeInRange( const utf8* pName, Requirement requirement, T minValue, T maxValue, T& inoutValue, ValidationContext& context ) const
         {
+            static_assert( std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, float32>, "XMLNode::readAttributeInRange: int32 / uint32 / float32 only" );
             T                value{};
             const ReadResult read = parseAttributeValue( pName, value, context );
             if ( read != ReadResult::Read )
@@ -301,16 +304,15 @@ namespace sw
             sb.append( value );
             return sb;
         }
-        ReadResult parseAttributeValue( const utf8* pName, int32& outValue, ValidationContext& context ) const;
-        ReadResult parseAttributeValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const;
-        ReadResult parseAttributeValue( const utf8* pName, float32& outValue, ValidationContext& context ) const;
-        ReadResult parseAttributeValue( const utf8* pName, bool& outValue, ValidationContext& context ) const;
-        ReadResult parseAttributeValue( const utf8* pName, string& outValue, ValidationContext& context ) const;
-        ReadResult parseChildValue( const utf8* pName, int32& outValue, ValidationContext& context ) const;
-        ReadResult parseChildValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const;
-        ReadResult parseChildValue( const utf8* pName, float32& outValue, ValidationContext& context ) const;
-        ReadResult parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const;
-        ReadResult parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const;
+        /** @brief `readAttribute` · `readChild` 가 받는 값 형식입니다. 몸통은 XMLDocument.cpp 에 있고 이 형식마다 명시적으로 인스턴스화한다(헤더 끝 `extern template`). */
+        template <typename T>
+        static constexpr bool kIsReadableValue = std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, float32> || std::is_same_v<T, bool> || std::is_same_v<T, string>;
+        /** @brief 속성 @p pName 의 글을 @p outValue 형식으로 읽습니다. 깨졌으면 원소 · 이름 · 글과 함께 @p context 에 오류를 적습니다. */
+        template <typename T>
+        ReadResult parseAttributeValue( const utf8* pName, T& outValue, ValidationContext& context ) const;
+        /** @brief 자식 원소 @p pName 의 글을 읽습니다. 규칙은 `parseAttributeValue` 와 같습니다. */
+        template <typename T>
+        ReadResult parseChildValue( const utf8* pName, T& outValue, ValidationContext& context ) const;
         /** @brief 읽기 결과 @p read 의 성공 여부입니다. 필수인데 없으면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남깁니다(깨짐은 읽을 때 이미 적었다). */
         [[nodiscard]] bool acceptRead( ReadResult read, const utf8* pKind, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
         /** @brief 속성 값이 범위 밖이라고 원소 이름과 함께 오류로 남깁니다. */
@@ -322,6 +324,18 @@ namespace sw
     private:
         void* _pNode{ nullptr };
     };
+
+    // `XMLNode::kIsReadableValue` 형식마다 XMLDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `readAttribute` · `readChild` 를 거쳐 DLL 너머의 이것을 부른다.
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<int32>( const utf8*, int32&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<float32>( const utf8*, float32&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<bool>( const utf8*, bool&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseAttributeValue<string>( const utf8*, string&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<int32>( const utf8*, int32&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<float32>( const utf8*, float32&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<bool>( const utf8*, bool&, ValidationContext& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult XMLNode::parseChildValue<string>( const utf8*, string&, ValidationContext& ) const;
 } // namespace sw
 
 namespace sw

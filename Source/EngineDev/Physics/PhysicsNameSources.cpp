@@ -1,10 +1,12 @@
 /**
  * @file PhysicsNameSources.cpp
  * @brief 물리 설정(`physicssettings.xml`)의 이름 표 셋(충돌 프로필 · 충돌 채널 · 물리 재질)을 이름 칸 출처(`PropertyNameSource`)로 올립니다. 개발 전용 소스다.
- * @details 표는 초기화된 `PhysicsSubsystem` 의 설정이고, 없으면(도구 · 서비스 없는 테스트) `PhysicsSubsystem::kSettingsPath` 를 한 번 읽은 것이다. 한 번 읽은 표는 프로세스가 끝날 때까지 그대로다.
+ * @details 표는 초기화된 `PhysicsSubsystem` 의 설정(다시 읽기를 따른다)이고, 그 전(물리보다 먼저 서는 단계)이나 물리를 세우지 않은 실행에서는 기동이 `PhysicsSubsystem::kSettingsPath` 를
+ *          한 번 읽어 둔 것이다(`EngineStartupSettings`).
  */
 #include "pch.h"
 
+#include "Engine/Config/EngineDefaultSettings.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Physics/PhysicsSettings.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
@@ -17,25 +19,25 @@ namespace sw
     {
         struct PhysicsNameSourceInternal
         {
-            /** @brief 물리 설정 파일을 읽습니다. 못 읽으면 단언하고 빈 표다. 기본 표를 지어내지 않으므로 모든 이름이 "표에 없음" 오류로 드러난다. */
-            static PhysicsSettings loadSettingsFromFile()
+            /** @brief 물리 설정 파일을 읽습니다(기동이 한 번 부른다). 못 읽으면 오류를 남기고 nullptr 이라 기동이 멈춘다(기본 표를 지어내지 않는다). */
+            static shared_ptr<const PhysicsSettings> loadSettingsFromFile()
             {
-                PhysicsSettings settings;
-                const bool      bLoaded = settings.loadFromAsset( AssetID{ PhysicsSubsystem::kSettingsPath } );
-                SW_LOG_ASSERT( bLoaded, "Physics settings '%#' could not be loaded for name validation", PhysicsSubsystem::kSettingsPath );
-                if ( bLoaded == false )
-                    settings = PhysicsSettings{};
-                return settings;
+                shared_ptr<PhysicsSettings> pSettings = make_shared<PhysicsSettings>();
+                if ( pSettings->loadFromAsset( AssetID{ PhysicsSubsystem::kSettingsPath } ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PhysicsNameSource.SettingsUnreadable", "Physics settings '%#' could not be loaded for name validation", PhysicsSubsystem::kSettingsPath );
+                    return nullptr;
+                }
+                return pSettings;
             }
 
-            /** @brief 런타임이 쓰는 물리 표입니다. 초기화된 `PhysicsSubsystem` 이 있으면 그것, 없으면 파일을 한 번(스레드 안전하게) 읽은 것이다. */
+            /** @brief 런타임이 쓰는 물리 표입니다. 초기화된 `PhysicsSubsystem` 이 있으면 그것, 없으면 기동이 읽어 둔 것이다. */
             static const PhysicsSettings& getSettings()
             {
                 const PhysicsSubsystem* pSystem = engine::isEveryEngineSubsystemBound() ? engine::findSubsystem<PhysicsSubsystem>() : nullptr;
                 if ( pSystem != nullptr && pSystem->isInitialized() )
                     return pSystem->getSettings();
-                static const PhysicsSettings s_settingsFromFile = loadSettingsFromFile();
-                return s_settingsFromFile;
+                return EngineStartupSettings<PhysicsSettings, &PhysicsNameSourceInternal::loadSettingsFromFile>::get();
             }
 
             /** @brief 프로필 표입니다. 런타임 레이어 번호(`PhysicsSettings::findLayerIndex`)가 닿는 앞 `kMaxLayerCount` 개만 낸다. */

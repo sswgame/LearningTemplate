@@ -22,7 +22,6 @@
 #include "DevTools/Cook/VertexAnimationCooker.h"
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
-#include "Engine/Asset/AssetDatabase.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -401,9 +400,6 @@ namespace sw
                         return false;
                     packParams._listStoredExtension = std::move( storageSettings._listStoredExtension );
                 }
-                // 정체성 규칙(원본 폴더 표)도 세션 밖에서 처음 읽는다 — 프로세스에 한 번 읽어 두는 프로젝트 설정이라, 개발 빌드는 에디터 · 임포터가 먼저 읽지만
-                // 배포 쿠킹은 팩 작업 키(`PackCooker` computeSettingsHash)가 세션 안에서 처음 닿아 읽기가 거절됐다.
-                (void)AssetIdentityRules::getProjectRules();
                 // 리플렉션 지문은 세션 밖에서 한 번 — 기본 인스턴스를 만들며 게임 설정의 `<Defaults>` 를 읽을 수 있다(그 값은 지문에 든다).
                 const bool   bCooksScenes     = bCookScenes || bCookAll;
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;

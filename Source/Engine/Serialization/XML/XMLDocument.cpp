@@ -634,55 +634,28 @@ namespace sw
         return ( pValue != nullptr ) ? string_view( pValue ) : string_view{};
     }
 
-    ReadResult XMLNode::parseAttributeValue( const utf8* pName, int32& outValue, ValidationContext& context ) const
+    template <typename T>
+    ReadResult XMLNode::parseAttributeValue( const utf8* pName, T& outValue, ValidationContext& context ) const
     {
         return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
     }
 
-    ReadResult XMLNode::parseAttributeValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const
-    {
-        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
-    }
-
-    ReadResult XMLNode::parseAttributeValue( const utf8* pName, float32& outValue, ValidationContext& context ) const
-    {
-        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
-    }
-
-    ReadResult XMLNode::parseAttributeValue( const utf8* pName, bool& outValue, ValidationContext& context ) const
-    {
-        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
-    }
-
-    ReadResult XMLNode::parseAttributeValue( const utf8* pName, string& outValue, ValidationContext& context ) const
-    {
-        return static_cast<ReadResult>( readNodeValueText( getName(), "attribute", "Xml.AttributeTypeMismatch", pName, findAttribute( pName ), outValue, context ) );
-    }
-
-    ReadResult XMLNode::parseChildValue( const utf8* pName, int32& outValue, ValidationContext& context ) const
+    template <typename T>
+    ReadResult XMLNode::parseChildValue( const utf8* pName, T& outValue, ValidationContext& context ) const
     {
         return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
     }
 
-    ReadResult XMLNode::parseChildValue( const utf8* pName, uint32& outValue, ValidationContext& context ) const
-    {
-        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
-    }
-
-    ReadResult XMLNode::parseChildValue( const utf8* pName, float32& outValue, ValidationContext& context ) const
-    {
-        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
-    }
-
-    ReadResult XMLNode::parseChildValue( const utf8* pName, bool& outValue, ValidationContext& context ) const
-    {
-        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
-    }
-
-    ReadResult XMLNode::parseChildValue( const utf8* pName, string& outValue, ValidationContext& context ) const
-    {
-        return static_cast<ReadResult>( readNodeValueText( getName(), "child", "Xml.ChildTypeMismatch", pName, findChildText( pName ), outValue, context ) );
-    }
+    template SW_API ReadResult XMLNode::parseAttributeValue<int32>( const utf8*, int32&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseAttributeValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseAttributeValue<float32>( const utf8*, float32&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseAttributeValue<bool>( const utf8*, bool&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseAttributeValue<string>( const utf8*, string&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseChildValue<int32>( const utf8*, int32&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseChildValue<uint32>( const utf8*, uint32&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseChildValue<float32>( const utf8*, float32&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseChildValue<bool>( const utf8*, bool&, ValidationContext& ) const;
+    template SW_API ReadResult XMLNode::parseChildValue<string>( const utf8*, string&, ValidationContext& ) const;
 
     bool XMLNode::isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount )
     {

@@ -140,26 +140,24 @@ namespace sw
             return false;
 
         // 돌려받은 구간의 키는 펜스 값이다 — 이번에 나간 메시를 읽던 앞 프레임은 모두 이 펜스 앞에 냈다. GPU 가 그 값을 끝냈다고 알린 구간만 다시 나간다.
-        const uint64 retireFenceValue = _spans.beginUpdate( *pDevice );
+        _spans.beginUpdate( *pDevice );
 
         // 지난 update 의 갱신이 `Busy` 였으면 그 메시는 자리를 놓고 기다린다. 집합이 같아도 이번에 다시 낸다.
         const bool bUploadRetry = _bUploadRetry != SW_FALSE;
         _bUploadRetry           = SW_FALSE;
         // 표시: 처음 보는 내용 토큰은 새 구간이 필요하다 — 지워진 자리의 새 메시 · setGeometry 는 새 토큰이라 여기로 오고, 옛 토큰의 항목은 쓸기가 돌려준다.
-        bool bMarkedChange = false;
         for ( Mesh* pMesh : listMesh )
         {
             if ( pMesh == nullptr || pMesh->getIndices().empty() || pMesh->getVertexFormat() != _format )
                 continue; // 다른 형식은 그 형식의 풀이 담는다
             // 정점 수는 LOD 0 뒤에 낮은 단계까지다(배치는 단계의 범위로 그린다).
             const uint32 arrCount[SpanPolicy::kSpanCount] = { pMesh->getDrawVertexCount(), pMesh->getDrawIndexCount() };
-            Entry&       entry                            = _spans.mark( pMesh->getContentID(), arrCount, bMarkedChange );
+            Entry&       entry                            = _spans.mark( pMesh->getContentID(), arrCount );
             entry._payload._pMesh                         = pMesh;
         }
         const auto onRemove = [this]( const Entry& entry )
         { dropPlacement( entry ); };
-        const bool bSwept   = _spans.sweep( retireFenceValue, onRemove );
-        const bool bChanged = bSwept || bMarkedChange || bUploadRetry;
+        const bool bChanged = _spans.sweep( onRemove ) || bUploadRetry;
         if ( _spans.isEmpty() )
         {
             // 풀을 끄거나(gv_vertexPool=false) 씬이 비었다 — 버퍼를 놓는다. 배치는 자기 정점 · 인덱스 버퍼로 돌아간다.
@@ -170,10 +168,7 @@ namespace sw
         if ( bChanged == false )
             return false;
 
-        // 예산 때문에 못 들어간 메시는 집합이 바뀐 프레임에만 다시 시도한다.
-        _spans.queueRetries();
-
-        // 3) 들어온 메시에 구간을 준다. 하나라도 자리가 없으면(용량 부족, 조각남) 새 버퍼로 다시 채운다.
+        // 들어온 메시(예산 때문에 못 들어간 메시의 다시 시도 포함)에 구간을 준다. 하나라도 자리가 없으면(용량 부족, 조각남) 새 버퍼로 다시 채운다.
         if ( _vertexBuffer.isValid() == false || placeAddedMeshes( pDevice ) == false )
             repack( pDevice, maxVertexCount );
         return true;
@@ -213,13 +208,6 @@ namespace sw
 
     void GPUMeshVertexPool::repack( IRHIDevice* pDevice, uint32 maxVertexCount )
     {
-        // 새 버퍼는 아무 프레임도 읽지 않는다 — 대기 중인 반납까지 버리고 살아 있는 메시를 앞에서부터 잇는다.
-        uint32 arrLive[SpanPolicy::kAllocatorCount]{};
-        _spans.sumCounts( arrLive );
-        const uint32 capacity                                 = SpanPool::growCapacity( arrLive[kVertexSpan], kMinPoolVertices, maxVertexCount );
-        const uint32 indexCapacity                            = SpanPool::growCapacity( arrLive[kIndexSpan], kIndicesPerVertex * kMinPoolVertices, kIndicesPerVertex * maxVertexCount );
-        const uint32 arrCapacity[SpanPolicy::kAllocatorCount] = { capacity, indexCapacity };
-
         // 옛 풀 정점 버퍼는 새 풀로 GPU 복사하는 원본이다(R-15 — CPU 정점을 다시 읽지 않는다). 그 복사를 프레임 업로드 단계가 기록한 뒤에 지연 해제한다.
         // 옛 자리(구간 시작)를 먼저 적어 둔다 — 아래에서 새 자리로 덮는다. 내용이 바뀌어 다시 들어온 메시는 옛 자리가 없다(쓸기가 돌려줬다).
         const RHIBufferHandle              oldVertexBuffer   = _vertexBuffer._buffer;
@@ -230,38 +218,38 @@ namespace sw
             if ( oldVertexBuffer != nullptr && entry.isPlaced() )
                 mapOldBase[entry._payload._pMesh] = entry._arrBase[kVertexSpan];
         }
-        if ( oldVertexBuffer != nullptr )
-            _listRetiredBuffer.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) );
-        _indexBuffer.release( pDevice ); // 인덱스는 CPU 인덱스에서 새로 올린다(새 인덱스 버퍼에 구간 갱신)
-        _liveVertexCount = 0;
 
-        if ( _vertexBuffer.createGPUVertex( *pDevice, RHIMeshVertexStreams::computeBufferBytes( _format, capacity ) ) == false )
+        // 새 버퍼는 아무 프레임도 읽지 않는다 — 구간 풀이 대기 중인 반납까지 버리고 살아 있는 메시를 앞에서부터 잇는다. 할당기 번호는 구간 번호와 같다.
+        const uint32 arrMinimum[SpanPolicy::kAllocatorCount] = { kMinPoolVertices, kIndicesPerVertex * kMinPoolVertices };
+        const uint32 arrMaximum[SpanPolicy::kAllocatorCount] = { maxVertexCount, kIndicesPerVertex * maxVertexCount };
+        const uint32 attributeStride                         = constant::render::getMeshAttributeStride( _format );
+        uint32       capacity                                = 0;
+        uint32       indexCapacity                           = 0;
+        uint32       newAttribute                            = 0;
+        const auto   create                                  = [&]( const uint32( &arrCapacity )[SpanPolicy::kAllocatorCount] )
         {
-            SW_LOG_ERROR_ID( "GPUMeshVertexPool.FailedCreateVertexPool", "Failed to create the vertex pool buffers (%# vertices, %# indices) - the batches are drawn with their own buffers.", capacity, indexCapacity );
-            _spans.dropPlacements();
-            return;
-        }
-
-        // 인덱스 구간은 앞에서부터 이어지므로 목록 끝이 곧 구간 시작이다.
-        _listScratchIndex.clear();
-        _listScratchIndex.reserve( indexCapacity );
-        const uint32 attributeStride = constant::render::getMeshAttributeStride( _format );
-        const uint32 newAttribute    = RHIMeshVertexStreams::computeAttributeOffset( capacity );
-        bool         bWarnedFull     = false;
-        _listScratchBusy.clear();
-        _spans.repack( arrCapacity, [&]( const IdentityToken& contentID, const Entry& entry, bool bPlaced )
+            capacity      = arrCapacity[kVertexSpan];
+            indexCapacity = arrCapacity[kIndexSpan];
+            if ( oldVertexBuffer != nullptr )
+                _listRetiredBuffer.push_back( std::exchange( _vertexBuffer, RHIGeometryBuffer{} ) );
+            _indexBuffer.release( pDevice ); // 인덱스는 CPU 인덱스에서 새로 올린다(새 인덱스 버퍼에 구간 갱신)
+            _liveVertexCount = 0;
+            if ( _vertexBuffer.createGPUVertex( *pDevice, RHIMeshVertexStreams::computeBufferBytes( _format, capacity ) ) == false )
+            {
+                SW_LOG_ERROR_ID( "GPUMeshVertexPool.FailedCreateVertexPool", "Failed to create the vertex pool buffers (%# vertices, %# indices) - the batches are drawn with their own buffers.", capacity, indexCapacity );
+                return false;
+            }
+            // 인덱스 구간은 앞에서부터 이어지므로 목록 끝이 곧 구간 시작이다.
+            _listScratchIndex.clear();
+            _listScratchIndex.reserve( indexCapacity );
+            _listScratchBusy.clear();
+            newAttribute = RHIMeshVertexStreams::computeAttributeOffset( capacity );
+            return true;
+        };
+        const uint32 unplacedCount = _spans.repack( arrMinimum, arrMaximum, create, [&]( const IdentityToken& contentID, const Entry& entry, bool bPlaced )
         {
             if ( bPlaced == false )
-            {
-                if ( bWarnedFull == false )
-                {
-                    SW_LOG_WARNING_ID( "GPUMeshVertexPool.VertexPoolFullVertices",
-                                       "The vertex pool is full (%# vertices, %# indices) - the remaining meshes are drawn with their own vertex and index buffers (they cannot join multi-draw).",
-                                       maxVertexCount, kIndicesPerVertex * maxVertexCount );
-                }
-                bWarnedFull = true;
                 return;
-            }
             // 맵의 메시는 모두 이번 update 에서 본 것이라 살아 있다(못 본 것은 쓸기에서 지웠다).
             const Mesh* const pMesh = entry._payload._pMesh;
             const uint32      base  = entry._arrBase[kVertexSpan];
@@ -284,6 +272,14 @@ namespace sw
             appendDrawIndices( *pMesh );
             _liveVertexCount += count;
         } );
+        if ( _vertexBuffer.isValid() == false )
+            return; // 정점 버퍼를 못 만들었다 — 오류는 create 가 남겼고 구간 풀이 자리를 지웠다
+        if ( unplacedCount > 0 )
+        {
+            SW_LOG_WARNING_ID( "GPUMeshVertexPool.VertexPoolFullVertices",
+                               "The vertex pool is full (%# vertices, %# indices) - the remaining meshes are drawn with their own vertex and index buffers (they cannot join multi-draw).", maxVertexCount,
+                               kIndicesPerVertex * maxVertexCount );
+        }
         // 꼬리는 비워 둔 용량이다 — 0 으로 채워 버퍼 전체를 한 번에 만든다(createBuffer(Index) 는 내용 없이 만들 수 없다).
         _listScratchIndex.resize( indexCapacity );
         if ( _indexBuffer.createIndex( *pDevice, _listScratchIndex.data(), indexCapacity * static_cast<uint32>( sizeof( uint32 ) ) ) == false )

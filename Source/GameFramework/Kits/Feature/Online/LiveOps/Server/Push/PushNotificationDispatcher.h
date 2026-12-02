@@ -49,6 +49,9 @@ namespace sw
     enum class ServiceStoreResult : uint8;
 
     class ServiceStore;
+    class ServiceIndexTable;
+    template <typename TRecord>
+    class ServiceRecordTable;
 
     /** @brief 발송 통계입니다. 관측과 테스트에 씁니다. */
     struct PushDispatcherStats
@@ -82,6 +85,10 @@ namespace sw
     class SW_KIT_SERVER_API PushNotificationDispatcher
     {
     public:
+        static const ServiceRecordTable<PushDeviceRegistration>& getDeviceTable();      ///< "liveops_device" 이다
+        static const ServiceRecordTable<PushDeviceOwnerRecord>&  getDeviceOwnerTable(); ///< "liveops_device_owner" 이다. 토큰 → 그 토큰을 가진 기기 레코드 키의 역색인입니다. 키는 `<제공자>.<토큰 해시>`, 값은 기기 키(`makeDeviceKey`) 글이다. 한 토큰은 한 계정에만 있다(감사 O-15).
+        static const ServiceIndexTable&                          getTopicClaimTable();  ///< "liveops_push" 이다
+
         PushNotificationDispatcher();
 
         PushNotificationDispatcher( const PushNotificationDispatcher& )            = delete;

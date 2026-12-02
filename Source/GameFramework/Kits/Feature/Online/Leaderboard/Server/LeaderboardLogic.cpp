@@ -85,30 +85,6 @@ namespace sw
             static constexpr const utf8* kAchievementSender   = "system.achievement";
             static constexpr const utf8* kSeasonSender        = "system.season";
 
-            static const ServiceRecordTable<LeaderboardValueRecord>& getAchievementTable()
-            {
-                static const ServiceRecordTable<LeaderboardValueRecord> s_table{ "lb_achievement" };
-                return s_table;
-            }
-
-            static const ServiceRecordTable<LeaderboardSeasonResultRecord>& getSeasonResultTable()
-            {
-                static const ServiceRecordTable<LeaderboardSeasonResultRecord> s_table{ "lb_season_result" };
-                return s_table;
-            }
-
-            static const ServiceIndexTable& getSeasonResultExpiryTable()
-            {
-                static const ServiceIndexTable s_table{ "lb_season_result_expiry" };
-                return s_table;
-            }
-
-            static const ServiceIndexTable& getScoreExpiryTable()
-            {
-                static const ServiceIndexTable s_table{ "lb_score_expiry" };
-                return s_table;
-            }
-
             /**
              * @brief 기간 @p periodID 의 점수가 더 쓰이지 않게 되는 시각입니다(TTL 색인의 기준 시각). 비면 지우지 않습니다.
              * @details 일간 · 주간은 다음 초기화(기간 id 가 기간 시작 시각이다), 시즌은 시즌 끝 + 정산 창이다 — 정산이 점수를 모두 읽은 뒤에야 지운다.
@@ -145,7 +121,7 @@ namespace sw
             [[nodiscard]] static bool readScoreTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime )
             {
                 LeaderboardValueRecord value;
-                if ( getScoreTable().decode( record, value ) == false )
+                if ( LeaderboardLogic::getScoreTable().decode( record, value ) == false )
                     return false;
                 outTime = value._updated;
                 return true;
@@ -206,18 +182,6 @@ namespace sw
                 return ServiceMail::stageSend( connection, mail, inoutTransaction, mailKey, bReplayed );
             }
 
-            static const ServiceRecordTable<LeaderboardValueRecord>& getScoreTable()
-            {
-                static const ServiceRecordTable<LeaderboardValueRecord> s_table{ "lb_score" };
-                return s_table;
-            }
-
-            static const ServiceRecordTable<LeaderboardValueRecord>& getStatTable()
-            {
-                static const ServiceRecordTable<LeaderboardValueRecord> s_table{ "lb_stat" };
-                return s_table;
-            }
-
             static string makeScorePrefix( string_view boardID, uint64 periodID )
             {
                 StringBuilder<constant::buffer::kMax128> prefix;
@@ -261,7 +225,7 @@ namespace sw
             [[nodiscard]] static bool decodeScoreWithName( const ServiceRecord& raw, int64& outScore, string& outDisplayName )
             {
                 LeaderboardValueRecord record;
-                if ( getScoreTable().decode( raw, record ) == false )
+                if ( LeaderboardLogic::getScoreTable().decode( raw, record ) == false )
                     return false;
                 outScore       = record._value;
                 outDisplayName = std::move( record._displayName );
@@ -272,7 +236,7 @@ namespace sw
             [[nodiscard]] static bool decodeScore( const ServiceRecord& raw, int64& outScore )
             {
                 LeaderboardValueRecord record;
-                if ( getScoreTable().decode( raw, record ) == false )
+                if ( LeaderboardLogic::getScoreTable().decode( raw, record ) == false )
                     return false;
                 outScore = record._value;
                 return true;
@@ -311,7 +275,7 @@ namespace sw
                 while ( true )
                 {
                     vector<ServiceRecord> listRecord;
-                    if ( ServiceRecordReader::readPage( connection, getScoreTable(), prefix, cursor, kRebuildBatch, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
+                    if ( ServiceRecordReader::readPage( connection, LeaderboardLogic::getScoreTable(), prefix, cursor, kRebuildBatch, SortOrder::Ascending, listRecord )._result != ServiceStoreResult::Ok )
                         return false;
                     for ( const ServiceRecord& record : listRecord )
                     {
@@ -504,7 +468,7 @@ namespace sw
                     transaction.put( *input._pTable, input._key, Internal::encodeScore( write._finalValue, input._now, input._displayName ), record._version );
                     if ( readResult == ServiceStoreResult::NotFound && input._expiryBase.has_value() ) // 계정 · 기간마다 한 번이다(같은 줄을 여럿이 쓰지 않는다)
                     {
-                        transaction.put( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *input._expiryBase, input._key ),
+                        transaction.put( LeaderboardLogic::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *input._expiryBase, input._key ),
                                                 ServiceRecord::kAnyVersion );
                     }
                     ServiceStoreResult committed = ServiceStoreResult::Ok;
@@ -560,7 +524,7 @@ namespace sw
             static LeaderboardRead<LeaderboardStatPage> readStats( IServiceStoreConnection& connection, AccountID accountID, const string& cursor, int32 maxCount )
             {
                 LeaderboardRead<LeaderboardStatPage> read;
-                const bool                           bRead = readAccountPage( connection, LeaderboardLogicInternal::getStatTable(), accountID, cursor, maxCount, read._value._nextCursor,
+                const bool                           bRead = readAccountPage( connection, LeaderboardLogic::getStatTable(), accountID, cursor, maxCount, read._value._nextCursor,
                                                                               [&]( string_view name, const ServiceRecord& record )
                                           {
                     LeaderboardStat stat;
@@ -587,7 +551,7 @@ namespace sw
                 prefixBuilder.appendFormat( "%#/", ServiceKeyUtil::makeHex64( accountID ) );
                 const string             prefix( prefixBuilder.view() );
                 bool                     bDecode = true;
-                const ServiceStoreResult listed  = ServiceRecordReader::visitAll( connection, LeaderboardLogicInternal::getStatTable(), prefix, LeaderboardLimit::kMaxStatCount, [&]( const ServiceRecord& record )
+                const ServiceStoreResult listed  = ServiceRecordReader::visitAll( connection, LeaderboardLogic::getStatTable(), prefix, LeaderboardLimit::kMaxStatCount, [&]( const ServiceRecord& record )
                  {
                     LeaderboardStat stat;
                     stat._name = record._key.substr( prefix.size() );
@@ -613,10 +577,10 @@ namespace sw
                 keyBuilder.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( accountID ), definition._achievementID );
                 const string  key( keyBuilder.view() );
                 ServiceRecord existing;
-                if ( connection.readRecord( Internal::getAchievementTable(), key, existing ) != ServiceStoreResult::NotFound )
+                if ( connection.readRecord( LeaderboardLogic::getAchievementTable(), key, existing ) != ServiceStoreResult::NotFound )
                     return false; // 이미 달성했거나 저장소가 실패했다. 다음 통계 변화 때 다시 확인한다
                 ServiceTransaction transaction;
-                transaction.put( Internal::getAchievementTable(), key, Internal::encodeScore( now.count(), now, string_view{} ), ServiceRecord::kAbsentVersion ); // 값은 달성 시각이다
+                transaction.put( LeaderboardLogic::getAchievementTable(), key, Internal::encodeScore( now.count(), now, string_view{} ), ServiceRecord::kAbsentVersion ); // 값은 달성 시각이다
                 if ( definition._rewardAssetID.isEmpty() == false )
                 {
                     StringBuilder<constant::buffer::kMax128> keyBuilder;
@@ -634,7 +598,7 @@ namespace sw
             static LeaderboardRead<LeaderboardAchievementPage> readAchievements( IServiceStoreConnection& connection, AccountID accountID, const string& cursor, int32 maxCount )
             {
                 LeaderboardRead<LeaderboardAchievementPage> read;
-                const bool                                  bRead = readAccountPage( connection, LeaderboardLogicInternal::getAchievementTable(), accountID, cursor, maxCount, read._value._nextCursor,
+                const bool                                  bRead = readAccountPage( connection, LeaderboardLogic::getAchievementTable(), accountID, cursor, maxCount, read._value._nextCursor,
                                                                                      [&]( string_view achievementID, const ServiceRecord& record )
                                                  {
                     AchievementState achievement;
@@ -675,8 +639,8 @@ namespace sw
                         return true;
                     } ) == ServiceStoreResult::Ok;
                 };
-                const bool bReadOk = collectInto( Internal::getStatTable(), LeaderboardLimit::kMaxStatCount, listStatRecord ) &&
-                                     collectInto( Internal::getAchievementTable(), LeaderboardLimit::kMaxAchievementCount, listAchievementRecord );
+                const bool bReadOk = collectInto( LeaderboardLogic::getStatTable(), LeaderboardLimit::kMaxStatCount, listStatRecord ) &&
+                                     collectInto( LeaderboardLogic::getAchievementTable(), LeaderboardLimit::kMaxAchievementCount, listAchievementRecord );
                 if ( bReadOk == false )
                     return read;
                 for ( const OnlineAchievementDef& definition : listDefinition )
@@ -719,7 +683,7 @@ namespace sw
                     ServiceRecord                            record;
                     StringBuilder<constant::buffer::kMax128> keyBuilder;
                     keyBuilder.appendFormat( "%#%#", prefix, ServiceKeyUtil::makeHex64( accountID ) );
-                    const ServiceStoreResult readResult = connection.readRecord( LeaderboardLogicInternal::getScoreTable(), string( keyBuilder.view() ), record );
+                    const ServiceStoreResult readResult = connection.readRecord( LeaderboardLogic::getScoreTable(), string( keyBuilder.view() ), record );
                     if ( readResult == ServiceStoreResult::NotFound )
                         continue; // 이 기간에 점수가 없다
                     LeaderboardEntry entry;
@@ -746,7 +710,7 @@ namespace sw
                 LeaderboardRead<LeaderboardEntry> read;
                 read._value._accountID = accountID;
                 LeaderboardSeasonResultRecord record;
-                const ServiceStoreResult      readResult = LeaderboardLogicInternal::getSeasonResultTable().read( connection, key, record );
+                const ServiceStoreResult      readResult = LeaderboardLogic::getSeasonResultTable().read( connection, key, record );
                 if ( readResult == ServiceStoreResult::NotFound )
                 {
                     read._result = LeaderboardResult::NotRanked;
@@ -816,13 +780,13 @@ namespace sw
                 using Internal               = LeaderboardLogicInternal;
                 const string             key = Internal::makeSeasonResultKey( board._boardID, season._seasonID, row._accountID );
                 ServiceRecord            existing;
-                const ServiceStoreResult read = connection.readRecord( Internal::getSeasonResultTable(), key, existing );
+                const ServiceStoreResult read = connection.readRecord( LeaderboardLogic::getSeasonResultTable(), key, existing );
                 if ( read == ServiceStoreResult::Ok )
                     return true; // 앞선 실행이 이미 정산했다
                 if ( read != ServiceStoreResult::NotFound )
                     return false;
-                inoutTransaction.put( Internal::getSeasonResultTable(), key, LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
-                inoutTransaction.put( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, key ),
+                inoutTransaction.put( LeaderboardLogic::getSeasonResultTable(), key, LeaderboardSeasonResultRecord{ row._score, rank, {} }, ServiceRecord::kAbsentVersion );
+                inoutTransaction.put( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, key ),
                                       ServiceRecord::kAnyVersion ); // 정산 창이 닫힌 뒤부터 잰다 - 창 안에서는 이 결과가 다시 돌기의 멱등이다
                 const LeaderboardRewardTier* pTier = findTier( season, rank );
                 if ( pTier == nullptr )
@@ -972,10 +936,10 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> accountPrefixBuilder;
         accountPrefixBuilder.appendFormat( "%#/", accountHex );
         const string             accountPrefix( accountPrefixBuilder.view() );
-        const ServiceStoreResult stats = ServiceCommitRunner::erasePrefix( connection, Internal::getStatTable(), accountPrefix );
+        const ServiceStoreResult stats = ServiceCommitRunner::erasePrefix( connection, LeaderboardLogic::getStatTable(), accountPrefix );
         if ( stats != ServiceStoreResult::Ok )
             return stats;
-        const ServiceStoreResult achievements = ServiceCommitRunner::erasePrefix( connection, Internal::getAchievementTable(), accountPrefix );
+        const ServiceStoreResult achievements = ServiceCommitRunner::erasePrefix( connection, LeaderboardLogic::getAchievementTable(), accountPrefix );
         if ( achievements != ServiceStoreResult::Ok )
             return achievements;
         // 점수 · 시즌 결과는 키가 보드 · 기간 앞이라 접두어로 찾지 못한다. 남아 있을 수 있는 기간마다 키를 만들어 지운다(없는 키 지우기는 할 일이 없다).
@@ -993,10 +957,10 @@ namespace sw
             StringBuilder<constant::buffer::kMax128> keyBuilder;
             keyBuilder.appendFormat( "%#%#", Internal::makeScorePrefix( board._boardID, periodID ), accountHex );
             const string key( keyBuilder.view() );
-            transaction.erase( Internal::getScoreTable(), key );
+            transaction.erase( LeaderboardLogic::getScoreTable(), key );
             const optional<UnixMilliseconds> expiryBase = Internal::computeScoreExpiryBase( board, periodID );
             if ( expiryBase.has_value() )
-                transaction.erase( Internal::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *expiryBase, key ) );
+                transaction.erase( LeaderboardLogic::getScoreExpiryTable(), ServiceTTLRule::makeTTLIndexKey( *expiryBase, key ) );
             return flush();
         };
         for ( const LeaderboardDef& board : _boardCatalog.getAll() )
@@ -1024,8 +988,8 @@ namespace sw
                         if ( erased != ServiceStoreResult::Ok )
                             break;
                         const string resultKey = Internal::makeSeasonResultKey( board._boardID, season._seasonID, accountID );
-                        transaction.erase( Internal::getSeasonResultTable(), resultKey );
-                        transaction.erase( Internal::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, resultKey ) );
+                        transaction.erase( LeaderboardLogic::getSeasonResultTable(), resultKey );
+                        transaction.erase( LeaderboardLogic::getSeasonResultExpiryTable(), ServiceTTLRule::makeTTLIndexKey( season._end + Internal::kSettlementWindow, resultKey ) );
                         erased = flush();
                     }
                     break;
@@ -1107,7 +1071,7 @@ namespace sw
             return;
         }
         LeaderboardWriteInput input;
-        input._pTable = &LeaderboardLogicInternal::getScoreTable();
+        input._pTable = &LeaderboardLogic::getScoreTable();
         StringBuilder<constant::buffer::kMax128> keyBuilder;
         keyBuilder.appendFormat( "%#%#", LeaderboardLogicInternal::makeScorePrefix( pBoard->_boardID, periodID ), ServiceKeyUtil::makeHex64( accountID ) );
         input._key            = string( keyBuilder.view() );
@@ -1124,8 +1088,8 @@ namespace sw
     ServiceTTLRule LeaderboardLogic::makeScoreTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
-        rule._table         = LeaderboardLogicInternal::getScoreTable();
-        rule._ttlIndexTable = LeaderboardLogicInternal::getScoreExpiryTable();
+        rule._table         = LeaderboardLogic::getScoreTable();
+        rule._ttlIndexTable = LeaderboardLogic::getScoreExpiryTable();
         rule._expireAfter   = expireAfter;
         rule._pfnReadTime   = &LeaderboardLogicInternal::readScoreTimeMs;
         return rule;
@@ -1144,8 +1108,8 @@ namespace sw
     ServiceTTLRule LeaderboardLogic::makeSeasonResultTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
-        rule._table         = LeaderboardLogicInternal::getSeasonResultTable();
-        rule._ttlIndexTable = LeaderboardLogicInternal::getSeasonResultExpiryTable();
+        rule._table         = LeaderboardLogic::getSeasonResultTable();
+        rule._ttlIndexTable = LeaderboardLogic::getSeasonResultExpiryTable();
         rule._expireAfter   = expireAfter; // 시각 읽기를 두지 않는다 - 결과는 한 번 쓰고 바꾸지 않으므로 색인의 시각을 믿는다
         return rule;
     }
@@ -1177,7 +1141,7 @@ namespace sw
             return;
         }
         LeaderboardWriteInput input;
-        input._pTable = &LeaderboardLogicInternal::getStatTable();
+        input._pTable = &LeaderboardLogic::getStatTable();
         StringBuilder<constant::buffer::kMax128> keyBuilder;
         keyBuilder.appendFormat( "%#/%#", ServiceKeyUtil::makeHex64( accountID ), statName );
         input._key            = string( keyBuilder.view() );
@@ -1859,3 +1823,42 @@ namespace sw
 } // namespace sw
 
 #include "LeaderboardLogic.cpp.gen.inl"
+
+namespace sw
+{
+    const ServiceRecordTable<LeaderboardValueRecord>& LeaderboardLogic::getAchievementTable()
+    {
+        static const ServiceRecordTable<LeaderboardValueRecord> s_table{ "lb_achievement" };
+        return s_table;
+    }
+
+    const ServiceRecordTable<LeaderboardSeasonResultRecord>& LeaderboardLogic::getSeasonResultTable()
+    {
+        static const ServiceRecordTable<LeaderboardSeasonResultRecord> s_table{ "lb_season_result" };
+        return s_table;
+    }
+
+    const ServiceIndexTable& LeaderboardLogic::getSeasonResultExpiryTable()
+    {
+        static const ServiceIndexTable s_table{ "lb_season_result_expiry" };
+        return s_table;
+    }
+
+    const ServiceIndexTable& LeaderboardLogic::getScoreExpiryTable()
+    {
+        static const ServiceIndexTable s_table{ "lb_score_expiry" };
+        return s_table;
+    }
+
+    const ServiceRecordTable<LeaderboardValueRecord>& LeaderboardLogic::getScoreTable()
+    {
+        static const ServiceRecordTable<LeaderboardValueRecord> s_table{ "lb_score" };
+        return s_table;
+    }
+
+    const ServiceRecordTable<LeaderboardValueRecord>& LeaderboardLogic::getStatTable()
+    {
+        static const ServiceRecordTable<LeaderboardValueRecord> s_table{ "lb_stat" };
+        return s_table;
+    }
+} // namespace sw

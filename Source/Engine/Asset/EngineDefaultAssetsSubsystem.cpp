@@ -15,16 +15,6 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_CHAIN( EngineDefaultSettingsRegistrar::getChain, const EngineDefaultSettingsRegistrar )
-
-    EngineDefaultSettingsRegistrar::EngineDefaultSettingsRegistrar( RegistrationSlot<const void>& slot, DataPath EngineDefaultAssets::* pPath, LoadFunction pLoad )
-        : _slot{ slot }
-        , _pPath{ pPath }
-        , _pLoad{ pLoad }
-        , _pNext{ getChain().pushFront( this ) }
-    {
-    }
-
     EngineDefaultAssetsSubsystem::EngineDefaultAssetsSubsystem()
         : _defaultAssets{ make_unique<EngineDefaultAssets>( EngineDefaultAssets::ConstructKey{} ) }
         , _listLoadedSettings{}
@@ -41,11 +31,12 @@ namespace sw
         bool bAllLoaded = true;
         for ( const EngineDefaultSettingsRegistrar* pRegistrar = pHead; pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
         {
-            const DataPath&        path   = ( *_defaultAssets ).*( pRegistrar->_pPath );
-            shared_ptr<const void> pValue = pRegistrar->_pLoad( path );
-            if ( pValue == nullptr || pRegistrar->_slot.setLogged( pValue.get(), "Engine default settings", path.get() ) != RegistrationResult::Added )
+            if ( pRegistrar->_pIsNeeded != nullptr && pRegistrar->_pIsNeeded() == false )
+                continue; // 이 프로세스가 쓰지 않는 값이다. 칸이 비어 있어 부르면 멈춘다
+            shared_ptr<const void> pValue = pRegistrar->_pLoad( *_defaultAssets );
+            if ( pValue == nullptr || pRegistrar->_slot.setLogged( pValue.get(), "Engine default settings", moduleName ) != RegistrationResult::Added )
             {
-                SW_LOG_ERROR_ID( "EngineDefaultAssets.DefaultSettingsCould", "Engine default settings '%#' of '%#' could not be loaded", path.c_str(), moduleName );
+                SW_LOG_ERROR_ID( "EngineDefaultAssets.DefaultSettingsCould", "Engine startup settings of '%#' could not be loaded (the reason is logged above)", moduleName );
                 bAllLoaded = false;
                 continue;
             }

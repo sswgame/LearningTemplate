@@ -259,8 +259,8 @@ SW_TEST_CASE( GuildLogicTest, ExpiredInvitesAreSwept )
 {
     GuildFixture rig;
     (void)rig.makeGuild();
-    const hashed_string inviteTable{ "social_guild_invite" };
-    const hashed_string expiryTable{ "social_guild_invite_expiry" };
+    const hashed_string& inviteTable = GuildLogic::getInviteTable().getName();
+    const hashed_string& expiryTable = GuildLogic::getInviteExpiryTable().getName();
     // makeGuild 의 초대 둘은 수락돼 초대는 지워졌지만 색인 줄은 남는다(TTL 색인은 줄을 따로 지우지 않고 쓸기가 원본 없는 줄을 지운다)
     SW_REQUIRE_EQUAL( 0, rig._database.countRecords( inviteTable ) );
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( expiryTable ) );
@@ -292,9 +292,9 @@ SW_TEST_CASE( GuildLogicTest, ExpiredApplicationsAreSwept )
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kLate, kInvalidAccountID, "", guildID, kNow + Duration::fromMilliseconds( 1000 ) )._result == SocialResult::Ok ); // 다시 내 만료가 늦춰졌다
-    const hashed_string applicationTable{ "social_guild_application" };
-    const hashed_string expiryTable{ "social_guild_application_expiry" };
-    const hashed_string reverseTable{ "social_account_application" };
+    const hashed_string& applicationTable = GuildLogic::getApplicationTable().getName();
+    const hashed_string& expiryTable      = GuildLogic::getApplicationExpiryTable().getName();
+    const hashed_string& reverseTable     = GuildLogic::getAccountApplicationTable().getName();
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( applicationTable ) );
     SW_REQUIRE_EQUAL( 2, rig._database.countRecords( reverseTable ) );
     SW_REQUIRE_EQUAL( 3, rig._database.countRecords( expiryTable ) );
@@ -819,10 +819,10 @@ SW_TEST_CASE( GuildLogicTest, LateGrantReplayAfterRevokeChangesNothing )
 namespace
 {
     /** @brief @p table 의 키 중 `/` 로 나뉜 칸 하나가 계정 @p accountID(16진)와 같은 것의 수입니다(길드 id 와 계정 id 의 16진이 같아도 칸 위치로 가린다). */
-    int32 countAccountField( MemoryServiceDatabase& database, const utf8* pTable, AccountID accountID, int32 fieldIndex )
+    int32 countAccountField( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID, int32 fieldIndex )
     {
         vector<ServiceRecord> listRecord;
-        SW_EXPECT_TRUE( database.listRecords( hashed_string( pTable ), { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( database.listRecords( table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
         const string     accountHex = ServiceKeyUtil::makeHex64( accountID );
         constexpr size_t kWidth     = static_cast<size_t>( ServiceKeyUtil::kHexWidth );
         int32            count      = 0;
@@ -850,10 +850,10 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
     SW_REQUIRE_TRUE( rig.setGrant( GuildOperation::GrantWithdrawal, kMaster, kOfficer, 10, 201 ) == SocialResult::Ok );
 
     SW_REQUIRE_TRUE( GuildLogic::deleteAccount( rig._database, kMaster, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_account_guild", kMaster, 0 ) );
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_member", kMaster, 1 ) );
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_depositor", kMaster, 1 ) );
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_storage_grant", kMaster, 1 ) );
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getAccountGuildTable(), kMaster, 0 ) );
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getMemberTable(), kMaster, 1 ) );
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getDepositorTable(), kMaster, 1 ) );
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getGrantTable(), kMaster, 1 ) );
     vector<LedgerBalance>                   listShare;
     StringBuilder<constant::buffer::kMax64> shareToken;
     shareToken.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( guildID ), ServiceKeyUtil::makeHex64( kMaster ) );
@@ -876,10 +876,10 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionErasesInvitesAndApplications )
     SW_REQUIRE_TRUE( rig.run( GuildOperation::Apply, kOutside, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
 
     SW_REQUIRE_TRUE( GuildLogic::deleteAccount( rig._database, kOutside, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_invite", kOutside, 0 ) );
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_invite_expiry", kOutside, 1 ) ); // 색인 키 `<시각>/<나>/<길드>` — 수락한 초대의 줄은 TTL 쓸기가 지운다
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_application", kOutside, 1 ) );
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_account_application", kOutside, 0 ) );
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getInviteTable(), kOutside, 0 ) );
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getInviteExpiryTable(), kOutside, 1 ) ); // 색인 키 `<시각>/<나>/<길드>` — 수락한 초대의 줄은 TTL 쓸기가 지운다
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getApplicationTable(), kOutside, 1 ) );
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getAccountApplicationTable(), kOutside, 0 ) );
 }
 
 /** @brief [GuildLogicTest] 계정 삭제(혼자 남은 길드장) → 공용 창고를 소각하고 길드를 해산한다 — 창고가 차 있으면 떠나기는 막히지만 지운 계정은 돌려받을 사람이 없다(감사 P0-7) */
@@ -892,10 +892,10 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionDissolvesASoloGuild )
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kOutside, 50, "test/solo.dep" )._result == SocialResult::Ok );
 
     SW_REQUIRE_TRUE( GuildLogic::deleteAccount( rig._database, kOutside, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild" ) ) );
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_name" ) ) );
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_member" ) ) );
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_account_guild" ) ) );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getGuildTable() ) );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getNameTable() ) );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getMemberTable() ) );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getAccountGuildTable() ) );
     vector<LedgerBalance> listStorage;
     SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), listStorage ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listStorage.empty() );
@@ -1029,7 +1029,7 @@ SW_TEST_CASE( GuildLogicTest, GrantBetweenReadAndCommitEndsWithTheLeave )
     leave._journalKey = "test/leave.1";
     leave._now        = kNow;
     SW_EXPECT_TRUE( runOnSecondServer( connection, leave )._result == SocialResult::Ok );
-    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, "social_guild_storage_grant", kOfficer, 2 ) ); // 키 `<길드>/<맡긴 사람>/<받는 계정>/<자산>`
+    SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getGrantTable(), kOfficer, 2 ) ); // 키 `<길드>/<맡긴 사람>/<받는 계정>/<자산>`
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kMaster, kOfficer )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOfficer, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 1, "test/gem.wd", "cur.gem", kMember )._result == SocialResult::NotAllowed );
@@ -1057,7 +1057,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationBetweenReadAndCommitKeepsTheCap )
     apply._guildID   = guildID;
     apply._now       = kNow;
     SW_EXPECT_TRUE( runOnSecondServer( connection, apply )._result == SocialResult::PendingLimit );
-    SW_EXPECT_EQUAL( static_cast<int32>( GuildLimit::kMaxApplication ), static_cast<int32>( rig._database.countRecords( hashed_string( "social_guild_application" ) ) ) ); // 목록 응답은 상한에서 잘리므로 표를 센다
+    SW_EXPECT_EQUAL( static_cast<int32>( GuildLimit::kMaxApplication ), static_cast<int32>( rig._database.countRecords( GuildLogic::getApplicationTable() ) ) ); // 목록 응답은 상한에서 잘리므로 표를 센다
 }
 
 /**
@@ -1172,22 +1172,6 @@ namespace
     /** @brief 서비스 레코드를 저장소에 바로 씁니다 — API 로는 만들 수 없는 "상한 한 쪽보다 많은" 상태를 세운다(옛 데이터 · 다른 판 서버 · 불변식이 깨진 뒤). */
     struct GuildRawRecord
     {
-        static const ServiceRecordTable<GuildApplicationStoreRecord>& getApplicationTable()
-        {
-            static const ServiceRecordTable<GuildApplicationStoreRecord> s_table{ "social_guild_application" };
-            return s_table;
-        }
-        static const ServiceRecordTable<GuildGrantStoreRecord>& getGrantTable()
-        {
-            static const ServiceRecordTable<GuildGrantStoreRecord> s_table{ "social_guild_storage_grant" };
-            return s_table;
-        }
-        static const ServiceLinkTable& getDepositorTable()
-        {
-            static const ServiceLinkTable s_table{ "social_guild_depositor" };
-            return s_table;
-        }
-
         static string makePairKey( uint64 first, uint64 second )
         {
             StringBuilder<constant::buffer::kMax64> key;
@@ -1203,7 +1187,7 @@ namespace
             record._applied = applied;
             record._expires = expires;
             ServiceTransaction transaction;
-            transaction.put( getApplicationTable(), key, record );
+            transaction.put( GuildLogic::getApplicationTable(), key, record );
             commit( database, transaction );
         }
 
@@ -1212,21 +1196,21 @@ namespace
             GuildGrantStoreRecord record;
             record._remaining = remaining;
             ServiceTransaction transaction;
-            transaction.put( getGrantTable(), key, record );
+            transaction.put( GuildLogic::getGrantTable(), key, record );
             commit( database, transaction );
         }
 
         static void putDepositor( MemoryServiceDatabase& database, const string& key, AccountID depositorID )
         {
             ServiceTransaction transaction;
-            transaction.put( getDepositorTable(), key, depositorID );
+            transaction.put( GuildLogic::getDepositorTable(), key, depositorID );
             commit( database, transaction );
         }
 
-        static int32 countPrefix( MemoryServiceDatabase& database, const utf8* pTable, const string& prefix )
+        static int32 countPrefix( MemoryServiceDatabase& database, const hashed_string& table, const string& prefix )
         {
             int32                    count  = 0;
-            const ServiceStoreResult listed = ServiceRecordReader::visitAll( database, hashed_string( pTable ), prefix, 64, [&]( const ServiceRecord& )
+            const ServiceStoreResult listed = ServiceRecordReader::visitAll( database, table, prefix, 64, [&]( const ServiceRecord& )
             {
                 ++count;
                 return true;
@@ -1285,7 +1269,7 @@ SW_TEST_CASE( GuildLogicTest, LeavingErasesEveryGrantPastOnePage )
     }
 
     SW_REQUIRE_TRUE( rig.runKeyed( GuildOperation::Leave, kMember, kInvalidAccountID, "test/grant.leave" ) == SocialResult::Ok );
-    SW_EXPECT_EQUAL( 0, GuildRawRecord::countPrefix( rig._database, "social_guild_storage_grant", prefix ) );
+    SW_EXPECT_EQUAL( 0, GuildRawRecord::countPrefix( rig._database, GuildLogic::getGrantTable(), prefix ) );
     SW_EXPECT_EQUAL( int64( 10 ), rig.getBalanceOf( kMember, "cur.gem" ) );
 }
 
@@ -1314,7 +1298,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     SW_REQUIRE_TRUE( Ledger::executeTransfer( rig._database, request, result ) == LedgerResult::Ok );
 
     SW_REQUIRE_TRUE( GuildLogic::deleteAccount( rig._database, kOutside, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, rig._database.countRecords( hashed_string( "social_guild_depositor" ) ) );
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( GuildLogic::getDepositorTable() ) );
     vector<LedgerBalance> listShare;
     SW_REQUIRE_TRUE( Ledger::listBalances( rig._database, LedgerHolder::makeEscrow( "guild", token ), listShare ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( listShare.empty() );

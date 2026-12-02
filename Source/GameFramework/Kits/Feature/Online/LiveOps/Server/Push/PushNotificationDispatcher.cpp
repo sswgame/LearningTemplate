@@ -23,19 +23,6 @@ namespace sw
     {
         struct PushNotificationDispatcherInternal
         {
-            static const ServiceRecordTable<PushDeviceRegistration>& getDeviceTable()
-            {
-                static const ServiceRecordTable<PushDeviceRegistration> s_table{ "liveops_device" };
-                return s_table;
-            }
-
-            /** @brief 토큰 → 그 토큰을 가진 기기 레코드 키의 역색인입니다. 키는 `<제공자>.<토큰 해시>`, 값은 기기 키(`makeDeviceKey`) 글이다. 한 토큰은 한 계정에만 있다(감사 O-15). */
-            static const ServiceRecordTable<PushDeviceOwnerRecord>& getDeviceOwnerTable()
-            {
-                static const ServiceRecordTable<PushDeviceOwnerRecord> s_table{ "liveops_device_owner" };
-                return s_table;
-            }
-
             static string makeOwnerKey( string_view providerID, string_view token )
             {
                 StringBuilder<constant::buffer::kMax128> key;
@@ -49,20 +36,14 @@ namespace sw
             {
                 PushDeviceOwnerRecord    owner;
                 uint64                   ownerVersion = ServiceRecord::kAbsentVersion;
-                const ServiceStoreResult found        = getDeviceOwnerTable().read( connection, ownerKey, owner, &ownerVersion );
+                const ServiceStoreResult found        = PushNotificationDispatcher::getDeviceOwnerTable().read( connection, ownerKey, owner, &ownerVersion );
                 if ( found == ServiceStoreResult::NotFound )
                     return ServiceStoreResult::Ok;
                 if ( found != ServiceStoreResult::Ok )
                     return found;
                 if ( owner._deviceKey == deviceKey )
-                    inoutTransaction.erase( getDeviceOwnerTable(), ownerKey, ownerVersion );
+                    inoutTransaction.erase( PushNotificationDispatcher::getDeviceOwnerTable(), ownerKey, ownerVersion );
                 return ServiceStoreResult::Ok;
-            }
-
-            static const ServiceIndexTable& getTopicClaimTable()
-            {
-                static const ServiceIndexTable s_table{ "liveops_push" };
-                return s_table;
             }
 
             /** @brief 토픽 알림 표 키 `<…>/<창 끝 16진>/<16진 꼬리>` 에서 창 끝을 읽습니다(보존 쓸기). 모양이 다르면 false 이고 지우지 않습니다. */
@@ -81,7 +62,7 @@ namespace sw
             /** @brief 계정의 기기 레코드를 모두 읽습니다. 한도보다 하나 더 읽어서 넘친 것도 보이게 합니다. */
             static ServiceStoreResult listDevices( IServiceStoreConnection& connection, AccountID accountID, vector<ServiceRecord>& outListRecord )
             {
-                return ServiceRecordReader::readPage( connection, getDeviceTable(), PushNotificationDispatcher::makeAccountPrefix( accountID ), "", PushLimit::kMaxDevicePerAccount + 1, SortOrder::Ascending,
+                return ServiceRecordReader::readPage( connection, PushNotificationDispatcher::getDeviceTable(), PushNotificationDispatcher::makeAccountPrefix( accountID ), "", PushLimit::kMaxDevicePerAccount + 1, SortOrder::Ascending,
                                                       outListRecord )
                     ._result;
             }
@@ -106,7 +87,7 @@ namespace sw
                 for ( const ServiceRecord& record : listRecord )
                 {
                     PushDeviceRegistration registration;
-                    if ( PushNotificationDispatcherInternal::getDeviceTable().decode( record, registration ) == false )
+                    if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
                     {
                         listDevice.clear();
                         return listDevice;
@@ -120,7 +101,7 @@ namespace sw
             static ServiceStoreResult claimTopic( IServiceStoreConnection& connection, const string& claimKey )
             {
                 ServiceTransaction transaction;
-                transaction.put( PushNotificationDispatcherInternal::getTopicClaimTable(), claimKey, ServiceRecord::kAbsentVersion );
+                transaction.put( PushNotificationDispatcher::getTopicClaimTable(), claimKey, ServiceRecord::kAbsentVersion );
                 return ServiceCommitRunner::commitOnce( connection, transaction );
             }
 
@@ -129,7 +110,7 @@ namespace sw
                                                      const PushDeviceRegistration* pRegistration, int32 maxDevicePerAccount, ServiceTransaction& outTransaction )
             {
                 using Internal                                          = PushNotificationDispatcherInternal;
-                const ServiceRecordTable<PushDeviceRegistration>& table = Internal::getDeviceTable();
+                const ServiceRecordTable<PushDeviceRegistration>& table = PushNotificationDispatcher::getDeviceTable();
                 if ( pRegistration == nullptr )
                 {
                     ServiceRecord            current;
@@ -156,7 +137,7 @@ namespace sw
                         ++deviceCount;
                         bReplacing = bReplacing || record._key == key;
                         PushDeviceRegistration registration;
-                        if ( PushNotificationDispatcherInternal::getDeviceTable().decode( record, registration ) == false )
+                        if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
                             return LiveOpsServiceResult::fail( OnlineError::kUnavailable ); // 손상된 영속 레코드는 건너뛰지 않고 이 쓰기를 Unavailable 로 끝낸다
                         if ( record._key != key && ( pOldestKey == nullptr || registration._registeredMs < oldest ) )
                         {
@@ -171,7 +152,7 @@ namespace sw
                         for ( const ServiceRecord& record : listRecord )
                         {
                             PushDeviceRegistration evicted;
-                            const bool             bEvicted = record._key == *pOldestKey && PushNotificationDispatcherInternal::getDeviceTable().decode( record, evicted );
+                            const bool             bEvicted = record._key == *pOldestKey && PushNotificationDispatcher::getDeviceTable().decode( record, evicted );
                             if ( bEvicted && Internal::stageOwnerRemoval( connection, Internal::makeOwnerKey( evicted._providerID, evicted._token ), record._key, outTransaction ) !=
                                                  ServiceStoreResult::Ok )
                                 return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
@@ -181,7 +162,7 @@ namespace sw
                     // 역색인 — 다른 계정이 이 토큰을 가졌으면 그 기기를 지우고 이 계정으로 옮긴다
                     PushDeviceOwnerRecord    owner;
                     uint64                   ownerVersion = ServiceRecord::kAbsentVersion;
-                    const ServiceStoreResult ownerRead    = Internal::getDeviceOwnerTable().read( connection, ownerKey, owner, &ownerVersion );
+                    const ServiceStoreResult ownerRead    = PushNotificationDispatcher::getDeviceOwnerTable().read( connection, ownerKey, owner, &ownerVersion );
                     if ( ownerRead != ServiceStoreResult::Ok && ownerRead != ServiceStoreResult::NotFound )
                         return LiveOpsServiceResult::fail( OnlineError::kUnavailable ); // 깨진 역색인(Corrupt)도 — 토큰이 두 계정에 남지 않게 고칠 때까지 등록하지 않는다
                     const string& previousKey = owner._deviceKey;
@@ -194,7 +175,7 @@ namespace sw
                         else if ( previousRead != ServiceStoreResult::NotFound )
                             return LiveOpsServiceResult::fail( OnlineError::kUnavailable );
                     }
-                    outTransaction.put( Internal::getDeviceOwnerTable(), ownerKey, PushDeviceOwnerRecord{ key, {} }, ownerVersion );
+                    outTransaction.put( PushNotificationDispatcher::getDeviceOwnerTable(), ownerKey, PushDeviceOwnerRecord{ key, {} }, ownerVersion );
                 }
                 return LiveOpsResult::Ok;
             }
@@ -277,7 +258,7 @@ namespace sw
     ServiceTTLRule PushNotificationDispatcher::makeTopicClaimTTLRule( Duration expireAfter )
     {
         ServiceTTLRule rule;
-        rule._table       = PushNotificationDispatcherInternal::getTopicClaimTable();
+        rule._table       = PushNotificationDispatcher::getTopicClaimTable();
         rule._expireAfter = expireAfter;
         rule._pfnReadTime = &PushNotificationDispatcherInternal::readClaimWindowEndMs;
         return rule;
@@ -301,7 +282,7 @@ namespace sw
         for ( const ServiceRecord& record : listRecord )
         {
             PushDeviceRegistration registration;
-            if ( PushNotificationDispatcherInternal::getDeviceTable().decode( record, registration ) == false )
+            if ( PushNotificationDispatcher::getDeviceTable().decode( record, registration ) == false )
                 continue;
             const ServiceStoreResult staged = Internal::stageOwnerRemoval( connection, Internal::makeOwnerKey( registration._providerID, registration._token ), record._key, transaction );
             if ( staged != ServiceStoreResult::Ok )
@@ -313,7 +294,7 @@ namespace sw
             if ( committed != ServiceStoreResult::Ok )
                 return committed;
         }
-        return ServiceCommitRunner::erasePrefix( connection, Internal::getDeviceTable(), makeAccountPrefix( accountID ) );
+        return ServiceCommitRunner::erasePrefix( connection, PushNotificationDispatcher::getDeviceTable(), makeAccountPrefix( accountID ) );
     }
 
     string PushNotificationDispatcher::makeDeviceKey( AccountID accountID, string_view providerID, string_view token )
@@ -495,7 +476,7 @@ namespace sw
             return;
         }
         vector<uint8> probe; // 쓰기 전에 표 형식(선언 범위)으로 쓸 수 있는지 본다 — 못 쓰는 등록을 저장 일까지 보내지 않는다
-        if ( PushNotificationDispatcherInternal::getDeviceTable().encode( registration, probe ) == false )
+        if ( PushNotificationDispatcher::getDeviceTable().encode( registration, probe ) == false )
         {
             if ( requestTag != 0 )
                 _completionBuffer.push( PushDeviceCompletion{ requestTag, LiveOpsServiceResult::fail( OnlineError::kInvalidRequest ) } ); // 쓰기가 오류 로그를 남겼다
@@ -529,5 +510,26 @@ namespace sw
     {
         if ( requestTag != 0 )
             _completionBuffer.push( PushDeviceCompletion{ requestTag, result } );
+    }
+} // namespace sw
+
+namespace sw
+{
+    const ServiceRecordTable<PushDeviceRegistration>& PushNotificationDispatcher::getDeviceTable()
+    {
+        static const ServiceRecordTable<PushDeviceRegistration> s_table{ "liveops_device" };
+        return s_table;
+    }
+
+    const ServiceRecordTable<PushDeviceOwnerRecord>& PushNotificationDispatcher::getDeviceOwnerTable()
+    {
+        static const ServiceRecordTable<PushDeviceOwnerRecord> s_table{ "liveops_device_owner" };
+        return s_table;
+    }
+
+    const ServiceIndexTable& PushNotificationDispatcher::getTopicClaimTable()
+    {
+        static const ServiceIndexTable s_table{ "liveops_push" };
+        return s_table;
     }
 } // namespace sw

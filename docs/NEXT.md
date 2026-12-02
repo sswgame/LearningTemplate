@@ -17,11 +17,7 @@
 - impostorforest 여유(9.1 %/10 %)가 네 백엔드에서 남는지 보고, 판 자기 그림자 PDO 를 머티리얼 훅으로, 뿌리 그늘 0.55 를 foliage · impostor 공유 hlsli 로 옮긴다.
 - 허브 nilecity 입구 자리(z=60)가 허브 땅 안인지 본다.
 - 모듈 관리를 본다: configure 의 `[Module] N of M modules active` · `Bin/Modules` · configure 시간, Linux-Fuzz 빌드와 `Fuzz.SaveHeader.Smoke`, 서버 Dev 기동(개발 콘솔 · `-gv_serverStartPaused`), 게임 모듈 핫 리로드 뒤 `SceneObjectStateRestored`.
-- XML · JSON 값 읽기 오버로드 26 개와 서버 표 getter 약 40 개를 합치고, DLL 너머 멤버 템플릿 명시적 인스턴스화 · hashed_string intern 초기화 순서를 빌드로 확인한다.
-- 지연 로드 여섯(AssetIdentityRules · AssetReferenceFields · ClientOnlyTypeTable · RenderBlendPreset · 셰이더 DDC · AudioBusNameSources · PhysicsNameSources)을 빌드하며 옮기고, mutable_statics 가 클래스 정적 멤버 바깥 정의 · inline static const 도 보게 한다.
-- 렌더러 밖 큰 switch 표에 `-Wimplicit-fallthrough` 오류를 걸고, 쿠킹 요청에서 그림자 · 깊이 프리패스 표 단계 PS 가 빠졌는지 cook 테스트로 본다(R1).
 - 웹 · Android configure 를 돌린다(R5).
-- `preflight --rerun-failed` 가 cpu(ASan nogpu) · linux 단계에서 진 것만 다시 돌게 고친다.
 
 ## 2. 결함 수정
 
@@ -30,13 +26,11 @@
 
 ## 3. 단일화
 
-- `GPUMeshVertexPool` · `GPUMeshMorphPool` · `GPUVertexAnimationPool` 을 `GPUSpanPool` 하나로 모으고(구간 종류 · 올리기 함수는 정책 인자), 같은 입력열에서 올린 바이트 · repack 횟수가 같은지 본다.
 - 통합 빌드 뒤 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
 - 테스트를 맨 위 `Test/` 로 옮긴다(FolderLayout.md "테스트"): `move-source --pairs-file` 로 `Source/**/Tests` → `Test/Unit/<경로>`, `Source/Core/TestFramework` → `Test/Framework`, `IntegrationTests` → `Test/Integration`. 옛 판(`SW_DEV_ONLY_SOURCE_PATTERNS` 의 `/Tests/` · 판정 셋의 `Tests/` 갈래 · `IntegrationTests` 뿌리 · Core 의 TestFramework 빼기 줄)과 생성기 · 린트의 `Tests` 판정을 `is_test_path` 로 바꾸고, 배포 헤더가 테스트 헤더를 include 하는 곳(`ThreadTestAccess` 등)을 끊고, `Mods/` 를 테스트 폴더 밖으로 옮기고, 경로 문자열에 기대는 곳을 함께 옮긴 뒤 shipping-check 로 배포 이음매 다섯을 본다.
 
 ## 4. 리플레이
 
-- P9 결정성 남은 몫: 하위 레벨 오브젝트의 바디는 문서를 비동기로 읽어 복원 자리에서 세우지 못해 물리 상태에 짝이 없다(셀 · 레이어 묶음은 `ScenePartInternal::buildHeld` 가 세운다). 시뮬레이션 층(물리 · AI)이 벽시계(`MonotonicClock`)를 읽지 못하게 막는다. 게임 틱 층(gameframework · kit · game 가드)은 이미 `Core/Time/MonotonicClock.h` 를 막고, 그 층의 `WallClock` 은 세이브 시각 · 매치메이킹 · 순위표의 서비스 시각뿐이다. 물리 · AI 는 렌더러 · 오디오 · IO 와 같은 Engine 타깃이라 타깃 단위 층 가드(`TargetLayers.toml`)로 가르지 못하니, 소스 폴더 단위 가드를 두거나 물리 · AI 를 따로 짓는 타깃으로 떼는 길을 고른다(지금 시뮬레이션 결과에 닿는 읽기는 없다).
 - 테스트: Jolt · Box2D 헤드리스 씬 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음(워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원, Jolt 씬 단독 300 스텝(다른 차례 · 다른 오브젝트 id, 접촉 이벤트 포함)은 `PhysicsScene3DTest.SimulationStateReplaysNextStepsExactly`, 관절 · 캐릭터는 `SimulationStateWithJointsAndCharacterReplaysExactly`, id 표는 `GameStateSnapshotTest.ReadReportsObjectIDMap`), 시나리오 `shooter3d_replay_roundtrip` · `_crossbackend` · `_freecamera` · `_killcam`(감시 값 `Replay.Recording` · `Replay.Playing` · `Replay.Seeking`)을 통합에서 처음 돌린다. 병렬 틱 순서, 다른 CPU 의 CRT 수학을 확인한다.
 
 ## 5. 컨테이너 · 문자열 최적화

@@ -49,6 +49,8 @@ namespace sw
 
     class CacheStoreRouter;
     class ServiceStore;
+    struct LeaderboardSeasonResultRecord;
+    struct LeaderboardValueRecord;
 
     /** @brief 빌려 쓰는 객체들입니다. */
     struct LeaderboardLogicDependencies
@@ -128,6 +130,13 @@ namespace sw
     class SW_KIT_SERVER_API LeaderboardLogic final : public IAccountStatSource
     {
     public:
+        static const ServiceRecordTable<LeaderboardValueRecord>&        getAchievementTable();        ///< "lb_achievement" 이다
+        static const ServiceRecordTable<LeaderboardSeasonResultRecord>& getSeasonResultTable();       ///< "lb_season_result" 이다
+        static const ServiceIndexTable&                                 getSeasonResultExpiryTable(); ///< "lb_season_result_expiry" 이다
+        static const ServiceIndexTable&                                 getScoreExpiryTable();        ///< "lb_score_expiry" 이다
+        static const ServiceRecordTable<LeaderboardValueRecord>&        getScoreTable();              ///< "lb_score" 이다
+        static const ServiceRecordTable<LeaderboardValueRecord>&        getStatTable();               ///< "lb_stat" 이다
+
         LeaderboardLogic();
         ~LeaderboardLogic() override;
 

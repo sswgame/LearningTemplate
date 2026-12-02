@@ -427,7 +427,7 @@ namespace sw
  */
 namespace sw
 {
-    /** @struct ClientOnlyTypeTable @brief 표 읽기입니다. 처음 물을 때 한 번 읽고(스레드 안전) 프로세스가 끝날 때까지 둡니다. */
+    /** @struct ClientOnlyTypeTable @brief 표 읽기입니다. 전용 서버로 선 프로세스의 기동이 한 번 읽어 두고(`EngineStartupSettings`), 못 읽으면 서버가 서지 않습니다. */
     struct SW_API ClientOnlyTypeTable
     {
         /** @brief 실행 파일 폴더(`ProcessRoots::_binary`) 기준 표 이름입니다 — 빌드(`Source/Server/CMakeLists.txt`)와 패키지(`package.py`)가 같은 이름을 쓴다. */

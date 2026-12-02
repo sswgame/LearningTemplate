@@ -255,9 +255,9 @@ SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWind
     SW_REQUIRE_TRUE( rig.submit( "best", 1, 10 )._result == LeaderboardResult::Ok );
     SW_REQUIRE_TRUE( rig.submit( "season", 1, 10, kInSeason )._result == LeaderboardResult::Ok );
     SW_REQUIRE_TRUE( rig.submit( "season", 2, 20, kInSeason )._result == LeaderboardResult::Ok );
-    const hashed_string scoreTable{ "lb_score" };
+    const hashed_string& scoreTable = LeaderboardLogic::getScoreTable().getName();
     SW_REQUIRE_EQUAL( 5, world._database.countRecords( scoreTable ) );
-    SW_EXPECT_EQUAL( 4, world._database.countRecords( hashed_string( "lb_score_expiry" ) ) );
+    SW_EXPECT_EQUAL( 4, world._database.countRecords( LeaderboardLogic::getScoreExpiryTable() ) );
 
     ServiceTTLRule        scoreRule = LeaderboardLogic::makeScoreTTLRule( sw::Duration::fromSeconds( 1 ) );
     ServiceTTLSweepReport report;
@@ -268,8 +268,8 @@ SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWind
     SW_EXPECT_EQUAL( 4, report._deletedCount );
     SW_EXPECT_EQUAL( 1, world._database.countRecords( scoreTable ) ); // 초기화 없는 보드다
 
-    const hashed_string resultTable{ "lb_season_result" };
-    ServiceTTLRule      resultRule = LeaderboardLogic::makeSeasonResultTTLRule( sw::Duration::fromSeconds( 1 ) );
+    const hashed_string& resultTable = LeaderboardLogic::getSeasonResultTable().getName();
+    ServiceTTLRule       resultRule  = LeaderboardLogic::makeSeasonResultTTLRule( sw::Duration::fromSeconds( 1 ) );
     SW_REQUIRE_EQUAL( 2, world._database.countRecords( resultTable ) );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEnd + kSettlementWindow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, world._database.countRecords( resultTable ) ); // 창이 닫힌 뒤부터 잰다
@@ -290,14 +290,14 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     SW_REQUIRE_TRUE( rig.submit( "best", 1, 10 )._result == LeaderboardResult::Ok );
     SW_REQUIRE_TRUE( rig.submit( "season", 1, 10, kInSeason )._result == LeaderboardResult::Ok );
     SW_EXPECT_EQUAL( 1, rig.settle( "season", 1 )._succeededCount );
-    for ( const utf8* pTable : { "lb_score_expiry", "lb_season_result_expiry" } ) // 색인보다 먼저 쓴 레코드로 만든다
+    for ( const hashed_string* pTable : { &LeaderboardLogic::getScoreExpiryTable().getName(), &LeaderboardLogic::getSeasonResultExpiryTable().getName() } ) // 색인보다 먼저 쓴 레코드로 만든다
     {
         vector<ServiceRecord> listIndex;
-        SW_REQUIRE_TRUE( world._database.listRecords( hashed_string( pTable ), { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( world._database.listRecords( *pTable, { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
         ServiceTransaction dropIndex;
         for ( const ServiceRecord& entry : listIndex )
         {
-            dropIndex.erase( hashed_string( pTable ), entry._key );
+            dropIndex.erase( *pTable, entry._key );
         }
         SW_REQUIRE_TRUE( world._database.commit( dropIndex ) == ServiceStoreResult::Ok );
     }
@@ -316,14 +316,14 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, scoreRule, kNow + 2 * kDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, report._backfilledCount ); // 일간 · 시즌 점수 - 초기화 없는 보드의 점수는 줄이 없다
     SW_EXPECT_EQUAL( 2, report._deletedCount );
-    SW_EXPECT_EQUAL( 1, world._database.countRecords( hashed_string( "lb_score" ) ) );
+    SW_EXPECT_EQUAL( 1, world._database.countRecords( LeaderboardLogic::getScoreTable() ) );
 
     ServiceTTLRule resultRule   = LeaderboardLogic::makeSeasonResultTTLRule( sw::Duration::fromSeconds( 1 ) );
     resultRule._pBackfillSource = LeaderboardLogic::makeSeasonResultBackfillSource( listBoard );
     resultRule._backfillVersion = 0;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEnd + kSettlementWindow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
-    SW_EXPECT_EQUAL( 0, world._database.countRecords( hashed_string( "lb_season_result" ) ) );
+    SW_EXPECT_EQUAL( 0, world._database.countRecords( LeaderboardLogic::getSeasonResultTable() ) );
 }
 
 /** @brief [LeaderboardLogicTest] 규칙에 맞지 않는 보드 · 업적은 등록하지 않는다 — 통계에 연결된 Sum 보드는 누적값을 또 더하므로 거절한다 */
@@ -972,10 +972,10 @@ SW_TEST_CASE( LeaderboardLogicTest, RetryableReplyReachesTheServiceAgain )
 namespace
 {
     /** @brief @p table 의 레코드 중 키에 계정 @p accountID(16진)가 든 것의 수입니다. */
-    int32 countAccountKeys( MemoryServiceDatabase& database, const utf8* pTable, AccountID accountID )
+    int32 countAccountKeys( MemoryServiceDatabase& database, const hashed_string& table, AccountID accountID )
     {
         vector<ServiceRecord> listRecord;
-        SW_EXPECT_TRUE( database.listRecords( hashed_string( pTable ), { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
+        SW_EXPECT_TRUE( database.listRecords( table, { "", "", 1000 }, listRecord ) == ServiceStoreResult::Ok );
         const string accountHex = ServiceKeyUtil::makeHex64( accountID );
         int32        count      = 0;
         for ( const ServiceRecord& record : listRecord )
@@ -1015,12 +1015,12 @@ SW_TEST_CASE( LeaderboardLogicTest, AccountDeletionErasesScoresAndStats )
     SW_REQUIRE_EQUAL( 1, rig.settle( "season", 1 )._succeededCount );
 
     SW_REQUIRE_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok );
-    for ( const utf8* pTable : { "lb_score", "lb_score_expiry", "lb_season_result", "lb_season_result_expiry", "lb_stat", "lb_achievement" } )
+    for ( const hashed_string* pTable : { &LeaderboardLogic::getScoreTable().getName(), &LeaderboardLogic::getScoreExpiryTable().getName(), &LeaderboardLogic::getSeasonResultTable().getName(), &LeaderboardLogic::getSeasonResultExpiryTable().getName(), &LeaderboardLogic::getStatTable().getName(), &LeaderboardLogic::getAchievementTable().getName() } )
     {
-        SW_EXPECT_EQUAL( 0, countAccountKeys( world._database, pTable, 1 ) );
+        SW_EXPECT_EQUAL( 0, countAccountKeys( world._database, *pTable, 1 ) );
     }
-    SW_EXPECT_EQUAL( 4, countAccountKeys( world._database, "lb_score", 2 ) ); // 다른 계정은 그대로다(일간 둘 · 초기화 없음 · 시즌)
-    SW_EXPECT_EQUAL( 1, countAccountKeys( world._database, "lb_season_result", 2 ) );
+    SW_EXPECT_EQUAL( 4, countAccountKeys( world._database, LeaderboardLogic::getScoreTable(), 2 ) ); // 다른 계정은 그대로다(일간 둘 · 초기화 없음 · 시즌)
+    SW_EXPECT_EQUAL( 1, countAccountKeys( world._database, LeaderboardLogic::getSeasonResultTable(), 2 ) );
     SW_EXPECT_TRUE( rig._service.deleteAccount( world._database, 1, kNow ) == ServiceStoreResult::Ok ); // 멱등
 }
 

@@ -1,6 +1,6 @@
 /**
  * @file TestGPUSpanPoolUpload.cpp
- * @brief GPU 구간 풀 셋(정점 풀 · 모프 풀 · 정점 애니메이션 풀)이 같은 입력열에서 올리는 바이트와 다시 꾸리는 횟수입니다.
+ * @brief GPU 구간 풀을 쓰는 곳 넷(정점 풀 · 모프 풀의 모프 구간과 스킨 원본 · 정점 애니메이션 풀)이 같은 입력열에서 올리는 바이트와 다시 꾸리는 횟수입니다.
  * @details 기대 값은 구간 풀을 하나로 합치기 전 코드에서 손으로 셌다(용량 = 살아 있는 양 × 1.5 를 최소 · 상한으로 자른 값, 펜스는 끝내지 않아 돌려준 구간은 대기에 남는다).
  *          합친 뒤에도 같아야 한다. 디바이스는 가짜(`test::FakeRHIDevice`)이고 바이트는 받아들인 `updateBufferRegions` 의 합이다.
  *          메시는 프록시가 없어 정점 풀은 CPU 정점을 스테이징으로 올린다. 인덱스 버퍼의 첫 내용은 만들기에 실려 바이트에 들지 않는다.
@@ -10,6 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Animation/Scene/AnimationSkinSlot.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
@@ -270,5 +271,57 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolUploadBytesAndRepacks )
     SW_EXPECT_TRUE( pool.getBaseOf( meshC.get() ) != GPUVertexAnimationPool::kInvalidBase );
     const uint64 words = Util::getTableWords( *meshA ) + Util::getTableWords( *meshB ) + Util::getTableWords( *meshC );
     SW_EXPECT_EQUAL( words * uint64{ sizeof( uint32 ) }, device._bufferUpdateBytes );
+    pool.release( &device );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 스킨드 메시 0 → 150(한 프레임에 하나씩, 칸마다 하나)에서 올린 바이트와 다시 꾸린 횟수
+ * @details 메시 하나는 정점 64(LOD · 모프 없음)이고 원본은 레스트 64 × 48 B 와 가중치 64 × 48 B 다. 레스트 · 가중치 할당기는 최소 4096 에서 1.5 배씩 자라
+ *          메시 1(버퍼 없음) · 65 · 98 · 148 번째에 다시 꾸린다(넷). 다시 꾸린 프레임은 살아 있는 원본을 모두, 나머지 프레임은 새 원본만 올린다.
+ *          프레임마다 인스턴스 표(인스턴스당 32 B)와 칸 표(칸당 8 B)를 통째로 올린다. 같은 목록의 다음 프레임은 아무것도 올리지 않는다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
+{
+    test::FakeRHIDevice      device;
+    const RHIUploadPhase     phase       = RHIUploadPhaseTestAccess::open( device );
+    constexpr uint32         kMeshCount  = 150u;
+    const uint64             sourceBytes = uint64{ Util::kVertexCount } * ( uint64{ sizeof( GPUMorphVertex ) } + shaderslot::kSkinFloat4PerVertex * uint64{ sizeof( float4 ) } );
+    const uint64             rowBytes    = uint64{ sizeof( GPUSkinInstanceRow ) } + uint64{ sizeof( GPUSkinResultOffset ) };
+    const vector<Mesh*>      listNoMorph = {};
+    vector<shared_ptr<Mesh>> listOwned   = Util::makeMeshes( kMeshCount );
+    for ( const shared_ptr<Mesh>& mesh : listOwned )
+    {
+        mesh->setSkin( vector<MeshSkinVertex>( Util::kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) );
+        SW_REQUIRE_TRUE( mesh->hasSkin() );
+    }
+
+    vector<Mesh*>                listMesh;
+    vector<AnimationSkinSlotKey> listSlot;
+    vector<uint32>               listLOD;
+    GPUMeshMorphPool             pool;
+    uint32                       repackCount = 0;
+    RHIBufferHandle              lastBuffer{ 0 };
+    for ( uint32 index = 0; index < kMeshCount; ++index )
+    {
+        listMesh.push_back( listOwned[index].get() );
+        listSlot.push_back( AnimationSkinSlotKey{ index, 0u } );
+        listLOD.push_back( GPUMeshMorphPool::kInvalidBase );
+        pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
+        if ( pool.getSkinRestBuffer()._buffer != lastBuffer )
+            ++repackCount;
+        lastBuffer = pool.getSkinRestBuffer()._buffer;
+    }
+    SW_EXPECT_EQUAL( 4u, repackCount );
+    SW_EXPECT_EQUAL( kMeshCount * Util::kVertexCount, pool.getSkinSourceVertexCount() );
+    SW_EXPECT_EQUAL( kMeshCount, pool.getSkinInstanceCount() );
+    // 원본: 다시 꾸리지 않은 146 프레임은 하나씩, 다시 꾸린 프레임(1 · 65 · 98 · 148)은 그때 살아 있는 수만큼. 표: 프레임 k 에 k 줄.
+    const uint64 sourceUploads = ( kMeshCount - 4u ) + ( 1u + 65u + 98u + 148u );
+    const uint64 rowUploads    = uint64{ kMeshCount } * ( kMeshCount + 1u ) / 2u;
+    SW_EXPECT_EQUAL( sourceUploads * sourceBytes + rowUploads * rowBytes, device._bufferUpdateBytes );
+
+    const uint64 bytesBefore = device._bufferUpdateBytes;
+    pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, Util::kMaxPoolVertices );
+    SW_EXPECT_EQUAL( bytesBefore, device._bufferUpdateBytes );
+    SW_EXPECT_EQUAL( lastBuffer, pool.getSkinRestBuffer()._buffer );
     pool.release( &device );
 }

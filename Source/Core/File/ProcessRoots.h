@@ -48,6 +48,11 @@ namespace sw
          * @details 사람에게 남기는 산출물(버그 리포트)도 이때는 실행 뿌리 아래에 둔다 — 동시에 도는 형제가 한 폴더의 "가장 최근" 을 다투지 않고, 사람의 `Saved` 를 테스트가 채우지 않는다.
          */
         uint8 _bRunFromParent : 1;
+        /**
+         * @brief 소스 트리에서 떴다 — 바이너리 위에 `Content` 가 있다. 패키지(`Packs` 만 있다) · Android 는 거짓이다.
+         * @details 개발 정책 파일(`Config/Dev`)과 원본 콘텐츠는 소스 트리에만 있다. 그것을 읽는 기동 설정(`EngineStartupSettings`)이 이 값으로 읽을지 정한다(배포 쿠킹도 소스 트리에서 돈다).
+         */
+        uint8 _bSourceTree : 1;
 
         /** @brief 루트들입니다. 처음 부를 때 정하고 그 뒤로 바뀌지 않는다. 정하지 못하면 멈춥니다. */
         [[nodiscard]] static const ProcessRoots& get();

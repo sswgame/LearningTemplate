@@ -13,16 +13,20 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Reflection/TypeInfo.h"
+#include "Engine/Renderer/Pipeline/RenderPassKindInfo.h"
 
 using namespace sw;
 
 /**
- * @brief [ShaderCookCoverageTest] 엔진 도메인의 쿠킹 요청을 한 번 모아 두 가지를 본다. 열거가 케이스 시간의 거의 전부라 케이스를 나누면 같은 열거를 두 번 한다.
+ * @brief [ShaderCookCoverageTest] 엔진 도메인의 쿠킹 요청을 한 번 모아 세 가지를 본다. 열거가 케이스 시간의 거의 전부라 케이스를 나누면 같은 열거를 두 번 한다.
  * @details 1) 파이프라인 XML 이 낸 요청은 그 파이프라인의 에셋 id(콘텐츠 루트 기준)를 출처로, 패스 종류 표의 요청은 빈 출처(늘 필요)를 든다.
  *             팩 쿠커는 출처가 닿은 요청만 "버리면 안 되는" 바이너리로 본다(`PackCooker::isRequestedByReachedOrigin`) — 개발용 GI 파이프라인의 GTAO 는 출처가 닿지 않으면 버려도 된다.
  *          2) `EngineDefaultAssets` 의 `_shader*` 칸(DataPath)이 가리키는 셰이더는 모두 쿠킹 요청에 있다. 빠지면 개발 빌드(런타임 컴파일)는 지나가고 Shipping 만
  *             "Precompiled shader binary not found" 로 진다. 기본 VS · PS 원본은 enginedefaultassets.xml 의 참조를 쿠킹 목록(6 단계)이 모으고, define · 컴퓨트 진입점이 붙는
  *             원본만 손 목록에 있다. 칸을 리플렉션으로 훑어 두 길 어디서든 빠짐을 여기서 잡는다.
+ *          3) 그림자 · 깊이 프리패스의 표 단계는 컬러 출력이 없어 PS 가 없고, 픽셀에서 버리는 변형만 PS 를 붙인다(`RenderPassKindInfo::hasMaterialDepthPixelStage` ·
+ *             `needsAppearanceDitherPixelStage`, 런타임 `MaterialPSOVariantManager` 와 같은 판정). 그 PS 요청이 빠지면 Shipping 에서 PSO 를 못 만들어 배치가 사라진다.
+ *             변이: 쿠커의 `bHasPixelStage` 계산에서 `needsAppearanceDitherPixelStage` 를 빼면 3) 이 진다.
  */
 SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEveryShaderField )
 {
@@ -53,6 +57,32 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     SW_EXPECT_TRUE( bGTAOFromPipeline );
     SW_EXPECT_TRUE( bTableRequest );
     SW_EXPECT_TRUE( bParticleFromReferrer );
+
+    // 3) 그림자 · 깊이 프리패스 변형의 VS 마다, 픽셀에서 버리는 변형(알파 컷오프 · 등장 디더)이면 같은 셰이더 · 퍼뮤테이션의 PS 요청이 짝으로 있다.
+    for ( const RenderPassKind depthKind : { RenderPassKind::Shadow, RenderPassKind::DepthPrepass } )
+    {
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( depthKind );
+        SW_REQUIRE_NOT_NULL( info.getPassDefine() );
+        const string passDefine{ info.getPassDefine() };
+        uint32       discardVariantCount = 0;
+        for ( const ShaderCookRequest& request : listRequest )
+        {
+            if ( request._stage != ShaderStage::Vertex || VectorUtil::contains( request._listPermutation, passDefine ) == false )
+                continue;
+            const vector<string>& listDefine  = request._listPermutation;
+            const bool            bNeedsPixel = info.usesMaterialShaderForDepth( &listDefine ) ? info.hasMaterialDepthPixelStage( &listDefine )
+                                                                                               : info.needsAppearanceDitherPixelStage( &listDefine );
+            if ( bNeedsPixel == false )
+                continue;
+            ++discardVariantCount;
+            const bool                              bHasPixel = VectorUtil::containsIf( listRequest, [&request]( const ShaderCookRequest& other )
+                                         { return other._stage == ShaderStage::Pixel && other._permutationHash == request._permutationHash && other._shaderPath == request._shaderPath; } );
+            fixed_string<constant::buffer::kMax512> message;
+            formatstring( message.data(), message.capacity(), "%# depth variant of %# has no pixel shader request", passDefine, request._shaderPath );
+            SW_EXPECT_TRUE_MSG( bHasPixel, message );
+        }
+        SW_EXPECT_TRUE( discardVariantCount > 0u ); // 불투명 머티리얼마다 등장 디더 변형을 굽는다(4 단계)
+    }
 
     uint32 shaderFieldCount = 0;
     for ( const PropertyInfo& property : EngineDefaultAssets::StaticType()->getPropertiesWithBase() )

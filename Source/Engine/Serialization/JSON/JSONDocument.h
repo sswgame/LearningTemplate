@@ -93,8 +93,9 @@ namespace sw
         template <typename T>
         [[nodiscard]] optional<T> read() const
         {
+            static_assert( kIsReadableValue<T>, "JSONValue::read: int32 / uint32 / int64 / uint64 / float32 / float64 / bool / string only" );
             T value{};
-            return parseSelf( value ) == ReadResult::Read ? optional<T>{ value } : nullopt;
+            return readNode( string_view{}, value ) == ReadResult::Read ? optional<T>{ value } : nullopt;
         }
 
         /** @brief 객체 멤버 수 또는 배열 원소 수를 반환합니다. */
@@ -151,6 +152,7 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool readMember( string_view key, Requirement requirement, T& inoutValue ) const
         {
+            static_assert( kIsReadableMember<T>, "JSONValue::readMember: int32 / uint32 / int64 / uint64 / float32 / float64 / bool / string / Duration only" );
             T                value{};
             const ReadResult read = parseMember( key, value );
             if ( read == ReadResult::Read )
@@ -206,25 +208,20 @@ namespace sw
 
     private:
         friend class JSONDocument;
-        ReadResult parseMember( string_view key, int32& outValue ) const;
-        ReadResult parseMember( string_view key, uint32& outValue ) const;
-        ReadResult parseMember( string_view key, int64& outValue ) const;
-        ReadResult parseMember( string_view key, uint64& outValue ) const;
-        ReadResult parseMember( string_view key, float32& outValue ) const;
-        ReadResult parseMember( string_view key, float64& outValue ) const;
-        ReadResult parseMember( string_view key, bool& outValue ) const;
-        ReadResult parseMember( string_view key, string& outValue ) const;
-        /** @brief 수를 @p key 의 단위 접미(…Seconds · …Ms)로 읽습니다(`Duration::parseKeyUnit`). 접미가 없거나 int64 나노초를 넘으면 `JSON.DurationOutOfRange` 오류와 Invalid 입니다. */
-        ReadResult parseMember( string_view key, Duration& outValue ) const;
-        ReadResult parseSelf( int32& outValue ) const;
-        ReadResult parseSelf( uint32& outValue ) const;
-        ReadResult parseSelf( int64& outValue ) const;
-        ReadResult parseSelf( uint64& outValue ) const;
-        ReadResult parseSelf( float32& outValue ) const;
-        ReadResult parseSelf( float64& outValue ) const;
-        ReadResult parseSelf( bool& outValue ) const;
-        ReadResult parseSelf( string& outValue ) const;
-        /** @brief 이 노드를 @p outValue 형식으로 읽습니다(`parseMember` · `parseSelf` 의 몸통). @p key 는 오류 글에만 씁니다(자기 자신이면 빈 글). */
+        /** @brief `read` 가 받는 값 형식입니다. 몸통은 JSONDocument.cpp 에 있고 이 형식마다 명시적으로 인스턴스화한다(헤더 끝 `extern template`). */
+        template <typename T>
+        static constexpr bool kIsReadableValue = std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, int64> || std::is_same_v<T, uint64> ||
+                                                 std::is_same_v<T, float32> || std::is_same_v<T, float64> || std::is_same_v<T, bool> || std::is_same_v<T, string>;
+        /** @brief `readMember` 가 받는 값 형식입니다. `kIsReadableValue` 에 Duration 을 더한다. */
+        template <typename T>
+        static constexpr bool kIsReadableMember = kIsReadableValue<T> || std::is_same_v<T, Duration>;
+        /**
+         * @brief 멤버 @p key 를 @p outValue 형식으로 읽습니다.
+         * @details Duration 은 수를 @p key 의 단위 접미(…Seconds · …Ms)로 읽는다(`Duration::parseKeyUnit`). 접미가 없거나 int64 나노초를 넘으면 `JSON.DurationOutOfRange` 오류와 Invalid 입니다.
+         */
+        template <typename T>
+        ReadResult parseMember( string_view key, T& outValue ) const;
+        /** @brief 이 노드를 @p outValue 형식으로 읽습니다(`read` · `parseMember` 의 몸통). @p key 는 오류 글에만 씁니다(자기 자신이면 빈 글). */
         template <typename T>
         ReadResult readNode( string_view key, T& outValue ) const;
         /** @brief 필수 멤버가 없다고 오류로 남깁니다. */
@@ -238,6 +235,25 @@ namespace sw
         void*    _pValue{ nullptr };
         TextCase _keyCase{ TextCase::IgnoreCase }; /**< 문서의 키 규칙(`JSONDocument( TextCase )`) */
     };
+
+    // `JSONValue::kIsReadableValue` · `kIsReadableMember` 형식마다 JSONDocument.cpp 가 인스턴스화한다. 다른 모듈은 인라인 `read` · `readMember` 를 거쳐 DLL 너머의 이것을 부른다.
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<int32>( string_view, int32& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<uint32>( string_view, uint32& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<int64>( string_view, int64& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<uint64>( string_view, uint64& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<float32>( string_view, float32& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<float64>( string_view, float64& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<bool>( string_view, bool& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::readNode<string>( string_view, string& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<int32>( string_view, int32& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<uint32>( string_view, uint32& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<int64>( string_view, int64& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<uint64>( string_view, uint64& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<float32>( string_view, float32& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<float64>( string_view, float64& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<bool>( string_view, bool& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<string>( string_view, string& ) const;
+    extern template SW_API_EXTERN_TEMPLATE ReadResult JSONValue::parseMember<Duration>( string_view, Duration& ) const;
 } // namespace sw
 
 namespace sw

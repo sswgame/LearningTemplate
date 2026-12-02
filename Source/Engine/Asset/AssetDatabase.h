@@ -105,8 +105,8 @@ namespace sw
         void validate( ValidationContext& context ) const;
 
         /**
-         * @brief 이 프로젝트의 규칙입니다(`ProcessRoots::_project`). 처음 부를 때 읽고 그 뒤로 바뀌지 않는다(`ProcessRoots` 와 같다). 읽지 못하면 멈춘다.
-         * @details 임포터와 에디터의 종류 판정이 원본 확장자(`isImportSource`)를 물을 때 쓴다 — 워커 · 정적 규칙 표에서도 물어 서비스 범위를 찾지 않는다. 배포본(개발 정책 파일이 없다)은 부르지 않는다.
+         * @brief 이 프로젝트의 규칙입니다(`ProcessRoots::_project`). 소스 트리에서 뜬 프로세스의 기동이 읽어 두고(`EngineStartupSettings`) 그 뒤로 바뀌지 않는다. 못 읽으면 기동이 멈춘다.
+         * @details 임포터와 에디터의 종류 판정이 원본 확장자(`isImportSource`)를 물을 때 쓴다. 워커 · 정적 규칙 표에서도 물어 서비스 범위를 찾지 않는다. 패키지(개발 정책 파일이 없다)에서 부르면 멈춘다.
          */
         [[nodiscard]] static const AssetIdentityRules& getProjectRules();
         /** @brief 원본 폴더 이름이 @p sourceFolder 인 줄들의 원본 확장자(`.png`)를 하나씩 @p func 에 넘깁니다(줄이 겹치면 같은 확장자가 다시 나온다). 그런 줄이 없으면 단언입니다(임포터의 폴더 이름과 규칙이 어긋났다). */

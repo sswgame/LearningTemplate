@@ -417,98 +417,44 @@ namespace sw
         return static_cast<ReadResult>( JSONMemberReader::read( JSONDocumentInternal::asJSON( _pValue ), key, outValue ) );
     }
 
-    ReadResult JSONValue::parseMember( string_view key, int32& outValue ) const
+    template <typename T>
+    ReadResult JSONValue::parseMember( string_view key, T& outValue ) const
     {
-        return get( key ).readNode( key, outValue );
+        if constexpr ( std::is_same_v<T, Duration> )
+        {
+            // 실수로 읽는다(0.5 초가 있다). 범위는 나노초 곱으로 본다.
+            float64          number{ 0.0 };
+            const ReadResult read = get( key ).readNode( key, number );
+            if ( read != ReadResult::Read )
+                return read;
+            if ( Duration::parseKeyUnit( key, number, outValue ) )
+                return ReadResult::Read;
+            SW_LOG_ERROR_ID( "JSON.DurationOutOfRange", "JSON member '%#' is not a time length (the key needs a unit suffix and the value must fit int64 nanoseconds)", key );
+            return ReadResult::Invalid;
+        }
+        else
+        {
+            return get( key ).readNode( key, outValue );
+        }
     }
 
-    ReadResult JSONValue::parseMember( string_view key, uint32& outValue ) const
-    {
-        return get( key ).readNode( key, outValue );
-    }
-
-    ReadResult JSONValue::parseMember( string_view key, int64& outValue ) const
-    {
-        return get( key ).readNode( key, outValue );
-    }
-
-    ReadResult JSONValue::parseMember( string_view key, uint64& outValue ) const
-    {
-        return get( key ).readNode( key, outValue );
-    }
-
-    ReadResult JSONValue::parseMember( string_view key, float32& outValue ) const
-    {
-        return get( key ).readNode( key, outValue );
-    }
-
-    ReadResult JSONValue::parseMember( string_view key, float64& outValue ) const
-    {
-        return get( key ).readNode( key, outValue );
-    }
-
-    ReadResult JSONValue::parseMember( string_view key, bool& outValue ) const
-    {
-        return get( key ).readNode( key, outValue );
-    }
-
-    ReadResult JSONValue::parseMember( string_view key, string& outValue ) const
-    {
-        return get( key ).readNode( key, outValue );
-    }
-
-    ReadResult JSONValue::parseMember( string_view key, Duration& outValue ) const
-    {
-        // 실수로 읽는다(0.5 초가 있다). 범위는 나노초 곱으로 본다.
-        float64          number{ 0.0 };
-        const ReadResult read = get( key ).readNode( key, number );
-        if ( read != ReadResult::Read )
-            return read;
-        if ( Duration::parseKeyUnit( key, number, outValue ) )
-            return ReadResult::Read;
-        SW_LOG_ERROR_ID( "JSON.DurationOutOfRange", "JSON member '%#' is not a time length (the key needs a unit suffix and the value must fit int64 nanoseconds)", key );
-        return ReadResult::Invalid;
-    }
-
-    ReadResult JSONValue::parseSelf( int32& outValue ) const
-    {
-        return readNode( string_view{}, outValue );
-    }
-
-    ReadResult JSONValue::parseSelf( uint32& outValue ) const
-    {
-        return readNode( string_view{}, outValue );
-    }
-
-    ReadResult JSONValue::parseSelf( int64& outValue ) const
-    {
-        return readNode( string_view{}, outValue );
-    }
-
-    ReadResult JSONValue::parseSelf( uint64& outValue ) const
-    {
-        return readNode( string_view{}, outValue );
-    }
-
-    ReadResult JSONValue::parseSelf( float32& outValue ) const
-    {
-        return readNode( string_view{}, outValue );
-    }
-
-    ReadResult JSONValue::parseSelf( float64& outValue ) const
-    {
-        return readNode( string_view{}, outValue );
-    }
-
-    ReadResult JSONValue::parseSelf( bool& outValue ) const
-    {
-        return readNode( string_view{}, outValue );
-    }
-
-    ReadResult JSONValue::parseSelf( string& outValue ) const
-    {
-        return readNode( string_view{}, outValue );
-    }
+    template SW_API ReadResult JSONValue::readNode<int32>( string_view, int32& ) const;
+    template SW_API ReadResult JSONValue::readNode<uint32>( string_view, uint32& ) const;
+    template SW_API ReadResult JSONValue::readNode<int64>( string_view, int64& ) const;
+    template SW_API ReadResult JSONValue::readNode<uint64>( string_view, uint64& ) const;
+    template SW_API ReadResult JSONValue::readNode<float32>( string_view, float32& ) const;
+    template SW_API ReadResult JSONValue::readNode<float64>( string_view, float64& ) const;
+    template SW_API ReadResult JSONValue::readNode<bool>( string_view, bool& ) const;
+    template SW_API ReadResult JSONValue::readNode<string>( string_view, string& ) const;
+    template SW_API ReadResult JSONValue::parseMember<int32>( string_view, int32& ) const;
+    template SW_API ReadResult JSONValue::parseMember<uint32>( string_view, uint32& ) const;
+    template SW_API ReadResult JSONValue::parseMember<int64>( string_view, int64& ) const;
+    template SW_API ReadResult JSONValue::parseMember<uint64>( string_view, uint64& ) const;
+    template SW_API ReadResult JSONValue::parseMember<float32>( string_view, float32& ) const;
+    template SW_API ReadResult JSONValue::parseMember<float64>( string_view, float64& ) const;
+    template SW_API ReadResult JSONValue::parseMember<bool>( string_view, bool& ) const;
+    template SW_API ReadResult JSONValue::parseMember<string>( string_view, string& ) const;
+    template SW_API ReadResult JSONValue::parseMember<Duration>( string_view, Duration& ) const;
 
     void JSONValue::reportMissing( string_view key ) const
     {

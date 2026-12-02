@@ -60,7 +60,7 @@ class LinuxVerifyTest(unittest.TestCase):
 
     def run_action(self, action: str, arguments: list[str], **fakes: object) -> tuple[int | str, str]:
         """(종료 코드 — 예외면 그 이름, 마지막 줄). 자식 · 클론은 가짜다."""
-        defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
+        defaults = {"build_clone": 0, "run_job": 0, "run_chain_action": 0, "run_chains": [[]], "configure_and_build": 0, "run_in_shell": subprocess.CompletedProcess("", 0), "sync_clone": None, "make_configure_command": "",
                     "read_head_commit": "abc", "record_failures": None}
         output = io.StringIO()
         with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
@@ -78,10 +78,10 @@ class LinuxVerifyTest(unittest.TestCase):
         for action, arguments, fakes, want in (
             ("all", [], {}, (0, "LINUX_OK=abc")),
             ("all", [], {"build_clone": 7}, (7, "LINUX_FAILED")),
-            ("all", [], {"run_job": [0, 4]}, (4, "LINUX_FAILED")),
-            ("all", [], {"run_chain_action": 3}, (3, "LINUX_FAILED")),
+            ("all", [], {"run_job": [0, 4]}, (1, "LINUX_FAILED")),
+            ("all", [], {"run_chains": [["editor"]]}, (1, "LINUX_FAILED")),
             ("all", [], {"build_clone": RuntimeError("git")}, ("RuntimeError", "LINUX_FAILED")),
-            ("all", [], {"run_chain_action": SystemExit("no build")}, ("SystemExit", "LINUX_FAILED")),
+            ("all", [], {"run_chains": SystemExit("no build")}, ("SystemExit", "LINUX_FAILED")),
             ("sanitize", ["thread"], {}, (0, "SANITIZE_OK=thread")),
             ("sanitize", [], {"run_fuzz": (0, "FUZZ_OK")}, (0, "SANITIZE_OK=address")),
             ("sanitize", [], {"run_fuzz": (1, "FUZZ_FAILED=A")}, (1, "SANITIZE_FAILED=fuzz")),
@@ -94,6 +94,36 @@ class LinuxVerifyTest(unittest.TestCase):
         ):
             with self.subTest(action=action, fakes=fakes):
                 self.assertEqual(self.run_action(action, arguments, **fakes), want)
+
+    def test_all_records_failed_names_and_only_option(self) -> None:
+        """all 은 빌드 뒤 지면 통과하지 못한 이름(unit · server · 체인)을 LINUX_FAILED_TESTS= 줄에 찍고, --only= 는 그 이름만 돈다(preflight --rerun-failed 의 linux 칸)."""
+        every = ["unit", "server", *linux_verify.ALL_CHAINS]
+        self.assertEqual(linux_verify.split_only_option(["--record"]), (["--record"], tuple(every)))
+        self.assertEqual(linux_verify.split_only_option(["--only=editor,unit", "--record"]), (["--record"], ("unit", "editor")), "차례는 all 의 차례")
+        for broken in (["--only=nowhere"], ["--only="]):
+            with self.subTest(arguments=broken), self.assertRaises(SystemExit):
+                linux_verify.split_only_option(broken)
+        line = self.lines("all", [], run_job=[0, 4])
+        self.assertIn(f"LINUX_FAILED_TESTS=server {' '.join(linux_verify.ALL_CHAINS)}", line, "CPU 일이 지면 돌지 않은 체인도 통과하지 못한 것이다")
+        self.assertIn("LINUX_FAILED_TESTS=editor", self.lines("all", [], run_chains=[["editor"]]))
+        self.assertFalse(any(text.startswith("LINUX_FAILED_TESTS=") for text in self.lines("all", [], build_clone=7)), "빌드가 지면 이름을 찍지 않는다(칸을 지워 전체를 돈다)")
+        with mock.patch.object(linux_verify, "run_job", return_value=0) as run_job, mock.patch.object(linux_verify, "run_chains", return_value=[]) as run_chains:
+            self.assertEqual(self.lines("all", ["--only=server,editor"], run_job=run_job, run_chains=run_chains)[-1], "LINUX_OK=abc")
+        self.assertEqual(run_job.call_count, 1, "고른 CPU 일만")
+        self.assertEqual(run_chains.call_args.args[1], ["editor"], "고른 체인만")
+
+    def lines(self, action: str, arguments: list[str], **fakes: object) -> list[str]:
+        """run_action 과 같되 모든 출력 줄."""
+        defaults = {"build_clone": 0, "run_job": 0, "run_chains": [[]], "sync_clone": None, "make_configure_command": "", "read_head_commit": "abc", "record_failures": None}
+        output = io.StringIO()
+        with contextlib.ExitStack() as stack, contextlib.redirect_stdout(output):
+            for name, value in {**defaults, **fakes}.items():
+                if isinstance(value, mock.Mock):
+                    continue
+                kind = {"side_effect": value} if isinstance(value, (list, BaseException)) else {"return_value": value}
+                stack.enter_context(mock.patch.object(linux_verify, name, **kind))
+            ACTIONS[action](LinuxRun.for_action("dzn", action, arguments), arguments)
+        return output.getvalue().splitlines()
 
     def test_failures_go_to_the_summary_with_a_rerun_command(self) -> None:
         from verify.preflight_stages import LinuxStage, SanitizeStage
