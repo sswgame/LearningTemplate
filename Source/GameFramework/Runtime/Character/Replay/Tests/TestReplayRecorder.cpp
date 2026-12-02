@@ -175,8 +175,12 @@ SW_TEST_CASE( ReplayRecorderTest, IntentTracksFollowPawnNamesAcrossNewHistories 
         SW_REQUIRE_EQUAL( size_t{ 2 }, listIntent.size() );
         const float32* const pExpected = trackIndex == 0 ? arrExpectedHero : arrExpectedSecond;
         SW_EXPECT_EQUAL( uint32{ 1 }, loaded.getTrack( trackIndex )._firstTick );
-        SW_EXPECT_EQUAL( pExpected[0], listIntent[0]._move._y );
-        SW_EXPECT_EQUAL( pExpected[1], listIntent[1]._move._y );
+        for ( size_t index = 0; index < 2; ++index )
+        {
+            ControlIntent expected = Util::makeMove( pExpected[index] );
+            expected.quantize(); // 파일에는 양자화한 의도가 실린다(±0.5 는 ±64/127 칸)
+            SW_EXPECT_EQUAL( expected._move._y, listIntent[index]._move._y );
+        }
     }
     SW_EXPECT_EQUAL( uint32{ 2 }, loaded.getTrack( 2 )._firstTick );
 }

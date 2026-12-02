@@ -219,10 +219,15 @@ namespace sw
 
     void ControlSystem::runMain( GameObjectManager& manager, float32 deltaTime )
     {
+        // 틱은 시뮬레이션 시간이다. 게임 시간이 멈춘 프레임(정지 · 시나리오 붙잡기 · 리플레이 재생 중 호스트의 씬 틱, deltaTime 0)에는 빙의도 의도도 손대지 않는다.
+        // 여기서 조종자가 의도를 내면 기록 조종자가 트랙을 한 칸 넘기고 AI 가 판단을 돌려, 키를 되돌린 뒤 dt 0 프레임을 지난 재생이 첫 틱부터 기록과 갈렸다.
+        // 언리얼도 일시 정지 동안 폰 · AI 컨트롤러를 틱하지 않는다(`bTickEvenWhenPaused` 를 켠 액터만 돈다).
+        if ( ( deltaTime > 0.0f ) == false )
+            return;
         // 리플레이 해시는 기록과 재생 모두 여기서만 잰다(이 틱의 판단 전 상태). 재생 세계는 이 값을 틱 뒤에 읽는다(`IIntentRewindWorld::stepReplayTick`).
         // 언리얼 데모 재생은 패킷을 다시 틀어 해시로 견주지 않는다. 의도 재생은 결정성에 기대므로 갈라짐을 틱마다 같은 자리에서 잡는다.
-        const bool bReplayTick = _pReplayRecorder != nullptr && deltaTime > 0.0f;
-        if ( deltaTime > 0.0f && ( bReplayTick || _bMeasureStateHash == SW_TRUE ) )
+        const bool bReplayTick = _pReplayRecorder != nullptr;
+        if ( bReplayTick || _bMeasureStateHash == SW_TRUE )
         {
             _tickStateHash = SceneObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
             if ( bReplayTick )
@@ -279,11 +284,9 @@ namespace sw
             if ( _pReplayRecorder->recordIntents( _history ) == false )
                 SW_LOG_ERROR_ID( "ControlSystem.ReplayIntentNotRecorded", "Replay recording: the intents of tick %# could not be written - the replay will not match from this tick", _tick );
         }
-        // 틱은 시뮬레이션 시간이다 — 게임 시간이 멈춘 프레임(정지 · 시나리오 시작 전 붙잡기, deltaTime 0)에는 세지 않는다. 물리 · 캐릭터는 멈춰 있는데
-        // 틱만 오르면 틱의 함수로 자리를 내는 바닥(`InterpToMovementComponent`)이 혼자 앞서 가 위의 캐릭터가 가장자리에 내려앉았다(붙잡힌 프레임 수에 따라 갈렸다).
-        // 언리얼 GameState 의 서버 월드 시각도 일시 정지 동안 흐르지 않는다.
-        if ( deltaTime > 0.0f )
-            ++_tick;
+        // dt 0 프레임은 첫머리에서 돌아갔으니 틱도 세지 않는다. 물리 · 캐릭터는 멈춰 있는데 틱만 오르면 틱의 함수로 자리를 내는 바닥(`InterpToMovementComponent`)이
+        // 혼자 앞서 간다. 언리얼 GameState 의 서버 월드 시각도 일시 정지 동안 흐르지 않는다.
+        ++_tick;
     }
 
     void ControlSystem::applyQueuedPossess( GameObjectManager& manager )
