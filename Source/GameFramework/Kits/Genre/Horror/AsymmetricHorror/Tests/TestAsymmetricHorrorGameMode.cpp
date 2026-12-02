@@ -232,6 +232,38 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsKillerMemoryIntoTheNe
     manager.endPlay();
 }
 
+/** @brief [AsymmetricHorrorGameModeTest] 걸음이 쓰기 전의 누름이 남은 채 뜬 상태를 받은 디렉터는 다음 걸음에 그 누름을 써 수리를 시작한다 */
+SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsPendingPressIntoTheNextStep )
+{
+    AsymmetricGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope              scopedScope( bench._scope );
+    const AsymmetricHorrorStage        stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -39.0f } );
+    GameObjectManager                  manager;
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::fromSeconds( 1000 ) );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    AsymmetricHorrorCommand press;
+    press._bUseTriggered = SW_TRUE;
+    SW_REQUIRE_TRUE( pDirector->submitSurvivorInput( 0, press ) );
+    Archive written;
+    pDirector->writeState( written );
+
+    GameObjectManager                  restoredManager;
+    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::fromSeconds( 1000 ) );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    restoredManager.beginPlay();
+    pRestored->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
+    manager.update( kAsymmetricGameModeStep );
+    restoredManager.update( kAsymmetricGameModeStep );
+    SW_EXPECT_EQUAL( SurvivorActivity::Repairing, pRestored->getPlayerActivity() );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
+    restoredManager.endPlay();
+    manager.endPlay();
+}
+
 /** @brief [AsymmetricHorrorGameModeTest] 살인마 봇은 보이는데 닿지 않는 생존자를 쫓으면서 능력을 쓴다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotUsesItsAbilityInAChase )
 {
