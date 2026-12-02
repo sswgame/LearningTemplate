@@ -35,12 +35,10 @@ namespace sw
     {
         struct InventoryScreenInternal
         {
-            static constexpr const utf8* kCellClass        = "inventorycell"; ///< 칸 단추의 스타일 클래스 — 크기 · 겉모습은 문서의 시트가 정한다
-            static constexpr const utf8* kHeldCellClass    = "inventorycell selected";
-            static constexpr const utf8* kSlotCommand      = "Slot";
-            static constexpr const utf8* kEquipSlotCommand = "EquipSlot";
-            static constexpr const utf8* kEquipNamePrefix  = "Equip.";
-            static constexpr const utf8* kSlotNamePrefix   = "Slot";
+            static constexpr const utf8* kCellClass       = "inventorycell"; ///< 칸 단추의 스타일 클래스 — 크기 · 겉모습은 문서의 시트가 정한다
+            static constexpr const utf8* kHeldCellClass   = "inventorycell selected";
+            static constexpr const utf8* kEquipNamePrefix = "Equip.";
+            static constexpr const utf8* kSlotNamePrefix  = "Slot";
 
             static unique_ptr<TextWidget> makeLabel()
             {
@@ -133,7 +131,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax32> nameBuilder;
             nameBuilder.appendFormat( "%#%#", Internal::kSlotNamePrefix, index );
             slot->setName( hashed_string( nameBuilder.view() ) );
-            slot->setCommand( hashed_string( Internal::kSlotCommand ) );
+            slot->setCommand( hashed_string( getEnumName( InventoryScreenCommand::Slot ) ) );
             slot->setStyleClass( Internal::kCellClass );
             (void)slot->addChild( Internal::makeLabel() );
             _listSlotWidget.push_back( slot.get() );
@@ -146,7 +144,7 @@ namespace sw
             fixed_string<constant::buffer::kMax128> name;
             formatstring( name.data(), name.capacity(), "%#%#", Internal::kEquipNamePrefix, equipSlot._name.c_str() );
             button->setName( hashed_string( name.c_str() ) );
-            button->setCommand( hashed_string( Internal::kEquipSlotCommand ) );
+            button->setCommand( hashed_string( getEnumName( InventoryScreenCommand::EquipSlot ) ) );
             (void)button->addChild( Internal::makeLabel() );
             (void)pEquipment->addChild( std::move( button ) );
         }
@@ -372,52 +370,63 @@ namespace sw
     {
         using Internal                                = InventoryScreenInternal;
         CharacterEquipmentComponent* const pCharacter = _character.get();
-        if ( command == hashed_string( Internal::kSlotCommand ) )
-        {
-            const InventorySlotWidget* pSlot = castTo<InventorySlotWidget>( &source );
-            if ( pSlot != nullptr && _bLongPressFired == SW_FALSE )
-                onSlotActivated( pSlot->getBagSlot() );
-            _bLongPressFired = SW_FALSE;
-            return true;
-        }
-        if ( command == hashed_string( Internal::kEquipSlotCommand ) )
-        {
-            const string     name( source.getName().c_str() );
-            const size_t     prefix = string( Internal::kEquipNamePrefix ).size();
-            InventoryCommand equip{};
-            equip._equipSlot = hashed_string( name.size() > prefix ? name.substr( prefix ) : string{} );
-            equip._kind      = _heldSlot != kNoSlot ? InventoryCommandKind::Equip : InventoryCommandKind::Unequip;
-            equip._fromSlot  = _heldSlot;
-            _heldSlot        = kNoSlot;
-            (void)run( equip );
-            return true;
-        }
-        if ( command == hashed_string( "Sort" ) )
-        {
-            _heldSlot = kNoSlot;
-            InventoryCommand sort{};
-            sort._kind = InventoryCommandKind::Sort;
-            (void)run( sort );
-            return true;
-        }
-        if ( command == hashed_string( "Filter" ) )
-        {
-            cycleFilter();
-            return true;
-        }
-        if ( command == hashed_string( "Close" ) )
-        {
-            close();
-            return true;
-        }
-        if ( command == hashed_string( "ActClose" ) )
-        {
-            closeActions();
-            return true;
-        }
-        const bool bAction = command == hashed_string( "ActUse" ) || command == hashed_string( "ActEquip" ) || command == hashed_string( "ActSplit" ) || command == hashed_string( "ActDrop" );
-        if ( bAction == false )
+        // 문서 글은 여기서 한 번 열거로 바꾼다. 모르는 글은 등록 명령 · 전역 명령 쪽으로 넘긴다.
+        const optional<InventoryScreenCommand> parsed = tryParseEnum<InventoryScreenCommand>( command.view() );
+        if ( parsed.has_value() == false )
             return UIScreen::onCommand( command, source );
+        switch ( *parsed )
+        {
+            case InventoryScreenCommand::Slot:
+            {
+                const InventorySlotWidget* pSlot = castTo<InventorySlotWidget>( &source );
+                if ( pSlot != nullptr && _bLongPressFired == SW_FALSE )
+                    onSlotActivated( pSlot->getBagSlot() );
+                _bLongPressFired = SW_FALSE;
+                return true;
+            }
+            case InventoryScreenCommand::EquipSlot:
+            {
+                const string     name( source.getName().c_str() );
+                const size_t     prefix = string( Internal::kEquipNamePrefix ).size();
+                InventoryCommand equip{};
+                equip._equipSlot = hashed_string( name.size() > prefix ? name.substr( prefix ) : string{} );
+                equip._kind      = _heldSlot != kNoSlot ? InventoryCommandKind::Equip : InventoryCommandKind::Unequip;
+                equip._fromSlot  = _heldSlot;
+                _heldSlot        = kNoSlot;
+                (void)run( equip );
+                return true;
+            }
+            case InventoryScreenCommand::Sort:
+            {
+                _heldSlot = kNoSlot;
+                InventoryCommand sort{};
+                sort._kind = InventoryCommandKind::Sort;
+                (void)run( sort );
+                return true;
+            }
+            case InventoryScreenCommand::Filter:
+            {
+                cycleFilter();
+                return true;
+            }
+            case InventoryScreenCommand::Close:
+            {
+                close();
+                return true;
+            }
+            case InventoryScreenCommand::ActClose:
+            {
+                closeActions();
+                return true;
+            }
+            case InventoryScreenCommand::ActUse:
+            case InventoryScreenCommand::ActEquip:
+            case InventoryScreenCommand::ActSplit:
+            case InventoryScreenCommand::ActDrop:
+            {
+                break; // 동작 메뉴 넷은 아래에서 함께 다룬다
+            }
+        }
         const int32 slot = _menuSlot;
         closeActions();
         if ( pCharacter == nullptr || slot == kNoSlot )
@@ -425,17 +434,17 @@ namespace sw
         InventoryCommand action{};
         action._fromSlot  = slot;
         const int32 count = pCharacter->getBag().getSlot( slot )._count;
-        if ( command == hashed_string( "ActUse" ) )
+        if ( *parsed == InventoryScreenCommand::ActUse )
         {
             action._kind = InventoryCommandKind::Use;
         }
-        else if ( command == hashed_string( "ActEquip" ) )
+        else if ( *parsed == InventoryScreenCommand::ActEquip )
         {
             action._kind = InventoryCommandKind::Equip;
         }
         else
         {
-            action._kind          = command == hashed_string( "ActSplit" ) ? InventoryCommandKind::Split : InventoryCommandKind::Drop;
+            action._kind          = *parsed == InventoryScreenCommand::ActSplit ? InventoryCommandKind::Split : InventoryCommandKind::Drop;
             action._count         = 1;
             const int32  maxCount = action._kind == InventoryCommandKind::Split ? count - 1 : count;
             UISubsystem* pUI      = getUISystem();
