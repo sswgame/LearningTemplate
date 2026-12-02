@@ -8,6 +8,7 @@
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/CameraRegistry.h"
@@ -159,7 +160,7 @@ SW_TEST_CASE( CameraSystemTest, SelectedPresetSurvivesRestoreInsideAContext )
 
     GameObjectManager        restoredManager;
     CameraDirectorComponent* pRestored = addDirector( restoredManager );
-    pRestored->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
     restoredManager.beginPlay();
     SW_EXPECT_TRUE( pRestored->getActivePresetID() == hashed_string( "orbit_aim" ) );
     SW_EXPECT_TRUE( pRestored->getSelectedPresetID() == hashed_string( "orbit" ) );

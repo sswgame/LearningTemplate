@@ -7155,6 +7155,7 @@
     "replay.record": "지운 개발 명령 — 시나리오는 단계 ReplayStartRecording, 손으로는 명령줄 -replayRecord 로 기록한다",
     "replay.save": "지운 개발 명령 — 시나리오는 단계 ReplayStopRecording 으로 쓴다(명령줄 -replayRecord 는 끝에 쓴다)",
     "replay.play": "지운 개발 명령 — 시나리오는 단계 ReplayStartPlayback · ExpectReplayFinished, 손으로는 재생 막대 불러오기 · 명령줄 -replay 로 튼다",
+    "readStateOrRevert": "readState — GameMode 의 되돌리는 읽기는 상태 코덱 계약 readState( Archive& ) 하나로 부른다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

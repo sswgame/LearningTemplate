@@ -385,7 +385,7 @@ namespace sw
             return false;
         }
         Archive archive( bytes.data(), bytes.size() );
-        if ( readStateOrRevert( archive ) == false )
+        if ( readState( archive ) == false )
         {
             onStateRestored( false );
             return false;

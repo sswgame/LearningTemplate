@@ -4,6 +4,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -174,7 +175,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, StateCarriesTheMatchSeed )
     SW_REQUIRE_TRUE( second._pGameMode->isStarted() );
     second._manager.update( kBattleRoyaleGameModeFrame );
     SW_EXPECT_TRUE( float3::getDistance( written._value, second._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value ) > 1.0f ); // 다른 씨앗은 다른 비행 경로다
-    second._pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *second._pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( written._value, second._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value ), 1.0e-3f );
     second._manager.endPlay();
 }
@@ -215,7 +216,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, RestoredKeyStepsLikeTheRecord )
     game::ScopedGameScope scopedScope( replayed._scope );
     replayed._manager.beginPlay();
     SW_REQUIRE_TRUE( replayed._pGameMode->isStarted() );
-    replayed._pGameMode->restoreState( std::move( keyBytes ) );
+    sw::ComponentStateCodec::restoreComponent( *replayed._pGameMode, std::move( keyBytes ) );
     SW_REQUIRE_TRUE( replayed._pGameMode->getMatchPhase() == BattleRoyalePhase::Battle );
     for ( int32 frame = 0; frame < kStepsAfterKey; ++frame )
     {
@@ -274,7 +275,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
     Archive written;
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
-    test._pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( BattleRoyaleDropStage::Falling, test._pGameMode->getPlayerDropStage() );
     SW_EXPECT_EQUAL( 2, test._pGameMode->getRemaining() );
     Archive rewritten;
@@ -325,7 +326,7 @@ SW_TEST_CASE( BattleRoyaleGameModeTest, BetterWeaponAndAmmoArePickedUp )
     Archive written;
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
-    test._pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 24, test._pGameMode->getPlayerMagazine() );
     SW_EXPECT_EQUAL( spareAmmo, test._pGameMode->getPlayerSpareAmmo() );
     test._manager.endPlay();

@@ -926,11 +926,10 @@ namespace sw
             _listCutArea = std::move( listArea );
     }
 
-    void FoliageComponent::restoreState( vector<uint8>&& bytes )
+    void FoliageComponent::onStateApplied( bool bRestored )
     {
-        Archive archive( bytes.data(), static_cast<uint64>( bytes.size() ) );
-        if ( readState( archive ) == false )
-            return; // 까닭은 읽기가 남겼다
+        if ( bRestored == false )
+            return; // 벤 자리는 지금 값 그대로다
         for ( Cell& cell : _listCell )
         {
             applyCuts( cell );

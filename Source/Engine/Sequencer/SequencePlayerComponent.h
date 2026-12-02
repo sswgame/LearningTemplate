@@ -13,6 +13,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Sequencer/SequenceDiagnosticRegistry.h"
 #include "Engine/Sequencer/SequencePlayer.h"
@@ -175,16 +176,15 @@ namespace sw
         /**
          * @brief 재생 진행(`SequencePlayer::serializeState`)과 되돌릴 값을 쓰고 읽습니다(`SW_COMPONENT_STATE_CODEC`). 키 · 세이브가 컷씬 도중에 걸려도 복원이 같은 틱 위치에서 잇는다.
          * @details 쥔 것 가운데 스폰 · 구간 · 컷 카메라 · 컷씬 입력은 싣지 않고 복원이 진행에서 다시 세운다(`resumePlayback`). 스폰은 파생이라 스냅샷에도 없다.
+         *          읽기는 지금 재생을 되돌림 없이 놓고 시작한다(복원한 오브젝트 값 위에 시작 전 값을 쓰지 않는다). 읽지 못하면 멈춘 채 둔다.
          */
-        void serializeState( StateIO& io );
-        /** @brief 상태를 돌려줍니다. 시작 전이면 보관했다가 `onBeginPlay` 가 스스로 틀기 대신 적용한다. 읽지 못하면 경고하고 멈춘 채 둔다. */
-        void restoreState( vector<uint8>&& bytes );
-        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약). */
-        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 가 스스로 틀기 대신 연다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
+        /** @brief 읽은 진행에서 재생을 다시 세웁니다(`resumePlayback`). */
+        void onStateApplied( bool bRestored ) override;
 
     private:
-        /** @brief 보관한 상태를 적용합니다. 지금 재생은 되돌림 없이 놓는다(복원한 오브젝트 값 위에 시작 전 값을 쓰지 않는다). */
-        void applyPendingState();
         /** @brief 읽은 진행이 재생 중이면 시작과 같은 길(바인딩 검사 · 컷씬 옵션)로 다시 세우고 지금 프레임을 이벤트 없이 적용합니다. */
         void resumePlayback();
         /** @brief `play` · `playFromFrame` 의 공통 시작입니다. @p startFrame 이 없으면 진행 방향의 처음에서 튼다. */
@@ -255,7 +255,7 @@ namespace sw
         SW_TRANSIENT SequencePlaybackState _state;
         /** @brief 최근 재생 기록입니다. 저장하지 않는다. */
         SW_TRANSIENT SequencePlaybackHistory _history;
-        SW_TRANSIENT vector<uint8> _pendingStateBytes; ///< 시작 전에 받은 복원 바이트(`restoreState`)
+        SW_CODEC_STATE DeferredStateRestore  _restore; ///< 시작 전에 받은 상태
         /** @brief 이벤트 항목 구독자들입니다. 저장하지 않습니다. 코드가 등록하는 것이기 때문입니다. */
         MulticastDelegate<void( const SequenceFiredEvent& )> _sequenceEventMulticast;
         /** @brief 카메라 신호 구독자들입니다. 저장하지 않습니다. */

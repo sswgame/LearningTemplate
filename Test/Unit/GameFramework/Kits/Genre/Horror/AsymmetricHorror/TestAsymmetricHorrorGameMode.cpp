@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/PropertyInfo.h"
@@ -197,7 +198,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTrips )
     AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
-    pRestored->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_EQUAL( SurvivorActivity::Repairing, pRestored->getPlayerActivity() );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     restoredManager.endPlay();
@@ -224,7 +225,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsKillerMemoryIntoTheNe
     AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::zero() );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
-    pRestored->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     AsymmetricGameModeBench::advance( manager, 0.5f );
     AsymmetricGameModeBench::advance( restoredManager, 0.5f );
@@ -255,7 +256,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsPendingPressIntoTheNe
     AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::fromSeconds( 1000 ) );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
-    pRestored->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     manager.update( kAsymmetricGameModeStep );
     restoredManager.update( kAsymmetricGameModeStep );

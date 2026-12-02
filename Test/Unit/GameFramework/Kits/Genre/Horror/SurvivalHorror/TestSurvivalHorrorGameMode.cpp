@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -186,7 +187,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
     SurvivalHorrorGameModeComponent* pRestored = SurvivalGameModeBench::addDirector( restoredManager, SurvivalGameModeBench::makeStage() );
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
-    pRestored->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
     SW_EXPECT_TRUE( pRestored->isFighting() );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     restoredManager.endPlay();

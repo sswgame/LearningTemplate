@@ -17,6 +17,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -43,9 +44,9 @@ namespace sw
      * @details 파생 클래스는 규칙(시작, 틱, 상태 바이트)과 무엇을 스폰하는지만 적는다. 베이스는 다음을 맡는다.
      *          - 수명: `PrePhysics` 에서 틱하고(`kTickGroup` — 뷰와 컨트롤러는 뒤 그룹에서 읽는다) `onBeginPlay` 의 `resetAndStartGame` 이 상태 칸을 기본값으로 되돌린 뒤 `startGame` 을 부른다.
      *            그다음 보관하던 복원 바이트를 적용하고 첫 플러시를 예약한다. 시작하지 못하면 틱도 돌지 않는다.
-     *          - 상태 바이트: `restoreState` 는 시작 전이면 바이트를 보관했다가 시작할 때 적용하고, 시작 뒤면 바로 `readStateOrRevert` 로 적용한다.
-     *            적용한 뒤에는 뷰 오브젝트를 정리하고 틱 밖이면 그 자리에서 다시 스폰한다.
-     *            `writeState` 와 `restoreState` 는 `ComponentStateCodec` 가 이름으로 부르는 계약이다.
+     *          - 상태 바이트: 시작 전에 받은 바이트는 `_restore` 가 들고 있다가 판을 연 뒤 `readState` 로 적용하고, 시작 뒤면 바로 적용한다.
+     *            적용한 뒤(`onStateApplied`)에는 뷰 오브젝트를 정리하고 틱 밖이면 그 자리에서 다시 스폰한다.
+     *            `writeState` · `readState` · `SW_DEFERRED_STATE_RESTORE` 가 `ComponentStateCodec` 계약이다.
      *            게임 인스턴스는 `GameStateSnapshot::registerStatefulComponent<T>()`(게임 인스턴스의 `getStateSnapshot()`) 한 줄로 이 디렉터를 상태 스냅샷에 등록한다.
      *          - 틱 뒤 플러시: 틱(워커) 안에서는 구조를 바꾸지 못하므로 `scheduleFlush` 가 `executeOrDeferPostTick` 한 번으로 `onFlush` 를 게임 스레드에서 부른다.
      *            이때 쌓인 소리(`getSoundQueue`)도 낸다.
@@ -142,21 +143,16 @@ namespace sw
             return false;
         }
 
-        /** @brief 판의 상태를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다(`serializeState`). */
-        void writeState( Archive& outArchive ) const { StateIO::writeObject( *this, outArchive ); }
         /**
          * @brief 디렉터 상태의 입구입니다 — 리플렉션 상태 칸(`PROPERTY( RuntimeState )`, 동적 형식 기준 `StateIO::reflectedAs`)을 먼저 놓고 파생의 `serializeGameState` 를 잇습니다.
          * @details 상태 칸은 씬 스냅숏도 옮기지만 그 뒤 `onBeginPlay` 의 `resetAndStartGame` 이 기본값으로 되돌리므로, 판을 연 뒤 적용하는 이 바이트가 싣는다(언리얼 `UPROPERTY( SaveGame )` 자리).
-         *          파생은 칸을 다시 적지 않는다. 한 칸을 두 곳이 알지 않는다. 읽기는 사본 없이 제자리에서 돌고, 끝까지 맞지 않으면 `readStateOrRevert` 가 앞 상태로 되돌린다.
+         *          파생은 칸을 다시 적지 않는다. 한 칸을 두 곳이 알지 않는다. 읽기는 사본 없이 제자리에서 돌고, 끝까지 맞지 않으면 `readState` 가 앞 상태로 되돌린다(디렉터마다 되돌림을 적지 않는다).
          */
-        void serializeState( StateIO& io );
-        /**
-         * @brief `writeState` 의 바이트로 판을 복원합니다. `ComponentStateCodec::restoreObject` 가 다시 만든 디렉터에 부릅니다.
-         * @details 시작 전이면 보관했다가 `onBeginPlay` 가 판을 시작한 뒤 적용한다. 읽지 못하면 `onStateRestored( false )` 가 알리고 새 판으로 간다.
-         */
-        void restoreState( vector<uint8>&& bytes );
-        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약 — 있으면 그것이 곧 상태다). */
-        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+        SW_DECLARE_STATE_IO_OR_REVERT();
+        /** @brief 시작 전에 받은 바이트는 `onBeginPlay` 가 판을 연 뒤 적용한다. 읽지 못하면 `onStateRestored( false )` 가 알리고 읽기 전 판 그대로 간다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
+        /** @brief 적용 결과를 파생에 알리고(`onStateRestored`) 뷰 오브젝트를 다시 세웁니다. */
+        void onStateApplied( bool bRestored ) override;
         /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
         void despawnViews();
 
@@ -193,7 +189,7 @@ namespace sw
     protected:
         /**
          * @brief 리플렉션 밖의 디렉터 상태(키트 시뮬레이션 · 포인터 ↔ id · `Countdown` · 난수)를 놓는 본문 하나입니다(`StateIO`). 첫 값은 `io.header` 의 표준 머리입니다.
-         * @details 상태 칸은 이미 읽혀 있어 칸 사이 검사에 쓸 수 있다. 멤버에 바로 읽습니다 — 거절하면 베이스(`readStateOrRevert`)가 앞 상태의 바이트로 되돌리므로 지역 사본을 두지 않는다(규칙 객체가 서로 빌린 주소도 그대로 맞는다).
+         * @details 상태 칸은 이미 읽혀 있어 칸 사이 검사에 쓸 수 있다. 멤버에 바로 읽습니다 — 거절하면 베이스(`readState`)가 앞 상태의 바이트로 되돌리므로 지역 사본을 두지 않는다(규칙 객체가 서로 빌린 주소도 그대로 맞는다).
          */
         virtual void serializeGameState( StateIO& io ) = 0;
         /**
@@ -203,8 +199,6 @@ namespace sw
         [[nodiscard]] virtual bool startGame() = 0;
         /** @brief 상태 칸을 모두 기본값으로 되돌리고 `startGame` 으로 새 판을 엽니다. 판을 여는 유일한 입구입니다(플레이 시작, 복원에 실패한 판을 새로 열 때). */
         [[nodiscard]] bool resetAndStartGame();
-        /** @brief `writeState` 의 바이트를 읽어 한 번에 바꿉니다. 끝까지 맞지 않으면 읽기 전 상태의 바이트로 되돌리고 false 입니다 — 디렉터마다 되돌림을 적지 않는다. */
-        [[nodiscard]] bool readStateOrRevert( Archive& archive );
         /**
          * @brief 복원 바이트를 적용한 뒤에 불립니다. 결과를 알립니다. 실패했으면 판은 읽기 전 그대로입니다.
          * @details 여기서는 월드마다 다른 것(핸들 · 뷰 · 파생 캐시)만 다시 세운다. 다음 틱이 읽는 값은 `serializeGameState` 가 싣고 여기서 덮지 않는다(검사 구성은 앞뒤 상태 바이트를 견줘 오류로 알린다).
@@ -371,8 +365,6 @@ namespace sw
         void runPendingRules();
         /** @brief `_tickAfter` 가 풀리면 규칙을 서브틱으로 옮기고, 그 디렉터의 규칙 틱을 선행 조건으로 겁니다. */
         void hookTickAfter();
-        /** @brief 보관하던 복원 바이트를 적용하고 뷰 오브젝트를 다시 스폰하게 합니다. */
-        void applyPendingState();
         /** @brief 쌓인 요청을 세웁니다. 틱 밖(게임 스레드)에서만 부릅니다. */
         void flushPending();
         /** @brief 목록이 지난번의 두 배가 되면 이미 사라진 오브젝트의 핸들을 덜어 냅니다. */
@@ -388,16 +380,16 @@ namespace sw
         GameObjectHandle _playerState{};
 
         SW_TRANSIENT vector<GameObjectHandle> _listSpawned;
-        SW_TRANSIENT vector<PrefabPool> _listPool;                      ///< 풀 정책으로 꺼낸 프리팹의 풀(경로마다 하나). 꺼낸 것은 `_listSpawned` 밖이라 `despawnViews` 가 풀째 지운다
-        SW_TRANSIENT vector<shared_ptr<BoundAsset>> _listFollowedAsset; ///< 이 판을 열며 받은 에셋(`followAsset`)
-        SW_TRANSIENT vector<uint8>  _pendingStateBytes;                 ///< 플레이 시작 전에 받은 복원 바이트(`restoreState`)
-        SW_TRANSIENT GameSoundQueue _soundQueue;                        ///< 낼 소리. 오디오는 게임 스레드에서 다루므로 틱 뒤에 낸다
-        SW_TRANSIENT uint32         _compactThreshold;                  ///< 이 수를 넘으면 사라진 핸들을 덜어 낸다
-        SW_TRANSIENT GameSeconds    _pendingRuleDeltaTime;              ///< 틱이 쌓고 틱 뒤 `runPendingRules` 가 쓰는 시간
-        SW_TRANSIENT uint8          _bStarted        : 1;
-        SW_TRANSIENT uint8          _bViewsSpawned   : 1; ///< 지금 상태의 뷰 오브젝트가 스폰돼 있다(정리하면 다음 틱이 다시 스폰한다)
-        SW_TRANSIENT uint8          _bFlushScheduled : 1;
-        SW_TRANSIENT uint8          _bRuleOnSubTick  : 1; ///< 규칙이 서브틱에서 돈다(`_tickAfter`)
+        SW_TRANSIENT vector<PrefabPool> _listPool;                         ///< 풀 정책으로 꺼낸 프리팹의 풀(경로마다 하나). 꺼낸 것은 `_listSpawned` 밖이라 `despawnViews` 가 풀째 지운다
+        SW_TRANSIENT vector<shared_ptr<BoundAsset>> _listFollowedAsset;    ///< 이 판을 열며 받은 에셋(`followAsset`)
+        SW_CODEC_STATE DeferredStateRestore         _restore;              ///< 플레이 시작 전에 받은 복원 바이트
+        SW_TRANSIENT GameSoundQueue                 _soundQueue;           ///< 낼 소리. 오디오는 게임 스레드에서 다루므로 틱 뒤에 낸다
+        SW_TRANSIENT uint32                         _compactThreshold;     ///< 이 수를 넘으면 사라진 핸들을 덜어 낸다
+        SW_TRANSIENT GameSeconds                    _pendingRuleDeltaTime; ///< 틱이 쌓고 틱 뒤 `runPendingRules` 가 쓰는 시간
+        SW_TRANSIENT uint8                          _bStarted        : 1;
+        SW_TRANSIENT uint8                          _bViewsSpawned   : 1; ///< 지금 상태의 뷰 오브젝트가 스폰돼 있다(정리하면 다음 틱이 다시 스폰한다)
+        SW_TRANSIENT uint8                          _bFlushScheduled : 1;
+        SW_TRANSIENT uint8                          _bRuleOnSubTick  : 1; ///< 규칙이 서브틱에서 돈다(`_tickAfter`)
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
         uint8                  _bAutoPlay : 1;
         [[maybe_unused]] uint8 _reserved  : 3;

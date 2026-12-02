@@ -1,6 +1,7 @@
 // ShooterGameModeStateTest — 감독 상태에 실은 판 보기: 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는 보기는 복원하면 저장할 때의 값이다(nogpu, 에셋 없음).
 #include "pch.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
@@ -42,7 +43,7 @@ SW_TEST_CASE( ShooterGameModeStateTest, RestoredPlayerViewIsTheWrittenOne )
     world.advanceFrame();
     SW_REQUIRE_FALSE( pGameMode->findNearestPlayer( from )->_feet._value == writtenFeet );
 
-    pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( bytes ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pGameMode->getPlayerViews().size() );
     const ShooterPlayerView& restored = pGameMode->getPlayerViews()[0];
     SW_EXPECT_TRUE( restored._feet._value == writtenFeet );

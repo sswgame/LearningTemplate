@@ -126,7 +126,7 @@ namespace sw
         , _director{}
         , _channelImpulse{}
         , _shakeSubscription{}
-        , _pendingStateBytes{}
+        , _restore{}
         , _pExternalProbe{ nullptr }
         , _pSceneProbe{}
         , _occlusionFader{}
@@ -204,15 +204,14 @@ namespace sw
         }
         if ( _pCatalog->getAll().empty() )
             return;
-        // 저장한 상태(핫 리로드, 세이브)가 있으면 시작 프리셋 대신 그 스택에서 이어 간다.
-        if ( applyPendingState() == false )
-        {
-            const hashed_string startID = resolveStartPreset();
-            if ( _director.activatePreset( *_pCatalog, startID ) == false )
-                SW_LOG_ERROR_ID( "Camera.UnknownPreset", "Camera preset '%#' is not in '%#'", startID.c_str(), _catalogPath.c_str() );
-            _selectedPreset = _director.getActivePresetID();
-            _contextPreset  = _selectedPreset;
-        }
+        // 저장한 상태(핫 리로드, 세이브)가 있으면 시작 프리셋 대신 그 스택에서 이어 간다. 카메라는 `onStateApplied` 가 맞춘다.
+        if ( _restore.open( *this ) == GameStateInitResult::Restored )
+            return;
+        const hashed_string startID = resolveStartPreset();
+        if ( _director.activatePreset( *_pCatalog, startID ) == false )
+            SW_LOG_ERROR_ID( "Camera.UnknownPreset", "Camera preset '%#' is not in '%#'", startID.c_str(), _catalogPath.c_str() );
+        _selectedPreset = _director.getActivePresetID();
+        _contextPreset  = _selectedPreset;
         updateCamera( 0.0f );
     }
 
@@ -338,7 +337,7 @@ namespace sw
     void CameraDirectorComponent::serializeState( StateIO& io )
     {
         if ( io.isReading() && io.check( _pCatalog != nullptr ) == false )
-            return; // 카탈로그 전에는 프리셋을 찾을 수 없다 — 부르는 쪽(`applyPendingState`)은 시작 뒤에만 읽는다
+            return; // 카탈로그 전에는 프리셋을 찾을 수 없다. `_restore` 는 카탈로그를 읽은 뒤에 연다
         // 고른 프리셋과 켜진 상황은 카메라 스택에서 되짚을 수 없다 — 상황(조준) 중에 뜬 스택의 활성 프리셋은 고른 것이 아니라 상황의 것이다.
         hashed_string         selectedPreset = _selectedPreset;
         vector<hashed_string> listContext    = _listContext;
@@ -360,27 +359,15 @@ namespace sw
         _contextPreset  = _director.getActivePresetID();
     }
 
-    void CameraDirectorComponent::restoreState( vector<uint8>&& bytes )
+    void CameraDirectorComponent::onStateApplied( bool bRestored )
     {
-        _pendingStateBytes = std::move( bytes );
-        if ( hasBegunPlay() && applyPendingState() )
+        if ( bRestored )
             updateCamera( 0.0f );
-    }
-
-    bool CameraDirectorComponent::applyPendingState()
-    {
-        if ( _pendingStateBytes.empty() )
-            return false;
-        Archive    archive( _pendingStateBytes.data(), static_cast<uint64>( _pendingStateBytes.size() ) );
-        const bool bRead = StateIO::readInPlace( *this, archive ); // 디렉터 본문이 지역 변수에 읽어 끝까지 맞으면 바꾼다
-        _pendingStateBytes.clear();
-        if ( bRead == false )
-            SW_LOG_WARNING_ID( "CameraDirectorComponent.CameraDirectorStateDid", "Camera director state of '%#' did not read - starting fresh", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-        return bRead;
     }
 
     void CameraDirectorComponent::onEndPlay()
     {
+        _restore.close();
         releaseOcclusion();
         _shakeSubscription.reset();
         _channelImpulse.clear();

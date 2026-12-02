@@ -318,7 +318,7 @@ namespace sw
         , _taskUnit{}
         , _selection{}
         , _pPreviewDatabase{ nullptr }
-        , _pendingStateBytes{}
+        , _restore{}
         , _reloadSubscription{}
         , _listMeshAssemblyLoad{}
         , _fitTablesLoad{}
@@ -355,12 +355,12 @@ namespace sw
     void CharacterAppearanceComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        (void)_restore.open( *this ); // 세이브가 실은 게임 선택 · 슬롯 덮어쓰기를 조립 전에 건다(조립은 아래 한 번)
         _bStarted = SW_TRUE;
         // 핫 리로드: 외형 데이터를 다시 읽으면(`AppearanceDatabase::reloadFromFolder`) 다시 조립한다 — 상태가 데이터 버전으로 다시 해석한다.
         AppearanceDatabase* pDatabase = game::findSubsystem<AppearanceDatabase>();
         if ( pDatabase != nullptr )
             _reloadSubscription = pDatabase->registerReloaded( SW_DELEGATE_METHOD( Delegate<void()>, &CharacterAppearanceComponent::onAppearanceDataReloaded, this ) );
-        (void)applyPendingState(); // 세이브가 실은 게임 선택 · 슬롯 덮어쓰기를 조립 전에 건다
         // 선택 입히기(`applySelection` · `previewSelection`)도 시작한 뒤 같은 틱 길로 조립한다 — 미리보기 씬도 플레이하고 틱한다(언리얼 FPreviewScene).
         if ( _presetID.empty() == false || _bSelectionSet == SW_TRUE )
             requestAssemble();
@@ -431,6 +431,7 @@ namespace sw
         _meshBuild.reset(); // 도는 태스크는 자기 참조로 끝까지 돌고 결과를 버린다
         _bMeshAssemblyPending = SW_FALSE;
         _bStarted             = SW_FALSE;
+        _restore.close();
         Component::onEndPlay();
     }
 
@@ -603,23 +604,10 @@ namespace sw
             recordDerivedOrder( *pManager );
     }
 
-    void CharacterAppearanceComponent::restoreState( vector<uint8>&& bytes )
+    void CharacterAppearanceComponent::onStateApplied( bool bRestored )
     {
-        _pendingStateBytes = std::move( bytes );
-        if ( _bStarted == SW_TRUE && applyPendingState() )
+        if ( bRestored && _bStarted == SW_TRUE )
             requestAssemble();
-    }
-
-    bool CharacterAppearanceComponent::applyPendingState()
-    {
-        if ( _pendingStateBytes.empty() )
-            return false;
-        Archive    archive( _pendingStateBytes.data(), static_cast<uint64>( _pendingStateBytes.size() ) );
-        const bool bRead = StateIO::readInPlace( *this, archive );
-        _pendingStateBytes.clear();
-        if ( bRead == false )
-            SW_LOG_WARNING_ID( "CharacterAppearance.StateNotRead", "Appearance state of '%#' did not read - keeping its preset", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-        return bRead;
     }
 
     void CharacterAppearanceComponent::captureSelection( AppearanceSelection& outSelection ) const
@@ -670,7 +658,7 @@ namespace sw
 
     bool CharacterAppearanceComponent::computeSpec( CharacterAppearanceSpec& outSpec )
     {
-        (void)applyPendingState();
+        (void)_restore.open( *this ); // 같은 오브젝트가 시작 전에 사양을 물어도 세이브의 선택으로 답한다
         const AppearanceDatabase* pDatabase = findDatabase();
         const bool                bChosen   = _presetID.empty() == false || _bSelectionSet == SW_TRUE;
         return pDatabase != nullptr && bChosen && expandSpec( *pDatabase, outSpec );

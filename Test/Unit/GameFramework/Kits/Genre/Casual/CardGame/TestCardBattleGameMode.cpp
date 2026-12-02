@@ -3,6 +3,7 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -124,7 +125,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, CardsAndTurnsFollowTheRulesAndTheStateRo
 
     vector<uint8> bytes = saveState();
     SW_EXPECT_TRUE( _pGameMode->playCard( 0 ) );
-    _pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 12, _pGameMode->getEnemyHP() );
     SW_EXPECT_EQUAL( 5, _pGameMode->getHandCount() );
     SW_EXPECT_EQUAL( 3, _pGameMode->getEnergy() );

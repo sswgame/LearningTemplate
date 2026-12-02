@@ -7,6 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -265,9 +266,10 @@ SW_TEST_CASE( MonsterHuntGameModeTest, HuntStateSurvivesARoundTrip )
     SW_REQUIRE_TRUE( restored.initialize( domain ) );
     restored.beginPlay();
     vector<uint8> truncated( bytes.begin(), bytes.end() - 4 );
-    restored._pGameMode->restoreState( std::move( truncated ) );
+    SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( truncated ) );
     SW_EXPECT_EQUAL( MonsterHuntPhase::Haggle, restored._pGameMode->getPhase() );
-    restored._pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( bytes ) );
     SW_REQUIRE_EQUAL( MonsterHuntPhase::Hunt, restored._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 60, restored._pGameMode->getMonsterHP() );
     SW_EXPECT_EQUAL( 5, restored._pGameMode->getOilHits() );
@@ -307,7 +309,7 @@ SW_TEST_CASE( MonsterHuntGameModeTest, SkillsAndMutagensStrengthenTheHunterAndSu
     MonsterHuntGameModeFixture restored;
     SW_REQUIRE_TRUE( restored.initialize( domain ) );
     restored.beginPlay();
-    restored._pGameMode->restoreState( vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
     SW_REQUIRE_EQUAL( MonsterHuntPhase::Hunt, restored._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 2, restored._pGameMode->getLearnedSkillCount() );
     SW_EXPECT_EQUAL( 30, restored._pGameMode->getSignIntensity() );

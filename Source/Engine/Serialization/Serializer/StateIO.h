@@ -276,7 +276,7 @@ namespace sw
 
         /**
          * @brief 설정 · 카탈로그로 초기화한 뒤에 읽는 규칙 객체입니다. 읽을 때 @p initialize( 새 값 ) 으로 초기화한 새 값에 읽어 옮깁니다(다시 읽힌 카탈로그면 그 판에 묶인다).
-         * @details 초기화하지 못했거나 읽다 어긋나면 실패를 남기고 @p inoutValue 는 그대로다. 앞서 옮긴 다른 값을 되돌리는 것은 바깥 입구의 몫이다(`GameModeComponent::readStateOrRevert`).
+         * @details 초기화하지 못했거나 읽다 어긋나면 실패를 남기고 @p inoutValue 는 그대로다. 앞서 옮긴 다른 값을 되돌리는 것은 바깥 입구의 몫이다(`readInPlaceOrRevert`).
          * @return 쓰기이거나 읽어 옮겼으면 true 입니다. false 면 바로 나갑니다.
          */
         template <typename T, typename TInitialize>
@@ -487,6 +487,23 @@ namespace sw
             object.serializeState( io );
             return io.isOk();
         }
+        /**
+         * @brief @p object 에 바로 읽고, 끝까지 맞지 않으면 읽기 전 상태의 바이트로 되돌립니다. 되돌리지도 못하면 오류를 남깁니다.
+         * @details 사본을 만들 수 없고(추상 기반) 본문이 칸마다 멤버에 바로 읽는 컴포넌트가 씁니다(`SW_DECLARE_STATE_IO_OR_REVERT`). 형식마다 되돌림을 적지 않는다.
+         *          오류에 적을 이름은 @p object 의 `getTypeName` 이다(리플렉션 생성 헤더를 끌어오지 않는다).
+         */
+        template <typename T>
+        [[nodiscard]] static bool readInPlaceOrRevert( T& object, Archive& archive )
+        {
+            Archive previous;
+            writeObject( object, previous );
+            if ( readInPlace( object, archive ) )
+                return true;
+            previous.setReadModeAndResetPosition( true );
+            if ( readInPlace( object, previous ) == false )
+                reportNotReverted( object.getTypeName().c_str() );
+            return false;
+        }
 
         // 아래는 바이트 약속의 낮은 층이다. `serializeState` 는 위의 칸 함수를 쓰고, 이것은 입구 자신과 일부러 꾸민 바이트를 만드는 테스트, 섹션을 표로 갈라 읽는 쪽이 쓴다.
         /**
@@ -666,6 +683,8 @@ namespace sw
         [[nodiscard]] static uint64 findReflectedLayoutHash( const TypeInfo& type );
         /** @brief 이름이 @p fqn 인 등록된 타입입니다. 없으면(리플렉션 생성이 빠짐) 프로세스를 멈춥니다 — 대체 형식으로 읽지 않는다. */
         static const TypeInfo& requireReflectedType( const hashed_string& fqn );
+        /** @brief `readInPlaceOrRevert` 가 읽기 전 상태로도 돌아가지 못했음을 알립니다. 로그를 머리에 끌어오지 않게 템플릿 밖에 둔다. */
+        static void reportNotReverted( const utf8* pTypeName );
         /** @brief `reflected` 의 본문입니다(머리 + 칸). @p layoutHash 는 부르는 쪽이 셈해 둔 `computeReflectedLayoutHash( type )` 입니다(`findReflectedLayoutHash`). */
         void reflectedObject( const TypeInfo& type, void* pObject, uint64 layoutHash );
         /** @brief `reflectedAs` 의 본문입니다. @p dynamicType 이 @p staticFqn 이거나 그 파생인지 본 뒤 `reflectedObject` 로 넘깁니다. */
@@ -729,6 +748,21 @@ namespace sw
     {                                                        \
         return ::sw::StateIO::readInPlace( *this, archive ); \
     }                                                        \
+    void serializeState( ::sw::StateIO& io )
+
+/**
+ * @def SW_DECLARE_STATE_IO_OR_REVERT
+ * @brief `SW_DECLARE_STATE_IO_IN_PLACE` 와 같되 `readState` 가 거절하면 읽기 전 상태로 되돌립니다(`StateIO::readInPlaceOrRevert`). 본문이 칸마다 멤버에 바로 읽어 지역 사본을 두지 못하는 형식만 씁니다.
+ */
+#define SW_DECLARE_STATE_IO_OR_REVERT()                              \
+    void writeState( ::sw::Archive& outArchive ) const               \
+    {                                                                \
+        ::sw::StateIO::writeObject( *this, outArchive );             \
+    }                                                                \
+    [[nodiscard]] bool readState( ::sw::Archive& archive )           \
+    {                                                                \
+        return ::sw::StateIO::readInPlaceOrRevert( *this, archive ); \
+    }                                                                \
     void serializeState( ::sw::StateIO& io )
 
 /**

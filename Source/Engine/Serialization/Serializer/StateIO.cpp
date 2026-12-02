@@ -135,6 +135,11 @@ namespace sw
         (void)_pSourceArchive->setOffset( _pSourceArchive->getSize() - _pUpgradedArchive->getRemainingBytes() );
     }
 
+    void StateIO::reportNotReverted( const utf8* pTypeName )
+    {
+        SW_LOG_ERROR_ID( "StateIO.StateNotReverted", "%#: a refused state was read halfway and the state before it cannot be read back", pTypeName );
+    }
+
     void StateIO::header( const FormatDesc& format )
     {
         if ( isWriting() )

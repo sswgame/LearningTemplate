@@ -4,6 +4,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Environment/Foliage/FoliageComponent.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
@@ -48,12 +49,13 @@ SW_TEST_CASE( FoliageCutTest, CutAreasRoundTrip )
     FormatDesc{ "FOLC" }.write( source );
     source << uint32{ 1 } << float3{ 1.0f, 2.0f, 3.0f } << 0.5f << 2.0f;
     const vector<uint8> bytes( source.getData(), source.getData() + source.getSize() );
-    pFoliage->restoreState( vector<uint8>( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *pFoliage, vector<uint8>( bytes ) );
     Archive written;
     pFoliage->writeState( written );
     SW_EXPECT_TRUE( bytes == vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
 
-    pFoliage->restoreState( vector<uint8>( bytes.begin(), bytes.end() - 2 ) );
+    SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
+    sw::ComponentStateCodec::restoreComponent( *pFoliage, vector<uint8>( bytes.begin(), bytes.end() - 2 ) );
     Archive kept;
     pFoliage->writeState( kept );
     SW_EXPECT_TRUE( bytes == vector<uint8>( kept.getData(), kept.getData() + kept.getSize() ) );

@@ -143,7 +143,7 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
     // 새 씬에 둘 다 시작 전에 받는다(세이브 불러오기). 디렉터가 러너보다 먼저 시작해 복원 때는 러너가 아직 대화 밖이다.
     Internal::Town restored;
     SW_REQUIRE_TRUE( restored.build() );
-    restored._pGameMode->restoreState( vector<uint8>( gameModeBytes ) );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( gameModeBytes ) );
     ComponentStateCodec::restoreComponent( *restored._pRunner, vector<uint8>( runnerBytes ) );
     restored._manager.beginPlay();
     SW_REQUIRE_TRUE( restored._pGameMode->isStarted() );
@@ -153,7 +153,7 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
 
     // 제자리 복원(되감기): 러너가 대화를 닫은 판이면 앞 대화 상대를 버린다.
     restored._pRunner->stopDialogue();
-    restored._pGameMode->restoreState( std::move( gameModeBytes ) );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( gameModeBytes ) );
     restored._manager.update( Internal::kFrame );
     SW_EXPECT_FALSE( restored._pGameMode->isTalking() );
 

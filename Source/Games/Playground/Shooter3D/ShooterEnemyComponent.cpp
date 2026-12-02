@@ -60,7 +60,7 @@ namespace sw
         , _bAttackHitEvent{ SW_FALSE }
         , _bHitEventMissingReported{ SW_FALSE }
         , _bReplica{ SW_FALSE }
-        , _bRestoredLaunchPending{ SW_FALSE }
+        , _reserved{ 0 }
     {
         setCanEverTick( true );
     }
@@ -88,39 +88,22 @@ namespace sw
 
     bool ShooterEnemyComponent::launchRestored( GameObjectHandle gameMode )
     {
-        _gameMode               = gameMode;
-        _bRestoredLaunchPending = SW_TRUE;
-        return _pendingStateBytes.empty() || attachRestored();
+        _gameMode                        = gameMode;
+        const bool                bHeld  = _restore.getHeldBytes().empty() == false;
+        const GameStateInitResult opened = _restore.open( *this );
+        return bHeld == false || opened == GameStateInitResult::Restored; // 바이트가 아직 오지 않았으면 받을 때 붙는다
     }
 
-    void ShooterEnemyComponent::restoreState( vector<uint8>&& bytes )
+    void ShooterEnemyComponent::onStateApplied( bool bRestored )
     {
-        _pendingStateBytes = std::move( bytes );
-        if ( _bRestoredLaunchPending == SW_FALSE || attachRestored() )
+        if ( bRestored == false )
             return;
-        const GameObject* const pOwner = getOwner();
-        SW_LOG_ERROR_ID( "ShooterEnemyComponent.RestoredStateUnreadable", "[Shooter] enemy '%#': the saved state could not be read - it is not launched", pOwner != nullptr ? pOwner->getName().c_str() : "?" );
-    }
-
-    bool ShooterEnemyComponent::attachRestored()
-    {
-        _bRestoredLaunchPending = SW_FALSE;
-        Archive archive( _pendingStateBytes.data(), _pendingStateBytes.size() );
-        {
-            StateIO io( archive );
-            serializeState( io );
-            io.end();
-        } // 판을 올려 읽었으면 남은 바이트 · 오류가 이때 아카이브에 돌아온다
-        _pendingStateBytes.clear();
-        if ( archive.isOk() == false )
-            return false;
         finishLaunch( _gameMode );
         // 애니메이터는 읽은 재생 상태에서 잇는다 — 히트박스가 기록과 같은 자세를 따르고 휘두름 알림도 같은 틱에 온다.
         GameObject*                pOwner    = getOwner();
         SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator != nullptr )
             pAnimator->resumeRestoredPlayback();
-        return true;
     }
 
     void ShooterEnemyComponent::serializeState( StateIO& io )
@@ -141,6 +124,7 @@ namespace sw
         SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator != nullptr )
             io.reflected( *pAnimator );
+        io.end(); // 판을 올려 읽었으면 올린 바이트의 남은 몫을 본다
         // 래그돌(쓰러진 시체 · 맞음 반응), 폰의 조종 회전 · 자동 빙의가 세운 AI 조종자 상태는 그 컴포넌트의 코덱이 같은 몸 바이트에 싣는다(`ComponentStateCodec::captureObject` 의 몸 상태).
     }
 
@@ -218,8 +202,7 @@ namespace sw
         _phaseTime      = 0.0f;
         _attackCooldown = Countdown{};
         _netObjectID    = 0;
-        _pendingStateBytes.clear();
-        _bRestoredLaunchPending   = SW_FALSE;
+        _restore.reset();
         _phase                    = ShooterEnemyPhase::Rising;
         _bLaunched                = SW_FALSE;
         _bHitPending              = SW_FALSE;

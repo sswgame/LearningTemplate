@@ -7,6 +7,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -164,7 +165,7 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
     const int32 place = _pGameMode->getPlayerPlace();
     advance( 30 );
     SW_EXPECT_TRUE( float3::getDistance( driven, _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value ) > 0.1f );
-    _pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( driven, _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value ), 1.0e-4f );
     SW_EXPECT_EQUAL( place, _pGameMode->getPlayerPlace() );
     _manager.endPlay();

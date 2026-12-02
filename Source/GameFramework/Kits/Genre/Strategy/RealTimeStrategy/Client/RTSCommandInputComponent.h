@@ -121,8 +121,6 @@ namespace sw
 
         /** @brief 고른 유닛 · 부대를 씁니다(`ComponentStateCodec::captureObject`). 읽기는 사본에 받아 끝까지 맞으면 옮깁니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief `writeState` 가 쓴 바이트로 고르기를 되돌립니다. 읽지 못하면 알리고 고르기를 그대로 둡니다. */
-        void restoreState( vector<uint8>&& bytes );
 
         // ---- 뷰 · 감시 값이 읽는 것 ----
         bool isSelected( RTSUnitID unitID ) const { return _selection.isSelected( unitID ); }

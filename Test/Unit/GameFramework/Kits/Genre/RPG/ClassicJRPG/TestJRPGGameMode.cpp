@@ -3,6 +3,7 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/PropertyInfo.h"
@@ -262,9 +263,10 @@ SW_TEST_CASE( JRPGGameModeTest, BattleStateSurvivesARoundTrip )
     SW_REQUIRE_TRUE( restored.initialize() );
     restored.beginPlay();
     vector<uint8> truncated( bytes.begin(), bytes.end() - 4 );
-    restored._pGameMode->restoreState( std::move( truncated ) );
+    SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( truncated ) );
     SW_EXPECT_EQUAL( JRPGGamePhase::Explore, restored._pGameMode->getPhase() );
-    restored._pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, std::move( bytes ) );
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, restored._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, restored._pGameMode->getCommandMember() );
     SW_EXPECT_EQUAL( 2, restored._pGameMode->getEnemiesAlive() );
@@ -351,7 +353,7 @@ SW_TEST_CASE( JRPGGameModeTest, GearAndTimingSurviveARoundTrip )
     JRPGGameModeFixture restored;
     SW_REQUIRE_TRUE( restored.initialize( kJRPGFullSceneXML ) );
     restored.beginPlay();
-    restored._pGameMode->restoreState( vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
+    sw::ComponentStateCodec::restoreComponent( *restored._pGameMode, vector<uint8>( state.getData(), state.getData() + state.getSize() ) );
     SW_REQUIRE_EQUAL( JRPGGamePhase::Timing, restored._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, restored._pGameMode->getTimingStep() );
     SW_EXPECT_EQUAL( 100, restored._pGameMode->getLeaderAttack() );

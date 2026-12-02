@@ -723,7 +723,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 씨앗을 먼저 읽는다 — 판 · 비행 경로는 그 씨앗으로 연다. 서버 월드는 열 때마다 씨앗이 달라(`WorldSeed::makeForWorld`) 싣지 않으면 다시 읽은 판의 비행 경로 · 구역이 바뀐다.
-        // 읽다 어긋나면 씨앗도 되돌린다(`GameModeComponent::readStateOrRevert`). 입력 명령은 싣지 않는다.
+        // 읽다 어긋나면 씨앗도 되돌린다(`GameModeComponent::readState`). 입력 명령은 싣지 않는다.
         io.value( _matchSeed );
         if ( io.isReading() && io.check( makeFlightPath() ) == false )
             return;

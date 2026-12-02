@@ -3,12 +3,25 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Destruction/Fracture/FractureComponent.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 // FractureComponentTest — 파괴 컴포넌트의 질의는 엔진(씬 · 물리) 없이 정해진다.
+
+namespace
+{
+    sw::vector<uint8> captureFractureState( const sw::FractureComponent& component )
+    {
+        sw::Archive written;
+        component.writeState( written );
+        sw::vector<uint8> bytes;
+        written.writeData( bytes );
+        return bytes;
+    }
+} // namespace
 
 /**
  * @brief [FractureComponentTest] 무효 바디 · 모르는 바디의 그룹은 그룹 번호 0 이 아니라 비어 있다
@@ -51,10 +64,11 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
     intact.writeState( written );
     sw::vector<uint8> bytes;
     written.writeData( bytes );
-    sw::FractureComponent restored;
-    restored.restoreState( std::move( bytes ) );
-    SW_EXPECT_TRUE( restored.getPendingStateBytes().empty() );
+    const sw::vector<uint8> intactBytes = bytes;
+    sw::FractureComponent   restored;
+    sw::ComponentStateCodec::restoreComponent( restored, std::move( bytes ) );
     SW_EXPECT_FALSE( restored.hasPendingDamage() );
+    SW_EXPECT_TRUE( captureFractureState( restored ) == intactBytes );
 
     sw::Archive broken;
     sw::FormatDesc{ "FRST" }.write( broken );
@@ -62,7 +76,7 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
     sw::vector<uint8> snapshot;
     broken.writeData( snapshot );
     const sw::vector<uint8> expected = snapshot;
-    restored.restoreState( std::move( snapshot ) );
+    sw::ComponentStateCodec::restoreComponent( restored, std::move( snapshot ) );
     SW_EXPECT_TRUE( restored.hasPendingDamage() );
-    SW_EXPECT_TRUE( restored.getPendingStateBytes() == expected );
+    SW_EXPECT_TRUE( captureFractureState( restored ) == expected );
 }

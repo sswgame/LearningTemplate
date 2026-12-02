@@ -161,7 +161,7 @@ namespace sw
 /**
  * @def SW_DEFERRED_STATE_RESTORE
  * @brief 받은 상태를 멤버 @p member(`DeferredStateRestore`)로 늦게 적용한다고 코덱에 알립니다(클래스 안, public). 없으면 코덱은 받은 자리에서 `readState` 로 읽는다.
- * @details 코덱이 길을 고르는 근거는 이 선언 하나다. 이 선언과 손으로 쓴 `restoreState` · `getPendingStateBytes` 를 같이 두면 `ComponentStateCodec::make` 의 static_assert 가 거절한다.
+ * @details 코덱이 길을 고르는 근거는 이 선언 하나다. 손으로 쓴 `restoreState` · `getPendingStateBytes` 는 `ComponentStateCodec::make` 의 static_assert 가 거절한다.
  */
 #define SW_DEFERRED_STATE_RESTORE( member )                           \
     ::sw::DeferredStateRestore& getDeferredStateRestore()             \

@@ -8,6 +8,7 @@
 #include "Framework/TestCaseRegistration.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/PropertyMetadata.h"
@@ -88,7 +89,7 @@ SW_TEST_CASE( GameModeTest, RestoredStateIsAppliedAfterTheReset )
     pGameMode->writeState( saved );
     vector<uint8> bytes;
     saved.writeData( bytes );
-    pGameMode->restoreState( std::move( bytes ) );
+    sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( bytes ) );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pGameMode->isStarted() );
     SW_EXPECT_EQUAL( 7, pGameMode->_roundCount );
@@ -112,7 +113,8 @@ SW_TEST_CASE( GameModeTest, RefusedStateLeavesTheGameAsItWas )
     saved.writeData( bytes );
     pGameMode->_roundCount = 2;
     pGameMode->_handValue  = 5;
-    pGameMode->restoreState( std::move( bytes ) );
+    SW_EXPECT_LOG( "DeferredStateRestore.SavedStateUnread" );
+    sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 1u, pGameMode->_refusedCount );
     SW_EXPECT_EQUAL( 2, pGameMode->_roundCount );
     SW_EXPECT_EQUAL( 5, pGameMode->_handValue );
@@ -134,13 +136,13 @@ SW_TEST_CASE( GameModeTest, RestoreHookThatOverwritesCarriedStateIsAnError )
     saved.writeData( keptBytes );
     vector<uint8> resetBytes = keptBytes;
 
-    pGameMode->restoreState( std::move( keptBytes ) ); // 덮지 않는 다시 세우기는 조용하다
+    sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( keptBytes ) ); // 덮지 않는 다시 세우기는 조용하다
     SW_EXPECT_EQUAL( 1u, pGameMode->_restoredCount );
     SW_EXPECT_EQUAL( 7, pGameMode->_roundCount );
 
     SW_EXPECT_LOG( "GameMode.StateRestoreOverwroteState" );
     pGameMode->_bResetOnRestore = SW_TRUE;
-    pGameMode->restoreState( std::move( resetBytes ) );
+    sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( resetBytes ) );
     SW_EXPECT_EQUAL( 2u, pGameMode->_restoredCount );
     manager.endPlay();
 }

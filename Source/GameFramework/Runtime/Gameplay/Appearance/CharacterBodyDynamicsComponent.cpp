@@ -59,7 +59,7 @@ namespace sw
         : _listFluid{}
         , _listManualTrigger{}
         , _listSmear{}
-        , _pendingStateBytes{}
+        , _restore{}
         , _listSmearResistance{}
         , _pendingImpulse{}
         , _appliedHash{ 0 }
@@ -169,7 +169,7 @@ namespace sw
             _listSmear[index].initialize( CharacterBodyDynamicsInternal::kSmearResolution );
             _listSmearResistance.push_back( listLayer[index]._smearResistance );
         }
-        applyPendingState();
+        (void)_restore.open( *this ); // 번짐은 같은 해석의 피부 층에만 옮긴다
         removeFluidEffects();
         _listFluid.clear();
         if ( pProfile == nullptr )
@@ -204,24 +204,6 @@ namespace sw
         io.end();
         if ( io.isOk() )
             _listSmear = std::move( listSmear );
-    }
-
-    void CharacterBodyDynamicsComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _pendingStateBytes = std::move( bytes );
-        if ( _appliedHash != 0 )
-            applyPendingState();
-    }
-
-    void CharacterBodyDynamicsComponent::applyPendingState()
-    {
-        if ( _pendingStateBytes.empty() )
-            return;
-        Archive    archive( _pendingStateBytes.data(), _pendingStateBytes.size() );
-        const bool bRead = readState( archive );
-        _pendingStateBytes.clear();
-        if ( bRead == false )
-            SW_LOG_WARNING_ID( "BodyDynamics.SavedSmearUnreadable", "'%#': the saved skin smear does not fit this appearance - the skin starts clean", getOwner()->getName().c_str() );
     }
 
     void CharacterBodyDynamicsComponent::update( GameObjectManager& manager )

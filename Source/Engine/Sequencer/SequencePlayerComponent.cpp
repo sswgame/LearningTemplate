@@ -62,7 +62,7 @@ namespace sw
         , _pendingStep{}
         , _state{}
         , _history{}
-        , _pendingStateBytes{}
+        , _restore{}
         , _sequenceEventMulticast{}
         , _cameraSignalMulticast{}
         , _finishedMulticast{}
@@ -74,15 +74,22 @@ namespace sw
     {
         Component::onBeginPlay();
         loadSequenceFromPath();
-        // 복원한 재생은 스스로 틀지 않고 실린 진행에서 잇는다(멈춰 있었으면 멈춘 채).
-        if ( _pendingStateBytes.empty() == false )
-            applyPendingState();
-        else if ( _bAutoPlay == SW_TRUE )
+        // 복원한 재생은 스스로 틀지 않고 실린 진행에서 잇는다(멈춰 있었거나 읽지 못했으면 멈춘 채).
+        const bool bHeld = _restore.getHeldBytes().empty() == false;
+        (void)_restore.open( *this );
+        if ( bHeld == false && _bAutoPlay == SW_TRUE )
             play();
     }
 
     void SequencePlayerComponent::serializeState( StateIO& io )
     {
+        if ( io.isReading() )
+        {
+            // 오브젝트 값은 이미 복원한 값이다. 그 위에 시작 전 값을 쓰지 않도록 되돌림을 지우고 쥔 것(스폰 · 구간 · 컷 · 입력)만 놓는다.
+            _state._listRestore.clear();
+            _state._bRestoreCaptured = SW_FALSE;
+            endPlayback( SequenceHistoryKind::Stopped );
+        }
         io.header( SequencePlayerComponentInternal::kStateFormat );
         uint8 bRestoreCaptured = _state._bRestoreCaptured;
         io.flag( bRestoreCaptured );
@@ -106,29 +113,10 @@ namespace sw
         _state._bRestoreCaptured = bRestoreCaptured;
     }
 
-    void SequencePlayerComponent::restoreState( vector<uint8>&& bytes )
+    void SequencePlayerComponent::onStateApplied( bool bRestored )
     {
-        _pendingStateBytes = std::move( bytes );
-        if ( hasBegunPlay() )
-            applyPendingState();
-    }
-
-    void SequencePlayerComponent::applyPendingState()
-    {
-        // 오브젝트 값은 이미 복원한 값이다. 그 위에 시작 전 값을 쓰지 않도록 되돌림을 지우고 쥔 것(스폰 · 구간 · 컷 · 입력)만 놓는다.
-        _state._listRestore.clear();
-        _state._bRestoreCaptured = SW_FALSE;
-        endPlayback( SequenceHistoryKind::Stopped );
-        Archive    archive( _pendingStateBytes.data(), static_cast<uint64>( _pendingStateBytes.size() ) );
-        const bool bRead = StateIO::readInPlace( *this, archive );
-        _pendingStateBytes.clear();
-        if ( bRead == false )
-        {
-            SW_LOG_WARNING_ID( "SequencePlayer.SavedStateUnread", "Sequence '%#' on '%#': the saved playback state does not fit this sequence - it stays stopped", _sequencePath.c_str(),
-                               getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-            return;
-        }
-        resumePlayback();
+        if ( bRestored )
+            resumePlayback();
     }
 
     void SequencePlayerComponent::resumePlayback()
@@ -184,6 +172,7 @@ namespace sw
 
     void SequencePlayerComponent::onEndPlay()
     {
+        _restore.close();
         stop();
         Component::onEndPlay();
     }

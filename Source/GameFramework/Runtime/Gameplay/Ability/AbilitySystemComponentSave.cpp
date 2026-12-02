@@ -95,25 +95,6 @@ namespace sw
             io.fail();
     }
 
-    void AbilitySystemComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _pendingStateBytes = std::move( bytes );
-        if ( hasBegunPlay() )
-            (void)applyPendingState(); // 실패는 안에서 알린다
-    }
-
-    bool AbilitySystemComponent::applyPendingState()
-    {
-        if ( _pendingStateBytes.empty() )
-            return false;
-        Archive    archive( _pendingStateBytes.data(), static_cast<uint64>( _pendingStateBytes.size() ) );
-        const bool bRead = StateIO::readInPlace( *this, archive ); // 본문을 지역 값에 다 읽고 세트 · 카탈로그와 맞춘 뒤에만 바꾼다
-        _pendingStateBytes.clear();
-        if ( bRead == false )
-            SW_LOG_WARNING_ID( "AbilitySystemComponent.SavedStateDidNotRead", "Ability state of '%#' did not read - starting fresh", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-        return bRead;
-    }
-
     void AbilitySystemComponent::captureSaveState( AbilitySaveState& outState ) const
     {
         outState._time = _time;
