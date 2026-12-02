@@ -340,6 +340,12 @@ namespace sw
          */
         [[nodiscard]] bool readNumber( ReflectBuiltinIndex builtinIndex, const void* pValue, float64& outValue ) const;
         /**
+         * @brief 객체 @p pInstance 에서 이 칸 값(@p builtinIndex 형식)을 수로 읽습니다. 수 · 시간 길이는 `readNumber`, bool 은 0/1, 비트필드 깃발도 0/1 입니다.
+         * @details 비트필드는 값 주소가 없어 `readNumber` 로는 못 읽는다. 칸 하나를 수로 보는 도구(자동화 감시 값)는 이 함수로 읽는다.
+         * @return 수 · bool 이 아니거나 @p pInstance 가 nullptr 이면 false(@p outValue 는 그대로)
+         */
+        [[nodiscard]] bool readObjectNumber( ReflectBuiltinIndex builtinIndex, const void* pInstance, float64& outValue ) const;
+        /**
          * @brief 수 @p value 를 이 칸의 값 · 원소 주소 @p pValue 에 씁니다. 시간 길이는 칸 단위로 센 수를 가장 가까운 나노초로 바꾼다.
          * @return 수가 아니거나 그 형식이 담지 못하는 값이면 false(@p pValue 는 그대로)
          */

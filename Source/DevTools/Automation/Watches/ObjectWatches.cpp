@@ -95,7 +95,7 @@ namespace sw
         /**
          * @brief 감시 값 `Object.Property` 입니다. 대상 오브젝트의 컴포넌트 PROPERTY 값(`key="<컴포넌트 타입>.<프로퍼티>"`)입니다.
          * @details 수(float32 · int32 · uint32)와 글(string)을 읽는다. 선택과 무관하게 이름으로 고르므로 여러 오브젝트를 한 프레임에 비교할 수 있다
-         *          (프리팹 인스턴스마다의 값, 플레이 전후의 값). 카탈로그 키(`CatalogKey`)는 항목 id 글로 읽는다. 비트필드 bool 은 PROPERTY 주소가 없어 읽지 못한다.
+         *          (프리팹 인스턴스마다의 값, 플레이 전후의 값). 카탈로그 키(`CatalogKey`)는 항목 id 글로 읽는다. bool · 비트필드 깃발은 0/1 이다(`PropertyInfo::readObjectNumber`).
          */
         [[nodiscard]] bool tryGetObjectProperty( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
@@ -132,15 +132,10 @@ namespace sw
             const ReflectBuiltinClass builtinClass = ReflectBuiltinInfo::getBuiltinClass( builtinIndex );
             const void* const         pValue       = pProperty->getRawPointer( static_cast<const void*>( pComponent ) );
             float64                   number{ 0.0 };
-            int64                     integer{ 0 };
-            // 비트필드는 주소가 없어(pValue == nullptr) 읽는 함수가 모두 false 다.
-            if ( pProperty->readNumber( builtinIndex, pValue, number ) ) // 시간 길이는 칸 단위로 센 수다
+            // 수 · bool · 비트필드 깃발은 칸 주인 형식이 읽는다. 비트필드는 pValue 가 nullptr 라 아래 글 갈래로 새지 않는다.
+            if ( pProperty->readObjectNumber( builtinIndex, static_cast<const void*>( pComponent ), number ) )
             {
                 outValue.setNumber( number );
-            }
-            else if ( builtinClass == ReflectBuiltinClass::Bool && ReflectBuiltinInfo::readInteger( builtinIndex, pValue, integer ) )
-            {
-                outValue.setNumber( static_cast<float64>( integer ) );
             }
             else if ( builtinClass == ReflectBuiltinClass::Text && pValue != nullptr )
             {
