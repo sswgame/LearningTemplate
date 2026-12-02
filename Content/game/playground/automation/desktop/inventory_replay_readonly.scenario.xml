@@ -4,7 +4,7 @@
   리플레이를 트는 동안 인벤토리 화면은 읽기 전용이다(명령 입구 ControlSystem::acceptCommand). 무대 maps/inventorydemo.
   ⑴ 포션을 주운 뒤 기록 → 틀고 멈춘다 → 화면을 열어 패드로 집기 · 옆 칸에 놓기(Move 명령)를 낸다 → 명령은 적용되지 않고 가방 · 상태 해시가 그대로다 → 끝까지 틀어도 갈라지지 않는다.
   ⑵ 기록 중 옮기기 · 버리기 · 구매를 한다 → 명령 트랙에 실려 틀면 같은 틱에 다시 나고 `Replay.Diverged` 가 없다(재생 끝의 돈 · 버린 픽업이 기록과 같다).
-  실행: App -scenario=game/playground/automation/inventory_replay_readonly.scenario.xml -unattended
+  실행: App -scenario=game/playground/automation/desktop/inventory_replay_readonly.scenario.xml -unattended
 -->
 <Scenario name="game.playground.inventory_replay_readonly" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="game/playground/maps/inventorydemo.scene.xml"/>
@@ -54,8 +54,7 @@
 	<ReplayStartRecording keyIntervalTicks="30"/>
 	<DevCommand line="exec InventoryDemo openInventory"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeoutFrames="30"/>
-	<Tap slot="Gamepad.DPadDown" hold="1"/>
-	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/> <!-- 앞 구간에서 패드를 써서 탐색 방식으로 열렸고, 기본 포커스가 바로 선다 -->
 	<Tap slot="Gamepad.A" hold="1"/>
 	<WaitUntil watch="Inventory.HeldSlot" equals="0" timeoutFrames="10"/>
 	<Tap slot="Gamepad.DPadRight" hold="1"/>
@@ -79,10 +78,9 @@
 	<WaitUntil watch="Object.Exists" target="Pickup" equals="1" timeoutFrames="30"/>
 	<Tap slot="Gamepad.B" hold="1"/>
 	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
-	<!-- 구매: 닫기 단추에서 위로 셋 → Offer0(포션 20) -->
+	<!-- 구매: 탐색 방식으로 열려 기본 포커스(닫기 단추)가 선다. 위로 셋 → Offer0(포션 20) -->
 	<DevCommand line="exec InventoryDemo openShop"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="30"/>
-	<Tap slot="Gamepad.DPadDown" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Close" timeoutFrames="10"/>
 	<Tap slot="Gamepad.DPadUp" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="Offer2" timeoutFrames="10"/>

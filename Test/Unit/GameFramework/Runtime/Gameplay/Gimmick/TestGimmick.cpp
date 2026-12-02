@@ -16,6 +16,7 @@
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
@@ -823,6 +824,7 @@ namespace
             GameObject* pOwner = _manager.createGameObject( hashed_string( kOwnerName ) );
             if ( bBuild == false )
                 return;
+            pOwner->addComponent<GimmickTriggerComponent>(); // Signal 노드가 읽는 컴포넌트. 없으면 beginPlay 가 TriggerMissing 으로 거절한다
             _pGimmick = pOwner->addComponent<GimmickComponent>();
             _pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
             _pGimmick->addNode( hashed_string( "count" ), hashed_string( "Counter" ), "target=9" );

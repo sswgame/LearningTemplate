@@ -149,3 +149,43 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     SW_EXPECT_TRUE( pInteractor->isInteracting() );
     manager.endPlay();
 }
+
+/**
+ * @brief [InteractorPairedStateTest] 결함: 끝난 상호작용의 대상이 사라진 뒤(주운 물건) 뜬 상태를 돌려주면 정의를 못 찾아 `Interactor.SavedStateUnread` 경고를 냈다(inventory 시나리오의 세이브 · 로드).
+ *        끝나고 이벤트도 꺼낸 세션은 정의 없이 읽혀 경고 없이 끝난 상태로 돌아온다.
+ */
+SW_TEST_CASE( InteractorPairedStateTest, FinishedInteractionWithAGoneTargetRestoresQuietly )
+{
+    GameObjectManager    manager;
+    GameObject&          hero        = *manager.createGameObject( hashed_string( "Hero" ) );
+    InteractorComponent* pInteractor = hero.addComponent<InteractorComponent>();
+    (void)hero.addComponent<SceneComponent>();
+    GameObject* pPickup = manager.createGameObject( hashed_string( "Pickup" ) );
+    pPickup->addComponent<SceneComponent>()->setWorldPosition( float3{ 0.0f, 0.0f, 1.0f } );
+    InteractionDef def;
+    def._id           = hashed_string( "take" );
+    def._maxDistance  = 5.0f;
+    def._bLineOfSight = SW_FALSE;
+    InteractionStepDef step;
+    step._mode = InteractionInputMode::Press;
+    def._listStep.push_back( step );
+    pPickup->addComponent<InteractableComponent>()->setDefinition( def );
+    manager.beginPlay();
+
+    pInteractor->setInput( true );
+    manager.update( InteractorPairedStateTestUtil::kDeltaSeconds );
+    SW_REQUIRE_TRUE( pInteractor->getSession().getState() == InteractionSessionState::Completed );
+    pInteractor->setInput( false );
+    manager.destroyGameObject( pPickup );
+    manager.update( InteractorPairedStateTestUtil::kDeltaSeconds );
+    SW_REQUIRE_TRUE( manager.findGameObjectByName( hashed_string( "Pickup" ) ) == nullptr );
+
+    Archive archive;
+    StateIO::writeObject( *pInteractor, archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+    ComponentStateCodec::restoreComponent( *pInteractor, std::move( bytes ) ); // 경고가 나면 선언 안 된 로그로 테스트가 진다
+    SW_EXPECT_TRUE( pInteractor->getSession().getState() == InteractionSessionState::Completed );
+    SW_EXPECT_TRUE( pInteractor->getSession().getDefinition() == nullptr );
+    manager.endPlay();
+}

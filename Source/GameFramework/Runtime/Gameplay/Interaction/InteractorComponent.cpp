@@ -636,7 +636,9 @@ namespace sw
             GameObject*                  pFocus   = pManager != nullptr ? pManager->resolveGameObject( _focus ) : nullptr;
             const InteractableComponent* pTarget  = pFocus != nullptr ? pFocus->getComponent<InteractableComponent>() : nullptr;
             def                                   = pTarget != nullptr ? pTarget->shareDefinition() : nullptr;
-            io.check( def != nullptr && def->_id == defID );
+            if ( def != nullptr && def->_id != defID )
+                def = nullptr;
+            // 끝난 세션은 대상이 사라져도(주운 물건) 정의 없이 읽는다. 정의가 있어야 하는지는 세션이 상태 · 남은 이벤트로 가린다.
         }
         inoutSession.serializeState( io, std::move( def ) );
         io.value( _montageStep );

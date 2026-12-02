@@ -326,7 +326,9 @@ namespace sw
                 HexUtil::appendUint64( recorded._name, nameHash, 8 );
             }
         }
-        return findDifferingObjects( listRecorded, listReplayed, outListName );
+        // 반환 값은 요약을 읽었는지다. 다른 것이 있는지는 부르는 쪽이 @p outListName 으로 본다.
+        (void)findDifferingObjects( listRecorded, listReplayed, outListName );
+        return true;
     }
 
     void StateHashHistorySubsystem::recordActiveScene( uint64 tick )

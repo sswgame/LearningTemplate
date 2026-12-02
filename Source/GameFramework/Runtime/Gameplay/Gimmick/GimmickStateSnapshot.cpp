@@ -34,7 +34,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "Gimmick.OwnerKeyClash", "Logic circuit circuit owners '%#' share a state key - the later circuit is not collected; rename one", assigned.error().detail() );
                 continue;
             }
-            entry._state      = pCircuit->getState();
+            pCircuit->getCircuit().saveState( entry._state ); // 컴포넌트의 `_state` 사본은 그 컴포넌트가 스텝할 때만 갱신된다 — 회로를 직접 돌린 뒤에도 지금 상태를 싣는다
             entry._checkpoint = pCircuit->getCheckpoint();
             _listEntry.push_back( std::move( entry ) );
         }

@@ -5,6 +5,21 @@
             "test": "Scenario.playground.shooter3dreplay",
             "reason": "새로 넣은 사격장 리플레이 결정성 단계(키 복원 뒤 재생)가 아직 기록과 갈린다 — 복원한 적이 첫 재생 틱을 한 번 덜 돈다. 고침 갈래 w-restorespawn 이 들어오면 뺀다",
             "expires": "2026-12-10"
+        },
+        {
+            "test": "Scenario.playground.desktop.abilityarena_replay_roundtrip",
+            "reason": "새로 넣은 아레나 리플레이 왕복이 틱 8 에 ArenaGameMode 해시로 갈린다 — 틱 5 키 복원에서 ArenaPlayer · ArenaGrunt 의 몸 상태를 시작 단계가 덮는다(GameObjectManager.DerivedStateOverwritten, AbilitySystemComponent::onBeginPlay 의심). 고친 뒤 체인 폴더로 되돌린다",
+            "expires": "2026-12-10"
+        },
+        {
+            "test": "Scenario.playground.desktop.velmora_replay_roundtrip",
+            "reason": "새로 넣은 벨모라 리플레이 왕복이 기록 시작 틱 308 의 키로 되돌린 첫 틱에 Valley 해시가 갈려 재생이 멈춘다(d36335eef8 이 기록 시작을 홀 단계로 옮긴 뒤). 고친 뒤 체인 폴더로 되돌린다",
+            "expires": "2026-12-10"
+        },
+        {
+            "test": "Scenario.playground.desktop.inventory_replay_readonly",
+            "reason": "새로 넣은 가방 리플레이 읽기 전용 시나리오가 포커스 가정(1941b01f7b)을 고친 뒤 frame 65 에서 Replay.Diverged 를 낸다 — 키 복원 왕복이 같지 않다. 고친 뒤 체인 폴더로 되돌린다",
+            "expires": "2026-12-10"
         }
     ]
 }

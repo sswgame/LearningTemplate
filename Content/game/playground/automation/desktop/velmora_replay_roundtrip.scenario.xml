@@ -6,7 +6,7 @@
   재생은 기록을 시작한 틱의 키(싸움 중간: 홀 · 룸)로 되돌아가 틱마다 상태 해시를 견준다. 갈라지면 `Replay.Diverged` 를 남기고 멈춘다.
   자리: 난롯마을(0,0)에서 동쪽 5.083 초(6 m/s, x 30.5 — 재의 요새에 들어서 게이트가 닫힌다). 기록 중에 0.1 초 더 걸어(x 31.1) 도깨비(31.7)를 두 번 쳐서 쓰러뜨린다.
   기다림은 모두 조건이다. 시간은 고정 dt 로 시뮬레이션 프레임을 센다.
-  실행: App -scenario=game/playground/automation/velmora_replay_roundtrip.scenario.xml -unattended
+  실행: App -scenario=game/playground/automation/desktop/velmora_replay_roundtrip.scenario.xml -unattended
 -->
 <Scenario name="game.playground.velmora_replay_roundtrip" fixedDelta="0.0166667" timeoutFrames="3000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="velmora"/>
