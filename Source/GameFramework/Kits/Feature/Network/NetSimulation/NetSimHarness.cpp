@@ -89,6 +89,12 @@ namespace sw
             _pInner->wake();
     }
 
+    void NetSimTrafficCounter::markHandshakeComplete( const NetAddress& remote )
+    {
+        if ( _pInner != nullptr )
+            _pInner->markHandshakeComplete( remote );
+    }
+
     uint64 NetSimTrafficCounter::getSentBytesTo( const NetAddress& to ) const
     {
         for ( const Destination& destination : _listDestination )

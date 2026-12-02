@@ -157,9 +157,20 @@ namespace sw
          */
         PROPERTY( Min = 0, Max = 65535 )
         int32 _gameStreamPort{ 0 };
-        /** @brief 스트림 포트에 한 호스트가 열 수 있는 연결 수입니다 — 한 주소가 연결만 열어 자리를 채우지 못하게 한다. 프록시 뒤면 `_listGameStreamTrustedProxy` 가 있어야 실제 주소로 센다. */
-        PROPERTY( Min = 1, Max = 4096 )
-        int32 _maxGameStreamConnectionsPerRemote{ 16 };
+        /**
+         * @brief 스트림 포트에 한 주소(IPv6 는 /64)가 열 수 있는 연결 수입니다. 한 주소가 연결만 열어 자리를 채우지 못하게 한다.
+         * @details 스트림 전송이 센다(`StreamTransportDesc::_maxConnectionsPerRemote`). 프록시 뒤면 `_listGameStreamTrustedProxy` 가 있어야 실제 주소로 센다.
+         *          `_gameStreamPort` 를 열면 필수다(0 이면 기동 오류, 기본값 없음).
+         */
+        PROPERTY( Min = 0, Max = 4096 )
+        int32 _maxGameStreamConnectionsPerRemote{ 0 };
+        /**
+         * @brief 받은 스트림 연결이 엔드포인트 접속(챌린지 응답 뒤 수락)을 마쳐야 하는 기한(초)입니다. 넘기면 전송이 끊는다(`StreamTransportDesc::_handshakeTimeoutSeconds`).
+         * @details 바이트를 흘려 유휴 시한을 넘기지 않는 반쯤 연 연결(slowloris)이 자리를 쥐지 못하게 한다. 언리얼 `InitialConnectTimeout` 자리다.
+         *          `_gameStreamPort` 를 열면 필수다(0 이면 기동 오류, 기본값 없음).
+         */
+        PROPERTY( Min = 0, Max = 600 )
+        Duration _gameStreamHandshakeTimeoutSeconds{};
         /** @brief 스트림 포트 앞의 L4 · TLS 종단 프록시 IPv4 주소 목록입니다. 적으면 이 주소에서 온 연결만 받고 PROXY protocol v2 머리로 실제 주소를 얻습니다. 비면 클라이언트가 바로 붙습니다. */
         PROPERTY()
         vector<string> _listGameStreamTrustedProxy{};

@@ -1,15 +1,19 @@
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Transport/StreamNetTransport.h"
 #include "Core/Network/Transport/WebSocketAcceptTransport.h"
+#include "Core/Time/IClock.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Network/LoopbackStreamNetwork.h"
 
 // 스트림 위의 데이터그램 전송(브라우저 게임 세션의 길). 루프백 스트림 망(I/O 스레드 없이 pollIO 라 결정적)에서 서버는 운영과 같은 WebSocketAcceptTransport 로 감싼다.
+// 주소당 상한 · 핸드셰이크 기한은 플랫폼 전송이 재므로(루프백 망은 흉내 내지 않는다) 그 테스트만 실제 루프백 소켓으로 돈다.
 
 using namespace sw;
 
@@ -25,17 +29,19 @@ namespace
         static StreamTransportDesc makeConfig()
         {
             StreamTransportDesc settings;
-            settings._ioThreadCount = 0;
+            settings._ioThreadCount           = 0;
+            settings._maxConnectionsPerRemote = 4;
+            settings._handshakeTimeoutSeconds = Duration::fromSeconds( 5 );
             return settings;
         }
 
-        bool start( int32 maxConnectionsPerRemote )
+        bool start()
         {
             LoopbackStreamConditions conditions;
             conditions._maxChunkBytes = 5; // 프레임 경계와 어긋나게 쪼갠다
             _network->setConditions( conditions );
             _server = make_unique<StreamNetTransport>( make_unique<WebSocketAcceptTransport>( _network->createTransport() ) );
-            if ( _server->listen( NetAddress::makeLoopback( 0 ), makeConfig(), maxConnectionsPerRemote ) == false )
+            if ( _server->listen( NetAddress::makeLoopback( 0 ), makeConfig() ) == false )
                 return false;
             _serverAddress = _server->getLocalAddress();
             _client        = makeClient();
@@ -65,7 +71,7 @@ namespace
 SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
 {
     StreamNetRig rig;
-    SW_REQUIRE_TRUE( rig.start( 4 ) );
+    SW_REQUIRE_TRUE( rig.start() );
     rig.pollAll();
 
     vector<uint8> largest( static_cast<size_t>( kNetMaxPacketSize ), 0xABu );
@@ -125,7 +131,7 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
     };
 
     StreamNetRig rig;
-    SW_REQUIRE_TRUE( rig.start( 4 ) );
+    SW_REQUIRE_TRUE( rig.start() );
     Ignore                       stranger;
     unique_ptr<IStreamTransport> raw = rig._network->createTransport();
     SW_REQUIRE_TRUE( raw->initialize( &stranger, StreamNetRig::makeConfig() ) );
@@ -148,7 +154,7 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
     rig._server->close();
     (void)rig._client->pollIO( 0 );
     rig._server = make_unique<StreamNetTransport>( make_unique<WebSocketAcceptTransport>( rig._network->createTransport() ) );
-    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( port ), StreamNetRig::makeConfig(), 4 ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( port ), StreamNetRig::makeConfig() ) );
     const uint8 arrByte[] = { 9 };
     SW_EXPECT_FALSE( rig._client->send( rig._serverAddress, arrByte, 1 ) );
     rig.pollAll();
@@ -157,35 +163,113 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
     SW_EXPECT_TRUE( rig._server->receive( from, buffer ) );
 }
 
-/** @brief [StreamNetTransportTest] 한 호스트가 상한을 넘겨 연 연결은 닫히고, 먼저 열린 연결은 그대로다 */
-SW_TEST_CASE( StreamNetTransportTest, ConnectionsPerHostAreLimited )
+/**
+ * @brief [StreamNetTransportTest] 게임 서버 스트림 포트에서 바이트를 보내지 않는 반쯤 연 연결은 핸드셰이크 기한에 끊기고, 엔드포인트 접속을 마친 연결은 기한을 넘겨도 산다.
+ * @details 실제 루프백 소켓(플랫폼 전송, I/O 스레드 없이 pollIO)이다. 접속을 마친 연결을 먼저 열어, 반쯤 연 연결이 끊길 때는 그 연결의 기한도 이미 지났다.
+ *          상한 · 기한이 빈 설정으로는 리슨이 열리지 않는다.
+ */
+SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshakeTimeout )
 {
-    StreamNetRig rig;
-    SW_EXPECT_FALSE( rig.start( 0 ) ); // 상한 없이는 열지 않는다
-    SW_REQUIRE_TRUE( rig.start( 1 ) );
-    rig.pollAll();
-    unique_ptr<StreamNetTransport> second = rig.makeClient();
-    SW_REQUIRE_TRUE( second != nullptr );
-    for ( int32 round = 0; round < 16; ++round )
+    class CloseCounter final : public IStreamHandler
     {
-        (void)second->pollIO( 0 );
-        rig.pollAll();
-    }
-    const uint8 arrByte[] = { 5 };
-    SW_EXPECT_FALSE( second->send( rig._serverAddress, arrByte, 1 ) );
-    SW_REQUIRE_TRUE( rig._client->send( rig._serverAddress, arrByte, 1 ) );
-    rig.pollAll();
-    NetAddress    from;
-    vector<uint8> buffer;
-    SW_EXPECT_TRUE( rig._server->receive( from, buffer ) );
-    SW_EXPECT_FALSE( rig._server->receive( from, buffer ) );
+    public:
+        void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override
+        {
+            (void)handle;
+            (void)remote;
+            (void)origin;
+        }
+        void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override
+        {
+            (void)handle;
+            (void)pData;
+            (void)size;
+        }
+        void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override
+        {
+            (void)handle;
+            (void)reason;
+            ScopedLock<mutex> lock{ _mutex };
+            ++_closedCount;
+        }
+        int32 getClosedCount() const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            return _closedCount;
+        }
+
+    private:
+        mutable mutex _mutex;
+        int32         _closedCount{ 0 };
+    };
+
+    StreamTransportDesc settings;
+    settings._ioThreadCount = 0;
+    StreamNetTransport server{ make_unique<WebSocketAcceptTransport>( StreamTransportFactory::createPlatformTransport() ) };
+    SW_EXPECT_FALSE( server.listen( NetAddress::makeLoopback( 0 ), settings ) ); // 상한 · 기한 없이는 열지 않는다
+    settings._maxConnectionsPerRemote = 4;
+    settings._handshakeTimeoutSeconds = Duration::fromMilliseconds( 200 );
+    SW_REQUIRE_TRUE( server.listen( NetAddress::makeLoopback( 0 ), settings ) );
+    const NetAddress   serverAddress = server.getLocalAddress();
+    StreamNetTransport client{ StreamTransportFactory::createPlatformTransport() };
+    SW_REQUIRE_TRUE( client.connect( serverAddress, settings ) );
+
+    NetEndpoint serverHost;
+    NetEndpoint clientHost;
+    SW_REQUIRE_TRUE( serverHost.initialize( &server, NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( clientHost.initialize( &client, NetEndpointDesc{} ) );
+    SW_REQUIRE_TRUE( serverHost.listen() );
+    const TaskFuture<NetConnectResult> future = clientHost.connectAsync( NetConnectDesc{ serverAddress } );
+
+    // 전송의 기한이 실제 시계로 재므로 엔드포인트도 같은 시계로 돈다(가상 시각을 밀면 기다리는 동안 엔드포인트 시한이 먼저 찬다).
+    const IClock& clock    = SystemMonotonicClock::get();
+    const auto    stepOnce = [&]()
+    {
+        clientHost.update( clock.now() );
+        (void)client.pollIO( 0 );
+        (void)server.pollIO( 0 );
+        serverHost.update( clock.now() );
+        (void)server.pollIO( 0 );
+        (void)client.pollIO( 0 );
+    };
+    auto runUntil = [&]( auto&& predicate )
+    {
+        const Deadline deadline = Deadline::after( clock, Duration::fromSeconds( 10 ) );
+        while ( predicate() == false )
+        {
+            if ( deadline.isExpired() )
+                return false;
+            stepOnce();
+        }
+        return true;
+    };
+    SW_REQUIRE_TRUE( runUntil( [&]() { return future.isReady(); } ) );
+    SW_REQUIRE_TRUE( future.get().isConnected() );
+
+    CloseCounter                 halfOpenHandler;
+    unique_ptr<IStreamTransport> halfOpen = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( halfOpen->initialize( &halfOpenHandler, settings ) );
+    SW_REQUIRE_TRUE( halfOpen->connect( serverAddress ).isValid() ); // 바이트를 보내지 않는다
+    SW_REQUIRE_TRUE( runUntil( [&]()
+    {
+        (void)halfOpen->pollIO( 0 );
+        return halfOpenHandler.getClosedCount() == 1;
+    } ) );
+
+    SW_REQUIRE_TRUE( clientHost.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, vector<uint8>( 1, 7u ) ) );
+    int32          connectionID = -1;
+    NetChannelKind channel      = NetChannelKind::Unreliable;
+    vector<uint8>  buffer;
+    SW_EXPECT_TRUE( runUntil( [&]() { return serverHost.receiveMessage( connectionID, channel, buffer ); } ) );
+    SW_EXPECT_EQUAL( 1, serverHost.getCounters()._connectedCount );
+    halfOpen->shutdown();
 }
 
 /** @brief [StreamNetTransportTest] 엔드포인트가 UDP 와 같은 길로 붙고 신뢰 메시지가 순서대로 닿는다 */
 SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
 {
     StreamNetRig rig;
-    SW_REQUIRE_TRUE( rig.start( 4 ) );
+    SW_REQUIRE_TRUE( rig.start() );
     NetEndpoint server;
     NetEndpoint client;
     SW_REQUIRE_TRUE( server.initialize( rig._server.get(), NetEndpointDesc{} ) );

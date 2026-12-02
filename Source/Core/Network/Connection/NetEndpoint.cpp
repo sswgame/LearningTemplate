@@ -186,6 +186,7 @@ namespace sw
         , _plainWriter{}
         , _credentials{}
         , _listDeferredWarning{}
+        , _listHandshakeComplete{}
         , _listClosing{}
         , _settings{}
         , _sentKindStats{}
@@ -865,12 +866,18 @@ namespace sw
                 }
             }
             vector<DeferredWarning> listWarning;
+            vector<NetAddress>      listHandshakeComplete;
             {
                 const ScopedDeferredLog deferredLog;
                 ScopedLock<mutex>       lock{ _mutex };
                 updateSlots( now );
                 takePending( _flushBatch, _listDeliver );
                 listWarning.swap( _listDeferredWarning );
+                listHandshakeComplete.swap( _listHandshakeComplete );
+            }
+            for ( const NetAddress& remote : listHandshakeComplete ) // 잠금 밖 — 스트림 전송은 자기 잠금을 쥔다
+            {
+                pTransport->markHandshakeComplete( remote );
             }
             for ( const DeferredWarning& warning : listWarning ) // 잠금을 놓은 뒤에 쓴다 — 잠금은 잎이다
             {
@@ -1268,6 +1275,7 @@ namespace sw
             installReceiveCrypt( freeIndex, slot );
         }
         pushEvent( NetEndpointEvent{ freeIndex, NetDisconnectReason::None, NetEndpointEvent::Kind::Connected } );
+        _listHandshakeComplete.push_back( packet._reply.getAddress() );
         replyAccepted( packet._reply, freeIndex );
     }
 
@@ -1435,6 +1443,7 @@ namespace sw
         SW_LOG_INFO_ID( "Net.ConnectionMoved", "NetEndpoint: connection %# moved from %# to %#", slotIndex, slot._address.toMaskedString().c_str(), from.toMaskedString().c_str() );
         _slotTable.unbindAddress( slotIndex );
         _slotTable.bindAddress( slotIndex, from );
+        _listHandshakeComplete.push_back( from ); // 스트림이면 새 주소는 새 연결이다 — 그 연결의 핸드셰이크 기한도 푼다
         slot._probeToken   = 0;
         slot._sendThrottle = NetSendThrottle{}; // 새 경로다 — 옛 경로의 RTT · 속도를 쓰지 않는다(RFC 9000 9.4)
     }
