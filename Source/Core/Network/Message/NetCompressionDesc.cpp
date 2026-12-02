@@ -47,17 +47,19 @@ namespace sw
         return true;
     }
 
-    bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
+    bool NetCompressionDesc::decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes, CompressionCodecRegistrySubsystem* pRegistry )
     {
         outBytes.wipe();
-        if ( pData == nullptr || size < 2 )
+        if ( pData == nullptr || size < 2 || maxRatio < 1 )
             return false;
-        size_t      sizeEnd                  = 1;
-        uint64      rawSize64                = 0;
-        uint32      rawSize                  = 0;
-        const bool  bReadSize                = VarIntUtil::decodeVarUint64( pData, static_cast<size_t>( size ), sizeEnd, rawSize64 ) && VarIntUtil::narrowToUint32( rawSize64, rawSize );
-        const int32 sizeBytes                = static_cast<int32>( sizeEnd ) - 1;
-        const bool  bInvalidCompressedHeader = bReadSize == false || rawSize == 0 || rawSize > static_cast<uint32>( maxRawSize );
+        size_t      sizeEnd   = 1;
+        uint64      rawSize64 = 0;
+        uint32      rawSize   = 0;
+        const bool  bReadSize = VarIntUtil::decodeVarUint64( pData, static_cast<size_t>( size ), sizeEnd, rawSize64 ) && VarIntUtil::narrowToUint32( rawSize64, rawSize );
+        const int32 sizeBytes = static_cast<int32>( sizeEnd ) - 1;
+        // 몸 상한만 보면 작은 봉투 여럿이 한 청크 안에서 저마다 상한까지 불어난다. 비율은 청크 전체가 낳는 바이트를 묶는다.
+        const bool bOverRatio               = static_cast<uint64>( rawSize ) > static_cast<uint64>( size ) * static_cast<uint64>( maxRatio );
+        const bool bInvalidCompressedHeader = bReadSize == false || rawSize == 0 || rawSize > static_cast<uint32>( maxRawSize ) || bOverRatio;
         if ( bInvalidCompressedHeader )
             return false; // 폭탄 · 깨진 크기 — 코덱을 부르기 전에 끊는다
         if ( pData[0] == static_cast<uint8>( CompressionCodecKind::None ) )

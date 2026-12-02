@@ -117,6 +117,7 @@ SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillClos
 {
     StreamEndpointDesc settings;
     settings._pingIntervalSeconds = Duration::fromMilliseconds( 1 );
+    settings._maxPingsPerSecond   = 1000000; // 1 ms 간격으로 서로 핑한다 — 빈도 상한은 아래 케이스가 본다
     StreamEndpointTestRecord serverRecord;
     StreamEndpointTestRecord clientRecord;
     test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{} );
@@ -134,4 +135,76 @@ SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillClos
     pair.step( 2 );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( clientRecord._listClosedReason.size() ) );
     SW_EXPECT_TRUE( clientRecord._listClosedReason[0] == StreamCloseReason::ConnectFailed );
+}
+
+/**
+ * @brief [StreamEndpointTest] 1 초 창의 핑 상한까지는 답하고 넘으면 ProtocolError 로 끊는다. 시각 8 바이트보다 큰 핑도 끊는다(퐁 반사 증폭)
+ */
+SW_TEST_CASE( StreamEndpointTest, PingFloodAndOversizedPingClose )
+{
+    StreamEndpointDesc settings;
+    settings._pingIntervalSeconds = Duration::zero(); // 엔드포인트 스스로의 핑은 끈다 — 케이스가 보낸 핑만 센다
+    settings._maxPingsPerSecond   = 4;
+    const uint8 arrBody[8]        = {};
+    {
+        StreamEndpointTestRecord serverRecord;
+        StreamEndpointTestRecord clientRecord;
+        test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{} );
+        SW_REQUIRE_TRUE( pair._bReady );
+        pair.step( 2 );
+        for ( int32 index = 0; index < 4; ++index ) // 상한과 같은 수는 받는다
+        {
+            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameKind::Ping, arrBody, 8 );
+        }
+        pair.step( 4 );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason.empty() );
+        SW_EXPECT_LOG( "Stream.ClosedForError" );
+        for ( int32 index = 0; index < 5; ++index ) // 창이 넘어갔어도 한 묶음 5 개는 상한(4)을 넘는다
+        {
+            (void)pair._client.sendFrame( pair._clientHandle, StreamFrameKind::Ping, arrBody, 8 );
+        }
+        pair.step( 4 );
+        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ProtocolError );
+    }
+    {
+        StreamEndpointTestRecord serverRecord;
+        StreamEndpointTestRecord clientRecord;
+        test::StreamEndpointPair pair( serverRecord, clientRecord, settings, LoopbackStreamConditions{} );
+        SW_REQUIRE_TRUE( pair._bReady );
+        pair.step( 2 );
+        const uint8 arrLargeBody[9] = {};
+        SW_EXPECT_LOG( "Stream.ClosedForError" );
+        (void)pair._client.sendFrame( pair._clientHandle, StreamFrameKind::Ping, arrLargeBody, 9 );
+        pair.step( 4 );
+        SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+        SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::ProtocolError );
+    }
+}
+
+/**
+ * @brief [StreamEndpointTest] 퐁 없이 보낸 핑이 상한을 넘으면 IdleTimeout 으로 끊는다 — 클라이언트 전송을 돌리지 않아 핑을 받지도 답하지도 않는 상대를 만든다
+ */
+SW_TEST_CASE( StreamEndpointTest, OutstandingPingsCloseWithIdleTimeout )
+{
+    StreamEndpointDesc serverSettings;
+    serverSettings._pingIntervalSeconds = Duration::fromMilliseconds( 1 );
+    serverSettings._maxOutstandingPings  = 3;
+    StreamEndpointDesc clientSettings;
+    clientSettings._pingIntervalSeconds = Duration::zero();
+    StreamEndpointTestRecord serverRecord;
+    StreamEndpointTestRecord clientRecord;
+    test::StreamEndpointPair pair( serverRecord, clientRecord, serverSettings, clientSettings, LoopbackStreamConditions{} );
+    SW_REQUIRE_TRUE( pair._bReady );
+    pair.step( 2 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listOpened.size() ) );
+    SW_EXPECT_LOG( "Stream.ClosedForError" );
+    const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) ); // 멈춘 실행을 잡는 그물 — 판정은 닫힘 사건이다
+    while ( serverRecord._listClosedReason.empty() && deadline.isExpired() == false )
+    {
+        (void)pair._serverTransport->pollIO( 0 );
+        (void)pair._server.poll( serverRecord );
+    }
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( serverRecord._listClosedReason.size() ) );
+    SW_EXPECT_TRUE( serverRecord._listClosedReason[0] == StreamCloseReason::IdleTimeout );
 }

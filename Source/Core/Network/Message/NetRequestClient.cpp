@@ -394,10 +394,10 @@ namespace sw
     bool NetRequestServer::readRequestHeader( const uint8* pBody, int32 bodySize, RequestHeader& outHeader )
     {
         BitReader reader( pBody, bodySize );
-        outHeader               = RequestHeader{};
-        outHeader._requestID    = reader.readVarUint();
-        outHeader._method       = static_cast<uint16>( reader.readBits( 16 ) );
-        outHeader._timeoutMilli = reader.readVarUint();
+        outHeader                 = RequestHeader{};
+        outHeader._requestID      = reader.readVarUint();
+        outHeader._method         = static_cast<uint16>( reader.readBits( 16 ) );
+        const uint64 timeoutMilli = reader.readVarUint();
         if ( reader.readBool() )
             outHeader._key = NetRequestInternal::readID128<NetIdempotencyKey>( reader );
         if ( reader.readBool() )
@@ -405,6 +405,9 @@ namespace sw
         if ( outHeader._traceID.isValid() == false )
             outHeader._traceID = LogTraceID::create(); // 클라이언트가 싣지 않았으면 서버가 만든다 — 서버 쪽 줄은 늘 요청마다 갈린다
         if ( reader.hasOverflowed() )
+            return false;
+        // 와이어의 uint64 를 그대로 나노초로 곱하면 int64 가 감겨 기한이 바로 지나거나 오지 않는다. 범위 밖이면 깨진 머리로 본다(상한은 `acceptRequest` 가 설정으로 본다).
+        if ( Duration::fromKeyUnit( timeoutMilli, constant::time::kNanosecondsPerMillisecond, outHeader._timeout ) == false )
             return false;
         NetRequestInternal::findPayload( reader, pBody, bodySize, outHeader._pPayload, outHeader._payloadSize );
         return true;
@@ -417,6 +420,12 @@ namespace sw
         if ( _settings.isSet() == false )
         {
             admission._action = RequestAdmission::Action::Closed; // 설정은 `shutdown` 이 같은 잠금 아래에서 놓는다 — 이 뒤로 설정을 짚지 않는다
+            return admission;
+        }
+        if ( header._timeout > _settings->_maxRequestTimeoutSeconds )
+        {
+            admission._action      = RequestAdmission::Action::Reply;
+            admission._replyStatus = NetRequestStatus::Malformed;
             return admission;
         }
         const auto handlerFound  = _mapHandler.find( header._method );
@@ -468,7 +477,7 @@ namespace sw
         context._idempotencyKey                                               = header._key;
         context._traceID                                                      = header._traceID;
         context._principalID                                                  = principalID;
-        context._deadline                                                     = MonotonicClock::now() + Duration::fromMilliseconds( header._timeoutMilli );
+        context._deadline                                                     = MonotonicClock::now() + header._timeout;
         context._pBody                                                        = header._pPayload;
         context._bodySize                                                     = header._payloadSize;
         _mapInFlight.emplace( inFlight._token._serial, inFlight );

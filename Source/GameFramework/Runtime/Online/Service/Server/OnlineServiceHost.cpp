@@ -266,8 +266,7 @@ namespace sw
             releaseTransportSide();
             return unexpected( Error{ ErrorKind::ExternalFailure, "online service host could not set up its stream endpoint" } );
         }
-        NetRequestServerDesc requestSettings;
-        _requestServer.initialize( &_endpoint, requestSettings );
+        _requestServer.initialize( &_endpoint, settings._requestSettings );
         if ( _requestServer.registerMethod( OnlineHostMethod::kHello, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false || _requestServer.registerMethod( OnlineHostMethod::kPing, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false )
         {
             releaseTransportSide();

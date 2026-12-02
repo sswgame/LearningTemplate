@@ -74,8 +74,11 @@ namespace sw
         atomic<int32>           _pendingBytes{ 0 };                      ///< 큐에 쌓였지만 아직 poll 가 넘기지 않은 본문 바이트.
         StreamCloseReason       _errorReason{ StreamCloseReason::None }; ///< 엔드포인트가 연결을 끊은 이유(ProtocolError, SendQueueOverflow, SecurityFailure). 전송이 알려 주는 이유보다 우선한다.
         StreamOpenOrigin        _origin{ StreamOpenOrigin::Connected };
-        atomic<bool>            _bOpenAnnounced{ false }; ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
-        MonotonicNanoseconds    _streamOpenedTime{};      ///< 전송이 연 시각 — 이때부터 `_handshakeTimeoutSeconds` 안에 열림이 알려져야 한다
+        atomic<bool>            _bOpenAnnounced{ false };   ///< 쓰기는 연결 잠금 안 — poll 의 핸드셰이크 시한이 잠금 없이 먼저 걸러 본다
+        MonotonicNanoseconds    _streamOpenedTime{};        ///< 전송이 연 시각 — 이때부터 `_handshakeTimeoutSeconds` 안에 열림이 알려져야 한다
+        MonotonicNanoseconds    _pingWindowStart{};         ///< 받은 핑을 세는 1 초 창의 시작(I/O 스레드, 연결 잠금 안)
+        int32                   _pingCountInWindow{ 0 };    ///< 이 창에서 답한 핑 수
+        atomic<int32>           _outstandingPingCount{ 0 }; ///< 보낸 뒤 퐁이 오지 않은 핑 수. poll 이 올리고 I/O 스레드가 퐁에서 0 으로 되돌린다
         uint8                   _bReceivePaused{ SW_FALSE };
         /** @brief 잠금 안에서 모은 로그(사건, 글)입니다. `_mutex` 가 지키고 잠금을 놓은 뒤 `flushDeferredLog` 가 쓴다 — 잠금은 잎이라 쥔 채 로그를 쓰지 않는다. */
         vector<pair<DeferredLogKind, string>> _listDeferredLog{};
@@ -128,7 +131,8 @@ namespace sw
 
     bool StreamMessageEndpoint::initialize( IStreamTransport* pTransport, const StreamEndpointDesc& settings )
     {
-        if ( pTransport == nullptr )
+        const bool bLimitMissing = settings._maxDecompressRatio < 1 || settings._maxPingsPerSecond < 1 || settings._maxOutstandingPings < 1;
+        if ( pTransport == nullptr || bLimitMissing )
             return false;
         _pTransport.set( pTransport );
         _settings.set( settings );
@@ -317,6 +321,19 @@ namespace sw
                 case StreamFrameKind::Ping:
                 {
                     // 엔드포인트가 스스로 응답한다. 게임 스레드를 거치지 않으므로 RTT 에 프레임 길이가 섞이지 않는다.
+                    // 핑 본문은 보낸 시각 8 바이트뿐이고 빈도도 묶는다. 큰 핑을 그대로 되돌리면 대역 증폭이 된다(RFC 6455 제어 프레임 125 바이트 상한과 같은 자리).
+                    const MonotonicNanoseconds now = MonotonicClock::now();
+                    if ( now - connection._pingWindowStart >= Duration::fromSeconds( 1 ) )
+                    {
+                        connection._pingWindowStart   = now;
+                        connection._pingCountInWindow = 0;
+                    }
+                    ++connection._pingCountInWindow;
+                    if ( frame._bodySize > StreamMessageEndpointInternal::kPingBodySize || connection._pingCountInWindow > _settings->_maxPingsPerSecond )
+                    {
+                        closeForError( connection, StreamCloseReason::ProtocolError );
+                        return false;
+                    }
                     connection._frameScratch.wipe();
                     if ( StreamFrameEncoder::appendFrame( connection._frameScratch, StreamFrameKind::Pong, 0, frame._pBody, frame._bodySize, _settings->_maxFrameBodySize ) )
                         (void)writeOutgoingLocked( connection, connection._frameScratch ); // Pong 전송이 실패하면 writeOutgoingLocked 가 연결을 닫고 알린다.
@@ -325,6 +342,7 @@ namespace sw
                 }
                 case StreamFrameKind::Pong:
                 {
+                    connection._outstandingPingCount.store( 0, std::memory_order_relaxed );
                     if ( frame._bodySize == StreamMessageEndpointInternal::kPingBodySize )
                         connection._roundTripNanoseconds.store( ( MonotonicClock::now() - MonotonicNanoseconds{ ByteReader( frame._pBody, static_cast<size_t>( frame._bodySize ) ).readInt64() } ).toNanoseconds(), std::memory_order_relaxed );
                     break;
@@ -338,8 +356,8 @@ namespace sw
                     int32        frameBodySize = frame._bodySize;
                     if ( ( frame._flags & StreamFrameFlag::kCompressed ) != 0 )
                     {
-                        // 원래 크기가 본문 상한을 넘으면 풀기 전에 끊는다(압축 폭탄). 모르는 코덱이나 깨진 봉투도 끊는다.
-                        if ( NetCompressionDesc::decompressEnvelope( frame._pBody, frame._bodySize, _settings->_maxFrameBodySize, connection._decompressScratch ) == false )
+                        // 원래 크기가 본문 상한이나 봉투 크기의 비율 상한을 넘으면 풀기 전에 끊는다(압축 폭탄). 모르는 코덱이나 깨진 봉투도 끊는다.
+                        if ( NetCompressionDesc::decompressEnvelope( frame._pBody, frame._bodySize, _settings->_maxFrameBodySize, _settings->_maxDecompressRatio, connection._decompressScratch ) == false )
                         {
                             closeForError( connection, StreamCloseReason::ProtocolError );
                             return false;
@@ -564,9 +582,21 @@ namespace sw
             {
                 if ( now - lastPingNanoseconds < interval )
                     continue;
-                lastPingNanoseconds = now;
+                lastPingNanoseconds                     = now;
+                const StreamConnectionHandle handle     = StreamConnectionHandle::fromPacked( packed );
+                const shared_ptr<Connection> connection = findConnection( handle );
+                if ( connection == nullptr )
+                    continue; // 닫혔다 — 닫힘 사건이 표에서 지운다
+                if ( connection->_outstandingPingCount.fetch_add( 1, std::memory_order_relaxed ) >= _settings->_maxOutstandingPings )
+                {
+                    const AfterScope  flushLog{ [this, &connection]()
+                    { flushDeferredLog( *connection ); } }; // 잠금보다 먼저 선언 — 잠금을 놓은 뒤에 지연 로그를 쓴다
+                    ScopedLock<mutex> lock{ connection->_mutex };
+                    closeForError( *connection, StreamCloseReason::IdleTimeout );
+                    continue;
+                }
                 ByteOrderCodec::writeInt64( arrBody, now.count() ); // 핑 본문은 보낸 시각이다(퐁이 그대로 돌려준다)
-                (void)sendFrame( StreamConnectionHandle::fromPacked( packed ), StreamFrameKind::Ping, arrBody, StreamMessageEndpointInternal::kPingBodySize );
+                (void)sendFrame( handle, StreamFrameKind::Ping, arrBody, StreamMessageEndpointInternal::kPingBodySize );
             }
         }
         return frameCount;

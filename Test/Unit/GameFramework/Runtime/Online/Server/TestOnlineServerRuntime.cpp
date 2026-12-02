@@ -385,6 +385,10 @@ namespace
             settings._config._requestBurstPerAccount    = 30;
             settings._config._maxConnectionsPerRemote   = 64;
             settings._config._maxPendingCallsPerService = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다
+            settings._config._maxDecompressRatio        = 256;
+            settings._config._maxPingsPerSecond         = 4;
+            settings._config._maxOutstandingPings        = 4;
+            settings._config._maxRequestTimeoutSeconds  = Duration::fromSeconds( 300 );
             settings._store._driver                     = OnlineServerStoreDesc::kMemoryDriverName;
             settings._cache._driver                     = OnlineServerStoreDesc::kMemoryDriverName;
             for ( const utf8* pName : listKitName )
