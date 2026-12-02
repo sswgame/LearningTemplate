@@ -24,7 +24,6 @@
 #include "Engine/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/Reflection/PropertyInfo.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
@@ -131,9 +130,6 @@ namespace sw::editor
         _uniqueLockedObjectID.clear();
         _gizmoOperation   = GizmoOperation::Translate;
         _bGizmoLocalSpace = SW_TRUE;
-        // 씬 뷰 보기 모드는 렌더러가 원본이라 패널을 새로 만들어도 남는다 — viewmodes 가 둔 Normals 를 다음 단계가 찍었다. 새 렌더러의 값(Lit)으로 둔다.
-        if ( FrameRenderer* const pRenderer = editor::findSubsystem<FrameRenderer>() ) // 선택: 렌더러 없는 테스트 호스트에는 없다
-            pRenderer->setSceneViewMode( RenderViewMode::Lit );
         ScopedLock<mutex> lock{ _pendingSceneMutex };
         _listSceneFileRequest.clear();
     }

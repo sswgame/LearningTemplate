@@ -66,6 +66,21 @@ SW_TEST_CASE( RenderDebugRegistryTest, FrameRecordsDrawsInPassOrder )
 }
 
 /**
+ * @brief [RenderDebugRegistryTest] 도구 상태 되돌리기(자동화 단계 사이)는 멈춤 지점을 끈다. 앞 단계가 건 멈춤이 남으면 다음 단계의 그림이 그 패스에서 잘린다
+ */
+SW_TEST_CASE( RenderDebugRegistryTest, ResetToolStateClearsTheStop )
+{
+    RenderDebugRegistrySubsystem registry;
+    FrameDebuggerSettings        settings{};
+    settings._stopPass = "GBuffer";
+    settings._bEnabled = SW_TRUE;
+    registry.setFrameDebugger( settings );
+    registry.resetToolState();
+    SW_EXPECT_TRUE( registry.getFrameDebugger()._bEnabled == SW_FALSE );
+    SW_EXPECT_TRUE( registry.getFrameDebugger()._stopPass.empty() );
+}
+
+/**
  * @brief [RenderDebugRegistryTest] 꺼져 있으면 기록하지 않고, 통계는 원할 때만 센다
  */
 SW_TEST_CASE( RenderDebugRegistryTest, StatsOnlyWhenWanted )

@@ -122,6 +122,12 @@ namespace sw
         virtual void resetGameInstanceState( GameInstanceBoundary boundary ) { (void)boundary; }
         /** @brief 지금 든 게임 인스턴스 상태의 이름입니다(`"queued subtitles"`). 비었으면 nullptr 입니다. `resetGameInstanceState` 가 비우는 것과 같은 것을 본다(개발의 누수 검사가 이름을 댄다). */
         virtual const utf8* findGameInstanceState() const { return nullptr; }
+        /**
+         * @brief 디버그 도구로 바꾼 프로세스 수명 값(씬 뷰 보기 모드, 프레임 디버거 멈춤 지점, 디버그 그리기 범주, 믹서 버스 음소거)을 새 프로세스의 값으로 되돌립니다.
+         * @details 게임을 다시 시작해도 남는 값이라 `resetGameInstanceState` 는 건드리지 않는다. 자동화 체인이 단계 사이에 모든 서브시스템에 부른다. 에디터 패널을 새로 만들어도
+         *          패널이 서브시스템에 써 둔 값은 남아 앞 단계의 보기 모드로 다음 단계가 찍혔다. 무엇을 되돌릴지는 값을 쥔 서브시스템이 정한다(전역 변수 · 사용자 설정은 세션이 되돌린다).
+         */
+        virtual void resetToolState() {}
 
         /** @brief 이름입니다(의존 칸이 부르는 식별자, 문자열 리터럴). */
         virtual const utf8* getSubsystemName() const = 0;

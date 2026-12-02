@@ -110,6 +110,17 @@ namespace sw
         applyBusUserState( mixer, state );
     }
 
+    void AudioSnapshotMixer::resetBusUserState( AudioMixer& mixer )
+    {
+        for ( const BusUserState& state : _listBusUserState )
+        {
+            BusUserState fresh;
+            fresh._bus = state._bus;
+            applyBusUserState( mixer, fresh );
+        }
+        _listBusUserState.clear();
+    }
+
     void AudioSnapshotMixer::applyMixer( AudioMixer& mixer )
     {
         for ( const BusUserState& state : _listBusUserState )

@@ -594,6 +594,13 @@ namespace sw
         pushCommand( std::move( command ) );
     }
 
+    void AudioEngine::resetBusUserState()
+    {
+        Command command;
+        command._type = CommandKind::ResetBusUserState;
+        pushCommand( std::move( command ) );
+    }
+
     void AudioEngine::setParameter( const hashed_string& name, float32 value )
     {
         Command command;
@@ -954,6 +961,11 @@ namespace sw
             case CommandKind::SetBusSolo:
             {
                 _snapshotMixer.setBusSolo( *_pMixer, command._name, command._bFlag );
+                break;
+            }
+            case CommandKind::ResetBusUserState:
+            {
+                _snapshotMixer.resetBusUserState( *_pMixer );
                 break;
             }
             case CommandKind::SwapMixer:
