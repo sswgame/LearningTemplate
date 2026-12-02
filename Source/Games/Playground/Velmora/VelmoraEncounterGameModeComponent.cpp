@@ -89,9 +89,18 @@ namespace sw
         const AdventureRegionCatalog* const pRegions = pDirector->findRegions();
         if ( pRegions == nullptr || validateRegionMonsters( *pRegions ) == false )
             return false; // 지역 표는 디렉터가 열린 것으로 이미 있다, 빠진 종은 위에서 알렸다
-        pDirector->cancelEncounter();
         stopEncounter();
         return true;
+    }
+
+    void VelmoraEncounterGameModeComponent::onGameStarted()
+    {
+        // 판을 열 때(`startGame`) 닫으면 디렉터가 먼저 되돌린 전투까지 지워 키 복원 뒤 첫 걸음이 싸움을 닫는다.
+        // 이 판이 새로 열린 때만 닫아, 디렉터만 되돌아온 판에서 게이트가 닫힌 채 남지 않게 한다.
+        if ( getDeferredStateRestore().isFreshGame() == false )
+            return;
+        if ( AdventureGameModeComponent* const pDirector = PlayerComponentUtil::findOnOwner<AdventureGameModeComponent>( *this ) )
+            pDirector->cancelEncounter();
     }
 
     bool VelmoraEncounterGameModeComponent::submitCombatInput( bool bAttackPressed, bool bDashPressed )
