@@ -12,6 +12,7 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -27,7 +28,6 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/ItemVisualCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/PickupComponent.h"
 
 #include "EngineDev/Automation/AutomationWatchComponent.h"
 
@@ -37,6 +37,9 @@ namespace sw
     {
         struct CharacterEquipmentComponentDevCommandsInternal
         {
+            /** @brief 명령 입구(`ControlSystem::acceptCommand`)가 거절했을 때의 답입니다. 개발 명령도 화면과 같은 길로 가방을 바꾼다. */
+            static constexpr const utf8* kReadOnlyReply = "a replay is playing - the bag is read-only";
+
             /** @brief 활성 씬에서 이름 @p objectName 의 시작한 장비 컴포넌트입니다. 없으면 까닭을 담은 실패입니다. */
             static expected<CharacterEquipmentComponent*, DevCommandFailure> findEquipment( const string& objectName )
             {
@@ -59,11 +62,14 @@ namespace sw
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )
                     return unexpected<DevCommandFailure>( equipment.error() );
-                CharacterEquipmentComponent* const pEquipment = *equipment;
-                InventorySlot                      item;
-                item._itemID = hashed_string( listArgument[1] );
-                item._count  = 1;
-                if ( pEquipment->addToBag( item ) == false )
+                InventoryCommand command{};
+                command._kind                                 = InventoryCommandKind::Give;
+                command._itemID                               = hashed_string( listArgument[1] );
+                command._count                                = 1;
+                const optional<InventoryCommandResult> result = ( *equipment )->applyCommand( command );
+                if ( result.has_value() == false )
+                    return DevCommandFailure::make( kReadOnlyReply );
+                if ( *result != InventoryCommandResult::Ok )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "the bag cannot take '%#' (unknown item or no room)", listArgument[1] );
@@ -83,12 +89,17 @@ namespace sw
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )
                     return unexpected<DevCommandFailure>( equipment.error() );
-                const hashed_string slot   = listArgument.size() == 3 ? hashed_string( listArgument[2] ) : hashed_string{};
-                const EquipResult   result = ( *equipment )->equipFromBag( bagSlot, slot );
-                if ( result != EquipResult::Ok )
+                InventoryCommand command{};
+                command._kind                                 = InventoryCommandKind::Equip;
+                command._fromSlot                             = bagSlot;
+                command._equipSlot                            = listArgument.size() == 3 ? hashed_string( listArgument[2] ) : hashed_string{};
+                const optional<InventoryCommandResult> result = ( *equipment )->applyCommand( command );
+                if ( result.has_value() == false )
+                    return DevCommandFailure::make( kReadOnlyReply );
+                if ( *result != InventoryCommandResult::Ok )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "could not equip bag slot %# (EquipResult %#)", listArgument[1], static_cast<uint32>( result ) );
+                    replyBuilder.appendFormat( "could not equip bag slot %# (%#)", listArgument[1], getEnumName( *result ) );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -104,16 +115,19 @@ namespace sw
                 const expected<CharacterEquipmentComponent*, DevCommandFailure> equipment = findEquipment( listArgument[0] );
                 if ( equipment.has_value() == false )
                     return unexpected<DevCommandFailure>( equipment.error() );
-                CharacterEquipmentComponent* const pEquipment = *equipment;
-                GameObject*                        pObject    = engine::findActiveObject( hashed_string( listArgument[1] ) );
-                PickupComponent*                   pItem      = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
-                if ( pItem == nullptr )
+                InventoryCommand command{};
+                command._kind                                 = InventoryCommandKind::PickUp;
+                command._pickupName                           = hashed_string( listArgument[1] );
+                const optional<InventoryCommandResult> result = ( *equipment )->applyCommand( command );
+                if ( result.has_value() == false )
+                    return DevCommandFailure::make( kReadOnlyReply );
+                if ( *result == InventoryCommandResult::InvalidSlot )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "no object named '%#' with a PickupComponent", listArgument[1] );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                if ( pItem->pickUp( pEquipment->getBagForTrade() ) == false )
+                if ( *result != InventoryCommandResult::Ok )
                 {
                     SW_LOG_INFO_ID( "Pickup.PickUpRefused", "The bag of %# has no room for %# - it stays on the ground", listArgument[0].c_str(), listArgument[1].c_str() );
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
@@ -168,7 +182,14 @@ namespace sw
                     value._option = hashed_string( listArgument[3] );
                     bRead         = valueSize == 1 && pParam->findOption( value._option ) != nullptr;
                 }
-                if ( bRead == false || pEquipment->setEquippedValue( slot, value ) == false )
+                InventoryCommand command{};
+                command._kind                                 = InventoryCommandKind::SetCustomization;
+                command._equipSlot                            = slot;
+                command._value                                = value;
+                const optional<InventoryCommandResult> result = bRead ? pEquipment->applyCommand( command ) : optional<InventoryCommandResult>( InventoryCommandResult::Refused );
+                if ( result.has_value() == false )
+                    return DevCommandFailure::make( kReadOnlyReply );
+                if ( *result != InventoryCommandResult::Ok )
                 {
                     StringBuilder<constant::buffer::kMax256> replyBuilder;
                     replyBuilder.appendFormat( "parameter '%#' does not take that value (slider: one number, color: r g b [a], choice: an option name)", listArgument[2] );
@@ -190,7 +211,7 @@ namespace sw
                 InventoryCommand command{};
                 command._kind = InventoryCommandKind::Sort;
                 if ( ( *equipment )->applyCommand( command ).has_value() == false )
-                    return DevCommandFailure::make( "a replay is playing - the bag is read-only" );
+                    return DevCommandFailure::make( kReadOnlyReply );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "sorted the bag of %#", listArgument[0] );
                 return string( replyBuilder.view() );

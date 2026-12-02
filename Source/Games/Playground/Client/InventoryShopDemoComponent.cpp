@@ -3,9 +3,10 @@
 #include "Games/Playground/Client/InventoryShopDemoComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
@@ -37,6 +38,7 @@ namespace sw
         , _provider{}
         , _inventoryScreen{}
         , _shopScreen{}
+        , _commandReceiverPort{}
     {
     }
 
@@ -128,9 +130,25 @@ namespace sw
 
     CharacterEquipmentComponent* InventoryShopDemoComponent::findCharacter() const
     {
-        GameObject*                  pObject    = engine::findActiveObject( _characterName );
+        GameObjectManager* const     pManager   = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        GameObject*                  pObject    = pManager != nullptr ? pManager->findGameObjectByName( _characterName ) : nullptr;
         CharacterEquipmentComponent* pCharacter = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
         return pCharacter != nullptr && pCharacter->isStarted() ? pCharacter : nullptr;
+    }
+
+    void InventoryShopDemoComponent::CommandReceiverPort::receiveCommand( BitReader& reader )
+    {
+        InventoryShopDemoComponent&  owner      = getPortOwner<InventoryShopDemoComponent>( *this, offsetof( InventoryShopDemoComponent, _commandReceiverPort ) );
+        CharacterEquipmentComponent* pCharacter = owner.findCharacter();
+        hashed_string                offerID;
+        int32                        count = 0;
+        if ( LocalShopPurchaseProvider::readPurchase( reader, offerID, count ) == false || pCharacter == nullptr || owner.isStarted() == false )
+        {
+            SW_LOG_ERROR_ID( "InventoryShopDemo.RecordedPurchaseSkipped", "A recorded purchase could not be replayed (broken bytes, or no started character '%#' or shop) - skipped", owner._characterName.c_str() );
+            return;
+        }
+        // 기록 때와 같은 사기다. 결과(재고 · 지갑 · 가방)는 가게가 정하므로 같은 상태면 같은 답이 나온다.
+        (void)owner._shop.buy( owner._shopID, offerID, count, owner._wallet, pCharacter->getBagForTrade() );
     }
 
     bool InventoryShopDemoComponent::openInventory()
@@ -150,7 +168,7 @@ namespace sw
         if ( pUI == nullptr || pCharacter == nullptr || isStarted() == false || _shopScreen.find() != nullptr )
             return false;
         // 가방은 캐릭터의 것이다 — 산 것은 인벤토리 화면에 그대로 보인다(칸 · 무게가 모자라면 가게가 NoRoom 으로 거절한다).
-        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, *pCharacter->getBag().getCatalog(), _shop, _wallet, pCharacter->getBagForTrade(), _shopID );
+        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, *pCharacter->getBag().getCatalog(), _shop, _wallet, pCharacter->getBagForTrade(), _shopID, *getOwner() );
         _shopScreen = UIOwnedScreen( *pUI, ShopScreen::open( *pUI, _shopDocument.path(), *_provider ) );
         return _shopScreen.isHeld();
     }

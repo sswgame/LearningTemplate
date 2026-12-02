@@ -4,7 +4,9 @@
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/BitWriter.h"
 
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
@@ -57,8 +59,10 @@ namespace sw
         return true;
     }
 
-    LocalShopPurchaseProvider::LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, Inventory& inventory, const hashed_string& shopID )
-        : _shops{ shops }
+    LocalShopPurchaseProvider::LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, Inventory& inventory, const hashed_string& shopID,
+                                                          GameObject& commandTarget )
+        : _commandTarget{ commandTarget }
+        , _shops{ shops }
         , _items{ items }
         , _shop{ shop }
         , _wallet{ wallet }
@@ -106,10 +110,13 @@ namespace sw
     void LocalShopPurchaseProvider::beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished )
     {
         ShopPurchaseReceipt receipt{};
-        receipt._offerID    = offer._offerID;
-        receipt._count      = count;
-        int64 expectedTotal = 0;
-        if ( offer.computeTotal( count, expectedTotal ) == false )
+        receipt._offerID        = offer._offerID;
+        receipt._count          = count;
+        int64     expectedTotal = 0;
+        BitWriter command;
+        writePurchase( command, offer._offerID, count );
+        // 재생 중 거절 · 기록은 명령 입구가 한다(언리얼 데모 재생은 관전자의 서버 RPC 를 버리고, 녹화는 서버가 적용한 결과를 싣는다).
+        if ( offer.computeTotal( count, expectedTotal ) == false || ControlSystem::acceptCommand( _commandTarget, command ) == false )
         {
             receipt._status = ShopPurchaseStatus::Rejected;
         }
@@ -123,5 +130,24 @@ namespace sw
         }
         if ( onFinished.isBound() )
             onFinished( receipt );
+    }
+
+    void LocalShopPurchaseProvider::writePurchase( BitWriter& writer, string_view offerID, int32 count )
+    {
+        writer.writeBlob( reinterpret_cast<const uint8*>( offerID.data() ), static_cast<int32>( offerID.size() ) );
+        writer.writeVarInt( count );
+    }
+
+    bool LocalShopPurchaseProvider::readPurchase( BitReader& reader, hashed_string& outOfferID, int32& outCount )
+    {
+        constexpr int32 kMaxOfferIDBytes = 64;
+        vector<uint8>   offerID;
+        const bool      bRead = reader.readBlob( offerID, kMaxOfferIDBytes );
+        const int32     count = reader.readVarInt<int32>();
+        if ( bRead == false || reader.hasOverflowed() )
+            return false;
+        outOfferID = hashed_string( string_view( reinterpret_cast<const utf8*>( offerID.data() ), offerID.size() ) );
+        outCount   = count;
+        return true;
     }
 } // namespace sw

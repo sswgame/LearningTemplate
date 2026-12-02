@@ -12,6 +12,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Foundation/GameData/CustomizationValueSet.h"
 
 namespace sw
 {
@@ -25,13 +26,16 @@ namespace sw
     ENUM()
     enum class InventoryCommandKind : uint8
     {
-        Move = 0, ///< 칸 → 칸. 같은 아이템이면 합치고(넘치면 남김) 다르면 바꾼다
-        Split,    ///< 칸에서 `_count` 개를 떼어 빈 칸에 둔다
-        Drop,     ///< 칸에서 `_count` 개를 꺼내 월드에 떨어뜨린다(꺼낸 조각은 부르는 쪽이 받는다)
-        Equip,    ///< 칸의 아이템을 장비 칸 `_equipSlot` 에 낀다(비우면 받는 칸을 고른다)
-        Unequip,  ///< 장비 칸 `_equipSlot` 을 벗겨 가방에 넣는다
-        Use,      ///< 칸의 아이템 하나를 쓴다(쓰임 `ItemDef::_useEffect` 가 있는 것만)
-        Sort      ///< 가방을 정렬하고 겹칠 수 있는 것을 합친다
+        Move = 0,         ///< 칸 → 칸. 같은 아이템이면 합치고(넘치면 남김) 다르면 바꾼다
+        Split,            ///< 칸에서 `_count` 개를 떼어 빈 칸에 둔다
+        Drop,             ///< 칸에서 `_count` 개를 꺼내 월드에 떨어뜨린다(꺼낸 조각은 부르는 쪽이 받는다)
+        Equip,            ///< 칸의 아이템을 장비 칸 `_equipSlot` 에 낀다(비우면 받는 칸을 고른다)
+        Unequip,          ///< 장비 칸 `_equipSlot` 을 벗겨 가방에 넣는다
+        Use,              ///< 칸의 아이템 하나를 쓴다(쓰임 `ItemDef::_useEffect` 가 있는 것만)
+        Sort,             ///< 가방을 정렬하고 겹칠 수 있는 것을 합친다
+        Give,             ///< 새 아이템 `_itemID` 를 `_count` 개 가방에 넣는다(개발 명령 · 보상)
+        SetCustomization, ///< 장비 칸 `_equipSlot` 에 낀 인스턴스의 꾸미기 값 `_value` 하나를 바꾼다(염색). 스키마가 필요해 `CharacterEquipmentComponent` 가 적용한다
+        PickUp            ///< 월드 아이템 오브젝트 `_pickupName` 을 통째로 가방에 줍는다. 월드가 필요해 `CharacterEquipmentComponent` 가 적용한다
     };
 
     /** @brief 명령 검사 · 적용의 결과입니다. 가방 화면의 상태 줄은 `DisplayName` 이다(`LocalizedText::makeEnumKey`). */
@@ -55,17 +59,23 @@ namespace sw
     {
         static constexpr int32 kNoSlot = -1;
 
-        hashed_string        _equipSlot{};         ///< `Equip` · `Unequip` 의 장비 칸 이름
+        hashed_string        _equipSlot{};         ///< `Equip` · `Unequip` · `SetCustomization` 의 장비 칸 이름
+        hashed_string        _itemID{};            ///< `Give` 의 아이템 id
+        hashed_string        _pickupName{};        ///< `PickUp` 의 월드 아이템 오브젝트 이름
+        CustomizationValue   _value{};             ///< `SetCustomization` 의 값
         int32                _fromSlot{ kNoSlot }; ///< 가방 칸(Move · Split · Drop · Equip · Use)
         int32                _toSlot{ kNoSlot };   ///< 가방 칸(Move)
-        int32                _count{ 0 };          ///< Split · Drop 의 수량
+        int32                _count{ 0 };          ///< Split · Drop · Give 의 수량
         InventoryCommandKind _kind{ InventoryCommandKind::Move };
 
-        /** @brief 지금 가방 @p bag 과 장비 @p equipment 에 대해 이 명령이 적용될 수 있는지 봅니다. 바꾸지 않습니다. 서버는 받은 요청을 이것으로 먼저 거른다. */
+        /**
+         * @brief 지금 가방 @p bag 과 장비 @p equipment 에 대해 이 명령이 적용될 수 있는지 봅니다. 바꾸지 않습니다. 서버는 받은 요청을 이것으로 먼저 거른다.
+         * @details `SetCustomization` 는 칸에 낀 것이 있는지까지 보고, `PickUp` 은 늘 Ok 다. 값 · 월드 아이템 검사는 적용하는 `CharacterEquipmentComponent` 가 한다.
+         */
         [[nodiscard]] InventoryCommandResult validate( const Inventory& bag, const Equipment& equipment ) const;
         /**
          * @brief 검사한 뒤 적용합니다. 실패하면 아무것도 바뀌지 않습니다. `Drop` 이 꺼낸 조각(개체 상태째)은 @p outListDropped 뒤에 붙습니다 — 월드에 놓는 일은 부르는 쪽이다.
-         * @details `Use` 는 하나를 소비만 한다 — 쓰임(`_useEffect`)의 효과는 게임이 이 결과를 보고 건다.
+         * @details `Use` 는 하나를 소비만 한다(쓰임 `_useEffect` 의 효과는 게임이 이 결과를 보고 건다). `SetCustomization` · `PickUp` 은 가방 · 장비만으로 적용할 수 없어 `InvalidSlot` 이다.
          */
         [[nodiscard]] InventoryCommandResult apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outListDropped ) const;
 
