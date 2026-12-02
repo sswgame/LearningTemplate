@@ -11,6 +11,7 @@
  *          | `Restore` | 되돌아간 키 틱 u32 |
  *          | `KeySnapshot` | 키 상태 바이트 그대로 |
  *          | `StateHash` | 상태 해시 u64 |
+ *          | `ObjectHashes` | 오브젝트마다 이름 해시 u32 + 오브젝트 해시 아래 u32(`SceneObjectHash::appendDigest`, 개발 구성만) |
  *          폰 번호는 그 파일에서 폰이 처음 보인 차례(`ControlIntentHistory` 의 트랙 번호)이고, 이름은 처음 보인 틱의 덩이에만 싣는다.
  *          읽기는 `ControlIntentHistory::readChunks` 다. 언리얼 `UDemoNetDriver` 가 틱마다 패킷 덩이를 스트리머에 넘기는 자리이고, 패킷 대신 의도를 싣는다.
  *
@@ -35,6 +36,7 @@ namespace sw
     class ControlIntentHistory;
     class ControlSystem;
     class IIntentRewindWorld;
+    struct SceneObjectHash;
 
     /**
      * @class ReplayRecorder
@@ -105,6 +107,11 @@ namespace sw
         [[nodiscard]] bool captureRestorePoint( vector<uint8>& outKeyBytes );
         /** @brief 지금 틱 첫머리의 상태 해시입니다(`ControlSystem` 이 그 틱의 조종 단계 첫머리에서 잰다). */
         void recordStateHash( uint64 stateHash );
+        /**
+         * @brief 지금 틱 첫머리의 오브젝트별 해시를 요약(`SceneObjectHash::appendDigest`)으로 더합니다. 조종 시스템이 개발 구성에서만 부른다.
+         * @details 재생이 갈리면 재생기가 이 요약과 재생 쪽 목록을 견주어 `Replay.Diverged` 에 오브젝트 이름을 싣는다. 배포 기록에는 이 덩이가 없고 갈림 글에 이름이 빠진다.
+         */
+        void recordObjectHashes( const vector<SceneObjectHash>& listObject );
 
         /** @brief 첫 키를 찍은 틱(기록을 시작한 틱)입니다. */
         uint32 getStartTick() const { return _startTick; }

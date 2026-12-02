@@ -45,6 +45,8 @@ namespace sw
         void               stepTick() override;
         /** @brief 장면의 `update` 를 @p deltaSeconds 로 한 번 부르고, 그 틱의 조종 단계 첫머리에서 잰 해시(`ControlSystem::getTickStateHash`)를 돌려줍니다. */
         [[nodiscard]] uint64 stepReplayTick( float32 deltaSeconds ) override;
+        /** @brief 조종 시스템이 같은 자리에서 모은 오브젝트별 해시(`ControlSystem::getTickObjectHashes`)입니다. 조종 시스템이 없으면 nullptr 입니다. */
+        const vector<SceneObjectHash>* findTickObjectHashes() const override;
 
     private:
         /** @brief 장면 한 프레임을 @p deltaSeconds 로 돕니다. 이 매니저를 가진 활성 씬이 있으면 `Scene::update`, 없으면(테스트 세계) 매니저만 돈다. */

@@ -122,6 +122,7 @@ namespace sw
         , _launchRecordPath{}
         , _launchRecordTickLimit{ 0 }
         , _lastPlaybackEnd{ ReplayPlaybackEnd::None }
+        , _lastDivergedObjects{}
         , _bLaunchPending{ SW_TRUE }
         , _bExitAfterPlay{ SW_FALSE }
     {
@@ -494,6 +495,8 @@ namespace sw
         destroyFreeCamera();
         _pPlayback.reset();
         _lastPlaybackEnd = end;
+        if ( end != ReplayPlaybackEnd::Diverged )
+            _lastDivergedObjects.clear();
         if ( _pRecording != nullptr )
             returnFromKillcam(); // 기록 중의 재생은 킬캠뿐이다
     }
@@ -530,7 +533,8 @@ namespace sw
         moveFreeCamera();
         if ( playback._player.hasDiverged() )
         {
-            endPlayback( ReplayPlaybackEnd::Diverged ); // 재생기가 `Replay.Diverged` 를 남겼다
+            _lastDivergedObjects = playback._player.getDivergedObjects(); // 재생기는 아래에서 사라진다
+            endPlayback( ReplayPlaybackEnd::Diverged );                   // 재생기가 `Replay.Diverged` 를 남겼다
             finishLaunchPlayback( false );
             return;
         }

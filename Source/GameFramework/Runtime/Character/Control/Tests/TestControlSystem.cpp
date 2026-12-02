@@ -553,6 +553,7 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
     }
     SW_EXPECT_EQUAL( 1u, arrCount[static_cast<size_t>( ReplayTrack::KeySnapshot )] );
     SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::StateHash )] );
+    SW_EXPECT_EQUAL( build::kShipping ? 0u : 2u, arrCount[static_cast<size_t>( ReplayTrack::ObjectHashes )] ); // 갈림 진단용 요약은 개발 구성만 싣는다
     SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::FrameDelta )] );
     SW_EXPECT_EQUAL( 2u, arrCount[static_cast<size_t>( ReplayTrack::Intent )] );
     SW_EXPECT_FALSE( recorder.isAttached() );

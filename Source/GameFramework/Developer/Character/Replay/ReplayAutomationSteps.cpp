@@ -201,17 +201,27 @@ namespace sw
                 switch ( pReplay->getLastPlaybackEnd() )
                 {
                     case ReplayPlaybackEnd::Finished:
+                    {
                         break;
+                    }
                     case ReplayPlaybackEnd::Diverged:
-                        context.recordFailure( step, "the replay diverged from its record (see Replay.Diverged in the log)" );
+                    {
+                        StringBuilder<constant::buffer::kMax1024> message;
+                        message.appendFormat( "the replay diverged from its record, differing objects: %# (see Replay.Diverged in the log)", pReplay->getLastDivergedObjects().c_str() );
+                        context.recordFailure( step, message.view() );
                         break;
+                    }
                     case ReplayPlaybackEnd::SceneChanged:
+                    {
                         context.recordFailure( step, "the active scene changed while the replay played" );
                         break;
+                    }
                     case ReplayPlaybackEnd::None:
                     case ReplayPlaybackEnd::Stopped:
+                    {
                         context.recordFailure( step, "the replay was stopped before its end" );
                         break;
+                    }
                 }
                 return hold;
             }

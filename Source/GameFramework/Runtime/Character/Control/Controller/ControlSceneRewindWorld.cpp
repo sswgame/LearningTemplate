@@ -121,4 +121,10 @@ namespace sw
         const ControlSystem* const pControl = ControlSystem::find( _manager );
         return pControl != nullptr ? pControl->getTickStateHash() : 0;
     }
+
+    const vector<SceneObjectHash>* ControlSceneRewindWorld::findTickObjectHashes() const
+    {
+        const ControlSystem* const pControl = ControlSystem::find( _manager );
+        return pControl != nullptr ? &pControl->getTickObjectHashes() : nullptr;
+    }
 } // namespace sw
