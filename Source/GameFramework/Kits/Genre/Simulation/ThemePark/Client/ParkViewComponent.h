@@ -27,7 +27,7 @@
 namespace sw
 {
     class CoasterTrain;
-    class GameInputView;
+    class GameModeInput;
     class GameObject;
     class GameObjectManager;
     class MaterialInstance;
@@ -67,7 +67,7 @@ namespace sw
         void despawnViews();
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고, 모습을 맞추고, 탑승 시점을 카메라에 겁니다. */
         void updateView( GameObjectManager& manager, ParkGameModeComponent& director );
-        void updateInput( const GameInputView& input, ParkGameModeComponent& director );
+        void updateInput( const GameModeInput& input, ParkGameModeComponent& director );
         /** @brief 고른 배치를 다음 것으로 옮깁니다. */
         void selectNextRide( const ParkGameModeComponent& director );
         /** @brief 타고 있으면 내립니다. 아니면 고른 코스터(고른 것이 코스터가 아니면 첫 코스터)에 탑니다. */

@@ -64,6 +64,7 @@ namespace sw
         , _pInputOverride{ nullptr }
         , _pInputCaptureOverride{ nullptr }
         , _pReplayRecorder{ nullptr }
+        , _pPlaybackHistory{ nullptr }
         , _serverTickSource{}
         , _serverTickOffset{ 0 }
         , _viewTick{ ControlViewTick::makePresent() }
@@ -316,6 +317,20 @@ namespace sw
             if ( pOwner != nullptr )
                 _history.record( _tick, TComponentHandle<PawnComponent>{ pPawn }, pOwner->getName(), pPawn->getIntent() );
         }
+    }
+
+    void ControlSystem::recordGameModeInput( const hashed_string& trackName, const ControlIntent& intent )
+    {
+        if ( _bRecording == SW_TRUE )
+            _history.record( _tick, trackName, intent );
+    }
+
+    const ControlIntent* ControlSystem::findPlaybackIntent( const hashed_string& trackName ) const
+    {
+        if ( _pPlaybackHistory == nullptr )
+            return nullptr;
+        const optional<int32> trackIndex = _pPlaybackHistory->findTrack( trackName );
+        return trackIndex.has_value() ? _pPlaybackHistory->findIntent( *trackIndex, _tick ) : nullptr;
     }
 
     void ControlSystem::autoPossess( GameObjectManager& manager )

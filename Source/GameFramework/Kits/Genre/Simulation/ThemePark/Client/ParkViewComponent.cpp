@@ -11,7 +11,6 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
@@ -121,7 +120,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 입력 → 디렉터 명령
     // ------------------------------------------------------------------------------
-    void ParkViewComponent::updateInput( const GameInputView& input, ParkGameModeComponent& director )
+    void ParkViewComponent::updateInput( const GameModeInput& input, ParkGameModeComponent& director )
     {
         // 명령이 거절되면(돈 부족 · 짓지 않은 놀이기구) 디렉터가 로그 · 소리로 알린다 — 여기서 따로 할 일이 없다.
         if ( input.wasActionTriggered( _nextRideAction ) )

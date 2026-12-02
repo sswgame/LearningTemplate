@@ -53,6 +53,11 @@ namespace sw
         static constexpr int32 kDefaultCapacityTicks = 3600; ///< 폰마다 기본 링 버퍼 크기. 60 Hz 로 1 분이다
         static constexpr int32 kMaxTrackCount        = 4096; ///< 파일 하나의 폰 수 상한(깨진 덩이를 큰 할당으로 읽지 않게)
         static constexpr int32 kMaxNameBytes         = 256;  ///< 폰 이름 바이트 상한
+        /** @brief 폰이 아닌 디렉터 입력 트랙(`GameModeInput`) 이름의 접두사입니다. 폰 재생(`IntentPlayback`)은 이 트랙에 폰을 찾지 않는다. */
+        static constexpr string_view kGameModeInputPrefix = "GameModeInput.";
+
+        /** @brief @p trackName 이 디렉터 입력 트랙이면 true 입니다. */
+        static bool isGameModeInputTrack( const hashed_string& trackName );
 
         ControlIntentHistory();
 
@@ -63,6 +68,8 @@ namespace sw
 
         /** @brief @p pawn 의 @p tick 의도를 넣습니다. 처음 보는 폰이면 트랙을 엽니다. 틱은 폰마다 하나씩 늘어야 하며, 건너뛰면 그 틱부터 다시 시작합니다. */
         void record( uint32 tick, const TComponentHandle<PawnComponent>& pawn, const hashed_string& pawnName, const ControlIntent& intent );
+        /** @brief 폰이 아닌 이름 트랙(디렉터 입력, `kGameModeInputPrefix`)에 @p tick 의 의도를 넣습니다. 이름으로 트랙을 찾고, 틱 규칙은 폰 판과 같습니다. */
+        void record( uint32 tick, const hashed_string& trackName, const ControlIntent& intent );
 
         /**
          * @brief @p file 의 `Intent` 덩이(`ReplayRecorder::recordIntents`)를 틱 순서로 읽어 이 기록을 바꿉니다. 다른 트랙은 건너뜁니다.
@@ -96,6 +103,10 @@ namespace sw
 
         /** @brief 고리에 남아 있는 가장 이른 틱을 반환합니다. */
         static uint32 computeOldestTick( const ControlIntentTrack& track );
+
+    private:
+        /** @brief 트랙 @p trackIndex 에 @p tick 의도를 잇거나(다음 틱) 그 틱부터 다시 쌓습니다. */
+        void appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent );
 
     private:
         vector<ControlIntentTrack>   _listTrack;
