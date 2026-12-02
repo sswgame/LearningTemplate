@@ -21,7 +21,7 @@
 
 ## 2. 결함 수정
 
-- clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로, 이동 뒤 사용(실패하면 옮기지 않는다는 약속을 rvalue 인자로 하는 `ConcurrentQueue::enqueue` · `DedicatedWorker::submit` 은 `T&` 로 받아 성공할 때만 옮기는 꼴로 바꾼다).
+- clang-tidy 결함 검사 남은 몫을 `tidy --out` JSON 으로 다시 세어 검사별 갈래로 나눠 고친다: 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트, 분석기의 널 · 미초기화 경로.
 - 결정성: GPU 불투명 배치 안 차례는 원자 연산 차례 그대로 두니(`GPUScene::uploadBatchTable` 주석) 아래 장면이 같은 깊이 겹침 때문인지 본다. 대상 장면: passvisibility · serializepasses · shooter3d_hitdecals · hitdecalbody · skycloudshadow · 넷 교전 결과.
 
 ## 3. 단일화
