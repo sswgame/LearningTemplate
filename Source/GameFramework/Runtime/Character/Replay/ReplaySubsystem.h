@@ -32,7 +32,7 @@ namespace sw
     class GameObjectManager;
     class ReplayPlayer;
 
-    /** @brief 마지막 재생이 멈춘 까닭입니다(`ReplaySubsystem::getLastPlaybackEnd`). 시나리오 `<ReplayPlay>` 가 판정에 쓴다. */
+    /** @brief 마지막 재생이 멈춘 까닭입니다(`ReplaySubsystem::getLastPlaybackEnd`). 시나리오 `<ExpectReplayFinished>` 가 판정에 쓴다. */
     enum class ReplayPlaybackEnd : uint8
     {
         None,         ///< 멈춘 재생이 없다(틀고 있거나 튼 적이 없다)
@@ -74,7 +74,7 @@ namespace sw
         /**
          * @brief 기록을 멈추고 기록한 파일을 돌려줍니다. 기록 중이 아니었으면 실패입니다.
          * @details 디스크에 두는 일은 부른 쪽 몫이다(`ReplayFile::write`). 언리얼 `UDemoNetDriver` 가 그릇을 `INetworkReplayStreamer` 에 맡기는 것과 같은 갈림이다.
-         *          개발 명령 `replay.save` 는 경로 파일로 쓰고, 플레이어가 남기는 리플레이는 `ILocalStore` 슬롯(`LocalStoreSubsystem::submitWrite`)으로 둔다.
+         *          시나리오 단계 `ReplayStopRecording` 은 경로 파일로 쓰고, 플레이어가 남기는 리플레이는 `ILocalStore` 슬롯(`LocalStoreSubsystem::submitWrite`)으로 둔다.
          */
         [[nodiscard]] expected<ReplayFile> finishRecording();
         bool                               isRecording() const { return _pRecording != nullptr; }
@@ -82,7 +82,7 @@ namespace sw
         uint32 getRecordingStartTick() const;
         /** @brief 지금까지 기록한 덩이 수입니다. 기록 중이 아니면 0 입니다. */
         size_t getRecordedChunkCount() const;
-        /** @brief 기록을 시작한 뒤 돈 조종 틱 수입니다. 기록 중이 아니면 0 입니다(시나리오 `<ReplayRecord ticks>` 가 기다린다). */
+        /** @brief 기록을 시작한 뒤 돈 조종 틱 수입니다. 기록 중이 아니면 0 입니다(감시 값 `Replay.RecordedTicks`). */
         uint32 getRecordedTickCount() const;
 
         /**
@@ -122,7 +122,7 @@ namespace sw
         const ReplayPlayer* findPlayer() const;
         /** @brief 마지막 재생이 멈춘 까닭입니다. 새 재생을 시작하면 `None` 으로 돌아간다. */
         ReplayPlaybackEnd getLastPlaybackEnd() const { return _lastPlaybackEnd; }
-        /** @brief 마지막 재생이 갈라졌으면 기록과 다른 오브젝트 글(`ReplayPlayer::getDivergedObjects`)입니다. 시나리오 `<ReplayPlay>` 가 실패 글에 싣는다. 아니면 빈 글입니다. */
+        /** @brief 마지막 재생이 갈라졌으면 기록과 다른 오브젝트 글(`ReplayPlayer::getDivergedObjects`)입니다. 시나리오 `<ExpectReplayFinished>` 가 실패 글에 싣는다. 아니면 빈 글입니다. */
         const string& getLastDivergedObjects() const { return _lastDivergedObjects; }
 
         /**
@@ -138,7 +138,7 @@ namespace sw
         bool isKillcam() const { return _pRecording != nullptr && _pPlayback != nullptr; }
 
         /**
-         * @brief 디스크의 `.swreplay` 를 이 빌드의 리플레이로 읽습니다(빌드 id 대조, `ReplayFile::read`). 재생 막대의 불러오기와 개발 명령 `replay.play` 가 쓴다.
+         * @brief 디스크의 `.swreplay` 를 이 빌드의 리플레이로 읽습니다(빌드 id 대조, `ReplayFile::read`). 재생 막대의 불러오기와 개발 명령 `replay.diff` 가 쓴다.
          * @return 파일을 못 읽었거나, 이 빌드에 빌드 id 가 없거나, 파일이 거절되면(까닭은 로그) 실패입니다.
          */
         [[nodiscard]] static expected<ReplayFile> readFile( const AbsolutePath& path );

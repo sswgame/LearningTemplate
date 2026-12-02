@@ -67,6 +67,6 @@ namespace sw
         };
     } // namespace
 
-    // 기록 · 저장은 리플레이 기록 세션의 `replay.record` · `replay.save` 다(ReplayDevCommands.cpp). 그 파일에도 의도 트랙이 든다.
+    // 기록 · 저장은 리플레이 기록 세션이 한다(시나리오 `<ReplayStartRecording>` · `<ReplayStopRecording>`, 명령줄 `-replayRecord`). 그 파일에도 의도 트랙이 든다.
     SW_DEV_COMMAND( IntentPlay, "intent.play", "intent.play <file.swreplay>", "Replay the intent track of a .swreplay file on the pawns of the active scene", &IntentDevCommandsInternalDev::runPlay );
 } // namespace sw

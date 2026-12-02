@@ -1,7 +1,8 @@
 /**
  * @file ReplayDevCommands.cpp
  * @brief 리플레이 세션(`ReplaySubsystem`)의 개발 명령입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
- * @details 언리얼 `demorec <name>` · `demostop` · `demoplay <name>` · `demoscrub <seconds>` 자리다. 파일에는 의도 트랙이 함께 들어 `intent.play` 로도 튼다.
+ * @details 트는 재생을 다루는 명령(`replay.seek` · `replay.speed` · `replay.freecam`)은 언리얼 `demoscrub` · `demospeed` 자리다. 기록 · 저장 · 틀기는 시나리오 단계
+ *          (`<ReplayStartRecording>` · `<ReplayStopRecording>` · `<ReplayStartPlayback>`), 명령줄(`-replayRecord` · `-replay`), 재생 막대의 불러오기가 한다.
  *          `replay.diff` 는 두 기록의 틱 상태 해시를 견주어 처음 갈라진 틱을 찾고, 두 기록을 차례로 그 틱까지 틀어 오브젝트 해시가 다른 오브젝트를 짚는다.
  */
 #include "pch.h"
@@ -114,65 +115,6 @@ namespace sw
                 return listObject;
             }
 
-            static DevCommandResult runRecord( const vector<string>& listArgument )
-            {
-                int32 keyIntervalTicks = 0;
-                if ( listArgument.size() != 1 || StringUtil::parseInt( string_view( listArgument[0].c_str(), listArgument[0].size() ), keyIntervalTicks ) == false || keyIntervalTicks <= 0 )
-                    return DevCommandFailure::invalidArguments();
-                const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
-                if ( replay.has_value() == false )
-                    return unexpected<DevCommandFailure>( replay.error() );
-                ReplaySubsystem* const pReplay = *replay;
-                const expected<void>   started = pReplay->startRecording( static_cast<uint32>( keyIntervalTicks ) );
-                if ( started.has_value() == false )
-                    return fail( "start recording", started.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: recording from tick %# (a key every %# ticks)", pReplay->getRecordingStartTick(), keyIntervalTicks );
-                return string( replyBuilder.view() );
-            }
-
-            static DevCommandResult runSave( const vector<string>& listArgument )
-            {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
-                const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
-                if ( replay.has_value() == false )
-                    return unexpected<DevCommandFailure>( replay.error() );
-                const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
-                if ( readPath.has_value() == false )
-                    return unexpected<DevCommandFailure>( readPath.error() );
-                const AbsolutePath&        path     = *readPath;
-                const expected<ReplayFile> finished = ( *replay )->finishRecording();
-                if ( finished.has_value() == false )
-                    return fail( "save", finished.error() );
-                const expected<void> written = finished->writeFile( path );
-                if ( written.has_value() == false )
-                    return fail( "save", written.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: recording stopped, %# chunk(s) written to '%#'", finished->getChunks().size(), path.c_str() );
-                return string( replyBuilder.view() );
-            }
-
-            static DevCommandResult runPlay( const vector<string>& listArgument )
-            {
-                if ( listArgument.size() != 1 )
-                    return DevCommandFailure::invalidArguments();
-                const expected<ReplaySubsystem*, DevCommandFailure> replay = findReplay();
-                if ( replay.has_value() == false )
-                    return unexpected<DevCommandFailure>( replay.error() );
-                expected<ReplayFile, DevCommandFailure> file = readReplay( listArgument[0] );
-                if ( file.has_value() == false )
-                    return unexpected<DevCommandFailure>( file.error() );
-                ReplaySubsystem* const pReplay = *replay;
-                const expected<void>   started = pReplay->startPlayback( std::move( *file ) );
-                if ( started.has_value() == false )
-                    return fail( "play", started.error() );
-                const ReplayPlayer&                      player = *pReplay->findPlayer();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: playing '%#' up to tick %#", listArgument[0].c_str(), player.getEndTick() );
-                return string( replyBuilder.view() );
-            }
-
             static DevCommandResult runSeek( const vector<string>& listArgument )
             {
                 if ( listArgument.size() != 1 )
@@ -183,7 +125,7 @@ namespace sw
                 ReplaySubsystem* const    pReplay = *replay;
                 const ReplayPlayer* const pPlayer = pReplay->findPlayer();
                 if ( pPlayer == nullptr )
-                    return DevCommandFailure::make( "replay: nothing is playing (replay.play <file.swreplay>)" );
+                    return DevCommandFailure::make( "replay: nothing is playing (open one from the replay bar or launch with -replay)" );
                 uint32 tick = 0;
                 if ( parseSeekTarget( listArgument[0], *pPlayer, tick ) == false )
                     return DevCommandFailure::invalidArguments();
@@ -296,9 +238,6 @@ namespace sw
         };
     } // namespace
 
-    SW_DEV_COMMAND( ReplayRecord, "replay.record", "replay.record <keyIntervalTicks>", "Start recording a replay of the active scene, with a seek key every N ticks", &ReplayDevCommandsInternalDev::runRecord );
-    SW_DEV_COMMAND( ReplaySave, "replay.save", "replay.save <file.swreplay>", "Stop recording and write the replay to a .swreplay file", &ReplayDevCommandsInternalDev::runSave );
-    SW_DEV_COMMAND( ReplayPlay, "replay.play", "replay.play <file.swreplay>", "Play a replay into the active scene, one recorded tick per frame, stopping at its end or where its state hash diverges", &ReplayDevCommandsInternalDev::runPlay );
     SW_DEV_COMMAND( ReplaySeek, "replay.seek", "replay.seek <tick | seconds>s", "Seek the playing replay to a tick, or to a time such as 2.5s after the recording started", &ReplayDevCommandsInternalDev::runSeek );
     SW_DEV_COMMAND( ReplaySpeed, "replay.speed", "replay.speed <ticksPerFrame>", "Set how many recorded ticks the playing replay runs per rendered frame (0 pauses)", &ReplayDevCommandsInternalDev::runSpeed );
     SW_DEV_COMMAND( ReplayFreeCamera, "replay.freecam", "replay.freecam <on|off>", "Detach a replay camera from the current view; it is left out of the state hash", &ReplayDevCommandsInternalDev::runFreeCamera );

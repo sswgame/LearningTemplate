@@ -2,7 +2,7 @@
  * @file ReplayBarHostSubsystem.h
  * @brief 리플레이 재생 막대(`ReplayBar`)를 재생 수명에 맞춰 여닫는 클라이언트 쪽 호스트입니다.
  * @details 리플레이 세션(`ReplaySubsystem`)은 Runtime 이라 UI 를 모른다. 이 호스트가 세션의 재생 상태를 프레임마다 보고, 재생(킬캠 제외)이 시작되면 막대를 열고
- *          매 프레임 막대를 맞추며 재생이 끝나면 닫는다. 명령줄 재생(`-replay`)도 개발 명령(`replay.play`)도 같은 시작(`startPlayback`)을 거치므로 둘 다 막대가 열린다.
+ *          매 프레임 막대를 맞추며 재생이 끝나면 닫는다. 명령줄 재생(`-replay`)도 시나리오 단계(`ReplayStartPlayback`)도 같은 시작(`startPlayback`)을 거치므로 둘 다 막대가 열린다.
  *          언리얼 데모 재생이 관전자 HUD(`ADemoNetDriver` 의 관전 컨트롤러 · 리플레이 UI)를 띄우는 자리다. 사용자가 막대를 닫으면 다음 재생까지 다시 열지 않는다.
  *          UI 가 없는 호스트(헤드리스)에서는 아무것도 하지 않는다. 게임 스레드에서만 씁니다.
  */

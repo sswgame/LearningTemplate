@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <?asset guid="5b0e7c2f9a4d4e18b3c61f2a8d0e9c47"?>
 <!--
-  리플레이 탐색 — 활성 장면을 30 틱 기록한 파일을 장면에 틀어 0.25 초로 탐색한 뒤 끝까지 기록과 같아야 하고(ReplayPlay), 같은 파일끼리 견주면 갈라진 틱이 없다(ExpectReplayHashes).
+  리플레이 탐색 — 활성 장면을 30 틱 기록한 파일을 장면에 틀어 0.25 초로 탐색한 뒤 끝까지 기록과 같아야 하고(ReplayStartPlayback · ExpectReplayFinished), 같은 파일끼리 견주면 갈라진 틱이 없다(ExpectReplayHashes).
   실행: App -scenario=game/playground/automation/shooter3dreplay_seek.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3dreplay)
 -->
 <Scenario name="game.playground.shooter3dreplay_seek" fixedDelta="0.0166667" timeoutFrames="400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -9,9 +9,12 @@
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<AdvanceSimulation frames="60"/>
 	<DevCommand line="autoplay off"/>
-	<ReplayRecord file="seek.swreplay" ticks="30" keyIntervalTicks="120"/>
+	<ReplayStartRecording keyIntervalTicks="120"/>
+	<WaitUntil watch="Replay.RecordedTicks" atLeast="30" timeoutFrames="300"/>
+	<ReplayStopRecording file="seek.swreplay"/>
 	<AdvanceSimulation frames="2"/>
-	<ReplayPlay file="seek.swreplay" seekSeconds="0.25"/>
+	<ReplayStartPlayback file="seek.swreplay" seekSeconds="0.25"/>
+	<ExpectReplayFinished/>
 	<ExpectReplayHashes file="seek.swreplay" other="seek.swreplay"/>
 	<AdvanceSimulation frames="2"/>
 	<Pass/>
