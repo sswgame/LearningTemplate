@@ -7,6 +7,7 @@
 
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
+#include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/2D/Render2DSettings.h"
@@ -120,6 +121,11 @@ namespace sw
         collectLensFlares( packet, activeScene );
         collectDecals( packet, activeScene );
         collectLocalFogVolumes( packet, activeScene );
+        // 마스크 볼륨 — 라이트 버퍼 꼬리로 가서 효과의 픽셀이 읽는다(water.hlsl 등).
+        if ( pActiveObjects != nullptr )
+            MaskVolumeComponent::collectGPUElements( *pActiveObjects, packet._listMaskVolume );
+        else
+            packet._listMaskVolume.clear();
         // 표면 변형 층도 씬이 갖는다 — 없으면 빈 값이라 셰이더가 정점을 옮기지 않는다.
         if ( pEnvironment == nullptr || pEnvironment->findSurfaceDeform( packet._surfaceDeform ) == false )
             packet._surfaceDeform = SurfaceDeformBinding{};

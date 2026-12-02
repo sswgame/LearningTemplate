@@ -450,6 +450,20 @@
 // 타일 원소는 g_SwLights 의 빛 뒤(g_SwLightCount 부터)에 붙고, 빛 원소의 `params.w` 가 첫 타일의 상대 번호다. 점광은 면 여섯(+X −X +Y −Y +Z −Z 순)이다.
 #define SW_SHADOW_TILE_ELEMENT_COUNT 2u
 #define SW_POINT_SHADOW_FACE_COUNT   6u
+// 마스크 볼륨(C++ MaskVolumeComponent, 읽는 함수는 mask_volume.hlsli MaskVolume::isMasked) — 볼륨 안에서 고른 효과(채널)를 끈다. 원소는 g_SwLights 의 그림자 타일 뒤에 붙고
+// PassCB g_SwMaskVolumeFirst 부터 g_SwMaskVolumeCount 개다. t 띠가 꽉 차 있어 슬롯을 더하지 않고, 이미 픽셀 단계에 걸린 라이트 버퍼의 꼬리를 쓴다.
+// 원소: positionRadius · colorIntensity · params = 월드 위치를 단위 모양(상자 [-1,1]³ · 단위 구)으로 옮기는 행 셋(unit.i = dot( 행 i, float4( 위치, 1 ) ), 무한 모양은 0 행) ·
+//       directionType = 0 · extra = (모양 SW_MASK_SHAPE_*, 채널 비트(정확한 정수 실수), 0, 0).
+#define SW_MASK_SHAPE_BOX              0
+#define SW_MASK_SHAPE_SPHERE           1
+#define SW_MASK_CHANNEL_WATER_SURFACE  1u
+#define SW_MASK_CHANNEL_UNDERWATER     2u
+#define SW_MASK_CHANNEL_PRECIPITATION  4u
+#define SW_MASK_CHANNEL_FOLIAGE        8u
+#define SW_MASK_CHANNEL_VOLUMETRIC_FOG 16u
+#define SW_MASK_CHANNEL_DECAL          32u
+// 한 프레임에 싣는 마스크 볼륨 상한 — 효과의 픽셀이 이만큼까지 돈다. 넘친 볼륨은 C++ 수집이 빼고 경고한다.
+#define SW_MAX_FRAME_MASK_VOLUME 64u
 // 라이트 그리드(클러스터드 라이팅, lighting.hlsli LightCursor::begin · C++ LightGrid · 컴퓨트 light_grid.hlsl) — 32 비트 단어의 배열이다(g_SwLightGrid, t12).
 // 그리드는 뷰마다 하나씩 그 버퍼에 이어 붙고, PassCB g_SwLightGridBase 가 지금 뷰의 첫 단어다.
 // 배치: 헤더 단어 16 개 → 클러스터마다 단어 두 개(목록 안의 시작, 개수) → 라이트 번호 목록(전역 구간이 맨 앞). 클러스터 번호는 (조각 × Y + y) × X + x 다.

@@ -427,7 +427,7 @@ namespace sw
         _state._listFrameLensFlare     = packet._listLensFlare;
         std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
         std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
-        _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
+        _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
 
         ensurePassResources();
         updateOutputSize( packet._viewportWidth, packet._viewportHeight );

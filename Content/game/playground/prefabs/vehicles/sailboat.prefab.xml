@@ -1,7 +1,7 @@
 <?asset guid="3d7425fdb0b66ae39a1eb101668c0b40"?>
 <Prefab formatVersion="0" name="Sailboat">
 	<!-- 돛배 — 선체 강체(6 m · 600 kg) + 폰툰 여섯(BuoyancyComponent — 폰툰마다 파도 높이를 받아 피칭 · 롤링) + BoatComponent(키 · 돛 · 방향별 물 저항)
-	     + 폰 · 조타(BoatHelmComponent) + 조타륜 운전석(선미). 선원은 갑판(선체 윗면, 로컬 y 0.35)을 걷는다 — 움직이는 발판과 같은 길(디딘 바디의 속도를 싣는다).
+	     + 폰 · 조타(BoatHelmComponent) + 조타륜 운전석(선미) + 선체 마스크 볼륨(MaskVolumeComponent — 선체 안쪽(갑판 위 0.5 m 까지)에 물 표면을 그리지 않고 물속 판정을 끈다). 선원은 갑판(선체 윗면, 로컬 y 0.35)을 걷는다 — 움직이는 발판과 같은 길(디딘 바디의 속도를 싣는다).
 	     돛 효율: 겉보기 바람이 선수와 이루는 각 0(순풍) 1 · π/2(옆바람) 0.8 · 3π/4 0.3 · π(역풍) 0. 노 젓는 배는 이 프리팹의 변형(rowboat.prefab.xml)이다. -->
 	<GameObject _schemaVersion="0" _name="Sailboat" _bActive="true">
 		<_listComponent>
@@ -74,6 +74,14 @@
 			               _boundsRadius="0.866"
 			               _gpuSpinSeed="0"
 			               _bVisible="true" />
+			<MaskVolumeComponent _localID="2263299199624982555" _localPosition="0,0.25,0"
+			                     _localRotation="0,0,0"
+			                     _localScale="1,1,1"
+			                     _attachOwner="None"
+			                     _attachComponent="#63e709ac676dd304"
+			                     _channels="WaterSurface|Underwater">
+				<_volume _kind="Box" _halfExtents="0.97,0.6,2.97" _radius="1" />
+			</MaskVolumeComponent>
 			<BuoyancyComponent _localID="14871376986610601733" _waterDensity="1000" _linearDrag="120">
 				<_listPontoon>
 					<BuoyancyPontoon _localPosition="0.7,-0.1,2.2" _radius="0.45" />
