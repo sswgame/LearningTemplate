@@ -206,7 +206,7 @@ namespace sw
         if ( fromVersion == format._version )
             return true;
         vector<uint8> bytes;
-        Archive       body = inoutBody; // 실패하면 받은 본문을 그대로 둔다
+        Archive       body = inoutBody.createReadView(); // 실패하면 받은 본문을 그대로 둔다
         readRemainingBytes( body, bytes );
         if ( format.raise( fromVersion, bytes ) == false )
             return false;

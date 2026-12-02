@@ -26,7 +26,7 @@ namespace sw
     Archive::Archive()
         : _stringPool{}
         , _bytes{}
-        , _pData{ nullptr }
+        , _pBorrowed{ nullptr }
         , _dataSize{ 0 }
         , _offset{ 0 }
         , _bReadMode{ SW_FALSE }
@@ -38,7 +38,7 @@ namespace sw
     Archive::Archive( const AbsolutePath& fileName, bool bReadMode )
         : _stringPool{}
         , _bytes{}
-        , _pData{ nullptr }
+        , _pBorrowed{ nullptr }
         , _dataSize{ 0 }
         , _offset{ 0 }
         , _bReadMode{ bReadMode ? static_cast<uint8>( SW_TRUE ) : static_cast<uint8>( SW_FALSE ) }
@@ -51,21 +51,16 @@ namespace sw
             // 로 바이트를 읽어 버퍼 생성자로 넘긴다. 예전에는 디스크를 먼저 보고 없으면 에셋 id 로 다시 찾아, 두 종류의 경로가 한 입구로 들어왔다.
             const bool bLoaded = fileName.empty() == false && AssetIO::readBinaryFile( fileName, _bytes );
             if ( bLoaded )
-            {
-                _pData    = _bytes.data();
                 _dataSize = _bytes.size();
-            }
             else
-            {
                 _bError = SW_TRUE;
-            }
         }
     }
 
     Archive::Archive( const uint8* pData, uint64 size )
         : _stringPool{}
         , _bytes{}
-        , _pData{ pData }
+        , _pBorrowed{ pData }
         , _dataSize{ size }
         , _offset{ 0 }
         , _bReadMode{ SW_TRUE }
@@ -76,9 +71,29 @@ namespace sw
 
     Archive::~Archive() = default;
 
+    Archive Archive::createReadView() const
+    {
+        Archive view( getData(), _dataSize );
+        view._offset = _offset;
+        view._bError = _bError;
+        return view;
+    }
+
+    void Archive::copyBorrowedBytes()
+    {
+        if ( _pBorrowed == nullptr )
+            return;
+        _bytes.clear();
+        _bytes.insert( _bytes.end(), _pBorrowed, _pBorrowed + _dataSize );
+        _pBorrowed = nullptr;
+    }
+
     void Archive::writeData( vector<uint8>& outListDestination ) const
     {
-        outListDestination.assign( _bytes.begin(), _bytes.end() );
+        const uint8* pData = getData();
+        outListDestination.clear();
+        if ( pData != nullptr )
+            outListDestination.insert( outListDestination.end(), pData, pData + _dataSize );
     }
 
     bool Archive::setOffset( uint64 offset )
@@ -98,8 +113,8 @@ namespace sw
 
     bool Archive::saveToFile( const AbsolutePath& fileName ) const
     {
-        if ( _bytes.empty() == false )
-            return FileUtil::writeFile( fileName, _bytes.data(), _bytes.size() ).has_value();
+        if ( _dataSize > 0 )
+            return FileUtil::writeFile( fileName, getData(), _dataSize ).has_value();
         return false;
     }
 
@@ -108,15 +123,15 @@ namespace sw
         if ( pBuffer == nullptr || byteSize == 0 )
             return;
 
+        copyBorrowedBytes();
         const uint8* pBytes = static_cast<const uint8*>( pBuffer );
         _bytes.insert( _bytes.end(), pBytes, pBytes + byteSize );
-        _pData    = _bytes.data();
         _dataSize = _bytes.size();
     }
 
     bool Archive::readBytes( void* pOutBuffer, uint64 byteSize )
     {
-        const bool bInvalidReadRequest = pOutBuffer == nullptr || byteSize == 0 || _pData == nullptr;
+        const bool bInvalidReadRequest = pOutBuffer == nullptr || byteSize == 0 || getData() == nullptr;
         if ( bInvalidReadRequest )
         {
             if ( byteSize > 0 )
@@ -133,7 +148,7 @@ namespace sw
             return false;
         }
 
-        Memory::copy( pOutBuffer, _pData + _offset, byteSize );
+        Memory::copy( pOutBuffer, getData() + _offset, byteSize );
         _offset += byteSize;
         return true;
     }
@@ -143,13 +158,13 @@ namespace sw
         // 뺄셈으로 비교한다. `readBytes` · `readSubArchive` 와 같은 이유다. `_offset + byteSize` 는 `byteSize` 가 클 때 **넘쳐서
         // 작아지고** 그대로 검사를 통과하며, 그러면 부르는 쪽이 버퍼 밖을 `byteSize` 만큼 읽는다.
         // 길이가 `uint32` 인 경로들은 넘칠 수 없지만 이 함수는 `uint64` 를 받는다.
-        if ( _pData == nullptr || byteSize > _dataSize - _offset )
+        if ( getData() == nullptr || byteSize > _dataSize - _offset )
         {
             _bError = SW_TRUE;
             return nullptr;
         }
 
-        const uint8* pResult = _pData + _offset;
+        const uint8* pResult = getData() + _offset;
         _offset += byteSize;
         return pResult;
     }
@@ -172,19 +187,19 @@ namespace sw
         ( *this ) >> byteCount;
         if ( _bError == SW_TRUE || byteCount == 0 )
             return {};
-        if ( _pData == nullptr || byteCount > _dataSize - _offset )
+        if ( getData() == nullptr || byteCount > _dataSize - _offset )
         {
             _bError = SW_TRUE;
             return {};
         }
-        const string_view view{ reinterpret_cast<const utf8*>( _pData + _offset ), byteCount };
+        const string_view view{ reinterpret_cast<const utf8*>( getData() + _offset ), byteCount };
         _offset += byteCount;
         return view;
     }
 
     Archive Archive::readSubArchive( uint64 byteSize )
     {
-        if ( _pData == nullptr || byteSize > _dataSize - _offset )
+        if ( getData() == nullptr || byteSize > _dataSize - _offset )
         {
             _bError = SW_TRUE;
             Archive failedArchive( nullptr, 0 );
@@ -192,7 +207,7 @@ namespace sw
             return failedArchive;
         }
 
-        const uint8* pSubData = _pData + _offset;
+        const uint8* pSubData = getData() + _offset;
         _offset += byteSize;
         return Archive( pSubData, byteSize );
     }
@@ -244,10 +259,10 @@ namespace sw
 
     uint32 Archive::computeChecksum() const
     {
-        if ( _pData == nullptr || _dataSize == 0 )
+        if ( getData() == nullptr || _dataSize == 0 )
             return 0;
 
-        return Hash::compute<HashAlgorithm::CRC32>( _pData, _dataSize );
+        return Hash::compute<HashAlgorithm::CRC32>( getData(), _dataSize );
     }
 
     void Archive::writeChecksum()
@@ -258,12 +273,12 @@ namespace sw
 
     bool Archive::validateChecksum() const
     {
-        if ( _dataSize < sizeof( uint32 ) || _pData == nullptr )
+        if ( _dataSize < sizeof( uint32 ) || getData() == nullptr )
             return false;
 
         uint32 storedChecksum = 0;
-        Memory::copy( &storedChecksum, _pData + _dataSize - sizeof( uint32 ), sizeof( uint32 ) );
-        const uint32 computed = Hash::compute<HashAlgorithm::CRC32>( _pData, _dataSize - sizeof( uint32 ) );
+        Memory::copy( &storedChecksum, getData() + _dataSize - sizeof( uint32 ), sizeof( uint32 ) );
+        const uint32 computed = Hash::compute<HashAlgorithm::CRC32>( getData(), _dataSize - sizeof( uint32 ) );
         return storedChecksum == computed;
     }
 
@@ -481,7 +496,7 @@ namespace sw
 
         if ( byteCount > 0 )
         {
-            if ( _pData == nullptr || byteCount > _dataSize - _offset )
+            if ( getData() == nullptr || byteCount > _dataSize - _offset )
             {
                 _bError = SW_TRUE;
                 outData.clear();
@@ -509,7 +524,7 @@ namespace sw
 
         if ( byteCount > 0 )
         {
-            if ( _pData == nullptr || byteCount > _dataSize - _offset )
+            if ( getData() == nullptr || byteCount > _dataSize - _offset )
             {
                 _bError = SW_TRUE;
                 outBytes.clear();
@@ -697,25 +712,25 @@ namespace sw
 
     string Archive::convertFromBinary( const TypeInfo& typeInfo, const SerializeFormat format, const SerializeWriteParams& params )
     {
-        const bool bNothingToConvert = _pData == nullptr || _offset >= _dataSize || typeInfo._size == 0;
+        const bool bNothingToConvert = getData() == nullptr || _offset >= _dataSize || typeInfo._size == 0;
         if ( bNothingToConvert )
             return {};
 
-        return SerializerTranscode::transcodeFromBinary( _pData + _offset, _dataSize - _offset, typeInfo, format, params );
+        return SerializerTranscode::transcodeFromBinary( getData() + _offset, _dataSize - _offset, typeInfo, format, params );
     }
 
     void Archive::writeVarUint( uint64 value )
     {
+        copyBorrowedBytes();
         VarIntUtil::encodeVarUint64( value, _bytes );
-        _pData    = _bytes.data();
         _dataSize = _bytes.size();
         _offset   = _dataSize;
     }
 
     void Archive::writeVarInt( int64 value )
     {
+        copyBorrowedBytes();
         VarIntUtil::encodeVarInt64( value, _bytes );
-        _pData    = _bytes.data();
         _dataSize = _bytes.size();
         _offset   = _dataSize;
     }
@@ -724,13 +739,13 @@ namespace sw
     uint64 Archive::readVarUint<uint64>()
     {
         uint64 value = 0;
-        if ( _bError == SW_TRUE || _pData == nullptr || _offset >= _dataSize ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
+        if ( _bError == SW_TRUE || getData() == nullptr || _offset >= _dataSize ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
         {
             _bError = SW_TRUE;
             return 0;
         }
         size_t inoutOffset = static_cast<size_t>( _offset );
-        if ( VarIntUtil::decodeVarUint64( _pData, static_cast<size_t>( _dataSize ), inoutOffset, value ) == false )
+        if ( VarIntUtil::decodeVarUint64( getData(), static_cast<size_t>( _dataSize ), inoutOffset, value ) == false )
         {
             _bError = SW_TRUE;
             return 0;
@@ -763,13 +778,13 @@ namespace sw
     int64 Archive::readVarInt<int64>()
     {
         int64 value = 0;
-        if ( _bError == SW_TRUE || _pData == nullptr || _offset >= _dataSize ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
+        if ( _bError == SW_TRUE || getData() == nullptr || _offset >= _dataSize ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
         {
             _bError = SW_TRUE;
             return 0;
         }
         size_t inoutOffset = static_cast<size_t>( _offset );
-        if ( VarIntUtil::decodeVarInt64( _pData, static_cast<size_t>( _dataSize ), inoutOffset, value ) == false )
+        if ( VarIntUtil::decodeVarInt64( getData(), static_cast<size_t>( _dataSize ), inoutOffset, value ) == false )
         {
             _bError = SW_TRUE;
             return 0;
