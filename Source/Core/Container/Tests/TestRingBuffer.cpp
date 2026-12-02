@@ -20,14 +20,25 @@ namespace
         using SampleRing = RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>;
 
         static constexpr uint32 kSeqlockCapacity = 64;
-        static constexpr uint32 kThreadCount     = 4;
-        static constexpr uint32 kPushCount       = 20000;
+        // 용량 2 에 쓰기 8 개면 번호가 2 차이 나는 쓰기(같은 칸)가 늘 함께 돈다. 값이 넓을수록 겹치는 구간이 길다.
+        static constexpr uint32 kLapCapacity    = 2;
+        static constexpr uint32 kLapThreadCount = 8;
+        static constexpr uint32 kLapPushCount   = 50000;
 
-        /** @brief 두 칸이 서로 맞는지로 찢어진 값을 알아보는 값입니다. */
-        struct CheckedValue
+        /** @brief 모든 낱말이 같은 값입니다. 다른 낱말이 하나라도 있으면 두 쓰기가 섞인 값입니다. */
+        struct WideCheckedValue
         {
-            uint64 _value{ 0 };
-            uint64 _inverse{ ~0ull };
+            uint64 _arrWord[16]{};
+
+            bool isTorn() const
+            {
+                for ( const uint64 word : _arrWord )
+                {
+                    if ( word != _arrWord[0] )
+                        return true;
+                }
+                return false;
+            }
         };
 
         /** @brief (생산자 스레드) 0, 1, 2 … 를 @p totalSample 개까지 @p chunk 개씩 넣는다. 가득 차면 빈 자리가 날 때까지 다시 넣는다. */
@@ -197,33 +208,40 @@ SW_TEST_CASE( RingBufferTest, SeqlockOverflowKeepsTheNewestValuesInOrder )
     SW_EXPECT_EQUAL( 0u, countAfterClear );
 }
 
-/** @brief [RingBufferTest] (seqlock) 여러 스레드가 넣는 동안 읽어도 덮이는 중인 칸은 건너뛰어 찢어진 값을 넘기지 않는다 */
+/**
+ * @brief [RingBufferTest] (seqlock) 여러 스레드가 바퀴를 겹쳐 넣는 동안 읽어도 두 쓰기가 섞인 값을 넘기지 않는다
+ * @details 한 바퀴 차이 나는 두 쓰기가 한 칸에 함께 들어가는 경우를 만든다. 칸을 잡지 않고 쓰면 먼저 끝난 쪽의 끝 스탬프가 뒤 쓰기의 낱말 위에 남아
+ *          읽는 쪽의 앞뒤 스탬프 확인을 통과한다.
+ */
 SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
 {
     using Internal = RingBufferTestInternal;
-    RingBuffer<Internal::CheckedValue, Internal::kSeqlockCapacity, RingThreading::SeqlockMultipleWriters> ring;
-    atomic<uint32>                                                                                        writerDoneCount{ 0 };
-    vector<std::thread>                                                                                   listThread;
-    for ( uint32 threadIndex = 0; threadIndex < Internal::kThreadCount; ++threadIndex )
+    using LapRing  = RingBuffer<Internal::WideCheckedValue, Internal::kLapCapacity, RingThreading::SeqlockMultipleWriters>;
+    LapRing             ring;
+    atomic<uint32>      writerDoneCount{ 0 };
+    vector<std::thread> listThread;
+    for ( uint32 threadIndex = 0; threadIndex < Internal::kLapThreadCount; ++threadIndex )
     {
         listThread.emplace_back( [&ring, &writerDoneCount, threadIndex]()
         {
-            for ( uint32 pushIndex = 0; pushIndex < Internal::kPushCount; ++pushIndex )
+            for ( uint32 pushIndex = 0; pushIndex < Internal::kLapPushCount; ++pushIndex )
             {
-                Internal::CheckedValue value;
-                value._value   = ( static_cast<uint64>( threadIndex ) << 32 ) | pushIndex;
-                value._inverse = ~value._value;
+                Internal::WideCheckedValue value;
+                for ( uint64& word : value._arrWord )
+                {
+                    word = ( static_cast<uint64>( threadIndex ) << 32 ) | pushIndex;
+                }
                 ring.push( value );
             }
             writerDoneCount.fetch_add( 1 );
         } );
     }
     uint32 tornCount = 0;
-    while ( writerDoneCount.load() < Internal::kThreadCount )
+    while ( writerDoneCount.load() < Internal::kLapThreadCount )
     {
-        ring.forEach( [&]( const Internal::CheckedValue& value )
+        ring.forEach( [&]( const Internal::WideCheckedValue& value )
         {
-            if ( value._inverse != ~value._value )
+            if ( value.isTorn() )
                 ++tornCount;
         } );
     }
@@ -233,8 +251,22 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
     }
     SW_EXPECT_EQUAL( 0u, tornCount );
 
-    uint32 countAfterJoin = 0;
-    ring.forEach( [&]( const Internal::CheckedValue& )
-    { ++countAfterJoin; } );
-    SW_EXPECT_EQUAL( Internal::kSeqlockCapacity, countAfterJoin );
+    // 겹친 쓰기가 버린 칸이 쓰는 중으로 남지 않았다: 혼자 넣으면 용량만큼 차례대로 읽힌다.
+    for ( uint64 valueIndex = 0; valueIndex < Internal::kLapCapacity; ++valueIndex )
+    {
+        Internal::WideCheckedValue value;
+        for ( uint64& word : value._arrWord )
+        {
+            word = ~valueIndex;
+        }
+        ring.push( value );
+    }
+    vector<uint64> listFirstWord;
+    ring.forEach( [&]( const Internal::WideCheckedValue& value )
+    { listFirstWord.push_back( value._arrWord[0] ); } );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLapCapacity ), listFirstWord.size() );
+    for ( uint64 valueIndex = 0; valueIndex < Internal::kLapCapacity; ++valueIndex )
+    {
+        SW_EXPECT_EQUAL( ~valueIndex, listFirstWord[valueIndex] );
+    }
 }
