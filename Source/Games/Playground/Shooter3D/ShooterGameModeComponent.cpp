@@ -42,7 +42,9 @@ namespace sw
     {
         struct ShooterGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHOT" };
+            static constexpr FormatDesc kStateFormat{ "SHOT", 1 }; // 1: 적마다의 시뮬레이션 상태 · 복제 번호를 싣는다
+            /** @brief 적 기록 하나의 최소 바이트입니다(스폰 id · 복제 번호 · 얼굴 씨앗 · 종류 · 처치 표시 · 상태 바이트 개수). */
+            static constexpr uint32 kMinEnemyStateBytes = 3 * sizeof( uint32 ) + 2 * sizeof( uint8 ) + sizeof( uint32 );
             /** @brief 감독 프로필의 항목이 고르는 일(`effect`)의 낱말입니다 — 항목 id 는 데이터가 마음대로 짓고, 무엇을 할지만 이 낱말로 적는다. */
             static constexpr const utf8* kEffectElite  = "Elite";  ///< 조우: 정예 종류로 낸다(비우면 보통 종류)
             static constexpr const utf8* kEffectAmmo   = "Ammo";   ///< 보상: 탄약 상자
@@ -136,6 +138,7 @@ namespace sw
         , _effectPool{ string{}, 0, SpawnLifetime::Derived }
         , _tracerPool{ string{}, 0, SpawnLifetime::Derived }
         , _listPendingEnemy{}
+        , _listRestoredEnemy{}
         , _listPendingEffect{}
         , _listReplicaSample{}
         , _listPendingReplica{}
@@ -145,7 +148,6 @@ namespace sw
         , _listPlayerScratch{}
         , _resultKillCount{}
         , _pendingHeal{ 0.0f }
-        , _spawnCursor{ 0 }
         , _profileReload{}
         , _enemyNetIDAllocator{}
         , _appliedAutoPlay{ -1 }
@@ -164,6 +166,7 @@ namespace sw
     {
         collectBoxes();
         collectFloors();
+        _listRestoredEnemy.clear(); // 앞 판에서 읽고 세우기 전에 끝난 기록이다
         const NetLinkValue* pLink = SceneNetLinkSubsystem::findBoundFor( *this );
         _bReplica                 = pLink != nullptr && pLink->_role == NetPeerRole::Client ? SW_TRUE : SW_FALSE;
         if ( _bReplica == SW_FALSE )
@@ -192,10 +195,36 @@ namespace sw
         io.value( bPacing );
         if ( io.check( bPacing != SW_TRUE || _bPacingReady != SW_FALSE ) == false )
             return;
-        // 감독은 단계 · 웨이브 · 예산 · 산 스폰까지 잇는다. 적 모습은 복원 뒤 걷히고(`onViewsDespawned`) 감독 예산으로 섰던 것만 같은 스폰 id 로 다시 선다.
+        // 감독은 단계 · 웨이브 · 예산 · 산 스폰까지 잇는다.
         if ( bPacing == SW_TRUE )
             io.value( _director );
+        io.value( _enemyNetIDAllocator );
+        // 적은 복원 뒤 걷히고(`onViewsDespawned`) 다음 플러시가 이 기록대로 다시 세운다. 무리 · 정예와 쓰러져 시체 시간을 기다리는 적도 싣는다.
+        vector<RestoredEnemy> listEnemy;
+        if ( io.isWriting() && _bReplica == SW_FALSE )
+        {
+            for ( const EnemyRecord& record : _listEnemy )
+            {
+                RestoredEnemy& saved = listEnemy.emplace_back();
+                saved._record        = record;
+                if ( ShooterEnemyComponent* pEnemy = findOn<ShooterEnemyComponent>( record._object ) )
+                    pEnemy->writeSimulationState( saved._stateBytes );
+            }
+        }
+        io.list( listEnemy, ShooterGameModeComponentInternal::kMinEnemyStateBytes, [this, &io]( RestoredEnemy& enemy )
+        {
+            EnemyRecord& record = enemy._record;
+            io.value( record._spawnID );
+            io.value( record._netObjectID );
+            io.value( record._appearanceSeed );
+            io.value( record._kindIndex );
+            io.flag( record._bCounted );
+            io.check( record._kindIndex == kEliteKindIndex || record._kindIndex < _listEnemyKind.size() );
+            io.list( enemy._stateBytes );
+        } );
         io.end();
+        if ( io.isReading() && io.isOk() )
+            _listRestoredEnemy = std::move( listEnemy );
     }
 
     void ShooterGameModeComponent::onStateRestored( bool bRestored )
@@ -272,18 +301,8 @@ namespace sw
             _tracerPool.destroyAll( *pManager );
         }
         _listEnemyView.clear();
-        _listPendingEnemy.clear();
+        _listPendingEnemy.clear(); // 판을 열며 쌓은 요청이다. 복원한 적은 `_listRestoredEnemy` 가 다음 플러시에서 다시 세운다
         _listPendingEffect.clear();
-        // 감독 예산으로 스폰한 적은 감독이 아직 살아 있는 것으로 센다. 같은 스폰 ID 로 다시 스폰한다(체력은 새로 채운다). 무리와 정예는 예산 밖이라 정리된 채 끝난다.
-        if ( _bPacingReady == SW_TRUE )
-        {
-            vector<uint32> listSpawnID;
-            _director.getSpawnDirector().collectAliveSpawnIDs( listSpawnID );
-            for ( const uint32 spawnID : listSpawnID )
-            {
-                requestEnemies( 1, 1.0f, spawnID, false );
-            }
-        }
     }
 
     void ShooterGameModeComponent::restartRound()
@@ -625,6 +644,12 @@ namespace sw
     {
         if ( bRespawnViews )
             spawnEffectPools( manager );
+        // 복원한 적이 먼저다 — 적 목록의 차례가 저장한 때와 같아야 다음 틱이 같다.
+        for ( const RestoredEnemy& restored : _listRestoredEnemy )
+        {
+            spawnRestoredEnemy( manager, restored );
+        }
+        _listRestoredEnemy.clear();
         for ( const EnemyRequest& request : _listPendingEnemy )
         {
             spawnEnemy( manager, request );
@@ -728,25 +753,17 @@ namespace sw
     void ShooterGameModeComponent::spawnEnemy( GameObjectManager& manager, const EnemyRequest& request )
     {
         // 종류는 정예면 정예, 나머지는 목록을 차례로 쓴다. 시드는 스폰 순번이라 같은 판은 같은 얼굴이 나온다.
-        const uint8             kindIndex   = request._bElite == SW_TRUE ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
-        const ShooterEnemyKind& kind        = findKind( kindIndex );
-        const uint32            seed        = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
-        const uint32            netObjectID = _enemyNetIDAllocator.allocate(); // 늘기만 하는 번호라 짝 열쇠로도 쓴다. 세우지 못하면 번호 하나를 버린다
-        // 이름은 종류의 외형 프리셋(QuadShell · SkeletonMinion) - 시나리오 · 로그가 종류로 찾는다
-        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, netObjectID ), kind._preset.c_str(), kind._pool );
-        ShooterEnemyComponent*        pEnemy      = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
-        CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
-        GameObjectHandle              handle      = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
+        const uint8            kindIndex   = request._bElite == SW_TRUE ? kEliteKindIndex : static_cast<uint8>( request._slot % static_cast<uint32>( _listEnemyKind.size() ) );
+        const uint32           seed        = static_cast<uint32>( _pacingSeed ) * 7919u + request._slot;
+        const uint32           netObjectID = _enemyNetIDAllocator.allocate(); // 늘기만 하는 번호라 짝 열쇠로도 쓴다. 세우지 못하면 번호 하나를 버린다
+        ShooterEnemyComponent* pEnemy      = spawnEnemyObject( manager, kindIndex, seed, netObjectID );
         if ( pEnemy == nullptr )
         {
-            if ( pObject != nullptr )
-                retireEnemy( manager, kindIndex, handle );
             if ( request._spawnID != 0 && _bPacingReady == SW_TRUE )
                 (void)_director.notifyDespawned( request._spawnID ); // 스폰하지 못한 적의 예산 슬롯을 돌려준다.
             return;
         }
-        if ( pAppearance != nullptr )
-            pAppearance->setPreset( kind._preset.key(), seed );
+        GameObjectHandle handle = pEnemy->getOwner()->getHandle();
         // 스폰 위치를 차례로 돈다. 한 바퀴를 돌 때마다 옆으로 1.2m 비켜서 같은 위치에 겹쳐 스폰하지 않게 한다.
         float3 position{ 0.0f, 0.0f, 0.0f };
         if ( _listSpawnPoint.empty() == false )
@@ -768,13 +785,55 @@ namespace sw
             return;
         }
         EnemyRecord record;
-        record._object         = pObject->getHandle();
+        record._object         = handle;
         record._spawnID        = request._spawnID;
         record._netObjectID    = netObjectID;
         record._appearanceSeed = seed;
         record._kindIndex      = kindIndex;
         pEnemy->setNetObjectID( record._netObjectID );
         _listEnemy.push_back( record );
+    }
+
+    ShooterEnemyComponent* ShooterGameModeComponent::spawnEnemyObject( GameObjectManager& manager, uint8 kindIndex, uint32 seed, uint32 netObjectID )
+    {
+        const ShooterEnemyKind& kind = findKind( kindIndex );
+        // 이름은 종류의 외형 프리셋(QuadShell · SkeletonMinion) - 시나리오 · 로그가 종류로 찾는다
+        GameObject*                   pObject     = spawnPrefab( manager, kind._prefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, netObjectID ), kind._preset.c_str(), kind._pool );
+        ShooterEnemyComponent*        pEnemy      = pObject != nullptr ? pObject->getComponent<ShooterEnemyComponent>() : nullptr;
+        CharacterAppearanceComponent* pAppearance = pObject != nullptr ? pObject->getComponent<CharacterAppearanceComponent>() : nullptr;
+        if ( pEnemy == nullptr )
+        {
+            GameObjectHandle handle = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
+            if ( pObject != nullptr )
+                retireEnemy( manager, kindIndex, handle );
+            return nullptr;
+        }
+        if ( pAppearance != nullptr )
+            pAppearance->setPreset( kind._preset.key(), seed );
+        return pEnemy;
+    }
+
+    void ShooterGameModeComponent::spawnRestoredEnemy( GameObjectManager& manager, const RestoredEnemy& restored )
+    {
+        const EnemyRecord& saved = restored._record;
+        // 상태 바이트가 없는 기록은 저장할 때 오브젝트가 이미 없던 적이다. 세우지 않고 아래에서 다음 갱신이 하던 대로 감독에 돌려준다.
+        ShooterEnemyComponent* pEnemy = restored._stateBytes.empty() ? nullptr : spawnEnemyObject( manager, saved._kindIndex, saved._appearanceSeed, saved._netObjectID );
+        if ( pEnemy != nullptr && pEnemy->launchRestored( getOwner()->getHandle(), restored._stateBytes ) )
+        {
+            EnemyRecord record = saved;
+            record._object     = pEnemy->getOwner()->getHandle();
+            pEnemy->setNetObjectID( record._netObjectID );
+            _listEnemy.push_back( record );
+            return;
+        }
+        if ( pEnemy != nullptr )
+        {
+            SW_LOG_ERROR_ID( "ShooterGameMode.RestoredEnemyStateUnreadable", "[Shooter] the saved state of enemy %# could not be read - the enemy is not stood again", saved._netObjectID );
+            GameObjectHandle handle = pEnemy->getOwner()->getHandle();
+            retireEnemy( manager, saved._kindIndex, handle );
+        }
+        if ( saved._spawnID != 0 && saved._bCounted == SW_FALSE && _bPacingReady == SW_TRUE )
+            (void)_director.notifyDespawned( saved._spawnID );
     }
 
     void ShooterGameModeComponent::retireEnemy( GameObjectManager& manager, uint8 kindIndex, GameObjectHandle& inoutHandle )

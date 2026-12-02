@@ -154,7 +154,7 @@ namespace sw
      * @details 감독은 쌓기, 절정, 쉼 단계를 돌며 적 스폰(예산), 무리(절정 진입), 탄 채우기(쉼 진입), 수리(예산)를 정한다. 이 컴포넌트는 그 사건을 스켈레톤,
      *          탄, 체력으로 바꾼다. 적은 종류(`ShooterEnemyKind` — 프리팹 + 외형 프리셋)이고, 보통 적은 `_listEnemyKind` 를 차례로 쓰고 정예는 `_eliteEnemyKind` 이며 모습은 외형 프리셋과
      *          스폰 순번 시드로 정한다. 긴장도 신호는 받은 피해(`reportPlayerDamage`), 쓰러뜨린 적, 가까운 적 수, 탄 부족이다. 웨이브 번호는
-     *          감독의 순환 수에 1 을 더한 값이다. 스폰한 적과 효과는 핸들로 보관하고, 상태를 저장하기 전에 정리한다(`despawnViews`). 감독 예산으로 스폰한 적은 같은 스폰 ID 로 다시 스폰한다.
+     *          감독의 순환 수에 1 을 더한 값이다. 스폰한 적과 효과는 핸들로 보관하고, 상태를 복원하면 정리한다(`despawnViews`). 적은 상태에 실은 기록대로 같은 복제 번호로 다시 세우고 시뮬레이션 상태를 입힌다.
      *          적의 AI 조종자는 적 폰의 자동 빙의가 만들고 폰과 함께 지워진다.
      *
      *          자동 플레이는 AI 조종자의 빙의로 구현한다. 자동 플레이 스위치(`gv_playgroundAutoPlay`, 씬의 `_bAutoPlay`, 에디터 툴바)가 바뀌면 틱이 끝난 뒤 플러시에서 플레이어 폰을
@@ -189,7 +189,7 @@ namespace sw
         ShooterGameModeComponent();
         ~ShooterGameModeComponent() override;
 
-        /** @brief 판의 진행(처치 수, 페이싱 감독 상태)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 적과 효과는 모습이라 정리합니다. */
+        /** @brief 판의 진행(처치 수, 페이싱 감독 상태, 적마다의 시뮬레이션 상태)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 효과는 모습이라 정리합니다. */
         void serializeGameState( StateIO& io ) override;
         /** @brief 플레이어가 쓰러졌습니다. 적을 정리하고 감독을 처음부터 다시 돌립니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */
         void restartRound();
@@ -279,6 +279,16 @@ namespace sw
             uint8            _bCounted{ SW_FALSE };
         };
 
+        /**
+         * @brief 상태에서 읽은 적 하나입니다. 다음 플러시가 같은 종류 · 얼굴 · 복제 번호(짝 열쇠)로 다시 세우고 시뮬레이션 상태를 입힙니다(`spawnRestoredEnemy`).
+         * @details 언리얼 리플레이 · 세이브는 스폰한 적을 액터 상태로 직렬화해 다시 스폰한다. 여기서 적은 감독의 파생 오브젝트라 그 액터 상태를 감독 상태의 이 기록이 든다.
+         */
+        struct RestoredEnemy
+        {
+            EnemyRecord   _record{};     ///< `_object` 는 쓰지 않는다
+            vector<uint8> _stateBytes{}; ///< `ShooterEnemyComponent::writeSimulationState`. 비었으면 저장할 때 오브젝트가 이미 없던 적이다
+        };
+
         /** @brief 낼 효과 하나입니다. 틱이 끝난 뒤 풀에서 꺼냅니다. */
         struct EffectRequest
         {
@@ -310,6 +320,10 @@ namespace sw
         /** @brief 풀에서 효과 하나를 꺼냅니다. 모두 쓰고 있으면 가장 먼저 꺼낸 것을 다시 씁니다. 프리팹을 읽지 못하면 nullptr 을 반환합니다. */
         MeshComponent* acquirePooledMesh( GameObjectManager& manager, PrefabPool& inoutPool, int32 poolSize, const utf8* pName, Duration lifetimeSeconds );
         void           spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
+        /** @brief 종류 @p kindIndex 의 적 오브젝트를 짝 열쇠 @p netObjectID 로 세우고 외형(@p seed)을 입힙니다. 규칙 컴포넌트가 없으면 오브젝트를 걷고 nullptr 입니다. */
+        ShooterEnemyComponent* spawnEnemyObject( GameObjectManager& manager, uint8 kindIndex, uint32 seed, uint32 netObjectID );
+        /** @brief 상태에서 읽은 적 하나를 다시 세웁니다. 세우지 못하면 오류를 남기고 감독의 예산 슬롯을 돌려줍니다(새 판의 적으로 대신 서지 않는다). */
+        void spawnRestoredEnemy( GameObjectManager& manager, const RestoredEnemy& restored );
         /** @brief 적 종류입니다(`kEliteKindIndex` 는 정예). */
         const ShooterEnemyKind& findKind( uint8 kindIndex ) const { return kindIndex == kEliteKindIndex ? _eliteEnemyKind : _listEnemyKind[kindIndex]; }
         /** @brief 적 하나를 걷습니다 — 종류의 풀 정책이 있으면 풀에 돌려주고(스폰 상태로 되돌린다), 없으면 외형 부품을 쉬게 한 뒤 지웁니다. @p inoutHandle 을 비웁니다. */
@@ -378,6 +392,7 @@ namespace sw
         SW_TRANSIENT PrefabPool          _effectPool;
         SW_TRANSIENT PrefabPool          _tracerPool;
         SW_TRANSIENT vector<EnemyRequest> _listPendingEnemy;
+        SW_TRANSIENT vector<RestoredEnemy> _listRestoredEnemy; ///< 상태에서 읽어 다음 플러시가 다시 세울 적(`serializeGameState`)
         SW_TRANSIENT vector<EffectRequest> _listPendingEffect;
         SW_TRANSIENT vector<ShooterReplicatedEnemy> _listReplicaSample;  ///< 이번 프레임에 받은 적(네트 클라이언트)
         SW_TRANSIENT vector<ShooterReplicatedEnemy> _listPendingReplica; ///< 틱 뒤에 세울 복제 모습
@@ -387,7 +402,8 @@ namespace sw
         SW_TRANSIENT vector<GameObjectHandle> _listPlayerScratch;
         SW_TRANSIENT optional<uint32> _resultKillCount; ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
         SW_TRANSIENT float32          _pendingHeal;     ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.
-        SW_TRANSIENT uint32           _spawnCursor;     ///< 다음 적의 스폰 위치 순번.
+        PROPERTY( RuntimeState )
+        uint32 _spawnCursor{ 0 }; ///< 다음 적의 스폰 위치 순번(종류 · 자리 · 얼굴이 이것으로 정해져 상태로 싣는다)
         PROPERTY( RuntimeState )
         uint32       _killCount{ 0 };
         SW_TRANSIENT AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
