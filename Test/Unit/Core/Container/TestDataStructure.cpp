@@ -1924,9 +1924,9 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
 
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 옛 이터레이터 역참조 단언은 이 테스트가 보려는 대상이다
-    auto stale = map.find( 3 );
+    auto stale = map.find( 7 ); // 밀집 배열 0 번 — 지우면 마지막 원소(3)가 이 자리로 와 범위 안을 읽는다(세대 단언만 센다)
     SW_REQUIRE_TRUE( stale != map.end() );
-    (void)map.erase( 1 );
+    (void)map.erase( 7 );
     [[maybe_unused]] const int32 movedValue = stale->second; // 지운 자리로 옮겨 온 원소를 읽을 수 있어 세대가 달라 단언한다
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
