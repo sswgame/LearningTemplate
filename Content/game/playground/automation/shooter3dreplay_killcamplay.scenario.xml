@@ -6,9 +6,9 @@
   ② 끝나면 죽은 자리 키로 돌아가 상태 해시를 죽은 자리와 견주고(다르면 ReplaySubsystem.KillcamStateDiffers) 기록기를 다시 붙여 기록을 잇는다.
   ③ 복귀 뒤까지 기록한 파일을 처음부터 틀면 죽은 틱의 Restore 에서 같은 키로 돌아가 끝까지 틱마다 해시가 같다(Replay.Diverged 없음).
   기다림은 조건 대기(Replay.Playing · ReplayPlay)이고 전체 재생은 배속 8 로 돈다.
-  실행: App -scenario=game/playground/automation/shooter3d_replaykillcam.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3d)
+  실행: App -scenario=game/playground/automation/shooter3dreplay_killcamplay.scenario.xml -unattended (체인: ctest -R Scenario.playground.shooter3dreplay)
 -->
-<Scenario name="game.playground.shooter3d_replaykillcam" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.playground.shooter3dreplay_killcamplay" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<DevCommand line="replay.record 30"/>

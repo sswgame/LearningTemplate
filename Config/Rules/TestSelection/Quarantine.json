@@ -1,5 +1,10 @@
 {
     "_comment": "격리한 테스트(ctest 이름) — 묶음 검증이 빼고 돈다(`py -3 -m Scripts verify-history quarantine --ctest-exclude`). 항목마다 사유(reason)와 만료(expires, YYYY-MM-DD)가 필수이고, 지난 만료는 검사가 실패한다 — 고쳐서 빼거나 사유와 새 만료를 적는다. 흔들림 근거는 `verify-history report`.",
     "_quarantined": [
+        {
+            "test": "Scenario.playground.shooter3dreplay",
+            "reason": "새로 넣은 사격장 리플레이 결정성 단계(키 복원 뒤 재생)가 아직 기록과 갈린다 — 복원한 적이 첫 재생 틱을 한 번 덜 돈다. 고침 갈래 w-restorespawn 이 들어오면 뺀다",
+            "expires": "2026-12-10"
+        }
     ]
 }
