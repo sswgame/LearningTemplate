@@ -52,13 +52,11 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("mcp__codegraph__codegraph_explore", {"query": "x"})
         self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
 
-    def test_editor_ui_needs_ponytail_then_taste(self):
+    def test_editor_ui_needs_ponytail(self):
         target = {"file_path": "D:/P/Source/Editor/Panels/X.cpp"}
         self.assertIn("ponytail", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
         self.post("Skill", {"skill": "ponytail"})
         self.post("Skill", {"skill": "humanizer"})
-        self.assertIn("taste-skill", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
-        self.post("Skill", {"skill": "taste-skill"})
         self.assertIsNone(self.pre("Edit", target))
 
     def test_comments_and_commits_need_the_writing_skill(self):

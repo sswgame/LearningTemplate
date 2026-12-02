@@ -45,8 +45,6 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 
 ## App-screen rules for the editor
 
-From taste-skill `references/app-screens.md`:
-
 - **Accent on data and selection only** (selected row or tab, a dialog's primary action, a plotted series, a status needing action) — not on chrome, headers or toolbars.
 - **A toggle that is on is a neutral step** (`Base.ToggleActive`), never the accent fill.
 - **One grotesk** for all text; monospace only for logs, IDs and code. Sizes from `Typography.*`; no per-panel heading sizes.

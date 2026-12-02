@@ -78,18 +78,6 @@
       "hint": "주석 · 커밋 메시지 · .md 를 쓰기 전에 `Skill` 로 humanizer 를 부르고, 쓴 글을 그 목록으로 훑는다(사용자 결정 2026-11-26)."
     },
     {
-      "name": "taste-before-editor-ui",
-      "tools": [
-        "Edit",
-        "Write"
-      ],
-      "path": "/(Source/Editor/(Panels|Common/GUI|Common/Widgets|Viewport)|Content/editor/theme)/",
-      "requiresAny": [
-        "skill:taste-skill"
-      ],
-      "hint": "에디터 UI 를 고치기 전에 `Skill` 로 taste-skill 을 부르고 references/app-screens.md 를 따른다."
-    },
-    {
       "name": "security-before-online-server",
       "tools": [
         "Edit",
