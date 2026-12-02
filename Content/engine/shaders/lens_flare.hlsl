@@ -6,7 +6,7 @@
  * 표본 깊이가 빛 깊이 - 여유 이상이면 가리지 않은 것이다(C++ `LensFlareSpriteBuffer::computeVisibility` 와 같은 식). 방향광의 깊이는 1 이라 하늘만 보인다.
  * 구조 버퍼는 정점 단계에서만 읽는다 — GL 은 두 단계가 같은 구조 버퍼를 읽으면 링크를 거절한다(binding.hlsli 9 절). 픽셀이 쓸 값은 보간하지 않는 칸으로 넘긴다.
  * 출력은 가산 블렌드(SrcAlpha, One — XML `_blendPreset="Additive"`)라 알파 1 이면 rgb 가 그대로 더해진다.
- * Image 모양은 구간의 텍스처(g_LensFlareTexture — 머티리얼 칸 0 을 빌린다, 데칼과 같은 방식)를 스프라이트 사각형에 펴서 rgb × 알파를 곱한다.
+ * Image 모양은 구간의 텍스처(루트 상수 g_SwDrawTexture — 머티리얼 칸 0 을 빌린다, 데칼과 같은 방식)를 스프라이트 사각형에 펴서 rgb × 알파를 곱한다.
  */
 // 머티리얼 텍스처 칸을 빌려 쓰는 비머티리얼 셰이더 — Image 스프라이트 0(웹 에뮬이 이 칸만 남긴다, binding_texture.hlsli SW_MATERIAL_TEXTURE_SLOT_LIMIT).
 #if !defined( MATERIAL_TEXTURE_COUNT )
@@ -44,7 +44,7 @@ static const float2 kKernelTable[9] = { float2( 0.0f, 0.0f ), float2( 1.0f, 0.0f
 
 PSInput VSMain( uint vertexID : SV_VertexID )
 {
-    const LensFlareSprite sprite = g_LensFlareSprites[g_LensFlareFirst + vertexID / 6u];
+    const LensFlareSprite sprite = g_LensFlareSprites[SW_ROOT( g_SwDrawFirst ) + vertexID / 6u];
     const float2          corner = kCornerTable[vertexID % 6u];
     PSInput               output;
     output._position      = float4( sprite._centerHalfSize.xy + corner * sprite._centerHalfSize.zw, 0.0f, 1.0f );
@@ -86,7 +86,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
     float3 shapeColor = float3( 1.0f, 1.0f, 1.0f ) * computeShapeMask( input._local, shape );
     SW_BRANCH if ( shape == kLensFlareShapeImage )
     {
-        const float4 texel = MaterialTexture::sampleIndex( g_LensFlareTexture, float2( input._local.x * 0.5f + 0.5f, 0.5f - input._local.y * 0.5f ) );
+        const float4 texel = MaterialTexture::sampleIndex( SW_ROOT( g_SwDrawTexture ), float2( input._local.x * 0.5f + 0.5f, 0.5f - input._local.y * 0.5f ) );
         shapeColor         = texel.rgb * texel.a;
     }
     return float4( input._colorShape.rgb * shapeColor * ( visibility * input._depthFade.y ), 1.0f );

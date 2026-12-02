@@ -587,7 +587,7 @@ namespace sw
 
     void FrameRecorder::executeComputeImplementation( const PassExecuteInput& input )
     {
-        // 셰이더의 SwRootConstants(post_bloom.hlsl · depth_of_field.hlsl 의 SW_PASS_COMPUTE 절)와 같은 배치 — 16 dword 안이다(`shaderslot::kRootConstantDwords`).
+        // 셰이더의 SwRootConstants(post_bloom.hlsl · depth_of_field.hlsl 의 SW_PASS_COMPUTE 절)와 같은 배치이고 `shaderslot::kRootConstantDwords` 안이다.
         struct RootConstants
         {
             uint32  _outputIndex{ 0 };                       ///< 출력 RW 번호
@@ -720,7 +720,7 @@ namespace sw
     {
         // 루트 상수를 선언 차례로 채운다(`RenderPassInputBinding::Name` — 셰이더의 SwRootConstants 가 같은 차례다): 크기 둘 · 출력 RW · 출력 기록 · 입력 · 값.
         // 기록 · 입력은 그 차례로 머티리얼 칸 띠를 빌린다(`executeFullscreenPass` 와 같은 규약 — 에뮬은 t16+k 에 걸고 서수 k, 네이티브는 SRV 번호). 셰이더는 PassTexture::loadNamed 로 읽는다.
-        static_assert( shaderslot::kRootConstantDwords - 3u <= shaderslot::kMaterialTextureCount, "named compute textures must fit the material texture band" );
+        // 띠에 드는 칸 수는 로드 검증이 본다(`PassNamedTexturesFull`).
         FramePassContext&          context  = input._context;
         const RenderGraphPassDesc& passDesc = input._passDesc;
         uint32                     arrWord[shaderslot::kRootConstantDwords]{};
@@ -1209,10 +1209,10 @@ namespace sw
                 if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
                     return;
             }
-            // 무게는 그리기마다의 패스 상수다(post_process_material_main.hlsli 의 g_PostProcessMaterial.x). 머티리얼은 원소 하나짜리 버퍼의 0 번이다.
-            context._passValues.setFloat4( passConstantNames().get( PassConstant::PostProcessMaterial ), float4{ draw._weight, 0.0f, 0.0f, 0.0f } );
+            // 무게는 그리기마다의 루트 상수다(post_process_material_main.hlsli 의 g_SwDrawWeight). 머티리얼은 원소 하나짜리 버퍼의 0 번이다.
+            context._drawRoot._weight = draw._weight;
             context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::Materials ), draw._buffer, draw._srv );
-            context._drawMaterialCount = 1u;
+            context._drawRoot._materialCount = 1u;
             context.setPipeline( draw._pso );
             if ( bindForDraw( context, draw._pso, kInvalidDescriptorIndex, draw._pTextureSRV ) )
                 context._pCmd->draw( 3, 0 );
@@ -1260,8 +1260,8 @@ namespace sw
                     ++first; // 이 뷰의 카메라가 보지 않는 레이어의 데칼
                     continue;
                 }
-                const uint32 end = FrameRenderState::FrameDecalDraw::findDrawRunEnd( listDecal, first, viewLayerMask, bNativeBindless );
-                context._passValues.setUint( passConstantNames().get( PassConstant::DecalFirst ), first );
+                const uint32 end         = FrameRenderState::FrameDecalDraw::findDrawRunEnd( listDecal, first, viewLayerMask, bNativeBindless );
+                context._drawRoot._first = first; // decal.hlsl g_SwDrawFirst
                 context.setPipeline( pso );
                 // 상자 하나 = 삼각형 12 개(정점 버퍼 없이 SV_VertexID — decal.hlsl VSMain), 인스턴스 하나 = 데칼 하나. 앞면은 XML 의 컬(Front)이 버린다(거울 상자는 VSMain 이 감김을 되돌린다).
                 if ( bindForDraw( context, pso, kInvalidDescriptorIndex, listDecal[first]._arrTextureSRV ) )
@@ -1308,13 +1308,13 @@ namespace sw
                 arrTextureSRV[0] = pTexture->getSRV();
                 textureIndex     = Texture2D::getMaterialTextureIndex( *_pDevice, pTexture->getSRV(), 0, pTexture );
             }
-            context._passValues.setUint( passConstantNames().get( PassConstant::LensFlareTexture ), textureIndex );
-            context._passValues.setUint( passConstantNames().get( PassConstant::LensFlareFirst ), range._firstSprite );
+            context._drawRoot._texture = textureIndex; // lens_flare.hlsl g_SwDrawTexture · g_SwDrawFirst
+            context._drawRoot._first   = range._firstSprite;
             context.setPipeline( pso );
             if ( bindForDraw( context, pso, kInvalidDescriptorIndex, arrTextureSRV ) )
             {
                 context._pCmd->bindStructuredBuffer( sprites.getBuffer()._srv, shaderslot::kPassBuffer );
-                // 스프라이트 하나 = 모서리 여섯(정점 버퍼 없이 SV_VertexID 로 만든다 — lens_flare.hlsl). 구간의 시작은 g_LensFlareFirst 로 넘긴다(데칼의 g_DecalFirst 와 같은 까닭).
+                // 스프라이트 하나 = 모서리 여섯(정점 버퍼 없이 SV_VertexID 로 만든다 — lens_flare.hlsl). 구간의 시작은 루트 상수 g_SwDrawFirst 로 넘긴다(데칼과 같은 까닭).
                 context._pCmd->draw( range._spriteCount * 6u, 0 );
             }
         }
@@ -1567,8 +1567,7 @@ namespace sw
         const RHIRenderPassLoadOp depthLoad   = pass._depthTarget.empty() ? RHIRenderPassLoadOp::Load : getColorLoadFor( pass._depthTarget );
         if ( beginColorPass( context, pass._colorTarget, pass._depthTarget, targetClear, getColorLoadFor( pass._colorTarget ), depthLoad ) == false )
             return false;
-        static const hashed_string s_extensionWorld{ shaderslot::kExtensionWorld }; // 요소마다 쓰는 이름이라 한 번만 intern 한다
-        bool                       bAllDrawn{ true };
+        bool bAllDrawn{ true };
         for ( const ExtensionDrawElement& element : _extensionHost.getDrawElements() )
         {
             // 메시 표는 셋업(`FrameExtensionHost::collectFrame`)이 채웠다 — 기록 중에는 읽기만 한다. 없으면 셋업이 이유를 남겼다.
@@ -1582,18 +1581,17 @@ namespace sw
             const uint32 indexCount = mesh.getIndexCount(); // LOD 0 전체
             if ( indexCount == 0 )
                 continue;
-            // 요소마다 상수가 다르다 — 새 패스 상수 슬롯을 잡는다(앞 요소의 슬롯을 덮으면 GPU 가 나중에 읽는 백엔드에서 모두 마지막 값을 본다).
-            acquirePassCb( context );
+            // 월드 행렬은 루트 상수다(extension_draw_demo.hlsl g_SwDrawMatrix). 요소 상수가 있으면 PassCB 값이 바뀌어 bindForDraw 가 새 칸을 받는다.
             ExtensionConstantScope<FramePassContext> elementScope( context, _frameArena );
             elementScope.apply( element._arrConstant, element._constantCount );
-            context._passValues.setMatrix( s_extensionWorld, element._world ); // 확장 셰이더가 PassCB 덧붙인 칸으로 받는다(extension_draw_demo.hlsl)
-            context.setPipeline( pass._pso );                                  // 정점 슬롯을 비운다 — 메시 스트림은 그 뒤에 건다
+            context._drawRoot._matrix = element._world;
+            context.setPipeline( pass._pso ); // 정점 슬롯을 비운다 — 메시 스트림은 그 뒤에 건다
             RHIMeshVertexStreams::bind( *context._pCmd, mesh.getRenderData().getVertexBuffer(), mesh.getAttributeStreamOffset(), mesh.getVertexFormat() );
             context._pCmd->setIndexBuffer( mesh.getRenderData().getIndexBuffer(), mesh.getRenderData().getIndexStride(), 0 );
             if ( bindForDraw( context, pass._pso, kInvalidDescriptorIndex ) )
             {
                 context._pCmd->drawIndexedInstanced( indexCount, element._instanceCount, 0, 0, 0 );
-                SW_PROFILE_COUNT( "RT.Draw.extensionDraws", 1 ); // CPU 직접 그리기(요소마다 PSO · 스트림 · 상수 슬롯)
+                SW_PROFILE_COUNT( "RT.Draw.extensionDraws", 1 ); // CPU 직접 그리기(요소마다 PSO · 스트림 · 루트 행렬)
             }
         }
         context.endRenderPass();

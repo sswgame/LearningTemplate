@@ -864,6 +864,9 @@ namespace sw
                     // 루트 상수는 컴퓨트 패스의 칸이다. 풀스크린 패스는 PassCB 끝 칸(위 `kMaxNamedPassCBParams`)이라 이 상한을 걸면 맞는 패스도 거절한다.
                     if ( bNamed && bFullscreen == false && pass.countNamedRootConstants() > shaderslot::kRootConstantDwords )
                         report( "RenderPipelineAsset.PassNamedRootConstantsFull", pass, "sizes, output, output history, inputs and values do not fit the root constants (SW_ROOT_DWORD_COUNT)" );
+                    // 기록 · 입력은 머티리얼 칸 띠를 차례로 빌린다(`FrameRecorder::executeNamedComputePass`). 루트 블록(32)이 띠보다 커서 칸 수만으로는 막지 못한다.
+                    if ( bNamed && bFullscreen == false && pass.countNamedParams() - static_cast<uint32>( pass._listValue.size() ) > shaderslot::kMaterialTextureCount )
+                        report( "RenderPipelineAsset.PassNamedTexturesFull", pass, "output history and inputs do not fit the material texture band (MATERIAL_TEXTURE_COUNT)" );
                     const bool bHasOptionalStage = pass._geometryEntryPoint.empty() == false || pass._hullEntryPoint.empty() == false || pass._domainEntryPoint.empty() == false;
                     if ( pass._hullEntryPoint.empty() != pass._domainEntryPoint.empty() )
                         report( "RenderPipelineAsset.PassHullNeedsDomain", pass, "_hullEntryPoint and _domainEntryPoint go together" );

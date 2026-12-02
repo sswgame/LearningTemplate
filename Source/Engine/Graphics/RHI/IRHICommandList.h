@@ -95,7 +95,7 @@ namespace sw
          *          미리 바인딩한다. 슬롯은 항상 이름(계약 상수)으로 지정한다. 상수 버퍼를 위치 인자로 받으면 순서를 하나
          *          바꿔 넘긴 호출 한 줄이 네 백엔드에서 동시에 검은 화면을 낸다.
          * @param startVertex 시작 정점입니다. `SV_VertexID` 가 이 값을 포함하는지는 API 마다 다르다(D3D11 · D3D12 는 더하지 않는다 — D3D11.3 기능 명세 8.16).
-         *                    셰이더가 시작을 알아야 하면 루트 상수나 PassCB 로 넘긴다(화면 회전 g_SwSurfaceQuarterTurns, 렌즈 플레어 g_LensFlareFirst).
+         *                    셰이더가 시작을 알아야 하면 루트 상수나 PassCB 로 넘긴다(화면 회전 g_SwSurfaceQuarterTurns, 렌즈 플레어 g_SwDrawFirst).
          */
         virtual void draw( uint32 vertexCount, uint32 startVertex ) = 0;
         /**

@@ -113,7 +113,7 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 #endif
 
 // ------------------------------------------------------------------------------
-// 3-1) 루트/푸시 상수 — setComputeRootConstants 가 채우는 16 dword. 블록 이름은 SwRootConstants 로 고정(계약 검증 키).
+// 3-1) 루트/푸시 상수 — set*RootConstants 가 채우는 SW_ROOT_DWORD_COUNT(32) dword. 블록 이름은 SwRootConstants 로 고정(계약 검증 키).
 //      DX12 b0 space2 (32비트 루트 상수), Vulkan 푸시 상수, DX11/GL 은 b SW_SLOT_ROOT_CB_EMUL 상수버퍼 에뮬.
 //      용법(중괄호는 셰이더가 쓴다 — 매크로는 블록의 머리와 꼬리만 낸다):
 //          SW_ROOT_CONSTANTS_BEGIN
