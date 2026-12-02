@@ -18,7 +18,7 @@ namespace sw
     public:
         virtual ~IDamageNumberSink() = default;
 
-        /** @brief @p manager 의 월드 @p position 에 @p value 를 띄웁니다. */
-        virtual void spawnDamageNumber( GameObjectManager& manager, const float3& position, int32 value ) = 0;
+        /** @brief @p manager 의 월드 @p position 에 @p value 를 띄웁니다. 매니저가 const 인 까닭: 틱 워커는 쓰기 가능한 매니저를 꺼낼 수 없고, 만들기는 명령 버퍼로 건다. */
+        virtual void spawnDamageNumber( const GameObjectManager& manager, const float3& position, int32 value ) = 0;
     };
 } // namespace sw

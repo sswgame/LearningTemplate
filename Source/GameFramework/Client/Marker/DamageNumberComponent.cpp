@@ -101,12 +101,11 @@ namespace sw
             scheduleRefresh();
     }
 
-    void DamageNumberComponent::spawnNumber( GameObjectManager& manager, const float3& position, int32 value )
+    void DamageNumberComponent::spawnNumber( const GameObjectManager& manager, const float3& position, int32 value )
     {
-        GameObjectManager* pManager = &manager;
-        manager.executeOrDeferPostTick( SW_DELEGATE_LAMBDA( GameObjectManager::PostTickDelegate, [pManager, position, value]()
+        manager.executeOrDeferPostTickOnScene( [position, value]( GameObjectManager& sceneManager )
         {
-            GameObject* pNumber = pManager->createGameObject( hashed_string( "DamageNumber" ) );
+            GameObject* pNumber = sceneManager.createGameObject( hashed_string( "DamageNumber" ) );
             if ( pNumber == nullptr )
                 return;
             pNumber->setTransient( true ); // 잠깐 떠오르는 표시다 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
@@ -121,7 +120,7 @@ namespace sw
             if ( pNumberUI == nullptr )
                 return;
             pNumberUI->setDamageValue( value );
-        } ) );
+        } );
     }
 
     void DamageNumberComponent::setColor( const SRGBColor& color )
@@ -188,7 +187,7 @@ namespace sw
     public:
         static constexpr const utf8* kModulePartName = "DamageNumberSpawner";
 
-        void spawnDamageNumber( GameObjectManager& manager, const float3& position, int32 value ) override { DamageNumberComponent::spawnNumber( manager, position, value ); }
+        void spawnDamageNumber( const GameObjectManager& manager, const float3& position, int32 value ) override { DamageNumberComponent::spawnNumber( manager, position, value ); }
     };
 
     SW_MODULE_PART( Engine, DamageNumberSpawner, IDamageNumberSink );
