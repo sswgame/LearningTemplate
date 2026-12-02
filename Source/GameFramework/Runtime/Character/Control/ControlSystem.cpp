@@ -21,6 +21,7 @@
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
+#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -161,6 +162,18 @@ namespace sw
     InputSubsystem* ControlSystem::findInputManager() const
     {
         return _pInputOverride != nullptr ? _pInputOverride : game::findSubsystem<InputSubsystem>();
+    }
+
+    InputSubsystem* ControlSystem::findLiveInput( const GameObjectManager& manager )
+    {
+        // 재생 세계가 틱을 돌 때만 걸리는 기록(`isPlayingBack`)으로는 트는 동안의 호스트 dt 0 프레임을 못 거른다 — 세션이 트는지도 본다.
+        const ReplaySubsystem* const pReplay = game::findSubsystem<ReplaySubsystem>();
+        if ( pReplay != nullptr && pReplay->isPlaying() )
+            return nullptr;
+        const ControlSystem* const pControl = find( manager );
+        if ( pControl == nullptr )
+            return game::findSubsystem<InputSubsystem>();
+        return pControl->isPlayingBack() ? nullptr : pControl->findInputManager();
     }
 
     const IInputCaptureQuery* ControlSystem::findInputCapture() const

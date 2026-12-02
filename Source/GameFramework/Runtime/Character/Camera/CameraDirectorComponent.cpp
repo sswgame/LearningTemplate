@@ -31,6 +31,7 @@
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Character/Camera/CameraSystem.h"
 #include "GameFramework/Runtime/Character/Camera/ICameraCollisionProbe.h"
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -63,6 +64,14 @@ namespace sw
                 outYaw   = MathUtil::atan2( forward._x, forward._z );
                 outPitch = -MathUtil::asin( MathUtil::clamp( forward._y, -1.0f, 1.0f ) );
                 return true;
+            }
+
+            /** @brief 리그가 읽을 실제 입력입니다. 리플레이를 트는 동안 · 매니저 밖이면 nullptr 이라 재생 화면이 기록과 같다(`ControlSystem::findLiveInput`). */
+            static const InputSubsystem* findLiveInput( const Component& rig )
+            {
+                const GameObject* const        pOwner   = rig.getOwner();
+                const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+                return pManager != nullptr ? ControlSystem::findLiveInput( *pManager ) : nullptr;
             }
 
             /**
@@ -469,7 +478,7 @@ namespace sw
     void CameraDirectorComponent::gatherContextInput()
     {
         _listHeldContext.clear();
-        const InputSubsystem* pInput = _bReadInput ? game::findSubsystem<InputSubsystem>() : nullptr;
+        const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
         if ( pInput == nullptr )
             return;
         const GameInputView inputMap( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력은 조준을 켜지 않는다
@@ -532,7 +541,7 @@ namespace sw
 
     void CameraDirectorComponent::gatherInput( float32 deltaTime )
     {
-        const InputSubsystem* pInput = _bReadInput ? game::findSubsystem<InputSubsystem>() : nullptr;
+        const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
         if ( pInput == nullptr )
             return;
         const GameInputView inputMap( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 카메라가 보지 않는다
