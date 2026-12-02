@@ -532,6 +532,18 @@ namespace sw
         _pEngine->stopAllPlayback();
     }
 
+    void AudioSubsystem::resetToolState()
+    {
+        if ( _bInitialized == false )
+            return;
+        _listBusVolume.clear();
+        _pEngine->resetBusUserState();
+        setMasterVolume( _masterVolume );
+        setMusicVolume( _musicVolume );
+        setSFXVolume( _sfxVolume );
+        setMute( _bMuted != SW_FALSE );
+    }
+
     const utf8* AudioSubsystem::findGameInstanceState() const
     {
         return _musicPath.empty() ? nullptr : "music"; // 보이스는 오디오 스레드가 멈춘다(`stopAllPlayback`) — 게임 스레드의 게시 값은 블록 하나 늦다

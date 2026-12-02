@@ -236,6 +236,11 @@ namespace sw
     {
         return EngineSubsystemHost::kClient;
     }
+
+    void FrameRendererSubsystem::resetToolState()
+    {
+        _frameRenderer->setSceneViewMode( RenderViewMode::Lit );
+    }
 } // namespace sw
 
 namespace sw

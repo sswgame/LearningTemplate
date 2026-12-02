@@ -136,11 +136,13 @@ namespace sw
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = IEngineAudioDriver::kOwnerSubsystemName;
         /** @brief 기동 순서의 자리 — 장치를 열지 못해도 오프라인으로 선다. 음성 스트리밍이 태스크를 쓴다(서버는 장치 없는 NullAudioBackend). */
-        SubsystemInitResult     initializeSubsystem() override;
-        void                    shutdownSubsystem() override { shutdown(); }
-        const utf8*             getSubsystemName() const override { return kSubsystemName; }
-        void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*             findGameInstanceState() const override;
+        SubsystemInitResult initializeSubsystem() override;
+        void                shutdownSubsystem() override { shutdown(); }
+        const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        const utf8*         findGameInstanceState() const override;
+        /** @brief 믹서 창이 건 버스 음소거 · 솔로 · 볼륨을 지웁니다. 사용자 설정이 정하는 값(master · music · sfx 볼륨, 음소거)은 지금 값으로 다시 건다. */
+        void                    resetToolState() override;
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 씬 매니저 · 사용자 설정은 오디오 뒤에 선다 — 오디오를 모르는 쪽이 기능 이름을 적지 않게 기능 쪽이 적는다(서버는 오디오를 짓지 않는다). */
         span<const utf8* const>    getSubsystemDependents() const override;

@@ -165,6 +165,28 @@ SW_TEST_CASE( AudioSnapshotMixerTest, UserStateCombinesWithData )
     SW_EXPECT_TRUE( mixer.isBusSolo( musicIndex ) );
 }
 
+/** @brief [AudioSnapshotMixerTest] 사용자 상태 되돌리기(자동화 단계 사이)는 믹서 창이 건 볼륨 · 음소거 · 솔로를 풀고 그래프 데이터의 음소거만 남긴다 */
+SW_TEST_CASE( AudioSnapshotMixerTest, ResetUserStateKeepsOnlyData )
+{
+    AudioMixerDef desc       = Util::makeDesc();
+    desc._listBus[1]._bMuted = true;
+    AudioMixer mixer;
+    SW_REQUIRE_TRUE( mixer.initialize( desc, AudioChannelLayout::Stereo ) );
+    AudioSnapshotMixer  snapshots;
+    const hashed_string master( AudioMixerDef::kBusMaster );
+    const uint32        masterIndex = mixer.findBusIndex( master ).value();
+    const uint32        musicIndex  = mixer.findBusIndex( hashed_string( "music" ) ).value();
+
+    snapshots.setBusUserVolume( mixer, master, 0.25f );
+    snapshots.setBusMuted( mixer, master, true );
+    snapshots.setBusSolo( mixer, master, true );
+    snapshots.resetBusUserState( mixer );
+    SW_EXPECT_NEAR( 1.0f, mixer.getBusUserVolume( masterIndex ), 0.0001f );
+    SW_EXPECT_FALSE( mixer.isBusMuted( masterIndex ) );
+    SW_EXPECT_FALSE( mixer.isBusSolo( masterIndex ) );
+    SW_EXPECT_TRUE( mixer.isBusMuted( musicIndex ) );
+}
+
 /** @brief [AudioSnapshotMixerTest] 믹서를 갈아 끼우면 사용자 상태는 옮겨 가고(그때 생긴 버스 포함), 새 그래프에 없는 스냅샷은 지운다 */
 SW_TEST_CASE( AudioSnapshotMixerTest, AdoptMixerKeepsUserStateAndDropsLostSnapshots )
 {

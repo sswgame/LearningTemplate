@@ -96,6 +96,17 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DisabledCategoryIsHidden )
     SW_EXPECT_EQUAL( size_t( 2 ), queue.getVisibleLines().size() );
 }
 
+/** @brief [DebugDrawQueueSubsystemTest] 도구 상태 되돌리기(자동화 단계 사이)는 끈 카테고리를 다시 켠다. 게임 인스턴스 끝(`resetGameInstanceState`)은 켜짐을 두는 것과 다르다 */
+SW_TEST_CASE( DebugDrawQueueSubsystemTest, ResetToolStateEnablesCategories )
+{
+    DebugDrawQueueSubsystem queue;
+    queue.setCategoryEnabled( "AI", false );
+    queue.resetGameInstanceState( GameInstanceBoundary::Ended );
+    SW_EXPECT_FALSE( queue.isCategoryEnabled( "AI" ) );
+    queue.resetToolState();
+    SW_EXPECT_TRUE( queue.isCategoryEnabled( "AI" ) );
+}
+
 /**
  * @brief [DebugDrawQueueSubsystemTest] 상자는 모서리 열둘, 반 크기 0 인 축이 있으면(2D) 사각형 넷이고 회전을 받는다
  */

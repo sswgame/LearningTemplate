@@ -102,6 +102,15 @@ namespace sw
             clear(); // 카테고리 켜짐은 도구 설정이라 남는다
     }
 
+    void DebugDrawQueueSubsystem::resetToolState()
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        for ( auto& entry : _mapCategoryEnabled )
+        {
+            entry.second = 1;
+        }
+    }
+
     const utf8* DebugDrawQueueSubsystem::findGameInstanceState() const
     {
         ScopedLock<mutex> lock{ _mutex };

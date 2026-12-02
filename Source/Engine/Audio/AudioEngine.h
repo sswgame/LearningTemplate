@@ -191,6 +191,8 @@ namespace sw
         void setBusMuted( const hashed_string& bus, bool bMuted );
         /** @brief 버스를 솔로로 둡니다. */
         void setBusSolo( const hashed_string& bus, bool bSolo );
+        /** @brief 버스 사용자 상태(볼륨 · 음소거 · 솔로)를 모두 지워 그래프의 값으로 되돌립니다(새 프로세스의 믹서). */
+        void resetBusUserState();
         /** @brief 게임 파라미터(RTPC)를 정합니다. 라이브러리의 범위로 묶고 `_seekSpeed` 로 따라갑니다. */
         void setParameter( const hashed_string& name, float32 value );
         /** @brief 에미터 하나에만 적용되는 파라미터 값을 정합니다. 전역 값보다 우선합니다. */
@@ -283,6 +285,7 @@ namespace sw
             SetBusUserVolume,
             SetBusMuted,
             SetBusSolo,
+            ResetBusUserState,
             SwapMixer,
             SetLibrary,
             SetRandomSeed,

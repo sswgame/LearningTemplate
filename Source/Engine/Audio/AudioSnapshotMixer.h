@@ -42,6 +42,8 @@ namespace sw
         void setBusUserVolume( AudioMixer& mixer, const hashed_string& bus, float32 volume );
         void setBusMuted( AudioMixer& mixer, const hashed_string& bus, bool bMuted );
         void setBusSolo( AudioMixer& mixer, const hashed_string& bus, bool bSolo );
+        /** @brief 버스 사용자 상태를 모두 기본값(볼륨 1 · 음소거 · 솔로 없음)으로 그래프에 다시 걸고 지웁니다. 남는 것은 그래프 데이터의 음소거 · 솔로뿐이다. */
+        void resetBusUserState( AudioMixer& mixer );
 
         /** @brief 새 그래프로 바뀐 뒤 부릅니다. 버스 사용자 상태를 다시 적용하고, 스냅샷 설명자를 이름으로 다시 찾습니다(없어진 이름은 지운다). */
         void applyMixer( AudioMixer& mixer );

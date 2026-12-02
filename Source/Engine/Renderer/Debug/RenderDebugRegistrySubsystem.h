@@ -178,6 +178,8 @@ namespace sw
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         void                shutdownSubsystem() override {}
         const utf8*         getSubsystemName() const override { return kSubsystemName; }
+        /** @brief 프레임 디버거 멈춤 지점을 끕니다(새 프로세스의 값). Render Targets 창 · `framedebug` 이 걸고 창을 닫아도 남는다. */
+        void resetToolState() override { setFrameDebugger( FrameDebuggerSettings{} ); }
 
         RenderDebugRegistrySubsystem()                                                 = default;
         ~RenderDebugRegistrySubsystem() override                                       = default;
