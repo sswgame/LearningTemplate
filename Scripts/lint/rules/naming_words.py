@@ -317,6 +317,10 @@ class NameTable:
                         record(suffix, name, f"가 같은 헤더의 주인 형식 {name[:-len(suffix)]} 옆에 있다")
         return list_row
 
+    def classify_banned(self, path: str, code: str) -> list[Row]:
+        """C++ 글 하나(주석 · 문자열을 지운 것)의 옛 이름. 코드 뿌리 밖 테스트(`Test/Integration`)도 엔진 API 를 부르므로 이 판정은 받는다."""
+        return [Row("banned", name, f"{path}: 옛 이름 '{name}' — {self.banned_names[name]}", path) for name in self.find_banned_names(code)] if self.banned_names else []
+
     def classify_code(self, path: str, code: str) -> list[Row]:
         """C++ 글 하나(주석 · 문자열을 지운 것)의 위반 — word 밖의 판정."""
         list_row: list[Row] = []
@@ -325,10 +329,7 @@ class NameTable:
             if not self.keeps(name):
                 list_row.append(Row(rule, name, f"{path}: {hint}", path, key))
 
-        banned_names = self.banned_names
-        if banned_names:
-            for name in self.find_banned_names(code):
-                list_row.append(Row("banned", name, f"{path}: 옛 이름 '{name}' — {banned_names[name]}", path))
+        list_row += self.classify_banned(path, code)
         for word, name in collect_words(code):
             if self.keeps(name):
                 continue
@@ -522,7 +523,7 @@ class NamingWordsRule(LintRule):
         return NameTable({**self.read_table(), "_bannedNames": self.read_table("BannedNames")["_bannedNames"]})
 
     def selects(self, path: str) -> bool:
-        return declares_names(path)
+        return declares_names(path) or (is_test_path(path) and path.endswith(ENGINE_CPP_SUFFIXES))
 
     def find_table_reach(self, table: str) -> list[str] | None:
         """
@@ -543,6 +544,8 @@ class NamingWordsRule(LintRule):
         return list_files_with_text(self.root, set_name)
 
     def inspect(self, file: SourceFile) -> list[Row]:
+        if file.path.endswith(ENGINE_CPP_SUFFIXES) and not file.path.startswith(CODE_ROOTS):   # 통합 테스트 드라이버 · 픽스처는 일부러 규칙을 어기지만 옛 API 이름은 빌드를 깬다
+            return self.names.classify_banned(file.path, file.code_with_macros)
         if not file.path.startswith(CODE_ROOTS) or not file.path.endswith(ENGINE_CPP_SUFFIXES):
             list_name = list_file_names(file.path, file.text)
             return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name))

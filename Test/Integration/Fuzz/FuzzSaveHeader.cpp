@@ -12,8 +12,9 @@ namespace
     FuzzSaveHeaderFunction loadFuzzFunction()
     {
         const sw::optional<sw::AbsolutePath> libraryPath = sw::AbsolutePath::tryMake( sw::DynamicLibrary::findModuleLibraryPath( "FuzzSaveHeaderCore" ) );
-        void* const                          pHandle     = libraryPath.has_value() ? sw::DynamicLibrary::loadLibraryAt( *libraryPath ) : nullptr;
-        void* const                          pSymbol     = pHandle != nullptr ? sw::DynamicLibrary::getDynamicSymbol( pHandle, "swFuzzSaveHeader" ) : nullptr;
+        // 받은 함수 포인터를 함수 정적이 쥐므로 프로세스 끝까지 둔다
+        const sw::DynamicLibraryView         library     = libraryPath.has_value() ? sw::DynamicLibrary::loadAt( *libraryPath ).leakForProcessLifetime() : sw::DynamicLibraryView{};
+        void* const                          pSymbol     = library.findSymbol( "swFuzzSaveHeader" );
         if ( pSymbol == nullptr )
             std::abort();
         return reinterpret_cast<FuzzSaveHeaderFunction>( pSymbol );
