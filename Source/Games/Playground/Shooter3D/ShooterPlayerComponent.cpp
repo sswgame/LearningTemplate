@@ -278,13 +278,16 @@ namespace sw
         GameObject*                   pOwner    = getOwner();
         FirstPersonCameraComponent*   pCamera   = pOwner != nullptr ? pOwner->getComponent<FirstPersonCameraComponent>() : nullptr;
         ShooterBodyMovementComponent* pMovement = findMovement();
-        if ( pMovement != nullptr )
-            pMovement->teleport( AbsolutePosition{ _spawnPosition } );
-        else
+        // 시작 자리 · 시작 시점은 새 판에서만 둔다. 되살린 플레이어(리플레이 키 · 세이브)는 읽은 자리 · 조종 회전에서 잇는다.
+        const bool bFreshSpawn = isStateRestored() == false;
+        if ( pMovement == nullptr )
             SW_LOG_ERROR_ID( "ShooterPlayer.PlayerObjectNoShooterBodyMovementComponent", "[Shooter] the player object has no ShooterBodyMovementComponent - the player cannot move" );
+        else if ( bFreshSpawn )
+            pMovement->teleport( AbsolutePosition{ _spawnPosition } );
         if ( pCamera != nullptr )
         {
-            pCamera->setAngles( 0.0f, 0.0f );
+            if ( bFreshSpawn )
+                pCamera->setAngles( 0.0f, 0.0f );
             pCamera->setEyePosition( getEyePosition() );
         }
         _bWeaponModelDirty = SW_TRUE;
