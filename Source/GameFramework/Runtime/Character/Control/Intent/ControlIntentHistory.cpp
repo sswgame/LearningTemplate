@@ -84,9 +84,9 @@ namespace sw
         appendTick( trackIndex, tick, intent );
     }
 
-    bool ControlIntentHistory::isGameModeInputTrack( const hashed_string& trackName )
+    bool ControlIntentHistory::isPawnTrack( const hashed_string& trackName )
     {
-        return StringUtil::startsWith( trackName.view(), kGameModeInputPrefix );
+        return StringUtil::startsWith( trackName.view(), kGameModeInputPrefix ) == false && trackName.view() != kCommandTrackName;
     }
 
     void ControlIntentHistory::appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent )

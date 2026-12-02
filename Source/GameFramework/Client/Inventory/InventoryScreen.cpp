@@ -8,13 +8,10 @@
 
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/TypeRegistry.h"
-#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/UI/Menu/QuantityDialogScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
@@ -25,12 +22,10 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "GameFramework/Client/Inventory/InventorySlotWidget.h"
-#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
-#include "GameFramework/Runtime/Gameplay/Inventory/PickupComponent.h"
 
 #include <algorithm>
 
@@ -46,8 +41,6 @@ namespace sw
             static constexpr const utf8* kEquipSlotCommand = "EquipSlot";
             static constexpr const utf8* kEquipNamePrefix  = "Equip.";
             static constexpr const utf8* kSlotNamePrefix   = "Slot";
-            /** @brief 버린 조각이 놓이는 자리(캐릭터 기준, m) — 발 앞 한 걸음 */
-            static constexpr float32 kDropForward = 1.0f;
 
             static unique_ptr<TextWidget> makeLabel()
             {
@@ -236,32 +229,17 @@ namespace sw
         CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr )
             return InventoryCommandResult::InvalidSlot;
-        // 리플레이를 트는 동안 화면은 읽기 전용이다. 명령은 기록에 실리지 않아 내면 재생이 갈린다(언리얼 데모 재생은 관전자의 서버 RPC 를 버린다).
-        if ( ReplaySubsystem::isPlayingInGame() )
+        // 재생 중 거절은 명령 입구(`ControlSystem::acceptCommand`)가 한다. 화면은 지난 결과를 그대로 둔다.
+        const optional<InventoryCommandResult> result = pCharacter->applyCommand( command );
+        if ( result.has_value() == false )
         {
             SW_LOG_INFO_ID( "InventoryScreen.ReadOnlyDuringReplay", "Inventory %# was not applied - the screen is read-only while a replay plays", getEnumName( command._kind ) );
             return _lastResult;
         }
-        vector<InventorySlot> listDropped;
-        _lastResult = pCharacter->applyCommand( command, listDropped );
+        _lastResult = *result;
         _commandCount.add();
         SW_LOG_INFO_ID( "InventoryScreen.CommandApplied", "Inventory %# from %# to %# (count %#, slot '%#'): %#", getEnumName( command._kind ), command._fromSlot, command._toSlot, command._count,
                         command._equipSlot.c_str(), getEnumName( _lastResult ) );
-        GameObject*        pOwner   = pCharacter->getOwner();
-        GameObjectManager* pManager = engine::findActiveObjectManager();
-        if ( listDropped.empty() == false )
-        {
-            const SceneComponent* pScene = pOwner != nullptr ? pOwner->getPrimarySceneComponent() : nullptr;
-            float3                place  = pScene != nullptr ? pScene->getWorldPosition() : float3{};
-            place._z += InventoryScreenInternal::kDropForward;
-            for ( const InventorySlot& dropped : listDropped )
-            {
-                const GameObject* pPickup = pManager != nullptr ? PickupComponent::spawn( *pManager, pCharacter->getPickupPrefab(), dropped, place ) : nullptr;
-                // 세우지 못한 조각(프리팹 없음)은 가방에 돌려준다 — 방금 꺼낸 것이라 자리가 있다.
-                if ( pPickup == nullptr && pCharacter->addToBag( dropped ) == false )
-                    SW_LOG_ERROR_ID( "InventoryScreen.DroppedItemLost", "Dropped %# x%# could neither be placed in the world nor returned to the bag", dropped._itemID.c_str(), dropped._count );
-            }
-        }
         setStatus( LocalizedText::makeEnumKey( _lastResult ) );
         refresh();
         return _lastResult;

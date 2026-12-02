@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -150,5 +151,32 @@ namespace sw
             }
         }
         return InventoryCommandResult::InvalidSlot;
+    }
+
+    void InventoryCommand::write( BitWriter& writer ) const
+    {
+        writer.writeVarUint( static_cast<uint64>( _kind ) );
+        writer.writeVarInt( _fromSlot );
+        writer.writeVarInt( _toSlot );
+        writer.writeVarInt( _count );
+        const string_view equipSlot = _equipSlot.view();
+        writer.writeBlob( reinterpret_cast<const uint8*>( equipSlot.data() ), static_cast<int32>( equipSlot.size() ) );
+    }
+
+    bool InventoryCommand::read( BitReader& reader )
+    {
+        constexpr int32  kMaxEquipSlotBytes = 64;
+        InventoryCommand loaded{};
+        const uint32     kind = reader.readVarUint<uint32>();
+        loaded._fromSlot      = reader.readVarInt<int32>();
+        loaded._toSlot        = reader.readVarInt<int32>();
+        loaded._count         = reader.readVarInt<int32>();
+        vector<uint8> equipSlot;
+        if ( reader.readBlob( equipSlot, kMaxEquipSlotBytes ) == false || reader.hasOverflowed() || kind > static_cast<uint32>( InventoryCommandKind::Sort ) )
+            return false;
+        loaded._kind      = static_cast<InventoryCommandKind>( kind );
+        loaded._equipSlot = hashed_string( string_view( reinterpret_cast<const utf8*>( equipSlot.data() ), equipSlot.size() ) );
+        *this             = loaded;
+        return true;
     }
 } // namespace sw

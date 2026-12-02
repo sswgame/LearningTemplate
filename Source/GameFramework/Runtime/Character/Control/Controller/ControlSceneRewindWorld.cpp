@@ -63,6 +63,8 @@ namespace sw
         , _manager{ manager }
         , _history{}
         , _fixedDeltaSeconds{ fixedDeltaSeconds }
+        , _keyTick{ 0 }
+        , _appliedCommandBytes{ 0 }
     {
     }
 
@@ -93,6 +95,9 @@ namespace sw
         if ( _instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) == false || SubsystemSimulationChunks::write( listEntry, subsystems ) == false )
             return false;
         outBytes.clear();
+        // 이 틱에 실릴 명령 중 키를 찍기 전에 이미 적용한 바이트 수다. 이 키로 되돌린 재생은 그만큼 건너뛴다(두 번 적용하지 않게).
+        const ControlSystem* const pControl = ControlSystem::find( _manager );
+        ByteOrderCodec::appendUint32( outBytes, pControl != nullptr ? pControl->getPendingCommandByteCount() : 0u );
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( snapshot.size() ) );
         outBytes.insert( outBytes.end(), snapshot.begin(), snapshot.end() );
         outBytes.insert( outBytes.end(), subsystems.begin(), subsystems.end() );
@@ -103,7 +108,8 @@ namespace sw
     {
         // 차례: 씬 스냅샷(씬을 비우고 오브젝트를 다시 세운다) → 씬 서브시스템의 시뮬레이션 상태(등록 차례) → 조종 틱 · 의도.
         ByteReader          reader{ bytes.data(), bytes.size() };
-        const vector<uint8> snapshot = reader.readByteVector();
+        const uint32        appliedCommandBytes = reader.readUint32();
+        const vector<uint8> snapshot            = reader.readByteVector();
         if ( reader.hasOverflowed() )
         {
             SW_LOG_ERROR_ID( "ControlSceneRewindWorld.KeyTruncated", "Rewind to tick %#: the key bytes are truncated", keyTick );
@@ -126,6 +132,8 @@ namespace sw
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
         ControlSystem::getOrCreate( _manager ).setTick( keyTick );
+        _keyTick             = keyTick;
+        _appliedCommandBytes = appliedCommandBytes;
         // 키 뒤에 처음 선 폰의 트랙은 여기서 걸지 않는다. 그 첫 틱 앞에서 `advanceScene` 이 건다.
         uint32 skippedCount = 0;
         IntentPlayback::resumeAt( _manager, _history, keyTick, &skippedCount );
@@ -139,6 +147,12 @@ namespace sw
         const uint32 tickBefore = getTick();
         // 디렉터 뷰는 이 틱 동안 실제 입력 대신 기록한 디렉터 입력을 낸다(`GameModeInput`). 호스트 프레임에서는 걸려 있지 않다.
         ControlSystem::getOrCreate( _manager ).setPlaybackHistory( &_history );
+        // 기록 때 이 틱 앞(프레임 사이)에 UI 가 낸 명령을 같은 자리에서 다시 낸다. 되돌린 키 틱이면 키가 이미 담은 앞부분을 건너뛴다.
+        const optional<int32> commandTrack = _history.findTrack( hashed_string( ControlIntentHistory::kCommandTrackName ) );
+        const ControlIntent*  pCommands    = commandTrack.has_value() ? _history.findIntent( *commandTrack, tickBefore ) : nullptr;
+        if ( pCommands != nullptr )
+            ControlSystem::replayCommands( _manager, pCommands->_listCommandByte, tickBefore == _keyTick ? _appliedCommandBytes : 0u );
+        _appliedCommandBytes = 0;
         // 씬이 가진 매니저면 플레이와 같은 길(`Scene::update`)로 돈다 — 스트리밍 원점 · 프레임 카메라 · 원점 옮기기가 매니저 앞에서 선다.
         // 매니저만 돌리면 재생에서 그 셋이 빠져 키 복원으로 세운 셀을 원점이 없다며 내렸다(배포 재생 tick 1). 씬 없는 매니저(테스트 세계)는 그 일이 없다.
         const SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();

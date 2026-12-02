@@ -5,6 +5,7 @@
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Input/IInputCaptureQuery.h"
@@ -19,6 +20,7 @@
 
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
+#include "GameFramework/Runtime/Character/Control/IGameCommandReceiver.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
@@ -70,10 +72,12 @@ namespace sw
         , _serverTickOffset{ 0 }
         , _viewTick{ ControlViewTick::makePresent() }
         , _listTickObject{}
+        , _listPendingCommandByte{}
         , _tickStateHash{ 0 }
         , _tick{ 0 }
         , _bRecording{ SW_FALSE }
         , _bMeasureStateHash{ SW_FALSE }
+        , _bCommandTrackOpen{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -184,7 +188,11 @@ namespace sw
     void ControlSystem::setRecording( bool bRecording, int32 capacityTicks )
     {
         if ( bRecording && _bRecording == SW_FALSE )
+        {
             _history.initialize( capacityTicks );
+            _listPendingCommandByte.clear();
+            _bCommandTrackOpen = SW_FALSE;
+        }
         _bRecording = bRecording ? SW_TRUE : SW_FALSE;
     }
 
@@ -335,6 +343,68 @@ namespace sw
             const GameObject* pOwner = pPawn != nullptr ? pPawn->getOwner() : nullptr;
             if ( pOwner != nullptr )
                 _history.record( _tick, TComponentHandle<PawnComponent>{ pPawn }, pOwner->getName(), pPawn->getIntent() );
+        }
+        // 명령 트랙은 한 번 열리면 빈 틱도 싣는다. 틱이 비면 읽기가 그 틱부터 트랙을 다시 쌓아 앞 명령을 잃는다(`ControlIntentHistory::readChunks`).
+        if ( _bCommandTrackOpen == SW_FALSE )
+            return;
+        ControlIntent commands{};
+        commands._listCommandByte.swap( _listPendingCommandByte );
+        _history.record( _tick, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
+    }
+
+    bool ControlSystem::acceptCommand( GameObject& target, const BitWriter& command )
+    {
+        if ( ReplaySubsystem::isPlayingInGame() )
+        {
+            SW_LOG_INFO_ID( "ControlSystem.CommandDuringReplay", "'%#' refused a game state command: a replay is playing (the screen is read-only)", target.getName().c_str() );
+            return false;
+        }
+        GameObjectManager* const pManager = target.getMutableManager();
+        ControlSystem* const     pControl = pManager != nullptr ? find( *pManager ) : nullptr;
+        if ( pControl == nullptr || pControl->isRecording() == false )
+            return true;
+        BitWriter         entry;
+        const string_view name = target.getName().view();
+        entry.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
+        entry.writeBlob( command.getBytes().data(), command.getByteCount() );
+        const size_t total = pControl->_listPendingCommandByte.size() + static_cast<size_t>( entry.getByteCount() );
+        if ( total > static_cast<size_t>( ControlIntent::kMaxCommandBytes ) )
+        {
+            // 싣지 못한 명령을 적용하면 재생이 이 틱부터 갈린다. 상태를 바꾸지 않게 거절한다.
+            SW_LOG_ERROR_ID( "ControlSystem.CommandTickFull", "'%#' refused a game state command: tick %# already holds %# command bytes (limit %#)", target.getName().c_str(), pControl->_tick,
+                             pControl->_listPendingCommandByte.size(), ControlIntent::kMaxCommandBytes );
+            return false;
+        }
+        const uint8* const pEntry = entry.getBytes().data();
+        pControl->_listPendingCommandByte.insert( pControl->_listPendingCommandByte.end(), pEntry, pEntry + entry.getByteCount() );
+        pControl->_bCommandTrackOpen = SW_TRUE;
+        return true;
+    }
+
+    void ControlSystem::replayCommands( GameObjectManager& manager, const vector<uint8>& bytes, size_t firstByte )
+    {
+        if ( firstByte >= bytes.size() )
+            return;
+        BitReader     reader( bytes.data() + firstByte, static_cast<int32>( bytes.size() - firstByte ) );
+        vector<uint8> nameBytes;
+        vector<uint8> commandBytes;
+        while ( reader.getBitsRemaining() >= 8 )
+        {
+            if ( reader.readBlob( nameBytes, ControlIntentHistory::kMaxNameBytes ) == false || reader.readBlob( commandBytes, ControlIntent::kMaxCommandBytes ) == false )
+            {
+                SW_LOG_ERROR_ID( "ControlSystem.CommandBytesBroken", "Replay: the command bytes of tick %# are broken - the rest of that tick is skipped", find( manager ) != nullptr ? find( manager )->getTick() : 0 );
+                return;
+            }
+            const hashed_string         name( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
+            GameObject* const           pObject   = manager.findGameObjectByName( name );
+            IGameCommandReceiver* const pReceiver = pObject != nullptr ? pObject->findInterface<IGameCommandReceiver>() : nullptr;
+            if ( pReceiver == nullptr )
+            {
+                SW_LOG_WARNING_ID( "ControlSystem.CommandReceiverMissing", "Replay: no command receiver named '%#' - its recorded command is skipped", name.c_str() );
+                continue;
+            }
+            BitReader commandReader( commandBytes.data(), static_cast<int32>( commandBytes.size() ) );
+            pReceiver->receiveCommand( commandReader );
         }
     }
 

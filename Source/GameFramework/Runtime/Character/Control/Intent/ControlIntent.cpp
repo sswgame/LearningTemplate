@@ -234,6 +234,11 @@ namespace sw
             writer.writeFloat( _cursorPoint->_y );
             writer.writeFloat( _cursorPoint->_z );
         }
+        if ( _listCommandByte.size() > static_cast<size_t>( kMaxCommandBytes ) )
+            return false;
+        writer.writeBool( _listCommandByte.empty() == false );
+        if ( _listCommandByte.empty() == false )
+            writer.writeBlob( _listCommandByte.data(), static_cast<int32>( _listCommandByte.size() ) );
         return bWritten;
     }
 
@@ -268,6 +273,9 @@ namespace sw
             const float32 z = reader.readFiniteFloat();
             _cursorPoint    = float3{ x, y, z };
         }
+        _listCommandByte.clear();
+        if ( bRead && reader.readBool() )
+            bRead = reader.readBlob( _listCommandByte, kMaxCommandBytes );
         if ( bRead == false || reader.hasOverflowed() )
         {
             *this = ControlIntent{};
@@ -310,7 +318,7 @@ namespace sw
         }
         return _move._x == other._move._x && _move._y == other._move._y && _moveUp == other._moveUp && _controlYaw == other._controlYaw &&
                _controlPitch == other._controlPitch && _buttonDown == other._buttonDown && _viewTick == other._viewTick && _listTrigger == other._listTrigger &&
-               _cursorPoint.has_value() == other._cursorPoint.has_value() &&
+               _listCommandByte == other._listCommandByte && _cursorPoint.has_value() == other._cursorPoint.has_value() &&
                ( _cursorPoint.has_value() == false ||
                  ( _cursorPoint->_x == other._cursorPoint->_x && _cursorPoint->_y == other._cursorPoint->_y && _cursorPoint->_z == other._cursorPoint->_z ) );
     }
