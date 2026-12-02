@@ -36,9 +36,10 @@ namespace sw
 
         /**
          * @brief 서버 — @p bindAddress 에서 받습니다(포트 0 = 아무 포트).
-         * @param maxConnectionsPerRemote 한 호스트가 열 수 있는 연결 수입니다. 넘는 연결은 바로 닫습니다(1 보다 작으면 열지 않고 false).
+         * @details 주소당 연결 상한(`_maxConnectionsPerRemote`, 1 이상)과 핸드셰이크 기한(`_handshakeTimeoutSeconds`, 0 보다 큼)이 비면 열지 않고 false 다.
+         *          둘 다 스트림 전송이 잰다. 기한은 엔드포인트가 접속을 받아 `markHandshakeComplete` 를 부를 때 풀린다.
          */
-        [[nodiscard]] bool listen( const NetAddress& bindAddress, const StreamTransportDesc& settings, int32 maxConnectionsPerRemote );
+        [[nodiscard]] bool listen( const NetAddress& bindAddress, const StreamTransportDesc& settings );
         /** @brief 클라이언트 — @p server 에 겁니다. 연결이 열리기 전의 `send` 는 버려집니다(false). */
         [[nodiscard]] bool connect( const NetAddress& server, const StreamTransportDesc& settings );
         /** @brief 연결을 모두 닫습니다. 기다리는 스레드를 멈춘 뒤에 부릅니다. */
@@ -52,6 +53,8 @@ namespace sw
         NetAddress getLocalAddress() const override { return _localAddress; }
         bool       waitForReceive( Duration timeout ) override;
         void       wake() override;
+        /** @brief 서버 — @p remote 의 연결이 엔드포인트 핸드셰이크를 마쳤습니다. 스트림 전송의 핸드셰이크 기한을 풉니다. */
+        void markHandshakeComplete( const NetAddress& remote ) override;
 
     private:
         /** @brief 열린 연결 하나입니다. `_decoder` · `_bRejected` 는 받기 길(한 연결에 한 스레드)만 만진다. */
@@ -94,12 +97,10 @@ namespace sw
         mutable mutex                                                       _mutex;             ///< 아래 표 · 편지함 · 깃발을 지킨다. 쥔 채 스트림 전송을 부르지 않는다(전송이 자기 잠금을 쥐고 콜백을 부를 수 있다)
         std::condition_variable_any                                         _receivedCondition; ///< 편지함이 차거나 깨움이 왔다
         unordered_map<NetAddress, StreamConnectionHandle, NetAddress::Hash> _mapHandleByAddress;
-        unordered_map<uint64, shared_ptr<Peer>>                             _mapPeer;        ///< 키 `StreamConnectionHandle::packed`
-        unordered_map<NetAddress, int32, NetAddress::Hash>                  _mapCountByHost; ///< 서버 — 호스트(포트 0)마다 열린 연결 수
+        unordered_map<uint64, shared_ptr<Peer>>                             _mapPeer; ///< 키 `StreamConnectionHandle::packed`
         deque<NetReceivedDatagram>                                          _listInbox;
         NetAddress                                                          _localAddress;
-        NetAddress                                                          _serverAddress; ///< 클라이언트 — 걸 서버(서버면 무효 주소)
-        int32                                                               _maxConnectionsPerRemote;
+        NetAddress                                                          _serverAddress;      ///< 클라이언트 — 걸 서버(서버면 무효 주소)
         uint8                                                               _bOpen          : 1; ///< `listen` · `connect` 뒤 `close` 전
         uint8                                                               _bConnecting    : 1; ///< 클라이언트 — 건 연결이 있다(열리는 중이거나 열렸다)
         uint8                                                               _bWakeRequested : 1;

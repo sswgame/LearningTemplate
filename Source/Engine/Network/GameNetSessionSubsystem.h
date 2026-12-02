@@ -114,7 +114,8 @@ namespace sw
         NetAddress       _serverAddress{};                    ///< 클라이언트 — 붙을 서버
         int32            _shardCount{ 1 };                    ///< 서버 — 포트 샤드 수(샤드마다 소켓 · 호스트 · 스레드). 클라이언트는 1
         vector<uint32>   _listStreamTrustedProxy{};           ///< 서버 — 스트림 포트의 신뢰 프록시(`ServerConfig::_listGameStreamTrustedProxy`). 비면 프록시 없이 받는다
-        int32            _maxStreamConnectionsPerRemote{ 0 }; ///< 서버 — 스트림 포트에 한 호스트가 열 수 있는 연결 수
+        int32            _maxStreamConnectionsPerRemote{ 0 }; ///< 서버 — 스트림 포트에 한 주소(IPv6 는 /64)가 열 수 있는 연결 수. 스트림 포트를 열면 1 이상이어야 한다
+        Duration         _streamHandshakeTimeout{};           ///< 서버 — 받은 스트림 연결이 엔드포인트 접속을 마쳐야 하는 기한. 스트림 포트를 열면 0 보다 커야 한다
         uint16           _listenPort{ 0 };                    ///< 서버 — 열 UDP 포트(샤드 여럿이면 첫 샤드의 포트, 나머지는 이어서)
         uint16           _streamListenPort{ 0 };              ///< 서버 — 열 스트림(TCP · WebSocket) 포트(0 = 열지 않는다). UDP 샤드와 같은 배치로 스트림 샤드가 선다
         GameNetRole      _role{ GameNetRole::None };

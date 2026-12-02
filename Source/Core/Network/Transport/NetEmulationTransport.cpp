@@ -441,6 +441,12 @@ namespace sw
             _pInner->wake();
     }
 
+    void NetEmulationTransport::markHandshakeComplete( const NetAddress& remote )
+    {
+        if ( _pInner != nullptr )
+            _pInner->markHandshakeComplete( remote ); // 늦추지 않는다(회선을 지나는 패킷이 아니라 접속을 받았다는 알림)
+    }
+
     NetEmulationStats NetEmulationTransport::getStats() const
     {
         ScopedLock<mutex> lock{ _mutex };

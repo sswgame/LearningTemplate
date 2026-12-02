@@ -87,11 +87,13 @@ namespace sw
                 }
                 if ( params._streamListenPort != 0 )
                 {
-                    const int32 lastStreamPort = static_cast<int32>( params._streamListenPort ) + getStreamShardCount( params ) - 1;
-                    if ( bServer == false || params._maxStreamConnectionsPerRemote < 1 || constant::network::kMaxPort < lastStreamPort )
+                    const int32 lastStreamPort  = static_cast<int32>( params._streamListenPort ) + getStreamShardCount( params ) - 1;
+                    const bool  bBadStreamLimit = params._maxStreamConnectionsPerRemote < 1 || params._streamHandshakeTimeout <= Duration::zero();
+                    if ( bServer == false || bBadStreamLimit || constant::network::kMaxPort < lastStreamPort )
                     {
-                        SW_LOG_ERROR_ID( "GameNetSessionSubsystem.NetSessionStreamPort", "Net session stream ports %#-%# (%# connection(s) per host) - only a server opens them, inside the TCP port range, with 1 or more per host",
-                                         params._streamListenPort, lastStreamPort, params._maxStreamConnectionsPerRemote );
+                        SW_LOG_ERROR_ID( "GameNetSessionSubsystem.NetSessionStreamPort",
+                                         "Net session stream ports %#-%# (%# connection(s) per remote, handshake timeout %# ms) - only a server opens them, inside the TCP port range, with 1 or more per remote and a positive handshake timeout",
+                                         params._streamListenPort, lastStreamPort, params._maxStreamConnectionsPerRemote, params._streamHandshakeTimeout.toMilliseconds() );
                         return false;
                     }
                 }
@@ -113,6 +115,9 @@ namespace sw
                 settings._maxQueuedSendBytes     = MathUtil::max( params._hostSettings._maxBytesPerSecond, kNetMaxPacketSize );
                 settings._sendHighWatermarkBytes = settings._maxQueuedSendBytes;
                 settings._sendLowWatermarkBytes  = settings._maxQueuedSendBytes / 2;
+                // 서버만 쓴다(받은 연결에만 잰다). 클라이언트 인자는 0 이다.
+                settings._maxConnectionsPerRemote = params._maxStreamConnectionsPerRemote;
+                settings._handshakeTimeoutSeconds = params._streamHandshakeTimeout;
                 return settings;
             }
             /** @brief 서버가 @p port 에 여는 스트림 전송입니다 — 브라우저(WebSocket)와 원시 TCP 를 함께 받고, 프록시 뒤면 PROXY v2 머리를 먼저 읽는다(서비스 리슨과 같은 겹). 열지 못하면 nullptr 입니다. */
@@ -126,7 +131,7 @@ namespace sw
                 const bool                     bIpv6     = params._listenFamily == NetAddressFamily::Ipv6;
                 const NetAddress               loopback  = bIpv6 ? NetAddress::makeIpv6Loopback( port ) : NetAddress::makeLoopback( port );
                 const NetAddress               any       = bIpv6 ? NetAddress::makeIpv6AnyInterface( port ) : NetAddress::makeAnyInterface( port );
-                if ( transport->listen( params._bLoopbackOnly ? loopback : any, makeStreamConfig( params ), params._maxStreamConnectionsPerRemote ) == false )
+                if ( transport->listen( params._bLoopbackOnly ? loopback : any, makeStreamConfig( params ) ) == false )
                 {
                     SW_LOG_ERROR_ID( "GameNetSessionSubsystem.NetSessionStreamListen", "Net session could not listen on stream port %# (in use?)", port );
                     return nullptr;
@@ -321,6 +326,7 @@ namespace sw
         }
         outParams._streamListenPort                     = static_cast<uint16>( config._gameStreamPort );
         outParams._maxStreamConnectionsPerRemote        = config._maxGameStreamConnectionsPerRemote;
+        outParams._streamHandshakeTimeout               = config._gameStreamHandshakeTimeoutSeconds;
         const expected<vector<uint32>> listTrustedProxy = ProxyProtocolAcceptTransport::parseTrustedProxies( config._listGameStreamTrustedProxy );
         if ( listTrustedProxy.has_value() == false )
         {

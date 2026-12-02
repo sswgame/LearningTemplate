@@ -70,6 +70,11 @@ namespace sw
          *          제한 시간(`NetEndpointThreadDesc::_maxWait`)마다 돈다.
          */
         virtual void wake() {}
+        /**
+         * @brief 엔드포인트가 @p remote 의 접속을 받았습니다(수락 · 경로 옮김). 연결이 있는 전송(스트림)은 이때 핸드셰이크 기한을 풉니다(`IStreamTransport::markHandshakeComplete`).
+         * @details 엔드포인트 `update` 스레드가 잠금 밖에서 부른다. 기본은 아무것도 하지 않는다. UDP 에는 쥐고 있을 연결이 없다. 감싸는 전송은 안쪽에 넘긴다.
+         */
+        virtual void markHandshakeComplete( const NetAddress& remote ) { (void)remote; }
     };
 } // namespace sw
 

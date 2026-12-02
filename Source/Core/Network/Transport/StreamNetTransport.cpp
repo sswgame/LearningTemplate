@@ -16,14 +16,6 @@ namespace sw
         {
             /** @brief 편지함이 드는 데이터그램 상한입니다 — 넘으면 버린다(UDP 소켓의 받는 버퍼가 차면 커널이 버리는 것과 같다). */
             static constexpr size_t kMaxInboxPackets = 4096;
-
-            /** @brief 호스트마다 세는 키입니다(포트를 뺀 주소). */
-            static NetAddress toHostKey( const NetAddress& address )
-            {
-                NetAddress host = address;
-                host._port      = 0;
-                return host;
-            }
         };
     } // namespace
 
@@ -33,11 +25,9 @@ namespace sw
         , _receivedCondition{}
         , _mapHandleByAddress{}
         , _mapPeer{}
-        , _mapCountByHost{}
         , _listInbox{}
         , _localAddress{}
         , _serverAddress{}
-        , _maxConnectionsPerRemote{ 0 }
         , _bOpen{ SW_FALSE }
         , _bConnecting{ SW_FALSE }
         , _bWakeRequested{ SW_FALSE }
@@ -50,14 +40,13 @@ namespace sw
         close();
     }
 
-    bool StreamNetTransport::listen( const NetAddress& bindAddress, const StreamTransportDesc& settings, int32 maxConnectionsPerRemote )
+    bool StreamNetTransport::listen( const NetAddress& bindAddress, const StreamTransportDesc& settings )
     {
         close();
-        if ( _pStream == nullptr || maxConnectionsPerRemote < 1 )
+        if ( _pStream == nullptr || settings._maxConnectionsPerRemote < 1 || settings._handshakeTimeoutSeconds <= Duration::zero() )
             return false;
-        _maxConnectionsPerRemote = maxConnectionsPerRemote;
-        _serverAddress           = NetAddress{};
-        _bOpen                   = SW_TRUE; // 콜백이 오기 전이다 — 아직 이 스레드만 만진다
+        _serverAddress = NetAddress{};
+        _bOpen         = SW_TRUE; // 콜백이 오기 전이다 — 아직 이 스레드만 만진다
         if ( _pStream->initialize( &_handler, settings ) == false || _pStream->listen( bindAddress ) == false )
         {
             close();
@@ -99,7 +88,6 @@ namespace sw
         _localAddress = NetAddress{};
         _mapHandleByAddress.clear();
         _mapPeer.clear();
-        _mapCountByHost.clear();
         _listInbox.clear();
     }
 
@@ -171,6 +159,19 @@ namespace sw
         _receivedCondition.notify_all();
     }
 
+    void StreamNetTransport::markHandshakeComplete( const NetAddress& remote )
+    {
+        StreamConnectionHandle handle;
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            const auto        found = _mapHandleByAddress.find( remote );
+            if ( _serverAddress.isValid() || found == _mapHandleByAddress.end() )
+                return; // 클라이언트가 건 연결에는 기한이 없다. 그 사이 닫힌 연결이면 할 일이 없다
+            handle = found->second;
+        }
+        _pStream->markHandshakeComplete( handle ); // 잠금 밖 — 전송이 자기 잠금을 쥔다
+    }
+
     void StreamNetTransport::startConnect()
     {
         {
@@ -187,27 +188,13 @@ namespace sw
 
     void StreamNetTransport::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        bool bReject = false;
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            const NetAddress& address = origin == StreamOpenOrigin::Accepted ? remote : _serverAddress;
-            if ( origin == StreamOpenOrigin::Accepted )
-            {
-                int32& hostCount = _mapCountByHost[StreamNetTransportInternal::toHostKey( address )];
-                bReject          = hostCount >= _maxConnectionsPerRemote;
-                if ( bReject == false )
-                    ++hostCount;
-            }
-            if ( bReject == false )
-            {
-                shared_ptr<Peer> peer        = make_shared<Peer>();
-                peer->_address               = address;
-                _mapPeer[handle.packed()]    = std::move( peer );
-                _mapHandleByAddress[address] = handle;
-            }
-        }
-        if ( bReject )
-            _pStream->close( handle, StreamCloseMode::Abort );
+        // 주소당 상한 · 핸드셰이크 기한은 스트림 전송이 받을 때 이미 쟀다(`StreamTransportDesc`) — 여기까지 온 연결은 받는다.
+        ScopedLock<mutex> lock{ _mutex };
+        const NetAddress& address    = origin == StreamOpenOrigin::Accepted ? remote : _serverAddress;
+        shared_ptr<Peer>  peer       = make_shared<Peer>();
+        peer->_address               = address;
+        _mapPeer[handle.packed()]    = std::move( peer );
+        _mapHandleByAddress[address] = handle;
     }
 
     void StreamNetTransport::handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
@@ -254,14 +241,11 @@ namespace sw
         _bConnecting     = SW_FALSE; // 클라이언트의 연결은 하나다 — 다음 `send` 가 다시 건다
         const auto found = _mapPeer.find( handle.packed() );
         if ( found == _mapPeer.end() )
-            return; // 열리지 못했거나 열자마자 거절했다
+            return; // 열리지 못했다
         const NetAddress address      = found->second->_address;
         const auto       foundAddress = _mapHandleByAddress.find( address );
         if ( foundAddress != _mapHandleByAddress.end() && foundAddress->second == handle )
             _mapHandleByAddress.erase( foundAddress ); // 같은 주소로 다시 열린 연결은 남긴다
-        const auto foundHost = _mapCountByHost.find( StreamNetTransportInternal::toHostKey( address ) );
-        if ( foundHost != _mapCountByHost.end() && --foundHost->second == 0 )
-            _mapCountByHost.erase( foundHost );
         _mapPeer.erase( found );
     }
 } // namespace sw
