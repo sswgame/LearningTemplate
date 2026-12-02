@@ -58,17 +58,6 @@ namespace sw
                 }
             }
 
-            /** @brief 맵을 이름 차례의 목록으로 옮깁니다 — 해시 맵 순회 순서는 실행마다 달라 같은 상태가 다른 바이트가 된다. */
-            static void appendSortedValues( const unordered_map<hashed_string, float32>& mapValue, vector<SavedAttributeValue>& outListValue )
-            {
-                for ( const auto& [name, value] : mapValue )
-                {
-                    outListValue.push_back( SavedAttributeValue{ name, value } );
-                }
-                VectorUtil::sort( outListValue, []( const SavedAttributeValue& lhs, const SavedAttributeValue& rhs )
-                { return lhs._attribute.view() < rhs._attribute.view(); } );
-            }
-
             /** @brief 상태를 적용하기 전의 current 하나입니다 — 적용 뒤 바뀐 것만 알린다. */
             struct PreviousValue
             {
@@ -82,6 +71,17 @@ namespace sw
 
 namespace sw
 {
+    void SavedAttributeValue::collectSorted( const unordered_map<hashed_string, float32>& mapValue, vector<SavedAttributeValue>& outListValue )
+    {
+        outListValue.clear();
+        for ( const auto& [name, value] : mapValue )
+        {
+            outListValue.push_back( SavedAttributeValue{ name, value } );
+        }
+        VectorUtil::sort( outListValue, []( const SavedAttributeValue& lhs, const SavedAttributeValue& rhs )
+        { return lhs._attribute.view() < rhs._attribute.view(); } );
+    }
+
     void AbilitySystemComponent::serializeState( StateIO& io )
     {
         AbilitySaveState state;
@@ -158,8 +158,8 @@ namespace sw
             saved._remainingTime   = activeEffect._remainingTime;
             saved._periodTimer     = activeEffect._periodTimer;
             saved._startTime       = activeEffect._startTime;
-            AbilityComponentSaveInternal::appendSortedValues( spec._mapSetByCaller, saved._listSetByCaller );
-            AbilityComponentSaveInternal::appendSortedValues( spec._mapSourceAttribute, saved._listSourceAttribute );
+            SavedAttributeValue::collectSorted( spec._mapSetByCaller, saved._listSetByCaller );
+            SavedAttributeValue::collectSorted( spec._mapSourceAttribute, saved._listSourceAttribute );
             for ( const TagID& tag : spec._dynamicGrantedTags.getTags() )
             {
                 saved._listDynamicGrantedTag.push_back( string( tag.getString() ) );
