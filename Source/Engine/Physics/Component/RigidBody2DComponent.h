@@ -127,6 +127,8 @@ namespace sw
         [[nodiscard]] bool readWorldPose2D( float2& outPosition, float32& outAngle );
         /** @brief 지금 속성 · 자세로 바디를 만듭니다. */
         void createBody( ScenePhysicsSubsystem& physics, IPhysicsScene2D& scene, const float2& position, float32 angle, const float3& scale );
+        /** @brief 쌓인 명령(속도 설정 · 충격량 · 깨우기)을 바디 @p body 에 주고 명령 칸을 비웁니다. */
+        void applyPendingCommand( IPhysicsScene2D& scene, PhysicsBodyHandle body );
         /**
          * @brief 바디는 두고 셰이프만 지금 배율(`_worldScale`)로 갑니다(`IPhysicsScene::setBodyShape` — 핸들 · 속도 · 닿아 있는 접촉이 이어진다).
          * @details 셰이프를 짓지 못하면 바디를 놓고 무효 핸들을 돌려준다(다음 물리 프레임이 다시 만든다).

@@ -456,6 +456,9 @@ namespace sw
                 return; // 배율 0 — 바디를 만들지 않는다(`readWorldPose` 가 알렸다). 배율이 돌아오면 이 길로 만든다
             createBody( physics, *pScene, position, rotation, _worldScale );
             (void)consumeTeleport();
+            // 지은 프레임에도 쌓인 명령을 준다. 미루면 스폰 프레임의 속도 · 충격량이 한 프레임 늦고, 키 복원(`applyPendingSimulationState`)이 되돌린 속도를 다음 프레임에 덮는다.
+            if ( page._arrBody[index].isValid() )
+                applyPendingCommand( *pScene, page._arrBody[index] );
             return;
         }
 
@@ -508,7 +511,13 @@ namespace sw
             _kinematicTargetPosition = position;
             _kinematicTargetRotation = rotation;
         }
+        applyPendingCommand( *pScene, body );
+    }
 
+    void RigidBodyComponent::applyPendingCommand( IPhysicsScene3D& scene, PhysicsBodyHandle body )
+    {
+        PhysicsBodyPage3D&                     page  = *_pPosePage;
+        const uint32                           index = getPoseIndex();
         PhysicsBodyCommand<PhysicsDimension3D> command;
         {
             ScopedLock<SpinLock>                    lock{ page._arrCommandLock[index] };
@@ -522,13 +531,13 @@ namespace sw
             pending._bWake                                  = false;
         }
         if ( command._bSetLinearVelocity )
-            pScene->setLinearVelocity( body, command._linearVelocity );
+            scene.setLinearVelocity( body, command._linearVelocity );
         if ( command._bSetAngularVelocity )
-            pScene->setAngularVelocity( body, command._angularVelocity );
+            scene.setAngularVelocity( body, command._angularVelocity );
         if ( command._impulse.getLengthSquared() > 0.0f )
-            pScene->addImpulse( body, command._impulse );
+            scene.addImpulse( body, command._impulse );
         if ( command._bWake || ( _bodyType == PhysicsBodyType::Dynamic && _frameField.hasEffect() ) )
-            pScene->wakeBody( body ); // 잠든 바디는 힘을 받지 않는다 — 필드 안에서는 깨어 있어야 뜨고 흐른다
+            scene.wakeBody( body ); // 잠든 바디는 힘을 받지 않는다 — 필드 안에서는 깨어 있어야 뜨고 흐른다
     }
 
     void RigidBodyComponent::onSimulationStateRestored( ScenePhysicsSubsystem& physics )

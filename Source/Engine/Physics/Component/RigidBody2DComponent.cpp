@@ -331,6 +331,9 @@ namespace sw
                 return; // 배율 0 — 바디를 만들지 않는다(`readWorldPose` 가 알렸다). 배율이 돌아오면 이 길로 만든다
             createBody( physics, *pScene, position, angle, _worldScale );
             (void)consumeTeleport();
+            // 지은 프레임에도 쌓인 명령을 준다(3D 강체와 같다). 미루면 스폰 프레임의 속도 · 충격량이 한 프레임 늦다.
+            if ( page._arrBody[index].isValid() )
+                applyPendingCommand( *pScene, page._arrBody[index] );
             return;
         }
 
@@ -382,9 +385,13 @@ namespace sw
             _kinematicStartAngle     = angle;
             _kinematicTargetAngle    = angle;
         }
+        applyPendingCommand( *pScene, body );
+    }
 
+    void RigidBody2DComponent::applyPendingCommand( IPhysicsScene2D& scene, PhysicsBodyHandle body )
+    {
         PhysicsBodyCommand<PhysicsDimension2D> command;
-        page.editCommand( index, [&command]( PhysicsBodyCommand<PhysicsDimension2D>& pending )
+        _pPosePage->editCommand( getPoseIndex(), [&command]( PhysicsBodyCommand<PhysicsDimension2D>& pending )
         {
             command                      = pending;
             pending._impulse             = float2{};
@@ -393,13 +400,13 @@ namespace sw
             pending._bWake               = false;
         } );
         if ( command._bSetLinearVelocity )
-            pScene->setLinearVelocity( body, command._linearVelocity );
+            scene.setLinearVelocity( body, command._linearVelocity );
         if ( command._bSetAngularVelocity )
-            pScene->setAngularVelocity( body, command._angularVelocity );
+            scene.setAngularVelocity( body, command._angularVelocity );
         if ( command._impulse.getLengthSquared() > 0.0f )
-            pScene->addImpulse( body, command._impulse );
+            scene.addImpulse( body, command._impulse );
         if ( command._bWake )
-            pScene->wakeBody( body );
+            scene.wakeBody( body );
     }
 
     void RigidBody2DComponent::onPrePhysicsStep( const FixedStepContext& context )
