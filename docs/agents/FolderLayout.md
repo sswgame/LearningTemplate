@@ -17,39 +17,17 @@
 | `Programs` | 따로 빌드하는 도구 실행 파일 | |
 | `Games` | 게임 하나(새 게임 폴더를 만들지 않는다 — Playground) | |
 
-## 2 Core 폴더 (층 = `CoreLayers.toml`, 숫자 큰 쪽이 위)
+## 2 층 표
 
-| 폴더(층) | 두는 것 |
-| --- | --- |
-| `Foundation`(0) | 형식 별칭 · 매크로 · OS 헤더 · enum 깃발 · 글자 하나 수준 도구 |
-| `Hash`(0) | 해시 · 씨앗 상수 · 비밀 비교 · PRF |
-| `Predefined`(0) | `.xxx` 이름 표 |
-| `Concurrency`(1) | 원시 동기화와 경합 검출 훅. 스레드 사이 자료 구조는 `Concurrency/Queue`(Container 위 층) |
-| `Math`(1) | 벡터 · 행렬 · 쿼터니언 · 색 · 압축 수치 · 결정적 난수 · 노이즈 |
-| `Memory` · `Algorithm`(2) | 할당기 · 메모리 태그 · 블록, 컨테이너에 묶이지 않은 알고리즘 |
-| `Container`(3) | 컨테이너 · 핸들 표 · 슬롯 · 링 · 큐 · 그래프 자료 구조 |
-| `String` · `Encoding` · `Serialization`(4) | 로그 없는 글자 도구, 바이트 ↔ 글자 인코딩, 바이트 · 비트 직렬화 |
-| `Delegate` · `Path` · `GUID` · `Subsystem` · `Spatial`(4) | 이름 그대로 |
-| `Log`(5) | 로그 매크로 · 창구 · 백엔드 포트(구현 `Log/Backend` · 출력 장치 `Log/Output` 은 맨 위) |
-| `Name` · `Registry`(6) | intern 이름(`hashed_string` · `TagID`), `RegistrationList` · `NameRegistry` |
-| `CommandLine` · `Compression` · `Process` · `Time`(6), `GlobalVariable` · `Task`(7), `File` · `Network`(8), `Module`(9), `Diagnostics` · `Event` · `Testing`(10) | 이름 그대로 |
+폴더별 층 번호와 하는 일의 정본은 `Config/Rules/Layers/` 의 `CoreLayers.toml` · `EngineLayers.toml` · `GameFrameworkLayers.toml` · `EditorLayers.toml`(키마다 주석)이다. 숫자가 큰 쪽이 위이고, 표에 없는 폴더는 configure 가 멈춘다.
 
-## 3 Engine 폴더 (층 = `EngineLayers.toml`)
+- 같은 층끼리 include 하면 린트 `layers` 가 멈춘다. 층 안 순환이 남은 층은 `EngineLayers.toml` `[sameLayerCycle]` 에 까닭과 끊을 곳이 있다.
 
-| 폴더(층) | 두는 것 |
-| --- | --- |
-| `Foundation` · `Compression`(0) | 아래 층이 앞으로 선언만 하는 핸들 · 엔진 상수 · 서비스 창구, 압축 코덱 |
-| `Reflection` · `Serialization` · `Config` · `Content` · `Console` · `Observability` · `Curve` · `CoreSubsystems` · `Behavior`(1) | 이름 그대로(`Behavior` 는 조건식 · 동작 어휘) |
-| `Profiling`(1) | 런타임 계측과 그 포트만 — 보고서를 쓰는 쪽은 DevTools |
-| `Asset` · `Text` · `Localization` · `Presentation`(2) | 에셋 · 글 배치 · 번역, 게임 코드가 UI · 오디오 없이 아는 표현 창구(I*Sink · I*Driver · 뷰모델) |
-| `Window` · `Input`(3), `Graphics`(4), `Object` · `Scene`(5) | |
-| 기능 폴더(6~9) | 컴포넌트는 `<기능>/Component`, 씬 서브시스템 · 시스템은 `<기능>/Scene`, 데이터는 `<기능>/` 바로 아래. 층: 바닥(6) → 애니메이션(7) → 합성(8) → 알림 디스패치(9). 같은 층끼리 include 하면 린트 `layers` 가 멈춘다 |
-| `Renderer`(10) | 렌더 스레드 · 프레임 그래프 · GPU 파이프라인 |
-| `Module` · `Automation`(11) | 엔진 루프 조립 · 핫 리로드 바인딩 · 자동화 창구. 실행기 · 판정 · 녹화는 `DevTools/Client/Automation` |
-
-GameFramework 런타임(`GameFrameworkLayers.toml`): `Foundation`(0) 게임 서비스 창구 · 게임 채널 이벤트(`Service`) · 게임 모드 바탕 · 프리팹 풀(`GameMode`) · 게임 인스턴스 흐름(`Flow`) · 저장(`Save`) · 게임 데이터 · 격자 · 난수 · 조건 어휘 · 트리거 바탕(`Trigger`) · 디버그 HUD 섹션(`Debug`) → `Online`(1) 세션 · HTTP · 보안 제공자 → `World`(2) 땅 · 환경 값 · 월드 질의 → `Character`(3) 조종 · 이동 · AI · 전투 · 카메라 · 길찾기 → `Gameplay`(4) 어빌리티 · 외형 · 인벤토리 · 퀘스트 · 판 상태 · 연출 · 존 · 게임 인스턴스 조립.
+## 3 CMake · 테스트 경로
 
 CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Environment·Config>/` 는 `include()` 만 하는 모듈, `Toolchain/` 플래그 · 툴체인, `Scripts/` 는 `cmake -P` 전용, `Templates/` 는 `configure_file` 입력, 빌드 정책 데이터는 `Config/Build/`, 테스트 전용 `cmake -P` 드라이버는 `IntegrationTests/<영역>/Run*.cmake`.
+
+테스트 경로의 정본은 이 절 하나다(다른 문서는 여기를 가리킨다). 아래는 목표 구조이고 이전은 `docs/NEXT.md` 3 절이다. 이전 전까지 단위 테스트는 `Source/<…>/<기능>/Tests/`, 틀은 `Source/Core/TestFramework`(include `Core/TestFramework/X.h`), CTest 항목의 등록 · 드라이버 · 픽스처는 `IntegrationTests/<영역>/` 에 있다.
 
 C++ 테스트는 `Source/` 밖 맨 위 `Test/` 에 둔다. `Source/` 안에 테스트가 있으면 배포에 들 여지가 있고 든 것처럼 보이기 때문이다. 단위 테스트는 `Test/Unit/<Source 와 같은 경로>/`(개발 구성에서 그 경로의 모듈 타깃이 함께 짓는다), 테스트 틀은 `Test/Framework/`(include 는 `Framework/X.h`), 실행 파일을 띄워 보는 CTest 항목의 등록 · 드라이버 · 픽스처는 `Test/Integration/<영역>/` 이다. 배포 구성은 `Test/` 를 글롭하지도 include 경로에 두지도 않는다. 테스트 경로 판정은 셋뿐이고 서로 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h), 파이썬 `is_test_path`(Scripts/common/paths.py). 어느 테스트를 돌리고 빼는지의 표는 `Config/Rules/TestSelection/`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 관례대로 `Scripts/<묶음>/tests/`. `Testing/` 은 CTest 빌드 출력 이름이라 폴더로 만들지 않는다.
 

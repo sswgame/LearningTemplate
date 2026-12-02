@@ -19,7 +19,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 - **Commands are methods named for the intent** (`setLayerInitiallyActive( name, bOn )`), taking ids and values, never pointers — the only mutation path from the View. A command changing engine state the game thread owns (render target size, play session) posts an `EditorUICommand` to `EditorUICommandQueueSubsystem` instead of calling the engine.
 - **Registered commands live outside the View**: `SW_EDITOR_COMMAND` with an action and `SW_DEV_COMMAND` do not compile in a view TU — put them in `Model/` or `Common/Commands`. A view registers only a submenu command (`SW_EDITOR_COMMAND` with `nullptr` as the action) and `SW_EDITOR_PANEL_OPEN_COMMAND`. A command whose result the window must show posts a request value to the ViewModel (`postRequest`).
 - **Document edits go through the undo stack** (`SW_UNDO_STEP`, mark the scene dirty). Scene settings through `EditorSceneSettingsCommands::apply`; objects through `EditorSceneCommands` · `EditorTransaction`. A view-only command records nothing and says so in a comment.
-- **Headless test** for every data-editing ViewModel command: `Panels/<Panel>/Model/Tests/Test<Name>ViewModel.cpp` with a local `CommandStack` (`ScopedEditorScope`) — run, check one undo step, undo, redo. It runs under `App --test-editor -unattended`, not `App --test` ([IntegrationTests/README](../../IntegrationTests/README.md)).
+- **Headless test** for every data-editing ViewModel command: `Test<Name>ViewModel.cpp` (location: [FolderLayout](FolderLayout.md) section 3) with a local `CommandStack` (`ScopedEditorScope`) — run, check one undo step, undo, redo. It runs under `App --test-editor -unattended`, not `App --test` ([IntegrationTests/README](../../IntegrationTests/README.md)).
 - **Document panels**: a panel editing one asset file derives from `EditorDocumentPanel`; one without a document path from `EditorStateDocumentPanel`.
 - **Names**: `…ViewModel` · `…EditModel` follow [NamingCpp](NamingCpp.md) 용어 table; never a bare `…Model`. Shared pure rules keep their own name (`…Util`, `…Rules`).
 - **Shared windows a View may use**: `EditorPanelRegistrySubsystem` · `EditorCommandSubsystem` · `EditorInputActionSubsystem::findInEditorScope`, `EditorPanel::allowsSceneEdits`, `EditorPaths::getAssetPaths`, `EditorViewSurface` for viewport images. An engine service one panel needs is found by a **private** static on its ViewModel; the View never sees the service.
@@ -84,7 +84,7 @@ Not judgeable from one picture: tab order, focus visibility, 24×24 hit targets 
 
 - 있는 기능을 새로 만들지 않는다. 범용 시각 편집 프레임워크를 만들지 않는다 — 데이터 의미로 도구를 고르고, 같은 결합이 반복될 때만 공용 헬퍼.
 - 미리보기 전용 사본을 두지 않는다. 선택 · 문서가 바뀌면 끌기를 끝내고, 빠른 끌기는 Undo 한 단계. 사라진 본 · 소켓 참조는 조용히 버리지 않고 표시한다.
-- 창 메시지를 날것으로 미뤄 ImGui 가 큐에서 읽게 하지 않는다 — 번역은 창을 가진 스레드에서. UI 스레드는 나누지 않는다([NEXT](../NEXT.md) "지킬 결정").
+- 창 메시지를 날것으로 미뤄 ImGui 가 큐에서 읽게 하지 않는다 — 번역은 창을 가진 스레드에서. UI 스레드는 나누지 않는다(ImGui 는 한 스레드가 맡는다).
 - 자동 저장은 원본을 덮지 않는다.
 - 첫 그리기가 느린 패널은 동기 준비를 `onPanelOpened` 가 띄우는 잡으로, Model 이 `isReady()`, View 는 준비 전 한 줄. 시간 문턱은 시나리오 판정에 넣지 않는다.
 

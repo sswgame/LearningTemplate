@@ -1,10 +1,10 @@
 # IntegrationTests — 단위 테스트
 
-GPU 없이 되는 확인은 기능 폴더 옆 `Tests/` 의 `SW_TEST_CASE` 로 쓰고 `App --test` 한 번이 모두 돈다. 그림 · 입력 · 씬이 돌아야 하는 확인은 시나리오다([Scenario/README](Scenario/README.md)). 이 폴더(`IntegrationTests/`)는 CTest 항목 등록과, 실행 파일을 띄워 보는 항목(시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구 · 리플렉션 파서)의 `cmake -P` 드라이버 · 픽스처를 둔다. 지킬 규칙은 [Testing](../docs/agents/Testing.md).
+GPU 없이 되는 확인은 `SW_TEST_CASE` 로 쓰고(위치는 [FolderLayout](../docs/agents/FolderLayout.md) 3 절) `App --test` 한 번이 모두 돈다. 그림 · 입력 · 씬이 돌아야 하는 확인은 시나리오다([Scenario/README](Scenario/README.md)). 이 폴더(`IntegrationTests/`)는 CTest 항목 등록과, 실행 파일을 띄워 보는 항목(시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구 · 리플렉션 파서)의 `cmake -P` 드라이버 · 픽스처를 둔다. 지킬 규칙은 [Testing](../docs/agents/Testing.md).
 
 | 확인할 것 | 쓰는 곳 | 도는 방법 |
 |---|---|---|
-| 순수 식 · 형식 · 파일 형식 · 등록표 · 엔진 서비스(창 · GPU 없음) | `Source/<…>/<기능>/Tests/Test<이름>.cpp` | `App --test`(`ctest -L nogpu`) |
+| 순수 식 · 형식 · 파일 형식 · 등록표 · 엔진 서비스(창 · GPU 없음) | `Test<이름>.cpp`(위치는 FolderLayout 3 절) | `App --test`(`ctest -L nogpu`) |
 | 화면 · 입력 · 씬 · 백엔드 | `Content/<도메인>/automation/<이름>.scenario.xml` | `App -scenario=<에셋 경로> -unattended`(`ctest -L hostgpu`) |
 
 모든 ctest 항목은 먼저 `Import.assets`(텍스처 · 모델 · 높이장, 고정 단계 `ImportedAssets`)를 거친다. 스탬프가 낡은 원본만 다시 임포트하므로 형식 · 임포터 판을 올린 묶음도 손으로 임포트하지 않는다.
@@ -29,12 +29,12 @@ SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
 }
 ```
 
-- 파일은 기능 폴더 옆 `Tests/` 에 두고 그 모듈과 함께 짓는다(Core · Engine · GameFramework · 키트 · 게임). 등록 목록은 없다. 배포 구성은 `Tests/` 와 `Core/TestFramework` 을 폴더째 짓지 않는다.
-- 테스트 `.cpp`(`/Tests/`)는 유니티 묶음에 들지 않는다(익명 이름공간의 짧은 이름이 묶음 경계에 따라 겹친다).
+- 파일은 FolderLayout 3 절의 자리에 두고 그 모듈과 함께 짓는다(Core · Engine · GameFramework · 키트 · 게임). 등록 목록은 없다. 배포 구성은 테스트 폴더와 틀을 짓지 않는다.
+- 테스트 `.cpp` 는 유니티 묶음에 들지 않는다(익명 이름공간의 짧은 이름이 묶음 경계에 따라 겹친다).
 - 단언: `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_EXPECT_EQUAL` · `SW_EXPECT_NEAR` · `SW_EXPECT_SNAPSHOT( 이름, 글 )`(케이스 옆 `Snapshots/<케이스>.<이름>.txt` 와 비교), `SW_REQUIRE_TRUE` · `SW_REQUIRE_EQUAL`(실패하면 케이스 끝).
 - 케이스가 일부러 내는 Warning · Error 는 로그 id 로 `SW_EXPECT_LOG( "영역.사건" )` 에 적는다. 쓰기는 `test::makeScratchPath( "이름" )` 폴더에만 한다.
 - 엔진 서비스(`engine::getSubsystem<T>()`)는 그대로 쓴다. 케이스는 헤드리스로 선 엔진 위에서 돈다.
-- 시각을 읽는 객체는 시계(`IClock`)를 받고 테스트는 `ManualClock` 을 민다. 다른 스레드 · OS 를 기다릴 때는 사건(문 · future · 완료 핸들)을, 사건이 없는 상태(카운터 · 연결 수)는 `test::waitUntil`(`Core/TestFramework/TestWait.h`)을 쓴다. 잠을 남겨도 되는 곳은 실제 시계 자체를 시험하거나 실시간 멈춤이 입력일 때, 경합 창을 넓히기만 하는 잠뿐이다.
+- 시각을 읽는 객체는 시계(`IClock`)를 받고 테스트는 `ManualClock` 을 민다. 다른 스레드 · OS 를 기다릴 때는 사건(문 · future · 완료 핸들)을, 사건이 없는 상태(카운터 · 연결 수)는 `test::waitUntil`(`TestWait.h`)을 쓴다. 잠을 남겨도 되는 곳은 실제 시계 자체를 시험하거나 실시간 멈춤이 입력일 때, 경합 창을 넓히기만 하는 잠뿐이다.
 
 선언은 셋이고, 모두 끝에 옵션을 붙일 수 있다.
 

@@ -4,12 +4,12 @@
 
 ## 단위 테스트
 
-- 별도 테스트 프레임워크는 들이지 않는다([NEXT](../NEXT.md) "지킬 결정"). 틀(`SW_TEST_CASE` · 단언 매크로 · 시나리오 XML 형식 · 단계 등록)은 바꾸지 않는다. 같은 프로세스 병렬은 `TestExecutionContext` 를 케이스별로 가르기 전에는 하지 않는다.
+- 별도 테스트 프레임워크는 들이지 않는다(자체 틀 하나로 둔다). 틀(`SW_TEST_CASE` · 단언 매크로 · 시나리오 XML 형식 · 단계 등록)은 바꾸지 않는다. 같은 프로세스 병렬은 `TestExecutionContext` 를 케이스별로 가르기 전에는 하지 않는다.
 - 테스트는 `Bin` · 고정 파일 이름 · 고정 포트에 쓰지 않는다: 실행마다 임시 경로, 소켓은 포트 0.
 - 시간 · 부하에 기대지 않는다: 잠 대신 사건 동기화 · 조건 대기, 상태는 RAII 로 되돌린다, 시한 대신 샤드. "부하 탓" 으로 닫지 않는다. 흔들리는 시간 문턱은 CI 에 넣지 않는다.
-- 벤치는 시간 문턱 없이 값을 로그로 남긴다. 판정은 통합이 [NEXT](../NEXT.md) 측정 줄의 문턱으로 한다(`--test-run-disabled`, Release 5 번 중앙값).
-- 에디터 ViewModel 명령은 헤드리스 테스트로 확인한다(`Panels/<Panel>/Model/Tests/`, [EditorUI](EditorUI.md) MVVM).
-- 신뢰 경계 파서의 퍼저 크래시 입력은 `Tests/Snapshots/` + 단위 케이스로 남긴다.
+- 벤치는 시간 문턱 없이 값을 로그로 남긴다. 문턱은 통합이 정한다(`--test-run-disabled`, Release 5 번 중앙값).
+- 에디터 ViewModel 명령은 헤드리스 테스트로 확인한다([EditorUI](EditorUI.md) MVVM).
+- 신뢰 경계 파서의 퍼저 크래시 입력은 스냅샷 파일 + 단위 케이스로 남긴다(테스트 경로는 [FolderLayout](FolderLayout.md) 3 절).
 
 ## 시나리오
 
@@ -21,4 +21,4 @@
 - 에디터 UI 는 화소 골든을 두지 않는다(폰트 · DPI 가 머신마다 다르다). 같은 머신에서 PNG 를 읽는다.
 - 그림을 바꾸는 변경은 `<ExpectImagesDiffer>` 로 확인한다. 기능이 없는 백엔드는 `<SkipUnless watch="…">`.
 - 감시 값 · 로그 id · 리플렉션 컴포넌트 · 개발 명령의 참조는 린트 `feature-refs` 가 본다(표 `Config/Rules/Lint/FeatureRefs.json`).
-- 측정 장치(감시 값 · 구간)를 두는 시나리오는 판정 없이 값만 기록하고, 문턱은 NEXT 측정 줄에 둔다.
+- 측정 장치(감시 값 · 구간)를 두는 시나리오는 판정 없이 값만 기록하고, 문턱은 통합이 정한다.

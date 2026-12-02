@@ -3,398 +3,100 @@ name: code-review-and-quality
 description: Conducts multi-axis code review. Use before merging any change. Use when reviewing code written by yourself, another agent, or a human. Use when you need to assess code quality across multiple dimensions before it enters the main branch. Use when asked to review a diff or a pull request, even when the diff is pasted inline.
 ---
 
-# Code Review and Quality
+# 코드 리뷰
 
-## Overview
+합치기 전에 모든 변경을 본다. 기준은 "코드 건강을 분명히 나아지게 하는가" 다. 완벽하지 않아도 저장소 규칙(CLAUDE.md · AGENTS.md · docs/agents)을 지키고 나아지면 승인한다. 내가 쓰는 방식과 다르다는 이유로 막지 않는다.
 
-Multi-dimensional code review with quality gates. Every change gets reviewed before merge — no exceptions. Review covers five axes: correctness, readability, architecture, security, and performance.
+## 언제
 
-**The approval standard:** Approve a change when it definitely improves overall code health, even if it isn't perfect. Perfect code doesn't exist — the goal is continuous improvement. Don't block a change because it isn't exactly how you would have written it. If it improves the codebase and follows the project's conventions, approve it.
+- 작업자 갈래를 main 에 합치기 전(독립 검토는 에이전트 `code-reviewer`)
+- 기능 구현 · 리팩토링 · 버그 수정 뒤(고침과 회귀 테스트를 함께 본다)
 
-## When to Use
+## 다섯 축
 
-- Before merging any PR or change
-- After completing a feature implementation
-- When another agent or model produced code you need to evaluate
-- When refactoring existing code
-- After any bug fix (review both the fix and the regression test)
+1. **정확성**: 명세 · 작업 요구와 맞는가, 가장자리 값(빈 값 · 경계)과 오류 경로를 다루는가, 테스트가 맞는 것을 재는가, 경쟁 · 상태 불일치가 없는가.
+2. **가독성 · 단순함**: 이름이 저장소 규칙(docs/agents/NamingCpp.md)과 맞는가, 더 짧게 되는가, 추상화가 값을 하는가(세 번째 쓰임 전에는 일반화하지 않는다). 안 쓰는 변수 · 호환 껍데기 · `// removed` 주석 같은 잔재가 없는가. 무관한 흐름에 조건문을 덧붙이거나 같은 모양의 조건이 반복되면 빠진 모델 · 정책이 있다는 신호다.
+3. **구조**: 기존 패턴을 따르는가(새 패턴이면 근거가 있는가), 층 의존이 `Config/Rules/Layers/*.toml` 방향인가, 같은 규칙 · 모델이 한 층에 둘이 되지 않았는가, 기능 전용 논리가 공용 모듈로 새지 않았는가. 리팩토링은 읽는 사람이 쥘 개념 수를 줄이는지 본다(위치만 옮기면 개선이 아니다). 형식으로 막을 수 있는 결함을 주석 · 문서 규칙에 맡기지 않았는가(CLAUDE.md 원칙 1).
+4. **보안**: 입력 검증, 비밀 값이 코드 · 로그에 없는가, 인증 · 권한 확인, 바깥 데이터(네트워크 · 파일 · 설정)를 경계에서 검증하는가. 자세한 것은 `security-and-hardening`.
+5. **성능 · 결정성**: 핫 패스의 할당 · 잠금, 무제한 루프, 매 프레임 비용. 시뮬레이션이 리플레이 · 골든 결정성을 깨지 않는가. 측정은 `performance-optimization`. 배포에 안 쓰는 코드가 배포에 컴파일되지 않는가(`SW_DEV_ONLY_FUNCTION`).
 
-## The Five-Axis Review
+## 구조 처방
 
-Every review evaluates code across these dimensions:
+구조 문제를 짚으면 이름 있는 처방을 함께 낸다. "복잡하다" 만으로는 작성자가 헤맨다.
 
-### 1. Correctness
+- 조건문 사슬을 형식(열거 · 정책)이나 명시적 분배로 바꾼다.
+- 중복 분기를 한 흐름으로 합친다.
+- 기능 전용 논리를 주인 모듈로 옮긴다. 이미 있는 표준 도우미를 쓴다.
+- 형식 경계를 분명히 해 아래쪽 분기가 사라지게 한다.
+- 간접만 더하는 통과 래퍼를 지운다.
 
-Does the code do what it claims to do?
+움직이는 조각을 줄이는 처방을 고른다. 이 저장소는 합쳐 단일화가 기본이다. 파일을 크기만으로 나누지 않고(docs/agents/CppStyle.md), 리팩토링과 기능을 한 변경에 섞어도 된다.
 
-- Does it match the spec or task requirements?
-- Are edge cases handled (null, empty, boundary values)?
-- Are error paths handled (not just the happy path)?
-- Does it pass all tests? Are the tests actually testing the right things?
-- Are there off-by-one errors, race conditions, or state inconsistencies?
+## 변경 크기
 
-### 2. Readability & Simplicity
+줄 수로 변경을 쪼개라고 요구하지 않는다. 한 논리 변경이 테스트와 함께 완결되면 크기와 무관하게 본다. 기계적 대량 변경(개명 · 스크립트 일괄 적용)은 줄을 다 읽지 않고 의도와 스크립트를 본다.
 
-Can another engineer (or agent) understand this code without the author explaining it?
+커밋 메시지는 AGENTS.md 양식(한국어, 첫 줄 요약 + 원인 → 조치 → 결과)이다. "수정" · "빌드 고침" 같은 알맹이 없는 첫 줄은 지적한다.
 
-- Are names descriptive and consistent with project conventions? (No `temp`, `data`, `result` without context)
-- Is the control flow straightforward (avoid nested ternaries, deep callbacks)?
-- Is the code organized logically (related code grouped, clear module boundaries)?
-- Are there any "clever" tricks that should be simplified?
-- **Could this be done in fewer lines?** (1000 lines where 100 suffice is a failure)
-- **Are abstractions earning their complexity?** (Don't generalize until the third use case)
-- Would comments help clarify non-obvious intent? (But don't comment obvious code.)
-- Are there dead code artifacts: no-op variables (`_unused`), backwards-compat shims, or `// removed` comments?
-- **Is a new conditional bolted onto an unrelated flow?** That's a design smell, not a nit — push the logic into its own helper, state, or policy instead of tangling an existing path.
-- **Do repeated conditionals on the same shape appear?** They signal a missing model or dispatcher. A "temporary" branch is usually permanent debt.
+## 절차
 
-### 3. Architecture
+1. **맥락**: 이 변경이 무엇을 하려는가, 어떤 작업 · 명세인가.
+2. **테스트 먼저**: 테스트가 있는가, 구현 세부가 아니라 동작을 재는가, 회귀를 잡는가. 마지막 물음은 읽지 말고 실험으로 답한다. 변경이 더한 조건 하나를 뒤집고(부정 빼기, `&&` ↔ `||`) 그 테스트를 돌린 뒤 파일을 원래대로 돌린다. 그래도 통과하면 빠진 테스트 케이스를 짚는다. 워크트리에서는 빌드 · ctest 를 돌리지 않으니(훅이 막는다) 통합 담당의 빌드에서 하거나 이 실험은 건너뛰고 건너뛴 사실을 적는다.
+3. **구현**: 파일마다 다섯 축으로 본다.
+4. **분류**: 보고하기 전에 호출하는 곳 · 가드 · 테스트와 대조해 그 경로가 이미 막는 것은 버린다. 이미 main 에 있던 결함과 이 변경이 만든 회귀를 따로 적는다. 결함 0 개도 정당한 결과다. 억지로 만들지 않는다.
+5. **검증 이야기**: 어떤 테스트를 돌렸나, 빌드가 통과했나, 결과를 어떻게 확인했나.
 
-Does the change fit the system's design?
+## 심각도
 
-- Does it follow existing patterns or introduce a new one? If new, is it justified?
-- Does it maintain clean module boundaries?
-- Is there code duplication that should be shared?
-- Are dependencies flowing in the right direction (no circular dependencies)?
-- Is the abstraction level appropriate (not over-engineered, not too coupled)?
-- **Does this refactor reduce complexity or just relocate it?** Count the concepts a reader must hold to follow the change. If a "cleaner" version leaves that count unchanged, it isn't cleaner — prefer the restructuring that makes whole branches, modes, or layers disappear over one that re-centralizes the same logic. Prefer deleting an abstraction to polishing it.
-- **Is feature-specific logic leaking into a shared or general-purpose module?** Keep logic in its owning layer, reuse the existing canonical helper instead of a near-duplicate, and don't normalize architectural drift.
-- **Are type boundaries explicit?** Question gratuitous `any`/`unknown`/optional/casts and silent fallbacks that paper over an unclear invariant — making the boundary explicit often makes the surrounding control flow simpler.
+| 머리말 | 뜻 | 작성자 조치 |
+| --- | --- | --- |
+| (없음) | 필수 수정 | 합치기 전에 고친다 |
+| **Critical:** | 합치기 차단 | 보안 결함 · 데이터 손실 · 기능 파손 |
+| **Nit:** | 사소 · 선택 | 무시해도 된다 |
+| **Optional:** / **Consider:** | 제안 | 검토만 |
+| **FYI** | 참고 | 조치 없음 |
 
-### 4. Security
+영향이 큰 것부터 쓴다(정확성 · 보안, 구조 회귀 · 놓친 단순화, 나머지). 구조 문제 하나와 사소한 지적 열 개면 구조 문제가 리뷰의 전부다.
 
-For detailed security guidance, see `security-and-hardening`. Does the change introduce vulnerabilities?
+## 정직하게
 
-- Is user input validated and sanitized?
-- Are secrets kept out of code, logs, and version control?
-- Is authentication/authorization checked where needed?
-- Are SQL queries parameterized (no string concatenation)?
-- Are outputs encoded to prevent XSS?
-- Are dependencies from trusted sources with no known vulnerabilities?
-- Is data from external sources (APIs, logs, user content, config files) treated as untrusted?
-- Are external data flows validated at system boundaries before use in logic or rendering?
+- 근거 없이 "LGTM" 하지 않고, 진짜 문제를 누그러뜨리지 않는다.
+- 가능하면 수치로 쓴다("이 반복은 프레임당 N 번 할당한다").
+- 분명한 문제가 있는 접근에는 대안과 함께 반박한다. 작성자가 맥락을 다 알고 반대하면 그 판단에 맡긴다. 사람이 아니라 코드를 평한다.
+- "나중에 정리" 는 받지 않는다. 합치기 전에 고친다(이 저장소는 잔재 삭제가 기본이다. 지우기 전에 사용자에게 묻지 않는다. 묻는 것은 법 · 라이선스 · 외부 공개 · 비용이 드는 연동 · 되돌리기 어려운 삭제뿐).
+- 같은 이름 · 같은 일의 사본이 이미 있으면 새 도우미를 받지 않는다.
 
-### 5. Performance
+## 의존성
 
-For detailed profiling and optimization, see `performance-optimization`. Does the change introduce performance problems?
+새 의존은 `ThirdParty/` · `Tools/` 규칙과 라이선스(에셋은 CC0 만)를 본다. 표준 라이브러리와 기존 도구로 되면 더하지 않는다. 외부 수정은 vcpkg overlay 로 한다. 의존 하나를 올릴 때는 변경 기록을 읽고 한 번에 하나씩 올린다.
 
-- Any N+1 query patterns?
-- Any unbounded loops or unconstrained data fetching?
-- Any synchronous operations that should be async?
-- Any unnecessary re-renders in UI components?
-- Any missing pagination on list endpoints?
-- Any large objects created in hot paths?
+## 합리화 표
 
-## Structural Remedies
+| 변명 | 현실 |
+| --- | --- |
+| "돌아가니 충분하다" | 읽기 어렵거나 구조가 틀린 코드는 빚이 불어난다. |
+| "내가 썼으니 맞다" | 작성자는 자기 가정을 못 본다. |
+| "AI 가 쓴 코드는 대개 맞다" | 그럴듯해 보이는 오류가 더 많다. 더 엄하게 본다. |
+| "테스트가 통과했다" | 구조 · 보안 · 가독성 문제는 테스트가 못 잡는다. |
+| "리팩토링으로 깔끔해졌다" | 복잡도를 옮긴 것은 줄인 것이 아니다. 분기 자체가 사라지는 판을 찾는다. |
+| "이 파일에 조금만 더하면 된다" | 작은 diff 가 무관한 흐름에 분기를 붙인다. 결과 구조를 본다. |
 
-When you flag a structural problem, propose the move — not just the problem. A review that only says "this is complex" leaves the author guessing. Reach for a named restructuring:
+## 위험 신호
 
-- **Replace a chain of conditionals** with a typed model or an explicit dispatcher.
-- **Collapse duplicate branches** into a single clearer flow.
-- **Separate orchestration from business logic** so each reads on its own.
-- **Move feature-specific logic** out of a shared module into the package that owns the concept.
-- **Reuse the canonical helper** instead of a bespoke near-duplicate.
-- **Make a type boundary explicit** so downstream branching disappears.
-- **Delete a pass-through wrapper** that adds indirection without clarifying the API.
-- **Extract a helper, or split a large file** into focused modules.
+- 리뷰 없이 합친 변경
+- 테스트 통과만 본 리뷰
+- 근거 없는 "LGTM"
+- 보안에 닿는 변경에 보안 검토가 없음
+- 버그 수정에 회귀 테스트가 없음
+- 읽는 개념 수를 줄이지 않고 위치만 옮긴 리팩토링
+- 무관한 경로에 흩뿌린 새 조건문, 이미 있는 도우미의 사본, 공용 모듈 안의 기능 전용 논리
+- 머리말 없는 리뷰 지적
 
-Prefer the remedy that removes moving pieces over one that spreads the same complexity around.
+## 끝났는지
 
-## Change Sizing
+- [ ] Critical 이 모두 풀렸다
+- [ ] 필수(머리말 없음) 수정이 풀렸거나 이유와 함께 미뤄졌다
+- [ ] 테스트 · 빌드가 통과했다(또는 통합에서 돌린다고 적었다)
+- [ ] 무엇을 바꿨고 어떻게 확인했는지 적었다
 
-Small, focused changes are easier to review, faster to merge, and safer to deploy. Target these sizes:
-
-```
-~100 lines changed   → Good. Reviewable in one sitting.
-~300 lines changed   → Acceptable if it's a single logical change.
-~1000 lines changed  → Too large. Split it.
-```
-
-**Watch file size, not just diff size.** A small diff can still push a file past a healthy boundary — around 1000 *total* lines in a single file (distinct from the ~1000 *changed*-lines threshold above) is a common inspection signal, not a hard cap. When a change materially grows an already-large file, ask whether to extract helpers, subcomponents, or modules *first*, before piling more on. Decompose, then add.
-
-**What counts as "one change":** A single self-contained modification that addresses one thing, includes related tests, and keeps the system functional after submission. One part of a feature — not the whole feature.
-
-**Splitting strategies when a change is too large:**
-
-| Strategy | How | When |
-|----------|-----|------|
-| **Stack** | Submit a small change, start the next one based on it | Sequential dependencies |
-| **By file group** | Separate changes for groups needing different reviewers | Cross-cutting concerns |
-| **Horizontal** | Create shared code/stubs first, then consumers | Layered architecture |
-| **Vertical** | Break into smaller full-stack slices of the feature | Feature work |
-
-**When large changes are acceptable:** Complete file deletions and automated refactoring where the reviewer only needs to verify intent, not every line.
-
-**Separate refactoring from feature work.** A change that refactors existing code and adds new behavior is two changes — submit them separately. Small cleanups (variable renaming) can be included at reviewer discretion.
-
-## Change Descriptions
-
-Every change needs a description that stands alone in version control history.
-
-**First line:** Short, imperative, standalone. "Delete the FizzBuzz RPC" not "Deleting the FizzBuzz RPC." Must be informative enough that someone searching history can understand the change without reading the diff.
-
-**Body:** What is changing and why. Include context, decisions, and reasoning not visible in the code itself. Link to bug numbers, benchmark results, or design docs where relevant. Acknowledge approach shortcomings when they exist.
-
-**Anti-patterns:** "Fix bug," "Fix build," "Add patch," "Moving code from A to B," "Phase 1," "Add convenience functions."
-
-## Review Process
-
-### Step 1: Understand the Context
-
-Before looking at code, understand the intent:
-
-```
-- What is this change trying to accomplish?
-- What spec or task does it implement?
-- What is the expected behavior change?
-```
-
-### Step 2: Review the Tests First
-
-Tests reveal intent and coverage:
-
-```
-- Do tests exist for the change?
-- Do they test behavior (not implementation details)?
-- Are edge cases covered?
-- Do tests have descriptive names?
-- Would the tests catch a regression if the code changed?
-```
-
-Answer the last question by experiment, not by reading. Invert one condition the change adds (drop a negation, swap `&&` for `||`), run the suite, then restore the file from a copy. A mutation that stays green is a finding: name the test case that is missing.
-
-### Step 3: Review the Implementation
-
-Walk through the code with the five axes in mind:
-
-```
-For each file changed:
-1. Correctness: Does this code do what the test says it should?
-2. Readability: Can I understand this without help?
-3. Architecture: Does this fit the system?
-4. Security: Any vulnerabilities?
-5. Performance: Any bottlenecks?
-```
-
-### Step 4: Categorize Findings
-
-Before reporting a finding, check it against the callers, guards and tests that reach the changed code, and drop it if they rule it out. Label defects that already exist in the base separately from regressions this change introduces. Zero findings is a valid result; do not invent one.
-
-Label every comment with its severity so the author knows what's required vs optional:
-
-| Prefix | Meaning | Author Action |
-|--------|---------|---------------|
-| *(no prefix)* | Required change | Must address before merge |
-| **Critical:** | Blocks merge | Security vulnerability, data loss, broken functionality |
-| **Nit:** | Minor, optional | Author may ignore — formatting, style preferences |
-| **Optional:** / **Consider:** | Suggestion | Worth considering but not required |
-| **FYI** | Informational only | No action needed — context for future reference |
-
-This prevents authors from treating all feedback as mandatory and wasting time on optional suggestions.
-
-**Lead with what matters.** Order findings by leverage: correctness and security first, then structural regressions and missed simplifications, then everything else. Don't bury a real issue under cosmetic nits — a few high-conviction comments beat a long list. If you have one structural problem and ten nits, the structural problem *is* the review.
-
-### Step 5: Verify the Verification
-
-Check the author's verification story:
-
-```
-- What tests were run?
-- Did the build pass?
-- Was the change tested manually?
-- Are there screenshots for UI changes?
-- Is there a before/after comparison?
-```
-
-## Multi-Model Review Pattern
-
-Use different models for different review perspectives:
-
-```
-Model A writes the code
-    │
-    ▼
-Model B reviews for correctness and architecture
-    │
-    ▼
-Model A addresses the feedback
-    │
-    ▼
-Human makes the final call
-```
-
-This catches issues that a single model might miss — different models have different blind spots.
-
-**Example prompt for a review agent:**
-```
-Review this code change for correctness, security, and adherence to
-our project conventions. The spec says [X]. The change should [Y].
-Flag any issues as Critical, Required, Optional, or Nit.
-```
-
-## Dead Code Hygiene
-
-After any refactoring or implementation change, check for orphaned code:
-
-1. Identify code that is now unreachable or unused
-2. List it explicitly
-3. **Ask before deleting:** "Should I remove these now-unused elements: [list]?"
-
-Don't leave dead code lying around — it confuses future readers and agents. But don't silently delete things you're not sure about. When in doubt, ask.
-
-```
-DEAD CODE IDENTIFIED:
-- formatLegacyDate() in src/utils/date.ts — replaced by formatDate()
-- OldTaskCard component in src/components/ — replaced by TaskCard
-- LEGACY_API_URL constant in src/config.ts — no remaining references
-→ Safe to remove these?
-```
-
-## Review Speed
-
-Slow reviews block entire teams. The cost of context-switching to review is less than the waiting cost imposed on others.
-
-- **Respond within one business day** — this is the maximum, not the target
-- **Ideal cadence:** Respond shortly after a review request arrives, unless deep in focused coding. A typical change should complete multiple review rounds in a single day
-- **Prioritize fast individual responses** over quick final approval. Quick feedback reduces frustration even if multiple rounds are needed
-- **Large changes:** Ask the author to split them rather than reviewing one massive changeset
-
-## Handling Disagreements
-
-When resolving review disputes, apply this hierarchy:
-
-1. **Technical facts and data** override opinions and preferences
-2. **Style guides** are the absolute authority on style matters
-3. **Software design** must be evaluated on engineering principles, not personal preference
-4. **Codebase consistency** is acceptable if it doesn't degrade overall health
-
-**Don't accept "I'll clean it up later."** Experience shows deferred cleanup rarely happens. Require cleanup before submission unless it's a genuine emergency. If surrounding issues can't be addressed in this change, require filing a bug with self-assignment.
-
-## Honesty in Review
-
-When reviewing code — whether written by you, another agent, or a human:
-
-- **Don't rubber-stamp.** "LGTM" without evidence of review helps no one.
-- **Don't soften real issues.** "This might be a minor concern" when it's a bug that will hit production is dishonest.
-- **Quantify problems when possible.** "This N+1 query will add ~50ms per item in the list" is better than "this could be slow."
-- **Push back on approaches with clear problems.** Sycophancy is a failure mode in reviews. If the implementation has issues, say so directly and propose alternatives.
-- **Accept override gracefully.** If the author has full context and disagrees, defer to their judgment. Comment on code, not people — reframe personal critiques to focus on the code itself.
-
-## Dependency Discipline
-
-Part of code review is dependency review:
-
-**Before adding any dependency:**
-1. Does the existing stack solve this? (Often it does.)
-2. How large is the dependency? (Check bundle impact.)
-3. Is it actively maintained? (Check last commit, open issues.)
-4. Does it have known vulnerabilities? (`npm audit`)
-5. What's the license? (Must be compatible with the project.)
-
-**Rule:** Prefer standard library and existing utilities over new dependencies. Every dependency is a liability.
-
-**Upgrading an existing dependency** is a code change like any other, and the riskiest upgrades are the ones merged in bulk with a message like "bump deps." Review them with the same discipline:
-
-1. **Read the changelog, not just the version number.** Semver is a promise the maintainer may not have kept — a "patch" can carry a behavioral change. For a major bump, read the migration notes and find what breaks.
-2. **One dependency per change.** Upgrade and merge them individually (or in small related groups). When a bulk bump breaks the build, you've lost which package did it; a single-package change makes the cause obvious and the revert clean.
-3. **Let the tests decide.** The upgrade is verified by a green suite before *and* after, not by "it installed." If coverage around the dependency's behavior is thin, that gap is the real finding — add a test first.
-4. **Mind the transitive graph.** Most installed packages are ones nobody chose directly. Review the lockfile diff, not just `package.json`; a single direct bump can pull in dozens of indirect changes.
-5. **Keep the lockfile honest.** Commit it, review its diff, and never hand-edit it. The lockfile is the thing that actually pins what ships.
-
-For triaging `npm audit` findings and supply-chain risk (typosquatting, compromised maintainers), follow the `security-and-hardening` skill — this section covers the upgrade *workflow*, that one covers the security verdict.
-
-## The Review Checklist
-
-```markdown
-## Review: [PR/Change title]
-
-### Context
-- [ ] I understand what this change does and why
-
-### Correctness
-- [ ] Change matches spec/task requirements
-- [ ] Edge cases handled
-- [ ] Error paths handled
-- [ ] Tests cover the change adequately
-
-### Readability
-- [ ] Names are clear and consistent
-- [ ] Logic is straightforward
-- [ ] No unnecessary complexity
-
-### Architecture
-- [ ] Follows existing patterns
-- [ ] No unnecessary coupling or dependencies
-- [ ] Appropriate abstraction level
-- [ ] Refactors reduce complexity rather than relocate it
-- [ ] No feature logic in shared modules; file stays within a healthy size
-
-### Security
-- [ ] No secrets in code
-- [ ] Input validated at boundaries
-- [ ] No injection vulnerabilities
-- [ ] Auth checks in place
-- [ ] External data sources treated as untrusted
-
-### Performance
-- [ ] No N+1 patterns
-- [ ] No unbounded operations
-- [ ] Pagination on list endpoints
-
-### Verification
-- [ ] Tests pass
-- [ ] Build succeeds
-- [ ] Manual verification done (if applicable)
-
-### Verdict
-- [ ] **Approve** — Ready to merge
-- [ ] **Request changes** — Issues must be addressed
-```
-## See Also
-
-- For detailed security review guidance, see `../../references/security-checklist.md`
-- For performance review checks, see `../../references/performance-checklist.md`
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "It works, that's good enough" | Working code that's unreadable, insecure, or architecturally wrong creates debt that compounds. |
-| "I wrote it, so I know it's correct" | Authors are blind to their own assumptions. Every change benefits from another set of eyes. |
-| "We'll clean it up later" | Later never comes. The review is the quality gate — use it. Require cleanup before merge, not after. |
-| "AI-generated code is probably fine" | AI code needs more scrutiny, not less. It's confident and plausible, even when wrong. |
-| "The tests pass, so it's good" | Tests are necessary but not sufficient. They don't catch architecture problems, security issues, or readability concerns. |
-| "The refactor makes it cleaner" | Relocating complexity isn't reducing it. If the reader still holds the same number of concepts, the structure didn't improve — look for the version where branches disappear. |
-| "It's only a small addition to this file" | Small diffs still push files past a healthy size and bolt branches onto unrelated flows. Judge the resulting structure, not the diff size. |
-| "It's just a version bump" | A bump is a behavior change you didn't write. Read the changelog; semver doesn't guarantee no breakage. |
-| "I'll upgrade everything in one PR to save time" | A bulk bump that breaks the build hides which package did it. One dependency per change keeps the cause and the revert clean. |
-
-## Red Flags
-
-- PRs merged without any review
-- Review that only checks if tests pass (ignoring other axes)
-- "LGTM" without evidence of actual review
-- Security-sensitive changes without security-focused review
-- Large PRs that are "too big to review properly" (split them)
-- No regression tests with bug fix PRs
-- Review comments without severity labels — makes it unclear what's required vs optional
-- Accepting "I'll fix it later" — it never happens
-- A refactor that moves code around without reducing the number of concepts a reader must hold
-- A change that grows an already-large file instead of decomposing it
-- New conditionals scattered into unrelated code paths (a missing abstraction)
-- A bespoke helper that duplicates an existing canonical one, or feature logic placed in a shared module
-- A bulk "bump dependencies" PR with no changelog review and no per-package isolation
-- A lockfile change that's hand-edited, uncommitted, or merged without reviewing its diff
-
-## Verification
-
-After review is complete:
-
-- [ ] All Critical issues are resolved
-- [ ] All Required (no-prefix) changes are resolved or explicitly deferred with justification
-- [ ] Tests pass
-- [ ] Build succeeds
-- [ ] The verification story is documented (what changed, how it was verified)
-- [ ] Dependency upgrades were reviewed against their changelog, isolated per package, and verified by a green suite with the lockfile diff reviewed
-
-**Presumptive blockers:** surface and propose the simpler design for each of these; escalate to Required only when the change actively makes structure worse: a refactor that relocates complexity instead of reducing it; a change that pushes a file past the size boundary with no decomposition; feature logic added to a shared module; a near-duplicate of an existing canonical helper; a silent fallback that hides an unclear invariant.
+구조를 더 나쁘게 만들 때만 필수로 올리고, 그 밖에는 더 단순한 설계를 제안한다: 복잡도를 옮기기만 한 리팩토링, 분해 없이 큰 파일에 더한 변경, 공용 모듈에 들어간 기능 논리, 표준 도우미의 사본, 불분명한 불변식을 덮는 조용한 폴백.
