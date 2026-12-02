@@ -13,6 +13,7 @@ namespace sw
     ReplayLaunchSubsystem::ReplayLaunchSubsystem()
         : _playPath{}
         , _recordPath{}
+        , _recordTickLimit{ 0 }
         , _bExitAfterPlay{ SW_FALSE }
     {
     }
@@ -27,7 +28,15 @@ namespace sw
         (void)commandLine.getArgument( CommandLineArgument::REPLAY_RECORD, _recordPath );
         bool bExitAfterPlay = false;
         (void)commandLine.getArgument( CommandLineArgument::REPLAY_EXIT, bExitAfterPlay );
-        _bExitAfterPlay = bExitAfterPlay ? SW_TRUE : SW_FALSE;
+        _bExitAfterPlay   = bExitAfterPlay ? SW_TRUE : SW_FALSE;
+        int32 recordTicks = 0;
+        (void)commandLine.getArgument( CommandLineArgument::REPLAY_RECORD_TICKS, recordTicks );
+        if ( recordTicks < 0 || ( recordTicks > 0 && _recordPath.empty() ) )
+        {
+            SW_LOG_ERROR_ID( "ReplayLaunch.RecordTicksInvalid", "-replayRecordTicks=%# needs -replayRecord=<file> and a tick count of 0 or more", recordTicks );
+            return false;
+        }
+        _recordTickLimit = static_cast<uint32>( recordTicks );
         if ( _playPath.empty() == false && _recordPath.empty() == false )
         {
             SW_LOG_ERROR_ID( "ReplayLaunch.PlayAndRecord", "-replay and -replayRecord cannot be given together - a replay that is playing is not recorded" );

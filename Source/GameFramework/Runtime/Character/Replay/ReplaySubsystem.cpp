@@ -118,6 +118,7 @@ namespace sw
         , _pPlayback{}
         , _seedSink{ SW_DELEGATE_METHOD( WorldSeedSink::DrawnDelegate, &ReplaySubsystem::recordSeed, this ) }
         , _launchRecordPath{}
+        , _launchRecordTickLimit{ 0 }
         , _lastPlaybackEnd{ ReplayPlaybackEnd::None }
         , _bLaunchPending{ SW_TRUE }
         , _bExitAfterPlay{ SW_FALSE }
@@ -128,28 +129,32 @@ namespace sw
 
     void ReplaySubsystem::shutdownSubsystem()
     {
-        if ( _launchRecordPath.empty() == false )
-        {
-            const expected<ReplayFile> finished = finishRecording();
-            expected<void>             written  = {};
-            if ( finished.has_value() )
-                written = finished->writeFile( _launchRecordPath );
-            else
-                written = unexpected( finished.error() ); // 기록이 중간에 끊겼다(씬이 바뀌거나 내려감) — 그 까닭은 앞서 남겼다
-            if ( written.has_value() )
-            {
-                SW_LOG_INFO_ID( "ReplaySubsystem.LaunchRecordWritten", "Replay recording written to '%#' (%# chunks)", _launchRecordPath.c_str(), finished->getChunks().size() );
-            }
-            else
-            {
-                SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotWritten", "Replay recording requested by -replayRecord was not written to '%#': %# (%#)", _launchRecordPath.c_str(), written.error().message(),
-                                 written.error().detail() );
-                ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed );
-            }
-            _launchRecordPath = AbsolutePath{};
-        }
+        if ( _launchRecordPath.empty() == false && writeLaunchRecord() == false )
+            ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed );
         stopRecording();
         stopPlayback();
+    }
+
+    bool ReplaySubsystem::writeLaunchRecord()
+    {
+        const expected<ReplayFile> finished = finishRecording();
+        expected<void>             written  = {};
+        if ( finished.has_value() )
+            written = finished->writeFile( _launchRecordPath );
+        else
+            written = unexpected( finished.error() ); // 기록이 중간에 끊겼다(씬이 바뀌거나 내려감) — 그 까닭은 앞서 남겼다
+        if ( written.has_value() )
+        {
+            SW_LOG_INFO_ID( "ReplaySubsystem.LaunchRecordWritten", "Replay recording written to '%#' (%# chunks)", _launchRecordPath.c_str(), finished->getChunks().size() );
+        }
+        else
+        {
+            SW_LOG_ERROR_ID( "ReplaySubsystem.LaunchRecordNotWritten", "Replay recording requested by -replayRecord was not written to '%#': %# (%#)", _launchRecordPath.c_str(), written.error().message(),
+                             written.error().detail() );
+        }
+        _launchRecordPath      = AbsolutePath{};
+        _launchRecordTickLimit = 0;
+        return written.has_value();
     }
 
     void ReplaySubsystem::startLaunchRequest()
@@ -178,7 +183,8 @@ namespace sw
                 ReplaySubsystemInternal::requestQuit( ProcessExitCode::Failed );
                 return;
             }
-            _launchRecordPath = pLaunch->getRecordPath();
+            _launchRecordPath      = pLaunch->getRecordPath();
+            _launchRecordTickLimit = pLaunch->getRecordTickLimit();
             SW_LOG_INFO_ID( "ReplaySubsystem.LaunchRecordStarted", "Replay recording requested by -replayRecord started (written to '%#' when the game ends)", _launchRecordPath.c_str() );
             return;
         }
@@ -593,5 +599,9 @@ namespace sw
             }
         }
         (void)recording._pRecorder->captureKeyIfDue( deltaSeconds ); // 찍지 못하면 기록기가 오류를 남겼다. 기록은 잇는다
+        // 틱 수로 끝내는 명령줄 기록(`-replayRecordTicks`) — 벽시계가 아니라 돈 틱으로 끝나 기동이 느린 기계에서도 같은 길이다.
+        const bool bLimitReached = _launchRecordTickLimit != 0 && recording._world.getTick() - recording._pRecorder->getStartTick() >= _launchRecordTickLimit;
+        if ( bLimitReached )
+            ReplaySubsystemInternal::requestQuit( writeLaunchRecord() ? ProcessExitCode::Passed : ProcessExitCode::Failed );
     }
 } // namespace sw

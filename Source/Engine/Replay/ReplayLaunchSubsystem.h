@@ -41,10 +41,13 @@ namespace sw
         const AbsolutePath& getRecordPath() const { return _recordPath; }
         /** @brief 재생이 끝나면 프로세스를 끝낸다(`-replayExit`). */
         bool shouldExitAfterPlay() const { return _bExitAfterPlay; }
+        /** @brief 기록이 이 틱 수를 돌면 파일을 쓰고 끝낸다(`-replayRecordTicks`). 0 이면 게임이 끝날 때 쓴다. */
+        uint32 getRecordTickLimit() const { return _recordTickLimit; }
 
     private:
         AbsolutePath _playPath;
         AbsolutePath _recordPath;
+        uint32       _recordTickLimit;
         uint8        _bExitAfterPlay : 1;
 
         SW_SUBSYSTEM_SLOT( ReplayLaunchSubsystem, Required );

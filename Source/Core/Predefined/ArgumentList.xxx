@@ -271,5 +271,7 @@ SW_REGISTER_ARGUMENT( WORKERS, All, 0, "workers" )
 SW_REGISTER_ARGUMENT( REPLAY, All, CommandLineDiskPath{}, "replay" )
 // 첫 씬이 서면 리플레이 기록을 시작하고, 게임이 끝날 때 이 파일에 쓴다. `-replay` 와 함께 주면 기동을 멈춘다(재생 중에는 기록하지 않는다)
 SW_REGISTER_ARGUMENT( REPLAY_RECORD, All, CommandLineDiskPath{}, "replayRecord" )
+// `-replayRecord` 와 함께: 기록이 이 틱 수를 돌면 파일을 쓰고 종료한다(쓰면 0, 못 쓰면 10). 0 이면 게임이 끝날 때 쓴다. 검사가 벽시계 대신 틱 수로 기록을 끝낸다
+SW_REGISTER_ARGUMENT( REPLAY_RECORD_TICKS, All, 0, "replayRecordTicks" )
 // `-replay` 와 함께: 재생이 끝나면 종료한다 — 끝까지 같으면 0, 해시가 갈라지거나 씬이 바뀌면 10(`Failed`). `-replay` 없이 주면 기동을 멈춘다
 SW_REGISTER_ARGUMENT( REPLAY_EXIT, All, false, "replayExit" )

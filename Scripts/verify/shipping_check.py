@@ -12,7 +12,7 @@ Scripts/verify/shipping_check.py
 | `Ninja-Shipping`(플레이어 Client 배포본) | `App -unattended` 를 `APP_RUN_SECONDS` 동안 돌린 뒤 창을 닫는다(WM_CLOSE) | 그동안 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(`ArgumentList.xxx` 의 쓰는 구성 Dev · Test · AndroidDev — `-test` · `-scenario=x` · `-EnableEditor` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
 | `Ninja-Shipping-Server` | `Server` 를 `SERVER_RUN_SECONDS` 동안 돌린 뒤 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그동안 살아 있고 0 으로 끝난다 |
-| `Ninja-Shipping` | 리플레이 녹화: `App -unattended -replayRecord=<파일>` 을 `APP_RUN_SECONDS` 동안 돌린 뒤 창을 닫는다 | 0 으로 끝나고 파일이 생겼다 |
+| `Ninja-Shipping` | 리플레이 녹화: `App -unattended -replayRecord=<파일> -replayRecordTicks=<REPLAY_RECORD_TICKS>` 가 그 틱을 기록하고 스스로 끝난다 | 0 으로 끝나고 파일이 생겼다 |
 | `Ninja-Shipping` | 리플레이 재생 검증: `App -unattended -replay=<녹화 파일> -replayExit` | 스스로 0 으로 끝난다(끝까지 기록과 같은 해시) |
 | `Ninja-Shipping` | 리플레이 잘림 거절 · 판 거절: 끝을 자른 사본 · 판 칸을 올린 사본으로 같은 실행 | 11(`LoadError`)로 끝나고 로그에 그 거절 줄이 있다 |
 
@@ -65,6 +65,8 @@ UNKNOWN_ARGUMENT_ERROR = "No argument matches"
 LOG_LINE_PATTERN = re.compile(r"\[(Error|Warning)\]")
 #: 리플레이 재생 실행이 스스로 끝나기를 기다리는 상한(초) — 녹화 길이(APP_RUN_SECONDS)와 두 번의 기동을 덮는다. 끝나면 바로 돌아온다.
 REPLAY_PLAY_TIMEOUT_SECONDS = APP_RUN_SECONDS * 2 + EXIT_TIMEOUT_SECONDS
+#: 리플레이 녹화 줄이 기록할 틱 수(`-replayRecordTicks`) — 키 간격(60 틱)을 세 번 넘겨 탐색 키 · 프레임 dt · 상태 해시가 모두 담긴다.
+REPLAY_RECORD_TICKS = 180
 #: `.swreplay` 머리의 판 칸 위치(`ReplayFile` — `[표 SWRP][판 u32][빌드 id u64][CRC]`).
 REPLAY_VERSION_OFFSET = 4
 #: 잘림 줄이 녹화 파일 끝에서 떼는 바이트 수.
@@ -160,13 +162,26 @@ def find_replay_path(project_root: Path, suffix: str = "") -> Path:
 
 
 def run_replay_record(project_root: Path) -> SmokeResult:
-    """배포 App 이 `-replayRecord` 로 첫 씬부터 기록하고, 창을 닫을 때 그 파일을 쓰는지 본다."""
+    """배포 App 이 `-replayRecord` 로 첫 씬부터 `REPLAY_RECORD_TICKS` 틱을 기록하고 그 파일을 쓴 뒤 0 으로 스스로 끝나는지 본다.
+
+    벽시계로 기다렸다 닫으면 기동이 느린 기계에서 첫 키만 담긴 파일이 생겨 재생 줄이 졌다 — 틱 수로 끝낸다(`-replayRecordTicks`).
+    """
+    preset = SHIPPING_CLIENT_PRESET
+    name = "ReplayRecord"
+    log_path = make_log_path(project_root, preset, name)
+    executable = get_bin_dir(preset, project_root) / executable_name("App")
+    if executable.is_file() is False:
+        return SmokeResult(name, log_path, False, f"{executable} is missing")
     replay_path = find_replay_path(project_root)
     replay_path.unlink(missing_ok=True)  # 지난 실행의 파일을 이번 기록으로 읽지 않게
-    result = launch_and_close_app(project_root, "ReplayRecord", [app_arguments.option("replayRecord", replay_path)])
-    if result.passed and (replay_path.is_file() is False or replay_path.stat().st_size == 0):
-        return SmokeResult(result.name, result.log_path, False, f"{result.reason}, but {replay_path} was not written")
-    return result
+    result = run_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), app_arguments.option("replayRecord", replay_path),
+                          app_arguments.option("replayRecordTicks", REPLAY_RECORD_TICKS)], cwd=project_root, timeout_seconds=REPLAY_PLAY_TIMEOUT_SECONDS)
+    written = replay_path.is_file() and replay_path.stat().st_size > 0
+    passed = result.launched and not result.timed_out and result.return_code == AppExitCode.Passed and written
+    reason = "timed out" if result.timed_out else f"exit code {result.return_code}"
+    if written is False:
+        reason += f", {replay_path} was not written"
+    return SmokeResult(name, log_path, passed, reason)
 
 
 def run_replay_app(project_root: Path, name: str, replay_path: Path, expected_code: int, list_expected_error: list[str]) -> SmokeResult:

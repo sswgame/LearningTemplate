@@ -265,6 +265,10 @@ namespace sw
     void RigidBodyComponent::foldStateHash( Hasher& inoutBuilder ) const
     {
         PhysicsComponent::foldStateHash( inoutBuilder );
+        // 속도는 동적 바디만 상태다. 키네마틱 속도는 트랜스폼의 자세 열에서 백엔드가 낸 결과라 백엔드 부동소수 잡음(회전판 각속도의 아랫자리)만 실어
+        // 키 복원 뒤 재생이 갈렸다. 키네마틱이 정말 다르게 움직이면 그 위의 동적 바디 해시가 잡는다(직렬화 `serializeState` 도 동적 바디 속도만 싣는다).
+        if ( _bodyType != PhysicsBodyType::Dynamic )
+            return;
         inoutBuilder.add( getLinearVelocity() );
         inoutBuilder.add( getAngularVelocity() );
     }

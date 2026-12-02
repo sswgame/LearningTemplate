@@ -166,6 +166,8 @@ namespace sw
         void startLaunchRequest();
         /** @brief 명령줄 재생(`-replayExit`)이면 끝내 달라고 요청합니다. 끝까지 같았으면(@p bReachedEnd) `Passed`, 아니면 `Failed` 다. */
         void finishLaunchPlayback( bool bReachedEnd );
+        /** @brief 명령줄 기록(`-replayRecord`)을 마쳐 그 파일에 씁니다. 쓰지 못하면 오류를 남기고 false 입니다. 기록 칸은 비운다. */
+        [[nodiscard]] bool writeLaunchRecord();
         /** @brief 자유 시점이 켜져 있고 재생 카메라가 없으면(처음 · 키 복원 뒤) 기억한 자리에 세웁니다. 세우지 못하면 자유 시점을 끕니다. */
         void spawnFreeCamera();
         /** @brief 재생 카메라를 없애고 컷 자리와 조작 맵을 놓습니다. 장면이 바뀌었으면 사라진 장면을 만지지 않습니다. */
@@ -180,7 +182,8 @@ namespace sw
         unique_ptr<Recording> _pRecording; ///< 기록 중이 아니면 비었다
         unique_ptr<Playback>  _pPlayback;  ///< 틀고 있지 않으면 비었다
         WorldSeedSink         _seedSink;
-        AbsolutePath          _launchRecordPath; ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
+        AbsolutePath          _launchRecordPath;      ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
+        uint32                _launchRecordTickLimit; ///< 이 틱 수를 기록하면 쓰고 끝낸다(`-replayRecordTicks`). 0 이면 게임이 끝날 때 쓴다
         ReplayPlaybackEnd     _lastPlaybackEnd;
         uint8                 _bLaunchPending : 1; ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
         uint8                 _bExitAfterPlay : 1; ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
