@@ -228,6 +228,13 @@ namespace sw
             const TParams defaults{};
             return readProperties( &outParams, &defaults, *TParams::StaticType() );
         }
+        /** @brief `readProperties` 와 같되 적지 않은 칸은 @p inoutParams 의 지금 값을 둡니다(`XMLFields::overlayProperties`, 부르는 쪽이 정한 기본값 위에 읽기). */
+        template <typename TParams>
+        [[nodiscard]] bool overlayProperties( TParams& inoutParams )
+        {
+            const TParams current = inoutParams; // 지금 값을 기본값으로 넘기면 적지 않은 칸이 그대로 남는다
+            return readProperties( &inoutParams, &current, *TParams::StaticType() );
+        }
 
         /** @brief 오류를 남기고 실패로 둡니다. */
         void fail( string_view message );

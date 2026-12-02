@@ -93,8 +93,8 @@ namespace sw
 
     bool GimmickDef::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 빈 회로에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘긴다). 적지 않으면 기본 스텝 길이(constant::time::kDefaultFixedStepSeconds)다. 0 이하 · 깨진 값은 오류다.
-        GimmickRootParams rootParams{ _stepTime };
+        // 적지 않으면 칸 선언의 기본 스텝 길이(constant::time::kDefaultFixedStepSeconds)다. 0 이하 · 깨진 값은 오류다.
+        GimmickRootParams rootParams{};
         const bool        bRoot                = root.readProperties( rootParams, context ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                              = bRoot ? rootParams._stepTime : _stepTime;
         using Element                          = XMLCatalogElement<GimmickDef>;

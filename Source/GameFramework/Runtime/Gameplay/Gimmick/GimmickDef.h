@@ -32,14 +32,14 @@
 namespace sw
 {
     class ValidationContext;
-    /** @brief 회로 루트(`<Gimmick stepTime>`)의 칸입니다. 회로가 지금 값(기본 스텝)으로 채운 뒤 읽는다. */
+    /** @brief 회로 루트(`<Gimmick stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
     REFLECT()
     struct SW_GF_API GimmickRootParams
     {
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0001, Units = s )
-        float32 _stepTime{ 0.0f };
+        float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
     };
 
     /** @brief 전선(`<Wire from="node.port" to="node.port" invert/>`)의 칸입니다. */

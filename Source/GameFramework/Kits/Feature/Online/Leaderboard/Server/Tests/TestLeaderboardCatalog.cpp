@@ -42,7 +42,7 @@ SW_TEST_CASE( LeaderboardCatalogTest, RejectsBoardsWithBadRewardTiers )
 {
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
-    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "LeaderboardCatalog.AssetMissing" ); // asset 은 원장 자산 id 라 손으로 읽는다(`readDefWithAsset`)
     LeaderboardCatalog catalog;
     (void)catalog.loadFromDetachedText( R"(<LeaderboardCatalog>
   <Board id="reversed" reset="Season">

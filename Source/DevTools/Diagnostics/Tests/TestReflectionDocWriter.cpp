@@ -26,7 +26,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
 
     sw::string index;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( "index.md" ), index ).has_value() );
-    SW_EXPECT_TRUE_MSG( index.find( "[`sw::InvokeDemoSubject`](Engine.md#sw-invokedemoactor)" ) != sw::string::npos, index.c_str() );
+    SW_EXPECT_TRUE_MSG( index.find( "[`sw::InvokeDemoSubject`](Engine.md#sw-invokedemosubject)" ) != sw::string::npos, index.c_str() );
 
     const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );

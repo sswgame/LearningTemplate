@@ -34,11 +34,9 @@ namespace sw
 
     uint32 WeatherCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 적지 않은 칸은 초기값이다. 깨진 값 · 범위 밖 값은 오류다(자르지 않는다). 날씨는 그 원소를, 전환 시간은 표 전체를 넣지 않는다.
+        // 적지 않은 칸은 칸 선언의 기본값이다. 깨진 값 · 범위 밖 값은 오류다(자르지 않는다). 날씨는 그 원소를, 전환 시간은 표 전체를 넣지 않는다.
         // 빈 카탈로그에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 그래서 옛 바인딩이 남지 않는다.
         WeatherCatalogRootParams rootParams;
-        rootParams._transitionSeconds  = _transitionSeconds;
-        rootParams._materialCollection = _materialCollection;
         if ( root.readProperties( rootParams, context ) == false )
             return 0;
         _transitionSeconds                     = rootParams._transitionSeconds;

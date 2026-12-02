@@ -111,14 +111,16 @@ namespace sw
         hashed_string _id{};
     };
 
-    /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 표가 지금 값(기본 스텝)으로 채운 뒤 읽는다. */
+    /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
     REFLECT()
     struct SW_GF_API ElementRuleRootParams
     {
         REFLECT_BODY();
 
+        static constexpr float32 kDefaultStepTime = 0.25f; ///< `stepTime` 을 적지 않은 표의 스텝 길이(초)
+
         PROPERTY( Min = 0.0001, Units = s )
-        float32 _stepTime{ 0.0f };
+        float32 _stepTime{ kDefaultStepTime };
     };
 
     /** @brief 자극 규칙(`<On …/>`)의 칸입니다. 이름은 이 표에서 앞에 선언한 것만 가리키며, 읽기가 번호로 바꾼다. */
@@ -239,7 +241,6 @@ namespace sw
         static constexpr int32        kMaxFlagCount     = 32;
         static constexpr int32        kMaxStatusCount   = 4;
         static constexpr int32        kMaxMaterialCount = 255;
-        static constexpr float32      kDefaultStepTime  = 0.25f; ///< `stepTime` 을 적지 않은 표의 스텝 길이(초)
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
@@ -291,7 +292,7 @@ namespace sw
         vector<ElementStatusDef>   _listStatus{};
         vector<ElementStimulusDef> _listStimulus{};
         vector<ElementStepRule>    _listStepRule{};
-        float32                    _stepTime{ kDefaultStepTime };
+        float32                    _stepTime{ ElementRuleRootParams::kDefaultStepTime };
     };
 
     /**

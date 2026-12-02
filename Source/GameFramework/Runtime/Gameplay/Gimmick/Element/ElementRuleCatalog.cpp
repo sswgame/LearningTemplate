@@ -53,7 +53,7 @@ namespace sw
         _listStatus.clear();
         _listStimulus.clear();
         _listStepRule.clear();
-        _stepTime = kDefaultStepTime;
+        _stepTime = ElementRuleRootParams::kDefaultStepTime;
     }
 
     optional<int32> ElementRuleCatalog::addFlag( const hashed_string& id )
@@ -261,8 +261,8 @@ namespace sw
 
     bool ElementRuleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        // 빈 표에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘긴다). 적지 않으면 기본 스텝 길이(kDefaultStepTime)다. 0 이하 · 깨진 값은 오류다.
-        ElementRuleRootParams rootParams{ _stepTime };
+        // 적지 않으면 칸 선언의 기본 스텝 길이(`ElementRuleRootParams::kDefaultStepTime`)다. 0 이하 · 깨진 값은 오류다.
+        ElementRuleRootParams rootParams{};
         const bool            bRoot = root.readProperties( rootParams, context ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                   = bRoot ? rootParams._stepTime : _stepTime;
         // 이름은 앞에서 선언한 것만 가리킬 수 있다. 그래서 플래그, 상태, 재질을 먼저 모두 읽고 규칙을 읽는다.

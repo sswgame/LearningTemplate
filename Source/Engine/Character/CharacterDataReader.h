@@ -67,6 +67,13 @@ namespace sw
             const TDef defaults{};
             return readProperties( node, &outDef, &defaults, *TDef::StaticType(), listHandRead );
         }
+        /** @brief `readProperties` 와 같되 적지 않은 칸은 @p inoutDef 의 지금 값을 둡니다(`XMLFields::overlayProperties`, 부르는 쪽이 정한 기본값 위에 읽기). */
+        template <typename TDef>
+        bool overlayProperties( const XMLNode& node, TDef& inoutDef, std::initializer_list<string_view> listHandRead = {} )
+        {
+            const TDef current = inoutDef; // 지금 값을 기본값으로 넘기면 적지 않은 칸이 그대로 남는다
+            return readProperties( node, &inoutDef, &current, *TDef::StaticType(), listHandRead );
+        }
         bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, std::initializer_list<string_view> listHandRead );
         /** @brief 테이블에 없는 속성마다 오류를 남깁니다. */
         template <size_t Count>

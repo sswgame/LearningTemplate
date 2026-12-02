@@ -32,6 +32,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, AppliesBudgetsFromJSON )
  */
 SW_TEST_CASE( MemoryBudgetMonitorTest, RejectsMalformedBudgetsWithoutApplyingAny )
 {
+    SW_EXPECT_LOG( "JSON.ParseError" ); // 대소문자만 다른 두 키는 파싱이 막는다(키는 대소문자를 무시한다)
     MemoryProfiler profiler;
     profiler.setBudget( MemoryTag::Mesh, 777 );
 

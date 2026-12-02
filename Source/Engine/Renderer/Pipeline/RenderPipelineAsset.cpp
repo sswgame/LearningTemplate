@@ -1302,7 +1302,7 @@ namespace sw
                 // 간접 인자 · 복사 목록은 프레임 자원의 접근이다 — 뷰 패스의 입출력은 첨부라 규칙 밖 접근이 없다.
                 if ( pass._listIndirectArgs.empty() == false || pass._listCopySource.empty() == false || pass._listCopyDestination.empty() == false )
                 {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFrameAccessList", "[%#] pass '%#': _listIndirectArgs, _listCopySource and _listCopyDest are only for frame passes (_listFramePass)", sourcePath,
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFrameAccessList", "[%#] pass '%#': _listIndirectArgs, _listCopySource and _listCopyDestination are only for frame passes (_listFramePass)", sourcePath,
                                      pass._name );
                     ++issueCount;
                 }

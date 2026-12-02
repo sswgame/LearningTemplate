@@ -2093,7 +2093,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassAccessesFollowTheRules )
     const string      passes    = "<RenderGraphPassDesc _name=\"DepthHistory\" _type=\"DepthHistory\"><_listOutput><item>DepthHistory</item></_listOutput></RenderGraphPassDesc>"
                                   "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listInput><item>InstanceBuffer</item><item>DepthHistory</item></_listInput>"
                                   "<_listOutput><item>CullResults</item></_listOutput><_listIndirectArgs><item>CullArgs</item></_listIndirectArgs>"
-                                  "<_listCopySource><item>HZB</item></_listCopySource><_listCopyDest><item>Readback</item></_listCopyDest></RenderGraphPassDesc>";
+                                  "<_listCopySource><item>HZB</item></_listCopySource><_listCopyDestination><item>Readback</item></_listCopyDestination></RenderGraphPassDesc>";
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( asset, FrameGraphTestUtil::makeXML( resources, passes ) ) );
     SW_EXPECT_TRUE( asset.getResources()[0]._viewable == RenderGraphViewableKind::Buffer ); // 기본은 버퍼
 
@@ -2148,7 +2148,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, FramePassRejectsTwoAccessesOfOneName )
         asset, Util::makeXML( textureResource.view(), "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listIndirectArgs><item>DepthHistory</item></_listIndirectArgs></RenderGraphPassDesc>" ) ) );
     // 규칙 밖 목록도 선언한 자원이다.
     SW_EXPECT_FALSE( RenderPipelineTestUtil::load(
-        asset, Util::makeXML( Util::kResources, "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listCopyDest><item>Nowhere</item></_listCopyDest></RenderGraphPassDesc>" ) ) );
+        asset, Util::makeXML( Util::kResources, "<RenderGraphPassDesc _name=\"GPUCull\" _type=\"GPUCull\"><_listCopyDestination><item>Nowhere</item></_listCopyDestination></RenderGraphPassDesc>" ) ) );
     // 뷰 패스는 첨부만 읽고 쓴다.
     StringBuilder<constant::buffer::kMax256> viewList;
     viewList.appendFormat( "_type=\"ForwardOpaque\" _depthAttachment=\"SceneDepth\" %#><_listCopySource><item>SceneColor</item></_listCopySource", RenderPipelineTestUtil::kOpaqueState );

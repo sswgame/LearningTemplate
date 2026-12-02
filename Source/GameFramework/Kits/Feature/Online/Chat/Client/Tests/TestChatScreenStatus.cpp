@@ -38,6 +38,9 @@ SW_TEST_CASE( ChatScreenStatusTest, TransportErrorsComeFirst )
     SW_EXPECT_EQUAL( ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kUnauthenticated ), Duration::zero() ), signIn );
     SW_EXPECT_EQUAL( ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kVersionMismatch ), Duration::zero() ),
                      ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kUpdateRequired ), Duration::zero() ) );
-    SW_EXPECT_EQUAL( ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kUnavailable ), Duration::zero() ), ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kNotFound ), Duration::zero() ) );
+    SW_EXPECT_EQUAL( ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kUnavailable ), Duration::zero() ), ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kInternal ), Duration::zero() ) );
+    // 대상이 없음(kNotFound)은 신고한 메시지가 없다는 제 글이 있다 — 쓸 수 없음과 다르다.
+    SW_EXPECT_FALSE( ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kNotFound ), Duration::zero() ) ==
+                     ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kUnavailable ), Duration::zero() ) );
     SW_EXPECT_FALSE( signIn == ChatScreen::makeStatusText( ChatServiceResult::fail( OnlineError::kInvalidRequest ), Duration::zero() ) );
 }

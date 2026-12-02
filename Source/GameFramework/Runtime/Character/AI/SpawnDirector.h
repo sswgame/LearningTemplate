@@ -72,7 +72,10 @@ namespace sw
         Interval    ///< [`minInterval`, `maxInterval`] 초마다 하나를 비용 없이 낸다
     };
 
-    /** @brief 스폰 표 루트(`<SpawnTable pacing budgetPerMinute maxBudget startBudget refund minIntervalSeconds maxIntervalSeconds maxAlive>`)의 칸입니다. 표가 지금 값으로 채운 뒤 읽는다. */
+    /**
+     * @brief 스폰 표 루트(`<SpawnTable pacing budgetPerMinute maxBudget startBudget refund minIntervalSeconds maxIntervalSeconds maxAlive>`)의 칸입니다.
+     * @details 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). `SpawnTable` 생성자의 초기값과 같게 둔다.
+     */
     REFLECT()
     struct SW_GF_API SpawnTableRootParams
     {
@@ -81,17 +84,17 @@ namespace sw
         PROPERTY()
         SpawnPacing _pacing{ SpawnPacing::Budget };
         PROPERTY( Min = 0.0 )
-        float32 _budgetPerMinute{ 0.0f };
+        float32 _budgetPerMinute{ 1.0f };
         PROPERTY( Min = 0.0 )
-        float32 _maxBudget{ 0.0f };
+        float32 _maxBudget{ 10.0f };
         PROPERTY( Min = 0.0, Max = "_maxBudget" )
         float32 _startBudget{ 0.0f };
         PROPERTY()
         bool _bRefund{ SW_FALSE };
         PROPERTY( Min = 0.0 )
-        Duration _minIntervalSeconds{};
+        Duration _minIntervalSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = "_minIntervalSeconds" )
-        Duration _maxIntervalSeconds{};
+        Duration _maxIntervalSeconds{ Duration::fromSeconds( 1 ) };
         PROPERTY( Min = -1 )
         int32 _maxAlive{ SpawnEntryDef::kUnlimitedAlive }; ///< 모든 항목을 합친 동시 상한(`kUnlimitedAlive` 이면 없음)
     };

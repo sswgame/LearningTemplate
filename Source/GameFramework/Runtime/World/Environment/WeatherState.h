@@ -152,14 +152,14 @@ namespace sw
      *         <Values wetness="1" wind="0.4"/></Weather></WeatherCatalog>
      * @endcode
      */
-    /** @brief 날씨 표 루트(`<WeatherCatalog transitionSeconds>`)의 칸입니다. */
+    /** @brief 날씨 표 루트(`<WeatherCatalog transitionSeconds>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`WeatherCatalog` 초기값과 같게 둔다). */
     REFLECT()
     struct SW_GF_API WeatherCatalogRootParams
     {
         REFLECT_BODY();
 
         PROPERTY( Min = 0.0 )
-        Duration _transitionSeconds{};
+        Duration _transitionSeconds{ Duration::fromSeconds( 60 ) };
         PROPERTY( Tooltip = "Material parameter collection (*.matparams.xml) the <MaterialBinding> rows write (empty: the weather drives no materials)" )
         AssetRef<MaterialParameterCollectionDef> _materialCollection;
 

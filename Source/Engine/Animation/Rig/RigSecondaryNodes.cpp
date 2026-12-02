@@ -147,7 +147,7 @@ namespace sw
                     jointParams._axisPull  = _settings._axisPull;
                     jointParams._damping   = _settings._damping;
                     jointParams._radius    = _settings._particleRadius;
-                    bOk                    = jointReader.readProperties( jointParams );
+                    bOk                    = jointReader.overlayProperties( jointParams );
                     bOk                    = jointReader.finish() && bOk;
                     _settings._listParticle.push_back(
                         RigSpringParticleSettings{ jointParams._gravity, jointParams._stiffness, jointParams._axisPull, jointParams._damping, jointParams._radius } );
