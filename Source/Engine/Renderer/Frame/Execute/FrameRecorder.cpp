@@ -678,9 +678,9 @@ namespace sw
 
     void FrameRecorder::acquirePassCb( FramePassContext& context )
     {
-        // 슬롯 하나를 잡는다. 패스 진입 때 한 번 부르고, 한 패스 안에서 상수가 바뀌는 반복(그림자 타일)은 반복마다 다시 부른다.
+        // 슬롯 하나를 잡는다. 패스 진입 때 한 번 부르고, 패스 안에서 PassCB 바이트가 바뀐 그리기는 `bindForDraw` 가 다시 부른다.
         // 링은 늘 칸을 준다(모자라면 직렬 기록은 늘리고 병렬 기록은 멈춘다 — `PassConstantRing::acquire`). 그리기를 건너뛰는 길은 없다.
-        // 그리기마다 슬롯을 잡는 패스(데칼 · 확장 요소 · 그림자 타일)의 객체당 상수 비용 — 패스 수보다 크게 늘면 인스턴스 버퍼로 옮길 후보다.
+        // 그리기마다 슬롯을 잡는 곳은 요소 상수가 있는 확장 요소뿐이다 — 객체당 상수 비용이 패스 수보다 크게 늘면 인스턴스 버퍼로 옮길 후보다.
         // ViewCB · FrameCB 슬롯은 뷰 · 프레임마다 한 번이라 따로 센다(RT.Bind.cbAcquires.View · .Frame — `ShaderParameterBinder::resolveSharedConstantBuffer`).
         ShaderParameterBinder::countConstantBufferAcquire( EngineConstantBuffer::Pass );
         const PassConstantRing::Slot slot = _state._passCbRing.acquire();

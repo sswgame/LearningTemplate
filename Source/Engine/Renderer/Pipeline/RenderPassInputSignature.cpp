@@ -99,6 +99,13 @@ namespace sw
 
     bool tryParseRoleIndexVariable( string_view variableName, EngineTextureRole& outRole )
     {
+        // 그래픽스 셰이더는 원본 번호를 루트 상수 g_SwDrawSource 로 읽는다(binding.hlsli 2 절). 계약 검사가 그 읽기도 SourceColor 로 세게 한다.
+        static constexpr string_view kRootSourceName = "g_SwDrawSource";
+        if ( variableName == kRootSourceName )
+        {
+            outRole = EngineTextureRole::SourceColor;
+            return true;
+        }
         static constexpr string_view kPrefix = "g_";
         static constexpr string_view kSuffix = "Index";
         const bool                   bShaped = variableName.size() > kPrefix.size() + kSuffix.size() && variableName.substr( 0, kPrefix.size() ) == kPrefix &&

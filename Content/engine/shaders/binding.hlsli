@@ -513,8 +513,12 @@ SW_ROOT_CONSTANTS_BEGIN
     uint     g_SwDrawFirst;   // 데칼 묶음의 첫 원소 · 렌즈 플레어 구간의 첫 스프라이트(D3D 는 시작 인스턴스 · 정점을 SV_ 값에 더하지 않는다)
     uint     g_SwDrawTexture; // 렌즈 플레어 Image 구간의 텍스처 번호(MaterialTexture::sampleIndex 의 뜻, 절차적 구간은 kInvalidIndex)
     float    g_SwDrawWeight;  // 후처리 머티리얼의 블렌더블 무게(0..1, post_process_material_main.hlsli)
+    uint     g_SwDrawSource;  // 원본(SourceColor) 역할의 텍스처 번호. C++ bindForDraw 가 레지스트리에서 그리기마다 채운다
 };
 SW_ROOT_CONSTANTS_END
+    // 원본 번호는 그리기마다 바뀐다(쿠키 아틀라스 칸 · 이어 그린 후처리 머티리얼). PassCB 칸 g_SourceColorIndex 는 위에서 선언을 마쳤고,
+    // 이 아래 읽기만 루트로 돌린다. PassCB 에서 읽으면 원본이 바뀔 때마다 PassCB 칸을 새로 잡아야 한다. 컴퓨트 · 자기 블록 셰이더는 PassCB 칸 그대로다.
+    #define g_SourceColorIndex SW_ROOT( g_SwDrawSource )
 static uint MaterialBuffer::getDrawCount()
 {
     return SW_ROOT( g_SwMaterialCount );
