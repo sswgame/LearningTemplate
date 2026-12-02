@@ -185,7 +185,7 @@ namespace sw
         /** @brief 종료 3단계입니다. 프레임 스트림 컨텍스트를 해제하고 살아 있는 커맨드 리스트를 분리합니다. */
         void detachCommandRecordingInternal() override;
 
-        /** @brief GPU 가 끝날 때까지 기다리고(vkDeviceWaitIdle) 지연 해제 큐를 비웁니다. */
+        /** @brief GPU 가 끝날 때까지 기다리고(`waitForQueuesIdle`) 지연 해제 큐를 비웁니다. */
         bool waitIdleInternal() override;
 
         /**
@@ -328,7 +328,7 @@ namespace sw
         RHIColorSpace getBackBufferColorSpace() const override { return _swapChain.getColorSpace(); }
         void          refreshDisplayOutputSupport() override;
         /**
-         * @brief 큐 호출(`vkQueueSubmit` · `vkQueueWaitIdle` · `vkWaitForFences`)의 결과를 봅니다. 성공이면 아무것도 하지 않습니다.
+         * @brief 큐 호출(`vkQueueSubmit` · `vkWaitForFences`)의 결과를 봅니다. 성공이면 아무것도 하지 않습니다.
          * @details 실패면 어디서(@p pWhere) · 무슨 `VkResult` 인지와 마지막으로 제출 순서에 넣은 패스(이벤트 마커)를 오류 로그로 남긴다.
          *          `VK_ERROR_DEVICE_LOST` 면 처음 한 번만 VK_EXT_device_fault 의 결함 정보(설명 · 주소 · 공급사 코드)를 덧붙인다(확장이 켜졌을 때).
          *          어느 스레드에서 불러도 된다(일회성 업로드는 로더 스레드에서 온다).
@@ -340,6 +340,16 @@ namespace sw
          * @param pWhat 무엇을 기다리는지(로그 · 장치 소실 원인 글)
          */
         [[nodiscard]] bool waitForFence( VkFence fence, const utf8* pWhat );
+        /**
+         * @brief 모든 큐(그래픽스 · 비동기 컴퓨트 · 복사)가 앞서 받은 일을 끝낼 때까지 기다립니다. `vkDeviceWaitIdle` 자리이고 시한은 `waitForFence` 와 같다. 부르는 쪽이 `_queueMutex` 를 쥔다.
+         * @details `vkDeviceWaitIdle` 은 시한을 받지 않는다. 큐마다 빈 제출에 펜스를 달면 그 펜스는 제출 순서에서 앞선 모든 명령 뒤에 신호한다(사양 동기화 장 Fences).
+         */
+        [[nodiscard]] bool waitForQueuesIdle( const utf8* pWhat );
+        /**
+         * @brief @p swapChain 의 다음 이미지를 받습니다. 조각 시간을 `vkAcquireNextImageKHR` 의 timeout 으로 넘겨 공통 GPU 대기의 시한 안에서 되풀이한다.
+         * @details 시한을 넘기면 `waitForGPU` 가 이유를 남기고 장치 소실로 보고한 뒤 `Timeout` 을 준다. 그 밖의 결과(잃은 장치 포함)는 부르는 쪽이 가른다.
+         */
+        [[nodiscard]] VulkanSwapChainStatus acquireSwapChainImage( VulkanRHISwapChain& swapChain, const utf8* pWhat );
 
     private:
         struct VulkanBufferRecord;
@@ -1043,7 +1053,7 @@ namespace sw
         uint64                     _uploadStagingBytes{ 0 };      ///< 블록 크기(`RHIDeviceDesc::_uploadStagingBytes`)
         uint32                     _uploadStagingIdleFrames{ 0 }; ///< 자유 블록을 놓기까지의 프레임 수(`RHIDeviceDesc::_uploadStagingIdleFrames`)
         /**
-         * @brief `_graphicsQueue` 를 쓰는 모든 호출(`vkQueueSubmit`, `vkQueueWaitIdle`, `vkQueuePresentKHR`, `vkDeviceWaitIdle`)을 보호합니다.
+         * @brief 큐를 쓰는 모든 호출(`vkQueueSubmit`, `vkQueuePresentKHR`, `waitForQueuesIdle` 의 빈 제출)을 보호합니다.
          * @details VkQueue 는 외부 동기화 대상이다. 렌더 스레드의 프레임 제출과 게임 스레드의 일회성 업로드 제출이 겹칠 수 있다.
          */
         mutable mutex _queueMutex;

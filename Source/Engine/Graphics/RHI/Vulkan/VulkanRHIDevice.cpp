@@ -2209,7 +2209,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       queueLock{ _queueMutex };
-            reportQueueResult( static_cast<int32>( vkDeviceWaitIdle( _device ) ), "rebuildPendingWindowSwapChains: vkDeviceWaitIdle" );
+            (void)waitForQueuesIdle( "rebuildPendingWindowSwapChains: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
         }
         if ( isDeviceLost() == false )
         {
@@ -2259,7 +2259,7 @@ namespace sw
         if ( _bFrameStarted == SW_FALSE || isDeviceLost() )
             return nullptr;
 
-        VulkanSwapChainStatus status = window.isValid() ? window.acquireNextImage( _device, getFrameSlot() ) : VulkanSwapChainStatus::OutOfDate;
+        VulkanSwapChainStatus status = window.isValid() ? acquireSwapChainImage( window, "useSwapChain: vkAcquireNextImageKHR" ) : VulkanSwapChainStatus::OutOfDate;
         if ( status == VulkanSwapChainStatus::OutOfDate || status == VulkanSwapChainStatus::SurfaceLost )
         {
             // 창 크기가 바뀌었거나 표면이 낡았다 — 프레임 중간에 GPU 를 비우지 않고 이번 프레임은 이 창을 건너뛴다.
@@ -2298,7 +2298,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       queueLock{ _queueMutex };
-            reportQueueResult( static_cast<int32>( vkDeviceWaitIdle( _device ) ), "releaseSurface: vkDeviceWaitIdle" );
+            (void)waitForQueuesIdle( "releaseSurface: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
         }
         if ( isDeviceLost() == false )
             _frameFenceRing.markAllCompleted();
@@ -2331,7 +2331,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       queueLock{ _queueMutex };
-            reportQueueResult( static_cast<int32>( vkDeviceWaitIdle( _device ) ), "recreateSwapChain: vkDeviceWaitIdle" );
+            (void)waitForQueuesIdle( "recreateSwapChain: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
         }
         // 대기에서 잃었음을 봤으면 다시 만들지 않는다 — 잃은 장치의 스왑체인 생성은 같은 손실만 다시 듣는다.
         if ( isDeviceLost() )
@@ -2395,7 +2395,7 @@ namespace sw
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       queueLock{ _queueMutex };
-            reportQueueResult( static_cast<int32>( vkDeviceWaitIdle( _device ) ), "recreateSurfaceAndSwapChain: vkDeviceWaitIdle" );
+            (void)waitForQueuesIdle( "recreateSurfaceAndSwapChain: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
         }
         if ( isDeviceLost() )
             return false;
@@ -2520,6 +2520,50 @@ namespace sw
             reportQueueResult( static_cast<int32>( result ), pWhat );
             return RHIFenceWaitStep::DeviceLost;
         } );
+    }
+
+    bool VulkanRHIDevice::waitForQueuesIdle( const utf8* pWhat )
+    {
+        // 사양: vkQueueSubmit 이 단 펜스 신호의 첫 동기화 범위는 그 큐의 제출 순서에서 앞선 모든 명령을 품는다 — 빈 제출(submitCount 0)의 펜스는 앞선 일이 다 끝나야 선다.
+        // https://docs.vulkan.org/spec/latest/chapters/synchronization.html (Fences). vkDeviceWaitIdle 은 모든 큐의 vkQueueWaitIdle 과 같고 시한이 없다.
+        if ( _device == VK_NULL_HANDLE || isDeviceLost() )
+            return false;
+        const VkQueue     arrQueue[] = { _graphicsQueue, _asyncComputeQueue, _copyQueue };
+        VkFence           arrFence[SW_COUNT_OF( arrQueue )]{};
+        VkFenceCreateInfo fenceInfo{};
+        fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+        bool bIdle      = true;
+        for ( uint32 index = 0; index < SW_COUNT_OF( arrQueue ) && bIdle; ++index )
+        {
+            if ( arrQueue[index] == VK_NULL_HANDLE )
+                continue;
+            VkResult result = vkCreateFence( _device, &fenceInfo, nullptr, &arrFence[index] );
+            if ( result == VK_SUCCESS )
+                result = vkQueueSubmit( arrQueue[index], 0, nullptr, arrFence[index] );
+            reportQueueResult( static_cast<int32>( result ), pWhat );
+            bIdle = result == VK_SUCCESS;
+        }
+        for ( VkFence fence : arrFence )
+        {
+            if ( fence == VK_NULL_HANDLE )
+                continue;
+            if ( bIdle )
+                bIdle = waitForFence( fence, pWhat ); // 실패면 장치 소실로 보고됐다
+            vkDestroyFence( _device, fence, nullptr );
+        }
+        return bIdle;
+    }
+
+    VulkanSwapChainStatus VulkanRHIDevice::acquireSwapChainImage( VulkanRHISwapChain& swapChain, const utf8* pWhat )
+    {
+        VulkanSwapChainStatus status = VulkanSwapChainStatus::Timeout;
+        (void)waitForGPU( pWhat, [this, &swapChain, &status]( Duration slice )
+        {
+            status = swapChain.acquireNextImage( _device, getFrameSlot(), static_cast<uint64>( slice.toNanoseconds() ) );
+            // 잃은 장치도 대기를 끝내고 부르는 쪽에 넘긴다 — 부르는 쪽이 마지막 패스 표지와 함께 보고한다(`reportQueueResult`).
+            return status == VulkanSwapChainStatus::Timeout ? RHIFenceWaitStep::Pending : RHIFenceWaitStep::Reached;
+        } );
+        return status; // 시한을 넘겼으면 Timeout 이고 waitForGPU 가 장치 소실로 보고했다
     }
 
     bool VulkanRHIDevice::debugRemoveDevice()
@@ -2657,7 +2701,7 @@ namespace sw
                 uploadInfo.commandBufferCount = 1;
                 uploadInfo.pCommandBuffers    = &uploadBatch._buffer;
                 reportQueueResult( submitToGraphicsQueue( uploadBatch._buffer != VK_NULL_HANDLE ? &uploadInfo : nullptr, VK_NULL_HANDLE ), "waitIdle: upload vkQueueSubmit" );
-                reportQueueResult( static_cast<int32>( vkDeviceWaitIdle( _device ) ), "waitIdle: vkDeviceWaitIdle" );
+                (void)waitForQueuesIdle( "waitIdle: queue idle" ); // 실패는 장치 소실로 보고됐다 — 아래가 본다
             }
             retireUploadBatch( uploadBatch );
             // 큐가 비었으니 낸 전송 · 프레임은 모두 끝났다. 잃었으면 워터마크를 올리지 않는다 — 끝나지 않은 티켓이 Complete 로 보이면 안 된다.
@@ -2896,7 +2940,7 @@ namespace sw
         // 앞 프레임이 present 하지 않았다면 그때 획득한 이미지를 스왑체인이 아직 쥐고 있고, acquireNextImage 는 그 이미지를 돌려준다(VulkanRHISwapChain 머리말).
         _listPendingAcquireWait.clear();
         {
-            VulkanSwapChainStatus status = _swapChain.acquireNextImage( _device, getFrameSlot() );
+            VulkanSwapChainStatus status = acquireSwapChainImage( _swapChain, "beginFrame: vkAcquireNextImageKHR" );
             if ( status == VulkanSwapChainStatus::SurfaceLost )
             {
                 // 사양: 서피스를 잃으면 스왑체인만이 아니라 서피스부터 다시 만든다. 잃은 서피스로 다시 acquire 하면 계속 진다.
@@ -2906,7 +2950,7 @@ namespace sw
                     _bSurfaceLost = SW_TRUE;
                     return;
                 }
-                status = _swapChain.acquireNextImage( _device, getFrameSlot() );
+                status = acquireSwapChainImage( _swapChain, "beginFrame: vkAcquireNextImageKHR (new surface)" );
             }
             if ( status == VulkanSwapChainStatus::DeviceLost )
             {
@@ -2923,7 +2967,7 @@ namespace sw
                     return;
                 }
 
-                status = _swapChain.acquireNextImage( _device, getFrameSlot() );
+                status = acquireSwapChainImage( _swapChain, "beginFrame: vkAcquireNextImageKHR (retry)" );
             }
 
             // Suboptimal 은 "창과 어긋났지만 이번 프레임은 그릴 수 있다" 는 뜻이다. 위에서 이미 한 번 다시

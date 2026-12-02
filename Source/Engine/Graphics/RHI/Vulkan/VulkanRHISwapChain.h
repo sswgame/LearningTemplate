@@ -28,6 +28,7 @@ namespace sw
         OutOfDate,   ///< 못 쓴다. 반드시 다시 만들어야 한다
         SurfaceLost, ///< 서피스가 사라졌다(VK_ERROR_SURFACE_LOST_KHR). 서피스부터 다시 만들어야 한다
         DeviceLost,  ///< 장치를 잃었다(VK_ERROR_DEVICE_LOST). 디바이스가 손실로 기록하고 더는 그리지 않는다
+        Timeout,     ///< 시한 안에 이미지가 나오지 않았다(VK_TIMEOUT, 시한 0 이면 VK_NOT_READY). 쥔 이미지도 신호도 없다
         Failed,      ///< 그 밖의 실패 (원인 코드는 호출 지점에서 이미 로그로 남았다)
     };
 
@@ -126,8 +127,9 @@ namespace sw
          * @details 앞 프레임이 표시하지 않고 쥔 이미지가 있으면 다시 획득하지 않고 그것을 돌려준다(기다릴 세마포어도 없다).
          *          새로 획득했으면 그 신호를 이 프레임의 첫 제출이 기다려야 한다 — `takeAcquireWait` 로 꺼낸다.
          * @param frameSlot 이번 프레임의 인플라이트 슬롯. 이 슬롯의 acquire 세마포어가 신호됩니다.
+         * @param timeoutNanoseconds 이미지가 없을 때 기다릴 상한입니다. 장치의 공통 GPU 대기(`VulkanRHIDevice::acquireSwapChainImage`)가 조각 시간을 넘긴다.
          */
-        VulkanSwapChainStatus acquireNextImage( VkDevice device, uint32 frameSlot );
+        VulkanSwapChainStatus acquireNextImage( VkDevice device, uint32 frameSlot, uint64 timeoutNanoseconds );
         /** @brief 방금 획득한 이미지의 acquire 세마포어를 꺼냅니다. 한 번 꺼내면 비웁니다. 물려받은 이미지면 VK_NULL_HANDLE 입니다. */
         VkSemaphore takeAcquireWait();
         /**

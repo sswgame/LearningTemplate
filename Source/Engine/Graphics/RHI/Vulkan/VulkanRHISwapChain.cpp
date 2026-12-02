@@ -45,6 +45,10 @@ namespace sw
                 return VulkanSwapChainStatus::SurfaceLost;
             if ( result == VK_ERROR_DEVICE_LOST )
                 return VulkanSwapChainStatus::DeviceLost;
+            // 사양(vkAcquireNextImageKHR): 시한 0 은 기다리지 않고 VK_NOT_READY, 0 과 UINT64_MAX 사이의 시한이 지나면 VK_TIMEOUT 이다.
+            // https://docs.vulkan.org/spec/latest/chapters/VK_KHR_surface/wsi.html
+            if ( result == VK_TIMEOUT || result == VK_NOT_READY )
+                return VulkanSwapChainStatus::Timeout;
             return VulkanSwapChainStatus::Failed;
         }
 
@@ -518,7 +522,7 @@ namespace sw
         createInfo.oldSwapchain = _retiredSwapChain;
 
         const VkResult createResult = vkCreateSwapchainKHR( device, &createInfo, nullptr, &_swapChain );
-        // 넘긴 옛 스왑체인은 생성 결과와 상관없이 은퇴했다(명세 vkCreateSwapchainKHR) — 여기서 놓는다. 이미지는 GPU 가 쉰 뒤라(재생성 앞 vkDeviceWaitIdle) 쓰는 곳이 없다.
+        // 넘긴 옛 스왑체인은 생성 결과와 상관없이 은퇴했다(명세 vkCreateSwapchainKHR) — 여기서 놓는다. 이미지는 GPU 가 쉰 뒤라(재생성 앞 waitForQueuesIdle) 쓰는 곳이 없다.
         if ( _retiredSwapChain != nullptr )
         {
             vkDestroySwapchainKHR( device, _retiredSwapChain, nullptr );
@@ -751,14 +755,14 @@ namespace sw
         _acquireWait = nullptr;
     }
 
-    VulkanSwapChainStatus VulkanRHISwapChain::acquireNextImage( VkDevice device, uint32 frameSlot )
+    VulkanSwapChainStatus VulkanRHISwapChain::acquireNextImage( VkDevice device, uint32 frameSlot, uint64 timeoutNanoseconds )
     {
         if ( _swapChain == nullptr || frameSlot >= _listImageAvailableSemaphore.size() )
             return VulkanSwapChainStatus::OutOfDate;
         if ( _bImageHeld )
             return VulkanSwapChainStatus::Success;
 
-        const VkResult              result = vkAcquireNextImageKHR( device, _swapChain, UINT64_MAX,
+        const VkResult              result = vkAcquireNextImageKHR( device, _swapChain, timeoutNanoseconds,
                                                                     _listImageAvailableSemaphore[frameSlot], VK_NULL_HANDLE, &_imageIndex );
         const VulkanSwapChainStatus status = toSwapChainStatus( result );
         if ( status == VulkanSwapChainStatus::Failed )
