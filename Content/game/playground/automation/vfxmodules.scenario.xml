@@ -13,11 +13,11 @@
 	<Variable name="gv_timeScale" value="1"/>
 	<AdvanceSimulation frames="120"/>
 	<Variable name="gv_timeScale" value="0"/>
-	<Screenshot file="vfxmodules_early.ppm" stability="Assets"/>
+	<Screenshot file="vfxmodules_early.ppm"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<AdvanceSimulation frames="30"/>
 	<Variable name="gv_timeScale" value="0"/>
-	<Screenshot file="vfxmodules.ppm" stability="Assets"/>
+	<Screenshot file="vfxmodules.ppm"/>
 	<ExpectImagesDiffer first="vfxmodules_early.ppm" second="vfxmodules.ppm" region="0,0.2,0.5,0.8" minDiffering="0.01"/>
 	<ExpectImagesDiffer first="vfxmodules_early.ppm" second="vfxmodules.ppm" region="0.5,0.2,1,0.8" minDiffering="0.01"/>
 	<ExpectImage file="vfxmodules.ppm" golden="vfxmodules"/>

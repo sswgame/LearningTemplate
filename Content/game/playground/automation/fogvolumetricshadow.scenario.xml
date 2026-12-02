@@ -16,7 +16,7 @@
 	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
 	<AdvanceSimulation frames="60"/> <!-- froxel 기록(비율 0.9)이 모이는 시간 -->
 	<Expect watch="Render.FogVolumeState" is="Active"/>
-	<Screenshot file="fogshadow_on.ppm" stability="Assets"/>
+	<Screenshot file="fogshadow_on.ppm"/>
 
 	<!-- ③ 컷: 기록은 그린 프레임마다 모이므로 판을 치운 구간은 모두 그린다 -->
 	<DevCommand line="object.place Canopy 0 5 -100"/>
@@ -33,7 +33,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitRenderStable/>
 	<AdvanceSimulation frames="60"/>
-	<Screenshot file="fogshadow_off.ppm" stability="Assets"/>
+	<Screenshot file="fogshadow_off.ppm"/>
 	<ExpectImagesDiffer first="fogshadow_on.ppm" second="fogshadow_off.ppm" region="0.2,0.2,0.8,0.5" minDiffering="0.05"/>
 	<AdvanceSimulation frames="1"/>
 	<Screenshot file="fogshadow_off_next.ppm" stability="None"/>

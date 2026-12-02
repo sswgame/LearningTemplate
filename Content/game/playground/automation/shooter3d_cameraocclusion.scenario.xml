@@ -27,14 +27,14 @@
 	<Release slot="Key.S"/>
 	<Expect watch="CameraDirector.OccluderOpacity" target="ViewCamera" atLeast="0.24"/>
 	<Expect watch="CameraDirector.OcclusionHoleRadius" target="ViewCamera" equals="0"/>
-	<Screenshot file="occlusion_fade.ppm" stability="Assets"/>
+	<Screenshot file="occlusion_fade.ppm"/>
 
 	<!-- ② 구멍 — 같은 벽을 플레이어 둘레 원에서만 뚫는다 -->
 	<DevCommand line="camera.preset thirdperson_hole"/>
 	<WaitUntil watch="CameraDirector.OcclusionHoleRadius" target="ViewCamera" near="0.2" tolerance="0.001" timeoutSeconds="1"/>
 	<WaitUntil watch="CameraDirector.OccluderOpacity" target="ViewCamera" atMost="0.01" timeoutSeconds="1"/>
 	<Expect watch="CameraDirector.OccluderCount" target="ViewCamera" atLeast="1"/>
-	<Screenshot file="occlusion_hole.ppm" stability="Assets"/>
+	<Screenshot file="occlusion_hole.ppm"/>
 
 	<!-- ③ 걸어 나오면 되돌아온다 -->
 	<Press slot="Key.W"/>

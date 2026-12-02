@@ -35,12 +35,12 @@
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.active Rain 1"/>
 	<AdvanceSimulation frames="120"/> <!-- 비가 상자에 다 차는 2 초(일어나지 않음을 본다 — 시간이 내용) -->
-	<Screenshot file="rainocclusion_inside_rain.ppm" stability="Assets"/>
+	<Screenshot file="rainocclusion_inside_rain.ppm"/>
 	<ExpectImagesDiffer first="rainocclusion_inside_dry.ppm" second="rainocclusion_inside_rain.ppm" region="0,0,1,1" minDiffering="0" maxDiffering="0.005"/>
 	<!-- 트인 앞마당 -->
 	<DevCommand line="object.place GameCamera 0 2.2 -14"/>
 	<AdvanceSimulation frames="30"/>
-	<Screenshot file="rainocclusion_outside_rain.ppm" stability="Assets"/>
+	<Screenshot file="rainocclusion_outside_rain.ppm"/>
 	<ExpectImagesDiffer first="rainocclusion_wet.ppm" second="rainocclusion_outside_rain.ppm" region="0,0,1,0.6" minDiffering="0.01"/>
 	<DevCommand line="matparam engine/materials/weather.matparams.xml Weather 0 0 0 0"/>
 	<Pass/>
