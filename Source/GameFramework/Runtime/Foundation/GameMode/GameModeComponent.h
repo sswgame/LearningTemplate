@@ -384,7 +384,10 @@ namespace sw
         };
         /** @brief 이 디렉터가 세운 몸의 상태 구간입니다(`serializeState` 안, 파생 본문 앞). 읽으면 `_listRestoredBody` 를 채운다. */
         void serializeDerivedBodies( StateIO& io );
-        /** @brief 살아 있는 몸(켜진 것)의 상태와 아직 다시 세우지 않은 읽은 몸의 상태를 열쇠 차례로 모읍니다. 열쇠가 겹친 몸은 짝이 정해지지 않아 빼고 경고합니다. */
+        /**
+         * @brief 살아 있는 몸(켜진 것)의 상태와 아직 다시 세우지 않은 읽은 몸의 상태를 열쇠 차례로 모읍니다. 열쇠가 겹친 몸은 짝이 정해지지 않아 빼고 경고합니다.
+         * @details 같은 열쇠면 읽은 바이트가 이긴다. 그 열쇠로 산 몸은 걷기 전의 앞 판 몸이다(다시 세우면 입히며 목록에서 빠진다).
+         */
         void collectDerivedBodies( vector<DerivedBodyState>& outListBody );
         /** @brief 방금 세운 @p object 에 열쇠 @p orderKey 의 읽은 몸 상태가 있으면 입히고 목록에서 뺍니다. */
         void applyRestoredDerivedState( GameObject& object, uint64 orderKey );

@@ -345,7 +345,8 @@ namespace sw
 
     void GameModeComponent::collectDerivedBodies( vector<DerivedBodyState>& outListBody )
     {
-        outListBody.clear();
+        // 읽고 아직 다시 세우지 않은 몸은 읽은 바이트 그대로 잇는다(복원과 다시 세우기 사이에 찍은 상태). 같은 열쇠로 산 몸은 걷기 전의 앞 판 몸이라 뺀다.
+        outListBody                             = _listRestoredBody;
         const GameObject* const        pOwner   = getOwner();
         const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr; // 상태 해시(`foldStateHash`)도 부른다 — 읽기 매니저만 쓴다
         if ( pManager != nullptr )
@@ -355,7 +356,7 @@ namespace sw
             for ( const DerivedSpawnRecord& record : listRecord )
             {
                 const GameObject* const pBody = pManager->resolveComponent( record._spawner ) == this ? pManager->resolveGameObject( record._object ) : nullptr;
-                if ( pBody == nullptr )
+                if ( pBody == nullptr || hasRestoredDerivedState( record._orderKey ) )
                     continue;
                 DerivedBodyState body;
                 body._orderKey = record._orderKey;
@@ -363,12 +364,6 @@ namespace sw
                 if ( body._bytes.empty() == false )
                     outListBody.push_back( std::move( body ) ); // 코덱 상태가 없는 모습(효과 · 표시)은 실을 것이 없다
             }
-        }
-        // 읽고 아직 다시 세우지 않은 몸은 읽은 바이트 그대로 잇는다(복원과 다시 세우기 사이에 찍은 상태).
-        for ( const DerivedBodyState& restored : _listRestoredBody )
-        {
-            if ( VectorUtil::findBy<&DerivedBodyState::_orderKey>( outListBody, restored._orderKey ) == nullptr )
-                outListBody.push_back( restored );
         }
         VectorUtil::sort( outListBody, []( const DerivedBodyState& lhs, const DerivedBodyState& rhs )
         { return lhs._orderKey < rhs._orderKey; } );

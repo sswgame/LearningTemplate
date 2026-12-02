@@ -6,7 +6,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -34,17 +33,17 @@ namespace sw
     {
         struct ArenaGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "ARNA" };
+            static constexpr FormatDesc kStateFormat{ "ARNA", 1 }; // 1: 유닛 몸 · 조종자 상태는 베이스의 몸 상태로
             // 디렉터가 세우는 종류마다 짝 열쇠의 위 32 비트를 나눈다(`DerivedSpawnRecord::makeOrderKey`).
             static constexpr uint32 kUnitSpawnKind       = 0; ///< 유닛 몸(아래는 유닛 번호)
             static constexpr uint32 kControllerSpawnKind = 1; ///< 적 AI 조종자(아래는 그 유닛 번호)
             static constexpr uint32 kAutoBattleSpawnKind = 2; ///< 자동 플레이 조종자(한 번에 하나)
 
             // 상태 바이트에서 원소 하나가 차지하는 가장 작은 크기(`StateIO::list` 가 위조된 개수를 거른다).
-            static constexpr uint32 kPendingUnitBytes     = 12 + 4 + 4 + 1;             ///< 자리 · 레벨 · 번호 · 종류
-            static constexpr uint32 kMinCargoBytes        = 4 + 4 + 4 + 4;              ///< 탄 번호 · 쏜 유닛 · 빈 스펙 둘
-            static constexpr uint32 kAttributeValueBytes  = 4 + 4;                      ///< 빈 이름 · 값
-            static constexpr uint32 kMinRestoredUnitBytes = 4 + 1 + 12 + 1 + 4 + 4 + 1; ///< 번호 · 종류 · 자리 · 쓰러짐 깃발 · 몸 · 조종자 · 보기 깃발
+            static constexpr uint32 kPendingUnitBytes     = 12 + 4 + 4 + 1;     ///< 자리 · 레벨 · 번호 · 종류
+            static constexpr uint32 kMinCargoBytes        = 4 + 4 + 4 + 4;      ///< 탄 번호 · 쏜 유닛 · 빈 스펙 둘
+            static constexpr uint32 kAttributeValueBytes  = 4 + 4;              ///< 빈 이름 · 값
+            static constexpr uint32 kMinRestoredUnitBytes = 4 + 1 + 12 + 1 + 1; ///< 번호 · 종류 · 자리 · 쓰러짐 깃발 · 보기 깃발
 
             /** @brief 있을 수도 없을 수도 있는 시계 하나입니다(깃발 + 남은 시간). */
             static void serializeOptionalCountdown( StateIO& io, optional<Countdown>& inoutCountdown )
@@ -163,7 +162,6 @@ namespace sw
         , _listProjectileCargo{}
         , _listPendingUnit{}
         , _listRestoredUnit{}
-        , _restoredAutoBattleBytes{}
         , _playerFocus{ 0.0f, 0.0f, 0.0f }
         , _playerObject{}
         , _autoBattleObject{}
@@ -239,13 +237,11 @@ namespace sw
         uint8 bUnitsRequested = _bUnitsRequested;
         io.flag( bUnitsRequested );
 
-        // 유닛은 파생 오브젝트라 기록마다 몸 · 조종자 상태 바이트를 싣는다. 핸들은 월드마다 달라 싣지 않는다 — 유닛 번호가 짝 열쇠다.
+        // 유닛은 파생 오브젝트라 기록마다 어느 유닛을 어디 세웠는지 싣는다. 몸 · 조종자의 컴포넌트 상태는 베이스가 짝 열쇠(유닛 번호)로 싣는다(`serializeDerivedBodies`).
         vector<RestoredUnit> listUnit;
-        vector<uint8>        autoBattleBytes;
         if ( io.isWriting() && _bStateRestored == SW_TRUE )
         {
-            listUnit        = _listRestoredUnit; // 읽고 아직 세우기 전이다 — 읽은 그대로가 상태다
-            autoBattleBytes = _restoredAutoBattleBytes;
+            listUnit = _listRestoredUnit; // 읽고 아직 세우기 전이다 — 읽은 그대로가 상태다
         }
         else if ( io.isWriting() )
         {
@@ -259,17 +255,10 @@ namespace sw
                 const GameObject*    pBody = findGameObject( unit._object );
                 const MeshComponent* pMesh = pBody != nullptr ? pBody->getComponent<MeshComponent>() : nullptr;
                 if ( pMesh != nullptr && pManager != nullptr )
-                {
                     saved._position = pManager->getWorldOrigin().toAbsolute( pMesh->getLocalPosition() );
-                    ComponentStateCodec::captureObject( *pBody, saved._bodyBytes );
-                }
-                if ( const GameObject* pController = findGameObject( unit._controller ) )
-                    ComponentStateCodec::captureObject( *pController, saved._controllerBytes );
                 if ( const ArenaUnitView* pView = VectorUtil::findBy<&ArenaUnitView::_object>( _listUnitView, unit._object ) )
                     saved._view = *pView;
             }
-            if ( const GameObject* pAutoBattle = findGameObject( _autoBattleObject ) )
-                ComponentStateCodec::captureObject( *pAutoBattle, autoBattleBytes );
         }
         io.list( listUnit, Internal::kMinRestoredUnitBytes, [this, &io]( RestoredUnit& unit )
         {
@@ -278,8 +267,6 @@ namespace sw
             io.check( unit._unitID != IDAllocator<uint32>::kInvalid && unit._unitID < _unitIDs.getNextValue() );
             io.value( unit._position );
             Internal::serializeOptionalCountdown( io, unit._death );
-            io.list( unit._bodyBytes );
-            io.list( unit._controllerBytes );
             uint8 bHasView = unit._view.has_value() ? SW_TRUE : SW_FALSE;
             io.flag( bHasView );
             if ( bHasView == SW_FALSE )
@@ -291,14 +278,12 @@ namespace sw
             io.value( view._team );
             io.flag( view._bAlive );
         } );
-        io.list( autoBattleBytes );
         io.end();
         if ( io.isReading() == false || io.isOk() == false )
             return;
-        _bUnitsRequested         = bUnitsRequested;
-        _listRestoredUnit        = std::move( listUnit );
-        _restoredAutoBattleBytes = std::move( autoBattleBytes );
-        _bStateRestored          = SW_TRUE; // 이어서 걷기(`despawnViews`)가 오고 다음 플러시가 이 기록대로 다시 세운다
+        _bUnitsRequested  = bUnitsRequested;
+        _listRestoredUnit = std::move( listUnit );
+        _bStateRestored   = SW_TRUE; // 이어서 걷기(`despawnViews`)가 오고 다음 플러시가 이 기록대로 다시 세운다
     }
 
     void ArenaGameModeComponent::onStateRestored( bool bRestored )
@@ -511,7 +496,6 @@ namespace sw
     void ArenaGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
     {
         (void)bRespawnViews; // 플레이어와 웨이브는 틱이 요청한다(`_bUnitsRequested`). 여기서는 읽은 유닛과 쌓인 것만 스폰한다.
-        AIControllerComponent* pRestoredAutoBattle = nullptr;
         if ( _bStateRestored == SW_TRUE )
         {
             _bStateRestored = SW_FALSE;
@@ -532,8 +516,9 @@ namespace sw
                     pEffect->_context._effectCauser = pEffect->_context._instigator;
                 }
             }
-            if ( _restoredAutoBattleBytes.empty() == false )
-                pRestoredAutoBattle = spawnAutoBattleController( manager );
+            // 저장할 때 있던 자동 전투 AI 는 그 자리(대기 유닛 앞)에서 다시 세운다. 상태는 세울 때 베이스가 입힌다.
+            if ( hasRestoredDerivedState( DerivedSpawnRecord::makeOrderKey( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ) ) )
+                (void)spawnAutoBattleController( manager );
         }
         for ( const SpawnRequest& request : _listPendingUnit )
         {
@@ -541,20 +526,16 @@ namespace sw
         }
         _listPendingUnit.clear();
         syncPlayerPossession( manager );
-        // 조종자 상태는 빙의한 뒤에 입힌다(적 AI 조종자와 같은 차례).
-        if ( pRestoredAutoBattle != nullptr && pRestoredAutoBattle->getOwner() != nullptr )
-            ComponentStateCodec::restoreObject( *pRestoredAutoBattle->getOwner(), _restoredAutoBattleBytes );
-        _restoredAutoBattleBytes.clear();
     }
 
     void ArenaGameModeComponent::spawnRestoredUnit( GameObjectManager& manager, const RestoredUnit& restored )
     {
-        if ( restored._bodyBytes.empty() )
+        if ( hasRestoredDerivedState( DerivedSpawnRecord::makeOrderKey( ArenaGameModeComponentInternal::kUnitSpawnKind, restored._unitID ) ) == false )
             return; // 저장할 때 몸이 이미 없던 기록이다 — 다음 갱신이 걷던 것이라 세우지 않는다
         SpawnRequest request;
         request._kind     = restored._kind;
         request._position = restored._position;
-        request._unitID   = restored._unitID; // 레벨 배율은 몸 상태(어트리뷰트 base)가 싣는다
+        request._unitID   = restored._unitID; // 레벨 배율은 몸 상태(어트리뷰트 base)가 싣는다. 몸 · 조종자 상태는 세울 때 베이스가 같은 열쇠로 입힌다
         if ( spawnUnit( manager, request ) == false || _listUnit.empty() || _listUnit.back()._unitID != restored._unitID )
         {
             SW_LOG_ERROR_ID( "ArenaGameMode.RestoredUnitNotSpawned", "[Arena] restored unit %# could not be spawned again - the replay leaves the recording here", restored._unitID );
@@ -562,11 +543,7 @@ namespace sw
         }
         ArenaUnit& unit   = _listUnit.back();
         unit._death       = restored._death;
-        GameObject* pBody = manager.resolveGameObject( unit._object );
-        ComponentStateCodec::restoreObject( *pBody, restored._bodyBytes ); // `spawnUnit` 이 몸을 보았다
-        GameObject* pController = manager.resolveGameObject( unit._controller );
-        if ( pController != nullptr && restored._controllerBytes.empty() == false )
-            ComponentStateCodec::restoreObject( *pController, restored._controllerBytes );
+        GameObject* pBody = manager.resolveGameObject( unit._object ); // `spawnUnit` 이 몸을 보았다
         // 모델 회전은 몸이 틱마다 바라보는 쪽에서 다시 적는다 — 쓰러진 몸은 다시 적지 않으므로 여기서 맞춘다.
         MeshComponent*            pMesh  = pBody->getComponent<MeshComponent>();
         const ArenaUnitComponent* pUnit  = pBody->getComponent<ArenaUnitComponent>();
@@ -591,6 +568,7 @@ namespace sw
         // 늘기만 해서 리플레이 키의 짝 열쇠로 쓴다. 세우지 못하면 번호 하나를 버린다. 복원한 유닛은 읽은 번호 그대로다
         const uint32            unitID              = request._unitID != IDAllocator<uint32>::kInvalid ? request._unitID : _unitIDs.allocate();
         const uint64            orderKey            = DerivedSpawnRecord::makeOrderKey( ArenaGameModeComponentInternal::kUnitSpawnKind, unitID );
+        const bool              bRestored           = hasRestoredDerivedState( orderKey );                                                            // 세우면 베이스가 상태를 입히고 목록에서 뺀다 — 먼저 묻는다
         GameObject*             pObject             = spawnPrefab( manager, prefabPath, orderKey, pName, bPlayer ? PrefabPoolPolicy{} : _enemyPool ); // 플레이어 몸은 다시 등장할 때만 스폰한다
         GameObjectHandle        handle              = pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
         MeshComponent*          pMesh               = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
@@ -631,7 +609,8 @@ namespace sw
         }
 
         pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( request._position ) );
-        const float3 facing = ArenaUnitComponent::flattenDirection( float3{ 0.0f, 0.0f, 0.0f } - request._position, float3{ 0.0f, 0.0f, 1.0f } );
+        // 다시 세운 몸은 입힌 상태의 바라보는 쪽을 그대로 둔다.
+        const float3 facing = bRestored ? pUnitComponent->getFacing() : ArenaUnitComponent::flattenDirection( float3{ 0.0f, 0.0f, 0.0f } - request._position, float3{ 0.0f, 0.0f, 1.0f } );
         pUnitComponent->assignGameMode( getOwner()->getHandle(), facing );
 
         ArenaUnit unit;

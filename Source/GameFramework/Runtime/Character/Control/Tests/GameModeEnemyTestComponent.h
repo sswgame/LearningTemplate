@@ -40,6 +40,13 @@ namespace sw
             _tickCount += 1 + _tickCount % 3;
         }
 
+        /** @brief 풀이 받는 몸(`PrefabPoolPolicy`)이라 스폰 상태로 되돌릴 줄 안다. */
+        [[nodiscard]] SpawnStateReset resetToSpawnState() override
+        {
+            _tickCount = 0;
+            return SpawnStateReset::Reset;
+        }
+
         SW_DECLARE_STATE_IO_IN_PLACE()
         {
             io.header( FormatDesc{ "TGBC" } );
@@ -51,14 +58,16 @@ namespace sw
      * @brief 판을 열면 적 하나를 세우고, `addEnemy` 마다 하나씩 더 세우는 디렉터입니다. 적은 상태(`_listEnemyNumber`)에서 다시 세우는 모습이다.
      * @details 적마다 단조 스폰 번호를 상태에 싣고 그 번호를 짝 열쇠로 준다. `removeEnemy` 는 지운 칸을 맨 끝 원소로 메워(swap-and-pop) 상태 차례가 세운 차례와 달라진다.
      *          `spawnEffect` 는 바디 없는 효과를 세운다. 복원은 효과를 다시 세우지 않으므로, 효과가 적 사이에 서도 적의 짝이 밀리지 않아야 한다.
+     *          `_controllerPrefab` 을 주면 적마다 조종자 오브젝트를 다른 종류의 열쇠로 하나 더 세운다(아레나의 유닛 몸 + 적 AI 조종자 모양). `_pool` 이 0 보다 크면 둘 다 풀로 받는다.
      */
     REFLECT( HideInMenu )
     struct GameModeEnemyTestComponent : public GameModeComponent
     {
         REFLECT_BODY();
 
-        static constexpr uint32 kEnemySpawnKind  = 0;
-        static constexpr uint32 kEffectSpawnKind = 1;
+        static constexpr uint32 kEnemySpawnKind      = 0;
+        static constexpr uint32 kEffectSpawnKind     = 1;
+        static constexpr uint32 kControllerSpawnKind = 2;
 
         PROPERTY( RuntimeState )
         vector<uint32> _listEnemyNumber{}; ///< 살아 있는 적의 스폰 번호(상태 차례, 지우면 맨 끝 원소가 그 칸을 메운다)
@@ -67,8 +76,13 @@ namespace sw
         PROPERTY()
         string _enemyPrefab{}; ///< 바디 있는 적 프리팹(씬에 실려 복원한 디렉터도 같은 것을 세운다)
         PROPERTY()
-        string                   _effectPrefab{}; ///< 바디 없는 효과 프리팹
-        vector<GameObjectHandle> _listEnemy{};    ///< 세운 적(`_listEnemyNumber` 와 같은 칸)
+        string _effectPrefab{}; ///< 바디 없는 효과 프리팹
+        PROPERTY()
+        string _controllerPrefab{}; ///< 적마다 세우는 조종자 프리팹(비면 세우지 않는다)
+        PROPERTY()
+        PrefabPoolPolicy         _pool{};           ///< 적 · 조종자를 받는 풀(0 이면 매번 스폰)
+        vector<GameObjectHandle> _listEnemy{};      ///< 세운 적(`_listEnemyNumber` 와 같은 칸)
+        vector<GameObjectHandle> _listController{}; ///< 세운 조종자(`_listEnemy` 와 같은 칸)
         uint8                    _bEffectPending : 1;
         [[maybe_unused]] uint8   _reserved       : 7;
 
@@ -126,16 +140,24 @@ namespace sw
             {
                 const uint32      number = _listEnemyNumber[_listEnemy.size()];
                 const float32     height = static_cast<float32>( number );
-                GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, number ), "Enemy" );
+                GameObject* const pEnemy = spawnPrefab( manager, _enemyPrefab, DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, number ), "Enemy", _pool );
                 SceneComponent*   pRoot  = pEnemy != nullptr ? pEnemy->getPrimarySceneComponent() : nullptr;
                 if ( pRoot != nullptr )
                     pRoot->setWorldPosition( float3{ 0.3f * height, 1.0f + 1.2f * height, 0.0f } ); // 서로 부딪히게 쌓는다
                 _listEnemy.push_back( pEnemy != nullptr ? pEnemy->getHandle() : GameObjectHandle{} );
+                if ( _controllerPrefab.empty() )
+                    continue;
+                GameObject* const pController = spawnPrefab( manager, _controllerPrefab, DerivedSpawnRecord::makeOrderKey( kControllerSpawnKind, number ), "Controller", _pool );
+                _listController.push_back( pController != nullptr ? pController->getHandle() : GameObjectHandle{} );
             }
             if ( _bEffectPending == SW_TRUE )
                 (void)spawnPrefab( manager, _effectPrefab, DerivedSpawnRecord::makeOrderKey( kEffectSpawnKind, 0 ), "Effect" );
             _bEffectPending = SW_FALSE;
         }
-        void onViewsDespawned() override { _listEnemy.clear(); }
+        void onViewsDespawned() override
+        {
+            _listEnemy.clear();
+            _listController.clear();
+        }
     };
 } // namespace sw
