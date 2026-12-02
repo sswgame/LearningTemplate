@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -23,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common import verify_config  # noqa: E402
 from common.automation_report_keys import ReportKind, make_scenario_report, make_test_report  # noqa: E402
-from common.host_platform import read_available_commit_bytes  # noqa: E402
+from common.condition_wait import wait_until  # noqa: E402
+from common.host_platform import is_windows_host, read_available_commit_bytes  # noqa: E402
 from common.run_process import CancellationToken, run_process  # noqa: E402
 from verify import preflight_stages  # noqa: E402
 from verify.preflight_run import (  # noqa: E402
@@ -35,6 +37,29 @@ from verify.preflight_stages import (  # noqa: E402
 )
 from verify.gpu_scope import GpuPlan  # noqa: E402
 from verify.verify_record import read_failures, reset_failures  # noqa: E402
+
+def is_process_alive(pid: int) -> bool:
+    """@p pid 가 아직 돌면 참. Windows 의 `os.kill(pid, 0)` 은 묻지 않고 끝내므로 핸들의 신호 상태로 본다."""
+    if is_windows_host():
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(0x00100000, False, pid)   # SYNCHRONIZE
+        if not handle:
+            return False   # 끝나 핸들이 모두 닫혔다
+        try:
+            return kernel32.WaitForSingleObject(handle, 0) != 0   # WAIT_OBJECT_0 이면 끝났다
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+
+
+def wait_process_exit(pid: int, timeout_seconds: float) -> bool:
+    return wait_until(lambda: is_process_alive(pid) is False, timeout_seconds)
+
 
 SHA = "a" * 40
 OK_LINE = f"WINDOWS_OK={SHA} (시작 단계 build, gpu-release 전체 · 뺀 항목 0)"   # FakeShell 의 gpu-release 는 전체 · 뺀 것 없음이다
@@ -235,13 +260,14 @@ class StageTest(PreflightTest):
 
     def test_real_detached_child_runs_without_being_waited(self) -> None:
         marker = self.root / "detached.done"
+        go = self.root / "detached.go"
         shell = StageContext(Path(__file__).parent, SHA, PreflightParams("build", 1), "")   # 자식의 작업 폴더 — 임시 폴더면 자식이 끝나기 전 정리가 지운다
-        shell.launch_detached([sys.executable, "-c", f"import pathlib, time; time.sleep(0.5); pathlib.Path({str(marker)!r}).write_text('x')"])
+        # 자식은 테스트가 신호 파일을 둘 때까지 끝나지 않는다 — 띄운 쪽이 자식을 기다렸다면 여기서 돌아오지 못한다.
+        child = f"import pathlib, time\ngo = pathlib.Path({str(go)!r})\nwhile not go.exists(): time.sleep(0.01)\npathlib.Path({str(marker)!r}).write_text('x')"
+        shell.launch_detached([sys.executable, "-c", child])
         self.assertFalse(marker.exists(), "띄우고 곧바로 돌아온다")
-        deadline = time.monotonic() + 30
-        while not marker.exists() and time.monotonic() < deadline:
-            time.sleep(0.1)
-        self.assertTrue(marker.exists(), "떼어 낸 자식이 끝까지 돌았다")
+        go.write_text("go")
+        self.assertTrue(wait_until(marker.exists, 30), "떼어 낸 자식이 끝까지 돌았다")
         dry = self.shell(dry_run=True)
         StageContext.launch_detached(dry, ["a", "b"])
         self.assertEqual(dry.list_line, ["[dry] a b (떼어 띄운다 - 기다리지 않고 push 를 막지 않는다)"])
@@ -451,17 +477,22 @@ class StageTest(PreflightTest):
         self.assertRegex(stream.getvalue(), r"^\[\d\d:\d\d:\d\d\] \[단계 2/5 cpu\] x\n$")
 
     def test_cancellation_kills_real_child_tree(self) -> None:
-        """끊으면 자식과 손자(clang-tidy 자리)까지 끝난다 — 손자가 살아 있으면 2 초 뒤 표지 파일을 쓴다."""
-        marker = self.root / "grandchild.alive"
-        grandchild = f"import time, pathlib; time.sleep(2); pathlib.Path({str(marker)!r}).write_text('x')"
-        child = f"import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', {grandchild!r}]); print('ready', flush=True); time.sleep(60)"
+        """끊으면 자식과 손자(clang-tidy 자리)까지 끝난다 — 자식이 찍은 손자 pid 가 사라지기를 기다린다."""
+        grandchild = "import time; time.sleep(60)"
+        child = f"import subprocess, sys, time; print(subprocess.Popen([sys.executable, '-c', {grandchild!r}]).pid, flush=True); time.sleep(60)"
         cancellation = CancellationToken()
+        list_pid: list[int] = []
+
+        def on_line(line: str) -> None:
+            list_pid.append(int(line))
+            cancellation.cancel()
+
         started = time.monotonic()
-        result = run_process([sys.executable, "-c", child], log=self.root / "child.log", on_line=lambda line: cancellation.cancel(), cancellation=cancellation)
+        result = run_process([sys.executable, "-c", child], log=self.root / "child.log", on_line=on_line, cancellation=cancellation)
         self.assertTrue(result.cancelled)
         self.assertLess(time.monotonic() - started, 30)
-        time.sleep(3)
-        self.assertFalse(marker.exists(), "손자가 살아남았다")
+        self.assertEqual(len(list_pid), 1)
+        self.assertTrue(wait_process_exit(list_pid[0], 30), "손자가 살아남았다")
         late = run_process([sys.executable, "-c", "import time; time.sleep(60)"], log=self.root / "late.log", cancellation=cancellation)
         self.assertTrue(late.cancelled, "끊은 뒤 띄운 자식은 뜨자마자 끊는다")
 

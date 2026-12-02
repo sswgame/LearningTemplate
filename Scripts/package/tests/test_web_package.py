@@ -53,7 +53,7 @@ class WebPackageTest(unittest.TestCase):
 
     def test_check_page_reports_between_module_and_app(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            write_check_page(Path(folder), "Playground", "abc123", 5)
+            write_check_page(Path(folder), "Playground", "abc123")
             page = (Path(folder) / "check.html").read_text(encoding="utf-8")
         self.assertLess(page.index("var Module"), page.index("__swcheck/"))
         self.assertLess(page.index("__swcheck/"), page.index('"App.js"'))

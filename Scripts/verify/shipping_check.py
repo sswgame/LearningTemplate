@@ -9,9 +9,9 @@ Scripts/verify/shipping_check.py
 
 | 프리셋 | 띄우는 것 | 통과 |
 | --- | --- | --- |
-| `Ninja-Shipping`(플레이어 Client 배포본) | `App -unattended` 를 `APP_RUN_SECONDS` 동안 돌린 뒤 창을 닫는다(WM_CLOSE) | 그동안 살아 있고 0 으로 끝난다 |
+| `Ninja-Shipping`(플레이어 Client 배포본) | `App -unattended` 가 주 창을 만들면 창을 닫는다(WM_CLOSE) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | `App -unattended` + 배포가 받지 않는 인자 전부(`ArgumentList.xxx` 의 쓰는 구성 Dev · Test · AndroidDev — `-test` · `-scenario=x` · `-EnableEditor` …) | 0 이 아닌 코드로 곧 끝나고, 표준 오류에 그 인자마다 모르는 인자 오류가 있다(배포 구성은 그 철자를 등록하지 않는다) |
-| `Ninja-Shipping-Server` | `Server` 를 `SERVER_RUN_SECONDS` 동안 돌린 뒤 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그동안 살아 있고 0 으로 끝난다 |
+| `Ninja-Shipping-Server` | `Server -server-config=<운영 포트를 연 사본>` 이 `/readyz` 200 을 답하면 종료 신호(Windows Ctrl+Break · POSIX SIGTERM) | 그때까지 살아 있고 0 으로 끝난다 |
 | `Ninja-Shipping` | 리플레이 녹화: `App -unattended -replayRecord=<파일> -replayRecordTicks=<REPLAY_RECORD_TICKS>` 가 그 틱을 기록하고 스스로 끝난다 | 0 으로 끝나고 파일이 생겼다 |
 | `Ninja-Shipping` | 리플레이 재생 검증: `App -unattended -replay=<녹화 파일> -replayExit` | 스스로 0 으로 끝난다(끝까지 기록과 같은 해시) |
 | `Ninja-Shipping` | 리플레이 잘림 거절 · 판 거절: 끝을 자른 사본 · 판 칸을 올린 사본으로 같은 실행 | 11(`LoadError`)로 끝나고 로그에 그 거절 줄이 있다 |
@@ -34,16 +34,21 @@ Scripts/verify/shipping_check.py
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import signal
+import socket
 import subprocess
+import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
 from common import app_arguments
 from common.app_exit_codes import AppExitCode
+from common.condition_wait import wait_until
+from common.process_session import free_port
 from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
 from common.time_limits import read_script_time_limit
@@ -54,17 +59,17 @@ from common.cmake_build import run_cmake
 from package.pack_files import LIST_SHARED_PACK_NAME, PACK_FOLDER_NAME, list_pack_name_of_game
 from package.pack_index import PackIndexError, read_pack_paths
 
-#: 배포 App 을 살려 두는 시간(초) — 기동 · 첫 씬 · 몇 프레임이 지나기에 넉넉하다.
-APP_RUN_SECONDS = 8.0
+#: 배포 App 의 주 창 · 배포 서버의 준비(`/readyz` 200)를 기다리는 상한(초). 조건이 서면 곧바로 닫는다.
+START_TIMEOUT_SECONDS = read_script_time_limit("_shippingStartSeconds")
 #: 창을 닫은 뒤 · 서버 · 기동 오류 실행이 끝나기를 기다리는 시간(초).
 EXIT_TIMEOUT_SECONDS = read_script_time_limit("_shippingExitSeconds")
-#: 배포 서버를 살려 두는 시간(초) — 기동 · 몇 틱이 지나기에 넉넉하다. 그 뒤 종료 신호를 보낸다.
-SERVER_RUN_SECONDS = 6.0
+#: 배포 App 주 창의 Win32 클래스(`Win32Window.cpp` 의 `lpszClassName`) — 스플래시 창(`SWSplashWindowClass`)과 가른다.
+MAIN_WINDOW_CLASS = "SWEngineWindowClass_OWNDC"
 #: 등록되지 않은 철자를 받았을 때 명령줄이 남기는 오류(`CommandLine::parseArgumentLine` — 뒤에 받은 키 `-name` 이 붙는다).
 UNKNOWN_ARGUMENT_ERROR = "No argument matches"
 LOG_LINE_PATTERN = re.compile(r"\[(Error|Warning)\]")
-#: 리플레이 재생 실행이 스스로 끝나기를 기다리는 상한(초) — 녹화 길이(APP_RUN_SECONDS)와 두 번의 기동을 덮는다. 끝나면 바로 돌아온다.
-REPLAY_PLAY_TIMEOUT_SECONDS = APP_RUN_SECONDS * 2 + EXIT_TIMEOUT_SECONDS
+#: 리플레이 실행이 스스로 끝나기를 기다리는 상한(초) — 기동과 녹화 길이를 덮는다. 끝나면 바로 돌아온다.
+REPLAY_PLAY_TIMEOUT_SECONDS = START_TIMEOUT_SECONDS * 2 + EXIT_TIMEOUT_SECONDS
 #: 리플레이 녹화 줄이 기록할 틱 수(`-replayRecordTicks`) — 키 간격(60 틱)을 세 번 넘겨 탐색 키 · 프레임 dt · 상태 해시가 모두 담긴다.
 REPLAY_RECORD_TICKS = 180
 #: `.swreplay` 머리의 판 칸 위치(`ReplayFile` — `[표 SWRP][판 u32][빌드 id u64][CRC]`).
@@ -130,18 +135,50 @@ def close_process_window(process: subprocess.Popen[bytes]) -> None:
         process.terminate()
 
 
+def has_main_window(pid: int) -> bool:
+    """@p pid 가 주 창(`MAIN_WINDOW_CLASS`)을 만들었으면 참(Windows). 무인 실행은 화면 밖에 그려 창이 보이지 않으므로 보이는지는 묻지 않는다."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.windll.user32
+    found = []
+    class_name = ctypes.create_unicode_buffer(256)
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def visit(hwnd: int, _: int) -> bool:
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and user32.GetClassNameW(hwnd, class_name, len(class_name)) and class_name.value == MAIN_WINDOW_CLASS:
+            found.append(hwnd)
+            return False
+        return True
+
+    user32.EnumWindows(visit, 0)
+    return bool(found)
+
+
+def wait_until_app_ready(process: subprocess.Popen[bytes]) -> bool:
+    """
+    창 닫기를 받을 준비가 될 때까지 기다린다 — Windows 는 주 창이 생길 때다(엔진이 선 뒤 만든다, 닫기 요청이 그 창으로 간다).
+    POSIX 는 종료 신호가 창 없이 닿으므로 기다릴 조건이 없다. 기동 · 첫 씬 · 틱이 도는지는 리플레이 녹화 줄(`REPLAY_RECORD_TICKS` 틱)이 본다.
+    """
+    if is_windows_host() is False:
+        return process.poll() is None
+    return wait_until(lambda: has_main_window(process.pid), START_TIMEOUT_SECONDS, stop=lambda: process.poll() is not None)
+
+
 def launch_and_close_app(project_root: Path, name: str, list_extra: list[str], preset: str = SHIPPING_CLIENT_PRESET) -> SmokeResult:
-    """배포 App 을 @p list_extra 인자로 띄우고, 살아 있는지 본 뒤 창을 닫아 정상 종료를 본다."""
+    """배포 App 을 @p list_extra 인자로 띄우고, 주 창이 생기면 창을 닫아 정상 종료를 본다."""
     log_path = make_log_path(project_root, preset, name)
     executable = get_bin_dir(preset, project_root) / executable_name("App")
     if executable.is_file() is False:
         return SmokeResult(f"{name} ({preset})", log_path, False, f"{executable} is missing")
     process = spawn_process([executable, app_arguments.flag("unattended"), app_arguments.option("log-file", log_path), *list_extra], cwd=project_root)
-    try:
-        process.wait(timeout=APP_RUN_SECONDS)
-        return SmokeResult(name, log_path, False, f"exited early with {process.returncode}")
-    except subprocess.TimeoutExpired:
-        pass
+    if wait_until_app_ready(process) is False:
+        if process.poll() is not None:
+            return SmokeResult(name, log_path, False, f"exited early with {process.returncode}")
+        process.kill()
+        process.wait()
+        return SmokeResult(name, log_path, False, f"made no main window within {START_TIMEOUT_SECONDS}s")
     close_process_window(process)
     try:
         exit_code = process.wait(timeout=EXIT_TIMEOUT_SECONDS)
@@ -247,20 +284,47 @@ def send_shutdown_signal(process: subprocess.Popen) -> None:
         process.send_signal(signal.SIGTERM)
 
 
+def write_server_config_with_ops_port(project_root: Path, log_path: Path) -> tuple[Path, int]:
+    """
+    서버 설정(`Config/Server/<게임>.json`) 사본에 운영 포트(`_opsPort`, 루프백 빈 포트)를 연 파일을 로그 옆에 쓴다. 준비는 그 포트의 `/readyz` 로 본다
+    (틱이 돌고 드레인 중이 아니면 200 — `ServiceHealthRegistry::isReadyLocked`). 배포 로거는 경고 이상만 써서 준비 줄을 기다릴 수 없다.
+    """
+    config = json.loads((project_root / "Config" / "Server" / f"{GAME_NAME}.json").read_text(encoding="utf-8"))
+    port = free_port(socket.SOCK_STREAM)
+    config["_opsPort"] = port
+    config_path = log_path.with_suffix(".server.json")
+    config_path.write_text(json.dumps(config, indent=4), encoding="utf-8")
+    return config_path, port
+
+
+_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # 루프백 탐침이 환경의 HTTP 프록시로 가지 않게
+
+
+def is_server_ready(port: int) -> bool:
+    try:
+        with _DIRECT_OPENER.open(f"http://127.0.0.1:{port}/readyz", timeout=1) as response:
+            return response.status == 200
+    except OSError:  # 아직 열지 않은 포트(연결 거부) · 준비 전(503 — HTTPError 도 OSError 다)
+        return False
+
+
 def run_server(project_root: Path) -> SmokeResult:
-    """배포 서버를 띄우고, 살아 있는지 본 뒤 종료 신호를 보내 정상 종료를 본다."""
+    """배포 서버를 띄우고, 준비(`/readyz` 200)가 되면 종료 신호를 보내 정상 종료를 본다."""
     preset = SHIPPING_SERVER_PRESET
     log_path = make_log_path(project_root, preset, "Server")
     executable = get_bin_dir(preset, project_root) / executable_name("Server")
     if executable.is_file() is False:
         return SmokeResult("Server", log_path, False, f"{executable} is missing")
+    config_path, ops_port = write_server_config_with_ops_port(project_root, log_path)
     creation_flags = subprocess.CREATE_NEW_PROCESS_GROUP if is_windows_host() else 0
-    process = spawn_process([executable, app_arguments.option("log-file", log_path)], cwd=project_root, creationflags=creation_flags)
-    try:
-        process.wait(timeout=SERVER_RUN_SECONDS)
-        return SmokeResult("Server", log_path, False, f"exited early with {process.returncode}")
-    except subprocess.TimeoutExpired:
-        pass
+    process = spawn_process([executable, app_arguments.option("log-file", log_path), app_arguments.option("server-config", config_path)], cwd=project_root,
+                            creationflags=creation_flags)
+    if wait_until(lambda: is_server_ready(ops_port), START_TIMEOUT_SECONDS, stop=lambda: process.poll() is not None) is False:
+        if process.poll() is not None:
+            return SmokeResult("Server", log_path, False, f"exited early with {process.returncode}")
+        process.kill()
+        process.wait()
+        return SmokeResult("Server", log_path, False, f"/readyz on port {ops_port} did not answer 200 within {START_TIMEOUT_SECONDS}s")
     send_shutdown_signal(process)
     try:
         exit_code = process.wait(timeout=EXIT_TIMEOUT_SECONDS)

@@ -17,7 +17,6 @@ import argparse
 import json
 import shutil
 import threading
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -34,9 +33,10 @@ CTEST_ITEMS = (CtestItem(("telemetry-session", "run"), 400),)
 
 _TELEMETRY_LINKED_ID = "TelemetryUploadSubsystem.TelemetryLinked"
 _CRASH_SENT_ID = "TelemetryUploadSubsystem.CrashReportsSent"  # 본문 JSON: sent · folder
+_MAIN_LOOP_ID = "App.EnteringAppMainLoop"  # 기동을 마치고 프레임 루프에 들었다(`HostDevLayer::onMainLoopEntered`) — 무인 실행은 주 창을 띄우지 않아 창 줄이 없다
+_CONSENT_GIVEN_ID = "Telemetry.TelemetryConsentGivenSession"
 _FAKE_SESSION = "telemetrylocalrun"
-_CLIENT_DELAY_SECONDS = 8.0  # 기동 줄을 본 뒤 명령을 보낼 때까지
-_TIMEOUT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 기동 줄을 기다리는 최대 초
+_TIMEOUT_SECONDS = read_script_time_limit("_sessionEventWaitSeconds")  # 로그 줄 하나를 기다리는 최대 초
 
 
 @dataclass
@@ -119,14 +119,20 @@ def _run_once(argument: argparse.Namespace, group: MultiProcessSession, app_exe:
         app_arguments.variable("gv_telemetryUploadEndpoint", f"http://127.0.0.1:{port}/telemetry"),
         app_arguments.variable("gv_crashUploadEndpoint", f"http://127.0.0.1:{port}/crash"),
     ], environment=environment)
-    client.wait_for_log(_CRASH_SENT_ID, _TIMEOUT_SECONDS)
-    time.sleep(_CLIENT_DELAY_SECONDS)  # 게임 인스턴스가 서고 표준 입력 명령을 받을 때까지
-    try:
-        if consent:
+    # 프레임 루프에 들면 게임 인스턴스 · 동의 설정 연결이 서 있고, 루프가 표준 입력 줄을 개발 콘솔로 넘긴다.
+    for log_id in (_CRASH_SENT_ID, _MAIN_LOOP_ID):
+        if not client.wait_for_log(log_id, _TIMEOUT_SECONDS):
+            print(f"[telemetry-session] FAIL: run {index} logged no {log_id} line within {_TIMEOUT_SECONDS}s (log: {client.log})")
+            client.stop()
+            return client.log
+    if consent:
+        try:
             client.send("settings.apply telemetry.enabled=true")
-            time.sleep(2.0)  # 동의가 session.start 를 남길 때까지
-    except OSError:
-        print(f"[telemetry-session] FAIL: run {index} exited before it took the commands (log: {client.log})")
+        except OSError:
+            print(f"[telemetry-session] FAIL: run {index} exited before it took the commands (log: {client.log})")
+        # 동의 줄은 session.start 를 기록한 뒤에 나온다(`TelemetrySubsystem::setConsent` 의 미룬 로그) — 그 뒤 종료가 스풀 파일을 닫아 보낸다.
+        if not client.wait_for_log(_CONSENT_GIVEN_ID, _TIMEOUT_SECONDS):
+            print(f"[telemetry-session] FAIL: run {index} logged no {_CONSENT_GIVEN_ID} line within {_TIMEOUT_SECONDS}s (log: {client.log})")
     client.stop()
     return client.log
 

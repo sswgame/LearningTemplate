@@ -31,12 +31,14 @@ import pathlib
 import re
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
 
 from common.automation_report_keys import ReportKey, ReportKind, StaleReportError, read_test_report  # noqa: E402
 from common.command import Command, ScriptContext  # noqa: E402
+from common.condition_wait import wait_until  # noqa: E402
 from common.git import read_head_commit, run_git_or_raise  # noqa: E402
 from common.golden_names import parse_golden_image  # noqa: E402
 from common.host_platform import is_windows_host  # noqa: E402
@@ -132,7 +134,7 @@ def record_failure(run, item, kind, reason, log='', rerun=''):
 
 
 def read_log(path):
-    return pathlib.Path(path).read_text(errors='replace') if os.path.exists(path) else ''
+    return pathlib.Path(path).read_text(encoding='utf-8', errors='replace') if os.path.exists(path) else ''
 
 
 def record_unit_failures(run, title, log, rerun_case):
@@ -140,11 +142,11 @@ def record_unit_failures(run, title, log, rerun_case):
     진 단위 실행 하나를 적는다. 보고(`--test-report`, 로그 옆의 .json)의 진 케이스마다 한 줄이고 그 케이스 하나만 도는 명령을 붙인다. 보고가 없으면
     (새니타이저 halt_on_error · 크래시로 끝까지 못 감) 로그의 첫 문제 줄로 한 줄이다.
     """
+    # 보고 파일이 없는 것만 로그 줄로 넘어간다(앱이 끝까지 못 갔다). 읽지 못하거나 JSON · 형식이 틀린 보고(옛 앱이 쓴 보고 포함)는 그 예외로 멈춘다 —
+    # 빈 보고로 바꾸면 진 케이스 목록을 잃고 로그 첫 줄 하나만 남는다.
     try:
         report = read_test_report(pathlib.Path(log).with_suffix('.json'), ReportKind.UnitTest)
-    except StaleReportError:
-        raise   # 옛 앱이 쓴 보고 — 조용히 로그 줄로 넘기지 않는다(다시 돌린다)
-    except (OSError, ValueError):
+    except FileNotFoundError:
         report = {}
     list_failure = [run.failure(str(case.get(ReportKey.name, '?')), case.get(ReportKey.failureKind) or 'Assertion', (case.get(ReportKey.failures) or [title])[0], log,
                                 make_wsl_command(f'{rerun_case} --test-filter={case.get(ReportKey.name, "")}'))
@@ -208,6 +210,16 @@ def scenario_env(run, display):
     return env
 
 
+def is_x_display_listening(display):
+    """`/tmp/.X11-unix/X<display>` 가 연결을 받으면 참 — X 서버가 클라이언트를 받을 준비가 됐다(xdpyinfo 가 하는 연결과 같은 첫걸음)."""
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+        try:
+            probe.connect(f'/tmp/.X11-unix/X{display}')
+            return True
+        except OSError:
+            return False
+
+
 class Xvfb:
     """체인 동안 화면을 띄운다. 실행 파일에 박힌 xkbcomp 경로를 /tmp/xkb 로 고친 사본을 쓴다(setup)."""
 
@@ -224,11 +236,13 @@ class Xvfb:
         except FileExistsError:
             pass  # 앞 실행이나 함께 뜨는 체인이 이미 만들었다
         env = dict(os.environ, PATH=f'{XVFB_ROOT}/usr/bin:{PATH_LINUX}', LD_LIBRARY_PATH=f'{XVFB_ROOT}/usr/lib/x86_64-linux-gnu')
-        with open(f'/tmp/xvfb{self.display}.log', 'w') as log:
+        with open(f'/tmp/xvfb{self.display}.log', 'w', encoding='utf-8') as log:
             self.process = spawn_process([f'{XVFB_ROOT}/usr/bin/Xvfb.p', f':{self.display}', '-screen', '0', SCREEN, '-xkbdir', f'{XVFB_ROOT}/usr/share/X11/xkb', '-nolisten', 'tcp'],
                                          environment=env, stdout=log, stderr=log)
-        time.sleep(2)
-        if self.process.poll() is not None:
+        # 준비는 X 소켓이 연결을 받는 때다. 앞 실행이 남긴 소켓 파일은 연결을 거부하므로 파일이 있는지로 보지 않는다.
+        ready = wait_until(lambda: is_x_display_listening(self.display), read_script_time_limit('_linuxXvfbStartSeconds'), stop=lambda: self.process.poll() is not None)
+        if not ready or self.process.poll() is not None:
+            self.__exit__()
             sys.exit(f'Xvfb 가 뜨지 못했다 - /tmp/xvfb{self.display}.log')
         return self
 
@@ -274,7 +288,7 @@ def require_current_build():
     (preflight.sh --from 과 같은 틈). 어긋나는 경우: 커밋한 뒤 build 없이 chain, sanitize 가 클론만 새 커밋으로 옮김, 지다 만 build_clone(ninja -k 0 이 일부만 다시 지음).
     스스로 다시 짓지는 않는다 — build 는 클론을 clean 해 옮기지 않은 기록 골든을 지운다.
     """
-    built = pathlib.Path(BUILT_COMMIT).read_text().strip() if os.path.exists(BUILT_COMMIT) else '없음'
+    built = pathlib.Path(BUILT_COMMIT).read_text(encoding='utf-8').strip() if os.path.exists(BUILT_COMMIT) else '없음'
     clone_head = read_head_commit(pathlib.Path(CLONE))
     head = os.environ.get(HEAD_ENV) or read_head_commit(pathlib.Path(WSL_REPO))
     if built != clone_head or built != head:
@@ -303,7 +317,7 @@ def ensure_vcpkg_manifest(installed_dir):
 
 def read_debug_cache(key):
     """Linux-Debug 캐시의 값 — 다른 구성이 컴파일러 · 툴체인 · 설치본의 절대 경로를 여기서 가져온다(상대 경로면 컴파일러 확인에서 진다)."""
-    cache = pathlib.Path(f'{CLONE}/build/Linux-Debug/CMakeCache.txt').read_text(errors='replace')
+    cache = pathlib.Path(f'{CLONE}/build/Linux-Debug/CMakeCache.txt').read_text(encoding='utf-8', errors='replace')
     return re.search(rf'^{key}:[^=]*=(.*)$', cache, re.M).group(1)
 
 
@@ -331,14 +345,14 @@ def build_clone(run):
         return 1
     pathlib.Path(BUILT_COMMIT).unlink(missing_ok=True)  # 지다 만 빌드는 어느 커밋의 바이너리도 아니다
     built = run_in_shell(f'ninja -C {RELEASE} -k 0 > {RELEASE}.build.log 2>&1').returncode
-    log = pathlib.Path(f'{RELEASE}.build.log').read_text(errors='replace').splitlines()
+    log = pathlib.Path(f'{RELEASE}.build.log').read_text(encoding='utf-8', errors='replace').splitlines()
     for line in [l for l in log if 'error:' in l or 'FAILED:' in l][:40]:
         print(line[:240])
     print('경고', sum('warning:' in l for l in log), '빌드', built)
     if built != 0:
         record_failure(run, 'Linux-Release build', 'Build', next((l for l in log if 'error:' in l or 'FAILED:' in l), f'ninja exit={built}'), f'{RELEASE}.build.log', rerun)
         return built
-    pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n')
+    pathlib.Path(BUILT_COMMIT).write_text(read_head_commit(pathlib.Path(CLONE)) + '\n', encoding='utf-8')
     # Windows 에서 이미 임포트한 결과를 옮긴다 - 스탬프가 바이트 해시라 다시 임포트하지 않는다(Linux 임포트는 느리다).
     copy = (f"cd {WSL_REPO}/Content && find . -type f \\( -path '*/textures/*' -o -path '*/models/*' -o -path '*/heightfields/*' -o -name import.stamp \\) "
             f"-not -path '*/textures_raw/*.png' -not -path '*/models_raw/*' -printf '%P\\n' > /tmp/lcopy.list && rsync -a --files-from=/tmp/lcopy.list . {CLONE}/Content/")
@@ -375,7 +389,7 @@ def print_failure_report(name, chain_command):
     """체인 하나의 진 단계를 낸다. 부모 로그가 있으면 끝 줄(SCENARIO_RESULT=)도 찍는다(판정에는 쓰지 않는다)."""
     parent_log = f'{LOGS}/Scenario.{name}.log'
     if os.path.exists(parent_log):
-        result = read_last_result_line(pathlib.Path(parent_log).read_text(errors='replace'))
+        result = read_last_result_line(pathlib.Path(parent_log).read_text(encoding='utf-8', errors='replace'))
         if result:
             print(' ', result)
     return print_chain_failures(find_chain_parent_report(name, chain_command))
@@ -753,7 +767,7 @@ def run_fuzz(run, names, seconds, sync=True):
         # 엔진은 공유 ASan 런타임(libclang_rt.asan.so)으로 짓는다 — 퍼저 실행 파일은 그 런타임을 먼저 싣지 않아 "ASan runtime does not come first" 로 바로 멈췄다. 런타임을 앞에 싣는다.
         preload = f'$(ls {CLONE}/Tools/LLVM/lib/clang/*/lib/x86_64-unknown-linux-gnu/libclang_rt.asan.so | head -n 1)'
         run_in_shell(f'cd {build_dir}/Bin && LD_PRELOAD={preload} ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 ./Fuzz_{name} -max_total_time={seconds} {corpus} {seeds_root / name} > {log} 2>&1')
-        reason = evaluate_fuzz_log(pathlib.Path(log).read_text(errors='replace'))
+        reason = evaluate_fuzz_log(pathlib.Path(log).read_text(encoding='utf-8', errors='replace'))
         print(f'fuzz {name}: {"ok" if reason is None else reason} - {log}')
         if reason is not None:
             failed.append(name)
@@ -797,7 +811,9 @@ def stop_runs():
                 os.kill(pid, sig)
             except OSError:
                 pass  # 그 사이 끝났다
-        time.sleep(2)
+        # 신호를 받은 프로세스가 /proc 에서 사라지면 다음으로 간다. 시한을 넘기면 남은 것에 다음 신호를 보낸다.
+        if wait_until(lambda: not find_run_processes(), read_script_time_limit('_linuxStopSeconds')):
+            break
     left = find_run_processes()
     print('남은 프로세스:', left if left else '없음')
     return 1 if left else 0

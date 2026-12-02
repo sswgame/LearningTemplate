@@ -8,10 +8,10 @@
 | --- | --- |
 | package | `web-package` 와 같은 묶음 + 확인 페이지 `check.html`(배포 페이지 `index.html` 에 보고 스크립트만 더한 것) |
 | serve | 교차 출처 격리 헤더를 주는 로컬 서버(`IsolatedRequestHandler`) + 보고 받는 끝점 `POST /__swcheck/<종류>` |
-| run 1 | 브라우저(Chrome · Edge — `BROWSER_CANDIDATES`, 임시 프로필)로 `check.html?probe=write` — `--seconds` 동안 돌린 뒤 화면을 PNG 로 받고 IDBFS 에 표지 파일을 쓴다 |
+| run 1 | 브라우저(Chrome · Edge — `BROWSER_CANDIDATES`, 임시 프로필)로 `check.html?probe=write` — 오디오 워클릿이 첫 샘플을 꺼내면(`AUDIO_STARTED_LINE`, IDBFS 를 붙인 뒤 엔진이 돈다) 두 프레임 뒤 화면을 PNG 로 받고 IDBFS 에 표지 파일을 쓴다 |
 | run 2 | 같은 프로필로 다시 띄워 `check.html?probe=read` — 앱이 IDBFS 를 붙인 뒤 표지를 읽어 run 1 의 값과 대조한다(새 세션에 영속 폴더가 살아 있다) |
 
-판정(모두 지나야 통과): `navigator.gpu` 가 있다, 오류 줄(printErr · 창 오류 · 처리 안 된 거부)이 없다, 앱이 확인 시간 안에 끝나거나 멈추지 않았다, 화면 PNG 를 받았다,
+판정(모두 지나야 통과): `navigator.gpu` 가 있다, 오류 줄(printErr · 창 오류 · 처리 안 된 거부)이 없다, 앱이 확인 전에 끝나지 않았고 시한 안에 확인을 마쳤다, 화면 PNG 를 받았다,
 오디오 워클릿이 링에서 샘플을 꺼내기 시작했다(`AUDIO_STARTED_LINE` — 브라우저는 자동 재생 정책을 끄고 띄운다), run 2 가 run 1 의 표지를 읽었다. 로그 · 화면은 `<묶음>/check/` 에 남는다(`run1.log` · `run2.log` · `screen.png`).
 입력은 `--scenario` 로 본다 — 배포 빌드에는 시나리오 실행기가 없어 개발 빌드(Web-Release, 시나리오를 담아 쿠킹한 팩)를 한 번 띄우고, 시나리오가 DOM 이벤트(`DispatchDOMEvent`)를 내
 감시 값으로 판정한다. 앱의 종료 코드(`Config/Engine/ProcessExitCodes.json`)가 0 이고 오류 줄이 없으면 통과다(건너뜀 13 도 실패 — 웹에서 볼 수 없었다는 뜻이다).
@@ -20,7 +20,7 @@
 
 사용법:
     py -3 -m Scripts web-check
-    py -3 -m Scripts web-check --skip-package --headed --seconds 30
+    py -3 -m Scripts web-check --skip-package --headed
     py -3 -m Scripts web-check --scenario game/playground/automation/web/dominput.scenario.xml
 """
 
@@ -35,12 +35,12 @@ import shutil
 import subprocess
 import tempfile
 import threading
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common import app_arguments
+from common.condition_wait import wait_until
 from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME
 from common.time_limits import read_script_time_limit
@@ -62,14 +62,15 @@ BROWSER_CANDIDATES = (
 CHECK_PAGE_NAME = "check.html"
 REPORT_PREFIX = "/__swcheck/"
 DEFAULT_PORT = 8090
-DEFAULT_SECONDS = 20
 #: 표지 파일 — App.cpp 의 kWebPersistentRoot(IDBFS 마운트) 아래다. 두 곳이 같은 자리를 쓴다.
 PROBE_PATH = "/persistent/.swwebcheck"
-#: 브라우저가 페이지를 열고 보고를 마칠 때까지의 여유(확인 시간 위에 더한다) — 묶음 내려받기 · wasm 컴파일 · IDBFS 읽기.
+#: 브라우저가 페이지를 열고 보고를 마칠 때까지의 상한 — 묶음 내려받기 · wasm 컴파일 · IDBFS 읽기 · 오디오 시작. 확인은 오디오 시작 줄이 오면 곧바로 한다.
 LOAD_ALLOWANCE_SECONDS = read_script_time_limit("_webLoadAllowanceSeconds")
 #: 웹 오디오 백엔드(Engine/Audio/Web/WebAudioBackend.js)가 워클릿이 처음 샘플을 꺼냈을 때 Module.print 로 내는 줄의 앞머리 — 믹서 스레드 → 링 → 워클릿이 흐른다는 판정이다.
 AUDIO_STARTED_LINE = "O [WebAudio] output started"
 STOP_TIMEOUT_SECONDS = read_script_time_limit("_webStopSeconds")
+#: Chromium 이 사용자 데이터 폴더를 쥐는 잠금 파일(Windows). 같은 프로필로 다시 띄우려면 앞 브라우저가 이것을 놓아야 한다.
+PROFILE_LOCK_NAME = "lockfile"
 #: 시나리오 실행은 개발 빌드다 — 배포 빌드(`PRESET_NAME`)에는 실행기도 시나리오 팩도 없다.
 SCENARIO_PRESET_NAME = "Web-Release"
 #: 시나리오가 끝나기까지의 상한(초) — 시나리오의 프레임 시한이 먼저 진다. 이것은 앱이 멈춘 때의 끝이다.
@@ -81,15 +82,11 @@ REPORTER_SCRIPT = """<script>
     const post = (kind, body) => fetch("{prefix}" + kind, {{ method: "POST", body: body }});
     const print = Module.print;
     const printErr = Module.printErr;
-    Module.print = (text) => {{ print(text); post("log", "O " + text); }};
-    Module.printErr = (text) => {{ printErr(text); post("log", "E " + text); }};
-    window.addEventListener("error", (event) => post("log", "E window: " + event.message));
-    window.addEventListener("unhandledrejection", (event) => post("log", "E rejection: " + event.reason));
-    Module.onExit = (code) => post("exit", "exit " + code);
-    Module.onAbort = (what) => post("exit", "abort " + what);
-    post("gpu", navigator.gpu ? "yes" : "no");
-    (navigator.gpu ? navigator.gpu.requestAdapter() : Promise.resolve(null)).then((adapter) => post("adapter", adapter ? "yes" : "no"), () => post("adapter", "no"));
-    setTimeout(async () => {{
+    let checked = false;
+    const check = async () => {{
+        if (checked) return;
+        checked = true;
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const blob = await new Promise((resolve) => Module.canvas.toBlob(resolve, "image/png"));
         if (blob) await post("screen", blob);
         if (probe === "write") {{
@@ -102,7 +99,15 @@ REPORTER_SCRIPT = """<script>
             await post("probe", text);
         }}
         post("done", "");
-    }}, {seconds} * 1000);
+    }};
+    Module.print = (text) => {{ print(text); post("log", "O " + text); if (text.startsWith("{audioStarted}")) check(); }};
+    Module.printErr = (text) => {{ printErr(text); post("log", "E " + text); }};
+    window.addEventListener("error", (event) => post("log", "E window: " + event.message));
+    window.addEventListener("unhandledrejection", (event) => post("log", "E rejection: " + event.reason));
+    Module.onExit = (code) => post("exit", "exit " + code);
+    Module.onAbort = (what) => post("exit", "abort " + what);
+    post("gpu", navigator.gpu ? "yes" : "no");
+    (navigator.gpu ? navigator.gpu.requestAdapter() : Promise.resolve(null)).then((adapter) => post("adapter", adapter ? "yes" : "no"), () => post("adapter", "no"));
 }})();
 </script>
 """
@@ -186,8 +191,8 @@ class CheckRequestHandler(IsolatedRequestHandler):
         self.end_headers()
 
 
-def write_check_page(folder: Path, game: str, token: str, seconds: int) -> None:
-    reporter = REPORTER_SCRIPT.format(prefix=REPORT_PREFIX, token=token, probePath=PROBE_PATH, seconds=seconds)
+def write_check_page(folder: Path, game: str, token: str) -> None:
+    reporter = REPORTER_SCRIPT.format(prefix=REPORT_PREFIX, token=token, probePath=PROBE_PATH, audioStarted=AUDIO_STARTED_LINE.removeprefix("O "))
     (folder / CHECK_PAGE_NAME).write_text(INDEX_HTML.format(title=f"{game} check", loader=PACK_LOADER_NAME, reporter=reporter), encoding="utf-8", newline="\n")
 
 
@@ -205,6 +210,21 @@ def stop_process_tree(process: subprocess.Popen[bytes]) -> None:
         process.kill()
 
 
+def is_profile_locked(profile_dir: Path) -> bool:
+    """Chromium 이 프로필의 `lockfile` 을 쥐고 있으면 참(Windows — 쥔 동안은 지울 수 없다). 지워지면 다음 실행이 같은 프로필을 연다."""
+    try:
+        (profile_dir / PROFILE_LOCK_NAME).unlink(missing_ok=True)
+        return False
+    except PermissionError:
+        return True
+
+
+def wait_profile_released(profile_dir: Path) -> None:
+    """끝낸 브라우저의 자식이 프로필 잠금을 놓을 때까지 기다린다. 시한을 넘기면 멈춘다 — 다음 실행이 프로필을 못 열어 엉뚱한 까닭으로 진다."""
+    if wait_until(lambda: is_profile_locked(profile_dir) is False, STOP_TIMEOUT_SECONDS) is False:
+        raise SystemExit(f"[web-check] FAILED the browser kept {profile_dir / PROFILE_LOCK_NAME} for {STOP_TIMEOUT_SECONDS}s after it was stopped")
+
+
 def run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeout_seconds: int) -> RunReport:
     """브라우저 하나를 띄워 `done` 보고(또는 시한)까지 기다린 뒤 그 프로세스(PID)를 끝냅니다."""
     report = RunReport()
@@ -218,6 +238,7 @@ def run_browser(browser: str, profile_dir: Path, url: str, headed: bool, timeout
         report.done.wait(timeout_seconds)
     finally:
         stop_process_tree(process)
+        wait_profile_released(profile_dir)
     return report
 
 
@@ -265,7 +286,6 @@ def run_until_adapter(browser: str, profile: Path, url: str, headed: bool, timeo
     if headed is False and report.gpu == "yes" and report.adapter == "no":
         print("[web-check] headless WebGPU gave no adapter on this machine - running again with a browser window")
         headed = True
-        time.sleep(1)  # 앞 브라우저가 프로필 잠금을 놓을 틈
         report = run_browser(browser, profile, url, headed, timeout_seconds)
     return report, headed
 
@@ -276,7 +296,6 @@ class WebCheckCommand(Command):
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--skip-package", action="store_true", help="묶음을 다시 만들지 않는다(build/Web-Shipping/Web/<게임> 을 그대로 쓴다)")
-        parser.add_argument("--seconds", type=int, default=DEFAULT_SECONDS, help="실행마다 앱을 돌리는 시간(초) — 그 뒤 화면 · 표지를 본다")
         parser.add_argument("--scenario", default="", help="시나리오 경로 — 개발 빌드(Web-Release)로 이 시나리오 하나를 돌려 종료 코드로 판정한다(입력)")
         parser.add_argument("--headed", action="store_true", help="처음부터 브라우저 창을 띄운다(헤드리스가 어댑터를 못 받으면 알아서 창으로 다시 돈다)")
 
@@ -298,7 +317,7 @@ class WebCheckCommand(Command):
         if args.scenario:
             write_scenario_page(folder, GAME_NAME, args.scenario)
         else:
-            write_check_page(folder, GAME_NAME, token, args.seconds)
+            write_check_page(folder, GAME_NAME, token)
         out_dir = folder / "check"
         shutil.rmtree(out_dir, ignore_errors=True)
         out_dir.mkdir(parents=True)
@@ -317,10 +336,9 @@ class WebCheckCommand(Command):
             return print_result(GAME_NAME, evaluate_scenario(report), out_dir)
         try:
             with tempfile.TemporaryDirectory(prefix="swwebcheck-") as profile:
-                timeout_seconds = args.seconds + LOAD_ALLOWANCE_SECONDS
+                timeout_seconds = LOAD_ALLOWANCE_SECONDS
                 base_url = f"http://localhost:{DEFAULT_PORT}/{CHECK_PAGE_NAME}"
                 first, headed = run_until_adapter(browser, Path(profile), f"{base_url}?probe=write", args.headed, timeout_seconds)
-                time.sleep(1)  # 앞 브라우저가 프로필 잠금을 놓을 틈
                 second = run_browser(browser, Path(profile), f"{base_url}?probe=read", headed, timeout_seconds)
         finally:
             server.shutdown()
