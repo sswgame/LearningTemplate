@@ -14,7 +14,7 @@
 #include "Unit/Core/Network/LoopbackStreamNetwork.h"
 
 // 스트림 전송의 계약 — 열기 · 순서대로 받기 · 우아한 종료(양쪽 닫힘 까닭) · 끊기(Reset) · 연결 실패 · 낡은 핸들 · 보낼 줄 물금 · 상한 · 읽기 멈춤 뒤 다시 받기.
-// 루프백 전송(I/O 스레드 없이 pollIO 로 돈다 — 결정적)이 지난다. 플랫폼 전송(IOCP · epoll)의 같은 계약은 실제 소켓 · I/O 스레드에 기대 여기 두지 않는다.
+// 루프백 전송(I/O 스레드 없이 pollIO 로 돈다 — 결정적)이 지난다. 플랫폼 전송(IOCP · epoll)은 읽기 예산 계약 하나만 실제 루프백 소켓으로 본다(역시 I/O 스레드 없이 pollIO).
 
 using namespace sw;
 
@@ -305,6 +305,61 @@ SW_TEST_CASE( StreamTransportTest, LoopbackBackpressureFillsThenDrains )
     StreamFixture rig;
     SW_REQUIRE_TRUE( StreamFixture::makeLoopback( rig, settings, LoopbackStreamConditions{ 0, 8 * 1024 } ) );
     runBackpressure( rig );
+}
+
+/**
+ * @brief [StreamTransportTest] 플랫폼 전송의 읽기 예산 — 한 `pollIO` 차례에 한 연결에서 `_maxReadBytesPerEvent` 를 넘게 넘기지 않고, 남은 바이트는 새 데이터 없이도 다음 차례들이 마저 읽는다.
+ * @details epoll 은 에지 트리거라 예산에서 멈춘 연결을 준비 목록에 올리지 않으면 남은 바이트가 다음 에지까지 묶인다(이 테스트는 시한에 걸린다). IOCP 는 완료 하나가 읽기 한 번이다.
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformReadBudgetSplitsABurstAcrossRounds )
+{
+    StreamTransportDesc settings;
+    settings._ioThreadCount        = 0;
+    settings._receiveChunkBytes    = 1024;
+    settings._maxReadsPerEvent     = 2;
+    settings._maxReadBytesPerEvent = 2048;
+    StreamFixture rig;
+    rig._server = StreamTransportFactory::createPlatformTransport();
+    rig._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const StreamConnectionHandle clientHandle = rig._client->connect( NetAddress::makeLoopback( rig._server->getListenPort() ) );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 1 && rig._clientRecorder.getOpenedCount() == 1; } ) );
+
+    const int32         totalBytes = 64 * 1024;
+    const vector<uint8> payload    = makePattern( totalBytes, 11u );
+    SW_REQUIRE_TRUE( rig._client->send( clientHandle, payload.data(), totalBytes ) != StreamSendResult::Closed );
+    int32          maxRoundBytes = 0;
+    const Deadline deadline      = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 10000 ) );
+    while ( rig._serverRecorder.getReceivedCount() < totalBytes && deadline.isExpired() == false )
+    {
+        (void)rig._client->pollIO( 0 );
+        const int32 before = rig._serverRecorder.getReceivedCount();
+        (void)rig._server->pollIO( 0 );
+        const int32 roundBytes = rig._serverRecorder.getReceivedCount() - before;
+        maxRoundBytes          = roundBytes > maxRoundBytes ? roundBytes : maxRoundBytes;
+    }
+    SW_REQUIRE_EQUAL( totalBytes, rig._serverRecorder.getReceivedCount() );
+    SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == payload );
+    SW_EXPECT_TRUE( maxRoundBytes <= settings._maxReadBytesPerEvent );
+    rig.shutdown();
+}
+
+/** @brief [StreamTransportTest] 읽기 예산이 읽기 단위보다 작거나 횟수가 0 이면 플랫폼 전송이 열리지 않는다(고쳐 쓰지 않는다). */
+SW_TEST_CASE( StreamTransportTest, PlatformRejectsAReadBudgetBelowOneChunk )
+{
+    SW_EXPECT_LOG( "StreamTransportDesc.InvalidReadBudget" );
+    StreamRecorder      recorder;
+    StreamTransportDesc settings;
+    settings._ioThreadCount        = 0;
+    settings._maxReadBytesPerEvent = settings._receiveChunkBytes - 1;
+    unique_ptr<IStreamTransport> transport = StreamTransportFactory::createPlatformTransport();
+    SW_EXPECT_FALSE( transport->initialize( &recorder, settings ) );
+    settings._maxReadBytesPerEvent = settings._receiveChunkBytes;
+    settings._maxReadsPerEvent     = 0;
+    SW_EXPECT_FALSE( transport->initialize( &recorder, settings ) );
 }
 
 /**

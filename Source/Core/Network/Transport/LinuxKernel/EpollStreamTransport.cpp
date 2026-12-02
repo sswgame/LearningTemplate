@@ -6,15 +6,16 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/PlatformOSHeaders.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Network/Transport/NativeSocketAddress.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
+#include "Core/Network/Transport/StreamConnectionTable.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -93,6 +94,13 @@ namespace sw
             static bool isWouldBlock( int32 error ) { return error == EAGAIN || error == EWOULDBLOCK; }
         };
 
+        /** @brief 읽기 차례가 어디서 왔는지입니다. 준비 목록에 오른 연결은 그 차례에만 읽어 한 루프 차례에 예산을 한 번만 쓴다. */
+        enum class EpollReadTurn : uint8
+        {
+            Event, ///< epoll 사건 · 맡긴 할 일 · 연결 완료
+            Ready  ///< 앞 차례에 예산을 다 써 준비 목록에 올랐다
+        };
+
         /**
          * @class EpollConnection
          * @brief 연결 슬롯 하나의 epoll 몫입니다(fd · 루프 번호 · 읽기 차례 · 보내기 비우기 · 다른 스레드가 맡긴 할 일). 상태 전이 규칙은 `StreamConnectionState` 가 정한다.
@@ -112,7 +120,6 @@ namespace sw
 
             EpollConnection()
                 : StreamConnectionState{}
-                , _mutex{}
                 , _fd{ -1 }
                 , _releaseFd{ -1 }
                 , _loopIndex{ 0 }
@@ -120,27 +127,38 @@ namespace sw
                 , _bAbortRequested{ SW_FALSE }
                 , _bOpenPending{ SW_FALSE }
                 , _bAbortiveRelease{ SW_FALSE }
+                , _bReadyQueued{ SW_FALSE }
             {
             }
 
-            mutex& getMutex() { return _mutex; }
-            int32  getLoopIndex() const { return _loopIndex; }
-            bool   hasSocketLocked() const { return _fd >= 0; }
-            bool   isClosedLocked() const { return getPhaseLocked() == StreamConnectionPhase::Closed; }
-            bool   isConnectingLocked() const { return getPhaseLocked() == StreamConnectionPhase::Connecting; }
+            /** @brief 이 슬롯을 가진 루프입니다. 잠금 없이 읽는 값은 거르기용이고, 주인 판정은 잠금 안에서 다시 읽는다(열 때만 바뀐다). */
+            int32 getLoopIndex() const { return _loopIndex.load( std::memory_order_relaxed ); }
+            bool  hasSocketLocked() const { return _fd >= 0; }
+            bool  isClosedLocked() const { return getPhaseLocked() == StreamConnectionPhase::Closed; }
+            bool  isConnectingLocked() const { return getPhaseLocked() == StreamConnectionPhase::Connecting; }
 
             /** @brief 사건 @p eventHandle 이 지금 이 슬롯(같은 세대 · 같은 루프)의 것인지입니다 — 같은 배치의 앞에서 닫혀 슬롯이 다른 연결로 다시 쓰였으면 옛 fd 의 사건이다. */
-            bool isEventCurrentLocked( StreamConnectionHandle eventHandle, int32 loopIndex ) const { return isCurrentGenerationLocked( eventHandle ) && _loopIndex == loopIndex; }
+            bool isEventCurrentLocked( StreamConnectionHandle eventHandle, int32 loopIndex ) const { return isCurrentGenerationLocked( eventHandle ) && getLoopIndex() == loopIndex; }
 
             /** @brief 빈 슬롯을 fd @p fd 의 연결로 엽니다(잠금 안). */
             void openLocked( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, int32 loopIndex, const StreamTransportDesc& settings )
             {
                 openStateLocked( remote, phase, settings );
-                _fd              = fd;
-                _loopIndex       = loopIndex;
+                _fd = fd;
+                _loopIndex.store( loopIndex, std::memory_order_relaxed );
                 _bReadPending    = SW_FALSE;
                 _bAbortRequested = SW_FALSE;
                 _bOpenPending    = SW_FALSE;
+                _bReadyQueued    = SW_FALSE;
+            }
+
+            /** @brief 읽기 예산을 다 써 루프의 준비 목록에 올렸음을 적습니다(잠금 안). 이미 올라 있으면 false 다. */
+            bool markReadyQueuedLocked()
+            {
+                if ( _bReadyQueued == SW_TRUE )
+                    return false;
+                _bReadyQueued = SW_TRUE;
+                return true;
             }
 
             /** @brief 바로 연결됐음을 적습니다(잠금 안). 열림은 루프에서 처리한다. */
@@ -234,9 +252,16 @@ namespace sw
                 return true;
             }
 
-            /** @brief 읽을 차례인지 봅니다(잠금 안). 읽을 차례면 fd · 핸들을 담고 true 다. 멈춰 있으면 다음 재개 때 읽도록 적어 둔다. */
-            bool beginReadLocked( uint32 index, int32& outFd, StreamConnectionHandle& outHandle )
+            /**
+             * @brief 읽을 차례인지 봅니다(잠금 안). 읽을 차례면 fd · 핸들을 담고 true 다. 멈춰 있으면 다음 재개 때 읽도록 적어 둔다.
+             * @details 준비 목록에 오른 연결은 그 차례(@p turn == Ready)에만 읽는다. 사건 차례가 또 읽으면 한 루프 차례에 예산을 두 번 쓴다.
+             */
+            bool beginReadLocked( uint32 index, EpollReadTurn turn, int32& outFd, StreamConnectionHandle& outHandle )
             {
+                if ( turn == EpollReadTurn::Ready )
+                    _bReadyQueued = SW_FALSE;
+                else if ( _bReadyQueued == SW_TRUE )
+                    return false;
                 if ( canReceiveLocked() == false )
                     return false;
                 if ( isReceivePausedLocked() )
@@ -363,25 +388,27 @@ namespace sw
             }
 
         private:
-            mutex _mutex;
-            int32 _fd;
-            int32 _releaseFd; ///< 닫힘으로 뒀지만 아직 놓지 않은 fd 번호 — 루프 스레드만 놓는다(`releaseFdOnLoopLocked`)
-            int32 _loopIndex;
-            uint8 _bReadPending     : 1; ///< 멈춘 동안 에지를 받았다. 다시 읽을 때 EAGAIN 까지 읽는다.
-            uint8 _bAbortRequested  : 1;
-            uint8 _bOpenPending     : 1; ///< 연결이 즉시 성공했다. 루프가 연다.
-            uint8 _bAbortiveRelease : 1; ///< `_releaseFd` 를 놓을 때 RST 로 끊는다
+            int32         _fd;
+            int32         _releaseFd;            ///< 닫힘으로 뒀지만 아직 놓지 않은 fd 번호 — 루프 스레드만 놓는다(`releaseFdOnLoopLocked`)
+            atomic<int32> _loopIndex;            ///< 쓰기는 열 때(잠금 안)뿐이다. 훑기가 잠금 없이 걸러 읽으므로 원자 값이다
+            uint8         _bReadPending     : 1; ///< 멈춘 동안 에지를 받았다. 다시 읽을 때 EAGAIN 까지 읽는다.
+            uint8         _bAbortRequested  : 1;
+            uint8         _bOpenPending     : 1; ///< 연결이 즉시 성공했다. 루프가 연다.
+            uint8         _bAbortiveRelease : 1; ///< `_releaseFd` 를 놓을 때 RST 로 끊는다
+            uint8         _bReadyQueued     : 1; ///< 읽기 예산을 다 써 준비 목록에 올랐다. 에지 트리거라 새 에지 없이도 다음 루프 차례가 이어 읽는다
         };
 
         struct EpollLoop
         {
-            mutex          _commandMutex;
-            vector<uint32> _listCommandIndex;   ///< 다른 스레드가 맡긴 할 일(닫기, 읽기 재개, 열기).
-            vector<uint32> _listJobIndex;       ///< 루프 스레드 전용. 할 일을 맞바꿔서 꺼낸다.
-            vector<uint8>  _listReceiveScratch; ///< 루프 스레드 전용 읽기 버퍼(`_receiveChunkBytes`).
-            sw::thread     _thread;
-            int32          _epollFd{ -1 };
-            int32          _wakeFd{ -1 };
+            mutex                          _commandMutex;
+            vector<uint32>                 _listCommandIndex;   ///< 다른 스레드가 맡긴 할 일(닫기, 읽기 재개, 열기).
+            vector<uint32>                 _listJobIndex;       ///< 루프 스레드 전용. 할 일을 맞바꿔서 꺼낸다.
+            vector<StreamConnectionHandle> _listReadyHandle;    ///< 루프 스레드 전용. 읽기 예산을 다 써 다음 차례에 이어 읽을 연결(epoll(7) 의 준비 목록)
+            vector<StreamConnectionHandle> _listReadyJob;       ///< 루프 스레드 전용. 이번 차례에 읽을 준비 목록(맞바꿔서 꺼낸다)
+            vector<uint8>                  _listReceiveScratch; ///< 루프 스레드 전용 읽기 버퍼(`_receiveChunkBytes`).
+            sw::thread                     _thread;
+            int32                          _epollFd{ -1 };
+            int32                          _wakeFd{ -1 };
         };
     } // namespace
 } // namespace sw
@@ -392,30 +419,20 @@ namespace sw
     {
         using Internal = EpollStreamTransportInternal;
 
-        mutable mutex                        _tableMutex;
-        vector<unique_ptr<EpollConnection>>  _listConnection;
-        IDAllocator<uint32, IDPolicy::Reuse> _freeSlot;
-        vector<unique_ptr<EpollLoop>>        _listLoop;
-        int32                                _loopCount{ 0 };
-        OnceInit<StreamTransportDesc>        _settings;          ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
-        OnceInit<IStreamHandler*>            _pHandler;          ///< 위와 같다.
-        MonotonicNanoseconds                 _manualNextSweep{}; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
-        int32                                _listenFd{ -1 };
-        atomic<uint32>                       _nextLoop{ 0 };
-        atomic<int32>                        _openCount{ 0 };
-        atomic<uint64>                       _acceptedCount{ 0 };
-        atomic<uint64>                       _connectedCount{ 0 };
-        atomic<uint64>                       _closedCount{ 0 };
-        atomic<uint64>                       _receivedBytes{ 0 };
-        atomic<uint64>                       _sentBytes{ 0 };
-        atomic<uint64>                       _receiveCallCount{ 0 };
-        atomic<uint64>                       _sendCallCount{ 0 };
-        atomic<bool>                         _bAcceptRetryDue{ false };    ///< accept4 가 자원 한도로 멈췄다. 루프 0 의 다음 쓸기가 다시 받는다
-        atomic<bool>                         _bAcceptLimitWarned{ false }; ///< 한도 경고를 냈다. 받기가 한 번 성공하면 내린다
-        StopSource                           _stop;
-        uint16                               _listenPort{ 0 };
-        uint8                                _bThreaded{ SW_FALSE };
-        uint8                                _bInitialized{ SW_FALSE };
+        StreamConnectionTable<EpollConnection> _table;
+        vector<unique_ptr<EpollLoop>>          _listLoop;
+        int32                                  _loopCount{ 0 };
+        OnceInit<StreamTransportDesc>          _settings;          ///< initialize 가 I/O 스레드를 띄우기 전에 한 번 정한다(shutdown 이 비운다).
+        OnceInit<IStreamHandler*>              _pHandler;          ///< 위와 같다.
+        MonotonicNanoseconds                   _manualNextSweep{}; ///< `pollIO` 로 도는 루프 0 의 다음 시한 점검 시각.
+        int32                                  _listenFd{ -1 };
+        atomic<uint32>                         _nextLoop{ 0 };
+        atomic<bool>                           _bAcceptRetryDue{ false };    ///< accept4 가 자원 한도로 멈췄다. 루프 0 의 다음 쓸기가 다시 받는다
+        atomic<bool>                           _bAcceptLimitWarned{ false }; ///< 한도 경고를 냈다. 받기가 한 번 성공하면 내린다
+        StopSource                             _stop;
+        uint16                                 _listenPort{ 0 };
+        uint8                                  _bThreaded{ SW_FALSE };
+        uint8                                  _bInitialized{ SW_FALSE };
 
         /**
          * @brief 루프 하나를 반환합니다. 루프 테이블(`_listLoop`)은 initialize 뒤 바뀌지 않으므로 const 로 읽습니다.
@@ -423,36 +440,12 @@ namespace sw
          */
         EpollLoop& getLoop( int32 loopIndex ) const { return *_listLoop[static_cast<size_t>( loopIndex )]; }
 
-        EpollConnection& getConnection( uint32 index ) const
+        /** @brief 새 연결 슬롯을 엽니다. 표가 가득 찼으면 nullptr 이다(부르는 쪽이 fd 를 닫는다). */
+        EpollConnection* allocateConnection( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
         {
-            ScopedLock<mutex> lock{ _tableMutex };
-            return *_listConnection[index];
-        }
-
-        EpollConnection* findConnection( StreamConnectionHandle handle ) const
-        {
-            ScopedLock<mutex> lock{ _tableMutex };
-            if ( handle.isValid() == false || handle.index() >= _listConnection.size() )
-                return nullptr;
-            return _listConnection[handle.index()].get();
-        }
-
-        StreamConnectionHandle allocateConnection( int32 fd, const NetAddress& remote, StreamConnectionPhase state, EpollConnection*& pOutConnection )
-        {
-            ScopedLock<mutex> lock{ _tableMutex };
-            uint32            index = 0;
-            if ( _freeSlot.tryPop( index ) == false )
-            {
-                index = static_cast<uint32>( _listConnection.size() );
-                _listConnection.push_back( make_unique<EpollConnection>() );
-            }
-            EpollConnection&  connection = *_listConnection[index];
-            ScopedLock<mutex> connectionLock{ connection.getMutex() };
-            const int32       loopIndex = static_cast<int32>( _nextLoop.fetch_add( 1, std::memory_order_relaxed ) % static_cast<uint32>( _loopCount ) );
-            connection.openLocked( fd, remote, state, loopIndex, _settings.get() );
-            _openCount.fetch_add( 1, std::memory_order_relaxed );
-            pOutConnection = &connection;
-            return connection.makeHandle( index );
+            const int32 loopIndex = static_cast<int32>( _nextLoop.fetch_add( 1, std::memory_order_relaxed ) % static_cast<uint32>( _loopCount ) );
+            return _table.allocate( [&]( EpollConnection& connection, uint32 )
+            { connection.openLocked( fd, remote, phase, loopIndex, _settings.get() ); }, outHandle );
         }
 
         bool registerFd( int32 loopIndex, int32 fd, uint64 tag )
@@ -483,10 +476,7 @@ namespace sw
         bool addFlushStats( const EpollConnection::FlushResult& flush )
         {
             if ( flush._sendCallCount > 0 )
-            {
-                _sentBytes.fetch_add( flush._sentBytes, std::memory_order_relaxed );
-                _sendCallCount.fetch_add( flush._sendCallCount, std::memory_order_relaxed );
-            }
+                _table.getCounters().addSent( flush._sentBytes, flush._sendCallCount );
             return flush._bWritable == SW_TRUE;
         }
 
@@ -503,37 +493,46 @@ namespace sw
                     return;
             }
             _pHandler->onStreamClosed( handle, reason );
-            ScopedLock<mutex> lock{ _tableMutex };
-            {
-                ScopedLock<mutex> connectionLock{ connection.getMutex() };
-                connection.freeOnLoopLocked();
-            }
-            _freeSlot.push( index );
-            _openCount.fetch_sub( 1, std::memory_order_relaxed );
-            _closedCount.fetch_add( 1, std::memory_order_relaxed );
+            _table.release( connection, index, []( EpollConnection& freed )
+            { freed.freeOnLoopLocked(); } );
         }
 
-        void readAvailable( EpollConnection& connection, uint32 index, int32 loopIndex )
+        /**
+         * @brief 연결 하나를 읽기 예산(`_maxReadsPerEvent` 번 · `_maxReadBytesPerEvent` 바이트)까지 읽습니다. 예산을 다 쓰면 루프의 준비 목록에 올려 다음 차례에 잇는다.
+         * @details 에지 트리거는 EAGAIN 전에 멈춘 fd 를 다시 알리지 않는다. 그래서 남은 연결을 직접 기억해 돌아가며 읽는다(epoll(7) "possible pitfalls" 의 준비 목록).
+         */
+        void readAvailable( EpollConnection& connection, uint32 index, int32 loopIndex, EpollReadTurn turn )
         {
-            uint8* pScratch = getLoop( loopIndex )._listReceiveScratch.data();
+            EpollLoop& loop      = getLoop( loopIndex );
+            uint8*     pScratch  = loop._listReceiveScratch.data();
+            int32      readCount = 0;
+            int32      readBytes = 0;
             for ( ;; )
             {
                 StreamConnectionHandle handle{};
                 int32                  fd = -1;
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
-                    if ( connection.beginReadLocked( index, fd, handle ) == false )
+                    if ( connection.beginReadLocked( index, turn, fd, handle ) == false )
                         return;
+                    if ( readCount >= _settings->_maxReadsPerEvent || readBytes >= _settings->_maxReadBytesPerEvent )
+                    {
+                        if ( connection.markReadyQueuedLocked() )
+                            loop._listReadyHandle.push_back( handle );
+                        return;
+                    }
                 }
-                const ssize_t received = ::recv( fd, pScratch, static_cast<size_t>( _settings->_receiveChunkBytes ), 0 );
+                const int32   wantBytes = MathUtil::min( _settings->_receiveChunkBytes, _settings->_maxReadBytesPerEvent - readBytes );
+                const ssize_t received  = ::recv( fd, pScratch, static_cast<size_t>( wantBytes ), 0 );
                 if ( received > 0 )
                 {
                     {
                         ScopedLock<mutex> lock{ connection.getMutex() };
                         connection.markReceivedLocked();
                     }
-                    _receivedBytes.fetch_add( static_cast<uint64>( received ), std::memory_order_relaxed );
-                    _receiveCallCount.fetch_add( 1, std::memory_order_relaxed );
+                    ++readCount;
+                    readBytes += static_cast<int32>( received );
+                    _table.getCounters().addReceived( static_cast<uint64>( received ) );
                     _pHandler->onStreamReceived( handle, pScratch, static_cast<int32>( received ) );
                     continue;
                 }
@@ -559,7 +558,7 @@ namespace sw
                 if ( connection.completeConnectLocked( index, _settings->_bTCPNoDelay == SW_TRUE, handle, remote ) == false )
                     return;
             }
-            _connectedCount.fetch_add( 1, std::memory_order_relaxed );
+            _table.getCounters()._connectedCount.fetch_add( 1, std::memory_order_relaxed );
             _pHandler->onStreamOpened( handle, remote, StreamOpenOrigin::Connected );
             EpollConnection::FlushResult flush{};
             {
@@ -568,13 +567,27 @@ namespace sw
             }
             if ( addFlushStats( flush ) )
                 _pHandler->onStreamWritable( handle );
-            readAvailable( connection, index, loopIndex );
+            readAvailable( connection, index, loopIndex, EpollReadTurn::Event );
+        }
+
+        /** @brief 앞 차례에 예산을 다 쓴 연결을 이어 읽습니다. 그 사이 닫혀 슬롯이 다시 쓰였으면 옛 연결이라 건너뛴다. */
+        void handleReadyTurn( StreamConnectionHandle readyHandle, int32 loopIndex )
+        {
+            const uint32     index      = readyHandle.index();
+            EpollConnection& connection = _table.get( index );
+            {
+                ScopedLock<mutex> lock{ connection.getMutex() };
+                if ( connection.isEventCurrentLocked( readyHandle, loopIndex ) == false )
+                    return;
+            }
+            readAvailable( connection, index, loopIndex, EpollReadTurn::Ready );
+            retireIfClosed( connection, index );
         }
 
         void handleConnectionEvent( StreamConnectionHandle eventHandle, uint32 events, int32 loopIndex )
         {
             const uint32     index       = eventHandle.index();
-            EpollConnection& connection  = getConnection( index );
+            EpollConnection& connection  = _table.get( index );
             bool             bConnecting = false;
             {
                 ScopedLock<mutex> lock{ connection.getMutex() };
@@ -595,7 +608,7 @@ namespace sw
                     connection.closeFdLocked( StreamCloseReason::Reset, true );
                 }
                 if ( ( events & ( EPOLLIN | EPOLLRDHUP | EPOLLHUP ) ) != 0 )
-                    readAvailable( connection, index, loopIndex );
+                    readAvailable( connection, index, loopIndex, EpollReadTurn::Event );
                 if ( ( events & EPOLLOUT ) != 0 )
                 {
                     StreamConnectionHandle       handle{};
@@ -614,7 +627,7 @@ namespace sw
 
         void handleCommand( uint32 index, int32 loopIndex )
         {
-            EpollConnection&             connection = getConnection( index );
+            EpollConnection&             connection = _table.get( index );
             bool                         bOpen      = false;
             bool                         bRead      = false;
             EpollConnection::FlushResult flush{};
@@ -626,7 +639,7 @@ namespace sw
             if ( bOpen )
                 openConnection( connection, index, loopIndex );
             if ( bRead )
-                readAvailable( connection, index, loopIndex );
+                readAvailable( connection, index, loopIndex, EpollReadTurn::Event );
             retireIfClosed( connection, index );
         }
 
@@ -652,16 +665,21 @@ namespace sw
                     return; // EAGAIN 이면 다음 에지를 기다린다
                 }
                 _bAcceptLimitWarned.store( false, std::memory_order_relaxed );
-                if ( _stop.isStopRequested() || _openCount.load( std::memory_order_relaxed ) >= _settings->_maxConnections )
+                if ( _stop.isStopRequested() || _table.getOpenCount() >= _settings->_maxConnections )
                 {
                     Internal::closeAbortive( fd );
                     continue;
                 }
                 Internal::setNoDelay( fd, _settings->_bTCPNoDelay == SW_TRUE );
-                EpollConnection*             pConnection = nullptr;
-                const NetAddress             address     = NativeSocketAddress::fromNative( remote );
-                const StreamConnectionHandle handle      = allocateConnection( fd, address, StreamConnectionPhase::Open, pConnection );
-                _acceptedCount.fetch_add( 1, std::memory_order_relaxed );
+                const NetAddress       address = NativeSocketAddress::fromNative( remote );
+                StreamConnectionHandle handle{};
+                EpollConnection*       pConnection = allocateConnection( fd, address, StreamConnectionPhase::Open, handle );
+                if ( pConnection == nullptr )
+                {
+                    Internal::closeAbortive( fd ); // 슬롯 표가 가득 찼다
+                    continue;
+                }
+                _table.getCounters()._acceptedCount.fetch_add( 1, std::memory_order_relaxed );
                 _pHandler->onStreamOpened( handle, address, StreamOpenOrigin::Accepted ); // 등록 전이다. 열림이 첫 콜백이어야 한다.
                 if ( registerFd( pConnection->getLoopIndex(), fd, handle.packed() ) == false )
                 {
@@ -678,33 +696,30 @@ namespace sw
             // 리슨 소켓은 루프 0 에 있다. 자원 한도로 멈춘 받기를 여기서 다시 한다(에지 트리거라 새 연결이 오기 전에는 알림이 없다).
             if ( loopIndex == 0 && _listenFd >= 0 && _bAcceptRetryDue.exchange( false, std::memory_order_acq_rel ) )
                 acceptAvailable();
-            vector<uint32> listIndex;
-            {
-                ScopedLock<mutex> lock{ _tableMutex };
-                for ( uint32 index = 0; index < static_cast<uint32>( _listConnection.size() ); ++index )
-                {
-                    if ( _listConnection[index]->getLoopIndex() == loopIndex )
-                        listIndex.push_back( index );
-                }
-            }
             const Duration idleTimeout = _settings->_idleTimeoutSeconds;
             const bool     bStopping   = _stop.isStopRequested();
-            for ( const uint32 index : listIndex )
+            _table.forEachSlot( [&]( EpollConnection& connection, uint32 index )
             {
-                EpollConnection& connection = getConnection( index );
+                if ( connection.getLoopIndex() != loopIndex )
+                    return; // 다른 루프의 슬롯(잠금 없이 거른다)
                 {
                     ScopedLock<mutex> lock{ connection.getMutex() };
+                    if ( connection.getLoopIndex() != loopIndex )
+                        return; // 거른 뒤 다시 열렸다. 슬롯은 주인 루프만 거두고 열므로 잠금 안에서 본 주인은 이 차례 동안 그대로다
                     connection.closeIfExpiredLocked( now, idleTimeout, bStopping );
                 }
                 retireIfClosed( connection, index );
-            }
+            } );
         }
 
         int32 runOnce( int32 loopIndex, int32 timeoutMilli, MonotonicNanoseconds& inoutNextSweep )
         {
-            EpollLoop&  loop = getLoop( loopIndex );
+            EpollLoop& loop = getLoop( loopIndex );
+            // 앞 차례에 예산을 다 쓴 연결이 있으면 기다리지 않는다. 이번 차례 사건이 예산을 다 쓴 연결은 다음 차례 목록으로 간다.
+            loop._listReadyJob.clear();
+            loop._listReadyJob.swap( loop._listReadyHandle );
             epoll_event arrEvent[Internal::kEventBatch];
-            const int32 count   = epoll_wait( loop._epollFd, arrEvent, Internal::kEventBatch, timeoutMilli );
+            const int32 count   = epoll_wait( loop._epollFd, arrEvent, Internal::kEventBatch, loop._listReadyJob.empty() ? timeoutMilli : 0 );
             int32       handled = 0;
             for ( int32 index = 0; index < count; ++index )
             {
@@ -731,6 +746,11 @@ namespace sw
                 handleCommand( index, loopIndex );
             }
             handled += static_cast<int32>( loop._listJobIndex.size() );
+            for ( const StreamConnectionHandle readyHandle : loop._listReadyJob )
+            {
+                handleReadyTurn( readyHandle, loopIndex );
+            }
+            handled += static_cast<int32>( loop._listReadyJob.size() );
             const MonotonicNanoseconds now = MonotonicClock::now();
             if ( now >= inoutNextSweep )
             {
@@ -744,7 +764,7 @@ namespace sw
         {
             ThreadName::setCurrentThreadName( "StreamIO" );
             MonotonicNanoseconds nextSweep{};
-            while ( _stop.isStopRequested() == false || _openCount.load( std::memory_order_acquire ) > 0 )
+            while ( _stop.isStopRequested() == false || _table.getOpenCount() > 0 )
             {
                 (void)runOnce( loopIndex, Internal::kLoopWaitMilli, nextSweep );
             }
@@ -767,7 +787,7 @@ namespace sw
     bool EpollStreamTransport::initialize( IStreamHandler* pHandler, const StreamTransportDesc& settings )
     {
         State& state = *_state;
-        if ( pHandler == nullptr || state._bInitialized == SW_TRUE )
+        if ( pHandler == nullptr || state._bInitialized == SW_TRUE || settings.validate() == false )
             return false;
         state._settings.set( settings );
         state._pHandler.set( pHandler );
@@ -809,24 +829,21 @@ namespace sw
             return;
         // 리슨 소켓은 루프를 모두 멈춘 뒤에 닫는다. 루프 0 이 acceptAvailable 에서 `_listenFd` 를 읽고 있기 때문이다. 멈추는 동안 받은 연결은 acceptAvailable 이 바로 끊는다.
         state._stop.requestStop();
+        // 훑는 사이 붙은 연결은 루프의 쓸기가 닫는다(`closeIfExpiredLocked` 의 멈춤 판정).
+        state._table.forEachSlot( [&state]( EpollConnection& connection, uint32 index )
         {
-            ScopedLock<mutex> lock{ state._tableMutex };
-            for ( uint32 index = 0; index < static_cast<uint32>( state._listConnection.size() ); ++index )
+            bool bSchedule = false;
             {
-                EpollConnection& connection = *state._listConnection[index];
-                bool             bSchedule  = false;
-                {
-                    ScopedLock<mutex> connectionLock{ connection.getMutex() };
-                    bSchedule = connection.closeForShutdownLocked();
-                }
-                if ( bSchedule )
-                {
-                    EpollLoop&        loop = state.getLoop( connection.getLoopIndex() );
-                    ScopedLock<mutex> commandLock{ loop._commandMutex };
-                    loop._listCommandIndex.push_back( index );
-                }
+                ScopedLock<mutex> connectionLock{ connection.getMutex() };
+                bSchedule = connection.closeForShutdownLocked();
             }
-        }
+            if ( bSchedule )
+            {
+                EpollLoop&        loop = state.getLoop( connection.getLoopIndex() );
+                ScopedLock<mutex> commandLock{ loop._commandMutex };
+                loop._listCommandIndex.push_back( index );
+            }
+        } );
         for ( int32 index = 0; index < state._loopCount; ++index )
         {
             state.wakeLoop( index );
@@ -843,40 +860,27 @@ namespace sw
         else
         {
             const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 5000 ) );
-            while ( state._openCount.load() > 0 && deadline.isExpired() == false )
+            while ( state._table.getOpenCount() > 0 && deadline.isExpired() == false )
             {
                 (void)state.runOnce( 0, 10, state._manualNextSweep );
             }
         }
+        // 루프가 모두 멈췄다 — 이제 이 스레드가 연결의 주인이다. 시한 안에 거두지 못한 연결(멈추는 사이 붙은 것 포함)도 닫고 닫힘을 알린 뒤 슬롯을 돌린다.
+        // 맡은 연결을 모두 끝낸 뒤에야 나간다(IOCP 전송의 `failPort` 와 같은 규칙). 닫힘 알림을 빠뜨리면 주인이 그 연결을 영영 열린 것으로 둔다.
+        state._table.forEachSlot( [&state]( EpollConnection& connection, uint32 index )
         {
-            // 루프가 모두 멈췄다 — 이제 이 스레드가 연결의 주인이다. 시한 안에 거두지 못한 연결(멈추는 사이 붙은 것 포함)도 닫고 닫힘을 알린 뒤 슬롯을 돌린다.
-            // 맡은 연결을 모두 끝낸 뒤에야 나간다(IOCP 전송의 `failPort` 와 같은 규칙). 닫힘 알림을 빠뜨리면 주인이 그 연결을 영영 열린 것으로 둔다.
-            vector<EpollConnection*> listConnection;
             {
-                ScopedLock<mutex> lock{ state._tableMutex };
-                for ( const unique_ptr<EpollConnection>& connection : state._listConnection )
-                {
-                    listConnection.push_back( connection.get() );
-                }
+                ScopedLock<mutex> connectionLock{ connection.getMutex() };
+                (void)connection.closeForShutdownLocked(); // 이미 닫혔으면 할 일이 없다
             }
-            for ( uint32 index = 0; index < static_cast<uint32>( listConnection.size() ); ++index )
-            {
-                {
-                    ScopedLock<mutex> connectionLock{ listConnection[index]->getMutex() };
-                    (void)listConnection[index]->closeForShutdownLocked(); // 이미 닫혔으면 할 일이 없다
-                }
-                state.retireIfClosed( *listConnection[index], index );
-            }
-        }
+            state.retireIfClosed( connection, index );
+        } );
+        // 거두는 동안 놓지 못한 fd 가 남았으면 여기서 놓는다(이제 fd 를 쓰는 스레드가 없다).
+        state._table.forEachSlot( []( EpollConnection& connection, uint32 )
         {
-            // 거두는 동안 놓지 못한 fd 가 남았으면 여기서 놓는다(이제 fd 를 쓰는 스레드가 없다).
-            ScopedLock<mutex> lock{ state._tableMutex };
-            for ( const unique_ptr<EpollConnection>& connection : state._listConnection )
-            {
-                ScopedLock<mutex> connectionLock{ connection->getMutex() };
-                connection->releaseFdOnLoopLocked();
-            }
-        }
+            ScopedLock<mutex> connectionLock{ connection.getMutex() };
+            connection.releaseFdOnLoopLocked();
+        } );
         if ( state._listenFd >= 0 )
         {
             ::close( state._listenFd );
@@ -947,12 +951,17 @@ namespace sw
         const int32 fd = socket( NativeSocketAddress::toNativeFamily( remote._family ), SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, IPPROTO_TCP );
         if ( fd < 0 )
             return StreamConnectionHandle{};
-        EpollConnection*             pConnection = nullptr;
-        const StreamConnectionHandle handle      = state.allocateConnection( fd, remote, StreamConnectionPhase::Connecting, pConnection );
-        const NativeSocketAddress    native      = NativeSocketAddress::toNative( remote );
-        const int32                  result      = ::connect( fd, native.get(), static_cast<socklen_t>( native._length ) );
-        const int32                  error       = errno;
-        bool                         bHasSocket  = false;
+        StreamConnectionHandle handle{};
+        EpollConnection*       pConnection = state.allocateConnection( fd, remote, StreamConnectionPhase::Connecting, handle );
+        if ( pConnection == nullptr )
+        {
+            ::close( fd ); // 슬롯 표가 가득 찼다
+            return StreamConnectionHandle{};
+        }
+        const NativeSocketAddress native     = NativeSocketAddress::toNative( remote );
+        const int32               result     = ::connect( fd, native.get(), static_cast<socklen_t>( native._length ) );
+        const int32               error      = errno;
+        bool                      bHasSocket = false;
         {
             ScopedLock<mutex> lock{ pConnection->getMutex() };
             if ( result == 0 )
@@ -972,7 +981,7 @@ namespace sw
 
     StreamSendResult EpollStreamTransport::send( StreamConnectionHandle handle, const uint8* pData, int32 size )
     {
-        EpollConnection* pConnection = _state->findConnection( handle );
+        EpollConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return StreamSendResult::Closed;
         EpollConnection::FlushResult flush{};
@@ -991,7 +1000,7 @@ namespace sw
 
     void EpollStreamTransport::close( StreamConnectionHandle handle, StreamCloseMode mode )
     {
-        EpollConnection* pConnection = _state->findConnection( handle );
+        EpollConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return;
         {
@@ -1004,7 +1013,7 @@ namespace sw
 
     void EpollStreamTransport::setReceivePaused( StreamConnectionHandle handle, bool bPaused )
     {
-        EpollConnection* pConnection = _state->findConnection( handle );
+        EpollConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return;
         {
@@ -1025,7 +1034,7 @@ namespace sw
 
     NetAddress EpollStreamTransport::getRemoteAddress( StreamConnectionHandle handle ) const
     {
-        EpollConnection* pConnection = _state->findConnection( handle );
+        EpollConnection* pConnection = _state->_table.find( handle );
         if ( pConnection == nullptr )
             return NetAddress{};
         ScopedLock<mutex> lock{ pConnection->getMutex() };
@@ -1034,17 +1043,7 @@ namespace sw
 
     StreamTransportStats EpollStreamTransport::getStats() const
     {
-        const State&         state = *_state;
-        StreamTransportStats stats;
-        stats._acceptedCount    = state._acceptedCount.load();
-        stats._connectedCount   = state._connectedCount.load();
-        stats._closedCount      = state._closedCount.load();
-        stats._receivedBytes    = state._receivedBytes.load();
-        stats._sentBytes        = state._sentBytes.load();
-        stats._receiveCallCount = state._receiveCallCount.load();
-        stats._sendCallCount    = state._sendCallCount.load();
-        stats._openCount        = state._openCount.load();
-        return stats;
+        return _state->_table.getStats();
     }
 } // namespace sw
 

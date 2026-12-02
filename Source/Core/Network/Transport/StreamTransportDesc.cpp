@@ -15,4 +15,15 @@ namespace sw
         const size_t index = static_cast<size_t>( reason );
         return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "Unknown";
     }
+
+    bool StreamTransportDesc::validate() const
+    {
+        if ( _receiveChunkBytes < 1 || _maxReadsPerEvent < 1 || _maxReadBytesPerEvent < _receiveChunkBytes )
+        {
+            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidReadBudget", "Stream transport read budget is invalid (_receiveChunkBytes %#, _maxReadsPerEvent %#, _maxReadBytesPerEvent %#) - _maxReadsPerEvent must be at least 1 and _maxReadBytesPerEvent at least _receiveChunkBytes",
+                             _receiveChunkBytes, _maxReadsPerEvent, _maxReadBytesPerEvent );
+            return false;
+        }
+        return true;
+    }
 } // namespace sw

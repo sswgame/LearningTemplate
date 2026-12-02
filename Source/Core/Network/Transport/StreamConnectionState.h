@@ -7,6 +7,7 @@
  *          `…Locked` 멤버는 부르는 쪽이 그 연결의 잠금을 잡은 채로 부른다. 소켓을 쥐지 않으므로 닫기 결정만 돌려주고 실제 닫기는 플랫폼 형식이 한다.
  */
 #pragma once
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
@@ -103,6 +104,7 @@ namespace sw
         StreamConnectionState()
             : _sendQueue{}
             , _remote{}
+            , _mutex{}
             , _lastReceive{}
             , _deadline{}
             , _generation{ 1 }
@@ -113,6 +115,9 @@ namespace sw
             , _bRemoteFinished{ SW_FALSE }
         {
         }
+
+        /** @brief 이 연결의 잠금입니다. `…Locked` 멤버는 이것을 잡은 채로 부른다(슬롯 표 `StreamConnectionTable` 도 열고 비울 때 잡는다). */
+        mutex& getMutex() { return _mutex; }
 
         StreamConnectionHandle makeHandle( uint32 index ) const { return StreamConnectionHandle::make( index, _generation ); }
 
@@ -310,6 +315,7 @@ namespace sw
         NetAddress      _remote;
 
     private:
+        mutex                 _mutex;
         MonotonicNanoseconds  _lastReceive;
         MonotonicNanoseconds  _deadline; ///< 연결 시한과 우아한 종료 상한
         uint32                _generation;
