@@ -797,13 +797,14 @@ namespace sw
         restoreCheckpoint();
     }
 
-    bool GimmickComponent::restoreState( const GimmickState& state )
+    bool GimmickComponent::restoreState( const GimmickState& state, const GimmickState& checkpoint )
     {
         if ( _circuit.isBuilt() == false )
             return false;
         const GimmickStateLoad loaded = _circuit.loadState( state, GimmickStateMatch::Exact );
         if ( loaded._bApplied == false )
             return false;
+        _checkpoint = checkpoint;
         commitRestoredState();
         return true;
     }

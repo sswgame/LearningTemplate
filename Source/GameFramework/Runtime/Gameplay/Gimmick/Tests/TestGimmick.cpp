@@ -4,6 +4,9 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/GameObject/Tests/SceneIterationTestAccess.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -11,8 +14,10 @@
 
 #include "GameFramework/Runtime/Foundation/Condition/GameFlags.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Gimmick.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
+#include "GameFramework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 
 using namespace sw;
 
@@ -799,4 +804,93 @@ SW_TEST_CASE( GimmickTest, DamageRisesOncePerDamagedStep )
         rig._circuit.step();
     }
     SW_EXPECT_EQUAL( 3, rig.getProgress() ); // 피해 스텝 셋 = 오름 셋
+}
+
+namespace
+{
+    /** @brief 신호 → 카운터 회로를 단 기믹 컴포넌트입니다. 회로를 직접 걸어 체크포인트 앞뒤 상태를 다르게 만든다. */
+    struct GimmickCheckpointRig
+    {
+        static constexpr const utf8* kOwnerName = "Puzzle";
+
+        GameObjectManager _manager{};
+        GimmickComponent* _pGimmick{ nullptr };
+
+        /** @brief 빈 오브젝트에 회로를 짓습니다. @p bBuild 가 거짓이면 오브젝트만 만든다(상태를 읽어 세울 쪽). */
+        explicit GimmickCheckpointRig( bool bBuild )
+        {
+            GameObject* pOwner = _manager.createGameObject( hashed_string( kOwnerName ) );
+            if ( bBuild == false )
+                return;
+            _pGimmick = pOwner->addComponent<GimmickComponent>();
+            _pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
+            _pGimmick->addNode( hashed_string( "count" ), hashed_string( "Counter" ), "target=9" );
+            _pGimmick->addWire( "signal.Active", "count.Count" );
+            SW_REQUIRE_TRUE( _pGimmick->rebuild() );
+            _manager.beginPlay();
+        }
+
+        /** @brief 신호를 한 번 켰다 끕니다(카운터가 하나 오른다). */
+        void pulse()
+        {
+            Gimmick&    circuit = _pGimmick->getCircuit();
+            const int32 signal  = circuit.findNode( hashed_string( "signal" ) ).value();
+            circuit.setTriggerValue( signal, 1.0f );
+            circuit.step();
+            circuit.setTriggerValue( signal, 0.0f );
+            circuit.step();
+        }
+    };
+} // namespace
+
+/** @brief [GimmickTest] 체크포인트를 잡은 뒤 뜬 오브젝트 상태(스냅샷)를 다시 세우면 `restoreCheckpoint` 가 처음 상태가 아니라 기록과 같은 체크포인트로 돌아간다 */
+SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
+{
+    GimmickCheckpointRig record( true );
+    record.pulse();
+    record.pulse();
+    record._pGimmick->captureCheckpoint();
+    const uint64 checkpointHash = record._pGimmick->getCircuit().computeStateHash();
+    record.pulse();
+    SW_REQUIRE_TRUE( record._pGimmick->getCircuit().computeStateHash() != checkpointHash );
+    GameObject* const      pRecordOwner = record._pGimmick->getOwner();
+    const expected<string> state        = ObjectStateSerializer::save( pRecordOwner, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
+    SW_REQUIRE_TRUE( state.has_value() );
+
+    GimmickCheckpointRig restored( false );
+    GameObject*          pRestoredOwner = restored._manager.findGameObjectByName( hashed_string( GimmickCheckpointRig::kOwnerName ) );
+    SW_REQUIRE_NOT_NULL( pRestoredOwner );
+    SW_REQUIRE_TRUE( ObjectStateSerializer::load( pRestoredOwner, *state, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Snapshot } ) );
+    restored._manager.beginPlay();
+    GimmickComponent* pRestored = pRestoredOwner->getComponent<GimmickComponent>();
+    SW_REQUIRE_TRUE( pRestored != nullptr && pRestored->getCircuit().isBuilt() );
+
+    record._pGimmick->restoreCheckpoint();
+    pRestored->restoreCheckpoint();
+    SW_EXPECT_EQUAL( checkpointHash, record._pGimmick->getCircuit().computeStateHash() );
+    SW_EXPECT_EQUAL( checkpointHash, pRestored->getCircuit().computeStateHash() );
+}
+
+/** @brief [GimmickTest] 롤백 · 넷 묶음(`GimmickStateSnapshot`)도 체크포인트를 실어, 바이트로 옮겨 적용한 회로의 `restoreCheckpoint` 가 기록과 같은 자리로 간다 */
+SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
+{
+    GimmickCheckpointRig record( true );
+    record.pulse();
+    record._pGimmick->captureCheckpoint();
+    const uint64 checkpointHash = record._pGimmick->getCircuit().computeStateHash();
+    record.pulse();
+    record.pulse();
+    GimmickStateSnapshot snapshot;
+    snapshot.collect( record._manager );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, snapshot._listEntry.size() );
+    SW_EXPECT_FALSE( snapshot._listEntry[0]._checkpoint.isEmpty() );
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( snapshot.write( bytes ) );
+
+    GimmickCheckpointRig other( true ); // 같은 회로, 체크포인트를 잡지 않았다
+    GimmickStateSnapshot received;
+    SW_REQUIRE_TRUE( received.read( bytes ) == LayoutReadResult::Ok );
+    SW_REQUIRE_EQUAL( 1u, received.apply( other._manager ) );
+    other._pGimmick->restoreCheckpoint();
+    SW_EXPECT_EQUAL( checkpointHash, other._pGimmick->getCircuit().computeStateHash() );
 }
