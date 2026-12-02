@@ -36,6 +36,15 @@ namespace
 
     struct XTestUtil
     {
+        static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
+        static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
+        static constexpr BlackboardKey<float3>  kGoalKey{ "Goal" };
+        static constexpr BlackboardKey<float3>  kSelfKey{ "Self" };
+        static constexpr BlackboardKey<float3>  kThreatKey{ "Threat" };
+        static constexpr BlackboardKey<float3>  kSpotKey{ "Spot" };
+        static constexpr BlackboardKey<float3>  kStandKey{ "Stand" };
+        static constexpr BlackboardKey<float32> kCountKey{ "Count" };
+
         /** @brief 아레나 근접 적 트리(`game/playground/abilityarena/data/ai/grunt.bt.xml`)와 같은 모양입니다. */
         static constexpr const utf8* kGruntTree = R"XML(<BehaviorTree>
   <Selector name="Grunt">
@@ -84,19 +93,20 @@ SW_TEST_CASE( AIControllerTreeTest, TreeChoosesChaseOrStrikeFromTheBlackboard )
     AIControllerComponent controller;
     BehaviorTreeRunner    runner;
     Blackboard&           blackboard = controller.getBlackboard();
-    blackboard.setVector( "TargetPosition", float3{ 5.0f, 0.0f, 0.0f } );
-    blackboard.setFloat( "TargetDistance", 5.0f );
+    blackboard.declare( XTestUtil::kTargetPositionKey, XTestUtil::kTargetDistanceKey );
+    blackboard.set( XTestUtil::kTargetPositionKey, float3{ 5.0f, 0.0f, 0.0f } );
+    blackboard.set( XTestUtil::kTargetDistanceKey, 5.0f );
     SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( controller.getStateName() == hashed_string( "Chase" ) );
     SW_EXPECT_TRUE( controller.hasDestination() );
     SW_EXPECT_TRUE( ( controller.getDestination() == float3{ 5.0f, 0.0f, 0.0f } ) );
 
-    blackboard.setFloat( "TargetDistance", 1.0f );
+    blackboard.set( XTestUtil::kTargetDistanceKey, 1.0f );
     (void)XTestUtil::tickOnce( asset.getTree(), controller, runner );
     SW_EXPECT_TRUE( controller.getStateName() == hashed_string( "Strike" ) );
     SW_EXPECT_FALSE( controller.hasDestination() );
 
-    blackboard.clearValue( "TargetPosition" );
+    blackboard.clearValue( XTestUtil::kTargetPositionKey );
     (void)XTestUtil::tickOnce( asset.getTree(), controller, runner );
     SW_EXPECT_TRUE( controller.getStateName() == hashed_string( "Idle" ) );
 }
@@ -109,19 +119,21 @@ SW_TEST_CASE( AIControllerTreeTest, MoveActionsKeepOrReplaceTheDestination )
     SW_REQUIRE_TRUE( chase.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo" key="Goal" repathDistance="0.5"/></BehaviorTree>)", "chase.bt.xml", source ) );
     AIControllerComponent controller;
     BehaviorTreeRunner    runner;
-    controller.getBlackboard().setVector( "Goal", float3{ 2.0f, 0.0f, 0.0f } );
+    Blackboard&           blackboard = controller.getBlackboard();
+    blackboard.declare( XTestUtil::kGoalKey, XTestUtil::kSelfKey, XTestUtil::kThreatKey );
+    blackboard.set( XTestUtil::kGoalKey, float3{ 2.0f, 0.0f, 0.0f } );
     (void)XTestUtil::tickOnce( chase.getTree(), controller, runner );
-    controller.getBlackboard().setVector( "Goal", float3{ 2.3f, 0.0f, 0.0f } );
+    blackboard.set( XTestUtil::kGoalKey, float3{ 2.3f, 0.0f, 0.0f } );
     (void)XTestUtil::tickOnce( chase.getTree(), controller, runner );
     SW_EXPECT_TRUE( ( controller.getDestination() == float3{ 2.0f, 0.0f, 0.0f } ) ); // 0.3 m 는 다시 걸 만큼 움직이지 않았다
-    controller.getBlackboard().setVector( "Goal", float3{ 3.0f, 0.0f, 0.0f } );
+    blackboard.set( XTestUtil::kGoalKey, float3{ 3.0f, 0.0f, 0.0f } );
     (void)XTestUtil::tickOnce( chase.getTree(), controller, runner );
     SW_EXPECT_TRUE( ( controller.getDestination() == float3{ 3.0f, 0.0f, 0.0f } ) );
 
     BehaviorTreeAsset retreat;
     SW_REQUIRE_TRUE( retreat.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveAway" from="Self" away="Threat" distance="5"/></BehaviorTree>)", "retreat.bt.xml", source ) );
-    controller.getBlackboard().setVector( "Self", float3{ 0.0f, 1.0f, 0.0f } );
-    controller.getBlackboard().setVector( "Threat", float3{ 0.0f, 3.0f, 2.0f } );
+    blackboard.set( XTestUtil::kSelfKey, float3{ 0.0f, 1.0f, 0.0f } );
+    blackboard.set( XTestUtil::kThreatKey, float3{ 0.0f, 3.0f, 2.0f } );
     (void)XTestUtil::tickOnce( retreat.getTree(), controller, runner );
     SW_EXPECT_TRUE( ( controller.getDestination() == float3{ 0.0f, 1.0f, -5.0f } ) ); // 높이 차는 보지 않는다
 }
@@ -132,15 +144,17 @@ SW_TEST_CASE( AIControllerTreeTest, ArriveSucceedsOnlyOnTheSpot )
     XTestSource       source;
     BehaviorTreeAsset asset;
     SW_REQUIRE_TRUE( asset.loadFromDetachedText(
-        R"(<BehaviorTree><Sequence><Action task="ai.arrive" key="Spot" self="Me" tolerance="0.2"/><Action task="ai.state" state="Use"/></Sequence></BehaviorTree>)", "arrive.bt.xml", source ) );
+        R"(<BehaviorTree><Sequence><Action task="ai.arrive" key="Spot" self="Self" tolerance="0.2"/><Action task="ai.state" state="Use"/></Sequence></BehaviorTree>)", "arrive.bt.xml", source ) );
     AIControllerComponent controller;
     BehaviorTreeRunner    runner;
-    controller.getBlackboard().setVector( "Spot", float3{ 1.0f, 0.0f, 0.0f } );
-    controller.getBlackboard().setVector( "Me", float3{ 0.0f, 0.0f, 0.0f } );
+    Blackboard&           blackboard = controller.getBlackboard();
+    blackboard.declare( XTestUtil::kSpotKey, XTestUtil::kSelfKey );
+    blackboard.set( XTestUtil::kSpotKey, float3{ 1.0f, 0.0f, 0.0f } );
+    blackboard.set( XTestUtil::kSelfKey, float3{ 0.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Failed );
     SW_EXPECT_TRUE( controller.hasDestination() );
     SW_EXPECT_TRUE( controller.getStateName().empty() );
-    controller.getBlackboard().setVector( "Me", float3{ 0.9f, 5.0f, 0.0f } );
+    blackboard.set( XTestUtil::kSelfKey, float3{ 0.9f, 5.0f, 0.0f } );
     SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Succeeded );
     SW_EXPECT_FALSE( controller.hasDestination() );
     SW_EXPECT_TRUE( controller.getStateName() == hashed_string( "Use" ) );
@@ -157,12 +171,13 @@ SW_TEST_CASE( AIControllerTreeTest, BlackboardAddAndCopy )
     AIControllerComponent controller;
     BehaviorTreeRunner    runner;
     Blackboard&           blackboard = controller.getBlackboard();
+    blackboard.declare( XTestUtil::kCountKey, XTestUtil::kSpotKey, XTestUtil::kStandKey );
     SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Failed ); // Count 가 없다
-    blackboard.setFloat( "Count", 6.0f );
-    blackboard.setVector( "Spot", float3{ 1.0f, 2.0f, 3.0f } );
+    blackboard.set( XTestUtil::kCountKey, 6.0f );
+    blackboard.set( XTestUtil::kSpotKey, float3{ 1.0f, 2.0f, 3.0f } );
     SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Succeeded );
-    SW_EXPECT_TRUE( blackboard.getFloat( "Count" ) == sw::optional<float32>( 5.0f ) );
-    SW_EXPECT_TRUE( ( blackboard.getVector( "Stand" ) == sw::optional<float3>( float3{ 1.0f, 2.0f, 3.0f } ) ) );
+    SW_EXPECT_TRUE( blackboard.get( XTestUtil::kCountKey ) == sw::optional<float32>( 5.0f ) );
+    SW_EXPECT_TRUE( ( blackboard.get( XTestUtil::kStandKey ) == sw::optional<float3>( float3{ 1.0f, 2.0f, 3.0f } ) ) );
 }
 
 /** @brief [AIControllerTreeTest] 조종자 칸이 없는 실행기(지휘관 · 스케줄)에서 `ai.*` 는 실패이고 조건 `aiHasDestination` 은 거짓이다 */

@@ -25,49 +25,80 @@ namespace sw
             /** @brief 값이 없으면 NaN 이라 어떤 비교도 참이 아니다 — 없는 키를 0 으로 보지 않는다(있는지는 `hasBlackboard` 로 묻는다). */
             static float64 readBlackboard( const GameplayContext& context, const ConditionNameArgument& args )
             {
-                const Blackboard*       pBlackboard = context.find<BlackboardSlot>();
-                const optional<float32> value       = pBlackboard != nullptr ? pBlackboard->getFloat( args._name ) : nullopt;
-                return value.has_value() ? static_cast<float64>( *value ) : std::numeric_limits<float64>::quiet_NaN();
+                const Blackboard*      pBlackboard = context.find<BlackboardSlot>();
+                const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
+                const bool             bSet        = pValue != nullptr && pValue->_type != BlackboardValueKind::None;
+                return bSet ? static_cast<float64>( pValue->computeNumeric() ) : std::numeric_limits<float64>::quiet_NaN();
             }
 
             static bool hasBlackboard( const GameplayContext& context, const ConditionNameArgument& args )
             {
-                const Blackboard* pBlackboard = context.find<BlackboardSlot>();
-                return pBlackboard != nullptr && pBlackboard->isSet( args._name );
+                const Blackboard*      pBlackboard = context.find<BlackboardSlot>();
+                const BlackboardValue* pValue      = pBlackboard != nullptr ? pBlackboard->findValue( args._name ) : nullptr;
+                if ( pValue == nullptr )
+                    return false;
+                // 오브젝트는 0(없음)이면, 참거짓은 false 면 없는 것으로 본다(언리얼 Is Set, `Blackboard::isSet` 과 같은 규칙).
+                if ( pValue->_type == BlackboardValueKind::Object )
+                    return pValue->_object != 0;
+                if ( pValue->_type == BlackboardValueKind::Bool )
+                    return pValue->_int != 0;
+                return pValue->_type != BlackboardValueKind::None;
             }
 
             static ActionResult runSetBlackboard( ActionContext& context, const BlackboardSetParams& params )
             {
                 Blackboard* pBlackboard = context._world.find<BlackboardWriteSlot>();
-                if ( pBlackboard == nullptr )
-                    return ActionResult::Failed;
-                pBlackboard->setFloat( params._key, params._value );
-                return ActionResult::Succeeded;
+                return pBlackboard != nullptr && pBlackboard->setNumberByName( params._key, params._value ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runClearBlackboard( ActionContext& context, const BlackboardClearParams& params )
             {
                 Blackboard* pBlackboard = context._world.find<BlackboardWriteSlot>();
-                if ( pBlackboard == nullptr )
-                    return ActionResult::Failed;
-                pBlackboard->clearValue( params._key );
-                return ActionResult::Succeeded;
+                return pBlackboard != nullptr && pBlackboard->clearByName( params._key ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runAddBlackboard( ActionContext& context, const BlackboardAddParams& params )
             {
-                Blackboard*             pBlackboard = context._world.find<BlackboardWriteSlot>();
-                const optional<float32> current     = pBlackboard != nullptr ? pBlackboard->getFloat( params._key ) : nullopt;
-                if ( current.has_value() == false )
+                Blackboard*            pBlackboard = context._world.find<BlackboardWriteSlot>();
+                const BlackboardValue* pCurrent    = pBlackboard != nullptr ? pBlackboard->findValue( params._key ) : nullptr;
+                if ( pCurrent == nullptr || pCurrent->_type == BlackboardValueKind::None )
                     return ActionResult::Failed;
-                pBlackboard->setFloat( params._key, *current + params._value );
-                return ActionResult::Succeeded;
+                return pBlackboard->setNumberByName( params._key, pCurrent->computeNumeric() + params._value ) ? ActionResult::Succeeded : ActionResult::Failed;
             }
 
             static ActionResult runCopyBlackboard( ActionContext& context, const BlackboardCopyParams& params )
             {
                 Blackboard* pBlackboard = context._world.find<BlackboardWriteSlot>();
-                return pBlackboard != nullptr && pBlackboard->copyValue( params._from, params._to ) ? ActionResult::Succeeded : ActionResult::Failed;
+                return pBlackboard != nullptr && pBlackboard->copyByName( params._from, params._to ) ? ActionResult::Succeeded : ActionResult::Failed;
+            }
+
+            /** @brief 트리가 이름으로 부르는 키 @p name 이 @p blackboard 에 선언돼 있고, @p need 가 `None` 이 아니면 그 종류인지 봅니다. 틀리면 오류를 남기고 false 입니다. */
+            static bool validateKey( const Blackboard& blackboard, const hashed_string& name, BlackboardValueKind need, string_view treeName )
+            {
+                const BlackboardValueKind kind = blackboard.getDeclaredKind( name );
+                if ( kind == BlackboardValueKind::None )
+                {
+                    SW_LOG_ERROR_ID( "BehaviorTree.UndeclaredBlackboardKey", "behavior tree '%#' uses blackboard key '%#' that its owner does not declare", treeName, name.c_str() );
+                    return false;
+                }
+                if ( need != BlackboardValueKind::None && kind != need )
+                {
+                    SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyKind", "behavior tree '%#' needs blackboard key '%#' of kind %# but it is declared as %#", treeName, name.c_str(),
+                                     static_cast<uint32>( need ), static_cast<uint32>( kind ) );
+                    return false;
+                }
+                return true;
+            }
+
+            static bool validateNumberKey( const Blackboard& blackboard, const hashed_string& name, string_view treeName )
+            {
+                if ( validateKey( blackboard, name, BlackboardValueKind::None, treeName ) == false )
+                    return false;
+                const BlackboardValueKind kind = blackboard.getDeclaredKind( name );
+                if ( kind == BlackboardValueKind::Float || kind == BlackboardValueKind::Int || kind == BlackboardValueKind::Bool )
+                    return true;
+                SW_LOG_ERROR_ID( "BehaviorTree.BlackboardKeyKind", "behavior tree '%#' needs blackboard key '%#' to be a number (float, int or bool)", treeName, name.c_str() );
+                return false;
             }
 
             static bool shouldAbortSelf( BehaviorAbortMode mode ) { return mode == BehaviorAbortMode::Self || mode == BehaviorAbortMode::Both; }
@@ -286,6 +317,49 @@ namespace sw
                 return false;
         }
         return false;
+    }
+
+    bool BehaviorTree::validateBlackboard( const Blackboard& blackboard, string_view treeName ) const
+    {
+        using Internal                                = BehaviorTreeInternal;
+        constexpr ConditionFunction kReadFunction     = &ConditionThunk<ConditionNameArgument, &Internal::readBlackboard>::call;
+        constexpr ConditionFunction kPresenceFunction = &ConditionThunk<ConditionNameArgument, &Internal::hasBlackboard>::call;
+        bool                        bValid            = true;
+        for ( const BehaviorNode& node : _listNode )
+        {
+            node._condition.forEachCall( [&]( ConditionFunction function, const void* pArgs )
+            {
+                if ( function == kReadFunction || function == kPresenceFunction )
+                    bValid = Internal::validateKey( blackboard, static_cast<const ConditionNameArgument*>( pArgs )->_name, BlackboardValueKind::None, treeName ) && bValid;
+            } );
+            if ( node._type == BehaviorNodeKind::MoveTo )
+                bValid = Internal::validateKey( blackboard, node._key, BlackboardValueKind::Vector, treeName ) && bValid;
+            const ActionEntry* pEntry = node._action.getEntry();
+            if ( pEntry == nullptr )
+                continue;
+            // 이름은 아래 `SW_GAME_ACTION` 줄의 것이다.
+            const string_view action{ pEntry->_pName };
+            const void*       pParams = node._action.getParams();
+            if ( action == "blackboard.set" )
+            {
+                bValid = Internal::validateNumberKey( blackboard, static_cast<const BlackboardSetParams*>( pParams )->_key, treeName ) && bValid;
+            }
+            else if ( action == "blackboard.add" )
+            {
+                bValid = Internal::validateNumberKey( blackboard, static_cast<const BlackboardAddParams*>( pParams )->_key, treeName ) && bValid;
+            }
+            else if ( action == "blackboard.clear" )
+            {
+                bValid = Internal::validateKey( blackboard, static_cast<const BlackboardClearParams*>( pParams )->_key, BlackboardValueKind::None, treeName ) && bValid;
+            }
+            else if ( action == "blackboard.copy" )
+            {
+                const BlackboardCopyParams& copy  = *static_cast<const BlackboardCopyParams*>( pParams );
+                const bool                  bFrom = Internal::validateKey( blackboard, copy._from, BlackboardValueKind::None, treeName );
+                bValid                            = bFrom && Internal::validateKey( blackboard, copy._to, blackboard.getDeclaredKind( copy._from ), treeName ) && bValid;
+            }
+        }
+        return bValid;
     }
 
     bool BehaviorTree::isValid() const
@@ -789,7 +863,7 @@ namespace sw
     {
         const BehaviorNode&    node   = _pTree->getNode( index );
         INavMover*             pMover = _context._pMover;
-        const optional<float3> target = _context._pBlackboard->getVector( node._key );
+        const optional<float3> target = _context._pBlackboard->findPositionByName( node._key );
         if ( pMover == nullptr )
             return ActionResult::Failed;
         if ( target.has_value() == false )

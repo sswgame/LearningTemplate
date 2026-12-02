@@ -13,11 +13,10 @@ namespace sw
 {
     namespace
     {
-        const hashed_string& getThreatKey()
+        struct RTSCommanderAIInternal
         {
-            static const hashed_string kThreatKey( "Threat" );
-            return kThreatKey;
-        }
+            static constexpr BlackboardKey<float3> kThreatKey{ "Threat" }; ///< 본진 가까이에서 공격받은 자리(지키면 지운다)
+        };
     } // namespace
 } // namespace sw
 
@@ -33,11 +32,14 @@ namespace sw
         , _thinkTimer{}
         , _player{ constant::invalid_index::kInt32 }
     {
+        _blackboard.declare( RTSCommanderAIInternal::kThreatKey );
     }
 
     void RTSCommanderAI::initialize( RTSSimulation* pWorld, int32 player, const RTSCommanderAIRules& settings, const RTSCommanderUnits& units, const BehaviorTree& tree )
     {
         SW_ASSERT( tree.isValid() && "the commander behavior tree must be read from data (BehaviorTreeAsset) before the AI starts" );
+        const bool bKeysDeclared = tree.validateBlackboard( _blackboard, "commander" ); // 틀린 키마다 오류를 남긴다
+        SW_ASSERT( bKeysDeclared && "the commander behavior tree names a blackboard key the AI does not declare" );
         _pWorld   = pWorld;
         _player   = player;
         _settings = settings;
@@ -67,7 +69,7 @@ namespace sw
         const RTSUnit* pDepot = _pWorld->findUnit( findDepot() );
         if ( pDepot != nullptr && float3::getHorizontalDistance( pDepot->_position, event._position ) > _settings._defendRadius )
             return;
-        _blackboard.setVector( getThreatKey(), event._position );
+        _blackboard.set( RTSCommanderAIInternal::kThreatKey, event._position );
     }
 
     void RTSCommanderAI::serializeState( StateIO& io )
@@ -153,14 +155,14 @@ namespace sw
     {
         RTSCommanderAI&        self   = *static_cast<RTSCommanderAI*>( context._pOwner );
         Blackboard&            board  = *context._world.find<BlackboardWriteSlot>(); // 러너가 틱마다 채운다
-        const optional<float3> threat = board.getVector( getThreatKey() );
+        const optional<float3> threat = board.get( RTSCommanderAIInternal::kThreatKey );
         if ( threat.has_value() == false )
             return ActionResult::Failed; // 위협 자리가 없으면 막을 곳이 없다
         vector<RTSUnitID> listArmy;
         self.collectArmy( listArmy );
         if ( listArmy.empty() == false )
             (void)self._pWorld->issueGroupMove( listArmy, *threat, true );
-        board.clearValue( getThreatKey() );
+        board.clearValue( RTSCommanderAIInternal::kThreatKey );
         return ActionResult::Succeeded;
     }
 

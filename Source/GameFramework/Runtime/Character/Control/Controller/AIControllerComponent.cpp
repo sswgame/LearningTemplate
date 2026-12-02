@@ -122,6 +122,12 @@ namespace sw
             _pBehaviorTree = nullptr;
             return false;
         }
+        if ( _pBehaviorTree->getTree().validateBlackboard( _blackboard, _behaviorTree.path() ) == false )
+        {
+            SW_LOG_ERROR_ID( "AIControllerComponent.BehaviorTreeBlackboard", "AI controller '%#' cannot run behavior tree '%#': its blackboard keys do not match - it stands still", name, _behaviorTree.path() );
+            _pBehaviorTree = nullptr;
+            return false;
+        }
         // 트리의 동작 · 조건이 이 조종자를 칸으로 찾는다(`AIControllerSlot`). 블랙보드 칸과 씨앗은 실행기가 틱마다 얹는다.
         GameplayContext world;
         world.set<AIControllerSlot>( this );

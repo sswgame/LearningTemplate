@@ -64,110 +64,127 @@ namespace sw
         return string( "-" );
     }
 
-    void Blackboard::collectKeys( vector<hashed_string>& outListKey ) const
-    {
-        outListKey.clear();
-        for ( const auto& [key, value] : _mapValue )
-        {
-            (void)value;
-            outListKey.push_back( key );
-        }
-        VectorUtil::sort( outListKey, []( const hashed_string& left, const hashed_string& right )
-        { return string_view( left.c_str() ) < string_view( right.c_str() ); } );
-    }
-
     Blackboard::Blackboard()
-        : _mapValue{}
+        : _listEntry{}
         , _revision{ 0 }
     {
     }
 
-    BlackboardValue& Blackboard::acquireValue( const hashed_string& key, BlackboardValueKind type )
+    void Blackboard::declareKey( const hashed_string& name, BlackboardKeyHash hash, BlackboardValueKind kind )
     {
-        BlackboardValue& value = _mapValue[key];
-        value._type            = type;
+        const optional<uint32> index = findIndex( hash );
+        if ( index.has_value() )
+        {
+            const Entry& entry = _listEntry[*index];
+            if ( entry._kind != kind )
+                SW_LOG_ERROR_ID( "Blackboard.KeyKindConflict", "blackboard key '%#' is declared twice with different kinds (%# and %#)", name.c_str(), static_cast<uint32>( entry._kind ), static_cast<uint32>( kind ) );
+            SW_ASSERT( entry._kind == kind );
+            return;
+        }
+        Entry entry{};
+        entry._name = name;
+        entry._hash = hash;
+        entry._kind = kind;
+        _listEntry.push_back( entry );
+    }
+
+    optional<uint32> Blackboard::findIndex( BlackboardKeyHash hash ) const
+    {
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
+        {
+            if ( _listEntry[index]._hash == hash )
+                return index;
+        }
+        return nullopt;
+    }
+
+    optional<uint32> Blackboard::requireIndex( BlackboardKeyHash hash, const utf8* pName ) const
+    {
+        const optional<uint32> index = findIndex( hash );
+        if ( index.has_value() == false )
+            SW_LOG_ERROR_ID( "Blackboard.UndeclaredKey", "blackboard key '%#' is used but its owner never declared it (Blackboard::declare)", pName );
+        SW_ASSERT( index.has_value() );
+        return index;
+    }
+
+    const BlackboardValue* Blackboard::findDeclared( BlackboardKeyHash hash, const utf8* pName ) const
+    {
+        const optional<uint32> index = requireIndex( hash, pName );
+        return index.has_value() ? &_listEntry[*index]._value : nullptr;
+    }
+
+    BlackboardValue* Blackboard::acquireValue( BlackboardKeyHash hash, const utf8* pName )
+    {
+        const optional<uint32> index = requireIndex( hash, pName );
+        if ( index.has_value() == false )
+            return nullptr;
+        Entry& entry       = _listEntry[*index];
+        entry._value._type = entry._kind;
         ++_revision;
-        return value;
+        return &entry._value;
     }
 
-    void Blackboard::setFloat( const hashed_string& key, float32 value )
+    void Blackboard::clearAt( const optional<uint32>& index )
     {
-        acquireValue( key, BlackboardValueKind::Float )._float = value;
+        if ( index.has_value() == false )
+            return;
+        BlackboardValue& value = _listEntry[*index]._value;
+        if ( value._type == BlackboardValueKind::None )
+            return;
+        value = BlackboardValue{};
+        ++_revision;
     }
 
-    void Blackboard::setInt( const hashed_string& key, int32 value )
+    bool Blackboard::isValueSet( const BlackboardValue* pValue )
     {
-        acquireValue( key, BlackboardValueKind::Int )._int = value;
-    }
-
-    void Blackboard::setBool( const hashed_string& key, bool bValue )
-    {
-        acquireValue( key, BlackboardValueKind::Bool )._int = bValue ? 1 : 0;
-    }
-
-    void Blackboard::setVector( const hashed_string& key, const float3& value )
-    {
-        acquireValue( key, BlackboardValueKind::Vector )._vector = value;
-    }
-
-    void Blackboard::setObject( const hashed_string& key, uint64 objectID )
-    {
-        acquireValue( key, BlackboardValueKind::Object )._object = objectID;
-    }
-
-    bool Blackboard::copyValue( const hashed_string& from, const hashed_string& to )
-    {
-        const BlackboardValue* pSource = findValue( from );
-        if ( pSource == nullptr || pSource->_type == BlackboardValueKind::None )
+        if ( pValue == nullptr )
             return false;
-        const BlackboardValue copied     = *pSource; // 대상 칸을 만들며 표가 다시 자리를 잡아도 원본을 잃지 않게 먼저 베낀다
-        acquireValue( to, copied._type ) = copied;
-        return true;
-    }
-
-    void Blackboard::clearValue( const hashed_string& key )
-    {
-        if ( _mapValue.erase( key ) > 0 )
-            ++_revision;
+        if ( pValue->_type == BlackboardValueKind::Object )
+            return pValue->_object != 0;
+        if ( pValue->_type == BlackboardValueKind::Bool )
+            return pValue->_int != 0;
+        return pValue->_type != BlackboardValueKind::None;
     }
 
     void Blackboard::clear()
     {
-        _mapValue.clear();
+        for ( Entry& entry : _listEntry )
+        {
+            entry._value = BlackboardValue{};
+        }
         ++_revision;
     }
 
     void Blackboard::shiftWorldOrigin( const float3& delta )
     {
-        for ( auto& [key, value] : _mapValue )
+        for ( Entry& entry : _listEntry )
         {
-            (void)key;
-            if ( value._type == BlackboardValueKind::Vector )
-                value._vector = value._vector + delta;
+            if ( entry._value._type == BlackboardValueKind::Vector )
+                entry._value._vector = entry._value._vector + delta;
         }
     }
 
     void Blackboard::serializeState( StateIO& io, const WorldOrigin& origin )
     {
-        struct Entry
+        struct SavedValue
         {
             hashed_string   _key{};
             BlackboardValue _value{};
         };
-        vector<Entry> listEntry;
+        vector<SavedValue> listSaved;
         if ( io.isWriting() )
         {
             vector<hashed_string> listKey;
-            collectKeys( listKey ); // 이름순 — 같은 값이면 같은 바이트다
+            collectKeys( listKey ); // 이름순이라 같은 값이면 같은 바이트다
             for ( const hashed_string& key : listKey )
             {
-                listEntry.push_back( Entry{ key, *findValue( key ) } );
+                listSaved.push_back( SavedValue{ key, *findValue( key ) } );
             }
         }
-        io.list( listEntry, sizeof( uint32 ) + sizeof( uint8 ), [&io, &origin]( Entry& entry )
+        io.list( listSaved, sizeof( uint32 ) + sizeof( uint8 ), [&io, &origin]( SavedValue& saved )
         {
-            BlackboardValue& value = entry._value;
-            io.value( entry._key );
+            BlackboardValue& value = saved._value;
+            io.value( saved._key );
             io.enumValue( value._type, BlackboardValueKind::Object );
             switch ( value._type )
             {
@@ -203,74 +220,117 @@ namespace sw
         } );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _mapValue.clear();
-        for ( Entry& entry : listEntry )
+        bool bDeclared = true;
+        for ( const SavedValue& saved : listSaved )
         {
-            _mapValue[entry._key] = entry._value;
+            const optional<uint32> index = findIndexByName( saved._key );
+            bDeclared                    = bDeclared && index.has_value() && _listEntry[*index]._kind == saved._value._type;
+        }
+        if ( io.check( bDeclared ) == false )
+            return;
+        for ( Entry& entry : _listEntry )
+        {
+            entry._value = BlackboardValue{};
+        }
+        for ( const SavedValue& saved : listSaved )
+        {
+            _listEntry[*findIndexByName( saved._key )]._value = saved._value;
         }
         ++_revision;
     }
 
-    bool Blackboard::isSet( const hashed_string& key ) const
+    optional<uint32> Blackboard::findIndexByName( const hashed_string& name ) const
     {
-        const BlackboardValue* pValue = findValue( key );
-        if ( pValue == nullptr )
-            return false;
-        // 오브젝트는 0(없음)이면, 참거짓은 false 면 "없다" 로 본다 — 언리얼 Is Set 과 같다.
-        if ( pValue->_type == BlackboardValueKind::Object )
-            return pValue->_object != 0;
-        if ( pValue->_type == BlackboardValueKind::Bool )
-            return pValue->_int != 0;
-        return pValue->_type != BlackboardValueKind::None;
-    }
-
-    optional<float32> Blackboard::getFloat( const hashed_string& key ) const
-    {
-        const BlackboardValue* pValue = findValue( key );
-        if ( pValue == nullptr || pValue->_type == BlackboardValueKind::None )
-            return nullopt;
-        return pValue->computeNumeric();
-    }
-
-    optional<int32> Blackboard::getInt( const hashed_string& key ) const
-    {
-        const BlackboardValue* pValue = findValue( key );
-        if ( pValue == nullptr )
-            return nullopt;
-        if ( pValue->_type == BlackboardValueKind::Int || pValue->_type == BlackboardValueKind::Bool )
-            return pValue->_int;
-        if ( pValue->_type == BlackboardValueKind::Float )
-            return static_cast<int32>( pValue->_float );
+        for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
+        {
+            if ( _listEntry[index]._name == name )
+                return index;
+        }
         return nullopt;
     }
 
-    optional<bool> Blackboard::getBool( const hashed_string& key ) const
+    const BlackboardValue* Blackboard::findValue( const hashed_string& name ) const
     {
-        const BlackboardValue* pValue = findValue( key );
-        if ( pValue == nullptr || pValue->_type == BlackboardValueKind::None )
-            return nullopt;
-        return pValue->computeNumeric() != 0.0f;
+        const optional<uint32> index = findIndexByName( name );
+        return index.has_value() ? &_listEntry[*index]._value : nullptr;
     }
 
-    optional<float3> Blackboard::getVector( const hashed_string& key ) const
+    BlackboardValueKind Blackboard::getDeclaredKind( const hashed_string& name ) const
     {
-        const BlackboardValue* pValue = findValue( key );
-        if ( pValue == nullptr || pValue->_type != BlackboardValueKind::Vector )
-            return nullopt;
-        return pValue->_vector;
+        const optional<uint32> index = findIndexByName( name );
+        return index.has_value() ? _listEntry[*index]._kind : BlackboardValueKind::None;
     }
 
-    optional<uint64> Blackboard::getObject( const hashed_string& key ) const
+    optional<float3> Blackboard::findPositionByName( const hashed_string& name ) const
     {
-        const BlackboardValue* pValue = findValue( key );
-        if ( pValue == nullptr || pValue->_type != BlackboardValueKind::Object )
+        const optional<uint32> index = findIndexByName( name );
+        if ( index.has_value() == false || _listEntry[*index]._kind != BlackboardValueKind::Vector )
+        {
+            SW_LOG_ERROR_ID( "Blackboard.NotPositionKey", "blackboard key '%#' is not a declared position key", name.c_str() );
             return nullopt;
-        return pValue->_object;
+        }
+        const BlackboardValue& value = _listEntry[*index]._value;
+        return value._type == BlackboardValueKind::Vector ? optional<float3>{ value._vector } : nullopt;
     }
 
-    const BlackboardValue* Blackboard::findValue( const hashed_string& key ) const
+    bool Blackboard::setNumberByName( const hashed_string& name, float32 value )
     {
-        const auto mapIter = _mapValue.find( key );
-        return mapIter != _mapValue.end() ? &mapIter->second : nullptr;
+        const optional<uint32> index  = findIndexByName( name );
+        Entry*                 pEntry = index.has_value() ? &_listEntry[*index] : nullptr;
+        if ( pEntry == nullptr || ( pEntry->_kind != BlackboardValueKind::Float && pEntry->_kind != BlackboardValueKind::Int && pEntry->_kind != BlackboardValueKind::Bool ) )
+        {
+            SW_LOG_ERROR_ID( "Blackboard.NotNumberKey", "blackboard key '%#' is not a declared number key", name.c_str() );
+            return false;
+        }
+        pEntry->_value._type = pEntry->_kind;
+        if ( pEntry->_kind == BlackboardValueKind::Float )
+            pEntry->_value._float = value;
+        else if ( pEntry->_kind == BlackboardValueKind::Int )
+            pEntry->_value._int = static_cast<int32>( value );
+        else
+            pEntry->_value._int = value != 0.0f ? 1 : 0;
+        ++_revision;
+        return true;
+    }
+
+    bool Blackboard::copyByName( const hashed_string& from, const hashed_string& to )
+    {
+        const optional<uint32> fromIndex = findIndexByName( from );
+        const optional<uint32> toIndex   = findIndexByName( to );
+        if ( fromIndex.has_value() == false || toIndex.has_value() == false || _listEntry[*fromIndex]._kind != _listEntry[*toIndex]._kind )
+        {
+            SW_LOG_ERROR_ID( "Blackboard.CopyKindMismatch", "blackboard copy '%#' -> '%#' needs two declared keys of the same kind", from.c_str(), to.c_str() );
+            return false;
+        }
+        const BlackboardValue& source = _listEntry[*fromIndex]._value;
+        if ( source._type == BlackboardValueKind::None )
+            return false;
+        _listEntry[*toIndex]._value = source;
+        ++_revision;
+        return true;
+    }
+
+    bool Blackboard::clearByName( const hashed_string& name )
+    {
+        const optional<uint32> index = findIndexByName( name );
+        if ( index.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "Blackboard.UndeclaredKey", "blackboard key '%#' is used but its owner never declared it (Blackboard::declare)", name.c_str() );
+            return false;
+        }
+        clearAt( index );
+        return true;
+    }
+
+    void Blackboard::collectKeys( vector<hashed_string>& outListKey ) const
+    {
+        outListKey.clear();
+        for ( const Entry& entry : _listEntry )
+        {
+            if ( entry._value._type != BlackboardValueKind::None )
+                outListKey.push_back( entry._name );
+        }
+        VectorUtil::sort( outListKey, []( const hashed_string& left, const hashed_string& right )
+        { return string_view( left.c_str() ) < string_view( right.c_str() ); } );
     }
 } // namespace sw

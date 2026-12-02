@@ -260,17 +260,28 @@ namespace sw
                 if ( pBoard == nullptr )
                     return; // AI 가 없는 대상(플레이어 · 물체)은 할 일이 없다
                 const hashed_string key( context._pModule->getText( hashed_string( "key" ) ).c_str() );
+                if ( isListened( *pBoard, key ) == false )
+                    return;
                 if ( context._bConditionTrue == SW_TRUE )
-                    pBoard->setFloat( key, context._pModule->evaluateNumber( hashed_string( "value" ), context._world ) );
+                    (void)pBoard->setNumberByName( key, context._pModule->evaluateNumber( hashed_string( "value" ), context._world ) ); // 수치 키가 아니면 오류를 남긴다
                 else
-                    pBoard->clearValue( key );
+                    (void)pBoard->clearByName( key );
             }
 
             void onExit( ZoneEventContext& context ) const override
             {
-                if ( Blackboard* const pBoard = context._world.find<BlackboardWriteSlot>() )
-                    pBoard->clearValue( hashed_string( context._pModule->getText( hashed_string( "key" ) ).c_str() ) );
+                Blackboard* const   pBoard = context._world.find<BlackboardWriteSlot>();
+                const hashed_string key( context._pModule->getText( hashed_string( "key" ) ).c_str() );
+                if ( pBoard != nullptr && isListened( *pBoard, key ) )
+                    (void)pBoard->clearByName( key );
             }
+
+        private:
+            /**
+             * @brief 대상 AI 가 키 @p key 를 선언했으면 true 입니다. 지역은 들어온 모든 AI 에 같은 키를 알리고, 그 키를 읽는 AI 만 선언한다.
+             * @details 지역을 읽을 때는 어느 AI 가 들어올지 몰라 대조할 수 없다. 언리얼 블랙보드도 에셋에 없는 키에 값을 두면 아무 일도 하지 않는다.
+             */
+            static bool isListened( const Blackboard& board, const hashed_string& key ) { return board.getDeclaredKind( key ) != BlackboardValueKind::None; }
         };
 
         /**

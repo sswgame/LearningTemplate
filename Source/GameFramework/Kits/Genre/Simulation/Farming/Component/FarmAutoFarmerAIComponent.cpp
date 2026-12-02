@@ -39,7 +39,7 @@ namespace sw
                 Till,
                 Count
             };
-            static constexpr auto kArrTileKey = makeKeyedEnumTable<TileJob, const utf8*>( {
+            static constexpr auto kArrTileKey = makeKeyedEnumTable<TileJob, BlackboardKey<float3>>( {
                 {TileJob::Harvest, "HarvestTile"},
                 {  TileJob::Water,   "WaterTile"},
                 {    TileJob::Sow,     "SowTile"},
@@ -47,7 +47,25 @@ namespace sw
             } );
 
             /** @brief 손에 든 도구의 참거짓 키입니다(`FarmTool` 순서). */
-            static constexpr const utf8* kArrHoldingKey[] = { "HoldingHoe", "HoldingWateringCan", "HoldingSeeds", "HoldingHand" };
+            static constexpr BlackboardKey<bool> kArrHoldingKey[] = { { "HoldingHoe" }, { "HoldingWateringCan" }, { "HoldingSeeds" }, { "HoldingHand" } };
+
+            static constexpr BlackboardKey<bool>    kFarmReadyKey{ "FarmReady" };
+            static constexpr BlackboardKey<float32> kActionTimerKey{ "ActionTimer" };       ///< 트리가 두고 감각이 줄인다(행동 간격)
+            static constexpr BlackboardKey<float32> kBuyRemainingKey{ "BuyRemaining" };     ///< 트리가 두고 줄인다(가게에서 이어서 살 개수)
+            static constexpr BlackboardKey<int32>   kSeedCountAtBuyKey{ "SeedCountAtBuy" }; ///< 트리가 `SelectedSeedCount` 를 베껴 둔다
+            static constexpr BlackboardKey<float3>  kStandPositionKey{ "StandPosition" };   ///< 트리가 일 칸 자리를 베껴 둔다
+            static constexpr BlackboardKey<float3>  kPlayerPositionKey{ "PlayerPosition" };
+            static constexpr BlackboardKey<bool>    kFacingUpKey{ "FacingUp" };
+            static constexpr BlackboardKey<bool>    kNearShopKey{ "NearShop" };
+            static constexpr BlackboardKey<int32>   kStaminaKey{ "Stamina" };
+            static constexpr BlackboardKey<bool>    kTiredKey{ "Tired" };
+            static constexpr BlackboardKey<int32>   kProduceCountKey{ "ProduceCount" };
+            static constexpr BlackboardKey<int32>   kSelectedSeedCountKey{ "SelectedSeedCount" };
+            static constexpr BlackboardKey<bool>    kSeedSelectedKey{ "SeedSelected" };
+            static constexpr BlackboardKey<bool>    kHasSeedKey{ "HasSeed" };
+            static constexpr BlackboardKey<bool>    kCanAffordSeedKey{ "CanAffordSeed" };
+            static constexpr BlackboardKey<float3>  kShipSpotKey{ "ShipSpot" };
+            static constexpr BlackboardKey<float3>  kShopSpotKey{ "ShopSpot" };
 
             /** @brief 이번 계절에 자라는 씨앗의 순번입니다(가진 것 먼저). 없으면 없음입니다. */
             static optional<int32> findSeasonalSeed( const CropCatalog& catalog, const Inventory& bag, const vector<hashed_string>& listSeed, const hashed_string& season )
@@ -112,13 +130,13 @@ namespace sw
                         if ( job == TileJob::Count || arrFound[job] )
                             continue;
                         arrFound[job] = true;
-                        blackboard.setVector( hashed_string{ string_view{ kArrTileKey[job] } }, origin.toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, 0.0f, -1.0f } ) );
+                        blackboard.set( kArrTileKey[job], origin.toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, 0.0f, -1.0f } ) );
                     }
                 }
                 for ( const TileJob job : EnumRange<TileJob>{} )
                 {
                     if ( arrFound[job] == false )
-                        blackboard.clearValue( hashed_string{ string_view{ kArrTileKey[job] } } );
+                        blackboard.clearValue( kArrTileKey[job] );
                 }
             }
         };
@@ -130,20 +148,34 @@ namespace sw
     FarmAutoFarmerAIComponent::FarmAutoFarmerAIComponent()
         : _gameMode{}
     {
+        using Internal = FarmAutoFarmerAIComponentInternal;
         requireBehaviorTree();
+        Blackboard& blackboard = getBlackboard();
+        for ( const BlackboardKey<float3>& key : Internal::kArrTileKey )
+        {
+            blackboard.declare( key );
+        }
+        for ( const BlackboardKey<bool>& key : Internal::kArrHoldingKey )
+        {
+            blackboard.declare( key );
+        }
+        blackboard.declare( Internal::kFarmReadyKey, Internal::kActionTimerKey, Internal::kBuyRemainingKey, Internal::kSeedCountAtBuyKey, Internal::kStandPositionKey,
+                            Internal::kPlayerPositionKey, Internal::kFacingUpKey, Internal::kNearShopKey, Internal::kStaminaKey, Internal::kTiredKey, Internal::kProduceCountKey,
+                            Internal::kSelectedSeedCountKey, Internal::kSeedSelectedKey, Internal::kHasSeedKey, Internal::kCanAffordSeedKey, Internal::kShipSpotKey, Internal::kShopSpotKey );
         // 트리가 읽고 고치는 칸의 처음 값이다(행동 간격 타이머 · 가게에서 이어서 살 개수).
-        getBlackboard().setFloat( "ActionTimer", 0.0f );
-        getBlackboard().setFloat( "BuyRemaining", 0.0f );
-        getBlackboard().setFloat( "SeedCountAtBuy", 0.0f );
+        blackboard.set( Internal::kActionTimerKey, 0.0f );
+        blackboard.set( Internal::kBuyRemainingKey, 0.0f );
+        blackboard.set( Internal::kSeedCountAtBuyKey, 0 );
     }
 
     ActionResult FarmAutoFarmerAIComponent::taskWalkUpTo( ActionContext& context, const FarmWalkUpToParams& params )
     {
+        using Internal                     = FarmAutoFarmerAIComponentInternal;
         AIControllerComponent* pController = context._world.find<AIControllerSlot>();
         const Blackboard*      pBlackboard = context._world.find<BlackboardSlot>();
-        const optional<float3> spot        = pBlackboard != nullptr ? optional<float3>{ pBlackboard->getVector( params._key ) } : nullopt;
-        const optional<float3> position    = pBlackboard != nullptr ? optional<float3>{ pBlackboard->getVector( "PlayerPosition" ) } : nullopt;
-        const optional<bool>   facingUp    = pBlackboard != nullptr ? optional<bool>{ pBlackboard->getBool( "FacingUp" ) } : nullopt;
+        const optional<float3> spot        = pBlackboard != nullptr ? pBlackboard->findPositionByName( params._key ) : nullopt;
+        const optional<float3> position    = pBlackboard != nullptr ? pBlackboard->get( Internal::kPlayerPositionKey ) : nullopt;
+        const optional<bool>   facingUp    = pBlackboard != nullptr ? pBlackboard->get( Internal::kFacingUpKey ) : nullopt;
         const bool             bCannotWalk = context._bAborted == SW_TRUE || pController == nullptr || spot.has_value() == false || position.has_value() == false || facingUp.has_value() == false;
         if ( bCannotWalk )
             return ActionResult::Failed;
@@ -174,39 +206,39 @@ namespace sw
         const InventoryComponent*    pBag       = pPlayer != nullptr ? pPlayer->getComponent<InventoryComponent>() : nullptr;
         const WalletComponent*       pWallet    = pPlayer != nullptr ? pPlayer->getComponent<WalletComponent>() : nullptr;
         const bool                   bReady     = pState != nullptr && pBag != nullptr && pWallet != nullptr && pGameMode->isStarted();
-        blackboard.setBool( "FarmReady", bReady );
+        blackboard.set( Internal::kFarmReadyKey, bReady );
         if ( bReady == false )
             return;
-        const optional<float32> actionTimer = blackboard.getFloat( "ActionTimer" );
+        const optional<float32> actionTimer = blackboard.get( Internal::kActionTimerKey );
         SW_ASSERT( actionTimer.has_value() && "the constructor seeds ActionTimer and nothing clears it" );
-        blackboard.setFloat( "ActionTimer", *actionTimer - context._deltaTime.count() );
+        blackboard.set( Internal::kActionTimerKey, *actionTimer - context._deltaTime.count() );
 
         const FarmGameModeComponent& gameMode = *pGameMode;
         const Inventory&             bag      = pBag->getInventory();
         const CropCatalog&           catalog  = gameMode.getCropCatalog();
         const vector<hashed_string>& listSeed = gameMode.getSeeds();
-        blackboard.setVector( "PlayerPosition", pManager->getWorldOrigin().toLocal( gameMode.getPlayerPosition() ) ); // 블랙보드의 자리는 씬 자리다(원점 이동이 옮긴다)
-        blackboard.setBool( "FacingUp", gameMode.getFacing()._z > 0.5f );
-        blackboard.setBool( "NearShop", gameMode.isNearShop() );
-        blackboard.setInt( "Stamina", gameMode.getStamina() );
-        blackboard.setBool( "Tired", gameMode.getStamina() < Internal::kTiredStamina || gameMode.getHourOfDay() >= Internal::kTiredHour || gameMode.getDayStarted() < pState->getClock().getDay() );
-        blackboard.setInt( "ProduceCount", Internal::countProduce( catalog, bag ) );
-        blackboard.setInt( "SelectedSeedCount", listSeed.empty() ? 0 : bag.getItemCount( listSeed[static_cast<size_t>( gameMode.getSelectedSeedIndex() )] ) );
+        blackboard.set( Internal::kPlayerPositionKey, pManager->getWorldOrigin().toLocal( gameMode.getPlayerPosition() ) ); // 블랙보드의 자리는 씬 자리다(원점 이동이 옮긴다)
+        blackboard.set( Internal::kFacingUpKey, gameMode.getFacing()._z > 0.5f );
+        blackboard.set( Internal::kNearShopKey, gameMode.isNearShop() );
+        blackboard.set( Internal::kStaminaKey, static_cast<int32>( gameMode.getStamina() ) );
+        blackboard.set( Internal::kTiredKey, gameMode.getStamina() < Internal::kTiredStamina || gameMode.getHourOfDay() >= Internal::kTiredHour || gameMode.getDayStarted() < pState->getClock().getDay() );
+        blackboard.set( Internal::kProduceCountKey, Internal::countProduce( catalog, bag ) );
+        blackboard.set( Internal::kSelectedSeedCountKey, listSeed.empty() ? 0 : static_cast<int32>( bag.getItemCount( listSeed[static_cast<size_t>( gameMode.getSelectedSeedIndex() )] ) ) );
         for ( size_t toolIndex = 0; toolIndex < SW_COUNT_OF( Internal::kArrHoldingKey ); ++toolIndex )
         {
-            blackboard.setBool( hashed_string{ string_view{ Internal::kArrHoldingKey[toolIndex] } }, static_cast<size_t>( gameMode.getTool() ) == toolIndex );
+            blackboard.set( Internal::kArrHoldingKey[toolIndex], static_cast<size_t>( gameMode.getTool() ) == toolIndex );
         }
 
         // 이번 계절 씨앗(가진 것 먼저) — 디렉터의 고른 씨앗이 다르면 트리가 다음 씨앗을 누른다(판단마다 한 칸).
         const optional<int32> seasonalSeed  = Internal::findSeasonalSeed( catalog, bag, listSeed, pState->getClock().getSeasonName() );
         const CropDef*        pSeasonalCrop = seasonalSeed.has_value() ? catalog.findCropBySeed( listSeed[static_cast<size_t>( *seasonalSeed )] ) : nullptr;
         const bool            bHasSeed      = seasonalSeed.has_value() && bag.getItemCount( listSeed[static_cast<size_t>( *seasonalSeed )] ) > 0;
-        blackboard.setBool( "SeedSelected", seasonalSeed.has_value() == false || gameMode.getSelectedSeedIndex() == *seasonalSeed );
-        blackboard.setBool( "HasSeed", bHasSeed );
-        blackboard.setBool( "CanAffordSeed", pSeasonalCrop != nullptr && pWallet->getWallet().canAfford( gameMode.getCurrency(), pSeasonalCrop->_seedPrice ) );
+        blackboard.set( Internal::kSeedSelectedKey, seasonalSeed.has_value() == false || gameMode.getSelectedSeedIndex() == *seasonalSeed );
+        blackboard.set( Internal::kHasSeedKey, bHasSeed );
+        blackboard.set( Internal::kCanAffordSeedKey, pSeasonalCrop != nullptr && pWallet->getWallet().canAfford( gameMode.getCurrency(), pSeasonalCrop->_seedPrice ) );
         Internal::writeTileJob( gameMode.getField(), pManager->getWorldOrigin(), _cultivateLimit, seasonalSeed.has_value(), bHasSeed, blackboard );
-        blackboard.setVector( "ShipSpot", pManager->getWorldOrigin().toLocal( gameMode.getShippingBinPosition() + float3{ -1.0f, 0.0f, 0.0f } ) );
-        blackboard.setVector( "ShopSpot", pManager->getWorldOrigin().toLocal( gameMode.getShopPosition() + float3{ 1.8f, 0.0f, 0.0f } ) ); // 가게 앞면(1.4 m)과 몸 반지름 밖
+        blackboard.set( Internal::kShipSpotKey, pManager->getWorldOrigin().toLocal( gameMode.getShippingBinPosition() + float3{ -1.0f, 0.0f, 0.0f } ) );
+        blackboard.set( Internal::kShopSpotKey, pManager->getWorldOrigin().toLocal( gameMode.getShopPosition() + float3{ 1.8f, 0.0f, 0.0f } ) ); // 가게 앞면(1.4 m)과 몸 반지름 밖
     }
 
     // 자동 농부 트리 데이터(`data/ai/autofarmer.bt.xml`)가 `task` 속성으로 가리키는 이름이다.

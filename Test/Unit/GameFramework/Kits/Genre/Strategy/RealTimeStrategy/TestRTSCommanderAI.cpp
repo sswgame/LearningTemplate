@@ -40,7 +40,7 @@ namespace
         static inline const hashed_string kBarracks{ "barracks" };
         static inline const hashed_string kWorker{ "worker" };
         static inline const hashed_string kMarine{ "marine" };
-        static inline const hashed_string kThreat{ "Threat" };
+        static constexpr BlackboardKey<float3> kThreat{ "Threat" }; // 지휘관이 선언한 키와 같은 이름 · 종류
         static inline int32               s_thinkCount = 0;
 
         RTSCatalog          _catalog;
@@ -233,7 +233,7 @@ SW_TEST_CASE( RTSCommanderAITest, NotifyFiltersAttackEvents )
     SW_EXPECT_FALSE( rig._ai.getBlackboard().isSet( Rig::kThreat ) );
 
     rig._ai.notify( rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } ) );
-    const sw::optional<float3> threat = rig._ai.getBlackboard().getVector( Rig::kThreat );
+    const sw::optional<float3> threat = rig._ai.getBlackboard().get( Rig::kThreat );
     SW_REQUIRE_TRUE( threat.has_value() );
     SW_EXPECT_NEAR( depot._x + 2.0f, threat->_x, 1.0e-4f );
 }

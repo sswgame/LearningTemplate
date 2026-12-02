@@ -159,7 +159,12 @@ namespace sw
         [[nodiscard]] expected<int32> addMoveTo( optional<int32> parent, const hashed_string& destinationKey, float32 repathDistance = 0.5f );
 
         /** @brief 트리가 올바르면 true 입니다. 루트가 있고, 데코레이터는 자식이 꼭 하나, 컴포짓은 하나 이상, 작업과 조건은 함수가 있어야 합니다. */
-        bool                isValid() const;
+        bool isValid() const;
+        /**
+         * @brief 트리가 이름으로 부르는 블랙보드 키(조건 `blackboard` · `hasBlackboard`, `blackboard.*` 동작, 이동 노드)가 @p blackboard 에 선언돼 있고 종류가 맞는지 봅니다.
+         * @details 트리를 쓰는 쪽이 붙일 때 부른다(언리얼 BT 가 BlackboardAsset 의 키를 고르는 자리). 틀린 키마다 오류를 남기고 하나라도 틀리면 false 다.
+         */
+        [[nodiscard]] bool  validateBlackboard( const Blackboard& blackboard, string_view treeName ) const;
         const BehaviorNode& getNode( int32 index ) const { return _listNode[static_cast<size_t>( index )]; }
         int32               getNodeCount() const { return static_cast<int32>( _listNode.size() ); }
         bool                isDecorator( int32 index ) const;

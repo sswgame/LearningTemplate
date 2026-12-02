@@ -37,13 +37,34 @@ namespace sw
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
     };
 
+    namespace
+    {
+        struct ShooterEnemyAIControllerComponentInternal
+        {
+            static constexpr BlackboardKey<float3>  kPlayerFeetKey{ "PlayerFeet" };
+            static constexpr BlackboardKey<float32> kPlayerDistanceKey{ "PlayerDistance" };
+            static constexpr BlackboardKey<float32> kReachKey{ "Reach" };
+            static constexpr BlackboardKey<float32> kStopDistanceKey{ "StopDistance" };
+            static constexpr BlackboardKey<bool>    kPlayerAliveKey{ "PlayerAlive" };
+            static constexpr BlackboardKey<bool>    kRisingKey{ "Rising" };
+            static constexpr BlackboardKey<bool>    kChasingKey{ "Chasing" };
+            static constexpr BlackboardKey<bool>    kAttackingKey{ "Attacking" };
+            static constexpr BlackboardKey<bool>    kStaggeredKey{ "Staggered" };
+            static constexpr BlackboardKey<bool>    kDyingKey{ "Dying" };
+        };
+    } // namespace
+
     ShooterEnemyAIControllerComponent::ShooterEnemyAIControllerComponent()
     {
+        using Internal = ShooterEnemyAIControllerComponentInternal;
         requireBehaviorTree();
+        getBlackboard().declare( Internal::kPlayerFeetKey, Internal::kPlayerDistanceKey, Internal::kReachKey, Internal::kStopDistanceKey, Internal::kPlayerAliveKey, Internal::kRisingKey,
+                                 Internal::kChasingKey, Internal::kAttackingKey, Internal::kStaggeredKey, Internal::kDyingKey );
     }
 
     void ShooterEnemyAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
     {
+        using Internal = ShooterEnemyAIControllerComponentInternal;
         (void)context;
         Blackboard&                     blackboard = getBlackboard();
         const GameObject*               pPawnOwner = pawn.getOwner();
@@ -54,21 +75,21 @@ namespace sw
         const ShooterPlayerView* pTarget = pGameMode != nullptr ? pGameMode->findNearestPlayer( pEnemy->getPosition() ) : nullptr;
         if ( pTarget == nullptr || pEnemy->isAlive() == false )
         {
-            blackboard.clearValue( "PlayerFeet" );
+            blackboard.clearValue( Internal::kPlayerFeetKey );
             return;
         }
         const AbsolutePosition& target = pTarget->_feet;
-        blackboard.setVector( "PlayerFeet", pManager->getWorldOrigin().toLocal( target ) ); // 이동 · 시선은 씬 자리다
-        blackboard.setFloat( "PlayerDistance", float3::getHorizontalDistance( target._value, pEnemy->getPosition()._value ) );
-        blackboard.setFloat( "Reach", pEnemy->getReach() );
-        blackboard.setFloat( "StopDistance", pEnemy->getReach() * pEnemy->getStopFraction() );
-        blackboard.setBool( "PlayerAlive", pTarget->_bAlive == SW_TRUE );
+        blackboard.set( Internal::kPlayerFeetKey, pManager->getWorldOrigin().toLocal( target ) ); // 이동 · 시선은 씬 자리다
+        blackboard.set( Internal::kPlayerDistanceKey, float3::getHorizontalDistance( target._value, pEnemy->getPosition()._value ) );
+        blackboard.set( Internal::kReachKey, pEnemy->getReach() );
+        blackboard.set( Internal::kStopDistanceKey, pEnemy->getReach() * pEnemy->getStopFraction() );
+        blackboard.set( Internal::kPlayerAliveKey, pTarget->_bAlive == SW_TRUE );
         const ShooterEnemyPhase phase = pEnemy->getPhase();
-        blackboard.setBool( "Rising", phase == ShooterEnemyPhase::Rising );
-        blackboard.setBool( "Chasing", phase == ShooterEnemyPhase::Chasing );
-        blackboard.setBool( "Attacking", phase == ShooterEnemyPhase::Attacking );
-        blackboard.setBool( "Staggered", phase == ShooterEnemyPhase::Staggered );
-        blackboard.setBool( "Dying", phase == ShooterEnemyPhase::Dying );
+        blackboard.set( Internal::kRisingKey, phase == ShooterEnemyPhase::Rising );
+        blackboard.set( Internal::kChasingKey, phase == ShooterEnemyPhase::Chasing );
+        blackboard.set( Internal::kAttackingKey, phase == ShooterEnemyPhase::Attacking );
+        blackboard.set( Internal::kStaggeredKey, phase == ShooterEnemyPhase::Staggered );
+        blackboard.set( Internal::kDyingKey, phase == ShooterEnemyPhase::Dying );
     }
 } // namespace sw
 

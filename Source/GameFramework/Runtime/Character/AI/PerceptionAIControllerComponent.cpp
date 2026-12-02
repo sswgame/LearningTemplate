@@ -71,7 +71,11 @@ namespace sw
     {
         struct PerceptionAIControllerComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "AIPC" };
+            static constexpr FormatDesc             kStateFormat{ "AIPC" };
+            static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
+            static constexpr BlackboardKey<float3>  kSeenPositionKey{ "SeenPosition" };
+            static constexpr BlackboardKey<float32> kSeenDistanceKey{ "SeenDistance" };
+            static constexpr BlackboardKey<float3>  kAlertPositionKey{ "AlertPosition" };
         };
 
         const StatefulComponentRegistrar<PerceptionAIControllerComponent> s_perceptionAIControllerComponentStateRegistration{ "PerceptionAIControllerComponent" };
@@ -82,7 +86,9 @@ namespace sw
         , _memoryDurationSeconds{ Duration::fromSeconds( 5 ) }
         , _perception{}
     {
+        using Internal = PerceptionAIControllerComponentInternal;
         requireBehaviorTree();
+        getBlackboard().declare( Internal::kSelfPositionKey, Internal::kSeenPositionKey, Internal::kSeenDistanceKey, Internal::kAlertPositionKey );
     }
 
     SpawnStateReset PerceptionAIControllerComponent::resetToSpawnState()
@@ -121,16 +127,17 @@ namespace sw
         const float3  forward{ DeterministicMathUtil::sin( yaw ), 0.0f, DeterministicMathUtil::cos( yaw ) };
         _perception.sense( *pManager, _team, eye, forward, nullptr, context._deltaTime.count() );
 
-        blackboard.setVector( "SelfPosition", feet );
+        using Internal = PerceptionAIControllerComponentInternal;
+        blackboard.set( Internal::kSelfPositionKey, feet );
         if ( const AIPerceivedTarget* pSeen = _perception.findNearestSeen( eye ) )
         {
-            blackboard.setVector( "SeenPosition", pSeen->_lastKnownPosition );
-            blackboard.setFloat( "SeenDistance", float3::getHorizontalDistance( feet, pSeen->_lastKnownPosition ) );
+            blackboard.set( Internal::kSeenPositionKey, pSeen->_lastKnownPosition );
+            blackboard.set( Internal::kSeenDistanceKey, float3::getHorizontalDistance( feet, pSeen->_lastKnownPosition ) );
         }
         else
         {
-            blackboard.clearValue( "SeenPosition" );
-            blackboard.clearValue( "SeenDistance" );
+            blackboard.clearValue( Internal::kSeenPositionKey );
+            blackboard.clearValue( Internal::kSeenDistanceKey );
         }
         const AIPerceivedTarget* pAlert = nullptr;
         for ( const AIPerceivedTarget& target : _perception.getTargets() )
@@ -139,9 +146,9 @@ namespace sw
                 pAlert = &target;
         }
         if ( pAlert != nullptr )
-            blackboard.setVector( "AlertPosition", float3{ pAlert->_lastKnownPosition._x, feet._y, pAlert->_lastKnownPosition._z } ); // 폰은 땅을 걷는다 — 높이는 폰의 것
+            blackboard.set( Internal::kAlertPositionKey, float3{ pAlert->_lastKnownPosition._x, feet._y, pAlert->_lastKnownPosition._z } ); // 폰은 땅을 걷는다 — 높이는 폰의 것
         else
-            blackboard.clearValue( "AlertPosition" );
+            blackboard.clearValue( Internal::kAlertPositionKey );
     }
 } // namespace sw
 
