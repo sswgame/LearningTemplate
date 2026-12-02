@@ -12,11 +12,11 @@
 	<Launch variable="gv_firstScene" value="game/playground/maps/vfxvariant.scene.xml"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<LoadScene path="guid:3fcd0f83c113a08accb7a73b7f3ca1bc" timeoutFrames="600"/> <!-- editortest -->
-	<Screenshot file="uncovered.ppm" stability="None"/>
+	<Screenshot file="uncovered.ppm" stability="None"/> <!-- None: None 사진도 덮개를 기다리는지가 내용이다 -->
 	<ExpectLog id="Automation.HeldClockFrame" contains="covered by" atLeast="1"/>
 	<LoadScene path="guid:4f8605bb5f7e42a6655f075a019a7f74" timeoutFrames="600"/> <!-- skyshowcase(skysunset 시나리오가 LoadScene 바로 뒤 WaitRenderStable 로 쓰는 씬) -->
 	<WaitRenderStable/>
-	<Screenshot file="settled.ppm" stability="None"/>
+	<Screenshot file="settled.ppm" stability="None"/> <!-- None: 앞 WaitRenderStable 이 덮개를 기다렸으면 이 사진은 다시 기다리지 않는다는 것이 내용이다 -->
 	<ExpectLog id="Automation.HeldClockFrame" contains="before the screenshot (covered by" count="1"/>
 	<Pass/>
 </Scenario>

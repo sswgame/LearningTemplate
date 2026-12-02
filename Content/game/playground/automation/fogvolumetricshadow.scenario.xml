@@ -25,7 +25,7 @@
 	<Screenshot file="fogshadow_cut.ppm" stability="None"/> <!-- None: 컷 바로 뒤 프레임이 내용이다. Render 는 기록을 스스로 버려 컷이 버리는지를 볼 수 없다 -->
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="camera.cut"/> <!-- 같은 자리의 기록을 버린다. 위 사진과 같은 차례(컷 뒤 첫 사진)다 -->
-	<Screenshot file="fogshadow_cut_again.ppm" stability="None"/>
+	<Screenshot file="fogshadow_cut_again.ppm" stability="None"/> <!-- None: fogshadow_cut 과 같은 차례(컷 바로 뒤 프레임)로 찍어 견준다 -->
 	<ExpectImagesDiffer first="fogshadow_cut.ppm" second="fogshadow_cut_again.ppm" minDiffering="0" maxDiffering="0.01"/>
 
 	<LoadScene path="guid:a8e1d4c7b3f2469e8c0b5a7d1e3f6c92" timeoutFrames="600"/>
