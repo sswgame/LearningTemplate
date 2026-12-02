@@ -112,8 +112,13 @@ namespace sw
         }
         // 부활 규칙은 스테이지마다 다르다(체크포인트 · 제자리 · 스폰 지점) — 적힌 `<Respawn>` 이 틀리면 그 스테이지를 넣지 않는다.
         const XMLNode respawnNode = node.findChild( "Respawn" );
-        if ( respawnNode && RespawnRules::readXML( respawnNode, context, stage._respawn ) == false )
-            return false;
+        if ( respawnNode )
+        {
+            auto [respawn, bRespawnRead] = RespawnRules::readXML( respawnNode, context );
+            if ( bRespawnRead == false )
+                return false;
+            stage._respawn = std::move( respawn );
+        }
         (void)_stageCatalog.add( stage );
         return true;
     }

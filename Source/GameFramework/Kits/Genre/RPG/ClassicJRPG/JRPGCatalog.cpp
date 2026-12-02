@@ -132,16 +132,15 @@ namespace sw
         PropertyReadResult<JRPGAreaDef> areaRead  = XMLFields::readProperties<JRPGAreaDef>( node, context );
         JRPGAreaDef&                    def       = areaRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
         bool                            bValid    = areaRead._bValid;
-        const auto                      readGroup = [&]( const XMLNode& groupNode, JRPGEncounterGroup& outGroup )
+        const auto                      readGroup = [&]( const XMLNode& groupNode )
         {
-            auto [group, bGroupRead] = XMLFields::readProperties<JRPGEncounterGroup>( groupNode, context );
-            outGroup                 = std::move( group );
-            if ( outGroup._listEnemyID.empty() )
+            PropertyReadResult<JRPGEncounterGroup> read = XMLFields::readProperties<JRPGEncounterGroup>( groupNode, context );
+            if ( read._value._listEnemyID.empty() )
             {
                 context.addError( "JRPGCatalog.AreaGroupWithoutEnemies", "area '%#' has a <Group> without enemies", def._id.c_str() );
-                return false;
+                read._bValid = false;
             }
-            return bGroupRead;
+            return read;
         };
         bValid = GameDataXML::readChildrenInto( node, "Group", def._listGroup, readGroup ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _areaCatalog );

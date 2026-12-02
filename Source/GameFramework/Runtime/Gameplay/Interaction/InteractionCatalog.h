@@ -47,6 +47,8 @@
 namespace sw
 {
     class XMLNode;
+    template <typename TDef>
+    struct PropertyReadResult;
 
     /** @brief 단계 하나를 끝내는 입력 방식입니다. */
     ENUM()
@@ -197,11 +199,11 @@ namespace sw
     private:
         static constexpr const utf8* kXMLRootName = "Interactions"; ///< 루트 원소(`XMLCatalog`)
 
-        [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool loadInteraction( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool loadSmartObject( const XMLNode& node, ValidationContext& context );
-        [[nodiscard]] bool readInteraction( const XMLNode& node, InteractionDef& outDef, ValidationContext& context ) const;
-        [[nodiscard]] bool readSmartObject( const XMLNode& node, SmartObjectDef& outDef, ValidationContext& context ) const;
+        [[nodiscard]] bool                               loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool                               loadInteraction( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] bool                               loadSmartObject( const XMLNode& node, ValidationContext& context );
+        [[nodiscard]] PropertyReadResult<InteractionDef> readInteraction( const XMLNode& node, ValidationContext& context ) const;
+        [[nodiscard]] PropertyReadResult<SmartObjectDef> readSmartObject( const XMLNode& node, ValidationContext& context ) const;
 
     private:
         GameCatalog<InteractionDef> _interactionCatalog{};

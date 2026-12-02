@@ -140,7 +140,7 @@ namespace sw
     /**
      * @struct XMLCatalogElement
      * @brief 카탈로그 루트의 원소 한 종류입니다. `of` 가 칸의 형식으로 읽기를 고릅니다.
-     * @details `GameCatalog` · `vector` 칸은 항목을 더하고(`GameDataXML::readInto`), 그 밖의 칸은 설정 하나(`readSetting`), `bool ( const XMLNode&, ValidationContext& )` 멤버 함수는 손 읽기다.
+     * @details `GameCatalog` · `vector` 칸은 항목을 더하고(`GameDataXML::readInto`), 그 밖의 칸은 설정 하나(`readValue` — 읽기에 성공해야 바꾼다), `bool ( const XMLNode&, ValidationContext& )` 멤버 함수는 손 읽기다.
      */
     template <typename TCatalog>
     struct XMLCatalogElement
@@ -202,11 +202,19 @@ namespace sw
         template <typename TDef>
         [[nodiscard]] static bool readValue( TDef& outSetting, const XMLNode& node, ValidationContext& context )
         {
-            // 스스로 읽는 값(경험치 곡선 · 판정 창)은 스키마로 읽지 않고 그 읽기를 부른다.
+            // 스스로 읽는 값(경험치 곡선 · 판정 창)은 스키마로 읽지 않고 그 읽기를 부른다. 그 읽기는 틀리면 값을 그대로 두고, 파일이 정하지 않는 칸(판정 배율)도 지킨다.
             if constexpr ( GameDataXML::HasOwnRead<TDef>::value )
+            {
                 return outSetting.load( node, context );
+            }
             else
-                return GameDataXML::readSetting( node, context, outSetting );
+            {
+                // 다시 적으면 앞의 값을 잇지 않고 바꾼다. 틀리면 앞의 값을 그대로 둔다.
+                auto [setting, bRead] = XMLFields::readProperties<TDef>( node, context );
+                if ( bRead )
+                    outSetting = std::move( setting );
+                return bRead;
+            }
         }
     };
 } // namespace sw

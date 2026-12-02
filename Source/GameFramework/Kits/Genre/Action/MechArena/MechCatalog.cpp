@@ -20,28 +20,28 @@ namespace sw
         struct MechCatalogInternal
         {
             /** @brief `<Weapon>` 하나를 읽습니다. Melee 는 `range` 를, Special 은 `projectile` 을 적어야 합니다(종류에 따라 다른 기본값을 두지 않는다). */
-            [[nodiscard]] static bool readWeapon( const XMLNode& node, ValidationContext& context, MechWeaponSlotDef& outSlot )
+            [[nodiscard]] static PropertyReadResult<MechWeaponSlotDef> readWeapon( const XMLNode& node, ValidationContext& context )
             {
-                auto [slot, bValid] = XMLFields::readProperties<MechWeaponSlotDef>( node, context );
-                outSlot             = std::move( slot );
-                if ( outSlot._kind == MechWeaponKind::Melee && outSlot._range.has_value() == false )
+                PropertyReadResult<MechWeaponSlotDef> read = XMLFields::readProperties<MechWeaponSlotDef>( node, context );
+                const MechWeaponSlotDef&              slot = read._value;
+                if ( slot._kind == MechWeaponKind::Melee && slot._range.has_value() == false )
                 {
-                    context.addError( "MechCatalog.WeaponIdKindMelee", "<Weapon id=\"%#\"> of kind Melee needs range=\"...\"", outSlot._id.c_str() );
-                    bValid = false;
+                    context.addError( "MechCatalog.WeaponIdKindMelee", "<Weapon id=\"%#\"> of kind Melee needs range=\"...\"", slot._id.c_str() );
+                    read._bValid = false;
                 }
-                if ( outSlot._kind == MechWeaponKind::Special && outSlot._projectileID.empty() )
+                if ( slot._kind == MechWeaponKind::Special && slot._projectileID.empty() )
                 {
-                    context.addError( "MechCatalog.SpecialNeedsProjectile", "<Weapon id=\"%#\"> of kind Special needs projectile=\"...\" (a ProjectileCatalog id)", outSlot._id.c_str() );
-                    bValid = false;
+                    context.addError( "MechCatalog.SpecialNeedsProjectile", "<Weapon id=\"%#\"> of kind Special needs projectile=\"...\" (a ProjectileCatalog id)", slot._id.c_str() );
+                    read._bValid = false;
                 }
-                return bValid;
+                return read;
             }
 
-            /** @brief @p parent 아래의 `<Weapon>` 을 모두 읽습니다. 하나라도 오류면 false 이고, 오류인 무기는 넣지 않습니다. */
-            [[nodiscard]] static bool readWeapons( const XMLNode& parent, ValidationContext& context, MechModeDef& outMode )
+            /** @brief @p parent 아래의 `<Weapon>` 을 모두 읽어 @p inoutMode 의 무기 목록에 붙입니다. 하나라도 오류면 false 이고, 오류인 무기는 넣지 않습니다. */
+            [[nodiscard]] static bool readWeapons( const XMLNode& parent, ValidationContext& context, MechModeDef& inoutMode )
             {
-                return GameDataXML::readChildrenInto( parent, "Weapon", outMode._listWeapon, [&]( const XMLNode& node, MechWeaponSlotDef& outSlot )
-                { return readWeapon( node, context, outSlot ); } );
+                return GameDataXML::readChildrenInto( parent, "Weapon", inoutMode._listWeapon, [&]( const XMLNode& node )
+                { return readWeapon( node, context ); } );
             }
 
             /** @brief `<Mode>` 없이 무기를 바로 단 기체의 형태 "default" 를 읽습니다. 속도는 `<Mech speed>` 이고 적지 않으면 형태의 초기값입니다. */
@@ -159,11 +159,11 @@ namespace sw
                 context.addError( "MechCatalog.MechWeaponOutsideMode", "<Mech id=\"%#\"> has a <Weapon> outside its <Mode> - it would be dropped", def._id.c_str() );
                 bValid = false;
             }
-            bValid = GameDataXML::readChildrenInto( node, "Mode", def._listMode, [&]( const XMLNode& modeNode, MechModeDef& outMode )
+            bValid = GameDataXML::readChildrenInto( node, "Mode", def._listMode, [&]( const XMLNode& modeNode )
             {
-                auto [mode, bModeProperties] = XMLFields::readProperties<MechModeDef>( modeNode, context );
-                outMode                      = std::move( mode );
-                return Internal::readWeapons( modeNode, context, outMode ) && bModeProperties;
+                PropertyReadResult<MechModeDef> read = XMLFields::readProperties<MechModeDef>( modeNode, context );
+                read._bValid                         = Internal::readWeapons( modeNode, context, read._value ) && read._bValid;
+                return read;
             } ) && bValid;
         }
         else

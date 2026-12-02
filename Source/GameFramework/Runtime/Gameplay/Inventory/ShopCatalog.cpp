@@ -187,16 +187,18 @@ namespace sw
         const utf8* const pID = def._id.c_str();
         if ( def._currency.empty() )
             def._currency = Wallet::getDefaultCurrency();
-        bValid = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode, ShopStockDef& outStock ) // item 필수 · 재고 범위는 PROPERTY 가 본다
+        bValid = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode ) // item 필수 · 재고 범위는 PROPERTY 가 본다
         {
-            auto [stock, bStockRead] = XMLFields::readProperties<ShopStockDef>( stockNode, context );
-            outStock                 = std::move( stock );
-            if ( bStockRead == false || outStock._itemID.empty() )
+            PropertyReadResult<ShopStockDef> read  = XMLFields::readProperties<ShopStockDef>( stockNode, context );
+            ShopStockDef&                    stock = read._value;
+            if ( read._bValid == false || stock._itemID.empty() )
             {
                 context.addError( "Shop.ShopStockInvalid", "shop '%#' has a <Stock> without an item or with invalid fields", pID );
-                return false;
+                read._bValid = false;
+                return read;
             }
-            return ConditionExpr::compile( outStock._requirement, context.getSourceLabel(), outStock._condition );
+            read._bValid = ConditionExpr::compile( stock._requirement, context.getSourceLabel(), stock._condition );
+            return read;
         } ) && bValid;
         // 손님이 판 값이 산 값보다 크면 사고 되파는 것만으로 돈이 무한히 는다(감사 G-8). 읽기 끝에서 거절하고 쿠커도 같은 읽기를 돈다.
         if ( def._sellMultiplier > def._buyMultiplier )

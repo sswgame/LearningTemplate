@@ -104,19 +104,17 @@ namespace sw
         bool                                      bValid      = monsterRead._bValid;
         if ( monster._listElement.empty() && monster._category.empty() == false )
             monster._listElement.push_back( monster._category ); // 방어 속성을 적지 않으면 분류 하나다(`_listElement` 의 정의)
-        bValid = GameDataXML::readChildrenInto( node, "Weakness", monster._listWeakness, [&]( const XMLNode& child, MonsterHuntWeakness& outWeakness )
+        bValid = GameDataXML::readChildrenInto( node, "Weakness", monster._listWeakness, [&]( const XMLNode& child )
         {
-            auto [weakness, bWeaknessRead] = XMLFields::readProperties<MonsterHuntWeakness>( child, context );
-            outWeakness                    = std::move( weakness );
-            if ( bWeaknessRead == false )
-                return false;
-            if ( outWeakness._knowledge > monster._maxKnowledge )
+            PropertyReadResult<MonsterHuntWeakness> read     = XMLFields::readProperties<MonsterHuntWeakness>( child, context );
+            const MonsterHuntWeakness&              weakness = read._value;
+            if ( read._bValid && weakness._knowledge > monster._maxKnowledge )
             {
                 context.addError( "MonsterHuntCatalog.MonsterWeaknessNeedsKnowledge", "monster '%#' weakness '%#' needs knowledge %# above maxKnowledge %#", monster._id.c_str(),
-                                  outWeakness._id.c_str(), outWeakness._knowledge, monster._maxKnowledge );
-                return false;
+                                  weakness._id.c_str(), weakness._knowledge, monster._maxKnowledge );
+                read._bValid = false;
             }
-            return true;
+            return read;
         } ) && bValid;
         if ( bValid )
             (void)_monsterCatalog.add( monster );

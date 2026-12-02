@@ -160,9 +160,11 @@ namespace sw
         }
         /**
          * @brief `readChildrenInto` 에 원소 읽기를 맡기는 버전입니다 — 스키마 읽기 뒤에 검사가 붙거나 손으로 읽는 원소가 씁니다.
-         * @details @p readElement 는 `bool( const XMLNode&, TDef& )` 이고 오류는 거기서 남긴다. false 면 그 원소를 붙이지 않고 끝까지 읽는다(스키마 버전과 같은 약속).
+         * @details @p readElement 는 둘 중 하나다. 스키마 읽기 뒤에 검사가 붙는 원소는 `PropertyReadResult<TDef>( const XMLNode& )` 로 새 값을 돌려준다
+         *          (`XMLFields::readProperties` 와 같은 꼴이라 미리 채운 값 위에 읽을 수 없다). 지금 값 위에 덮어 읽거나 스키마가 아닌 값(`GameActionCall`)을 채우는 원소는
+         *          `bool( const XMLNode&, TDef& )` 이고, 이 함수가 만든 새 `TDef` 를 받는다. 오류는 읽기가 남긴다. 실패한 원소는 붙이지 않고 끝까지 읽는다(스키마 버전과 같은 약속).
          * @code
-         *     bValid = GameDataXML::readChildrenInto( node, "Weakness", monster._listWeakness, [&]( const XMLNode& child, MonsterHuntWeakness& outWeakness ) { ... } ) && bValid;
+         *     bValid = GameDataXML::readChildrenInto( node, "Weapon", mode._listWeapon, [&]( const XMLNode& child ) { return readWeapon( child, context ); } ) && bValid;
          * @endcode
          */
         template <typename TDef, typename TReadElement>
@@ -171,23 +173,24 @@ namespace sw
             bool bValid = true;
             for ( XMLNode node = parent.findChild( pElement ); node; node = node.findNextSibling( pElement ) )
             {
-                TDef def;
-                if ( readElement( node, def ) )
-                    outList.push_back( std::move( def ) );
+                if constexpr ( std::is_invocable_v<TReadElement&, const XMLNode&> )
+                {
+                    PropertyReadResult<TDef> read = readElement( node );
+                    if ( read._bValid )
+                        outList.push_back( std::move( read._value ) );
+                    else
+                        bValid = false;
+                }
                 else
-                    bValid = false;
+                {
+                    TDef def;
+                    if ( readElement( node, def ) )
+                        outList.push_back( std::move( def ) );
+                    else
+                        bValid = false;
+                }
             }
             return bValid;
-        }
-        /** @brief 설정 원소 하나를 읽어 오류가 없을 때만 @p outSetting 을 바꿉니다(기본값은 스키마 초기값 — 앞의 값을 이어받지 않는다). */
-        template <typename TDef>
-        [[nodiscard]] static bool readSetting( const XMLNode& node, ValidationContext& context, TDef& outSetting, std::initializer_list<string_view> listHandRead = {} )
-        {
-            auto [def, bDefRead] = XMLFields::readProperties<TDef>( node, context, listHandRead );
-            if ( bDefRead == false )
-                return false;
-            outSetting = def;
-            return true;
         }
 
         /**
