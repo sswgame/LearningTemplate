@@ -2,7 +2,7 @@
  * @file RenderConvergence.h
  * @brief 사진 앞 "렌더가 자리를 잡았다" 판정입니다 — 시간 누적 렌더(TAA 기록이 쌓인 카메라 정지 프레임 수) · 노출 적응 수렴(남은 노출 오차의 상한) · 실시간 GI 수렴(옛 기록의 남은 몫).
  * @details 주 렌더러가 프레임마다 주 시점의 값을 올리고(`RenderConvergenceSample::publish`, 렌더 스레드가 쓰고 게임 스레드가 읽는다), 렌더 정착 조건(`RenderTemporalAccumulation` ·
- *          `RenderAutoExposure` · `RenderRealtimeGI` · `RenderExtraViewDraw`, `RenderStabilityWatches.cpp` 의 `SW_AUTOMATION_STABILITY_CONDITION`)과 진단 감시 값(`Render.StillFrames` · `Render.ExposureErrorEv` …)이 읽는다.
+ *          `RenderAutoExposure` · `RenderRealtimeGI` · `RenderVolumetricFog` · `RenderExtraViewDraw`, `RenderStabilityWatches.cpp` 의 `SW_AUTOMATION_STABILITY_CONDITION`)과 진단 감시 값(`Render.StillFrames` · `Render.ExposureErrorEv` …)이 읽는다.
  *          사진 단계(`<Screenshot stability="Render">`)가 에셋 일과 이 조건을 기다린다. 문턱은 `Config/Dev/DevConfig.json:_scenarioRun` 의 `_mapConditionThreshold` 이다(배포 엔진 설정에 두지 않는다).
  *          - 정지 프레임: TAA 기록을 버리지 않았고(컷 · 첫 프레임 · TAA 가 빠진 뒤가 아님) 카메라 뷰-투영이 그대로인 프레임이 이어진 수다. 조건은 카메라 기준이다 — 캐릭터가 늘 숨 쉬는
  *            장면은 물체 움직임이 끝나지 않아 물체까지 보면 영영 "진행 중" 이었다. 고정 프레임 시간의 결정적 실행에서는 움직이는 장면도 같은 프레임이면 같은 그림이다.
@@ -38,6 +38,9 @@ namespace sw
         uint8   _bTemporalAccumulation{ SW_FALSE }; ///< 이번 프레임 그린 뷰 하나라도 TAA 나 볼륨 구름을 쌓았다(`FrameViewTarget::hasTemporalAccumulation`). 아니면 TAA 조건은 해당 없음이다
         uint8   _bAutoExposure{ SW_FALSE };         ///< 이번 프레임 주 시점이 노출을 쟀다(`FrameViewTarget::_autoExposureHistory`). 아니면 노출 조건은 해당 없음이다
         uint8   _bRealtimeGI{ SW_FALSE };           ///< 이번 프레임에 실시간 프로브를 갱신했다(`RealtimeProbeUpdater::isActive`). 아니면 실시간 GI 조건은 해당 없음이다
+        uint32  _fogHistoryFrames{ 0 };             ///< froxel 기록을 새로 시작한 뒤 쌓은 프레임 수(`FrameFog::getHistoryFrameCount`) — 볼륨 안개 조건의 진척
+        float32 _fogError{ 0.0f };                  ///< froxel 기록을 새로 시작한 첫 표본이 남은 몫(`FrameFog::computeHistoryError`). 볼륨 안개가 돌지 않으면 쓰지 않는다
+        uint8   _bVolumetricFog{ SW_FALSE };        ///< 이번 프레임 주 시점에서 froxel 패스가 돌았다(`FogVolumeState::Active`). 아니면 볼륨 안개 조건은 해당 없음이다
         uint32  _pendingExtraViewCount{ 0 };        ///< 그리라는 요청을 받고 아직 그리지 못한 추가 뷰 수(`FrameViewTarget::isDrawPending`) — 0 이 아니면 그 뷰의 렌더 텍스처는 버리기 전 그림이다
 
         /** @brief 렌더 스레드가 이번 값을 올립니다(엔진 범위 서브시스템이 든다 — `RenderConvergence.cpp`). */
@@ -50,9 +53,11 @@ namespace sw
         static void setMinStillFramesThreshold( uint32 minStillFrames );
         static void setMaxExposureErrorThreshold( float32 maxErrorEv );
         static void setMaxGIErrorThreshold( float32 maxError );
+        static void setMaxFogErrorThreshold( float32 maxError );
         /** @brief (게임 스레드) 실은 문턱입니다. 싣지 않았으면 비어 있다(기본값이 없다). */
         [[nodiscard]] static optional<uint32>  getMinStillFramesThreshold();
         [[nodiscard]] static optional<float32> getMaxExposureErrorThreshold();
+        [[nodiscard]] static optional<float32> getMaxFogErrorThreshold();
         /**
          * @brief TAA 정착 조건(`RenderTemporalAccumulation`)입니다 — TAA 를 돌리지 않으면 해당 없음, 카메라 정지 프레임이 @p minStillFrames 이상이고 지터가 바퀴의 처음(위상 0)이면 준비됨,
          *        아니면 진행 중(진척은 정지 프레임 수).
@@ -71,6 +76,11 @@ namespace sw
          *          이 조건이 없으면 사진에 버리기 전 그림이 남는다.
          */
         [[nodiscard]] AutomationReadiness evaluateExtraViewDraw() const;
+        /**
+         * @brief 볼륨 안개 정착 조건(`RenderVolumetricFog`)입니다 — froxel 패스가 돌지 않으면 해당 없음, 첫 표본의 남은 몫이 @p maxError 이하면 준비됨, 아니면 진행 중(진척은 쌓은 프레임 수).
+         * @details 렌더 정착이 기록을 버리므로(`restartViewHistory`) 사진 앞에 froxel 기록이 다시 모일 때까지 기다린다. TAA 조건의 정지 프레임만으로는 덜 모인다.
+         */
+        [[nodiscard]] AutomationReadiness evaluateVolumetricFog( float32 maxError ) const;
         /**
          * @brief 시간 누적을 쌓는 뷰 하나를 시간 누적 칸에 더합니다 — 카메라 정지 프레임은 뷰들의 최소, 지터 위상은 최대(모두 0 이어야 0)로 모은다(`FrameRenderer::getConvergenceSample`).
          * @details 주 시점만 보면 늦게 생긴 추가 뷰(에디터 게임 뷰)의 TAA 가 덜 쌓이거나 다른 위상에서 찍혀, 같은 사진이 앞선 단계에 따라 가장자리에서 갈린다.

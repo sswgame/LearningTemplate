@@ -1647,6 +1647,9 @@ namespace sw
         sample._giError              = _state._probeUpdater.getError();
         sample._bAutoExposure        = mainView._autoExposureHistory.isWritten() ? SW_TRUE : SW_FALSE;
         sample._bRealtimeGI          = _state._probeUpdater.isActive() ? SW_TRUE : SW_FALSE;
+        sample._bVolumetricFog       = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
+        sample._fogHistoryFrames     = _fog.getHistoryFrameCount();
+        sample._fogError             = _fog.computeHistoryError();
         // 시간 누적은 기록 첨부(TAA · 볼륨 구름 · XML 이 더한 것)다. 쌓이는 뷰 모두의 카메라 정지 프레임 · 지터 위상을 기다린다. 갱신 주기를 낮춘 추가 뷰만 뺀다.
         // 주 시점은 늘 기다린다(건너뛴 프레임이 잇달아도 정지 프레임이 0 이라 기다리는 쪽이 맞다).
         sample._cameraStillFrameCount = mainView._cameraStillFrameCount;

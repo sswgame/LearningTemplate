@@ -114,6 +114,24 @@ namespace sw
             return RenderConvergenceSample::readPublished().evaluateRealtimeGI( maxError );
         }
 
+        /** @brief 조건 `RenderVolumetricFog` 입니다(`RenderConvergenceSample::evaluateVolumetricFog`). */
+        AutomationReadiness getVolumetricFogReadiness()
+        {
+            const optional<float32> maxError = RenderConvergenceSample::getMaxFogErrorThreshold();
+            if ( maxError.has_value() == false )
+                return AutomationReadiness::waiting( 0, kNoThresholdWhat );
+            return RenderConvergenceSample::readPublished().evaluateVolumetricFog( *maxError );
+        }
+
+        /** @brief `RenderVolumetricFog` 의 문턱 — 첫 표본의 남은 몫(0 보다 크고 1 보다 작다). */
+        expected<void> configureVolumetricFog( float64 threshold )
+        {
+            if ( threshold <= 0.0 || threshold >= 1.0 )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the threshold is the share of the first sample left (between 0 and 1)", "RenderVolumetricFog" } );
+            RenderConvergenceSample::setMaxFogErrorThreshold( static_cast<float32>( threshold ) );
+            return {};
+        }
+
         /** @brief 조건 `RenderExtraViewDraw` 입니다(`RenderConvergenceSample::evaluateExtraViewDraw` — 문턱이 없다). */
         AutomationReadiness getExtraViewDrawReadiness()
         {
@@ -153,5 +171,6 @@ namespace sw
     SW_AUTOMATION_STABILITY_CONDITION( renderTemporalAccumulation, "RenderTemporalAccumulation", &getTemporalAccumulationReadiness, &configureTemporalAccumulation );
     SW_AUTOMATION_STABILITY_CONDITION( renderAutoExposure, "RenderAutoExposure", &getAutoExposureReadiness, &configureAutoExposure );
     SW_AUTOMATION_STABILITY_CONDITION( renderRealtimeGI, "RenderRealtimeGI", &getRealtimeGIReadiness, &configureRealtimeGI );
+    SW_AUTOMATION_STABILITY_CONDITION( renderVolumetricFog, "RenderVolumetricFog", &getVolumetricFogReadiness, &configureVolumetricFog );
     SW_AUTOMATION_STABILITY_CONDITION( renderExtraViewDraw, "RenderExtraViewDraw", &getExtraViewDrawReadiness, nullptr );
 } // namespace sw

@@ -35,9 +35,12 @@ namespace sw
             , _cameraStillFrameCount{ 0 }
             , _temporalJitterPhase{ 0 }
             , _pendingExtraViewCount{ 0 }
+            , _fogHistoryFrames{ 0 }
+            , _fogErrorBits{ 0 }
             , _flags{ 0 }
             , _minStillFrames{}
             , _maxExposureErrorEv{}
+            , _maxFogError{}
             , _maxGIErrorBits{ 0 }
         {
         }
@@ -62,8 +65,10 @@ namespace sw
             _cameraStillFrameCount.store( sample._cameraStillFrameCount, std::memory_order_relaxed );
             _temporalJitterPhase.store( sample._temporalJitterPhase, std::memory_order_relaxed );
             _pendingExtraViewCount.store( sample._pendingExtraViewCount, std::memory_order_relaxed );
+            _fogHistoryFrames.store( sample._fogHistoryFrames, std::memory_order_relaxed );
+            _fogErrorBits.store( BitUtil::floatToBits( sample._fogError ), std::memory_order_relaxed );
             _flags.store( ( sample._bTemporalAccumulation != SW_FALSE ? kTemporalAccumulationFlag : 0u ) | ( sample._bAutoExposure != SW_FALSE ? kAutoExposureFlag : 0u ) |
-                              ( sample._bRealtimeGI != SW_FALSE ? kRealtimeGIFlag : 0u ),
+                              ( sample._bRealtimeGI != SW_FALSE ? kRealtimeGIFlag : 0u ) | ( sample._bVolumetricFog != SW_FALSE ? kVolumetricFogFlag : 0u ),
                           std::memory_order_relaxed );
         }
 
@@ -81,7 +86,10 @@ namespace sw
             sample._cameraStillFrameCount = _cameraStillFrameCount.load( std::memory_order_relaxed );
             sample._temporalJitterPhase   = _temporalJitterPhase.load( std::memory_order_relaxed );
             sample._pendingExtraViewCount = _pendingExtraViewCount.load( std::memory_order_relaxed );
+            sample._fogHistoryFrames      = _fogHistoryFrames.load( std::memory_order_relaxed );
+            sample._fogError              = BitUtil::bitsToFloat( _fogErrorBits.load( std::memory_order_relaxed ) );
             const uint32 flags            = _flags.load( std::memory_order_relaxed );
+            sample._bVolumetricFog        = ( flags & kVolumetricFogFlag ) != 0 ? SW_TRUE : SW_FALSE;
             sample._bTemporalAccumulation = ( flags & kTemporalAccumulationFlag ) != 0 ? SW_TRUE : SW_FALSE;
             sample._bAutoExposure         = ( flags & kAutoExposureFlag ) != 0 ? SW_TRUE : SW_FALSE;
             sample._bRealtimeGI           = ( flags & kRealtimeGIFlag ) != 0 ? SW_TRUE : SW_FALSE;
@@ -97,6 +105,8 @@ namespace sw
         void                     setMaxGIError( float32 maxError ) { _maxGIErrorBits.store( BitUtil::floatToBits( maxError ), std::memory_order_relaxed ); }
         const optional<uint32>&  getMinStillFrames() const { return _minStillFrames; }
         const optional<float32>& getMaxExposureErrorEv() const { return _maxExposureErrorEv; }
+        void                     setMaxFogError( float32 maxError ) { _maxFogError = maxError; }
+        const optional<float32>& getMaxFogError() const { return _maxFogError; }
         /** @brief 렌더 스레드도 읽는다(갱신기의 정착 판정). 싣지 않았으면 0 이다 — 실을 수 있는 값은 0 보다 크다(`configureRealtimeGI`). */
         float32 getMaxGIError() const { return BitUtil::bitsToFloat( _maxGIErrorBits.load( std::memory_order_relaxed ) ); }
 
@@ -104,6 +114,7 @@ namespace sw
         static constexpr uint32 kTemporalAccumulationFlag = 1u << 0;
         static constexpr uint32 kAutoExposureFlag         = 1u << 1;
         static constexpr uint32 kRealtimeGIFlag           = 1u << 2;
+        static constexpr uint32 kVolumetricFogFlag        = 1u << 3;
 
         atomic<uint32>    _stillFrameCount;
         atomic<uint32>    _exposureErrorBits;      ///< `float32` 의 비트(원자 실수 대신)
@@ -114,9 +125,12 @@ namespace sw
         atomic<uint32>    _cameraStillFrameCount;
         atomic<uint32>    _temporalJitterPhase;
         atomic<uint32>    _pendingExtraViewCount;
-        atomic<uint32>    _flags;              ///< `kTemporalAccumulationFlag` · `kAutoExposureFlag` · `kRealtimeGIFlag`
+        atomic<uint32>    _fogHistoryFrames;
+        atomic<uint32>    _fogErrorBits;       ///< `float32` 의 비트
+        atomic<uint32>    _flags;              ///< `kTemporalAccumulationFlag` · `kAutoExposureFlag` · `kRealtimeGIFlag` · `kVolumetricFogFlag`
         optional<uint32>  _minStillFrames;     ///< TAA 조건의 문턱(`_mapConditionThreshold.RenderTemporalAccumulation`)
         optional<float32> _maxExposureErrorEv; ///< 노출 조건의 문턱(`_mapConditionThreshold.RenderAutoExposure`)
+        optional<float32> _maxFogError;        ///< 볼륨 안개 조건의 문턱(`_mapConditionThreshold.RenderVolumetricFog`)
         atomic<uint32>    _maxGIErrorBits;     ///< 실시간 GI 조건의 문턱(`_mapConditionThreshold.RenderRealtimeGI`)의 `float32` 비트. 싣지 않았으면 0
 
         SW_SUBSYSTEM_SLOT( RenderConvergenceStatusSubsystem, Required );
@@ -181,6 +195,15 @@ namespace sw
         return AutomationReadiness::waiting( _giAccumulatedFrames, "realtime GI is still accumulating" );
     }
 
+    AutomationReadiness RenderConvergenceSample::evaluateVolumetricFog( float32 maxError ) const
+    {
+        if ( _bVolumetricFog == SW_FALSE )
+            return AutomationReadiness::notApplicable();
+        if ( _fogError <= maxError )
+            return AutomationReadiness::ready();
+        return AutomationReadiness::waiting( _fogHistoryFrames, "the volumetric fog (froxel) history is still accumulating" );
+    }
+
     AutomationReadiness RenderConvergenceSample::evaluateExtraViewDraw() const
     {
         if ( _pendingExtraViewCount == 0 )
@@ -216,6 +239,16 @@ namespace sw
     void RenderConvergenceSample::setMaxGIErrorThreshold( float32 maxError )
     {
         engine::getSubsystem<RenderConvergenceStatusSubsystem>().setMaxGIError( maxError );
+    }
+
+    void RenderConvergenceSample::setMaxFogErrorThreshold( float32 maxError )
+    {
+        engine::getSubsystem<RenderConvergenceStatusSubsystem>().setMaxFogError( maxError );
+    }
+
+    optional<float32> RenderConvergenceSample::getMaxFogErrorThreshold()
+    {
+        return engine::getSubsystem<RenderConvergenceStatusSubsystem>().getMaxFogError();
     }
 
     optional<uint32> RenderConvergenceSample::getMinStillFramesThreshold()

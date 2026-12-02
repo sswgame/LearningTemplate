@@ -13,8 +13,7 @@
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
-	<AdvanceSimulation frames="60"/> <!-- froxel 기록(비율 0.9)이 모이는 시간 -->
+	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋 · froxel 기록 RenderVolumetricFog) -->
 	<Expect watch="Render.FogVolumeState" is="Active"/>
 	<Screenshot file="fogshadow_on.ppm"/>
 
@@ -23,7 +22,7 @@
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="object.place Canopy 0 5 10"/>
 	<DevCommand line="camera.cut"/>
-	<Screenshot file="fogshadow_cut.ppm" stability="None"/>
+	<Screenshot file="fogshadow_cut.ppm" stability="None"/> <!-- None: 컷 바로 뒤 프레임이 내용이다. Render 는 기록을 스스로 버려 컷이 버리는지를 볼 수 없다 -->
 	<AdvanceSimulation frames="30" render="true"/>
 	<DevCommand line="camera.cut"/> <!-- 같은 자리의 기록을 버린다. 위 사진과 같은 차례(컷 뒤 첫 사진)다 -->
 	<Screenshot file="fogshadow_cut_again.ppm" stability="None"/>
@@ -31,12 +30,10 @@
 
 	<LoadScene path="guid:a8e1d4c7b3f2469e8c0b5a7d1e3f6c92" timeoutFrames="600"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<WaitRenderStable/>
-	<AdvanceSimulation frames="60"/>
 	<Screenshot file="fogshadow_off.ppm"/>
 	<ExpectImagesDiffer first="fogshadow_on.ppm" second="fogshadow_off.ppm" region="0.2,0.2,0.8,0.5" minDiffering="0.05"/>
 	<AdvanceSimulation frames="1"/>
-	<Screenshot file="fogshadow_off_next.ppm" stability="None"/>
+	<Screenshot file="fogshadow_off_next.ppm" stability="None"/> <!-- None: 앞 사진의 기록을 이은 다음 프레임이 내용이다(수렴한 froxel 기록이 한 프레임에 거의 바뀌지 않는다) -->
 	<ExpectImagesDiffer first="fogshadow_off.ppm" second="fogshadow_off_next.ppm" minDiffering="0" maxDiffering="0.01"/>
 	<Pass/>
 </Scenario>
