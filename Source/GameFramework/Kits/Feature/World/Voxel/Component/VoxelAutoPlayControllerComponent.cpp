@@ -14,14 +14,35 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct VoxelAutoPlayControllerComponentInternal
+        {
+            static constexpr BlackboardKey<bool>    kPlayingKey{ "Playing" };
+            static constexpr BlackboardKey<float3>  kFocusPointKey{ "FocusPoint" };
+            static constexpr BlackboardKey<float3>  kWalkTargetKey{ "WalkTarget" };
+            static constexpr BlackboardKey<bool>    kBlockedKey{ "Blocked" };
+            static constexpr BlackboardKey<bool>    kInWaterKey{ "InWater" };
+            static constexpr BlackboardKey<float32> kCycleTimeKey{ "CycleTime" };
+            static constexpr BlackboardKey<float32> kPreviousCycleTimeKey{ "PreviousCycleTime" };
+            static constexpr BlackboardKey<float32> kBreakStartKey{ "BreakStart" };
+            static constexpr BlackboardKey<float32> kBreakEndKey{ "BreakEnd" };
+            static constexpr BlackboardKey<float32> kPlaceAtKey{ "PlaceAt" };
+        };
+    } // namespace
+
     VoxelAutoPlayControllerComponent::VoxelAutoPlayControllerComponent()
         : _timer{ 0.0f }
     {
+        using Internal = VoxelAutoPlayControllerComponentInternal;
         requireBehaviorTree();
+        getBlackboard().declare( Internal::kPlayingKey, Internal::kFocusPointKey, Internal::kWalkTargetKey, Internal::kBlockedKey, Internal::kInWaterKey, Internal::kCycleTimeKey,
+                                 Internal::kPreviousCycleTimeKey, Internal::kBreakStartKey, Internal::kBreakEndKey, Internal::kPlaceAtKey );
     }
 
     void VoxelAutoPlayControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
     {
+        using Internal                           = VoxelAutoPlayControllerComponentInternal;
         Blackboard&                   blackboard = getBlackboard();
         GameObject*                   pOwner     = pawn.getOwner();
         const GameObjectManager*      pManager   = pOwner != nullptr ? pOwner->getManager() : nullptr;
@@ -29,7 +50,7 @@ namespace sw
         const VoxelGameModeComponent* pGameMode =
             pManager != nullptr && pPlayer != nullptr ? GameModeComponent::resolve<VoxelGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
         const bool bPlaying = pGameMode != nullptr && pGameMode->isStarted() && context._deltaTime.count() > 0.0f;
-        blackboard.setBool( "Playing", bPlaying );
+        blackboard.set( Internal::kPlayingKey, bPlaying );
         if ( bPlaying == false )
             return; // 트리가 아무것도 바꾸지 않는다 — 시계도 서 있다
         const float32 deltaTime     = MathUtil::min( context._deltaTime.count(), 0.1f );
@@ -45,20 +66,20 @@ namespace sw
         const float3  look  = float3{ flat._x * MathUtil::cos( pitch ), MathUtil::sin( pitch ), flat._z * MathUtil::cos( pitch ) };
         const float3  eye   = pPlayer->getBody().getEyePosition();
         const float3  feet  = pPlayer->getBody().getPosition();
-        blackboard.setVector( "FocusPoint", eye + look * _focusDistance );
-        blackboard.setVector( "WalkTarget", feet + flat * _walkLookAhead );
+        blackboard.set( Internal::kFocusPointKey, eye + look * _focusDistance );
+        blackboard.set( Internal::kWalkTargetKey, feet + flat * _walkLookAhead );
 
         // 앞이 막혔는지(물에서는 트리가 위로 헤엄친다).
         const VoxelWorld& world = pGameMode->getWorld();
         const float3      ahead = feet + flat * _blockLookAhead;
-        blackboard.setBool( "Blocked", world.isSolid( static_cast<int32>( MathUtil::floor( ahead._x ) ), static_cast<int32>( MathUtil::floor( feet._y + 0.5f ) ),
-                                                      static_cast<int32>( MathUtil::floor( ahead._z ) ) ) );
-        blackboard.setBool( "InWater", pPlayer->getBody().isInWater() );
+        blackboard.set( Internal::kBlockedKey, world.isSolid( static_cast<int32>( MathUtil::floor( ahead._x ) ), static_cast<int32>( MathUtil::floor( feet._y + 0.5f ) ),
+                                                              static_cast<int32>( MathUtil::floor( ahead._z ) ) ) );
+        blackboard.set( Internal::kInWaterKey, pPlayer->getBody().isInWater() );
         // 주기 시계와 구간 — 놓기는 PlaceAt 을 지나는 판단 한 번이라 지난 시각도 적는다.
-        blackboard.setFloat( "CycleTime", cycle );
-        blackboard.setFloat( "PreviousCycleTime", previousCycle );
-        blackboard.setFloat( "BreakStart", _breakStart );
-        blackboard.setFloat( "BreakEnd", _breakEnd );
-        blackboard.setFloat( "PlaceAt", _placeAt );
+        blackboard.set( Internal::kCycleTimeKey, cycle );
+        blackboard.set( Internal::kPreviousCycleTimeKey, previousCycle );
+        blackboard.set( Internal::kBreakStartKey, _breakStart );
+        blackboard.set( Internal::kBreakEndKey, _breakEnd );
+        blackboard.set( Internal::kPlaceAtKey, _placeAt );
     }
 } // namespace sw

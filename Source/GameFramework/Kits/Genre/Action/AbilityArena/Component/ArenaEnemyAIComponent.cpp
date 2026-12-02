@@ -9,9 +9,21 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ArenaEnemyAIComponentInternal
+        {
+            static constexpr BlackboardKey<float3>  kSelfPositionKey{ "SelfPosition" };
+            static constexpr BlackboardKey<float3>  kTargetPositionKey{ "TargetPosition" };
+            static constexpr BlackboardKey<float32> kTargetDistanceKey{ "TargetDistance" };
+        };
+    } // namespace
+
     ArenaEnemyAIComponent::ArenaEnemyAIComponent()
     {
+        using Internal = ArenaEnemyAIComponentInternal;
         requireBehaviorTree();
+        getBlackboard().declare( Internal::kSelfPositionKey, Internal::kTargetPositionKey, Internal::kTargetDistanceKey );
     }
 
     void ArenaEnemyAIComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
@@ -23,16 +35,17 @@ namespace sw
         float3                        targetPosition{};
         const bool                    bHasTarget = pGameMode != nullptr && pOwner != nullptr && pGameMode->findUnitPosition( pOwner->getHandle(), selfPosition ) &&
                                 pGameMode->findNearestHostilePosition( pOwner->getHandle(), targetPosition );
+        using Internal         = ArenaEnemyAIComponentInternal;
         Blackboard& blackboard = getBlackboard();
         if ( bHasTarget == false )
         {
-            blackboard.clearValue( "SelfPosition" );
-            blackboard.clearValue( "TargetPosition" );
-            blackboard.clearValue( "TargetDistance" );
+            blackboard.clearValue( Internal::kSelfPositionKey );
+            blackboard.clearValue( Internal::kTargetPositionKey );
+            blackboard.clearValue( Internal::kTargetDistanceKey );
             return;
         }
-        blackboard.setVector( "SelfPosition", selfPosition );
-        blackboard.setVector( "TargetPosition", targetPosition );
-        blackboard.setFloat( "TargetDistance", ( targetPosition - selfPosition ).getLength() );
+        blackboard.set( Internal::kSelfPositionKey, selfPosition );
+        blackboard.set( Internal::kTargetPositionKey, targetPosition );
+        blackboard.set( Internal::kTargetDistanceKey, ( targetPosition - selfPosition ).getLength() );
     }
 } // namespace sw

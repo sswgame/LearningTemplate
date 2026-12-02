@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Navigation/INavMover.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -37,13 +38,21 @@ namespace
         }
     };
 
-    /** @brief 트리 하나와 그 러너입니다. */
+    constexpr BlackboardKey<float32> kHpKey{ "Hp" };
+    constexpr BlackboardKey<bool>    kEnemyKey{ "Enemy" };
+    constexpr BlackboardKey<float3>  kGoalKey{ "Goal" };
+    constexpr BlackboardKey<float3>  kChaseKey{ "Chase" };
+    constexpr BlackboardKey<float3>  kPatrolKey{ "Patrol" };
+
+    /** @brief 트리 하나와 그 러너입니다. 블랙보드는 테스트 키를 모두 선언해 둔다. */
     struct BehaviorFixture
     {
         BehaviorTree       _tree;
         BehaviorTreeRunner _runner;
         Blackboard         _blackboard;
         BehaviorProbe      _probe;
+
+        BehaviorFixture() { _blackboard.declare( kHpKey, kEnemyKey, kGoalKey, kChaseKey, kPatrolKey ); }
 
         void         build() { _runner.initialize( &_tree ); }
         ActionResult tick( float32 deltaTime = 0.1f ) { return _runner.tick( _blackboard, &_probe, deltaTime ); }
@@ -352,6 +361,7 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
     Blackboard          blackboard;
     const hashed_string key( "Hp" );
     GameplayContext     world;
+    blackboard.declare( kHpKey );
     world.set<BlackboardSlot>( &blackboard );
 
     const auto check = [&]( CompareOp compare )
@@ -373,7 +383,7 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
     SW_EXPECT_FALSE( check( CompareOp::Less ) ); // 없는 키를 0 으로 보지 않는다
     SW_EXPECT_FALSE( check( CompareOp::NotEqual ) );
 
-    blackboard.setFloat( key, 5.0f );
+    blackboard.set( kHpKey, 5.0f );
     SW_EXPECT_TRUE( evaluatePresence( true ) );
     SW_EXPECT_TRUE( check( CompareOp::Equal ) );
     SW_EXPECT_FALSE( check( CompareOp::NotEqual ) );
@@ -382,9 +392,9 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
     SW_EXPECT_FALSE( check( CompareOp::Less ) );
     SW_EXPECT_FALSE( check( CompareOp::Greater ) );
 
-    blackboard.setInt( key, 9 );
+    blackboard.set( kHpKey, 9.0f );
     SW_EXPECT_TRUE( check( CompareOp::Greater ) );
-    blackboard.clearValue( key );
+    blackboard.clearValue( kHpKey );
     SW_EXPECT_TRUE( evaluatePresence( false ) );
 }
 
@@ -398,9 +408,9 @@ SW_TEST_CASE( BehaviorTreeTest, ConditionGuardsItsChildWithoutAbortMode )
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 0u, rig._probe._arrTick[a] );
 
-    rig._blackboard.setBool( key, true );
+    rig._blackboard.set( kEnemyKey, true );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    rig._blackboard.clearValue( key );
+    rig._blackboard.clearValue( kEnemyKey );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running ); // 관찰하지 않으면 시작할 때만 본다
     SW_EXPECT_EQUAL( 0u, rig._probe._arrAbort[a] );
 }
@@ -412,9 +422,9 @@ SW_TEST_CASE( BehaviorTreeTest, SelfAbortStopsTheChildWhenTheConditionBreaks )
     const int32         root = rig._tree.addBlackboardPresence( nullopt, key, true, BehaviorAbortMode::Self ).value();
     const int32         a    = rig.addAction( root, ActionResult::Running );
     rig.build();
-    rig._blackboard.setBool( key, true );
+    rig._blackboard.set( kEnemyKey, true );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
-    rig._blackboard.clearValue( key );
+    rig._blackboard.clearValue( kEnemyKey );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrAbort[a] );
 }
@@ -434,7 +444,7 @@ SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortLetsAHigherBranchIn )
     rig.tick();
     SW_EXPECT_EQUAL( 1u, rig._probe._arrStart[walk] );
 
-    rig._blackboard.setBool( key, true );
+    rig._blackboard.set( kEnemyKey, true );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrAbort[walk] );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrStart[fight] );
@@ -455,7 +465,7 @@ SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortStopsARepeatOfInstantTasks )
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[patrol] );
 
-    rig._blackboard.setBool( key, true );
+    rig._blackboard.set( kEnemyKey, true );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrStart[fight] );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[patrol] );
@@ -547,7 +557,7 @@ SW_TEST_CASE( BehaviorMoveToTest, NeedsAMoverAndATarget )
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 목적지가 없다
     SW_EXPECT_EQUAL( 0u, mover._moveCount );
 
-    rig._blackboard.setVector( key, float3{ 1.0f, 0.0f, 0.0f } );
+    rig._blackboard.set( kGoalKey, float3{ 1.0f, 0.0f, 0.0f } );
     mover._bRefuse = SW_TRUE;
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed ); // 요청을 거절했다
 }
@@ -561,7 +571,7 @@ SW_TEST_CASE( BehaviorMoveToTest, StatusIsReadFromTheNextTick )
     rig.build();
     FakeMover mover;
     rig._runner.setMover( &mover );
-    rig._blackboard.setVector( key, float3{ 1.0f, 0.0f, 0.0f } );
+    rig._blackboard.set( kGoalKey, float3{ 1.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, mover._moveCount );
     SW_EXPECT_NEAR( 1.0f, mover._destination._x, 1e-5f );
@@ -584,12 +594,12 @@ SW_TEST_CASE( BehaviorMoveToTest, RepathsOnlyWhenTheTargetMovesFarEnough )
     rig.build();
     FakeMover mover;
     rig._runner.setMover( &mover );
-    rig._blackboard.setVector( key, float3{} );
+    rig._blackboard.set( kGoalKey, float3{} );
     (void)rig.tick();
-    rig._blackboard.setVector( key, float3{ 0.5f, 0.0f, 0.0f } );
+    rig._blackboard.set( kGoalKey, float3{ 0.5f, 0.0f, 0.0f } );
     (void)rig.tick();
     SW_EXPECT_EQUAL( 1u, mover._moveCount );
-    rig._blackboard.setVector( key, float3{ 2.0f, 0.0f, 0.0f } );
+    rig._blackboard.set( kGoalKey, float3{ 2.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 2u, mover._moveCount );
 }
@@ -602,7 +612,7 @@ SW_TEST_CASE( BehaviorMoveToTest, AbortStopsTheMover )
     rig.build();
     FakeMover mover;
     rig._runner.setMover( &mover );
-    rig._blackboard.setVector( key, float3{} );
+    rig._blackboard.set( kGoalKey, float3{} );
     (void)rig.tick();
     rig._runner.reset();
     SW_EXPECT_EQUAL( 1u, mover._stopCount );
@@ -630,10 +640,10 @@ SW_TEST_CASE( BehaviorMoveToTest, PreemptedMoveDoesNotStopTheNewMove )
         rig._runner.setSlotTree( slot, &slotTree );
         FakeMover mover;
         rig._runner.setMover( &mover );
-        rig._blackboard.setVector( patrol, float3{ 5.0f, 0.0f, 0.0f } );
+        rig._blackboard.set( kPatrolKey, float3{ 5.0f, 0.0f, 0.0f } );
         SW_REQUIRE_TRUE( rig.tick() == ActionResult::Running );
 
-        rig._blackboard.setVector( chase, float3{ 0.0f, 0.0f, 7.0f } );
+        rig._blackboard.set( kChaseKey, float3{ 0.0f, 0.0f, 7.0f } );
         SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
         SW_EXPECT_NEAR( 7.0f, mover._destination._z, 1.0e-4f );
         SW_EXPECT_TRUE( mover._status == NavMoveStatus::Moving );
@@ -652,9 +662,9 @@ SW_TEST_CASE( BehaviorMoveToTest, LosingTheTargetStopsTheMover )
     rig.build();
     FakeMover mover;
     rig._runner.setMover( &mover );
-    rig._blackboard.setVector( key, float3{} );
+    rig._blackboard.set( kGoalKey, float3{} );
     SW_REQUIRE_TRUE( rig.tick() == ActionResult::Running );
-    rig._blackboard.clearValue( key );
+    rig._blackboard.clearValue( kGoalKey );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 1u, mover._stopCount );
     SW_EXPECT_TRUE( mover._status == NavMoveStatus::Idle );
@@ -663,18 +673,82 @@ SW_TEST_CASE( BehaviorMoveToTest, LosingTheTargetStopsTheMover )
 /** @brief [BlackboardTest] 디버거 줄: 칸 이름은 이름순, 값은 종류에 맞는 글이다 */
 SW_TEST_CASE( BlackboardTest, KeysAndTextForTheDebugger )
 {
-    Blackboard blackboard;
-    blackboard.setInt( "zeta", 3 );
-    blackboard.setBool( "alpha", true );
-    blackboard.setObject( "mid", 42 );
+    static constexpr BlackboardKey<int32>  kZoneKey{ "zone" };
+    static constexpr BlackboardKey<bool>   kAlphaKey{ "alpha" };
+    static constexpr BlackboardKey<uint64> kMidKey{ "mid" };
+    static constexpr BlackboardKey<bool>   kUnsetKey{ "unset" };
+    Blackboard                             blackboard;
+    blackboard.declare( kZoneKey, kAlphaKey, kMidKey, kUnsetKey );
+    blackboard.set( kZoneKey, 3 );
+    blackboard.set( kAlphaKey, true );
+    blackboard.set( kMidKey, uint64{ 42 } );
     vector<hashed_string> listKey;
     blackboard.collectKeys( listKey );
     SW_REQUIRE_EQUAL( size_t( 3 ), listKey.size() );
     SW_EXPECT_TRUE( listKey[0] == hashed_string( "alpha" ) );
-    SW_EXPECT_TRUE( listKey[2] == hashed_string( "zeta" ) );
+    SW_EXPECT_TRUE( listKey[2] == hashed_string( "zone" ) );
     SW_EXPECT_EQUAL( string( "true" ), blackboard.findValue( "alpha" )->formatText() );
-    SW_EXPECT_EQUAL( string( "3" ), blackboard.findValue( "zeta" )->formatText() );
+    SW_EXPECT_EQUAL( string( "3" ), blackboard.findValue( "zone" )->formatText() );
     SW_EXPECT_EQUAL( string( "#42" ), blackboard.findValue( "mid" )->formatText() );
+    SW_EXPECT_EQUAL( string( "-" ), blackboard.findValue( "unset" )->formatText() ); // 선언했지만 두지 않은 값
+    SW_EXPECT_TRUE( blackboard.findValue( "undeclared" ) == nullptr );
+}
+
+/** @brief [BlackboardTest] 트리가 이름으로 부르는 키는 붙일 때 선언과 대조한다 — 없는 키 · 종류가 다른 키는 로드 오류다(언리얼 BlackboardData 키 고르기) */
+SW_TEST_CASE( BlackboardTest, TreeKeysAreCheckedAgainstTheDeclaration )
+{
+    Blackboard blackboard;
+    blackboard.declare( kHpKey, kGoalKey );
+
+    BehaviorTree declared;
+    const int32  root = declared.addSelector( nullopt ).value();
+    (void)declared.addBlackboardCondition( root, hashed_string( "Hp" ), CompareOp::Less, 5.0f ).value();
+    (void)declared.addMoveTo( root, hashed_string( "Goal" ) );
+    SW_EXPECT_TRUE( declared.validateBlackboard( blackboard, "declared" ) );
+
+    SW_EXPECT_LOG( "BehaviorTree.UndeclaredBlackboardKey" );
+    SW_EXPECT_LOG( "BehaviorTree.BlackboardKeyKind" );
+    BehaviorTree undeclared;
+    (void)undeclared.addBlackboardPresence( nullopt, hashed_string( "Missing" ), true ).value();
+    SW_EXPECT_FALSE( undeclared.validateBlackboard( blackboard, "undeclared" ) );
+
+    BehaviorTree wrongKind;
+    (void)wrongKind.addMoveTo( nullopt, hashed_string( "Hp" ) ); // 이동은 위치 키를 읽는다
+    SW_EXPECT_FALSE( wrongKind.validateBlackboard( blackboard, "wrongKind" ) );
+}
+
+/** @brief [BlackboardTest] 뜬 값은 선언이 같은 블랙보드에만 되돌린다 — 선언에 없는 키가 든 바이트는 거절한다 */
+SW_TEST_CASE( BlackboardTest, RestoreRejectsUndeclaredKeys )
+{
+    Blackboard source;
+    source.declare( kHpKey, kGoalKey );
+    source.set( kHpKey, 3.0f );
+    source.set( kGoalKey, float3{ 1.0f, 2.0f, 3.0f } );
+    const WorldOrigin origin{};
+    Archive           written;
+    {
+        StateIO writer( written );
+        source.serializeState( writer, origin );
+    }
+
+    Blackboard same;
+    same.declare( kGoalKey, kHpKey ); // 선언 차례가 달라도 이름으로 맞춘다
+    {
+        Archive reading( written.getData(), written.getSize() );
+        StateIO reader( reading );
+        same.serializeState( reader, origin );
+        SW_EXPECT_TRUE( reader.isOk() );
+    }
+    SW_EXPECT_NEAR( 3.0f, same.get( kHpKey ).value_or( 0.0f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 2.0f, same.get( kGoalKey ).value_or( float3{} )._y, 1.0e-5f );
+
+    Blackboard other;
+    other.declare( kHpKey );
+    Archive reading( written.getData(), written.getSize() );
+    StateIO reader( reading );
+    other.serializeState( reader, origin );
+    SW_EXPECT_FALSE( reader.isOk() );
+    SW_EXPECT_FALSE( other.isSet( kHpKey ) ); // 거절하면 그대로다
 }
 
 /**

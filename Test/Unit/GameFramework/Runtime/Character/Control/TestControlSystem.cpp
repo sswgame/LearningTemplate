@@ -60,6 +60,11 @@ namespace
 
     struct ControlTestUtil
     {
+        static constexpr BlackboardKey<float3>  kGoalKey{ "Goal" };
+        static constexpr BlackboardKey<float32> kDistanceKey{ "Distance" };
+        static constexpr BlackboardKey<bool>    kAlertKey{ "Alert" };
+        static constexpr BlackboardKey<float32> kStaleKey{ "Stale" };
+
         static ControlIntent makeFullIntent()
         {
             ControlIntent intent;
@@ -451,14 +456,15 @@ SW_TEST_CASE( ControlSystemTest, AIPositionsFollowTheWorldOrigin )
     manager.update( 1.0f / 60.0f );
     pAI->moveTo( float3{ 1010.0f, 2.0f, 5.0f } );
     Blackboard& blackboard = pAI->getBlackboard();
-    blackboard.setVector( "Goal", float3{ 1010.0f, 2.0f, 5.0f } );
-    blackboard.setFloat( "Distance", 7.0f );
+    blackboard.declare( ControlTestUtil::kGoalKey, ControlTestUtil::kDistanceKey );
+    blackboard.set( ControlTestUtil::kGoalKey, float3{ 1010.0f, 2.0f, 5.0f } );
+    blackboard.set( ControlTestUtil::kDistanceKey, 7.0f );
     const uint32 revision = blackboard.getRevision();
 
     manager.notifyWorldOriginShifted( float3{ -1000.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( ( pAI->getDestination() == float3{ 10.0f, 2.0f, 5.0f } ) );
-    SW_EXPECT_TRUE( ( blackboard.getVector( "Goal" ) == sw::optional<float3>( float3{ 10.0f, 2.0f, 5.0f } ) ) );
-    SW_EXPECT_TRUE( blackboard.getFloat( "Distance" ) == sw::optional<float32>( 7.0f ) );
+    SW_EXPECT_TRUE( ( blackboard.get( ControlTestUtil::kGoalKey ) == sw::optional<float3>( float3{ 10.0f, 2.0f, 5.0f } ) ) );
+    SW_EXPECT_TRUE( blackboard.get( ControlTestUtil::kDistanceKey ) == sw::optional<float32>( 7.0f ) );
     SW_EXPECT_EQUAL( revision, blackboard.getRevision() );
 }
 
@@ -717,7 +723,7 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     manager.update( 1.0f / 60.0f );
     AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pKeyed->getController() ) );
     SW_REQUIRE_NOT_NULL( pAI );
-    pAI->getBlackboard().setFloat( "Seen", 2.0f );
+    pAI->setStateName( hashed_string( "Seen" ) ); // 기본 조종자는 블랙보드 키를 선언하지 않아 상태 이름으로 판단 상태를 싣는다
     Archive written;
     pKeyed->writeState( written );
     vector<uint8> bytes;
@@ -746,7 +752,7 @@ SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredControll
     SW_EXPECT_TRUE( ControlSystem::findControllerKind( restoredManager, *pSpawned ) == PawnControllerKind::AI );
     const AIControllerComponent* pRestoredAI = static_cast<const AIControllerComponent*>( restoredManager.resolveComponent( pRestored->getController() ) );
     SW_REQUIRE_NOT_NULL( pRestoredAI );
-    SW_EXPECT_TRUE( pRestoredAI->getBlackboard().getFloat( "Seen" ) == sw::optional<float32>( 2.0f ) ); // 키의 판단 상태에서 잇는다
+    SW_EXPECT_TRUE( pRestoredAI->getStateName() == hashed_string( "Seen" ) ); // 키의 판단 상태에서 잇는다
 
     SW_EXPECT_EQUAL( 2u, IntentPlayback::start( restoredManager, history, false, 0 ) );
 }
@@ -793,9 +799,11 @@ SW_TEST_CASE( ControlSystemTest, AIStateSurvivesRestore )
     AIControllerComponent* pAI = manager.createGameObject( hashed_string( "AI" ) )->addComponent<AIControllerComponent>();
     pAI->moveTo( float3{ 1010.0f, 2.0f, 5.0f } );
     pAI->setStateName( hashed_string( "Chase" ) );
-    pAI->getBlackboard().setVector( "Goal", float3{ 1010.0f, 2.0f, 5.0f } );
-    pAI->getBlackboard().setFloat( "Distance", 7.0f );
-    pAI->getBlackboard().setBool( "Alert", true );
+    Blackboard& written = pAI->getBlackboard();
+    written.declare( ControlTestUtil::kGoalKey, ControlTestUtil::kDistanceKey, ControlTestUtil::kAlertKey, ControlTestUtil::kStaleKey );
+    written.set( ControlTestUtil::kGoalKey, float3{ 1010.0f, 2.0f, 5.0f } );
+    written.set( ControlTestUtil::kDistanceKey, 7.0f );
+    written.set( ControlTestUtil::kAlertKey, true );
     Archive archive;
     pAI->writeState( archive );
     vector<uint8> bytes;
@@ -804,17 +812,18 @@ SW_TEST_CASE( ControlSystemTest, AIStateSurvivesRestore )
     GameObjectManager      restoredManager;
     AIControllerComponent* pRestored = restoredManager.createGameObject( hashed_string( "AI" ) )->addComponent<AIControllerComponent>();
     restoredManager.setWorldOrigin( double3{ 1000.0, 0.0, 0.0 } );
-    pRestored->getBlackboard().setFloat( "Stale", 1.0f );
+    pRestored->getBlackboard().declare( ControlTestUtil::kGoalKey, ControlTestUtil::kDistanceKey, ControlTestUtil::kAlertKey, ControlTestUtil::kStaleKey );
+    pRestored->getBlackboard().set( ControlTestUtil::kStaleKey, 1.0f );
     ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
     SW_EXPECT_TRUE( pRestored->hasDestination() );
     SW_EXPECT_NEAR( 10.0f, pRestored->getDestination()._x, 1.0e-3f );
     SW_EXPECT_TRUE( pRestored->getStateName() == hashed_string( "Chase" ) );
     SW_EXPECT_TRUE( pRestored->getMoveStatus() == NavMoveStatus::Moving );
     const Blackboard& blackboard = pRestored->getBlackboard();
-    SW_EXPECT_NEAR( 10.0f, blackboard.getVector( "Goal" ).value_or( float3{} )._x, 1.0e-3f );
-    SW_EXPECT_TRUE( blackboard.getFloat( "Distance" ) == sw::optional<float32>( 7.0f ) );
-    SW_EXPECT_TRUE( blackboard.isSet( "Alert" ) );
-    SW_EXPECT_FALSE( blackboard.isSet( "Stale" ) ); // 읽기는 통째로 바꾼다
+    SW_EXPECT_NEAR( 10.0f, blackboard.get( ControlTestUtil::kGoalKey ).value_or( float3{} )._x, 1.0e-3f );
+    SW_EXPECT_TRUE( blackboard.get( ControlTestUtil::kDistanceKey ) == sw::optional<float32>( 7.0f ) );
+    SW_EXPECT_TRUE( blackboard.isSet( ControlTestUtil::kAlertKey ) );
+    SW_EXPECT_FALSE( blackboard.isSet( ControlTestUtil::kStaleKey ) ); // 읽기는 통째로 바꾼다
 }
 
 /**
@@ -832,7 +841,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     SW_REQUIRE_NOT_NULL( pAI );
     SW_EXPECT_TRUE( pAI->getOwner()->isTransient() ); // 파생이라 씬 섹션에 실리지 않는다
     pAI->moveTo( float3{ 3.0f, 0.0f, 4.0f } );
-    pAI->getBlackboard().setFloat( "Seen", 2.0f );
+    pAI->setStateName( hashed_string( "Seen" ) );
     vector<uint8> bytes;
     ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes );
     SW_REQUIRE_TRUE( bytes.empty() == false );
@@ -848,7 +857,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     SW_REQUIRE_NOT_NULL( pRestoredAI );
     SW_EXPECT_TRUE( pRestoredAI->hasDestination() );
     SW_EXPECT_NEAR( 3.0f, pRestoredAI->getDestination()._x, 1.0e-3f );
-    SW_EXPECT_TRUE( pRestoredAI->getBlackboard().getFloat( "Seen" ) == sw::optional<float32>( 2.0f ) );
+    SW_EXPECT_TRUE( pRestoredAI->getStateName() == hashed_string( "Seen" ) );
     vector<uint8> bytesAgain;
     ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain );
     SW_EXPECT_TRUE( bytesAgain.empty() == false ); // 입힌 뒤에는 산 조종자에서 다시 뜬다
