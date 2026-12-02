@@ -1,10 +1,10 @@
 # Test/Integration — 단위 테스트
 
-GPU 없이 되는 확인은 `Test/Unit/<모듈 경로>/` 의 `SW_TEST_CASE` 로 쓰고 `App --test` 한 번이 모두 돈다. 그림 · 입력 · 씬이 돌아야 하는 확인은 시나리오다([Scenario/README](Scenario/README.md)). 이 폴더(`Test/Integration/`)는 CTest 항목 등록과, 실행 파일을 띄워 보는 항목(시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구 · 리플렉션 파서)의 `cmake -P` 드라이버 · 픽스처를 둔다. 지킬 규칙은 [Testing](../../docs/agents/Testing.md).
+GPU 없이 되는 확인은 `SW_TEST_CASE` 로 쓰고(위치는 [FolderLayout](../../docs/agents/FolderLayout.md) 3 절) `App --test` 한 번이 모두 돈다. 그림 · 입력 · 씬이 돌아야 하는 확인은 시나리오다([Scenario/README](Scenario/README.md)). 이 폴더(`Test/Integration/`)는 CTest 항목 등록과, 실행 파일을 띄워 보는 항목(시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구 · 리플렉션 파서)의 `cmake -P` 드라이버 · 픽스처를 둔다. 지킬 규칙은 [Testing](../../docs/agents/Testing.md).
 
 | 확인할 것 | 쓰는 곳 | 도는 방법 |
 |---|---|---|
-| 순수 식 · 형식 · 파일 형식 · 등록표 · 엔진 서비스(창 · GPU 없음) | `Test/Unit/<…>/<기능>/Test<이름>.cpp` | `App --test`(`ctest -L nogpu`) |
+| 순수 식 · 형식 · 파일 형식 · 등록표 · 엔진 서비스(창 · GPU 없음) | `Test<이름>.cpp`(위치는 FolderLayout 3 절) | `App --test`(`ctest -L nogpu`) |
 | 화면 · 입력 · 씬 · 백엔드 | `Content/<도메인>/automation/<이름>.scenario.xml` | `App -scenario=<에셋 경로> -unattended`(`ctest -L hostgpu`) |
 
 모든 ctest 항목은 먼저 `Import.assets`(텍스처 · 모델 · 높이장, 고정 단계 `ImportedAssets`)를 거친다. 스탬프가 낡은 원본만 다시 임포트하므로 형식 · 임포터 판을 올린 묶음도 손으로 임포트하지 않는다.
@@ -29,7 +29,7 @@ SW_TEST_CASE( Base64UtilTest, URLAlphabetHasNoPaddingAndRoundTrips )
 }
 ```
 
-- 파일은 `Test/Unit/<모듈 경로>/` 에 두고 개발 구성에서 그 모듈과 함께 짓는다(Core · Engine · GameFramework · 키트 · 게임). 등록 목록은 없다. 배포 구성은 `Test/` 를 훑지 않는다.
+- 파일은 FolderLayout 3 절의 자리에 두고 개발 구성에서 그 모듈과 함께 짓는다(Core · Engine · GameFramework · 키트 · 게임). 등록 목록은 없다. 배포 구성은 `Test/` 를 훑지 않는다.
 - 테스트 `.cpp`(`Test/`)는 유니티 묶음에 들지 않는다(익명 이름공간의 짧은 이름이 묶음 경계에 따라 겹친다).
 - 단언: `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_EXPECT_EQUAL` · `SW_EXPECT_NEAR` · `SW_EXPECT_SNAPSHOT( 이름, 글 )`(케이스 옆 `Snapshots/<케이스>.<이름>.txt` 와 비교), `SW_REQUIRE_TRUE` · `SW_REQUIRE_EQUAL`(실패하면 케이스 끝).
 - 케이스가 일부러 내는 Warning · Error 는 로그 id 로 `SW_EXPECT_LOG( "영역.사건" )` 에 적는다. 쓰기는 `test::makeScratchPath( "이름" )` 폴더에만 한다.
@@ -91,8 +91,8 @@ App --test --test-run-disabled              # 꺼 둔 케이스도
 
 ## 하네스
 
-- 네트워크: Core 엔드포인트는 `LoopbackCluster`, 온라인 키트 끝단은 `OnlineHostTestUtil.h`(`OnlineTestFixture` — 호스트 + 클라이언트, 키트 서버 쪽은 같은 프로토콜 항목의 가짜).
-- 그 밖: `AnimationTestUtil` · `RHIFakeDevice` · `FakeFontRasterizer`, 자식 프로세스는 `Core/Process` · 크래시 보고.
+- 네트워크: Core 엔드포인트는 `LoopbackCluster`, 온라인 키트 끝단은 `OnlineTestFixture`(호스트 + 클라이언트, 키트 서버 쪽은 같은 프로토콜 항목의 가짜).
+- 그 밖: `FakeRHIDevice` · `FakeFontRasterizer` · `FakeWindow`, 자식 프로세스는 `Core/Process` · 크래시 보고.
 - 화면이 있어야 하는 것은 시나리오가 맡는다: `UIPreviewViewModel`(`editor/uipreview` · `uipreviewdesigner`), 섀도 복사본의 성공 길(핫 리로드 시나리오), 화면이 뜨는 게임 흐름(`loadingscreen`), `Editor/Common` · `Editor/Panels` 의 그리기 코드.
 
 ## 리플렉션 파서

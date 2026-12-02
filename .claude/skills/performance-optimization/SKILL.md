@@ -3,265 +3,98 @@ name: performance-optimization
 description: Optimizes application performance across frontend, backend, queries, and databases. Use when performance requirements exist, when you suspect performance regressions, when Core Web Vitals or load times need improvement, when N+1 query patterns need fixing, or when profiling reveals bottlenecks.
 ---
 
-# Performance Optimization
+# 성능 최적화
 
-## Overview
+측정 먼저다. 측정 없는 성능 작업은 추측이고, 추측은 성과 없이 복잡도만 더한다. 측정하고, 병목을 확인하고, 고치고, 다시 재서 남기거나 되돌린다. 측정이 중요하다고 보이는 곳만 고친다.
 
-Measure before optimizing. Performance work without measurement is guessing — and guessing leads to premature optimization that adds complexity without improving what matters. Profile first, identify the actual bottleneck, fix it, measure again. Optimize only what measurements prove matters.
+## 언제
 
-## When to Use
+- 성능 요구(프레임 시간 · 로드 시간 예산)가 있다.
+- 느려졌다는 보고가 있다.
+- 한 변경이 회귀를 만들었다고 의심된다.
 
-- Performance requirements exist in the spec (load time budgets, response time SLAs)
-- Users or monitoring report slow behavior
-- Core Web Vitals scores are below thresholds
-- You suspect a change introduced a regression
-- Building features that handle large datasets or high traffic
+증거 없이 미리 최적화하지 않는다. 복잡도 비용이 얻는 성능보다 크다.
 
-**When NOT to use:** Don't optimize before you have evidence of a problem. Premature optimization adds complexity that costs more than the performance it gains.
-
-## Core Web Vitals Targets
-
-| Metric | Good | Needs Improvement | Poor |
-|--------|------|-------------------|------|
-| **LCP** (Largest Contentful Paint) | ≤ 2.5s | ≤ 4.0s | > 4.0s |
-| **INP** (Interaction to Next Paint) | ≤ 200ms | ≤ 500ms | > 500ms |
-| **CLS** (Cumulative Layout Shift) | ≤ 0.1 | ≤ 0.25 | > 0.25 |
-
-## The Optimization Workflow
+## 흐름
 
 ```
-1. MEASURE  → Establish baseline with real data
-2. IDENTIFY → Find the actual bottleneck (not assumed)
-3. FIX      → Address the specific bottleneck
-4. VERIFY   → Measure again; keep or revert
-5. GUARD    → Add monitoring or tests to prevent regression
+1. 측정   → 실제 데이터로 기준선
+2. 병목   → 가정이 아니라 측정으로 찾는다
+3. 고침   → 찾은 병목 하나만
+4. 확인   → 다시 재서 남기거나 되돌린다
+5. 지킴   → 회귀를 잡는 가드를 둔다
 ```
 
-### Step 1: Measure
+### 1. 측정
 
-Two complementary approaches — use both:
+이 저장소의 도구:
 
-- **Synthetic (Lighthouse, DevTools Performance tab):** Controlled conditions, reproducible. Best for CI regression detection and isolating specific issues.
-- **RUM (web-vitals library, CrUX):** Real user data in real conditions. Required to validate that a fix actually improved user experience.
+- 프레임당 수치는 `SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`, 누적은 `DevCounter`(docs/agents/CppStyle.md). 측정용 코드는 배포에 컴파일되지 않게 둔다.
+- 프레임 시간 · 구간은 `-gv_profileFrames` · `-gv_profileSeconds` 로 App 을 돌려 본다.
+- 컨테이너 · 문자열 같은 작은 단위는 `bench` 케이스(`--test-run-disabled`)로, Release 에서 5 번 중앙값을 본다([Testing](../../../docs/agents/Testing.md)).
+- 시나리오가 값을 기록하는 감시 값(`<Expect watch>`)이 있으면 그 값을 쓴다.
 
-**Frontend:**
-```javascript
-// Synthetic: Lighthouse in Chrome DevTools (or CI)
-// Chrome DevTools → Performance tab → Record
-// Chrome DevTools MCP → Performance trace
+기준선은 Release 로 잰다(Debug · 체크가 켜진 빌드는 다른 것을 잰다).
 
-// RUM: Web Vitals library in code
-import { onLCP, onINP, onCLS } from 'web-vitals';
+### 2. 병목
 
-onLCP(console.log);
-onINP(console.log);
-onCLS(console.log);
-```
+증상으로 먼저 잴 곳을 정한다.
 
-**Backend:**
-```javascript
-// Response time logging
-// Application Performance Monitoring (APM)
-// Database query logging with timing
+- 프레임이 길다: CPU(게임 스레드 · 잡 · 렌더 스레드)인지 GPU(패스별 시간)인지 먼저 나눈다.
+- 힙 · 메모리가 는다: 할당 횟수 · 누수 감시(`RHI.AllocationLeak` 등)를 본다.
+- 핫 패스: 할당 · 잠금 · 캐시 미스 · 불필요한 복사.
+- 로드가 길다: 에셋 쿠킹 · 읽기 · 해시.
 
-// Simple timing
-console.time('db-query');
-const result = await db.query(...);
-console.timeEnd('db-query');
-```
+### 3. 고침
 
-### Where to Start Measuring
+2 단계가 짚은 한 가지만 고친다. 정본 구조(형식 · 파사드)를 우회하는 최적화는 하지 않는다. 합쳐 단일화로 성능이 숫자로 떨어지면 그때만 따로 둔다.
 
-Use the symptom to decide what to measure first:
+### 4. 확인(남기기 또는 되돌리기)
 
-```
-What is slow?
-├── First page load
-│   ├── Large bundle? --> Measure bundle size, check code splitting
-│   ├── Slow server response? --> Measure TTFB in DevTools Network waterfall
-│   │   ├── DNS long? --> Add dns-prefetch / preconnect for known origins
-│   │   ├── TCP/TLS long? --> Enable HTTP/2, check edge deployment, keep-alive
-│   │   └── Waiting (server) long? --> Profile backend, check queries and caching
-│   └── Render-blocking resources? --> Check network waterfall for CSS/JS blocking
-├── Interaction feels sluggish
-│   ├── UI freezes on click? --> Profile main thread, look for long tasks (>50ms)
-│   ├── Form input lag? --> Check re-renders, controlled component overhead
-│   └── Animation jank? --> Check layout thrashing, forced reflows
-├── Page after navigation
-│   ├── Data loading? --> Measure API response times, check for waterfalls
-│   └── Client rendering? --> Profile component render time, check for N+1 fetches
-└── Backend / API
-    ├── Single endpoint slow? --> Profile database queries, check indexes
-    ├── All endpoints slow? --> Check connection pool, memory, CPU
-    └── Intermittent slowness? --> Check for lock contention, GC pauses, external deps
-```
+고침은 다시 재기 전까지 가설이다.
 
-### Step 2: Identify the Bottleneck
+- 기준선과 같은 명령 · 조건으로 다시 잰다(차가운 캐시와 따뜻한 캐시를 견주지 않는다).
+- 한 번에 하나만 바꾼다. 셋을 함께 넣으면 숫자 하나로 귀속할 수 없다.
+- 평균이 아니라 실행 간 잡음보다 큰지 본다. 잡음 안의 3 % 는 이득이 아니다.
 
-Common bottlenecks by category:
+| 기준선 대비 | 조치 |
+| --- | --- |
+| 문턱을 넘고 테스트 통과 | 남긴다. 커밋 본문에 전 · 후 숫자를 적는다 |
+| 잡음 안 | 되돌린다 |
+| 나빠짐 | 되돌린다 |
+| 좋아졌지만 테스트가 빨개짐 | 되돌린다 |
 
-**Frontend:**
+"중립" 은 유지가 아니라 되돌림이다. 이미 써 둔 코드가 아까워 측정 없이 합치면 이득 없는 복잡도만 쌓인다. 정확성이 수치보다 먼저다(필요한 검증을 건너뛰거나 새로워야 할 값을 캐시해서 얻은 이득은 회귀다).
 
-| Symptom | Likely Cause | Investigation |
-|---------|-------------|---------------|
-| Slow LCP | Large images, render-blocking resources, slow server | Check network waterfall, image sizes |
-| High CLS | Images without dimensions, late-loading content, font shifts | Check layout shift attribution |
-| Poor INP | Heavy JavaScript on main thread, large DOM updates | Check long tasks in Performance trace |
-| Slow initial load | Large bundle, many network requests | Check bundle size, code splitting |
+되돌린 시도는 git 이력에 남지 않는다. 같은 죽은 아이디어를 다시 시도하지 않게 커밋 본문 또는 NEXT 해당 줄에 "시도 · 숫자 · 되돌림 이유" 를 한 줄 남긴다.
 
-**Backend:**
+### 5. 지킴
 
-| Symptom | Likely Cause | Investigation |
-|---------|-------------|---------------|
-| Slow API responses | N+1 queries, missing indexes, unoptimized queries | Check database query log |
-| Memory growth | Leaked references, unbounded caches, large payloads | Heap snapshot analysis |
-| CPU spikes | Synchronous heavy computation, regex backtracking | CPU profiling |
-| High latency | Missing caching, redundant computation, network hops | Trace requests through the stack |
+사용자가 실제로 느끼는 수치 하나를 지킨다(프레임 시간, 로드 시간 등). 흔들리는 시간 문턱은 CI 에 넣지 않는다. 시나리오는 판정 없이 값만 기록하고 문턱은 통합이 정한다(Testing.md). 가드가 울리면 1 단계로 돌아가 새 기준선을 잡는다.
 
-### Step 3: Fix the Bottleneck
+## 합리화 표
 
-Fix the one thing Step 2 identified, nothing else. The anti-patterns below are the usual suspects; each entry gives the rule and the signature to recognize it, and links to a worked fix in [references/optimization-patterns.md](references/optimization-patterns.md). Open the one you need when you reach that code, not before.
+| 변명 | 현실 |
+| --- | --- |
+| "나중에 최적화한다" | 뻔한 안티패턴은 지금 피하고 미세 최적화만 미룬다. |
+| "내 기계에선 빠르다" | 대상 기기(2020 년 이후 모바일 포함)에서 재야 한다. |
+| "이 최적화는 뻔하다" | 안 쟀으면 모른다. |
+| "크게 도움은 안 되지만 해롭지도 않다" | 중립은 되돌림이다. 유지보수만 영영 낸다. |
+| "이미 썼으니 둔다" | 매몰 비용이다. 측정은 쓴 시간에 관심이 없다. |
+| "개선이 뻔하니 다시 재지 않는다" | 다시 재는 값이 싸다. 안 잰 이득이 중립 복잡도로 들어온다. |
 
-**Backend**
+## 위험 신호
 
-- **N+1 queries.** One query per row is the most common backend bottleneck. Fetch the relation in the same query (join/include) instead of in the loop. [Pattern](references/optimization-patterns.md#n1-queries-backend).
-- **Unbounded data fetching.** Every list endpoint paginates with a limit and a stable order. [Pattern](references/optimization-patterns.md#unbounded-data-fetching).
-- **Queries that ignore their index.** "Add an index" is the guess; `EXPLAIN ANALYZE` is the measurement. A `Seq Scan` where you expected an index, a `rows=` estimate off by an order of magnitude, and a `Sort` node above the scan each call for a different fix; a bad `rows=` estimate means stale statistics, so run `ANALYZE` rather than adding an index. Index for the shape of the query (equality columns first, then the range or sort column). A plain index will not help a query on a low-selectivity dominant value (a partial index serves the rare value), a leading wildcard (needs trigram or full-text), or a function applied to the column (index the expression, as in `WHERE lower(email) = ?`), and every index taxes every write. Re-run the plan afterwards; an index that did not change it is a revert. [Pattern](references/optimization-patterns.md#queries-that-ignore-their-index).
-- **Connection pool exhaustion.** Signature: *every* endpoint slows at once, time is spent waiting for a connection rather than executing, and the database shows mostly idle sessions. One pool per process, sized so `instances × max` stays under the database's connection ceiling. Bigger is not faster; it relocates the queue to the database where it is harder to see. With unbounded instance counts (serverless, autoscaling), multiplex through a proxy (pgbouncer, RDS Proxy) instead of raising `max`. [Pattern](references/optimization-patterns.md#connection-pool-exhaustion).
-- **Missing caching.** Cache what is expensive to produce and read far more often than it changes; caching an already-fast query adds a network hop and a staleness bug in exchange for nothing. Pick the layer deliberately (in-process, shared, CDN). Every input that changes the response belongs in the key (tenant, locale, permissions, feature flags): a key that omits the viewer is how one user's data gets served to another. Choose one invalidation strategy (TTL, event or tag based, versioned keys) and state the acceptable staleness window explicitly. Guard hot keys against the stampede: serve stale while one request recomputes, or coalesce concurrent misses behind a single in-flight promise. Never cache what must be fresh (balances, permissions, inventory at checkout). [Pattern](references/optimization-patterns.md#missing-caching-backend); request coalescing, write strategies, and negative caching in `../../references/performance-checklist.md`.
+- 프로파일 데이터 없는 최적화
+- 이득을 밝히지 않은 채 유지한 최적화, 한 번에 여러 최적화를 묶은 측정
+- 테스트를 바꾸거나 건너뛰거나 지워야 얻은 "이득"
+- 같은 실패한 시도를 기록 없이 되풀이함
+- 측정용 코드를 배포에 컴파일되게 둠
 
-**Frontend**
+## 끝났는지
 
-- **Missing image optimization.** Every image declares `width` and `height` (CLS). The LCP image gets `fetchpriority="high"`, modern formats (AVIF, WebP) through `<picture>`, and `srcset`/`sizes` for resolution switching; below-the-fold images get `loading="lazy"` and `decoding="async"`. [Pattern](references/optimization-patterns.md#missing-image-optimization-frontend).
-- **Unnecessary re-renders.** An object or function created in render is a new reference every time and re-renders every child that receives it. Hoist constants; reserve `React.memo` and `useMemo` for work the profile shows is expensive, since overuse is its own cost. [Pattern](references/optimization-patterns.md#unnecessary-re-renders-react).
-- **Large bundle size.** Modern bundlers tree-shake ESM named imports on their own; the real gains are route-level code splitting and lazy-loading heavy, rarely-used features behind `Suspense`. Profile before changing import styles. [Pattern](references/optimization-patterns.md#large-bundle-size).
-
-### Step 4: Verify (Keep or Revert)
-
-A fix is a hypothesis until you re-measure. This step decides whether it survives.
-
-**Re-measure the way you measured the baseline:** same command, same conditions, same fixed budget (wall-clock, sample count, or request count). A baseline taken on a cold cache against a result taken on a warm one measures the cache, not your change.
-
-**Change one thing at a time.** Three optimizations landed together produce one number, and you cannot attribute it. If they must ship together, measure each in isolation first.
-
-**Beat the noise, not just the mean.** Repeat the measurement and compare the delta against run-to-run variance. A 3% gain inside ±5% variance is not a gain; it is a different sample.
-
-Then decide, strictly:
-
-| Result vs. baseline | Action |
-|---|---|
-| Past the threshold, tests green | **Keep.** Commit with the before/after numbers in the message. |
-| Within noise (no measurable change) | **Revert.** |
-| Worse | **Revert.** |
-| Improved, but a test went red | **Revert.** A regression wearing a win's clothing. |
-
-**"Neutral" is a revert, not a keep.** This is the step teams skip: the change is already written, throwing it away feels wasteful, so it lands unmeasured, and the codebase accretes complexity that never bought anything. Code you keep, you maintain forever. Make it pay for itself.
-
-**Correctness gates the metric.** The suite stays green *and* the number moves. An "optimization" that wins by dropping work the product needed (skipping a validation, caching something that must be fresh, removing an `await` that was load-bearing) is a regression, not a win.
-
-#### Log every attempt, including the reverted ones
-
-Reverted work leaves no trace in git history, which is exactly why the same dead idea gets tried again next quarter. Keep a short ledger so a discarded idea stays discarded:
-
-| Idea | Baseline → Result | Verdict | Why |
-|---|---|---|---|
-| Memoize the row component | INP 240ms → 235ms | reverted | Inside noise (±15ms). Rows weren't the bottleneck. |
-| Virtualize the list | INP 240ms → 90ms | kept | Long tasks gone from the trace. |
-| Preconnect to the API origin | LCP 2.8s → 2.8s | reverted | Already same-origin. |
-
-A section in the PR description or a `PERF.md` in the repo both work. What matters is that the next person (or the next agent) reads it before proposing an experiment, and doesn't re-run one that already failed.
-
-### Step 5: Guard Against Regression
-
-Guard the metric the user actually feels, not every available number. Use the
-same LCP, INP, p95 latency, or other primary metric that justified the fix.
-
-Use two complementary layers when the surface is user-facing:
-
-- **Synthetic CI gate:** Catch reproducible regressions before merge with a
-  performance budget. Repeat noisy measurements or compare a median/trend so
-  normal run-to-run variance does not turn the gate into a flaky check.
-- **Field monitoring:** Alert on a meaningful p75 movement in RUM data. Use
-  attributed `web-vitals` data to locate the cause; treat CrUX's rolling window
-  as confirmation rather than an immediate alert.
-
-When either guard fires, return to Step 1 and establish a fresh baseline before
-proposing another fix.
-
-**Set budgets and enforce them:**
-
-```
-JavaScript bundle: < 200KB gzipped (initial load)
-CSS: < 50KB gzipped
-Images: < 200KB per image (above the fold)
-Fonts: < 100KB total
-API response time: < 200ms (p95)
-Time to Interactive: < 3.5s on 4G
-Lighthouse Performance score: ≥ 90
-```
-
-**Enforce in CI:**
-```bash
-# Bundle size check
-npx bundlesize --config bundlesize.config.json
-
-# Lighthouse CI. The CLI package is @lhci/cli; unscoped `lhci` on npm is not it.
-npx --package=@lhci/cli lhci autorun
-```
-
-## See Also
-
-For detailed performance checklists, optimization commands, and anti-pattern reference, see `../../references/performance-checklist.md`.
-
-
-## Common Rationalizations
-
-| Rationalization | Reality |
-|---|---|
-| "We'll optimize later" | Performance debt compounds. Fix obvious anti-patterns now, defer micro-optimizations. |
-| "It's fast on my machine" | Your machine isn't the user's. Profile on representative hardware and networks. |
-| "This optimization is obvious" | If you didn't measure, you don't know. Profile first. |
-| "Users won't notice 100ms" | Research shows 100ms delays impact conversion rates. Users notice more than you think. |
-| "The framework handles performance" | Frameworks prevent some issues but can't fix N+1 queries or oversized bundles. |
-| "The query is slow, add an index" | Read the plan first. The index may already exist and be unusable, and every index taxes writes forever. |
-| "Just cache it" | Caching an already-cheap call buys nothing and adds a staleness bug. Cache what is expensive *and* re-read far more than written. |
-| "Raise the pool size, we're running out of connections" | A pool bigger than the database can serve moves the queue somewhere less visible. Find what holds connections. |
-| "It didn't help much, but it doesn't hurt" | Neutral changes are a revert. You pay maintenance on them forever and got nothing back. |
-| "We already wrote it, may as well keep it" | Sunk cost. The measurement doesn't care how long the change took to write. |
-| "The improvement is obvious, no need to re-measure" | Then re-measuring is cheap and proves it. Unmeasured wins are how neutral complexity lands. |
-
-## Red Flags
-
-- Optimization without profiling data to justify it
-- N+1 query patterns in data fetching
-- An index added without a query plan before and after to justify it
-- A cache key that omits an input the response depends on (tenant, locale, viewer)
-- A cache with no stated staleness window and no invalidation strategy
-- Connection pool size raised in response to exhaustion, without finding what holds connections
-- List endpoints without pagination
-- Images without dimensions, lazy loading, or responsive sizes
-- Bundle size growing without review
-- No performance monitoring in production
-- `React.memo` and `useMemo` everywhere (overusing is as bad as underusing)
-- Optimizations kept without a re-measurement that justifies them
-- Several optimizations bundled into one measurement, so no single change can be attributed
-- A "win" that required a test to be changed, skipped, or deleted
-- The same failed optimization attempted more than once because nobody recorded the first attempt
-
-## Verification
-
-After any performance-related change:
-
-- [ ] Before and after measurements exist (specific numbers)
-- [ ] The result was re-measured the same way as the baseline (same command, same conditions)
-- [ ] The improvement exceeds run-to-run variance, not just the mean
-- [ ] Changes that didn't beat the baseline were reverted, not kept as neutral
-- [ ] Attempts are logged, kept and reverted alike, so a dead idea isn't re-run
-- [ ] The specific bottleneck is identified and addressed
-- [ ] Core Web Vitals are within "Good" thresholds
-- [ ] Bundle size hasn't increased significantly
-- [ ] No N+1 queries in new data fetching code
-- [ ] Any new index is justified by a query plan before and after, and its write cost was considered
-- [ ] Any new cache states what it keys on and how it goes stale
-- [ ] The measured user-facing metric has a synthetic budget or field monitor that can detect regression
-- [ ] Existing tests still pass (optimization didn't break behavior)
+- [ ] 전 · 후 숫자가 있고 같은 방식으로 재었다
+- [ ] 개선이 실행 간 잡음보다 크다
+- [ ] 기준선을 못 넘긴 변경은 되돌렸다
+- [ ] 병목을 정확히 찾아 고쳤다
+- [ ] 기존 테스트가 통과한다

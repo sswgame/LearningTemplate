@@ -2,30 +2,30 @@
 
 틱은 자기 오브젝트만 읽고 쓴다. 찾기는 `ComponentRegistry`, 오브젝트 사이 순서는 서브틱 선행 조건, 씬 전체를 한 번 봐야 하는 일은 프레임 시스템, 구조 변경 · 남의 오브젝트 쓰기만 틱 뒤 큐다. 씬 전체 순회는 `SceneIterationKey` 가 있어야 해 틱 코드에서 컴파일되지 않는다(형식 강제). 아래 절은 트리거 · 스트리밍 · 네트워크 · 게임 기능의 정한 계약이다.
 
-## Frame order
+## 프레임 순서
 
-`Engine/Object/GameObject/Tick/SceneFrameStepList.xxx` 한 표: `FrameSystems` → `TickPrePhysics` (one object per worker) → `ApplyPrePhysics` (deferred structure → transform writes → post-tick queue) → `Physics` (fixed-step groups: `registerFixedStep<&T::method>( manager, group )` in `onRegister`) → `TickPostPhysics` → `ApplyPostPhysics`. **Objects in a group run in no defined order.**
+`Engine/Object/GameObject/Tick/SceneFrameStepList.xxx` 표 하나: `FrameSystems` → `TickPrePhysics`(워커 하나가 오브젝트 하나) → `ApplyPrePhysics`(미룬 구조 변경 → 트랜스폼 쓰기 → 틱 뒤 큐) → `Physics`(고정 걸음 그룹: `onRegister` 에서 `registerFixedStep<&T::method>( manager, group )`) → `TickPostPhysics` → `ApplyPostPhysics`. **한 그룹 안의 오브젝트는 순서가 정해져 있지 않다.**
 
-## Where a job goes
+## 일을 어디에 두나
 
-Stop at the first yes.
+위에서부터 처음 맞는 것에서 멈춘다.
 
-1. **It reads and writes only its own object** → `onTick` (or a sub-tick). `TickContext::getSelf()` is the one writable object, `getManager()` is read-only; write others through `context.deferPostTickOnComponent( *this, []( T& self, GameObjectManager& manager ) { … } )`. Never call `getMutableManager()` from a tick or a helper it calls.
-2. **It must run after another object's tick this frame** → `registerSubTick( group, id )` + `addSubTickPrerequisite( id, other.getTickHandle(), kind )`: `ReadsWrites` when it reads a transform the other wrote this frame, `OrderOnly` otherwise. A per-scene producer publishes its handle and readers bind it. Pick a tick group only for its meaning relative to physics, never to come after a peer. Phases (`TickPhase`) order items inside one object, not objects.
-3. **It finds other components** → `ComponentRegistry`: put `SW_REGISTERED_COMPONENT( T )` in the class body, read `getAll<T>()` (no mark, no compile). Never `forEachGameObject` + `getComponent` or `forEachComponentOfType` on a frame path.
-4. **Pick the mode** → `REFLECT( TickMode = Batch|Task|Main )`: `Batch` (default) waves of non-virtual calls per type; `Task` few or uneven ticks (planners, solves, game modes); `Main` main-thread-only APIs (input, UI, render queue).
+1. **자기 오브젝트만 읽고 쓴다** → `onTick`(또는 서브틱). 쓸 수 있는 오브젝트는 `TickContext::getSelf()` 하나이고 `getManager()` 는 읽기 전용이다. 남의 것은 `context.deferPostTickOnComponent( *this, []( T& self, GameObjectManager& manager ) { … } )` 로 쓴다. 틱과 그 안에서 부르는 도우미에서 `getMutableManager()` 를 부르지 않는다.
+2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → `registerSubTick( group, id )` + `addSubTickPrerequisite( id, other.getTickHandle(), kind )`. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. 단계(`TickPhase`)는 오브젝트 하나 안의 항목 순서이지 오브젝트 사이 순서가 아니다.
+3. **다른 컴포넌트를 찾는다** → `ComponentRegistry`: 클래스 본문에 `SW_REGISTERED_COMPONENT( T )` 를 적고 `getAll<T>()` 를 읽는다(표시가 없으면 컴파일되지 않는다). 프레임 경로에서 `forEachGameObject` + `getComponent` 나 `forEachComponentOfType` 을 쓰지 않는다.
+4. **모드를 고른다** → `REFLECT( TickMode = Batch|Task|Main )`: `Batch`(기본)는 형식마다 비가상 호출을 파도로 돈다, `Task` 는 틱이 적거나 고르지 않을 때(계획 · 풀이 · 게임 모드), `Main` 은 메인 스레드 전용 API(입력 · UI · 렌더 큐).
    - 주기마다만 할 일은 손 타이머 대신 형식의 `kTickInterval`(주 틱 전체) 또는 `registerSubTick` 의 `interval`(일부 · 인스턴스마다 다른 주기)로 선언한다. 프레임이 주기보다 길면 `TickContext::getIntervalCount` 만큼 돈다. 판의 시작에서 세는 규칙 시간(쿨다운 · 라운드)은 `Countdown` 그대로다.
-5. **It looks at the whole scene once per frame** → an `ISceneFrameSystem` attached by the first user and removed by the last, reads/writes declared in `getFrameAccess`. `ISceneParallelFrameSystem` when it touches only its own members, else `ISceneMainFrameSystem`. A spatial lookup is a `SceneSpatialGridSubsystem` layer the owner fills in `onRegister`, not a frame system.
-6. **It changes structure or writes another object** (create, destroy, re-parent, attach, register a primitive, damage someone else) → `executeOrDeferPostTickOnComponent( *this, … )` or `executeOrDeferPostTick`.
-   - **Do not defer to get an order** — the queue runs in worker order. Read in a later group or use a prerequisite sub-tick.
-   - Game-thread-only work (physics queries, camera registry, render state, ability event dispatch) goes through the queue only for an **event**. A type must not defer its whole tick every frame: the tick keeps own-object work and one place walks the components with `GameObjectManager::forEachActiveRegistered<T>` — Engine types a scene service (`SW_SCENE_SUBSYSTEM( Type, ApplyPrePhysics, access )`), GameFramework types a frame system whose `runMain` puts **one** job on the queue. An event-only deferral keeps a one-line reason at the call. A reader needing another type's result earlier makes the order explicit with a "once per frame" call (`GroundSurfaceComponent::sampleGroundOnce`).
+5. **프레임마다 씬 전체를 한 번 본다** → `ISceneFrameSystem` 을 처음 쓰는 쪽이 붙이고 마지막 쓰는 쪽이 떼며, 읽기 · 쓰기는 `getFrameAccess` 에 선언한다. 자기 멤버만 만지면 `ISceneParallelFrameSystem`, 아니면 `ISceneMainFrameSystem`. 공간 질의는 주인이 `onRegister` 에서 채우는 `SceneSpatialGridSubsystem` 층이고 프레임 시스템이 아니다.
+6. **구조를 바꾸거나 남의 오브젝트에 쓴다**(생성 · 파괴 · 부모 바꾸기 · 붙이기 · 프리미티브 등록 · 남에게 피해) → `executeOrDeferPostTickOnComponent( *this, … )` 또는 `executeOrDeferPostTick`.
+   - **순서를 얻으려고 미루지 않는다** — 큐는 워커 순서로 돈다. 뒤 그룹에서 읽거나 선행 조건 서브틱을 쓴다.
+   - 게임 스레드 전용 일(물리 질의 · 카메라 레지스트리 · 렌더 상태 · 어빌리티 이벤트 전달)은 **사건**일 때만 큐를 지난다. 형식이 매 프레임 틱 전체를 미루면 안 된다: 틱은 자기 오브젝트 일을 두고, 컴포넌트 순회는 `GameObjectManager::forEachActiveRegistered<T>` 로 한 곳에서 한다 — Engine 형식은 씬 서비스(`SW_SCENE_SUBSYSTEM( Type, ApplyPrePhysics, access )`), GameFramework 형식은 `runMain` 이 큐에 일감을 **하나** 올리는 프레임 시스템이다. 사건만 미루는 곳은 호출 자리에 이유 한 줄을 적는다. 다른 형식의 결과를 더 일찍 읽어야 하는 쪽은 "프레임에 한 번" 호출(`GroundSurfaceComponent::sampleGroundOnce`)로 순서를 드러낸다.
 - 병렬 틱이 남을 읽어 단언에 걸리면 `readOther` · 틱 뒤 작업 · 그룹 옮기기로 고친다. 틱 비용 기반 분배는 기본 정책으로 두지 않는다.
 - 이미 안에서 나눠 도는 서비스(`MeshLODSubsystem` · `TextureStreamingSubsystem` · `SceneAudioSubsystem` · `SceneVFXProviderSubsystem` · `NetObjectTableSubsystem` · `SceneNetLinkSubsystem`)는 서비스 파도에 넣지 않는다.
 - 근접 장치 · 감지 · 넷 관심 격자는 `SceneSpatialGridSubsystem` 로 옮기지 않는다(다시 볼 조건: 근접 노드 × 태그 후보가 프레임당 1 만 초과 → 노드에 필수 `range` 칸 + 태그 층 격자, 자극 64 개 넘게 모으는 키트 → `PhysicsCharacter3D` 층 질의). 캐릭터 일괄 이동은 유지한다.
 
 ## SceneIterationKey
 
-`forEachGameObject`, `forEachComponent`, `forEachComponentOfType` and `getAllGameObjects` take a `SceneIterationKey` component code cannot make. Frameworks that own scene iteration pass it in (automation watches, `SW_DEV_SCENE_COMMAND`, debug HUD sections, save); engine owners are its friends with reasons; tests use `SceneIterationTestAccess`. A public helper that iterates the scene takes the key as a parameter. Own-object iteration (`getOwner()->forEachComponentOfType`) needs no key.
+`forEachGameObject` · `forEachComponent` · `forEachComponentOfType` · `getAllGameObjects` 는 컴포넌트 코드가 만들 수 없는 `SceneIterationKey` 를 받는다. 씬 순회를 가진 틀(자동화 감시 값, `SW_DEV_SCENE_COMMAND`, 디버그 HUD 구간, 저장)이 열쇠를 넘기고, 엔진 소유자는 이유를 달고 friend 가 되며, 테스트는 `SceneIterationTestAccess` 를 쓴다. 씬을 도는 공개 도우미는 열쇠를 인자로 받는다. 자기 오브젝트 순회(`getOwner()->forEachComponentOfType`)는 열쇠가 필요 없다.
 
 ## 트리거 · 물리
 

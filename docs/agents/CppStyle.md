@@ -1,16 +1,13 @@
 # CppStyle
 
-C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
+C++ 를 쓸 때의 규칙. 이 문서의 서식 · 금지 줄 대부분은 린트 `cpp-style`(`Scripts/lint/rules/cpp_style.py` 머리 설명이 규칙 번호별로 정본)이 판정하고, 그 밖의 린트 · 컴파일 강제는 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
 
 ## C++ style
 
 ### Layout and branches
 
 - `.clang-format` (`py -3 -m Scripts format`). A function body goes on its own lines unless defined inside a class body.
-- **Booleans**: `if ( _bValid == false )`, never negation; compare pointers to `nullptr`. `uint8` flags use `SW_TRUE` / `SW_FALSE`. (린트 cpp-style 이 잡는다)
-- **Braces**: none for a single-line `if` body; if one branch of an `if`/`else` chain needs braces, all take them. Loops always take braces. (린트 cpp-style 이 잡는다)
-- `switch` over an enum: all enumerators handled → no `default:` (컴파일 `-Werror=switch` · `covered-switch-default` 강제), otherwise `default:`. A `case` with more than one statement takes braces, and then every case with a body does. (case 중괄호는 린트 cpp-style 이 잡는다)
-- No `if` initializers; name an unclear or three-part condition in a local. Range checks read `kMin <= value && value <= kMax` (린트 cpp-style 이 잡는다).
+- **Booleans**: `if ( _bValid == false )`, never negation; compare pointers to `nullptr`. `uint8` flags use `SW_TRUE` / `SW_FALSE`.- **Braces**: none for a single-line `if` body; if one branch of an `if`/`else` chain needs braces, all take them. Loops always take braces.- `switch` over an enum: all enumerators handled → no `default:` (컴파일 `-Werror=switch` · `covered-switch-default` 강제), otherwise `default:`. A `case` with more than one statement takes braces, and then every case with a body does.- No `if` initializers; name an unclear or three-part condition in a local. Range checks read `kMin <= value && value <= kMax`.
 
 ### Constructors and fields
 
@@ -35,8 +32,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - A name-keyed registry does not check empty or duplicate names with its own `if`: `RegistrationList` (`bRequireName`), `NamedEntryRegistry<T>` (named static entries found across modules) or `NameRegistry`, and the caller reports `add`. Duplicate ids of one kind in XML are errors.
 - Subscriptions go through `RegistrationList::addSubscribed`, `SubscriptionList<T*>` or a `MulticastDelegate`; never turn an id back into an address.
 - 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙인다(린트 `cpp-style` 강제). 꺾쇠 안 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭.
-- Cannot go on: `reportFatalError( "...%#", value )` (below the log layer `SW_LOW_LEVEL_FATAL`), never `std::abort()`. (린트 cpp-style 이 잡는다)
-- Never discard a graphics device result: `isVkSuccess` / `isHrSuccess`, `requireVk` / `requireHr`, or `FAILED()` with a comment (SDK types cannot be `[[nodiscard]]` — review keeps this).
+- Cannot go on: `reportFatalError( "...%#", value )` (below the log layer `SW_LOW_LEVEL_FATAL`), never `std::abort()`.- Never discard a graphics device result: `isVkSuccess` / `isHrSuccess`, `requireVk` / `requireHr`, or `FAILED()` with a comment (SDK types cannot be `[[nodiscard]]` — review keeps this).
 
 ## Constants
 
@@ -58,8 +54,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - Literals stay literal in obvious `0` · `1` · `-1` · `2`, test expectations, table rows, log · assert strings, reflection metadata, all-bits masks.
 - **The ratchet** (`Config/Rules/Lint/MagicLiteralsBaseline.json`): grown → name it or move it to data; shrunk → `py -3 -m Scripts lint magic-literals --ratchet`; raise only with `--accept <file…>`; a false positive gets a `--self-check` case.
 - 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.
-- 시간 형식 경계: 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration` 이다. 매 프레임 `deltaTime` 실수 초와 그 누적만 `float` 을 쓴다(언리얼의 `float DeltaSeconds` / `FTimespan` 나눔). 리플렉션 `Duration` 칸은 이름에 단위 꼬리를 둔다. 정수 · 실수 칸에 단위가 섞이면 ms · 초 혼동을 컴파일이 못 잡기 때문이다. (린트 cpp-style 이 잡는다)
-
+- 시간 형식 경계: 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration` 이다. 매 프레임 `deltaTime` 실수 초와 그 누적만 `float` 을 쓴다(언리얼의 `float DeltaSeconds` / `FTimespan` 나눔). 리플렉션 `Duration` 칸은 이름에 단위 꼬리를 둔다. 정수 · 실수 칸에 단위가 섞이면 ms · 초 혼동을 컴파일이 못 잡기 때문이다.
 ## Errors
 
 값을 못 줄 수 있는 함수는 `sw::expected<T, E>`(`[[nodiscard]]`) 한 벌을 돌려준다(린트 `code-patterns` 강제).
@@ -74,7 +69,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 - Branch on `kind()`, never on text. `message()` is a fixed English literal; log where reported with `SW_LOG_ERROR_ID`; add context with `prependDetail`.
 - No output parameter for the reason (`string& outError`); a multi-problem check fills a caller's list or returns a report. A reply that is text on success and reason on failure is `expected<string, E>` too (dev commands `DevCommandResult`, console `DevConsoleReply`, debug channel `DebugChannelReply`), never a bool · enum result with a `string&` output that is also written on the failure path, whatever its name (`outReply` · `outBody` · `outDescription`), or a pointer finder with `outReply` (린트 `code-patterns` out-text-on-failure). A value output written only on success (`readTextFile( …, string& outText )`) stays.
 - No sentinel for "none": lookups return `sw::optional<uint32>`; closed slot sets are scoped enums with a none enumerator. Only a stored or wire format keeps `-1`, named and written with `value_or`.
-- No `std::optional` (린트 cpp-style 이 잡는다); no `value_or` fallback for a required value ([Constants](#constants)).
+- No `std::optional`; no `value_or` fallback for a required value ([Constants](#constants)).
 - Inside `namespace sw` write `unexpected( … )`; with only `using namespace sw;` write `sw::unexpected( … )` (MSVC `<eh.h>`).
 
 ## Helpers
@@ -107,7 +102,7 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 ### Locks, services, memory
 
-- Locks are `sw::mutex` · `sw::shared_mutex` · `SpinLock` with `ScopedLock.h` guards, never `std::` locks (린트 cpp-style 이 잡는다); contracts `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "this thread only" is a `ThreadRole`. Leaf locks: never log or call out while holding one.
+- Locks are `sw::mutex` · `sw::shared_mutex` · `SpinLock` with `ScopedLock.h` guards, never `std::` locks; contracts `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "this thread only" is a `ThreadRole`. Leaf locks: never log or call out while holding one.
 - `SpinLock` only for a leaf lock taking no other lock. No new lock-free structures. A fixed-capacity queue never stands in for an unbounded list.
 - Services: `getSubsystem<T>()` / `findSubsystem<T>()` on `engine::` · `game::` · `editor::`; no named accessors or `getInstance()`. One Engine and one GameInstance per process.
 - A new engine service declares `SW_SUBSYSTEM_SLOT` and registers with one `SW_ENGINE_SUBSYSTEM_WITH_SLOT` · `SW_ENGINE_SUBSYSTEM` · `SW_ENGINE_SUBSYSTEM_SLOT` line; a dynamic module uses `SW_MODULE_SUBSYSTEM`. Tests inject through scopes (`game::ScopedGameScope`).
@@ -136,16 +131,11 @@ C++ 를 쓸 때의 규칙. 린트 · 컴파일이 강제하는 줄은 "강제" �
 
 새로 짜기 전에 이 장치를 쓴다. 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 graphify 로 찾는다.
 
-- Log `SW_LOG_*_ID` (`"Area.Event"`, once `*_ONCE_ID`), command-line output `Process::writeStandardOutput`; assert `SW_ASSERT`. Never `printf` · `assert`. (린트 cpp-style 이 잡는다)
-- Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random: simulation takes a seeded `DeterministicRandom32` · `GameRandom` (seed from `WorldSeed`), unique ids take `SecureRandom`; there is no global random. Simulation transcendentals (sin · cos · acos · atan2) go through `DeterministicMathUtil`. Never `std::chrono` clocks · `rand`. (린트 cpp-style 이 잡는다)
-- Files only through `FileUtil` (`[[nodiscard]]`, writes pass `isWriteAllowed`) and `AsyncFileIOSubsystem`; disk I/O takes `const AbsolutePath&` (string overloads are private). Path rules: [AssetLoading](AssetLoading.md) "경로 · 리소스 신원".
-- Environment `Process::tryReadEnvironment`, child process `Process::execute`, shared library `DynamicLibrary::loadAt`. Never `getenv` · `system` · `dlopen` · Python `subprocess` (Scripts 는 `common/run_process.py`). (린트 cpp-style 이 잡고, Python `subprocess` 는 린트 code-patterns 가 잡는다)
-- Text `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`; never `atoi` · `sscanf` · hand split loops (`StringUtil::split` · `forEachToken` · `forEachLine`). (린트 cpp-style 이 잡는다)
-- Binary `ByteReader` · `Archive` · `BitReader` return values, no output parameter (the old overloads do not exist); a target outside the function gets a local moved in only after the failure check. Never a hand cursor or `.resize( countFromFile )`.
+- Log `SW_LOG_*_ID` (`"Area.Event"`, once `*_ONCE_ID`), command-line output `Process::writeStandardOutput`; assert `SW_ASSERT`. Never `printf` · `assert`.- Time `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`; random: simulation takes a seeded `DeterministicRandom32` · `GameRandom` (seed from `WorldSeed`), unique ids take `SecureRandom`; there is no global random. Simulation transcendentals (sin · cos · acos · atan2) go through `DeterministicMathUtil`. Never `std::chrono` clocks · `rand`.- Files only through `FileUtil` (`[[nodiscard]]`, writes pass `isWriteAllowed`) and `AsyncFileIOSubsystem`; disk I/O takes `const AbsolutePath&` (string overloads are private). Path rules: [AssetLoading](AssetLoading.md) "경로 · 리소스 신원".
+- Environment `Process::tryReadEnvironment`, child process `Process::execute`, shared library `DynamicLibrary::loadAt`. Never `getenv` · `system` · `dlopen` · Python `subprocess` (Scripts 는 `common/run_process.py`; Python `subprocess` 는 린트 `code-patterns` 가 판정).
+- Text `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`; never `atoi` · `sscanf` · hand split loops (`StringUtil::split` · `forEachToken` · `forEachLine`).- Binary `ByteReader` · `Archive` · `BitReader` return values, no output parameter (the old overloads do not exist); a target outside the function gets a local moved in only after the failure check. Never a hand cursor or `.resize( countFromFile )`.
 - Diagnostics: `SW_PROFILE_*` per frame, `DevCounter` cumulative — never a counter field + getter on a runtime class.
-- Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcherSubsystem`, background work `TaskSubsystem`, threads `sw::thread`. Never `std::function` · `std::async`. (린트 cpp-style 이 잡는다)
-- Containers `Core/Container/`; handles `SlotHandleTable` · `GameObjectHandle`; identity `IdentityToken::make`; memory `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. Never `std::` containers · `malloc` · raw `new`; a fixed buffer several threads touch at once is a C array (`Core/Container/array.h`). (린트 cpp-style 이 잡는다)
-- Settings `ConfigSubsystem::getConfig<T>`, console variables `SW_GLOBAL_VARIABLE`, user text `LocalizationSubsystem`. Player input through `InputSubsystem` actions.
+- Callbacks `Delegate` · `MulticastDelegate`, events `EventDispatcherSubsystem`, background work `TaskSubsystem`, threads `sw::thread`. Never `std::function` · `std::async`.- Containers `Core/Container/`; handles `SlotHandleTable` · `GameObjectHandle`; identity `IdentityToken::make`; memory `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. Never `std::` containers · `malloc` · raw `new`; a fixed buffer several threads touch at once is a C array (`Core/Container/array.h`).- Settings `ConfigSubsystem::getConfig<T>`, console variables `SW_GLOBAL_VARIABLE`, user text `LocalizationSubsystem`. Player input through `InputSubsystem` actions.
 - GPU: `SW_GPU_PRINT` · `SW_GPU_ASSERT`, `GPUPassScope`, `dispatchThreads`, `RHIMeshVertexStreams`, `VertexInput`.
 - Lint exceptions through `rule_tables.py` `ExceptionTable` · `Baseline`; App arguments from scripts through `app_arguments.py`.
 
@@ -199,10 +189,10 @@ Each object has one owning thread; review a change by its ownership map.
 
 ## 리팩토링 · 성능 판단
 
-- 리팩토링의 기본값은 합친다(사용자 2026-11-28). 따로 둘 근거는 둘뿐이다: (a) 합치면 성능이 숫자로 떨어진다, (b) 형식이 막던 결함의 검사를 테스트 · static_assert · 로드 검증으로 옮길 수 없다. 차례는 합치기 → 이름 → 최적화.
+- 리팩토링의 기본값은 합친다. 따로 둘 근거는 둘뿐이다: (a) 합치면 성능이 숫자로 떨어진다, (b) 형식이 막던 결함의 검사를 테스트 · static_assert · 로드 검증으로 옮길 수 없다. 차례는 합치기 → 이름 → 최적화.
 - 일의 차례는 결함 · 계약 → 구조 장치(형식으로 막기) → 정본과 다른 성능 구조.
 - 꼴을 바꾸는 갈래는 옛 꼴을 형식으로 못 짓게 한다(삭제 · `= delete` · 금지 이름 표).
-- 게임이 완성되기 전의 측정값은 고칠지를 정하는 기준이 아니다(사용자 결정). 성능 구조는 상용 엔진과 구조를 견줘 정한다: 틀린 모양 · 규모에 따라 나빠지는 모양이면 고치고, 이미 정본이거나 상용 엔진도 하지 않으면 할 일을 지운다. 측정은 조절 값(합성 벤치)과 퇴행 확인에만 쓴다.
+- 게임이 완성되기 전의 측정값은 고칠지를 정하는 기준이 아니다. 성능 구조는 상용 엔진과 구조를 견줘 정한다: 틀린 모양 · 규모에 따라 나빠지는 모양이면 고치고, 이미 정본이거나 상용 엔진도 하지 않으면 할 일을 지운다. 측정은 조절 값(합성 벤치)과 퇴행 확인에만 쓴다.
 
 ## Recurring defect shapes
 

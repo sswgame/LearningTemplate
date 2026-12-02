@@ -1,6 +1,7 @@
 """ToolPolicy 판정 테스트: py -3 .claude/hooks/test_tool_policy.py"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -51,13 +52,11 @@ class ToolPolicyTest(unittest.TestCase):
         self.post("mcp__codegraph__codegraph_explore", {"query": "x"})
         self.assertIsNone(self.pre("Grep", {"pattern": "x", "path": "D:/P/Source/Core"}))
 
-    def test_editor_ui_needs_ponytail_then_taste(self):
+    def test_editor_ui_needs_ponytail(self):
         target = {"file_path": "D:/P/Source/Editor/Panels/X.cpp"}
         self.assertIn("ponytail", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
         self.post("Skill", {"skill": "ponytail"})
         self.post("Skill", {"skill": "humanizer"})
-        self.assertIn("taste-skill", self.pre("Edit", target)["hookSpecificOutput"]["permissionDecisionReason"])
-        self.post("Skill", {"skill": "taste-skill"})
         self.assertIsNone(self.pre("Edit", target))
 
     def test_comments_and_commits_need_the_writing_skill(self):
@@ -67,6 +66,7 @@ class ToolPolicyTest(unittest.TestCase):
         self.assertIsNotNone(self.pre("Bash", {"command": "git -C D:/P/LT-wt/x commit -m a"}))
         self.assertIsNone(self.pre("Bash", {"command": "git commit-tree abc"}))
         self.assertIn("humanizer", self.pre("Edit", {"file_path": "D:/P/docs/NEXT.md"})["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIsNone(self.pre("Write", {"file_path": "C:/Users/u/AppData/Local/Temp/claude/x/scratchpad/reports/a.md"}))   # 저장소 밖 .md 는 걸리지 않는다
         self.post("Skill", {"skill": "humanizer"})
         self.assertIsNone(self.pre("Edit", {"file_path": "D:/P/Source/Core/A.h"}))
         self.assertIsNone(self.pre("Bash", {"command": "git commit -q -F msg.txt"}))
@@ -211,6 +211,18 @@ class RuleTableHeadTest(unittest.TestCase):
     def test_hook_tables_have_the_table_head(self):
         for name in ("HookRules.json", "ToolPolicyRules.json"):
             require_table(Path(__file__).with_name(name))
+
+
+    def test_rules_point_at_existing_skills_and_scripts(self):
+        """없는 스킬 · 스크립트를 가리키는 규칙은 영영 안 걸리거나(스크립트) 영영 못 푼다(스킬)."""
+        root = Path(__file__).resolve().parents[2]
+        rules = json.loads(Path(__file__).with_name("ToolPolicyRules.json").read_text(encoding="utf-8"))["_rules"]
+        for rule in rules:
+            for marker in rule["requiresAny"]:
+                if marker.startswith("skill:"):
+                    self.assertTrue((root / ".claude" / "skills" / marker[len("skill:"):] / "SKILL.md").is_file(), (rule["name"], marker))
+            for stem, extension in re.findall(r"(\w+)\\\.(sh|py)\b", rule.get("shell", "")):
+                self.assertTrue(any((root / "Scripts").rglob(f"{stem}.{extension}")), (rule["name"], f"{stem}.{extension}"))
 
 
 class AgentDispatchTest(unittest.TestCase):
