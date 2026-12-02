@@ -179,6 +179,7 @@ namespace sw
             _boundPSO                   = nullptr;
             _lastLayoutPSO              = nullptr;
             _pLastLayout                = nullptr;
+            _lastLayoutRootDwords       = 0;
             _bLastLayoutReadsRootSource = SW_FALSE;
         }
     };

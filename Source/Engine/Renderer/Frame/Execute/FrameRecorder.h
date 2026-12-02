@@ -533,6 +533,11 @@ namespace sw
          */
         [[nodiscard]] bool bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
                                         const RHITextureSRVIndex* pMaterialTextureSRV = nullptr, uint32 surfaceQuarterTurns = 0 );
+        /**
+         * @brief 패스의 PSO 캐시(`FramePassContext::_lastLayoutPSO` 와 그 레이아웃 · 루트 칸 수 · 원본 읽기)를 @p pso 로 한 번에 채웁니다.
+         * @details 레이아웃만 채우고 칸 수를 남기면 다음 `bindForDraw` 가 앞 PSO 의 칸 수로 루트 상수를 쓴다. 그래서 캐시는 이 함수로만 채운다.
+         */
+        void rememberLayout( FramePassContext& context, RHIPipelineStateHandle pso, const ShaderBindingLayout* pLayout ) const;
         /** @brief GPUScene 인스턴스 구조 버퍼를 리소스 레지스트리에 "SwInstances" 이름으로 등록합니다. */
         void registerInstanceBuffer( FramePassContext& context );
         /**

@@ -709,6 +709,16 @@ namespace sw
         return index;
     }
 
+    void FrameRecorder::rememberLayout( FramePassContext& context, RHIPipelineStateHandle pso, const ShaderBindingLayout* pLayout ) const
+    {
+        context._pLastLayout = pLayout;
+        // 자기 루트 블록을 쓰는 셰이더(입자 · 캔버스 류)는 블록이 더 짧다 — 그 끝을 넘겨 쓰지 않는다(개발 구성의 RHI.RootConstantsMismatch). 모르면 0 이다.
+        const uint32 requiredDwords         = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
+        context._lastLayoutRootDwords       = requiredDwords == 0 ? DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, DrawRootConstants::kDwordCount );
+        context._bLastLayoutReadsRootSource = requiredDwords >= DrawRootConstants::kSourceDwordEnd ? SW_TRUE : SW_FALSE;
+        context._lastLayoutPSO              = pso;
+    }
+
     bool FrameRecorder::bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
                                      const RHITextureSRVIndex* pMaterialTextureSRV, uint32 surfaceQuarterTurns )
     {
@@ -719,14 +729,7 @@ namespace sw
         // 같은 PSO 로 연속 드로우하는 것이 흔한 패턴이라, 패스 로컬 1칸 캐시로
         // FramePSOManager::findLayout() 의 뮤텍스 + 해시맵 조회를 매 드로우 반복하지 않게 한다.
         if ( context._lastLayoutPSO != pso )
-        {
-            context._pLastLayout = _psoManager.findLayout( pso );
-            // 자기 루트 블록을 쓰는 셰이더(입자 · 캔버스 류)는 블록이 더 짧다 — 그 끝을 넘겨 쓰지 않는다(개발 구성의 RHI.RootConstantsMismatch). 모르면 0 이다.
-            const uint32 requiredDwords         = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
-            context._lastLayoutRootDwords       = requiredDwords == 0 ? DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, DrawRootConstants::kDwordCount );
-            context._bLastLayoutReadsRootSource = requiredDwords >= DrawRootConstants::kSourceDwordEnd ? SW_TRUE : SW_FALSE;
-            context._lastLayoutPSO              = pso;
-        }
+            rememberLayout( context, pso, _psoManager.findLayout( pso ) );
         const ShaderBindingLayout* pLayout = context._pLastLayout;
         if ( pLayout == nullptr || pLayout->isEmpty() )
             return true; // 걸 것이 없다(바인딩 없는 셰이더) — 그대로 그린다
@@ -1031,8 +1034,8 @@ namespace sw
         // 변형이 없는 묶음(0)은 그리지 않는다 — 앞 묶음의 PSO 로 그리면 틀린 그림이다. 실패는 만들 때 오류를 남겼다.
         if ( batchPSO == nullptr )
             return false;
-        context._pLastLayout   = headPSO._pLayout; // 바인더 · 머티리얼 폴백이 저장소(뮤텍스)를 묻지 않는다
-        context._lastLayoutPSO = batchPSO;
+        if ( context._lastLayoutPSO != batchPSO )
+            rememberLayout( context, batchPSO, headPSO._pLayout ); // 바인더 · 머티리얼 폴백이 저장소(뮤텍스)를 묻지 않는다
         if ( batchPSO != inoutState._boundPSO )
         {
             context.setPipeline( batchPSO ); // 정점 슬롯을 비운다 — 스트림은 아래에서 다시 건다
