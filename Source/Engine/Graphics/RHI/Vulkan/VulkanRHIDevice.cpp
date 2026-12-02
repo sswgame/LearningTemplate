@@ -160,10 +160,11 @@ namespace sw
              * @details 큐 전체를 비우는 `vkQueueWaitIdle` 대신 제출에 단 `VkFence` 를 기다린다. 대기 범위가 큐에 쌓인 이전 프레임 전체에서 내 제출로 줄고, 큐 락은 제출하는
              *          동안만 쥐며 대기는 락 밖에서 한다(다른 스레드의 프레임 제출을 막지 않는다). 일회성 풀 락은 커맨드 버퍼 기록과 해제에 필요하므로(Vulkan 사양의 외부 동기화 규칙)
              *          제출이 끝나면 놓고 대기한 뒤 다시 잡는다 — 해제는 소멸자가 한다.
-             *          호출 스레드는 자기 제출이 끝날 때까지 기다린다. 제출은 @p submit ( const VkSubmitInfo&, VkFence ) → VkResult 가 한다(장치의 그래픽스 큐 제출 도우미).
+             *          호출 스레드는 자기 제출이 끝날 때까지 기다린다. 제출은 @p submit ( const VkSubmitInfo&, VkFence ) → VkResult 가 하고(장치의 그래픽스 큐 제출 도우미),
+             *          대기는 @p waitFence ( VkFence ) → bool 이 한다(장치의 공통 GPU 대기 `VulkanRHIDevice::waitForFence` — 실패면 장치 소실을 이미 보고했다).
              */
-            template <typename FnSubmit>
-            bool endSubmitAndWait( FnSubmit&& submit ) SW_NO_THREAD_SAFETY_ANALYSIS
+            template <typename FnSubmit, typename FnWaitFence>
+            bool endSubmitAndWait( FnSubmit&& submit, FnWaitFence&& waitFence ) SW_NO_THREAD_SAFETY_ANALYSIS
             {
                 if ( isValid() == false )
                     return false;
@@ -189,7 +190,7 @@ namespace sw
                 if ( _lastResult == VK_SUCCESS )
                 {
                     _poolLock.unlock();
-                    _lastResult = vkWaitForFences( _device, 1, &fence, VK_TRUE, UINT64_MAX );
+                    _lastResult = waitFence( fence ) ? VK_SUCCESS : VK_ERROR_DEVICE_LOST; // 시한을 넘긴 대기도 장치 소실로 보고됐다
                     _poolLock.lock();
                 }
                 vkDestroyFence( _device, fence, nullptr );
@@ -2274,7 +2275,9 @@ namespace sw
         const VkSemaphore acquireWait = window.takeAcquireWait();
         if ( acquireWait != VK_NULL_HANDLE )
             _listPendingAcquireWait.push_back( acquireWait );
-        reportQueueResult( window.waitForImageReuse( _device, _listInFlightFence[getFrameSlot()] ), "useSwapChain: vkWaitForFences (image in flight)" );
+        const VkFence imageFence = window.exchangeImageFence( _listInFlightFence[getFrameSlot()] );
+        if ( imageFence != VK_NULL_HANDLE )
+            (void)waitForFence( imageFence, "useSwapChain: vkWaitForFences (image in flight)" ); // 실패면 장치 소실로 보고됐다 — 프레임 끝 제출이 잃은 장치를 거른다
         // 표시 목록에 오르면 이 이미지는 프레임 끝에 표시된다. 뒤의 패스가 열리지 않아도(NoBackBuffer) PRESENT_SRC 여야 한다.
         prepareAcquiredImageForPresent( cmd, window );
         (void)_windowSwapChains.markUsedThisFrame( window );
@@ -2503,6 +2506,22 @@ namespace sw
         reportDeviceLost( pWhere != nullptr ? pWhere : "VK_ERROR_DEVICE_LOST" );
     }
 
+    bool VulkanRHIDevice::waitForFence( VkFence fence, const utf8* pWhat )
+    {
+        // 사양: vkWaitForFences 는 시한이 지나면 VK_TIMEOUT, 장치를 잃으면 유한 시간 안에 VK_ERROR_DEVICE_LOST 를 돌려준다
+        // (https://docs.vulkan.org/refpages/latest/refpages/source/vkWaitForFences.html). 그 밖의 실패(메모리 부족)도 대기를 이어 갈 수 없어 소실로 본다.
+        return waitForGPU( pWhat, [this, fence, pWhat]( Duration slice )
+        {
+            const VkResult result = vkWaitForFences( _device, 1, &fence, VK_TRUE, static_cast<uint64>( slice.toNanoseconds() ) );
+            if ( result == VK_SUCCESS )
+                return RHIFenceWaitStep::Reached;
+            if ( result == VK_TIMEOUT )
+                return RHIFenceWaitStep::Pending;
+            reportQueueResult( static_cast<int32>( result ), pWhat );
+            return RHIFenceWaitStep::DeviceLost;
+        } );
+    }
+
     bool VulkanRHIDevice::debugRemoveDevice()
     {
         if ( _device == VK_NULL_HANDLE )
@@ -2710,7 +2729,8 @@ namespace sw
                 ScopedLock<mutex> queueLock{ _queueMutex };
                 return static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, fence ) );
             };
-            if ( oneShot.endSubmitAndWait( submit ) == false )
+            if ( oneShot.endSubmitAndWait( submit, [this]( VkFence fence )
+            { return waitForFence( fence, "readGPUClockNanos: one-shot submit" ); } ) == false )
             {
                 reportQueueResult( static_cast<int32>( oneShot.getLastResult() ), "readGPUClockNanos: one-shot submit" );
                 return false;
@@ -2851,10 +2871,8 @@ namespace sw
         (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
         {
             (void)busySerial;
-            assumeRenderThreadRole(); // 람다 본문은 분석이 둘러싼 함수의 역할을 잇지 못한다 — 같은 렌더 스레드에서 바로 불린다
-            const VkResult fenceResult = vkWaitForFences( _device, 1, &_listInFlightFence[slot], VK_TRUE, UINT64_MAX );
-            reportQueueResult( static_cast<int32>( fenceResult ), "beginFrame: vkWaitForFences" );
-            return true; // 잃었으면 아래에서 프레임을 건너뛴다 — 잃은 장치는 끝나지 않을 일을 기다리지 않는다
+            assumeRenderThreadRole();                                                       // 람다 본문은 분석이 둘러싼 함수의 역할을 잇지 못한다 — 같은 렌더 스레드에서 바로 불린다
+            return waitForFence( _listInFlightFence[slot], "beginFrame: vkWaitForFences" ); // 못 기다렸으면(잃은 장치 · 시한) 아래에서 프레임을 건너뛴다
         } );
         // 펜스 대기에서 잃었음을 봤으면 이 프레임을 바로 건너뛴다 — 획득 · 기록으로 이어가면 잃은 장치에 대기와 제출을 더 낸다.
         if ( isDeviceLost() )
@@ -2921,7 +2939,9 @@ namespace sw
             _listPendingAcquireWait.push_back( mainAcquireWait );
 
         // 이 이미지를 마지막으로 쓴 프레임이 아직 GPU 에 있으면 그 펜스를 기다린 뒤에 덮어쓴다.
-        reportQueueResult( _swapChain.waitForImageReuse( _device, _listInFlightFence[getFrameSlot()] ), "beginFrame: vkWaitForFences (image in flight)" );
+        const VkFence mainImageFence = _swapChain.exchangeImageFence( _listInFlightFence[getFrameSlot()] );
+        if ( mainImageFence != VK_NULL_HANDLE )
+            (void)waitForFence( mainImageFence, "beginFrame: vkWaitForFences (image in flight)" ); // 실패면 장치 소실로 보고됐다 — 제출이 잃은 장치를 거른다
 
         // 이 셋은 메모리 부족으로만 실패한다(장치 분실은 돌려주지 않는다). 실패한 버퍼에 기록하면 제출이 검증 오류 · 크래시라 멈춘다.
         requireVk( vkResetFences( _device, 1, &_listInFlightFence[getFrameSlot()] ), "beginFrame: vkResetFences" );
@@ -3233,12 +3253,22 @@ namespace sw
         submitInfo.pCommandBuffers    = bHasUpload ? arrSubmitBuffer : &listBuffer;
         recordSubmittedEventMarker( pList->getLastEventMarker() );
         {
+            // 큐 전체를 비우는 vkQueueWaitIdle 은 시한을 줄 수 없다. 이 제출에 단 펜스를 공통 GPU 대기로 기다린다 — 큐는 차례대로 실행하므로 앞서 낸 일도 함께 끝난다.
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       queueLock{ _queueMutex };
-            VkResult                queueResult = static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, VK_NULL_HANDLE ) );
+            VkFenceCreateInfo       fenceInfo{};
+            fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+            VkFence  fence{ VK_NULL_HANDLE };
+            VkResult queueResult = vkCreateFence( _device, &fenceInfo, nullptr, &fence );
             if ( queueResult == VK_SUCCESS )
-                queueResult = vkQueueWaitIdle( _graphicsQueue );
+            {
+                ScopedLock<mutex> queueLock{ _queueMutex };
+                queueResult = static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, fence ) );
+            }
             reportQueueResult( static_cast<int32>( queueResult ), "executeCommandListImmediate" );
+            if ( queueResult == VK_SUCCESS )
+                (void)waitForFence( fence, "executeCommandListImmediate" ); // 실패면 장치 소실로 보고됐다
+            if ( fence != VK_NULL_HANDLE )
+                vkDestroyFence( _device, fence, nullptr );
         }
         retireUploadBatch( uploadBatch );
 

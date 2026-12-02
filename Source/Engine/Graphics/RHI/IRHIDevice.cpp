@@ -448,6 +448,18 @@ namespace sw
         reportDeviceFaultInternal();
     }
 
+    void IRHIDevice::reportGPUWaitFailure( const utf8* pWhat, RHIFenceWaitResult result )
+    {
+        const utf8* const pWaitName = pWhat != nullptr ? pWhat : "GPU wait";
+        if ( result == RHIFenceWaitResult::TimedOut )
+        {
+            // 마지막 조각에서도 백엔드가 장치 소실을 답하지 않았다. 드라이버가 멈춘 것으로 보고 잃은 장치와 같은 길로 보낸다(기다림을 이어 가면 렌더 스레드가 영원히 선다).
+            SW_LOG_ERROR_ID( "RHI.GPUWaitTimedOut", "%#: '%#' did not complete within %# ms and the device still reports present - treating the GPU as hung", getBackendName(), pWaitName,
+                             _gpuWaitTimeout.toMilliseconds() );
+        }
+        reportDeviceLost( pWaitName );
+    }
+
     bool IRHIDevice::queryNativeHandles( RHIBackend expectedBackend, RHINativeHandles& inoutHandles ) const
     {
         // 핸들의 뜻은 백엔드마다 다르다 — 호출처가 캐스트할 백엔드가 아니면 한 칸도 쓰지 않는다.
@@ -725,6 +737,13 @@ namespace sw
                              static_cast<uint32>( rhiConfig._backBufferFormat ) );
             return false;
         }
+
+        if ( rhiConfig._gpuWaitTimeoutSeconds <= Duration::zero() )
+        {
+            SW_LOG_ERROR_ID( "RHI.GPUWaitTimeoutMissing", "EngineConfig _rhi._gpuWaitTimeoutSeconds must be > 0 - the device does not start" );
+            return false;
+        }
+        _gpuWaitTimeout = rhiConfig._gpuWaitTimeoutSeconds;
 
         constexpr uint32 kBackBufferCount = 3;
 

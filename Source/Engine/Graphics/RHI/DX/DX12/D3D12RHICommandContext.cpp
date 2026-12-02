@@ -221,7 +221,7 @@ namespace sw
             // 링 상수버퍼(createBuffer(Constant))는 프레임 슬롯마다 정렬 크기만큼 떨어진 자리에 쓴다(링이 아니면 크기가 0 이다).
             // updateConstantBuffer 가 이번 프레임 슬롯에 썼으므로 같은 슬롯 주소를 건다.
             const uint32 alignedSize = pSlot->getCBAlignedSize();
-            address += static_cast<D3D12_GPU_VIRTUAL_ADDRESS>( _pDevice->_frameRing.currentIndex() ) * alignedSize;
+            address += static_cast<D3D12_GPU_VIRTUAL_ADDRESS>( _pDevice->_frameFenceRing.getRecordingSlot() ) * alignedSize;
         }
         return address;
     }

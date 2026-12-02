@@ -16,6 +16,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Config/RHIBackend.h"
+#include "Engine/Graphics/RHI/Backend/RHIFenceWait.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
@@ -214,13 +215,14 @@ namespace sw
      *          - `waitIdle`: 앞서 제출한 모든 GPU 작업이 끝난 뒤 돌아오고 해제 큐를 비운다. 돌아온 직후 읽기 버퍼를 콜백 없이 읽을 수 있다
      *            (`WaitIdleLeavesTheSubmittedCopyReadableOnEveryBackend`). 잃은 장치(DX12 제거, Vulkan 손실)는 끝나지 않을 일을 기다리지 않고 큐만 비운다.
      *            기다림을 확인했으면 남은 통지(`notifyFrameCompletion`)는 `Completed`, 못 기다렸으면(잃은 장치 · 시간 초과) `Abandoned` 다. 해제(`enqueueGPURelease`)는 어느 쪽이든 놓는다.
-     *            구현: DX11 이벤트 쿼리(상한 10 초, 넘으면 오류), DX12 펜스, Vulkan `vkDeviceWaitIdle`, GL `glFinish`, WebGPU 낸 프레임마다 프레임 펜스(`wgpuInstanceWaitAny`).
+     *            구현: DX11 이벤트 쿼리, DX12 펜스, Vulkan `vkDeviceWaitIdle`, GL `glFinish`, WebGPU 낸 프레임마다 프레임 펜스(`wgpuInstanceWaitAny`).
+     *            펜스 · 쿼리 · 퓨처 대기는 모두 `waitForGPU` 하나로 간다(제한 시간 `_rhi._gpuWaitTimeoutSeconds`, 넘으면 장치 소실).
      *            브라우저는 DOM 이벤트 콜백 스택을 멈출 수 없다 — 창 콜백에서 부르지 않는다(적어 두고 프레임에서, `WebWindow`).
      *          - `enqueueGPURelease`: 맡긴 프레임의 GPU 작업이 끝난 뒤에만 부른다. 프레임 수를 세어 짐작하지 않는다
      *            (`EnqueuedGPUReleaseRunsOnlyAfterTheFrameGPUWorkIsDone`, `EnqueuedGPUReleaseRunsOnceAfterItsFrame`). 구현: DX12 · Vulkan 펜스, DX11 프레임 끝 이벤트 쿼리 링, GL 프레임 끝 `glFenceSync` 링,
      *            WebGPU 프레임 펜스(`onSubmittedWorkDone` 퓨처). `notifyFrameCompletion` 의 `Completed` 도 같은 자리에서만 나간다.
      *          - 앞서가기 제한: GPU 가 `constant::render::kMaxFrameCountInFlight` 프레임보다 더 뒤처지지 못한다. 링이 차면 가장 오래된 프레임을 기다린다
-     *            (공통 `RHIFrameFenceRing` — Vulkan · WebGPU `beginFrame` 의 칸 대기, DX11 · GL `endFrame` 의 칸 대기, DX12 `FrameSlotFenceRing` 의 펜스 값 대기). Present 를 하지 않는 반복에도 적용된다.
+     *            (공통 `RHIFrameFenceRing` — Vulkan · WebGPU · DX12 `beginFrame` 의 칸 대기, DX11 · GL `endFrame` 의 칸 대기). Present 를 하지 않는 반복에도 적용된다.
      *          - `readReadbackBuffer`: 기다리지 않는다. 복사를 기록한 프레임이 끝난 뒤(위 콜백)에만 부르고, 읽기 버퍼가 아닌 핸들과
      *            버퍼를 넘는 크기는 오류를 남기고 false 다(`ReadReadbackBufferRejectsWhatIsNotAReadbackBuffer`).
      *          - `submitTexture*` 와 `pollTransfer`: 제출은 소스를 복사하고 기다리지 않으며(다시 시도하면 될 때만 `Busy`, 안 되는 요청은 `Rejected`),
@@ -1555,8 +1557,31 @@ namespace sw
         void reportResourceCounts() const;
 
     protected:
+        /**
+         * @brief GPU 의 한 지점을 기다립니다. 다섯 백엔드의 펜스 · 이벤트 쿼리 · 퓨처 대기가 모두 이 입구를 쓴다.
+         * @details @p fnWaitSlice( Duration slice ) → `RHIFenceWaitStep` 은 조각 시간만큼 기다려 보고, 지나지 않았으면 장치 소실 여부를 물어 답한다.
+         *          제한 시간(`_gpuWaitTimeout`)을 넘기거나 장치를 잃었으면 진단 로그를 남기고 `reportDeviceLost` 로 넘긴 뒤 false 다. 이미 잃은 장치는 기다리지 않는다.
+         * @param pWhat 무엇을 기다렸는지(로그 · 장치 소실 원인 글)
+         */
+        template <typename FnWaitSlice>
+        [[nodiscard]] bool waitForGPU( const utf8* pWhat, FnWaitSlice&& fnWaitSlice )
+        {
+            if ( isDeviceLost() )
+                return false;
+            const RHIFenceWaitResult result = RHIFenceWait::run( SystemMonotonicClock::get(), _gpuWaitTimeout, fnWaitSlice );
+            if ( result == RHIFenceWaitResult::Reached )
+                return true;
+            reportGPUWaitFailure( pWhat, result );
+            return false;
+        }
+        /** @brief `waitForGPU` 가 시한을 넘겼거나 장치를 잃었을 때의 진단 로그와 장치 소실 보고입니다. */
+        void reportGPUWaitFailure( const utf8* pWhat, RHIFenceWaitResult result );
+
+    protected:
         /// @brief 프레임 시리얼 · 완료 워터마크 · 앞서가기 상한입니다. 백엔드가 프레임을 낼 때 올리고 끝난 것을 알린다 — 지연 해제의 키는 이 링의 기록 시리얼 하나다.
         RHIFrameFenceRing _frameFenceRing;
+        /// @brief GPU 대기 하나의 제한 시간입니다(`EngineConfig::_rhi._gpuWaitTimeoutSeconds`). `initialize` 가 백엔드 초기화 전에 채운다.
+        Duration _gpuWaitTimeout{};
         /// @brief 전송 티켓의 시리얼 발급기와 완료 워터마크입니다. 장치 손실 표시의 유일한 저장소라 `isDeviceLost` 가 읽는다.
         RHITransferSerials _transferSerials;
 

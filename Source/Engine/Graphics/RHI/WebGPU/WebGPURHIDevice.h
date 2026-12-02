@@ -368,8 +368,8 @@ namespace sw
          *          다른 창은 `acquireSwapChainImage` 로 받은 것만 돌려준다(그래야 `endFrame` 의 표시 목록에 오른다).
          */
         [[nodiscard]] const WebGPURHISwapChain* useSwapChain( const IRHISwapChain* pSwapChain );
-        /** @brief 비동기 요청(어댑터 · 장치)을 기다립니다. 브라우저는 ASYNCIFY · JSPI 로 링크해야 이 대기가 된다(cmake/Toolchain/Platform/Web.cmake). */
-        [[nodiscard]] bool waitForFuture( WGPUFuture future, const utf8* pWhat ) const;
+        /** @brief 퓨처(어댑터 · 장치 요청, 큐 완료, 매핑)를 `waitForGPU` 로 기다립니다. 브라우저는 ASYNCIFY · JSPI 로 링크해야 이 대기가 된다(cmake/Toolchain/Platform/Web.cmake). */
+        [[nodiscard]] bool waitForFuture( WGPUFuture future, const utf8* pWhat );
         /** @brief 어댑터를 받고 필수 기능 · 한도를 대조해 장치를 만듭니다. 필수 기능이 없으면 `DriverUnsupported` 로 멈춘다. */
         [[nodiscard]] bool createDeviceInternal( const RHIDeviceDesc& desc );
         /** @brief 정적 샘플러 세트(s9..s15)와 빈 슬롯에 걸 1x1 텍스처 · 작은 버퍼, 깊이 사본 파이프라인을 만듭니다. */
@@ -410,7 +410,7 @@ namespace sw
         /** @brief 앞에서부터 끝난 프레임을 거둬 완료 시리얼을 올립니다(`processCompletions`). */
         void retireFinishedFrames();
         /** @brief 칸 @p fence 의 큐 완료 · 매핑을 `wgpuInstanceWaitAny` 로 기다립니다(앞서가기 상한 — `beginFrameInternal`). 잃은 장치도 콜백은 온다(명세). */
-        [[nodiscard]] bool waitFrameFence( const WebGPUFrameFence& fence ) const;
+        [[nodiscard]] bool waitFrameFence( const WebGPUFrameFence& fence );
         /** @brief 큐 완료 콜백입니다(userdata1 = 프레임 완료). */
         static void onFrameJobsDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 );
         /** @brief 읽기 버퍼 매핑 콜백입니다(userdata1 = 프레임 완료). */

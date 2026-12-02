@@ -79,7 +79,6 @@ namespace sw
         , _listFreeComputeCmdListEntry{}
         , _onlineBlockMutex{}
         , _freeOnlineBlock{}
-        , _frameRing{}
         , _timestampFrequency{ 0 }
         , _computeClockOffsetTick{ 0 }
         , _computeClockAgeFrames{ 0 }
@@ -115,6 +114,8 @@ namespace sw
         , _cbvDescriptorSize{ 0 }
         , _commandListEntryCreated{ 0 }
         , _fence{ nullptr }
+        , _idleFence{ nullptr }
+        , _idleFenceValue{ 0 }
         , _transferFence{ nullptr }
         , _transferFenceValue{ 0 }
         , _transferSubmitMutex{}
@@ -327,7 +328,7 @@ namespace sw
         // 미러를 비우므로 배타 락이다(rebind 가 같은 락 아래에서 예약한다). 죽은 번호(그 사이 해제)는 건너뛴다 — 번호는 펜스 뒤에야 다시 나간다.
         const ScopedDeferredLog      deferredLog;
         UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
-        const uint32                 slot = _frameRing.currentIndex();
+        const uint32                 slot = _frameFenceRing.getRecordingSlot();
         _bindlessRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
             if ( _srvRegistry.isLive( index ) )
@@ -1036,13 +1037,15 @@ namespace sw
         if ( isHrSuccess( _commandList->Close(), "ID3D12GraphicsCommandList::Close (initial)" ) == false )
             return false;
         _frameStreamState._bRecording = SW_FALSE;
-        _frameRing.reset();
 
         _swapChain.createBackBuffers( _device.Get(), _rtvHeap.Get(), _rtvDescriptorSize );
 
         if ( isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _fence.GetAddressOf() ) ), "CreateFence" ) == false )
             return false;
         _frameFenceRing.reset();
+        if ( isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _idleFence.GetAddressOf() ) ), "CreateFence (idle)" ) == false )
+            return false;
+        _idleFenceValue = 0;
         // 전송 전용 펜스: 전송 작업(복사 리스트 하나)을 낼 때마다 한 값을 올린다. 프레임 펜스와 따로라 전송 완료를 프레임 없이도 알 수 있다(RHIAsyncUploads).
         if ( isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _transferFence.GetAddressOf() ) ), "CreateFence" ) == false )
             return false;
@@ -1360,6 +1363,7 @@ namespace sw
         // 전송 작업 · 스테이징 링 · 전송을 기다리던 해제는 큐와 펜스를 놓기 전에 정리한다(GPU 는 종료 2단계에서 쉬었다).
         shutdownTransfers();
         _fence.Reset();
+        _idleFence.Reset();
         _transferFence.Reset();
         _queueSyncFence.Reset();
         _computeFence.Reset();
@@ -1521,13 +1525,12 @@ namespace sw
         // 다른 스레드가 렌더 스레드를 `waitIdle` 로 세운 채 부른다(`Engine::onMainWindowResize`) — 그동안 프레임 진행 상태는 이 스레드가 빌려 만진다.
         ScopedThreadRoleBorrow borrow{ _swapChain.getRenderThreadRole() };
         const bool             bIdle = waitForPreviousFrame();
-        // 프레임 안에서 낸 비동기 컴퓨트 일은 프레임 펜스가 덮지만, 프레임 도중에 세웠으면 아직 돌 수 있다 — 이벤트 없이(null) 끝날 때까지 기다린다.
-        if ( _computeFence != nullptr && _computeFence->GetCompletedValue() < _computeFenceValue )
-            requireHr( _computeFence->SetEventOnCompletion( _computeFenceValue, nullptr ), "ID3D12Fence::SetEventOnCompletion (compute idle)" );
+        // 프레임 안에서 낸 비동기 컴퓨트 일은 프레임 펜스가 덮지만, 프레임 도중에 세웠으면 아직 돌 수 있다 — 끝날 때까지 기다린다.
+        if ( _computeFence != nullptr )
+            (void)waitForFenceValue( *_computeFence.Get(), _computeFenceValue, "waitIdle: compute queue fence" );
         // 복사 큐는 프레임 펜스가 덮지 않는다(그래픽스 큐가 기다리기 전에 낸 복사가 남을 수 있다) — 컴퓨트와 같이 끝날 때까지 기다린다.
-        const uint64 copyFenceValue = _copyFenceValue.load( std::memory_order_acquire );
-        if ( _copyFence != nullptr && _copyFence->GetCompletedValue() < copyFenceValue )
-            requireHr( _copyFence->SetEventOnCompletion( copyFenceValue, nullptr ), "ID3D12Fence::SetEventOnCompletion (copy idle)" );
+        if ( _copyFence != nullptr )
+            (void)waitForFenceValue( *_copyFence.Get(), _copyFenceValue.load( std::memory_order_acquire ), "waitIdle: copy queue fence" );
         retireCompletedTransfers(); // 그래픽스 큐 전송은 프레임 펜스보다 먼저 끝났고 복사 큐는 위에서 기다렸다 — 워터마크 · 스테이징 구간을 거둔다
         return bIdle;               // 제거된 장치는 끝났는지 모른다
     }
@@ -1806,22 +1809,26 @@ namespace sw
 
     bool D3D12RHIDevice::waitForPreviousFrame()
     {
-        if ( _commandQueue == nullptr || _fence == nullptr )
+        if ( _commandQueue == nullptr || _fence == nullptr || _idleFence == nullptr )
             return false;
 
         if ( isDeviceRemoved() )
             return false;
 
         // 업로드 내보내기와 Signal · 올리기를 한 락 안에서 한다(`_fence` 의 설명). 기다리는 것은 락 밖에서다.
-        UINT64  fenceToWait{ 0 };
-        HRESULT signalHr{ S_OK };
+        // 프레임 스트림이 기록 중이면 시리얼을 올리지 않는다. 기록 칸(`getRecordingSlot`)이 프레임 도중에 바뀌면 얼로케이터 · 상수 버퍼 칸이 어긋나므로 유휴 펜스로 큐 끝을 기다린다.
+        const bool         bRecording = _frameStreamState._bRecording != SW_FALSE;
+        ID3D12Fence* const pWaitFence = bRecording ? _idleFence.Get() : _fence.Get();
+        UINT64             fenceToWait{ 0 };
+        HRESULT            signalHr{ S_OK };
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
             flushPendingUploads( true );
-            fenceToWait = _frameFenceRing.getRecordingSerial();
-            signalHr    = _commandQueue->Signal( _fence.Get(), fenceToWait );
-            (void)_frameFenceRing.markSubmitted();
+            fenceToWait = bRecording ? ++_idleFenceValue : _frameFenceRing.getRecordingSerial();
+            signalHr    = _commandQueue->Signal( pWaitFence, fenceToWait );
+            if ( bRecording == false )
+                (void)_frameFenceRing.markSubmitted();
         }
 
         if ( FAILED( signalHr ) )
@@ -1832,9 +1839,9 @@ namespace sw
             return false;
         }
 
-        if ( waitForFenceValue( fenceToWait ) == false )
+        if ( waitForFenceValue( *pWaitFence, fenceToWait, "waitForPreviousFrame" ) == false )
             return false;
-        _frameFenceRing.markCompleted( fenceToWait );
+        _frameFenceRing.markAllCompleted(); // 큐는 낸 차례대로 실행한다 — 방금 Signal 이 지났으면 앞서 낸 프레임도 모두 끝났다
 
         if ( isDeviceRemoved() )
             return false;
@@ -1850,32 +1857,23 @@ namespace sw
         if ( isDeviceRemoved() )
             return;
 
-        const uint64 completed = _fence->GetCompletedValue();
-        bool         bAdvanced = _frameRing.beginFrame( completed );
-        if ( bAdvanced == false )
+        // 기록 칸을 앞 프레임이 아직 쓰면 그 프레임의 펜스 값(= 시리얼)을 기다린다. 기다리지 못했으면(시한 · 장치 제거) 칸을 GPU 가 아직 읽을 수 있어
+        // 얼로케이터 Reset · 상수 버퍼 칸 채우기를 하지 않는다.
+        const bool bSlotFree = _frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
         {
-            const uint32 nextIndex = ( _frameRing.currentIndex() + 1 ) % constant::render::kMaxFrameCountInFlight;
-            const uint64 waitValue = _frameRing.getFenceValue( nextIndex );
-            // 2 초가 지나도 끝날 때까지 기다린다(`waitForFenceValue`). 주의: 시간 초과를 무시하고 링을 넘기지 못한 채 이어가면, 방금 제출한
-            // 프레임의 얼로케이터를 Reset 하고 GPU 가 읽는 상수버퍼 링 칸을 덮어쓴다. 장치가 제거됐으면(Windows 는 멈춘 GPU 를 TDR 로 제거한다)
-            // 기다리지 않는다.
-            waitForFenceValue( waitValue );
-            bAdvanced = _frameRing.beginFrame( _fence->GetCompletedValue() );
-        }
-        // 새 칸의 GPU 사용이 끝났다. 값이 바뀔 때만 쓰는 상수버퍼 가운데 이 칸이 옛 값인 것을 채운다. 넘어가지 못했으면(장치 제거) 지금 칸은
-        // GPU 가 아직 읽는 중일 수 있으니 건드리지 않는다.
-        if ( bAdvanced )
-        {
-            fillConstantBufferSlot();
-            flushBindlessRingSlot();
-        }
+            (void)slot;
+            return waitForFenceValue( *_fence.Get(), busySerial, "beginFrame: frame ring slot" );
+        } );
+        if ( bSlotFree == false )
+            return;
+        // 칸의 GPU 사용이 끝났다. 값이 바뀔 때만 쓰는 상수버퍼 가운데 이 칸이 옛 값인 것을 채운다.
+        fillConstantBufferSlot();
+        flushBindlessRingSlot();
     }
 
-    bool D3D12RHIDevice::waitForFenceValue( uint64 fenceValue )
+    bool D3D12RHIDevice::waitForFenceValue( ID3D12Fence& fence, uint64 fenceValue, const utf8* pWhat )
     {
-        if ( _fence == nullptr )
-            return false;
-        if ( _fence->GetCompletedValue() >= fenceValue )
+        if ( fence.GetCompletedValue() >= fenceValue )
             return true;
         // 이벤트는 기다리는 호출마다 만든다. 렌더 스레드(링 슬롯 · 이전 프레임)와 다른 스레드(업로드 슬롯의 얼로케이터)가 동시에 기다리는데, 장치의
         // 자동 리셋 이벤트 하나를 나눠 쓰면 먼저 끝난 쪽의 신호를 다른 쪽이 가져가 아직 오지 않은 펜스를 지났다고 믿고 쓰는 중인 얼로케이터를 Reset 한다.
@@ -1885,25 +1883,20 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.FenceWaitFailedCreateEventW", "Fence %# wait failed: CreateEventW returned null (GetLastError=%#)", fenceValue, static_cast<uint32>( GetLastError() ) );
             return false;
         }
-        // 끝날 때까지 기다린다. 시간 초과로 실패를 돌려주면 부르는 쪽(링 슬롯 · 리드백 · 크기 변경 · 해제 큐 비우기)이 GPU 가 아직 쓰는 자원을
-        // 풀거나 재사용한다. 2 초마다 한 번 알리고(정보 — 부하에 느린 GPU 도 제때 끝나므로 고정 간격은 판정이 아니다. 멈춤은 행 감시가 기계 배율로 본다),
-        // 장치가 제거되면(TDR) 멈춘다 — 그때는 기다려도 끝나지 않는다.
-        bool   bReached = SUCCEEDED( _fence->SetEventOnCompletion( fenceValue, fenceEvent ) );
-        uint32 waitedSeconds{ 0 };
-        while ( bReached && WaitForSingleObject( fenceEvent, 2000 ) != WAIT_OBJECT_0 )
+        if ( FAILED( fence.SetEventOnCompletion( fenceValue, fenceEvent ) ) )
         {
-            waitedSeconds += 2;
-            if ( isDeviceRemoved() )
-            {
-                SW_LOG_ERROR_ONCE_ID( "D3D12.FenceNeverCompletedDevice", "Fence %# never completed — the device was removed (hr=0x%#)", fenceValue,
-                                      static_cast<uint32>( _device->GetDeviceRemovedReason() ) );
-                bReached = false;
-                break;
-            }
-            if ( _fence->GetCompletedValue() >= fenceValue )
-                break;
-            SW_LOG_INFO_ID( "D3D12.GPUNotReachedFence", "GPU has not reached fence %# after %# s — still waiting", fenceValue, waitedSeconds );
+            CloseHandle( fenceEvent );
+            return isDeviceRemoved() == false && fence.GetCompletedValue() >= fenceValue;
         }
+        // 장치가 제거되면 모든 펜스가 UINT64_MAX 로 신호돼 이벤트도 깨어난다(ID3D12Device::GetDeviceRemovedReason 문서). 그래서 깨어난 뒤에도 제거 사유를 묻는다 —
+        // 제거된 장치의 펜스 값은 GPU 가 그 지점을 지났다는 뜻이 아니다.
+        const bool bReached = waitForGPU( pWhat, [this, &fence, fenceValue, fenceEvent]( Duration slice )
+        {
+            const bool bDone = WaitForSingleObject( fenceEvent, static_cast<DWORD>( slice.toMilliseconds() ) ) == WAIT_OBJECT_0 || fence.GetCompletedValue() >= fenceValue;
+            if ( isDeviceRemoved() )
+                return RHIFenceWaitStep::DeviceLost;
+            return bDone ? RHIFenceWaitStep::Reached : RHIFenceWaitStep::Pending;
+        } );
         CloseHandle( fenceEvent );
         return bReached;
     }
@@ -1931,7 +1924,6 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "D3D12.FenceSignalFailedHr2", "Fence Signal failed hr=0x%#", static_cast<uint32>( signalHr ) );
             return;
         }
-        _frameRing.setFenceValue( _frameRing.currentIndex(), fenceToSignal );
         const uint64 completedFence = _fence->GetCompletedValue();
         _frameFenceRing.markCompleted( completedFence );
         releaseCompletedFrames();
@@ -1942,7 +1934,7 @@ namespace sw
 
     ID3D12CommandAllocator* D3D12RHIDevice::currentAllocator()
     {
-        return _arrCommandAllocator[_frameRing.currentIndex()].Get();
+        return _arrCommandAllocator[_frameFenceRing.getRecordingSlot()].Get();
     }
 
     D3D12CommandListEntry D3D12RHIDevice::acquireCommandListEntry( D3D12_COMMAND_LIST_TYPE type )
@@ -2131,7 +2123,7 @@ namespace sw
     {
         // 이 슬롯은 방금 펜스를 통과했다. 지난번 이 슬롯에 적은 값이 GPU 에서 이미 끝나 있다.
         _timestampFrame._listMicro.clear();
-        const GPUTimestampSlotMask writtenMask         = _timestampRing.getSlotMask( _frameRing.currentIndex() );
+        const GPUTimestampSlotMask writtenMask         = _timestampRing.getSlotMask( _frameFenceRing.getRecordingSlot() );
         const bool                 bNoTimestampsToRead = _timestampReadback == nullptr || _timestampFrequency == 0 || writtenMask.any() == false;
         if ( bNoTimestampsToRead )
             return;
@@ -2149,7 +2141,7 @@ namespace sw
         uint64 arrTick[constant::render::kMaxGPUTimestampSlot]{};
         Memory::copy( arrTick, static_cast<const uint8*>( pMapped ) + byteOffset, sizeof( arrTick ) );
         // 컴퓨트 큐의 시계가 다른 장치는 그 큐의 틱을 직접 큐 시계로 옮긴다(같은 장치는 0 이라 할 일이 없다).
-        const GPUTimestampSlotMask& computeQueueMask = _timestampRing.getComputeQueueMask( _frameRing.currentIndex() );
+        const GPUTimestampSlotMask& computeQueueMask = _timestampRing.getComputeQueueMask( _frameFenceRing.getRecordingSlot() );
         if ( _computeClockOffsetTick != 0 && computeQueueMask.any() )
         {
             constexpr uint32 kResyncFrameInterval = 240; // 시계가 흐르는 속도에 비해 드물고, 호출 비용(커널 열 번)이 프레임에 묻히는 간격
@@ -2162,7 +2154,7 @@ namespace sw
             }
         }
         // 그래서 writtenMask 가 곧 준비 비트다. 이 슬롯은 방금 펜스를 통과했다.
-        RHITimestampFrame::resolve( arrTick, writtenMask, _timestampRing.getComputeQueueMask( _frameRing.currentIndex() ), constant::time::kNanosecondsPerSecond / static_cast<float64>( _timestampFrequency ),
+        RHITimestampFrame::resolve( arrTick, writtenMask, _timestampRing.getComputeQueueMask( _frameFenceRing.getRecordingSlot() ), constant::time::kNanosecondsPerSecond / static_cast<float64>( _timestampFrequency ),
                                     _timestampFrame );
 
         const D3D12_RANGE emptyRange{ 0, 0 };
@@ -2194,7 +2186,7 @@ namespace sw
             // 지난번 이 슬롯에 적은 값이 GPU 에서 끝나 있다. 기다리지 않으니 파이프라인이 안 멈춘다.
             ensureTimestampResources();
             collectTimestampsForSlot();
-            _timestampRing.beginFrame( _frameRing.currentIndex() );
+            _timestampRing.beginFrame( _frameFenceRing.getRecordingSlot() );
             // 프레임 스트림은 세그먼트로 나뉜다. 첫 세그먼트는 디바이스 소유 리스트를 그대로 쓰고,
             // 커맨드 리스트가 제출될 때마다 executeCommandList 가 잘라 새 세그먼트를 연다.
             _listPendingSubmit.clear();
@@ -2269,7 +2261,7 @@ namespace sw
                 // 구간 전체를 읽기 버퍼로 옮긴다. 32 칸이면 256 바이트라 옮기는 값이 사실상 공짜고,
                 // 어느 칸이 이번 것인지는 비트로 따로 굳혀 둔다(안 적은 칸에는 지난 사이클 값이 남아 있다).
                 // 슬롯 번호는 패스 인덱스로 고정이라 병렬 기록에도 경쟁이 없다.
-                const GPUTimestampSlotMask writtenMask              = _timestampRing.closeFrame( _frameRing.currentIndex() );
+                const GPUTimestampSlotMask writtenMask              = _timestampRing.closeFrame( _frameFenceRing.getRecordingSlot() );
                 const bool                 bShouldResolveTimestamps = _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _timestampHeap != nullptr && _timestampReadback != nullptr &&
                                                       writtenMask.any();
                 if ( bShouldResolveTimestamps )
@@ -2390,7 +2382,7 @@ namespace sw
         // 유일한 테이블(텍스처 배열)이 이번 링 슬롯의 bindless 사본을 가리킨다(R-6 — 산 번호 다시 쓰기는 슬롯의 차례에만 그 사본에 쓴다). 리스트가 사는 동안 바뀌지 않는다.
         // 같은 루트 시그니처를 그래픽스/컴퓨트 두 바인드 포인트에 건다(루트 인자는 바인드 포인트별로 따로 산다). 상수버퍼는 이후 루트 CBV 로, t/u 는 슬롯 테이블로 건다.
         D3D12_GPU_DESCRIPTOR_HANDLE heapStart = _cbvHeap->GetGPUDescriptorHandleForHeapStart();
-        heapStart.ptr += static_cast<UINT64>( getBindlessRingBase( _frameRing.currentIndex() ) ) * _cbvDescriptorSize;
+        heapStart.ptr += static_cast<UINT64>( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ) * _cbvDescriptorSize;
         pList->SetGraphicsRootSignature( _rootSignature.Get() );
         pList->SetGraphicsRootDescriptorTable( kBindlessTextureTableParam, heapStart );
         pList->SetComputeRootSignature( _rootSignature.Get() );
@@ -2412,7 +2404,7 @@ namespace sw
             return;
         pList->SetComputeRootSignature( _rootSignature.Get() );
         D3D12_GPU_DESCRIPTOR_HANDLE heapStart = _cbvHeap->GetGPUDescriptorHandleForHeapStart();
-        heapStart.ptr += static_cast<UINT64>( getBindlessRingBase( _frameRing.currentIndex() ) ) * _cbvDescriptorSize; // 이번 링 슬롯의 bindless 사본(R-6)
+        heapStart.ptr += static_cast<UINT64>( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ) * _cbvDescriptorSize; // 이번 링 슬롯의 bindless 사본(R-6)
         pList->SetComputeRootDescriptorTable( kBindlessTextureTableParam, heapStart );
         for ( uint32 slot = 0; slot < shaderslot::kConstantBufferSlotCount; ++slot )
         {
@@ -2433,7 +2425,7 @@ namespace sw
 
     void D3D12RHIDevice::fillConstantBufferSlot()
     {
-        _constantBufferMirror.fillSlot( _frameRing.currentIndex(), [this]( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size )
+        _constantBufferMirror.fillSlot( _frameFenceRing.getRecordingSlot(), [this]( RHIBufferHandle buffer, uint32 slot, uint32 offset, const void* pData, uint32 size )
         { writeConstantBufferSlot( buffer, slot, offset, pData, size ); } );
     }
 
