@@ -81,7 +81,7 @@
 	<Expect watch="Adventure.Region" is="fernwood"/>
 	<DevCommand line="game.load velmora/vale"/>
 	<WaitUntil watch="Save.Loaded" atLeast="1" timeoutWallSeconds="10"/>
-	<WaitUntil watch="Adventure.Region" is="cinderhold" timeoutFrames="10"/> <!-- 불러온 자리에서 첫 틱이 지역을 다시 정했다(복원은 지역을 비운다) -->
+	<WaitUntil watch="Adventure.Region" is="cinderhold" timeoutFrames="10"/> <!-- 불러온 판이 서 있던 지역을 싣는다 -->
 	<Expect watch="Adventure.PlayerX" near="30.5" tolerance="0.2"/>
 	<Expect watch="Adventure.Region" is="cinderhold"/>
 	<Expect watch="Velmora.Phase" is="Explore"/> <!-- 깬 지역이라 다시 들어서도 게이트가 닫히지 않는다 -->
