@@ -30,7 +30,7 @@
 
 ## 4. 리플레이
 
-- 테스트: Jolt · Box2D 헤드리스 씬 300 틱 기록 → 재생 틱마다 SceneObjectHash 같음(워커 수 바꿔 두 번, 키 파일 → 새 프로세스 복원, Jolt 씬 단독 300 스텝(다른 차례 · 다른 오브젝트 id, 접촉 이벤트 포함)은 `PhysicsScene3DTest.SimulationStateReplaysNextStepsExactly`, 관절 · 캐릭터는 `SimulationStateWithJointsAndCharacterReplaysExactly`, id 표는 `GameStateSnapshotTest.ReadReportsObjectIDMap`), 시나리오 `shooter3d_replay_roundtrip` · `_crossbackend` · `_freecamera` · `_killcam`(감시 값 `Replay.Recording` · `Replay.Playing` · `Replay.Seeking`)을 통합에서 처음 돌린다. 병렬 틱 순서, 다른 CPU 의 CRT 수학을 확인한다.
+- 다른 CRT(MSVC · glibc) 수학 확인: Windows 에서 기록한 `.swreplay` 를 Linux(WSL) 에서 재생해 끝까지 갈라지지 않는지 본다(같은 기계의 워커 수 · 키 복원은 `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 가 본다). ARM 기기 대조는 8 절 실기기 몫이다.
 
 ## 5. 컨테이너 · 문자열 최적화
 

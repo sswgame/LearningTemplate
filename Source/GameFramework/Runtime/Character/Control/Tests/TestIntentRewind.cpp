@@ -1,5 +1,5 @@
 // IntentRewindTest: 되감기 세션의 키 찍기 · 되돌리기 왕복, 키 바이트 수와 메모리 상한, 나눠 다시 돌기. 앞의 케이스는 상태가 정수 하나인 가짜 세계로 순서만 보고,
-// 뒤의 케이스는 실제 장면(`ControlSceneRewindWorld` + 게임 인스턴스 스냅샷)으로 키 왕복과 기록 → 재생 해시를 본다. 키 찍기 · 복원 시간은 bench 케이스가 로그로만 남긴다(nogpu).
+// 뒤의 케이스는 실제 장면(`ControlSceneRewindWorld` + 게임 인스턴스 스냅샷)으로 키 왕복과 기록 → 재생 해시를 본다(물리 씬은 Jolt · Box2D 둘 다). 키 찍기 · 복원 시간은 bench 케이스가 로그로만 남긴다(nogpu).
 #include "pch.h"
 
 #include "Core/Container/vector.h"
@@ -14,10 +14,17 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Config/GameTimeScaleSubsystem.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/Physics/Component/RigidBody2DComponent.h"
+#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/Physics/IPhysicsScene.h"
+#include "Engine/Physics/PhysicsSettings.h"
+#include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Replay/ReplayFile.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -143,6 +150,78 @@ namespace
                 return nullptr;
         }
         return pManager;
+    }
+
+    /** @brief 물리 리플레이 케이스 하나입니다. 재생은 워커 설정 둘로 한 번씩 돈다. */
+    struct PhysicsReplayCase
+    {
+        const utf8* _pTestName;
+        uint8       _b2D : 1;
+        /// 3D 는 `_serialStepMaxActiveBodies`(0 이면 늘 잡 워커, 큰 값이면 늘 호출 스레드), 2D 는 `_workerCount2D`(1 이면 한 스레드)
+        uint32 _arrReplayWorker[2];
+    };
+    constexpr PhysicsReplayCase kArrPhysicsReplayCase[] = {
+        { "Jolt", SW_FALSE, { 0u, 1000000u }},
+        {"Box2D",  SW_TRUE,       { 1u, 4u }}
+    };
+
+    /** @brief 바꾼 물리 설정을 테스트가 어떻게 끝나든 되돌립니다(엔진의 설정은 뒤 테스트와 함께 쓴다). */
+    struct PhysicsSettingsRestore
+    {
+        sw::PhysicsSubsystem& _system;
+        sw::PhysicsSettings   _saved;
+        ~PhysicsSettingsRestore() { (void)_system.setSettings( _saved ); }
+    };
+
+    /** @brief @p object 에 상자 셰이프 강체(@p b2D 면 2D)를 붙입니다. 2D 는 반 크기의 XY 만 쓴다. */
+    bool addBoxBody( sw::GameObject& object, bool b2D, sw::PhysicsBodyType type, const sw::float3& position, const sw::float3& halfExtents )
+    {
+        if ( b2D )
+        {
+            sw::RigidBody2DComponent* const pBody = object.addComponent<sw::RigidBody2DComponent>();
+            if ( pBody == nullptr )
+                return false;
+            sw::PhysicsShapeDesc2D box;
+            box._type        = sw::PhysicsShapeType2D::Box;
+            box._halfExtents = sw::float2{ halfExtents._x, halfExtents._y };
+            pBody->setShape( box );
+            pBody->setBodyType( type );
+            pBody->setMass( 1.0f );
+            pBody->setLocalPosition( position );
+            return true;
+        }
+        sw::RigidBodyComponent* const pBody = object.addComponent<sw::RigidBodyComponent>();
+        if ( pBody == nullptr )
+            return false;
+        sw::PhysicsShapeDesc3D box;
+        box._type        = sw::PhysicsShapeType3D::Box;
+        box._halfExtents = halfExtents;
+        pBody->setShape( box );
+        pBody->setBodyType( type );
+        pBody->setMass( 1.0f );
+        pBody->setLocalPosition( position );
+        return true;
+    }
+
+    /** @brief 바닥 위에 층마다 비켜 쌓아 무너지는 상자 더미(4 열 × 6 층)를 짓습니다. 상자끼리 닿는 접촉이 많아 병렬 스텝의 풀이 차례가 결과에 드러난다. */
+    bool buildCratePile( sw::GameObjectManager& manager, bool b2D )
+    {
+        constexpr uint32      kColumnCount = 4;
+        constexpr uint32      kLevelCount  = 6;
+        sw::GameObject* const pFloor       = manager.createGameObject( sw::hashed_string( "Floor" ) );
+        if ( pFloor == nullptr || addBoxBody( *pFloor, b2D, sw::PhysicsBodyType::Static, sw::float3{ 0.0f, -0.5f, 0.0f }, sw::float3{ 20.0f, 0.5f, 20.0f } ) == false )
+            return false;
+        for ( uint32 column = 0; column < kColumnCount; ++column )
+        {
+            for ( uint32 level = 0; level < kLevelCount; ++level )
+            {
+                sw::GameObject* const pCrate   = manager.createGameObject( sw::hashed_string( "Crate" ) );
+                const sw::float3      position = sw::float3{ static_cast<float32>( column ) * 2.5f + static_cast<float32>( level ) * 0.3f, 0.5f + static_cast<float32>( level ), 0.0f };
+                if ( pCrate == nullptr || addBoxBody( *pCrate, b2D, sw::PhysicsBodyType::Dynamic, position, sw::float3{ 0.5f, 0.5f, 0.5f } ) == false )
+                    return false;
+            }
+        }
+        return true;
     }
 } // namespace
 
@@ -534,6 +613,82 @@ SW_TEST_CASE( IntentRewindTest, KillcamReturnsToTheDeathTickAndTheRecordReplays 
     player.update();
     SW_EXPECT_FALSE( player.hasDiverged() );
     SW_EXPECT_TRUE( player.isFinished() );
+}
+
+/**
+ * @brief [IntentRewindTest] 무너지는 상자 더미를 300 틱 기록하고 재생기로 열면(씬을 비우고 첫 키로 되돌린다) 틱마다 상태 해시가 기록과 같다. 재생은 물리 워커 설정을 바꿔 두 번 돈다.
+ * @details 물리 스텝을 나누는 스레드 수가 결과를 바꾸면 기록한 기계와 재생하는 기계의 코어 수만으로 갈린다. 시간은 고정 틱으로만 간다.
+ *          키가 접촉 상태(웜스타트)를 싣는 백엔드는 가운데 키(틱 200)로 탐색해 접촉 중인 더미를 되돌린 뒤 끝까지 이어 돌아도 같다.
+ *          Box2D 는 상태를 뜨는 API 가 없어 키에 접촉이 없다(`PhysicsDimension2D::kSupportsSimulationState`). 그런 키로 되돌리면 첫 스텝의 충격량이 달라 갈리므로 그 몫은 건너뛴다.
+ */
+SW_TEST_CASE_EACH( IntentRewindTest, PhysicsSceneReplaysWithTheSameHashes, kArrPhysicsReplayCase )
+{
+    constexpr uint32             kTickCount   = 300;
+    constexpr uint32             kKeyInterval = 100;
+    constexpr uint32             kSeekTick    = 250;
+    constexpr float32            kFrame       = 1.0f / 60.0f;
+    const bool                   b2D          = param._b2D != SW_FALSE;
+    PhysicsSubsystem&            physics      = engine::getSubsystem<PhysicsSubsystem>();
+    const PhysicsSettingsRestore restore{ physics, physics.getSettings() };
+    SubsystemCollection          scope;
+    SceneSubsystem&              sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openRewindScene( sceneManager, 0 );
+    SW_REQUIRE_NOT_NULL( pManager );
+    SW_REQUIRE_TRUE( buildCratePile( *pManager, b2D ) );
+    if ( pManager->hasBegunPlay() == false )
+        pManager->beginPlay();
+
+    MemoryLocalStoreBackend  database;
+    RewindTestGame           instance{ database };
+    ControlSceneRewindWorld  world{ instance, *pManager, kFrame };
+    ControlSystem&           control   = ControlSystem::getOrCreate( *pManager );
+    const uint64             startHash = ControlSystem::computeStateHash( *pManager );
+    expected<ReplayRecorder> started   = ReplayRecorder::start( 1, world, kKeyInterval );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
+    SW_REQUIRE_TRUE( control.attachReplayRecorder( recorder ) );
+    // 기록도 재생과 같은 길(`ControlSceneRewindWorld::stepTick` → 활성 씬 `update`)로 돈다.
+    for ( uint32 tick = 0; tick < kTickCount; ++tick )
+    {
+        SW_EXPECT_TRUE( recorder.captureKeyIfDue( kFrame ) );
+        world.stepTick();
+    }
+    control.detachReplayRecorder();
+    SW_REQUIRE_EQUAL( kTickCount, world.getTick() );
+    SW_EXPECT_TRUE( ControlSystem::computeStateHash( *pManager ) != startHash ); // 더미가 움직였다. 해시가 늘 같으면 맞대는 의미가 없다
+
+    const bool bKeyCarriesContacts = b2D ? IPhysicsScene2D::supportsSimulationState() : IPhysicsScene3D::supportsSimulationState();
+    for ( const uint32 workerSetting : param._arrReplayWorker )
+    {
+        // 키 복원이 물리 씬을 비우고 새로 지으므로 바꾼 설정이 재생 씬에 든다.
+        PhysicsSettings settings = restore._saved;
+        if ( b2D )
+            settings._workerCount2D = workerSetting;
+        else
+            settings._serialStepMaxActiveBodies = workerSetting;
+        SW_REQUIRE_TRUE( physics.setSettings( settings ) );
+
+        ReplayPlayer player;
+        SW_REQUIRE_TRUE( player.open( recorder.getFile(), &world, kTickCount ) );
+        SW_EXPECT_EQUAL( 0u, world.getTick() );
+        player.setTicksPerFrame( kTickCount );
+        player.update();
+        SW_EXPECT_FALSE( player.hasDiverged() );
+        SW_EXPECT_TRUE( player.isFinished() );
+        if ( bKeyCarriesContacts == false )
+            continue;
+
+        SW_REQUIRE_TRUE( player.seek( kSeekTick ) );
+        SW_EXPECT_EQUAL( 2 * kKeyInterval, world.getTick() );
+        player.update(); // 탐색 상한이 기록 길이라 한 프레임에 목표에 닿는다
+        SW_EXPECT_EQUAL( kSeekTick, world.getTick() );
+        player.update();
+        SW_EXPECT_FALSE( player.hasDiverged() );
+        SW_EXPECT_TRUE( player.isFinished() );
+    }
+    pManager->endPlay();
 }
 
 /**
