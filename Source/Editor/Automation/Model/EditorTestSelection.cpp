@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/SelfTest/Model/EditorTestSelection.h"
+#include "Editor/Automation/Model/EditorTestSelection.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"

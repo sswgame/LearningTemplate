@@ -54,6 +54,7 @@ def normalize_path(path_string: PathLike) -> str:
 
 
 UNIT_TEST_ROOT = "Test/Unit/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Source/Engine/Audio/Tests/X.cpp` → `Test/Unit/Engine/Audio/X.cpp`)
+CODE_ROOTS = ("Source/", "Test/")   # 우리 C++ · CMake 소스의 뿌리(제품 `Source/` 와 테스트 `Test/`). 코드 전체를 보는 린트 · 도구가 이 둘을 함께 고른다
 
 
 def is_test_path(path_string: PathLike) -> bool:

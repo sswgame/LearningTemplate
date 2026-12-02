@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 
+from common.paths import CODE_ROOTS
 from common.project_constants import REFLECTION_INPUT_EXTENSIONS, REFLECTION_MACRO_LINE_PATTERN
 
 STRIP_START = re.compile(r'//|/\*|R"|["\']')   # 지울 것이 시작할 수 있는 자리 — 그 사이 글자는 그대로 둔다
@@ -66,7 +67,7 @@ SKIP_FOLDERS = ("ThirdParty", "Generated", ".gen.")
 
 
 def is_our_cpp(relative: str) -> bool:
-    return relative.startswith("Source/") and relative.endswith((".h", ".cpp")) and not any(skip in relative for skip in SKIP_FOLDERS)
+    return relative.startswith(CODE_ROOTS) and relative.endswith((".h", ".cpp")) and not any(skip in relative for skip in SKIP_FOLDERS)
 
 
 REFLECTION_MACRO_LINE = re.compile(REFLECTION_MACRO_LINE_PATTERN, re.M)

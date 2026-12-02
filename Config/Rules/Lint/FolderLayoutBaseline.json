@@ -26,7 +26,7 @@
     "Source/Editor/Common/Input/Model/EditorInputActionNames.h": {"main-type": 1},
     "Source/Editor/Common/Workspace/EditorSubsystems.h": {"main-type": 1},
     "Source/Editor/Panels/Scene/Model/PropertyShapeViewModel.h": {"main-type": 1},
-    "Source/Editor/SelfTest/EditorSelfTest.h": {"main-type": 1},
+    "Source/Editor/Automation/EditorSelfTest.h": {"main-type": 1},
     "Source/Editor/Common/GUI/Panel/Model/EditorWatchState.h": {"main-type": 1},
     "Source/Engine/Animation/Graph/AnimationGraphParams.h": {"main-type": 1},
     "Source/Engine/Animation/Rig/RigNodeParams.h": {"main-type": 1},

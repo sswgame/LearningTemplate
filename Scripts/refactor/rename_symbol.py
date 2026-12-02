@@ -50,6 +50,7 @@ from typing import Sequence
 from common.config_file import read_json, require_table
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
+from common.paths import CODE_ROOTS
 from common.git import move_tracked_file
 from refactor.rename_files import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
@@ -406,7 +407,7 @@ def validate_pairs(root: Path, list_pair: Sequence[dict], map_text: dict[Path, s
             problems += 1
     map_relative = {path.relative_to(root).as_posix(): text for path, text in map_text.items()}
     # 리플렉션 입력(헤더 · .cpp — 생성 단계와 같은 판정)만 본다. 헤더만 보면 .cpp 안 형식의 칸을 바꿀 때 데이터의 직렬화 이름이 남는다.
-    properties = collect_reflected_properties({relative: text for relative, text in map_relative.items() if relative.startswith("Source/") and is_reflection_input(relative, text)})
+    properties = collect_reflected_properties({relative: text for relative, text in map_relative.items() if relative.startswith(CODE_ROOTS) and is_reflection_input(relative, text)})
     serialized_pairs: dict[str, tuple[str, str]] = {}
     for pair in list_pair:
         old, new = pair.get("old", ""), pair.get("new", "")

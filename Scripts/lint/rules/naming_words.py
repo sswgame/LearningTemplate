@@ -57,7 +57,7 @@ import json
 import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
-from common.paths import is_test_path
+from common.paths import CODE_ROOTS, is_test_path
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.acronyms import find_bad_words
 from common.cpp_text import match_brace, strip_comments_and_strings
@@ -422,7 +422,7 @@ class NameTable:
         `_scopedWords` 의 낱말은 `paths` 아래에서만 받거나 `exceptPaths` 아래에서 받지 않는다(게임의 walk 는 맞고 엔진의 walk 는 순회다). 표준 합성어(`_keepTerms`) · 바깥 이름(`_externalPatterns`) · `_keep` 은 뺀다."""
         if self.keeps(name) or is_external_name(name, self.externals) or is_under(path, self.external_paths):
             return None
-        if name in self.banned_names and not path.startswith("Source/"):   # C++ 의 옛 이름은 classify_code 가 코드 전체에서 본다
+        if name in self.banned_names and not path.startswith(CODE_ROOTS):   # C++ 의 옛 이름은 classify_code 가 코드 전체에서 본다
             return f"{path}: 옛 이름 '{name}' — {self.banned_names[name]}", ""
         if kind == "function" and is_cmake_path(path) and CMAKE_FUNCTION_SHAPE.fullmatch(name) is None:
             return f"{path}: CMake 함수 '{name}' 는 sw_snake_case 여야 한다(docs/agents/NamingCpp.md — 내장 명령 꼴 + 우리 접두, 약어도 소문자)", ""
@@ -542,7 +542,7 @@ class NamingWordsRule(LintRule):
         return list_files_with_text(self.root, set_name)
 
     def inspect(self, file: SourceFile) -> list[Row]:
-        if not file.path.startswith("Source/") or not file.path.endswith(ENGINE_CPP_SUFFIXES):
+        if not file.path.startswith(CODE_ROOTS) or not file.path.endswith(ENGINE_CPP_SUFFIXES):
             list_name = list_file_names(file.path, file.text)
             return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_script(file.path, file.text, list_name))
         code = file.code_with_macros

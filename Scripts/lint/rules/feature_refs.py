@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 from common import project_constants
-from common.paths import is_test_path
+from common.paths import CODE_ROOTS, is_test_path
 from common import cpp_text
 from common.cpp_text import is_reflection_input
 from lint.index_cache import open_facts
@@ -76,7 +76,7 @@ def classify_path(relative: str) -> str | None:
     suffix = os.path.splitext(relative)[1].lower()   # 저장소 파일 모두(약 1.7 만)를 커밋마다 고르므로 Path 를 만들지 않는다
     if suffix in CPP_EXTENSIONS and is_test_path(relative):
         return "dict_test_code"
-    if relative.startswith("Source/") and suffix in CPP_EXTENSIONS:
+    if relative.startswith(CODE_ROOTS) and suffix in CPP_EXTENSIONS:
         return "dict_header"
     # 이미지 골든의 `.golden.json` 은 기록 정보(백엔드 · 크기 · 한도)만 담아 참조가 될 수 없다 — 골든을 올리는 커밋이 전체 요약을 다시 읽지 않게 뺀다.
     if relative.startswith("Content/") and suffix in CONTENT_EXTENSIONS and not relative.endswith(".golden.json"):

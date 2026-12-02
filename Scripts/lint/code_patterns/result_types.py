@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 from typing import Mapping
 
+from common.paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from common.cpp_text import BODY_OPEN, find_param_list_end, match_brace, strip_code
 from lint.lint_rule import RulePart, SourceFile
@@ -120,7 +121,7 @@ def find_problems(found: Mapping[str, Mapping[str, int]], table: ExceptionTable,
 class ResultTypesPart(RulePart):
     key = "resultTypes"
 
-    roots = ("Source/",)
+    roots = CODE_ROOTS
     suffixes = ENGINE_CPP_SUFFIXES
     skip_parts = frozenset({"ThirdParty"})
 

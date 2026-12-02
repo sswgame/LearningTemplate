@@ -38,7 +38,7 @@ from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import read_last_result_line, read_result_value
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
-from common.paths import UNIT_TEST_ROOT, find_module_path, get_build_dir, is_test_path
+from common.paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, is_test_path
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
@@ -164,7 +164,7 @@ def select_unit_folders(list_changed: Sequence[ChangedFile], list_test_file: Seq
     """기능 폴더 → 그 폴더를 고른 바뀐 파일. 에디터 폴더(`/Editor/`)는 뺀다 — 그 케이스는 `App --test` 에 등록되지 않고 `UnitTests.Editor` 가 돈다."""
     map_folder: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
-        if not changed.path.startswith("Source/") or "/Editor/" in changed.path:
+        if find_module_path(changed.path) is None or "/Editor/" in changed.path:   # 모듈 소스와 그 단위 테스트 짝(`Test/Unit/`)
             continue
         if not (changed.path.endswith(CPP_TEXT_SUFFIXES) or "/Snapshots/" in changed.path):
             continue
@@ -203,13 +203,13 @@ def select_scenarios(list_changed: Sequence[ChangedFile], list_scenario_file: Se
 
 def has_reflected_type(path: str, read_text: Callable[[str], str]) -> bool:
     """리플렉션 형식을 선언하는 헤더 · .cpp(`<이름>.cpp.gen.inl` 로 등록한다) — 에디터 단위 테스트가 그 메타(아이콘 · 색 · 분류)를 데이터 표와 대조한다."""
-    return path.startswith("Source/") and is_reflection_input(path, read_text(path))
+    return path.startswith(CODE_ROOTS) and is_reflection_input(path, read_text(path))
 
 
 def select_editor_files(list_changed: Sequence[ChangedFile], read_text: Callable[[str], str]) -> list[ChangedFile]:
     """에디터 단위 테스트(`UnitTests.Editor`)를 돌게 하는 바뀐 파일 — 에디터 모듈 · 편집기 확장의 소스, 편집기 시나리오, 에디터 데이터, 리플렉션 헤더(어느 층이든)."""
     return [changed for changed in list_changed
-            if (changed.path.startswith("Source/") and "/Editor/" in changed.path)
+            if (find_module_path(changed.path) is not None and "/Editor/" in changed.path)
             or has_reflected_type(changed.path, read_text)
             or (changed.path.startswith("Content/") and "/automation/editor/" in changed.path and changed.path.endswith(SCENARIO_SUFFIX))
             or changed.path.startswith("Content/editor/")]

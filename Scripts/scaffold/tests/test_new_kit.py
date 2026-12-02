@@ -77,6 +77,10 @@ class NewKitTest(unittest.TestCase):
         self.assertEqual([row[0] for row in plan.list_table], [REFERENCE_TABLE])
         online = make_plan(root, "ZzGuildHall", "Feature/Online")
         self.assertIn(f"{KIT_ROOT}/Feature/Online/ZzGuildHall/Server/GF_Server_ZzGuildHall.module.json", online.map_file)
+        test_root = f"Test/Unit/{KIT_ROOT[len('Source/'):]}"   # 테스트는 키트 경로를 비춘 Test/Unit 아래다
+        self.assertIn(f"{test_root}/{GROUP}/ZzFishing/TestZzFishingCatalog.cpp", plan.map_file)
+        self.assertIn(f"{test_root}/Feature/Online/ZzGuildHall/Server/TestZzGuildHallService.cpp", online.map_file)
+        self.assertFalse(any("/Tests/" in path for path in [*plan.map_file, *online.map_file]))
         self.assertEqual(len(online.list_table), 2)
         self.assertTrue(all(text != new_text for _, text, new_text in online.list_table))
 

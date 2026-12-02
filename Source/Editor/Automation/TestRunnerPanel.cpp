@@ -15,6 +15,8 @@
 
 #include "DevTools/Client/Automation/Runner/TestRunOutputParser.h"
 
+#include "Editor/Automation/EditorSelfTest.h"
+#include "Editor/Automation/Model/EditorTestSelection.h"
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -25,8 +27,6 @@
 #include "Editor/Common/Job/EditorExternalToolJob.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/SelfTest/EditorSelfTest.h"
-#include "Editor/SelfTest/Model/EditorTestSelection.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"

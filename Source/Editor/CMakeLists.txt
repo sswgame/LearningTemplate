@@ -80,11 +80,14 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			list(FILTER layer_model_source INCLUDE REGEX "${layer_model_regex}")
 			list(FILTER layer_view_source EXCLUDE REGEX "${layer_model_regex}")
 			list(APPEND editor_part_model_source_${layer_number} ${layer_model_source})
-			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다. 빠짐 표(`[panelViewExempt]`)의 층 · 경로만 `EditorLayer<N>View` 로 간다.
+			# `Model` 밖 파일은 모두 MVVM View 부분이 짓는다(2-2). 같은 층 가드와 모델 · 씬 헤더 가드를 함께 받는다. 빠짐 표(`[panelViewExempt]`)의 층 · 경로와
+			# 테스트(SW_TEST_SOURCE_REGEX — 패널 상태를 만들어 보는 쪽이라 View 가 아니다)만 `EditorLayer<N>View` 로 간다.
 			foreach(view_source IN LISTS layer_view_source)
 				sw_get_module_relative_path(view_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${view_source}")
 				set(is_mvvm_view TRUE)
-				if(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
+				if(view_source MATCHES "${SW_TEST_SOURCE_REGEX}")
+					set(is_mvvm_view FALSE)
+				elseif(layer IN_LIST SW_EDITOR_MVVM_VIEW_EXEMPT_LAYERS)
 					set(is_mvvm_view FALSE)
 					list(APPEND list_editor_view_exempt_used "${layer}")
 				else()

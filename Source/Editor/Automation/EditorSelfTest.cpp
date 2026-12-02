@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/SelfTest/EditorSelfTest.h"
+#include "Editor/Automation/EditorSelfTest.h"
 
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Log/Logger.h"

@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
-#include "Editor/SelfTest/Model/EditorTestSelection.h"
+#include "Editor/Automation/Model/EditorTestSelection.h"
 
 using namespace sw;
 using namespace sw::editor;
