@@ -202,7 +202,10 @@ namespace sw
         [[nodiscard]] bool resetAndStartGame();
         /** @brief `writeState` 의 바이트를 읽어 한 번에 바꿉니다. 끝까지 맞지 않으면 읽기 전 상태의 바이트로 되돌리고 false 입니다 — 디렉터마다 되돌림을 적지 않는다. */
         [[nodiscard]] bool readStateOrRevert( Archive& archive );
-        /** @brief 복원 바이트를 적용한 뒤에 불립니다. 결과를 알립니다 — 실패했으면 판은 읽기 전 그대로입니다. */
+        /**
+         * @brief 복원 바이트를 적용한 뒤에 불립니다. 결과를 알립니다. 실패했으면 판은 읽기 전 그대로입니다.
+         * @details 여기서는 월드마다 다른 것(핸들 · 뷰 · 파생 캐시)만 다시 세운다. 다음 틱이 읽는 값은 `serializeGameState` 가 싣고 여기서 덮지 않는다(검사 구성은 앞뒤 상태 바이트를 견줘 오류로 알린다).
+         */
         virtual void onStateRestored( bool bRestored ) { (void)bRestored; }
         /** @brief 번 돈 @p profit 이 있으면(0 보다 크면) 결과 값 `MinigameResultValue::kMoneyName` 으로 더합니다 — 손해는 바탕 판으로 나가지 않는다. */
         static void addMoneyResult( vector<MinigameResultValue>& outListValue, int64 profit );

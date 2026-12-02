@@ -118,6 +118,32 @@ SW_TEST_CASE( GameModeTest, RefusedStateLeavesTheGameAsItWas )
     manager.endPlay();
 }
 
+/** @brief [GameModeTest] 복원 뒤 다시 세우기(`onStateRestored`)가 실린 칸을 덮으면 오류다. 키 복원 뒤 다음 틱이 기록과 갈리는 모양이다 */
+SW_TEST_CASE( GameModeTest, RestoreHookThatOverwritesCarriedStateIsAnError )
+{
+    GameObjectManager      manager;
+    GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pGameMode->isStarted() );
+    pGameMode->_roundCount = 7;
+    Archive saved;
+    pGameMode->writeState( saved );
+    vector<uint8> keptBytes;
+    saved.writeData( keptBytes );
+    vector<uint8> resetBytes = keptBytes;
+
+    pGameMode->restoreState( std::move( keptBytes ) ); // 덮지 않는 다시 세우기는 조용하다
+    SW_EXPECT_EQUAL( 1u, pGameMode->_restoredCount );
+    SW_EXPECT_EQUAL( 7, pGameMode->_roundCount );
+
+    SW_EXPECT_LOG( "GameMode.StateRestoreOverwroteState" );
+    pGameMode->_bResetOnRestore = SW_TRUE;
+    pGameMode->restoreState( std::move( resetBytes ) );
+    SW_EXPECT_EQUAL( 2u, pGameMode->_restoredCount );
+    manager.endPlay();
+}
+
 /** @brief [GameModeTest] 플레이어 상태 오브젝트를 가리키지 않은 디렉터는 찾을 때 오류다 — 디렉터 오브젝트의 것으로 대신하지 않는다 */
 SW_TEST_CASE( GameModeTest, MissingPlayerStateIsAnError )
 {
