@@ -27,7 +27,7 @@ from common.git import checkout_pin_commit, ensure_git_on_path, get_main_working
 from common.host_platform import platform_key, platform_script_command
 from common.paths import get_project_root
 from common.run_process import run_process
-from common.tool_search import is_vcpkg_root
+from setup.tool_search import is_vcpkg_root
 from setup.toolchain_detect import ToolDesc, find_tool_root
 
 VCPKG_TOOL_DESC = ToolDesc(

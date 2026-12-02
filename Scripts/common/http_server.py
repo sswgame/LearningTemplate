@@ -1,13 +1,21 @@
 """
-로컬 HTTP 서버를 띄우는 스크립트(`file-server` · `telemetry-session` · `web-check`)가 함께 쓰는 자리 — 요청 처리기의 접근 로그 · 본문 읽기와 서버 만들기 · 띄우기.
+로컬 서버를 띄우는 스크립트(`file-server` · `telemetry-session` · `web-check` · `shipping-check` · 세션 실행기)가 함께 쓰는 자리 — 빈 포트 받기, 요청 처리기의 접근 로그 · 본문 읽기와 서버 만들기 · 띄우기.
 """
 
 from __future__ import annotations
 
 import http.server
+import socket
 import sys
 import threading
 from typing import Callable
+
+
+def free_port(kind: int) -> int:
+    """지금 비어 있는 루프백 포트(@p kind 는 `socket.SOCK_STREAM` · `SOCK_DGRAM`)."""
+    with socket.socket(socket.AF_INET, kind) as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
 
 
 class QuietRequestHandler(http.server.BaseHTTPRequestHandler):

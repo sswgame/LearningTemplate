@@ -49,7 +49,7 @@ from common.project_constants import (
 )
 from common.paths import get_project_root, normalize_path
 from common.host_platform import is_windows_host, HOST
-from common.tool_search import get_or_find_cached, is_vcpkg_root
+from setup.tool_search import get_or_find_cached, is_vcpkg_root
 from common.exit_code import ExitCode  # noqa: E402
 from generate.generator_output import write_generated_file
 from generate.toolchain_variables import generate_toolchain_cmake

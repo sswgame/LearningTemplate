@@ -37,7 +37,7 @@ from common.project_constants import (
 from common.host_platform import platform_key, shared_library_names
 from common.paths import get_project_root, normalize_path
 from common.host_platform import is_windows_host
-from common.tool_search import find_first_existing_file, find_first_existing_file_recursive
+from setup.tool_search import find_first_existing_file, find_first_existing_file_recursive
 from setup.toolchain_detect import ToolDesc, find_tool_root
 from common.run_process import run_process  # noqa: E402
 

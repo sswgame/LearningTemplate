@@ -26,7 +26,7 @@ from common.exit_code import ExitCode
 from common.http_server import QuietRequestHandler, make_server, read_request_body, serve_in_background
 from common.time_limits import read_script_time_limit
 from common.log_lines import count_id, payloads, problem_lines, read_log
-from common.process_session import DEFAULT_PRESET, USER_DATA_ROOT_ENVIRONMENT, MultiProcessSession, report
+from sessions.process_session import DEFAULT_PRESET, USER_DATA_ROOT_ENVIRONMENT, MultiProcessSession, report
 from sessions.ctest_items import CtestItem
 
 CTEST_ITEMS = (CtestItem(("telemetry-session", "run"), 400),)

@@ -48,7 +48,7 @@ from typing import Callable
 from common import app_arguments
 from common.app_exit_codes import AppExitCode
 from common.condition_wait import wait_until
-from common.process_session import free_port
+from common.http_server import free_port
 from common.exit_code import ExitCode
 from common.project_constants import GAME_NAME, SHIPPING_CLIENT_PRESET, SHIPPING_PRESETS, SHIPPING_SERVER_PRESET
 from common.time_limits import read_script_time_limit

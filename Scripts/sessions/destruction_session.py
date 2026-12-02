@@ -23,7 +23,8 @@ from common import app_arguments
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import payloads, read_log
-from common.process_session import DEFAULT_PRESET, NET_LISTENING_ID, MultiProcessSession, free_port, report
+from sessions.process_session import DEFAULT_PRESET, NET_LISTENING_ID, MultiProcessSession, report
+from common.http_server import free_port
 from sessions.ctest_items import CtestItem
 
 CTEST_ITEMS = (CtestItem(("destruction-session", "run"), 480),)

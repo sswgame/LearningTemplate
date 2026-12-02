@@ -1,6 +1,6 @@
 """
 시나리오 단계 보고(`-scenario-report`) 읽기와 판정. 띄운 쪽이 기대한 단계 목록을 보고와 견주고, 보고 없이 끝난 단계는 `Crash` 보고를 지어 넣는다.
-체인 부모 보고(`verify/history_store.read_parent_report`)와 묶음 실행기(`common/process_session`)가 함께 쓴다.
+체인 부모 보고(`verify/history_store.read_parent_report`)와 묶음 실행기(`sessions/process_session`)가 함께 쓴다.
 키 이름은 `ReportKey`(Config/Dev/AutomationReportKeys.json)로 쓴다. 지은 보고도 자식이 쓰는 보고와 같은 표를 따른다.
 """
 

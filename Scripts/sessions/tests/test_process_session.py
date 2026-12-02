@@ -1,8 +1,8 @@
 """
-프로세스 묶음 실행기(common/process_session.py) 회귀 검사 — 로그 줄 기다리기 · 표준 입력 명령 · quit 정상 종료 · 블록을 나갈 때 남은 프로세스 멈추기 ·
+프로세스 묶음 실행기(sessions/process_session.py) 회귀 검사 — 로그 줄 기다리기 · 표준 입력 명령 · quit 정상 종료 · 블록을 나갈 때 남은 프로세스 멈추기 ·
 없는 실행 파일 거절 · 허용 밖 경고 줄 모으기 · 판정 종료 코드.
 
-실행: python -X utf8 Scripts/common/tests/test_process_session.py. 자식은 이 파이썬이고 파일은 임시 폴더에 만든다.
+실행: python -X utf8 Scripts/sessions/tests/test_process_session.py. 자식은 이 파이썬이고 파일은 임시 폴더에 만든다.
 """
 
 from __future__ import annotations
@@ -18,11 +18,12 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from common import process_session  # noqa: E402
+from sessions import process_session  # noqa: E402
 from common.automation_report_keys import make_scenario_report  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.log_lines import count_id, payloads, problem_lines  # noqa: E402
-from common.process_session import ChildProcess, MultiProcessSession, free_port, report  # noqa: E402
+from common.http_server import free_port  # noqa: E402
+from sessions.process_session import ChildProcess, MultiProcessSession, report  # noqa: E402
 
 # 준비 줄을 찍고 표준 입력 줄을 되울리다 quit 에 0 으로 끝나는 자식.
 _ECHO_CHILD = "import sys\nprint('[t] [x] [Info] - [id:Child.Ready] ready', flush=True)\nfor line in sys.stdin:\n    print('[t] [x] [Info] - [id:Child.Got] ' + line.strip(), flush=True)\n    if line.strip() == 'quit':\n        sys.exit(0)\n"

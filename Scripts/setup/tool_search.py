@@ -1,5 +1,5 @@
 """
-Scripts/common/tool_search.py
+Scripts/setup/tool_search.py
 
 도구 설치 위치 찾기 — 검색 루트 템플릿 확장, 판 고르기, vcpkg 루트 검증(CMake find_program 의 PATHS 자리).
 """
@@ -9,8 +9,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Iterable, Iterator
 
-from .host_platform import platform_key
-from .paths import expand_path_template
+from common.host_platform import platform_key
+from common.paths import expand_path_template
 
 _RGLOB_SKIP_DIR_NAMES = {"buildtrees", "downloads", "packages"}
 

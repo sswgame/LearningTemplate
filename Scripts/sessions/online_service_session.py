@@ -27,7 +27,8 @@ from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import SERVER_ON_SHARED_HOST_LOG_IDS
 from common.paths import get_project_root
-from common.process_session import DEFAULT_PRESET, ChildProcess, MultiProcessSession, finish_session, free_port, report
+from sessions.process_session import DEFAULT_PRESET, ChildProcess, MultiProcessSession, finish_session, report
+from common.http_server import free_port
 from sessions.ctest_items import CtestItem
 
 _DEFAULT_CONFIG = "Config/Server/Online/Playground.json"

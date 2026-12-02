@@ -29,7 +29,8 @@ from common.command import Command, ScriptContext
 from common import app_arguments
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
-from common.process_session import DEFAULT_PRESET, NET_LISTENING_ID, USER_DATA_ROOT_ENVIRONMENT, ChildProcess, MultiProcessSession, finish_session, free_port, report
+from sessions.process_session import DEFAULT_PRESET, NET_LISTENING_ID, USER_DATA_ROOT_ENVIRONMENT, ChildProcess, MultiProcessSession, finish_session, report
+from common.http_server import free_port
 from sessions.ctest_items import CtestItem
 
 _TICKET_KEY_ENVIRONMENT = "SW_NETPAIR_TICKET_KEY"

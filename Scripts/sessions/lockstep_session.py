@@ -16,7 +16,8 @@ from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import problem_lines
-from common.process_session import DEFAULT_PRESET, MultiProcessSession, free_port, report
+from sessions.process_session import DEFAULT_PRESET, MultiProcessSession, report
+from common.http_server import free_port
 from sessions.ctest_items import CtestItem
 
 _HOST_SCENARIO = "game/playground/automation/netpair/lockstep_host.scenario.xml"

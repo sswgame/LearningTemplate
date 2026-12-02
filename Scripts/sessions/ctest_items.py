@@ -14,7 +14,7 @@ from pathlib import Path
 from common.command import Command, ScriptContext
 
 _SESSIONS_FOLDER = Path(__file__).resolve().parent
-_NOT_TOOLS = frozenset({"__init__", "ctest_items"})
+_NOT_TOOLS = frozenset({"__init__", "ctest_items", "process_session"})   # 도구가 아니라 도구들이 쓰는 실행기
 
 
 @dataclass(frozen=True)
