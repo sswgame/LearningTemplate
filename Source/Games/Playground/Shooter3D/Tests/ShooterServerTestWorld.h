@@ -145,6 +145,14 @@ namespace sw
             const PropertyInfo* pEnemyDown = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_enemyDownSound" ) );
             SW_REQUIRE_TRUE( pEnemyDown != nullptr );
             *pEnemyDown->getValuePointer<hashed_string>( static_cast<void*>( &gameMode ) ) = hashed_string( "ShooterEnemyDown" );
+            // 필수 칸(적 성장 규칙) — 적을 내지 않아 쓰지 않지만, 빈 값(0)은 Min 밖이라 감독 상태를 읽을 때 범위 검사가 상태 전체를 거절한다.
+            const PropertyInfo* pGrowth = ShooterGameModeComponent::StaticType()->findProperty( hashed_string( "_enemyGrowth" ) );
+            SW_REQUIRE_TRUE( pGrowth != nullptr );
+            ShooterEnemyWaveRules& growth = *pGrowth->getValuePointer<ShooterEnemyWaveRules>( static_cast<void*>( &gameMode ) );
+            growth._baseHealth            = 30.0f;
+            growth._minHealthScale        = 1.0f;
+            growth._baseSpeed             = 3.0f;
+            growth._maxSpeed              = 5.0f;
         }
 
         ShooterServerTestWorld( const ShooterServerTestWorld& )            = delete;

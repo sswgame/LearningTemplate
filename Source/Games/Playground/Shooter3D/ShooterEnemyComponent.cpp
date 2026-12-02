@@ -15,6 +15,7 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -33,6 +34,7 @@ namespace sw
         struct ShooterEnemyComponentInternal
         {
             static constexpr const utf8* kAttackButton = "Attack"; ///< 폰 스키마의 휘두르기 버튼(AI 조종자가 누른다)
+            static constexpr FormatDesc  kStateFormat{ "SENM" };   ///< 적 상태 코덱(`serializeState`)
 
             /** @brief 최대 체력만 정한 체력 설정을 만듭니다. 실드 · 회복 · 기절은 기본값(꺼짐)입니다. */
             static HealthRules makeHealthRules( float32 maxHealth )
@@ -84,14 +86,17 @@ namespace sw
         return true;
     }
 
-    bool ShooterEnemyComponent::launchRestored( GameObjectHandle gameMode, const vector<uint8>& stateBytes )
+    bool ShooterEnemyComponent::launchRestored( GameObjectHandle gameMode )
     {
-        Archive archive( stateBytes.data(), stateBytes.size() );
+        if ( _pendingStateBytes.empty() )
+            return false;
+        Archive archive( _pendingStateBytes.data(), _pendingStateBytes.size() );
         {
             StateIO io( archive );
-            serializeSimulationState( io );
+            serializeState( io );
             io.end();
         } // 판을 올려 읽었으면 남은 바이트 · 오류가 이때 아카이브에 돌아온다
+        _pendingStateBytes.clear();
         if ( archive.isOk() == false )
             return false;
         finishLaunch( gameMode );
@@ -103,18 +108,11 @@ namespace sw
         return true;
     }
 
-    void ShooterEnemyComponent::writeSimulationState( vector<uint8>& outBytes )
+    void ShooterEnemyComponent::serializeState( StateIO& io )
     {
-        Archive archive;
-        {
-            StateIO io( archive );
-            serializeSimulationState( io );
-        }
-        archive.writeData( outBytes );
-    }
-
-    void ShooterEnemyComponent::serializeSimulationState( StateIO& io )
-    {
+        if ( io.isWriting() && ( _bLaunched == SW_FALSE || _bReplica == SW_TRUE ) )
+            return; // 붙지 않은 적(풀) · 서버의 적을 비춘 복제 모습은 실을 상태가 없다
+        io.header( ShooterEnemyComponentInternal::kStateFormat );
         // 체력 설정은 상태 칸이 아니라 스폰 때 받은 값이다. 상한을 앞에 두고, 읽을 때는 그 설정으로 연 뒤 칸을 읽는다.
         float32 maxHealth = _healthMachine.getSettings()._maxHealth;
         io.value( maxHealth );
@@ -128,18 +126,7 @@ namespace sw
         SkeletalAnimatorComponent* pAnimator = pOwner != nullptr ? pOwner->getComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pAnimator != nullptr )
             io.reflected( *pAnimator );
-        // 감독이 다시 세우는 적은 씬 스냅숏에 없다. 래그돌(쓰러진 시체 · 맞음 반응 · 움찔), 폰의 조종 회전, 자동 빙의가 세운 AI 조종자 상태도 이 바이트에 싣는다.
-        RagdollComponent* pRagdoll = pOwner != nullptr ? pOwner->getComponent<RagdollComponent>() : nullptr;
-        if ( pRagdoll != nullptr )
-            pRagdoll->serializeSimulationState( io );
-        PawnComponent* pPawn = pOwner != nullptr ? pOwner->getComponent<PawnComponent>() : nullptr;
-        if ( pPawn != nullptr )
-        {
-            PawnControlState control = io.isWriting() ? pPawn->captureControlState() : PawnControlState{};
-            io.value( control );
-            if ( io.isReading() && io.isOk() )
-                pPawn->restoreControlState( std::move( control ) );
-        }
+        // 래그돌(쓰러진 시체 · 맞음 반응), 폰의 조종 회전 · 자동 빙의가 세운 AI 조종자 상태는 그 컴포넌트의 코덱이 같은 몸 바이트에 싣는다(`GameModeComponent` 의 몸 상태).
     }
 
     void ShooterEnemyComponent::finishLaunch( GameObjectHandle gameMode )
@@ -213,9 +200,10 @@ namespace sw
         }
         (void)_healthMachine.initialize( HealthRules{} ); // 기본 설정은 범위 안이다 — 생성자의 가득 찬 상태와 같다
         _healthMachine.discardEvents();
-        _phaseTime                = 0.0f;
-        _attackCooldown           = Countdown{};
-        _netObjectID              = 0;
+        _phaseTime      = 0.0f;
+        _attackCooldown = Countdown{};
+        _netObjectID    = 0;
+        _pendingStateBytes.clear();
         _phase                    = ShooterEnemyPhase::Rising;
         _bLaunched                = SW_FALSE;
         _bHitPending              = SW_FALSE;

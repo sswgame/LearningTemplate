@@ -170,14 +170,15 @@ namespace sw
             ArenaUnitKind _kind{ ArenaUnitKind::Grunt };
         };
 
-        /** @brief 상태에서 읽은 유닛 하나입니다. 다음 플러시가 같은 번호로 다시 세우고 상태를 입힙니다. 핸들은 월드마다 달라 싣지 않는다. */
+        /**
+         * @brief 상태에서 읽은 유닛 하나입니다. 다음 플러시가 같은 번호로 다시 세웁니다. 핸들은 월드마다 달라 싣지 않는다.
+         * @details 몸 · 조종자의 컴포넌트 상태는 베이스(`GameModeComponent`)가 짝 열쇠(유닛 번호)로 싣고 세울 때 입힌다. 이 기록은 어느 유닛을 어디 세웠는지만 든다.
+         */
         struct RestoredUnit
         {
             optional<Countdown>     _death{};
-            optional<ArenaUnitView> _view{};            ///< 저장할 때의 유닛 보기(핸들 빼고). 다음 틱의 탄 · 밀기 · AI 가 읽는다
-            vector<uint8>           _bodyBytes{};       ///< 몸 오브젝트의 컴포넌트 상태(`ComponentStateCodec::captureObject`). 비면 저장할 때 몸이 없었다
-            vector<uint8>           _controllerBytes{}; ///< 적 AI 조종자 오브젝트의 컴포넌트 상태
-            float3                  _position{};        ///< 몸의 절대 자리
+            optional<ArenaUnitView> _view{};     ///< 저장할 때의 유닛 보기(핸들 빼고). 다음 틱의 탄 · 밀기 · AI 가 읽는다
+            float3                  _position{}; ///< 몸의 절대 자리
             uint32                  _unitID{ IDAllocator<uint32>::kInvalid };
             ArenaUnitKind           _kind{ ArenaUnitKind::Grunt };
         };
@@ -207,7 +208,7 @@ namespace sw
         void               requestWave( bool bAdvance );
         void               requestUnit( ArenaUnitKind kind, const float3& position, int32 level );
         [[nodiscard]] bool spawnUnit( GameObjectManager& manager, const SpawnRequest& request );
-        /** @brief 읽은 유닛 @p restored 를 같은 번호로 다시 세우고 몸 · 조종자 상태와 보기를 입힙니다(플러시, 기록 차례). 세우지 못하면 오류를 남기고 건너뜁니다. */
+        /** @brief 읽은 유닛 @p restored 를 같은 번호로 다시 세우고 보기를 잇습니다(플러시, 기록 차례). 저장할 때 몸이 없었으면 세우지 않고, 세우지 못하면 오류를 남기고 건너뜁니다. */
         void spawnRestoredUnit( GameObjectManager& manager, const RestoredUnit& restored );
         /** @brief 자동 전투 AI 조종자를 스폰합니다(한 번에 하나). 프리팹에 AI 조종자가 없으면 nullptr 입니다. */
         AIControllerComponent* spawnAutoBattleController( GameObjectManager& manager );
@@ -288,12 +289,11 @@ namespace sw
         SW_CODEC_STATE ProjectileSimulation  _projectiles;
         SW_CODEC_STATE vector<ProjectileCargo> _listProjectileCargo;
         SW_CODEC_STATE vector<SpawnRequest> _listPendingUnit;
-        SW_TRANSIENT vector<RestoredUnit> _listRestoredUnit;    ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
-        SW_TRANSIENT vector<uint8>    _restoredAutoBattleBytes; ///< 읽은 자동 전투 AI 조종자의 컴포넌트 상태
-        SW_CODEC_STATE float3         _playerFocus;
-        SW_TRANSIENT GameObjectHandle _playerObject;       ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
-        SW_TRANSIENT GameObjectHandle _autoBattleObject;   ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
-        SW_CODEC_STATE optional<Countdown> _playerRespawn; ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
+        SW_TRANSIENT vector<RestoredUnit> _listRestoredUnit; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
+        SW_CODEC_STATE float3             _playerFocus;
+        SW_TRANSIENT GameObjectHandle     _playerObject;     ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
+        SW_TRANSIENT GameObjectHandle     _autoBattleObject; ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
+        SW_CODEC_STATE optional<Countdown> _playerRespawn;   ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
         PROPERTY( RuntimeState )
         uint32 _wave{ 0 };
         PROPERTY( RuntimeState )

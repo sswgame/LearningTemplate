@@ -280,14 +280,14 @@ namespace sw
         };
 
         /**
-         * @brief 상태에서 읽은 적 하나입니다. 다음 플러시가 같은 종류 · 얼굴 · 복제 번호(짝 열쇠)로 다시 세우고 시뮬레이션 상태를 입힙니다(`spawnRestoredEnemy`).
-         * @details 언리얼 리플레이 · 세이브는 스폰한 적을 액터 상태로 직렬화해 다시 스폰한다. 여기서 적은 감독의 파생 오브젝트라 그 액터 상태를 감독 상태의 이 기록이 든다.
+         * @brief 상태에서 읽은 적 하나입니다. 다음 플러시가 같은 종류 · 얼굴 · 복제 번호(짝 열쇠)로 다시 세웁니다(`spawnRestoredEnemy`).
+         * @details 언리얼 리플레이 · 세이브는 스폰한 적을 액터 상태로 직렬화해 다시 스폰한다. 여기서 적은 감독의 파생 오브젝트라 그 액터 상태(몸의 코덱 바이트)는
+         *          베이스(`GameModeComponent`)가 짝 열쇠로 싣고, 이 기록은 어느 적을 세웠는지만 든다.
          */
         struct RestoredEnemy
         {
-            EnemyRecord                _record{};     ///< `_object` 는 쓰지 않는다
-            vector<uint8>              _stateBytes{}; ///< `ShooterEnemyComponent::writeSimulationState`. 비었으면 저장할 때 오브젝트가 이미 없던 적이다
-            optional<ShooterEnemyView> _view{};       ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
+            EnemyRecord                _record{}; ///< `_object` 는 쓰지 않는다
+            optional<ShooterEnemyView> _view{};   ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
         };
 
         /** @brief 낼 효과 하나입니다. 틱이 끝난 뒤 풀에서 꺼냅니다. */

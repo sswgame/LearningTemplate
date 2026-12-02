@@ -37,6 +37,13 @@ namespace
         }
 
         static bool isSame( const float3& left, const float3& right ) { return left._x == right._x && left._y == right._y && left._z == right._z; }
+
+        /** @brief @p pObject 의 몸 상태 수(`GameModeBodyCounterTestComponent`)입니다. 없으면 uint32 최댓값입니다. */
+        static uint32 readBodyCount( const GameObject* pObject )
+        {
+            const GameModeBodyCounterTestComponent* pCounter = pObject != nullptr ? pObject->getComponent<GameModeBodyCounterTestComponent>() : nullptr;
+            return pCounter != nullptr ? pCounter->_tickCount : ~uint32{ 0 };
+        }
     };
 
     /** @brief 디렉터 상태를 리플레이 키에 싣는 게임 인스턴스입니다(플레이그라운드와 같은 등록 한 줄). 기동하지 않고 키 찍기 · 되돌리기만 쓴다. */
@@ -47,6 +54,7 @@ namespace
             : GameInstance( make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &database, LocalSealContext{} ) ) )
         {
             getStateSnapshot().registerStatefulComponent<GameModeComponent>();
+            getStateSnapshot().registerStatefulComponent<GameModeBodyCounterTestComponent>();
         }
     };
 } // namespace
@@ -162,6 +170,174 @@ SW_TEST_CASE( GameModeReplayKeyTest, SpawnedEnemyKeyReplaysExactly )
         {
             const float3 position = GameModeReplayKeyTestUtil::readBodyPosition( manager.resolveGameObject( listRestored[index] ) );
             SW_EXPECT_TRUE( GameModeReplayKeyTestUtil::isSame( position, listRecorded[index][step] ) );
+        }
+    }
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeReplayKeyTest] 결함: 디렉터가 세운 몸의 컴포넌트 상태(코덱이 있는 칸)는 씬 섹션에 실리지 않아, 디렉터가 손으로 싣지 않으면 리플레이 키가 몸을 갓 스폰한 값으로 다시 세웠다.
+ *        베이스(`GameModeComponent`)가 세운 몸마다 (짝 열쇠, 코덱 바이트)를 싣고 같은 열쇠로 다시 세울 때 입혀, 되돌린 몸 둘의 다음 60 틱 상태가 찍은 뒤와 같다.
+ * @details 디렉터(`GameModeEnemyTestComponent`)는 몸 상태를 싣지 않는다 — 스폰 번호만 싣는다.
+ */
+SW_TEST_CASE( GameModeReplayKeyTest, SpawnedBodyStateFollowsTheKey )
+{
+    constexpr uint32                kStepCount = 60;
+    constexpr float32               kStep      = 1.0f / 60.0f;
+    const test::ScopedScratchDomain domain;
+    const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
+                                                                   "<RigidBodyComponent _localID=\"7001\" _mass=\"2\"><_listShape><PhysicsShapeDesc3D _type=\"Box\" _halfExtents=\"0.5,0.5,0.5\"/></_listShape>"
+                                                                   "</RigidBodyComponent><GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/gamemodebody.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    pScene->setSourcePath( "scenes/gamemodebody.scene" );
+    GameObjectManager&          manager   = *pScene->getObjectManager();
+    GameModeEnemyTestComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeEnemyTestComponent>();
+    SW_REQUIRE_NOT_NULL( pDirector );
+    pDirector->_enemyPrefab = test::ScopedScratchDomain::makeID( "body.prefab.xml" ).str();
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay(); // 판을 열며 첫 몸을 세운다
+    pDirector->addEnemy();
+    for ( uint32 step = 0; step < 10; ++step )
+    {
+        manager.update( kStep ); // 몸 상태가 처음 값에서 멀어진 뒤에 찍는다
+    }
+    constexpr size_t kBodyCount = 2;
+    SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kBodyCount );
+    const vector<GameObjectHandle> listCaptured = pDirector->_listEnemy;
+
+    MemoryLocalStoreBackend store;
+    GameModeKeyTestGame     instance{ store };
+    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSystem::getOrCreate( manager ).setTick( 0 );
+    vector<uint8> key;
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    vector<uint32> listAtKey;
+    for ( const GameObjectHandle& handle : listCaptured )
+    {
+        listAtKey.push_back( GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( handle ) ) );
+        SW_REQUIRE_TRUE( listAtKey.back() != 0 && listAtKey.back() != ~uint32{ 0 } );
+    }
+    vector<vector<uint32>> listRecorded( kBodyCount );
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        for ( size_t index = 0; index < kBodyCount; ++index )
+        {
+            listRecorded[index].push_back( GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listCaptured[index] ) ) );
+        }
+    }
+
+    SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
+    const GameObject* const                 pRestored         = manager.findGameObjectByName( hashed_string( "Director" ) );
+    const GameModeEnemyTestComponent* const pRestoredDirector = pRestored != nullptr ? pRestored->getComponent<GameModeEnemyTestComponent>() : nullptr;
+    SW_REQUIRE_NOT_NULL( pRestoredDirector );
+    SW_REQUIRE_EQUAL( pRestoredDirector->_listEnemy.size(), kBodyCount );
+    const vector<GameObjectHandle> listRestored = pRestoredDirector->_listEnemy;
+    for ( size_t index = 0; index < kBodyCount; ++index )
+    {
+        SW_EXPECT_EQUAL( listAtKey[index], GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listRestored[index] ) ) ); // 다시 선 몸이 찍은 상태를 받았다
+    }
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        for ( size_t index = 0; index < kBodyCount; ++index )
+        {
+            SW_EXPECT_EQUAL( listRecorded[index][step], GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listRestored[index] ) ) );
+        }
+    }
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeReplayKeyTest] 결함: 아레나는 유닛 몸과 적 AI 조종자의 상태를 유닛 기록에 손으로 실었고, 베이스가 싣는 길로 옮기려 해도 풀로 받은 몸과 둘째 종류의 열쇠를 본 테스트가 없었다.
+ *        아레나 모양(몸 · 조종자를 풀에서 서로 다른 종류의 열쇠로 세우고 디렉터는 상태를 싣지 않는다)에서 되돌린 넷의 다음 60 틱이 찍은 뒤와 같다.
+ * @details 풀 길(`spawnPrefab` 의 `PrefabPoolPolicy`)은 꺼낸 뒤 열쇠를 적고 상태를 입힌다. 복원은 풀을 비우므로 다시 선 것은 새 인스턴스다.
+ */
+SW_TEST_CASE( GameModeReplayKeyTest, PooledBodyAndControllerStateFollowTheKey )
+{
+    constexpr uint32                kStepCount = 60;
+    constexpr float32               kStep      = 1.0f / 60.0f;
+    const test::ScopedScratchDomain domain;
+    const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
+                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+    const string                    controllerPrefab( "<Prefab formatVersion=\"0\" name=\"Controller\"><GameObject _schemaVersion=\"0\" _name=\"Controller\" _bActive=\"true\"><_listComponent>"
+                                                                         "<GameModeBodyCounterTestComponent _localID=\"7003\"/></_listComponent></GameObject></Prefab>" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "controller.prefab.xml" ), controllerPrefab ).has_value() );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/gamemodepool.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    pScene->setSourcePath( "scenes/gamemodepool.scene" );
+    GameObjectManager&          manager   = *pScene->getObjectManager();
+    GameModeEnemyTestComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeEnemyTestComponent>();
+    SW_REQUIRE_NOT_NULL( pDirector );
+    pDirector->_enemyPrefab        = test::ScopedScratchDomain::makeID( "body.prefab.xml" ).str();
+    pDirector->_controllerPrefab   = test::ScopedScratchDomain::makeID( "controller.prefab.xml" ).str();
+    pDirector->_pool._maxIdleCount = 4;
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay(); // 판을 열며 첫 유닛을 세운다
+    pDirector->addEnemy();
+    for ( uint32 step = 0; step < 10; ++step )
+    {
+        manager.update( kStep ); // 상태가 처음 값에서 멀어진 뒤에 찍는다
+    }
+    constexpr size_t kUnitCount = 2;
+    SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kUnitCount );
+    SW_REQUIRE_EQUAL( pDirector->_listController.size(), kUnitCount );
+    vector<GameObjectHandle> listCaptured = pDirector->_listEnemy; // 몸 둘 뒤에 조종자 둘
+    listCaptured.insert( listCaptured.end(), pDirector->_listController.begin(), pDirector->_listController.end() );
+
+    MemoryLocalStoreBackend store;
+    GameModeKeyTestGame     instance{ store };
+    ControlSceneRewindWorld world{ instance, manager, kStep };
+    ControlSystem::getOrCreate( manager ).setTick( 0 );
+    vector<uint8> key;
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    vector<uint32> listAtKey;
+    for ( const GameObjectHandle& handle : listCaptured )
+    {
+        listAtKey.push_back( GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( handle ) ) );
+        SW_REQUIRE_TRUE( listAtKey.back() != 0 && listAtKey.back() != ~uint32{ 0 } );
+    }
+    vector<vector<uint32>> listRecorded( listCaptured.size() );
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        for ( size_t index = 0; index < listCaptured.size(); ++index )
+        {
+            listRecorded[index].push_back( GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listCaptured[index] ) ) );
+        }
+    }
+
+    SW_REQUIRE_TRUE( world.restoreKey( 0, key ) );
+    const GameObject* const                 pRestored         = manager.findGameObjectByName( hashed_string( "Director" ) );
+    const GameModeEnemyTestComponent* const pRestoredDirector = pRestored != nullptr ? pRestored->getComponent<GameModeEnemyTestComponent>() : nullptr;
+    SW_REQUIRE_NOT_NULL( pRestoredDirector );
+    SW_REQUIRE_EQUAL( pRestoredDirector->_listEnemy.size(), kUnitCount );
+    SW_REQUIRE_EQUAL( pRestoredDirector->_listController.size(), kUnitCount );
+    vector<GameObjectHandle> listRestored = pRestoredDirector->_listEnemy;
+    listRestored.insert( listRestored.end(), pRestoredDirector->_listController.begin(), pRestoredDirector->_listController.end() );
+    for ( size_t index = 0; index < listRestored.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( listAtKey[index], GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listRestored[index] ) ) ); // 몸 · 조종자가 찍은 상태를 받았다
+    }
+    for ( uint32 step = 0; step < kStepCount; ++step )
+    {
+        world.stepTick();
+        for ( size_t index = 0; index < listRestored.size(); ++index )
+        {
+            SW_EXPECT_EQUAL( listRecorded[index][step], GameModeReplayKeyTestUtil::readBodyCount( manager.resolveGameObject( listRestored[index] ) ) );
         }
     }
     manager.endPlay();

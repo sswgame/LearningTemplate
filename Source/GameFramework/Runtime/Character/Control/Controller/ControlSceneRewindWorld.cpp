@@ -151,7 +151,7 @@ namespace sw
             pControl->setPlaybackHistory( nullptr );
         // 이 틱이 큐에 넣은 이벤트를 다음 틱 앞에 나눈다(플레이의 프레임 경계와 같은 자리).
         ControlSceneRewindWorldInternal::dispatchQueuedEvents();
-        // 다음 틱에 처음 의도를 낸 폰(이 틱의 틱 뒤 처리에서 감독이 세운 적)의 트랙을 지금 건다. 조종 단계가 그 폰에 AI 조종자를 붙이기 전이다.
+        // 다음 틱에 처음 의도를 낸 폰의 트랙을 지금 건다(다음 조종 단계 전). 자동 빙의가 AI 인 폰(감독이 세운 적)은 걸지 않고 그 단계가 세우는 AI 조종자가 몬다.
         // 틱이 오르지 않은 프레임은 걸지 않는다(같은 트랙을 다시 걸면 커서가 처음으로 돌아간다).
         const uint32 tickAfter = getTick();
         if ( tickAfter == tickBefore )

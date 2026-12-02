@@ -52,6 +52,8 @@ namespace sw
      *            뷰 오브젝트가 정리돼 있으면 다음 틱이 스스로 플러시를 예약하고, `onFlush` 가 다시 스폰한다.
      *          - 스폰한 오브젝트: `spawnPrefab` 이 파생으로 세우고 이 디렉터가 세운 것으로 적어(`GameObjectManager::recordDerivedSpawn`) 핸들을 보관한다. 상태를 저장할 때는 걷지 않는다.
      *            복원은 상태를 읽은 그 자리에서 다시 세우고 스냅숏이 (디렉터, 차례)로 짝짓는다(바디가 있는 적도 리플레이 키에 든다). `despawnViews` 는 플레이 끝과 복원 · 다시 읽기에서 모두 지운다.
+     *            세운 몸의 컴포넌트 상태(코덱이 있는 컴포넌트 — 래그돌 · 폰 · 적 규칙)는 베이스가 상태 바이트에 (차례 열쇠, `ComponentStateCodec::captureObject` 바이트)로 싣고,
+     *            복원 뒤 같은 열쇠로 다시 세우는 순간(`spawnPrefab` · `trackSpawned`) 입힌다. 파생은 어느 몸을 왜 세웠는지(종류 · 짝 열쇠)만 싣는다 — 새 디렉터가 몸 상태를 빠뜨릴 길이 없다.
      *            스스로 사라지는 오브젝트의 핸들은 플러시가 가끔 정리한다.
      *            풀 정책(`PrefabPoolPolicy`, 데이터)을 받은 스폰은 프리팹 경로마다 풀 하나에서 꺼내고 `releaseSpawned` 로 돌려받는다(Lyra · Boss Room 의 풀).
      *          - 자동 플레이: PROPERTY `_bAutoPlay` 로 켠다. 개발 구성에서는 게임이 `Dev/` 에서 `SW_GAME_AUTOPLAY` 로 등록한 전역 변수도 켠다(런타임 칸 `IGameAutoplayQuery` 로 읽는다 — 배포본에는 없다).
@@ -246,6 +248,11 @@ namespace sw
         void releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle );
         /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`GameObjectManager::recordDerivedSpawn`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
         void trackSpawned( GameObject& object, uint64 orderKey );
+        /**
+         * @brief 읽은 상태에 열쇠 @p orderKey 로 세울 몸의 상태가 있으면 true 입니다(복원 뒤 다시 세우는 플러시 안에서만 뜻이 있다).
+         * @details 저장할 때 몸이 이미 없던 기록(쓰러져 걷힌 적)은 false 다. 디렉터는 그런 기록을 세우지 않는다 — 세우면 새 판의 값으로 선다.
+         */
+        [[nodiscard]] bool hasRestoredDerivedState( uint64 orderKey ) const;
         /** @brief 스폰한 오브젝트 하나를 지우고 @p inoutHandle 을 비웁니다. 이미 없으면 핸들만 비웁니다. */
         static void destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle );
         /** @brief 스폰한 오브젝트 목록을 모두 지우고 비웁니다(모습을 통째로 다시 세울 때). */
@@ -369,6 +376,21 @@ namespace sw
         void flushPending();
         /** @brief 목록이 지난번의 두 배가 되면 이미 사라진 오브젝트의 핸들을 덜어 냅니다. */
         void compactSpawned( const GameObjectManager& manager );
+        /** @brief 세운 몸 하나의 상태입니다 — 짝 열쇠(`recordDerivedSpawn` 의 차례 열쇠)와 몸의 코덱 바이트(`ComponentStateCodec::captureObject`). */
+        struct DerivedBodyState
+        {
+            uint64        _orderKey{ 0 };
+            vector<uint8> _bytes{};
+        };
+        /** @brief 이 디렉터가 세운 몸의 상태 구간입니다(`serializeState` 안, 파생 본문 앞). 읽으면 `_listRestoredBody` 를 채운다. */
+        void serializeDerivedBodies( StateIO& io );
+        /**
+         * @brief 살아 있는 몸(켜진 것)의 상태와 아직 다시 세우지 않은 읽은 몸의 상태를 열쇠 차례로 모읍니다. 열쇠가 겹친 몸은 짝이 정해지지 않아 빼고 경고합니다.
+         * @details 같은 열쇠면 읽은 바이트가 이긴다. 그 열쇠로 산 몸은 걷기 전의 앞 판 몸이다(다시 세우면 입히며 목록에서 빠진다).
+         */
+        void collectDerivedBodies( vector<DerivedBodyState>& outListBody );
+        /** @brief 방금 세운 @p object 에 열쇠 @p orderKey 의 읽은 몸 상태가 있으면 입히고 목록에서 뺍니다. */
+        void applyRestoredDerivedState( GameObject& object, uint64 orderKey );
 
     private:
         PROPERTY( Category = "Game Mode", DisplayName = "Tick After",
@@ -382,14 +404,15 @@ namespace sw
         SW_TRANSIENT vector<GameObjectHandle> _listSpawned;
         SW_TRANSIENT vector<PrefabPool> _listPool;                      ///< 풀 정책으로 꺼낸 프리팹의 풀(경로마다 하나). 꺼낸 것은 `_listSpawned` 밖이라 `despawnViews` 가 풀째 지운다
         SW_TRANSIENT vector<shared_ptr<BoundAsset>> _listFollowedAsset; ///< 이 판을 열며 받은 에셋(`followAsset`)
-        SW_TRANSIENT vector<uint8>  _pendingStateBytes;                 ///< 플레이 시작 전에 받은 복원 바이트(`restoreState`)
-        SW_TRANSIENT GameSoundQueue _soundQueue;                        ///< 낼 소리. 오디오는 게임 스레드에서 다루므로 틱 뒤에 낸다
-        SW_TRANSIENT uint32         _compactThreshold;                  ///< 이 수를 넘으면 사라진 핸들을 덜어 낸다
-        SW_TRANSIENT GameSeconds    _pendingRuleDeltaTime;              ///< 틱이 쌓고 틱 뒤 `runPendingRules` 가 쓰는 시간
-        SW_TRANSIENT uint8          _bStarted        : 1;
-        SW_TRANSIENT uint8          _bViewsSpawned   : 1; ///< 지금 상태의 뷰 오브젝트가 스폰돼 있다(정리하면 다음 틱이 다시 스폰한다)
-        SW_TRANSIENT uint8          _bFlushScheduled : 1;
-        SW_TRANSIENT uint8          _bRuleOnSubTick  : 1; ///< 규칙이 서브틱에서 돈다(`_tickAfter`)
+        SW_TRANSIENT vector<uint8> _pendingStateBytes;                  ///< 플레이 시작 전에 받은 복원 바이트(`restoreState`)
+        SW_TRANSIENT vector<DerivedBodyState> _listRestoredBody;        ///< 읽고 아직 다시 세우지 않은 몸의 상태(다시 세우는 플러시가 끝나면 비운다)
+        SW_TRANSIENT GameSoundQueue           _soundQueue;              ///< 낼 소리. 오디오는 게임 스레드에서 다루므로 틱 뒤에 낸다
+        SW_TRANSIENT uint32                   _compactThreshold;        ///< 이 수를 넘으면 사라진 핸들을 덜어 낸다
+        SW_TRANSIENT GameSeconds              _pendingRuleDeltaTime;    ///< 틱이 쌓고 틱 뒤 `runPendingRules` 가 쓰는 시간
+        SW_TRANSIENT uint8                    _bStarted        : 1;
+        SW_TRANSIENT uint8                    _bViewsSpawned   : 1; ///< 지금 상태의 뷰 오브젝트가 스폰돼 있다(정리하면 다음 틱이 다시 스폰한다)
+        SW_TRANSIENT uint8                    _bFlushScheduled : 1;
+        SW_TRANSIENT uint8                    _bRuleOnSubTick  : 1; ///< 규칙이 서브틱에서 돈다(`_tickAfter`)
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
         uint8                  _bAutoPlay : 1;
         [[maybe_unused]] uint8 _reserved  : 3;
