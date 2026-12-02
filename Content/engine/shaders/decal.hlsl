@@ -7,7 +7,7 @@
  * 클리어 (0, 0, 0, 1)은 덮지 않음이다. 읽는 쪽은 값 × a + rgb 한 줄이다(노멀은 rgb × 2 - (1 - a) 가 덮인 노멀의 합).
  *   A: rgb 데칼 색 · B: rgb 월드 노멀 × 0.5 + 0.5 · C: r 거칠기, g 금속도. 채널 마스크(DecalData::_channels)는 칸마다의 덮임에 곱한다 — 칸이 따로라 쓰기 마스크가 필요 없다.
  *
- * 원소: 데칼 하나 = 구조 버퍼 g_SwDecals 의 원소 하나 = 인스턴스 하나(C++ FrameRenderState::GPUDecal). 묶음의 첫 원소는 g_DecalFirst 다 — 인스턴스는 차례대로 래스터되므로 쌓는 순서가 데칼 차례다.
+ * 원소: 데칼 하나 = 구조 버퍼 g_SwDecals 의 원소 하나 = 인스턴스 하나(C++ FrameRenderState::GPUDecal). 묶음의 첫 원소는 루트 상수 g_SwDrawFirst 다 — 인스턴스는 차례대로 래스터되므로 쌓는 순서가 데칼 차례다.
  * 투영: 상자 로컬 -Y 쪽(상자 축 1 이 위)이다. UV 는 로컬 (x, -z) + 0.5. 상자 행렬은 _world(행 = 축), 역행렬은 _worldToLocal.
  * 면 노멀은 깊이의 화면 미분으로 구한다(G버퍼는 아직 없다). 실루엣 픽셀은 각도 페이드가 흔들린다.
  * 텍스처 번호의 뜻은 MaterialTexture::sampleIndex 와 같다(네이티브 bindless 의 SRV · 에뮬의 머티리얼 칸 0 · 1 — C++ FrameRenderer::prepareFrameDecals). 없으면 흰색이다.
@@ -73,7 +73,7 @@ struct DecalOutput
 /** @brief 상자 뒷면 한 정점 — 로컬 모서리(±0.5)를 그 데칼(인스턴스)의 상자 월드 행렬로 옮겨 카메라 클립으로. */
 DecalVSOutput VSMain( uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID )
 {
-    const uint      decalIndex = g_DecalFirst + instanceID;
+    const uint      decalIndex = SW_ROOT( g_SwDrawFirst ) + instanceID;
     const DecalData decal      = loadDecal( decalIndex );
     // 거울 상자(월드 행렬식 < 0)는 감김이 뒤집히므로 삼각형의 둘째 · 셋째 정점을 맞바꿔 뒷면을 남긴다(인스턴스마다라 컬을 뒤집은 PSO 로 묶음을 가르지 않는다).
     const bool    bMirrored  = dot( cross( decal._world[0].xyz, decal._world[1].xyz ), decal._world[2].xyz ) < 0.0f;

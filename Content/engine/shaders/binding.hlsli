@@ -398,14 +398,10 @@ SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )
     float4 g_TemporalSample;
     // 볼륨 안개(안개 패스 fog.hlsl) — (볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성). 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(FrameRecorder::executeFogPass 가 고쳐 쓴다).
     float4 g_FogVolumeParams;
-    float4 g_FogVolumeTemporal;   // 볼륨 안개 froxel 패스(C++ FrameFog::makeTemporalParams) — (기록 비율: 기록이 없으면 0, 방향광 그림자 표본 수: 0 이면 읽지 않음, 0, 0)
-    float4 g_FogDebugParams;      // 안개 진단 보기(C++ FrameFog::makeDebugParams) — x 보기(0 없음 · 1 비교 · 2 산란 단면 · 3 투과율 단면), y 단면 조각, z 비교 경계 uv.x. 안개 패스만 읽는다
-    float4 g_PostProcessMaterial; // 후처리 머티리얼 한 그리기 — x 블렌더블 무게(0..1). PostProcessMaterial 패스가 그리기마다 쓴다(post_process_material_main.hlsli)
-    // 데칼 인스턴스 그리기(decal.hlsl) — 원소는 구조 버퍼 g_SwDecals 다. Decal 패스가 묶음마다 첫 원소를 쓴다(SV_InstanceID 에 더한다 — D3D 는 시작 인스턴스를 더하지 않는다).
-    uint g_DecalFirst;
-    uint g_DecalCount;           // g_SwDecals 의 원소 수 — 범위 밖 원소를 막는다
-    uint g_LensFlareTexture;     // 렌즈 플레어 Image 구간의 텍스처 번호(lens_flare.hlsl — MaterialTexture::sampleIndex 의 뜻, 절차적 구간은 kInvalidIndex)
-    uint g_LensFlareFirst;       // 렌즈 플레어 구간의 첫 스프라이트(SV_VertexID / 6 에 더한다 — D3D 는 시작 정점을 더하지 않는다)
+    float4 g_FogVolumeTemporal; // 볼륨 안개 froxel 패스(C++ FrameFog::makeTemporalParams) — (기록 비율: 기록이 없으면 0, 방향광 그림자 표본 수: 0 이면 읽지 않음, 0, 0)
+    float4 g_FogDebugParams;    // 안개 진단 보기(C++ FrameFog::makeDebugParams) — x 보기(0 없음 · 1 비교 · 2 산란 단면 · 3 투과율 단면), y 단면 조각, z 비교 경계 uv.x. 안개 패스만 읽는다
+    // 데칼 구조 버퍼 g_SwDecals(decal.hlsl)의 원소 수 — 범위 밖 원소를 막는다. 묶음의 첫 원소는 루트 상수 g_SwDrawFirst 다.
+    uint g_DecalCount;
     uint g_DeferredTileCapacity; // 디퍼드 조명 타일 목록의 종류 하나 칸 수(deferred_lighting.hlsl VSTile — 타일 그리기만 쓴다)
     // 마스크 볼륨(binding_slots.hlsli 10 절 SW_MASK_*, C++ GPULightBuffer::getMaskVolumeFirst)의 라이트 버퍼 안 첫 원소와 수. 수가 0 이면 읽지 않는다.
     uint g_SwMaskVolumeFirst;
@@ -506,11 +502,17 @@ SW_ROOT_CONSTANTS_BEGIN
     // 배치들이 루트 상수를 바꾸지 않고 멀티 드로우 하나로 나간다.
     uint g_SwMaterialCount;
     // 그림자 타일 묶어 그리기: 이 그리기의 첫 컬링 슬롯(g_SwShadowTileFirstSlot)이 읽는 타일 표 원소. 슬롯이 하나 늘면 원소도 하나 는다(View::getInstanceViewProjection).
-    // kInvalidIndex 면 타일을 묶지 않은 그리기다(PassCB g_LightViewProj). 타일마다 바뀌는 값이라 PassCB 에 두면 타일마다 상수 버퍼를 새로 잡아야 한다.
+    // kInvalidIndex 면 타일을 묶지 않은 그리기다(g_SwDrawMatrix). 타일마다 바뀌는 값이라 PassCB 에 두면 타일마다 상수 버퍼를 새로 잡아야 한다.
     uint g_SwShadowTileEntry;
     uint g_SwShadowTileFirstSlot;
     // 미리 돌린 스왑체인 이미지에 쓰는 풀스크린 그리기(Present)의 회전 수(fullscreen.hlsli). 다른 그리기는 0 이다(FrameRecorder::bindForDraw).
     uint g_SwSurfaceQuarterTurns;
+    // 아래는 그리기마다 바뀌는 값이다(C++ DrawRootConstants — 차례가 같아야 한다). 그림자 패스는 이 행렬로 투영한다: 타일을 묶지 않은 그리기는 타일 행렬,
+    // 그 밖은 기준 볼륨(PassCB g_LightViewProj 와 같은 값). 확장 요소(extension_draw_demo.hlsl)는 요소의 월드 행렬이다.
+    float4x4 g_SwDrawMatrix;
+    uint     g_SwDrawFirst;   // 데칼 묶음의 첫 원소 · 렌즈 플레어 구간의 첫 스프라이트(D3D 는 시작 인스턴스 · 정점을 SV_ 값에 더하지 않는다)
+    uint     g_SwDrawTexture; // 렌즈 플레어 Image 구간의 텍스처 번호(MaterialTexture::sampleIndex 의 뜻, 절차적 구간은 kInvalidIndex)
+    float    g_SwDrawWeight;  // 후처리 머티리얼의 블렌더블 무게(0..1, post_process_material_main.hlsli)
 };
 SW_ROOT_CONSTANTS_END
 static uint MaterialBuffer::getDrawCount()
@@ -522,6 +524,9 @@ static uint SurfaceRotation::getQuarterTurns()
     return SW_ROOT( g_SwSurfaceQuarterTurns );
 }
 #else
+    #if defined( SW_PASS_SHADOW )
+        #error "shadow pass shaders project with the root block's g_SwDrawMatrix - do not use SW_OWN_ROOT_CONSTANTS or the compute stage with SW_PASS_SHADOW"
+    #endif
 // 컴퓨트 · 자기 블록을 쓰는 셰이더에는 이 블록이 없다 — 그래픽스 전용 헬퍼(SW_MATERIAL)가 컴파일만 되게 0 으로 둔다.
 static uint MaterialBuffer::getDrawCount()
 {
@@ -529,11 +534,11 @@ static uint MaterialBuffer::getDrawCount()
 }
 #endif
 
-// 뷰-투영 — 그림자 패스는 빛의 뷰-투영, 나머지는 카메라다. 클립 위치를 만드는 쪽은 패스를 가르지 않고 이것을 부른다.
+// 뷰-투영 — 그림자 패스는 그리기의 빛 뷰-투영(루트 상수), 나머지는 카메라다. 클립 위치를 만드는 쪽은 패스를 가르지 않고 이것을 부른다.
 #if defined( SW_PASS_SHADOW )
 static float4x4 View::getViewProjection()
 {
-    return g_LightViewProj;
+    return SW_ROOT( g_SwDrawMatrix );
 }
 #else
 static float4x4 View::getViewProjection()
@@ -544,7 +549,7 @@ static float4x4 View::getViewProjection()
 
 // 그림자 타일 표 — 점광 · 스폿 · 캐스케이드 타일을 한 그리기 묶음으로 그릴 때 타일마다의 뷰-투영(C++ FrameShadowData::collectLocalTileViews · appendCascadeTileViews 가 채운다, 원소 64 바이트).
 // 타일은 인스턴스의 컬링 슬롯으로 고른다: 슬롯마다 가시 목록 구간이 따로라(GPUCullLayout) 인스턴스 슬롯 ÷ 슬롯당 칸 수가 그 그리기의 컬링 슬롯이다.
-// 언리얼 인스턴스드 스테레오가 인스턴스 번호로 뷰를 고르는 자리다. 웹은 단계당 저장 버퍼 한도(8)가 이미 차서 표 없이 PassCB 행렬로 그린다(C++ 도 묶지 않는다).
+// 언리얼 인스턴스드 스테레오가 인스턴스 번호로 뷰를 고르는 자리다. 웹은 단계당 저장 버퍼 한도(8)가 이미 차서 표 없이 타일마다 루트 상수 행렬로 그린다(C++ 도 묶지 않는다).
 #if defined( SW_PASS_SHADOW ) && !defined( SW_STAGE_STORAGE_BUFFER_LIMIT_8 )
 struct ShadowTileView
 {
@@ -555,7 +560,7 @@ SW_DECLARE_STRUCTURED_BUFFER( ShadowTileView, g_SwShadowTiles, SW_SLOT_PASS_SRV 
 static float4x4 View::getInstanceViewProjection( uint instanceSlot )
 {
     const uint entry    = SW_ROOT( g_SwShadowTileEntry );
-    float4x4   viewProj = g_LightViewProj;
+    float4x4   viewProj = View::getViewProjection();
     if ( g_SwShadowTilesIndex != kInvalidIndex && entry != kInvalidIndex && g_SwVisiblePerSlot > 0u )
     {
         const uint tile = entry + instanceSlot / g_SwVisiblePerSlot - SW_ROOT( g_SwShadowTileFirstSlot );

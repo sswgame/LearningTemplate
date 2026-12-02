@@ -215,11 +215,7 @@ namespace sw
         RainOcclusionViewProj,   ///< 비 가림 맵의 뷰-투영과 (깊이 바이어스 NDC, 노멀 오프셋 m, 1 / 한 변, 켬)(`FrameRainOcclusion`)
         RainOcclusionParams,
         FogDebugParams,       ///< 안개 패스의 진단 보기(`FrameFog::makeDebugParams`, fog.hlsl)
-        PostProcessMaterial,  ///< 후처리 머티리얼 그리기마다의 무게(x)
-        DecalFirst,           ///< 데칼 인스턴스 그리기 묶음의 첫 원소(decal.hlsl 이 SV_InstanceID 에 더한다)
-        DecalCount,           ///< 데칼 구조 버퍼의 원소 수. 셰이더가 그 밖을 읽지 않는다
-        LensFlareTexture,     ///< 렌즈 플레어 Image 구간의 텍스처 번호(MaterialTexture::sampleIndex 의 뜻, 없으면 kInvalidIndex)
-        LensFlareFirst,       ///< 렌즈 플레어 구간의 첫 스프라이트(lens_flare.hlsl 이 SV_VertexID / 6 에 더한다 — D3D 는 시작 정점을 더하지 않는다)
+        DecalCount,           ///< 데칼 구조 버퍼의 원소 수. 셰이더가 그 밖을 읽지 않는다(묶음의 첫 원소는 그리기마다라 루트 상수 `DrawRootConstants::_first`)
         DeferredTileCapacity, ///< 디퍼드 조명 타일 목록의 종류 하나 칸 수(타일 그리기, deferred_lighting.hlsl VSTile)
         ShadowParams,
         ShadowCascadeLayout, ///< 방향광 캐스케이드 배치: x 수, y 칸 배율, z 경계 섞기 폭, w 거리 끝에서 옅어지기 시작하는 깊이(`ViewShadowData::_cascadeLayout`)
@@ -394,11 +390,7 @@ namespace sw
                 case PassConstant::FogVolumeParams:
                 case PassConstant::FogVolumeTemporal:
                 case PassConstant::FogDebugParams:
-                case PassConstant::PostProcessMaterial:
-                case PassConstant::DecalFirst:
                 case PassConstant::DecalCount:
-                case PassConstant::LensFlareTexture:
-                case PassConstant::LensFlareFirst:
                 case PassConstant::DeferredTileCapacity:
                 case PassConstant::ReflectionHZBParams:
                 case PassConstant::Flags:
@@ -761,7 +753,7 @@ namespace sw
         /**
          * @brief DX12 루트 시그니처 예산입니다. 언리얼 FD3D12RootSignature 와 같은 배치로, CB 는 루트 CBV 이고 t/u 슬롯은 디스크립터 테이블입니다.
          * @details 루트 시그니처는 64 dword 다. 루트 디스크립터는 2, 테이블은 1, 루트 상수는 dword 수만큼 든다.
-         *          CB 다섯(5×2) + 테이블 셋(3×1) + 루트 상수(16) = 29 다(https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signature-limits). t/u 슬롯 수는 테이블 안에서 늘어나므로 예산에 들지 않는다
+         *          CB 다섯(5×2) + 테이블 셋(3×1) + 루트 상수(32) = 45 다(https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signature-limits). t/u 슬롯 수는 테이블 안에서 늘어나므로 예산에 들지 않는다
          *          (t/u 를 루트 디스크립터로 두면 슬롯 하나가 2 dword 라 슬롯을 늘릴 여지가 없다).
          */
         namespace dx12
@@ -911,11 +903,6 @@ namespace sw
          *          덧붙인 칸이 없는 셰이더에는 표지도 없어서, 엔진 칸 어디에 필드를 더하든 표에 없으면 걸린다.
          */
         inline constexpr const utf8* kPassUserParamsBegin = "g_PassUserParamsBegin";
-        /**
-         * @brief 모듈 확장 패스의 메시 요소 월드 행렬 칸입니다. 확장 셰이더가 `SW_PASS_CB_USER_PARAMS` 로 선언하고 렌더러가 요소마다 채운다(`FrameRecorder::drawExtensionElements`).
-         * @details 요소는 제 상수 때문에 요소마다 PassCB 슬롯을 따로 잡는다. 엔진 칸에 드로우 행렬을 두면 모든 패스의 PassCB 가 그 칸을 진다(씬 메시는 인스턴스 버퍼 t4 로 읽는다).
-         */
-        inline constexpr const utf8* kExtensionWorld = "g_ExtensionWorld";
 
         /** @brief PassCB 필드의 셰이더 이름입니다(binding.hlsli `PassCB` 의 선언과 같아야 한다. 쿠킹의 계약 검사가 양쪽으로 본다). */
         inline constexpr EnumArray<PassConstant, const utf8*> kPassConstantNames = makeKeyedEnumTable<PassConstant, const utf8*>( {
@@ -957,11 +944,7 @@ namespace sw
             {       PassConstant::RainOcclusionViewProj,     "g_RainOcclusionViewProj"},
             {         PassConstant::RainOcclusionParams,       "g_RainOcclusionParams"},
             {              PassConstant::FogDebugParams,            "g_FogDebugParams"},
-            {         PassConstant::PostProcessMaterial,       "g_PostProcessMaterial"},
-            {                  PassConstant::DecalFirst,                "g_DecalFirst"},
             {                  PassConstant::DecalCount,                "g_DecalCount"},
-            {            PassConstant::LensFlareTexture,          "g_LensFlareTexture"},
-            {              PassConstant::LensFlareFirst,            "g_LensFlareFirst"},
             {        PassConstant::DeferredTileCapacity,      "g_DeferredTileCapacity"},
             {                PassConstant::ShadowParams,              "g_ShadowParams"},
             {         PassConstant::ShadowCascadeLayout,       "g_ShadowCascadeLayout"},

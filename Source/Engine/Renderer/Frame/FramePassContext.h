@@ -3,14 +3,18 @@
  * @brief 패스 하나를 기록하는 동안 쓰는 로컬 상태(`FramePassContext`)입니다. 렌더러와 그 협력 객체(패스 실행 · 후처리 · 확장 패스)가 함께 씁니다.
  */
 #pragma once
+#include "Core/Foundation/Constants.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Renderer/Frame/Resource/FrameResourceRegistry.h"
 #include "Engine/Renderer/Frame/Resource/PassConstantValues.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
+
+#include <cstddef>
 
 namespace sw
 {
@@ -33,6 +37,32 @@ namespace sw
         StaticOnly,  ///< 정적 배치만 — 캐시 층을 다시 그릴 때
         MovableOnly, ///< 움직이는 배치만 — 캐시 층을 옮긴 칸 위에
     };
+
+    /**
+     * @brief 그리기 하나의 루트 상수 블록입니다(binding.hlsli 2 절 `SwRootConstants` — 멤버 차례 · 자리가 같아야 한다). `FrameRecorder::bindForDraw` 가 그리기마다 싣는다.
+     * @details 그리기마다 바뀌는 값을 PassCB 에 두면 그리기마다 칸을 새로 잡아 통째로 올려야 한다. 언리얼은 이 자리를 FMeshDrawCommand 의 느슨한 매개변수로,
+     *          Godot 는 128 B 푸시 상수로 싣는다. 블록이 SW_ROOT_DWORD_COUNT(32) 를 넘으면 Vulkan 최솟값 밖이라 아래 단언이 막는다.
+     */
+    struct DrawRootConstants
+    {
+        uint32   _materialCount{ 0 };                                  ///< g_SwMaterialCount — 이 그리기 묶음의 머티리얼 원소 수
+        uint32   _shadowTileEntry{ constant::invalid_index::kUint32 }; ///< g_SwShadowTileEntry — 타일을 묶어 그리는 묶음만 덮는다(`drawBatchGroup`)
+        uint32   _shadowTileFirstSlot{ 0 };                            ///< g_SwShadowTileFirstSlot
+        uint32   _surfaceQuarterTurns{ 0 };                            ///< g_SwSurfaceQuarterTurns — 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다
+        float4x4 _matrix{};                                            ///< g_SwDrawMatrix — 그림자 패스의 빛 뷰-투영(타일이면 타일 것), 확장 요소의 월드
+        uint32   _first{ 0 };                                          ///< g_SwDrawFirst — 데칼 묶음 첫 원소 · 렌즈 플레어 구간 첫 스프라이트
+        uint32   _texture{ constant::invalid_index::kUint32 };         ///< g_SwDrawTexture — 렌즈 플레어 Image 구간의 텍스처 번호
+        float32  _weight{ 0.0f };                                      ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
+
+        /** @brief 셰이더 블록이 읽는 dword 수입니다(마지막 멤버의 끝). */
+        static constexpr uint32 kDwordCount = 23;
+    };
+    // 빈틈 없이 이어 놓여야 셰이더 블록과 같은 자리다. 끝이 kDwordCount 와 맞으면 float4x4 도 dword 16 칸이다.
+    static_assert( offsetof( DrawRootConstants, _matrix ) == offsetof( DrawRootConstants, _surfaceQuarterTurns ) + sizeof( uint32 ) &&
+                       offsetof( DrawRootConstants, _first ) == offsetof( DrawRootConstants, _matrix ) + sizeof( float4x4 ) &&
+                       offsetof( DrawRootConstants, _weight ) + sizeof( float32 ) == DrawRootConstants::kDwordCount * sizeof( uint32 ),
+                   "DrawRootConstants 의 자리가 binding.hlsli SwRootConstants 와 다르다" );
+    static_assert( DrawRootConstants::kDwordCount <= shaderslot::kRootConstantDwords, "그리기 루트 상수가 블록(SW_ROOT_DWORD_COUNT)을 넘는다" );
 
     struct FramePassContext
     {
@@ -92,14 +122,14 @@ namespace sw
         ShadowCasterFilter _shadowCasterFilter{ ShadowCasterFilter::All };
         /// @brief 지금 기록하는 패스의 파이프라인 이름입니다(진단 로그용 — bindless 인덱스 검사가 어느 패스인지 적는다). 패스 밖이면 비어 있습니다.
         hashed_string _passName;
-        /// @brief 이 드로우 그룹의 루트 상수 값(머티리얼 원소 수)입니다. 배치마다 다른 값(인스턴스 시작, 모프 풀, 정점 풀)은
-        ///        배치 테이블(g_SwBatches)과 인스턴스 슬롯 스트림이 제공하므로 그룹 안에서 루트 상수를 다시 바인딩하지 않습니다.
-        ///        PassCB 에 넣으면 한 패스의 드로우들이 서로를 덮어씁니다(binding.hlsli "드로우별 루트 상수" 절 참고).
-        uint32 _drawMaterialCount{ 0 };
+        /// @brief 다음 그리기의 루트 상수 값입니다. 배치마다 다른 값(인스턴스 시작, 모프 풀, 정점 풀)은 배치 테이블(g_SwBatches)과 인스턴스 슬롯 스트림이 제공하므로
+        ///        묶음 안에서 루트 상수를 다시 걸지 않습니다. 회전 수 · 타일 원소는 `bindForDraw` 가 그리기마다 덮는다.
+        DrawRootConstants _drawRoot{};
         /// @brief bindForDraw 가 마지막으로 조회한 PSO 와 그 레이아웃입니다. 같은 PSO 로 연속해서 드로우할 때
         ///        `FramePSOManager::findLayout` 의 뮤텍스와 해시맵 조회를 건너뛰는 패스 로컬 캐시입니다(1항목).
         RHIPipelineStateHandle     _lastLayoutPSO{ 0 };
         const ShaderBindingLayout* _pLastLayout{ nullptr };
+        uint32                     _lastLayoutRootDwords{ 0 }; ///< 그 PSO 에 싣는 루트 상수 칸 수(셰이더 블록과 `DrawRootConstants::kDwordCount` 가운데 작은 것)
 
         /** @brief 렌더 패스를 엽니다. 패스를 열면 커맨드 리스트가 PSO 와 슬롯을 비우므로(`IRHICommandContext`) 바인딩 캐시도 잊습니다 — 패스 기록은 리스트를 직접 열지 않고 이것을 부른다. */
         void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo );

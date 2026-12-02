@@ -143,7 +143,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 뷰 패스 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
         // ------------------------------------------------------------------------------
-        /** @brief 뷰 하나의 방향광 그림자 상수(`g_LightViewProj` · `g_ShadowParams` · `g_ShadowCascadeLayout` · `g_ShadowCascade0..3`)를 패스 상수에 씁니다. */
+        /** @brief 뷰 하나의 방향광 그림자 상수(`g_LightViewProj` · `g_ShadowParams` · `g_ShadowCascadeLayout` · `g_ShadowCascade0..3`)를 패스 상수에, 기준 볼륨을 그리기 루트 행렬에 씁니다. */
         void applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow ) const;
         /** @brief 뷰 @p view 에 따라 달라지는 패스 상수를 채웁니다. 외곽선 텍셀 크기, 카메라 후처리 · 렌즈 값, 패스 플래그(후처리 끄기)가 해당합니다. */
         void applyViewPassConstants( FramePassContext& context, FrameViewTarget& view );
@@ -218,7 +218,7 @@ namespace sw
             bool                                                   _bTransparentBatch{}; ///< 이 패스가 투명 배치를 그리는지(테이블 플래그)
         };
         /// @brief 드로우 루트 상수에서 그림자 타일 원소가 시작하는 칸입니다(binding.hlsli 의 g_SwMaterialCount 다음 g_SwShadowTileEntry · g_SwShadowTileFirstSlot).
-        static constexpr uint32 kShadowTileRootConstantOffset = 1u;
+        static constexpr uint32 kShadowTileRootConstantOffset = static_cast<uint32>( offsetof( DrawRootConstants, _shadowTileEntry ) / sizeof( uint32 ) );
         /** @brief 그림자 패스가 그리는 타일 하나 — 그 타일(칸 · 행렬), 그 타일이 그리는 컬링 슬롯, 그림자 타일 표(`FrameRenderState::_shadowTileViews`)의 원소입니다. */
         struct ShadowTileRef
         {
@@ -439,7 +439,7 @@ namespace sw
         const hashed_string& inputRoleName( EngineTextureRole role ) const;
         /**
          * @brief 방향광 그림자 패스(깊이 첨부가 ShadowMap 역할)를 그립니다 — 지금 뷰의 캐스케이드 타일을 방향광 아틀라스의 자기 칸(뷰포트)에 그립니다.
-         * @details 타일마다 `g_LightViewProj` 를 그 타일의 행렬로 바꿔 씬을 한 번씩 그린다. 주 시점 캐스케이드는 자기 컬링 슬롯, 추가 뷰는 합친 칸이다.
+         * @details 타일마다 그리기 루트 행렬(`DrawRootConstants::_matrix`)을 그 타일의 행렬로 바꿔 씬을 한 번씩 그린다. 주 시점 캐스케이드는 자기 컬링 슬롯, 추가 뷰는 합친 칸이다.
          */
         void drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch );
         /**

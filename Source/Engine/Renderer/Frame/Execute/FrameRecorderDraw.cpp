@@ -200,7 +200,6 @@ namespace sw
             // 캐시 층을 지우고 캐시하는 타일마다 정적 배치만 그린다(그림자 컬링 칸 — 모든 그림자 볼륨을 덮는다). 타일은 모든 뷰가 같아 프레임에 한 번이다.
             context.beginRenderPass( RHIRenderPassBeginInfo::depthOnly( layer._texture, RHIRenderPassLoadOp::Clear, RHIRenderPassStoreOp::Store, layer._ops._clearDepth, layer._ops._clearStencil )
                                          .setExtent( RHIPhysicalExtent{ layer._width, layer._height } ) );
-            const PassConstantNames&      names    = passConstantNames();
             const RHIPipelineStateHandle  pso      = _psoManager.getPassPSO( *context._pPassDesc );
             const uint32                  viewCull = context._cullViewIndex;
             const uint32                  pending  = _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed );
@@ -216,7 +215,7 @@ namespace sw
             drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listCachedTile ) );
             context._shadowCasterFilter = ShadowCasterFilter::All;
             context._cullViewIndex      = viewCull;
-            context._passValues.setMatrix( names.get( PassConstant::LightViewProj ), _pActiveView->_shadow._lightViewProj );
+            context._drawRoot._matrix   = _pActiveView->_shadow._lightViewProj;
             context.endRenderPass();
             cache.markRebuilt();
             // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
@@ -237,10 +236,8 @@ namespace sw
         viewport._width  = static_cast<float32>( tile._cell._size );
         viewport._height = static_cast<float32>( tile._cell._size );
         context._pCmd->setViewport( viewport );
-        // 타일마다 새 상수 슬롯을 잡는다. 슬롯은 패스당 하나라서 같은 슬롯에 행렬만 다시 올리면, GPU 가 나중에 읽는 DX12 · Vulkan 에서는
-        // 모든 타일이 마지막에 쓴 행렬을 본다(DX11 · GL 은 업데이트가 명령 순서대로 들어가 가려진다).
-        acquirePassCb( context );
-        context._passValues.setMatrix( passConstantNames().get( PassConstant::LightViewProj ), tile._viewProj );
+        // 타일 행렬은 루트 상수로 싣는다(bindForDraw) — 명령에 값이 들어가 타일끼리 덮지 않고, PassCB 칸을 타일마다 새로 잡지 않는다.
+        context._drawRoot._matrix = tile._viewProj;
     }
 
     bool FrameRecorder::canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const
@@ -313,7 +310,7 @@ namespace sw
             }
             drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( arrCascade, cascadeCount ) );
             // 이 패스 컨텍스트는 패스마다 시드의 사본이지만, 기준 행렬로 되돌려 두면 뒤에 무엇이 붙어도 셰이딩과 같은 행렬을 본다.
-            context._passValues.setMatrix( passConstantNames().get( PassConstant::LightViewProj ), shadow._lightViewProj );
+            context._drawRoot._matrix = shadow._lightViewProj;
         }
         context._cullViewIndex = viewCull;
     }
@@ -351,8 +348,8 @@ namespace sw
         drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listMovableTile ) );
         context._shadowCasterFilter = ShadowCasterFilter::All;
         drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listAllTile ) );
-        context._passValues.setMatrix( passConstantNames().get( PassConstant::LightViewProj ), _pActiveView->_shadow._lightViewProj );
-        context._cullViewIndex = viewCull;
+        context._drawRoot._matrix = _pActiveView->_shadow._lightViewProj;
+        context._cullViewIndex    = viewCull;
     }
 
     uint32 FrameRecorder::findLocalShadowCullSlot( uint32 localTileIndex ) const
@@ -502,7 +499,7 @@ namespace sw
         if ( rain.isActive() == false || pso == nullptr || _pCmd == nullptr )
             return;
         SW_PROFILE_SCOPE( "RT.RainOcclusion" );
-        // 그림자 타일과 같은 그리기다 — 그림자 PSO · 머티리얼 변형이 g_LightViewProj 로 투영한다. 컬링만 맵의 슬롯이다.
+        // 그림자 타일과 같은 그리기다 — 그림자 PSO · 머티리얼 변형이 루트 상수 행렬(g_SwDrawMatrix)로 투영한다. 컬링만 맵의 슬롯이다.
         FramePassContext context = _state._frameContext;
         context._pCmd            = _pCmd;
         context._passType        = RenderPassKind::Shadow;
@@ -512,7 +509,7 @@ namespace sw
         registerLightBuffer( context );
         registerSurfaceDeformLayer( context );
         acquirePassCb( context );
-        context._passValues.setMatrix( passConstantNames().get( PassConstant::LightViewProj ), rain.getViewProjection() );
+        context._drawRoot._matrix = rain.getViewProjection();
 
         const RHITextureSlot& depth = rain.getDepth();
         _pCmd->prepareTextureForRenderTarget( depth._texture );
@@ -678,7 +675,7 @@ namespace sw
             if ( bUseFallbackMaterial )
             {
                 context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::Materials ), pFallback->_buffer, pFallback->_srv );
-                context._drawMaterialCount = 1u;
+                context._drawRoot._materialCount = 1u;
             }
             else if ( _bMaterialFallbackMissingLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
             {
@@ -690,7 +687,7 @@ namespace sw
             return;
         }
         context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::Materials ), binding._materialBuffer, binding._materialSRV );
-        context._drawMaterialCount = binding._materialCount;
+        context._drawRoot._materialCount = binding._materialCount;
     }
 
     RHIBufferSRVIndex FrameRecorder::resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
@@ -722,24 +719,26 @@ namespace sw
         // FramePSOManager::findLayout() 의 뮤텍스 + 해시맵 조회를 매 드로우 반복하지 않게 한다.
         if ( context._lastLayoutPSO != pso )
         {
-            context._pLastLayout   = _psoManager.findLayout( pso );
-            context._lastLayoutPSO = pso;
+            context._pLastLayout = _psoManager.findLayout( pso );
+            // 자기 루트 블록을 쓰는 셰이더(입자 · 캔버스 류)는 블록이 더 짧다 — 그 끝을 넘겨 쓰지 않는다(개발 구성의 RHI.RootConstantsMismatch). 모르면 0 이다.
+            const uint32 requiredDwords   = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
+            context._lastLayoutRootDwords = requiredDwords == 0 ? DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, DrawRootConstants::kDwordCount );
+            context._lastLayoutPSO        = pso;
         }
         const ShaderBindingLayout* pLayout = context._pLastLayout;
         if ( pLayout == nullptr || pLayout->isEmpty() )
             return true; // 걸 것이 없다(바인딩 없는 셰이더) — 그대로 그린다
 
-        // 배치마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리
-        // 덮어쓸 수 없다. 그래서 PassCB 는 패스당 하나면 충분하다(PassCB 에 넣으면 드로우마다 버퍼를 새로 잡아야
-        // 한다). 언리얼의 드로우별 느슨한 파라미터와 같은 자리다.
-        // 그림자 타일 원소 · 첫 슬롯(binding.hlsli g_SwShadowTileEntry · g_SwShadowTileFirstSlot)은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`).
-        // 끝 칸은 화면 회전 수(g_SwSurfaceQuarterTurns, fullscreen.hlsli)다. 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
-        const uint32 arrDrawRootConstant[] = { context._drawMaterialCount, constant::invalid_index::kUint32, 0u, surfaceQuarterTurns };
-        context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrDrawRootConstant ) / sizeof( arrDrawRootConstant[0] ) ),
-                                                 arrDrawRootConstant, 0 );
+        // 그리기마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리 덮어쓸 수 없고 PassCB 는 패스당 하나면 된다.
+        // 그림자 타일 원소 · 첫 슬롯은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`). 화면 회전 수는 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
+        DrawRootConstants root    = context._drawRoot;
+        root._shadowTileEntry     = constant::invalid_index::kUint32;
+        root._shadowTileFirstSlot = 0u;
+        root._surfaceQuarterTurns = surfaceQuarterTurns;
+        context._pCmd->setGraphicsRootConstants( context._lastLayoutRootDwords, &root, 0 );
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
-        // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(데칼 · 후처리 머티리얼 · 그림자 타일)은 여기서 새 슬롯을 받는다.
+        // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(후처리 머티리얼의 이어 그린 원본 · 확장 요소의 상수 · 쿠키 칸)은 여기서 새 슬롯을 받는다.
         const bool bSlotAlreadyDrawn = context._lastCbIndex == context._passCbIndex && context._passCbIndex != kInvalidDescriptorIndex;
         // PSO 가 바뀌어 PassCB 배치가 달라져도 같은 값에서 다른 바이트가 나온다 — 그 역시 새 슬롯이다(RHI.ConstantBufferRewrittenInFrame).
         const uint64 cbLayoutHash   = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass )._layoutHash;

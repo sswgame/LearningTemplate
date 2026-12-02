@@ -4234,7 +4234,7 @@ namespace sw
             }
         }
 
-        // 4) 파이프라인 레이아웃: set 0 슬롯, set 1 텍스처 배열, 푸시 상수(setComputeRootConstants, 16 dword).
+        // 4) 파이프라인 레이아웃: set 0 슬롯, set 1 텍스처 배열, 푸시 상수(setComputeRootConstants, `shaderslot::kRootConstantDwords`).
         {
             VkPushConstantRange pushRange{};
             pushRange.stageFlags = allStages;

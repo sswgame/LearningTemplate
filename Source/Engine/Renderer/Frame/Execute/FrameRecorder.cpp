@@ -459,6 +459,8 @@ namespace sw
     {
         const PassConstantNames& names = passConstantNames();
         context._passValues.setMatrix( names.get( PassConstant::LightViewProj ), shadow._lightViewProj );
+        // 그림자 패스는 루트 상수 행렬로 투영한다(binding.hlsli View::getViewProjection) — 타일을 그리지 않는 그리기는 기준 볼륨 그대로다.
+        context._drawRoot._matrix = shadow._lightViewProj;
         context._passValues.setFloat4( names.get( PassConstant::ShadowParams ), shadow._shadowParams );
         context._passValues.setFloat4( names.get( PassConstant::ShadowCascadeLayout ), shadow._cascadeLayout );
         for ( uint32 cascadeIndex = 0; cascadeIndex < shaderslot::kShadowCascadeMax; ++cascadeIndex )

@@ -73,9 +73,11 @@
 #define SW_CB_SLOT_COUNT    5 // b0..b4. b2 는 DX11/GL 루트 상수 에뮬 자리(SW_SLOT_ROOT_CB_EMUL). 한도: D3D11 14 · GLES 3.0 단계당 12 · Vulkan 동적 UBO 8 · WebGPU 단계당 12
 
 // 루트/푸시 상수 — DX12 b0 space2 (32비트 루트 상수), Vulkan 푸시 상수, DX11/GL 은 UBO 에뮬. setComputeRootConstants 전용.
-#define SW_SLOT_ROOT_CB      0
-#define SW_SPACE_ROOT_CB     2
-#define SW_ROOT_DWORD_COUNT  16
+#define SW_SLOT_ROOT_CB  0
+#define SW_SPACE_ROOT_CB 2
+// 32 dword = Vulkan maxPushConstantsSize 최솟값 128 B(Godot 가 그리기마다 128 B 푸시 상수를 쓰는 자리). 그리기마다 바뀌는 행렬 · 첫 원소를 여기 싣는다(binding.hlsli 2 절).
+// 그리기 표(프레임당 버퍼 + 루트 색인 하나)는 웹의 단계당 저장 버퍼 8 이 이미 차 있어 고르지 않았다. DX12 루트 시그니처는 10 + 3 + 32 = 45 dword 로 64 안이다.
+#define SW_ROOT_DWORD_COUNT  32
 #define SW_SLOT_ROOT_CB_EMUL 2 // DX11/GL: 루트 상수를 담는 상수버퍼 슬롯 (SW_DECLARE_ROOT_CONSTANTS)
 // ------------------------------------------------------------------------------
 // 2) SRV (t#, space0). t4..t13 — 인스턴스·머티리얼 데이터·씬 표들·패스 전용 버퍼·라이트 그리드(네 백엔드의 띠). t0..t3 은 비어 있다
@@ -219,7 +221,7 @@
 // C++ 는 Texture2D::isSampledLinear 로 정하고(ShaderBindingSlots.h kMaterialTextureDisplaySignalBit), 셰이더는 MaterialTexture 가 푼다(binding_texture.hlsli).
 #define SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT 0x40000000u
 
-// 캔버스(UI) 배치 하나가 쓰는 텍스처 수 — 머티리얼 텍스처 슬롯의 앞 넷을 빌려 쓴다(에뮬 백엔드). 루트 상수 16 dword 안에 들어야 해서
+// 캔버스(UI) 배치 하나가 쓰는 텍스처 수 — 머티리얼 텍스처 슬롯의 앞 넷을 빌려 쓴다(에뮬 백엔드). 루트 상수 블록(SW_ROOT_DWORD_COUNT) 안에 들어야 해서
 // 머티리얼 칸 수와 따로 둔다(canvas.hlsl 의 SwRootConstants: 시작 · 텍스처 넷 · 대상 너비 · 높이 · 색각 보정).
 #define SW_CANVAS_TEXTURE_COUNT 4
 
