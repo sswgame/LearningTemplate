@@ -19,26 +19,27 @@ namespace sw
          * @details 자산 칸은 리플렉션 칸이 아니라 손으로 읽는다. 규칙 밖 글은 오류이고, 빠진 속성은 @p bRequired 일 때만 오류다(아니면 빈 id 로 둔다).
          */
         template <typename TDef>
-        bool readDefWithAsset( const XMLNode& node, const utf8* pAssetAttribute, bool bRequired, LedgerAssetID TDef::* pAssetID, ValidationContext& context, TDef& outDef )
+        PropertyReadResult<TDef> readDefWithAsset( const XMLNode& node, const utf8* pAssetAttribute, bool bRequired, LedgerAssetID TDef::* pAssetID, ValidationContext& context )
         {
-            auto [def, bRead]       = XMLFields::readProperties<TDef>( node, context, { string_view( pAssetAttribute ) } );
-            outDef                  = std::move( def );
-            const utf8* const pText = node.findAttribute( pAssetAttribute );
+            PropertyReadResult<TDef> read  = XMLFields::readProperties<TDef>( node, context, { string_view( pAssetAttribute ) } );
+            const utf8* const        pText = node.findAttribute( pAssetAttribute );
             if ( pText == nullptr )
             {
                 if ( bRequired == false )
-                    return bRead;
+                    return read;
                 context.addError( "LeaderboardCatalog.AssetMissing", "<%# %#=...> needs a ledger asset id ([0-9a-z_.-], lowercase)", node.getName(), pAssetAttribute );
-                return false;
+                read._bValid = false;
+                return read;
             }
             const optional<LedgerAssetID> assetID = LedgerAssetID::tryParse( pText );
             if ( assetID.has_value() == false )
             {
                 context.addError( "LeaderboardCatalog.AssetInvalid", "<%# %#=\"%#\"> needs a ledger asset id ([0-9a-z_.-], lowercase)", node.getName(), pAssetAttribute, pText );
-                return false;
+                read._bValid = false;
+                return read;
             }
-            outDef.*pAssetID = *assetID;
-            return bRead;
+            read._value.*pAssetID = *assetID;
+            return read;
         }
     } // namespace
 } // namespace sw
@@ -58,8 +59,8 @@ namespace sw
 
     bool LeaderboardCatalog::loadBoard( const XMLNode& node, ValidationContext& context )
     {
-        LeaderboardDef board;
-        if ( readBoard( node, context, board ) == false )
+        auto [board, bRead] = readBoard( node, context );
+        if ( bRead == false )
             return false;
         _listBoard.push_back( std::move( board ) );
         return true;
@@ -67,27 +68,26 @@ namespace sw
 
     bool LeaderboardCatalog::loadAchievement( const XMLNode& node, ValidationContext& context )
     {
-        OnlineAchievementDef achievement;
-        if ( readDefWithAsset( node, "rewardAsset", false, &OnlineAchievementDef::_rewardAssetID, context, achievement ) == false )
+        auto [achievement, bRead] = readDefWithAsset( node, "rewardAsset", false, &OnlineAchievementDef::_rewardAssetID, context );
+        if ( bRead == false )
             return false;
         _listAchievement.push_back( std::move( achievement ) );
         return true;
     }
 
-    bool LeaderboardCatalog::readBoard( const XMLNode& node, ValidationContext& context, LeaderboardDef& outBoard )
+    PropertyReadResult<LeaderboardDef> LeaderboardCatalog::readBoard( const XMLNode& node, ValidationContext& context )
     {
-        auto [board, bValid] = XMLFields::readProperties<LeaderboardDef>( node, context );
-        outBoard             = std::move( board );
+        PropertyReadResult<LeaderboardDef> read = XMLFields::readProperties<LeaderboardDef>( node, context );
         for ( XMLNode seasonNode = node.findChild( "Season" ); seasonNode; seasonNode = seasonNode.findNextSibling( "Season" ) )
         {
             auto [season, bSeasonRead] = XMLFields::readProperties<LeaderboardSeason>( seasonNode, context );
-            bValid                     = bSeasonRead && bValid;
-            bValid                     = GameDataXML::readChildrenInto( seasonNode, "Reward", season._listRewardTier, [&context]( const XMLNode& child, LeaderboardRewardTier& outTier )
-                                { return readDefWithAsset( child, "asset", true, &LeaderboardRewardTier::_assetID, context, outTier ); } ) &&
-                     bValid;
-            outBoard._listSeason.push_back( std::move( season ) );
+            read._bValid               = bSeasonRead && read._bValid;
+            read._bValid               = GameDataXML::readChildrenInto( seasonNode, "Reward", season._listRewardTier, [&context]( const XMLNode& child )
+                          { return readDefWithAsset( child, "asset", true, &LeaderboardRewardTier::_assetID, context ); } ) &&
+                           read._bValid;
+            read._value._listSeason.push_back( std::move( season ) );
         }
-        return bValid;
+        return read;
     }
 } // namespace sw
 

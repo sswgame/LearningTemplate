@@ -109,58 +109,57 @@ namespace sw
         return interactorTags.matchesTags( _requiredTags, _forbiddenTags );
     }
 
-    bool InteractionCatalog::readInteraction( const XMLNode& node, InteractionDef& outDef, ValidationContext& context ) const
+    PropertyReadResult<InteractionDef> InteractionCatalog::readInteraction( const XMLNode& node, ValidationContext& context ) const
     {
         using Internal = InteractionCatalogInternal;
         // 적지 않은 칸은 InteractionDef 의 초기값이다. 각은 도로 적는다(`Radians`). 범위 밖 값은 자르지 않고 오류다(PROPERTY 가 본다).
-        auto [def, bValid] = XMLFields::readProperties<InteractionDef>( node, context, { "requiredTags", "forbiddenTags" }, &Internal::isStepField );
-        outDef             = std::move( def );
-        Internal::readTags( node.getAttributeText( "requiredTags" ), outDef._requiredTags );
-        Internal::readTags( node.getAttributeText( "forbiddenTags" ), outDef._forbiddenTags );
+        PropertyReadResult<InteractionDef> read = XMLFields::readProperties<InteractionDef>( node, context, { "requiredTags", "forbiddenTags" }, &Internal::isStepField );
+        InteractionDef&                    def  = read._value;
+        Internal::readTags( node.getAttributeText( "requiredTags" ), def._requiredTags );
+        Internal::readTags( node.getAttributeText( "forbiddenTags" ), def._forbiddenTags );
 
         InteractionStepDef rootStep;
-        bValid        = Internal::readStep( node, rootStep, context, &Internal::isInteractionField ) && bValid;
+        read._bValid  = Internal::readStep( node, rootStep, context, &Internal::isInteractionField ) && read._bValid;
         XMLNode child = node.findChild();
         for ( ; child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Step" ) == false )
             {
                 context.addWarning( "InteractionCatalog.UnknownElementInteraction", "unknown element <%#> in <Interaction>", child.getName() );
-                bValid = false;
+                read._bValid = false;
                 continue;
             }
             InteractionStepDef step = rootStep;
-            bValid                  = Internal::readStep( child, step, context, nullptr ) && bValid;
-            outDef._listStep.push_back( step );
+            read._bValid            = Internal::readStep( child, step, context, nullptr ) && read._bValid;
+            def._listStep.push_back( step );
         }
-        if ( outDef._listStep.empty() )
-            outDef._listStep.push_back( rootStep );
-        for ( const InteractionStepDef& step : outDef._listStep )
+        if ( def._listStep.empty() )
+            def._listStep.push_back( rootStep );
+        for ( const InteractionStepDef& step : def._listStep )
         {
-            bValid = Internal::validateStep( step, outDef._id, context.getSourceLabel() ) && bValid;
+            read._bValid = Internal::validateStep( step, def._id, context.getSourceLabel() ) && read._bValid;
         }
-        return bValid;
+        return read;
     }
 
-    bool InteractionCatalog::readSmartObject( const XMLNode& node, SmartObjectDef& outDef, ValidationContext& context ) const
+    PropertyReadResult<SmartObjectDef> InteractionCatalog::readSmartObject( const XMLNode& node, ValidationContext& context ) const
     {
-        using Internal     = InteractionCatalogInternal;
-        auto [def, bValid] = XMLFields::readProperties<SmartObjectDef>( node, context );
-        outDef             = std::move( def );
+        using Internal                          = InteractionCatalogInternal;
+        PropertyReadResult<SmartObjectDef> read = XMLFields::readProperties<SmartObjectDef>( node, context );
         for ( XMLNode slotNode = node.findChild(); slotNode; slotNode = slotNode.findNextSibling() )
         {
             if ( slotNode.isNamed( "Slot" ) == false )
             {
                 context.addWarning( "InteractionCatalog.UnknownElementSmartObject", "unknown element <%#> in <SmartObject>", slotNode.getName() );
-                bValid = false;
+                read._bValid = false;
                 continue;
             }
             auto [slot, bSlotRead] = XMLFields::readProperties<SmartObjectSlotDef>( slotNode, context, { "tags" } ); // 각은 도(±360)로 적는다 — PROPERTY 가 본다
-            bValid                 = bSlotRead && bValid;
+            read._bValid           = bSlotRead && read._bValid;
             Internal::readTags( slotNode.getAttributeText( "tags" ), slot._tags );
-            outDef._listSlot.push_back( slot );
+            read._value._listSlot.push_back( slot );
         }
-        return bValid;
+        return read;
     }
 
     bool InteractionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
@@ -175,8 +174,7 @@ namespace sw
 
     bool InteractionCatalog::loadInteraction( const XMLNode& node, ValidationContext& context )
     {
-        InteractionDef def;
-        const bool     bValid = readInteraction( node, def, context );
+        auto [def, bValid] = readInteraction( node, context );
         if ( def._id.empty() )
         {
             context.addWarning( "InteractionCatalog.InteractionWithoutIdSkipped", "<Interaction> without an id - skipped" );
@@ -188,8 +186,7 @@ namespace sw
 
     bool InteractionCatalog::loadSmartObject( const XMLNode& node, ValidationContext& context )
     {
-        SmartObjectDef def;
-        const bool     bValid = readSmartObject( node, def, context );
+        auto [def, bValid] = readSmartObject( node, context );
         if ( def._id.empty() )
         {
             context.addWarning( "InteractionCatalog.SmartObjectWithoutIdSkipped", "<SmartObject> without an id - skipped" );

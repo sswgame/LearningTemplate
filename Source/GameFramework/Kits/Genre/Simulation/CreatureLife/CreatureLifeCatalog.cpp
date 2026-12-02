@@ -216,20 +216,20 @@ namespace sw
         PropertyReadResult<CreatureAbilityDef> abilityRead = XMLFields::readProperties<CreatureAbilityDef>( node, context );
         CreatureAbilityDef&                    ability     = abilityRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
         bool                                   bValid      = abilityRead._bValid;
-        const auto                             readRule    = [&]( const XMLNode& ruleNode, CreatureTileRule& outRule )
+        const auto                             readRule    = [&]( const XMLNode& ruleNode )
         {
-            auto [rule, bRuleRead] = XMLFields::readProperties<CreatureTileRule>( ruleNode, context );
-            outRule                = std::move( rule );
-            if ( bRuleRead == false )
-                return false;
-            outRule._from = CreatureLifeCatalogInternal::parseObject( outRule._from.view() );
-            outRule._to   = CreatureLifeCatalogInternal::parseObject( outRule._to.view() );
-            if ( outRule._from == outRule._to )
+            PropertyReadResult<CreatureTileRule> read = XMLFields::readProperties<CreatureTileRule>( ruleNode, context );
+            if ( read._bValid == false )
+                return read;
+            CreatureTileRule& rule = read._value;
+            rule._from             = CreatureLifeCatalogInternal::parseObject( rule._from.view() );
+            rule._to               = CreatureLifeCatalogInternal::parseObject( rule._to.view() );
+            if ( rule._from == rule._to )
             {
                 context.addError( "CreatureLifeCatalog.AbilityRuleChangesNothing", "ability '%#' has a rule that changes nothing", ability._id.c_str() );
-                return false;
+                read._bValid = false;
             }
-            return true;
+            return read;
         };
         bValid = GameDataXML::readChildrenInto( node, "Rule", ability._listRule, readRule ) && bValid;
         if ( ability._listRule.empty() )

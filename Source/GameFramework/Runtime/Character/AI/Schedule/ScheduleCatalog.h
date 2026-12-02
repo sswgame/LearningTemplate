@@ -32,6 +32,8 @@ namespace sw
 {
     class ScheduleActivityRegistry;
     class XMLNode;
+    template <typename TDef>
+    struct PropertyReadResult;
 
     /** @brief 하루의 분 수입니다. 일정 시각은 0..1440 분(정수)입니다. */
     inline constexpr int32 kScheduleMinutesPerDay = constant::time::kMinutesPerDay;
@@ -307,8 +309,8 @@ namespace sw
         void               loadEvent( const XMLNode& node, ValidationContext& context, const utf8* pID );
         /** @brief `Routine` 자식을 모두 읽어 쓸 수 있는 것만 더합니다. 그 밖의 자식은 @p ownerKind 로 경고합니다. */
         void readRoutineChildren( const XMLNode& node, ValidationContext& context, string_view ownerKind, string_view ownerID, vector<ScheduleRoutineDef>& outListRoutine ) const;
-        /** @brief 루틴 하나를 읽습니다. id 가 없거나 우선순위 · 조건이 깨졌으면 오류를 남기고 false 입니다(부르는 쪽이 넣지 않는다). */
-        [[nodiscard]] bool readRoutine( const XMLNode& node, ValidationContext& context, string_view ownerName, ScheduleRoutineDef& outRoutine ) const;
+        /** @brief 루틴 하나를 새 값으로 읽어 돌려줍니다. id 가 없거나 우선순위 · 조건이 깨졌으면 오류를 남기고 `_bValid` 가 false 입니다(부르는 쪽이 넣지 않는다). */
+        [[nodiscard]] PropertyReadResult<ScheduleRoutineDef> readRoutine( const XMLNode& node, ValidationContext& context, string_view ownerName ) const;
         /**
          * @brief 블록을 읽어 @p inoutListBlock 에 더합니다. 쓸 수 없는 블록이면 경고하고 더하지 않습니다. @p bInRoutine 이면 `Meet` 를 받습니다.
          * @details 자정을 넘는 블록(`overnight="true" start="22:00" end="6:00"`)은 `[22:00, 24:00)` 과 `[0:00, 6:00)` 두 블록으로 나눠 더합니다.

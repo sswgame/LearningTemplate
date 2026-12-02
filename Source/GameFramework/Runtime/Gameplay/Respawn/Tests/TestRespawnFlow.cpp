@@ -6,6 +6,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 #include "GameFramework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -151,9 +152,9 @@ SW_TEST_CASE( RespawnRulesTest, ReadsAttributesAndPolicies )
   <Policy kind="InPlace" maxUses="1" costCurrency="gold" costAmount="50" safeRadius="6" requestOnly="true"/>
   <Policy kind="LastCheckpoint"/>
 </Respawn>)" ) );
-    sw::RespawnRules      rules;
     sw::ValidationContext context( "RespawnRulesTest" );
-    SW_REQUIRE_TRUE( sw::RespawnRules::readXML( document.getRoot(), context, rules ) );
+    auto [rules, bRead] = sw::RespawnRules::readXML( document.getRoot(), context );
+    SW_REQUIRE_TRUE( bRead );
     (void)context.report();
     SW_EXPECT_NEAR( 2.0f, rules._delaySeconds.toSecondsFloat32(), kRespawnTolerance );
     SW_EXPECT_NEAR( 1.5f, rules._invulnerableTimeSeconds.toSecondsFloat32(), kRespawnTolerance );
@@ -182,13 +183,12 @@ SW_TEST_CASE( RespawnRulesTest, InvalidRulesAreRejected )
 
     sw::XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Respawn delaySeconds="1"/>)" ) );
-    sw::RespawnRules      fromXML;
     sw::ValidationContext context( "noPolicy" );
-    SW_EXPECT_FALSE( sw::RespawnRules::readXML( document.getRoot(), context, fromXML ) );
+    SW_EXPECT_FALSE( sw::RespawnRules::readXML( document.getRoot(), context )._bValid );
     // 틀린 자식 이름은 말없이 빠지지 않는다(정책 하나가 사라진 채 읽히지 않는다).
     sw::XMLDocument typo;
     SW_REQUIRE_TRUE( typo.parse( R"(<Respawn><Polcy kind="InPlace"/><Policy kind="LastCheckpoint"/></Respawn>)" ) );
-    SW_EXPECT_FALSE( sw::RespawnRules::readXML( typo.getRoot(), context, fromXML ) );
+    SW_EXPECT_FALSE( sw::RespawnRules::readXML( typo.getRoot(), context )._bValid );
     (void)context.report();
 
     sw::RespawnFlow  flow;

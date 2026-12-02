@@ -16,16 +16,14 @@ namespace sw
     {
         struct MetroidvaniaCatalogInternal
         {
-            /** @brief 없어도 되는 원소 @p pName 을 스키마 @p TDef 로 읽습니다. 없으면 @p outDef 는 스키마 초기값이고 true 입니다. */
+            /** @brief 없어도 되는 원소 @p pName 을 스키마 @p TDef 의 새 값으로 읽어 돌려줍니다. 원소가 없으면 스키마 초기값이고 오류가 없습니다. */
             template <typename TDef>
-            [[nodiscard]] static bool readChildProperties( const XMLNode& root, const utf8* pName, ValidationContext& context, TDef& outDef )
+            [[nodiscard]] static PropertyReadResult<TDef> readChildProperties( const XMLNode& root, const utf8* pName, ValidationContext& context )
             {
                 const XMLNode node = root.findChild( pName );
                 if ( node.isValid() == false )
-                    return true;
-                auto [def, bValid] = XMLFields::readProperties<TDef>( node, context );
-                outDef             = std::move( def );
-                return bValid;
+                    return PropertyReadResult<TDef>{ TDef{}, true };
+                return XMLFields::readProperties<TDef>( node, context );
             }
         };
     } // namespace
@@ -45,13 +43,11 @@ namespace sw
     {
         using Internal = MetroidvaniaCatalogInternal;
         // 규칙은 파일마다 통째로 정한다 — 칸의 기본값은 스키마 초기값이고 앞의 값을 이어받지 않는다.
-        MetroidvaniaRules      rules;
-        MetroidvaniaHealthDef  health;
-        MetroidvaniaStaminaDef stamina;
-        auto [rootDef, bValid] = XMLFields::readProperties<MetroidvaniaCatalogRootDef>( root, context );
-        bValid                 = Internal::readChildProperties( root, "Rules", context, rules ) && bValid;
-        bValid                 = Internal::readChildProperties( root, "Health", context, health ) && bValid;
-        bValid                 = Internal::readChildProperties( root, "Stamina", context, stamina ) && bValid;
+        auto [rootDef, bValid]       = XMLFields::readProperties<MetroidvaniaCatalogRootDef>( root, context );
+        auto [rules, bRulesRead]     = Internal::readChildProperties<MetroidvaniaRules>( root, "Rules", context );
+        auto [health, bHealthRead]   = Internal::readChildProperties<MetroidvaniaHealthDef>( root, "Health", context );
+        auto [stamina, bStaminaRead] = Internal::readChildProperties<MetroidvaniaStaminaDef>( root, "Stamina", context );
+        bValid                       = bRulesRead && bHealthRead && bStaminaRead && bValid;
         // 기본 몸 규칙도 데이터에만 있다 — 능력 집합이 C++ 기본값으로 몸을 열지 않는다(감사 K-4).
         PlatformerSettings baseMotor;
         const XMLNode      motorNode = root.findChild( "BaseMotor" );

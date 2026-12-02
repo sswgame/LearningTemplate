@@ -28,20 +28,20 @@ namespace sw
          * @details 빠졌거나 규칙 밖이면 오류다. 빈 id 로 넣어 두면 구매 · 영수증 지급 때에야 원장 거절로 드러난다.
          */
         template <typename TLeg>
-        bool readOfferLeg( const XMLNode& node, const utf8* pAssetAttribute, LedgerAssetID TLeg::* pAssetID, ValidationContext& context, TLeg& outLeg )
+        PropertyReadResult<TLeg> readOfferLeg( const XMLNode& node, const utf8* pAssetAttribute, LedgerAssetID TLeg::* pAssetID, ValidationContext& context )
         {
-            auto [leg, bRead]                     = XMLFields::readProperties<TLeg>( node, context, { string_view( pAssetAttribute ) } );
-            outLeg                                = std::move( leg );
+            PropertyReadResult<TLeg>      read    = XMLFields::readProperties<TLeg>( node, context, { string_view( pAssetAttribute ) } );
             const utf8* const             pText   = node.findAttribute( pAssetAttribute );
             const optional<LedgerAssetID> assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
             if ( assetID.has_value() == false )
             {
                 context.addError( "OfferCatalog.LegAssetInvalid", "<%# %#=\"%#\"> needs a ledger asset id ([0-9a-z_.-], lowercase)", node.getName(), pAssetAttribute,
                                   pText != nullptr ? pText : "" );
-                return false;
+                read._bValid = false;
+                return read;
             }
-            outLeg.*pAssetID = *assetID;
-            return bRead;
+            read._value.*pAssetID = *assetID;
+            return read;
         }
     } // namespace
 } // namespace sw
@@ -103,11 +103,11 @@ namespace sw
     bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<OfferDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Price", def._listPrice, [&context]( const XMLNode& child, OfferPrice& outPrice )
-                    { return readOfferLeg( child, "currency", &OfferPrice::_currencyID, context, outPrice ); } ) &&
+        bValid             = GameDataXML::readChildrenInto( node, "Price", def._listPrice, [&context]( const XMLNode& child )
+                    { return readOfferLeg( child, "currency", &OfferPrice::_currencyID, context ); } ) &&
                  bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Grant", def._listGrant, [&context]( const XMLNode& child, OfferGrant& outGrant )
-        { return readOfferLeg( child, "asset", &OfferGrant::_assetID, context, outGrant ); } ) &&
+        bValid = GameDataXML::readChildrenInto( node, "Grant", def._listGrant, [&context]( const XMLNode& child )
+        { return readOfferLeg( child, "asset", &OfferGrant::_assetID, context ); } ) &&
                  bValid;
         bValid = GameDataXML::readChildrenInto( node, "Product", context, def._listProduct ) && bValid;
         if ( bValid == false )

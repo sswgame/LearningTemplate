@@ -151,18 +151,16 @@ namespace sw
         auto [intensity, bIntensityRead]                  = XMLFields::readProperties<AIDirectorIntensityDef>( node, context );
         _intensity                                        = std::move( intensity );
         bValid                                            = bIntensityRead && bValid;
-        const auto readSignal                             = [&]( const XMLNode& child, AIDirectorSignalDef& outSignal )
+        const auto readSignal                             = [&]( const XMLNode& child )
         {
-            auto [signalDef, bSignalRead] = XMLFields::readProperties<AIDirectorSignalDef>( child, context );
-            outSignal                     = std::move( signalDef );
-            if ( bSignalRead == false ) // 종류는 ENUM() 이름(필수)
-                return false;
-            if ( findSignalIndex( outSignal._id ).has_value() )
+            PropertyReadResult<AIDirectorSignalDef> read = XMLFields::readProperties<AIDirectorSignalDef>( child, context );
+            // 종류는 ENUM() 이름(필수)
+            if ( read._bValid && findSignalIndex( read._value._id ).has_value() )
             {
-                context.addError( "AIDirectorProfile.SignalDeclaredTwice", "signal '%#' is declared twice", outSignal._id.c_str() );
-                return false;
+                context.addError( "AIDirectorProfile.SignalDeclaredTwice", "signal '%#' is declared twice", read._value._id.c_str() );
+                read._bValid = false;
             }
-            return true;
+            return read;
         };
         bValid = GameDataXML::readChildrenInto( node, "Signal", _intensity._listSignal, readSignal ) && bValid;
         return bValid;

@@ -51,72 +51,72 @@ namespace sw
             }
 
             /** @brief 렌즈를 읽습니다. 먼 면은 가까운 면보다 멀어야 합니다. */
-            [[nodiscard]] static bool readLens( const XMLNode& node, CameraLensDef& outLens, ValidationContext& context )
+            [[nodiscard]] static PropertyReadResult<CameraLensDef> readLens( const XMLNode& node, ValidationContext& context )
             {
-                auto [lens, bValid] = XMLFields::readProperties<CameraLensDef>( node, context );
-                outLens             = std::move( lens );
-                if ( outLens._farPlane <= outLens._nearPlane )
+                PropertyReadResult<CameraLensDef> read = XMLFields::readProperties<CameraLensDef>( node, context );
+                const CameraLensDef&              lens = read._value;
+                if ( lens._farPlane <= lens._nearPlane )
                 {
-                    context.addError( "CameraPreset.LensFarPlaneMustBeyond", "<Lens> farPlane %# must be beyond nearPlane %#", outLens._farPlane, outLens._nearPlane );
-                    bValid = false;
+                    context.addError( "CameraPreset.LensFarPlaneMustBeyond", "<Lens> farPlane %# must be beyond nearPlane %#", lens._farPlane, lens._nearPlane );
+                    read._bValid = false;
                 }
-                return bValid;
+                return read;
             }
 
             /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 피치 범위는 뒤집히지 않아야 합니다. */
-            [[nodiscard]] static bool readConfiner( const XMLNode& node, CameraConfinerDef& outConfiner, ValidationContext& context )
+            [[nodiscard]] static PropertyReadResult<CameraConfinerDef> readConfiner( const XMLNode& node, ValidationContext& context )
             {
-                auto [confiner, bValid] = XMLFields::readProperties<CameraConfinerDef>( node, context );
-                outConfiner             = std::move( confiner );
-                if ( outConfiner._bBounds && ( outConfiner._boundsMin.has_value() == false || outConfiner._boundsMax.has_value() == false ) )
+                PropertyReadResult<CameraConfinerDef> read     = XMLFields::readProperties<CameraConfinerDef>( node, context );
+                const CameraConfinerDef&              confiner = read._value;
+                if ( confiner._bBounds && ( confiner._boundsMin.has_value() == false || confiner._boundsMax.has_value() == false ) )
                 {
                     context.addError( "CameraPreset.ConfinerBoundsTrueNeeds", "<Confiner bounds=\"true\"> needs both boundsMin and boundsMax" );
-                    bValid = false;
+                    read._bValid = false;
                 }
-                if ( outConfiner._pitchMax < outConfiner._pitchMin )
+                if ( confiner._pitchMax < confiner._pitchMin )
                 {
-                    context.addError( "CameraPreset.ConfinerPitchMaxBelowPitchMin", "<Confiner> pitchMax %# is below pitchMin %#", outConfiner._pitchMax.degrees(), outConfiner._pitchMin.degrees() );
-                    bValid = false;
+                    context.addError( "CameraPreset.ConfinerPitchMaxBelowPitchMin", "<Confiner> pitchMax %# is below pitchMin %#", confiner._pitchMax.degrees(), confiner._pitchMin.degrees() );
+                    read._bValid = false;
                 }
-                return bValid;
+                return read;
             }
 
             /** @brief 프레이밍을 읽습니다. 소프트 존은 데드 존보다 작을 수 없습니다. */
-            [[nodiscard]] static bool readFraming( const XMLNode& node, CameraFramingDef& outFraming, ValidationContext& context )
+            [[nodiscard]] static PropertyReadResult<CameraFramingDef> readFraming( const XMLNode& node, ValidationContext& context )
             {
-                auto [framing, bValid] = XMLFields::readProperties<CameraFramingDef>( node, context );
-                outFraming             = std::move( framing );
-                const bool bSoftInDead = outFraming._softZone._x < outFraming._deadZone._x || outFraming._softZone._y < outFraming._deadZone._y;
+                PropertyReadResult<CameraFramingDef> read        = XMLFields::readProperties<CameraFramingDef>( node, context );
+                const CameraFramingDef&              framing     = read._value;
+                const bool                           bSoftInDead = framing._softZone._x < framing._deadZone._x || framing._softZone._y < framing._deadZone._y;
                 if ( bSoftInDead )
                 {
                     context.addError( "CameraPreset.FramingSoftZoneMustNot", "<Framing> softZone must not be smaller than deadZone" );
-                    bValid = false;
+                    read._bValid = false;
                 }
-                return bValid;
+                return read;
             }
 
             /** @brief 돌리 경로를 읽습니다. `<Point>` 의 `position` 은 필수이고 점은 둘 이상이어야 합니다. */
-            [[nodiscard]] static bool readDolly( const XMLNode& node, CameraDollyDef& outDolly, ValidationContext& context )
+            [[nodiscard]] static PropertyReadResult<CameraDollyDef> readDolly( const XMLNode& node, ValidationContext& context )
             {
-                auto [dolly, bValid] = XMLFields::readProperties<CameraDollyDef>( node, context );
-                outDolly             = std::move( dolly );
-                XMLNode pointNode    = node.findChild( "Point" );
+                PropertyReadResult<CameraDollyDef> read      = XMLFields::readProperties<CameraDollyDef>( node, context );
+                CameraDollyDef&                    dolly     = read._value;
+                XMLNode                            pointNode = node.findChild( "Point" );
                 if ( pointNode.isValid() )
-                    outDolly._listPoint.clear();
+                    dolly._listPoint.clear();
                 for ( ; pointNode; pointNode = pointNode.findNextSibling( "Point" ) )
                 {
                     auto [point, bPointRead] = XMLFields::readProperties<CameraDollyPointParams>( pointNode, context );
                     if ( bPointRead )
-                        outDolly._listPoint.push_back( point._position );
+                        dolly._listPoint.push_back( point._position );
                     else
-                        bValid = false;
+                        read._bValid = false;
                 }
-                if ( outDolly._listPoint.size() < 2 )
+                if ( dolly._listPoint.size() < 2 )
                 {
                     context.addError( "CameraPreset.DollyNeedsLeastTwo", "<Dolly> needs at least two <Point>" );
-                    bValid = false;
+                    read._bValid = false;
                 }
-                return bValid;
+                return read;
             }
 
             /** @brief 프리셋 하나를 읽습니다. 섹션마다 스키마(Def 의 초기값 · `Min`/`Max`)로 읽고, 오류가 하나라도 있으면 false 입니다(오류는 `readProperties` 가 이름과 함께 알린다). */
@@ -134,7 +134,9 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "Lens" ) )
                     {
-                        bValid = readLens( child, inoutDef._lens, context ) && bValid;
+                        auto [lens, bLensRead] = readLens( child, context );
+                        inoutDef._lens         = std::move( lens );
+                        bValid                 = bLensRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "Damping" ) )
                     {
@@ -154,11 +156,15 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "Confiner" ) )
                     {
-                        bValid = readConfiner( child, inoutDef._confiner, context ) && bValid;
+                        auto [confiner, bConfinerRead] = readConfiner( child, context );
+                        inoutDef._confiner             = std::move( confiner );
+                        bValid                         = bConfinerRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "Framing" ) )
                     {
-                        bValid = readFraming( child, inoutDef._framing, context ) && bValid;
+                        auto [framing, bFramingRead] = readFraming( child, context );
+                        inoutDef._framing            = std::move( framing );
+                        bValid                       = bFramingRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "Collision" ) )
                     {
@@ -209,7 +215,9 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "Dolly" ) )
                     {
-                        bValid = readDolly( child, inoutDef._dolly, context ) && bValid;
+                        auto [dolly, bDollyRead] = readDolly( child, context );
+                        inoutDef._dolly          = std::move( dolly );
+                        bValid                   = bDollyRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "PostProcess" ) )
                     {

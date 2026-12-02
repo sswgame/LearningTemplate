@@ -68,21 +68,20 @@ namespace sw
         return errors;
     }
 
-    bool RespawnRules::readXML( const XMLNode& node, ValidationContext& context, RespawnRules& outRules )
+    PropertyReadResult<RespawnRules> RespawnRules::readXML( const XMLNode& node, ValidationContext& context )
     {
         // 모양 판정은 문맥에 적는다.
-        auto [rules, bValid] = XMLFields::readProperties<RespawnRules>( node, context );
-        bValid               = node.reportUnknownChildren( RespawnRulesInternal::kArrChildName, context ) && bValid;
-        bValid               = GameDataXML::readChildrenInto( node, "Policy", context, rules._listPolicy ) && bValid;
-        if ( bValid == false )
-            return false;
-        const string errors = rules.describeErrors();
+        PropertyReadResult<RespawnRules> read = XMLFields::readProperties<RespawnRules>( node, context );
+        read._bValid                          = node.reportUnknownChildren( RespawnRulesInternal::kArrChildName, context ) && read._bValid;
+        read._bValid                          = GameDataXML::readChildrenInto( node, "Policy", context, read._value._listPolicy ) && read._bValid;
+        if ( read._bValid == false )
+            return read;
+        const string errors = read._value.describeErrors();
         if ( errors.empty() == false )
         {
             context.addError( "RespawnRules.Invalid", "<Respawn> is invalid - %#", errors.c_str() );
-            return false;
+            read._bValid = false;
         }
-        outRules = std::move( rules );
-        return true;
+        return read;
     }
 } // namespace sw

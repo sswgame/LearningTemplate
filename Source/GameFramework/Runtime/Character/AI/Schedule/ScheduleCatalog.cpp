@@ -267,9 +267,9 @@ namespace sw
                 context.addWarning( "ScheduleCatalog.UnknownElement", "%# '%#' has unknown element <%#>", ownerKind, ownerID, child.getName() );
                 continue;
             }
-            ScheduleRoutineDef routine;
-            if ( readRoutine( child, context, ownerID, routine ) )
-                outListRoutine.push_back( routine );
+            auto [routine, bRoutineRead] = readRoutine( child, context, ownerID );
+            if ( bRoutineRead )
+                outListRoutine.push_back( std::move( routine ) );
         }
     }
 
@@ -326,27 +326,27 @@ namespace sw
         (void)_eventCatalog.add( event );
     }
 
-    bool ScheduleCatalog::readRoutine( const XMLNode& node, ValidationContext& context, string_view ownerName, ScheduleRoutineDef& outRoutine ) const
+    PropertyReadResult<ScheduleRoutineDef> ScheduleCatalog::readRoutine( const XMLNode& node, ValidationContext& context, string_view ownerName ) const
     {
-        auto [routineDef, bValid] = XMLFields::readProperties<ScheduleRoutineDef>( node, context, {}, &ScheduleCondition::isConditionAttribute );
-        outRoutine                = std::move( routineDef );
-        if ( outRoutine._id.empty() )
+        PropertyReadResult<ScheduleRoutineDef> read    = XMLFields::readProperties<ScheduleRoutineDef>( node, context, {}, &ScheduleCondition::isConditionAttribute );
+        ScheduleRoutineDef&                    routine = read._value;
+        if ( routine._id.empty() )
         {
             context.addError( "ScheduleCatalog.RoutineWithoutIdSkipped", "'%#' has a <Routine> without an id - skipped", ownerName );
-            bValid = false;
+            read._bValid = false;
         }
-        bValid = outRoutine._condition.load( node, _conditionSchema, context, ownerName ) && bValid;
+        read._bValid = routine._condition.load( node, _conditionSchema, context, ownerName ) && read._bValid;
         for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Block" ) == false )
             {
-                context.addWarning( "ScheduleCatalog.RoutineUnknownElement", "routine '%#' of '%#' has unknown element <%#>", outRoutine._id.c_str(), ownerName, child.getName() );
+                context.addWarning( "ScheduleCatalog.RoutineUnknownElement", "routine '%#' of '%#' has unknown element <%#>", routine._id.c_str(), ownerName, child.getName() );
                 continue;
             }
-            readBlock( child, context, ownerName, true, outRoutine._listBlock );
+            readBlock( child, context, ownerName, true, routine._listBlock );
         }
-        warnOverlappingBlocks( outRoutine._listBlock, context, ownerName );
-        return bValid;
+        warnOverlappingBlocks( routine._listBlock, context, ownerName );
+        return read;
     }
 
     void ScheduleCatalog::readBlock( const XMLNode& node, ValidationContext& context, string_view ownerName, bool bInRoutine, vector<ScheduleBlockDef>& inoutListBlock ) const
