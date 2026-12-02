@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Serialization/Serializer/StateIO.h"
+
 #include "GameFramework/Runtime/Foundation/GameData/ConfigRangeUtil.h"
 #include "GameFramework/Runtime/Foundation/Random/GameRandom.h"
 
@@ -127,6 +129,13 @@ namespace sw
             return false;
         _stage = BattleRoyaleFallStage::Parachute;
         return true;
+    }
+
+    void BattleRoyaleSkydiver::serializeState( StateIO& io )
+    {
+        io.value( _position );
+        io.value( _groundHeight );
+        io.enumValue( _stage, BattleRoyaleFallStage::Landed );
     }
 
     void BattleRoyaleSkydiver::update( float32 deltaTime, const float2& steer )
