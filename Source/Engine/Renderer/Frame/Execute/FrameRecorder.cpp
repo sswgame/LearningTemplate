@@ -680,7 +680,12 @@ namespace sw
         // 그리기마다 슬롯을 잡는 패스(데칼 · 확장 요소 · 그림자 타일)의 객체당 상수 비용 — 패스 수보다 크게 늘면 인스턴스 버퍼로 옮길 후보다.
         // ViewCB · FrameCB 슬롯은 뷰 · 프레임마다 한 번이라 따로 센다(RT.Bind.cbAcquires.View · .Frame — `ShaderParameterBinder::resolveSharedConstantBuffer`).
         ShaderParameterBinder::countConstantBufferAcquire( EngineConstantBuffer::Pass );
-        return _state._passCbRing.acquire( context._passCb, context._passCbIndex );
+        PassConstantRing::Slot slot{};
+        if ( _state._passCbRing.acquire( slot ) == false )
+            return false;
+        context._passCb      = slot._range;
+        context._passCbIndex = slot._index;
+        return true;
         // 값은 드로우 직전 ShaderParameterBinder::bindGraphics 가 리플렉션 오프셋으로 채운다
         // (context._passValues 에 이미 프레임 시드가 들어 있으므로 따로 먼저 올릴 필요가 없다).
     }

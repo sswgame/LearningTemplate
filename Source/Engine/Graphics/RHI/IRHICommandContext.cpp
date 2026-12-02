@@ -390,6 +390,13 @@ namespace sw
             updateConstantBufferNative( write );
     }
 
+    void IRHICommandContext::updateConstantBufferSlice( const RHIBufferSlice& slice, const void* pData, uint32 size )
+    {
+        IRHIDevice& device = getContextDevice();
+        device.getContractValidator().recordConstantBufferWrite( slice._buffer, slice._offset, device.getDrawDiagnostics() );
+        device.writeConstantBufferSlice( RHIResourceCreateKey{}, slice, pData, size );
+    }
+
     void IRHICommandContext::endRenderPass()
     {
         closeSuspendedRenderPass(); // 이 패스가 잇지 않은 앞 패스(그리지 않고 끝난 패스 · 프레임 끝)

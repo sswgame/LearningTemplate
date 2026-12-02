@@ -157,6 +157,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 이번 프레임에 이미 쓴 버퍼를 다시 쓰면 진단 오류를 남깁니다(DX12 · Vulkan · GL 은 앞 드로우도 마지막 값을 읽는다 — R-12). 쓰기는 그대로 낸다. */
         void updateConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size ) final;
+        /** @brief 구간 쓰기도 같은 진단(구간 오프셋별)을 지나 장치의 구간 쓰기 입구로 간다. */
+        void updateConstantBufferSlice( const RHIBufferSlice& slice, const void* pData, uint32 size ) final;
 
     protected:
         /** @brief 이 문맥을 만든 디바이스입니다. 드로우 진단(`IRHIDevice::getDrawDiagnostics`)을 거기서 받는다 — 진단 횟수는 디바이스 멤버다. */

@@ -7,6 +7,7 @@
 #include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
 
 using namespace sw;
 
@@ -90,4 +91,44 @@ SW_TEST_CASE( PassConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSepara
     const SharedConstantBufferTable::Entry otherLayout = PassConstantRingTestUtil::find( table, 2u, next, makeCount );
     SW_EXPECT_EQUAL( 2u, makeCount );
     SW_EXPECT_TRUE( otherLayout._index != retried._index );
+}
+
+/**
+ * @brief [PassConstantRingTest] 슬롯은 덩어리 버퍼를 자른 구간이다: 한 덩어리의 슬롯은 같은 버퍼 · 256 B 정렬 오프셋 · 서로 다른 디스크립터를 갖고, 칸이 모자라면 덩어리 단위로 늘며 상한 없이 늘어난다
+ * @details 변이: 슬롯마다 버퍼를 만들면 첫 단언이, 오프셋을 칸 크기로 늘리지 않으면 둘째 단언이, 늘리기가 덩어리를 붙이지 않으면 셋째 단언이 진다. 고갈은 앞 슬롯을 나눠 주지 않고 false 다.
+ */
+SW_TEST_CASE( PassConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
+{
+    test::FakeRHIDevice device;
+    PassConstantRing    ring;
+    SW_REQUIRE_TRUE( ring.initialize( &device ) );
+    SW_EXPECT_EQUAL( PassConstantRing::kInitialSlotCount, ring.getSlotCount() );
+    ring.beginFrame();
+
+    PassConstantRing::Slot first{};
+    PassConstantRing::Slot second{};
+    SW_REQUIRE_TRUE( ring.acquire( first ) );
+    SW_REQUIRE_TRUE( ring.acquire( second ) );
+    SW_EXPECT_TRUE( first._range._buffer == second._range._buffer );
+    SW_EXPECT_EQUAL( first._range._offset + PassConstantRing::kSlotBytes, second._range._offset );
+    SW_EXPECT_EQUAL( 0u, second._range._offset % constant::render::kConstantBufferAlignment );
+    SW_EXPECT_EQUAL( PassConstantRing::kSlotBytes, second._range._size );
+    SW_EXPECT_TRUE( first._index != second._index );
+
+    // 4096 칸 상한이 없다 — 덩어리를 붙여 그 위로 는다
+    const uint32 needed = 4096u + 1u;
+    ring.ensureCapacity( &device, needed );
+    const uint32 grown = ring.getSlotCount();
+    SW_EXPECT_TRUE( grown >= needed && grown % PassConstantRing::kSlotsPerChunk == 0 );
+
+    // 이번 프레임 몫을 다 쓰면 앞 슬롯을 나눠 주지 않는다
+    ring.beginFrame();
+    PassConstantRing::Slot slot{};
+    for ( uint32 index = 1; index < grown; ++index )
+    {
+        SW_REQUIRE_TRUE( ring.acquire( slot ) );
+    }
+    SW_EXPECT_FALSE( ring.acquire( slot ) );
+    ring.release( &device );
+    SW_EXPECT_EQUAL( 0u, ring.getSlotCount() );
 }

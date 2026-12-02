@@ -114,11 +114,12 @@ namespace sw
         uint8 _bParallelCommandRecording{ SW_FALSE }; ///< 멀티스레드 커맨드 리스트 병렬 기록 및 제출 지원 (DX12/VK)
         uint8 _bRequiresWindowRecreate{ SW_FALSE };   ///< OS 윈도우 픽셀 포맷 1회 제한(Windows WGL 등)으로 핫스왑 시 윈도우 재생성 필요
         /**
-         * @brief 상수 버퍼 쓰기(`updateConstantBuffer`)가 커맨드 리스트에 기록돼 그 리스트의 그리기에만 보장되는지입니다(DX11 — 리스트가 deferred context 라 Map(DISCARD) 가 리스트 안에서 재생된다).
-         * @details 거짓인 백엔드(DX12 · Vulkan · GL · WebGPU)는 쓰기가 기록할 때 장치의 프레임 칸에 바로 닿아 다른 리스트의 그리기도 같은 값을 본다.
-         *          뷰 · 프레임 상수 버퍼를 한 번 올려 나눠 쓰는 렌더러(`PassConstantRing` 의 표)가 참이면 리스트마다 따로 올린다.
+         * @brief 상수 버퍼 페이지의 구간 쓰기(`writeConstantBufferSlice` · `updateConstantBufferSlice`)가 프레임 칸 없이 버퍼 그 자리에 가는지입니다(DX11 — `UpdateSubresource1(NO_OVERWRITE)`).
+         * @details 참이면 앞 프레임의 GPU 가 아직 읽는 구간을 다시 쓰면 안 된다(NO_OVERWRITE 는 "있던 내용을 덮지 않는다" 는 약속이다 —
+         *          https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/ne-d3d11_1-d3d11_copy_flags). 프레임마다 되감는 링(`PassConstantRing`)은 그래서 비행 중 프레임 수만큼 덩어리 묶음을 돌린다.
+         *          거짓인 백엔드(DX12 · Vulkan · GL)는 페이지가 프레임 칸을 갖고, WebGPU 는 큐 쓰기가 앞서 낸 일 뒤에 실행돼 같은 구간을 프레임마다 다시 써도 된다.
          */
-        uint8 _bListScopedConstantWrites{ SW_FALSE };
+        uint8 _bConstantPageWritesInPlace{ SW_FALSE };
         /**
          * @brief 워커 스레드에서 GPU 리소스(텍스처 · PSO · 버퍼)를 만들어도 되는지입니다(그리기가 아니라 생성만).
          * @details DX12 · Vulkan 은 디바이스 레벨 생성이 스펙상 스레드 안전하고, DX11 도 ID3D11Device 는

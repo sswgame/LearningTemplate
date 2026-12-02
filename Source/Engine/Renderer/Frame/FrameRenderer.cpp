@@ -1030,7 +1030,7 @@ namespace sw
             return;
         }
         // 직렬 경로 시드는 0번 슬롯을 쓴다(패스별 경로는 acquirePassCb 로 덮어쓴다).
-        _state._passCbRing.getSeedSlot( _state._frameContext._passCb, _state._frameContext._passCbIndex );
+        resetPassCbRing();
 
         // 만들지 못한 상수버퍼는 `isValid()` 가 걸러 그 디스패치만 꺼진다(그리기는 산다). 꺼진 이유는 여기서 한 번 알린다.
         ComputeConstantBufferRow arrComputeCb[_s_kComputeConstantBufferCount]{};
@@ -1094,7 +1094,7 @@ namespace sw
         _state._gpuScene.releaseGPU( _pDevice );
 
         _state._passCbRing.release( _pDevice );
-        _state._frameContext._passCb      = nullptr;
+        _state._frameContext._passCb      = RHIBufferSlice{};
         _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
         ComputeConstantBufferRow arrComputeCb[_s_kComputeConstantBufferCount]{};
         collectComputeConstantBuffers( arrComputeCb );
@@ -1135,7 +1135,12 @@ namespace sw
     void FrameRenderer::resetPassCbRing()
     {
         _state._passCbRing.beginFrame();
-        _state._passCbRing.getSeedSlot( _state._frameContext._passCb, _state._frameContext._passCbIndex );
+        PassConstantRing::Slot seed{};
+        if ( _state._passCbRing.getSeedSlot( seed ) )
+        {
+            _state._frameContext._passCb      = seed._range;
+            _state._frameContext._passCbIndex = seed._index;
+        }
     }
 
     void FrameRenderer::ensurePassCbCapacityForFrame()
