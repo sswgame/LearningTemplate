@@ -36,12 +36,12 @@ sw_filter_configuration_sources(ENGINE_SOURCES)
 # RHI 백엔드 장치 소스와 진입 파일(`Module/ModuleEntry.cpp`)은 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다(백엔드 표 RHIBackends.cmake).
 sw_get_all_rhi_backend_sources(list_rhi_backend_source)
 list(REMOVE_ITEM ENGINE_SOURCES ${list_rhi_backend_source})
-# 백엔드 한 벌의 단위 테스트(`Graphics/RHI/Tests/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
+# 백엔드 한 벌의 단위 테스트(`Test/Unit/Engine/Graphics/RHI/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
 # 테스트는 nogpu 단위 실행(Engine)에 들어야 돌므로 백엔드 모듈이 아니라 Engine 이 짓고, 켜짐만 백엔드 모듈을 따른다.
 foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	get_property(rhi_backend_active GLOBAL PROPERTY SW_MODULE_${SW_RHI_BACKEND_${rhi_backend_name}_MODULE}_ACTIVE)
 	if(NOT rhi_backend_active)
-		sw_remove_excluded_sources(ENGINE_SOURCES "/(Source/Engine/Graphics/RHI/Tests|Test/Unit/Engine/Graphics/RHI)/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
+		sw_remove_excluded_sources(ENGINE_SOURCES "/Test/Unit/Engine/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
 	endif()
 endforeach()
 
@@ -107,7 +107,7 @@ sw_find_engine_compression_libraries(list_engine_compression_lib)
 # ------------------------------------------------------------------------------
 add_library(Engine ${core_lib_type} ${ENGINE_SOURCES})
 sw_apply_target_layer_guard(Engine engine) # 타깃 경계 — Engine 은 GameFramework · Editor · 호스트를 보지 못한다. 층 부분 · Jolt 오브젝트는 이 include 자리를 복사한다
-sw_allow_dev_headers(engine ${ENGINE_SOURCES} ${list_engine_layer_source}) # 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · `Tests/` 소스만 본다(층 부분도 이 디렉터리다)
+sw_allow_dev_headers(engine ${ENGINE_SOURCES} ${list_engine_layer_source}) # 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · 테스트 소스만 본다(층 부분도 이 디렉터리다)
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
 # 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.

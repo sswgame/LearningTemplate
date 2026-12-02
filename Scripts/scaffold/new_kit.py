@@ -10,7 +10,7 @@
   Component/`<이름>GameModeComponent`  판 디렉터(`MatchGameModeComponent`) — 결과 `MatchResult` · 팀 번호 + `isHostileTeam` · 체력 칸 + `DepletingValue` 를 이미 쓴다
   `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다
   Editor/                      에디터 확장 `GF_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
-  Tests/                       카탈로그 읽기 테스트
+  Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/GameFramework/Kits/<묶음>/<이름>/` 으로 간다)
 중앙 표 한 곳에 세 줄을 더한다: 카탈로그 키(`engine/settings/datacatalogreferences.xml` 의 `<CatalogKey>` · `<Field>`)와 이진 쿠킹 줄(`<Cooked>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
 온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 두 곳(메서드 영역 · 서버 키트 이름)에 한 줄씩 더한다.
 """
@@ -25,6 +25,7 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
+from common.paths import UNIT_TEST_ROOT, find_module_path
 from common.project_constants import GAME_NAME
 from scaffold import new_online_kit as online_kit
 
@@ -371,7 +372,7 @@ namespace sw
 '''
     files[f"Tests/Test{name}Catalog.cpp"] = f'''#include "pch.h"
 
-#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Framework/TestCaseRegistration.h"
 
 #include "{include}/{name}Catalog.h"
 
@@ -518,7 +519,22 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
     for relative, add_row in list_table:
         text = (root / relative).read_bytes().decode("utf-8")
         list_changed.append((relative, text, add_row(text, name)))
-    return KitPlan({f"{kit_path}/{relative}": content for relative, content in map_relative.items()}, list_changed, next_step)
+    return KitPlan({place_kit_file(kit_path, relative): content for relative, content in map_relative.items()}, list_changed, next_step)
+
+
+SKELETON_TEST_FOLDER = "Tests"   # 뼈대 파일 표에서 테스트 자리 표시. 놓을 때는 키트 경로를 비춘 `Test/Unit/<키트 경로>/` 로 간다(FolderLayout "테스트")
+
+
+def place_kit_file(kit_path: str, relative: str) -> str:
+    """뼈대 파일 @p relative(키트 기준)의 저장소 경로. 테스트 자리(`…/Tests/X.cpp`)는 `Test/Unit/<Source 뒤 키트 경로>/…/X.cpp` 다."""
+    parts = relative.split("/")
+    if SKELETON_TEST_FOLDER not in parts[:-1]:
+        return f"{kit_path}/{relative}"
+    parts.remove(SKELETON_TEST_FOLDER)
+    module_path = find_module_path(kit_path)
+    if module_path is None:
+        raise RuntimeError(f"키트 경로 '{kit_path}' 가 Source/ 아래가 아니다")
+    return f"{UNIT_TEST_ROOT}{module_path}/{'/'.join(parts)}"
 
 
 class NewKitCommand(Command):

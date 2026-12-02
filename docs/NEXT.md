@@ -10,7 +10,7 @@
 - 묶음을 돌린다: `net-pair`(mmo · match · respawn), `lockstep-pair`, `online-local run`, `telemetry-local`, Server · Shipping · 웹 · Android 구성 링크.
 - 네 백엔드 체인을 `-rhi-validation` 으로 돌리고 장치 소실 · 창 크기 · 되읽기, 종료 로그 `RHI.AllocationLeak` 0 을 본다.
 - `--cook-shaders -webgpu`(vfx_simulate · mesh_morph · scene_voxelize)를 돌리고 DX11 GPU 컬링 뒤 `#if DX11` 갈래(vfx_simulate.hlsl:446 등)를 본다.
-- `IntegrationTests/Pack/RunCookedContent.cmake`(A-13 [36])를 돌리고 모든 쿠킹에서 `PackCookNoIdentity` 0 을 본다.
+- `Test/Integration/Pack/RunCookedContent.cmake`(A-13 [36])를 돌리고 모든 쿠킹에서 `PackCookNoIdentity` 0 을 본다.
 - `py -3 -m Scripts server-image` 를 돌린다.
 - 모델 전체를 다시 임포트하고(`.mesh` 판), `--gather-text` 결과를 커밋한다.
 - 슈터 적 풀링(K-11 [50]): `enemydeath` · `dismemberment` · `effectpool` 로 다시 꺼낸 적이 래그돌 · 절단 · 무기 · 빙의 없이 서는지 본다.
@@ -26,7 +26,6 @@
 ## 3. 단일화
 
 - 통합 빌드 뒤 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
-- 테스트를 맨 위 `Test/` 로 옮긴다(FolderLayout.md "테스트"): `move-source --pairs-file` 로 `Source/**/Tests` → `Test/Unit/<경로>`, `Source/Core/TestFramework` → `Test/Framework`, `IntegrationTests` → `Test/Integration`. 옛 판(`SW_DEV_ONLY_SOURCE_PATTERNS` 의 `/Tests/` · 판정 셋의 `Tests/` 갈래 · `IntegrationTests` 뿌리 · Core 의 TestFramework 빼기 줄)과 생성기 · 린트의 `Tests` 판정을 `is_test_path` 로 바꾸고, 배포 헤더가 테스트 헤더를 include 하는 곳(`ThreadTestAccess` 등)을 끊고, `Mods/` 를 테스트 폴더 밖으로 옮기고, 경로 문자열에 기대는 곳을 함께 옮긴 뒤 shipping-check 로 배포 이음매 다섯을 본다.
 
 ## 4. 리플레이
 

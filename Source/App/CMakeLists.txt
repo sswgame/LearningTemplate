@@ -4,7 +4,7 @@
 # ==============================================================================
 
 sw_glob_source_tree(APP_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-# 플랫폼 폴더(`Android/` 의 NativeActivity 진입점 등)는 그 플랫폼에서만 짓는다(파일 전체 플랫폼 `#if` 로 비우지 않는다). 개발 전용 소스(`Tests/` · `Dev/`)는 배포가 짓지 않는다.
+# 플랫폼 폴더(`Android/` 의 NativeActivity 진입점 등)는 그 플랫폼에서만 짓는다(파일 전체 플랫폼 `#if` 로 비우지 않는다). 개발 전용 소스(`Dev/`)와 테스트(`Test/`)는 배포가 짓지 않는다.
 # 다른 타깃과 같은 표다(`sw_filter_configuration_sources`). 에디터 · 자동화 · 개발 콘솔 · 기동 측정은 개발 계층(`DevTools/Host` — 배포는 짓지 않는다)이 든다.
 # 그 계층을 부르는 자리는 `build::kShipping` 으로 가르고 배포에서는 이유를 남기고 멈춘다.
 sw_filter_configuration_sources(APP_SOURCES)
@@ -39,7 +39,7 @@ target_link_libraries(App
 		sw_global_options
 )
 # 개발 도구(셰이더 · 설정 리로드 · 핫 리로드) — 호스트가 개발 계층(`makeHostDevLayer`)을 만들어 부팅 열에 넘긴다. 배포 호스트는 링크하지 않는다.
-# 개발 구성의 ModuleManager 는 공유 라이브러리라 그 안의 테스트 등록(`ModuleManager/Tests`)도 그 DLL 이 들고 온다(통째 링크가 필요 없다).
+# 개발 구성의 ModuleManager 는 공유 라이브러리라 그 안의 테스트 등록(`Test/Unit/ModuleManager`)도 그 DLL 이 들고 온다(통째 링크가 필요 없다).
 if(NOT SW_SHIPPING_BUILD)
 	target_link_libraries(App PRIVATE DevTools)
 endif()

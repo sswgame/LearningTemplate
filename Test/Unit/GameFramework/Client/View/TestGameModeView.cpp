@@ -1,0 +1,150 @@
+// GameModeViewTest — 디렉터 뷰의 공통 몫(`GameModeViewComponent`): 열린 판에서만 갱신하고, 디렉터가 없으면 플레이가 시작될 때 오류다. 커서 점 답은 기록 · 재생된다(nogpu, 에셋 없음).
+#include "pch.h"
+
+#include "Core/Foundation/TypeAliases.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Reflection/ReflectionMacros.h"
+
+#include "GameFramework/Client/View/GameModeViewComponent.h"
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
+#include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Foundation/GameMode/GameModeTestComponent.h"
+
+namespace sw
+{
+    /** @brief 갱신이 온 수와 그때의 라운드를 적는 뷰입니다. */
+    REFLECT( HideInMenu )
+    struct GameModeViewTestComponent : public GameModeViewComponent
+    {
+        REFLECT_BODY();
+
+        uint32 _updateCount;
+        int32  _seenRound;
+
+        GameModeViewTestComponent()
+            : GameModeViewComponent( GameModeViewBinding::of<&GameModeViewTestComponent::updateView>() )
+            , _updateCount{ 0 }
+            , _seenRound{ 0 }
+        {
+        }
+
+        void updateView( GameObjectManager& manager, GameModeTestComponent& gameMode )
+        {
+            (void)manager;
+            ++_updateCount;
+            _seenRound = gameMode._roundCount;
+        }
+    };
+} // namespace sw
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 디렉터 하나를 연 세계입니다. 세계마다 오브젝트 이름이 같아 상태 해시를 견줄 수 있다. */
+    struct CursorCommandWorld
+    {
+        GameObjectManager      _manager;
+        GameModeTestComponent* _pGameMode;
+
+        CursorCommandWorld()
+            : _manager{}
+            , _pGameMode{ _manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>() }
+        {
+            _manager.beginPlay();
+        }
+        ~CursorCommandWorld() { _manager.endPlay(); }
+
+        /** @brief 커서 뷰(RTS · 도시 건설)와 같은 꼴로, 놓기가 발동하면 커서 점의 칸을 디렉터 상태에 적습니다. 카메라는 넘기지 않는다(재생은 카메라 · 장치를 보지 않는다). */
+        void step( const GameModeInput& input )
+        {
+            float3     point{};
+            const bool bPlace = input.wasActionTriggered( hashed_string( "Place" ) );
+            if ( input.findCursorPoint( nullptr, point ) && bPlace )
+                _pGameMode->_listScore.push_back( static_cast<int32>( MathUtil::floor( point._x ) ) * 1000 + static_cast<int32>( MathUtil::floor( point._z ) ) );
+            _manager.update( 1.0f / 60.0f );
+        }
+    };
+} // namespace
+
+/** @brief [GameModeViewTest] 같은 오브젝트의 디렉터가 열린 동안에만 갱신이 오고 그 디렉터를 받는다 */
+SW_TEST_CASE( GameModeViewTest, UpdatesOnlyWhileTheGameIsOpen )
+{
+    GameObjectManager                manager;
+    GameObject*                      pObject = manager.createGameObject( hashed_string( "Director" ) );
+    const GameModeTestComponent*     pGame   = pObject->addComponent<GameModeTestComponent>();
+    const GameModeViewTestComponent* pView   = pObject->addComponent<GameModeViewTestComponent>();
+    SW_REQUIRE_TRUE( pGame != nullptr && pView != nullptr );
+    manager.beginPlay();
+    manager.update( 1.0f / 60.0f );
+    SW_EXPECT_EQUAL( 1u, pView->_updateCount );
+    SW_EXPECT_EQUAL( pGame->_roundCount, pView->_seenRound );
+    manager.endPlay();
+    manager.update( 1.0f / 60.0f );
+    SW_EXPECT_EQUAL( 1u, pView->_updateCount );
+}
+
+/** @brief [GameModeViewTest] 디렉터가 없는 뷰는 플레이가 시작될 때 오류를 남기고 아무것도 하지 않는다 */
+SW_TEST_CASE( GameModeViewTest, MissingGameModeIsAnErrorAtBeginPlay )
+{
+    GameObjectManager                manager;
+    const GameModeViewTestComponent* pView = manager.createGameObject( hashed_string( "View" ) )->addComponent<GameModeViewTestComponent>();
+    SW_REQUIRE_NOT_NULL( pView );
+    SW_EXPECT_LOG( "GameMode.ViewWithoutGameMode" );
+    manager.beginPlay();
+    manager.update( 1.0f / 60.0f );
+    SW_EXPECT_EQUAL( 0u, pView->_updateCount );
+    manager.endPlay();
+}
+
+/**
+ * @brief [GameModeViewTest] 커서 점으로 내린 명령을 의도에 적어 `ControlIntent::write` · `read` 를 거쳐 다시 내면 디렉터가 같은 상태 해시에 선다
+ * @details 기록 쪽은 손으로 만든 의도를 답의 원천으로 쓴다(실제 장치 자리). 재생 쪽 `GameModeInput` 은 장치 없이 만들어 실제 마우스를 읽을 길이 없다.
+ */
+SW_TEST_CASE( GameModeViewTest, RecordedCursorCommandsReplayTheSameState )
+{
+    CursorCommandWorld recordedWorld;
+    CursorCommandWorld replayedWorld;
+    CursorCommandWorld idleWorld;
+    SW_REQUIRE_TRUE( recordedWorld._pGameMode != nullptr && replayedWorld._pGameMode != nullptr && idleWorld._pGameMode != nullptr );
+
+    for ( int32 tick = 0; tick < 8; ++tick )
+    {
+        ControlIntent source;
+        source._cursorPoint = float3{ 12.75f + static_cast<float32>( tick ) * 1.3f, 0.0f, -4.2f + static_cast<float32>( tick ) * 0.7f };
+        if ( tick % 3 == 1 )
+            source.addTrigger( 0, 0.0f, 0.0f, ControlViewTick::makePresent() ); // 놓기(처음 읽은 발동 = 칸 0)
+
+        ControlIntent recorded;
+        recordedWorld.step( GameModeInput( source, recorded, nullptr, recordedWorld._manager, 0 ) );
+        SW_REQUIRE_TRUE( recorded._cursorPoint.has_value() );
+
+        BitWriter writer;
+        SW_REQUIRE_TRUE( recorded.write( writer ) );
+        BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
+        ControlIntent replayed;
+        SW_REQUIRE_TRUE( replayed.read( reader ) );
+        SW_EXPECT_TRUE( replayed == recorded ); // 커서 점은 비트 그대로 지난다
+
+        ControlIntent answered;
+        replayedWorld.step( GameModeInput( replayed, answered, nullptr, replayedWorld._manager, 0 ) );
+        SW_EXPECT_TRUE( answered == recorded );
+
+        const ControlIntent idle;
+        ControlIntent       idleAnswered;
+        idleWorld.step( GameModeInput( idle, idleAnswered, nullptr, idleWorld._manager, 0 ) );
+        SW_EXPECT_FALSE( idleAnswered._cursorPoint.has_value() ); // 가리킨 땅이 없으면 커서도 없다
+    }
+    SW_EXPECT_EQUAL( size_t{ 3 }, recordedWorld._pGameMode->_listScore.size() - idleWorld._pGameMode->_listScore.size() );
+    SW_EXPECT_TRUE( recordedWorld._pGameMode->_listScore == replayedWorld._pGameMode->_listScore );
+    SW_EXPECT_EQUAL( ControlSystem::computeStateHash( recordedWorld._manager ), ControlSystem::computeStateHash( replayedWorld._manager ) );
+    SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
+}
+
+#include "TestGameModeView.cpp.gen.inl"

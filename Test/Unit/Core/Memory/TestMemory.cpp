@@ -1,0 +1,635 @@
+#include "pch.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/vector.h"
+#include "Core/Memory/LinearAllocator.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Memory/PoolAllocator.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+#include <mutex>
+#include <thread>
+
+/**
+ * @brief [MemoryTest] Memory 기본 할당/해제, SIMD 정렬 할당(allocateAligned) 및 메모리 유틸 검증
+ */
+SW_TEST_CASE( MemoryTest, LowLevelMemoryAllocAndAlignment )
+{
+    // 1) 기본 할당 / 해제
+    void* rawPtr = sw::Memory::allocate( 512 );
+    SW_REQUIRE_NOT_NULL( rawPtr );
+
+    sw::Memory::set( rawPtr, 0, 512 );
+    const uint8* bytePointer = static_cast<const uint8*>( rawPtr );
+    for ( size_t slotIndex = 0; slotIndex < 512; ++slotIndex )
+    {
+        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( bytePointer[slotIndex] ) );
+    }
+
+    sw::Memory::free( rawPtr );
+
+    // 2) SIMD 정렬 할당 (64바이트 캐시라인 정렬)
+    void* aligned64 = sw::Memory::allocateAligned( 256, 64 );
+    SW_REQUIRE_NOT_NULL( aligned64 );
+    SW_EXPECT_EQUAL( 0u, reinterpret_cast<uintptr_t>( aligned64 ) % 64 );
+
+    // 메모리 복사 및 비교 검증
+    const utf8* kSamplePattern = "CoreMemoryAlignmentVerification";
+    sw::Memory::copy( aligned64, kSamplePattern, 32 );
+    SW_EXPECT_EQUAL( 0, sw::Memory::compare( aligned64, kSamplePattern, 32 ) );
+
+    sw::Memory::free( aligned64 ); // 정렬 블록도 해제 길은 하나다
+}
+
+/**
+ * @brief [MemoryTest] PoolAllocator 및 TypedPoolAllocator 할당, 해제, 재활용 및 클리어 검증
+ */
+SW_TEST_CASE( MemoryTest, PoolAllocatorAndTypedPool )
+{
+    // 1) PoolAllocator 기본 할당 & 해제 & 프리리스트 재활용
+    sw::PoolAllocator pool( 64, 4, true );
+
+    void* pBlock1 = pool.allocate();
+    void* pBlock2 = pool.allocate();
+    void* pBlock3 = pool.allocate();
+    SW_REQUIRE_NOT_NULL( pBlock1 );
+    SW_REQUIRE_NOT_NULL( pBlock2 );
+    SW_REQUIRE_NOT_NULL( pBlock3 );
+
+    pool.free( pBlock2 );
+    void* pBlock2Reused = pool.allocate();
+    SW_EXPECT_EQUAL( pBlock2, pBlock2Reused );
+
+    pool.free( pBlock1 );
+    pool.free( pBlock2Reused );
+    pool.free( pBlock3 );
+
+    pool.clear();
+
+    // 2) TypedPoolAllocator 수명주기 및 생성/소멸 검증
+    struct TestPoolObject
+    {
+        int32 _value{ 0 };
+        bool* _pDestructFlag{ nullptr };
+        TestPoolObject( int32 value, bool* pFlag )
+            : _value{ value }
+            , _pDestructFlag{ pFlag }
+        {
+        }
+        ~TestPoolObject()
+        {
+            if ( _pDestructFlag != nullptr )
+                *_pDestructFlag = true;
+        }
+    };
+
+    bool                                   bDestroyed = false;
+    sw::TypedPoolAllocator<TestPoolObject> typedPool( 8, false );
+
+    TestPoolObject* pObject = typedPool.create( 999, &bDestroyed );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SW_EXPECT_EQUAL( 999, pObject->_value );
+    SW_EXPECT_FALSE( bDestroyed );
+
+    typedPool.destroy( pObject );
+    SW_EXPECT_TRUE( bDestroyed );
+
+    typedPool.clear();
+}
+
+/**
+ * @brief [MemoryTest] PoolAllocator 다중 청크 확장, 징검다리 해제, 재할당 및 클리어 스트레스 검증
+ */
+SW_TEST_CASE( MemoryTest, PoolAllocatorMultiChunkStress )
+{
+    constexpr size_t kBlockSize      = 32;
+    constexpr uint32 kBlocksPerChunk = 8;
+    constexpr size_t kAllocCount     = 64; // 8개 청크 생성
+
+    sw::PoolAllocator pool( kBlockSize, kBlocksPerChunk, true );
+    sw::vector<void*> listBlocks;
+    listBlocks.reserve( kAllocCount );
+
+    // 1) 64개 블록 할당
+    for ( size_t index = 0; index < kAllocCount; ++index )
+    {
+        void* pBlock = pool.allocate();
+        SW_REQUIRE_NOT_NULL( pBlock );
+        sw::Memory::set( pBlock, static_cast<uint8>( index ), kBlockSize );
+        listBlocks.push_back( pBlock );
+    }
+
+    // 2) 짝수 인덱스 32개 블록 해제
+    for ( size_t index = 0; index < kAllocCount; index += 2 )
+    {
+        pool.free( listBlocks[index] );
+    }
+
+    // 3) 32개 재할당
+    sw::vector<void*> listReused;
+    listReused.reserve( kAllocCount / 2 );
+    for ( size_t index = 0; index < kAllocCount / 2; ++index )
+    {
+        void* pReused = pool.allocate();
+        SW_REQUIRE_NOT_NULL( pReused );
+        listReused.push_back( pReused );
+    }
+
+    // 4) 전체 해제 및 클리어
+    for ( size_t index = 1; index < kAllocCount; index += 2 )
+    {
+        pool.free( listBlocks[index] );
+    }
+    for ( void* pBlock : listReused )
+    {
+        pool.free( pBlock );
+    }
+
+    pool.clear();
+}
+
+/**
+ * @brief [MemoryTest] 풀이 내주는 블록은 16바이트 정렬이다 (문서가 말하는 그 값)
+ * @details 블록 크기도, 청크 헤더도, 기반 할당도 전부 16 이다. 이 값은 SSE 타입을 담아도 되는가를
+ *          가르므로(읽는 사람이 직접 패딩을 붙이거나 아예 못 쓴다고 판단한다) 계약으로 못박는다.
+ */
+SW_TEST_CASE( MemoryTest, PoolAllocatorHandsOutSixteenByteAlignedBlocks )
+{
+    // 일부러 16 의 배수가 아닌 크기를 준다 — 올림이 도는지 같이 본다.
+    sw::PoolAllocator pool{ 20, 8, false };
+
+    sw::vector<void*> listBlock;
+    for ( uint32 index = 0; index < 32; ++index )
+    {
+        void* pBlock = pool.allocate();
+        SW_REQUIRE_NOT_NULL( pBlock );
+        SW_EXPECT_TRUE_MSG( ( reinterpret_cast<uintptr_t>( pBlock ) % 16u ) == 0,
+                            "풀 블록이 16바이트 정렬이 아니다 — SSE 타입을 담을 수 없다" );
+        listBlock.push_back( pBlock );
+    }
+
+    // 돌려주고 다시 받아도 정렬은 그대로다(프리 리스트 경로).
+    for ( void* pBlock : listBlock )
+    {
+        pool.free( pBlock );
+    }
+
+    for ( uint32 index = 0; index < 32; ++index )
+    {
+        void* pBlock = pool.allocate();
+        SW_REQUIRE_NOT_NULL( pBlock );
+        SW_EXPECT_TRUE( ( reinterpret_cast<uintptr_t>( pBlock ) % 16u ) == 0 );
+    }
+}
+
+/**
+ * @brief [MemoryTest] 스레드 안전 풀은 여러 스레드가 동시에 할당·해제해도 블록을 겹쳐 주지 않는다
+ * @details 잠금은 `UniqueLock{ SpinLock, defer_lock }` 이다 — 이른 반환마다 unlock 을 손으로 적으면 하나만 빠져도
+ *          데드락이다. 그 잠금이 상호 배제를 지키는지 본다.
+ */
+SW_TEST_CASE( MemoryTest, ThreadSafePoolNeverHandsOutTheSameBlockTwice )
+{
+    sw::PoolAllocator pool{ 32, 64, true };
+
+    constexpr uint32        kThreadCount     = 4;
+    constexpr uint32        kBlocksPerThread = 200;
+    sw::vector<std::thread> listWorker;
+    sw::mutex               collectMutex;
+    sw::vector<void*>       listAll;
+
+    for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
+    {
+        listWorker.emplace_back( [&]()
+        {
+            sw::vector<void*> listLocal;
+            for ( uint32 index = 0; index < kBlocksPerThread; ++index )
+            {
+                listLocal.push_back( pool.allocate() );
+            }
+
+            sw::ScopedLock<sw::mutex> lock{ collectMutex };
+            for ( void* pBlock : listLocal )
+            {
+                listAll.push_back( pBlock );
+            }
+        } );
+    }
+    for ( std::thread& worker : listWorker )
+    {
+        worker.join();
+    }
+
+    SW_EXPECT_EQUAL( static_cast<size_t>( kThreadCount * kBlocksPerThread ), listAll.size() );
+
+    // 같은 주소를 두 번 내줬으면 두 소유자가 같은 메모리를 쓴다.
+    sw::VectorUtil::sort( listAll );
+    uint32 duplicateCount = 0;
+    for ( size_t index = 1; index < listAll.size(); ++index )
+    {
+        if ( listAll[index] == listAll[index - 1] )
+            ++duplicateCount;
+    }
+    SW_EXPECT_TRUE_MSG( duplicateCount == 0, "풀이 같은 블록을 두 번 내줬다" );
+}
+
+/**
+ * @brief [MemoryTest] 스레드 안전 풀에 여러 스레드가 할당과 반납을 섞어 넣어도 자유 목록이 깨지지 않는다
+ * @details 자유 목록 잠금이 스핀(`SpinLock`)이다 — 넣기(반납)와 빼기(할당)가 겹치는 모양을 두드린다. 목록이 깨지면 같은 블록을 두 번 주거나
+ *          (Debug) 반납 검사가 단언한다. 끝에 모두 반납한 뒤 한 번에 다시 받은 블록이 서로 다르면 목록이 온전하다.
+ */
+SW_TEST_CASE( MemoryTest, ThreadSafePoolSurvivesInterleavedAllocateAndFree )
+{
+    sw::PoolAllocator pool{ 32, 16, true };
+
+    constexpr uint32        kThreadCount = 4;
+    constexpr uint32        kRoundCount  = 2000;
+    constexpr uint32        kHeldCount   = 8;
+    sw::vector<std::thread> listWorker;
+    sw::atomic<uint32>      failureCount{ 0 };
+
+    for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
+    {
+        listWorker.emplace_back( [&pool, &failureCount, threadIndex]()
+        {
+            void* arrHeld[kHeldCount] = {};
+            for ( uint32 round = 0; round < kRoundCount; ++round )
+            {
+                const uint32 slot = round % kHeldCount;
+                if ( arrHeld[slot] != nullptr )
+                {
+                    // 받은 동안 다른 스레드가 같은 블록을 받았으면 써 둔 표시가 바뀐다.
+                    if ( *static_cast<uint32*>( arrHeld[slot] ) != threadIndex )
+                        failureCount.fetch_add( 1, std::memory_order_relaxed );
+                    pool.free( arrHeld[slot] );
+                }
+                arrHeld[slot] = pool.allocate();
+                if ( arrHeld[slot] == nullptr )
+                {
+                    failureCount.fetch_add( 1, std::memory_order_relaxed );
+                    continue;
+                }
+                *static_cast<uint32*>( arrHeld[slot] ) = threadIndex;
+            }
+            for ( void* pBlock : arrHeld )
+            {
+                pool.free( pBlock );
+            }
+        } );
+    }
+    for ( std::thread& worker : listWorker )
+    {
+        worker.join();
+    }
+    SW_EXPECT_EQUAL( 0u, failureCount.load() );
+
+    // 모두 반납했다 — 다시 받는 블록끼리 겹치지 않아야 한다.
+    sw::vector<void*> listAll;
+    for ( uint32 index = 0; index < kThreadCount * kHeldCount; ++index )
+    {
+        listAll.push_back( pool.allocate() );
+    }
+    sw::VectorUtil::sort( listAll );
+    uint32 duplicateCount = 0;
+    for ( size_t index = 1; index < listAll.size(); ++index )
+    {
+        if ( listAll[index] == listAll[index - 1] )
+            ++duplicateCount;
+    }
+    SW_EXPECT_TRUE_MSG( duplicateCount == 0, "섞어 넣은 뒤 자유 목록이 같은 블록을 두 번 내줬다" );
+}
+
+/**
+ * @brief [MemoryTest] 담을 수 없는 크기는 주소를 만들어 주지 않는다
+ * @details 할당기 둘이 모두 `size + 무언가` 로 크기를 정한다 — `size` 가 크면 그 합이 **뒤집혀
+ *          작아진다.** 그러면 (1) 요청보다 작은 블록이 잡히고, (2) `오프셋 + size <= 용량` 검사가
+ *          통과해 블록 밖을 가리키는 주소가 정상 할당인 척 돌아간다. 쓰는 순간 남의 메모리다.
+ *          이런 크기는 어차피 할당될 수 없으므로 nullptr 로 끝내는 것이 맞다.
+ */
+SW_TEST_CASE( MemoryTest, AbsurdSizesReturnNullInsteadOfAWrappedBlock )
+{
+    constexpr size_t kNearMax = ~size_t( 0 ) - 8;
+
+    // 1) 선형 할당기 — `size + alignment` 가 뒤집히면 작은 블록을 끝없이 늘린다.
+    {
+        sw::LinearAllocator linear{ 4096 };
+        SW_EXPECT_TRUE_MSG( linear.allocate( kNearMax, 64 ) == nullptr,
+                            "담을 수 없는 크기에 주소를 돌려줬습니다" );
+        SW_EXPECT_TRUE( linear.allocate( ~size_t( 0 ), 16 ) == nullptr );
+
+        void* pSmall = linear.allocate( 128, 16 );
+        SW_EXPECT_TRUE( pSmall != nullptr );
+        SW_EXPECT_TRUE( reinterpret_cast<uintptr_t>( pSmall ) % 16 == 0 );
+    }
+
+    // 2) 바닥의 Memory — 헤더 크기를 더하다 뒤집히면 헤더 쓰기가 곧바로 범위를 넘는다.
+    {
+        SW_EXPECT_TRUE( sw::Memory::allocate( ~size_t( 0 ) ) == nullptr );
+        SW_EXPECT_TRUE( sw::Memory::allocateAligned( ~size_t( 0 ), 64 ) == nullptr );
+
+        void* pSmall = sw::Memory::allocate( 64 );
+        SW_REQUIRE_TRUE( pSmall != nullptr );
+        sw::Memory::free( pSmall );
+    }
+}
+
+/**
+ * @brief [MemoryTest] 원소 개수 × 크기가 뒤집히면 던진다 — 작은 블록을 내주지 않는다
+ * @details `sw::Allocator<T>::allocate( n )` 은 `n * sizeof( T )` 로 바이트 수를 구한다. 그 곱이
+ *          뒤집히면 요청보다 훨씬 작은 블록이 잡히고, 호출부는 원소 n 개를 쓸 수 있다고 믿고
+ *          그 밖으로 나간다. 한계는 `vector::max_size()` 와 같은 `SIZE_MAX / sizeof(T)` 다.
+ *          표준 할당기가 같은 자리에서 던지는 이유가 이것이다.
+ */
+SW_TEST_CASE( MemoryTest, AllocatorRejectsElementCountThatOverflows )
+{
+    sw::Allocator<int64> allocator;
+
+    // sizeof(int64) == 8 이므로 max_size 는 SIZE_MAX/8 이다. 그 위는 곱이 뒤집힌다.
+    const size_t overflowingCount = ( ~size_t( 0 ) / 8 ) + 1;
+
+    bool bThrew = false;
+    try
+    {
+        int64* pMemory = allocator.allocate( overflowingCount );
+        allocator.deallocate( pMemory, overflowingCount );
+    }
+    catch ( const std::bad_alloc& )
+    {
+        bThrew = true;
+    }
+    SW_EXPECT_TRUE_MSG( bThrew, "곱이 뒤집히는 개수에 블록을 내줬습니다 — 호출부가 그 밖으로 나갑니다" );
+
+    // vector 가 말하는 한계와 실제로 같은 자리인지 못박는다.
+    sw::vector<int64> listValue;
+    SW_EXPECT_EQUAL( ~size_t( 0 ) / sizeof( int64 ), listValue.max_size() );
+
+    bool bReserveThrew = false;
+    try
+    {
+        listValue.reserve( overflowingCount );
+    }
+    catch ( const std::bad_alloc& )
+    {
+        bReserveThrew = true;
+    }
+    SW_EXPECT_TRUE_MSG( bReserveThrew, "vector 가 max_size 를 넘는 reserve 를 받아들였습니다" );
+    SW_EXPECT_TRUE( listValue.empty() );
+
+    // 평범한 크기는 그대로 된다 — "다 막는다" 로 굳지 않는다.
+    listValue.reserve( 16 );
+    listValue.push_back( 42 );
+    SW_EXPECT_EQUAL( size_t( 1 ), listValue.size() );
+    SW_EXPECT_EQUAL( int64( 42 ), listValue[0] );
+}
+
+/**
+ * @brief [MemoryTest] 풀의 자유 목록이 고리가 되지 않는지 검증(회귀 가드)
+ * @details 같은 블록을 두 번 반납하면 `_pNext` 가 자기 자신을 가리켜 목록이 자기 고리가 된다 —
+ *          그 뒤 모든 할당이 같은 블록을 돌려주고, 서로 다른 두 객체가 같은 주소에 앉는다(파괴 경로의
+ *          check-then-set 경쟁이 이렇게 드러난다).
+ *
+ *          Debug 에서는 `PoolAllocator::free` 가 두 번째 반납 그 자리에서 단언으로
+ *          멈춘다(표식 하나로 O(1) 에 본다 — 목록을 훑으면 해제가 O(n) 이 된다). 그 단언은
+ *          프로세스를 세우므로 테스트로 부를 수 없고, 여기서는 정상 순환이 그대로인지를
+ *          지킨다: 한 바퀴 돌린 뒤 새로 받은 블록들이 전부 다른 주소여야 한다.
+ */
+SW_TEST_CASE( MemoryTest, PoolFreeListDoesNotLoopAfterChurn )
+{
+    constexpr uint32  kBlockCount = 16;
+    sw::PoolAllocator pool{ 64, kBlockCount, false };
+
+    sw::vector<void*> listBlock;
+    listBlock.reserve( kBlockCount );
+    for ( uint32 index = 0; index < kBlockCount; ++index )
+    {
+        void* pBlock = pool.allocate();
+        SW_REQUIRE_NOT_NULL( pBlock );
+        listBlock.push_back( pBlock );
+    }
+
+    for ( void* pBlock : listBlock )
+    {
+        pool.free( pBlock );
+    }
+
+    sw::unordered_set<void*> setFresh;
+    for ( uint32 index = 0; index < kBlockCount; ++index )
+    {
+        void* pBlock = pool.allocate();
+        SW_REQUIRE_NOT_NULL( pBlock );
+        setFresh.insert( pBlock );
+    }
+
+    // 고리가 생겼으면 여기가 1 이 된다.
+    SW_EXPECT_EQUAL( size_t( kBlockCount ), setFresh.size() );
+}
+
+namespace
+{
+    struct alignas( 64 ) CacheLineAlignedInternal
+    {
+        uint8 _value{ 7 };
+    };
+
+    struct alignas( 16 ) SixteenAlignedInternal
+    {
+        float32 _arrValue[4]{ 1.f, 2.f, 3.f, 4.f };
+    };
+
+    /**
+     * @brief 할당 관찰자 테스트의 기록입니다. 다른 스레드(로거 등)도 같은 관찰자를 지나므로 테스트가 고른 크기의 블록만 셉니다.
+     */
+    struct AllocationObserverRecordInternal
+    {
+        static constexpr size_t kProbeSize = 777773; ///< 다른 코드가 우연히 잡지 않을 크기
+
+        static sw::atomic<const void*> s_pLastAllocated;
+        static sw::atomic<uint32>      s_allocateCount;
+        static sw::atomic<uint32>      s_freeCount;
+        static sw::atomic<const void*> s_pWatchedFree; ///< 이 주소의 해제만 센다
+
+        static void onAllocate( const void* pPointer, size_t size, sw::MemoryTag )
+        {
+            if ( size != kProbeSize )
+                return;
+            s_pLastAllocated.store( pPointer );
+            s_allocateCount.fetch_add( 1 );
+        }
+
+        static void onFree( const void* pPointer, sw::MemoryTag )
+        {
+            if ( pPointer != nullptr && pPointer == s_pWatchedFree.load() )
+                s_freeCount.fetch_add( 1 );
+        }
+    };
+
+    sw::atomic<const void*> AllocationObserverRecordInternal::s_pLastAllocated{ nullptr };
+    sw::atomic<uint32>      AllocationObserverRecordInternal::s_allocateCount{ 0 };
+    sw::atomic<uint32>      AllocationObserverRecordInternal::s_freeCount{ 0 };
+    sw::atomic<const void*> AllocationObserverRecordInternal::s_pWatchedFree{ nullptr };
+} // namespace
+
+/**
+ * @brief [MemoryTest] `make_unique` 로 만든 과정렬 타입은 제 정렬로 잡히고, 소유자가 같은 힙 계열로 푼다.
+ * @details 잡기와 풀기가 다른 힙 계열이면 힙이 깨진다(16 바이트 정렬 타입은 MSVC 의 `max_align_t` 가 8 이라 해제만 정렬 해제 `_aligned_free` 가 되는 식).
+ *          64 바이트 정렬 타입(`ParallelGroup` 등)이 16 바이트 정렬로 잡히는 일도 이 반복이 잡는다.
+ */
+SW_TEST_CASE( MemoryTest, MakeUniqueHonoursOverAlignmentAndFreesWithTheSameHeap )
+{
+    for ( uint32 repeat = 0; repeat < 32; ++repeat )
+    {
+        sw::unique_ptr<CacheLineAlignedInternal> pLine = sw::make_unique<CacheLineAlignedInternal>();
+        SW_REQUIRE_NOT_NULL( pLine.get() );
+        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( pLine.get() ) % 64 ) );
+        SW_EXPECT_EQUAL( 7u, static_cast<uint32>( pLine->_value ) );
+
+        sw::unique_ptr<SixteenAlignedInternal> pSixteen = sw::make_unique<SixteenAlignedInternal>();
+        SW_REQUIRE_NOT_NULL( pSixteen.get() );
+        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( pSixteen.get() ) % 16 ) );
+    }
+
+    // 컨테이너(`sw::Allocator`)도 원소 정렬을 지킨다.
+    sw::vector<CacheLineAlignedInternal> listLine;
+    listLine.resize( 5 );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( listLine.data() ) % 64 ) );
+}
+
+namespace
+{
+    /** @brief 기본 정렬 기반 형식입니다(과정렬 파생을 기반 포인터로 지우는 테스트). */
+    struct DefaultAlignedBaseInternal
+    {
+        int32 _baseValue{ 3 };
+        virtual ~DefaultAlignedBaseInternal() = default;
+    };
+
+    /** @brief 64 바이트 정렬 파생 형식입니다. 정렬 할당으로 잡히고 기반 해제자로 풀린다. */
+    struct alignas( 64 ) OverAlignedDerivedInternal final : public DefaultAlignedBaseInternal
+    {
+        int32 _derivedValue{ 9 };
+    };
+} // namespace
+
+/**
+ * @brief [MemoryTest] 해제 길이 하나라 정렬 블록 · 과정렬 파생을 기반 포인터로 지우는 소유자도 같은 `Memory::free` 로 푼다
+ * @details 예전에는 정렬 해제 짝(`freeAligned`)이 달라 기반 해제자로의 변환을 컴파일 오류로 막았다. ASan · CRT 디버그 힙이 잘못된 해제를 잡는다.
+ */
+SW_TEST_CASE( MemoryTest, OverAlignedDerivedFreesThroughBaseOwner )
+{
+    for ( uint32 repeat = 0; repeat < 16; ++repeat )
+    {
+        sw::unique_ptr<DefaultAlignedBaseInternal> pBase = sw::make_unique<OverAlignedDerivedInternal>();
+        SW_REQUIRE_NOT_NULL( pBase.get() );
+        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( pBase.get() ) % 64 ) );
+        SW_EXPECT_EQUAL( 3, pBase->_baseValue );
+    }
+
+    void* pAligned = sw::Memory::allocateAligned( 100, 256 );
+    SW_REQUIRE_NOT_NULL( pAligned );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( pAligned ) % 256 ) );
+    sw::Memory::free( pAligned );
+}
+
+/**
+ * @brief [MemoryTest] `makeFixedCountArray` 는 원소를 값 초기화하고 정렬을 지키며, `make_unique<T[]>` 도 같은 경로로 잡는다
+ */
+SW_TEST_CASE( MemoryTest, NewArrayValueInitializesAndKeepsAlignment )
+{
+    sw::FixedCountArray<CacheLineAlignedInternal, 5> arrAligned = sw::makeFixedCountArray<CacheLineAlignedInternal, 5>();
+    SW_REQUIRE_NOT_NULL( arrAligned.get() );
+    for ( uint32 index = 0; index < 5; ++index )
+    {
+        SW_EXPECT_EQUAL( 0u, static_cast<uint32>( reinterpret_cast<uintptr_t>( arrAligned.get() + index ) % 64 ) );
+        SW_EXPECT_EQUAL( 7u, static_cast<uint32>( arrAligned.get()[index]._value ) );
+    }
+    arrAligned.reset();
+
+    sw::unique_ptr<uint64[]> arrWord = sw::make_unique<uint64[]>( 33 );
+    SW_REQUIRE_NOT_NULL( arrWord.get() );
+    for ( uint32 index = 0; index < 33; ++index )
+    {
+        SW_EXPECT_EQUAL( 0ull, arrWord[index] );
+    }
+}
+
+/**
+ * @brief [MemoryTest] 할당 관찰자는 관찰 중에 잡힌 블록의 해제만 알린다
+ * @details 외부 프로파일러(Tracy)는 짝 없는 해제를 받으면 기록을 멈춘다. 관찰자를 걸기 전에 잡은 블록을 나중에 풀 때 알리면 안 된다.
+ *          배포본은 헤더가 없어 관찰자를 지원하지 않는다(아무것도 알리지 않는다).
+ */
+SW_TEST_CASE( MemoryTest, AllocationObserverSeesOnlyBlocksAllocatedWhileAttached )
+{
+    using Record = AllocationObserverRecordInternal;
+    static constexpr sw::MemoryAllocationObserver kObserver{ &Record::onAllocate, &Record::onFree };
+    // 센 값은 정적이다 — 회차(`--test-repeat`)마다 0 에서 시작한다
+    Record::s_allocateCount.store( 0 );
+    Record::s_freeCount.store( 0 );
+    Record::s_pLastAllocated.store( nullptr );
+
+    void* pBefore = sw::Memory::allocate( Record::kProbeSize );
+    SW_REQUIRE_NOT_NULL( pBefore );
+
+    sw::Memory::AllocationObserverSubscription registration = sw::Memory::registerAllocationObserver( &kObserver );
+    Record::s_pWatchedFree.store( pBefore );
+    sw::Memory::free( pBefore );
+    [[maybe_unused]] const uint32 freeOfUnobserved = Record::s_freeCount.load();
+
+    void* pDuring = sw::Memory::allocate( Record::kProbeSize );
+    SW_REQUIRE_NOT_NULL( pDuring );
+    Record::s_pWatchedFree.store( pDuring );
+    sw::Memory::free( pDuring );
+    registration.reset();
+
+#if defined( SW_SHIPPING )
+    SW_EXPECT_EQUAL( 0u, Record::s_allocateCount.load() );
+    SW_EXPECT_EQUAL( 0u, Record::s_freeCount.load() );
+#else
+    SW_EXPECT_EQUAL( 0u, freeOfUnobserved );
+    SW_EXPECT_EQUAL( 1u, Record::s_allocateCount.load() );
+    SW_EXPECT_TRUE( Record::s_pLastAllocated.load() == pDuring );
+    SW_EXPECT_EQUAL( 1u, Record::s_freeCount.load() );
+#endif
+
+    // 뗀 뒤에는 아무것도 오지 않는다.
+    void* pAfter = sw::Memory::allocate( Record::kProbeSize );
+    sw::Memory::free( pAfter );
+#if !defined( SW_SHIPPING )
+    SW_EXPECT_EQUAL( 1u, Record::s_allocateCount.load() );
+#endif
+}
+
+/** @brief [MemoryTest] 재는 구간은 들어올 때의 태그로 남긴 것만 센다 — 놓은 것 · 다른 태그 · 안쪽에서 잰 것은 세지 않는다 */
+SW_TEST_CASE( MemoryTest, AllocationMeterCountsRetainedBytesOfItsTag )
+{
+    if ( sw::kMemoryTagScopesEnabled == false )
+        return;
+    const sw::ScopedMemoryTag outerScope{ sw::MemoryTag::Material };
+    void*                     pKept      = nullptr;
+    void*                     pNested    = nullptr;
+    void*                     pOther     = nullptr;
+    uint64                    innerBytes = 0;
+    uint64                    outerBytes = 0;
+    {
+        const sw::ScopedAllocationMeter outer;
+        pKept = sw::Memory::allocate( 100 );
+        sw::Memory::free( sw::Memory::allocate( 5000 ) );
+        {
+            const sw::ScopedMemoryTag textureScope{ sw::MemoryTag::Texture };
+            pOther = sw::Memory::allocate( 700 );
+        }
+        {
+            const sw::ScopedAllocationMeter inner;
+            pNested    = sw::Memory::allocate( 30 );
+            innerBytes = inner.getRetainedBytes();
+        }
+        outerBytes = outer.getRetainedBytes();
+    }
+    sw::Memory::free( pKept );
+    sw::Memory::free( pNested );
+    sw::Memory::free( pOther );
+    SW_EXPECT_EQUAL( uint64{ 30 }, innerBytes );
+    SW_EXPECT_EQUAL( uint64{ 100 }, outerBytes );
+}

@@ -83,14 +83,13 @@ function(sw_read_source_folder_table TABLE KEY FOLDER_NAME OUT_VAR)
 	set(${OUT_VAR} ${list_pattern} PARENT_SCOPE)
 endfunction()
 
-# 배포 구성이 짓지 않는 개발 전용 소스 — 기능 폴더의 단위 테스트(`Tests/`)와 개발 전용 단위 폴더(`Dev/` — 호스트의 개발 계층 · 서버 개발 조종 · 에디터 모듈 개발 경로).
-# `Tests/` 줄은 테스트를 `Test/Unit/` 으로 옮기기 전까지만 둔다. 옮긴 테스트는 배포 구성이 `Test/` 뿌리를 훑지 않아 빠진다(SourceTree.cmake).
+# 배포 구성이 짓지 않는 개발 전용 단위 폴더(`Dev/` — 호스트의 개발 계층 · 서버 개발 조종 · 에디터 모듈 개발 경로). 테스트는 여기 없다 — 배포 구성은 `Test/` 뿌리를 훑지 않는다(SourceTree.cmake).
 # 파일 이름 꼬리로 빼지 않는다: 개발 명령 · 캐시 리로드 · 온라인 개발 대체물은 기능 파일에 두고 등록 매크로가 배포에서 등록하지 않는다(`docs/agents/CppStyle.md "Build configuration switches"`).
 #
 # `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Rules/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
 # 편의라 개발 기능이 DevTools 대신 엔진 곳곳에 쌓였다(린트가 뒤에서 막았다). 표 밖 `Source/` 의 `Dev/` 폴더는 configure 가 멈춘다. 언리얼이 개발 코드를 Developer 모듈 단위로만 빼는 자리다.
 sw_read_source_folder_table("${CMAKE_SOURCE_DIR}/Config/Rules/Build/DevFolders.json" _devFolderAllowed Dev dev_folder_patterns)
-set(SW_DEV_ONLY_SOURCE_PATTERNS "/Tests/" ${dev_folder_patterns})
+set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 
 # 전용 서버가 짓지 않는 클라이언트 전용 소스와 클라이언트 구성이 짓지 않는 서버 전용 소스 — 자리는 표(`SW_TARGET_FOLDER_TABLE`)에 적는다.
 # 공유 코드는 그 헤더를 include 하지 않는다 — 서버 구성 가드 `serverbuild` 는 `Client/`, 클라이언트 구성 가드 `clientbuild` 는 `Server/` 폴더의 헤더를 막는다

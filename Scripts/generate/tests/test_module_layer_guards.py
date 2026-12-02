@@ -76,8 +76,6 @@ class LayerLookupTest(unittest.TestCase):
     def test_core_tests_and_root_sources_take_the_top_layer(self) -> None:
         map_layer = {"Foundation": 0, "Log": 5, "Log/Backend": 11, "Network": 12}
         self.assertEqual(find_core_layer(map_layer, "Log/Backend/AsyncLogBackend.cpp", True), 11)
-        self.assertEqual(find_core_layer(map_layer, "Foundation/Tests/TestTypes.cpp", True), 12)
-        self.assertEqual(find_core_layer(map_layer, "Foundation/Tests/TestHelper.h", False), 12)
         self.assertEqual(find_core_layer(map_layer, "CoreTests.cpp", True), 12)
         self.assertIsNone(find_core_layer(map_layer, "CoreMinimal.h", False))
         self.assertIsNone(find_core_layer(map_layer, "Unknown/X.cpp", True))

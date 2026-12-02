@@ -24,7 +24,7 @@ from pathlib import Path
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
 
-SCENARIO_ROOTS = ("Content", "IntegrationTests", "Test")
+SCENARIO_ROOTS = ("Content", "Test")
 _SEP = r"[ \t]*\r?\n[ \t]*"
 _EXPECT_REPLY = rf"(?:{_SEP}<ExpectLog id=\"DevCommand\.Reply\"[^>]*/>)?"
 _ADVANCE = rf"(?:{_SEP}<AdvanceSimulation frames=\"\d+\"/>)?"

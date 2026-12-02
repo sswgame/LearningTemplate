@@ -192,22 +192,22 @@ class FolderLayoutRule(LintRule):
     def self_check(self) -> None:
         table = {"_bannedFolderNames": {"Utils": "기능 이름으로"}, "_componentFolderModel": ["Source/GameFramework/Runtime/"], "_componentSuffixes": ["Component"]}
         list_problem = find_problems(["Source/Engine/Utils/A.h", "Source/Engine/utils/B.h", "Source/Engine/X/Component/FooComponent.h",
-                                    "Source/Engine/X/Component/FooQuery.h", "Source/GameFramework/Runtime/Component/Any.h", "Source/Engine/X/Component/Tests/T.cpp"], table)
+                                    "Source/Engine/X/Component/FooQuery.h", "Source/GameFramework/Runtime/Component/Any.h", "Test/Unit/Engine/X/Component/T.cpp"], table)
         assert list_problem == ["Source/Engine/Utils/: 잡동사니 폴더 'Utils' — 기능 이름으로", "Source/Engine/utils/: 잡동사니 폴더 'utils' — 기능 이름으로",
                                "Source/Engine/X/Component/FooQuery.h: `Component/` 에는 컴포넌트만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`(FolderLayout 4 절)"], list_problem
 
         banned = {"Types": "내용으로", "Defines": "내용으로"}
         assert find_banned_stem("Source/Engine/Gameplay/AppearanceTypes.h", banned) == "Types"   # 양성
         assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h", banned) is None   # 음성: 온라인 키트 뼈대 자리
-        assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/Tests/TestChatTypes.cpp", banned) is None   # 음성: 뼈대 자리의 테스트
-        assert find_banned_stem("Source/GameFramework/Kits/Feature/Online/Chat/Runtime/Tests/TestTradeTypes.cpp", banned) == "Types"   # 양성: 다른 키트 이름
+        assert find_banned_stem("Test/Unit/GameFramework/Kits/Feature/Online/Chat/Runtime/TestChatTypes.cpp", banned) is None   # 음성: 뼈대 자리의 테스트
+        assert find_banned_stem("Test/Unit/GameFramework/Kits/Feature/Online/Chat/Runtime/TestTradeTypes.cpp", banned) == "Types"   # 양성: 다른 키트 이름
         assert find_banned_stem("Source/Engine/Gameplay/TypeRegistry.h", banned) is None   # 음성: 끝 낱말이 아니다
 
         assert find_main_type_problem("Source/A/Foo.h", "namespace sw { class SW_API Foo final { }; }", True) is None
         assert find_main_type_problem("Source/A/IFoo.h", "struct IFoo { virtual void run() = 0; };", True) is None
         assert find_main_type_problem("Source/A/FooMath.h", "namespace sw::FooMath { float f(); }", True) is None   # 이름공간도 주인이다
         assert not is_main_type_target("Source/A/FooAPI.h") and not is_main_type_target("Source/A/FooExports.h")   # 내보내기 매크로 헤더
-        assert find_main_type_problem("Source/A/Tests/TestFoo.cpp", "SW_TEST_CHILD_ROLE( FooTest, Write ) {}", False) is None   # 테스트 자식 역할도 진입점
+        assert find_main_type_problem("Test/Unit/A/TestFoo.cpp", "SW_TEST_CHILD_ROLE( FooTest, Write ) {}", False) is None   # 테스트 자식 역할도 진입점
         assert find_main_type_problem("Source/A/ParserDefines.h", "namespace sw { constexpr int kA = 1; struct Annotation {}; }", True) is not None   # 양성
         assert find_main_type_problem("Source/A/Foo.h", "class FooBar {};", True) is not None   # 양성: 앞머리만 같은 이름
         assert find_main_type_problem("Source/A/SpinLock.h", 'class SW_CAPABILITY( "SpinLock" ) SpinLock { };', True) is None   # 인자 있는 속성 매크로

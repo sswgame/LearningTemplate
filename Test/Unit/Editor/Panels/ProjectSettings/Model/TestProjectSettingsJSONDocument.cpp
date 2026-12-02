@@ -1,0 +1,274 @@
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
+#include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
+#include "Core/String/formatString.h"
+
+#include "Editor/Common/Asset/AssetWriter.h"
+#include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.h"
+#include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+using namespace sw::editor;
+
+namespace
+{
+    /** @brief 테스트마다 새로 만드는 창 스택의 한도입니다. */
+    constexpr UndoBufferLimit kTestLimit{ 64, 1u << 20 };
+} // namespace
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 저장소의 `Config/` JSON 은 모두 고칠 수 있게 열리고 다시 쓰면 바이트까지 같다 — 손으로 맞춘 한 줄 객체도 원문 범위로 쓴다
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EveryConfigFileRoundTrips )
+{
+    const AbsolutePath   configFolder = ProcessRoots::get()._project.join( ProjectSettingsEntry::kTableFolder );
+    vector<AbsolutePath> listPath;
+    SW_REQUIRE_TRUE( FileUtil::collectFiles( configFolder, ".json", listPath, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( listPath.size() > 30u );
+    for ( const AbsolutePath& path : listPath )
+    {
+        string text;
+        SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
+        CommandStack                documentStack{ kTestLimit };
+        ProjectSettingsJSONDocument document{ documentStack };
+        SW_EXPECT_TRUE_MSG( document.openText( path, text ).has_value(), path.c_str() );
+        fixed_string<constant::buffer::kMax512> message;
+        formatstring( message.data(), message.capacity(), "%# does not round-trip", path.str() );
+        SW_EXPECT_TRUE_MSG( document.getReadOnlyReason() != ProjectSettingsReadOnlyReason::LayoutNotPreserved, message.c_str() );
+        SW_EXPECT_TRUE_MSG( document.makeText() == text, message.c_str() );
+        SW_EXPECT_FALSE( document.isUnsaved() );
+    }
+}
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 글 · 수 · 불 바꾸기, 배열 원소 더하기 · 빼기, 객체 키 더하기가 파일 모양(들여쓰기 2 · 끝 줄바꿈 · 키 순서)을 지킨다. JSON 수가 아닌 글 · 겹친 키는 거절한다
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, EditsKeepTheFileShape )
+{
+    const string                text = "{\n  \"_comment\": \"표\",\n  \"limit\": 0.5,\n  \"on\": true,\n  \"names\": [\n    \"a\"\n  ]\n}\n";
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Rules/Lint/Sample.json" ), text ).has_value() );
+    SW_EXPECT_EQUAL( document.makeText(), text );
+    SW_EXPECT_EQUAL( document.countLeaves(), 4u );
+
+    const ProjectSettingsJSONNode& root = document.getNode( ProjectSettingsJSONDocument::kRootNode );
+    SW_REQUIRE_EQUAL( root._listChild.size(), size_t{ 4 } );
+    const uint32 limit = root._listChild[1];
+    const uint32 bOn   = root._listChild[2];
+    const uint32 names = root._listChild[3];
+    SW_EXPECT_FALSE( document.setLeafText( limit, "0." ) ); // 치는 도중의 글은 수가 아니다
+    SW_EXPECT_FALSE( document.setLeafText( bOn, "yes" ) );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+    SW_EXPECT_TRUE( document.setLeafText( limit, "0.25" ) );
+    SW_EXPECT_TRUE( document.setLeafText( bOn, "false" ) );
+    SW_EXPECT_TRUE( document.addArrayItem( names ).has_value() );
+    SW_EXPECT_TRUE( document.setLeafText( document.getNode( names )._listChild.back(), "b" ) );
+    SW_EXPECT_TRUE( document.addObjectMember( ProjectSettingsJSONDocument::kRootNode, "added" ) );
+    SW_EXPECT_FALSE( document.addObjectMember( ProjectSettingsJSONDocument::kRootNode, "limit" ) );
+    SW_EXPECT_TRUE( document.removeChild( ProjectSettingsJSONDocument::kRootNode, 0 ) );
+    SW_EXPECT_TRUE( document.isUnsaved() );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\n  \"limit\": 0.25,\n  \"on\": false,\n  \"names\": [\n    \"a\",\n    \"b\"\n  ],\n  \"added\": \"\"\n}\n" ) );
+}
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 객체 원소 배열에 더한 원소는 같은 키에 빈 값을 든다(격리 표의 `{ name, reason, expires }` 줄을 손으로 다시 치지 않는다)
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, AddedObjectItemCopiesTheKeys )
+{
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Rules/TestSelection/Q.json" ), "{\"list\":[{\"name\":\"t\",\"days\":3}]}" ).has_value() );
+    const uint32 list = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
+    SW_REQUIRE_TRUE( document.addArrayItem( list ).has_value() );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\"list\":[{\"name\":\"t\",\"days\":3},{\"name\":\"\",\"days\":0}]}" ) );
+}
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 도구가 만든 파일(`*.generated.json`)은 읽기 전용이다 — 고쳐도 다음 생성이 덮는다
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, GeneratedFileIsReadOnly )
+{
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/AssetReferenceFields.generated.json" ), "{\"a\":1}" ).has_value() );
+    SW_EXPECT_TRUE( document.isReadOnly() );
+    const uint32 value = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
+    SW_EXPECT_FALSE( document.setLeafText( value, "2" ) );
+    SW_EXPECT_FALSE( document.removeChild( ProjectSettingsJSONDocument::kRootNode, 0 ) );
+    SW_EXPECT_LOG( "ProjectSettingsJSON.SaveRefused" );
+    AssetWriter writer;
+    SW_EXPECT_FALSE( document.saveDocument( writer ) );
+}
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 손 모양(들여쓴 파일 안의 한 줄 객체)을 고치면 바뀐 값 · 더한 원소 밖은 원문 그대로다 — 한 줄 객체는 한 줄로 남고, 새 객체 원소만 파일 들여쓰기로 쓴다
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, HandLayoutIsKeptOnEdit )
+{
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Rules.json" ), "{\n    \"_listRule\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 30 }\n    ]\n}\n" ).has_value() );
+    SW_EXPECT_FALSE( document.isReadOnly() );
+    const uint32 listRule = document.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0];
+    const uint32 rule     = document.getNode( listRule )._listChild[0];
+    SW_EXPECT_TRUE( document.setLeafText( document.getNode( rule )._listChild[1], "40" ) );
+    SW_EXPECT_TRUE( document.addObjectMember( rule, "_note" ) );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_listRule\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40, \"_note\": \"\" }\n    ]\n}\n" ) );
+    SW_EXPECT_TRUE( document.removeChild( rule, 2 ) );
+    SW_REQUIRE_TRUE( document.addArrayItem( listRule ).has_value() );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{\n    \"_listRule\": [\n        { \"_folder\": \"Logs\", \"_keepCount\": 40 },\n        {\n            \"_folder\": \"\",\n"
+                                                  "            \"_keepCount\": 0\n        }\n    ]\n}\n" ) );
+}
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 되돌리기는 편집 한 단계씩 트리를 되돌리고 글도 원문 범위로 되살아난다. 글 칸을 치는 동안(위젯 활성)은 한 단계이고 칸을 떠난 뒤 `flushEdit` 가 올린다. 같은 값은 단계를 만들지 않는다
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, UndoRestoresEachEdit )
+{
+    const string                text        = "{ \"name\": \"a\", \"on\": true, \"list\": [ 1 ] }\n";
+    EditInteraction             interaction = EditInteraction::Commit; // 창의 `EditorWidgets::getEditInteraction` 자리
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack, SW_DELEGATE_LAMBDA( ProjectSettingsJSONDocument::InteractionDelegate, [&interaction]()
+    { return interaction; } ) };
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Dev/Undo.json" ), text ).has_value() );
+    const ProjectSettingsJSONNode& root         = document.getNode( ProjectSettingsJSONDocument::kRootNode );
+    const uint32                   name         = root._listChild[0];
+    const uint32                   bOn          = root._listChild[1];
+    const uint32                   list         = root._listChild[2];
+    uint32                         appliedCount = 0;
+    document.registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [&appliedCount]()
+    { ++appliedCount; } ) );
+
+    SW_EXPECT_TRUE( document.setLeafText( bOn, "true" ) ); // 같은 값
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 0 } );
+    interaction = EditInteraction::Continuous; // 글 칸을 치는 중
+    SW_EXPECT_TRUE( document.setLeafText( name, "ab" ) );
+    SW_EXPECT_TRUE( document.setLeafText( name, "abc" ) );
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 0 } ); // 구간을 쥐었다
+    SW_EXPECT_FALSE( documentStack.undo() );                         // 쥔 동안은 되돌리기를 거절한다
+    document.flushEdit();
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 0 } ); // 아직 치는 중
+    interaction = EditInteraction::Commit;                           // 칸을 떠났다
+    document.flushEdit();
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 1 } );
+    SW_EXPECT_TRUE( document.setLeafText( bOn, "false" ) );
+    SW_EXPECT_TRUE( document.addArrayItem( list ).has_value() );
+    SW_EXPECT_EQUAL( documentStack.getCommandCount(), size_t{ 3 } );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{ \"name\": \"abc\", \"on\": false, \"list\": [ 1, 0 ] }\n" ) );
+
+    SW_EXPECT_TRUE( documentStack.undo() );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{ \"name\": \"abc\", \"on\": false, \"list\": [ 1 ] }\n" ) );
+    SW_EXPECT_TRUE( documentStack.undo() );
+    SW_EXPECT_TRUE( documentStack.undo() );
+    SW_EXPECT_EQUAL( document.makeText(), text );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+    SW_EXPECT_FALSE( documentStack.undo() );
+    SW_EXPECT_TRUE( documentStack.redo() );
+    SW_EXPECT_EQUAL( document.makeText(), string( "{ \"name\": \"abc\", \"on\": true, \"list\": [ 1 ] }\n" ) );
+    SW_EXPECT_EQUAL( appliedCount, 4u ); // 넣을 때마다 창의 뒤처리가 돈다
+}
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 창의 표 페이지 둘은 스택 하나를 쓰되 미저장은 페이지마다 편집 단계 번호로 본다 — 한쪽을 되돌려도 다른 쪽의 미저장은 그대로다
+ * @details 언리얼 패키지마다 dirty · Godot history 마다 저장한 판과 같은 자리다.
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, SharedWindowStackKeepsUnsavedPerPage )
+{
+    CommandStack                windowStack{ kTestLimit };
+    ProjectSettingsJSONDocument lint{ windowStack };
+    ProjectSettingsJSONDocument quarantine{ windowStack };
+    SW_REQUIRE_TRUE( lint.openText( ProcessRoots::get()._project.join( "Config/Rules/Lint/A.json" ), "{\"a\":1}" ).has_value() );
+    SW_REQUIRE_TRUE( quarantine.openText( ProcessRoots::get()._project.join( "Config/Rules/TestSelection/B.json" ), "{\"b\":1}" ).has_value() );
+    SW_REQUIRE_TRUE( lint.setLeafText( lint.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
+    SW_REQUIRE_TRUE( quarantine.setLeafText( quarantine.getNode( ProjectSettingsJSONDocument::kRootNode )._listChild[0], "2" ) );
+    SW_REQUIRE_EQUAL( windowStack.getCommandCount(), size_t{ 2 } );
+
+    SW_REQUIRE_TRUE( windowStack.undo() ); // 맨 위(격리 표)부터 되돌린다
+    SW_EXPECT_FALSE( quarantine.isUnsaved() );
+    SW_EXPECT_TRUE( lint.isUnsaved() );
+
+    SW_REQUIRE_TRUE( quarantine.openText( ProcessRoots::get()._project.join( "Config/Rules/TestSelection/B.json" ), "{\"b\":1}" ).has_value() ); // 다시 읽기
+    SW_EXPECT_EQUAL( windowStack.getCommandCount(), size_t{ 1 } );                                                                               // 그 페이지 단계만 빠진다
+    SW_EXPECT_TRUE( lint.isUnsaved() );
+}
+
+/**
+ * @brief [ProjectSettingsJSONDocumentTest] 틀린 JSON 은 열지 않는다(닫힌 문서 — 저장으로 파일을 덮지 않는다)
+ */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, InvalidJSONDoesNotOpen )
+{
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
+    SW_EXPECT_LOG( "JSON.ParseError" );
+    SW_EXPECT_FALSE( document.openText( ProcessRoots::get()._project.join( "Config/Broken.json" ), "{ \"a\": }" ).has_value() );
+    SW_EXPECT_FALSE( document.isOpen() );
+    SW_EXPECT_LOG( "ProjectSettingsJSON.SaveRefused" );
+    AssetWriter writer;
+    SW_EXPECT_FALSE( document.saveDocument( writer ) );
+}
+
+/**
+ * @brief [ProjectSettingsEntryTest] 표 목록은 `Config/` 의 모든 JSON 이되 반사 형식 페이지가 든 파일은 뺀다(한 파일을 두 페이지가 들지 않는다). 이름은 `Config/` 아래 경로다
+ */
+SW_TEST_CASE( ProjectSettingsEntryTest, TablesSkipTypedFiles )
+{
+    const AbsolutePath           projectRoot = ProcessRoots::get()._project;
+    vector<ProjectSettingsEntry> listTyped( 1 );
+    listTyped[0]._absolutePath = projectRoot.join( "Config/Engine/EngineConfig.json" );
+    listTyped[0]._typeName     = "EngineConfig";
+    vector<ProjectSettingsEntry> listTable;
+    SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, listTyped, listTable ) );
+    bool bNamingWords = false;
+    for ( const ProjectSettingsEntry& table : listTable )
+    {
+        SW_EXPECT_TRUE( table.isTable() );
+        SW_EXPECT_NOT_EQUAL( table._page, string( "Engine/EngineConfig" ) );
+        bNamingWords = bNamingWords || table._page == "Rules/Lint/NamingWords";
+    }
+    SW_EXPECT_TRUE( bNamingWords );
+}
+
+/**
+ * @brief [ProjectSettingsEntryTest] 형식 페이지로 읽힌 게임 프리셋(Playground — 게임은 하나다, 구성 검사 BuildOptions.cmake)은 표 페이지로 나오지 않는다
+ */
+SW_TEST_CASE( ProjectSettingsEntryTest, GamePresetIsTypedNotTable )
+{
+    const AbsolutePath           projectRoot = ProcessRoots::get()._project;
+    vector<ProjectSettingsEntry> listTyped( 1 );
+    listTyped[0]._page         = "GameConfig";
+    listTyped[0]._typeName     = "GameConfig";
+    listTyped[0]._relativePath = "Config/Game/Playground.json";
+    listTyped[0]._absolutePath = projectRoot.join( listTyped[0]._relativePath );
+
+    vector<ProjectSettingsEntry> listTable;
+    SW_REQUIRE_TRUE( ProjectSettingsEntry::collectTables( projectRoot, listTyped, listTable ) );
+    for ( const ProjectSettingsEntry& table : listTable )
+    {
+        SW_EXPECT_FALSE( StringUtil::startsWith( table._relativePath, "Config/Game/" ) );
+    }
+}
+
+/** @brief [ProjectSettingsJSONDocumentTest] 자동 저장 사본 글을 입히면 값은 사본이고 저장 기준은 디스크 글이라 바뀐 상태다. 틀린 글은 문서를 건드리지 않는다 */
+SW_TEST_CASE( ProjectSettingsJSONDocumentTest, RestoredCopyIsAnUnsavedEdit )
+{
+    const string                text     = "{\n  \"limit\": 0.5,\n  \"names\": [\n    \"a\"\n  ]\n}\n";
+    const string                copyText = "{\n  \"limit\": 0.25,\n  \"names\": [\n    \"a\"\n  ]\n}\n";
+    CommandStack                documentStack{ kTestLimit };
+    ProjectSettingsJSONDocument document{ documentStack };
+    SW_REQUIRE_TRUE( document.openText( ProcessRoots::get()._project.join( "Config/Rules/Lint/Sample.json" ), text ).has_value() );
+    SW_REQUIRE_TRUE( document.restoreText( copyText ) );
+    SW_EXPECT_EQUAL( document.makeText(), copyText );
+    SW_EXPECT_TRUE( document.isUnsaved() );
+    SW_EXPECT_FALSE( documentStack.undo() );
+
+    SW_REQUIRE_TRUE( document.restoreText( text ) );
+    SW_EXPECT_FALSE( document.isUnsaved() ); // 디스크와 같은 글이면 바뀐 것이 없다
+}

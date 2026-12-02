@@ -395,7 +395,7 @@ namespace sw
         void discardViewTargets();
 
     private:
-        friend struct FrameRendererTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다(`Tests/FrameRendererTestAccess.h`)
+        friend struct FrameRendererTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다(`Test/Unit/Engine/Renderer/Frame/FrameRendererTestAccess.h`)
 
         /** @brief 컴퓨트 디스패치 상수 버퍼 한 항목입니다. 생성(`ensurePassResources`)과 해제(`releasePassResources`)가 같은 테이블을 돕니다. */
         struct ComputeConstantBufferRow

@@ -98,21 +98,17 @@ namespace sw
     } // namespace DevSourcePathInternal
 
     /**
-     * @brief @p pPath 가 테스트 소스면 true 입니다. 테스트 뿌리(`Test/Unit/` · `Test/Framework/` · `Test/Integration/`) 아래이거나, 옮기기 전 자리인 `Source/` 아래 `Tests/` 폴더 안이다.
+     * @brief @p pPath 가 테스트 소스(테스트 뿌리 `Test/Unit/` · `Test/Framework/` · `Test/Integration/` 아래)면 true 입니다.
      * @details 테스트 경로 판정은 여기 하나다(CMake 는 `SW_TEST_SOURCE_REGEX`, 파이썬은 `Scripts/common/paths.py` 의 `is_test_path` 가 같은 자리를 본다). 구분자는 `/` · `\` 둘 다 받는다.
      */
     constexpr bool isTestSourcePath( const char* pPath )
     {
-        using namespace DevSourcePathInternal;
-        const SourceRoot root = findSourceRoot( pPath );
-        if ( root._pRelative == nullptr )
-            return false;
-        return root._bTest || hasFolder( root._pRelative, "Tests" );
+        return DevSourcePathInternal::findSourceRoot( pPath )._bTest;
     }
 
     /**
      * @brief @p pPath 의 모듈 경로(`Engine/Audio/…`)를 가리킵니다. `Source/` 아래면 그 뒤, `Test/Unit/` 아래면 그 뒤(모듈 경로를 비춘 자리)다. 둘 다 아니면 nullptr 입니다.
-     * @details 테스트 케이스를 소스 폴더로 고르는 거르개(`--test-source` · `--test-editor`)가 테스트를 옮기기 전과 뒤에 같은 폴더 글로 고르게 한다.
+     * @details 테스트 케이스를 소스 폴더로 고르는 거르개(`--test-source` · `--test-editor`)가 `Source/<경로>/` 글로 그 짝 `Test/Unit/<경로>/` 의 테스트를 고르게 한다.
      */
     constexpr const char* findModuleRelativePath( const char* pPath )
     {
@@ -160,7 +156,6 @@ namespace sw
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/DevTools/Network/NetEmulationSubsystem.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchState.h" ) );
     static_assert( isDevelopmentSourcePath( "/home/u/Repo/Source/Games/Playground/Dev/PlaygroundAutoplay.cpp" ) );
-    static_assert( isDevelopmentSourcePath( "Source/Engine/Config/Tests/TestGlobalVariableMacro.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Developer/GameSettingsLaunchOverride.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Kits/Genre/RPG/ClassicJRPG/Dev/JRPGDevTools.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Kits/Genre/Strategy/RealTimeStrategy/Editor/X.cpp" ) );
@@ -171,18 +166,16 @@ namespace sw
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Animation/Dev/X.cpp" ) == false ); // 표 밖 Dev/ — CMake 도 configure 를 멈춘다
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/GameFramework/Runtime/Editor/X.cpp" ) == false );
     static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Tests.cpp" ) == false );
-    static_assert( isDevelopmentSourcePath( "Engine/Config/Tests/X.cpp" ) == false );
+    static_assert( isDevelopmentSourcePath( "D:/Repo/Source/Engine/Config/Tests/X.cpp" ) == false ); // 테스트 자리는 `Test/` 뿌리뿐이다
     static_assert( isDevelopmentSourcePath( "D:/Repo/Test/Unit/Engine/Config/TestGlobalVariableMacro.cpp" ) );
     static_assert( isDevelopmentSourcePath( "D:\\Repo\\Test\\Framework\\TestRunner.cpp" ) );
 
-    static_assert( isTestSourcePath( "D:/Repo/Source/Engine/Audio/Tests/TestMixer.cpp" ) );
     static_assert( isTestSourcePath( "D:/Repo/Test/Unit/Engine/Audio/TestMixer.cpp" ) );
     static_assert( isTestSourcePath( "/home/u/Repo/Test/Integration/Fuzz/FuzzEngineScope.cpp" ) );
     static_assert( isTestSourcePath( "D:/Test/Unit/Repo/Source/Engine/Audio/Mixer.cpp" ) == false ); // 체크아웃 경로의 같은 이름은 세지 않는다
     static_assert( isTestSourcePath( "D:/Repo/Source/Engine/Test/Mixer.cpp" ) == false );            // 뿌리는 `Test/Unit` · `Test/Framework` · `Test/Integration` 뿐
     static_assert( isTestSourcePath( "D:/Repo/Source/DevTools/Network/NetEmulationSubsystem.cpp" ) == false );
     static_assert( DevSourcePathInternal::matchPrefix( findModuleRelativePath( "D:/Repo/Test/Unit/Editor/Panels/TestX.cpp" ), "Editor/Panels/" ) != nullptr );
-    static_assert( DevSourcePathInternal::matchPrefix( findModuleRelativePath( "D:/Repo/Source/Editor/Panels/Tests/TestX.cpp" ), "Editor/Panels/" ) != nullptr );
     static_assert( findModuleRelativePath( "D:/Repo/Test/Framework/TestRunner.cpp" ) == nullptr );
 } // namespace sw
 
@@ -190,4 +183,4 @@ namespace sw
  * @brief 개발 등록 매크로(`pMacroName`)를 쓴 파일이 개발 전용 소스인지 컴파일에서 봅니다. 등록 매크로의 개발 구성 정의가 맨 앞에 둔다.
  * @details 배포 구성은 그 매크로 자체가 오류다(배포는 개발 전용 소스를 짓지 않는다). 개발 구성도 이 검사로 같은 자리를 지킨다 — 개발 빌드에서 바로 드러난다.
  */
-#define SW_DEV_REGISTRATION_PATH_CHECK( pMacroName ) static_assert( ::sw::isDevelopmentSourcePath( __FILE__ ), pMacroName " belongs in a development-only source (a folder of Config/Rules/Layers/DevFolders.json, Tests/ or Test/)" )
+#define SW_DEV_REGISTRATION_PATH_CHECK( pMacroName ) static_assert( ::sw::isDevelopmentSourcePath( __FILE__ ), pMacroName " belongs in a development-only source (a folder of Config/Rules/Layers/DevFolders.json or Test/)" )

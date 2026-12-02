@@ -1,0 +1,142 @@
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/Time/IClock.h"
+
+#include "Engine/Network/HTTPMessageParser.h"
+
+#include "GameFramework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
+#include "GameFramework/Runtime/Online/HTTP/OwnedHTTPClient.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+// OnlineProviderGroupTest — 키트 제공자 그룹(`OnlineProviderGroup<TConfig>`)의 틀: 적은 순서대로 제공자를 세우고, 하나라도 실패하면(비밀 없음 · 신뢰 PEM 없는 https · 빈 제공자)
+// 만든 것을 모두 버리고 제공자 이름을 붙인 오류로 멈춘다. 가짜 설정 형식이 계약을 준다. 실제 HTTP 클라이언트를 시작하지만 요청은 보내지 않는다(nogpu).
+
+namespace
+{
+    struct FakeProvider
+    {
+        sw::string _name;
+    };
+
+    /** @brief 항목의 `mode` 가 만들기의 결과를 고르는 가짜 설정입니다. */
+    struct FakeGroupConfig
+    {
+        using Provider = FakeProvider;
+
+        static constexpr const utf8* kProvidersOption = "_fakeProvidersFile";
+        static constexpr const utf8* kTrustOption     = "_fakeTrustFile";
+
+        sw::string _name;
+        sw::string _mode;
+
+        static sw::expected<void> readEntry( const sw::JSONValue& entry, FakeGroupConfig& outConfig )
+        {
+            outConfig._name = sw::OnlineProviderFile::readText( entry, "name" );
+            outConfig._mode = sw::OnlineProviderFile::readText( entry, "mode" );
+            return {};
+        }
+
+        static sw::expected<sw::unique_ptr<FakeProvider>> createProvider( const FakeGroupConfig& config, sw::string_view trustFile, sw::OnlineProviderClients& clients )
+        {
+            const sw::expected<sw::OwnedHTTPClient*> started = clients.startHTTPClient();
+            if ( started.has_value() == false )
+                return sw::unexpected( started.error() );
+            if ( config._mode == "noSecret" )
+                return sw::unexpected( sw::Error{ sw::ErrorKind::NotFound, "the secret environment variable is not set", "FAKE_ENV" } );
+            if ( config._mode == "https" )
+            {
+                const sw::SecureURL      url = sw::SecureURL::parseFromConfig( "https://provider.example" ).value();
+                const sw::expected<void> tls = ( *started )->registerHostTLS( url, trustFile, kTrustOption );
+                if ( tls.has_value() == false )
+                    return sw::unexpected( tls.error() );
+            }
+            if ( config._mode == "null" )
+                return sw::unique_ptr<FakeProvider>{};
+            return sw::make_unique<FakeProvider>( FakeProvider{ config._name } );
+        }
+
+        sw::string_view getProviderName() const { return _name; }
+    };
+
+    using FakeGroup = sw::OnlineProviderGroup<FakeGroupConfig>;
+
+    /** @brief 실패의 문장과 대상을 이은 글입니다(성공이면 빈 글). */
+    sw::string describe( const sw::expected<void>& result )
+    {
+        if ( result.has_value() )
+            return sw::string{};
+        sw::StringBuilder<sw::constant::buffer::kMax512> text;
+        text.appendFormat( "%# %#", result.error().message(), result.error().detail() );
+        return sw::string( text.view() );
+    }
+
+    sw::optional<sw::AbsolutePath> writeProviders( sw::string_view fileName, sw::string_view text )
+    {
+        const sw::AbsolutePath path = sw::test::makeScratchPath( fileName );
+        SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, text ).has_value() );
+        return path;
+    }
+} // namespace
+
+/**
+ * @brief [OnlineProviderGroupTest] 파일을 정하지 않으면 제공자 없이 성공하고, 정하면 적은 순서대로 모두 세운다
+ */
+SW_TEST_CASE( OnlineProviderGroupTest, BuildsEveryProviderInOrder )
+{
+    sw::SystemMonotonicClock clock;
+    FakeGroup                group;
+    SW_REQUIRE_TRUE( group.initialize( sw::nullopt, sw::nullopt, clock ) );
+    SW_EXPECT_EQUAL( 0, group.getProviderCount() );
+
+    const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "group.json", R"({ "providers": [ { "name": "a" }, { "name": "b" } ] })" );
+    SW_REQUIRE_TRUE( group.initialize( providersFile, sw::nullopt, clock ) );
+    SW_REQUIRE_EQUAL( 2, group.getProviderCount() );
+    SW_EXPECT_EQUAL( sw::string( "a" ), group.getProvider( 0 )->_name );
+    SW_EXPECT_EQUAL( sw::string( "b" ), group.getProvider( 1 )->_name );
+    group.shutdown();
+    SW_EXPECT_EQUAL( 0, group.getProviderCount() );
+}
+
+/**
+ * @brief [OnlineProviderGroupTest] 비밀이 없는 제공자 하나가 그룹 전체를 멈추고(가짜로 대신 뜨지 않는다), 앞서 세운 제공자도 버린다. 오류는 제공자 이름으로 시작한다
+ */
+SW_TEST_CASE( OnlineProviderGroupTest, MissingSecretDiscardsTheWholeGroup )
+{
+    sw::SystemMonotonicClock             clock;
+    FakeGroup                            group;
+    const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "secret.json", R"({ "providers": [ { "name": "a" }, { "name": "b", "mode": "noSecret" } ] })" );
+    const sw::expected<void>             result        = group.initialize( providersFile, sw::nullopt, clock );
+    SW_REQUIRE_FALSE( result.has_value() );
+    SW_EXPECT_TRUE( result.error().detail() == "b: FAKE_ENV" );
+    SW_EXPECT_EQUAL( 0, group.getProviderCount() );
+}
+
+/**
+ * @brief [OnlineProviderGroupTest] `https://` 주소에 신뢰 PEM 옵션이 없으면 TLS 를 등록하지 않고 옵션 이름을 적은 오류로 멈춘다(검증 없는 TLS 로 뜨지 않는다)
+ */
+SW_TEST_CASE( OnlineProviderGroupTest, HTTPSWithoutTrustFileIsRejected )
+{
+    sw::SystemMonotonicClock             clock;
+    FakeGroup                            group;
+    const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "https.json", R"({ "providers": [ { "name": "a", "mode": "https" } ] })" );
+    const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock ) );
+    SW_EXPECT_TRUE( error.find( "needs a CA bundle PEM" ) != sw::string::npos );
+    SW_EXPECT_TRUE( error.find( "a: _fakeTrustFile" ) != sw::string::npos );
+    SW_EXPECT_EQUAL( 0, group.getProviderCount() );
+}
+
+/**
+ * @brief [OnlineProviderGroupTest] 설정 형식이 빈 제공자를 돌려주면(설정이 틀림) 그룹이 오류로 바꾼다 — 빈 포인터가 등록으로 새지 않는다
+ */
+SW_TEST_CASE( OnlineProviderGroupTest, NullProviderIsAnError )
+{
+    sw::SystemMonotonicClock             clock;
+    FakeGroup                            group;
+    const sw::optional<sw::AbsolutePath> providersFile = writeProviders( "null.json", R"({ "providers": [ { "name": "a", "mode": "null" } ] })" );
+    const sw::string                     error         = describe( group.initialize( providersFile, sw::nullopt, clock ) );
+    SW_EXPECT_TRUE( error.find( "the online provider has invalid settings a" ) != sw::string::npos );
+    SW_EXPECT_EQUAL( 0, group.getProviderCount() );
+}

@@ -12,8 +12,6 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestReportWriter.h"
-#include "Core/TestFramework/TestResultLine.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 #include "Core/Time/WallClock.h"
@@ -34,6 +32,8 @@
 #include "EngineDev/Automation/AutomationScenario.h"
 #include "EngineDev/Automation/AutomationTimeLimits.h"
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Framework/TestReportWriter.h"
+#include "Framework/TestResultLine.h"
 
 namespace sw
 {

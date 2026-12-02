@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "Scripts"))
 from common.run_process import run_process  # noqa: E402
 
 MODULE_FILE = ROOT / "cmake/Modules/Build/NinjaBuildLogs.cmake"
-CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # IntegrationTests/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
+CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # Test/Integration/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
 CMAKE = ""
 
 

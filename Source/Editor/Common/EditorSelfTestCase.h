@@ -1,14 +1,15 @@
 /**
  * @file EditorSelfTestCase.h
- * @brief 에디터 자체 테스트 케이스의 태그 · 거르개와 등록 매크로입니다. 실행기(`Editor/SelfTest/EditorSelfTest.h`)는 위 층에 있고, 케이스는 자기가 다루는 층의 `Tests/` 폴더에 둡니다.
+ * @brief 에디터 자체 테스트 케이스의 태그 · 거르개와 등록 매크로입니다. 실행기(`Editor/Automation/EditorSelfTest.h`)는 위 층에 있고, 케이스는 자기가 다루는 층을 비춘 `Test/Unit/Editor/<층>/` 에 둡니다.
  * @details 언리얼 `IMPLEMENT_SIMPLE_AUTOMATION_TEST` 가 Core 에 있고 실행기(Automation Controller)가 위 모듈에 있는 꼴이다. Core 실행기만 include 하므로 어느 에디터 층에서나 쓴다.
  *          케이스가 여러 프레임에 걸쳐 들고 가는 값은 `test::TestStepContext::getTestState<T>()` 의 프로브 구조체에 둔다. 함수 포인터라 상태를 받지 못하는 콜백은
  *          `test::findRunningStepContext()->findTestState<T>()` 로 찾는다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"
-#include "Core/TestFramework/TestCaseRegistration.h"
-#include "Core/TestFramework/TestStepContext.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestStepContext.h"
 
 namespace sw::editor
 {

@@ -31,15 +31,15 @@ def make_parent(scenario: str, exit_code: int, list_entry: list[dict]) -> dict:
 
 class VerifyHistoryTest(unittest.TestCase):
     def test_changed_selection(self) -> None:
-        list_changed = parse_name_status("A\tSource/Engine/Foo/Tests/TestFoo.cpp\nM\tSource/Engine/Foo/Foo.cpp\nD\tSource/Gone.cpp\n"
-                                         "M\tSource/Engine/Bar/Deep/Bar.cpp\nM\tSource/Editor/Panel/Tests/TestPanel.cpp\n"
-                                         "A\tSource/Engine/Foo/Tests/Snapshots/FooTest.case.greeting.txt\nM\tSource/Engine/NoTests/X.cpp\n"
-                                         "A\tSource/GameFramework/Kits/Feature/Inv/Tests/TestInv.cpp\n"
+        list_changed = parse_name_status("A\tTest/Unit/Engine/Foo/TestFoo.cpp\nM\tSource/Engine/Foo/Foo.cpp\nD\tSource/Gone.cpp\n"
+                                         "M\tSource/Engine/Bar/Deep/Bar.cpp\nM\tTest/Unit/Editor/Panel/TestPanel.cpp\n"
+                                         "A\tTest/Unit/Engine/Foo/Snapshots/FooTest.case.greeting.txt\nM\tSource/Engine/NoTests/X.cpp\n"
+                                         "A\tTest/Unit/GameFramework/Kits/Feature/Inv/TestInv.cpp\n"
                                          "A\tContent/game/g/automation/new.scenario.xml\nM\tContent/game/g/automation/golden/game.g.old.view.shot.dx12.ppm\n"
                                          "M\tContent/engine/automation/rhiswap/x.scenario.xml\nA\tContent/game/g/automation/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
-        list_test_file = ["Source/Engine/Foo/Tests/TestFoo.cpp", "Source/Engine/Bar/Tests/TestBar.cpp", "Source/Editor/Panel/Tests/TestPanel.cpp",
-                          "Source/GameFramework/Kits/Feature/Inv/Tests/TestInv.cpp"]
+        list_test_file = ["Source/Engine/Foo/TestFoo.cpp", "Source/Engine/Bar/TestBar.cpp", "Source/Editor/Panel/TestPanel.cpp",
+                          "Source/GameFramework/Kits/Feature/Inv/TestInv.cpp"]
         assert find_feature_folder("Source/Engine/Foo/Foo.cpp", list_test_file) == "Source/Engine/Foo/"
         assert find_feature_folder("Source/Engine/Bar/Deep/Bar.cpp", list_test_file) == "Source/Engine/Bar/", "테스트 없는 폴더는 한 단계 위"
         assert find_feature_folder("Source/Engine/NoTests/X.cpp", list_test_file) is None
@@ -61,7 +61,7 @@ class VerifyHistoryTest(unittest.TestCase):
 
         def read_no_text(path: str) -> str:
             return ""
-        assert [changed.path for changed in select_editor_files(list_changed, read_no_text)] == ["Source/Editor/Panel/Tests/TestPanel.cpp"], "에디터 소스"
+        assert [changed.path for changed in select_editor_files(list_changed, read_no_text)] == ["Test/Unit/Editor/Panel/TestPanel.cpp"], "에디터 소스"
         header_changed = [ChangedFile("M", "Source/Engine/Foo/Light.h"), ChangedFile("M", "Source/Engine/Foo/Plain.h"), ChangedFile("M", "Source/Engine/Foo/Light.cpp"),
                           ChangedFile("M", "Source/Engine/Foo/Hidden.cpp")]
         header_text = {"Source/Engine/Foo/Light.h": 'x\n    REFLECT( Meta = "Icon=Curve" )\n', "Source/Engine/Foo/Plain.h": "// REFLECT( 주석 )\n", "Source/Engine/Foo/Light.cpp": "void f();\n",
@@ -191,11 +191,11 @@ class VerifyHistoryTest(unittest.TestCase):
         assert parse_branch("Merge branch 'w-st5'") == "w-st5" and parse_branch("Merge branch 'w-a' into main") == "w-a"
         assert parse_branch("ST-1: 고친다").startswith("(직접) ")
 
-        unit_run = ChangedRun("UnitTests", [ChangedFile("A", "Source/Engine/Foo/Tests/TestFoo.cpp")], [], "", Path("O/none.json"), 1,
+        unit_run = ChangedRun("UnitTests", [ChangedFile("A", "Test/Unit/Engine/Foo/TestFoo.cpp")], [], "", Path("O/none.json"), 1,
                               result=ProcessResult(return_code=1, stdout="TEST_RESULT=NO_TESTS run=0 failed=0 skipped=0\n"))
         [no_tests] = read_unit_rows(unit_run, {}, lambda path: "w-u")
         assert no_tests.kind == "NO_TESTS" and no_tests.change == "새것" and no_tests.branch == "w-u", no_tests
-        timeout_run = ChangedRun("UnitTests", [ChangedFile("A", "Source/Engine/Foo/Tests/TestFoo.cpp")], [], "", Path("O/none.json"), 1,
+        timeout_run = ChangedRun("UnitTests", [ChangedFile("A", "Test/Unit/Engine/Foo/TestFoo.cpp")], [], "", Path("O/none.json"), 1,
                                  result=ProcessResult(return_code=AppExitCode.TimedOut, stdout="[ RUN      ] Foo.slow\n\n[ TIMEOUT  ] Foo.slow did not finish within 30000 ms - the run stops here\n"
                                                                              "TEST_RESULT=TIMEOUT run=3 failed=1 skipped=0\n"))
         [timed_out] = read_unit_rows(timeout_run, {}, lambda path: "w-u")
@@ -203,9 +203,9 @@ class VerifyHistoryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             report_path = Path(temporary) / "UnitTests.json"
             report_path.write_text(json.dumps(make_test_report(ReportKind.UnitTest, {"runCount": 2}, [
-                {"name": "Foo.new", "file": "D:/repo/Source/Engine/Foo/Tests/TestFoo.cpp", "result": "Failed", "failureKind": "SnapshotMissing",
+                {"name": "Foo.new", "file": "D:/repo/Test/Unit/Engine/Foo/TestFoo.cpp", "result": "Failed", "failureKind": "SnapshotMissing",
                  "failures": ["TestFoo.cpp(9): no snapshot yet: recorded x"]},
-                {"name": "Foo.old", "file": "D:/repo/Source/Engine/Foo/Tests/TestFoo.cpp", "result": "Passed", "failureKind": "", "failures": []}])),
+                {"name": "Foo.old", "file": "D:/repo/Test/Unit/Engine/Foo/TestFoo.cpp", "result": "Passed", "failureKind": "", "failures": []}])),
                 encoding="utf-8")
             snapshot_run = ChangedRun("UnitTests", list_changed[:1], [], "", report_path, 1, result=ProcessResult(return_code=1))
             [missing] = read_unit_rows(snapshot_run, {changed.path: changed for changed in list_changed}, lambda path: "w-s")

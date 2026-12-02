@@ -4,9 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationLogPolicy.h"
+
+#include "Framework/TestCaseRegistration.h"
 
 namespace sw
 {

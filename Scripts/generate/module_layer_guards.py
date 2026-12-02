@@ -259,7 +259,7 @@ def generate_core_layer_guards(output_path: Path) -> None:
 #
 # 출처: Config/Rules/Layers/{rule_file.name} 의 [layer] · [sublayer] 와 Source/Core 의 파일(판정은 common/layer_table.find_core_layer — 린트와 같다).
 # 쓰는 곳: Source/Core/CMakeLists.txt — 층마다 OBJECT 부분 · 위 층 #error 가드 · 층별 pch.
-#   SW_CORE_LAYER_<N>_SOURCES : 그 층의 .cpp · .c(Source/Core 기준. 단위 테스트와 바로 아래 .cpp 는 맨 위 층)
+#   SW_CORE_LAYER_<N>_SOURCES : 그 층의 .cpp · .c(Source/Core 기준. 바로 아래 .cpp 는 맨 위 층)
 #   SW_CORE_LAYER_<N>_HEADERS : 그 층의 헤더(Source 기준 — include 줄과 같은 모양)
 #   SW_CORE_FOLDER_LAYER_<폴더> : [layer] 폴더의 층(링크 · 정의를 층으로 가르는 자리가 읽는다)
 # =============================================================================="""

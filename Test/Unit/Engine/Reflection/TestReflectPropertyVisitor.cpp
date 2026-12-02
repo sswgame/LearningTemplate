@@ -1,0 +1,153 @@
+#include "pch.h"
+
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Reflection/ReflectPropertyVisitor.h"
+#include "Engine/Reflection/TypeInfo.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Reflection/ReflectionTestSamples.h"
+
+// ReflectVisitTest — 리플렉션 칸을 도는 한 곳(`ReflectPropertyVisitor`). 순서(기반부터) · 구조체 값과 시퀀스 원소로 내려가기 · 멈춤 · 모든 깊이의 잎 바꾸기.
+
+/**
+ * @brief [ReflectVisitTest] 기반 칸이 먼저이고, 구조체 칸 다음에 그 안쪽 칸, 구조체 시퀀스면 원소마다 안쪽 칸이 깊이 하나 아래로 온다
+ */
+SW_TEST_CASE( ReflectVisitTest, VisitsBaseFirstAndNestedValues )
+{
+    sw::ValidatedChildSubject subject;
+    subject._listPart.resize( 2 );
+    subject._listPart[1]._weight = 3.0f;
+
+    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
+    SW_REQUIRE_TRUE( pType != nullptr );
+
+    sw::ReflectVisitParams params;
+    params._bIntoValues = SW_TRUE;
+    sw::vector<sw::string>           listVisited;
+    sw::vector<uint32>               listDepth;
+    float32                          lastWeight = 0.0f;
+    const sw::ReflectPropertyVisitor visitor{ registry, params };
+    const bool                       bFinished = visitor.visitProperties( *pType, static_cast<const void*>( &subject ), [&]( const sw::ReflectVisitConstField& field )
+                          {
+        listVisited.push_back( field._property._name.c_str() );
+        listDepth.push_back( field._depth );
+        if ( field._depth == 1 && field._property._name == sw::hashed_string( "_weight" ) )
+            lastWeight = *static_cast<const float32*>( field._pValue );
+        return sw::ReflectVisitFlow::Continue;
+    } );
+
+    SW_EXPECT_TRUE( bFinished );
+    // _name, _min, _max, _part, (_weight), _listPart, (_weight), (_weight), _extra
+    const sw::vector<sw::string> listExpected{ "_name", "_min", "_max", "_part", "_weight", "_listPart", "_weight", "_weight", "_extra" };
+    const sw::vector<uint32>     listExpectedDepth{ 0, 0, 0, 0, 1, 0, 1, 1, 0 };
+    SW_EXPECT_TRUE( listVisited == listExpected );
+    SW_EXPECT_TRUE( listDepth == listExpectedDepth );
+    SW_EXPECT_EQUAL( lastWeight, 3.0f );
+}
+
+/**
+ * @brief [ReflectVisitTest] Stop 이면 그 자리에서 걷기가 끝나고 false 이고, SkipChildren 이면 그 칸 안으로 내려가지 않는다
+ */
+SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
+{
+    sw::ValidatedChildSubject subject;
+    subject._listPart.resize( 3 );
+    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
+    SW_REQUIRE_TRUE( pType != nullptr );
+
+    sw::ReflectVisitParams params;
+    params._bIntoValues                         = SW_TRUE;
+    uint32                           visitCount = 0;
+    const sw::ReflectPropertyVisitor visitor{ registry, params };
+    const bool                       bFinished = visitor.visitProperties( *pType, static_cast<void*>( &subject ), [&visitCount]( const sw::ReflectVisitField& field )
+                          {
+        ++visitCount;
+        return field._property._name == sw::hashed_string( "_max" ) ? sw::ReflectVisitFlow::Stop : sw::ReflectVisitFlow::Continue;
+    } );
+    SW_EXPECT_FALSE( bFinished );
+    SW_EXPECT_EQUAL( visitCount, 3u ); // _name, _min, _max
+
+    uint32 nestedCount = 0;
+    SW_EXPECT_TRUE( visitor.visitProperties( *pType, static_cast<void*>( &subject ), [&nestedCount]( const sw::ReflectVisitField& field )
+    {
+        if ( field._depth > 0 )
+            ++nestedCount;
+        return sw::ReflectVisitFlow::SkipChildren;
+    } ) );
+    SW_EXPECT_EQUAL( nestedCount, 0u );
+}
+
+/**
+ * @brief [ReflectVisitTest] 객체 주소가 nullptr 이면 스키마만 걷고(값 주소 없음, 내려가지 않음), `_bWithBase` 를 끄면 최상위 타입이 선언한 칸만 온다
+ */
+SW_TEST_CASE( ReflectVisitTest, SchemaWalkAndDeclaredPropertiesOnly )
+{
+    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    const sw::TypeInfo*     pType    = registry.findType( sw::hashed_string( "sw::ValidatedChildSubject" ) );
+    SW_REQUIRE_TRUE( pType != nullptr );
+
+    sw::ReflectVisitParams params;
+    params._bIntoValues = SW_TRUE;
+    params._bWithBase   = SW_FALSE;
+    sw::vector<sw::string>           listVisited;
+    bool                             bAnyValue = false;
+    const sw::ReflectPropertyVisitor visitor{ registry, params };
+    SW_EXPECT_TRUE( visitor.visitProperties( *pType, static_cast<const void*>( nullptr ), [&]( const sw::ReflectVisitConstField& field )
+    {
+        listVisited.push_back( field._property._name.c_str() );
+        bAnyValue = bAnyValue || field._pValue != nullptr;
+        return sw::ReflectVisitFlow::Continue;
+    } ) );
+    SW_EXPECT_TRUE( listVisited == sw::vector<sw::string>{ "_extra" } );
+    SW_EXPECT_FALSE( bAnyValue );
+}
+
+/**
+ * @brief [ReflectVisitTest] 잎 바꾸기(`ReflectLeafRemapVisitor`)가 모든 깊이에 닿는다 — 구조체 칸 · 구조체 원소 · 맵 값 구조체, 중첩 시퀀스 · 맵의 맵, set 원소 · 맵 키(빼고 다시 넣기),
+ *        맵 값 안의 set. 거른 칸은 그 아래까지 그대로다
+ */
+SW_TEST_CASE( ReflectVisitTest, LeafRemapReachesEveryDepth )
+{
+    sw::NestedContainerSubject nested;
+    nested._grid = {
+        { 1, 2 },
+        { 3 }
+    };
+    nested._nestedMap["a"]["b"] = 4;
+    nested._listInner.resize( 2 );
+    nested._listInner[1]._x  = 5;
+    nested._mapInner["k"]._x = 6;
+    nested._inner._x         = 7;
+    sw::ContainerShapeSubject shapes;
+    shapes._uniqueID.insert( 8 );
+    shapes._mapIDToName[9] = "nine";
+    shapes._mapGroupToID["g"].insert( 10 );
+    shapes._after = 11;
+
+    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
+    auto                    filter   = []( const sw::TypeInfo&, const sw::PropertyInfo& prop )
+    { return ( prop._name == sw::hashed_string( "_inner" ) ) == false; };
+    auto remap = []( const int32& value, const sw::PropertyInfo& )
+    { return value + 100; };
+    sw::ReflectLeafRemapVisitor<int32, decltype( filter ), decltype( remap )> remapVisitor( registry, sw::hashed_string( "int32" ), filter, remap );
+    const sw::ReflectPropertyVisitor                                          propertyVisitor{ registry, decltype( remapVisitor )::makeVisitParams() };
+    SW_EXPECT_TRUE( propertyVisitor.visitProperties( *sw::NestedContainerSubject::StaticType(), static_cast<void*>( &nested ), remapVisitor ) );
+    SW_EXPECT_TRUE( propertyVisitor.visitProperties( *sw::ContainerShapeSubject::StaticType(), static_cast<void*>( &shapes ), remapVisitor ) );
+    SW_EXPECT_FALSE( remapVisitor.takeRemapFailed() );
+
+    SW_EXPECT_TRUE( nested._grid == ( sw::vector<sw::vector<int32>>{
+                                        { 101, 102 },
+                                        { 103 }
+    } ) );
+    SW_EXPECT_EQUAL( nested._nestedMap["a"]["b"], 104 );
+    SW_EXPECT_EQUAL( nested._listInner[0]._x, 100 );
+    SW_EXPECT_EQUAL( nested._listInner[1]._x, 105 );
+    SW_EXPECT_EQUAL( nested._mapInner["k"]._x, 106 );
+    SW_EXPECT_EQUAL( nested._inner._x, 7 ); // 거른 칸
+    SW_EXPECT_TRUE( shapes._uniqueID.size() == 1 && shapes._uniqueID.find( 108 ) != shapes._uniqueID.end() );
+    SW_EXPECT_TRUE( shapes._mapIDToName.size() == 1 && shapes._mapIDToName.find( 109 ) != shapes._mapIDToName.end() );
+    SW_EXPECT_TRUE( shapes._mapGroupToID["g"].size() == 1 && shapes._mapGroupToID["g"].find( 110 ) != shapes._mapGroupToID["g"].end() );
+    SW_EXPECT_EQUAL( shapes._after, 111 );
+}

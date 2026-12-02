@@ -112,7 +112,7 @@ class ReflectedClassTest(unittest.TestCase):
         self.assertEqual(self.problems(), [9, 11, 19, 25])
 
     def test_test_samples_may_break_bit_runs(self) -> None:
-        self.assertEqual(self.problems("Source/Engine/Tests/Sample.h"), [9, 11, 25])
+        self.assertEqual(self.problems("Test/Unit/Engine/Sample.h"), [9, 11, 25])
 
 
 

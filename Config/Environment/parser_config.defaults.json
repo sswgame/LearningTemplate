@@ -48,11 +48,9 @@
             "enum "
         ],
         "name_field_skip_folders": [
-            "Tests",
             "Test"
         ],
         "state_declaration_skip_paths": [
-            "/Tests/",
             "/Test/"
         ]
     },

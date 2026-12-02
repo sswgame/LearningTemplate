@@ -64,10 +64,10 @@ class LintRuleTest(unittest.TestCase):
             roots = ("Source/",)
             suffixes = (".h", ".cpp")
             skip_parts = frozenset({"ThirdParty"})
-            skip_roots = ("Source/Core/TestFramework/",)
+            skip_roots = ("Test/Framework/",)
 
         rule = DeclaredRule(PROJECT_ROOT)
-        self.assertEqual([path for path in ("Source/A/x.h", "Source/A/x.inl", "Content/x.h", "Source/ThirdParty/x.h", "Source/Core/TestFramework/T.h")
+        self.assertEqual([path for path in ("Source/A/x.h", "Source/A/x.inl", "Content/x.h", "Source/ThirdParty/x.h", "Test/Framework/T.h")
                           if rule.selects(path)], ["Source/A/x.h"])
         self.assertFalse(LintRule.selects(WordRule(PROJECT_ROOT), "Source/a.h"))   # 선언 칸이 비면 고르지 않는다
 

@@ -216,7 +216,7 @@ namespace sw
         const vector<DerivedDataLayer>& getLayers() const { return _listLayer; }
 
     private:
-        friend struct DerivedDataCacheTestAccess; // 테스트는 임시 폴더 층으로 만든다(`Tests/DerivedDataCacheTestAccess.h`)
+        friend struct DerivedDataCacheTestAccess; // 테스트는 임시 폴더 층으로 만든다(`Test/Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h`)
 
         explicit DerivedDataCache( vector<DerivedDataLayer> listLayer );
         /** @brief 층 @p layerIndex 의 기록 파일 경로입니다(항목 옆 `<키>.cookrec`). */

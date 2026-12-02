@@ -12,7 +12,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestReportWriter.h"
 #include "Core/Time/BusyTimeAccumulator.h"
 #include "Core/Time/IClock.h"
 
@@ -26,6 +25,7 @@
 
 #include "EngineDev/Automation/AutomationResult.h"
 #include "EngineDev/Automation/AutomationTimeLimits.h"
+#include "Framework/TestReportWriter.h"
 
 #include <algorithm>
 #include <atomic>

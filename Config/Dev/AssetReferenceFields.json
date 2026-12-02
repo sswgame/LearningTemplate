@@ -2,6 +2,6 @@
     "_listDomain": [ "engine", "common", "game", "editor", "scratch" ],
     "_listUncheckedDomain": [ "scratch" ],
     "_listTextExtension": [ ".xml", ".json", ".material" ],
-    "_listCMakeFile": [ "IntegrationTests/CMakeLists.txt", "IntegrationTests/Scenario/CMakeLists.txt" ],
+    "_listCMakeFile": [ "Test/Integration/CMakeLists.txt", "Test/Integration/Scenario/CMakeLists.txt" ],
     "_listCMakeArgument": [ "--render-portraits", "-scenario" ]
 }

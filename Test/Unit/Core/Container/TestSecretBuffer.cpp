@@ -1,0 +1,97 @@
+// SecretBufferTest — 비밀이 지나가는 바이트 버퍼: 늘리기 · 앞 덜기 · 옮기기 · 비우기가 담긴 바이트를 잃거나 사본을 남기지 않는다(nogpu).
+// 놓은 블록 · 크기 밖 용량을 읽는 것은 정의되지 않은 동작이고 ASan 의 컨테이너 넘침 검사가 막으므로, 지우기는 형식의 길(모든 변경이 이 형식을 지난다)로 보장하고 여기서는 값을 본다.
+#include "pch.h"
+
+#include "Core/Container/SecretBuffer.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+/** @brief [SecretBufferTest] 여러 번 늘려도 앞에 쓴 바이트가 그대로이고, 앞을 덜면 남은 줄이 앞으로 온다(디버그 채널이 줄마다 덜어 낸다) */
+SW_TEST_CASE( SecretBufferTest, GrowsAndConsumesLines )
+{
+    SecretBuffer buffer;
+    string       expected;
+    for ( int32 index = 0; index < 64; ++index )
+    {
+        buffer.append( "token-line\n" );
+        expected += "token-line\n";
+    }
+    SW_EXPECT_EQUAL( expected, string( buffer.view() ) );
+
+    buffer.wipe();
+    buffer.append( "first line\nsecond" );
+    const size_t lineEnd = buffer.view().find( '\n' );
+    buffer.consumeFront( lineEnd + 1 );
+    SW_EXPECT_EQUAL( string( "second" ), string( buffer.view() ) );
+    buffer.append( " line\n" );
+    SW_EXPECT_EQUAL( string( "second line\n" ), string( buffer.view() ) );
+    buffer.consumeFront( 1000 ); // 크기보다 크면 전부 덜어 낸다
+    SW_EXPECT_TRUE( buffer.empty() );
+}
+
+/** @brief [SecretBufferTest] 옮기면 원본은 비고(같은 블록을 두 곳이 들지 않는다), 옮겨 받는 쪽의 앞 값은 지워진 뒤 바뀐다 */
+SW_TEST_CASE( SecretBufferTest, MoveLeavesTheSourceEmpty )
+{
+    SecretBuffer source;
+    source.append( "abc" );
+    SecretBuffer target{ std::move( source ) };
+    SW_EXPECT_TRUE( source.empty() );
+    SW_EXPECT_EQUAL( string( "abc" ), string( target.view() ) );
+
+    SecretBuffer other;
+    other.append( "xyz" );
+    target = std::move( other );
+    SW_EXPECT_TRUE( other.empty() );
+    SW_EXPECT_EQUAL( string( "xyz" ), string( target.view() ) );
+    static_assert( std::is_copy_constructible_v<SecretBuffer> == false, "a copy would hold the secret without the duty to wipe it" );
+}
+
+/** @brief [SecretBufferTest] 바꿔 담기는 앞 값을 남기지 않고, 한 바이트 덧붙이기는 프레임 머리처럼 이어 쓴다(HTTP/2 프레임 · HPACK 이 쓴다) */
+SW_TEST_CASE( SecretBufferTest, AssignReplacesAndBytesAppend )
+{
+    SecretBuffer buffer;
+    buffer.append( "a longer secret" );
+    buffer.assign( "short", 5 );
+    SW_EXPECT_EQUAL( string( "short" ), string( buffer.view() ) );
+    buffer.appendByte( '!' );
+    SW_EXPECT_EQUAL( string( "short!" ), string( buffer.view() ) );
+    buffer.consumeFront( 0 ); // 프레임이 덜 왔을 때 — 그대로 둔다
+    SW_EXPECT_EQUAL( string( "short!" ), string( buffer.view() ) );
+    buffer.assign( nullptr, 0 );
+    SW_EXPECT_TRUE( buffer.empty() );
+}
+
+/** @brief [SecretBufferTest] 바깥 코덱이 쓸 자리는 앞 값 없이 0 으로 채워져 나오고, 다 쓴 뒤 남는 꼬리를 잘라 낸다(압축 봉투가 쓴다) */
+SW_TEST_CASE( SecretBufferTest, WriteInPlaceThenTruncate )
+{
+    SecretBuffer buffer;
+    buffer.append( "previous" );
+    uint8* const pOut = buffer.resetForWrite( 16 );
+    SW_REQUIRE_EQUAL( size_t( 16 ), buffer.size() );
+    SW_EXPECT_EQUAL( uint8( 0 ), pOut[0] );
+    pOut[0] = 'o';
+    pOut[1] = 'k';
+    buffer.truncate( 2 );
+    SW_EXPECT_EQUAL( string( "ok" ), string( buffer.view() ) );
+    buffer.truncate( 10 ); // 크기보다 크면 그대로
+    SW_EXPECT_EQUAL( size_t( 2 ), buffer.size() );
+}
+
+/** @brief [SecretBufferTest] 맞바꾸기는 블록만 바꿔 든다. 받는 아레나와 꺼내는 아레나가 번갈아 용량을 다시 쓴다(게임 서비스 엔드포인트의 받은 프레임) */
+SW_TEST_CASE( SecretBufferTest, SwapExchangesBlocksWithoutCopies )
+{
+    SecretBuffer inbox;
+    inbox.append( "frame-a" );
+    const uint8* const pInboxBlock = inbox.data();
+    SecretBuffer       polling;
+    polling.append( "old" );
+    polling.wipe();
+    polling.swap( inbox );
+    SW_EXPECT_EQUAL( string( "frame-a" ), string( polling.view() ) );
+    SW_EXPECT_TRUE( polling.data() == pInboxBlock ); // 사본이 아니라 같은 블록이다
+    SW_EXPECT_TRUE( inbox.empty() );
+    inbox.append( "frame-b" );
+    SW_EXPECT_EQUAL( string( "frame-b" ), string( inbox.view() ) );
+}

@@ -400,7 +400,7 @@ def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[
 
 
 def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
-    """C++ `AssetDatabase::build` 와 같은 판정 — 두 쪽이 같은 사례 파일(`Source/Engine/Asset/Tests/AssetIdentityCases.json`)로 같은 답을 내는지 테스트가 본다.
+    """C++ `AssetDatabase::build` 와 같은 판정 — 두 쪽이 같은 사례 파일(`Test/Unit/Engine/Asset/AssetIdentityCases.json`)로 같은 답을 내는지 테스트가 본다.
     `mapText` 는 에셋 id → 글(머리 글 · .meta 만, 읽지 못하면 None). 반환은 (결함, GUID → 에셋 id)."""
     list_issue: list[Issue] = []
     map_guid: dict[str, str] = {}

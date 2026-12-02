@@ -6,8 +6,9 @@
 #include "Core/Log/ParsedLogLine.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/TestFramework/TestCaseRegistration.h"
-#include "Core/TestFramework/TestResultLine.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestResultLine.h"
 
 namespace sw
 {

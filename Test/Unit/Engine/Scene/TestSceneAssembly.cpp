@@ -1,0 +1,607 @@
+// SceneAssemblyTest — 씬 인스턴스 · 씬 상속 · 데이터 레이어: 펼쳐 읽기, id 가 겹치지 않음, 차이로 저장, 레이어 켜고 끄기(끌 때 상태 보존), 레이어 세이브 몫, 쿠킹본 왕복.
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectEvents.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneDataLayerSubsystem.h"
+#include "Engine/Scene/SceneDocument.h"
+#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Object/Component/StateHashTestComponent.h"
+#include "Unit/Engine/Scene/SceneSettingsFixture.h"
+
+using namespace sw;
+
+namespace
+{
+    struct SceneAssemblyTestUtil
+    {
+        /** @brief 씬 컴포넌트 하나를 가진 씬 오브젝트입니다. */
+        static string makeSceneObject( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pExtraAttributes = "", const utf8* pExtraChildren = "", const utf8* pAttach = "" )
+        {
+            StringBuilder<constant::buffer::kMax1024> builder;
+            builder.appendFormat( "<entity id=\"%#\" name=\"%#\" %#>%#", pID, pName, pExtraAttributes, pExtraChildren );
+            builder.appendFormat( "<GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_listComponent></GameObject></entity>", pName,
+                                  pPosition, pAttach );
+            return string( builder.view() );
+        }
+
+        /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 담은 씬입니다. */
+        static string makeScene( const utf8* pName, std::initializer_list<string_view> listSceneObject, const utf8* pLayers = "", const utf8* pRootExtra = "" )
+        {
+            StringBuilder<constant::buffer::kMax4096> builder;
+            builder.append( "<entities>" );
+            for ( const string_view sceneObject : listSceneObject )
+            {
+                builder.append( sceneObject );
+            }
+            builder.append( "</entities>" );
+            test::SceneSettingsFixture settings{};
+            settings._extraChildren = pLayers;
+            return test::makeMinimalSceneXML( pName, builder.view(), settings, pRootExtra );
+        }
+
+        /** @brief 부모(1) 와 부모에 붙은 자식(2) 을 가진 내부 씬입니다. */
+        static string makeInnerScene()
+        {
+            return makeScene( "Inner", { makeSceneObject( "1", "Box", "0,1,0" ), makeSceneObject( "2", "Lid", "0,2,0", "", "", "_attachOwner=\"Box\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) } );
+        }
+
+        static void write( const test::ScopedScratchDomain& domain, const utf8* pFile, const string& text )
+        {
+            SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFile ), text ).has_value() );
+        }
+
+        static string instanceAttribute( const utf8* pFile )
+        {
+            StringBuilder<constant::buffer::kMax512> builder;
+            builder.appendFormat( "scene=\"%#\"", test::ScopedScratchDomain::makeID( pFile ).str() );
+            return string( builder.view() );
+        }
+
+        static const SceneDocument::SceneObjectNode* findNode( const SceneDocument& doc, string_view name )
+        {
+            for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
+            {
+                if ( node._name == name )
+                    return &node;
+            }
+            return nullptr;
+        }
+
+        static AbsolutePath makeAbsolute( const string& diskPath )
+        {
+            const optional<AbsolutePath> absPath = AbsolutePath::tryMake( diskPath );
+            SW_EXPECT_TRUE( absPath.has_value() );
+            return *absPath;
+        }
+    };
+    using Util = SceneAssemblyTestUtil;
+} // namespace
+
+/** @brief [SceneAssemblyTest] 같은 씬을 두 번 넣으면 파일 id · 이름이 인스턴스마다 다르고, 멤버 사이 부착은 자기 인스턴스 안에서 이어지며, 앵커 아래에 놓인다 */
+SW_TEST_CASE( SceneAssemblyTest, InstancesDoNotShareIdsAndLinkInsideThemselves )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "inner.scene.xml", Util::makeInnerScene() );
+    const string attribute = Util::instanceAttribute( "inner.scene.xml" );
+    Util::write( domain, "outer.scene.xml", Util::makeScene( "Outer", { Util::makeSceneObject( "1", "Left", "-5,0,0", attribute.c_str() ), Util::makeSceneObject( "2", "Right", "5,0,0", attribute.c_str() ) } ) );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    SW_REQUIRE_EQUAL( size_t{ 6 }, doc._listSceneObjectNode.size() ); // 앵커 둘 + 멤버 둘씩
+    const SceneDocument::SceneObjectNode* pLeftBox  = Util::findNode( doc, "Left/Box" );
+    const SceneDocument::SceneObjectNode* pRightBox = Util::findNode( doc, "Right/Box" );
+    SW_REQUIRE_TRUE( pLeftBox != nullptr && pRightBox != nullptr );
+    SW_EXPECT_NOT_EQUAL( pLeftBox->_fileID, pRightBox->_fileID );
+    SW_EXPECT_EQUAL( string( "1/1" ), pLeftBox->_instancePartPath );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pLeftBox->_instanceAnchorFileID );
+
+    Scene scene{ "Outer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    GameObject*        pLeft   = objects.findGameObjectByName( hashed_string( "Left" ) );
+    GameObject*        pBox    = objects.findGameObjectByName( hashed_string( "Left/Box" ) );
+    GameObject*        pLid    = objects.findGameObjectByName( hashed_string( "Left/Lid" ) );
+    GameObject*        pRLid   = objects.findGameObjectByName( hashed_string( "Right/Lid" ) );
+    SW_REQUIRE_TRUE( pLeft != nullptr && pBox != nullptr && pLid != nullptr && pRLid != nullptr );
+    SW_EXPECT_TRUE( pBox->getParent() == pLeft );
+    SW_EXPECT_TRUE( pLid->getParent() == pBox ); // 내부 id 1 이 바깥 씬 오브젝트 1(Left)이나 오른쪽 Box 로 잘못 가지 않는다
+    SW_EXPECT_TRUE( pRLid->getParent() != pBox );
+
+    // 네트워크 씬 번호는 이름의 해시다 — 인스턴스마다 달라야 한다(`NetObjectTableSubsystem`).
+    SW_EXPECT_NOT_EQUAL( NetObjectTableSubsystem::computeSceneID( *pLid ), NetObjectTableSubsystem::computeSceneID( *pRLid ) );
+}
+
+/** @brief [SceneAssemblyTest] 앵커의 `<Part path>` 가 멤버의 값을 덮어쓰고, 저장은 앵커와 차이만 적으며 다시 읽으면 같다 */
+SW_TEST_CASE( SceneAssemblyTest, PartOverridesApplyAndSaveAsDifference )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "inner.scene.xml", Util::makeInnerScene() );
+    const string attribute = Util::instanceAttribute( "inner.scene.xml" );
+    Util::write( domain, "outer.scene.xml",
+                 Util::makeScene( "Outer", { Util::makeSceneObject( "1", "House", "0,0,0", attribute.c_str(),
+                                                                    "<PrefabOverrides><Part path=\"1\"><PrefabOverrides><Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"7,7,7\" /></Override></PrefabOverrides></Part></PrefabOverrides>" ) } ) );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    Scene scene{ "Outer" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    const GameObject* pBox = scene.getObjectManager()->findGameObjectByName( hashed_string( "House/Box" ) );
+    SW_REQUIRE_TRUE( pBox != nullptr && pBox->getPrimarySceneComponent() != nullptr );
+    SW_EXPECT_NEAR( 7.0, pBox->getPrimarySceneComponent()->getWorldPosition()._x, 1e-4 );
+
+    SceneDocument written{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, written._listSceneObjectNode.size() ); // 멤버는 씬 오브젝트로 적지 않는다
+    const AbsolutePath savedPath = domain.makeDiskPath( "saved.scene.xml" );
+    SW_REQUIRE_TRUE( written.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
+    string savedText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
+    SW_EXPECT_TRUE( savedText.find( "<Part path=\"1\"" ) != string::npos );
+    SW_EXPECT_TRUE( savedText.find( "path=\"2\"" ) == string::npos ); // 고치지 않은 Lid 는 적지 않는다(부착 · 이름은 차이가 아니다)
+
+    SceneDocument reread{};
+    SW_REQUIRE_TRUE( reread.loadFromDiskFile( savedPath ) );
+    Scene sceneAgain{ "Saved" };
+    SW_REQUIRE_TRUE( sceneAgain.instantiate( reread ) );
+    const GameObject* pBoxAgain = sceneAgain.getObjectManager()->findGameObjectByName( hashed_string( "House/Box" ) );
+    SW_REQUIRE_TRUE( pBoxAgain != nullptr );
+    SW_EXPECT_NEAR( 7.0, pBoxAgain->getPrimarySceneComponent()->getWorldPosition()._x, 1e-4 );
+}
+
+/** @brief [SceneAssemblyTest] 씬이 자기를 포함하면 오류다(곧바로든 다른 씬을 거치든) */
+SW_TEST_CASE( SceneAssemblyTest, SelfInclusionIsAnError )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    attributeA = Util::instanceAttribute( "a.scene.xml" );
+    const string                    attributeB = Util::instanceAttribute( "b.scene.xml" );
+    Util::write( domain, "a.scene.xml", Util::makeScene( "A", { Util::makeSceneObject( "1", "ToB", "0,0,0", attributeB.c_str() ) } ) );
+    Util::write( domain, "b.scene.xml", Util::makeScene( "B", { Util::makeSceneObject( "1", "ToA", "0,0,0", attributeA.c_str() ) } ) );
+    SW_EXPECT_LOG( "SceneDocument.InstanceCycle" );
+    SW_EXPECT_LOG( "SceneDocument.InstanceNotLoaded" );
+    SceneDocument doc{};
+    SW_EXPECT_TRUE( doc.load( test::ScopedScratchDomain::makeID( "a.scene.xml" ), SerializeFormat::XML ) == false );
+}
+
+/** @brief [SceneAssemblyTest] 앵커에 상태가 없으면(자리가 없으면) 오류다 */
+SW_TEST_CASE( SceneAssemblyTest, AnchorWithoutStateIsAnError )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "inner.scene.xml", Util::makeInnerScene() );
+    StringBuilder<constant::buffer::kMax512> text;
+    text.appendFormat( "<entity id=\"1\" name=\"Bare\" %# />", Util::instanceAttribute( "inner.scene.xml" ) );
+    Util::write( domain, "outer.scene.xml", Util::makeScene( "Outer", { text.view() } ) );
+    SW_EXPECT_LOG( "SceneDocument.InstanceAnchorShape" );
+    SceneDocument doc{};
+    SW_EXPECT_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) == false );
+}
+
+/** @brief [SceneAssemblyTest] 씬 상속: 부모 위에 차이를 얹고, 저장은 차이로 남으며 다시 읽으면 같다 */
+SW_TEST_CASE( SceneAssemblyTest, BaseSceneMergesAndSavesAsDelta )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "base.scene.xml", Util::makeScene( "Base", { Util::makeSceneObject( "1", "Keep", "1,0,0" ), Util::makeSceneObject( "2", "Gone", "2,0,0" ), Util::makeSceneObject( "3", "Move", "3,0,0" ) } ) );
+    StringBuilder<constant::buffer::kMax2048> childScene;
+    childScene.appendFormat( "<Scene _base=\"%#\" name=\"Child\"><entities><entity id=\"2\" _op=\"Remove\" />%#%#</entities></Scene>", test::ScopedScratchDomain::makeID( "base.scene.xml" ).str(),
+                             Util::makeSceneObject( "3", "Move", "9,0,0" ), Util::makeSceneObject( "4", "New", "4,0,0" ) );
+    Util::write( domain, "child.scene.xml", string( childScene.view() ) );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.load( test::ScopedScratchDomain::makeID( "child.scene.xml" ), SerializeFormat::XML ) );
+    SW_EXPECT_EQUAL( string( "Child" ), doc._name );
+    SW_EXPECT_EQUAL( test::ScopedScratchDomain::makeID( "base.scene.xml" ).str(), doc._baseScenePath );
+    SW_EXPECT_TRUE( Util::findNode( doc, "Keep" ) != nullptr );
+    SW_EXPECT_TRUE( Util::findNode( doc, "Gone" ) == nullptr );
+    SW_EXPECT_TRUE( Util::findNode( doc, "New" ) != nullptr );
+
+    Scene scene{ "Child" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    SceneDocument written{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    SW_EXPECT_EQUAL( doc._baseScenePath, written._baseScenePath );
+
+    SceneDocument parentSource{};
+    SW_REQUIRE_TRUE( parentSource.load( test::ScopedScratchDomain::makeID( "base.scene.xml" ), SerializeFormat::XML ) );
+    Scene parentScene{ "Base" };
+    SW_REQUIRE_TRUE( parentScene.instantiate( parentSource ) );
+    SceneDocument parent{};
+    SW_REQUIRE_TRUE( parentScene.serializeToDocument( parent ) );
+    const AbsolutePath savedPath = domain.makeDiskPath( "saved.scene.xml" );
+    SW_REQUIRE_TRUE( written.saveDelta( Util::makeAbsolute( savedPath.str() ), parent ) );
+
+    string savedText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( savedPath, savedText ).has_value() );
+    SW_EXPECT_TRUE( savedText.find( "_base=" ) != string::npos );
+    SW_EXPECT_TRUE( savedText.find( "name=\"Keep\"" ) == string::npos ); // 부모와 같은 씬 오브젝트는 적지 않는다
+
+    SceneDocument reread{};
+    SW_REQUIRE_TRUE( reread.loadFromDiskFile( savedPath ) );
+    SW_EXPECT_TRUE( Util::findNode( reread, "Keep" ) != nullptr );
+    SW_EXPECT_TRUE( Util::findNode( reread, "Gone" ) == nullptr );
+    SW_EXPECT_TRUE( Util::findNode( reread, "New" ) != nullptr );
+}
+
+/** @brief [SceneAssemblyTest] 씬 상속: 자식은 물려받은 씬 오브젝트에 덮어쓰기(`<PrefabOverrides>`)만 적어 값을 바꾼다(허브가 서부 평원을 물려받는 꼴) */
+SW_TEST_CASE( SceneAssemblyTest, BaseSceneObjectTakesOverridesOnly )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "base.scene.xml", Util::makeScene( "Base", { Util::makeSceneObject( "3", "Move", "3,0,0" ) } ) );
+    StringBuilder<constant::buffer::kMax1024> childScene;
+    childScene.appendFormat( "<Scene _base=\"%#\" name=\"Child\"><entities><entity id=\"3\" name=\"Move\"><PrefabOverrides><Override key=\"#0000000000000001\"><SceneComponent _localPosition=\"9,0,0\" /></Override></PrefabOverrides></entity></entities></Scene>",
+                             test::ScopedScratchDomain::makeID( "base.scene.xml" ).str() );
+    Util::write( domain, "child.scene.xml", string( childScene.view() ) );
+
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.load( test::ScopedScratchDomain::makeID( "child.scene.xml" ), SerializeFormat::XML ) );
+    Scene scene{ "Child" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    const GameObject* const pMove = scene.getObjectManager()->findGameObjectByName( hashed_string( "Move" ) );
+    SW_REQUIRE_TRUE( pMove != nullptr && pMove->getPrimarySceneComponent() != nullptr );
+    SW_EXPECT_NEAR( 9.0, pMove->getPrimarySceneComponent()->getWorldPosition()._x, 1e-4 );
+}
+
+/** @brief [SceneAssemblyTest] 끈 레이어의 씬 오브젝트는 오르지 않고 저장에 그대로 남으며, 켜면 오르고 끄면 내린다 */
+SW_TEST_CASE( SceneAssemblyTest, DataLayerLoadsOnlyWhenActive )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "layer.scene.xml",
+                 Util::makeScene( "Layered", { Util::makeSceneObject( "1", "Always", "0,0,0" ), Util::makeSceneObject( "2", "Snow", "1,0,0", "layers=\"Winter\"" ), Util::makeSceneObject( "3", "NightSnow", "2,0,0", "layers=\"Winter,Night\"" ) },
+                                  "<_listDataLayer><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"false\" /><SceneDataLayerDef _name=\"Night\" _bInitiallyActive=\"true\" /></_listDataLayer>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "layer.scene.xml" ) ) );
+
+    Scene scene{ "Layered" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&       objects = *scene.getObjectManager();
+    SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Always" ) ) != nullptr );
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Snow" ) ) == nullptr );
+
+    SceneDocument written{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    SW_EXPECT_EQUAL( size_t{ 3 }, written._listSceneObjectNode.size() ); // 끈 레이어의 씬 오브젝트를 잃지 않는다
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
+    layers.update( 0.0f );
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Snow" ) ) != nullptr );
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "NightSnow" ) ) != nullptr ); // 둘 다 켜졌다
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Night", false ) );
+    layers.update( 0.0f );
+    const GameObject* pNightSnow = objects.findGameObjectByName( hashed_string( "NightSnow" ) );
+    SW_EXPECT_TRUE( pNightSnow == nullptr || pNightSnow->isPendingDestroy() );
+    const GameObject* pSnow = objects.findGameObjectByName( hashed_string( "Snow" ) );
+    SW_EXPECT_TRUE( pSnow != nullptr && pSnow->isPendingDestroy() == false ); // Winter 는 켜져 있다
+}
+
+/** @brief [SceneAssemblyTest] 다음 씬을 올린 뒤 앞 씬을 내려도 다음 씬의 켜진 레이어 태그가 남는다 — 씬마다 제 몫만 거둔다 */
+SW_TEST_CASE( SceneAssemblyTest, UnloadedSceneKeepsTheNextScenesLayerTags )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "tagged.scene.xml",
+                 Util::makeScene( "Tagged", { Util::makeSceneObject( "1", "Always", "0,0,0" ) }, "<_listDataLayer><SceneDataLayerDef _name=\"TagWinter\" _bInitiallyActive=\"true\" /></_listDataLayer>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "tagged.scene.xml" ) ) );
+    const AssetTags& tags = engine::getSubsystem<AssetTags>();
+
+    unique_ptr<Scene> previous = make_unique<Scene>( "Previous" );
+    SW_REQUIRE_TRUE( previous->instantiate( doc ) );
+    unique_ptr<Scene> next = make_unique<Scene>( "Next" ); // 비동기 로드 순서 — 다음 씬이 다 선 뒤 앞 씬이 내려간다
+    SW_REQUIRE_TRUE( next->instantiate( doc ) );
+    previous.reset();
+    SW_EXPECT_TRUE( tags.capture().contains( "layer.TagWinter" ) );
+    next.reset();
+    SW_EXPECT_FALSE( tags.capture().contains( "layer.TagWinter" ) );
+}
+
+/** @brief [SceneAssemblyTest] 선언하지 않은 레이어는 오류다 — 씬 오브젝트에 적어도, 켜려 해도 */
+SW_TEST_CASE( SceneAssemblyTest, UndeclaredLayerIsAnError )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "bad.scene.xml", Util::makeScene( "Bad", { Util::makeSceneObject( "1", "Snow", "0,0,0", "layers=\"Winter\"" ) } ) );
+    SW_EXPECT_LOG( "SceneDocument.DataLayerNotDeclared" );
+    SceneDocument doc{};
+    SW_EXPECT_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "bad.scene.xml" ) ) == false );
+
+    Util::write( domain, "good.scene.xml", Util::makeScene( "Good", { Util::makeSceneObject( "1", "Plain", "0,0,0" ) } ) );
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "good.scene.xml" ) ) );
+    Scene scene{ "Good" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    SW_EXPECT_LOG( "SceneDataLayers.LayerNotDeclared" );
+    SW_EXPECT_TRUE( scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>().setLayerActive( "Winter", true ) == false );
+}
+
+/** @brief [SceneAssemblyTest] 조립 칸이 쿠킹본을 왕복한다(저작 칸은 비우고 펼친 결과만 싣는다) */
+SW_TEST_CASE( SceneAssemblyTest, BinaryKeepsExpandedResult )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "inner.scene.xml", Util::makeInnerScene() );
+    StringBuilder<constant::buffer::kMax512> attributeBuilder;
+    attributeBuilder.appendFormat( "%# layers=\"Winter\"", Util::instanceAttribute( "inner.scene.xml" ) );
+    const string attribute( attributeBuilder.view() );
+    Util::write( domain, "outer.scene.xml", Util::makeScene( "Outer", { Util::makeSceneObject( "1", "House", "0,0,0", attribute.c_str() ) }, "<_listDataLayer><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"true\" /></_listDataLayer>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    doc.stripAuthoringInstanceData();
+    SW_REQUIRE_TRUE( doc.save( Util::makeAbsolute( domain.makeDiskPath( "outer.scene.bin" ).str() ), SerializeFormat::Binary ) );
+
+    SceneDocument cooked{};
+    SW_REQUIRE_TRUE( cooked.load( test::ScopedScratchDomain::makeID( "outer.scene.bin" ), SerializeFormat::Binary ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, cooked._listSceneObjectNode.size() );
+    const SceneDocument::SceneObjectNode* pLid = Util::findNode( cooked, "House/Lid" );
+    SW_REQUIRE_TRUE( pLid != nullptr );
+    SW_EXPECT_EQUAL( uint64{ 1 }, pLid->_instanceAnchorFileID );
+    SW_EXPECT_NOT_EQUAL( uint64{ 0 }, pLid->_idScope );
+    SW_EXPECT_EQUAL( size_t{ 1 }, pLid->_listDataLayer.size() ); // 앵커의 레이어를 물려받았다
+    SW_EXPECT_TRUE( pLid->_instancePartPath.empty() );
+
+    Scene scene{ "Cooked" };
+    SW_REQUIRE_TRUE( scene.instantiate( cooked ) );
+    GameObject* pHouseLid = scene.getObjectManager()->findGameObjectByName( hashed_string( "House/Lid" ) );
+    SW_REQUIRE_TRUE( pHouseLid != nullptr );
+    SW_EXPECT_TRUE( pHouseLid->getParent() == scene.getObjectManager()->findGameObjectByName( hashed_string( "House/Box" ) ) );
+}
+
+/** @brief [SceneAssemblyTest] 에셋 리다이렉트를 조립 기록에 반영한다 — 씬 상속의 부모 · 씬 인스턴스 앵커의 씬 · 씬 오브젝트의 프리팹이 새 id 로, 맵에 없는 경로는 그대로다(감사 P0-4) */
+SW_TEST_CASE( SceneAssemblyTest, RemapAssetPathsFollowsTheMove )
+{
+    Scene                   scene{ "RemapProbe" };
+    Scene::AssemblySnapshot snapshot = scene.captureAssembly();
+    snapshot._baseScenePath          = "scratch/remap/base.scene.xml";
+    snapshot._mapSceneInstancePath.insert_or_assign( uint64{ 7 }, string( "scratch/remap/inner.scene.xml" ) );
+    snapshot._mapSceneInstancePath.insert_or_assign( uint64{ 8 }, string( "scratch/remap/kept.scene.xml" ) );
+    scene.restoreAssembly( std::move( snapshot ) );
+    scene.setSceneObjectPrefabPath( 9, "scratch/remap/crate.prefab.xml" );
+
+    unordered_map<string, string> mapOldToNew;
+    mapOldToNew.insert_or_assign( string( "scratch/remap/base.scene.xml" ), string( "scratch/moved/base.scene.xml" ) );
+    mapOldToNew.insert_or_assign( string( "scratch/remap/inner.scene.xml" ), string( "scratch/moved/inner.scene.xml" ) );
+    mapOldToNew.insert_or_assign( string( "scratch/remap/crate.prefab.xml" ), string( "scratch/moved/crate.prefab.xml" ) );
+    SW_EXPECT_EQUAL( 3u, scene.remapAssetPaths( mapOldToNew ) );
+    SW_EXPECT_EQUAL( string( "scratch/moved/base.scene.xml" ), scene.getBaseScenePath() );
+    SW_EXPECT_TRUE( scene.getSceneInstancePath( 7 ) == "scratch/moved/inner.scene.xml" );
+    SW_EXPECT_TRUE( scene.getSceneInstancePath( 8 ) == "scratch/remap/kept.scene.xml" );
+    SW_EXPECT_TRUE( scene.getSceneObjectPrefabPath( 9 ) == "scratch/moved/crate.prefab.xml" );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 레이어를 껐다 켜면 묶음 오브젝트는 끌 때의 상태(자리 · 런타임 칸)로 다시 선다 — 스트리밍 셀과 같이 내릴 때 떠 둔다. 저장은 문서 그대로다
+ */
+SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "layerstate.scene.xml",
+                 Util::makeScene( "LayerState", { Util::makeSceneObject( "1", "Always", "0,0,0" ), Util::makeSceneObject( "2", "Snow", "1,0,0", "layers=\"Winter\"" ) },
+                                  "<_listDataLayer><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"true\" /></_listDataLayer>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "layerstate.scene.xml" ) ) );
+    Scene scene{ "LayerState" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&       objects = *scene.getObjectManager();
+    SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
+
+    GameObject* pSnow = objects.findGameObjectByName( hashed_string( "Snow" ) );
+    SW_REQUIRE_TRUE( pSnow != nullptr && pSnow->getPrimarySceneComponent() != nullptr );
+    SW_EXPECT_TRUE( layers.isGroupObject( pSnow->getObjectID() ) );
+    pSnow->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } );
+    StateHashTestComponent* pState = pSnow->addComponent<StateHashTestComponent>();
+    SW_REQUIRE_NOT_NULL( pState );
+    pState->_steps = 2;
+    // 내려간다는 알림은 뜨기 앞이다 — 여기서 고친 상태가 실린다(한쪽만 내려가는 관계를 푸는 자리).
+    StateHashTestComponent* const          pUnloaded    = pState;
+    const uint64                           snowID       = pState->getOwner()->getObjectID();
+    const Subscription                     subscription = pState->getOwner()->getOrCreateEvents()._unloading.add( [pUnloaded, snowID]( const GameObjectUnloadInfo& info )
+    { pUnloaded->_steps = info.contains( snowID ) ? 3 : 0; } );
+    vector<SceneDocument::SceneObjectNode> listSaved;
+    scene.captureCellNodes( vector<uint64>{ snowID }, listSaved );
+    SW_EXPECT_EQUAL( 2, pState->_steps ); // 세이브에 싣는 뜨기는 알리지 않는다
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", false ) );
+    layers.update( 0.0f );
+    objects.processDeferredDestruction();
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Snow" ) ) == nullptr );
+    SceneDocument written{};
+    SW_REQUIRE_TRUE( scene.serializeToDocument( written ) );
+    const SceneDocument::SceneObjectNode* pWritten = Util::findNode( written, "Snow" );
+    SW_REQUIRE_TRUE( pWritten != nullptr );
+    SW_EXPECT_TRUE( pWritten->_statePurpose == SerializePurpose::Authoring ); // 끈 묶음은 문서 그대로 다시 쓴다 — 떠 둔 스냅숏을 저작 파일에 쓰지 않는다
+
+    SW_REQUIRE_TRUE( layers.setLayerActive( "Winter", true ) );
+    layers.update( 0.0f );
+    const GameObject* pBack = objects.findGameObjectByName( hashed_string( "Snow" ) );
+    SW_REQUIRE_TRUE( pBack != nullptr && pBack->getPrimarySceneComponent() != nullptr );
+    SW_EXPECT_EQUAL( 5.0f, pBack->getPrimarySceneComponent()->getLocalPosition()._x );
+    const StateHashTestComponent* pBackState = pBack->getComponent<StateHashTestComponent>();
+    SW_REQUIRE_NOT_NULL( pBackState );
+    SW_EXPECT_EQUAL( 3, pBackState->_steps );
+}
+
+/**
+ * @brief [SceneAssemblyTest] 데이터 레이어 세이브 몫은 켜진 레이어와 묶음 상태를 싣고, 비운 매니저(복원) 위에서 묶음이 그 상태로 다시 선다 — 비워도 켜진 레이어 · 묶음은 남는다
+ */
+SW_TEST_CASE( SceneAssemblyTest, DataLayerSaveStateRestoresOverAClearedManager )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "layersave.scene.xml",
+                 Util::makeScene( "LayerSave", { Util::makeSceneObject( "1", "Always", "0,0,0" ), Util::makeSceneObject( "2", "Snow", "1,0,0", "layers=\"Winter\"" ) },
+                                  "<_listDataLayer><SceneDataLayerDef _name=\"Winter\" _bInitiallyActive=\"true\" /></_listDataLayer>" ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "layersave.scene.xml" ) ) );
+    Scene scene{ "LayerSave" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager&       objects = *scene.getObjectManager();
+    SceneDataLayerSubsystem& layers  = objects.getSubsystem<SceneDataLayerSubsystem>();
+
+    GameObject* pSnow = objects.findGameObjectByName( hashed_string( "Snow" ) );
+    SW_REQUIRE_TRUE( pSnow != nullptr && pSnow->getPrimarySceneComponent() != nullptr );
+    pSnow->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 0.0f, 0.0f } );
+
+    vector<uint8> bytes;
+    layers.writeSaveState( bytes );
+    SceneDataLayerSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneDataLayerSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+    pSnow->getPrimarySceneComponent()->setLocalPosition( float3{ 9.0f, 0.0f, 0.0f } ); // 저장 뒤에 바꾼다 — 복원이 덮는다
+
+    objects.clear();
+    scene.rebindRestoredFileIDs( {} );
+    SW_EXPECT_TRUE( layers.isLayerActive( "Winter" ) ); // 비워도 켜진 레이어는 남는다
+    layers.applySaveState( std::move( state ) );
+    layers.update( 0.0f );
+    vector<GameObject*> listSnow;
+    objects.findGameObjectsByBaseName( "Snow", listSnow );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSnow.size() );
+    SW_REQUIRE_TRUE( listSnow[0]->getPrimarySceneComponent() != nullptr );
+    SW_EXPECT_EQUAL( 5.0f, listSnow[0]->getPrimarySceneComponent()->getLocalPosition()._x );
+    SW_EXPECT_TRUE( layers.isGroupObject( listSnow[0]->getObjectID() ) );
+}
+
+/** @brief [SceneFileIDTableTest] 두 방향이 함께 바뀐다 — 파일 id 를 바꾸거나 지우면 옛 파일 id 로 찾히지 않고, 같은 파일 id 를 나중에 받은 오브젝트는 앞 오브젝트를 지워도 남는다 */
+SW_TEST_CASE( SceneFileIDTableTest, BothDirectionsChangeTogether )
+{
+    SceneFileIDTable table;
+    table.set( 10, 1 );
+    table.set( 11, 2 );
+    SW_EXPECT_EQUAL( uint64{ 1 }, table.findFileID( 10 ) );
+    SW_EXPECT_EQUAL( uint64{ 11 }, table.findObjectID( 2 ) );
+
+    table.set( 10, 3 ); // 다시 걸면 옛 파일 id 는 비어야 한다
+    SW_EXPECT_EQUAL( uint64{ 0 }, table.findObjectID( 1 ) );
+    SW_EXPECT_EQUAL( uint64{ 10 }, table.findObjectID( 3 ) );
+
+    table.set( 12, 2 ); // 사라진 11 의 기록이 남은 채 다시 지은 오브젝트가 같은 파일 id 를 받는다
+    SW_EXPECT_EQUAL( uint64{ 12 }, table.findObjectID( 2 ) );
+    table.erase( 11 );
+    SW_EXPECT_EQUAL( uint64{ 12 }, table.findObjectID( 2 ) );
+    table.erase( 12 );
+    SW_EXPECT_EQUAL( uint64{ 0 }, table.findObjectID( 2 ) );
+    table.clear();
+    SW_EXPECT_TRUE( table.getFileIDs().empty() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, table.findObjectID( 3 ) );
+}
+
+/** @brief [SceneFileIDTableTest] 지금껏 쓴 가장 큰 파일 id 는 올라가기만 하고, 넓은 id 는 걸기 앞에 알렸으면 다시 걸어도 세지 않는다 */
+SW_TEST_CASE( SceneFileIDTableTest, MaxUsedIDNeverDropsAndSkipsWideIDs )
+{
+    constexpr uint64 kWideFileID = 0xF000000000000001ull;
+    SceneFileIDTable table;
+    SW_EXPECT_EQUAL( uint64{ 0 }, table.getMaxUsedFileID() );
+    table.set( 10, 5 );
+    table.erase( 10 ); // 지운 오브젝트의 id 를 다시 주지 않는다
+    SW_EXPECT_EQUAL( uint64{ 5 }, table.getMaxUsedFileID() );
+    table.recordUsed( 3 );
+    SW_EXPECT_EQUAL( uint64{ 5 }, table.getMaxUsedFileID() );
+    table.recordUsed( 9 ); // 오브젝트 없이 든 씬 오브젝트(내려간 셀 · 끈 레이어)
+    SW_EXPECT_EQUAL( uint64{ 9 }, table.getMaxUsedFileID() );
+    table.recordWide( kWideFileID );
+    table.set( 11, kWideFileID );
+    table.erase( 11 );
+    table.set( 12, kWideFileID ); // 세이브 복원이 다시 만든 오브젝트에 다시 건다
+    table.recordUsed( kWideFileID );
+    SW_EXPECT_EQUAL( uint64{ 9 }, table.getMaxUsedFileID() );
+
+    const SceneFileIDTable copy = table; // 되돌리기 스냅숏이 함께 든다
+    table.clear();
+    SW_EXPECT_EQUAL( uint64{ 0 }, table.getMaxUsedFileID() );
+    SW_EXPECT_EQUAL( uint64{ 9 }, copy.getMaxUsedFileID() );
+}
+
+/** @brief [SceneAssemblyTest] 씬 인스턴스 멤버의 넓은 파일 id 는 세이브 복원이 다시 붙여도 다음 파일 id 를 끌어올리지 않는다 */
+SW_TEST_CASE( SceneAssemblyTest, RestoredInstanceMembersDoNotRaiseTheNextFileID )
+{
+    const test::ScopedScratchDomain domain;
+    Util::write( domain, "inner.scene.xml", Util::makeInnerScene() );
+    Util::write( domain, "outer.scene.xml", Util::makeScene( "Outer", { Util::makeSceneObject( "4", "House", "0,0,0", Util::instanceAttribute( "inner.scene.xml" ).c_str() ) } ) );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromDiskFile( domain.makeDiskPath( "outer.scene.xml" ) ) );
+    const SceneDocument::SceneObjectNode* pLid = Util::findNode( doc, "House/Lid" );
+    SW_REQUIRE_TRUE( pLid != nullptr && pLid->_instanceAnchorFileID != 0 );
+    const uint64 lidFileID = pLid->_fileID;
+    Scene        scene{ "Restored" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    GameObjectManager& objects = *scene.getObjectManager();
+    objects.mergePendingAdds();
+
+    objects.clear();
+    GameObject* pLidObject = objects.createGameObject( hashed_string( "House/Lid" ) );
+    SW_REQUIRE_NOT_NULL( pLidObject );
+    objects.mergePendingAdds();
+    scene.rebindRestoredFileIDs( {
+        Scene::SavedFileID{ pLidObject->getObjectID(), lidFileID }
+    } );
+    SW_EXPECT_EQUAL( lidFileID, scene.findFileID( pLidObject->getObjectID() ) );
+    GameObject* pSpawned = objects.createGameObject( hashed_string( "Spawned" ) );
+    SW_REQUIRE_NOT_NULL( pSpawned );
+    objects.mergePendingAdds();
+    SW_EXPECT_EQUAL( uint64{ 5 }, scene.getOrAssignFileID( pSpawned->getObjectID() ) );
+}
+
+/** @brief [ObjectStateBatchTest] 배치에 든 저장 id · 이름은 해석기에 묻지 않고, 없는 것만 묻는다 — 이미 올라 있는 오브젝트를 배치마다 기록하지 않는다 */
+SW_TEST_CASE( ObjectStateBatchTest, ResolverIsAskedOnlyForWhatTheBatchLacks )
+{
+    Scene              scene{ "Resolver" };
+    GameObjectManager& objects  = *scene.getObjectManager();
+    GameObject*        pInBatch = objects.createGameObject( hashed_string( "InBatch" ) );
+    GameObject*        pOutside = objects.createGameObject( hashed_string( "Outside" ) );
+    uint32             askCount = 0;
+    ObjectStateBatch   batch{ ObjectIDSpace::Saved };
+    batch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [&askCount, pOutside]( uint64 savedID, hashed_string savedName ) -> GameObject*
+    {
+        ++askCount;
+        return savedID == 7 || savedName == hashed_string( "Outside" ) ? pOutside : nullptr;
+    } ) );
+    batch.addReferenceTarget( pInBatch, 5, hashed_string( "InBatch" ) );
+    SW_EXPECT_TRUE( batch.findBySavedID( 5 ) == pInBatch );
+    SW_EXPECT_TRUE( batch.findBySavedName( hashed_string( "InBatch" ) ) == pInBatch );
+    SW_EXPECT_EQUAL( 0u, askCount );
+    SW_EXPECT_TRUE( batch.findBySavedID( 7 ) == pOutside );
+    SW_EXPECT_TRUE( batch.findBySavedName( hashed_string( "Outside" ) ) == pOutside );
+    SW_EXPECT_TRUE( batch.findBySavedID( 8 ) == nullptr );
+    SW_EXPECT_TRUE( batch.findBySavedID( 0 ) == nullptr );
+    SW_EXPECT_EQUAL( 3u, askCount ); // id 0 은 "id 없음" 이라 묻지 않는다
+    batch.abandon();
+}
+
+/** @brief [SceneAssemblyTest] 디스크 입구(쿠커가 쓴다)도 에셋 id 입구처럼 조건을 푼다 — 날것으로 읽으면 개발 실행에서 빠진 씬 오브젝트가 쿠킹본에만 남는다 */
+SW_TEST_CASE( SceneAssemblyTest, DiskReadResolvesConditionsLikeTheAssetRead )
+{
+    const test::ScopedScratchDomain domain;
+    AssetTags&                      tags     = engine::getSubsystem<AssetTags>();
+    const AssetTagSet               previous = tags.exchange( tags.capture() );
+    SW_EXPECT_TRUE( tags.setAxisValue( "platform", "android" ) );
+    Util::write( domain, "conditional.scene.xml",
+                 Util::makeScene( "Conditional", { Util::makeSceneObject( "1", "Kept", "0,0,0" ), Util::makeSceneObject( "2", "DesktopOnly", "0,0,0", "", "<_when _if=\"platform.android\" _op=\"Remove\"/>" ) } ) );
+    SceneDocument fromDisk{};
+    SceneDocument fromID{};
+    SW_EXPECT_TRUE( fromDisk.loadFromDiskFile( domain.makeDiskPath( "conditional.scene.xml" ) ) );
+    SW_EXPECT_TRUE( fromID.load( test::ScopedScratchDomain::makeID( "conditional.scene.xml" ), SerializeFormat::XML ) );
+    (void)tags.exchange( previous );
+    SW_EXPECT_EQUAL( size_t{ 1 }, fromID._listSceneObjectNode.size() );
+    SW_EXPECT_EQUAL( fromID._listSceneObjectNode.size(), fromDisk._listSceneObjectNode.size() );
+}
+
+/** @brief [SceneAssemblyTest] 부분 경로의 앵커가 uint64 를 넘으면 거절한다 — 감아 읽으면 18446744073709551617 이 앵커 1 이 되어 다른 인스턴스의 id 범위와 겹친다 */
+SW_TEST_CASE( SceneAssemblyTest, InstancePartPathRejectsOverflowingAnchor )
+{
+    uint64      anchorFileID{ 0 };
+    string_view relativePath;
+    SW_EXPECT_TRUE( SceneDocument::splitInstancePartPath( "18446744073709551615/7", anchorFileID, relativePath ) );
+    SW_EXPECT_EQUAL( ~uint64{ 0 }, anchorFileID );
+    SW_EXPECT_TRUE( relativePath == "7" );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "18446744073709551617/7", anchorFileID, relativePath ) );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "123456789012345678901/7", anchorFileID, relativePath ) );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "+5/7", anchorFileID, relativePath ) );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "/7", anchorFileID, relativePath ) );
+    SW_EXPECT_FALSE( SceneDocument::splitInstancePartPath( "0/7", anchorFileID, relativePath ) );
+}

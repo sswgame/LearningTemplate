@@ -1,0 +1,170 @@
+// PairedAnimationSessionTest — 세션 수명: 참가자가 계층에서 꺼지면(풀 반환) 세션이 "잃은 역할" 로 정해진 까닭(`ParticipantDeactivated`)과 알림 로그로 끝난다.
+// 키 · 세이브 복원: 시작한 컴포넌트의 상태 코덱이 세션 진행을 싣고, 복원한 세션이 기록과 같은 시각으로 두 참가자를 잇는다.
+#include "pch.h"
+
+#include "Core/Math/MathUtil.h"
+
+#include "Engine/Animation/AnimationPlayer.h"
+#include "Engine/Character/PairedAnimation/PairedAnimationComponent.h"
+#include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Character/PairedAnimation/PairedAnimationTestRig.h"
+
+using namespace sw;
+
+namespace
+{
+    struct PairedAnimationStateTestUtil
+    {
+        static constexpr float32 kDeltaSeconds = 0.05f;
+
+        /** @brief 두 참가자의 세션 클립 시각입니다(한 틱의 기록). */
+        struct Frame
+        {
+            float32 _attackerTime{ 0.0f };
+            float32 _victimTime{ 0.0f };
+            float32 _anchorTime{ 0.0f };
+        };
+
+        /**
+         * @brief 한 프레임을 돕니다. 프레임 시스템 단계(세션 갱신) 뒤 애니메이션 평가 자리에서 두 애니메이터의 시각을 @p deltaSeconds 만큼 민다.
+         * @details 이 매니저에는 애니메이션 단계가 없어 평가를 손으로 흉내 낸다 — 시계를 멈추면(`update( 0 )`) 진행을 싣는지 볼 수 없다.
+         */
+        static void stepFrame( GameObjectManager& manager, SkeletalAnimatorComponent& attacker, SkeletalAnimatorComponent& victim )
+        {
+            PairedAnimationSystem* pSystem = PairedAnimationSystem::find( manager );
+            SW_REQUIRE_NOT_NULL( pSystem );
+            pSystem->runMain( manager, kDeltaSeconds );
+            for ( SkeletalAnimatorComponent* pAnimator : { &attacker, &victim } )
+            {
+                const AnimationPlayer& player = pAnimator->getGraphPlayer().getPlayer();
+                if ( player.getCurrentPlayable() != nullptr )
+                    (void)pAnimator->seekCurrentTime( MathUtil::min( player.getCurrentTime() + kDeltaSeconds, player.getCurrentPlayable()->getPlayLength() ) );
+            }
+        }
+
+        static Frame readFrame( const PairedAnimationComponent& paired, const SkeletalAnimatorComponent& attacker, const SkeletalAnimatorComponent& victim )
+        {
+            PairedAnimationSystem*        pSystem  = PairedAnimationSystem::find( *paired.getOwner()->getManager() );
+            const PairedAnimationSession* pSession = pSystem != nullptr ? pSystem->findSession( paired.getSessionID() ) : nullptr;
+            Frame                         frame{};
+            frame._attackerTime = attacker.getGraphPlayer().getPlayer().getCurrentTime();
+            frame._victimTime   = victim.getGraphPlayer().getPlayer().getCurrentTime();
+            frame._anchorTime   = pSession != nullptr ? pSession->getTime() : -1.0f;
+            return frame;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [PairedAnimationSessionTest] 켜진 채로는 세션이 이어지고, 필수 참가자를 끄면 `ParticipantDeactivated` 로 중단된다 — 예전에는 시계가 멈춰 시각 어긋남(오용 ERROR)으로 끝났다
+ * @details 변이: `loseVanishedRoles` 의 꺼짐 판정을 빼면 시계를 멈춘 이 틀에서는 세션이 계속 재생돼 둘째 단언이 진다.
+ */
+SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
+{
+    test::PairedAnimationTestRig rig;
+    rig.update();
+    rig.update();
+    SW_REQUIRE_TRUE( rig.getSession().isPlaying() ); // 대조: 켜진 채로는 이어진다
+    SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::None );
+
+    rig.getVictim().getOwner()->setActive( false );
+    rig.update();
+    SW_EXPECT_FALSE( rig.getSession().isPlaying() );
+    SW_EXPECT_TRUE( rig.getSession().getState() == PairedAnimationSessionState::Aborted );
+    SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::ParticipantDeactivated );
+}
+
+/**
+ * @brief [PairedAnimationSessionTest] 부른 쪽의 중단은 `Requested` 로 끝난다 — 까닭이 끝난 길마다 갈린다
+ */
+SW_TEST_CASE( PairedAnimationSessionTest, RequestedAbortHasItsOwnReason )
+{
+    test::PairedAnimationTestRig rig;
+    rig.update();
+    rig.getSession().abort( rig.getManager() );
+    SW_EXPECT_TRUE( rig.getSession().getState() == PairedAnimationSessionState::Aborted );
+    SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::Requested );
+}
+
+/**
+ * @brief [PairedAnimationSessionTest] 역할 이름으로 재생 중인지 묻는다 — 들어온 역할은 재생 중이고, 없는 역할과 세션이 끝난 뒤의 역할은 아니다
+ */
+SW_TEST_CASE( PairedAnimationSessionTest, RolePlayingAnswersByRoleName )
+{
+    test::PairedAnimationTestRig rig;
+    rig.update();
+    SW_REQUIRE_TRUE( rig.getSession().isPlaying() );
+    SW_EXPECT_TRUE( rig.getSession().isRolePlaying( hashed_string( "Attacker" ) ) );
+    SW_EXPECT_TRUE( rig.getSession().isRolePlaying( hashed_string( "Victim" ) ) );
+    SW_EXPECT_FALSE( rig.getSession().isRolePlaying( hashed_string( "Bystander" ) ) ); // 묻는 함수다 — 없는 역할은 오류가 아니라 "아님"
+
+    rig.getSession().abort( rig.getManager() );
+    SW_EXPECT_FALSE( rig.getSession().isRolePlaying( hashed_string( "Attacker" ) ) );
+    SW_EXPECT_FALSE( rig.getSession().isRolePlaying( hashed_string( "Victim" ) ) );
+}
+
+/**
+ * @brief [PairedAnimationSessionTest] 세션 도중 뜬 컴포넌트 상태를 돌려주면 세션이 뜬 시각에서 다시 서고, 다음 틱들의 두 참가자 클립 시각 · 앵커 시각이 기록과 같다
+ * @details 기록은 뜬 뒤 6 틱을 더 돌고(앵커 0.3 → 0.6 초), 복원은 그 끝(0.6 초)에서 뜬 바이트를 돌려준다. 세션은 중단 없이 목록에서 빠지고 뜬 시각(평가 뒤 0.3 초)으로 다시 선다.
+ *          변이: `captureResumeSnapshot` 이 지난 갱신이 읽은 시각(0.25 초)을 실으면 첫 비교가 한 틱 어긋나고, 코덱이 진행을 싣지 않으면 복원 뒤 세션이 없다.
+ */
+SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRolesInStep )
+{
+    using Util = PairedAnimationStateTestUtil;
+    test::ScopedScratchDomain                  domain;
+    const shared_ptr<const PairedAnimationDef> def = test::PairedAnimationTestRig::writeAssets( domain );
+    GameObjectManager                          manager;
+    GameObject*                                pAttackerObject = manager.createGameObject( hashed_string( "Attacker" ) );
+    GameObject*                                pVictimObject   = manager.createGameObject( hashed_string( "Victim" ) );
+    SkeletalAnimatorComponent*                 pAttacker       = pAttackerObject->addComponent<SkeletalAnimatorComponent>();
+    SkeletalAnimatorComponent*                 pVictim         = pVictimObject->addComponent<SkeletalAnimatorComponent>();
+    PairedAnimationComponent*                  pPaired         = pAttackerObject->addComponent<PairedAnimationComponent>();
+    SW_REQUIRE_TRUE( pAttacker != nullptr && pVictim != nullptr && pPaired != nullptr );
+    pPaired->setPairedAnimationDef( def );
+    pPaired->setRole( "Attacker" );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+    pAttacker->waitForAnimationAssets();
+    pVictim->waitForAnimationAssets();
+    const vector<PairedAnimationBinding> listOther{
+        PairedAnimationBinding{ hashed_string( "Victim" ), TComponentHandle<SkeletalAnimatorComponent>{ pVictim } }
+    };
+    SW_REQUIRE_TRUE( pPaired->startSession( listOther ) == PairedAnimationStartResult::Started );
+    for ( int32 tickIndex = 0; tickIndex < 6; ++tickIndex )
+    {
+        Util::stepFrame( manager, *pAttacker, *pVictim );
+    }
+    Archive archive;
+    StateIO::writeObject( *pPaired, archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+
+    vector<Util::Frame> listRecorded;
+    for ( int32 tickIndex = 0; tickIndex < 6; ++tickIndex )
+    {
+        Util::stepFrame( manager, *pAttacker, *pVictim );
+        listRecorded.push_back( Util::readFrame( *pPaired, *pAttacker, *pVictim ) );
+    }
+    SW_REQUIRE_TRUE( pPaired->getSessionState() == PairedAnimationSessionState::Playing );
+
+    ComponentStateCodec::restoreComponent( *pPaired, std::move( bytes ) );
+    SW_REQUIRE_TRUE( pPaired->getSessionState() == PairedAnimationSessionState::Playing );
+    SW_EXPECT_TRUE( pPaired->getPendingStateBytes().empty() );
+    SW_EXPECT_NEAR( 0.3f, pAttacker->getGraphPlayer().getPlayer().getCurrentTime(), 1e-4f ); // 뜬 시각(평가 뒤)으로 되감겼다
+    SW_EXPECT_NEAR( 0.3f, pVictim->getGraphPlayer().getPlayer().getCurrentTime(), 1e-4f );
+    for ( const Util::Frame& recorded : listRecorded )
+    {
+        Util::stepFrame( manager, *pAttacker, *pVictim );
+        const Util::Frame resumed = Util::readFrame( *pPaired, *pAttacker, *pVictim );
+        SW_EXPECT_NEAR( recorded._attackerTime, resumed._attackerTime, 1e-5f );
+        SW_EXPECT_NEAR( recorded._victimTime, resumed._victimTime, 1e-5f );
+        SW_EXPECT_NEAR( recorded._anchorTime, resumed._anchorTime, 1e-5f );
+    }
+    SW_EXPECT_TRUE( pPaired->getSessionState() == PairedAnimationSessionState::Playing );
+    manager.endPlay();
+}

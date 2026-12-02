@@ -1,0 +1,217 @@
+{
+    "_comment": "에셋 정체성 판정의 공통 사례 — C++ AssetDatabase::build(Test/Unit/Engine/Asset/TestAssetDatabase.cpp 의 SharedCasesMatchThePythonTool)와 파이썬 evaluate_identities(Scripts/lint/tests/test_asset_identity_cases.py)가 같은 파일을 읽어 같은 결함 · GUID 표를 내는지 본다. 규칙은 프로젝트 정책 Config/Dev/AssetIdentity.json 이다. _listFile 은 에셋 id 와 글(머리 글 · .meta 만, 원본은 빈 글), _listIssue 의 _kind 는 파이썬 결함 이름이다(C++ AssetIdentityIssueKind 와 짝). 순서는 보지 않는다. 판정이 갈렸던 셋을 담는다: 산출물 폴더의 정체성 없는 파일은 산출물이다(표에 없으면 unlisted-output), .meta 산출물 표의 줄은 산출물이 디스크에 없어도 정체성이다, 리다이렉트 표(<도메인>/redirects.xml)의 정체성 대체 줄을 검사한다. _listRedirectTableCase 는 리다이렉트 표 자리 규칙(C++ AssetRedirect::makeTableID ↔ 파이썬 make_redirect_table_id)의 사례다 — 도메인은 첫 마디이고, Config/Dev/AssetIdentity.json 의 _listPackDomain(팩 · 묶음 뿌리)이면 두 마디다.",
+    "_listCase": [
+        {
+            "_name": "header-and-sidecar",
+            "_listFile": [
+                {
+                    "_assetID": "game/x/prefabs/a.prefab.xml",
+                    "_text": "<?asset guid=\"0123456789abcdef0000000000000001\"?>\n<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/sounds/hit.ogg",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "game/x/sounds/hit.ogg.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000002\" _source=\"hit.ogg\" />"
+                },
+                {
+                    "_assetID": "game/x/golden/shot.ppm",
+                    "_text": ""
+                }
+            ],
+            "_listIssue": [],
+            "_mapGUID": {
+                "0123456789abcdef0000000000000001": "game/x/prefabs/a.prefab.xml",
+                "0123456789abcdef0000000000000002": "game/x/sounds/hit.ogg"
+            }
+        },
+        {
+            "_name": "missing-and-orphan",
+            "_listFile": [
+                {
+                    "_assetID": "game/x/prefabs/b.prefab.xml",
+                    "_text": "<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/sounds/c.ogg",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "game/x/sounds/gone.ogg.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000003\" _source=\"gone.ogg\" />"
+                }
+            ],
+            "_listIssue": [
+                {
+                    "_kind": "missing-header",
+                    "_assetID": "game/x/prefabs/b.prefab.xml",
+                    "_otherAssetID": ""
+                },
+                {
+                    "_kind": "missing-meta",
+                    "_assetID": "game/x/sounds/c.ogg",
+                    "_otherAssetID": ""
+                },
+                {
+                    "_kind": "orphan-meta",
+                    "_assetID": "game/x/sounds/gone.ogg.meta",
+                    "_otherAssetID": ""
+                }
+            ],
+            "_mapGUID": {}
+        },
+        {
+            "_name": "duplicate-header",
+            "_listFile": [
+                {
+                    "_assetID": "game/x/prefabs/d1.prefab.xml",
+                    "_text": "<?asset guid=\"0123456789abcdef0000000000000004\"?>\n<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/prefabs/d2.prefab.xml",
+                    "_text": "<?asset guid=\"0123456789abcdef0000000000000004\"?>\n<Prefab formatVersion=\"0\"/>\n"
+                }
+            ],
+            "_listIssue": [
+                {
+                    "_kind": "duplicate",
+                    "_assetID": "game/x/prefabs/d2.prefab.xml",
+                    "_otherAssetID": "game/x/prefabs/d1.prefab.xml"
+                }
+            ],
+            "_mapGUID": {
+                "0123456789abcdef0000000000000004": "game/x/prefabs/d1.prefab.xml"
+            }
+        },
+        {
+            "_name": "derived-folder-file-without-identity-is-an-output",
+            "_listFile": [
+                {
+                    "_assetID": "game/x/models_raw/hero.glb",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "game/x/models_raw/hero.glb.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000005\" _source=\"hero.glb\">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=\".mesh\" _guid=\"0123456789abcdef0000000000000006\" />\n\t</_listOutput>\n</AssetMeta>"
+                },
+                {
+                    "_assetID": "game/x/models/hero.mesh",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "game/x/models/hero.prefab.xml",
+                    "_text": "<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/models/stray.prefab.xml",
+                    "_text": "<Prefab formatVersion=\"0\"/>\n"
+                }
+            ],
+            "_listIssue": [],
+            "_mapGUID": {
+                "0123456789abcdef0000000000000005": "game/x/models_raw/hero.glb",
+                "0123456789abcdef0000000000000006": "game/x/models/hero.mesh",
+                "79f00634ca7f1c66e3545910e88ba5b1": "game/x/models/hero.prefab.xml"
+            }
+        },
+        {
+            "_name": "meta-output-rows-are-identities-without-the-output-on-disk",
+            "_listFile": [
+                {
+                    "_assetID": "game/x/models_raw/rig.glb",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "game/x/models_raw/rig.glb.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef0000000000000007\" _source=\"rig.glb\">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=\".mesh\" _guid=\"0123456789abcdef0000000000000008\" />\n\t\t<AssetImportOutput _name=\"/materials/skin.material\" _guid=\"0123456789abcdef0000000000000009\" />\n\t</_listOutput>\n</AssetMeta>"
+                },
+                {
+                    "_assetID": "game/x/prefabs/e.prefab.xml",
+                    "_text": "<?asset guid=\"0123456789abcdef0000000000000009\"?>\n<Prefab formatVersion=\"0\"/>\n"
+                },
+                {
+                    "_assetID": "game/x/sounds/w.ogg",
+                    "_text": ""
+                },
+                {
+                    "_assetID": "game/x/sounds/w.ogg.meta",
+                    "_text": "<AssetMeta _guid=\"0123456789abcdef000000000000000a\" _source=\"w.ogg\">\n\t<_listOutput>\n\t\t<AssetImportOutput _name=\".mesh\" _guid=\"0123456789abcdef000000000000000b\" />\n\t</_listOutput>\n</AssetMeta>"
+                }
+            ],
+            "_listIssue": [
+                {
+                    "_kind": "duplicate",
+                    "_assetID": "game/x/prefabs/e.prefab.xml",
+                    "_otherAssetID": "game/x/models/rig/materials/skin.material"
+                },
+                {
+                    "_kind": "invalid-meta",
+                    "_assetID": "game/x/sounds/w.ogg.meta",
+                    "_otherAssetID": ""
+                }
+            ],
+            "_mapGUID": {
+                "0123456789abcdef0000000000000007": "game/x/models_raw/rig.glb",
+                "0123456789abcdef0000000000000008": "game/x/models/rig.mesh",
+                "0123456789abcdef0000000000000009": "game/x/models/rig/materials/skin.material"
+            }
+        },
+        {
+            "_name": "redirect-table-identity-rows",
+            "_listFile": [
+                {
+                    "_assetID": "game/x/redirects.xml",
+                    "_text": "<?asset guid=\"0123456789abcdef000000000000000c\"?>\n<Redirects>\n\t<IdentityRedirect from=\"0123456789abcdef000000000000000d\" to=\"0123456789abcdef000000000000000e\" />\n</Redirects>\n"
+                },
+                {
+                    "_assetID": "game/y/redirects.xml",
+                    "_text": "<?asset guid=\"0123456789abcdef000000000000000f\"?>\n<Redirects>\n\t<IdentityRedirect from=\"0123456789abcdef000000000000000d\" to=\"0123456789abcdef000000000000000d\" />\n</Redirects>\n"
+                },
+                {
+                    "_assetID": "game/x/sub/redirects.xml",
+                    "_text": "<?asset guid=\"0123456789abcdef0000000000000010\"?>\n<Redirects>\n\t<Other />\n</Redirects>\n"
+                }
+            ],
+            "_listIssue": [
+                {
+                    "_kind": "invalid-redirect",
+                    "_assetID": "game/y/redirects.xml",
+                    "_otherAssetID": ""
+                }
+            ],
+            "_mapGUID": {
+                "0123456789abcdef000000000000000c": "game/x/redirects.xml",
+                "0123456789abcdef000000000000000f": "game/y/redirects.xml",
+                "0123456789abcdef0000000000000010": "game/x/sub/redirects.xml"
+            }
+        }
+    ],
+    "_listRedirectTableCase": [
+        {
+            "_assetID": "game/playground/prefabs/a.prefab.xml",
+            "_tableID": "game/playground/redirects.xml"
+        },
+        {
+            "_assetID": "dlc/pack1/models/b.mesh",
+            "_tableID": "dlc/pack1/redirects.xml"
+        },
+        {
+            "_assetID": "common/prefabs/c.prefab.xml",
+            "_tableID": "common/redirects.xml"
+        },
+        {
+            "_assetID": "engine/textures/missing.dds",
+            "_tableID": "engine/redirects.xml"
+        },
+        {
+            "_assetID": "game/playground/redirects.xml",
+            "_tableID": "game/playground/redirects.xml"
+        },
+        {
+            "_assetID": "game",
+            "_tableID": "game/redirects.xml"
+        }
+    ]
+}

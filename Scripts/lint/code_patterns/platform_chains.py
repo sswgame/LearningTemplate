@@ -34,6 +34,7 @@ from __future__ import annotations
 import re
 from typing import Mapping, Sequence
 from common.host_platform import list_platform_folders
+from common.paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from lint.lint_rule import RulePart, SourceFile
@@ -167,7 +168,7 @@ def find_python_problems_in_text(path: str, text: str) -> list[str]:
 def is_build_file(path: str) -> bool:
     """CMake · 스크립트 파일(뿌리 CMakeLists.txt, cmake/*.cmake, Source 의 CMakeLists.txt, Scripts 의 .py · .sh, .claude/hooks 의 .py)."""
     return (path == "CMakeLists.txt" or (path.startswith("cmake/") and path.endswith(".cmake"))
-            or (path.startswith("Source/") and path.endswith("/CMakeLists.txt"))
+            or (path.startswith(CODE_ROOTS) and path.endswith("/CMakeLists.txt"))
             or (path.startswith(("Scripts/", ".claude/hooks/")) and path.endswith(".py") and "/__pycache__/" not in path)
             or (path.startswith("Scripts/") and path.endswith(".sh")))
 
@@ -199,7 +200,7 @@ class PlatformChainsPart(RulePart):
     key = "platformChains"
 
     def selects(self, path: str) -> bool:
-        return (path.startswith("Source/") and path.endswith(ENGINE_CPP_SUFFIXES)) or is_build_file(path)
+        return (path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES)) or is_build_file(path)
 
     def inspect(self, file: SourceFile) -> list[str]:
         if is_build_file(file.path):

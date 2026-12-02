@@ -1950,7 +1950,7 @@
 		</entry>
 		<entry key="EdFormat.CouldNotBeLaunched" source="{externalTitle} — could not be launched">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Current" source="Current FPS: {currentFPS} ({currentMs} ms)">
@@ -1982,7 +1982,7 @@
 		<entry key="EdFormat.ExitCodeErrorLines"
 		       source="{externalTitle} — exit code {externalExitCode}, {externalErrorCount, plural, one {# error line} other {# error lines}}">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.File" source="File: {file}">
@@ -2008,7 +2008,7 @@
 		<entry key="EdFormat.Frames2"
 		       source="{result, select, pass {PASS} other {FAIL}} ({frameCount} frames){hasReason, select, yes { - {reason}} other {}}">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.FramesWindowCaptured" source="{windowFrame} frames window, {capturedFrames} captured">
@@ -2269,7 +2269,7 @@
 		</entry>
 		<entry key="EdFormat.Running" source="{externalTitle} — running...">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.SameScopeHereX"
@@ -2354,7 +2354,7 @@
 		</entry>
 		<entry key="EdFormat.Tests" source="{registryCount, plural, one {# test} other {# tests}}">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.TheFileIsNot" source="The file is not valid XML: {error}">
@@ -2997,7 +2997,7 @@
 		</entry>
 		<entry key="EdSection.EditorSelfTests" source="Editor Self Tests">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.Events" source="Events">
@@ -3129,7 +3129,7 @@
 		</entry>
 		<entry key="EdSection.Scenarios" source="Scenarios">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.Sections" source="Sections">
@@ -3184,7 +3184,7 @@
 		</entry>
 		<entry key="EdSection.UnitTests" source="Unit Tests">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.ViewportHUD" source="Viewport HUD">
@@ -3963,27 +3963,27 @@
 		</entry>
 		<entry key="EdText.RunAll" source="Run All">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.RunScenario" source="Run Scenario">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.RunSelected" source="Run Selected">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.RunSelectedCases" source="Run Selected Cases">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.Running" source="Running...">
 			<origins>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdText.SaveFile" source="Save File">
@@ -4551,7 +4551,7 @@
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp</item>
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
-				<item>Source/Editor/SelfTest/TestRunnerPanel.cpp</item>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Reload" source="Reload">
