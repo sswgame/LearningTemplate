@@ -8,14 +8,29 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "GameFramework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "GameFramework/Runtime/Gameplay/Ability/MovementConstraint.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct ArenaUnitComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "AUNT" };
+        };
+
+        const StatefulComponentRegistrar<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
+    } // namespace
+} // namespace sw
 
 namespace sw
 {
@@ -31,8 +46,25 @@ namespace sw
     void ArenaUnitComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        _bButtonsResolved   = SW_FALSE;
-        _previousButtonDown = 0;
+        _bButtonsResolved = SW_FALSE; // 지난 버튼은 비우지 않는다 — 시작 전에 입힌 상태(키 복원)가 남아야 다음 틱의 뗌이 기록과 같다. 새 몸은 생성자 · 풀 되돌리기가 0 으로 둔다
+    }
+
+    void ArenaUnitComponent::serializeState( StateIO& io )
+    {
+        float3  facing             = _facing;
+        float32 deathRemainRatio   = _deathRemainRatio;
+        uint32  previousButtonDown = _previousButtonDown;
+        io.header( ArenaUnitComponentInternal::kStateFormat );
+        io.value( facing );
+        io.value( deathRemainRatio );
+        io.value( previousButtonDown );
+        io.check( 0.0f <= deathRemainRatio && deathRemainRatio <= 1.0f ); // NaN 도 거절한다
+        io.end();
+        if ( io.isReading() == false || io.isOk() == false )
+            return;
+        _facing             = facing;
+        _deathRemainRatio   = deathRemainRatio;
+        _previousButtonDown = previousButtonDown;
     }
 
     SpawnStateReset ArenaUnitComponent::resetToSpawnState()

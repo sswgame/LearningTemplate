@@ -35,6 +35,9 @@ namespace sw
         hashed_string _attribute{};
         PROPERTY()
         float32 _value{ 0.0f };
+
+        /** @brief 맵 @p mapValue 를 이름 차례의 목록 @p outListValue 로 옮깁니다(비우고 채운다). 해시 맵 순회 순서는 실행마다 달라 같은 상태가 다른 바이트가 된다. */
+        static void collectSorted( const unordered_map<hashed_string, float32>& mapValue, vector<SavedAttributeValue>& outListValue );
     };
 
     /**
