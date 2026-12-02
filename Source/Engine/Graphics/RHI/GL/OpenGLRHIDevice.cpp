@@ -1570,14 +1570,19 @@ namespace sw
         // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 칸을 다시 쓴다.
         (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
         {
-            constexpr GLuint64 kRingWaitTimeoutNanoseconds = 10ull * static_cast<GLuint64>( constant::time::kNanosecondsPerSecond );
-            void*&             rpSlotSync                  = _arrFrameDoneSync[slot];
-            const GLenum       waitResult                  = glClientWaitSync( static_cast<GLsync>( rpSlotSync ), GL_SYNC_FLUSH_COMMANDS_BIT, kRingWaitTimeoutNanoseconds );
-            if ( waitResult == GL_TIMEOUT_EXPIRED || waitResult == GL_WAIT_FAILED )
-                SW_LOG_ERROR_ID( "OpenGL.EndFrameGPUDidNot", "endFrame: the GPU did not finish frame %# (glClientWaitSync result %#)", busySerial, static_cast<uint32>( waitResult ) );
+            (void)busySerial;
+            void*& rpSlotSync = _arrFrameDoneSync[slot];
+            // https://registry.khronos.org/OpenGL-Refpages/gl4/html/glClientWaitSync.xhtml (ALREADY_SIGNALED · CONDITION_SATISFIED · TIMEOUT_EXPIRED · WAIT_FAILED)
+            (void)waitForGPU( "endFrame: frame ring slot", [&rpSlotSync]( Duration slice )
+            {
+                const GLenum waitResult = glClientWaitSync( static_cast<GLsync>( rpSlotSync ), GL_SYNC_FLUSH_COMMANDS_BIT, static_cast<GLuint64>( slice.toNanoseconds() ) );
+                if ( waitResult == GL_TIMEOUT_EXPIRED )
+                    return RHIFenceWaitStep::Pending;
+                return waitResult == GL_WAIT_FAILED ? RHIFenceWaitStep::DeviceLost : RHIFenceWaitStep::Reached;
+            } );
             glDeleteSync( static_cast<GLsync>( rpSlotSync ) );
             rpSlotSync = nullptr;
-            return true; // 시한을 넘겨도 칸은 다시 쓴다(이전과 같다)
+            return true; // 실패는 장치 손실로 넘어갔다. 펜스는 새로 달아 칸은 다시 쓴다
         } );
         _arrFrameDoneSync[_frameFenceRing.getRecordingSlot()] = glFenceSync( GL_SYNC_GPU_COMMANDS_COMPLETE, 0 );
         (void)_frameFenceRing.markSubmitted();

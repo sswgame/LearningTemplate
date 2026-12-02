@@ -143,7 +143,7 @@ namespace sw
         if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr )
             return;
         SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _constantBufferMirror.write( buffer, 0, _frameRing.currentIndex(), write.getData(), write.getSize(),
+        _constantBufferMirror.write( buffer, 0, _frameFenceRing.getRecordingSlot(), write.getData(), write.getSize(),
                                      [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
         { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
@@ -164,7 +164,7 @@ namespace sw
         if ( pRecord == nullptr || pRecord->_pConstantMapped == nullptr )
             return;
         SW_PROFILE_COUNT( "RT.Bind.constantBufferWrites", 1 );
-        _constantBufferMirror.write( write.getBuffer(), write.getOffset(), _frameRing.currentIndex(), write.getData(), write.getSize(),
+        _constantBufferMirror.write( write.getBuffer(), write.getOffset(), _frameFenceRing.getRecordingSlot(), write.getData(), write.getSize(),
                                      [this]( RHIBufferHandle target, uint32 slot, uint32 offset, const void* pBytes, uint32 byteCount )
         { writeConstantBufferSlot( target, slot, offset, pBytes, byteCount ); } );
     }
@@ -192,7 +192,7 @@ namespace sw
 
     bool D3D12RHIDevice::beginUploadPeriod( uint32 slotIndex )
     {
-        if ( _device == nullptr || _commandQueue == nullptr )
+        if ( _device == nullptr || _commandQueue == nullptr || _fence == nullptr )
             return false;
         D3D12RHIDevice::StructuredUploadSlot& slot = _arrStructuredUploadSlot[slotIndex];
         // 프레임 스트림에 기록한 복사가 아직 나가지 않았으면 그 구간이 이어진다 — 프레임 도중의 장치 대기가 펜스 값을 올려도 스테이징을 되감지 않는다.
@@ -213,7 +213,7 @@ namespace sw
             // ("is being reset before previous executions ... have completed" → DEVICE_HUNG, GPU 가 붐빌 때만).
             // 링 슬롯 대기가 가려 줄 것이라 기대하지 않고 이 슬롯의 펜스(_resetFence: 그 구간의 제출 뒤에
             // Signal 된 값)를 직접 기다린다. 보통은 이미 지나 있어 비용이 없다.
-            if ( waitForFenceValue( slot._resetFence ) == false )
+            if ( waitForFenceValue( *_fence.Get(), slot._resetFence, "beginUploadPeriod: upload slot allocator" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.OpenUploadSlotPreviousCopiesAllocator", "beginUploadPeriod: previous copies on allocator %# have not completed (fence %#)",
                                  slotIndex, slot._resetFence );
@@ -281,7 +281,7 @@ namespace sw
         // 같은 프레임 안의 두 번째 호출은 첫 번째 복사가 GPU 에서 아직 도는 중일 수 있으므로, 펜스 구간이
         // 바뀌었을 때만 얼로케이터를 Reset 하고 스테이징은 오프셋을 이어 쓴다.
         // 펜스 구간이 바뀌었으면 여기서 오프셋이 0 으로 되감긴다.
-        const uint32 slotIndex = _frameRing.currentIndex();
+        const uint32 slotIndex = _frameFenceRing.getRecordingSlot();
         if ( beginUploadPeriod( slotIndex ) == false )
             return false;
         D3D12RHIDevice::StructuredUploadSlot& slot = _arrStructuredUploadSlot[slotIndex];

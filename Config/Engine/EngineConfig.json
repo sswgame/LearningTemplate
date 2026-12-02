@@ -175,6 +175,7 @@
         "_uploadStagingIdleFrames": 300,
         "_uploadMegabytesPerFrame": 32,
         "_pipelineCacheSaveIntervalSeconds": 300.0,
+        "_gpuWaitTimeoutSeconds": 20.0,
         "_backBufferFormat": "RGBA8",
         "_bSoftwareAdapter": false,
         "_bPreferMinimumPower": false,

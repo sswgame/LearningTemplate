@@ -507,16 +507,21 @@ namespace sw
             shutdownInternal();
     }
 
-    bool WebGPURHIDevice::waitForFuture( WGPUFuture future, const utf8* pWhat ) const
+    bool WebGPURHIDevice::waitForFuture( WGPUFuture future, const utf8* pWhat )
     {
-        WGPUFutureWaitInfo waitInfo{};
-        waitInfo.future = future;
-        if ( wgpuInstanceWaitAny( _instance, 1, &waitInfo, MathUtil::kMaxUInt64 ) != WGPUWaitStatus_Success || waitInfo.completed == false )
+        // 시한 대기는 인스턴스 기능 TimedWaitAny 가 켠다(`initializeInternal`). https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html
+        return waitForGPU( pWhat, [this, future, pWhat]( Duration slice )
         {
+            WGPUFutureWaitInfo waitInfo{};
+            waitInfo.future             = future;
+            const WGPUWaitStatus status = wgpuInstanceWaitAny( _instance, 1, &waitInfo, static_cast<uint64>( slice.toNanoseconds() ) );
+            if ( status == WGPUWaitStatus_Success )
+                return waitInfo.completed ? RHIFenceWaitStep::Reached : RHIFenceWaitStep::Pending;
+            if ( status == WGPUWaitStatus_TimedOut )
+                return isDeviceLost() ? RHIFenceWaitStep::DeviceLost : RHIFenceWaitStep::Pending;
             SW_LOG_ERROR_ID( "WebGPU.WaitFailed", "WebGPU: waiting for %# failed (the web build needs ASYNCIFY or JSPI - cmake/Toolchain/Platform/Web.cmake)", pWhat );
-            return false;
-        }
-        return true;
+            return RHIFenceWaitStep::DeviceLost;
+        } );
     }
 
     // 길이 유지(긴 함수 정리 기준): 어댑터 → 기능 대조 → 한도 → 장치 요청의 순서가 곧 의미라 나누지 않는다.
@@ -1513,9 +1518,9 @@ namespace sw
         releaseCompletedFrames();
     }
 
-    bool WebGPURHIDevice::waitFrameFence( const WebGPUFrameFence& fence ) const
+    bool WebGPURHIDevice::waitFrameFence( const WebGPUFrameFence& fence )
     {
-        // 큐 완료와 매핑을 하나씩 기다린다(이미 끝난 퓨처는 바로 돌아온다). 상한은 두지 않는다 — Vulkan 칸 펜스 대기(`vkWaitForFences` UINT64_MAX)와 같다.
+        // 큐 완료와 매핑을 하나씩 기다린다(이미 끝난 퓨처는 바로 돌아온다). 시한은 다른 백엔드와 같은 `waitForGPU` 가 준다.
         // AllowSpontaneous 콜백도 WaitAny 로 기다릴 수 있다(AllowProcessEvents 와 같은 까닭으로 불린다 — https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html).
         if ( fence._jobDoneFuture.id != 0 && waitForFuture( fence._jobDoneFuture, "the frame's submitted work" ) == false )
             return false;

@@ -15,7 +15,6 @@
 
 #include "Engine/Config/RHIBackend.h"
 #include "Engine/Foundation/EnginePlatformHeaders.h"
-#include "Engine/Graphics/RHI/Backend/FrameSlotFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessReadSlot.h"
 #include "Engine/Graphics/RHI/Backend/RHIBindlessRegistry.h"
 #include "Engine/Graphics/RHI/Backend/RHIConstantBufferMirror.h"
@@ -302,7 +301,7 @@ namespace sw
         /** @brief 타임스탬프 쿼리 힙을 반환합니다. 준비되지 않았으면 nullptr 입니다. */
         ID3D12QueryHeap* getTimestampHeap() const { return _timestampHeap.Get(); }
         /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스를 반환합니다. */
-        uint32 getTimestampBase() const { return _frameRing.currentIndex() * constant::render::kMaxGPUTimestampSlot; }
+        uint32 getTimestampBase() const { return _frameFenceRing.getRecordingSlot() * constant::render::kMaxGPUTimestampSlot; }
         /** @brief 슬롯 하나를 기록했다고 표시합니다. 여러 패스 스레드가 동시에 부를 수 있습니다. */
         void markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
         void markComputeQueueTimestampWritten( uint32 slotIndex ) { _timestampRing.markComputeQueueWritten( slotIndex ); }
@@ -590,15 +589,15 @@ namespace sw
          */
         bool waitForPreviousFrame();
         /**
-         * @brief 링 슬롯이 GPU 에서 풀릴 때까지 기다린 뒤 다음 슬롯으로 진행합니다.
+         * @brief 기록 칸(`_frameFenceRing.getRecordingSlot`)을 앞 프레임이 아직 쓰면 그 프레임을 기다리고, 칸이 비면 칸의 상수 버퍼 · bindless 사본을 채웁니다.
          */
         void waitForRingSlot();
         /**
-         * @brief 펜스가 fenceValue 에 닿을 때까지 기다립니다(이미 지났으면 바로 true). 2초 안에 닿지 못하면 false 입니다.
-         * @details 링 슬롯 대기와 달리 특정 값 하나만 본다. "이 얼로케이터의 마지막 제출이 끝났는가" 처럼
-         *          프레임 링과 무관한 경우의 대기다. Signal 되지 않은 값을 넘기면 타임아웃으로 끝난다.
+         * @brief @p fence 가 @p fenceValue 에 닿을 때까지 기다립니다(이미 지났으면 바로 true). 공통 GPU 대기(`IRHIDevice::waitForGPU`)를 쓴다.
+         * @details 시한을 넘기거나 장치가 제거되면 장치 소실로 보고하고 false 다. Signal 하지 않은 값을 넘기면 시한까지 기다린 뒤 장치 소실이 된다.
+         * @param pWhat 무엇을 기다리는지(로그 · 장치 소실 원인 글)
          */
-        bool waitForFenceValue( uint64 fenceValue );
+        bool waitForFenceValue( ID3D12Fence& fence, uint64 fenceValue, const utf8* pWhat );
         /**
          * @brief 현재 링 슬롯에 펜스를 기록하고 해제 큐를 진행합니다. GPU 를 기다리지 않습니다.
          */
@@ -1036,7 +1035,6 @@ namespace sw
         IDAllocator<uint32, IDPolicy::Reuse> _freeOnlineBlock     SW_GUARDED_BY( _onlineBlockMutex );
         vector<OnlineBlockRecycleBatch> _listPendingOnlineRecycle SW_GUARDED_BY( _onlineBlockMutex );
         vector<vector<uint32>> _listOnlineRecyclePool             SW_GUARDED_BY( _onlineBlockMutex ); ///< 돌아온 빈 벡터이며 용량을 남겨 둔다.
-        FrameSlotFenceRing                                        _frameRing;
 
         /**
          * @brief GPU 타임스탬프입니다. 링 슬롯마다 `constant::render::kMaxGPUTimestampSlot` 개의 슬롯을 씁니다.
@@ -1153,6 +1151,9 @@ namespace sw
         /// @details Signal 과 시리얼 올리기는 `_uploadSlotMutex` 안에서 한 덩어리로 한다. 구조 버퍼 갱신이 같은 락 안에서 시리얼을 읽고 복사를 실행하므로
         ///          "복사가 끝나는 펜스" 가 Signal 순서와 어긋나지 않는다(락 밖이면 Signal(V) 뒤에 실행된 복사가 V 를 받는다).
         Microsoft::WRL::ComPtr<ID3D12Fence> _fence;
+        /// @brief 프레임 스트림이 기록 중일 때의 GPU 유휴 대기 펜스입니다(`waitForPreviousFrame`). 기록 중에 프레임 펜스를 Signal 하면 시리얼이 올라 기록 칸이 프레임 도중에 바뀐다.
+        Microsoft::WRL::ComPtr<ID3D12Fence> _idleFence;
+        UINT64                              _idleFenceValue; ///< 마지막으로 Signal 한 유휴 대기 값(렌더 스레드 역할만 올린다)
         /// @brief 전송 전용 펜스입니다. 프레임 펜스와 따로 두어 전송 완료를 프레임 없이도 알 수 있습니다. 전송마다 한 값을 올립니다(`submitTransferJob`).
         Microsoft::WRL::ComPtr<ID3D12Fence> _transferFence;
         UINT64                              _transferFenceValue; ///< 마지막으로 올린 전송 펜스 값(`_transferSubmitMutex` 안에서만 올린다)

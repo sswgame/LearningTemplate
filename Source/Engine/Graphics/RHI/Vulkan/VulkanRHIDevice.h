@@ -335,6 +335,11 @@ namespace sw
          * @param result `VkResult` 값(이 헤더는 vulkan.h 를 들이지 않아 정수로 받는다)
          */
         void reportQueueResult( int32 result, const utf8* pWhere );
+        /**
+         * @brief @p fence 가 신호할 때까지 기다립니다. 공통 GPU 대기(`IRHIDevice::waitForGPU`)를 쓴다 — 시한을 넘기거나 장치를 잃으면 장치 소실로 보고하고 false 다.
+         * @param pWhat 무엇을 기다리는지(로그 · 장치 소실 원인 글)
+         */
+        [[nodiscard]] bool waitForFence( VkFence fence, const utf8* pWhat );
 
     private:
         struct VulkanBufferRecord;

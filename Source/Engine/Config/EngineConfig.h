@@ -841,6 +841,13 @@ namespace sw
         Duration _pipelineCacheSaveIntervalSeconds{};
 
         /**
+         * @brief GPU 대기 하나(펜스 · 이벤트 쿼리 · 퓨처)의 제한 시간(초)입니다. 넘기면 GPU 가 멈춘 것으로 보고 장치 소실 경로로 넘긴다(`IRHIDevice::waitForGPU`).
+         * @details Windows TDR 기본값(2 초)보다 넉넉히 둔다. 소프트웨어 래스터라이저(WARP · lavapipe)의 무거운 프레임도 넘지 않는 길이다.
+         */
+        PROPERTY( Min = 1 )
+        Duration _gpuWaitTimeoutSeconds{};
+
+        /**
          * @brief 요청 백버퍼 포맷입니다(`RHIBackBufferFormat`, 언리얼 `r.DefaultBackBufferPixelFormat`). 백엔드가 실제로 채택한 값은 `IRHIDevice::getBackBufferFormat()` 이다.
          * @details DX 는 요청대로, Vulkan 은 서피스와 협상, GL 은 창 픽셀 포맷이라 늘 기본이다. 백버퍼를 타깃으로 하는 PSO 는 채택값으로 만든다.
          */

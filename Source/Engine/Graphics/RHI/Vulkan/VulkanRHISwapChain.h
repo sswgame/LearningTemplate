@@ -139,11 +139,11 @@ namespace sw
          */
         [[nodiscard]] bool takeCurrentImageFirstUse();
         /**
-         * @brief 현재 이미지를 마지막으로 쓴 프레임이 GPU 에서 끝날 때까지 기다리고, 그 자리를 @p frameFence 로 적습니다.
-         * @details 마지막으로 쓴 프레임이 지금 프레임 슬롯(@p frameFence)이면 기다리지 않는다 — 부르는 쪽은 그 펜스를 `beginFrame` 에서 이미 기다렸다(리셋 뒤일 수 있다).
-         * @return `vkWaitForFences` 결과(VkResult 값)입니다. 기다릴 것이 없으면 VK_SUCCESS 입니다.
+         * @brief 현재 이미지의 펜스 자리를 @p frameFence 로 바꾸고, 그 이미지를 마지막으로 쓴 다른 프레임의 펜스를 돌려줍니다. 부르는 쪽이 공통 GPU 대기로 기다린다(`VulkanRHIDevice::waitForFence`).
+         * @details 마지막으로 쓴 프레임이 지금 프레임 슬롯(@p frameFence)이면 기다릴 것이 없다 — 부르는 쪽은 그 펜스를 `beginFrame` 에서 이미 기다렸다(리셋 뒤일 수 있다).
+         * @return 기다릴 펜스입니다. 없으면 VK_NULL_HANDLE 입니다.
          */
-        int32 waitForImageReuse( VkDevice device, VkFence frameFence );
+        [[nodiscard]] VkFence exchangeImageFence( VkFence frameFence );
         /** @brief 이미지별 펜스 표를 비웁니다. 디바이스가 프레임 펜스를 다시 만들 때 부릅니다(표는 그 펜스의 사본이다). */
         void removeImageFences();
 
