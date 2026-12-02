@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Foundation/Constants.h"
+#include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -53,14 +54,17 @@ namespace sw
         uint32   _first{ 0 };                                          ///< g_SwDrawFirst — 데칼 묶음 첫 원소 · 렌즈 플레어 구간 첫 스프라이트
         uint32   _texture{ constant::invalid_index::kUint32 };         ///< g_SwDrawTexture — 렌즈 플레어 Image 구간의 텍스처 번호
         float32  _weight{ 0.0f };                                      ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
+        /// g_SwDrawSource: 원본(SourceColor) 역할의 텍스처 번호. 쿠키 칸 · 이어 그린 후처리는 원본이 그리기마다 바뀌어 `bindForDraw` 가 레지스트리에서 채운다
+        uint32 _source{ constant::invalid_index::kUint32 };
 
         /** @brief 셰이더 블록이 읽는 dword 수입니다(마지막 멤버의 끝). */
-        static constexpr uint32 kDwordCount = 23;
+        static constexpr uint32 kDwordCount = 24;
     };
     // 빈틈 없이 이어 놓여야 셰이더 블록과 같은 자리다. 끝이 kDwordCount 와 맞으면 float4x4 도 dword 16 칸이다.
     static_assert( offsetof( DrawRootConstants, _matrix ) == offsetof( DrawRootConstants, _surfaceQuarterTurns ) + sizeof( uint32 ) &&
                        offsetof( DrawRootConstants, _first ) == offsetof( DrawRootConstants, _matrix ) + sizeof( float4x4 ) &&
-                       offsetof( DrawRootConstants, _weight ) + sizeof( float32 ) == DrawRootConstants::kDwordCount * sizeof( uint32 ),
+                       offsetof( DrawRootConstants, _source ) == offsetof( DrawRootConstants, _weight ) + sizeof( float32 ) &&
+                       offsetof( DrawRootConstants, _source ) + sizeof( uint32 ) == DrawRootConstants::kDwordCount * sizeof( uint32 ),
                    "DrawRootConstants 의 자리가 binding.hlsli SwRootConstants 와 다르다" );
     static_assert( DrawRootConstants::kDwordCount <= shaderslot::kRootConstantDwords, "그리기 루트 상수가 블록(SW_ROOT_DWORD_COUNT)을 넘는다" );
 
@@ -98,6 +102,8 @@ namespace sw
         uint32            _lastCbValuesVersion{ 0 };
         uint32            _lastCbRegistryVersion{ 0 };
         uint64            _lastCbLayoutHash{ 0 }; ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
+        /// 마지막으로 올린 PassCB 바이트의 해시(`ShaderParameterBinder::hashPassConstantBuffer`). 버전이 바뀌어도 이 값이 같으면 칸을 새로 잡지 않는다
+        uint64 _lastCbBytesHash{ 0 };
         /**
          * @brief 마지막으로 리소스를 실제로 바인딩한 PSO 입니다.
          * @details 슬롯 상태는 PSO 단위다. `setPipelineState` 는 이전 PSO 가 바인딩한 t/u 슬롯이 다음 PSO 로
@@ -130,6 +136,8 @@ namespace sw
         RHIPipelineStateHandle     _lastLayoutPSO{ 0 };
         const ShaderBindingLayout* _pLastLayout{ nullptr };
         uint32                     _lastLayoutRootDwords{ 0 }; ///< 그 PSO 에 싣는 루트 상수 칸 수(셰이더 블록과 `DrawRootConstants::kDwordCount` 가운데 작은 것)
+        /// 그 PSO 의 셰이더 블록 길이를 알고 `kDwordCount` 이상인지. 그런 셰이더는 원본 번호를 PassCB 가 아니라 루트(g_SwDrawSource)에서 읽는다(binding.hlsli 2 절)
+        uint8 _bLastLayoutReadsRootSource{ SW_FALSE };
 
         /** @brief 렌더 패스를 엽니다. 패스를 열면 커맨드 리스트가 PSO 와 슬롯을 비우므로(`IRHICommandContext`) 바인딩 캐시도 잊습니다 — 패스 기록은 리스트를 직접 열지 않고 이것을 부른다. */
         void beginRenderPass( const RHIRenderPassBeginInfo& beginInfo );
@@ -154,16 +162,18 @@ namespace sw
          */
         void resetBindingCache()
         {
-            _lastCbIndex           = kInvalidDescriptorIndex;
-            _lastCbValuesVersion   = 0;
-            _lastCbRegistryVersion = 0;
-            _lastCbLayoutHash      = 0;
-            _viewCbMemo            = SharedCbMemo{};
-            _frameCbMemo           = SharedCbMemo{};
-            _lastBindPSO           = nullptr;
-            _boundPSO              = nullptr;
-            _lastLayoutPSO         = nullptr;
-            _pLastLayout           = nullptr;
+            _lastCbIndex                = kInvalidDescriptorIndex;
+            _lastCbValuesVersion        = 0;
+            _lastCbRegistryVersion      = 0;
+            _lastCbLayoutHash           = 0;
+            _lastCbBytesHash            = 0;
+            _viewCbMemo                 = SharedCbMemo{};
+            _frameCbMemo                = SharedCbMemo{};
+            _lastBindPSO                = nullptr;
+            _boundPSO                   = nullptr;
+            _lastLayoutPSO              = nullptr;
+            _pLastLayout                = nullptr;
+            _bLastLayoutReadsRootSource = SW_FALSE;
         }
     };
 } // namespace sw

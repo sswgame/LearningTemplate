@@ -721,9 +721,10 @@ namespace sw
         {
             context._pLastLayout = _psoManager.findLayout( pso );
             // 자기 루트 블록을 쓰는 셰이더(입자 · 캔버스 류)는 블록이 더 짧다 — 그 끝을 넘겨 쓰지 않는다(개발 구성의 RHI.RootConstantsMismatch). 모르면 0 이다.
-            const uint32 requiredDwords   = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
-            context._lastLayoutRootDwords = requiredDwords == 0 ? DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, DrawRootConstants::kDwordCount );
-            context._lastLayoutPSO        = pso;
+            const uint32 requiredDwords         = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
+            context._lastLayoutRootDwords       = requiredDwords == 0 ? DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, DrawRootConstants::kDwordCount );
+            context._bLastLayoutReadsRootSource = requiredDwords >= DrawRootConstants::kDwordCount ? SW_TRUE : SW_FALSE;
+            context._lastLayoutPSO              = pso;
         }
         const ShaderBindingLayout* pLayout = context._pLastLayout;
         if ( pLayout == nullptr || pLayout->isEmpty() )
@@ -731,31 +732,37 @@ namespace sw
 
         // 그리기마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리 덮어쓸 수 없고 PassCB 는 패스당 하나면 된다.
         // 그림자 타일 원소 · 첫 슬롯은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`). 화면 회전 수는 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
-        DrawRootConstants root    = context._drawRoot;
-        root._shadowTileEntry     = constant::invalid_index::kUint32;
-        root._shadowTileFirstSlot = 0u;
-        root._surfaceQuarterTurns = surfaceQuarterTurns;
+        // 원본(SourceColor) 번호도 루트로 싣는다(binding.hlsli g_SwDrawSource). 쿠키 칸 · 이어 그린 후처리처럼 원본만 바뀌는 그리기가 PassCB 칸을 새로 잡지 않는다.
+        const hashed_string&     sourceName = attachmentNames().getEngineTexture( EngineTextureRole::SourceColor );
+        const RegisteredTexture* pSource    = context._resourceRegistry.findTexture( sourceName );
+        DrawRootConstants        root       = context._drawRoot;
+        root._shadowTileEntry               = constant::invalid_index::kUint32;
+        root._shadowTileFirstSlot           = 0u;
+        root._surfaceQuarterTurns           = surfaceQuarterTurns;
+        root._source                        = pSource != nullptr ? static_cast<uint32>( pSource->_srv ) : constant::invalid_index::kUint32;
         context._pCmd->setGraphicsRootConstants( context._lastLayoutRootDwords, &root, 0 );
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
-        // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(후처리 머티리얼의 이어 그린 원본 · 확장 요소의 상수 · 쿠키 칸)은 여기서 새 슬롯을 받는다.
-        const bool bSlotAlreadyDrawn = context._lastCbIndex == context._passCbIndex && context._passCbIndex != kInvalidDescriptorIndex;
-        // PSO 가 바뀌어 PassCB 배치가 달라져도 같은 값에서 다른 바이트가 나온다 — 그 역시 새 슬롯이다(RHI.ConstantBufferRewrittenInFrame).
-        const uint64 cbLayoutHash   = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass )._layoutHash;
-        const bool   bValuesChanged = context._lastCbValuesVersion != context._passValues.getVersion() || context._lastCbRegistryVersion != context._resourceRegistry.getVersion() ||
-                                    context._lastCbLayoutHash != cbLayoutHash;
-        if ( bSlotAlreadyDrawn && bValuesChanged )
+        // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(확장 요소의 상수)은 여기서 새 슬롯을 받는다.
+        // 버전이 바뀌어도 바이트가 같으면 같은 슬롯이다. 바이트는 셰이더가 읽는 칸만 센다 — 루트에서 원본을 읽는 PSO 는 PassCB 의 원본 칸을 뺀다.
+        // PSO 가 바뀌어 PassCB 배치가 달라지면 같은 값에서 다른 바이트가 나와 해시가 다르다(RHI.ConstantBufferRewrittenInFrame).
+        const ShaderEngineCbPlan& passPlan          = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
+        const uint64              cbLayoutHash      = passPlan._layoutHash;
+        const uint32              valuesVersion     = context._passValues.getVersion();
+        const uint32              registryVersion   = context._resourceRegistry.getVersion();
+        const bool                bVersionsSame     = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
+        const uint64              cbBytesHash       = bVersionsSame ? context._lastCbBytesHash
+                                                                    : ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues,
+                                                                                                  context._bLastLayoutReadsRootSource != SW_FALSE ? &sourceName : nullptr );
+        const bool                bBytesSame        = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
+        const bool                bSlotAlreadyDrawn = context._lastCbIndex == context._passCbIndex && context._passCbIndex != kInvalidDescriptorIndex;
+        if ( bSlotAlreadyDrawn && bBytesSame == false )
             acquirePassCb( context );
 
-        // 엔진 상수버퍼를 이 드로우에서 다시 만들 필요가 있나. 값 · 레지스트리 버전과 버퍼가 모두 그대로면 없다.
-        // PSO 도 같아야 한다. 이 플래그는 상수버퍼 재업로드만이 아니라 리소스 재바인딩까지 건너뛰게 하는데,
-        // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비기 때문이다(FramePassContext::_lastBindPSO 참고).
-        const uint32 valuesVersion   = context._passValues.getVersion();
-        const uint32 registryVersion = context._resourceRegistry.getVersion();
-        // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(PSO 가 같아야 한다 — 리소스 재바인딩을 건너뛴다)는 따로다.
-        const bool bCbUpToDate = ( context._lastCbIndex == context._passCbIndex ) && ( context._lastCbValuesVersion == valuesVersion ) &&
-                                 ( context._lastCbRegistryVersion == registryVersion ) && ( context._lastCbLayoutHash == cbLayoutHash );
-        const bool bBindUpToDate = bCbUpToDate && ( context._lastBindPSO == pso );
+        // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(리소스 재바인딩을 건너뛴다)는 따로다. 후자는 레지스트리가 그대로이고 PSO 도 같아야 한다 —
+        // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비고(FramePassContext::_lastBindPSO), 에뮬 백엔드는 원본 같은 엔진 텍스처를 레지스트리대로 칸에 건다.
+        const bool bCbUpToDate   = context._lastCbIndex == context._passCbIndex && bBytesSame;
+        const bool bBindUpToDate = bCbUpToDate && bVersionsSame && context._lastBindPSO == pso;
 
         // 에뮬 백엔드의 엔진 텍스처 칸도 PSO 를 걸면 빈다 — 이 드로우가 다시 걸어야 하는 것과 같은 조건이다(예전에는 PSO 앞에서 걸어, 슬롯을 비우는 백엔드면 사라질 자리였다).
         if ( bBindUpToDate == false )
@@ -783,6 +790,7 @@ namespace sw
         context._lastCbValuesVersion   = valuesVersion;
         context._lastCbRegistryVersion = registryVersion;
         context._lastCbLayoutHash      = cbLayoutHash;
+        context._lastCbBytesHash       = cbBytesHash;
 
         // 셰이더 메시지 변형 패스(표의 kGPUMessageTarget — Present 의 fullscreen_blit)는 드로우마다 링을 u4 에 건다. 링이 없으면(-gv_gpuMessages 꺼짐) 아무것도 하지 않는다.
         if ( RenderPassKindInfo::find( context._passType ).isGPUMessageTarget() )
@@ -1159,9 +1167,10 @@ namespace sw
         // 다른 칸은 지난 프레임에 그린 그대로다
         _pCmd->beginRenderPass( RHIRenderPassBeginInfo::color( pAtlas->getHandle(), RHIRenderPassLoadOp::Load ).setExtent( RHIPhysicalExtent{ shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize } ) );
 
-        // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본이 칸마다 달라 상수 슬롯도 칸마다 새로 잡는다(그림자 타일과 같은 이유).
+        // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본 번호는 루트 상수라(g_SwDrawSource) PassCB 칸은 이 패스에 하나다.
         FramePassContext context = _state._frameContext;
         context._pCmd            = _pCmd;
+        acquirePassCb( context );
         for ( const LightCookieAtlas::CellDraw& draw : listDraw )
         {
             uint32 cellX{ 0 };
@@ -1176,7 +1185,6 @@ namespace sw
             _pCmd->setViewport( viewport );
             context._resourceRegistry.reset();
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pTexture->getHandle(), draw._pTexture->getSRV() );
-            acquirePassCb( context );
             drawFullscreen( context, pso );
         }
         _pCmd->endRenderPass();

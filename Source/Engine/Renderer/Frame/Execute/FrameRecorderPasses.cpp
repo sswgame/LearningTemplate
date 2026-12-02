@@ -1196,6 +1196,7 @@ namespace sw
             if ( draw._location != location || draw._pso == nullptr || draw._buffer == nullptr || draw._srv == kInvalidDescriptorIndex )
                 continue;
             // 둘째부터는 앞 결과를 읽는다 — 출력을 뷰의 사본으로 옮기고 원본 역할을 그 사본으로 바꾼다(그리는 동안 같은 텍스처를 읽을 수 없다).
+            // 원본 번호는 루트 상수(g_SwDrawSource)라 다시 등록해도 PassCB 칸은 그대로다.
             const bool bChained = draw._pChainSource != nullptr && draw._pChainSource->isValid() && targetTexture != nullptr;
             if ( bChained )
             {
@@ -1582,6 +1583,8 @@ namespace sw
             if ( indexCount == 0 )
                 continue;
             // 월드 행렬은 루트 상수다(extension_draw_demo.hlsl g_SwDrawMatrix). 요소 상수가 있으면 PassCB 값이 바뀌어 bindForDraw 가 새 칸을 받는다.
+            // 요소 상수를 루트로 옮기지 않는 까닭: 모듈은 PassCB 칸 이름으로 상수를 넘기는데 루트 블록은 자리로 읽는다. 또 상한 4 개(16 dword)와 행렬 16 · 머리 4 dword 를
+            // 합치면 36 이라, 이 그리기가 안 쓰는 첫 원소 · 텍스처 · 무게 · 원본 칸(4)과 겹쳐도 32 를 넘는다.
             ExtensionConstantScope<FramePassContext> elementScope( context, _frameArena );
             elementScope.apply( element._arrConstant, element._constantCount );
             context._drawRoot._matrix = element._world;

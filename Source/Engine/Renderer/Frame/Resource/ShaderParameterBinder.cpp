@@ -174,7 +174,8 @@ namespace sw
              *          채운다 — 0 으로 두면 셰이더가 힙 0번을 잘못 읽는다(InstanceData::loadWorld / Bindless::sampleIndex 는 kInvalidIndex 비교로 폴백).
              */
             static bool buildEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const PassConstantValues& values,
-                                                   const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes )
+                                                   const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes,
+                                                   const hashed_string* pSkipAutoIndexKey = nullptr )
             {
                 const uint32 alignedSize = MathUtil::align( plan._size, 16u );
                 // 슬롯은 PassConstantRing::kSlotBytes 로 만들었다 — 레이아웃이 더 크면 슬롯 뒤를 쓰게 되므로 올리지 않고 알린다(GL 은 GL_INVALID_VALUE, 다른 백엔드는 조용히 넘쳤다).
@@ -193,6 +194,9 @@ namespace sw
                     uint32       autoIndex = kInvalidDescriptorIndex;
                     if ( ( pValue == nullptr || valueSize == 0 ) && member._autoIndexKey.empty() == false )
                     {
+                        if ( pSkipAutoIndexKey != nullptr && member._autoIndexKey == *pSkipAutoIndexKey )
+                            continue; // 셰이더가 이 칸을 읽지 않는다(부르는 쪽이 루트 상수로 싣는다) — 비교용 바이트에서 뺀다
+
                         const RegisteredTexture* pTexture = registry.findTexture( member._autoIndexKey );
                         if ( pTexture != nullptr )
                         {
@@ -380,6 +384,18 @@ namespace sw
             case EngineConstantBuffer::Count:
                 break;
         }
+    }
+
+    uint64 ShaderParameterBinder::hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const PassConstantValues& values,
+                                                          const hashed_string* pSkipAutoIndexKey )
+    {
+        using Internal = ShaderParameterBinderInternal;
+        Internal::EngineCbBytes bytes;
+        if ( plan.isEmpty() || Internal::buildEngineConstantBuffer( plan, registry, values, nullptr, false, bytes, pSkipAutoIndexKey ) == false )
+            return plan._layoutHash; // 읽는 칸이 없거나 올리지 못하는 배치다 — 배치만 같으면 같은 칸이다
+        // 뺀 칸이 있는 셈과 없는 셈이 같은 해시로 겹치지 않게 뺀 키도 섞는다(뺀 자리는 0 이라 번호 0 과 구별되지 않는다).
+        const uint64 skipKey = pSkipAutoIndexKey != nullptr ? static_cast<uint64>( pSkipAutoIndexKey->getHash() ) : 0u;
+        return Hash::compute<HashAlgorithm::Local>( Hash::compute<HashAlgorithm::Local>( plan._layoutHash, skipKey ), Hash::compute<HashAlgorithm::Local>( static_cast<const uint8*>( bytes._arrByte ), static_cast<size_t>( bytes._size ) ) );
     }
 
     void ShaderParameterBinder::bindGraphics( IRHIPassCommandList&             cmd,
