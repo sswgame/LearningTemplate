@@ -7,7 +7,7 @@
  *          Java 클래스는 앱의 dex 에 있어 액티비티의 클래스 로더로 찾는다(붙인 네이티브 스레드의 `FindClass` 는 시스템 로더라 찾지 못한다).
  */
 #pragma once
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
@@ -58,13 +58,12 @@ namespace sw
         void publish( vector<AndroidTextAction>& listAction );
 
     private:
-        android_app*                                 _pApp;
-        jobject                                      _view; ///< Java `SWInputView` 의 전역 참조(없으면 nullptr)
-        int32                                        _readFd;
-        int32                                        _writeFd;
-        android_poll_source                          _pollSource;
-        AndroidInputConnectionState                  _state; ///< JNI 쪽(UI 스레드)만 만진다
-        mutex                                        _mutex;
-        vector<AndroidTextAction> _listPendingAction SW_GUARDED_BY( _mutex );
+        android_app*                       _pApp;
+        jobject                            _view; ///< Java `SWInputView` 의 전역 참조(없으면 nullptr)
+        int32                              _readFd;
+        int32                              _writeFd;
+        android_poll_source                _pollSource;
+        AndroidInputConnectionState        _state; ///< JNI 쪽(UI 스레드)만 만진다
+        LockedSwapQueue<AndroidTextAction> _pendingAction;
     };
 } // namespace sw

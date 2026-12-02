@@ -2,7 +2,6 @@
 
 #include "Engine/Window/Android/AndroidInputView.h"
 
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Window/Android/AndroidJNIScope.h"
@@ -46,7 +45,7 @@ namespace sw
         , _writeFd{ AndroidInputViewInternal::kClosedFd }
         , _pollSource{}
         , _state{}
-        , _mutex{}
+        , _pendingAction{}
     {
     }
 
@@ -156,25 +155,19 @@ namespace sw
         while ( _readFd != AndroidInputViewInternal::kClosedFd && read( _readFd, arrWakeByte, sizeof( arrWakeByte ) ) > 0 )
         {
         } // 깨우기 바이트를 비운다 — 남기면 ALooper 가 쉬지 않고 깨운다
-        ScopedLock<mutex> lock{ _mutex };
-        for ( AndroidTextAction& action : _listPendingAction )
+        vector<AndroidTextAction> listTaken;
+        (void)_pendingAction.takeAll( listTaken );
+        for ( AndroidTextAction& action : listTaken )
         {
             outListAction.push_back( std::move( action ) );
         }
-        _listPendingAction.clear();
     }
 
     void AndroidInputView::publish( vector<AndroidTextAction>& listAction )
     {
         if ( listAction.empty() )
             return;
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            for ( AndroidTextAction& action : listAction )
-            {
-                _listPendingAction.push_back( std::move( action ) );
-            }
-        }
+        _pendingAction.pushRange( listAction );
         const uint8 wake = AndroidInputViewInternal::kWakeByte;
         (void)write( _writeFd, &wake, sizeof( wake ) ); // 파이프가 차서 못 써도(EAGAIN) 이미 깨울 바이트가 있다
     }

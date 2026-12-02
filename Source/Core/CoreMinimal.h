@@ -3,7 +3,6 @@
  * @brief Core 를 쓰는 TU 가 먼저 포함하는 묶음입니다 — 기본 타입 · 컨테이너 · 문자열 · 로그 · 메모리 · 수학 · 파일.
  */
 #pragma once
-#include "Core/Concurrency/SeqlockCell.h" // 타입 캐시 칸(`TypeLookupCache`)이 반사 형식마다 끌어 pch 에 둔다
 #include "Core/Container/array.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/map.h"

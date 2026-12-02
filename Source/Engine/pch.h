@@ -8,6 +8,7 @@
  *       3,094 → 160 ~ 850). 대신 풀 빌드가 약 15 % 느립니다.
  */
 #pragma once
+#include "Core/Concurrency/SeqlockCell.h" // 반사 형식마다 타입 캐시 칸(`TypeLookupCache`)이 끌어 엔진 TU 는 어차피 모두 읽는다. Core 전용 TU 는 쓰는 곳만 include
 #include "Core/CoreMinimal.h"
 
 #include "Engine/EngineMinimal.h"

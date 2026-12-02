@@ -1642,7 +1642,7 @@ namespace sw
     void GPUSceneBuilder::updateStaticShadowGeneration( const PrimitiveRegistry& primitives, bool bSetChanged )
     {
         // 정적 메시는 대개 움직이지 않으므로 이 길은 거의 일하지 않는다 — 더티 슬롯 중 정적인 것 하나면 세대를 올린다.
-        constexpr uint64                   kStaticSignatureSeed = 0x9E3779B97F4A7C15ull;
+        constexpr uint64                   kStaticSignatureSeed = RandomMix::kGoldenRatio64;
         const vector<PrimitiveComponent*>& listPrimitive        = primitives.getAll();
         bool                               bStaticDirty         = false;
         for ( const vector<uint32>* pListSlot : { &_listDirtyPrimitive, &_listTransformDirtyPrimitive } )

@@ -6,7 +6,7 @@
  *          구조 상태(`DestructionState`)와 사건 기록은 건드리지 않는다. 결정성은 사건 순서가 정하고, 이 클래스는 그 순서를 바꾸지 않는다.
  */
 #pragma once
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -72,8 +72,7 @@ namespace sw
         [[nodiscard]] static ReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose );
 
     private:
-        mutex                                       _driveMutex;
-        vector<FractureGroupPose> _listPendingDrive SW_GUARDED_BY( _driveMutex ); ///< `queueDriveTarget` 이 쌓은 목표다(`_driveMutex` 아래).
-        KeyedRingBuffer<uint64>                     _listRecentHash;              ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
+        LockedSwapQueue<FractureGroupPose> _pendingDrive;   ///< `queueDriveTarget` 이 쌓은 목표다(그룹마다 마지막 것).
+        KeyedRingBuffer<uint64>            _listRecentHash; ///< 사건 수로 찾는 최근 상태 해시다. 받는 쪽만 쓰므로 처음 기록할 때 슬롯을 잡는다.
     };
 } // namespace sw

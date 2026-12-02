@@ -5,6 +5,7 @@
  *          linkInline() 만 하면(start 없음) submit() 이 부르는 스레드에서 executeInline 합니다.
  */
 #pragma once
+#include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
@@ -264,9 +265,8 @@ namespace sw
         std::condition_variable_any _cvConsume;
         std::condition_variable_any _cvIdle;
         /// @brief `executeAndWait` 가 맡긴 명령입니다(받은 패킷을 끝낸 뒤 실행한다). 실행이 끝나면 비우고 `_cvIdle` 로 알린다. 맡기는 쪽은 게임 스레드 하나다.
-        const RenderCommandDelegate* _pPendingCommand    SW_GUARDED_BY( _mutex );
-        bool _bCommandSucceeded                          SW_GUARDED_BY( _mutex );
-        mutex                                            _queuedCommandMutex;
-        vector<RenderCommandDelegate> _listQueuedCommand SW_GUARDED_BY( _queuedCommandMutex ); ///< `enqueueCommand` 가 맡긴 명령(다음 프레임 기록 전에 비운다)
+        const RenderCommandDelegate* _pPendingCommand SW_GUARDED_BY( _mutex );
+        bool _bCommandSucceeded                       SW_GUARDED_BY( _mutex );
+        LockedSwapQueue<RenderCommandDelegate>        _queuedCommand; ///< `enqueueCommand` 가 맡긴 명령(다음 프레임 기록 전에 비운다)
     };
 } // namespace sw
