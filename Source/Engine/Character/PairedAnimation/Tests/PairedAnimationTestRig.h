@@ -58,18 +58,20 @@ namespace sw::test
         /** @brief 시계를 멈춘 채 세션을 한 번 갱신합니다. */
         void update() { _session->update( _manager, 0.0f ); }
 
-        /** @brief @p domain 에 역할 클립 둘과 종료 상태 클립을 쓰고, 두 역할(Attacker 앵커 · Victim, 정렬 없음)의 1 초 정의를 돌려줍니다. 컴포넌트로 세션을 여는 테스트도 쓴다. */
+        /** @brief 두 역할(Attacker 앵커 · Victim, 정렬 없음)의 1 초 정의 글입니다. 에셋 경로로 세션을 여는 테스트(상호작용)는 이 글을 파일로 쓴다. */
+        static constexpr const utf8* kDefXML = R"(<PairedAnimation durationSeconds="1">
+                <Role name="Attacker" anchor="true" required="true" clip="testproject/paired/attacker" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
+                <Role name="Victim" required="true" clip="testproject/paired/victim" align="None" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
+            </PairedAnimation>)";
+
+        /** @brief @p domain 에 역할 클립 둘과 종료 상태 클립을 쓰고, `kDefXML` 의 정의를 돌려줍니다. 컴포넌트로 세션을 여는 테스트도 쓴다. */
         static shared_ptr<const PairedAnimationDef> writeAssets( ScopedScratchDomain& domain )
         {
             writeClip( domain, "attacker" );
             writeClip( domain, "victim" );
             writeClip( domain, "idle" ); // 역할이 나갈 때 재생하는 상태(없으면 `play` 가 오류를 남긴다)
             shared_ptr<PairedAnimationDef> def = make_shared<PairedAnimationDef>();
-            SW_EXPECT_TRUE( def->loadFromDetachedText( R"(<PairedAnimation durationSeconds="1">
-                <Role name="Attacker" anchor="true" required="true" clip="testproject/paired/attacker" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
-                <Role name="Victim" required="true" clip="testproject/paired/victim" align="None" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
-            </PairedAnimation>)",
-                                                       "rig" ) );
+            SW_EXPECT_TRUE( def->loadFromDetachedText( kDefXML, "rig" ) );
             return def;
         }
 
