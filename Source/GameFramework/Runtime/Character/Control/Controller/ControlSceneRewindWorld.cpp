@@ -69,8 +69,12 @@ namespace sw
         const span<const uint8> physics{ bytes.data() + reader.getOffset(), reader.getRemainingByteCount() };
         // 물리 상태는 바디를 주인 오브젝트 id 로 짝짓는다. 다른 실행에서 찍은 키는 id 가 새로 매겨지므로 스냅샷 복원이 낸 id 표로 옮긴다.
         unordered_map<uint64, uint64> mapObjectID;
-        if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot, &mapObjectID ) == false ||
-             _manager.getSubsystem<ScenePhysicsSubsystem>().restoreSimulationState( physics, mapObjectID ) == false )
+        if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot, &mapObjectID ) == false )
+            return false;
+        // 복원이 걷은 파생 오브젝트(키 뒤에 감독이 세운 적 · 그 몸)는 지연 파괴로 남아 있다. 물리 상태는 씬의 바디 수를 키와 견주므로 그 바디를 먼저 지운다 —
+        // 남기면 키에 없던 바디가 세어져 되돌리기가 거절됐다(`PhysicsScene.SimulationStateBodyCount`).
+        _manager.processDeferredDestruction();
+        if ( _manager.getSubsystem<ScenePhysicsSubsystem>().restoreSimulationState( physics, mapObjectID ) == false )
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
         ControlSystem::getOrCreate( _manager ).setTick( keyTick );
