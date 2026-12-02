@@ -5,6 +5,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/LockedMulticastDelegate.h"
+#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Delegate/WeakRef.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -33,17 +34,19 @@ namespace
     };
 
     /** @brief 구독을 내고 풀린 수를 세는 출처입니다(여러 스레드가 동시에 만들고 푸는 목록 잠금 확인용). */
-    class CountingSubscriptionSource final : public sw::SubscriptionSource
+    class CountingSubscriptionSourceImpl : public sw::SubscriptionSource
     {
     public:
-        CountingSubscriptionSource() = default;
-        ~CountingSubscriptionSource() override { closeSubscriptions(); }
-        CountingSubscriptionSource( const CountingSubscriptionSource& )            = delete;
-        CountingSubscriptionSource& operator=( const CountingSubscriptionSource& ) = delete;
+        CountingSubscriptionSourceImpl() = default;
+        CountingSubscriptionSourceImpl( const CountingSubscriptionSourceImpl& )            = delete;
+        CountingSubscriptionSourceImpl& operator=( const CountingSubscriptionSourceImpl& ) = delete;
 
         sw::Subscription issue() { return issueSubscription( _nextID.fetch_add( 1 ) + 1 ); }
         void             detach( uint64 id ) { detachSubscription( id ); }
         uint32           getReleasedCount() const { return _releasedCount.load(); }
+
+    protected:
+        ~CountingSubscriptionSourceImpl() override = default;
 
     private:
         void releaseSubscription( uint64 id ) override
@@ -56,8 +59,10 @@ namespace
         sw::atomic<uint64> _nextID{ 0 };
         sw::atomic<uint32> _releasedCount{ 0 };
     };
+    using CountingSubscriptionSource = sw::SubscriptionSourceOf<CountingSubscriptionSourceImpl>;
 
-    class ProbeSubscriptionSource;
+    class ProbeSubscriptionSourceImpl;
+    using ProbeSubscriptionSource = sw::SubscriptionSourceOf<ProbeSubscriptionSourceImpl>;
 
     /** @brief 출처 밖에서 해제를 지켜보는 상태입니다 — 출처가 사라진 뒤에도 테스트가 읽는다. */
     struct ReleaseProbe
@@ -68,19 +73,21 @@ namespace
         sw::unique_ptr<ProbeSubscriptionSource>* _pSourceToDestroy{ nullptr }; ///< 주면 해제 안에서 이 출처를 지운다(자기 해제 안에서 닫기)
     };
 
-    /** @brief 해제가 파생 멤버를 만지고, 붙잡기(`ReleaseProbe::_bReleaseHeld`)가 서 있으면 해제 안에서 기다리는 출처입니다. 파생 소멸자 첫 줄에서 닫는다. */
-    class ProbeSubscriptionSource final : public sw::SubscriptionSource
+    /** @brief 해제가 파생 멤버를 만지고, 붙잡기(`ReleaseProbe::_bReleaseHeld`)가 서 있으면 해제 안에서 기다리는 출처입니다. 래퍼(`SubscriptionSourceOf`)가 멤버보다 먼저 닫는다. */
+    class ProbeSubscriptionSourceImpl : public sw::SubscriptionSource
     {
     public:
-        explicit ProbeSubscriptionSource( ReleaseProbe& probe )
+        explicit ProbeSubscriptionSourceImpl( ReleaseProbe& probe )
             : _probe{ probe }
         {
         }
-        ~ProbeSubscriptionSource() override { closeSubscriptions(); }
-        ProbeSubscriptionSource( const ProbeSubscriptionSource& )            = delete;
-        ProbeSubscriptionSource& operator=( const ProbeSubscriptionSource& ) = delete;
+        ProbeSubscriptionSourceImpl( const ProbeSubscriptionSourceImpl& )            = delete;
+        ProbeSubscriptionSourceImpl& operator=( const ProbeSubscriptionSourceImpl& ) = delete;
 
         sw::Subscription issue() { return issueSubscription( ++_nextID ); }
+
+    protected:
+        ~ProbeSubscriptionSourceImpl() override = default;
 
     private:
         void releaseSubscription( uint64 id ) override
@@ -104,7 +111,7 @@ namespace
         sw::atomic<uint32> _releasedHere{ 0 };
     };
 
-    /** @brief 닫기를 빠뜨린 파생입니다(자식 역할 `OpenSourceChild` 만 쓴다 — 기반 소멸자가 멈춰야 한다). */
+    /** @brief 래퍼(`SubscriptionSourceOf`) 없이 공개 소멸자를 둔 파생입니다. 닫기는 private 이라 부를 수 없다(자식 역할 `OpenSourceChild` 만 쓴다 — 기반 소멸자가 멈춰야 한다). */
     class OpenSubscriptionSource final : public sw::SubscriptionSource
     {
     public:
@@ -116,6 +123,14 @@ namespace
 
     /** @brief 닫기를 빠뜨린 출처의 자식 시한(초) — Debug 의 자식 App 기동(몇 초)을 덮는다. */
     constexpr sw::Duration kOpenSourceChildTimeout = sw::Duration::fromSeconds( 120 );
+
+    // 출처 구현은 래퍼만 지운다 — 구현을 바로 만들어 지우는 코드는 컴파일되지 않는다(닫기를 빠뜨릴 길이 없다).
+    static_assert( std::is_destructible_v<sw::MulticastDelegateImpl<void()>> == false );
+    static_assert( std::is_destructible_v<sw::LockedMulticastDelegateImpl<void()>> == false );
+    static_assert( std::is_destructible_v<sw::SubscriptionListImpl<uint64>> == false );
+    static_assert( std::is_destructible_v<CountingSubscriptionSourceImpl> == false );
+    static_assert( std::is_destructible_v<sw::MulticastDelegate<void()>> && std::is_nothrow_move_constructible_v<sw::MulticastDelegate<void()>> );
+    static_assert( std::is_destructible_v<sw::SubscriptionList<>> );
 } // namespace
 
 struct DummyListener
@@ -938,7 +953,7 @@ SW_TEST_CHILD_ROLE( DelegateTest, OpenSourceChild )
 }
 
 /**
- * @brief [DelegateTest] 파생 소멸자에서 닫지 않은 출처는 기반 소멸자가 멈춘다(빠뜨린 파생은 그 형식을 지우는 첫 테스트에서 드러난다)
+ * @brief [DelegateTest] 래퍼를 거치지 않고 지운 출처는 기반 소멸자가 멈춘다(래퍼 없이 공개 소멸자를 둔 파생은 그 형식을 지우는 첫 테스트에서 드러난다)
  */
 SW_TEST_CASE( DelegateTest, SourceLeftOpenAtDestructionIsFatal, ._tags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {

@@ -699,7 +699,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @class NameRegistry
+     * @class NameRegistryImpl
      * @brief 이름(`hashed_string`, 대소문자 무시) → 값을 소유하는 레지스트리입니다. 값은 등록 순서로 연속 배열에 둡니다.
      * @details 값을 보관해야 하는 테이블(변환기 · 활동 종류 · 연산 · 패널 그리기 함수)가 같은 구조로 씁니다. 빈 이름은 받지 않습니다.
      *          `find` 가 돌려준 포인터는 다음 `add` · `addLogged` · `addOwned` · `removeIf` · `clear` · 구독 해제까지만 유효합니다.
@@ -709,11 +709,11 @@ namespace sw
      *          (언리얼 모듈 등록의 Register/Unregister 짝을 소유 구독 하나로). 레지스트리마다 손으로 두던 "이름 → 주인 번호" 표와 번호 카운터를 대신한다.
      * @tparam kDuplicatePolicy 겹친 이름을 `addLogged` 가 어떻게 다루는지입니다(`RegistrationList` 와 같다).
      */
-    template <typename T, DuplicateNamePolicy kDuplicatePolicy = DuplicateNamePolicy::Reject>
-    class NameRegistry : public SubscriptionSource
+    template <typename T, DuplicateNamePolicy kDuplicatePolicy>
+    class NameRegistryImpl : public SubscriptionSource
     {
     public:
-        NameRegistry()
+        NameRegistryImpl()
             : SubscriptionSource{}
             , _listName{}
             , _listValue{}
@@ -725,13 +725,11 @@ namespace sw
             , _revision{ 0 }
         {
         }
-        /** @brief 출처를 닫습니다(남은 주인 구독을 무효화한다). */
-        ~NameRegistry() override { closeSubscriptions(); }
         // 소멸자를 둔 뒤에도 복사 · 이동은 예전 그대로다(복사는 구독을 데려가지 않고 이동은 데려간다 — `SubscriptionSource`).
-        NameRegistry( const NameRegistry& )            = default;
-        NameRegistry& operator=( const NameRegistry& ) = default;
-        NameRegistry( NameRegistry&& )                 = default;
-        NameRegistry& operator=( NameRegistry&& )      = default;
+        NameRegistryImpl( const NameRegistryImpl& )            = default;
+        NameRegistryImpl& operator=( const NameRegistryImpl& ) = default;
+        NameRegistryImpl( NameRegistryImpl&& )                 = default;
+        NameRegistryImpl& operator=( NameRegistryImpl&& )      = default;
 
         /** @brief 값을 올립니다. 이름이 비었거나 같은 이름이 이미 있으면 올리지 않고 false 입니다(먼저 것을 둡니다). */
         [[nodiscard]] bool add( const hashed_string& name, T value )
@@ -844,6 +842,9 @@ namespace sw
         const vector<T>& getItems() const { return _listValue; }
 
     protected:
+        /** @brief 닫기(남은 주인 구독 무효화)는 래퍼(`SubscriptionSourceOf`)가 먼저 한다. */
+        ~NameRegistryImpl() override = default;
+
         /** @brief 주인 있는 등록의 구독 @p ownerID 가 풀렸습니다. 지금 값의 주인이면 거두고 그림자로 돌아가며, 그림자의 주인이면 그 그림자만 버립니다. */
         void releaseSubscription( uint64 ownerID ) override
         {
@@ -928,6 +929,9 @@ namespace sw
         IDAllocator<uint64>   _ownerIDAllocator;  ///< 주인 구독 번호(0 은 주인 없음)
         uint32                _revision;          ///< `getRevision`
     };
+
+    template <typename T, DuplicateNamePolicy kDuplicatePolicy = DuplicateNamePolicy::Reject>
+    using NameRegistry = SubscriptionSourceOf<NameRegistryImpl<T, kDuplicatePolicy>>;
 } // namespace sw
 
 namespace sw

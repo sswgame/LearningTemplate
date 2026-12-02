@@ -115,7 +115,7 @@ namespace sw
      * @brief 엔진의 태그 값과 축 표입니다. 넣는 쪽은 게임 스레드, 읽는 쪽은 로드 워커라 잠금으로 지킵니다. 값이 바뀌면 그 태그에 기댄 에셋을 다시 읽기 기록(`AssetComposition`)에 알립니다.
      * @details 예전에는 함수 정적 상태(감춘 싱글턴)였다 — 엔진을 다시 세워도 남고 테스트가 서로 섞였다. 축 표 · 조건 컴파일처럼 상태가 없는 것만 정적이다.
      */
-    class SW_API AssetTags final : public SubscriptionSource
+    class SW_API AssetTags final
     {
     public:
         static constexpr const utf8* kConditionName = "assetTag"; ///< 그냥 이름을 받는 조건(`ConditionExpr` 의 `pBareCondition`)
@@ -123,7 +123,7 @@ namespace sw
 
         /** @brief @p composition 은 같은 주인(콘텐츠 루트)이 든 다시 읽기 기록이다(이것보다 먼저 서고 나중에 사라진다). */
         explicit AssetTags( AssetComposition& composition );
-        ~AssetTags() override;
+        ~AssetTags();
 
         AssetTags( const AssetTags& )            = delete;
         AssetTags& operator=( const AssetTags& ) = delete;
@@ -178,7 +178,8 @@ namespace sw
             vector<string> _listTag{}; ///< `축.값`
         };
 
-        void releaseSubscription( uint64 id ) override;
+        /** @brief 더한 몫의 구독 @p id 가 풀렸습니다. 그 몫을 빼고 바뀐 태그를 알립니다(로드 워커에서도 온다). */
+        void releaseContribution( uint64 id );
         /** @brief 넣어 둔 태그(더한 몫은 빼고)의 사본입니다 — 값을 고쳐 다시 넣는 쪽이 남의 몫을 제 값으로 굳히지 않게. */
         [[nodiscard]] AssetTagSet captureStored() const;
         /** @brief 넣어 둔 태그를 바꾸고 바뀐 태그를 다시 읽기 기록에 알립니다. 잠금 밖에서 알린다(기록은 자기 잠금이 있다). */
@@ -187,12 +188,13 @@ namespace sw
         [[nodiscard]] vector<string> rebuildTags() SW_REQUIRES_LOCK( _mutex );
 
     private:
-        AssetComposition&                            _composition;
-        mutable mutex                                _mutex;
-        AssetTagSet _storedTags                      SW_GUARDED_BY( _mutex ); ///< 넣어 둔 태그(`set*` · `exchange`)
-        vector<Contribution> _listContribution       SW_GUARDED_BY( _mutex ); ///< 더한 몫(`addAxisValues`)
-        AssetTagSet _tags                            SW_GUARDED_BY( _mutex ); ///< 켜진 태그 — 위 둘의 합집합
-        IDAllocator<uint64> _contributionIDAllocator SW_GUARDED_BY( _mutex );
+        AssetComposition&                                              _composition;
+        mutable mutex                                                  _mutex;
+        AssetTagSet _storedTags                                        SW_GUARDED_BY( _mutex ); ///< 넣어 둔 태그(`set*` · `exchange`)
+        vector<Contribution> _listContribution                         SW_GUARDED_BY( _mutex ); ///< 더한 몫(`addAxisValues`)
+        AssetTagSet _tags                                              SW_GUARDED_BY( _mutex ); ///< 켜진 태그 — 위 둘의 합집합
+        IDAllocator<uint64> _contributionIDAllocator                   SW_GUARDED_BY( _mutex );
+        unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _pSubscriptions; ///< 더한 몫의 구독 목록(`SubscriptionList<>`). 맨 끝 — 먼저 닫혀 진행 중인 해제를 기다린 뒤 위 멤버가 사라진다
 
         SW_SUBSYSTEM_SLOT( AssetTags, Required );
     };

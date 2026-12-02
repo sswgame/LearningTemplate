@@ -2,6 +2,7 @@
 
 #include "DevTools/AssetReload/ContentFolderWatchService.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "DevTools/FileWatch/FileWatchService.h"
@@ -26,6 +27,7 @@ namespace sw
         : _fileWatch{ fileWatch }
         , _listWatch{}
         , _watchIDAllocator{}
+        , _bInBroadcast{ SW_FALSE }
     {
     }
 
@@ -57,15 +59,21 @@ namespace sw
 
     void ContentFolderWatchService::update()
     {
+        // 알림 안에서 구독을 놓거나(지금 감시 · 다른 감시) 새로 걸어도 된다. 풀린 감시는 표시만 하고 다 돈 뒤 지운다 —
+        // 그 자리에서 지우면 부르는 중인 델리게이트가 사라지고 뒤 감시가 한 칸 당겨져 건너뛴다. 새 감시는 끝에 붙고 인덱스로 돌아 함께 본다.
+        _bInBroadcast = SW_TRUE;
         for ( size_t index = 0; index < _listWatch.size(); ++index )
         {
             Watch& watch = *_listWatch[index];
-            if ( watch._bChanged == false )
+            if ( watch._id == 0 || watch._bChanged == false )
                 continue;
             watch._bChanged = SW_FALSE;
             if ( watch._onChanged.isBound() )
-                watch._onChanged(); // 알림 안에서 구독을 놓아도 된다 — 지우기는 releaseWatch 가 한다(인덱스로 돈다)
+                watch._onChanged();
         }
+        _bInBroadcast = SW_FALSE;
+        (void)VectorUtil::removeIf( _listWatch, []( const unique_ptr<Watch>& pWatch )
+        { return pWatch->_id == 0; } );
     }
 
     void ContentFolderWatchService::releaseWatch( uint64 id )
@@ -74,6 +82,11 @@ namespace sw
         {
             if ( _listWatch[index]->_id != id )
                 continue;
+            if ( _bInBroadcast )
+            {
+                _listWatch[index]->_id = 0; // `update` 가 다 돈 뒤 지운다
+                return;
+            }
             _listWatch.erase( _listWatch.begin() + static_cast<ptrdiff_t>( index ) );
             return;
         }
