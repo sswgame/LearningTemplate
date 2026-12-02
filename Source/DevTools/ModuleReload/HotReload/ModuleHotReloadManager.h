@@ -43,12 +43,7 @@ namespace sw
     class IModuleCompiler;
     struct FileChangeEvent;
 
-    /** @brief 리로드 매니저가 모듈 라이브러리를 여는 방법입니다. */
-    enum class ModuleOpenMode : uint8
-    {
-        ShadowCopy, ///< 섀도 복사본으로 연다 — 도는 동안 원본을 다시 짓고 갈아 끼울 수 있다(App · Server 의 보통 실행)
-        Direct,     ///< 원본을 그대로 연다 — 복사 · 모듈 폴더 감시 · 리로드가 없다(헤드리스 작업: 단위 테스트 · 쿠킹 · 도구. 언리얼 커맨드릿에 라이브 코딩이 없는 것과 같다)
-    };
+    enum class ModuleOpenMode : uint8; // 헤드리스 작업 등록 줄이 고르는 값이라 Engine/Foundation/CommandletRegistration.h 에 정의한다
 
     /**
      * @brief 모듈을 섀도 경로에 복사해 로드하는 핫 리로드 매니저입니다.

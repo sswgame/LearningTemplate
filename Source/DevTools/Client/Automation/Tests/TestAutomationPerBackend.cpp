@@ -1,12 +1,37 @@
 #include "pch.h"
 
+#include "Core/CommandLine/CommandLine.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationPerBackend.h"
 
+#include "Engine/Foundation/CommandletRegistration.h"
+
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
 
-// AutomationPerBackendTest — 백엔드 사이의 `<Record>` 대조(`findRecordMismatches`, 부모 App 가 자식 보고의 records[] 로 결정성을 판정하는 근거)와 백엔드 목록 · 나누기 값 읽기(`parseBackendList` · `parseBackendSplit`)(nogpu).
+// AutomationPerBackendTest — 백엔드 사이의 `<Record>` 대조(`findRecordMismatches`, 부모 App 가 자식 보고의 records[] 로 결정성을 판정하는 근거)와 백엔드 목록 · 나누기 값 읽기(`parseBackendList` · `parseBackendSplit`),
+// 부모가 모듈을 여는 방법(`CommandletRegistration::findModuleOpenMode`)(nogpu).
+
+/**
+ * @brief [AutomationPerBackendTest] 백엔드마다 실행의 부모는 모듈을 복사본으로 연다. 원본을 쥐면 자식 에디터의 핫 리로드가 `Bin/Modules/SWGame.dll` 을 다시 링크하지 못한다(playreload)
+ * @details 변이: 부모 줄을 `Direct` 로 되돌리면 첫 단언이 진다. 단위 테스트(`--test`)는 원본을 그대로 연다.
+ */
+SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
+{
+    const sw::AbsolutePath baseFolder      = sw::test::makeScratchPath( "base" );
+    const auto             computeOpenMode = [&baseFolder]( const utf8* pArgument )
+    {
+        sw::CommandLine commandLine;
+        commandLine.initialize();
+        utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( pArgument ) };
+        commandLine.parse( pArgument != nullptr ? 2 : 1, argv, baseFolder );
+        return sw::CommandletRegistration::findModuleOpenMode( commandLine );
+    };
+    SW_EXPECT_TRUE( computeOpenMode( "-scenario-backends=dx12" ) == sw::ModuleOpenMode::ShadowCopy );
+    SW_EXPECT_TRUE( computeOpenMode( "--test" ) == sw::ModuleOpenMode::Direct );
+    SW_EXPECT_TRUE( computeOpenMode( nullptr ) == sw::ModuleOpenMode::ShadowCopy );
+}
 
 /**
  * @brief [AutomationPerBackendTest] 모두 같으면 빈 목록이고, 다른 순번만 한 줄로 각 백엔드의 값을 적는다

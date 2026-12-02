@@ -109,9 +109,9 @@ namespace sw
         };
     } // namespace
 
-    SW_COMMANDLET( unitTest, "UnitTest", CommandletPriority::kUnitTest, Any, &DevCommandletsInternal::isUnitTestRequested, &DevCommandletsInternal::runUnitTestTask );
-    SW_COMMANDLET( scenarioPerBackend, "ScenarioPerBackend", CommandletPriority::kScenarioPerBackend, Any, &DevCommandletsInternal::isScenarioPerBackendRequested,
+    SW_COMMANDLET( unitTest, "UnitTest", CommandletPriority::kUnitTest, Any, Direct, &DevCommandletsInternal::isUnitTestRequested, &DevCommandletsInternal::runUnitTestTask );
+    SW_COMMANDLET( scenarioPerBackend, "ScenarioPerBackend", CommandletPriority::kScenarioPerBackend, Any, ShadowCopy, &DevCommandletsInternal::isScenarioPerBackendRequested,
                    &DevCommandletsInternal::runScenarioPerBackendTask );
-    SW_COMMANDLET( reflectionDocs, "ReflectionDocs", CommandletPriority::kReflectionDocs, Any, &DevCommandletsInternal::isReflectionDocsRequested, &DevCommandletsInternal::runReflectionDocsTask );
-    SW_COMMANDLET( bakeRetarget, "BakeRetarget", CommandletPriority::kBakeRetarget, Any, &DevCommandletsInternal::isBakeRetargetRequested, &DevCommandletsInternal::runBakeRetargetTask );
+    SW_COMMANDLET( reflectionDocs, "ReflectionDocs", CommandletPriority::kReflectionDocs, Any, Direct, &DevCommandletsInternal::isReflectionDocsRequested, &DevCommandletsInternal::runReflectionDocsTask );
+    SW_COMMANDLET( bakeRetarget, "BakeRetarget", CommandletPriority::kBakeRetarget, Any, Direct, &DevCommandletsInternal::isBakeRetargetRequested, &DevCommandletsInternal::runBakeRetargetTask );
 } // namespace sw

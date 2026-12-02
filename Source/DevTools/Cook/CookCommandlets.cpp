@@ -430,8 +430,8 @@ namespace sw
     } // namespace
 
     // 서버가 돌지 않는 작업(셰이더 쿠킹 · 판정)도 여기서 올린다 — 서버에 주면 조용히 넘어가지 않고 거절된다(`CommandletHost::Client`).
-    SW_COMMANDLET( cookShaders, "CookShaders", CommandletPriority::kCookShaders, Client, &CookCommandletsInternal::isCookShadersRequested, &CookCommandletsInternal::runCookShadersTask );
-    SW_COMMANDLET( verifyShaders, "VerifyShaders", CommandletPriority::kVerifyShaders, Client, &CookCommandletsInternal::isVerifyShadersRequested, &CookCommandletsInternal::runVerifyShadersTask );
-    SW_COMMANDLET( makePatch, "MakePatch", CommandletPriority::kMakePatch, Any, &CookCommandletsInternal::isMakePatchRequested, &CookCommandletsInternal::runMakePatchTask );
-    SW_COMMANDLET( cook, "Cook", CommandletPriority::kCook, Any, &CookCommandletsInternal::isCookRequested, &CookCommandletsInternal::runCookTask );
+    SW_COMMANDLET( cookShaders, "CookShaders", CommandletPriority::kCookShaders, Client, Direct, &CookCommandletsInternal::isCookShadersRequested, &CookCommandletsInternal::runCookShadersTask );
+    SW_COMMANDLET( verifyShaders, "VerifyShaders", CommandletPriority::kVerifyShaders, Client, Direct, &CookCommandletsInternal::isVerifyShadersRequested, &CookCommandletsInternal::runVerifyShadersTask );
+    SW_COMMANDLET( makePatch, "MakePatch", CommandletPriority::kMakePatch, Any, Direct, &CookCommandletsInternal::isMakePatchRequested, &CookCommandletsInternal::runMakePatchTask );
+    SW_COMMANDLET( cook, "Cook", CommandletPriority::kCook, Any, Direct, &CookCommandletsInternal::isCookRequested, &CookCommandletsInternal::runCookTask );
 } // namespace sw

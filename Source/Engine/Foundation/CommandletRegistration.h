@@ -63,6 +63,13 @@ namespace sw
         Any             = Client | DedicatedServer,
     };
 
+    /** @brief 모듈 호스트가 모듈 라이브러리를 여는 방법입니다. 헤드리스 작업은 등록 줄에 적고, 보통 실행은 `ShadowCopy` 입니다(`CommandletRegistration::findModuleOpenMode`). */
+    enum class ModuleOpenMode : uint8
+    {
+        ShadowCopy, ///< 섀도 복사본으로 연다. 도는 동안 원본(`Bin/Modules`)을 다시 짓고 갈아 끼울 수 있다(App · Server 의 보통 실행, 자식 App 을 띄워 기다리는 작업)
+        Direct,     ///< 원본을 그대로 연다. 복사 · 모듈 폴더 감시 · 리로드가 없고, 작업이 끝날 때까지 원본 DLL 을 다시 링크할 수 없다(단위 테스트 · 쿠킹 · 도구. 언리얼 커맨드릿에 라이브 코딩이 없는 것과 같다)
+    };
+
     /** @brief 엔진 작업의 우선순위입니다(작을수록 먼저). 순서는 한 곳에서 읽히게 여기 둔다 — 새 작업은 사이 값을 고른다. */
     namespace CommandletPriority
     {
@@ -114,9 +121,11 @@ namespace sw
      */
     struct SW_API CommandletRegistration
     {
-        const utf8*               _pName;    ///< 로그 · 중복 검사 이름
-        int32                     _priority; ///< 여럿이 청해졌을 때 작을수록 먼저 고른다(`CommandletPriority`)
-        CommandletHost            _host;     ///< 도는 호스트 — 그 밖의 호스트에 청해지면 기동이 실패한다
+        const utf8*    _pName;    ///< 로그 · 중복 검사 이름
+        int32          _priority; ///< 여럿이 청해졌을 때 작을수록 먼저 고른다(`CommandletPriority`)
+        CommandletHost _host;     ///< 도는 호스트 — 그 밖의 호스트에 청해지면 기동이 실패한다
+        /** @brief 이 작업이 모듈을 여는 방법입니다. 작업이 띄운 자식 App 이 모듈을 다시 지을 수 있으면 `ShadowCopy` 다(원본을 쥔 부모가 자식의 링크를 막는다). */
+        ModuleOpenMode            _moduleOpenMode;
         CommandletRequestFunction _pIsRequested;
         CommandletRunFunction     _pRun;
 
@@ -140,6 +149,8 @@ namespace sw
          * @details 작업은 엔진 · 개발 도구 이미지에 있어 기동 단계를 채울 때 모두 올라와 있다(모듈이 올리는 헤드리스 작업은 없다 — 모듈 로드 뒤라 여기서 보이지 않는다).
          */
         [[nodiscard]] static bool isAnyRequested( const CommandLine& commandLine );
+        /** @brief 이 명령줄로 설 모듈 호스트의 여는 방법입니다. 청해진 작업 가운데 우선순위가 가장 앞선 것(`selectAndRun` 이 고를 것)의 값이고, 없으면 `ShadowCopy` 입니다. */
+        [[nodiscard]] static ModuleOpenMode findModuleOpenMode( const CommandLine& commandLine );
     };
 } // namespace sw
 
@@ -153,6 +164,8 @@ namespace sw
  * @brief 헤드리스 작업 하나를 올립니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다.
  * @param priority 작을수록 먼저 고른다(`CommandletPriority`)
  * @param host `CommandletHost` 의 값 이름(`Client` · `DedicatedServer` · `Any`)
+ * @param moduleOpen `ModuleOpenMode` 의 값 이름(`Direct` · `ShadowCopy`)
  */
-#define SW_COMMANDLET( id, pName, priority, host, pIsRequested, pRun ) \
-    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletRegistrar, id, pName, priority, ::sw::CommandletHost::host, pIsRequested, pRun )
+#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, pIsRequested, pRun )                                                                                                  \
+    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletRegistrar, id, pName, priority, ::sw::CommandletHost::host, ::sw::ModuleOpenMode::moduleOpen, \
+                            pIsRequested, pRun )

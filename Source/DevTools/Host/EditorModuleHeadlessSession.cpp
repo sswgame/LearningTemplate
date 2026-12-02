@@ -387,10 +387,10 @@ namespace sw
 
     // 엔진의 `Headless` 단계에 올리는 줄 — 호스트 값마다 하나이고 무엇이 청해졌는지는 위 표가 답한다(새 작업은 표에만 더한다).
     using CommandletEntry = EditorModuleCommandletEntry;
-    SW_COMMANDLET( editorModuleTasks, "EditorModuleTasks", CommandletPriority::kEditorTools, Any, &CommandletEntry::isRequestedOnHost<CommandletHost::Any>, &CommandletEntry::enterHeadless );
-    SW_COMMANDLET( editorModuleClientTasks, "EditorModuleClientTasks", CommandletPriority::kEditorTools, Client, &CommandletEntry::isRequestedOnHost<CommandletHost::Client>,
+    SW_COMMANDLET( editorModuleTasks, "EditorModuleTasks", CommandletPriority::kEditorTools, Any, Direct, &CommandletEntry::isRequestedOnHost<CommandletHost::Any>, &CommandletEntry::enterHeadless );
+    SW_COMMANDLET( editorModuleClientTasks, "EditorModuleClientTasks", CommandletPriority::kEditorTools, Client, Direct, &CommandletEntry::isRequestedOnHost<CommandletHost::Client>,
                    &CommandletEntry::enterHeadless );
-    SW_COMMANDLET( editorModuleServerTasks, "EditorModuleServerTasks", CommandletPriority::kEditorTools, DedicatedServer, &CommandletEntry::isRequestedOnHost<CommandletHost::DedicatedServer>,
+    SW_COMMANDLET( editorModuleServerTasks, "EditorModuleServerTasks", CommandletPriority::kEditorTools, DedicatedServer, Direct, &CommandletEntry::isRequestedOnHost<CommandletHost::DedicatedServer>,
                    &CommandletEntry::enterHeadless );
 } // namespace sw
 

@@ -77,6 +77,17 @@ namespace sw
         return false;
     }
 
+    ModuleOpenMode CommandletRegistration::findModuleOpenMode( const CommandLine& commandLine )
+    {
+        const RegistrationList<const CommandletRegistration>& registrations = getEntries(); // 우선순위 순이라 처음 청해진 것이 `selectAndRun` 이 고를 작업이다
+        for ( uint32 index = 0; index < registrations.getCount(); ++index )
+        {
+            if ( registrations.getAt( index )->_pIsRequested( commandLine ) )
+                return registrations.getAt( index )->_moduleOpenMode;
+        }
+        return ModuleOpenMode::ShadowCopy;
+    }
+
     CommandletResult CommandletRegistration::runRequested( CommandletContext& context )
     {
         const RegistrationList<const CommandletRegistration>& registrations = getEntries();

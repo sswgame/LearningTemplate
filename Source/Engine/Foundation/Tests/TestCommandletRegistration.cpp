@@ -47,8 +47,8 @@ namespace
 SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
 {
     using Util = CommandletTestUtil;
-    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, &Util::isFirstRequested, &Util::runFirst };
-    const CommandletRegistration        second{ "Second", 20, CommandletHost::Any, &Util::isSecondRequested, &Util::runSecondAndFail };
+    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, ModuleOpenMode::Direct, &Util::isFirstRequested, &Util::runFirst };
+    const CommandletRegistration        second{ "Second", 20, CommandletHost::Any, ModuleOpenMode::Direct, &Util::isSecondRequested, &Util::runSecondAndFail };
     const CommandletRegistration* const arrTask[] = { &first, &second };
     CommandLine                         commandLine;
 
@@ -82,8 +82,8 @@ SW_TEST_CASE( CommandletTest, OnlyTheFirstRequestedTaskRuns )
 SW_TEST_CASE( CommandletTest, WrongHostTaskRejectsTheWholeRequest )
 {
     using Util = CommandletTestUtil;
-    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, &Util::isFirstRequested, &Util::runFirst };
-    const CommandletRegistration        clientOnly{ "ClientOnly", 20, CommandletHost::Client, &Util::isSecondRequested, &Util::runSecondAndFail };
+    const CommandletRegistration        first{ "First", 10, CommandletHost::Any, ModuleOpenMode::Direct, &Util::isFirstRequested, &Util::runFirst };
+    const CommandletRegistration        clientOnly{ "ClientOnly", 20, CommandletHost::Client, ModuleOpenMode::Direct, &Util::isSecondRequested, &Util::runSecondAndFail };
     const CommandletRegistration* const arrTask[] = { &first, &clientOnly };
     CommandLine                         commandLine;
 
