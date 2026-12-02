@@ -78,5 +78,6 @@ def find_naming_problems(map_file: dict[str, str], kit_root: str, tag: str) -> l
     for relative, text in sorted(map_file.items()):
         path = f"{kit_root}/{relative}"
         rows = (rule.inspect(SourceFile(path, text)) if rule.selects(path) else []) + rule.names.classify_path(path)
-        list_problem += [row.hint for row in rows if tag not in row.name and lowered not in row.name]
+        # "kept" 줄은 예외 칸이 판정을 막았다는 표시다(낡은 예외 판정용) — 문제로 세지 않는다
+        list_problem += [row.hint for row in rows if row.rule != "kept" and tag not in row.name and lowered not in row.name]
     return list_problem

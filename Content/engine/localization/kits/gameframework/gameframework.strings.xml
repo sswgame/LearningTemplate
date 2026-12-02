@@ -164,12 +164,12 @@
 		</entry>
 		<entry key="ReplayBar.Pause" source="Pause">
 			<origins>
-				<item>Source/GameFramework/Client/Intent/IntentReplayBar.cpp</item>
+				<item>Source/GameFramework/Client/Replay/ReplayBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="ReplayBar.Play" source="Play">
 			<origins>
-				<item>Source/GameFramework/Client/Intent/IntentReplayBar.cpp</item>
+				<item>Source/GameFramework/Client/Replay/ReplayBar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="SaveGame.LoadFailedMessage" source="The saved game could not be loaded. Try again, or stay here.">

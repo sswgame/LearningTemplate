@@ -24,7 +24,7 @@ class AutomationReportKeysTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / REPORT_KEYS_PATH
             path.parent.mkdir(parents=True)
-            path.write_text(json.dumps({"_keys": list_key}), encoding="utf-8")
+            path.write_text(json.dumps({"_comment": "테스트 표", "_keys": list_key}), encoding="utf-8")
             return read_report_keys(Path(folder))
 
     def test_repository_table_loads(self) -> None:

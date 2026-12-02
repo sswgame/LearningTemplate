@@ -580,7 +580,6 @@
 		<entry key="EdField.ImpulseNS" text="충격(N*s)" sourceHash="9b935150a68e3184" />
 		<entry key="EdField.JitterMs" text="흔들림(ms)" sourceHash="3fd890b98599fce6" />
 		<entry key="EdField.Key" text="키" sourceHash="506b6a19d12f414c" />
-		<entry key="EdField.Label" text="이름표" sourceHash="5590dbf7e425789d" />
 		<entry key="EdField.LatencyMs" text="지연(ms)" sourceHash="51a14ad5083db72c" />
 		<entry key="EdField.Layer" text="레이어" sourceHash="9d167ef77aed79b6" />
 		<entry key="EdField.LeftMotor" text="왼쪽 모터" sourceHash="0b5d912cd5657c99" />
@@ -658,9 +657,6 @@
 		<entry key="EdFormat.DurationSTracksCurves"
 		       text="길이 {duration}초  트랙 {trackCount}  커브 {curvesCount}  기본 반복 {loopingByDefault, select, yes {예} other {아니오}}  루트 모션 {rootMotionTrack, select, yes {예} other {아니오}}  알림 {findNotifyTrack, select, yes {예} other {아니오}}"
 		       sourceHash="5406a9c2736a3bfa" />
-		<entry key="EdFormat.SceneObjectsCells"
-		       text="엔티티 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
-		       sourceHash="7e26778262111e21" />
 		<entry key="EdFormat.ExitCodeErrorLines"
 		       text="{externalTitle} — 종료 코드 {externalExitCode}, 오류 줄 {externalErrorCount}개"
 		       sourceHash="59aa084ebf8062fc" />
@@ -776,6 +772,9 @@
 		<entry key="EdFormat.SameScopeHereX"
 		       text="여기 같은 구간: {sameCount}번, 합계 {sameTotalUs} us, 최대 {sameMaxUs} us"
 		       sourceHash="e5af4defc1063976" />
+		<entry key="EdFormat.SceneObjectsCells"
+		       text="씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개"
+		       sourceHash="7d2a8ebe9d054944" />
 		<entry key="EdFormat.SelectedObject" text="선택한 오브젝트: {name}" sourceHash="bad78023c3a91cc8" />
 		<entry key="EdFormat.SeparateFromAnimationGraph"
 		       text="{dirSavedEditor}/{spriteClipDocumentFileName}(AnimationGraph 와 따로)"

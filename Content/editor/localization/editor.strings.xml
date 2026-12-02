@@ -1677,11 +1677,6 @@
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdField.Label" source="Label">
-			<origins>
-				<item>Source/Editor/Common/GUI/Tests/EditorGUISelfTests.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdField.LatencyMs" source="Latency (ms)">
 			<origins>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerConditionsTab.cpp</item>
@@ -1984,12 +1979,6 @@
 				<item>Source/Editor/Panels/Animation/AnimationClipPreviewPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFormat.SceneObjectsCells"
-		       source="{alwaysLoadedIDCount, plural, one {# entity} other {# entities}}, {cellCount, plural, one {# cell} other {# cells}}">
-			<origins>
-				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdFormat.ExitCodeErrorLines"
 		       source="{externalTitle} — exit code {externalExitCode}, {externalErrorCount, plural, one {# error line} other {# error lines}}">
 			<origins>
@@ -2289,6 +2278,12 @@
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdFormat.SceneObjectsCells"
+		       source="{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}">
+			<origins>
+				<item>Source/Editor/Panels/Scene/StreamingCellsPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdFormat.SelectedObject" source="Selected Object: {name}">
 			<origins>
 				<item>Source/Editor/Panels/Animation/BoneHierarchyPopup.cpp</item>
@@ -2437,7 +2432,7 @@
 		<entry key="EdFormat.ValidationFailedWarnings"
 		       source="Validation failed ({warningCount, plural, one {# warning} other {# warnings}})">
 			<origins>
-				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
+				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdFormat.Virtual" source="{voiceCount} ({virtualVoiceCount} virtual)">
@@ -3013,7 +3008,6 @@
 		<entry key="EdSection.GPUMemory" source="GPU Memory">
 			<origins>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
-				<item>Source/Editor/Panels/Profiler/Tests/ProfilerSelfTests.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdSection.GPUPasses" source="GPU Passes">
@@ -3215,6 +3209,7 @@
 		</entry>
 		<entry key="EdText.Add" source="Add">
 			<origins>
+				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
 		</entry>
@@ -4503,12 +4498,14 @@
 		<entry key="EdVerb.Delete" source="Delete">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
+				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/UIPreview/UIPreviewPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Duplicate" source="Duplicate">
 			<origins>
+				<item>Source/Editor/Panels/Animation/SequencerPanel.cpp</item>
 				<item>Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp</item>
 				<item>Source/Editor/Panels/VFX/VFXPreviewPanel.cpp</item>
 			</origins>
@@ -4586,7 +4583,7 @@
 		</entry>
 		<entry key="EdVerb.Revert" source="Revert">
 			<origins>
-				<item>Source/Editor/Panels/Catalog/CatalogPanel.cpp</item>
+				<item>Source/Editor/Panels/Catalog/CatalogPanelBase.cpp</item>
 				<item>Source/Editor/Panels/DataTable/DataTablePanel.cpp</item>
 				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
 				<item>Source/Editor/Panels/Scene/PrefabOverridesPanel.cpp</item>

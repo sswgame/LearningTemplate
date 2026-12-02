@@ -2925,6 +2925,8 @@
 		<entry source="whole frame" text="프레임 전체" />
 		<entry source="{alwaysLoadedIDCount, plural, one {# entity} other {# entities}}, {cellCount, plural, one {# cell} other {# cells}}"
 		       text="엔티티 {alwaysLoadedIDCount}개, 셀 {cellCount}개" />
+		<entry source="{alwaysLoadedIDCount, plural, one {# scene object} other {# scene objects}}, {cellCount, plural, one {# cell} other {# cells}}"
+		       text="씬 오브젝트 {alwaysLoadedIDCount}개, 셀 {cellCount}개" />
 		<entry source="{alwaysLoadedIDCount} entities, {cellCount} cells"
 		       text="엔티티 {alwaysLoadedIDCount}개, 셀 {cellCount}개" />
 		<entry source="{asset} (moved or deleted)" text="{asset} (옮겨졌거나 지워짐)" />

@@ -18,7 +18,7 @@ from common.paths import get_project_root  # noqa: E402
 from generate.dev_source_folders import CONFIG_RELATIVE, load_tables, make_header_text  # noqa: E402
 from generate.generator_output import GeneratorError  # noqa: E402
 
-GOOD = {"_devFolderAllowed": {"Source/Games/": "x"}, "_devModuleRoots": {"Source/DevTools/": "x"}, "_editorFolderAllowed": {"Source/Games/": "x"}}
+GOOD = {"_comment": "테스트 표", "_devFolderAllowed": {"Source/Games/": "x"}, "_devModuleRoots": {"Source/DevTools/": "x"}, "_editorFolderAllowed": {"Source/Games/": "x"}}
 
 
 class DevSourceFoldersTest(unittest.TestCase):

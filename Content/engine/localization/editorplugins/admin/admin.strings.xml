@@ -77,11 +77,6 @@
 				<item>Source/GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdPlugin.SetLiveEvent" source="Put live event">
-			<origins>
-				<item>Source/GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdPlugin.RefundRevokeMayLeaveADebt" source="Refund revoke (may leave a debt)">
 			<origins>
 				<item>Source/GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
@@ -103,6 +98,11 @@
 			</origins>
 		</entry>
 		<entry key="EdPlugin.Revoke" source="Revoke">
+			<origins>
+				<item>Source/GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdPlugin.SetLiveEvent" source="Put live event">
 			<origins>
 				<item>Source/GameFramework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>

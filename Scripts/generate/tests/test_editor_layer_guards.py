@@ -73,7 +73,7 @@ class EditorLayerGuardsPanelViewExemptTest(unittest.TestCase):
         list_layer, list_path = read_panel_view_exempt(data, get_project_root(), list(data["layer"]))
         self.assertIn("SelfTest", list_layer)
         self.assertNotIn("Panels", list_layer)
-        self.assertTrue(all(not path.startswith("Panels/") for path in list_path))
+        self.assertTrue(all(not path.startswith("Panels/") or path.endswith("/Tests") for path in list_path))   # 패널 안에서는 자체 테스트 폴더만 빠진다
 
     def test_layer_and_path_rows_split(self) -> None:
         self.assertEqual(self._read({"SelfTest": "까닭", "Panels/A/AView.cpp": "까닭"}), (["SelfTest"], ["Panels/A/AView.cpp"]))
