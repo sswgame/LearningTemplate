@@ -1,19 +1,46 @@
 // CombatAttributeSetTest — 전투 어트리뷰트 규칙: 범위 자르기, 최대치가 줄 때 현재치 따라 줄이기, 메타 피해 · 회복 옮기기, 피격 · 쓰러짐 이벤트와 한 번만 죽기, 맞음 사건이 피해 이펙트로 드는 길.
 #include "pch.h"
 
+#include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Character/Hit/CharacterRayHit.h"
+#include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Reflection/ReflectionMacros.h"
 
+#include "GameFramework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
+#include "GameFramework/Runtime/Foundation/Event/GameEventUtil.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Ability/Ability.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "GameFramework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 #include "GameFramework/Runtime/Gameplay/Ability/TagCountContainer.h"
 #include "GameFramework/Runtime/Gameplay/Ability/Tests/CombatAttributeTestUtil.h"
+
+namespace sw
+{
+    /** @brief 걸어 둔 일을 다음 틱 본문에서 한 번 돌립니다. 틱 워커에서 닿는 길을 틱 표지가 선 채로 부르려고 쓴다. */
+    REFLECT( HideInMenu )
+    struct TickProbeTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        Delegate<void()> _onTick{};
+
+        void onTick( TickContext& context ) override
+        {
+            Component::onTick( context );
+            if ( _onTick.isBound() )
+                _onTick();
+            _onTick = Delegate<void()>{};
+        }
+    };
+} // namespace sw
 
 using namespace sw;
 
@@ -387,6 +414,81 @@ SW_TEST_CASE( CombatAttributeSetTest, LethalHitSendsOneHitAndOneFatalHit )
     SW_EXPECT_EQUAL( size_t( 2 ), rig._listEventTag.size() );
 }
 
+/**
+ * @brief [CombatAttributeSetTest] 자기 틱에서 맞아 쓰러져도 치명 사건 · 피해 알림은 틱 뒤에 오고, 치명 사건은 때린 쪽을 다시 찾아 싣는다
+ * @details 결함: 맞음이 실린 치명타가 틱 본문에서 `getMutableManager` 로 때린 쪽을 찾아 틱 표지 단언에 걸렸다. 피해 알림(`DamageAppliedEvent`)은 게임 스레드면
+ *          틱 안에서 바로 구독자를 불렀다.
+ */
+SW_TEST_CASE( CombatAttributeSetTest, LethalHitInOwnTickDefersFatalHitAndDamageEvent )
+{
+    EventDispatcherSubsystem dispatcher;
+    SubsystemCollection      scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
+    game::ScopedGameScope scopedScope( scope );
+
+    CombatFixture           rig;
+    GameObject*             pOwner    = rig._pAbilities->getOwner();
+    GameObject*             pAttacker = rig._manager.createGameObject( hashed_string( "Attacker" ) );
+    TickProbeTestComponent* pProbe    = pOwner->addComponent<TickProbeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pProbe );
+    rig._manager.beginPlay();
+
+    uint32             fatalCount = 0;
+    const GameObject*  pFatalInstigator{ nullptr };
+    uint32             damageEventCount   = 0;
+    const Subscription fatalSubscription  = pOwner->getOrCreateEvents()._fatalHitReceived.add( [&fatalCount, &pFatalInstigator]( const HitInfo& received )
+    {
+        ++fatalCount;
+        pFatalInstigator = received._pInstigator;
+    } );
+    const Subscription damageSubscription = dispatcher.subscribe<DamageAppliedEvent>( gameEventChannel(), SW_DELEGATE_LAMBDA( Delegate<void( const DamageAppliedEvent& )>, [&damageEventCount]( const DamageAppliedEvent& )
+    { ++damageEventCount; } ) );
+
+    uint32 fatalCountInTick  = 99;
+    uint32 damageCountInTick = 99;
+    pProbe->_onTick          = SW_DELEGATE_LAMBDA( Delegate<void()>, [&]()
+             {
+        HitInfo hit;
+        hit._pInstigator = pAttacker;
+        hit._damage      = 500.0f;
+        CharacterRayHit::deliverHit( *pOwner, hit );
+        fatalCountInTick  = fatalCount;
+        damageCountInTick = damageEventCount;
+    } );
+    rig._manager.update( 1.0f / 60.0f );
+
+    SW_EXPECT_EQUAL( 0u, fatalCountInTick );
+    SW_EXPECT_EQUAL( 0u, damageCountInTick );
+    SW_EXPECT_TRUE( rig.isDead() );
+    SW_EXPECT_EQUAL( 1u, fatalCount );
+    SW_EXPECT_TRUE( pFatalInstigator == pAttacker );
+    dispatcher.processEvents();
+    SW_EXPECT_EQUAL( 1u, damageEventCount );
+}
+
+/** @brief [CombatAttributeSetTest] 남의 틱에서 보낸 게임플레이 이벤트는 쓰기 가능한 매니저를 꺼내지 않고 틱 뒤에 대상에 닿는다 */
+SW_TEST_CASE( CombatAttributeSetTest, GameplayEventSentDuringAnotherTickArrivesAfterTheTick )
+{
+    CombatFixture           rig;
+    TickProbeTestComponent* pProbe = rig._manager.createGameObject( hashed_string( "Sender" ) )->addComponent<TickProbeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pProbe );
+    rig._manager.beginPlay();
+
+    size_t eventCountInTick = 99;
+    pProbe->_onTick         = SW_DELEGATE_LAMBDA( Delegate<void()>, [&rig, &eventCountInTick]()
+            {
+        AbilityEventData payload;
+        payload._eventTag = CombatAttributeSet::getHitEventTag();
+        AbilitySystemComponent::sendGameplayEventToTarget( rig._pAbilities, payload._eventTag, payload );
+        eventCountInTick = rig._listEventTag.size();
+    } );
+    rig._manager.update( 1.0f / 60.0f );
+
+    SW_EXPECT_EQUAL( size_t( 0 ), eventCountInTick );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._listEventTag.size() );
+    SW_EXPECT_TRUE( rig._listEventTag[0] == CombatAttributeSet::getHitEventTag() );
+}
+
 /** @brief [CombatAttributeSetTest] 기본 능력치는 데이터다 — 일곱 값 가운데 하나라도 정하지 않은 세트는 붙지 않고, 데이터가 정한 값이 그대로 선다 */
 SW_TEST_CASE( CombatAttributeSetTest, ValuesComeFromTheData )
 {
@@ -409,3 +511,5 @@ SW_TEST_CASE( CombatAttributeSetTest, ValuesComeFromTheData )
     SW_REQUIRE_NOT_NULL( pAbilities->addAttributeSet( std::move( pComplete ) ) );
     SW_EXPECT_NEAR( 17.0f, pAbilities->getAttributeValue( CombatAttributes::attackPower() ).value(), 1.0e-5f );
 }
+
+#include "TestCombatAttributeSet.cpp.gen.inl"
