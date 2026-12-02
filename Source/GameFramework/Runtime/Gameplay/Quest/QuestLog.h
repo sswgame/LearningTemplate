@@ -165,7 +165,8 @@ namespace sw
 
     private:
         QuestProgress* findProgressMutable( const hashed_string& questID );
-        void           enterStage( QuestProgress& progress, const QuestDef& quest, const hashed_string& stageID, int32 depth );
+        /** @brief 퀘스트 @p questID 를 단계 @p stageID 로 넘깁니다. 진행은 id 로 찾는다(보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 진행 참조가 무효가 된다). */
+        void enterStage( hashed_string questID, const QuestDef& quest, const hashed_string& stageID, int32 depth );
         /** @brief 읽은 진행을 지금 데이터의 단계에 맞춥니다. 목표 표를 그 개수만큼 인덱스로 읽는 코드가 믿는 조건입니다. */
         static void reconcileWithDefinition( QuestProgress& inoutProgress, const QuestDef& quest );
         /** @brief 지금 단계의 필수 목표를 다 했으면 다음 단계로 넘깁니다. */

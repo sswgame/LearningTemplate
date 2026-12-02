@@ -2,7 +2,7 @@
  * @file vector.h
  * @brief 연속 배열 sw::vector 입니다(std::vector 와 인터페이스 호환). 검사 구성에서는 RaceDetectContext 로 동시 접근을 잡아내고, InlineAllocator 와 함께 쓰면 SBO 를 지원합니다.
  * @details 구현은 여기 한 자리에서 구성(`SW_ENABLE_STL_CONTAINER`)으로 고른다. 기본은 이 파일의 자체 구현이고, 켜면 `sw::vector` 가 std::vector 의 형식 별칭이라
- *          사용자 코드가 std 와 그대로 바꿔 끼워진다. 레이스 검사 · 범위 밖 단언 후 자르기 · 맨 포인터 반복자 · 옮긴 뒤 빈 목록은 자체 구현에만 있고, std 구성은 표준 계약을 따른다.
+ *          사용자 코드가 std 와 그대로 바꿔 끼워진다. 레이스 검사 · 범위 밖 단언 후 자르기 · 반복자 세대 검사(배포는 맨 포인터 반복자) · 옮긴 뒤 빈 목록은 자체 구현에만 있고, std 구성은 표준 계약을 따른다.
  *          두 구성에 남는 검사는 형식으로 거는 `VectorElementCheck`(`vector<bool>` 금지)다. std 에 없는 연산은 멤버로 두지 않고 `VectorUtil` 에 둔다(`resizeForOverwrite`).
  *          언리얼은 `TArray` 하나로 고정해 std 와 바꿀 수 없고, EASTL 은 같은 이름 · 같은 API 의 자체 구현이라 std 와 바꿔 끼울 수 있다. 우리는 EASTL 쪽이고, 바꿔 끼우면 이름째 std 형식이 된다.
  *          `small_vector`(인라인 할당자)는 std 짝이 없어 std 구성에서는 인라인 버퍼 없는 `vector<T>` 별칭이다.
@@ -70,25 +70,161 @@ namespace sw
 } // namespace sw
 
 #if !defined( SW_ENABLE_STL_CONTAINER )
+    #if defined( SW_DO_CHECKS )
 namespace sw
 {
-    /** @brief 자체 구현 vector 입니다. API 는 STL 과 같고, SBO 와 레이스 탐지를 지원합니다. */
+    template <typename T, typename Allocator>
+    class vector;
+} // namespace sw
+
+namespace sw::internal
+{
+    /**
+     * @brief 검사 구성의 `sw::vector` 반복자입니다. 원소 포인터와 함께 벡터의 세대 칸을 가리키고, 만들 때의 세대와 지금 세대가 다르면 역참조 · 이동에서 단언합니다.
+     * @details 벡터는 크기나 버퍼를 바꾸는 연산마다 세대를 올린다. 순회 중 `push_back` 이 버퍼를 옮겨 `auto& x` 가 놓아 준 메모리를 가리키는 꼴을 다음 `++` 에서 잡는다
+     *          (MSVC `_ITERATOR_DEBUG_LEVEL` · 언리얼 `TArray` 범위 for 의 크기 검사 자리). 용량이 남아 버퍼가 그대로여도 단언해, 결과가 용량에 따라 갈리지 않는다.
+     *          배포 구성의 반복자는 `T*` 그대로다(크기 · 비용 0). std 구성은 std 반복자라 이 검사가 없다.
+     *          세대 칸은 힙 버퍼와 함께 사는 작은 힙 블록이다(MSVC `_Container_proxy` 자리). 벡터 이동 · swap · 바깥 벡터 재할당 때 버퍼와 함께 옮겨 가
+     *          std 처럼 반복자가 살아 있고, 벡터가 죽으면 놓아 죽은 벡터의 반복자 사용은 해제 뒤 사용으로 드러난다. 힙 버퍼가 없는 동안(빈 벡터 · 인라인 버퍼)은
+     *          벡터 안의 칸을 쓴다. 그때의 원소는 벡터 객체와 함께 옮겨져 이동 뒤 반복자가 어차피 무효다.
+     * @tparam T 원소 형식. const 가 붙으면 `const_iterator` 다.
+     */
+    template <typename T>
+    class VectorIterator
+    {
+    public:
+        using iterator_category = std::random_access_iterator_tag;
+        using value_type        = std::remove_cv_t<T>;
+        using difference_type   = ptrdiff_t;
+        using pointer           = T*;
+        using reference         = T&;
+
+        VectorIterator() = default;
+        /** @brief iterator → const_iterator 변환입니다. */
+        template <typename U = T, typename = std::enable_if_t<std::is_const_v<U>>>
+        VectorIterator( const VectorIterator<std::remove_const_t<U>>& other ) noexcept
+            : _pElement{ other._pElement }
+            , _pGeneration{ other._pGeneration }
+            , _generation{ other._generation }
+        {
+        }
+
+        reference operator*() const
+        {
+            assertGeneration();
+            return *_pElement;
+        }
+        pointer operator->() const
+        {
+            assertGeneration();
+            return _pElement;
+        }
+        reference operator[]( difference_type offset ) const
+        {
+            assertGeneration();
+            return _pElement[offset];
+        }
+
+        VectorIterator& operator++()
+        {
+            assertGeneration();
+            ++_pElement;
+            return *this;
+        }
+        VectorIterator operator++( int )
+        {
+            VectorIterator previous = *this;
+            ++*this;
+            return previous;
+        }
+        VectorIterator& operator--()
+        {
+            assertGeneration();
+            --_pElement;
+            return *this;
+        }
+        VectorIterator operator--( int )
+        {
+            VectorIterator previous = *this;
+            --*this;
+            return previous;
+        }
+        VectorIterator& operator+=( difference_type offset )
+        {
+            assertGeneration();
+            _pElement += offset;
+            return *this;
+        }
+        VectorIterator& operator-=( difference_type offset )
+        {
+            assertGeneration();
+            _pElement -= offset;
+            return *this;
+        }
+
+        // 숨은 friend 라 iterator 와 const_iterator 를 섞어 견주면 const_iterator 쪽 판이 암시 변환으로 받는다
+        friend VectorIterator  operator+( VectorIterator it, difference_type offset ) { return it += offset; }
+        friend VectorIterator  operator+( difference_type offset, VectorIterator it ) { return it += offset; }
+        friend VectorIterator  operator-( VectorIterator it, difference_type offset ) { return it -= offset; }
+        friend difference_type operator-( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement - right._pElement; }
+        friend bool            operator==( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement == right._pElement; }
+        friend bool            operator!=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement != right._pElement; }
+        friend bool            operator<( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement < right._pElement; }
+        friend bool            operator>( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement > right._pElement; }
+        friend bool            operator<=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement <= right._pElement; }
+        friend bool            operator>=( const VectorIterator& left, const VectorIterator& right ) noexcept { return left._pElement >= right._pElement; }
+
+    private:
+        template <typename>
+        friend class VectorIterator;
+        template <typename, typename>
+        friend class ::sw::vector;
+
+        VectorIterator( T* pElement, const uint32* pGeneration ) noexcept
+            : _pElement{ pElement }
+            , _pGeneration{ pGeneration }
+            , _generation{ *pGeneration }
+        {
+        }
+
+        void assertGeneration() const noexcept
+        {
+            SW_LOW_LEVEL_ASSERT( _pGeneration == nullptr || *_pGeneration == _generation,
+                                 "vector iterator used after the vector changed size or buffer (push_back/insert/erase/resize/reserve/clear/assign/swap) - take the iterator again or loop by index" );
+        }
+
+    private:
+        T*            _pElement    = nullptr;
+        const uint32* _pGeneration = nullptr; ///< 만든 벡터의 세대 칸(기본 생성이면 없다)
+        uint32        _generation  = 0;       ///< 만들 때의 세대
+    };
+} // namespace sw::internal
+    #endif
+
+namespace sw
+{
+    /** @brief 자체 구현 vector 입니다. API 는 STL 과 같고, SBO 와 레이스 탐지를 지원합니다. 검사 구성의 반복자는 세대를 듭니다(`internal::VectorIterator`). */
     template <typename T, typename Allocator = ContainerAllocator<T>>
     class vector : private Allocator
     {
         using ElementCheck = typename VectorElementCheck<T>::type;
 
     public:
-        using value_type             = T;
-        using allocator_type         = Allocator;
-        using size_type              = size_t;
-        using difference_type        = ptrdiff_t;
-        using reference              = T&;
-        using const_reference        = const T&;
-        using pointer                = T*;
-        using const_pointer          = const T*;
-        using iterator               = T*;
-        using const_iterator         = const T*;
+        using value_type      = T;
+        using allocator_type  = Allocator;
+        using size_type       = size_t;
+        using difference_type = ptrdiff_t;
+        using reference       = T&;
+        using const_reference = const T&;
+        using pointer         = T*;
+        using const_pointer   = const T*;
+    #if defined( SW_DO_CHECKS )
+        using iterator       = internal::VectorIterator<T>;
+        using const_iterator = internal::VectorIterator<const T>;
+    #else
+        using iterator       = T*;
+        using const_iterator = const T*;
+    #endif
         using reverse_iterator       = std::reverse_iterator<iterator>;
         using const_reverse_iterator = std::reverse_iterator<const_iterator>;
         template <class InputIt, typename std::enable_if_t<kIsInputIterator<InputIt>, int32> = 0>
@@ -228,12 +364,52 @@ namespace sw
          */
         void fillConstructRangeInternal( size_t first, size_t last, const T& value );
 
+    #if defined( SW_DO_CHECKS )
+        /** @brief 반복자가 가리킬 세대 칸입니다. 힙 세대 블록이 있으면 그것, 없으면 벡터 안의 칸입니다. */
+        uint32*         getIteratorGenerationSlot() const noexcept { return _pHeapGeneration != nullptr ? _pHeapGeneration : &_localGeneration; }
+        iterator        makeIterator( T* pElement ) noexcept { return iterator( pElement, getIteratorGenerationSlot() ); }
+        const_iterator  makeIterator( const T* pElement ) const noexcept { return const_iterator( pElement, getIteratorGenerationSlot() ); }
+        static const T* toPointer( const_iterator it ) noexcept { return it._pElement; }
+        /** @brief @p position 이 이 벡터의 지금 세대 반복자인지 단언하고 원소 번호를 돌려줍니다(insert · erase 의 입구). */
+        size_t computeOffset( const_iterator position ) const noexcept
+        {
+            const uint32* pSlot = getIteratorGenerationSlot();
+            SW_LOW_LEVEL_ASSERT( position._pGeneration == pSlot && position._generation == *pSlot,
+                                 "vector insert/erase got an iterator from another vector or from before a size/buffer change" );
+            return static_cast<size_t>( position._pElement - _pData );
+        }
+        void bumpIteratorGeneration() noexcept { ++*getIteratorGenerationSlot(); }
+        /** @brief 힙 버퍼를 처음 잡을 때 세대 블록을 함께 잡습니다. 벡터가 죽을 때까지 두고, 이동 · swap 때 버퍼와 함께 넘긴다. */
+        void allocateHeapGenerationInternal()
+        {
+            if ( _pHeapGeneration != nullptr )
+                return;
+            _pHeapGeneration  = static_cast<uint32*>( Memory::allocate( sizeof( uint32 ) ) );
+            *_pHeapGeneration = 0;
+        }
+        void freeHeapGenerationInternal() noexcept { Memory::free( _pHeapGeneration ); }
+        void swapHeapGenerationInternal( vector& other ) noexcept { std::swap( _pHeapGeneration, other._pHeapGeneration ); }
+    #else
+        static iterator       makeIterator( T* pElement ) noexcept { return pElement; }
+        static const_iterator makeIterator( const T* pElement ) noexcept { return pElement; }
+        size_t                computeOffset( const_iterator position ) const noexcept { return static_cast<size_t>( position - _pData ); }
+        static void           bumpIteratorGeneration() noexcept {}
+        static void           allocateHeapGenerationInternal() noexcept {}
+        static void           freeHeapGenerationInternal() noexcept {}
+        static void           swapHeapGenerationInternal( vector& ) noexcept {}
+    #endif
+        static const T* toPointer( const T* pElement ) noexcept { return pElement; }
+
     private:
         SW_RACE_CTX_MEMBER
 
         T*     _pData    = nullptr;
         size_t _size     = 0;
         size_t _capacity = 0;
+    #if defined( SW_DO_CHECKS )
+        uint32*        _pHeapGeneration = nullptr; ///< 힙 버퍼와 함께 옮겨 가는 세대 블록(검사 구성만, 배포 sizeof 는 그대로)
+        mutable uint32 _localGeneration = 0;       ///< 힙 버퍼를 잡기 전(빈 벡터 · 인라인 버퍼)의 세대 칸
+    #endif
     };
 
     // ------------------------------------------------------------------------------
@@ -294,6 +470,8 @@ namespace sw
     {
         if ( new_cap <= _capacity )
             return;
+        bumpIteratorGeneration(); // 벡터 안의 칸을 쓰던 반복자도 여기서 무효가 된다 — 그 뒤 힙 세대 블록으로 넘어간다
+        allocateHeapGenerationInternal();
         T* pNewData = do_allocate( new_cap );
         relocateRangeInternal( pNewData, _pData, _size );
         if ( is_inline( _pData ) == false )
@@ -498,6 +676,7 @@ namespace sw
         SW_SCOPED_RACE_WRITE_OTHER( other );
         if ( other.is_inline( other._pData ) )
         {
+            other.bumpIteratorGeneration(); // 인라인 원소는 옮겨져 저쪽 반복자가 무효다
             _pData    = get_inline_pointer();
             _capacity = get_inline_cap();
             relocateRangeInternal( _pData, other._pData, other._size );
@@ -506,6 +685,7 @@ namespace sw
         }
         else
         {
+            swapHeapGenerationInternal( other ); // 힙 버퍼와 함께 세대 블록이 넘어와 저쪽 반복자가 이쪽 원소를 그대로 가리킨다(std 와 같다)
             _pData    = other._pData;
             _size     = other._size;
             _capacity = other._capacity;
@@ -541,6 +721,7 @@ namespace sw
         clearInternal();
         if ( is_inline( _pData ) == false )
             do_deallocate( _pData, _capacity );
+        freeHeapGenerationInternal();
     }
 
     template <typename T, typename Allocator>
@@ -550,6 +731,7 @@ namespace sw
         {
             SW_SCOPED_RACE_WRITE();
             SW_SCOPED_RACE_READ_OTHER( other );
+            bumpIteratorGeneration();
             // 용량이 넉넉하면 겹치는 앞부분은 대입한다. 그래야 원소 안의 힙(문자열 · 벡터 · 맵)이 자기 용량을 유지한다.
             // 모두 부수고 새로 만들면 프레임마다 다시 채우는 스냅샷의 그룹 목록이, 바깥 벡터는 용량을 유지하면서도 안쪽
             // 문자열은 매번 새로 할당한다(std::vector 의 대입과 같은 규칙이다).
@@ -586,6 +768,7 @@ namespace sw
         {
             SW_SCOPED_RACE_WRITE();
             SW_SCOPED_RACE_WRITE_OTHER( other );
+            bumpIteratorGeneration(); // 이쪽 옛 원소는 사라진다
             clearInternal();
             if ( is_inline( _pData ) == false )
             {
@@ -604,10 +787,12 @@ namespace sw
 
             if ( other.is_inline( other._pData ) )
             {
+                other.bumpIteratorGeneration(); // 인라인 원소는 옮겨져 저쪽 반복자가 무효다
                 relocateRangeInternal( _pData, other._pData, other._size );
             }
             else
             {
+                swapHeapGenerationInternal( other ); // 이쪽 옛 블록(올린 세대)은 저쪽이 들고, 저쪽 블록은 버퍼와 함께 넘어와 저쪽 반복자가 이쪽 원소를 그대로 가리킨다
                 _pData    = other._pData;
                 _capacity = other._capacity;
                 if ( other.has_inline_buffer() )
@@ -638,6 +823,7 @@ namespace sw
     inline void vector<T, Allocator>::assign( size_type count, const T& value )
     {
         SW_SCOPED_RACE_WRITE();
+        bumpIteratorGeneration();
         clearInternal();
         reserveInternal( count );
         fillConstructRangeInternal( 0, count, value );
@@ -662,6 +848,7 @@ namespace sw
         else
         {
             SW_SCOPED_RACE_WRITE();
+            bumpIteratorGeneration();
             clearInternal();
             reserveInternal( static_cast<size_t>( std::distance( first, last ) ) );
             for ( ; first != last; ++first )
@@ -766,42 +953,42 @@ namespace sw
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::begin() noexcept
     {
         SW_SCOPED_RACE_READ();
-        return _pData;
+        return makeIterator( _pData );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_iterator vector<T, Allocator>::begin() const noexcept
     {
         SW_SCOPED_RACE_READ();
-        return _pData;
+        return makeIterator( _pData );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_iterator vector<T, Allocator>::cbegin() const noexcept
     {
         SW_SCOPED_RACE_READ();
-        return _pData;
+        return makeIterator( _pData );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::end() noexcept
     {
         SW_SCOPED_RACE_READ();
-        return _pData + _size;
+        return makeIterator( _pData + _size );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_iterator vector<T, Allocator>::end() const noexcept
     {
         SW_SCOPED_RACE_READ();
-        return _pData + _size;
+        return makeIterator( _pData + _size );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_iterator vector<T, Allocator>::cend() const noexcept
     {
         SW_SCOPED_RACE_READ();
-        return _pData + _size;
+        return makeIterator( _pData + _size );
     }
 
     template <typename T, typename Allocator>
@@ -886,6 +1073,7 @@ namespace sw
         SW_SCOPED_RACE_WRITE();
         if ( _capacity > _size && is_inline( _pData ) == false )
         {
+            bumpIteratorGeneration();
             if ( has_inline_buffer() && _size <= get_inline_cap() )
             {
                 T* pNewData = get_inline_pointer();
@@ -916,6 +1104,7 @@ namespace sw
     inline void vector<T, Allocator>::clear() noexcept
     {
         SW_SCOPED_RACE_WRITE();
+        bumpIteratorGeneration();
         clearInternal();
     }
 
@@ -929,17 +1118,18 @@ namespace sw
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, T&& value )
     {
         SW_SCOPED_RACE_WRITE();
-        const size_t offset = static_cast<size_t>( position - _pData );
+        const size_t offset = computeOffset( position );
         SW_CHECK_INDEX_OR_END( offset, _size );
         // `SW_CHECK_INDEX*` 는 배포(Shipping)에서 통째로 사라진다. `erase` 가 같은 이유로 실제 가드를 따로 두고 있다.
         if ( offset > _size )
-            return _pData + _size;
+            return makeIterator( _pData + _size );
 
         // `value` 가 이 벡터 안의 원소일 수 있다. 형제 함수들(`push_back` 두 개 · `emplace_back` · `insert( position, count, value )`)처럼
         // 손대기 전에 값을 떠 둔다. 여기서는 재할당이 없어도 위험하다. 아래 밀기 루프가
         // `value` 가 가리키는 슬롯을 먼저 덮어쓰므로(`v.insert( v.begin(), std::move( v[2] ) )`) 엉뚱한 값이 들어간다.
         // 재할당까지 겹치면 옛 버퍼가 해제된 뒤라 이미 해제된 메모리를 읽는다.
         T movedValue( std::move( value ) );
+        bumpIteratorGeneration();
 
         if ( _size >= _capacity )
             reserveInternal( _capacity == 0 ? 4 : _capacity * 2 );
@@ -963,33 +1153,34 @@ namespace sw
             sw_placement_new( ( _pData + ( offset ) ) ) T( std::move( movedValue ) );
         }
         ++_size;
-        return _pData + offset;
+        return makeIterator( _pData + offset );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, size_type count, const T& value )
     {
         SW_SCOPED_RACE_WRITE();
-        const size_t offset = static_cast<size_t>( position - _pData );
+        const size_t offset = computeOffset( position );
         SW_CHECK_INDEX_OR_END( offset, _size );
         // `erase` 와 같은 이유다. 배포에서는 위 검사가 없으므로 아래 `_size - offset` 이 언더플로한다.
         if ( offset > _size )
-            return _pData + _size;
+            return makeIterator( _pData + _size );
 
         // 0개를 끼워 넣으면 아무 일도 하지 않는다. 여기서 빠져나가지 않으면 아래 "뒤로 밀기" 루프의 종료 조건이
         // `itemIndex >= offset + 0` 이 되고, offset 이 0 이면 그 조건이 언제나 참이라 인덱스가 0 에서 한 번 더 줄어 size_t
         // 언더플로가 난다(범위 밖에 계속 쓴다 — ASan: heap-buffer-overflow).
         if ( count == 0 )
-            return _pData + offset;
+            return makeIterator( _pData + offset );
 
         // `value` 가 이 벡터 안의 원소일 수 있다(`v.insert( v.begin(), 3, v[0] )` 는 적법하다). 아래에서 그 슬롯을 덮어쓰고,
         // 그 전에 reserveInternal 이 버퍼를 통째로 옮길 수도 있다. 그래서 손대기 전에 값으로 복사해 둔다.
         const T valueCopy = value;
+        bumpIteratorGeneration();
 
         // `_size + count` 가 오버플로하면 더 작은 값이 되어 용량 확보를 건너뛰고, 아래 밀기 루프가 `fromIndex + count`
         // 라는 범위 밖 주소에 쓴다. 담을 수 없는 개수는 여기서 거른다.
         if ( count > ( ~size_t{ 0 } ) - _size )
-            return _pData + offset;
+            return makeIterator( _pData + offset );
 
         if ( _size + count > _capacity )
             reserveInternal( MathUtil::max( _capacity * 2, _size + count ) );
@@ -999,7 +1190,7 @@ namespace sw
             openGapInternal( offset, count );
             fillConstructRangeInternal( offset, offset + count, valueCopy );
             _size += count;
-            return _pData + offset;
+            return makeIterator( _pData + offset );
         }
         else
         {
@@ -1029,7 +1220,7 @@ namespace sw
             }
 
             _size += count;
-            return _pData + offset;
+            return makeIterator( _pData + offset );
         }
     }
 
@@ -1038,10 +1229,10 @@ namespace sw
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, InputIt first, InputIt last )
     {
         using Category      = typename std::iterator_traits<InputIt>::iterator_category;
-        const size_t offset = static_cast<size_t>( position - _pData );
+        const size_t offset = computeOffset( position );
         SW_CHECK_INDEX_OR_END( offset, _size );
         if ( offset > _size )
-            return _pData + _size;
+            return makeIterator( _pData + _size );
 
         // 입력 반복자는 한 번만 읽을 수 있어 개수를 미리 모른다 — 임시 벡터로 모은 뒤 전방 반복자 길로 옮겨 넣는다.
         if constexpr ( std::is_base_of_v<std::forward_iterator_tag, Category> == false )
@@ -1056,23 +1247,25 @@ namespace sw
         else
         {
             // 범위가 이 벡터 안이면(`v.insert( v.begin(), v.begin() + 1, v.end() )`) 키우기 · 밀기가 원본을 옮기거나 덮는다 — 먼저 복사본으로 뜬다.
-            if constexpr ( std::is_pointer_v<InputIt> && std::is_same_v<std::remove_cv_t<std::remove_pointer_t<InputIt>>, T> )
+            constexpr bool kIsElementPointer = std::is_pointer_v<InputIt> && std::is_same_v<std::remove_cv_t<std::remove_pointer_t<InputIt>>, T>;
+            if constexpr ( kIsElementPointer || std::is_same_v<InputIt, iterator> || std::is_same_v<InputIt, const_iterator> )
             {
-                const T* pFirst = first;
+                const T* pFirst = toPointer( first );
                 if ( _size > 0 && _pData <= pFirst && pFirst < _pData + _size )
                 {
                     vector<T> listCopy( first, last );
-                    return insert( _pData + offset, std::make_move_iterator( listCopy.begin() ), std::make_move_iterator( listCopy.end() ) );
+                    return insert( makeIterator( _pData + offset ), std::make_move_iterator( listCopy.begin() ), std::make_move_iterator( listCopy.end() ) );
                 }
             }
 
             const size_t count = static_cast<size_t>( std::distance( first, last ) );
             if ( count == 0 )
-                return _pData + offset;
+                return makeIterator( _pData + offset );
             if ( count > ( ~size_t{ 0 } ) - _size )
-                return _pData + offset;
+                return makeIterator( _pData + offset );
 
             SW_SCOPED_RACE_WRITE();
+            bumpIteratorGeneration();
             // 한 번 키우고 꼬리를 한 번 민다(감사 C-9 — 원소마다 한 칸 삽입은 O(개수 × 꼬리)에 재할당이 여러 번이었다. 언리얼 `TArray::Insert` 와 같은 모양).
             if ( _size + count > _capacity )
                 reserveInternal( MathUtil::max( _capacity * 2, _size + count ) );
@@ -1108,7 +1301,7 @@ namespace sw
                 }
             }
             _size += count;
-            return _pData + offset;
+            return makeIterator( _pData + offset );
         }
     }
 
@@ -1129,12 +1322,13 @@ namespace sw
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::erase( const_iterator position )
     {
         SW_SCOPED_RACE_WRITE();
-        size_t offset = static_cast<size_t>( position - _pData );
+        size_t offset = computeOffset( position );
         SW_CHECK_INDEX( offset, _size );
         // `SW_CHECK_INDEX*` 는 배포(Shipping)에서 통째로 사라진다. 그 뒤의 `_size - 1` 은 빈 벡터에서 언더플로하므로,
         // 배포본에서만 범위 밖을 훑게 된다.
         if ( offset >= _size )
-            return _pData + _size;
+            return makeIterator( _pData + _size );
+        bumpIteratorGeneration();
         if constexpr ( is_bitwise_relocatable_v<T> )
         {
             destroyRangeInternal( offset, offset + 1 );
@@ -1149,14 +1343,14 @@ namespace sw
             _pData[_size - 1].~T();
         }
         --_size;
-        return _pData + offset;
+        return makeIterator( _pData + offset );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::erase( const_iterator first, const_iterator last )
     {
         SW_SCOPED_RACE_WRITE();
-        size_t offset = static_cast<size_t>( first - _pData );
+        size_t offset = computeOffset( first );
         size_t count  = static_cast<size_t>( last - first );
         SW_CHECK_INDEX_OR_END( offset, _size );
         if ( offset <= _size )
@@ -1165,9 +1359,10 @@ namespace sw
         // `last - first` 가 음수라 `count` 가 거대한 값이 되고, 그 합이 작은 수로 돌아와 이 가드를 그냥 통과한다. 그러면
         // 아래 `_size - count` 도 언더플로해 루프가 범위 밖에 쓴다. `fixed_string::erase` 도 같은 가드를 둔다.
         if ( offset > _size || count > _size - offset )
-            return _pData + _size;
+            return makeIterator( _pData + _size );
         if ( count > 0 )
         {
+            bumpIteratorGeneration();
             if constexpr ( is_bitwise_relocatable_v<T> )
             {
                 destroyRangeInternal( offset, offset + count );
@@ -1183,13 +1378,14 @@ namespace sw
             }
             _size -= count;
         }
-        return _pData + offset;
+        return makeIterator( _pData + offset );
     }
 
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::push_back( const T& value )
     {
         SW_SCOPED_RACE_WRITE();
+        bumpIteratorGeneration();
         if ( _size >= _capacity )
         {
             T copy = value;
@@ -1207,6 +1403,7 @@ namespace sw
     inline void vector<T, Allocator>::push_back( T&& value )
     {
         SW_SCOPED_RACE_WRITE();
+        bumpIteratorGeneration();
         if ( _size >= _capacity )
         {
             T temp( std::move( value ) );
@@ -1225,6 +1422,7 @@ namespace sw
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::emplace_back( Args&&... args )
     {
         SW_SCOPED_RACE_WRITE();
+        bumpIteratorGeneration();
         if ( _size >= _capacity )
         {
             T temp( std::forward<Args>( args )... );
@@ -1248,6 +1446,7 @@ namespace sw
         // 부른다. `erase` 가 막아 둔 것과 같은 문제다.
         if ( _size == 0 )
             return;
+        bumpIteratorGeneration();
         _pData[_size - 1].~T();
         --_size;
     }
@@ -1256,6 +1455,8 @@ namespace sw
     inline void vector<T, Allocator>::resize( size_type count )
     {
         SW_SCOPED_RACE_WRITE();
+        if ( count != _size )
+            bumpIteratorGeneration();
         if ( count < _size )
         {
             destroyRangeInternal( count, _size );
@@ -1276,6 +1477,8 @@ namespace sw
     {
         static_assert( std::is_trivially_default_constructible_v<T> && std::is_trivially_destructible_v<T>, "resizeForOverwrite: 초기화 · 소멸이 필요 없는 타입만 됩니다" );
         SW_SCOPED_RACE_WRITE();
+        if ( count != _size )
+            bumpIteratorGeneration();
         // `resize` 와 같은 이유로 두 배 이상 늘린다. 줄일 때 소멸할 것도 없다.
         if ( count > _capacity )
             reserveInternal( MathUtil::max( count, _capacity * 2 ) );
@@ -1286,6 +1489,8 @@ namespace sw
     inline void vector<T, Allocator>::resize( size_type count, const value_type& value )
     {
         SW_SCOPED_RACE_WRITE();
+        if ( count != _size )
+            bumpIteratorGeneration();
         if ( count < _size )
         {
             destroyRangeInternal( count, _size );
@@ -1323,6 +1528,7 @@ namespace sw
         }
         else
         {
+            swapHeapGenerationInternal( other ); // 세대 블록이 버퍼를 따라가 양쪽 반복자가 살아 있다(std 와 같다)
             std::swap( _pData, other._pData );
             std::swap( _size, other._size );
             std::swap( _capacity, other._capacity );
