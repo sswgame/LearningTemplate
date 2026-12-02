@@ -47,11 +47,13 @@
             "struct ",
             "enum "
         ],
-        "name_field_skip_folders": [
-            "Test"
+        "name_field_skip_paths": [
+            "/Test/Unit/",
+            "/Test/Framework/"
         ],
         "state_declaration_skip_paths": [
-            "/Test/"
+            "/Test/Unit/",
+            "/Test/Framework/"
         ]
     },
     "tuning": {
