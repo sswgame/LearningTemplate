@@ -7,6 +7,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/IAnimationPlayable.h"
@@ -173,7 +174,45 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 상태 기계 파라미터 하나(이름과 값)입니다. */
+    /**
+     * @enum AnimationParameterKind
+     * @brief 상태 기계 파라미터의 종류입니다(그래프 XML `<parameter kind="…">`). 유니티 `AnimatorControllerParameterType` 의 Float · Bool · Trigger 자리입니다.
+     */
+    ENUM()
+    enum class AnimationParameterKind : uint8
+    {
+        Float = 0,
+        Bool,
+        Trigger, ///< 켜 두면 그것을 조건으로 쓴 전이가 일어날 때 꺼진다
+    };
+
+    using AnimationParameterHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다)
+
+    /**
+     * @brief 형식이 붙은 파라미터 키입니다. 쓰는 쪽이 `static constexpr AnimationFloatParameter kMove{ "Move" };` 로 한 번 선언하고 그 상수로만 읽고 쓴다.
+     * @details 유니티 `Animator.StringToHash` 로 미리 구해 둔 id, 언리얼 AnimInstance 변수 자리다. 종류가 형식이라 트리거를 실수 값으로 쓰는 호출은 컴파일되지 않는다.
+     *          해시는 컴파일 때 구한다(`hashed_string::computeHash` 와 `getHash` 는 같은 값).
+     */
+    template <AnimationParameterKind TKind>
+    struct AnimationParameterKey
+    {
+        static constexpr AnimationParameterKind kKind = TKind;
+
+        const utf8*            _pName;
+        AnimationParameterHash _hash;
+
+        template <size_t N>
+        constexpr AnimationParameterKey( const utf8 ( &name )[N] )
+            : _pName{ name }
+            , _hash{ hashed_string::computeHash( std::basic_string_view<utf8>{ name, N - 1 } ) }
+        {
+        }
+    };
+    using AnimationFloatParameter   = AnimationParameterKey<AnimationParameterKind::Float>;
+    using AnimationBoolParameter    = AnimationParameterKey<AnimationParameterKind::Bool>;
+    using AnimationTriggerParameter = AnimationParameterKey<AnimationParameterKind::Trigger>;
+
+    /** @brief 상태 기계 파라미터 하나(이름 · 종류 · 값)입니다. 그래프의 선언(`AnimationGraphAsset::_listParameter`)에서는 값이 기본값입니다. */
     REFLECT()
     struct SW_API AnimationParameterEntry
     {
@@ -182,13 +221,17 @@ namespace sw
         PROPERTY( RuntimeState )
         hashed_string _name;
         PROPERTY( RuntimeState )
-        float32 _value{ 0.0f };
+        float32 _value{ 0.0f }; ///< 불과 트리거는 0 · 1 이다
+        PROPERTY( RuntimeState )
+        AnimationParameterKind _kind{ AnimationParameterKind::Float };
     };
 
     /**
      * @class AnimationParameterSet
-     * @brief 상태 기계 파라미터(이름 → 실수)입니다. 불은 0/1, 트리거는 한 번 쓰이면 0 으로 돌아가는 1 입니다.
-     * @details 목록이 상태 칸이라 주인의 상태 칸으로 들어가면 리플레이 키 · 세이브 · 상태 해시가 같은 값을 싣는다(`HealthStateMachine` 과 같은 꼴).
+     * @brief 상태 기계 파라미터입니다. 그래프가 선언한 키만 칸이 있고(`declare`), 코드는 형식 키로만 읽고 쓴다.
+     * @details 유니티 Animator 파라미터 · 언리얼 AnimInstance 변수처럼 키 목록은 에셋이 정한다. 선언에 없는 키를 코드가 쓰면 오류 로그와 어설트다(모르는 이름을 더하지 않는다).
+     *          그래프가 이름으로 부르는 키(전이 조건 · 블렌드 축 · 레이어 가중치 · 포즈 노드)는 로드에서 선언과 대조했다.
+     *          값 목록이 상태 칸이라 주인의 상태 칸으로 들어가면 리플레이 키 · 세이브 · 상태 해시가 같은 값을 싣는다(`HealthStateMachine` 과 같은 꼴).
      */
     REFLECT()
     class SW_API AnimationParameterSet
@@ -198,17 +241,42 @@ namespace sw
 
         AnimationParameterSet() = default;
 
-        void    setFloat( const hashed_string& name, float32 value );
-        float32 getFloat( const hashed_string& name ) const;
-        void    setBool( const hashed_string& name, bool bValue ) { setFloat( name, bValue ? 1.0f : 0.0f ); }
-        bool    isTrue( const hashed_string& name ) const { return getFloat( name ) != 0.0f; }
-        /** @brief 트리거를 켭니다. 그것을 조건으로 쓴 전이가 일어나면 꺼집니다(`consumeTrigger`). */
-        void setTrigger( const hashed_string& name ) { setFloat( name, 1.0f ); }
-        /** @brief 트리거를 끕니다. */
-        void consumeTrigger( const hashed_string& name ) { setFloat( name, 0.0f ); }
+        /**
+         * @brief 키 목록을 @p listDeclared 로 바꿉니다. 이미 있던 같은 이름 · 종류의 값은 남기고(되살린 값) 새 키는 선언의 기본값입니다.
+         * @return 같은 이름이 다른 종류로 두 번 나오면 오류를 남기고 false 입니다(앞의 선언이 남는다).
+         */
+        [[nodiscard]] bool declare( const vector<AnimationParameterEntry>& listDeclared );
+        /** @brief 값을 모두 선언의 기본값으로 되돌립니다(풀 반환). 선언은 남습니다. */
+        void resetToDefaults() { _listEntry = _listDeclared; }
+
+        void    set( const AnimationFloatParameter& key, float32 value ) { store( key._hash, key._pName, AnimationParameterKind::Float, value ); }
+        void    set( const AnimationBoolParameter& key, bool bValue ) { store( key._hash, key._pName, AnimationParameterKind::Bool, bValue ? 1.0f : 0.0f ); }
+        float32 get( const AnimationFloatParameter& key ) const { return load( key._hash, key._pName, AnimationParameterKind::Float ); }
+        bool    get( const AnimationBoolParameter& key ) const { return load( key._hash, key._pName, AnimationParameterKind::Bool ) != 0.0f; }
+        /** @brief 트리거를 켭니다. 그것을 조건으로 쓴 전이가 일어나면 꺼집니다. */
+        void fire( const AnimationTriggerParameter& key ) { store( key._hash, key._pName, AnimationParameterKind::Trigger, 1.0f ); }
+        /** @brief 트리거가 켜져 있으면(아직 전이가 쓰지 않았으면) true 입니다. */
+        bool isFired( const AnimationTriggerParameter& key ) const { return load( key._hash, key._pName, AnimationParameterKind::Trigger ) != 0.0f; }
+
+        // 아래는 데이터가 이름으로 부르는 키다. 그래프 안의 이름은 로드에서 선언과 대조했다.
+        /** @brief 선언한 키 @p name 의 값입니다(불 · 트리거는 0 · 1). 선언에 없으면 오류 로그와 어설트이고 0 입니다. */
+        float32 getValueByName( const hashed_string& name ) const;
+        /** @brief 트리거 @p name 을 끕니다(전이가 썼다). */
+        void consumeTriggerByName( const hashed_string& name );
+        /** @brief 수치 키(실수 · 불) @p name 에 @p value 를 둡니다(불은 0 이 아니면 1). 선언에 없거나 트리거면 오류를 남기고 false 입니다. 컴포넌트 데이터에 적힌 이름이 쓴다. */
+        [[nodiscard]] bool setNumberByName( const hashed_string& name, float32 value );
+        /** @brief 선언한 키 목록입니다(값은 지금 값). 디버거가 읽는다. */
+        const vector<AnimationParameterEntry>& getEntries() const { return _listEntry; }
+
+    private:
+        optional<uint32>         findIndex( AnimationParameterHash hash, AnimationParameterKind kind ) const;
+        AnimationParameterEntry* findEntryByName( const hashed_string& name );
+        void                     store( AnimationParameterHash hash, const utf8* pName, AnimationParameterKind kind, float32 value );
+        float32                  load( AnimationParameterHash hash, const utf8* pName, AnimationParameterKind kind ) const;
 
     private:
         PROPERTY( RuntimeState )
-        vector<AnimationParameterEntry> _listEntry; ///< 파라미터는 몇 개뿐이라 선형으로 찾는다
+        vector<AnimationParameterEntry> _listEntry;                 ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
+        SW_TRANSIENT vector<AnimationParameterEntry> _listDeclared; ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
     };
 } // namespace sw

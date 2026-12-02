@@ -3,6 +3,10 @@
      삼각분할 무게중심 가중(켜지는 표본 많아야 셋)을 쓰는 실제 에셋이다. 속도 표본은 ubc_townsfolk 와 같다(걷기 0.84 · 달리기 2.1).
      측정: game/playground/automation/load/locomotion2d.scenario.xml(500 명, -gv_stressTestCharacterBlend=1 이 두 파라미터를 캐릭터마다 흩는다). -->
 <AnimationGraphAsset>
+	<parameters>
+		<parameter name="Speed" kind="Float" />
+		<parameter name="Posture" kind="Float" />
+	</parameters>
 	<nodes>
 		<node id="1" name="Locomotion" x="40.0" y="40.0" loopMode="Loop">
 			<blend_space x="Speed" y="Posture" min_x="0" max_x="2.1" min_y="-1" max_y="1">

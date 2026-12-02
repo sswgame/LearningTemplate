@@ -16,16 +16,28 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, DeadParametersAreCleared )
     SkeletalAnimatorComponent* pFresh    = manager.createGameObject( hashed_string( "Fresh" ) )->addComponent<SkeletalAnimatorComponent>();
     SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Dead" ) )->addComponent<SkeletalAnimatorComponent>();
     SW_REQUIRE_TRUE( pFresh != nullptr && pAnimator != nullptr );
-    const hashed_string dead( "Dead" );
-    const hashed_string hit( "Hit" );
-    pAnimator->getParameters().setBool( dead, true );
-    pAnimator->getParameters().setTrigger( hit );
-    pAnimator->getParameters().setFloat( hashed_string( "Move" ), 2.0f );
+    static constexpr AnimationBoolParameter    kDead{ "Dead" };
+    static constexpr AnimationTriggerParameter kHit{ "Hit" };
+    static constexpr AnimationFloatParameter   kMove{ "Move" };
+    // 그래프 파일이 하는 선언을 바로 준다(시작 전이라 그래프를 읽지 않는다).
+    vector<AnimationParameterEntry> listDeclared( 3 );
+    listDeclared[0]._name = hashed_string( "Dead" );
+    listDeclared[0]._kind = AnimationParameterKind::Bool;
+    listDeclared[1]._name = hashed_string( "Hit" );
+    listDeclared[1]._kind = AnimationParameterKind::Trigger;
+    listDeclared[2]._name  = hashed_string( "Move" );
+    listDeclared[2]._value = 1.0f;
+    SW_REQUIRE_TRUE( pFresh->getParameters().declare( listDeclared ) );
+    SW_REQUIRE_TRUE( pAnimator->getParameters().declare( listDeclared ) );
+    pAnimator->getParameters().set( kDead, true );
+    pAnimator->getParameters().fire( kHit );
+    pAnimator->getParameters().set( kMove, 2.0f );
 
     SW_EXPECT_TRUE( pAnimator->resetToSpawnState() == SpawnStateReset::Reset );
-    SW_EXPECT_FALSE( pAnimator->getParameters().isTrue( dead ) );
-    SW_EXPECT_FALSE( pAnimator->getParameters().isTrue( hit ) );
-    SW_EXPECT_NEAR( pFresh->getParameters().getFloat( hashed_string( "Move" ) ), pAnimator->getParameters().getFloat( hashed_string( "Move" ) ), 1.0e-6f );
+    SW_EXPECT_FALSE( pAnimator->getParameters().get( kDead ) );
+    SW_EXPECT_FALSE( pAnimator->getParameters().isFired( kHit ) );
+    SW_EXPECT_NEAR( pFresh->getParameters().get( kMove ), pAnimator->getParameters().get( kMove ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, pAnimator->getParameters().get( kMove ), 1.0e-6f ); // 선언의 기본값으로 돌아간다
     SW_EXPECT_TRUE( pAnimator->getCurrentStateName() == pFresh->getCurrentStateName() );
     SW_EXPECT_NEAR( pFresh->getStateTime(), pAnimator->getStateTime(), 1.0e-6f );
 }

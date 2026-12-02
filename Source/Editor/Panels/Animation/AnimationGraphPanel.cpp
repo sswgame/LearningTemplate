@@ -461,6 +461,12 @@ namespace sw::editor
         AnimationGraphPoseNodeDef def;
         if ( AnimationGraphEditModel::makeDefaultPoseNode( typeName, def ) == false )
             return 0; // 오류는 표가 남겼다
+        // 종류의 첫 값이 쓰는 파라미터를 선언에 더한다 — 저장 · 되돌리기 글이 로드의 선언 대조를 지난다.
+        _graph.declareParameter( def._weightParameter, AnimationParameterKind::Float );
+        for ( const AnimationMontageSection& section : def._listSection )
+        {
+            _graph.declareParameter( section._branchParameter, AnimationParameterKind::Bool );
+        }
         const uint32 nodeID               = addNamedNode( typeName.c_str() );
         _graph._listNode.back()._poseNode = std::move( def );
         return nodeID;

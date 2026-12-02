@@ -93,6 +93,7 @@ namespace sw
             {
                 DataInheritanceSchema schema{ "AnimationGraphAsset" };
                 schema._bEmptyClears = SW_FALSE;
+                schema._listField.push_back( makeKeyedList( "parameters", "name" ) );
                 schema._listField.push_back( makeKeyedList( "nodes", "name" ) );
                 schema._listField.push_back( makeKeyedList( "links", "id" ) );
                 schema._listField.back()._listIdentityAttribute = { "from", "to" }; // 전이 id 는 숫자라 자식이 새로 더한 전이가 부모 id 와 우연히 겹친다 — 끝점이 다르면 오류다
@@ -304,14 +305,101 @@ namespace sw
             context.addError( "AnimationGraphAsset.AnimationGraphExpectedAnimationGraphAsset", "expected an <AnimationGraphAsset> root element" );
             return false;
         }
-        bool bValid = XMLReadUtil::hasOnlyKnownNames( root, {}, { "nodes", "links", "bone_masks", "layers", "comments" }, context );
+        bool bValid = XMLReadUtil::hasOnlyKnownNames( root, {}, { "parameters", "nodes", "links", "bone_masks", "layers", "comments" }, context );
+        bValid      = parseParameters( root, context ) && bValid;
         bValid      = loadNodes( root, context ) && bValid;
         bValid      = parseLinks( root, context ) && bValid;
         bValid      = parseComments( root, context ) && bValid;
         if ( parseLayers( root, context ) == false )
             bValid = false;
+        // 이름 대조는 나머지가 다 읽힌 뒤에만 한다(깨진 노드 · 링크의 이름까지 알리면 같은 원인이 두 번 나온다).
+        if ( bValid )
+            bValid = validateParameterUses( context );
         // 지면 비우지 않는다 — 부르는 parseText 가 새 값에 읽고 지면 버린다.
         return validateGraphIDs( context ) && bValid;
+    }
+
+    bool AnimationGraphAsset::parseParameters( const XMLNode& root, ValidationContext& context )
+    {
+        using Internal = AnimationGraphAssetInternal;
+        bool bValid    = true;
+        for ( XMLNode parameterXML = root.findChild( "parameters" ).findChild(); parameterXML.isValid(); parameterXML = parameterXML.findNextSibling() )
+        {
+            auto [params, bParamsRead] = Internal::isTag( parameterXML, "parameter", "parameters", context ) ? Internal::readLeafElement<AnimationGraphParameterParams>( parameterXML, context )
+                                                                                                             : PropertyReadResult<AnimationGraphParameterParams>{};
+            if ( bParamsRead == false )
+            {
+                bValid = false;
+                continue;
+            }
+            if ( params._name.empty() || findParameter( params._name ) != nullptr )
+            {
+                context.addError( "AnimationGraphAsset.ParameterRepeats", "parameter '%#' has an empty or repeated 'name'", params._name.c_str() );
+                bValid = false;
+                continue;
+            }
+            // 불은 0 · 1 이고 트리거는 꺼진 채 시작한다(켜진 채 시작하는 트리거는 첫 프레임에 전이를 일으키는 데이터 실수다).
+            const bool bNotBinary = params._kind != AnimationParameterKind::Float && params._value != 0.0f && params._value != 1.0f;
+            if ( bNotBinary || ( params._kind == AnimationParameterKind::Trigger && params._value != 0.0f ) )
+            {
+                context.addError( "AnimationGraphAsset.ParameterDefault", "parameter '%#' of kind %# cannot start at %#", params._name.c_str(), getEnumName( params._kind ), params._value );
+                bValid = false;
+                continue;
+            }
+            AnimationParameterEntry entry{};
+            entry._name  = params._name;
+            entry._kind  = params._kind;
+            entry._value = params._value;
+            _listParameter.push_back( entry );
+        }
+        return bValid;
+    }
+
+    bool AnimationGraphAsset::validateParameterUses( ValidationContext& context ) const
+    {
+        bool bValid = true;
+        // 전이 비교는 수치로 보므로 실수 · 불 둘 다 받는다. 나머지 자리는 종류 하나다.
+        const auto check = [this, &context, &bValid]( const hashed_string& name, AnimationParameterKind kind, AnimationParameterKind otherKind, const utf8* pUse, const string& owner )
+        {
+            if ( name.empty() )
+                return;
+            const AnimationParameterEntry* pDeclared = findParameter( name );
+            if ( pDeclared != nullptr && ( pDeclared->_kind == kind || pDeclared->_kind == otherKind ) )
+                return;
+            context.addError( "AnimationGraphAsset.ParameterUndeclared", "%# '%#' uses parameter '%#' as %#, but <parameters> does not declare it with that kind", pUse, owner.c_str(),
+                              name.c_str(), getEnumName( kind ) );
+            bValid = false;
+        };
+        constexpr AnimationParameterKind kFloat   = AnimationParameterKind::Float;
+        constexpr AnimationParameterKind kBool    = AnimationParameterKind::Bool;
+        constexpr AnimationParameterKind kTrigger = AnimationParameterKind::Trigger;
+        for ( const AnimationGraphLink& link : _listLink )
+        {
+            if ( link._condition == AnimationConditionKind::Compare )
+                check( link._parameter, kFloat, kBool, "link", to_string( link._id ) );
+            else if ( link._condition == AnimationConditionKind::Trigger )
+                check( link._parameter, kTrigger, kTrigger, "link", to_string( link._id ) );
+        }
+        for ( const AnimationGraphNode& node : _listNode )
+        {
+            if ( node.hasBlendSpace() )
+            {
+                check( node._blendSpace._parameterX, kFloat, kFloat, "blend space", node._name );
+                check( node._blendSpace._parameterY, kFloat, kFloat, "blend space", node._name );
+            }
+            if ( node.hasPoseNode() == false )
+                continue;
+            check( node._poseNode._weightParameter, kFloat, kFloat, "pose node", node._name );
+            for ( const AnimationMontageSection& section : node._poseNode._listSection )
+            {
+                check( section._branchParameter, kBool, kBool, "montage section of", node._name );
+            }
+        }
+        for ( const AnimationGraphLayerDef& layer : _listLayer )
+        {
+            check( layer._weightParameter, kFloat, kFloat, "layer", string( layer._name.view() ) );
+        }
+        return bValid;
     }
 
     bool AnimationGraphAsset::validateGraphIDs( ValidationContext& context ) const
@@ -439,6 +527,7 @@ namespace sw
 
     void AnimationGraphAsset::clear()
     {
+        _listParameter.clear();
         _listNode.clear();
         _listLink.clear();
         _listBoneMask.clear();
@@ -620,6 +709,21 @@ namespace sw
         return VectorUtil::findBy<&AnimationGraphLayerDef::_name>( _listLayer, name );
     }
 
+    const AnimationParameterEntry* AnimationGraphAsset::findParameter( const hashed_string& name ) const
+    {
+        return VectorUtil::findBy<&AnimationParameterEntry::_name>( _listParameter, name );
+    }
+
+    void AnimationGraphAsset::declareParameter( const hashed_string& name, AnimationParameterKind kind )
+    {
+        if ( name.empty() || findParameter( name ) != nullptr )
+            return;
+        AnimationParameterEntry entry{};
+        entry._name = name;
+        entry._kind = kind;
+        _listParameter.push_back( entry );
+    }
+
     void AnimationGraphAsset::writeNode( const XMLNode& nodesXML, const AnimationGraphNode& node )
     {
         AnimationGraphNodeParams params;
@@ -718,6 +822,18 @@ namespace sw
         XMLDocument   doc;
         const XMLNode root = doc.appendRoot( "AnimationGraphAsset" );
 
+        if ( _listParameter.empty() == false )
+        {
+            const XMLNode parametersXML = root.appendChild( "parameters" );
+            for ( const AnimationParameterEntry& parameter : _listParameter )
+            {
+                AnimationGraphParameterParams params;
+                params._name  = parameter._name;
+                params._kind  = parameter._kind;
+                params._value = parameter._value;
+                XMLFields::writeProperties( parametersXML.appendChild( "parameter" ), params );
+            }
+        }
         const XMLNode nodesXML = root.appendChild( "nodes" );
         for ( const AnimationGraphNode& node : _listNode )
         {

@@ -191,9 +191,9 @@ namespace sw
         if ( pAnimator == nullptr )
             return;
         if ( _gaitParameter.empty() == false )
-            pAnimator->getParameters().setFloat( _gaitParameter, static_cast<float32>( static_cast<uint8>( _gait ) ) );
+            (void)pAnimator->getParameters().setNumberByName( _gaitParameter, static_cast<float32>( static_cast<uint8>( _gait ) ) );
         if ( _turnParameter.empty() == false )
-            pAnimator->getParameters().setFloat( _turnParameter, turn );
+            (void)pAnimator->getParameters().setNumberByName( _turnParameter, turn );
     }
 
     void MountMovementComponent::onWorldOriginShifted( const float3& delta )

@@ -17,6 +17,7 @@
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/GameMode/PrefabPool.h"
 
+#include "Games/Playground/Shooter3D/ShooterAnimationParameter.h"
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Games/Playground/Shooter3D/ShooterEnemyComponent.h"
 
@@ -67,7 +68,17 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
                                      AbsolutePosition{ float3{ 1.0f, 0.0f, 2.0f } }, 0.5f, 30.0f, 3.0f ) );
     pEnemy->setNetObjectID( 7 );
     CharacterRayHit::deliverHit( *pObject, Util::makeFatalDamage() );    // 무기 판정이 보내는 자리(틱 밖)
-    pAnimator->getParameters().setBool( hashed_string( "Dead" ), true ); // 적의 틱이 쓰는 값이다
+    // 시작하지 않은 풀 인스턴스라 그래프(quadshell)를 읽지 않았다 — 그 그래프의 선언을 바로 준다.
+    vector<AnimationParameterEntry> listDeclared( 4 );
+    listDeclared[0]._name = hashed_string( "Move" );
+    listDeclared[1]._name = hashed_string( "Dead" );
+    listDeclared[1]._kind = AnimationParameterKind::Bool;
+    listDeclared[2]._name = hashed_string( "Hit" );
+    listDeclared[2]._kind = AnimationParameterKind::Trigger;
+    listDeclared[3]._name = hashed_string( "Attack" );
+    listDeclared[3]._kind = AnimationParameterKind::Trigger;
+    SW_REQUIRE_TRUE( pAnimator->getParameters().declare( listDeclared ) );
+    pAnimator->getParameters().set( ShooterAnimationParameter::kDead, true ); // 적의 틱이 쓰는 값이다
     SW_REQUIRE_TRUE( pEnemy->isDead() );
     SW_REQUIRE_TRUE( pRagdoll->getState() == RagdollState::Ragdoll );
 
@@ -79,7 +90,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, DeadEnemyComesBackAsFreshSpawn )
     SW_EXPECT_TRUE( pEnemy->getPhase() == ShooterEnemyPhase::Rising );
     SW_EXPECT_EQUAL( 0u, pEnemy->getNetObjectID() );
     SW_EXPECT_TRUE( pRagdoll->getState() == RagdollState::Animated );
-    SW_EXPECT_FALSE( pAnimator->getParameters().isTrue( hashed_string( "Dead" ) ) );
+    SW_EXPECT_FALSE( pAnimator->getParameters().get( ShooterAnimationParameter::kDead ) );
 
     SW_EXPECT_TRUE( pEnemy->launch( GameObjectHandle{
     },

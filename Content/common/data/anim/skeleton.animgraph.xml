@@ -1,5 +1,11 @@
 <?asset guid="8d5a84b9050b8cadf1d06d0d49363c85"?>
 <AnimationGraphAsset>
+	<parameters>
+		<parameter name="Move" kind="Float" />
+		<parameter name="Dead" kind="Bool" />
+		<parameter name="Hit" kind="Trigger" />
+		<parameter name="Attack" kind="Trigger" />
+	</parameters>
 	<nodes>
 		<node id="1" name="Spawn_Ground_Skeletons" x="40.0" y="40.0" loopMode="Once" />
 		<node id="2" name="Idle_Combat" x="260.0" y="40.0" loopMode="Loop" />

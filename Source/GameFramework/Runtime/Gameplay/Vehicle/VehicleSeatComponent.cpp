@@ -199,9 +199,9 @@ namespace sw
         if ( pAnimator == nullptr || _rideFeel._maxLean <= Radians{} )
             return;
         if ( _rideFeel._leanForwardParameter.empty() == false )
-            pAnimator->getParameters().setFloat( _rideFeel._leanForwardParameter, _riderLean._x / _rideFeel._maxLean.radians() );
+            (void)pAnimator->getParameters().setNumberByName( _rideFeel._leanForwardParameter, _riderLean._x / _rideFeel._maxLean.radians() );
         if ( _rideFeel._leanSideParameter.empty() == false )
-            pAnimator->getParameters().setFloat( _rideFeel._leanSideParameter, -_riderLean._y / _rideFeel._maxLean.radians() );
+            (void)pAnimator->getParameters().setNumberByName( _rideFeel._leanSideParameter, -_riderLean._y / _rideFeel._maxLean.radians() );
     }
 
     void VehicleSeatComponent::applyRideFeedback()

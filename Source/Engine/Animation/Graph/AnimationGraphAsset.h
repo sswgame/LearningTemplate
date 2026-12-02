@@ -14,6 +14,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Graph/BlendSpace.h"
 #include "Engine/Asset/GraphCommentBox.h"
@@ -266,12 +267,18 @@ namespace sw
             { kExtension, AssetSuffixRole::Plain },
         };
 
-        vector<AnimationGraphNode>     _listNode;     /**< 노드 목록입니다. */
-        vector<AnimationGraphLink>     _listLink;     /**< 링크 목록입니다. */
-        vector<AnimationBoneMaskDef>   _listBoneMask; /**< 본 마스크 목록입니다(XML "bone_masks"). 레이어가 이름으로 가리킵니다. */
-        vector<AnimationGraphLayerDef> _listLayer;    /**< 레이어 목록입니다(XML "layers"). 적은 순서대로 얹습니다. */
-        vector<GraphCommentBox>        _listComment;  /**< 그래프 에디터의 주석 상자입니다(XML "comments", 선택 — 실행에는 쓰지 않는다). */
-        string                         _baseID;       /**< 부모 그래프의 에셋 id 입니다(XML "_base"). 목록은 펼친 값이고, 저장이 부모와 다른 칸만 쓴다. */
+        /**
+         * @brief 파라미터 선언입니다(XML `<parameters><parameter name="Move" kind="Float" value="0" /></parameters>`, 값은 기본값). 유니티 Animator Controller 의 Parameters 목록 자리다.
+         * @details 그래프 안의 이름(전이 조건 · 트리거 · 블렌드 축 · 레이어 가중치 · 포즈 노드 가중치 · 몽타주 분기)은 로드에서 이 목록과 대조해 없거나 종류가 틀리면 로드 오류다.
+         *          애니메이터가 이 목록으로 `AnimationParameterSet::declare` 를 부르므로 코드가 선언에 없는 키를 쓰면 오류다.
+         */
+        vector<AnimationParameterEntry> _listParameter;
+        vector<AnimationGraphNode>      _listNode;     /**< 노드 목록입니다. */
+        vector<AnimationGraphLink>      _listLink;     /**< 링크 목록입니다. */
+        vector<AnimationBoneMaskDef>    _listBoneMask; /**< 본 마스크 목록입니다(XML "bone_masks"). 레이어가 이름으로 가리킵니다. */
+        vector<AnimationGraphLayerDef>  _listLayer;    /**< 레이어 목록입니다(XML "layers"). 적은 순서대로 얹습니다. */
+        vector<GraphCommentBox>         _listComment;  /**< 그래프 에디터의 주석 상자입니다(XML "comments", 선택 — 실행에는 쓰지 않는다). */
+        string                          _baseID;       /**< 부모 그래프의 에셋 id 입니다(XML "_base"). 목록은 펼친 값이고, 저장이 부모와 다른 칸만 쓴다. */
         /** @brief 이 에셋 종류입니다(등록은 `AnimationGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "AnimationGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
@@ -302,10 +309,18 @@ namespace sw
         const AnimationBoneMaskDef* findBoneMask( const hashed_string& name ) const;
         /** @brief 이름으로 레이어를 찾습니다. 없으면 nullptr 입니다. */
         const AnimationGraphLayerDef* findLayer( const hashed_string& name ) const;
+        /** @brief 이름으로 파라미터 선언을 찾습니다. 없으면 nullptr 입니다. */
+        const AnimationParameterEntry* findParameter( const hashed_string& name ) const;
+        /** @brief 파라미터 @p name 이 선언에 없으면 @p kind 로 더합니다(기본값 0). 에디터가 이름을 쓰는 노드를 더할 때 부른다. 비었거나 이미 있으면 그대로입니다. */
+        void declareParameter( const hashed_string& name, AnimationParameterKind kind );
 
     private:
         /** @brief 글을 펼치고(`_base`) 읽습니다. 세 읽기 입구의 공통 단계입니다. @p sourceLabel 은 오류에 적는 이름입니다. 틀리면 그래프는 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool parseText( string_view text, string_view sourceLabel, const AssetComposeContext& context );
+        /** @brief "parameters" 를 읽습니다. 이름이 비거나 겹치면 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool parseParameters( const XMLNode& root, ValidationContext& context );
+        /** @brief 그래프 안에서 이름으로 부르는 파라미터가 선언에 있고 종류가 맞는지 봅니다. 아니면 @p context 에 오류를 적고 false 입니다. */
+        [[nodiscard]] bool validateParameterUses( ValidationContext& context ) const;
         /** @brief 노드 id 가 겹치거나, 링크 id 가 겹치거나, 링크가 없는 노드를 가리키면 @p context 에 오류를 적고 false 입니다(차이 파일이 부모와 어긋난 것이 여기서 드러난다). */
         [[nodiscard]] bool validateGraphIDs( ValidationContext& context ) const;
         /**

@@ -82,7 +82,7 @@ namespace sw
 
     float32 BlendPosesNode::computeWeight( const AnimationParameterSet& parameter ) const
     {
-        return MathUtil::saturate( parameter.getFloat( _weightParameter ) );
+        return MathUtil::saturate( parameter.getValueByName( _weightParameter ) );
     }
 } // namespace sw
 
@@ -274,7 +274,7 @@ namespace sw
             if ( pOutListSpan != nullptr )
                 pOutListSpan->push_back( ClipSpan{ cursor._clipTime, section._endSeconds } );
             remaining -= toEnd;
-            const bool   bBranch = section._branch != kNoSection && parameter.isTrue( section._branchParameter );
+            const bool   bBranch = section._branch != kNoSection && section._branchParameter.empty() == false && parameter.getValueByName( section._branchParameter ) != 0.0f;
             const uint32 next    = bBranch ? section._branch : section._next;
             if ( next == kNoSection )
             {
