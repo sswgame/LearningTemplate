@@ -181,6 +181,17 @@ namespace sw
         }
     }
 
+    void PairedAnimationSystem::dropSession( uint32 sessionID )
+    {
+        for ( size_t sessionIndex = 0; sessionIndex < _listSession.size(); ++sessionIndex )
+        {
+            if ( _listSession[sessionIndex]->getID() != sessionID )
+                continue;
+            _listSession.erase( _listSession.begin() + static_cast<ptrdiff_t>( sessionIndex ) );
+            return;
+        }
+    }
+
     const PairedAnimationSession* PairedAnimationSystem::findSession( uint32 sessionID ) const
     {
         for ( const unique_ptr<PairedAnimationSession>& session : _listSession )

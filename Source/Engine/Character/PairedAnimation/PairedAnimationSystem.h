@@ -71,6 +71,10 @@ namespace sw
                                                                  const PairedAnimationSessionSnapshot& snapshot );
         /** @brief 세션을 중단합니다. 없거나 끝났으면 할 일이 없습니다. */
         void abortSession( GameObjectManager& manager, uint32 sessionID );
+        /**
+         * @brief 세션을 참가자에 손대지 않고 목록에서 뺍니다(게임 스레드, 틱 밖). 키 · 세이브 복원이 씁니다. 참가자 상태는 복원이 이미 되돌렸으므로 `abortSession` 의 종료 크로스페이드로 덮지 않는다.
+         */
+        void dropSession( uint32 sessionID );
         /** @brief id 의 세션입니다. 없으면(빠졌으면) nullptr 입니다. */
         const PairedAnimationSession* findSession( uint32 sessionID ) const;
         /** @brief 그 애니메이터가 재생 중인 세션에 묶여 있으면 true 입니다. 같은 오브젝트의 보폭 보정(`LocomotionWarpingComponent`)은 묻지 않고 세션이 쥐어 둔다. */

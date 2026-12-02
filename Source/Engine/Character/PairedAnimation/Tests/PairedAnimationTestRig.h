@@ -36,17 +36,9 @@ namespace sw::test
             , _pVictim{ nullptr }
             , _session{}
         {
-            writeClip( "attacker" );
-            writeClip( "victim" );
-            writeClip( "idle" ); // 역할이 나갈 때 재생하는 상태(없으면 `play` 가 오류를 남긴다)
-            shared_ptr<PairedAnimationDef> def = make_shared<PairedAnimationDef>();
-            SW_REQUIRE_TRUE( def->loadFromDetachedText( R"(<PairedAnimation durationSeconds="1">
-                <Role name="Attacker" anchor="true" required="true" clip="testproject/paired/attacker" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
-                <Role name="Victim" required="true" clip="testproject/paired/victim" align="None" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
-            </PairedAnimation>)",
-                                                        "rig" ) );
-            _pAttacker = _manager.createGameObject( hashed_string( "Attacker" ) )->addComponent<SkeletalAnimatorComponent>();
-            _pVictim   = _manager.createGameObject( hashed_string( "Victim" ) )->addComponent<SkeletalAnimatorComponent>();
+            shared_ptr<const PairedAnimationDef> def = writeAssets( _domain );
+            _pAttacker                               = _manager.createGameObject( hashed_string( "Attacker" ) )->addComponent<SkeletalAnimatorComponent>();
+            _pVictim                                 = _manager.createGameObject( hashed_string( "Victim" ) )->addComponent<SkeletalAnimatorComponent>();
             SW_REQUIRE_TRUE( _pAttacker != nullptr && _pVictim != nullptr );
             _manager.mergePendingAdds();
             _session = make_unique<PairedAnimationSession>( 1u, std::move( def ) );
@@ -66,16 +58,31 @@ namespace sw::test
         /** @brief 시계를 멈춘 채 세션을 한 번 갱신합니다. */
         void update() { _session->update( _manager, 0.0f ); }
 
+        /** @brief @p domain 에 역할 클립 둘과 종료 상태 클립을 쓰고, 두 역할(Attacker 앵커 · Victim, 정렬 없음)의 1 초 정의를 돌려줍니다. 컴포넌트로 세션을 여는 테스트도 쓴다. */
+        static shared_ptr<const PairedAnimationDef> writeAssets( ScopedScratchDomain& domain )
+        {
+            writeClip( domain, "attacker" );
+            writeClip( domain, "victim" );
+            writeClip( domain, "idle" ); // 역할이 나갈 때 재생하는 상태(없으면 `play` 가 오류를 남긴다)
+            shared_ptr<PairedAnimationDef> def = make_shared<PairedAnimationDef>();
+            SW_EXPECT_TRUE( def->loadFromDetachedText( R"(<PairedAnimation durationSeconds="1">
+                <Role name="Attacker" anchor="true" required="true" clip="testproject/paired/attacker" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
+                <Role name="Victim" required="true" clip="testproject/paired/victim" align="None" enterBlendSeconds="0" exitState="testproject/paired/idle" exitBlendSeconds="0"/>
+            </PairedAnimation>)",
+                                                       "rig" ) );
+            return def;
+        }
+
     private:
         /** @brief 사슬 스켈레톤의 1 초 클립(31 표본, 30 Hz)을 `testproject/paired/<name>.animclip` 에 씁니다. */
-        void writeClip( const utf8* pName )
+        static void writeClip( ScopedScratchDomain& domain, const utf8* pName )
         {
             const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "raw" );
             SW_REQUIRE_TRUE( pCodec != nullptr );
             AnimationClip clip;
             SW_REQUIRE_TRUE( clip.compressFrom( makeChainRawClip( makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );
             StringBuilder<constant::buffer::kMax512> pathText;
-            pathText.appendFormat( "%#/%#%#", _domain.makeDiskFolder( "paired" ).str(), pName, AnimationClip::kExtension );
+            pathText.appendFormat( "%#/%#%#", domain.makeDiskFolder( "paired" ).str(), pName, AnimationClip::kExtension );
             const optional<AbsolutePath> path = AbsolutePath::tryMake( pathText.view() );
             SW_REQUIRE_TRUE( path.has_value() );
             SW_REQUIRE_TRUE( clip.saveToFile( *path ) );
