@@ -63,7 +63,8 @@ namespace sw
         vector<string>                                         _listPathScratch;   ///< 머티리얼 하나의 텍스처 경로(재사용)
     };
 
-    SW_SCENE_SUBSYSTEM( TextureStreamingSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 키에 싣지 않는다: 텍스처 스트리밍은 그리기 전용이다.
+    SW_SCENE_SUBSYSTEM( TextureStreamingSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SceneSimulationState::presentation() )
 
     TextureStreamingSubsystem::TextureStreamingSubsystem( GameObjectManager& manager )
         : _manager{ manager }

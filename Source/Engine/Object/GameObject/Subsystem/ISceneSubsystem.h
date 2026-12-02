@@ -34,6 +34,7 @@ namespace sw
     class ISceneParticleSink;
     struct GPULight;
     struct ScenePreviewPolicy;
+    struct SceneSimulationRestoreContext;
     struct SceneSubsystemRegistration;
 
     /**
@@ -80,6 +81,21 @@ namespace sw
         virtual void onModuleUnloading( string_view moduleName ) { (void)moduleName; }
         /** @brief 미리보기 씬의 정책을 적용합니다 — 오디오는 켜고 끄기, 물리는 고정 스텝을 읽는다. */
         virtual void applyPreviewPolicy( const ScenePreviewPolicy& policy ) { (void)policy; }
+
+        // 리플레이 · 되감기 키의 시뮬레이션 상태(`SceneSimulationState.h`). 등록 줄이 `carried` 를 고른 서브시스템만 둘 다 재정의한다(등록 매크로가 형식으로 본다).
+        /** @brief 씬 스냅숏이 싣지 않는, 다음 틱을 바꾸는 상태를 @p outBytes 에 씁니다(게임 스레드, 틱 밖). 뜰 수 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool writeSimulationState( vector<uint8>& outBytes ) const
+        {
+            (void)outBytes;
+            return false;
+        }
+        /** @brief `writeSimulationState` 의 바이트로 되돌립니다. 씬 스냅숏 복원 뒤에 불린다. 바이트가 깨졌으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context )
+        {
+            (void)bytes;
+            (void)context;
+            return false;
+        }
 
         // 렌더 기여 — 렌더러(층 7)가 기능 컴포넌트를 이름으로 알지 않게 모든 서브시스템에 같은 부름을 돌린다(게임 스레드, 패킷을 채울 때 씬 · 뷰마다 한 번). 언리얼 `FSceneViewExtension` 과 같은 자리다.
         // 새 렌더 기능은 자기 폴더의 씬 서브시스템이 이것을 구현한다 — 렌더러 본문을 고치지 않는다.

@@ -11,6 +11,8 @@
 #include "Core/Foundation/StdHeaders.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Foundation/EngineParallel.h"
@@ -798,6 +800,107 @@ namespace sw
         {
             entry._pService->contributeParticles( sink );
         }
+    }
+
+    bool GameObjectManager::writeSimulationState( vector<uint8>& outBytes ) const
+    {
+        outBytes.clear();
+        uint32 chunkCount = 0;
+        for ( const SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
+        {
+            chunkCount += entry._pRegistration->_simulationState.isCarried() ? 1u : 0u;
+        }
+        ByteOrderCodec::appendUint32( outBytes, chunkCount );
+        vector<uint8> chunk;
+        for ( const SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
+        {
+            if ( entry._pRegistration->_simulationState.isCarried() == false )
+                continue;
+            if ( entry._pService->writeSimulationState( chunk ) == false )
+                return false;
+            const string_view name = entry._pService->getSubsystemName();
+            ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( name.size() ) );
+            outBytes.insert( outBytes.end(), name.begin(), name.end() );
+            ByteOrderCodec::appendUint32( outBytes, entry._pRegistration->_simulationState._version );
+            ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( chunk.size() ) );
+            outBytes.insert( outBytes.end(), chunk.begin(), chunk.end() );
+        }
+        return true;
+    }
+
+    bool GameObjectManager::restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context )
+    {
+        struct Chunk
+        {
+            string_view       _name;
+            uint32            _version;
+            span<const uint8> _bytes;
+            bool              _bClaimed;
+        };
+        constexpr size_t kMinChunkBytes = sizeof( uint32 ) * 3;
+        ByteReader       reader{ bytes.data(), bytes.size() };
+        const uint32     chunkCount = reader.readCount( kMinChunkBytes );
+        vector<Chunk>    listChunk;
+        listChunk.reserve( chunkCount );
+        for ( uint32 chunkIndex = 0; chunkIndex < chunkCount && reader.hasOverflowed() == false; ++chunkIndex )
+        {
+            Chunk chunk{};
+            chunk._name               = reader.readStringView();
+            chunk._version            = reader.readUint32();
+            const uint32       size   = reader.readUint32();
+            const uint8* const pBytes = reader.readView( size );
+            chunk._bytes              = span<const uint8>{ pBytes, pBytes != nullptr ? size : 0u };
+            listChunk.push_back( chunk );
+        }
+        if ( reader.isFullyRead() == false )
+        {
+            SW_LOG_ERROR_ID( "GameObjectManager.SimulationStateUnread", "The subsystem simulation state of the replay key could not be read - nothing is restored" );
+            return false;
+        }
+        // 다 맞춘 뒤에만 되돌린다 — 판이 맞지 않는 키가 서브시스템 몇만 바꿔 놓으면 재생이 갈린 까닭을 찾기 어렵다.
+        vector<Chunk*> listMatched( _pState->_listSceneSubsystem.size(), nullptr );
+        for ( size_t serviceIndex = 0; serviceIndex < _pState->_listSceneSubsystem.size(); ++serviceIndex )
+        {
+            const SceneSubsystemEntry& entry = _pState->_listSceneSubsystem[serviceIndex];
+            if ( entry._pRegistration->_simulationState.isCarried() == false )
+                continue;
+            const string_view name = entry._pService->getSubsystemName();
+            for ( Chunk& chunk : listChunk )
+            {
+                if ( chunk._bClaimed == false && chunk._name == name )
+                {
+                    chunk._bClaimed           = true;
+                    listMatched[serviceIndex] = &chunk;
+                    break;
+                }
+            }
+            if ( listMatched[serviceIndex] == nullptr )
+            {
+                SW_LOG_ERROR_ID( "GameObjectManager.SimulationStateMissing", "The replay key carries no simulation state for scene subsystem '%#' - nothing is restored", name );
+                return false;
+            }
+            if ( listMatched[serviceIndex]->_version != entry._pRegistration->_simulationState._version )
+            {
+                SW_LOG_ERROR_ID( "GameObjectManager.SimulationStateVersion", "The replay key carries version %# of the simulation state of scene subsystem '%#' but this build reads version %# - nothing is restored",
+                                 listMatched[serviceIndex]->_version, name, entry._pRegistration->_simulationState._version );
+                return false;
+            }
+        }
+        for ( const Chunk& chunk : listChunk )
+        {
+            if ( chunk._bClaimed == false )
+            {
+                SW_LOG_ERROR_ID( "GameObjectManager.SimulationStateUnknown", "The replay key carries a simulation state for '%#' which is not a scene subsystem that carries one in this build - nothing is restored", chunk._name );
+                return false;
+            }
+        }
+        for ( size_t serviceIndex = 0; serviceIndex < _pState->_listSceneSubsystem.size(); ++serviceIndex )
+        {
+            const Chunk* const pChunk = listMatched[serviceIndex];
+            if ( pChunk != nullptr && _pState->_listSceneSubsystem[serviceIndex]._pService->restoreSimulationState( pChunk->_bytes, context ) == false )
+                return false;
+        }
+        return true;
     }
 
     ISceneFrameSystem* GameObjectManager::findFrameSystem( const hashed_string& key ) const

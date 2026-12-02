@@ -40,7 +40,8 @@ namespace sw
         GameObjectManager& _manager;
     };
 
-    SW_SCENE_SUBSYSTEM( FoliageTerrainFollowerSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 키에 싣지 않는다: 폴리지 배치 · 임포스터를 지형에 맞추는 그리기 일이다.
+    SW_SCENE_SUBSYSTEM( FoliageTerrainFollowerSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SceneSimulationState::presentation() )
 
     FoliageTerrainFollowerSubsystem::FoliageTerrainFollowerSubsystem( GameObjectManager& manager )
         : _manager{ manager }

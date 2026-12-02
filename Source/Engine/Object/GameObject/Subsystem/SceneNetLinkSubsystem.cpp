@@ -16,7 +16,8 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SceneNetLinkSubsystem, FlushEnd, SceneFrameAccess{} )
+    // 키에 싣지 않는다: 연결 묶음은 들고 있는 시뮬레이션 상태가 없다.
+    SW_SCENE_SUBSYSTEM( SceneNetLinkSubsystem, FlushEnd, SceneFrameAccess{}, SceneSimulationState::derived() )
 
     bool NetLinkValue::isComplete() const
     {

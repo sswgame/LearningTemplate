@@ -17,7 +17,8 @@
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( SceneEnvironmentSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 키에 싣지 않는다: 하늘 · 안개 · 표면 변형 그리기 상태다.
+    SW_SCENE_SUBSYSTEM( SceneEnvironmentSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SceneSimulationState::presentation() )
 
     SceneEnvironmentSubsystem::SceneEnvironmentSubsystem( GameObjectManager& manager )
         : _manager{ manager }
