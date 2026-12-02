@@ -1,5 +1,5 @@
 // TaskSubsystem — 실행 · 의존성 · 병렬 분할 · 스테이지 · 메인 스레드 친화도 · 취소 · 동시 제출 · 사이클 거부 · 태그 상속 · 비용 분할(스케줄러가 지킬 약속만 본다).
-// 케이스마다 지역 매니저를 세운다(엔진의 매니저는 건드리지 않는다). `waitAll` 은 기한이 없다 — 멈추는 결함은 케이스 시한(`kDefaultCaseTimeout`)이 이름과 함께 끊는다.
+// 케이스마다 지역 매니저를 세운다(엔진의 매니저는 건드리지 않는다). `waitAll( owner )` 은 기한이 없다 — 멈추는 결함은 케이스 시한(`kDefaultCaseTimeout`)이 이름과 함께 끊는다.
 #include "pch.h"
 
 #include "Core/Concurrency/Futex.h"
@@ -166,6 +166,39 @@ SW_TEST_CASE( TaskManagerTest, SubmittedTaskRunsBeforeWaitAllReturns )
     manager.waitAll( "TaskManagerTest" );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     SW_EXPECT_EQUAL( 32, ranCount.load() );
+
+    manager.shutdown();
+}
+
+/**
+ * @brief 기한을 받은 waitAll 은 남은 태스크가 있으면 기한에서 false 로 돌아오고, 남은 것이 없으면 기한이 지났어도 true 다
+ * @details 가짜 시계(`ManualClock`)로 기한을 정해 실제 시간을 기다리지 않는다. 태스크는 래치(Futex 워드)가 풀릴 때까지 붙들린다.
+ */
+SW_TEST_CASE( TaskManagerTest, WaitAllWithDeadlineStopsWhileTasksRemain )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    sw::atomic<uint32> latch{ 0 };
+    sw::TaskHandle     handle = manager.emplaceTask( "HeldByLatch", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&latch]()
+    {
+        while ( latch.load( std::memory_order_acquire ) == 0 )
+        {
+            sw::Futex::wait( latch, 0 );
+        }
+    } ) );
+    handle.submit();
+
+    sw::ManualClock clock{ sw::MonotonicMilliseconds{ 0 } };
+    SW_EXPECT_FALSE( manager.waitAll( "TaskManagerTest", sw::Deadline::after( clock, sw::Duration::zero() ) ) );
+    SW_EXPECT_EQUAL( 1u, manager.getActiveTaskCount() );
+    SW_EXPECT_EQUAL( sw::string{ "HeldByLatch" }, manager.describeUnfinishedTask() );
+
+    latch.store( 1, std::memory_order_release );
+    sw::Futex::wakeAll( latch );
+    SW_EXPECT_TRUE( manager.waitAll( "TaskManagerTest", sw::Deadline::after( clock, sw::Duration::fromSeconds( 3600 ) ) ) );
+    SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
+    SW_EXPECT_TRUE( manager.waitAll( "TaskManagerTest", sw::Deadline::after( clock, sw::Duration::zero() ) ) );
 
     manager.shutdown();
 }

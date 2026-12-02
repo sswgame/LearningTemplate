@@ -7,6 +7,7 @@
 #include "Core/Log/LogContext.h"
 #include "Core/Network/Message/NetRequestClient.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/Time/IClock.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -188,6 +189,38 @@ SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
     SW_EXPECT_TRUE( rig._serverSide._server.respond( rig._echo._listDeferred[0], NetRequestStatus::Ok, nullptr, 0 ) );
     rig._pair.step( 4 );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( log._listStatus.size() ) ); // 늦은 응답은 콜백을 다시 부르지 않는다
+}
+
+/**
+ * @brief [NetRequestTest] 요청 머리의 시한이 서버 상한을 넘거나 int64 나노초를 넘기면 처리기를 부르지 않는다 — 상한과 같은 시한은 받는다
+ */
+SW_TEST_CASE( NetRequestTest, RequestTimeoutAboveServerLimitIsRefused )
+{
+    NetRequestServerDesc serverSettings;
+    serverSettings._maxRequestTimeoutSeconds = Duration::fromSeconds( 10 );
+    RequestFixture   rig( serverSettings );
+    ResponseLog&     atLimitLog = rig.makeLog();
+    ResponseLog&     overLog    = rig.makeLog();
+    NetRequestParams params;
+    params._timeout = Duration::fromSeconds( 10 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 1 }, params, atLimitLog ) != 0 );
+    params._timeout = Duration::fromMilliseconds( 10001 );
+    SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, params, overLog ) != 0 );
+    // 클라이언트 API 로는 못 만드는 와이어 값 — 시한 칸이 uint64 최댓값이다(밀리초를 나노초로 곱하면 감긴다).
+    BitWriter writer;
+    writer.writeVarUint( 77 );
+    writer.writeBits( 1, 16 );
+    writer.writeVarUint( ~uint64{ 0 } );
+    writer.writeBool( false );
+    writer.writeBool( false );
+    writer.alignToByte();
+    SW_EXPECT_TRUE( rig._pair._client.sendFrame( rig._pair._clientHandle, StreamFrameKind::Request, writer.getBytes().data(), writer.getByteCount() ) != StreamSendResult::Closed );
+    rig._pair.step( 4 );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( atLimitLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( atLimitLog._listStatus[0] == NetRequestStatus::Ok );
+    SW_REQUIRE_EQUAL( 1, static_cast<int32>( overLog._listStatus.size() ) );
+    SW_EXPECT_TRUE( overLog._listStatus[0] == NetRequestStatus::Malformed );
+    SW_EXPECT_EQUAL( 1, rig._echo._callCount ); // 넘친 두 요청은 처리기에 닿지 않았다
 }
 
 SW_TEST_CASE( NetRequestTest, CancelCompletesLocallyAndMarksServerRequest )

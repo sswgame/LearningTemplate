@@ -190,6 +190,7 @@
         "_bSynchronizationValidation": false
     },
     "_shaderTimeRolloverSeconds": 3600.0,
+    "_moduleUnloadTaskWaitSeconds": 300.0,
     "_sequencer": {
         "_fastForwardRate": 4.0
     }

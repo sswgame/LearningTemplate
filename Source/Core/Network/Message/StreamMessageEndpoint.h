@@ -46,11 +46,12 @@ namespace sw
         [[nodiscard]] static bool compressEnvelope( const NetCompressionDesc& settings, const uint8* pData, int32 size, SecretBuffer& outBytes,
                                                     CompressionCodecRegistrySubsystem* pRegistry = nullptr );
         /**
-         * @brief 봉투를 풉니다. 원래 크기가 @p maxRawSize 를 넘으면 풀기 전에 false(압축 폭탄), 코덱이 없거나 깨졌거나 푼 크기가 다르면 false.
+         * @brief 봉투를 풉니다. 원래 크기가 @p maxRawSize 나 봉투 크기의 @p maxRatio 배를 넘으면 풀기 전에 false(압축 폭탄), 코덱이 없거나 깨졌거나 푼 크기가 다르면 false.
          * @param pRegistry nullptr 이면 활성 레지스트리.
          * @details 두 함수 모두 서비스 메시지(로그인 비밀번호 · 티켓)를 다루므로 지우는 버퍼에만 쓴다.
+         *          푸는 도중의 출력은 원래 크기만큼 잡은 버퍼를 넘지 못한다(zstd `ZSTD_decompressDCtx` 의 dstCapacity, zlib `avail_out`, LZ4 `_safe`).
          */
-        [[nodiscard]] static bool decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, SecretBuffer& outBytes,
+        [[nodiscard]] static bool decompressEnvelope( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio, SecretBuffer& outBytes,
                                                       CompressionCodecRegistrySubsystem* pRegistry = nullptr );
     };
 } // namespace sw
@@ -75,6 +76,9 @@ namespace sw
     {
         int32              _maxFrameBodySize{ StreamFrameConstant::kDefaultMaxFrameSize };
         int32              _maxPendingReceiveBytes{ StreamLimit::kDefaultMaxPendingReceiveBytes }; ///< 연결 하나가 `poll` 를 기다리며 쌓아 둘 수 있는 바이트. 넘으면 읽기를 멈춘다.
+        int32              _maxDecompressRatio{ 256 };                                             ///< 받은 압축 봉투가 제 크기의 몇 배까지 풀려도 되는가. 넘으면 풀기 전에 끊는다. 읽기 멈춤은 청크 끝에서 걸리므로 한 청크가 낳는 바이트를 이 배수로 묶는다(압축 폭탄)
+        int32              _maxPingsPerSecond{ 4 };                                                ///< 상대 핑에 1 초 동안 답하는 상한. 넘으면 끊는다(퐁 반사로 대역 · CPU 를 부풀리지 못하게)
+        int32              _maxOutstandingPings{ 4 };                                              ///< 퐁을 받지 못한 채 보낸 핑 상한. 넘으면 IdleTimeout 으로 끊는다(바이트는 흘리면서 답하지 않는 상대)
         Duration           _pingIntervalSeconds{ Duration::fromSeconds( 15 ) };                    ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
         Duration           _handshakeTimeoutSeconds{ Duration::fromSeconds( 10 ) };                ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
         NetCompressionDesc _compression{};                                                         ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.

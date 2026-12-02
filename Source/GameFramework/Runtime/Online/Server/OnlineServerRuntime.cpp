@@ -635,17 +635,21 @@ namespace sw
     {
         Parts&                parts = *_parts;
         OnlineServiceHostDesc hostSettings;
-        hostSettings._transportSettings._ioThreadCount  = parts._config._ioThreadCount;
-        hostSettings._transportSettings._maxConnections = parts._config._maxConnections;
-        hostSettings._listenAddress                     = settings._listenAddress;
-        hostSettings._pServiceStore                     = parts._store.get();
-        hostSettings._pCacheStore                       = parts._cache.get();
-        hostSettings._pServerBusTransport               = parts._bus.get();
-        hostSettings._pRemoteConfig                     = &parts._remoteConfig;
-        hostSettings._requestBurstPerRemote             = parts._config._requestBurstPerRemote;
-        hostSettings._maxConnectionsPerRemote           = parts._config._maxConnectionsPerRemote;
-        hostSettings._maxPendingCallsPerService         = parts._config._maxPendingCallsPerService;
-        hostSettings._requestBurstPerAccount            = parts._config._requestBurstPerAccount;
+        hostSettings._transportSettings._ioThreadCount          = parts._config._ioThreadCount;
+        hostSettings._transportSettings._maxConnections         = parts._config._maxConnections;
+        hostSettings._listenAddress                             = settings._listenAddress;
+        hostSettings._pServiceStore                             = parts._store.get();
+        hostSettings._pCacheStore                               = parts._cache.get();
+        hostSettings._pServerBusTransport                       = parts._bus.get();
+        hostSettings._pRemoteConfig                             = &parts._remoteConfig;
+        hostSettings._requestBurstPerRemote                     = parts._config._requestBurstPerRemote;
+        hostSettings._maxConnectionsPerRemote                   = parts._config._maxConnectionsPerRemote;
+        hostSettings._maxPendingCallsPerService                 = parts._config._maxPendingCallsPerService;
+        hostSettings._requestBurstPerAccount                    = parts._config._requestBurstPerAccount;
+        hostSettings._endpointSettings._maxDecompressRatio      = parts._config._maxDecompressRatio;
+        hostSettings._endpointSettings._maxPingsPerSecond       = parts._config._maxPingsPerSecond;
+        hostSettings._endpointSettings._maxOutstandingPings     = parts._config._maxOutstandingPings;
+        hostSettings._requestSettings._maxRequestTimeoutSeconds = parts._config._maxRequestTimeoutSeconds;
         if ( settings._bTLS == SW_TRUE )
         {
             // 서비스 스트림은 TLS 1.3 이다. 경로가 둘 다 비면 Dev 만 개발용 인증서를 쓰고 Shipping 은 여기서 멈춘다.

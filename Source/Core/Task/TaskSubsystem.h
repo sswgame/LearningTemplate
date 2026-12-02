@@ -30,6 +30,7 @@ namespace sw
     struct ParallelGroupLaunch;
     struct TaskNode;
 
+    class Deadline;
     class TaskNodePool;
 
     /**
@@ -434,6 +435,12 @@ namespace sw
          * @details 남이 낸 일까지 기다리므로 주인이 자기 일만 기다릴 때는 스테이지를 쓴다. 엔진 종료 · 모듈 언로드처럼 "어떤 태스크도 남으면 안 되는" 자리만 쓴다.
          */
         void waitAll( string_view owner );
+        /**
+         * @brief `waitAll( owner )` 과 같이 기다리되 @p deadline 이 지나면 그만 기다리고 false 를 돌려줍니다. 남은 태스크가 0 이 되면 true 입니다.
+         * @details 기한을 넘긴 채 이어 가면 도는 태스크가 곧 해제될 코드 · 객체를 만진다. false 를 받은 쪽은 남은 태스크를 적고 멈춘다(`reportFatalError`).
+         *          모듈 언로드처럼 끝없이 기다리면 프로세스가 말없이 매달리는 자리가 쓴다.
+         */
+        [[nodiscard]] bool waitAll( string_view owner, const Deadline& deadline );
 
         /** @brief 아직 끝나지 않은 태스크 하나의 이름입니다(없으면 빈 문자열, Shipping 은 이름이 없다). `waitAll` 이 시간 초과일 때 원인을 로그에 적는 진단용입니다. */
         [[nodiscard]] string describeUnfinishedTask();
@@ -622,6 +629,8 @@ namespace sw
         bool helpOrSpin( WaitSpinState& inoutState, bool bHelpLowQueue );
         /** @brief @p join 이 0 이 될 때까지 기다립니다. 메인 작업을 실행하고, 다른 일을 돕고(@p bHelpLowQueue 가 false 면 Low 줄은 빼고), 잠깐 스핀하다가 자기 슬롯에서 잠듭니다. */
         void waitForJoin( JoinCounter& join, bool bHelpLowQueue );
+        /** @brief 두 `waitAll` 의 몸통입니다. @p pDeadline 이 nullptr 면 끝없이 기다린다. */
+        bool waitAllInternal( string_view owner, const Deadline* pDeadline );
         /** @brief 이 스레드를 @p join 의 대기자로 등록하고 잠듭니다. 깨어나면 부르는 쪽이 조건을 다시 확인합니다. */
         void parkOnJoin( JoinCounter& join, bool bHelpLowQueue );
         /**

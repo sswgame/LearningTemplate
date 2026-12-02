@@ -105,7 +105,7 @@ SW_TEST_CASE( NetCompressionTest, EnvelopeRoundTripsAndKeepsRawWhenNotSmaller )
     SW_EXPECT_TRUE( envelopeBytes.size() < 200 );
     SW_EXPECT_EQUAL( static_cast<int32>( CompressionCodecKind::RLE ), static_cast<int32>( envelopeBytes.data()[0] ) );
     SecretBuffer restoredBytes;
-    SW_REQUIRE_TRUE( NetCompressionDesc::decompressEnvelope( envelopeBytes.data(), static_cast<int32>( envelopeBytes.size() ), 4000, restoredBytes, &registry ) );
+    SW_REQUIRE_TRUE( NetCompressionDesc::decompressEnvelope( envelopeBytes.data(), static_cast<int32>( envelopeBytes.size() ), 4000, 1024, restoredBytes, &registry ) );
     SW_EXPECT_TRUE( vector<uint8>( restoredBytes.data(), restoredBytes.data() + restoredBytes.size() ) == repeatedBytes );
 
     // 줄지 않는 바이트 — 봉투를 쓰지 않는다(부르는 쪽이 원문을 보낸다).
@@ -134,12 +134,12 @@ SW_TEST_CASE( NetCompressionTest, BombAndUnknownCodecAreRejectedBeforeInflating 
 
     // 바르면 푼다 — 코덱이 한 번 불린다. [Custom][varuint 4][4 바이트]
     const uint8 arrValid[6] = { 255, 4, 1, 2, 3, 4 };
-    SW_EXPECT_TRUE( NetCompressionDesc::decompressEnvelope( arrValid, 6, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_TRUE( NetCompressionDesc::decompressEnvelope( arrValid, 6, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_EQUAL( 1, decompressCount );
 
     // 폭탄 — 원래 크기 칸(1025)이 상한(1024)을 넘는다: 크기가 거짓이어도 코덱을 부르지 않는다.
     const uint8 arrBomb[7] = { 255, 0x81, 0x08, 1, 2, 3, 4 };
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrBomb, 7, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrBomb, 7, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_EQUAL( 1, decompressCount );
     SW_EXPECT_TRUE( restoredBytes.empty() );
 
@@ -148,17 +148,36 @@ SW_TEST_CASE( NetCompressionTest, BombAndUnknownCodecAreRejectedBeforeInflating 
     const uint8 arrNone[6]     = { 0, 4, 1, 2, 3, 4 };
     const uint8 arrLongSize[8] = { 255, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01, 1 };
     const uint8 arrZero[3]     = { 255, 0, 1 };
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrUnknown, 6, 1024, restoredBytes, &registry ) );
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrNone, 6, 1024, restoredBytes, &registry ) );
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrLongSize, 8, 1 << 30, restoredBytes, &registry ) );
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrZero, 3, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrUnknown, 6, 1024, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrNone, 6, 1024, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrLongSize, 8, 1 << 30, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrZero, 3, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_EQUAL( 1, decompressCount );
 
     // 압축 3 바이트로는 나올 수 없는 원래 크기(8, 이 코덱의 상한은 1 배) — 상한 안이어도 할당 · 코덱 호출 전에 끊는다(B-5).
     const uint8 arrShort[5] = { 255, 8, 1, 2, 3 };
-    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrShort, 5, 1024, restoredBytes, &registry ) );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( arrShort, 5, 1024, 1024, restoredBytes, &registry ) );
     SW_EXPECT_TRUE( restoredBytes.empty() );
     SW_EXPECT_EQUAL( 1, decompressCount );
+}
+
+/**
+ * @brief [NetCompressionTest] 원래 크기가 봉투 크기의 비율 상한을 넘으면 몸 상한 안이어도 풀기 전에 거절한다. 비율에 꼭 맞는 봉투는 푼다
+ */
+SW_TEST_CASE( NetCompressionTest, EnvelopeOverRatioIsRejectedBeforeInflating )
+{
+    CompressionCodecRegistrySubsystem registry;
+    const vector<uint8>               repeatedBytes( 4000, 0x41 );
+    SecretBuffer                      envelopeBytes;
+    SW_REQUIRE_TRUE( NetCompressionDesc::compressEnvelope( makeRLESettings(), repeatedBytes.data(), 4000, envelopeBytes, &registry ) );
+    const int32 envelopeSize = static_cast<int32>( envelopeBytes.size() );
+    const int32 fitRatio     = ( 4000 + envelopeSize - 1 ) / envelopeSize; // 4000 <= 봉투 크기 x 비율 인 가장 작은 비율
+    SW_REQUIRE_TRUE( fitRatio > 1 );
+    SecretBuffer restoredBytes;
+    SW_EXPECT_TRUE( NetCompressionDesc::decompressEnvelope( envelopeBytes.data(), envelopeSize, 4000, fitRatio, restoredBytes, &registry ) );
+    SW_EXPECT_EQUAL( size_t( 4000 ), restoredBytes.size() );
+    SW_EXPECT_FALSE( NetCompressionDesc::decompressEnvelope( envelopeBytes.data(), envelopeSize, 4000, fitRatio - 1, restoredBytes, &registry ) );
+    SW_EXPECT_TRUE( restoredBytes.empty() );
 }
 
 SW_TEST_CASE( NetCompressionTest, StreamEndpointInflatesCompressedFrames )

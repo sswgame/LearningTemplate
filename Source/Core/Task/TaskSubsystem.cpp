@@ -17,6 +17,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 #include "Core/Task/TaskNode.h"
+#include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 namespace sw
@@ -1132,8 +1133,9 @@ namespace sw
                 continue;
             }
             // 대기자 칸(스테이지마다 하나)에 적지 않고 브로드캐스트로 잔다 — 진단 간격마다 깨어야 하고, 같은 스테이지를 둘이 기다릴 수 있다. 스테이지 완료는 늘 브로드캐스트를 보낸다.
+            // 1 ms 아래로 내리지 않는다 — `commitWait` 은 0 을 무제한으로 읽는다.
             parkOnBroadcast( [&join]()
-            { return join.getPending() > 0; }, static_cast<uint32>( ( kStageWaitReport - elapsed ).toMilliseconds() ), true );
+            { return join.getPending() > 0; }, MathUtil::max( static_cast<uint32>( ( kStageWaitReport - elapsed ).toMilliseconds() ), 1u ), true );
         }
     }
 
@@ -1207,10 +1209,22 @@ namespace sw
 
     void TaskSubsystem::waitAll( const string_view owner )
     {
+        (void)waitAllInternal( owner, nullptr ); // 기한이 없으면 남은 태스크가 0 이 될 때만 돌아온다
+    }
+
+    bool TaskSubsystem::waitAll( const string_view owner, const Deadline& deadline )
+    {
+        return waitAllInternal( owner, &deadline );
+    }
+
+    bool TaskSubsystem::waitAllInternal( const string_view owner, const Deadline* pDeadline )
+    {
         Stopwatch     reportStopwatch;
         WaitSpinState spinState{};
         while ( _activeTaskCount.load( std::memory_order_acquire ) > 0 )
         {
+            if ( pDeadline != nullptr && pDeadline->isExpired() )
+                return false;
             if ( helpOrSpin( spinState, true ) )
                 continue;
             const Duration elapsed = reportStopwatch.getElapsed();
@@ -1221,10 +1235,16 @@ namespace sw
                 reportStopwatch = Stopwatch{};
                 continue;
             }
-            // 대상이 전체라 대기자 하나를 적어 둘 곳이 없다. 브로드캐스트를 기다리며 잠든다(활성 수 0 · 메인 작업 · clear 가 알린다). 진단 주기에 맞춰 깬다.
+            // 대상이 전체라 대기자 하나를 적어 둘 곳이 없다. 브로드캐스트를 기다리며 잠든다(활성 수 0 · 메인 작업 · clear 가 알린다). 진단 주기와 기한 가운데 이른 쪽에 깬다.
+            Duration parkTime = kStageWaitReport - elapsed;
+            if ( pDeadline != nullptr && pDeadline->getRemaining() < parkTime )
+                parkTime = pDeadline->getRemaining();
+            // 1 ms 아래로 내리지 않는다 — `commitWait` 은 0 을 무제한으로 읽어 진단 · 기한을 지나쳐 잠든다.
+            const uint32 parkMilli = MathUtil::max( static_cast<uint32>( parkTime.toMilliseconds() ), 1u );
             parkOnBroadcast( [this]()
-            { return _activeTaskCount.load( std::memory_order_seq_cst ) > 0; }, static_cast<uint32>( ( kStageWaitReport - elapsed ).toMilliseconds() ), true );
+            { return _activeTaskCount.load( std::memory_order_seq_cst ) > 0; }, parkMilli, true );
         }
+        return true;
     }
 
     template <typename FnPending>

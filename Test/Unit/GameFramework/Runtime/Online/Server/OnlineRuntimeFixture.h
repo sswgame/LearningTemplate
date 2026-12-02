@@ -42,7 +42,7 @@ namespace sw::test
             constexpr string_view                     kBaseJSON = R"( "_topology": "SingleServer", "_serverID": 1, "_serverKind": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64, "_auditRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_ledgerRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_closedReportTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
-"_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_ttlSweepMinuteOfDay": 300, "_ttlBackfillRolloutHours": 0, "_maxPendingCallsPerService": 100000, "_listTrustedProxy": [], "_seatReservationSeconds": 30,)";
+"_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 }, "_ttlSweepMinuteOfDay": 300, "_ttlBackfillRolloutHours": 0, "_maxPendingCallsPerService": 100000, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeoutSeconds": 300, "_listTrustedProxy": [], "_seatReservationSeconds": 30,)";
             StringBuilder<constant::buffer::kMax4096> text;
             text.appendFormat( "%#%# \"_storeWorkerCount\": %#, %#", onlineJSON.substr( 0, 1 ), kBaseJSON, storeWorkerCount, onlineJSON.substr( 1 ) );
             return string( text.view() );

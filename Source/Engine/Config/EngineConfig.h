@@ -1067,6 +1067,13 @@ namespace sw
         Duration _shaderTimeRolloverSeconds{};
 
         /**
+         * @brief 모듈 언로드 · 종료 앞에서 남은 태스크를 기다리는 한도(초)입니다(`GameModuleManager::flushRenderWorkers`).
+         * @details 넘기면 남은 태스크 수와 이름 하나를 적고 프로세스를 멈춘다. 그대로 언로드하면 도는 태스크가 해제된 모듈 코드를 실행하고, 끝없이 기다리면 말없이 매달린다.
+         */
+        PROPERTY( Min = 1, Max = 3600 )
+        Duration _moduleUnloadTaskWaitSeconds{};
+
+        /**
          * @brief 칸 사이 규칙이 있는 섹션을 검사합니다. 읽기 · 다시 읽기 · 층 합치기 뒤에 `ConfigSubsystem::readConfigJSON` 이 부른다.
          * @details 칸 하나의 범위는 `PROPERTY( Min/Max )` 가 보고, 여기는 칸 사이 규칙과 이름 표 대조다. 틀리면 엔진 설정 읽기가 실패해 기동이 멈춘다.
          */
