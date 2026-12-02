@@ -1166,8 +1166,6 @@
 					                           _animationGraphPath="guid:2c00238087cb49febe13f8e381298e10"
 					                           _animationSetPath="guid:081f0aee05c6f64e9b4f3c5a56cb3fc1"
 					                           _initialState="Locomotion"
-					                           _currentState=""
-					                           _stateTime="0"
 					                           _playRate="1"
 					                           _blendSeconds="0.2"
 					                           _syncGroup=""

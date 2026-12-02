@@ -91,6 +91,14 @@ namespace sw
          * @param playLength 한 바퀴 길이(초). 0 이하면 움직이지 않습니다.
          */
         AnimationTimeStep advance( float32 deltaSeconds, float32 playLength, LoopMode loopMode );
+        /** @brief 저장한 위치와 첫 걸음 표시로 되돌립니다(리플레이 키 · 세이브). 첫 걸음이 시작 시각을 포함하는지까지 같아야 되살린 뒤 알림이 기록과 같다. */
+        void restore( float32 time, bool bFresh )
+        {
+            _time   = time;
+            _bFresh = bFresh ? SW_TRUE : SW_FALSE;
+        }
+        /** @brief 다음 걸음이 지금 시각을 포함하면(재생 · `reset` 직후) true 입니다. */
+        bool isFresh() const { return _bFresh == SW_TRUE; }
         /** @brief 지금 시각(초)입니다. */
         float32 getTime() const { return _time; }
         /** @brief 정규화 위치(0..1)입니다. */
