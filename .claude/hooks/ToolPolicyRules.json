@@ -70,7 +70,7 @@
         "Bash",
         "PowerShell"
       ],
-      "path": "/(Source|Scripts|cmake|Content|Test|Config)/|\\.md$",
+      "path": "/(Source|Scripts|cmake|Content|Test|Config)/|/(docs|IntegrationTests)/.*\\.md$|/\\.claude/(skills|agents)/.*\\.md$|/(CLAUDE|AGENTS)\\.md$",
       "shell": "\\bgit\\s+(-C\\s+\\S+\\s+)?commit(?![-\\w])",
       "requiresAny": [
         "skill:humanizer"
@@ -180,7 +180,7 @@
         "Bash",
         "PowerShell"
       ],
-      "shell": "\\bgit\\s+cherry-pick\\b|pick\\.sh",
+      "shell": "\\bgit\\s+cherry-pick\\b",
       "requiresAny": [
         "skill:code-review-and-quality"
       ],
