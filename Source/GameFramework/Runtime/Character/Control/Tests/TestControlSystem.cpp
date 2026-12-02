@@ -699,6 +699,56 @@ SW_TEST_CASE( IntentPlaybackTest, TrackBeginningAfterTheKeyStartsAtItsFirstTick 
     SW_EXPECT_EQUAL( 1.0f, rig._pPawn->getIntent()._move._y ); // 트랙의 첫 칸부터 나온다
 }
 
+/**
+ * @brief [IntentPlaybackTest] 결함: 재생 세계가 자동 빙의가 AI 인 폰(사격장 적)에도 트랙을 걸어 자동 빙의가 AI 조종자를 세우지 않았다.
+ *        폰이 실은 조종자 상태(블랙보드 · 행동 트리 단계 경과)가 키 값에서 멈춰, 키 복원 뒤 첫 틱을 돈 해시가 기록과 갈렸다(shooter3d 리플레이 왕복 tick 3).
+ *        재생 진입점 둘은 그 폰을 남겨 두고, 첫 조종 프레임에 다시 선 AI 조종자가 실린 상태에서 판단을 잇는다. 개발 명령의 `start` 는 그대로 AI 대신 몬다.
+ */
+SW_TEST_CASE( IntentPlaybackTest, ReplayLeavesAutoAIPawnsToTheirRestoredController )
+{
+    GameObjectManager manager;
+    PawnComponent*    pKeyed = manager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    PawnComponent*    pLater = manager.createGameObject( hashed_string( "Enemy_2" ) )->addComponent<PawnComponent>();
+    pKeyed->setAutoPossess( PawnAutoPossess::AI );
+    pLater->setAutoPossess( PawnAutoPossess::AI );
+    manager.beginPlay();
+    manager.update( 1.0f / 60.0f );
+    AIControllerComponent* pAI = static_cast<AIControllerComponent*>( manager.resolveComponent( pKeyed->getController() ) );
+    SW_REQUIRE_NOT_NULL( pAI );
+    pAI->getBlackboard().setFloat( "Seen", 2.0f );
+    Archive written;
+    pKeyed->writeState( written );
+    vector<uint8> bytes;
+    written.writeData( bytes );
+    ControlIntentHistory history;
+    history.record( 0, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 1, TComponentHandle<PawnComponent>{ pKeyed }, hashed_string( "Enemy" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 2, TComponentHandle<PawnComponent>{ pLater }, hashed_string( "Enemy_2" ), ControlRig::makeMove( 1.0f ) );
+
+    GameObjectManager restoredManager;
+    PawnComponent*    pRestored = restoredManager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    PawnComponent*    pSpawned  = restoredManager.createGameObject( hashed_string( "Enemy_2" ) )->addComponent<PawnComponent>();
+    pRestored->setAutoPossess( PawnAutoPossess::AI );
+    pSpawned->setAutoPossess( PawnAutoPossess::AI );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    restoredManager.beginPlay();
+    uint32 skipped = 9;
+    SW_EXPECT_EQUAL( 0u, IntentPlayback::resumeAt( restoredManager, history, 1, &skipped ) );
+    SW_EXPECT_EQUAL( 0u, skipped ); // 맡긴 폰은 건너뛴 트랙이 아니다(경고 없음)
+    SW_EXPECT_EQUAL( 0u, IntentPlayback::startTracksBeginningAt( restoredManager, history, 2, &skipped ) );
+    SW_EXPECT_EQUAL( 0u, skipped );
+    SW_EXPECT_TRUE( restoredManager.findGameObjectByName( hashed_string( "IntentTrack.Enemy" ) ) == nullptr );
+
+    restoredManager.update( 1.0f / 60.0f );
+    SW_EXPECT_TRUE( ControlSystem::findControllerKind( restoredManager, *pRestored ) == PawnControllerKind::AI );
+    SW_EXPECT_TRUE( ControlSystem::findControllerKind( restoredManager, *pSpawned ) == PawnControllerKind::AI );
+    const AIControllerComponent* pRestoredAI = static_cast<const AIControllerComponent*>( restoredManager.resolveComponent( pRestored->getController() ) );
+    SW_REQUIRE_NOT_NULL( pRestoredAI );
+    SW_EXPECT_TRUE( pRestoredAI->getBlackboard().getFloat( "Seen" ) == sw::optional<float32>( 2.0f ) ); // 키의 판단 상태에서 잇는다
+
+    SW_EXPECT_EQUAL( 2u, IntentPlayback::start( restoredManager, history, false, 0 ) );
+}
+
 /** @brief [IntentPlaybackTest] 기록이 아닌 바이트는 이유와 출처를 담은 오류이고 기록은 비운다(디스크 파일 읽기는 개발 명령 `intent.play` 가 한다) */
 SW_TEST_CASE( IntentPlaybackTest, UnreadableBytesReportAnError )
 {
