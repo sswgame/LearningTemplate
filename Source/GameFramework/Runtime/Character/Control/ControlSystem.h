@@ -71,6 +71,12 @@ namespace sw
          * @details 오브젝트를 만들기 때문에 게임 스레드의 틱 밖에서 불러야 한다. 자동 빙의나 자동 플레이를 끌 때 플레이어에게 폰을 돌려주는 곳이 쓴다.
          */
         static PlayerControllerComponent* getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex );
+        /**
+         * @brief @p pawn 의 자동 빙의를 지금 합니다(한 번만 — 풀 반환이 되돌린다). 쥔 조종자가 이미 있으면 아무것도 하지 않습니다.
+         * @details AI 면 조종자를 세워 폰이 세운 파생으로 적는다(`GameObjectManager::recordDerivedSpawn`, 열쇠 `PawnComponent::kSpawnedControllerOrderKey`).
+         *          그래서 조종자 상태는 폰 오브젝트 상태에 실리고, 되살린 폰이 다시 세운 조종자에 다음 시작 단계에서 입혀진다. 게임 스레드의 틱 밖에서 부른다.
+         */
+        static void autoPossessPawn( GameObjectManager& manager, PawnComponent& pawn );
         /** @brief @p pawn 을 지금 @p controllerObject 위의 조종자가 쥐고 있으면 true 입니다. 디렉터가 자동 플레이 AI 가 폰을 가졌는지 묻는다. */
         static bool isPawnControlledBy( const GameObjectManager& manager, const PawnComponent& pawn, GameObjectHandle controllerObject );
         /** @brief @p pawn 을 지금 쥔 조종자의 종류입니다. */
