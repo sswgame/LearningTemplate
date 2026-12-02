@@ -47,8 +47,20 @@ namespace sw
     {
         uint32 _slotCount{ 0 };
         uint32 _argsPerSlot{ 0 };     ///< 슬롯당 간접 인자 원소(배치 · 압축 구간 · 통계 칸, `GPUScene::getCullStatsArgumentIndex` + 1)
-        uint32 _visiblePerSlot{ 0 };  ///< 슬롯당 가시 목록 칸(가시 구간의 합)
+        uint32 _visiblePerSlot{ 0 };  ///< 슬롯당 가시 목록 칸(`computeVisiblePerSlot` — 그리는 칸 · 성긴 칸 · 블록 칸)
         uint32 _lodStatePerSlot{ 0 }; ///< 슬롯당 LOD 전환 상태 칸(GPUScene 칸 수, LOD 그룹이 없으면 0)
+
+        /**
+         * @brief 차례 보존 압축(gpu_cull.hlsl 머리말)의 블록 칸 수입니다. 배치 b 의 블록은 `computeBlockStart` 부터 가시 구간 칸 수 / 64(올림) 개다.
+         * @param visibleCount 가시 구간의 합(`GPUSceneSnapshot::getVisibleSlotCount`)
+         */
+        static constexpr uint32 computeBlockWords( uint32 visibleCount, uint32 batchCount ) { return ( visibleCount >> SW_CULL_COMPACT_BLOCK_SHIFT ) + batchCount; }
+        /** @brief 배치 @p batchIndex 의 첫 블록 칸입니다(gpu_cull.hlsl `computeBlockStart` 와 같은 식). 배치를 64 칸에 맞춰 늘이지 않고 배치 번호만큼 밀어 겹치지 않게 한다. */
+        static constexpr uint32 computeBlockStart( uint32 visibleBase, uint32 batchIndex ) { return ( visibleBase >> SW_CULL_COMPACT_BLOCK_SHIFT ) + batchIndex; }
+        /** @brief 슬롯 하나의 가시 목록 칸 수입니다 — 그리는 칸 V, 성긴 칸 V, 블록 개수 W, 블록 시작 W(언리얼 FInstanceCullingContext 의 압축 전 목록 · 블록 표 자리). */
+        static constexpr uint32 computeVisiblePerSlot( uint32 visibleCount, uint32 batchCount ) { return 2u * visibleCount + 2u * computeBlockWords( visibleCount, batchCount ); }
+        /** @brief 되돌리기 커널(gpu_cull.hlsl `SW_CULL_RESET_ARGS`)의 행마다 스레드 수입니다 — 성긴 칸 · 블록 개수 칸마다 하나. W 가 배치 수를 품어 배치마다의 개수 칸도 덮는다. */
+        static constexpr uint32 computeResetThreadCount( uint32 visibleCount, uint32 batchCount ) { return visibleCount + computeBlockWords( visibleCount, batchCount ); }
 
         uint32 getArgsBase( uint32 slot ) const { return slot * _argsPerSlot; }
         uint32 getVisibleBase( uint32 slot ) const { return slot * _visiblePerSlot; }

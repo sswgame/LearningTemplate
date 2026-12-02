@@ -530,6 +530,8 @@
 // 머리 0..2 는 뒤 단계 간접 디스패치 인자 {그룹 x, 1, 1}(뒤 단계 되돌리기 커널이 인자 버퍼로 옮긴다), 3 은 목록 길이다.
 #define SW_OCCLUDED_ORDERS_COUNT_WORD   3u
 #define SW_OCCLUDED_ORDERS_HEADER_UINTS 4u
+// GPU 컬링의 차례 보존 압축 블록(gpu_cull.hlsl 머리말 · C++ GPUCullLayout) — 64 칸이 블록 하나이고 흩뿌리기 커널의 그룹 하나다.
+#define SW_CULL_COMPACT_BLOCK_SHIFT 6u
 // HZB 에서 텍셀 하나가 16 px(2^(3+1))인 밉 — 가림 타일 되읽기가 이 밉의 최대 깊이다(hzb_build.hlsl · C++ HZBLayout::kTileMip).
 #define SW_HZB_TILE_MIP 3u
 // 자동 노출 휘도 히스토그램의 칸 수(auto_exposure.hlsl · C++ FrameAutoExposure::kHistogramBinCount, 언리얼 히스토그램 64 칸).

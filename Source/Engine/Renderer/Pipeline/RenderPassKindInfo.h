@@ -100,6 +100,10 @@ namespace sw
     inline constexpr const utf8* kPassFSRRcasDefine = "SW_PASS_FSR_RCAS=1";
     /// @brief 컬링 셰이더(gpu_cull.hlsl)를 간접 인자 개수 되돌리기 커널로 만든다(`RenderPassKind::IndirectArgsReset`).
     inline constexpr const utf8* kPassIndirectArgsResetDefine = "SW_CULL_RESET_ARGS=1";
+    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 차례 보존 압축의 블록 시작 커널로 만든다(`RenderPassKind::VisibleInstanceBlockOffsets`).
+    inline constexpr const utf8* kPassVisibleInstanceBlockOffsetsDefine = "SW_CULL_BLOCK_OFFSETS=1";
+    /// @brief 컬링 셰이더(gpu_cull.hlsl)를 차례 보존 압축의 흩뿌리기 커널로 만든다(`RenderPassKind::VisibleInstanceCompact`).
+    inline constexpr const utf8* kPassVisibleInstanceCompactDefine = "SW_CULL_COMPACT_INSTANCES=1";
     /// @brief 컬링 셰이더(gpu_cull.hlsl)를 간접 인자 압축 커널로 만든다(`RenderPassKind::IndirectArgsCompact`).
     inline constexpr const utf8* kPassIndirectArgsCompactDefine = "SW_CULL_COMPACT_ARGS=1";
     /// @brief 투명 정렬 셰이더(instance_sort.hlsl)를 다단 정렬 커널로 만든다(`RenderPassKind::InstanceSortMultiPass`). 없으면 같은 파일이 워크그룹 하나짜리 정렬이다.
@@ -506,7 +510,7 @@ namespace sw
         /**
          * @brief 프레임 그래프(`_listFramePass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 프레임에 한 번 모든 뷰의 몫을 기록하는 패스입니다(`FramePassRecorder`).
          * @details 이 종류들이 곧 "그래프 앞에 C++ 가 박아 두던 일" 의 전부다. 파이프라인이 선언하지 않은 종류는 PSO 도 없고 돌지 않는다(`FramePSOManager::createPassPSOs`).
-         *          InstanceSort · InstanceSortMultiPass · IndirectArgsReset 는 GPUCull 패스 안의 다른 디스패치라 따로 선언하지 않는다(표의 범위가 Internal 이다). 입자 정렬 · 메시 쓰기는 시뮬레이션과 읽는 상태가 달라
+         *          InstanceSort · InstanceSortMultiPass · IndirectArgsReset · VisibleInstanceBlockOffsets · VisibleInstanceCompact 는 GPUCull 패스 안의 다른 디스패치라 따로 선언하지 않는다(표의 범위가 Internal 이다). 입자 정렬 · 메시 쓰기는 시뮬레이션과 읽는 상태가 달라
          *          (렌더 입력 · 인자를 UAV 로 쓰고 셰이더 읽기로 읽는다) 따로 선언한다. 패스 몸통은 전이하지 않고 그래프가 패스 사이에 낸다(렌더 그래프 접근 핸들 ②).
          */
         constexpr bool isFramePass() const { return _scope == RenderPassScope::Frame; }

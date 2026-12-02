@@ -674,6 +674,21 @@ namespace sw
                     .computeParameters( GPUCullShader::kParameters, GPUCullShader::Count )
                     .execution( Execution::EngineCompute )
                     .flags( Flag::kRequiresGPUCulling ),
+                // 컬링 셰이더의 다른 커널이다(되돌리기와 같은 바인딩). 웨이브 연산이 없어 백엔드마다 변형이 하나다.
+                Row( RenderPassKind::VisibleInstanceBlockOffsets )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderGPUCull )
+                    .passDefine( kPassVisibleInstanceBlockOffsetsDefine )
+                    .computeParameters( GPUCullShader::kParameters, GPUCullShader::Count )
+                    .execution( Execution::EngineCompute )
+                    .flags( Flag::kRequiresGPUCulling ),
+                Row( RenderPassKind::VisibleInstanceCompact )
+                    .scope( Scope::Internal )
+                    .shader( &EngineDefaultAssets::_shaderGPUCull )
+                    .passDefine( kPassVisibleInstanceCompactDefine )
+                    .computeParameters( GPUCullShader::kParameters, GPUCullShader::Count )
+                    .execution( Execution::EngineCompute )
+                    .flags( Flag::kRequiresGPUCulling ),
                 // 컬링 셰이더의 다른 커널이다(되돌리기와 같은 바인딩).
                 Row( RenderPassKind::IndirectArgsCompact )
                     .scope( Scope::Internal )

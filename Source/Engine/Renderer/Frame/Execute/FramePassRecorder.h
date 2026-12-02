@@ -202,6 +202,11 @@ namespace sw
         [[nodiscard]] bool dispatchCullGroup( const RenderGraphPassContext& graphContext, uint32 firstJob, uint32 jobCount, uint32 instanceCount );
         /** @brief 일감 @p job 의 슬롯 구간에서 투명 배치를 정렬합니다(instance_sort.hlsl). 정렬 상수 버퍼가 없는 슬롯(그림자)은 건너뛴다. 컬링 뒤의 UAV 배리어는 부르는 쪽이 냈다. */
         void dispatchInstanceSort( const RenderGraphPassContext& graphContext, const CullJob& job, uint32 instanceCount, uint32 batchCount );
+        /**
+         * @brief 뷰 표 @p cullConstants 의 슬롯 @p viewCount 개의 성긴 칸을 차례를 지켜 그리는 칸으로 모으고 배치마다 개수를 씁니다(gpu_cull.hlsl 블록 시작 → 흩뿌리기).
+         * @details 컬링 뒤의 UAV 배리어는 부르는 쪽이 냈고, 끝에 가시 목록의 UAV 배리어를 낸다(정렬 · 인자 압축 · 그리기가 읽는다).
+         */
+        void dispatchVisibleCompact( const RenderGraphPassContext& graphContext, IRHIPassCommandList& cmd, const RHIConstantBuffer& cullConstants, uint32 batchCount, uint32 viewCount ) const;
         /** @brief 뷰 표 @p cullConstants 의 슬롯 @p viewCount 개의 간접 인자를 구간마다 모읍니다(`GPUScene::collectCompactSegments`). 구간이 없으면 아무것도 하지 않습니다. */
         void dispatchArgsCompact( IRHIPassCommandList& cmd, const RHIConstantBuffer& cullConstants, uint32 batchCount, uint32 viewCount ) const;
         /** @brief 워크그룹 하나에 담기지 않는 투명 배치(`GPUScene::getMultiPassSortBatches`)를 배치마다 여러 디스패치로 정렬합니다. 보통 할 일이 없다. 슬롯 구간은 @p renderView 의 정렬 상수에 있다. */

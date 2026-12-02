@@ -388,8 +388,11 @@ namespace sw
     {
         // 컴퓨트가 드로우 커맨드를 만드는 경로를 쓰려면 인다이렉트 드로우와 컬링 디스패치가 둘 다 켜져
         // 있고 컬링 PSO 가 실제로 만들어져 있어야 한다. 셋 중 하나라도 없으면 CPU 가 채운 개수로 그린다.
-        // 개수를 되돌리는 커널이 없으면 컴퓨트가 센 개수가 프레임마다 쌓인다(N, 2N ...) · 압축 커널이 없으면 모은 인자가 빈 채로 그려진다 — 셋이 다 있어야 GPU 가 개수를 맡는다.
+        // 되돌리는 커널이 없으면 성긴 칸 · 블록 개수가 프레임마다 쌓인다 · 차례 보존 압축 커널이 없으면 개수와 그리는 칸이 비고 · 인자 압축 커널이 없으면 모은 인자가 빈 채로
+        // 그려진다 — 모두 있어야 GPU 가 개수를 맡는다.
         const bool bCullPSOsReady = _psoManager.getEnginePSO( RenderPassKind::GPUCull ) != nullptr && _psoManager.getEnginePSO( RenderPassKind::IndirectArgsReset ) != nullptr &&
+                                    _psoManager.getEnginePSO( RenderPassKind::VisibleInstanceBlockOffsets ) != nullptr &&
+                                    _psoManager.getEnginePSO( RenderPassKind::VisibleInstanceCompact ) != nullptr &&
                                     _psoManager.getEnginePSO( RenderPassKind::IndirectArgsCompact ) != nullptr;
         return canGenerateCommandsOnGPU( _state._settings._bGPUCulling != SW_FALSE, bCullPSOsReady, _state.getMainView() );
     }
@@ -1062,14 +1065,17 @@ namespace sw
         resetParameters.set( GPUCullShader::CullParams, cullCb._index );
         resetParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
         resetParameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
+        resetParameters.set( GPUCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav ); // 성긴 칸 · 블록 개수를 비운다
         // 앞 단계 행이 있으면 가려진 차례 목록의 머리도 비운다(목록 길이 · 뒤 단계 그룹 수).
         const RHIUnorderedAccessIndex ordersUAV = bEarly ? _occludedOrders._uav : _occludedOrdersPlaceholder._uav;
         resetParameters.set( GPUCullShader::OccludedOrders, ordersUAV );
-        // 되돌리기를 걸지 못하면(PSO 가 아직 없는 첫 프레임들) 컬링도 돌리지 않는다 — 돌리면 지난 프레임 개수 위에 더해 가시 목록이 넘친다(DX12 gpumessages).
+        // 되돌리기를 걸지 못하면(PSO 가 아직 없는 첫 프레임들) 컬링도 돌리지 않는다 — 돌리면 지난 프레임 칸 위에 더해 블록 개수가 가시 구간을 넘는다.
         if ( resetParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsReset ) ) == false )
             return false;
-        _pCmd->dispatchThreads( cullParams._batchCount, jobCount, 1 );
-        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, 0 ); // 되돌린 개수 위에서 컬링이 InterlockedAdd 로 센다
+        _pCmd->dispatchThreads( GPUCullLayout::computeResetThreadCount( cullParams._visibleSlotCount, cullParams._batchCount ), jobCount, 1 );
+        // 비운 성긴 칸 · 블록 개수 위에서 컬링이 적고 센다.
+        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, 0 );
+        graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, 0 );
         if ( bEarly )
             graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::occludedOrders() }, 0 );
         // PSO 와 매개변수는 묶음마다 다시 건다. 아래 정렬 패스가 둘 다 교체하므로 다음 묶음이 정렬 PSO 로 컬링을 돌면 안 된다.
@@ -1090,14 +1096,13 @@ namespace sw
         // 슬롯의 그리는 차례마다 스레드 하나를 쓴다(차례의 칸은 차례 목록에서 읽는다). 그래야 보이는 것을 골라 압축할 수 있다.
         if ( cullParameters.apply( *_pCmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
             _pCmd->dispatchThreads( cullParams._instanceCount, jobCount, 1 );
-        // 압축이 끝났으면 투명 배치의 순서를 CPU 가 정한 순서(인스턴스 번호 오름차순)로 되돌린다. 원자 연산이 준 슬롯 번호는
-        // 완료 순서라 그대로 두면 블렌딩이 틀린다. 되돌리기가 GPU 에서 돌므로 투명도 압축과 컬링 이득을 받는다(instance_sort.hlsl).
-        // 컬링이 채운 목록을 정렬이 바로 읽는다. 상태가 그대로라 전이로는 알 수 없으므로
-        // 선언한 UAV 핸들의 UAV 배리어를 따로 건다. 없으면 정렬이 아직
-        // 채워지지 않은 목록을 읽는다(백엔드마다 결과가 달라 재현이 어렵다).
+        // 컬링이 채운 성긴 칸을 압축이 바로 읽는다. 상태가 그대로라 전이로는 알 수 없으므로 선언한 UAV 핸들의 UAV 배리어를 따로 건다.
+        // 없으면 압축이 아직 채워지지 않은 칸을 읽는다(백엔드마다 결과가 달라 재현이 어렵다).
         graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullArgs() }, 0 );
         graphContext.uavBarrier( RenderGraphBufferUAV{ FrameResource::cullVisibleInstances() }, 0 );
+        dispatchVisibleCompact( graphContext, *_pCmd, cullCb, cullParams._batchCount, jobCount );
 
+        // 압축이 끝났으면 투명 배치를 뷰의 정렬 순번으로 정렬하고 차례를 칸으로 바꾼다(instance_sort.hlsl). 주 시점은 압축이 이미 차례 순으로 모았다.
         for ( uint32 row = 0; row < jobCount; ++row )
         {
             const CullJob& job = _listCullJob[firstJob + row];
@@ -1136,6 +1141,28 @@ namespace sw
                 _pCmd->dispatchCompute( batchCount, 1, 1 );
             dispatchMultiPassSort( graphContext, renderView, rankSRV );
         }
+    }
+
+    void FramePassRecorder::dispatchVisibleCompact( const RenderGraphPassContext& graphContext, IRHIPassCommandList& cmd, const RHIConstantBuffer& cullConstants, uint32 batchCount,
+                                                    uint32 viewCount ) const
+    {
+        // 컬링이 쓴 성긴 칸 · 블록 개수를 읽는다 — 컬링 뒤의 UAV 배리어는 부르는 쪽이 냈다. 블록 시작이 instanceCount 를 쓰고 흩뿌리기가 그리는 칸을 쓴다(gpu_cull.hlsl 머리말).
+        // 컬링 묶음과 2 단계 가림의 뒤 단계가 같은 이름(CullArgs · CullVisibleInstances)의 UAV 를 선언했다. 그룹의 y 가 뷰 표의 행이다.
+        const GPUScene&                        scene = _state._gpuScene;
+        const RenderGraphBufferUAV             args{ FrameResource::cullArgs() };
+        const RenderGraphBufferUAV             visible{ FrameResource::cullVisibleInstances() };
+        ComputeShaderParameters<GPUCullShader> parameters;
+        parameters.set( GPUCullShader::CullParams, cullConstants._index );
+        parameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
+        parameters.set( GPUCullShader::IndirectArgs, scene.getCullArgs()._uav );
+        parameters.set( GPUCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav );
+        if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::VisibleInstanceBlockOffsets ) ) )
+            cmd.dispatchCompute( batchCount, viewCount, 1 );
+        graphContext.uavBarrier( args, 0 );
+        graphContext.uavBarrier( visible, 0 );
+        if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::VisibleInstanceCompact ) ) )
+            cmd.dispatchCompute( GPUCullLayout::computeBlockWords( scene.getVisibleSlotCount(), batchCount ), viewCount, 1 );
+        graphContext.uavBarrier( visible, 0 );
     }
 
     void FramePassRecorder::dispatchArgsCompact( IRHIPassCommandList& cmd, const RHIConstantBuffer& cullConstants, uint32 batchCount, uint32 viewCount ) const
@@ -1349,6 +1376,7 @@ namespace sw
         argsParameters.set( GPUCullShader::CullParams, _lateCullCb._index );
         argsParameters.set( GPUCullShader::BatchInfo, scene.getBatchInfoSRV() );
         argsParameters.set( GPUCullShader::IndirectArgs, _lateCullDispatchArgs._uav );
+        argsParameters.set( GPUCullShader::VisibleInstanceIDs, scene.getCullVisibleInstances()._uav ); // 뒤 단계 행은 칸을 비우지 않는다 — 셰이더가 묶음 칸을 선언해 건다
         argsParameters.set( GPUCullShader::OccludedOrders, _occludedOrders._uav );
         if ( argsParameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::IndirectArgsReset ) ) )
             cmd.dispatchThreads( 1, 1, 1 );
@@ -1356,8 +1384,10 @@ namespace sw
         if ( parameters.apply( cmd, _psoManager.getComputePSO( RenderPassKind::GPUCull ) ) )
             cmd.dispatchIndirect( _lateCullDispatchArgs._buffer, 0 );
         graphContext.transition( orders, RenderGraphAccess::UnorderedAccess, FrameResource::kLateDispatchArgsSlot );
-        // 더한 개수로 다시 모은다 — 앞 단계가 모은 인자는 깊이 프리패스가 이미 그렸다.
-        graphContext.uavBarrier( ViewGraphResource::cullArgs() );
+        // 합집합을 차례대로 다시 모은다 — 앞 단계가 모은 목록 · 인자는 깊이 프리패스가 이미 그렸다.
+        graphContext.uavBarrier( ViewGraphResource::cullArgs(), 0 );
+        graphContext.uavBarrier( ViewGraphResource::cullVisibleInstances(), 0 );
+        dispatchVisibleCompact( graphContext, cmd, _lateCullCb, params._batchCount, 1u );
         dispatchArgsCompact( cmd, _lateCullCb, params._batchCount, 1u );
 
         // 3) 그리는 쪽이 읽는 상태(등록 접근)로 — 뒤 패스(G버퍼 · 포워드 불투명)가 더한 개수로 그린다. LOD 상태 · 차례 표시는 등록 접근이 UAV 라 그대로 둔다.
