@@ -1866,6 +1866,26 @@ SW_TEST_CASE( DataStructureTest, SortedIteratorGenerationCatchesUseAfterChange )
     SW_EXPECT_EQUAL( 10, kept->second );
     SW_EXPECT_EQUAL( 7, map.rbegin()->first );
 
+    // 바깥 벡터가 다시 할당되거나 맵을 옮기고 맞바꿔도 맵 이터레이터는 산다(std 와 같다). 세대를 맵 객체로 읽으면 ASan 이 해제 뒤 사용으로 멈춘다.
+    sw::vector<sw::map<int32, int32>> listOuter;
+    listOuter.emplace_back( sw::map<int32, int32>{ { 1, 10 }, { 2, 20 }, { 3, 30 } } );
+    auto         innerIt       = listOuter[0].begin();
+    const size_t outerCapacity = listOuter.capacity();
+    while ( listOuter.capacity() == outerCapacity )
+    {
+        listOuter.emplace_back();
+    }
+    ++innerIt;
+    SW_EXPECT_EQUAL( 20, innerIt->second );
+    sw::map<int32, int32> mapMoved = std::move( listOuter[0] );
+    SW_EXPECT_EQUAL( 20, innerIt->second );
+    sw::map<int32, int32> mapSwapped{ { 7, 70 } };
+    mapMoved.swap( mapSwapped );
+    ++innerIt;
+    SW_EXPECT_EQUAL( 30, innerIt->second );
+    ++innerIt;
+    SW_EXPECT_TRUE( innerIt == mapSwapped.end() );
+
     sw::test::ScopedAssertCapture capture;
     SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 옛 이터레이터 역참조 단언은 이 테스트가 보려는 대상이다
     auto stale                              = map.find( 3 );

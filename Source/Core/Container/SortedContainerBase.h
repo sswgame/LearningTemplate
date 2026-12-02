@@ -1,12 +1,12 @@
 /**
  * @file SortedContainerBase.h
- * @brief 키 순서로 도는 컨테이너(`map` · `set`)의 자체 구현 몸통입니다(기본 구성, 정렬 벡터 `internal::SortedStorage`) — 공개 API · 레이스 검사 · 이터레이터 세대 검사.
+ * @brief 키 순서로 도는 컨테이너(`map` · `set`)의 자체 구현 몸통입니다(기본 구성, 정렬 벡터 `internal::SortedStorage`) — 공개 API · 레이스 검사.
  * @details std 구성(`SW_ENABLE_STL_CONTAINER`)에서는 `sw::map` · `sw::set` 이 std::map · std::set 의 별칭이라 이 헤더를 읽지 않는다(map.h).
  *
  *          두 구성의 공통 계약은 약한 쪽이다: 원소 주소 · 이터레이터는 삽입 · 삭제 · 비우기 · 대입 뒤 무효이고, 삽입 · 삭제는 O(n) 으로 본다(조회는 O(log n)).
  *          이터레이터는 양방향이다(정렬 벡터의 임의 접근 · 포인터 산술을 쓰면 std 구성에서 컴파일되지 않으므로 아예 주지 않는다).
- *          무효화는 검사 구성에서 세대로 잡는다(`DenseHashTable` 과 같은 장치): 변경마다 세대를 올리고 이터레이터는 만들 때의 세대와 다르면 역참조 · 전진 · 비교에서 단언한다.
- *          배포 구성은 칸도 검사도 없어 저장의 반복자 그대로다.
+ *          이터레이터는 저장 벡터의 반복자 하나만 든다. 무효화는 검사 구성에서 그 벡터 반복자의 세대(`internal::VectorIterator`)가 역참조 · 전진에서 잡고,
+ *          세대 칸이 힙 버퍼를 따라가므로 컨테이너를 옮기거나 맞바꿔도 std 처럼 이터레이터가 산다. 배포 구성은 `T*` 하나다.
  */
 #pragma once
 #include "Core/Concurrency/RaceDetectContext.h"
@@ -277,26 +277,13 @@ namespace sw::internal
             template <bool kOtherConst, typename = std::enable_if_t<kConst && kOtherConst == false>>
             Iterator( const Iterator<kOtherConst>& other )
                 : _it{ other._it }
-#if defined( SW_DO_CHECKS )
-                , _pOwner{ other._pOwner }
-                , _generation{ other._generation }
-#endif
             {
             }
 
-            reference operator*() const
-            {
-                assertGeneration();
-                return *_it;
-            }
-            pointer operator->() const
-            {
-                assertGeneration();
-                return std::addressof( *_it );
-            }
+            reference operator*() const { return *_it; }
+            pointer   operator->() const { return std::addressof( *_it ); }
             Iterator& operator++()
             {
-                assertGeneration();
                 ++_it;
                 return *this;
             }
@@ -308,7 +295,6 @@ namespace sw::internal
             }
             Iterator& operator--()
             {
-                assertGeneration();
                 --_it;
                 return *this;
             }
@@ -322,8 +308,6 @@ namespace sw::internal
             template <bool kOtherConst>
             bool operator==( const Iterator<kOtherConst>& other ) const
             {
-                assertGeneration(); // 낡은 `end()` 와 견주면 정렬 벡터에서는 놓아 준 버퍼의 주소를 견준다
-                other.assertGeneration();
                 return _it == other._it;
             }
             template <bool kOtherConst>
@@ -333,21 +317,9 @@ namespace sw::internal
             }
 
         private:
-            Iterator( [[maybe_unused]] const SortedContainerBase* pOwner, StorageIterator it )
+            explicit Iterator( StorageIterator it )
                 : _it{ it }
-#if defined( SW_DO_CHECKS )
-                , _pOwner{ pOwner }
-                , _generation{ pOwner->_iteratorGeneration }
-#endif
             {
-            }
-
-            void assertGeneration() const noexcept
-            {
-#if defined( SW_DO_CHECKS )
-                SW_LOW_LEVEL_ASSERT( _pOwner == nullptr || _pOwner->_iteratorGeneration == _generation,
-                                     "sorted container iterator used after insert/erase/clear/assign moved elements - take the iterator again (erase(it) returns the next one)" );
-#endif
             }
 
         private:
@@ -355,11 +327,7 @@ namespace sw::internal
             friend class Iterator;
             friend class SortedContainerBase;
 
-            StorageIterator _it{};
-#if defined( SW_DO_CHECKS )
-            const SortedContainerBase* _pOwner     = nullptr;
-            uint32                     _generation = 0; ///< 만들 때의 컨테이너 세대
-#endif
+            StorageIterator _it{}; ///< 검사 구성에서는 세대를 든 벡터 반복자라 무효화 단언을 그쪽이 맡는다
         };
 
         using value_type             = typename Storage::value_type;
@@ -379,7 +347,7 @@ namespace sw::internal
 
     public:
         // ------------------------------------------------------------------------------
-        // 1) 생성 · 대입 — 레이스 컨텍스트 · 세대는 공유하지 않는다
+        // 1) 생성 · 대입 — 레이스 컨텍스트는 공유하지 않는다
         // ------------------------------------------------------------------------------
         /** @brief 빈 컨테이너로 둡니다. */
         SortedContainerBase()
@@ -412,10 +380,7 @@ namespace sw::internal
 
         /** @brief 이동 생성합니다. */
         SortedContainerBase( SortedContainerBase&& other ) noexcept
-            : _storage( std::move( other._storage ) )
-        {
-            other.bumpIteratorGeneration();
-        }
+            : _storage( std::move( other._storage ) ) {}
 
         SortedContainerBase& operator=( const SortedContainerBase& other )
         {
@@ -423,7 +388,6 @@ namespace sw::internal
             {
                 SW_SCOPED_RACE_WRITE();
                 SW_SCOPED_RACE_READ_OTHER( other );
-                bumpIteratorGeneration();
                 _storage = other._storage;
             }
             return *this;
@@ -435,8 +399,6 @@ namespace sw::internal
             {
                 SW_SCOPED_RACE_WRITE();
                 SW_SCOPED_RACE_WRITE_OTHER( other );
-                bumpIteratorGeneration();
-                other.bumpIteratorGeneration();
                 _storage = std::move( other._storage );
             }
             return *this;
@@ -454,13 +416,13 @@ namespace sw::internal
         iterator begin() noexcept
         {
             SW_SCOPED_RACE_READ();
-            return iterator( this, _storage.begin() );
+            return iterator( _storage.begin() );
         }
 
         const_iterator begin() const noexcept
         {
             SW_SCOPED_RACE_READ();
-            return const_iterator( this, _storage.begin() );
+            return const_iterator( _storage.begin() );
         }
 
         const_iterator cbegin() const noexcept { return begin(); }
@@ -468,13 +430,13 @@ namespace sw::internal
         iterator end() noexcept
         {
             SW_SCOPED_RACE_READ();
-            return iterator( this, _storage.end() );
+            return iterator( _storage.end() );
         }
 
         const_iterator end() const noexcept
         {
             SW_SCOPED_RACE_READ();
-            return const_iterator( this, _storage.end() );
+            return const_iterator( _storage.end() );
         }
 
         const_iterator         cend() const noexcept { return end(); }
@@ -503,7 +465,6 @@ namespace sw::internal
         void reserve( size_type count )
         {
             SW_SCOPED_RACE_WRITE();
-            bumpIteratorGeneration();
             _storage.reserve( count );
         }
 
@@ -525,14 +486,14 @@ namespace sw::internal
         iterator find( const K& key )
         {
             SW_SCOPED_RACE_READ();
-            return iterator( this, _storage.find( key ) );
+            return iterator( _storage.find( key ) );
         }
 
         template <typename K>
         const_iterator find( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
-            return const_iterator( this, _storage.find( key ) );
+            return const_iterator( _storage.find( key ) );
         }
 
         /** @brief 키와 같은 원소의 범위를 반환합니다(equal_range). */
@@ -540,7 +501,7 @@ namespace sw::internal
         pair<iterator, iterator> equal_range( const K& key )
         {
             SW_SCOPED_RACE_READ();
-            return { iterator( this, _storage.lower_bound( key ) ), iterator( this, _storage.upper_bound( key ) ) };
+            return { iterator( _storage.lower_bound( key ) ), iterator( _storage.upper_bound( key ) ) };
         }
 
         /** @brief 키와 같은 원소의 범위를 반환합니다(equal_range). */
@@ -548,7 +509,7 @@ namespace sw::internal
         pair<const_iterator, const_iterator> equal_range( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
-            return { const_iterator( this, _storage.lower_bound( key ) ), const_iterator( this, _storage.upper_bound( key ) ) };
+            return { const_iterator( _storage.lower_bound( key ) ), const_iterator( _storage.upper_bound( key ) ) };
         }
 
         /** @brief 키보다 작지 않은 첫 원소를 가리키는 이터레이터를 반환합니다(lower_bound). */
@@ -556,7 +517,7 @@ namespace sw::internal
         iterator lower_bound( const K& key )
         {
             SW_SCOPED_RACE_READ();
-            return iterator( this, _storage.lower_bound( key ) );
+            return iterator( _storage.lower_bound( key ) );
         }
 
         /** @brief 키보다 작지 않은 첫 원소를 가리키는 이터레이터를 반환합니다(lower_bound). */
@@ -564,7 +525,7 @@ namespace sw::internal
         const_iterator lower_bound( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
-            return const_iterator( this, _storage.lower_bound( key ) );
+            return const_iterator( _storage.lower_bound( key ) );
         }
 
         /** @brief 키보다 큰 첫 원소를 가리키는 이터레이터를 반환합니다(upper_bound). */
@@ -572,7 +533,7 @@ namespace sw::internal
         iterator upper_bound( const K& key )
         {
             SW_SCOPED_RACE_READ();
-            return iterator( this, _storage.upper_bound( key ) );
+            return iterator( _storage.upper_bound( key ) );
         }
 
         /** @brief 키보다 큰 첫 원소를 가리키는 이터레이터를 반환합니다(upper_bound). */
@@ -580,7 +541,7 @@ namespace sw::internal
         const_iterator upper_bound( const K& key ) const
         {
             SW_SCOPED_RACE_READ();
-            return const_iterator( this, _storage.upper_bound( key ) );
+            return const_iterator( _storage.upper_bound( key ) );
         }
 
         // ------------------------------------------------------------------------------
@@ -589,7 +550,6 @@ namespace sw::internal
         void clear() noexcept
         {
             SW_SCOPED_RACE_WRITE();
-            bumpIteratorGeneration();
             _storage.clear();
         }
 
@@ -614,7 +574,6 @@ namespace sw::internal
         void insert( InputIt first, InputIt last )
         {
             SW_SCOPED_RACE_WRITE();
-            bumpIteratorGeneration();
             _storage.insertRange( first, last );
         }
 
@@ -636,18 +595,13 @@ namespace sw::internal
         iterator erase( const_iterator position )
         {
             SW_SCOPED_RACE_WRITE();
-            position.assertGeneration();
-            bumpIteratorGeneration();
-            return iterator( this, _storage.erase( position._it ) );
+            return iterator( _storage.erase( position._it ) ); // 낡은 이터레이터는 벡터 erase 가 단언한다
         }
 
         iterator erase( const_iterator first, const_iterator last )
         {
             SW_SCOPED_RACE_WRITE();
-            first.assertGeneration();
-            last.assertGeneration();
-            bumpIteratorGeneration();
-            return iterator( this, _storage.erase( first._it, last._it ) );
+            return iterator( _storage.erase( first._it, last._it ) );
         }
 
         /** @brief 키와 같은 원소를 제거하고, 제거한 개수(0 또는 1)를 반환합니다. */
@@ -658,7 +612,6 @@ namespace sw::internal
             const typename Storage::iterator it = _storage.find( key );
             if ( it == _storage.end() )
                 return 0;
-            bumpIteratorGeneration();
             _storage.erase( it );
             return 1;
         }
@@ -667,8 +620,6 @@ namespace sw::internal
         {
             SW_SCOPED_RACE_WRITE();
             SW_SCOPED_RACE_WRITE_OTHER( other );
-            bumpIteratorGeneration();
-            other.bumpIteratorGeneration();
             _storage.swap( other._storage );
         }
 
@@ -694,25 +645,11 @@ namespace sw::internal
 #endif
         }
 
-        /** @brief 저장의 삽입 결과를 이터레이터로 감쌉니다. 새로 넣었으면 세대를 올립니다. */
-        pair<iterator, bool> wrapInserted( const pair<typename Storage::iterator, bool>& inserted )
-        {
-            if ( inserted.second )
-                bumpIteratorGeneration();
-            return { iterator( this, inserted.first ), inserted.second };
-        }
-
-#if defined( SW_DO_CHECKS )
-        void bumpIteratorGeneration() noexcept { ++_iteratorGeneration; }
-#else
-        static void bumpIteratorGeneration() noexcept {}
-#endif
+        /** @brief 저장의 삽입 결과를 이터레이터로 감쌉니다. */
+        static pair<iterator, bool> wrapInserted( const pair<typename Storage::iterator, bool>& inserted ) { return { iterator( inserted.first ), inserted.second }; }
 
     protected:
         Storage _storage;
-#if defined( SW_DO_CHECKS )
-        uint32 _iteratorGeneration{ 0 }; ///< 원소 자리를 옮기는 변경마다 오르는 세대(검사 구성만 — 배포 sizeof 는 그대로)
-#endif
         SW_RACE_CTX_MEMBER
     };
 } // namespace sw::internal
