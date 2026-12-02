@@ -174,7 +174,7 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     // 깨진 JSON 은 이전 값을 지킨다.
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "{ \"_window\": { \"_width\": " ).has_value() );
     SW_EXPECT_LOG( "JSON.ParseError" );
-    SW_EXPECT_LOG( "Serialization.NotRead" );
+    SW_EXPECT_LOG( "Config.BaseLayerNotObject" ); // 바탕 합치기(`readConfigText`)가 엄격 읽기보다 먼저 거절한다
     SW_EXPECT_LOG( "Config.ReloadInvalid" );
     SW_EXPECT_TRUE( manager.reloadConfigFile( path.str() ) == ReloadResult::Failed );
     SW_EXPECT_EQUAL( 1024u, pBefore->_window._width );

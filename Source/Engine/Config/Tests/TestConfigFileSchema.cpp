@@ -37,7 +37,8 @@ namespace
                 return false;
             sw::string             text;
             sw::vector<sw::string> listEchoKey;
-            if ( sw::FileUtil::readTextFile( absolutePath, text ).has_value() == false || sw::ConfigSubsystem::collectDefaultEchoKeys<T>( text, listEchoKey ) == false )
+            // `_base` 를 가리키는 파일은 바탕을 합친 글로 본다(바탕의 칸은 바탕 파일 자신의 검사가 본다).
+            if ( sw::ConfigSubsystem::readConfigText( absolutePath, text ) != sw::ReadResult::Read || sw::ConfigSubsystem::collectDefaultEchoKeys<T>( text, listEchoKey ) == false )
                 return false;
             for ( const sw::string& key : listEchoKey )
             {

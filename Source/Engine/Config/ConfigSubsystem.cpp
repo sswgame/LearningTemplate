@@ -256,18 +256,22 @@ namespace sw
         return ReloadResult::NotTracked;
     }
 
+    ReadResult ConfigSubsystem::readConfigText( const DiskPath& path, string& outJSON )
+    {
+        string           layerJSON;
+        const ReadResult read = FileUtil::readOptionalTextFile( path, layerJSON );
+        if ( read != ReadResult::Read )
+            return read;
+        return PlatformConfigOverride::applyBaseFile( layerJSON, path.c_str(), outJSON ) ? ReadResult::Read : ReadResult::Invalid;
+    }
+
     ReadResult ConfigSubsystem::readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,
                                                  const string& qualityTier, string& outJSON, string& outLabel )
     {
         outLabel              = resolvedPath.str();
-        const ReadResult read = FileUtil::readOptionalTextFile( resolvedPath, outJSON );
+        const ReadResult read = readConfigText( resolvedPath, outJSON );
         if ( read != ReadResult::Read )
             return read;
-        {
-            const string layerJSON = std::move( outJSON );
-            if ( PlatformConfigOverride::applyBaseFile( layerJSON, resolvedPath.c_str(), outJSON ) == false )
-                return ReadResult::Invalid;
-        }
         if ( resolvedOverridePath.empty() == false )
         {
             string           overrideJSON;

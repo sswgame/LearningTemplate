@@ -345,14 +345,21 @@ namespace sw
         {
             // 표에 등록하지 않으므로 IConfig 가 아니어도 된다(리플렉션 StaticType 만 쓴다) — 에디터 테마 · 패널 파일 같은 값 형식도 읽는다.
             string           jsonString;
-            const ReadResult read = FileUtil::readOptionalTextFile( path, jsonString );
+            const ReadResult read = readConfigText( path, jsonString );
             if ( read != ReadResult::Read )
-                return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기가 오류로 남겼다)
+                return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기 · 바탕 합치기가 오류로 남겼다)
             if ( readConfigJSON( outConfig, jsonString, path.c_str() ) == false )
                 return ReadResult::Invalid;
             SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", path.c_str() );
             return ReadResult::Read;
         }
+
+        /**
+         * @brief 설정 파일 하나의 글을 읽고, 맨 위에 `_base` 가 있으면 그 바탕 파일 위에 덮은 글을 @p outJSON 에 씁니다(`PlatformConfigOverride::applyBaseFile`).
+         * @details 디스크에서 설정을 읽는 길(`readConfigFile` · `loadConfigFile`)은 모두 이 함수를 지난다. 한쪽만 바탕을 합치면 같은 파일이 읽는 길에 따라 다른 값이 된다.
+         * @return 없으면 `Missing`(로그 없음), 읽지 못했거나 바탕을 합치지 못하면 `Invalid`(오류를 남겼다)
+         */
+        [[nodiscard]] static ReadResult readConfigText( const DiskPath& path, string& outJSON );
 
         /**
          * @brief 설정 파일의 경로입니다. 절대 경로면 그대로, 상대 경로면 프로젝트 루트(`ProcessRoots::_project`) 아래다 - 한 곳이다.
@@ -505,15 +512,12 @@ namespace sw
                 return false;
             string jsonString;
             string label;
-            if ( readLayeredFile( source._resolvedPath, source._resolvedOverridePath, source._resolvedQualityPath, source._qualityTier, jsonString, label ) != ReadResult::Read )
-            {
-                SW_LOG_WARNING_ID( "ConfigSubsystem.ConfigReloadCouldNot", "Config reload: could not read %#", source._resolvedPath.c_str() );
-                return false;
-            }
+            // 깨진 JSON 은 바탕 합치기(`readConfigText`)에서도, 엄격 읽기에서도 걸린다. 어느 단계에서 지든 이전 값을 지킨다는 같은 경고를 낸다.
             unique_ptr<T> reloaded = make_unique<T>();
-            if ( readConfigJSON( *reloaded, jsonString, label.c_str() ) == false )
+            if ( readLayeredFile( source._resolvedPath, source._resolvedOverridePath, source._resolvedQualityPath, source._qualityTier, jsonString, label ) != ReadResult::Read ||
+                 readConfigJSON( *reloaded, jsonString, label.c_str() ) == false )
             {
-                SW_LOG_WARNING_ID( "Config.ReloadInvalid", "Config reload: %# is not valid - keeping the previous values", label.c_str() );
+                SW_LOG_WARNING_ID( "Config.ReloadInvalid", "Config reload: %# could not be read or is not valid - keeping the previous values", source._resolvedPath.c_str() );
                 return false;
             }
             manager.waitWriteFence();

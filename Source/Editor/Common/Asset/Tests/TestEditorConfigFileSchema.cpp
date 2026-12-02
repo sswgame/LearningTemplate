@@ -50,17 +50,18 @@ namespace
         }
 
         static constexpr DevSection kArrDevSection[] = {
-            {          "_derivedData",                                                                "",            &readSection<sw::DerivedDataSettings>},
-            {            "_fileWatch",                                                                "",                &readSection<sw::FileWatchPolicy>},
-            {          "_goldenImage",                                                                "",         &readSection<sw::AutomationGoldenPolicy>},
-            {       "_materialLayers",                                                                "",       &readSection<sw::MaterialGraphLayerLimits>},
-            {       "_memorySnapshot",                                                                "",           &readSection<sw::MemorySnapshotPolicy>},
-            {"_moduleRebuildVariants",                                                                "",      &readSection<sw::ModuleRebuildVariantTable>},
-            {         "_savedCleanup", "SavedCleanupSettingsTest (the type is private to its subsystem)",                                          nullptr},
-            {          "_scenarioRun",                                                                "",            &readSection<sw::AutomationRunPolicy>},
-            {     "_shaderCookSample",                                                                "",           &readSection<sw::ShaderCookSampleRule>},
-            {        "_shaderWarning",                                                                "",            &readSection<sw::ShaderWarningPolicy>},
-            {          "_sourceStore",                                                                "", &readSection<sw::editor::AssetSourceStoreConfig>},
+            {              "_comment", "table head: Scripts/common/config_file.py require_table_head (not a section)",                                          nullptr},
+            {          "_derivedData",                                                                             "",            &readSection<sw::DerivedDataSettings>},
+            {            "_fileWatch",                                                                             "",                &readSection<sw::FileWatchPolicy>},
+            {          "_goldenImage",                                                                             "",         &readSection<sw::AutomationGoldenPolicy>},
+            {       "_materialLayers",                                                                             "",       &readSection<sw::MaterialGraphLayerLimits>},
+            {       "_memorySnapshot",                                                                             "",           &readSection<sw::MemorySnapshotPolicy>},
+            {"_moduleRebuildVariants",                                                                             "",      &readSection<sw::ModuleRebuildVariantTable>},
+            {         "_savedCleanup",              "SavedCleanupSettingsTest (the type is private to its subsystem)",                                          nullptr},
+            {          "_scenarioRun",                                                                             "",            &readSection<sw::AutomationRunPolicy>},
+            {     "_shaderCookSample",                                                                             "",           &readSection<sw::ShaderCookSampleRule>},
+            {        "_shaderWarning",                                                                             "",            &readSection<sw::ShaderWarningPolicy>},
+            {          "_sourceStore",                                                                             "", &readSection<sw::editor::AssetSourceStoreConfig>},
         };
 
         /** @brief 개발 정책 파일을 섹션마다 읽고, 표에 없는 섹션 · 파일에 없는 섹션을 실패로 셉니다. */
