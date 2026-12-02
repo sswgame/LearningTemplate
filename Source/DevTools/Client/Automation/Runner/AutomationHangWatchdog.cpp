@@ -43,6 +43,8 @@ namespace sw
             static constexpr Duration kPoll = Duration::fromMilliseconds( 10 );
             /** @brief 행 보고 글 버퍼의 크기(바이트)입니다. 재현 명령(1 KB)과 이름들을 이스케이프해도 넉넉하다. */
             static constexpr uint32 kReportCapacity = 8192;
+            /** @brief 스냅샷이 게임 스레드의 갱신과 겹칠 때 다시 읽는 횟수입니다. 다 겹치면 빈 값으로 보고한다. */
+            static constexpr uint32 kMaxSnapshotReadAttempts = 64;
 
             /** @brief `reason` 글의 버퍼 크기(바이트)입니다. 고정 문구(200 자 안팎)와 숫자 둘에 마지막 단계(`kLastStepBytes`)를 더해도 넉넉하다. */
             static constexpr uint32 kReasonCapacity = AutomationHangPayload::kLastStepBytes + 512;
@@ -96,53 +98,6 @@ namespace sw
         const size_t count = StringUtil::floorToUTF8Boundary( text, text.size() < capacity ? text.size() : static_cast<size_t>( capacity - 1 ) );
         std::memcpy( pDestination, text.data(), count );
         std::memset( pDestination + count, 0, capacity - count );
-    }
-} // namespace sw
-
-namespace sw
-{
-    AutomationHangSnapshot::AutomationHangSnapshot()
-        : _version{ 0 }
-        , _arrWord{}
-    {
-    }
-
-    void AutomationHangSnapshot::publish( const AutomationHangPayload& payload )
-    {
-        uint64 arrWord[kWordCount];
-        std::memcpy( arrWord, &payload, sizeof( AutomationHangPayload ) );
-        const uint32 version = _version.load( std::memory_order_relaxed );
-        _version.store( version + 1, std::memory_order_relaxed ); // 홀수 = 쓰는 중
-        std::atomic_thread_fence( std::memory_order_release );
-        for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
-        {
-            _arrWord[wordIndex].store( arrWord[wordIndex], std::memory_order_relaxed );
-        }
-        _version.store( version + 2, std::memory_order_release );
-    }
-
-    bool AutomationHangSnapshot::tryRead( AutomationHangPayload& outPayload ) const
-    {
-        for ( uint32 attempt = 0; attempt < kMaxAttempts; ++attempt )
-        {
-            const uint32 before = _version.load( std::memory_order_acquire );
-            const bool   bBusy  = ( before & 1u ) != 0;
-            if ( before == 0 )
-                return false; // 한 번도 쓰지 않았다
-            if ( bBusy )
-                continue;
-            uint64 arrWord[kWordCount];
-            for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
-            {
-                arrWord[wordIndex] = _arrWord[wordIndex].load( std::memory_order_relaxed );
-            }
-            std::atomic_thread_fence( std::memory_order_acquire );
-            if ( _version.load( std::memory_order_relaxed ) != before )
-                continue;
-            std::memcpy( &outPayload, arrWord, sizeof( AutomationHangPayload ) );
-            return true;
-        }
-        return false;
     }
 } // namespace sw
 
@@ -257,7 +212,12 @@ namespace sw
     {
         using Internal = AutomationHangWatchInternal;
         AutomationHangPayload payload;
-        if ( _snapshot.tryRead( payload ) == false )
+        bool                  bRead = false;
+        for ( uint32 attempt = 0; attempt < Internal::kMaxSnapshotReadAttempts && bRead == false; ++attempt )
+        {
+            bRead = _snapshot.tryRead( payload ); // 게임 스레드의 갱신과 겹치면 몇 번만 다시 읽는다(기다리지 않는다)
+        }
+        if ( bRead == false )
             payload = AutomationHangPayload{}; // 한 번도 쓰지 못했거나 갱신 도중에 멈췄다 — 빈 값으로 쓴다
         utf8         arrReport[Internal::kReportCapacity]{};
         const uint32 length = AutomationHangPayload::format( payload, elapsedMilliseconds, arrReport, Internal::kReportCapacity );

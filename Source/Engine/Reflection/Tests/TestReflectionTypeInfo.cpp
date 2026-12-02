@@ -1355,10 +1355,10 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
     sw::TypeCacheSlot<sw::EnumInfo> slot;
     std::atomic<uint32>             mismatchCount{ 0 };
 
-    // 처음 상태는 "세대 0 에 없음"이다.
+    // 처음 상태는 비어 있다(첫 조회가 찾는다).
     const sw::EnumInfo* pInitial = &arrInfo[1];
-    SW_EXPECT_TRUE( slot.tryGet( 0, pInitial ) );
-    SW_EXPECT_NULL( pInitial );
+    SW_EXPECT_FALSE( slot.tryGet( 0, pInitial ) );
+    SW_EXPECT_TRUE( pInitial == &arrInfo[1] );
 
     sw::vector<std::thread> listThread;
     for ( uint32 writerIndex = 0; writerIndex < kWriterCount; ++writerIndex )
@@ -1382,9 +1382,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, TypeCacheSlotNeverPairsAGenerationWith
                 const sw::EnumInfo* pValue     = nullptr;
                 if ( slot.tryGet( generation, pValue ) == false )
                     continue;
-                // 세대 0 의 처음 상태(없음)도 짝이 맞는 답이다.
-                const bool bPaired = pValue == &arrInfo[generation] || ( generation == 0 && pValue == nullptr );
-                if ( bPaired == false )
+                if ( pValue != &arrInfo[generation] )
                     mismatchCount.fetch_add( 1, std::memory_order_relaxed );
             }
         } );
