@@ -1582,12 +1582,8 @@ namespace sw
             const uint32 indexCount = mesh.getIndexCount(); // LOD 0 전체
             if ( indexCount == 0 )
                 continue;
-            // 요소마다 상수가 다르다 — 새 패스 상수 슬롯을 잡는다(앞 요소의 슬롯을 덮으면 GPU 가 나중에 읽는 백엔드에서 모두 마지막 값을 본다). 링이 바닥나면 이 요소부터 그리지 않는다.
-            if ( acquirePassCb( context ) == false )
-            {
-                bAllDrawn = false;
-                break;
-            }
+            // 요소마다 상수가 다르다 — 새 패스 상수 슬롯을 잡는다(앞 요소의 슬롯을 덮으면 GPU 가 나중에 읽는 백엔드에서 모두 마지막 값을 본다).
+            acquirePassCb( context );
             ExtensionConstantScope<FramePassContext> elementScope( context, _frameArena );
             elementScope.apply( element._arrConstant, element._constantCount );
             context._passValues.setMatrix( s_extensionWorld, element._world ); // 확장 셰이더가 PassCB 덧붙인 칸으로 받는다(extension_draw_demo.hlsl)

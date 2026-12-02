@@ -448,15 +448,14 @@ namespace sw
          *          캐시 층을 옮기고 움직이는 배치만 그린다.
          */
         void drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer );
-        /** @brief 그림자 타일 하나의 칸을 뷰포트로 잡고 새 상수 슬롯에 그 타일의 행렬을 올립니다. 링이 고갈되면 false 이고 그 타일은 그리지 않는다(앞 타일의 행렬로 그리지 않는다). */
-        [[nodiscard]] bool beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile );
+        /** @brief 그림자 타일 하나의 칸을 뷰포트로 잡고 새 상수 슬롯에 그 타일의 행렬을 올립니다(앞 타일의 행렬로 그리지 않는다). */
+        void beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile );
         /**
          * @brief 그림자 타일 여럿을 그립니다. 묶을 수 있으면(`canMergeShadowTiles`) 타일 표를 걸고 배치 묶음마다 바인딩을 한 번만 한 뒤 타일마다 뷰포트 · 루트 상수 · 간접 인자만 바꿔 부른다.
          *        묶을 수 없으면 타일마다 새 상수 슬롯에 그 타일의 행렬을 올려 씬을 한 번씩 그린다(`beginShadowTile`). 두 길의 그림은 같다(정점 셰이더가 같은 행렬로 투영한다).
          * @details 언리얼 VSM · 인스턴스드 스테레오처럼 뷰 번호를 인스턴스에서 고르게 해 타일 수만큼의 바인딩 · 상수 버퍼 갱신을 없앤다. 거르기는 부르는 쪽의 `_shadowCasterFilter` 하나다.
-         * @return 타일을 하나도 빠뜨리지 않았으면 true 입니다(상수 링이 고갈되면 그 타일 · 묶음 전체가 빠진다).
          */
-        [[nodiscard]] bool drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
+        void drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
         /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(단계 저장 버퍼 한도 8 인 형식은 선언하지 않는다 — 리플렉션으로 본다). */
         bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const;
         /** @brief 점광 · 스폿 타일 @p localTileIndex 를 그릴 컬링 슬롯입니다. 그 타일(점광은 면)이 자기 슬롯을 가지면 그것이고(감사 RN-5), 아니면 지금 뷰의 합친 그림자 칸입니다. */
@@ -645,9 +644,9 @@ namespace sw
          * @brief 이번 프레임의 패스 상수 버퍼 슬롯을 하나 골라 context 에 붙입니다.
          * @details 커맨드 기록은 지연되고 상수 버퍼 쓰기는 즉시 일어난다. 그래서 패스마다 별도 버퍼를
          *          써야 재생 시점에 각 패스의 상수가 남는다. 커서는 원자적이라
-         *          병렬 기록에서도 안전하다. 슬롯이 모자라면 false 이고 부르는 쪽은 그리지 않는다(앞 슬롯을 공유하지 않는다).
+         *          병렬 기록에서도 안전하다. 늘 칸을 받는다(`PassConstantRing::acquire` — 앞 슬롯을 공유하지 않고 그리기를 건너뛰지 않는다).
          */
-        [[nodiscard]] bool acquirePassCb( FramePassContext& context );
+        void acquirePassCb( FramePassContext& context );
         /**
          * @brief 이 첨부를 이번 프레임에 처음 건드리는 것이면 표시하고 true 를 반환합니다.
          * @details 반환값은 곧 "Clear 로 열어도 되는가" 다. 같은 레벨의 패스들이 동시에 부르므로

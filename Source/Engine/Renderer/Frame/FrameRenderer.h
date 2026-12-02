@@ -406,8 +406,6 @@ namespace sw
         };
         /// @brief 컴퓨트 상수 버퍼 수입니다(인스턴스 애니메이션 · 메시 모프 · 메시 스킨). 컬링 · 정렬의 것은 뷰가 가집니다(`ensureViewCullBuffers`).
         static constexpr uint32 _s_kComputeConstantBufferCount = 3;
-        /// @brief 배치 하나가 한 프레임에 몇 개의 지오메트리 패스(그림자, 프리패스, 불투명, 반투명)에서 그려지는지의 어림값입니다.
-        static constexpr uint32 _s_kDrawCbPassEstimate = 4;
         // ------------------------------------------------------------------------------
         // 4) 셋업: 패스 자원, 트랜지언트, 추가 뷰, 프레임 상수(기록 전)
         // ------------------------------------------------------------------------------
@@ -561,11 +559,6 @@ namespace sw
         /** @brief 어태치먼트 클리어 색을 찾습니다. */
         [[nodiscard]] bool tryGetAttachmentClearColor( string_view attachmentName, float4& outClearColor ) const;
 
-        /**
-         * @brief 이번 프레임 배치 수에 맞춰 상수 버퍼 슬롯을 기록 시작 전에 늘려 둡니다. 드로우마다 슬롯을 하나씩 쓰기 때문입니다.
-         * @details 기록 중에는 버퍼 생성과 bindless 등록을 할 수 없다. 지난 프레임의 최대 사용량(하이워터)도 최솟값으로 본다.
-         */
-        void ensurePassCbCapacityForFrame();
         /** @brief 이번 프레임에 그리는 뷰들의 보기 모드를 비트 집합으로 모읍니다(주 시점은 늘 들어갑니다). */
         uint32 collectFrameViewModeMask() const;
         /** @brief `setViewMode` · `setSceneViewMode` 가 받을 모드인지 봅니다. 보기 모드가 아니거나 그릴 수 없으면 @p pCaller 이름으로 오류를 남기고 false 입니다. */

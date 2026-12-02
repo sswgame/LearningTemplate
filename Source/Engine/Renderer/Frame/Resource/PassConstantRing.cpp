@@ -3,6 +3,7 @@
 #include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Log/Logger.h"
 
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
@@ -11,11 +12,12 @@ namespace sw
 {
     PassConstantRing::PassConstantRing()
         : _arrFrameSlots{}
+        , _pDevice{ nullptr }
         , _frameSlotsCount{ 1 }
         , _currentFrameSlots{ 0 }
+        , _bMeasuredFrame{ 0 }
         , _cursor{ 0 }
         , _highWater{ 0 }
-        , _bExhaustedLogged{ SW_FALSE }
         , _viewTable{}
         , _frameTable{}
     {
@@ -61,6 +63,7 @@ namespace sw
         if ( _arrFrameSlots[0]._listSlot.empty() == false )
             return true;
 
+        _pDevice           = pDevice;
         _frameSlotsCount   = pDevice->getCapabilities()._bConstantPageWritesInPlace != SW_FALSE ? constant::render::kMaxFrameCountInFlight : 1u;
         _currentFrameSlots = 0;
         ensureCapacity( pDevice, kInitialSlotCount );
@@ -100,6 +103,7 @@ namespace sw
             frameSlots._listChunk.clear();
             frameSlots._listSlot.clear();
         }
+        _pDevice           = nullptr; // 장치가 사라졌거나 놓았다 — 늘리지 않는다
         _currentFrameSlots = 0;
         _cursor.store( 0, std::memory_order_relaxed );
         _viewTable.reset(); // 표의 번호는 놓은 슬롯이다
@@ -111,44 +115,47 @@ namespace sw
         // shortcut: 묶음은 렌더러 프레임마다 하나씩 넘긴다. 장치 beginFrame 이 비행 중 상한을 기다리고 렌더러 프레임이 장치 프레임보다 잦지 않다는 전제다.
         //           한 장치 프레임에 렌더러 프레임이 둘 이상 생기는 길이 생기면 장치의 기록 칸 번호(`RHIFrameFenceRing::getRecordingSlot`)로 고른다.
         _currentFrameSlots = ( _currentFrameSlots + 1u ) % _frameSlotsCount;
+        _bMeasuredFrame    = _highWater.load( std::memory_order_relaxed ) > 0u ? 1u : 0u;
         // 0번은 프레임 시드 전용이라 패스에는 1번부터 나눠 준다.
         _cursor.store( 1, std::memory_order_relaxed );
-        _bExhaustedLogged.store( SW_FALSE );
         _viewTable.reset();
         _frameTable.reset();
     }
 
-    bool PassConstantRing::acquire( Slot& outSlot )
+    PassConstantRing::Slot PassConstantRing::acquire()
     {
-        // 분배는 아래 atomic 커서가 하므로 락이 필요 없다. 다만 const 로 읽어야 한다. 비-const 접근은
-        // "쓰기"로 취급되어, 서로 다른 슬롯을 읽기만 하는 드로우 둘도 레이스로 잡힌다.
-        const vector<Slot>& listSlot = _arrFrameSlots[_currentFrameSlots]._listSlot;
-        if ( listSlot.empty() )
-            return false;
-
         const uint32 ticket = _cursor.fetch_add( 1, std::memory_order_relaxed );
 
-        // 다음 프레임 용량 산정용 최댓값. 단조 증가라 한 번 커진 용량은 줄지 않는다.
+        // 다음 프레임 예약(`reserveForRecording`)의 바닥값. 단조 증가라 한 번 커진 용량은 줄지 않는다.
         uint32 previousHigh = _highWater.load( std::memory_order_relaxed );
         while ( previousHigh < ticket + 1 &&
                 _highWater.compare_exchange_weak( previousHigh, ticket + 1, std::memory_order_relaxed, std::memory_order_relaxed ) == false )
         {
         }
 
-        if ( ticket >= static_cast<uint32>( listSlot.size() ) )
+        // 분배는 위의 atomic 커서가 하므로 락이 필요 없다. 다만 const 로 읽어야 한다. 비-const 접근은
+        // "쓰기"로 취급되어, 서로 다른 슬롯을 읽기만 하는 드로우 둘도 레이스로 잡힌다.
+        if ( ticket >= static_cast<uint32>( std::as_const( _arrFrameSlots[_currentFrameSlots] )._listSlot.size() ) )
+            growForTicket( ticket );
+        const vector<Slot>& listSlot = std::as_const( _arrFrameSlots[_currentFrameSlots] )._listSlot;
+        return listSlot[ticket];
+    }
+
+    void PassConstantRing::growForTicket( uint32 ticket )
+    {
+        FrameSlots&  frameSlots = _arrFrameSlots[_currentFrameSlots];
+        const uint32 slotCount  = static_cast<uint32>( frameSlots._listSlot.size() );
+        // 병렬 기록 중에는 다른 기록 스레드가 이 배열을 읽고 레지스트리도 바꿀 수 없다. 앞 슬롯을 나눠 주거나 드로우를 건너뛰면 틀린 그림이라 멈춘다.
+        if ( _pDevice == nullptr || _pDevice->isParallelRecording() )
         {
-            // 슬롯이 모자라면 빌려주지 않는다. 앞 슬롯을 공유하면 그 프레임의 배치 상수가 조용히 섞인다. 부르는 쪽은 그 패스 · 타일을 그리지 않는다.
-            // 병렬 기록 중이라 여기서 늘릴 수 없다. 다음 프레임은 _highWater 로 덩어리를 더 붙인다(ensurePassCbCapacityForFrame).
-            // 오류는 프레임당 한 번만 남긴다. 드로우마다 찍으면 로그가 잠긴다.
-            if ( _bExhaustedLogged.exchange( SW_TRUE ) == SW_FALSE )
-            {
-                SW_LOG_ERROR_ID( "PassConstantRing.OutConstantBufferSlots", "Out of constant buffer slots (%#) - the remaining passes of this frame that need a slot are not drawn; the next frame grows the ring",
-                                 static_cast<uint32>( listSlot.size() ) );
-            }
-            return false;
+            reportFatalError( "PassConstantRing: slot %# is past the %# slots reserved for parallel recording (twice the highest frame so far) - reserveForRecording must run before the graph records",
+                              ticket, slotCount );
         }
-        outSlot = listSlot[ticket];
-        return true;
+        while ( static_cast<uint32>( frameSlots._listSlot.size() ) <= ticket )
+        {
+            if ( appendChunk( _pDevice, frameSlots ) == false )
+                reportFatalError( "PassConstantRing: could not add a %#-byte pass constant chunk for slot %# (have %#)", kChunkBytes, ticket, static_cast<uint32>( frameSlots._listSlot.size() ) );
+        }
     }
 
     void PassConstantRing::ensureCapacity( IRHIDevice* pDevice, uint32 needed )

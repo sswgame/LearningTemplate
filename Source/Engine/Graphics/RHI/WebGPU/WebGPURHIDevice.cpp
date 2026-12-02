@@ -117,10 +117,14 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 바인드 그룹 캐시
     // ------------------------------------------------------------------------------
+    // 캐시는 잠그지 않는다. 장치를 만든 스레드 하나만 기록해서다(브라우저의 JS 객체는 워커를 넘지 못한다). 병렬 기록을 켜려면 캐시와 컨텍스트 메모를 먼저 나눠야 한다.
+    static_assert( RHIStaticCapabilities::makeWebGPUCapabilities()._bParallelCommandRecording == SW_FALSE, "WebGPUBindGroupCache has no lock - parallel recording would race on its map" );
+
     WebGPUBindGroupCache::WebGPUBindGroupCache()
         : _mapGroup{}
         , _createdCount{ 0 }
         , _hitCount{ 0 }
+        , _generation{ 1 }
     {
     }
 
@@ -214,6 +218,7 @@ namespace sw
         SW_PROFILE_COUNT( "RT.Bind.bindGroupHits", _hitCount );
         _createdCount = 0;
         _hitCount     = 0;
+        ++_generation; // 아래에서 놓는 그룹을 컨텍스트 메모가 다시 걸지 않는다
         for ( auto it = _mapGroup.begin(); it != _mapGroup.end(); )
         {
             vector<CachedGroup>& listBucket = it->second;
@@ -247,6 +252,7 @@ namespace sw
         _mapGroup.clear();
         _createdCount = 0;
         _hitCount     = 0;
+        ++_generation;
     }
 
     // ------------------------------------------------------------------------------

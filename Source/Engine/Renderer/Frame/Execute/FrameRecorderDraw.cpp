@@ -213,14 +213,14 @@ namespace sw
                     listCachedTile.push_back( ShadowTileRef{ &listTile[tileIndex], findLocalShadowCullSlot( tileIndex ), tileIndex } );
             }
             context._shadowCasterFilter = ShadowCasterFilter::StaticOnly;
-            const bool bAllTilesDrawn   = drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listCachedTile ) );
+            drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listCachedTile ) );
             context._shadowCasterFilter = ShadowCasterFilter::All;
             context._cullViewIndex      = viewCull;
             context._passValues.setMatrix( names.get( PassConstant::LightViewProj ), _pActiveView->_shadow._lightViewProj );
             context.endRenderPass();
             cache.markRebuilt();
-            // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌고, 패스 상수를 받지 못한 타일은 통째로 빠졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
-            if ( bAllTilesDrawn == false || _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
+            // PSO 를 만드는 중인 배치는 이 층에서 빠졌거나 직전 변형으로 그려졌다(병렬 기록 중인 다른 패스의 몫이 섞일 수 있다 — 한 번 더 다시 그릴 뿐이다).
+            if ( _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _fallbackPSOBatchCount.load( std::memory_order_relaxed ) != pending )
                 cache.markIncomplete();
             // 층은 이 패스가 깊이 쓰기로 선언했고 다시 그리는 프레임에만 등록했다(`registerViewResources`) — 복원이 읽도록 셰이더 읽기로 옮긴다.
             // 다시 그리지 않는 프레임은 지난번 다시 그린 뒤의 셰이더 읽기 그대로다(전이 없음).
@@ -229,7 +229,7 @@ namespace sw
         return true;
     }
 
-    bool FrameRecorder::beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile )
+    void FrameRecorder::beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile )
     {
         RHIViewport viewport{};
         viewport._x      = static_cast<float32>( tile._cell._x );
@@ -239,10 +239,8 @@ namespace sw
         context._pCmd->setViewport( viewport );
         // 타일마다 새 상수 슬롯을 잡는다. 슬롯은 패스당 하나라서 같은 슬롯에 행렬만 다시 올리면, GPU 가 나중에 읽는 DX12 · Vulkan 에서는
         // 모든 타일이 마지막에 쓴 행렬을 본다(DX11 · GL 은 업데이트가 명령 순서대로 들어가 가려진다).
-        if ( acquirePassCb( context ) == false )
-            return false;
+        acquirePassCb( context );
         context._passValues.setMatrix( passConstantNames().get( PassConstant::LightViewProj ), tile._viewProj );
-        return true;
     }
 
     bool FrameRecorder::canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const
@@ -266,33 +264,26 @@ namespace sw
         return true;
     }
 
-    bool FrameRecorder::drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile )
+    void FrameRecorder::drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile )
     {
         if ( listTile.empty() )
-            return true;
+            return;
         if ( canMergeShadowTiles( pso, listTile ) )
         {
-            if ( acquirePassCb( context ) == false )
-                return false;
+            acquirePassCb( context );
             context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::ShadowTiles ), _state._shadowTileViews );
             context._passValues.setUint( passConstantNames().get( PassConstant::SwShadowTileCount ), static_cast<uint32>( _state._listShadowTileView.size() ) );
             // 가시 목록은 모든 슬롯이 나눠 쓰는 하나다 — 첫 타일의 슬롯으로 건다(`registerInstanceBuffer`). 타일마다의 인자 구간은 묶음이 고른다(`drawBatchGroup`).
             context._cullViewIndex = listTile[0]._cullSlot;
             drawGPUBatches( context, pso, bTransparentBatch, nullptr, listTile );
-            return true;
+            return;
         }
-        bool bAllTilesDrawn = true;
         for ( const ShadowTileRef& tile : listTile )
         {
-            if ( beginShadowTile( context, *tile._pTile ) == false )
-            {
-                bAllTilesDrawn = false;
-                continue;
-            }
+            beginShadowTile( context, *tile._pTile );
             context._cullViewIndex = tile._cullSlot;
             drawSceneMeshes( context, pso, bTransparentBatch );
         }
-        return bAllTilesDrawn;
     }
 
     void FrameRecorder::drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch )
@@ -320,7 +311,7 @@ namespace sw
                 arrCascade[cascadeIndex] = ShadowTileRef{ &shadow._arrCascadeTile[cascadeIndex], bCascadeSlot ? _state._cascadeCullSlotBase + cascadeIndex : _pActiveView->_shadowCullSlot,
                                                           _pActiveView->_cascadeTileView + cascadeIndex };
             }
-            (void)drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( arrCascade, cascadeCount ) );
+            drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( arrCascade, cascadeCount ) );
             // 이 패스 컨텍스트는 패스마다 시드의 사본이지만, 기준 행렬로 되돌려 두면 뒤에 무엇이 붙어도 셰이딩과 같은 행렬을 본다.
             context._passValues.setMatrix( passConstantNames().get( PassConstant::LightViewProj ), shadow._lightViewProj );
         }
@@ -339,7 +330,6 @@ namespace sw
             context._resourceRegistry.registerTexture( attachmentNames()._localShadowMap, layer._texture, layer._srv );
         }
         // 캐시한 타일을 먼저 모두 복원한다 — 칸이 겹치지 않아 순서가 그림을 바꾸지 않고, 그 뒤 움직이는 배치 · 모든 배치를 타일 묶음 둘로 그린다.
-        // 복원 상수를 받지 못한 타일은 통째로 뺀다(복원 없이 움직이는 것만 그리면 정적 그림자가 빠진 칸이 된다).
         const RHIPipelineStateHandle restorePSO = _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore );
         vector<ShadowTileRef>        listMovableTile;
         vector<ShadowTileRef>        listAllTile;
@@ -353,15 +343,14 @@ namespace sw
                 listAllTile.push_back( tile );
                 continue;
             }
-            if ( beginShadowTile( context, listTile[tileIndex] ) == false )
-                continue;
+            beginShadowTile( context, listTile[tileIndex] );
             drawFullscreen( context, restorePSO );
             listMovableTile.push_back( tile );
         }
         context._shadowCasterFilter = ShadowCasterFilter::MovableOnly;
-        (void)drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listMovableTile ) );
+        drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listMovableTile ) );
         context._shadowCasterFilter = ShadowCasterFilter::All;
-        (void)drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listAllTile ) );
+        drawShadowTiles( context, pso, bTransparentBatch, vector_reference<const ShadowTileRef>( listAllTile ) );
         context._passValues.setMatrix( passConstantNames().get( PassConstant::LightViewProj ), _pActiveView->_shadow._lightViewProj );
         context._cullViewIndex = viewCull;
     }
@@ -522,8 +511,7 @@ namespace sw
         context._resourceRegistry.reset();
         registerLightBuffer( context );
         registerSurfaceDeformLayer( context );
-        if ( acquirePassCb( context ) == false ) // 링 고갈 — 이 프레임은 맵이 없다(걸지 않는다)
-            return;
+        acquirePassCb( context );
         context._passValues.setMatrix( passConstantNames().get( PassConstant::LightViewProj ), rain.getViewProjection() );
 
         const RHITextureSlot& depth = rain.getDepth();
@@ -757,8 +745,8 @@ namespace sw
         const uint64 cbLayoutHash   = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass )._layoutHash;
         const bool   bValuesChanged = context._lastCbValuesVersion != context._passValues.getVersion() || context._lastCbRegistryVersion != context._resourceRegistry.getVersion() ||
                                     context._lastCbLayoutHash != cbLayoutHash;
-        if ( bSlotAlreadyDrawn && bValuesChanged && acquirePassCb( context ) == false )
-            return false; // 링 고갈 — 이 드로우는 그리지 않는다(앞 드로우의 슬롯을 덮지 않는다, 링이 이유를 남겼다)
+        if ( bSlotAlreadyDrawn && bValuesChanged )
+            acquirePassCb( context );
 
         // 엔진 상수버퍼를 이 드로우에서 다시 만들 필요가 있나. 값 · 레지스트리 버전과 버퍼가 모두 그대로면 없다.
         // PSO 도 같아야 한다. 이 플래그는 상수버퍼 재업로드만이 아니라 리소스 재바인딩까지 건너뛰게 하는데,
@@ -780,7 +768,7 @@ namespace sw
         engineBuffers._passIndex  = context._passCbIndex;
         engineBuffers._viewIndex  = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._passCbRing.getViewTable(), context._viewCbMemo );
         engineBuffers._frameIndex = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._passCbRing.getFrameTable(), context._frameCbMemo );
-        // 셰이더가 읽는 뷰 · 프레임 버퍼를 못 걸면(링 고갈) 그리지 않는다 — 걸리지 않은 루트 CBV 를 읽으면 DX12 는 페이지 폴트다(링이 이유를 남겼다).
+        // 셰이더가 읽는 뷰 · 프레임 버퍼를 못 걸면(배치가 칸보다 크다) 그리지 않는다 — 걸리지 않은 루트 CBV 를 읽으면 DX12 는 페이지 폴트다(바인더가 이유를 남겼다).
         const bool bViewCbMissing  = pLayout->getEngineCbPlan( EngineConstantBuffer::View ).isEmpty() == false && engineBuffers._viewIndex == kInvalidDescriptorIndex;
         const bool bFrameCbMissing = pLayout->getEngineCbPlan( EngineConstantBuffer::Frame ).isEmpty() == false && engineBuffers._frameIndex == kInvalidDescriptorIndex;
         if ( bViewCbMissing || bFrameCbMissing )
@@ -1189,8 +1177,7 @@ namespace sw
             _pCmd->setViewport( viewport );
             context._resourceRegistry.reset();
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pTexture->getHandle(), draw._pTexture->getSRV() );
-            if ( acquirePassCb( context ) == false ) // 링 고갈 — 이 쿠키 칸은 그리지 않는다
-                continue;
+            acquirePassCb( context );
             drawFullscreen( context, pso );
         }
         _pCmd->endRenderPass();

@@ -443,8 +443,23 @@ namespace sw
             listEntry.push_back( bRenamed ? Internal::makeBufferEntry( binding, pBuffer->_overrideBuffer, pBuffer->_overrideOffset, pBuffer->_sizeBytes )
                                           : Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes ) );
         }
+        // 앞 그리기와 항목이 같으면(같은 PSO 묶음의 연속 그리기가 흔하다) 캐시의 해시 · 맵 검색 없이 그 그룹을 다시 건다.
+        WebGPUBindGroupCache& cache       = _pDevice->_bindGroupCache;
+        WebGPUBindGroupMemo&  memo        = _state._arrGroupMemo[static_cast<uint32>( point )];
+        const bool            bSameAsLast = memo._group != nullptr && memo._generation == cache.getGeneration() && memo._layout == pipeline._groupLayout &&
+                                 WebGPUBindGroupCache::isSameEntryList( memo._listEntry, listEntry );
+        if ( bSameAsLast )
+        {
+            cache.countReuse();
+            return memo._group;
+        }
         // 같은 (레이아웃, 항목) 은 한 번만 짓는다(프레임을 넘겨 든다) — 브라우저에서 그룹 하나는 JS 객체 하나라 그리기마다 지으면 GC 압력이 그리기 수만큼 는다.
-        return _pDevice->_bindGroupCache.getOrCreate( _pDevice->_device, pipeline._groupLayout, listEntry );
+        const WGPUBindGroup group = cache.getOrCreate( _pDevice->_device, pipeline._groupLayout, listEntry );
+        memo._layout              = pipeline._groupLayout;
+        memo._group               = group;
+        memo._generation          = cache.getGeneration();
+        std::swap( memo._listEntry, listEntry );
+        return group;
     }
 
     // ------------------------------------------------------------------------------

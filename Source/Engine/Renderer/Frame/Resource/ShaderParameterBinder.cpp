@@ -346,10 +346,8 @@ namespace sw
         const SharedConstantBufferTable::Entry entry = table.findOrMake( tableKey, [&]()
         {
             SharedConstantBufferTable::Entry made{};
-            PassConstantRing::Slot           slot{};
-            if ( ring.acquire( slot ) == false )
-                return made; // 링 고갈 — 링이 이유를 남겼다. 부른 드로우는 그리지 않는다
-            made._index = slot._index;
+            const PassConstantRing::Slot     slot = ring.acquire();
+            made._index                           = slot._index;
             countConstantBufferAcquire( buffer );
             Internal::countConstantBufferUpload( buffer, bytes._size );
             cmd.updateConstantBufferSlice( slot._range, bytes._arrByte, bytes._size );

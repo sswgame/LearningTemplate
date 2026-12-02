@@ -24,10 +24,23 @@ namespace sw
         uint64     _serial{ 0 }; ///< 그 칸을 받은 프레임 시리얼(다른 프레임이면 링이 다시 쓰였다)
     };
 
+    /**
+     * @brief 바인드 포인트 하나에 마지막으로 받은 그룹과 그 항목입니다. 다음 그리기의 항목이 같으면 캐시의 해시 · 맵 검색 없이 같은 그룹을 다시 건다.
+     * @details 캐시 세대(`WebGPUBindGroupCache::getGeneration`)가 같을 때만 쓴다. 세대가 바뀌면 캐시가 그 그룹을 놓았을 수 있다.
+     */
+    struct WebGPUBindGroupMemo
+    {
+        WGPUBindGroupLayout        _layout{ nullptr };
+        vector<WGPUBindGroupEntry> _listEntry{};
+        WGPUBindGroup              _group{ nullptr };
+        uint32                     _generation{ 0 };
+    };
+
     /** @brief 기록 하나의 상태입니다(프레임 스트림 · 리스트마다 하나). */
     struct WebGPURecordingState
     {
         WebGPURootSlice        _arrRootSlice[RHIRecordingBindings::kBindPointCount]{};
+        WebGPUBindGroupMemo    _arrGroupMemo[RHIRecordingBindings::kBindPointCount]{};
         RHIPipelineStateHandle _boundRenderPSO{ 0 }; ///< 열린 패스에 실제로 건 파이프라인(바뀔 때만 다시 건다)
         WGPURenderPassEncoder  _renderPass{ nullptr };
         WGPUComputePassEncoder _computePass{ nullptr };

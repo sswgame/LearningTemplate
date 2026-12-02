@@ -148,6 +148,10 @@ namespace sw
         void beginFrame();
         /** @brief 지은 그룹을 모두 놓습니다(종료). */
         void clear();
+        /** @brief 그룹을 놓을 수 있는 일(`beginFrame` · `clear`)마다 오르는 세대입니다. 같은 세대 안에서는 받은 그룹이 살아 있어 컨텍스트가 캐시를 다시 묻지 않고 건다. */
+        uint32 getGeneration() const { return _generation; }
+        /** @brief 컨텍스트가 캐시를 묻지 않고 같은 그룹을 다시 걸었습니다(진단 수만 센다). */
+        void countReuse() { ++_hitCount; }
 
         /** @brief 항목 목록의 해시입니다(레이아웃 포함). 장치 없이 돌아 단위 테스트가 본다. */
         [[nodiscard]] static uint64 makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry );
@@ -170,6 +174,7 @@ namespace sw
         unordered_map<uint64, vector<CachedGroup>> _mapGroup;
         uint32                                     _createdCount; ///< 이번 프레임에 지은 그룹 수(진단)
         uint32                                     _hitCount;     ///< 이번 프레임에 다시 건 수(진단)
+        uint32                                     _generation;   ///< `getGeneration`
     };
 
     /**
