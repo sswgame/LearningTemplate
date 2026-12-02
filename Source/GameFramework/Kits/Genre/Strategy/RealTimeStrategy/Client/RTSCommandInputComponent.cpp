@@ -7,7 +7,6 @@
 
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Input/SelectionMode.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -204,7 +203,7 @@ namespace sw
         return bValid;
     }
 
-    void RTSCommandInputComponent::updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const InputSubsystem& input, const GameInputView& inputMap )
+    void RTSCommandInputComponent::updateHumanCommands( GameObjectManager& manager, SkirmishGameModeComponent& director, const InputSubsystem& input, const GameModeInput& inputMap )
     {
         const RTSSimulation& world = director.getWorld();
         float3               point{};
@@ -267,7 +266,7 @@ namespace sw
         }
     }
 
-    void RTSCommandInputComponent::updateDrag( SkirmishGameModeComponent& director, const GameInputView& inputMap, const float3& point, bool bPointValid )
+    void RTSCommandInputComponent::updateDrag( SkirmishGameModeComponent& director, const GameModeInput& inputMap, const float3& point, bool bPointValid )
     {
         const RTSSimulation& world        = director.getWorld();
         const hashed_string& selectAction = _selectAction;

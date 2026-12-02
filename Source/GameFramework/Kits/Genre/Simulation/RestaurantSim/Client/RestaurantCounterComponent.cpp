@@ -24,7 +24,7 @@
 
 namespace sw
 {
-    class GameInputView;
+    class GameModeInput;
     class GameObjectManager;
     class RestaurantGameModeComponent;
     class RestaurantHUDViewModel;

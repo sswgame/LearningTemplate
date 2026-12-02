@@ -25,7 +25,7 @@ namespace sw
 {
     struct MonsterHuntClueDef;
 
-    class GameInputView;
+    class GameModeInput;
     class GameObjectManager;
     class MonsterHuntGameModeComponent;
     class MonsterHuntHUDViewModel;

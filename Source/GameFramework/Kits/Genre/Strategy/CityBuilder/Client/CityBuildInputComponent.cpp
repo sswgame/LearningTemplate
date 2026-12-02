@@ -6,7 +6,6 @@
 
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -120,7 +119,7 @@ namespace sw
         }
     }
 
-    void CityBuildInputComponent::updateTool( const CityBuilderGameModeComponent& director, const GameInputView& inputMap )
+    void CityBuildInputComponent::updateTool( const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
     {
         const int32 toolCount = static_cast<int32>( director.findCatalog()->getBuildings().size() ) + 1; // 열린 판은 카탈로그를 쥐고 있다. 0 은 도로다
         if ( _selectedTool < 0 || _selectedTool >= toolCount )

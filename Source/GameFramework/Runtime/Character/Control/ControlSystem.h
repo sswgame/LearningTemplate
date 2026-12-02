@@ -179,6 +179,17 @@ namespace sw
          */
         void queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn );
 
+        /**
+         * @brief 폰 없이 디렉터 명령으로 조작하는 판의 입력(`GameModeInput` 이 읽은 답) 한 틱을 이름 트랙 @p trackName 에 넣습니다. 기록 중이 아니면 할 일이 없습니다.
+         * @details 폰 의도와 같은 기록 · 같은 `Intent` 덩이에 실려(`ReplayRecorder::recordIntents`) 재생이 같은 틱에 같은 답을 낸다. 락스텝 게임이 명령 큐를 틱에 묶어 싣는 자리다.
+         */
+        void recordGameModeInput( const hashed_string& trackName, const ControlIntent& intent );
+        /** @brief 재생 세계가 틱을 도는 동안 디렉터 입력을 낼 기록입니다. nullptr 이면 실제 입력을 읽습니다(`ControlSceneRewindWorld::advanceScene` 이 틱 앞뒤로 걸고 푼다). */
+        void setPlaybackHistory( const ControlIntentHistory* pHistory ) { _pPlaybackHistory = pHistory; }
+        bool isPlayingBack() const { return _pPlaybackHistory != nullptr; }
+        /** @brief 재생 중인 기록에서 트랙 @p trackName 의 지금 틱 답입니다. 그 틱에 기록이 없거나 재생 중이 아니면 nullptr 입니다. */
+        const ControlIntent* findPlaybackIntent( const hashed_string& trackName ) const;
+
     private:
         /** @struct QueuedPossess @brief 다음 틱 첫머리로 미룬 빙의 하나입니다. */
         struct QueuedPossess
@@ -200,6 +211,7 @@ namespace sw
         InputSubsystem*                         _pInputOverride;
         const IInputCaptureQuery*               _pInputCaptureOverride;
         ReplayRecorder*                         _pReplayRecorder;  ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
+        const ControlIntentHistory*             _pPlaybackHistory; ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
         SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
         atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)
         ControlViewTick                         _viewTick;         ///< 로컬 플레이어가 보는 시각(`publishViewTick`)

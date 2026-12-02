@@ -6,6 +6,7 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Replay/ReplayFile.h"
@@ -67,6 +68,29 @@ namespace sw
             created._pawn     = pawn;
             _mapComponentIDToTrack.emplace( pawn.componentID(), trackIndex );
         }
+        appendTick( trackIndex, tick, intent );
+    }
+
+    void ControlIntentHistory::record( uint32 tick, const hashed_string& trackName, const ControlIntent& intent )
+    {
+        const optional<int32> found      = findTrack( trackName );
+        const int32           trackIndex = found.has_value() ? *found : static_cast<int32>( _listTrack.size() );
+        if ( found.has_value() == false )
+        {
+            ControlIntentTrack& created = _listTrack.emplace_back();
+            created._ring.initialize( _capacityTicks );
+            created._pawnName = trackName;
+        }
+        appendTick( trackIndex, tick, intent );
+    }
+
+    bool ControlIntentHistory::isGameModeInputTrack( const hashed_string& trackName )
+    {
+        return StringUtil::startsWith( trackName.view(), kGameModeInputPrefix );
+    }
+
+    void ControlIntentHistory::appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent )
+    {
         ControlIntentTrack& track       = _listTrack[static_cast<size_t>( trackIndex )];
         const bool          bContinuing = track._ring.getCount() > 0 && tick == track._lastTick + 1;
         if ( bContinuing == false )

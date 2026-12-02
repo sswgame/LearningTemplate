@@ -89,6 +89,8 @@ namespace sw
     void ControlSceneRewindWorld::advanceScene( float32 deltaSeconds )
     {
         const uint32 tickBefore = getTick();
+        // 디렉터 뷰는 이 틱 동안 실제 입력 대신 기록한 디렉터 입력을 낸다(`GameModeInput`). 호스트 프레임에서는 걸려 있지 않다.
+        ControlSystem::getOrCreate( _manager ).setPlaybackHistory( &_history );
         // 씬이 가진 매니저면 플레이와 같은 길(`Scene::update`)로 돈다 — 스트리밍 원점 · 프레임 카메라 · 원점 옮기기가 매니저 앞에서 선다.
         // 매니저만 돌리면 재생에서 그 셋이 빠져 키 복원으로 세운 셀을 원점이 없다며 내렸다(배포 재생 tick 1). 씬 없는 매니저(테스트 세계)는 그 일이 없다.
         const SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
@@ -97,6 +99,8 @@ namespace sw
             pScene->update( deltaSeconds );
         else
             _manager.update( deltaSeconds );
+        if ( ControlSystem* const pControl = ControlSystem::find( _manager ) )
+            pControl->setPlaybackHistory( nullptr );
         // 다음 틱에 처음 의도를 낸 폰(이 틱의 틱 뒤 처리에서 감독이 세운 적)의 트랙을 지금 건다. 조종 단계가 그 폰에 AI 조종자를 붙이기 전이다.
         // 틱이 오르지 않은 프레임은 걸지 않는다(같은 트랙을 다시 걸면 커서가 처음으로 돌아간다).
         const uint32 tickAfter = getTick();
