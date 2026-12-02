@@ -2,6 +2,8 @@
 
 #include "GameFramework/Runtime/Online/HTTP/HTTPClient.h"
 
+#include "Core/Math/MathUtil.h"
+
 namespace sw
 {
     HTTPClient::HTTPClient( const IClock& clock )
@@ -11,6 +13,7 @@ namespace sw
         , _mapHostToTLSContext{}
         , _listResolvingCall{}
         , _listDone{}
+        , _progressBroadcast{}
         , _transport{}
         , _settings{}
         , _resolver{ "HTTPResolve", SW_DELEGATE_METHOD( HostNameResolver::ResolvedDelegate, &HTTPClient::onHostResolved, this ) }
@@ -170,6 +173,7 @@ namespace sw
             call->_address      = address;
             call->_resolveState = bResolved ? AsyncLoadState::Ready : AsyncLoadState::Failed;
         }
+        _progressBroadcast.notifyAll(); // 기다리는 주인이 깨어 `update` 로 연결을 건다
     }
 
     void HTTPClient::update()
@@ -196,6 +200,45 @@ namespace sw
         {
             _transport->close( handle, StreamCloseMode::Abort );
         }
+    }
+
+    void HTTPClient::waitForProgress( const Duration maxWait )
+    {
+        if ( _bInitialized.load( std::memory_order_acquire ) == false )
+            return;
+        // 수를 먼저 올리고(`prepareWait`) 잠금 안에서 조건을 본다. 알리는 쪽은 잠금 안에서 바꾸고 `notifyAll` 하므로 둘 중 하나는 상대를 본다.
+        const uint32 epoch    = _progressBroadcast.prepareWait();
+        Duration     waitTime = maxWait;
+        {
+            ScopedLock<mutex>           lock{ _mutex };
+            bool                        bProgressed = _listDone.empty() == false;
+            const MonotonicMilliseconds now         = _clock.nowMilliseconds();
+            for ( const unique_ptr<Call>& call : _listResolvingCall )
+            {
+                bProgressed = bProgressed || call->_resolveState != AsyncLoadState::Pending;
+                waitTime    = MathUtil::min( waitTime, call->_deadline - now );
+            }
+            for ( const auto& [packed, call] : _mapCall )
+            {
+                (void)packed;
+                if ( call->_requestID != 0 )
+                    waitTime = MathUtil::min( waitTime, call->_deadline - now ); // 시한이 지나면 `update` 가 전송 실패로 끝낸다
+            }
+            if ( bProgressed )
+            {
+                _progressBroadcast.cancelWait();
+                return;
+            }
+        }
+        // 1 ms 아래로 내리지 않는다 — 대기의 0 은 무제한(`commitWait`) · 기다리지 않음(`pollIO`)이라 시한을 지나치거나 헛돈다.
+        const uint32 waitMilli = static_cast<uint32>( MathUtil::max( waitTime.toMilliseconds(), static_cast<int64>( 1 ) ) );
+        if ( _ioThreadCount == 0 )
+        {
+            _progressBroadcast.cancelWait();
+            (void)_transport->pollIO( static_cast<int32>( waitMilli ) );
+            return;
+        }
+        _progressBroadcast.commitWait( epoch, waitMilli );
     }
 
     int32 HTTPClient::pollResponses( vector<HTTPClientResponse>& outListResponse )
@@ -290,11 +333,14 @@ namespace sw
         if ( pFailure != nullptr )
         {
             response.setTransportFailed( pFailure );
-            return;
         }
-        response.setStatusCode( call._parser.getStatusCode() );
-        response._listHeader = call._parser.getHeaders();
-        response._bodyBytes  = std::move( call._parser.getBody() );
+        else
+        {
+            response.setStatusCode( call._parser.getStatusCode() );
+            response._listHeader = call._parser.getHeaders();
+            response._bodyBytes  = std::move( call._parser.getBody() );
+        }
+        _progressBroadcast.notifyAll(); // 대기자가 없으면 원자 읽기 하나다
     }
 
     void HTTPClient::failImmediately( uint64 requestID, const utf8* pFailure )

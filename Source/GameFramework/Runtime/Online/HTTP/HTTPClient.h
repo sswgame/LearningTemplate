@@ -10,6 +10,7 @@
  *          언리얼 FHttpModule 과 libcurl multi 처럼 비동기 요청과 완료 회수 구조다.
  */
 #pragma once
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -62,6 +63,11 @@ namespace sw
         uint64 submitRequest( const HTTPClientRequest& request );
         /** @brief 전송을 돌리고(I/O 스레드가 없을 때) 시한을 봅니다. */
         void update();
+        /**
+         * @brief 끝난 응답이 쌓이거나 이름 해석이 끝나거나 @p maxWait 가 지날 때까지 잠듭니다. 가장 가까운 요청 시한에서도 깬다. 깬 뒤에 `update` · `pollResponses` 를 부른다.
+         * @details I/O 스레드가 없는 전송은 잠드는 대신 `pollIO` 로 소켓 사건을 기다린다. 응답을 기다리는 동안 고정 간격으로 자며 도는 루프를 두지 않으려는 입구다.
+         */
+        void waitForProgress( Duration maxWait );
         /** @brief 끝난 응답을 @p outListResponse 뒤에 붙입니다. 붙인 수입니다. */
         int32 pollResponses( vector<HTTPClientResponse>& outListResponse );
         int32 getPendingCount() const;
@@ -103,6 +109,7 @@ namespace sw
         unordered_map<string, ITLSContext*> _mapHostToTLSContext SW_GUARDED_BY( _mutex );
         vector<unique_ptr<Call>> _listResolvingCall              SW_GUARDED_BY( _mutex ); ///< 이름 해석을 기다리는 요청
         vector<HTTPClientResponse> _listDone                     SW_GUARDED_BY( _mutex );
+        FutexBroadcast                                           _progressBroadcast; ///< 응답이 쌓이거나 해석이 끝나면 `waitForProgress` 를 깨운다
         OnceInit<unique_ptr<IStreamTransport>>                   _transport;
         OnceInit<HTTPClientDesc>                                 _settings;
         HostNameResolver                                         _resolver; ///< 이름 해석 스레드(요청 id 를 번호로 받는다). 처음 이름을 받을 때 띄운다

@@ -6,7 +6,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/IClock.h"
 
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
@@ -210,14 +212,22 @@ namespace sw
 
         onRenderWorkersFlushed();
 
-        // 모듈을 언로드하기 전에 비동기 태스크가 모두 끝나기를 기다린다. 기한은 없다(오래 걸리면 남은 태스크가 주기적으로 오류로 남는다).
+        // 모듈을 언로드하기 전에 비동기 태스크가 모두 끝나기를 기다린다. 기한(`EngineConfig::_moduleUnloadTaskWaitSeconds`)을 넘기면 남은 태스크를 적고 멈춘다 —
+        // 그대로 언로드하면 해제된 코드를 실행하고, 끝없이 기다리면 종료 · 리로드가 말없이 매달린다.
         // 엔진 전체 대기가 맞다(모듈이 낸 태스크만 기다리지 않는다). 입구를 한 곳으로 모아 태스크 단계(`TaskStageHandle`)에 넣는 구조는 만들 수 없다:
         // 모듈 코드는 태스크 본문(`emplaceTask` 에 넘기는 델리게이트)으로만 들어오지 않는다. 엔진이 낸 태스크(씬 틱 병렬 일 · `parallelFor`)가 가상 함수로
         // 컴포넌트·델리게이트를 불러 모듈 라이브러리에 들어가고, 델리게이트는 어디서나 만들어져 어디로나 넘어간다. 낸 쪽 · 델리게이트 주소로 가르면 옛 라이브러리에
         // 들어가는 태스크를 놓쳐 언로드 뒤 해제된 코드를 실행한다. 그래서 영구 태스크는 두지 않는 것이 계약이다(엔진 소스에는 없다). 있으면 대기의
         // 주기 진단이 도는 태스크 이름과 함께 드러낸다.
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().waitAll( "GameModuleManager::flushRenderWorkers" );
+        if ( engine::isEveryEngineSubsystemBound() == false )
+            return;
+        TaskSubsystem& tasks    = engine::getSubsystem<TaskSubsystem>();
+        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), engine::getSubsystem<EngineConfig>()._moduleUnloadTaskWaitSeconds );
+        if ( tasks.waitAll( "GameModuleManager::flushRenderWorkers", deadline ) == false )
+        {
+            reportFatalError( "GameModuleManager::flushRenderWorkers: %# task(s) still running after the module unload wait limit (first unfinished: '%#') - unloading now would run freed module code",
+                              tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );
+        }
     }
 
     void GameModuleManager::onGameReloadFault( uint32 faultCode )

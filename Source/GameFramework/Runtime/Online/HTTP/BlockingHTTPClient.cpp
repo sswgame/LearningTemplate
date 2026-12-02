@@ -12,7 +12,7 @@ namespace sw
     {
         struct BlockingHTTPClientInternal
         {
-            static constexpr Duration kPollInterval = Duration::fromMilliseconds( 1 ); ///< 응답을 기다리는 동안 한 번 도는 간격
+            static constexpr Duration kMaxProgressWait = Duration::fromSeconds( 1 ); ///< 사건(응답 · 해석 끝 · 요청 시한)이 없을 때 한 번 잠드는 상한 — 깨우는 것은 사건이다
         };
     } // namespace
 } // namespace sw
@@ -106,8 +106,8 @@ namespace sw
                     response._body.assign( clientResponse._bodyBytes.data(), clientResponse._bodyBytes.data() + clientResponse._bodyBytes.size() ); // 엔진 창구는 내려받기(Fileserve)만 본문을 쓴다 — 비밀 응답을 받는 쪽은 이 길을 지나지 않는다
                 return response;
             }
-            // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다
-            SystemMonotonicClock::sleep( Internal::kPollInterval );
+            // 응답은 반드시 한 번 온다 — 시한이 지나면 `update` 가 전송 실패로 끝낸다. 응답이 쌓이거나 시한이 오면 깬다.
+            client.waitForProgress( Internal::kMaxProgressWait );
         }
     }
 } // namespace sw
