@@ -14,6 +14,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "GameFramework/Runtime/Foundation/GameData/XMLCatalogReadResult.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/IItemReceiver.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
 
 #include <algorithm>
@@ -286,7 +287,7 @@ namespace sw
         return true;
     }
 
-    void Crafter::update( float32 deltaTime, Inventory& inventory, vector<hashed_string>& outListFinished )
+    void Crafter::update( float32 deltaTime, const Inventory& bag, IItemReceiver& receiver, vector<hashed_string>& outListFinished )
     {
         float32 timeLeft = MathUtil::max( 0.0f, deltaTime );
         while ( _listJob.empty() == false )
@@ -306,9 +307,12 @@ namespace sw
                 if ( job._remaining > 0.0f )
                     return;
             }
-            if ( CraftingInternal::hasRoomForOutputs( inventory, pRecipe->_outputs, 1 ) == false )
+            if ( CraftingInternal::hasRoomForOutputs( bag, pRecipe->_outputs, 1 ) == false )
                 return; // 공간이 생길 때까지 기다린다
-            CraftingInternal::giveItems( inventory, pRecipe->_outputs, 1 );
+            for ( const auto& item : pRecipe->_outputs.getItems() )
+            {
+                (void)receiver.receiveItem( item._itemID, item._count ); // 자리는 위에서 봤다(`giveItems` 와 같은 판정)
+            }
             outListFinished.push_back( job._recipeID );
             if ( job._listUnitInput.empty() == false )
                 job._listUnitInput.erase( job._listUnitInput.begin() ); // 이 한 번의 재료는 다 썼다

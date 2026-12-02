@@ -13,6 +13,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
+#include "GameFramework/Runtime/Character/Control/IGameCommandReceiver.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
@@ -20,22 +21,25 @@
 namespace sw
 {
     class CharacterEquipmentComponent;
-    class Inventory;
+    struct InventoryCommand;
 
     /**
      * @class CraftingDemoComponent
      * @brief 작업대 하나의 대기열을 프레임마다 흘립니다. 결과를 넣을 자리가 없으면 그 작업은 기다립니다.
+     * @details 넣기 · 빼기는 가방을 바꾸므로 명령(`InventoryCommandKind::Craft` · `CancelCraft`)으로 명령 입구(`ControlSystem::acceptCommand`)를 거친다.
+     *          기록 중이면 리플레이에 실리고, 재생은 이 오브젝트의 `IGameCommandReceiver` 포트가 같은 명령을 다시 낸다. 끝난 결과는 캐릭터의 `IItemReceiver` 로 넣는다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Crafting Demo", Tooltip = "Crafting queue of one station over a character's bag" )
     class CraftingDemoComponent : public GameModeComponent
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( IGameCommandReceiver, _commandReceiverPort );
 
         CraftingDemoComponent();
         ~CraftingDemoComponent() override;
 
-        /** @brief 레시피를 @p count 번 대기열에 넣습니다. 재료는 지금 가방에서 나갑니다. 캐릭터가 없으면 비어 있습니다. */
+        /** @brief 레시피를 @p count 번 대기열에 넣습니다. 재료는 지금 가방에서 나갑니다. 캐릭터가 없거나 입구가 거절하면(재생 중) 비어 있습니다. */
         optional<CraftResult> enqueue( const hashed_string& recipeID, int32 count );
         /** @brief 대기열 @p index 를 빼고 재료를 돌려받습니다. 돌려줄 자리가 없거나 없는 자리면 false 입니다. */
         [[nodiscard]] bool cancel( int32 index );
@@ -52,8 +56,12 @@ namespace sw
         void               updateGame( GameSeconds frameTime ) override;
 
     private:
-        /** @brief 같은 씬 캐릭터의 가방입니다(장비 컴포넌트가 시작했을 때만). */
-        [[nodiscard]] Inventory* findBag() const;
+        /** @brief 같은 씬 캐릭터의 장비 컴포넌트입니다(시작했을 때만). */
+        [[nodiscard]] CharacterEquipmentComponent* findCharacter() const;
+        /** @brief 입구를 지난 대기열 명령(`Craft` · `CancelCraft`)을 적용합니다(라이브와 재생이 함께 쓴다). 캐릭터가 없거나 빼기가 지면 비어 있습니다. */
+        optional<CraftResult> runCommand( const InventoryCommand& command, const AcceptedGameCommand& accepted );
+        /** @brief 대기열 명령을 입구에 넘기고, 허락되면 적용합니다. */
+        optional<CraftResult> submitCommand( const InventoryCommand& command );
 
     private:
         PROPERTY( Category = "Data", DisplayName = "Recipes", Tooltip = "Recipe catalog (*.recipes.xml)" )
@@ -76,5 +84,11 @@ namespace sw
 
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다
         SW_CODEC_STATE Crafter       _crafter;
+        /** @brief 재생이 기록된 대기열 명령을 다시 내는 포트입니다(`REFLECT_INTERFACE`). */
+        struct CommandReceiverPort final : IGameCommandReceiver
+        {
+            void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override;
+        };
+        CommandReceiverPort _commandReceiverPort;
     };
 } // namespace sw

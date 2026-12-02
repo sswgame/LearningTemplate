@@ -53,7 +53,7 @@ namespace sw
         /** @brief 든 조각을 정합니다. 시작 전에 부릅니다(`spawn` · 테스트). */
         void setItem( const InventorySlot& item );
 
-        /** @brief 가방 @p bag(캐릭터의 것 — `CharacterEquipmentComponent::getBagForTrade`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 다 들어가지 않으면 아무것도 바꾸지 않고 false 입니다. */
+        /** @brief 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 다 들어가지 않으면 아무것도 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool pickUp( Inventory& bag );
         /**
          * @brief @p target 이 받을 가방(`IItemReceiver::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).

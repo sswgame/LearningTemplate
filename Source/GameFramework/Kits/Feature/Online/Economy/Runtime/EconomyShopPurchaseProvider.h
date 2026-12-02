@@ -39,7 +39,7 @@ namespace sw
         int64  getBalance( const hashed_string& currency ) const override;
         uint32 getRevision() const override;
         bool   isPurchasePending() const override;
-        void   beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
+        void   startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
         /** @brief 상품 정의 @p def 가 이 화면에 실을 수 있는 것(값 하나 · 결제 상품 아님 · 범위 안)이면 그 줄을 @p outOffer 에 씁니다. */
         [[nodiscard]] static bool makeOffer( const OfferDef& def, ShopOffer& outOffer );

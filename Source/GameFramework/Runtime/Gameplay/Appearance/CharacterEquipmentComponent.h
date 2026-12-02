@@ -76,7 +76,7 @@ namespace sw
          * @details 먼저 `ControlSystem::acceptCommand` 를 거친다. 리플레이를 트는 중이면 아무것도 바꾸지 않고 비어 있다(재생 중 화면은 읽기 전용).
          *          기록 중이면 명령이 리플레이에 실려 재생이 같은 틱에 같은 명령을 낸다. 버리기가 꺼낸 조각은 캐릭터 앞에 줍는 아이템(`PickupComponent::spawn`)으로 놓고,
          *          세우지 못한 조각은 가방에 돌려준다. 시작 전이면 `InvalidSlot` 입니다.
-         *          가방 · 장비를 바꾸는 공개 길은 이것 하나다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 게임 안 주기(`IItemReceiver`)만 포트로 따로 간다.
+         *          가방 · 장비를 바꾸는 공개 길은 이것과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 시뮬레이션 안의 주기(`IItemReceiver` — 상자 · 채집 · 제작 결과)만 포트로 따로 간다.
          *          `SetCustomization` 는 칸에 낀 인스턴스의 값을 스키마로 올린 뒤 넣고(`CustomizationSchemaDef::applyValue`), 스키마가 없거나 모르는 값이면 `Refused` 다.
          *          `PickUp` 은 이 캐릭터의 오브젝트 관리자에서 `_pickupName` 의 `PickupComponent` 를 찾아 통째로 줍는다. 없으면 `InvalidSlot`, 다 들어가지 않으면 `NoRoom` 이다.
          */
@@ -84,8 +84,11 @@ namespace sw
 
         const Equipment& getEquipment() const { return _equipment; }
         const Inventory& getBag() const { return _bag; }
-        /** @brief 가방을 거래(가게 사기 · 팔기 — `LocalShopPurchaseProvider`)에 빌려 줍니다. 칸 조작은 `applyCommand` 를 거칩니다. */
-        Inventory& getBagForTrade() { return _bag; }
+        /**
+         * @brief 명령 입구를 지난 바깥 거래(제작 대기열 · 가게 사기)에 가방을 빌려 줍니다. 시작 전이면 nullptr 입니다.
+         * @details 증표(`AcceptedGameCommand`)는 `ControlSystem` 만 만든다(라이브 `acceptCommand` · 재생 `receiveCommand`). 그래서 입구 밖에서는 가방을 바꿀 수 없다.
+         */
+        [[nodiscard]] Inventory* getMutableBag( const AcceptedGameCommand& /*accepted*/ ) { return _bStarted == SW_TRUE ? &_bag : nullptr; }
         /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
         const string& getPickupPrefab() const { return _pickupPrefab.path(); }
         bool          isStarted() const { return _bStarted == SW_TRUE; }
@@ -141,7 +144,7 @@ namespace sw
         /** @brief 재생이 기록된 가방 명령을 다시 내는 포트입니다(`REFLECT_INTERFACE`). 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. */
         struct CommandReceiverPort final : IGameCommandReceiver
         {
-            void receiveCommand( BitReader& reader ) override;
+            void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override;
         };
         CommandReceiverPort _commandReceiverPort;
         // 컴포넌트 핸들(`TComponentHandle`)은 오브젝트 관리자마다의 id 공간이라 관리자가 새로 서면 같은 id 가 다른 컴포넌트를 가리킬 수 있다 — 관리자보다 오래 사는 빌림은 약한 참조다.

@@ -9,6 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/WeakRef.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
@@ -19,10 +20,8 @@
 
 namespace sw
 {
-    class BitReader;
-    class BitWriter;
+    class CharacterEquipmentComponent;
     class GameObject;
-    class Inventory;
     class ItemCatalog;
     class ShopCatalog;
     class ShopManager;
@@ -111,9 +110,10 @@ namespace sw
         virtual bool isPurchasePending() const = 0;
         /**
          * @brief @p offer 를 @p count 개 삽니다. 답은 @p onFinished 로 정확히 한 번 옵니다(오프라인은 이 안에서 바로).
-         * @details 기다리는 구매가 있으면 시작하지 않고 `Busy` 로 바로 답한다(중복 누름). 수량 · 합계 검사(`ShopOffer::computeTotal`)를 먼저 한다.
+         * @details 모든 공급자의 입구다. 리플레이를 트는 중이면 공급자에 넘기지 않고 `Rejected` 로 답한다(재생 중 상점은 읽기 전용 — 온라인 구매는 기록에 실리지 않아 화면마다 막으면 새 화면이 빠뜨린다).
+         *          그 밖에는 `startPurchase` 로 넘긴다. 기다리는 구매가 있으면 공급자가 `Busy` 로 바로 답한다(중복 누름). 수량 · 합계 검사(`ShopOffer::computeTotal`)를 먼저 한다.
          */
-        virtual void beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) = 0;
+        void beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished );
 
         /**
          * @brief 이 공급자를 쓰는 화면을 겁니다. 공급자가 먼저 사라지면 @p onReleased 가 불린다. 화면은 하나 — 다시 걸면 앞 화면의 묶기를 갈아 끼운다.
@@ -122,6 +122,10 @@ namespace sw
         void registerScreen( Delegate<void()> onReleased ) { _onReleased = std::move( onReleased ); }
         /** @brief 화면 묶기를 풉니다(화면이 먼저 닫힐 때). */
         void unregisterScreen() { _onReleased = Delegate<void()>{}; }
+
+    protected:
+        /** @brief 입구(`beginPurchase`)를 지난 구매를 시작합니다. 답은 @p onFinished 로 정확히 한 번 보냅니다. */
+        virtual void startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) = 0;
 
     private:
         Delegate<void()> _onReleased{}; ///< 묶인 화면에 공급자가 사라짐을 알린다
@@ -132,35 +136,34 @@ namespace sw
 {
     /**
      * @class LocalShopPurchaseProvider
-     * @brief 오프라인 상점의 공급자입니다. 가게(`ShopManager` — 재고 · 가격 배율 · 잠금)에서 지갑으로 사서 인벤토리에 넣습니다. 넷 모두 빌려 쓰며 이 객체보다 오래 살아야 합니다.
+     * @brief 오프라인 상점의 공급자입니다. 가게(`ShopManager` — 재고 · 가격 배율 · 잠금)에서 지갑으로 사서 캐릭터 가방에 넣습니다.
+     *        카탈로그 · 가게 · 지갑 · @p commandTarget 은 이 공급자를 가진 컴포넌트의 것이라 빌려 쓰고, 캐릭터는 따로 사라질 수 있어 약한 참조(`WeakRef`)로 쥡니다.
      * @details 사기는 `ShopManager::buy` 하나라 전부 되거나 아무것도 바뀌지 않는다. 목록은 가게 카탈로그의 진열 순서이고, 잠긴 항목은 빠진다. 보일 이름은 아이템 정의의 `_name` 이다.
-     *          사기 전에 명령 입구(`ControlSystem::acceptCommand`)를 @p commandTarget 으로 거친다. 재생 중이면 `Rejected` 로 답하고 아무것도 바꾸지 않으며,
-     *          기록 중이면 구매가 명령 트랙에 실린다. 재생은 @p commandTarget 이 내보내는 `IGameCommandReceiver` 가 같은 구매를 다시 낸다(`readPurchase`).
+     *          사기 전에 명령 입구(`ControlSystem::acceptCommand`)를 @p commandTarget 으로 거쳐(`InventoryCommandKind::Buy`) 받은 증표로 가방을 빌린다(`CharacterEquipmentComponent::getMutableBag`).
+     *          기록 중이면 구매가 명령 트랙에 실리고, 재생은 @p commandTarget 이 내보내는 `IGameCommandReceiver` 가 같은 명령을 다시 낸다. 캐릭터가 없거나 시작 전이면 `Rejected` 다.
      */
     class SW_GF_API LocalShopPurchaseProvider final : public IShopPurchaseProvider
     {
     public:
-        LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, Inventory& inventory, const hashed_string& shopID, GameObject& commandTarget );
+        LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character, const hashed_string& shopID,
+                                   GameObject& commandTarget );
 
         void   collectOffers( vector<ShopOffer>& outListOffer ) const override;
         int64  getBalance( const hashed_string& currency ) const override;
         uint32 getRevision() const override;
         bool   isPurchasePending() const override { return false; }
-        void   beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
-        /** @brief 명령 트랙에 싣는 구매 하나입니다(상품 id · 수량). */
-        static void writePurchase( BitWriter& writer, string_view offerID, int32 count );
-        /** @brief `writePurchase` 의 바이트를 읽습니다. 넘침이거나 id 가 상한을 넘으면 false 입니다. 상품 · 수량 검사는 `ShopManager::buy` 가 한다. */
-        [[nodiscard]] static bool readPurchase( BitReader& reader, hashed_string& outOfferID, int32& outCount );
+    protected:
+        void startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
     private:
-        GameObject&        _commandTarget; ///< 구매를 기록 · 재생할 오브젝트(재생 때 `IGameCommandReceiver` 를 내보낸다)
-        const ShopCatalog& _shops;
-        const ItemCatalog& _items;
-        ShopManager&       _shop;
-        Wallet&            _wallet;
-        Inventory&         _inventory;
-        hashed_string      _shopID;
-        uint32             _purchaseCount; ///< 끝난 구매 수(재고가 바뀐 것을 화면이 알게 번호에 더한다)
+        GameObject&                          _commandTarget; ///< 구매를 기록 · 재생할 오브젝트(재생 때 `IGameCommandReceiver` 를 내보낸다)
+        const ShopCatalog&                   _shops;
+        const ItemCatalog&                   _items;
+        ShopManager&                         _shop;
+        Wallet&                              _wallet;
+        WeakRef<CharacterEquipmentComponent> _character; ///< 가방 주인(씬 다시 읽기 · 키 복원으로 먼저 사라질 수 있다)
+        hashed_string                        _shopID;
+        uint32                               _purchaseCount; ///< 끝난 구매 수(재고가 바뀐 것을 화면이 알게 번호에 더한다)
     };
 } // namespace sw

@@ -4,27 +4,30 @@
 
 #include "Engine/Object/GameObject/GameObject.h"
 
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 
-// ShopPurchaseTest — 상점 화면의 구매 공급자 규칙: 합계 검사(수량 범위 · 곱 넘침), 오프라인 공급자의 목록 · 사기 · 잔액 부족 · 재고 · 인벤토리 반영(nogpu).
+// ShopPurchaseTest — 상점 화면의 구매 공급자 규칙: 합계 검사(수량 범위 · 곱 넘침), 오프라인 공급자의 목록 · 시작 전 캐릭터 거절, 가게 사기의 잔액 부족 · 재고 · 가방 반영 · 실패 때 되돌림(nogpu).
 
 namespace
 {
-    /** @brief 가게 하나(포션 무한 · 칼 재고 1 · 잠긴 열쇠)와 지갑 · 인벤토리입니다. */
+    /** @brief 가게 하나(포션 무한 · 칼 재고 1 · 잠긴 열쇠)와 지갑 · 가방, 오프라인 공급자(가방 주인은 시작 전 캐릭터)입니다. */
     struct LocalShopFixture
     {
-        sw::ItemCatalog               _items;
-        sw::ShopCatalog               _shops;
-        sw::ShopManager               _shop;
-        sw::Wallet                    _wallet;
-        sw::Inventory                 _inventory;
-        sw::GameObject                _shopObject; ///< 명령 입구가 보는 오브젝트(관리자가 없어 기록 · 재생 없이 바로 허락된다)
-        sw::LocalShopPurchaseProvider _provider;
+        sw::ItemCatalog                 _items;
+        sw::ShopCatalog                 _shops;
+        sw::ShopManager                 _shop;
+        sw::Wallet                      _wallet;
+        sw::Inventory                   _inventory;  ///< 가게 사기(`ShopManager::buy`)를 바로 보는 가방
+        sw::CharacterEquipmentComponent _character;  ///< 공급자의 가방 주인(오브젝트에 붙지 않아 시작하지 않는다)
+        sw::GameObject                  _shopObject; ///< 명령 입구가 보는 오브젝트(관리자가 없어 기록 · 재생 없이 바로 허락된다)
+        sw::LocalShopPurchaseProvider   _provider;
 
         LocalShopFixture()
             : _items{}
@@ -32,8 +35,9 @@ namespace
             , _shop{}
             , _wallet{}
             , _inventory{}
+            , _character{}
             , _shopObject{ sw::hashed_string( "Shop" ) }
-            , _provider{ _shops, _items, _shop, _wallet, _inventory, sw::hashed_string( "general" ), _shopObject }
+            , _provider{ _shops, _items, _shop, _wallet, _character, sw::hashed_string( "general" ), _shopObject }
         {
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="potion" name="Potion" category="Food" maxStack="10" weight="0.1" value="20"/>
@@ -117,31 +121,63 @@ SW_TEST_CASE( ShopPurchaseTest, LocalOffersFollowTheShop )
     SW_EXPECT_EQUAL( 1, listOffer[1]._stock );
 }
 
-/** @brief [ShopPurchaseTest] 사면 지갑이 줄고 인벤토리에 들어온다. 잔액이 모자라면 아무것도 바뀌지 않는다. 재고가 다하면 OutOfStock */
-SW_TEST_CASE( ShopPurchaseTest, LocalBuyMovesMoneyAndItems )
+/** @brief [ShopPurchaseTest] 사면 지갑이 줄고 가방에 들어온다. 잔액이 모자라면 아무것도 바뀌지 않는다. 재고가 다하면 OutOfStock */
+SW_TEST_CASE( ShopPurchaseTest, ShopBuyMovesMoneyAndItems )
+{
+    LocalShopFixture        fixture;
+    const sw::hashed_string gold( "Gold" );
+    const sw::hashed_string general( "general" );
+    fixture._wallet.add( gold, 70 );
+
+    int64 paid = 0;
+    SW_EXPECT_TRUE( fixture._shop.buy( general, sw::hashed_string( "potion" ), 2, fixture._wallet, fixture._inventory, &paid ) == sw::ShopResult::Ok );
+    SW_EXPECT_EQUAL( int64( 40 ), paid );
+    SW_EXPECT_EQUAL( int64( 30 ), fixture._wallet.getBalance( gold ) );
+    SW_EXPECT_EQUAL( 2, fixture._inventory.getItemCount( sw::hashed_string( "potion" ) ) );
+
+    SW_EXPECT_TRUE( fixture._shop.buy( general, sw::hashed_string( "sword" ), 1, fixture._wallet, fixture._inventory ) == sw::ShopResult::NotEnoughMoney );
+    SW_EXPECT_EQUAL( int64( 30 ), fixture._wallet.getBalance( gold ) );
+    SW_EXPECT_EQUAL( 0, fixture._inventory.getItemCount( sw::hashed_string( "sword" ) ) );
+
+    fixture._wallet.add( gold, 100 );
+    SW_EXPECT_TRUE( fixture._shop.buy( general, sw::hashed_string( "sword" ), 1, fixture._wallet, fixture._inventory ) == sw::ShopResult::Ok );
+    SW_EXPECT_TRUE( fixture._shop.buy( general, sw::hashed_string( "sword" ), 1, fixture._wallet, fixture._inventory ) == sw::ShopResult::OutOfStock );
+}
+
+/** @brief [ShopPurchaseTest] 가방에 다 들어가지 않는 사기는 돈 · 가방 · 재고를 그대로 둔다(넣기를 돈보다 먼저 하고, 지면 넣기 전 가방으로 되돌린다) */
+SW_TEST_CASE( ShopPurchaseTest, ShopBuyWithoutRoomKeepsMoneyBagAndStock )
+{
+    LocalShopFixture        fixture;
+    const sw::hashed_string gold( "Gold" );
+    const sw::hashed_string general( "general" );
+    const sw::hashed_string potion( "potion" );
+    fixture._wallet.add( gold, 1000 );
+    for ( int32 stack = 0; stack < 3; ++stack )
+    {
+        SW_REQUIRE_TRUE( fixture._shop.buy( general, potion, 10, fixture._wallet, fixture._inventory ) == sw::ShopResult::Ok );
+    }
+    SW_REQUIRE_EQUAL( 1, fixture._inventory.countEmptySlots() );
+    const int64  balance  = fixture._wallet.getBalance( gold );
+    const uint32 revision = fixture._inventory.getRevision();
+    const int32  stock    = fixture._shop.getStockCount( general, sw::hashed_string( "sword" ) );
+
+    // 빈 칸 하나에 포션 11 개(겹침 10)는 들어가지 않는다
+    SW_EXPECT_TRUE( fixture._shop.buy( general, potion, 11, fixture._wallet, fixture._inventory ) == sw::ShopResult::NoRoom );
+    SW_EXPECT_EQUAL( balance, fixture._wallet.getBalance( gold ) );
+    SW_EXPECT_EQUAL( revision, fixture._inventory.getRevision() );
+    SW_EXPECT_EQUAL( 30, fixture._inventory.getItemCount( potion ) );
+    SW_EXPECT_EQUAL( stock, fixture._shop.getStockCount( general, sw::hashed_string( "sword" ) ) );
+}
+
+/** @brief [ShopPurchaseTest] 오프라인 공급자는 가방 주인이 시작 전이면(가방을 빌릴 수 없으면) 사지 않고 Rejected 로 한 번 답한다. 지갑은 그대로다 */
+SW_TEST_CASE( ShopPurchaseTest, LocalBuyRejectsWithoutStartedCharacter )
 {
     LocalShopFixture fixture;
     fixture._wallet.add( sw::hashed_string( "Gold" ), 70 );
-    const uint32 revision = fixture._provider.getRevision();
-
-    const sw::ShopPurchaseReceipt bought = fixture.buy( fixture.findOffer( "potion" ), 2 );
-    SW_EXPECT_TRUE( bought._status == sw::ShopPurchaseStatus::Succeeded );
-    SW_EXPECT_EQUAL( int64( 40 ), bought._paid );
-    SW_EXPECT_EQUAL( int64( 30 ), fixture._provider.getBalance( sw::hashed_string( "Gold" ) ) );
-    SW_EXPECT_EQUAL( 2, fixture._inventory.getItemCount( sw::hashed_string( "potion" ) ) );
-    SW_EXPECT_TRUE( fixture._provider.getRevision() != revision );
-
-    const sw::ShopPurchaseReceipt poor = fixture.buy( fixture.findOffer( "sword" ), 1 );
-    SW_EXPECT_TRUE( poor._status == sw::ShopPurchaseStatus::NotEnoughMoney );
-    SW_EXPECT_EQUAL( int64( 0 ), poor._paid );
-    SW_EXPECT_EQUAL( int64( 30 ), fixture._wallet.getBalance( sw::hashed_string( "Gold" ) ) );
-    SW_EXPECT_EQUAL( 0, fixture._inventory.getItemCount( sw::hashed_string( "sword" ) ) );
-
-    fixture._wallet.add( sw::hashed_string( "Gold" ), 100 );
-    const sw::ShopOffer sword = fixture.findOffer( "sword" );
-    SW_EXPECT_TRUE( fixture.buy( sword, 1 )._status == sw::ShopPurchaseStatus::Succeeded );
-    SW_EXPECT_TRUE( fixture.buy( sword, 1 )._status == sw::ShopPurchaseStatus::OutOfStock );
-    SW_EXPECT_TRUE( fixture.buy( fixture.findOffer( "potion" ), 11 )._status == sw::ShopPurchaseStatus::Rejected ); // 겹침 수(10) 위
+    const sw::ShopPurchaseReceipt refused = fixture.buy( fixture.findOffer( "potion" ), 1 );
+    SW_EXPECT_TRUE( refused._status == sw::ShopPurchaseStatus::Rejected );
+    SW_EXPECT_EQUAL( int64( 0 ), refused._paid );
+    SW_EXPECT_EQUAL( int64( 70 ), fixture._provider.getBalance( sw::hashed_string( "Gold" ) ) );
 }
 
 // 화면이 공급자보다 오래 살지 않는다 — 공급자가 먼저 사라지면 묶인 화면에 알리고, 화면이 먼저 풀면 알리지 않는다(게임 인스턴스 재시작 뒤 날 포인터 호출 결함).
@@ -164,18 +200,22 @@ SW_TEST_CASE( ShopPurchaseTest, ProviderReleaseNotifiesTheBoundScreenOnce )
     SW_EXPECT_EQUAL( releasedCount, 1 );
 }
 
-/** @brief [ShopPurchaseTest] 명령 트랙에 싣는 구매 바이트는 상품 id · 수량을 그대로 돌려주고, 잘린 바이트는 거절한다 */
+/** @brief [ShopPurchaseTest] 명령 트랙에 싣는 구매 명령(`InventoryCommandKind::Buy`)은 상품 id · 수량을 그대로 돌려주고, 잘린 바이트는 거절한다 */
 SW_TEST_CASE( ShopPurchaseTest, PurchaseBytesRoundTrip )
 {
+    sw::InventoryCommand bought{};
+    bought._kind   = sw::InventoryCommandKind::Buy;
+    bought._itemID = sw::hashed_string( "potion" );
+    bought._count  = 3;
     sw::BitWriter writer;
-    sw::LocalShopPurchaseProvider::writePurchase( writer, "potion", 3 );
-    sw::hashed_string offerID;
-    int32             count = 0;
-    sw::BitReader     reader( writer.getBytes().data(), writer.getByteCount() );
-    SW_REQUIRE_TRUE( sw::LocalShopPurchaseProvider::readPurchase( reader, offerID, count ) );
-    SW_EXPECT_TRUE( offerID == sw::hashed_string( "potion" ) );
-    SW_EXPECT_EQUAL( 3, count );
+    bought.write( writer );
+    sw::InventoryCommand loaded{};
+    sw::BitReader        reader( writer.getBytes().data(), writer.getByteCount() );
+    SW_REQUIRE_TRUE( loaded.read( reader ) );
+    SW_EXPECT_TRUE( loaded._kind == sw::InventoryCommandKind::Buy );
+    SW_EXPECT_TRUE( loaded._itemID == sw::hashed_string( "potion" ) );
+    SW_EXPECT_EQUAL( 3, loaded._count );
 
     sw::BitReader cut( writer.getBytes().data(), 2 );
-    SW_EXPECT_FALSE( sw::LocalShopPurchaseProvider::readPurchase( cut, offerID, count ) );
+    SW_EXPECT_FALSE( loaded.read( cut ) );
 }

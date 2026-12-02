@@ -1,6 +1,6 @@
 /**
  * @file InventoryCommand.h
- * @brief 가방 · 장비 칸 조작 하나(옮기기 · 나누기 · 버리기 · 장착 · 해제 · 사용 · 정렬)를 값 하나로 적은 명령입니다. 화면 · 패드 · 서버가 같은 명령과 같은 검사를 거칩니다.
+ * @brief 가방을 바꾸는 명령 하나(칸 조작 · 장착 · 줍기 · 제작 · 사기)를 값 하나로 적은 명령입니다. 화면 · 패드 · 개발 명령 · 서버가 같은 명령과 같은 검사를 거치고, 리플레이 명령 트랙의 바이트도 이 형식 하나입니다.
  * @details 멀티플레이에서는 클라이언트가 이 명령을 요청으로 보내고 서버가 같은 `validate` 를 거쳐 정본 인벤토리에 적용한다(언리얼 Lyra 의 인벤토리 이동 서버 RPC, 유니티 Netcode 의 ServerRpc).
  *          검사는 형식 한 곳이다 — 범위 밖 칸 · 0 이하 수량 · 가진 것보다 많은 수량(복제) · 같은 칸으로의 이동은 적용 전에 거절한다. 그래서 화면에서 막은 길과 서버가 막는 길이 갈리지 않는다.
  */
@@ -35,7 +35,10 @@ namespace sw
         Sort,             ///< 가방을 정렬하고 겹칠 수 있는 것을 합친다
         Give,             ///< 새 아이템 `_itemID` 를 `_count` 개 가방에 넣는다(개발 명령 · 보상)
         SetCustomization, ///< 장비 칸 `_equipSlot` 에 낀 인스턴스의 꾸미기 값 `_value` 하나를 바꾼다(염색). 스키마가 필요해 `CharacterEquipmentComponent` 가 적용한다
-        PickUp            ///< 월드 아이템 오브젝트 `_pickupName` 을 통째로 가방에 줍는다. 월드가 필요해 `CharacterEquipmentComponent` 가 적용한다
+        PickUp,           ///< 월드 아이템 오브젝트 `_pickupName` 을 통째로 가방에 줍는다. 월드가 필요해 `CharacterEquipmentComponent` 가 적용한다
+        Craft,            ///< 레시피 `_itemID` 를 `_count` 번 제작 대기열에 넣는다(재료가 가방에서 나간다). 대기열을 든 쪽(`Crafter` 의 주인)이 적용한다
+        CancelCraft,      ///< 제작 대기열 `_fromSlot` 번을 빼고 재료를 가방에 돌려준다. 대기열을 든 쪽이 적용한다
+        Buy               ///< 가게 상품 `_itemID` 를 `_count` 개 사서 가방에 넣는다. 가게 · 지갑을 든 쪽(`ShopManager` 의 주인)이 적용한다
     };
 
     /** @brief 명령 검사 · 적용의 결과입니다. 가방 화면의 상태 줄은 `DisplayName` 이다(`LocalizedText::makeEnumKey`). */
@@ -60,22 +63,23 @@ namespace sw
         static constexpr int32 kNoSlot = -1;
 
         hashed_string        _equipSlot{};         ///< `Equip` · `Unequip` · `SetCustomization` 의 장비 칸 이름
-        hashed_string        _itemID{};            ///< `Give` 의 아이템 id
+        hashed_string        _itemID{};            ///< `Give` 의 아이템 id, `Craft` 의 레시피 id, `Buy` 의 상품 id
         hashed_string        _pickupName{};        ///< `PickUp` 의 월드 아이템 오브젝트 이름
         CustomizationValue   _value{};             ///< `SetCustomization` 의 값
-        int32                _fromSlot{ kNoSlot }; ///< 가방 칸(Move · Split · Drop · Equip · Use)
+        int32                _fromSlot{ kNoSlot }; ///< 가방 칸(Move · Split · Drop · Equip · Use), `CancelCraft` 의 대기열 번호
         int32                _toSlot{ kNoSlot };   ///< 가방 칸(Move)
-        int32                _count{ 0 };          ///< Split · Drop · Give 의 수량
+        int32                _count{ 0 };          ///< Split · Drop · Give · Craft · Buy 의 수량
         InventoryCommandKind _kind{ InventoryCommandKind::Move };
 
         /**
          * @brief 지금 가방 @p bag 과 장비 @p equipment 에 대해 이 명령이 적용될 수 있는지 봅니다. 바꾸지 않습니다. 서버는 받은 요청을 이것으로 먼저 거른다.
-         * @details `SetCustomization` 는 칸에 낀 것이 있는지까지 보고, `PickUp` 은 늘 Ok 다. 값 · 월드 아이템 검사는 적용하는 `CharacterEquipmentComponent` 가 한다.
+         * @details `SetCustomization` 는 칸에 낀 것이 있는지까지 보고, `PickUp` · `Craft` · `CancelCraft` · `Buy` 는 늘 Ok 다. 값 · 월드 아이템 검사는 적용하는 `CharacterEquipmentComponent` 가,
+         *          레시피 · 상품 검사는 대기열(`Crafter`) · 가게(`ShopManager`)가 한다.
          */
         [[nodiscard]] InventoryCommandResult validate( const Inventory& bag, const Equipment& equipment ) const;
         /**
          * @brief 검사한 뒤 적용합니다. 실패하면 아무것도 바뀌지 않습니다. `Drop` 이 꺼낸 조각(개체 상태째)은 @p outListDropped 뒤에 붙습니다 — 월드에 놓는 일은 부르는 쪽이다.
-         * @details `Use` 는 하나를 소비만 한다(쓰임 `_useEffect` 의 효과는 게임이 이 결과를 보고 건다). `SetCustomization` · `PickUp` 은 가방 · 장비만으로 적용할 수 없어 `InvalidSlot` 이다.
+         * @details `Use` 는 하나를 소비만 한다(쓰임 `_useEffect` 의 효과는 게임이 이 결과를 보고 건다). `SetCustomization` · `PickUp` · `Craft` · `CancelCraft` · `Buy` 는 가방 · 장비만으로 적용할 수 없어 `InvalidSlot` 이다.
          */
         [[nodiscard]] InventoryCommandResult apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outListDropped ) const;
 
