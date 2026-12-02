@@ -7,8 +7,10 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Reflection/ReflectionMacros.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/World/Spline/SplinePath.h"
@@ -28,11 +30,20 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( SplineComponent );
 
+        /** @brief 굳힌 월드 조절점(상태 칸)을 코덱 상태로도 싣는다. 시작이 지금 변환으로 굳힌 뒤 열기가 읽은 점으로 덮는다(`StateIO::reflected`). */
+        static constexpr bool kStateBytesRoot = true;
+
         SplineComponent();
         ~SplineComponent() override = default;
 
         void onBeginPlay() override;
+        void onEndPlay() override;
         void onPostLoad() override;
+        /** @brief 읽은 굳힌 점으로 월드 곡선을 다시 세운다. 조절점 수와 맞지 않거나 읽기를 거절했으면 지금 변환으로 굳힌다. */
+        void onStateApplied( bool bRestored ) override;
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 받은 상태는 시작이 지금 변환으로 굳힌 뒤에 연다. 언리얼 BeginPlay 뒤 리플레이 스트림 적용, 유니티 `OnAfterDeserialize` 자리다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
         void onPropertyChanged( hashed_string propertyName ) override;
 
         /** @brief 조절점, 방식, 닫힘을 한 번에 바꾸고 곡선을 다시 만듭니다. */
@@ -56,7 +67,7 @@ namespace sw
 
     private:
         void rebuildLocalPath();
-        /** @brief 되살린 곡선이면 굳혀 둔 월드 조절점으로 월드 곡선을 세우고 true 입니다(`isStateRestored`). 아니면 false — 부르는 쪽이 지금 변환으로 굳힌다. */
+        /** @brief 굳혀 둔 월드 조절점이 조절점 수와 맞으면 그 점으로 월드 곡선을 세우고 true 입니다. 아니면 false 이고 부르는 쪽이 지금 변환으로 굳힌다. */
         bool restoreBakedWorldPath();
 
     private:
@@ -72,8 +83,9 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<float3> _listBakedWorldPoint{};
 
-        SW_TRANSIENT SplinePath _localPath;
-        SW_TRANSIENT SplinePath _worldPath;
-        SW_TRANSIENT uint32     _pathRevision;
+        SW_TRANSIENT SplinePath             _localPath;
+        SW_TRANSIENT SplinePath             _worldPath;
+        SW_CODEC_STATE DeferredStateRestore _restore; ///< 시작 전에 받은 상태
+        SW_TRANSIENT uint32                 _pathRevision;
     };
 } // namespace sw

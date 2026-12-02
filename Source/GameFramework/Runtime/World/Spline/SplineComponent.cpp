@@ -6,13 +6,23 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/Reflection/TypeFqn.h"
+
+#include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 굳힌 월드 조절점을 모든 게임의 상태 스냅샷에 싣는다. */
+        const StatefulComponentRegistrar<SplineComponent> s_splineComponentStateRegistration{ "SplineComponent" };
+    } // namespace
+
     SplineComponent::SplineComponent()
         : _bClosed{ SW_FALSE }
         , _localPath{}
         , _worldPath{}
+        , _restore{}
         , _pathRevision{ 0 }
     {
     }
@@ -21,21 +31,37 @@ namespace sw
     {
         SceneComponent::onBeginPlay();
         rebuildLocalPath();
-        if ( restoreBakedWorldPath() == false )
-            bakeWorldPath();
+        bakeWorldPath();
+        (void)_restore.open( *this ); // 받은 상태가 있으면 `onStateApplied` 가 읽은 점으로 다시 세운다
+    }
+
+    void SplineComponent::onEndPlay()
+    {
+        _restore.close();
+        SceneComponent::onEndPlay();
     }
 
     void SplineComponent::onPostLoad()
     {
         SceneComponent::onPostLoad();
         rebuildLocalPath();
-        if ( restoreBakedWorldPath() == false )
+        bakeWorldPath();
+    }
+
+    void SplineComponent::onStateApplied( bool bRestored )
+    {
+        if ( bRestored == false || restoreBakedWorldPath() == false )
             bakeWorldPath();
+    }
+
+    void SplineComponent::serializeState( StateIO& io )
+    {
+        io.reflected( *this );
     }
 
     bool SplineComponent::restoreBakedWorldPath()
     {
-        if ( isStateRestored() == false || _listBakedWorldPoint.size() != _listControlPoint.size() )
+        if ( _listBakedWorldPoint.size() != _listControlPoint.size() )
             return false;
         ++_pathRevision;
         if ( _worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ) == false )
