@@ -304,7 +304,13 @@ SW_TEST_CASE( PhysicsSoftBodyTest, SimulationStateReplaysClothExactly )
         differingCount += bSame ? 0u : 1u;
     }
     SW_EXPECT_EQUAL( 0u, differingCount );
-    SW_EXPECT_TRUE( listExpected.back()._y < 0.5f ); // 기록한 구간에 바닥까지 내려왔다
+    // 기록한 구간에 바닥까지 내려왔다. 닿은 뒤 천이 쓰러지며 아래 정점이 다시 올라가므로 마지막 값이 아니라 구간의 가장 낮은 높이를 본다.
+    float32 lowestY = listExpected.front()._y;
+    for ( const float3& vertex : listExpected )
+    {
+        lowestY = MathUtil::min( lowestY, vertex._y );
+    }
+    SW_EXPECT_TRUE( lowestY < 0.1f );
 }
 
 /** @brief [PhysicsSoftBodyTest] 지운 핸들은 무효이고 정점을 주지 않는다. 다시 만든 바디가 같은 칸을 써도 옛 핸들은 살아나지 않는다. 반복 수는 1 이상이다 */
