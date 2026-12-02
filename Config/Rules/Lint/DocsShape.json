@@ -7,5 +7,14 @@
             "^#{2,}\\s.*(지킬 결정|사용자 결정|이름 결정)": "결정 · 규칙은 docs/agents/ 의 주제 문서로(AGENTS.md 목차 — 이름은 NamingCpp, 게임 범위는 Gameplay, 라이선스는 FolderLayout 콘텐츠), 사용자에게 받을 것은 '사용자에게 받을 것' 절로",
             "남김\\s*[(:]": "하지 않기로 한 목록은 NEXT 에 두지 않는다 — 까닭은 커밋 메시지에, 지킬 규칙이면 docs/agents/ 의 주제 문서로"
         }
+    },
+    "_links": {
+        "_comment": "git 이 아는 .md(ThirdParty 빼고)의 가리킴 검사. roots: 백틱 안 낱말이 이 앞머리로 시작하면 저장소 상대 경로로 본다. skip: 건너뛸 경로 정규식(글롭 · 자리표시 · git 밖 생성물).",
+        "roots": ["Source/", "Scripts/", "Config/", "Test/", "docs/", "Content/", "cmake/", ".claude/"],
+        "skip": [
+            "[*?<>{}$]",
+            "\\.\\.\\.|…",
+            "\\[[^\\]]*\\]"
+        ]
     }
 }
