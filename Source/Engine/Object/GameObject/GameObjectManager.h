@@ -84,7 +84,8 @@ namespace sw
     struct ComponentPoolEntry;
     struct GPULight;
     struct ScenePreviewPolicy;
-    struct SceneSimulationRestoreContext;
+    struct SubsystemSimulationEntry;
+    struct SubsystemSimulationRestoreContext;
     struct SceneTransformWrite;
     struct TypeInfo;
     enum class FixedStepGroup : uint8;  ///< 정의는 `Tick/FixedStepContext.h`
@@ -625,17 +626,12 @@ namespace sw
         void collectSubsystemLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const;
         /** @brief 모든 씬 서브시스템이 입자 그리기를 냅니다(`ISceneSubsystem::contributeParticles`). */
         void collectServiceParticles( ISceneParticleSink& sink ) const;
-        /**
-         * @brief 리플레이 · 되감기 키에 실을 씬 서브시스템의 시뮬레이션 상태를 @p outBytes 에 씁니다(게임 스레드, 틱 밖).
-         * @details 등록 줄이 `SceneSimulationState::carried` 를 고른 서브시스템만, 씬 서브시스템 차례로 [이름 · 판 번호 · 길이 · 바이트] 덩이를 싣는다(`SceneSimulationState.h`).
-         *          한 서브시스템이라도 뜨지 못하면 false 입니다(까닭은 그 서브시스템이 남긴다).
-         */
+        /** @brief 씬 서브시스템과 등록 줄의 시뮬레이션 상태 선언을 씬 서브시스템 차례로 @p outListEntry 에 채웁니다(`SubsystemSimulationChunks::write` 가 걷는다). */
+        void collectSimulationStateEntries( vector<SubsystemSimulationEntry>& outListEntry ) const;
+        /** @brief 씬 서브시스템만의 키 덩이를 @p outBytes 에 씁니다(`SubsystemSimulationChunks::write`). 게임 스레드, 틱 밖. */
         [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
-        /**
-         * @brief `writeSimulationState` 의 바이트로 서브시스템을 되돌립니다. 씬 스냅숏 복원 뒤에 부릅니다.
-         * @details 모든 덩이를 먼저 읽고 맞춘다. 모르는 이름 · 빠진 서브시스템 · 판 번호가 다른 덩이 · 깨진 바이트면 아무 서브시스템도 부르지 않고 오류를 남기며 false 입니다.
-         */
-        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context );
+        /** @brief `writeSimulationState` 의 바이트로 씬 서브시스템을 되돌립니다(`SubsystemSimulationChunks::restore`). 씬 스냅숏 복원 뒤에 부릅니다. */
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
 
         /**
          * @brief GameObject 를 자식과 함께 지연 삭제 큐에 넣습니다(언리얼 `DestroyActor` 가 붙은 액터를 함께 없애는 것과 같다).

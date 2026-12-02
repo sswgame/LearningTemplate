@@ -148,7 +148,7 @@ namespace sw
 namespace sw
 {
     SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::AnimatorState, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ),
-                        SceneSimulationState::carried( 0 ) )
+                        SubsystemSimulationState::carried( 0 ) )
 
     bool AnimationSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
     {
@@ -174,7 +174,7 @@ namespace sw
         return true;
     }
 
-    bool AnimationSubsystem::restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context )
+    bool AnimationSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
     {
         constexpr size_t kUnitBytes = sizeof( uint64 ) * 2 + sizeof( uint32 );
         ByteReader       reader{ bytes.data(), bytes.size() };

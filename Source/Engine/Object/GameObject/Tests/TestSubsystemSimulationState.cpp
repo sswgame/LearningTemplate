@@ -5,11 +5,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Subsystem/SubsystemSimulationState.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSimulationState.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 
 using namespace sw;
@@ -33,7 +33,7 @@ namespace
             ByteOrderCodec::appendUint32( outBytes, _value );
             return true;
         }
-        bool restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context ) override
+        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
         {
             (void)context;
             ByteReader   reader{ bytes.data(), bytes.size() };
@@ -56,8 +56,8 @@ namespace
     };
 
     // 등록 매크로가 거는 형식 검사: 재정의했으면 `carried`, 아니면 다른 둘만 고를 수 있다.
-    static_assert( SceneSimulationState::isDeclaredBy<StateProbeSubsystem>(), "a subsystem overriding the simulation state hooks is detected" );
-    static_assert( SceneSimulationState::isDeclaredBy<QuietProbeSubsystem>() == false, "a subsystem without the hooks is not detected" );
+    static_assert( SubsystemSimulationState::isDeclaredBy<StateProbeSubsystem>(), "a subsystem overriding the simulation state hooks is detected" );
+    static_assert( SubsystemSimulationState::isDeclaredBy<QuietProbeSubsystem>() == false, "a subsystem without the hooks is not detected" );
 
     /** @brief 테스트 동안만 등록 줄을 올립니다. */
     struct ScopedSubsystemRegistration
@@ -76,7 +76,7 @@ namespace
 
     SceneSubsystemRegistration makeProbeLine( uint32 version )
     {
-        return SceneSubsystemRegistration{ "StateProbeSubsystem", &createSceneSubsystem<StateProbeSubsystem>, SceneFrameStep::Animation, SceneFrameAccess{}, SceneFrameStep::Count, SceneFrameAccess{}, SceneSimulationState::carried( version ) };
+        return SceneSubsystemRegistration{ "StateProbeSubsystem", &createSceneSubsystem<StateProbeSubsystem>, SceneFrameStep::Animation, SceneFrameAccess{}, SceneFrameStep::Count, SceneFrameAccess{}, SubsystemSimulationState::carried( version ) };
     }
 
     /** @brief 탐침이 든 매니저에서 값 @p value 를 실은 키를 뜹니다. */
@@ -99,7 +99,7 @@ SW_TEST_CASE( SceneSimulationStateTest, RegisteredChunkRoundTrips )
     const ScopedSubsystemRegistration   scope{ line };
     GameObjectManager                   manager;
     const unordered_map<uint64, uint64> mapObjectID;
-    SW_REQUIRE_TRUE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SceneSimulationRestoreContext{ mapObjectID } ) );
+    SW_REQUIRE_TRUE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 0x5eedu, manager.getSubsystem<StateProbeSubsystem>()._value );
 }
 
@@ -110,8 +110,8 @@ SW_TEST_CASE( SceneSimulationStateTest, UnknownChunkIsRejected )
     SW_REQUIRE_TRUE( captureWithProbe( 7u, bytes ) );
     GameObjectManager                   manager; // 탐침이 없다
     const unordered_map<uint64, uint64> mapObjectID;
-    SW_EXPECT_LOG( "GameObjectManager.SimulationStateUnknown" );
-    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SceneSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_LOG( "SubsystemSimulationChunks.Unknown" );
+    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
 }
 
 /** @brief [SceneSimulationStateTest] 싣는 서브시스템의 덩이가 키에 없으면 빠진 덩이로 거절하고, 아무것도 바꾸지 않는다 */
@@ -127,8 +127,8 @@ SW_TEST_CASE( SceneSimulationStateTest, MissingChunkIsRejected )
     GameObjectManager                 manager;
     manager.getSubsystem<StateProbeSubsystem>()._value = 3u;
     const unordered_map<uint64, uint64> mapObjectID;
-    SW_EXPECT_LOG( "GameObjectManager.SimulationStateMissing" );
-    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SceneSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_LOG( "SubsystemSimulationChunks.Missing" );
+    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 3u, manager.getSubsystem<StateProbeSubsystem>()._value );
 }
 
@@ -141,6 +141,6 @@ SW_TEST_CASE( SceneSimulationStateTest, OtherVersionIsRejected )
     const ScopedSubsystemRegistration   scope{ line };
     GameObjectManager                   manager;
     const unordered_map<uint64, uint64> mapObjectID;
-    SW_EXPECT_LOG( "GameObjectManager.SimulationStateVersion" );
-    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SceneSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_LOG( "SubsystemSimulationChunks.Version" );
+    SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
 }

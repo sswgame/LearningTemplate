@@ -34,7 +34,7 @@ namespace sw
     };
 
     // 키에 싣지 않는다: 2D 그림자 가림막은 그리기 전용이다.
-    SW_SCENE_SUBSYSTEM( Scene2DOccluderProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SceneSimulationState::presentation() )
+    SW_SCENE_SUBSYSTEM( Scene2DOccluderProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SubsystemSimulationState::presentation() )
 
     Scene2DOccluderProviderSubsystem::Scene2DOccluderProviderSubsystem( GameObjectManager& manager )
         : _manager{ manager }
