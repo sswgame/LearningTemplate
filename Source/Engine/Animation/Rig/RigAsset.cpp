@@ -188,9 +188,9 @@ namespace sw
 
     bool RigAsset::parseRoot( const XMLNode& root, ValidationContext& issues )
     {
-        RigXMLReader       reader( root, issues );
-        RigAssetRootParams rootParams;
-        if ( reader.readProperties( rootParams ) == false )
+        RigXMLReader reader( root, issues );
+        const auto [rootParams, bRootRead] = reader.readProperties<RigAssetRootParams>();
+        if ( bRootRead == false )
             return false;
         _bPlanar                 = rootParams._bPlanar ? SW_TRUE : SW_FALSE;
         const RigXMLList targets = reader.readArray( "targets", Requirement::Optional );
@@ -217,10 +217,9 @@ namespace sw
 
     bool RigAsset::parseTarget( const XMLNode& value, ValidationContext& issues )
     {
-        RigXMLReader    reader( value, issues );
-        RigTargetParams params;
-        bool            bOk = reader.readProperties( params );
-        bOk                 = reader.finish() && bOk;
+        RigXMLReader reader( value, issues );
+        auto [params, bOk] = reader.readProperties<RigTargetParams>();
+        bOk                = reader.finish() && bOk;
         if ( bOk == false )
             return false;
         RigTargetDef target{};

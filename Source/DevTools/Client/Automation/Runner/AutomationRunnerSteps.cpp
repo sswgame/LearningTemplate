@@ -71,11 +71,11 @@ namespace sw
 
             [[nodiscard]] static expected<SlotStepArgs> parseSlotStep( const AutomationStep& step )
             {
-                AutomationSlotStepParams params;
-                const expected<void>     read = step.readProperties( params );
+                const expected<AutomationSlotStepParams> read = step.readProperties<AutomationSlotStepParams>();
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                SlotStepArgs args;
+                const AutomationSlotStepParams& params = *read;
+                SlotStepArgs                    args;
                 args._holdFrameCount = params._hold;
                 if ( InputSlot::tryParse( params._slot, args._slot ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown slot (Key.E · Mouse.Left · Gamepad.A · Gamepad1.A)", params._slot } );
@@ -106,11 +106,11 @@ namespace sw
 
             static expected<void> validateVariable( const AutomationStep& step )
             {
-                AutomationVariableParams params;
-                const expected<void>     read = step.readProperties( params );
+                const expected<AutomationVariableParams> read = step.readProperties<AutomationVariableParams>();
                 if ( read.has_value() == false )
-                    return read;
-                const expected<GlobalVariableInfo*> info = findRegisteredVariable( params._name );
+                    return unexpected( read.error() );
+                const AutomationVariableParams&     params = *read;
+                const expected<GlobalVariableInfo*> info   = findRegisteredVariable( params._name );
                 if ( info.has_value() == false )
                     return unexpected( info.error() );
                 return {};
@@ -228,18 +228,16 @@ namespace sw
 
             static expected<void> validateExpect( const AutomationStep& step )
             {
-                AutomationExpectParams params;
-                return step.readProperties( params, { "equals", "near", "atLeast", "atMost", "increaseBy" } ).and_then( [&]()
+                return step.readProperties<AutomationExpectParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } ).and_then( [&]( const AutomationExpectParams& )
                 { return validateWatchComparison( step ); } );
             }
 
             /** @brief `WaitUntil` 입니다. 그 프레임에 혼자 있는지는 준비 함수(`AutomationRunnerEngineSteps::prepareWaitUntil`)가 시나리오 전체를 보고 확인합니다. */
             static expected<void> validateWaitUntil( const AutomationStep& step )
             {
-                AutomationWaitUntilParams params;
-                const expected<void>      read = step.readProperties( params, { "equals", "near", "atLeast", "atMost", "increaseBy" } );
+                const expected<AutomationWaitUntilParams> read = step.readProperties<AutomationWaitUntilParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } );
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
                 const uint32 timeoutCount = ( step.findAttribute( "timeoutFrames" ) != nullptr ? 1u : 0u ) + ( step.findAttribute( "timeoutSeconds" ) != nullptr ? 1u : 0u ) +
                                             ( step.findAttribute( "timeoutWallSeconds" ) != nullptr ? 1u : 0u );
                 if ( timeoutCount > 1 )
@@ -260,8 +258,7 @@ namespace sw
             /** @brief `ExpectVisited` 입니다. `is`(그 값을 한 번이라도 거쳤다) 또는 `sequence`(쉼표로 적은 값을 이 순서로 거쳤다) 하나와 `since`(프레임) 입니다. */
             static expected<void> validateExpectVisited( const AutomationStep& step )
             {
-                AutomationExpectVisitedParams params;
-                const expected<void>          read = step.readProperties( params ).and_then( [&]()
+                const expected<void> read = step.readProperties<AutomationExpectVisitedParams>().and_then( [&]( const AutomationExpectVisitedParams& )
                 { return validateWatchReference( step ); } );
                 if ( read.has_value() == false )
                     return read;
@@ -273,16 +270,14 @@ namespace sw
             /** @brief `Record` 입니다. 감시 값 값을 보고의 `records` 에 남깁니다. */
             static expected<void> validateRecord( const AutomationStep& step )
             {
-                AutomationRecordParams params;
-                return step.readProperties( params ).and_then( [&]()
+                return step.readProperties<AutomationRecordParams>().and_then( [&]( const AutomationRecordParams& )
                 { return validateWatchReference( step ); } );
             }
 
             /** @brief `Store` 입니다. 감시 값 값을 `as` 이름으로 기억합니다(뒤 단계의 `sameAs` · `differsFrom` 이 비교한다). */
             static expected<void> validateStore( const AutomationStep& step )
             {
-                AutomationStoreParams params;
-                return step.readProperties( params ).and_then( [&]()
+                return step.readProperties<AutomationStoreParams>().and_then( [&]( const AutomationStoreParams& )
                 { return validateWatchReference( step ); } );
             }
 
@@ -290,10 +285,10 @@ namespace sw
             {
                 // 사건은 로그 id 로만 센다 — 문장으로 세면 문구를 고칠 때 단언이 조용히 낡는다. contains 는 그 id 줄의 값(경로 · 수)을 좁히는 데만 쓴다.
                 // 세려는 줄에 id 가 없으면 소스에서 `SW_LOG_*_ID` 로 쓴다.
-                AutomationExpectLogParams params;
-                const expected<void>      read = step.readProperties( params );
+                const expected<AutomationExpectLogParams> read = step.readProperties<AutomationExpectLogParams>();
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
+                const AutomationExpectLogParams& params = *read;
                 if ( params._count.has_value() == params._atLeast.has_value() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of count · atLeast" } );
                 return {};
@@ -301,10 +296,10 @@ namespace sw
 
             static expected<void> validateExpectImagesDiffer( const AutomationStep& step )
             {
-                AutomationExpectImagesDifferParams params;
-                const expected<void>               read = step.readProperties( params );
+                const expected<AutomationExpectImagesDifferParams> read = step.readProperties<AutomationExpectImagesDifferParams>();
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
+                const AutomationExpectImagesDifferParams& params = *read;
                 if ( params._minDiffering > params._maxDiffering )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "minDiffering must not exceed maxDiffering" } );
                 AutomationImageRegion region{};
@@ -368,11 +363,11 @@ namespace sw
 
         [[nodiscard]] static expected<void> prepareWheel( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner&        runner = asRunner( context );
-            AutomationAxisPairParams args;
-            const expected<void>     read = step.readProperties( args );
+            AutomationRunner&                        runner = asRunner( context );
+            const expected<AutomationAxisPairParams> read   = step.readProperties<AutomationAxisPairParams>();
             if ( read.has_value() == false )
-                return read;
+                return unexpected( read.error() );
+            const AutomationAxisPairParams& args = *read;
             if ( args._y != 0.0f )
                 runner._inputScript.addEvent( step._frameIndex, RawInputEvent::makeMouseWheel( args._y ) );
             if ( args._x != 0.0f )
@@ -382,11 +377,11 @@ namespace sw
 
         [[nodiscard]] static expected<void> prepareMouseDelta( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner&        runner = asRunner( context );
-            AutomationAxisPairParams args;
-            const expected<void>     read = step.readProperties( args );
+            AutomationRunner&                        runner = asRunner( context );
+            const expected<AutomationAxisPairParams> read   = step.readProperties<AutomationAxisPairParams>();
             if ( read.has_value() == false )
-                return read;
+                return unexpected( read.error() );
+            const AutomationAxisPairParams& args = *read;
             runner._inputScript.addMouseDelta( step._frameIndex, args._x, args._y );
             return {};
         }
@@ -399,12 +394,12 @@ namespace sw
             const bool           bNoWindowForPointer = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
             if ( bNoWindowForPointer )
                 return unexpected( Error{ ErrorKind::Unsupported, "no window to place the pointer in" } );
-            AutomationMousePositionParams args;
-            const expected<void>          read = step.readProperties( args );
+            const expected<AutomationMousePositionParams> read = step.readProperties<AutomationMousePositionParams>();
             if ( read.has_value() == false )
-                return read;
-            const float32 maxX = static_cast<float32>( pWindow->getWidth() - 1 );
-            const float32 maxY = static_cast<float32>( pWindow->getHeight() - 1 );
+                return unexpected( read.error() );
+            const AutomationMousePositionParams& args = *read;
+            const float32                        maxX = static_cast<float32>( pWindow->getWidth() - 1 );
+            const float32                        maxY = static_cast<float32>( pWindow->getHeight() - 1 );
             runner._inputScript.addMousePosition( step._frameIndex, MathUtil::roundToInt<int32>( args._x * maxX ), MathUtil::roundToInt<int32>( args._y * maxY ) );
             return {};
         }
@@ -417,12 +412,12 @@ namespace sw
             const bool           bNoWindowForTouch = pWindow == nullptr || pWindow->getWidth() == 0 || pWindow->getHeight() == 0;
             if ( bNoWindowForTouch )
                 return unexpected( Error{ ErrorKind::Unsupported, "no window to touch" } );
-            AutomationTouchParams args;
-            const expected<void>  read = step.readProperties( args );
+            const expected<AutomationTouchParams> read = step.readProperties<AutomationTouchParams>();
             if ( read.has_value() == false )
-                return read;
-            const int32 x = MathUtil::roundToInt<int32>( args._x * static_cast<float32>( pWindow->getWidth() - 1 ) );
-            const int32 y = MathUtil::roundToInt<int32>( args._y * static_cast<float32>( pWindow->getHeight() - 1 ) );
+                return unexpected( read.error() );
+            const AutomationTouchParams& args = *read;
+            const int32                  x    = MathUtil::roundToInt<int32>( args._x * static_cast<float32>( pWindow->getWidth() - 1 ) );
+            const int32                  y    = MathUtil::roundToInt<int32>( args._y * static_cast<float32>( pWindow->getHeight() - 1 ) );
             runner._inputScript.addEvent( step._frameIndex, RawInputEvent::makeTouch( RawInputEventKind::TouchDown, 0, x, y ) );
             runner._inputScript.addSpanEnd( step._frameIndex + args._holdFrameCount, RawInputEvent::makeTouch( RawInputEventKind::TouchUp, 0, x, y ), step._frameIndex );
             return {};
@@ -430,11 +425,11 @@ namespace sw
 
         [[nodiscard]] static expected<void> prepareGamepadAxis( IAutomationStepContext& context, const AutomationStep& step )
         {
-            AutomationRunner&           runner = asRunner( context );
-            AutomationGamepadAxisParams args;
-            const expected<void>        read = step.readProperties( args );
+            AutomationRunner&                           runner = asRunner( context );
+            const expected<AutomationGamepadAxisParams> read   = step.readProperties<AutomationGamepadAxisParams>();
             if ( read.has_value() == false )
-                return read;
+                return unexpected( read.error() );
+            const AutomationGamepadAxisParams& args = *read;
             // 가상 입력 세션의 패드는 끊긴 채 시작하고 끊긴 패드의 스틱은 입력 맵 · 가상 커서가 읽지 않는다 — 축을 내는 단계는 그 패드를 먼저 연결한다.
             runner._inputScript.addGamepadConnection( step._frameIndex, static_cast<uint8>( args._pad ) );
             runner._inputScript.addGamepadAxis( step._frameIndex, static_cast<uint16>( args._axis ), args._value, static_cast<uint8>( args._pad ) );

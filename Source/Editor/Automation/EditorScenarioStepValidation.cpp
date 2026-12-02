@@ -78,11 +78,11 @@ namespace sw::editor
 
     expected<void> EditorScenarioStepValidation::validateClick( const AutomationStep& step )
     {
-        using Internal = EditorScenarioStepValidationInternal;
-        EditorClickParams    params;
-        const expected<void> read = step.readProperties( params );
+        using Internal                         = EditorScenarioStepValidationInternal;
+        const expected<EditorClickParams> read = step.readProperties<EditorClickParams>();
         if ( read.has_value() == false )
-            return read;
+            return unexpected( read.error() );
+        const EditorClickParams& params = *read;
         if ( params._count == 2 && params._state != EditorPressState::Tap )
             return unexpected( Error{ ErrorKind::InvalidArgument, "count=\"2\" (double click) needs a whole click - drop state" } );
         return Internal::validateAnchor( params._anchor ).and_then( [&]()
@@ -91,11 +91,11 @@ namespace sw::editor
 
     expected<void> EditorScenarioStepValidation::validateDrag( const AutomationStep& step )
     {
-        using Internal = EditorScenarioStepValidationInternal;
-        EditorDragParams     params;
-        const expected<void> read = step.readProperties( params );
+        using Internal                        = EditorScenarioStepValidationInternal;
+        const expected<EditorDragParams> read = step.readProperties<EditorDragParams>();
         if ( read.has_value() == false )
-            return read;
+            return unexpected( read.error() );
+        const EditorDragParams& params = *read;
         if ( params._toMark.empty() == false && ( step.findAttribute( "dx" ) != nullptr || step.findAttribute( "dy" ) != nullptr ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "give either toMark or dx/dy, not both" } );
         return Internal::validateAnchor( params._anchor ).and_then( [&]()
@@ -104,12 +104,12 @@ namespace sw::editor
 
     expected<void> EditorScenarioStepValidation::validateHover( const AutomationStep& step )
     {
-        using Internal = EditorScenarioStepValidationInternal;
-        EditorHoverParams    params;
-        const expected<void> read = step.readProperties( params, { "release" } );
+        using Internal                         = EditorScenarioStepValidationInternal;
+        const expected<EditorHoverParams> read = step.readProperties<EditorHoverParams>( { "release" } );
         if ( read.has_value() == false )
-            return read;
-        const bool bRelease = step.findAttribute( "release" ) != nullptr;
+            return unexpected( read.error() );
+        const EditorHoverParams& params   = *read;
+        const bool               bRelease = step.findAttribute( "release" ) != nullptr;
         if ( bRelease == ( params._mark.empty() == false ) )
             return unexpected( Error{ ErrorKind::InvalidArgument, "give either mark (and anchor) or release=\"true\"" } );
         return Internal::validateAnchor( params._anchor );
@@ -117,11 +117,11 @@ namespace sw::editor
 
     expected<void> EditorScenarioStepValidation::validateKey( const AutomationStep& step )
     {
-        EditorKeyParams      params;
-        const expected<void> read = step.readProperties( params );
+        const expected<EditorKeyParams> read = step.readProperties<EditorKeyParams>();
         if ( read.has_value() == false )
-            return read;
-        vector<string_view> listToken;
+            return unexpected( read.error() );
+        const EditorKeyParams& params = *read;
+        vector<string_view>    listToken;
         if ( splitKeyChord( params._key, listToken ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "key must be names joined with '+' (e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );
         return {};
@@ -129,10 +129,10 @@ namespace sw::editor
 
     expected<void> EditorScenarioStepValidation::validateCapture( const AutomationStep& step )
     {
-        EditorCaptureParams  params;
-        const expected<void> read = step.readProperties( params );
+        const expected<EditorCaptureParams> read = step.readProperties<EditorCaptureParams>();
         if ( read.has_value() == false )
-            return read;
+            return unexpected( read.error() );
+        const EditorCaptureParams& params = *read;
         if ( StringUtil::endsWith( params._file, ".png", TextCase::IgnoreCase ) )
             return {};
         return unexpected( Error{ ErrorKind::InvalidArgument, "needs file=\"….png\"", params._file } );

@@ -30,13 +30,12 @@ namespace sw
         {
             static expected<void> validateDevCommand( const AutomationStep& step )
             {
-                AutomationDevCommandParams params;
-                const expected<void>       read = step.readProperties( params );
+                const expected<AutomationDevCommandParams> read = step.readProperties<AutomationDevCommandParams>();
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
 #if !defined( SW_SHIPPING )
                 vector<string> listToken;
-                listToken = StringUtil::splitQuotedTokens( params._line );
+                listToken = StringUtil::splitQuotedTokens( read->_line );
                 if ( listToken.empty() )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "line is empty" } );
                 // 단계 종류 검사와 같은 때(시작 조건이 참인 프레임)라 게임과 에디터 모듈의 명령이 이미 등록되어 있다.

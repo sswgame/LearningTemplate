@@ -97,10 +97,10 @@ namespace sw
 
             static expected<void> validateIntentStep( const AutomationStep& step )
             {
-                ControlIntentStepParams params;
-                const expected<void>    read = step.readProperties( params, { "yaw", "pitch" } );
+                const expected<ControlIntentStepParams> read = step.readProperties<ControlIntentStepParams>( { "yaw", "pitch" } );
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
+                const ControlIntentStepParams& params = *read;
                 for ( const string_view name : { string_view{ "yaw" }, string_view{ "pitch" } } )
                 {
                     const expected<optional<Radians>> angle = readAngle( step, name );

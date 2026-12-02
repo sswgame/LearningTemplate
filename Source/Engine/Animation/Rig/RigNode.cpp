@@ -263,6 +263,8 @@ namespace sw
 
     bool RigNode::parseCommon( RigXMLReader& reader )
     {
-        return reader.readProperties( _common ); // 키 · 기본값 · 범위(가중치 0..1, 화면 크기 >= 0)는 RigNodeCommonParams 의 PROPERTY
+        auto [common, bOk] = reader.readProperties<RigNodeCommonParams>(); // 키 · 기본값 · 범위(가중치 0..1, 화면 크기 >= 0)는 RigNodeCommonParams 의 PROPERTY
+        _common            = common;
+        return bOk;
     }
 } // namespace sw

@@ -71,15 +71,16 @@ SW_TEST_CASE( AutomationStepParamsTest, ScreenshotStabilityReadsEnumeratorNames 
     AutomationStep step;
     step._kind = "Screenshot";
     step._listAttribute.push_back( { "file", "a.ppm" } );
-    AutomationScreenshotParams params;
-    SW_REQUIRE_TRUE( step.readProperties( params ).has_value() );
-    SW_EXPECT_TRUE( params._stability == AutomationScreenshotStability::Render );
+    const expected<AutomationScreenshotParams> render = step.readProperties<AutomationScreenshotParams>();
+    SW_REQUIRE_TRUE( render.has_value() );
+    SW_EXPECT_TRUE( render->_stability == AutomationScreenshotStability::Render );
 
     step._listAttribute.push_back( { "stability", "None" } );
-    SW_REQUIRE_TRUE( step.readProperties( params ).has_value() );
-    SW_EXPECT_TRUE( params._stability == AutomationScreenshotStability::None );
+    const expected<AutomationScreenshotParams> none = step.readProperties<AutomationScreenshotParams>();
+    SW_REQUIRE_TRUE( none.has_value() );
+    SW_EXPECT_TRUE( none->_stability == AutomationScreenshotStability::None );
 
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     step._listAttribute.back()._value = "assets";
-    SW_EXPECT_FALSE( step.readProperties( params ).has_value() );
+    SW_EXPECT_FALSE( step.readProperties<AutomationScreenshotParams>().has_value() );
 }
