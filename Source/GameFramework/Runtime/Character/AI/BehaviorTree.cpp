@@ -101,6 +101,42 @@ namespace sw
                 return false;
             }
 
+            /** @brief 동작 호출 하나의 키 칸(@p keys)을 선언과 대조합니다. 칸 구조체가 키 목록의 것과 다르면 등록이 어긋난 것이라 오류입니다. */
+            static bool validateActionKeys( const Blackboard& blackboard, const BlackboardActionKeys& keys, const ActionEntry& entry, const void* pParams, string_view treeName )
+            {
+                if ( keys._pParamsOps != entry._pParamsOps || pParams == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "BehaviorTree.BlackboardActionKeysMismatch", "behavior tree '%#': blackboard key fields of action '%#' are registered for another params struct", treeName, entry._pName );
+                    return false;
+                }
+                bool                bValid    = true;
+                BlackboardValueKind firstKind = BlackboardValueKind::None;
+                for ( uint32 index = 0; index < keys._keyParamCount; ++index )
+                {
+                    const BlackboardKeyParam& field = keys._pKeyParams[index];
+                    const hashed_string&      name  = field._pRead( pParams );
+                    switch ( field._need )
+                    {
+                        case BlackboardKeyNeed::Any:
+                            bValid = validateKey( blackboard, name, BlackboardValueKind::None, treeName ) && bValid;
+                            break;
+                        case BlackboardKeyNeed::Number:
+                            bValid = validateNumberKey( blackboard, name, treeName ) && bValid;
+                            break;
+                        case BlackboardKeyNeed::Vector:
+                            bValid = validateKey( blackboard, name, BlackboardValueKind::Vector, treeName ) && bValid;
+                            break;
+                        case BlackboardKeyNeed::SameKindAsFirst:
+                            // 첫 칸이 틀렸으면 이미 오류다 — 종류를 모르는 채 같은 오류를 또 내지 않는다.
+                            bValid = firstKind != BlackboardValueKind::None && validateKey( blackboard, name, firstKind, treeName ) && bValid;
+                            break;
+                    }
+                    if ( index == 0 )
+                        firstKind = blackboard.getDeclaredKind( name );
+                }
+                return bValid;
+            }
+
             static bool shouldAbortSelf( BehaviorAbortMode mode ) { return mode == BehaviorAbortMode::Self || mode == BehaviorAbortMode::Both; }
             static bool shouldAbortLowerPriority( BehaviorAbortMode mode ) { return mode == BehaviorAbortMode::LowerPriority || mode == BehaviorAbortMode::Both; }
         };
@@ -112,6 +148,12 @@ namespace sw
     SW_GAME_ACTION( BlackboardClear, "blackboard.clear", BlackboardClearParams, &BehaviorTreeInternal::runClearBlackboard );
     SW_GAME_ACTION( BlackboardAdd, "blackboard.add", BlackboardAddParams, &BehaviorTreeInternal::runAddBlackboard );
     SW_GAME_ACTION( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, &BehaviorTreeInternal::runCopyBlackboard );
+    SW_BLACKBOARD_ACTION_KEYS( BlackboardSet, "blackboard.set", BlackboardSetParams, BlackboardKeyParam::make<BlackboardSetParams, &BlackboardSetParams::_key>( BlackboardKeyNeed::Number ) );
+    SW_BLACKBOARD_ACTION_KEYS( BlackboardClear, "blackboard.clear", BlackboardClearParams, BlackboardKeyParam::make<BlackboardClearParams, &BlackboardClearParams::_key>( BlackboardKeyNeed::Any ) );
+    SW_BLACKBOARD_ACTION_KEYS( BlackboardAdd, "blackboard.add", BlackboardAddParams, BlackboardKeyParam::make<BlackboardAddParams, &BlackboardAddParams::_key>( BlackboardKeyNeed::Number ) );
+    SW_BLACKBOARD_ACTION_KEYS( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_from>( BlackboardKeyNeed::Any ),
+                               BlackboardKeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_to>( BlackboardKeyNeed::SameKindAsFirst ) );
+    SW_DEFINE_LOCKED_REGISTRATION_LIST( BlackboardActionKeys::getEntries, const BlackboardActionKeys, "BlackboardActionKeys", RegistrationOrder::Insertion, true, TextCase::IgnoreCase )
 } // namespace sw
 
 namespace sw
@@ -204,26 +246,26 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addBlackboardCondition( optional<int32> parent, const hashed_string& key, CompareOp compare, float32 value, BehaviorAbortMode abortMode )
+    expected<int32> BehaviorTree::addBlackboardConditionNamed( optional<int32> parent, const utf8* pKey, CompareOp compare, float32 value, BehaviorAbortMode abortMode )
     {
         // 코드로 짓는 트리도 데이터 트리와 같은 식을 쓴다.
         StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "blackboard(%#)", key.c_str() );
+        text.appendFormat( "blackboard(%#)", pKey );
         ConditionExpr condition;
         if ( ConditionExpr::compile( text.view(), "BehaviorTree", condition ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the blackboard condition does not compile" } );
         condition.appendCompare( compare, value );
-        return addConditionDecorator( std::move( parent ), key.c_str(), condition, abortMode );
+        return addConditionDecorator( std::move( parent ), pKey, condition, abortMode );
     }
 
-    expected<int32> BehaviorTree::addBlackboardPresence( optional<int32> parent, const hashed_string& key, bool bSet, BehaviorAbortMode abortMode )
+    expected<int32> BehaviorTree::addBlackboardPresenceNamed( optional<int32> parent, const utf8* pKey, bool bSet, BehaviorAbortMode abortMode )
     {
         StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "%#hasBlackboard(%#)", bSet ? "" : "!", key.c_str() );
+        text.appendFormat( "%#hasBlackboard(%#)", bSet ? "" : "!", pKey );
         ConditionExpr condition;
         if ( ConditionExpr::compile( text.view(), "BehaviorTree", condition ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the blackboard condition does not compile" } );
-        return addConditionDecorator( std::move( parent ), key.c_str(), condition, abortMode );
+        return addConditionDecorator( std::move( parent ), pKey, condition, abortMode );
     }
 
     expected<int32> BehaviorTree::addConditionDecorator( optional<int32> parent, const utf8* pName, const ConditionExpr& condition, BehaviorAbortMode abortMode )
@@ -334,30 +376,11 @@ namespace sw
             } );
             if ( node._type == BehaviorNodeKind::MoveTo )
                 bValid = Internal::validateKey( blackboard, node._key, BlackboardValueKind::Vector, treeName ) && bValid;
-            const ActionEntry* pEntry = node._action.getEntry();
-            if ( pEntry == nullptr )
+            const ActionEntry*          pEntry = node._action.getEntry();
+            const BlackboardActionKeys* pKeys  = pEntry != nullptr ? NamedEntryRegistry<BlackboardActionKeys>::find( pEntry->_pName ) : nullptr;
+            if ( pKeys == nullptr )
                 continue;
-            // 이름은 아래 `SW_GAME_ACTION` 줄의 것이다.
-            const string_view action{ pEntry->_pName };
-            const void*       pParams = node._action.getParams();
-            if ( action == "blackboard.set" )
-            {
-                bValid = Internal::validateNumberKey( blackboard, static_cast<const BlackboardSetParams*>( pParams )->_key, treeName ) && bValid;
-            }
-            else if ( action == "blackboard.add" )
-            {
-                bValid = Internal::validateNumberKey( blackboard, static_cast<const BlackboardAddParams*>( pParams )->_key, treeName ) && bValid;
-            }
-            else if ( action == "blackboard.clear" )
-            {
-                bValid = Internal::validateKey( blackboard, static_cast<const BlackboardClearParams*>( pParams )->_key, BlackboardValueKind::None, treeName ) && bValid;
-            }
-            else if ( action == "blackboard.copy" )
-            {
-                const BlackboardCopyParams& copy  = *static_cast<const BlackboardCopyParams*>( pParams );
-                const bool                  bFrom = Internal::validateKey( blackboard, copy._from, BlackboardValueKind::None, treeName );
-                bValid                            = bFrom && Internal::validateKey( blackboard, copy._to, blackboard.getDeclaredKind( copy._from ), treeName ) && bValid;
-            }
+            bValid = Internal::validateActionKeys( blackboard, *pKeys, *pEntry, node._action.getParams(), treeName ) && bValid;
         }
         return bValid;
     }

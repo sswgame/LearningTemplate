@@ -43,6 +43,7 @@ namespace
     constexpr BlackboardKey<float3>  kGoalKey{ "Goal" };
     constexpr BlackboardKey<float3>  kChaseKey{ "Chase" };
     constexpr BlackboardKey<float3>  kPatrolKey{ "Patrol" };
+    constexpr BlackboardKey<bool>    kMissingKey{ "Missing" }; ///< 블랙보드가 선언하지 않는 키
 
     /** @brief 트리 하나와 그 러너입니다. 블랙보드는 테스트 키를 모두 선언해 둔다. */
     struct BehaviorFixture
@@ -358,9 +359,8 @@ SW_TEST_CASE( BehaviorTreeTest, TimeLimitAbortsTheChildAndFails )
 
 SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
 {
-    Blackboard          blackboard;
-    const hashed_string key( "Hp" );
-    GameplayContext     world;
+    Blackboard      blackboard;
+    GameplayContext world;
     blackboard.declare( kHpKey );
     world.set<BlackboardSlot>( &blackboard );
 
@@ -368,14 +368,14 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
     {
         BehaviorTree tree;
         const int32  root  = tree.addSelector( nullopt, "Root" ).value();
-        const int32  index = tree.addBlackboardCondition( root, key, compare, 5.0f ).value();
+        const int32  index = tree.addBlackboardCondition( root, kHpKey, compare, 5.0f ).value();
         return BehaviorTree::evaluateCondition( tree.getNode( index ), world );
     };
     const auto evaluatePresence = [&]( bool bSet )
     {
         BehaviorTree tree;
         const int32  root  = tree.addSelector( nullopt, "Root" ).value();
-        const int32  index = tree.addBlackboardPresence( root, key, bSet ).value();
+        const int32  index = tree.addBlackboardPresence( root, kHpKey, bSet ).value();
         return BehaviorTree::evaluateCondition( tree.getNode( index ), world );
     };
     SW_EXPECT_FALSE( evaluatePresence( true ) );
@@ -400,10 +400,9 @@ SW_TEST_CASE( BehaviorTreeTest, BlackboardComparisonsNeedAValue )
 
 SW_TEST_CASE( BehaviorTreeTest, ConditionGuardsItsChildWithoutAbortMode )
 {
-    BehaviorFixture     rig;
-    const hashed_string key( "Enemy" );
-    const int32         root = rig._tree.addBlackboardPresence( nullopt, key, true ).value();
-    const int32         a    = rig.addAction( root, ActionResult::Running );
+    BehaviorFixture rig;
+    const int32     root = rig._tree.addBlackboardPresence( nullopt, kEnemyKey, true ).value();
+    const int32     a    = rig.addAction( root, ActionResult::Running );
     rig.build();
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Failed );
     SW_EXPECT_EQUAL( 0u, rig._probe._arrTick[a] );
@@ -417,10 +416,9 @@ SW_TEST_CASE( BehaviorTreeTest, ConditionGuardsItsChildWithoutAbortMode )
 
 SW_TEST_CASE( BehaviorTreeTest, SelfAbortStopsTheChildWhenTheConditionBreaks )
 {
-    BehaviorFixture     rig;
-    const hashed_string key( "Enemy" );
-    const int32         root = rig._tree.addBlackboardPresence( nullopt, key, true, BehaviorAbortMode::Self ).value();
-    const int32         a    = rig.addAction( root, ActionResult::Running );
+    BehaviorFixture rig;
+    const int32     root = rig._tree.addBlackboardPresence( nullopt, kEnemyKey, true, BehaviorAbortMode::Self ).value();
+    const int32     a    = rig.addAction( root, ActionResult::Running );
     rig.build();
     rig._blackboard.set( kEnemyKey, true );
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
@@ -432,12 +430,11 @@ SW_TEST_CASE( BehaviorTreeTest, SelfAbortStopsTheChildWhenTheConditionBreaks )
 // 앞 가지의 조건이 참이 되면 도는 뒤 가지를 중단하고 앞 가지를 고른다.
 SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortLetsAHigherBranchIn )
 {
-    BehaviorFixture     rig;
-    const hashed_string key( "Enemy" );
-    const int32         root  = rig._tree.addSelector( nullopt ).value();
-    const int32         guard = rig._tree.addBlackboardPresence( root, key, true, BehaviorAbortMode::LowerPriority ).value();
-    const int32         fight = rig.addAction( guard, ActionResult::Running, "Fight" );
-    const int32         walk  = rig.addAction( root, ActionResult::Running, "Walk" );
+    BehaviorFixture rig;
+    const int32     root  = rig._tree.addSelector( nullopt ).value();
+    const int32     guard = rig._tree.addBlackboardPresence( root, kEnemyKey, true, BehaviorAbortMode::LowerPriority ).value();
+    const int32     fight = rig.addAction( guard, ActionResult::Running, "Fight" );
+    const int32     walk  = rig.addAction( root, ActionResult::Running, "Walk" );
     rig.build();
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_TRUE( string_view( rig._runner.getActiveLeafName() ) == "Walk" );
@@ -454,13 +451,12 @@ SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortLetsAHigherBranchIn )
 // 바로 끝나는 작업을 되풀이하는 뒤 가지는 도는 잎이 없다 — 그래도 앞 가지의 조건이 참이 되면 멈춘다.
 SW_TEST_CASE( BehaviorTreeTest, LowerPriorityAbortStopsARepeatOfInstantTasks )
 {
-    BehaviorFixture     rig;
-    const hashed_string key( "Enemy" );
-    const int32         root   = rig._tree.addSelector( nullopt ).value();
-    const int32         guard  = rig._tree.addBlackboardPresence( root, key, true, BehaviorAbortMode::Both ).value();
-    const int32         fight  = rig.addAction( guard, ActionResult::Running, "Fight" );
-    const int32         repeat = rig._tree.addRepeat( root, 0 ).value();
-    const int32         patrol = rig.addAction( repeat, ActionResult::Succeeded, "Patrol" );
+    BehaviorFixture rig;
+    const int32     root   = rig._tree.addSelector( nullopt ).value();
+    const int32     guard  = rig._tree.addBlackboardPresence( root, kEnemyKey, true, BehaviorAbortMode::Both ).value();
+    const int32     fight  = rig.addAction( guard, ActionResult::Running, "Fight" );
+    const int32     repeat = rig._tree.addRepeat( root, 0 ).value();
+    const int32     patrol = rig.addAction( repeat, ActionResult::Succeeded, "Patrol" );
     rig.build();
     SW_EXPECT_TRUE( rig.tick() == ActionResult::Running );
     SW_EXPECT_EQUAL( 1u, rig._probe._arrTick[patrol] );
@@ -630,7 +626,7 @@ SW_TEST_CASE( BehaviorMoveToTest, PreemptedMoveDoesNotStopTheNewMove )
     {
         BehaviorFixture rig;
         const int32     root  = rig._tree.addSelector( nullopt, "Root", true ).value();
-        const int32     guard = rig._tree.addBlackboardPresence( root, chase, true, BehaviorAbortMode::Self ).value();
+        const int32     guard = rig._tree.addBlackboardPresence( root, kChaseKey, true, BehaviorAbortMode::Self ).value();
         if ( bThroughSlot )
             (void)rig._tree.addSubTreeSlot( guard, "Combat", slot );
         else
@@ -702,19 +698,33 @@ SW_TEST_CASE( BlackboardTest, TreeKeysAreCheckedAgainstTheDeclaration )
 
     BehaviorTree declared;
     const int32  root = declared.addSelector( nullopt ).value();
-    (void)declared.addBlackboardCondition( root, hashed_string( "Hp" ), CompareOp::Less, 5.0f ).value();
+    (void)declared.addBlackboardCondition( root, kHpKey, CompareOp::Less, 5.0f ).value();
     (void)declared.addMoveTo( root, hashed_string( "Goal" ) );
     SW_EXPECT_TRUE( declared.validateBlackboard( blackboard, "declared" ) );
 
     SW_EXPECT_LOG( "BehaviorTree.UndeclaredBlackboardKey" );
     SW_EXPECT_LOG( "BehaviorTree.BlackboardKeyKind" );
     BehaviorTree undeclared;
-    (void)undeclared.addBlackboardPresence( nullopt, hashed_string( "Missing" ), true ).value();
+    (void)undeclared.addBlackboardPresence( nullopt, kMissingKey, true ).value();
     SW_EXPECT_FALSE( undeclared.validateBlackboard( blackboard, "undeclared" ) );
 
     BehaviorTree wrongKind;
     (void)wrongKind.addMoveTo( nullopt, hashed_string( "Hp" ) ); // 이동은 위치 키를 읽는다
     SW_EXPECT_FALSE( wrongKind.validateBlackboard( blackboard, "wrongKind" ) );
+
+    // 동작 칸의 키는 그 동작이 올린 키 칸 목록(`SW_BLACKBOARD_ACTION_KEYS`)으로 본다.
+    const auto validateAction = [&]( string_view text )
+    {
+        GameActionCall call;
+        SW_EXPECT_TRUE( GameActionCall::compileText( text, "test", call ) );
+        BehaviorTree tree;
+        (void)tree.addAction( nullopt, "Action", call ).value();
+        return tree.validateBlackboard( blackboard, text );
+    };
+    SW_EXPECT_TRUE( validateAction( "blackboard.copy(from=Goal, to=Goal)" ) );
+    SW_EXPECT_FALSE( validateAction( "blackboard.copy(from=Hp, to=Goal)" ) ); // 받는 쪽은 보내는 쪽과 같은 종류
+    SW_EXPECT_FALSE( validateAction( "blackboard.set(key=Goal, value=1)" ) ); // 위치는 수가 아니다
+    SW_EXPECT_FALSE( validateAction( "blackboard.clear(key=Missing)" ) );
 }
 
 /** @brief [BlackboardTest] 뜬 값은 선언이 같은 블랙보드에만 되돌린다 — 선언에 없는 키가 든 바이트는 거절한다 */

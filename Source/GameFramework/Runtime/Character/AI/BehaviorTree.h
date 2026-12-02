@@ -14,6 +14,7 @@
 #include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Behavior/ConditionExpr.h"
@@ -21,6 +22,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Character/AI/Blackboard.h"
 
 namespace sw
 {
@@ -104,7 +106,65 @@ namespace sw
         BehaviorAbortMode    _abortMode{ BehaviorAbortMode::None };
         uint8                _bReactive{ SW_FALSE }; ///< 셀렉터가 매 틱 앞 자식부터 다시 본다
     };
+
+    /** @brief 동작 칸 하나가 부르는 블랙보드 키에 바라는 종류입니다. */
+    enum class BlackboardKeyNeed : uint8
+    {
+        Any = 0,        ///< 선언만 돼 있으면 된다
+        Number,         ///< 실수 · 정수 · 참거짓
+        Vector,         ///< 위치
+        SameKindAsFirst ///< 같은 줄의 첫 칸 키와 같은 종류(`blackboard.copy` 의 받는 쪽)
+    };
+
+    /** @brief 동작 칸 구조체의 키 칸 하나입니다. `make` 가 칸을 읽는 함수를 컴파일 때 짓는다. */
+    struct BlackboardKeyParam
+    {
+        const hashed_string& ( *_pRead )( const void* pParams );
+        BlackboardKeyNeed _need;
+
+        template <typename TParams, hashed_string TParams::* pMember>
+        static constexpr BlackboardKeyParam make( BlackboardKeyNeed need )
+        {
+            return BlackboardKeyParam{ &readMember<TParams, pMember>, need };
+        }
+
+    private:
+        template <typename TParams, hashed_string TParams::* pMember>
+        static const hashed_string& readMember( const void* pParams )
+        {
+            return static_cast<const TParams*>( pParams )->*pMember;
+        }
+    };
+
+    /**
+     * @brief 동작 하나(`SW_GAME_ACTION` 이름)의 블랙보드 키 칸 목록입니다. `BehaviorTree::validateBlackboard` 가 트리를 붙일 때 이 목록으로 칸의 키를 선언과 대조합니다.
+     * @details 언리얼 BT 태스크의 `FBlackboardKeySelector` 칸(허용 종류 필터) 자리다. 칸 구조체가 등록 줄의 것과 다르면 대조 때 오류다.
+     */
+    struct BlackboardActionKeys
+    {
+        static constexpr const utf8* kEntryKind = "Blackboard action keys";
+
+        const utf8*               _pAction;
+        const InstancedStructOps* _pParamsOps;
+        const BlackboardKeyParam* _pKeyParams;
+        uint32                    _keyParamCount;
+
+        const utf8*                                                          getEntryName() const { return _pAction; }
+        SW_GF_API static LockedRegistrationList<const BlackboardActionKeys>& getEntries();
+    };
+
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( BlackboardActionKeysRegistrar, BlackboardActionKeys );
 } // namespace sw
+
+/**
+ * @brief 동작 @p pAction 의 블랙보드 키 칸을 그 동작의 .cpp 에서 올립니다(`namespace sw` 안, `SW_GAME_ACTION` 옆). 나머지 인자는 `BlackboardKeyParam::make` 줄입니다.
+ * @code SW_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyNeed::Vector ) ); @endcode
+ */
+#define SW_BLACKBOARD_ACTION_KEYS( varName, pAction, TParams, ... )                                                                  \
+    static constexpr ::sw::BlackboardKeyParam sw_blackboardKeyParams_##varName[] = { __VA_ARGS__ };                                  \
+    SW_STATIC_REGISTRATION( blackboardActionKeys, ::sw::BlackboardActionKeys, ::sw::BlackboardActionKeysRegistrar, varName, pAction, \
+                            &::sw::InstancedStructOps::of<TParams>(), sw_blackboardKeyParams_##varName,                              \
+                            static_cast<uint32>( SW_COUNT_OF( sw_blackboardKeyParams_##varName ) ) )
 
 namespace sw
 {
@@ -116,7 +176,7 @@ namespace sw
      *          함수 포인터는 게임 모듈의 것이므로 핫 리로드 뒤에는 트리를 다시 만들어야 한다.
      * @code
      *     const int32 root  = tree.addSelector( nullopt, "Root" ).value();
-     *     const int32 fight = tree.addBlackboardPresence( root, "Target", true, BehaviorAbortMode::Both ).value();
+     *     const int32 fight = tree.addBlackboardPresence( root, kTargetKey, true, BehaviorAbortMode::Both ).value();
      *     (void)tree.addAction( fight, "Attack", &attackTarget );
      *     (void)tree.addAction( root, "Wander", &wander );
      * @endcode
@@ -135,10 +195,19 @@ namespace sw
         [[nodiscard]] expected<int32> addCooldown( optional<int32> parent, Duration duration );
         [[nodiscard]] expected<int32> addTimeLimit( optional<int32> parent, Duration duration );
         /** @brief 블랙보드 값 @p key 를 @p compare 로 @p value 와 비교하는 데코레이터입니다. 없는 키는 어떤 비교도 거짓입니다(언리얼 Arithmetic Key Operation). */
-        [[nodiscard]] expected<int32> addBlackboardCondition( optional<int32> parent, const hashed_string& key, CompareOp compare, float32 value,
-                                                              BehaviorAbortMode abortMode = BehaviorAbortMode::None );
+        template <typename T>
+        [[nodiscard]] expected<int32> addBlackboardCondition( optional<int32> parent, const BlackboardKey<T>& key, CompareOp compare, float32 value,
+                                                              BehaviorAbortMode abortMode = BehaviorAbortMode::None )
+        {
+            static_assert( BlackboardKey<T>::kKind != BlackboardValueKind::Vector, "a position key has no number to compare" );
+            return addBlackboardConditionNamed( std::move( parent ), key._pName, compare, value, abortMode );
+        }
         /** @brief 블랙보드 값 @p key 가 있는지(@p bSet 이 false 면 없는지) 보는 데코레이터입니다(언리얼 Basic Key Operation Is Set · Is Not Set). */
-        [[nodiscard]] expected<int32> addBlackboardPresence( optional<int32> parent, const hashed_string& key, bool bSet, BehaviorAbortMode abortMode = BehaviorAbortMode::None );
+        template <typename T>
+        [[nodiscard]] expected<int32> addBlackboardPresence( optional<int32> parent, const BlackboardKey<T>& key, bool bSet, BehaviorAbortMode abortMode = BehaviorAbortMode::None )
+        {
+            return addBlackboardPresenceNamed( std::move( parent ), key._pName, bSet, abortMode );
+        }
         /** @brief 식 @p condition 이 참일 때만 자식을 돌리는 데코레이터입니다. 데이터의 `<BlackboardCondition test="…">` 가 부릅니다. */
         [[nodiscard]] expected<int32> addConditionDecorator( optional<int32> parent, const utf8* pName, const ConditionExpr& condition, BehaviorAbortMode abortMode = BehaviorAbortMode::None );
         [[nodiscard]] expected<int32> addAction( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function );
@@ -161,7 +230,7 @@ namespace sw
         /** @brief 트리가 올바르면 true 입니다. 루트가 있고, 데코레이터는 자식이 꼭 하나, 컴포짓은 하나 이상, 작업과 조건은 함수가 있어야 합니다. */
         bool isValid() const;
         /**
-         * @brief 트리가 이름으로 부르는 블랙보드 키(조건 `blackboard` · `hasBlackboard`, `blackboard.*` 동작, 이동 노드)가 @p blackboard 에 선언돼 있고 종류가 맞는지 봅니다.
+         * @brief 트리가 이름으로 부르는 블랙보드 키(조건 `blackboard` · `hasBlackboard`, 키 칸을 올린 동작(`SW_BLACKBOARD_ACTION_KEYS`), 이동 노드)가 @p blackboard 에 선언돼 있고 종류가 맞는지 봅니다.
          * @details 트리를 쓰는 쪽이 붙일 때 부른다(언리얼 BT 가 BlackboardAsset 의 키를 고르는 자리). 틀린 키마다 오류를 남기고 하나라도 틀리면 false 다.
          */
         [[nodiscard]] bool  validateBlackboard( const Blackboard& blackboard, string_view treeName ) const;
@@ -173,6 +242,8 @@ namespace sw
 
     private:
         [[nodiscard]] expected<int32> addNode( optional<int32> parent, BehaviorNodeKind type, const utf8* pName );
+        [[nodiscard]] expected<int32> addBlackboardConditionNamed( optional<int32> parent, const utf8* pKey, CompareOp compare, float32 value, BehaviorAbortMode abortMode );
+        [[nodiscard]] expected<int32> addBlackboardPresenceNamed( optional<int32> parent, const utf8* pKey, bool bSet, BehaviorAbortMode abortMode );
 
     private:
         vector<BehaviorNode> _listNode;

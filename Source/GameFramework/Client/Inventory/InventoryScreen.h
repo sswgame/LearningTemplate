@@ -25,6 +25,22 @@ namespace sw
     class InventorySlotWidget;
     class UISubsystem;
 
+    /** @brief 가방 화면의 위젯 명령입니다. 이름이 문서의 `_command` 글이고, `InventoryScreen::onCommand` 입구에서 한 번 열거로 바꾼다. */
+    ENUM()
+    enum class InventoryScreenCommand : uint8
+    {
+        Slot = 0,  ///< 가방 칸(코드가 단다)
+        EquipSlot, ///< 장비 칸(코드가 단다)
+        Sort,
+        Filter,
+        Close,
+        ActClose,
+        ActUse,
+        ActEquip,
+        ActSplit,
+        ActDrop
+    };
+
     /**
      * @class InventoryScreen
      * @brief 가방 · 장비 화면입니다(디아블로 · 와우 · 젤다의 가방, 언리얼 Lyra 인벤토리 위젯 자리).

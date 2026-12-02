@@ -8,6 +8,7 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/ConditionRegistry.h"
 
+#include "GameFramework/Runtime/Character/AI/BehaviorTree.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 
@@ -165,4 +166,10 @@ namespace sw
     SW_GAME_ACTION( AIHold, "ai.hold", AIHoldParams, &AIControllerActionsInternal::runHold );
     SW_GAME_ACTION( AIState, "ai.state", AIStateParams, &AIControllerActionsInternal::runState );
     SW_CONDITION( aiHasDestination, EmptyParams, &AIControllerActionsInternal::hasDestination );
+    SW_BLACKBOARD_ACTION_KEYS( AIMoveTo, "ai.moveTo", AIMoveToParams, BlackboardKeyParam::make<AIMoveToParams, &AIMoveToParams::_key>( BlackboardKeyNeed::Vector ) );
+    SW_BLACKBOARD_ACTION_KEYS( AIMoveAway, "ai.moveAway", AIMoveAwayParams, BlackboardKeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_from>( BlackboardKeyNeed::Vector ),
+                               BlackboardKeyParam::make<AIMoveAwayParams, &AIMoveAwayParams::_away>( BlackboardKeyNeed::Vector ) );
+    SW_BLACKBOARD_ACTION_KEYS( AIArrive, "ai.arrive", AIArriveParams, BlackboardKeyParam::make<AIArriveParams, &AIArriveParams::_key>( BlackboardKeyNeed::Vector ),
+                               BlackboardKeyParam::make<AIArriveParams, &AIArriveParams::_self>( BlackboardKeyNeed::Vector ) );
+    SW_BLACKBOARD_ACTION_KEYS( AIFocus, "ai.focus", AIFocusParams, BlackboardKeyParam::make<AIFocusParams, &AIFocusParams::_key>( BlackboardKeyNeed::Vector ) );
 } // namespace sw
