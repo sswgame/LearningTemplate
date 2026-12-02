@@ -1,11 +1,13 @@
 #include "pch.h"
 
+#include "Core/Serialization/BitWriter.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
+#include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/EquipmentSetCatalog.h"
@@ -69,6 +71,47 @@ SW_TEST_CASE( InventoryCommandTest, MoveStacksOrSwapsAndSplitTakesPart )
     SW_EXPECT_TRUE( fixture.run( sw::InventoryCommandKind::Move, 1, 0 ) == sw::InventoryCommandResult::Ok ); // 다른 아이템 — 바꾼다
     SW_EXPECT_TRUE( fixture._bag.getSlot( 0 )._itemID == kSword );
     SW_EXPECT_TRUE( fixture._bag.getSlot( 1 )._itemID == kPotion );
+}
+
+/** @brief [InventoryCommandTest] 리플레이 명령 트랙에 싣는 바이트는 같은 명령으로 읽히고, 명령 바이트를 실은 의도도 왕복한다. 범위 밖 종류는 거절한다 */
+SW_TEST_CASE( InventoryCommandTest, CommandBytesRoundTripThroughIntent )
+{
+    sw::InventoryCommand command{};
+    command._kind      = sw::InventoryCommandKind::Equip;
+    command._fromSlot  = 3;
+    command._toSlot    = -1;
+    command._count     = 2;
+    command._equipSlot = sw::hashed_string( "MainHand" );
+    sw::BitWriter commandWriter;
+    command.write( commandWriter );
+
+    sw::ControlIntent intent{};
+    intent._listCommandByte.assign( commandWriter.getBytes().data(), commandWriter.getBytes().data() + commandWriter.getByteCount() );
+    sw::BitWriter intentWriter;
+    SW_REQUIRE_TRUE( intent.write( intentWriter ) );
+    sw::ControlIntent read{};
+    sw::BitReader     intentReader( intentWriter.getBytes().data(), intentWriter.getByteCount() );
+    SW_REQUIRE_TRUE( read.read( intentReader ) );
+    SW_EXPECT_TRUE( read == intent );
+
+    sw::InventoryCommand readCommand{};
+    sw::BitReader        commandReader( read._listCommandByte.data(), static_cast<int32>( read._listCommandByte.size() ) );
+    SW_REQUIRE_TRUE( readCommand.read( commandReader ) );
+    SW_EXPECT_TRUE( readCommand._kind == command._kind );
+    SW_EXPECT_EQUAL( 3, readCommand._fromSlot );
+    SW_EXPECT_EQUAL( -1, readCommand._toSlot );
+    SW_EXPECT_EQUAL( 2, readCommand._count );
+    SW_EXPECT_TRUE( readCommand._equipSlot == command._equipSlot );
+
+    sw::BitWriter badWriter;
+    badWriter.writeVarUint( 200u ); // 없는 종류
+    badWriter.writeVarInt( 0 );
+    badWriter.writeVarInt( 0 );
+    badWriter.writeVarInt( 0 );
+    badWriter.writeBlob( nullptr, 0 );
+    sw::InventoryCommand bad{};
+    sw::BitReader        badReader( badWriter.getBytes().data(), badWriter.getByteCount() );
+    SW_EXPECT_FALSE( bad.read( badReader ) );
 }
 
 /** @brief [InventoryCommandTest] 서버가 거절할 요청 — 범위 밖 칸 · 같은 칸 · 빈 칸 · 0 이하 수량 · 가진 것보다 많은 수량(복제) · 전부 나누기는 아무것도 바꾸지 않는다 */

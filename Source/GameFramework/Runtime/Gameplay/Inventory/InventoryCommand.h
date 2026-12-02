@@ -15,6 +15,8 @@
 
 namespace sw
 {
+    class BitReader;
+    class BitWriter;
     class Inventory;
     class Equipment;
     struct InventorySlot;
@@ -66,5 +68,10 @@ namespace sw
          * @details `Use` 는 하나를 소비만 한다 — 쓰임(`_useEffect`)의 효과는 게임이 이 결과를 보고 건다.
          */
         [[nodiscard]] InventoryCommandResult apply( Inventory& bag, Equipment& equipment, vector<InventorySlot>& outListDropped ) const;
+
+        /** @brief 리플레이 명령 트랙에 싣습니다(`ControlSystem::acceptCommand`). */
+        void write( BitWriter& writer ) const;
+        /** @brief `write` 의 바이트를 읽습니다. 넘침이거나 종류가 범위 밖이면 false 이고 값은 그대로입니다. 칸 · 수량 검사는 `validate` 가 한다. */
+        [[nodiscard]] bool read( BitReader& reader );
     };
 } // namespace sw

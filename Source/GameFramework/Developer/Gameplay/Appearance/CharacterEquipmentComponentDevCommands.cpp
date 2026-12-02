@@ -189,8 +189,8 @@ namespace sw
                     return unexpected<DevCommandFailure>( equipment.error() );
                 InventoryCommand command{};
                 command._kind = InventoryCommandKind::Sort;
-                vector<InventorySlot> listDropped;
-                (void)( *equipment )->applyCommand( command, listDropped );
+                if ( ( *equipment )->applyCommand( command ).has_value() == false )
+                    return DevCommandFailure::make( "a replay is playing - the bag is read-only" );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "sorted the bag of %#", listArgument[0] );
                 return string( replyBuilder.view() );

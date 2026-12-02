@@ -55,9 +55,11 @@ namespace sw
         static constexpr int32 kMaxNameBytes         = 256;  ///< 폰 이름 바이트 상한
         /** @brief 폰이 아닌 디렉터 입력 트랙(`GameModeInput`) 이름의 접두사입니다. 폰 재생(`IntentPlayback`)은 이 트랙에 폰을 찾지 않는다. */
         static constexpr string_view kGameModeInputPrefix = "GameModeInput.";
+        /** @brief UI 가 낸 게임 상태 명령의 트랙 이름입니다(`ControlSystem::acceptCommand`). 틱마다 그 틱 앞에 낸 명령 바이트를 `ControlIntent::_listCommandByte` 에 싣는다. */
+        static constexpr string_view kCommandTrackName = "Commands";
 
-        /** @brief @p trackName 이 디렉터 입력 트랙이면 true 입니다. */
-        static bool isGameModeInputTrack( const hashed_string& trackName );
+        /** @brief @p trackName 이 폰 트랙이면 true 입니다. 디렉터 입력 · 명령 트랙은 폰이 없어 폰 재생(`IntentPlayback`)이 폰을 찾지 않는다. */
+        static bool isPawnTrack( const hashed_string& trackName );
 
         ControlIntentHistory();
 

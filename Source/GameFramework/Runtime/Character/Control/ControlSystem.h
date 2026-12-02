@@ -20,7 +20,9 @@
 
 namespace sw
 {
+    class BitWriter;
     class ControllerComponent;
+    class GameObject;
     class GameObjectManager;
     class IInputCaptureQuery;
     class InputSubsystem;
@@ -196,6 +198,18 @@ namespace sw
         /** @brief 재생 중인 기록에서 트랙 @p trackName 의 지금 틱 답입니다. 그 틱에 기록이 없거나 재생 중이 아니면 nullptr 입니다. */
         const ControlIntent* findPlaybackIntent( const hashed_string& trackName ) const;
 
+        /**
+         * @brief 화면 · 개발 명령이 게임 상태를 바꾸기 전에 지나는 입구입니다. 리플레이를 트는 중이면 false 이고 부르는 쪽은 아무것도 바꾸지 않습니다(재생 중 UI 는 읽기 전용).
+         * @details 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의 명령 트랙(`ControlIntentHistory::kCommandTrackName`)에 쌓는다. 재생은 그 틱 앞에
+         *          @p target 이름의 오브젝트가 내보내는 `IGameCommandReceiver` 로 같은 바이트를 넘긴다(`replayCommands`). 받는 쪽이 이 함수를 거쳐야 상태를 바꿀 수 있게
+         *          상태를 바꾸는 공개 함수는 이것을 먼저 부른다 — 새 화면이 재생 검사를 빠뜨릴 자리가 없다. 한 틱의 명령이 `ControlIntent::kMaxCommandBytes` 를 넘으면 거절한다.
+         */
+        [[nodiscard]] static bool acceptCommand( GameObject& target, const BitWriter& command );
+        /** @brief 명령 트랙의 한 틱 바이트 @p bytes 를 @p firstByte 부터 차례로 받는 쪽에 넘깁니다(재생 세계가 틱 앞에 부른다). 받는 쪽이 없으면 알리고 건너뜁니다. */
+        static void replayCommands( GameObjectManager& manager, const vector<uint8>& bytes, size_t firstByte );
+        /** @brief 다음 틱에 실릴 명령 바이트 수입니다. 키를 찍을 때 이만큼은 이미 상태에 들어 있다(재생 세계가 키에 적어 그 키로 되돌린 뒤 건너뛴다). */
+        uint32 getPendingCommandByteCount() const { return static_cast<uint32>( _listPendingCommandByte.size() ); }
+
     private:
         /** @struct QueuedPossess @brief 다음 틱 첫머리로 미룬 빙의 하나입니다. */
         struct QueuedPossess
@@ -216,16 +230,18 @@ namespace sw
         vector<QueuedPossess>                   _listQueuedPossess;
         InputSubsystem*                         _pInputOverride;
         const IInputCaptureQuery*               _pInputCaptureOverride;
-        ReplayRecorder*                         _pReplayRecorder;  ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
-        const ControlIntentHistory*             _pPlaybackHistory; ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
-        SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
-        atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)
-        ControlViewTick                         _viewTick;         ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
-        vector<SceneObjectHash>                 _listTickObject;   ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
-        uint64                                  _tickStateHash;    ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
+        ReplayRecorder*                         _pReplayRecorder;        ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
+        const ControlIntentHistory*             _pPlaybackHistory;       ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
+        SubTickHandle                           _serverTickSource;       ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
+        atomic<int64>                           _serverTickOffset;       ///< 서버 틱 − 조종 틱(`publishServerTick`)
+        ControlViewTick                         _viewTick;               ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
+        vector<SceneObjectHash>                 _listTickObject;         ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
+        vector<uint8>                           _listPendingCommandByte; ///< 다음 틱에 실을 명령(`acceptCommand`, [이름][명령] 블롭 쌍)
+        uint64                                  _tickStateHash;          ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
         uint32                                  _tick;
         uint8                                   _bRecording        : 1;
         uint8                                   _bMeasureStateHash : 1;
-        [[maybe_unused]] uint8                  _reserved          : 6;
+        uint8                                   _bCommandTrackOpen : 1; ///< 이 기록에 명령 트랙이 열렸다(그 뒤로 틱마다 이어 실어 트랙이 끊기지 않게 한다)
+        [[maybe_unused]] uint8                  _reserved          : 5;
     };
 } // namespace sw

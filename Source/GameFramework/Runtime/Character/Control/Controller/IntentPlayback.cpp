@@ -42,8 +42,8 @@ namespace sw
                     // 목록의 칸 0 은 그 트랙의 첫 틱이다. 틱 번호를 칸 번호로 쓰면 기록을 0 이 아닌 틱에서 시작한 트랙이 그만큼 앞선 의도를 냈다.
                     const uint32        trackFirstTick = history.getTrack( trackIndex )._firstTick;
                     const hashed_string pawnName       = history.getTrack( trackIndex )._pawnName;
-                    // 디렉터 입력 트랙은 폰이 없다. 뷰가 재생 중 틱마다 이름으로 읽는다(`ControlSystem::findPlaybackIntent`).
-                    if ( isWanted( trackFirstTick ) == false || ControlIntentHistory::isGameModeInputTrack( pawnName ) )
+                    // 디렉터 입력 · 명령 트랙은 폰이 없다. 디렉터 입력은 뷰가 이름으로 읽고(`ControlSystem::findPlaybackIntent`), 명령은 재생 세계가 틱 앞에 다시 낸다.
+                    if ( isWanted( trackFirstTick ) == false || ControlIntentHistory::isPawnTrack( pawnName ) == false )
                         continue;
                     GameObject*           pPawnObject = manager.findGameObjectByName( pawnName );
                     PawnComponent*        pPawn       = pPawnObject != nullptr ? pPawnObject->getComponent<PawnComponent>() : nullptr;
