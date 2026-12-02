@@ -1,6 +1,6 @@
 # Rendering
 
-렌더 파이프라인 · 패스 XML, 머티리얼 · 머티리얼 그래프, 셰이더 · RHI 를 고칠 때의 규칙. 파이프라인 XML 에 적힌 값이 곧 실행되는 값이다 — 실행이 받아 줄 수 없는 조합은 읽기 오류다(`RenderPipelineAsset::validate` · `findInvalidReason` — 로드 강제). 표(`RenderPassKindInfo`)는 XML 이 없는 내부 슬롯, XML 이 비운 기본값, 머티리얼에게 내주는 범위만 정한다. 셰이더 이름은 [NamingCpp](NamingCpp.md) HLSL, 플랫폼 차이는 [Platform](Platform.md).
+렌더 파이프라인 · 패스 XML, 머티리얼 · 머티리얼 그래프, 셰이더 · RHI 를 고칠 때의 규칙. 파이프라인 XML 에 적힌 값이 곧 실행되는 값이다 — 실행이 받아 줄 수 없는 조합은 읽기 오류다(`RenderPipelineAsset::validate` · `findInvalidReason` — 로드 강제: 리플렉션 enum 철자, 표가 끄기만 허락한 깊이 테스트 · 깊이 쓰기 · 앞면 컬링 칸을 켠 XML, 그래프 순환, 셰이더가 읽는 엔진 역할이 입력 계약 밖인 경우(`getReadableRoleMask`, 쿠킹 오류)). 표(`RenderPassKindInfo`)는 XML 이 없는 내부 슬롯, XML 이 비운 기본값, 머티리얼에게 내주는 범위만 정한다. 셰이더 이름은 [NamingCpp](NamingCpp.md) HLSL, 플랫폼 차이는 [Platform](Platform.md).
 
 ## 파이프라인 XML
 
@@ -15,16 +15,12 @@
 
 - 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._listRenderPipeline`(필수, 앞이 기본, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_listRequiredRenderFeature` 를 모두 받는 첫 파일이다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면(공유 캐시 `SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
 - 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다(한 퍼뮤테이션 이름은 한 번).
-- 패스 칸은 리플렉션 enum 이다 — 철자 오타는 읽기 오류. 메시 · 증폭 스테이지는 없다.
 - 뷰 패스 종류는 파이프라인에 한 번이다. `RenderPassKindInfo::isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 그래픽스 패스 PSO 는 패스 이름이 열쇠라(`FramePSOManager::getPassPSO`) 같은 종류의 패스마다 제 서술로 그린다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류는 컴파일 오류 — 서술로 고른다).
 - 씬 메시 패스가 그릴 머티리얼은 패스 칸 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다(유니티 LightMode 자리). 비운 칸은 표의 기본값이다(G버퍼는 `MATERIAL_FORWARD_ONLY` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구한다). 드로우 · PSO 변형 · 쿠커가 `MaterialPassFilter` 하나를 본다.
-- 표가 XML 에 끄는 것만 허락한 칸(깊이 테스트 `kDepthTest` · 깊이 쓰기 `kDepthWrite` · 앞면 컬링 `kCullFront`)을 XML 이 켜거나 뒤집으면 로드 오류다.
 - 첨부 크기는 프레임 크기 ÷ `_resolutionDivisor` 이거나 고정 `_width` · `_height`(둘을 함께, 배율 규칙과 섞지 않는다, 그림자 맵 제외)다. `_bHistory="true"` 첨부는 쓰는 패스가 하나이고 그 패스가 끝에 기록으로 복사한다(패스 종류와 무관, TAA · VolumetricClouds 출력은 필수). 그림자 첨부는 `_role="ShadowMap"` · `"LocalShadowMap"` 을 적는다(이름으로 짐작하지 않는다).
 - 시간 누적은 패스 칸으로 붙는다. `_historyRole` 은 첫 출력의 지난 기록을 걸 역할 칸이다(비면 표 기본값, TAA · 볼륨 구름은 `GBufferAlbedo`. 기록을 버리는 프레임은 SourceColor 입력을 건다). `_bTemporalJitter` 는 투영 지터의 기준이고 파이프라인에 하나, TAA 는 필수다. 기록 출력 패스는 셰이더 칸 `g_TemporalSample`(Halton 자리 · 걸음 시작 · 나눗수)을 받는다. 지터 · 기록을 패스 종류로 찾지 않는다(`findTemporalJitterPass` · `FrameRecorder::bindOutputHistory`).
-- 패스 셰이더가 읽는 엔진 역할(`g_<Role>Index`)은 그 종류의 입력 계약(필수 · 선택)과 실행이 거는 역할 안이어야 한다(`RenderPassKindInfo::getReadableRoleMask`). 쿠커가 DX 리플렉션으로 대조해 어기면 쿠킹 오류다.
 - 사용자 컴퓨트 패스는 `_inputBinding="Name"` 이면 루트 상수를 선언 차례로 받는다: 크기 둘 · `g_<출력>Index` · 출력이 기록 첨부면 `g_<출력>HistoryIndex` · 입력마다 `g_<입력>Index` · `_listValue` 마다 `g_<이름>`(`compute_pass.hlsli` 머리말). 입력 수는 루트 상수 16 칸이 정한다. RW 칸 바인딩(기본)은 입력 둘 · 깊이 없음 그대로다.
 - 사용자 픽셀 패스는 `_type="Fullscreen"` 에 `_inputBinding="Name"` 과 `_shaderPath` 를 적는다. 셰이더는 include 전에 `SW_PASS_CB_USER_PARAMS` 로 PassCB 끝에 같은 이름의 칸(`g_<입력>Index` · `g_<출력>HistoryIndex` · `g_<이름>`)을 적고 `PassTexture::sampleNamed` · `sampleNamedPrevious` 로 읽는다. 칸은 16 개까지이고 에뮬 백엔드는 입력 · 기록을 머티리얼 칸 띠에 차례로 건다(웹은 셰이더 머리에 `MATERIAL_TEXTURE_COUNT`). 이름 바인딩 컴퓨트는 `PassTexture::loadNamed` · `getNamedSize` 로 읽는다.
-- 로드는 뷰 그래프 · 프레임 그래프를 서술만으로 한 번 컴파일한다(`validateGraphsCompile`). 순환은 첫 프레임 로그가 아니라 로드 오류다.
 
 ### 머티리얼 칸
 

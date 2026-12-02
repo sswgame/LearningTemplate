@@ -73,7 +73,7 @@ Never loop `releaseRHI` / `clearRHI` / `initRHI` from outside: `IRHIDevice` broa
 | `…Backend` | Platform or library implementation of an interface |
 | `…API` | A C function table |
 
-- 끝말의 짝은 린트 `naming-words` 의 suffix 판정이 본다(`_suffixRules`): `…Subsystem` 을 이은 형식은 `…Subsystem`, `…System` 은 `…System`(ISceneFrameSystem) 을 잇고, `…Codec` 은 write/read · encode/decode · compress/decompress 짝을 갖고, `…Def` 는 템플릿 · 코드 상수 표가 아니고, `TUtil` 은 같은 헤더의 `T` 옆에 두지 않는다. 지금 이름은 기준선 `NamingWordsBaseline.json`.
+- 끝말의 짝(`…Subsystem` · `…System` · `…Codec` · `…Def` · `TUtil`)은 `NamingWords.json` `_suffixRules` 가 판정한다.
 - Spell `Anim` out as `Animation`, except outside terms (`AnimInstance`).
 - A boolean variable or member keeps the `b` prefix (`_bOpen`); a function returning a boolean follows [Predicates](#predicates-callbacks-results).
 - Name a graphics type as a game programmer would in Unreal or Unity. In graphics code `Slot` is only a shader binding slot or a position in a ring (gameplay inventory · equipment · save slots stay `Slot`); a type owning a buffer is named after the buffer. No bookkeeping metaphors (`Ledger`): `…Tracker`, `…Registry`, `…Allocator`.
@@ -124,7 +124,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 - Capitals everywhere: `UISubsystem`, `GPUScene`, `updateUI`, `netObjectID`; all lower case only as the first word (`uiSystem`, `_gpuScene`). A shortening (`Nav`, `Anim`, `Info`) is not an acronym; `Ok` is a word (`bOk`, `isOk`).
 - Two capital acronyms never touch (`RHIUI…`).
 - Lower-case extensions and paths, `gv_` prefixes and third-party names keep their spelling.
-- A new acronym goes to `_acronyms` and is rewritten everywhere in one commit; third-party spellings and serialized keys go to `_acronymKeep` with a reason. Lint `naming-words` enforces.
+- A new acronym goes to `_acronyms` and is rewritten everywhere in one commit; third-party spellings and serialized keys go to `_acronymKeep` with a reason.
 
 #### Type suffixes
 
@@ -165,7 +165,7 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 
 새 이름이 같은 낱말을 다른 뜻으로 쓰면 이름을 바꾼다. 새 낱말은 `Config/Rules/Lint/NamingWords.json` `_words`(문맥마다 갈리면 `_scopedWords`)에 먼저 올리고, 옛 이름은 `_bannedNames` 에 둔다(린트 `naming-words`).
 
-한 개념에는 낱말 하나다. 개념표 `_concepts`(개념 → 고른 낱말 · 동의어)의 동의어마다 막는 줄이 있어야 한다: 낱말 하나는 `_bannedTerms`, 낱말이 이어 나오는 것(`LiveReload` · `FixedLayout`)은 `_bannedPhrases`, 문맥마다 갈리는 것은 `_scopedWords`(spec 은 Ability · Appearance, resource 는 그래픽 · 렌더러 · 창 · 게임 자원, 에디터의 settings 는 ProjectSettings · UserSettings 만, stamp 는 Environment/Surface · cmake, tier · stub 은 cmake · Scripts 밖). `py -3 -m Scripts naming-census` 의 `concepts.tsv` 가 동의어 수를 내고, 판정을 넓힐 때 남은 이름은 기준선에 두어 새 이름만 멈춘다(`--ratchet` · `--accept`).
+한 개념에는 낱말 하나다. 개념표 `_concepts`(개념 → 고른 낱말 · 동의어)의 동의어마다 막는 줄이 있어야 한다: 낱말 하나는 `_bannedTerms`, 이어 나오는 것은 `_bannedPhrases`, 문맥마다 갈리는 것은 `_scopedWords`(문맥별 뜻은 그 표가 정본). `py -3 -m Scripts naming-census` 의 `concepts.tsv` 가 동의어 수를 내고, 판정을 넓힐 때 남은 이름은 기준선에 두어 새 이름만 멈춘다(`--ratchet` · `--accept`).
 
 대량 일괄 개명은 하지 않는다 — 모호한 이름을 바꿀 때는 리플렉션 · 직렬화 · 에셋 경로 참조까지 함께 바꾼다. 이름 · 경로는 도구로 바꾼다(`py -3 -m Scripts rename-symbol` · `move-source`, 여러 쌍은 `rename-symbol --pairs <표>`) — 코드 · 문서 · 데이터의 직렬화 이름을 함께 고친다. 옛 이름을 일부러 적는 줄에는 `keep-old-name` 표지(Markdown 은 `<!-- keep-old-name -->`).
 
@@ -185,7 +185,6 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/<팩>` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/verify/content_modules.py`) | 언리얼 .uproject Plugins |
 | 한 판의 규칙 · 상태 컴포넌트는 `GameMode`. `Director` 는 페이싱 · 카메라 연출만. 차지할 슬롯은 `SmartObject`, 장비는 `Equipment` | 언리얼 AGameModeBase, Lyra |
 | Def 여러 개를 담은 파일은 `<X>Catalog`. `Table` 은 가중 추첨 · 구간 표와 StringTable 만, `Set` 은 GAS 이름과 이름 → 항목 묶음만, 코드 등록 표는 `Registry` | 한 이름 |
-| 막고 끝내기 `flush`, 큐를 꺼내 처리 `poll`, 꺼내 넘기기 `take`. `drain` 은 서버 드레인 · 게임 수치 소모만 | 언리얼 FlushRenderingCommands |
 | 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기 — 변경 버리기 · GPU discard), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` | 낱말 한 벌 |
 | 형식 끝말: 리플렉션으로 읽는 칸 묶음 `Params`(`Fields` 는 칸 자체를 다루는 도구만), 비동기 일 하나 `Job`, 결과 `Result`, 테스트 조립 `Fixture`(`Rig` 은 애니메이션 리그만) | 낱말 한 벌 |
 | `Reply` 는 키트 응답 본문, `OnlineResponse` 는 전송 봉투. `Since` 는 시간을 세는 칸만 | 뜻이 다르다 |
@@ -195,14 +194,14 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | 실행 중 바꿔 끼우기는 `HotReload`(모듈 · 셰이더 · 설정 · 에셋 — `Live` 는 `LiveOps` 만). 망 상태 흉내는 `NetEmulation`. 로그 창은 `OutputLog`, 명령 입력은 `DevConsole`. 속성 그리드 위젯 · 행 그리기 확장은 `PropertyGrid*` · `IPropertyDrawer`, 패널만 `Inspector` | 언리얼 Hot Reload · NetEmulation · Output Log, 유니티 PropertyDrawer |
 | 알림: 버스의 "바뀌었다" 는 `<X>Changed` · `<X>Revoked`, 플레이어 알림 `<X>Notification`, 운영 공지 `Announcement`. `Notice` 는 영어 관용구만 | Apple · Google 서버 알림 |
 | 은유 대신 내용: 셈 `Stats`, 기록 `History`, `InstancedStruct`. 매크로는 낱말마다 `_`(`SW_THEME_COLOR`) | 언리얼 FCookStats |
-| Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 두고, 바꾸기 전에 사용자에게 묻는다(사용자 2026-11-28) | 현장 용어 |
-| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectRegistry` 이고 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다(사용자 2026-11-28) | 한 낱말 한 뜻 |
-| 키트 규칙 값 묶음은 `Rules`(옛 `MatgoSettings` 류), 사용자 · 프로젝트 전역 설정은 `Settings`, 초기화 인자는 `Desc`(초기화 인자로 쓰인 Config · Params 포함, 사용자 2026-11-28) <!-- keep-old-name --> | 한 낱말 한 뜻 |
+| Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 두고, 바꾸기 전에 사용자에게 묻는다 | 현장 용어 |
+| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectRegistry` 이고 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다 | 한 낱말 한 뜻 |
+| 키트 규칙 값 묶음은 `Rules`(옛 `MatgoSettings` 류), 사용자 · 프로젝트 전역 설정은 `Settings`, 초기화 인자는 `Desc`(초기화 인자로 쓰인 Config · Params 포함) <!-- keep-old-name --> | 한 낱말 한 뜻 |
 | 흐름 동사: 게임 흐름 `start` / `finish`(정상 끝) / `stop`(중도), `begin`/`end` 는 짝 범위, `open`/`close` 는 자원, `enter`/`exit` 는 상태 기계, `complete` 는 비동기 응답 | 낱말 한 벌 |
 | 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 | 언리얼 APawn · Instigator |
 | `Window` 는 OS · UI 창만, 시간 구간(격투 hit · cancel window 포함)은 `Interval` · `Span`. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` | 한 낱말 한 뜻 |
-| 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `layer`(tier 금지), `guard` · `allow`(gate · stub · ban · open 금지), `Digest`(Fingerprint 금지), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Layout`(Fixed 금지), `Cache`(Ephemeral 금지), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(UUID 금지, 글 표기는 소문자 16진 32 자) | 낱말 한 벌 |
-| 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `IWindowTitleTarget`, `GlobalVariable`(사용자 2026-11-27), `GameObjectManager` · `Kit` · `GameFeature`, Engine/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` | |
+| 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(글 표기는 소문자 16진 32 자). 금지어와 고른 낱말은 `_bannedTerms` | 낱말 한 벌 |
+| 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `IWindowTitleTarget`, `GlobalVariable`, `GameObjectManager` · `Kit` · `GameFeature`, Engine/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` | |
 
 ## Scripts and shaders
 
@@ -217,15 +216,13 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | Product targets | `PascalCase`; internal `INTERFACE` flag targets `sw_snake_case` |
 | File names | `PascalCase.cmake`; a `cmake -P` test driver is `Run<What>.cmake` |
 
-Lint `naming-words` enforces the function form.
-
-- A function's verb promises its body: `sw_require_*` stops with `FATAL_ERROR`, `sw_check_*` returns its result through `PARENT_SCOPE` and never stops (`_cmakeVerbs`, lint `naming-words`).
+- A function's verb promises its body: `sw_require_*` stops with `FATAL_ERROR`, `sw_check_*` returns its result through `PARENT_SCOPE` and never stops (`_cmakeVerbs`).
 - **No `macro()`** — it leaks every local into the caller. Use `function()` + `set(<name> … PARENT_SCOPE)` (we require 3.24, so no `return(PROPAGATE)`). A body that must run in the caller's scope stays a macro with a one-line reason.
 - Renames go through a pair table kept outside the repository (scratchpad or a temp file): `py -3 -m Scripts rename-symbol --pairs <scratchpad>/<table>.json` (`"scope": "cmake"` for locals, `"ban": false` to keep them off `_bannedNames`). A table path inside the repository stops the tool. The only thing a rename leaves in the repository is its `_bannedNames` line (old → new advice); after merging a branch cut from an older base, `rename-symbol --reapply` (no table) renames leftover old names from those lines.
 
 ### Python
 
-PEP 8. Python names do not mirror C++ names; a JSON key or C++ name read as data stays a string. Lint `naming-words` enforces the shapes below.
+PEP 8. Python names do not mirror C++ names; a JSON key or C++ name read as data stays a string.
 
 | Thing | Form |
 | --- | --- |
@@ -237,7 +234,7 @@ PEP 8. Python names do not mirror C++ names; a JSON key or C++ name read as data
 | Overrides of an outside API | the outside spelling (`setUp`, `do_POST`), listed in `NamingWords.json` `_keep` |
 | CLI subcommands and lint rule ids | `kebab-case`; a command's file stem is its name (`lint.py` → `lint`, `linux_verify.py` → `linux-verify`) — `find_commands` 가 어긋나면 기동 때 멈춘다 |
 | Checks | returns problems → `find_<what>_problems`, stops → `require_<what>`, returns its error or verdict → `validate_<what>`, bool → `is_` · `has_`; no `check_` (CMake `CheckXXX`-style probing only). The `_banned` verbs and `_bannedTerms` apply to script names too |
-| Exceptions | an error ends in `Error` (`StageFailedError`); a stop signal that is not an error does not (`RunStop`, in `_keep`). Lint `naming-words` checks classes whose base ends in `Error` · `Exception` |
+| Exceptions | an error ends in `Error` (`StageFailedError`); a stop signal that is not an error does not (`RunStop`, in `_keep`). |
 | JSON keys of Python-owned contracts (`CookContract.json`, hand-read import configs) | `snake_case`; keys read through reflection keep the C++ member name (`_width`) |
 | Shell scripts and functions | `snake_case` |
 
