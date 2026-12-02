@@ -66,6 +66,7 @@ namespace sw
             {
                 if ( def._startEffect.size() == 0 || def._bEndStartEffect == SW_FALSE )
                     return;
+                // 하는 쪽 자신의 어빌리티 컴포넌트라 자기 틱에서 바로 쓴다. 한 오브젝트의 틱 항목은 한 워커가 돌아서 경쟁이 없다(`AbilitySystemComponent::canMutateNow` 와 같은 판정).
                 if ( AbilitySystemComponent* const pAbility = owner.getComponent<AbilitySystemComponent>() )
                     (void)pAbility->removeActiveEffectsFromSource( makeSourceName( def, "" ) );
             }
