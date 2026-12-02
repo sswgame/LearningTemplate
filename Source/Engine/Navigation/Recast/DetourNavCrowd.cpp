@@ -425,7 +425,9 @@ namespace sw
         // shortcut: 한 갱신의 반복 예산(100)을 넘는 긴 경로만 기록보다 늦게 끝날 수 있다. 그런 경로가 리플레이에서 갈리면 경로 줄 상태를 백엔드 패치로 싣는다.
         const bool bWaitingPath = pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH;
         outBytes.push_back( bWaitingPath ? static_cast<uint8>( DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE ) : pAgent->targetState );
-        Internal::appendPoly( outBytes, pAgent->targetRef );
+        // 목표가 없거나 실패 · 속도 요청이면 Detour 는 targetRef 를 읽지 않고, 타일을 다시 지은 뒤의 낡은 값이 남아 있다 — 0 으로 써야 읽는 쪽이 거절하지 않는다.
+        const bool bTargetRefUsed = pAgent->targetState != DT_CROWDAGENT_TARGET_NONE && pAgent->targetState != DT_CROWDAGENT_TARGET_FAILED && pAgent->targetState != DT_CROWDAGENT_TARGET_VELOCITY;
+        Internal::appendPoly( outBytes, bTargetRefUsed ? pAgent->targetRef : dtPolyRef{ 0 } );
         Internal::appendVector( outBytes, pAgent->targetPos );
         Internal::appendFlag( outBytes, pAgent->targetReplan );
         ByteOrderCodec::appendFloat32( outBytes, pAgent->targetReplanTime );
@@ -445,7 +447,7 @@ namespace sw
         {
             Internal::appendVector( outBytes, pValue );
         }
-        Internal::appendPoly( outBytes, pAnim->polyRef );
+        Internal::appendPoly( outBytes, pAnim->active ? pAnim->polyRef : dtPolyRef{ 0 } ); // 꺼진 링크 애니메이션의 참조는 읽히지 않고 낡아 있을 수 있다
         ByteOrderCodec::appendFloat32( outBytes, pAnim->t );
         ByteOrderCodec::appendFloat32( outBytes, pAnim->tmax );
         const size_t         slot      = static_cast<size_t>( agentIndex );
