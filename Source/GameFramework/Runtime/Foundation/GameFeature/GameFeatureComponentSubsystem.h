@@ -35,7 +35,8 @@ namespace sw
     class SW_GF_API GameFeatureComponentSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "GameFeatureComponentSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 게임 기능이 붙이는 컴포넌트 규칙은 기능 범위에서 다시 건다
+        static constexpr const utf8*              kSubsystemName   = "GameFeatureComponentSubsystem";
 
         GameFeatureComponentSubsystem();
         /** @brief 남은 받는 쪽이 이 목록을 가리키지 않게 합니다. */

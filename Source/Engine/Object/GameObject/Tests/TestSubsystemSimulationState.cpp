@@ -5,12 +5,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Subsystem/SubsystemSimulationState.h"
+#include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/Object/GameObject/Subsystem/SubsystemSimulationChunks.h"
 
 using namespace sw;
 
@@ -58,6 +60,49 @@ namespace
     // 등록 매크로가 거는 형식 검사: 재정의했으면 `carried`, 아니면 다른 둘만 고를 수 있다.
     static_assert( SubsystemSimulationState::isDeclaredBy<StateProbeSubsystem>(), "a subsystem overriding the simulation state hooks is detected" );
     static_assert( SubsystemSimulationState::isDeclaredBy<QuietProbeSubsystem>() == false, "a subsystem without the hooks is not detected" );
+
+    /** @brief 게임 인스턴스 범위처럼 컬렉션에 넣는 서브시스템입니다. 형식의 선언(`kSimulationState`)이 `carried` 라 키에 값 하나를 싣는다. */
+    class InstanceStateProbeSubsystem final : public Subsystem
+    {
+    public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 2 );
+
+        uint32 _value{ 0 }; ///< 키에 싣는 값
+
+        SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
+        void                shutdownSubsystem() override {}
+        const utf8*         getSubsystemName() const override { return "InstanceStateProbe"; }
+
+        bool writeSimulationState( vector<uint8>& outBytes ) const override
+        {
+            outBytes.clear();
+            ByteOrderCodec::appendUint32( outBytes, _value );
+            return true;
+        }
+        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
+        {
+            (void)context;
+            ByteReader   reader{ bytes.data(), bytes.size() };
+            const uint32 value = reader.readUint32();
+            if ( reader.isFullyRead() == false )
+                return false;
+            _value = value;
+            return true;
+        }
+    };
+
+    /** @brief @p collection 의 초기화된 서브시스템을 컬렉션이 붙인 선언과 함께 늘어놓습니다(`ControlSceneRewindWorld` 가 엔진 · 게임 범위를 걷는 길). */
+    vector<SubsystemSimulationEntry> collectScopeEntries( const SubsystemCollection& collection )
+    {
+        vector<Subsystem*> listSubsystem;
+        collection.collectInitializedSubsystems( listSubsystem );
+        vector<SubsystemSimulationEntry> listEntry;
+        for ( Subsystem* const pSubsystem : listSubsystem )
+        {
+            listEntry.push_back( SubsystemSimulationEntry{ pSubsystem, pSubsystem->getSimulationState() } );
+        }
+        return listEntry;
+    }
 
     /** @brief 테스트 동안만 등록 줄을 올립니다. */
     struct ScopedSubsystemRegistration
@@ -130,6 +175,25 @@ SW_TEST_CASE( SceneSimulationStateTest, MissingChunkIsRejected )
     SW_EXPECT_LOG( "SubsystemSimulationChunks.Missing" );
     SW_EXPECT_FALSE( manager.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     SW_EXPECT_EQUAL( 3u, manager.getSubsystem<StateProbeSubsystem>()._value );
+}
+
+/** @brief [SceneSimulationStateTest] 형식 선언이 `carried` 인 컬렉션 범위 서브시스템(엔진 · 게임 인스턴스 범위)의 덩이가 새 범위로 왕복한다 */
+SW_TEST_CASE( SceneSimulationStateTest, ScopeCarriedChunkRoundTrips )
+{
+    vector<uint8> bytes;
+    {
+        SubsystemCollection recorded;
+        recorded.emplaceSubsystem<InstanceStateProbeSubsystem>()._value = 0xbeefu;
+        SW_REQUIRE_TRUE( recorded.initializeAll( SubsystemHostMask::All ) );
+        SW_REQUIRE_TRUE( SubsystemSimulationChunks::write( collectScopeEntries( recorded ), bytes ) );
+    }
+    SubsystemCollection          restored;
+    InstanceStateProbeSubsystem& probe = restored.emplaceSubsystem<InstanceStateProbeSubsystem>();
+    SW_REQUIRE_TRUE( restored.initializeAll( SubsystemHostMask::All ) );
+    SW_EXPECT_TRUE( probe.getSimulationState().isCarried() );
+    const unordered_map<uint64, uint64> mapObjectID;
+    SW_REQUIRE_TRUE( SubsystemSimulationChunks::restore( span<const uint8>{ bytes.data(), bytes.size() }, collectScopeEntries( restored ), SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_EQUAL( 0xbeefu, probe._value );
 }
 
 /** @brief [SceneSimulationStateTest] 판 번호가 다른 덩이는 거절한다 */

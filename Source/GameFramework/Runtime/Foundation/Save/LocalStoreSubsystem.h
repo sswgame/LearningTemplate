@@ -27,7 +27,8 @@ namespace sw
     class SW_GF_API LocalStoreSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "LocalStoreSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 저장소(플랫폼)
+        static constexpr const utf8*              kSubsystemName   = "LocalStoreSubsystem";
         /** @brief 게임 인스턴스가 여는 저장소의 자리입니다 - 그 게임의 사용자 데이터 폴더 아래 `saves`(슬롯 `save/slot0` 은 `saves/save/slot0.swls`). */
         static constexpr const utf8* kSaveFolder = "saves";
         /** @brief 게임 상태 세이브 · 자동 저장 슬롯의 봉인입니다. 쓰기와 읽기가 이 값 하나를 쓴다(사람이 열어 볼 세이브라 CRC 만). */

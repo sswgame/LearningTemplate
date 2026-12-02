@@ -105,6 +105,7 @@ namespace sw
     class SW_API SceneSubsystem : public Subsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 활성 씬은 스냅숏 복원이 다시 세운다
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName      = "Scene";
         static constexpr MemoryTag   kSubsystemMemoryTag = MemoryTag::Scene;

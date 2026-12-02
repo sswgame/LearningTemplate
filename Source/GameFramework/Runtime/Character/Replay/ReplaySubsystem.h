@@ -49,7 +49,8 @@ namespace sw
     class SW_GF_API ReplaySubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ReplaySubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 리플레이 기록 도구
+        static constexpr const utf8*              kSubsystemName   = "ReplaySubsystem";
 
         /** @param instance 키 스냅샷을 찍을 게임 인스턴스(이 서브시스템을 소유한다) */
         explicit ReplaySubsystem( GameInstance& instance );

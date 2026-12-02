@@ -9,7 +9,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/SubsystemSimulationState.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"

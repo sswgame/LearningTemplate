@@ -36,7 +36,8 @@ namespace sw
     class SW_GF_API GameSceneSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "GameSceneSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 씬 흐름은 스냅숏 복원이 다시 세운다
+        static constexpr const utf8*              kSubsystemName   = "GameSceneSubsystem";
         /** @brief 게임 이동(포털 · 미니게임)의 번호입니다 — 플레이어가 고른 이동이 아니다. */
         static constexpr uint32 kGameplayTravel = 0;
 

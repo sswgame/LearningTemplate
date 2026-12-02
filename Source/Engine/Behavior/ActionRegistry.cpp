@@ -176,7 +176,8 @@ namespace sw
     class ActionTraceSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ActionTraceSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 추적
+        static constexpr const utf8*              kSubsystemName   = "ActionTraceSubsystem";
 
         ActionTraceSubsystem()
             : _state{}

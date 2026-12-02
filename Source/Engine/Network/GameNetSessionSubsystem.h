@@ -262,10 +262,11 @@ namespace sw
     class SW_API GameNetSessionSubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "GameNetSessionSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
-        void                         resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*                  findGameInstanceState() const override;
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 네트워크 연결이다. 재생은 기록한 의도로 돈다
+        static constexpr const utf8*              kSubsystemName   = "GameNetSessionSubsystem";
+        const utf8*                               getSubsystemName() const override { return kSubsystemName; }
+        void                                      resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        const utf8*                               findGameInstanceState() const override;
         /** @brief 엔진 기동 때는 열지 않습니다 — 전용 서버의 서버 문맥은 게임 인스턴스 앞에 걸리므로 `openFromLaunch` 가 엽니다. */
         SubsystemInitResult initializeSubsystem() override { return SubsystemInitResult::Succeeded; }
         /**

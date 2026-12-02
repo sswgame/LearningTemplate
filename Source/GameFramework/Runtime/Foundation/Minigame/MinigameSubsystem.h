@@ -59,7 +59,8 @@ namespace sw
     class SW_GF_API MinigameSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "MinigameSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 미니게임 스택은 키를 찍은 판 안에서 바뀌지 않는다
+        static constexpr const utf8*              kSubsystemName   = "MinigameSubsystem";
         /** @brief 미니게임 파일의 팩 안 폴더입니다(`<팩>/minigames/<이름>.minigame.xml`). */
         static constexpr const utf8* kMinigameFolder = "minigames/";
         /** @brief 미니게임 파일의 접미입니다. */

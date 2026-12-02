@@ -3,11 +3,15 @@
 #include "GameFramework/Runtime/Character/Control/Controller/ControlSceneRewindWorld.h"
 
 #include "Core/Container/unordered_map.h"
+#include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
-#include "Core/Subsystem/SubsystemSimulationState.h"
+#include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
+#include "Engine/Foundation/EngineScope.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Subsystem/SubsystemSimulationChunks.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
@@ -19,6 +23,41 @@
 
 namespace sw
 {
+    namespace ControlSceneRewindWorldInternal
+    {
+        /**
+         * @brief 키에 드는 서브시스템을 씬 · 엔진 범위 · 게임 범위 차례로 @p outListEntry 에 채웁니다. 씬은 등록 줄의 선언, 엔진 · 게임 범위는 컬렉션이 붙인 형식의 선언(`Subsystem::getSimulationState`)이다.
+         * @details 엔진 범위는 호스트가 넘긴 범위부터 부모까지 걷는다(`engine::getEngineSubsystems`). 엔진 · 게임 범위에 매단 씬 범위가 있어도 씬 서브시스템은 컬렉션이 선언을 붙이지 않아 `Process` 로 보이므로 덩이가 두 번 들지 않는다.
+         */
+        void collectSimulationStateEntries( const GameObjectManager& manager, vector<SubsystemSimulationEntry>& outListEntry )
+        {
+            manager.collectSimulationStateEntries( outListEntry );
+            vector<Subsystem*> listSubsystem;
+            for ( const ISubsystemLocator* pScope = engine::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
+            {
+                pScope->collectInitializedSubsystems( listSubsystem );
+            }
+            // 도는 인스턴스의 게임 범위다(`GameInstance::startInstance` 가 건다). 키를 찍는 인스턴스와 같다.
+            if ( const SubsystemCollection* const pGameScope = game::findGameScope() )
+                pGameScope->collectInitializedSubsystems( listSubsystem );
+            for ( Subsystem* const pSubsystem : listSubsystem )
+            {
+                outListEntry.push_back( SubsystemSimulationEntry{ pSubsystem, pSubsystem->getSimulationState() } );
+            }
+        }
+
+        /**
+         * @brief 틱 안에서 큐에 넣은 게임 이벤트(`GameEventUtil::send` 가 틱 중에는 `push` 한다)를 지금 나눕니다.
+         * @details 플레이는 한 프레임에 한 틱을 돌고 프레임 경계(`Engine` 의 `processEvents`)에서 큐를 비운다. 되감기는 한 프레임에 여러 틱을 도므로
+         *          틱마다 비우지 않으면 앞 틱의 이벤트가 뒤 틱 뒤에 나뉘어 기록과 갈라진다. 키를 찍기 전에도 비워 큐가 키 밖의 상태로 남지 않게 한다.
+         */
+        void dispatchQueuedEvents()
+        {
+            if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
+                pDispatcher->processEvents();
+        }
+    } // namespace ControlSceneRewindWorldInternal
+
     ControlSceneRewindWorld::ControlSceneRewindWorld( GameInstance& instance, GameObjectManager& manager, float32 fixedDeltaSeconds )
         : _instance{ instance }
         , _manager{ manager }
@@ -44,10 +83,14 @@ namespace sw
 
     bool ControlSceneRewindWorld::captureKey( vector<uint8>& outBytes )
     {
-        // 키 = [씬 스냅샷 길이 · 씬 스냅샷][씬 서브시스템의 시뮬레이션 상태 덩이들]. 덩이는 등록 줄이 `carried` 를 고른 서브시스템이 싣는다(`GameObjectManager::writeSimulationState`).
+        // 키 = [씬 스냅샷 길이 · 씬 스냅샷][씬 · 엔진 · 게임 범위 서브시스템의 시뮬레이션 상태 덩이들]. 덩이는 `carried` 를 고른 서브시스템만 싣는다.
+        // 큐에 남은 이벤트는 키에 실을 수 없어(형식이 지워진 값) 먼저 나눈다.
+        ControlSceneRewindWorldInternal::dispatchQueuedEvents();
+        vector<SubsystemSimulationEntry> listEntry;
+        ControlSceneRewindWorldInternal::collectSimulationStateEntries( _manager, listEntry );
         vector<uint8> snapshot;
         vector<uint8> subsystems;
-        if ( _instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) == false || _manager.writeSimulationState( subsystems ) == false )
+        if ( _instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) == false || SubsystemSimulationChunks::write( listEntry, subsystems ) == false )
             return false;
         outBytes.clear();
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( snapshot.size() ) );
@@ -67,6 +110,9 @@ namespace sw
             return false;
         }
         const span<const uint8> subsystems{ bytes.data() + reader.getOffset(), bytes.size() - reader.getOffset() };
+        // 버린 시간선에서 큐에 넣은 이벤트가 되돌린 시간선에 나뉘지 않게 먼저 버린다.
+        if ( EventDispatcherSubsystem* const pDispatcher = game::findSubsystem<EventDispatcherSubsystem>() )
+            pDispatcher->discardQueuedEvents();
         // 서브시스템 상태는 오브젝트를 주인 id 로 짝짓는다. 다른 실행에서 찍은 키는 id 가 새로 매겨지므로 스냅샷 복원이 낸 id 표로 옮긴다.
         unordered_map<uint64, uint64> mapObjectID;
         if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot, &mapObjectID ) == false )
@@ -74,7 +120,9 @@ namespace sw
         // 복원이 걷은 파생 오브젝트(키 뒤에 감독이 세운 적 · 그 몸)는 지연 파괴로 남아 있다. 물리 상태는 씬의 바디 수를 키와 견주므로 그 바디를 먼저 지운다 —
         // 남기면 키에 없던 바디가 세어져 되돌리기가 거절됐다(`PhysicsScene.SimulationStateBodyCount`).
         _manager.processDeferredDestruction();
-        if ( _manager.restoreSimulationState( subsystems, SubsystemSimulationRestoreContext{ mapObjectID } ) == false )
+        vector<SubsystemSimulationEntry> listEntry;
+        ControlSceneRewindWorldInternal::collectSimulationStateEntries( _manager, listEntry );
+        if ( SubsystemSimulationChunks::restore( subsystems, listEntry, SubsystemSimulationRestoreContext{ mapObjectID } ) == false )
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
         ControlSystem::getOrCreate( _manager ).setTick( keyTick );
@@ -101,6 +149,8 @@ namespace sw
             _manager.update( deltaSeconds );
         if ( ControlSystem* const pControl = ControlSystem::find( _manager ) )
             pControl->setPlaybackHistory( nullptr );
+        // 이 틱이 큐에 넣은 이벤트를 다음 틱 앞에 나눈다(플레이의 프레임 경계와 같은 자리).
+        ControlSceneRewindWorldInternal::dispatchQueuedEvents();
         // 다음 틱에 처음 의도를 낸 폰(이 틱의 틱 뒤 처리에서 감독이 세운 적)의 트랙을 지금 건다. 조종 단계가 그 폰에 AI 조종자를 붙이기 전이다.
         // 틱이 오르지 않은 프레임은 걸지 않는다(같은 트랙을 다시 걸면 커서가 처음으로 돌아간다).
         const uint32 tickAfter = getTick();

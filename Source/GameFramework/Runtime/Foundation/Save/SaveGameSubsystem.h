@@ -43,7 +43,8 @@ namespace sw
     class SW_GF_API SaveGameSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "SaveGameSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 세이브 슬롯(플랫폼)
+        static constexpr const utf8*              kSubsystemName   = "SaveGameSubsystem";
 
         /** @brief 세이브 적용의 끝을 받습니다(성공이면 true) — 자동 저장 되돌리기의 완료(`AutosaveController::RestoreCompletedFunction`)가 여기 온다. */
         using AppliedFunction = Delegate<void( bool bRestored )>;

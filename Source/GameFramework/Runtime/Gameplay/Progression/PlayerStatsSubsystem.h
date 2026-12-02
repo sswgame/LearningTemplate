@@ -35,9 +35,10 @@ namespace sw
     class SW_GF_API PlayerStatsSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName         = "PlayerStats";
-        static constexpr const utf8* kStatsCloudFile        = "stats.bin";
-        static constexpr const utf8* kAchievementsCloudFile = "achievements.bin";
+        static constexpr SubsystemSimulationState kSimulationState       = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 플랫폼 통계 · 업적이다. 규칙이 읽지 않는다
+        static constexpr const utf8*              kSubsystemName         = "PlayerStats";
+        static constexpr const utf8*              kStatsCloudFile        = "stats.bin";
+        static constexpr const utf8*              kAchievementsCloudFile = "achievements.bin";
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. */
         explicit PlayerStatsSubsystem( const GameSettings& settings );

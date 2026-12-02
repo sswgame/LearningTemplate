@@ -81,6 +81,7 @@ namespace sw
     class SW_DEVTOOLS_API DebugDrawQueueSubsystem : public Subsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 그리기
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
         static constexpr const utf8* kSubsystemName = "DebugDraw";
 
