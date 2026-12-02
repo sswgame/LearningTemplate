@@ -2835,10 +2835,13 @@ namespace sw
     {
         if ( _copyQueue == nullptr )
             return false;
-        // 오프스크린이 아닌 텍스처는 추적 상태 없이 COMMON 에서 출발한다(recordTextureStateDetour). 복사 큐가 다루는 상태라 배리어가 그대로 맞는다.
+        // 복사 큐 리스트는 COMMON · COPY_* 상태만 옮긴다. 만든 텍스처는 모두 추적 상태가 있고 전체 COMMON 에서 출발한다(createTextureResource).
+        // 추적 상태가 없는 텍스처는 COMMON 에서 출발한다고 본다(recordTextureStateDetour).
         const TextureRecord* const pRecord = _gpuTextures.get( texture );
-        const bool                 bCommon = pRecord == nullptr || pRecord->_bOffscreen == SW_FALSE;
-        return bCommon && findTextureTransferSerial( texture ) == 0;
+        if ( pRecord == nullptr || findTextureTransferSerial( texture ) != 0 )
+            return false;
+        D3D12_RESOURCE_STATES state{ D3D12_RESOURCE_STATE_COMMON };
+        return pRecord->_bOffscreen == SW_FALSE || ( pRecord->_state.tryLoadWhole( state ) && state == D3D12_RESOURCE_STATE_COMMON );
     }
 
     void D3D12RHIDevice::waitForCopyQueue()

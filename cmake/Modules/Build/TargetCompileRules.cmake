@@ -111,6 +111,7 @@ function(sw_add_shared_pch_owner OWNER_NAME HEADER_PATH)
 	file(GENERATE OUTPUT "${owner_source}" CONTENT "// ${OWNER_NAME}: shared PCH owner (no code)\n")
 	add_library(${OWNER_NAME} OBJECT "${owner_source}")
 	target_link_libraries(${OWNER_NAME} PRIVATE ${ARG_LINK})
+	sw_link_engine_dev(${OWNER_NAME}) # 쓰는 쪽(키트 · 게임)은 모두 EngineDev 를 링크해 INTERFACE 정의 `SW_ENGINE_DEV_IMPORTS` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다
 	if(ARG_DEFINITIONS)
 		target_compile_definitions(${OWNER_NAME} PRIVATE ${ARG_DEFINITIONS}) # 쓰는 타깃 모두가 같은 정의를 가질 때만(게임 팩의 `SW_LOG_TAG` · `SW_MODULE_EXPORTS`)
 	endif()
