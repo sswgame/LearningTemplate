@@ -52,6 +52,14 @@ namespace sw
         return computeHaltonValue( sampleIndex, 2u );
     }
 
+    float3 TemporalJitterSequence::computeHistorySample( uint32 sampleIndex )
+    {
+        constexpr float32 kGoldenRatioFraction = 0.618034f;
+        const float2      offset               = getPixelOffset( sampleIndex % kSampleCount );
+        const float32     stepPhase            = static_cast<float32>( sampleIndex % kMaxSampleCount ) * kGoldenRatioFraction;
+        return float3{ offset._x, offset._y, stepPhase - static_cast<float32>( static_cast<uint32>( stepPhase ) ) };
+    }
+
     uint32 TemporalJitterSequence::computePhaseCount( float32 renderScale )
     {
         if ( renderScale >= 1.0f || renderScale <= 0.0f )

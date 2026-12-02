@@ -368,13 +368,11 @@ namespace sw
         { return attachmentHistory._attachment == output._attachment; } );
         if ( pEntry == nullptr )
             return;
-        // 텍셀 안 자리는 TAA 지터와 같은 Halton 한 바퀴, 걸음 시작은 황금비 수열이다. 프레임마다 다른 자리를 기록이 모은다(언리얼 `View.StateFrameIndex` 자리, 기록을 버리면 0 부터).
-        constexpr float32                         kGoldenRatioFraction = 0.618034f;
-        const TransientAttachmentPool::Attachment target               = findTransientAttachment( output._attachment );
-        const float2                              offset               = TemporalJitterSequence::getPixelOffset( pEntry->_sampleIndex % TemporalJitterSequence::kSampleCount );
-        const float32                             stepPhase            = static_cast<float32>( pEntry->_sampleIndex % TemporalJitterSequence::kMaxSampleCount ) * kGoldenRatioFraction;
-        const float32                             divisor              = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalSample ), float4{ offset._x, offset._y, stepPhase - MathUtil::floor( stepPhase ), divisor } );
+        // 표본 번호는 렌더러 하나의 지터 위상이다(`FrameRenderState::_temporalJitter`). 늦게 생긴 뷰도 주 시점과 같은 표본을 쓰고, 사진 앞 정착이 기다리는 바퀴 처음과 맞는다.
+        const TransientAttachmentPool::Attachment target  = findTransientAttachment( output._attachment );
+        const float3                              sample  = TemporalJitterSequence::computeHistorySample( _state._temporalJitter.getSampleIndex( view.computeTemporalJitterPhaseCount() ) );
+        const float32                             divisor = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalSample ), float4{ sample._x, sample._y, sample._z, divisor } );
 
         const EngineTextureRole historyRole = passDesc._resolvedHistoryRole;
         if ( historyRole == EngineTextureRole::Invalid )

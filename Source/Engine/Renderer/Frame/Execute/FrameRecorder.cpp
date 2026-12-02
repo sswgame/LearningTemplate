@@ -639,10 +639,10 @@ namespace sw
         const RenderGraphPassDesc* pJitterPass    = _pipelineResource.findTemporalJitterPass();
         const FrameViewHistory*    pJitterHistory = pJitterPass != nullptr ? findPassHistory( view, *pJitterPass ) : nullptr;
         const bool                 bJitter        = pJitterHistory != nullptr && pJitterHistory->isWritten() && pJitterHistory->isReset() == false;
-        // 주 시점의 TAA 기록이 새로 시작하면 렌더러의 지터 위상도 첫 표본부터다. 그 전에 흐른 프레임 수(앞 씬 · 대기)가 그림을 바꾸지 않는다.
-        // 쉬던 TAA 가 다시 도는 프레임도 기록을 버리므로 여기에 든다. TAA 가 없는 주 시점은 원점을 옮기지 않는다(옮기면 추가 뷰의 지터가 한 표본에 묶인다).
+        // 주 시점의 기록 첨부(TAA · 볼륨 구름 · 볼륨 안개)가 새로 시작하면 렌더러의 지터 위상도 첫 표본부터다. 그 전에 흐른 프레임 수(앞 씬 · 대기)가 그림을 바꾸지 않는다.
+        // 쉬던 패스가 다시 도는 프레임도 기록을 버리므로 여기에 든다. 기록 첨부가 쌓이지 않는 주 시점은 원점을 옮기지 않는다(옮기면 추가 뷰의 지터가 한 표본에 묶인다).
         // 추가 뷰는 원점을 옮기지 않고 같은 위상을 따른다. 늦게 생긴 뷰도 주 시점과 같은 프레임에 바퀴 처음에 닿아 사진 앞 정착이 모두를 함께 기다릴 수 있다.
-        if ( &view == _pMainView && pJitterHistory != nullptr && pJitterHistory->isWritten() && pJitterHistory->isReset() )
+        if ( &view == _pMainView && view.hasRestartedAttachmentHistory() )
             _state._temporalJitter.restart();
         // 지터는 렌더 공간 픽셀이다. 시간 업스케일이면 출력 픽셀마다 표본이 모이게 바퀴를 늘린다(`TemporalJitterSequence::computePhaseCount`).
         // 디더 문턱 오프셋도 이번 표본 번호로 정한다. TAA 가 없는 뷰는 0 이라 문턱이 고정이다.

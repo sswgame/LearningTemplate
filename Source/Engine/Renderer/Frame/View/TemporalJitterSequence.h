@@ -61,6 +61,12 @@ namespace sw
          */
         [[nodiscard]] static float32 getDitherOffset( uint32 sampleIndex );
         /**
+         * @brief 기록 첨부 패스(볼륨 구름 · 볼륨 안개)의 시간 표본 `g_TemporalSample.xyz` 입니다. xy 는 텍셀 안 자리(Halton 8 표본), z 는 광선 걸음 시작(황금비 수열의 소수부)이다.
+         * @details @p sampleIndex 는 그 뷰의 지터 표본 번호(`getSampleIndex`)를 그대로 받는다. 기록마다 따로 세면 늦게 생긴 뷰의 위상이 주 시점과 어긋나고,
+         *          사진 앞 정착이 기다리는 바퀴 처음과도 맞지 않는다(언리얼은 `View.StateFrameIndex` 하나를 TAA · 볼륨 구름이 함께 쓴다).
+         */
+        [[nodiscard]] static float3 computeHistorySample( uint32 sampleIndex );
+        /**
          * @brief 뷰-투영 @p viewProj 에 NDC 오프셋 @p ndcOffset 을 싣습니다(클립 xy 에 오프셋 × 클립 w 를 더한다 — 원근 · 직교 모두 화면에서 같은 거리만큼 옮겨진다).
          * @details 행벡터 규약(`mul( v, M )`)이라 클립 x · y 는 M 의 0 · 1 열과의 내적, w 는 3 열과의 내적이다.
          */

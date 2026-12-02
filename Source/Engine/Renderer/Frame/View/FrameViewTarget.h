@@ -46,7 +46,6 @@ namespace sw
         hashed_string    _attachment; ///< 기록 첨부 이름
         hashed_string    _resource;   ///< 그래프 자원 이름(`RenderGraphPassDesc::ResolvedAttachment::_historyResource` — `<첨부>History`)
         FrameViewHistory _history{ FrameViewHistoryLayout::Copy, FrameViewHistoryIdleRule::Discard };
-        uint32           _sampleIndex{ 0 }; ///< 시간 표본 번호. 쌓인 프레임마다 하나 늘고 기록을 버린 프레임에 0 부터 센다(`g_TemporalSample`, `FrameRecorder::bindOutputHistory`)
     };
 
     /**
@@ -266,6 +265,19 @@ namespace sw
             for ( const FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
             {
                 if ( attachmentHistory._history.isWritten() )
+                    return true;
+            }
+            return false;
+        }
+        /**
+         * @brief 기록 첨부 하나라도 이번 프레임에 버린 채 새로 쌓이면 true 입니다(처음 · 컷 · 쉬던 패스를 다시 켬). 주 시점이면 렌더러의 지터 위상을 처음으로 돌린다(`FrameRecorder::applyViewProjection`).
+         * @details TAA 만 보면 TAA 없이 볼륨 구름만 쌓는 주 시점(Forward)의 표본 위상이 앞 씬이 흘린 프레임 수를 따라간다.
+         */
+        bool hasRestartedAttachmentHistory() const
+        {
+            for ( const FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
+            {
+                if ( attachmentHistory._history.isWritten() && attachmentHistory._history.isReset() )
                     return true;
             }
             return false;
