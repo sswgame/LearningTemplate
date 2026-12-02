@@ -42,9 +42,9 @@ namespace sw
     {
         struct ShooterGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHOT", 3 }; // 1: 적마다의 시뮬레이션 상태 · 복제 번호, 2: 판 보기(플레이어 발 · 산 적), 3: 바닥 걸음 · 시각
-            /** @brief 적 기록 하나의 최소 바이트입니다(스폰 id · 복제 번호 · 얼굴 씨앗 · 종류 · 처치 표시 · 상태 바이트 개수 · 보기 표시). */
-            static constexpr uint32 kMinEnemyStateBytes = 3 * sizeof( uint32 ) + 2 * sizeof( uint8 ) + sizeof( uint32 ) + sizeof( uint8 );
+            static constexpr FormatDesc kStateFormat{ "SHOT", 4 }; // 1: 적마다의 시뮬레이션 상태 · 복제 번호, 2: 판 보기(플레이어 발 · 산 적), 3: 바닥 걸음 · 시각, 4: 적 몸 상태는 베이스의 몸 상태로
+            /** @brief 적 기록 하나의 최소 바이트입니다(스폰 id · 복제 번호 · 얼굴 씨앗 · 종류 · 처치 표시 · 보기 표시). */
+            static constexpr uint32 kMinEnemyStateBytes = 3 * sizeof( uint32 ) + 2 * sizeof( uint8 ) + sizeof( uint8 );
             /** @brief 플레이어 보기 하나의 바이트입니다(발 · 생사). */
             static constexpr uint32 kPlayerViewBytes = sizeof( float3 ) + sizeof( uint8 );
             /** @brief 바닥 걸음 하나의 바이트입니다(앞뒤 자리 · 반 크기 · 앞뒤 요). */
@@ -232,6 +232,7 @@ namespace sw
             io.value( step._toYaw );
         } );
         // 적은 복원 뒤 걷히고(`onViewsDespawned`) 다음 플러시가 이 기록대로 다시 세운다. 무리 · 정예와 쓰러져 시체 시간을 기다리는 적도 싣는다.
+        // 적 몸의 상태(규칙 · 래그돌 · 폰)는 베이스가 복제 번호 열쇠로 싣는다 — 여기는 어느 적을 왜 세웠는지만 싣는다.
         vector<RestoredEnemy> listEnemy;
         if ( io.isWriting() && _bReplica == SW_FALSE )
         {
@@ -239,8 +240,6 @@ namespace sw
             {
                 RestoredEnemy& saved = listEnemy.emplace_back();
                 saved._record        = record;
-                if ( ShooterEnemyComponent* pEnemy = findOn<ShooterEnemyComponent>( record._object ) )
-                    pEnemy->writeSimulationState( saved._stateBytes );
                 if ( const ShooterEnemyView* pView = VectorUtil::findBy<&ShooterEnemyView::_object>( _listEnemyView, record._object ) )
                     saved._view = *pView;
             }
@@ -254,7 +253,6 @@ namespace sw
             io.value( record._kindIndex );
             io.flag( record._bCounted );
             io.check( record._kindIndex == kEliteKindIndex || record._kindIndex < _listEnemyKind.size() );
-            io.list( enemy._stateBytes );
             uint8 bHasView = enemy._view.has_value() ? SW_TRUE : SW_FALSE;
             io.flag( bHasView );
             if ( bHasView == SW_TRUE )
@@ -877,9 +875,11 @@ namespace sw
     void ShooterGameModeComponent::spawnRestoredEnemy( GameObjectManager& manager, const RestoredEnemy& restored )
     {
         const EnemyRecord& saved = restored._record;
-        // 상태 바이트가 없는 기록은 저장할 때 오브젝트가 이미 없던 적이다. 세우지 않고 아래에서 다음 갱신이 하던 대로 감독에 돌려준다.
-        ShooterEnemyComponent* pEnemy = restored._stateBytes.empty() ? nullptr : spawnEnemyObject( manager, saved._kindIndex, saved._appearanceSeed, saved._netObjectID );
-        if ( pEnemy != nullptr && pEnemy->launchRestored( getOwner()->getHandle(), restored._stateBytes ) )
+        // 몸 상태가 없는 기록은 저장할 때 오브젝트가 이미 없던 적이다. 세우지 않고 아래에서 다음 갱신이 하던 대로 감독에 돌려준다.
+        // 세우면 베이스가 같은 열쇠의 몸 상태를 입히고(`spawnPrefab`), 적 규칙은 받은 바이트로 붙는다.
+        const bool             bSaved = hasRestoredDerivedState( DerivedSpawnRecord::makeOrderKey( kEnemySpawnKind, saved._netObjectID ) );
+        ShooterEnemyComponent* pEnemy = bSaved ? spawnEnemyObject( manager, saved._kindIndex, saved._appearanceSeed, saved._netObjectID ) : nullptr;
+        if ( pEnemy != nullptr && pEnemy->launchRestored( getOwner()->getHandle() ) )
         {
             EnemyRecord record = saved;
             record._object     = pEnemy->getOwner()->getHandle();

@@ -22,6 +22,32 @@
 namespace sw
 {
     /**
+     * @brief 디렉터가 세운 몸의 상태를 보는 테스트가 적 프리팹에 다는 컴포넌트입니다. 틱마다 바뀌는 수를 코덱만 싣는다(PROPERTY 가 아니라 씬 섹션 · 리플렉션 상태 칸에 없다).
+     * @details 다음 값이 지금 값에 따라 달라져, 되돌린 몸이 처음 값에서 다시 세면 다음 틱부터 갈린다.
+     */
+    REFLECT( HideInMenu )
+    struct GameModeBodyCounterTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        SW_CODEC_STATE uint32 _tickCount{ 0 };
+
+        GameModeBodyCounterTestComponent() { setCanEverTick( true ); }
+
+        void onTick( TickContext& context ) override
+        {
+            Component::onTick( context );
+            _tickCount += 1 + _tickCount % 3;
+        }
+
+        SW_DECLARE_STATE_IO_IN_PLACE()
+        {
+            io.header( FormatDesc{ "TGBC" } );
+            io.value( _tickCount );
+        }
+    };
+
+    /**
      * @brief 판을 열면 적 하나를 세우고, `addEnemy` 마다 하나씩 더 세우는 디렉터입니다. 적은 상태(`_listEnemyNumber`)에서 다시 세우는 모습이다.
      * @details 적마다 단조 스폰 번호를 상태에 싣고 그 번호를 짝 열쇠로 준다. `removeEnemy` 는 지운 칸을 맨 끝 원소로 메워(swap-and-pop) 상태 차례가 세운 차례와 달라진다.
      *          `spawnEffect` 는 바디 없는 효과를 세운다. 복원은 효과를 다시 세우지 않으므로, 효과가 적 사이에 서도 적의 짝이 밀리지 않아야 한다.

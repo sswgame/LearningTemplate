@@ -109,7 +109,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        /** @brief 적의 몸은 감독이 다시 세우는 파생 오브젝트라 상태 칸을 감독의 상태 바이트에도 싣는다(`ShooterEnemyComponent::writeSimulationState`). */
+        /** @brief 적의 몸은 감독이 다시 세우는 파생 오브젝트라 상태 칸을 적의 코덱 바이트에도 싣는다(`ShooterEnemyComponent::serializeState`). */
         static constexpr bool kStateBytesRoot = true;
 
         ShooterBodyMovementComponent();

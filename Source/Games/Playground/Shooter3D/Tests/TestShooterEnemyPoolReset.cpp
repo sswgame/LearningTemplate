@@ -11,6 +11,8 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Foundation/GameMode/PrefabPool.h"
@@ -130,7 +132,7 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, ReplicaRestoresThePawnAutoPossess )
 }
 
 /**
- * @brief [ShooterEnemyPoolResetTest] 쓴 시뮬레이션 상태로 다시 세운 적은 체력 · 상한 · 단계 · 자리 · 요 · 몸 이동이 쓴 적과 같다
+ * @brief [ShooterEnemyPoolResetTest] 코덱이 뜬 상태로 다시 세운 적은 체력 · 상한 · 단계 · 자리 · 요 · 몸 이동이 쓴 적과 같다
  * @details 감독이 복원 뒤 적을 다시 세우는 길(`ShooterGameModeComponent::spawnRestoredEnemy`)의 적 쪽 절반이다.
  */
 SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredEnemyContinuesFromTheWrittenState )
@@ -151,11 +153,14 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredEnemyContinuesFromTheWrittenSta
     hit._damage = 5.0f;
     CharacterRayHit::deliverHit( *pWritten, hit );
     SW_REQUIRE_TRUE( pSource->isAlive() );
+    Archive archive;
+    StateIO::writeObject( *pSource, archive ); // 코덱이 뜨는 길(`ComponentStateCodec::captureObject`)과 같은 본문
     vector<uint8> bytes;
-    pSource->writeSimulationState( bytes );
+    archive.writeData( bytes );
+    SW_REQUIRE_FALSE( pTarget->launchRestored( GameObjectHandle{} ) ); // 받은 상태가 없으면 새 판의 값으로 서지 않는다
+    pTarget->restoreState( std::move( bytes ) );
 
-    SW_REQUIRE_TRUE( pTarget->launchRestored( GameObjectHandle{},
-                                              bytes ) );
+    SW_REQUIRE_TRUE( pTarget->launchRestored( GameObjectHandle{} ) );
     SW_EXPECT_TRUE( pTarget->isAlive() );
     SW_EXPECT_NEAR( pSource->getHealthReading()._health, pTarget->getHealthReading()._health, 1.0e-6f );
     SW_EXPECT_NEAR( 30.0f, pTarget->getHealthReading()._maxHealth, 1.0e-6f );

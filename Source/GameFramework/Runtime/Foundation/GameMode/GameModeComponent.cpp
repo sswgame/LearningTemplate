@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -10,7 +11,9 @@
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/IGameAutoplayQuery.h"
 #include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
@@ -19,6 +22,7 @@
 #include "Engine/Reflection/ReflectPropertyVisitor.h"
 #include "Engine/Reflection/ReflectedInstance.h"
 #include "Engine/Reflection/TypeFqn.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
@@ -64,6 +68,11 @@ namespace sw
                 gameMode.writeState( state );
                 state.writeData( outBytes );
             }
+
+            /** @brief 세운 몸의 상태 구간입니다(`serializeDerivedBodies`). */
+            static constexpr FormatDesc kDerivedBodyFormat{ "GMDB" };
+            /** @brief 몸 하나의 최소 바이트입니다(열쇠 + 바이트 개수). */
+            static constexpr uint32 kMinDerivedBodyBytes = sizeof( uint64 ) + sizeof( uint32 );
         };
     } // namespace
 } // namespace sw
@@ -75,6 +84,7 @@ namespace sw
         , _listPool{}
         , _listFollowedAsset{}
         , _pendingStateBytes{}
+        , _listRestoredBody{}
         , _soundQueue{}
         , _compactThreshold{ GameModeComponentInternal::kMinCompactThreshold }
         , _pendingRuleDeltaTime{}
@@ -304,7 +314,106 @@ namespace sw
             reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be carried", getTypeName().c_str() );
         io.reflectedAs( *pType, *this );
         if ( io.isOk() )
+            serializeDerivedBodies( io ); // 파생 본문 앞이다 — 파생은 본문 끝에 `io.end()` 를 부른다
+        if ( io.isOk() )
             serializeGameState( io );
+    }
+
+    void GameModeComponent::serializeDerivedBodies( StateIO& io )
+    {
+        // 세운 몸(적 · 유닛)은 씬 섹션에 실리지 않는다. 몸의 컴포넌트 상태를 디렉터마다 손으로 싣지 않고 여기서 (짝 열쇠, 코덱 바이트)로 싣는다.
+        vector<DerivedBodyState> listBody;
+        if ( io.isWriting() )
+            collectDerivedBodies( listBody );
+        io.section( GameModeComponentInternal::kDerivedBodyFormat, [&listBody]( StateIO& bodyIO )
+        {
+            bodyIO.list( listBody, GameModeComponentInternal::kMinDerivedBodyBytes, [&bodyIO]( DerivedBodyState& body )
+            {
+                bodyIO.value( body._orderKey );
+                bodyIO.list( body._bytes );
+            } );
+        } );
+        if ( io.isWriting() )
+            return;
+        for ( size_t index = 1; index < listBody.size() && io.isOk(); ++index )
+        {
+            io.check( listBody[index - 1]._orderKey < listBody[index]._orderKey ); // 쓰기는 열쇠 차례로 겹치지 않게 놓는다
+        }
+        if ( io.isOk() )
+            _listRestoredBody = std::move( listBody );
+    }
+
+    void GameModeComponent::collectDerivedBodies( vector<DerivedBodyState>& outListBody )
+    {
+        outListBody.clear();
+        const GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr; // 상태 해시(`foldStateHash`)도 부른다 — 읽기 매니저만 쓴다
+        if ( pManager != nullptr )
+        {
+            vector<DerivedSpawnRecord> listRecord;
+            pManager->collectDerivedSpawns( listRecord ); // 풀에서 쉬는 인스턴스(꺼진 것)는 빠진다
+            for ( const DerivedSpawnRecord& record : listRecord )
+            {
+                const GameObject* const pBody = pManager->resolveComponent( record._spawner ) == this ? pManager->resolveGameObject( record._object ) : nullptr;
+                if ( pBody == nullptr )
+                    continue;
+                DerivedBodyState body;
+                body._orderKey = record._orderKey;
+                ComponentStateCodec::captureObject( *pBody, body._bytes );
+                if ( body._bytes.empty() == false )
+                    outListBody.push_back( std::move( body ) ); // 코덱 상태가 없는 모습(효과 · 표시)은 실을 것이 없다
+            }
+        }
+        // 읽고 아직 다시 세우지 않은 몸은 읽은 바이트 그대로 잇는다(복원과 다시 세우기 사이에 찍은 상태).
+        for ( const DerivedBodyState& restored : _listRestoredBody )
+        {
+            if ( VectorUtil::findBy<&DerivedBodyState::_orderKey>( outListBody, restored._orderKey ) == nullptr )
+                outListBody.push_back( restored );
+        }
+        VectorUtil::sort( outListBody, []( const DerivedBodyState& lhs, const DerivedBodyState& rhs )
+        { return lhs._orderKey < rhs._orderKey; } );
+        size_t keptCount = 0;
+        for ( size_t index = 0; index < outListBody.size(); )
+        {
+            size_t sharedEnd = index + 1;
+            while ( sharedEnd < outListBody.size() && outListBody[sharedEnd]._orderKey == outListBody[index]._orderKey )
+            {
+                ++sharedEnd;
+            }
+            if ( sharedEnd - index == 1 )
+            {
+                if ( keptCount != index )
+                    outListBody[keptCount] = std::move( outListBody[index] );
+                ++keptCount;
+            }
+            else
+            {
+                SW_LOG_WARNING_ID( "GameMode.DerivedBodyKeyShared", "GameMode '%#': %# spawned bodies share the order key %# - their state is not carried (give each body its own key)",
+                                   getTypeName().c_str(), static_cast<uint32>( sharedEnd - index ), outListBody[index]._orderKey );
+            }
+            index = sharedEnd;
+        }
+        outListBody.resize( keptCount );
+    }
+
+    bool GameModeComponent::hasRestoredDerivedState( uint64 orderKey ) const
+    {
+        return VectorUtil::findBy<&DerivedBodyState::_orderKey>( _listRestoredBody, orderKey ) != nullptr;
+    }
+
+    void GameModeComponent::applyRestoredDerivedState( GameObject& object, uint64 orderKey )
+    {
+        for ( size_t index = 0; index < _listRestoredBody.size(); ++index )
+        {
+            if ( _listRestoredBody[index]._orderKey != orderKey )
+                continue;
+            // 디렉터가 몸을 꾸미기(`launch` · 프리셋) 전, 시작(onBeginPlay) 전이다 — 씬 섹션 오브젝트가 상태를 받는 때와 같다.
+            ComponentStateCodec::restoreObject( object, _listRestoredBody[index]._bytes );
+            if ( index + 1 != _listRestoredBody.size() )
+                _listRestoredBody[index] = std::move( _listRestoredBody.back() );
+            _listRestoredBody.pop_back();
+            return;
+        }
     }
 
     bool GameModeComponent::readStateOrRevert( Archive& archive )
@@ -395,6 +504,8 @@ namespace sw
         const bool bRespawnViews = _bViewsSpawned == SW_FALSE;
         _bViewsSpawned           = SW_TRUE;
         onFlush( *pManager, bRespawnViews );
+        if ( bRespawnViews )
+            _listRestoredBody.clear(); // 다시 세우지 않은 몸의 상태다 — 다음에 세우는 몸은 새 판의 몸이다
         _soundQueue.playAll();
         compactSpawned( *pManager );
     }
@@ -424,7 +535,10 @@ namespace sw
             pPool = &_listPool.emplace_back( string( prefabPath ), pool._maxIdleCount, SpawnLifetime::Derived );
         GameObject* const pObject = pPool->acquire( manager, pName );
         if ( pObject != nullptr )
+        {
             manager.recordDerivedSpawn( *pObject, *this, orderKey ); // 쉬던 인스턴스도 꺼낼 때마다 새 열쇠를 받는다(쉬는 동안은 꺼져 있어 차례에 들지 않는다)
+            applyRestoredDerivedState( *pObject, orderKey );
+        }
         return pObject;
     }
 
@@ -447,6 +561,7 @@ namespace sw
         if ( pManager != nullptr )
             pManager->recordDerivedSpawn( object, *this, orderKey );
         _listSpawned.push_back( object.getHandle() );
+        applyRestoredDerivedState( object, orderKey );
     }
 
     void GameModeComponent::destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle )
