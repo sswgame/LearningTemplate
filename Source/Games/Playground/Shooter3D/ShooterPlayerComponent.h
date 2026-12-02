@@ -374,14 +374,17 @@ namespace sw
         SW_TRANSIENT GameObjectHandle      _body;
         SW_TRANSIENT Countdown             _hitMarkerTimer;
         SW_TRANSIENT float32               _timeSinceShot;
-        SW_TRANSIENT float32               _downTimer;     ///< 쓰러진 뒤 지난 시간(쓰러졌을 때만).
-        SW_TRANSIENT float32               _bodyEyeHeight; ///< 몸 소켓 Eyes 의 높이(0은 아직 모른다는 뜻).
-        SW_TRANSIENT float32               _bodyLegLift;   ///< 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`) — 눈높이가 몸을 따른다
-        SW_TRANSIENT float3                _bodyMuzzle;    ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
-        SW_TRANSIENT float32               _lookYaw;
-        SW_TRANSIENT float32               _lastTracerWidth;        ///< 마지막 탄도선 두께(감시 값 `Shooter.TracerWidth`)
-        SW_TRANSIENT float32               _lastTracerStartAhead;   ///< 마지막 탄도선 시작점의 눈 앞 거리(감시 값 `Shooter.TracerStartAhead`)
-        SW_TRANSIENT float32               _serverHealth;           ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
+        SW_TRANSIENT float32               _downTimer; ///< 쓰러진 뒤 지난 시간(쓰러졌을 때만).
+        // 눈높이는 되살린 직후 몸이 다시 서기 전에도 같아야 해서 상태로 싣는다(빠지면 첫 틱의 눈이 설정 값으로 내려앉는다).
+        PROPERTY( RuntimeState )
+        float32 _bodyEyeHeight{ 0.0f }; ///< 몸 소켓 Eyes 의 높이(0은 아직 모른다는 뜻).
+        PROPERTY( RuntimeState )
+        float32              _bodyLegLift{ 0.0f }; ///< 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`) — 눈높이가 몸을 따른다
+        SW_TRANSIENT float3  _bodyMuzzle;          ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
+        SW_TRANSIENT float32 _lookYaw;
+        SW_TRANSIENT float32 _lastTracerWidth;                      ///< 마지막 탄도선 두께(감시 값 `Shooter.TracerWidth`)
+        SW_TRANSIENT float32 _lastTracerStartAhead;                 ///< 마지막 탄도선 시작점의 눈 앞 거리(감시 값 `Shooter.TracerStartAhead`)
+        SW_TRANSIENT float32 _serverHealth;                         ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
         SW_TRANSIENT unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
         SW_TRANSIENT float32                         _meleeElapsed; ///< 근접 창이 시작하고 지난 시간
         SW_TRANSIENT int32                           _weaponIndex;

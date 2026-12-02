@@ -67,11 +67,12 @@ namespace sw
              * @brief 몸 리그가 체형의 다리 길이로 몸을 올린 높이(`rest_leg_lift` 를 내는 노드 — 발 디딤)입니다. 리그가 없거나 아직 묶이지 않았으면 0 입니다.
              * @details 쉬는 자세의 값이라 걷기 클립의 골반 출렁임이 섞이지 않는다 — 눈높이 · 조준 원점이 프레임마다 흔들리지 않는다.
              */
-            static float32 readBodyLegLift( const GameObject* pBody )
+            /** @brief 몸 리그의 다리 들림입니다. 리그가 아직 서지 않았으면 모른다(빈 값) — 되살린 직후 몸이 다시 서기 전에 0 으로 덮지 않게. */
+            static optional<float32> readBodyLegLift( const GameObject* pBody )
             {
                 const PoseModifierComponent* pRig = pBody != nullptr ? pBody->getComponent<PoseModifierComponent>() : nullptr;
                 if ( pRig == nullptr || pRig->isRigReady() == false )
-                    return 0.0f;
+                    return nullopt;
                 const RigInstance& instance = pRig->getRigInstance();
                 for ( uint32 nodeIndex = 0; nodeIndex < instance.getNodeCount(); ++nodeIndex )
                 {
@@ -189,8 +190,6 @@ namespace sw
         , _hitMarkerTimer{}
         , _timeSinceShot{ 10.0f }
         , _downTimer{ 0.0f }
-        , _bodyEyeHeight{ 0.0f }
-        , _bodyLegLift{ 0.0f }
         , _bodyMuzzle{ 0.0f, 0.0f, 0.0f }
         , _lookYaw{ 0.0f }
         , _lastTracerWidth{ 0.0f }
@@ -1017,7 +1016,9 @@ namespace sw
             if ( pAppearance != nullptr && pAppearance->findBindSocketTransform( hashed_string( Internal::kEyesSocket ), eyes ) )
                 _bodyEyeHeight = MathUtil::max( 0.5f, eyes.getTranslation()._y );
         }
-        _bodyLegLift = Internal::readBodyLegLift( pBody );
+        const optional<float32> legLift = Internal::readBodyLegLift( pBody );
+        if ( legLift.has_value() )
+            _bodyLegLift = *legLift;
         float4x4 muzzle;
         _bBodyMuzzleFound = pAppearance != nullptr && pAppearance->findSocketWorldTransform( hashed_string( Internal::kBodyMuzzleSocket ), muzzle ) ? SW_TRUE : SW_FALSE;
         if ( _bBodyMuzzleFound == SW_TRUE )

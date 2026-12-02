@@ -14,11 +14,7 @@
 namespace sw
 {
     ShooterBodyMovementComponent::ShooterBodyMovementComponent()
-        : _position{ 0.0f, 0.0f, 0.0f }
-        , _moveVelocity{ 0.0f, 0.0f, 0.0f }
-        , _displayOffset{ 0.0f, 0.0f, 0.0f }
-        , _verticalSpeed{ 0.0f }
-        , _teleportCount{ 0 }
+        : _displayOffset{ 0.0f, 0.0f, 0.0f }
         , _bOnGround{ SW_TRUE }
         , _bNetDriven{ SW_FALSE }
         , _reserved{ 0 }

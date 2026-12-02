@@ -145,8 +145,11 @@ namespace sw
         CameraHeadBobDef _headBob{};
 
         SW_TRANSIENT FirstPersonLook _look;
-        SW_TRANSIENT float3          _eyePosition;
-        SW_TRANSIENT CameraModeState _modeState;        ///< 머리 흔들림의 위상 · 크기
-        SW_TRANSIENT float32         _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
+        // 눈 자리와 흔들림 위상은 되살린 카메라가 기록과 같은 그림을 내도록 상태로 싣는다(`isStateRestored` 면 onBeginPlay 가 지우지 않는다).
+        PROPERTY( RuntimeState )
+        float3 _eyePosition{ 0.0f, 0.0f, 0.0f };
+        PROPERTY( RuntimeState )
+        CameraModeState      _modeState{};      ///< 머리 흔들림의 위상 · 크기
+        SW_TRANSIENT float32 _pendingDeltaTime; ///< 틱이 흘린 시간. 다음 `applyToCamera` 가 머리 흔들림에 쓰고 비운다
     };
 } // namespace sw

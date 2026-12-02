@@ -38,7 +38,7 @@ namespace sw
         return pTrack != nullptr ? pTrack : pTrackObject->addComponent<IntentTrackControllerComponent>();
     }
 
-    uint32 IntentPlayback::start( GameObjectManager& manager, const ControlIntentHistory& history, bool bReturnWhenDone, uint32 firstIndex, uint32* pOutSkippedCount )
+    uint32 IntentPlayback::start( GameObjectManager& manager, const ControlIntentHistory& history, bool bReturnWhenDone, uint32 firstTick, uint32* pOutSkippedCount )
     {
         uint32 started = 0;
         uint32 skipped = 0;
@@ -54,11 +54,14 @@ namespace sw
                 ++skipped;
                 continue;
             }
-            if ( firstIndex > 0 )
+            // 목록의 칸 0 은 그 트랙의 첫 틱이다. 틱 번호를 칸 번호로 쓰면 기록을 0 이 아닌 틱에서 시작한 트랙이 그만큼 앞선 의도를 냈다.
+            const uint32 trackFirstTick = history.getTrack( trackIndex )._firstTick;
+            const uint32 skipCount      = firstTick > trackFirstTick ? firstTick - trackFirstTick : 0u;
+            if ( skipCount > 0 )
             {
-                if ( firstIndex >= listIntent.size() )
-                    continue; // 이 트랙은 firstIndex 틱 전에 이미 끝났다 — 폰은 지금 상태 그대로다
-                listIntent.erase( listIntent.begin(), listIntent.begin() + static_cast<std::ptrdiff_t>( firstIndex ) );
+                if ( skipCount >= listIntent.size() )
+                    continue; // 이 트랙은 firstTick 전에 이미 끝났다 — 폰은 지금 상태 그대로다
+                listIntent.erase( listIntent.begin(), listIntent.begin() + static_cast<std::ptrdiff_t>( skipCount ) );
             }
             IntentTrackControllerComponent* pTrack = getOrCreateTrackController( manager, pawnName.view() );
             if ( pTrack == nullptr )

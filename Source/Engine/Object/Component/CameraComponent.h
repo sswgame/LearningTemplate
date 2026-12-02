@@ -135,6 +135,12 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 씬에서 떨어질 때 등록을 해제합니다. */
         void onUnregister( GameObjectManager& manager ) override;
+        /**
+         * @brief 상태 해시에 리플렉션 상태 칸만 접고 트랜스폼은 접지 않습니다.
+         * @details 카메라 자리는 시뮬레이션 상태(폰 · 이동 컴포넌트)에서 매 프레임 다시 내는 연출이다. 리플레이의 자유 시점 · 사진 모드처럼 시뮬레이션을 건드리지 않고
+         *          카메라만 바꾸는 일이 기록과의 갈라짐으로 잡히지 않게 한다(언리얼 데모 재생의 관전 카메라도 재생 상태 밖이다).
+         */
+        void foldStateHash( Hasher& inoutBuilder ) const override;
 
         /** @brief 카메라 역할을 설정합니다. */
         void setRole( CameraRole role );

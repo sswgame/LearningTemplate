@@ -36,10 +36,10 @@ namespace sw
         /**
          * @brief @p history 의 트랙마다 같은 이름의 폰에 기록 조종자를 생성하고 다음 틱부터 재생합니다.
          * @param bReturnWhenDone 참이면 트랙이 끝난 뒤 폰을 원래 조종자에게 돌려줍니다. 거짓이면 멈춘 채 빙의를 유지합니다.
-         * @param firstIndex 트랙의 이 번째 틱부터 냅니다(0 = 처음부터). 되감기가 키 틱에서 이어 돌 때 씁니다. 트랙 길이 이상이면 그 트랙은 이미 끝난 것이라 건드리지 않습니다.
+         * @param firstTick 기록의 이 틱(조종 틱 번호)부터 냅니다. 트랙의 첫 틱 이하면 처음부터입니다. 되감기가 키 틱에서 이어 돌 때 씁니다. 트랙이 그 틱 전에 끝났으면 건드리지 않습니다.
          * @param pOutSkippedCount 씬에 폰이 없거나 트랙에 빈 틱이 있어 재생하지 못한 트랙 수를 받습니다(nullptr 이면 안 받음).
          * @return 재생을 시작한 트랙 수입니다.
          */
-        static uint32 start( GameObjectManager& manager, const ControlIntentHistory& history, bool bReturnWhenDone, uint32 firstIndex, uint32* pOutSkippedCount = nullptr );
+        static uint32 start( GameObjectManager& manager, const ControlIntentHistory& history, bool bReturnWhenDone, uint32 firstTick, uint32* pOutSkippedCount = nullptr );
     };
 } // namespace sw

@@ -30,8 +30,6 @@ namespace sw
 
     FirstPersonCameraComponent::FirstPersonCameraComponent()
         : _look{}
-        , _eyePosition{ 0.0f, 0.0f, 0.0f }
-        , _modeState{}
         , _pendingDeltaTime{ 0.0f }
     {
         setCanEverTick( true );
@@ -49,12 +47,15 @@ namespace sw
             _look.setAngles( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch );
         else
             setAngles( _yaw.radians(), _pitch.radians() );
-        // 눈은 카메라가 놓인 자리에서 시작한다 — 몸을 움직이는 컴포넌트가 첫 틱에 넣는다.
-        GameObject*            pOwner  = getOwner();
-        const CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
-        if ( pCamera != nullptr )
-            _eyePosition = pCamera->getLocalPosition();
-        _modeState.reset(); // 눈 자리가 정해지기 전의 평가가 흔들림 위상에 거리를 넣지 않게
+        // 눈은 카메라가 놓인 자리에서 시작한다 — 몸을 움직이는 컴포넌트가 첫 틱에 넣는다. 되살린 카메라는 읽은 눈 자리 · 흔들림 위상에서 잇는다.
+        if ( isStateRestored() == false )
+        {
+            GameObject*            pOwner  = getOwner();
+            const CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
+            if ( pCamera != nullptr )
+                _eyePosition = pCamera->getLocalPosition();
+            _modeState.reset(); // 눈 자리가 정해지기 전의 평가가 흔들림 위상에 거리를 넣지 않게
+        }
         applyToCamera();
     }
 

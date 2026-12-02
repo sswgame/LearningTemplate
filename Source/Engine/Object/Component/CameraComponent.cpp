@@ -164,6 +164,11 @@ namespace sw
         SceneComponent::onUnregister( manager );
     }
 
+    void CameraComponent::foldStateHash( Hasher& inoutBuilder ) const
+    {
+        Component::foldStateHash( inoutBuilder ); // 트랜스폼(`SceneComponent::foldStateHash`)은 건너뛴다 — 헤더 주석
+    }
+
     void CameraComponent::lookAt( const float3& target, const float3& up )
     {
         const float4x4 world    = getWorldMatrix();
