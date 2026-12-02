@@ -183,6 +183,14 @@ namespace sw
             return;
         io.section( OverworldTileMover::kStateFormat, [this]( StateIO& bodyIO )
         { bodyIO.value( _mover ); } );
+        // 걷는 중인 걸음(출발 칸 · 지난 시간)은 다음 걸음이 이어 더한다. 대화 수는 판 전체의 감시 값이다.
+        io.value( _stepFromTile );
+        io.value( _stepElapsed );
+        if ( io.check( _stepElapsed >= 0.0f ) && io.isReading() )
+            _stepElapsed = MathUtil::min( _stepElapsed, _moverSettings._stepSeconds.toSecondsFloat32() ); // 걸음 시간을 줄인 씬에서 읽어도 걸음이 끝난 자리를 넘지 않는다
+        io.value( _shownLineCount );
+        io.value( _finishedTalkCount );
+        io.check( _shownLineCount >= 0 && _finishedTalkCount >= 0 );
         io.end();
         if ( io.isReading() && io.isOk() )
         {
@@ -195,8 +203,6 @@ namespace sw
     {
         if ( bRestored == false )
             SW_LOG_WARNING_ID( "OverworldGameMode.SavedTownStateDoes", "[Overworld] the saved town state does not match this build - starting at the spawn tile" );
-        _stepFromTile = int2{ _mover.getTileX(), _mover.getTileY() };
-        _stepElapsed  = _moverSettings._stepSeconds.toSecondsFloat32();
         updateHeroPosition();
     }
 

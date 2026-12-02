@@ -203,6 +203,35 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTrips )
     manager.endPlay();
 }
 
+/** @brief [AsymmetricHorrorGameModeTest] 쫓는 중에 뜬 상태를 받은 디렉터는 살인마의 기억까지 같아 다음 걸음도 같은 바이트를 낸다 */
+SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsKillerMemoryIntoTheNextStep )
+{
+    AsymmetricGameModeBench bench;
+    SW_REQUIRE_TRUE( bench.setUp() );
+    game::ScopedGameScope              scopedScope( bench._scope );
+    const AsymmetricHorrorStage        stage = AsymmetricGameModeBench::makeStage( float3{ 0.0f, 0.0f, -10.0f } );
+    GameObjectManager                  manager;
+    AsymmetricHorrorGameModeComponent* pDirector = AsymmetricGameModeBench::addDirector( manager, stage, Duration::zero() );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    AsymmetricGameModeBench::advance( manager, 0.5f );
+    Archive written;
+    pDirector->writeState( written );
+
+    GameObjectManager                  restoredManager;
+    AsymmetricHorrorGameModeComponent* pRestored = AsymmetricGameModeBench::addDirector( restoredManager, stage, Duration::zero() );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    restoredManager.beginPlay();
+    pRestored->restoreState( vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
+    AsymmetricGameModeBench::advance( manager, 0.5f );
+    AsymmetricGameModeBench::advance( restoredManager, 0.5f );
+    SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
+    restoredManager.endPlay();
+    manager.endPlay();
+}
+
 /** @brief [AsymmetricHorrorGameModeTest] 살인마 봇은 보이는데 닿지 않는 생존자를 쫓으면서 능력을 쓴다 */
 SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotUsesItsAbilityInAChase )
 {
