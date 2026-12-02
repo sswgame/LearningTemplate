@@ -3,6 +3,7 @@
 #include "Core/Network/NetAddress.h"
 
 #include "Core/Encoding/HexUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw
@@ -240,5 +241,17 @@ namespace sw
         text.resize( text.rfind( '.' ) + 1 ); // 마지막 옥텟과 포트를 뗀다(`toString` 에는 점이 늘 셋 있다)
         text += 'x';
         return text;
+    }
+
+    uint64 NetAddress::makeLimitKey() const
+    {
+        if ( isIpv6() == false )
+            return static_cast<uint64>( getIpv4() ) + 1;
+        uint64 prefix = 0;
+        for ( int32 index = 0; index < 8; ++index )
+        {
+            prefix = ( prefix << 8 ) | _arrByte[index];
+        }
+        return RandomMix::mix64( prefix ) | ( uint64{ 1 } << 63 );
     }
 } // namespace sw

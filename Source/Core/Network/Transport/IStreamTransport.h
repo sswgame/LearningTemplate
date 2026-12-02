@@ -78,6 +78,17 @@ namespace sw
         virtual void setReceivePaused( StreamConnectionHandle handle, bool bPaused ) = 0;
 
         /**
+         * @brief 위 층이 받은 연결의 핸드셰이크를 끝냈음을 알립니다. 이 뒤로는 `_handshakeTimeoutSeconds` 로 닫지 않는다. 아무 스레드에서나.
+         * @details 핸드셰이크를 모두 끝낸 맨 위 층(앱 Hello 를 받은 서버)이 부른다. 장식자는 넘기기만 한다 — 기한은 수락부터 이 호출까지 한 번 잰다.
+         */
+        virtual void markHandshakeComplete( StreamConnectionHandle handle ) = 0;
+        /**
+         * @brief 받은 연결의 원래 주소를 알립니다(PROXY 머리를 푼 장식자). 이 뒤로 `getRemoteAddress` 는 이 주소이고, 주소당 상한(`_maxConnectionsPerRemote`)도 이 주소로 센다.
+         * @return 상한을 넘었거나 살아 있는 연결이 아니면 false 다. 부르는 쪽이 닫는다.
+         */
+        [[nodiscard]] virtual bool setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) = 0;
+
+        /**
          * @brief `_ioThreadCount == 0` 일 때 부르는 쪽이 이벤트 루프를 한 번 돕니다(@p timeoutMilli 까지 기다림, 0 = 기다리지 않음). 처리한 완료 수입니다.
          *        I/O 스레드가 있으면 아무것도 하지 않고 0 입니다.
          */
@@ -118,6 +129,8 @@ namespace sw
         StreamSendResult       send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override { return _pInner->send( handle, pData, size ); }
         void                   close( StreamConnectionHandle handle, StreamCloseMode mode ) override { _pInner->close( handle, mode ); }
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override { _pInner->setReceivePaused( handle, bPaused ); }
+        void                   markHandshakeComplete( StreamConnectionHandle handle ) override { _pInner->markHandshakeComplete( handle ); }
+        [[nodiscard]] bool     setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override { return _pInner->setRemoteAddress( handle, remote ); }
         int32                  pollIO( int32 timeoutMilli ) override { return _pInner->pollIO( timeoutMilli ); }
         NetAddress             getRemoteAddress( StreamConnectionHandle handle ) const override { return _pInner->getRemoteAddress( handle ); }
         StreamTransportStats   getStats() const override { return _pInner->getStats(); }

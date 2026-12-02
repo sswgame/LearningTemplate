@@ -3,7 +3,6 @@
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogContext.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 #include "Core/Registry/RegistrationList.h"
@@ -22,25 +21,7 @@ namespace sw
     {
         struct OnlineServiceHostInternal
         {
-            static constexpr size_t   kMaxTrackedBucketCount = 100000;
-            static constexpr Duration kHelloSweepInterval    = Duration::fromMilliseconds( 250 ); ///< Hello 기한을 넘긴 연결을 찾는 간격 — 연결 표를 틱마다 돌지 않는다
-
-            /**
-             * @brief 주소마다의 도배 제한 단위: 포트는 빼고 IP 만(포트를 바꿔 새 연결로 우회하지 못하게). IPv6 는 앞 64 비트(/64)다. 가입자 하나가 /64 를 통째로 받으므로
-             *        주소 하나로 세면 주소를 바꿔 가며 우회한다(Cloudflare · nginx 의 IPv6 제한 단위와 같다).
-             * @details IPv4 키는 2^32 + 1 아래이고 IPv6 키는 맨 위 비트를 켜 두 군이 겹치지 않는다.
-             */
-            static uint64 makeRemoteKey( const NetAddress& remote )
-            {
-                if ( remote.isIpv6() == false )
-                    return static_cast<uint64>( remote.getIpv4() ) + 1;
-                uint64 prefix = 0;
-                for ( int32 index = 0; index < 8; ++index )
-                {
-                    prefix = ( prefix << 8 ) | remote._arrByte[index];
-                }
-                return RandomMix::mix64( prefix ) | ( uint64{ 1 } << 63 );
-            }
+            static constexpr size_t kMaxTrackedBucketCount = 100000;
 
             /** @brief 노출이 @p exposure 인 서비스가 이 연결의 요청을 받는지입니다. GM 서비스는 GM 리슨의 연결만 받는다(GM 리슨이 없으면 기동이 멈춘다). */
             static bool isServedOn( OnlineServiceExposure exposure, bool bAdminConnection )
@@ -141,6 +122,13 @@ namespace sw
 
         void setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override { getTransport( handle ).setReceivePaused( makeInnerHandle( handle ), bPaused ); }
 
+        void markHandshakeComplete( StreamConnectionHandle handle ) override { getTransport( handle ).markHandshakeComplete( makeInnerHandle( handle ) ); }
+
+        [[nodiscard]] bool setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override
+        {
+            return getTransport( handle ).setRemoteAddress( makeInnerHandle( handle ), remote );
+        }
+
         int32 pollIO( int32 timeoutMilli ) override
         {
             int32 completionCount = 0;
@@ -229,13 +217,10 @@ namespace sw
         , _responseBytes{}
         , _mapConnection{}
         , _mapAccountToConnection{}
-        , _mapRemoteConnectionCount{}
-        , _listHandleScratch{}
         , _pServerBus{}
         , _listenerTransport{}
         , _now{ 0 }
         , _busSubscriptionIDAllocator{}
-        , _nextHelloSweep{}
         , _schemaHash{ 0 }
         , _bInitialized{ SW_FALSE }
     {
@@ -253,8 +238,11 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs a stream transport" } );
         if ( settings._maxPendingCallsPerService < 1 )
             return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _maxPendingCallsPerService of at least 1 (the online server config sets it)" } );
-        if ( settings._requestBurstPerAccount < 1 || settings._requestBurstPerRemote < 1 || settings._maxConnectionsPerRemote < 1 )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _requestBurstPerAccount, _requestBurstPerRemote and _maxConnectionsPerRemote of at least 1 (the online server config sets them)" } );
+        if ( settings._requestBurstPerAccount < 1 || settings._requestBurstPerRemote < 1 )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs _requestBurstPerAccount and _requestBurstPerRemote of at least 1 (the online server config sets them)" } );
+        // 열기만 하고 Hello 를 끝내지 않는 연결 · 한 주소가 슬롯을 다 잡는 연결은 전송이 끊는다(이 호스트가 Hello 뒤에 `markHandshakeComplete` 를 부른다).
+        if ( settings._transportSettings._maxConnectionsPerRemote < 1 || settings._transportSettings._handshakeTimeoutSeconds <= Duration::zero() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "online service host needs transport _maxConnectionsPerRemote of at least 1 and a positive _handshakeTimeoutSeconds (the online server config sets them)" } );
         _settings          = settings;
         _listenerTransport = make_unique<ListenerTransport>( pTransport, settings._pAdminTransport );
         _pServerBus        = settings._pServerBusTransport != nullptr ? make_unique<ServerBus>( *settings._pServerBusTransport ) : nullptr;
@@ -336,7 +324,6 @@ namespace sw
         _requestServer.shutdown();
         _endpoint.shutdown();
         _mapConnection.clear();
-        _mapRemoteConnectionCount.clear();
         _mapAccountToConnection.clear();
         _listenerTransport.reset(); // 엔드포인트가 내려간 뒤 — 엔드포인트는 이 묶음을 전송으로 들고 있었다
     }
@@ -392,7 +379,6 @@ namespace sw
         if ( _settings._transportSettings._ioThreadCount == 0 )
             (void)_listenerTransport->pollIO( 0 );
         (void)_endpoint.poll( *this );
-        closeExpiredHelloConnections();
         _requestServer.update();
         (void)_cacheRouter.poll();
         if ( _settings._pServerBusTransport != nullptr )
@@ -560,37 +546,8 @@ namespace sw
         (void)origin;
         ConnectionState& connection = _mapConnection[handle.packed()];
         connection                  = ConnectionState{};
-        connection._remoteKey       = OnlineServiceHostInternal::makeRemoteKey( remote );
-        connection._opened          = _now;
+        connection._remoteKey       = remote.makeLimitKey();
         connection._bAdminListener  = _listenerTransport->isAdminConnection( handle ) ? SW_TRUE : SW_FALSE;
-        // 주소마다 동시 연결 상한 — 전송의 `_maxConnections` 는 전체 상한이라 한 주소가 슬롯을 다 잡을 수 있다. 닫힘(`onEndpointClosed`)이 수를 되돌린다.
-        const int32 remoteCount = ++_mapRemoteConnectionCount[connection._remoteKey];
-        if ( remoteCount > _settings._maxConnectionsPerRemote )
-        {
-            connection._bClosing = SW_TRUE;
-            _endpoint.close( handle, StreamCloseMode::Abort );
-        }
-    }
-
-    void OnlineServiceHost::closeExpiredHelloConnections()
-    {
-        // Hello 를 끝내지 않은 연결은 짧은 기한 안에 닫는다 — 전송의 쉼 시한(60 초)까지 슬롯을 잡아 두는 열기만 하는 연결을 막는다.
-        if ( _now < _nextHelloSweep )
-            return;
-        _nextHelloSweep = _now + OnlineServiceHostInternal::kHelloSweepInterval;
-        _listHandleScratch.clear();
-        for ( auto& [packed, connection] : _mapConnection )
-        {
-            const bool bExpired = connection._bHelloDone == SW_FALSE && connection._bClosing == SW_FALSE && _now - connection._opened > _settings._helloTimeout;
-            if ( bExpired == false )
-                continue;
-            connection._bClosing = SW_TRUE;
-            _listHandleScratch.push_back( StreamConnectionHandle::fromPacked( packed ) );
-        }
-        for ( const StreamConnectionHandle handle : _listHandleScratch )
-        {
-            _endpoint.close( handle, StreamCloseMode::Abort ); // 닫힘 콜백이 표를 지우므로 표를 돌던 중에는 부르지 않는다
-        }
     }
 
     void OnlineServiceHost::onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize )
@@ -612,9 +569,6 @@ namespace sw
         if ( connectionIt == _mapConnection.end() )
             return;
         const AccountID accountID = connectionIt->second._accountID;
-        const auto      remoteIt  = _mapRemoteConnectionCount.find( connectionIt->second._remoteKey );
-        if ( remoteIt != _mapRemoteConnectionCount.end() && --remoteIt->second <= 0 )
-            _mapRemoteConnectionCount.erase( remoteIt );
         _mapConnection.erase( connectionIt );
         if ( accountID == kInvalidAccountID )
             return;
@@ -633,9 +587,7 @@ namespace sw
         if ( connectionIt == _mapConnection.end() )
             return; // 닫히는 연결
         ConnectionState& connection = connectionIt->second;
-        if ( connection._bClosing == SW_TRUE )
-            return; // 상한 · Hello 기한으로 닫는 중 — 답하지 않는다
-        const uint16 method = context._token._method;
+        const uint16     method     = context._token._method;
         if ( method == OnlineHostMethod::kHello )
         {
             handleHello( context, connection );
@@ -712,6 +664,7 @@ namespace sw
             return;
         }
         connection._bHelloDone = SW_TRUE;
+        _listenerTransport->markHandshakeComplete( context._token._handle ); // PROXY · WebSocket · TLS · Hello 를 모두 지났다 — 전송의 핸드셰이크 기한을 푼다
         BitWriter answer;
         answer.writeVarUint( _settings._pRemoteConfig != nullptr ? _settings._pRemoteConfig->getSnapshotHash() : 0 );
         answer.writeVarInt( _now.count() );

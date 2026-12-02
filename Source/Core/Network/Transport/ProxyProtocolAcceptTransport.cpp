@@ -107,8 +107,10 @@ namespace sw
     {
         if ( _pInner == nullptr || pHandler == nullptr )
             return false;
-        _pHandler = pHandler;
-        return _pInner->initialize( &_innerHandler, settings );
+        _pHandler                         = pHandler;
+        StreamTransportDesc innerSettings = settings;
+        innerSettings._bBehindProxy       = SW_TRUE; // 안쪽은 프록시 주소만 본다 — 주소당 상한은 머리를 푼 뒤 `setRemoteAddress` 로 센다
+        return _pInner->initialize( &_innerHandler, innerSettings );
     }
 
     expected<vector<uint32>> ProxyProtocolAcceptTransport::parseTrustedProxies( const vector<string>& listText )
@@ -199,7 +201,15 @@ namespace sw
             _pInner->close( handle, StreamCloseMode::Abort );
             return;
         }
-        connection->_client  = header._bLocal == SW_TRUE ? connection->_proxy : header._source;
+        connection->_client = header._bLocal == SW_TRUE ? connection->_proxy : header._source;
+        if ( _pInner->setRemoteAddress( handle, connection->_client ) == false )
+        {
+            connection->_bRejected = SW_TRUE; // 원래 주소가 주소당 상한을 넘었다 — 위로 알리지 않고 닫는다
+            SW_LOG_WARNING_ID( "ProxyProtocolAcceptTransport.RemoteLimit", "Stream from %# (via proxy %#) is over the per-address connection limit - closed", connection->_client.toMaskedString(),
+                               connection->_proxy.toMaskedString() );
+            _pInner->close( handle, StreamCloseMode::Abort );
+            return;
+        }
         connection->_bOpened = SW_TRUE;
         _pHandler->onStreamOpened( handle, connection->_client, StreamOpenOrigin::Accepted );
         const int32 restSize = static_cast<int32>( connection->_header.size() ) - header._headerSize;

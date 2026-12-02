@@ -98,7 +98,13 @@ namespace sw
          *        클라이언트 주소는 개인 정보라 운영 로그에는 이것만 남긴다.
          * @details /24 · /48 로 줄이면 망 · 지역은 남고 사람은 가려진다(GA4 의 IP 익명화와 같은 폭). 연결을 가르는 일은 연결 ID 가 한다.
          */
-        string         toMaskedString() const;
+        string toMaskedString() const;
+        /**
+         * @brief 주소마다 거는 제한(동시 연결 · 요청 도배)의 단위 키입니다. 포트는 빼고 IP 만 본다(포트를 바꿔 새 연결로 우회하지 못하게). IPv6 는 앞 64 비트(/64)다.
+         * @details 가입자 하나가 /64 를 통째로 받으므로 주소 하나로 세면 주소를 바꿔 가며 우회한다(Cloudflare · Nginx 의 IPv6 제한 단위). IPv4 키는 2^32 + 1 아래이고
+         *          IPv6 키는 맨 위 비트를 켜 두 군이 겹치지 않는다. 0 은 나오지 않는다.
+         */
+        uint64         makeLimitKey() const;
         bool           isValid() const { return _port != 0; }
         constexpr bool isIpv6() const { return _family == NetAddressFamily::Ipv6; }
         /** @brief IPv4 주소를 호스트 바이트 순서로 읽습니다(127.0.0.1 은 0x7F000001). IPv6 면 0 입니다. */

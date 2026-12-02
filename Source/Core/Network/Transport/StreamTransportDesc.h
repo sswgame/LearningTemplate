@@ -79,7 +79,24 @@ namespace sw
         Duration _idleTimeoutSeconds{ Duration::fromSeconds( 60 ) }; ///< 0 = 끈다. 위 층의 핑 간격보다 길게
         Duration _connectTimeoutSeconds{ Duration::fromSeconds( 10 ) };
         Duration _closeLingerSeconds{ Duration::fromSeconds( 5 ) }; ///< 우아한 종료가 저쪽 FIN 을 기다리는 상한
-        uint8    _bTCPNoDelay{ SW_TRUE };                           ///< TCP_NODELAY — 요청-응답은 지연 확인과 Nagle 이 겹치면 40 ms 씩 늦는다
+        /**
+         * @brief 받은 연결이 위 층의 핸드셰이크(PROXY 머리 · WebSocket 업그레이드 · TLS · 앱 Hello)를 끝낼 때까지 쓸 수 있는 시간입니다. 0 = 끈다.
+         * @details 위 층은 끝나면 `IStreamTransport::markHandshakeComplete` 를 부른다. 그 전에 기한을 넘기면 `HandshakeTimeout` 으로 끊는다. 쉼 시한은 바이트마다 다시 차서
+         *          머리를 한 바이트씩 보내는 연결(slowloris)을 막지 못한다. 장식자마다 타이머를 두지 않고 슬롯 시한 점검 한 곳에서 잰다
+         *          (언리얼 `UNetDriver::InitialConnectTimeout` · Nginx `client_header_timeout` 자리).
+         */
+        Duration _handshakeTimeoutSeconds{ Duration::zero() };
+        /**
+         * @brief 받은 연결의 주소(IPv4 하나 · IPv6 /64, `NetAddress::makeLimitKey`)마다 동시 연결 상한입니다. 0 = 끈다. 넘는 수락은 위로 알리지 않고 닫는다.
+         * @details `_maxConnections` 는 전체 상한이라 한 주소가 슬롯을 다 잡을 수 있다(Nginx `limit_conn` 자리). 프록시 뒤에서는 아래 `_bBehindProxy` 로 원래 주소를 센다.
+         */
+        int32 _maxConnectionsPerRemote{ 0 };
+        uint8 _bTCPNoDelay{ SW_TRUE }; ///< TCP_NODELAY — 요청-응답은 지연 확인과 Nagle 이 겹치면 40 ms 씩 늦는다
+        /**
+         * @brief 받은 연결의 원래 주소는 위 층(`ProxyProtocolAcceptTransport`)이 `setRemoteAddress` 로 알려 준다. 켜면 수락 때(프록시 주소) 세지 않고 그때 센다.
+         * @details 프록시 장식자가 안쪽 전송을 띄울 때 켠다. 직접 켜지 않는다.
+         */
+        uint8 _bBehindProxy{ SW_FALSE };
 
         /**
          * @brief 플랫폼 전송이 `initialize` 에서 부르는 검사입니다. 틀린 값이면 오류를 남기고 false 다(고쳐 쓰지 않는다).

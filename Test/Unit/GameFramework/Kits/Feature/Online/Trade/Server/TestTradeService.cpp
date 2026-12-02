@@ -234,16 +234,17 @@ namespace
         {
             test::OnlineTestServer& server = _pRig->_server;
             OnlineServiceHostDesc   settings;
-            settings._transportSettings._ioThreadCount = 0;
-            settings._listenAddress                    = NetAddress::makeLoopback( server._port );
-            settings._pServiceStore                    = &server._store;
-            settings._pCacheStore                      = &server._cache;
-            settings._pServerBusTransport              = &server._bus;
-            settings._pRemoteConfig                    = &_remoteConfig;
-            settings._requestBurstPerRemote            = 1000;
-            settings._requestBurstPerAccount           = 1000;
-            settings._maxConnectionsPerRemote          = 64;
-            settings._maxPendingCallsPerService        = 100000;
+            settings._transportSettings._ioThreadCount           = 0;
+            settings._transportSettings._maxConnectionsPerRemote = 64;
+            settings._transportSettings._handshakeTimeoutSeconds = Duration::fromSeconds( 5 );
+            settings._listenAddress                              = NetAddress::makeLoopback( server._port );
+            settings._pServiceStore                              = &server._store;
+            settings._pCacheStore                                = &server._cache;
+            settings._pServerBusTransport                        = &server._bus;
+            settings._pRemoteConfig                              = &_remoteConfig;
+            settings._requestBurstPerRemote                      = 1000;
+            settings._requestBurstPerAccount                     = 1000;
+            settings._maxPendingCallsPerService                  = 100000;
             {
                 const auto result = server._host.initialize( server._transport.get(), settings );
                 SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );

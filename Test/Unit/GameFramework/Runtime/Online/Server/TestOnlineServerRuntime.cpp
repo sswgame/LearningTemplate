@@ -384,6 +384,7 @@ namespace
             settings._config._requestBurstPerRemote     = 10;
             settings._config._requestBurstPerAccount    = 30;
             settings._config._maxConnectionsPerRemote   = 64;
+            settings._config._handshakeTimeoutSeconds   = Duration::fromSeconds( 10 );
             settings._config._maxPendingCallsPerService = 100000; // 온라인 서버 설정 파일의 값 — 필수 칸이다
             settings._config._maxDecompressRatio        = 256;
             settings._config._maxPingsPerSecond         = 4;

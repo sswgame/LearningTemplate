@@ -6,6 +6,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/DelayedStreamTransport.h"
 #include "Core/Network/Transport/IStreamTransport.h"
+#include "Core/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Core/Network/Transport/StreamConnectionState.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -14,7 +15,7 @@
 #include "Unit/Core/Network/LoopbackStreamNetwork.h"
 
 // 스트림 전송의 계약 — 열기 · 순서대로 받기 · 우아한 종료(양쪽 닫힘 까닭) · 끊기(Reset) · 연결 실패 · 낡은 핸들 · 보낼 줄 물금 · 상한 · 읽기 멈춤 뒤 다시 받기.
-// 루프백 전송(I/O 스레드 없이 pollIO 로 돈다 — 결정적)이 지난다. 플랫폼 전송(IOCP · epoll)은 읽기 예산 계약 하나만 실제 루프백 소켓으로 본다(역시 I/O 스레드 없이 pollIO).
+// 루프백 전송(I/O 스레드 없이 pollIO 로 돈다 — 결정적)이 지난다. 플랫폼 전송(IOCP · epoll)은 읽기 예산 · 핸드셰이크 기한 · 주소당 상한(PROXY 뒤)을 실제 루프백 소켓으로 본다(역시 I/O 스레드 없이 pollIO).
 
 using namespace sw;
 
@@ -360,6 +361,81 @@ SW_TEST_CASE( StreamTransportTest, PlatformRejectsAReadBudgetBelowOneChunk )
     settings._maxReadBytesPerEvent = settings._receiveChunkBytes;
     settings._maxReadsPerEvent     = 0;
     SW_EXPECT_FALSE( transport->initialize( &recorder, settings ) );
+}
+
+/**
+ * @brief [StreamTransportTest] 받은 연결이 핸드셰이크 기한 안에 `markHandshakeComplete` 를 받지 못하면 플랫폼 전송이 `HandshakeTimeout` 으로 끊는다. 받은 연결은 기한을 넘겨도 산다.
+ * @details 끝낸 연결을 먼저 열어, 반쯤 연 연결이 끊길 때는 끝낸 연결의 기한도 이미 지났다(같은 시한 점검이 두 슬롯을 본다).
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformHandshakeTimeoutClosesAHalfOpenConnection )
+{
+    StreamTransportDesc settings;
+    settings._ioThreadCount           = 0;
+    settings._handshakeTimeoutSeconds = Duration::fromMilliseconds( 200 );
+    StreamFixture rig;
+    rig._server = StreamTransportFactory::createPlatformTransport();
+    rig._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress             serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
+    const StreamConnectionHandle completed     = rig._client->connect( serverAddress );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 1; } ) );
+    rig._server->markHandshakeComplete( rig._serverRecorder.getOpened( 0 ) );
+
+    (void)rig._client->connect( serverAddress ); // 바이트를 보내지 않는 반쯤 연 연결
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_TRUE( rig._serverRecorder.getClosedReason( 0 ) == StreamCloseReason::HandshakeTimeout );
+
+    const uint8 arrByte[3]{ 1, 2, 3 };
+    SW_REQUIRE_TRUE( rig._client->send( completed, arrByte, 3 ) != StreamSendResult::Closed );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getReceivedCount() == 3; } ) );
+    SW_EXPECT_EQUAL( 1, rig._serverRecorder.getClosedCount() );
+    rig.shutdown();
+}
+
+/**
+ * @brief [StreamTransportTest] PROXY 장식자 뒤에서는 주소당 상한을 머리가 알려 준 원래 주소로 센다 — 같은 원래 주소의 둘째 연결은 위로 알리지 않고 닫고, 다른 원래 주소는 연다.
+ * @details 세 연결 모두 같은 프록시 주소(127.0.0.1)에서 오므로 상한 1 을 프록시 주소로 셌다면 둘째부터 막혔다.
+ */
+SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemote )
+{
+    SW_EXPECT_LOG( "ProxyProtocolAcceptTransport.RemoteLimit" );
+    constexpr NetAddress kClient      = NetAddress::make( 203, 0, 113, 7, 40000 );
+    constexpr NetAddress kOtherClient = NetAddress::make( 198, 51, 100, 9, 40000 );
+    StreamTransportDesc  settings;
+    settings._ioThreadCount           = 0;
+    settings._maxConnectionsPerRemote = 1;
+    StreamFixture rig;
+    rig._server = make_unique<ProxyProtocolAcceptTransport>( StreamTransportFactory::createPlatformTransport(), vector<uint32>{ NetAddress::makeLoopback( 0 ).getIpv4() } );
+    rig._client = StreamTransportFactory::createPlatformTransport();
+    SW_REQUIRE_TRUE( rig._server->initialize( &rig._serverRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._client->initialize( &rig._clientRecorder, settings ) );
+    SW_REQUIRE_TRUE( rig._server->listen( NetAddress::makeLoopback( 0 ) ) );
+    const NetAddress serverAddress = NetAddress::makeLoopback( rig._server->getListenPort() );
+    auto             connectAs     = [&]( const NetAddress& client )
+    {
+        vector<uint8> header;
+        ProxyHeader::appendIpv4( header, client, serverAddress );
+        const StreamConnectionHandle handle = rig._client->connect( serverAddress );
+        (void)rig._client->send( handle, header.data(), static_cast<int32>( header.size() ) ); // 연결 중에 쌓은 바이트는 열린 뒤에 나간다
+    };
+
+    connectAs( kClient );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 1; } ) );
+    connectAs( kClient );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._clientRecorder.getClosedCount() == 1; } ) );
+    SW_EXPECT_EQUAL( 1, rig._serverRecorder.getOpenedCount() );
+    SW_EXPECT_EQUAL( 0, rig._serverRecorder.getClosedCount() ); // 열지 않은 연결의 닫힘은 위로 알리지 않는다
+    connectAs( kOtherClient );
+    SW_REQUIRE_TRUE( rig.runUntil( [&]()
+    { return rig._serverRecorder.getOpenedCount() == 2; } ) );
+    rig.shutdown();
 }
 
 /**

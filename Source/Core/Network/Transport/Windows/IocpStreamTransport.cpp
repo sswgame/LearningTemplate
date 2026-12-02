@@ -45,6 +45,8 @@ namespace sw
         StreamSendResult       send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void                   close( StreamConnectionHandle handle, StreamCloseMode mode ) override;
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override;
+        void                   markHandshakeComplete( StreamConnectionHandle handle ) override;
+        [[nodiscard]] bool     setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override;
         int32                  pollIO( int32 timeoutMilli ) override;
         NetAddress             getRemoteAddress( StreamConnectionHandle handle ) const override;
         StreamTransportStats   getStats() const override;
@@ -429,11 +431,14 @@ namespace sw
 
         // ---- 슬롯 ----
 
-        /** @brief 새 연결 슬롯을 엽니다. 표가 가득 찼으면 nullptr 이다(부르는 쪽이 소켓을 닫는다). */
+        /** @brief 새 연결 슬롯을 엽니다. 표가 가득 찼거나 받은 연결이 주소당 상한을 넘으면 nullptr 이다(부르는 쪽이 소켓을 닫는다). */
         IocpConnection* allocateConnection( SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
         {
-            return _table.allocate( [&]( IocpConnection& connection, uint32 index )
-            { connection.openLocked( index, socket, remote, phase, _settings.get() ); }, outHandle );
+            auto fnOpen = [&]( IocpConnection& connection, uint32 index )
+            { connection.openLocked( index, socket, remote, phase, _settings.get() ); };
+            if ( phase == StreamConnectionPhase::Open )
+                return _table.allocateAccepted( remote, _settings.get(), fnOpen, outHandle ); // 바로 열리는 것은 받은 연결뿐이다
+            return _table.allocate( fnOpen, outHandle );
         }
 
         void retire( IocpConnection& connection, StreamConnectionHandle handle, StreamCloseReason reason )
@@ -971,6 +976,21 @@ namespace sw
             return;
         ScopedLock<mutex> lock{ pConnection->getMutex() };
         pConnection->setReceivePausedLocked( handle, bPaused, _state->_completionPort );
+    }
+
+    void IocpStreamTransport::markHandshakeComplete( StreamConnectionHandle handle )
+    {
+        IocpConnection* pConnection = _state->_table.find( handle );
+        if ( pConnection == nullptr )
+            return;
+        ScopedLock<mutex> lock{ pConnection->getMutex() };
+        pConnection->markHandshakeCompleteLocked( handle );
+    }
+
+    bool IocpStreamTransport::setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote )
+    {
+        IocpConnection* pConnection = _state->_table.find( handle );
+        return pConnection != nullptr && _state->_table.rebindRemote( *pConnection, handle, remote, _state->_settings->_maxConnectionsPerRemote );
     }
 
     int32 IocpStreamTransport::pollIO( int32 timeoutMilli )
