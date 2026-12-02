@@ -58,7 +58,6 @@ import shutil
 import tempfile
 import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -72,7 +71,7 @@ from common.host_platform import is_windows_host
 from common.paths import get_project_root, is_test_path
 from common.project_constants import DIR_TOOLS_REFLECTION_TEMPLATES, EXT_REFLECTION_GEN_INLINE, EXT_REFLECTION_MANIFEST, EXT_REFLECTION_TEMPLATE, RELEASE_PRESET, RELEASE_SERVER_PRESET
 from common.run_process import run_process
-from common.verify_config import MemoryAdmission
+from common.verify_config import MemoryAdmission, map_in_threads
 from generate.editor_layer_guards import collect_editor_guards, read_editor_layer_rules
 from generate.generator_output import GeneratorError, find_generators
 from generate.module_layer_guards import collect_all_module_layer_guards
@@ -981,14 +980,13 @@ class SyntaxCommand(Command):
 
         passed: dict[Path, list[str]] = {}
         failed_count = 0
-        with ThreadPoolExecutor(args.jobs) as pool:
-            for folder, list_error in zip(grouped, pool.map(parse, grouped)):
-                if not list_error:
-                    passed[folder] = grouped[folder]
-                    continue
-                failed_count += 0 if parser_changed else 1
-                heading = "건너뜀(파서 소스 바뀜) " if parser_changed else ""
-                print(f"  {heading}리플렉션 {folder.name}: {', '.join(grouped[folder])}", *(f"    {line}" for line in list_error), sep="\n", flush=True)
+        for folder, list_error in zip(grouped, map_in_threads(parse, grouped, args.jobs)):
+            if not list_error:
+                passed[folder] = grouped[folder]
+                continue
+            failed_count += 0 if parser_changed else 1
+            heading = "건너뜀(파서 소스 바뀜) " if parser_changed else ""
+            print(f"  {heading}리플렉션 {folder.name}: {', '.join(grouped[folder])}", *(f"    {line}" for line in list_error), sep="\n", flush=True)
         if failed_count:
             print(f"[syntax] FAIL — 리플렉션 대상 {len(grouped)}개 가운데 파서 오류 {failed_count}개")
         if parser_problem is not None:
@@ -1041,19 +1039,19 @@ def run_units(selected: dict[str, SyntaxUnit], args: argparse.Namespace, admissi
     failed_count = 0
     guarded_count = 0
     stale_count = 0
-    with ThreadPoolExecutor(admission.cpu_limit) as pool:
-        for done_count, (key, list_error) in enumerate(zip(selected, pool.map(lambda unit: admission.run(find_unit_problems, unit), selected.values())), start=1):
-            list_line = describe(key, list_error) if list_error else []
-            if list_line is None:
-                guarded_count += 1
-            elif list_line and key in stale:
-                stale_count += 1
-                print(f"  건너뜀(생성물 낡음) {key}: {stale[key]}", *(f"    {line}" for line in list_error), sep="\n", flush=True)
-            elif list_line:
-                failed_count += 1
-                print(*(f"  {line}" for line in list_line), sep="\n", flush=True)
-            if done_count % PROGRESS_STEP == 0:
-                print(f"[syntax] {done_count}/{len(selected)} ({time.monotonic() - started:.0f} s)", flush=True)
+    list_done = map_in_threads(lambda unit: admission.run(find_unit_problems, unit), selected.values(), admission.cpu_limit)
+    for done_count, (key, list_error) in enumerate(zip(selected, list_done), start=1):
+        list_line = describe(key, list_error) if list_error else []
+        if list_line is None:
+            guarded_count += 1
+        elif list_line and key in stale:
+            stale_count += 1
+            print(f"  건너뜀(생성물 낡음) {key}: {stale[key]}", *(f"    {line}" for line in list_error), sep="\n", flush=True)
+        elif list_line:
+            failed_count += 1
+            print(*(f"  {line}" for line in list_line), sep="\n", flush=True)
+        if done_count % PROGRESS_STEP == 0:
+            print(f"[syntax] {done_count}/{len(selected)} ({time.monotonic() - started:.0f} s)", flush=True)
     guarded = f" · 구성 전용(스스로 #error) {guarded_count}개" if guarded_count else ""
     guarded += f" · 건너뜀(생성물 낡음) {stale_count}개" if stale_count else ""
     print(f"[syntax] {'FAIL' if failed_count else 'OK'} — TU {len(selected)}개 가운데 오류 {failed_count}개{guarded} ({time.monotonic() - started:.0f} s · 동시 최대 {admission.peak})")

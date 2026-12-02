@@ -19,6 +19,7 @@ import re
 import threading
 from pathlib import Path
 from common.config_file import read_json
+from common.file_digest import file_sha256
 from common.shared_file_update import lock_shared_file
 
 #: 이 날 수 넘게 쓰이지 않은(적중은 시각을 올린다) 항목은 지운다.
@@ -73,7 +74,7 @@ class ResultCache:
         """파일 내용 해시. 없으면 None."""
         if path not in self._map_digest:
             try:
-                self._map_digest[path] = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                self._map_digest[path] = file_sha256(Path(path))
             except OSError:
                 self._map_digest[path] = None
         return self._map_digest[path]

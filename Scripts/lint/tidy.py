@@ -37,7 +37,6 @@ import re
 import tempfile
 import time
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from common.command import Command, ScriptContext
@@ -49,7 +48,8 @@ from common.project_constants import KEY_LLVM_TOOLS_SUBDIR, SANITIZER_PRESET
 from common.result_cache import CACHE_MAX_AGE_DAYS, ResultCache
 from common.run_process import run_process
 from common.toolchain_config import load_search_paths
-from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
+from common.file_digest import file_sha256
+from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission, map_in_threads
 from setup.llvm import clang_tidy_file_name
 
 #: 유니티 빌드를 끈 묶음 검증 구성 — 유니티 구성(Ninja-Release)의 DB 에는 묶음 TU 만 있어 바꾼 파일을 고르지 못한다.
@@ -222,7 +222,7 @@ def make_base_digest(clang_tidy: Path, compiler: str, tree_root: Path, main_root
     """모든 TU 가 나누는 키 재료: clang-tidy 실행 파일 · `.clang-tidy` · 검사 인자 · vcpkg 설치 상태 · STL · SDK 판(꺾쇠 시스템 헤더)."""
     digest = hashlib.sha256()
     for path in (clang_tidy, tree_root / ".clang-tidy", main_root / "build" / "vcpkg_installed" / "vcpkg" / "status"):
-        digest.update(hashlib.sha256(path.read_bytes()).hexdigest().encode() if path.is_file() else b"-")
+        digest.update(file_sha256(path).encode() if path.is_file() else b"-")
     digest.update(json.dumps(list_extra).encode())
     digest.update(json.dumps(list_system_include(compiler)).encode())
     return digest.hexdigest()
@@ -327,15 +327,13 @@ class TidyCommand(Command):
             (Path(database_dir) / "compile_commands.json").write_text(json.dumps([entry for entry, _ in list_run]), encoding="utf-8")
             admission = MemoryAdmission("tidy", (os.cpu_count() or 2) - 2, tree_root)
             print(f"[tidy] 동시 상한 {admission.cpu_limit}(남은 커밋 메모리로 TU 마다 다시 잰다)", flush=True)
-            with ThreadPoolExecutor(max_workers=admission.cpu_limit) as pool:
-                futures = [(pool.submit(admission.run, run_one, clang_tidy, Path(database_dir), entry["file"], list_extra), key) for entry, key in list_run]
-                for index, (future, key) in enumerate(futures, 1):
-                    result = future.result()
-                    if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
-                        cache.write(key, result[2])
-                    list_result.append(result)
-                    if index % 100 == 0:
-                        print(f"[tidy] {index}/{len(futures)} TU (동시 최대 {admission.peak})", flush=True)
+            list_done = map_in_threads(lambda run: admission.run(run_one, clang_tidy, Path(database_dir), run[0]["file"], list_extra), list_run, admission.cpu_limit)
+            for index, ((_, key), result) in enumerate(zip(list_run, list_done), 1):
+                if key and result[1] == 0:   # 진 TU 는 적지 않는다 — 고친 뒤 다시 돌아야 한다
+                    cache.write(key, result[2])
+                list_result.append(result)
+                if index % 100 == 0:
+                    print(f"[tidy] {index}/{len(list_run)} TU (동시 최대 {admission.peak})", flush=True)
             if list_run:
                 print(f"[tidy] 돈 TU {len(list_run)} · 동시 최대 {admission.peak}", flush=True)
 

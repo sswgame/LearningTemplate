@@ -35,7 +35,6 @@ import json
 import re
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -45,7 +44,7 @@ from common.compile_database import DEFAULT_BASE, lower_priority
 from common.config_file import read_json, require_table, require_value
 from common.exit_code import ExitCode
 from common.git import find_merge_base, list_changed_files, list_tracked_files
-from common.verify_config import VERIFY_CONFIG_PATH
+from common.verify_config import VERIFY_CONFIG_PATH, map_in_threads
 from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir
 from common.result_cache import ResultCache
@@ -366,13 +365,12 @@ class ShaderSyntaxCommand(Command):
         print(f"[shader-syntax] 변형 {len(selected)}개 × 형식 {len(list_format)}개 = {len(list_job)}개 · 동시 {args.jobs}", flush=True)
         failed_count = 0
         hit_count = 0
-        with ThreadPoolExecutor(args.jobs) as pool:
-            for (format_name, variant), (list_problem, hit) in zip(list_job, pool.map(compile_job, range(len(list_job)))):
-                hit_count += hit
-                if not list_problem:
-                    continue
-                failed_count += 1
-                defines = " ".join(variant.defines)
-                print(f"  [{format_name}] {variant.source} {variant.entry} ({variant.stage}) {defines}", *(f"    {line}" for line in list_problem), sep="\n", flush=True)
+        for (format_name, variant), (list_problem, hit) in zip(list_job, map_in_threads(compile_job, range(len(list_job)), args.jobs)):
+            hit_count += hit
+            if not list_problem:
+                continue
+            failed_count += 1
+            defines = " ".join(variant.defines)
+            print(f"  [{format_name}] {variant.source} {variant.entry} ({variant.stage}) {defines}", *(f"    {line}" for line in list_problem), sep="\n", flush=True)
         print(f"[shader-syntax] {'FAIL' if failed_count else 'OK'} — {len(list_job)}개 가운데 오류 {failed_count}개 · 캐시 적중 {hit_count}/{len(list_job)} ({time.monotonic() - started:.0f} s)")
         return ExitCode.FAILURE if failed_count else ExitCode.PASSED
