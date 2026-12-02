@@ -2,9 +2,12 @@
 
 #include "Engine/Config/PlatformConfigOverride.h"
 
+#include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/Foundation/BuildConfig.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -74,44 +77,64 @@ namespace sw
         return true;
     }
 
-    bool PlatformConfigOverride::applyBaseFile( string_view layerJSON, const utf8* pLabel, string& outJSON )
+    bool PlatformConfigOverride::applyBaseFile( string_view layerJSON, const DiskPath& layerPath, string& outJSON )
     {
-        JSONDocument layerDocument;
-        if ( layerDocument.parse( layerJSON, pLabel ) == false || layerDocument.getRoot().isObject() == false )
+        vector<JSONDocument> listLayer; // 자식부터
+        vector<DiskPath>     listPath;
+        string               text{ layerJSON };
+        DiskPath             path = layerPath;
+        while ( true )
         {
-            SW_LOG_ERROR_ID( "Config.BaseLayerNotObject", "Config %#: not a JSON object", pLabel );
-            return false;
+            JSONDocument& document = listLayer.emplace_back();
+            if ( document.parse( text, path.c_str() ) == false || document.getRoot().isObject() == false )
+            {
+                SW_LOG_ERROR_ID( "Config.BaseLayerNotObject", "Config %#: not a JSON object", path.c_str() );
+                return false;
+            }
+            listPath.push_back( path );
+            const JSONValue baseValue = document.getRoot().get( kBaseKey );
+            if ( baseValue.isValid() == false )
+                break;
+            optional<AbsolutePath> basePath;
+            if ( baseValue.isString() )
+                basePath = AbsolutePath::tryResolve( baseValue.asString(), path.getParent() );
+            if ( basePath.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "Config.BaseNotPath", "Config %#: _base must be a file path relative to this file's folder", path.c_str() );
+                return false;
+            }
+            // 깊이 상한은 따로 두지 않는다. 같은 파일을 두 번 지나면 순환 오류라 사슬은 파일 수를 넘지 못한다.
+            // 상한을 설정 값(`_dataInheritanceMaxDepth`)으로 잡으면 그 값을 든 EngineConfig 도 이 길로 읽으므로 읽기가 자기 결과에 기댄다.
+            for ( const DiskPath& visited : listPath )
+            {
+                if ( PathText::isSameDiskPath( visited.str(), basePath->str() ) )
+                {
+                    SW_LOG_ERROR_ID( "Config.BaseCycle", "Config %#: the _base chain returns to '%#' (cycle)", layerPath.c_str(), basePath->c_str() );
+                    return false;
+                }
+            }
+            if ( FileUtil::readOptionalTextFile( *basePath, text ) != ReadResult::Read )
+            {
+                SW_LOG_ERROR_ID( "Config.BaseMissing", "Config %#: the _base file '%#' could not be read", path.c_str(), basePath->c_str() );
+                return false;
+            }
+            path = *basePath;
         }
-        const JSONValue baseValue = layerDocument.getRoot().get( kBaseKey );
-        if ( baseValue.isValid() == false )
+        if ( listLayer.size() == 1 )
         {
             outJSON = string( layerJSON );
             return true;
         }
-        if ( baseValue.isString() == false || baseValue.asString().empty() )
+        // 맨 위 조상에서 자식 쪽으로 덮는다. 객체 칸은 키마다 안으로 들어가고 그 밖은 자식이 이긴다(`apply` 와 같은 합치기).
+        const JSONValue mergedRoot = listLayer.back().getRoot();
+        for ( size_t index = listLayer.size() - 1; index-- > 0; )
         {
-            SW_LOG_ERROR_ID( "Config.BaseNotPath", "Config %#: _base must be a file path", pLabel );
-            return false;
+            mergeMembers( mergedRoot, listLayer[index].getRoot(), kBaseKey );
         }
-        const AbsolutePath basePath = ConfigSubsystem::resolveConfigPath( baseValue.asString() );
-        string             baseText;
-        if ( FileUtil::readOptionalTextFile( basePath, baseText ) != ReadResult::Read )
-        {
-            SW_LOG_ERROR_ID( "Config.BaseMissing", "Config %#: the _base file '%#' could not be read", pLabel, basePath.c_str() );
-            return false;
-        }
-        // 바탕은 한 층이다. 사슬을 허락하면 어느 파일이 값을 정했는지 따라가기 어렵고 순환도 따로 막아야 한다.
-        JSONDocument baseDocument;
-        if ( baseDocument.parse( baseText, basePath.c_str() ) == false || baseDocument.getRoot().isObject() == false || baseDocument.getRoot().has( kBaseKey ) )
-        {
-            SW_LOG_ERROR_ID( "Config.BaseChained", "Config %#: the _base file '%#' is not a JSON object or has its own _base (one layer only)", pLabel, basePath.c_str() );
-            return false;
-        }
-        mergeMembers( baseDocument.getRoot(), layerDocument.getRoot(), kBaseKey );
-        expected<string> merged = baseDocument.dump();
+        expected<string> merged = listLayer.back().dump();
         if ( merged.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "Config.BaseNotWritable", "Config %#: the merged config could not be written: %# (%#)", pLabel, merged.error().message(), merged.error().detail() );
+            SW_LOG_ERROR_ID( "Config.BaseNotWritable", "Config %#: the merged config could not be written: %# (%#)", layerPath.c_str(), merged.error().message(), merged.error().detail() );
             return false;
         }
         outJSON = std::move( *merged );

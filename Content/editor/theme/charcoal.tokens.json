@@ -1,7 +1,7 @@
 {
     "_name": "charcoal",
     "_displayName": "Deep Charcoal",
-    "_base": "dark",
+    "_base": "dark.tokens.json",
     "_color": {
         "Base.Text": "#EBF0F7",
         "Base.TextMuted": "#808C99",

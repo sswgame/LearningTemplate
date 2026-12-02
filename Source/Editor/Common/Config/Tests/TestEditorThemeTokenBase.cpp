@@ -39,7 +39,7 @@ SW_TEST_CASE( EditorThemeTokenBaseTest, ChildOverridesOnlyWrittenKeys )
 {
     SW_REQUIRE_FALSE( Util::writeTheme( "parentset", Util::kParent ).empty() );
     const AbsolutePath childPath = Util::writeTheme( "childset", R"({
-        "_name": "childset", "_displayName": "Child", "_base": "parentset",
+        "_name": "childset", "_displayName": "Child", "_base": "parentset.tokens.json",
         "_color": { "Base.Back": "#102030" },
         "_metric": { "Spacing.Gap": 8 }
     })" );
@@ -63,19 +63,32 @@ SW_TEST_CASE( EditorThemeTokenBaseTest, ChildOverridesOnlyWrittenKeys )
     SW_EXPECT_FALSE( EditorThemeTokens::findKeyMismatch( *parentConfig, config, mismatchKey ) );
 }
 
-/** @brief [EditorThemeTokenBaseTest] 없는 부모와 순환은 읽기 실패다 — 자식 칸만으로 읽지 않는다 */
+/** @brief [EditorThemeTokenBaseTest] 없는 부모와 순환은 읽기 실패다(설정 층의 `_base` 규칙). 자식 칸만으로 읽지 않는다 */
 SW_TEST_CASE( EditorThemeTokenBaseTest, MissingParentAndCycleFail )
 {
-    const AbsolutePath orphanPath = Util::writeTheme( "orphanset", R"({ "_name": "orphanset", "_base": "nosuchset", "_color": { "Base.Text": "#FFFFFF" }, "_metric": { "Spacing.Gap": 8 } })" );
+    const AbsolutePath orphanPath = Util::writeTheme( "orphanset", R"({ "_name": "orphanset", "_base": "nosuchset.tokens.json", "_color": { "Base.Text": "#FFFFFF" }, "_metric": { "Spacing.Gap": 8 } })" );
     SW_REQUIRE_FALSE( orphanPath.empty() );
+    SW_EXPECT_LOG( "Config.BaseMissing" );
     const expected<EditorThemeConfig> orphan = EditorThemeTokens::loadThemeFile( orphanPath );
     SW_REQUIRE_FALSE( orphan.has_value() );
-    SW_EXPECT_TRUE( orphan.error().message().find( "file not found" ) != string_view::npos );
+    SW_EXPECT_TRUE( orphan.error().kind() == ErrorKind::InvalidArgument );
 
-    SW_REQUIRE_FALSE( Util::writeTheme( "cycleb", R"({ "_name": "cycleb", "_base": "cyclea" })" ).empty() );
-    const AbsolutePath cyclePath = Util::writeTheme( "cyclea", R"({ "_name": "cyclea", "_base": "cycleb" })" );
+    SW_REQUIRE_FALSE( Util::writeTheme( "cycleb", R"({ "_name": "cycleb", "_base": "cyclea.tokens.json" })" ).empty() );
+    const AbsolutePath cyclePath = Util::writeTheme( "cyclea", R"({ "_name": "cyclea", "_base": "cycleb.tokens.json" })" );
     SW_REQUIRE_FALSE( cyclePath.empty() );
+    SW_EXPECT_LOG( "Config.BaseCycle" );
     const expected<EditorThemeConfig> cycle = EditorThemeTokens::loadThemeFile( cyclePath );
     SW_REQUIRE_FALSE( cycle.has_value() );
-    SW_EXPECT_TRUE( cycle.error().kind() == ErrorKind::Cycle );
+    SW_EXPECT_TRUE( cycle.error().kind() == ErrorKind::InvalidArgument );
+}
+
+/** @brief [EditorThemeTokenBaseTest] 이름을 빠뜨린 자식은 부모 이름을 물려받으므로 파일 이름과 맞지 않아 읽기 실패다 */
+SW_TEST_CASE( EditorThemeTokenBaseTest, ChildWithoutNameFails )
+{
+    SW_REQUIRE_FALSE( Util::writeTheme( "namedparent", R"({ "_name": "namedparent", "_color": { "Base.Text": "#FFFFFF" }, "_metric": { "Typography.FontSize": 14, "Typography.IconScale": 1, "Layout.Density": 1 } })" ).empty() );
+    const AbsolutePath childPath = Util::writeTheme( "namelesschild", R"({ "_base": "namedparent.tokens.json", "_color": { "Base.Text": "#000000" } })" );
+    SW_REQUIRE_FALSE( childPath.empty() );
+    const expected<EditorThemeConfig> child = EditorThemeTokens::loadThemeFile( childPath );
+    SW_REQUIRE_FALSE( child.has_value() );
+    SW_EXPECT_TRUE( child.error().message().find( "_name" ) != string_view::npos );
 }

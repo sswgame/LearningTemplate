@@ -29,8 +29,8 @@ namespace sw::editor
      * @details 지역화 문구 표(`*.strings.xml` · `SW_LOCKEY`)와 같은 모양이다 — 코드는 키만 가리키고(`SW_THEME_COLOR` · `SW_THEME_METRIC`), 값은 이 파일에만 있다.
      *          토큰을 더할 때 C++ 형식 · 접근자를 늘리지 않고, 테마를 바꾸는 일은 표를 갈아 끼우는 일이다.
      *          모든 벌은 같은 키 묶음을 가져야 한다(읽을 때 대조). 코드가 쓰는 키는 목록(`EditorThemeColorKey.h`)에 있어야 컴파일되고, 벌을 읽을 때(`loadTheme`) 그 목록이 모두 있는지 본다.
-     *          `_base` 는 같은 폴더의 다른 벌 이름이고, 이 벌은 다른 값만 적는다(Godot Theme 상속 · 유니티 USS 변수 자리). 합치기는 `loadThemeFile` 의 키 덮기다 — `DataInheritance` 는 XML 합치기라 쓰지 못하고,
-     *          설정 층은 파일 경로로 값을 겹치는 길이라 여기처럼 데이터가 자기 부모를 고르지 못한다. 순환과 깊이 상한은 `DataInheritance` 와 같은 규칙이다.
+     *          파일 맨 위의 `_base`(`"dark.tokens.json"`)로 다른 벌을 바탕 삼고 다른 값만 적는다. 규칙과 합치기는 모든 JSON 설정과 같은 `PlatformConfigOverride::applyBaseFile` 이고,
+     *          `_color` · `_metric` 은 키마다 자식이 이긴다. `_name` 도 물려받으므로 자식 파일은 `_name` · `_displayName` 을 늘 적는다(`_name` 은 파일 이름과 맞춰 본다).
      */
     REFLECT()
     struct EditorThemeDef
@@ -40,8 +40,6 @@ namespace sw::editor
         string _name{}; ///< 파일 이름과 같다(`dark`). 설정(`EditorAppearanceConfig::_themeName`)이 이 이름을 저장한다
         PROPERTY()
         string _displayName{}; ///< 테마 대화상자에 보이는 이름
-        PROPERTY()
-        string _base{}; ///< 부모 벌의 이름(같은 폴더). 비면 부모가 없다. 이름 둘은 물려받지 않는다
         PROPERTY()
         unordered_map<string, string> _color{}; ///< `Base.Text` → sRGB 16진 글자(`#RRGGBB` · `#RRGGBBAA`)
         PROPERTY()
@@ -70,7 +68,7 @@ namespace sw::editor
         [[nodiscard]] static expected<EditorThemeConfig> loadTheme( string_view name );
         /** @brief 에셋 id(`editor/theme/dark.tokens.json`)의 벌을 읽고 해석합니다(에셋 데이터 종류 `editortheme` 의 로더). */
         [[nodiscard]] static bool loadThemeAsset( const AssetID& id, EditorThemeConfig& outConfig );
-        /** @brief 파일 하나를 부모(`_base`)까지 합쳐 읽어 해석합니다(테스트 · 핫 리로드). */
+        /** @brief 파일 하나를 바탕(`_base`) 사슬까지 합쳐 읽어 해석합니다(테스트 · 핫 리로드). `_name` 이 파일 이름과 다르면 오류입니다. */
         [[nodiscard]] static expected<EditorThemeConfig> loadThemeFile( const DiskPath& absolutePath );
         /** @brief 읽은 토큰을 실행 값으로 해석합니다. 키가 `Namespace.Key` 모양이 아니거나 색 글자가 형식에 맞지 않거나 필수 수치가 양수가 아니면 그 키가 대상인 오류입니다. */
         [[nodiscard]] static expected<EditorThemeConfig> resolve( const EditorThemeDef& def );

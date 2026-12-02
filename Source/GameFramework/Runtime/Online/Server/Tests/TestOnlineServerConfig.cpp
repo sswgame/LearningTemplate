@@ -286,16 +286,17 @@ SW_TEST_CASE( OnlineServerConfigTest, BaseLayerMergesKitSettingsByKey )
 }
 
 /**
- * @brief [OnlineServerConfigTest] 옛 배열 꼴(`_listKit`)은 모르는 키로 거절하고, 바탕이 다시 `_base` 를 두거나 바탕 파일이 없으면 읽지 못한다
+ * @brief [OnlineServerConfigTest] 옛 배열 꼴(`_listKit`)은 모르는 키로 거절하고, 바탕 파일이 없으면 읽지 못한다
+ * @details `_base` 사슬 · 순환 규칙은 설정 층 테스트(`ConfigManagerTest.BaseChainIsRelativeToTheFileAndRejectsCycles`)가 본다. 여기서는 온라인 설정도 그 길을 지나는지만 본다.
  */
-SW_TEST_CASE( OnlineServerConfigTest, RejectsOldKitArrayAndChainedBase )
+SW_TEST_CASE( OnlineServerConfigTest, RejectsOldKitArrayAndMissingBase )
 {
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_LOG( "Config.BaseChained" );
     SW_EXPECT_LOG( "Config.BaseMissing" );
     sw::OnlineServerConfig config;
     const sw::string       oldArray = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_listKit": [ { "_name": "testkit", "_settings": {} } ] })" );
-    SW_EXPECT_TRUE( sw::OnlineServerConfig::readText( config, oldArray, "old array" ) == sw::ReadResult::Invalid );
-    SW_EXPECT_TRUE( sw::OnlineServerConfig::readText( config, R"({ "_base": "Config/Server/Online/Playground.external.online.json" })", "chained" ) == sw::ReadResult::Invalid );
-    SW_EXPECT_TRUE( sw::OnlineServerConfig::readText( config, R"({ "_base": "Config/Server/Online/__missing.online.json" })", "missing base" ) == sw::ReadResult::Invalid );
+    SW_EXPECT_FALSE( sw::ConfigSubsystem::readConfigJSON( config, oldArray, "old array" ) );
+    const sw::AbsolutePath missingBasePath = sw::test::makeScratchPath( "MissingBase.online.json" );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( missingBasePath, R"({ "_base": "__missing.online.json" })" ).has_value() );
+    SW_EXPECT_TRUE( sw::OnlineServerConfig::readFile( config, missingBasePath ) == sw::ReadResult::Invalid );
 }

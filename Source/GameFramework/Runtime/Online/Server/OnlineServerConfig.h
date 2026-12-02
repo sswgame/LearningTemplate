@@ -5,7 +5,7 @@
  *            서비스 포트는 서버 설정의 `_servicePort`, 저장소와 캐시 항목은 서버 설정의 `_mapStore` · `_mapCache` 를 이름으로 가리킵니다.
  *          - 키트 표(`_mapKit`)는 키트 이름 → 키트 설정 객체입니다. 띄울 키트는 모두 적어야 합니다(비우면 기동 실패). 칸의 뜻과 범위는 키트의 설정 구조체(`<키트>KitConfig`)의 `PROPERTY` 가 정본입니다.
  *            언리얼 ini 의 서브시스템 섹션, Nakama 설정 파일의 런타임 항목에 해당합니다.
- *          - 다른 배치의 파일은 `_base` 로 바탕 파일을 가리키고 다른 칸만 적습니다(`readFile`, 합치기는 `PlatformConfigOverride::applyBaseFile` — 서버 설정과 같은 한 곳). 키트 표가 객체라 키트 설정도 키 단위로 합쳐진다.
+ *          - 다른 배치의 파일은 `_base` 로 바탕 파일을 가리키고 다른 칸만 적습니다(`readFile`, 합치기는 서버 설정과 같은 `PlatformConfigOverride::applyBaseFile` 한 곳, 경로는 이 파일의 폴더 기준). 키트 표가 객체라 키트 설정도 키 단위로 합쳐진다.
  *            바탕의 개발 칸(시드 계정 · 가벼운 해시)은 덮는 파일이 빈 값으로 명시해 끈다. 배포 구성은 그 칸이 남아 있으면 기동을 멈춘다(DevOnline 단위가 없다).
  *          - 비밀(티켓 키, DB 비밀번호)은 이 파일에 쓰지 않습니다. 설정에는 환경 변수 이름만 둡니다(`ServerSecret::read`).
  */
@@ -198,11 +198,9 @@ namespace sw
         static string makeConfigPath( string_view serverConfigPath );
 
         /**
-         * @brief 온라인 설정 파일 @p path 를 @p outConfig 로 엄격하게 읽습니다. `_base` 가 있으면 바탕 파일 위에 이 파일을 덮은 글을 읽는다.
-         * @return 파일이 없으면 `Missing`(로그 없음), 틀렸거나 바탕을 못 읽거나 바탕이 다시 `_base` 를 두면 `Invalid`(오류를 남겼다)
+         * @brief 온라인 설정 파일 @p path 를 @p outConfig 로 엄격하게 읽습니다. `_base` 사슬은 설정 읽기(`ConfigSubsystem::readConfigFile`)가 합친다.
+         * @return 파일이 없으면 `Missing`(로그 없음), 틀렸거나 바탕을 못 읽거나 사슬이 순환하면 `Invalid`(오류를 남겼다)
          */
         [[nodiscard]] static ReadResult readFile( OnlineServerConfig& outConfig, const DiskPath& path );
-        /** @brief `readFile` 의 글 판입니다(테스트). @p pSourceLabel 은 오류 글의 출처다. */
-        [[nodiscard]] static ReadResult readText( OnlineServerConfig& outConfig, string_view jsonText, const utf8* pSourceLabel );
     };
 } // namespace sw
