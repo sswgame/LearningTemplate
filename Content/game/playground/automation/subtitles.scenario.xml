@@ -46,7 +46,7 @@
 	<DevCommand line="settings.apply accessibility.subtitles=true"/>
 
 	<!-- ⑥ 의사 문화권 — 긴 대사가 접히고 넘치지 않는다 -->
-	<DevCommand line="settings.apply language.text=qps-ploc"/>
+	<DevCommand line="settings.apply language.text=qps_ploc"/>
 	<DevCommand line="audio.post SubtitleLongLine"/>
 	<WaitUntil watch="UI.SubtitleLineCount" equals="1" timeoutSeconds="1"/>
 	<AdvanceSimulation frames="2"/> <!-- 화면을 열고 배치한 뒤(프레임 경계) -->
