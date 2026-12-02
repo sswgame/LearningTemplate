@@ -8,6 +8,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/DebugReplyLine.h"
 #include "Core/Log/Logger.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -48,6 +50,14 @@ namespace sw
                 return builder.finish();
             }
 
+            /** @brief 요약(`appendDigest`)에 싣는 이름 해시입니다. `compute` 가 접는 이름과 같게 대소문자를 무시한다. */
+            static uint32 hashDigestName( const string& name )
+            {
+                Hasher builder;
+                builder.add( name, TextCase::IgnoreCase );
+                return static_cast<uint32>( builder.finish() );
+            }
+
             struct Entry
             {
                 string _name;
@@ -74,6 +84,11 @@ namespace sw
         // 오브젝트 해시를 (이름, 해시) 정수 순으로 접는다 — 실수 비교로 정렬하면 NaN 에서 순서가 깨진다(std::sort 미정의 동작).
         vector<SceneObjectHash> listObject;
         collectObjects( key, manager, listObject );
+        return fold( listObject );
+    }
+
+    uint64 SceneObjectHash::fold( const vector<SceneObjectHash>& listObject )
+    {
         Hasher builder;
         for ( const SceneObjectHash& object : listObject )
         {
@@ -263,6 +278,55 @@ namespace sw
         }
         outListName.erase( std::unique( outListName.begin(), outListName.end() ), outListName.end() );
         return outListName.empty() == false;
+    }
+
+    void SceneObjectHash::appendDigest( const vector<SceneObjectHash>& listObject, vector<uint8>& outBytes )
+    {
+        outBytes.reserve( outBytes.size() + listObject.size() * kDigestEntryBytes );
+        for ( const SceneObjectHash& object : listObject )
+        {
+            ByteOrderCodec::appendUint32( outBytes, SceneStateHashInternal::hashDigestName( object._name ) );
+            ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( object._hash ) );
+        }
+    }
+
+    bool SceneObjectHash::findDifferingFromDigest( const vector<uint8>& digest, const vector<SceneObjectHash>& listObject, vector<string>& outListName )
+    {
+        outListName.clear();
+        if ( digest.size() % kDigestEntryBytes != 0 )
+            return false;
+        // 두 쪽을 (이름, 해시 아래 32 비트) 목록으로 맞춘 뒤 `findDifferingObjects` 로 견준다. 기록 쪽 이름은 재생 쪽에서 이름 해시가 같은 오브젝트의 이름이다.
+        vector<SceneObjectHash> listReplayed;
+        vector<uint32>          listReplayedNameHash;
+        listReplayed.reserve( listObject.size() );
+        listReplayedNameHash.reserve( listObject.size() );
+        for ( const SceneObjectHash& object : listObject )
+        {
+            SceneObjectHash& replayed = listReplayed.emplace_back();
+            replayed._name            = object._name;
+            replayed._hash            = static_cast<uint32>( object._hash );
+            listReplayedNameHash.push_back( SceneStateHashInternal::hashDigestName( object._name ) );
+        }
+        vector<SceneObjectHash> listRecorded;
+        listRecorded.reserve( digest.size() / kDigestEntryBytes );
+        ByteReader reader( digest.data(), digest.size() );
+        while ( reader.getRemainingByteCount() > 0 )
+        {
+            const uint32     nameHash = reader.readUint32();
+            SceneObjectHash& recorded = listRecorded.emplace_back();
+            recorded._hash            = reader.readUint32();
+            const auto found          = std::find( listReplayedNameHash.begin(), listReplayedNameHash.end(), nameHash );
+            if ( found != listReplayedNameHash.end() )
+            {
+                recorded._name = listReplayed[static_cast<size_t>( found - listReplayedNameHash.begin() )]._name;
+            }
+            else
+            {
+                recorded._name = "#";
+                HexUtil::appendUint64( recorded._name, nameHash, 8 );
+            }
+        }
+        return findDifferingObjects( listRecorded, listReplayed, outListName );
     }
 
     void StateHashHistorySubsystem::recordActiveScene( uint64 tick )

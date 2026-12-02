@@ -9,6 +9,8 @@
 #include "Core/Serialization/ByteReader.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
+#include "Engine/Scene/SceneObjectHash.h"
+
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
@@ -55,13 +57,25 @@ namespace
         uint64 stepReplayTick( float32 deltaSeconds ) override
         {
             const uint64 headHash = _state; // 이 세계의 해시 자리는 틱 첫머리다
+            _listHeadObject       = makeHeadObjects();
             _listDelta.push_back( deltaSeconds );
             advance( deltaSeconds );
             return headHash;
         }
+        const vector<SceneObjectHash>* findTickObjectHashes() const override { return &_listHeadObject; }
 
         /** @brief 다음 틱 첫머리의 해시(`stepReplayTick` 이 돌려줄 값)입니다. 기록기는 틱을 돌기 전에 지금 틱으로 해시를 적는다. */
-        uint64                 getHeadHash() const { return _state; }
+        uint64 getHeadHash() const { return _state; }
+        /** @brief 다음 틱 첫머리의 오브젝트 목록입니다. 상태를 든 `Counter` 와 늘 같은 `Steady` 둘이다. */
+        vector<SceneObjectHash> makeHeadObjects() const
+        {
+            vector<SceneObjectHash> listObject( 2 );
+            listObject[0]._name = "Counter";
+            listObject[0]._hash = _state;
+            listObject[1]._name = "Steady";
+            listObject[1]._hash = 7;
+            return listObject;
+        }
         uint32                 getRestoreCount() const { return _restoreCount; }
         const vector<float32>& getDeltas() const { return _listDelta; }
 
@@ -78,11 +92,12 @@ namespace
     private:
         static constexpr float32 kFixedDelta = 1.0f / 60.0f;
 
-        vector<float32> _listDelta{};
-        uint64          _state{ 0x5eedu };
-        uint32          _tick{ 0 };
-        uint32          _corruptTick;
-        uint32          _restoreCount{ 0 };
+        vector<float32>         _listDelta{};
+        vector<SceneObjectHash> _listHeadObject{}; ///< 마지막 `stepReplayTick` 의 해시 자리 목록
+        uint64                  _state{ 0x5eedu };
+        uint32                  _tick{ 0 };
+        uint32                  _corruptTick;
+        uint32                  _restoreCount{ 0 };
     };
 
     /** @brief 틱 @p tick 의 기록 dt 입니다. 일곱 틱마다 한 번 긴 프레임이 끼어, 재생이 고정 dt 로 돌면 갈라진다. */
@@ -113,6 +128,7 @@ namespace
             const float32 deltaSeconds = makeRecordedDelta( tick );
             SW_EXPECT_TRUE( recorder.captureKeyIfDue( deltaSeconds ) );
             recorder.recordStateHash( world.getHeadHash() );
+            recorder.recordObjectHashes( world.makeHeadObjects() );
             recorder.recordFrameDelta( deltaSeconds );
             (void)world.stepReplayTick( deltaSeconds ); // 해시는 위에서 지금 틱으로 적었다
         }
@@ -218,7 +234,7 @@ SW_TEST_CASE( ReplayPlayerTest, SeekRestoresNearestKeyAndStepsInSlices )
     SW_EXPECT_EQUAL( 250u, world.getTick() );
 }
 
-/** @brief [ReplayPlayerTest] 해시 자리의 상태가 기록과 다른 틱에서 `Replay.Diverged` 를 남기고 그 틱을 돈 자리에 멈춘다 */
+/** @brief [ReplayPlayerTest] 해시 자리의 상태가 기록과 다른 틱에서 `Replay.Diverged` 를 남기고 그 틱을 돈 자리에 멈춘다. 갈림 글은 바뀐 오브젝트(`Counter`)만 짚는다 */
 SW_TEST_CASE( ReplayPlayerTest, StopsAtTheTickWhoseHashDiverges )
 {
     SW_EXPECT_LOG( "Replay.Diverged" );
@@ -234,6 +250,7 @@ SW_TEST_CASE( ReplayPlayerTest, StopsAtTheTickWhoseHashDiverges )
     SW_EXPECT_TRUE( player.hasDiverged() );
     SW_EXPECT_EQUAL( 38u, player.getDivergedTick() );
     SW_EXPECT_EQUAL( 39u, world.getTick() );
+    SW_EXPECT_TRUE( player.getDivergedObjects() == "Counter" );
 }
 
 /** @brief [ReplayPlayerTest] 틱 120 까지 튼 뒤 뒤로 · 앞으로 탐색해 틱 120 에 다시 서면 상태가 처음 선 때와 같다(`replay.seek` 의 길) */

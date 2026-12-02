@@ -163,6 +163,8 @@ namespace sw
         void setStateHashMeasured( bool bMeasured ) { _bMeasureStateHash = bMeasured ? SW_TRUE : SW_FALSE; }
         /** @brief 마지막으로 잰 틱의 첫머리 상태 해시입니다. 잰 적이 없으면 0 입니다. */
         uint64 getTickStateHash() const { return _tickStateHash; }
+        /** @brief `getTickStateHash` 를 잰 자리의 오브젝트별 해시입니다(접으면 그 값). 재생이 갈린 틱에서 기록 요약과 견준다. 잰 적이 없으면 빈 목록입니다. */
+        const vector<SceneObjectHash>& getTickObjectHashes() const { return _listTickObject; }
         /**
          * @brief @p manager 의 상태 해시를 오브젝트마다 나눈 목록입니다(`SceneObjectHash::collectObjects`, 접으면 `getTickStateHash` 와 같은 값).
          * @details 두 리플레이가 갈라진 틱에서 어느 오브젝트가 다른지 짚는 데 쓴다(`replay.diff`). 씬 순회 열쇠를 이 시스템만 받으므로 여기 둔다.
@@ -201,6 +203,7 @@ namespace sw
         SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
         atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)
         ControlViewTick                         _viewTick;         ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
+        vector<SceneObjectHash>                 _listTickObject;   ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
         uint64                                  _tickStateHash;    ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
         uint32                                  _tick;
         uint8                                   _bRecording        : 1;

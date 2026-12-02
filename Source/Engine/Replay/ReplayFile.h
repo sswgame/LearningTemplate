@@ -4,7 +4,7 @@
  * @details 기록기는 틱마다 트랙 덩이를 `addChunk` 로 더하고 저장할 때 `write` 하고, 재생기 · 킬캠은 `read` 한 뒤 덩이를 틱 순서로 꺼낸다.
  *          언리얼은 `UDemoNetDriver` 가 패킷 · 체크포인트를 만들고 `INetworkReplayStreamer`(`FLocalFileNetworkReplayStreamer`)가 머리 · 덩이(Header · ReplayData ·
  *          Checkpoint · Event)를 파일에 둔다. 여기도 내용(트랙)과 그릇(이 형식)을 가르되, 그릇이 넷 패킷 대신 결정적 재생의 트랙(의도 · 프레임 시간 · 씨앗 · 도착 ·
- *          키 스냅샷 · 상태 해시)을 덩이로 든다. 덩이마다 CRC 를 붙여 기록기가 앞 바이트를 다시 읽지 않고 이어 쓸 수 있다.
+ *          키 스냅샷 · 상태 해시 · 오브젝트 해시 요약)을 덩이로 든다. 덩이마다 CRC 를 붙여 기록기가 앞 바이트를 다시 읽지 않고 이어 쓸 수 있다.
  *
  *          바이트(리틀 엔디언): 머리 `[표 SWRP][판][빌드 id u64][CRC]` → 덩이 `[트랙 u32][틱 u32][바이트 수 u32][바이트][CRC]` 반복 → 끝 `[표 SWRE][덩이 수 u32][CRC]`.
  *          CRC 는 그 레코드의 앞 칸 전부(덩이는 머리 칸과 바이트)의 IEEE CRC32 다. 끝 뒤에 남은 바이트는 깨진 파일이다.
@@ -31,14 +31,15 @@ namespace sw
     /** @brief 덩이 하나가 든 트랙의 종류입니다. 파일에 번호로 적히므로 순서를 바꾸면 판을 올린다. */
     enum class ReplayTrack : uint8
     {
-        Intent,      ///< 폰마다의 틱 의도(기록의 정본)
-        FrameDelta,  ///< 기록한 프레임의 dt
-        Seed,        ///< 난수 씨앗
-        Arrival,     ///< 비동기 도착(스트리밍 · 로드 완료)을 틱에 묶은 표시
-        Restore,     ///< 키 복원 표시(킬캠 복귀 · 되감기 자리)
-        KeySnapshot, ///< 탐색용 키 상태 스냅샷
-        StateHash,   ///< 틱의 상태 해시(재생이 갈라지면 멈춘다)
-        RawInput,    ///< 원시 입력(QA 선택 트랙)
+        Intent,       ///< 폰마다의 틱 의도(기록의 정본)
+        FrameDelta,   ///< 기록한 프레임의 dt
+        Seed,         ///< 난수 씨앗
+        Arrival,      ///< 비동기 도착(스트리밍 · 로드 완료)을 틱에 묶은 표시
+        Restore,      ///< 키 복원 표시(킬캠 복귀 · 되감기 자리)
+        KeySnapshot,  ///< 탐색용 키 상태 스냅샷
+        StateHash,    ///< 틱의 상태 해시(재생이 갈라지면 멈춘다)
+        RawInput,     ///< 원시 입력(QA 선택 트랙)
+        ObjectHashes, ///< 틱의 오브젝트별 해시 요약(`SceneObjectHash::appendDigest`, 개발 구성만). 재생이 갈리면 어느 오브젝트인지 짚는다
         Count,
     };
 

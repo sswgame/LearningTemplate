@@ -131,6 +131,11 @@ namespace sw
         io.value( _controlYaw );
         io.value( _controlPitch );
         io.list( _spawnedControllerBytes );
+        io.value( _requestedYawUnits );
+        io.value( _requestedPitchUnits );
+        io.value( _yawOffsetUnits );
+        io.value( _pitchOffsetUnits );
+        io.flag( _bRotationRequested );
         (void)io.check( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) );
     }
 
@@ -158,6 +163,11 @@ namespace sw
         state._controlYaw                            = _intent._controlYaw;
         state._controlPitch                          = _intent._controlPitch;
         state._spawnedControllerBytes                = _pendingControllerStateBytes; // 아직 세우지 않았으면 받은 그대로 다음 키에 넘긴다
+        state._bRotationRequested                    = _bRotationRequested.load( std::memory_order_acquire ) ? SW_TRUE : SW_FALSE;
+        state._requestedYawUnits                     = state._bRotationRequested == SW_TRUE ? _requestedYawUnits.load( std::memory_order_relaxed ) : 0;
+        state._requestedPitchUnits                   = state._bRotationRequested == SW_TRUE ? _requestedPitchUnits.load( std::memory_order_relaxed ) : 0;
+        state._yawOffsetUnits                        = _yawOffsetUnits.load( std::memory_order_relaxed );
+        state._pitchOffsetUnits                      = _pitchOffsetUnits.load( std::memory_order_relaxed );
         const GameObject* const          pOwner      = getOwner();
         const GameObjectManager* const   pManager    = pOwner != nullptr ? pOwner->getManager() : nullptr;
         const ControllerComponent* const pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;
@@ -171,9 +181,23 @@ namespace sw
         _intent._controlYaw          = state._controlYaw;
         _intent._controlPitch        = state._controlPitch;
         _pendingControllerStateBytes = std::move( state._spawnedControllerBytes );
+        if ( isPossessed() )
+            requestControlRotation( state._controlYaw, state._controlPitch ); // 쥔 조종자는 다음 조종 프레임에 의도의 회전을 다시 받는다
+        // 뜬 때 남은 요청 · 오프셋이 그 위에 선다. 키 직전에 스폰해 아직 빙의 전인 적의 `launch` 요청이 여기 남는다 — 버리면 다음 틱의 조종 요가 기록과 갈린다.
+        if ( state._bRotationRequested == SW_TRUE )
+        {
+            _requestedYawUnits.store( state._requestedYawUnits, std::memory_order_relaxed );
+            _requestedPitchUnits.store( state._requestedPitchUnits, std::memory_order_relaxed );
+            _bRotationRequested.store( true, std::memory_order_release );
+        }
+        else if ( isPossessed() == false )
+        {
+            _bRotationRequested.store( false, std::memory_order_release ); // 제자리 복원이면 지금 프레임의 요청이 남아 있을 수 있다
+        }
+        _yawOffsetUnits.store( state._yawOffsetUnits, std::memory_order_relaxed );
+        _pitchOffsetUnits.store( state._pitchOffsetUnits, std::memory_order_relaxed );
         if ( isPossessed() == false )
             return;
-        requestControlRotation( state._controlYaw, state._controlPitch );
         GameObject* const          pOwner      = getOwner();
         GameObjectManager* const   pManager    = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
         ControllerComponent* const pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;

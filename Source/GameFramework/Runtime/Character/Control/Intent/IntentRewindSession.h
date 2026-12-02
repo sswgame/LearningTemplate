@@ -22,6 +22,7 @@
 namespace sw
 {
     class ReplayFile;
+    struct SceneObjectHash;
 
     /** @brief 되감기 세션이 다루는 세계입니다. 장면 · 시뮬레이션 하나가 구현합니다. */
     class IIntentRewindWorld
@@ -48,6 +49,11 @@ namespace sw
          *          기록과 거짓으로 갈라진다. 재생기(`ReplayPlayer`)가 기록 해시와 견준다.
          */
         [[nodiscard]] virtual uint64 stepReplayTick( float32 deltaSeconds ) = 0;
+        /**
+         * @brief 마지막 `stepReplayTick` 의 해시 자리에서 잰 오브젝트별 해시입니다. 재생기가 갈린 틱에서 기록 요약(`ReplayTrack::ObjectHashes`)과 견준다.
+         * @return 오브젝트로 나눌 수 없는 세계면 nullptr 입니다(갈림 글에 이름이 빠진다).
+         */
+        virtual const vector<SceneObjectHash>* findTickObjectHashes() const { return nullptr; }
 
     protected:
         IIntentRewindWorld()                                       = default;

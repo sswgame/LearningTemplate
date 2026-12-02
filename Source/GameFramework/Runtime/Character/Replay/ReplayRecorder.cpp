@@ -8,6 +8,8 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
+#include "Engine/Scene/SceneObjectHash.h"
+
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
@@ -224,5 +226,12 @@ namespace sw
         vector<uint8> bytes;
         ByteOrderCodec::appendUint64( bytes, stateHash );
         addChunkNow( ReplayTrack::StateHash, std::move( bytes ) );
+    }
+
+    void ReplayRecorder::recordObjectHashes( const vector<SceneObjectHash>& listObject )
+    {
+        vector<uint8> bytes;
+        SceneObjectHash::appendDigest( listObject, bytes );
+        addChunkNow( ReplayTrack::ObjectHashes, std::move( bytes ) );
     }
 } // namespace sw

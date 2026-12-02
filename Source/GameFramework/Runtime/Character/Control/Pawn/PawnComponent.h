@@ -54,9 +54,18 @@ namespace sw
         float32       _controlYaw{ 0.0f };
         float32       _controlPitch{ 0.0f };
         vector<uint8> _spawnedControllerBytes{}; ///< 세운 조종자 오브젝트의 컴포넌트 상태(`ComponentStateCodec::captureObject`). 세운 조종자가 없으면 비었다
+        // 다음 조종 프레임이 조종자에 넣을 요청 · 오프셋(`requestControlRotation` · `addControlRotationOffset`, 고정소수점). 키가 그 사이에 찍히면(스폰 직후 빙의 전의 적) 이것을 버린 재생이 다음 틱에 갈린다.
+        int32 _requestedYawUnits{ 0 };
+        int32 _requestedPitchUnits{ 0 };
+        int32 _yawOffsetUnits{ 0 };
+        int32 _pitchOffsetUnits{ 0 };
+        uint8 _bRotationRequested{ SW_FALSE };
 
-        /** @brief 앞을 보고 조종자 상태도 없으면 true 입니다(쓸 것이 없다). */
-        bool isEmpty() const { return _controlYaw == 0.0f && _controlPitch == 0.0f && _spawnedControllerBytes.empty(); }
+        /** @brief 앞을 보고 조종자 상태도 남은 회전 요청 · 오프셋도 없으면 true 입니다(쓸 것이 없다). */
+        bool isEmpty() const
+        {
+            return _controlYaw == 0.0f && _controlPitch == 0.0f && _spawnedControllerBytes.empty() && _bRotationRequested == SW_FALSE && _yawOffsetUnits == 0 && _pitchOffsetUnits == 0;
+        }
         /** @brief 머리말 없이 칸만 싣습니다. 읽을 때 유한하지 않은 각을 거절한다. */
         void serializeState( StateIO& io );
     };

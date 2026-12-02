@@ -2,6 +2,7 @@
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
@@ -66,6 +67,7 @@ namespace sw
         , _serverTickSource{}
         , _serverTickOffset{ 0 }
         , _viewTick{ ControlViewTick::makePresent() }
+        , _listTickObject{}
         , _tickStateHash{ 0 }
         , _tick{ 0 }
         , _bRecording{ SW_FALSE }
@@ -230,9 +232,15 @@ namespace sw
         const bool bReplayTick = _pReplayRecorder != nullptr;
         if ( bReplayTick || _bMeasureStateHash == SW_TRUE )
         {
-            _tickStateHash = SceneObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
+            SceneObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, _listTickObject );
+            _tickStateHash = SceneObjectHash::fold( _listTickObject );
             if ( bReplayTick )
+            {
                 _pReplayRecorder->recordStateHash( _tickStateHash );
+                // 오브젝트 요약은 갈림 진단용이라 배포 기록에 싣지 않는다(오브젝트 78 개면 틱당 약 620 바이트).
+                if constexpr ( build::kShipping == false )
+                    _pReplayRecorder->recordObjectHashes( _listTickObject );
+            }
         }
         applyQueuedPossess( manager );
         autoPossess( manager );

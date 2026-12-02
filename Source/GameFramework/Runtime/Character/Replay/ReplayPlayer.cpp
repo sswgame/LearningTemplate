@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Replay/ReplayFile.h"
+#include "Engine/Scene/SceneObjectHash.h"
 
 #include "GameFramework/Runtime/Character/Control/Intent/IntentRewindSession.h"
 
@@ -73,6 +74,7 @@ namespace sw
         , _maxSeekTicksPerFrame{ 1 }
         , _seekTarget{ 0 }
         , _divergedTick{ 0 }
+        , _divergedObjects{}
         , _bSeeking{ SW_FALSE }
         , _bDiverged{ SW_FALSE }
     {
@@ -203,8 +205,9 @@ namespace sw
         _maxSeekTicksPerFrame = maxSeekTicksPerFrame;
         _seekTarget           = 0;
         _divergedTick         = 0;
-        _bSeeking             = SW_FALSE;
-        _bDiverged            = SW_FALSE;
+        _divergedObjects.clear();
+        _bSeeking  = SW_FALSE;
+        _bDiverged = SW_FALSE;
         return true;
     }
 
@@ -368,12 +371,46 @@ namespace sw
              { return entry._tick < value; } );
         if ( found != _listHash.end() && found->_tick == tick && replayed != found->_hash )
         {
-            SW_LOG_ERROR_ID( "Replay.Diverged", "Replay diverged at tick %#: recorded state hash %# and replayed %# - playback stops here", tick, found->_hash, replayed );
+            describeDivergedObjects( tick );
+            SW_LOG_ERROR_ID( "Replay.Diverged", "Replay diverged at tick %#: recorded state hash %# and replayed %#, differing objects: %# - playback stops here", tick, found->_hash, replayed,
+                             _divergedObjects.c_str() );
             _divergedTick = tick;
             _bDiverged    = SW_TRUE;
             _bSeeking     = SW_FALSE;
             return false;
         }
         return true;
+    }
+
+    void ReplayPlayer::describeDivergedObjects( uint32 tick )
+    {
+        _divergedObjects.clear();
+        const vector<SceneObjectHash>* const pListReplayed = _pWorld->findTickObjectHashes();
+        // 같은 틱의 요약이 여럿이면(기록 중 되감기) 해시와 같이 처음 것을 본다.
+        const vector<ReplayChunk>& listChunk = _pFile->getChunks();
+        const auto                 recorded  = std::find_if( listChunk.begin(), listChunk.end(), [tick]( const ReplayChunk& chunk )
+                         { return chunk._track == ReplayTrack::ObjectHashes && chunk._tick == tick; } );
+        vector<string>             listName;
+        if ( pListReplayed == nullptr || recorded == listChunk.end() )
+        {
+            _divergedObjects = "unknown (the record has no object hashes - a shipping record - or the world has no objects)";
+        }
+        else if ( SceneObjectHash::findDifferingFromDigest( recorded->_bytes, *pListReplayed, listName ) == false )
+        {
+            _divergedObjects = "unknown (the object hash chunk is malformed)";
+        }
+        else if ( listName.empty() )
+        {
+            _divergedObjects = "none (the objects match in their low 32 hash bits)";
+        }
+        else
+        {
+            for ( const string& name : listName )
+            {
+                if ( _divergedObjects.empty() == false )
+                    _divergedObjects += ", ";
+                _divergedObjects += name;
+            }
+        }
     }
 } // namespace sw

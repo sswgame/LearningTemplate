@@ -7,12 +7,14 @@
  *          - 탐색: 목표 이하의 가장 가까운 키 스냅샷으로 되돌린 뒤 목표까지 렌더 프레임마다 정한 틱 수만큼 나눠 다시 돈다. 앞으로 가는 탐색도 목표 앞의 키가 지금보다 뒤면 그 키로 건너뛴다.
  *          - 시간: 틱마다 기록한 dt(`FrameDelta` 덩이)로 돈다. 기록 구간 안에 dt 가 빠진 틱이 있으면 열지 않는다(고정 dt 로 메우면 궤적이 말없이 달라진다).
  *          - 검증: 틱마다 세계가 그 틱 안의 해시 자리(기록과 같은 지점, `IIntentRewindWorld::stepReplayTick`)에서 잰 해시를 그 틱의 `StateHash` 덩이와 견준다
- *            (키로 되돌린 직후의 틱도 견주어 복원이 같은 상태인지 본다). 다르면 `Replay.Diverged` 를 남기고 그 틱을 돈 자리에서 멈춘다.
+ *            (키로 되돌린 직후의 틱도 견주어 복원이 같은 상태인지 본다). 다르면 `Replay.Diverged`(기록에 오브젝트 요약이 있으면 다른 오브젝트 이름까지)를 남기고 그 틱을 돈 자리에서 멈춘다.
+ *            결정성 락스텝 도구(Photon Quantum 의 체크섬 갈림 덤프)처럼 틀린 틱에서 바로 범위를 좁히되, 상대 프로세스가 없으니 기록이 오브젝트 해시를 들고 온다.
  *            갈라진 뒤의 그림은 기록과 다른 게임이라 보여 줄 까닭이 없다.
  *          - 복원: `Restore` 덩이가 있는 틱은 돌기 전에 그 틱에 찍은 키로 돌아간다(로컬 킬캠 복귀, `ReplayRecorder::captureRestorePoint`). 기록한 게임이 돌아간 자리와 같은 상태에서 잇는다.
  *          게임 스레드 하나에서 씁니다. 파일과 세계는 재생기보다 오래 살아야 합니다.
  */
 #pragma once
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
@@ -60,6 +62,11 @@ namespace sw
          * @details 해시가 달랐으면 세계는 그 틱을 돈 뒤(`getDivergedTick() + 1`)에 서 있다.
          */
         uint32 getDivergedTick() const { return _divergedTick; }
+        /**
+         * @brief 갈라진 틱에서 기록과 다른 오브젝트 이름을 쉼표로 이은 글입니다(`Replay.Diverged` 에 싣는 글과 같다). 갈라지지 않았으면 빈 글입니다.
+         * @details 기록의 오브젝트 요약(`ReplayTrack::ObjectHashes`)과 세계의 목록(`IIntentRewindWorld::findTickObjectHashes`)을 견준다. 둘 중 하나가 없으면(배포 기록) 모른다고 적는다.
+         */
+        const string& getDivergedObjects() const { return _divergedObjects; }
         /** @brief 기록을 시작한 틱(dt 가 있는 첫 틱)입니다. */
         uint32 getFirstTick() const { return _firstTick; }
         /** @brief 기록이 끝나는 틱(dt 가 있는 마지막 틱 + 1)입니다. 세계가 이 틱에 서면 끝입니다. */
@@ -93,6 +100,8 @@ namespace sw
     private:
         /** @brief 지금 틱을 기록 dt 로 돌고 그 틱의 해시를 견줍니다. 갈라졌으면(기록 앞 틱이면 돌지 않고) false 입니다. */
         bool stepVerified();
+        /** @brief 갈라진 틱 @p tick 의 기록 요약과 세계의 오브젝트 목록을 견주어 `_divergedObjects` 를 채웁니다. */
+        void describeDivergedObjects( uint32 tick );
 
     private:
         /** @brief 키 스냅샷 덩이 하나의 자리입니다. */
@@ -120,6 +129,7 @@ namespace sw
         uint32              _maxSeekTicksPerFrame;
         uint32              _seekTarget;
         uint32              _divergedTick;
+        string              _divergedObjects; ///< `getDivergedObjects`
         uint8               _bSeeking  : 1;
         uint8               _bDiverged : 1;
     };
