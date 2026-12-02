@@ -213,9 +213,9 @@ class UpwardIncludePart(RulePart):
         file_key = dict(map_source, **{"Low/b.h": '#include "Engine/Low/Up.h"\n'})
         assert len(find_case_problems(engine, file_key)) == 1, "더 긴 파일 키가 층을 정한다"
 
-        core = LayerModule("Core", "Core", make_core_layer({"layer": {"Math": 1, "TestFramework": 10}, "sublayer": {}}), frozenset())
-        core_source = {"Math/Tests/TestX.cpp": '#include "Core/TestFramework/T.h"\n', "TestFramework/T.h": "", "pch.h": "", "Math/m.h": '#include "Core/pch.h"\n'}
-        assert find_case_problems(core, core_source) == [], "Core 테스트는 맨 위 부분, 바로 아래 헤더는 가드가 없다"
+        core = LayerModule("Core", "Core", make_core_layer({"layer": {"Math": 1, "Log": 10}, "sublayer": {}}), frozenset())
+        core_source = {"Run.cpp": '#include "Core/Log/L.h"\n', "Log/L.h": "", "pch.h": "", "Math/m.h": '#include "Core/pch.h"\n'}
+        assert find_case_problems(core, core_source) == [], "Core 바로 아래 .cpp 는 맨 위 부분, 바로 아래 헤더는 가드가 없다"
 
         editor = LayerModule("Editor", "Editor", make_editor_layer({"layer": {"Common": 0, "Common/Workspace": 2, "Panels": 6}}),
                              frozenset({"Editor/Common/Workspace/Leaf.h"}))
@@ -258,7 +258,8 @@ class SameLayerCyclePart(RulePart):
 
 TARGET_LAYERS_FILE = "Config/Rules/Layers/TargetLayers.toml"
 NAME_GUARDS = {"Core": "core", "Engine": "engine", "GameFramework/Runtime": "gameframework", "DevTools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
-TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(?:[A-Z][A-Z0-9_]*\s+)*(\w+)\s*(?:final\s*)?(?::(?!:)|\{)")
+# 밖에서 정의하는 안쪽 형식(`struct Owner::Event {`)은 끝 이름으로 센다 — 헤더의 안쪽 전방 선언(`struct Event;`)이 그 정의를 찾는다
+TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(?:[A-Z][A-Z0-9_]*\s+)*(?:\w+\s*::\s*)*(\w+)\s*(?:final\s*)?(?::(?!:)|\{)")
 TYPE_NAME_USE = re.compile(r"(?:\bfriend\s+(?:class|struct)\s+(?:\w+::)*(\w+)\s*;)|(?:(?:^|[;{}])[ \t]*(?:class|struct)\s+(?:[A-Z][A-Z0-9_]*\s+)*(\w+)\s*;)", re.MULTILINE)
 # friend 함수 선언(`friend void Up::f();` · `friend R ns::f( … );`)의 한정 이름 — 함수 이름 앞의 `X::` 들(클래스 · 이름공간)
 FRIEND_FUNCTION = re.compile(r"\bfriend\s+(?!class\b|struct\b)[^;{}()]*?((?:\w+\s*::\s*)+)(?:operator\s*[^\s(]+|~?\w+)\s*\(")
@@ -329,6 +330,7 @@ class UpwardNamePart(RulePart):
         functions = "friend void Up::run();\nfriend sw::string editor::Panel::name( int ) const;\nfriend bool Op::operator==( const A& );\nfriend void local( Up& );\n"
         assert find_type_name_uses(functions) == ["Op", "Panel", "Up", "editor"], "friend 함수는 함수 이름 앞의 한정 이름만(반환 형식 · 한정 없는 함수는 넘긴다)"
         assert find_type_definitions("class SW_API Up final : public X {};\nstruct Low{};\nclass Fwd;\nstd::a::b c;") == ["Low", "Up"]
+        assert find_type_definitions("struct Owner::Inner\n{\n};\n") == ["Inner"], "밖에서 정의하는 안쪽 형식"
         assert find_type_definitions("namespace sw::editor {\nnamespace inner { }\n}") == ["editor", "inner", "sw"], "이름공간도 정의로 센다"
         map_space = {"editor": ["Editor/E.cpp"], "sw": ["Core/C.h", "Editor/E.cpp"]}
         list_space = find_upward_names({"Source/Engine/k.h": find_type_name_uses("friend void sw::editor::open();\n")}, map_space, {"Engine": ["Editor"]})

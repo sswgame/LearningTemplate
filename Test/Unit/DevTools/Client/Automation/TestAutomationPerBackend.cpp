@@ -1,0 +1,183 @@
+#include "pch.h"
+
+#include "Core/CommandLine/CommandLine.h"
+#include "Core/Path/AbsolutePath.h"
+
+#include "DevTools/Client/Automation/Runner/AutomationPerBackend.h"
+
+#include "Engine/Foundation/CommandletRegistration.h"
+
+#include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Framework/TestCaseRegistration.h"
+
+// AutomationPerBackendTest — 백엔드 사이의 `<Record>` 대조(`findRecordMismatches`, 부모 App 가 자식 보고의 records[] 로 결정성을 판정하는 근거)와 백엔드 목록 · 나누기 값 읽기(`parseBackendList` · `parseBackendSplit`),
+// 부모가 모듈을 여는 방법(`CommandletRegistration::findModuleOpenMode`)(nogpu).
+
+/**
+ * @brief [AutomationPerBackendTest] 백엔드마다 실행의 부모는 모듈을 복사본으로 연다. 원본을 쥐면 자식 에디터의 핫 리로드가 `Bin/Modules/SWGame.dll` 을 다시 링크하지 못한다(playreload)
+ * @details 변이: 부모 줄을 `Direct` 로 되돌리면 첫 단언이 진다. 단위 테스트(`--test`)는 원본을 그대로 연다.
+ */
+SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
+{
+    const sw::AbsolutePath baseFolder      = sw::test::makeScratchPath( "base" );
+    const auto             computeOpenMode = [&baseFolder]( const utf8* pArgument )
+    {
+        sw::CommandLine commandLine;
+        commandLine.initialize();
+        utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( pArgument ) };
+        commandLine.parse( pArgument != nullptr ? 2 : 1, argv, baseFolder );
+        return sw::CommandletRegistration::findModuleOpenMode( commandLine );
+    };
+    SW_EXPECT_TRUE( computeOpenMode( "-scenario-backends=dx12" ) == sw::ModuleOpenMode::ShadowCopy );
+    SW_EXPECT_TRUE( computeOpenMode( "--test" ) == sw::ModuleOpenMode::Direct );
+    SW_EXPECT_TRUE( computeOpenMode( nullptr ) == sw::ModuleOpenMode::ShadowCopy );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 모두 같으면 빈 목록이고, 다른 순번만 한 줄로 각 백엔드의 값을 적는다
+ */
+SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchNamesRecordAndEachBackendValue )
+{
+    const sw::vector<sw::string> listSame{ "frame 300 Nile.Month = 3", "frame 300 Nile.Money = 120" };
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
+                                                                        {"dx11", listSame},
+                                                                        {  "vk", listSame}
+    } )
+                        .empty() );
+
+    const sw::vector<sw::string> listDifferent{ "frame 300 Nile.Month = 3", "frame 300 Nile.Money = 118" };
+    const sw::vector<sw::string> listMismatch =
+        sw::AutomationPerBackend::findRecordMismatches( {
+            {"dx11",      listSame},
+            {"dx12",      listSame},
+            {  "vk", listDifferent}
+    } );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listMismatch.size() );
+    if ( listMismatch.size() == 1 )
+        SW_EXPECT_EQUAL( sw::string( "record #2 'frame 300 Nile.Money': dx11=120 dx12=120 vk=118" ), listMismatch[0] );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 백엔드 하나는 견줄 것이 없고, 기록 수가 다르면 없는 쪽을 (none) 으로, 이름이 다르면 줄 전체를 적는다
+ */
+SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchReportsMissingAndRenamedLines )
+{
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
+                                                                        { "dx12", { "frame 1 A = 1" } }
+    } )
+                        .empty() );
+
+    const sw::vector<sw::string> listMismatch =
+        sw::AutomationPerBackend::findRecordMismatches( {
+            {"dx11", { "frame 1 A = 1", "frame 2 B = 2" }},
+            {  "gl",                  { "frame 1 C = 1" }}
+    } );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() );
+    if ( listMismatch.size() == 2 )
+    {
+        SW_EXPECT_EQUAL( sw::string( "record #1 'frame 1 A': dx11=1 gl='frame 1 C = 1'" ), listMismatch[0] );
+        SW_EXPECT_EQUAL( sw::string( "record #2 'frame 2 B': dx11=2 gl=(none)" ), listMismatch[1] );
+    }
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 측정 기록(`[measured]`)은 값이 달라도 어긋남이 아니고, 결정 기록과 측정 기록이 빠진 백엔드는 그대로 어긋남이다
+ */
+SW_TEST_CASE( AutomationPerBackendTest, RecordMismatchSkipsMeasuredValues )
+{
+    const auto measured = []( const char* pValue )
+    {
+        sw::string line( "frame 60 Save.CaptureMs" );
+        line.append( sw::AutomationWatchRegistration::kMeasuredRecordTag );
+        line.append( " = " );
+        line.append( pValue );
+        return line;
+    };
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::findRecordMismatches( {
+                                                                        {"dx11", { measured( "1.25" ), "frame 60 Nile.Month = 3" }},
+                                                                        {  "vk", { measured( "0.75" ), "frame 60 Nile.Month = 3" }}
+    } )
+                        .empty() );
+
+    const sw::vector<sw::string> listMismatch =
+        sw::AutomationPerBackend::findRecordMismatches( {
+            {"dx11", { measured( "1.25" ), "frame 60 Nile.Month = 3" }},
+            {  "vk", { measured( "0.75" ), "frame 60 Nile.Month = 4" }},
+            {  "gl",                     { "frame 60 Nile.Month = 3" }}
+    } );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listMismatch.size() ); // #1 은 gl 에 측정 줄 대신 결정 줄이 있다, #2 는 vk 의 결정 값이 다르다
+}
+
+/**
+ * @brief [AutomationPerBackendTest] all 은 이 플랫폼의 검증 백엔드(쿠킹 표 scenario_backends — Windows 넷, 리눅스 vk · gl, 데스크톱 WebGPU 는 만들 수 있어도 아니다), 이름을 적은 백엔드는 플랫폼과 무관하게 표 순서로 고른다
+ */
+SW_TEST_CASE( AutomationPerBackendTest, BackendListAllFollowsPlatformAvailability )
+{
+    const sw::expected<sw::vector<sw::string>> listAll = sw::AutomationPerBackend::parseBackendList( "all" );
+    SW_REQUIRE_TRUE( listAll.has_value() );
+#if defined( SW_PLATFORM_WINDOWS )
+    const sw::vector<sw::string> listExpectedAll{ "dx11", "dx12", "vk", "gl" };
+#elif defined( SW_PLATFORM_LINUX )
+    const sw::vector<sw::string> listExpectedAll{ "vk", "gl" };
+#elif defined( SW_PLATFORM_ANDROID )
+    const sw::vector<sw::string> listExpectedAll{ "vk" };
+#elif defined( SW_PLATFORM_WEB )
+    const sw::vector<sw::string> listExpectedAll{ "wgpu" };
+#else
+    #error "Unsupported platform"
+#endif
+    SW_EXPECT_TRUE( *listAll == listExpectedAll );
+
+    const sw::expected<sw::vector<sw::string>> listNamed = sw::AutomationPerBackend::parseBackendList( "gl,dx12" );
+    SW_REQUIRE_TRUE( listNamed.has_value() );
+    SW_EXPECT_TRUE( *listNamed == ( sw::vector<sw::string>{ "dx12", "gl" } ) );
+    SW_EXPECT_FALSE( sw::AutomationPerBackend::parseBackendList( "all,vk" ).has_value() );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 나누기 값은 independent · all 둘뿐이다 — 빈 값 · 옛 맨 플래그 꼴 · 모르는 값은 오류다(체인이 말없이 나누지 않고 돌지 않게)
+ */
+SW_TEST_CASE( AutomationPerBackendTest, BackendSplitTakesIndependentOrAll )
+{
+    const sw::expected<sw::AutomationBackendSplit> independent = sw::AutomationPerBackend::parseBackendSplit( "independent" );
+    SW_REQUIRE_TRUE( independent.has_value() );
+    SW_EXPECT_TRUE( *independent == sw::AutomationBackendSplit::Independent );
+    const sw::expected<sw::AutomationBackendSplit> all = sw::AutomationPerBackend::parseBackendSplit( "all" );
+    SW_REQUIRE_TRUE( all.has_value() );
+    SW_EXPECT_TRUE( *all == sw::AutomationBackendSplit::All );
+    SW_EXPECT_FALSE( sw::AutomationPerBackend::parseBackendSplit( "" ).has_value() );
+    SW_EXPECT_FALSE( sw::AutomationPerBackend::parseBackendSplit( "true" ).has_value() );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 나누면 렌더러 감시 값(`Render.*`)을 보는 시나리오는 모두에게, CPU 값만 보는 시나리오는 하나에게 간다
+ */
+SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEveryBackend )
+{
+    sw::AutomationPerBackendParams params;
+    params._listBackend                       = { "dx11", "dx12" };
+    params._scenarioPath                      = "engine/automation/isolation.scenario.xml,engine/automation/windowpresent.scenario.xml";
+    params._split                             = sw::AutomationBackendSplit::Independent;
+    params._splitOffset                       = 1;
+    const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
+    SW_EXPECT_EQUAL( sw::string( "engine/automation/windowpresent.scenario.xml" ), listAssigned[0] );
+    SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
+}
+
+/**
+ * @brief [AutomationPerBackendTest] 자식은 자기가 맡은 목록의 첫 시나리오 `<Launch>` 값만 받는다 — 체인의 첫 시나리오 값을 물려받으면 남의 미니게임으로 선다
+ */
+SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
+{
+    const sw::vector<sw::string> listNone;
+    const sw::vector<sw::string> listFirst = sw::AutomationPerBackend::makeLaunchArguments(
+        "engine/automation/render/hdroutput.scenario.xml,engine/automation/runner.scenario.xml", listNone );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
+    SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10ST2084" ), listFirst[1] );
+    const sw::vector<sw::string> listSecond = sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", listNone );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
+    SW_EXPECT_TRUE( listSecond[0].find( "-gv_firstScene=" ) == 0 );
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/runner.scenario.xml", { "-gv_firstScene=x" } ).empty() );
+    SW_EXPECT_TRUE( sw::AutomationPerBackend::makeLaunchArguments( "engine/automation/isolation.scenario.xml", listNone ).empty() );
+}

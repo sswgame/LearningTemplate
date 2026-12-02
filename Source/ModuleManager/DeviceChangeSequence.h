@@ -3,7 +3,7 @@
  * @brief 장치 교체 · 다시 만들기의 순서 하나입니다 — 모듈 인스턴스를 내리고 → 렌더러가 장치를 다시 만들고 → 모듈 인스턴스를 다시 세운다.
  * @details 순서를 아는 곳은 여기 하나다. 개발 구성의 백엔드 교체(`gv_rhiBackend`)와 배포도 쓰는 장치 분실 재생성(`RHIDeviceLostPolicy::Recreate`)이 같은 길로 온다
  *          (언리얼 · 유니티도 장치 상실 · 어댑터 변경을 한 재생성 경로로 모은다). 모듈 몫은 주인(`GameModuleManager::applyPendingDeviceChange`)이 델리게이트로 넘긴다 —
- *          주인의 소멸이 엔진 전역 등록을 건드리므로 순서만 따로 두어 가짜 렌더러로 시험한다(`ModuleManager/Tests/TestDeviceChangeSequence.cpp`).
+ *          주인의 소멸이 엔진 전역 등록을 건드리므로 순서만 따로 두어 가짜 렌더러로 시험한다(`Test/Unit/ModuleManager/TestDeviceChangeSequence.cpp`).
  *          필수 값이 없으면 멈춘다: 쓸 장치가 없거나 모듈을 다시 세우지 못하면 게임 인스턴스 없이 돌지 않고 종료를 요청한다.
  */
 #pragma once

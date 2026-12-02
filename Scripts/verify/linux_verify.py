@@ -19,7 +19,7 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   all [--record] [--only=이름,…]  build → (Release 단위 ‖ 서버 빌드 · 기동 · 단위) → 모든 체인(병렬, Release · Vulkan). 끝 줄 LINUX_OK=<sha> 가 나와야 그 커밋을 push 한다(어디서 지든 LINUX_FAILED).
                          빌드 뒤 지면 LINUX_FAILED_TESTS= 줄에 통과하지 못한 이름(unit · server · 체인)을 찍는다. --only 는 빌드 뒤 그 이름만 돈다
   sanitize [address|thread]  새니타이저 Debug(프리셋 Linux-Debug-ASan · Linux-Debug-TSan)로 App 을 짓고 단위 테스트를 돈다. address 는 끝에 퍼저를 타깃마다 30 초. 끝 줄 SANITIZE_OK=<종류>
-  fuzz [이름…] [--minutes N]  퍼저(프리셋 Linux-Fuzz, IntegrationTests/Fuzz)를 짓고 타깃마다 N 분(기본 0.5) 돌린다. 이름이 없으면 IntegrationTests/Fuzz/Seeds 의 모든 타깃. 끝 줄 FUZZ_OK
+  fuzz [이름…] [--minutes N]  퍼저(프리셋 Linux-Fuzz, Test/Integration/Fuzz)를 짓고 타깃마다 N 분(기본 0.5) 돌린다. 이름이 없으면 Test/Integration/Fuzz/Seeds 의 모든 타깃. 끝 줄 FUZZ_OK
 """
 import argparse
 import concurrent.futures
@@ -736,10 +736,10 @@ def evaluate_fuzz_log(text):
 
 
 def run_fuzz(run, names, seconds, sync=True):
-    """Linux-Fuzz 를 짓고 타깃마다 seconds 초 돌린다. 자라는 말뭉치는 빌드 폴더의 Saved/Fuzz/<이름>(커밋하지 않는다), 씨앗은 IntegrationTests/Fuzz/Seeds/<이름>."""
+    """Linux-Fuzz 를 짓고 타깃마다 seconds 초 돌린다. 자라는 말뭉치는 빌드 폴더의 Saved/Fuzz/<이름>(커밋하지 않는다), 씨앗은 Test/Integration/Fuzz/Seeds/<이름>."""
     if sync:
         sync_clone()
-    seeds_root = pathlib.Path(f'{CLONE}/IntegrationTests/Fuzz/Seeds')
+    seeds_root = pathlib.Path(f'{CLONE}/Test/Integration/Fuzz/Seeds')
     names = names or sorted(path.name for path in seeds_root.iterdir() if path.is_dir())
     if configure_and_build(run, 'Linux-Fuzz', [f'Fuzz_{name}' for name in names]) != 0:
         return 1, 'FUZZ_FAILED'

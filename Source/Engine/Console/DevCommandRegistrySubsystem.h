@@ -170,7 +170,7 @@ namespace sw
 #else
 
     // 배포가 짓는 TU 에 개발 명령을 두면 컴파일되지 않는다 — 배포는 개발 전용 소스를 짓지 않으므로 바른 자리의 등록은 이 정의를 만나지 않는다.
-    #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc )       static_assert( false, "SW_DEV_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
-    #define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc ) static_assert( false, "SW_DEV_SCENE_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Tests/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_DEV_COMMAND( varName, pName, pUsage, pHelp, pFunc )       static_assert( false, "SW_DEV_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
+    #define SW_DEV_SCENE_COMMAND( varName, pName, pUsage, pHelp, pFunc ) static_assert( false, "SW_DEV_SCENE_COMMAND is a development registration: move it to a development-only source (a Dev/ folder of DevFolders.json, Test/, DevTools or GameFrameworkDev) - shipping does not build those" )
 
 #endif

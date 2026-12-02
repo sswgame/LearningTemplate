@@ -386,7 +386,7 @@
     "acceptObjectDrop": "EditorInputGUI::acceptDrop( EditorDropTargetDesc{ { GameObject } } ) 의 EditorDropResult::_payload._id — 놓을 자리는 입구 하나다",
     "acceptPaletteType": "EditorInputGUI::acceptDrop( EditorDropTargetDesc{ { WidgetType } } ) 의 EditorDropResult::_name — 놓을 자리는 입구 하나다",
     "EditorAssetFilter": "EditorDropTargetDesc::_pAssetExtensions — 확장자 거르개는 놓을 자리 입구 안에 있다",
-    "AutomationLogResult": "LogCheckResult(Core/TestFramework/LogCheck.h) — 단위 테스트 케이스와 시나리오가 같은 로그 게이트 판정 LogCheck::classify 를 부른다",
+    "AutomationLogResult": "LogCheckResult(Framework/LogCheck.h) — 단위 테스트 케이스와 시나리오가 같은 로그 게이트 판정 LogCheck::classify 를 부른다",
     "kTestTimeoutExitCode": "ProcessExitCode::TimedOut — 종료 코드 숫자는 Config/Engine/ProcessExitCodes.json 에만 쓴다",
     "matchesSelfTestGlob": "StringUtil::matchesWildcard — 단위 테스트 거르개와 같은 글롭 맞춤 하나",
     "pushRevealable": "EditorNotificationSubsystem::push( EditorNotificationDesc ) 의 _revealPath — 알림은 입구 하나에 인자 칸이다",

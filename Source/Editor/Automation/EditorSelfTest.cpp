@@ -5,10 +5,6 @@
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/HostFrameTestRun.h"
-#include "Core/TestFramework/TestResultLine.h"
-#include "Core/TestFramework/TestRunner.h"
-#include "Core/TestFramework/TestStepContext.h"
 
 #include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Common/EditorProfileScope.h"
@@ -18,6 +14,11 @@
 #include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
+
+#include "Framework/HostFrameTestRun.h"
+#include "Framework/TestResultLine.h"
+#include "Framework/TestRunner.h"
+#include "Framework/TestStepContext.h"
 
 namespace sw::editor
 {

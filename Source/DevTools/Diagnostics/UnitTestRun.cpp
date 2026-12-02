@@ -6,11 +6,12 @@
 #include "Core/Diagnostics/CrashHandler.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestRunner.h"
 
 #include "DevTools/Diagnostics/TestCaseStateSnapshot.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
+
+#include "Framework/TestRunner.h"
 
 namespace sw
 {

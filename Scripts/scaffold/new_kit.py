@@ -372,7 +372,7 @@ namespace sw
 '''
     files[f"Tests/Test{name}Catalog.cpp"] = f'''#include "pch.h"
 
-#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Framework/TestCaseRegistration.h"
 
 #include "{include}/{name}Catalog.h"
 

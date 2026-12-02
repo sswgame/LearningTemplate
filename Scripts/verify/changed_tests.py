@@ -3,7 +3,7 @@
 
 `changed`. push 는 검증한 커밋만 하므로 `origin/main` 에 있는 것은 돈 적이 있고, 그 뒤에 더해지거나 바뀐 것은 돈 적이 없다 — 상태 파일 없이
 `git diff --name-status <base>...HEAD` 로 가른다(이력 DB 는 기계마다 달라 쓰지 않는다). 묶음 검증이 build 와 cpu 사이에 부른다(`preflight.sh` 의 `changed` 단계).
-  (a) 바뀐 소스 · 테스트 파일의 기능 폴더(`…/Tests/…` 는 `Tests` 앞, 아니면 그 파일의 폴더 — 테스트가 없으면 한 단계 위)를 그 폴더를 싣는 단위 항목
+  (a) 바뀐 소스 · 테스트 파일의 기능 폴더(그 파일의 폴더, `Test/Unit/<경로>` 는 `Source/<경로>` 로 읽는다 — 테스트가 없으면 한 단계 위)를 그 폴더를 싣는 단위 항목
       (`UnitTests` · `UnitTests.OnlineKits` — ctest 의 명령을 `ctest --show-only=json-v1` 에서 읽는다)에 `--test-source=` 로 좁혀 돈다.
       에디터 쪽(`/Editor/` 소스 · 편집기 시나리오 · `Content/editor` 데이터)이나 리플렉션 선언(`REFLECT` 이 있는 헤더: 메타 `Icon=` · 분류 · 표시 이름)이 바뀌었으면 에디터 단위 테스트(`UnitTests.Editor`, 창 · GPU 없는 `App --test-editor`)를 돈다. 단위라 시나리오보다 먼저다.
   (b) 더해지거나 바뀐 `*.scenario.xml`(골든이 바뀌면 그 시나리오)을 그 시나리오가 든 ctest 항목의 백엔드마다 돈다. 같은 항목의 시나리오는 `_changedScenarioBatch`
@@ -38,7 +38,7 @@ from common.exit_code import ExitCode
 from common.time_limits import read_script_time_limit
 from common.log_lines import read_last_result_line, read_result_value
 from common.git import list_tracked_files, read_head_commit, run_git, run_git_or_raise
-from common.paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, is_test_path
+from common.paths import CODE_ROOTS, UNIT_TEST_ROOT, find_module_path, get_build_dir, is_test_path, to_source_form
 from common.run_process import ProcessResult, run_process
 from common.cmake_build import build_preset_or_exit
 from common.verify_config import read_verify_number
@@ -60,7 +60,7 @@ EDITOR_UNIT_TEST_ITEM = "UnitTests.Editor"
 UNIT_ITEM_PATTERN = re.compile(r"^UnitTests(\.[A-Za-z0-9_]+)?$")
 PAIR_SUFFIX = re.compile(r"\.[12]\.scenario\.xml$")   # 두 번 기동 쌍(`sequence/` · `statedir/`)은 ctest 가 cmake -P 로 돈다(`-DPAIR=<앞머리>`)
 MERGE_SUBJECT = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?([^']+)'")
-SOURCE_PATH = re.compile(r"(?:^|/)(Source/.+)$")
+SOURCE_PATH = re.compile(r"(?:^|/)((?:Source|Test)/.+)$")   # 케이스 파일(`__FILE__`)의 저장소 기준 경로 — 단위 테스트는 `Test/` 아래다
 # 시한은 ctest 항목의 TIMEOUT 속성이다(없으면 ctest 의 기본 1500 초). 단계가 여럿인 체인에서 꺼낸 시나리오 하나만 체인 시한(단계 초 × 단계 수 × 물결)을 나눠 쓸 수 없어
 # 단계 몫에는 기동 · 종료가 없다. App 의 단일 시나리오 프로세스 시한(`time_limits.get_chain_kill_seconds( 1 )`) 위에 기동 · 셰이더 여유를 둔 값을 쓴다(그보다 긴지는 생성기 time_limits 가 본다).
 CTEST_DEFAULT_TIMEOUT_SECONDS = 1500
@@ -138,18 +138,10 @@ def describe_change(list_file: Sequence[ChangedFile]) -> str:
     return "새것" if any(changed.status == "A" for changed in list_file) else "바뀐 것"
 
 
-def to_source_form(path: str) -> str:
-    """단위 테스트 짝 경로(`Test/Unit/<모듈 경로>`)를 모듈 폴더 꼴(`Source/<모듈 경로>`)로 바꾼다. 나머지는 그대로다.
-    기능 폴더 글은 `--test-source` 로 넘어가고 실행기(TestRunner)가 두 꼴을 같게 읽는다."""
-    module_path = find_module_path(path)
-    return f"Source/{module_path}" if module_path is not None and path.startswith(UNIT_TEST_ROOT) else path
-
-
 def find_feature_folder(path: str, list_test_file: Sequence[str]) -> str | None:
-    """바뀐 파일의 기능 폴더(`/` 로 끝남) — `…/Tests/…` 는 `Tests` 앞, 아니면 그 파일의 폴더. 그 아래 테스트가 없으면 한 단계 위, 그래도 없으면 없음.
+    """바뀐 파일의 기능 폴더(`/` 로 끝남) — 그 파일의 폴더. 그 아래 테스트가 없으면 한 단계 위, 그래도 없으면 없음.
     `Test/Unit/<모듈 경로>` 의 테스트는 `Source/<모듈 경로>` 로 읽는다(`list_test_file` 도 같은 꼴, `to_source_form`)."""
-    parts = to_source_form(path).split("/")
-    parts = parts[:parts.index("Tests")] if "Tests" in parts else parts[:-1]
+    parts = to_source_form(path).split("/")[:-1]
     # 한 단계 위까지만, `Source/<층>/<기능>/` 보다 넓게는 올라가지 않는다(층 전체는 전체 실행과 같다) — 먼 테스트는 cpu · gpu-release 에서 처음 돈다(D4 남는 위험).
     for depth in (len(parts), len(parts) - 1):
         if depth < 3:

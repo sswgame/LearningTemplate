@@ -11,7 +11,6 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
-#include "Core/TestFramework/TestRunner.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationImage.h"
 #include "DevTools/DevToolsAPI.h"
@@ -19,6 +18,8 @@
 #include "Engine/Config/ConfigFileID.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionValidation.h"
+
+#include "Framework/TestRunner.h"
 
 namespace sw
 {

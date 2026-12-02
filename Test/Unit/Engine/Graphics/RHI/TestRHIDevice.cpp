@@ -1,0 +1,742 @@
+/**
+ * @file TestRHIDevice.cpp
+ * @brief GPU 없이 보는 `IRHIDevice` 계약 — 백엔드 표 조회, 종료 단계 순서, 미룬 핸들 해제, 네이티브 핸들 조회, 선택 능력, Vulkan 요구 판입니다.
+ * @details 디바이스가 필요한 자리는 가짜 디바이스(`RHIFakeDevice.h`)로 대신한다. 실제 백엔드를 세우는 확인(업로드 · 읽기 · 그리기)은 시나리오가 한다.
+ */
+#include "pch.h"
+
+#include "Core/Concurrency/DevCounter.h"
+#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/thread.h"
+#include "Core/Delegate/Delegate.h"
+
+#include "Engine/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
+#include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Graphics/RHI/RHI.h"
+#include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIRenderResource.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceProbe.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
+#include "Engine/Graphics/RHI/Vulkan/VulkanRHIRequiredVersion.h"
+
+#include "Framework/ScopedAssertCapture.h"
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+
+#include <iterator>
+#include <thread>
+#include <type_traits>
+
+using namespace sw;
+
+namespace
+{
+    /** @brief `releaseRHI` 를 받으면 디바이스의 종료 단계 목록에 적는 테스트 자원입니다. */
+    class ShutdownStepRecordingResource final : public RHIRenderResource
+    {
+    public:
+        explicit ShutdownStepRecordingResource( test::FakeRHIDevice* pDevice )
+            : _pDevice{ pDevice }
+        {
+        }
+
+        void releaseRHI( IRHIDevice* pDevice ) override
+        {
+            if ( pDevice == _pDevice )
+                _pDevice->_listShutdownStep.push_back( "releaseRHI" );
+        }
+        void clearRHI( IRHIDevice* ) override {}
+
+    private:
+        test::FakeRHIDevice* _pDevice;
+    };
+} // namespace
+
+/**
+ * @brief [RHIRenderResourceTest] 장치가 리소스에 통보하는 동안 다른 스레드가 그 리소스를 파괴하면 단언한다(R-17)
+ * @details 통보는 잠금 밖이라(통보가 다른 리소스를 파괴할 수 있다) 다른 스레드의 파괴를 막지 못한다 — 예전엔 아무도 알리지 않아 해제 후 사용으로 끝났다.
+ *          통보받는 쪽은 `this` 를 다시 읽지 않는다(파괴된 뒤라). 래치는 바깥 원자값이다.
+ */
+SW_TEST_CASE( RHIRenderResourceTest, DestroyWhileNotifiedFromAnotherThreadAsserts )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+
+    struct NotifyLatch
+    {
+        atomic<uint32> _stage{ 0 }; ///< 0 통보 전, 1 통보 안, 2 파괴 끝
+    };
+    class LatchedResource final : public RHIRenderResource
+    {
+    public:
+        explicit LatchedResource( NotifyLatch* pLatch )
+            : _pLatch{ pLatch }
+        {
+        }
+        void releaseRHI( IRHIDevice* ) override
+        {
+            NotifyLatch* const pLatch = _pLatch; // 아래 기다림 동안 이 객체가 파괴된다 — 래치 주소만 쥔다
+            pLatch->_stage.store( 1 );
+            while ( pLatch->_stage.load() != 2 )
+            {
+                ThreadUtil::yield();
+            }
+        }
+        void clearRHI( IRHIDevice* ) override {}
+
+    private:
+        NotifyLatch* _pLatch;
+    };
+
+    NotifyLatch               latch;
+    LatchedResource* const    pResource = make_unique<LatchedResource>( &latch ).release(); // 다른 스레드가 sw_delete 로 지운다
+    test::ScopedAssertCapture assertCapture;
+    std::thread               destroyThread( [&latch, pResource]()
+    {
+        while ( latch._stage.load() != 1 )
+        {
+            ThreadUtil::yield();
+        }
+        sw_delete( pResource );
+        latch._stage.store( 2 );
+    } );
+    test::FakeRHIDevice       device;
+    RHIRenderResource::releaseAllForDevice( &device );
+    destroyThread.join();
+    if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
+}
+
+/**
+ * @brief [RHIRenderResourceTest] 준비(`prepareRHI`)는 레지스트리 잠금 밖에서 돈다. 준비 안에서 다른 리소스를 만들고 놓아도 멈추지 않는다
+ * @details 병렬 실행의 합류 대기는 남의 태스크(리소스를 만들거나 놓는 로드 완료)를 이 스레드에서 대신 돈다. 잠금을 쥔 채 준비를 돌리면 그 태스크가 같은 잠금을 잡아
+ *          교착한다. 여기서는 준비가 직접 리소스를 만들고 놓아 같은 경로를 흉내 낸다.
+ */
+SW_TEST_CASE( RHIRenderResourceTest, PrepareRunsOutsideTheRegistryLock )
+{
+    class NestedResource final : public RHIRenderResource
+    {
+    public:
+        void releaseRHI( IRHIDevice* ) override {}
+        void clearRHI( IRHIDevice* ) override {}
+    };
+    class OuterResource final : public RHIRenderResource
+    {
+    public:
+        explicit OuterResource( uint32* pPrepareCount )
+            : _pPrepareCount{ pPrepareCount }
+        {
+        }
+        void releaseRHI( IRHIDevice* ) override {}
+        void clearRHI( IRHIDevice* ) override {}
+        void prepareRHI() override
+        {
+            NestedResource nested; // 생성 · 소멸이 레지스트리 잠금을 잡는다
+            ++*_pPrepareCount;
+        }
+
+    private:
+        uint32* _pPrepareCount;
+    };
+
+    uint32              prepareCount = 0;
+    OuterResource       resource{ &prepareCount };
+    test::FakeRHIDevice device;
+    RHIRenderResource::initAllForDevice( &device );
+    SW_EXPECT_EQUAL( 1u, prepareCount );
+}
+
+/**
+ * @brief [RHIDeviceTest] 백엔드 이름 · 정적 능력 조회는 모두 기술자 표 한 줄을 읽고, 표에 없는 값은 "Unknown" 이고 만들 수 없다
+ */
+SW_TEST_CASE( RHIDeviceTest, BackendTypeNameQuery )
+{
+    SW_EXPECT_EQUAL( string( "DirectX11" ), string( RHI::getBackendTypeName( RHIBackend::DirectX11 ) ) );
+    SW_EXPECT_EQUAL( string( "DirectX12" ), string( RHI::getBackendTypeName( RHIBackend::DirectX12 ) ) );
+    SW_EXPECT_EQUAL( string( "Vulkan" ), string( RHI::getBackendTypeName( RHIBackend::Vulkan ) ) );
+    SW_EXPECT_EQUAL( string( "OpenGL" ), string( RHI::getBackendTypeName( RHIBackend::OpenGL ) ) );
+
+    for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
+    {
+        SW_EXPECT_EQUAL( string( info._pName ), string( RHI::getBackendTypeName( info._backend ) ) );
+        SW_EXPECT_TRUE( RHIAvailability::query( info._backend )._bGPUCulling == info._capabilities._bGPUCulling );
+    }
+    const RHIBackend outOfRange = static_cast<RHIBackend>( SW_COUNT_OF( RHIBackendInfoTable::kArrInfo ) );
+    SW_EXPECT_EQUAL( string( "Unknown" ), string( RHI::getBackendTypeName( outOfRange ) ) );
+    SW_EXPECT_FALSE( RHIAvailability::isAvailable( outOfRange ) );
+}
+
+/**
+ * @brief [RHIDeviceTest] bindless 는 네 백엔드가 모두 광고하고, 네이티브 bindless 는 DX12 · Vulkan 만 광고한다
+ */
+SW_TEST_CASE( RHIDeviceTest, CapabilityMatrixNativeVsEmulated )
+{
+    const RHICapabilities dx12 = RHIAvailability::query( RHIBackend::DirectX12 );
+    SW_EXPECT_TRUE( dx12._bBindless != SW_FALSE );
+    SW_EXPECT_TRUE( dx12._bNativeBindless != SW_FALSE );
+
+    const RHICapabilities dx11 = RHIAvailability::query( RHIBackend::DirectX11 );
+    SW_EXPECT_TRUE( dx11._bBindless != SW_FALSE );
+    SW_EXPECT_TRUE( dx11._bNativeBindless == SW_FALSE );
+
+    const RHICapabilities gl = RHIAvailability::query( RHIBackend::OpenGL );
+    SW_EXPECT_TRUE( gl._bBindless != SW_FALSE );
+    SW_EXPECT_TRUE( gl._bNativeBindless == SW_FALSE );
+
+    const RHICapabilities vk = RHIAvailability::query( RHIBackend::Vulkan );
+    SW_EXPECT_TRUE( vk._bBindless != SW_FALSE );
+    SW_EXPECT_TRUE( vk._bNativeBindless != SW_FALSE );
+}
+
+/**
+ * @brief [RHIDeviceTest] 타임스탬프 · 컨텍스트 스레드 바인딩을 덮지 않은 디바이스는 기본값으로 답한다 — 슬롯 0 · 읽기 실패 · 배타 스레드 없음 · 붙이기 성공
+ * @details 실제 백엔드의 답은 백엔드를 세우는 시나리오가 본다.
+ */
+SW_TEST_CASE( RHIDeviceTest, DeviceWithoutOptionalCapabilitiesAnswersDefaults )
+{
+    test::FakeRHIDevice device;
+    IRHIDevice&         base = device;
+    int64               gpuNanos{ 1 };
+    SW_EXPECT_TRUE_MSG( base.readGPUClockNanos( gpuNanos ) == false && gpuNanos == 0, "a device without timestamps cannot read the GPU clock" );
+    SW_EXPECT_TRUE_MSG( base.isComputeQueueTimestampComparable() == false, "a device without timestamps has no comparable compute queue clock" );
+    SW_EXPECT_TRUE_MSG( base.requiresExclusiveContextThread() == false, "a device without a thread-bound context needs no exclusive context thread" );
+    SW_EXPECT_TRUE_MSG( base.bindGraphicsContext(), "binding is a no-op that succeeds on a device without a thread-bound context" );
+    device.setTimestampEnabled( true );
+    SW_EXPECT_EQUAL( 0u, device.getTimestampSlotCount() );
+}
+
+/**
+ * @brief [RHIDeviceShutdownTest] `IRHIDevice::shutdown` 이 종료 단계를 정한 순서로 한 번씩 부른다
+ * @details 자원 통보(디바이스가 살아 있을 때) → GPU 대기 · 해제 큐 비우기 → 프레임 스트림 · 커맨드 리스트 떼기 → 백엔드 자원 · 디바이스.
+ *          백엔드는 이 순서를 다시 적지 않고 훅만 채운다 — 순서가 바뀌면 해제 큐에 넘긴 자원이 GPU 대기 없이 사라지거나,
+ *          리스트가 내려간 디바이스에 반납하려 든다.
+ */
+SW_TEST_CASE( RHIDeviceShutdownTest, StepsRunInContractOrder )
+{
+    test::FakeRHIDevice           device;
+    ShutdownStepRecordingResource resource( &device );
+
+    device.shutdown();
+
+    const utf8* const arrExpected[] = { "releaseRHI", "waitIdleInternal", "detachCommandRecordingInternal", "shutdownInternal" };
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( arrExpected ), device._listShutdownStep.size() );
+    for ( size_t index = 0; index < SW_COUNT_OF( arrExpected ); ++index )
+    {
+        SW_EXPECT_EQUAL( string( arrExpected[index] ), string( device._listShutdownStep[index] ) );
+    }
+}
+
+/**
+ * @brief [RHIDeviceShutdownTest] 종료 4 단계가 넣은 해제가 남으면 단언한다 — 그 해제는 네이티브 디바이스가 사라진 뒤에 불린다
+ * @details 2 단계(GPU 대기)는 장치가 큐를 비운다. 그 뒤에 넣은 것은 해제 큐의 소멸자가 죽은 디바이스로 부른다.
+ *          `SW_LOG_ASSERT` 는 모든 구성에서 오류 로그를 남기고, 멈추는 단언(수)은 Debug 에만 있다.
+ */
+SW_TEST_CASE( RHIDeviceShutdownTest, PendingReleasesAfterShutdownAssert )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    test::FakeRHIDevice device;
+    device._releaseCountInShutdown = 2;
+    {
+        test::ScopedAssertCapture assertCapture;
+        device.shutdown();
+        if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_EQUAL( 1u, assertCapture.getCount() ); // 4 단계 뒤
+    }
+
+    // 비운 채로 끝나면 단언이 없다.
+    device.completeGPUFrames();
+    device._releaseCountInShutdown = 0;
+    {
+        test::ScopedAssertCapture assertCapture;
+        device.shutdown();
+        SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
+    }
+}
+
+/**
+ * @brief [RHIDeviceShutdownTest] 끝난 종료 뒤에 넣은 해제는 다음 종료(백엔드 소멸자)가 먼저 단언한다 — 그 해제를 부를 네이티브 디바이스가 없다
+ */
+SW_TEST_CASE( RHIDeviceShutdownTest, ReleasesQueuedAfterShutdownAssert )
+{
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID );
+    test::FakeRHIDevice device;
+    device.shutdown();
+    device.enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, []() {} ) ); // 종료 뒤에 누군가 해제를 넣었다
+    {
+        test::ScopedAssertCapture assertCapture;
+        device.shutdown();
+        if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_EQUAL( 1u, assertCapture.getCount() ); // 종료 뒤에 쌓인 것(GPU 대기가 비운다)
+        else
+            SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
+    }
+}
+
+/**
+ * @brief [RHIDeferredHandleTest] 렌더 스레드가 프레임을 들고 있는 동안 다른 스레드가 내리는 핸들은 미뤄지고, 프레임이 끝난 뒤 · `waitIdle` 이 내린다
+ * @details 게임 스레드가 GPU 머티리얼(인스턴스)의 마지막 소유를 놓는 순간 렌더 스레드가 병렬 기록 중이면 bindless 표를 바꾸면 안 된다 — 핫 리로드로 뷰를
+ *          걷은 게임들이 Debug 단언으로 죽었다. 렌더 스레드 자신 · 쉬는 렌더 스레드에서는 바로 내린다.
+ */
+SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForTheRenderThreadFrame )
+{
+    test::FakeRHIDevice device;
+
+    // 렌더 스레드가 든 프레임이 없으면 바로 내린다.
+    device.releaseBindlessIndex( RHIBufferSRVIndex{ 7 } );
+    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+
+    // 프레임을 넘긴 뒤 다른 스레드(렌더 스레드가 아니다)가 내리면 미룬다.
+    device.notifyRenderFrameQueued();
+    device.releaseBindlessIndex( RHIBufferSRVIndex{ 8 } );
+    device.releaseHandle( device.makeBuffer() ); // 장치가 낸 산 핸들이어야 한다(아니면 두 번 해제로 단언한다)
+    device.releaseHandle( RHIBufferHandle{} );   // 빈 핸들은 무시
+    SW_EXPECT_EQUAL( size_t( 2 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+
+    // 프레임이 끝나도 렌더 스레드가 비우기 전까지는 남는다 — 비우면 내린다.
+    device.notifyRenderFrameRetired();
+    SW_EXPECT_EQUAL( size_t( 2 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    device.flushDeferredHandleReleases();
+    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+
+    // 남는 프레임 통보는 셈을 음수로 만들지 않는다.
+    device.notifyRenderFrameRetired();
+    device.releaseHandle( RHITextureHandle{ 10 } );
+    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+
+    // waitIdle 은 렌더 스레드를 비운 뒤 미룬 것을 내린다.
+    device.notifyRenderFrameQueued();
+    device.releaseBindlessIndex( RHITextureSRVIndex{ 11 } );
+    SW_EXPECT_EQUAL( size_t( 1 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    device.waitIdle( RHIWaitIdleReason::Tool );
+    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    device.notifyRenderFrameRetired(); // 위에서 넘긴 프레임을 끝낸다
+}
+
+/**
+ * @brief [RHIDeferredHandleTest] 렌더 스레드 비우기(`flushRenderThread`)는 GPU 를 기다리지도, 미룬 핸들을 내리지도 않는다 — 옛 자원은 패킷 · GPU 뒤로 계속 미뤄진다
+ * @details 씬 활성화 · 에셋 핫 리로드 · 캡처가 쓰는 길이다. 비우기가 핸들을 내리면 게임 스레드가 짓고 있는 패킷의 옛 인덱스가 다른 텍스처로 다시 쓰인다.
+ */
+SW_TEST_CASE( RHIDeferredHandleTest, DrainRenderThreadWaitsForGPUIdle )
+{
+    test::FakeRHIDevice device;
+    device.notifyRenderFrameQueued();
+    device.releaseBindlessIndex( RHITextureSRVIndex{ 13 } );
+
+    device.flushRenderThread();
+    SW_EXPECT_EQUAL( size_t( 1 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), device.getGPUIdleWaitCount().get() );
+    SW_EXPECT_TRUE( device._listShutdownStep.empty() ); // `waitIdleInternal` 이 불리지 않았다
+
+    device.waitIdle( RHIWaitIdleReason::Tool );
+    SW_EXPECT_EQUAL( uint64( 1 ), device.getGPUIdleWaitCount().get() );
+    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    device.notifyRenderFrameRetired();
+}
+
+/**
+ * @brief [RHIDeferredHandleTest] 해제는 그때 든 프레임이 아니라 다음에 넘길 프레임이 끝나야 내린다 — 렌더 스레드가 쉬고 있어도 미룬다
+ * @details 게임 스레드가 지었지만 아직 넘기지 않은 패킷도 옛 인덱스를 값으로 들고 있다(배치의 머티리얼 텍스처 SRV). 로드 중 텍스처를 진짜로 바꾼 머티리얼이
+ *          그 텍스처를 놓자 바로 내려, 다음 패킷의 그림자 · 불투명 패스가 죽은 슬롯을 읽었다.
+ */
+SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForThePacketBeingBuilt )
+{
+    test::FakeRHIDevice device;
+
+    // 프레임 A 가 든 동안 해제한다 — 게임 스레드는 다음 패킷 B 를 짓는 중이다. A 가 끝나도 B 가 남았다.
+    device.notifyRenderFrameQueued();
+    device.releaseBindlessIndex( RHITextureSRVIndex{ 12 } );
+    device.notifyRenderFrameRetired();
+    SW_EXPECT_EQUAL( size_t( 1 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    device.notifyRenderFrameQueued();
+    device.notifyRenderFrameRetired();
+    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+
+    // 렌더 스레드가 떠 있으면 든 프레임이 없어도 미룬다(짓는 중인 패킷이 있다). 다음 프레임이 끝나면 내린다.
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, std::thread::id{} );
+    device.releaseHandle( RHITextureHandle{ 13 } );
+    SW_EXPECT_EQUAL( size_t( 1 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+    device.notifyRenderFrameQueued();
+    device.notifyRenderFrameRetired();
+    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+
+    // 렌더 스레드를 풀면 남은 것을 모두 내린다.
+    device.releaseHandle( RHITextureHandle{ 14 } );
+    device.setRenderThreadFlush( nullptr, nullptr, std::thread::id{} );
+    SW_EXPECT_EQUAL( size_t( 0 ), RHIDeviceTestAccess::getDeferredHandleCount( device ) );
+}
+
+/**
+ * @brief [RHINativeHandlesTest] `IRHIDevice::queryNativeHandles` 가 다른 판의 `RHINativeHandles` 를 거절하고, 맞는 판에는 백엔드 훅이 채운 값을 준다
+ * @details 에디터(EditorModule)는 RHI 백엔드의 구체 클래스를 모르고 이 POD 하나로 네이티브 핸들을 받는다. 따로 지은 모듈이 다른 판의 구조체를
+ *          보내면 Engine 이 한 칸도 쓰지 않고 거절해야 한다 — 쓰면 다른 레이아웃 위에 핸들을 적어 조용히 깨진다. 판 번호와 크기를 각각 어긋나게 한다.
+ */
+SW_TEST_CASE( RHINativeHandlesTest, QueryRejectsAnotherLayoutAndFillsTheMatchingOne )
+{
+    test::FakeRHIDevice device;
+    int32               nativeDeviceStandIn{ 0 };
+    device._pNativeDevice = &nativeDeviceStandIn;
+
+    SW_EXPECT_LOG( "RHI.NativeHandlesLayoutMismatch" );
+    SW_EXPECT_LOG( "RHI.NativeQueryWrongBackend" );
+
+    RHINativeHandles handles{};
+    SW_EXPECT_TRUE( device.queryNativeHandles( RHIBackend::DirectX12, handles ) );
+    SW_EXPECT_TRUE( handles._pDevice == &nativeDeviceStandIn );
+    SW_EXPECT_TRUE( handles._backend == device.getBackendType() );
+    SW_EXPECT_EQUAL( 1u, device._nativeHandleQueryCount );
+
+    RHINativeHandles otherVersion{};
+    otherVersion._version = kRHINativeHandlesVersion + 1u;
+    RHINativeHandles otherSize{};
+    otherSize._byteSize = static_cast<uint32>( sizeof( RHINativeHandles ) ) - static_cast<uint32>( sizeof( void* ) );
+    SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::DirectX12, otherVersion ) );
+    SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::DirectX12, otherSize ) );
+    SW_EXPECT_TRUE( otherVersion._pDevice == nullptr );
+    SW_EXPECT_TRUE( otherSize._pDevice == nullptr );
+    SW_EXPECT_EQUAL( 1u, device._nativeHandleQueryCount );
+
+    // 핸들은 백엔드마다 뜻이 다른 `void*` 다 — 호출처가 캐스트할 백엔드가 아니면 판이 맞아도 한 칸도 쓰지 않고, 텍스처 포인터도 주지 않는다.
+    // 컨텍스트 콜백도 같은 종류 확인을 거친다.
+    RHINativeHandles otherBackend{};
+    uint32           contextVisitCount{ 0 };
+    const auto       countVisit = SW_DELEGATE_LAMBDA( RHINativeContextVisitor, [&contextVisitCount]( void* /*pContext*/ )
+          { ++contextVisitCount; } );
+    SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::Vulkan, otherBackend ) );
+    SW_EXPECT_TRUE( device.tryGetNativeTexturePointer( RHIBackend::DirectX11, RHITextureHandle{ 1 } ) == nullptr );
+    SW_EXPECT_FALSE( device.withNativeContext( RHIBackend::OpenGL, countVisit ) );
+    SW_EXPECT_TRUE( otherBackend._pDevice == nullptr );
+    SW_EXPECT_EQUAL( 0u, contextVisitCount );
+    SW_EXPECT_TRUE( device.withNativeContext( RHIBackend::DirectX12, countVisit ) );
+    SW_EXPECT_EQUAL( 1u, contextVisitCount );
+    SW_EXPECT_EQUAL( 1u, device._nativeHandleQueryCount );
+
+    // 디바이스가 없는 백엔드는 판이 맞아도 false 다.
+    device._pNativeDevice = nullptr;
+    RHINativeHandles noDevice{};
+    SW_EXPECT_FALSE( device.queryNativeHandles( RHIBackend::DirectX12, noDevice ) );
+}
+
+/**
+ * @brief [VulkanAPIVersionTest] 물리 디바이스 선택이 요구 판(셰이더 쿠킹 타깃) 미만의 디바이스를 거른다
+ * @details 셰이더는 vulkan1.2 타깃(SPIR-V 1.5)으로 쿠킹한다. 1.1 디바이스는 SPIR-V 1.3 까지만 받으므로 그 디바이스를 고르면 셰이더 모듈 전부가 무효다.
+ *          맨 위 변형 비트는 판 비교에 넣지 않는다. 요구 판이 1.2 인 것도 본다 — Android 기기 다수와 dzn 이 1.2 라 올리면 그 기기를 잃는다
+ *          (올리려면 이 줄과 RHIConstants.h 의 까닭을 함께 고친다).
+ */
+SW_TEST_CASE( VulkanAPIVersionTest, DeviceBelowTheShaderTargetIsRejected )
+{
+    using constant::render::kVulkanRequiredMajor;
+    using constant::render::kVulkanRequiredMinor;
+    SW_REQUIRE_TRUE( kVulkanRequiredMinor > 0u );
+
+    const uint32 belowWithPatch = VulkanRHIRequiredVersion::makeAPIVersion( kVulkanRequiredMajor, kVulkanRequiredMinor - 1u ) | 0xFFFu;
+    SW_EXPECT_FALSE( VulkanRHIRequiredVersion::isAPIVersionSupported( belowWithPatch ) );
+    SW_EXPECT_FALSE( VulkanRHIRequiredVersion::isAPIVersionSupported( belowWithPatch | ( 1u << 29u ) ) );
+    SW_EXPECT_TRUE( VulkanRHIRequiredVersion::isAPIVersionSupported( VulkanRHIRequiredVersion::makeAPIVersion( kVulkanRequiredMajor, kVulkanRequiredMinor ) ) );
+    SW_EXPECT_TRUE( VulkanRHIRequiredVersion::isAPIVersionSupported( VulkanRHIRequiredVersion::makeAPIVersion( kVulkanRequiredMajor, kVulkanRequiredMinor + 1u ) ) );
+    SW_EXPECT_EQUAL( 2u, kVulkanRequiredMinor );
+    SW_EXPECT_EQUAL( ( 1u << 16u ) | ( 5u << 8u ), VulkanRHIRequiredVersion::computeSPIRVVersion( kVulkanRequiredMinor ) ); // vulkan1.2 → SPIR-V 1.5
+    SW_EXPECT_EQUAL( ( 1u << 16u ) | ( 6u << 8u ), VulkanRHIRequiredVersion::computeSPIRVVersion( 3u ) );                   // vulkan1.3 → SPIR-V 1.6
+}
+
+/**
+ * @brief [RHIPipelineCacheFileTest] 파이프라인 캐시 파일이 장치 · 드라이버마다 따로다(R-13)
+ * @details 파일이 하나면 하드웨어 → software → 하드웨어 실행이 하드웨어 캐시를 덮어(드라이버가 다른 장치의 데이터를 버린다) 매번 처음부터 컴파일한다.
+ */
+SW_TEST_CASE( RHIPipelineCacheFileTest, FileIsPerDeviceAndDriver )
+{
+    const string hardware = RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10DEu, 0x2684u, 0x8A3C0000u );
+    SW_EXPECT_TRUE( hardware == "ShaderCacheSubsystem/vk_pipeline_cache_000010de_00002684_000000008a3c0000.bin" );
+    SW_EXPECT_FALSE( hardware == RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10005u, 0u, 1u ) );              // software(lavapipe)
+    SW_EXPECT_FALSE( hardware == RHIPipelineCacheFile::makeRelativePath( "vk_pipeline_cache", 0x10DEu, 0x2684u, 0x8A3C0001u ) ); // 드라이버 갱신
+}
+
+/**
+ * @brief [RHIPipelineCacheFileTest] 파이프라인 캐시는 주기가 지나고 크기가 바뀌었을 때 저장한다(R-13)
+ * @details 예전엔 종료 때만 저장해 실행 중에 죽으면 그 실행의 컴파일이 모두 사라졌다. 크기가 그대로면 새 파이프라인이 없으므로 디스크를 건드리지 않는다.
+ */
+SW_TEST_CASE( RHIPipelineCacheFileTest, PeriodicSaveNeedsIntervalAndGrowth )
+{
+    constexpr Duration             kInterval = Duration::fromNanoseconds( 1000 );
+    constexpr MonotonicNanoseconds kZero{};
+    SW_EXPECT_TRUE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 1000 }, kZero, kInterval, 200u, 100u ) );
+    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 999 }, kZero, kInterval, 200u, 100u ) );         // 주기 전
+    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, kInterval, 100u, 100u ) );        // 새 파이프라인 없음
+    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, Duration::zero(), 200u, 100u ) ); // 주기 없음(설정 누락은 초기화가 막는다)
+}
+
+/** @brief [RHIAvailabilityTest] 다른 백엔드: 지금 것이 아니고 이 플랫폼에서 되는 것이다. Windows 는 DX12 ↔ DX11, Linux 는 Vulkan ↔ OpenGL 이다 */
+SW_TEST_CASE( RHIAvailabilityTest, OtherBackendFitsThePlatform )
+{
+    sw::RHIBackend other{};
+#if defined( SW_PLATFORM_WINDOWS )
+    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::DirectX12, other ) );
+    SW_EXPECT_TRUE( other == sw::RHIBackend::DirectX11 );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::Vulkan, other ) );
+    SW_EXPECT_TRUE( other == sw::RHIBackend::DirectX12 );
+#elif defined( SW_PLATFORM_LINUX )
+    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::Vulkan, other ) );
+    SW_EXPECT_TRUE( other == sw::RHIBackend::OpenGL );
+    SW_REQUIRE_TRUE( sw::RHIAvailability::findOtherBackend( sw::RHIBackend::OpenGL, other ) );
+    SW_EXPECT_TRUE( other == sw::RHIBackend::Vulkan );
+#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+    // 백엔드가 하나뿐인 플랫폼(Android Vulkan · 웹 WebGPU)은 건너갈 곳이 없다.
+    SW_EXPECT_EQUAL( size_t{ 1 }, static_cast<size_t>( sw::RHIAvailability::getPlatformBackendOrder().size() ) );
+    SW_EXPECT_FALSE( sw::RHIAvailability::findOtherBackend( sw::RHIAvailability::getPlatformBackendOrder()[0], other ) );
+#else
+    #error "Unsupported platform"
+#endif
+}
+
+/**
+ * @brief [RHIDeviceTest] UI 대상 포맷은 SDR 백버퍼 포맷이다 — BGRA8 백버퍼에서 HDR10 으로 바꿔도 BGRA8 이고(백버퍼는 R10G10B10A2), SDR 로 돌아와도 같다.
+ *        결함이면 에디터 UI · Canvas PSO 가 HDR 백버퍼 포맷이나 RGBA8 로 만들어져 UI RT 와 렌더 타깃 포맷이 어긋난다
+ */
+SW_TEST_CASE( RHIDeviceTest, UITargetFormatStaysSDRUnderHDR )
+{
+    test::FakeRHIDevice device;
+    device._sdrBackBufferFormatForTest = RHIFormat::B8G8R8A8_UNORM;
+    device._displayOutputSupport       = static_cast<uint8>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
+    SW_EXPECT_TRUE( device.getUITargetFormat() == RHIFormat::B8G8R8A8_UNORM );
+
+    SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::HDR10ST2084, RHIDisplayMetadata{} ) );
+    SW_EXPECT_TRUE( device.getBackBufferFormat() == RHIFormat::R10G10B10A2_UNORM );
+    SW_EXPECT_TRUE( device.getUITargetFormat() == RHIFormat::B8G8R8A8_UNORM );
+
+    SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::SRGBNonLinear, RHIDisplayMetadata{} ) );
+    SW_EXPECT_TRUE( device.getUITargetFormat() == RHIFormat::B8G8R8A8_UNORM );
+}
+
+// 핸들 형식: 종류가 다른 핸들 · 정수와 핸들 사이에 암묵 변환이 없다 — 텍스처 핸들을 버퍼 자리에 넘기거나 개수를 핸들 자리에 넘기면 컴파일이 멈춘다.
+// 값은 `uint64` 와 같은 크기 · 복사 비용이다(성능 하락 없음).
+static_assert( std::is_convertible_v<RHITextureHandle, RHIBufferHandle> == false, "a texture handle must not pass as a buffer handle" );
+static_assert( std::is_convertible_v<RHIBufferHandle, RHITextureHandle> == false, "a buffer handle must not pass as a texture handle" );
+static_assert( std::is_convertible_v<RHITransientHeapHandle, RHITextureHandle> == false, "a heap handle must not pass as a texture handle" );
+static_assert( std::is_convertible_v<uint64, RHIBufferHandle> == false, "an integer must not become a handle implicitly" );
+static_assert( std::is_convertible_v<RHIBufferHandle, uint64> == false, "a handle must not become an integer implicitly" );
+static_assert( sizeof( RHIBufferHandle ) == sizeof( uint64 ) && std::is_trivially_copyable_v<RHIBufferHandle>, "a handle is a 64-bit value type" );
+
+/**
+ * @brief [RHIReleaseHandleTest] 같은 핸들을 두 번 놓으면 검사 구성에서 단언한다 — 두 번째 해제는 백엔드가 "산 핸들이 아니었다" 고 답한다
+ * @details 변이: 장치가 백엔드의 답을 보지 않으면(예전 `void destroyBuffer`) 단언 수가 0 이라 진다.
+ */
+SW_TEST_CASE( RHIReleaseHandleTest, SecondReleaseOfTheSameHandleAsserts )
+{
+    test::FakeRHIDevice   device;
+    const RHIBufferHandle buffer = device.makeBuffer();
+    {
+        test::ScopedAssertCapture assertCapture;
+        device.releaseHandle( buffer ); // 든 프레임이 없다 — 바로 백엔드에 닿는다
+        SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
+        device.releaseHandle( buffer );
+        if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
+    }
+    SW_EXPECT_TRUE( device._listDestroyedBuffer == ( vector<RHIBufferHandle>{ buffer, buffer } ) );
+}
+
+/**
+ * @brief [RHIReleaseHandleTest] 렌더 스레드 밖의 해제는 그때 넘긴 프레임 다음 프레임의 끝(프레임 펜스) 뒤에만 백엔드에 닿는다 — 그 전에는 핸들이 산다
+ * @details 변이: 미루지 않고 바로 놓으면 첫 단언이, 넘긴 프레임만 기다리면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( RHIReleaseHandleTest, DeferredReleaseWaitsForTheFrameFence )
+{
+    test::FakeRHIDevice       device;
+    const RHIBufferHandle     buffer = device.makeBuffer();
+    test::ScopedAssertCapture assertCapture;
+
+    device.notifyRenderFrameQueued(); // 프레임 1 이 GPU 로 갔다 — 게임 스레드는 패킷 2 를 짓는 중이다
+    device.releaseHandle( buffer );
+    SW_EXPECT_TRUE( device._listDestroyedBuffer.empty() );
+    device.notifyRenderFrameRetired(); // 프레임 1 끝 — 패킷 2 가 아직 그 핸들을 들 수 있다
+    SW_EXPECT_TRUE( device._listDestroyedBuffer.empty() );
+    device.notifyRenderFrameQueued();
+    device.notifyRenderFrameRetired(); // 프레임 2 끝 — 이제 놓는다
+    SW_EXPECT_TRUE( device._listDestroyedBuffer == vector<RHIBufferHandle>{ buffer } );
+    SW_EXPECT_EQUAL( 0u, assertCapture.getCount() );
+}
+
+/**
+ * @brief [VulkanPhysicalDeviceRankTest] 선호 종류가 먼저이고 CPU 구현은 늘 마지막이다 — 외장 GPU 가 없어도 내장 GPU 가 lavapipe 보다 앞선다
+ * @details 예전에는 선호 종류만 앞으로 옮기고 나머지는 열거 순서라, lavapipe 가 먼저 열거되는 내장 GPU 머신이 소프트웨어로 그렸다.
+ */
+SW_TEST_CASE( VulkanPhysicalDeviceRankTest, CPUIsAlwaysLast )
+{
+    using Rank = VulkanPhysicalDeviceRank;
+    for ( const bool bPreferMinimumPower : { false, true } )
+    {
+        for ( const uint32 type : { Rank::kOther, Rank::kIntegratedGPU, Rank::kDiscreteGPU, Rank::kVirtualGPU } )
+        {
+            SW_EXPECT_TRUE( Rank::compute( type, bPreferMinimumPower ) < Rank::compute( Rank::kCPU, bPreferMinimumPower ) );
+        }
+    }
+    SW_EXPECT_TRUE( Rank::compute( Rank::kDiscreteGPU, false ) < Rank::compute( Rank::kIntegratedGPU, false ) );
+    SW_EXPECT_TRUE( Rank::compute( Rank::kIntegratedGPU, true ) < Rank::compute( Rank::kDiscreteGPU, true ) );
+    SW_EXPECT_TRUE( Rank::compute( Rank::kIntegratedGPU, false ) < Rank::compute( Rank::kVirtualGPU, false ) );
+}
+
+namespace
+{
+    /** @brief 하한을 딱 넘는 가짜 물리 장치 값입니다(데스크톱 GPU 처럼 ARM 드라이버가 아니고 지연 할당 메모리가 없다). */
+    VulkanPhysicalDeviceProbe makeFloorProbe()
+    {
+        using Probe = VulkanPhysicalDeviceProbe;
+        Probe probe;
+        probe._maxComputeWorkGroupInvocations             = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxComputeWorkGroupSizeX                   = RHICapabilities::kMinComputeWorkGroupInvocations;
+        probe._maxPerStageDescriptorStorageBuffers        = Probe::kMinPerStageStorageBuffers;
+        probe._maxSetUniformBuffersDynamic                = Probe::kMinSetUniformBuffersDynamic;
+        probe._maxSetUpdateAfterBindUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic;
+        probe._minUniformBufferOffsetAlignment            = constant::render::kConstantBufferAlignment; // 명세 상한 256
+        probe._maxPushConstantsSize                       = Probe::kPushConstantBytes;
+        probe._maxColorAttachments                        = kMaxColorAttachments;
+        probe._maxPerStageUpdateAfterBindSampledImages    = shaderslot::bindless::kVkTextureCount;
+        probe._maxSetUpdateAfterBindSampledImages         = shaderslot::bindless::kVkTextureCount;
+        probe._maxPerStageUpdateAfterBindStorageImages    = shaderslot::bindless::kVkStorageImageCount;
+        probe._maxSetUpdateAfterBindStorageImages         = shaderslot::bindless::kVkStorageImageCount;
+        probe._limits                                     = RHIDeviceLimits{}; // 기본값이 하한이다
+        probe._subgroupSupportedStages                    = Probe::kShaderStageCompute;
+        probe._subgroupSupportedOperations                = Probe::kSubgroupBasic | Probe::kSubgroupBallot;
+        probe._driverID                                   = 1; // VK_DRIVER_ID_AMD_PROPRIETARY
+        probe._bMultiDrawIndirect                         = SW_TRUE;
+        return probe;
+    }
+} // namespace
+
+/**
+ * @brief [VulkanPhysicalDeviceProbeTest] 하한을 딱 넘는 장치는 받고, 항목 하나라도 모자라면 그 항목 이름으로 거절한다
+ * @details 변이: 그룹 크기 · 저장 버퍼 · groupshared 중 하나를 판정에서 빼면 그 줄이 진다. 서브그룹이 모자란 장치는 받고 웨이브 능력만 끈다
+ *          (컬링이 `SW_NO_WAVE_OPS` 변형을 쓴다) — BALLOT · 컴퓨트 단계 비트를 판정에서 빼면 아래 hasWaveOperations 줄이 진다.
+ */
+SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, RejectsDeviceBelowFloor )
+{
+    using Probe = VulkanPhysicalDeviceProbe;
+    SW_EXPECT_TRUE( makeFloorProbe().findMissingRequirement() == nullptr );
+
+    Probe probe                           = makeFloorProbe();
+    probe._maxComputeWorkGroupInvocations = 128; // 명세 최솟값
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                           = makeFloorProbe();
+    probe._maxComputeWorkGroupSizeX = 128;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                                      = makeFloorProbe();
+    probe._maxPerStageDescriptorStorageBuffers = Probe::kMinPerStageStorageBuffers - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    // 상수 칸은 동적 UBO 다. 세트당 동적 UBO 수가 b 칸 수보다 적거나, 엔진 정렬(256)이 장치 정렬의 배수가 아니면 동적 오프셋을 걸 수 없다.
+    probe                              = makeFloorProbe();
+    probe._maxSetUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                             = makeFloorProbe();
+    probe._maxSetUpdateAfterBindUniformBuffersDynamic = Probe::kMinSetUniformBuffersDynamic - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    probe                                  = makeFloorProbe();
+    probe._minUniformBufferOffsetAlignment = 16; // 데스크톱 GPU 흔한 값 — 256 을 나눈다
+    SW_EXPECT_TRUE( probe.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
+    probe._minUniformBufferOffsetAlignment = 512;
+    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe._minUniformBufferOffsetAlignment = 96; // 256 을 나누지 않는다
+    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
+    probe._minUniformBufferOffsetAlignment = 0; // 질의하지 않은 값
+    SW_EXPECT_FALSE( probe.isConstantBufferAlignmentAccepted() );
+
+    probe                                      = makeFloorProbe();
+    probe._limits._maxComputeSharedMemoryBytes = RHIDeviceLimits::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    // 한도 표로 모은 항목들(푸시 상수 · MRT · 텍스처 세트 · 상수 · 구조 버퍼 · 텍스처 크기)도 하나씩 모자라면 거절한다.
+    probe                       = makeFloorProbe();
+    probe._maxPushConstantsSize = Probe::kPushConstantBytes - 4;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                      = makeFloorProbe();
+    probe._maxColorAttachments = 4; // 명세 최솟값
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                     = makeFloorProbe();
+    probe._maxSetUpdateAfterBindStorageImages = shaderslot::bindless::kVkStorageImageCount - 1;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                 = makeFloorProbe();
+    probe._limits._maxConstantBufferBytes = RHIDeviceLimits::kMinConstantBufferBytes - 256;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                = makeFloorProbe();
+    probe._limits._maxStorageBufferBytes = RHIDeviceLimits::kMinStorageBufferBytes - 4;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+    probe                                = makeFloorProbe();
+    probe._limits._maxTextureDimension2D = RHIDeviceLimits::kMinTextureDimension2D / 2;
+    SW_EXPECT_TRUE( probe.findMissingRequirement() != nullptr );
+
+    SW_EXPECT_TRUE( makeFloorProbe().hasWaveOperations() );
+
+    probe                              = makeFloorProbe();
+    probe._subgroupSupportedOperations = Probe::kSubgroupBasic; // 명세가 보장하는 것만
+    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
+    SW_EXPECT_FALSE( probe.hasWaveOperations() );
+
+    probe                          = makeFloorProbe();
+    probe._subgroupSupportedStages = 0x00000010; // VK_SHADER_STAGE_FRAGMENT_BIT 만
+    SW_EXPECT_TRUE( probe.findMissingRequirement() == nullptr );
+    SW_EXPECT_FALSE( probe.hasWaveOperations() );
+}
+
+/**
+ * @brief [VulkanPhysicalDeviceProbeTest] Mali Job Manager(ARM 드라이버 · multiDrawIndirect 없음)만 간접 그리기가 느리고, 타일러는 모바일이거나 지연 할당 메모리가 있을 때다
+ * @details 변이: ARM 드라이버를 모두 느리게 보면 CSF 세대(멀티 드로우 있음) 줄이, 지연 할당을 보지 않으면 데스크톱 타일러 줄이 진다.
+ */
+SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, ClassifiesMobileGPUTraits )
+{
+    using Probe = VulkanPhysicalDeviceProbe;
+    Probe probe = makeFloorProbe();
+    SW_EXPECT_TRUE( probe.isFastIndirectDraw() );
+    SW_EXPECT_FALSE( probe.isTileBasedRenderer( false ) );
+    SW_EXPECT_TRUE( probe.isTileBasedRenderer( true ) );
+
+    probe._driverID = Probe::kARMProprietaryDriverID;
+    SW_EXPECT_TRUE( probe.isFastIndirectDraw() ); // CSF 세대
+    probe._bMultiDrawIndirect = SW_FALSE;
+    SW_EXPECT_FALSE( probe.isFastIndirectDraw() ); // Job Manager 세대
+
+    probe._driverID = 1;
+    SW_EXPECT_TRUE( probe.isFastIndirectDraw() ); // 다른 드라이버는 멀티 드로우가 없어도 간접 그리기가 느리지 않다
+
+    probe._bLazilyAllocatedMemory = SW_TRUE;
+    SW_EXPECT_TRUE( probe.isTileBasedRenderer( false ) );
+}
+
+/**
+ * @brief [VulkanPhysicalDeviceProbeTest] 복사 큐는 TRANSFER 만 있는 패밀리에서 고른다. 그래픽스 · 컴퓨트를 함께 내는 패밀리는 고르지 않고, 없으면 `kNoQueueFamily` 다
+ * @details 데스크톱 NVIDIA · AMD 는 전송 전용 패밀리가 있고, 대부분의 모바일 GPU 는 없다. 변이: TRANSFER 비트만 보면 그래픽스 패밀리(0)를 고른다.
+ */
+SW_TEST_CASE( VulkanPhysicalDeviceProbeTest, PicksTransferOnlyQueueFamily )
+{
+    using Probe                = VulkanPhysicalDeviceProbe;
+    constexpr uint32 kGraphics = Probe::kQueueGraphics | Probe::kQueueCompute | Probe::kQueueTransfer;
+    constexpr uint32 kCompute  = Probe::kQueueCompute | Probe::kQueueTransfer;
+    constexpr uint32 kSparse   = 0x00000008; // VK_QUEUE_SPARSE_BINDING_BIT — 전송 전용 패밀리가 함께 낼 수 있다
+
+    const uint32 arrDesktop[] = { kGraphics, kCompute, Probe::kQueueTransfer | kSparse };
+    SW_EXPECT_EQUAL( 2u, Probe::findTransferOnlyQueueFamily( arrDesktop, static_cast<uint32>( SW_COUNT_OF( arrDesktop ) ) ) );
+
+    const uint32 arrMobile[] = { kGraphics, kCompute };
+    SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( arrMobile, static_cast<uint32>( SW_COUNT_OF( arrMobile ) ) ) );
+    SW_EXPECT_EQUAL( Probe::kNoQueueFamily, Probe::findTransferOnlyQueueFamily( nullptr, 0 ) );
+}
+
+/**
+ * @brief [RHIDeviceFrameNumberTest] 장치 프레임 번호는 프레임을 열 때만 하나씩 오른다 — GPU 대기는 올리지 않는다
+ * @details 핸들 재사용 키(`RHIFrameFenceRing::getReuseKey`)와 다르다. 프레임에 한 번인 일(PSO 생성 예산)이 이 번호로 가른다. 변이: 대기에서도 올리면 한 프레임에 예산을 두 번 연다.
+ */
+SW_TEST_CASE( RHIDeviceFrameNumberTest, CountsOpenedFramesOnly )
+{
+    test::FakeRHIDevice device;
+    const uint64        first = device.getFrameNumber();
+    device.beginFrame();
+    SW_EXPECT_EQUAL( first + 1, device.getFrameNumber() );
+    device.waitIdle( RHIWaitIdleReason::WindowSwapChain );
+    device.endFrame();
+    SW_EXPECT_EQUAL( first + 1, device.getFrameNumber() );
+    device.beginFrame();
+    device.endFrame();
+    SW_EXPECT_EQUAL( first + 2, device.getFrameNumber() );
+}

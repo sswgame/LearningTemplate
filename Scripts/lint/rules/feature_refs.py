@@ -5,14 +5,14 @@ Scripts/lint/rules/feature_refs.py
 왜 린트인가. "쓰는 곳이 있다" 는 형식이 말할 수 없다(컴포넌트는 데이터가 이름으로 부른다). 그래서 이 틈만 글로 본다. 근본 원인은 기능을 "코드 + 단위 테스트" 까지만 만들고
 사용처를 완료 조건에 두지 않은 것이다.
 
-- 컴포넌트: `REFLECT` 가 붙은 `*Component`(폴더 `Tests/` 제외). 참조 = `Content` 글 파일의 그 이름, 코드(`Tests/` 제외)의 `addComponent<이름>`, 그 이름을 기반으로 삼은 클래스.
+- 컴포넌트: `REFLECT` 가 붙은 `*Component`(테스트 제외). 참조 = `Content` 글 파일의 그 이름, 코드(테스트 제외)의 `addComponent<이름>`, 그 이름을 기반으로 삼은 클래스.
 - 감시 값: `SW_AUTOMATION_*WATCH`. 참조 = 시나리오의 `watch="이름"`, 등록 줄 밖 코드 · 스크립트의 `"이름"` 글자.
 - 개발 명령: `SW_DEV_COMMAND`. 참조 = 시나리오 `line="…"` 의 낱말, 등록 줄 밖 코드 · 스크립트 글자의 첫 낱말.
 - 등록 없는 명령 함수: 명령 모양(`static DevCommandResult f( const vector<string>& )`)의 함수가 그 파일에서 정의 말고 한 번도 불리지 않으면 위반이다 —
   `*DevCommands.cpp` 를 기능 파일로 합칠 때(165e16647c) `SW_DEV_COMMAND` 줄만 빠져 치트 명령 아홉이 함수만 남았는데, 익명 구조체의 static 멤버는 컴파일러가 경고하지 않는다.
 - 낡은 기대 로그 id(방향이 거꾸로, 참조가 정의를 요구한다): `SW_EXPECT_LOG( "X" )` · 시나리오 `<ExpectLog id="X">` · `<AllowLog id="X">` 의 X 가 정의에 없으면 위반이다 —
-  id 를 바꾸거나 지우면 기대가 조용히 무의미해진다(`docs/agents/Testing.md` 시나리오). 정의 = `Tests/` 밖 C++ 의 id 모양(`영역.사건`) 글자 리터럴 전부(주석 · `SW_EXPECT_LOG` 인자 제외),
-  `Tests/` 안에서는 `SW_*_ID( "X"` 의 첫 인자. 로그 매크로만 보지 않는 까닭: id 는 `addErrorWithID` · `report` · `parseBoolToken` · `#define SW_LOG_ID_…` 같은 도우미를 거쳐
+  id 를 바꾸거나 지우면 기대가 조용히 무의미해진다(`docs/agents/Testing.md` 시나리오). 정의 = 테스트 밖 C++ 의 id 모양(`영역.사건`) 글자 리터럴 전부(주석 · `SW_EXPECT_LOG` 인자 제외),
+  테스트(`is_test_path`) 안에서는 `SW_*_ID( "X"` 의 첫 인자. 로그 매크로만 보지 않는 까닭: id 는 `addErrorWithID` · `report` · `parseBoolToken` · `#define SW_LOG_ID_…` 같은 도우미를 거쳐
   매크로에 닿아(`"" id` 이어 붙이기) 매크로 자리에는 이름만 남는다. 실행 중에 이어 붙인 id 는 리터럴이 없으니 예외 표(`_logIDs`)에 까닭과 함께 둔다.
 
 예외는 데이터 한 곳(`Config/Rules/Lint/FeatureRefs.json`, 칸마다 이름 → 까닭)에 둔다. 까닭이 비었거나, 이제 참조가 생겼거나, 정의가 사라진 예외도 위반이다 — 표 형식(`rule_tables.ExceptionTable`)이 판정이 묻지 않은 줄을 낡은 예외로 낸다.
@@ -65,10 +65,10 @@ SCENARIO_LOG_PATTERN = re.compile(r'<(?:ExpectLog|AllowLog)\b[^>]*?\bid="([^"]*)
 class Sources:
     """훑을 글 묶음 — 시험이 파일 없이 넣을 수 있게 내용으로 든다."""
 
-    dict_header: dict[str, str] = field(default_factory=dict)      # 경로 → 글(`Tests/` 밖 C++)
-    dict_test_code: dict[str, str] = field(default_factory=dict)    # 경로 → 글(`Tests/` 안 C++)
+    dict_header: dict[str, str] = field(default_factory=dict)      # 경로 → 글(테스트 밖 C++)
+    dict_test_code: dict[str, str] = field(default_factory=dict)    # 경로 → 글(테스트 C++)
     dict_content: dict[str, str] = field(default_factory=dict)     # 경로 → 글(Content 글 파일)
-    dict_script: dict[str, str] = field(default_factory=dict)      # 경로 → 글(Scripts · IntegrationTests · CMake)
+    dict_script: dict[str, str] = field(default_factory=dict)      # 경로 → 글(Scripts · Test/Integration · CMake)
 
 
 def classify_path(relative: str) -> str | None:
@@ -81,7 +81,7 @@ def classify_path(relative: str) -> str | None:
     # 이미지 골든의 `.golden.json` 은 기록 정보(백엔드 · 크기 · 한도)만 담아 참조가 될 수 없다 — 골든을 올리는 커밋이 전체 요약을 다시 읽지 않게 뺀다.
     if relative.startswith("Content/") and suffix in CONTENT_EXTENSIONS and not relative.endswith(".golden.json"):
         return "dict_content"
-    if relative.startswith(("Scripts/", "IntegrationTests/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/feature_refs.py":
+    if relative.startswith(("Scripts/", "Test/Integration/")) and suffix in SCRIPT_EXTENSIONS and relative != "Scripts/lint/rules/feature_refs.py":
         return "dict_script"
     return None
 

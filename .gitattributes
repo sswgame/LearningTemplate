@@ -11,7 +11,7 @@ ThirdParty/*/vcpkg-port/** -text
 
 # 시나리오 골든 이미지(Content/**/automation/golden/*.ppm — 축소한 PPM)와 스냅숏은 바이트로 대조한다 — 바이너리 · 줄끝 변환 금지
 *.ppm binary
-Source/**/Tests/Snapshots/** -text
+Test/**/Snapshots/** -text
 
 # 모델 임포트의 원본(models_raw/)과 결과(models/ — .mesh 옆 스켈레톤 JSON · 클립)는 스탬프가 바이트 해시로 대조한다 — 줄끝 변환 금지
 # (core.autocrlf 체크아웃이 *.skeleton.xml 을 CRLF 로 바꾸면 갓 임포트한 LF 결과와 해시가 달라 "손으로 바꿨다" 가 된다)
@@ -66,7 +66,7 @@ Content/**/quaternius/**/*.glb filter=lfs diff=lfs merge=lfs -text
 *.fbx binary
 *.vrm binary
 # 퍼저 씨앗은 바이트 그대로다(줄 끝을 바꾸면 다른 입력이 된다)
-IntegrationTests/Fuzz/Seeds/** binary
+Test/Integration/Fuzz/Seeds/** binary
 
 # 이름 이력 표 · 모양 예외 표는 갈래마다 머리에 "옛 이름": "까닭", 줄을 더해 병합마다 같은 자리에서 부딪혔다. 줄 하나가 항목 하나라 양쪽 줄을 다 남기는 union 병합이 맞다(린트가 JSON 을 다시 읽는다).
 Config/Rules/Lint/NamingWordsBannedNames.json merge=union

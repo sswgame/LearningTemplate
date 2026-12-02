@@ -32,11 +32,11 @@ Scripts/lint/rules/naming_words.py
   쓰지 않을 경로(`exceptPaths`, 그 안에서도 받는 합성어 `keepCompounds`)를 정한다(게임의 walk 는 맞고 엔진의 walk 는 순회다). 바깥 철자(`PFN_` · `VK_` · ImGui 깃발)는 `_externalPatterns`, 받아 온 스킬은 `_externalPaths` 가 뺀다.
   파이썬 이름의 PEP 8 꼴(모듈 · 함수 snake_case, 클래스 PascalCase, 상수 UPPER_CASE — docs/agents/NamingCpp.md)도 여기서 막는다.
   CMake 함수는 `sw_snake_case` 꼴만 받는다(내장 명령 꼴 + 우리 접두 — Qt qt_add_executable · KDE ecm_add_test). CMake 함수 꼴은 cmake 밖
-  (Source · IntegrationTests · ThirdParty 감싸기 · 뿌리 CMakeLists, vcpkg 포트 제외)의 정의도 본다. 전수 집계는 `py -3 -m Scripts naming-census`.
+  (Source · Test · ThirdParty 감싸기 · 뿌리 CMakeLists, vcpkg 포트 제외)의 정의도 본다. 전수 집계는 `py -3 -m Scripts naming-census`.
 - exception — 예외를 잇는 파이썬 클래스(기반이 `…Error` · `…Exception`)는 이름이 `Error` 로 끝난다(PEP 8). 멈춤 신호(`RunStop`)는 `_keep`.
 - cmake-verb — CMake 함수 `sw_<동사>_…` 의 본문 모양(`_cmakeVerbs`): `require` 는 FATAL_ERROR 로 멈추고, `check` 는 PARENT_SCOPE 로 결과를 돌려주고 멈추지 않는다
   (find_package(REQUIRED) · CheckXXX). 이름이 하는 일을 말해야 부르는 쪽이 결과를 받을지 정한다.
-- timing — 배포에 컴파일되는 헤더(`Source/Core` · `Engine` · `GameFramework` 의 `DevTools` · `Editor` · `Tests` · `Dev` 밖)에 `get…(Nanoseconds|Microseconds|Milliseconds)`
+- timing — 배포에 컴파일되는 헤더(`Source/Core` · `Engine` · `GameFramework` 의 `DevTools` · `Editor` · `Dev` 밖)에 `get…(Nanoseconds|Microseconds|Milliseconds)`
   꼴 접근자를 선언하면 실패한다 — 감시 값 재료로 프레임마다 시계를 읽어 칸에 쌓고 공개 접근자로 읽는 모양이 배포에 남았다(2026-11-21 `GameModeComponent::getLastStepMicroseconds`).
   시간은 프로파일러 구간(`SW_PROFILE_SCOPE`)으로 재고 감시 값이 그 구간을 읽는다. 시계 형식 자체 · 계산한 예산처럼 측정이 아닌 이름은 `_timingAccessorKeep` 에 까닭과 함께.
 - 이름 하나씩의 예외는 `_keep`, 전수 개명한 옛 이름은 이름 이력 표(`Config/Rules/Lint/NamingWordsBannedNames.json` 의 `_bannedNames`, C++ 는 주석 · 문자열 밖 코드, 스크립트는 선언 · 파일 · CLI 명령 이름을 본다).
@@ -57,7 +57,7 @@ import json
 import re
 from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
-from common.paths import CODE_ROOTS, is_test_path
+from common.paths import CODE_ROOTS, is_test_path, to_source_form
 from common.project_constants import ENGINE_CPP_SUFFIXES
 from lint.acronyms import find_bad_words
 from common.cpp_text import match_brace, strip_comments_and_strings
@@ -439,9 +439,10 @@ class NameTable:
                 return (f"{path}: '{name}' 의 낱말 '{word}' 가 낱말 표에 없다 — 언리얼 · 유니티 · Godot · 일반 용어와 대조한 뒤 {CONFIG_PATH} 의 "
                         f"_words(a 업계 · b 게임)에 올리거나 업계 낱말로 바꾼다"), ""
             scope = self.scoped[word]
-            if "paths" in scope and not is_under(path, scope["paths"]):
+            list_scope_path = (path, to_source_form(path))   # 단위 테스트는 제 자리 줄과 비춘 모듈 폴더의 낱말 범위를 함께 따른다
+            if "paths" in scope and not any(is_under(scope_path, scope["paths"]) for scope_path in list_scope_path):
                 return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['paths'])} 에서만 쓴다 — {scope['hint']}", word
-            if is_under(path, scope.get("exceptPaths", ())) and not any(compound in name for compound in scope.get("keepCompounds", ())):
+            if any(is_under(scope_path, scope.get("exceptPaths", ())) for scope_path in list_scope_path) and not any(compound in name for compound in scope.get("keepCompounds", ())):
                 return f"{path}: '{name}' 의 낱말 '{word}' 는 {' · '.join(scope['exceptPaths'])} 에서 쓰지 않는다 — {scope['hint']}", word
         return None
 
@@ -610,7 +611,7 @@ class NamingWordsRule(LintRule):
         timing_table = dict(table, _timingAccessorKeep={"getElapsedMicroseconds": "시계 형식"})
         timing_code = ("int64 getLastStepMicroseconds() const { return watch.getElapsedMicroseconds(); } int64 getElapsedMicroseconds() const; uint64 Foo::getPeakNanoseconds();")
         assert find_code_problems(timing_code, timing_table, "Source/GameFramework/a.h")["timing"] == {"getLastStepMicroseconds"}   # 양성: 배포 헤더의 선언. 음성: 부르기 · 예외 표 · `A::` 정의
-        for path in ("Source/Editor/a.h", "Source/Engine/Tests/a.h", "Source/DevTools/a.h", "Source/Engine/a.cpp"):
+        for path in ("Source/Editor/a.h", "Test/Unit/Engine/a.h", "Source/DevTools/a.h", "Source/Engine/a.cpp"):
             assert find_code_problems(timing_code, timing_table, path)["timing"] == set(), path   # 음성: 배포에 없는 모듈 · 테스트 · .cpp
         assert find_first_base("public sw::Map<Key, Value>, private Other") == "Map" and find_first_base(None) == ""
         name_problems = list_problems(NameTable(table).classify_code("a.h", strip_comments_and_strings(bad)))
@@ -655,7 +656,7 @@ class NamingWordsRule(LintRule):
                       "_externalPatterns": [r"^PFN_"], "_externalPaths": [".claude/skills/ponytail"], "_keepTerms": ["WorkArea"]}
         found = find_word_problems([("type", "SceneWalkKey", "Source/Engine/a.h"), ("member", "_walkSpeed", "Source/Games/b.h"), ("member", "_ghostKey", "Source/a.h"),
                                ("variable", "rcWorkArea", "Source/a.h"), ("alias", "PFN_vkWeirdo", "Source/a.h"), ("function", "aimAtMark", "Source/a.h"),
-                               ("folder", "Walk", "Source/Games/Walk/x.h")], table_words)
+                               ("folder", "Walk", "Source/Games/Walk/x.h"), ("member", "_walkSpeed", "Test/Unit/Games/c.cpp")], table_words)   # 단위 테스트는 비춘 모듈 폴더의 범위
         assert set(found) == {"SceneWalkKey", "aimAtMark"} and "iterate" in found["SceneWalkKey"] and "'aim'" in found["aimAtMark"], found
         found = find_word_problems([("type", "SettingsPanel", "Source/Editor/a.h"), ("type", "SettingsPanel", "Source/Engine/a.h"), ("type", "ProjectSettingsPanel", "Source/Editor/a.h")], table_words)
         assert list(found) == ["SettingsPanel"] and "Source/Editor/a.h" in found["SettingsPanel"], found   # exceptPaths 양성: 에디터의 settings. 음성: 엔진 · 표준 합성어

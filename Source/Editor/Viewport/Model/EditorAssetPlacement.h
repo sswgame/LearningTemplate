@@ -1,6 +1,6 @@
 /**
  * @file EditorAssetPlacement.h
- * @brief 씬 뷰에 애셋을 놓을 자리(표면 피킹 · 격자 스냅)를 구합니다. ImGui 에 의존하지 않아 `Viewport/Model/Tests` 가 화면 없이 본다.
+ * @brief 씬 뷰에 애셋을 놓을 자리(표면 피킹 · 격자 스냅)를 구합니다. ImGui 에 의존하지 않아 `Test/Unit/Editor/Viewport/Model` 가 화면 없이 본다.
  * @details 언리얼 뷰포트 배치(커서 아래 표면에 놓고 격자 스냅을 따른다)와 같은 자리다. 표면을 찾지 못하면 놓지 않는다 — 예전에는 원점에 놓았다.
  */
 #pragma once

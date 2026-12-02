@@ -12,8 +12,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/LogCheck.h"
-#include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "DevTools/Client/Automation/Runner/AutomationLogPolicy.h"
 
@@ -36,6 +34,8 @@
 #include "Engine/Localization/TextFormatter.h"
 
 #include "EngineDev/Automation/AutomationWatchRegistration.h"
+#include "Framework/LogCheck.h"
+#include "Framework/TestCaseRegistration.h"
 
 #include <imgui.h>
 

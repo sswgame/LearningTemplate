@@ -12,7 +12,7 @@
  *            GameFramework(`GameFrameworkSceneIterationAccess`: 저장 스냅숏 · 넷 세션 시작)는 private `getKey` 와 친구로 가린다.
  *            개발 도구(`DevSceneIterationAccess`)는 누구나 열쇠를 꺼내 쓰는 공용 공급자이고(쿡 포함), 에디터는 이것을 include 해 쓴다.
  *            게임 · 키트 · 런타임 타깃은 개발 도구 층을 include 할 수 없다(`Config/Rules/Layers/TargetLayers.toml`).
- *            테스트는 `Engine/Object/GameObject/Tests/SceneIterationTestAccess.h`(배포 구성에서 include 하면 `#error`).
+ *            테스트는 `Unit/Engine/Object/GameObject/SceneIterationTestAccess.h`(배포 구성에서 include 하면 `#error`).
  *          유니티 `FindObjectsOfType` · 언리얼 `TActorIterator` 는 아무 데서나 부르지만, 우리는 병렬 틱이 기본이라 순회의 주인을 형식으로 둔다.
  */
 #pragma once

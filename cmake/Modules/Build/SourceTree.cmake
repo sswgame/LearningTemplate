@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/SourceTree.cmake
-# @brief 뿌리(`Source/` · `IntegrationTests/` · 개발 구성의 `Test/` · 시나리오 폴더)를 구성마다 한 번 훑은 파일 목록과, 거기서 `file(GLOB)` 과 같은 결과를 걸러 내는 `sw_glob_source_tree`
+# @brief 뿌리(`Source/` · 개발 구성의 `Test/` · 시나리오 폴더)를 구성마다 한 번 훑은 파일 목록과, 거기서 `file(GLOB)` 과 같은 결과를 걸러 내는 `sw_glob_source_tree`
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
@@ -12,7 +12,7 @@
 # 훑고(CONFIGURE_DEPENDS — 빌드마다 훑기 한 번), 소스 · 헤더 목록은 모두 이 목록을 걸러 얻는다. 언리얼 UBT 도 모듈 폴더를 한 번 훑어
 # 캐시(DirectoryItem)한 것을 나눠 쓴다. 대가는 뿌리 아래 아무 파일(.md 등)을 더하거나 지워도 다시 구성한다는 것이다.
 #
-# 뿌리는 `Source/` · `IntegrationTests/` 와, 부르는 쪽이 `sw_add_source_tree_root` 로 더한 폴더(시나리오의 `Content/<팩>/automation` — `Content/` 전체는
+# 뿌리는 `Source/` · 개발 구성의 `Test/` 와, 부르는 쪽이 `sw_add_source_tree_root` 로 더한 폴더(시나리오의 `Content/<팩>/automation` — `Content/` 전체는
 # 에셋이라 훑지 않는다)다. `Source/` 는 include 때 훑고(ExcludedSources 가 목록을 바로 읽는다) 나머지는 처음 걸러 낼 때 훑는다.
 # 이 뿌리들 아래를 `file(GLOB … CONFIGURE_DEPENDS)` 로 직접 훑는 코드는 빌드가 멈춘다(`sw_add_configure_glob_check` — 생성된 VerifyGlobs.cmake 를 본다).
 # ------------------------------------------------------------------------------
@@ -20,10 +20,10 @@ include_guard(GLOBAL)
 
 set(SW_SOURCE_TREE_ROOT "${CMAKE_SOURCE_DIR}/Source")
 file(GLOB_RECURSE SW_SOURCE_TREE_FILES CONFIGURE_DEPENDS "${SW_SOURCE_TREE_ROOT}/*")
-set_property(GLOBAL PROPERTY SW_SOURCE_TREE_ROOTS "${SW_SOURCE_TREE_ROOT}" "${CMAKE_SOURCE_DIR}/IntegrationTests")
+set_property(GLOBAL PROPERTY SW_SOURCE_TREE_ROOTS "${SW_SOURCE_TREE_ROOT}")
 set_property(GLOBAL PROPERTY "SW_SOURCE_TREE_FILES:${SW_SOURCE_TREE_ROOT}" "${SW_SOURCE_TREE_FILES}")
 
-# 테스트 뿌리 `Test/`: 단위 테스트(`Test/Unit/<Source 상대 경로>/`)와 테스트 틀(`Test/Framework/`). 개발 구성만 뿌리로 둔다.
+# 테스트 뿌리 `Test/`: 단위 테스트(`Test/Unit/<Source 상대 경로>/`) · 테스트 틀(`Test/Framework/`) · CTest 항목(`Test/Integration/`). 개발 구성만 뿌리로 둔다.
 # 배포 구성은 이 뿌리가 없어서 그 아래를 고르는 글롭이 구성을 세운다. 글자 패턴으로 빼지 않고 아예 훑지 않는다(언리얼이 테스트 모듈을 배포 대상에 올리지 않는 자리).
 set(SW_TEST_ROOT "${CMAKE_SOURCE_DIR}/Test")
 set(SW_UNIT_TEST_ROOT "${SW_TEST_ROOT}/Unit")
@@ -76,10 +76,10 @@ function(sw_escape_regex OUT_VAR TEXT)
 	set(${OUT_VAR} "${TEXT}" PARENT_SCOPE)
 endfunction()
 
-# 테스트 소스 판정 하나(절대 경로 정규식). `Test/` 아래 전부와, 옮기기 전 자리인 `Source/` 아래 `Tests/` 폴더다.
+# 테스트 소스 판정 하나(절대 경로 정규식). `Test/` 아래 전부다.
 # 파이썬 판정은 Scripts/common/paths.py 의 `is_test_path`, C++ 판정은 Core/Foundation/DevSourcePath.h 의 `isTestSourcePath` 이고 셋이 같은 자리를 본다.
 sw_escape_regex(_sw_repository_regex "${CMAKE_SOURCE_DIR}")
-set(SW_TEST_SOURCE_REGEX "^${_sw_repository_regex}/(Test/|Source/(.*/)?Tests/)")
+set(SW_TEST_SOURCE_REGEX "^${_sw_repository_regex}/Test/")
 
 # 경로 목록 VAR 의 `..` 조각을 접는다. 층 표 생성기가 짝 `Test/Unit/` 소스를 모듈 폴더 기준 `../../Test/Unit/…` 로 내므로, 소스 목록(절대 경로)과 견주기 전에 쓴다.
 function(sw_normalize_source_paths VAR)
@@ -124,7 +124,7 @@ endfunction()
 #   패턴은 `<폴더>/<파일 이름 글롭>` 이다 — 폴더에는 와일드카드가 없고(`CMAKE_CURRENT_SOURCE_DIR` 기준 상대 또는 절대) 뿌리 아래여야 하며,
 #   파일 이름 글롭은 `*` · `?` 만 쓴다. RECURSE 면 폴더 아래 모든 깊이, 아니면 바로 아래 파일만이다. 다른 모양은 구성을 세운다.
 #   개발 구성에서 RECURSE 로 `Source/<경로>` 를 고르면 단위 테스트 짝 `Test/Unit/<경로>` 도 함께 고른다. 모듈 타깃이 제 테스트를 같은 이미지에 짓는 길이고,
-#   테스트가 모듈 폴더 안 `Tests/` 에 있던 때와 목록이 같다. RELATIVE 를 주면 짝을 고르지 않는다(결과가 한 폴더 기준이라).
+#   RELATIVE 를 주면 짝을 고르지 않는다(결과가 한 폴더 기준이라).
 function(sw_glob_source_tree OUT_VAR)
 	cmake_parse_arguments(ARG "RECURSE" "RELATIVE" "" ${ARGN})
 	if(NOT ARG_UNPARSED_ARGUMENTS)
@@ -173,7 +173,7 @@ function(sw_glob_source_tree OUT_VAR)
 	set(${OUT_VAR} ${list_result} PARENT_SCOPE)
 endfunction()
 
-# 폴더 DIRECTORY 의 단위 테스트 .cpp 전부(폴더 안 `Tests/` 와 짝 `Test/Unit/<경로>/`, 판정은 SW_TEST_SOURCE_REGEX).
+# 폴더 DIRECTORY 의 단위 테스트 .cpp 전부(짝 `Test/Unit/<경로>/`, 판정은 SW_TEST_SOURCE_REGEX).
 function(sw_glob_tests_under OUT_VAR DIRECTORY)
 	sw_glob_source_tree(list_source RECURSE "${DIRECTORY}/*.cpp")
 	list(FILTER list_source INCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")

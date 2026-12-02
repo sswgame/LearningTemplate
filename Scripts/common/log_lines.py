@@ -20,7 +20,7 @@ _ID = re.compile(r"\[id:([^\]]+)\] (.*)$")
 # (에디터 넷 시나리오들의 `<AllowLog id="Server.ServerBehindDroppedTicks">` 와 같은 까닭 — 병렬 ctest 에서 floor · mmo 가 이 경고로만 졌다).
 SERVER_ON_SHARED_HOST_LOG_IDS = frozenset({"Server.ServerBehindDroppedTicks"})
 
-# 실행기가 판정 값 하나에서 찍는 끝 줄(C++ 정본 `Core/TestFramework/TestResultLine.h`). 단위 실행은 `TEST_RESULT=<결과> run=… failed=… skipped=…`(`TestRunner`),
+# 실행기가 판정 값 하나에서 찍는 끝 줄(C++ 정본 `Framework/TestResultLine.h`). 단위 실행은 `TEST_RESULT=<결과> run=… failed=… skipped=…`(`TestRunner`),
 # 시나리오 부모는 `SCENARIO_RESULT=<결과> stages=… failed=… notRun=…`(`AutomationPerBackend::makeResultLine`), 에디터 자체 테스트는
 # `EDITOR_TEST_RESULT=<결과> run=… failed=… skipped=…`(에디터 로그) 이다. 로그 머리가 붙은 줄에서도 찾는다. 앞말 앞에 대문자 · `_` 가 오면 다른 앞말의 꼬리라 건너뛴다.
 _RESULT_LINE = re.compile(r"(?<![A-Z_])(TEST_RESULT|SCENARIO_RESULT|EDITOR_TEST_RESULT)=(\w+)(?: \w+=\d+)*")

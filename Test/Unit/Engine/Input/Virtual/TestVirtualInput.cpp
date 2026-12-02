@@ -1,0 +1,201 @@
+// VirtualInputScriptTest: 가상 입력 원천의 프레임 순서 · 탭 · 마우스 위치 · 밀기, VirtualInputAttachmentTest: 붙임의 쌓임과 수명(nogpu). 녹화 트랙은 Test/Unit/Engine/Replay 가 본다.
+#include "pch.h"
+
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Virtual/VirtualInputScript.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+namespace
+{
+    vector<RawInputEvent> emit( IVirtualInputSource& source, uint32 frameIndex )
+    {
+        vector<RawInputEvent> listEvent;
+        source.emitFrame( frameIndex, listEvent );
+        return listEvent;
+    }
+} // namespace
+
+/** @brief [VirtualInputScriptTest] 이벤트는 그 프레임에만 나오고, 같은 프레임은 더한 순서를 지킨다. 뒤늦게 앞 프레임에 더해도 순서가 맞다 */
+SW_TEST_CASE( VirtualInputScriptTest, EmitsInFrameOrder )
+{
+    VirtualInputScript script;
+    script.addEvent( 5, RawInputEvent::makeKeyDown( Key::A ) );
+    script.addEvent( 5, RawInputEvent::makeKeyDown( Key::B ) );
+    script.addEvent( 2, RawInputEvent::makeKeyDown( Key::C ) );
+    SW_EXPECT_EQUAL( uint32( 3 ), script.getEntryCount() );
+
+    SW_EXPECT_TRUE( emit( script, 0 ).empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 2 ).size() );
+    SW_EXPECT_TRUE( emit( script, 3 ).empty() );
+    const vector<RawInputEvent> listEvent = emit( script, 5 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listEvent.size() );
+    SW_EXPECT_TRUE( listEvent[0]._payload._keyData._key == Key::A );
+    SW_EXPECT_TRUE( listEvent[1]._payload._keyData._key == Key::B );
+
+    SW_EXPECT_FALSE( script.isFinished( 5 ) );
+    SW_EXPECT_TRUE( script.isFinished( 6 ) );
+
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 2 ).size() ); // 되감아도 다시 나온다
+    script.clear();
+    SW_EXPECT_TRUE( script.isFinished( 0 ) );
+}
+
+/** @brief [VirtualInputScriptTest] 탭은 누르고 그 프레임 수 뒤에 뗀다. 만들 수 없는 슬롯은 거절하고 아무것도 더하지 않는다 */
+SW_TEST_CASE( VirtualInputScriptTest, TapsAndBadSlots )
+{
+    VirtualInputScript script;
+    SW_REQUIRE_TRUE( script.addTap( 1, InputSlot::fromKey( Key::A ), 2 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
+    SW_EXPECT_TRUE( emit( script, 2 ).empty() );
+    const vector<RawInputEvent> listUp = emit( script, 3 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listUp.size() );
+    SW_EXPECT_TRUE( listUp[0]._type == RawInputEventKind::KeyUp );
+
+    VirtualInputScript sameFrame;
+    SW_REQUIRE_TRUE( sameFrame.addTap( 1, InputSlot::fromKey( Key::A ), 0 ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), emit( sameFrame, 1 ).size() );
+
+    VirtualInputScript bad;
+    SW_EXPECT_FALSE( bad.addSlot( 1, InputSlot{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::Count ) }, true ) );
+    SW_EXPECT_FALSE( bad.addTap( 1, InputSlot{ InputDeviceKind::Mouse, 0, static_cast<uint16>( MouseButton::Count ) } ) );
+    SW_EXPECT_FALSE( bad.addSlot( 1, InputSlot{ InputDeviceKind::Gamepad, 0, static_cast<uint16>( GamepadButton::Count ) }, true ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), bad.getEntryCount() );
+}
+
+/** @brief [VirtualInputScriptTest] 마우스 버튼은 그때까지의 마지막 위치에서 눌린다. 같은 프레임이면 먼저 더한 이동까지 본다 */
+SW_TEST_CASE( VirtualInputScriptTest, MouseButtonUsesLastPosition )
+{
+    VirtualInputScript script;
+    SW_REQUIRE_TRUE( script.addSlot( 0, InputSlot::fromMouseButton( MouseButton::Left ), true ) );
+    script.addMousePosition( 3, 10, 20 );
+    SW_REQUIRE_TRUE( script.addSlot( 3, InputSlot::fromMouseButton( MouseButton::Left ), false ) );
+    script.addMousePosition( 9, 70, 80 );
+    SW_REQUIRE_TRUE( script.addSlot( 5, InputSlot::fromMouseButton( MouseButton::Right ), true ) ); // 앞 프레임에 끼운다
+
+    const vector<RawInputEvent> listFirst = emit( script, 0 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFirst.size() );
+    SW_EXPECT_EQUAL( 0, listFirst[0]._payload._mouseData._x );
+
+    const vector<RawInputEvent> listThird = emit( script, 3 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listThird.size() );
+    SW_EXPECT_EQUAL( 10, listThird[1]._payload._mouseData._x );
+    SW_EXPECT_EQUAL( 20, listThird[1]._payload._mouseData._y );
+
+    const vector<RawInputEvent> listFifth = emit( script, 5 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listFifth.size() );
+    SW_EXPECT_EQUAL( 10, listFifth[0]._payload._mouseData._x ); // 프레임 9 의 이동은 아직이다
+}
+
+/** @brief [VirtualInputScriptTest] 밀기: 그 프레임 이후만 뒤로 간다. 이미 낸 이벤트는 다시 나오지 않는다 */
+SW_TEST_CASE( VirtualInputScriptTest, DelayMovesOnlyLaterEvents )
+{
+    VirtualInputScript script;
+    script.addEvent( 1, RawInputEvent::makeKeyDown( Key::A ) );
+    script.addEvent( 4, RawInputEvent::makeKeyDown( Key::B ) );
+    script.addEvent( 6, RawInputEvent::makeKeyDown( Key::C ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() );
+
+    script.delayEventsFrom( 2, 10 );
+    SW_EXPECT_TRUE( emit( script, 4 ).empty() );
+    SW_EXPECT_TRUE( emit( script, 6 ).empty() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 14 ).size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 16 ).size() );
+    SW_EXPECT_TRUE( script.isFinished( 17 ) );
+}
+
+/** @brief [VirtualInputScriptTest] 밀기: 누르기가 이미 나간 탭의 떼기는 제 프레임에 난다 — 조건 대기가 시계를 멈춰도 키가 눌린 채로 남지 않는다 */
+SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
+{
+    VirtualInputScript script;
+    const InputSlot    keyW{ InputDeviceKind::Keyboard, 0, static_cast<uint16>( Key::W ) };
+    SW_REQUIRE_TRUE( script.addTap( 1, keyW, 2 ) );
+    SW_REQUIRE_TRUE( script.addTap( 5, keyW, 2 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 1 ).size() ); // 첫 탭의 누르기가 나갔다
+
+    script.delayEventsFrom( 2, 1 ); // 프레임 2 · 3 에서 시계를 멈춘다
+    script.delayEventsFrom( 3, 1 );
+    SW_EXPECT_TRUE( emit( script, 2 ).empty() );
+    const vector<RawInputEvent> listRelease = emit( script, 3 );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listRelease.size() ); // 떼기는 밀리지 않았다
+    SW_EXPECT_TRUE( listRelease[0]._type == RawInputEventKind::KeyUp );
+    SW_EXPECT_TRUE( emit( script, 5 ).empty() ); // 아직 나가지 않은 둘째 탭은 둘 다 밀렸다
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 7 ).size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), emit( script, 9 ).size() );
+}
+
+/** @brief [VirtualInputAttachmentTest] 위에 붙은 원천이 떨어지면 아래 원천이 제 프레임 번호(멈춘 동안에도 흐른다)로 다시 낸다. 구독이 사라지면 떼어진다 */
+SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize() );
+    VirtualInputScript lower;
+    lower.addEvent( 1, RawInputEvent::makeKeyDown( Key::A ) ); // 덮여 있는 동안의 이벤트는 내지 않는다
+    lower.addEvent( 2, RawInputEvent::makeKeyDown( Key::B ) );
+    VirtualInputScript upper;
+    upper.addEvent( 0, RawInputEvent::makeKeyDown( Key::C ) );
+    {
+        const Subscription lowerAttachment = input.attachVirtualInput( lower );
+        input.beginFrame( RealSeconds{ 0.016f } );
+        input.endFrame();
+        Subscription upperAttachment = input.attachVirtualInput( upper, VirtualInputMode::Mixed );
+        SW_EXPECT_TRUE( input.getVirtualInput() == &upper );
+        SW_EXPECT_TRUE( input.isOSInputSuppressed() ); // 아래의 배타는 위의 혼합이 풀지 않는다
+        input.beginFrame( RealSeconds{ 0.016f } );
+        SW_EXPECT_TRUE( input.getKeyboard()->isKeyDown( Key::C ) );
+        SW_EXPECT_FALSE( input.getKeyboard()->isKeyDown( Key::A ) );
+        input.endFrame();
+
+        upperAttachment.reset();
+        SW_EXPECT_TRUE( input.getVirtualInput() == &lower );
+        SW_EXPECT_EQUAL( 2u, input.getVirtualFrameIndex( lower ) );
+        input.beginFrame( RealSeconds{ 0.016f } );
+        SW_EXPECT_TRUE( input.getKeyboard()->isKeyDown( Key::B ) );
+        SW_EXPECT_FALSE( input.getKeyboard()->isKeyDown( Key::C ) ); // 떨어진 원천의 누름은 남지 않는다
+        input.endFrame();
+    }
+    SW_EXPECT_FALSE( input.isVirtualInputAttached() );
+    SW_EXPECT_FALSE( input.isOSInputSuppressed() );
+    input.shutdown();
+}
+
+/** @brief [VirtualInputAttachmentTest] 아래 붙임이 풀리면 위 붙임도 떨어지고 그 구독은 무효가 된다(시나리오가 끝나면 그 시나리오가 부른 재생도 끝난다) */
+SW_TEST_CASE( VirtualInputAttachmentTest, ReleasingLowerEndsUpper )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize() );
+    VirtualInputScript lower;
+    VirtualInputScript upper;
+    Subscription       lowerAttachment = input.attachVirtualInput( lower );
+    input.setOSDeviceInputBlocked( true );
+    Subscription upperAttachment = input.attachVirtualInput( upper );
+    SW_EXPECT_TRUE( input.isOSDeviceInputBlocked() ); // 무인 실행은 재생이 덮어도 사람의 장치를 버린다
+
+    lowerAttachment.reset();
+    SW_EXPECT_FALSE( input.isVirtualInputAttached() );
+    SW_EXPECT_FALSE( input.isOSDeviceInputBlocked() );
+    SW_EXPECT_FALSE( upperAttachment.isActive() );
+
+    const Subscription again = input.attachVirtualInput( upper );
+    upperAttachment.reset(); // 무효가 된 옛 구독은 새 붙임을 떼지 않는다
+    SW_EXPECT_TRUE( input.isVirtualInputAttached( upper ) );
+    input.shutdown();
+    SW_EXPECT_FALSE( again.isActive() );
+}
+
+/** @brief [VirtualInputAttachmentTest] 같은 원천을 두 번 붙이면 거절하고 먼저 붙임을 그대로 둔다 */
+SW_TEST_CASE( VirtualInputAttachmentTest, SameSourceIsRefused )
+{
+    SW_EXPECT_LOG( "InputSubsystem.VirtualInputAlreadyAttached" );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize() );
+    VirtualInputScript script;
+    const Subscription first  = input.attachVirtualInput( script );
+    const Subscription second = input.attachVirtualInput( script );
+    SW_EXPECT_TRUE( first.isActive() );
+    SW_EXPECT_FALSE( second.isActive() );
+    SW_EXPECT_TRUE( input.getVirtualInput() == &script );
+    input.shutdown();
+}

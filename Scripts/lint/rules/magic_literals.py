@@ -204,7 +204,7 @@ class MagicLiteralsRule(LintRule):
             assert is_arithmetic_minus_one(line) == expected, f"'{line}' -> arithmetic should be {expected}"
         list_row = find_literals(SourceFile("Source/Sample.cpp", "int32 last = size - 1;\nint32 none = -1; // -1 in a comment\nfloat32 half = 0.5f;\nuint32 mask = 0xFF;\n"))
         assert [row.kind for row in list_row] == ["minus-one", "float", "hex"], "subtraction and comments are not literals"
-        assert classify_place("Source/Engine/Foo/Tests/TestFoo.cpp", "x = 42;") == "test", "tests are their own place"
+        assert classify_place("Test/Unit/Engine/Foo/TestFoo.cpp", "x = 42;") == "test", "tests are their own place"
         assert classify_place("Source/Engine/Foo.cpp", "PROPERTY( Min = 10 )") == "reflection-meta", "reflection metadata is its own place"
 
         # 래칫이 세지 않는 오탐 유형 — 하나씩 고정한다.

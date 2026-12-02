@@ -1,0 +1,521 @@
+// SceneSubLevelTest — 런타임 하위 레벨(설계 "런타임 하위 레벨 · Packed Level · 원점 이동"): 앵커 아래에 펼쳐 짓고, 같은 씬을 두 번 더해도 id 가 겹치지 않으며,
+// 셀에 들지 않고, 세이브 몫이 비운 매니저 위에서 그 상태로 다시 서고, 빼면 모두 내린다.
+#include "pch.h"
+
+#include "Core/File/FileUtil.h"
+
+#include "Engine/Foundation/DeterministicRunSubsystem.h"
+#include "Engine/Foundation/EngineSubsystems.h"
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneDocument.h"
+#include "Engine/Scene/SceneSubLevelSubsystem.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Scene/SceneSettingsFixture.h"
+
+#include <limits>
+
+using namespace sw;
+
+namespace
+{
+    struct SceneSubLevelTestUtil
+    {
+        static string makeSceneObject( const utf8* pID, const utf8* pName, const utf8* pPosition, const utf8* pAttach = "" )
+        {
+            StringBuilder<constant::buffer::kMax1024> builder;
+            builder.appendFormat( "<entity id=\"%#\" name=\"%#\"><GameObject _schemaVersion=\"0\" _name=\"%#\" _bActive=\"true\"><_listComponent><SceneComponent _localID=\"1\" _localPosition=\"%#\" %# /></_listComponent></GameObject></entity>",
+                                  pID, pName, pName, pPosition, pAttach );
+            return string( builder.view() );
+        }
+
+        /** @brief 씬 오브젝트 글 @p listSceneObject 를 차례로 담은 씬입니다. */
+        static string makeScene( const utf8* pName, std::initializer_list<string_view> listSceneObject )
+        {
+            StringBuilder<constant::buffer::kMax4096> builder;
+            builder.append( "<entities>" );
+            for ( const string_view sceneObject : listSceneObject )
+            {
+                builder.append( sceneObject );
+            }
+            builder.append( "</entities>" );
+            return test::makeMinimalSceneXML( pName, builder.view() );
+        }
+
+        /** @brief 하위 레벨로 넣을 씬 — Box(파일 id 1)와 Box 에 붙은 Lid(2). 바깥 씬의 씬 오브젝트 1 과 id 가 같다. */
+        static string makeShopScene()
+        {
+            return makeScene( "Shop", { makeSceneObject( "1", "Box", "0,1,0" ), makeSceneObject( "2", "Lid", "0,2,0", "_attachOwner=\"Box\" _attachOwnerID=\"1\" _attachComponent=\"#0000000000000001\"" ) } );
+        }
+
+        /** @brief 바깥 씬 — 씬 오브젝트 1 하나(Ground). */
+        static SceneDocument makeHostDocument()
+        {
+            SceneDocument doc{};
+            doc._name   = "Hub";
+            doc._bValid = true;
+            SceneDocument::SceneObjectNode node{};
+            node._fileID      = 1;
+            node._name        = "Ground";
+            node._embeddedXML = "<GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><SceneComponent _localPosition=\"0,0,0\" /></_listComponent></GameObject>";
+            doc._listSceneObjectNode.push_back( std::move( node ) );
+            return doc;
+        }
+
+        static string writeShop( const test::ScopedScratchDomain& domain )
+        {
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shop.scene.xml" ), makeShopScene() ).has_value() );
+            return test::ScopedScratchDomain::makeID( "shop.scene.xml" ).str();
+        }
+
+        static uint32 countNamed( GameObjectManager& objects, const utf8* pName )
+        {
+            objects.processDeferredDestruction();
+            vector<GameObject*> listObject;
+            objects.findGameObjectsByBaseName( pName, listObject );
+            uint32 count = 0;
+            for ( const GameObject* pObject : listObject )
+            {
+                count += pObject->isPendingDestroy() ? 0u : 1u;
+            }
+            return count;
+        }
+
+        static float3 worldPosition( GameObjectManager& objects, const utf8* pName )
+        {
+            const GameObject*     pObject = objects.findGameObjectByName( hashed_string( pName ) );
+            const SceneComponent* pScene  = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+            SW_EXPECT_TRUE( pScene != nullptr );
+            return pScene != nullptr ? pScene->getWorldPosition() : float3{};
+        }
+    };
+    using Util = SceneSubLevelTestUtil;
+
+    /** @brief 테스트 동안 결정적 실행의 "프레임마다 끝내기" 를 정한다 — 켜면 갱신이 걸린 문서 읽기를 기다려 짓는다(잠 없이). */
+    class ScopedFinishJobsPolicy
+    {
+    public:
+        explicit ScopedFinishJobsPolicy( uint8 bFinish )
+            : _previous{ engine::getSubsystem<DeterministicRunSubsystem>().getPolicy() }
+        {
+            DeterministicRunPolicy policy = _previous;
+            policy.setFinishAssetJobsEachFrame( bFinish == SW_TRUE );
+            engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( policy );
+        }
+        ~ScopedFinishJobsPolicy() { engine::getSubsystem<DeterministicRunSubsystem>().setPolicy( _previous ); }
+        ScopedFinishJobsPolicy( const ScopedFinishJobsPolicy& )            = delete;
+        ScopedFinishJobsPolicy& operator=( const ScopedFinishJobsPolicy& ) = delete;
+
+    private:
+        DeterministicRunPolicy _previous;
+    };
+} // namespace
+
+/** @brief [SceneSubLevelTest] 여러 프레임에 나눠 짓는 중에도 앵커는 하위 레벨의 것이다 — 그때 찍은 세이브가 앵커를 씬 섹션에 실으면 복원한 하위 레벨이 앵커를 세우지 못한다 */
+SW_TEST_CASE( SceneSubLevelTest, AnchorBelongsToTheSubLevelWhileBuilding )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_FALSE };
+    const string                    shopPath          = Util::writeShop( domain );
+    SceneDocument                   host              = Util::makeHostDocument();
+    host._sceneSettings._addToWorldBudgetMicroseconds = 1; // 씬 오브젝트 하나마다 예산을 넘긴다
+    Scene scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( host ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{} ) );
+    SubLevelState state{ SubLevelState::Loading };
+    SW_REQUIRE_TRUE( test::waitUntil( [&]()
+    {
+        subLevels.update( 0.0f ); // 문서 읽기가 끝난 갱신이 첫 씬 오브젝트까지 짓는다
+        return subLevels.findSubLevelState( "Shop", state ) && state != SubLevelState::Loading;
+    } ) );
+    SW_REQUIRE_TRUE( state == SubLevelState::Building );
+
+    objects.mergePendingAdds();
+    const GameObject* pAnchor = objects.findGameObjectByName( hashed_string( "Shop" ) );
+    SW_REQUIRE_TRUE( pAnchor != nullptr );
+    SW_EXPECT_TRUE( subLevels.isSubLevelObject( pAnchor->getObjectID() ) );
+}
+
+/** @brief [SceneSubLevelTest] 더한 씬은 다음 갱신에 앵커 아래로 펼쳐 서고(자리 · 부착 · 늘 올라 있음), 빼면 앵커와 멤버가 모두 내려간다 */
+SW_TEST_CASE( SceneSubLevelTest, AddBuildsUnderAnchorAndRemoveUnloads )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 100.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    SubLevelState state{ SubLevelState::Queued };
+    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_EXPECT_TRUE( state == SubLevelState::Loading );              // 문서는 워커가 읽는다 — 게임 스레드는 기다리지 않는다
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Box" ) ); // 받기만 한다 — 짓는 것은 갱신이다
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+
+    GameObject* pAnchor = objects.findGameObjectByName( hashed_string( "Shop" ) );
+    GameObject* pBox    = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    GameObject* pLid    = objects.findGameObjectByName( hashed_string( "Shop/Lid" ) );
+    SW_REQUIRE_TRUE( pAnchor != nullptr && pBox != nullptr && pLid != nullptr );
+    SW_EXPECT_TRUE( pBox->getParent() == pAnchor );
+    SW_EXPECT_TRUE( pLid->getParent() == pBox ); // 내부 id 1 이 바깥 씬의 Ground(1)로 가지 않는다
+    SW_EXPECT_TRUE( pAnchor->isAlwaysLoaded() ); // 스트리밍 셀이 삼키지 않는다
+    SW_EXPECT_EQUAL( 100.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+    SW_EXPECT_EQUAL( 1.0f, Util::worldPosition( objects, "Shop/Box" )._y );
+    SW_EXPECT_TRUE( subLevels.isSubLevelObject( pLid->getObjectID() ) );
+    SW_EXPECT_FALSE( subLevels.isSubLevelObject( objects.findGameObjectByName( hashed_string( "Ground" ) )->getObjectID() ) );
+    SW_EXPECT_TRUE( subLevels.isObjectInSubLevel( "Shop", pLid->getObjectID() ) );
+    SW_EXPECT_FALSE( subLevels.isObjectInSubLevel( "other", pLid->getObjectID() ) );
+    SW_EXPECT_FALSE( subLevels.isObjectInSubLevel( "Shop", objects.findGameObjectByName( hashed_string( "Ground" ) )->getObjectID() ) );
+    // 앵커의 넓은 id 는 다음 파일 id 를 끌어올리지 않는다.
+    SW_EXPECT_EQUAL( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ), scene.findFileID( pAnchor->getObjectID() ) );
+    GameObject* pSpawned = objects.createGameObject( hashed_string( "Spawned" ) );
+    SW_REQUIRE_NOT_NULL( pSpawned );
+    SW_EXPECT_EQUAL( uint64{ 2 }, scene.getOrAssignFileID( pSpawned->getObjectID() ) );
+
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
+    subLevels.update( 0.0f );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop" ) );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Box" ) );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop/Lid" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Ground" ) );
+}
+
+/** @brief [SceneSubLevelTest] 같은 씬을 다른 이름으로 두 번 더하면 파일 id 가 겹치지 않고 각자 자기 앵커 안에서 잇는다 — 같은 이름은 받지 않고 없는 씬은 읽은 뒤 실패한다 */
+SW_TEST_CASE( SceneSubLevelTest, SameSceneTwiceDoesNotShareIds )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "East", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 10.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "West", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ -10.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    SW_EXPECT_LOG( "SceneSubLevels.NameTaken" );
+    SW_EXPECT_LOG( "Scene.FileNotFound" );
+    SW_EXPECT_LOG( "SceneSubLevels.SceneNotLoaded" );
+    SW_EXPECT_FALSE( subLevels.addSubLevel( scene, "East", shopPath, SceneSubLevelSubsystem::Placement{} ) );
+    SW_EXPECT_TRUE( subLevels.addSubLevel( scene, "Nowhere", "missing/nothing.scene.xml", SceneSubLevelSubsystem::Placement{} ) ); // 읽기는 비동기다 — 없는 씬은 읽은 뒤 안다
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+    SW_REQUIRE_EQUAL( 2u, subLevels.getLoadedSubLevelCount() );
+    SubLevelState nowhere{ SubLevelState::Queued };
+    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Nowhere", nowhere ) );
+    SW_EXPECT_TRUE( nowhere == SubLevelState::Failed );
+
+    const GameObject* pEastLid = objects.findGameObjectByName( hashed_string( "East/Lid" ) );
+    const GameObject* pWestLid = objects.findGameObjectByName( hashed_string( "West/Lid" ) );
+    const GameObject* pEastBox = objects.findGameObjectByName( hashed_string( "East/Box" ) );
+    SW_REQUIRE_TRUE( pEastLid != nullptr && pWestLid != nullptr && pEastBox != nullptr );
+    SW_EXPECT_TRUE( pEastLid->getParent() == pEastBox );
+    SW_EXPECT_NOT_EQUAL( scene.findFileID( pEastLid->getObjectID() ), scene.findFileID( pWestLid->getObjectID() ) );
+    SW_EXPECT_EQUAL( -10.0f, Util::worldPosition( objects, "West/Lid" )._x );
+}
+
+/** @brief [SceneSubLevelTest] 문서의 멤버 옮기기는 파일 안 씬 인스턴스 펼치기와 같은 규칙이다 — 파일 id · 글 범위 · 쿠킹 상태 범위가 앵커 범위로 옮고, 앵커 없는 멤버는 이 앵커에 붙는다 */
+SW_TEST_CASE( SceneSubLevelTest, MemberNodesUseTheAnchorScope )
+{
+    SceneDocument                  doc{};
+    SceneDocument::SceneObjectNode node{};
+    node._fileID = 3;
+    node._name   = "Crate";
+    doc._listSceneObjectNode.push_back( node );
+    node._fileID               = 4;
+    node._instanceAnchorFileID = 3; // 안쪽 인스턴스의 멤버
+    doc._listSceneObjectNode.push_back( node );
+
+    const uint64                           anchorFileID = SceneSubLevelSubsystem::computeAnchorFileID( "Yard" );
+    const uint64                           scope        = SceneDocument::computeInstanceIDScope( anchorFileID );
+    vector<SceneDocument::SceneObjectNode> listNode;
+    SceneSubLevelSubsystem::makeMemberNodes( doc, "Yard", anchorFileID, listNode );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listNode.size() );
+    SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, listNode[0]._fileID );
+    SW_EXPECT_EQUAL( anchorFileID, listNode[0]._instanceAnchorFileID );
+    SW_EXPECT_EQUAL( scope, listNode[0]._idScope );
+    SW_EXPECT_EQUAL( scope, listNode[0]._cookedStateIDScope );
+    SW_EXPECT_EQUAL( uint64{ 3 } ^ scope, listNode[1]._instanceAnchorFileID );
+    SW_EXPECT_EQUAL( string( "Yard/Crate" ), listNode[0]._name );
+    SW_EXPECT_EQUAL( anchorFileID, SceneSubLevelSubsystem::computeAnchorFileID( "Yard" ) ); // 프로세스가 달라도 같은 이름이면 같다
+    SW_EXPECT_NOT_EQUAL( anchorFileID, SceneSubLevelSubsystem::computeAnchorFileID( "yard" ) );
+}
+
+/**
+ * @brief [SceneSubLevelTest] 세이브 몫은 다 지은 하위 레벨의 지금 상태(앵커 포함)를 싣고, 비운 매니저(복원) 위에서 그 상태로 다시 선다 — 저장 뒤에 바꾼 것은 덮이고 문서를 다시 읽지 않는다
+ */
+SW_TEST_CASE( SceneSubLevelTest, SaveStateRestoresOverAClearedManager )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 100.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+
+    GameObject* pBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    SW_REQUIRE_TRUE( pBox != nullptr && pBox->getPrimarySceneComponent() != nullptr );
+    pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 5.0f, 1.0f, 0.0f } );
+
+    vector<uint8> bytes;
+    subLevels.writeSaveState( bytes );
+    SceneSubLevelSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
+    SW_EXPECT_EQUAL( string( "Shop" ), state._listSubLevel[0]._name );
+    pBox->getPrimarySceneComponent()->setLocalPosition( float3{ 9.0f, 1.0f, 0.0f } ); // 저장 뒤에 바꾼다 — 복원이 덮는다
+
+    objects.clear();
+    scene.rebindRestoredFileIDs( {} );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );                                                     // 비우면 버린다 — 세이브가 다시 세운다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "shop.scene.xml" ), "broken" ).has_value() ); // 복원은 문서를 다시 읽지 않는다
+    subLevels.applySaveState( scene, std::move( state ) );
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
+    SW_EXPECT_EQUAL( 105.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+    const GameObject* pAnchor = objects.findGameObjectByName( hashed_string( "Shop" ) );
+    const GameObject* pLid    = objects.findGameObjectByName( hashed_string( "Shop/Lid" ) );
+    SW_REQUIRE_TRUE( pAnchor != nullptr && pLid != nullptr );
+    SW_EXPECT_TRUE( pAnchor->isAlwaysLoaded() );
+    SW_EXPECT_TRUE( subLevels.isSubLevelObject( pLid->getObjectID() ) );
+}
+
+/**
+ * @brief [SceneSubLevelTest] 문서를 읽는 중에 저장하면 씬 경로만 실리고, 복원이 문서를 다시 읽어 세운다 — 빈 하위 레벨로 서지 않는다
+ * @details 거두기 전(갱신을 돌리지 않았다)이라 읽기가 실제로 끝났어도 단계는 `Loading` 이다 — 워커 속도와 무관하다.
+ */
+SW_TEST_CASE( SceneSubLevelTest, SaveWhileReadingReadsAgainOnRestore )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 100.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    vector<uint8> bytes;
+    subLevels.writeSaveState( bytes );
+    SceneSubLevelSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
+    SW_EXPECT_FALSE( state._listSubLevel[0]._bRead );
+    SW_EXPECT_TRUE( state._listSubLevel[0]._listNode.empty() );
+
+    objects.clear();
+    scene.rebindRestoredFileIDs( {} );
+    subLevels.applySaveState( scene, std::move( state ) );
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
+    SW_EXPECT_EQUAL( 100.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+}
+
+/**
+ * @brief [SceneSubLevelTest] 복원 자리에서 짓기(`buildRestoredSubLevels`)는 읽는 중에 찍힌 하위 레벨도 그 읽기를 기다려 갱신 없이 세운다 — 앵커를 파일 id 로 찾는다
+ * @details 결정적 실행 정책을 걸지 않는다. 기다림은 정책이 아니라 복원 자리가 정한다.
+ */
+SW_TEST_CASE( SceneSubLevelTest, RestoredSubLevelBuildsWithoutUpdate )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 100.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    vector<uint8> bytes;
+    subLevels.writeSaveState( bytes );
+    SceneSubLevelSubsystem::SaveState state;
+    SW_REQUIRE_TRUE( SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, state._listSubLevel.size() );
+    SW_EXPECT_FALSE( state._listSubLevel[0]._bRead );
+
+    objects.clear();
+    scene.rebindRestoredFileIDs( {} );
+    subLevels.applySaveState( scene, std::move( state ) );
+    subLevels.buildRestoredSubLevels();
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    SW_EXPECT_TRUE( scene.findObjectIDByFileID( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ) ) != 0 );
+    objects.mergePendingAdds();
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
+}
+
+/** @brief [SceneSubLevelTest] 읽는 중에 빼면 결과를 버리고 남은 것이 없다 */
+SW_TEST_CASE( SceneSubLevelTest, RemoveWhileReadingLeavesNothing )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_FALSE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{} ) );
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
+    subLevels.update( 0.0f );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
+    SW_EXPECT_EQUAL( 0u, Util::countNamed( objects, "Shop" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Ground" ) );
+}
+
+/** @brief [SceneSubLevelTest] 짓기 허락을 기다리는 하위 레벨은 다 읽어도(`Queued`) 짓지 않고, 허락한 갱신에 짓는다 — 넷 세션이 모두의 준비를 기다리는 자리다 */
+SW_TEST_CASE( SceneSubLevelTest, HeldSubLevelBuildsOnlyAfterRelease )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&                objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem&           subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SceneSubLevelSubsystem::Placement placement;
+    placement._position = float3{ 3.0f, 0.0f, 0.0f };
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, placement, SubLevelBuildStart::OnRelease ) );
+    SW_EXPECT_TRUE( subLevels.isBuildHeld( "Shop" ) );
+    for ( int32 frame = 0; frame < 3; ++frame )
+    {
+        subLevels.update( 0.0f );
+    }
+    SubLevelState state{ SubLevelState::Loading };
+    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_EXPECT_TRUE( state == SubLevelState::Queued );
+    SW_EXPECT_TRUE( objects.findGameObjectByName( hashed_string( "Shop" ) ) == nullptr );
+    SW_REQUIRE_TRUE( subLevels.findPlacement( "Shop" ).has_value() );
+    SW_EXPECT_TRUE( subLevels.findPlacement( "Shop" )->_position == placement._position );
+    SW_EXPECT_FALSE( subLevels.findPlacement( "Other" ).has_value() );
+
+    subLevels.releaseBuild( "Shop" );
+    SW_EXPECT_FALSE( subLevels.isBuildHeld( "Shop" ) );
+    subLevels.update( 0.0f );
+    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_EXPECT_TRUE( state == SubLevelState::Loaded );
+}
+
+/** @brief [SceneSubLevelTest] 빼고 바로 같은 이름으로 더하면 받는다 — 다음 갱신이 옛것을 내린 뒤 새 자리에 다시 세운다(앵커 id 가 겹치지 않는다) */
+SW_TEST_CASE( SceneSubLevelTest, RemoveThenAddSameNameRebuilds )
+{
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    GameObjectManager&      objects   = *scene.getObjectManager();
+    SceneSubLevelSubsystem& subLevels = objects.getSubsystem<SceneSubLevelSubsystem>();
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 100.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    const GameObject* pOldBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    SW_REQUIRE_TRUE( pOldBox != nullptr );
+    const uint64 oldBoxID = pOldBox->getObjectID();
+
+    SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
+    SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ 200.0f, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    SubLevelState state{ SubLevelState::Queued };
+    SW_REQUIRE_TRUE( subLevels.findSubLevelState( "Shop", state ) );
+    SW_EXPECT_TRUE( state == SubLevelState::Loading ); // 이름으로 찾으면 새것이다
+    SW_EXPECT_EQUAL( 2u, subLevels.getSubLevelCount() );
+
+    subLevels.update( 0.0f );
+    objects.mergePendingAdds();
+    SW_EXPECT_EQUAL( 1u, subLevels.getSubLevelCount() );
+    SW_REQUIRE_EQUAL( 1u, subLevels.getLoadedSubLevelCount() );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countNamed( objects, "Shop/Box" ) );
+    SW_EXPECT_EQUAL( 200.0f, Util::worldPosition( objects, "Shop/Box" )._x );
+    const GameObject* pNewBox = objects.findGameObjectByName( hashed_string( "Shop/Box" ) );
+    const GameObject* pAnchor = objects.findGameObjectByName( hashed_string( "Shop" ) );
+    SW_REQUIRE_TRUE( pNewBox != nullptr && pAnchor != nullptr );
+    SW_EXPECT_NOT_EQUAL( oldBoxID, pNewBox->getObjectID() );
+    SW_EXPECT_EQUAL( SceneSubLevelSubsystem::computeAnchorFileID( "Shop" ), scene.findFileID( pAnchor->getObjectID() ) );
+    SW_EXPECT_TRUE( subLevels.isObjectInSubLevel( "Shop", pNewBox->getObjectID() ) );
+}
+
+/** @brief [SceneSubLevelTest] 자리 · 회전이 유한하지 않은 하위 레벨은 더하기와 세이브 읽기에서 모두 거절된다 — 앵커가 NaN 자리에 서지 않는다 */
+SW_TEST_CASE( SceneSubLevelTest, NonFinitePlacementIsRefused )
+{
+    SW_EXPECT_LOG( "SceneSubLevels.PlacementInvalid" );
+    SW_EXPECT_LOG( "SceneSubLevels.SaveCorrupted" );
+    const test::ScopedScratchDomain domain;
+    const ScopedFinishJobsPolicy    finishJobs{ SW_TRUE };
+    const string                    shopPath = Util::writeShop( domain );
+    Scene                           scene{ "Hub" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeHostDocument() ) );
+    SceneSubLevelSubsystem& subLevels = scene.getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
+    const float32           nan       = std::numeric_limits<float32>::quiet_NaN();
+    const float32           infinity  = std::numeric_limits<float32>::infinity();
+    SW_EXPECT_FALSE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{ nan, 0.0f, 0.0f },
+                                                                         float3{}
+    } ) );
+    SW_EXPECT_FALSE( subLevels.addSubLevel( scene, "Shop", shopPath, SceneSubLevelSubsystem::Placement{
+                                                                         float3{},
+                                                                         float3{ 0.0f, infinity, 0.0f }
+    } ) );
+    SW_EXPECT_EQUAL( 0u, subLevels.getSubLevelCount() );
+
+    // 같은 하위 레벨을 자리만 바꿔 세이브에 싣는다. 유한한 자리는 읽히고 NaN 자리는 깨진 세이브다.
+    const auto readWithPlacement = [&scene, &subLevels, &shopPath]( const SceneSubLevelSubsystem::Placement& placement )
+    {
+        SceneSubLevelSubsystem::State captured{};
+        captured._listSubLevel.push_back( CapturedSubLevel{ "Shop", shopPath, placement, 0, {} } );
+        subLevels.restoreState( scene, std::move( captured ) );
+        vector<uint8> bytes;
+        subLevels.writeSaveState( bytes );
+        SceneSubLevelSubsystem::SaveState state;
+        return SceneSubLevelSubsystem::readSaveState( bytes.data(), bytes.size(), state );
+    };
+    SW_EXPECT_TRUE( readWithPlacement( SceneSubLevelSubsystem::Placement{
+        float3{ 1.0f, 0.0f, 0.0f },
+        float3{}
+    } ) );
+    SW_EXPECT_FALSE( readWithPlacement( SceneSubLevelSubsystem::Placement{
+        float3{ 0.0f, nan, 0.0f },
+        float3{}
+    } ) );
+}

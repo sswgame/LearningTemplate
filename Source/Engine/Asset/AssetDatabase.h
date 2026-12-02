@@ -353,7 +353,7 @@ namespace sw
          * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
          * @details 결함은 @p outListIssue 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
          *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 임포트 산출물 폴더의 정체성 없는 파일(머리 · `.meta` 없음)은 산출물이다. 원본 표에 이름이 없으면
-         *          `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 원본 `.meta` 가 없으면(내용 주소 공유 결과 `_shared/`) 정체성이 없다. 판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Tests/AssetIdentityCases.json`).
+         *          `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 원본 `.meta` 가 없으면(내용 주소 공유 결과 `_shared/`) 정체성이 없다. 판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Asset/AssetIdentityCases.json`).
          */
         static AssetDatabase build( const vector<AssetIdentityFile>& listFile, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outListIssue );
         /**

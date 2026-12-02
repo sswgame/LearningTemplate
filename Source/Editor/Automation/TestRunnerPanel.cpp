@@ -11,7 +11,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
-#include "Core/TestFramework/TestRunner.h"
 
 #include "DevTools/Client/Automation/Runner/TestRunOutputParser.h"
 
@@ -36,6 +35,7 @@
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 
 #include "EngineDev/Automation/AutomationScenario.h"
+#include "Framework/TestRunner.h"
 
 #include <imgui.h>
 

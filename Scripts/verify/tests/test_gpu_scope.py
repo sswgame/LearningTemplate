@@ -49,7 +49,7 @@ class GpuScopeTest(unittest.TestCase):
     def test_engine_code_runs_units_only(self) -> None:
         """엔진 · 코어 · RHI 코드, 공용 셰이더, 빌드 설정만 바뀌면 시나리오 항목은 돌지 않는다(바뀐 것만 — 전체는 --full)."""
         for path in ("Source/Engine/Render/Renderer.cpp", "Source/Core/Container/vector.h", "Source/RHI/Vulkan/Device.cpp", "CMakeLists.txt",
-                     "cmake/Modules/Build/SourceTree.cmake", "IntegrationTests/Scenario/CMakeLists.txt", "Config/Engine/CookContract.json"):
+                     "cmake/Modules/Build/SourceTree.cmake", "Test/Integration/Scenario/CMakeLists.txt", "Config/Engine/CookContract.json"):
             with self.subTest(path=path):
                 self.assertEqual(scope(path)[:2], (["UnitTests.0", "Import.Assets"], []))
 

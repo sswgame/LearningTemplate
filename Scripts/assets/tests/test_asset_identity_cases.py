@@ -1,5 +1,5 @@
 """
-에셋 정체성 공통 사례(`Source/Engine/Asset/Tests/AssetIdentityCases.json`) — 파이썬 판정(`asset_guid.evaluate_identities`)이 C++ `AssetDatabase::build` 와 같은 사례 파일에서
+에셋 정체성 공통 사례(`Test/Unit/Engine/Asset/AssetIdentityCases.json`) — 파이썬 판정(`asset_guid.evaluate_identities`)이 C++ `AssetDatabase::build` 와 같은 사례 파일에서
 같은 결함 · GUID 표를 내는지 본다(C++ 쪽은 `AssetDatabaseTest.SharedCasesMatchThePythonTool`). 규칙은 프로젝트 정책 `Config/Dev/AssetIdentity.json` 이다.
 
 실행: python -X utf8 Scripts/assets/tests/test_asset_identity_cases.py (CTest `Scripts.AssetIdentityCases`).
@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.paths import get_project_root  # noqa: E402
 from assets.asset_guid import evaluate_identities, load_rules, make_redirect_table_id  # noqa: E402
 
-CASES_PATH = Path("Source/Engine/Asset/Tests/AssetIdentityCases.json")
+CASES_PATH = Path("Test/Unit/Engine/Asset/AssetIdentityCases.json")
 
 
 class AssetIdentityCasesTest(unittest.TestCase):
