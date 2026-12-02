@@ -33,6 +33,7 @@ SW_TEST_CASE( UserSettingsSchemaXMLTest, ReadsDefinitionsThroughSchemas )
     SW_EXPECT_EQUAL( size_t{ 1 }, pMode->_listEnabledCondition.size() );
     SW_EXPECT_EQUAL( uint8{ sw::UserSettingsPlatform::kWindows }, pMode->_platformMask );
     SW_EXPECT_TRUE( pMode->_applyTiming == sw::UserSettingApplyTiming::OnConfirm ); // 적지 않은 칸은 정의 구조체의 초기값
+    SW_EXPECT_TRUE( pMode->_order > pMaster->_order );                              // 메뉴 표시 순서는 파일 순서다(읽은 값이 덮지 않는다)
     SW_REQUIRE_EQUAL( size_t{ 1 }, schema.getOwners()[0]._listUpgradeStep.size() );
     SW_EXPECT_TRUE( schema.getOwners()[0]._listUpgradeStep[0]._operation == sw::UserSettingsUpgradeOperation::Rename );
     SW_EXPECT_EQUAL( sw::string( "audio.master" ), schema.getOwners()[0]._listUpgradeStep[0]._newKey );

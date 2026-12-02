@@ -182,12 +182,22 @@ namespace sw
             // 스키마 읽기 — `loadRoot` 가 요소마다 부른다. 반환값은 "오류 없음"이다(false 여도 읽기는 이어 가 모든 오류를 로그로 보인다).
             // ------------------------------------------------------------------------------
 
-            /** @brief 원소 하나를 스키마 @p T(정의 구조체 자체)로 읽고, 자식이 @p pChild(없으면 자식 없음)뿐인지 봅니다. */
+            /** @brief `readElement` 의 결과 — 읽은 정의와 오류 없음. */
             template <typename T>
-            [[nodiscard]] static bool readElement( const XMLNode& node, T& outDef, ValidationContext& context, const utf8* pChild, std::initializer_list<string_view> listHandRead = {} )
+            struct ElementRead
+            {
+                T    _def;
+                bool _bOk;
+            };
+
+            /**
+             * @brief 원소 하나를 스키마 @p T(정의 구조체 자체)로 읽고, 자식이 @p pChild(없으면 자식 없음)뿐인지 봅니다.
+             * @details 값으로 돌려준다 — 출력 인자로 받으면 부르는 쪽이 먼저 넣은 칸(표시 순서)을 읽은 값이 덮어썼다.
+             */
+            template <typename T>
+            [[nodiscard]] static ElementRead<T> readElement( const XMLNode& node, ValidationContext& context, const utf8* pChild, std::initializer_list<string_view> listHandRead = {} )
             {
                 auto [def, bOk] = XMLFields::readProperties<T>( node, context, listHandRead );
-                outDef          = std::move( def );
                 for ( XMLNode child = node.findChild(); child.isValid(); child = child.findNextSibling() )
                 {
                     if ( pChild != nullptr && child.isNamed( pChild ) )
@@ -195,14 +205,16 @@ namespace sw
                     context.addError( "UserSettingsSchema.UnknownChild", "<%#> has an unknown child <%#>", node.getName(), child.getName() );
                     bOk = false;
                 }
-                return bOk;
+                return ElementRead<T>{ std::move( def ), bOk };
             }
 
             /** @brief `<Category>` 하나를 읽습니다. id 가 비면 @p outCategory 의 id 가 비어 있어 호출한 쪽이 목록에 넣지 않습니다. */
             [[nodiscard]] static bool readCategory( const XMLNode& node, uint32 order, ValidationContext& context, UserSettingCategoryDef& outCategory )
             {
-                outCategory._order = order;
-                return readElement( node, outCategory, context, nullptr );
+                auto [category, bOk] = readElement<UserSettingCategoryDef>( node, context, nullptr );
+                outCategory          = std::move( category );
+                outCategory._order   = order;
+                return bOk;
             }
 
             /**
@@ -211,13 +223,14 @@ namespace sw
              */
             [[nodiscard]] static bool readSetting( const XMLNode& node, uint32 order, ValidationContext& context, UserSettingDef& outDef )
             {
-                outDef._order = order;
-                bool bOk      = readElement( node, outDef, context, "Option", { "target", "enabledWhen", "platforms" } );
+                auto [def, bOk] = readElement<UserSettingDef>( node, context, "Option", { "target", "enabledWhen", "platforms" } );
+                outDef          = std::move( def );
+                outDef._order   = order;
                 for ( XMLNode optionNode = node.findChild( "Option" ); optionNode.isValid(); optionNode = optionNode.findNextSibling( "Option" ) )
                 {
-                    UserSettingOption option;
-                    bOk = readElement( optionNode, option, context, nullptr ) && bOk;
-                    outDef._listOption.push_back( option );
+                    auto [option, bOptionOk] = readElement<UserSettingOption>( optionNode, context, nullptr );
+                    bOk                      = bOptionOk && bOk;
+                    outDef._listOption.push_back( std::move( option ) );
                 }
                 bOk = parseTarget( node.getAttributeText( "target" ), outDef, context ) && bOk;
                 if ( outDef._type == UserSettingKind::KeyBinding && outDef._targetKind == UserSettingTargetKind::None )
@@ -244,21 +257,21 @@ namespace sw
                 {
                     if ( groupChild.isNamed( "Preset" ) )
                     {
-                        ScalabilityPresetDef preset;
-                        bOk = readElement( groupChild, preset, context, "Value" ) && bOk;
+                        auto [preset, bPresetOk] = readElement<ScalabilityPresetDef>( groupChild, context, "Value" );
+                        bOk                      = bPresetOk && bOk;
                         for ( XMLNode valueNode = groupChild.findChild( "Value" ); valueNode.isValid(); valueNode = valueNode.findNextSibling( "Value" ) )
                         {
-                            ScalabilityPresetValue value;
-                            bOk = readElement( valueNode, value, context, nullptr ) && bOk;
-                            preset._listValue.push_back( value );
+                            auto [value, bValueOk] = readElement<ScalabilityPresetValue>( valueNode, context, nullptr );
+                            bOk                    = bValueOk && bOk;
+                            preset._listValue.push_back( std::move( value ) );
                         }
-                        outGroup._listPreset.push_back( preset );
+                        outGroup._listPreset.push_back( std::move( preset ) );
                     }
                     else if ( groupChild.isNamed( "AutoDetect" ) )
                     {
-                        ScalabilityAutoDetectRule rule;
-                        bOk = readElement( groupChild, rule, context, nullptr ) && bOk;
-                        outGroup._listAutoDetectRule.push_back( rule );
+                        auto [rule, bRuleOk] = readElement<ScalabilityAutoDetectRule>( groupChild, context, nullptr );
+                        bOk                  = bRuleOk && bOk;
+                        outGroup._listAutoDetectRule.push_back( std::move( rule ) );
                     }
                     else
                     {
@@ -627,9 +640,9 @@ namespace sw
             }
             else if ( XMLNode::isSameName( pName, "Upgrade" ) )
             {
-                UserSettingsUpgradeStep step;
-                bOk = Internal::readElement( child, step, context, nullptr ) && bOk;
-                owner._listUpgradeStep.push_back( step );
+                auto [step, bStepOk] = Internal::readElement<UserSettingsUpgradeStep>( child, context, nullptr );
+                bOk                  = bStepOk && bOk;
+                owner._listUpgradeStep.push_back( std::move( step ) );
             }
             else
             {
