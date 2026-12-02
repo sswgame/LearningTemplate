@@ -4,6 +4,8 @@
 
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Navigation/Recast/RecastNavMesh.h"
 #include "Engine/Navigation/Recast/RecastUtil.h"
@@ -51,6 +53,35 @@ namespace sw
                 outParams.queryFilterType       = 0;
                 outParams.userData              = nullptr;
             }
+
+            // 에이전트 상태 바이트(`writeAgentState`)의 낱칸입니다.
+            static void appendVector( vector<uint8>& inoutBytes, const float32* pValue )
+            {
+                for ( int32 axis = 0; axis < 3; ++axis )
+                {
+                    ByteOrderCodec::appendFloat32( inoutBytes, pValue[axis] );
+                }
+            }
+            static void readVector( ByteReader& reader, float32* pOutValue )
+            {
+                for ( int32 axis = 0; axis < 3; ++axis )
+                {
+                    pOutValue[axis] = reader.readFloat32();
+                }
+            }
+            static void   appendVector( vector<uint8>& inoutBytes, const float3& value ) { appendVector( inoutBytes, &value._x ); }
+            static float3 readVector( ByteReader& reader )
+            {
+                float3 value{};
+                readVector( reader, &value._x );
+                return value;
+            }
+            static void appendFlag( vector<uint8>& inoutBytes, bool bValue ) { inoutBytes.push_back( bValue ? uint8{ 1 } : uint8{ 0 } ); }
+            static void appendPoly( vector<uint8>& inoutBytes, dtPolyRef polyRef ) { ByteOrderCodec::appendUint64( inoutBytes, static_cast<uint64>( polyRef ) ); }
+            /** @brief 읽은 폴리곤 참조가 0(없음)이거나 이 내비메시에 있으면 true 입니다. 타일을 다시 끼운 뒤의 옛 참조는 거절한다. */
+            static bool isKnownPoly( const dtNavMesh& navMesh, uint64 polyRef ) { return polyRef == 0 || navMesh.isValidPolyRef( static_cast<dtPolyRef>( polyRef ) ); }
+            /** @brief 군중 통로가 담는 폴리곤 수입니다(`dtCrowd::init` 이 통로를 256 으로 연다 — `setCorridor` 는 그보다 작아야 한다). */
+            static constexpr uint32 kPathCapacity = 256;
         };
     } // namespace
 } // namespace sw
@@ -361,6 +392,192 @@ namespace sw
                 break;
             }
         }
+        return true;
+    }
+
+    bool DetourNavCrowd::writeAgentState( NavCrowdAgentID agentID, vector<uint8>& outBytes ) const
+    {
+        using Internal = DetourNavCrowdInternal;
+        outBytes.clear();
+        if ( isActiveAgent( agentID ) == false )
+            return false;
+        const int32                  agentIndex = agentID.getValue();
+        const dtCrowdAgent*          pAgent     = _pCrowd->getAgent( agentIndex );
+        const dtCrowdAgentAnimation* pAnim      = _pCrowd->getEditableAgentAnim( agentIndex );
+        // 이웃 · 변위 · 속도 샘플은 `update` 가 처음부터 다시 구한다. 나머지는 지난 갱신에서 이어 받으므로 모두 싣는다.
+        outBytes.push_back( pAgent->state );
+        Internal::appendFlag( outBytes, pAgent->partial );
+        ByteOrderCodec::appendFloat32( outBytes, pAgent->topologyOptTime );
+        ByteOrderCodec::appendFloat32( outBytes, pAgent->desiredSpeed );
+        for ( const float32* pValue : { pAgent->npos, pAgent->dvel, pAgent->nvel, pAgent->vel } )
+        {
+            Internal::appendVector( outBytes, pValue );
+        }
+        // 모퉁이는 갱신 앞에서 링크 폴리곤을 읽는 데 쓴다(`update` 첫머리).
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( pAgent->ncorners ) );
+        for ( int32 cornerIndex = 0; cornerIndex < pAgent->ncorners; ++cornerIndex )
+        {
+            Internal::appendVector( outBytes, &pAgent->cornerVerts[cornerIndex * 3] );
+            outBytes.push_back( pAgent->cornerFlags[cornerIndex] );
+            Internal::appendPoly( outBytes, pAgent->cornerPolys[cornerIndex] );
+        }
+        // 경로 줄(dtPathQueue)의 진행 중 탐색은 뜰 수 없다 — 줄을 기다리는 상태로 실어 다음 갱신이 같은 끝점으로 다시 줄을 선다.
+        // shortcut: 한 갱신의 반복 예산(100)을 넘는 긴 경로만 기록보다 늦게 끝날 수 있다. 그런 경로가 리플레이에서 갈리면 경로 줄 상태를 백엔드 패치로 싣는다.
+        const bool bWaitingPath = pAgent->targetState == DT_CROWDAGENT_TARGET_WAITING_FOR_PATH;
+        outBytes.push_back( bWaitingPath ? static_cast<uint8>( DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE ) : pAgent->targetState );
+        Internal::appendPoly( outBytes, pAgent->targetRef );
+        Internal::appendVector( outBytes, pAgent->targetPos );
+        Internal::appendFlag( outBytes, pAgent->targetReplan );
+        ByteOrderCodec::appendFloat32( outBytes, pAgent->targetReplanTime );
+        const dtPathCorridor& agentPath = pAgent->corridor;
+        Internal::appendVector( outBytes, agentPath.getPos() );
+        Internal::appendVector( outBytes, agentPath.getTarget() );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( agentPath.getPathCount() ) );
+        for ( int32 pathIndex = 0; pathIndex < agentPath.getPathCount(); ++pathIndex )
+        {
+            Internal::appendPoly( outBytes, agentPath.getPath()[pathIndex] );
+        }
+        // 지역 경계는 (첫 폴리곤, 중심)으로 다시 지으면 같은 벽 조각이 나온다(`dtLocalBoundary::update` 는 둘만 읽는다).
+        Internal::appendVector( outBytes, pAgent->boundary.getCenter() );
+        Internal::appendPoly( outBytes, pAgent->boundary.getPolyCount() > 0 ? pAgent->boundary.getPoly( 0 ) : dtPolyRef{ 0 } );
+        Internal::appendFlag( outBytes, pAnim->active );
+        for ( const float32* pValue : { pAnim->initPos, pAnim->startPos, pAnim->endPos } )
+        {
+            Internal::appendVector( outBytes, pValue );
+        }
+        Internal::appendPoly( outBytes, pAnim->polyRef );
+        ByteOrderCodec::appendFloat32( outBytes, pAnim->t );
+        ByteOrderCodec::appendFloat32( outBytes, pAnim->tmax );
+        const size_t         slot      = static_cast<size_t>( agentIndex );
+        const LinkTraversal& traversal = _listLink[slot];
+        outBytes.push_back( _listFailed[slot] );
+        Internal::appendVector( outBytes, _listTarget[slot] );
+        for ( const float3* pValue : { &traversal._start, &traversal._end, &traversal._previousPosition, &traversal._velocity } )
+        {
+            Internal::appendVector( outBytes, *pValue );
+        }
+        ByteOrderCodec::appendUint64( outBytes, static_cast<uint64>( traversal._pendingPoly ) );
+        ByteOrderCodec::appendUint64( outBytes, static_cast<uint64>( traversal._linkPoly ) );
+        ByteOrderCodec::appendUint32( outBytes, traversal._linkID );
+        return true;
+    }
+
+    bool DetourNavCrowd::readAgentState( NavCrowdAgentID agentID, const vector<uint8>& bytes )
+    {
+        using Internal = DetourNavCrowdInternal;
+        if ( isActiveAgent( agentID ) == false )
+            return false;
+        // 끝까지 읽고 참조를 모두 확인한 뒤에만 에이전트에 쓴다.
+        ByteReader    reader{ bytes.data(), bytes.size() };
+        const uint8   state           = reader.readUint8();
+        const bool    bPartial        = reader.readUint8() != 0;
+        const float32 topologyOptTime = reader.readFloat32();
+        const float32 desiredSpeed    = reader.readFloat32();
+        float32       arrMotion[4][3]{};
+        for ( float32* pValue : arrMotion )
+        {
+            Internal::readVector( reader, pValue );
+        }
+        const uint32 cornerCount = reader.readUint32();
+        if ( cornerCount > static_cast<uint32>( DT_CROWDAGENT_MAX_CORNERS ) )
+            return false;
+        float32   arrCornerVert[DT_CROWDAGENT_MAX_CORNERS * 3]{};
+        uint8     arrCornerFlag[DT_CROWDAGENT_MAX_CORNERS]{};
+        dtPolyRef arrCornerPoly[DT_CROWDAGENT_MAX_CORNERS]{};
+        bool      bPolygonKnown = true;
+        for ( uint32 cornerIndex = 0; cornerIndex < cornerCount; ++cornerIndex )
+        {
+            Internal::readVector( reader, &arrCornerVert[cornerIndex * 3] );
+            arrCornerFlag[cornerIndex] = reader.readUint8();
+            const uint64 polyRef       = reader.readUint64();
+            bPolygonKnown              = bPolygonKnown && Internal::isKnownPoly( *_pNavMesh, polyRef );
+            arrCornerPoly[cornerIndex] = static_cast<dtPolyRef>( polyRef );
+        }
+        const uint8  targetState = reader.readUint8();
+        const uint64 targetRef   = reader.readUint64();
+        float32      arrTargetPosition[3]{};
+        Internal::readVector( reader, arrTargetPosition );
+        const bool    bTargetReplan    = reader.readUint8() != 0;
+        const float32 targetReplanTime = reader.readFloat32();
+        float32       arrPathPosition[3]{};
+        float32       arrPathTarget[3]{};
+        Internal::readVector( reader, arrPathPosition );
+        Internal::readVector( reader, arrPathTarget );
+        const uint32 pathCount = reader.readUint32();
+        if ( pathCount == 0 || pathCount >= Internal::kPathCapacity )
+            return false;
+        vector<dtPolyRef> listPath( pathCount );
+        for ( dtPolyRef& polyRef : listPath )
+        {
+            const uint64 value = reader.readUint64();
+            bPolygonKnown      = bPolygonKnown && Internal::isKnownPoly( *_pNavMesh, value );
+            polyRef            = static_cast<dtPolyRef>( value );
+        }
+        float32 arrBoundaryCenter[3]{};
+        Internal::readVector( reader, arrBoundaryCenter );
+        const uint64 boundaryPoly = reader.readUint64();
+        const bool   bAnimActive  = reader.readUint8() != 0;
+        float32      arrAnim[3][3]{};
+        for ( float32* pValue : arrAnim )
+        {
+            Internal::readVector( reader, pValue );
+        }
+        const uint64  animPoly     = reader.readUint64();
+        const float32 animTime     = reader.readFloat32();
+        const float32 animDuration = reader.readFloat32();
+        const uint8   bFailed      = reader.readUint8();
+        const float3  target       = Internal::readVector( reader );
+        LinkTraversal traversal{};
+        traversal._start            = Internal::readVector( reader );
+        traversal._end              = Internal::readVector( reader );
+        traversal._previousPosition = Internal::readVector( reader );
+        traversal._velocity         = Internal::readVector( reader );
+        traversal._pendingPoly      = static_cast<NavPolyRef>( reader.readUint64() );
+        traversal._linkPoly         = static_cast<NavPolyRef>( reader.readUint64() );
+        traversal._linkID           = reader.readUint32();
+        bPolygonKnown               = bPolygonKnown && Internal::isKnownPoly( *_pNavMesh, targetRef ) && Internal::isKnownPoly( *_pNavMesh, boundaryPoly ) && Internal::isKnownPoly( *_pNavMesh, animPoly );
+        const bool bValidState      = state <= DT_CROWDAGENT_STATE_OFFMESH && targetState <= DT_CROWDAGENT_TARGET_VELOCITY && bFailed <= SW_TRUE;
+        if ( reader.isFullyRead() == false || bPolygonKnown == false || bValidState == false )
+            return false;
+
+        const int32   agentIndex = agentID.getValue();
+        dtCrowdAgent* pAgent     = _pCrowd->getEditableAgent( agentIndex );
+        pAgent->state            = state;
+        pAgent->partial          = bPartial;
+        pAgent->topologyOptTime  = topologyOptTime;
+        pAgent->desiredSpeed     = desiredSpeed;
+        dtVcopy( pAgent->npos, arrMotion[0] );
+        dtVcopy( pAgent->dvel, arrMotion[1] );
+        dtVcopy( pAgent->nvel, arrMotion[2] );
+        dtVcopy( pAgent->vel, arrMotion[3] );
+        pAgent->ncorners = static_cast<int32>( cornerCount );
+        Memory::copy( pAgent->cornerVerts, arrCornerVert, sizeof( arrCornerVert ) );
+        Memory::copy( pAgent->cornerFlags, arrCornerFlag, sizeof( arrCornerFlag ) );
+        Memory::copy( pAgent->cornerPolys, arrCornerPoly, sizeof( arrCornerPoly ) );
+        pAgent->targetState      = targetState;
+        pAgent->targetRef        = static_cast<dtPolyRef>( targetRef );
+        pAgent->targetPathqRef   = DT_PATHQ_INVALID;
+        pAgent->targetReplan     = bTargetReplan;
+        pAgent->targetReplanTime = targetReplanTime;
+        dtVcopy( pAgent->targetPos, arrTargetPosition );
+        pAgent->corridor.reset( listPath[0], arrPathPosition );
+        pAgent->corridor.setCorridor( arrPathTarget, listPath.data(), static_cast<int32>( pathCount ) );
+        if ( boundaryPoly != 0 )
+            pAgent->boundary.update( static_cast<dtPolyRef>( boundaryPoly ), arrBoundaryCenter, pAgent->params.collisionQueryRange, _pQuery, _pCrowd->getFilter( pAgent->params.queryFilterType ) );
+        else
+            pAgent->boundary.reset();
+        dtCrowdAgentAnimation* pAnim = _pCrowd->getEditableAgentAnim( agentIndex );
+        pAnim->active                = bAnimActive;
+        dtVcopy( pAnim->initPos, arrAnim[0] );
+        dtVcopy( pAnim->startPos, arrAnim[1] );
+        dtVcopy( pAnim->endPos, arrAnim[2] );
+        pAnim->polyRef    = static_cast<dtPolyRef>( animPoly );
+        pAnim->t          = animTime;
+        pAnim->tmax       = animDuration;
+        const size_t slot = static_cast<size_t>( agentIndex );
+        _listFailed[slot] = bFailed;
+        _listTarget[slot] = target;
+        _listLink[slot]   = traversal;
         return true;
     }
 

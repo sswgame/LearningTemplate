@@ -47,6 +47,8 @@ namespace sw
         void               syncAgentPosition( NavCrowdAgentID agentID, const float3& position ) override;
         void               update( float32 deltaTime ) override;
         [[nodiscard]] bool findAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const override;
+        [[nodiscard]] bool writeAgentState( NavCrowdAgentID agentID, vector<uint8>& outBytes ) const override;
+        [[nodiscard]] bool readAgentState( NavCrowdAgentID agentID, const vector<uint8>& bytes ) override;
         void               setQueryFilter( const NavQueryFilter& filter ) override;
         uint32             getActiveAgentCount() const override;
         uint32             getMaxAgentCount() const override { return _maxAgentCount; }

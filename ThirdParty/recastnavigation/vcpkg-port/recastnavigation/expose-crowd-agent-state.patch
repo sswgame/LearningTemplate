@@ -1,0 +1,29 @@
+diff --git a/DetourCrowd/Include/DetourCrowd.h b/DetourCrowd/Include/DetourCrowd.h
+index 854546f..55a3819 100644
+--- a/DetourCrowd/Include/DetourCrowd.h
++++ b/DetourCrowd/Include/DetourCrowd.h
+@@ -269,6 +269,11 @@ public:
+ 	/// @return The requested agent.
+ 	dtCrowdAgent* getEditableAgent(const int idx);
+ 
++	/// Gets the off-mesh connection animation of the specified agent.
++	///	 @param[in]		idx		The agent index. [Limits: 0 <= value < #getAgentCount()]
++	/// @return The requested animation, or null if the index is out of range.
++	dtCrowdAgentAnimation* getEditableAgentAnim(const int idx) { return (idx >= 0 && idx < m_maxAgents) ? &m_agentAnims[idx] : 0; }
++
+ 	/// The maximum number of agents that can be managed by the object.
+ 	/// @return The maximum number of agents.
+ 	int getAgentCount() const;
+diff --git a/DetourCrowd/Include/DetourLocalBoundary.h b/DetourCrowd/Include/DetourLocalBoundary.h
+index 56b5cb2..b0d3c75 100644
+--- a/DetourCrowd/Include/DetourLocalBoundary.h
++++ b/DetourCrowd/Include/DetourLocalBoundary.h
+@@ -56,6 +56,8 @@ public:
+ 	inline const float* getCenter() const { return m_center; }
+ 	inline int getSegmentCount() const { return m_nsegs; }
+ 	inline const float* getSegment(int i) const { return m_segs[i].s; }
++	inline int getPolyCount() const { return m_npolys; }
++	inline dtPolyRef getPoly(int i) const { return m_polys[i]; }
+ 
+ private:
+ 	// Explicitly disabled copy constructor and copy assignment operator.

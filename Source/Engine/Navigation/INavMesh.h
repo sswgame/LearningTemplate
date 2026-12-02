@@ -97,6 +97,13 @@ namespace sw
         virtual void update( float32 deltaTime ) = 0;
         /** @brief 에이전트의 상태입니다. 없는 번호면 false 입니다. */
         [[nodiscard]] virtual bool findAgentState( NavCrowdAgentID agentID, NavCrowdAgentState& outState ) const = 0;
+        /**
+         * @brief 다음 `update` 를 바꾸는 에이전트 상태(통로 · 속도 · 목표 요청 · 지역 경계 · 링크 건너기)를 백엔드 바이트로 @p outBytes 에 씁니다. 없는 번호면 false 입니다.
+         * @details 리플레이 키가 싣는다(`SceneNavigationSubsystem::writeSimulationState`). 같은 내비메시에서 `readAgentState` 로 입히면 다음 `update` 가 기록과 비트까지 같다.
+         */
+        [[nodiscard]] virtual bool writeAgentState( NavCrowdAgentID agentID, vector<uint8>& outBytes ) const = 0;
+        /** @brief `writeAgentState` 의 바이트를 에이전트에 입힙니다(`addAgent` 바로 뒤). 바이트가 깨졌거나 폴리곤 참조가 이 내비메시에 없으면 false 이고 에이전트는 그대로입니다. */
+        [[nodiscard]] virtual bool readAgentState( NavCrowdAgentID agentID, const vector<uint8>& bytes ) = 0;
         /** @brief 군중의 질의 필터(영역 비용, 막을 영역)를 바꿉니다. 모든 에이전트가 같이 씁니다. */
         virtual void setQueryFilter( const NavQueryFilter& filter ) = 0;
         /** @brief 쓰는 중인 에이전트 수입니다. */

@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
@@ -103,6 +105,61 @@ namespace sw
         _listRuntime.clear();
         _tileRebaker.clear();
         _listAreaCostOverride.clear(); // 지역 프로필이 정한 비용은 그 씬의 것이다
+    }
+
+    bool SceneNavigationSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
+    {
+        outBytes.clear();
+        if ( _bCrowdUpdateLaunched == SW_TRUE )
+        {
+            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateMidUpdate", "The navigation state cannot be captured while the crowd update is still running - capture it at the frame start" );
+            return false;
+        }
+        // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 주인 id 차례로 적는다.
+        vector<NavMeshAgentComponent*> listAgent = _listAgent;
+        VectorUtil::sort( listAgent, []( const NavMeshAgentComponent* pLhs, const NavMeshAgentComponent* pRhs )
+        { return pLhs->getOwner()->getObjectID() < pRhs->getOwner()->getObjectID(); } );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listAgent.size() ) );
+        for ( const NavMeshAgentComponent* pAgent : listAgent )
+        {
+            const INavCrowd* pCrowd = pAgent->_crowdIndex < _listRuntime.size() ? _listRuntime[pAgent->_crowdIndex]->_pCrowd.get() : nullptr;
+            ByteOrderCodec::appendUint64( outBytes, pAgent->getOwner()->getObjectID() );
+            NavAgentCrowdSync::writeAgentState( *pAgent, pCrowd, outBytes );
+        }
+        return true;
+    }
+
+    bool SceneNavigationSubsystem::restoreSimulationState( const vector<uint8>& bytes, const unordered_map<uint64, uint64>& mapObjectID )
+    {
+        unordered_map<uint64, NavMeshAgentComponent*> mapAgent;
+        for ( NavMeshAgentComponent* pAgent : _listAgent )
+        {
+            mapAgent.emplace( pAgent->getOwner()->getObjectID(), pAgent );
+        }
+        ByteReader   reader{ bytes.data(), bytes.size() };
+        const uint32 agentCount = reader.readUint32();
+        for ( uint32 agentIndex = 0; agentIndex < agentCount && reader.hasOverflowed() == false; ++agentIndex )
+        {
+            const uint64 savedID  = reader.readUint64();
+            const auto   mappedIt = mapObjectID.find( savedID );
+            const auto   agentIt  = mappedIt != mapObjectID.end() ? mapAgent.find( mappedIt->second ) : mapAgent.end();
+            if ( mappedIt != mapObjectID.end() && agentIt == mapAgent.end() )
+            {
+                SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateAgentMissing", "The replay key carries a navmesh agent for object %# but the restored object has none - the navigation is not restored", mappedIt->second );
+                return false;
+            }
+            // 표에 없는 주인은 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다 — 바이트만 넘긴다.
+            NavMeshAgentComponent* const pAgent = agentIt != mapAgent.end() ? agentIt->second : nullptr;
+            releaseAgent( pAgent ); // 군중에 든 채면 빼고, 다음 갱신이 다시 넣으며 상태를 입힌다
+            if ( NavAgentCrowdSync::readAgentState( pAgent, reader ) == false )
+                break;
+        }
+        if ( reader.isFullyRead() == false )
+        {
+            SW_LOG_ERROR_ID( "SceneNavigationSubsystem.SimulationStateUnread", "The navigation state of the replay key could not be read - the navigation is not restored" );
+            return false;
+        }
+        return true;
     }
 
     void SceneNavigationSubsystem::onWorldOriginShifted( const float3& delta )

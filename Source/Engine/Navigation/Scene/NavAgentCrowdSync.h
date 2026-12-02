@@ -15,6 +15,8 @@ namespace sw
     struct NavMeshRuntime;
     struct SceneTransformWrite;
 
+    class ByteReader;
+    class INavCrowd;
     class NavMeshAgentComponent;
 
     /** @class NavAgentCrowdSync @brief 파일 머리말 참고. 상태가 없는 정적 함수 묶음입니다. */
@@ -34,5 +36,17 @@ namespace sw
         [[nodiscard]] static bool writeAgentResult( NavMeshAgentComponent& agent, NavMeshRuntime& runtime, float32 deltaTime, vector<SceneTransformWrite>& inoutListWrite );
         /** @brief 쓰기를 적용 · 펼친 뒤 자기 쓰기 뒤의 월드 변경 번호를 적습니다(`Transform` 방식만 — 다음 갱신의 순간이동 판정이 본다). */
         static void recordWrittenTransform( NavMeshAgentComponent& agent );
+
+        /**
+         * @brief 다음 틱을 바꾸는 에이전트 상태 — 컴포넌트의 이동 결과 칸(목적지 · 속도 · 상태 · 링크)과 군중 바이트(`INavCrowd::writeAgentState`) — 를 @p outBytes 끝에 붙입니다.
+         * @param pCrowd 에이전트가 든 군중(아직 들지 않았으면 nullptr — 군중 바이트가 빈다)
+         */
+        static void writeAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, vector<uint8>& outBytes );
+        /**
+         * @brief `writeAgentState` 의 짝입니다. 컴포넌트 칸은 바로 입히고 군중 바이트는 다음 `syncAgentIntoCrowd` 가 군중에 넣은 직후 입힙니다(목적지를 다시 요청하지 않는다).
+         * @details 군중에 든 에이전트면 부른 쪽이 먼저 군중에서 뺀다(`SceneNavigationSubsystem::releaseAgent`). @p pAgent 가 nullptr 이면 바이트만 읽어 넘긴다.
+         *          바이트가 깨졌으면 false 이고 에이전트는 그대로입니다.
+         */
+        [[nodiscard]] static bool readAgentState( NavMeshAgentComponent* pAgent, ByteReader& reader );
     };
 } // namespace sw

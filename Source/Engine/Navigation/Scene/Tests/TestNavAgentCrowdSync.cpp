@@ -54,6 +54,8 @@ namespace
             outState = _state;
             return true;
         }
+        bool   writeAgentState( NavCrowdAgentID, vector<uint8>& ) const override { return false; }
+        bool   readAgentState( NavCrowdAgentID, const vector<uint8>& ) override { return false; }
         void   setQueryFilter( const NavQueryFilter& ) override {}
         uint32 getActiveAgentCount() const override { return 1; }
         uint32 getMaxAgentCount() const override { return 1; }

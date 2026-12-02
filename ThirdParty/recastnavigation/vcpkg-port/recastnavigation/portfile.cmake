@@ -6,6 +6,8 @@
 #        (엔진 쪽 `RecastUtil.h` 의 static_assert 가 확인한다). 언리얼도 64 비트 참조(`NavNodeRef`)로 짓는다.
 #        참조 폭은 타일 바이트(링크 배열)를 바꾼다 — 쿠킹본의 백엔드 판(`NavMeshBackend::getBackendFormatVersion`)에 실려 옛 쿠킹본은 거절된다.
 #        업스트림 포트가 옵션을 기능으로 내주거나 vcpkg 를 올릴 때 이 오버레이를 다시 본다.
+#        expose-crowd-agent-state.patch 는 군중 에이전트의 링크 건너기 애니메이션과 지역 경계 폴리곤을 읽게 한다.
+#        리플레이 키가 군중 상태를 뜨고 되돌릴 때 쓴다(`DetourNavCrowd::writeAgentState`). 업스트림에는 이 접근자가 없다.
 # ==============================================================================
 vcpkg_check_linkage(ONLY_STATIC_LIBRARY)
 
@@ -17,6 +19,7 @@ vcpkg_from_github(
     HEAD_REF master
     PATCHES
         fix-detail-mesh-edge-detection.patch #Upstream fix https://github.com/recastnavigation/recastnavigation/pull/657
+        expose-crowd-agent-state.patch
 )
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"

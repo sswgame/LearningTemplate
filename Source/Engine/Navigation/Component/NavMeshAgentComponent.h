@@ -193,11 +193,12 @@ namespace sw
         SW_TRANSIENT float3            _desiredVelocity;
         SW_TRANSIENT float3            _agentPosition;
         SW_TRANSIENT float3            _nextCorner;
-        SW_TRANSIENT float3            _writtenPosition;  ///< 마지막으로 오브젝트에 쓴 자리(바깥의 순간이동 판정)
-        SW_TRANSIENT NavLinkTraversal  _linkTraversal;    ///< 건너는 오프 메시 링크(`_bOnOffMeshLink`)
-        SW_TRANSIENT hashed_string     _linkType;         ///< 건너는 링크의 종류 이름
-        SW_TRANSIENT vector<float3>      _listRoutePoint; ///< 먼 경로 — 중간 목표 너머의 대략 점(`NavStreamRoute`)
-        SW_TRANSIENT float3              _routeTarget;    ///< 먼 경로 — 군중에 건 중간 목표
+        SW_TRANSIENT float3            _writtenPosition;     ///< 마지막으로 오브젝트에 쓴 자리(바깥의 순간이동 판정)
+        SW_TRANSIENT NavLinkTraversal  _linkTraversal;       ///< 건너는 오프 메시 링크(`_bOnOffMeshLink`)
+        SW_TRANSIENT hashed_string     _linkType;            ///< 건너는 링크의 종류 이름
+        SW_TRANSIENT vector<float3> _listRoutePoint;         ///< 먼 경로 — 중간 목표 너머의 대략 점(`NavStreamRoute`)
+        SW_TRANSIENT float3         _routeTarget;            ///< 먼 경로 — 군중에 건 중간 목표
+        SW_TRANSIENT vector<uint8>       _pendingCrowdState; ///< 키 복원이 준 군중 상태 — 다음 갱신이 군중에 넣은 직후 입힌다(`NavAgentCrowdSync::readAgentState`)
         SW_TRANSIENT NavCrowdAgentID     _crowdAgentID;
         SW_TRANSIENT uint32              _navIndex;                ///< `SceneNavigationSubsystem` 의 목록 자리
         Subscription                     _navRegistration;         ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
