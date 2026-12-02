@@ -506,11 +506,11 @@ namespace sw::editor
 
             [[nodiscard]] static expected<KeyArgs> parseKey( const AutomationStep& step )
             {
-                EditorKeyParams      params;
-                const expected<void> read = step.readProperties( params );
+                const expected<EditorKeyParams> read = step.readProperties<EditorKeyParams>();
                 if ( read.has_value() == false )
                     return unexpected( read.error() );
-                KeyArgs args;
+                const EditorKeyParams& params = *read;
+                KeyArgs                args;
                 args._state = params._state;
                 if ( parseKeyChord( params._key, args._listKey ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "unknown key (ImGui key names, e.g. Enter · Escape · F5 · Ctrl+Z)", params._key } );

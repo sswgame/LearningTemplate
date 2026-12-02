@@ -45,8 +45,8 @@ namespace sw
 
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
             {
-                BodyFluidDef fluid;
-                if ( AppearanceXMLUtil::readProperties( node, fluid, context, sourceName, { "path" } ) == false )
+                auto [fluid, bFluidRead] = AppearanceXMLUtil::readProperties<BodyFluidDef>( node, context, sourceName, { "path" } );
+                if ( bFluidRead == false )
                     return;
                 if ( fluid._effect.empty() == false && fluid._socket.empty() )
                 {
@@ -69,8 +69,8 @@ namespace sw
 
             static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, string_view sourceName )
             {
-                WrinkleRegionDef region;
-                if ( AppearanceXMLUtil::readProperties( node, region, context, sourceName ) == false )
+                auto [region, bRegionRead] = AppearanceXMLUtil::readProperties<WrinkleRegionDef>( node, context, sourceName );
+                if ( bRegionRead == false )
                     return;
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
@@ -79,8 +79,8 @@ namespace sw
                         AppearanceXMLUtil::reportUnknownChild( node, child, context, sourceName );
                         continue;
                     }
-                    WrinkleSourceDef source;
-                    if ( AppearanceXMLUtil::readProperties( child, source, context, sourceName ) )
+                    auto [source, bSourceRead] = AppearanceXMLUtil::readProperties<WrinkleSourceDef>( child, context, sourceName );
+                    if ( bSourceRead )
                         region._listSource.push_back( source );
                 }
                 if ( VectorUtil::containsBy<&WrinkleRegionDef::_region>( inoutProfile._listWrinkle, region._region ) )
@@ -91,20 +91,20 @@ namespace sw
 
             static void readProfile( const XMLNode& node, CharacterBodyProfileDef& outProfile, ValidationContext& context, string_view sourceName )
             {
-                (void)AppearanceXMLUtil::readProperties( node, outProfile, context, sourceName, { "id" } ); // 오류는 보고서에 남는다
+                // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
+                (void)AppearanceXMLUtil::overlayProperties( node, outProfile, context, sourceName, { "id" } );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     const utf8* pName = child.getName();
                     if ( XMLNode::isSameName( pName, "BodyChannel" ) )
                     {
-                        BodyChannelLayerDef layer;
-                        if ( AppearanceXMLUtil::readProperties( child, layer, context, sourceName ) )
+                        auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<BodyChannelLayerDef>( child, context, sourceName );
+                        if ( bLayerRead )
                             outProfile._listChannel.push_back( layer );
                     }
                     else if ( XMLNode::isSameName( pName, "Jiggle" ) )
                     {
-                        RigJiggleGroupParams group;
-                        const bool           bRead = AppearanceXMLUtil::readProperties( child, group, context, sourceName );
+                        auto [group, bRead] = AppearanceXMLUtil::readProperties<RigJiggleGroupParams>( child, context, sourceName );
                         if ( bRead && VectorUtil::containsBy<&RigJiggleGroupParams::_group>( outProfile._listJiggle, group._group ) )
                             context.addError( "Appearance.IDDuplicate", "%#: body profile '%#' repeats jiggle group '%#'", sourceName, outProfile._id.c_str(), group._group.c_str() );
                         else if ( bRead )
@@ -112,8 +112,8 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "ActionScale" ) )
                     {
-                        BodyActionScaleDef scale;
-                        if ( AppearanceXMLUtil::readProperties( child, scale, context, sourceName ) )
+                        auto [scale, bScaleRead] = AppearanceXMLUtil::readProperties<BodyActionScaleDef>( child, context, sourceName );
+                        if ( bScaleRead )
                             outProfile._listActionScale.push_back( scale );
                     }
                     else if ( XMLNode::isSameName( pName, "Wrinkle" ) )
@@ -122,7 +122,9 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "Pupil" ) )
                     {
-                        outProfile._bHasPupil    = AppearanceXMLUtil::readProperties( child, outProfile._pupil, context, sourceName ) ? SW_TRUE : SW_FALSE;
+                        auto [pupil, bPupilRead] = AppearanceXMLUtil::readProperties<BodyPupilDef>( child, context, sourceName );
+                        outProfile._pupil        = std::move( pupil );
+                        outProfile._bHasPupil    = bPupilRead ? SW_TRUE : SW_FALSE;
                         const bool bInvalidPupil = outProfile._pupil._minSize > outProfile._pupil._maxSize || outProfile._pupil._darkLuminance >= outProfile._pupil._brightLuminance;
                         if ( bInvalidPupil )
                             context.addError( "Appearance.PupilRangeInvalid", "%#: body profile '%#' <Pupil> needs minSize <= maxSize and darkLuminance < brightLuminance", sourceName, outProfile._id.c_str() );

@@ -83,7 +83,9 @@ CASE_PATTERN = re.compile(r"\bcase\s+([\w:]+)\s*:\s*(?:\{\s*)?return\s+\"([^\"]*
 ANY_CASE_PATTERN = re.compile(r"\bcase\s+[\w:]+\s*:")
 DEFAULT_NULL_PATTERN = re.compile(r"\bdefault\s*:\s*return\s+nullptr")
 FIRST_COMPONENT_PATTERN = re.compile(r"forEachComponentOfType<[^>]*>\([^\n]*\n\s*\{\s*\n\s*if \( pFound == nullptr \)\s*\n\s*pFound = ")
-ONE_LINE_VALIDATOR_PATTERN = re.compile(r"expected<void>\s+(?:\w+::)?\w+\(\s*const AutomationStep& step\s*\)\s*\{\s*\w+ params;\s*return step\.readProperties\( params \);\s*\}")
+ONE_LINE_VALIDATOR_PATTERN = re.compile(
+    r"expected<void>\s+(?:\w+::)?\w+\(\s*const AutomationStep& step\s*\)\s*\{\s*"
+    r"const expected<\w+>\s+(\w+)\s*=\s*step\.readProperties<\w+>\(\s*\);\s*if \( \1\.has_value\(\) == false \)\s*return unexpected\( \1\.error\(\) \);\s*return \{\};\s*\}")
 SAVED_TEXT_PATTERN = re.compile(r"^\s*string\s+_savedText\s*;", re.M)
 MAKE_DELTA_PATTERN = re.compile(r"\bDataInheritance::makeDelta\(")
 READ_TEXT_ASSET_PATTERN = re.compile(r"\bAssetIO::readTextAsset\(\s*(\w+)?")
@@ -263,9 +265,10 @@ class HandWrittenPart(RulePart):
         assert problems("Source/A/a.cpp", same, _enumNameSwitch={"Source/A/a.cpp|Kind": "이유"}) == []
         stale = problems("Source/A/a.cpp", "int x;", _enumNameSwitch={"Source/A/a.cpp|Kind": "이유"})
         assert len(stale) == 1 and "낡은" in stale[0], stale
-        validator = "static expected<void> validateX( const AutomationStep& step )\n{\n    MyParams params;\n    return step.readProperties( params );\n}"
+        validator = ("static expected<void> validateX( const AutomationStep& step )\n{\n    const expected<MyParams> read = step.readProperties<MyParams>();\n"
+                     "    if ( read.has_value() == false )\n        return unexpected( read.error() );\n    return {};\n}")
         assert [v[0] for v in violations("Source/A/a.cpp", validator)] == ["oneLineValidator"]
-        dropping = "bool A::loadFromAsset( const AssetID& assetID )\n{\n    string text;\n    if ( AssetIO::readTextAsset( assetID, text ) == false )\n        return false;\n    return loadFromDetachedText( text, assetID.view() );\n}"
+        dropping ="bool A::loadFromAsset( const AssetID& assetID )\n{\n    string text;\n    if ( AssetIO::readTextAsset( assetID, text ) == false )\n        return false;\n    return loadFromDetachedText( text, assetID.view() );\n}"
         carrying = dropping.replace("loadFromDetachedText( text, assetID.view() )", "loadComposed( text, assetID.view(), AssetComposeContext::forType( *StaticType() ).withAsset( assetID ) )")
         assert find_id_dropping_entrances(dropping) == ["A::loadFromAsset"], find_id_dropping_entrances(dropping)
         assert find_id_dropping_entrances(carrying) == []

@@ -46,21 +46,21 @@ namespace sw
              * @details 모르는 자식은 @p context 에 적는다. 칸 읽기(XMLFields)는 아직 출처 이름을 받아 바로 로그한다.
              */
             template <typename TParams, size_t ChildCount>
-            [[nodiscard]] static bool readElement( const XMLNode& element, TParams& outParams, ValidationContext& context, const utf8* const ( &arrChild )[ChildCount],
-                                                   std::initializer_list<string_view> listHandRead = {} )
+            [[nodiscard]] static PropertyReadResult<TParams> readElement( const XMLNode& element, ValidationContext& context, const utf8* const ( &arrChild )[ChildCount],
+                                                                          std::initializer_list<string_view> listHandRead = {} )
             {
-                const bool bProperties = XMLFields::readProperties( element, outParams, context, listHandRead );
-                const bool bChildren   = element.reportUnknownChildren( arrChild, context );
-                return bProperties && bChildren;
+                PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( element, context, listHandRead );
+                result._bValid                     = element.reportUnknownChildren( arrChild, context ) && result._bValid;
+                return result;
             }
 
             /** @brief 자식이 없는 원소 하나를 스키마 @p TParams 로 읽습니다. 규칙은 `readElement` 와 같습니다. */
             template <typename TParams>
-            [[nodiscard]] static bool readLeafElement( const XMLNode& element, TParams& outParams, ValidationContext& context )
+            [[nodiscard]] static PropertyReadResult<TParams> readLeafElement( const XMLNode& element, ValidationContext& context )
             {
-                const bool bProperties = XMLFields::readProperties( element, outParams, context );
-                const bool bChildren   = element.reportUnknownChildren( nullptr, 0, context );
-                return bProperties && bChildren;
+                PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( element, context );
+                result._bValid                     = element.reportUnknownChildren( nullptr, 0, context ) && result._bValid;
+                return result;
             }
 
             /** @brief @p parent 아래의 원소가 모두 @p pTag 인지 봅니다. 아니면 @p context 에 오류를 적고 false 입니다. */
@@ -195,9 +195,9 @@ namespace sw
 
     bool AnimationGraphAsset::parseBlendSpace( const XMLNode& blendSpaceXML, AnimationGraphNode& inoutNode, ValidationContext& context )
     {
-        using Internal = AnimationGraphAssetInternal;
-        AnimationGraphBlendSpaceParams params;
-        if ( Internal::readElement( blendSpaceXML, params, context, Internal::kArrBlendSpaceChild ) == false )
+        using Internal             = AnimationGraphAssetInternal;
+        auto [params, bParamsRead] = Internal::readElement<AnimationGraphBlendSpaceParams>( blendSpaceXML, context, Internal::kArrBlendSpaceChild );
+        if ( bParamsRead == false )
             return false;
         AnimationGraphBlendSpaceDef& def = inoutNode._blendSpace;
         def._parameterX                  = params._x;
@@ -221,8 +221,9 @@ namespace sw
         bool bValid = true;
         for ( XMLNode sampleXML = blendSpaceXML.findChild( "samples" ).findChild(); sampleXML.isValid(); sampleXML = sampleXML.findNextSibling() )
         {
-            AnimationGraphSampleParams sample;
-            if ( Internal::isTag( sampleXML, "sample", "samples", context ) == false || Internal::readLeafElement( sampleXML, sample, context ) == false )
+            auto [sample, bSampleRead] = Internal::isTag( sampleXML, "sample", "samples", context ) ? Internal::readLeafElement<AnimationGraphSampleParams>( sampleXML, context )
+                                                                                                    : PropertyReadResult<AnimationGraphSampleParams>{};
+            if ( bSampleRead == false )
             {
                 bValid = false;
                 continue;
@@ -262,9 +263,9 @@ namespace sw
 
     bool AnimationGraphAsset::parsePoseNode( const XMLNode& poseNodeXML, AnimationGraphNode& inoutNode, ValidationContext& context )
     {
-        using Internal = AnimationGraphAssetInternal;
-        AnimationGraphPoseNodeParams params;
-        if ( Internal::readElement( poseNodeXML, params, context, Internal::kArrPoseNodeChild ) == false )
+        using Internal             = AnimationGraphAssetInternal;
+        auto [params, bParamsRead] = Internal::readElement<AnimationGraphPoseNodeParams>( poseNodeXML, context, Internal::kArrPoseNodeChild );
+        if ( bParamsRead == false )
             return false;
         AnimationGraphPoseNodeDef& def     = inoutNode._poseNode;
         def                                = AnimationGraphPoseNodeDef{};
@@ -283,8 +284,10 @@ namespace sw
         }
         for ( XMLNode sectionXML = poseNodeXML.findChild( "sections" ).findChild(); sectionXML.isValid(); sectionXML = sectionXML.findNextSibling() )
         {
-            AnimationGraphMontageSectionParams section;
-            if ( Internal::isTag( sectionXML, "section", "sections", context ) == false || Internal::readLeafElement( sectionXML, section, context ) == false )
+            auto [section, bSectionRead] = Internal::isTag( sectionXML, "section", "sections", context )
+                                             ? Internal::readLeafElement<AnimationGraphMontageSectionParams>( sectionXML, context )
+                                             : PropertyReadResult<AnimationGraphMontageSectionParams>{};
+            if ( bSectionRead == false )
                 return false;
             def._listSection.push_back( AnimationMontageSection{ section._name, section._start, section._next, section._branchParam, section._branch } );
         }
@@ -343,8 +346,8 @@ namespace sw
         bool bValid    = true;
         for ( XMLNode nodeXML = root.findChild( "nodes" ).findChild(); nodeXML.isValid(); nodeXML = nodeXML.findNextSibling() )
         {
-            AnimationGraphNodeParams params;
-            const bool               bRead = Internal::isTag( nodeXML, "node", "nodes", context ) && Internal::readElement( nodeXML, params, context, Internal::kArrNodeChild );
+            auto [params, bRead] = Internal::isTag( nodeXML, "node", "nodes", context ) ? Internal::readElement<AnimationGraphNodeParams>( nodeXML, context, Internal::kArrNodeChild )
+                                                                                        : PropertyReadResult<AnimationGraphNodeParams>{};
             if ( bRead == false || ( params._loopMode.has_value() && Internal::acceptLoopMode( *params._loopMode, params._name.c_str(), context ) == false ) )
             {
                 bValid = false;
@@ -385,8 +388,9 @@ namespace sw
         bool bValid    = true;
         for ( XMLNode linkXML = root.findChild( "links" ).findChild(); linkXML.isValid(); linkXML = linkXML.findNextSibling() )
         {
-            AnimationGraphLinkParams params;
-            if ( Internal::isTag( linkXML, "link", "links", context ) == false || Internal::readElement( linkXML, params, context, Internal::kArrLinkChild ) == false )
+            auto [params, bParamsRead] = Internal::isTag( linkXML, "link", "links", context ) ? Internal::readElement<AnimationGraphLinkParams>( linkXML, context, Internal::kArrLinkChild )
+                                                                                              : PropertyReadResult<AnimationGraphLinkParams>{};
+            if ( bParamsRead == false )
             {
                 bValid = false;
                 continue;
@@ -406,8 +410,8 @@ namespace sw
             const XMLNode conditionXML = Internal::findFilledChild( linkXML, "condition" );
             if ( conditionXML.isValid() )
             {
-                AnimationGraphConditionParams condition;
-                if ( Internal::readLeafElement( conditionXML, condition, context ) == false )
+                auto [condition, bConditionRead] = Internal::readLeafElement<AnimationGraphConditionParams>( conditionXML, context );
+                if ( bConditionRead == false )
                     bValid = false;
                 link._parameter = condition._param;
                 link._condition = AnimationConditionKind::Compare;
@@ -422,8 +426,8 @@ namespace sw
                     context.addError( "AnimationGraphAsset.AnimationGraphLinkBothConditions", "link %# has both <condition> and <trigger> (keep one, an empty element clears an inherited one)", link._id );
                     bValid = false;
                 }
-                AnimationGraphTriggerParams trigger;
-                if ( Internal::readLeafElement( triggerXML, trigger, context ) == false )
+                auto [trigger, bTriggerRead] = Internal::readLeafElement<AnimationGraphTriggerParams>( triggerXML, context );
+                if ( bTriggerRead == false )
                     bValid = false;
                 link._parameter = trigger._param;
                 link._condition = AnimationConditionKind::Trigger;
@@ -449,8 +453,9 @@ namespace sw
         bool bValid    = true;
         for ( XMLNode commentXML = root.findChild( "comments" ).findChild(); commentXML.isValid(); commentXML = commentXML.findNextSibling() )
         {
-            AnimationGraphCommentParams params;
-            if ( Internal::isTag( commentXML, "comment", "comments", context ) == false || Internal::readLeafElement( commentXML, params, context ) == false )
+            auto [params, bParamsRead] = Internal::isTag( commentXML, "comment", "comments", context ) ? Internal::readLeafElement<AnimationGraphCommentParams>( commentXML, context )
+                                                                                                       : PropertyReadResult<AnimationGraphCommentParams>{};
+            if ( bParamsRead == false )
             {
                 bValid = false;
                 continue;
@@ -483,9 +488,10 @@ namespace sw
         bool bValid    = true;
         for ( XMLNode maskXML = root.findChild( "bone_masks" ).findChild(); maskXML.isValid(); maskXML = maskXML.findNextSibling() )
         {
-            AnimationGraphBoneMaskParams params;
-            if ( Internal::isTag( maskXML, "bone_mask", "bone_masks", context ) == false ||
-                 Internal::readElement( maskXML, params, context, Internal::kArrBoneMaskChild ) == false )
+            auto [params, bParamsRead] = Internal::isTag( maskXML, "bone_mask", "bone_masks", context )
+                                           ? Internal::readElement<AnimationGraphBoneMaskParams>( maskXML, context, Internal::kArrBoneMaskChild )
+                                           : PropertyReadResult<AnimationGraphBoneMaskParams>{};
+            if ( bParamsRead == false )
             {
                 bValid = false;
                 continue;
@@ -528,8 +534,9 @@ namespace sw
         bool bValid    = true;
         for ( XMLNode layerXML = root.findChild( "layers" ).findChild(); layerXML.isValid(); layerXML = layerXML.findNextSibling() )
         {
-            AnimationGraphLayerParams params;
-            if ( Internal::isTag( layerXML, "layer", "layers", context ) == false || Internal::readLeafElement( layerXML, params, context ) == false )
+            auto [params, bParamsRead] = Internal::isTag( layerXML, "layer", "layers", context ) ? Internal::readLeafElement<AnimationGraphLayerParams>( layerXML, context )
+                                                                                                 : PropertyReadResult<AnimationGraphLayerParams>{};
+            if ( bParamsRead == false )
             {
                 bValid = false;
                 continue;

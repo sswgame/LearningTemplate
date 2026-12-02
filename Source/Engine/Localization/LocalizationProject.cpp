@@ -142,13 +142,13 @@ namespace sw
                 return {};
             }
 
-            /** @brief 항목 속성을 리플렉션 스키마 @p outDef 로 읽습니다(`XMLFields::tryReadProperties`). 틀리면 첫 문제를 담은 오류입니다. */
+            /** @brief 항목 속성을 새 리플렉션 스키마 @p TDef 로 읽습니다(`XMLFields::tryReadProperties`). 틀리면 첫 문제를 담은 오류입니다. */
             template <typename TDef>
-            [[nodiscard]] static expected<void> readEntryProperties( const XMLNode& entryNode, string_view sourceName, string_view key, TDef& outDef )
+            [[nodiscard]] static expected<TDef> readEntryProperties( const XMLNode& entryNode, string_view sourceName, string_view key )
             {
-                const expected<void> read = XMLFields::tryReadProperties( entryNode, outDef, sourceName );
+                expected<TDef> read = XMLFields::tryReadProperties<TDef>( entryNode, sourceName );
                 if ( read.has_value() )
-                    return {};
+                    return read;
                 return unexpected( atSource( Error{ ErrorKind::InvalidArgument, "an entry field is missing or unreadable", key }.appendDetail( ": " ).appendDetail( read.error().detail() ), sourceName ) );
             }
 
@@ -208,11 +208,11 @@ namespace sw
             if ( mapEntry.find( key ) != mapEntry.end() )
                 return unexpected( Internal::atEntry( sourceName, key, "an entry is written twice" ) );
             // 값은 리플렉션 칸이다 — 빠진 source · 숫자가 아닌 maxLength 는 XMLFields 가 이름과 함께 알린다.
-            SourceTextEntryDef def;
-            expected<void>     propertiesRead = Internal::readEntryProperties( entryNode, sourceName, key, def );
+            expected<SourceTextEntryDef> propertiesRead = Internal::readEntryProperties<SourceTextEntryDef>( entryNode, sourceName, key );
             if ( propertiesRead.has_value() == false )
                 return unexpected( std::move( propertiesRead ).error() );
-            SourceTextEntry entry;
+            SourceTextEntryDef& def = *propertiesRead;
+            SourceTextEntry     entry;
             entry._source    = std::move( def._source );
             entry._context   = std::move( def._context );
             entry._comment   = std::move( def._comment );
@@ -304,11 +304,11 @@ namespace sw
             if ( mapEntry.find( key ) != mapEntry.end() )
                 return unexpected( Internal::atEntry( sourceName, key, "an entry is written twice" ) );
             // 값은 리플렉션 칸이다 — 빠진 text · true/false 가 아닌 review 는 XMLFields 가 이름과 함께 알린다.
-            TranslationEntryDef def;
-            expected<void>      propertiesRead = Internal::readEntryProperties( entryNode, sourceName, key, def );
+            expected<TranslationEntryDef> propertiesRead = Internal::readEntryProperties<TranslationEntryDef>( entryNode, sourceName, key );
             if ( propertiesRead.has_value() == false )
                 return unexpected( std::move( propertiesRead ).error() );
-            TranslationEntry entry;
+            TranslationEntryDef& def = *propertiesRead;
+            TranslationEntry     entry;
             entry._text              = std::move( def._text );
             entry._translatorComment = std::move( def._translatorComment );
             entry._bReview           = def._bReview;

@@ -35,8 +35,8 @@ namespace sw
     bool RuleViewCatalog::loadView( const XMLNode& node, ValidationContext& context )
     {
         // 세 칸은 리플렉션 필수 칸이다 — 빠진 칸 · 빈 이름(XMLFields.RequiredFieldMissing) · 범위 밖 폭(XMLFields.ValueOutOfRange)을 이름과 함께 알린다.
-        RuleViewDef view;
-        if ( XMLFields::readProperties( node, view, context ) == false )
+        auto [view, bViewRead] = XMLFields::readProperties<RuleViewDef>( node, context );
+        if ( bViewRead == false )
         {
             context.addError( "RuleViewCatalog.ViewInvalidFieldsSkipped", "view '%#' has invalid fields - skipped", view._id.view() );
             return false;

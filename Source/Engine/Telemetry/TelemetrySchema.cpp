@@ -117,8 +117,7 @@ namespace sw
             return false;
         }
         // 파일 하나는 통째로 받거나 통째로 버린다 — 반쯤 읽힌 스키마는 어느 사건이 빠졌는지 보이지 않는다.
-        TelemetrySchemaRootParams rootParams;
-        bool                      bValid    = XMLFields::readProperties( root, rootParams, context );
+        auto [rootParams, bValid]           = XMLFields::readProperties<TelemetrySchemaRootParams>( root, context );
         vector<TelemetryEventDef> listEvent = _listEvent;
         TelemetryPipelineSettings settings  = _settings;
         bValid                              = root.reportUnknownChildren( Internal::kArrRootChild, context ) && bValid;
@@ -130,9 +129,9 @@ namespace sw
         }
         for ( XMLNode node = root.findChild( "Event" ); node; node = node.findNextSibling( "Event" ) )
         {
-            TelemetryEventDef event;
-            bValid = XMLFields::readProperties( node, event, context ) && bValid;
-            bValid = node.reportUnknownChildren( Internal::kArrEventChild, context ) && bValid;
+            auto [event, bEventRead] = XMLFields::readProperties<TelemetryEventDef>( node, context );
+            bValid                   = bEventRead && bValid;
+            bValid                   = node.reportUnknownChildren( Internal::kArrEventChild, context ) && bValid;
             if ( event._id.empty() )
             {
                 bValid = false;
@@ -140,9 +139,9 @@ namespace sw
             }
             for ( XMLNode fieldNode = node.findChild( "Field" ); fieldNode; fieldNode = fieldNode.findNextSibling( "Field" ) )
             {
-                TelemetryFieldDef field;
-                bValid              = XMLFields::readProperties( fieldNode, field, context ) && bValid;
-                const bool bBadName = field._name.empty() || Internal::isReservedFieldName( field._name.view() ) || event.findField( field._name ) != nullptr;
+                auto [field, bFieldRead] = XMLFields::readProperties<TelemetryFieldDef>( fieldNode, context );
+                bValid                   = bFieldRead && bValid;
+                const bool bBadName      = field._name.empty() || Internal::isReservedFieldName( field._name.view() ) || event.findField( field._name ) != nullptr;
                 if ( bBadName )
                 {
                     context.addWarning( "Telemetry.FieldNameInvalid", "event '%#' has an empty, reserved or repeated field name '%#'", event._id.c_str(), field._name.c_str() );

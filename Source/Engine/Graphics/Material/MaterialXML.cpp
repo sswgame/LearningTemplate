@@ -38,8 +38,8 @@ namespace sw
                 const XMLNode list = parent.findChild( "_enumEntries" );
                 for ( XMLNode item = list.isValid() ? list.findChild( "item" ) : XMLNode{}; item; item = item.findNextSibling( "item" ) )
                 {
-                    MaterialEnumEntryParams params;
-                    if ( XMLFields::readPropertiesAndReport( item, params, sourceName ) == false )
+                    auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<MaterialEnumEntryParams>( item, sourceName );
+                    if ( bParamsRead == false )
                         return false;
                     outListEntry.push_back( MaterialEnumEntry{ std::move( params._name ), params._value } );
                 }
@@ -88,8 +88,8 @@ namespace sw
         outProp                = MaterialProperty{};
         MaterialProperty& prop = outProp;
         // 칸은 스키마(`MaterialPropertyParams`)가 정한다 — 철자가 다른 속성(bSRGB · bHDR 처럼)이 조용히 기본값이 되지 않게 모르는 이름은 로드 오류다.
-        MaterialPropertyParams params;
-        if ( XMLFields::readPropertiesAndReport( item, params, string_view{ item.getAttributeText( "name" ) } ) == false )
+        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<MaterialPropertyParams>( item, string_view{ item.getAttributeText( "name" ) } );
+        if ( bParamsRead == false )
             return false;
         prop._name = params._name;
         uint32 size{ 0 };
@@ -160,9 +160,9 @@ namespace sw
         if ( permutationsNode.isValid() == false )
             return true;
 
-        const string_view         sourceName{ root.getAttributeText( "name" ) };
-        MaterialPermutationParams params;
-        if ( XMLFields::readPropertiesAndReport( permutationsNode, params, sourceName ) == false ) // 적은 값은 읽혀야 한다 — 읽지 못한 값을 기본값으로 바꿔 계속하지 않는다
+        const string_view sourceName{ root.getAttributeText( "name" ) };
+        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<MaterialPermutationParams>( permutationsNode, sourceName );
+        if ( bParamsRead == false ) // 적은 값은 읽혀야 한다 — 읽지 못한 값을 기본값으로 바꿔 계속하지 않는다
             return false;
         outDesc._quality   = params._quality;
         outDesc._shaderLOD = params._shaderLOD;
@@ -176,8 +176,8 @@ namespace sw
         {
             for ( XMLNode item = switches.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
             {
-                MaterialStaticSwitchParams switchProperties;
-                if ( XMLFields::readPropertiesAndReport( item, switchProperties, sourceName ) == false )
+                auto [switchProperties, bSwitchPropertiesRead] = XMLFields::readPropertiesAndReport<MaterialStaticSwitchParams>( item, sourceName );
+                if ( bSwitchPropertiesRead == false )
                     return false;
                 MaterialStaticSwitch entry{};
                 entry._name           = switchProperties._name;
@@ -194,8 +194,8 @@ namespace sw
         {
             for ( XMLNode item = multiCompileNode.findChild( "item" ); item; item = item.findNextSibling( "item" ) )
             {
-                MaterialMultiCompileParams multiCompileProperties;
-                if ( XMLFields::readPropertiesAndReport( item, multiCompileProperties, sourceName ) == false )
+                auto [multiCompileProperties, bMultiCompilePropertiesRead] = XMLFields::readPropertiesAndReport<MaterialMultiCompileParams>( item, sourceName );
+                if ( bMultiCompilePropertiesRead == false )
                     return false;
                 MaterialMultiCompile multiCompile{};
                 multiCompile._name     = multiCompileProperties._name;
@@ -350,8 +350,8 @@ namespace sw
         }
         for ( XMLNode item = blendTargets.isValid() ? blendTargets.findChild( "BlendTargetState" ) : XMLNode{}; item; item = item.findNextSibling( "BlendTargetState" ) )
         {
-            BlendTargetState target{};
-            if ( XMLFields::readPropertiesAndReport( item, target, sourceName ) == false )
+            auto [target, bTargetRead] = XMLFields::readPropertiesAndReport<BlendTargetState>( item, sourceName );
+            if ( bTargetRead == false )
             {
                 fail();
                 continue;

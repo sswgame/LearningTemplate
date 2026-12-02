@@ -75,16 +75,17 @@ namespace sw
     bool SkillTreeCatalog::loadTree( const XMLNode& treeNode, ValidationContext& context )
     {
 
-        SkillTreeHeadParams head;
-        if ( XMLFields::readProperties( treeNode, head, context ) == false )
+        auto [head, bHeadRead] = XMLFields::readProperties<SkillTreeHeadParams>( treeNode, context );
+        if ( bHeadRead == false )
             return false;
         SkillTreeDef tree;
         tree._id = head._id;
         for ( XMLNode node = treeNode.findChild( "Skill" ); node; node = node.findNextSibling( "Skill" ) )
         {
             // 적지 않은 칸은 SkillDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 스킬을 넣지 않는 오류다(자르지 않는다).
-            SkillDef skill;
-            bool     bValid = XMLFields::readProperties( node, skill, context, { "requires" } );
+            PropertyReadResult<SkillDef> skillRead = XMLFields::readProperties<SkillDef>( node, context, { "requires" } );
+            SkillDef&                    skill     = skillRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+            bool                         bValid    = skillRead._bValid;
             if ( skill._id.empty() )
                 continue;
             const utf8* const pID = skill._id.c_str();

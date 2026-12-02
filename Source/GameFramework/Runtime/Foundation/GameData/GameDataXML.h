@@ -97,22 +97,28 @@ namespace sw
         struct HasOwnRead<TValue, std::void_t<decltype( std::declval<TValue&>().load( std::declval<const XMLNode&>(), std::declval<ValidationContext&>() ) )>> : std::true_type
         {
         };
-        /** @brief 원소 하나를 @p outDef 로 읽습니다. 스스로 읽는 정의는 그 읽기를, 아니면 스키마 읽기를 부릅니다. */
+        /** @brief 원소 하나를 새 @p TDef 로 읽어 돌려줍니다. 스스로 읽는 정의는 그 읽기를, 아니면 스키마 읽기를 부릅니다. */
         template <typename TDef>
-        [[nodiscard]] static bool readDef( const XMLNode& node, ValidationContext& context, TDef& outDef )
+        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, ValidationContext& context )
         {
             if constexpr ( HasOwnRead<TDef>::value )
-                return outDef.load( node, context );
+            {
+                PropertyReadResult<TDef> result{};
+                result._bValid = result._value.load( node, context );
+                return result;
+            }
             else
-                return XMLFields::readProperties( node, outDef, context );
+            {
+                return XMLFields::readProperties<TDef>( node, context );
+            }
         }
 
         /** @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류나 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다). */
         template <typename TDef>
         [[nodiscard]] static bool readInto( const XMLNode& node, ValidationContext& context, GameCatalog<TDef>& outCatalog )
         {
-            TDef def;
-            if ( readDef( node, context, def ) == false )
+            auto [def, bValid] = readDef<TDef>( node, context );
+            if ( bValid == false )
                 return false;
             return addUnique( def, context, outCatalog );
         }
@@ -132,10 +138,10 @@ namespace sw
         template <typename TDef>
         [[nodiscard]] static bool readInto( const XMLNode& node, ValidationContext& context, vector<TDef>& outList )
         {
-            TDef def;
-            if ( readDef( node, context, def ) == false )
+            auto [def, bValid] = readDef<TDef>( node, context );
+            if ( bValid == false )
                 return false;
-            outList.push_back( def );
+            outList.push_back( std::move( def ) );
             return true;
         }
         /**
@@ -177,8 +183,8 @@ namespace sw
         template <typename TDef>
         [[nodiscard]] static bool readSetting( const XMLNode& node, ValidationContext& context, TDef& outSetting, std::initializer_list<string_view> listHandRead = {} )
         {
-            TDef def;
-            if ( XMLFields::readProperties( node, def, context, listHandRead ) == false )
+            auto [def, bDefRead] = XMLFields::readProperties<TDef>( node, context, listHandRead );
+            if ( bDefRead == false )
                 return false;
             outSetting = def;
             return true;

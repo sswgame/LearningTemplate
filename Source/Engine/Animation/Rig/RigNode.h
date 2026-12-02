@@ -19,6 +19,7 @@
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 namespace sw
 {
@@ -221,12 +222,17 @@ namespace sw
          * @details 모르는 키는 `finish` 가 손으로 읽은 키와 함께 한 번에 낸다. 칸 오류(필수 · 값 · 범위)는 이 리더의 오류(`Rig.Rig`)로 남고 리더는 실패 상태가 된다.
          */
         [[nodiscard]] bool readProperties( void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
-        /** @brief `readProperties` 의 타입 지정 버전입니다(`TParams::StaticType()`, 적지 않은 칸은 `TParams{}`). */
+        /**
+         * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TParams{}` 에 읽어 돌려준다(`auto [params, bOk] = reader.readProperties<TParams>()`).
+         * @details `XMLFields::readProperties<TDef>` 와 같은 계약이다. 출력 인자가 없어 값을 먼저 넣고 부를 수 없고, 지금 값을 지키는 읽기는 `overlayProperties` 다.
+         */
         template <typename TParams>
-        [[nodiscard]] bool readProperties( TParams& outParams )
+        [[nodiscard]] PropertyReadResult<TParams> readProperties()
         {
-            const TParams defaults{};
-            return readProperties( &outParams, &defaults, *TParams::StaticType() );
+            PropertyReadResult<TParams> result{};
+            const TParams               defaults{};
+            result._bValid = readProperties( &result._value, &defaults, *TParams::StaticType() );
+            return result;
         }
         /** @brief `readProperties` 와 같되 적지 않은 칸은 @p inoutParams 의 지금 값을 둡니다(`XMLFields::overlayProperties`, 부르는 쪽이 정한 기본값 위에 읽기). */
         template <typename TParams>

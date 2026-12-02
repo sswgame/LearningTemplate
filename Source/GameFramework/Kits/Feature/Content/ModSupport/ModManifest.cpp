@@ -141,8 +141,8 @@ namespace sw
             }
 
             // 속성은 리플렉션 필수 칸이다 — 빠진 칸(XMLFields.RequiredFieldMissing) · 숫자가 아닌 글(XMLFields.ValueUnreadable) · 모르는 속성을 이름과 함께 알린다.
-            ModManifestRootDef rootDef;
-            if ( XMLFields::readProperties( root, rootDef, context ) == false )
+            auto [rootDef, bRootDefRead] = XMLFields::readProperties<ModManifestRootDef>( root, context );
+            if ( bRootDefRead == false )
                 return false;
             ModManifest manifest;
             if ( Internal::validateID( rootDef._id, kRootElement, context ) == false || Internal::parseVersion( rootDef._version, "version", kRootElement, context, manifest._version ) == false )
@@ -185,9 +185,9 @@ namespace sw
 
     bool ModManifest::readDependency( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = ModManifestInternal;
-        ModDependencyDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false || Internal::validateID( def._id, "Dependency", context ) == false )
+        using Internal       = ModManifestInternal;
+        auto [def, bDefRead] = XMLFields::readProperties<ModDependencyDef>( node, context );
+        if ( bDefRead == false || Internal::validateID( def._id, "Dependency", context ) == false )
             return false;
         ModDependency dependency;
         if ( Internal::parseVersion( def._minVersion, "minVersion", "Dependency", context, dependency._minVersion ) == false )
@@ -205,8 +205,8 @@ namespace sw
 
     bool ModManifest::readConflict( const XMLNode& node, ValidationContext& context )
     {
-        ModConflictDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false || ModManifestInternal::validateID( def._id, "Conflict", context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<ModConflictDef>( node, context );
+        if ( bDefRead == false || ModManifestInternal::validateID( def._id, "Conflict", context ) == false )
             return false;
         string conflictID = def._id;
         if ( conflictID == _id || VectorUtil::contains( _listConflict, conflictID ) )
@@ -220,8 +220,8 @@ namespace sw
 
     bool ModManifest::readOverride( const XMLNode& node, ValidationContext& context )
     {
-        ModPathDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false || ModManifestInternal::validateOverridePath( def._path, context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<ModPathDef>( node, context );
+        if ( bDefRead == false || ModManifestInternal::validateOverridePath( def._path, context ) == false )
             return false;
         const string_view path = def._path;
         if ( VectorUtil::contains( _listOverride, string{ path } ) || VectorUtil::contains( _listLayer, string{ path } ) )
@@ -236,8 +236,8 @@ namespace sw
     bool ModManifest::readLayer( const XMLNode& node, ValidationContext& context )
     {
         // 층은 덮어쓰기와 같은 경로 규칙이다(정규형 · 기본 에셋만) — 한 에셋을 통째로 바꾸면서 그 위에 차이를 얹는 것은 뜻이 없어 겹치면 거절한다.
-        ModPathDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false || ModManifestInternal::validateOverridePath( def._path, context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<ModPathDef>( node, context );
+        if ( bDefRead == false || ModManifestInternal::validateOverridePath( def._path, context ) == false )
             return false;
         const string_view path = def._path;
         if ( VectorUtil::contains( _listOverride, string{ path } ) || VectorUtil::contains( _listLayer, string{ path } ) )

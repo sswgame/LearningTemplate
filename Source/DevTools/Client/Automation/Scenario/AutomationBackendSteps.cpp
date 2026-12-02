@@ -35,12 +35,12 @@ namespace sw
 
     expected<void> AutomationBackendSteps::validateSwapBackend( const AutomationStep& step )
     {
-        AutomationSwapBackendParams params;
-        const expected<void>        read = step.readProperties( params );
+        const expected<AutomationSwapBackendParams> read = step.readProperties<AutomationSwapBackendParams>();
         if ( read.has_value() == false )
-            return read;
-        RHIBackend backend{};
-        const bool bRelative = params._backend == kOtherBackend || params._backend == kStartBackend;
+            return unexpected( read.error() );
+        const AutomationSwapBackendParams& params = *read;
+        RHIBackend                         backend{};
+        const bool                         bRelative = params._backend == kOtherBackend || params._backend == kStartBackend;
         if ( bRelative == false && tryParseBackend( params._backend, backend ) == false )
         {
             // 받는 이름 목록은 쿠킹 표에서 만든다(글자 리터럴을 이어 붙인다) — 손으로 적은 목록이 `wgpu` 를 빠뜨렸다.

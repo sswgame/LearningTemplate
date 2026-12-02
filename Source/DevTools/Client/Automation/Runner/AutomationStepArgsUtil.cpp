@@ -140,10 +140,10 @@ namespace sw
 
     expected<AutomationStepArgsUtil::ExpectImageArgs> AutomationStepArgsUtil::parseExpectImage( const AutomationStep& step )
     {
-        AutomationExpectImageParams params;
-        const expected<void>        read = step.readProperties( params );
+        const expected<AutomationExpectImageParams> read = step.readProperties<AutomationExpectImageParams>();
         if ( read.has_value() == false )
             return unexpected( read.error() );
+        const AutomationExpectImageParams& params = *read;
         // 골든 이름은 파일 이름의 한 조각이다 — 경로 · 점을 받지 않는다(`<시나리오>.<이름>.<백엔드>.ppm` 이 하나로 읽혀야 한다).
         const bool bPlainName = params._golden.empty() == false && params._golden.find_first_of( "/\\.:" ) == string::npos;
         if ( bPlainName == false )

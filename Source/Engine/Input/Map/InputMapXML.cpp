@@ -66,12 +66,12 @@ namespace sw
 
             /** @brief 원소 하나를 스키마로 읽습니다(자식 원소는 없어야 한다). */
             template <typename TParams>
-            [[nodiscard]] static bool readLeaf( const XMLNode& element, TParams& outParams, const ActionContext& context )
+            [[nodiscard]] static PropertyReadResult<TParams> readLeaf( const XMLNode& element, const ActionContext& context )
             {
-                const bool bProperties = XMLFields::readProperties( element, outParams, context._issues );
-                const bool bChildren   = element.reportUnknownChildren( nullptr, 0, context._issues );
-                context._bValid        = bProperties && bChildren && context._bValid;
-                return bProperties && bChildren;
+                PropertyReadResult<TParams> result = XMLFields::readProperties<TParams>( element, context._issues );
+                result._bValid                     = element.reportUnknownChildren( nullptr, 0, context._issues ) && result._bValid;
+                context._bValid                    = result._bValid && context._bValid;
+                return result;
             }
 
             /** @brief 장치 @p source 의 이름 @p name 을 슬롯으로 읽습니다. 모르는 이름이면 false 입니다. */
@@ -136,8 +136,8 @@ namespace sw
 
             static void readBind( const XMLNode& element, const ActionContext& context )
             {
-                InputMapBindParams params;
-                if ( readLeaf( element, params, context ) == false )
+                auto [params, bParamsRead] = readLeaf<InputMapBindParams>( element, context );
+                if ( bParamsRead == false )
                     return;
                 const uint32        countBefore = context._map.getBindingCount( context._action );
                 const hashed_string layer       = context.resolveLayer( params._layer );
@@ -173,8 +173,8 @@ namespace sw
 
             static void readAxis1D( const XMLNode& element, const ActionContext& context )
             {
-                InputMapAxis1DParams params;
-                if ( readLeaf( element, params, context ) == false )
+                auto [params, bParamsRead] = readLeaf<InputMapAxis1DParams>( element, context );
+                if ( bParamsRead == false )
                     return;
                 InputSlot  negative{};
                 InputSlot  positive{};
@@ -193,8 +193,8 @@ namespace sw
 
             static void readChord( const XMLNode& element, const ActionContext& context )
             {
-                InputMapChordParams params;
-                if ( readLeaf( element, params, context ) == false )
+                auto [params, bParamsRead] = readLeaf<InputMapChordParams>( element, context );
+                if ( bParamsRead == false )
                     return;
                 const uint32 countBefore = context._map.getBindingCount( context._action );
                 context._map.bindChord( context._action, params._modifier, params._trigger, context.resolveTrigger( params._triggerMode, ActionTrigger::Pressed ), context.resolveLayer( params._layer ) );
@@ -212,15 +212,15 @@ namespace sw
                     return readChord( element, context );
                 if ( name == "vector2d" )
                 {
-                    InputMapVector2DParams params;
-                    if ( readLeaf( element, params, context ) )
+                    auto [params, bParamsRead] = readLeaf<InputMapVector2DParams>( element, context );
+                    if ( bParamsRead )
                         context._map.bindVector2D( context._action, params._up, params._down, params._left, params._right, params._deadzone, context.resolveLayer( params._layer ) );
                     return;
                 }
                 if ( name == "stick" )
                 {
-                    InputMapStickParams params;
-                    if ( readLeaf( element, params, context ) )
+                    auto [params, bParamsRead] = readLeaf<InputMapStickParams>( element, context );
+                    if ( bParamsRead )
                     {
                         context._map.bindGamepadStick2D( context._action, params._stick, params._deadzone, context.resolveLayer( params._layer ), static_cast<uint8>( params._pad ), params._outerDeadzone,
                                                          params._responseExponent, float2{ params._scaleX, params._scaleY }, params._bScaleByDelta, params._axis );
@@ -229,8 +229,8 @@ namespace sw
                 }
                 if ( name == "mouseDelta" || name == "mouseWheel" )
                 {
-                    InputMapMouseAxisParams params;
-                    if ( readLeaf( element, params, context ) == false )
+                    auto [params, bParamsRead] = readLeaf<InputMapMouseAxisParams>( element, context );
+                    if ( bParamsRead == false )
                         return;
                     if ( name == "mouseDelta" )
                         context._map.bindMouseDelta( context._action, params._scale, context.resolveLayer( params._layer ) );
@@ -240,13 +240,13 @@ namespace sw
                 }
                 if ( name == "virtualJoystick" )
                 {
-                    InputMapVirtualJoystickParams params;
-                    if ( readLeaf( element, params, context ) )
+                    auto [params, bParamsRead] = readLeaf<InputMapVirtualJoystickParams>( element, context );
+                    if ( bParamsRead )
                         context._map.bindVirtualJoystick2D( context._action, params._button, params._radius, params._deadzone, context.resolveLayer( params._layer ), params._outerDeadzone );
                     return;
                 }
-                InputMapAnyKeyParams params; // anyKey — 원소 이름은 readAction 이 걸렀다
-                if ( readLeaf( element, params, context ) )
+                auto [params, bParamsRead] = readLeaf<InputMapAnyKeyParams>( element, context ); // anyKey — 원소 이름은 readAction 이 걸렀다
+                if ( bParamsRead )
                     context._map.bindAnyKey( context._action, context.resolveLayer( params._layer ) );
             }
 
@@ -371,10 +371,9 @@ namespace sw
 {
     void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
-        using Internal = InputMapXMLInternal;
-        InputMapActionParams params;
-        const bool           bProperties = XMLFields::readProperties( actionNode, params, context );
-        const bool           bChildren   = actionNode.reportUnknownChildren( Internal::kArrBindingElement, context );
+        using Internal             = InputMapXMLInternal;
+        auto [params, bProperties] = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
+        const bool bChildren       = actionNode.reportUnknownChildren( Internal::kArrBindingElement, context );
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;

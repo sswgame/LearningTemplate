@@ -29,10 +29,10 @@ namespace sw
 
     bool AdventureWorldMap::loadLandmark( const XMLNode& node, AdventureLandmarkKind kind, ValidationContext& context )
     {
-        AdventureLandmarkDef landmark;
-        landmark._kind = kind;
-        if ( XMLFields::readProperties( node, landmark, context ) == false )
+        auto [landmark, bLandmarkRead] = XMLFields::readProperties<AdventureLandmarkDef>( node, context );
+        if ( bLandmarkRead == false )
             return false;
+        landmark._kind = kind; // 종류는 원소 이름이 정한다(칸이 아니다)
         if ( kind == AdventureLandmarkKind::Tower && landmark._region.empty() )
         {
             context.addError( "AdventureWorldMap.TowerNeedsRegionRegion", "tower '%#' needs region=\"...\" (the region it reveals)", landmark._id.c_str() );
@@ -61,8 +61,8 @@ namespace sw
     uint32 AdventureWorldMap::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        AdventureWorldRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) == false )
+        auto [rootDef, bRootDefRead] = root.readProperties<AdventureWorldRootDef>( context );
+        if ( bRootDefRead == false )
             return 0;
         _catalog.clear();
         _orbsPerExchange = rootDef._orbsPerExchange;

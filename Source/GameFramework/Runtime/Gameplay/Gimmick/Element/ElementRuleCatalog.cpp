@@ -201,18 +201,17 @@ namespace sw
 
     bool ElementRuleCatalog::readStimulusRule( const XMLNode& node, ElementStimulusRule& outRule, ValidationContext& context ) const
     {
-        ElementStimulusRuleParams params;
-        bool                      bValid = XMLFields::readProperties( node, params, context );
-        bValid                           = readIndex( params._elementMaterial, node, "elementMaterial", &ElementRuleCatalog::findMaterial, outRule._material, context ) && bValid;
-        bValid                           = readIndex( params._flag, node, "flag", &ElementRuleCatalog::findFlag, outRule._flag, context ) && bValid;
-        bValid                           = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, context ) && bValid;
-        bValid                           = readIndex( params._without, node, "without", &ElementRuleCatalog::findStatus, outRule._without, context ) && bValid;
-        bValid                           = readIndex( params._setMaterial, node, "setMaterial", &ElementRuleCatalog::findMaterial, outRule._setMaterial, context ) && bValid;
-        bValid                           = readIndex( params._addStatus, node, "addStatus", &ElementRuleCatalog::findStatus, outRule._addStatus, context ) && bValid;
-        bValid                           = readIndex( params._removeStatus, node, "removeStatus", &ElementRuleCatalog::findStatus, outRule._removeStatus, context ) && bValid;
-        bValid                           = readIndex( params._floodStatus, node, "floodStatus", &ElementRuleCatalog::findStatus, outRule._floodStatus, context ) && bValid;
-        bValid                           = readIndex( params._through, node, "through", &ElementRuleCatalog::findFlag, outRule._floodThrough, context ) && bValid;
-        outRule._event                   = params._event;
+        auto [params, bValid] = XMLFields::readProperties<ElementStimulusRuleParams>( node, context );
+        bValid                = readIndex( params._elementMaterial, node, "elementMaterial", &ElementRuleCatalog::findMaterial, outRule._material, context ) && bValid;
+        bValid                = readIndex( params._flag, node, "flag", &ElementRuleCatalog::findFlag, outRule._flag, context ) && bValid;
+        bValid                = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, context ) && bValid;
+        bValid                = readIndex( params._without, node, "without", &ElementRuleCatalog::findStatus, outRule._without, context ) && bValid;
+        bValid                = readIndex( params._setMaterial, node, "setMaterial", &ElementRuleCatalog::findMaterial, outRule._setMaterial, context ) && bValid;
+        bValid                = readIndex( params._addStatus, node, "addStatus", &ElementRuleCatalog::findStatus, outRule._addStatus, context ) && bValid;
+        bValid                = readIndex( params._removeStatus, node, "removeStatus", &ElementRuleCatalog::findStatus, outRule._removeStatus, context ) && bValid;
+        bValid                = readIndex( params._floodStatus, node, "floodStatus", &ElementRuleCatalog::findStatus, outRule._floodStatus, context ) && bValid;
+        bValid                = readIndex( params._through, node, "through", &ElementRuleCatalog::findFlag, outRule._floodThrough, context ) && bValid;
+        outRule._event        = params._event;
         if ( outRule._floodStatus.has_value() && outRule._floodThrough.has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.FloodStatusNeedsThroughFlag", "<On floodStatus> needs through=\"<flag>\"" );
@@ -240,17 +239,16 @@ namespace sw
             context.addWarning( "ElementRuleCatalog.UnknownStepRuleExpire", "unknown step rule <%#> (Expire, Convert, Spread)", node.getName() );
             return false;
         }
-        ElementStepRuleParams params; // 상태 필수 · 형태는 ENUM() 이름 · after >= 0
-        bool                  bValid = XMLFields::readProperties( node, params, context );
-        bValid                       = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, context ) && bValid;
-        bValid                       = readIndex( params._neighbor, node, "neighbor", &ElementRuleCatalog::findMaterial, outRule._material, context ) && bValid;
-        bValid                       = readIndex( params._setMaterial, node, "setMaterial", &ElementRuleCatalog::findMaterial, outRule._setMaterial, context ) && bValid;
-        bValid                       = readIndex( params._to, node, "to", &ElementRuleCatalog::findFlag, outRule._toFlag, context ) && bValid;
-        outRule._after               = params._after;
-        outRule._bCrosswind          = params._bCrosswind;
-        outRule._stepsParam          = params._stepsParam;
-        outRule._event               = params._event;
-        outRule._pattern             = params._pattern;
+        auto [params, bValid] = XMLFields::readProperties<ElementStepRuleParams>( node, context ); // 상태 필수 · 형태는 ENUM() 이름 · after >= 0
+        bValid                = readIndex( params._status, node, "status", &ElementRuleCatalog::findStatus, outRule._status, context ) && bValid;
+        bValid                = readIndex( params._neighbor, node, "neighbor", &ElementRuleCatalog::findMaterial, outRule._material, context ) && bValid;
+        bValid                = readIndex( params._setMaterial, node, "setMaterial", &ElementRuleCatalog::findMaterial, outRule._setMaterial, context ) && bValid;
+        bValid                = readIndex( params._to, node, "to", &ElementRuleCatalog::findFlag, outRule._toFlag, context ) && bValid;
+        outRule._after        = params._after;
+        outRule._bCrosswind   = params._bCrosswind;
+        outRule._stepsParam   = params._stepsParam;
+        outRule._event        = params._event;
+        outRule._pattern      = params._pattern;
         if ( bValid && outRule._status.has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.NeedsStatus", "<%#> needs a status", node.getName() );
@@ -262,9 +260,8 @@ namespace sw
     bool ElementRuleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 적지 않으면 칸 선언의 기본 스텝 길이(`ElementRuleRootParams::kDefaultStepTime`)다. 0 이하 · 깨진 값은 오류다.
-        ElementRuleRootParams rootParams{};
-        const bool            bRoot = root.readProperties( rootParams, context ); // stepTime > 0 은 PROPERTY 가 본다
-        _stepTime                   = bRoot ? rootParams._stepTime : _stepTime;
+        auto [rootParams, bRoot] = root.readProperties<ElementRuleRootParams>( context ); // stepTime > 0 은 PROPERTY 가 본다
+        _stepTime                = bRoot ? rootParams._stepTime : _stepTime;
         // 이름은 앞에서 선언한 것만 가리킬 수 있다. 그래서 플래그, 상태, 재질을 먼저 모두 읽고 규칙을 읽는다.
         using Element                          = XMLCatalogElement<ElementRuleCatalog>;
         static constexpr Element kArrElement[] = {
@@ -279,8 +276,7 @@ namespace sw
 
     bool ElementRuleCatalog::loadFlag( const XMLNode& node, ValidationContext& context )
     {
-        ElementNameParams flag;
-        const bool        bRead = XMLFields::readProperties( node, flag, context );
+        auto [flag, bRead] = XMLFields::readProperties<ElementNameParams>( node, context );
         if ( addFlag( flag._id ).has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.MoreFlags", "more than %# flags", kMaxFlagCount );
@@ -291,8 +287,7 @@ namespace sw
 
     bool ElementRuleCatalog::loadStatus( const XMLNode& node, ValidationContext& context )
     {
-        ElementStatusDef status; // 종류는 ENUM() 이름 · steps >= 1
-        const bool       bRead = XMLFields::readProperties( node, status, context );
+        auto [status, bRead] = XMLFields::readProperties<ElementStatusDef>( node, context ); // 종류는 ENUM() 이름 · steps >= 1
         if ( addStatus( status._id, status._kind, status._steps ).has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.DuplicateStatusMoreStatuses", "duplicate status or more than %# statuses", kMaxStatusCount );
@@ -335,9 +330,9 @@ namespace sw
     {
         bool bValid = true;
 
-        ElementNameParams stimulusProperties;
-        bValid               = XMLFields::readProperties( child, stimulusProperties, context ) && bValid;
-        const int32 stimulus = addStimulus( stimulusProperties._id );
+        auto [stimulusProperties, bStimulusPropertiesRead] = XMLFields::readProperties<ElementNameParams>( child, context );
+        bValid                                             = bStimulusPropertiesRead && bValid;
+        const int32 stimulus                               = addStimulus( stimulusProperties._id );
         for ( XMLNode ruleNode = child.findChild( "On" ); ruleNode; ruleNode = ruleNode.findNextSibling( "On" ) )
         {
             ElementStimulusRule rule;

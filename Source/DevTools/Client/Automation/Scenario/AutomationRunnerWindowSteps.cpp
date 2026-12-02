@@ -47,10 +47,10 @@ namespace sw
         {
             static expected<void> validateCapture( const AutomationStep& step )
             {
-                AutomationFileStepParams params;
-                const expected<void>     read = step.readProperties( params );
+                const expected<AutomationFileStepParams> read = step.readProperties<AutomationFileStepParams>();
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
+                const AutomationFileStepParams& params = *read;
                 if ( StringUtil::endsWith( params._file, ".png", TextCase::IgnoreCase ) )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "file must end with .png", params._file } );
@@ -58,10 +58,10 @@ namespace sw
 
             static expected<void> validateSendInput( const AutomationStep& step )
             {
-                AutomationSendInputParams params;
-                const expected<void>      read = step.readProperties( params );
+                const expected<AutomationSendInputParams> read = step.readProperties<AutomationSendInputParams>();
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
+                const AutomationSendInputParams& params = *read;
                 if ( params._dx != 0 || params._dy != 0 )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "dx or dy must be non-zero (a zero move sends no raw report)" } );
@@ -69,10 +69,10 @@ namespace sw
 
             static expected<void> validateAppSuspend( const AutomationStep& step )
             {
-                AutomationAppSuspendParams params;
-                const expected<void>       read = step.readProperties( params );
+                const expected<AutomationAppSuspendParams> read = step.readProperties<AutomationAppSuspendParams>();
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
+                const AutomationAppSuspendParams& params = *read;
                 if ( params._ticks > 0 )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "ticks must be above 0" } );

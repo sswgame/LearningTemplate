@@ -54,8 +54,8 @@ namespace sw
 
     bool ModAllowList::readMod( const XMLNode& node, ValidationContext& context )
     {
-        ModAllowEntryDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<ModAllowEntryDef>( node, context );
+        if ( bDefRead == false )
             return false;
         ModDigestEntry entry;
         const bool     bRead = ModManifest::isValidID( def._id ) && ModVersion::parse( def._version, entry._version ) && def._contentHash.size() == ModAllowListInternal::kHashTextLength &&

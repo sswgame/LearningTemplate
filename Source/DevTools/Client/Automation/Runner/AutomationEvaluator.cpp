@@ -277,20 +277,21 @@ namespace sw
         else if ( step.findAttribute( "isAsset" ) != nullptr )
         {
             // 경로 칸(`DataPath`)으로 읽어 GUID 를 지금 경로로 푼다. `WaitUntil` 은 같은 칸을 물려받은 제 스키마로 읽는다(시한 칸이 모르는 속성이 되지 않게).
-            AutomationWaitUntilParams waitParams;
-            AutomationExpectParams    expectParams;
-            const bool                bWait = string_view{ step._kind } == "WaitUntil";
-            const expected<void>      read  = bWait ? step.readProperties( waitParams, { "equals", "near", "atLeast", "atMost", "increaseBy" } )
-                                                    : step.readProperties( expectParams, { "equals", "near", "atLeast", "atMost", "increaseBy" } );
-            if ( read.has_value() == false )
+            const bool             bWait = string_view{ step._kind } == "WaitUntil";
+            const expected<string> asset = bWait ? step.readProperties<AutomationWaitUntilParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } )
+                                                       .transform( []( const AutomationWaitUntilParams& params )
+            { return params._isAsset.get(); } )
+                                                 : step.readProperties<AutomationExpectParams>( { "equals", "near", "atLeast", "atMost", "increaseBy" } )
+                                                       .transform( []( const AutomationExpectParams& params )
+            { return params._isAsset.get(); } );
+            if ( asset.has_value() == false )
             {
-                outMessage = AutomationStep::describeReason( read.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                outMessage = AutomationStep::describeReason( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                 return false;
             }
-            const string& asset = bWait ? waitParams._isAsset.get() : expectParams._isAsset.get();
-            bOk                 = valueText == asset;
+            bOk = valueText == *asset;
             StringBuilder<constant::buffer::kMax256> ruleText;
-            ruleText.appendFormat( "is asset '%#'", asset );
+            ruleText.appendFormat( "is asset '%#'", *asset );
             rule = string( ruleText.view() );
         }
         else

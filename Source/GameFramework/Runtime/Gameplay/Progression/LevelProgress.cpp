@@ -62,8 +62,8 @@ namespace sw
         vector<int64> listXPToNext;
         for ( XMLNode child = node.findChild( "Level" ); child; child = child.findNextSibling( "Level" ) )
         {
-            ExperienceLevelParams level; // xp 필수 · >= 1 은 PROPERTY 가 본다
-            if ( XMLFields::readProperties( child, level, context ) )
+            auto [level, bLevelRead] = XMLFields::readProperties<ExperienceLevelParams>( child, context ); // xp 필수 · >= 1 은 PROPERTY 가 본다
+            if ( bLevelRead )
                 listXPToNext.push_back( level._xp );
             else
                 bValid = false;

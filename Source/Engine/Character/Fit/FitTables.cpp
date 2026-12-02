@@ -95,8 +95,7 @@ namespace sw
             const utf8* pName = child.getName();
             if ( XMLNode::isSameName( pName, "Layer" ) )
             {
-                FitLayerDef layer;
-                (void)reader.readProperties( child, layer ); // 칸은 FitLayerDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
+                FitLayerDef layer = reader.readProperties<FitLayerDef>( child )._value; // 칸은 FitLayerDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
                 if ( layer._name.empty() )
                     continue;
                 if ( findLayer( layer._name ) != nullptr )
@@ -112,8 +111,7 @@ namespace sw
             }
             else if ( XMLNode::isSameName( pName, "Region" ) )
             {
-                BodyRegionDef region;
-                (void)reader.readProperties( child, region, { "bones" } );
+                BodyRegionDef region = reader.readProperties<BodyRegionDef>( child, { "bones" } )._value;
                 reader.readAttribute( child, "bones", Requirement::Optional, region._listBone ); // 이름 목록 글이라 손으로 푼다
                 const bool bHasBones = region._listBone.empty() == false;
                 const bool bHasGroup = region._group.empty() == false;
@@ -134,8 +132,7 @@ namespace sw
             }
             else if ( XMLNode::isSameName( pName, "Profile" ) )
             {
-                FitProfileDef profile;
-                (void)reader.readProperties( child, profile ); // 단단함 0..1 등 범위는 PROPERTY 가 본다
+                FitProfileDef profile = reader.readProperties<FitProfileDef>( child )._value; // 단단함 0..1 등 범위는 PROPERTY 가 본다
                 if ( profile._name.empty() )
                     continue;
                 if ( findProfile( profile._name ) != nullptr )
@@ -161,8 +158,7 @@ namespace sw
         }
         for ( const XMLNode& node : listInteractionNode )
         {
-            FitInteractionDef interaction;
-            (void)reader.readProperties( node, interaction, { "args" } ); // 인자(`args`)는 `이름=수` 목록 글이라 손으로 푼다
+            FitInteractionDef interaction = reader.readProperties<FitInteractionDef>( node, { "args" } )._value; // 인자(`args`)는 `이름=수` 목록 글이라 손으로 푼다
             FitTablesInternal::readArguments( node, reader, interaction._listArgument );
             if ( interaction._inner.empty() == false && findProfile( interaction._inner ) == nullptr )
             {

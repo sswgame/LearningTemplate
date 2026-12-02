@@ -50,8 +50,10 @@ namespace sw
     {
         static constexpr const utf8* kArrRootChild[] = { "clips" };
         // 판정은 문맥에 적고 읽기를 멈추는 자리에서 낸다.
-        if ( XMLFields::readProperties( root, *this, context ) == false )
+        auto [list, bRead] = XMLFields::readProperties<VertexAnimationCookList>( root, context );
+        if ( bRead == false )
             return false;
+        *this = std::move( list );
         if ( root.reportUnknownChildren( kArrRootChild, context ) == false )
             return false;
         const XMLNode clips                 = root.findChild( "clips" );

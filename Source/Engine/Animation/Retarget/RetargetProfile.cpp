@@ -230,12 +230,11 @@ namespace sw
 
     bool RetargetProfile::parseRoot( const XMLNode& root, ValidationContext& issues )
     {
-        RigXMLReader              reader( root, issues );
-        RetargetProfileRootParams rootParams;
-        bool                      bOk = reader.readProperties( rootParams ); // 높이 비 > 0(적었을 때)은 PROPERTY( Min ) 가 본다
-        _sourceSkeletonPath           = rootParams._sourceSkeleton.path();
-        _targetSkeletonPath           = rootParams._targetSkeleton.path();
-        _translationMode              = rootParams._translation;
+        RigXMLReader reader( root, issues );
+        auto [rootParams, bOk] = reader.readProperties<RetargetProfileRootParams>(); // 높이 비 > 0(적었을 때)은 PROPERTY( Min ) 가 본다
+        _sourceSkeletonPath    = rootParams._sourceSkeleton.path();
+        _targetSkeletonPath    = rootParams._targetSkeleton.path();
+        _translationMode       = rootParams._translation;
 
         const XMLNode    arrPair[2] = { reader.readObject( "root", Requirement::Optional ), reader.readObject( "pelvis", Requirement::Optional ) }; // 없으면 아직 고르지 않은 쌍이다(새 문서)
         const RigXMLList chains     = reader.readArray( "chains", Requirement::Required );
@@ -249,21 +248,19 @@ namespace sw
 
         for ( size_t index = 0; boneMap.isValid() && index < boneMap.size(); ++index )
         {
-            RigXMLReader     entryReader( boneMap.at( index ), issues );
-            RetargetBonePair pair{};
-            bOk = entryReader.readProperties( pair );
-            if ( ( entryReader.finish() && bOk ) == false )
+            RigXMLReader entryReader( boneMap.at( index ), issues );
+            const auto [pair, bPairRead] = entryReader.readProperties<RetargetBonePair>();
+            if ( ( entryReader.finish() && bPairRead ) == false )
                 return false;
             _listBonePair.push_back( pair );
         }
 
         for ( size_t index = 0; targetPose.isValid() && index < targetPose.size(); ++index )
         {
-            RigXMLReader           entryReader( targetPose.at( index ), issues );
-            RetargetPoseBoneParams poseParams;
-            bOk = entryReader.readProperties( poseParams );
+            RigXMLReader entryReader( targetPose.at( index ), issues );
+            const auto [poseParams, bPoseRead] = entryReader.readProperties<RetargetPoseBoneParams>();
             const RetargetPoseBone poseBone{ poseParams._bone, poseParams._rotation };
-            if ( ( entryReader.finish() && bOk ) == false )
+            if ( ( entryReader.finish() && bPoseRead ) == false )
                 return false;
             for ( const RetargetPoseBone& existing : _listTargetPose )
             {
@@ -282,10 +279,9 @@ namespace sw
         {
             if ( arrPair[pairIndex].isValid() == false )
                 continue;
-            RigXMLReader     pairReader( arrPair[pairIndex], issues );
-            RetargetBonePair pair{};
-            bOk = pairReader.readProperties( pair );
-            if ( ( pairReader.finish() && bOk ) == false )
+            RigXMLReader pairReader( arrPair[pairIndex], issues );
+            const auto [pair, bPairRead] = pairReader.readProperties<RetargetBonePair>();
+            if ( ( pairReader.finish() && bPairRead ) == false )
                 return false;
             *arrSource[pairIndex] = pair._source;
             *arrTarget[pairIndex] = pair._target;
@@ -293,14 +289,13 @@ namespace sw
 
         for ( size_t index = 0; index < chains.size(); ++index )
         {
-            RigXMLReader        chainReader( chains.at( index ), issues );
-            RetargetChain       chain{};
-            RetargetChainParams chainParams;
-            bOk            = chainReader.readProperties( chainParams );
-            bOk            = chainReader.readNameList( "source", Requirement::Required, chain._listSourceBone ) && bOk;
-            bOk            = chainReader.readNameList( "target", Requirement::Required, chain._listTargetBone ) && bOk;
-            chain._name    = chainParams._name;
-            chain._bIKGoal = chainParams._bIKGoal ? SW_TRUE : SW_FALSE;
+            RigXMLReader  chainReader( chains.at( index ), issues );
+            RetargetChain chain{};
+            const auto [chainParams, bChainRead] = chainReader.readProperties<RetargetChainParams>();
+            bOk                                  = chainReader.readNameList( "source", Requirement::Required, chain._listSourceBone ) && bChainRead;
+            bOk                                  = chainReader.readNameList( "target", Requirement::Required, chain._listTargetBone ) && bOk;
+            chain._name                          = chainParams._name;
+            chain._bIKGoal                       = chainParams._bIKGoal ? SW_TRUE : SW_FALSE;
             if ( ( chainReader.finish() && bOk ) == false )
                 return false;
             for ( const RetargetChain& existing : _listChain )

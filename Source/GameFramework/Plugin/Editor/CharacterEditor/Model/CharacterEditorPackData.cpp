@@ -63,7 +63,7 @@ namespace sw::editor
     {
         using Internal = CharacterEditorPackDataInternal;
         bool bOk       = true;
-        bOk            = root.readProperties( *this, context ) && bOk;
+        bOk            = root.overlayProperties( *this, context ) && bOk;
         if ( root.getRawNode().findChild().isValid() ) // 손 읽기: 자식이 하나라도 있으면 틀린 파일이다(읽을 원소 표가 없다)
         {
             context.addError( "CharacterEditorPackData.TakesAttributesOnly", "<%#> takes attributes only", Internal::kRootName );

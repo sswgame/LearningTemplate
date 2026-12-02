@@ -41,10 +41,10 @@ namespace sw
 
             static expected<void> validateOverwriteConfig( const AutomationStep& step )
             {
-                AutomationOverwriteConfigParams params;
-                const expected<void>            read = step.readProperties( params );
+                const expected<AutomationOverwriteConfigParams> read = step.readProperties<AutomationOverwriteConfigParams>();
                 if ( read.has_value() == false )
-                    return read;
+                    return unexpected( read.error() );
+                const AutomationOverwriteConfigParams& params = *read;
                 return AutomationHotReloadSteps::validateConfigFile( params._configFile );
             }
 

@@ -30,8 +30,8 @@ namespace sw
                 bool bValid = true;
                 for ( XMLNode child = node.findChild( pChildName ); child; child = child.findNextSibling( pChildName ) )
                 {
-                    RecipeItemParams line; // item 필수 · count >= 1(적지 않으면 한 개)은 PROPERTY 가 본다
-                    if ( XMLFields::readProperties( child, line, context ) )
+                    auto [line, bLineRead] = XMLFields::readProperties<RecipeItemParams>( child, context ); // item 필수 · count >= 1(적지 않으면 한 개)은 PROPERTY 가 본다
+                    if ( bLineRead )
                         outItems.addItem( line._item.key(), line._count );
                     else
                         bValid = false;
@@ -126,12 +126,11 @@ namespace sw
     bool RecipeCatalog::loadRecipe( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 RecipeDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 레시피를 넣지 않는 오류다(자르지 않는다).
-        RecipeDef         recipe;
-        bool              bValid = XMLFields::readProperties( node, recipe, context );
-        const utf8* const pID    = recipe._id.c_str();
-        bValid                   = CraftingInternal::readItems( node, "In", recipe._inputs, context ) && bValid;
-        bValid                   = CraftingInternal::readItems( node, "Tool", recipe._tools, context ) && bValid;
-        bValid                   = CraftingInternal::readItems( node, "Out", recipe._outputs, context ) && bValid;
+        auto [recipe, bValid] = XMLFields::readProperties<RecipeDef>( node, context );
+        const utf8* const pID = recipe._id.c_str();
+        bValid                = CraftingInternal::readItems( node, "In", recipe._inputs, context ) && bValid;
+        bValid                = CraftingInternal::readItems( node, "Tool", recipe._tools, context ) && bValid;
+        bValid                = CraftingInternal::readItems( node, "Out", recipe._outputs, context ) && bValid;
         if ( bValid == false )
         {
             context.addError( "Crafting.RecipeInvalidFieldsSkipped", "recipe '%#' has invalid fields - skipped", pID );

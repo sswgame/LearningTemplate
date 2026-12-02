@@ -52,8 +52,8 @@ namespace sw
     uint32 ScavengerCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        ScavengerRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) )
+        auto [rootDef, bRootDefRead] = root.readProperties<ScavengerRootDef>( context );
+        if ( bRootDefRead )
         {
             _terminalShopID = rootDef._terminalShopID;
             _currency       = rootDef._currency;
@@ -93,8 +93,8 @@ namespace sw
 
     bool ScavengerCatalog::loadMoon( const XMLNode& node, ValidationContext& context )
     {
-        ScavengerMoonDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<ScavengerMoonDef>( node, context );
+        if ( bDefRead == false )
             return false;
         (void)_moonCatalog.add( def );
         return true;

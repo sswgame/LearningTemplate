@@ -166,9 +166,9 @@ namespace sw
         for ( XMLNode bindNode = root.findChild( kBindElement ); bindNode.isValid(); bindNode = bindNode.findNextSibling( kBindElement ) )
         {
             // `modifier` 는 적지 않음(슬롯만 바꿈) · `None`(수정 키 없음) · 이름 셋이라 스키마 칸이 아니다.
-            DebugKeyRebindParams params;
-            InputSlot            slot{};
-            if ( XMLFields::readPropertiesAndReport( bindNode, params, filePath.str(), { kModifierAttribute } ) == false || InputSlot::tryParse( params._slot, slot ) == false )
+            InputSlot slot{};
+            auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<DebugKeyRebindParams>( bindNode, filePath.str(), { kModifierAttribute } );
+            if ( bParamsRead == false || InputSlot::tryParse( params._slot, slot ) == false )
             {
                 SW_LOG_WARNING_ID( "DebugKeyActionsSubsystem.DebugKeyUserBindings3", "Debug key user bindings '%#': a <bind> with action '%#' and slot '%#' cannot be read - skipped", filePath.str(), params._action.c_str(),
                                    params._slot.c_str() );

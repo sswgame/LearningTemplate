@@ -99,7 +99,8 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                bool bOk                    = reader.readProperties( _params ); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
+                auto [params, bOk]          = reader.readProperties<RigSpringChainParams>(); // 범위(비율 0..1, 스텝 > 0 등)는 PROPERTY 가 본다
+                _params                     = params;
                 bOk                         = reader.readNameList( "bones", Requirement::Required, _listBoneName ) && bOk;
                 _settings._stiffness        = _params._stiffness;
                 _settings._damping          = _params._damping;
@@ -118,10 +119,9 @@ namespace sw
                 const RigXMLList colliders = reader.readArray( "colliders", Requirement::Optional );
                 for ( size_t index = 0; bOk && colliders.isValid() && index < colliders.size(); ++index )
                 {
-                    RigXMLReader            colliderReader( colliders.at( index ), reader.getIssues() );
-                    RigSpringColliderParams colliderParams;
-                    bOk = colliderReader.readProperties( colliderParams );
-                    bOk = colliderReader.finish() && bOk;
+                    RigXMLReader colliderReader( colliders.at( index ), reader.getIssues() );
+                    auto [colliderParams, bColliderRead] = colliderReader.readProperties<RigSpringColliderParams>();
+                    bOk                                  = colliderReader.finish() && bColliderRead;
                     NamedCollider namedCollider{};
                     namedCollider._boneName         = colliderParams._bone;
                     namedCollider._targetName       = colliderParams._target;
@@ -310,24 +310,24 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                bool bOk               = reader.readProperties( _params ); // 1..180 도는 PROPERTY 가 본다
+                auto [params, bOk]     = reader.readProperties<RigPoseDriverParams>(); // 1..180 도는 PROPERTY 가 본다
+                _params                = params;
                 _radius                = _params._radius.radians();
                 const RigXMLList poses = reader.readArray( "poses", Requirement::Required );
                 for ( size_t index = 0; bOk && poses.isValid() && index < poses.size(); ++index )
                 {
-                    RigXMLReader        poseReader( poses.at( index ), reader.getIssues() );
-                    RigDriverPoseParams poseParams;
-                    bOk = poseReader.readProperties( poseParams );
+                    RigXMLReader poseReader( poses.at( index ), reader.getIssues() );
+                    auto [poseParams, bPoseRead] = poseReader.readProperties<RigDriverPoseParams>();
+                    bOk                          = bPoseRead;
                     DriverPose pose{};
                     pose._name              = poseParams._name;
                     pose._rotation          = quaternion::makeFromYawPitchRoll( poseParams._rotation.radians() );
                     const RigXMLList morphs = poseReader.readArray( "morphs", Requirement::Optional );
                     for ( size_t morphIndex = 0; bOk && morphs.isValid() && morphIndex < morphs.size(); ++morphIndex )
                     {
-                        RigXMLReader         morphReader( morphs.at( morphIndex ), reader.getIssues() );
-                        RigDriverMorphParams morphProperties;
-                        bOk = morphReader.readProperties( morphProperties );
-                        bOk = morphReader.finish() && bOk;
+                        RigXMLReader morphReader( morphs.at( morphIndex ), reader.getIssues() );
+                        auto [morphProperties, bMorphRead] = morphReader.readProperties<RigDriverMorphParams>();
+                        bOk                                = morphReader.finish() && bMorphRead;
                         RigMorphWeight morph{};
                         morph._name   = morphProperties._morph;
                         morph._weight = morphProperties._weight;
@@ -336,10 +336,9 @@ namespace sw
                     const RigXMLList bones = poseReader.readArray( "bones", Requirement::Optional );
                     for ( size_t boneIndex = 0; bOk && bones.isValid() && boneIndex < bones.size(); ++boneIndex )
                     {
-                        RigXMLReader            boneReader( bones.at( boneIndex ), reader.getIssues() );
-                        RigCorrectiveBoneParams boneProperties;
-                        bOk = boneReader.readProperties( boneProperties );
-                        bOk = boneReader.finish() && bOk;
+                        RigXMLReader boneReader( bones.at( boneIndex ), reader.getIssues() );
+                        auto [boneProperties, bBoneRead] = boneReader.readProperties<RigCorrectiveBoneParams>();
+                        bOk                              = boneReader.finish() && bBoneRead;
                         CorrectiveBone corrective{};
                         corrective._name        = boneProperties._bone;
                         corrective._rotation    = quaternion::makeFromYawPitchRoll( boneProperties._rotation.radians() );

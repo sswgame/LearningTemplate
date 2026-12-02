@@ -40,8 +40,8 @@ namespace sw
                         bValid = false;
                         continue;
                     }
-                    AnimationBoneMaskEntryParams params;
-                    if ( XMLFields::readProperties( entryNode, params, context ) == false || entryNode.reportUnknownChildren( nullptr, 0, context ) == false )
+                    auto [params, bParamsRead] = XMLFields::readProperties<AnimationBoneMaskEntryParams>( entryNode, context );
+                    if ( bParamsRead == false || entryNode.reportUnknownChildren( nullptr, 0, context ) == false )
                     {
                         bValid = false;
                         continue;

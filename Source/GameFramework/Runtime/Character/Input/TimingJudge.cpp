@@ -31,7 +31,9 @@ namespace sw
         // 깨진 값 · 음수 폭은 오류이고 창 표를 바꾸지 않는다(자르지 않는다).
         const auto readWindow = [&]( const XMLNode& child, TimingWindow& outWindow )
         {
-            return XMLFields::readProperties( child, outWindow, context, {}, pfnHandRead );
+            auto [window, bWindowRead] = XMLFields::readProperties<TimingWindow>( child, context, {}, pfnHandRead );
+            outWindow                  = std::move( window );
+            return bWindowRead;
         };
         vector<TimingWindow> listWindow;
         const bool           bRead  = GameDataXML::readChildrenInto( node, "Window", listWindow, readWindow );

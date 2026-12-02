@@ -52,8 +52,7 @@ namespace sw
 
     bool MonsterCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
-        MonsterDef monsterDef;
-        bool       bValid = XMLFields::readProperties( node, monsterDef, context );
+        auto [monsterDef, bValid] = XMLFields::readProperties<MonsterDef>( node, context );
         // 하위 원소의 결과에 어느 몬스터인지 단다(하위 원소에는 id 가 없다) — 이 몬스터를 읽는 동안만 출처 이름을 '파일 <Monster id>' 로 둔다.
         const string                             fileLabel = context.getSourceLabel();
         StringBuilder<constant::buffer::kMax512> whereBuilder;
@@ -63,17 +62,21 @@ namespace sw
         {
             if ( child.isNamed( "Stats" ) )
             {
-                bValid = XMLFields::readProperties( child, monsterDef._stats, context ) && bValid;
+                auto [stats, bStatsRead] = XMLFields::readProperties<MonsterStatsDef>( child, context );
+                monsterDef._stats        = std::move( stats );
+                bValid                   = bStatsRead && bValid;
             }
             else if ( child.isNamed( "AI" ) )
             {
-                bValid = XMLFields::readProperties( child, monsterDef._ai, context ) && bValid;
+                auto [ai, bAIRead] = XMLFields::readProperties<MonsterAIDef>( child, context );
+                monsterDef._ai     = std::move( ai );
+                bValid             = bAIRead && bValid;
             }
             else if ( child.isNamed( "Shot" ) )
             {
                 // 사격은 줄마다 한 발이다. 한 번에 쏘는 패턴(겨냥, 옆, 부채)을 코드 없이 적을 수 있다.
-                MonsterShotDef shot;
-                bValid = XMLFields::readProperties( child, shot, context ) && bValid;
+                auto [shot, bShotRead] = XMLFields::readProperties<MonsterShotDef>( child, context );
+                bValid                 = bShotRead && bValid;
                 monsterDef._listShot.push_back( shot );
             }
             else if ( child.isNamed( "Prefab" ) )

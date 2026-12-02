@@ -204,9 +204,8 @@ namespace sw
 
     bool CreatureLifeCatalog::loadHabitat( const XMLNode& node, ValidationContext& context )
     {
-        HabitatDef habitat;
-        bool       bValid = XMLFields::readProperties( node, habitat, context );
-        bValid            = bValid && CreatureLifeCatalogInternal::parsePattern( node, context, habitat._id.c_str(), habitat );
+        auto [habitat, bValid] = XMLFields::readProperties<HabitatDef>( node, context );
+        bValid                 = bValid && CreatureLifeCatalogInternal::parsePattern( node, context, habitat._id.c_str(), habitat );
         if ( bValid )
             (void)_habitatCatalog.add( habitat ); // 같은 id 는 카탈로그가 알리고 뒤의 것을 버린다
         return bValid;
@@ -214,11 +213,14 @@ namespace sw
 
     bool CreatureLifeCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
     {
-        CreatureAbilityDef ability;
-        bool               bValid   = XMLFields::readProperties( node, ability, context );
-        const auto         readRule = [&]( const XMLNode& ruleNode, CreatureTileRule& outRule )
+        PropertyReadResult<CreatureAbilityDef> abilityRead = XMLFields::readProperties<CreatureAbilityDef>( node, context );
+        CreatureAbilityDef&                    ability     = abilityRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                                   bValid      = abilityRead._bValid;
+        const auto                             readRule    = [&]( const XMLNode& ruleNode, CreatureTileRule& outRule )
         {
-            if ( XMLFields::readProperties( ruleNode, outRule, context ) == false )
+            auto [rule, bRuleRead] = XMLFields::readProperties<CreatureTileRule>( ruleNode, context );
+            outRule                = std::move( rule );
+            if ( bRuleRead == false )
                 return false;
             outRule._from = CreatureLifeCatalogInternal::parseObject( outRule._from.view() );
             outRule._to   = CreatureLifeCatalogInternal::parseObject( outRule._to.view() );
@@ -242,9 +244,8 @@ namespace sw
 
     bool CreatureLifeCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        CreatureSpeciesDef species;
-        bool               bValid = XMLFields::readProperties( node, species, context, { "weathers", "phases" } );
-        bValid                    = species._visitCondition.load( node, ScheduleConditionSchema{}, context, species._id.view() ) && bValid; // 적은 `weathers` · `phases` 만 절이 된다
+        auto [species, bValid] = XMLFields::readProperties<CreatureSpeciesDef>( node, context, { "weathers", "phases" } );
+        bValid                 = species._visitCondition.load( node, ScheduleConditionSchema{}, context, species._id.view() ) && bValid; // 적은 `weathers` · `phases` 만 절이 된다
         if ( species._listHabitat.empty() )
         {
             context.addError( "CreatureLifeCatalog.SpeciesLikesNoHabitat", "species '%#' likes no habitat - it would never come", species._id.c_str() );
@@ -257,8 +258,8 @@ namespace sw
 
     bool CreatureLifeCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        CreatureTownRules rules;
-        if ( XMLFields::readProperties( node, rules, context ) == false )
+        auto [rules, bRulesRead] = XMLFields::readProperties<CreatureTownRules>( node, context );
+        if ( bRulesRead == false )
         {
             context.addError( "CreatureLifeCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
             return false;
@@ -270,9 +271,8 @@ namespace sw
 
     bool CreatureLifeCatalog::loadAppeal( const XMLNode& node, ValidationContext& context )
     {
-        TownAppealDef appeal;
-        bool          bValid = XMLFields::readProperties( node, appeal, context );
-        bValid               = GameDataXML::readChildrenInto( node, "Tier", context, appeal._listTier ) && bValid;
+        auto [appeal, bValid] = XMLFields::readProperties<TownAppealDef>( node, context );
+        bValid                = GameDataXML::readChildrenInto( node, "Tier", context, appeal._listTier ) && bValid;
         if ( appeal._listTier.empty() )
         {
             context.addError( "CreatureLifeCatalog.AppealNoTier", "<Appeal> has no <Tier>" );

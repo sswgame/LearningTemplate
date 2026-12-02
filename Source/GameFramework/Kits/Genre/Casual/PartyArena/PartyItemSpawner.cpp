@@ -169,8 +169,8 @@ namespace sw
     {
         // 루트 속성은 `PartyItemSpawnRules` 스키마다(기본값 = 초기값, 범위 = PROPERTY). 가운데(`_center`)는 게임이 정한다.
         // 틀리면 파일을 읽지 않는다 — 규칙은 기본값인 채 아이템만 읽혀 성공으로 보이지 않게 한다.
-        PartyItemSpawnRules settings;
-        if ( root.readProperties( settings, context ) == false )
+        auto [settings, bSettingsRead] = root.readProperties<PartyItemSpawnRules>( context );
+        if ( bSettingsRead == false )
             return 0;
         settings._center                       = _settings._center;
         _settings                              = settings;
@@ -183,8 +183,8 @@ namespace sw
 
     bool PartyItemSpawner::loadSpawn( const XMLNode& node, ValidationContext& context )
     {
-        PartyItemSpawnEntry spawn;
-        if ( XMLFields::readProperties( node, spawn, context ) == false )
+        auto [spawn, bSpawnRead] = XMLFields::readProperties<PartyItemSpawnEntry>( node, context );
+        if ( bSpawnRead == false )
             return false; // 오류는 readProperties 가 남겼고, 그 줄만 빠진다
         if ( hasItem( spawn._itemID.key() ) )
         {

@@ -23,6 +23,20 @@ namespace sw
     class XMLNode;
 
     /**
+     * @struct PropertyReadResult
+     * @brief 스키마 읽기(`XMLFields::readProperties` · `JSONFields::readProperties` 와 그 감싼 판)가 새로 만든 값과 오류 여부입니다. 받는 쪽은 `auto [def, bValid] = …` 로 받는다.
+     * @details 새로 읽기는 값을 돌려주므로 미리 채운 인스턴스 위에 부르는 모양을 쓸 수 없다. 지금 값을 지켜야 하면 `overlayProperties` 다
+     *          (유니티 `JsonUtility.FromJson` 이 새 객체를, `FromJsonOverwrite` 가 덮어쓰기를 맡는 나눔과 같다. 언리얼 `FJsonObjectConverter` 는 둘을 가르지 않아 지금 값이 남는다).
+     *          오류가 있어도 읽을 수 있는 칸은 채운다.
+     */
+    template <typename TDef>
+    struct PropertyReadResult
+    {
+        TDef _value;
+        bool _bValid = false;
+    };
+
+    /**
      * @struct XMLFields
      * @brief 리플렉션 스키마로 원소 속성을 읽고 쓰는 함수 묶음입니다.
      */
@@ -59,13 +73,17 @@ namespace sw
          */
         [[nodiscard]] static bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, ValidationContext& context,
                                                   std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr );
-        /** @brief `readProperties` 의 타입 지정 버전입니다(`TDef::StaticType()`, 기본값은 `TDef{}`). */
+        /**
+         * @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`auto [def, bValid] = XMLFields::readProperties<TDef>( node, context )`).
+         * @details 출력 인자를 받지 않으므로 값을 먼저 넣고 부르는 모양이 없다. 새 인스턴스라 적지 않은 칸은 이미 기본값이어서 되돌리기를 건너뛴다.
+         */
         template <typename TDef>
-        [[nodiscard]] static bool readProperties( const XMLNode& node, TDef& outDef, ValidationContext& context, std::initializer_list<string_view> listHandRead = {},
-                                                  AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const XMLNode& node, ValidationContext& context, std::initializer_list<string_view> listHandRead = {},
+                                                                      AcceptAttributeFunction pfnHandRead = nullptr )
         {
-            const TDef defaults{};
-            return readProperties( node, &outDef, &defaults, *TDef::StaticType(), context, listHandRead, pfnHandRead );
+            PropertyReadResult<TDef> result{};
+            result._bValid = readAttributes( node, &result._value, nullptr, *TDef::StaticType(), context, listHandRead, pfnHandRead );
+            return result;
         }
         /**
          * @brief `readProperties` 와 같되 적지 않은 칸은 @p pInstance 의 지금 값을 그대로 둡니다.
@@ -88,22 +106,28 @@ namespace sw
          */
         [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
                                                            std::initializer_list<string_view> listHandRead = {}, AcceptAttributeFunction pfnHandRead = nullptr );
-        /** @brief `readPropertiesAndReport` 의 타입 지정 버전입니다. */
+        /** @brief `readPropertiesAndReport` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`readProperties<TDef>` 와 같은 꼴). */
         template <typename TDef>
-        [[nodiscard]] static bool readPropertiesAndReport( const XMLNode& node, TDef& outDef, string_view sourceName, std::initializer_list<string_view> listHandRead = {},
-                                                           AcceptAttributeFunction pfnHandRead = nullptr )
+        [[nodiscard]] static PropertyReadResult<TDef> readPropertiesAndReport( const XMLNode& node, string_view sourceName, std::initializer_list<string_view> listHandRead = {},
+                                                                               AcceptAttributeFunction pfnHandRead = nullptr )
         {
-            const TDef defaults{};
-            return readPropertiesAndReport( node, &outDef, &defaults, *TDef::StaticType(), sourceName, listHandRead, pfnHandRead );
+            PropertyReadResult<TDef> result{};
+            const TDef               defaults{};
+            result._bValid = readPropertiesAndReport( node, &result._value, &defaults, *TDef::StaticType(), sourceName, listHandRead, pfnHandRead );
+            return result;
         }
         /** @brief `readProperties` 와 같고, 로그 대신 첫 문제를 오류 값으로 돌려줍니다(대상 글이 그 문제다) — 까닭을 돌려주는 표 읽기(현지화 · 문화권)가 쓴다. */
         [[nodiscard]] static expected<void> tryReadProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName );
-        /** @brief `tryReadProperties` 의 타입 지정 버전입니다. */
+        /** @brief `tryReadProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 문제가 없을 때만 값을 돌려준다. */
         template <typename TDef>
-        [[nodiscard]] static expected<void> tryReadProperties( const XMLNode& node, TDef& outDef, string_view sourceName )
+        [[nodiscard]] static expected<TDef> tryReadProperties( const XMLNode& node, string_view sourceName )
         {
-            const TDef defaults{};
-            return tryReadProperties( node, &outDef, &defaults, *TDef::StaticType(), sourceName );
+            TDef           value{};
+            const TDef     defaults{};
+            expected<void> read = tryReadProperties( node, &value, &defaults, *TDef::StaticType(), sourceName );
+            if ( read.has_value() == false )
+                return unexpected( std::move( read ).error() );
+            return value;
         }
         /**
          * @brief `readProperties` 의 짝입니다 — @p pInstance 의 칸을 같은 이름 규칙(앞의 `_` · 불리언 `b` 를 뗀다)의 속성으로 @p node 에 씁니다.

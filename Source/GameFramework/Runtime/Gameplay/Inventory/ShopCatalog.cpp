@@ -181,8 +181,7 @@ namespace sw
     bool ShopCatalog::loadShop( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 ShopDef 의 초기값이다. 깨진 값 · 범위 밖 값은 그 상점을 넣지 않는 오류다(자르지 않는다).
-        ShopDef def;
-        bool    bValid = XMLFields::readProperties( node, def, context );
+        auto [def, bValid] = XMLFields::readProperties<ShopDef>( node, context );
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();
@@ -190,7 +189,9 @@ namespace sw
             def._currency = Wallet::getDefaultCurrency();
         bValid = GameDataXML::readChildrenInto( node, "Stock", def._listStock, [&]( const XMLNode& stockNode, ShopStockDef& outStock ) // item 필수 · 재고 범위는 PROPERTY 가 본다
         {
-            if ( XMLFields::readProperties( stockNode, outStock, context ) == false || outStock._itemID.empty() )
+            auto [stock, bStockRead] = XMLFields::readProperties<ShopStockDef>( stockNode, context );
+            outStock                 = std::move( stock );
+            if ( bStockRead == false || outStock._itemID.empty() )
             {
                 context.addError( "Shop.ShopStockInvalid", "shop '%#' has a <Stock> without an item or with invalid fields", pID );
                 return false;

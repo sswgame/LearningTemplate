@@ -56,9 +56,10 @@ namespace sw
              */
             static bool tryDescribeStableOrder( const vector<AutomationStep>& listStep, size_t shotIndex, string& outOrder )
             {
-                AutomationScreenshotParams params;
-                if ( listStep[shotIndex].readProperties( params ).has_value() == false )
+                const expected<AutomationScreenshotParams> read = listStep[shotIndex].readProperties<AutomationScreenshotParams>();
+                if ( read.has_value() == false )
                     return false;
+                const AutomationScreenshotParams& params = *read;
                 if ( params._stability == AutomationScreenshotStability::Render )
                 {
                     // 정착한 프레임을 붙잡고 다음 프레임부터 뒤 프레임을 센다 — `WaitRenderStable` 다음 프레임의 `Assets` 사진과 같은 프레임에 찍는다(`holdScreenshot`).

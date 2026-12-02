@@ -22,7 +22,8 @@ namespace sw
             /** @brief `<Weapon>` 하나를 읽습니다. Melee 는 `range` 를, Special 은 `projectile` 을 적어야 합니다(종류에 따라 다른 기본값을 두지 않는다). */
             [[nodiscard]] static bool readWeapon( const XMLNode& node, ValidationContext& context, MechWeaponSlotDef& outSlot )
             {
-                bool bValid = XMLFields::readProperties( node, outSlot, context );
+                auto [slot, bValid] = XMLFields::readProperties<MechWeaponSlotDef>( node, context );
+                outSlot             = std::move( slot );
                 if ( outSlot._kind == MechWeaponKind::Melee && outSlot._range.has_value() == false )
                 {
                     context.addError( "MechCatalog.WeaponIdKindMelee", "<Weapon id=\"%#\"> of kind Melee needs range=\"...\"", outSlot._id.c_str() );
@@ -111,8 +112,8 @@ namespace sw
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 루트가 틀리면 파일을 읽지 않는다 — 코스트 상한이 "제한 없음" 으로 남은 채 판이 열리지 않게 한다.
-        MechCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) == false )
+        auto [rootDef, bRootDefRead] = root.readProperties<MechCatalogRootDef>( context );
+        if ( bRootDefRead == false )
             return 0;
         _deckCostLimit = rootDef._deckCostLimit;
 
@@ -144,9 +145,8 @@ namespace sw
 
     bool MechCatalog::loadMech( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = MechCatalogInternal;
-        MechDef def;
-        bool    bValid = XMLFields::readProperties( node, def, context, { "speed" } );
+        using Internal     = MechCatalogInternal;
+        auto [def, bValid] = XMLFields::readProperties<MechDef>( node, context, { "speed" } );
         if ( node.findChild( "Mode" ) )
         {
             if ( node.findAttribute( "speed" ) != nullptr )
@@ -161,7 +161,8 @@ namespace sw
             }
             bValid = GameDataXML::readChildrenInto( node, "Mode", def._listMode, [&]( const XMLNode& modeNode, MechModeDef& outMode )
             {
-                const bool bModeProperties = XMLFields::readProperties( modeNode, outMode, context );
+                auto [mode, bModeProperties] = XMLFields::readProperties<MechModeDef>( modeNode, context );
+                outMode                      = std::move( mode );
                 return Internal::readWeapons( modeNode, context, outMode ) && bModeProperties;
             } ) && bValid;
         }
@@ -181,8 +182,8 @@ namespace sw
 
     bool MechCatalog::loadSkill( const XMLNode& node, ValidationContext& context )
     {
-        MechSkillDef skill;
-        if ( XMLFields::readProperties( node, skill, context ) == false )
+        auto [skill, bSkillRead] = XMLFields::readProperties<MechSkillDef>( node, context );
+        if ( bSkillRead == false )
             return false;
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode )

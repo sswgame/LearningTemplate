@@ -97,7 +97,9 @@ namespace sw
     bool AnimationCrowdSettings::parseRoot( const XMLNode& root, ValidationContext& context )
     {
         // 셋 다 필수다. 범위 밖 값은 자르지 않고 거절한다(칸 · 범위는 PROPERTY 가 정본이다).
-        return XMLFields::readProperties( root, *this, context ) && root.reportUnknownChildren( nullptr, 0, context );
+        auto [settings, bRead] = XMLFields::readProperties<AnimationCrowdSettings>( root, context );
+        *this                  = std::move( settings );
+        return bRead && root.reportUnknownChildren( nullptr, 0, context );
     }
 
     AnimationCrowdBucket::AnimationCrowdBucket( const AnimationCrowdBucketKey& key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,

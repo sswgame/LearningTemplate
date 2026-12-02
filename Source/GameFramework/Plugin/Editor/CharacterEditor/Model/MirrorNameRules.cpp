@@ -59,8 +59,8 @@ namespace sw::editor
                         reader.reportUnknownElement( child );
                         continue;
                     }
-                    MirrorTokenPair pair;
-                    if ( reader.readProperties( child, pair ) == false ) // 칸은 MirrorTokenPair 의 PROPERTY
+                    auto [pair, bPairRead] = reader.readProperties<MirrorTokenPair>( child );
+                    if ( bPairRead == false ) // 칸은 MirrorTokenPair 의 PROPERTY
                         continue;
                     if ( inoutRules.addPair( pair._first, pair._second ) == false )
                         reader.addError( "Character.MirrorPairInvalid", child, "needs two different non-empty attributes 'first' and 'second'" );

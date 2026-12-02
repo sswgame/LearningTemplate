@@ -34,8 +34,8 @@ namespace sw
                     inoutBlend._listCustomKey.clear();
                 for ( ; keyNode; keyNode = keyNode.findNextSibling( "Key" ) )
                 {
-                    BlendCurveKey key;
-                    if ( XMLFields::readProperties( keyNode, key, context ) == false )
+                    auto [key, bKeyRead] = XMLFields::readProperties<BlendCurveKey>( keyNode, context );
+                    if ( bKeyRead == false )
                     {
                         bValid = false;
                         continue;
@@ -53,7 +53,8 @@ namespace sw
             /** @brief 렌즈를 읽습니다. 먼 면은 가까운 면보다 멀어야 합니다. */
             [[nodiscard]] static bool readLens( const XMLNode& node, CameraLensDef& outLens, ValidationContext& context )
             {
-                bool bValid = XMLFields::readProperties( node, outLens, context );
+                auto [lens, bValid] = XMLFields::readProperties<CameraLensDef>( node, context );
+                outLens             = std::move( lens );
                 if ( outLens._farPlane <= outLens._nearPlane )
                 {
                     context.addError( "CameraPreset.LensFarPlaneMustBeyond", "<Lens> farPlane %# must be beyond nearPlane %#", outLens._farPlane, outLens._nearPlane );
@@ -65,7 +66,8 @@ namespace sw
             /** @brief 제한 상자를 읽습니다. `bounds` 를 켰으면 두 모서리를 모두 적어야 하고, 피치 범위는 뒤집히지 않아야 합니다. */
             [[nodiscard]] static bool readConfiner( const XMLNode& node, CameraConfinerDef& outConfiner, ValidationContext& context )
             {
-                bool bValid = XMLFields::readProperties( node, outConfiner, context );
+                auto [confiner, bValid] = XMLFields::readProperties<CameraConfinerDef>( node, context );
+                outConfiner             = std::move( confiner );
                 if ( outConfiner._bBounds && ( outConfiner._boundsMin.has_value() == false || outConfiner._boundsMax.has_value() == false ) )
                 {
                     context.addError( "CameraPreset.ConfinerBoundsTrueNeeds", "<Confiner bounds=\"true\"> needs both boundsMin and boundsMax" );
@@ -82,7 +84,8 @@ namespace sw
             /** @brief 프레이밍을 읽습니다. 소프트 존은 데드 존보다 작을 수 없습니다. */
             [[nodiscard]] static bool readFraming( const XMLNode& node, CameraFramingDef& outFraming, ValidationContext& context )
             {
-                bool       bValid      = XMLFields::readProperties( node, outFraming, context );
+                auto [framing, bValid] = XMLFields::readProperties<CameraFramingDef>( node, context );
+                outFraming             = std::move( framing );
                 const bool bSoftInDead = outFraming._softZone._x < outFraming._deadZone._x || outFraming._softZone._y < outFraming._deadZone._y;
                 if ( bSoftInDead )
                 {
@@ -95,14 +98,15 @@ namespace sw
             /** @brief 돌리 경로를 읽습니다. `<Point>` 의 `position` 은 필수이고 점은 둘 이상이어야 합니다. */
             [[nodiscard]] static bool readDolly( const XMLNode& node, CameraDollyDef& outDolly, ValidationContext& context )
             {
-                bool    bValid    = XMLFields::readProperties( node, outDolly, context );
-                XMLNode pointNode = node.findChild( "Point" );
+                auto [dolly, bValid] = XMLFields::readProperties<CameraDollyDef>( node, context );
+                outDolly             = std::move( dolly );
+                XMLNode pointNode    = node.findChild( "Point" );
                 if ( pointNode.isValid() )
                     outDolly._listPoint.clear();
                 for ( ; pointNode; pointNode = pointNode.findNextSibling( "Point" ) )
                 {
-                    CameraDollyPointParams point;
-                    if ( XMLFields::readProperties( pointNode, point, context ) )
+                    auto [point, bPointRead] = XMLFields::readProperties<CameraDollyPointParams>( pointNode, context );
+                    if ( bPointRead )
                         outDolly._listPoint.push_back( point._position );
                     else
                         bValid = false;
@@ -124,7 +128,9 @@ namespace sw
                     const utf8* pName = child.getName();
                     if ( XMLNode::isSameName( pName, "View" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._view, context ) && bValid;
+                        auto [view, bViewRead] = XMLFields::readProperties<CameraViewDef>( child, context );
+                        inoutDef._view         = std::move( view );
+                        bValid                 = bViewRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "Lens" ) )
                     {
@@ -132,7 +138,9 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "Damping" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._damping, context ) && bValid;
+                        auto [damping, bDampingRead] = XMLFields::readProperties<CameraDampingDef>( child, context );
+                        inoutDef._damping            = std::move( damping );
+                        bValid                       = bDampingRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "BlendIn" ) )
                     {
@@ -140,7 +148,9 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "Input" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._input, context ) && bValid;
+                        auto [input, bInputRead] = XMLFields::readProperties<CameraInputDef>( child, context );
+                        inoutDef._input          = std::move( input );
+                        bValid                   = bInputRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "Confiner" ) )
                     {
@@ -153,8 +163,10 @@ namespace sw
                     else if ( XMLNode::isSameName( pName, "Collision" ) )
                     {
                         // 섹션이 있으면 켜진다 — `enabled` 를 따로 적지 않는다.
-                        bValid                        = XMLFields::readProperties( child, inoutDef._collision, context ) && bValid;
-                        inoutDef._collision._bEnabled = SW_TRUE;
+                        auto [collision, bCollisionRead] = XMLFields::readProperties<CameraCollisionDef>( child, context );
+                        inoutDef._collision              = std::move( collision );
+                        bValid                           = bCollisionRead && bValid;
+                        inoutDef._collision._bEnabled    = SW_TRUE;
                         // 레이어를 코드가 짐작하지 않는다 — 없으면 암이 조용히 아무것에도 안 걸리거나 엉뚱한 것에 걸린다(감사 G-11).
                         if ( inoutDef._collision._listLayer.empty() )
                         {
@@ -166,10 +178,11 @@ namespace sw
                     else if ( XMLNode::isSameName( pName, "Occlusion" ) )
                     {
                         // 섹션이 있으면 흐린다 — `mode` 를 적지 않으면 Fade 다. 레이어는 `<Collision>` 과 같은 까닭으로 반드시 적는다.
-                        // readProperties 는 미리 넣은 값을 형식 기본값(None)으로 되돌리므로 Fade 는 기본값 인스턴스로 넘긴다.
-                        CameraOcclusionDef occlusionDefaults;
-                        occlusionDefaults._mode = CameraOcclusionMode::Fade;
-                        bValid                  = XMLFields::readProperties( child, &inoutDef._occlusion, &occlusionDefaults, *CameraOcclusionDef::StaticType(), context ) && bValid;
+                        // 섹션이 있을 때의 기본값 Fade 는 부르는 쪽이 정한 값이라 새 값에 넣고 덮어 읽는다(형식 기본값은 섹션이 없을 때의 None).
+                        CameraOcclusionDef occlusion;
+                        occlusion._mode     = CameraOcclusionMode::Fade;
+                        bValid              = XMLFields::overlayProperties( child, occlusion, context ) && bValid;
+                        inoutDef._occlusion = occlusion;
                         if ( inoutDef._occlusion._listLayer.empty() )
                         {
                             context.addError( "CameraPreset.OcclusionNeedsLayers", "preset '%#' <Occlusion> needs layers (the physics layers whose objects fade)", inoutDef._id.c_str() );
@@ -178,15 +191,21 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "Noise" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._noise, context ) && bValid;
+                        auto [noise, bNoiseRead] = XMLFields::readProperties<CameraNoiseDef>( child, context );
+                        inoutDef._noise          = std::move( noise );
+                        bValid                   = bNoiseRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "HeadBob" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._headBob, context ) && bValid;
+                        auto [headBob, bHeadBobRead] = XMLFields::readProperties<CameraHeadBobDef>( child, context );
+                        inoutDef._headBob            = std::move( headBob );
+                        bValid                       = bHeadBobRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "Sweep" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._sweep, context ) && bValid;
+                        auto [sweep, bSweepRead] = XMLFields::readProperties<CameraSweepDef>( child, context );
+                        inoutDef._sweep          = std::move( sweep );
+                        bValid                   = bSweepRead && bValid;
                     }
                     else if ( XMLNode::isSameName( pName, "Dolly" ) )
                     {
@@ -194,7 +213,9 @@ namespace sw
                     }
                     else if ( XMLNode::isSameName( pName, "PostProcess" ) )
                     {
-                        bValid = XMLFields::readProperties( child, inoutDef._postProcess, context ) && bValid;
+                        auto [postProcess, bPostProcessRead] = XMLFields::readProperties<PostProcessValues>( child, context );
+                        inoutDef._postProcess                = std::move( postProcess );
+                        bValid                               = bPostProcessRead && bValid;
                     }
                     else
                     {
@@ -349,8 +370,8 @@ namespace sw
 
     bool CameraPresetCatalog::loadPreset( const XMLNode& node, ValidationContext& context )
     {
-        CameraPresetHeadParams head;
-        if ( XMLFields::readProperties( node, head, context ) == false )
+        auto [head, bHeadRead] = XMLFields::readProperties<CameraPresetHeadParams>( node, context );
+        if ( bHeadRead == false )
             return false;
         const utf8* const pID = head._id.c_str();
         CameraPresetDef   def;
@@ -390,8 +411,8 @@ namespace sw
 
     bool CameraPresetCatalog::loadContext( const XMLNode& node, ValidationContext& issues )
     {
-        CameraContextParams head;
-        if ( XMLFields::readProperties( node, head, issues ) == false )
+        auto [head, bHeadRead] = XMLFields::readProperties<CameraContextParams>( node, issues );
+        if ( bHeadRead == false )
             return false;
         if ( findContext( head._name ) != nullptr )
         {
@@ -405,8 +426,8 @@ namespace sw
         bool bValid       = true;
         for ( XMLNode mapNode = node.findChild( "Map" ); mapNode; mapNode = mapNode.findNextSibling( "Map" ) )
         {
-            CameraContextMap map;
-            if ( XMLFields::readProperties( mapNode, map, issues ) )
+            auto [map, bMapRead] = XMLFields::readProperties<CameraContextMap>( mapNode, issues );
+            if ( bMapRead )
                 context._listMap.push_back( map );
             else
                 bValid = false;

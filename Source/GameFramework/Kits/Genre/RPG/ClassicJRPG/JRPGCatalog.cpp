@@ -88,11 +88,8 @@ namespace sw
 
     bool JRPGCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = JRPGCatalogInternal;
-        JRPGClassDef def;
-        bool         bValid = XMLFields::readProperties( node, def, context,
-                                                         { "hp", "mp", "str", "agi", "vit", "intellect", "luck", "growHP", "growMP", "growStr", "growAgi", "growVit",
-                                                           "growIntellect", "growLuck" } );
+        using Internal     = JRPGCatalogInternal;
+        auto [def, bValid] = XMLFields::readProperties<JRPGClassDef>( node, context, { "hp", "mp", "str", "agi", "vit", "intellect", "luck", "growHP", "growMP", "growStr", "growAgi", "growVit", "growIntellect", "growLuck" } );
         // 능력치 판정은 문맥에 적고 배울 기술 읽기 앞에서 낸다.
         bValid = Internal::readStats( node, Internal::kArrStatName, context, def._arrBase ) && bValid;
         bValid = Internal::readStats( node, Internal::kArrGrowthName, context, def._arrGrowth ) && bValid;
@@ -103,8 +100,8 @@ namespace sw
 
     bool JRPGCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
     {
-        JRPGComboDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<JRPGComboDef>( node, context );
+        if ( bDefRead == false )
             return false;
         if ( def._listMemberID.size() < 2 )
         {
@@ -116,29 +113,29 @@ namespace sw
 
     bool JRPGCatalog::loadManual( const XMLNode& node, ValidationContext& context )
     {
-        JRPGManualDef def;
-        bool          bValid = XMLFields::readProperties( node, def, context );
-        bValid               = GameDataXML::readChildrenInto( node, "Stage", context, def._listStage ) && bValid;
+        auto [def, bValid] = XMLFields::readProperties<JRPGManualDef>( node, context );
+        bValid             = GameDataXML::readChildrenInto( node, "Stage", context, def._listStage ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _manualCatalog );
     }
 
     bool JRPGCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = JRPGCatalogInternal;
-        JRPGEnemyDef def;
-        bool         bValid = XMLFields::readProperties( node, def, context, { "hp", "mp", "str", "agi", "vit", "intellect", "luck" } );
-        bValid              = Internal::readStats( node, Internal::kArrStatName, context, def._arrStat ) && bValid;
-        bValid              = Internal::validateMaxHP( def._arrStat, node, context ) && bValid;
+        using Internal     = JRPGCatalogInternal;
+        auto [def, bValid] = XMLFields::readProperties<JRPGEnemyDef>( node, context, { "hp", "mp", "str", "agi", "vit", "intellect", "luck" } );
+        bValid             = Internal::readStats( node, Internal::kArrStatName, context, def._arrStat ) && bValid;
+        bValid             = Internal::validateMaxHP( def._arrStat, node, context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _enemyCatalog );
     }
 
     bool JRPGCatalog::loadArea( const XMLNode& node, ValidationContext& context )
     {
-        JRPGAreaDef def;
-        bool        bValid    = XMLFields::readProperties( node, def, context );
-        const auto  readGroup = [&]( const XMLNode& groupNode, JRPGEncounterGroup& outGroup )
+        PropertyReadResult<JRPGAreaDef> areaRead  = XMLFields::readProperties<JRPGAreaDef>( node, context );
+        JRPGAreaDef&                    def       = areaRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                            bValid    = areaRead._bValid;
+        const auto                      readGroup = [&]( const XMLNode& groupNode, JRPGEncounterGroup& outGroup )
         {
-            const bool bGroupRead = XMLFields::readProperties( groupNode, outGroup, context );
+            auto [group, bGroupRead] = XMLFields::readProperties<JRPGEncounterGroup>( groupNode, context );
+            outGroup                 = std::move( group );
             if ( outGroup._listEnemyID.empty() )
             {
                 context.addError( "JRPGCatalog.AreaGroupWithoutEnemies", "area '%#' has a <Group> without enemies", def._id.c_str() );

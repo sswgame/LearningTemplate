@@ -53,11 +53,10 @@ namespace sw
     bool ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
         // 형식 · 필수 · 범위는 스키마(ParkLayoutRootDef · ParkFlatRideDef · ParkCoasterDef)가 정한다. 여기에는 기본값 리터럴이 없다.
-        ParkLayoutRootDef rootDef;
-        const bool        bRoot = root.readProperties( rootDef, context );
-        _gatePosition           = float3{ rootDef._gateX, 0.0f, rootDef._gateZ };
-        _entryFee               = rootDef._entryFee;
-        _startingCash           = rootDef._startingCash;
+        auto [rootDef, bRoot] = root.readProperties<ParkLayoutRootDef>( context );
+        _gatePosition         = float3{ rootDef._gateX, 0.0f, rootDef._gateZ };
+        _entryFee             = rootDef._entryFee;
+        _startingCash         = rootDef._startingCash;
 
         _listPlacement.clear();
         /** 코스터는 설계 카탈로그를 받아야 해서 문맥을 든 읽는 쪽을 둔다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */
@@ -87,8 +86,8 @@ namespace sw
 
     bool ParkLayout::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        ThemeParkRules rules;
-        if ( XMLFields::readProperties( node, rules, context ) == false )
+        auto [rules, bRulesRead] = XMLFields::readProperties<ThemeParkRules>( node, context );
+        if ( bRulesRead == false )
         {
             context.addError( "ParkLayout.RulesInvalid", "<Rules> has missing or out-of-range values" );
             return false;
@@ -101,8 +100,8 @@ namespace sw
     bool ParkLayout::loadFlatRide( const XMLNode& node, ValidationContext& context )
     {
 
-        ParkFlatRideDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<ParkFlatRideDef>( node, context );
+        if ( bDefRead == false )
             return false;
         ParkRidePlacement placement;
         ParkRide&         ride     = placement._ride;
@@ -129,8 +128,8 @@ namespace sw
     bool ParkLayout::loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
 
-        ParkCoasterDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<ParkCoasterDef>( node, context );
+        if ( bDefRead == false )
             return false;
         const CoasterLayoutDef* pLayout = layouts.find( def._layout );
         if ( pLayout == nullptr )

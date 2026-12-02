@@ -73,9 +73,8 @@ namespace sw
 
     bool AdventureDungeonCatalog::loadDungeon( const XMLNode& dungeonNode, ValidationContext& context )
     {
-        AdventureDungeonDef dungeon;
-        bool                bValid   = XMLFields::readProperties( dungeonNode, dungeon, context );
-        const auto          readDoor = [&]( const XMLNode& node, LockDef& outDoor )
+        auto [dungeon, bValid] = XMLFields::readProperties<AdventureDungeonDef>( dungeonNode, context );
+        const auto readDoor    = [&]( const XMLNode& node, LockDef& outDoor )
         {
             const bool bDoorRead = outDoor.load( node, context );
             // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonProgress`)라 다른 아이템은 열 수단이 없다.

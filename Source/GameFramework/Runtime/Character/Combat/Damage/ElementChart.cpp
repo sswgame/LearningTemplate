@@ -108,8 +108,8 @@ namespace sw
 
     bool ElementChart::loadElement( const XMLNode& node, ValidationContext& context )
     {
-        ElementDeclParams element;
-        if ( XMLFields::readProperties( node, element, context ) == false )
+        auto [element, bElementRead] = XMLFields::readProperties<ElementDeclParams>( node, context );
+        if ( bElementRead == false )
             return false;
         addElement( element._id );
         return true;
@@ -118,8 +118,8 @@ namespace sw
     bool ElementChart::loadRule( const XMLNode& node, ValidationContext& context )
     {
 
-        ElementRuleParams rule; // 칸 · 배율 >= 0 은 PROPERTY 가 본다
-        if ( XMLFields::readProperties( node, rule, context ) == false )
+        auto [rule, bRuleRead] = XMLFields::readProperties<ElementRuleParams>( node, context ); // 칸 · 배율 >= 0 은 PROPERTY 가 본다
+        if ( bRuleRead == false )
             return false;
         if ( hasElement( rule._attack ) == false || hasElement( rule._defend ) == false )
         {
@@ -133,8 +133,8 @@ namespace sw
     bool ElementChart::loadStatus( const XMLNode& node, ValidationContext& context )
     {
 
-        ElementStatusChance entry; // 칸 · 확률 0..1 은 PROPERTY 가 본다
-        const bool          bEntryValid = XMLFields::readProperties( node, entry, context ) && hasElement( entry._element );
+        auto [entry, bEntryRead] = XMLFields::readProperties<ElementStatusChance>( node, context ); // 칸 · 확률 0..1 은 PROPERTY 가 본다
+        const bool bEntryValid   = bEntryRead && hasElement( entry._element );
         if ( bEntryValid == false )
         {
             context.addWarning( "ElementChart.StatusInvalidSkipped", "status '%#' on '%#' is invalid - skipped", entry._status.c_str(), entry._element.c_str() );

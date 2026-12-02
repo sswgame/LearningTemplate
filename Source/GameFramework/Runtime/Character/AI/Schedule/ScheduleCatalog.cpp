@@ -208,14 +208,14 @@ namespace sw
 
     void ScheduleCatalog::loadCalendar( const XMLNode& node, ValidationContext& context )
     {
-        (void)XMLFields::readProperties( node, _conditionSchema, context );
+        _conditionSchema = XMLFields::readProperties<ScheduleConditionSchema>( node, context )._value;
     }
 
     void ScheduleCatalog::loadPlace( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
         // 위치 없는 장소를 원점에 두지 않는다 — 읽히지 않으면 오류를 알리고 장소를 더하지 않는다(그 장소를 가리키는 약속이 "unknown place" 로 걸러진다).
-        SchedulePlaceDef place;
-        if ( XMLFields::readProperties( node, place, context ) )
+        auto [place, bPlaceRead] = XMLFields::readProperties<SchedulePlaceDef>( node, context );
+        if ( bPlaceRead )
             (void)_placeCatalog.add( place );
         else
             context.addError( "ScheduleCatalog.PlaceInvalidFieldsSkipped", "place '%#' has invalid fields - skipped", pID );
@@ -223,8 +223,8 @@ namespace sw
 
     void ScheduleCatalog::loadSpot( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
-        ScheduleSpotDef spot;
-        if ( XMLFields::readProperties( node, spot, context ) == false ) // 종류 · 위치 필수, 수용 >= 1
+        auto [spot, bSpotRead] = XMLFields::readProperties<ScheduleSpotDef>( node, context );
+        if ( bSpotRead == false ) // 종류 · 위치 필수, 수용 >= 1
             context.addError( "ScheduleCatalog.SpotInvalidFieldsSkipped", "spot '%#' has invalid fields - skipped", pID );
         else if ( spot._kind.empty() )
             context.addError( "ScheduleCatalog.SpotNoKindSkipped", "spot '%#' has no kind - skipped", pID );
@@ -234,8 +234,8 @@ namespace sw
 
     void ScheduleCatalog::loadInterrupt( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
-        ScheduleInterruptDef interrupt;
-        if ( XMLFields::readProperties( node, interrupt, context ) )
+        auto [interrupt, bInterruptRead] = XMLFields::readProperties<ScheduleInterruptDef>( node, context );
+        if ( bInterruptRead )
             (void)_interruptCatalog.add( interrupt );
         else
             context.addError( "ScheduleCatalog.InterruptInvalidFieldsSkipped", "interrupt '%#' has invalid fields - skipped", pID );
@@ -244,12 +244,11 @@ namespace sw
     void ScheduleCatalog::loadAppointment( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
         using Internal = ScheduleCatalogInternal;
-        ScheduleAppointmentDef appointment;
         // 시각(H:MM)과 조건 속성은 손으로 읽는다.
-        bool bValid              = XMLFields::readProperties( node, appointment, context, { "start", "end" }, &ScheduleCondition::isConditionAttribute );
-        appointment._startMinute = Internal::readClock( node, "start", context, pID, bValid ).value_or( -1 );
-        appointment._endMinute   = Internal::readClock( node, "end", context, pID, bValid ).value_or( -1 );
-        bValid                   = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
+        auto [appointment, bValid] = XMLFields::readProperties<ScheduleAppointmentDef>( node, context, { "start", "end" }, &ScheduleCondition::isConditionAttribute );
+        appointment._startMinute   = Internal::readClock( node, "start", context, pID, bValid ).value_or( -1 );
+        appointment._endMinute     = Internal::readClock( node, "end", context, pID, bValid ).value_or( -1 );
+        bValid                     = appointment._condition.load( node, _conditionSchema, context, pID ) && bValid;
         if ( bValid && ( appointment._startMinute < 0 || appointment._endMinute <= appointment._startMinute ) )
         {
             context.addError( "Schedule.AppointmentTimeOrder", "appointment '%#' needs start < end - skipped", pID );
@@ -276,8 +275,8 @@ namespace sw
 
     void ScheduleCatalog::loadArchetype( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
-        ScheduleArchetypeDef archetype;
-        if ( XMLFields::readProperties( node, archetype, context ) == false )
+        auto [archetype, bArchetypeRead] = XMLFields::readProperties<ScheduleArchetypeDef>( node, context );
+        if ( bArchetypeRead == false )
             return;
         readRoutineChildren( node, context, "archetype", pID, archetype._listRoutine );
         (void)_archetypeCatalog.add( archetype );
@@ -285,8 +284,8 @@ namespace sw
 
     bool ScheduleCatalog::loadNPC( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
-        NPCScheduleDef npc;
-        if ( XMLFields::readProperties( node, npc, context ) == false ) // 속도 >= 0.01 은 PROPERTY 가 본다
+        auto [npc, bNPCRead] = XMLFields::readProperties<NPCScheduleDef>( node, context );
+        if ( bNPCRead == false ) // 속도 >= 0.01 은 PROPERTY 가 본다
         {
             context.addError( "ScheduleCatalog.NpcInvalidFieldsSkipped", "npc '%#' has invalid fields - skipped", pID );
             return false;
@@ -307,9 +306,8 @@ namespace sw
 
     void ScheduleCatalog::loadEvent( const XMLNode& node, ValidationContext& context, const utf8* pID )
     {
-        ScheduleEventDef event;
-        bool             bValid = XMLFields::readProperties( node, event, context, {}, &ScheduleCondition::isConditionAttribute );
-        bValid                  = event._condition.load( node, _conditionSchema, context, pID ) && bValid;
+        auto [event, bValid] = XMLFields::readProperties<ScheduleEventDef>( node, context, {}, &ScheduleCondition::isConditionAttribute );
+        bValid               = event._condition.load( node, _conditionSchema, context, pID ) && bValid;
         if ( bValid == false )
         {
             context.addError( "ScheduleCatalog.EventInvalidFieldsSkipped", "event '%#' has invalid fields - skipped", pID );
@@ -330,7 +328,8 @@ namespace sw
 
     bool ScheduleCatalog::readRoutine( const XMLNode& node, ValidationContext& context, string_view ownerName, ScheduleRoutineDef& outRoutine ) const
     {
-        bool bValid = XMLFields::readProperties( node, outRoutine, context, {}, &ScheduleCondition::isConditionAttribute );
+        auto [routineDef, bValid] = XMLFields::readProperties<ScheduleRoutineDef>( node, context, {}, &ScheduleCondition::isConditionAttribute );
+        outRoutine                = std::move( routineDef );
         if ( outRoutine._id.empty() )
         {
             context.addError( "ScheduleCatalog.RoutineWithoutIdSkipped", "'%#' has a <Routine> without an id - skipped", ownerName );
@@ -375,9 +374,10 @@ namespace sw
         using Internal   = ScheduleCatalogInternal;
         outTailEndMinute = -1;
         // 시각은 시계 표기이고 자정 넘김은 칸이 아니라 시각을 고치는 표시다.
-        bool bPropertiesValid      = XMLFields::readProperties( node, outBlock, context, { "start", "end", "overnight", "onStart", "onEnd" }, &ScheduleCondition::isConditionAttribute );
-        bPropertiesValid           = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
-        const utf8* const pOnStart = node.findAttribute( "onStart" );
+        auto [blockDef, bPropertiesValid] = XMLFields::readProperties<ScheduleBlockDef>( node, context, { "start", "end", "overnight", "onStart", "onEnd" }, &ScheduleCondition::isConditionAttribute );
+        outBlock                          = std::move( blockDef );
+        bPropertiesValid                  = outBlock._condition.load( node, _conditionSchema, context, ownerName ) && bPropertiesValid;
+        const utf8* const pOnStart        = node.findAttribute( "onStart" );
         if ( pOnStart != nullptr )
             bPropertiesValid = GameActionCall::compileText( pOnStart, context.getSourceLabel(), outBlock._onStart ) && bPropertiesValid;
         const utf8* const pOnEnd = node.findAttribute( "onEnd" );

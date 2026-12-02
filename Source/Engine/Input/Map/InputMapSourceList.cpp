@@ -70,8 +70,8 @@ namespace sw
         vector<AssetID> listListed;
         for ( XMLNode line = root.findChild( kSettingsElement ); line.isValid(); line = line.findNextSibling( kSettingsElement ) )
         {
-            InputMapSourceLine params;
-            if ( XMLFields::readPropertiesAndReport( line, params, sourceName ) == false || params._path.isSet() == false )
+            auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<InputMapSourceLine>( line, sourceName );
+            if ( bParamsRead == false || params._path.isSet() == false )
             {
                 SW_LOG_ERROR_ID( "InputMapSourceList.LineInvalid", "Input map bundle %#: an <%#> line needs path=\"<input map>\" and nothing else", sourceName, kSettingsElement );
                 return false;

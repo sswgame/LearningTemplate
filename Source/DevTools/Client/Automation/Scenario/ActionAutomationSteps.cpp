@@ -73,18 +73,14 @@ namespace sw
 
             static expected<void> validateAction( const AutomationStep& step )
             {
-                AutomationActionParams params;
-                return step.readProperties( params )
-                    .and_then( [&]()
-                { return validateDurationChoice( params._hold, params._holdSeconds, "hold", "holdSeconds" ); } )
-                    .and_then( [&]()
-                { return validateDurationChoice( params._interval, params._intervalSeconds, "interval", "intervalSeconds" ); } );
+                return step.readProperties<AutomationActionParams>().and_then( []( const AutomationActionParams& params )
+                { return validateDurationChoice( params._hold, params._holdSeconds, "hold", "holdSeconds" ).and_then( [&]()
+                  { return validateDurationChoice( params._interval, params._intervalSeconds, "interval", "intervalSeconds" ); } ); } );
             }
 
             static expected<void> validateAxis( const AutomationStep& step )
             {
-                AutomationActionAxisParams params;
-                return step.readProperties( params ).and_then( [&]()
+                return step.readProperties<AutomationActionAxisParams>().and_then( []( const AutomationActionAxisParams& params )
                 { return validateDurationChoice( params._frames, params._holdSeconds, "frames", "holdSeconds" ); } );
             }
 

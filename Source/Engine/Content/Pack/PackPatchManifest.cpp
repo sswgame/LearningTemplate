@@ -121,8 +121,8 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestNo", "Pack patch manifest %# has no <%#> root", sourceName, PackPatchInternal::kRootName );
             return false;
         }
-        PackPatchManifestParams params;
-        if ( XMLFields::readPropertiesAndReport( root, params, sourceName ) == false )
+        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<PackPatchManifestParams>( root, sourceName );
+        if ( bParamsRead == false )
             return false; // 읽기가 원소 · 속성 이름으로 오류를 남겼다
         if ( params._from == params._to )
         {
@@ -163,8 +163,8 @@ namespace sw
         outManifest._packFileName = params._pack;
         for ( XMLNode removed = root.findChild( PackPatchInternal::kRemovedName ); removed.isValid(); removed = removed.findNextSibling( PackPatchInternal::kRemovedName ) )
         {
-            PackPathFields removedProperties;
-            if ( XMLFields::readPropertiesAndReport( removed, removedProperties, sourceName ) == false || removedProperties._hash.empty() == false )
+            auto [removedProperties, bRemovedPropertiesRead] = XMLFields::readPropertiesAndReport<PackPathFields>( removed, sourceName );
+            if ( bRemovedPropertiesRead == false || removedProperties._hash.empty() == false )
                 return false;
             outManifest._listRemovedPath.push_back( removedProperties._path );
         }
@@ -209,8 +209,8 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackBuildRecordNo", "Pack build record %# has no <%#> root", sourceName, PackPatchInternal::kRecordRoot );
             return false;
         }
-        PackBuildRecordParams params;
-        if ( XMLFields::readPropertiesAndReport( root, params, sourceName ) == false )
+        auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<PackBuildRecordParams>( root, sourceName );
+        if ( bParamsRead == false )
             return false; // 옛 기록(patching 이 없는 것)은 다시 굽는다 — 없는 값을 Chain 으로 보지 않는다
         if ( params._patching == PackPatchInternal::kPatchingChain )
         {
@@ -243,8 +243,8 @@ namespace sw
         unordered_map<string, uint64> mapPathToHash;
         for ( XMLNode entry = root.findChild( PackPatchInternal::kEntryName ); entry.isValid(); entry = entry.findNextSibling( PackPatchInternal::kEntryName ) )
         {
-            PackPathFields entryParams;
-            if ( XMLFields::readPropertiesAndReport( entry, entryParams, sourceName ) == false )
+            auto [entryParams, bEntryParamsRead] = XMLFields::readPropertiesAndReport<PackPathFields>( entry, sourceName );
+            if ( bEntryParamsRead == false )
                 return false;
             PackContentEntry content;
             content._path = entryParams._path;

@@ -78,11 +78,11 @@ namespace sw
             /** @brief `AdvanceGameTime` 은 `minutes` · `hours` · `toHour`(다음 그 시각, 0..24) 중 정확히 하나를 받습니다. */
             static expected<void> validateAdvanceGameTime( const AutomationStep& step )
             {
-                AdvanceGameTimeParams params;
-                const expected<void>  read = step.readProperties( params );
+                const expected<AdvanceGameTimeParams> read = step.readProperties<AdvanceGameTimeParams>();
                 if ( read.has_value() == false )
-                    return read;
-                const uint32 count = ( params._minutes >= 0.0f ? 1u : 0u ) + ( params._hours >= 0.0f ? 1u : 0u ) + ( params._toHour >= 0.0f ? 1u : 0u );
+                    return unexpected( read.error() );
+                const AdvanceGameTimeParams& params = *read;
+                const uint32                 count  = ( params._minutes >= 0.0f ? 1u : 0u ) + ( params._hours >= 0.0f ? 1u : 0u ) + ( params._toHour >= 0.0f ? 1u : 0u );
                 if ( count == 1 )
                     return {};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of minutes · hours · toHour" } );

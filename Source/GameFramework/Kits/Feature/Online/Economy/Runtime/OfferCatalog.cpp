@@ -30,7 +30,8 @@ namespace sw
         template <typename TLeg>
         bool readOfferLeg( const XMLNode& node, const utf8* pAssetAttribute, LedgerAssetID TLeg::* pAssetID, ValidationContext& context, TLeg& outLeg )
         {
-            const bool                    bRead   = XMLFields::readProperties( node, outLeg, context, { string_view( pAssetAttribute ) } );
+            auto [leg, bRead]                     = XMLFields::readProperties<TLeg>( node, context, { string_view( pAssetAttribute ) } );
+            outLeg                                = std::move( leg );
             const utf8* const             pText   = node.findAttribute( pAssetAttribute );
             const optional<LedgerAssetID> assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
             if ( assetID.has_value() == false )
@@ -101,10 +102,9 @@ namespace sw
 
     bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )
     {
-        OfferDef def;
-        bool     bValid = XMLFields::readProperties( node, def, context );
-        bValid          = GameDataXML::readChildrenInto( node, "Price", def._listPrice, [&context]( const XMLNode& child, OfferPrice& outPrice )
-                 { return readOfferLeg( child, "currency", &OfferPrice::_currencyID, context, outPrice ); } ) &&
+        auto [def, bValid] = XMLFields::readProperties<OfferDef>( node, context );
+        bValid             = GameDataXML::readChildrenInto( node, "Price", def._listPrice, [&context]( const XMLNode& child, OfferPrice& outPrice )
+                    { return readOfferLeg( child, "currency", &OfferPrice::_currencyID, context, outPrice ); } ) &&
                  bValid;
         bValid = GameDataXML::readChildrenInto( node, "Grant", def._listGrant, [&context]( const XMLNode& child, OfferGrant& outGrant )
         { return readOfferLeg( child, "asset", &OfferGrant::_assetID, context, outGrant ); } ) &&

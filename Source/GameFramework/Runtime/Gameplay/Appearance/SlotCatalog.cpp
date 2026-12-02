@@ -29,9 +29,8 @@ namespace sw
         {
             if ( child.isNamed( "Slot" ) )
             {
-                AppearanceSlotDef slot;
-                (void)AppearanceXMLUtil::readProperties( child, slot, context, sourceName ); // 오류는 보고서에 쌓인다
-                if ( slot._accept.empty() )                                                  // 적지 않으면 슬롯 이름
+                AppearanceSlotDef slot = AppearanceXMLUtil::readProperties<AppearanceSlotDef>( child, context, sourceName )._value; // 오류는 보고서에 쌓인다
+                if ( slot._accept.empty() )                                                                                         // 적지 않으면 슬롯 이름
                     slot._accept = slot._name;
                 if ( slot._name.empty() )
                     context.addError( "Appearance.NameEmpty", "%#: <Slot> without a name", sourceName );
@@ -42,8 +41,7 @@ namespace sw
             }
             else if ( child.isNamed( "Occupancy" ) )
             {
-                SlotOccupancyDef occupancy;
-                (void)AppearanceXMLUtil::readProperties( child, occupancy, context, sourceName, { "slots" } );
+                SlotOccupancyDef occupancy = AppearanceXMLUtil::readProperties<SlotOccupancyDef>( child, context, sourceName, { "slots" } )._value;
                 AppearanceXMLUtil::readNameList( child, "slots", occupancy._listSlot, context );
                 if ( occupancy._id.empty() || occupancy._listSlot.size() < 2 )
                     context.addError( "Appearance.OccupancyShape", "%#: <Occupancy> needs an id and at least two slots", sourceName );

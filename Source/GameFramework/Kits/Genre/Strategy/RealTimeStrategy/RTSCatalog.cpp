@@ -34,8 +34,8 @@ namespace sw
     uint32 RTSCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        RTSCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) )
+        auto [rootDef, bRootDefRead] = root.readProperties<RTSCatalogRootDef>( context );
+        if ( bRootDefRead )
             _supplyMax = rootDef._supplyMax;
         using Element                          = XMLCatalogElement<RTSCatalog>;
         static constexpr Element kArrElement[] = {
@@ -55,8 +55,8 @@ namespace sw
 
     bool RTSCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        RTSRules rules;
-        if ( XMLFields::readProperties( node, rules, context ) == false )
+        auto [rules, bRulesRead] = XMLFields::readProperties<RTSRules>( node, context );
+        if ( bRulesRead == false )
         {
             context.addError( "RTSCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
             return false;
@@ -68,8 +68,9 @@ namespace sw
 
     bool RTSCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
-        RTSUnitDef def;
-        bool       bValid = XMLFields::readProperties( node, def, context, { "targets" } );
+        PropertyReadResult<RTSUnitDef> unitRead = XMLFields::readProperties<RTSUnitDef>( node, context, { "targets" } );
+        RTSUnitDef&                    def      = unitRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                           bValid   = unitRead._bValid;
         // 공격 대상은 적었으면 그것만이다(적지 않으면 지상). 모르는 이름은 오류다.
         const string_view targets = node.getAttributeText( "targets" );
         if ( targets.empty() == false )

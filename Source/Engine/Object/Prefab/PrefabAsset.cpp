@@ -193,8 +193,8 @@ namespace sw
             {
                 for ( XMLNode element = parent.findChild( kNestedInstance ); element.isValid(); element = element.findNextSibling( kNestedInstance ) )
                 {
-                    PrefabInstanceParams params;
-                    if ( XMLFields::readProperties( element, params, context ) == false )
+                    auto [params, bParamsRead] = XMLFields::readProperties<PrefabInstanceParams>( element, context );
+                    if ( bParamsRead == false )
                         return false;
                     PrefabInstanceNode node{};
                     node._name        = std::move( params._name );
@@ -628,10 +628,9 @@ namespace sw
 
         // 루트 칸과 배치 노드의 판정은 문맥 하나에 적고 둘을 다 읽은 자리에서 낸다.
         ValidationContext          context( sourceName );
-        PrefabRootParams           rootParams;
         vector<PrefabInstanceNode> listNode;
-        const bool                 bRootRead  = XMLFields::readProperties( root, rootParams, context, { "formatVersion", DataInheritance::kBaseAttribute } );
-        const bool                 bNodesRead = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, listNode, context ) &&
+        auto [rootParams, bRootRead] = XMLFields::readProperties<PrefabRootParams>( root, context, { "formatVersion", DataInheritance::kBaseAttribute } );
+        const bool bNodesRead        = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::invalid_index::kInt32, listNode, context ) &&
                                 PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
         (void)context.report();
         if ( bNodesRead == false )

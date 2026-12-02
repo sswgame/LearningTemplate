@@ -28,8 +28,8 @@ namespace sw
             bool bValid = true;
             for ( XMLNode item = rewardNode.findChild( "Item" ); item; item = item.findNextSibling( "Item" ) )
             {
-                QuestRewardItemRowDef row;
-                if ( XMLFields::readProperties( item, row, context ) == false )
+                auto [row, bRowRead] = XMLFields::readProperties<QuestRewardItemRowDef>( item, context );
+                if ( bRowRead == false )
                 {
                     bValid = false;
                     continue;
@@ -38,8 +38,8 @@ namespace sw
             }
             bValid = GameDataXML::readChildrenInto( rewardNode, "Action", outReward._listAction, [&]( const XMLNode& action, GameActionCall& outCall )
             {
-                QuestRewardActionRowDef row;
-                return XMLFields::readProperties( action, row, context ) && GameActionCall::compileText( row._call, context.getSourceLabel(), outCall );
+                auto [row, bRowRead] = XMLFields::readProperties<QuestRewardActionRowDef>( action, context );
+                return bRowRead && GameActionCall::compileText( row._call, context.getSourceLabel(), outCall );
             } ) && bValid;
             return bValid;
         }
@@ -64,8 +64,7 @@ namespace sw
     {
 
         // 기본값 · 범위는 스키마가 정한다. 칸 하나라도 오류면 그 퀘스트를 넣지 않는다(오류는 readProperties 가 남긴다).
-        QuestDef quest;
-        bool     bValid = XMLFields::readProperties( questNode, quest, context );
+        auto [quest, bValid] = XMLFields::readProperties<QuestDef>( questNode, context );
         if ( quest._id.empty() )
             return false;
         const utf8* const pID = quest._id.c_str();
@@ -73,18 +72,18 @@ namespace sw
             quest._name = pID;
         for ( XMLNode stageNode = questNode.findChild( "Stage" ); stageNode; stageNode = stageNode.findNextSibling( "Stage" ) )
         {
-            QuestStage stage;
-            bValid = XMLFields::readProperties( stageNode, stage, context ) && bValid;
+            auto [stage, bStageRead] = XMLFields::readProperties<QuestStage>( stageNode, context );
+            bValid                   = bStageRead && bValid;
             for ( XMLNode node = stageNode.findChild( "Objective" ); node; node = node.findNextSibling( "Objective" ) )
             {
-                QuestObjective objective;
-                bValid = XMLFields::readProperties( node, objective, context ) && bValid;
+                auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
+                bValid                           = bObjectiveRead && bValid;
                 stage._listObjective.push_back( objective );
             }
             for ( XMLNode node = stageNode.findChild( "Branch" ); node; node = node.findNextSibling( "Branch" ) )
             {
-                QuestBranch branch;
-                bValid = XMLFields::readProperties( node, branch, context ) && bValid;
+                auto [branch, bBranchRead] = XMLFields::readProperties<QuestBranch>( node, context );
+                bValid                     = bBranchRead && bValid;
                 stage._listBranch.push_back( branch );
             }
             bValid = readQuestReward( stageNode, context, stage._reward ) && bValid;

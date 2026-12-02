@@ -1375,10 +1375,11 @@ namespace sw
             return false;
 
         // 루트 칸(이름 · 셰이더 · 알파 모드)은 스키마로 읽는다 — 적지 않은 알파 모드는 불투명이고, 모르는 이름은 로드 오류다(불투명으로 조용히 가지 않는다). 렌더 상태 칸은 뒤의 `parseRenderProperties` 가 읽는다.
-        MaterialRootParams rootParams;
-        const string_view  sourceName{ root.getAttributeText( "name" ) };
-        if ( XMLFields::readPropertiesAndReport( root, rootParams, sourceName, { "formatVersion" }, &MaterialXML::isRenderStateAttribute ) == false )
+        const string_view                      sourceName{ root.getAttributeText( "name" ) };
+        PropertyReadResult<MaterialRootParams> rootRead = XMLFields::readPropertiesAndReport<MaterialRootParams>( root, sourceName, { "formatVersion" }, &MaterialXML::isRenderStateAttribute );
+        if ( rootRead._bValid == false )
             return false;
+        const MaterialRootParams& rootParams = rootRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
         // 정의는 새 값에 읽고 다 읽었을 때만 옮긴다. 진 다시 읽기(에디터 미리보기)가 그리던 머티리얼을 반쯤 바꾸지 않게.
         vector<MaterialProperty> listProperty;
         const bool               bRead = StagedRead::into( _desc, [&]( MaterialDef& desc )

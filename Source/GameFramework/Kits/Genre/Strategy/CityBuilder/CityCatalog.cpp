@@ -37,8 +37,8 @@ namespace sw
 
     bool CityCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        CityRules rules;
-        if ( XMLFields::readProperties( node, rules, context ) == false )
+        auto [rules, bRulesRead] = XMLFields::readProperties<CityRules>( node, context );
+        if ( bRulesRead == false )
         {
             context.addError( "CityCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
             return false;
@@ -51,8 +51,8 @@ namespace sw
     uint32 CityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류이며 파일째 실패다(readProperties 가 남긴다).
-        CityCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) )
+        auto [rootDef, bRootDefRead] = root.readProperties<CityCatalogRootDef>( context );
+        if ( bRootDefRead )
             _roadCost = rootDef._roadCost;
         _listHouseLevel.clear();
         using Element                          = XMLCatalogElement<CityCatalog>;
@@ -93,8 +93,7 @@ namespace sw
 
     bool CityCatalog::loadBuilding( const XMLNode& node, ValidationContext& context )
     {
-        CityBuildingDef building;
-        bool            bValid = XMLFields::readProperties( node, building, context );
+        auto [building, bValid] = XMLFields::readProperties<CityBuildingDef>( node, context );
         // 땅 조건 · 서비스는 적었을 때만 있다. 없는 행의 이름은 오류다.
         if ( building._requiredTerrain.empty() == false )
         {
@@ -129,8 +128,7 @@ namespace sw
 
     bool CityCatalog::loadHouseLevel( const XMLNode& node, ValidationContext& context )
     {
-        CityHouseLevelDef level;
-        bool              bValid = XMLFields::readProperties( node, level, context );
+        auto [level, bValid] = XMLFields::readProperties<CityHouseLevelDef>( node, context );
         for ( const hashed_string& serviceID : level._listRequiredService )
         {
             if ( const optional<int32> service = _serviceCatalog.findIndex( serviceID ) )

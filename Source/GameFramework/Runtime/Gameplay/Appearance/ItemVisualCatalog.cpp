@@ -97,8 +97,7 @@ namespace sw
             /** @brief 머티리얼 값 원소(`<Material name value part section>`) 하나를 읽습니다. 값은 스칼라 · 벡터 네 모양이다(`readShaderValue`). */
             static AppearanceMaterialValueDef readMaterialValue( const XMLNode& node, ValidationContext& context, string_view sourceName )
             {
-                AppearanceMaterialValueDef value;
-                (void)AppearanceXMLUtil::readProperties( node, value, context, sourceName, { "value" } );
+                AppearanceMaterialValueDef value = AppearanceXMLUtil::readProperties<AppearanceMaterialValueDef>( node, context, sourceName, { "value" } )._value;
                 AppearanceXMLUtil::readShaderValue( node, "value", value._value, context, sourceName );
                 return value;
             }
@@ -107,8 +106,8 @@ namespace sw
             static void readSection( const XMLNode& node, vector<AppearanceSectionDef>& inoutListSection, ValidationContext& context, string_view sourceName, const hashed_string& visualID,
                                      const hashed_string& partName )
             {
-                AppearanceSectionDef section;
-                if ( AppearanceXMLUtil::readProperties( node, section, context, sourceName, { "groups" } ) == false )
+                auto [section, bSectionRead] = AppearanceXMLUtil::readProperties<AppearanceSectionDef>( node, context, sourceName, { "groups" } );
+                if ( bSectionRead == false )
                     return; // 빠진 이름 · 머티리얼은 위 읽기가 보고서에 남겼다
                 AppearanceXMLUtil::readNameList( node, "groups", section._listGroup, context );
                 if ( VectorUtil::containsBy<&AppearanceSectionDef::_name>( inoutListSection, section._name ) )
@@ -174,8 +173,7 @@ namespace sw
                 const bool  bModification = inoutPart._kind == AppearancePartKind::BodyModification;
                 if ( XMLNode::isSameName( pName, "Variant" ) && bModification == false )
                 {
-                    AppearancePartVariantDef variant;
-                    (void)AppearanceXMLUtil::readProperties( child, variant, context, sourceName ); // 에셋 칸 중 무엇을 쓰는지는 부품 종류가 정한다(`pickAsset`)
+                    AppearancePartVariantDef variant = AppearanceXMLUtil::readProperties<AppearancePartVariantDef>( child, context, sourceName )._value; // 에셋 칸 중 무엇을 쓰는지는 부품 종류가 정한다(`pickAsset`)
                     reportMisplacedAssetAttributes( child, variant, inoutPart._kind, context, sourceName, visualID );
                     readVariantChildren( child, inoutPart, variant, context, sourceName, visualID );
                     variant._asset = pickAsset( inoutPart._kind, variant );
@@ -188,8 +186,7 @@ namespace sw
                 }
                 else if ( XMLNode::isSameName( pName, "MaterialVariant" ) && bModification == false )
                 {
-                    AppearancePartVariantDef variant;
-                    (void)AppearanceXMLUtil::readProperties( child, variant, context, sourceName, {} );
+                    AppearancePartVariantDef variant = AppearanceXMLUtil::readProperties<AppearancePartVariantDef>( child, context, sourceName, {} )._value;
                     readVariantChildren( child, inoutPart, variant, context, sourceName, visualID );
                     // 에셋 칸은 메시 변형(`<Variant>`)의 것이다 — 머티리얼 변형이 적으면 읽히고 쓰이지 않으므로 오류다.
                     if ( variant._meshAsset.empty() == false || variant._prefabAsset.empty() == false || variant._spriteAsset.empty() == false )
@@ -211,8 +208,7 @@ namespace sw
                 }
                 else if ( XMLNode::isSameName( pName, "Morph" ) && bModification )
                 {
-                    AppearanceMorphDef morph;
-                    (void)AppearanceXMLUtil::readProperties( child, morph, context, sourceName, {} );
+                    AppearanceMorphDef morph = AppearanceXMLUtil::readProperties<AppearanceMorphDef>( child, context, sourceName, {} )._value;
                     inoutPart._listMorph.push_back( morph );
                 }
                 else if ( XMLNode::isSameName( pName, "Material" ) && bModification )
@@ -221,8 +217,8 @@ namespace sw
                 }
                 else if ( XMLNode::isSameName( pName, "ChannelMaterial" ) && bModification == false )
                 {
-                    AppearanceChannelMaterialDef channelMaterial;
-                    if ( AppearanceXMLUtil::readProperties( child, channelMaterial, context, sourceName, {} ) == false )
+                    auto [channelMaterial, bChannelMaterialRead] = AppearanceXMLUtil::readProperties<AppearanceChannelMaterialDef>( child, context, sourceName, {} );
+                    if ( bChannelMaterialRead == false )
                         return; // 빠진 칸은 위 읽기가 보고서에 남겼다
                     if ( channelMaterial._channelMax <= channelMaterial._channelMin )
                     {
@@ -250,9 +246,9 @@ namespace sw
 
             static void readPart( const XMLNode& node, ItemVisualDef& inoutVisual, ValidationContext& context, string_view sourceName )
             {
-                AppearancePartDef part;
                 // 에셋은 종류가 속성을 정하고, 배치 · 충격 · 깃발은 적었는지가 기본값을 가른다.
-                if ( AppearanceXMLUtil::readProperties( node, part, context, sourceName, { "socket", "offset", "rotation", "deforms", "breakable", "impulse" } ) == false )
+                auto [part, bPartRead] = AppearanceXMLUtil::readProperties<AppearancePartDef>( node, context, sourceName, { "socket", "offset", "rotation", "deforms", "breakable", "impulse" } );
+                if ( bPartRead == false )
                     return;
                 if ( part._name.empty() || inoutVisual.findPart( part._name ) != nullptr )
                 {
@@ -378,8 +374,8 @@ namespace sw
 
             static void readDamageStage( const XMLNode& node, ItemVisualDef& inoutVisual, ValidationContext& context, string_view sourceName )
             {
-                AppearanceDamageStageDef stage;
-                if ( AppearanceXMLUtil::readProperties( node, stage, context, sourceName, {} ) == false )
+                auto [stage, bStageRead] = AppearanceXMLUtil::readProperties<AppearanceDamageStageDef>( node, context, sourceName, {} );
+                if ( bStageRead == false )
                     return;
                 const float32 previous            = inoutVisual._listDamageStage.empty() ? 0.0f : inoutVisual._listDamageStage.back()._threshold;
                 const bool    bOrdered            = previous < stage._threshold && stage._threshold <= 1.0f;
@@ -434,8 +430,8 @@ namespace sw
             /** @brief 몸 채널 층(`<BodyChannel name value priority blend/>`)을 읽습니다. 같은 채널을 두 번 적으면 오류입니다(어느 층이 이기는지 모호하다). */
             static void readBodyChannel( const XMLNode& node, ItemVisualDef& inoutVisual, ValidationContext& context, string_view sourceName )
             {
-                BodyChannelLayerDef layer;
-                if ( AppearanceXMLUtil::readProperties( node, layer, context, sourceName ) == false )
+                auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<BodyChannelLayerDef>( node, context, sourceName );
+                if ( bLayerRead == false )
                     return;
                 if ( VectorUtil::containsBy<&BodyChannelLayerDef::_name>( inoutVisual._listBodyChannel, layer._name ) )
                     context.addError( "Appearance.BodyChannelRepeated", "%#: visual '%#' repeats body channel '%#'", sourceName, inoutVisual._id.c_str(), layer._name.c_str() );
@@ -458,7 +454,8 @@ namespace sw
 
             static void readVisual( const XMLNode& node, ItemVisualDef& outVisual, ValidationContext& context, string_view sourceName )
             {
-                (void)AppearanceXMLUtil::readProperties( node, outVisual, context, sourceName, { "id", "tags" } );
+                // 부르는 쪽이 손 읽기 칸(id)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 남는다.
+                (void)AppearanceXMLUtil::overlayProperties( node, outVisual, context, sourceName, { "id", "tags" } );
                 AppearanceXMLUtil::readTags( node, "tags", outVisual._tags );
                 // 부품을 먼저 모두 읽는다. 상태와 피해 단계가 파일 안의 순서와 상관없이 부품을 가리킬 수 있게 하기 위해서다.
                 for ( XMLNode child = node.findChild( "Part" ); child; child = child.findNextSibling( "Part" ) )

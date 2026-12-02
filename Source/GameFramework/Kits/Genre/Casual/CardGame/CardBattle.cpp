@@ -99,17 +99,15 @@ namespace sw
 
     bool CardBattleCatalog::loadCard( const XMLNode& node, ValidationContext& context )
     {
-        CardBattleCardDef def;
-        const bool        bRead    = XMLFields::readProperties( node, def, context, { "effects" } );
-        const bool        bEffects = CardBattleInternal::readEffects( node, "effects", def._id, context, def._listEffect );
+        auto [def, bRead]   = XMLFields::readProperties<CardBattleCardDef>( node, context, { "effects" } );
+        const bool bEffects = CardBattleInternal::readEffects( node, "effects", def._id, context, def._listEffect );
         return bRead && bEffects && add( def ) >= 0;
     }
 
     bool CardBattleCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
-        CardBattleEnemyDef def;
-        const bool         bRead    = XMLFields::readProperties( node, def, context, { "intents" } );
-        const bool         bIntents = CardBattleInternal::readEffects( node, "intents", def._id, context, def._listIntent );
+        auto [def, bRead]   = XMLFields::readProperties<CardBattleEnemyDef>( node, context, { "intents" } );
+        const bool bIntents = CardBattleInternal::readEffects( node, "intents", def._id, context, def._listIntent );
         return bRead && bIntents && _enemyCatalog.add( def ) >= 0;
     }
 

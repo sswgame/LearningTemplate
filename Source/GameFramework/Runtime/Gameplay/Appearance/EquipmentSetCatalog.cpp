@@ -20,7 +20,7 @@ namespace sw
 
             [[nodiscard]] static bool readPiece( const XMLNode& node, EquipmentSetPieceDef& outPiece, ValidationContext& context, string_view sourceName, const hashed_string& setID )
             {
-                (void)AppearanceXMLUtil::readProperties( node, outPiece, context, sourceName, { "items" } ); // 오류는 보고서에 쌓인다
+                outPiece = AppearanceXMLUtil::readProperties<EquipmentSetPieceDef>( node, context, sourceName, { "items" } )._value; // 오류는 보고서에 쌓인다
                 AppearanceXMLUtil::readNameList( node, "items", outPiece._listItem, context );
                 if ( outPiece._slot.empty() || outPiece._listItem.empty() )
                 {
@@ -52,8 +52,7 @@ namespace sw
                 AppearanceXMLUtil::reportUnknownChild( root, setNode, context, sourceName );
                 continue;
             }
-            EquipmentSetDef def;
-            (void)AppearanceXMLUtil::readProperties( setNode, def, context, sourceName );
+            EquipmentSetDef def = AppearanceXMLUtil::readProperties<EquipmentSetDef>( setNode, context, sourceName )._value;
             if ( def._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findSet( def._id ) != nullptr )
@@ -76,8 +75,7 @@ namespace sw
                 }
                 else if ( XMLNode::isSameName( pName, "Variant" ) )
                 {
-                    EquipmentSetVariantDef variant;
-                    (void)AppearanceXMLUtil::readProperties( child, variant, context, sourceName );
+                    EquipmentSetVariantDef variant = AppearanceXMLUtil::readProperties<EquipmentSetVariantDef>( child, context, sourceName )._value;
                     if ( variant._bodyType.empty() )
                         context.addError( "Appearance.SetVariantNoBodyType", "%#: set '%#' <Variant> without a bodyType", sourceName, def._id.c_str() );
                     for ( XMLNode pieceNode = child.findChild(); pieceNode; pieceNode = pieceNode.findNextSibling() )
@@ -92,9 +90,8 @@ namespace sw
                 }
                 else if ( XMLNode::isSameName( pName, "Complete" ) )
                 {
-                    EquipmentSetCompleteParams complete;
-                    (void)AppearanceXMLUtil::readProperties( child, complete, context, sourceName, { "slots" } );
-                    def._completeVisual = complete._visual;
+                    EquipmentSetCompleteParams complete = AppearanceXMLUtil::readProperties<EquipmentSetCompleteParams>( child, context, sourceName, { "slots" } )._value;
+                    def._completeVisual                 = complete._visual;
                     AppearanceXMLUtil::readNameList( child, "slots", def._listCompleteSlot, context );
                     if ( def._completeVisual.empty() || def._listCompleteSlot.empty() )
                         context.addError( "Appearance.SetCompleteShape", "%#: set '%#' <Complete> needs a visual and slots", sourceName, def._id.c_str() );

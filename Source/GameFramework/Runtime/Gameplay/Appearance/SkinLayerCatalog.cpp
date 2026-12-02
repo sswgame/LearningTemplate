@@ -296,8 +296,8 @@ namespace sw
                 AppearanceXMLUtil::reportUnknownChild( root, node, context, sourceName );
                 continue;
             }
-            SkinLayerDef layer;
-            if ( AppearanceXMLUtil::readProperties( node, layer, context, sourceName ) == false )
+            auto [layer, bLayerRead] = AppearanceXMLUtil::readProperties<SkinLayerDef>( node, context, sourceName );
+            if ( bLayerRead == false )
                 continue;
             const bool bInvalidRegion = layer._regionMin._x >= layer._regionMax._x || layer._regionMin._y >= layer._regionMax._y;
             if ( bInvalidRegion )

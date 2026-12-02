@@ -181,10 +181,9 @@ namespace sw
     bool InputMap::readMapSettings( const XMLNode& root, ValidationContext& context, bool bAppend )
     {
         static constexpr const utf8* kArrRootChild[] = { "layers", "layer", "action", "override", "remove" };
-        InputMapRootParams           params;
-        const bool                   bProperties = XMLFields::readProperties( root, params, context );
-        const bool                   bKnown      = root.reportUnknownChildren( kArrRootChild, context );
-        const bool                   bChildren   = bKnown;
+        auto [params, bProperties]                   = XMLFields::readProperties<InputMapRootParams>( root, context );
+        const bool bKnown                            = root.reportUnknownChildren( kArrRootChild, context );
+        const bool bChildren                         = bKnown;
         if ( bProperties == false || bChildren == false )
             return false;
         if ( bAppend )
@@ -210,9 +209,8 @@ namespace sw
 
     bool InputMap::readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, std::initializer_list<string_view> listChild, hashed_string& outName )
     {
-        InputMapLayerParams params;
-        const bool          bProperties = XMLFields::readProperties( layerNode, params, context );
-        bool                bChildren   = true;
+        auto [params, bProperties] = XMLFields::readProperties<InputMapLayerParams>( layerNode, context );
+        bool bChildren             = true;
         for ( XMLNode child = layerNode.findChild(); child.isValid(); child = child.findNextSibling() )
         {
             if ( VectorUtil::containsIf( listChild, [&child]( string_view known )
@@ -360,10 +358,9 @@ namespace sw
 
     void InputMap::readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid )
     {
-        InputMapRemoveParams params;
-        const bool           bProperties = XMLFields::readProperties( node, params, context );
-        const bool           bKnown      = node.reportUnknownChildren( nullptr, 0, context );
-        const bool           bChildren   = bKnown;
+        auto [params, bProperties] = XMLFields::readProperties<InputMapRemoveParams>( node, context );
+        const bool bKnown          = node.reportUnknownChildren( nullptr, 0, context );
+        const bool bChildren       = bKnown;
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;

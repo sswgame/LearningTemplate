@@ -76,8 +76,14 @@ namespace sw
 
                 // 위치 · 회전 고르기는 변환 복사만 받는다 — 위치 · 회전 제약은 공통 칸만 읽는다(그 키를 적으면 모르는 키다).
                 if ( _mode != Mode::CopyTransform )
-                    return reader.readProperties( static_cast<RigConstraintParams&>( _params ) );
-                if ( reader.readProperties( _params ) == false )
+                {
+                    auto [params, bOk]                           = reader.readProperties<RigConstraintParams>();
+                    static_cast<RigConstraintParams&>( _params ) = params;
+                    return bOk;
+                }
+                auto [params, bOk] = reader.readProperties<RigCopyTransformParams>();
+                _params            = params;
+                if ( bOk == false )
                     return false;
                 _bPosition = _params._bPosition ? SW_TRUE : SW_FALSE;
                 _bRotation = _params._bRotation ? SW_TRUE : SW_FALSE;
@@ -138,7 +144,9 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                const bool bOk = reader.readProperties( _params ) && reader.readNameList( "parents", Requirement::Required, _listParentName );
+                auto [params, bRead] = reader.readProperties<RigParentSwitchParams>();
+                _params              = params;
+                const bool bOk       = bRead && reader.readNameList( "parents", Requirement::Required, _listParentName );
                 if ( bOk && _params._initial >= _listParentName.size() )
                 {
                     reader.fail( "'initial' is out of range of 'parents'" );
@@ -238,7 +246,8 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                const bool bOk = reader.readProperties( _params ); // 음수 아님은 PROPERTY( Min ) 가 본다
+                const auto [params, bOk] = reader.readProperties<RigDistanceParams>(); // 음수 아님은 PROPERTY( Min ) 가 본다
+                _params                  = params;
                 if ( bOk && _params._max < _params._min )
                 {
                     reader.fail( "'min' must not be above 'max'" );
@@ -282,7 +291,9 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                return reader.readProperties( _params );
+                auto [params, bOk] = reader.readProperties<RigLimitRotationParams>();
+                _params            = params;
+                return bOk;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
@@ -327,15 +338,15 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                bool bOk               = reader.readProperties( _params );
+                auto [params, bOk]     = reader.readProperties<RigTwistDistributionParams>();
+                _params                = params;
                 _axis                  = _params._axis.normalize();
                 const RigXMLList bones = reader.readArray( "bones", Requirement::Required );
                 for ( size_t index = 0; bOk && bones.isValid() && index < bones.size(); ++index )
                 {
-                    RigXMLReader        entryReader( bones.at( index ), reader.getIssues() );
-                    RigBoneWeightParams entryParams;
-                    bOk = entryReader.readProperties( entryParams );
-                    bOk = entryReader.finish() && bOk;
+                    RigXMLReader entryReader( bones.at( index ), reader.getIssues() );
+                    auto [entryParams, bEntryRead] = entryReader.readProperties<RigBoneWeightParams>();
+                    bOk                            = entryReader.finish() && bEntryRead;
                     TwistBone entry{};
                     entry._name   = entryParams._bone;
                     entry._weight = entryParams._weight;
@@ -428,7 +439,8 @@ namespace sw
             [[nodiscard]] bool parse( RigXMLReader& reader ) override
             {
 
-                const bool bOk = reader.readProperties( _params );
+                const auto [params, bOk] = reader.readProperties<RigScaleBoneParams>();
+                _params                  = params;
                 if ( bOk && ( _params._scale._x < 0.0f || _params._scale._y < 0.0f || _params._scale._z < 0.0f ) )
                 {
                     reader.fail( "'scale' must not be negative" );

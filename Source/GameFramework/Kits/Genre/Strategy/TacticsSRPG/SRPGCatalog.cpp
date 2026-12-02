@@ -132,8 +132,8 @@ namespace sw
 
     bool SRPGCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        SRPGRules rules;
-        if ( XMLFields::readProperties( node, rules, context ) == false )
+        auto [rules, bRulesRead] = XMLFields::readProperties<SRPGRules>( node, context );
+        if ( bRulesRead == false )
         {
             context.addError( "SRPGCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
             return false;
@@ -150,9 +150,8 @@ namespace sw
 
     bool SRPGCatalog::loadTerrain( const XMLNode& node, ValidationContext& context )
     {
-        SRPGTerrainDef def;
-        bool           bValid = XMLFields::readProperties( node, def, context, { "cost" } );
-        bValid                = XMLReadUtil::readIntArray( node, "cost", Requirement::Optional, SRPGCatalogInternal::kMoveTypeShape, context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) &&
+        auto [def, bValid] = XMLFields::readProperties<SRPGTerrainDef>( node, context, { "cost" } );
+        bValid             = XMLReadUtil::readIntArray( node, "cost", Requirement::Optional, SRPGCatalogInternal::kMoveTypeShape, context, &SRPGCatalogInternal::parseMoveCost, def._arrMoveCost ) &&
                  bValid;
         if ( bValid )
             (void)_terrainCatalog.add( def );
@@ -161,8 +160,9 @@ namespace sw
 
     bool SRPGCatalog::loadWeapon( const XMLNode& node, ValidationContext& context )
     {
-        SRPGWeaponDef def;
-        bool          bValid = XMLFields::readProperties( node, def, context, { "pattern" } );
+        PropertyReadResult<SRPGWeaponDef> weaponRead = XMLFields::readProperties<SRPGWeaponDef>( node, context, { "pattern" } );
+        SRPGWeaponDef&                    def        = weaponRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                              bValid     = weaponRead._bValid;
         if ( def.isMap() )
         {
             // MAP 병기의 범위는 "x,y x,y ..." 이고 반드시 적는다(기준 셀 하나로 물러나지 않는다).
@@ -198,10 +198,11 @@ namespace sw
 
     bool SRPGCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = SRPGCatalogInternal;
-        SRPGUnitDef def;
-        bool        bValid = XMLFields::readProperties( node, def, context, { "aptitude", "developsTo" } );
-        bValid             = XMLReadUtil::readIntArray( node, "aptitude", Requirement::Optional, Internal::kMoveTypeShape, context, &SRPGCatalog::parseAptitude, def._arrAptitude ) && bValid;
+        using Internal                           = SRPGCatalogInternal;
+        PropertyReadResult<SRPGUnitDef> unitRead = XMLFields::readProperties<SRPGUnitDef>( node, context, { "aptitude", "developsTo" } );
+        SRPGUnitDef&                    def      = unitRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                            bValid   = unitRead._bValid;
+        bValid                                   = XMLReadUtil::readIntArray( node, "aptitude", Requirement::Optional, Internal::kMoveTypeShape, context, &SRPGCatalog::parseAptitude, def._arrAptitude ) && bValid;
         XMLReadUtil::forEachNamedNumber( node.getAttributeText( "developsTo" ), SRPGDevelopTarget{}._requiredLevel, XMLReadUtil::MissingValue::UseDefault,
                                          [&]( string_view token, string_view unitName, int32 requiredLevel, bool bLevel )
         {
@@ -223,13 +224,10 @@ namespace sw
 
     bool SRPGCatalog::loadPilot( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = SRPGCatalogInternal;
-        SRPGPilotDef def;
-        bool         bValid = XMLFields::readProperties( node, def, context,
-                                                         { "shooting", "melee", "reaction", "awaken", "defense", "growShooting", "growMelee", "growReaction",
-                                                           "growAwaken", "growDefense" } );
-        bValid              = Internal::readPilotStats( node, Internal::kArrPilotStatName, context, def._arrStat ) && bValid;
-        bValid              = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, context, def._arrGrowth ) && bValid;
+        using Internal     = SRPGCatalogInternal;
+        auto [def, bValid] = XMLFields::readProperties<SRPGPilotDef>( node, context, { "shooting", "melee", "reaction", "awaken", "defense", "growShooting", "growMelee", "growReaction", "growAwaken", "growDefense" } );
+        bValid             = Internal::readPilotStats( node, Internal::kArrPilotStatName, context, def._arrStat ) && bValid;
+        bValid             = Internal::readPilotStats( node, Internal::kArrPilotGrowthName, context, def._arrGrowth ) && bValid;
         if ( bValid )
             (void)_pilotCatalog.add( def );
         return bValid;

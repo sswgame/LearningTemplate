@@ -101,8 +101,7 @@ namespace sw
              */
             [[nodiscard]] static bool readHeader( const XMLNode& root, TileMapXMLData& data, bool& inoutValid, ValidationContext& context )
             {
-                TileMapHeaderParams header;
-                const bool          bHeaderRead = XMLFields::readProperties( root, header, context );
+                auto [header, bHeaderRead] = XMLFields::readProperties<TileMapHeaderParams>( root, context );
                 if ( header._width <= 0 || header._height <= 0 )
                 {
                     context.addError( "TileMap.InvalidSize", "<TileMap> needs width and height of at least 1" );
@@ -205,8 +204,8 @@ namespace sw
             {
                 for ( XMLNode warpNode = warps.findChild( "warp" ); warpNode; warpNode = warpNode.findNextSibling( "warp" ) )
                 {
-                    TileWarpParams params;
-                    if ( XMLFields::readProperties( warpNode, params, context ) == false )
+                    auto [params, bParamsRead] = XMLFields::readProperties<TileWarpParams>( warpNode, context );
+                    if ( bParamsRead == false )
                     {
                         inoutValid = false;
                         continue;
@@ -268,17 +267,16 @@ namespace sw
             /** @brief `<tileLayer>` 의 타일셋 경로 · 팔레트(브러시 이름) · 셀마다 팔레트 번호를 읽습니다. 셀 수가 맞지 않거나 팔레트 밖 번호는 읽기 오류(false)입니다. */
             [[nodiscard]] static bool readTileLayer( const XMLNode& tileLayer, TileMapXMLData& data, size_t count, ValidationContext& context )
             {
-                TileLayerParams layerParams;
-                const bool      bKnownAttributes = XMLFields::readProperties( tileLayer, layerParams, context );
-                const bool      bKnownChildren   = tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, context );
+                auto [layerParams, bKnownAttributes] = XMLFields::readProperties<TileLayerParams>( tileLayer, context );
+                const bool bKnownChildren            = tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, context );
                 if ( ( bKnownChildren && bKnownAttributes ) == false )
                     return false;
                 data._tileSetPath     = layerParams._tileSet.path();
                 const XMLNode palette = tileLayer.findChild( "palette" );
                 for ( XMLNode entry = palette.isValid() ? palette.findChild( "b" ) : XMLNode{}; entry; entry = entry.findNextSibling( "b" ) )
                 {
-                    TilePaletteEntryParams entryParams;
-                    if ( XMLFields::readProperties( entry, entryParams, context ) == false )
+                    auto [entryParams, bEntryParamsRead] = XMLFields::readProperties<TilePaletteEntryParams>( entry, context );
+                    if ( bEntryParamsRead == false )
                         return false;
                     data._listPaletteName.push_back( std::move( entryParams._name ) );
                 }
@@ -292,9 +290,8 @@ namespace sw
             {
                 for ( XMLNode layerNode = dataLayers.isValid() ? dataLayers.findChild( "layer" ) : XMLNode{}; layerNode; layerNode = layerNode.findNextSibling( "layer" ) )
                 {
-                    TileDataLayerParams params;
-                    const bool          bPropertiesRead = XMLFields::readProperties( layerNode, params, context ); // 이름 · 기본값 필수는 PROPERTY
-                    const bool          bHeaderValid    = bPropertiesRead && params._name.empty() == false && data.findDataLayer( params._name ).has_value() == false;
+                    auto [params, bPropertiesRead] = XMLFields::readProperties<TileDataLayerParams>( layerNode, context ); // 이름 · 기본값 필수는 PROPERTY
+                    const bool bHeaderValid        = bPropertiesRead && params._name.empty() == false && data.findDataLayer( params._name ).has_value() == false;
                     if ( bHeaderValid == false )
                     {
                         context.addError( "TileMap.InvalidDataLayer", "<dataLayers><layer> needs a unique non-empty name and a default (name '%#')", params._name );

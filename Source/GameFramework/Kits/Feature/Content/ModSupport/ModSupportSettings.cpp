@@ -57,9 +57,9 @@ namespace sw
                 context.addError( "ModSupportSettings.WrongRoot", "has no <%#> root", kRootElement );
                 return false;
             }
-            ModSupportSettings settings;
             // 한계는 리플렉션 칸이다 — 빠진 칸(XMLFields.RequiredFieldMissing) · 0 인 한계(XMLFields.ValueOutOfRange) · 숫자가 아닌 글을 모두 이름과 함께 알린다.
-            if ( XMLFields::readProperties( root, settings, context ) == false )
+            auto [settings, bSettingsRead] = XMLFields::readProperties<ModSupportSettings>( root, context );
+            if ( bSettingsRead == false )
                 return false;
             using Element                          = XMLCatalogElement<ModSupportSettings>;
             static constexpr Element kArrElement[] = {
@@ -76,8 +76,8 @@ namespace sw
 
     bool ModSupportSettings::readOverridable( const XMLNode& node, ValidationContext& context )
     {
-        ModOverridableLine line;
-        if ( XMLFields::readProperties( node, line, context ) == false )
+        auto [line, bLineRead] = XMLFields::readProperties<ModOverridableLine>( node, context );
+        if ( bLineRead == false )
             return false;
         const string_view prefix = line._prefix;
         if ( line._path.isSet() )

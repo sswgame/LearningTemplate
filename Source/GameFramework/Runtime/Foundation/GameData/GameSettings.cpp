@@ -83,8 +83,7 @@ namespace sw
             // 팩 밖에서 읽는 필수 데이터 — 종류 하나에 팩 하나다. 자리는 읽는 쪽(`GameInstance::makeRequiredDataPath`)이 등록 줄의 규칙으로 만든다.
             if ( XMLNode::isSameName( pName, "RequiredData" ) )
             {
-                RequiredDataParams line;
-                const bool         bRead = XMLFields::readProperties( child, line, issues ); // 두 칸 모두 필수
+                auto [line, bRead] = XMLFields::readProperties<RequiredDataParams>( child, issues ); // 두 칸 모두 필수
                 if ( bRead == false || line._kind.empty() || line._pack.empty() )
                 {
                     issues.addError( "GameSettings.GameSettingsRequiredDataNeedsBoth", "<RequiredData> needs both kind and pack (kind='%#' pack='%#')", line._kind.c_str(), line._pack.c_str() );

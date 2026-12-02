@@ -25,8 +25,8 @@ namespace sw
             /** @brief `<Requires>` 하나를 읽습니다. 조건 속성이 없거나 둘 이상이면 경고를 남기고 false 를 반환합니다. */
             [[nodiscard]] static bool readRequires( const XMLNode& node, EquipmentCondition& outCondition, ValidationContext& context, const utf8* pItemID )
             {
-                EquipmentRequiresParams params;
-                if ( XMLFields::readProperties( node, params, context, { "bodyShape" } ) == false ) // 모르는 속성 · 깨진 pieces 는 오류다
+                auto [params, bParamsRead] = XMLFields::readProperties<EquipmentRequiresParams>( node, context, { "bodyShape" } );
+                if ( bParamsRead == false ) // 모르는 속성 · 깨진 pieces 는 오류다
                     return false;
                 const utf8* pBodyShape = node.findAttribute( "bodyShape" ); // 칸이 아니라 손으로 푸는 이름 목록이다
                 const int32 kindCount  = ( params._set.has_value() ? 1 : 0 ) + ( params._equippedTag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 );
@@ -223,8 +223,7 @@ namespace sw
     {
 
         // 적지 않은 칸은 ItemDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 깨짐 정책은 그 아이템을 넣지 않는 오류다(자르지 않는다).
-        ItemDef def;
-        bool    bValid = XMLFields::readProperties( node, def, context );
+        auto [def, bValid] = XMLFields::readProperties<ItemDef>( node, context );
         if ( def._id.empty() )
             return false;
         const utf8* const pID = def._id.c_str();

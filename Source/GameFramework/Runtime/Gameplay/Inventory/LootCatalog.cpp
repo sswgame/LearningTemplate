@@ -24,8 +24,8 @@ namespace sw
          */
         [[nodiscard]] bool readLootEntry( const XMLNode& node, ValidationContext& context, LootEntry& outEntry )
         {
-            LootEntryRowDef row;
-            if ( XMLFields::readProperties( node, row, context ) == false )
+            auto [row, bRowRead] = XMLFields::readProperties<LootEntryRowDef>( node, context );
+            if ( bRowRead == false )
                 return false;
             if ( row._max.has_value() && *row._max < row._min )
             {
@@ -83,8 +83,8 @@ namespace sw
         if ( pID == nullptr )
             return false;
         // 기본값 · 범위는 스키마(LootTableRowDef · LootEntryRowDef)가 정한다. 오류가 있는 테이블 · 항목은 넣지 않는다(오류는 readProperties 가 남긴다).
-        LootTableRowDef row;
-        if ( XMLFields::readProperties( node, row, context, { "id" } ) == false )
+        auto [row, bRowRead] = XMLFields::readProperties<LootTableRowDef>( node, context, { "id" } );
+        if ( bRowRead == false )
             return false;
         if ( row._rollsMax.has_value() && *row._rollsMax < row._rolls )
         {

@@ -124,8 +124,8 @@ namespace sw
 
     bool Render2DSettings::readTransparencySort( const XMLNode& node, ValidationContext& context )
     {
-        Render2DTransparencySortParams params;
-        if ( XMLFields::readProperties( node, params, context ) == false )
+        auto [params, bParamsRead] = XMLFields::readProperties<Render2DTransparencySortParams>( node, context );
+        if ( bParamsRead == false )
             return false;
         if ( node.reportUnknownChildren( nullptr, 0, context ) == false )
             return false;
@@ -149,8 +149,8 @@ namespace sw
                 context.addError( "Render2DSettings.UnknownElementSortingLayersOnly", "unknown element <%#> in <SortingLayers> (only <Layer name=\"...\"/>)", layerNode.getName() );
                 return false;
             }
-            Render2DSortingLayerParams params;
-            if ( XMLFields::readProperties( layerNode, params, context ) == false || params._name.empty() )
+            auto [params, bParamsRead] = XMLFields::readProperties<Render2DSortingLayerParams>( layerNode, context );
+            if ( bParamsRead == false || params._name.empty() )
                 return false;
             const hashed_string& layerName = params._name;
             if ( findSortingLayer( layerName ).has_value() )
