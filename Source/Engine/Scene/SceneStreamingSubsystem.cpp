@@ -182,7 +182,8 @@ namespace sw
         {
             pSlot->_changeSerial = _changeSerial;
         }
-        _bCameraSourceSet = SW_FALSE;
+        // 카메라 원점은 지우지 않는다 — 보는 자리이지 씬 오브젝트가 아니다. 지우면 복원 직후 카메라가 서기 전 프레임에 원점이 없어 복원이 세운 셀을 모두 내렸다
+        // (배포 리플레이 재생 tick 1). 다음 `Scene::update` 가 카메라가 서는 대로 원점을 갈아 끼운다.
     }
 
     void SceneStreamingSubsystem::onModuleUnloading( string_view moduleName )

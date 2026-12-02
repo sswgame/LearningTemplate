@@ -46,6 +46,10 @@ namespace sw
         [[nodiscard]] uint64 stepReplayTick( float32 deltaSeconds ) override;
 
     private:
+        /** @brief 장면 한 프레임을 @p deltaSeconds 로 돕니다. 이 매니저를 가진 활성 씬이 있으면 `Scene::update`, 없으면(테스트 세계) 매니저만 돈다. */
+        void advanceScene( float32 deltaSeconds );
+
+    private:
         GameInstance&        _instance;
         GameObjectManager&   _manager;
         ControlIntentHistory _history; ///< 다시 틀 의도(`loadRecording`). 비어 있으면 되돌린 뒤 폰을 몰지 않는다

@@ -8,11 +8,14 @@
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Character/Control/Controller/IntentPlayback.h"
 #include "GameFramework/Runtime/Foundation/Flow/GameInstance.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
 {
@@ -78,16 +81,28 @@ namespace sw
         return true;
     }
 
+    void ControlSceneRewindWorld::advanceScene( float32 deltaSeconds )
+    {
+        // 씬이 가진 매니저면 플레이와 같은 길(`Scene::update`)로 돈다 — 스트리밍 원점 · 프레임 카메라 · 원점 옮기기가 매니저 앞에서 선다.
+        // 매니저만 돌리면 재생에서 그 셋이 빠져 키 복원으로 세운 셀을 원점이 없다며 내렸다(배포 재생 tick 1). 씬 없는 매니저(테스트 세계)는 그 일이 없다.
+        const SceneSubsystem* const pScenes = game::findSubsystem<SceneSubsystem>();
+        Scene* const                pScene  = pScenes != nullptr ? pScenes->getActiveScene() : nullptr;
+        if ( pScene != nullptr && pScene->getObjectManager() == &_manager )
+            pScene->update( deltaSeconds );
+        else
+            _manager.update( deltaSeconds );
+    }
+
     void ControlSceneRewindWorld::stepTick()
     {
-        _manager.update( _fixedDeltaSeconds );
+        advanceScene( _fixedDeltaSeconds );
     }
 
     uint64 ControlSceneRewindWorld::stepReplayTick( float32 deltaSeconds )
     {
         // 키로 되돌리면 조종 시스템이 새로 붙어 깃발이 지워지므로 틱마다 켠다.
         ControlSystem::getOrCreate( _manager ).setStateHashMeasured( true );
-        _manager.update( deltaSeconds );
+        advanceScene( deltaSeconds );
         const ControlSystem* const pControl = ControlSystem::find( _manager );
         return pControl != nullptr ? pControl->getTickStateHash() : 0;
     }
