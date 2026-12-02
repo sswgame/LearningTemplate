@@ -675,6 +675,30 @@ SW_TEST_CASE( IntentPlaybackTest, RestartReusesTheControllerAndHonoursTheFirstIn
     SW_EXPECT_EQUAL( 0u, skipped );
 }
 
+/**
+ * @brief [IntentPlaybackTest] 결함: 키 뒤에 처음 선 폰(감독이 세운 적)의 트랙을 키 복원이 지금 걸려 해 폰이 없다고 건너뛰었다(킬캠 리플레이의 IntentPlaybackSkippedTrack).
+ *        키 틱으로 이어 돌기(`resumeAt`)는 그 트랙을 건드리지 않고, 그 첫 틱 앞의 `startTracksBeginningAt` 이 처음부터 건다.
+ */
+SW_TEST_CASE( IntentPlaybackTest, TrackBeginningAfterTheKeyStartsAtItsFirstTick )
+{
+    ControlRig                            rig;
+    ControlIntentHistory                  history;
+    const TComponentHandle<PawnComponent> pawn{};
+    history.record( 3, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 1.0f ) );
+    history.record( 4, pawn, hashed_string( "Hero" ), ControlRig::makeMove( 0.5f ) );
+
+    uint32 skipped = 9;
+    SW_EXPECT_EQUAL( 0u, IntentPlayback::resumeAt( rig._manager, history, 0, &skipped ) );
+    SW_EXPECT_EQUAL( 0u, skipped );
+    SW_EXPECT_TRUE( rig._manager.findGameObjectByName( hashed_string( "IntentTrack.Hero" ) ) == nullptr ); // 키 틱에는 아무도 몰지 않는다
+
+    SW_EXPECT_EQUAL( 0u, IntentPlayback::startTracksBeginningAt( rig._manager, history, 2 ) );
+    SW_EXPECT_EQUAL( 1u, IntentPlayback::startTracksBeginningAt( rig._manager, history, 3, &skipped ) );
+    SW_EXPECT_EQUAL( 0u, skipped );
+    rig.update();
+    SW_EXPECT_EQUAL( 1.0f, rig._pPawn->getIntent()._move._y ); // 트랙의 첫 칸부터 나온다
+}
+
 /** @brief [IntentPlaybackTest] 기록이 아닌 바이트는 이유와 출처를 담은 오류이고 기록은 비운다(디스크 파일 읽기는 개발 명령 `intent.play` 가 한다) */
 SW_TEST_CASE( IntentPlaybackTest, UnreadableBytesReportAnError )
 {
