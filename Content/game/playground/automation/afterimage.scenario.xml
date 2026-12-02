@@ -19,7 +19,7 @@
 	<DevCommand line="object.place Actor 3 0 0"/>
 	<AdvanceSimulation frames="8"/> <!-- 잔상이 쌓이는 시간 뒤 사진(시간이 내용) -->
 	<Expect watch="Afterimage.Visible" atLeast="2"/>
-	<Screenshot file="afterimage_moved.ppm" stability="None"/>
+	<Screenshot file="afterimage_moved.ppm"/> <!-- 렌더 정착이 게임 시간을 멈춰 잔상은 이 순간 그대로 선다 -->
 	<ExpectImagesDiffer first="afterimage_still.ppm" second="afterimage_moved.ppm" minDiffering="0.02"/>
 	<Pass/>
 </Scenario>
