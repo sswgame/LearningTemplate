@@ -26,7 +26,8 @@
 namespace sw
 {
     // 셀을 짓는 일은 파괴를 처리한 뒤(`DestroyPost`)다 — 이번 프레임에 내린 셀의 오브젝트와 겹치지 않고, 만든 오브젝트는 다음 프레임 병합에서 틱에 든다.
-    SW_SCENE_SUBSYSTEM( SceneStreamingSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Transform } ) )
+    // 키에 싣지 않는다: 셀 적재는 스냅숏 복원이 다시 세운 자리에서 다시 정한다.
+    SW_SCENE_SUBSYSTEM( SceneStreamingSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Transform } ), SceneSimulationState::derived() )
 
     /** @brief 워커가 채우는 읽기 결과입니다. 워커는 `_listNode` 를 채운 뒤 `_state` 를 release 로 올리고, 게임 스레드는 acquire 로 본 뒤에만 `_listNode` 를 가져간다. */
     struct SceneStreamingSubsystem::CellContentRead

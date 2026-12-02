@@ -619,6 +619,14 @@ namespace sw
         void update( float32 deltaTime ) override { evaluate( deltaTime ); }
         /** @brief 씬을 비울 때 놓을 것이 없습니다 — 유닛과 LOD 클라이언트는 컴포넌트가 떨어질 때 스스로 해제합니다. 뷰와 테이블은 다음 씬에서도 씁니다. */
         void onSceneCleared() override {}
+        /**
+         * @brief 리플레이 키에 갱신 프레임 수 · 다음 위상 · 유닛마다 주기 위상(주인 오브젝트 id 와 그 오브젝트 안 차례)을 씁니다.
+         * @details 먼 유닛은 `(갱신 프레임 + 위상) % 주기` 가 0 인 프레임에만 포즈를 만든다. 위상은 등록 차례로 받아 키 복원이 다시 세운 유닛은 기록과 다른 값을 받으므로,
+         *          싣지 않으면 포즈(소켓 · 본에 붙은 것)를 만드는 프레임이 갈린다. 스프라이트 애니메이터의 위상은 그리기에만 쓰여 싣지 않는다.
+         */
+        [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const override;
+        /** @brief `writeSimulationState` 의 짝입니다. 표에 없는 주인(스냅숏이 싣지 않은 오브젝트)은 건너뛰고, 짝지은 오브젝트의 유닛 수가 다르면 오류입니다. */
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context ) override;
 
         /** @brief 유닛을 등록합니다(컴포넌트 등록 때 부릅니다). */
         void registerMesh( SkeletalMeshComponent* pSkeletalMesh );

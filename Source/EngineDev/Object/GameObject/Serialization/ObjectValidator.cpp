@@ -124,7 +124,8 @@ namespace sw
         const IObjectValidator::Registrar s_objectValidatorRegistrar{ s_objectValidator };
     } // namespace
 
-    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+    // 키에 싣지 않는다: 검사 결과는 에디터 · 진단만 읽는다.
+    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ), SceneSimulationState::presentation() )
 
     SceneValidationIssuesSubsystem::SceneValidationIssuesSubsystem( GameObjectManager& /*manager*/ )
         : _log{}

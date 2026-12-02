@@ -6,9 +6,8 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSimulationState.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
@@ -45,46 +44,37 @@ namespace sw
 
     bool ControlSceneRewindWorld::captureKey( vector<uint8>& outBytes )
     {
-        // 키 = [씬 스냅샷 길이 · 씬 스냅샷][물리 상태 길이 · 물리 상태][내비게이션 상태]. 둘 다 씬 스냅샷이 싣지 않는 시뮬레이션 상태다 —
-        // 물리는 누적기 · 접촉 캐시(`ScenePhysicsSubsystem::writeSimulationState`), 내비게이션은 군중의 통로 · 속도 · 목표 요청(`SceneNavigationSubsystem::writeSimulationState`).
+        // 키 = [씬 스냅샷 길이 · 씬 스냅샷][씬 서브시스템의 시뮬레이션 상태 덩이들]. 덩이는 등록 줄이 `carried` 를 고른 서브시스템이 싣는다(`GameObjectManager::writeSimulationState`).
         vector<uint8> snapshot;
-        vector<uint8> physics;
-        vector<uint8> navigation;
-        if ( _instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) == false || _manager.getSubsystem<ScenePhysicsSubsystem>().writeSimulationState( physics ) == false ||
-             _manager.getSubsystem<SceneNavigationSubsystem>().writeSimulationState( navigation ) == false )
+        vector<uint8> subsystems;
+        if ( _instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) == false || _manager.writeSimulationState( subsystems ) == false )
             return false;
         outBytes.clear();
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( snapshot.size() ) );
         outBytes.insert( outBytes.end(), snapshot.begin(), snapshot.end() );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( physics.size() ) );
-        outBytes.insert( outBytes.end(), physics.begin(), physics.end() );
-        outBytes.insert( outBytes.end(), navigation.begin(), navigation.end() );
+        outBytes.insert( outBytes.end(), subsystems.begin(), subsystems.end() );
         return true;
     }
 
     bool ControlSceneRewindWorld::restoreKey( uint32 keyTick, const vector<uint8>& bytes )
     {
-        // 차례: 씬 스냅샷(씬을 비우고 오브젝트를 다시 세운다) → 물리 상태(누적기는 바로, 접촉 캐시는 다음 물리 프레임에 바디가 선 뒤) → 내비게이션 상태(군중은 다음 갱신이
-        // 에이전트를 넣을 때) → 조종 틱 · 의도.
+        // 차례: 씬 스냅샷(씬을 비우고 오브젝트를 다시 세운다) → 씬 서브시스템의 시뮬레이션 상태(등록 차례) → 조종 틱 · 의도.
         ByteReader          reader{ bytes.data(), bytes.size() };
-        const vector<uint8> snapshot     = reader.readByteVector();
-        const vector<uint8> physicsBytes = reader.readByteVector();
+        const vector<uint8> snapshot = reader.readByteVector();
         if ( reader.hasOverflowed() )
         {
             SW_LOG_ERROR_ID( "ControlSceneRewindWorld.KeyTruncated", "Rewind to tick %#: the key bytes are truncated", keyTick );
             return false;
         }
-        const span<const uint8> physics{ physicsBytes.data(), physicsBytes.size() };
-        const vector<uint8>     navigation( bytes.begin() + static_cast<ptrdiff_t>( reader.getOffset() ), bytes.end() );
-        // 물리 상태는 바디를 주인 오브젝트 id 로 짝짓는다. 다른 실행에서 찍은 키는 id 가 새로 매겨지므로 스냅샷 복원이 낸 id 표로 옮긴다.
+        const span<const uint8> subsystems{ bytes.data() + reader.getOffset(), bytes.size() - reader.getOffset() };
+        // 서브시스템 상태는 오브젝트를 주인 id 로 짝짓는다. 다른 실행에서 찍은 키는 id 가 새로 매겨지므로 스냅샷 복원이 낸 id 표로 옮긴다.
         unordered_map<uint64, uint64> mapObjectID;
         if ( _instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot, &mapObjectID ) == false )
             return false;
         // 복원이 걷은 파생 오브젝트(키 뒤에 감독이 세운 적 · 그 몸)는 지연 파괴로 남아 있다. 물리 상태는 씬의 바디 수를 키와 견주므로 그 바디를 먼저 지운다 —
         // 남기면 키에 없던 바디가 세어져 되돌리기가 거절됐다(`PhysicsScene.SimulationStateBodyCount`).
         _manager.processDeferredDestruction();
-        if ( _manager.getSubsystem<ScenePhysicsSubsystem>().restoreSimulationState( physics, mapObjectID ) == false ||
-             _manager.getSubsystem<SceneNavigationSubsystem>().restoreSimulationState( navigation, mapObjectID ) == false )
+        if ( _manager.restoreSimulationState( subsystems, SceneSimulationRestoreContext{ mapObjectID } ) == false )
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
         ControlSystem::getOrCreate( _manager ).setTick( keyTick );

@@ -23,7 +23,8 @@ namespace sw
 
 namespace sw
 {
-    SW_SCENE_SUBSYSTEM( VFXEffectPoolSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 키에 싣지 않는다: VFX 풀은 그리기 전용이다.
+    SW_SCENE_SUBSYSTEM( VFXEffectPoolSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SceneSimulationState::presentation() )
 
     VFXEffectPoolSubsystem::VFXEffectPoolSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

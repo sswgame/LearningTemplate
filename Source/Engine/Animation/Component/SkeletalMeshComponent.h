@@ -188,8 +188,10 @@ namespace sw
         void applyAnimationLOD( const AnimationLODState& state );
         /** @brief 마지막 LOD 판정을 반환합니다. */
         const AnimationLODState& getAnimationLODState() const { return _lodState; }
-        /** @brief 주기 위상입니다. 핸들에서 구하며, 같은 주기의 유닛이 같은 프레임에 몰리지 않게 합니다. */
+        /** @brief 주기 위상입니다. 등록한 순서로 받으며, 같은 주기의 유닛이 같은 프레임에 몰리지 않게 합니다. */
         uint32 getUpdatePhase() const { return _updatePhase; }
+        /** @brief 주기 위상을 리플레이 키의 값으로 되돌립니다(`AnimationSubsystem::restoreSimulationState`). 복원 뒤 다시 등록한 차례가 기록과 달라도 포즈를 만드는 프레임이 같다. */
+        void restoreUpdatePhase( uint32 phase ) { _updatePhase = phase; }
         /** @brief 본 LOD 테이블을 런타임에 정합니다(테스트용이며, 보통은 스켈레톤 옆 파일에서 읽습니다). */
         void setBoneLOD( shared_ptr<const SkeletonBoneLOD> boneLOD );
         /** @brief 본 LOD 테이블을 반환합니다(없으면 nullptr). */

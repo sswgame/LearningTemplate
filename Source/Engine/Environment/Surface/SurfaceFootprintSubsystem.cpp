@@ -38,7 +38,8 @@ namespace sw
         _lastKind        = kind;
     }
 
-    SW_SCENE_SUBSYSTEM( SurfaceFootprintSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
+    // 키에 싣지 않는다: 발자국은 그리기 전용이다.
+    SW_SCENE_SUBSYSTEM( SurfaceFootprintSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SceneSimulationState::presentation() )
 
     SurfaceFootprintSubsystem::SurfaceFootprintSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
