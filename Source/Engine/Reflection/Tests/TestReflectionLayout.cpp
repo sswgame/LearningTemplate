@@ -4,6 +4,7 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/IContainerWrapper.h"
+#include "Engine/Reflection/ReflectedValue.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Reflection/Tests/ReflectionTestSamples.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -442,6 +443,34 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
     SW_EXPECT_EQUAL( SW_TRUE, subject._bCanJump );
     SW_EXPECT_FALSE( pPropActive->getValue<bool>( &subject ) );
     SW_EXPECT_TRUE( pPropCanJump->getValue<bool>( &subject ) );
+}
+
+/**
+ * @brief [ReflectionBitfieldTest] 비트필드 깃발 칸을 수(0/1)로 읽는다 — 자동화 감시 값 `Object.Property` 가 쓰는 길
+ * @details 비트필드는 값 주소가 없어 `readNumber` 로는 못 읽는다(meleeduel 의 `ExplosiveBarrelComponent._bExploded` 가 그렇게 졌다).
+ */
+SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
+{
+    const sw::TypeInfo* pType = sw::engine::getSubsystem<sw::TypeRegistry>().findType<sw::BitfieldTestSubject>();
+    SW_REQUIRE_NOT_NULL( pType );
+    const sw::PropertyInfo* pPropCanJump = pType->findProperty( sw::hashed_string( "_bCanJump" ) );
+    const sw::PropertyInfo* pPropScore   = pType->findProperty( sw::hashed_string( "_score" ) );
+    SW_REQUIRE_NOT_NULL( pPropCanJump );
+    SW_REQUIRE_NOT_NULL( pPropScore );
+
+    sw::BitfieldTestSubject       subject;
+    const sw::ReflectBuiltinIndex flagIndex = sw::ReflectBuiltinInfo::findBuiltinIndex( pPropCanJump->_typeName );
+    float64                       number    = -1.0;
+    SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
+    SW_EXPECT_NEAR( 0.0, number, 1e-9 );
+
+    subject._bCanJump = SW_TRUE;
+    SW_EXPECT_TRUE( pPropCanJump->readObjectNumber( flagIndex, &subject, number ) );
+    SW_EXPECT_NEAR( 1.0, number, 1e-9 );
+
+    // 비트필드가 아닌 수 칸은 그대로 수다.
+    SW_EXPECT_TRUE( pPropScore->readObjectNumber( sw::ReflectBuiltinInfo::findBuiltinIndex( pPropScore->_typeName ), &subject, number ) );
+    SW_EXPECT_NEAR( 100.0, number, 1e-9 );
 }
 
 /**
