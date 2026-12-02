@@ -52,7 +52,7 @@ namespace sw
     } // namespace
 
     // 키에 싣지 않는다: 메시 LOD 는 그리기 전용이다.
-    SW_SCENE_SUBSYSTEM( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SceneSimulationState::presentation() )
+    SW_SCENE_SUBSYSTEM( MeshLODSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SubsystemSimulationState::presentation() )
 
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }

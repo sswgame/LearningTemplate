@@ -20,7 +20,7 @@
 namespace sw
 {
     // 키에 싣지 않는다: 표면 변형 텍스처는 그리기 전용이다.
-    SW_SCENE_SUBSYSTEM( SurfaceDeformSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SceneSimulationState::presentation() )
+    SW_SCENE_SUBSYSTEM( SurfaceDeformSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SubsystemSimulationState::presentation() )
 
     SurfaceDeformSubsystem::PersistentStamp::PersistentStamp()
         : _def{}

@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Container/span.h"
+#include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
@@ -34,6 +35,8 @@ namespace sw
 
 namespace sw
 {
+    struct SubsystemSimulationRestoreContext;
+
     /** @brief 서브시스템 하나의 초기화 결과입니다. */
     enum class SubsystemInitResult : uint8
     {
@@ -169,6 +172,21 @@ namespace sw
             {
                 pSlot->resetToStart();
             }
+        }
+
+        // 리플레이 · 되감기 키의 시뮬레이션 상태(`SubsystemSimulationState.h`). 등록하는 자리가 `carried` 를 고른 서브시스템만 둘 다 재정의한다(형식으로 본다).
+        /** @brief 씬 스냅숏이 싣지 않는, 다음 틱을 바꾸는 상태를 @p outBytes 에 씁니다(게임 스레드, 틱 밖). 뜰 수 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool writeSimulationState( vector<uint8>& outBytes ) const
+        {
+            (void)outBytes;
+            return false;
+        }
+        /** @brief `writeSimulationState` 의 바이트로 되돌립니다. 씬 스냅숏 복원 뒤에 불린다. 바이트가 깨졌으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
+        {
+            (void)bytes;
+            (void)context;
+            return false;
         }
 
         /** @brief 이름입니다(의존 칸이 부르는 식별자, 문자열 리터럴). */

@@ -16,7 +16,7 @@ namespace sw
     // 일은 `SpatialIndex` 단계 끝에 넘겨 `ApplyPostPhysics` 본문 앞에서 마친다 — 그 사이 `TickPostPhysics` 틱이 앞 버퍼를 읽는다. 일은 자기 뒤 버퍼만 쓴다.
     // 키에 싣지 않는다: 격자는 항목의 지금 자리에서 다시 짓는 색인이다.
     SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( SceneSpatialGridSubsystem, SpatialIndex, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::SpatialIndex }, SceneDataKindSet{ SceneDataKind::Transform }, SceneDataKindSet{} ), ApplyPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::SpatialIndex }, SceneDataKindSet{}, SceneDataKindSet{} ),
-                                       SceneSimulationState::derived() )
+                                       SubsystemSimulationState::derived() )
 
     SceneSpatialGridSubsystem::SceneSpatialGridSubsystem( GameObjectManager& manager )
         : _manager{ manager }

@@ -206,7 +206,7 @@ namespace sw
          * @details 문맥의 id 표에 없는 오브젝트는 스냅숏이 싣지 않아 다시 서지 않은 것이라 건너뛴다.
          * @return 짝지은 오브젝트에 에이전트가 없거나 바이트가 깨졌으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context ) override;
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override;
         /** @brief 씬 원본 경로를 받아 쿠킹한 내비메시(`<씬>.navmesh`)를 찾는 이름으로 둡니다(`setSourcePath`). */
         void onSceneLoading( string_view sourcePath ) override { setSourcePath( sourcePath ); }
         /**

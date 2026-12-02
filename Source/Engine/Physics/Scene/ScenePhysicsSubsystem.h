@@ -239,7 +239,7 @@ namespace sw
          * @details 씬 스냅샷 복원(`GameStateSnapshot::readEnvelope`)이 씬을 비운 다음에 부른다 — 비우기가 누적기를 0 으로 돌리고 바디는 컴포넌트가 다음 물리 프레임에 짓는다.
          *          바이트가 잘렸으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. 바디 사용자 값은 오브젝트 id 라 문맥의 id 표로 옮긴다.
          */
-        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context ) override;
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override;
         /**
          * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`PhysicsReadScope`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
          * @details 씬을 만들지 않는다 — 아직 없는 차원은 질의 창이 nullptr 이다.

@@ -9,6 +9,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Subsystem/SubsystemSimulationState.h"
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
@@ -19,7 +20,6 @@
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSimulationState.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 
@@ -210,7 +210,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdContinuesBitExact )
         mapObjectID.emplace( recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
     }
     restored.getObjects().beginPlay();
-    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SceneSimulationRestoreContext{ mapObjectID } ) );
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
     vector<AgentSample> listRestored;
     for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
     {

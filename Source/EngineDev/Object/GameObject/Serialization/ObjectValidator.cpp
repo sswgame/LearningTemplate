@@ -125,7 +125,7 @@ namespace sw
     } // namespace
 
     // 키에 싣지 않는다: 검사 결과는 에디터 · 진단만 읽는다.
-    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ), SceneSimulationState::presentation() )
+    SW_SCENE_SUBSYSTEM( SceneValidationIssuesSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ), SubsystemSimulationState::presentation() )
 
     SceneValidationIssuesSubsystem::SceneValidationIssuesSubsystem( GameObjectManager& /*manager*/ )
         : _log{}

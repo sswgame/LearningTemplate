@@ -626,7 +626,7 @@ namespace sw
          */
         [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const override;
         /** @brief `writeSimulationState` 의 짝입니다. 표에 없는 주인(스냅숏이 싣지 않은 오브젝트)은 건너뛰고, 짝지은 오브젝트의 유닛 수가 다르면 오류입니다. */
-        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SceneSimulationRestoreContext& context ) override;
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override;
 
         /** @brief 유닛을 등록합니다(컴포넌트 등록 때 부릅니다). */
         void registerMesh( SkeletalMeshComponent* pSkeletalMesh );

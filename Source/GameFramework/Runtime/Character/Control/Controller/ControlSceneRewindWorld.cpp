@@ -5,9 +5,9 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Subsystem/SubsystemSimulationState.h"
 
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSimulationState.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/SerializePurpose.h"
@@ -74,7 +74,7 @@ namespace sw
         // 복원이 걷은 파생 오브젝트(키 뒤에 감독이 세운 적 · 그 몸)는 지연 파괴로 남아 있다. 물리 상태는 씬의 바디 수를 키와 견주므로 그 바디를 먼저 지운다 —
         // 남기면 키에 없던 바디가 세어져 되돌리기가 거절됐다(`PhysicsScene.SimulationStateBodyCount`).
         _manager.processDeferredDestruction();
-        if ( _manager.restoreSimulationState( subsystems, SceneSimulationRestoreContext{ mapObjectID } ) == false )
+        if ( _manager.restoreSimulationState( subsystems, SubsystemSimulationRestoreContext{ mapObjectID } ) == false )
             return false;
         // 장면을 비울 때 조종 시스템도 떨어졌다. 폰이 다시 등록되며 붙은 시스템의 틱을 키 틱으로 맞춘다.
         ControlSystem::getOrCreate( _manager ).setTick( keyTick );
