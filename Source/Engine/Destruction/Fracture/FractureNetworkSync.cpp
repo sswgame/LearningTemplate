@@ -7,8 +7,7 @@
 namespace sw
 {
     FractureNetworkSync::FractureNetworkSync()
-        : _driveMutex{}
-        , _listPendingDrive{}
+        : _pendingDrive{}
         , _listRecentHash{}
     {
     }
@@ -32,23 +31,14 @@ namespace sw
 
     void FractureNetworkSync::queueDriveTarget( const FractureGroupPose& target )
     {
-        ScopedLock<mutex> lock{ _driveMutex };
-        for ( FractureGroupPose& existing : _listPendingDrive )
-        {
-            if ( existing._groupID == target._groupID )
-            {
-                existing = target;
-                return;
-            }
-        }
-        _listPendingDrive.push_back( target );
+        _pendingDrive.pushOrAssign( target, [&target]( const FractureGroupPose& existing )
+        { return existing._groupID == target._groupID; } );
     }
 
     void FractureNetworkSync::takeDriveTargets( vector<FractureGroupPose>& outListTarget )
     {
         outListTarget.clear();
-        ScopedLock<mutex> lock{ _driveMutex };
-        outListTarget.swap( _listPendingDrive );
+        (void)_pendingDrive.takeAll( outListTarget );
     }
 
     void FractureNetworkSync::writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes )

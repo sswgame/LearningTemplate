@@ -9,6 +9,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Foundation/StdHeaders.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -111,7 +112,7 @@ namespace sw
         constexpr uint32 kMaxContinuationCount = 16;
 
         /** @brief 워커 번호에서 훔치기 난수 씨앗을 만들 때 곱하는 홀수(황금비 2^32)입니다. 홀수라 0 이 아닌 번호의 곱은 0(xorshift 고정점)이 되지 않고, 이웃 번호의 씨앗이 비트마다 흩어진다. */
-        constexpr uint32 kStealSeedMultiplier = 0x9E3779B9u;
+        constexpr uint32 kStealSeedMultiplier = RandomMix::kGoldenRatio32;
 
         /**
          * @brief 병렬 그룹의 본문을 도는 동안 "지금 실행 중인 태스크" 를 비워 두는 RAII 스코프입니다. 끝나면 바깥 값을 되돌립니다.

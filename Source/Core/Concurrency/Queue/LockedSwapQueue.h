@@ -50,6 +50,21 @@ namespace sw
             _listPending.push_back( std::move( item ) );
             return result;
         }
+        /** @brief 쌓인 것 가운데 @p isSame( 쌓인 것 ) 이 참인 첫 항목을 @p item 으로 바꾸고, 없으면 뒤에 쌓습니다(같은 대상의 갱신은 마지막 것만 남긴다). */
+        template <typename TMatch>
+        void pushOrAssign( const T& item, TMatch&& isSame )
+        {
+            ScopedLock<TLock> lock{ _lock };
+            for ( T& pending : _listPending )
+            {
+                if ( isSame( pending ) )
+                {
+                    pending = item;
+                    return;
+                }
+            }
+            _listPending.push_back( item );
+        }
         /** @brief 여럿을 한 번의 잠금으로 쌓습니다(복사). */
         void pushRange( const vector<T>& listItem )
         {

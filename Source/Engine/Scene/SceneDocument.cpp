@@ -6,6 +6,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Foundation/StagedRead.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
@@ -404,10 +405,7 @@ namespace sw
     uint64 SceneDocument::computeInstanceIDScope( const uint64 anchorFileID )
     {
         // 값을 고루 퍼뜨리는 고정 섞기(splitmix64) — 작은 파일 id 와 겹치지 않게 넓은 값을 만든다. 저장본의 id 가 이 값에 달려 있으므로 바꾸면 안 된다.
-        uint64 mixed = anchorFileID + 0x9E3779B97F4A7C15ull;
-        mixed        = ( mixed ^ ( mixed >> 30 ) ) * 0xBF58476D1CE4E5B9ull;
-        mixed        = ( mixed ^ ( mixed >> 27 ) ) * 0x94D049BB133111EBull;
-        mixed        = mixed ^ ( mixed >> 31 );
+        const uint64 mixed = RandomMix::mix64( anchorFileID + RandomMix::kGoldenRatio64 );
         return mixed != 0 ? mixed : 1;
     }
 

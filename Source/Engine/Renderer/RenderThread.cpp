@@ -154,8 +154,7 @@ namespace sw
         , _tail{ 0 }
         , _pPendingCommand{ nullptr }
         , _bCommandSucceeded{ false }
-        , _queuedCommandMutex{}
-        , _listQueuedCommand{}
+        , _queuedCommand{}
     {
     }
 
@@ -546,19 +545,14 @@ namespace sw
     {
         if ( command.isBound() == false )
             return;
-        ScopedLock<mutex> lock{ _queuedCommandMutex };
-        _listQueuedCommand.push_back( std::move( command ) );
+        _queuedCommand.push( std::move( command ) );
     }
 
     void RenderThread::runQueuedCommands()
     {
         vector<RenderCommandDelegate> listCommand;
-        {
-            ScopedLock<mutex> lock{ _queuedCommandMutex };
-            if ( _listQueuedCommand.empty() )
-                return;
-            listCommand.swap( _listQueuedCommand );
-        }
+        if ( _queuedCommand.takeAll( listCommand ) == false )
+            return;
         for ( const RenderCommandDelegate& command : listCommand )
         {
             command( *_pDevice );

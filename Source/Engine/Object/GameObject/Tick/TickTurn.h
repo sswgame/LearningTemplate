@@ -10,6 +10,7 @@
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
@@ -29,11 +30,10 @@ namespace sw
         uint32  _intervalCount{ 0 }; ///< 이번 프레임에 찬 주기 수(주기가 없으면 1)
 
         // 틱 주기의 셈(파일 머리말)
-        static constexpr uint32  kPhaseBitCount    = 6;                     ///< 위상 칸 번호의 비트 수
-        static constexpr uint32  kPhaseCount       = 1u << kPhaseBitCount;  ///< 주기를 나누는 위상 칸 수. 60 fps 에서 1 초 주기까지 한 프레임에 한 칸꼴이다
-        static constexpr uint64  kGoldenRatioScale = 0x9E3779B97F4A7C15ull; ///< 2^64 / 황금비 — 곱의 위 비트가 잇따른 id 를 고르게 흩는다
-        static constexpr uint32  kKeyBitCount      = 64;
-        static constexpr float64 kSlotCenter       = 0.5; ///< 칸의 가운데
+        static constexpr uint32  kPhaseBitCount = 6;                    ///< 위상 칸 번호의 비트 수
+        static constexpr uint32  kPhaseCount    = 1u << kPhaseBitCount; ///< 주기를 나누는 위상 칸 수. 60 fps 에서 1 초 주기까지 한 프레임에 한 칸꼴이다
+        static constexpr uint32  kKeyBitCount   = 64;
+        static constexpr float64 kSlotCenter    = 0.5; ///< 칸의 가운데
 
         /**
          * @brief @p tickKey(컴포넌트 id + 서브틱 id)의 위상(주기에 대한 비율, 0 과 1 사이)입니다.
@@ -41,7 +41,7 @@ namespace sw
          */
         static constexpr float64 computePhase( uint64 tickKey )
         {
-            const uint64 slot = ( tickKey * kGoldenRatioScale ) >> ( kKeyBitCount - kPhaseBitCount );
+            const uint64 slot = ( tickKey * RandomMix::kGoldenRatio64 ) >> ( kKeyBitCount - kPhaseBitCount ); // 피보나치 해싱: 곱의 위 비트가 잇따른 id 를 고르게 흩는다
             return ( static_cast<float64>( slot ) + kSlotCenter ) / static_cast<float64>( kPhaseCount );
         }
 
