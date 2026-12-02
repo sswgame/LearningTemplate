@@ -163,8 +163,7 @@ namespace sw
 
 namespace sw
 {
-    // 키에 싣지 않는다: 파편 셰이프 캐시라 쓸 때 다시 짓는다.
-    SW_SCENE_SUBSYSTEM( FractureLeafShapeTableSubsystem, FlushEnd, SceneFrameAccess{}, SubsystemSimulationState::derived() )
+    SW_SCENE_SUBSYSTEM( FractureLeafShapeTableSubsystem, FlushEnd, SceneFrameAccess{} )
 
     FractureLeafShapeTableSubsystem::FractureLeafShapeTableSubsystem( GameObjectManager& manager )
         : _table{}

@@ -96,7 +96,7 @@ namespace sw
     /**
      * @class SubsystemSimulationState
      * @brief 리플레이 · 되감기 키에 싣는지의 선언입니다. `carried( 판 )` · `derived()` · `presentation()` 으로 만든다.
-     * @details 씬 서브시스템은 등록 줄(`SW_SCENE_SUBSYSTEM`)이 고른다. 게임 인스턴스 수명 서브시스템(엔진 · 모듈 등록 줄의 `GameInstance`, `GameInstanceSubsystem` 파생)은
+     * @details 씬 서브시스템(`SW_SCENE_SUBSYSTEM`)과 게임 인스턴스 수명 서브시스템(엔진 · 모듈 등록 줄의 `GameInstance`, `GameInstanceSubsystem` 파생)은
      *          형식 상수 `static constexpr SubsystemSimulationState kSimulationState` 로 고르고, 빠뜨리면 컴파일 오류다. 컬렉션이 넣을 때 그 값을 서브시스템에 붙인다.
      */
     class SubsystemSimulationState

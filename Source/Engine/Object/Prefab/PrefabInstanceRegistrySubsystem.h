@@ -47,6 +47,7 @@ namespace sw
     class SW_API PrefabInstanceRegistrySubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 프리팹 인스턴스 표는 오브젝트에서 다시 짓는다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */

@@ -67,6 +67,7 @@ namespace sw
     class SW_API SurfaceFootprintSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 발자국은 그리기 전용이다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         static constexpr const utf8*             kSubsystemName = "SurfaceFootprintSubsystem";

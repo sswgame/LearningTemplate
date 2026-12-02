@@ -13,8 +13,7 @@
 
 namespace sw
 {
-    // 키에 싣지 않는다: 프리팹 인스턴스 표는 오브젝트에서 다시 짓는다.
-    SW_SCENE_SUBSYSTEM( PrefabInstanceRegistrySubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ), SubsystemSimulationState::derived() )
+    SW_SCENE_SUBSYSTEM( PrefabInstanceRegistrySubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     PrefabInstanceRegistrySubsystem::PrefabInstanceRegistrySubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

@@ -10,8 +10,7 @@
 
 namespace sw
 {
-    // 키에 싣지 않는다: VFX 는 그리기 전용이다.
-    SW_SCENE_SUBSYSTEM( SceneVFXProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SubsystemSimulationState::presentation() )
+    SW_SCENE_SUBSYSTEM( SceneVFXProviderSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     SceneVFXProviderSubsystem::SceneVFXProviderSubsystem( GameObjectManager& manager )
         : _manager{ manager }

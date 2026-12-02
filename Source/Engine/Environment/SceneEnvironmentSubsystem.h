@@ -33,6 +33,7 @@ namespace sw
     class SW_API SceneEnvironmentSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 하늘 · 안개 · 표면 변형 그리기 상태다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         static constexpr const utf8*             kSubsystemName = "SceneEnvironmentSubsystem";

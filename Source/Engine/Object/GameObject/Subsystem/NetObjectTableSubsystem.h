@@ -42,6 +42,7 @@ namespace sw
     class SW_API NetObjectTableSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 네트 id 표는 오브젝트에서 다시 짓는다.
         /** @brief 서브시스템 이름입니다. */
         static constexpr const utf8* kSubsystemName = "NetObjectTableSubsystem";
 

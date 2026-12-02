@@ -809,7 +809,7 @@ namespace sw
         outListEntry.reserve( _pState->_listSceneSubsystem.size() );
         for ( const SceneSubsystemEntry& entry : _pState->_listSceneSubsystem )
         {
-            outListEntry.push_back( SubsystemSimulationEntry{ entry._pService, entry._pRegistration->_simulationState } );
+            outListEntry.push_back( SubsystemSimulationEntry{ entry._pService, entry._pService->getSimulationState() } );
         }
     }
 
