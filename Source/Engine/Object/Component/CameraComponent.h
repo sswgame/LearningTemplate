@@ -232,7 +232,8 @@ namespace sw
         void setDepthOfField( const CameraDepthOfFieldValues& values ) { _depthOfField = values; }
         /**
          * @brief 카메라 가림 구멍입니다(xy 원 중심 — 뷰 UV, 왼쪽 위 원점, z 반지름 · w 가장자리 폭 — 화면 높이 비율). 반지름 0 이면 없습니다. 저장하지 않습니다.
-         * @details 카메라 디렉터의 `<Occlusion mode="Hole">` 이 대상의 화면 자리로 프레임마다 쓰고, 렌더 뷰가 패스 상수 `g_CameraOcclusionHole` 로 나른다.
+         * @details 카메라 디렉터의 `<Occlusion mode="Hole">` 이 대상의 화면 자리를 포즈(`CameraPose::_occlusionHole`)에 실어 프레임마다 쓰고, 렌더 뷰가 패스 상수 `g_CameraOcclusionHole` 로 나른다.
+         *          그 카메라를 뷰 타깃으로 따라가는 카메라 매니저의 카메라도 포즈로 같은 값을 받는다.
          *          구멍 방식으로 표시된 메시(`MeshComponent::setCameraFade`)만 이 원 안에서 디더로 지워진다.
          */
         const float4& getOcclusionHole() const { return _occlusionHole; }
