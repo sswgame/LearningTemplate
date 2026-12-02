@@ -768,7 +768,7 @@ namespace sw
          */
         [[nodiscard]] bool beginTransferJob( D3D12TransferJob& outJob, D3D12_COMMAND_LIST_TYPE type );
         /**
-         * @brief 텍스처 전체 업로드를 복사 큐로 낼지 정합니다. 복사 큐가 있고, 추적 상태가 COMMON 이며(오프스크린이 아닌 텍스처), 앞선 쓰기 전송이 없을 때만 참입니다.
+         * @brief 텍스처 전체 업로드를 복사 큐로 낼지 정합니다. 복사 큐가 있고, 모든 서브리소스의 추적 상태가 COMMON 이며, 앞선 쓰기 전송이 없을 때만 참입니다.
          * @details 복사 큐는 COMMON · COPY_DEST · COPY_SOURCE 상태만 다룬다. 첫 업로드 전에는 그래픽스 큐가 이 텍스처를 읽지 않는다(bindless 등록이 첫 업로드 완료를 기다린다,
          *          `RHITransferSerials::isFirstUploadComplete`). 두 번째 쓰기부터는 그래픽스 큐가 읽는 중일 수 있어 그래픽스 큐에 낸다.
          */
