@@ -21,7 +21,7 @@ namespace sw
      * @brief 서브시스템 하나가 쥔 도구 상태 값입니다. 주인의 멤버로 두고 주인을 생성자로 받는다(주인보다 먼저 만들어지는 칸은 `registerOwner`).
      * @details - 작은 복사형(열거 · bool · float)은 원자 값이라 어느 스레드에서 읽어도 된다(렌더 · 계측 스코프가 잠금 없이 읽는다).
      *          - 그 밖의 형식(문자열 · 목록)은 주인의 잠금 @p pOwnerLock 아래에서 읽고 쓴다. 되돌리기도 그 잠금을 잡는다.
-     *          - 쓰기(`set` · `setStart`)와 판(`getRevision`)은 게임 스레드에서 한다. 다른 스레드에 값을 넘기는 주인(오디오)은 판이 바뀌면 다시 보낸다.
+     *          - 원자 형식의 `set` 은 아무 스레드에서 해도 된다(렌더 스레드가 세는 창). `setStart` 와 되돌리기는 게임 스레드다. 다른 스레드에 값을 넘기는 주인(오디오)은 판(`getRevision`)이 바뀌면 다시 보낸다.
      */
     template <typename T>
     class ToolState final : public ToolStateSlot
@@ -42,8 +42,8 @@ namespace sw
             : _start{ startValue }
             , _value{ std::move( startValue ) }
             , _pOwnerLock{ pOwnerLock }
-            , _revision{ 0 }
-            , _bOverridden{ 0 }
+            , _revision{ 0u }
+            , _bOverridden{ SW_FALSE }
         {
         }
         ~ToolState() override = default;
@@ -61,8 +61,8 @@ namespace sw
         {
             SW_ASSERT( isRegistered() ); // 주인 목록에 없는 칸은 되돌릴 길이 없다
             store( std::move( value ) );
-            _bOverridden = 1;
-            ++_revision;
+            _bOverridden.store( SW_TRUE, std::memory_order_relaxed );
+            _revision.fetch_add( 1u, std::memory_order_relaxed );
         }
         /** @brief 원자가 아닌 형식의 도구 층 값을 그 자리에서 고칩니다(목록에 더하기 · 빼기). 주인 잠금을 쥐고 부른다. */
         template <typename F>
@@ -71,23 +71,23 @@ namespace sw
             static_assert( kAtomic == false, "atomic values are replaced with set" );
             SW_ASSERT( isRegistered() );
             editor( _value );
-            _bOverridden = 1;
-            ++_revision;
+            _bOverridden.store( SW_TRUE, std::memory_order_relaxed );
+            _revision.fetch_add( 1u, std::memory_order_relaxed );
         }
         /** @brief 시작 층 값을 바꿉니다(기동 인자 · 사용자 설정). 도구 층이 없으면 지금 값도 바뀐다. */
         void setStart( T value )
         {
-            if ( _bOverridden == 0 )
+            if ( isOverridden() == false )
                 store( value );
             _start = std::move( value );
-            ++_revision;
+            _revision.fetch_add( 1u, std::memory_order_relaxed );
         }
         /** @brief 시작 층 값입니다. */
         const T& getStart() const { return _start; }
         /** @brief 도구 층이 값을 쥐었으면 true 입니다. */
-        bool isOverridden() const { return _bOverridden != 0; }
+        bool isOverridden() const { return _bOverridden.load( std::memory_order_relaxed ) != SW_FALSE; }
         /** @brief 값이 바뀔 때마다(쓰기 · 시작 값 · 되돌리기) 느는 판입니다. 값을 다른 스레드에 넘기는 주인이 다시 보낼지 고른다. */
-        uint32 getRevision() const { return _revision; }
+        uint32 getRevision() const { return _revision.load( std::memory_order_relaxed ); }
 
     private:
         void resetToStart() override
@@ -108,8 +108,8 @@ namespace sw
                     _value = _start; // 주인이 게임 스레드에서만 읽는 값
                 }
             }
-            _bOverridden = 0;
-            ++_revision;
+            _bOverridden.store( SW_FALSE, std::memory_order_relaxed );
+            _revision.fetch_add( 1u, std::memory_order_relaxed );
         }
 
         void store( T value )
@@ -124,7 +124,7 @@ namespace sw
         T                                         _start;
         std::conditional_t<kAtomic, atomic<T>, T> _value;
         mutex*                                    _pOwnerLock;
-        uint32                                    _revision;
-        uint8                                     _bOverridden : 1;
+        atomic<uint32>                            _revision;
+        atomic<uint8>                             _bOverridden;
     };
 } // namespace sw

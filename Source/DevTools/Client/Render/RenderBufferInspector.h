@@ -42,6 +42,5 @@ namespace sw
         RenderBufferEntry   _pendingEntry{};     ///< 읽는 중인 버퍼
         uint64              _tag{ 0 };           ///< 마지막 복사 요청의 tag
         uint32              _pendingSerial{ 0 }; ///< 읽는 중인 요청 번호(0 이면 없음)
-        uint32              _loggingFrames{ 0 }; ///< 컴퓨트 바인딩 기록을 켜 둘 남은 프레임(목록 요청 뒤 — 그동안 배치를 다시 공개한다)
     };
 } // namespace sw
