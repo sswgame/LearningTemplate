@@ -62,8 +62,11 @@ namespace sw::editor
         void markSaved() { _savedEditStep = _editStep; }
         /** @brief 기록 없이 문서를 바꿨습니다. 새 단계로 가서 다음 저장까지 미저장이다. */
         void markUnsaved();
-        /** @brief 지금 단계가 저장 지점이 아니면 true 입니다. 같은 값으로 고쳐 써도 편집 한 번은 미저장이다(언리얼 · Godot 과 같다). */
-        [[nodiscard]] bool isUnsaved() const { return _editStep != _savedEditStep; }
+        /**
+         * @brief 지금 단계가 저장 지점이 아니거나 끄는 구간을 쥐고 있으면 true 입니다. 같은 값으로 고쳐 써도 편집 한 번은 미저장이다(언리얼 · Godot 과 같다).
+         * @details 쥔 구간의 편집은 문서를 이미 바꿨고 놓을 때(`flush`) 단계가 된다. 그동안도 미저장으로 답해야 끄는 중에 저장 표시 · 닫기 확인이 빠지지 않는다.
+         */
+        [[nodiscard]] bool isUnsaved() const { return _bHolding != 0 || _editStep != _savedEditStep; }
 
         // --- 편집 창구(`DocumentEditRecorder::edit`) ------------------------------------------------------------------
 

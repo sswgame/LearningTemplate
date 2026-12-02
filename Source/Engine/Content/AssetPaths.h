@@ -11,7 +11,7 @@
  *   - 비교와 맵 키에는 PathText::normalizePath(전체 경로)를 씁니다.
  *   - 상태(경로 표 · 검색 우선순위 · 붙인 디스크 도메인 · 해석 캐시)는 이 객체 하나가 가진다 — 프로세스 정적이 아니다. 엔진에서는 콘텐츠 루트 서브시스템
  *     (`ContentRootSubsystem`)이 하나를 소유하고 코어 범위에 걸어, 엔진 코드는 `engine::getSubsystem<AssetPaths>()`(모듈은 `editor::` · `game::` 창구)로 닿는다.
- *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받고, 엔진 없이 도는 도구는 제 객체를 만들어 넘긴다.
+ *     서비스 표가 서기 전의 기동 코드는 그 객체를 참조로 받는다. 합성 기록(`AssetComposition`)과 같은 주인이다 — 도메인을 떼면 그 도메인의 기록도 함께 지운다.
  *     언리얼은 경로 규칙(`FPaths`)만 정적 함수이고 마운트 · 검색 상태는 플랫폼 파일 사슬(`IPlatformFile`) · 마운트 지점과 `UAssetManager` 의 검색 경로가
  *     객체로 가진다 — 여기서도 상태 없는 규칙(`hasParentFolderComponent` · `isExcludedForTarget` · `collectContentFiles`)만 정적으로 남긴다.
  */
@@ -27,6 +27,8 @@
 
 namespace sw
 {
+    class AssetComposition;
+
     /**
      * @class AssetPaths
      * @brief 콘텐츠 도메인 루트와 검색 루트를 해석하고, 논리 경로와 절대 경로를 서로 바꾸며, 저장 경로를 정합니다.
@@ -72,8 +74,11 @@ namespace sw
          */
         static bool isExcludedForTarget( string_view buildTargetName, string_view assetPath );
 
-        /** @brief 빈 객체입니다. `initialize` 전에는 루트가 없어 어떤 id 도 풀지 않습니다. */
-        AssetPaths();
+        /**
+         * @brief 빈 객체입니다. `initialize` 전에는 루트가 없어 어떤 id 도 풀지 않습니다.
+         * @param composition 이 경로로 읽은 합성의 기록(이 객체보다 오래 산다). 디스크 도메인을 떼면 그 도메인의 기록도 지운다(`unmountDiskDomain`).
+         */
+        explicit AssetPaths( AssetComposition& composition );
         ~AssetPaths();
 
         AssetPaths( const AssetPaths& )            = delete;
@@ -169,7 +174,7 @@ namespace sw
          */
         [[nodiscard]] bool mountDiskDomain( string_view domainName, const AbsolutePath& diskFolder );
         /**
-         * @brief `mountDiskDomain` 으로 붙인 도메인을 뗍니다(푼 경로 캐시도 비운다). 붙인 쪽이 범위를 끝낼 때 부릅니다(테스트 픽스처 · 도구 작업).
+         * @brief `mountDiskDomain` 으로 붙인 도메인을 뗍니다(푼 경로 캐시와 그 도메인의 합성 기록도 지운다). 붙인 쪽이 범위를 끝낼 때 부릅니다(테스트 픽스처 · 도구 작업).
          * @return 그 이름이 붙어 있지 않았으면 false 입니다 — 짝이 맞지 않는 떼기는 부른 쪽의 결함이다.
          */
         [[nodiscard]] bool unmountDiskDomain( string_view domainName );
@@ -228,6 +233,7 @@ namespace sw
 
     private:
         unique_ptr<State> _pState;
+        AssetComposition& _composition;
 
         SW_SUBSYSTEM_SLOT( AssetPaths, Required );
     };

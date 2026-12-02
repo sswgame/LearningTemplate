@@ -50,8 +50,8 @@ namespace sw
 
     private:
         CrashHandlerSubsystem& _crashHandler;
+        AssetComposition       _assetComposition; ///< 합성 기록 · 층 목록(`_assetPaths` 가 뗀 도메인을, `_assetTags` 가 바뀐 태그를 알린다 — 둘보다 먼저 선다)
         AssetPaths             _assetPaths;       ///< 경로 상태 전부 — 이 프로세스의 엔진에서 하나다
-        AssetComposition       _assetComposition; ///< 합성 기록 · 층 목록(`_assetTags` 가 바뀐 태그를 알린다 — 먼저 선다)
         AssetTags              _assetTags;        ///< 에셋 조건 태그
     };
 } // namespace sw

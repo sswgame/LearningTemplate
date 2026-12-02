@@ -190,6 +190,23 @@ SW_TEST_CASE( AssetEntranceTest, TileMapLoadRecordsTheComposition )
     SW_EXPECT_TRUE( Util::isRecorded( tileMapID ) );
 }
 
+/** @brief [AssetEntranceTest] 결함: 디스크 도메인을 떼도 그 도메인 에셋의 합성 기록이 남아, 뒤에 도는 세션 테스트의 접속 대조가 GUID 없는 줄을 보냈다. 떼면 기록도 지운다 */
+SW_TEST_CASE( AssetEntranceTest, UnmountingTheDomainForgetsItsRecords )
+{
+    const XEntranceScope scope;
+    const AssetID        tileMapID = ScopedScratchDomain::makeID( "forget.tilemap.xml" );
+    {
+        const ScopedScratchDomain                domain;
+        StringBuilder<constant::buffer::kMax256> tileMapXML;
+        tileMapXML.appendFormat( R"(<TileMap width="2" height="1">%#</TileMap>)", Util::kWhen );
+        Util::write( domain, "forget.tilemap.xml", tileMapXML.view() );
+        TileMapXMLData tileMap;
+        SW_REQUIRE_TRUE( tileMap.load( tileMapID ) );
+        SW_REQUIRE_TRUE( Util::isRecorded( tileMapID ) );
+    }
+    SW_EXPECT_FALSE( Util::isRecorded( tileMapID ) );
+}
+
 /** @brief [AssetEntranceTest] 글 입구는 id 가 없어 기록을 남기지 않는다 — 같은 글을 id 로 읽은 것과 갈린다 */
 SW_TEST_CASE( AssetEntranceTest, ReadingTextRecordsNothing )
 {

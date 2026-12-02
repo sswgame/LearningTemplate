@@ -6,8 +6,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Foundation/Constants.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetID.h"
@@ -331,6 +333,27 @@ namespace sw
         state._mapVariantTag.clear();
         state._listPendingReload.clear();
         ++state._revision; // 이미 받은 번호가 새 기록을 가리지 않게 되돌리지 않는다
+    }
+
+    void AssetComposition::removeDomain( string_view domain )
+    {
+        StringBuilder<constant::buffer::kMax256> prefix;
+        prefix.appendFormat( "%#/", domain );
+        const auto isUnder = [&prefix]( const string& assetID )
+        { return StringUtil::startsWith( assetID, prefix.view() ); };
+        const auto eraseUnder = [&isUnder]( auto& mapByID )
+        {
+            for ( auto it = mapByID.begin(); it != mapByID.end(); )
+            {
+                it = isUnder( it->first ) ? mapByID.erase( it ) : std::next( it );
+            }
+        };
+        State&            state = *_pState;
+        ScopedLock<mutex> lock{ state._mutex };
+        eraseUnder( state._mapRecord );
+        eraseUnder( state._mapRemapTag );
+        eraseUnder( state._mapVariantTag );
+        (void)VectorUtil::removeIf( state._listPendingReload, isUnder );
     }
 
     AssetDigestComparer::AssetDigestComparer( const AssetComposition& composition )

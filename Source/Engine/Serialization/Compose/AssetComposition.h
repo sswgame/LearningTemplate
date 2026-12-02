@@ -101,6 +101,11 @@ namespace sw
         [[nodiscard]] bool isLayered( string_view assetID ) const;
         /** @brief 기록을 모두 지웁니다(테스트). */
         void clear();
+        /**
+         * @brief 도메인 @p domain 아래 에셋(`<domain>/…`)의 기록 · 다시 읽기 의존 · 다시 읽을 목록을 지웁니다. 붙인 디스크 도메인을 뗄 때 `AssetPaths::unmountDiskDomain` 이 부른다.
+         * @details 뗀 도메인의 id 는 더 풀리지 않는다. 기록이 남으면 접속 대조가 그 줄을 보내고, 층 · 태그가 바뀔 때 없는 에셋을 다시 읽으려 한다.
+         */
+        void removeDomain( string_view domain );
 
         /** @brief 상태 전부(층 목록 · 기록 · 다시 읽을 목록)입니다. 이름만 공개다(.cpp 의 내부 도우미가 받는다) — 잠금 · 해시 맵이 헤더로 새지 않게. */
         struct State;
