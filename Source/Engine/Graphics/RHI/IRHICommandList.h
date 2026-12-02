@@ -9,6 +9,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
 #include "Engine/Graphics/RHI/RHIScissorRect.h"
@@ -188,11 +189,20 @@ namespace sw
          * @details 기록 밖(머티리얼 파라미터)에서 쓰는 값은 페이지 구간(`ConstantBufferPagePool::write` — 쓸 때마다 새 구간)이고, 기록 경로(패스 CB,
          *          컴퓨트 CB)는 이 함수를 쓴다. DX11 은 이 리스트의 Deferred Context 에 `Map(WRITE_DISCARD)` 해서 런타임이 리스트 단위로 버퍼를
          *          버저닝하고 WebGPU 는 상수 링의 새 칸을 받지만, DX12, Vulkan, GL 은 버퍼의 이번 프레임 슬롯에 쓴다. 그래서 한 버퍼는 프레임에 한 번만 쓴다
-         *          (드로우마다 다른 값이면 슬롯을 나눈다. `PassConstantRing` 참고). 두 번째 쓰기는 다섯 백엔드가 `IRHICommandContext::updateConstantBuffer` 에서
+         *          (드로우마다 다른 값이면 구간을 나눈다. `updateConstantBufferSlice` · `PassConstantRing` 참고). 두 번째 쓰기는 다섯 백엔드가 `IRHICommandContext::updateConstantBuffer` 에서
          *          진단 오류로 알린다(`RHI.ConstantBufferRewrittenInFrame`, 개발 구성). @p size 가 버퍼의 쓰기 칸(`createBuffer(Constant)` 크기를 백엔드 정렬로 올린 것)을 넘으면
          *          다섯 백엔드 모두 쓰지 않고 `RHI.BufferWriteOutside` 를 남긴다(`IRHIDevice::findBufferAccessBytes`).
          */
         virtual void updateConstantBuffer( RHIBufferHandle buffer, const void* pData, uint32 size ) = 0;
+
+        /**
+         * @brief 기록 중에 상수 버퍼 페이지의 구간 @p slice 하나를 씁니다. 프레임마다 되감는 덩어리 링(`PassConstantRing`)이 칸마다 부른다.
+         * @details 페이지 구간 쓰기(`IRHIDevice::writeConstantBufferSlice`)와 같은 길이다. DX12 · Vulkan · GL 은 이번 프레임 칸의 오프셋에, WebGPU 는 큐 쓰기로,
+         *          DX11 은 즉시 컨텍스트의 `UpdateSubresource1(NO_OVERWRITE)` 로 쓴다(그래서 DX11 은 앞 프레임이 읽는 구간을 다시 쓰지 않게 링이 프레임마다 덩어리 묶음을 바꾼다 —
+         *          `RHICapabilities::_bConstantPageWritesInPlace`). 한 구간은 프레임에 한 번만 쓴다. 바인딩은 구간 디스크립터로 한다(DX11 `VSSetConstantBuffers1` 의 FirstConstant ·
+         *          DX12 루트 CBV 주소 · Vulkan 동적 UBO 오프셋 · WebGPU 묶음 오프셋). 언리얼 프레임 단위 유니폼 버퍼 할당 · D3D12 선형 할당기 자리다.
+         */
+        virtual void updateConstantBufferSlice( const RHIBufferSlice& slice, const void* pData, uint32 size ) = 0;
 
         /**
          * @brief 구조화 버퍼 또는 바이트 주소 SRV 버퍼를 지정한 레지스터 슬롯(tN)에 바인딩합니다.

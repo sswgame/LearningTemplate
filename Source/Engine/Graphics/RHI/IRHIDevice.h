@@ -97,7 +97,9 @@ namespace sw
         friend class AsyncBufferReadback;
         friend class CanvasGlyphAtlasTexture;
         friend class ConstantBufferPagePool;
+        friend class IRHICommandContext; // 기록 중 구간 쓰기(`updateConstantBufferSlice`) — 구간 수명은 링이 든다
         friend class MeshRenderData;
+        friend class PassConstantRing;
         friend class Texture2D;
         friend class TransientAttachmentPool;
         friend struct RHIConstantBuffer;

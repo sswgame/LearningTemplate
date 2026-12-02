@@ -1,11 +1,15 @@
 /**
  * @file PassConstantRing.h
  * @brief 프레임마다 되감는 패스 상수버퍼 슬롯 링입니다. 드로우마다 하나씩 나눠 줍니다.
- * @details `updateConstantBuffer` 는 버퍼의 프레임 슬롯 하나에 쓰고 GPU 는 제출 뒤에 읽습니다. 그래서 여러 드로우가
- *          같은 버퍼를 쓰면 모두 마지막에 쓴 값을 봅니다. 한 패스의 드로우들이 서로를 덮어쓰는 문제이며,
+ * @details 상수 버퍼 쓰기는 버퍼의 프레임 칸에 가고 GPU 는 제출 뒤에 읽습니다. 그래서 여러 드로우가
+ *          같은 자리를 쓰면 모두 마지막에 쓴 값을 봅니다. 한 패스의 드로우들이 서로를 덮어쓰는 문제이며,
  *          RenderPassGPUTest.MultiBatchPassKeepsPerBatchConstants 가 검증합니다. 언리얼도 드로우별 느슨한 파라미터는 드로우마다
  *          유니폼 버퍼를 따로 잡습니다. 여기서는 슬롯을 미리 만들어 두고 원자 커서로 나눠 줍니다. 패스가 병렬로
  *          기록되므로 락 없이 분배해야 합니다.
+ *
+ *          슬롯은 덩어리(상수 버퍼 페이지 하나, `kChunkBytes`)를 `kSlotBytes` 로 자른 구간이고 구간마다 디스크립터가 하나다. 버퍼는 덩어리마다 하나라
+ *          칸 수만큼 버퍼를 만들던 때보다 객체가 `kSlotsPerChunk` 배 적다. 언리얼 프레임 단위 유니폼 버퍼 할당 · D3D12 선형 할당기와 같은 자리다.
+ *          칸 수 상한은 없다. 모자라면 다음 프레임 기록 전에 덩어리를 더 붙인다(기록 중에는 버퍼 생성 · 디스크립터 등록이 금지라 그 프레임은 오류를 남기고 그 드로우를 건너뛴다).
  *
  *          0 번 슬롯은 프레임 시드 전용입니다(직렬 경로의 `FramePassContext` 가 듭니다). 패스와 드로우는 1 번부터 받습니다.
  *
@@ -19,8 +23,9 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/EngineMinimal.h"
-#include "Engine/Graphics/RHI/RHIConstantBuffer.h"
-#include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
+#include "Engine/Graphics/RHI/RHIConstants.h"
 
 namespace sw
 {
@@ -94,13 +99,26 @@ namespace sw
     class SW_API PassConstantRing
     {
     public:
+        /** @brief 슬롯 하나입니다. 덩어리 버퍼의 구간(쓰기 · `IRHIPassCommandList::updateConstantBufferSlice`)과 그 구간 디스크립터(바인딩 · 칸 가르기)다. */
+        struct Slot
+        {
+            RHIBufferSlice    _range{};
+            RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
+        };
+
         /// @brief 처음 만들어 두는 슬롯 수입니다. 배치 수에 따라 `ensureCapacity` 가 더 키웁니다.
         static constexpr uint32 kInitialSlotCount = 64;
-        /// @brief 슬롯 상한입니다. 모자라면 슬롯을 빌려주지 않고(그 패스는 그리지 않는다) 오류를 남깁니다 — 마지막 슬롯을 공유하지 않습니다.
-        static constexpr uint32 kMaxSlotCount = 4096;
         /// @brief 슬롯 하나의 바이트 수입니다. 엔진 PassCB 레이아웃(리플렉션 — 하늘 대기 · 안개 행으로 768 을, 2026-11-09 머지들로 1520 을 넘었다)이 이 안에 들어야 합니다.
-        ///        DX12 상수 버퍼 뷰는 256 바이트 배수여야 합니다. 넘는 레이아웃은 `ShaderParameterBinder` 가 올리지 않고 오류로 알린다(작은 슬롯 뒤를 쓰지 않는다 — 시나리오 로그가 잡는다).
+        ///        넘는 레이아웃은 `ShaderParameterBinder` 가 올리지 않고 오류로 알린다(작은 슬롯 뒤를 쓰지 않는다 — 시나리오 로그가 잡는다).
         static constexpr uint32 kSlotBytes = 2048;
+        /// @brief 덩어리 하나의 바이트 수입니다. 머티리얼 페이지와 같은 크기라 다섯 백엔드가 이미 받는 버퍼 크기다(DX11 상수 버퍼 · WebGPU 균일 버퍼 묶음 한도 64 KiB).
+        static constexpr uint32 kChunkBytes = ConstantBufferSlotAllocator::kPageBytes;
+        /// @brief 덩어리 하나에 드는 슬롯 수입니다.
+        static constexpr uint32 kSlotsPerChunk = kChunkBytes / kSlotBytes;
+        // 구간 오프셋은 256 B 배수여야 한다. 장치가 알리는 최소 UBO 오프셋 정렬(Vulkan minUniformBufferOffsetAlignment · WebGPU minUniformBufferOffsetAlignment)은 명세상 256 이하의 2 의 거듭제곱이라 이 배수면 늘 맞는다.
+        // DX11 `VSSetConstantBuffers1` 의 FirstConstant · NumConstants 는 16 상수(256 B) 배수다(https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/nf-d3d11_1-id3d11devicecontext1-vssetconstantbuffers1).
+        static_assert( kSlotBytes % constant::render::kConstantBufferAlignment == 0, "PassConstantRing slots must start on a 256-byte boundary" );
+        static_assert( kChunkBytes % kSlotBytes == 0 && kSlotsPerChunk > 0, "PassConstantRing chunk must hold whole slots" );
 
         PassConstantRing();
         ~PassConstantRing() = default;
@@ -108,14 +126,18 @@ namespace sw
         PassConstantRing( const PassConstantRing& )            = delete;
         PassConstantRing& operator=( const PassConstantRing& ) = delete;
 
-        /** @brief 초기 슬롯(kInitialSlotCount)을 만듭니다. 이미 있으면 그대로 true 입니다. */
+        /**
+         * @brief 초기 슬롯(kInitialSlotCount)을 만듭니다. 이미 있으면 그대로 true 입니다.
+         * @details 페이지 구간 쓰기가 프레임 칸 없이 그 자리에 가는 백엔드(`RHICapabilities::_bConstantPageWritesInPlace` — DX11)는 비행 중 프레임 수만큼 덩어리 묶음을 두고
+         *          프레임마다 돌려 쓴다. 앞 프레임의 GPU 가 읽는 구간을 다시 쓰지 않기 위해서다.
+         */
         [[nodiscard]] bool initialize( IRHIDevice* pDevice );
         /** @brief 슬롯을 디바이스에 돌려주고 비웁니다. 디바이스가 살아 있을 때 부릅니다. */
         void release( IRHIDevice* pDevice );
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다(destroy 를 부르면 해제 후 사용입니다). */
         void clear();
 
-        /** @brief 프레임 시작: 커서를 1번 슬롯으로 되돌리고 고갈 경고 래치를 해제합니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
+        /** @brief 프레임 시작: 다음 덩어리 묶음으로 넘어가고 커서를 1번 슬롯으로 되돌리며 고갈 경고 래치를 해제합니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
         void beginFrame();
         /** @brief 뷰 하나의 기록을 시작합니다. 뷰 표를 비워 이 뷰의 첫 패스가 제 ViewCB 를 올리게 한다(렌더 스레드, 기록 밖). */
         void beginView() { _viewTable.reset(); }
@@ -128,29 +150,38 @@ namespace sw
          * @details 커서는 원자적이라 병렬 기록에서도 안전합니다. 슬롯 배열은 기록 시작 전에 잡아 두고 병렬 구간에서
          *          크기가 변하지 않습니다. 모자라면 앞 슬롯을 공유하지 않고 false 를 돌려주며 프레임당 한 번 오류를 남깁니다(다음 프레임이 키운다).
          */
-        [[nodiscard]] bool acquire( RHIBufferHandle& outBuffer, RHIBufferSRVIndex& outIndex );
+        [[nodiscard]] bool acquire( Slot& outSlot );
         /**
-         * @brief 슬롯 수를 `needed` 이상으로 늘립니다. 기록 시작 전에만 부릅니다.
+         * @brief 슬롯 수를 `needed` 이상으로 늘립니다(덩어리 단위). 기록 시작 전에만 부릅니다.
          * @details 버퍼 생성과 bindless 등록은 레지스트리를 바꾸므로 병렬 기록 중에는 할 수 없습니다
-         *          (IRHIDevice::setParallelRecording). 배치 수를 아는 프레임 시작 지점에서 미리 키웁니다.
+         *          (IRHIDevice::setParallelRecording). 배치 수를 아는 프레임 시작 지점에서 미리 키웁니다. 묶음이 여럿이면 모두 같은 수로 키운다.
          */
         void ensureCapacity( IRHIDevice* pDevice, uint32 needed );
 
         /** @brief 0 번 슬롯입니다. 프레임 시드 전용이고, 없으면 false 입니다. */
-        bool getSeedSlot( RHIBufferHandle& outBuffer, RHIBufferSRVIndex& outIndex ) const;
-        /** @brief 지금 만들어 둔 슬롯 수입니다. */
-        uint32 getSlotCount() const { return static_cast<uint32>( _listSlot.size() ); }
+        [[nodiscard]] bool getSeedSlot( Slot& outSlot ) const;
+        /** @brief 지금 묶음에 만들어 둔 슬롯 수입니다. */
+        uint32 getSlotCount() const { return static_cast<uint32>( _arrFrameSlots[_currentFrameSlots]._listSlot.size() ); }
         /** @brief 지금까지 한 프레임에서 쓴 슬롯 수의 최댓값입니다. 다음 프레임 용량 산정의 바닥값입니다(단조 증가). */
         uint32 getHighWater() const { return _highWater.load( std::memory_order_relaxed ); }
 
     private:
-        /** @brief 슬롯을 하나 더 만듭니다. 못 만들면 false 입니다. */
-        bool appendSlot( IRHIDevice* pDevice );
+        /** @brief 한 프레임이 쓰는 덩어리 묶음입니다. 덩어리 버퍼와, 그것을 자른 슬롯(구간 · 디스크립터)이다. */
+        struct FrameSlots
+        {
+            vector<RHIBufferHandle> _listChunk;
+            vector<Slot>            _listSlot;
+        };
+
+        /** @brief @p frameSlots 에 덩어리를 하나 더 붙입니다. 버퍼나 디스크립터를 못 만들면 만든 것을 되돌리고 false 입니다. */
+        static bool appendChunk( IRHIDevice* pDevice, FrameSlots& frameSlots );
 
     private:
-        vector<RHIConstantBuffer> _listSlot;
-        atomic<uint32>            _cursor;
-        atomic<uint32>            _highWater;
+        FrameSlots     _arrFrameSlots[constant::render::kMaxFrameCountInFlight];
+        uint32         _frameSlotsCount{ 1 };   ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
+        uint32         _currentFrameSlots{ 0 }; ///< 이번 프레임의 묶음
+        atomic<uint32> _cursor;
+        atomic<uint32> _highWater;
         /// @brief 슬롯 고갈 경고를 프레임당 한 번만 남기기 위한 래치입니다.
         atomic<uint8>             _bExhaustedLogged;
         SharedConstantBufferTable _viewTable;

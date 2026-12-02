@@ -7,6 +7,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Renderer/Frame/Resource/FrameResourceRegistry.h"
 #include "Engine/Renderer/Frame/Resource/PassConstantValues.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
@@ -44,8 +45,8 @@ namespace sw
         const RenderGraphPassContext* _pGraphPass{ nullptr };
         /** @brief 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 값입니다(이름 기반). ShaderParameterBinder 가 리플렉션 오프셋에 기록합니다. */
         PassConstantValues _passValues{};
-        RHIBufferHandle    _passCb{ 0 };
-        RHIBufferSRVIndex  _passCbIndex{ kInvalidDescriptorIndex };
+        RHIBufferSlice     _passCb{};                               ///< 이 패스의 PassCB 링 칸(덩어리 버퍼의 구간)
+        RHIBufferSRVIndex  _passCbIndex{ kInvalidDescriptorIndex }; ///< 그 구간의 디스크립터 — 칸마다 달라 칸을 가르는 값이다
         /**
          * @brief 이 패스가 마지막으로 찾은 뷰 · 프레임 상수 버퍼 슬롯입니다(`FrameRecorder::bindForDraw`). 표의 세대와 키가 같으면 표를 다시 묻지 않는다.
          * @details 패스 시작 때 프레임 시드에서 복사돼 와도 세대가 지난 뷰 · 프레임의 것이면 맞지 않아 다시 찾는다.
@@ -61,12 +62,12 @@ namespace sw
         /** @brief 패스 스코프 이름에서 리소스를 찾는 레지스트리입니다. 패스를 시작할 때마다 reset 합니다.
          *         병렬 기록에서는 패스마다 독립이어야 하므로 FrameRenderer 의 공유 멤버가 아니라 여기에 둡니다. */
         FrameResourceRegistry _resourceRegistry{};
-        /// @brief 엔진 상수 버퍼를 마지막으로 올린 시점의 버퍼, 값 버전, 레지스트리 버전입니다.
+        /// @brief 엔진 상수 버퍼를 마지막으로 올린 시점의 링 칸, 값 버전, 레지스트리 버전입니다.
         ///        셋이 그대로면 그 드로우는 버퍼를 다시 올릴 필요가 없습니다.
-        RHIBufferHandle _lastCbBuffer{ 0 };
-        uint32          _lastCbValuesVersion{ 0 };
-        uint32          _lastCbRegistryVersion{ 0 };
-        uint64          _lastCbLayoutHash{ 0 }; ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
+        RHIBufferSRVIndex _lastCbIndex{ kInvalidDescriptorIndex };
+        uint32            _lastCbValuesVersion{ 0 };
+        uint32            _lastCbRegistryVersion{ 0 };
+        uint64            _lastCbLayoutHash{ 0 }; ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
         /**
          * @brief 마지막으로 리소스를 실제로 바인딩한 PSO 입니다.
          * @details 슬롯 상태는 PSO 단위다. `setPipelineState` 는 이전 PSO 가 바인딩한 t/u 슬롯이 다음 PSO 로
@@ -123,7 +124,7 @@ namespace sw
          */
         void resetBindingCache()
         {
-            _lastCbBuffer          = nullptr;
+            _lastCbIndex           = kInvalidDescriptorIndex;
             _lastCbValuesVersion   = 0;
             _lastCbRegistryVersion = 0;
             _lastCbLayoutHash      = 0;

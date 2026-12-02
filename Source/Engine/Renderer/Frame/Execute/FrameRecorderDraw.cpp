@@ -711,9 +711,8 @@ namespace sw
         const ShaderEngineCbPlan& plan = layout.getEngineCbPlan( buffer );
         if ( plan.isEmpty() )
             return kInvalidDescriptorIndex;
-        // 상수 쓰기가 리스트 안에서 재생되는 백엔드(DX11 deferred context)는 다른 리스트가 올린 버퍼의 값을 보장받지 못한다 — 리스트마다 칸을 따로 둔다.
-        const bool   bPerList = _pDevice->getCapabilities()._bListScopedConstantWrites != SW_FALSE;
-        const uint64 tableKey = bPerList ? Hash::compute<HashAlgorithm::Local>( plan._layoutHash, context._pCmd ) : plan._layoutHash;
+        // 링의 구간 쓰기는 다섯 백엔드 모두 기록할 때 장치에 닿는다(DX11 도 즉시 컨텍스트) — 다른 리스트가 올린 칸을 함께 건다.
+        const uint64 tableKey = plan._layoutHash;
         if ( memo._generation == table.getGeneration() && memo._tableKey == tableKey && memo._index != kInvalidDescriptorIndex )
             return memo._index;
         const RHIBufferSRVIndex index = ShaderParameterBinder::resolveSharedConstantBuffer( *context._pCmd, buffer, plan, tableKey, context._resourceRegistry, context._passValues,
@@ -753,7 +752,7 @@ namespace sw
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
         // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(데칼 · 후처리 머티리얼 · 그림자 타일)은 여기서 새 슬롯을 받는다.
-        const bool bSlotAlreadyDrawn = context._lastCbBuffer == context._passCb && context._passCb != nullptr;
+        const bool bSlotAlreadyDrawn = context._lastCbIndex == context._passCbIndex && context._passCbIndex != kInvalidDescriptorIndex;
         // PSO 가 바뀌어 PassCB 배치가 달라져도 같은 값에서 다른 바이트가 나온다 — 그 역시 새 슬롯이다(RHI.ConstantBufferRewrittenInFrame).
         const uint64 cbLayoutHash   = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass )._layoutHash;
         const bool   bValuesChanged = context._lastCbValuesVersion != context._passValues.getVersion() || context._lastCbRegistryVersion != context._resourceRegistry.getVersion() ||
@@ -767,7 +766,7 @@ namespace sw
         const uint32 valuesVersion   = context._passValues.getVersion();
         const uint32 registryVersion = context._resourceRegistry.getVersion();
         // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(PSO 가 같아야 한다 — 리소스 재바인딩을 건너뛴다)는 따로다.
-        const bool bCbUpToDate = ( context._lastCbBuffer == context._passCb ) && ( context._lastCbValuesVersion == valuesVersion ) &&
+        const bool bCbUpToDate = ( context._lastCbIndex == context._passCbIndex ) && ( context._lastCbValuesVersion == valuesVersion ) &&
                                  ( context._lastCbRegistryVersion == registryVersion ) && ( context._lastCbLayoutHash == cbLayoutHash );
         const bool bBindUpToDate = bCbUpToDate && ( context._lastBindPSO == pso );
 
@@ -777,7 +776,7 @@ namespace sw
 
         // 뷰 · 프레임 상수 버퍼는 그 뷰 · 프레임의 첫 패스가 한 번 올린 슬롯을 함께 건다. 이 패스가 이미 찾았으면(세대 · 배치가 같다) 표를 다시 묻지 않는다.
         EngineConstantBufferSlots engineBuffers{};
-        engineBuffers._passBuffer = context._passCb;
+        engineBuffers._passSlice  = context._passCb;
         engineBuffers._passIndex  = context._passCbIndex;
         engineBuffers._viewIndex  = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._passCbRing.getViewTable(), context._viewCbMemo );
         engineBuffers._frameIndex = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._passCbRing.getFrameTable(), context._frameCbMemo );
@@ -793,7 +792,7 @@ namespace sw
                                              _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, bCbUpToDate, bBindUpToDate, pIndexCheck );
 
         context._lastBindPSO           = pso;
-        context._lastCbBuffer          = context._passCb;
+        context._lastCbIndex           = context._passCbIndex;
         context._lastCbValuesVersion   = valuesVersion;
         context._lastCbRegistryVersion = registryVersion;
         context._lastCbLayoutHash      = cbLayoutHash;

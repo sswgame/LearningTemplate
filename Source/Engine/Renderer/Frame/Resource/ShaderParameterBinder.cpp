@@ -346,12 +346,13 @@ namespace sw
         const SharedConstantBufferTable::Entry entry = table.findOrMake( tableKey, [&]()
         {
             SharedConstantBufferTable::Entry made{};
-            RHIBufferHandle                  slotBuffer{ 0 };
-            if ( ring.acquire( slotBuffer, made._index ) == false )
+            PassConstantRing::Slot           slot{};
+            if ( ring.acquire( slot ) == false )
                 return made; // 링 고갈 — 링이 이유를 남겼다. 부른 드로우는 그리지 않는다
+            made._index = slot._index;
             countConstantBufferAcquire( buffer );
             Internal::countConstantBufferUpload( buffer, bytes._size );
-            cmd.updateConstantBuffer( slotBuffer, bytes._arrByte, bytes._size );
+            cmd.updateConstantBufferSlice( slot._range, bytes._arrByte, bytes._size );
             made._bytesHash = bytesHash;
             return made;
         } );
@@ -403,14 +404,14 @@ namespace sw
         // 1) 값 · 레지스트리가 그대로면 PassCB 내용도 그대로다. 다시 만들지도, 올리지도 않는다.
         //    배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는 늘 여기로 온다. ViewCB · FrameCB 는 이미 올라갔다.
         const ShaderEngineCbPlan& passPlan        = layout.getEngineCbPlan( EngineConstantBuffer::Pass );
-        const bool                bUploadEngineCb = passPlan.isEmpty() == false && engineBuffers._passBuffer != nullptr && bEngineCbUpToDate == false;
+        const bool                bUploadEngineCb = passPlan.isEmpty() == false && engineBuffers._passSlice._buffer != nullptr && bEngineCbUpToDate == false;
         if ( bUploadEngineCb )
         {
             Internal::EngineCbBytes bytes;
             if ( Internal::buildEngineConstantBuffer( passPlan, registry, values, pIndexCheck, bCheckIndex, bytes ) )
             {
                 Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, bytes._size );
-                cmd.updateConstantBuffer( engineBuffers._passBuffer, bytes._arrByte, bytes._size );
+                cmd.updateConstantBufferSlice( engineBuffers._passSlice, bytes._arrByte, bytes._size );
             }
         }
         Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, pIndexCheck, bCheckIndex );

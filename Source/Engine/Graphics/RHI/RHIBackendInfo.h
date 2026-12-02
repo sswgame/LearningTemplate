@@ -82,7 +82,7 @@ namespace sw
             // "드라이버를 모를 때의 보수적 기본값" 이지 "DX11 은 병렬로 기록하지 않는다" 가 아니다.
             // 둘을 혼동하면 병렬 테스트가 DX11 병렬 경로를 건너뛴다.
             caps._bParallelCommandRecording   = SW_FALSE;
-            caps._bListScopedConstantWrites   = SW_TRUE; // 커맨드 리스트가 deferred context 다 — 상수 버퍼 Map(DISCARD) 는 그 리스트를 재생할 때 일어난다
+            caps._bConstantPageWritesInPlace  = SW_TRUE; // 페이지 구간 쓰기가 즉시 컨텍스트의 UpdateSubresource1(NO_OVERWRITE)다(프레임 칸이 없다)
             caps._bThreadSafeResourceCreation = SW_TRUE;
             caps._bThreadSafeBufferCreation   = SW_TRUE;
             caps._bWireframeFill              = SW_TRUE;

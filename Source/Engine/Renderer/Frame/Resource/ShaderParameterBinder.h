@@ -14,7 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Foundation/RHIDescriptorIndex.h"
-#include "Engine/Graphics/RHI/RHIConstantBuffer.h"
+#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 
 namespace sw
 {
@@ -40,7 +40,7 @@ namespace sw
      */
     struct EngineConstantBufferSlots
     {
-        RHIBufferHandle   _passBuffer{ 0 };
+        RHIBufferSlice    _passSlice{};
         RHIBufferSRVIndex _passIndex{ kInvalidDescriptorIndex };
         RHIBufferSRVIndex _viewIndex{ kInvalidDescriptorIndex };  ///< `ShaderParameterBinder::resolveSharedConstantBuffer` 가 뷰마다 한 번 올린 ViewCB
         RHIBufferSRVIndex _frameIndex{ kInvalidDescriptorIndex }; ///< 같은 길로 프레임마다 한 번 올린 FrameCB
