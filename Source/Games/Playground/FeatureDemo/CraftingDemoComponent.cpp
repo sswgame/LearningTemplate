@@ -3,6 +3,7 @@
 #include "Games/Playground/FeatureDemo/CraftingDemoComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -13,8 +14,11 @@
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/IItemReceiver.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 namespace sw
 {
@@ -29,6 +33,7 @@ namespace sw
     CraftingDemoComponent::CraftingDemoComponent()
         : _pRecipes{}
         , _crafter{}
+        , _commandReceiverPort{}
     {
     }
 
@@ -43,42 +48,81 @@ namespace sw
         return true;
     }
 
-    Inventory* CraftingDemoComponent::findBag() const
+    CharacterEquipmentComponent* CraftingDemoComponent::findCharacter() const
     {
         GameObject*                  pObject    = engine::findActiveObject( _characterName );
         CharacterEquipmentComponent* pCharacter = pObject != nullptr ? pObject->getComponent<CharacterEquipmentComponent>() : nullptr;
-        return pCharacter != nullptr && pCharacter->isStarted() ? &pCharacter->getBagForTrade() : nullptr;
+        return pCharacter != nullptr && pCharacter->isStarted() ? pCharacter : nullptr;
+    }
+
+    optional<CraftResult> CraftingDemoComponent::submitCommand( const InventoryCommand& command )
+    {
+        GameObject* const pOwner = getOwner();
+        if ( pOwner == nullptr || findCharacter() == nullptr )
+            return nullopt;
+        BitWriter bytes;
+        command.write( bytes );
+        optional<CraftResult> result = nullopt;
+        (void)ControlSystem::acceptCommand( *pOwner, bytes, [this, &command, &result]( const AcceptedGameCommand& accepted )
+        { result = runCommand( command, accepted ); } );
+        return result;
+    }
+
+    optional<CraftResult> CraftingDemoComponent::runCommand( const InventoryCommand& command, const AcceptedGameCommand& accepted )
+    {
+        CharacterEquipmentComponent* pCharacter = findCharacter();
+        Inventory*                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
+        if ( pBag == nullptr )
+            return nullopt;
+        optional<CraftResult> result = nullopt;
+        if ( command._kind == InventoryCommandKind::Craft )
+        {
+            const CraftResult enqueued = _crafter.enqueue( command._itemID, *pBag, _station, _level, command._count );
+            _lastResult                = hashed_string( getEnumName( enqueued ) );
+            result                     = enqueued;
+        }
+        else if ( command._kind == InventoryCommandKind::CancelCraft && command._fromSlot >= 0 && _crafter.cancel( static_cast<size_t>( command._fromSlot ), *pBag ) )
+        {
+            result = CraftResult::Ok;
+        }
+        _queueCount = static_cast<int32>( _crafter.getQueue().size() );
+        return result;
     }
 
     optional<CraftResult> CraftingDemoComponent::enqueue( const hashed_string& recipeID, int32 count )
     {
-        Inventory* pBag = findBag();
-        if ( pBag == nullptr )
-            return nullopt;
-        const CraftResult result = _crafter.enqueue( recipeID, *pBag, _station, _level, count );
-        _lastResult              = hashed_string( getEnumName( result ) );
-        _queueCount              = static_cast<int32>( _crafter.getQueue().size() );
-        return result;
+        InventoryCommand command{};
+        command._kind   = InventoryCommandKind::Craft;
+        command._itemID = recipeID;
+        command._count  = count;
+        return submitCommand( command );
     }
 
     bool CraftingDemoComponent::cancel( int32 index )
     {
-        Inventory* pBag = findBag();
-        if ( pBag == nullptr || index < 0 )
-            return false;
-        const bool bCancelled = _crafter.cancel( static_cast<size_t>( index ), *pBag );
-        _queueCount           = static_cast<int32>( _crafter.getQueue().size() );
-        return bCancelled;
+        InventoryCommand command{};
+        command._kind     = InventoryCommandKind::CancelCraft;
+        command._fromSlot = index;
+        return submitCommand( command ).has_value();
+    }
+
+    void CraftingDemoComponent::CommandReceiverPort::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
+    {
+        CraftingDemoComponent& owner = getPortOwner<CraftingDemoComponent>( *this, offsetof( CraftingDemoComponent, _commandReceiverPort ) );
+        InventoryCommand       command{};
+        if ( command.read( reader ) == false || owner.runCommand( command, accepted ).has_value() == false )
+            SW_LOG_ERROR_ID( "CraftingDemo.RecordedCommandSkipped", "A recorded crafting command could not be replayed (broken bytes, no started character '%#', or the cancel failed)", owner._characterName.c_str() );
     }
 
     void CraftingDemoComponent::updateGame( GameSeconds frameTime )
     {
-        const float32 deltaTime = frameTime.count();
-        Inventory*    pBag      = findBag();
-        if ( pBag == nullptr )
+        const float32                deltaTime  = frameTime.count();
+        CharacterEquipmentComponent* pCharacter = findCharacter();
+        IItemReceiver*               pReceiver  = pCharacter != nullptr ? pCharacter->getOwner()->findInterface<IItemReceiver>() : nullptr;
+        if ( pReceiver == nullptr )
             return;
         vector<hashed_string> listFinished;
-        _crafter.update( deltaTime, *pBag, listFinished );
+        _crafter.update( deltaTime, pCharacter->getBag(), *pReceiver, listFinished );
         _finishedCount += static_cast<int32>( listFinished.size() );
         _queueCount = static_cast<int32>( _crafter.getQueue().size() );
     }

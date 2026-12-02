@@ -17,6 +17,7 @@
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 namespace sw
 {
@@ -136,19 +137,19 @@ namespace sw
         return pCharacter != nullptr && pCharacter->isStarted() ? pCharacter : nullptr;
     }
 
-    void InventoryShopDemoComponent::CommandReceiverPort::receiveCommand( BitReader& reader )
+    void InventoryShopDemoComponent::CommandReceiverPort::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
         InventoryShopDemoComponent&  owner      = getPortOwner<InventoryShopDemoComponent>( *this, offsetof( InventoryShopDemoComponent, _commandReceiverPort ) );
         CharacterEquipmentComponent* pCharacter = owner.findCharacter();
-        hashed_string                offerID;
-        int32                        count = 0;
-        if ( LocalShopPurchaseProvider::readPurchase( reader, offerID, count ) == false || pCharacter == nullptr || owner.isStarted() == false )
+        Inventory*                   pBag       = pCharacter != nullptr ? pCharacter->getMutableBag( accepted ) : nullptr;
+        InventoryCommand             command{};
+        if ( command.read( reader ) == false || command._kind != InventoryCommandKind::Buy || pBag == nullptr || owner.isStarted() == false )
         {
             SW_LOG_ERROR_ID( "InventoryShopDemo.RecordedPurchaseSkipped", "A recorded purchase could not be replayed (broken bytes, or no started character '%#' or shop) - skipped", owner._characterName.c_str() );
             return;
         }
         // 기록 때와 같은 사기다. 결과(재고 · 지갑 · 가방)는 가게가 정하므로 같은 상태면 같은 답이 나온다.
-        (void)owner._shop.buy( owner._shopID, offerID, count, owner._wallet, pCharacter->getBagForTrade() );
+        (void)owner._shop.buy( owner._shopID, command._itemID, command._count, owner._wallet, *pBag );
     }
 
     bool InventoryShopDemoComponent::openInventory()
@@ -168,7 +169,7 @@ namespace sw
         if ( pUI == nullptr || pCharacter == nullptr || isStarted() == false || _shopScreen.find() != nullptr )
             return false;
         // 가방은 캐릭터의 것이다 — 산 것은 인벤토리 화면에 그대로 보인다(칸 · 무게가 모자라면 가게가 NoRoom 으로 거절한다).
-        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, *pCharacter->getBag().getCatalog(), _shop, _wallet, pCharacter->getBagForTrade(), _shopID, *getOwner() );
+        _provider   = make_unique<LocalShopPurchaseProvider>( *_pShops, *pCharacter->getBag().getCatalog(), _shop, _wallet, *pCharacter, _shopID, *getOwner() );
         _shopScreen = UIOwnedScreen( *pUI, ShopScreen::open( *pUI, _shopDocument.path(), *_provider ) );
         return _shopScreen.isHeld();
     }

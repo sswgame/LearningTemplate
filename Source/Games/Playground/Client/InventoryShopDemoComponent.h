@@ -89,10 +89,10 @@ namespace sw
         SW_TRANSIENT unique_ptr<LocalShopPurchaseProvider> _provider;
         SW_TRANSIENT UIOwnedScreen                         _inventoryScreen;
         SW_TRANSIENT UIOwnedScreen                         _shopScreen;
-        /** @brief 재생이 기록된 구매(`LocalShopPurchaseProvider::writePurchase`)를 다시 내는 포트입니다(`REFLECT_INTERFACE`). 화면 · 공급자 없이 가게에서 바로 산다. */
+        /** @brief 재생이 기록된 구매(`InventoryCommandKind::Buy`)를 다시 내는 포트입니다(`REFLECT_INTERFACE`). 화면 · 공급자 없이 가게에서 바로 산다. */
         struct CommandReceiverPort final : IGameCommandReceiver
         {
-            void receiveCommand( BitReader& reader ) override;
+            void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override;
         };
         CommandReceiverPort _commandReceiverPort;
     };

@@ -148,11 +148,14 @@ namespace sw
     optional<InventoryCommandResult> CharacterEquipmentComponent::applyCommand( const InventoryCommand& command )
     {
         GameObject* const pOwner = getOwner();
-        BitWriter         bytes;
-        command.write( bytes );
-        if ( pOwner == nullptr || ControlSystem::acceptCommand( *pOwner, bytes ) == false )
+        if ( pOwner == nullptr )
             return nullopt;
-        return runCommand( command );
+        BitWriter bytes;
+        command.write( bytes );
+        optional<InventoryCommandResult> result = nullopt;
+        (void)ControlSystem::acceptCommand( *pOwner, bytes, [this, &command, &result]( const AcceptedGameCommand& /*accepted*/ )
+        { result = runCommand( command ); } );
+        return result;
     }
 
     InventoryCommandResult CharacterEquipmentComponent::runCommand( const InventoryCommand& command )
@@ -191,7 +194,7 @@ namespace sw
         return result;
     }
 
-    void CharacterEquipmentComponent::CommandReceiverPort::receiveCommand( BitReader& reader )
+    void CharacterEquipmentComponent::CommandReceiverPort::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
     {
         CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _commandReceiverPort ) );
         InventoryCommand             command{};

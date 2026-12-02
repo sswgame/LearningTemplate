@@ -305,11 +305,18 @@ namespace sw
         ShopState*     pRuntime   = findRuntimeMutable( shopID );
         const int32    stockIndex = findStockIndex( *pShop, itemID ).value(); // evaluateBuy 가 진열을 확인했다
         const int64    total      = static_cast<int64>( computeBuyPrice( shopID, itemID ).value() ) * count;
+        // 넣기를 먼저 하고 돈을 쓴다. 어느 쪽이 지든 넣기 전 가방으로 되돌려 돈만 빠지는 길이 없다(`buyBack` 과 같은 차례).
+        const Inventory before = inventory;
+        if ( inventory.addItem( itemID, count ) != count )
+        {
+            inventory = before;
+            return ShopResult::NoRoom;
+        }
         if ( wallet.trySpend( pShop->_currency, total ) == false )
+        {
+            inventory = before;
             return ShopResult::NotEnoughMoney;
-        const int32 addedCount = inventory.addItem( itemID, count );
-        if ( addedCount != count )
-            SW_LOG_WARNING_ID( "Shop.InventoryAcceptedAfterHasRoomFor", "inventory accepted %# of %# '%#' after hasRoomFor said yes", addedCount, count, itemID.c_str() );
+        }
         int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( stockIndex )];
         if ( ShopStockDef::isFiniteStock( stockCount ) )
             stockCount -= count;

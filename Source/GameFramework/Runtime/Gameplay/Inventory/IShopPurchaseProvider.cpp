@@ -7,7 +7,10 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
+#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
+#include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
+#include "GameFramework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 
@@ -59,14 +62,30 @@ namespace sw
         return true;
     }
 
-    LocalShopPurchaseProvider::LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, Inventory& inventory, const hashed_string& shopID,
-                                                          GameObject& commandTarget )
+    void IShopPurchaseProvider::beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished )
+    {
+        if ( ReplaySubsystem::isPlayingInGame() == false )
+        {
+            startPurchase( offer, count, onFinished );
+            return;
+        }
+        SW_LOG_INFO_ID( "ShopPurchase.ReadOnlyDuringReplay", "Shop: '%#' was not bought - purchases are refused while a replay plays", offer._offerID.c_str() );
+        ShopPurchaseReceipt refused{};
+        refused._offerID = offer._offerID;
+        refused._count   = count;
+        refused._status  = ShopPurchaseStatus::Rejected;
+        if ( onFinished.isBound() )
+            onFinished( refused );
+    }
+
+    LocalShopPurchaseProvider::LocalShopPurchaseProvider( const ShopCatalog& shops, const ItemCatalog& items, ShopManager& shop, Wallet& wallet, CharacterEquipmentComponent& character,
+                                                          const hashed_string& shopID, GameObject& commandTarget )
         : _commandTarget{ commandTarget }
         , _shops{ shops }
         , _items{ items }
         , _shop{ shop }
         , _wallet{ wallet }
-        , _inventory{ inventory }
+        , _character{ character }
         , _shopID{ shopID }
         , _purchaseCount{ 0 }
     {
@@ -104,50 +123,40 @@ namespace sw
 
     uint32 LocalShopPurchaseProvider::getRevision() const
     {
-        return _wallet.getRevision() + _inventory.getRevision() + _purchaseCount;
+        const CharacterEquipmentComponent* const pCharacter = _character.get();
+        return _wallet.getRevision() + ( pCharacter != nullptr ? pCharacter->getBag().getRevision() : 0 ) + _purchaseCount;
     }
 
-    void LocalShopPurchaseProvider::beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished )
+    void LocalShopPurchaseProvider::startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished )
     {
         ShopPurchaseReceipt receipt{};
-        receipt._offerID        = offer._offerID;
-        receipt._count          = count;
-        int64     expectedTotal = 0;
-        BitWriter command;
-        writePurchase( command, offer._offerID, count );
-        // 재생 중 거절 · 기록은 명령 입구가 한다(언리얼 데모 재생은 관전자의 서버 RPC 를 버리고, 녹화는 서버가 적용한 결과를 싣는다).
-        if ( offer.computeTotal( count, expectedTotal ) == false || ControlSystem::acceptCommand( _commandTarget, command ) == false )
+        receipt._offerID                    = offer._offerID;
+        receipt._count                      = count;
+        int64                        total  = 0;
+        CharacterEquipmentComponent* pOwner = _character.get();
+        InventoryCommand             command{};
+        command._kind   = InventoryCommandKind::Buy;
+        command._itemID = hashed_string( offer._offerID );
+        command._count  = count;
+        BitWriter bytes;
+        command.write( bytes );
+        // 기록은 명령 입구가 한다(언리얼 데모 녹화는 서버가 적용한 결과를 싣는다). 가방은 입구가 준 증표로만 빌린다.
+        receipt._status = ShopPurchaseStatus::Rejected;
+        if ( offer.computeTotal( count, total ) && pOwner != nullptr && pOwner->isStarted() )
         {
-            receipt._status = ShopPurchaseStatus::Rejected;
-        }
-        else
-        {
-            int64            paid   = 0;
-            const ShopResult result = _shop.buy( _shopID, hashed_string( offer._offerID ), count, _wallet, _inventory, &paid );
-            receipt._status         = ShopPurchaseInternal::toStatus( result );
-            receipt._paid           = result == ShopResult::Ok ? paid : 0;
-            ++_purchaseCount;
+            (void)ControlSystem::acceptCommand( _commandTarget, bytes, [this, pOwner, &command, &receipt]( const AcceptedGameCommand& accepted )
+            {
+                Inventory* const pBag = pOwner->getMutableBag( accepted );
+                if ( pBag == nullptr )
+                    return;
+                int64            paid   = 0;
+                const ShopResult result = _shop.buy( _shopID, command._itemID, command._count, _wallet, *pBag, &paid );
+                receipt._status         = ShopPurchaseInternal::toStatus( result );
+                receipt._paid           = result == ShopResult::Ok ? paid : 0;
+                ++_purchaseCount;
+            } );
         }
         if ( onFinished.isBound() )
             onFinished( receipt );
-    }
-
-    void LocalShopPurchaseProvider::writePurchase( BitWriter& writer, string_view offerID, int32 count )
-    {
-        writer.writeBlob( reinterpret_cast<const uint8*>( offerID.data() ), static_cast<int32>( offerID.size() ) );
-        writer.writeVarInt( count );
-    }
-
-    bool LocalShopPurchaseProvider::readPurchase( BitReader& reader, hashed_string& outOfferID, int32& outCount )
-    {
-        constexpr int32 kMaxOfferIDBytes = 64;
-        vector<uint8>   offerID;
-        const bool      bRead = reader.readBlob( offerID, kMaxOfferIDBytes );
-        const int32     count = reader.readVarInt<int32>();
-        if ( bRead == false || reader.hasOverflowed() )
-            return false;
-        outOfferID = hashed_string( string_view( reinterpret_cast<const utf8*>( offerID.data() ), offerID.size() ) );
-        outCount   = count;
-        return true;
     }
 } // namespace sw

@@ -54,9 +54,10 @@ namespace sw
 
     InventoryCommandResult InventoryCommand::validate( const Inventory& bag, const Equipment& equipment ) const
     {
-        using Internal = InventoryCommandInternal;
-        if ( _kind == InventoryCommandKind::Sort || _kind == InventoryCommandKind::PickUp )
-            return InventoryCommandResult::Ok;
+        using Internal          = InventoryCommandInternal;
+        const bool bOwnerChecks = _kind == InventoryCommandKind::PickUp || _kind == InventoryCommandKind::Craft || _kind == InventoryCommandKind::CancelCraft || _kind == InventoryCommandKind::Buy;
+        if ( _kind == InventoryCommandKind::Sort || bOwnerChecks )
+            return InventoryCommandResult::Ok; // 월드 · 대기열 · 가게 검사는 적용하는 쪽이 한다
         if ( _kind == InventoryCommandKind::Give )
         {
             const ItemCatalog* pCatalog = bag.getCatalog();
@@ -120,6 +121,9 @@ namespace sw
             case InventoryCommandKind::Give:
             case InventoryCommandKind::SetCustomization:
             case InventoryCommandKind::PickUp:
+            case InventoryCommandKind::Craft:
+            case InventoryCommandKind::CancelCraft:
+            case InventoryCommandKind::Buy:
             {
                 break; // 위에서 끝났다
             }
@@ -175,8 +179,11 @@ namespace sw
             }
             case InventoryCommandKind::SetCustomization:
             case InventoryCommandKind::PickUp:
+            case InventoryCommandKind::Craft:
+            case InventoryCommandKind::CancelCraft:
+            case InventoryCommandKind::Buy:
             {
-                break; // 스키마 · 월드가 필요하다(`CharacterEquipmentComponent` 가 적용한다)
+                break; // 스키마 · 월드 · 대기열 · 가게가 필요하다(그것을 든 쪽이 적용한다)
             }
         }
         return InventoryCommandResult::InvalidSlot;
@@ -218,7 +225,7 @@ namespace sw
         loaded._value._number._y = reader.readFiniteFloat();
         loaded._value._number._z = reader.readFiniteFloat();
         loaded._value._number._w = reader.readFiniteFloat();
-        if ( reader.hasOverflowed() || kind > static_cast<uint32>( InventoryCommandKind::PickUp ) )
+        if ( reader.hasOverflowed() || kind > static_cast<uint32>( InventoryCommandKind::Buy ) )
             return false;
         loaded._kind = static_cast<InventoryCommandKind>( kind );
         *this        = loaded;

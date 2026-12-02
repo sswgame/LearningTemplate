@@ -352,7 +352,7 @@ namespace sw
         _history.record( _tick, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
     }
 
-    bool ControlSystem::acceptCommand( GameObject& target, const BitWriter& command )
+    bool ControlSystem::recordCommand( GameObject& target, const BitWriter& command )
     {
         if ( ReplaySubsystem::isPlayingInGame() )
         {
@@ -404,7 +404,7 @@ namespace sw
                 continue;
             }
             BitReader commandReader( commandBytes.data(), static_cast<int32>( commandBytes.size() ) );
-            pReceiver->receiveCommand( commandReader );
+            pReceiver->receiveCommand( commandReader, AcceptedGameCommand{} ); // 기록 때 입구를 지난 명령이다
         }
     }
 

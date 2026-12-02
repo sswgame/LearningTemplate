@@ -17,7 +17,6 @@
 #include "Engine/UI/Widgets/ListViewWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
-#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 #include <algorithm>
@@ -131,16 +130,7 @@ namespace sw
             screen.rebuild();
             return;
         }
-        // 리플레이를 트는 동안 화면은 읽기 전용이다. 오프라인 공급자는 명령 입구(`ControlSystem::acceptCommand`)가 다시 거절하지만, 온라인 공급자의 구매는 서버가 정본이라 기록에 실리지 않아 여기서 막는다.
-        if ( ReplaySubsystem::isPlayingInGame() )
-        {
-            SW_LOG_INFO_ID( "ShopScreen.ReadOnlyDuringReplay", "Shop: '%#' was not bought - the screen is read-only while a replay plays", screen._listOffer[offerIndex]._offerID.c_str() );
-            ShopPurchaseReceipt refused{};
-            refused._offerID = screen._listOffer[offerIndex]._offerID;
-            refused._status  = ShopPurchaseStatus::Rejected;
-            screen.applyReceipt( refused );
-            return;
-        }
+        // 재생 중 거절은 공급자 입구(`IShopPurchaseProvider::beginPurchase`)가 한다.
         screen.setStatus( SW_LOCKEYREF( "Shop", "Purchasing" ) );
         const ShopOffer offer = screen._listOffer[offerIndex]; // 공급자가 바로 답해(오프라인) 목록을 다시 만들어도 안전하게 복사한다
         UISubsystem*    pUI   = &ui;

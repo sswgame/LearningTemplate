@@ -177,7 +177,7 @@ namespace sw
         return _state->_bPending == SW_TRUE;
     }
 
-    void EconomyShopPurchaseProvider::beginPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished )
+    void EconomyShopPurchaseProvider::startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished )
     {
         using Internal = EconomyShopPurchaseProviderInternal;
         ShopPurchaseReceipt refused{};

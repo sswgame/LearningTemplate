@@ -16,6 +16,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 
 #include "GameFramework/GameFrameworkExports.h"
+#include "GameFramework/Runtime/Character/Control/IGameCommandReceiver.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 
 namespace sw
@@ -205,18 +206,27 @@ namespace sw
         const ControlIntent* findPlaybackIntent( const hashed_string& trackName ) const;
 
         /**
-         * @brief 화면 · 개발 명령이 게임 상태를 바꾸기 전에 지나는 입구입니다. 리플레이를 트는 중이면 false 이고 부르는 쪽은 아무것도 바꾸지 않습니다(재생 중 UI 는 읽기 전용).
-         * @details 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의 명령 트랙(`ControlIntentHistory::kCommandTrackName`)에 쌓는다. 재생은 그 틱 앞에
-         *          @p target 이름의 오브젝트가 내보내는 `IGameCommandReceiver` 로 같은 바이트를 넘긴다(`replayCommands`). 받는 쪽이 이 함수를 거쳐야 상태를 바꿀 수 있게
-         *          상태를 바꾸는 공개 함수는 이것을 먼저 부른다 — 새 화면이 재생 검사를 빠뜨릴 자리가 없다. 한 틱의 명령이 `ControlIntent::kMaxCommandBytes` 를 넘으면 거절한다.
+         * @brief 화면 · 개발 명령이 게임 상태를 바꾸기 전에 지나는 입구입니다. 허락하면 @p apply 를 증표(`AcceptedGameCommand`)와 함께 부르고 true 입니다.
+         * @details 리플레이를 트는 중이면 false 이고 @p apply 를 부르지 않는다(재생 중 UI 는 읽기 전용). 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의
+         *          명령 트랙(`ControlIntentHistory::kCommandTrackName`)에 쌓는다. 재생은 그 틱 앞에 @p target 이름의 오브젝트가 내보내는 `IGameCommandReceiver` 로 같은 바이트를 넘긴다(`replayCommands`).
+         *          가방의 쓰기 API 는 증표를 받으므로 새 화면이 이 입구를 빠뜨리면 컴파일되지 않는다. 한 틱의 명령이 `ControlIntent::kMaxCommandBytes` 를 넘으면 거절한다.
          */
-        [[nodiscard]] static bool acceptCommand( GameObject& target, const BitWriter& command );
+        template <typename TApply>
+        static bool acceptCommand( GameObject& target, const BitWriter& command, TApply&& apply )
+        {
+            if ( recordCommand( target, command ) == false )
+                return false;
+            apply( AcceptedGameCommand{} );
+            return true;
+        }
         /** @brief 명령 트랙의 한 틱 바이트 @p bytes 를 @p firstByte 부터 차례로 받는 쪽에 넘깁니다(재생 세계가 틱 앞에 부른다). 받는 쪽이 없으면 알리고 건너뜁니다. */
         static void replayCommands( GameObjectManager& manager, const vector<uint8>& bytes, size_t firstByte );
         /** @brief 다음 틱에 실릴 명령 바이트 수입니다. 키를 찍을 때 이만큼은 이미 상태에 들어 있다(재생 세계가 키에 적어 그 키로 되돌린 뒤 건너뛴다). */
         uint32 getPendingCommandByteCount() const { return static_cast<uint32>( _listPendingCommandByte.size() ); }
 
     private:
+        /** @brief `acceptCommand` 의 허락 · 기록입니다. 재생 중이거나 이 틱의 명령 바이트가 찼으면 false 입니다. */
+        [[nodiscard]] static bool recordCommand( GameObject& target, const BitWriter& command );
         /** @struct QueuedPossess @brief 다음 틱 첫머리로 미룬 빙의 하나입니다. */
         struct QueuedPossess
         {
