@@ -95,6 +95,23 @@ namespace
             }
         }
 
+        /** @brief 엔진 상수 버퍼 @p buffer 를 표대로(그 버퍼에 드는 칸 모두) 리플렉션에 더하고 그 버퍼를 돌려줍니다. */
+        static ShaderBufferInfo& addEngineBuffer( ShaderReflectionData& reflection, EngineConstantBuffer buffer )
+        {
+            const shaderslot::EngineConstantBufferRow& row = shaderslot::kEngineConstantBuffers[buffer];
+            addResource( reflection, row._pName, "ConstantBuffer", 0, row._slot );
+            ShaderBufferInfo info{};
+            info._name      = row._pName;
+            info._bindPoint = row._slot;
+            for ( const PassConstant constant : EnumRange<PassConstant>{} )
+            {
+                if ( PassConstantInfo::getBuffer( constant ) == buffer )
+                    addElementMember( info, shaderslot::kPassConstantNames[constant], "float4", 0 );
+            }
+            reflection._listConstantBuffer.push_back( info );
+            return reflection._listConstantBuffer.back();
+        }
+
         /** @brief 셰이더 글 @p block 의 어느 줄이 주석(//) 앞에 ` <이름>;` 선언을 가지면 true 입니다. 주석이 이름을 말하는 줄은 세지 않는다. */
         static bool hasFieldDeclaration( string_view block, string_view name )
         {
@@ -272,7 +289,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTextureLocationNeedsTableName 
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] PassCB 를 읽는 셰이더는 엔진 상수 표(kPassConstantNames)의 필드를 모두 가져야 한다(DX11 · DX12). 하나 빠지면 위반 하나다
+ * @brief [ShaderBindingValidatorTest] 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더는 그 버퍼에 드는 표의 필드를 모두 가져야 한다(DX11 · DX12). 하나 빠지면 위반 하나다
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsEveryEngineField )
 {
@@ -280,25 +297,51 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsEveryEngineFiel
     SW_EXPECT_LOG( Util::kViolationLogID );
 
     ShaderReflectionData full;
-    Util::addResource( full, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer );
-    ShaderBufferInfo passCb{};
-    passCb._name      = shaderslot::cbname::kPass;
-    passCb._bindPoint = shaderslot::kPassConstantBuffer;
-    for ( const PassConstant constant : EnumRange<PassConstant>{} )
+    for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
     {
-        Util::addElementMember( passCb, shaderslot::kPassConstantNames[constant], "float4", 0 );
+        Util::addEngineBuffer( full, buffer );
     }
-    full._listConstantBuffer.push_back( passCb );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, RHIBackend::DirectX12, "", "Test" ) );
 
+    static_assert( PassConstantInfo::getBuffer( PassConstant::ShadowCascade2 ) == EngineConstantBuffer::View, "아래는 ViewCB 의 칸 하나를 뺀다" );
     ShaderReflectionData missing = full;
-    missing._listConstantBuffer[0]._listVariable.erase( missing._listConstantBuffer[0]._listVariable.begin() + static_cast<ptrdiff_t>( PassConstant::ShadowCascade2 ) );
+    for ( ShaderBufferInfo& buffer : missing._listConstantBuffer )
+    {
+        if ( buffer._name != shaderslot::cbname::kView )
+            continue;
+        for ( size_t index = 0; index < buffer._listVariable.size(); ++index )
+        {
+            if ( buffer._listVariable[index]._name == shaderslot::kPassConstantNames[PassConstant::ShadowCascade2] )
+            {
+                buffer._listVariable.erase( buffer._listVariable.begin() + static_cast<ptrdiff_t>( index ) );
+                break;
+            }
+        }
+    }
     SW_EXPECT_EQUAL( 1u, ShaderBindingValidatorIssue::validate( missing, RHIBackend::DirectX11, "", "Test" ) );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( missing, RHIBackend::Vulkan, "", "Test" ) ); // SPIR-V 는 버린 필드가 빠질 수 있어 보지 않는다
 }
 
 /**
- * @brief [ShaderBindingValidatorTest] 엔진 상수 표(kPassConstantNames)의 이름마다 binding.hlsli 의 PassCB 선언 안에 그 필드가 있다. 루트 상수 블록 · 다른 cbuffer · 주석에 있는 이름은 세지 않는다
+ * @brief [ShaderBindingValidatorTest] 칸이 C++ 표와 다른 버퍼에 선언되면 위반이다 — 그 칸은 C++ 가 쓰는 때(프레임 · 뷰 · 패스)와 다른 빈도로 올라간다.
+ *        패스가 고쳐 쓰는 칸(g_Flags)이 ViewCB 에 있으면 뷰마다 한 번 올라가 패스 값이 사라진다. 레지스트리 번호 칸도 PassCB 밖에 있으면 위반이다
+ */
+SW_TEST_CASE( ShaderBindingValidatorTest, EngineFieldInWrongBufferIsReported )
+{
+    using Util = ShaderBindingValidatorTestUtil;
+    SW_EXPECT_LOG( Util::kViolationLogID );
+
+    ShaderReflectionData reflection;
+    Util::addEngineBuffer( reflection, EngineConstantBuffer::Pass );
+    ShaderBufferInfo& view = Util::addEngineBuffer( reflection, EngineConstantBuffer::View );
+    Util::addElementMember( view, shaderslot::kPassConstantNames[PassConstant::Flags], "uint", 0 );
+    Util::addElementMember( view, "g_SceneDepthIndex", "uint", 0 ); // 레지스트리 번호 칸은 패스가 등록해 PassCB 에만 둔다
+    SW_EXPECT_EQUAL( 2u, ShaderBindingValidatorIssue::validate( reflection, RHIBackend::DirectX12, "", "Test" ) );
+}
+
+/**
+ * @brief [ShaderBindingValidatorTest] 엔진 상수 표(kPassConstantNames)의 이름마다 binding.hlsli 의 그 버퍼(`PassConstantInfo::getBuffer`) 선언 안에 그 필드가 있다.
+ *        루트 상수 블록 · 다른 cbuffer · 주석에 있는 이름은 세지 않는다
  * @details 굽기의 계약 검사(validatePassConstants)도 같은 어긋남을 잡지만 셰이더를 모두 구운 뒤 바이너리마다 낸다. 셰이더 글과 표를 여기서 대조해 굽기 전에 멈춘다.
  */
 SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantNamesAreDeclaredInPassBuffer )
@@ -310,18 +353,26 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantNamesAreDeclaredInPassBuff
     SW_REQUIRE_TRUE( FileUtil::readTextFile( projectRoot.join( "Content/engine/shaders/binding.hlsli" ), bindingText ).has_value() );
 
     const string_view text( bindingText );
-    const size_t      begin = text.find( "SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )" );
-    SW_REQUIRE_TRUE( begin != string_view::npos );
-    const size_t end = text.find( "\n};", begin );
-    SW_REQUIRE_TRUE( end != string_view::npos );
-    const string_view passBlock = text.substr( begin, end - begin );
+    const utf8* const arrDeclaration[] = { "SW_DECLARE_CBUFFER( PassCB, SW_SLOT_PASS_CB )", "SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )",
+                                           "SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )" };
+    static_assert( SW_COUNT_OF( arrDeclaration ) == kEnumCount<EngineConstantBuffer>, "선언 글은 EngineConstantBuffer 차례다" );
+    string_view arrBlock[SW_COUNT_OF( arrDeclaration )];
+    for ( size_t index = 0; index < SW_COUNT_OF( arrDeclaration ); ++index )
+    {
+        const size_t begin = text.find( arrDeclaration[index] );
+        SW_REQUIRE_TRUE( begin != string_view::npos );
+        const size_t end = text.find( "\n};", begin );
+        SW_REQUIRE_TRUE( end != string_view::npos );
+        arrBlock[index] = text.substr( begin, end - begin );
+    }
 
     for ( const PassConstant field : EnumRange<PassConstant>{} )
     {
-        const utf8* const                       pName = shaderslot::kPassConstantNames[field];
+        const utf8* const                       pName  = shaderslot::kPassConstantNames[field];
+        const EngineConstantBuffer              buffer = PassConstantInfo::getBuffer( field );
         fixed_string<constant::buffer::kMax128> message;
-        formatstring( message.data(), message.capacity(), "binding.hlsli PassCB 에 %# 필드가 없다", pName );
-        SW_EXPECT_TRUE_MSG( Util::hasFieldDeclaration( passBlock, pName ), message );
+        formatstring( message.data(), message.capacity(), "binding.hlsli %# 에 %# 필드가 없다", shaderslot::kEngineConstantBuffers[buffer]._pName, pName );
+        SW_EXPECT_TRUE_MSG( Util::hasFieldDeclaration( arrBlock[static_cast<size_t>( buffer )], pName ), message );
     }
 }
 
@@ -335,17 +386,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, PassConstantBufferHoldsOnlyEngineSetMe
     SW_EXPECT_LOG( Util::kViolationLogID );
 
     ShaderReflectionData full;
-    Util::addResource( full, shaderslot::cbname::kPass, "ConstantBuffer", 0, shaderslot::kPassConstantBuffer );
-    ShaderBufferInfo passCb{};
-    passCb._name      = shaderslot::cbname::kPass;
-    passCb._bindPoint = shaderslot::kPassConstantBuffer;
-    for ( const PassConstant constant : EnumRange<PassConstant>{} )
-    {
-        Util::addElementMember( passCb, shaderslot::kPassConstantNames[constant], "float4", 0 );
-    }
+    ShaderBufferInfo&    passCb = Util::addEngineBuffer( full, EngineConstantBuffer::Pass );
     Util::addElementMember( passCb, "g_SceneDepthIndex", "uint", 0 );
     Util::addElementMember( passCb, "g_SwInstancesIndex", "uint", 0 );
-    full._listConstantBuffer.push_back( passCb );
     SW_EXPECT_EQUAL( 0u, ShaderBindingValidatorIssue::validate( full, RHIBackend::DirectX12, "", "Test" ) );
 
     ShaderReflectionData unset = full;

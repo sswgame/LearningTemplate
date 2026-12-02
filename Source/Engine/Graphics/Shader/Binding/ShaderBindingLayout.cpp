@@ -129,6 +129,39 @@ namespace sw
                 }
             }
         }
+
+        static_assert( kEngineConstantBufferCount == kEnumCount<EngineConstantBuffer>, "ShaderBindingLayout.h 의 엔진 상수 버퍼 수가 EngineConstantBuffer 와 다르다" );
+
+        struct ShaderBindingLayoutInternal
+        {
+            /** @brief 엔진 상수 버퍼 슬롯 @p slot 의 멤버를 @p outPlan 에 옮깁니다(값 키 · 자동 번호 키 · 오프셋, 배치 해시). */
+            static void planEngineConstantBuffer( const ShaderBindingSlot& slot, ShaderEngineCbPlan& outPlan )
+            {
+                uint32 slotEnd = slot._cbTotalSize;
+                uint64 hash    = 0;
+                for ( const ShaderVariableInfo& member : slot._listCbMember )
+                {
+                    slotEnd = MathUtil::max( slotEnd, member._offset + member._size );
+
+                    ShaderEngineCbMember planned{};
+                    planned._valueKey = hashed_string( static_cast<string_view>( member._name ) );
+                    planned._offset   = member._offset;
+                    planned._size     = member._size;
+
+                    // `g_<Name>Index` 패턴은 명시 값이 없을 때 레지스트리의 bindless 인덱스로 채운다.
+                    // 그 조회 키를 지금 만들어 둔다. 드로우마다 문자열을 자를 이유가 없다.
+                    if ( member._size == sizeof( uint32 ) && member._name.find( "Index" ) != string::npos )
+                        planned._autoIndexKey = hashed_string( canonicalResourceView( static_cast<string_view>( member._name ), true ) );
+
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._valueKey.getHash() ) );
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._autoIndexKey.getHash() ) );
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, ( static_cast<uint64>( planned._offset ) << 32 ) | planned._size );
+                    outPlan._listMember.push_back( planned );
+                }
+                outPlan._size       = slotEnd;
+                outPlan._layoutHash = Hash::compute<HashAlgorithm::Local>( hash, slotEnd );
+            }
+        };
     } // namespace
 
     ShaderBindingLayout ShaderBindingLayout::make( const vector<pair<ShaderStage, const ShaderReflectionData*>>& listStageReflection )
@@ -157,11 +190,12 @@ namespace sw
 
     void ShaderBindingLayout::computeBindPlan()
     {
-        _engineCbSize       = 0;
-        _engineCbLayoutHash = 0;
-        _bUsesMaterialCb    = SW_FALSE;
-        _bUsesMaterialData  = SW_FALSE;
-        _listEngineCbMember.clear();
+        _bUsesMaterialCb   = SW_FALSE;
+        _bUsesMaterialData = SW_FALSE;
+        for ( ShaderEngineCbPlan& plan : _arrEngineCbPlan )
+        {
+            plan = ShaderEngineCbPlan{};
+        }
         _listResourceBindOp.clear();
 
         const hashed_string materialCbName{ shaderslot::cbname::kMaterial };
@@ -177,29 +211,9 @@ namespace sw
                     _bUsesMaterialData = SW_TRUE;
                     continue;
                 }
-
-                uint32 slotEnd = slot._cbTotalSize;
-                for ( const ShaderVariableInfo& member : slot._listCbMember )
-                {
-                    slotEnd = MathUtil::max( slotEnd, member._offset + member._size );
-
-                    ShaderEngineCbMember planned{};
-                    planned._valueKey = hashed_string( static_cast<string_view>( member._name ) );
-                    planned._offset   = member._offset;
-                    planned._size     = member._size;
-
-                    // `g_<Name>Index` 패턴은 명시 값이 없을 때 레지스트리의 bindless 인덱스로 채운다.
-                    // 그 조회 키를 지금 만들어 둔다. 드로우마다 문자열을 자를 이유가 없다.
-                    if ( member._size == sizeof( uint32 ) && member._name.find( "Index" ) != string::npos )
-                        planned._autoIndexKey = hashed_string( canonicalResourceView( static_cast<string_view>( member._name ), true ) );
-
-                    _engineCbLayoutHash = Hash::compute<HashAlgorithm::Local>( _engineCbLayoutHash, static_cast<uint64>( planned._valueKey.getHash() ) );
-                    _engineCbLayoutHash = Hash::compute<HashAlgorithm::Local>( _engineCbLayoutHash, static_cast<uint64>( planned._autoIndexKey.getHash() ) );
-                    _engineCbLayoutHash = Hash::compute<HashAlgorithm::Local>( _engineCbLayoutHash, ( static_cast<uint64>( planned._offset ) << 32 ) | planned._size );
-                    _listEngineCbMember.push_back( planned );
-                }
-                _engineCbSize       = MathUtil::max( _engineCbSize, slotEnd );
-                _engineCbLayoutHash = Hash::compute<HashAlgorithm::Local>( _engineCbLayoutHash, _engineCbSize );
+                EngineConstantBuffer engineBuffer{};
+                if ( shaderslot::findEngineConstantBuffer( slot._name.view(), engineBuffer ) )
+                    ShaderBindingLayoutInternal::planEngineConstantBuffer( slot, _arrEngineCbPlan[static_cast<uint32>( engineBuffer )] );
                 continue;
             }
 

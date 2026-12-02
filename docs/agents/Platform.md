@@ -51,7 +51,7 @@ Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 �
 | 디스크립터 인덱싱 | 1.2 기능 다섯과 update-after-bind 한도(텍스처 · RW 텍스처 배열 크기) | 기능은 `isBindlessCapable`, 한도는 `VulkanPhysicalDeviceProbe` |
 | 컴퓨트 그룹 | `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]` 256 이상 | `VulkanPhysicalDeviceProbe` |
 | 단계당 저장 버퍼 | `kSRVSlotCount + kComputeUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceProbe` |
-| 동적 UBO(상수 칸) | `maxDescriptorSetUniformBuffersDynamic` · `maxDescriptorSetUpdateAfterBindUniformBuffersDynamic` 이 `kConstantBufferSlotCount`(3) 이상, `minUniformBufferOffsetAlignment` 가 256 을 나눈다 | `VulkanPhysicalDeviceProbe` |
+| 동적 UBO(상수 칸) | `maxDescriptorSetUniformBuffersDynamic` · `maxDescriptorSetUpdateAfterBindUniformBuffersDynamic` 이 `kConstantBufferSlotCount`(5 — 명세 최솟값 8 안) 이상, `minUniformBufferOffsetAlignment` 가 256 을 나눈다 | `VulkanPhysicalDeviceProbe` |
 | 푸시 상수 · 색 첨부 수 | `kRootConstantDwords × 4` 바이트, `maxColorAttachments` 8 | `VulkanPhysicalDeviceProbe` |
 | 버퍼 · 텍스처 · groupshared 크기 | `RHIDeviceLimits::kMin*`(명세 최솟값 = Android Baseline 2022) | `RHIDeviceLimits::findBelowFloor`. 장치 실제 값을 넘는 생성은 `IRHIDevice` 가 거절한다 |
 | 간접 첫 인스턴스 · 압축 형식 · 색 첨부 형식 | `drawIndirectFirstInstance`, ASTC 또는 ETC2, `R16G16_SNORM` · `R16G16_SFLOAT` 첨부 | 기능 표 · `selectFamily` · `hasRequiredColorAttachments` |

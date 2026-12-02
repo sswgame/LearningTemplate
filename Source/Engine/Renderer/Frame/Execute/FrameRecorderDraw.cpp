@@ -405,7 +405,7 @@ namespace sw
         // 드로우마다 라이트와 뷰 행렬을 다시 만들고(정규화, 외적, 4x4 곱 두 번) 카메라를 다시 찾고
         // hashed_string 을 여덟 개씩 intern 한다. 그 값들은 모두 프레임 상수라 execute/executePacket
         // 이 프레임 시드(_state._frameContext)에 한 번만 채우면 되고, 패스 컨텍스트는 그 시드를 복사해 간다.
-        // 드로우마다 바뀌는 것은 g_World 하나뿐이고 그것은 bindForDraw 가 넣는다.
+        // 드로우마다 바뀌는 값은 상수 버퍼에 없다(루트 상수 · 인스턴스 버퍼).
 
         // DX11 과 GL 은 패스가 이름으로 건 엔진 텍스처를 역할마다 제 칸에 바인딩한다(bindless 에뮬레이션 — shaderslot::emulated 표).
         // DX12 와 VK 는 셰이더가 힙이나 배열을 직접 인덱싱한다. 리플렉션 바인더가 g_<Name>Index 를 채운다.
@@ -705,14 +705,31 @@ namespace sw
         context._drawMaterialCount = binding._materialCount;
     }
 
+    RHIBufferSRVIndex FrameRecorder::resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
+                                                                  SharedConstantBufferTable& table, FramePassContext::SharedCbMemo& memo )
+    {
+        const ShaderEngineCbPlan& plan = layout.getEngineCbPlan( buffer );
+        if ( plan.isEmpty() )
+            return kInvalidDescriptorIndex;
+        // 상수 쓰기가 리스트 안에서 재생되는 백엔드(DX11 deferred context)는 다른 리스트가 올린 버퍼의 값을 보장받지 못한다 — 리스트마다 칸을 따로 둔다.
+        const bool   bPerList = _pDevice->getCapabilities()._bListScopedConstantWrites != SW_FALSE;
+        const uint64 tableKey = bPerList ? Hash::compute<HashAlgorithm::Local>( plan._layoutHash, context._pCmd ) : plan._layoutHash;
+        if ( memo._generation == table.getGeneration() && memo._tableKey == tableKey && memo._index != kInvalidDescriptorIndex )
+            return memo._index;
+        const RHIBufferSRVIndex index = ShaderParameterBinder::resolveSharedConstantBuffer( *context._pCmd, buffer, plan, tableKey, context._resourceRegistry, context._passValues,
+                                                                                            table, _state._passCbRing, context._passName );
+        memo._generation              = table.getGeneration();
+        memo._tableKey                = tableKey;
+        memo._index                   = index;
+        return index;
+    }
+
     bool FrameRecorder::bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
                                      const RHITextureSRVIndex* pMaterialTextureSRV, uint32 surfaceQuarterTurns )
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return false;
         SW_PROFILE_COUNT( "RT.Draw.bindForDraw", 1 ); // 그리기 묶음마다 한 번 — RT.Draw.indirectCalls 와 견주면 묶음 밖 그리기(데칼 · 후처리 · 입자) 몫이 보인다
-
-        context._passValues.setMatrix( passConstantNames().get( PassConstant::World ), context._world );
 
         // 같은 PSO 로 연속 드로우하는 것이 흔한 패턴이라, 패스 로컬 1칸 캐시로
         // FramePSOManager::findLayout() 의 뮤텍스 + 해시맵 조회를 매 드로우 반복하지 않게 한다.
@@ -737,8 +754,8 @@ namespace sw
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
         // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(데칼 · 후처리 머티리얼 · 그림자 타일)은 여기서 새 슬롯을 받는다.
         const bool bSlotAlreadyDrawn = context._lastCbBuffer == context._passCb && context._passCb != nullptr;
-        // PSO 가 바뀌어 엔진 CB 배치가 달라져도 같은 값에서 다른 바이트가 나온다 — 그 역시 새 슬롯이다(RHI.ConstantBufferRewrittenInFrame).
-        const uint64 cbLayoutHash   = pLayout->getEngineCbLayoutHash();
+        // PSO 가 바뀌어 PassCB 배치가 달라져도 같은 값에서 다른 바이트가 나온다 — 그 역시 새 슬롯이다(RHI.ConstantBufferRewrittenInFrame).
+        const uint64 cbLayoutHash   = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass )._layoutHash;
         const bool   bValuesChanged = context._lastCbValuesVersion != context._passValues.getVersion() || context._lastCbRegistryVersion != context._resourceRegistry.getVersion() ||
                                     context._lastCbLayoutHash != cbLayoutHash;
         if ( bSlotAlreadyDrawn && bValuesChanged && acquirePassCb( context ) == false )
@@ -758,9 +775,21 @@ namespace sw
         if ( bBindUpToDate == false )
             bindEngineTextures( context );
 
+        // 뷰 · 프레임 상수 버퍼는 그 뷰 · 프레임의 첫 패스가 한 번 올린 슬롯을 함께 건다. 이 패스가 이미 찾았으면(세대 · 배치가 같다) 표를 다시 묻지 않는다.
+        EngineConstantBufferSlots engineBuffers{};
+        engineBuffers._passBuffer = context._passCb;
+        engineBuffers._passIndex  = context._passCbIndex;
+        engineBuffers._viewIndex  = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::View, _state._passCbRing.getViewTable(), context._viewCbMemo );
+        engineBuffers._frameIndex = resolveSharedConstantBuffer( context, *pLayout, EngineConstantBuffer::Frame, _state._passCbRing.getFrameTable(), context._frameCbMemo );
+        // 셰이더가 읽는 뷰 · 프레임 버퍼를 못 걸면(링 고갈) 그리지 않는다 — 걸리지 않은 루트 CBV 를 읽으면 DX12 는 페이지 폴트다(링이 이유를 남겼다).
+        const bool bViewCbMissing  = pLayout->getEngineCbPlan( EngineConstantBuffer::View ).isEmpty() == false && engineBuffers._viewIndex == kInvalidDescriptorIndex;
+        const bool bFrameCbMissing = pLayout->getEngineCbPlan( EngineConstantBuffer::Frame ).isEmpty() == false && engineBuffers._frameIndex == kInvalidDescriptorIndex;
+        if ( bViewCbMissing || bFrameCbMissing )
+            return false;
+
         const BindlessIndexCheckSite  indexCheck{ _pDevice, context._passName };
         const BindlessIndexCheckSite* pIndexCheck = &indexCheck;
-        ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, context._passValues, context._passCb, context._passCbIndex, materialCb,
+        ShaderParameterBinder::bindGraphics( *context._pCmd, *pLayout, context._resourceRegistry, context._passValues, engineBuffers, materialCb,
                                              _pDevice->supportsNativeBindlessSampling(), pMaterialTextureSRV, bCbUpToDate, bBindUpToDate, pIndexCheck );
 
         context._lastBindPSO           = pso;
@@ -791,7 +820,6 @@ namespace sw
         // 주의: 씬을 다시 순회하는 폴백이나 배치마다 drawInstanced 를 부르는 두 번째 드로우 루프를 두지 않는다.
         // 네 백엔드가 모두 인다이렉트 드로우를 지원하고, 경로가 둘이면 새 기능(컬링 · 정렬 · 인스턴스 애니메이션)이
         // 한쪽에만 들어가 다른 쪽이 조용히 다른 그림을 낸다.
-        setIdentityWorld( context );
     }
 
     void FrameRecorder::drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso )
@@ -892,7 +920,6 @@ namespace sw
         }
 
         context.setPipeline( pso );
-        setIdentityWorld( context );
 
         const bool bInstanced = _pDevice->supportsInstancedSceneDraw() &&
                                 _state._gpuScene.getInstanceSRV() != kInvalidDescriptorIndex;
@@ -1110,8 +1137,7 @@ namespace sw
             return false;
         // 정점은 셰이더가 SV_VertexID 로 만든다 — PSO 의 입력 레이아웃이 비어 정점 버퍼를 걸지 않는다.
         context.setPipeline( pso );
-        setIdentityWorld( context );
-        // PassCB(g_ViewProj · g_InvViewProj)를 건다. 입자 버퍼 · 텍스처 · 루트 상수는 그 뒤에 입자 렌더러가 건다.
+        // 엔진 상수 버퍼(ViewCB 의 g_ViewProj · g_InvViewProj)를 건다. 입자 버퍼 · 텍스처 · 루트 상수는 그 뒤에 입자 렌더러가 건다.
         if ( bindForDraw( context, pso, kInvalidDescriptorIndex ) == false )
             return false;
         (void)_state._particleRenderer.drawBatches( *context._pCmd, listBatch, listSlot, _state._gpuScene.getCullSlotVisibility( context._cullViewIndex ) );
@@ -1274,7 +1300,6 @@ namespace sw
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
         if ( context._pCmd == nullptr || pso == nullptr )
             return;
-        setIdentityWorld( context );
         context.setPipeline( pso );
         if ( bindForDraw( context, pso, kInvalidDescriptorIndex, pMaterialTextureSRV, quarterTurns ) == false )
             return;

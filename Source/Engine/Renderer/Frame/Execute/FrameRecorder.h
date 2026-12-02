@@ -47,6 +47,8 @@ namespace sw
     class IRenderDebugChecks;
     class RenderPipelineAsset;
     struct RHISurfaceRotation;
+    class SharedConstantBufferTable;
+    enum class EngineConstantBuffer : uint8;
     enum class RHISurfaceTransform : uint8;
 
     /**
@@ -151,8 +153,6 @@ namespace sw
          *          지난 프레임의 카메라를 가리키고, 증상은 "빛이 한 프레임 늦게 따라온다" 로 나타난다.
          */
         void applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj );
-        /** @brief 월드 행렬을 단위 행렬로 설정합니다. */
-        void setIdentityWorld( FramePassContext& context );
         /** @brief 주 시점의 이번 프레임 기록 상태(첨부 클리어 기록 · 깊이 프리패스 표시)를 비웁니다. 셋업이 프레임 시작에 부릅니다. */
         void resetViewRecordState();
 
@@ -521,7 +521,13 @@ namespace sw
         // 드로우
         // ------------------------------------------------------------------------------
         /**
-         * @brief 드로우 직전에 리플렉션 기반으로 바인딩합니다. PassCB, MaterialCB, 텍스처, 인스턴스 버퍼가 대상입니다.
+         * @brief 이 드로우의 레이아웃이 읽는 뷰 · 프레임 상수 버퍼(@p buffer)의 슬롯입니다. 이 패스가 이미 찾았으면(@p memo) 표를 다시 묻지 않는다.
+         * @return 셰이더가 그 버퍼를 읽지 않거나 링이 고갈되면 무효 번호입니다.
+         */
+        RHIBufferSRVIndex resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
+                                                       SharedConstantBufferTable& table, FramePassContext::SharedCbMemo& memo );
+        /**
+         * @brief 드로우 직전에 리플렉션 기반으로 바인딩합니다. PassCB · ViewCB · FrameCB, MaterialCB, 텍스처, 인스턴스 버퍼가 대상입니다.
          * @details 이 패스의 앞 드로우가 이미 올린 상수 슬롯에 바뀐 값을 쓰게 되면 새 슬롯을 받는다(같은 슬롯을 덮으면 앞 드로우도 새 값으로 그려진다).
          * @param surfaceQuarterTurns 미리 돌린 백버퍼에 쓰는 풀스크린 그리기의 회전 수(루트 상수 g_SwSurfaceQuarterTurns, fullscreen.hlsli)입니다. 다른 그리기는 0 입니다.
          * @return 그려도 되면 true 입니다. 장치가 없거나 링이 고갈되면 false — 부르는 쪽은 그 드로우를 내지 않습니다.
