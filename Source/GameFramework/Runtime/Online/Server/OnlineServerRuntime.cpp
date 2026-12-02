@@ -637,6 +637,8 @@ namespace sw
         OnlineServiceHostDesc hostSettings;
         hostSettings._transportSettings._ioThreadCount          = parts._config._ioThreadCount;
         hostSettings._transportSettings._maxConnections         = parts._config._maxConnections;
+        hostSettings._transportSettings._maxReadsPerEvent       = parts._config._maxReadsPerEvent;
+        hostSettings._transportSettings._maxReadBytesPerEvent   = parts._config._maxReadBytesPerEvent;
         hostSettings._listenAddress                             = settings._listenAddress;
         hostSettings._pServiceStore                             = parts._store.get();
         hostSettings._pCacheStore                               = parts._cache.get();

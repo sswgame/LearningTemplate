@@ -31,8 +31,8 @@ namespace sw
         OwnedHTTP2Client( const OwnedHTTP2Client& )            = delete;
         OwnedHTTP2Client& operator=( const OwnedHTTP2Client& ) = delete;
 
-        /** @brief 플랫폼 전송으로 클라이언트를 띄웁니다. 실패하면 false 입니다. */
-        [[nodiscard]] bool initialize();
+        /** @brief 플랫폼 전송으로 클라이언트를 띄웁니다. 실패하면 false 입니다(제어 프레임 상한이 빠졌을 때도). */
+        [[nodiscard]] bool initialize( const HTTP2ConnectionDesc& connectionSettings );
         /** @brief 날아가던 요청을 끝내고 TLS 컨텍스트를 놓습니다. 두 번 불러도 됩니다. */
         void shutdown();
 

@@ -171,6 +171,15 @@ namespace sw
         /** @brief 클라이언트가 요청 머리에 적을 수 있는 시한 상한(초)입니다. 넘으면 Malformed 로 답합니다(gRPC 서버의 deadline 상한 자리). */
         PROPERTY( Required, Min = 1, Max = 3600 )
         Duration _maxRequestTimeoutSeconds{};
+        /** @brief 서비스 전송이 읽기 차례 한 번에 한 연결을 읽는 횟수 상한입니다. 남은 바이트는 다음 차례로 미룹니다(`StreamTransportDesc::_maxReadsPerEvent`, Netty `maxMessagesPerRead`). */
+        PROPERTY( Required, Min = 1, Max = 1024 )
+        int32 _maxReadsPerEvent{ 0 };
+        /** @brief 서비스 전송이 읽기 차례 한 번에 한 연결에서 읽는 바이트 상한입니다. 수신 청크(16 KiB) 이상이어야 합니다(`StreamTransportDesc::_maxReadBytesPerEvent`). */
+        PROPERTY( Required, Min = 16384, Max = 67108864 )
+        int32 _maxReadBytesPerEvent{ 0 };
+        /** @brief 외부 제공자(APNs)에 붙는 HTTP/2 연결이 1 초에 답하는 PING · SETTINGS 상한입니다. 넘으면 그 연결을 끊습니다(제어 프레임 홍수, `HTTP2ConnectionDesc::_maxControlRepliesPerSecond`). */
+        PROPERTY( Required, Min = 1, Max = 10000 )
+        int32 _maxHTTP2ControlRepliesPerSecond{ 0 };
         /**
          * @brief 서비스 리슨 앞의 L4 프록시(AWS NLB · HAProxy) IPv4 주소 목록입니다. 비우면 프록시 없이 클라이언트가 바로 붙는다(빈 목록도 적어야 한다 — 배치를 숨은 기본값으로 정하지 않는다).
          * @details 적으면 이 주소에서 온 연결만 받고 PROXY protocol v2 머리로 실제 클라이언트 주소를 얻는다 — 주소 단위 제한(연결 · 시도)이 프록시 하나로 뭉치지 않는다. 다른 출처는 닫는다(감사 O-17).

@@ -18,6 +18,7 @@ namespace sw
         , _listDone{}
         , _transport{}
         , _settings{}
+        , _connectionSettings{}
         , _resolver{ "HTTP2Resolve", SW_DELEGATE_METHOD( HostNameResolver::ResolvedDelegate, &HTTP2Client::onHostResolved, this ) }
         , _requestIDAllocator{}
         , _sessionIDAllocator{}
@@ -31,18 +32,25 @@ namespace sw
         shutdown();
     }
 
-    bool HTTP2Client::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings )
+    bool HTTP2Client::initialize( unique_ptr<IStreamTransport> transport, const StreamTransportDesc& transportSettings, const HTTPClientDesc& settings, const HTTP2ConnectionDesc& connectionSettings )
     {
         if ( transport == nullptr || _bInitialized.load( std::memory_order_acquire ) == true )
             return false;
+        if ( connectionSettings._maxControlRepliesPerSecond < 1 )
+        {
+            SW_LOG_ERROR_ID( "HTTP2Client.MissingControlReplyLimit", "HTTP/2 client needs _maxControlRepliesPerSecond of at least 1 (got %#)", connectionSettings._maxControlRepliesPerSecond );
+            return false;
+        }
         _transport.set( std::move( transport ) );
         _settings.set( settings );
+        _connectionSettings.set( connectionSettings );
         _ioThreadCount = transportSettings._ioThreadCount;
         if ( _transport->initialize( this, transportSettings ) == false )
         {
             SW_LOG_ERROR_ID( "HTTP2Client.HTTPClientTransportDid", "HTTP/2 client transport did not start" );
             _transport.reset();
             _settings.reset();
+            _connectionSettings.reset();
             return false;
         }
         _bInitialized.store( true, std::memory_order_release );
@@ -57,6 +65,7 @@ namespace sw
         _transport->shutdown(); // 열린 연결은 Shutdown 으로 닫히며 onStreamClosed 가 요청을 끝낸다
         _transport.reset();
         _settings.reset();
+        _connectionSettings.reset();
         ScopedLock<mutex> lock{ _mutex };
         for ( auto& [sessionID, session] : _mapSession )
         {
@@ -236,7 +245,7 @@ namespace sw
             failSessionLocked( session, "server did not negotiate h2" );
             return false;
         }
-        HTTP2ConnectionDesc config;
+        HTTP2ConnectionDesc config   = _connectionSettings.get();
         config._maxResponseBodyBytes = _settings->_maxResponseBodyBytes;
         session._connection          = make_unique<HTTP2Connection>( config );
         session._connection->start( session._outBytes );
@@ -473,7 +482,7 @@ namespace sw
         }
         if ( session._state != SessionState::Ready || session._plainBytes.empty() )
             return;
-        const expected<void> fed = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), session._outBytes );
+        const expected<void> fed = session._connection->feed( session._plainBytes.data(), session._plainBytes.size(), _clock.nowMilliseconds(), session._outBytes );
         session._plainBytes.wipe();
         const bool bWritten = pollLocked( session ); // 연결 오류로 끝난 요청의 실패 응답도 여기서 회수한다
         if ( fed.has_value() == false || bWritten == false )
