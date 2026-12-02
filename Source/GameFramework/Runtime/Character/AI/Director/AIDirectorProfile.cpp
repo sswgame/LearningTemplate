@@ -119,7 +119,12 @@ namespace sw
             AIDirectorProfile&      _profile;
             ScheduleConditionSchema _conditionSchema;
 
-            bool loadCalendar( const XMLNode& node, ValidationContext& context ) { return XMLFields::readProperties( node, _conditionSchema, context ); }
+            bool loadCalendar( const XMLNode& node, ValidationContext& context )
+            {
+                auto [schema, bRead] = XMLFields::readProperties<ScheduleConditionSchema>( node, context );
+                _conditionSchema     = std::move( schema );
+                return bRead;
+            }
             bool loadIntensity( const XMLNode& node, ValidationContext& context ) { return _profile.readIntensity( node, context ); }
             bool loadPhase( const XMLNode& node, ValidationContext& context ) { return _profile.readPhase( node, context ); }
             bool loadPool( const XMLNode& node, ValidationContext& context ) { return _profile.readPool( node, _conditionSchema, context ); }
@@ -143,10 +148,14 @@ namespace sw
         using Internal                                    = AIDirectorProfileInternal;
         static constexpr const utf8* kArrIntensityChild[] = { "Signal" };
         bool                         bValid               = Internal::validateChildren( node, kArrIntensityChild, context );
-        bValid                                            = XMLFields::readProperties( node, _intensity, context ) && bValid;
+        auto [intensity, bIntensityRead]                  = XMLFields::readProperties<AIDirectorIntensityDef>( node, context );
+        _intensity                                        = std::move( intensity );
+        bValid                                            = bIntensityRead && bValid;
         const auto readSignal                             = [&]( const XMLNode& child, AIDirectorSignalDef& outSignal )
         {
-            if ( XMLFields::readProperties( child, outSignal, context ) == false ) // 종류는 ENUM() 이름(필수)
+            auto [signalDef, bSignalRead] = XMLFields::readProperties<AIDirectorSignalDef>( child, context );
+            outSignal                     = std::move( signalDef );
+            if ( bSignalRead == false ) // 종류는 ENUM() 이름(필수)
                 return false;
             if ( findSignalIndex( outSignal._id ).has_value() )
             {
@@ -164,8 +173,8 @@ namespace sw
         using Internal                                = AIDirectorProfileInternal;
         static constexpr const utf8* kArrPhaseChild[] = { "Curve", "Exit" };
         bool                         bValid           = Internal::validateChildren( node, kArrPhaseChild, context );
-        AIDirectorPhaseDef           phase;
-        if ( XMLFields::readProperties( node, phase, context ) == false )
+        auto [phase, bPhaseRead]                      = XMLFields::readProperties<AIDirectorPhaseDef>( node, context );
+        if ( bPhaseRead == false )
             return false;
         bValid = GameDataXML::readFloatCurve( node, "Curve", 0.0f, phase._spawnCurve, context ) && bValid; // 키가 없으면 곡선이 대체값을 쓴다
         bValid = GameDataXML::readChildrenInto( node, "Exit", context, phase._listExit ) && bValid;
@@ -183,9 +192,9 @@ namespace sw
         using Internal                               = AIDirectorProfileInternal;
         static constexpr const utf8* kArrPoolChild[] = { "Encounter" };
         bool                         bValid          = Internal::validateChildren( node, kArrPoolChild, context );
-        AIDirectorPoolDef            pool;
         // 종류는 적지 않으면 조우 풀이다(Def 초기값). 계기는 반드시 적는다 — 둘 다 ENUM() 이름이다.
-        if ( XMLFields::readProperties( node, pool, context ) == false )
+        auto [pool, bPoolRead] = XMLFields::readProperties<AIDirectorPoolDef>( node, context );
+        if ( bPoolRead == false )
             return false;
         if ( pool._trigger == AIDirectorPoolTrigger::PhaseEnter && pool._phase.empty() )
         {
@@ -195,8 +204,8 @@ namespace sw
 
         for ( XMLNode child = node.findChild( "Encounter" ); child; child = child.findNextSibling( "Encounter" ) )
         {
-            AIDirectorEncounterDef encounter;
-            if ( XMLFields::readProperties( child, encounter, context, {}, &ScheduleCondition::isConditionAttribute ) == false )
+            auto [encounter, bEncounterRead] = XMLFields::readProperties<AIDirectorEncounterDef>( child, context, {}, &ScheduleCondition::isConditionAttribute );
+            if ( bEncounterRead == false )
             {
                 bValid = false;
                 continue;

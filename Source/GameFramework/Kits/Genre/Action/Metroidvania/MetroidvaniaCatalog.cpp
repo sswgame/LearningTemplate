@@ -21,7 +21,11 @@ namespace sw
             [[nodiscard]] static bool readChildProperties( const XMLNode& root, const utf8* pName, ValidationContext& context, TDef& outDef )
             {
                 const XMLNode node = root.findChild( pName );
-                return node ? XMLFields::readProperties( node, outDef, context ) : true;
+                if ( node.isValid() == false )
+                    return true;
+                auto [def, bValid] = XMLFields::readProperties<TDef>( node, context );
+                outDef             = std::move( def );
+                return bValid;
             }
         };
     } // namespace
@@ -41,14 +45,13 @@ namespace sw
     {
         using Internal = MetroidvaniaCatalogInternal;
         // 규칙은 파일마다 통째로 정한다 — 칸의 기본값은 스키마 초기값이고 앞의 값을 이어받지 않는다.
-        MetroidvaniaCatalogRootDef rootDef;
-        MetroidvaniaRules          rules;
-        MetroidvaniaHealthDef      health;
-        MetroidvaniaStaminaDef     stamina;
-        bool                       bValid = XMLFields::readProperties( root, rootDef, context );
-        bValid                            = Internal::readChildProperties( root, "Rules", context, rules ) && bValid;
-        bValid                            = Internal::readChildProperties( root, "Health", context, health ) && bValid;
-        bValid                            = Internal::readChildProperties( root, "Stamina", context, stamina ) && bValid;
+        MetroidvaniaRules      rules;
+        MetroidvaniaHealthDef  health;
+        MetroidvaniaStaminaDef stamina;
+        auto [rootDef, bValid] = XMLFields::readProperties<MetroidvaniaCatalogRootDef>( root, context );
+        bValid                 = Internal::readChildProperties( root, "Rules", context, rules ) && bValid;
+        bValid                 = Internal::readChildProperties( root, "Health", context, health ) && bValid;
+        bValid                 = Internal::readChildProperties( root, "Stamina", context, stamina ) && bValid;
         // 기본 몸 규칙도 데이터에만 있다 — 능력 집합이 C++ 기본값으로 몸을 열지 않는다(감사 K-4).
         PlatformerSettings baseMotor;
         const XMLNode      motorNode = root.findChild( "BaseMotor" );
@@ -57,9 +60,11 @@ namespace sw
             context.addError( "MetroidvaniaCatalog.BaseMotorMissing", "needs one <BaseMotor .../> line (every movement rule value is data)" );
             bValid = false;
         }
-        else if ( XMLFields::readProperties( motorNode, baseMotor, context ) == false )
+        else
         {
-            bValid = false;
+            auto [motor, bMotorRead] = XMLFields::readProperties<PlatformerSettings>( motorNode, context );
+            baseMotor                = std::move( motor );
+            bValid                   = bMotorRead && bValid;
         }
         rules._currency = rootDef._currency;
 
@@ -118,9 +123,8 @@ namespace sw
 
     bool MetroidvaniaCatalog::loadAbility( const XMLNode& node, ValidationContext& context )
     {
-        MetroidvaniaAbilityDef ability;
-        bool                   bValid = XMLFields::readProperties( node, ability, context );
-        const XMLNode          motor  = node.findChild( "Motor" );
+        auto [ability, bValid] = XMLFields::readProperties<MetroidvaniaAbilityDef>( node, context );
+        const XMLNode motor    = node.findChild( "Motor" );
         if ( motor )
             ability._motor.addAttributes( motor ); // 속성이 없으면 빈 스탯이다
         for ( const StatValue& value : ability._motor.getValues() )
@@ -140,8 +144,8 @@ namespace sw
     bool MetroidvaniaCatalog::loadPickup( const XMLNode& node, ValidationContext& context )
     {
         // 주는 능력은 같은 파일의 id 라 깨지면 참조 표(`engine/settings/datacatalogreferences.xml`)가 로드 · 쿠킹을 실패시킨다. 부적은 아이템 카탈로그의 id 라 판을 열 때 본다.
-        MetroidvaniaPickupDef pickup;
-        if ( XMLFields::readProperties( node, pickup, context ) == false )
+        auto [pickup, bPickupRead] = XMLFields::readProperties<MetroidvaniaPickupDef>( node, context );
+        if ( bPickupRead == false )
             return false;
         (void)_pickupCatalog.add( pickup );
         return true;
@@ -149,8 +153,7 @@ namespace sw
 
     bool MetroidvaniaCatalog::loadEnemy( const XMLNode& node, ValidationContext& context )
     {
-        MetroidvaniaEnemyDef enemy;
-        bool                 bValid = XMLFields::readProperties( node, enemy, context );
+        auto [enemy, bValid] = XMLFields::readProperties<MetroidvaniaEnemyDef>( node, context );
         if ( enemy._bBoss && enemy._flag.empty() )
         {
             context.addError( "MetroidvaniaCatalog.BossNeedsFlagSet", "boss '%#' needs flag=\"...\" (set when it is defeated)", enemy._id.c_str() );

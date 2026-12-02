@@ -152,8 +152,8 @@ namespace sw
         vector<string> listSeen;
         for ( XMLNode item = root.findChild( AnimationSetInternal::kClipName ); item; item = item.findNextSibling( AnimationSetInternal::kClipName ) )
         {
-            AnimationSetClipParams params;
-            if ( XMLFields::readProperties( item, params, issues ) == false )
+            auto [params, bParamsRead] = XMLFields::readProperties<AnimationSetClipParams>( item, issues );
+            if ( bParamsRead == false )
                 return issues.report();
             const string name = StringUtil::toLower( params._name.c_str() );
             if ( StringUtil::contains( name, "/" ) )

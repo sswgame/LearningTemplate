@@ -146,14 +146,16 @@ namespace sw
 
     bool WesternHuntWeaponFragment::load( const XMLNode& node, ValidationContext& context )
     {
-        return XMLFields::readProperties( node, *this, context, { "sizes" } ) && WesternCatalogInternal::readSizeMask( node, context, _sizeMask );
+        auto [fragment, bFragmentRead] = XMLFields::readProperties<WesternHuntWeaponFragment>( node, context, { "sizes" } );
+        *this                          = std::move( fragment );
+        return bFragmentRead && WesternCatalogInternal::readSizeMask( node, context, _sizeMask );
     }
 
     uint32 WesternCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        WesternCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) )
+        auto [rootDef, bRootDefRead] = root.readProperties<WesternCatalogRootDef>( context );
+        if ( bRootDefRead )
         {
             _currency        = rootDef._currency;
             _extraHitPenalty = rootDef._extraHitPenalty;
@@ -193,8 +195,8 @@ namespace sw
 
     bool WesternCatalog::loadHonor( const XMLNode& node, ValidationContext& context )
     {
-        WesternHonorRangeDef range;
-        if ( XMLFields::readProperties( node, range, context ) == false )
+        auto [range, bRangeRead] = XMLFields::readProperties<WesternHonorRangeDef>( node, context );
+        if ( bRangeRead == false )
             return false; // 깨진 범위로 세력을 만들면 값을 뒤집힌 범위로 자른다
         bool       bValid = true;
         FactionDef faction;
@@ -207,10 +209,8 @@ namespace sw
         for ( XMLNode child = node.findChild( "Tier" ); child; child = child.findNextSibling( "Tier" ) )
         {
             // 한 원소가 두 스키마(경계와 효과)로 읽힌다 — 서로의 칸은 손으로 읽는 칸으로 넘긴다.
-            WesternHonorTierBoundDef bound;
-            WesternHonorTierDef      effect;
-            const bool               bBound  = XMLFields::readProperties( child, bound, context, { "name", "flag", "discount" } );
-            const bool               bEffect = XMLFields::readProperties( child, effect, context, { "min" } );
+            auto [bound, bBound]   = XMLFields::readProperties<WesternHonorTierBoundDef>( child, context, { "name", "flag", "discount" } );
+            auto [effect, bEffect] = XMLFields::readProperties<WesternHonorTierDef>( child, context, { "min" } );
             if ( bBound == false || bEffect == false )
             {
                 bValid = false;
@@ -226,8 +226,8 @@ namespace sw
         { return lhs._minValue < rhs._minValue; } );
         for ( XMLNode child = node.findChild( "Action" ); child; child = child.findNextSibling( "Action" ) )
         {
-            WesternHonorActionDef action;
-            if ( XMLFields::readProperties( child, action, context ) )
+            auto [action, bActionRead] = XMLFields::readProperties<WesternHonorActionDef>( child, context );
+            if ( bActionRead )
                 (void)_honorActionCatalog.add( action );
             else
                 bValid = false;

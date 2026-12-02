@@ -36,8 +36,8 @@ namespace sw
                     context.addError( "Adventure.RegionSiteRepeated", "<%#> is written twice - a region has one", node.getName() );
                     return false;
                 }
-                AdventureSiteAttributeDef def;
-                if ( XMLFields::readProperties( node, def, context ) == false )
+                auto [def, bDefRead] = XMLFields::readProperties<AdventureSiteAttributeDef>( node, context );
+                if ( bDefRead == false )
                     return false;
                 outSite._id       = def._id;
                 outSite._position = def._at;
@@ -47,8 +47,8 @@ namespace sw
             /** @brief `<Hall monster at/>` · `<Boss monster at/>` 한 줄을 읽습니다. */
             [[nodiscard]] static bool readSpawn( const XMLNode& node, ValidationContext& context, vector<AdventureSpawnDef>& outListSpawn )
             {
-                AdventureSpawnAttributeDef def;
-                if ( XMLFields::readProperties( node, def, context ) == false )
+                auto [def, bDefRead] = XMLFields::readProperties<AdventureSpawnAttributeDef>( node, context );
+                if ( bDefRead == false )
                     return false;
                 AdventureSpawnDef spawn;
                 spawn._monsterID = def._monster;
@@ -82,9 +82,8 @@ namespace sw
             return false;
         // 속성은 리플렉션 칸이다 — 빠진 경계 · 일어설 자리는 XMLFields.RequiredFieldMissing, 깨진 `x,z` 는 XMLFields.ValueUnreadable 로 이름과 함께 알린다.
         // 이 지역의 결과는 글에 지역 id 를 단다(출처 이름은 파일이다).
-        AdventureRegionAttributeDef attribute;
-        bool                        bValid = XMLFields::readProperties( node, attribute, context );
-        AdventureRegionDef          region;
+        auto [attribute, bValid] = XMLFields::readProperties<AdventureRegionAttributeDef>( node, context );
+        AdventureRegionDef region;
         region._id      = attribute._id.empty() ? hashed_string( pID ) : attribute._id;
         region._name    = attribute._name.empty() ? string( pID ) : attribute._name;
         region._min     = attribute._min;

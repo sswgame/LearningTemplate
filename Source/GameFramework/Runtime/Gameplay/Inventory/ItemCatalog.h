@@ -51,10 +51,10 @@ namespace sw
         template <typename TFragment>
         static shared_ptr<const void> readFragment( const XMLNode& node, ValidationContext& context )
         {
-            shared_ptr<TFragment> pFragment = make_shared<TFragment>();
-            if ( GameDataXML::readDef( node, context, *pFragment ) == false )
+            auto [fragment, bValid] = GameDataXML::readDef<TFragment>( node, context );
+            if ( bValid == false )
                 return {};
-            return pFragment;
+            return make_shared<TFragment>( std::move( fragment ) );
         }
     };
 

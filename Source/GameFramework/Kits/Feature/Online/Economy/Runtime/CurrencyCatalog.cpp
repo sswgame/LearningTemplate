@@ -92,8 +92,7 @@ namespace sw
 
     bool CurrencyCatalog::loadCurrency( const XMLNode& node, ValidationContext& context )
     {
-        CurrencyDef def;
-        bool        bValid = XMLFields::readProperties( node, def, context );
+        auto [def, bValid] = XMLFields::readProperties<CurrencyDef>( node, context );
         if ( bValid && LedgerAssetID::isValid( def._id ) == false )
         {
             context.addError( "CurrencyCatalog.CurrencyIdMustZ", "currency id '%#' must be [0-9a-z_.-]", def._id );
@@ -101,8 +100,8 @@ namespace sw
         }
         for ( XMLNode fundingNode = node.findChild( "Funding" ); fundingNode; fundingNode = fundingNode.findNextSibling( "Funding" ) )
         {
-            CurrencyFundingDef funding;
-            if ( XMLFields::readProperties( fundingNode, funding, context ) == false )
+            auto [funding, bFundingRead] = XMLFields::readProperties<CurrencyFundingDef>( fundingNode, context );
+            if ( bFundingRead == false )
             {
                 bValid = false;
                 continue;

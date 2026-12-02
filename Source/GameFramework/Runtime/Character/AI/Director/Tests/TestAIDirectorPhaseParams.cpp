@@ -16,9 +16,9 @@ SW_TEST_CASE( XMLFieldsNameListTest, ReadsEveryDataSeparatorIntoTheList )
 {
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( "<Phase id=\"BuildUp\" spawnTags=\"Skeleton, Boss;Elite|Scout Runner\"/>" ) );
-    AIDirectorPhaseDef    phase;
     sw::ValidationContext context( "test" );
-    SW_REQUIRE_TRUE( XMLFields::readProperties( document.getRoot(), phase, context ) );
+    auto [phase, bPhaseRead] = XMLFields::readProperties<AIDirectorPhaseDef>( document.getRoot(), context );
+    SW_REQUIRE_TRUE( bPhaseRead );
     (void)context.report();
     SW_REQUIRE_EQUAL( 5u, static_cast<uint32>( phase._listSpawnTag.size() ) );
     SW_EXPECT_TRUE( phase._listSpawnTag[0] == hashed_string( "Skeleton" ) );
@@ -30,17 +30,17 @@ SW_TEST_CASE( XMLFieldsNameListTest, EachAttributeGoesToItsOwnListField )
 {
     XMLDocument eventDocument;
     SW_REQUIRE_TRUE( eventDocument.parse( "<Event id=\"e\" npcs=\"a,b\" archetypes=\"c\"/>" ) );
-    ScheduleEventDef      event;
     sw::ValidationContext context( "test" );
-    SW_REQUIRE_TRUE( XMLFields::readProperties( eventDocument.getRoot(), event, context ) );
+    auto [event, bEventRead] = XMLFields::readProperties<ScheduleEventDef>( eventDocument.getRoot(), context );
+    SW_REQUIRE_TRUE( bEventRead );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( event._listNPC.size() ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( event._listArchetype.size() ) );
     SW_EXPECT_TRUE( event._listArchetype[0] == hashed_string( "c" ) );
 
     XMLDocument encounterDocument;
     SW_REQUIRE_TRUE( encounterDocument.parse( "<Encounter id=\"e\" areas=\"a,b\" pacing=\"c\"/>" ) );
-    AIDirectorEncounterDef encounter;
-    SW_REQUIRE_TRUE( XMLFields::readProperties( encounterDocument.getRoot(), encounter, context ) );
+    auto [encounter, bEncounterRead] = XMLFields::readProperties<AIDirectorEncounterDef>( encounterDocument.getRoot(), context );
+    SW_REQUIRE_TRUE( bEncounterRead );
     (void)context.report();
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( encounter._listArea.size() ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( encounter._listPacing.size() ) );

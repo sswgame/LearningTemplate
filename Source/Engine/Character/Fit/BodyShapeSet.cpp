@@ -196,7 +196,7 @@ namespace sw
 
     void BodyShapeSet::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        (void)reader.readProperties( root, _params ); // 모르는 속성도 이 읽기가 오류로 남긴다
+        _params = reader.readProperties<BodyShapeSetParams>( root )._value; // 모르는 속성도 이 읽기가 오류로 남긴다
         for ( XMLNode axisNode = root.findChild(); axisNode; axisNode = axisNode.findNextSibling() )
         {
             if ( axisNode.isNamed( "Unsupported" ) )
@@ -217,17 +217,16 @@ namespace sw
                 reader.reportUnknownElement( axisNode );
                 continue;
             }
-            BodyShapeAxis axis;
-            (void)reader.readProperties( axisNode, axis ); // 칸은 BodyShapeAxis 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
-            const bool bInvalidAxisRange = axis._min > 0.0f || axis._max < 0.0f || axis._min >= axis._max;
+            BodyShapeAxis axis              = reader.readProperties<BodyShapeAxis>( axisNode )._value; // 칸은 BodyShapeAxis 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
+            const bool    bInvalidAxisRange = axis._min > 0.0f || axis._max < 0.0f || axis._min >= axis._max;
             if ( bInvalidAxisRange )
                 reader.addError( "Character.BodyAxisRangeInvalid", axisNode, "needs min <= 0 <= max with min < max" );
             for ( XMLNode sideNode = axisNode.findChild(); sideNode; sideNode = sideNode.findNextSibling() )
             {
                 if ( sideNode.isNamed( "Positive" ) )
-                    readSide( sideNode, axis._positive, reader );
+                    axis._positive = readSide( sideNode, reader );
                 else if ( sideNode.isNamed( "Negative" ) )
-                    readSide( sideNode, axis._negative, reader );
+                    axis._negative = readSide( sideNode, reader );
                 else
                     reader.reportUnknownElement( sideNode );
             }
@@ -259,9 +258,9 @@ namespace sw
         }
     }
 
-    void BodyShapeSet::readSide( const XMLNode& node, BodyShapeAxisSide& outSide, CharacterDataReader& reader )
+    BodyShapeAxisSide BodyShapeSet::readSide( const XMLNode& node, CharacterDataReader& reader )
     {
-        (void)reader.readProperties( node, outSide );
+        BodyShapeAxisSide outSide = reader.readProperties<BodyShapeAxisSide>( node )._value;
         for ( XMLNode boneNode = node.findChild(); boneNode; boneNode = boneNode.findNextSibling() )
         {
             if ( boneNode.isNamed( "Bone" ) == false )
@@ -269,11 +268,11 @@ namespace sw
                 reader.reportUnknownElement( boneNode );
                 continue;
             }
-            BoneProportionEntry entry;
-            (void)reader.readProperties( boneNode, entry );
+            BoneProportionEntry entry = reader.readProperties<BoneProportionEntry>( boneNode )._value;
             if ( entry._bone.empty() == false )
                 outSide._listBone.push_back( entry );
         }
+        return outSide;
     }
 
     const BodyShapeAxis* BodyShapeSet::findAxis( const hashed_string& name ) const

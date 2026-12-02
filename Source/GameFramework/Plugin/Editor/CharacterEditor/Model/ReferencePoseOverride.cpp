@@ -49,16 +49,14 @@ namespace sw
 
     void ReferencePoseOverride::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        ReferencePoseRootParams rootParams;
-        (void)reader.readProperties( root, rootParams ); // 오류는 읽개의 목록에 쌓인다
-        _mirrorAxis = rootParams._mirrorAxis;
+        ReferencePoseRootParams rootParams = reader.readProperties<ReferencePoseRootParams>( root )._value; // 오류는 읽개의 목록에 쌓인다
+        _mirrorAxis                        = rootParams._mirrorAxis;
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
         {
             if ( child.isNamed( "Bone" ) )
             {
-                BoneOverrideParams params;
-                (void)reader.readProperties( child, params );
-                BoneOverride boneOverride;
+                BoneOverrideParams params = reader.readProperties<BoneOverrideParams>( child )._value;
+                BoneOverride       boneOverride;
                 boneOverride._bone = params._name;
                 // 덮어쓰기 층이라 적은 칸만 표시한다.
                 if ( child.hasAttribute( "translation" ) )
@@ -89,8 +87,8 @@ namespace sw
             }
             else if ( child.isNamed( "Mirror" ) )
             {
-                BoneMirrorParams params;
-                if ( reader.readProperties( child, params ) && params._left.empty() == false && params._right.empty() == false )
+                auto [params, bParamsRead] = reader.readProperties<BoneMirrorParams>( child );
+                if ( bParamsRead && params._left.empty() == false && params._right.empty() == false )
                     addMirrorPair( params._left, params._right );
             }
             else

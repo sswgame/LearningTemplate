@@ -51,7 +51,7 @@ namespace sw
                 // 기본값은 종류마다 꼴이 달라 readParameter 가 손으로 읽는다.
                 const auto read = [&]( auto& params )
                 {
-                    (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "default" } ); // 오류는 보고서에 쌓인다
+                    params             = AppearanceXMLUtil::readProperties<std::decay_t<decltype( params )>>( node, context, sourceName, { "default" } )._value; // 오류는 보고서에 쌓인다
                     outParam._name     = params._name;
                     outParam._category = params._category;
                     outParam._symmetry = params._symmetry;
@@ -123,9 +123,8 @@ namespace sw
 
             static void readOption( const XMLNode& node, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName, const hashed_string& schemaID )
             {
-                CustomizationOptionParams params;
-                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName ); // 오류는 보고서에 쌓인다
-                CustomizationOptionDef option;
+                CustomizationOptionParams params = AppearanceXMLUtil::readProperties<CustomizationOptionParams>( node, context, sourceName )._value; // 오류는 보고서에 쌓인다
+                CustomizationOptionDef    option;
                 option._name               = params._name;
                 option._visual             = params._visual;
                 option._variant            = params._variant;
@@ -150,10 +149,9 @@ namespace sw
 
             static void readCondition( const XMLNode& node, const CustomizationSchemaDef& schema, CustomizationParamDef& inoutParam, ValidationContext& context, string_view sourceName )
             {
-                CustomizationConditionParams params;
                 CustomizationConditionDef    condition;
-                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "options" } ); // 구간은 대상을 안 뒤에 다시 읽는다
-                condition._parameter = params._parameter;
+                CustomizationConditionParams params = AppearanceXMLUtil::readProperties<CustomizationConditionParams>( node, context, sourceName, { "options" } )._value; // 구간은 대상을 안 뒤에 다시 읽는다
+                condition._parameter                = params._parameter;
                 AppearanceXMLUtil::readNameList( node, "options", condition._listOption, context );
                 // 조건은 앞에 선언한 매개변수만 가리킬 수 있다. 아직 목록에 들어가지 않은 자기 자신도 가리킬 수 없으므로 순환이 생길 수 없다.
                 const CustomizationParamDef* pTarget = schema.findParameter( condition._parameter );
@@ -461,8 +459,7 @@ namespace sw
                 continue;
             }
 
-            CustomizationSchemaDef schema;
-            (void)AppearanceXMLUtil::readProperties( schemaNode, schema, context, sourceName );
+            CustomizationSchemaDef schema = AppearanceXMLUtil::readProperties<CustomizationSchemaDef>( schemaNode, context, sourceName )._value;
             if ( schema._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findSchema( schema._id ) != nullptr )

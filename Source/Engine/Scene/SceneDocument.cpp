@@ -239,8 +239,8 @@ namespace sw
             [[nodiscard]] static bool readSceneObjectNode( const XMLNode& sceneObjectNode, string_view absPath, SceneDocument::SceneObjectNode& outNode )
             {
                 // 칸 · 0 이 아닌 id 는 SceneObjectParams 의 PROPERTY 가 본다.
-                SceneObjectParams params;
-                if ( XMLFields::readPropertiesAndReport( sceneObjectNode, params, absPath ) == false )
+                auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<SceneObjectParams>( sceneObjectNode, absPath );
+                if ( bParamsRead == false )
                 {
                     SW_LOG_ERROR_ID( "SceneDocument.EntityNoValidId", "Entity '%#' is not readable in %# - the scene is not loaded", params._name, absPath );
                     return false;
@@ -370,8 +370,8 @@ namespace sw
         }
 
         // 씬 · 씬 오브젝트의 값은 속성에만 있다(`saveToFile` 이 쓰는 모양).
-        SceneRootParams rootParams;
-        if ( XMLFields::readPropertiesAndReport( root, rootParams, sourceName, { "formatVersion" } ) == false )
+        auto [rootParams, bRootParamsRead] = XMLFields::readPropertiesAndReport<SceneRootParams>( root, sourceName, { "formatVersion" } );
+        if ( bRootParamsRead == false )
             return false;
         _name = rootParams._name.empty() ? PathText::removeExtension( PathText::getFileNamePart( origin.getItemPath() ) ) : rootParams._name;
 

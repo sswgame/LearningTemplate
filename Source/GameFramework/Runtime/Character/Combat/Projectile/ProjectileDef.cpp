@@ -194,16 +194,15 @@ namespace sw
     bool ProjectileCatalog::loadProjectile( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 ProjectileDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 틀린 식은 그 탄을 넣지 않는 오류다(자르지 않는다).
-        ProjectileDef projectile;
-        bool          bValid = XMLFields::readProperties( node, projectile, context );
+        auto [projectile, bValid] = XMLFields::readProperties<ProjectileDef>( node, context );
         for ( const TagID& tag : projectile._listTag )
         {
             projectile._tags.addTag( tag );
         }
         bValid = GameDataXML::readChildrenInto( node, "OnHit", projectile._listHitAction, [&]( const XMLNode& actionNode, ProjectileHitAction& outAction )
         {
-            ProjectileHitActionDef text;
-            return XMLFields::readProperties( actionNode, text, context ) && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, ProjectileDefInternal::kBareTag ) &&
+            auto [text, bTextRead] = XMLFields::readProperties<ProjectileHitActionDef>( actionNode, context );
+            return bTextRead && ConditionExpr::compile( text._when, context.getSourceLabel(), outAction._when, ProjectileDefInternal::kBareTag ) &&
                    GameActionCall::compileText( text._call, context.getSourceLabel(), outAction._call );
         } ) && bValid;
         if ( projectile._id.empty() || bValid == false )

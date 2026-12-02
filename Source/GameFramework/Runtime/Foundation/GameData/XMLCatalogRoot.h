@@ -48,11 +48,17 @@ namespace sw
         {
             return _node.readAttributeInRange( pName, requirement, minValue, maxValue, inoutValue, context );
         }
-        /** @brief 루트의 속성을 리플렉션 구조체로 읽습니다(`XMLFields::readProperties` — 속성만 본다). */
+        /** @brief 루트의 속성을 새 리플렉션 구조체로 읽어 돌려줍니다(`XMLFields::readProperties<TDef>` — 속성만 본다). */
         template <typename TDef>
-        [[nodiscard]] bool readProperties( TDef& outDef, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} ) const
+        [[nodiscard]] PropertyReadResult<TDef> readProperties( ValidationContext& context, std::initializer_list<string_view> listHandRead = {} ) const
         {
-            return XMLFields::readProperties( _node, outDef, context, listHandRead );
+            return XMLFields::readProperties<TDef>( _node, context, listHandRead );
+        }
+        /** @brief 루트의 속성을 @p inoutDef 위에 읽습니다(`XMLFields::overlayProperties`). 카탈로그 자신이 스키마인 곳(`*this`)이 쓴다 — 카탈로그 읽기가 새 값에 부르므로 지금 값은 기본값이다. */
+        template <typename TDef>
+        [[nodiscard]] bool overlayProperties( TDef& inoutDef, ValidationContext& context, std::initializer_list<string_view> listHandRead = {} ) const
+        {
+            return XMLFields::overlayProperties( _node, inoutDef, context, listHandRead );
         }
 
         /** @brief 표로 적을 수 없는 손 읽기의 입구입니다. 부르는 자리마다 왜 표가 아닌지 한 줄 적는다. */

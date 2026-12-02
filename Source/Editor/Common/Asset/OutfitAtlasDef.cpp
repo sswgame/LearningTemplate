@@ -35,9 +35,9 @@ namespace sw::editor
     {
         struct OutfitAtlasBakerInternal
         {
-            static void readMap( const XMLNode& node, CharacterDataReader& reader, OutfitAtlasMapDef& outMap )
+            static OutfitAtlasMapDef readMap( const XMLNode& node, CharacterDataReader& reader )
             {
-                (void)reader.readProperties( node, outMap ); // 칸은 OutfitAtlasMapDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
+                OutfitAtlasMapDef outMap = reader.readProperties<OutfitAtlasMapDef>( node )._value; // 칸은 OutfitAtlasMapDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {
                     if ( child.isNamed( "Source" ) == false )
@@ -45,34 +45,32 @@ namespace sw::editor
                         reader.reportUnknownElement( child );
                         continue;
                     }
-                    OutfitAtlasSourceDef source;
-                    (void)reader.readProperties( child, source );
+                    OutfitAtlasSourceDef source = reader.readProperties<OutfitAtlasSourceDef>( child )._value;
                     outMap._listSource.push_back( std::move( source ) );
                 }
+                return outMap;
             }
 
-            static void readRoot( const XMLNode& root, CharacterDataReader& reader, OutfitAtlasDef& outDef )
+            static OutfitAtlasDef readRoot( const XMLNode& root, CharacterDataReader& reader )
             {
-                (void)reader.readProperties( root, outDef );
+                OutfitAtlasDef outDef = reader.readProperties<OutfitAtlasDef>( root )._value;
                 for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
                 {
                     if ( child.isNamed( "Part" ) )
                     {
-                        OutfitAtlasPartDef part;
-                        (void)reader.readProperties( child, part );
+                        OutfitAtlasPartDef part = reader.readProperties<OutfitAtlasPartDef>( child )._value;
                         outDef._listPart.push_back( std::move( part ) );
                     }
                     else if ( child.isNamed( "Map" ) )
                     {
-                        OutfitAtlasMapDef map;
-                        readMap( child, reader, map );
-                        outDef._listMap.push_back( std::move( map ) );
+                        outDef._listMap.push_back( readMap( child, reader ) );
                     }
                     else
                     {
                         reader.reportUnknownElement( child );
                     }
                 }
+                return outDef;
             }
 
             /** @brief 의미를 봅니다 — 부품 · 텍스처 종류가 있고, 종류마다 부품마다 텍스처가 하나씩이다. */
@@ -486,7 +484,7 @@ namespace sw::editor
             XMLNode             root;
             if ( reader.parseRoot( document, xmlText, "OutfitAtlas", root ) )
             {
-                OutfitAtlasBakerInternal::readRoot( root, reader, staged );
+                staged = OutfitAtlasBakerInternal::readRoot( root, reader );
                 OutfitAtlasBakerInternal::validateDef( staged, reader );
             }
             return reader.finish();
@@ -502,7 +500,7 @@ namespace sw::editor
             XMLNode             root;
             if ( reader.loadRoot( document, assetID, "OutfitAtlas", root ) )
             {
-                OutfitAtlasBakerInternal::readRoot( root, reader, staged );
+                staged = OutfitAtlasBakerInternal::readRoot( root, reader );
                 OutfitAtlasBakerInternal::validateDef( staged, reader );
             }
             return reader.finish();

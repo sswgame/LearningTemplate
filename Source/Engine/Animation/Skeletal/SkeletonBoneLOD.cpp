@@ -128,9 +128,8 @@ namespace sw
         size_t        levelIndex{ 0 };
         for ( XMLNode level = levels.isValid() ? levels.findChild() : XMLNode{}; level.isValid(); level = level.findNextSibling(), ++levelIndex )
         {
-            SkeletonBoneLODLevel entry{};
-            if ( level.isNamed( "level" ) == false || XMLFields::readProperties( level, entry, context ) == false ||
-                 XMLReadUtil::hasOnlyKnownNames( level, { "max_screen_size" }, { "remove" }, context ) == false )
+            auto [entry, bEntryRead] = level.isNamed( "level" ) ? XMLFields::readProperties<SkeletonBoneLODLevel>( level, context ) : PropertyReadResult<SkeletonBoneLODLevel>{};
+            if ( bEntryRead == false || XMLReadUtil::hasOnlyKnownNames( level, { "max_screen_size" }, { "remove" }, context ) == false )
             {
                 context.addError( "SkeletonBoneLOD.BoneLODLevelsHolds", "<levels> holds only <level> elements" );
                 return false;

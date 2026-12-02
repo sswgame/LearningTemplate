@@ -9,6 +9,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Serialization/XML/XMLFields.h"
+
 #include <initializer_list>
 
 namespace sw
@@ -33,12 +35,13 @@ namespace sw
          */
         [[nodiscard]] static bool readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
                                                   std::initializer_list<string_view> listHandRead = {} );
-        /** @brief `readProperties` 의 타입 지정 버전입니다(`TDef::StaticType()`, 기본값은 `TDef{}`). */
+        /** @brief `readProperties` 의 타입 지정 버전입니다. 새 `TDef{}` 에 읽어 돌려준다(`XMLFields::readProperties<TDef>` 와 같은 꼴, `PropertyReadResult`). */
         template <typename TDef>
-        [[nodiscard]] static bool readProperties( const JSONValue& object, TDef& outDef, string_view sourceName, std::initializer_list<string_view> listHandRead = {} )
+        [[nodiscard]] static PropertyReadResult<TDef> readProperties( const JSONValue& object, string_view sourceName, std::initializer_list<string_view> listHandRead = {} )
         {
-            const TDef defaults{};
-            return readProperties( object, &outDef, &defaults, *TDef::StaticType(), sourceName, listHandRead );
+            PropertyReadResult<TDef> result{};
+            result._bValid = readKeys( object, &result._value, nullptr, *TDef::StaticType(), sourceName, listHandRead );
+            return result;
         }
         /**
          * @brief `readProperties` 와 같되 적지 않은 칸은 @p pInstance 의 지금 값을 그대로 둡니다.

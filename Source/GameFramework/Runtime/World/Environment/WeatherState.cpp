@@ -36,8 +36,8 @@ namespace sw
     {
         // 적지 않은 칸은 칸 선언의 기본값이다. 깨진 값 · 범위 밖 값은 오류다(자르지 않는다). 날씨는 그 원소를, 전환 시간은 표 전체를 넣지 않는다.
         // 빈 카탈로그에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 그래서 옛 바인딩이 남지 않는다.
-        WeatherCatalogRootParams rootParams;
-        if ( root.readProperties( rootParams, context ) == false )
+        auto [rootParams, bRootParamsRead] = root.readProperties<WeatherCatalogRootParams>( context );
+        if ( bRootParamsRead == false )
             return 0;
         _transitionSeconds                     = rootParams._transitionSeconds;
         _materialCollection                    = rootParams._materialCollection.path();
@@ -54,9 +54,10 @@ namespace sw
 
     bool WeatherCatalog::loadWeather( const XMLNode& node, ValidationContext& context )
     {
-        WeatherDef  weather;
-        bool        bValid = XMLFields::readProperties( node, weather, context, { "seasons" } ); // 칸 · 범위는 WeatherDef 의 PROPERTY
-        const utf8* pID    = weather._id.c_str();
+        PropertyReadResult<WeatherDef> weatherRead = XMLFields::readProperties<WeatherDef>( node, context, { "seasons" } ); // 칸 · 범위는 WeatherDef 의 PROPERTY
+        WeatherDef&                    weather     = weatherRead._value;                                                    // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                           bValid      = weatherRead._bValid;
+        const utf8*                    pID         = weather._id.c_str();
         if ( bValid && weather._maxDurationSeconds < weather._minDurationSeconds )
         {
             context.addError( "WeatherState.WeatherDurationOrder", "weather '%#' needs maxDurationSeconds >= minDurationSeconds", pID );
@@ -91,8 +92,8 @@ namespace sw
 
     bool WeatherCatalog::loadMaterialBinding( const XMLNode& node, ValidationContext& context )
     {
-        WeatherMaterialBinding binding;
-        if ( XMLFields::readProperties( node, binding, context ) == false )
+        auto [binding, bBindingRead] = XMLFields::readProperties<WeatherMaterialBinding>( node, context );
+        if ( bBindingRead == false )
             return false;
         if ( _materialCollection.empty() )
         {
@@ -106,8 +107,8 @@ namespace sw
 
     bool WeatherCatalog::loadSceneBinding( const XMLNode& node, ValidationContext& context )
     {
-        WeatherSceneBinding binding;
-        if ( XMLFields::readProperties( node, binding, context ) == false )
+        auto [binding, bBindingRead] = XMLFields::readProperties<WeatherSceneBinding>( node, context );
+        if ( bBindingRead == false )
             return false;
         _listSceneBinding.push_back( binding );
         return true;
@@ -115,8 +116,8 @@ namespace sw
 
     bool WeatherCatalog::loadSoundBinding( const XMLNode& node, ValidationContext& context )
     {
-        WeatherSoundBinding binding;
-        if ( XMLFields::readProperties( node, binding, context ) == false )
+        auto [binding, bBindingRead] = XMLFields::readProperties<WeatherSoundBinding>( node, context );
+        if ( bBindingRead == false )
             return false;
         _listSoundBinding.push_back( binding );
         return true;

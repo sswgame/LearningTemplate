@@ -20,8 +20,9 @@ namespace sw
 
     bool LockDef::load( const XMLNode& node, ValidationContext& context )
     {
-        bool bValid = XMLFields::readProperties( node, *this, context, { "code" } );
-        bValid      = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition ) && bValid;
+        auto [lock, bValid] = XMLFields::readProperties<LockDef>( node, context, { "code" } );
+        *this               = std::move( lock );
+        bValid              = ConditionExpr::compile( _requires, context.getSourceLabel(), _condition ) && bValid;
         _listDigit.clear();
         if ( node.hasAttribute( "code" ) == false )
             return bValid;

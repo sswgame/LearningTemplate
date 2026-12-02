@@ -31,8 +31,8 @@ namespace sw
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         // 맵 크기가 깨진 글을 앞의 크기로 읽어 나가지 않는다(자기장 · 비행 경로가 말없이 다른 맵에서 돈다).
-        BattleRoyaleCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) == false )
+        auto [rootDef, bRootDefRead] = root.readProperties<BattleRoyaleCatalogRootDef>( context );
+        if ( bRootDefRead == false )
             return 0;
         _mapSize = rootDef._mapSize;
 
@@ -53,9 +53,8 @@ namespace sw
 
     bool BattleRoyaleCatalog::loadZone( const XMLNode& node, ValidationContext& context )
     {
-        BattleRoyaleZoneDef zone;
-        bool                bValid = XMLFields::readProperties( node, zone, context );
-        bValid                     = GameDataXML::readChildrenInto( node, "Phase", context, zone._listPhase ) && bValid;
+        auto [zone, bValid] = XMLFields::readProperties<BattleRoyaleZoneDef>( node, context );
+        bValid              = GameDataXML::readChildrenInto( node, "Phase", context, zone._listPhase ) && bValid;
         if ( bValid == false )
             return false;
         _zone = zone;
@@ -64,8 +63,8 @@ namespace sw
 
     bool BattleRoyaleCatalog::loadSupplyDrop( const XMLNode& node, ValidationContext& context )
     {
-        BattleRoyaleSupplyDropDef supplyDrop;
-        if ( XMLFields::readProperties( node, supplyDrop, context ) == false )
+        auto [supplyDrop, bSupplyDropRead] = XMLFields::readProperties<BattleRoyaleSupplyDropDef>( node, context );
+        if ( bSupplyDropRead == false )
             return false;
         VectorUtil::sort( supplyDrop._listTime );
         _supplyDrop = supplyDrop;

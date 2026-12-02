@@ -64,8 +64,8 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadMotor( const XMLNode& node, ValidationContext& context )
     {
-        PlatformerSettings motor;
-        if ( XMLFields::readProperties( node, motor, context ) == false )
+        auto [motor, bMotorRead] = XMLFields::readProperties<PlatformerSettings>( node, context );
+        if ( bMotorRead == false )
         {
             context.addError( "ActionPlatformerCatalog.MotorInvalid", "<Motor> has missing or out-of-range values" );
             return false;
@@ -77,9 +77,8 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadGrading( const XMLNode& node, ValidationContext& context )
     {
-        ActionGradingRules grading;
-        bool               bValid = XMLFields::readProperties( node, grading, context );
-        bValid                    = GameDataXML::readChildrenInto( node, "Grade", context, grading._listGrade ) && bValid;
+        auto [grading, bValid] = XMLFields::readProperties<ActionGradingRules>( node, context );
+        bValid                 = GameDataXML::readChildrenInto( node, "Grade", context, grading._listGrade ) && bValid;
         if ( grading._listGrade.empty() )
         {
             context.addError( "ActionPlatformerCatalog.GradingNeedsLeastOne", "<Grading> needs at least one <Grade>" );
@@ -98,8 +97,8 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadStage( const XMLNode& node, ValidationContext& context )
     {
-        ActionStageDef stage;
-        if ( XMLFields::readProperties( node, stage, context ) == false )
+        auto [stage, bStageRead] = XMLFields::readProperties<ActionStageDef>( node, context );
+        if ( bStageRead == false )
             return false;
         // 비밀이 겹치면 다 모아도 수집 점수가 만점이 못 되고, 체크포인트가 겹치면 뒤의 것을 영영 지나지 못한다.
         for ( const vector<hashed_string>* pList : { &stage._listCheckpoint, &stage._listSecret } )
@@ -121,8 +120,8 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadCombo( const XMLNode& node, ValidationContext& context )
     {
-        ActionComboDef combo;
-        if ( XMLFields::readProperties( node, combo, context ) == false )
+        auto [combo, bComboRead] = XMLFields::readProperties<ActionComboDef>( node, context );
+        if ( bComboRead == false )
             return false;
         if ( combo._listMove.empty() )
         {
@@ -135,9 +134,8 @@ namespace sw
 
     bool ActionPlatformerCatalog::loadPattern( const XMLNode& node, ValidationContext& context )
     {
-        ActionPatternDef pattern;
-        bool             bValid = XMLFields::readProperties( node, pattern, context );
-        bValid                  = GameDataXML::readChildrenInto( node, "State", context, pattern._listState ) && bValid;
+        auto [pattern, bValid] = XMLFields::readProperties<ActionPatternDef>( node, context );
+        bValid                 = GameDataXML::readChildrenInto( node, "State", context, pattern._listState ) && bValid;
         if ( pattern._listState.empty() )
         {
             context.addError( "ActionPlatformerCatalog.PatternIdNoState", "<Pattern id=\"%#\"> has no <State>", pattern._id.c_str() );

@@ -437,8 +437,8 @@ namespace sw
 
     bool CoasterLayoutCatalog::loadPhysics( const XMLNode& node, ValidationContext& context )
     {
-        CoasterPhysicsParams physics;
-        if ( XMLFields::readProperties( node, physics, context ) == false )
+        auto [physics, bPhysicsRead] = XMLFields::readProperties<CoasterPhysicsParams>( node, context );
+        if ( bPhysicsRead == false )
         {
             context.addError( "CoasterLayoutCatalog.PhysicsInvalid", "<Physics> has missing or out-of-range values" );
             return false;
@@ -451,8 +451,8 @@ namespace sw
 
     bool CoasterLayoutCatalog::loadRating( const XMLNode& node, ValidationContext& context )
     {
-        CoasterRatingWeights weights;
-        if ( XMLFields::readProperties( node, weights, context ) == false )
+        auto [weights, bWeightsRead] = XMLFields::readProperties<CoasterRatingWeights>( node, context );
+        if ( bWeightsRead == false )
         {
             context.addError( "CoasterLayoutCatalog.RatingInvalid", "<Rating> has missing or out-of-range values" );
             return false;
@@ -464,9 +464,8 @@ namespace sw
 
     bool CoasterLayoutCatalog::loadLayout( const XMLNode& node, ValidationContext& context )
     {
-        CoasterLayoutDef layout;
-        bool             bValid = XMLFields::readProperties( node, layout, context );
-        bValid                  = GameDataXML::readChildrenInto( node, "Piece", context, layout._listPiece ) && bValid;
+        auto [layout, bValid] = XMLFields::readProperties<CoasterLayoutDef>( node, context );
+        bValid                = GameDataXML::readChildrenInto( node, "Piece", context, layout._listPiece ) && bValid;
         if ( layout._listPiece.empty() )
         {
             context.addError( "CoasterTrack.LayoutNoPieces", "layout '%#' has no pieces", layout._id.c_str() );

@@ -32,8 +32,7 @@ namespace sw
             return false;
         }
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 설정 전체를 읽지 못한 것으로 본다(반쪽 지도를 만들지 않는다).
-        RunMapRules settings;
-        bool        bValid = XMLFields::readProperties( root, settings, context );
+        auto [settings, bValid] = XMLFields::readProperties<RunMapRules>( root, context );
         if ( bValid == false )
         {
             (void)context.report();
@@ -48,8 +47,8 @@ namespace sw
             bool loadNode( const XMLNode& node, ValidationContext& context ) { return GameDataXML::readInto( node, context, _settings._listRule ); }
             bool loadFloor( const XMLNode& node, ValidationContext& context )
             {
-                RunForcedFloorDef forced;
-                if ( XMLFields::readProperties( node, forced, context ) == false )
+                auto [forced, bForcedRead] = XMLFields::readProperties<RunForcedFloorDef>( node, context );
+                if ( bForcedRead == false )
                     return false;
                 const int32 index        = forced._index < 0 ? forced._index + _settings._floorCount : forced._index; // −1 은 마지막 층이다
                 const bool  bInsideFloor = 0 <= index && index < _settings._floorCount;

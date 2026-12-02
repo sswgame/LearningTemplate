@@ -183,8 +183,8 @@ namespace sw
 
     bool MonsterCollectorCatalog::loadStatusImmunity( const XMLNode& node, ValidationContext& context )
     {
-        MonsterStatusImmunityDef immunity;
-        if ( XMLFields::readProperties( node, immunity, context ) == false )
+        auto [immunity, bImmunityRead] = XMLFields::readProperties<MonsterStatusImmunityDef>( node, context );
+        if ( bImmunityRead == false )
             return false;
         if ( immunity._status == MonsterStatus::None )
         {
@@ -197,8 +197,8 @@ namespace sw
 
     bool MonsterCollectorCatalog::loadMove( const XMLNode& node, ValidationContext& context )
     {
-        MonsterMoveDef def;
-        if ( XMLFields::readProperties( node, def, context ) == false )
+        auto [def, bDefRead] = XMLFields::readProperties<MonsterMoveDef>( node, context );
+        if ( bDefRead == false )
             return false;
         // 상태이상을 거는 기술은 확률을 적는다(변화 기술도 100 을 적는다) — 분류로 기본값을 고르지 않는다.
         const bool bStatusWithoutChance = def._status != MonsterStatus::None && def._statusChance == 0;
@@ -217,9 +217,8 @@ namespace sw
 
     bool MonsterCollectorCatalog::loadSpecies( const XMLNode& node, ValidationContext& context )
     {
-        using Internal = MonsterCollectorCatalogInternal;
-        MonsterSpeciesDef def;
-        bool              bValid = XMLFields::readProperties( node, def, context, { "stats", "evYield" } );
+        using Internal     = MonsterCollectorCatalogInternal;
+        auto [def, bValid] = XMLFields::readProperties<MonsterSpeciesDef>( node, context, { "stats", "evYield" } );
         if ( def._listType.empty() || def._listType.size() > 2 )
         {
             context.addError( "MonsterCollectorCatalog.SpeciesTypesNeeds", "species '%#' has %# types - needs 1 or 2", def._id.c_str(), static_cast<uint32>( def._listType.size() ) );
@@ -253,9 +252,8 @@ namespace sw
 
     bool MonsterCollectorCatalog::loadEncounter( const XMLNode& node, ValidationContext& context )
     {
-        MonsterEncounterDef def;
-        bool                bValid = XMLFields::readProperties( node, def, context );
-        bValid                     = GameDataXML::readChildrenInto( node, "Slot", context, def._listSlot ) && bValid;
+        auto [def, bValid] = XMLFields::readProperties<MonsterEncounterDef>( node, context );
+        bValid             = GameDataXML::readChildrenInto( node, "Slot", context, def._listSlot ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _encounterCatalog );
     }
 } // namespace sw

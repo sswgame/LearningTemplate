@@ -324,10 +324,10 @@ namespace sw::editor
             const JSONValue notifies = clipValue.get( "notifies" );
             for ( size_t notifyIndex = 0; notifies.isArray() && notifyIndex < notifies.size(); ++notifyIndex )
             {
-                const JSONValue      notify = notifies.at( notifyIndex );
-                AnimationNotifyEvent event{};
+                const JSONValue notify = notifies.at( notifyIndex );
                 // 이름과 시각은 여기서 필수다(스프라이트 클립은 같은 칸을 생략할 수 있어 구조체에 필수를 달지 않는다).
-                const bool bInvalidNotify = JSONFields::readProperties( notify, event, clipDataPath.str() ) == false || notify.has( "name" ) == false || notify.has( "time" ) == false;
+                auto [event, bEventRead]  = JSONFields::readProperties<AnimationNotifyEvent>( notify, clipDataPath.str() );
+                const bool bInvalidNotify = bEventRead == false || notify.has( "name" ) == false || notify.has( "time" ) == false;
                 if ( bInvalidNotify )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.ClipDataNotifyNeeds", "Clip data '%#': notify %# of '%#' needs a name and a time", clipDataPath.str(), static_cast<uint32>( notifyIndex ), clipName );

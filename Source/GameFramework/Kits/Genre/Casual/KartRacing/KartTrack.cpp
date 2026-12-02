@@ -325,38 +325,37 @@ namespace sw
 
     bool KartTrackCatalog::loadTrack( const XMLNode& trackNode, ValidationContext& context )
     {
-        KartTrackDef def;
-        bool         bValid = XMLFields::readProperties( trackNode, def, context );
+        auto [def, bValid] = XMLFields::readProperties<KartTrackDef>( trackNode, context );
         for ( XMLNode node = trackNode.findChild(); node; node = node.findNextSibling() )
         {
             if ( node.isNamed( "Point" ) )
             {
-                KartTrackPointDef point;
-                bValid = XMLFields::readProperties( node, point, context ) && bValid;
+                auto [point, bPointRead] = XMLFields::readProperties<KartTrackPointDef>( node, context );
+                bValid                   = bPointRead && bValid;
                 def._listControlPoint.push_back( float3{ point._x, point._y, point._z } );
             }
             else if ( node.isNamed( "Checkpoint" ) )
             {
-                KartCheckpointDef checkpoint;
-                bValid = XMLFields::readProperties( node, checkpoint, context ) && bValid;
+                auto [checkpoint, bCheckpointRead] = XMLFields::readProperties<KartCheckpointDef>( node, context );
+                bValid                             = bCheckpointRead && bValid;
                 def._listCheckpoint.push_back( checkpoint._at );
             }
             else if ( node.isNamed( "ItemBox" ) )
             {
-                KartItemBoxDef box;
-                bValid = XMLFields::readProperties( node, box, context ) && bValid;
+                auto [box, bBoxRead] = XMLFields::readProperties<KartItemBoxDef>( node, context );
+                bValid               = bBoxRead && bValid;
                 def._listItemBox.push_back( box );
             }
             else if ( node.isNamed( "BoostPad" ) )
             {
-                KartBoostPadDef pad;
-                bValid = XMLFields::readProperties( node, pad, context ) && bValid;
+                auto [pad, bPadRead] = XMLFields::readProperties<KartBoostPadDef>( node, context );
+                bValid               = bPadRead && bValid;
                 def._listBoostPad.push_back( pad );
             }
             else if ( node.isNamed( "Surface" ) )
             {
-                KartSurfaceZoneDef zone;
-                bValid = XMLFields::readProperties( node, zone, context ) && bValid;
+                auto [zone, bZoneRead] = XMLFields::readProperties<KartSurfaceZoneDef>( node, context );
+                bValid                 = bZoneRead && bValid;
                 if ( zone._section.empty() && zone._from == zone._to )
                 {
                     context.addError( "KartTrack.SurfaceNeedsSpan", "track '%#' has a <Surface> with neither a from/to span nor a road section", def._id.c_str() );

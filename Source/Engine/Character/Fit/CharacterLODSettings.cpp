@@ -74,8 +74,8 @@ namespace sw
         float32 previousRatio = 1.0f;
         for ( XMLNode level = root.findChild( "Level" ); level.isValid(); level = level.findNextSibling( "Level" ) )
         {
-            CharacterLODLevelRule rule;
-            if ( XMLFields::readProperties( level, rule, context ) == false )
+            auto [rule, bRuleRead] = XMLFields::readProperties<CharacterLODLevelRule>( level, context );
+            if ( bRuleRead == false )
                 return false;
             // 단계가 낮아질수록 비율이 작아져야 한다. 칸 · 범위는 PROPERTY 가 보고 여기서는 앞 단계와의 관계만 본다.
             const bool bValid = 0.0f < rule._triangleRatio && rule._triangleRatio < previousRatio;

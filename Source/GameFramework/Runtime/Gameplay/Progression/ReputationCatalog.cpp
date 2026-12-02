@@ -48,8 +48,9 @@ namespace sw
     bool ReputationCatalog::loadFaction( const XMLNode& node, ValidationContext& context )
     {
         // 적지 않은 칸은 FactionDef 의 초기값이다. 깨진 값 · 범위 밖 값(최대 >= 최소, 시작은 그 사이)은 그 세력을 넣지 않는 오류다(자르지 않는다).
-        FactionDef faction;
-        bool       bValid = XMLFields::readProperties( node, faction, context );
+        PropertyReadResult<FactionDef> factionRead = XMLFields::readProperties<FactionDef>( node, context );
+        FactionDef&                    faction     = factionRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                           bValid      = factionRead._bValid;
         if ( faction._id.empty() )
             return false;
         const utf8* const pID = faction._id.c_str();

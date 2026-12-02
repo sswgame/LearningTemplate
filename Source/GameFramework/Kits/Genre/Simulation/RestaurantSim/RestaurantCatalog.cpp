@@ -54,8 +54,8 @@ namespace sw
     uint32 RestaurantCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        RestaurantCatalogRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) == false )
+        auto [rootDef, bRootDefRead] = root.readProperties<RestaurantCatalogRootDef>( context );
+        if ( bRootDefRead == false )
             return 0;
         if ( rootDef._closeHour <= rootDef._openHour )
         {
@@ -79,8 +79,8 @@ namespace sw
 
     bool RestaurantCatalog::loadArrival( const XMLNode& node, ValidationContext& context )
     {
-        RestaurantArrivalDef arrival;
-        if ( XMLFields::readProperties( node, arrival, context ) == false )
+        auto [arrival, bArrivalRead] = XMLFields::readProperties<RestaurantArrivalDef>( node, context );
+        if ( bArrivalRead == false )
             return false;
         _arrArrivalRate[arrival._hour] = arrival._rate;
         return true;
@@ -97,8 +97,7 @@ namespace sw
 
     bool RestaurantCatalog::loadDish( const XMLNode& node, ValidationContext& context )
     {
-        DishDef    dish;
-        const bool bValid = XMLFields::readProperties( node, dish, context );
+        auto [dish, bValid] = XMLFields::readProperties<DishDef>( node, context );
         VectorUtil::sort( dish._listQualityLevel );
         if ( bValid )
             addDish( dish );
@@ -107,8 +106,7 @@ namespace sw
 
     bool RestaurantCatalog::loadCustomer( const XMLNode& node, ValidationContext& context )
     {
-        CustomerTypeDef customerType;
-        const bool      bValid = XMLFields::readProperties( node, customerType, context );
+        auto [customerType, bValid] = XMLFields::readProperties<CustomerTypeDef>( node, context );
         if ( bValid )
             addCustomerType( customerType );
         return bValid;

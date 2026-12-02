@@ -22,9 +22,9 @@ SW_TEST_CASE( XMLFieldsNumberListTest, ReadsEveryToken )
     StringBuilder<constant::buffer::kMax256> text;
     text.appendFormat( "%#quality=\"3, 1;2\"/>", kDishHead );
     SW_REQUIRE_TRUE( document.parse( text.view() ) );
-    DishDef               dish;
     sw::ValidationContext context( "test" );
-    SW_REQUIRE_TRUE( XMLFields::readProperties( document.getRoot(), dish, context ) );
+    auto [dish, bDishRead] = XMLFields::readProperties<DishDef>( document.getRoot(), context );
+    SW_REQUIRE_TRUE( bDishRead );
     (void)context.report();
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( dish._listQualityLevel.size() ) );
     SW_EXPECT_EQUAL( 3, dish._listQualityLevel[0] );
@@ -40,9 +40,8 @@ SW_TEST_CASE( XMLFieldsNumberListTest, RejectsAnElementOutOfRange )
     StringBuilder<constant::buffer::kMax256> text;
     text.appendFormat( "%#quality=\"1, 0\"/>", kDishHead );
     SW_REQUIRE_TRUE( document.parse( text.view() ) );
-    DishDef               dish;
     sw::ValidationContext context( "test" );
-    SW_EXPECT_FALSE( XMLFields::readProperties( document.getRoot(), dish, context ) );
+    SW_EXPECT_FALSE( XMLFields::readProperties<DishDef>( document.getRoot(), context )._bValid );
     (void)context.report();
 }
 
@@ -54,8 +53,7 @@ SW_TEST_CASE( XMLFieldsNumberListTest, RejectsAnUnreadableToken )
     StringBuilder<constant::buffer::kMax256> text;
     text.appendFormat( "%#quality=\"1, x\"/>", kDishHead );
     SW_REQUIRE_TRUE( document.parse( text.view() ) );
-    DishDef               dish;
     sw::ValidationContext context( "test" );
-    SW_EXPECT_FALSE( XMLFields::readProperties( document.getRoot(), dish, context ) );
+    SW_EXPECT_FALSE( XMLFields::readProperties<DishDef>( document.getRoot(), context )._bValid );
     (void)context.report();
 }

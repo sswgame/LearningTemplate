@@ -24,21 +24,19 @@ namespace sw
             template <typename TParams>
             static TParams readActionParams( const XMLNode& node, ValidationContext& context, string_view sourceName, std::initializer_list<string_view> listHandRead = {} )
             {
-                TParams params;
-                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, listHandRead );
+                TParams params = AppearanceXMLUtil::readProperties<TParams>( node, context, sourceName, listHandRead )._value;
                 return params;
             }
 
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleCondition& outCondition, ValidationContext& context, string_view sourceName, const hashed_string& ruleID )
             {
-                AppearanceRuleWhenParams params;
-                (void)AppearanceXMLUtil::readProperties( node, params, context, sourceName, { "bodyShape", "bodyType" } ); // 오류는 보고서에 쌓인다
-                outCondition._bNegate      = params._bNot ? SW_TRUE : SW_FALSE;
-                outCondition._target       = params._target;                    // 태그 조건에서만 쓰는 선택 이름
-                const utf8* pBodyShape     = node.findAttribute( "bodyShape" ); // 이름 목록은 칸이 아니라 손으로 푼다
-                const utf8* pBodyType      = node.findAttribute( "bodyType" );
-                const int32 predicateCount = ( params._tag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._occupied.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 ) + ( pBodyType != nullptr ? 1 : 0 );
-                const bool  bTargetUsed    = params._tag.has_value();
+                AppearanceRuleWhenParams params = AppearanceXMLUtil::readProperties<AppearanceRuleWhenParams>( node, context, sourceName, { "bodyShape", "bodyType" } )._value; // 오류는 보고서에 쌓인다
+                outCondition._bNegate           = params._bNot ? SW_TRUE : SW_FALSE;
+                outCondition._target            = params._target;                    // 태그 조건에서만 쓰는 선택 이름
+                const utf8* pBodyShape          = node.findAttribute( "bodyShape" ); // 이름 목록은 칸이 아니라 손으로 푼다
+                const utf8* pBodyType           = node.findAttribute( "bodyType" );
+                const int32 predicateCount      = ( params._tag.has_value() ? 1 : 0 ) + ( params._characterTag.has_value() ? 1 : 0 ) + ( params._occupied.has_value() ? 1 : 0 ) + ( pBodyShape != nullptr ? 1 : 0 ) + ( pBodyType != nullptr ? 1 : 0 );
+                const bool  bTargetUsed         = params._tag.has_value();
                 if ( predicateCount != 1 || ( outCondition._target.empty() == false && bTargetUsed == false ) )
                 {
                     context.addError( "Appearance.RuleWhenShape", "%#: rule '%#' <When> needs exactly one of tag / characterTag / occupied / bodyShape / bodyType (target only with tag)", sourceName, ruleID.c_str() );
@@ -264,8 +262,7 @@ namespace sw
                 AppearanceXMLUtil::reportUnknownChild( root, ruleNode, context, sourceName );
                 continue;
             }
-            AppearanceRuleDef rule;
-            (void)AppearanceXMLUtil::readProperties( ruleNode, rule, context, sourceName );
+            AppearanceRuleDef rule = AppearanceXMLUtil::readProperties<AppearanceRuleDef>( ruleNode, context, sourceName )._value;
             if ( rule._id.empty() )
                 continue; // 빠진 id 는 위 읽기가 보고서에 남겼다
             if ( findRule( rule._id ) != nullptr )

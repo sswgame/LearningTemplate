@@ -64,12 +64,11 @@ namespace sw
             [[nodiscard]] static bool readNote( const XMLNode& node, ValidationContext& context, int32 laneCount, vector<RhythmNote>& outListNote )
             {
                 // 노트 하나의 판정은 문맥에 적고 바로 낸다.
-                RhythmNoteDef     noteDef;
                 optional<float32> endBeat;
-                const bool        bProperties = XMLFields::readProperties( node, noteDef, context, { "endBeat", "lane" } );
-                const bool        bEnd        = node.readAttribute( "endBeat", Requirement::Optional, endBeat, context );
-                const bool        bLane       = node.readAttributeInRange( "lane", Requirement::Required, 0, laneCount - 1, noteDef._lane, context );
-                const bool        bOrder      = endBeat.has_value() == false || *endBeat >= noteDef._beat;
+                auto [noteDef, bProperties] = XMLFields::readProperties<RhythmNoteDef>( node, context, { "endBeat", "lane" } );
+                const bool bEnd             = node.readAttribute( "endBeat", Requirement::Optional, endBeat, context );
+                const bool bLane            = node.readAttributeInRange( "lane", Requirement::Required, 0, laneCount - 1, noteDef._lane, context );
+                const bool bOrder           = endBeat.has_value() == false || *endBeat >= noteDef._beat;
                 if ( bOrder == false )
                     context.addError( "RhythmChart.InvalidNote", "note at beat %# ends at %# before it starts", noteDef._beat, *endBeat );
                 const bool bNote = bProperties && bEnd && bLane && bOrder;
@@ -186,13 +185,12 @@ namespace sw
     bool RhythmChart::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 틀린 원소가 하나라도 있으면 차트를 읽지 못한 것으로 본다(반쪽 차트를 치게 하지 않는다).
-        RhythmChartRootDef rootDef;
-        bool               bValid = root.readProperties( rootDef, context, { "baseBpm" } );
-        _title                    = rootDef._title;
-        _artist                   = rootDef._artist;
-        _level                    = rootDef._level;
-        _laneCount                = rootDef._laneCount;
-        _offset                   = rootDef._offset;
+        auto [rootDef, bValid] = root.readProperties<RhythmChartRootDef>( context, { "baseBpm" } );
+        _title                 = rootDef._title;
+        _artist                = rootDef._artist;
+        _level                 = rootDef._level;
+        _laneCount             = rootDef._laneCount;
+        _offset                = rootDef._offset;
 
         // 빈 차트에 읽는다(`loadFromAsset` · `loadFromDetachedText` 가 새 값을 넘긴다).
         /** 빠르기와 멈춤은 다 읽은 뒤 박자표로 바뀌므로 칸으로 두지 않는다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. */

@@ -849,17 +849,16 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldRoundTripsEmptyZeroAndValue
         SW_EXPECT_TRUE( source._delaySeconds.has_value() == ( pDelayText != nullptr ) );
         if ( source._delaySeconds == sw::Duration::zero() && pDelayText != nullptr )
             SW_EXPECT_EQUAL( sw::string( "0" ), sw::string( pDelayText ) );
-        sw::OptionalFieldSubject fromParams = makeDirty();
-        SW_EXPECT_TRUE( sw::XMLFields::tryReadProperties( root, fromParams, "OptionalFieldSubject" ).has_value() );
-        SW_EXPECT_TRUE( isSame( fromParams ) );
+        const sw::expected<sw::OptionalFieldSubject> fromParams = sw::XMLFields::tryReadProperties<sw::OptionalFieldSubject>( root, "OptionalFieldSubject" );
+        SW_REQUIRE_TRUE( fromParams.has_value() );
+        SW_EXPECT_TRUE( isSame( *fromParams ) );
     }
 
     // 범위(Min = 0)는 적은 원소에 걸린다.
     sw::XMLDocument   negative;
     const sw::XMLNode negativeRoot = negative.appendRoot( "Row" );
     negativeRoot.appendAttribute( "delaySeconds", "-1" );
-    sw::OptionalFieldSubject fromNegative;
-    SW_EXPECT_FALSE( sw::XMLFields::tryReadProperties( negativeRoot, fromNegative, "OptionalFieldSubject" ).has_value() );
+    SW_EXPECT_FALSE( sw::XMLFields::tryReadProperties<sw::OptionalFieldSubject>( negativeRoot, "OptionalFieldSubject" ).has_value() );
 }
 
 /**
@@ -882,12 +881,21 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
         return dirty;
     };
 
-    sw::ValidationContext    context( "Row" );
+    sw::ValidationContext          context( "Row" );
+    const sw::OptionalFieldSubject defaults{};
+    const sw::TypeInfo&            typeInfo = *sw::OptionalFieldSubject::StaticType();
+    // 타입 지정 판은 새 값에만 읽으므로 옛 값 위의 되돌리기는 기본값을 직접 넘기는 판으로 본다.
     sw::OptionalFieldSubject reread = makeDirty();
-    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, reread, context ) );
+    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, &reread, &defaults, typeInfo, context ) );
     SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
     SW_EXPECT_FALSE( reread._delaySeconds.has_value() );
     SW_EXPECT_EQUAL( 0, reread._after );
+
+    auto [fresh, bFreshRead] = sw::XMLFields::readProperties<sw::OptionalFieldSubject>( root, context );
+    SW_REQUIRE_TRUE( bFreshRead );
+    SW_EXPECT_TRUE( fresh._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_FALSE( fresh._delaySeconds.has_value() );
+    SW_EXPECT_EQUAL( 0, fresh._after );
 
     sw::OptionalFieldSubject overlay = makeDirty();
     SW_REQUIRE_TRUE( sw::XMLFields::overlayProperties( root, overlay, context ) );
@@ -896,7 +904,7 @@ SW_TEST_CASE( ReflectionContainersTest, SchemaReadRestoresUnwrittenValuesAndOver
     SW_EXPECT_EQUAL( 7, overlay._after );
 
     sw::OptionalFieldSubject handRead = makeDirty();
-    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, handRead, context, { "after" } ) );
+    SW_REQUIRE_TRUE( sw::XMLFields::readProperties( root, &handRead, &defaults, typeInfo, context, { "after" } ) );
     SW_EXPECT_EQUAL( 7, handRead._after );
 }
 
@@ -918,11 +926,18 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
         return dirty;
     };
 
-    sw::OptionalFieldSubject reread = makeDirty();
-    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, reread, "Row" ) );
+    const sw::OptionalFieldSubject defaults{};
+    const sw::TypeInfo&            typeInfo = *sw::OptionalFieldSubject::StaticType();
+    sw::OptionalFieldSubject       reread   = makeDirty();
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, &reread, &defaults, typeInfo, "Row" ) );
     SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
     SW_EXPECT_FALSE( reread._delaySeconds.has_value() );
     SW_EXPECT_EQUAL( 0, reread._after );
+
+    auto [fresh, bFreshRead] = sw::JSONFields::readProperties<sw::OptionalFieldSubject>( root, "Row" );
+    SW_REQUIRE_TRUE( bFreshRead );
+    SW_EXPECT_TRUE( fresh._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_EQUAL( 0, fresh._after );
 
     sw::OptionalFieldSubject overlay = makeDirty();
     SW_REQUIRE_TRUE( sw::JSONFields::overlayProperties( root, overlay, "Row" ) );
@@ -931,7 +946,7 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
     SW_EXPECT_EQUAL( 7, overlay._after );
 
     sw::OptionalFieldSubject handRead = makeDirty();
-    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, handRead, "Row", { "after" } ) );
+    SW_REQUIRE_TRUE( sw::JSONFields::readProperties( root, &handRead, &defaults, typeInfo, "Row", { "after" } ) );
     SW_EXPECT_EQUAL( 7, handRead._after );
 }
 

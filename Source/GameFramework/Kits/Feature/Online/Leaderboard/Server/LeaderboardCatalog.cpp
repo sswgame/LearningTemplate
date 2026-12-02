@@ -21,7 +21,8 @@ namespace sw
         template <typename TDef>
         bool readDefWithAsset( const XMLNode& node, const utf8* pAssetAttribute, bool bRequired, LedgerAssetID TDef::* pAssetID, ValidationContext& context, TDef& outDef )
         {
-            const bool        bRead = XMLFields::readProperties( node, outDef, context, { string_view( pAssetAttribute ) } );
+            auto [def, bRead]       = XMLFields::readProperties<TDef>( node, context, { string_view( pAssetAttribute ) } );
+            outDef                  = std::move( def );
             const utf8* const pText = node.findAttribute( pAssetAttribute );
             if ( pText == nullptr )
             {
@@ -75,13 +76,14 @@ namespace sw
 
     bool LeaderboardCatalog::readBoard( const XMLNode& node, ValidationContext& context, LeaderboardDef& outBoard )
     {
-        bool bValid = XMLFields::readProperties( node, outBoard, context );
+        auto [board, bValid] = XMLFields::readProperties<LeaderboardDef>( node, context );
+        outBoard             = std::move( board );
         for ( XMLNode seasonNode = node.findChild( "Season" ); seasonNode; seasonNode = seasonNode.findNextSibling( "Season" ) )
         {
-            LeaderboardSeason season;
-            bValid = XMLFields::readProperties( seasonNode, season, context ) && bValid;
-            bValid = GameDataXML::readChildrenInto( seasonNode, "Reward", season._listRewardTier, [&context]( const XMLNode& child, LeaderboardRewardTier& outTier )
-            { return readDefWithAsset( child, "asset", true, &LeaderboardRewardTier::_assetID, context, outTier ); } ) &&
+            auto [season, bSeasonRead] = XMLFields::readProperties<LeaderboardSeason>( seasonNode, context );
+            bValid                     = bSeasonRead && bValid;
+            bValid                     = GameDataXML::readChildrenInto( seasonNode, "Reward", season._listRewardTier, [&context]( const XMLNode& child, LeaderboardRewardTier& outTier )
+                                { return readDefWithAsset( child, "asset", true, &LeaderboardRewardTier::_assetID, context, outTier ); } ) &&
                      bValid;
             outBoard._listSeason.push_back( std::move( season ) );
         }

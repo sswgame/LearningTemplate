@@ -97,8 +97,8 @@ namespace sw
 
     bool SurvivalHorrorCatalog::loadCombine( const XMLNode& node, ValidationContext& context )
     {
-        SurvivalHorrorCombineDef combine;
-        if ( XMLFields::readProperties( node, combine, context ) == false )
+        auto [combine, bCombineRead] = XMLFields::readProperties<SurvivalHorrorCombineDef>( node, context );
+        if ( bCombineRead == false )
             return false;
         RecipeDef recipe;
         recipe._id      = combine._id;
@@ -111,9 +111,8 @@ namespace sw
 
     bool SurvivalHorrorCatalog::loadSequence( const XMLNode& node, ValidationContext& context )
     {
-        SurvivalHorrorSequenceDef sequence;
-        bool                      bValid      = XMLFields::readProperties( node, sequence, context );
-        const XMLNode             circuitNode = node.findChild( "Gimmick" );
+        auto [sequence, bValid]   = XMLFields::readProperties<SurvivalHorrorSequenceDef>( node, context );
+        const XMLNode circuitNode = node.findChild( "Gimmick" );
         // 회로 검증(노드 id · 종류 · 배선 · 매개변수)은 회로가 맡는다. 세션이 같은 기본 레지스트리로 짓는다(`SurvivalHorrorSession::initialize`).
         if ( circuitNode )
             bValid = sequence._circuit.load( circuitNode, context ) && Gimmick::validate( sequence._circuit, game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
@@ -129,17 +128,16 @@ namespace sw
 
     bool SurvivalHorrorCatalog::loadDocument( const XMLNode& node, ValidationContext& context )
     {
-        SurvivalHorrorDocumentDef document;
-        if ( XMLFields::readProperties( node, document, context ) == false )
+        auto [document, bDocumentRead] = XMLFields::readProperties<SurvivalHorrorDocumentDef>( node, context );
+        if ( bDocumentRead == false )
             return false;
         return GameDataXML::addUnique( document, context, _documentCatalog );
     }
 
     bool SurvivalHorrorCatalog::loadDeduction( const XMLNode& node, ValidationContext& context )
     {
-        SurvivalHorrorDeductionDef deduction;
-        bool                       bValid = XMLFields::readProperties( node, deduction, context, { "links" } );
-        bValid                            = SurvivalHorrorCatalogInternal::readLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, context.getSourceLabel(), deduction._id ) && bValid;
+        auto [deduction, bValid] = XMLFields::readProperties<SurvivalHorrorDeductionDef>( node, context, { "links" } );
+        bValid                   = SurvivalHorrorCatalogInternal::readLinks( node.getAttributeText( "links" ), deduction._listRequiredLink, context.getSourceLabel(), deduction._id ) && bValid;
         return bValid && GameDataXML::addUnique( deduction, context, _deductionCatalog );
     }
 

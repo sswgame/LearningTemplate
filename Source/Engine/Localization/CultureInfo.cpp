@@ -187,12 +187,11 @@ namespace sw
                 vector<string> listFileID;
                 for ( XMLNode system = systems.findChild(); system.isValid(); system = system.findNextSibling() )
                 {
-                    CultureNumberingSystemDef def;
-                    const expected<void>      read = XMLFields::tryReadProperties( system, def, "<numberingSystems>" );
-                    if ( system.isNamed( "numberingSystem" ) == false || read.has_value() == false || def._id.empty() )
+                    const expected<CultureNumberingSystemDef> read = XMLFields::tryReadProperties<CultureNumberingSystemDef>( system, "<numberingSystems>" );
+                    if ( system.isNamed( "numberingSystem" ) == false || read.has_value() == false || read->_id.empty() )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "<numberingSystems> holds only <numberingSystem id=\"…\" digits=\"…\"> elements", system.getName() }.appendDetail( ": " ).appendDetail( read.has_value() ? string_view{} : read.error().detail() ) );
-                    const string& id     = def._id;
-                    const string& digits = def._digits;
+                    const string& id     = read->_id;
+                    const string& digits = read->_digits;
                     if ( VectorUtil::contains( listFileID, id ) )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "a numbering system is written twice", id } );
                     listFileID.push_back( id );
@@ -219,11 +218,11 @@ namespace sw
                 vector<string> listFileCode;
                 for ( XMLNode entry = currencies.findChild(); entry.isValid(); entry = entry.findNextSibling() )
                 {
-                    CultureCurrencyDef   def;
-                    const expected<void> read = XMLFields::tryReadProperties( entry, def, "<currencies>" );
-                    if ( entry.isNamed( "currency" ) == false || read.has_value() == false || def._code.empty() || def._symbol.empty() )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "<currencies> holds only <currency code=\"…\" symbol=\"…\" digits=\"0..4\"> elements", def._code }.appendDetail( ": " ).appendDetail( read.has_value() ? string_view{} : read.error().detail() ) );
-                    CurrencyInfo currency;
+                    const expected<CultureCurrencyDef> read = XMLFields::tryReadProperties<CultureCurrencyDef>( entry, "<currencies>" );
+                    if ( entry.isNamed( "currency" ) == false || read.has_value() == false || read->_code.empty() || read->_symbol.empty() )
+                        return unexpected( Error{ ErrorKind::InvalidArgument, "<currencies> holds only <currency code=\"…\" symbol=\"…\" digits=\"0..4\"> elements", entry.getAttributeText( "code" ) }.appendDetail( ": " ).appendDetail( read.has_value() ? string_view{} : read.error().detail() ) );
+                    const CultureCurrencyDef& def = *read;
+                    CurrencyInfo              currency;
                     currency._code   = def._code;
                     currency._symbol = def._symbol;
                     if ( VectorUtil::contains( listFileCode, currency._code ) )

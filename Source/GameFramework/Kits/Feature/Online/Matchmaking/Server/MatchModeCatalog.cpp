@@ -27,9 +27,8 @@ namespace sw
     bool MatchModeCatalog::loadMode( const XMLNode& node, ValidationContext& context )
     {
         // 정의의 id 필드(`_modeID`)은 와이어 · 저장 이름이라 데이터의 `id` 속성은 손으로 읽는다.
-        MatchModeDef mode;
-        bool         bValid = XMLFields::readProperties( node, mode, context, { "id" } );
-        const utf8*  pID    = node.findAttribute( "id" );
+        auto [mode, bValid] = XMLFields::readProperties<MatchModeDef>( node, context, { "id" } );
+        const utf8* pID     = node.findAttribute( "id" );
         if ( StringUtil::isNullOrEmpty( pID ) )
         {
             context.addError( "MatchModeCatalog.ModeNeedsId", "<Mode> needs id=\"...\"" );

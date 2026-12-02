@@ -15,8 +15,10 @@ namespace sw
 {
     bool MonsterHuntAlchemyFragment::load( const XMLNode& node, ValidationContext& context )
     {
-        if ( XMLFields::readProperties( node, *this, context ) == false )
+        auto [fragment, bFragmentRead] = XMLFields::readProperties<MonsterHuntAlchemyFragment>( node, context );
+        if ( bFragmentRead == false )
             return false;
+        *this = std::move( fragment );
         if ( _kind == MonsterHuntAlchemyKind::Oil && _hits < 1 )
         {
             // 아이템 id 는 조각을 넣지 않은 아이템 쪽 오류(ItemCatalog.ItemInvalidFieldsSkipped)가 함께 남긴다.
@@ -97,13 +99,16 @@ namespace sw
 
     bool MonsterHuntCatalog::loadMonster( const XMLNode& node, ValidationContext& context )
     {
-        MonsterHuntMonsterDef monster;
-        bool                  bValid = XMLFields::readProperties( node, monster, context );
+        PropertyReadResult<MonsterHuntMonsterDef> monsterRead = XMLFields::readProperties<MonsterHuntMonsterDef>( node, context );
+        MonsterHuntMonsterDef&                    monster     = monsterRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                                      bValid      = monsterRead._bValid;
         if ( monster._listElement.empty() && monster._category.empty() == false )
             monster._listElement.push_back( monster._category ); // 방어 속성을 적지 않으면 분류 하나다(`_listElement` 의 정의)
         bValid = GameDataXML::readChildrenInto( node, "Weakness", monster._listWeakness, [&]( const XMLNode& child, MonsterHuntWeakness& outWeakness )
         {
-            if ( XMLFields::readProperties( child, outWeakness, context ) == false )
+            auto [weakness, bWeaknessRead] = XMLFields::readProperties<MonsterHuntWeakness>( child, context );
+            outWeakness                    = std::move( weakness );
+            if ( bWeaknessRead == false )
                 return false;
             if ( outWeakness._knowledge > monster._maxKnowledge )
             {
@@ -120,13 +125,12 @@ namespace sw
 
     bool MonsterHuntCatalog::loadContract( const XMLNode& node, ValidationContext& context )
     {
-        MonsterHuntContractDef contract;
-        bool                   bValid = XMLFields::readProperties( node, contract, context );
+        auto [contract, bValid] = XMLFields::readProperties<MonsterHuntContractDef>( node, context );
         for ( XMLNode stepNode = node.findChild( "Step" ); stepNode; stepNode = stepNode.findNextSibling( "Step" ) )
         {
-            MonsterHuntContractStepDef step;
-            bValid = XMLFields::readProperties( stepNode, step, context ) && bValid;
-            bValid = GameDataXML::readChildrenInto( stepNode, "Clue", context, step._listClue ) && bValid;
+            auto [step, bStepRead] = XMLFields::readProperties<MonsterHuntContractStepDef>( stepNode, context );
+            bValid                 = bStepRead && bValid;
+            bValid                 = GameDataXML::readChildrenInto( stepNode, "Clue", context, step._listClue ) && bValid;
             contract._listStep.push_back( step );
         }
         if ( bValid )

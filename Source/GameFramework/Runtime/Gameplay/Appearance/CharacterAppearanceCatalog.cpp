@@ -170,7 +170,8 @@ namespace sw
 
             static void readPreset( const XMLNode& node, CharacterAppearanceDef& outDef, ValidationContext& context, string_view sourceName )
             {
-                (void)AppearanceXMLUtil::readProperties( node, outDef, context, sourceName, { "id", "tags" } ); // 적지 않은 칸은 부모에서 이어받는다
+                // 부르는 쪽이 칸 밖 값(id · 출처)만 넣은 새 값이라 덮어쓰기로 읽는다. 오류는 보고서에 쌓인다.
+                (void)AppearanceXMLUtil::overlayProperties( node, outDef, context, sourceName, { "id", "tags" } );
                 AppearanceXMLUtil::readTags( node, "tags", outDef._tags );
                 for ( XMLNode child = node.findChild(); child; child = child.findNextSibling() )
                 {

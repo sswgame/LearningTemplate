@@ -76,8 +76,9 @@ namespace sw
     {
 
         // 적지 않은 칸은 MoveFrameData 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 높이는 그 기술을 넣지 않는 오류다(자르지 않는다).
-        MoveFrameData move;
-        bool          bValid = XMLFields::readProperties( node, move, context );
+        PropertyReadResult<MoveFrameData> moveRead = XMLFields::readProperties<MoveFrameData>( node, context );
+        MoveFrameData&                    move     = moveRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                              bValid   = moveRead._bValid;
         if ( move._id.empty() )
             return false;
         const utf8* const pID = move._id.c_str();

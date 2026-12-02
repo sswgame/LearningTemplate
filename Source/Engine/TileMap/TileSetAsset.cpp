@@ -180,8 +180,8 @@ namespace sw
                     context.addError( "TileSet.Invalid", "unknown element <%#> (Tile, RuleTile)", node.getName() );
                     return false;
                 }
-                TileBrushParams params;
-                if ( XMLFields::readProperties( node, params, context, { "cell", "frames", "fps" } ) == false || params._name.empty() )
+                auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context, { "cell", "frames", "fps" } );
+                if ( bParamsRead == false || params._name.empty() )
                     return false;
                 TileBrush&        brush = outBrush;
                 const string_view name  = params._name.view();
@@ -206,8 +206,8 @@ namespace sw
                         context.addError( "TileSet.Invalid", "unknown element <%#> in <%#> (only <Rule> inside <RuleTile>)", ruleNode.getName(), node.getName() );
                         return false;
                     }
-                    TileRuleParams ruleProperties;
-                    if ( XMLFields::readProperties( ruleNode, ruleProperties, context, { "cell", "frames", "fps" } ) == false )
+                    auto [ruleProperties, bRulePropertiesRead] = XMLFields::readProperties<TileRuleParams>( ruleNode, context, { "cell", "frames", "fps" } );
+                    if ( bRulePropertiesRead == false )
                         return false;
                     TileRule rule{};
                     if ( Internal::parsePattern( ruleProperties._pattern, rule._arrNeighbor ) == false )
@@ -420,8 +420,8 @@ namespace sw
             return context.report();
         }
         // 칸 · 범위는 스키마(`TileSetRootParams`)가 정본이다. 깨진 값 · 범위 밖 값은 읽기 실패다.
-        TileSetRootParams rootParams;
-        if ( XMLFields::readProperties( root, rootParams, context ) == false )
+        auto [rootParams, bRootParamsRead] = XMLFields::readProperties<TileSetRootParams>( root, context );
+        if ( bRootParamsRead == false )
             return context.report();
         TileSetContent loaded;
         loaded._name            = rootParams._name;

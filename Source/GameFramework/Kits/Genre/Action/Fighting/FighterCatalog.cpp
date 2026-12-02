@@ -84,8 +84,7 @@ namespace sw
                 const utf8* pMoveID = XMLReadUtil::findRequiredID( node, context );
                 if ( pMoveID == nullptr )
                     return false;
-                FighterMove                     move;
-                bool                            bValid   = XMLFields::readProperties( node, move, context, { "id", "frames", "command", "priority", "maxGap", "from", "breakButtons" } );
+                auto [move, bValid]                      = XMLFields::readProperties<FighterMove>( node, context, { "id", "frames", "command", "priority", "maxGap", "from", "breakButtons" } );
                 const string_view               framesID = node.getAttributeText( "frames" );
                 const CatalogKey<MoveFrameData> frameKey{ hashed_string( framesID.empty() ? string_view( pMoveID ) : framesID ) };
                 const MoveFrameData*            pFrame = moveCatalog.find( frameKey );
@@ -159,8 +158,8 @@ namespace sw
     uint32 FighterCatalog::loadFileRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 기반 기술 카탈로그는 데이터가 정한다 — 공유 캐시는 경로만으로 나눠 주므로 호출하는 쪽의 문맥을 받을 수 없다(작물의 계절과 같은 규칙).
-        FighterCatalogRootParams params;
-        if ( root.readProperties( params, context ) == false )
+        auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context );
+        if ( bParamsRead == false )
             return 0;
         const string& movesPath = params._moves.path();
         if ( movesPath.empty() )
@@ -198,8 +197,8 @@ namespace sw
 
     uint32 FighterCatalog::loadRoot( const XMLCatalogRoot& root, const MoveCatalog& moveCatalog, ValidationContext& context )
     {
-        FighterCatalogRootParams params;
-        if ( root.readProperties( params, context ) == false )
+        auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context );
+        if ( bParamsRead == false )
             return 0;
         InputCommandParser parser;
         if ( params._buttons.empty() == false )
@@ -217,11 +216,10 @@ namespace sw
                 using Internal = FighterCatalogInternal;
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
                 // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다.
-                FighterDef fighter;
-                bool       bValid = XMLFields::readProperties( node, fighter, context, { "sidestep", "sidestepDown", "jump" } );
-                bValid            = Internal::readRequiredCommand( _parser, node, "sidestep", context, fighter._sidestepUp ) && bValid;
-                bValid            = Internal::readRequiredCommand( _parser, node, "sidestepDown", context, fighter._sidestepDown ) && bValid;
-                bValid            = Internal::readRequiredCommand( _parser, node, "jump", context, fighter._jump ) && bValid;
+                auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context, { "sidestep", "sidestepDown", "jump" } );
+                bValid                 = Internal::readRequiredCommand( _parser, node, "sidestep", context, fighter._sidestepUp ) && bValid;
+                bValid                 = Internal::readRequiredCommand( _parser, node, "sidestepDown", context, fighter._sidestepDown ) && bValid;
+                bValid                 = Internal::readRequiredCommand( _parser, node, "jump", context, fighter._jump ) && bValid;
                 if ( bValid == false )
                 {
                     context.addError( "FighterCatalog.FighterIdErrorsNot", "<Fighter id=\"%#\"> has errors - not added", fighter._id.c_str() );

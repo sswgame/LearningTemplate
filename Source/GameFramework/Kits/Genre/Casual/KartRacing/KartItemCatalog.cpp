@@ -21,8 +21,10 @@ namespace sw
 {
     bool KartItemFragment::load( const XMLNode& node, ValidationContext& context )
     {
-        if ( XMLFields::readProperties( node, *this, context ) == false )
+        auto [fragment, bFragmentRead] = XMLFields::readProperties<KartItemFragment>( node, context );
+        if ( bFragmentRead == false )
             return false; // 오류는 readProperties 가 남겼고, 그 아이템만 빠진다
+        *this = std::move( fragment );
         if ( isProjectile() && _projectileID.empty() )
         {
             context.addError( "KartItems.ItemNeedsProjectile", "<KartItem kind=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - the item is skipped", getEnumName( _kind ) );
@@ -115,8 +117,8 @@ namespace sw
     uint32 KartItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        KartItemsRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) )
+        auto [rootDef, bRootDefRead] = root.readProperties<KartItemsRootDef>( context );
+        if ( bRootDefRead )
             _referencePlaceCount = rootDef._referencePlaceCount;
         using Element                          = XMLCatalogElement<KartItemCatalog>;
         static constexpr Element kArrElement[] = {
@@ -127,13 +129,12 @@ namespace sw
 
     bool KartItemCatalog::loadRankTable( const XMLNode& node, ValidationContext& context )
     {
-        KartRankRangeDef  range;
-        bool              bValid = XMLFields::readProperties( node, range, context );
+        auto [range, bValid] = XMLFields::readProperties<KartRankRangeDef>( node, context );
         vector<LootEntry> listEntry;
         for ( XMLNode entryNode = node.findChild( "Entry" ); entryNode; entryNode = entryNode.findNextSibling( "Entry" ) )
         {
-            KartRankEntryDef entry;
-            if ( XMLFields::readProperties( entryNode, entry, context ) == false )
+            auto [entry, bEntryRead] = XMLFields::readProperties<KartRankEntryDef>( entryNode, context );
+            if ( bEntryRead == false )
             {
                 bValid = false;
                 continue;

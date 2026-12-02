@@ -224,9 +224,8 @@ namespace sw
 
     void PairedAnimationDef::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        PairedAnimationRootParams rootParams;
-        (void)reader.readProperties( root, rootParams ); // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
-        _content._duration = rootParams._durationSeconds;
+        PairedAnimationRootParams rootParams = reader.readProperties<PairedAnimationRootParams>( root )._value; // 오류는 읽개의 목록에 쌓이고 `finish` 가 읽기를 실패로 돌린다
+        _content._duration                   = rootParams._durationSeconds;
         if ( rootParams._durationSeconds <= Duration::zero() )
             reader.addError( "Character.PairedDurationInvalid", root, "attribute 'durationSeconds' must be positive" );
         for ( XMLNode child = root.findChild(); child; child = child.findNextSibling() )
@@ -245,9 +244,8 @@ namespace sw
 
     void PairedAnimationDef::readRole( const XMLNode& node, CharacterDataReader& reader )
     {
-        PairedAnimationRoleParams params;
-        (void)reader.readProperties( node, params );
-        PairedAnimationRoleDef role;
+        PairedAnimationRoleParams params = reader.readProperties<PairedAnimationRoleParams>( node )._value;
+        PairedAnimationRoleDef    role;
         role._name              = params._name;
         role._clip              = params._clip;
         role._exitState         = params._exitState;
@@ -329,9 +327,8 @@ namespace sw
 
     void PairedAnimationDef::readNotify( const XMLNode& node, CharacterDataReader& reader )
     {
-        PairedAnimationNotifyParams params;
-        (void)reader.readProperties( node, params );
-        PairedAnimationNotifyDef notify;
+        PairedAnimationNotifyParams params = reader.readProperties<PairedAnimationNotifyParams>( node )._value;
+        PairedAnimationNotifyDef    notify;
         notify._name = params._name;
         notify._role = params._role;
         notify._time = params._time;
@@ -341,8 +338,7 @@ namespace sw
 
     void PairedAnimationDef::readSelect( const XMLNode& node, CharacterDataReader& reader )
     {
-        PairedAnimationSelectParams params;
-        (void)reader.readProperties( node, params );
+        PairedAnimationSelectParams params = reader.readProperties<PairedAnimationSelectParams>( node )._value;
         if ( _content._bHasSelect )
         {
             reader.addError( "Character.PairedSelectRepeated", node, "repeats <Select> (a paired animation has at most one)" );

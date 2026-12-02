@@ -28,8 +28,8 @@ namespace sw
     uint32 GhostCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
-        GhostHuntRootDef rootDef;
-        if ( root.readProperties( rootDef, context ) )
+        auto [rootDef, bRootDefRead] = root.readProperties<GhostHuntRootDef>( context );
+        if ( bRootDefRead )
             _currency = rootDef._currency;
         using Element                          = XMLCatalogElement<GhostCatalog>;
         static constexpr Element kArrElement[] = {
@@ -47,8 +47,8 @@ namespace sw
 
     bool GhostCatalog::loadVacuum( const XMLNode& node, ValidationContext& context )
     {
-        GhostVacuumDef vacuum;
-        if ( XMLFields::readProperties( node, vacuum, context ) == false )
+        auto [vacuum, bVacuumRead] = XMLFields::readProperties<GhostVacuumDef>( node, context );
+        if ( bVacuumRead == false )
             return false;
         // 단계가 없으면 흡입 피해가 0 이라 유령을 잡을 수 없다.
         if ( vacuum._listStagePower.empty() )
@@ -62,8 +62,9 @@ namespace sw
 
     bool GhostCatalog::loadFurniture( const XMLNode& node, ValidationContext& context )
     {
-        GhostFurnitureDef furniture;
-        bool              bValid = XMLFields::readProperties( node, furniture, context, { "search" } );
+        PropertyReadResult<GhostFurnitureDef> furnitureRead = XMLFields::readProperties<GhostFurnitureDef>( node, context, { "search" } );
+        GhostFurnitureDef&                    furniture     = furnitureRead._value; // 람다가 잡는다 — C++17 은 구조적 바인딩을 람다로 잡지 못한다
+        bool                                  bValid        = furnitureRead._bValid;
         // 뒤지는 방법은 적었으면 그것만 된다(적지 않으면 둘 다). 모르는 이름은 오류다.
         const string_view search = node.getAttributeText( "search" );
         if ( search.empty() == false )

@@ -113,7 +113,8 @@ namespace sw
     {
         using Internal = InteractionCatalogInternal;
         // 적지 않은 칸은 InteractionDef 의 초기값이다. 각은 도로 적는다(`Radians`). 범위 밖 값은 자르지 않고 오류다(PROPERTY 가 본다).
-        bool bValid = XMLFields::readProperties( node, outDef, context, { "requiredTags", "forbiddenTags" }, &Internal::isStepField );
+        auto [def, bValid] = XMLFields::readProperties<InteractionDef>( node, context, { "requiredTags", "forbiddenTags" }, &Internal::isStepField );
+        outDef             = std::move( def );
         Internal::readTags( node.getAttributeText( "requiredTags" ), outDef._requiredTags );
         Internal::readTags( node.getAttributeText( "forbiddenTags" ), outDef._forbiddenTags );
 
@@ -143,8 +144,9 @@ namespace sw
 
     bool InteractionCatalog::readSmartObject( const XMLNode& node, SmartObjectDef& outDef, ValidationContext& context ) const
     {
-        using Internal = InteractionCatalogInternal;
-        bool bValid    = XMLFields::readProperties( node, outDef, context );
+        using Internal     = InteractionCatalogInternal;
+        auto [def, bValid] = XMLFields::readProperties<SmartObjectDef>( node, context );
+        outDef             = std::move( def );
         for ( XMLNode slotNode = node.findChild(); slotNode; slotNode = slotNode.findNextSibling() )
         {
             if ( slotNode.isNamed( "Slot" ) == false )
@@ -153,8 +155,8 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            SmartObjectSlotDef slot; // 각은 도(±360)로 적는다 — PROPERTY 가 본다
-            bValid = XMLFields::readProperties( slotNode, slot, context, { "tags" } ) && bValid;
+            auto [slot, bSlotRead] = XMLFields::readProperties<SmartObjectSlotDef>( slotNode, context, { "tags" } ); // 각은 도(±360)로 적는다 — PROPERTY 가 본다
+            bValid                 = bSlotRead && bValid;
             Internal::readTags( slotNode.getAttributeText( "tags" ), slot._tags );
             outDef._listSlot.push_back( slot );
         }

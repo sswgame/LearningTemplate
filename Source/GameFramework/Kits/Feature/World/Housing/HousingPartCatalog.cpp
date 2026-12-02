@@ -79,8 +79,10 @@ namespace sw
 
     uint32 HousingPartCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        if ( root.readProperties( _root, context ) == false )
+        auto [rootDef, bRootRead] = root.readProperties<HousingPartCatalogRootDef>( context );
+        if ( bRootRead == false )
             return 0;
+        _root                                  = std::move( rootDef );
         using Element                          = XMLCatalogElement<HousingPartCatalog>;
         static constexpr Element kArrElement[] = {
             Element::of<&HousingPartCatalog::loadPart>( "Part" ),
@@ -101,9 +103,8 @@ namespace sw
 
     bool HousingPartCatalog::loadPart( const XMLNode& node, ValidationContext& context )
     {
-        HousingPartDef part;
-        bool           bValid = XMLFields::readProperties( node, part, context );
-        bValid                = GameDataXML::readChildrenInto( node, "Socket", context, part._listSocket ) && bValid;
+        auto [part, bValid] = XMLFields::readProperties<HousingPartDef>( node, context );
+        bValid              = GameDataXML::readChildrenInto( node, "Socket", context, part._listSocket ) && bValid;
         return bValid && addPart( part );
     }
 } // namespace sw

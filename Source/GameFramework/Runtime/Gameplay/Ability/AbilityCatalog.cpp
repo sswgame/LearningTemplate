@@ -27,8 +27,8 @@ namespace sw
             {
                 for ( XMLNode child = parent.findChild( pChildName ); child; child = child.findNextSibling( pChildName ) )
                 {
-                    AbilityTagParams params;
-                    if ( XMLFields::readProperties( child, params, context ) == false || params._tag.empty() )
+                    auto [params, bParamsRead] = XMLFields::readProperties<AbilityTagParams>( child, context );
+                    if ( bParamsRead == false || params._tag.empty() )
                         continue;
                     outTags.addTag( TagID::request( string_view( params._tag ) ) );
                 }
@@ -46,8 +46,8 @@ namespace sw
                 readTagChildren( node, "OngoingRequiredTag", outDef._ongoingRequiredTags, context );
                 for ( XMLNode grantNode = node.findChild( "GrantAbility" ); grantNode; grantNode = grantNode.findNextSibling( "GrantAbility" ) )
                 {
-                    AbilityIDParams grant;
-                    if ( XMLFields::readProperties( grantNode, grant, context ) == false )
+                    auto [grant, bGrantRead] = XMLFields::readProperties<AbilityIDParams>( grantNode, context );
+                    if ( bGrantRead == false )
                     {
                         context.addError( "AbilityCatalog.EffectGrantAbilityWithoutId", "effect '%#' has a <GrantAbility> without an id - skipped", pID );
                         return false;
@@ -69,8 +69,8 @@ namespace sw
             [[nodiscard]] static bool readModifier( const XMLNode& node, const utf8* pEffectID, ValidationContext& context, AbilityEffectModifier& outModifier )
             {
                 // 칸 · 열거 이름은 AbilityModifierParams 의 PROPERTY 가 본다. 깨진 칸은 그 모디파이어를 넣지 않는 오류다.
-                AbilityModifierParams params;
-                if ( XMLFields::readProperties( node, params, context ) == false )
+                auto [params, bParamsRead] = XMLFields::readProperties<AbilityModifierParams>( node, context );
+                if ( bParamsRead == false )
                 {
                     context.addError( "AbilityCatalog.EffectModifierInvalidParams", "effect '%#' has a <Modifier> with invalid fields - skipped", pEffectID );
                     return false;
@@ -108,9 +108,8 @@ namespace sw
             static shared_ptr<const IGameplayEffectExecution> createDamageExecution( const XMLNode& node )
             {
                 // 실행 계산 팩토리는 표에 든 함수(`ExecutionFactoryFunc`)라 문서의 문맥을 받지 못한다 — 이 읽기의 판정을 여기서 낸다.
-                ValidationContext     context( "AbilityCatalog" );
-                DamageExecutionParams params; // 세 인자 모두 필수
-                const bool            bRead = XMLFields::readProperties( node, params, context );
+                ValidationContext context( "AbilityCatalog" );
+                auto [params, bRead] = XMLFields::readProperties<DamageExecutionParams>( node, context ); // 세 인자 모두 필수
                 (void)context.report();
                 if ( bRead == false )
                     return nullptr;
@@ -361,8 +360,8 @@ namespace sw
     bool AbilityCatalog::readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const
     {
         // 칸 · 열거 이름 · 범위(주기 >= 0 · 겹침 상한 >= 1)는 AbilityEffectParams 의 PROPERTY 가 본다. 깨진 칸은 그 이펙트를 넣지 않는 오류다(자르지 않는다).
-        AbilityEffectParams params;
-        if ( XMLFields::readProperties( node, params, context ) == false )
+        auto [params, bParamsRead] = XMLFields::readProperties<AbilityEffectParams>( node, context );
+        if ( bParamsRead == false )
         {
             context.addError( "AbilityCatalog.EffectInvalidFieldsSkipped", "<AbilityEffect id=\"%#\"> has invalid fields - skipped", params._id.c_str() );
             return false;
@@ -425,8 +424,8 @@ namespace sw
 
     bool AbilityCatalog::readCue( const XMLNode& node, ValidationContext& context, AbilityPresentationDef& outDef )
     {
-        AbilityPresentationParams params;
-        if ( XMLFields::readProperties( node, params, context ) == false )
+        auto [params, bParamsRead] = XMLFields::readProperties<AbilityPresentationParams>( node, context );
+        if ( bParamsRead == false )
         {
             context.addError( "AbilityCatalog.GameplayCueInvalidParams", "<AbilityPresentation tag=\"%#\"> has invalid fields - skipped", params._tag );
             return false;
@@ -457,8 +456,8 @@ namespace sw
 
     bool AbilityCatalog::readAbility( const XMLNode& node, ValidationContext& context, AbilityDef& outDef ) const
     {
-        AbilityParams params; // id · 클래스 필수
-        if ( XMLFields::readProperties( node, params, context ) == false )
+        auto [params, bParamsRead] = XMLFields::readProperties<AbilityParams>( node, context ); // id · 클래스 필수
+        if ( bParamsRead == false )
         {
             context.addWarning( "AbilityCatalog.AbilityInvalidHeadSkipped", "<Ability id=\"%#\"> has an invalid head (id, class) - skipped", params._id.c_str() );
             return false;
@@ -495,8 +494,8 @@ namespace sw
 
         for ( XMLNode paramNode = node.findChild( "Param" ); paramNode; paramNode = paramNode.findNextSibling( "Param" ) )
         {
-            AbilityParamEntryParams param;
-            if ( XMLFields::readProperties( paramNode, param, context ) == false )
+            auto [param, bParamRead] = XMLFields::readProperties<AbilityParamEntryParams>( paramNode, context );
+            if ( bParamRead == false )
             {
                 bValid = false; // 이름 없는 · 깨진 매개변수를 조용히 건너뛰지 않는다
                 continue;
@@ -522,8 +521,8 @@ namespace sw
 
     bool AbilityCatalog::readAbilitySet( const XMLNode& node, ValidationContext& context, AbilitySetDef& outDef ) const
     {
-        AbilityIDParams head;
-        if ( XMLFields::readProperties( node, head, context ) == false )
+        auto [head, bHeadRead] = XMLFields::readProperties<AbilityIDParams>( node, context );
+        if ( bHeadRead == false )
         {
             context.addWarning( "AbilityCatalog.AbilitySetWithoutIdSkipped", "<AbilitySet> without an id - skipped" );
             return false;
@@ -534,9 +533,8 @@ namespace sw
         for ( XMLNode setNode = node.findChild( "AttributeSet" ); setNode; setNode = setNode.findNextSibling( "AttributeSet" ) )
         {
             AbilitySetAttributeSetEntry setEntry;
-            AbilityClassParams          setProperties;
-            const bool                  bSetRead = XMLFields::readProperties( setNode, setProperties, context );
-            setEntry._className                  = setProperties._class;
+            auto [setProperties, bSetRead] = XMLFields::readProperties<AbilityClassParams>( setNode, context );
+            setEntry._className            = setProperties._class;
             if ( bSetRead == false )
             {
                 context.addError( "AbilityCatalog.AbilitySetAttributeSetWithout", "ability set '%#' has an <AttributeSet> without a class - skipped", pID );
@@ -546,8 +544,8 @@ namespace sw
             for ( XMLNode attributeNode = setNode.findChild( "Attribute" ); attributeNode; attributeNode = attributeNode.findNextSibling( "Attribute" ) )
             {
                 // 범위는 적은 쪽만 막는다 — 적지 않은 쪽은 빈 값이라 "제한 없음" 이다.
-                AbilitySetAttributeEntry attributeEntry;
-                if ( XMLFields::readProperties( attributeNode, attributeEntry, context ) == false )
+                auto [attributeEntry, bAttributeEntryRead] = XMLFields::readProperties<AbilitySetAttributeEntry>( attributeNode, context );
+                if ( bAttributeEntryRead == false )
                 {
                     context.addError( "AbilityCatalog.AbilitySetAttributeInvalid", "ability set '%#' has an <Attribute> with invalid fields - skipped", pID );
                     return false;
@@ -559,8 +557,8 @@ namespace sw
 
         for ( XMLNode abilityNode = node.findChild( "Ability" ); abilityNode; abilityNode = abilityNode.findNextSibling( "Ability" ) )
         {
-            AbilitySetAbilityEntry abilityEntry; // id 필수 · 레벨 >= 1 · 입력 >= -1
-            if ( XMLFields::readProperties( abilityNode, abilityEntry, context ) == false )
+            auto [abilityEntry, bAbilityEntryRead] = XMLFields::readProperties<AbilitySetAbilityEntry>( abilityNode, context ); // id 필수 · 레벨 >= 1 · 입력 >= -1
+            if ( bAbilityEntryRead == false )
             {
                 context.addError( "AbilityCatalog.AbilitySetGrantsAbility", "ability set '%#' has an <Ability> with invalid fields - skipped", pID );
                 return false;
@@ -570,8 +568,8 @@ namespace sw
 
         for ( XMLNode effectNode = node.findChild( "Effect" ); effectNode; effectNode = effectNode.findNextSibling( "Effect" ) )
         {
-            AbilitySetEffectEntry effectEntry; // id 필수 · 레벨 >= 1
-            if ( XMLFields::readProperties( effectNode, effectEntry, context ) == false )
+            auto [effectEntry, bEffectEntryRead] = XMLFields::readProperties<AbilitySetEffectEntry>( effectNode, context ); // id 필수 · 레벨 >= 1
+            if ( bEffectEntryRead == false )
             {
                 context.addError( "AbilityCatalog.AbilitySetAppliesEffect", "ability set '%#' has an <Effect> with invalid fields - skipped", pID );
                 return false;

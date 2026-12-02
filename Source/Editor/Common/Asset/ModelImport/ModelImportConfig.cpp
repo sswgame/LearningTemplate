@@ -216,10 +216,9 @@ namespace sw::editor
         float32 previousRatio = 1.0f;
         for ( size_t lodIndex = 0; lodIndex < lodsValue.size(); ++lodIndex )
         {
-            ModelImportLODRule                       lod{};
             StringBuilder<constant::buffer::kMax256> textBuilder;
             textBuilder.appendFormat( "%# %#", context, lodIndex );
-            const bool bRead     = JSONFields::readProperties( lodsValue.at( lodIndex ), lod, textBuilder.view() );
+            auto [lod, bRead]    = JSONFields::readProperties<ModelImportLODRule>( lodsValue.at( lodIndex ), textBuilder.view() );
             const bool bRatio    = 0.0f < lod._triangleRatio && lod._triangleRatio < previousRatio;
             const bool bValidLOD = bRead && bRatio && lod._maxError >= 0.0f;
             if ( bValidLOD == false )

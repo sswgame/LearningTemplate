@@ -98,8 +98,8 @@ namespace sw
 
     bool ConquestCatalog::loadRules( const XMLNode& node, ValidationContext& context )
     {
-        ConquestRules rules;
-        if ( XMLFields::readProperties( node, rules, context ) == false )
+        auto [rules, bRulesRead] = XMLFields::readProperties<ConquestRules>( node, context );
+        if ( bRulesRead == false )
             return false;
         rules._startResources = _rules._startResources; // `<Start>` 는 따로 읽는다(적힌 순서와 상관없게)
         _rules                = rules;
@@ -113,25 +113,24 @@ namespace sw
 
     bool ConquestCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
     {
-        ConquestUnitDef unit;
-        if ( XMLFields::readProperties( node, unit, context ) == false )
+        auto [unit, bUnitRead] = XMLFields::readProperties<ConquestUnitDef>( node, context );
+        if ( bUnitRead == false )
             return false;
         return ConquestCatalogInternal::readResourceChild( node, "Cost", context, unit._cost ) && GameDataXML::addUnique( unit, context, _unitCatalog );
     }
 
     bool ConquestCatalog::loadBuilding( const XMLNode& node, ValidationContext& context )
     {
-        ConquestBuildingDef building;
-        if ( XMLFields::readProperties( node, building, context ) == false )
+        auto [building, bBuildingRead] = XMLFields::readProperties<ConquestBuildingDef>( node, context );
+        if ( bBuildingRead == false )
             return false;
         return ConquestCatalogInternal::readResourceChild( node, "Cost", context, building._cost ) && GameDataXML::addUnique( building, context, _buildingCatalog );
     }
 
     bool ConquestCatalog::loadSite( const XMLNode& node, ValidationContext& context )
     {
-        ConquestSiteDef site;
-        bool            bValid = XMLFields::readProperties( node, site, context, { "garrison" } );
-        bValid                 = ConquestCatalogInternal::readGarrison( node.getAttributeText( "garrison" ), site._listGarrison, context.getSourceLabel(), site._id ) && bValid;
+        auto [site, bValid] = XMLFields::readProperties<ConquestSiteDef>( node, context, { "garrison" } );
+        bValid              = ConquestCatalogInternal::readGarrison( node.getAttributeText( "garrison" ), site._listGarrison, context.getSourceLabel(), site._id ) && bValid;
         // 판이 중립 병사를 만들지 않는다(`spawnUnit`) — 중립 거점의 주둔군은 말없이 사라진다.
         if ( site._owner == kNoTeam && site._listGarrison.empty() == false )
         {

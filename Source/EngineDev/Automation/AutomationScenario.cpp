@@ -484,8 +484,8 @@ namespace sw
             if ( atNode.isNamed( "Scratch" ) )
             {
                 // 칸은 리플렉션 구조체가 정한다 — 원본 폴더는 경로 칸(`DataPath`)이라 참조 검사 · 옮기기가 따라간다.
-                AutomationScratchParams params;
-                if ( XMLFields::readPropertiesAndReport( atNode, params, _sourcePath ) == false )
+                auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<AutomationScratchParams>( atNode, _sourcePath );
+                if ( bParamsRead == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "<Scratch> needs from=\"<source folder>\" and as=\"scratch/<folder>\"", _sourcePath } );
                 AutomationScratchFolder folder;
                 folder._sourceID     = params._from.isSet() ? params._from.get() : string{};

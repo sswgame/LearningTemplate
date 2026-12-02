@@ -71,10 +71,9 @@ namespace sw
     bool RespawnRules::readXML( const XMLNode& node, ValidationContext& context, RespawnRules& outRules )
     {
         // 모양 판정은 문맥에 적는다.
-        RespawnRules rules;
-        bool         bValid = XMLFields::readProperties( node, rules, context );
-        bValid              = node.reportUnknownChildren( RespawnRulesInternal::kArrChildName, context ) && bValid;
-        bValid              = GameDataXML::readChildrenInto( node, "Policy", context, rules._listPolicy ) && bValid;
+        auto [rules, bValid] = XMLFields::readProperties<RespawnRules>( node, context );
+        bValid               = node.reportUnknownChildren( RespawnRulesInternal::kArrChildName, context ) && bValid;
+        bValid               = GameDataXML::readChildrenInto( node, "Policy", context, rules._listPolicy ) && bValid;
         if ( bValid == false )
             return false;
         const string errors = rules.describeErrors();
