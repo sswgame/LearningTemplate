@@ -402,17 +402,26 @@ namespace sw
         return _currentView != nullptr;
     }
 
-    void WebGPURHISwapChain::present()
+    void WebGPURHISwapChain::finishFrame( WGPUDevice device, bool bPresent )
     {
-        if ( _currentTexture == nullptr )
-            return;
+        if ( _currentTexture != nullptr )
+        {
 #if defined( SW_PLATFORM_WEB )
-        // 브라우저는 프레임 콜백이 돌아가면 받은 캔버스 텍스처를 스스로 표시한다 — 부를 것이 없다(emdawnwebgpu 는 wgpuSurfacePresent 를 받지 않는다, 기억).
+            // 브라우저는 프레임 콜백이 돌아가면 받은 캔버스 텍스처를 스스로 표시하고 만료시킨다. 부를 것이 없다(emdawnwebgpu 는 wgpuSurfacePresent 를 받지 않는다, 기억).
+            (void)device;
+            (void)bPresent;
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-        (void)wgpuSurfacePresent( _surface );
+            // 표시하지 않는 프레임도 표면의 지금 텍스처를 비워야 다음 받기가 Error 가 아니다. webgpu.h 에는 표시 없이 버리는 함수가 없고,
+            // 다시 구성이 그 일을 한다(Surfaces.md wgpuSurfaceConfigure: 먼저 Unconfigure 하고 currentFrame 을 부순다).
+            if ( bPresent )
+                (void)wgpuSurfacePresent( _surface );
+            else
+                (void)configure( device, _rotation._logicalExtent, _bVSync != SW_FALSE );
 #else
     #error "Unsupported platform"
 #endif
+        }
+        releaseCurrent();
     }
 
     void WebGPURHISwapChain::releaseCurrent()
@@ -1404,10 +1413,10 @@ namespace sw
                     wgpuCommandBufferRelease( buffer );
             }
             _listPendingCommandBuffer.clear();
-            _swapChain.releaseCurrent();
+            _swapChain.finishFrame( _device, false );
             for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
             {
-                pSwapChain->releaseCurrent();
+                pSwapChain->finishFrame( _device, false );
             }
             _windowSwapChains.clearFrame();
             return;
@@ -1430,19 +1439,12 @@ namespace sw
         mapQueuedReadbacks( _frameFenceRing.getRecordingSerial() );
         mapTimestampReadback( pFence ); // 위 매핑 수 기록 뒤에 더한다(`mapQueuedReadbacks` 는 수를 덮어 적는다)
 
-        if ( bPresent )
-        {
-            _swapChain.present(); // 이번 프레임에 백버퍼를 쓴 패스 · 복사가 받았을 때만 표시한다(`useSwapChain`). 받지 않았으면 아무것도 하지 않는다
-            for ( WebGPURHISwapChain* pSwapChain : _windowSwapChains.getFrameList() )
-            {
-                pSwapChain->present();
-            }
-        }
-        // 받다 실패한 창도 다음 프레임에 다시 받게 가진 창 전부를 놓는다(`WebGPURHISwapChain::acquire` 는 프레임에 한 번만 묻는다).
-        _swapChain.releaseCurrent();
+        // 메인 창은 이번 프레임에 백버퍼를 쓴 패스 · 복사가 받았을 때만 표시한다(`useSwapChain`). 받지 않은 창은 놓기만 한다.
+        // 받다 실패한 창도 다음 프레임에 다시 받게 가진 창 전부를 끝낸다(`WebGPURHISwapChain::acquire` 는 프레임에 한 번만 묻는다).
+        _swapChain.finishFrame( _device, bPresent );
         for ( const unique_ptr<WebGPURHISwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
         {
-            pSwapChain->releaseCurrent();
+            pSwapChain->finishFrame( _device, bPresent );
         }
         _windowSwapChains.clearFrame();
         (void)_frameFenceRing.markSubmitted();
