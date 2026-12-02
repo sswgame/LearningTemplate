@@ -7,6 +7,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Character/Hit/RagdollComponent.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -158,10 +159,12 @@ SW_TEST_CASE( ShooterEnemyPoolResetTest, RestoredEnemyContinuesFromTheWrittenSta
     StateIO::writeObject( *pSource, archive ); // 코덱이 뜨는 길(`ComponentStateCodec::captureObject`)과 같은 본문
     vector<uint8> bytes;
     archive.writeData( bytes );
-    SW_REQUIRE_FALSE( pTarget->launchRestored( GameObjectHandle{} ) ); // 받은 상태가 없으면 새 판의 값으로 서지 않는다
-    pTarget->restoreState( std::move( bytes ) );
-
+    // 감독은 몸 상태가 오기 전에 부른다(`GameObjectManager::restoreDerivedStates` 가 뒤에 입힌다). 받을 때까지 새 판의 값으로 붙지 않고 기다린다.
     SW_REQUIRE_TRUE( pTarget->launchRestored( GameObjectHandle{} ) );
+    SW_EXPECT_FALSE( pTarget->isLaunched() );
+    sw::ComponentStateCodec::restoreComponent( *pTarget, std::move( bytes ) ); // 받는 때 읽고 붙는다
+
+    SW_REQUIRE_TRUE( pTarget->isLaunched() );
     SW_EXPECT_TRUE( pTarget->isAlive() );
     SW_EXPECT_NEAR( pSource->getHealthReading()._health, pTarget->getHealthReading()._health, 1.0e-6f );
     SW_EXPECT_NEAR( 30.0f, pTarget->getHealthReading()._maxHealth, 1.0e-6f );

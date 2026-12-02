@@ -76,7 +76,7 @@ namespace sw
         void pollEvents( vector<InteractionSessionEvent>& outListEvent );
         /**
          * @brief 진행(상태 · 단계 · 연타 · 반응 시계 · 누르고 있기 진행 · 아직 꺼내지 않은 이벤트)을 쓰고 읽습니다. 정의는 싣지 않고, 읽을 때 부르는 쪽이 id 로 다시 찾은 @p def 를 쥡니다.
-         * @details 진행 중인데 정의가 없거나 단계 번호가 정의 밖이면 거절한다. 읽다 실패하면 값이 섞이므로 부르는 쪽은 새 세션에 읽어 맞을 때만 옮긴다.
+         * @details 진행 중인데 정의가 없거나 단계 번호가 정의 밖이면 거절한다. 꺼내지 않은 이벤트가 남았는데 정의가 없어도 거절한다. 끝난 세션은 정의 없이 받는다. 읽다 실패하면 값이 섞이므로 부르는 쪽은 새 세션에 읽어 맞을 때만 옮긴다.
          */
         void serializeState( StateIO& io, shared_ptr<const InteractionDef> def );
 

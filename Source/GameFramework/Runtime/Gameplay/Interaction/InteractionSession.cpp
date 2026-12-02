@@ -227,6 +227,8 @@ namespace sw
             _listHoldEvent.clear();
             const bool bStepFits = _pDef != nullptr && 0 <= _stepIndex && _stepIndex < getStepCount();
             io.check( _state != InteractionSessionState::Active || bStepFits );
+            // 꺼내지 않은 완료 · 취소 이벤트는 다음 틱이 정의의 효과를 건다. 끝나고 이벤트도 비운 세션만 정의 없이 받는다.
+            io.check( listEvent.empty() || _pDef != nullptr );
         }
         // 누르고 있기 진행은 그 단계에서만 쓴다. 규칙은 단계가 정하므로 읽기 전에 단계 시작과 같은 규칙으로 초기화한다.
         const InteractionStepDef* pStep = io.isOk() ? getStep() : nullptr;
