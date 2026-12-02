@@ -16,37 +16,8 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/Environment/Placement/SurfaceLayerWeights.h"
+#include "Engine/Object/Component/VolumeShape.h"
 #include "Engine/Reflection/ReflectionMacros.h"
-
-namespace sw
-{
-    /** @brief 제외 영역의 형태입니다. 평면 위의 도형이고 높이 방향으로는 끝이 없습니다(3D 에서는 기둥이나 직육면체 기둥입니다). */
-    ENUM()
-    enum class PlacementExclusionShape : uint8
-    {
-        Circle = 0, ///< 중심과 반지름으로 정한다.
-        Rect,       ///< 중심과 반폭(축 정렬)으로 정한다.
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 아무것도 놓지 않는 평면 영역 하나입니다(길, 건물 위치, 물가). */
-    REFLECT()
-    struct SW_API PlacementExclusion
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Units = m )
-        float2 _center{};
-        PROPERTY( Min = 0.0, Units = m )
-        float2 _halfExtent{ 1.0f, 1.0f }; ///< 사각형의 반폭이다.
-        PROPERTY( Min = 0.0, Units = m )
-        float32 _radius{ 1.0f }; ///< 원의 반지름이다.
-        PROPERTY()
-        PlacementExclusionShape _shape{ PlacementExclusionShape::Circle };
-    };
-} // namespace sw
 
 namespace sw
 {
@@ -198,10 +169,11 @@ namespace sw
         /**
          * @brief 규칙 @p rule 로 @p region 에 배치를 계산해 @p outListInstance 에 채웁니다.
          * @param pSurface nullptr 이면 평평한 높이 0 표면입니다.
+         * @param listExclusion 아무것도 놓지 않는 모양입니다(`isExcluded`). 식생은 Foliage 채널 마스크 볼륨을 넘긴다(`MaskVolumeComponent::collectPlacedShapes`).
          * @param listEntryWeight 항목별 비중입니다. 비었으면 항목 번호는 늘 0 입니다. 비중 합이 0 이면 아무것도 놓지 않습니다.
          */
         static void scatter( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
-                             const vector<PlacementExclusion>& listExclusion, const vector<float32>& listEntryWeight,
+                             const vector<PlacedVolumeShape>& listExclusion, const vector<float32>& listEntryWeight,
                              vector<PlacementInstance>& outListInstance );
 
         /**
@@ -209,13 +181,13 @@ namespace sw
          * @details `sampleCandidates` 뒤 `resolveCandidates` 는 `scatter` 와 비트까지 같은 결과를 낸다. 표면을 고친 뒤에는 `resampleCandidates` 로 바뀐 곳만 다시 판정한다.
          */
         static void sampleCandidates( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
-                                      const vector<PlacementExclusion>& listExclusion, vector<PlacementCandidate>& outListCandidate );
+                                      const vector<PlacedVolumeShape>& listExclusion, vector<PlacementCandidate>& outListCandidate );
         /**
          * @brief 위치가 @p dirtyArea 안인 후보만 다시 판정합니다. 표면이 그 사각형 밖에서는 그대로일 때 `sampleCandidates` 를 다시 부른 것과 같습니다.
          * @return 후보 수가 이 규칙 · 영역의 후보 수와 다르면(다른 규칙이나 영역으로 판정한 목록) 아무것도 바꾸지 않고 false 입니다 — 쓰는 쪽은 `sampleCandidates` 로 처음부터 판정한다.
          */
         [[nodiscard]] static bool resampleCandidates( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,
-                                                      const vector<PlacementExclusion>& listExclusion, const PlacementRegion& dirtyArea,
+                                                      const vector<PlacedVolumeShape>& listExclusion, const PlacementRegion& dirtyArea,
                                                       vector<PlacementCandidate>& inoutListCandidate );
         /**
          * @brief `scatter` 의 뒤 절반입니다. 통과한 후보에 최소 거리(번호 순서의 다트 던지기)를 적용하고 항목 · 크기 · 요를 정합니다.
@@ -226,8 +198,8 @@ namespace sw
 
         /** @brief 노멀의 경사(위쪽과 이루는 각, 라디안)입니다. */
         static float32 computeSlope( const float3& normal );
-        /** @brief 평면 좌표가 제외 영역 안이면 true 입니다. */
-        static bool isExcluded( const vector<PlacementExclusion>& listExclusion, const float2& planePosition );
+        /** @brief 배치 자리 @p position(u, 표면 높이, v)이 제외 모양 하나라도 안이면 true 입니다. 3D 에서는 월드 (x, y, z) 그대로다. */
+        static bool isExcluded( const vector<PlacedVolumeShape>& listExclusion, const float3& position );
         /** @brief 비중대로 고른 항목 번호입니다. @p unit 은 [0, 1) 입니다. 비중 합이 0 이면 비어 있습니다. */
         static optional<int32> pickEntry( const vector<float32>& listEntryWeight, float32 unit );
         /** @brief (시드, 번호, 셀)을 섞은 32 비트 해시를 반환합니다. */

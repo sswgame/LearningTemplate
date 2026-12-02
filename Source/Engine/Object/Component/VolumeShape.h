@@ -137,4 +137,42 @@ namespace sw
             return true;
         }
     };
+
+    /**
+     * @struct PlacedVolumeShape
+     * @brief 월드에 놓인 상자 · 구입니다. 월드 위치를 단위 모양(상자 [-1, 1]³, 단위 구)으로 옮기는 행 셋이다(unit.i = dot( 행 i, ( 위치, 1 ) )).
+     * @details 마스크 볼륨의 게임 질의 · 셰이더(mask_volume.hlsli MaskVolume::isMasked) · 배치 거르기(`PlacementScatter`)가 같은 판정을 읽는다.
+     *          0 인 행의 축으로는 끝이 없다. 무한 모양은 세 행이 다 0 이고, 수직 기둥은 y 행이 0 이다.
+     */
+    struct PlacedVolumeShape
+    {
+        float4 _arrRow[3]{};
+        uint8  _bSphere{ SW_FALSE };
+
+        /** @brief 가운데 @p center(y 는 보지 않는다), 반지름 @p radius 의 수직 원기둥입니다. 반지름이 0 이하면 아무것도 덮지 않는 모양이다. */
+        static PlacedVolumeShape makeVerticalCylinder( const float3& center, float32 radius )
+        {
+            PlacedVolumeShape shape;
+            shape._bSphere = SW_TRUE;
+            if ( radius <= 0.0f )
+            {
+                shape._arrRow[0] = float4{ 0.0f, 0.0f, 0.0f, 2.0f }; // 어디서나 unit.x = 2 라 밖이다
+                return shape;
+            }
+            const float32 inverse = 1.0f / radius;
+            shape._arrRow[0]      = float4{ inverse, 0.0f, 0.0f, -center._x * inverse };
+            shape._arrRow[2]      = float4{ 0.0f, 0.0f, inverse, -center._z * inverse };
+            return shape;
+        }
+        /** @brief 월드 점 @p worldPosition 이 모양 안(경계 포함)이면 true 입니다. */
+        [[nodiscard]] bool contains( const float3& worldPosition ) const
+        {
+            auto toUnit = [&worldPosition]( const float4& row )
+            { return row._x * worldPosition._x + row._y * worldPosition._y + row._z * worldPosition._z + row._w; };
+            const float3 unit{ toUnit( _arrRow[0] ), toUnit( _arrRow[1] ), toUnit( _arrRow[2] ) };
+            if ( _bSphere == SW_TRUE )
+                return unit.getLengthSquared() <= 1.0f;
+            return MathUtil::abs( unit._x ) <= 1.0f && MathUtil::abs( unit._y ) <= 1.0f && MathUtil::abs( unit._z ) <= 1.0f;
+        }
+    };
 } // namespace sw

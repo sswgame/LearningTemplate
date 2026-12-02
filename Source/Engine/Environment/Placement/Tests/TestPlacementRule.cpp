@@ -229,7 +229,8 @@ SW_TEST_CASE( PlacementRuleTest, LayerFilterAndDensityMap )
 }
 
 /**
- * @brief [PlacementRuleTest] 제외 영역(원 · 사각형) 안에는 없고, 영역 밖의 인스턴스는 제외가 없을 때와 같다(제외가 다른 후보의 난수를 밀지 않는다)
+ * @brief [PlacementRuleTest] 제외 모양(수직 원기둥 · y 행이 0 인 상자 기둥) 안에는 없고, 밖의 인스턴스는 제외가 없을 때와 같다(제외가 다른 후보의 난수를 밀지 않는다).
+ *        모양은 3D 라 땅(높이 0) 위에 뜬 상자는 아무것도 비우지 않는다
  */
 SW_TEST_CASE( PlacementRuleTest, ExclusionAreasStayEmptyAndKeepTheRest )
 {
@@ -238,30 +239,38 @@ SW_TEST_CASE( PlacementRuleTest, ExclusionAreasStayEmptyAndKeepTheRest )
     vector<PlacementInstance> listOpen;
     PlacementScatter::scatter( rule, region, nullptr, {}, {}, listOpen );
 
-    PlacementExclusion circle;
-    circle._shape  = PlacementExclusionShape::Circle;
-    circle._center = float2{ 10.0f, 10.0f };
-    circle._radius = 6.0f;
-    PlacementExclusion rect;
-    rect._shape      = PlacementExclusionShape::Rect;
-    rect._center     = float2{ 30.0f, 25.0f };
-    rect._halfExtent = float2{ 4.0f, 10.0f };
-    const vector<PlacementExclusion> listExclusion{ circle, rect };
-    vector<PlacementInstance>        listExcluded;
+    const PlacedVolumeShape circle = PlacedVolumeShape::makeVerticalCylinder( float3{ 10.0f, 0.0f, 10.0f }, 6.0f );
+    PlacedVolumeShape       rect; // 가운데 (30, 25), 반폭 (4, 10), 높이로 끝없는 기둥
+    rect._arrRow[0] = float4{ 0.25f, 0.0f, 0.0f, -30.0f * 0.25f };
+    rect._arrRow[2] = float4{ 0.0f, 0.0f, 0.1f, -25.0f * 0.1f };
+    PlacedVolumeShape floating; // 높이 5..15 에 뜬 상자 — 땅을 비우지 않는다
+    floating._arrRow[0] = float4{ 0.05f, 0.0f, 0.0f, -1.0f };
+    floating._arrRow[1] = float4{ 0.0f, 0.2f, 0.0f, -2.0f };
+    floating._arrRow[2] = float4{ 0.0f, 0.0f, 0.05f, -1.0f };
+    const vector<PlacedVolumeShape> listExclusion{ circle, rect, floating };
+    vector<PlacementInstance>       listExcluded;
     PlacementScatter::scatter( rule, region, nullptr, listExclusion, {}, listExcluded );
     SW_REQUIRE_TRUE( listExcluded.size() < listOpen.size() );
 
+    // 옛 평면 판정(원 · 축 정렬 사각형)과 같은 자리를 거른다.
+    auto isInOldArea = []( const float2& point )
+    {
+        const float32 deltaX = point._x - 10.0f;
+        const float32 deltaZ = point._y - 10.0f;
+        return deltaX * deltaX + deltaZ * deltaZ <= 36.0f || ( MathUtil::abs( point._x - 30.0f ) <= 4.0f && MathUtil::abs( point._y - 25.0f ) <= 10.0f );
+    };
     size_t keptCount = 0;
     bool   bOutside  = true;
     for ( const PlacementInstance& instance : listOpen )
     {
-        if ( PlacementScatter::isExcluded( listExclusion, instance._planePosition ) )
+        if ( isInOldArea( instance._planePosition ) )
             continue;
         ++keptCount;
     }
     for ( const PlacementInstance& instance : listExcluded )
     {
-        bOutside = bOutside && PlacementScatter::isExcluded( listExclusion, instance._planePosition ) == false;
+        const float3 position{ instance._planePosition._x, instance._height, instance._planePosition._y };
+        bOutside = bOutside && isInOldArea( instance._planePosition ) == false && PlacementScatter::isExcluded( listExclusion, position ) == false;
     }
     SW_EXPECT_TRUE( bOutside );
     SW_EXPECT_EQUAL( keptCount, listExcluded.size() );

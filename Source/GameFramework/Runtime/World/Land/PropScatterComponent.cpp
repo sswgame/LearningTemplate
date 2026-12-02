@@ -151,14 +151,11 @@ namespace sw
         {
             listWeight.push_back( model._weight );
         }
-        vector<PlacementExclusion> listExclusion;
+        vector<PlacedVolumeShape> listExclusion;
         listExclusion.reserve( params._listExclusion.size() );
         for ( const PropScatterExclusion& exclusion : params._listExclusion )
         {
-            PlacementExclusion circle;
-            circle._center = float2{ exclusion._center._x, exclusion._center._z };
-            circle._radius = exclusion._radius;
-            listExclusion.push_back( circle );
+            listExclusion.push_back( PlacedVolumeShape::makeVerticalCylinder( exclusion._center, exclusion._radius ) );
         }
         PlacementRegion region;
         region._min = float2{ params._regionMin._x, params._regionMin._z };
