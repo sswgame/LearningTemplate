@@ -13,6 +13,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Subsystem/ToolState.h"
 
 #include "Engine/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Renderer/Canvas/CanvasRenderer.h"
@@ -321,6 +322,8 @@ namespace sw
         void setSceneViewMode( RenderViewMode viewMode );
         /** @brief 에디터 씬 뷰의 보기 모드입니다. */
         RenderViewMode getSceneViewMode() const;
+        /** @brief 씬 뷰 보기 모드(도구 상태)를 주인 서브시스템 @p owner 에 겁니다. 호스트가 렌더러를 먼저 만들어 넘기므로 받는 서브시스템이 부른다. */
+        void registerToolStateOwner( Subsystem& owner ) { _sceneViewMode.registerOwner( owner ); }
         /** @brief 이 렌더러가 그리는 디바이스입니다. 초기화 전이면 nullptr 이며, 백엔드 이름 같은 정보를 읽을 때 씁니다. */
         IRHIDevice* getDevice() const { return _pDevice; }
         /**
@@ -392,7 +395,7 @@ namespace sw
         void discardViewTargets();
 
     private:
-        friend struct FrameRendererTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다(`Tests/FrameRendererTestAccess.h`)
+        friend struct FrameRendererTestAccess; ///< 테스트만 안을 본다 — 배포 공개 API 에 진단 조회를 두지 않는다(`Test/Unit/Engine/Renderer/Frame/FrameRendererTestAccess.h`)
 
         /** @brief 컴퓨트 디스패치 상수 버퍼 한 항목입니다. 생성(`ensurePassResources`)과 해제(`releasePassResources`)가 같은 테이블을 돕니다. */
         struct ComputeConstantBufferRow
@@ -631,8 +634,8 @@ namespace sw
          * @details 게임 스레드(패킷)와 직접 경로가 프레임 시작에 읽어 뷰 설정에 싣고, 드로우는 뷰 설정만 본다. 쓰는 쪽이 다른 스레드이므로 atomic 이다.
          */
         atomic<uint8> _viewMode;
-        /** @brief 에디터 씬 뷰의 보기 모드(`RenderViewMode`)입니다. UI 스레드가 쓰고, 게임 스레드가 패킷을 만들 때 읽습니다. */
-        atomic<uint8> _sceneViewMode;
+        /** @brief 에디터 씬 뷰의 보기 모드입니다. UI 스레드가 쓰고, 게임 스레드가 패킷을 만들 때 읽습니다. 씬 뷰 툴바가 바꾸는 도구 상태라 자동화 단계 사이에 Lit 으로 돌아간다. */
+        ToolState<RenderViewMode> _sceneViewMode;
         /// @brief 이 파이프라인이 그릴 수 있는 보기 모드의 비트(`1 << RenderViewMode`, `RenderPipelineAsset::supportsViewMode`)입니다. 렌더 스레드가 파이프라인을 고칠 때 쓰고 에디터가 읽는다.
         atomic<uint32> _supportedViewModeMask;
         /// @brief 주 시점의 마지막 프레임 사각형 · 풀 너비(px), 풀을 다시 만든 누적 횟수, 가림 타일을 지었는지입니다 — 렌더 스레드가 올리고 감시 값(`RenderScaleWatches.cpp`)이 읽는다.

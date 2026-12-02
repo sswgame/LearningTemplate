@@ -4,6 +4,8 @@
 
 #include "Core/Math/DeterministicMathUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
@@ -28,6 +30,21 @@ namespace sw
             static constexpr float32 kTeleportDistance = 0.5f;
             /** @brief 몸을 돌리기 시작하는 속도(m/s)입니다. */
             static constexpr float32 kTurnSpeed = 0.05f;
+
+            static void appendVector( vector<uint8>& inoutBytes, const float3& value )
+            {
+                ByteOrderCodec::appendFloat32( inoutBytes, value._x );
+                ByteOrderCodec::appendFloat32( inoutBytes, value._y );
+                ByteOrderCodec::appendFloat32( inoutBytes, value._z );
+            }
+            static float3 readVector( ByteReader& reader )
+            {
+                float3 value{};
+                value._x = reader.readFloat32();
+                value._y = reader.readFloat32();
+                value._z = reader.readFloat32();
+                return value;
+            }
 
             /** @brief 에이전트가 속도를 넘길 캐릭터 컨트롤러입니다 — 방식이 `CharacterController` 이고 오브젝트에 있을 때만, 아니면 nullptr 입니다. */
             static CharacterControllerComponent* findDrivenController( const NavMeshAgentComponent& agent )
@@ -83,6 +100,26 @@ namespace sw
                 (void)agent._teleport.consume( *pScene ); // 들어오기 전의 순간이동은 이미 이 자리다
             agent._bDestinationDirty = agent._bHasDestination;
             agent._bParamsDirty      = SW_FALSE;
+            if ( agent._pendingCrowdState.empty() == false )
+            {
+                // 키 복원 — 통로 · 속도 · 목표 요청을 기록 그대로 잇는다. 목적지를 다시 요청하면 경로를 처음부터 다시 찾아 기록과 갈린다.
+                vector<uint8> bytes;
+                bytes.swap( agent._pendingCrowdState );
+                if ( crowd.readAgentState( agent._crowdAgentID, bytes ) )
+                {
+                    agent._bDestinationDirty = SW_FALSE;
+                    // 기록에서 이 갱신은 이미 든 에이전트의 갈래를 탔다 — `Transform` 은 스스로 쓴 자리라 바깥 이동이 없고, 다른 방식은 바깥이 옮긴 자리를 받았다.
+                    if ( agent._driveMode != NavAgentDriveMode::Transform )
+                        crowd.syncAgentPosition( agent._crowdAgentID, origin.toAbsolute( currentPosition ) );
+                    else if ( pScene != nullptr )
+                        agent._writtenTransformVersion = pScene->getWorldTransformVersion();
+                }
+                else
+                {
+                    SW_LOG_ERROR_ID( "NavAgentCrowdSync.CrowdStateRejected", "NavMesh agent '%#': the crowd state of the replay key does not fit this navmesh - the path is found again from the destination",
+                                     pOwner->getName().c_str() );
+                }
+            }
         }
         else if ( agent._bWarpPending == SW_TRUE )
         {
@@ -273,6 +310,76 @@ namespace sw
             write._handle = pScene->getHandle();
             inoutListWrite.push_back( write );
         }
+        return true;
+    }
+
+    void NavAgentCrowdSync::writeAgentState( const NavMeshAgentComponent& agent, const INavCrowd* pCrowd, vector<uint8>& outBytes )
+    {
+        using Internal = NavAgentCrowdSyncInternal;
+        // 자리는 절대로 싣는다 — 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다.
+        const WorldOrigin& origin = agent.getWorldOrigin();
+        outBytes.push_back( static_cast<uint8>( agent._bHasDestination ) );
+        outBytes.push_back( static_cast<uint8>( agent._moveStatus ) );
+        outBytes.push_back( static_cast<uint8>( agent._bOnNavMesh ) );
+        outBytes.push_back( static_cast<uint8>( agent._bOnOffMeshLink ) );
+        for ( const float3& position : { agent._destination, agent._agentPosition, agent._nextCorner, agent._linkTraversal._start, agent._linkTraversal._end } )
+        {
+            Internal::appendVector( outBytes, origin.toAbsolute( position ) );
+        }
+        Internal::appendVector( outBytes, agent._velocity );
+        Internal::appendVector( outBytes, agent._desiredVelocity );
+        ByteOrderCodec::appendFloat32( outBytes, agent._linkTraversal._progress );
+        ByteOrderCodec::appendUint32( outBytes, agent._linkTraversal._linkID );
+        vector<uint8> crowdBytes;
+        if ( pCrowd != nullptr && agent._crowdAgentID != NavigationConstant::kInvalidAgentID )
+            (void)pCrowd->writeAgentState( agent._crowdAgentID, crowdBytes ); // 군중에 없는 번호면 빈 바이트 — 되돌린 에이전트는 목적지에서 경로를 찾는다
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( crowdBytes.size() ) );
+        outBytes.insert( outBytes.end(), crowdBytes.begin(), crowdBytes.end() );
+    }
+
+    bool NavAgentCrowdSync::readAgentState( NavMeshAgentComponent* pAgent, ByteReader& reader )
+    {
+        using Internal              = NavAgentCrowdSyncInternal;
+        const uint8 bHasDestination = reader.readUint8();
+        const uint8 moveStatus      = reader.readUint8();
+        const uint8 bOnNavMesh      = reader.readUint8();
+        const uint8 bOnOffMeshLink  = reader.readUint8();
+        float3      arrPosition[5]{};
+        for ( float3& position : arrPosition )
+        {
+            position = Internal::readVector( reader );
+        }
+        const float3  velocity        = Internal::readVector( reader );
+        const float3  desiredVelocity = Internal::readVector( reader );
+        const float32 linkProgress    = reader.readFloat32();
+        const uint32  linkID          = reader.readUint32();
+        vector<uint8> crowdBytes      = reader.readByteVector();
+        const bool    bValid          = bHasDestination <= SW_TRUE && moveStatus <= static_cast<uint8>( NavMoveStatus::Failed ) && bOnNavMesh <= SW_TRUE && bOnOffMeshLink <= SW_TRUE;
+        if ( reader.hasOverflowed() || bValid == false )
+            return false;
+        if ( pAgent == nullptr )
+            return true;
+        NavMeshAgentComponent& agent      = *pAgent;
+        const WorldOrigin&     origin     = agent.getWorldOrigin();
+        agent._bHasDestination            = bHasDestination;
+        agent._moveStatus                 = static_cast<NavMoveStatus>( moveStatus );
+        agent._bOnNavMesh                 = bOnNavMesh;
+        agent._bOnOffMeshLink             = bOnOffMeshLink;
+        agent._destination                = origin.toLocal( arrPosition[0] );
+        agent._agentPosition              = origin.toLocal( arrPosition[1] );
+        agent._nextCorner                 = origin.toLocal( arrPosition[2] );
+        agent._linkTraversal._start       = origin.toLocal( arrPosition[3] );
+        agent._linkTraversal._end         = origin.toLocal( arrPosition[4] );
+        agent._linkTraversal._progress    = linkProgress;
+        agent._linkTraversal._linkID      = linkID;
+        agent._velocity                   = velocity;
+        agent._desiredVelocity            = desiredVelocity;
+        const NavMeshLinkComponent* pLink = bOnOffMeshLink == SW_TRUE && agent._pSceneNavigation != nullptr ? agent._pSceneNavigation->findLink( linkID ) : nullptr;
+        agent._linkType                   = pLink != nullptr ? pLink->getLinkType() : hashed_string{};
+        // 다시 세운 주인(감독의 적)이 건 순간이동 · 목적지 요청은 키의 상태가 덮는다. 군중 바이트가 없으면 군중에 넣을 때 목적지에서 경로를 찾는다.
+        agent._bWarpPending      = SW_FALSE;
+        agent._bDestinationDirty = agent._bHasDestination;
+        agent._pendingCrowdState = std::move( crowdBytes );
         return true;
     }
 

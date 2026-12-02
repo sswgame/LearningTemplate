@@ -12,7 +12,8 @@ Scripts/lint/rules/layers.py
    순환은 두 방향이 모두 있어야 보이므로 저장소 전체 색인(`index_cache` — 바뀐 파일만 다시 뽑는다)으로 판정한다.
 
 파일의 층은 생성기와 같은 함수(`common/layer_table.py`)로 정한다(가장 긴 키가 이긴다):
-- Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`is_test_path`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
+- Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`Test/Unit/Core`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
+- 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 `to_source_form` 으로 모듈 폴더 꼴로 읽어 그 모듈의 층 표를 따른다(생성기 `module_layer_guards` 가 짝을 같은 층 부분에 넣는다).
 - Engine · GameFramework(`Runtime`): `[layer]` 키(파일 또는 폴더 접두어).
 - Editor: 층 이름(`Common/<하위>` · `Common` · 최상위 폴더 · `<root>`)의 `[layer]`.
 
@@ -33,6 +34,7 @@ from common.compile_database import QUOTED_INCLUDE
 from common.config_file import require_config, require_value
 from common.layer_table import (EDITOR_ROOT_LAYER, find_core_layer, find_layer, find_layer_key, get_editor_layer_name, get_layer_table_path, read_core_layer_map,
                                 read_layer_table)
+from common.paths import is_test_path, to_source_form
 from common.project_constants import CPP_LAYERED_SUFFIXES
 from common.cpp_text import strip_code
 from lint.index_cache import open_facts
@@ -64,8 +66,10 @@ def make_editor_layer(table: dict) -> Callable[[str, bool], int | None]:
     return lambda relative, is_includer: map_layer.get(get_editor_layer_name(relative))
 
 
-def find_upward_includes(module: LayerModule, found: Mapping[str, Sequence[str]], read_includes: Callable[[str], Sequence[str] | None]) -> list[str]:
-    """@p found 는 볼 파일(`Source/<root>` 기준 경로) → include 글이다. 있는 헤더인지 · 거쳐 가는 prelude 헤더가 무엇을 include 하는지는 @p read_includes(없는 파일이면 None)로 묻는다."""
+def find_upward_includes(module: LayerModule, found: Mapping[str, Sequence[str]], read_includes: Callable[[str], Sequence[str] | None],
+                         map_display: Mapping[str, str] | None = None) -> list[str]:
+    """@p found 는 볼 파일(`Source/<root>` 기준 경로) → include 글이다. 있는 헤더인지 · 거쳐 가는 prelude 헤더가 무엇을 include 하는지는 @p read_includes(없는 파일이면 None)로 묻는다.
+    @p map_display 는 모듈 기준 경로 → 실제 저장소 경로(단위 테스트 짝)다. 없으면 `Source/<root>/…` 로 적는다."""
     head = module._root + "/"
     list_problem: list[str] = []
     for relative, list_include in found.items():
@@ -86,7 +90,8 @@ def find_upward_includes(module: LayerModule, found: Mapping[str, Sequence[str]]
             target_layer = module._find_layer(target, False)
             if target_layer is not None and target_layer > layer and read_includes(target) is not None:
                 route = f" (`{via}` 를 거쳐)" if via else ""
-                list_problem.append(f"Source/{module._root}/{relative}: {module._name} 층 {layer} 파일이 층 {target_layer} 헤더 `{include}` 를 include 한다{route} — 빌드의 #error 가드가 멈춘다. 필요한 것을 아래로 내리거나 의존을 뒤집는다")
+                display = (map_display or {}).get(relative, f"Source/{module._root}/{relative}")
+                list_problem.append(f"{display}: {module._name} 층 {layer} 파일이 층 {target_layer} 헤더 `{include}` 를 include 한다{route} — 빌드의 #error 가드가 멈춘다. 필요한 것을 아래로 내리거나 의존을 뒤집는다")
     return list_problem
 
 
@@ -171,7 +176,9 @@ class UpwardIncludePart(RulePart):
     def selects(self, path: str) -> bool:
         # 상대 include 는 층 표 밖 모듈(에디터 확장 · 키트)에서도 View · Model 가드를 지나치므로 가드가 놓이는 모듈 전체를 본다. 위 층 판정은 모듈 머리로 거른다.
         # Programs(리플렉션 파서 같은 따로 짓는 도구)는 가드를 받지 않아 뺀다.
-        return path.endswith(CPP_LAYERED_SUFFIXES) and path.startswith("Source/") and not path.startswith("Source/Programs/")
+        # 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 그 모듈의 층 부분에서 지어지므로 모듈 폴더 꼴로 읽는다.
+        source_form = to_source_form(path)
+        return path.endswith(CPP_LAYERED_SUFFIXES) and source_form.startswith("Source/") and not source_form.startswith("Source/Programs/")
 
     def inspect(self, file: SourceFile) -> list[str]:
         return QUOTED_INCLUDE.findall(file.text)
@@ -192,7 +199,10 @@ class UpwardIncludePart(RulePart):
                     return found.get(path, ())   # prelude 가 아닌 헤더는 있는지만 본다
                 return QUOTED_INCLUDE.findall(read_text(self.root / path, errors="replace") or "")
 
-            list_problem += find_upward_includes(module, {path[len(head):]: list_include for path, list_include in found.items() if path.startswith(head)}, read_includes)
+            # Core 테스트는 CMake 가 맨 위 층 부분에 짓는다(Source/Core/CMakeLists.txt) — 위 층이 없다
+            map_module = {to_source_form(path): path for path in found if not (module._name == "Core" and is_test_path(path))}
+            list_problem += find_upward_includes(module, {source[len(head):]: found[path] for source, path in map_module.items() if source.startswith(head)}, read_includes,
+                                                 {source[len(head):]: path for source, path in map_module.items() if source != path})
         return list_problem + find_relative_includes(found, set_repo)
 
     def self_check(self) -> None:
@@ -213,9 +223,9 @@ class UpwardIncludePart(RulePart):
         file_key = dict(map_source, **{"Low/b.h": '#include "Engine/Low/Up.h"\n'})
         assert len(find_case_problems(engine, file_key)) == 1, "더 긴 파일 키가 층을 정한다"
 
-        core = LayerModule("Core", "Core", make_core_layer({"layer": {"Math": 1, "TestFramework": 10}, "sublayer": {}}), frozenset())
-        core_source = {"Math/Tests/TestX.cpp": '#include "Core/TestFramework/T.h"\n', "TestFramework/T.h": "", "pch.h": "", "Math/m.h": '#include "Core/pch.h"\n'}
-        assert find_case_problems(core, core_source) == [], "Core 테스트는 맨 위 부분, 바로 아래 헤더는 가드가 없다"
+        core = LayerModule("Core", "Core", make_core_layer({"layer": {"Math": 1, "Log": 10}, "sublayer": {}}), frozenset())
+        core_source = {"Run.cpp": '#include "Core/Log/L.h"\n', "Log/L.h": "", "pch.h": "", "Math/m.h": '#include "Core/pch.h"\n'}
+        assert find_case_problems(core, core_source) == [], "Core 바로 아래 .cpp 는 맨 위 부분, 바로 아래 헤더는 가드가 없다"
 
         editor = LayerModule("Editor", "Editor", make_editor_layer({"layer": {"Common": 0, "Common/Workspace": 2, "Panels": 6}}),
                              frozenset({"Editor/Common/Workspace/Leaf.h"}))
@@ -258,7 +268,8 @@ class SameLayerCyclePart(RulePart):
 
 TARGET_LAYERS_FILE = "Config/Rules/Layers/TargetLayers.toml"
 NAME_GUARDS = {"Core": "core", "Engine": "engine", "GameFramework/Runtime": "gameframework", "DevTools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
-TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(?:[A-Z][A-Z0-9_]*\s+)*(\w+)\s*(?:final\s*)?(?::(?!:)|\{)")
+# 밖에서 정의하는 안쪽 형식(`struct Owner::Event {`)은 끝 이름으로 센다 — 헤더의 안쪽 전방 선언(`struct Event;`)이 그 정의를 찾는다
+TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(?:[A-Z][A-Z0-9_]*\s+)*(?:\w+\s*::\s*)*(\w+)\s*(?:final\s*)?(?::(?!:)|\{)")
 TYPE_NAME_USE = re.compile(r"(?:\bfriend\s+(?:class|struct)\s+(?:\w+::)*(\w+)\s*;)|(?:(?:^|[;{}])[ \t]*(?:class|struct)\s+(?:[A-Z][A-Z0-9_]*\s+)*(\w+)\s*;)", re.MULTILINE)
 # friend 함수 선언(`friend void Up::f();` · `friend R ns::f( … );`)의 한정 이름 — 함수 이름 앞의 `X::` 들(클래스 · 이름공간)
 FRIEND_FUNCTION = re.compile(r"\bfriend\s+(?!class\b|struct\b)[^;{}()]*?((?:\w+\s*::\s*)+)(?:operator\s*[^\s(]+|~?\w+)\s*\(")
@@ -284,7 +295,8 @@ def find_upward_names(found: Mapping[str, Sequence[str]], map_definition: Mappin
     정의가 모두 그 타깃이 볼 수 없는 접두어 아래면 위 층 이름이다. 같은 이름이 볼 수 있는 곳에도 있으면 어느 쪽인지 모르므로 넘긴다(정의가 없는 서드파티 이름도)."""
     list_problem: list[str] = []
     for path, list_name in found.items():
-        target = next((target for target in sorted(map_guard, key=len, reverse=True) if path.startswith(f"Source/{target}/")), None)
+        source_form = to_source_form(path)   # 단위 테스트 짝은 그 모듈 타깃에서 지어진다
+        target = next((target for target in sorted(map_guard, key=len, reverse=True) if source_form.startswith(f"Source/{target}/")), None)
         if target is None:
             continue
         tuple_denied = tuple(prefix + "/" for prefix in map_guard[target])
@@ -301,7 +313,7 @@ class UpwardNamePart(RulePart):
     key = "names"
 
     def selects(self, path: str) -> bool:
-        return path.endswith(CPP_LAYERED_SUFFIXES) and path.startswith(tuple(f"Source/{target}/" for target in NAME_GUARDS))
+        return path.endswith(CPP_LAYERED_SUFFIXES) and to_source_form(path).startswith(tuple(f"Source/{target}/" for target in NAME_GUARDS))
 
     def inspect(self, file: SourceFile) -> list[str]:
         return find_type_name_uses(file.code)
@@ -329,6 +341,7 @@ class UpwardNamePart(RulePart):
         functions = "friend void Up::run();\nfriend sw::string editor::Panel::name( int ) const;\nfriend bool Op::operator==( const A& );\nfriend void local( Up& );\n"
         assert find_type_name_uses(functions) == ["Op", "Panel", "Up", "editor"], "friend 함수는 함수 이름 앞의 한정 이름만(반환 형식 · 한정 없는 함수는 넘긴다)"
         assert find_type_definitions("class SW_API Up final : public X {};\nstruct Low{};\nclass Fwd;\nstd::a::b c;") == ["Low", "Up"]
+        assert find_type_definitions("struct Owner::Inner\n{\n};\n") == ["Inner"], "밖에서 정의하는 안쪽 형식"
         assert find_type_definitions("namespace sw::editor {\nnamespace inner { }\n}") == ["editor", "inner", "sw"], "이름공간도 정의로 센다"
         map_space = {"editor": ["Editor/E.cpp"], "sw": ["Core/C.h", "Editor/E.cpp"]}
         list_space = find_upward_names({"Source/Engine/k.h": find_type_name_uses("friend void sw::editor::open();\n")}, map_space, {"Engine": ["Editor"]})

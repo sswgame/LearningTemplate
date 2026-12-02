@@ -42,7 +42,7 @@
 	<AdvanceSimulation frames="1"/>
 	<DevCommand line="object.place Walker 16 0.05 -18"/> <!-- 사진에서 발자국을 가리지 않는 자리(무대 밖 돌 바닥) -->
 	<WaitUntil watch="Surface.ObjectLastFootstep" target="Walker" is="Stone" timeoutSeconds="5"/>
-	<Screenshot file="dirt_footprints.ppm" stability="Assets"/>
+	<Screenshot file="dirt_footprints.ppm"/>
 
 	<!-- ② 돌(마름) -->
 	<AdvanceSimulation frames="1"/>

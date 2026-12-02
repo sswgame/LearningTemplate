@@ -6,11 +6,12 @@
 #include "Core/Foundation/Constants.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/TestFramework/TestReportWriter.h"
 
 #include "Engine/Reflection/EnumNameCache.h"
 
 #include "sw/config/AutomationReportKeys.gen.h"
+
+#include "Framework/TestReportWriter.h"
 
 namespace sw
 {

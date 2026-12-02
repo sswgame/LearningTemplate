@@ -7,7 +7,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Input/Map/CommonInputActions.h"
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
@@ -23,7 +22,7 @@
 
 namespace sw
 {
-    class GameInputView;
+    class GameModeInput;
     class GameObjectManager;
     class MonsterCollectorGameModeComponent;
     class MonsterCollectorHUDViewModel;
@@ -52,8 +51,8 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
         void updateAvatar( GameObjectManager& manager, MonsterCollectorGameModeComponent& director );
         void submitInput( const GameModeInput& input, MonsterCollectorGameModeComponent& director );
-        void submitExploreInput( MonsterCollectorGameModeComponent& director, const GameInputView& input );
-        void submitBattleInput( MonsterCollectorGameModeComponent& director, const GameInputView& input );
+        void submitExploreInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input );
+        void submitBattleInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input );
         /** @brief 고른 기술을 나선 개체의 빈 슬롯이 아닌 것으로 맞추고, `Move` 축을 한 번 기울였으면 다음 기술로 옮깁니다. */
         void updateMoveSlot( const MonsterCollectorGameModeComponent& director, float32 axis );
         void updateHUD( const MonsterCollectorGameModeComponent& director );
@@ -167,7 +166,7 @@ namespace sw
             submitBattleInput( director, input );
     }
 
-    void MonsterCollectorAvatarComponent::submitExploreInput( MonsterCollectorGameModeComponent& director, const GameInputView& input )
+    void MonsterCollectorAvatarComponent::submitExploreInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input )
     {
         // 쉼터 밖은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
@@ -189,7 +188,7 @@ namespace sw
         _moveSlot = ( ( _moveSlot + fresh ) % moveCount + moveCount ) % moveCount;
     }
 
-    void MonsterCollectorAvatarComponent::submitBattleInput( MonsterCollectorGameModeComponent& director, const GameInputView& input )
+    void MonsterCollectorAvatarComponent::submitBattleInput( MonsterCollectorGameModeComponent& director, const GameModeInput& input )
     {
         updateMoveSlot( director, input.getVector2D( _moveAction )._x );
         // 쓸 수 없는 명령(빈 볼 · 교체 대기 중의 기술)은 디렉터가 거절하고 판은 그대로다.

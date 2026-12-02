@@ -53,14 +53,15 @@ def normalize_path(path_string: PathLike) -> str:
     return Path(path_string).as_posix()
 
 
-UNIT_TEST_ROOT = "Test/Unit/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Source/Engine/Audio/Tests/X.cpp` → `Test/Unit/Engine/Audio/X.cpp`)
+UNIT_TEST_ROOT = "Test/Unit/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Test/Unit/Engine/Audio/X.cpp` 는 `Source/Engine/Audio/` 의 테스트)
+CODE_ROOTS = ("Source/", UNIT_TEST_ROOT, "Test/Framework/")   # 코드 규칙을 지키는 C++ 뿌리(제품 · 단위 테스트 · 테스트 틀). `Test/Integration/` 은 띄워 보는 드라이버 · 파서 픽스처(일부러 규칙을 어긴다)라 뺀다
 
 
 def is_test_path(path_string: PathLike) -> bool:
-    """저장소 기준 경로가 테스트 소스인지. `Test/` 아래 전부와, 옮기기 전 자리인 `Tests/` 폴더 안이다.
+    """저장소 기준 경로가 테스트 소스(`Test/` 아래)인지.
     CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake) · C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h)와 같은 자리를 본다."""
     text = normalize_path(path_string)
-    return text.startswith("Test/") or "/Tests/" in f"/{text}"
+    return text.startswith("Test/")
 
 
 def find_module_path(path_string: PathLike) -> str | None:
@@ -70,6 +71,13 @@ def find_module_path(path_string: PathLike) -> str | None:
         if text.startswith(root):
             return text[len(root):]
     return None
+
+
+def to_source_form(path_string: PathLike) -> str:
+    """단위 테스트 짝 경로(`Test/Unit/<모듈 경로>`)를 모듈 폴더 꼴(`Source/<모듈 경로>`)로 바꾼다. 나머지는 그대로다.
+    모듈 폴더에 묶인 규칙(낱말 범위 · 기능 폴더 고르기)이 테스트를 그 모듈의 것으로 읽게 한다(실행기 TestRunner 도 두 꼴을 같게 읽는다)."""
+    text = normalize_path(path_string)
+    return f"Source/{text[len(UNIT_TEST_ROOT):]}" if text.startswith(UNIT_TEST_ROOT) else text
 
 
 def expand_path_template(template: str, extras: dict[str, str] | None = None) -> str:

@@ -34,7 +34,7 @@ from common.cook_contract_config import COOK_CONTRACT_CONFIG_RELATIVE, CookContr
 from generate.cmake_constants import generate_cmake_constants  # noqa: E402
 from generate.cook_contract import generate_cook_contract  # noqa: E402
 from generate.generator_output import format_cmake_set  # noqa: E402
-CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # IntegrationTests/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
+CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # Test/Integration/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
 CMAKE = ""
 
 

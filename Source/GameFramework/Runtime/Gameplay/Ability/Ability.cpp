@@ -10,6 +10,8 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -33,6 +35,7 @@ namespace sw
         , _bTriggeredByEvent{ SW_FALSE }
         , _bInputPressed{ SW_FALSE }
         , _bEnding{ SW_FALSE }
+        , _bRestoringActivation{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -89,6 +92,8 @@ namespace sw
     {
         if ( _pAbilitySystem == nullptr || isActive() == false )
             return false;
+        if ( isRestoringActivation() )
+            return true; // 비용은 이미 치렀고 쿨다운 이펙트는 복원한 상태에 들어 있다
         if ( isOnCooldown() || canAffordCost() == false )
             return false;
 
@@ -157,10 +162,14 @@ namespace sw
         return _pAbilitySystem->makeOutgoingSpecByID( effectID, _level );
     }
 
+    // 다시 세우는 발동은 이펙트를 걸지 않는다. 그때 건 이펙트(주인 · 대상 것 모두)는 복원한 상태에 이미 들어 있다.
+    // 핸들은 그 복원한 이펙트의 것을 돌려준다. 핸들을 들고 있다가 끝날 때 떼는 어빌리티가 처음 발동과 같은 이펙트를 뗀다.
     ActiveEffectHandle Ability::applyEffectSpecToOwner( const AbilityEffectSpec& spec )
     {
-        if ( _pAbilitySystem == nullptr )
+        if ( _pAbilitySystem == nullptr || spec.isValid() == false )
             return ActiveEffectHandle{};
+        if ( isRestoringActivation() )
+            return _pAbilitySystem->findActiveEffectFromSource( spec._pDef->_id, spec._context._sourceName );
         return _pAbilitySystem->applyGameplayEffectSpecToSelf( spec );
     }
 
@@ -168,12 +177,14 @@ namespace sw
     {
         if ( _pAbilitySystem == nullptr )
             return ActiveEffectHandle{};
+        if ( isRestoringActivation() )
+            return pTarget != nullptr && spec.isValid() ? pTarget->findActiveEffectFromSource( spec._pDef->_id, spec._context._sourceName ) : ActiveEffectHandle{};
         return _pAbilitySystem->applyGameplayEffectSpecToTarget( spec, pTarget );
     }
 
     void Ability::applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target )
     {
-        if ( _pAbilitySystem != nullptr )
+        if ( _pAbilitySystem != nullptr && isRestoringActivation() == false )
             _pAbilitySystem->applyGameplayEffectSpecToTarget( spec, target );
     }
 
@@ -234,6 +245,98 @@ namespace sw
         if ( _pAbilitySystem != nullptr )
             _pAbilitySystem->handleAbilityActivated( *this );
         activateAbility( pTriggerEvent );
+    }
+
+    void Ability::captureActivation( vector<uint8>& outBytes )
+    {
+        Archive archive;
+        {
+            StateIO          io( archive );
+            uint8            bTriggered = _bTriggeredByEvent;
+            AbilityEventData event      = _triggerEventData;
+            serializeTriggerEvent( io, bTriggered, event );
+            serializeActivation( io ); // 쓰기는 값을 바꾸지 않는다(`StateIO::writeObject` 와 같은 약속)
+        }
+        archive.writeData( outBytes );
+    }
+
+    bool Ability::resumeActivation( bool bInputPressed, const vector<uint8>& activationBytes )
+    {
+        Archive          archive( activationBytes.data(), static_cast<uint64>( activationBytes.size() ) );
+        StateIO          io( archive );
+        uint8            bTriggered = SW_FALSE;
+        AbilityEventData event;
+        serializeTriggerEvent( io, bTriggered, event );
+        if ( io.isOk() == false )
+            return false; // 아직 아무것도 바꾸지 않았다
+
+        _bInputPressed        = bInputPressed ? SW_TRUE : SW_FALSE;
+        _bRestoringActivation = SW_TRUE;
+        beginActivation( bTriggered == SW_TRUE ? &event : nullptr ); // 같은 이벤트로 다시 세워야 이벤트를 읽는 구현이 같은 단계 · 같은 작업을 만든다
+        _bRestoringActivation = SW_FALSE;
+        if ( isActive() == false )
+            return false; // 다시 세우는 `activateAbility` 가 바로 끝냈다 — 기록과 다른 단계다
+
+        serializeActivation( io );
+        io.end();
+        if ( io.isOk() )
+            return true;
+        cancelAbility();
+        return false;
+    }
+
+    void Ability::serializeTriggerEvent( StateIO& io, uint8& inoutTriggered, AbilityEventData& inoutEvent ) const
+    {
+        io.flag( inoutTriggered );
+        if ( inoutTriggered == SW_FALSE || io.isOk() == false )
+            return;
+        // 태그는 글자로 싣는다(`TagID` 의 id 는 문자열 해시라 실행이 달라도 같은 글자면 같은 태그다).
+        const auto serializeTags = [&io]( TagContainer& inoutTags )
+        {
+            vector<hashed_string> listName;
+            for ( const TagID& tag : inoutTags.getTags() )
+            {
+                listName.push_back( hashed_string( tag.getString() ) );
+            }
+            io.list( listName );
+            if ( io.isWriting() )
+                return;
+            inoutTags.clear();
+            for ( const hashed_string& name : listName )
+            {
+                inoutTags.addTag( TagID::request( name.view() ) );
+            }
+        };
+        hashed_string eventTag = inoutEvent._eventTag.isValid() ? hashed_string( inoutEvent._eventTag.getString() ) : hashed_string{};
+        io.value( eventTag );
+        io.value( inoutEvent._magnitude );
+        serializeTags( inoutEvent._instigatorTags );
+        serializeTags( inoutEvent._targetTags );
+        // 핸들은 실행마다 다른 값이라 주인(이 어빌리티의 아바타)을 가리킬 때만 그 뜻으로 싣는다. 다른 오브젝트는 무효 핸들로 다시 세운다.
+        const GameObject*      pAvatar     = getAvatar();
+        const GameObjectHandle owner       = pAvatar != nullptr ? pAvatar->getHandle() : GameObjectHandle{};
+        uint8                  bInstigator = owner.isValid() && inoutEvent._instigator == owner ? SW_TRUE : SW_FALSE;
+        uint8                  bTarget     = owner.isValid() && inoutEvent._target == owner ? SW_TRUE : SW_FALSE;
+        io.flag( bInstigator );
+        io.flag( bTarget );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        inoutEvent._eventTag   = eventTag.empty() ? TagID{} : TagID::request( eventTag.view() );
+        inoutEvent._instigator = bInstigator == SW_TRUE ? owner : GameObjectHandle{};
+        inoutEvent._target     = bTarget == SW_TRUE ? owner : GameObjectHandle{};
+    }
+
+    void Ability::serializeActivation( StateIO& io )
+    {
+        uint32 taskCount = getActiveTaskCount();
+        io.value( taskCount );
+        if ( io.check( taskCount == getActiveTaskCount() ) == false )
+            return; // 다시 세운 발동이 다른 단계의 작업을 만들었다 — 단계를 바꾸는 구현은 재정의한다
+        for ( const unique_ptr<AbilityTask>& pTask : _listTask )
+        {
+            if ( pTask != nullptr && pTask->isFinished() == false )
+                pTask->serializeState( io );
+        }
     }
 
     void Ability::finishActivation( bool bWasCancelled )

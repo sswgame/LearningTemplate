@@ -207,7 +207,7 @@ namespace sw
 
     private:
         friend class ShaderLoadOperation;
-        friend struct ShaderCacheTestAccess; ///< 테스트가 공급자를 잠시 가짜로 바꾼다(`Tests/FakeShaderBytecodeScope.h`)
+        friend struct ShaderCacheTestAccess; ///< 테스트가 공급자를 잠시 가짜로 바꾼다(`Test/Unit/Engine/Graphics/Shader/Compile/FakeShaderBytecodeScope.h`)
 
         /** @brief 디스크를 읽지 않는 스레드의 요청을 대신 도는 로드 스레드입니다. 완전한 타입은 cpp 에만 있습니다. */
         struct LoadThread;

@@ -611,7 +611,7 @@ namespace sw
     {
         const float4x4 world = getWorldMatrix();
         outCenter            = float3::transform( getLocalBoundsCenter(), world ); // 구의 중심은 메시 상자 중심이다(`Mesh::getBoundingRadius`)
-        outRadius            = getBoundsRadius() * world.getMaximumAxisScale();    // GPU 컬링(`GPUSceneBuilder`)과 같은 구
+        outRadius            = getBoundsRadius() * world.getMaximumAxisLength();   // GPU 컬링(`GPUSceneBuilder`)과 같은 구
         return true;
     }
 

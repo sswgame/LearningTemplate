@@ -114,6 +114,7 @@ namespace sw
      * @brief 오너 위치 둘레 `_regionSize`(0 이면 아래 지형 전체)에 레이어마다 배치를 계산하고, (레이어, 메시, 셀)마다 `MeshInstanceBatch` 하나로 그립니다.
      * @details 배치는 결정적이라(같은 규칙, 시드, 지형이면 같은 인스턴스) 씬에는 규칙만 저장하고 로드할 때 다시 계산한다. 쿠킹이 인스턴스를 베이크하지
      *          않아도 같은 숲이 나온다(언리얼 PCG 의 런타임 생성에 해당한다). 표면은 오너 아래 지형(`TerrainComponent`)이고, 없으면 오너 높이의 평면이다.
+     *          길 · 건물 자리처럼 비울 곳은 Foliage 채널 마스크 볼륨(`MaskVolumeComponent`)으로 정한다(언리얼 Procedural Foliage Blocking Volume 자리).
      *          셀(`_cellSize`)은 컬링 단위다. 카메라에서 레이어의 페이드 끝보다 먼 셀은 배치를 숨기고(GPUScene 에 올리지 않는다), 가까운 셀은
      *          GPU 컬링이 인스턴스마다 절두체로 거른다. 페이드 구간에서는 정점 셰이더가 인스턴스를 뿌리 쪽으로 줄여 사라지게 한다.
      *          레이어의 `_impostorStart` 보다 먼 셀은 메시 대신 그 메시의 팔면체 임포스터(쿠킹이 구운 LOD 사슬의 마지막 단계, `MeshImpostor`)를 인스턴스 쿼드로 그린다
@@ -223,7 +224,6 @@ namespace sw
         uint32 getLayerCount() const { return static_cast<uint32>( _listLayer.size() ); }
         /** @brief 레이어 @p layerIndex 입니다(`getLayerCount` 보다 작아야 한다). */
         const FoliageLayer& getLayer( uint32 layerIndex ) const { return _listLayer[layerIndex]; }
-        void                setExclusions( const vector<PlacementExclusion>& listExclusion ) { _listExclusion = listExclusion; }
         void                setRegionSize( const float2& size ) { _regionSize = size; }
         void                setCellSize( float32 cellSize ) { _cellSize = cellSize; }
 
@@ -280,8 +280,12 @@ namespace sw
 
         /** @brief 배치를 계산할 평면 사각형을 반환합니다. 크기가 0 이면 아래 지형 전체이고, 지형도 없으면 빈 사각형입니다. */
         PlacementRegion computeRegion() const;
-        /** @brief 제외 영역을 지금 월드 원점 기준으로 옮긴 것입니다(데이터는 절대 자리다). */
-        vector<PlacementExclusion> makeLocalExclusions() const;
+        /**
+         * @brief 씬의 Placement 채널 마스크 볼륨 모양입니다(`MaskVolumeComponent::collectPlacedShapes`). 게임 스레드에서 짓기 앞에 한 번 모은다.
+         * @details shortcut: 짓는 때의 볼륨만 본다. 뒤에 놓거나 옮긴 볼륨은 다음 `rebuildFoliage` 까지 반영되지 않는다(언리얼 Procedural Foliage Blocking Volume 도
+         *          시뮬레이션 때 읽는다). 볼륨을 플레이 중에 움직이는 게임이 생기면 볼륨 세대를 `FoliageTerrainFollowerSubsystem` 이 따라가게 한다.
+         */
+        vector<PlacedVolumeShape> collectExclusionShapes() const;
         /** @brief 셀 배치 모두를 더티로 표시합니다. 활성 상태가 바뀌었을 때 호출합니다. */
         void markCellsDirty();
         /**
@@ -300,9 +304,10 @@ namespace sw
         /**
          * @brief 레이어 @p layerIndex 의 배치를 계산합니다. 지형 위면 후보 판정을 @p pCandidates(그 레이어의 `_listLayerCandidate` 칸)에 들고, @p pDirtyArea 가 있으면 그 안의 후보만 다시 판정합니다.
          * @param pTerrain 표면 지형입니다. nullptr 이면 오너 높이의 평면이고 후보 판정을 들지 않습니다.
+         * @param listExclusion 부르는 쪽이 게임 스레드에서 모은 제외 모양입니다(`collectExclusionShapes`). 워커가 씬 레지스트리를 읽지 않게 넘겨받는다.
          */
-        void computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea, vector<PlacementCandidate>* pCandidates,
-                                    vector<PlacementInstance>& outListInstance ) const;
+        void computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
+                                    vector<PlacementCandidate>* pCandidates, vector<PlacementInstance>& outListInstance ) const;
         /** @brief 레이어마다 `computeLayerInstances` 를 워커에 나눠 돌리고 모두 끝날 때까지 기다립니다(레이어끼리 독립이다). 결과는 레이어 순서다. */
         void computeAllLayerInstances( const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea, vector<vector<PlacementInstance>>& outListLayerInstance );
         /** @brief 레이어 @p layerIndex 의 배치를 셀로 나눠, 내용이 바뀐 셀만 배치를 새로 만들고 없어진 셀은 놓습니다. */
@@ -328,8 +333,6 @@ namespace sw
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )
         vector<FoliageLayer> _listLayer{};
-        PROPERTY( Category = "Foliage", DisplayName = "Exclusions", Tooltip = "Areas left empty (paths, buildings, water)" )
-        vector<PlacementExclusion> _listExclusion{};
         PROPERTY( Category = "Foliage", DisplayName = "Region Size", Units = m, Tooltip = "Extent around the owner; zero covers the terrain below" )
         float2 _regionSize{ 0.0f, 0.0f };
         PROPERTY( Category = "Foliage", DisplayName = "Cell Size", Min = 4.0, Units = m, Tooltip = "Culling cell (one instance batch per mesh and cell)" )

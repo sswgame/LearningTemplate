@@ -129,6 +129,7 @@ namespace sw
     class SW_API UISubsystem final : public Subsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
         UISubsystem();
         ~UISubsystem() override;
         UISubsystem( const UISubsystem& )            = delete;

@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -21,18 +22,13 @@ namespace sw
 {
     namespace
     {
-        /** @brief 자리 하나에 모델 · 크기 · 요를 정해 목록에 넣습니다. 제외 원 안이면 모델만 꺼내고 넣지 않는다. */
+        /** @brief 자리 하나에 모델 · 크기 · 요를 정해 목록에 넣습니다. 마스크 모양 안이면 모델만 꺼내고 넣지 않는다(뒤 자리의 난수가 밀리지 않게). */
         void plant( const PropScatterParams& params, const float3& position, GameRandom& inoutRandom, vector<PropScatterPlacement>& outListPlacement )
         {
             const optional<int32> modelIndex = inoutRandom.pickWeightedIndex( params._listModel, []( const PropScatterModel& model )
             { return model._weight; } );
-            for ( const PropScatterExclusion& exclusion : params._listExclusion )
-            {
-                const float32 deltaX = position._x - exclusion._center._x;
-                const float32 deltaZ = position._z - exclusion._center._z;
-                if ( deltaX * deltaX + deltaZ * deltaZ < exclusion._radius * exclusion._radius )
-                    return;
-            }
+            if ( PlacementScatter::isExcluded( params._listMaskShape, position ) )
+                return;
             PropScatterPlacement placement;
             placement._position = position;
             placement._scale    = params._scaleMin + inoutRandom.nextFloat() * ( params._scaleMax - params._scaleMin );
@@ -151,26 +147,18 @@ namespace sw
         {
             listWeight.push_back( model._weight );
         }
-        vector<PlacementExclusion> listExclusion;
-        listExclusion.reserve( params._listExclusion.size() );
-        for ( const PropScatterExclusion& exclusion : params._listExclusion )
-        {
-            PlacementExclusion circle;
-            circle._center = float2{ exclusion._center._x, exclusion._center._z };
-            circle._radius = exclusion._radius;
-            listExclusion.push_back( circle );
-        }
         PlacementRegion region;
         region._min = float2{ params._regionMin._x, params._regionMin._z };
         region._max = float2{ params._regionMax._x, params._regionMax._z };
-        vector<PlacementInstance> listInstance;
-        PlacementScatter::scatter( params._rule, region, pSurface, listExclusion, listWeight, listInstance );
+        // 표면이 없으면 영역 y 의 평면이다 — 마스크 모양 · 높이 필터가 놓을 높이를 그대로 본다.
+        const FlatPlacementSurface flat( params._regionMin._y );
+        vector<PlacementInstance>  listInstance;
+        PlacementScatter::scatter( params._rule, region, pSurface != nullptr ? pSurface : &flat, params._listMaskShape, listWeight, listInstance );
         outListPlacement.reserve( listInstance.size() );
         for ( const PlacementInstance& instance : listInstance )
         {
             PropScatterPlacement placement;
-            // 표면이 없으면 높이 0 평면이다 — 영역의 y 에 얹는다.
-            placement._position   = float3{ instance._planePosition._x, instance._height + ( pSurface == nullptr ? params._regionMin._y : 0.0f ), instance._planePosition._y };
+            placement._position   = float3{ instance._planePosition._x, instance._height, instance._planePosition._y };
             placement._scale      = instance._scale;
             placement._yaw        = instance._yaw;
             placement._modelIndex = instance._entryIndex;
@@ -207,20 +195,28 @@ namespace sw
     PropScatterParams PropScatterComponent::makeParams() const
     {
         PropScatterParams params;
-        params._listModel     = _listModel;
-        params._listExclusion = _listExclusion;
-        params._regionMin     = _regionMin;
-        params._regionMax     = _regionMax;
+        params._listModel = _listModel;
+        params._regionMin = _regionMin;
+        params._regionMax = _regionMax;
         // 데이터의 영역은 절대 자리다 — 지금 월드 원점 기준으로 놓는다(놓은 소품은 루트라 원점이 옮겨지면 함께 옮는다).
-        const GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getManager() : nullptr;
+        GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         if ( pManager != nullptr )
         {
             const WorldOrigin& origin = pManager->getWorldOrigin();
             params._regionMin         = origin.toLocal( _regionMin );
             params._regionMax         = origin.toLocal( _regionMax );
-            for ( PropScatterExclusion& exclusion : params._listExclusion )
+            // 마스크 볼륨은 월드에 놓인다. 소품은 씬 컴포넌트 아래 로컬로 서므로(`spawnProps`) 볼륨을 그 좌표로 옮겨 같은 자리를 비운다.
+            // shortcut: 시작할 때의 볼륨만 본다. 플레이 중 옮긴 볼륨은 다음 시작까지 반영되지 않는다(식생 `collectExclusionShapes` 와 같다).
+            MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Placement, params._listMaskShape );
+            const SceneComponent* const pFrame = pOwner->getPrimarySceneComponent();
+            if ( pFrame != nullptr )
             {
-                exclusion._center = origin.toLocal( exclusion._center );
+                const float4x4 frameToWorld = pFrame->getWorldMatrix();
+                for ( PlacedVolumeShape& shape : params._listMaskShape )
+                {
+                    shape = shape.toFrameSpace( frameToWorld );
+                }
             }
         }
         params._spacing      = _spacing;

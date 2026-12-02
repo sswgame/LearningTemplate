@@ -39,7 +39,7 @@ namespace sw
             static bool isUnitTestRequested( const CommandLine& commandLine ) { return isFlagGiven( commandLine, CommandLineArgument::TEST ); }
 
             /**
-             * @brief `--test` — 엔진 안 단위 테스트(`<기능>/Tests/` 의 `SW_TEST_CASE`)를 돌린다.
+             * @brief `--test` — 엔진 안 단위 테스트(`Test/Unit/<모듈 경로>/` 의 `SW_TEST_CASE`)를 돌린다.
              * @details 모든 모듈이 올라온 뒤(ModuleLoadStage)라 엔진 · GameFramework · 키트 · 게임의 케이스가 다 등록돼 있고, 엔진 서비스가 서 있다.
              *          창 · RHI 는 세우지 않는다 — 그림이 필요한 확인은 시나리오다.
              */

@@ -196,7 +196,7 @@ namespace sw
         float3     scale{};
         quaternion rotation{};
         float3     translation{};
-        pRoot->getWorldMatrix().decompose( scale, rotation, translation );
+        (void)pRoot->decomposeWorldMatrix( translation, rotation, scale );
         return SubLevelPlacement{ anchor.getManager()->getWorldOrigin().toAbsolute( pRoot->getWorldPosition() ), rotation.getEulerAngles() };
     }
 

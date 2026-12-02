@@ -82,7 +82,7 @@ from pathlib import Path
 from typing import Iterable, Mapping
 
 from common.git import search_tracked_files
-from common.paths import is_test_path
+from common.paths import is_test_path, to_source_form
 from common.cpp_text import BODY_OPEN, find_param_list_end, get_line_of, is_our_cpp, match_brace, strip_code
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, SourceFile
@@ -1065,7 +1065,7 @@ def load_delegate_names(project_root: str) -> frozenset[str]:
 
 def find_bare_delegate_create_problems(code: str, relative: str, names: frozenset[str] | None = None) -> list[tuple[int, str]]:
     """델리게이트형의 맨 create 를 막는다(규칙 12). 이름 표는 맨 create 모양이 있는 파일에서만 모은다."""
-    if relative.startswith(DELEGATE_FOLDER):
+    if to_source_form(relative).startswith(DELEGATE_FOLDER):   # 델리게이트 자신과 그 단위 테스트(`Test/Unit/Core/Delegate/`)
         return []
     list_match = list(DELEGATE_CREATE.finditer(code))
     if list_match and names is None:

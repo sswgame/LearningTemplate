@@ -82,6 +82,8 @@ namespace sw
          * @param bHistoryReadable 지난 froxel 기록을 읽을 수 있다(처음 · 컷 · 쉬던 패스를 다시 켠 첫 프레임은 false — 기록 비율 0 으로 이번 표본만 남는다)
          */
         float4 makeTemporalParams( bool bHistoryReadable ) const;
+        /** @brief froxel 기록 비율(`VolumetricFogSettings::_historyWeight`)입니다. froxel 패스가 기록에 적어 정착 조건 `RenderHistoryConvergence` 가 읽는다(`FrameRecorder::declarePassHistoryWeight`). */
+        float32 getHistoryWeight() const { return _historyWeight; }
         /** @brief 이번 프레임 froxel 주입이 읽는 지역 안개 볼륨 수입니다(`FrameRenderer::uploadLocalFogVolumes` 가 올린 수 — `g_FogVolumeTemporal.z`). */
         void setLocalVolumeCount( uint32 count ) { _localVolumeCount = count; }
         /** @brief 그 수입니다. 0 이면 froxel 패스가 지역 볼륨 버퍼를 걸지 않는다. */

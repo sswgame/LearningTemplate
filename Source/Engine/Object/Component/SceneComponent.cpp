@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/WorldOrigin.h"
@@ -20,11 +21,11 @@
 
 namespace sw
 {
-#if defined( SW_DO_CHECKS )
     namespace
     {
         struct SceneComponentInternal
         {
+#if defined( SW_DO_CHECKS )
             /** @brief 로컬 값 칸(`SceneTransformPage::kLocal*`)의 이름입니다. */
             static const utf8* getLocalValueName( uint8 bit )
             {
@@ -32,9 +33,27 @@ namespace sw
                     return "position";
                 return bit == SceneTransformPage::kLocalRotation ? "rotation" : "scale";
             }
+#endif
+
+            /**
+             * @brief 행렬에서 푼 배율 @p fromMatrix 의 크기를 정확한 값 @p exact 로 맞춥니다. 거울 부호는 행렬 쪽을 둔다.
+             * @details 회전한 행렬의 축 길이는 몇 ulp 흔들린다(배율 1 이 0.99999994). 차이가 `kLooseEpsilon` 상대 허용치 안이면 반올림으로 보고 @p exact 를 쓰고,
+             *          넘으면(기울임, 정말 바뀐 배율) 행렬 값을 둔다.
+             */
+            static float3 snapToExactScale( const float3& fromMatrix, const float3& exact )
+            {
+                const auto snap = []( float32 matrixValue, float32 exactValue )
+                {
+                    const float32 magnitude = MathUtil::abs( exactValue );
+                    const bool    bRounding = MathUtil::abs( MathUtil::abs( matrixValue ) - magnitude ) <= MathUtil::kLooseEpsilon * MathUtil::max( 1.0f, magnitude );
+                    if ( bRounding == false )
+                        return matrixValue;
+                    return matrixValue < 0.0f ? -magnitude : magnitude;
+                };
+                return float3{ snap( fromMatrix._x, exact._x ), snap( fromMatrix._y, exact._y ), snap( fromMatrix._z, exact._z ) };
+            }
         };
     } // namespace
-#endif
 
     SceneComponent::SceneComponent()
         : _pTransformPage{ nullptr }
@@ -304,10 +323,33 @@ namespace sw
         float3         scale{};
         quaternion     rotation{};
         float3         translation{};
-        localMatrix.decompose( scale, rotation, translation );
+        localMatrix.decomposeLossy( scale, rotation, translation );
         setLocalPosition( translation );
         setLocalRotation( rotation.getEulerAngles() );
-        setLocalScale( scale );
+        // 배율을 바꾸지 않는 쓰기(카메라 lookAt, 부모 아래 물리 자세)가 반올림 차이만큼 로컬 배율을 끌고 가 상태 해시를 바꾸지 않게 한다.
+        setLocalScale( SceneComponentInternal::snapToExactScale( scale, getLocalScale() ) );
+    }
+
+    float3 SceneComponent::getWorldScale() const
+    {
+        float3 composed = getLocalScale();
+        for ( const SceneComponent* pParent = _pParent; pParent != nullptr; pParent = pParent->_pParent )
+        {
+            composed = float3::multiply( composed, pParent->getLocalScale() );
+        }
+        return composed;
+    }
+
+    bool SceneComponent::decomposeWorldMatrix( float3& outPosition, quaternion& outRotation, float3& outScale ) const
+    {
+        float3 scale{};
+        if ( getWorldMatrix().decomposeLossy( scale, outRotation, outPosition ) == false )
+        {
+            outScale = scale;
+            return false;
+        }
+        outScale = SceneComponentInternal::snapToExactScale( scale, getWorldScale() );
+        return true;
     }
 
     double3 SceneComponent::getWorldPositionLwc() const

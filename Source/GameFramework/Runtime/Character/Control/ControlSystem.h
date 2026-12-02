@@ -20,7 +20,9 @@
 
 namespace sw
 {
+    class BitWriter;
     class ControllerComponent;
+    class GameObject;
     class GameObjectManager;
     class IInputCaptureQuery;
     class InputSubsystem;
@@ -69,6 +71,12 @@ namespace sw
          * @details 오브젝트를 만들기 때문에 게임 스레드의 틱 밖에서 불러야 한다. 자동 빙의나 자동 플레이를 끌 때 플레이어에게 폰을 돌려주는 곳이 쓴다.
          */
         static PlayerControllerComponent* getOrCreatePlayerController( GameObjectManager& manager, uint32 playerIndex );
+        /**
+         * @brief @p pawn 의 자동 빙의를 지금 합니다(한 번만 — 풀 반환이 되돌린다). 쥔 조종자가 이미 있으면 아무것도 하지 않습니다.
+         * @details AI 면 조종자를 세워 폰이 세운 파생으로 적는다(`GameObjectManager::recordDerivedSpawn`, 열쇠 `PawnComponent::kSpawnedControllerOrderKey`).
+         *          그래서 조종자 상태는 폰 오브젝트 상태에 실리고, 되살린 폰이 다시 세운 조종자에 다음 시작 단계에서 입혀진다. 게임 스레드의 틱 밖에서 부른다.
+         */
+        static void autoPossessPawn( GameObjectManager& manager, PawnComponent& pawn );
         /** @brief @p pawn 을 지금 @p controllerObject 위의 조종자가 쥐고 있으면 true 입니다. 디렉터가 자동 플레이 AI 가 폰을 가졌는지 묻는다. */
         static bool isPawnControlledBy( const GameObjectManager& manager, const PawnComponent& pawn, GameObjectHandle controllerObject );
         /** @brief @p pawn 을 지금 쥔 조종자의 종류입니다. */
@@ -100,6 +108,12 @@ namespace sw
         void setInputManager( InputSubsystem* pInput ) { _pInputOverride = pInput; }
         /** @brief 플레이어 조종자가 읽을 입력을 반환합니다. 서버나 헤드리스에서는 없을 수 있습니다. */
         InputSubsystem* findInputManager() const;
+        /**
+         * @brief @p manager 에서 화면만 움직이는 쪽(카메라 리그 · 뷰 타깃 순환)이 읽을 실제 입력입니다. 리플레이를 트는 동안이나 입력이 없으면 nullptr 입니다.
+         * @details 트는 동안에는 호스트의 dt 0 프레임까지 실제 입력을 보지 않는다. 재생 화면은 키가 되살린 카메라 상태와 프리셋이 정하고,
+         *          보는 사람의 조작은 재생 자유 시점(`ReplaySubsystem::setFreeCamera`)이 받는다(언리얼 데모 재생의 관전 컨트롤러 자리).
+         */
+        static InputSubsystem* findLiveInput( const GameObjectManager& manager );
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 바꿉니다. 테스트가 씁니다. nullptr 이면 게임 서비스의 질의를 씁니다. */
         void setInputCapture( const IInputCaptureQuery* pCapture ) { _pInputCaptureOverride = pCapture; }
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 반환합니다. 없을 수 있습니다(테스트 하네스). */
@@ -163,6 +177,8 @@ namespace sw
         void setStateHashMeasured( bool bMeasured ) { _bMeasureStateHash = bMeasured ? SW_TRUE : SW_FALSE; }
         /** @brief 마지막으로 잰 틱의 첫머리 상태 해시입니다. 잰 적이 없으면 0 입니다. */
         uint64 getTickStateHash() const { return _tickStateHash; }
+        /** @brief `getTickStateHash` 를 잰 자리의 오브젝트별 해시입니다(접으면 그 값). 재생이 갈린 틱에서 기록 요약과 견준다. 잰 적이 없으면 빈 목록입니다. */
+        const vector<SceneObjectHash>& getTickObjectHashes() const { return _listTickObject; }
         /**
          * @brief @p manager 의 상태 해시를 오브젝트마다 나눈 목록입니다(`SceneObjectHash::collectObjects`, 접으면 `getTickStateHash` 와 같은 값).
          * @details 두 리플레이가 갈라진 틱에서 어느 오브젝트가 다른지 짚는 데 쓴다(`replay.diff`). 씬 순회 열쇠를 이 시스템만 받으므로 여기 둔다.
@@ -176,6 +192,29 @@ namespace sw
          *          요청 즉시 옮기면 등록 순서에 따라 같은 틱에 두 조종자가 같은 폰을 몰거나 아무도 몰지 않게 된다.
          */
         void queuePossess( const TComponentHandle<ControllerComponent>& controller, const TComponentHandle<PawnComponent>& pawn );
+
+        /**
+         * @brief 폰 없이 디렉터 명령으로 조작하는 판의 입력(`GameModeInput` 이 읽은 답) 한 틱을 이름 트랙 @p trackName 에 넣습니다. 기록 중이 아니면 할 일이 없습니다.
+         * @details 폰 의도와 같은 기록 · 같은 `Intent` 덩이에 실려(`ReplayRecorder::recordIntents`) 재생이 같은 틱에 같은 답을 낸다. 락스텝 게임이 명령 큐를 틱에 묶어 싣는 자리다.
+         */
+        void recordGameModeInput( const hashed_string& trackName, const ControlIntent& intent );
+        /** @brief 재생 세계가 틱을 도는 동안 디렉터 입력을 낼 기록입니다. nullptr 이면 실제 입력을 읽습니다(`ControlSceneRewindWorld::advanceScene` 이 틱 앞뒤로 걸고 푼다). */
+        void setPlaybackHistory( const ControlIntentHistory* pHistory ) { _pPlaybackHistory = pHistory; }
+        bool isPlayingBack() const { return _pPlaybackHistory != nullptr; }
+        /** @brief 재생 중인 기록에서 트랙 @p trackName 의 지금 틱 답입니다. 그 틱에 기록이 없거나 재생 중이 아니면 nullptr 입니다. */
+        const ControlIntent* findPlaybackIntent( const hashed_string& trackName ) const;
+
+        /**
+         * @brief 화면 · 개발 명령이 게임 상태를 바꾸기 전에 지나는 입구입니다. 리플레이를 트는 중이면 false 이고 부르는 쪽은 아무것도 바꾸지 않습니다(재생 중 UI 는 읽기 전용).
+         * @details 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의 명령 트랙(`ControlIntentHistory::kCommandTrackName`)에 쌓는다. 재생은 그 틱 앞에
+         *          @p target 이름의 오브젝트가 내보내는 `IGameCommandReceiver` 로 같은 바이트를 넘긴다(`replayCommands`). 받는 쪽이 이 함수를 거쳐야 상태를 바꿀 수 있게
+         *          상태를 바꾸는 공개 함수는 이것을 먼저 부른다 — 새 화면이 재생 검사를 빠뜨릴 자리가 없다. 한 틱의 명령이 `ControlIntent::kMaxCommandBytes` 를 넘으면 거절한다.
+         */
+        [[nodiscard]] static bool acceptCommand( GameObject& target, const BitWriter& command );
+        /** @brief 명령 트랙의 한 틱 바이트 @p bytes 를 @p firstByte 부터 차례로 받는 쪽에 넘깁니다(재생 세계가 틱 앞에 부른다). 받는 쪽이 없으면 알리고 건너뜁니다. */
+        static void replayCommands( GameObjectManager& manager, const vector<uint8>& bytes, size_t firstByte );
+        /** @brief 다음 틱에 실릴 명령 바이트 수입니다. 키를 찍을 때 이만큼은 이미 상태에 들어 있다(재생 세계가 키에 적어 그 키로 되돌린 뒤 건너뛴다). */
+        uint32 getPendingCommandByteCount() const { return static_cast<uint32>( _listPendingCommandByte.size() ); }
 
     private:
         /** @struct QueuedPossess @brief 다음 틱 첫머리로 미룬 빙의 하나입니다. */
@@ -197,14 +236,18 @@ namespace sw
         vector<QueuedPossess>                   _listQueuedPossess;
         InputSubsystem*                         _pInputOverride;
         const IInputCaptureQuery*               _pInputCaptureOverride;
-        ReplayRecorder*                         _pReplayRecorder;  ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
-        SubTickHandle                           _serverTickSource; ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
-        atomic<int64>                           _serverTickOffset; ///< 서버 틱 − 조종 틱(`publishServerTick`)
-        ControlViewTick                         _viewTick;         ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
-        uint64                                  _tickStateHash;    ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
+        ReplayRecorder*                         _pReplayRecorder;        ///< 틱마다 부를 기록기(`attachReplayRecorder`, 빌린 것)
+        const ControlIntentHistory*             _pPlaybackHistory;       ///< 디렉터 입력을 낼 재생 기록(`setPlaybackHistory`, 빌린 것)
+        SubTickHandle                           _serverTickSource;       ///< 서버 틱을 알리는 틱(없으면 빈 핸들)
+        atomic<int64>                           _serverTickOffset;       ///< 서버 틱 − 조종 틱(`publishServerTick`)
+        ControlViewTick                         _viewTick;               ///< 로컬 플레이어가 보는 시각(`publishViewTick`)
+        vector<SceneObjectHash>                 _listTickObject;         ///< 마지막으로 잰 틱 첫머리의 오브젝트별 해시(`getTickObjectHashes`)
+        vector<uint8>                           _listPendingCommandByte; ///< 다음 틱에 실을 명령(`acceptCommand`, [이름][명령] 블롭 쌍)
+        uint64                                  _tickStateHash;          ///< 마지막으로 잰 틱 첫머리의 상태 해시(`getTickStateHash`)
         uint32                                  _tick;
         uint8                                   _bRecording        : 1;
         uint8                                   _bMeasureStateHash : 1;
-        [[maybe_unused]] uint8                  _reserved          : 6;
+        uint8                                   _bCommandTrackOpen : 1; ///< 이 기록에 명령 트랙이 열렸다(그 뒤로 틱마다 이어 실어 트랙이 끊기지 않게 한다)
+        [[maybe_unused]] uint8                  _reserved          : 5;
     };
 } // namespace sw

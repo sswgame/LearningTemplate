@@ -44,7 +44,6 @@ namespace sw
 {
     PawnComponent::PawnComponent()
         : _intent{}
-        , _pendingControllerStateBytes{}
         , _controller{}
         , _ridingController{}
         , _yawOffsetUnits{ 0 }
@@ -63,6 +62,18 @@ namespace sw
     {
         Component::onRegister( manager );
         (void)ControlSystem::getOrCreate( manager ); // 시스템을 있게만 한다 — 관리자가 쥔다
+    }
+
+    void PawnComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        // 되살린 폰에 세운 조종자의 상태가 실려 왔으면 조종자를 지금 세운다(언리얼 `APawn::PostInitializeComponents` 의 `SpawnDefaultController` 자리).
+        // 다음 조종 프레임까지 미루면 그 앞의 시작 단계가 짝 없는 상태를 버리고, 조종자의 첫 판단이 입히기보다 먼저 돈다.
+        GameObject* const        pOwner   = getOwner();
+        GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        const bool               bWants   = pManager != nullptr && _autoPossess == PawnAutoPossess::AI && _bAutoPossessDone == SW_FALSE && pOwner->isActiveInHierarchy();
+        if ( bWants && pManager->hasRestoredDerivedState( *this, kSpawnedControllerOrderKey ) )
+            ControlSystem::autoPossessPawn( *pManager, *this );
     }
 
     void PawnComponent::onUnregister( GameObjectManager& manager )
@@ -104,7 +115,6 @@ namespace sw
         _requestedYawUnits.store( 0, std::memory_order_relaxed );
         _requestedPitchUnits.store( 0, std::memory_order_relaxed );
         _bRotationRequested.store( false, std::memory_order_relaxed );
-        _pendingControllerStateBytes.clear();
         _bAutoPossessDone = SW_FALSE;
         return SpawnStateReset::Reset;
     }
@@ -130,7 +140,6 @@ namespace sw
     {
         io.value( _controlYaw );
         io.value( _controlPitch );
-        io.list( _spawnedControllerBytes );
         io.value( _requestedYawUnits );
         io.value( _requestedPitchUnits );
         io.value( _yawOffsetUnits );
@@ -160,27 +169,20 @@ namespace sw
     PawnControlState PawnComponent::captureControlState() const
     {
         PawnControlState state;
-        state._controlYaw                            = _intent._controlYaw;
-        state._controlPitch                          = _intent._controlPitch;
-        state._spawnedControllerBytes                = _pendingControllerStateBytes; // 아직 세우지 않았으면 받은 그대로 다음 키에 넘긴다
-        state._bRotationRequested                    = _bRotationRequested.load( std::memory_order_acquire ) ? SW_TRUE : SW_FALSE;
-        state._requestedYawUnits                     = state._bRotationRequested == SW_TRUE ? _requestedYawUnits.load( std::memory_order_relaxed ) : 0;
-        state._requestedPitchUnits                   = state._bRotationRequested == SW_TRUE ? _requestedPitchUnits.load( std::memory_order_relaxed ) : 0;
-        state._yawOffsetUnits                        = _yawOffsetUnits.load( std::memory_order_relaxed );
-        state._pitchOffsetUnits                      = _pitchOffsetUnits.load( std::memory_order_relaxed );
-        const GameObject* const          pOwner      = getOwner();
-        const GameObjectManager* const   pManager    = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        const ControllerComponent* const pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;
-        if ( pController != nullptr && pController->isSpawnedForPawn() && pController->getOwner() != nullptr )
-            ComponentStateCodec::captureObject( *pController->getOwner(), state._spawnedControllerBytes );
+        state._controlYaw          = _intent._controlYaw;
+        state._controlPitch        = _intent._controlPitch;
+        state._bRotationRequested  = _bRotationRequested.load( std::memory_order_acquire ) ? SW_TRUE : SW_FALSE;
+        state._requestedYawUnits   = state._bRotationRequested == SW_TRUE ? _requestedYawUnits.load( std::memory_order_relaxed ) : 0;
+        state._requestedPitchUnits = state._bRotationRequested == SW_TRUE ? _requestedPitchUnits.load( std::memory_order_relaxed ) : 0;
+        state._yawOffsetUnits      = _yawOffsetUnits.load( std::memory_order_relaxed );
+        state._pitchOffsetUnits    = _pitchOffsetUnits.load( std::memory_order_relaxed );
         return state;
     }
 
     void PawnComponent::restoreControlState( PawnControlState&& state )
     {
-        _intent._controlYaw          = state._controlYaw;
-        _intent._controlPitch        = state._controlPitch;
-        _pendingControllerStateBytes = std::move( state._spawnedControllerBytes );
+        _intent._controlYaw   = state._controlYaw;
+        _intent._controlPitch = state._controlPitch;
         if ( isPossessed() )
             requestControlRotation( state._controlYaw, state._controlPitch ); // 쥔 조종자는 다음 조종 프레임에 의도의 회전을 다시 받는다
         // 뜬 때 남은 요청 · 오프셋이 그 위에 선다. 키 직전에 스폰해 아직 빙의 전인 적의 `launch` 요청이 여기 남는다 — 버리면 다음 틱의 조종 요가 기록과 갈린다.
@@ -196,22 +198,6 @@ namespace sw
         }
         _yawOffsetUnits.store( state._yawOffsetUnits, std::memory_order_relaxed );
         _pitchOffsetUnits.store( state._pitchOffsetUnits, std::memory_order_relaxed );
-        if ( isPossessed() == false )
-            return;
-        GameObject* const          pOwner      = getOwner();
-        GameObjectManager* const   pManager    = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
-        ControllerComponent* const pController = pManager != nullptr ? pManager->resolveComponent( _controller ) : nullptr;
-        if ( pController != nullptr && pController->isSpawnedForPawn() )
-            applyPendingControllerState( *pController );
-    }
-
-    void PawnComponent::applyPendingControllerState( ControllerComponent& controller )
-    {
-        if ( _pendingControllerStateBytes.empty() || controller.getOwner() == nullptr )
-            return;
-        // 세운 조종자는 같은 프리팹(폰의 `_aiControllerPrefab`)이나 이름 · 순번 id 로 붙인 기본 조종자(`ControlSystem`)라 컴포넌트 지역 id 키가 같다.
-        ComponentStateCodec::restoreObject( *controller.getOwner(), _pendingControllerStateBytes );
-        _pendingControllerStateBytes.clear();
     }
 
     void PawnComponent::requestControlRotation( float32 yaw, float32 pitch )

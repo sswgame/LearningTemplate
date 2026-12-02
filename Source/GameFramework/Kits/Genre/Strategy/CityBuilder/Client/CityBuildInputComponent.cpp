@@ -4,9 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -98,7 +96,7 @@ namespace sw
         if ( inputMap.wasActionTriggered( _statusAction ) )
             director.logStatus();
 
-        updateCursor( inputMap.getManager(), director, inputMap.getDevices() );
+        updateCursor( inputMap.getManager(), director, inputMap );
         if ( _bCursorValid == SW_FALSE )
             return;
         // 커서 타일은 포인터 위치로 정하고, 누르는 것은 액션이 정한다. 도로 도구는 누르는 동안 끌어서 잇는다.
@@ -120,7 +118,7 @@ namespace sw
         }
     }
 
-    void CityBuildInputComponent::updateTool( const CityBuilderGameModeComponent& director, const GameInputView& inputMap )
+    void CityBuildInputComponent::updateTool( const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
     {
         const int32 toolCount = static_cast<int32>( director.findCatalog()->getBuildings().size() ) + 1; // 열린 판은 카탈로그를 쥐고 있다. 0 은 도로다
         if ( _selectedTool < 0 || _selectedTool >= toolCount )
@@ -142,15 +140,14 @@ namespace sw
         (void)GameSound::postEvent( _selectSound );
     }
 
-    void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const InputSubsystem& input )
+    void CityBuildInputComponent::updateCursor( const GameObjectManager& manager, const CityBuilderGameModeComponent& director, const GameModeInput& inputMap )
     {
         _bCursorValid                                = SW_FALSE;
         const GameObject* const              pObject = manager.resolveGameObject( _cameraRig );
         const CameraDirectorComponent* const pRig    = pObject != nullptr ? pObject->getComponent<CameraDirectorComponent>() : nullptr;
         float3                               point{};
-        if ( pRig == nullptr || pRig->findGroundPoint( input.getMousePositionNormalized(), 0.0f, point ) == false )
+        if ( inputMap.findCursorPoint( pRig, point ) == false ) // 도시는 절대 자리다
             return;
-        point         = manager.getWorldOrigin().toAbsolute( point ); // 도시는 절대 자리다
         _cursorTile   = int2{ static_cast<int32>( MathUtil::floor( point._x ) ), static_cast<int32>( MathUtil::floor( point._z ) ) };
         _bCursorValid = director.getCity().findTile( _cursorTile._x, _cursorTile._y ) != nullptr ? SW_TRUE : SW_FALSE;
 

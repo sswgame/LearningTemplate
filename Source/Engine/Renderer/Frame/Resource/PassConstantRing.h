@@ -8,9 +8,14 @@
  *          기록되므로 락 없이 분배해야 합니다.
  *
  *          0 번 슬롯은 프레임 시드 전용입니다(직렬 경로의 `FramePassContext` 가 듭니다). 패스와 드로우는 1 번부터 받습니다.
+ *
+ *          뷰 · 프레임마다 한 번 올리는 엔진 상수 버퍼(ViewCB · FrameCB)도 이 링의 슬롯을 쓴다. 첫 패스가 슬롯을 잡아 올리고 표(`SharedConstantBufferTable`)에
+ *          남기면 그 뷰 · 프레임의 뒤 패스는 표에서 찾아 같은 슬롯을 건다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 를 뷰마다 한 번 만드는 자리).
  */
 #pragma once
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/EngineMinimal.h"
@@ -20,6 +25,67 @@
 namespace sw
 {
     class IRHIDevice;
+
+    /**
+     * @class SharedConstantBufferTable
+     * @brief 뷰 · 프레임마다 한 번 올린 엔진 상수 버퍼의 슬롯 표입니다(배치 해시 → 링 슬롯). 패스는 병렬로 기록되므로 잠근다.
+     * @details 배치 해시마다 칸 하나다. 같은 버퍼라도 셰이더마다 배치가 다르면(컴파일러가 버린 칸) 바이트가 달라서다. 보통은 한 칸이다.
+     *          뷰 · 프레임이 시작할 때 `reset` 하고(렌더 스레드, 기록 밖), 패스 기록 중에는 `findOrMake` 만 부른다.
+     */
+    class SharedConstantBufferTable
+    {
+    public:
+        /// @brief 한 뷰 · 프레임에서 서로 다른 배치 수의 상한입니다. 넘으면 표에 남기지 않고 부른 패스가 제 슬롯을 쓴다(그림은 맞고 슬롯만 더 든다).
+        static constexpr uint32 kMaxEntryCount = 8;
+
+        /** @brief 표의 칸 하나입니다. */
+        struct Entry
+        {
+            uint64            _layoutHash{ 0 };
+            uint64            _bytesHash{ 0 }; ///< 올린 바이트의 해시. 뒤 패스가 같은 배치로 다른 바이트를 만들면 그 패스가 뷰 · 프레임 칸을 고쳐 쓴 것이다
+            RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
+        };
+
+        SharedConstantBufferTable()                                              = default;
+        SharedConstantBufferTable( const SharedConstantBufferTable& )            = delete;
+        SharedConstantBufferTable& operator=( const SharedConstantBufferTable& ) = delete;
+
+        /** @brief 뷰 · 프레임이 바뀌었습니다. 칸을 비우고 세대를 올립니다(패스 문맥이 기억한 칸이 무효가 된다). */
+        void reset()
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            _entryCount = 0;
+            ++_generation;
+        }
+        /** @brief 지금 세대입니다. 패스 문맥이 마지막으로 찾은 칸을 다시 써도 되는지 가른다. 기록 중에는 바뀌지 않는다. */
+        uint32 getGeneration() const { return _generation; }
+
+        /**
+         * @brief 배치 @p layoutHash 의 칸을 찾고, 없으면 @p make() 로 만들어 남깁니다. @p make 는 잠근 채 불린다(같은 칸을 두 패스가 함께 올리지 않는다).
+         * @param make `Entry()` — 링 슬롯을 잡고 바이트를 올린 칸. 슬롯을 못 잡았으면 `_index` 가 무효이고 표에 남기지 않는다.
+         */
+        template <typename TMake>
+        Entry findOrMake( uint64 layoutHash, TMake&& make )
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            for ( uint32 index = 0; index < _entryCount; ++index )
+            {
+                if ( _arrEntry[index]._layoutHash == layoutHash )
+                    return _arrEntry[index];
+            }
+            Entry made       = make();
+            made._layoutHash = layoutHash;
+            if ( made._index != kInvalidDescriptorIndex && _entryCount < kMaxEntryCount )
+                _arrEntry[_entryCount++] = made;
+            return made;
+        }
+
+    private:
+        mutex  _mutex;
+        Entry  _arrEntry[kMaxEntryCount]{};
+        uint32 _entryCount{ 0 };
+        uint32 _generation{ 1 }; ///< 0 은 "찾은 적 없음" 이라 1 부터다
+    };
 
     /**
      * @class PassConstantRing
@@ -49,8 +115,14 @@ namespace sw
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다(destroy 를 부르면 해제 후 사용입니다). */
         void clear();
 
-        /** @brief 프레임 시작: 커서를 1번 슬롯으로 되돌리고 고갈 경고 래치를 해제합니다. */
+        /** @brief 프레임 시작: 커서를 1번 슬롯으로 되돌리고 고갈 경고 래치를 해제합니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
         void beginFrame();
+        /** @brief 뷰 하나의 기록을 시작합니다. 뷰 표를 비워 이 뷰의 첫 패스가 제 ViewCB 를 올리게 한다(렌더 스레드, 기록 밖). */
+        void beginView() { _viewTable.reset(); }
+        /** @brief 뷰마다 한 번 올린 ViewCB 슬롯 표입니다. */
+        SharedConstantBufferTable& getViewTable() { return _viewTable; }
+        /** @brief 프레임마다 한 번 올린 FrameCB 슬롯 표입니다. */
+        SharedConstantBufferTable& getFrameTable() { return _frameTable; }
         /**
          * @brief 슬롯을 하나 빌립니다. 드로우마다 하나씩입니다. 슬롯이 없거나 이번 프레임 몫이 다 나갔으면 false 입니다.
          * @details 커서는 원자적이라 병렬 기록에서도 안전합니다. 슬롯 배열은 기록 시작 전에 잡아 두고 병렬 구간에서
@@ -80,6 +152,8 @@ namespace sw
         atomic<uint32>            _cursor;
         atomic<uint32>            _highWater;
         /// @brief 슬롯 고갈 경고를 프레임당 한 번만 남기기 위한 래치입니다.
-        atomic<uint8> _bExhaustedLogged;
+        atomic<uint8>             _bExhaustedLogged;
+        SharedConstantBufferTable _viewTable;
+        SharedConstantBufferTable _frameTable;
     };
 } // namespace sw

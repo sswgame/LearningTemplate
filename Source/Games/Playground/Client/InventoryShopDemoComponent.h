@@ -14,6 +14,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
+#include "GameFramework/Runtime/Character/Control/IGameCommandReceiver.h"
 #include "GameFramework/Runtime/Foundation/GameData/BoundAssetRef.h"
 #include "GameFramework/Runtime/Foundation/GameMode/GameModeComponent.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/IShopPurchaseProvider.h"
@@ -33,6 +34,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( IGameCommandReceiver, _commandReceiverPort );
 
         InventoryShopDemoComponent();
         ~InventoryShopDemoComponent() override;
@@ -53,7 +55,7 @@ namespace sw
         void               updateGame( GameSeconds frameTime ) override;
 
     private:
-        /** @brief 같은 씬의 캐릭터 장비 컴포넌트입니다(시작했을 때만). */
+        /** @brief 이 컴포넌트와 같은 오브젝트 관리자의 캐릭터 장비 컴포넌트입니다(시작했을 때만 — 재생 세계에서도 그 세계의 캐릭터를 찾는다). */
         CharacterEquipmentComponent* findCharacter() const;
         void                         closeScreens();
         /** @brief 가게 알림 @p kind 에 낼 소리 칸입니다. 되사기는 산 소리를 같이 쓴다. */
@@ -87,5 +89,11 @@ namespace sw
         SW_TRANSIENT unique_ptr<LocalShopPurchaseProvider> _provider;
         SW_TRANSIENT UIOwnedScreen                         _inventoryScreen;
         SW_TRANSIENT UIOwnedScreen                         _shopScreen;
+        /** @brief 재생이 기록된 구매(`LocalShopPurchaseProvider::writePurchase`)를 다시 내는 포트입니다(`REFLECT_INTERFACE`). 화면 · 공급자 없이 가게에서 바로 산다. */
+        struct CommandReceiverPort final : IGameCommandReceiver
+        {
+            void receiveCommand( BitReader& reader ) override;
+        };
+        CommandReceiverPort _commandReceiverPort;
     };
 } // namespace sw

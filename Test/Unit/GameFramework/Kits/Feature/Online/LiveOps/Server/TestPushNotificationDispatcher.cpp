@@ -1,0 +1,400 @@
+// PushDispatcherTest — 푸시 발송기(메모리 저장소 + 가짜 제공자): 기기마다 배달, 잘못된 토큰이면 기기 지우기, 일시 실패의 백오프와 상한, 제공자가 준 대기, 거절, 계정 도배 제한, 기기 한도와 밀어내기, 등록 · 해지의 완료, 토픽 한 번만.
+// 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
+#include "pch.h"
+
+#include "GameFramework/Kits/Feature/Online/LiveOps/Server/LiveOpsKitConfig.h"
+#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/Provider/Fake/FakePushProvider.h"
+#include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
+#include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+using namespace sw;
+
+namespace
+{
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr AccountID        kAccount             = 42;
+    constexpr int32            kMaxDevicePerAccount = 10; ///< 서버 설정 `_pushMaxDevicePerAccount` 와 같은 값
+
+    /** @brief 서버 설정과 같은 운영 값을 든 발송기 설정입니다. */
+    LiveOpsKitConfig makePushSettings()
+    {
+        LiveOpsKitConfig settings;
+        settings._pushMaxDevicePerAccount     = kMaxDevicePerAccount;
+        settings._pushMaxRetry                = 5;
+        settings._pushFirstBackoffMs          = Duration::fromMilliseconds( 1000 );
+        settings._pushAccountBurst            = 6;
+        settings._pushAccountRefillIntervalMs = Duration::fromMilliseconds( 600000 );
+        settings._pushMaxTrackedAccountCount  = 100000;
+        return settings;
+    }
+
+    /** @brief 발송기 + 메모리 저장소 + 가짜 제공자입니다. */
+    struct DispatcherFixture
+    {
+        MemoryServiceDatabase      _database;
+        MemoryServiceStore         _store;
+        FakePushProvider           _provider;
+        PushNotificationDispatcher _dispatcher;
+        UnixMilliseconds           _now;
+
+        explicit DispatcherFixture( const LiveOpsKitConfig& settings = makePushSettings() )
+            : _database{}
+            , _store{ &_database }
+            , _provider{}
+            , _dispatcher{}
+            , _now{ kNow }
+        {
+            SW_EXPECT_TRUE( _dispatcher.initialize( &_store, settings ) );
+            SW_EXPECT_TRUE( _dispatcher.registerProvider( &_provider ) );
+        }
+
+        void poll()
+        {
+            for ( int32 round = 0; round < 3; ++round )
+            {
+                while ( _store.pollCompletions() > 0 )
+                {
+                }
+                _dispatcher.update( _now );
+            }
+            while ( _store.pollCompletions() > 0 )
+            {
+            }
+        }
+
+        void addDevice( string_view token, UnixMilliseconds registered = kNow, AccountID accountID = kAccount, string_view providerID = "fake" )
+        {
+            PushDeviceRegistration registration;
+            registration._providerID   = string( providerID );
+            registration._token        = string( token );
+            registration._locale       = "ko-KR";
+            registration._registeredMs = registered;
+            _dispatcher.registerDevice( accountID, registration, 0 );
+            poll();
+        }
+
+        void notify()
+        {
+            PushNotificationMessage message;
+            message._titleKey = "title.key";
+            SW_EXPECT_TRUE( _dispatcher.notifyAccount( kAccount, message, _now ) );
+            poll();
+        }
+
+        LiveOpsServiceResult takeCompletion()
+        {
+            vector<PushDeviceCompletion> listCompletion;
+            _dispatcher.takeCompletions( listCompletion );
+            SW_EXPECT_EQUAL( size_t( 1 ), listCompletion.size() );
+            return listCompletion.empty() ? LiveOpsServiceResult::fail( OnlineError::kUnavailable ) : listCompletion[0]._result;
+        }
+    };
+} // namespace
+
+/** @brief [PushDispatcherTest] 계정의 기기마다 한 번씩 보내고 끝난다. 이 서버에 없는 제공자의 기기는 건너뛴다 */
+SW_TEST_CASE( PushDispatcherTest, DeliversToEveryDevice )
+{
+    DispatcherFixture rig;
+    rig.addDevice( "a" );
+    rig.addDevice( "b" );
+    rig.addDevice( "c", kNow, kAccount, "other" );
+    rig.addDevice( "d", kNow, kAccount + 1 );
+    rig.notify();
+    SW_REQUIRE_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
+    SW_EXPECT_EQUAL( uint64( 2 ), rig._dispatcher.getStats()._deliveredCount );
+    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+}
+
+/** @brief [PushDispatcherTest] 잘못된 토큰이면 그 기기만 저장소에서 지워 다음 알림이 보내지 않는다 */
+SW_TEST_CASE( PushDispatcherTest, InvalidTokenRemovesTheDevice )
+{
+    DispatcherFixture rig;
+    rig.addDevice( "dead" );
+    rig.addDevice( "alive" );
+    rig._provider.scriptResult( "dead", PushDeliveryStatus::InvalidToken );
+    rig.notify();
+    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._invalidTokenCount );
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
+
+    rig.notify();
+    SW_REQUIRE_EQUAL( size_t( 3 ), rig._provider.getSent().size() );
+    SW_EXPECT_EQUAL( string( "alive" ), rig._provider.getSent()[2]._deviceToken );
+}
+
+/** @brief [PushDispatcherTest] 일시 실패는 지터를 섞어 두 배씩 느는 백오프로 다시 보내고 다섯 번 지면 버린다. 기기는 지우지 않는다 */
+SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
+{
+    DispatcherFixture rig;
+    rig.addDevice( "a" );
+    rig._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) ); // 1 ms 는 첫 지터가 0 이어도 같은 시각에 다시 보내지 않게 한다
+    rig.notify();
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
+
+    const Duration firstBackoff = makePushSettings()._pushFirstBackoffMs;
+    const Duration kOneTick     = Duration::fromMilliseconds( 1 );
+    size_t         expectedSent = 1;
+    Duration       minimum      = Duration::zero(); // 첫 대기는 [0, 첫 지연], 그다음은 [지연/2, 지연]
+    for ( Duration maximum : { firstBackoff, firstBackoff, firstBackoff * 2, firstBackoff * 4 } )
+    {
+        if ( minimum > Duration::zero() )
+        {
+            rig._now += minimum - kOneTick;
+            rig.poll();
+            SW_EXPECT_EQUAL( expectedSent, rig._provider.getSent().size() ); // 백오프 전이다
+            rig._now += maximum - ( minimum - kOneTick );
+        }
+        else
+        {
+            rig._now += maximum;
+        }
+        rig.poll();
+        ++expectedSent;
+        SW_EXPECT_EQUAL( expectedSent, rig._provider.getSent().size() );
+        minimum = expectedSent == 2 ? firstBackoff / 2 : minimum * 2;
+    }
+    rig.poll();
+    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._droppedCount );
+    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+
+    rig._provider.scriptResult( "a", PushDeliveryStatus::Delivered, 0 );
+    rig.notify();
+    SW_EXPECT_EQUAL( expectedSent + 1, rig._provider.getSent().size() ); // 기기는 남아 있다
+}
+
+/** @brief [PushDispatcherTest] 제공자가 늦추라고 한 시간이 백오프보다 길면 그 시간을 따르고, 그 뒤 성공하면 끝난다 */
+SW_TEST_CASE( PushDispatcherTest, RateLimitedHonorsTheProviderDelay )
+{
+    DispatcherFixture rig;
+    rig.addDevice( "a" );
+    rig._provider.scriptResult( "a", PushDeliveryStatus::RateLimited, 1, sw::Duration::fromSeconds( 60 ) );
+    rig.notify();
+    rig._now += Duration::fromMilliseconds( 59999 );
+    rig.poll();
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
+    rig._now += Duration::fromMilliseconds( 1 );
+    rig.poll();
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._deliveredCount );
+    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+}
+
+/** @brief [PushDispatcherTest] 거절은 경고를 남기고 다시 보내지 않으며 기기도 지우지 않는다 */
+SW_TEST_CASE( PushDispatcherTest, RejectedIsDroppedOnce )
+{
+    SW_EXPECT_LOG( "PushNotificationDispatcher.PushDispatcherProviderRejectedNotification" );
+    DispatcherFixture rig;
+    rig.addDevice( "a" );
+    rig._provider.scriptResult( "a", PushDeliveryStatus::Rejected );
+    rig.notify();
+    rig._now += Duration::fromMilliseconds( 100000 );
+    rig.poll();
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
+    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._droppedCount );
+    rig.notify();
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
+}
+
+/** @brief [PushDispatcherTest] 계정마다 한꺼번에 보낼 수 있는 상한이 있고 넘으면 보내지 않고 센다 */
+SW_TEST_CASE( PushDispatcherTest, AccountBurstIsLimited )
+{
+    LiveOpsKitConfig settings  = makePushSettings();
+    settings._pushAccountBurst = 2;
+    DispatcherFixture rig( settings );
+    rig.addDevice( "a" );
+    PushNotificationMessage message;
+    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
+    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
+    SW_EXPECT_FALSE( rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } ) );
+    SW_EXPECT_TRUE( rig._dispatcher.notifyAccount( kAccount + 1, message, UnixMilliseconds{ rig._now } ) ); // 다른 계정은 따로 센다
+    rig.poll();
+    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._rateLimitedCount );
+    SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
+}
+
+/** @brief [PushDispatcherTest] 기기 한도를 넘으면 가장 오래 등록된 기기를 밀어내고, 같은 토큰을 다시 등록하면 덮어쓴다 */
+SW_TEST_CASE( PushDispatcherTest, DeviceLimitEvictsTheOldest )
+{
+    DispatcherFixture rig;
+    for ( int32 index = 0; index < kMaxDevicePerAccount; ++index )
+    {
+        fixed_string<constant::buffer::kMax16> token;
+        formatstring( token.data(), token.capacity(), "t%#", index );
+        rig.addDevice( token.view(), kNow + Duration::fromMilliseconds( index ) );
+    }
+    rig.addDevice( "t5", kNow + Duration::fromMilliseconds( 5 ) ); // 덮어쓰기 — 밀어내지 않는다
+    rig.addDevice( "new", kNow + Duration::fromMilliseconds( 100 ) );
+    rig.notify();
+    const vector<FakePushProvider::SentRecord>& listSent = rig._provider.getSent();
+    SW_EXPECT_EQUAL( static_cast<size_t>( kMaxDevicePerAccount ), listSent.size() );
+    for ( const FakePushProvider::SentRecord& sent : listSent )
+    {
+        SW_EXPECT_NOT_EQUAL( string( "t0" ), sent._deviceToken );
+    }
+}
+
+/** @brief [PushDispatcherTest] 등록 · 해지의 완료: 형식이 틀리면 Invalid, 없는 기기 해지는 NotFound, 맞으면 Ok 이고 해지한 기기에는 보내지 않는다. 태그 0 은 완료가 없다 */
+SW_TEST_CASE( PushDispatcherTest, RegistrationCompletions )
+{
+    DispatcherFixture      rig;
+    PushDeviceRegistration registration;
+    registration._providerID = "fake";
+    registration._token      = "a";
+    rig._dispatcher.registerDevice( kAccount, registration, 1 );
+    rig.poll();
+    SW_EXPECT_TRUE( rig.takeCompletion() == LiveOpsResult::Ok );
+
+    PushDeviceRegistration noToken = registration;
+    noToken._token.clear();
+    rig._dispatcher.registerDevice( kAccount, noToken, 2 );
+    SW_EXPECT_TRUE( rig.takeCompletion().hasError( OnlineError::kInvalidRequest ) );
+    PushDeviceRegistration badProvider = registration;
+    badProvider._providerID            = "Bad Name";
+    rig._dispatcher.registerDevice( kAccount, badProvider, 3 );
+    SW_EXPECT_TRUE( rig.takeCompletion().hasError( OnlineError::kInvalidRequest ) );
+    rig._dispatcher.registerDevice( kInvalidAccountID, registration, 4 );
+    SW_EXPECT_TRUE( rig.takeCompletion().hasError( OnlineError::kInvalidRequest ) );
+
+    rig._dispatcher.unregisterDevice( kAccount, "fake", "none", 5 );
+    rig.poll();
+    SW_EXPECT_TRUE( rig.takeCompletion().hasError( OnlineError::kNotFound ) );
+    rig._dispatcher.unregisterDevice( kAccount, "fake", "a", 6 );
+    rig.poll();
+    SW_EXPECT_TRUE( rig.takeCompletion() == LiveOpsResult::Ok );
+
+    rig.notify();
+    SW_EXPECT_TRUE( rig._provider.getSent().empty() );
+}
+
+/** @brief [PushDispatcherTest] 저장소를 읽지 못한 알림은 버린다(배달은 최대 한 번) — 멈추거나 빈 목록으로 기기를 지우지 않는다 */
+SW_TEST_CASE( PushDispatcherTest, StoreFailureDropsTheNotification )
+{
+    DispatcherFixture rig;
+    rig.addDevice( "a" );
+    rig._database.armFault( ServiceStoreFault::RejectRead );
+    rig.notify();
+    SW_EXPECT_TRUE( rig._provider.getSent().empty() );
+    SW_EXPECT_EQUAL( 0, rig._dispatcher.getPendingJobCount() );
+    rig.notify();
+    SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
+}
+
+/** @brief [PushDispatcherTest] 토픽: 같은 표로는 한 번만 보내고, 잘못된 표 키는 보내지 않고 센다. 토픽의 일시 실패도 다시 보내며 기기를 건드리지 않는다 */
+SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
+{
+    DispatcherFixture             rig;
+    const PushNotificationMessage message;
+    rig._dispatcher.notifyTopicOnce( "event.1", "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( "event.1", "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( "BAD KEY", "news", message, UnixMilliseconds{ rig._now } );
+    rig.poll();
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
+    SW_EXPECT_EQUAL( string( "news" ), rig._provider.getSent()[0]._topic );
+    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._topicClaimedCount );
+    SW_EXPECT_EQUAL( uint64( 2 ), rig._dispatcher.getStats()._topicSkippedCount );
+
+    rig._provider.scriptResult( "again", PushDeliveryStatus::Transient );
+    SW_EXPECT_EQUAL( 1, rig._dispatcher.notifyTopic( "again", message, UnixMilliseconds{ rig._now } ) );
+    rig.poll();
+    rig._now += Duration::fromMilliseconds( 1000 );
+    rig.poll();
+    SW_EXPECT_EQUAL( size_t( 3 ), rig._provider.getSent().size() );
+    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+}
+
+/** @brief [PushDispatcherTest] 토픽 표는 창 끝에서 보존 기간이 지나면 지우고, 창 끝을 읽을 수 없는 키는 남긴다(감사 O-9) */
+SW_TEST_CASE( PushDispatcherTest, TopicClaimsExpireAfterWindow )
+{
+    DispatcherFixture                        rig;
+    const PushNotificationMessage            message;
+    StringBuilder<constant::buffer::kMax128> claimKeyBuilder;
+    claimKeyBuilder.appendFormat( "event.1/%#/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( kNow.count() ) ), ServiceKeyUtil::makeHex64( 7 ) );
+    const string claimKey( claimKeyBuilder.view() );
+    rig._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ rig._now } );
+    rig._dispatcher.notifyTopicOnce( "event.2", "news", message, UnixMilliseconds{ rig._now } );
+    rig.poll();
+    const hashed_string& claimTable = PushNotificationDispatcher::getTopicClaimTable().getName();
+    SW_REQUIRE_EQUAL( 2, rig._database.countRecords( claimTable ) );
+
+    ServiceTTLRule        rule = PushNotificationDispatcher::makeTopicClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLSweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 2, rig._database.countRecords( claimTable ) );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( rig._database, rule, kNow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, report._deletedCount );
+    SW_EXPECT_EQUAL( 1, rig._database.countRecords( claimTable ) );
+}
+
+/** @brief [PushNotificationDispatcherTest] 계정 삭제 → 라이브 운영 키트에 그 계정의 레코드 0: 기기 목록(푸시 토큰)이 지워지고 다른 계정의 기기는 남는다(감사 P0-7) */
+SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
+{
+    // 기기는 등록 길로 넣는다 — 지우기가 레코드를 풀어 역색인 키를 찾으므로, 손으로 쓴 바이트는 깨진 레코드다
+    DispatcherFixture rig;
+    rig.addDevice( "token-a", kNow, 7 );
+    rig.addDevice( "token-b", kNow, 7 );
+    rig.addDevice( "token-c", kNow, 8 );
+    SW_REQUIRE_TRUE( PushNotificationDispatcher::deleteAccount( rig._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
+    vector<ServiceRecord> listRecord;
+    SW_REQUIRE_TRUE( rig._database.listRecords( PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( listRecord.empty() );
+    SW_REQUIRE_TRUE( rig._database.listRecords( PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 8 ), "", 10 }, listRecord ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
+}
+
+/** @brief [PushDispatcherTest] 같은 토큰을 다른 계정이 등록하면 앞 계정에서 빠진다 — 기기를 넘겨받은 사람에게 앞 계정의 알림이 가지 않는다(감사 O-15). 해지하면 역색인도 지운다 */
+SW_TEST_CASE( PushDispatcherTest, SameTokenMovesToTheNewAccount )
+{
+    DispatcherFixture rig;
+    rig.addDevice( "shared" );
+    rig.addDevice( "shared", kNow, kAccount + 1 );
+    rig.notify(); // kAccount 앞 알림
+    SW_EXPECT_TRUE( rig._provider.getSent().empty() );
+    vector<ServiceRecord> listRecord;
+    SW_REQUIRE_TRUE( rig._database.listRecords( PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, listRecord ) ==
+                     ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listRecord.size() );
+
+    rig._dispatcher.unregisterDevice( kAccount + 1, "fake", "shared", 0 );
+    rig.poll();
+    SW_EXPECT_EQUAL( 0, rig._database.countRecords( PushNotificationDispatcher::getDeviceOwnerTable() ) );
+}
+
+/** @brief [PushDispatcherTest] 기기 수 · 재시도 값은 설정이 정한다 — 적지 않은 키트 설정은 읽지 못하고, 값이 없는 발송기 설정으로는 서지 않는다 */
+SW_TEST_CASE( PushDispatcherTest, DeviceAndRetryLimitsAreRequired )
+{
+    // 빠진 칸의 초기값(0)은 반사의 `Min` 밖이라 읽기 공통 끝도 칸마다 알린다 — 빠졌다는 오류와 함께 난다.
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    OnlineServerKitEntry entry;
+    entry._name     = "liveops";
+    entry._settings = R"({ "_pushClaimTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 } })";
+    LiveOpsKitConfig kitConfig;
+    SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
+
+    SW_EXPECT_LOG( "PushNotificationDispatcher.PushDispatcherNoLimits" );
+    MemoryServiceDatabase      database;
+    MemoryServiceStore         store( &database );
+    PushNotificationDispatcher dispatcher;
+    SW_EXPECT_FALSE( dispatcher.initialize( &store, LiveOpsKitConfig{} ) );
+}
+
+/** @brief [PushDispatcherTest] 기기 수 상한은 설정이 정한다 — 2 로 낮추면 세 번째 기기가 가장 오래된 것을 밀어내 둘에게만 간다 */
+SW_TEST_CASE( PushDispatcherTest, DeviceLimitComesFromSettings )
+{
+    LiveOpsKitConfig settings         = makePushSettings();
+    settings._pushMaxDevicePerAccount = 2;
+    DispatcherFixture rig( settings );
+    rig.addDevice( "first", kNow );
+    rig.addDevice( "second", kNow + Duration::fromMilliseconds( 1 ) );
+    rig.addDevice( "third", kNow + Duration::fromMilliseconds( 2 ) );
+    rig.notify();
+    const vector<FakePushProvider::SentRecord>& listSent = rig._provider.getSent();
+    SW_EXPECT_EQUAL( size_t( 2 ), listSent.size() );
+    for ( const FakePushProvider::SentRecord& sent : listSent )
+    {
+        SW_EXPECT_NOT_EQUAL( string( "first" ), sent._deviceToken );
+    }
+}

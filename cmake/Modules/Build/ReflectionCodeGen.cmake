@@ -28,7 +28,7 @@ function(sw_scan_reflection_inputs OUT_HEADERS OUT_OTHERS TARGET_NAME EXCLUDE_RE
 	if(EXCLUDE_REGEX)
 		list(FILTER list_candidate_header EXCLUDE REGEX "${EXCLUDE_REGEX}")
 	endif()
-	# 이 구성이 짓지 않는 소스(배포의 `Tests/` · `Dev/`, 반대쪽 대상 전용, 다른 플랫폼 폴더)의 반사 타입은 코드젠하지 않는다
+	# 이 구성이 짓지 않는 소스(배포의 `Dev/`, 반대쪽 대상 전용, 다른 플랫폼 폴더)의 반사 타입은 코드젠하지 않는다
 	# (빼지 않으면 테스트 타입이 배포 이미지의 타입 목록에 오른다). 타깃 소스를 거르는 것과 같은 표(`SW_EXCLUDED_SOURCE_PATTERNS`)다.
 	foreach(excluded_pattern IN LISTS SW_EXCLUDED_SOURCE_PATTERNS)
 		list(FILTER list_candidate_header EXCLUDE REGEX "${excluded_pattern}")
@@ -326,7 +326,7 @@ endfunction()
 
 # TARGET_NAME 의 컴파일 정의와 include 자리 전부(자기 것 + 링크한 타깃의 INTERFACE)를 파서 인자 줄(`--target-arg -D…` · `--include <폴더>`)로 OUTPUT_FILE 에 쓴다.
 # 둘 다 생성 때 정해지므로 생성기 식으로 쓴다(file(GENERATE) 는 내용이 같으면 파일을 건드리지 않는다). 인자 꼴은 구성 때만 드러나 파서 사례가 지나지 않는다 —
-# ctest `ReflectionParser.TargetArgs` 가 작은 프로젝트를 구성해 이 함수의 산출물을 본다(IntegrationTests/ReflectionParser/TargetArgs).
+# ctest `ReflectionParser.TargetArgs` 가 작은 프로젝트를 구성해 이 함수의 산출물을 본다(Test/Integration/ReflectionParser/TargetArgs).
 function(sw_write_reflection_target_args TARGET_NAME OUTPUT_FILE)
 	set(target_definitions "$<FILTER:$<TARGET_PROPERTY:${TARGET_NAME},COMPILE_DEFINITIONS>,EXCLUDE,^$>")
 	set(target_includes "$<FILTER:$<TARGET_PROPERTY:${TARGET_NAME},INCLUDE_DIRECTORIES>,EXCLUDE,^$>")
@@ -604,7 +604,7 @@ endfunction()
 # 낡음은 `App --check-asset-refs`(ToolCheckAssetRefs)가 리플렉션과 표를 대조해 잡는다.
 # ------------------------------------------------------------------------------
 function(sw_add_asset_reference_field_list)
-	# 배포 구성은 개발 전용 소스(`SW_DEV_ONLY_SOURCE_PATTERNS` — Tests/ · Dev/)를 짓지 않아 그 형식의 칸을 모른다 — 표를 다시 쓰면 그 칸이 빠져 구성마다 표가 갈린다.
+	# 배포 구성은 개발 전용 소스(`Test/` 뿌리 · `SW_DEV_ONLY_SOURCE_PATTERNS` 의 `Dev/`)를 짓지 않아 그 형식의 칸을 모른다 — 표를 다시 쓰면 그 칸이 빠져 구성마다 표가 갈린다.
 	# 표는 클라이언트 개발 구성(검사 `ToolCheckAssetRefs` 가 도는 곳)만 쓴다 — 서버 구성은 렌더 칸을 짓지 않아 그 줄을 지운다.
 	if(SW_SHIPPING_BUILD OR SW_TARGET_TYPE STREQUAL "Server")
 		return()

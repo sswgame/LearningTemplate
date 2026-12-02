@@ -17,6 +17,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
+#include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 
@@ -24,6 +25,7 @@ namespace sw
 {
     class GameObjectManager;
     class PairedAnimationDef;
+    class StateIO;
 
     /**
      * @class PairedAnimationComponent
@@ -67,7 +69,24 @@ namespace sw
         /** @brief 마지막으로 시작한 세션 id 입니다(없으면 0). */
         uint32 getSessionID() const { return _sessionID; }
 
+        /**
+         * @brief 이 컴포넌트가 시작한 세션의 진행(`PairedAnimationSession::captureResumeSnapshot`)을 쓰고 읽습니다(`SW_COMPONENT_STATE_CODEC`). 키 · 세이브가 세션 도중에 걸려도
+         *        복원이 참가자들을 같은 타임라인 시각에서 잇는다. 참가자는 역할 순서의 오브젝트 핸들(`_listRoleObject`)이고, 상태 칸이라 복원이 안정 정체로 다시 잇는다.
+         */
+        void serializeState( StateIO& io );
+        /**
+         * @brief 상태를 돌려줍니다. 시작 전이면 보관했다가 `onBeginPlay` 가 스스로 시작하기 대신 적용한다.
+         * @details 재생 중이던 이 컴포넌트의 세션은 중단하지 않고 목록에서 뺀다(`PairedAnimationSystem::dropSession`). 참가자 애니메이터는 복원이 이미 되돌렸으니 종료 크로스페이드로 덮지 않는다.
+         */
+        void restoreState( vector<uint8>&& bytes );
+        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약). */
+        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+
     private:
+        /** @brief 보관한 상태를 적용합니다. 참가자의 클립을 아직 읽는 중이면(`ParticipantNotReady`) 바이트를 둔 채 그 결과를 돌려준다(틱이 다시 시도한다). */
+        PairedAnimationStartResult applyPendingState();
+        /** @brief 마지막으로 시작한 세션입니다. 없거나 목록에서 빠졌으면 nullptr 입니다. */
+        const PairedAnimationSession* findSession() const;
         /** @brief 경로의 에셋을 캐시(`SharedAssetCache<PairedAnimationDef>`)에서 받습니다. 경로가 비면 코드가 넣은 에셋을 그대로 둡니다. */
         void loadDef();
         /**
@@ -82,8 +101,12 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Role", Tooltip = "Role this object's skeletal animator plays in the paired animation" )
         string _role{};
 
+        PROPERTY( RuntimeState, HideInInspector )
+        vector<GameObjectHandle> _listRoleObject{}; ///< 시작한 세션의 역할(에셋 순서)마다 참가 오브젝트, 바인딩 없는 역할은 빈 핸들. 상태 코덱의 진행과 짝이다
+
         shared_ptr<const PairedAnimationDef> _def;
         SW_TRANSIENT uint32                  _sessionID;
+        SW_TRANSIENT vector<uint8> _pendingStateBytes;                       ///< 시작 전에 받았거나 참가자가 준비되기를 기다리는 복원 바이트(`restoreState`)
         SW_TRANSIENT AssetReloadWatch<PairedAnimationDef> _defReload;        ///< 에셋을 받을 때의 `SharedAssetCache<PairedAnimationDef>::getReloadCount`. 달라지면 시작 전에 다시 받는다
         SW_TRANSIENT uint16                               _startRetryFrames; ///< 플레이 시작 때 참가자의 클립이 아직 로딩 중이라(`ParticipantNotReady`) 시작을 미룬 틱 수. 상한을 넘으면 오류다
         SW_TRANSIENT uint8                                _bSystemUser;      ///< 씬의 `PairedAnimationSystem` 사용자로 올렸다(끝에서 내린다)

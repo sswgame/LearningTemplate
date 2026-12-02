@@ -2,10 +2,13 @@
 
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
+#include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
@@ -125,6 +128,19 @@ namespace sw
                 else if ( rightRoot < leftRoot )
                     inoutListRoot[leftRoot] = rightRoot;
             }
+
+            /** @brief 유닛을 키에서 짝짓는 열쇠(주인 오브젝트 id, 주인의 컴포넌트 목록 안 차례)입니다. 스냅숏 복원은 컴포넌트를 같은 차례로 다시 세운다. */
+            static uint64 findComponentIndex( const SkeletalMeshComponent& skeletalMesh )
+            {
+                uint64 index = 0;
+                for ( const Component* pComponent : skeletalMesh.getOwner()->getComponents() )
+                {
+                    if ( pComponent == &skeletalMesh )
+                        return index;
+                    ++index;
+                }
+                return index;
+            }
         };
     } // namespace
 } // namespace sw
@@ -132,6 +148,91 @@ namespace sw
 namespace sw
 {
     SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::AnimatorState, SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+
+    bool AnimationSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
+    {
+        outBytes.clear();
+        ByteOrderCodec::appendUint64( outBytes, _frameIndex );
+        ByteOrderCodec::appendUint64( outBytes, _updateFrame );
+        ByteOrderCodec::appendUint32( outBytes, _nextUpdatePhase );
+        // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 등록 차례 대신 (주인 id, 컴포넌트 차례) 차례로 적는다.
+        vector<SkeletalMeshComponent*> listSkeletalMesh = _skeletalMeshList.getItems();
+        VectorUtil::sort( listSkeletalMesh, []( const SkeletalMeshComponent* pLhs, const SkeletalMeshComponent* pRhs )
+        {
+            const uint64 lhsID = pLhs->getOwner()->getObjectID();
+            const uint64 rhsID = pRhs->getOwner()->getObjectID();
+            return lhsID != rhsID ? lhsID < rhsID : AnimationSystemInternal::findComponentIndex( *pLhs ) < AnimationSystemInternal::findComponentIndex( *pRhs );
+        } );
+        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listSkeletalMesh.size() ) );
+        for ( const SkeletalMeshComponent* pSkeletalMesh : listSkeletalMesh )
+        {
+            ByteOrderCodec::appendUint64( outBytes, pSkeletalMesh->getOwner()->getObjectID() );
+            ByteOrderCodec::appendUint64( outBytes, AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ) );
+            ByteOrderCodec::appendUint32( outBytes, pSkeletalMesh->getUpdatePhase() );
+        }
+        return true;
+    }
+
+    bool AnimationSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
+    {
+        constexpr size_t kUnitBytes = sizeof( uint64 ) * 2 + sizeof( uint32 );
+        ByteReader       reader{ bytes.data(), bytes.size() };
+        const uint64     frameIndex      = reader.readUint64();
+        const uint64     updateFrame     = reader.readUint64();
+        const uint32     nextUpdatePhase = reader.readUint32();
+        const uint32     unitCount       = reader.readCount( kUnitBytes );
+        // 지금 유닛을 (주인 id, 컴포넌트 차례)로 찾는다. 키의 주인 id 는 복원 표로 옮긴 뒤 짝짓는다.
+        unordered_map<uint64, vector<SkeletalMeshComponent*>> mapOwnerUnit;
+        for ( SkeletalMeshComponent* pSkeletalMesh : _skeletalMeshList.getItems() )
+        {
+            mapOwnerUnit[pSkeletalMesh->getOwner()->getObjectID()].push_back( pSkeletalMesh );
+        }
+        struct RestoredPhase
+        {
+            SkeletalMeshComponent* _pSkeletalMesh;
+            uint32                 _phase;
+        };
+        vector<RestoredPhase> listPhase; // 다 읽고 맞춘 뒤에 입힌다(깨진 키가 반만 바꾸지 않게)
+        listPhase.reserve( unitCount );
+        for ( uint32 unitIndex = 0; unitIndex < unitCount && reader.hasOverflowed() == false; ++unitIndex )
+        {
+            const uint64 savedID        = reader.readUint64();
+            const uint64 componentIndex = reader.readUint64();
+            const uint32 phase          = reader.readUint32();
+            const auto   mappedIt       = context._mapObjectID.find( savedID );
+            if ( mappedIt == context._mapObjectID.end() )
+                continue; // 스냅숏이 싣지 않는 오브젝트(일시 오브젝트)라 다시 서지 않았다
+            SkeletalMeshComponent* pFound  = nullptr;
+            const auto             ownerIt = mapOwnerUnit.find( mappedIt->second );
+            if ( ownerIt != mapOwnerUnit.end() )
+            {
+                for ( SkeletalMeshComponent* pSkeletalMesh : ownerIt->second )
+                {
+                    if ( AnimationSystemInternal::findComponentIndex( *pSkeletalMesh ) == componentIndex )
+                        pFound = pSkeletalMesh;
+                }
+            }
+            if ( pFound == nullptr )
+            {
+                SW_LOG_ERROR_ID( "AnimationSubsystem.SimulationStateUnitMissing", "The replay key carries a skeletal mesh at component %# of object %# but the restored object has none there - the animation is not restored", componentIndex, mappedIt->second );
+                return false;
+            }
+            listPhase.push_back( RestoredPhase{ pFound, phase } );
+        }
+        if ( reader.isFullyRead() == false )
+        {
+            SW_LOG_ERROR_ID( "AnimationSubsystem.SimulationStateUnread", "The animation state of the replay key could not be read - the animation is not restored" );
+            return false;
+        }
+        _frameIndex      = frameIndex;
+        _updateFrame     = updateFrame;
+        _nextUpdatePhase = nextUpdatePhase;
+        for ( const RestoredPhase& entry : listPhase )
+        {
+            entry._pSkeletalMesh->restoreUpdatePhase( entry._phase );
+        }
+        return true;
+    }
 
     AnimationSubsystem::AnimationSubsystem( GameObjectManager& manager )
         : _skeletalMeshList{}

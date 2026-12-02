@@ -270,7 +270,7 @@ namespace sw
 
 namespace sw
 {
-    void SequenceTimelineUtil::applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, vector<SequenceSpawnedObject>& inoutListSpawned )
+    void SequenceTimelineUtil::applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutListSpawned )
     {
         if ( pManager == nullptr )
             return;
@@ -313,7 +313,7 @@ namespace sw
                 const SequenceBinding* pBinding = asset.findBinding( item._binding );
                 const utf8*            pName    = pBinding != nullptr ? pBinding->_name.c_str() : item._name.c_str();
                 AssetManager*          pAssets  = pManager->findAssetManager();
-                GameObject*            pObject  = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawn( pManager, item._spawnPrefab, SpawnLifetime::Persistent, pName ) : nullptr;
+                GameObject*            pObject  = pAssets != nullptr ? pAssets->getAssetCache<PrefabCache>().spawnDerived( pManager, item._spawnPrefab, spawner, itemIndex, pName ) : nullptr;
                 SequenceSpawnedObject  spawned;
                 spawned._itemIndex = itemIndex;
                 if ( pObject == nullptr )

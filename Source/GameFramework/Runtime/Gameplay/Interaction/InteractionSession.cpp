@@ -39,6 +39,15 @@ namespace sw
         return true;
     }
 
+    InteractionDesc InteractionSession::makeHoldDesc( const InteractionStepDef& step )
+    {
+        InteractionDesc config;
+        config._durationSeconds   = step._durationSeconds;
+        config._maxParticipants   = step._maxParticipants;
+        config._bResetOnInterrupt = SW_TRUE;
+        return config;
+    }
+
     void InteractionSession::beginStep()
     {
         const InteractionStepDef& step = _pDef->_listStep[static_cast<size_t>( _stepIndex )];
@@ -54,11 +63,7 @@ namespace sw
             }
             case InteractionInputMode::Hold:
             {
-                InteractionDesc config;
-                config._durationSeconds   = step._durationSeconds;
-                config._maxParticipants   = step._maxParticipants;
-                config._bResetOnInterrupt = SW_TRUE;
-                if ( _holdProgress.initialize( config, nullptr, 1u ) == false )
+                if ( _holdProgress.initialize( makeHoldDesc( step ), nullptr, 1u ) == false )
                 {
                     cancel(); // 카탈로그가 단계의 시간과 인원을 범위 안으로만 읽으므로 닿지 않는다. 닿으면 이 상호작용을 취소한다(이유는 initialize 가 남겼다)
                     break;
@@ -188,5 +193,50 @@ namespace sw
     void InteractionSession::pollEvents( vector<InteractionSessionEvent>& outListEvent )
     {
         _eventBuffer.moveAllTo( outListEvent );
+    }
+
+    void InteractionSession::serializeState( StateIO& io, shared_ptr<const InteractionDef> def )
+    {
+        io.enumValue( _state, InteractionSessionState::Cancelled );
+        io.value( _participantID );
+        io.value( _beginCount );
+        io.value( _stepIndex );
+        io.value( _mashProgress );
+        io.value( _reactionTime );
+        io.value( _reactionOpenTime );
+        // 꺼내지 않은 이벤트(틱 뒤 취소가 넣은 Cancelled 같은 것)는 다음 틱이 처리한다. 빠뜨리면 복원 뒤 그 처리가 사라진다.
+        vector<InteractionSessionEvent> listEvent;
+        if ( io.isWriting() )
+        {
+            _eventBuffer.moveAllTo( listEvent );
+            for ( const InteractionSessionEvent event : listEvent )
+            {
+                _eventBuffer.push( event );
+            }
+        }
+        io.list( listEvent, 1u, [&io]( InteractionSessionEvent& event )
+        { io.enumValue( event, InteractionSessionEvent::Cancelled ); } );
+        if ( io.isReading() )
+        {
+            _pDef = std::move( def );
+            _eventBuffer.clear();
+            for ( const InteractionSessionEvent event : listEvent )
+            {
+                _eventBuffer.push( event );
+            }
+            _listHoldEvent.clear();
+            const bool bStepFits = _pDef != nullptr && 0 <= _stepIndex && _stepIndex < getStepCount();
+            io.check( _state != InteractionSessionState::Active || bStepFits );
+        }
+        // 누르고 있기 진행은 그 단계에서만 쓴다. 규칙은 단계가 정하므로 읽기 전에 단계 시작과 같은 규칙으로 초기화한다.
+        const InteractionStepDef* pStep = io.isOk() ? getStep() : nullptr;
+        if ( pStep == nullptr || pStep->_mode != InteractionInputMode::Hold )
+            return;
+        if ( io.isReading() && _holdProgress.initialize( makeHoldDesc( *pStep ), nullptr, 1u ) == false )
+        {
+            io.fail();
+            return;
+        }
+        io.value( _holdProgress );
     }
 } // namespace sw

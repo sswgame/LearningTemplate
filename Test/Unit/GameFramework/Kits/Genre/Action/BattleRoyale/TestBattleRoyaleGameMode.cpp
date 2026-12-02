@@ -1,0 +1,332 @@
+// BattleRoyaleGameModeTest — 배틀로얄 디렉터: 명령은 판이 열린 동안만 받고, 카탈로그가 없으면 열지 않으며, 낙하 → 전투 → 구역이 점이 되어 판이 끝나는 한 바퀴를 돌고 도중 상태 바이트를 왕복한다. 표에 없는 총은 거절하고, 바닥의 더 나은 총과 탄을 주워 바꿔 든다(nogpu).
+#include "pch.h"
+
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Foundation/WorldOrigin.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/XMLSerializer.h"
+
+#include "GameFramework/Kits/Genre/Action/BattleRoyale/Component/BattleRoyaleGameModeComponent.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Foundation/Presentation/RecordingSoundPlayer.h"
+
+using namespace sw;
+
+namespace
+{
+    // 구역은 곧바로 점이 되어 원 밖 피해(초당 100)로 판이 끝난다 — 사격(명중 0)과 상관없다.
+    constexpr const utf8* kBattleRoyaleDirectorXML = R"(<BattleRoyaleCatalog mapSize="50">
+  <Player health="50" downedHealth="20" bleedout="10" reviveTimeSeconds="2" slots="2"/>
+  <Flight speed="50" altitude="20" jumpStart="0" jumpEnd="0.5" offset="0.2"/>
+  <Fall freeFallSpeed="40" freeFallHorizontal="5" parachuteSpeed="20" parachuteHorizontal="5" autoOpenHeight="5"/>
+  <Zone startRadius="0"><Phase waitSeconds="0.5" shrinkSeconds="0.5" ratio="0" damage="100"/></Zone>
+  <LootSpot id="supply" table="airdrop" chance="1"/>
+</BattleRoyaleCatalog>)";
+
+    constexpr const utf8* kBattleRoyaleDirectorProjectileXML = R"(<ProjectileCatalog>
+  <Projectile id="light" tags="Ammo.Light" damage="10" range="10"/>
+  <Projectile id="heavy" tags="Ammo.Heavy" damage="20" range="20"/>
+</ProjectileCatalog>)";
+
+    constexpr const utf8* kBattleRoyaleDirectorWeaponXML = R"(<WeaponCatalog>
+  <Weapon id="first" item="pistol" ammo="ammo_light" projectile="light" accepts="Ammo.Light" magazineSize="12" maxReserveAmmo="60"/>
+  <Weapon id="better" item="scifi_rifle" ammo="ammo_rifle" projectile="heavy" accepts="Ammo.Heavy" magazineSize="24" maxReserveAmmo="120" automatic="true"/>
+</WeaponCatalog>)";
+
+    constexpr const utf8* kBattleRoyaleDirectorItemXML = R"(<ItemCatalog>
+  <Item id="pistol" name="Pistol"/>
+  <Item id="scifi_rifle" name="Rifle"/>
+  <Item id="ammo_light" name="Light" maxStack="60" weight="0"/>
+  <Item id="ammo_rifle" name="Heavy" maxStack="90" weight="0"/>
+</ItemCatalog>)";
+
+    constexpr const utf8* kBattleRoyaleGameModeXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
+  <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
+</BattleRoyaleGameModeComponent>)";
+    /** @brief 씨앗만 다른 디렉터입니다(씨앗을 싣는지 본다). */
+    constexpr const utf8* kBattleRoyaleOtherSeedXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="99" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
+  <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
+</BattleRoyaleGameModeComponent>)";
+
+    // 보급 상자 표(총 · 탄을 늘 준다)의 무더기 하나가 맵 가운데에 있고 줍는 거리가 맵만 하다 — 어디에 내려도 첫 걸음에 줍는다.
+    constexpr const utf8* kBattleRoyaleLootXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _playerHitChance="0" _botHitChance="0" _startReserveAmmo="24" _pickupRadius="100" _lootDataPath="game/playground/battleroyale/data/island.loot.xml" _lootSpotKind="supply" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
+  <_listWeaponID><item>first</item><item>better</item></_listWeaponID>
+  <_listLootPosition><item>25,25</item></_listLootPosition>
+</BattleRoyaleGameModeComponent>)";
+
+    constexpr const utf8* kBattleRoyaleUnknownWeaponXML = R"(<BattleRoyaleGameModeComponent _squadCount="2" _squadSize="1" _seed="7" _jumpSound="BattleRoyaleJump" _parachuteSound="BattleRoyaleParachute" _weaponTakenSound="BattleRoyaleWeaponTaken" _itemTakenSound="BattleRoyaleItemTaken" _supplyDropSound="BattleRoyaleSupplyDrop" _zoneRevealedSound="BattleRoyaleZoneRevealed" _zoneShrinkSound="BattleRoyaleZoneShrink" _finalZoneSound="BattleRoyaleFinalZone" _wonSound="BattleRoyaleWon" _lostSound="BattleRoyaleLost">
+  <_arrEventSound>
+    <entry key="PlayerDowned">BattleRoyaleDowned</entry>
+    <entry key="PlayerKilled">BattleRoyaleKilled</entry>
+    <entry key="ReviveStarted">BattleRoyaleReviveStarted</entry>
+    <entry key="ReviveInterrupted">BattleRoyaleReviveBroken</entry>
+    <entry key="PlayerRevived">BattleRoyaleRevived</entry>
+    <entry key="ArmorBroken">BattleRoyaleArmorBroken</entry>
+    <entry key="TeamEliminated"></entry>
+    <entry key="SupplyDropLanded"></entry>
+    <entry key="MatchEnded"></entry>
+  </_arrEventSound>
+  <_listWeaponID><item>first</item><item>missing</item></_listWeaponID>
+</BattleRoyaleGameModeComponent>)";
+
+    constexpr float32 kBattleRoyaleGameModeFrame      = 1.0f / 60.0f;
+    constexpr int32   kBattleRoyaleGameModeFrameLimit = 600;
+
+    /** @brief 카탈로그를 건 게임 범위와 디렉터 하나입니다. */
+    struct BattleRoyaleDirectorTest
+    {
+        BattleRoyaleCatalog            _catalog{};
+        WeaponCatalog                  _weapons{};
+        ProjectileCatalog              _projectiles{};
+        ItemCatalog                    _items{};
+        RecordingSoundPlayer           _soundPlayer{};
+        SubsystemCollection            _scope{};
+        GameObjectManager              _manager{};
+        BattleRoyaleGameModeComponent* _pGameMode{ nullptr };
+
+        [[nodiscard]] bool open( const utf8* pDirectorXML = kBattleRoyaleGameModeXML )
+        {
+            const bool bLoaded = _catalog.loadFromDetachedText( kBattleRoyaleDirectorXML, "BattleRoyaleGameModeTest" ) && _weapons.loadFromDetachedText( kBattleRoyaleDirectorWeaponXML, "BattleRoyaleGameModeTest" ) &&
+                                 _projectiles.loadFromDetachedText( kBattleRoyaleDirectorProjectileXML, "BattleRoyaleGameModeTest" ) && _items.loadFromDetachedText( kBattleRoyaleDirectorItemXML, "BattleRoyaleGameModeTest" );
+            const bool bBound = bLoaded && _scope.registerBorrowed<ISoundPlayer>( &_soundPlayer ) && _scope.registerBorrowed<const BattleRoyaleCatalog>( &_catalog ) && _scope.registerBorrowed<const WeaponCatalog>( &_weapons ) &&
+                                _scope.registerBorrowed<const ProjectileCatalog>( &_projectiles ) && _scope.registerBorrowed<const ItemCatalog>( &_items );
+            if ( bBound == false )
+                return false;
+            _pGameMode = _manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
+            return _pGameMode != nullptr && XMLSerializer::deserialize( _pGameMode, *BattleRoyaleGameModeComponent::StaticType(), pDirectorXML ).isRead();
+        }
+
+        /** @brief 단계가 @p phase 에 닿을 때까지 프레임을 돌립니다. 상한 안에 닿았으면 true 입니다. */
+        [[nodiscard]] bool runUntil( BattleRoyalePhase phase )
+        {
+            for ( int32 frame = 0; frame < kBattleRoyaleGameModeFrameLimit && _pGameMode->getMatchPhase() != phase; ++frame )
+            {
+                _manager.update( kBattleRoyaleGameModeFrame );
+            }
+            return _pGameMode->getMatchPhase() == phase;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [BattleRoyaleGameModeTest] 결함: 판의 씨앗을 싣지 않아, 다른 씨앗으로 연 판(서버 월드는 열 때마다 난수)에 상태를 읽으면 비행 경로가 그 판의 것으로 바뀌었다.
+ *        씨앗을 싣고 그 씨앗으로 비행 경로를 다시 정한다 — 내리기 전 사람의 자리가 쓴 판과 같다
+ */
+SW_TEST_CASE( BattleRoyaleGameModeTest, StateCarriesTheMatchSeed )
+{
+    vector<uint8>    bytes;
+    AbsolutePosition written;
+    {
+        BattleRoyaleDirectorTest first;
+        SW_REQUIRE_TRUE( first.open() );
+        game::ScopedGameScope scopedScope( first._scope );
+        first._manager.beginPlay();
+        SW_REQUIRE_TRUE( first._pGameMode->isStarted() );
+        first._manager.update( kBattleRoyaleGameModeFrame );
+        written = first._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer );
+        Archive archive;
+        first._pGameMode->writeState( archive );
+        bytes.assign( archive.getData(), archive.getData() + archive.getSize() );
+        first._manager.endPlay();
+    }
+    BattleRoyaleDirectorTest second;
+    SW_REQUIRE_TRUE( second.open( kBattleRoyaleOtherSeedXML ) );
+    game::ScopedGameScope scopedScope( second._scope );
+    second._manager.beginPlay();
+    SW_REQUIRE_TRUE( second._pGameMode->isStarted() );
+    second._manager.update( kBattleRoyaleGameModeFrame );
+    SW_EXPECT_TRUE( float3::getDistance( written._value, second._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value ) > 1.0f ); // 다른 씨앗은 다른 비행 경로다
+    second._pGameMode->restoreState( std::move( bytes ) );
+    SW_EXPECT_NEAR( 0.0f, float3::getDistance( written._value, second._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value ), 1.0e-3f );
+    second._manager.endPlay();
+}
+
+/**
+ * @brief [BattleRoyaleGameModeTest] 전투 도중의 키 상태를 새 디렉터에 복원하고 같은 프레임을 돌리면 기록과 같은 바이트가 된다
+ * @details 결함: 낙하 단계를 위치에서 다시 셈하고 컴퓨터의 길 · 다시 구할 때까지 남은 시간을 비워, 복원 직후 길을 새로 구해 기록과 갈렸다.
+ */
+SW_TEST_CASE( BattleRoyaleGameModeTest, RestoredKeyStepsLikeTheRecord )
+{
+    constexpr int32 kStepsAfterKey = 12;
+    vector<uint8>   keyBytes;
+    vector<uint8>   recordedBytes;
+    {
+        BattleRoyaleDirectorTest recorded;
+        SW_REQUIRE_TRUE( recorded.open() );
+        game::ScopedGameScope scopedScope( recorded._scope );
+        recorded._manager.beginPlay();
+        SW_REQUIRE_TRUE( recorded.runUntil( BattleRoyalePhase::Battle ) );
+        for ( int32 frame = 0; frame < 3; ++frame )
+        {
+            recorded._manager.update( kBattleRoyaleGameModeFrame ); // 컴퓨터가 길을 구하고 기다리는 중에 키를 뜬다
+        }
+        Archive key;
+        recorded._pGameMode->writeState( key );
+        keyBytes.assign( key.getData(), key.getData() + key.getSize() );
+        for ( int32 frame = 0; frame < kStepsAfterKey; ++frame )
+        {
+            recorded._manager.update( kBattleRoyaleGameModeFrame );
+        }
+        Archive after;
+        recorded._pGameMode->writeState( after );
+        recordedBytes.assign( after.getData(), after.getData() + after.getSize() );
+        recorded._manager.endPlay();
+    }
+    BattleRoyaleDirectorTest replayed;
+    SW_REQUIRE_TRUE( replayed.open() );
+    game::ScopedGameScope scopedScope( replayed._scope );
+    replayed._manager.beginPlay();
+    SW_REQUIRE_TRUE( replayed._pGameMode->isStarted() );
+    replayed._pGameMode->restoreState( std::move( keyBytes ) );
+    SW_REQUIRE_TRUE( replayed._pGameMode->getMatchPhase() == BattleRoyalePhase::Battle );
+    for ( int32 frame = 0; frame < kStepsAfterKey; ++frame )
+    {
+        replayed._manager.update( kBattleRoyaleGameModeFrame );
+    }
+    Archive after;
+    replayed._pGameMode->writeState( after );
+    const vector<uint8> replayedBytes( after.getData(), after.getData() + after.getSize() );
+    SW_EXPECT_TRUE( replayedBytes == recordedBytes );
+    replayed._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 판이 열리기 전의 입력 명령은 거절한다 — 클라이언트가 먼저 돌아도 판을 바꾸지 않는다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, InputBeforeTheMatchOpensIsRefused )
+{
+    GameObjectManager              manager;
+    BattleRoyaleGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
+    SW_EXPECT_FALSE( pGameMode->submitPlayerInput( float2{ 1.0f, 0.0f }, true, true, true ) );
+    SW_EXPECT_EQUAL( 0, pGameMode->getRemaining() );
+}
+
+/** @brief [BattleRoyaleGameModeTest] 규칙 카탈로그가 범위에 없으면 오류를 남기고 판을 열지 않는다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, MatchWithoutTheCatalogDoesNotOpen )
+{
+    SW_EXPECT_LOG( "GameMode.BoundCatalogMissing" );
+    GameObjectManager              manager;
+    BattleRoyaleGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<BattleRoyaleGameModeComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pGameMode, *BattleRoyaleGameModeComponent::StaticType(), kBattleRoyaleGameModeXML ).isRead() ); // 카탈로그만 빠진 디렉터
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pGameMode->isStarted() );
+    manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 쓰기 명령으로 비행기에서 내리고, 모두 닿으면 전투가 시작되며, 구역이 점이 되어 마지막 분대가 남으면 판이 끝난다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, DropThenZoneEndsTheMatch )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open() );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( BattleRoyaleDropStage::OnPlane, test._pGameMode->getPlayerDropStage() );
+    SW_EXPECT_TRUE( test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value._y > 0.0f );
+    test._manager.update( kBattleRoyaleGameModeFrame );
+    SW_REQUIRE_TRUE( test._pGameMode->submitPlayerInput( float2{ 0.0f, 0.0f }, false, false, true ) );
+    for ( int32 frame = 0; frame < 2; ++frame )
+    {
+        test._manager.update( kBattleRoyaleGameModeFrame );
+    }
+    SW_EXPECT_EQUAL( BattleRoyaleDropStage::Falling, test._pGameMode->getPlayerDropStage() );
+
+    // 낙하 도중의 상태 바이트가 같은 판으로 되살아난다.
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    test._pGameMode->restoreState( std::move( bytes ) );
+    SW_EXPECT_EQUAL( BattleRoyaleDropStage::Falling, test._pGameMode->getPlayerDropStage() );
+    SW_EXPECT_EQUAL( 2, test._pGameMode->getRemaining() );
+    Archive rewritten;
+    test._pGameMode->writeState( rewritten );
+    SW_EXPECT_EQUAL( written.getSize(), rewritten.getSize() );
+
+    SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) );
+    SW_EXPECT_EQUAL( BattleRoyaleDropStage::Landed, test._pGameMode->getPlayerDropStage() );
+    SW_EXPECT_EQUAL( 0.0f, test._pGameMode->getPersonPosition( BattleRoyaleGameModeComponent::kPlayer )._value._y );
+    SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Ended ) );
+    SW_EXPECT_FALSE( test._pGameMode->isAcceptingInput() );
+    SW_EXPECT_TRUE( test._pGameMode->getRemaining() <= 1 );
+    SW_EXPECT_EQUAL( 1, test._soundPlayer.countPosted( "BattleRoyaleZoneRevealed" ) ); // 단계가 하나인 구역이다
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 총 목록에 표에 없는 총이 있으면 오류를 남기고 판을 열지 않는다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, UnknownWeaponDoesNotOpen )
+{
+    SW_EXPECT_LOG( "BattleRoyale.WeaponRefused" );
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleUnknownWeaponXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_EXPECT_FALSE( test._pGameMode->isStarted() );
+    test._manager.endPlay();
+}
+
+/** @brief [BattleRoyaleGameModeTest] 바닥의 더 나은 총은 탄창을 채워 바꿔 들고 그 탄은 더 넣을 탄이 되며, 든 총과 탄이 상태로 왕복한다 */
+SW_TEST_CASE( BattleRoyaleGameModeTest, BetterWeaponAndAmmoArePickedUp )
+{
+    BattleRoyaleDirectorTest test;
+    SW_REQUIRE_TRUE( test.open( kBattleRoyaleLootXML ) );
+    game::ScopedGameScope scopedScope( test._scope );
+    test._manager.beginPlay();
+    SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 12, test._pGameMode->getPlayerMagazine() );
+    SW_EXPECT_EQUAL( 24, test._pGameMode->getPlayerSpareAmmo() );
+    SW_REQUIRE_TRUE( test.runUntil( BattleRoyalePhase::Battle ) );
+    test._manager.update( kBattleRoyaleGameModeFrame * 2.0f );
+    const ItemDef* const pItem = test._pGameMode->findPlayerWeaponItem();
+    SW_REQUIRE_NOT_NULL( pItem );
+    SW_EXPECT_TRUE( pItem->_id == hashed_string( "scifi_rifle" ) );
+    SW_EXPECT_EQUAL( 24, test._pGameMode->getPlayerMagazine() );
+    const int32 spareAmmo = test._pGameMode->getPlayerSpareAmmo();
+    SW_EXPECT_TRUE( spareAmmo >= 48 );
+
+    Archive written;
+    test._pGameMode->writeState( written );
+    vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
+    test._pGameMode->restoreState( std::move( bytes ) );
+    SW_EXPECT_EQUAL( 24, test._pGameMode->getPlayerMagazine() );
+    SW_EXPECT_EQUAL( spareAmmo, test._pGameMode->getPlayerSpareAmmo() );
+    test._manager.endPlay();
+}

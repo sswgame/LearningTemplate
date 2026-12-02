@@ -6,7 +6,7 @@
 # ------------------------------------------------------------------------------
 # Engine 창구(`IWaterSurfacePreview` 같은 `StaticRegistrar` 등록 틀)의 개발 구현과 쿠킹 변환 표 · 개발 전송처럼 Engine 공개 API 만 보는 개발 코드를 든다.
 # Engine 안 `Dev/` 폴더(DevFolders.json 의 이름 예외)로 같은 DLL 에 짓던 것을 모듈 하나로 뗐다. 의존은 EngineDev → Engine 한 방향이고 Engine 은 이 폴더를 include 하지 못한다(TargetLayers `engine`).
-# 링크하는 쪽: DevTools(PUBLIC — 개발 호스트 App · Server · 에디터가 함께 받는다), GameFrameworkDev(쿠킹 변환 등록), 키트 · 게임 모듈(`sw_link_engine_dev` — 그 `Dev/` · `Tests/` 소스만 헤더를 본다).
+# 링크하는 쪽: DevTools(PUBLIC — 개발 호스트 App · Server · 에디터가 함께 받는다), GameFrameworkDev(쿠킹 변환 등록), 키트 · 게임 모듈(`sw_link_engine_dev` — 그 `Dev/` · 테스트 소스만 헤더를 본다).
 # DevTools 와 같은 틀이다 — 동적 구성은 공유 라이브러리(정적 등록이 이미지 하나에서 한 번), 정적 모듈 구성(웹 · Android 개발)은 정적 라이브러리를 통째 링크한다
 # (`sw_configure_app_dependencies`). 배포 구성은 짓지 않는다.
 # ------------------------------------------------------------------------------

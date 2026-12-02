@@ -4,6 +4,7 @@
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
+#include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -179,6 +180,69 @@ namespace sw
             if ( session->getID() == sessionID )
                 session->abort( manager );
         }
+    }
+
+    void PairedAnimationSystem::dropSession( uint32 sessionID )
+    {
+        for ( size_t sessionIndex = 0; sessionIndex < _listSession.size(); ++sessionIndex )
+        {
+            if ( _listSession[sessionIndex]->getID() != sessionID )
+                continue;
+            _listSession.erase( _listSession.begin() + static_cast<ptrdiff_t>( sessionIndex ) );
+            return;
+        }
+    }
+
+    void PairedAnimationSystem::collectRoleObjects( uint32 sessionID, const GameObjectManager& manager, vector<GameObjectHandle>& outListRoleObject ) const
+    {
+        outListRoleObject.clear();
+        const PairedAnimationSession* pSession = findSession( sessionID );
+        if ( pSession == nullptr )
+            return;
+        const uint32 roleCount = static_cast<uint32>( pSession->getDef().getRoles().size() );
+        outListRoleObject.reserve( roleCount );
+        for ( uint32 roleIndex = 0; roleIndex < roleCount; ++roleIndex )
+        {
+            const TComponentHandle<SkeletalAnimatorComponent>& animator  = pSession->getRoleAnimator( roleIndex );
+            const SkeletalAnimatorComponent*                   pAnimator = animator.isValid() ? manager.resolveComponent( animator ) : nullptr;
+            const GameObject*                                  pObject   = pAnimator != nullptr ? pAnimator->getOwner() : nullptr;
+            outListRoleObject.push_back( pObject != nullptr ? pObject->getHandle() : GameObjectHandle{} );
+        }
+    }
+
+    void PairedAnimationSystem::captureResumeBytes( uint32 sessionID, vector<uint8>& outBytes ) const
+    {
+        outBytes.clear();
+        const PairedAnimationSession*  pSession = findSession( sessionID );
+        PairedAnimationSessionSnapshot snapshot;
+        if ( pSession != nullptr && pSession->captureResumeSnapshot( snapshot ) )
+            (void)snapshot.writeBytes( outBytes ); // 지면 비운 채다(이을 세션 없음)
+    }
+
+    PairedAnimationStartResult PairedAnimationSystem::resumeSession( GameObjectManager& manager, shared_ptr<const PairedAnimationDef> def, const vector<GameObjectHandle>& listRoleObject,
+                                                                     const vector<uint8>& resumeBytes, uint32& outSessionID )
+    {
+        outSessionID = 0;
+        PairedAnimationSessionSnapshot snapshot;
+        const bool                     bRolesFit = def != nullptr && listRoleObject.size() == def->getRoles().size();
+        if ( bRolesFit == false || PairedAnimationSessionSnapshot::readBytes( resumeBytes, snapshot ) != ReadResult::Read )
+            return PairedAnimationStartResult::InvalidSnapshot;
+        vector<PairedAnimationBinding> listBinding;
+        listBinding.reserve( listRoleObject.size() );
+        for ( size_t roleIndex = 0; roleIndex < listRoleObject.size(); ++roleIndex )
+        {
+            if ( listRoleObject[roleIndex].isValid() == false )
+                continue; // 시작할 때 바인딩 없던 역할
+            GameObject*                pObject   = manager.resolveGameObject( listRoleObject[roleIndex] );
+            SkeletalAnimatorComponent* pAnimator = pObject != nullptr ? pObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
+            if ( pAnimator == nullptr )
+                return PairedAnimationStartResult::ParticipantMissing;
+            listBinding.push_back( PairedAnimationBinding{ def->getRoles()[roleIndex]._name, TComponentHandle<SkeletalAnimatorComponent>( pAnimator ) } );
+        }
+        const PairedAnimationStartResult result = restoreSession( manager, std::move( def ), listBinding, snapshot );
+        if ( result == PairedAnimationStartResult::Started )
+            outSessionID = snapshot._sessionID;
+        return result;
     }
 
     const PairedAnimationSession* PairedAnimationSystem::findSession( uint32 sessionID ) const

@@ -22,6 +22,7 @@
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Character/Camera/CameraSystem.h"
 #include "GameFramework/Runtime/Character/Camera/CameraUserSettings.h"
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
 namespace sw
@@ -86,7 +87,10 @@ namespace sw
     void CameraManagerComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const InputSubsystem* pInput = _cycleAction.empty() == false ? game::findSubsystem<InputSubsystem>() : nullptr;
+        const GameObject* const        pOwner   = getOwner();
+        const GameObjectManager* const pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        // 리플레이를 트는 동안은 실제 키로 시점을 돌리지 않는다(`ControlSystem::findLiveInput`).
+        const InputSubsystem* pInput = _cycleAction.empty() == false && pManager != nullptr ? ControlSystem::findLiveInput( *pManager ) : nullptr;
         if ( pInput != nullptr && GameInputView( pInput->getInputMap(), game::findSubsystem<IInputCaptureQuery>() ).wasActionTriggered( _cycleAction ) )
             (void)cycleViewTarget( _cycleRole );
         updateCamera( context.getDeltaTime().count() );

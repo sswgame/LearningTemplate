@@ -2,6 +2,8 @@
 
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityTask.h"
 
+#include "Engine/Serialization/Serializer/StateIO.h"
+
 #include "GameFramework/Runtime/Gameplay/Ability/Ability.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
@@ -70,6 +72,11 @@ namespace sw
             callback();
     }
 
+    void AbilityTaskWaitDelay::serializeState( StateIO& io )
+    {
+        io.value( _delay );
+    }
+
     AbilityTaskWaitEvent::AbilityTaskWaitEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce )
         : _onEvent{ onEvent }
         , _eventTag{ eventTag }
@@ -97,6 +104,11 @@ namespace sw
     {
         (void)bAbilityEnded;
         _subscription.reset();
+    }
+
+    void AbilityTaskWaitEvent::serializeState( StateIO& io )
+    {
+        io.value( _receivedCount );
     }
 
     void AbilityTaskWaitEvent::handleEvent( const AbilityEventData& payload )

@@ -47,6 +47,8 @@ namespace sw
     class IRenderDebugChecks;
     class RenderPipelineAsset;
     struct RHISurfaceRotation;
+    class SharedConstantBufferTable;
+    enum class EngineConstantBuffer : uint8;
     enum class RHISurfaceTransform : uint8;
 
     /**
@@ -151,8 +153,6 @@ namespace sw
          *          지난 프레임의 카메라를 가리키고, 증상은 "빛이 한 프레임 늦게 따라온다" 로 나타난다.
          */
         void applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj );
-        /** @brief 월드 행렬을 단위 행렬로 설정합니다. */
-        void setIdentityWorld( FramePassContext& context );
         /** @brief 주 시점의 이번 프레임 기록 상태(첨부 클리어 기록 · 깊이 프리패스 표시)를 비웁니다. 셋업이 프레임 시작에 부릅니다. */
         void resetViewRecordState();
 
@@ -412,7 +412,7 @@ namespace sw
          *          "선언은 했는데 바인딩되지 않는 입력" 이 생기지 않는다. 쇼 플래그로 끈 역할은 건너뛴다.
          */
         void registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc );
-        /** @brief 패스 @p passDesc 가 쓴 기록 첨부(`_bHistory` 출력)를 기록 텍스처로 복사합니다 — 패스 종류와 상관없는 패스 끝 단계입니다(`executePass`). */
+        /** @brief 패스 @p passDesc 가 쓴 기록 첨부(`_history` 출력)를 기록 텍스처로 복사합니다 — 패스 종류와 상관없는 패스 끝 단계입니다(`executePass`). */
         void copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc );
         /**
          * @brief 첫 출력이 기록 첨부인 패스의 앞 단계입니다(패스 종류를 보지 않는다). 기록의 시간 표본(`g_TemporalSample`)을 싣고, 기록 칸(`_resolvedHistoryRole`)에 지난 기록을 겁니다.
@@ -430,6 +430,11 @@ namespace sw
          *        그래프가 기록 자원을 이 패스에 등록하지 않았으면 nullptr 입니다. 셰이더 읽기 전이는 부르는 쪽이 한다(공통 단계 `bindOutputHistory` 가 이미 옮긴 패스가 있다).
          */
         const FrameViewHistory* findReadablePassHistory( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const;
+        /**
+         * @brief 고정 기록 비율 @p historyWeight 로 자기 기록을 섞는 패스(볼륨 구름 · 볼륨 안개)가 그 비율을 지금 뷰의 기록에 적고, 이번 프레임에 기록을 읽을 수 있는지 돌려줍니다(`findReadablePassHistory`).
+         * @details 사진 앞 정착 조건 `RenderHistoryConvergence` 가 적힌 비율로 첫 표본의 남은 몫을 잰다(`FrameAttachmentHistory::computeFirstSampleShare`). 기법마다 정착 조건을 따로 두지 않는다.
+         */
+        bool declarePassHistoryWeight( const FramePassContext& context, const RenderGraphPassDesc& passDesc, float32 historyWeight );
         /** @brief 역할의 셰이더 이름입니다. intern 된 hashed_string 입니다. */
         const hashed_string& inputRoleName( EngineTextureRole role ) const;
         /**
@@ -516,7 +521,13 @@ namespace sw
         // 드로우
         // ------------------------------------------------------------------------------
         /**
-         * @brief 드로우 직전에 리플렉션 기반으로 바인딩합니다. PassCB, MaterialCB, 텍스처, 인스턴스 버퍼가 대상입니다.
+         * @brief 이 드로우의 레이아웃이 읽는 뷰 · 프레임 상수 버퍼(@p buffer)의 슬롯입니다. 이 패스가 이미 찾았으면(@p memo) 표를 다시 묻지 않는다.
+         * @return 셰이더가 그 버퍼를 읽지 않거나 링이 고갈되면 무효 번호입니다.
+         */
+        RHIBufferSRVIndex resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
+                                                       SharedConstantBufferTable& table, FramePassContext::SharedCbMemo& memo );
+        /**
+         * @brief 드로우 직전에 리플렉션 기반으로 바인딩합니다. PassCB · ViewCB · FrameCB, MaterialCB, 텍스처, 인스턴스 버퍼가 대상입니다.
          * @details 이 패스의 앞 드로우가 이미 올린 상수 슬롯에 바뀐 값을 쓰게 되면 새 슬롯을 받는다(같은 슬롯을 덮으면 앞 드로우도 새 값으로 그려진다).
          * @param surfaceQuarterTurns 미리 돌린 백버퍼에 쓰는 풀스크린 그리기의 회전 수(루트 상수 g_SwSurfaceQuarterTurns, fullscreen.hlsli)입니다. 다른 그리기는 0 입니다.
          * @return 그려도 되면 true 입니다. 장치가 없거나 링이 고갈되면 false — 부르는 쪽은 그 드로우를 내지 않습니다.

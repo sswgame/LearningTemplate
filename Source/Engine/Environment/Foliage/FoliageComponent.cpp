@@ -16,11 +16,11 @@
 #include "Engine/Environment/EnvironmentMaterial.h"
 #include "Engine/Environment/EnvironmentUtil.h"
 #include "Engine/Environment/Foliage/FoliageInfluencerComponent.h"
+#include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Wind/WindComponent.h"
 #include "Engine/Foundation/EngineParallel.h"
 #include "Engine/Foundation/EngineSubsystems.h"
-#include "Engine/Foundation/WorldOrigin.h"
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
@@ -561,19 +561,17 @@ namespace sw
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         const TerrainComponent*  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, origin._x, origin._z ) : nullptr;
 
-        const vector<float32> listWeight = FoliageComponentInternal::makeMeshWeights( layer );
+        const vector<float32>           listWeight    = FoliageComponentInternal::makeMeshWeights( layer );
+        const vector<PlacedVolumeShape> listExclusion = collectExclusionShapes();
         if ( pTerrain != nullptr )
         {
             const TerrainPlacementSurface surface( pTerrain->getHeightfield() );
-            PlacementScatter::scatter( layer._rule, computeRegion(), &surface, makeLocalExclusions(), listWeight, outListInstance );
+            PlacementScatter::scatter( layer._rule, computeRegion(), &surface, listExclusion, listWeight, outListInstance );
             return true;
         }
         // 지형이 없으면 오너 높이의 평면이다.
-        PlacementScatter::scatter( layer._rule, computeRegion(), nullptr, makeLocalExclusions(), listWeight, outListInstance );
-        for ( PlacementInstance& instance : outListInstance )
-        {
-            instance._height += origin._y;
-        }
+        const FlatPlacementSurface flat( origin._y );
+        PlacementScatter::scatter( layer._rule, computeRegion(), &flat, listExclusion, listWeight, outListInstance );
         return true;
     }
 
@@ -716,18 +714,13 @@ namespace sw
         return false;
     }
 
-    vector<PlacementExclusion> FoliageComponent::makeLocalExclusions() const
+    vector<PlacedVolumeShape> FoliageComponent::collectExclusionShapes() const
     {
-        vector<PlacementExclusion> listExclusion = _listExclusion;
-        const GameObject*          pOwner        = getOwner();
-        const GameObjectManager*   pManager      = pOwner != nullptr ? pOwner->getManager() : nullptr;
-        for ( PlacementExclusion& exclusion : listExclusion )
-        {
-            if ( pManager == nullptr )
-                break;
-            const float3 local = pManager->getWorldOrigin().toLocal( float3{ exclusion._center._x, 0.0f, exclusion._center._y } );
-            exclusion._center  = float2{ local._x, local._z };
-        }
+        vector<PlacedVolumeShape> listExclusion;
+        const GameObject*         pOwner   = getOwner();
+        const GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        if ( pManager != nullptr )
+            MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Placement, listExclusion );
         return listExclusion;
     }
 
@@ -738,12 +731,13 @@ namespace sw
         const uint32 layerCount = static_cast<uint32>( _listLayer.size() );
         outListLayerInstance.clear();
         outListLayerInstance.resize( layerCount );
+        const vector<PlacedVolumeShape> listExclusion = collectExclusionShapes();
         // 평면 경로(지형 없음)는 레이어마다 오너 트랜스폼 · 씬을 읽어(늦게 갱신하는 캐시일 수 있다) 차례로 돈다 - 가볍다.
         if ( pTerrain == nullptr )
         {
             for ( uint32 layerIndex = 0; layerIndex < layerCount; ++layerIndex )
             {
-                computeLayerInstances( layerIndex, nullptr, pDirtyArea, nullptr, outListLayerInstance[layerIndex] );
+                computeLayerInstances( layerIndex, nullptr, pDirtyArea, listExclusion, nullptr, outListLayerInstance[layerIndex] );
             }
             return;
         }
@@ -751,13 +745,15 @@ namespace sw
         // 레이어 안의 후보 판정도 병렬 for 라 겹쳐 돈다(`PlacementRule::sampleCandidates`). 작업 시스템이 없으면(테스트) 이 스레드에서 차례로 돈다.
         // 결과 칸은 `parallelFor` 가 레이어마다 건넨다. 이 레이어의 후보 목록은 부르는 스레드에서 집은 포인터로 받는다(워커가 바깥 목록에 쓰기 접근을 하지 않게),
         // 오너는 const 로 받는다(워커는 멤버를 읽기만 한다 — 경합 감지기는 비-const 접근을 쓰기로 센다).
-        const FoliageComponent* const     pSelf        = this;
-        vector<PlacementCandidate>* const arrCandidate = _listLayerCandidate.data();
-        engine::parallelFor( span<vector<PlacementInstance>>( outListLayerInstance ), ParallelSchedule::byCost(), [pSelf, pTerrain, pDirtyArea, arrCandidate]( uint32 layerIndex, vector<PlacementInstance>& outListInstance )
-        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, &arrCandidate[layerIndex], outListInstance ); } );
+        const FoliageComponent* const          pSelf        = this;
+        vector<PlacementCandidate>* const      arrCandidate = _listLayerCandidate.data();
+        const vector<PlacedVolumeShape>* const pExclusion   = &listExclusion;
+        engine::parallelFor( span<vector<PlacementInstance>>( outListLayerInstance ), ParallelSchedule::byCost(),
+                             [pSelf, pTerrain, pDirtyArea, pExclusion, arrCandidate]( uint32 layerIndex, vector<PlacementInstance>& outListInstance )
+        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pExclusion, &arrCandidate[layerIndex], outListInstance ); } );
     }
 
-    void FoliageComponent::computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea,
+    void FoliageComponent::computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const PlacementRegion* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
                                                   vector<PlacementCandidate>* pCandidates, vector<PlacementInstance>& outListInstance ) const
     {
         if ( pTerrain == nullptr )
@@ -771,9 +767,9 @@ namespace sw
         const TerrainPlacementSurface surface( pTerrain->getHeightfield() );
         vector<PlacementCandidate>&   listCandidate = *pCandidates; // 지형 위면 부르는 쪽이 이 레이어의 목록을 넘긴다
         const bool                    bResampled    = pDirtyArea != nullptr &&
-                                PlacementScatter::resampleCandidates( layer._rule, _builtRegion, &surface, makeLocalExclusions(), *pDirtyArea, listCandidate );
+                                PlacementScatter::resampleCandidates( layer._rule, _builtRegion, &surface, listExclusion, *pDirtyArea, listCandidate );
         if ( bResampled == false )
-            PlacementScatter::sampleCandidates( layer._rule, _builtRegion, &surface, makeLocalExclusions(), listCandidate );
+            PlacementScatter::sampleCandidates( layer._rule, _builtRegion, &surface, listExclusion, listCandidate );
         PlacementScatter::resolveCandidates( layer._rule, _builtRegion, listCandidate, listMeshWeight, outListInstance );
     }
 

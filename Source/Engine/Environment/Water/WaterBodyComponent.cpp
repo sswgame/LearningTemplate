@@ -11,6 +11,7 @@
 
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Environment/Fog/FogSettings.h"
+#include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -482,7 +483,12 @@ namespace sw
         if ( computeSurfaceHeight( worldPosition._x, worldPosition._z, surfaceHeight ) == false )
             return false;
         outDepth = surfaceHeight - worldPosition._y;
-        return outDepth > 0.0f;
+        if ( outDepth <= 0.0f )
+            return false;
+        // 마스크 볼륨(배 선체 안)이 물속을 끈 자리는 물 밖이다 — 물속 안개 · 젖음 · 발밑 표면 · 수영 구역이 모두 이 질의를 지난다.
+        const GameObject*        pOwner   = getOwner();
+        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        return pManager == nullptr || EnumUtil::hasFlag( MaskVolumeComponent::findChannelsAt( *pManager, worldPosition ), MaskChannel::Underwater ) == false;
     }
 
     bool WaterBodyComponent::findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings )

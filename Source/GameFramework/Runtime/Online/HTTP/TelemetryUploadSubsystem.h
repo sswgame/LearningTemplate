@@ -38,7 +38,8 @@ namespace sw
     class SW_GF_API TelemetryUploadSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "TelemetryUploadSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 업로드
+        static constexpr const utf8*              kSubsystemName   = "TelemetryUploadSubsystem";
 
         /** @param settings 팩 설정입니다. 게임 인스턴스의 칸이라 이 객체보다 오래 삽니다. */
         explicit TelemetryUploadSubsystem( const GameSettings& settings );

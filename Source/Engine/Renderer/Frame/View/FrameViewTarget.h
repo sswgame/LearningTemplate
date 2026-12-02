@@ -38,15 +38,34 @@ namespace sw
 
     /**
      * @struct FrameAttachmentHistory
-     * @brief 기록 첨부(`RenderPassAttachment::_bHistory`) 하나의 뷰 기록입니다 — 그 첨부를 쓰는 패스가 끝에 출력을 복사한 지난 프레임 내용이다.
+     * @brief 기록 첨부(`RenderPassAttachment::_history`) 하나의 뷰 기록입니다 — 그 첨부를 쓰는 패스가 끝에 출력을 복사한 지난 프레임 내용이다.
      * @details 패스 종류가 아니라 첨부 칸이 기록을 정한다(XML 에 시간 누적 패스를 더하면 코드 없이 붙는다). 언리얼 `FTemporalAAHistory` · 유니티 `RTHandle` 기록 자리.
      */
     struct FrameAttachmentHistory
     {
-        hashed_string    _attachment; ///< 기록 첨부 이름
-        hashed_string    _resource;   ///< 그래프 자원 이름(`RenderGraphPassDesc::ResolvedAttachment::_historyResource` — `<첨부>History`)
-        FrameViewHistory _history{ FrameViewHistoryLayout::Copy, FrameViewHistoryIdleRule::Discard };
-        uint32           _sampleIndex{ 0 }; ///< 시간 표본 번호. 쌓인 프레임마다 하나 늘고 기록을 버린 프레임에 0 부터 센다(`g_TemporalSample`, `FrameRecorder::bindOutputHistory`)
+        hashed_string      _attachment; ///< 기록 첨부 이름
+        hashed_string      _resource;   ///< 그래프 자원 이름(`RenderGraphPassDesc::ResolvedAttachment::_historyResource` — `<첨부>History`)
+        FrameViewHistory   _history{ FrameViewHistoryLayout::Copy, FrameViewHistoryIdleRule::Discard };
+        RenderHistoryBlend _blend{ RenderHistoryBlend::None }; ///< 첨부가 고른 섞는 방식(`RenderPassAttachment::_history`). `FrameViewResources::syncAttachmentHistories` 가 옮긴다
+        /// 기록을 못 읽은 프레임부터 쌓은 프레임 수(그 프레임이 1, 아직 쓰지 않았으면 0). 지터 위상(`TemporalJitterSequence`)은 바퀴로 돌고 주 시점에서만 처음으로 돌아가므로 기록마다의 수로 쓸 수 없다
+        uint32 _accumulatedFrames{ 0 };
+        /// 고정 비율 기록(`RenderHistoryBlend::FixedWeight`)에 패스가 적은 비율(`FrameRecorder::declarePassHistoryWeight`). 음수면 아직 적지 않았다
+        float32 _historyWeight{ kUndeclaredHistoryWeight };
+
+        static constexpr float32 kUndeclaredHistoryWeight = -1.0f;
+
+        /** @brief 패스가 이 기록의 고정 비율을 적었으면 true 입니다. */
+        bool hasDeclaredHistoryWeight() const { return _historyWeight >= 0.0f; }
+        /**
+         * @brief 기록을 새로 시작한 첫 표본이 지금 값에 남은 몫입니다(비율^(쌓은 프레임 − 1), 1 이면 막 시작했다). 사진 앞 정착 조건 `RenderHistoryConvergence` 가 기다린다.
+         * @details 지수 이동 평균이라 비율 0.93 이면 TAA 정지 프레임 16 뒤에도 첫 표본이 31 % 남는다. 비율을 적지 않았으면 1 이라 정착이 끝나지 않는다.
+         */
+        float32 computeFirstSampleShare() const
+        {
+            if ( hasDeclaredHistoryWeight() == false || _accumulatedFrames == 0 )
+                return 1.0f;
+            return MathUtil::pow( MathUtil::clamp( _historyWeight, 0.0f, 1.0f ), static_cast<float32>( _accumulatedFrames - 1u ) );
+        }
     };
 
     /**
@@ -89,7 +108,7 @@ namespace sw
         Texture2D*                  _pOutputTexture{ nullptr }; ///< 준비된 렌더 텍스처(`_outputLoad` 가 쥐는 동안 유효). 만드는 중이면 nullptr — 그 뷰는 그리지 않는다
         RHITextureHandle            _viewportTarget{ 0 };       ///< 호스트 타깃 뷰의 출력(호스트가 소유한다)
         uint64                      _viewID{ 0 };
-        /// @brief 기록 첨부마다의 기록입니다(파이프라인의 `_bHistory` 첨부 차례 — `FrameViewResources::syncAttachmentHistories` 가 맞춘다). TAA · 볼륨 구름도 여기 하나다.
+        /// @brief 기록 첨부마다의 기록입니다(파이프라인의 `_history` 첨부 차례 — `FrameViewResources::syncAttachmentHistories` 가 맞춘다). TAA · 볼륨 구름도 여기 하나다.
         vector<FrameAttachmentHistory> _listAttachmentHistory;
         /**
          * @brief 깊이 히스토리 — 지난 프레임에 이 뷰가 남긴 장면 깊이의 R32 실수 사본(RT · RW 텍스처)입니다. GPU 입자의 깊이 충돌이 읽는다(`recordDepthHistories`).
@@ -208,6 +227,7 @@ namespace sw
         uint8 _bResumedAfterSkip{ SW_FALSE }; ///< 이번에 그린 프레임은 건너뛴 프레임 뒤라 기록을 버렸다
         uint8 _bPeriodicDraw{ SW_FALSE };     ///< 지난번과 이번에 그린 프레임이 모두 건너뛴 프레임 뒤다(갱신 주기를 낮춘 뷰). 누적이 쌓이지 않아 사진 앞 정착이 기다리지 않는다
         uint8 _bUpscaleThisFrame{ SW_FALSE }; ///< 이번 프레임에 Present 가 FSR 1(EASU + RCAS)로 키운다(`prepareUpscale`)
+        uint8 _bDrawPending{ SW_FALSE };      ///< 스케줄러가 그리라고 한 뒤 아직 그리지 못했다(렌더 텍스처 · 컬링 버퍼 대기) — `acceptDrawRequest` · `isDrawPending`
         /// @brief 사각형 배율의 하한입니다(풀 배율 `_resolutionScale` 의 하한과 같다).
         static constexpr float32 kMinRectScale = 0.1f;
         /// @brief 이번 프레임 그리는 사각형입니다(`updateViewRect`) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.
@@ -270,8 +290,35 @@ namespace sw
             }
             return false;
         }
+        /**
+         * @brief 기록 첨부 하나라도 이번 프레임에 버린 채 새로 쌓이면 true 입니다(처음 · 컷 · 쉬던 패스를 다시 켬). 주 시점이면 렌더러의 지터 위상을 처음으로 돌린다(`FrameRecorder::applyViewProjection`).
+         * @details TAA 만 보면 TAA 없이 볼륨 구름만 쌓는 주 시점(Forward)의 표본 위상이 앞 씬이 흘린 프레임 수를 따라간다.
+         */
+        bool hasRestartedAttachmentHistory() const
+        {
+            for ( const FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
+            {
+                if ( attachmentHistory._history.isWritten() && attachmentHistory._history.isReset() )
+                    return true;
+            }
+            return false;
+        }
         /** @brief 이번 프레임에 이 뷰를 그리지 않습니다 — 다음에 그리는 프레임은 시간 누적 기록을 버립니다. */
         void markFrameSkipped() { _bFrameSkipped = SW_TRUE; }
+        /**
+         * @brief 이번 프레임의 그리기 요청(@p bRequested — 스케줄러의 `RenderViewRequest::_bRender`)을 받습니다. `_bRenderThisFrame` 을 이번 요청으로 덮기 전에 부릅니다.
+         * @details 지난 프레임에 그렸으면 밀린 요청이 풀린다. 요청을 받으면 이번 프레임에 실제로 그릴 때까지 밀린다 — 갱신 주기를 낮춘 뷰는 요청한 프레임에 렌더 텍스처가
+         *          아직 없으면 다음 주기까지 그리지 않으므로, 사진 앞 정착이 그 뷰가 버린 뒤 한 번은 그려졌는지 본다(`isDrawPending`).
+         */
+        void acceptDrawRequest( uint8 bRequested )
+        {
+            if ( _bRenderThisFrame == SW_TRUE )
+                _bDrawPending = SW_FALSE;
+            if ( bRequested == SW_TRUE )
+                _bDrawPending = SW_TRUE;
+        }
+        /** @brief 그리라는 요청을 받고 아직 그리지 못했으면 true 입니다(이번 프레임의 그리기가 끝난 뒤 — `FrameRenderer::getConvergenceSample` 이 읽는다). */
+        bool isDrawPending() const { return _bDrawPending == SW_TRUE && _bRenderThisFrame == SW_FALSE; }
         /**
          * @brief 이번 프레임 그린 시간 누적을 사진 앞 정착이 기다려야 하면 true 입니다. 기록 첨부가 쌓였고, 갱신 주기를 낮춰 그릴 때마다 기록을 버리는 뷰가 아니다.
          *        정착은 이런 뷰 모두의 정지 프레임 · 지터 위상을 기다린다(`FrameRenderer::getConvergenceSample`).

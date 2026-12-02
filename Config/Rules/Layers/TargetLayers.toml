@@ -47,7 +47,7 @@ reflectionparser = ["Engine", "EngineDev", "ModuleAPI", "DevTools", "Editor", "M
 # 그 구성의 모든 타깃에서 헤더를 막아도 된다. 키트의 `Client/` · `Server/` 는 따로 짓는 모듈(`GF_Client_<X>` · `GF_Server_<X>`)이라 모듈별 가드도 막는다.
 # 그 이름의 폴더가 하나도 없으면 configure 가 멈춘다. 공유 형식이 그 폴더에 있으면 폴더 이름이 거짓말이다 — 옮긴다(`Engine/Config/ServerConfig.h`).
 # 개발 전용 `Dev/`(`Config/Rules/Build/DevFolders.json`, 배포가 짓지 않는다)는 배포에 들어가는 런타임 타깃(Engine · GameFramework 런타임 · 키트)이 막는다. 같은 DLL 안이라 위반이 배포 링크에서야 드러났다.
-# 그 타깃의 `Dev/` · `Tests/` 소스에는 `sw_allow_dev_headers` 가 `Dev/` 헤더를 다시 연다. DevTools · 에디터 · GameFrameworkDev 는 막지 않는다(언리얼 Developer 모듈이 Runtime 을 보는 방향).
+# 그 타깃의 `Dev/` · 테스트(`Test/`) 소스에는 `sw_allow_dev_headers` 가 `Dev/` 헤더를 다시 연다. DevTools · 에디터 · GameFrameworkDev 는 막지 않는다(언리얼 Developer 모듈이 Runtime 을 보는 방향).
 # 게임은 막지 않는다 — 게임 `Dev/` 헤더의 REFLECT 형식을 리플렉션 묶음(`ReflectionBundle.*.cpp`, `Dev/` 밖 생성 소스)이 include 한다.
 [guardFolder]
 serverbuild = ["Client"]
@@ -56,7 +56,7 @@ engine = ["Dev"]
 gameframework = ["Dev"]
 kit = ["Dev"]
 
-# [devAllow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`Config/Rules/Build/DevFolders.json`)의 소스에만 여는 접두어. 같은 타깃 안에서 소스마다 갈리므로 `Dev/` · `Tests/` 소스의 include 자리 맨 앞에
+# [devAllow] 가드 이름 → 그 가드가 막는 접두어 가운데 개발 전용 `Dev/` 폴더(`Config/Rules/Build/DevFolders.json`)의 소스에만 여는 접두어. 같은 타깃 안에서 소스마다 갈리므로 `Dev/` · 테스트 소스의 include 자리 맨 앞에
 # 진짜 헤더를 잇는 폴더(`<빌드>/guards/devallow/<가드>`)를 둔다(`sw_allow_dev_headers`). `Dev/` 를 둘 수 있는 게임만 적는다 — 가드가 막지 않는 접두어를 적으면 configure 가 멈춘다.
 # `[guardFolder]` 에 `Dev` 가 있는 가드는 여기 적지 않아도 그 가드가 막은 `Dev/` 헤더가 잇는 폴더에 들어간다.
 # 키트 · 게임의 `Dev/` 는 EngineDev(단계 · 차단 조건 등록, 시나리오 형식 · 단계 문맥, 자동 플레이 등록)를 본다. 배포 소스는 계속 막는다.

@@ -183,11 +183,19 @@ namespace sw
             return;
         io.section( OverworldTileMover::kStateFormat, [this]( StateIO& bodyIO )
         { bodyIO.value( _mover ); } );
+        // 걷는 중인 걸음(출발 칸 · 지난 시간)은 다음 걸음이 이어 더한다. 대화 수는 판 전체의 감시 값이다.
+        io.value( _stepFromTile );
+        io.value( _stepElapsed );
+        if ( io.check( _stepElapsed >= 0.0f ) && io.isReading() )
+            _stepElapsed = MathUtil::min( _stepElapsed, _moverSettings._stepSeconds.toSecondsFloat32() ); // 걸음 시간을 줄인 씬에서 읽어도 걸음이 끝난 자리를 넘지 않는다
+        io.value( _shownLineCount );
+        io.value( _finishedTalkCount );
+        io.check( _shownLineCount >= 0 && _finishedTalkCount >= 0 );
         io.end();
         if ( io.isReading() && io.isOk() )
         {
             _mover.setTileMap( &_tileMap );
-            _mover.setInputEnabled( true ); // 대화는 저장하지 않는다 — 복원한 판은 대화 밖이다
+            _mover.setInputEnabled( true ); // 대화 중 걸음은 `isTalking` 이 막는다(이동기 입력 깃발은 쓰지 않는다)
         }
     }
 
@@ -195,8 +203,10 @@ namespace sw
     {
         if ( bRestored == false )
             SW_LOG_WARNING_ID( "OverworldGameMode.SavedTownStateDoes", "[Overworld] the saved town state does not match this build - starting at the spawn tile" );
-        _stepFromTile = int2{ _mover.getTileX(), _mover.getTileY() };
-        _stepElapsed  = _moverSettings._stepSeconds.toSecondsFloat32();
+        // 대화 진행은 러너가 싣는다. 앞 판의 대화 상대는 버리고 러너가 다 들어온 뒤(첫 규칙 걸음) 다시 잇는다.
+        _talkTarget    = GameObjectHandle{};
+        _pendingTarget = GameObjectHandle{};
+        _pendingTalk   = TalkRequest::Relink;
         updateHeroPosition();
     }
 
@@ -217,6 +227,8 @@ namespace sw
         const PawnComponent* pHero = findHeroPawn();
         if ( pHero == nullptr )
             return;
+        if ( _pendingTalk == TalkRequest::Relink )
+            relinkOpenTalk();
         const ControlIntent&  intent         = pHero->getIntent();
         const optional<int32> interactButton = pHero->findButton( _interactButton );
         if ( isTalking() )
@@ -252,6 +264,21 @@ namespace sw
         updateHeroPosition();
     }
 
+    void OverworldGameModeComponent::relinkOpenTalk()
+    {
+        _pendingTalk = TalkRequest::None;
+        for ( const Villager& villager : _listVillager )
+        {
+            // 러너는 플러시(게임 스레드)에서만 바뀐다 — 규칙 걸음이 읽어도 쓰는 쪽과 겹치지 않는다(주인공 의도를 읽는 것과 같다).
+            const DialogueRunnerComponent* pRunner = findOn<DialogueRunnerComponent>( villager._object );
+            if ( pRunner != nullptr && pRunner->getState() == DialogueRunnerState::ShowingDialogue )
+            {
+                _talkTarget = villager._object;
+                return;
+            }
+        }
+    }
+
     void OverworldGameModeComponent::updateHeroPosition()
     {
         const float3  to          = computeTileCenter( _mover.getTileX(), _mover.getTileY() );
@@ -273,9 +300,9 @@ namespace sw
     void OverworldGameModeComponent::processTalk( GameObjectManager& manager )
     {
         const TalkRequest request = _pendingTalk;
-        _pendingTalk              = TalkRequest::None;
-        if ( request == TalkRequest::None )
-            return;
+        if ( request == TalkRequest::None || request == TalkRequest::Relink )
+            return; // 다시 잇기는 규칙 걸음이 한다 — 복원 직후 플러시에서는 러너가 아직 상태를 받지 않았을 수 있다
+        _pendingTalk                     = TalkRequest::None;
         const GameObjectHandle   target  = request == TalkRequest::Start ? _pendingTarget : _talkTarget;
         GameObject*              pObject = manager.resolveGameObject( target );
         DialogueRunnerComponent* pRunner = pObject != nullptr ? pObject->getComponent<DialogueRunnerComponent>() : nullptr;

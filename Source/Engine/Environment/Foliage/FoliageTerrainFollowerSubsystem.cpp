@@ -23,6 +23,7 @@ namespace sw
     class FoliageTerrainFollowerSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 폴리지 배치 · 임포스터를 지형에 맞추는 그리기 일이다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         static constexpr const utf8*             kSubsystemName = "FoliageTerrainFollowerSubsystem";

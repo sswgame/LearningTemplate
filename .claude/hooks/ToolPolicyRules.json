@@ -55,7 +55,7 @@
         "Write",
         "NotebookEdit"
       ],
-      "path": "/(Source|Test|Scripts|cmake|Content|IntegrationTests|Config)/",
+      "path": "/(Source|Test|Mods|Scripts|cmake|Content|Config)/",
       "requiresAny": [
         "skill:ponytail"
       ],

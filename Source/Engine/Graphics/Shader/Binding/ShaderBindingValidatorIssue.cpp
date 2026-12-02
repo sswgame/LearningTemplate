@@ -107,15 +107,18 @@ namespace sw
             }
 
             /**
-             * @brief PassCB 필드 이름을 C++ 가 채우는지 반환합니다. `kPassConstantNames` 의 이름과, 바인더가 레지스트리 번호로 채우는 `g_<엔진 텍스처>Index` · `g_Sw<구조 버퍼>Index` 가 그렇다.
+             * @brief 엔진 상수 버퍼 @p buffer 의 필드 이름을 C++ 가 그 버퍼의 값으로 채우는지 반환합니다. `kPassConstantNames` 의 이름 가운데 `PassConstantInfo::getBuffer` 가 @p buffer 인 것과,
+             *        바인더가 레지스트리 번호로 채우는 `g_<엔진 텍스처>Index` · `g_Sw<구조 버퍼>Index`(패스가 등록하므로 PassCB 만)가 그렇다.
              */
-            static bool isEnginePassField( string_view name )
+            static bool isEngineBufferField( string_view name, EngineConstantBuffer buffer )
             {
-                for ( const utf8* pName : shaderslot::kPassConstantNames )
+                for ( const PassConstant constant : EnumRange<PassConstant>{} )
                 {
-                    if ( name == pName )
-                        return true;
+                    if ( name == shaderslot::kPassConstantNames[constant] )
+                        return PassConstantInfo::getBuffer( constant ) == buffer;
                 }
+                if ( buffer != EngineConstantBuffer::Pass )
+                    return false;
                 constexpr string_view kPrefix     = "g_";
                 constexpr string_view kSuffix     = "Index";
                 const bool            bIndexField = name.size() > kPrefix.size() + kSuffix.size() && name.substr( 0, kPrefix.size() ) == kPrefix && name.substr( name.size() - kSuffix.size() ) == kSuffix;
@@ -290,9 +293,13 @@ namespace sw
             vector<ShaderReservedBinding> list;
             // 슬롯 리소스는 DX11 · DX12 · GL 이 (space 0, register) 로 같고, Vulkan 만 세트 0 의 시프트된 binding 이다.
 
-            // 상수버퍼: b0 / b1
+            // 상수버퍼: b0 PassCB · b3 ViewCB · b4 FrameCB · b1 MaterialCB · 컴퓨트 b0
             addReserved( list, shaderslot::cbname::kPass, ShaderBindingKind::ConstantBuffer,
                          slotAt( 0, shaderslot::kPassConstantBuffer ), slotAt( 0, shaderslot::kPassConstantBuffer ), slotAt( vk::kBShift, shaderslot::kPassConstantBuffer ), slotAt( 0, shaderslot::kPassConstantBuffer ) );
+            addReserved( list, shaderslot::cbname::kView, ShaderBindingKind::ConstantBuffer,
+                         slotAt( 0, shaderslot::kViewConstantBuffer ), slotAt( 0, shaderslot::kViewConstantBuffer ), slotAt( vk::kBShift, shaderslot::kViewConstantBuffer ), slotAt( 0, shaderslot::kViewConstantBuffer ) );
+            addReserved( list, shaderslot::cbname::kFrame, ShaderBindingKind::ConstantBuffer,
+                         slotAt( 0, shaderslot::kFrameConstantBuffer ), slotAt( 0, shaderslot::kFrameConstantBuffer ), slotAt( vk::kBShift, shaderslot::kFrameConstantBuffer ), slotAt( 0, shaderslot::kFrameConstantBuffer ) );
             addReserved( list, shaderslot::cbname::kMaterial, ShaderBindingKind::ConstantBuffer,
                          slotAt( 0, shaderslot::kMaterialConstantBuffer ), slotAt( 0, shaderslot::kMaterialConstantBuffer ), slotAt( vk::kBShift, shaderslot::kMaterialConstantBuffer ), slotAt( 0, shaderslot::kMaterialConstantBuffer ) );
             addReserved( list, shaderslot::cbname::kCull, ShaderBindingKind::ConstantBuffer,
@@ -498,11 +505,12 @@ namespace sw
             }
 
             /**
-             * @brief PassCB 를 읽는 셰이더라면 엔진 표(`shaderslot::kPassConstantNames`)와 PassCB 필드가 양쪽으로 맞는지 봅니다.
-             * @details 바인더는 PassCB 에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 표의 이름이 모두 필드로 있는지와,
-             *          필드마다 C++ 가 채우는지(`isEnginePassField`)를 함께 본다. 풀스크린 패스가 덧붙인 칸은 표지 `kPassUserParamsBegin` 의 오프셋부터이고
+             * @brief 엔진 상수 버퍼(PassCB · ViewCB · FrameCB)를 읽는 셰이더라면 엔진 표(`shaderslot::kPassConstantNames` · `PassConstantInfo::getBuffer`)와 그 버퍼의 필드가 양쪽으로 맞는지 봅니다.
+             * @details 바인더는 버퍼에 없는 이름을 건너뛰고, 아무도 채우지 않는 필드는 0 으로 남는다. 그래서 이 버퍼에 드는 표의 이름이 모두 필드로 있는지와,
+             *          필드마다 C++ 가 이 버퍼의 값으로 채우는지(`isEngineBufferField`)를 함께 본다. 다른 버퍼에 들어야 할 칸이 여기 있으면 그 칸은 뷰 · 프레임마다 한 번
+             *          (또는 패스마다) 올라가 C++ 가 쓰는 때와 어긋난다. 풀스크린 패스가 덧붙인 칸(PassCB 만)은 표지 `kPassUserParamsBegin` 의 오프셋부터이고
              *          패스 정의가 이름으로 채우므로 둘째 검사에서 뺀다. D3D 리플렉션은 쓰지 않는 필드도 목록에 남겨 DX11 · DX12 만 본다(SPIR-V 쪽은
-             *          컴파일러가 버린 필드가 빠질 수 있다). 멤버 목록이 빈 PassCB(리소스 목록에서만 온 것)는 건너뛴다.
+             *          컴파일러가 버린 필드가 빠질 수 있다). 멤버 목록이 빈 버퍼(리소스 목록에서만 온 것)는 건너뛴다.
              */
             void validatePassConstants( const ShaderReflectionData& reflection )
             {
@@ -510,10 +518,13 @@ namespace sw
                     return;
                 for ( const ShaderBufferInfo& buffer : reflection._listConstantBuffer )
                 {
-                    if ( buffer._name != shaderslot::cbname::kPass || buffer._listVariable.empty() )
+                    EngineConstantBuffer engineBuffer{};
+                    if ( buffer._listVariable.empty() || shaderslot::findEngineConstantBuffer( string_view( buffer._name ), engineBuffer ) == false )
                         continue;
                     for ( const PassConstant constant : EnumRange<PassConstant>{} )
                     {
+                        if ( PassConstantInfo::getBuffer( constant ) != engineBuffer )
+                            continue;
                         const string_view name( shaderslot::kPassConstantNames[constant] );
                         bool              bFound = false;
                         for ( const ShaderVariableInfo& variable : buffer._listVariable )
@@ -527,26 +538,27 @@ namespace sw
                         if ( bFound )
                             continue;
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "PassCB 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 와 shaderslot::kPassConstantNames 가 어긋났다)", shaderslot::kPassConstantNames[constant] );
+                        textBuilder.appendFormat( "%# 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 의 선언 자리와 PassConstantInfo::getBuffer 가 어긋났다)", buffer._name,
+                                                  shaderslot::kPassConstantNames[constant] );
                         report( buffer._name, string( textBuilder.view() ) );
                     }
 
                     uint32 userParamsOffset = constant::invalid_index::kUint32;
                     for ( const ShaderVariableInfo& variable : buffer._listVariable )
                     {
-                        if ( string_view( variable._name ) == shaderslot::kPassUserParamsBegin )
+                        if ( engineBuffer == EngineConstantBuffer::Pass && string_view( variable._name ) == shaderslot::kPassUserParamsBegin )
                             userParamsOffset = variable._offset;
                     }
                     for ( const ShaderVariableInfo& variable : buffer._listVariable )
                     {
-                        if ( variable._offset >= userParamsOffset || Internal::isEnginePassField( string_view( variable._name ) ) )
+                        if ( variable._offset >= userParamsOffset || Internal::isEngineBufferField( string_view( variable._name ), engineBuffer ) )
                             continue;
                         StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "PassCB 필드 %# 를 C++ 가 채우지 않아 값이 늘 0 입니다 (PassConstant 와 shaderslot::kPassConstantNames 에 더하거나, 풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
-                                                  variable._name );
+                        textBuilder.appendFormat( "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (PassConstant 와 shaderslot::kPassConstantNames 에 더하고 PassConstantInfo::getBuffer 를 선언 자리와 맞추거나, "
+                                                  "풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
+                                                  buffer._name, variable._name );
                         report( buffer._name, string( textBuilder.view() ) );
                     }
-                    return;
                 }
             }
 

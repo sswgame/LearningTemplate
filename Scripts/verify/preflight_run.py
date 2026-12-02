@@ -21,7 +21,7 @@ import threading
 import time
 import traceback
 from concurrent.futures import Future, ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Iterable, Mapping, Sequence
 
@@ -111,9 +111,9 @@ class PreflightParams:
     dry_run: bool = False
     no_linux: bool = False
     record: bool = False   # --record
-    rerun_tests: tuple[str, ...] = ()   # --rerun-failed 가 고른 테스트 이름(비면 단계 전체)
-    rerun_base: str = ""                # 그 이름이 진 커밋 — 다시 져도 진 기록은 이 커밋에 둔다(앞 단계가 통과한 커밋)
-    rerun_record: str = ""              # 그 이름을 적은 기록 칸(build/verify.failed_tests.json) — 이 칸을 적는 일만 진 이름으로 좁힌다
+    # --rerun-failed 가 고른 단계의 기록 칸(build/verify.failed_tests.json) → 그 칸의 진 이름. 칸을 적는 일만 그 이름으로 좁히고, 이름이 빈 칸은 일 전체를 돈다
+    rerun_tests: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    rerun_base: str = ""                # 그 이름이 진 커밋 — 다시 져도 고른 칸의 진 기록은 이 커밋에 둔다(앞 단계가 통과한 커밋)
     full: bool = False                  # --full: gpu-release 가 바뀐 것만 대신 Release ctest 전부를 돈다
 
 
@@ -354,16 +354,16 @@ class StageContext:
 
     def find_rerun_tests(self, record: str) -> tuple[str, ...]:
         """--rerun-failed 가 @p record 칸을 골랐으면 그 진 이름, 아니면 빈 것(일 전체를 돈다)."""
-        return self.options.rerun_tests if self.options.rerun_record == record else ()
+        return self.options.rerun_tests.get(record, ())
 
     def record_failed_tests(self, record: str, list_failed: Sequence[str]) -> None:
         """
-        진 테스트 이름을 @p record 칸에 적는다(비면 칸을 지운다). --rerun-failed 가 고른 칸이면 다시 져도 진 커밋에 둔다. --from 이 면제한 앞 단계를 함께 적어
-        다음 --rerun-failed 가 면제를 잇는다. 진 이름을 적는 일(gpu-release · ASan nogpu · linux)이 모두 이것 하나로 적는다.
+        진 테스트 이름을 @p record 칸에 적는다(비면 칸을 지운다). --rerun-failed 가 고른 단계의 칸이면 다시 져도 진 커밋에 둔다. --from 이 면제한 앞 단계를 함께 적어
+        다음 --rerun-failed 가 면제를 잇는다. 진 이름을 적는 일(ASan nogpu · server unit · gpu-release · linux)이 모두 이것 하나로 적는다.
         """
         if self.options.dry_run:
             return
-        sha = self.options.rerun_base if self.options.rerun_record == record else self.sha
+        sha = self.options.rerun_base if record in self.options.rerun_tests else self.sha
         if not self.run_record_command("verify-history", "failed", record, sha, *list_failed, *(f"--skipped={skipped}" for skipped in self.skipped_records)):
             raise StageFailedError("진 테스트 기록")
 
@@ -602,7 +602,8 @@ class PreflightRun:
             return
         if not self.shell.run_record_command("verify-history", "ok", self.shell.sha):
             raise self._stop("build/verify.ok 쓰기")
-        rerun = f", {self.shell.options.rerun_base[:10]} 에서 진 {len(self.shell.options.rerun_tests)} 개만 다시" if self.shell.options.rerun_tests else ""
+        count = sum(len(names) for names in self.shell.options.rerun_tests.values())
+        rerun = f", {self.shell.options.rerun_base[:10]} 에서 진 {count} 개만 다시" if count else ""
         self.shell.write_line(f"WINDOWS_OK={self.shell.sha} (시작 단계 {self.shell.options.start}{rerun}{notes})")
 
     def _run_after_push(self) -> int:

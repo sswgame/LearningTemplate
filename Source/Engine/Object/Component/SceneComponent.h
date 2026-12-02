@@ -175,6 +175,16 @@ namespace sw
          *          TRS 로 나타낼 수 없어 버린다(언리얼과 유니티도 같다).
          */
         void setWorldTransform( const float4x4& worldMatrix );
+        /**
+         * @brief 계층의 로컬 배율 곱입니다(언리얼 `GetComponentScale`, 거울 부호 포함). 월드 행렬의 축 길이(`float4x4::getAxisLengths`)는 회전하면 몇 ulp 흔들리지만 이 값은 흔들리지 않는다.
+         * @details 회전한 자식과 고르지 않은 부모 배율이 만든 기울임은 나타내지 못한다. 그 경우까지 맞는 값은 `decomposeWorldMatrix` 가 준다.
+         */
+        float3 getWorldScale() const;
+        /**
+         * @brief 월드 행렬을 위치 · 회전 · 배율로 풉니다. 상태 · 셰이프 · 해시에 닿는 값은 행렬의 `decomposeLossy` 대신 이것으로 읽는다.
+         * @details 배율 크기는 반올림 차이 안이면 `getWorldScale` 로 맞추고(부호는 행렬 쪽), 기울임으로 정말 다르면 행렬 값을 둔다. 배율 축이 0 이면 false 입니다.
+         */
+        [[nodiscard]] bool decomposeWorldMatrix( float3& outPosition, quaternion& outRotation, float3& outScale ) const;
 
         /**
          * @brief 계층의 위치를 double 로 누적한 월드 좌표(LWC)입니다.

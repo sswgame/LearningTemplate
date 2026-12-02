@@ -10,7 +10,9 @@
 [layer]
 # 0 — 바닥: 게임 서비스 · 저장 · 게임 데이터 · 격자 · 난수 · 조건 · 깃발
 Foundation = 0
-"Foundation/Save/Local/Tests" = 1      # 로컬 저장 계약 테스트의 봉인 케이스는 실제 암호 제공자(Online/Security/OpenSSL)를 픽스처가 든다 — 통합 테스트라 그 위에 둔다
+# 로컬 저장 계약 테스트(단위 테스트 짝 Test/Unit/GameFramework/Runtime 에만 있는 키)는 봉인 케이스가 실제 암호 제공자(Online/Security/OpenSSL)를 픽스처로 든다
+"Foundation/Save/Local/TestLocalStore.cpp" = 1
+"Foundation/Save/Local/LocalStoreContract.h" = 1
 # 1 — 온라인: 세션 · HTTP · 보안 제공자(Foundation 만 본다)
 Online = 1
 # 2 — 월드: 땅 · 환경(시계 · 날씨 값) · 월드 질의

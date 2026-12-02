@@ -169,7 +169,7 @@ namespace sw
             SW_LOG_INFO_ID( "FarmGameMode.FarmStateRestoredStarted", "[Farm] farm state restored - started on day %#", _dayStarted );
         else
             SW_LOG_WARNING_ID( "FarmGameMode.SavedFarmStateDoes", "[Farm] the saved farm state does not match this build - starting a new farm" );
-        _lastLoggedHour = -1;
+        _lastLoggedHour = -1; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
     }
 
     bool FarmGameModeComponent::findTargetTile( int32& outX, int32& outY ) const

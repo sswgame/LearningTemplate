@@ -4,6 +4,7 @@
   py -3 -m Scripts move-source Engine/Object/SceneAnimation=Engine/Animation/Scene Engine/A/B.h=Engine/C/B.h [--dry-run]
   py -3 -m Scripts move-source --base . cmake/Engine=cmake/Modules/Build
   py -3 -m Scripts move-source --base . --pairs-file <파일> [--dry-run]   (쌍이 수백 개일 때 — 한 줄에 old=new 하나)
+  py -3 -m Scripts move-source --base . --test-root [--dry-run]          (테스트를 맨 위 `Test/` 로. 옛 자리에 새 테스트가 생기면 다시 돌린다)
 
 move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 폴더 포함). `--base .` 이면 저장소 루트 기준(`cmake/` · `Config/` 처럼 Source 밖 파일). 하는 일:
   1. `git mv`
@@ -23,7 +24,7 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.exit_code import ExitCode
-from common.git import move_tracked_file
+from common.git import list_tracked_files, move_tracked_file
 from refactor.rename_files import CPP_SUFFIX, C_LIKE_SUFFIX, TEXT_SUFFIX, list_tracked_text, read_text, rewrite_unmarked_lines, write_text
 
 BARE_INCLUDE = re.compile(r'^(\s*#\s*include\s*")([^"/]+)(")', re.M)
@@ -78,6 +79,28 @@ def map_include_paths(map_file: dict[str, str]) -> dict[str, str]:
 def read_pairs_file(path: Path) -> list[str]:
     """`old=new` 를 한 줄에 하나씩 적은 파일(빈 줄 · `#` 줄은 건너뛴다). 쌍이 수백 개면 명령줄 길이 한도(Windows 32K)를 넘는다."""
     return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip() and not line.lstrip().startswith("#")]
+
+
+# 테스트 뿌리로 옮기는 폴더(저장소 기준). 옛 자리가 없으면(이미 옮겼으면) 건너뛴다.
+TEST_ROOT_FOLDER_PAIRS = (("Source/Core/TestFramework", "Test/Framework"), ("IntegrationTests", "Test/Integration"))
+OLD_TEST_FOLDER = "Tests"
+
+
+def list_test_root_pairs(list_tracked: list[str], set_existing_folder: set[str]) -> list[str]:
+    """
+    테스트를 맨 위 `Test/` 로 옮기는 `old=new` 쌍(`--base .`). `Source/<경로>/Tests` 는 `Test/Unit/<경로>` 로, 테스트 틀 · 통합 테스트 폴더는 `TEST_ROOT_FOLDER_PAIRS` 대로 간다.
+    @p list_tracked 는 추적 파일(저장소 기준 posix), @p set_existing_folder 는 지금 있는 폴더다. 옮긴 뒤 다시 돌리면 옛 자리에 새로 생긴 테스트(합칠 갈래가 더한 것)만 잡는다.
+    `Tests` 쌍은 폴더 쌍 뒤에 둔다. `Source/Core/TestFramework/Tests` 는 틀 폴더 쌍이 펼친 것을 뒤 쌍이 덮어 `Test/Unit/Core/TestFramework` 로 간다.
+    """
+    list_pair = [f"{old}={new}" for old, new in TEST_ROOT_FOLDER_PAIRS if old in set_existing_folder]
+    set_test_folder: set[str] = set()
+    for path in list_tracked:
+        parts = path.split("/")
+        if parts[0] == "Source" and OLD_TEST_FOLDER in parts[1:-1]:
+            set_test_folder.add("/".join(parts[:parts.index(OLD_TEST_FOLDER, 1) + 1]))
+    for folder in sorted(set_test_folder):
+        list_pair.append(f"{folder}=Test/Unit/{folder[len('Source/'):-len('/' + OLD_TEST_FOLDER)]}")
+    return list_pair
 
 
 def folder_prefixes(list_pair: list[str], source: Path) -> list[tuple[str, str]]:
@@ -210,6 +233,8 @@ class MoveSourceCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("pair", nargs="*", help="--base 기준 old=new (파일 또는 폴더)")
         parser.add_argument("--pairs-file", type=Path, help="old=new 를 한 줄에 하나씩 적은 파일(명령줄 쌍에 더한다)")
+        parser.add_argument("--test-root", action="store_true",
+                            help="테스트를 맨 위 Test/ 로 옮기는 쌍을 더한다(--base . 와 함께. Source/**/Tests · Core/TestFramework · IntegrationTests). 다시 돌려도 된다")
         parser.add_argument("--base", default="Source", help="경로의 기준 폴더(저장소 루트 기준, 기본 Source — 루트는 `.`)")
         parser.add_argument("--dry-run", action="store_true", help="옮길 파일 목록만 찍는다")
 
@@ -218,6 +243,15 @@ class MoveSourceCommand(Command):
         source = root / args.base   # pathlib 가 `.` 을 접는다
         base_prefix = "" if source == root else source.relative_to(root).as_posix() + "/"
         list_pair = [*args.pair, *(read_pairs_file(args.pairs_file) if args.pairs_file else [])]
+        if args.test_root:
+            if base_prefix != "":
+                print("[move-source] --test-root 는 --base . 와 함께 쓴다")
+                return ExitCode.USAGE_ERROR
+            set_existing = {old for old, _ in TEST_ROOT_FOLDER_PAIRS if (root / old).is_dir()}
+            list_pair += list_test_root_pairs(list_tracked_files(root, "Source"), set_existing)
+            if not list_pair:
+                print("[move-source] 옮길 테스트가 없다(이미 Test/ 에 있다)")
+                return ExitCode.PASSED
         if not list_pair:
             print("[move-source] old=new 쌍이 없다(명령줄 또는 --pairs-file)")
             return ExitCode.USAGE_ERROR

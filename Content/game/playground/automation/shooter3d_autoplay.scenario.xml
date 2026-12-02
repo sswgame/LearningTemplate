@@ -16,7 +16,7 @@
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="AI" timeoutFrames="10"/>
 	<WaitUntil watch="Shooter.ShotCount" atLeast="3" timeoutSeconds="10"/>
 	<WaitUntil watch="Shooter.EnemyHitCount" atLeast="1" timeoutSeconds="10"/>
-	<Screenshot file="cctv.ppm" stability="Assets"/>
+	<Screenshot file="cctv.ppm"/> <!-- 렌더 정착이 CCTV(초당 열 번)가 다시 그려지기를 기다린다(RenderExtraViewDraw) -->
 	<AdvanceSimulation frames="1"/> <!-- 사진 프레임과 자동 플레이 끄기를 다른 프레임에 둔다(프레임 경계) -->
 	<Variable name="gv_playgroundAutoPlay" value="0"/>
 	<WaitUntil watch="Shooter.PlayerControllerKind" is="Player" timeoutFrames="10"/>

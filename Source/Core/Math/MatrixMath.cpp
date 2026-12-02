@@ -604,10 +604,10 @@ namespace sw
         return matrix * makeFromQuaternion( rotation );
     }
 
-    bool float4x4::decompose( float3& outScale, quaternion& outRotation, float3& outTranslation ) const noexcept
+    bool float4x4::decomposeLossy( float3& outScale, quaternion& outRotation, float3& outTranslation ) const noexcept
     {
         outTranslation = getTranslation();
-        outScale       = getScale();
+        outScale       = getAxisLengths();
 
         const bool bDegenerateScale = MathUtil::nearEqual( outScale._x, 0.f ) || MathUtil::nearEqual( outScale._y, 0.f ) || MathUtil::nearEqual( outScale._z, 0.f );
         if ( bDegenerateScale )
@@ -641,7 +641,7 @@ namespace sw
         return true;
     }
 
-    float3 float4x4::getScale() const noexcept
+    float3 float4x4::getAxisLengths() const noexcept
     {
         const float3 r{ _11, _12, _13 };
         const float3 u{ _21, _22, _23 };
@@ -649,7 +649,7 @@ namespace sw
         return float3{ r.getLength(), u.getLength(), f.getLength() };
     }
 
-    float32 float4x4::getMaximumAxisScale() const noexcept
+    float32 float4x4::getMaximumAxisLength() const noexcept
     {
         const float32 lengthSqX = _11 * _11 + _12 * _12 + _13 * _13;
         const float32 lengthSqY = _21 * _21 + _22 * _22 + _23 * _23;
@@ -657,12 +657,12 @@ namespace sw
         return MathUtil::sqrt( MathUtil::max( lengthSqX, MathUtil::max( lengthSqY, lengthSqZ ) ) );
     }
 
-    quaternion float4x4::getRotation() const noexcept
+    quaternion float4x4::getRotationLossy() const noexcept
     {
         float3     scale{};
         quaternion rot{};
         float3     trans{};
-        decompose( scale, rot, trans );
+        decomposeLossy( scale, rot, trans );
         return rot;
     }
 
@@ -673,7 +673,7 @@ namespace sw
 
     void float4x4::setScale( const float3& scale ) noexcept
     {
-        const float3 currentScale = getScale();
+        const float3 currentScale = getAxisLengths();
         if ( currentScale._x > MathUtil::kEpsilon )
         {
             const float32 inv = scale._x / currentScale._x;
@@ -719,7 +719,7 @@ namespace sw
 
     void float4x4::setRotation( const quaternion& rotation ) noexcept
     {
-        const float3   currentScale = getScale();
+        const float3   currentScale = getAxisLengths();
         const float3   currentTrans = getTranslation();
         const float4x4 rotMat       = makeFromQuaternion( rotation );
 

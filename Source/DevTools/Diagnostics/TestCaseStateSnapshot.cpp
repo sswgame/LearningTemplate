@@ -9,7 +9,6 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/TestFramework/TestWait.h"
 
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Console/DevCommandRegistrySubsystem.h"
@@ -19,6 +18,8 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
+
+#include "Framework/TestWait.h"
 
 namespace sw
 {

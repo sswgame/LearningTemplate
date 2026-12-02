@@ -299,7 +299,7 @@ namespace sw::editor
                 frame._axisX  = axisX.normalizeOr( float3::UnitX, MathUtil::kEpsilon );
                 frame._axisY  = axisY.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
                 frame._axisZ  = axisZ.normalizeOr( float3::UnitZ, MathUtil::kEpsilon );
-                frame._scale  = float3{ axisX.getLength(), axisY.getLength(), axisZ.getLength() }; // 행렬 행의 길이 — `float4x4::getScale` 과 같은 크기
+                frame._scale  = world.getAxisLengths(); // 그리기 · 손잡이 전용이라 축 길이 근사로 충분하다
                 return frame;
             }
 

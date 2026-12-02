@@ -131,6 +131,12 @@ namespace sw
         }
     }
 
+    void ComponentStableKey::freezeLocalID( Component* pComp )
+    {
+        if ( pComp != nullptr && pComp->_localID == 0 )
+            pComp->_localID = getLocalID( pComp );
+    }
+
     void ComponentStableKey::assignFreshLocalID( Component* pComp )
     {
         if ( pComp == nullptr || pComp->getOwner() == nullptr )

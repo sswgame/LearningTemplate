@@ -12,6 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/Object/GameObject/Tick/SceneFrameAccess.h"
@@ -63,6 +64,18 @@ namespace sw
     /** @brief `SW_SCENE_SUBSYSTEM` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
     SW_DEFINE_NAMED_ENTRY_REGISTRAR( SceneSubsystemRegistrar, SceneSubsystemRegistration );
 
+    /** @brief 형식 @p T 가 `kSimulationState` 를 선언했고 그 선언이 재정의(`writeSimulationState` · `restoreSimulationState`)와 맞으면 true 입니다(`SW_SCENE_SUBSYSTEM` 이 거는 검사). */
+    template <typename T>
+    constexpr bool isSceneSubsystemSimulationStateMatching()
+    {
+        if constexpr ( kSubsystemSimulationStateDeclared<T> )
+            return T::kSimulationState.template matches<T>();
+        else
+            return false;
+    }
+    template <typename T>
+    inline constexpr bool kSceneSubsystemSimulationStateMatches = isSceneSubsystemSimulationStateMatching<T>();
+
     /**
      * @brief 서브시스템을 만들어 씬 범위에 넣는 함수입니다. 서브시스템 타입이 완전한 자리(그 서브시스템의 .cpp)에서 실체화합니다. `TService( GameObjectManager& )` 생성자가 있어야 합니다.
      * @details 범위는 넣은 타입으로 찾고 그 타입으로 지운다(정렬 할당 타입도 된다).
@@ -78,6 +91,8 @@ namespace sw
  * @brief 서브시스템 @p Type 을 씬 서브시스템으로 등록하고 `Type::getSceneSubsystemRegistration()` 을 정의합니다(서브시스템의 .cpp, 파일 범위, `namespace sw` 안).
  *        @p frameStep 은 `update` 를 부를 `SceneFrameStep` 의 값 이름, @p updateAccess 는 `update` 가 읽고 쓰는 씬 데이터입니다(필수 — 없으면 전처리 오류).
  *        접근은 `SceneFrameAccess{}`(씬 데이터를 건드리지 않음) 또는 `SceneFrameAccess::make( 쓰기, 읽기, 지난 값 읽기 )` 로 적습니다(괄호 밖 쉼표는 인자를 가른다).
+ *        리플레이 키에 상태를 싣는지는 형식 상수 `static constexpr SubsystemSimulationState kSimulationState`(`carried( 판 )` · `derived()` · `presentation()`)로 선언한다. 엔진 · 모듈 ·
+ *        게임 인스턴스 서브시스템과 같은 꼴이다. 빠뜨리면 컴파일 오류이고, `carried` 이면 형식이 `writeSimulationState` · `restoreSimulationState` 를 재정의해야 하며 아니면 재정의하지 않아야 한다(컴파일 오류).
  */
 #define SW_SCENE_SUBSYSTEM( Type, frameStep, updateAccess ) SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, Count, ::sw::SceneFrameAccess{} )
 
@@ -86,6 +101,8 @@ namespace sw
  *        @p jobAccess 는 그 일이 사이에 읽고 쓰는 씬 데이터입니다.
  */
 #define SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB( Type, frameStep, updateAccess, completeStep, jobAccess )                                                                                                                 \
+    static_assert( ::sw::kSceneSubsystemSimulationStateMatches<Type>,                                                                                                                                               \
+                   #Type ": declare kSimulationState; carried needs the writeSimulationState/restoreSimulationState overrides, derived and presentation need none" );                                               \
     static const ::sw::SceneSubsystemRegistration sw_sceneService_##Type{ #Type, &::sw::createSceneSubsystem<Type>, ::sw::SceneFrameStep::frameStep, updateAccess, ::sw::SceneFrameStep::completeStep, jobAccess }; \
     static const ::sw::SceneSubsystemRegistrar    sw_sceneServiceRegistrar_##Type{ &sw_sceneService_##Type, ::sw::SourceLocation::current() };                                                                      \
     const ::sw::SceneSubsystemRegistration&       Type::getSceneSubsystemRegistration()                                                                                                                             \

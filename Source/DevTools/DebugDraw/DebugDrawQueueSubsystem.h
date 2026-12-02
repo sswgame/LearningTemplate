@@ -5,15 +5,15 @@
 #pragma once
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Duration.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Subsystem/ToolState.h"
 
 #include "DevTools/DevToolsAPI.h"
 
@@ -81,6 +81,7 @@ namespace sw
     class SW_DEVTOOLS_API DebugDrawQueueSubsystem : public Subsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 그리기
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
         static constexpr const utf8* kSubsystemName = "DebugDraw";
 
@@ -210,15 +211,17 @@ namespace sw
         bool isCategoryEnabledLocked( const hashed_string& category ) const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable mutex                                           _mutex;
-        vector<DebugLine> _listLine                             SW_GUARDED_BY( _mutex );
-        vector<DebugSphere> _listSphere                         SW_GUARDED_BY( _mutex );
-        vector<DebugText> _listText                             SW_GUARDED_BY( _mutex );
-        vector<DebugLine>                                       _listVisibleLine;
-        vector<DebugSphere>                                     _listVisibleSphere;
-        vector<DebugText>                                       _listVisibleText;
-        unordered_map<hashed_string, uint8> _mapCategoryEnabled SW_GUARDED_BY( _mutex ); ///< 본 카테고리 → 켜짐(1) 또는 꺼짐(0)
-        EngineView                                              _engineView{ *this };
+        mutable mutex                             _mutex;
+        vector<DebugLine> _listLine               SW_GUARDED_BY( _mutex );
+        vector<DebugSphere> _listSphere           SW_GUARDED_BY( _mutex );
+        vector<DebugText> _listText               SW_GUARDED_BY( _mutex );
+        vector<DebugLine>                         _listVisibleLine;
+        vector<DebugSphere>                       _listVisibleSphere;
+        vector<DebugText>                         _listVisibleText;
+        unordered_set<hashed_string> _setCategory SW_GUARDED_BY( _mutex ); ///< 본 카테고리(토글 UI 목록)
+        /// @brief 끈 카테고리 — 씬 뷰 창 · `debugdraw.category` 가 끄는 도구 상태다. 처음 보는 카테고리는 켜져 있다.
+        ToolState<unordered_set<hashed_string>> _setDisabledCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
+        EngineView                                                   _engineView{ *this };
 
         SW_SUBSYSTEM_SLOT( DebugDrawQueueSubsystem, Required );
     };

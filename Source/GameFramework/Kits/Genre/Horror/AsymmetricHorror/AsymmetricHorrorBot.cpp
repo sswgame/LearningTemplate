@@ -94,6 +94,11 @@ namespace sw
         _perception.clearAll();
     }
 
+    void AsymmetricHorrorBot::serializeState( StateIO& io )
+    {
+        io.value( _perception );
+    }
+
     AsymmetricHorrorCommand AsymmetricHorrorBot::decideSurvivor( const AsymmetricHorrorMatch& match, const AsymmetricHorrorStage& stage, int32 survivor ) const
     {
         using Internal = AsymmetricHorrorBotInternal;

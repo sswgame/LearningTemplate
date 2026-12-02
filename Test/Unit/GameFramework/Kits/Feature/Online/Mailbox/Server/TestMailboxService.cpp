@@ -1,0 +1,462 @@
+// MailboxServiceTest — 우편함 끝단(클라이언트 · 호스트 · 서비스 · 메모리 저장소): 입구(로그인 · 멱등 키 · 깨진 본문 · 모르는 메서드), 목록 · 수령 · 삭제와 클라이언트 캐시, 캠페인 메모리와 재읽기 실패,
+// 만료 정리, 공통 범주의 재시도와 응답 기억, 새 우편 알림과 오프라인 푸시, 지표. 저장 규칙은 MailboxStoreLogicTest 가 본다. 프로토콜 서술자로 옮긴 키트의 본보기이다(nogpu).
+#include "pch.h"
+
+#include "Core/Serialization/BitWriter.h"
+
+#include "Engine/Observability/MetricRegistry.h"
+
+#include "GameFramework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
+#include "GameFramework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
+#include "GameFramework/Kits/Feature/Online/Mailbox/Server/MailboxService.h"
+#include "GameFramework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
+#include "GameFramework/Runtime/Online/Ledger/Server/Ledger.h"
+#include "GameFramework/Runtime/Online/Mail/Server/ServiceMail.h"
+#include "GameFramework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
+#include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
+#include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
+#include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+
+using namespace sw;
+
+namespace
+{
+    constexpr AccountID        kPlayer = 22;
+    constexpr UnixMilliseconds kNow{ 1700000000000ll };
+    constexpr Duration         kClaimedRetention = Duration::fromMilliseconds( 1000000 ); ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
+
+    /** @brief 호스트와 클라이언트까지 실제로 도는 묶음입니다. 선언 순서가 수명이다(서비스가 망보다 오래 산다). */
+    struct MailboxFixture
+    {
+        MailboxService          _service{};
+        test::OnlineTestFixture _rig{ false };
+        MailboxClient           _client{};
+        int32                   _clientIndex{ -1 };
+
+        explicit MailboxFixture( MailboxServiceDesc settings, bool bLogin = true )
+        {
+            SW_EXPECT_TRUE( _service.initialize( _rig._server._store, settings ) );
+            SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
+            _rig._server.start();
+            _clientIndex = _rig._clients.connect( _rig._server._port, { &_client } );
+            _client.initialize( &_rig._clients.getClient( _clientIndex ) );
+            update();
+            if ( bLogin )
+            {
+                _rig._clients.login( _clientIndex, kPlayer );
+                update();
+            }
+        }
+
+        ~MailboxFixture() { _service.shutdown(); }
+
+        void update( UnixMilliseconds now = kNow ) { test::updateAll( { &_rig._server }, _rig._clients, test::OnlineTestClock{ now } ); }
+
+        template <typename TMethod>
+        OnlineResult<typename TMethod::Reply> call( const typename TMethod::Request& request, const NetIdempotencyKey& key = NetIdempotencyKey{}, UnixMilliseconds now = kNow )
+        {
+            using Result    = OnlineResult<typename TMethod::Reply>;
+            Result result   = {};
+            bool   bReplied = false;
+            (void)_client.template call<TMethod>( request, OnlineReplyDelegate<TMethod>{ [&result, &bReplied]( const Result& reply )
+            {
+                result   = reply;
+                bReplied = true;
+            } },
+                                                  key );
+            update( now );
+            SW_EXPECT_TRUE( bReplied );
+            return result;
+        }
+
+        OnlineResult<MailboxListReply> list( UnixMilliseconds now = kNow ) { return call<MailboxMethod::List>( MailboxListRequest{}, NetIdempotencyKey{}, now ); }
+
+        /** @brief 클라이언트 창구를 거치지 않고 본문을 그대로 보내 공통 오류를 받습니다(창구는 키 없는 수령 · 깨진 본문을 만들지 않는다). */
+        uint16 sendRaw( uint16 method, const BitWriter& body, const NetRequestParams& params = NetRequestParams{} )
+        {
+            uint16 errorCode = OnlineError::kOk;
+            bool   bReplied  = false;
+            (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, body, params, OnlineResponseDelegate{ [&errorCode, &bReplied]( const OnlineResponse& response )
+            {
+                errorCode = response._errorCode;
+                bReplied  = true;
+            } } );
+            update();
+            SW_EXPECT_TRUE( bReplied );
+            return errorCode;
+        }
+
+        string sendMail( int64 amount, UnixMilliseconds expires = UnixMilliseconds{ 0 }, string_view idempotencyKey = "mail.a" )
+        {
+            ServiceMailMessage message;
+            message._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), amount } );
+            message._titleKey           = "mail.reward";
+            message._idempotencyKey     = string( idempotencyKey );
+            message._fundingHolder      = LedgerHolder::makeMint();
+            message._recipientAccountID = kPlayer;
+            message._created            = kNow;
+            message._expires            = expires;
+            message._expiryAction       = ServiceMail::getDefaultExpiryAction( message._fundingHolder );
+            ServiceTransaction transaction;
+            string             mailKey;
+            bool               bReplayed = false;
+            SW_EXPECT_TRUE( ServiceMail::stageSend( _rig._database, message, transaction, mailKey, bReplayed ) == LedgerResult::Ok );
+            SW_EXPECT_TRUE( _rig._database.commit( transaction ) == ServiceStoreResult::Ok );
+            return mailKey;
+        }
+
+        int64 getBalanceOf( AccountID accountID )
+        {
+            LedgerBalance balance;
+            SW_EXPECT_TRUE( Ledger::readBalance( _rig._database, LedgerHolder::makeAccount( accountID ), *LedgerAssetID::tryParse( "cur.gold" ), balance ) == ServiceStoreResult::Ok );
+            return balance._amount;
+        }
+    };
+
+    struct MailboxServiceTestUtil
+    {
+        /** @brief 새 우편 알림을 돌지 않는 설정입니다(알림을 보는 케이스만 켠다). */
+        static MailboxServiceDesc makeQuietSettings()
+        {
+            MailboxServiceDesc settings;
+            settings._sweepInterval          = Duration::fromMilliseconds( 60000 );
+            settings._campaignRefreshMs      = Duration::fromMilliseconds( 60000 );
+            settings._sweepBatchCount        = 256;
+            settings._notificationBatchCount = 32;
+            settings._notificationIntervalMs = Duration::zero();
+            settings._claimedRetention       = kClaimedRetention;
+            settings._maxClaimAllCount       = 16;
+            settings._maxClaimAllScanCount   = 500;
+            return settings;
+        }
+
+        static MailboxMailRequest makeMailRequest( string_view mailKey )
+        {
+            MailboxMailRequest request;
+            request._mailKey = string( mailKey );
+            return request;
+        }
+    };
+
+    /** @brief 오프라인 푸시 호출을 셉니다. */
+    class FakeOfflinePush final : public IOfflinePushSender
+    {
+    public:
+        vector<AccountID> _listAccount{};
+
+        bool sendOfflinePush( AccountID accountID, string_view /*titleKey*/, string_view /*bodyKey*/, string_view /*deepLink*/, UnixMilliseconds /*now*/ ) override
+        {
+            _listAccount.push_back( accountID );
+            return true;
+        }
+    };
+} // namespace
+
+/** @brief [MailboxServiceTest] 입구: 로그인 전은 kUnauthenticated, 키 없는 수령 · 깨진 본문 · 모르는 메서드는 kInvalidRequest 이고 저장소에 닿지 않는다 */
+SW_TEST_CASE( MailboxServiceTest, EntryRules )
+{
+    {
+        MailboxFixture anonymous( MailboxServiceTestUtil::makeQuietSettings(), false );
+        SW_EXPECT_EQUAL( OnlineError::kUnauthenticated, anonymous.list()._errorCode );
+    }
+    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = rig.sendMail( 5 );
+
+    BitWriter claimBody;
+    SW_REQUIRE_TRUE( MailboxProtocol::MessageTypes::write( claimBody, MailboxServiceTestUtil::makeMailRequest( mailKey ) ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( MailboxMethod::Claim::kID, claimBody ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( MailboxMethod::ClaimAll::kID, BitWriter{} ) );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) );
+
+    BitWriter brokenBody;
+    brokenBody.writeVarUint( 7u );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( MailboxMethod::List::kID, brokenBody ) );
+    SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.sendRaw( static_cast<uint16>( OnlineMethodRange::kMailbox + 0x7F ), BitWriter{} ) );
+}
+
+/** @brief [MailboxServiceTest] 흐름: 목록이 캐시를 채우고, 읽음 · 수령 · 지우기가 그 우편을 바로 고치며, 수령하면 잔액이 오르고 답에 잔액이 실린다 */
+SW_TEST_CASE( MailboxServiceTest, ListClaimDelete )
+{
+    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = rig.sendMail( 5 );
+
+    const OnlineResult<MailboxListReply> listed = rig.list();
+    SW_EXPECT_TRUE( listed.isOk() );
+    SW_EXPECT_FALSE( listed._idempotencyKey.isValid() ); // 읽기(`ReadOnly`)는 창구가 키를 만들지 않는다
+    SW_REQUIRE_EQUAL( size_t( 1 ), listed._reply._listMail.size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._client.getMails().size() );
+    SW_EXPECT_EQUAL( 1, rig._client.countUnread() );
+
+    const OnlineResult<MailboxResultReply> marked = rig.call<MailboxMethod::MarkRead>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    SW_EXPECT_TRUE( marked.isOk() );
+    SW_EXPECT_FALSE( marked._idempotencyKey.isValid() ); // 본래 멱등(`IdempotentSet`)도 키가 없다
+    SW_EXPECT_EQUAL( 0, rig._client.countUnread() );
+
+    const OnlineResult<MailboxClaimReply> claimed = rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    SW_EXPECT_TRUE( claimed.isOk() );
+    SW_EXPECT_FALSE( claimed._reply._listBalance.empty() );
+    SW_EXPECT_TRUE( claimed._idempotencyKey.isValid() ); // 키를 넘기지 않아도 창구가 만들었다
+    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
+    SW_EXPECT_TRUE( rig._client.getMails()[0]._state == ServiceMailState::Claimed );
+
+    const OnlineResult<MailboxResultReply> deleted = rig.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    SW_EXPECT_TRUE( deleted.isOk() );
+    SW_EXPECT_FALSE( deleted._idempotencyKey.isValid() ); // 본래 멱등(`IdempotentRemove`)도 키가 없다
+    SW_EXPECT_TRUE( rig._client.getMails().empty() );
+    SW_EXPECT_TRUE( rig.list()._reply._listMail.empty() );
+}
+
+/** @brief [MailboxServiceTest] 업무 결과는 공통 범주가 아니라 응답의 결과 칸으로 온다 */
+SW_TEST_CASE( MailboxServiceTest, DomainResultTravelsInTheReply )
+{
+    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = rig.sendMail( 5 );
+
+    const OnlineResult<MailboxResultReply> refused = rig.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    SW_EXPECT_EQUAL( OnlineError::kOk, refused._errorCode );
+    SW_EXPECT_TRUE( refused._reply._result == MailboxResult::HasAttachments );
+    SW_EXPECT_FALSE( refused.isOk() );
+    SW_EXPECT_FALSE( refused.isRetryable() );
+}
+
+/** @brief [MailboxServiceTest] 모두 받기: 받은 수를 돌려주고 잔액이 합만큼 오른다 */
+SW_TEST_CASE( MailboxServiceTest, ClaimAllCounts )
+{
+    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
+    (void)rig.sendMail( 5, UnixMilliseconds{ 0 }, "mail.a" );
+    (void)rig.sendMail( 7, UnixMilliseconds{ 0 }, "mail.b" );
+    const OnlineResult<MailboxClaimReply> claimed = rig.call<MailboxMethod::ClaimAll>( OnlineNoBody{} );
+    SW_EXPECT_TRUE( claimed.isOk() );
+    SW_EXPECT_EQUAL( 2, claimed._reply._claimedCount );
+    SW_EXPECT_EQUAL( int64( 12 ), rig.getBalanceOf( kPlayer ) );
+}
+
+/** @brief [MailboxServiceTest] 캠페인: 틱이 읽어 메모리에 두고 첫 쪽 목록 앞에 끼운다. 끝난 캠페인은 빠지고, 읽기가 실패하면 있던 목록을 둔다 */
+SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
+{
+    SW_EXPECT_LOG( "MailboxService.MailCampaignsCouldNot" );
+    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._campaignRefreshMs = Duration::fromMilliseconds( 1000 );
+    MailboxFixture rig( settings );
+
+    ServiceMailCampaign campaign;
+    campaign._campaignID   = 1;
+    campaign._instigatorID = 7;
+    campaign._titleKey     = "mail.campaign";
+    campaign._start        = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
+    campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
+    ServiceTransaction transaction;
+    SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, transaction ) );
+    SW_REQUIRE_TRUE( rig._rig._database.commit( transaction ) == ServiceStoreResult::Ok );
+
+    SW_EXPECT_TRUE( rig.list()._reply._listMail.empty() ); // 아직 다시 읽지 않았다
+    rig.update( kNow + Duration::fromMilliseconds( 1000 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + Duration::fromMilliseconds( 1000 ) )._reply._listMail.size() );
+
+    rig._rig._database.armFault( ServiceStoreFault::RejectRead );
+    rig.update( kNow + Duration::fromMilliseconds( 2000 ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), rig.list( kNow + Duration::fromMilliseconds( 2000 ) )._reply._listMail.size() );
+
+    rig.update( kNow + Duration::fromMilliseconds( 12000 ) );
+    SW_EXPECT_TRUE( rig.list( kNow + Duration::fromMilliseconds( 12000 ) )._reply._listMail.empty() );
+}
+
+/** @brief [MailboxServiceTest] TTL: 끝난 캠페인과 그 수령 표식(묶음 줄 하나)을 기간 뒤에 지운다. 색인 없는 옛 표식은 백필이 캠페인을 읽어 줄을 채운다(감사 O-9) */
+SW_TEST_CASE( MailboxServiceTest, EndedCampaignsAndClaimsExpire )
+{
+    MemoryServiceDatabase database;
+    ServiceMailCampaign   campaign;
+    campaign._campaignID   = 1;
+    campaign._instigatorID = 7;
+    campaign._titleKey     = "mail.campaign";
+    campaign._start        = kNow - Duration::fromMilliseconds( 1 );
+    campaign._end          = kNow + Duration::fromMilliseconds( 10000 );
+    campaign._listAttachment.push_back( ServiceMailAttachment{ *LedgerAssetID::tryParse( "cur.gold" ), 3 } );
+    ServiceTransaction created;
+    SW_REQUIRE_TRUE( ServiceMailCampaign::stageCreate( campaign, created ) );
+    SW_REQUIRE_TRUE( database.commit( created ) == ServiceStoreResult::Ok );
+    ServiceTransaction claims; // 받은 계정의 표식 둘과, 색인보다 먼저 지운 캠페인의 옛 표식 하나
+    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( 1, 100 ), vector<uint8>{}, ServiceRecord::kAbsentVersion );
+    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( 1, 101 ), vector<uint8>{}, ServiceRecord::kAbsentVersion );
+    ServiceStoreTestAccess::putBytes( claims, ServiceMailCampaign::getClaimTable(), ServiceMailCampaign::makeClaimKey( 9, 100 ), vector<uint8>{}, ServiceRecord::kAbsentVersion );
+    SW_REQUIRE_TRUE( database.commit( claims ) == ServiceStoreResult::Ok );
+
+    ServiceTTLRule        claimRule    = ServiceMailCampaign::makeClaimTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLRule        campaignRule = ServiceMailCampaign::makeCampaignTTLRule( sw::Duration::fromSeconds( 1 ) );
+    ServiceTTLSweepReport report;
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + Duration::fromMilliseconds( 5000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 1, report._deletedCount );                                          // 캠페인이 없는 옛 표식만 - 받을 캠페인이 없다
+    SW_EXPECT_EQUAL( 2, database.countRecords( ServiceMailCampaign::getClaimTable() ) ); // 진행 중인 캠페인의 표식은 남는다(다시 받기를 막는다)
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, claimRule, kNow + Duration::fromMilliseconds( 12000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceMailCampaign::getClaimTable() ) );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, campaignRule, kNow + Duration::fromMilliseconds( 12000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceMailCampaign::getCampaignTable() ) );
+}
+
+/** @brief [MailboxServiceTest] 정리: 만료된 우편을 치워 목록에서 사라진다 */
+SW_TEST_CASE( MailboxServiceTest, SweepRemovesExpiredMail )
+{
+    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._sweepInterval     = Duration::zero(); // 틱이 스스로 돌지 않는다
+    MailboxFixture rig( settings );
+    (void)rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
+    rig._service.requestSweep();
+    rig.update( kNow + Duration::fromMilliseconds( 11 ) );
+    SW_EXPECT_TRUE( rig.list( kNow + Duration::fromMilliseconds( 11 ) )._reply._listMail.empty() );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) ); // 발행한 재원은 받지 않으면 사라진다
+}
+
+/** @brief [MailboxServiceTest] 시작: 받은 우편의 보관 기간이 없으면 서지 않는다(설정 필수 값, 기본값으로 메우지 않는다) */
+SW_TEST_CASE( MailboxServiceTest, NeedsClaimedRetention )
+{
+    SW_EXPECT_LOG( "MailboxService.ClaimedRetentionMissing" );
+    MemoryServiceDatabase database;
+    MemoryServiceStore    store{ &database };
+    MailboxServiceDesc    settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._claimedRetention     = Duration::zero();
+    MailboxService service;
+    SW_EXPECT_FALSE( service.initialize( store, settings ) );
+}
+
+/** @brief [MailboxServiceTest] 정리: 받은 우편은 받은 뒤 보관 기간이 지나면 정리가 지운다 — 우편 레코드가 0 이 되고 받은 재화는 그대로다 */
+SW_TEST_CASE( MailboxServiceTest, SweepRemovesClaimedMail )
+{
+    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._sweepInterval     = Duration::zero(); // 틱이 스스로 돌지 않는다
+    MailboxFixture rig( settings );
+    const string   mailKey = rig.sendMail( 5, kNow + Duration::fromMilliseconds( 10 ) );
+    SW_EXPECT_TRUE( rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) ).isOk() );
+    rig._service.requestSweep();
+    rig.update( kNow + Duration::fromMilliseconds( 11 ) );
+    SW_EXPECT_EQUAL( 1, rig._rig._database.countRecords( ServiceMail::getMailTable() ) ); // 원래 만료가 지났어도 보관 기간까지 남는다
+    rig._service.requestSweep();
+    rig.update( kNow + kClaimedRetention );
+    SW_EXPECT_EQUAL( 0, rig._rig._database.countRecords( ServiceMail::getMailTable() ) );
+    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
+}
+
+/** @brief [MailboxServiceTest] 일시 장애는 공통 범주로 와서 기억되지 않아 같은 멱등 키의 재시도가 서비스에 닿아 끝나고, 끝난 수령은 기억한 답을 주어 원장이 한 번만 움직인다 */
+SW_TEST_CASE( MailboxServiceTest, RetryableCategoryReachesTheServiceAgain )
+{
+    MailboxFixture rig( MailboxServiceTestUtil::makeQuietSettings() );
+    const string   mailKey = rig.sendMail( 5 );
+
+    rig._rig._database.armFault( ServiceStoreFault::RejectCommit );
+    const OnlineResult<MailboxClaimReply> failed = rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+    SW_EXPECT_EQUAL( OnlineError::kUnavailable, failed._errorCode );
+    SW_EXPECT_TRUE( failed.isRetryable() );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kPlayer ) );
+
+    const OnlineResult<MailboxClaimReply> retried = rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
+    SW_EXPECT_TRUE( retried.isOk() );
+    SW_EXPECT_EQUAL( 1, retried._reply._claimedCount );
+    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
+
+    const OnlineResult<MailboxClaimReply> replayed = rig.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ), failed._idempotencyKey );
+    SW_EXPECT_TRUE( replayed.isOk() ); // 다시 처리했다면 AlreadyClaimed 이다
+    SW_EXPECT_EQUAL( 1, replayed._reply._claimedCount );
+    SW_EXPECT_EQUAL( int64( 5 ), rig.getBalanceOf( kPlayer ) );
+}
+
+/** @brief [MailboxServiceTest] 알림: 접속한 계정의 새 우편은 표에 적은 알림으로 클라이언트에 닿는다 */
+SW_TEST_CASE( MailboxServiceTest, NewMailPushReachesTheClient )
+{
+    MailboxServiceDesc settings      = MailboxServiceTestUtil::makeQuietSettings();
+    settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
+    MailboxFixture rig( settings );
+    const string   mailKey = rig.sendMail( 5 );
+    rig.update( kNow + Duration::fromMilliseconds( 10 ) );
+
+    ConsumerLease lease;
+    SW_REQUIRE_TRUE( rig._client.claimNewMail( lease ) );
+    vector<MailboxNewMail> listNewMail;
+    rig._client.pollNewMail( lease, listNewMail );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listNewMail.size() );
+    SW_EXPECT_EQUAL( mailKey, listNewMail[0]._mailKey );
+}
+
+/** @brief [MailboxServiceTest] 알림: 접속하지 않은 계정의 새 우편은 기기 푸시로 간다 */
+SW_TEST_CASE( MailboxServiceTest, NewMailGoesToOfflinePushWhenAway )
+{
+    FakeOfflinePush    offlinePush;
+    MailboxServiceDesc settings      = MailboxServiceTestUtil::makeQuietSettings();
+    settings._notificationIntervalMs = Duration::fromMilliseconds( 1 );
+    settings._pOfflinePush           = &offlinePush;
+    MailboxFixture rig( settings, false );
+    (void)rig.sendMail( 5 );
+    rig.update( kNow + Duration::fromMilliseconds( 10 ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), offlinePush._listAccount.size() );
+    SW_EXPECT_EQUAL( kPlayer, offlinePush._listAccount[0] );
+}
+
+/** @brief [MailboxServiceTest] 지표: 업무 결과와 공통 범주를 메서드마다 한 표에 센다 */
+SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
+{
+    MetricRegistry     registry;
+    MailboxServiceDesc settings = MailboxServiceTestUtil::makeQuietSettings();
+    settings._pMetricRegistry   = &registry;
+    MailboxFixture rig( settings );
+    const string   mailKey = rig.sendMail( 5 );
+
+    (void)rig.list();
+    BitWriter claimBody;
+    SW_REQUIRE_TRUE( MailboxProtocol::MessageTypes::write( claimBody, MailboxServiceTestUtil::makeMailRequest( mailKey ) ) );
+    (void)rig.sendRaw( MailboxMethod::Claim::kID, claimBody ); // 키가 없다
+    (void)rig.call<MailboxMethod::Delete>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
+
+    const auto readCount = [&registry]( const utf8* pMethod, const utf8* pResult )
+    {
+        const vector<MetricLabel> listLabel = {
+            {"service", "mailbox"},
+            { "method",   pMethod},
+            { "result",   pResult}
+        };
+        const MetricCounter* pCounter = registry.registerCounter( "service_requests_total", "Service requests by method and result", listLabel );
+        return pCounter != nullptr ? pCounter->getValue() : uint64( 0 );
+    };
+    SW_EXPECT_EQUAL( uint64( 1 ), readCount( "list", "ok" ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), readCount( "claim", "error_invalid_request" ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), readCount( "delete", "has_attachments" ) );
+}
+
+/** @brief [MailboxServiceTest] 조립: 설정 글이 고른 키트 · 저장소로 서버가 서고 클라이언트가 끝까지 지난다. 저장소 항목을 고르지 않으면 서지 않는다 */
+SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
+{
+    constexpr const utf8* kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
+    constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "testLogin": {}, "mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } })";
+
+    MailboxClient              client; // 묶음보다 먼저 선언해 나중에 지운다 - 지울 때 스스로 등록을 푼다
+    test::OnlineRuntimeFixture rig;
+    {
+        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( kOnlineJSON ), kNow );
+        SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
+    }
+    const int32 clientIndex = rig._clients.connect( test::OnlineRuntimeFixture::kPort, { &client } );
+    client.initialize( &rig._clients.getClient( clientIndex ) );
+    rig.updateAll( test::OnlineTestClock{ kNow } );
+    rig._clients.login( clientIndex, kPlayer );
+    rig.updateAll( test::OnlineTestClock{ kNow } );
+
+    bool bReplied = false;
+    (void)client.call<MailboxMethod::List>( MailboxListRequest{}, OnlineReplyDelegate<MailboxMethod::List>{ [&bReplied]( const OnlineResult<MailboxListReply>& result )
+    {
+        SW_EXPECT_TRUE( result.isOk() );
+        bReplied = true;
+    } } );
+    rig.updateAll( test::OnlineTestClock{ kNow } );
+    SW_EXPECT_TRUE( bReplied );
+
+    test::OnlineRuntimeFixture unnamed;
+    const auto                 failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( R"({ "_mapKit": { "mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } })" ), kNow );
+    SW_REQUIRE_FALSE( failed1.has_value() );
+    StringBuilder<constant::buffer::kMax512> error1Builder;
+    error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );
+    const sw::string error1( error1Builder.view() );
+    SW_EXPECT_TRUE( error1.find( "_storeName" ) != string::npos );
+}

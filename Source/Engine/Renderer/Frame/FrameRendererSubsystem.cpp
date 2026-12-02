@@ -88,6 +88,7 @@ namespace sw
     {
         _packetBuilder      = make_unique<RenderPacketBuilder>();
         _offscreenRenderers = make_unique<OffscreenSceneRenderers>();
+        _frameRenderer->registerToolStateOwner( *this );
     }
 
     FrameRendererSubsystem::~FrameRendererSubsystem()

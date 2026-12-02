@@ -69,8 +69,9 @@ namespace sw
     class SW_GF_API LoadingScreenSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "LoadingScreenSubsystem";
-        const utf8*                  getSubsystemName() const override { return kSubsystemName; }
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 로딩 화면
+        static constexpr const utf8*              kSubsystemName   = "LoadingScreenSubsystem";
+        const utf8*                               getSubsystemName() const override { return kSubsystemName; }
         /** @brief gamesettings 의 로딩 문서와 UI 시스템을 묶습니다. UI 시스템이 없으면(전용 서버) 아무것도 띄우지 않습니다. */
         SubsystemInitResult initializeSubsystem() override;
         /** @brief UI 시스템을 풉니다(연 화면을 닫는다). */

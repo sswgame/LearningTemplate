@@ -193,7 +193,7 @@ namespace sw
         registerRainOcclusion( context );
         // 후처리 텍스처(LUT · 먼지 마스크)도 패스를 가리지 않는다 — 톤맵이 Tonemap 패스에도 후처리 체인(Present)에도 있고, 파이프라인 XML 이 자리를 정한다.
         registerPostProcessTextures( context );
-        // 시간 누적 기록(첫 출력의 `_bHistory`)을 읽는 칸 · 표본도 패스 종류를 보지 않는다. XML 에 시간 누적 패스를 더하면 코드 없이 받는다.
+        // 시간 누적 기록(첫 출력의 `_history`)을 읽는 칸 · 표본도 패스 종류를 보지 않는다. XML 에 시간 누적 패스를 더하면 코드 없이 받는다.
         bindOutputHistory( context, passDesc );
 
         // 이 패스가 바인딩할 뎁스다. 파이프라인 XML 의 `_depthAttachment` 가 기준이고, 비어 있으면
@@ -338,7 +338,7 @@ namespace sw
 
     void FrameRecorder::copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
-        // 기록 첨부(`_bHistory`)를 쓴 패스는 끝에 출력을 기록으로 복사한다 — 패스 종류를 보지 않는다(다음 프레임의 이 패스 · 읽는 패스가 지난 내용으로 읽는다).
+        // 기록 첨부(`_history`)를 쓴 패스는 끝에 출력을 기록으로 복사한다 — 패스 종류를 보지 않는다(다음 프레임의 이 패스 · 읽는 패스가 지난 내용으로 읽는다).
         // 기록 텍스처는 셋업이 만들었고(`FrameViewResources::updateOutputHistory`), 이 패스가 복사 대상으로 선언했다(`appendEngineResourceAccesses`). 꺼져 원본을 가리키는 출력은 복사하지 않는다.
         const FrameViewTarget& view = *_pActiveView;
         for ( const RenderGraphPassDesc::ResolvedAttachment& output : passDesc._listResolvedColorOutput )
@@ -368,13 +368,11 @@ namespace sw
         { return attachmentHistory._attachment == output._attachment; } );
         if ( pEntry == nullptr )
             return;
-        // 텍셀 안 자리는 TAA 지터와 같은 Halton 한 바퀴, 걸음 시작은 황금비 수열이다. 프레임마다 다른 자리를 기록이 모은다(언리얼 `View.StateFrameIndex` 자리, 기록을 버리면 0 부터).
-        constexpr float32                         kGoldenRatioFraction = 0.618034f;
-        const TransientAttachmentPool::Attachment target               = findTransientAttachment( output._attachment );
-        const float2                              offset               = TemporalJitterSequence::getPixelOffset( pEntry->_sampleIndex % TemporalJitterSequence::kSampleCount );
-        const float32                             stepPhase            = static_cast<float32>( pEntry->_sampleIndex % TemporalJitterSequence::kMaxSampleCount ) * kGoldenRatioFraction;
-        const float32                             divisor              = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
-        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalSample ), float4{ offset._x, offset._y, stepPhase - MathUtil::floor( stepPhase ), divisor } );
+        // 표본 번호는 렌더러 하나의 지터 위상이다(`FrameRenderState::_temporalJitter`). 늦게 생긴 뷰도 주 시점과 같은 표본을 쓰고, 사진 앞 정착이 기다리는 바퀴 처음과 맞는다.
+        const TransientAttachmentPool::Attachment target  = findTransientAttachment( output._attachment );
+        const float3                              sample  = TemporalJitterSequence::computeHistorySample( _state._temporalJitter.getSampleIndex( view.computeTemporalJitterPhaseCount() ) );
+        const float32                             divisor = target._width > 0 ? static_cast<float32>( view._transientPool.getWidth() ) / static_cast<float32>( target._width ) : 1.0f;
+        context._passValues.setFloat4( passConstantNames().get( PassConstant::TemporalSample ), float4{ sample._x, sample._y, sample._z, divisor } );
 
         const EngineTextureRole historyRole = passDesc._resolvedHistoryRole;
         if ( historyRole == EngineTextureRole::Invalid )
@@ -399,7 +397,7 @@ namespace sw
 
     const FrameViewHistory* FrameRecorder::findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const
     {
-        // 시간 누적 패스(TAA · 볼륨 구름)가 읽는 자기 기록 — 첫 컬러 출력의 기록이다(로드 검증이 그 출력에 `_bHistory` 를 요구한다).
+        // 시간 누적 패스(TAA · 볼륨 구름)가 읽는 자기 기록 — 첫 컬러 출력의 기록이다(로드 검증이 그 출력에 `_history` 를 요구한다).
         return passDesc._listResolvedColorOutput.empty() ? nullptr : view.findAttachmentHistory( passDesc._listResolvedColorOutput[0]._attachment );
     }
 
@@ -410,6 +408,27 @@ namespace sw
             return nullptr;
         const RenderGraphTextureCopyDestination historyResource{ passDesc._listResolvedColorOutput[0]._historyResource };
         return context._pGraphPass->isRegistered( historyResource ) ? pHistory : nullptr;
+    }
+
+    bool FrameRecorder::declarePassHistoryWeight( const FramePassContext& context, const RenderGraphPassDesc& passDesc, float32 historyWeight )
+    {
+        // 기록 칸마다 쓰는 패스는 하나라 병렬 기록에서도 같은 칸을 둘이 쓰지 않는다. 정착 표본은 기록이 끝난 뒤 읽는다(`FrameRenderer::getConvergenceSample`).
+        if ( passDesc._listResolvedColorOutput.empty() == false )
+        {
+            for ( FrameAttachmentHistory& attachmentHistory : _pActiveView->_listAttachmentHistory )
+            {
+                if ( attachmentHistory._attachment != passDesc._listResolvedColorOutput[0]._attachment )
+                    continue;
+                // 고정 비율로 섞는 패스인데 첨부가 다른 방식을 고르면 정착이 이 기록을 엉뚱한 조건으로 기다린다
+                if ( attachmentHistory._blend != RenderHistoryBlend::FixedWeight )
+                {
+                    SW_LOG_ERROR_ONCE_ID( "FrameRecorder.HistoryBlendNotFixedWeight", "Pass '%#' blends its history by a fixed weight - declare _history=\"FixedWeight\" on attachment '%#'", passDesc._name,
+                                          attachmentHistory._attachment.c_str() );
+                }
+                attachmentHistory._historyWeight = historyWeight;
+            }
+        }
+        return findReadablePassHistory( context, passDesc ) != nullptr;
     }
 
     RHIRenderPassLoadOp FrameRecorder::getColorLoadFor( const hashed_string& name )
@@ -550,7 +569,6 @@ namespace sw
         // 2) 종류마다 간접 그리기 — 인스턴스 하나가 타일 하나(정점 여섯). 타일 목록은 패스 전용 구조버퍼 칸(t11)에 PSO · 공통 바인딩 뒤에 건다(렌즈 플레어와 같다).
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return true;
-        setIdentityWorld( context );
         context._passValues.setUint( passConstantNames().get( PassConstant::DeferredTileCapacity ), view._deferredTileCapacity );
         const RHIBufferSRVIndex tileListSRV = graphPass.getBufferSRV( ViewGraphResource::deferredTileList() );
         const RHIBufferHandle   tileArgs    = graphPass.getBuffer( ViewGraphResource::deferredTileArgs() );
@@ -1025,8 +1043,8 @@ namespace sw
         const hashed_string& target  = input._declaredColor[0]._attachment;
         registerDeclaredInputs( context, input._passDesc );
         // 기록 칸 · 표본은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 지난 프레임에 구름이 없음)은 기록 비율을 0 으로 둬 새로 채우기만 한다.
-        const bool bReadable = findReadablePassHistory( context, input._passDesc ) != nullptr;
         float4     volume    = _state._frameSky._cloudVolume;
+        const bool bReadable = declarePassHistoryWeight( context, input._passDesc, volume._z );
         volume._z            = bReadable ? volume._z : 0.0f;
         context._passValues.setFloat4( passConstantNames().get( PassConstant::SkyCloudVolume ), volume );
         executeFullscreenInto( context, _psoManager.getPassPSO( input._passDesc ), target, getTargetClearColor( target ) );
@@ -1042,7 +1060,7 @@ namespace sw
         if ( input._passType == RenderPassKind::VolumetricFog )
         {
             // 기록 칸 · 표본(지터)은 공통 단계가 걸었다(`bindOutputHistory`). 버리는 프레임(처음 · 컷 · 쉬던 패스)은 기록 비율 0 으로 이번 표본만 남긴다 — 볼륨 구름과 같은 규칙이다.
-            const bool bReadable = findReadablePassHistory( context, input._passDesc ) != nullptr;
+            const bool bReadable = declarePassHistoryWeight( context, input._passDesc, _fog.getHistoryWeight() );
             context._passValues.setFloat4( passConstantNames().get( PassConstant::FogVolumeTemporal ), _fog.makeTemporalParams( bReadable ) );
             // 지역 안개 볼륨 — 셋업이 볼륨이 없는 프레임에도 원소 하나짜리를 두었다(수 0 이면 셰이더가 읽지 않는다). 버퍼를 못 만든 프레임은 수도 0 이다.
             if ( _state._localFogVolumeBuffer._srv != kInvalidDescriptorIndex )
@@ -1172,7 +1190,6 @@ namespace sw
         registerDeclaredInputs( context, input._passDesc );
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
             return;
-        setIdentityWorld( context );
         const RHITextureHandle targetTexture = findTransient( target );
         for ( const FrameViewTarget::PostProcessMaterialPass& draw : listDraw )
         {
@@ -1256,7 +1273,6 @@ namespace sw
             }
         }
         context.endRenderPass();
-        setIdentityWorld( context );
     }
 
     void FrameRecorder::executeLensFlarePass( const PassExecuteInput& input )
@@ -1275,7 +1291,6 @@ namespace sw
         if ( beginColorPass( context, target, hashed_string{}, getTargetClearColor( target ), getColorLoadFor( target ), RHIRenderPassLoadOp::Load ) == false )
             return;
         // drawFullscreen 과 같은 순서다. 스프라이트 버퍼는 PSO 와 공통 바인딩(bindForDraw) 뒤에 건다 — setPipelineState 가 슬롯 상태를 비운다(안개 패스와 같다).
-        setIdentityWorld( context );
         // 구간마다 그리기 하나 — Image 구간은 텍스처를 머티리얼 칸 0 으로 빌려 건다(데칼과 같다). 아직 읽는 중인 텍스처의 구간은 이번 프레임에 뺀다(흰 사각형으로 대신하지 않는다).
         for ( const LensFlareDrawRange& range : sprites.getDrawRanges() )
         {
@@ -1552,7 +1567,8 @@ namespace sw
         const RHIRenderPassLoadOp depthLoad   = pass._depthTarget.empty() ? RHIRenderPassLoadOp::Load : getColorLoadFor( pass._depthTarget );
         if ( beginColorPass( context, pass._colorTarget, pass._depthTarget, targetClear, getColorLoadFor( pass._colorTarget ), depthLoad ) == false )
             return false;
-        bool bAllDrawn{ true };
+        static const hashed_string s_extensionWorld{ shaderslot::kExtensionWorld }; // 요소마다 쓰는 이름이라 한 번만 intern 한다
+        bool                       bAllDrawn{ true };
         for ( const ExtensionDrawElement& element : _extensionHost.getDrawElements() )
         {
             // 메시 표는 셋업(`FrameExtensionHost::collectFrame`)이 채웠다 — 기록 중에는 읽기만 한다. 없으면 셋업이 이유를 남겼다.
@@ -1574,8 +1590,8 @@ namespace sw
             }
             ExtensionConstantScope<FramePassContext> elementScope( context, _frameArena );
             elementScope.apply( element._arrConstant, element._constantCount );
-            context._world = element._world;
-            context.setPipeline( pass._pso ); // 정점 슬롯을 비운다 — 메시 스트림은 그 뒤에 건다
+            context._passValues.setMatrix( s_extensionWorld, element._world ); // 확장 셰이더가 PassCB 덧붙인 칸으로 받는다(extension_draw_demo.hlsl)
+            context.setPipeline( pass._pso );                                  // 정점 슬롯을 비운다 — 메시 스트림은 그 뒤에 건다
             RHIMeshVertexStreams::bind( *context._pCmd, mesh.getRenderData().getVertexBuffer(), mesh.getAttributeStreamOffset(), mesh.getVertexFormat() );
             context._pCmd->setIndexBuffer( mesh.getRenderData().getIndexBuffer(), mesh.getRenderData().getIndexStride(), 0 );
             if ( bindForDraw( context, pass._pso, kInvalidDescriptorIndex ) )
@@ -1584,7 +1600,6 @@ namespace sw
                 SW_PROFILE_COUNT( "RT.Draw.extensionDraws", 1 ); // CPU 직접 그리기(요소마다 PSO · 스트림 · 상수 슬롯)
             }
         }
-        setIdentityWorld( context );
         context.endRenderPass();
         return bAllDrawn;
     }

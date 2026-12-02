@@ -70,7 +70,8 @@ namespace sw
     class SW_DEVTOOLS_API VisualLoggerSubsystem : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "VisualLoggerSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 기록
+        static constexpr const utf8*              kSubsystemName   = "VisualLoggerSubsystem";
         /** @brief 기본 용량(기록 수)입니다. 프레임마다 수십 개를 적는 AI 몇 마리를 몇 분 동안 담는 크기다. */
         static constexpr uint32     kDefaultCapacity = 20000;
         static constexpr FormatDesc kFileFormat{ "SWVL" };

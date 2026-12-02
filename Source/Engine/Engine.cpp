@@ -613,7 +613,8 @@ namespace sw
             // 그리지 않고 진행하는 고정 걸음(`SimulationOnlyFrameCounterSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
             SimulationOnlyFrameCounterSubsystem* const pSimulationOnly = engine::findSubsystem<SimulationOnlyFrameCounterSubsystem>();
             const FrameDrawMode                        drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( FrameTimeMode::current().getFixedFrameDelta() ) : FrameDrawMode::Draw;
-            _pRenderDriver->submitFrame( deltaTime, views, sceneViewCameraProvider, drawMode );
+            // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
+            _pRenderDriver->submitFrame( engine::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), views, sceneViewCameraProvider, drawMode );
         }
     }
 

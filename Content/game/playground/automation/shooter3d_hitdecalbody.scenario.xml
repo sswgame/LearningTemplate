@@ -27,7 +27,7 @@
 	<WaitUntil watch="Decal.HitSpawned" equals="1" timeoutFrames="10"/>
 	<Expect watch="Decal.HitAngleError" atMost="1"/>
 	<WaitUntil watch="Shooter.EffectsShowing" equals="0" timeoutFrames="60"/>
-	<Screenshot file="body_after.ppm" stability="Assets"/>
+	<Screenshot file="body_after.ppm"/>
 
 	<!-- ② 돌아섰다 돌아온다 -->
 	<DevCommand line="cheat.shooter.aim Cover_10"/>

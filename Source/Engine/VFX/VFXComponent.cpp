@@ -292,7 +292,7 @@ namespace sw
         }
         restartSimulations();
         // 월드 공간 입자의 기준 틀은 재생 시작의 자리와 배율이다(회전은 없다, 월드 축). 원점에서 먼 곳에서도 입자 좌표가 작아 정밀도를 지킨다(언리얼 Niagara LWC 타일과 같은 까닭).
-        const float32 frameScale = getWorldMatrix().getMaximumAxisScale();
+        const float32 frameScale = getWorldMatrix().getMaximumAxisLength();
         _worldSpaceFrame         = float4x4::makeScale( frameScale > MathUtil::kEpsilon ? frameScale : 1.0f ) * float4x4::makeTranslation( getWorldPosition() ); // 배율 0 은 보이지 않는 방출기다 — 틀이 특이 행렬이 되지 않게만 한다
         _bPlaying                = _listSimulation.empty() == false;
         publishParticles();
@@ -460,7 +460,7 @@ namespace sw
             if ( lightDef._maxLights == 0 || pListParticle == nullptr )
                 continue;
             const float4x4 world      = getEmitterWorldMatrix( static_cast<uint32>( emitterIndex ) );
-            const float32  sizeScale  = world.getMaximumAxisScale();
+            const float32  sizeScale  = world.getMaximumAxisLength();
             const uint32   lightCount = MathUtil::min( lightDef._maxLights, static_cast<uint32>( pListParticle->size() ) );
             for ( uint32 particleIndex = 0; particleIndex < lightCount; ++particleIndex )
             {
@@ -637,7 +637,7 @@ namespace sw
             std::get<VFXCPUSimulation>( _listSimulation[emitterIndex] ).writeInstanceSlots( listSlot );
         SW_ASSERT( listSlot.size() == ( pListParticle != nullptr ? pListParticle->size() : 0u ) ); // 칸과 입자가 같은 순서 · 같은 수다
         const float4x4 world      = getEmitterWorldMatrix( emitterIndex );
-        const float32  sizeScale  = world.getMaximumAxisScale();
+        const float32  sizeScale  = world.getMaximumAxisLength();
         const float32  meshRadius = meshEmitter._meshRadius;
         for ( uint32 particleIndex = 0; particleIndex < static_cast<uint32>( listSlot.size() ); ++particleIndex )
         {

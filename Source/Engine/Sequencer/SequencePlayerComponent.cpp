@@ -14,6 +14,7 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -22,6 +23,8 @@
 #include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {
@@ -29,12 +32,17 @@ namespace sw
     {
         struct SequencePlayerComponentInternal
         {
+            static constexpr FormatDesc kStateFormat{ "SEQP" };
+            /** @brief 되돌릴 값 하나의 가장 작은 바이트입니다(채널 값 · 번호 · 깃발 둘). */
+            static constexpr uint32 kMinRestoreEntryBytes = static_cast<uint32>( sizeof( float32 ) * kSequenceMaxChannelCount + sizeof( uint32 ) + 2 );
             /** @brief 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름입니다. 맵 파일과 이 표가 계약이다(포토 모드 맵과 같은 꼴). */
             static constexpr const utf8* kCutsceneLayer     = "Cutscene";
             static constexpr const utf8* kSkipAction        = "Cutscene.Skip";
             static constexpr const utf8* kFastForwardAction = "Cutscene.FastForward";
         };
     } // namespace
+
+    SW_COMPONENT_STATE_CODEC( SequencePlayerComponent )
 } // namespace sw
 
 namespace sw
@@ -54,6 +62,7 @@ namespace sw
         , _pendingStep{}
         , _state{}
         , _history{}
+        , _pendingStateBytes{}
         , _sequenceEventMulticast{}
         , _cameraSignalMulticast{}
         , _finishedMulticast{}
@@ -65,8 +74,82 @@ namespace sw
     {
         Component::onBeginPlay();
         loadSequenceFromPath();
-        if ( _bAutoPlay == SW_TRUE )
+        // 복원한 재생은 스스로 틀지 않고 실린 진행에서 잇는다(멈춰 있었으면 멈춘 채).
+        if ( _pendingStateBytes.empty() == false )
+            applyPendingState();
+        else if ( _bAutoPlay == SW_TRUE )
             play();
+    }
+
+    void SequencePlayerComponent::serializeState( StateIO& io )
+    {
+        io.header( SequencePlayerComponentInternal::kStateFormat );
+        uint8 bRestoreCaptured = _state._bRestoreCaptured;
+        io.flag( bRestoreCaptured );
+        // 읽기는 지역 목록에 받아 진행까지 맞을 때만 옮긴다. 진행(`SequencePlayer::serializeState`)이 마지막이라 그 앞에서 지면 아무것도 바뀌지 않는다.
+        vector<SequenceRestoreEntry>  listRead;
+        vector<SequenceRestoreEntry>& listRestore = io.isReading() ? listRead : _state._listRestore;
+        io.list( listRestore, SequencePlayerComponentInternal::kMinRestoreEntryBytes, [&io]( SequenceRestoreEntry& entry )
+        {
+            for ( float32& value : entry._arrValue )
+            {
+                io.value( value );
+            }
+            io.value( entry._sourceIndex );
+            SW_STATE_BITFLAG( io, entry._bFromTrack );
+            SW_STATE_BITFLAG( io, entry._bActive );
+        } );
+        io.value( _player );
+        if ( io.isWriting() || io.isOk() == false )
+            return;
+        _state._listRestore      = std::move( listRead );
+        _state._bRestoreCaptured = bRestoreCaptured;
+    }
+
+    void SequencePlayerComponent::restoreState( vector<uint8>&& bytes )
+    {
+        _pendingStateBytes = std::move( bytes );
+        if ( hasBegunPlay() )
+            applyPendingState();
+    }
+
+    void SequencePlayerComponent::applyPendingState()
+    {
+        // 오브젝트 값은 이미 복원한 값이다. 그 위에 시작 전 값을 쓰지 않도록 되돌림을 지우고 쥔 것(스폰 · 구간 · 컷 · 입력)만 놓는다.
+        _state._listRestore.clear();
+        _state._bRestoreCaptured = SW_FALSE;
+        endPlayback( SequenceHistoryKind::Stopped );
+        Archive    archive( _pendingStateBytes.data(), static_cast<uint64>( _pendingStateBytes.size() ) );
+        const bool bRead = StateIO::readInPlace( *this, archive );
+        _pendingStateBytes.clear();
+        if ( bRead == false )
+        {
+            SW_LOG_WARNING_ID( "SequencePlayer.SavedStateUnread", "Sequence '%#' on '%#': the saved playback state does not fit this sequence - it stays stopped", _sequencePath.c_str(),
+                               getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
+            return;
+        }
+        resumePlayback();
+    }
+
+    void SequencePlayerComponent::resumePlayback()
+    {
+        if ( _player.isPlaying() == false )
+            return;
+        // 시작과 같은 검사다. 지면 틀지 않는다(바인딩이 빈 채 잇는 길은 없다).
+        if ( validateBindings() == false || _player.setPlayRate( _playRate ) == false || validateConfine() == false )
+        {
+            _player.stop();
+            _state._listRestore.clear();
+            _state._bRestoreCaptured = SW_FALSE;
+            return;
+        }
+        _player.setFramesPerSecond( _framesPerSecond );
+        _player.setLoopMode( _loopMode );
+        acquireCutsceneParams();
+        // 구간 없는 시작 갱신이다. 지난 이벤트는 키 전에 이미 쐈으니 다시 쏘지 않고, 덮는 컷 · 구간 · 스폰은 지금 프레임으로 다시 세운다.
+        SequencePlaybackStep step = SequencePlaybackStep::makeEmpty( _player.getCurrentFrame() );
+        step._kind                = SequencePlaybackStepKind::Start;
+        applyTimeline( step );
     }
 
     void SequencePlayerComponent::onPostLoad()
@@ -526,7 +609,7 @@ namespace sw
         const SequenceBindingView        view = makeBindingView();
         vector<const SequenceTrackItem*> listCrossed;
         SequenceTimelineUtil::applyPlayback( pManager, _player.getAsset(), step, view, _state._cameraCut, &listCrossed );
-        SequenceTimelineUtil::applySpawns( pManager, _player.getAsset(), _player.getCurrentFrame(), _state._listSpawned );
+        SequenceTimelineUtil::applySpawns( pManager, _player.getAsset(), _player.getCurrentFrame(), *this, _state._listSpawned );
         vector<const SequenceTrackItem*> listEnteredSpan;
         SequenceTimelineUtil::applySpans( pManager, _player.getAsset(), view, _player.getCurrentFrame(), _framesPerSecond, _player.getPlayRate(), _state._listSpan, &listEnteredSpan );
         for ( const SequenceTrackItem* pItem : listEnteredSpan )

@@ -1,7 +1,7 @@
 /**
  * @file EditorViewRect.h
  * @brief 씬 뷰와 게임 뷰의 종류 · 화면 비율 · 이미지 사각형입니다. 렌더 타깃을 다시 맞출지와 게임 뷰 이미지 사각형을 어떻게 잡을지를 정합니다.
- * @details ImGui 없이 계산만 하므로 단위 테스트(`Tests/`) 가 테스트한다. 패널은 그린 크기를 이 판정에 넘긴다.
+ * @details ImGui 없이 계산만 하므로 단위 테스트(`Test/Unit/`) 가 테스트한다. 패널은 그린 크기를 이 판정에 넘긴다.
  */
 #pragma once
 #include "Core/Foundation/TypeAliases.h"

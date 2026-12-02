@@ -8,7 +8,7 @@
  *          여기 묶지 않고, 문맥이 내장형 색인으로 고른다.
  */
 #pragma once
-#include "Core/Concurrency/atomic.h"
+#include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -35,7 +35,7 @@ namespace sw
     };
 
     /**
-     * @brief 형식 이름 하나에 묶는 사실의 세대 캐시입니다. 쓰는 쪽은 잠그지 않는 순번 잠금(seqlock)이고 읽는 쪽은 원자 읽기뿐입니다.
+     * @brief 형식 이름 하나에 묶는 사실의 세대 캐시입니다. seqlock 칸(`SeqlockCell`)이라 읽는 쪽은 원자 읽기뿐이고, 겹친 쓰기는 기다리지 않고 버립니다.
      * @details 묶음은 그 이름의 사실만 든다 — 부르는 쪽이 같은 이름(`PropertyInfo::_typeName` 등)을 넘기고, 캐시는 이름 해시도 견줘 칸 이름을 바꾼 사본이
      *          옛 사실을 쓰지 않게 한다. 복사는 캐시를 옮기지 않는다(새 사본은 처음 조회에서 묶는다).
      */
@@ -71,16 +71,19 @@ namespace sw
     private:
         [[nodiscard]] bool tryRead( uint32 generation, uint32 nameHash, ReflectValueFacts& outFacts ) const;
         void               write( uint32 generation, uint32 nameHash, const ReflectValueFacts& facts ) const;
-        void               invalidate() noexcept { _sequence.store( 0, std::memory_order_release ); }
+        void               invalidate() noexcept { _cell.reset(); }
 
     private:
-        mutable atomic<uint32>          _sequence{ 0 };          ///< 0 이면 묶은 적 없음, 홀수면 쓰는 중, 그 밖이면 아래 칸이 온전하다
-        mutable atomic<uint32>          _generation{ 0 };        ///< 묶은 레지스트리 세대
-        mutable atomic<uint32>          _nameHash{ 0 };          ///< 묶은 이름의 해시
-        mutable atomic<const TypeInfo*> _pType{ nullptr };       ///< `ReflectValueFacts::_pType`
-        mutable atomic<const EnumInfo*> _pEnum{ nullptr };       ///< `ReflectValueFacts::_pEnum`
-        mutable atomic<uint8>           _builtinIndex{ 0 };      ///< `ReflectValueFacts::_builtinIndex`
-        StateValueFunction              _pStateValue{ nullptr }; ///< 지은 뒤 바뀌지 않는다 — 원자 칸이 아니다
+        /** @brief 묶은 레지스트리 세대 · 이름 해시와 그때 찾은 사실입니다. */
+        struct Entry
+        {
+            uint32            _generation;
+            uint32            _nameHash;
+            ReflectValueFacts _facts;
+        };
+
+        mutable SeqlockCell<Entry, SeqlockWriters::Multiple> _cell;                   ///< 쓴 적 없으면 묶은 적 없음(`invalidate` 도 그리로 되돌린다)
+        StateValueFunction                                   _pStateValue{ nullptr }; ///< 지은 뒤 바뀌지 않는다 — 원자 칸이 아니다
     };
 
     /**

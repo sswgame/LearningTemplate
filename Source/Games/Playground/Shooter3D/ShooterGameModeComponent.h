@@ -280,14 +280,14 @@ namespace sw
         };
 
         /**
-         * @brief 상태에서 읽은 적 하나입니다. 다음 플러시가 같은 종류 · 얼굴 · 복제 번호(짝 열쇠)로 다시 세우고 시뮬레이션 상태를 입힙니다(`spawnRestoredEnemy`).
-         * @details 언리얼 리플레이 · 세이브는 스폰한 적을 액터 상태로 직렬화해 다시 스폰한다. 여기서 적은 감독의 파생 오브젝트라 그 액터 상태를 감독 상태의 이 기록이 든다.
+         * @brief 상태에서 읽은 적 하나입니다. 다음 플러시가 같은 종류 · 얼굴 · 복제 번호(짝 열쇠)로 다시 세웁니다(`spawnRestoredEnemy`).
+         * @details 언리얼 리플레이 · 세이브는 스폰한 적을 액터 상태로 직렬화해 다시 스폰한다. 여기서 적은 감독의 파생 오브젝트라 그 액터 상태(몸의 코덱 바이트)는
+         *          베이스(`GameModeComponent`)가 짝 열쇠로 싣고, 이 기록은 어느 적을 세웠는지만 든다.
          */
         struct RestoredEnemy
         {
-            EnemyRecord                _record{};     ///< `_object` 는 쓰지 않는다
-            vector<uint8>              _stateBytes{}; ///< `ShooterEnemyComponent::writeSimulationState`. 비었으면 저장할 때 오브젝트가 이미 없던 적이다
-            optional<ShooterEnemyView> _view{};       ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
+            EnemyRecord                _record{}; ///< `_object` 는 쓰지 않는다
+            optional<ShooterEnemyView> _view{};   ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
         };
 
         /** @brief 낼 효과 하나입니다. 틱이 끝난 뒤 풀에서 꺼냅니다. */
@@ -383,17 +383,17 @@ namespace sw
         hashed_string _enemyDownSound{};
 
         SW_TRANSIENT vector<ShooterArenaBox> _listBox;
-        SW_TRANSIENT vector<ArenaFloor> _listFloor;           ///< 움직이는 바닥(번호 차례)
-        SW_TRANSIENT vector<ShooterFloorStep> _listFloorStep; ///< 이번 프레임의 바닥 걸음(상태에 싣는다 — 다음 틱의 몸이 읽는다)
-        SW_TRANSIENT float64                  _floorSeconds;  ///< 지난 프레임의 바닥 시각(상태에 싣는다 — 다음 걸음의 시작)
-        SW_TRANSIENT vector<ShooterEnemyView> _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다 — 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
-        shared_ptr<const AIDirectorProfile>   _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
-        BoundAssetRef<SpawnTable>             _pTable;
-        SW_CODEC_STATE AIDirector             _director;
+        SW_TRANSIENT vector<ArenaFloor> _listFloor;             ///< 움직이는 바닥(번호 차례)
+        SW_CODEC_STATE vector<ShooterFloorStep> _listFloorStep; ///< 이번 프레임의 바닥 걸음. 다음 틱의 몸이 읽는다
+        SW_CODEC_STATE float64                  _floorSeconds;  ///< 지난 프레임의 바닥 시각(다음 걸음의 시작)
+        SW_CODEC_STATE vector<ShooterEnemyView> _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다. 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
+        shared_ptr<const AIDirectorProfile>     _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
+        BoundAssetRef<SpawnTable>               _pTable;
+        SW_CODEC_STATE AIDirector               _director;
         SW_TRANSIENT vector<AIDirectorEvent> _listDirectorEvent;
-        SW_TRANSIENT vector<EnemyRecord> _listEnemy;
-        SW_TRANSIENT PrefabPool          _effectPool;
-        SW_TRANSIENT PrefabPool          _tracerPool;
+        SW_CODEC_STATE vector<EnemyRecord> _listEnemy; ///< 상태에는 `RestoredEnemy` 로 싣고 읽은 것은 다음 플러시가 다시 세운다
+        SW_TRANSIENT PrefabPool            _effectPool;
+        SW_TRANSIENT PrefabPool            _tracerPool;
         SW_TRANSIENT vector<EnemyRequest> _listPendingEnemy;
         SW_TRANSIENT vector<RestoredEnemy> _listRestoredEnemy; ///< 상태에서 읽어 다음 플러시가 다시 세울 적(`serializeGameState`)
         SW_TRANSIENT vector<EffectRequest> _listPendingEffect;
@@ -401,7 +401,7 @@ namespace sw
         SW_TRANSIENT vector<ShooterReplicatedEnemy> _listPendingReplica; ///< 틱 뒤에 세울 복제 모습
         SW_TRANSIENT MaterialTintCache              _tintCache;          ///< 효과 색(같은 색은 나눠 쓴다).
         SW_TRANSIENT GameObjectHandle               _autoPlayController; ///< 자동 플레이 AI 조종자 오브젝트(스폰한 것이며 정리할 목록에 들어 있다).
-        SW_TRANSIENT vector<ShooterPlayerView> _listPlayerView;          ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다 — 상태에 발 · 생사를 싣는다(`serializeGameState`)
+        SW_CODEC_STATE vector<ShooterPlayerView> _listPlayerView;        ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다. 상태에는 발 · 생사만 싣는다
         SW_TRANSIENT vector<GameObjectHandle> _listPlayerScratch;
         SW_TRANSIENT optional<uint32> _resultKillCount; ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
         SW_TRANSIENT float32          _pendingHeal;     ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.
@@ -410,8 +410,8 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32       _killCount{ 0 };
         SW_TRANSIENT AssetReloadWatch<AIDirectorProfile> _profileReload; ///< 프로필을 받을 때의 프로필 캐시 다시 읽기 횟수(바뀌면 판을 이어 새 프로필로 옮긴다)
-        SW_TRANSIENT IDAllocator<uint32> _enemyNetIDAllocator;           ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터)
-        SW_TRANSIENT int8                _appliedAutoPlay;               ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
+        SW_CODEC_STATE IDAllocator<uint32> _enemyNetIDAllocator;         ///< 적의 복제 객체 번호(`kEnemyNetObjectIDBase` 부터)
+        SW_TRANSIENT int8                  _appliedAutoPlay;             ///< 플레이어 폰에 맞춰 둔 자동 플레이(-1 아직, 0 끔, 1 켬).
         PROPERTY( Category = "Match", DisplayName = "Spawn Enemies", Tooltip = "Enemies come (off: players only fight each other)" )
         uint8                  _bSpawnEnemies : 1;
         SW_TRANSIENT uint8     _bAmmoPending  : 1; ///< 탄 보상. 틱이 끝난 뒤 플레이어 탄을 채운다.

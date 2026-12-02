@@ -38,7 +38,7 @@ namespace sw
     class EpollStreamTransport;         // 소켓 epoll 대기
     class DelayedStreamTransport;       // 측정용 지연 흉내의 타이머(안쪽 전송이 IO 스레드를 가질 때만)
     class NetEndpointThread;            // 연결 하나의 소켓 대기 루프
-    // 위 층 주인과 테스트(`Core/TestFramework/ThreadTestAccess.h`)는 층마다 `KeyIssuer<ThreadCreationKey>` 를 물려받은 접근 형식이 친구 목록을 든다
+    // 위 층 주인과 테스트(`Framework/ThreadTestAccess.h`)는 층마다 `KeyIssuer<ThreadCreationKey>` 를 물려받은 접근 형식이 친구 목록을 든다
     // (`Engine/Foundation/EngineThreadAccess.h` 꼴). Core 는 위 층 형식 이름을 모른다.
 
     /**

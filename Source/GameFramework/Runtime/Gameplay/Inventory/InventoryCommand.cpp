@@ -3,6 +3,7 @@
 #include "GameFramework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
 #include "Core/Container/EnumArray.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "GameFramework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "GameFramework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -54,8 +55,22 @@ namespace sw
     InventoryCommandResult InventoryCommand::validate( const Inventory& bag, const Equipment& equipment ) const
     {
         using Internal = InventoryCommandInternal;
-        if ( _kind == InventoryCommandKind::Sort )
+        if ( _kind == InventoryCommandKind::Sort || _kind == InventoryCommandKind::PickUp )
             return InventoryCommandResult::Ok;
+        if ( _kind == InventoryCommandKind::Give )
+        {
+            const ItemCatalog* pCatalog = bag.getCatalog();
+            if ( pCatalog == nullptr || pCatalog->find( _itemID ) == nullptr )
+                return InventoryCommandResult::Refused;
+            if ( _count < 1 )
+                return InventoryCommandResult::InvalidCount;
+            return bag.hasRoomFor( _itemID, _count ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
+        }
+        if ( _kind == InventoryCommandKind::SetCustomization )
+        {
+            const InventorySlot* pWorn = equipment.findEquipped( _equipSlot );
+            return pWorn != nullptr && pWorn->isEmpty() == false ? InventoryCommandResult::Ok : InventoryCommandResult::EmptySlot;
+        }
         if ( _kind == InventoryCommandKind::Unequip )
         {
             if ( Internal::hasEquipSlot( equipment, _equipSlot ) == false )
@@ -102,6 +117,9 @@ namespace sw
             }
             case InventoryCommandKind::Unequip:
             case InventoryCommandKind::Sort:
+            case InventoryCommandKind::Give:
+            case InventoryCommandKind::SetCustomization:
+            case InventoryCommandKind::PickUp:
             {
                 break; // 위에서 끝났다
             }
@@ -148,7 +166,62 @@ namespace sw
                 bag.sortSlots();
                 return InventoryCommandResult::Ok;
             }
+            case InventoryCommandKind::Give:
+            {
+                InventorySlot item;
+                item._itemID = _itemID;
+                item._count  = _count;
+                return bag.addStack( item ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
+            }
+            case InventoryCommandKind::SetCustomization:
+            case InventoryCommandKind::PickUp:
+            {
+                break; // 스키마 · 월드가 필요하다(`CharacterEquipmentComponent` 가 적용한다)
+            }
         }
         return InventoryCommandResult::InvalidSlot;
+    }
+
+    void InventoryCommand::write( BitWriter& writer ) const
+    {
+        writer.writeVarUint( static_cast<uint64>( _kind ) );
+        writer.writeVarInt( _fromSlot );
+        writer.writeVarInt( _toSlot );
+        writer.writeVarInt( _count );
+        for ( const hashed_string* pName : { &_equipSlot, &_itemID, &_pickupName, &_value._parameter, &_value._option } )
+        {
+            const string_view name = pName->view();
+            writer.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
+        }
+        writer.writeFloat( _value._number._x );
+        writer.writeFloat( _value._number._y );
+        writer.writeFloat( _value._number._z );
+        writer.writeFloat( _value._number._w );
+    }
+
+    bool InventoryCommand::read( BitReader& reader )
+    {
+        constexpr int32  kMaxNameBytes = 64;
+        InventoryCommand loaded{};
+        const uint32     kind = reader.readVarUint<uint32>();
+        loaded._fromSlot      = reader.readVarInt<int32>();
+        loaded._toSlot        = reader.readVarInt<int32>();
+        loaded._count         = reader.readVarInt<int32>();
+        vector<uint8> nameBytes;
+        for ( hashed_string* pName : { &loaded._equipSlot, &loaded._itemID, &loaded._pickupName, &loaded._value._parameter, &loaded._value._option } )
+        {
+            if ( reader.readBlob( nameBytes, kMaxNameBytes ) == false )
+                return false;
+            *pName = hashed_string( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
+        }
+        loaded._value._number._x = reader.readFiniteFloat();
+        loaded._value._number._y = reader.readFiniteFloat();
+        loaded._value._number._z = reader.readFiniteFloat();
+        loaded._value._number._w = reader.readFiniteFloat();
+        if ( reader.hasOverflowed() || kind > static_cast<uint32>( InventoryCommandKind::PickUp ) )
+            return false;
+        loaded._kind = static_cast<InventoryCommandKind>( kind );
+        *this        = loaded;
+        return true;
     }
 } // namespace sw

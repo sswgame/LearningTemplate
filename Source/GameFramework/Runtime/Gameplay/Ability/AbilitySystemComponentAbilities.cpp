@@ -419,7 +419,8 @@ namespace sw
         const AbilityDef& config = ability.getDef();
         _ownedTagCounts.updateCounts( config._activationOwnedTags, TagCountContainer::kGrantDelta );
         _blockedAbilityTagCounts.updateCounts( config._blockAbilitiesWithTags, TagCountContainer::kGrantDelta );
-        cancelAbilitiesWithTags( config._cancelAbilitiesWithTags, &ability );
+        if ( ability.isRestoringActivation() == false )
+            cancelAbilitiesWithTags( config._cancelAbilitiesWithTags, &ability ); // 다시 세우는 발동들은 기록에서 함께 살아 있던 것이다 — 스펙 순서로 서로 끄지 않는다
         refreshTickEnabled();
         _abilityActivatedMulticast.broadcast( ability );
     }

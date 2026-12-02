@@ -188,8 +188,16 @@ namespace sw
         TSubsystem& add( unique_ptr<TSubsystem> subsystem )
         {
             static_assert( std::is_base_of_v<Subsystem, TSubsystem>, "SubsystemCollection::add takes a Subsystem" );
+            static_assert( kSubsystemSimulationStateMissing<TSubsystem> == false,
+                           "A game instance subsystem declares static constexpr SubsystemSimulationState kSimulationState (carried, derived or presentation)" );
             TSubsystem& added                           = *subsystem;
             static_cast<Subsystem&>( added )._memoryTag = TSubsystem::kSubsystemMemoryTag; // 용도는 형식이 안다(`Subsystem::getSubsystemMemoryTag`)
+            if constexpr ( kSubsystemSimulationStateDeclared<TSubsystem> )
+            {
+                static_assert( TSubsystem::kSimulationState.template matches<TSubsystem>(),
+                               "kSimulationState is carried exactly when the subsystem overrides writeSimulationState and restoreSimulationState" );
+                static_cast<Subsystem&>( added )._simulationState = TSubsystem::kSimulationState;
+            }
             addInternal( OwnedSubsystem{ subsystem.release(), &destroyAs<TSubsystem> } );
             return added;
         }

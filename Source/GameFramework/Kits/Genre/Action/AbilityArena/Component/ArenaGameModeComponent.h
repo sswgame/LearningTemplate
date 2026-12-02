@@ -48,6 +48,7 @@
 namespace sw
 {
     class AbilitySystemComponent;
+    class AIControllerComponent;
     struct AbilitySetDef;
     class Archive;
     class GameObject;
@@ -70,8 +71,9 @@ namespace sw
     /**
      * @class ArenaGameModeComponent
      * @brief 아레나 한 판을 진행합니다. 플레이가 시작되면 플레이어와 첫 웨이브를 스폰합니다.
-     * @details 판의 상태(웨이브, 쓰러뜨린 수)는 상태 칸(`RuntimeState`)이다. 스폰한 유닛, AI 조종자는 핸들로 보관하고, 탄은 시뮬레이션의 값이라 싣지 않는다.
-     *          상태를 저장하기 전에 정리한다(`despawnViews`). 남은 디렉터는 다음 틱에 플레이어와 현재 웨이브를 다시 스폰한다.
+     * @details 판의 상태(웨이브, 쓰러뜨린 수)는 상태 칸(`RuntimeState`)이다. 유닛 · 탄 · 짐 · 다시 등장 시계 · 유닛 보기는 손 본문(`serializeGameState`)이 싣는다.
+     *          유닛은 파생 오브젝트라 씬 섹션에 없어, 기록마다 몸 · AI 조종자의 컴포넌트 상태 바이트를 실어 복원 뒤 플러시가 같은 짝 열쇠(유닛 번호)로 다시 세우고 입힌다
+     *          (사격장 감독의 `spawnRestoredEnemy` 와 같은 길). 키가 웨이브 중간에 걸려도 재생이 기록과 같은 판에서 잇는다.
      *          빙의: 적은 스폰할 때 종류별 AI 프리팹(`_gruntAIPrefab`, `_casterAIPrefab`)을 함께 스폰해 조종하게 하고, 쓰러져 정리할 때 그 조종자도 함께 정리한다(언리얼의
      *          GameMode 가 폰의 AIController 를 스폰하는 것에 해당한다). 플레이어 폰은 자동 빙의(`Player0`)로 플레이어 조종자가 조종하다가, 자동 플레이 스위치가 켜지면
      *          자동 전투 AI(`_autoBattleAIPrefab`)가, 꺼지면 다시 플레이어 조종자가 조종한다. 몸 안에 자동 플레이 분기는 없다.
@@ -85,7 +87,7 @@ namespace sw
         ArenaGameModeComponent();
         ~ArenaGameModeComponent() override;
 
-        /** @brief 판의 진행(웨이브, 처치 수)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 유닛과 투사체는 모습이라 정리하고 다시 스폰합니다. */
+        /** @brief 판의 진행(유닛 · 탄 · 짐 · 보기)을 씁니다 · 읽습니다. 읽은 유닛은 다음 플러시가 같은 유닛 번호로 다시 세웁니다. */
         void serializeGameState( StateIO& io ) override;
 
         // ---- 다른 컴포넌트가 읽는 것(PrePhysics 뒤의 그룹) ----
@@ -164,7 +166,21 @@ namespace sw
         {
             float3        _position{};
             int32         _level{ 1 };
+            uint32        _unitID{ IDAllocator<uint32>::kInvalid }; ///< 복원한 유닛의 번호(짝 열쇠). 없으면 스폰할 때 새로 받는다
             ArenaUnitKind _kind{ ArenaUnitKind::Grunt };
+        };
+
+        /**
+         * @brief 상태에서 읽은 유닛 하나입니다. 다음 플러시가 같은 번호로 다시 세웁니다. 핸들은 월드마다 달라 싣지 않는다.
+         * @details 몸 · 조종자의 컴포넌트 상태는 베이스(`GameModeComponent`)가 짝 열쇠(유닛 번호)로 싣고 세울 때 입힌다. 이 기록은 어느 유닛을 어디 세웠는지만 든다.
+         */
+        struct RestoredUnit
+        {
+            optional<Countdown>     _death{};
+            optional<ArenaUnitView> _view{};     ///< 저장할 때의 유닛 보기(핸들 빼고). 다음 틱의 탄 · 밀기 · AI 가 읽는다
+            float3                  _position{}; ///< 몸의 절대 자리
+            uint32                  _unitID{ IDAllocator<uint32>::kInvalid };
+            ArenaUnitKind           _kind{ ArenaUnitKind::Grunt };
         };
 
         /** @brief 쏠 투사체 하나입니다. 틱이 끝난 뒤(`launchProjectile` 이 미룬 일) 시뮬레이션에 넣습니다. */
@@ -176,6 +192,7 @@ namespace sw
             float3            _origin{}; ///< 쏜 유닛의 발 위치(탄은 몸 밖에서 나간다)
             float3            _direction{};
             int32             _team{ kNoTeam }; ///< 쏜 유닛의 팀(`ArenaUnitView::_team`)
+            uint32            _shooterUnitID{ IDAllocator<uint32>::kInvalid };
         };
 
         /** @brief 날고 있는 탄 하나가 실은 이펙트 스펙입니다. 탄 id(`ProjectileState::_id`)로 찾고, 탄이 끝나면 지웁니다. */
@@ -184,12 +201,17 @@ namespace sw
             AbilityEffectSpec _damageEffect{};
             AbilityEffectSpec _extraEffect{};
             uint32            _projectileID{ 0 };
+            uint32            _shooterUnitID{ IDAllocator<uint32>::kInvalid }; ///< 쏜 유닛 번호. 복원하면 스펙의 건 쪽 핸들을 이 번호의 다시 세운 몸으로 잇는다
         };
 
     private:
         void               requestWave( bool bAdvance );
         void               requestUnit( ArenaUnitKind kind, const float3& position, int32 level );
         [[nodiscard]] bool spawnUnit( GameObjectManager& manager, const SpawnRequest& request );
+        /** @brief 읽은 유닛 @p restored 를 같은 번호로 다시 세우고 보기를 잇습니다(플러시, 기록 차례). 저장할 때 몸이 없었으면 세우지 않고, 세우지 못하면 오류를 남기고 건너뜁니다. */
+        void spawnRestoredUnit( GameObjectManager& manager, const RestoredUnit& restored );
+        /** @brief 자동 전투 AI 조종자를 스폰합니다(한 번에 하나). 프리팹에 AI 조종자가 없으면 nullptr 입니다. */
+        AIControllerComponent* spawnAutoBattleController( GameObjectManager& manager );
         /** @brief 적 @p pawn(유닛 번호 @p unitID)을 조종할 AI 조종자를 종류별 프리팹으로 스폰해 조종하게 합니다. 반환값은 스폰한 조종자의 오브젝트입니다(없으면 빈 핸들). */
         GameObjectHandle spawnEnemyController( GameObjectManager& manager, ArenaUnitKind kind, uint32 unitID, PawnComponent& pawn );
         /** @brief 종류의 몸 프리팹 경로입니다. */
@@ -262,23 +284,25 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Enemy Fell Sound" )
         hashed_string _enemyFellSound;
 
-        SW_TRANSIENT vector<ArenaUnit> _listUnit;
-        SW_TRANSIENT vector<ArenaUnitView> _listUnitView;
-        SW_TRANSIENT ProjectileSimulation  _projectiles;
-        SW_TRANSIENT vector<ProjectileCargo> _listProjectileCargo; ///< 나는 탄(`_projectiles`)과 함께 싣지 않는다 — 불러온 판은 웨이브를 처음부터 다시 세운다
-        SW_TRANSIENT vector<SpawnRequest> _listPendingUnit;
-        SW_TRANSIENT float3               _playerFocus;
-        SW_TRANSIENT GameObjectHandle     _playerObject;     ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`).
+        SW_CODEC_STATE vector<ArenaUnit> _listUnit;
+        SW_CODEC_STATE vector<ArenaUnitView> _listUnitView; ///< 규칙이 틱 뒤에 적고 다음 틱의 탄 · 밀기 · AI 가 읽는다
+        SW_CODEC_STATE ProjectileSimulation  _projectiles;
+        SW_CODEC_STATE vector<ProjectileCargo> _listProjectileCargo;
+        SW_CODEC_STATE vector<SpawnRequest> _listPendingUnit;
+        SW_TRANSIENT vector<RestoredUnit> _listRestoredUnit; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
+        SW_CODEC_STATE float3             _playerFocus;
+        SW_TRANSIENT GameObjectHandle     _playerObject;     ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
         SW_TRANSIENT GameObjectHandle     _autoBattleObject; ///< 자동 전투 AI 조종자의 오브젝트(처음 켤 때 스폰한다).
-        SW_TRANSIENT optional<Countdown> _playerRespawn;     ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
+        SW_CODEC_STATE optional<Countdown> _playerRespawn;   ///< 플레이어가 없으면 다시 등장하기까지 남은 시간
         PROPERTY( RuntimeState )
         uint32 _wave{ 0 };
         PROPERTY( RuntimeState )
-        uint32              _killCount{ 0 };
-        SW_TRANSIENT uint32 _playerShotCount;
-        SW_TRANSIENT IDAllocator<uint32> _unitIDs;              ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
-        SW_TRANSIENT uint8               _bUnitsRequested  : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(정리하면 다음 틱이 다시 요청한다).
-        SW_TRANSIENT uint8               _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
-        [[maybe_unused]] uint8           _reserved         : 6;
+        uint32                _killCount{ 0 };
+        SW_CODEC_STATE uint32 _playerShotCount;
+        SW_CODEC_STATE IDAllocator<uint32> _unitIDs;              ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
+        SW_CODEC_STATE uint8               _bUnitsRequested  : 1; ///< 플레이어와 웨이브를 스폰하라고 요청했다(새 판 · 복원 실패 뒤 정리하면 다음 틱이 다시 요청한다).
+        SW_TRANSIENT uint8                 _bPossessionDirty : 1; ///< 플레이어 폰을 조종하는 조종자가 자동 플레이 스위치와 맞지 않는다(틱이 끝난 뒤 플러시가 바꾼다).
+        SW_TRANSIENT uint8                 _bStateRestored   : 1; ///< 상태를 읽었다 — 정리는 읽은 판을 지우지 않고 다음 플러시가 `_listRestoredUnit` 을 다시 세운다
+        [[maybe_unused]] uint8             _reserved         : 5;
     };
 } // namespace sw

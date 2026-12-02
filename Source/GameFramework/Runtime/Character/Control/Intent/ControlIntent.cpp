@@ -227,6 +227,18 @@ namespace sw
                        Internal::writeValue( writer, trigger.getPitch(), kAngleStepsPerRadian, Internal::kPitchMaxStep );
             trigger.getViewTick().write( writer );
         }
+        writer.writeBool( _cursorPoint.has_value() );
+        if ( _cursorPoint.has_value() )
+        {
+            writer.writeFloat( _cursorPoint->_x );
+            writer.writeFloat( _cursorPoint->_y );
+            writer.writeFloat( _cursorPoint->_z );
+        }
+        if ( _listCommandByte.size() > static_cast<size_t>( kMaxCommandBytes ) )
+            return false;
+        writer.writeBool( _listCommandByte.empty() == false );
+        if ( _listCommandByte.empty() == false )
+            writer.writeBlob( _listCommandByte.data(), static_cast<int32>( _listCommandByte.size() ) );
         return bWritten;
     }
 
@@ -253,6 +265,17 @@ namespace sw
             bRead                   = Internal::readValue( reader, kAngleStepsPerRadian, Internal::kYawMaxStep, yaw ) && Internal::readValue( reader, kAngleStepsPerRadian, Internal::kPitchMaxStep, pitch );
             addTrigger( buttonIndex, yaw, pitch, ControlViewTick::read( reader ) );
         }
+        _cursorPoint.reset();
+        if ( bRead && reader.readBool() )
+        {
+            const float32 x = reader.readFiniteFloat();
+            const float32 y = reader.readFiniteFloat();
+            const float32 z = reader.readFiniteFloat();
+            _cursorPoint    = float3{ x, y, z };
+        }
+        _listCommandByte.clear();
+        if ( bRead && reader.readBool() )
+            bRead = reader.readBlob( _listCommandByte, kMaxCommandBytes );
         if ( bRead == false || reader.hasOverflowed() )
         {
             *this = ControlIntent{};
@@ -280,6 +303,10 @@ namespace sw
             trigger = ControlTrigger{ trigger.getButton(), Internal::quantizeValue( trigger.getYaw(), kAngleStepsPerRadian, Internal::kYawMaxStep ),
                                       Internal::quantizeValue( trigger.getPitch(), kAngleStepsPerRadian, Internal::kPitchMaxStep ), trigger.getViewTick() };
         }
+        // 커서 점은 비트 그대로 싣는다. 읽기가 거절하는 값(NaN · 무한대)만 여기서 비워 실제 답과 재생 답을 맞춘다.
+        const bool bCursorFinite = _cursorPoint.has_value() && MathUtil::isFinite( _cursorPoint->_x ) && MathUtil::isFinite( _cursorPoint->_y ) && MathUtil::isFinite( _cursorPoint->_z );
+        if ( bCursorFinite == false )
+            _cursorPoint.reset();
     }
 
     bool ControlIntent::operator==( const ControlIntent& other ) const
@@ -290,6 +317,9 @@ namespace sw
                 return false;
         }
         return _move._x == other._move._x && _move._y == other._move._y && _moveUp == other._moveUp && _controlYaw == other._controlYaw &&
-               _controlPitch == other._controlPitch && _buttonDown == other._buttonDown && _viewTick == other._viewTick && _listTrigger == other._listTrigger;
+               _controlPitch == other._controlPitch && _buttonDown == other._buttonDown && _viewTick == other._viewTick && _listTrigger == other._listTrigger &&
+               _listCommandByte == other._listCommandByte && _cursorPoint.has_value() == other._cursorPoint.has_value() &&
+               ( _cursorPoint.has_value() == false ||
+                 ( _cursorPoint->_x == other._cursorPoint->_x && _cursorPoint->_y == other._cursorPoint->_y && _cursorPoint->_z == other._cursorPoint->_z ) );
     }
 } // namespace sw

@@ -145,7 +145,10 @@ namespace sw
          * @details 강은 가장 가까운 경로 구간의 방향(첫 점에서 끝 점 쪽), 호수는 `_flowDirection` 방향이다. 크기는 둘 다 `_flowSpeed` 다.
          */
         [[nodiscard]] bool computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const;
-        /** @brief 월드 점이 이 물의 수면 아래면 true 를 반환합니다(부력과 물속 판정). @p outDepth 는 수면에서 아래로 측정한 깊이입니다. */
+        /**
+         * @brief 월드 점이 이 물의 수면 아래면 true 를 반환합니다(물속 판정). @p outDepth 는 수면에서 아래로 측정한 깊이입니다.
+         * @details 물속(`MaskChannel::Underwater`)을 끈 마스크 볼륨 안이면 수면 아래여도 false 다(배 선체 안). 부력은 수면 높이 질의를 따로 써 영향받지 않는다.
+         */
         bool isUnderwater( const float3& worldPosition, float32& outDepth ) const;
         /** @brief 이 물이 덮는 위치(파도 없는 기준면 기준)면 true 를 반환합니다. */
         bool containsPosition( float32 worldX, float32 worldZ ) const;

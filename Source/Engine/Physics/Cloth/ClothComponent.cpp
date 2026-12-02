@@ -170,7 +170,7 @@ namespace sw
         if ( findBoneWorld( _listPinBone[0], boneWorld ) == false )
             return false;
         float3 scale;
-        return boneWorld.decompose( scale, outRotation, outPosition );
+        return boneWorld.decomposeLossy( scale, outRotation, outPosition );
     }
 
     bool ClothComponent::isSkinnedPin() const

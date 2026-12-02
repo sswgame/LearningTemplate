@@ -17,6 +17,10 @@
 
 namespace sw
 {
+    enum class EngineConstantBuffer : uint8; // ShaderBindingSlots.h — 이 헤더가 바인딩 계약 헤더(hlsli 묶음)를 끌어오지 않게 앞에만 선언한다
+    /// @brief 엔진 상수 버퍼 수입니다(`kEnumCount<EngineConstantBuffer>` 와 같은지 ShaderBindingLayout.cpp 가 static_assert 로 본다).
+    inline constexpr uint32 kEngineConstantBufferCount = 3;
+
     /// @brief 합쳐진 바인딩 슬롯 하나입니다(이름, 레지스터, 가시성, CB 멤버).
     struct ShaderBindingSlot
     {
@@ -56,6 +60,19 @@ namespace sw
         hashed_string _autoIndexKey; ///< 값이 없을 때 레지스트리에서 찾을 canonical 이름. 비어 있으면 자동 채움 대상이 아닙니다
         uint32        _offset{ 0 };
         uint32        _size{ 0 };
+    };
+
+    /**
+     * @struct ShaderEngineCbPlan
+     * @brief 엔진 상수 버퍼 하나(PassCB · ViewCB · FrameCB)를 채우는 계획입니다. 셰이더가 그 버퍼를 읽지 않으면 비어 있습니다.
+     */
+    struct ShaderEngineCbPlan
+    {
+        vector<ShaderEngineCbMember> _listMember;
+        uint32                       _size{ 0 };       ///< 버퍼 바이트(선언 크기와 멤버 끝 중 큰 쪽)
+        uint64                       _layoutHash{ 0 }; ///< 멤버 키 · 오프셋 · 크기의 해시. 같으면 같은 값에서 같은 바이트가 나온다
+
+        bool isEmpty() const { return _size == 0; }
     };
 } // namespace sw
 
@@ -102,12 +119,12 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 드로우 경로용 사전 계산: computeBindPlan() 이 한 번만 채웁니다
         // ------------------------------------------------------------------------------
-        /** @brief 엔진 CB(= Material 이 아닌 CB) 전체를 담는 데 필요한 바이트 수입니다. */
-        uint32 getEngineCbSize() const { return _engineCbSize; }
-        /** @brief 엔진 CB 를 채울 멤버 목록입니다. 드로우마다 이름을 다시 해시하지 않기 위한 것입니다. */
-        const vector<ShaderEngineCbMember>& getEngineCbMembers() const { return _listEngineCbMember; }
-        /** @brief 엔진 CB 배치(멤버 키 · 오프셋 · 크기)의 해시입니다. 같으면 같은 값에서 같은 바이트가 나온다 — 한 패스에서 PSO 가 바뀌어도 슬롯을 다시 쓸지 가른다. */
-        uint64 getEngineCbLayoutHash() const { return _engineCbLayoutHash; }
+        /**
+         * @brief 엔진 상수 버퍼 @p buffer 를 채우는 계획입니다(멤버 · 크기 · 배치 해시). 칸이 어느 버퍼에 드는지는 셰이더의 cbuffer 이름(선언 자리)이 정한다.
+         * @details 배치 해시가 같으면 같은 값에서 같은 바이트가 나온다 — 한 패스에서 PSO 가 바뀌어도 슬롯을 다시 쓸지, 뷰 · 프레임 버퍼를 나눠 쓸지 가른다.
+         *          엔진 버퍼가 아닌 cbuffer(컴퓨트 매개변수 · 루트 상수 에뮬)는 어느 계획에도 들지 않는다.
+         */
+        const ShaderEngineCbPlan& getEngineCbPlan( EngineConstantBuffer buffer ) const { return _arrEngineCbPlan[static_cast<uint32>( buffer )]; }
         /** @brief 머티리얼 CB 슬롯을 거는 셰이더인지입니다. 거는 셰이더에서만 머티리얼 CB 가 멀티 드로우 병합 키다. */
         bool usesMaterialCb() const { return _bUsesMaterialCb == SW_TRUE; }
         /**
@@ -128,11 +145,9 @@ namespace sw
         vector<ShaderBindingSlot>            _listSlot;
         unordered_map<hashed_string, uint32> _mapNameToSlot;
 
-        uint32                       _engineCbSize{ 0 };
+        ShaderEngineCbPlan           _arrEngineCbPlan[kEngineConstantBufferCount];
         uint8                        _bUsesMaterialCb{ SW_FALSE };
         uint8                        _bUsesMaterialData{ SW_FALSE };
-        uint64                       _engineCbLayoutHash{ 0 };
-        vector<ShaderEngineCbMember> _listEngineCbMember;
         vector<ShaderResourceBindOp> _listResourceBindOp;
         IdentityToken                _identity{ IdentityToken::make() }; ///< 만들 때 한 번 받는다(사본은 같은 내용이라 나눠 든다)
     };

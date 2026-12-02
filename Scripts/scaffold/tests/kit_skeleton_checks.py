@@ -25,11 +25,14 @@ KEYWORDS = frozenset({"if", "for", "while", "switch", "return", "sizeof", "catch
 
 
 def find_included_file(include: str, include_path: str, map_file: dict[str, str]) -> str | None:
-    """include 의 글. 뼈대 안의 파일(`include_path` 머리)이면 뼈대에서, 아니면 저장소 `Source/` 에서 읽는다. 없으면 None."""
+    """include 의 글. 뼈대 안의 파일(`include_path` 머리)이면 뼈대에서, 아니면 저장소의 include 뿌리(`Source/` · 개발 구성의 `Test/`)에서 읽는다. 없으면 None."""
     if include.startswith(include_path + "/"):
         return map_file.get(include[len(include_path) + 1:])
-    path = get_project_root() / "Source" / include
-    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else None
+    for root in ("Source", "Test"):
+        path = get_project_root() / root / include
+        if path.is_file():
+            return path.read_text(encoding="utf-8", errors="replace")
+    return None
 
 
 def find_problems(map_file: dict[str, str], include_path: str, tag: str, set_own: set[str]) -> list[str]:

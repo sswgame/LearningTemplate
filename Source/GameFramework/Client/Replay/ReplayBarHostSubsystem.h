@@ -28,7 +28,8 @@ namespace sw
     class SW_GF_API ReplayBarHostSubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ReplayBarHostSubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 재생 막대 화면
+        static constexpr const utf8*              kSubsystemName   = "ReplayBarHostSubsystem";
 
         /** @param replay 막대가 부리는 리플레이 세션(같은 게임 범위에 먼저 선다) */
         explicit ReplayBarHostSubsystem( ReplaySubsystem& replay );

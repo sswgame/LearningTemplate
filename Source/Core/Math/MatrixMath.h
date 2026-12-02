@@ -71,7 +71,7 @@ namespace sw
         static quaternion makeFromYawPitchRoll( float32 yaw, float32 pitch, float32 roll ) noexcept;
         /** @brief 오일러 각(라디안)으로 회전을 만듭니다. `_x` 가 피치, `_y` 가 요, `_z` 가 롤입니다. */
         static quaternion makeFromYawPitchRoll( const float3& angles ) noexcept;
-        /** @brief 회전 행렬의 위 3x3 에서 쿼터니언을 뽑습니다. 스케일이 섞인 행렬이면 decompose() 를 쓰십시오. */
+        /** @brief 회전 행렬의 위 3x3 에서 쿼터니언을 뽑습니다. 스케일이 섞인 행렬이면 decomposeLossy() 를 쓰십시오. */
         static quaternion makeFromRotationMatrix( const float4x4& matrix ) noexcept;
 
         /** @brief from 에서 to 쪽으로 최대 maxAngle(라디안)만큼 돌린 회전을 구합니다. to 를 지나치지는 않습니다. */
@@ -372,18 +372,23 @@ namespace sw
         /** @brief matrix 를 적용한 뒤 rotation 으로 돌리는 행렬을 반환합니다(matrix * R). */
         static float4x4 transform( const float4x4& matrix, const quaternion& rotation ) noexcept;
 
-        /** @brief 스케일 · 회전 · 이동으로 분해합니다. 스케일 성분이 하나라도 0 이면 회전을 단위 쿼터니언으로 두고 false 를 반환합니다. */
-        bool decompose( float3& outScale, quaternion& outRotation, float3& outTranslation ) const noexcept;
-
-        /** @brief 1 · 2 · 3 행의 길이로 축별 스케일을 구합니다. 음수 스케일은 구분하지 못합니다. */
-        float3 getScale() const noexcept;
         /**
-         * @brief 가장 큰 축 스케일(1 · 2 · 3 행 길이의 최댓값)입니다.
+         * @brief 스케일 · 회전 · 이동으로 분해합니다. 스케일 성분이 하나라도 0 이면 회전을 단위 쿼터니언으로 두고 false 를 반환합니다.
+         * @details 회전한 행렬은 축 길이가 ulp 만큼 흔들려 TRS 를 정확히 되찾지 못합니다. 그래서 이름에 Lossy 를 붙여 상태 · 저장 · 해시에
+         *          되쓰는 자리에서 눈에 띄게 했습니다(언리얼도 배율 상태는 FTransform 에 두고 FMatrix::GetScaleVector 는 축 길이 근사로 씁니다).
+         *          장면 컴포넌트의 월드 배율은 `SceneComponent::getWorldScale` · `decomposeWorldMatrix` 로 읽습니다.
+         */
+        bool decomposeLossy( float3& outScale, quaternion& outRotation, float3& outTranslation ) const noexcept;
+
+        /** @brief 1 · 2 · 3 행의 길이(축별 스케일의 근사)입니다. 음수 스케일은 구분하지 못하고, 회전한 행렬이면 ulp 만큼 흔들립니다(Godot `Basis::get_scale` 과 같은 근사). */
+        float3 getAxisLengths() const noexcept;
+        /**
+         * @brief 가장 큰 축 길이(1 · 2 · 3 행 길이의 최댓값)입니다.
          * @details 경계 구를 이 행렬로 옮길 때 반지름에 곱합니다. 회전 · 부등 스케일이 섞여도 구가 물체를 덮습니다(언리얼 `GetMaximumAxisScale`).
          */
-        float32 getMaximumAxisScale() const noexcept;
-        /** @brief 회전을 구합니다(decompose() 의 회전 부분). */
-        quaternion getRotation() const noexcept;
+        float32 getMaximumAxisLength() const noexcept;
+        /** @brief 회전을 구합니다(decomposeLossy() 의 회전 부분). 축 길이로 나눠 얻으므로 같은 근사입니다. */
+        quaternion getRotationLossy() const noexcept;
         /** @brief 이동(마지막 행)을 반환합니다. */
         float3 getTranslation() const noexcept;
 

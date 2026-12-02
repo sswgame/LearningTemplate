@@ -181,11 +181,15 @@ namespace sw
 
     void EventDispatcherSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
     {
-        if ( boundary != GameInstanceBoundary::Ended )
-            return;
+        if ( boundary == GameInstanceBoundary::Ended )
+            discardQueuedEvents(); // 구독은 건 쪽이 푼다. 앞 게임이 넣고 아직 나누지 않은 이벤트만 버린다
+    }
+
+    void EventDispatcherSubsystem::discardQueuedEvents()
+    {
         assertBusThread();
         ScopedLock<SpinLock> lock{ _queueSpinLock };
-        removeQueuedEvents(); // 구독은 건 쪽이 푼다 — 앞 게임이 넣고 아직 나누지 않은 이벤트만 버린다
+        removeQueuedEvents();
     }
 
     const utf8* EventDispatcherSubsystem::findGameInstanceState() const

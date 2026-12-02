@@ -1,0 +1,377 @@
+// GameStateSnapshotTest — 상태 스냅샷 봉투: 왕복, 머리(SWST) · 판이 다른 버퍼, 잘린 버퍼, 실패한 읽기가 실어 둔 상태를 남기지 않고 씬을 건드리지 않는 것, 머리의 콘텐츠 구성(켠 모드) · 씬 정체(nogpu, 씬 테스트만 지역 씬 매니저).
+#include "pch.h"
+
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Content/AssetIndex.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Scene/Scene.h"
+#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+
+#include "GameFramework/Runtime/Foundation/Flow/IContentConfiguration.h"
+#include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
+#include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
+
+namespace
+{
+    /** @brief 봉투에 싣는 미니게임 바이트입니다 — 칸 바이트를 흉내 낸 셋 뒤에 넘기지 못한 결과 수 0(`MinigameStack::writeSaveState` 의 꼬리). */
+    sw::vector<uint8> makeMinigameBytes()
+    {
+        return sw::vector<uint8>{ 7, 8, 9, 0, 0, 0, 0 };
+    }
+
+    /** @brief 씬 · 리플렉션 상태 없이 찍은 봉투입니다(커스텀 상태 없이도 지원하는 사용법). */
+    sw::vector<uint8> captureEmptyEnvelope( sw::GameStateSnapshot& snapshot )
+    {
+        sw::vector<uint8> bytes;
+        snapshot.beginCapture();
+        if ( snapshot.writeEnvelope( sw::SerializePurpose::Snapshot, nullptr, nullptr, 12.5, makeMinigameBytes(), bytes ) == false )
+            bytes.clear();
+        return bytes;
+    }
+
+    /** @brief 테스트 동안 `SceneComponent` 에 상태 코덱을 겁니다 — 뜬 상태는 값 하나이고, 되돌린 바이트를 모은다. */
+    class ScopedSceneStateRegistration
+    {
+    public:
+        static constexpr uint8 kStateByte = 42;
+
+        static inline sw::vector<uint8> s_listRestored{};
+
+        ScopedSceneStateRegistration()
+            : _codec{ "SceneComponent", &sw::SceneComponent::StaticType, &ScopedSceneStateRegistration::write, &ScopedSceneStateRegistration::restore }
+        {
+            SW_EXPECT_TRUE( sw::ComponentStateCodec::add( &_codec ) );
+        }
+        ~ScopedSceneStateRegistration()
+        {
+            sw::ComponentStateCodec::remove( &_codec );
+            s_listRestored = sw::vector<uint8>{};
+        }
+        ScopedSceneStateRegistration( const ScopedSceneStateRegistration& )            = delete;
+        ScopedSceneStateRegistration& operator=( const ScopedSceneStateRegistration& ) = delete;
+
+    private:
+        static void write( sw::Component& /*component*/, sw::vector<uint8>& outBytes ) { outBytes.assign( 1, kStateByte ); }
+        static void restore( sw::Component& /*component*/, sw::vector<uint8>&& bytes ) { s_listRestored.insert( s_listRestored.end(), bytes.begin(), bytes.end() ); }
+
+    private:
+        sw::ComponentStateCodec _codec;
+    };
+
+    /** @brief 글 하나로 구성을 흉내 냅니다 — 같은 글의 세이브만 받는다(모드 키트의 판정은 TestModManifest 가 본다). */
+    struct FakeContentConfiguration final : public sw::IContentConfiguration
+    {
+        sw::string _text;
+
+        uint64     getContentConfigHash() const override { return _text.empty() ? 0u : 1u; }
+        sw::string makeContentConfigText() const override { return _text; }
+        bool       validateSaveCompatible( sw::string_view savedText ) const override
+        {
+            if ( savedText == _text )
+                return true;
+            SW_LOG_ERROR_ID( "GameStateSnapshotTest.ContentMismatch", "saved content '%#' is not '%#'", sw::string( savedText ).c_str(), _text.c_str() );
+            return false;
+        }
+    };
+
+    /** @brief @p manager 의 살아 있는 오브젝트 수입니다. */
+    uint32 countObjects( const sw::GameObjectManager& manager )
+    {
+        uint32 count = 0;
+        manager.forEachGameObject( sw::SceneIterationTestAccess::getKey(), [&count]( const sw::GameObject* )
+        { ++count; } );
+        return count;
+    }
+
+    /** @brief 지역 씬 매니저에 에셋 id @p pSceneID 의 빈 씬을 활성으로 세우고 오브젝트 하나를 둡니다. 실패하면 nullptr 입니다. */
+    sw::GameObjectManager* openSceneWithOneObject( sw::SceneSubsystem& sceneManager, const utf8* pSceneID )
+    {
+        sw::Scene* const pScene = sceneManager.createEmptyActiveScene( pSceneID );
+        if ( pScene == nullptr )
+            return nullptr;
+        pScene->setSourcePath( pSceneID );
+        sw::GameObjectManager* const pManager = pScene->getObjectManager();
+        if ( pManager == nullptr || pManager->createGameObject( sw::hashed_string( "Marker" ) ) == nullptr )
+            return nullptr;
+        return pManager;
+    }
+} // namespace
+
+using namespace sw;
+
+/**
+ * @brief [GameStateSnapshotTest] 같은 목적으로 쓴 봉투는 다시 읽히고, 머리가 플레이 시간을 싣는다. 저장 시각은 세이브에만 적고 스냅숏은 0 이다
+ * @details 리플레이 키 · 미니게임 스냅숏은 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 벽시계를 싣지 않는다(`GameStateSnapshot::writeEnvelope`).
+ */
+SW_TEST_CASE( GameStateSnapshotTest, EnvelopeRoundTrips )
+{
+    GameStateSnapshot   snapshot;
+    const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_TRUE( bytes.size() >= 16 ); // 머리(4 + 4 + 8) 뒤에 섹션 셋
+    SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
+    const optional<GameStateSnapshot::SaveInfo> info = GameStateSnapshot::readSaveInfo( bytes.data(), static_cast<uint32>( bytes.size() ) );
+    SW_REQUIRE_TRUE( info.has_value() );
+    SW_EXPECT_NEAR( 12.5, info->_playTime, 1.0e-9 );
+    SW_EXPECT_TRUE( info->_savedTime == UnixMilliseconds{ 0 } );
+
+    vector<uint8> saveBytes;
+    snapshot.beginCapture();
+    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::SaveGame, nullptr, nullptr, 12.5, makeMinigameBytes(), saveBytes ) );
+    const optional<GameStateSnapshot::SaveInfo> saveInfo = GameStateSnapshot::readSaveInfo( saveBytes.data(), static_cast<uint32>( saveBytes.size() ) );
+    SW_REQUIRE_TRUE( saveInfo.has_value() );
+    SW_EXPECT_TRUE( saveInfo->_savedTime > UnixMilliseconds{ 0 } );
+}
+
+/** @brief [GameStateSnapshotTest] 머리가 없거나 판이 다른 버퍼는 이유를 대며 거절한다 — 옛 형식 리더를 두지 않는다 */
+SW_TEST_CASE( GameStateSnapshotTest, RejectsForeignHeaderAndOtherVersion )
+{
+    GameStateSnapshot   snapshot;
+    const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_TRUE( bytes.size() >= 16 );
+
+    vector<uint8> foreign = bytes;
+    foreign[0]            = static_cast<uint8>( foreign[0] ^ 0xFFu );
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, foreign.data(), static_cast<uint32>( foreign.size() ) ) );
+
+    vector<uint8> otherVersion = bytes;
+    otherVersion[4]            = static_cast<uint8>( otherVersion[4] + 1u ); // 판 번호(머리 둘째 칸)의 낮은 바이트
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, otherVersion.data(), static_cast<uint32>( otherVersion.size() ) ) );
+}
+
+/** @brief [GameStateSnapshotTest] 봉투는 컴포넌트 상태를 코덱 하나로 싣고 돌려준다 — 스트리밍 셀 · 씬 전환과 같은 길이다 */
+SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
+{
+    const ScopedSceneStateRegistration codec;
+    SubsystemCollection                scope;
+    SceneSubsystem&                    sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    SW_REQUIRE_NOT_NULL( pManager->findGameObjectByName( hashed_string( "Marker" ) )->addComponent<SceneComponent>() );
+    const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
+    ScopedSceneStateRegistration::s_listRestored.clear();
+    SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ) ) );
+    SW_EXPECT_TRUE( ( ScopedSceneStateRegistration::s_listRestored == vector<uint8>{ ScopedSceneStateRegistration::kStateByte } ) );
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 읽기는 찍을 때 오브젝트 id → 지금 id 표를 내준다. 같은 프로세스는 원래 id 를 되살리고, 머리의 프로세스 토큰이 다르면(다른 실행) 새 id 를 받는다
+ * @details 리플레이 키의 물리 상태는 바디를 주인 오브젝트 id 로 짝짓는다. 다른 실행에서 찍은 키를 되돌릴 때 그 짝을 이 표로 옮긴다(`ScenePhysicsSubsystem::restoreSimulationState`).
+ */
+SW_TEST_CASE( GameStateSnapshotTest, ReadReportsObjectIDMap )
+{
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    const uint64        savedID = pManager->findGameObjectByName( hashed_string( "Marker" ) )->getObjectID();
+    const vector<uint8> bytes   = captureEmptyEnvelope( snapshot );
+
+    unordered_map<uint64, uint64> mapObjectID;
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), static_cast<uint32>( bytes.size() ), &mapObjectID ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), mapObjectID.size() );
+    SW_EXPECT_EQUAL( savedID, mapObjectID[savedID] );
+
+    vector<uint8> otherRun = bytes;
+    otherRun[8]            = static_cast<uint8>( otherRun[8] ^ 0xFFu ); // 머리의 프로세스 토큰 첫 바이트(형식 머리 4 + 4 바이트 뒤)
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, otherRun.data(), static_cast<uint32>( otherRun.size() ), &mapObjectID ) );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), mapObjectID.size() );
+    const uint64 liveID = mapObjectID[savedID];
+    SW_EXPECT_TRUE( liveID != savedID ); // 번호 공간은 되돌아가지 않는다(`ObjectIDAllocatorSubsystem`) — 새 id 다
+    SW_EXPECT_NOT_NULL( pManager->findGameObjectByID( liveID ) );
+}
+
+/** @brief [GameStateSnapshotTest] 잘린 버퍼는 어디서 잘렸든 거절한다 */
+SW_TEST_CASE( GameStateSnapshotTest, RejectsTruncatedBuffers )
+{
+    GameStateSnapshot   snapshot;
+    const vector<uint8> bytes = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_TRUE( bytes.size() >= 16 );
+    SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, nullptr, 0 ) );
+    SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), 8 ) ); // 머리만 반
+    for ( uint32 size = 16; size < static_cast<uint32>( bytes.size() ); ++size )
+    {
+        SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, bytes.data(), size ) );
+    }
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 봉투 머리는 이 세이브를 만든 콘텐츠 구성(켠 모드)을 싣고, 읽을 때 구성이 맞지 않으면 씬을 건드리기 전에 거절한다
+ * @details 구성이 없는 실행은 모드를 켠 세이브를 받지 않는다(없는 에셋을 가리킨다). 모드 없는 세이브는 구성이 있는 실행에서도 구성의 판정을 지난다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, HeaderCarriesTheContentConfiguration )
+{
+    FakeContentConfiguration modded;
+    modded._text = "lantern@1.0.0#000000000000abcd";
+    SubsystemCollection moddedScope;
+    SW_REQUIRE_TRUE( moddedScope.registerBorrowed<IContentConfiguration>( &modded ) );
+    GameStateSnapshot snapshot;
+    vector<uint8>     moddedSave;
+    {
+        const game::ScopedGameScope scoped{ moddedScope };
+        moddedSave = captureEmptyEnvelope( snapshot );
+        SW_REQUIRE_TRUE( moddedSave.empty() == false );
+        SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, moddedSave.data(), static_cast<uint32>( moddedSave.size() ) ) ); // 같은 구성
+    }
+
+    FakeContentConfiguration other;
+    other._text = "lantern@2.0.0#000000000000abcd";
+    SubsystemCollection otherScope;
+    SW_REQUIRE_TRUE( otherScope.registerBorrowed<IContentConfiguration>( &other ) );
+    {
+        const game::ScopedGameScope scoped{ otherScope };
+        SW_EXPECT_LOG( "GameStateSnapshotTest.ContentMismatch" );
+        SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, moddedSave.data(), static_cast<uint32>( moddedSave.size() ) ) );
+    }
+
+    SubsystemCollection plainScope; // 구성 없음 — 모드를 켠 세이브를 받지 않는다
+    {
+        const game::ScopedGameScope scoped{ plainScope };
+        SW_EXPECT_LOG( "GameStateSnapshot.SaveNeedsContent" );
+        SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, moddedSave.data(), static_cast<uint32>( moddedSave.size() ) ) );
+    }
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 봉투 머리는 찍은 씬의 에셋 id 를 싣고, 다른 씬 위에서 읽으면 그 씬을 비우지 않고 거절한다 — 같은 씬이면 지금처럼 복원한다
+ * @details 언리얼 게임은 세이브의 맵을 연 뒤 적용한다. 씬 전환 뒤 적용 흐름이 들어오기 전까지 다른 씬의 세이브는 섞지 않고 거절한다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, RestoreInAnotherSceneDoesNotMix )
+{
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+
+    // 같은 씬: 찍은 씬 위에서 읽으면 복원한다.
+    GameObjectManager* pSceneA = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pSceneA );
+    const vector<uint8> saveA = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_TRUE( saveA.empty() == false );
+    SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, saveA.data(), static_cast<uint32>( saveA.size() ) ) );
+    SW_EXPECT_EQUAL( 1u, countObjects( *pSceneA ) );
+
+    // 다른 씬: 씬 A 의 세이브를 씬 B 에서 읽으면 거절하고 B 의 오브젝트는 그대로다.
+    GameObjectManager* pSceneB = openSceneWithOneObject( sceneManager, "scenes/b.scene" );
+    SW_REQUIRE_NOT_NULL( pSceneB );
+    SW_EXPECT_LOG( "GameStateSnapshot.SceneMismatch" );
+    SW_EXPECT_FALSE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, saveA.data(), static_cast<uint32>( saveA.size() ) ) );
+    SW_EXPECT_EQUAL( 1u, countObjects( *pSceneB ) );
+    SW_EXPECT_NOT_NULL( pSceneB->findGameObjectByName( hashed_string( "Marker" ) ) );
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 머리만 읽기(`readSceneID`)는 찍은 씬의 에셋 id 를 돌려주고 활성 씬을 건드리지 않는다 — 머리가 틀리거나 잘린 버퍼는 없음이다(감사 G-7)
+ * @details 슬롯 불러오기는 이 값으로 그 씬을 먼저 연 뒤 적용한다(언리얼 게임이 세이브의 맵으로 `OpenLevel` 한 뒤 적용하는 것과 같다).
+ */
+SW_TEST_CASE( GameStateSnapshotTest, ReadSceneIDPeeksTheHeaderOnly )
+{
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+
+    SW_REQUIRE_NOT_NULL( openSceneWithOneObject( sceneManager, "scenes/a.scene" ) );
+    const vector<uint8> saveA = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_TRUE( saveA.empty() == false );
+
+    // 다른 씬 위에서 머리만 읽는다 — 값은 찍은 씬이고 지금 씬의 오브젝트는 그대로다.
+    GameObjectManager* pSceneB = openSceneWithOneObject( sceneManager, "scenes/b.scene" );
+    SW_REQUIRE_NOT_NULL( pSceneB );
+    const optional<string> sceneID = GameStateSnapshot::readSceneID( saveA.data(), static_cast<uint32>( saveA.size() ) );
+    SW_REQUIRE_TRUE( sceneID.has_value() );
+    SW_EXPECT_TRUE( *sceneID == "scenes/a.scene" );
+    const optional<vector<uint8>> minigameBytes = GameStateSnapshot::readMinigameBytes( saveA.data(), static_cast<uint32>( saveA.size() ) );
+    SW_EXPECT_TRUE( ( minigameBytes.has_value() && *minigameBytes == makeMinigameBytes() ) ); // 찍은 미니게임 칸 스택도 머리에서 읽는다
+    SW_EXPECT_EQUAL( 1u, countObjects( *pSceneB ) );
+
+    // 머리가 없는 버퍼 · 머리 앞에서 잘린 버퍼는 없음이다.
+    vector<uint8> foreign = saveA;
+    foreign[0]            = static_cast<uint8>( foreign[0] ^ 0xFFu );
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    SW_EXPECT_FALSE( GameStateSnapshot::readSceneID( foreign.data(), static_cast<uint32>( foreign.size() ) ).has_value() );
+    SW_EXPECT_FALSE( GameStateSnapshot::readSceneID( nullptr, 0 ).has_value() );
+    SW_EXPECT_FALSE( GameStateSnapshot::readSceneID( saveA.data(), 18 ).has_value() ); // 씬 정체 글의 길이 칸에서 잘렸다
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 진 복원은 씬을 건드리지 않는다 — 끝이 잘린 봉투는 씬 섹션이 온전해도 활성 씬을 비우기 전에 거절된다(감사 P0-6)
+ * @details 예전에는 씬 오브젝트를 먼저 풀고(활성 씬을 비우고) 뒤 섹션을 읽다 졌다. 지금은 섹션을 모두 읽고 분리된 매니저 · 사본에 풀어 본 뒤에만 교체한다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, FailedRestoreKeepsScene )
+{
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameStateSnapshot           snapshot;
+
+    GameObjectManager* pScene = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    const vector<uint8> save = captureEmptyEnvelope( snapshot );
+    SW_REQUIRE_TRUE( save.size() > 16 );
+    SW_REQUIRE_NOT_NULL( pScene->createGameObject( hashed_string( "AfterSave" ) ) ); // 찍은 뒤에 선 오브젝트 — 복원이 씬을 갈았다면 사라진다
+
+    // 마지막 섹션(씬 몫)의 끝이 잘린 봉투 — 앞의 씬 섹션은 온전하다.
+    const expected<void, SnapshotRestoreFailure> result = snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, save.data(), static_cast<uint32>( save.size() - 1 ) );
+    SW_REQUIRE_TRUE( result.has_value() == false );
+    SW_EXPECT_TRUE( result.error() == SnapshotRestoreFailure::Rejected );
+    SW_EXPECT_EQUAL( 2u, countObjects( *pScene ) );
+    SW_EXPECT_NOT_NULL( pScene->findGameObjectByName( hashed_string( "Marker" ) ) );
+    SW_EXPECT_NOT_NULL( pScene->findGameObjectByName( hashed_string( "AfterSave" ) ) );
+
+    // 온전한 봉투는 지금처럼 교체한다 — 찍은 뒤에 선 오브젝트가 사라진다.
+    SW_EXPECT_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, save.data(), static_cast<uint32>( save.size() ) ) );
+    SW_EXPECT_EQUAL( 1u, countObjects( *pScene ) );
+    SW_EXPECT_NULL( pScene->findGameObjectByName( hashed_string( "AfterSave" ) ) );
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 세이브는 찍은 씬을 GUID 로 적는다 — 저장한 뒤 씬을 옮겨도 지금 경로로 풀리고, 색인에서 사라진 씬의 세이브는 까닭을 대며 거절한다
+ */
+SW_TEST_CASE( GameStateSnapshotTest, SavedSceneFollowsTheAssetWhenItMoves )
+{
+    const AssetGUID guid    = *AssetGUID::tryParse( "0000000000000000000000000005ce4e" );
+    const auto      makeOne = [&guid]( const utf8* pAssetID )
+    { return std::move( *AssetIndex::merge( vector<AssetIndexLayer>{
+          AssetIndexLayer{ "one", { AssetIndexEntry{ guid, pAssetID } } }
+ } ) ); };
+    AssetIndex previous = AssetIndex::install( makeOne( "scenes/a.scene.xml" ) );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    vector<uint8> bytes;
+    {
+        const game::ScopedGameScope scoped{ scope };
+        SW_REQUIRE_NOT_NULL( openSceneWithOneObject( sceneManager, "scenes/a.scene.xml" ) );
+        GameStateSnapshot snapshot;
+        bytes = captureEmptyEnvelope( snapshot );
+        SW_REQUIRE_TRUE( bytes.empty() == false );
+    }
+    (void)AssetIndex::install( makeOne( "scenes/moved/b.scene.xml" ) );
+    const optional<string> moved = GameStateSnapshot::readSceneID( bytes.data(), static_cast<uint32>( bytes.size() ) );
+    (void)AssetIndex::install( AssetIndex{} );
+    SW_EXPECT_LOG( "GameStateSnapshot.SceneNotInIndex" );
+    const optional<string> gone = GameStateSnapshot::readSceneID( bytes.data(), static_cast<uint32>( bytes.size() ) );
+    (void)AssetIndex::install( std::move( previous ) );
+    SW_EXPECT_EQUAL( string( "scenes/moved/b.scene.xml" ), moved.value_or( string{} ) );
+    SW_EXPECT_FALSE( gone.has_value() );
+}

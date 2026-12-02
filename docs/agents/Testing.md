@@ -1,6 +1,6 @@
 # Testing
 
-테스트는 부하 · 앞선 실행과 무관하게 결과가 같아야 한다. 쓰는 법은 [IntegrationTests/README](../../IntegrationTests/README.md)(단위 테스트) · [IntegrationTests/Scenario/README](../../IntegrationTests/Scenario/README.md)(시나리오), 시나리오 실패 추적은 스킬 `scenario-debug`.
+테스트는 부하 · 앞선 실행과 무관하게 결과가 같아야 한다. 쓰는 법은 [Test/Integration/README](../../Test/Integration/README.md)(단위 테스트) · [Test/Integration/Scenario/README](../../Test/Integration/Scenario/README.md)(시나리오), 시나리오 실패 추적은 스킬 `scenario-debug`.
 
 ## 단위 테스트
 
@@ -9,7 +9,7 @@
 - 시간 · 부하에 기대지 않는다: 잠 대신 사건 동기화 · 조건 대기, 상태는 RAII 로 되돌린다, 시한 대신 샤드. "부하 탓" 으로 닫지 않는다. 흔들리는 시간 문턱은 CI 에 넣지 않는다.
 - 벤치는 시간 문턱 없이 값을 로그로 남긴다. 문턱은 통합이 정한다(`--test-run-disabled`, Release 5 번 중앙값).
 - 에디터 ViewModel 명령은 헤드리스 테스트로 확인한다([EditorUI](EditorUI.md) MVVM).
-- 신뢰 경계 파서의 퍼저 크래시 입력은 스냅샷 파일 + 단위 케이스로 남긴다(테스트 경로는 [FolderLayout](FolderLayout.md) 3 절).
+- 신뢰 경계 파서의 퍼저 크래시 입력은 그 테스트 옆 `Snapshots/` + 단위 케이스로 남긴다(테스트 경로는 [FolderLayout](FolderLayout.md) 3 절).
 
 ## 시나리오
 

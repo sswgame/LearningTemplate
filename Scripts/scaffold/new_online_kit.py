@@ -322,7 +322,7 @@ namespace sw
 '''
     files[f"Server/Tests/Test{name}Service.cpp"] = f'''#include "pch.h"
 
-#include "Core/TestFramework/TestCaseRegistration.h"
+#include "Framework/TestCaseRegistration.h"
 
 #include "GameFramework/Kits/Feature/Online/{name}/Runtime/{name}Protocol.h"
 #include "GameFramework/Runtime/Online/Service/OnlineMethodTable.h"

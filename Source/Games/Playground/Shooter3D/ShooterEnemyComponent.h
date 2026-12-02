@@ -64,7 +64,7 @@ namespace sw
         REFLECT_INTERFACE( IHealthSource, _healthSourcePort );
         REFLECT_INTERFACE( IHitReceiver, _hitReceiverPort );
 
-        /** @brief 적은 감독이 다시 세우는 파생 오브젝트라 상태 칸을 감독의 상태 바이트에 싣는다(`writeSimulationState`). */
+        /** @brief 적은 감독이 다시 세우는 파생 오브젝트라 상태 칸을 자기 코덱 바이트(`serializeState`)에 싣는다 — 상태 코덱이 감독 오브젝트의 바이트에 세운 몸마다 그 바이트를 싣는다. */
         static constexpr bool kStateBytesRoot = true;
 
         ShooterEnemyComponent();
@@ -85,15 +85,21 @@ namespace sw
          */
         [[nodiscard]] bool launch( GameObjectHandle gameMode, const AbsolutePosition& position, float32 yaw, float32 health, float32 speed );
         /**
-         * @brief 다음 틱 결과를 바꾸는 상태(체력 상한 · 상태 칸 · 같은 오브젝트의 몸 이동 · 애니메이터 상태 칸 · 래그돌 · 폰의 조종 상태)를 씁니다. 감독이 상태를 저장할 때 적마다 부른다(`launchRestored` 의 짝).
+         * @brief 다음 틱 결과를 바꾸는 상태(체력 상한 · 상태 칸 · 같은 오브젝트의 몸 이동 · 애니메이터 상태 칸)의 코덱 본문입니다(`ComponentStateCodec`, 게임 인스턴스가 등록).
+         * @details 래그돌 · 폰의 조종 상태는 그 컴포넌트의 코덱이 싣는다. 붙지 않은 적 · 복제 모습은 실을 것이 없다(빈 바이트).
          */
-        void writeSimulationState( vector<uint8>& outBytes );
+        void serializeState( StateIO& io );
+        /** @brief 코덱이 다시 세운 적에 준 바이트를 보관합니다. 감독이 이미 `launchRestored` 를 불렀으면 그 자리에서 읽고 붙는다(`launch` 가 아니라 받은 값으로 붙는다). */
+        void restoreState( vector<uint8>&& bytes );
+        /** @brief 받고 아직 입히지 않은 바이트입니다(`ComponentStateCodec` 계약 — 있으면 그것이 곧 상태다). */
+        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
         /**
-         * @brief `writeSimulationState` 가 쓴 상태로 다시 세웁니다(복원한 감독, 게임 스레드). `launch` 와 같이 붙지만 단계 · 쿨다운 · 몸 이동은 읽은 값에서 잇는다.
+         * @brief 코덱이 준 상태(`restoreState`)로 붙습니다(복원한 감독, 게임 스레드). `launch` 와 같이 붙지만 단계 · 쿨다운 · 몸 이동은 읽은 값에서 잇는다.
          * @details 적은 `onBeginPlay` 가 아니라 감독이 부르는 이 함수에서 첫 값을 받으므로 `isStateRestored` 로 가를 스폰 초기화가 없다.
-         * @return 바이트를 읽지 못하면 false 이다. 부르는 쪽이 오브젝트를 걷는다(새 판의 값으로 대신 서지 않는다).
+         *          몸 상태는 감독이 몸을 꾸민 뒤 다음 시작 단계 앞에 온다(`GameObjectManager::restoreDerivedStates`). 아직 오지 않았으면 받는 때(`restoreState`)에 붙는다.
+         * @return 와 있던 바이트를 읽지 못하면 false 이다. 부르는 쪽이 오브젝트를 걷는다(새 판의 값으로 대신 서지 않는다).
          */
-        [[nodiscard]] bool launchRestored( GameObjectHandle gameMode, const vector<uint8>& stateBytes );
+        [[nodiscard]] bool launchRestored( GameObjectHandle gameMode );
         /**
          * @brief 네트 클라이언트의 복제 모습으로 세웁니다(게임 스레드). 규칙은 돌지 않는다 — 판단 · 체력 · 맞음은 서버 몫이고, 자리와 단계를 서버가 보낸 값으로 받아(`setReplicatedPose`) 그리기와 히트박스만 맡는다.
          * @details 언리얼의 Simulated Proxy 자리다. 폰의 자동 빙의는 끈다(AI 조종자가 서지 않는다).
@@ -137,8 +143,8 @@ namespace sw
         void               enterPhase( ShooterEnemyPhase phase );
         /** @brief 지금 칸(자리 · 요 · 빠르기 · 단계)으로 씬 자리 · HP 바 · 몸 이동 · 내비 에이전트를 맞추고 붙었다고 적습니다(`launch` · `launchRestored` 의 끝). 조종 회전은 `launch` 만 정한다. */
         void finishLaunch( GameObjectHandle gameMode );
-        /** @brief `writeSimulationState` · `launchRestored` 의 본문입니다. */
-        void serializeSimulationState( StateIO& io );
+        /** @brief 보관한 바이트를 읽고 `_gameMode` 로 붙습니다(`launchRestored` · `restoreState`). 읽지 못하면 false 입니다. */
+        [[nodiscard]] bool attachRestored();
         /** @brief 복제 모습의 한 틱입니다 — 받은 자리를 씬에 옮기고 애니메이터를 맞춥니다. */
         void updateReplica( float32 step );
         /** @brief 같은 오브젝트의 애니메이터 파라미터를 씁니다(자기 오브젝트). */
@@ -152,8 +158,9 @@ namespace sw
         void requestDropSocketParts() const;
 
     private:
-        Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
-        Subscription _bodySuspension;     ///< 쫓지 않는 동안의 몸 멈춤(`ShooterBodyMovementComponent::suspend`)
+        Subscription _notifySubscription;              ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
+        Subscription _bodySuspension;                  ///< 쫓지 않는 동안의 몸 멈춤(`ShooterBodyMovementComponent::suspend`)
+        SW_TRANSIENT vector<uint8> _pendingStateBytes; ///< 코덱이 주고 `launchRestored` 가 아직 입히지 않은 상태(코덱은 있으면 이것을 그대로 쓴다)
         PROPERTY( Category = "Enemy", DisplayName = "Game Mode", Tooltip = "Object with the ShooterGameModeComponent" )
         GameObjectHandle _gameMode{};
         PROPERTY( Category = "Enemy", DisplayName = "Radius", Tooltip = "Capsule radius of the hit box and the body", Min = 0.0, Units = m )
@@ -185,7 +192,7 @@ namespace sw
         PROPERTY( Category = "Enemy", DisplayName = "Walk Clip Speed", Tooltip = "Below this speed the standing clip plays", Min = 0.0, Units = "m/s" )
         float32 _walkClipSpeed{ 0.3f };
 
-        // 다음 틱 결과를 바꾸는 칸은 상태 칸이다. 감독이 상태를 저장할 때 적마다 싣고 다시 세울 때 입힌다(`writeSimulationState`).
+        // 다음 틱 결과를 바꾸는 칸은 상태 칸이다. 코덱(`serializeState`)이 싣고 감독이 다시 세운 몸에 입힌다(`launchRestored` · `restoreState`).
         // 싣지 않는 칸은 붙을 때 다시 정하는 것(넷 번호 · 붙음)과 복제 모습의 값이다.
         PROPERTY( RuntimeState )
         float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 발(절대)
@@ -214,9 +221,9 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8 _bAttackHitEvent : 1; ///< 이번 휘두름의 맞는 알림을 받았다(다음 틱이 맞힘을 처리한다)
         PROPERTY( RuntimeState )
-        uint8                  _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
-        SW_TRANSIENT uint8     _bReplica                 : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다)
-        [[maybe_unused]] uint8 _reserved                 : 1;
+        uint8              _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
+        SW_TRANSIENT uint8 _bReplica                 : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다)
+        SW_TRANSIENT uint8 _bRestoredLaunchPending   : 1; ///< 감독이 `launchRestored` 를 불렀고 몸 상태를 기다린다
 
     private:
         /** @brief 체력 읽기 계약을 주인의 `getHealthReading` 으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */

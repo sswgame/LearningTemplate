@@ -42,6 +42,7 @@ namespace sw
     class SW_API SceneNetLinkSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 연결 묶음은 들고 있는 시뮬레이션 상태가 없다.
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         static constexpr const utf8*             kSubsystemName = "SceneNetLinkSubsystem";

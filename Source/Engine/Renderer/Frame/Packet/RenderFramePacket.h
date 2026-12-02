@@ -115,6 +115,8 @@ namespace sw
         FogSettings _fog;
         /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLocalFogVolumes`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
         vector<LocalFogVolumeDrawData> _listLocalFogVolume;
+        /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
+        vector<GPULight> _listMaskVolume;
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
         SurfaceDeformBinding _surfaceDeform;
         /** @brief 씬의 비 가림 맵 값(`RainOcclusionComponent`)입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다). */
@@ -185,6 +187,7 @@ namespace sw
             , _skyLight{}
             , _fog{}
             , _listLocalFogVolume{}
+            , _listMaskVolume{}
             , _surfaceDeform{}
             , _rainOcclusion{}
             , _materialGlobals{}
@@ -250,6 +253,7 @@ namespace sw
             _skyLight = float4{};
             _fog      = FogSettings{};
             _listLocalFogVolume.clear();
+            _listMaskVolume.clear();
             _surfaceDeform   = SurfaceDeformBinding{};
             _rainOcclusion   = RainOcclusionSettings{};
             _materialGlobals = MaterialGlobals{};

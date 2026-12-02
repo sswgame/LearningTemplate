@@ -75,9 +75,9 @@ namespace sw
     }
 
     /**
-     * @brief PassCB 필드 · 패스 자원 이름의 hashed_string 캐시입니다.
+     * @brief 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 필드 · 패스 자원 이름의 hashed_string 캐시입니다.
      * @details hashed_string 생성은 전역 문자열 레지스트리에 intern 하는 작업이다(FNV 해시, 샤드 공유락, 조회). 리터럴은 값이 고정이므로
-     *          (`g_World` 처럼 드로우마다 쓰는 것도) 한 번만 만들어 다시 쓴다. PassCB 필드는 `shaderslot::kPassConstantNames` 를 한 번 intern 한 표에서
+     *          (패스마다 쓰는 것도) 한 번만 만들어 다시 쓴다. 상수 필드는 `shaderslot::kPassConstantNames` 를 한 번 intern 한 표에서
      *          열거자로만 꺼낸다(필드마다 멤버를 두면 셰이더 표와 어긋날 수 있다).
      */
     struct PassConstantNames

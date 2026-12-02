@@ -485,13 +485,15 @@ namespace sw
         return MathUtil::min( requestedSlotCount, kMaxGPULight );
     }
 
-    void GPULightBuffer::populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const shared_ptr<const vector<float4>>& pProbeElements, bool bProbeWritable )
+    void GPULightBuffer::populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const vector<GPULight>& listMaskVolumeElement,
+                                   const shared_ptr<const vector<float4>>& pProbeElements, bool bProbeWritable )
     {
         _bProbeWritable = bProbeWritable ? SW_TRUE : SW_FALSE;
         // 상한(GPU 구간을 뺀 몫)은 GPU 구간 수를 아는 update 가 맞춘다.
         _listLightScratch.assign( listLight.begin(), listLight.end() );
         _listSourceToUploaded.clear();
         _listTileScratch.assign( listShadowTileElement.begin(), listShadowTileElement.end() );
+        _listMaskScratch.assign( listMaskVolumeElement.begin(), listMaskVolumeElement.end() );
         _pProbeElements = pProbeElements;
     }
 
@@ -501,6 +503,7 @@ namespace sw
         _gpuGridViewCount  = 0;
         _gridProducer      = LightGridProducer::None;
         _probeElementCount = 0;
+        _maskVolumeCount   = 0;
 
         // CPU 라이트와 GPU 구간이 프레임 상한을 나눠 쓴다. 넘치면 CPU 라이트를 뷰 컬링 · 중요도로 골라 줄인다(GPU 구간은 방출기가 이미 상한 안에서 요청했다).
         _gpuLightCount = selectGPULightSlotCount( producer, requestedGPULightSlotCount );
@@ -511,7 +514,7 @@ namespace sw
         _count                = cpuCount + _gpuLightCount;
         // 프로브 버퍼는 라이트 수와 무관하게 올린다 — 스카이 라이트는 라이트 원소 없이 이 버퍼만 쓴다(빛이 하나도 없는 하늘 장면도 하늘빛을 받는다).
         uploadProbeElements( phase );
-        if ( _count == 0 )
+        if ( _count == 0 && _listMaskScratch.empty() )
         {
             // 버퍼는 그대로 둔다. 라이트가 잠깐 0 이 되는 프레임마다 만들고 지우면 그것이 비용이다.
             // 셰이더는 g_SwLightCount 가 0 이면 라이트를 돌지 않는다(환경광만).
@@ -521,7 +524,8 @@ namespace sw
         if ( uploadLightList( phase, cpuCount ) == false )
             return;
 
-        if ( listGridViewProj.empty() )
+        // 빛 없이 마스크 볼륨만 있는 프레임은 그리드가 할 일이 없다.
+        if ( _count == 0 || listGridViewProj.empty() )
             return;
         switch ( producer )
         {
@@ -675,8 +679,9 @@ namespace sw
     bool GPULightBuffer::uploadLightList( const RHIUploadPhase& phase, uint32 cpuCount )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
-        // 업로드 목록: [CPU 라이트][GPU 구간: 죽은 라이트][그림자 타일]. 점광과 스폿 그림자 타일 원소는 구간 뒤에 붙는다. 셰이더는 g_SwLightCount(= 둘의 합) + 라이트의
+        // 업로드 목록: [CPU 라이트][GPU 구간: 죽은 라이트][그림자 타일][마스크 볼륨]. 점광과 스폿 그림자 타일 원소는 구간 뒤에 붙는다. 셰이더는 g_SwLightCount(= 둘의 합) + 라이트의
         // params.w 로 찾는다. 죽은 라이트는 반경 0 의 점광이라 그리드에 들지 않는다(light_grid.hlsl classifyLight) — 컴퓨트가 이번 프레임에 쓰지 못한 슬롯이 낡은 값으로 남지 않는다.
+        // 마스크 볼륨은 빛 루프 밖이라 PassCB g_SwMaskVolumeFirst · g_SwMaskVolumeCount 로만 찾는다.
         _listUploadScratch.assign( _listLightScratch.begin(), _listLightScratch.begin() + cpuCount );
         GPULight deadLight{};
         deadLight._directionType = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypePoint ) };
@@ -685,6 +690,8 @@ namespace sw
             _listUploadScratch.push_back( deadLight );
         }
         _listUploadScratch.insert( _listUploadScratch.end(), _listTileScratch.begin(), _listTileScratch.end() );
+        const uint32 maskFirst = static_cast<uint32>( _listUploadScratch.size() );
+        _listUploadScratch.insert( _listUploadScratch.end(), _listMaskScratch.begin(), _listMaskScratch.end() );
 
         const uint32 totalCount = static_cast<uint32>( _listUploadScratch.size() );
         const bool   bNeedsUAV  = _gpuLightCount > 0;
@@ -707,6 +714,8 @@ namespace sw
             SW_LOG_ERROR_ID( "GPULightBuffer.LightBufferNoUAV", "Light buffer has no UAV - GPU particle lights stay dead" );
         }
         uploadChangedLights( phase, cpuCount );
+        _maskVolumeFirst = maskFirst;
+        _maskVolumeCount = static_cast<uint32>( _listMaskScratch.size() );
         return true;
     }
 
@@ -941,6 +950,7 @@ namespace sw
         _count             = 0;
         _cpuCount          = 0;
         _gpuLightCount     = 0;
+        _maskVolumeCount   = 0;
         _bUAVDenied        = SW_FALSE;
         _gpuGridViewCount  = 0;
         _gridProducer      = LightGridProducer::None;

@@ -119,6 +119,11 @@ namespace sw
          * @brief 지금 상태를 스냅샷으로 복사합니다. 재생 중이 아니면 false 입니다. 상태는 마지막 갱신 때의 것입니다(`PairedAnimationSessionSnapshot` 머리말).
          */
         [[nodiscard]] bool captureSnapshot( PairedAnimationSessionSnapshot& outSnapshot ) const;
+        /**
+         * @brief 프레임 사이(평가 뒤)에 뜨는 키 · 세이브용 스냅샷입니다. 앵커 시각은 그 프레임 평가가 간 시각(다음 갱신이 읽을 시각)이라 복원한 애니메이터 시각과 같고,
+         *        `restore` 가 한 프레임 뒤로 되감지 않는다. 재생 중이 아니거나 다음 갱신이 끝낼 자리(타임라인 끝)면 false 입니다.
+         */
+        [[nodiscard]] bool captureResumeSnapshot( PairedAnimationSessionSnapshot& outSnapshot ) const;
         /** @brief 한 프레임을 갱신합니다(게임 스레드, 애니메이션 평가 앞). @p deltaSeconds 는 이번 프레임 평가에 넘길 그 값입니다. */
         void update( GameObjectManager& manager, float32 deltaSeconds );
         /** @brief 중단합니다. 남은 역할은 종료 상태로 블렌드합니다. 재생 중이 아니면 할 일이 없습니다. */

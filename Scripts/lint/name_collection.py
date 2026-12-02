@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Iterator, Sequence
+from common.paths import CODE_ROOTS
 from common.project_constants import ENGINE_CPP_SUFFIXES
 
 from common.cpp_text import strip_comments_and_strings
@@ -108,7 +109,7 @@ SHELL_FUNCTION = re.compile(r"^[ \t]*(?:function[ \t]+)?([A-Za-z_]\w*)[ \t]*\(\)
 CMAKE_FUNCTION = re.compile(r"\b(?:function|macro)\s*\(\s*([A-Za-z_]\w*)", re.I)
 CMAKE_OPTION = re.compile(r"\boption\s*\(\s*([A-Za-z_]\w*)", re.I)
 CMAKE_FUNCTION_SHAPE = re.compile(r"sw_[a-z0-9]+(?:_[a-z0-9]+)*")
-CMAKE_OUTSIDE_ROOTS = ("Source", "IntegrationTests", "ThirdParty")   # cmake/ 밖의 CMake — 함수 꼴만 본다(파일 · 폴더 이름은 그 뿌리의 규칙이 본다)
+CMAKE_OUTSIDE_ROOTS = ("Source", "Test", "ThirdParty")   # cmake/ 밖의 CMake — 함수 꼴만 본다(파일 · 폴더 이름은 그 뿌리의 규칙이 본다)
 FOREIGN_CMAKE_PART = "vcpkg-port"                        # 받아 온 vcpkg 포트는 남의 코드다
 
 
@@ -142,7 +143,7 @@ def is_external_name(name: str, patterns: Sequence[re.Pattern]) -> bool:
 
 def list_file_names(path: str, text: str) -> list[tuple[str, str]]:
     """파일 하나가 선언한 (종류, 이름) — C++ 은 @p text 가 주석 · 문자열을 지운 글(전처리 줄은 둔 것)이다."""
-    if path.startswith("Source/") and path.endswith(ENGINE_CPP_SUFFIXES):
+    if path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES):
         return collect_declarations(text)
     if is_script(path):
         return collect_script_declarations(path, text)
@@ -151,7 +152,7 @@ def list_file_names(path: str, text: str) -> list[tuple[str, str]]:
 
 def declares_names(path: str) -> bool:
     """`list_file_names` 로 볼 파일 — Source C++, 스크립트, cmake 밖의 CMake(받아 온 포트 제외)."""
-    return ((path.startswith("Source/") and path.endswith(ENGINE_CPP_SUFFIXES)) or is_script(path) or path == "CMakeLists.txt"
+    return ((path.startswith(CODE_ROOTS) and path.endswith(ENGINE_CPP_SUFFIXES)) or is_script(path) or path == "CMakeLists.txt"
             or (is_cmake_path(path) and path.startswith(tuple(root + "/" for root in CMAKE_OUTSIDE_ROOTS)) and FOREIGN_CMAKE_PART not in path.split("/")))
 
 
@@ -161,7 +162,7 @@ def is_script(path: str) -> bool:
 
 def list_path_names(path: str) -> list[tuple[str, str]]:
     """경로의 (file · folder, 이름) — Source 의 모든 파일과 스크립트."""
-    if path.startswith("Source/"):
+    if path.startswith(CODE_ROOTS):
         return collect_path_names(path)
     if is_script(path):
         return [(kind, name) for kind, name in collect_path_names(path, 2 if path.startswith(".claude/") else 1) if name != "CMakeLists"]

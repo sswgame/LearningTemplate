@@ -114,6 +114,30 @@ namespace sw
             return RenderConvergenceSample::readPublished().evaluateRealtimeGI( maxError );
         }
 
+        /** @brief 조건 `RenderHistoryConvergence` 입니다(`RenderConvergenceSample::evaluateHistoryConvergence` — 볼륨 구름 · 볼륨 안개의 고정 비율 기록). */
+        AutomationReadiness getHistoryConvergenceReadiness()
+        {
+            const optional<float32> maxShare = RenderConvergenceSample::getMaxHistoryShareThreshold();
+            if ( maxShare.has_value() == false )
+                return AutomationReadiness::waiting( 0, kNoThresholdWhat );
+            return RenderConvergenceSample::readPublished().evaluateHistoryConvergence( *maxShare );
+        }
+
+        /** @brief `RenderHistoryConvergence` 의 문턱 — 첫 표본의 남은 몫(0 보다 크고 1 보다 작다). */
+        expected<void> configureHistoryConvergence( float64 threshold )
+        {
+            if ( threshold <= 0.0 || threshold >= 1.0 )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "the threshold is the share of the first sample left (between 0 and 1)", "RenderHistoryConvergence" } );
+            RenderConvergenceSample::setMaxHistoryShareThreshold( static_cast<float32>( threshold ) );
+            return {};
+        }
+
+        /** @brief 조건 `RenderExtraViewDraw` 입니다(`RenderConvergenceSample::evaluateExtraViewDraw` — 문턱이 없다). */
+        AutomationReadiness getExtraViewDrawReadiness()
+        {
+            return RenderConvergenceSample::readPublished().evaluateExtraViewDraw();
+        }
+
         /** @brief `RenderTemporalAccumulation` 의 문턱 — 가만히 있던 프레임 수(1 이상 정수, TAA 기록 섞는 비율의 역수 몇 배). */
         expected<void> configureTemporalAccumulation( float64 threshold )
         {
@@ -147,4 +171,6 @@ namespace sw
     SW_AUTOMATION_STABILITY_CONDITION( renderTemporalAccumulation, "RenderTemporalAccumulation", &getTemporalAccumulationReadiness, &configureTemporalAccumulation );
     SW_AUTOMATION_STABILITY_CONDITION( renderAutoExposure, "RenderAutoExposure", &getAutoExposureReadiness, &configureAutoExposure );
     SW_AUTOMATION_STABILITY_CONDITION( renderRealtimeGI, "RenderRealtimeGI", &getRealtimeGIReadiness, &configureRealtimeGI );
+    SW_AUTOMATION_STABILITY_CONDITION( renderHistoryConvergence, "RenderHistoryConvergence", &getHistoryConvergenceReadiness, &configureHistoryConvergence );
+    SW_AUTOMATION_STABILITY_CONDITION( renderExtraViewDraw, "RenderExtraViewDraw", &getExtraViewDrawReadiness, nullptr );
 } // namespace sw

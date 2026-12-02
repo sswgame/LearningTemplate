@@ -106,7 +106,7 @@ namespace sw
 {
     /**
      * @class AsymmetricHorrorBot
-     * @brief 봇 하나가 판 하나의 살인마와 사람이 없는 생존자들을 맡습니다. 살인마의 기억은 저장하지 않습니다(불러온 뒤 다시 감지한다).
+     * @brief 봇 하나가 판 하나의 살인마와 사람이 없는 생존자들을 맡습니다. 살인마의 기억은 디렉터 상태에 실린다(`serializeState`).
      */
     class SW_KIT_API AsymmetricHorrorBot
     {
@@ -119,6 +119,8 @@ namespace sw
         AsymmetricHorrorCommand decideSurvivor( const AsymmetricHorrorMatch& match, const AsymmetricHorrorStage& stage, int32 survivor ) const;
         /** @brief 살인마를 한 걸음 움직입니다. */
         void stepKiller( AsymmetricHorrorMatch& inoutMatch, const AsymmetricHorrorStage& stage, float32 deltaTime );
+        /** @brief 살인마의 기억(감지한 대상)입니다. 다음 걸음의 추격이 읽는다. 수치는 `initialize` 가 넣고, 자극 그릇은 걸음마다 다시 채운다. */
+        SW_DECLARE_STATE_IO();
 
     private:
         /** @brief 빈사 생존자 줍기, 갈고리 걸기, 해치 닫기입니다. 이번 걸음을 썼으면 true 입니다. */

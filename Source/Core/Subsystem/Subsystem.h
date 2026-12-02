@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Container/span.h"
+#include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/MemoryTag.h"
 
@@ -34,6 +35,8 @@ namespace sw
 
 namespace sw
 {
+    struct SubsystemSimulationRestoreContext;
+
     /** @brief 서브시스템 하나의 초기화 결과입니다. */
     enum class SubsystemInitResult : uint8
     {
@@ -47,7 +50,7 @@ namespace sw
      * @details 예전에는 엔진 서브시스템이 모두 프로세스 수명이라 떠 있는 자막 · 알림 · 재생 중인 소리 · 열린 화면이 게임을 다시 시작해도 남았고, 샐 때마다 하나씩 자동화 되돌리기로 등록했다.
      *          언리얼이 `UEngineSubsystem` 과 `UGameInstanceSubsystem` 을 형식으로 가르는 자리다. 여기서는 객체를 다시 만들지 않고 상태만 비운다 —
      *          서브시스템을 빌려 든 쪽(칸 · 다른 서브시스템)이 많고, 장치 · 구독처럼 게임을 넘어 남을 것과 한 객체에 있다.
-     *          `GameInstance` 는 `Subsystem` 의 두 함수를 재정의해야 하고 `Process` 는 재정의하면 안 된다(`kSubsystemLifetimeMatches` — 컴파일 오류).
+     *          `GameInstance` 는 `Subsystem` 의 두 함수를 재정의하고 키 선언(`kSimulationState`)을 두어야 하며, `Process` 는 어느 것도 두면 안 된다(`kSubsystemLifetimeMatches` — 컴파일 오류).
      */
     enum class SubsystemLifetime : uint8
     {
@@ -80,10 +83,108 @@ namespace sw
     inline constexpr SubsystemModuleVisibility kModuleVisibilityOf = SubsystemModuleVisibility::ScopeOnly;
     template <typename T>
     inline constexpr SubsystemModuleVisibility kModuleVisibilityOf<T, std::void_t<decltype( T::kModuleVisibility )>> = T::kModuleVisibility;
+
+    /** @brief 서브시스템이 키에 상태를 싣는지와 그 까닭입니다(`SubsystemSimulationState.h`). */
+    enum class SubsystemSimulationStateKind : uint8
+    {
+        Carried,      ///< 다음 틱을 바꾸는 상태를 들고 있어 키에 싣는다(`writeSimulationState` · `restoreSimulationState` 를 재정의한다)
+        Derived,      ///< 오브젝트 · 컴포넌트 · 설정에서 다시 짓는 파생(등록 목록 · 색인 · 캐시 · 구독)이라 스냅숏 복원으로 같아진다
+        Presentation, ///< 그리기 · 소리 · 화면 · 진단 · 플랫폼 전용이라 다음 틱의 시뮬레이션 상태에 닿지 않는다
+        Process,      ///< 선언하지 않은 프로세스 수명 서브시스템이다. 키에 들 수 없고, 고를 수도 없다(컬렉션이 선언을 붙이기 전의 값)
+    };
+
+    /**
+     * @class SubsystemSimulationState
+     * @brief 리플레이 · 되감기 키에 싣는지의 선언입니다. `carried( 판 )` · `derived()` · `presentation()` 으로 만든다.
+     * @details 씬 서브시스템(`SW_SCENE_SUBSYSTEM`)과 게임 인스턴스 수명 서브시스템(엔진 · 모듈 등록 줄의 `GameInstance`, `GameInstanceSubsystem` 파생)은
+     *          형식 상수 `static constexpr SubsystemSimulationState kSimulationState` 로 고르고, 빠뜨리면 컴파일 오류다. 컬렉션이 넣을 때 그 값을 서브시스템에 붙인다.
+     */
+    class SubsystemSimulationState
+    {
+    public:
+        static constexpr SubsystemSimulationState carried( uint32 version ) { return SubsystemSimulationState{ SubsystemSimulationStateKind::Carried, version }; }
+        static constexpr SubsystemSimulationState derived() { return SubsystemSimulationState{ SubsystemSimulationStateKind::Derived, 0 }; }
+        static constexpr SubsystemSimulationState presentation() { return SubsystemSimulationState{ SubsystemSimulationStateKind::Presentation, 0 }; }
+
+        constexpr SubsystemSimulationStateKind getKind() const { return _kind; }
+        constexpr bool                         isCarried() const { return _kind == SubsystemSimulationStateKind::Carried; }
+        /** @brief 덩이 판 번호입니다(`Carried` 만). 바이트 모양을 바꾸면 올린다. 다른 판의 키는 복원이 거절한다. */
+        constexpr uint32 getVersion() const { return _version; }
+
+        /**
+         * @brief @p TService 가 시뮬레이션 상태의 쓰기 · 복원을 직접 재정의했는지입니다. 둘 중 하나만 재정의했으면 컴파일 오류이고, 서브시스템이 아닌 형식은 false 다.
+         * @details 재정의하지 않았으면 `&TService::writeSimulationState` 의 형식이 `Subsystem` 의 멤버 포인터 그대로다(`kGameInstanceStateOverrideCount` 와 같은 방법). 정의는 `Subsystem` 뒤에 둔다.
+         */
+        template <typename TService>
+        static constexpr bool isDeclaredBy();
+
+        /** @brief 선언이 @p TService 의 재정의와 맞으면 true 입니다(`carried` 면 재정의가 있고, 아니면 없다). 등록 줄과 컬렉션이 static_assert 로 본다. */
+        template <typename TService>
+        constexpr bool matches() const
+        {
+            return isCarried() == isDeclaredBy<TService>();
+        }
+
+    private:
+        friend class Subsystem;
+
+        constexpr SubsystemSimulationState( SubsystemSimulationStateKind kind, uint32 version )
+            : _kind{ kind }
+            , _version{ version }
+        {
+        }
+
+    private:
+        SubsystemSimulationStateKind _kind;
+        uint32                       _version;
+    };
+
+    /**
+     * @brief 기반이 파생에게 `kSimulationState` 선언을 강제하는 표지 형식입니다. 기반(`GameInstanceSubsystem`)이 `static constexpr SubsystemSimulationStateRequired kSimulationState{};` 를 두면
+     *        같은 이름으로 가리지 않은 파생은 컬렉션에 넣을 때 컴파일 오류다(`SubsystemCollection::add`).
+     */
+    struct SubsystemSimulationStateRequired
+    {
+    };
 } // namespace sw
 
 namespace sw
 {
+    class Subsystem;
+
+    /**
+     * @brief 도구 상태 칸(`ToolState<T>`, `Core/Subsystem/ToolState.h`)의 형식 없는 바탕입니다. 주인 서브시스템 목록에 걸려 `Subsystem::resetToolState` 가 시작 값으로 되돌린다.
+     * @details 칸은 주인의 멤버라 주인보다 먼저 사라진다. 목록은 살아 있는 주인의 `resetToolState` 만 걷는다.
+     */
+    class ToolStateSlot
+    {
+    public:
+        ToolStateSlot( const ToolStateSlot& )            = delete;
+        ToolStateSlot& operator=( const ToolStateSlot& ) = delete;
+
+        /** @brief 주인 @p owner 의 목록에 한 번 겁니다. 주인보다 먼저 만들어지는 칸(호스트가 만들어 넘기는 렌더러)이 주인을 받을 때 부른다. */
+        void registerOwner( Subsystem& owner );
+        /** @brief 주인 목록에 걸렸으면 true 입니다. 걸리지 않은 칸에 도구가 쓰면 단언이다(되돌릴 길이 없다). */
+        bool isRegistered() const { return _bRegistered != 0; }
+
+    protected:
+        ToolStateSlot()
+            : _pNextToolState{ nullptr }
+            , _bRegistered{ 0 }
+        {
+        }
+        virtual ~ToolStateSlot() = default;
+
+    private:
+        friend class Subsystem;
+        /** @brief 도구 층을 지워 시작 값으로 둡니다. */
+        virtual void resetToStart() = 0;
+
+    private:
+        ToolStateSlot* _pNextToolState;
+        uint8          _bRegistered : 1;
+    };
+
     /**
      * @class Subsystem
      * @brief 서브시스템입니다. `SubsystemCollection` 이 소유하고 의존 순서로 초기화 · 종료 · 소멸합니다.
@@ -122,6 +223,34 @@ namespace sw
         virtual void resetGameInstanceState( GameInstanceBoundary boundary ) { (void)boundary; }
         /** @brief 지금 든 게임 인스턴스 상태의 이름입니다(`"queued subtitles"`). 비었으면 nullptr 입니다. `resetGameInstanceState` 가 비우는 것과 같은 것을 본다(개발의 누수 검사가 이름을 댄다). */
         virtual const utf8* findGameInstanceState() const { return nullptr; }
+        /**
+         * @brief 디버그 도구(에디터 창 · 콘솔 명령)가 바꾼 프로세스 수명 값을 시작 값으로 되돌립니다. 이 서브시스템의 `ToolState` 칸을 모두 걷는다.
+         * @details 게임을 다시 시작해도 남는 값이라 `resetGameInstanceState` 는 건드리지 않는다. 자동화 체인이 단계 사이에 모든 서브시스템에 부른다.
+         *          가상 재정의가 아니다: 도구 상태를 `ToolState` 로 쥐면 되돌리기가 따라오고, 재정의를 빠뜨려 새는 길이 없다(언리얼 콘솔 변수가 SetBy 층을 지워 아래 층 값으로 돌아가는 것과 같은 자리).
+         *          전역 변수 · 사용자 설정은 세션이 따로 되돌린다.
+         */
+        void resetToolState()
+        {
+            for ( ToolStateSlot* pSlot = _pFirstToolState; pSlot != nullptr; pSlot = pSlot->_pNextToolState )
+            {
+                pSlot->resetToStart();
+            }
+        }
+
+        // 리플레이 · 되감기 키의 시뮬레이션 상태(`SubsystemSimulationState.h`). 등록하는 자리가 `carried` 를 고른 서브시스템만 둘 다 재정의한다(형식으로 본다).
+        /** @brief 씬 스냅숏이 싣지 않는, 다음 틱을 바꾸는 상태를 @p outBytes 에 씁니다(게임 스레드, 틱 밖). 뜰 수 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool writeSimulationState( vector<uint8>& outBytes ) const
+        {
+            (void)outBytes;
+            return false;
+        }
+        /** @brief `writeSimulationState` 의 바이트로 되돌립니다. 씬 스냅숏 복원 뒤에 불린다. 바이트가 깨졌으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
+        {
+            (void)bytes;
+            (void)context;
+            return false;
+        }
 
         /** @brief 이름입니다(의존 칸이 부르는 식별자, 문자열 리터럴). */
         virtual const utf8* getSubsystemName() const = 0;
@@ -145,11 +274,55 @@ namespace sw
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::EngineMisc;
         /** @brief 기본은 제 범위에만 보인다. 에디터가 찾는 호스트 서브시스템이 `static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules;` 로 가린다. */
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::ScopeOnly;
+        /** @brief 컬렉션이 넣을 때 붙인 형식의 `kSimulationState` 입니다. 선언하지 않은 형식(프로세스 수명)은 `Process` 종류다. 키가 엔진 · 게임 범위를 걸을 때 읽는다. */
+        SubsystemSimulationState getSimulationState() const { return _simulationState; }
 
     private:
         friend class SubsystemCollection;
-        MemoryTag _memoryTag{ MemoryTag::EngineMisc }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`
+        friend class ToolStateSlot;
+        MemoryTag                _memoryTag{ MemoryTag::EngineMisc };                          ///< 컬렉션이 넣을 때 붙인 형식의 `kSubsystemMemoryTag`
+        ToolStateSlot*           _pFirstToolState{ nullptr };                                  ///< 도구 상태 칸 목록(`ToolStateSlot::registerOwner`)
+        SubsystemSimulationState _simulationState{ SubsystemSimulationStateKind::Process, 0 }; ///< 컬렉션이 넣을 때 붙인 형식의 `kSimulationState`
     };
+
+    inline void ToolStateSlot::registerOwner( Subsystem& owner )
+    {
+        if ( _bRegistered != 0 )
+            return; // 두 번 걸면 목록이 고리가 된다
+        _pNextToolState        = owner._pFirstToolState;
+        owner._pFirstToolState = this;
+        _bRegistered           = 1;
+    }
+
+    template <typename TService>
+    constexpr bool SubsystemSimulationState::isDeclaredBy()
+    {
+        if constexpr ( std::is_base_of_v<Subsystem, TService> )
+        {
+            constexpr bool bWrite   = std::is_same_v<decltype( &TService::writeSimulationState ), decltype( &Subsystem::writeSimulationState )> == false;
+            constexpr bool bRestore = std::is_same_v<decltype( &TService::restoreSimulationState ), decltype( &Subsystem::restoreSimulationState )> == false;
+            static_assert( bWrite == bRestore, "A subsystem that writes a simulation state must also restore it (and the other way round)" );
+            return bWrite;
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    /** @brief 형식 @p T 가 `kSimulationState` 를 선언했는지입니다. 기반의 표지(`SubsystemSimulationStateRequired`)만 물려받았으면 false 다. */
+    template <typename T, typename = void>
+    inline constexpr bool kSubsystemSimulationStateDeclared = false;
+    template <typename T>
+    inline constexpr bool kSubsystemSimulationStateDeclared<T, std::void_t<decltype( T::kSimulationState )>> =
+        std::is_same_v<std::decay_t<decltype( T::kSimulationState )>, SubsystemSimulationState>;
+
+    /** @brief 기반이 선언을 강제했는데(`SubsystemSimulationStateRequired`) @p T 가 가리지 않았으면 true 입니다. */
+    template <typename T, typename = void>
+    inline constexpr bool kSubsystemSimulationStateMissing = false;
+    template <typename T>
+    inline constexpr bool kSubsystemSimulationStateMissing<T, std::void_t<decltype( T::kSimulationState )>> =
+        std::is_same_v<std::decay_t<decltype( T::kSimulationState )>, SubsystemSimulationStateRequired>;
 
     /** @brief 형식 @p T 가 재정의한 게임 인스턴스 상태 함수의 수입니다(0 ~ 2). 서브시스템이 아닌 형식(인터페이스만 거는 등록 줄)은 0 이다. */
     template <typename T, typename = void>
@@ -159,7 +332,13 @@ namespace sw
         ( std::is_same_v<decltype( &T::resetGameInstanceState ), decltype( &Subsystem::resetGameInstanceState )> ? 0u : 1u ) +
         ( std::is_same_v<decltype( &T::findGameInstanceState ), decltype( &Subsystem::findGameInstanceState )> ? 0u : 1u );
 
-    /** @brief 등록 줄이 고른 수명과 형식이 맞으면 true 입니다 — `GameInstance` 는 둘 다 재정의하고 `Process` 는 하나도 재정의하지 않는다. */
+    /**
+     * @brief 등록 줄이 고른 수명과 형식이 맞으면 true 입니다. `GameInstance` 는 두 함수를 재정의하고 `kSimulationState` 를 선언한다.
+     *        `Process` 는 하나도 재정의하지 않고 선언도 없으며, 키에 싣지도 않는다(게임을 다시 시작해도 남는 상태는 결정적 시뮬레이션이 읽을 수 없다).
+     */
     template <typename T, SubsystemLifetime lifetime>
-    inline constexpr bool kSubsystemLifetimeMatches = kGameInstanceStateOverrideCount<T> == ( lifetime == SubsystemLifetime::GameInstance ? 2u : 0u );
+    inline constexpr bool kSubsystemLifetimeMatches =
+        lifetime == SubsystemLifetime::GameInstance
+            ? (kGameInstanceStateOverrideCount<T> == 2u && kSubsystemSimulationStateDeclared<T>)
+            : ( kGameInstanceStateOverrideCount<T> == 0u && kSubsystemSimulationStateDeclared<T> == false && SubsystemSimulationState::isDeclaredBy<T>() == false );
 } // namespace sw

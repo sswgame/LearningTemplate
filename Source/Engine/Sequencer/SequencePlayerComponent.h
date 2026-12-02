@@ -22,6 +22,7 @@ namespace sw
 {
     class InputMap;
     class SequenceAsset;
+    class StateIO;
 
     /**
      * @brief 컷씬 동안 플레이어 움직임 정책입니다(언리얼 `FMovieSceneSequencePlaybackSettings` 의 `bDisableMovementInput` · `bDisableLookAtInput` 와 "플레이 가능한 컷씬").
@@ -171,7 +172,21 @@ namespace sw
         /** @brief 재생 빠르기(초당 프레임)입니다. */
         float32 getFramesPerSecond() const { return _framesPerSecond; }
 
+        /**
+         * @brief 재생 진행(`SequencePlayer::serializeState`)과 되돌릴 값을 쓰고 읽습니다(`SW_COMPONENT_STATE_CODEC`). 키 · 세이브가 컷씬 도중에 걸려도 복원이 같은 틱 위치에서 잇는다.
+         * @details 쥔 것 가운데 스폰 · 구간 · 컷 카메라 · 컷씬 입력은 싣지 않고 복원이 진행에서 다시 세운다(`resumePlayback`). 스폰은 파생이라 스냅샷에도 없다.
+         */
+        void serializeState( StateIO& io );
+        /** @brief 상태를 돌려줍니다. 시작 전이면 보관했다가 `onBeginPlay` 가 스스로 틀기 대신 적용한다. 읽지 못하면 경고하고 멈춘 채 둔다. */
+        void restoreState( vector<uint8>&& bytes );
+        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약). */
+        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+
     private:
+        /** @brief 보관한 상태를 적용합니다. 지금 재생은 되돌림 없이 놓는다(복원한 오브젝트 값 위에 시작 전 값을 쓰지 않는다). */
+        void applyPendingState();
+        /** @brief 읽은 진행이 재생 중이면 시작과 같은 길(바인딩 검사 · 컷씬 옵션)로 다시 세우고 지금 프레임을 이벤트 없이 적용합니다. */
+        void resumePlayback();
         /** @brief `play` · `playFromFrame` 의 공통 시작입니다. @p startFrame 이 없으면 진행 방향의 처음에서 튼다. */
         void startPlayback( optional<int32> startFrame, PlayDirection direction );
         void applyTimeline( const SequencePlaybackStep& step );
@@ -233,13 +248,14 @@ namespace sw
         Subscription                _hudHide;       ///< 재생 동안 건 HUD 숨김 요청(`IUILayerVisibility`). 저장하지 않는다
         Subscription                _cutsceneLayer; ///< 재생 동안 켠 컷씬 레이어(`InputSubsystem::enableSharedLayer`). 저장하지 않는다
         Subscription                _cutsceneBlock; ///< 막기(Blocked)라 스택에 올린 컷씬 레이어. 저장하지 않는다
-        SW_TRANSIENT SequencePlayer _player;
+        SW_TRANSIENT SequencePlayer _player;        ///< 진행은 상태 코덱(`serializeState`)이 싣는다
         /** @brief 이번 틱이 민 재생 구간입니다 — 틱 뒤 작업이 묶인 오브젝트에 적용한다(틱 뒤 작업은 값을 캡처하지 않는다). 저장하지 않는다. */
         SW_TRANSIENT SequencePlaybackStep _pendingStep;
-        /** @brief 재생이 쥔 것(스폰 · 구간 · 되돌릴 값)입니다. 저장하지 않는다 — 재생이 만들고 끝내기가 거둔다. */
+        /** @brief 재생이 쥔 것(스폰 · 구간 · 되돌릴 값)입니다. 재생이 만들고 끝내기가 거둔다. 되돌릴 값만 상태 코덱(`serializeState`)이 싣고 나머지는 복원이 다시 세운다. */
         SW_TRANSIENT SequencePlaybackState _state;
         /** @brief 최근 재생 기록입니다. 저장하지 않는다. */
         SW_TRANSIENT SequencePlaybackHistory _history;
+        SW_TRANSIENT vector<uint8> _pendingStateBytes; ///< 시작 전에 받은 복원 바이트(`restoreState`)
         /** @brief 이벤트 항목 구독자들입니다. 저장하지 않습니다. 코드가 등록하는 것이기 때문입니다. */
         MulticastDelegate<void( const SequenceFiredEvent& )> _sequenceEventMulticast;
         /** @brief 카메라 신호 구독자들입니다. 저장하지 않습니다. */

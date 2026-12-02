@@ -148,6 +148,7 @@ C++ 를 쓸 때의 규칙. 이 문서의 서식 · 금지 줄 대부분은 린�
 - 캐시 · 등록 · 언로드를 바꾸면 무효화 순서와 모듈 재등록 테스트를 함께 쓴다.
 - 내장 형식은 `ReflectBuiltins.xxx` 한 곳에 적는다. 손 처리기는 Layout 이 none 인 State 형식만.
 - 세이브에서 핸들을 빼지 않는다. 집합 · 맵은 RuntimeState 로 쓰지 않는다. 중첩 형식은 public 으로만 반사한다.
+- `SW_TRANSIENT` 는 다음 틱이 다시 쓰기 전에 읽지 않는 값(캐시 · 이번 프레임 그릇 · 핸들)이거나, 지운 뒤 상태에서 다시 세우는 곳(디렉터의 `onViewsDespawned` · 읽기 본문)이 있는 값에만 단다. 규칙이 틱 뒤에 적고 다음 틱이 읽는 보기 · 걸음 · 번호표는 리플레이 키 · 되감기가 제자리에서 복원할 때 복원 전 값이 남아 재생이 갈린다. 이런 값은 `SW_CODEC_STATE` 로 적고 손 본문(`serializeGameState`)이 싣는다(Unity Netcode `GhostField`, 언리얼 `UPROPERTY( SaveGame )` 자리).
 - FUNCTION: 주인 밖을 바꾸는 함수는 대상을 인자(핸들)로 드러내 편집 명령을 탄다. `callWithText` · `registerEventFunction` 배선은 허용 목록 · 수명 · 핫 리로드 검증과 함께만.
 - 복제: `Quantize` 키 · 양자화 형식을 두지 않고, 손 본문 넷 메시지를 고정 배치로 옮기지 않는다.
 - 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum`(지금 글) · `makeEnumKey`(그릴 때 풀 키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두 적는다(`App --gather-text` 오류).

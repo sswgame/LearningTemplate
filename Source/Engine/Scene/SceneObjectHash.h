@@ -73,6 +73,22 @@ namespace sw
          * @return 하나라도 다르면 true
          */
         [[nodiscard]] static bool findDifferingObjects( const vector<SceneObjectHash>& listLeft, const vector<SceneObjectHash>& listRight, vector<string>& outListName );
+
+        /** @brief `collectObjects` 목록을 그 순서로 접은 해시입니다(`compute` 와 같은 값). 목록을 이미 모은 쪽이 씬을 다시 훑지 않게 한다. */
+        static uint64 fold( const vector<SceneObjectHash>& listObject );
+        /** @brief 요약 항목 하나의 바이트 수입니다(이름 해시 u32 + 오브젝트 해시의 아래 32 비트). */
+        static constexpr size_t kDigestEntryBytes = 8;
+        /**
+         * @brief 목록을 이름 없는 요약(항목마다 `kDigestEntryBytes`)으로 @p outBytes 끝에 붙입니다. 리플레이 기록이 틱마다 실어 재생이 갈린 오브젝트를 짚게 한다.
+         * @details 이름 글 대신 이름 해시를 싣는다(오브젝트 78 개면 틱당 약 620 바이트). 이름은 짚을 때 재생 쪽 목록에서 되찾는다.
+         */
+        static void appendDigest( const vector<SceneObjectHash>& listObject, vector<uint8>& outBytes );
+        /**
+         * @brief 요약 @p digest(`appendDigest`)와 @p listObject 를 견주어 한쪽에만 있는 오브젝트 이름을 채웁니다(`findDifferingObjects`).
+         * @details 요약에만 있는 오브젝트는 이름을 모르므로 `#<이름 해시 8자리 16진>` 으로 적는다.
+         * @return 요약 길이가 항목 크기의 배수가 아니면 false 이고 목록을 비운다.
+         */
+        [[nodiscard]] static bool findDifferingFromDigest( const vector<uint8>& digest, const vector<SceneObjectHash>& listObject, vector<string>& outListName );
     };
 } // namespace sw
 
@@ -111,7 +127,8 @@ namespace sw
     class SW_API StateHashHistorySubsystem final : public Subsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "StateHashHistorySubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 진단 해시 기록
+        static constexpr const utf8*              kSubsystemName   = "StateHashHistorySubsystem";
         /** @brief 이름 붙은 줄의 상한입니다(풀린 줄도 센다). 넘으면 등록을 거절합니다. */
         static constexpr uint32 kMaxChannels = 8;
         /** @brief 씬 줄을 뜻하는 이름입니다(명령 인자에서 이름을 생략한 것과 같다). */

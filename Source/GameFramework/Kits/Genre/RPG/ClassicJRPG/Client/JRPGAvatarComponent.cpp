@@ -7,7 +7,6 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Input/Map/CommonInputActions.h"
-#include "Engine/Input/Map/GameInputView.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
@@ -23,7 +22,7 @@
 
 namespace sw
 {
-    class GameInputView;
+    class GameModeInput;
     class GameObjectManager;
     class JRPGGameModeComponent;
     class JRPGBattleHUDViewModel;
@@ -52,8 +51,8 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고 HUD · 그리기를 합니다. */
         void updateAvatar( GameObjectManager& manager, JRPGGameModeComponent& director );
         void submitInput( const GameModeInput& input, JRPGGameModeComponent& director );
-        void submitExploreInput( JRPGGameModeComponent& director, const GameInputView& input );
-        void submitBattleInput( JRPGGameModeComponent& director, const GameInputView& input );
+        void submitExploreInput( JRPGGameModeComponent& director, const GameModeInput& input );
+        void submitBattleInput( JRPGGameModeComponent& director, const GameModeInput& input );
         /** @brief 고른 적을 살아 있는 적으로 맞추고, `Move` 축을 한 번 기울였으면 다음 산 적으로 옮깁니다. */
         void updateTarget( const JRPGGameModeComponent& director, float32 axis );
         /** @brief 명령 멤버가 지금 쓸 수 있는 첫 주문을 명령으로 냅니다(피해는 고른 적, 회복은 HP 가 가장 낮은 멤버, 부활은 쓰러진 멤버). 쓸 주문이 없으면 아무 일도 없습니다. */
@@ -205,7 +204,7 @@ namespace sw
             (void)director.submitTiming(); // 타이밍 단계인 것은 위에서 보았다
     }
 
-    void JRPGAvatarComponent::submitExploreInput( JRPGGameModeComponent& director, const GameInputView& input )
+    void JRPGAvatarComponent::submitExploreInput( JRPGGameModeComponent& director, const GameModeInput& input )
     {
         // 쉼터 밖 · 모자란 돈 · 낄 것 없음 · 전직 조건은 디렉터가 거절한다 — 거절은 할 일이 없다는 뜻이라 버린다.
         const float2 move = input.getVector2D( _moveAction );
@@ -258,7 +257,7 @@ namespace sw
         }
     }
 
-    void JRPGAvatarComponent::submitBattleInput( JRPGGameModeComponent& director, const GameInputView& input )
+    void JRPGAvatarComponent::submitBattleInput( JRPGGameModeComponent& director, const GameModeInput& input )
     {
         updateTarget( director, input.getVector2D( _moveAction )._x );
         const optional<int32> member = director.findCommandMember();

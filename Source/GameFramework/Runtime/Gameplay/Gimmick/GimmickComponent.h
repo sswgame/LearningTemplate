@@ -14,7 +14,7 @@
  *
  *          고정 스텝으로 돈다(`_stepTime`). 스텝을 실행한 틱마다 회로 상태를 `_state`(PROPERTY, `GimmickState`)에 써 두므로, 레벨 세이브와 핫 리로드와 플레이 복원이
  *          그 상태에서 이어진다(자기 기술형 A). 체크포인트는 `captureCheckpoint` 와 `restoreCheckpoint` 로, 처음 상태로의 복귀는 `resetCircuit` 으로 한다.
- *          체크포인트는 프로세스 밖으로 나가지 않으므로 바이트가 아니라 값으로 둔다. 롤백 · 넷 스냅샷은 `GimmickStateSnapshot` 이 스키마 결합형으로 싣는다.
+ *          체크포인트(`_checkpoint`)도 `_state` 처럼 런타임 상태 칸이라 키 · 세이브를 넘는다. 롤백 · 넷 스냅샷은 `GimmickStateSnapshot` 이 스키마 결합형으로 싣는다.
  *
  *          저장 상태를 회로에 적용하는 경로는 `applySavedState` 하나다(로드, 플레이 시작, 체크포인트). 상태는 노드 id 로 짝짓고(`Gimmick::loadState`),
  *          노드가 늘거나 준 것은 경고 뒤 이어 가며, 같은 id 인데 종류나 상태 버전이 바뀐 노드가 있으면 오류를 남기고 회로를 돌리지 않는다. 조용히 처음 상태로 바꾸지 않는다.
@@ -112,15 +112,17 @@ namespace sw
         void resetCircuit();
         /**
          * @brief 같은 빌드 · 같은 회로가 만든 상태(롤백 저장, 다른 기계에서 온 넷 스냅샷)로 되돌리고 액추에이터 자세를 다시 적용합니다.
+         * @param checkpoint 저장 쪽이 잡아 둔 체크포인트(`getCheckpoint`, 비었으면 잡은 것이 없다). 되돌린 뒤 `restoreCheckpoint` 가 기록과 같은 자리로 간다.
          * @return 회로가 없거나 상태가 이 회로와 정확히 맞지 않으면(`GimmickStateMatch::Exact` 가 아니면) 아무것도 바꾸지 않고 false 입니다. 그 의미는 부르는 쪽이 정합니다.
          */
-        [[nodiscard]] bool restoreState( const GimmickState& state );
+        [[nodiscard]] bool restoreState( const GimmickState& state, const GimmickState& checkpoint );
 
         const Gimmick& getCircuit() const { return _circuit; }
         Gimmick&       getCircuit() { return _circuit; }
         /** @brief 지난 `rebuild` · 노드 연결 · 저장 상태 적용의 문제입니다. 노드의 문제는 출처 id 가 그 노드 id 의 해시입니다(`Gimmick::populate`). */
         const vector<ValidationIssue>& getIssues() const { return _issues.getIssues(); }
         const GimmickState&            getState() const { return _state; }
+        const GimmickState&            getCheckpoint() const { return _checkpoint; }
         optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
 
     private:
@@ -228,6 +230,9 @@ namespace sw
         vector<GimmickRestPose> _listRestPose{};
         PROPERTY( RuntimeState, HideInInspector )
         GimmickState _state{};
+        /** @brief 잡은 체크포인트입니다. 비어 있으면 잡은 것이 없다. 키 · 세이브 뒤의 `restoreCheckpoint` 가 기록과 같은 자리로 돌아가도록 상태에 싣는다. */
+        PROPERTY( RuntimeState, HideInInspector )
+        GimmickState _checkpoint{};
         PROPERTY( Category = "Circuit", DisplayName = "Step Time", Min = 0.001, Tooltip = "Fixed simulation step", Units = s )
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
@@ -242,7 +247,6 @@ namespace sw
         SW_TRANSIENT vector<float32> _listPlateWeight;            ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
         SW_TRANSIENT vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`resolveNodeBindings` 가 모은다)
         SW_TRANSIENT ValidationContext          _issues;
-        SW_TRANSIENT GimmickState               _checkpoint;                    ///< 비어 있으면 잡은 체크포인트가 없다
         SW_TRANSIENT uint8                      _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };
 } // namespace sw

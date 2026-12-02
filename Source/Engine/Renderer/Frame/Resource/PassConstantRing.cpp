@@ -13,6 +13,8 @@ namespace sw
         , _cursor{ 0 }
         , _highWater{ 0 }
         , _bExhaustedLogged{ SW_FALSE }
+        , _viewTable{}
+        , _frameTable{}
     {
     }
 
@@ -55,6 +57,8 @@ namespace sw
     {
         _listSlot.clear();
         _cursor.store( 0, std::memory_order_relaxed );
+        _viewTable.reset(); // 표의 번호는 놓은 슬롯이다
+        _frameTable.reset();
     }
 
     void PassConstantRing::beginFrame()
@@ -62,6 +66,8 @@ namespace sw
         // 0번은 프레임 시드 전용이라 패스에는 1번부터 나눠 준다.
         _cursor.store( 1, std::memory_order_relaxed );
         _bExhaustedLogged.store( SW_FALSE );
+        _viewTable.reset();
+        _frameTable.reset();
     }
 
     bool PassConstantRing::acquire( RHIBufferHandle& outBuffer, RHIBufferSRVIndex& outIndex )

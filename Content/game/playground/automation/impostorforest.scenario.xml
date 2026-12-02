@@ -13,7 +13,7 @@
 	<!-- ① 메시 숲 -->
 	<WaitUntil watch="Foliage.VisibleTriangles" atLeast="50000" timeoutFrames="30"/>
 	<Expect watch="Foliage.ImpostorBatches" equals="0"/>
-	<Screenshot file="impostorforest_mesh.ppm" stability="Assets"/>
+	<Screenshot file="impostorforest_mesh.ppm"/>
 
 	<!-- ② 임포스터 숲 — 같은 자리 · 같은 나무 -->
 	<DevCommand line="object.active ForestMesh 0"/>
@@ -21,7 +21,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
 	<WaitUntil watch="Foliage.ImpostorBatches" atLeast="1" timeoutFrames="30"/>
 	<Expect watch="Foliage.VisibleTriangles" atMost="5000"/>
-	<Screenshot file="impostorforest_impostor.ppm" stability="Assets"/>
+	<Screenshot file="impostorforest_impostor.ppm"/>
 	<ExpectImagesDiffer first="impostorforest_mesh.ppm" second="impostorforest_impostor.ppm" region="0,0.3,1,1" minDiffering="0" maxDiffering="0.1"/>
 	<Pass/>
 </Scenario>

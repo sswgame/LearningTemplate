@@ -1,5 +1,5 @@
 {
-    "_comment": "테스트 보고 JSON(단위 `--test-report` · 시나리오 단계 `-scenario-report` · 백엔드별 부모 parent.json · 행 감시)의 키 이름 정본. 네 보고는 한 모양(머리 schemaVersion · kind · run, 항목 items[] 의 name · result · failureKind · reason · milliseconds · failures 와 종류별 덧붙임 칸)이고 쓰기 입구는 Core/TestFramework/TestReportWriter.h 의 TestReportWriter 하나다. configure 가 C++ 상수 헤더(sw/config/AutomationReportKeys.gen.h 의 sw::AutomationReportKey, Scripts/generate/automation_report_keys.py)로 옮기고, 파이썬은 Scripts/common/automation_report_keys.py 의 ReportKey 와 read_test_report 로 같은 표를 읽는다. 판 번호는 0 에 두고 칸을 바로 바꾼다. 읽는 쪽은 옛 모양을 만나면 다시 돌리라고 알린다. 언리얼 자동화 보고(index.json)가 USTRUCT 필드 이름 하나로 쓰고 읽는 자리다.",
+    "_comment": "테스트 보고 JSON(단위 `--test-report` · 시나리오 단계 `-scenario-report` · 백엔드별 부모 parent.json · 행 감시)의 키 이름 정본. 네 보고는 한 모양(머리 schemaVersion · kind · run, 항목 items[] 의 name · result · failureKind · reason · milliseconds · failures 와 종류별 덧붙임 칸)이고 쓰기 입구는 Framework/TestReportWriter.h 의 TestReportWriter 하나다. configure 가 C++ 상수 헤더(sw/config/AutomationReportKeys.gen.h 의 sw::AutomationReportKey, Scripts/generate/automation_report_keys.py)로 옮기고, 파이썬은 Scripts/common/automation_report_keys.py 의 ReportKey 와 read_test_report 로 같은 표를 읽는다. 판 번호는 0 에 두고 칸을 바로 바꾼다. 읽는 쪽은 옛 모양을 만나면 다시 돌리라고 알린다. 언리얼 자동화 보고(index.json)가 USTRUCT 필드 이름 하나로 쓰고 읽는 자리다.",
     "_keys": [
         "schemaVersion",
         "kind",

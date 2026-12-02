@@ -121,6 +121,8 @@ namespace sw
         /**
          * @brief @p object 의 컴포넌트 가운데 코덱이 있는 것마다 지금 상태를 @p outBytes 에 뜹니다(비우고 채운다). 파생 형식은 올린 기반 코덱으로도 뜬다. 뜰 것이 없으면 빈 바이트입니다.
          * @details 짝짓기는 (코덱 형식 이름, 지역 id 키 — `ComponentStableKey`)다.
+         *          파생을 세운 컴포넌트(`GameObjectManager::recordDerivedSpawn` 의 주인)마다 그 몸들의 상태도 (차례 열쇠, 몸을 이 함수로 뜬 바이트)로 함께 싣는다.
+         *          주인이 몸의 상태를 손으로 싣지 않아도 디렉터의 적 · 외형 부품 · 절단 조각 · 플레이어 몸이 모두 같은 길로 실린다(언리얼 리플레이가 스폰 액터를 Owner 아래 싣는 자리).
          */
         static void captureObject( const GameObject& object, vector<uint8>& outBytes );
         /** @brief @p type 의 컴포넌트를 뜨는 코덱이 하나라도 있으면 true 입니다 — 큰 씬을 뜨는 쪽이 형식마다 한 번만 묻는다. */
@@ -128,6 +130,7 @@ namespace sw
         /**
          * @brief 떠 둔 상태를 다시 지은 @p object 의 컴포넌트에 돌려줍니다(등록을 마친 뒤 — 시작 전이면 컴포넌트가 보관했다가 시작할 때 적용한다).
          * @details 컴포넌트가 없거나(데이터가 바뀌었다) 코덱이 내려갔으면 그 상태를 경고하고 버린다. 바이트가 깨졌으면 오류를 남기고 남은 상태를 버린다.
+         *          파생 몸의 상태는 주인 컴포넌트의 상태보다 먼저 매니저에 둔다(`GameObjectManager::restoreDerivedStates`). 주인이 상태를 받으며 바로 다시 세워도 짝지어진다.
          */
         static void restoreObject( GameObject& object, const vector<uint8>& bytes );
 

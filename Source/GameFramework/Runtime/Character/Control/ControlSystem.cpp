@@ -2,8 +2,10 @@
 
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 
+#include "Core/Foundation/BuildConfig.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
+#include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Input/IInputCaptureQuery.h"
@@ -18,9 +20,11 @@
 
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
+#include "GameFramework/Runtime/Character/Control/IGameCommandReceiver.h"
 #include "GameFramework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "GameFramework/Runtime/Character/Replay/ReplayRecorder.h"
+#include "GameFramework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
 
@@ -36,10 +40,9 @@ namespace sw
                 const string& prefabPath = pawn.getAIControllerPrefab();
                 if ( prefabPath.empty() )
                 {
-                    // 이름 · 순번에서 정한 지역 id 로 붙인다. 폰이 실은 조종자 상태(`PawnControlState`)는 지역 id 로 짝을 찾는데,
-                    // `addComponent` 는 세울 때마다 새 난수 id 를 줘 되살린 조종자에서 짝을 잃는다. 프리팹 길은 프리팹에 적힌 id 라 같다.
+                    // 폰 오브젝트 상태에 실린 조종자 상태(파생 몸 기록)는 지역 id 로 짝을 찾는다. `addComponent` 가 이름 · 순번에서 id 를 정해 다시 세워도 같다.
                     GameObject* pObject = manager.createGameObject( hashed_string( "AIController" ) );
-                    return static_cast<AIControllerComponent*>( GameObject::addComponentTo<AIControllerComponent>( pObject ) );
+                    return pObject != nullptr ? pObject->addComponent<AIControllerComponent>() : nullptr;
                 }
                 AssetManager*          pAssetManager = game::findSubsystem<AssetManager>();
                 GameObject*            pObject       = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &manager, prefabPath, SpawnLifetime::Derived, "AIController" ) : nullptr;
@@ -64,13 +67,17 @@ namespace sw
         , _pInputOverride{ nullptr }
         , _pInputCaptureOverride{ nullptr }
         , _pReplayRecorder{ nullptr }
+        , _pPlaybackHistory{ nullptr }
         , _serverTickSource{}
         , _serverTickOffset{ 0 }
         , _viewTick{ ControlViewTick::makePresent() }
+        , _listTickObject{}
+        , _listPendingCommandByte{}
         , _tickStateHash{ 0 }
         , _tick{ 0 }
         , _bRecording{ SW_FALSE }
         , _bMeasureStateHash{ SW_FALSE }
+        , _bCommandTrackOpen{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -162,6 +169,17 @@ namespace sw
         return _pInputOverride != nullptr ? _pInputOverride : game::findSubsystem<InputSubsystem>();
     }
 
+    InputSubsystem* ControlSystem::findLiveInput( const GameObjectManager& manager )
+    {
+        // 재생 세계가 틱을 돌 때만 걸리는 기록(`isPlayingBack`)으로는 트는 동안의 호스트 dt 0 프레임을 못 거른다 — 세션이 트는지도 본다.
+        if ( ReplaySubsystem::isPlayingInGame() )
+            return nullptr;
+        const ControlSystem* const pControl = find( manager );
+        if ( pControl == nullptr )
+            return game::findSubsystem<InputSubsystem>();
+        return pControl->isPlayingBack() ? nullptr : pControl->findInputManager();
+    }
+
     const IInputCaptureQuery* ControlSystem::findInputCapture() const
     {
         return _pInputCaptureOverride != nullptr ? _pInputCaptureOverride : game::findSubsystem<IInputCaptureQuery>();
@@ -170,7 +188,11 @@ namespace sw
     void ControlSystem::setRecording( bool bRecording, int32 capacityTicks )
     {
         if ( bRecording && _bRecording == SW_FALSE )
+        {
             _history.initialize( capacityTicks );
+            _listPendingCommandByte.clear();
+            _bCommandTrackOpen = SW_FALSE;
+        }
         _bRecording = bRecording ? SW_TRUE : SW_FALSE;
     }
 
@@ -231,9 +253,15 @@ namespace sw
         const bool bReplayTick = _pReplayRecorder != nullptr;
         if ( bReplayTick || _bMeasureStateHash == SW_TRUE )
         {
-            _tickStateHash = SceneObjectHash::compute( GameFrameworkSceneIterationAccess::getKey(), manager );
+            SceneObjectHash::collectObjects( GameFrameworkSceneIterationAccess::getKey(), manager, _listTickObject );
+            _tickStateHash = SceneObjectHash::fold( _listTickObject );
             if ( bReplayTick )
+            {
                 _pReplayRecorder->recordStateHash( _tickStateHash );
+                // 오브젝트 요약은 갈림 진단용이라 배포 기록에 싣지 않는다(오브젝트 78 개면 틱당 약 620 바이트).
+                if constexpr ( build::kShipping == false )
+                    _pReplayRecorder->recordObjectHashes( _listTickObject );
+            }
         }
         applyQueuedPossess( manager );
         autoPossess( manager );
@@ -316,6 +344,82 @@ namespace sw
             if ( pOwner != nullptr )
                 _history.record( _tick, TComponentHandle<PawnComponent>{ pPawn }, pOwner->getName(), pPawn->getIntent() );
         }
+        // 명령 트랙은 한 번 열리면 빈 틱도 싣는다. 틱이 비면 읽기가 그 틱부터 트랙을 다시 쌓아 앞 명령을 잃는다(`ControlIntentHistory::readChunks`).
+        if ( _bCommandTrackOpen == SW_FALSE )
+            return;
+        ControlIntent commands{};
+        commands._listCommandByte.swap( _listPendingCommandByte );
+        _history.record( _tick, hashed_string( ControlIntentHistory::kCommandTrackName ), commands );
+    }
+
+    bool ControlSystem::acceptCommand( GameObject& target, const BitWriter& command )
+    {
+        if ( ReplaySubsystem::isPlayingInGame() )
+        {
+            SW_LOG_INFO_ID( "ControlSystem.CommandDuringReplay", "'%#' refused a game state command: a replay is playing (the screen is read-only)", target.getName().c_str() );
+            return false;
+        }
+        GameObjectManager* const pManager = target.getMutableManager();
+        ControlSystem* const     pControl = pManager != nullptr ? find( *pManager ) : nullptr;
+        if ( pControl == nullptr || pControl->isRecording() == false )
+            return true;
+        BitWriter         entry;
+        const string_view name = target.getName().view();
+        entry.writeBlob( reinterpret_cast<const uint8*>( name.data() ), static_cast<int32>( name.size() ) );
+        entry.writeBlob( command.getBytes().data(), command.getByteCount() );
+        const size_t total = pControl->_listPendingCommandByte.size() + static_cast<size_t>( entry.getByteCount() );
+        if ( total > static_cast<size_t>( ControlIntent::kMaxCommandBytes ) )
+        {
+            // 싣지 못한 명령을 적용하면 재생이 이 틱부터 갈린다. 상태를 바꾸지 않게 거절한다.
+            SW_LOG_ERROR_ID( "ControlSystem.CommandTickFull", "'%#' refused a game state command: tick %# already holds %# command bytes (limit %#)", target.getName().c_str(), pControl->_tick,
+                             pControl->_listPendingCommandByte.size(), ControlIntent::kMaxCommandBytes );
+            return false;
+        }
+        const uint8* const pEntry = entry.getBytes().data();
+        pControl->_listPendingCommandByte.insert( pControl->_listPendingCommandByte.end(), pEntry, pEntry + entry.getByteCount() );
+        pControl->_bCommandTrackOpen = SW_TRUE;
+        return true;
+    }
+
+    void ControlSystem::replayCommands( GameObjectManager& manager, const vector<uint8>& bytes, size_t firstByte )
+    {
+        if ( firstByte >= bytes.size() )
+            return;
+        BitReader     reader( bytes.data() + firstByte, static_cast<int32>( bytes.size() - firstByte ) );
+        vector<uint8> nameBytes;
+        vector<uint8> commandBytes;
+        while ( reader.getBitsRemaining() >= 8 )
+        {
+            if ( reader.readBlob( nameBytes, ControlIntentHistory::kMaxNameBytes ) == false || reader.readBlob( commandBytes, ControlIntent::kMaxCommandBytes ) == false )
+            {
+                SW_LOG_ERROR_ID( "ControlSystem.CommandBytesBroken", "Replay: the command bytes of tick %# are broken - the rest of that tick is skipped", find( manager ) != nullptr ? find( manager )->getTick() : 0 );
+                return;
+            }
+            const hashed_string         name( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
+            GameObject* const           pObject   = manager.findGameObjectByName( name );
+            IGameCommandReceiver* const pReceiver = pObject != nullptr ? pObject->findInterface<IGameCommandReceiver>() : nullptr;
+            if ( pReceiver == nullptr )
+            {
+                SW_LOG_WARNING_ID( "ControlSystem.CommandReceiverMissing", "Replay: no command receiver named '%#' - its recorded command is skipped", name.c_str() );
+                continue;
+            }
+            BitReader commandReader( commandBytes.data(), static_cast<int32>( commandBytes.size() ) );
+            pReceiver->receiveCommand( commandReader );
+        }
+    }
+
+    void ControlSystem::recordGameModeInput( const hashed_string& trackName, const ControlIntent& intent )
+    {
+        if ( _bRecording == SW_TRUE )
+            _history.record( _tick, trackName, intent );
+    }
+
+    const ControlIntent* ControlSystem::findPlaybackIntent( const hashed_string& trackName ) const
+    {
+        if ( _pPlaybackHistory == nullptr )
+            return nullptr;
+        const optional<int32> trackIndex = _pPlaybackHistory->findTrack( trackName );
+        return trackIndex.has_value() ? _pPlaybackHistory->findIntent( *trackIndex, _tick ) : nullptr;
     }
 
     void ControlSystem::autoPossess( GameObjectManager& manager )
@@ -329,36 +433,37 @@ namespace sw
             // 꺼진 폰(풀에서 쉬는 인스턴스)은 켜질 때까지 쥐지 않는다 — 시도한 것으로 적지 않는다.
             const bool bWantsController = pPawn != nullptr && pPawn->getAutoPossess() != PawnAutoPossess::None && pPawn->_bAutoPossessDone == SW_FALSE &&
                                           pPawn->getOwner() != nullptr && pPawn->getOwner()->isActiveInHierarchy();
-            if ( bWantsController == false )
-                continue;
-            pPawn->_bAutoPossessDone = SW_TRUE;
-            if ( pPawn->isPossessed() == false )
+            if ( bWantsController )
                 _listAutoPossessPawn.push_back( TComponentHandle<PawnComponent>{ pPawn } );
         }
         // 조종자를 세우면 레지스트리가 바뀐다 — 다 모은 뒤에 세운다.
         for ( const TComponentHandle<PawnComponent>& handle : _listAutoPossessPawn )
         {
             PawnComponent* pPawn = manager.resolveComponent( handle );
-            if ( pPawn == nullptr || pPawn->isPossessed() )
-                continue;
-            ControllerComponent*   pController = nullptr;
-            const optional<uint32> playerIndex = PawnComponent::findPlayerIndex( pPawn->getAutoPossess() );
-            if ( playerIndex.has_value() )
-                pController = getOrCreatePlayerController( manager, *playerIndex );
-            else if ( pPawn->getAutoPossess() == PawnAutoPossess::AI )
-                pController = ControlSystemInternal::createAIController( manager, *pPawn );
-            if ( pController == nullptr )
-                continue;
-            const bool bSpawnedForPawn = pPawn->getAutoPossess() == PawnAutoPossess::AI;
-            pController->setSpawnedForPawn( bSpawnedForPawn );
-            // 폰에서 다시 세우는 파생이다 — 스냅숏에 실으면 복원한 폰이 새 조종자를 또 세워, 이어 하기마다 폰을 쥐지 않은 조종자가 하나씩 남는다.
-            if ( bSpawnedForPawn )
-                pController->getOwner()->setTransient( true );
-            pController->possess( *pPawn );
-            // 되살린 폰이면 키에 실린 조종자 상태(블랙보드 · 행동 트리 · 목적지)를 다시 세운 조종자에 입힌다 — 첫 판단 전이다.
-            if ( bSpawnedForPawn )
-                pPawn->applyPendingControllerState( *pController );
+            if ( pPawn != nullptr )
+                autoPossessPawn( manager, *pPawn );
         }
         _listAutoPossessPawn.clear();
+    }
+
+    void ControlSystem::autoPossessPawn( GameObjectManager& manager, PawnComponent& pawn )
+    {
+        pawn._bAutoPossessDone = SW_TRUE;
+        if ( pawn.isPossessed() )
+            return;
+        ControllerComponent*   pController = nullptr;
+        const optional<uint32> playerIndex = PawnComponent::findPlayerIndex( pawn.getAutoPossess() );
+        if ( playerIndex.has_value() )
+            pController = getOrCreatePlayerController( manager, *playerIndex );
+        else if ( pawn.getAutoPossess() == PawnAutoPossess::AI )
+            pController = ControlSystemInternal::createAIController( manager, pawn );
+        if ( pController == nullptr )
+            return;
+        const bool bSpawnedForPawn = pawn.getAutoPossess() == PawnAutoPossess::AI;
+        pController->setSpawnedForPawn( bSpawnedForPawn );
+        // 폰이 세운 파생으로 적는다. 스냅숏에 실으면 복원한 폰이 새 조종자를 또 세워 이어 하기마다 쥐지 않은 조종자가 남고, 파생으로 적으면 그 상태가 폰 오브젝트 상태에 실린다.
+        if ( bSpawnedForPawn )
+            manager.recordDerivedSpawn( *pController->getOwner(), pawn, PawnComponent::kSpawnedControllerOrderKey );
+        pController->possess( pawn );
     }
 } // namespace sw

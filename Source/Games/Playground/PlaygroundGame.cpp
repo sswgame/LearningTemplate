@@ -43,6 +43,7 @@
 #include "Games/Playground/Hub/IHubServer.h"
 #include "Games/Playground/Online/PlaygroundOnlineFlow.h"
 #include "Games/Playground/Shooter3D/ShooterBodyMovementComponent.h"
+#include "Games/Playground/Shooter3D/ShooterEnemyComponent.h"
 #include "Games/Playground/Shooter3D/ShooterNetPawnComponent.h"
 
 #include "ModuleAPI/Export/GameModuleExports.h"
@@ -71,7 +72,7 @@ namespace sw
 
     private:
         /**
-         * @brief 이 세션의 모드(`-gv_modList`, 시연 모드 `IntegrationTests/Mods/demo_lantern` · 벨모라 확장 팩 `IntegrationTests/Mods/velmora_tidecaves`)입니다. 첫 씬을 열기 전에 적용하고 인스턴스와 함께 뗀다(시나리오 체인의 다음 단계에 남지 않는다).
+         * @brief 이 세션의 모드(`-gv_modList`, 시연 모드 `Mods/demo_lantern` · 벨모라 확장 팩 `Mods/velmora_tidecaves`)입니다. 첫 씬을 열기 전에 적용하고 인스턴스와 함께 뗀다(시나리오 체인의 다음 단계에 남지 않는다).
          *        서버 구성에도 있다 — 서버도 같은 모드 구성으로 서야 클라이언트와 구성 해시가 맞는다.
          */
         unique_ptr<ModSession> _mods;
@@ -91,6 +92,8 @@ namespace sw
         // 키트 시연 디렉터(GameModeComponent 파생 — ActionPlatformerGameModeComponent …)의 판 상태를 세이브 · 핫 리로드에 싣는다. 바탕 형식 하나로 올리면
         // 파생이 모두 실린다(순회는 파생을 포함하고 상태는 가상 serializeState). 올리지 않으면 game.save · game.load 가 판을 조용히 새로 연다(kitdemo_respawn 4).
         getStateSnapshot().registerStatefulComponent<GameModeComponent>();
+        // 사격장 적의 규칙 상태다. 적은 감독이 세운 몸이라 감독의 몸 상태(`GameModeComponent`)가 이 코덱 바이트를 싣는다.
+        getStateSnapshot().registerStatefulComponent<ShooterEnemyComponent>();
     }
 
     PlaygroundGame::~PlaygroundGame() = default;

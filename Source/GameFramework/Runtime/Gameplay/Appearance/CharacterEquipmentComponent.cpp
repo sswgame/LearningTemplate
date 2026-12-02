@@ -3,8 +3,10 @@
 #include "GameFramework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
 
 #include "Core/Log/Logger.h"
+#include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
@@ -13,6 +15,7 @@
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 #include "GameFramework/Runtime/Foundation/GameData/StatBlock.h"
 #include "GameFramework/Runtime/Foundation/Save/StatefulComponentRegistrar.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -41,6 +44,7 @@ namespace sw
         , _pendingStateBytes{}
         , _bStarted{ SW_FALSE }
         , _itemReceiverPort{}
+        , _commandReceiverPort{}
     {
     }
 
@@ -141,32 +145,81 @@ namespace sw
         return _bStarted == SW_TRUE && _bag.addStack( item );
     }
 
-    InventoryCommandResult CharacterEquipmentComponent::applyCommand( const InventoryCommand& command, vector<InventorySlot>& outListDropped )
+    optional<InventoryCommandResult> CharacterEquipmentComponent::applyCommand( const InventoryCommand& command )
+    {
+        GameObject* const pOwner = getOwner();
+        BitWriter         bytes;
+        command.write( bytes );
+        if ( pOwner == nullptr || ControlSystem::acceptCommand( *pOwner, bytes ) == false )
+            return nullopt;
+        return runCommand( command );
+    }
+
+    InventoryCommandResult CharacterEquipmentComponent::runCommand( const InventoryCommand& command )
     {
         if ( _bStarted == SW_FALSE )
             return InventoryCommandResult::InvalidSlot;
+        if ( command._kind == InventoryCommandKind::SetCustomization )
+        {
+            const InventoryCommandResult checked = command.validate( _bag, _equipment );
+            if ( checked != InventoryCommandResult::Ok )
+                return checked;
+            return setEquippedValue( command._equipSlot, command._value ) ? InventoryCommandResult::Ok : InventoryCommandResult::Refused;
+        }
+        if ( command._kind == InventoryCommandKind::PickUp )
+            return pickUpWorldItem( command._pickupName );
+        vector<InventorySlot>        listDropped;
         const uint32                 equipmentRevision = _equipment.getRevision();
-        const InventoryCommandResult result            = command.apply( _bag, _equipment, outListDropped );
+        const InventoryCommandResult result            = command.apply( _bag, _equipment, listDropped );
         if ( _equipment.getRevision() != equipmentRevision )
             updateAppearance();
+        if ( listDropped.empty() )
+            return result;
+        // 꺼낸 조각은 캐릭터 앞에 줍는 아이템으로 놓는다. 재생도 이 길을 지나 같은 픽업이 선다.
+        constexpr float32           kDropForward = 1.0f; // 캐릭터 기준(m) 발 앞 한 걸음
+        GameObjectManager* const    pManager     = getOwner()->getMutableManager();
+        const SceneComponent* const pScene       = getOwner()->getPrimarySceneComponent();
+        float3                      place        = pScene != nullptr ? pScene->getWorldPosition() : float3{};
+        place._z += kDropForward;
+        for ( const InventorySlot& dropped : listDropped )
+        {
+            const GameObject* pPickup = pManager != nullptr ? PickupComponent::spawn( *pManager, getPickupPrefab(), dropped, place ) : nullptr;
+            // 세우지 못한 조각(프리팹 없음)은 가방에 돌려준다. 방금 꺼낸 것이라 자리가 있다.
+            if ( pPickup == nullptr && addToBag( dropped ) == false )
+                SW_LOG_ERROR_ID( "CharacterEquipment.DroppedItemLost", "Dropped %# x%# could neither be placed in the world nor returned to the bag", dropped._itemID.c_str(), dropped._count );
+        }
         return result;
     }
 
-    EquipResult CharacterEquipmentComponent::equipFromBag( int32 bagSlot, const hashed_string& slot )
+    void CharacterEquipmentComponent::CommandReceiverPort::receiveCommand( BitReader& reader )
     {
-        if ( _bStarted == SW_FALSE || bagSlot < 0 || bagSlot >= _bag.getSlotCount() )
-            return EquipResult::EmptySlot;
-        const EquipResult result = _equipment.equipFromInventory( _bag, bagSlot, slot );
-        updateAppearance();
-        return result;
+        CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _commandReceiverPort ) );
+        InventoryCommand             command{};
+        if ( command.read( reader ) == false )
+        {
+            SW_LOG_ERROR_ID( "CharacterEquipment.RecordedCommandBroken", "'%#' got a broken recorded inventory command - skipped", owner.getOwner() != nullptr ? owner.getOwner()->getName().c_str() : "?" );
+            return;
+        }
+        (void)owner.runCommand( command );
     }
 
     bool CharacterEquipmentComponent::unequipToBag( const hashed_string& slot )
     {
-        if ( _bStarted == SW_FALSE || _equipment.unequipToInventory( slot, _bag ) == false )
-            return false;
-        updateAppearance();
-        return true;
+        InventoryCommand command{};
+        command._kind                                 = InventoryCommandKind::Unequip;
+        command._equipSlot                            = slot;
+        const optional<InventoryCommandResult> result = applyCommand( command );
+        return result.has_value() && *result == InventoryCommandResult::Ok;
+    }
+
+    InventoryCommandResult CharacterEquipmentComponent::pickUpWorldItem( const hashed_string& pickupName )
+    {
+        GameObjectManager* const pManager = getOwner()->getMutableManager();
+        GameObject* const        pObject  = pManager != nullptr ? pManager->findGameObjectByName( pickupName ) : nullptr;
+        PickupComponent* const   pPickup  = pObject != nullptr ? pObject->getComponent<PickupComponent>() : nullptr;
+        if ( pPickup == nullptr )
+            return InventoryCommandResult::InvalidSlot;
+        return pPickup->pickUp( _bag ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
     }
 
     bool CharacterEquipmentComponent::setEquippedValue( const hashed_string& slot, const CustomizationValue& value )

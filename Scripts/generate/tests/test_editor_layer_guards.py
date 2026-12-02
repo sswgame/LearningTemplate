@@ -71,9 +71,9 @@ class EditorLayerGuardsPanelViewExemptTest(unittest.TestCase):
     def test_repository_table_reads(self) -> None:
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         list_layer, list_path = read_panel_view_exempt(data, get_project_root(), list(data["layer"]))
-        self.assertIn("SelfTest", list_layer)
+        self.assertIn("Automation", list_layer)
         self.assertNotIn("Panels", list_layer)
-        self.assertTrue(all(not path.startswith("Panels/") or path.endswith("/Tests") for path in list_path))   # 패널 안에서는 자체 테스트 폴더만 빠진다
+        self.assertFalse(any(path.startswith("Panels/") for path in list_path))   # 패널은 빠지지 않는다. 테스트는 표 없이 View 가 아니다(Source/Editor/CMakeLists.txt)
 
     def test_layer_and_path_rows_split(self) -> None:
         self.assertEqual(self._read({"SelfTest": "까닭", "Panels/A/AView.cpp": "까닭"}), (["SelfTest"], ["Panels/A/AView.cpp"]))
@@ -120,7 +120,7 @@ class EditorLayerGuardsModelViewTest(unittest.TestCase):
         data = tomllib.loads(RULE_FILE.read_text(encoding="utf-8"))
         list_actual = [layer for layer in data["layer"]]
         list_layer, list_allowed = read_model_view_guard(data, root, list_actual, list_editor_extension_dirs(root))
-        for layer in ("Panels", "Viewport", "SelfTest", "Common/Backend"):
+        for layer in ("Panels", "Viewport", "Automation", "Common/Backend"):
             self.assertIn(layer, list_layer)
         self.assertNotIn("Common/Workspace", list_layer)
         self.assertNotIn("Editor/Common/Input/EditorInputGUI.h", list_allowed)   # 포인터 값은 입력 Model 이 들고, 어댑터 헤더는 가드를 받는다

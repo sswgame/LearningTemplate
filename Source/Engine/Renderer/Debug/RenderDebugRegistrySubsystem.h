@@ -19,8 +19,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Subsystem/ToolState.h"
 
 #include "Engine/Renderer/Graph/RenderGraphSnapshot.h"
 
@@ -253,6 +253,12 @@ namespace sw
         [[nodiscard]] bool takeBufferListRequest() { return _bBufferListRequested.exchange( SW_FALSE, std::memory_order_acq_rel ) != SW_FALSE; }
         /** @brief 목록을 공개합니다(렌더 스레드). */
         void publishBufferList( vector<RenderBufferEntry> listEntry );
+        /**
+         * @brief 컴퓨트 바인딩 기록(장치의 `RHIComputeBindingLog`)을 켜 둘 남은 프레임입니다. 버퍼 보기가 목록 요청 뒤에 세고(렌더 스레드), 장치 기록은 이 값을 따른다.
+         * @details 도구 상태라 자동화 단계 사이에 0 으로 돌아가고, 다음 프레임에 버퍼 보기가 장치 기록을 끈다. 장치는 서브시스템이 아니라 칸을 여기 둔다.
+         */
+        uint32 getComputeBindingLogFrames() const { return _computeBindingLogFrames.get(); }
+        void   setComputeBindingLogFrames( uint32 frameCount ) { _computeBindingLogFrames.set( frameCount ); }
         /** @brief 목록을 공개할 때마다 느는 번호입니다. */
         uint64 getBufferListSerial() const { return _bufferListSerial.load( std::memory_order_acquire ); }
         /** @brief 공개한 목록을 복사합니다. */
@@ -288,15 +294,16 @@ namespace sw
     private:
         mutable mutex                          _mutex;
         vector<RenderGraphSnapshot> _listGraph SW_GUARDED_BY( _mutex );
-        FrameDebuggerSettings _settings        SW_GUARDED_BY( _mutex );
-        vector<FrameDebugDrawEvent> _listEvent SW_GUARDED_BY( _mutex ); ///< 공개한 한 프레임의 기록
-        RenderFrameStats _stats                SW_GUARDED_BY( _mutex );
-        vector<RenderBufferEntry> _listBuffer  SW_GUARDED_BY( _mutex );
-        RenderBufferContent _bufferContent     SW_GUARDED_BY( _mutex );
-        string _pendingBufferName              SW_GUARDED_BY( _mutex );
-        uint32 _pendingBufferSlot              SW_GUARDED_BY( _mutex ){ 0 };
-        uint32 _pendingBufferSerial            SW_GUARDED_BY( _mutex ){ 0 }; ///< 0 이면 요청 없음
-        uint32 _lastBufferRequestSerial        SW_GUARDED_BY( _mutex ){ 0 };
+        /// @brief 멈춤 지점 — Render Targets 창 · `framedebug` 이 걸고 창을 닫아도 남는 도구 상태다(자동화 단계 사이에 꺼진다).
+        ToolState<FrameDebuggerSettings> _settings SW_GUARDED_BY( _mutex ){ *this, FrameDebuggerSettings{}, &_mutex };
+        vector<FrameDebugDrawEvent> _listEvent     SW_GUARDED_BY( _mutex ); ///< 공개한 한 프레임의 기록
+        RenderFrameStats _stats                    SW_GUARDED_BY( _mutex );
+        vector<RenderBufferEntry> _listBuffer      SW_GUARDED_BY( _mutex );
+        RenderBufferContent _bufferContent         SW_GUARDED_BY( _mutex );
+        string _pendingBufferName                  SW_GUARDED_BY( _mutex );
+        uint32 _pendingBufferSlot                  SW_GUARDED_BY( _mutex ){ 0 };
+        uint32 _pendingBufferSerial                SW_GUARDED_BY( _mutex ){ 0 }; ///< 0 이면 요청 없음
+        uint32 _lastBufferRequestSerial            SW_GUARDED_BY( _mutex ){ 0 };
 
         // 렌더 스레드의 이 프레임 상태 — 병렬 기록 워커도 `allowDraw` 로 오므로 `_frameMutex` 로 지킨다.
         mutable mutex                                        _frameMutex;
@@ -308,6 +315,8 @@ namespace sw
         optional<uint32> _stopOrder                          SW_GUARDED_BY( _frameMutex ); ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
         uint64 _frameDrawCount                               SW_GUARDED_BY( _frameMutex ){ 0 };
         uint64 _frameTriangleCount                           SW_GUARDED_BY( _frameMutex ){ 0 };
+
+        ToolState<uint32> _computeBindingLogFrames{ *this, 0u };
 
         atomic<uint64> _graphSerial{ 0 };
         atomic<uint64> _drawEventSerial{ 0 };

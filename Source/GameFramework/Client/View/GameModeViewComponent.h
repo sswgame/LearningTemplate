@@ -3,6 +3,7 @@
  * @brief 같은 오브젝트의 디렉터(`GameModeComponent`)를 보이고 입력을 명령으로 넘기는 클라이언트 컴포넌트의 베이스입니다.
  */
 #pragma once
+#include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Foundation/ComponentHandle.h"
@@ -16,35 +17,86 @@
 
 namespace sw
 {
+    class CameraDirectorComponent;
     class GameModeComponent;
     class GameModeViewComponent;
     class GameObject;
     class GameObjectManager;
     class InputSubsystem;
+    struct ControlIntent;
 
     /**
      * @class GameModeInput
-     * @brief 뷰가 명령을 만들 때 읽는 입력입니다 — 액션(`GameInputView`)과, 포인터를 읽을 장치 · 오브젝트 매니저 · 로컬 사용자 번호입니다. 부르는 동안만 유효합니다.
+     * @brief 뷰가 명령을 만들 때 읽는 입력입니다 — 액션 질의(`GameInputView` 와 같은 이름 · 같은 뜻)와, 포인터를 읽을 장치 · 오브젝트 매니저 · 로컬 사용자 번호입니다. 부르는 동안만 유효합니다.
+     * @details 액션 답은 모두 의도 하나(`ControlIntent`, 폰 의도와 같은 형식 · 같은 양자화)에 적고 거기서 읽어 돌려준다. 답의 원천은 실제 입력(`GameInputView`)이거나
+     *          재생 중인 기록의 그 틱 의도다. 디렉터 명령은 이 답으로만 만들어지므로 의도를 리플레이 `Intent` 덩이에 실으면 재생이 같은 틱에 같은 명령을 낸다
+     *          (언리얼 데모는 입력 RPC 를, 락스텝 게임은 틱에 묶은 명령 큐를 싣는다. 여기는 뷰마다 명령 형식이 달라 그 앞의 답을 싣는다).
+     *          의도 칸은 한 번의 입력 함수 안에서 처음 읽은 차례로 정한다: 같은 상태 · 같은 앞선 답이면 뷰 코드가 같은 차례로 읽으므로 기록과 재생이 같은 칸을 고른다.
+     *          칸 수: 발동(`wasActionTriggered` · `wasActionPressed`) 32, 누름(`isActionDown`) 32, 2D 축은 첫째가 이동 칸 나머지가 값 칸 둘, 1D 축은 값 칸 하나(값 칸 5).
+     *          한 틱에 참인 발동은 `ControlIntent::kMaxTriggers` 까지다. 넘는 칸 · 발동은 누르지 않은 것으로 답한다(실제 플레이와 재생이 같은 답).
+     *          포인터도 같은 길이다(`findCursorPoint`). 뷰는 장치를 받지 않으므로 재생 중에 실제 마우스를 읽을 길이 없다.
      */
-    class GameModeInput final : public GameInputView
+    class SW_GF_API GameModeInput final
     {
     public:
-        GameModeInput( const GameInputView& view, const InputSubsystem& devices, GameObjectManager& manager, uint32 localUser )
-            : GameInputView( view )
-            , _devices{ devices }
-            , _manager{ manager }
-            , _localUser{ localUser }
-        {
-        }
+        /** @brief 실제 입력 @p live 의 답을 @p outIntent 에 적으며 답합니다. @p outIntent 는 비워 넘긴다. */
+        GameModeInput( const GameInputView& live, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser );
+        /** @brief 기록한 의도 @p recorded 의 답을 @p outIntent 에 옮겨 적으며 답합니다(재생). */
+        GameModeInput( const ControlIntent& recorded, ControlIntent& outIntent, const InputSubsystem* pDevices, GameObjectManager& manager, uint32 localUser );
 
-        const InputSubsystem& getDevices() const { return _devices; }
-        GameObjectManager&    getManager() const { return _manager; }
-        uint32                getLocalUser() const { return _localUser; }
+        bool    wasActionTriggered( const hashed_string& action ) const;
+        bool    wasActionPressed( const hashed_string& action ) const;
+        bool    isActionDown( const hashed_string& action ) const;
+        float32 getAxis1D( const hashed_string& action ) const;
+        float2  getVector2D( const hashed_string& action ) const;
+
+        /**
+         * @brief 포인터 아래 땅(카메라 @p pRig 기준 높이 0 평면)의 월드 절대 점을 @p outPoint 에 적습니다. 가리킨 땅이 없으면 false 입니다.
+         * @details 답은 의도의 커서 점(`ControlIntent::_cursorPoint`)에 적고 거기서 읽는다. 재생은 기록한 점을 답하고 카메라 · 장치를 보지 않는다
+         *          (재생 때 카메라는 실제 입력으로 움직여 같은 화면 자리가 다른 땅을 가리킨다). 한 입력 함수 안에서 처음 읽은 답을 다시 준다.
+         */
+        bool               findCursorPoint( const CameraDirectorComponent* pRig, float3& outPoint ) const;
+        GameObjectManager& getManager() const { return _manager; }
+        uint32             getLocalUser() const { return _localUser; }
 
     private:
-        const InputSubsystem& _devices;
+        enum class Query : uint8
+        {
+            Triggered,
+            Pressed,
+            Down,
+            Axis1D,
+            Vector2D,
+        };
+        /** @brief 이번 입력 함수에서 읽은 질의 하나가 앉은 의도 칸입니다. */
+        struct Slot
+        {
+            hashed_string _action;
+            Query         _query;
+            uint8         _index; ///< 발동 · 누름은 버튼 번호, 축은 첫 값 칸(2D 의 `kMoveSlot` 은 이동 칸)
+        };
+        static constexpr uint8 kMoveSlot = 0xFF;
+
+        /** @brief @p action 의 @p query 칸을 찾거나 새로 앉혀 그 답을 적습니다. 칸이 모자라면 nullptr 입니다. */
+        const Slot* findOrAssign( const hashed_string& action, Query query ) const;
+        /** @brief 값 칸 @p index(0 은 위아래, 1~ 는 아날로그)입니다. */
+        static float32& findValueSlot( ControlIntent& intent, uint8 index );
+        static float32  readValueSlot( const ControlIntent& intent, uint8 index );
+
+    private:
+        const GameInputView*  _pLive;     ///< 실제 입력(재생이면 nullptr)
+        const ControlIntent*  _pRecorded; ///< 재생할 의도(실제 입력이면 nullptr)
+        ControlIntent&        _outIntent; ///< 답을 적는 의도(기록에 넣을 값)
+        const InputSubsystem* _pDevices;  ///< 포인터를 읽는 실제 장치(재생 · 테스트면 쓰지 않는다)
         GameObjectManager&    _manager;
         uint32                _localUser;
+        // 질의 함수가 const 라(뷰의 입력 함수가 const 참조로 받는다) 답을 적는 칸은 mutable 이다. 값은 이 입력 함수 한 번 동안만 산다.
+        mutable vector<Slot> _listSlot;
+        mutable uint8        _buttonCount;
+        mutable uint8        _eventCount;
+        mutable uint8        _valueCount;
+        mutable uint8        _bMoveUsed   : 1;
+        mutable uint8        _bCursorRead : 1;
     };
 
     /** @brief 입력 함수를 부르는 사람입니다. */
@@ -57,7 +109,7 @@ namespace sw
     /**
      * @struct GameModeViewBinding
      * @brief 뷰의 갱신 · 입력 함수와 디렉터 형식을 잇습니다. `of<&뷰::갱신, &뷰::입력>()` 한 줄이 디렉터 형식을 함수 인자에서 정해, 다른 형식의 디렉터로 부를 수 없다.
-     * @details 갱신은 `void ( GameObjectManager&, 디렉터& )`, 입력은 `void ( const GameModeInput&, 디렉터& )`(또는 `const GameInputView&`) 다. 디렉터는 const 여도 된다.
+     * @details 갱신은 `void ( GameObjectManager&, 디렉터& )`, 입력은 `void ( const GameModeInput&, 디렉터& )` 다. 디렉터는 const 여도 된다.
      */
     struct GameModeViewBinding
     {
@@ -157,6 +209,8 @@ namespace sw
     private:
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 갱신 함수를 부릅니다. */
         void updateOpenGame( GameObjectManager& manager );
+        /** @brief 로컬 사용자 @p localUser 의 디렉터 입력 트랙 이름입니다(`ControlIntentHistory::kGameModeInputPrefix` + 오브젝트 이름 + 뷰 형식 + 사용자). 재생은 이 이름으로 답을 찾는다. */
+        hashed_string makeInputTrackName( uint32 localUser ) const;
 
     private:
         SW_TRANSIENT GameModeViewBinding _binding;

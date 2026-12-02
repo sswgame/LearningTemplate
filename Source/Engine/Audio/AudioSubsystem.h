@@ -18,8 +18,8 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Subsystem/ToolState.h"
 #include "Core/Time/ExponentialBackoff.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -102,6 +102,7 @@ namespace sw
     class SW_API AudioSubsystem final : public Subsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 소리
         /** @brief 엔진의 기본 믹서 그래프 경로입니다. 없거나 틀리면 `initialize` 가 실패합니다(코드 그래프로 대신하지 않습니다). */
         static constexpr utf8 kDefaultMixerPath[] = "engine/audio/default.audiomixer.xml";
 
@@ -278,6 +279,15 @@ namespace sw
         /** @brief 버스 볼륨입니다. 설정한 적 없는 버스는 1 입니다. */
         float32 getBusVolume( const hashed_string& bus ) const;
 
+        /**
+         * @brief 믹서 창(도구)이 버스 사용자 볼륨 · 음소거 · 솔로를 바꿉니다. 사용자 설정 칸(`setBusVolume` · `setMute`)은 건드리지 않는다.
+         * @details 도구 상태라 자동화 단계 사이에 지워지고, 다음 `update` 가 사용자 설정 값으로 믹서를 다시 건다. 설정 칸에 쓰면 `UserSettingsSubsystem::restoreStageBaseline` 이
+         *          설정 값이 그대로라 다시 걸지 않아 다음 단계로 샜다.
+         */
+        void setToolBusVolume( const hashed_string& bus, float32 volume );
+        void setToolBusMuted( const hashed_string& bus, bool bMuted );
+        void setToolBusSolo( const hashed_string& bus, bool bSolo );
+
     private:
         // 장치 창구 — 장치가 없으면(전용 서버 · 테스트) 열리지 않고 아무것도 하지 않는다.
         [[nodiscard]] bool openDevice( AudioOutputDevice& outDevice ) { return _pOutputDevice != nullptr && _pOutputDevice->openDevice( outDevice ); }
@@ -302,6 +312,8 @@ namespace sw
         void retryOpenOutput( float32 deltaSeconds );
         /** @brief 소리 그래프 파일이고 클립 캐시가 이미 읽어 둔 것이면 캐시의 경로를 @p outGraphPath 에 돌려줍니다(핫 리로드 대상). */
         [[nodiscard]] bool findLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const;
+        /** @brief 사용자 설정이 정한 볼륨 · 음소거를 엔진 믹서에 겁니다(`initialize`). @p bClearToolState 면 먼저 믹서 창이 건 버스 상태를 지운다(도구 상태를 되돌린 뒤 `update`). */
+        void applySettingsMix( bool bClearToolState );
 
     private:
         /** @class EngineAudioDriver @brief `IEngineAudioDriver` 를 서비스의 `update` 로 넘깁니다(수명은 서비스와 같다). */
@@ -338,6 +350,8 @@ namespace sw
         Duration                       _musicCrossfadeSeconds; /**< 곡을 바꿀 때의 크로스페이드 길이입니다(`EngineConfig::_audio._musicCrossfadeSeconds`). */
         atomic<bool>                   _bOutputLost;           /**< 장치 출력이 죽었다는 알림입니다(`notifyOutputLost` — 아무 스레드). */
         AudioOutputDevice              _device;                /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */
+        ToolState<bool>                _bMixerToolEdited;      /**< 믹서 창이 버스 상태를 바꿨는지입니다. 되돌려지면 판이 바뀌어 `update` 가 설정 값으로 다시 건다. */
+        uint32                         _appliedMixerRevision;  /**< 엔진 믹서에 반영한 `_bMixerToolEdited` 의 판입니다. */
         float32                        _masterVolume;          /**< 마스터 볼륨 [0,1] 입니다. */
         float32                        _musicVolume;           /**< 배경음악 볼륨 [0,1] 입니다. */
         float32                        _sfxVolume;             /**< 효과음 볼륨 [0,1] 입니다. */

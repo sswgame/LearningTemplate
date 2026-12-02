@@ -568,7 +568,7 @@ namespace sw
                     attachment._bRenderPassLocal = SW_FALSE;
                     const hashed_string     name( attachment._name.c_str() );
                     const EngineTextureRole role  = resolveRenderPassInputRole( attachment._name, isDepthAttachment( &attachment ), string_view( attachment._role ) );
-                    const bool              bKept = attachment._bHistory != SW_FALSE || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
+                    const bool              bKept = attachment.hasHistory() || attachment._storeOp == RHIRenderPassStoreOp::DontCare || attachment.getOps().usesPreviousFrameContent() ||
                                        isEngineExtractedRole( role ) || RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, true ) ||
                                        RenderGraphPassDesc::isUnorderedAccessAttachment( desc._listPass, attachment._name, false );
                     if ( bKept )
@@ -991,7 +991,8 @@ namespace sw
             }
 
             /**
-             * @brief 2-0d) 시간 누적 패스(기록 칸 `_historyRole` 이나 지터 `_bTemporalJitter` 를 가진 패스)의 첫 출력은 기록(`_bHistory`)을 적어야 하고, 기록 첨부는 쓰는 패스가 하나다.
+             * @brief 2-0d) 시간 누적 패스(기록 칸 `_historyRole` 이나 지터 `_bTemporalJitter` 를 가진 패스)의 첫 출력은 기록(`_history`)을 적어야 하고, 기록 첨부는 쓰는 패스가 하나다.
+             *        Adaptive 기록은 지터 패스가 쓴다.
              *        기록은 그 패스가 끝에 출력을 복사한 것이다.
              * @details 기록 · 기록 칸 · 지터는 패스 종류가 아니라 서술 칸으로 붙는다(`FrameViewResources` · `FrameRecorder` 의 공통 단계). XML 에 시간 누적 패스를 더해도 코드를 고치지 않는다.
              *          기록 칸은 아는 역할이고 이 패스의 입력 역할과 겹치지 않으며, 레지스트리로 거는 그래픽스 패스(역할 바인딩)만 적는다. 지터 패스는 하나이고 TAA 는 지터를 적는다.
@@ -1046,12 +1047,26 @@ namespace sw
                         return bTemporalPass && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment.view() == string_view( attachment._name );
                     } );
                 };
+                const auto isJitterOutput = [&desc]( const RenderPassAttachment& attachment )
+                {
+                    return VectorUtil::containsIf( desc._listPass, [&attachment]( const RenderGraphPassDesc& pass )
+                    { return pass._bTemporalJitter != SW_FALSE && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment.view() == string_view( attachment._name ); } );
+                };
                 for ( const RenderPassAttachment& attachment : desc._listAttachment )
                 {
                     const bool bHistoryOutput = isHistoryOutput( attachment );
-                    if ( bHistoryOutput && attachment._bHistory == SW_FALSE )
+                    if ( bHistoryOutput && attachment.hasHistory() == false )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentHistoryMissing", "[%#] attachment '%#' is the first output of a temporal pass (history role or _bTemporalJitter) - declare _bHistory=\"true\" (its copy lives across frames)",
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentHistoryMissing",
+                                         "[%#] attachment '%#' is the first output of a temporal pass (history role or _bTemporalJitter) - declare _history=\"FixedWeight\", \"Adaptive\" or \"Feedback\" (its copy lives across frames)",
+                                         sourcePath, attachment._name );
+                        ++issueCount;
+                    }
+                    // 픽셀마다 비율이 바뀌는 기록은 첫 표본의 남은 몫을 셀 수 없다. 그 정착은 지터 패스의 조건(`RenderTemporalAccumulation`)만 본다.
+                    if ( attachment._history == RenderHistoryBlend::Adaptive && isJitterOutput( attachment ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentHistoryAdaptiveWithoutJitter",
+                                         "[%#] attachment '%#': _history=\"Adaptive\" needs the _bTemporalJitter pass (TAA) as its writer - its convergence is RenderTemporalAccumulation. Use FixedWeight for a pass blending by one weight",
                                          sourcePath, attachment._name );
                         ++issueCount;
                     }
@@ -1064,9 +1079,9 @@ namespace sw
                                          ? 1u
                                          : 0u;
                     }
-                    if ( attachment._bHistory != SW_FALSE && writerCount > 1 )
+                    if ( attachment.hasHistory() && writerCount > 1 )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentHistoryTwoWriters", "[%#] attachment '%#': _bHistory needs one writing pass - %# passes write it, so the copied frame is ambiguous",
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentHistoryTwoWriters", "[%#] attachment '%#': _history needs one writing pass - %# passes write it, so the copied frame is ambiguous",
                                          sourcePath, attachment._name, writerCount );
                         ++issueCount;
                     }
@@ -1175,8 +1190,9 @@ namespace sw
                     const string_view declaredRole = passRole.empty() == false ? passRole : pAttachment != nullptr ? string_view( pAttachment->_role )
                                                                                                                    : string_view{};
                     resolved._role                 = resolveRenderPassInputRole( attachmentName, isDepthAttachment( pAttachment ), declaredRole );
-                    if ( pAttachment != nullptr && pAttachment->_bHistory != SW_FALSE )
+                    if ( pAttachment != nullptr && pAttachment->hasHistory() )
                     {
+                        resolved._historyBlend = pAttachment->_history;
                         // 기록의 그래프 자원 이름 — 로드 때 한 번 intern 한다(실행은 프레임마다 이 값을 쓴다)
                         StringBuilder<constant::buffer::kMax128> historyName;
                         historyName.appendFormat( "%#History", attachmentName );

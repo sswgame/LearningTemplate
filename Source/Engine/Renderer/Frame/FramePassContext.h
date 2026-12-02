@@ -42,12 +42,22 @@ namespace sw
         IRHIPassCommandList* _pCmd{ nullptr };
         /** @brief 이 패스의 그래프 문맥입니다(선언한 접근 · 뷰 자원 표 · 리스트) — 뷰 그래프 패스를 기록하는 동안만 가리킨다(`FrameRecorder::onGraphPassExecute`). 그 밖에서는 nullptr 이다. */
         const RenderGraphPassContext* _pGraphPass{ nullptr };
-        /** @brief 엔진 PassCB 값입니다(이름 기반). ShaderParameterBinder 가 리플렉션 오프셋에 기록합니다. */
+        /** @brief 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 값입니다(이름 기반). ShaderParameterBinder 가 리플렉션 오프셋에 기록합니다. */
         PassConstantValues _passValues{};
-        /** @brief `g_World` 입니다. 인스턴스 버퍼가 없는 드로우(풀스크린, 픽스처)의 월드 행렬이며, 씬 메시는 인스턴스 버퍼에서 읽습니다. */
-        float4x4          _world{};
-        RHIBufferHandle   _passCb{ 0 };
-        RHIBufferSRVIndex _passCbIndex{ kInvalidDescriptorIndex };
+        RHIBufferHandle    _passCb{ 0 };
+        RHIBufferSRVIndex  _passCbIndex{ kInvalidDescriptorIndex };
+        /**
+         * @brief 이 패스가 마지막으로 찾은 뷰 · 프레임 상수 버퍼 슬롯입니다(`FrameRecorder::bindForDraw`). 표의 세대와 키가 같으면 표를 다시 묻지 않는다.
+         * @details 패스 시작 때 프레임 시드에서 복사돼 와도 세대가 지난 뷰 · 프레임의 것이면 맞지 않아 다시 찾는다.
+         */
+        struct SharedCbMemo
+        {
+            uint32            _generation{ 0 };
+            uint64            _tableKey{ 0 }; ///< 표의 키(배치 해시, 리스트마다 따로 두는 백엔드는 리스트까지 섞은 값)
+            RHIBufferSRVIndex _index{ kInvalidDescriptorIndex };
+        };
+        SharedCbMemo _viewCbMemo{};
+        SharedCbMemo _frameCbMemo{};
         /** @brief 패스 스코프 이름에서 리소스를 찾는 레지스트리입니다. 패스를 시작할 때마다 reset 합니다.
          *         병렬 기록에서는 패스마다 독립이어야 하므로 FrameRenderer 의 공유 멤버가 아니라 여기에 둡니다. */
         FrameResourceRegistry _resourceRegistry{};
@@ -56,7 +66,7 @@ namespace sw
         RHIBufferHandle _lastCbBuffer{ 0 };
         uint32          _lastCbValuesVersion{ 0 };
         uint32          _lastCbRegistryVersion{ 0 };
-        uint64          _lastCbLayoutHash{ 0 }; ///< 마지막으로 올린 엔진 CB 배치(`ShaderBindingLayout::getEngineCbLayoutHash`) — 다르면 같은 값이라도 바이트가 다르다
+        uint64          _lastCbLayoutHash{ 0 }; ///< 마지막으로 올린 PassCB 배치(`ShaderEngineCbPlan::_layoutHash`) — 다르면 같은 값이라도 바이트가 다르다
         /**
          * @brief 마지막으로 리소스를 실제로 바인딩한 PSO 입니다.
          * @details 슬롯 상태는 PSO 단위다. `setPipelineState` 는 이전 PSO 가 바인딩한 t/u 슬롯이 다음 PSO 로
@@ -117,6 +127,8 @@ namespace sw
             _lastCbValuesVersion   = 0;
             _lastCbRegistryVersion = 0;
             _lastCbLayoutHash      = 0;
+            _viewCbMemo            = SharedCbMemo{};
+            _frameCbMemo           = SharedCbMemo{};
             _lastBindPSO           = nullptr;
             _boundPSO              = nullptr;
             _lastLayoutPSO         = nullptr;

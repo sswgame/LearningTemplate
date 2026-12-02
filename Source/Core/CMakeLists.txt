@@ -4,7 +4,7 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 1) 소스 — 폴더의 .cpp 전부. 플랫폼 폴더(Windows/ · Linux/ · Posix/) · 배포의 단위 테스트(`Tests/`)는 구성의 표가 거른다(`sw_filter_configuration_sources` — 고르지 않은 것은
+# 1) 소스 — 폴더의 .cpp 전부. 플랫폼 폴더(Windows/ · Linux/ · Posix/)는 구성의 표가 거른다(`sw_filter_configuration_sources` — 고르지 않은 것은
 #    소스 검사 게이트에 "이 구성이 짓지 않는다" 로 적힌다). 목록을 손으로 들지 않는다 — 빠지면 ReflectionParser(Core 를 링크한다) 링크에서야 깨지던 자리다.
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(list_core_source RECURSE "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
@@ -35,11 +35,8 @@ if(list_memory_backend_source)
 	sw_declare_excluded_sources(${list_memory_backend_source})
 endif()
 file(RELATIVE_PATH memory_backend_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${memory_backend_source}")
-# 단위 테스트 틀(`TestFramework/`)도 배포 구성이 짓지 않는다(기능 폴더의 `Tests/` 는 위 표가 뺐다). 배포본의 테스트 코드는 0 이다.
-# 틀을 `Test/Framework/` 로 옮기면 개발 구성의 Core 가 그 자리를 짓는다. 배포 구성은 `Test/` 뿌리가 없어 글롭하지 않는다(SourceTree.cmake).
-if(SW_SHIPPING_BUILD)
-	sw_remove_excluded_sources(list_core_source "/Source/Core/TestFramework/")
-else()
+# 단위 테스트 틀(`Test/Framework/`)은 개발 구성의 Core 가 함께 짓는다. 배포 구성은 `Test/` 뿌리가 없어 글롭하지 않는다(SourceTree.cmake) — 배포본의 테스트 코드는 0 이다.
+if(NOT SW_SHIPPING_BUILD)
 	sw_glob_source_tree(list_test_framework_source RECURSE "${SW_TEST_ROOT}/Framework/*.cpp")
 	list(APPEND list_core_source ${list_test_framework_source})
 endif()
@@ -47,7 +44,7 @@ endif()
 # ------------------------------------------------------------------------------
 # 2) 층 — 파일마다 층을 CMake 에서 다시 정하지 않는다. configure 생성기(`Scripts/generate/module_layer_guards.py`)가 `Config/Rules/Layers/CoreLayers.toml` 의
 #    `[layer]` · `[sublayer]` 와 `Source/Core` 의 파일로 `CoreLayers.cmake` 를 쓰고, 판정은 린트(`layers`)와 같은 함수(`Scripts/common/layer_table.py` 의
-#    `find_core_layer`)다 — 가장 긴 키가 이기고, 단위 테스트(`<폴더>/Tests/`)와 `Source/Core` 바로 아래 .cpp 는 테스트 틀을 쓰므로 맨 위 층이다.
+#    `find_core_layer`)다 — 가장 긴 키가 이기고, `Source/Core` 바로 아래 .cpp 는 맨 위 층이다.
 #    표에 없는 폴더의 파일은 생성기가 configure 를 멈춘다(Engine · GameFramework 층과 같은 틀, 언리얼 UBT 가 한 모델로 검사와 생성을 내는 자리).
 # ------------------------------------------------------------------------------
 include("${CMAKE_BINARY_DIR}/generated/sw/config/CoreLayers.cmake")
@@ -67,7 +64,7 @@ foreach(layer IN LISTS SW_CORE_LAYER_LIST)
 	endforeach()
 endforeach()
 set(list_core_unassigned ${list_core_source})
-# `Test/` 아래(옮긴 단위 테스트 · 테스트 틀)는 생성 목록 밖이고 테스트 틀을 쓰므로 맨 위 층이다(생성기가 `Tests/` 를 맨 위 층에 두는 것과 같다).
+# `Test/` 아래(단위 테스트 · 테스트 틀)는 생성 목록 밖이고 Core 전부를 쓰므로 맨 위 층 부분이 짓는다.
 sw_escape_regex(test_root_regex "${SW_TEST_ROOT}")
 list(FILTER list_core_unassigned EXCLUDE REGEX "^${test_root_regex}/")
 set(list_core_layer_sorted ${SW_CORE_LAYER_LIST})

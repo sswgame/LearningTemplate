@@ -35,6 +35,7 @@ namespace sw
     class SW_API UITooltipSubsystem final : public Subsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 화면
         /** @brief 툴팁을 포인터에서 이만큼(UI 단위) 오른쪽 아래에 둡니다. */
         static constexpr float32 kPointerOffsetX = 16.0f;
         static constexpr float32 kPointerOffsetY = 20.0f;

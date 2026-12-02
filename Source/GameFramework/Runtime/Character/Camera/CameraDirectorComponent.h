@@ -225,7 +225,7 @@ namespace sw
         void refreshContextPreset();
         /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 `_listHeldContext` 에 모읍니다. 입력을 읽지 않으면 비웁니다. */
         void gatherContextInput();
-        /** @brief 이번 프레임 입력을 `InputSubsystem` 에서 모읍니다. 켠 프리셋이 받는 것만 쓰입니다. */
+        /** @brief 이번 프레임 입력을 `InputSubsystem` 에서 모읍니다. 켠 프리셋이 받는 것만 쓰입니다. 리플레이를 트는 동안은 읽지 않는다(`ControlSystem::findLiveInput`). */
         void gatherInput( float32 deltaTime );
         /**
          * @brief 켠 프리셋이 받는 조작(둘러보기, 줌, 팬, 회전)의 액션이 입력 맵에 없으면 프리셋마다 한 번 알립니다.

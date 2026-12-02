@@ -81,7 +81,7 @@ namespace sw
         , _listVisibleLine{}
         , _listVisibleSphere{}
         , _listVisibleText{}
-        , _mapCategoryEnabled{}
+        , _setCategory{}
     {
     }
 
@@ -297,8 +297,15 @@ namespace sw
     void DebugDrawQueueSubsystem::setCategoryEnabled( const hashed_string& category, bool bEnabled )
     {
         ScopedLock<mutex>   lock{ _mutex };
-        const hashed_string resolved  = registerCategoryLocked( category );
-        _mapCategoryEnabled[resolved] = bEnabled ? 1 : 0;
+        const hashed_string resolved = registerCategoryLocked( category );
+        _setDisabledCategory.edit(
+            [&]( unordered_set<hashed_string>& inoutSet )
+        {
+            if ( bEnabled )
+                inoutSet.erase( resolved );
+            else
+                inoutSet.insert( resolved );
+        } );
     }
 
     bool DebugDrawQueueSubsystem::isCategoryEnabled( const hashed_string& category ) const
@@ -312,10 +319,9 @@ namespace sw
         outListCategory.clear();
         {
             ScopedLock<mutex> lock{ _mutex };
-            outListCategory.reserve( _mapCategoryEnabled.size() );
-            for ( const auto& [category, enabled] : _mapCategoryEnabled )
+            outListCategory.reserve( _setCategory.size() );
+            for ( const hashed_string& category : _setCategory )
             {
-                (void)enabled;
                 outListCategory.push_back( category );
             }
         }
@@ -369,8 +375,8 @@ namespace sw
     hashed_string DebugDrawQueueSubsystem::registerCategoryLocked( const hashed_string& category )
     {
         const hashed_string resolved = category.empty() ? hashed_string( kDefaultCategoryName ) : category;
-        if ( _mapCategoryEnabled.find( resolved ) == _mapCategoryEnabled.end() )
-            _mapCategoryEnabled.emplace( resolved, uint8{ 1 } );
+        if ( _setCategory.find( resolved ) == _setCategory.end() )
+            _setCategory.insert( resolved );
         return resolved;
     }
 
@@ -389,8 +395,8 @@ namespace sw
 
     bool DebugDrawQueueSubsystem::isCategoryEnabledLocked( const hashed_string& category ) const
     {
-        const auto it = _mapCategoryEnabled.find( category );
-        return it == _mapCategoryEnabled.end() || it->second != 0;
+        const unordered_set<hashed_string>& setDisabled = _setDisabledCategory.get();
+        return setDisabled.find( category ) == setDisabled.end();
     }
 } // namespace sw
 

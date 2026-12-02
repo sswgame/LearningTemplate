@@ -189,7 +189,7 @@ namespace sw
             float3     scale{};
             quaternion turned{};
             float3     translation{};
-            if ( rotation.decompose( scale, turned, translation ) == false )
+            if ( rotation.decomposeLossy( scale, turned, translation ) == false )
                 continue;
             local._rotation = turned.normalize();
             pose.setBoneTransform( *boneIndex, local );

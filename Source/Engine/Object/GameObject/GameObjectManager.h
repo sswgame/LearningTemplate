@@ -84,6 +84,8 @@ namespace sw
     struct ComponentPoolEntry;
     struct GPULight;
     struct ScenePreviewPolicy;
+    struct SubsystemSimulationEntry;
+    struct SubsystemSimulationRestoreContext;
     struct SceneTransformWrite;
     struct TypeInfo;
     enum class FixedStepGroup : uint8;  ///< 정의는 `Tick/FixedStepContext.h`
@@ -106,6 +108,13 @@ namespace sw
 
         /** @brief 한 주인이 세우는 종류 @p kind(위 32 비트)와 그 종류 안의 안정 정체 @p stableID(아래 32 비트)를 열쇠 하나로 묶습니다. */
         static constexpr uint64 makeOrderKey( uint32 kind, uint32 stableID ) { return ( static_cast<uint64>( kind ) << 32 ) | stableID; }
+    };
+
+    /** @brief 파생 몸 하나의 상태입니다. 주인 안의 차례 열쇠(`DerivedSpawnRecord::_orderKey`)와 몸의 코덱 바이트(`ComponentStateCodec::captureObject`)입니다. */
+    struct DerivedBodyState
+    {
+        uint64        _orderKey{ 0 };
+        vector<uint8> _bytes{};
     };
 
     /// @brief 씬 하나의 얼굴입니다 — 저장소(`GameObjectRegistry`) · 틱 디스패치(`SceneTickScheduler`) · 틱 중 규칙(`StructuralChangeBuffer`) · 레지스트리 · 물리를 소유하고
@@ -624,6 +633,12 @@ namespace sw
         void collectSubsystemLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const;
         /** @brief 모든 씬 서브시스템이 입자 그리기를 냅니다(`ISceneSubsystem::contributeParticles`). */
         void collectServiceParticles( ISceneParticleSink& sink ) const;
+        /** @brief 씬 서브시스템과 등록 줄의 시뮬레이션 상태 선언을 씬 서브시스템 차례로 @p outListEntry 에 채웁니다(`SubsystemSimulationChunks::write` 가 걷는다). */
+        void collectSimulationStateEntries( vector<SubsystemSimulationEntry>& outListEntry ) const;
+        /** @brief 씬 서브시스템만의 키 덩이를 @p outBytes 에 씁니다(`SubsystemSimulationChunks::write`). 게임 스레드, 틱 밖. */
+        [[nodiscard]] bool writeSimulationState( vector<uint8>& outBytes ) const;
+        /** @brief `writeSimulationState` 의 바이트로 씬 서브시스템을 되돌립니다(`SubsystemSimulationChunks::restore`). 씬 스냅숏 복원 뒤에 부릅니다. */
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
 
         /**
          * @brief GameObject 를 자식과 함께 지연 삭제 큐에 넣습니다(언리얼 `DestroyActor` 가 붙은 액터를 함께 없애는 것과 같다).
@@ -652,7 +667,8 @@ namespace sw
         /**
          * @brief 플레이 중에 붙어 줄을 선 컴포넌트의 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 중에 선 것은 다음 번에 돕니다.
          * @details 씬 프레임의 시작 단계가 부르고, 상태 복원도 다시 세운 오브젝트를 그 자리에서 시작하려고 부른다(`GameStateSnapshot`).
-         *          하나라도 시작했으면 true 다. 상태 복원은 시작이 또 세운 파생까지 시작하려고 false 가 될 때까지 부른다.
+         *          머리에서 주인이 다시 세운 파생 몸에 읽은 상태를 입힌다(`restoreDerivedStates`). 하나라도 입혔거나 시작했으면 true 다.
+         *          상태 복원은 시작이 또 세운 파생까지 시작하고 입히려고 false 가 될 때까지 부른다.
          */
         bool dispatchPendingBeginPlay();
 
@@ -670,6 +686,21 @@ namespace sw
          * @details 꺼 둔 것은 풀에서 쉬는 인스턴스라 복원이 세우지 않는다. 주인 컴포넌트가 사라진 것도 뺀다.
          */
         void collectDerivedSpawns( vector<DerivedSpawnRecord>& outListRecord ) const;
+        /** @brief @p spawner 가 세운 파생 가운데 살아 있고 켜진 것을 차례 열쇠 순으로 @p outListRecord 에 채웁니다(먼저 비운다). */
+        void collectDerivedSpawnsOf( const Component& spawner, vector<DerivedSpawnRecord>& outListRecord ) const;
+        /** @brief @p spawner 가 파생을 세운 적이 있거나 읽고 아직 입히지 않은 몸 상태가 있으면 true 입니다. 상태를 뜨는 쪽이 코덱 없는 주인을 거르지 않게 묻는다(지워진 파생이 남아 true 일 수 있다). */
+        [[nodiscard]] bool hasDerivedStateOf( const Component& spawner ) const;
+        /**
+         * @brief 상태 복원이 읽은 @p spawner 의 파생 몸 상태를 둡니다(앞에 둔 그 주인의 것은 버린다). `ComponentStateCodec::restoreObject` 가 주인의 상태보다 먼저 부른다.
+         * @details 주인이 같은 열쇠로 다시 세우면(`recordDerivedSpawn`) 그 몸에 짝짓고, 다음 시작 단계(`dispatchPendingBeginPlay`) 머리에서 입힌다.
+         *          그 사이에 주인이 몸을 꾸며도(자리 · 프리셋 · 바라보는 쪽) 입힌 값이 이긴다. 감독마다 입히는 때를 손으로 맞추지 않게 한 자리다.
+         *          짝짓지 못한 상태는 주인이 시작한 뒤 처음 오는 시작 단계에서 버린다(주인이 그 열쇠를 다시 세우지 않았다).
+         */
+        void restoreDerivedStates( const Component& spawner, vector<DerivedBodyState>&& listState );
+        /** @brief 읽고 아직 입히지 않은 @p spawner 의 열쇠 @p orderKey 상태가 있으면 true 입니다(저장 때 그 몸이 있었다). */
+        [[nodiscard]] bool hasRestoredDerivedState( const Component& spawner, uint64 orderKey ) const;
+        /** @brief 읽고 아직 입히지 않은 @p spawner 의 상태를 @p outListState 뒤에 붙입니다. 상태를 뜨는 쪽이 같은 열쇠의 산 몸 대신 쓴다. */
+        void collectRestoredDerivedStates( const Component& spawner, vector<DerivedBodyState>& outListState ) const;
 
         /**
          * @brief 아직 병합되지 않은 오브젝트를 드러나지 않게 둡니다(`GameObjectRegistry::stageGameObjects`). 스트리밍 셀을 여러 프레임에 나눠 지을 때 다 짓기 전의 오브젝트입니다.

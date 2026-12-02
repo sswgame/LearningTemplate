@@ -10,15 +10,12 @@
 	<Launch variable="gv_postQuality" value="2"/>
 	<Launch variable="gv_renderScale" value="1"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
-	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋) -->
-	<AdvanceSimulation frames="60"/> <!-- froxel 기록이 모이는 시간 -->
+	<WaitRenderStable/> <!-- 사진 앞 렌더 안정(TAA · 노출 · 에셋 · 볼륨 구름 · froxel 기록 RenderHistoryConvergence) -->
 	<Expect watch="Render.FogVolumeState" is="Active"/>
-	<Screenshot file="localfog_inside.ppm" stability="Assets"/>
+	<Screenshot file="localfog_inside.ppm"/>
 	<DevCommand line="object.place FogBox 0 0 -80"/> <!-- 상자를 카메라 뒤로 — 화면 사각형 밖이라 froxel 이 상자를 보지 않는다 -->
 	<DevCommand line="camera.cut"/> <!-- 앞 사진의 froxel · TAA 기록이 상자 자리에 남지 않게 -->
-	<WaitRenderStable/>
-	<AdvanceSimulation frames="60"/>
-	<Screenshot file="localfog_outside.ppm" stability="Assets"/>
+	<Screenshot file="localfog_outside.ppm"/>
 	<ExpectImagesDiffer first="localfog_inside.ppm" second="localfog_outside.ppm" region="0.35,0.3,0.65,0.6" minDiffering="0.2"/>
 	<Pass/>
 </Scenario>

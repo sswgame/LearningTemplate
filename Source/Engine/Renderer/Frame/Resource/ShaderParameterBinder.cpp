@@ -3,6 +3,7 @@
 #include "Engine/Renderer/Frame/Resource/ShaderParameterBinder.h"
 
 #include "Core/Container/span.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
@@ -11,6 +12,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Renderer/Frame/Resource/FrameResourceRegistry.h"
 #include "Engine/Renderer/Frame/Resource/PassConstantRing.h"
 #include "Engine/Renderer/Frame/Resource/PassConstantValues.h"
@@ -26,8 +28,8 @@ namespace sw
         if ( bInvalidValueBytes )
             return;
 
-        // 값이 실제로 달라질 때만 버전을 올린다. 같은 값을 다시 넣는 호출이 흔한데(드로우마다 g_World 를
-        // 같은 항등 행렬로 다시 넣는다), 그때마다 버전을 올리면 상수버퍼를 드로우마다 새로 만들게 된다.
+        // 값이 실제로 달라질 때만 버전을 올린다. 같은 값을 다시 넣는 호출이 흔한데(패스마다 같은 플래그 · 텍셀을 다시 넣는다),
+        // 그때마다 버전을 올리면 상수버퍼를 드로우마다 새로 만들게 된다.
         const uint32 found = findIndex( name );
         if ( found != constant::invalid_index::kUint32 )
         {
@@ -158,29 +160,33 @@ namespace sw
                 (void)pIndexCheck->validate( index, name, elementIndex ); // 죽은 번호는 검사가 로그로 남긴다
             }
 
+            /** @brief 엔진 상수 버퍼 바이트를 담는 스택 배열입니다. 슬롯 크기(`PassConstantRing::kSlotBytes`)를 넘지 않는다 — 드로우마다 힙을 잡지 않고, 병렬 패스 기록의 스레드마다 따로다. */
+            struct EngineCbBytes
+            {
+                alignas( 16 ) uint8 _arrByte[PassConstantRing::kSlotBytes]{};
+                uint32 _size{ 0 };
+            };
+
             /**
-             * @brief 1) 엔진 CB 를 채워 올립니다.
+             * @brief 1) 엔진 상수 버퍼 하나의 바이트를 @p plan 대로 @p outBytes 에 만듭니다. 배치가 슬롯보다 크면 알리고 false 입니다.
              * @details 크기 · 멤버 키 · 자동 인덱스 키는 모두 레이아웃 빌드 때 미리 계산해 뒀다(ShaderBindingLayout::computeBindPlan). 명시 값이 없고
              *          `g_<Name>Index` 패턴이면 레지스트리에서 텍스처 · 버퍼 bindless 인덱스를 채운다. 해결에 실패해도 그 멤버는 반드시 INVALID(0xFFFFFFFF)로
              *          채운다 — 0 으로 두면 셰이더가 힙 0번을 잘못 읽는다(InstanceData::loadWorld / Bindless::sampleIndex 는 kInvalidIndex 비교로 폴백).
              */
-            static void uploadEngineConstantBuffer( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const FrameResourceRegistry& registry,
-                                                    const PassConstantValues& values, RHIBufferHandle engineCb,
-                                                    const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
+            static bool buildEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const PassConstantValues& values,
+                                                   const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes )
             {
-                const uint32 alignedSize = MathUtil::align( layout.getEngineCbSize(), 16u );
+                const uint32 alignedSize = MathUtil::align( plan._size, 16u );
                 // 슬롯은 PassConstantRing::kSlotBytes 로 만들었다 — 레이아웃이 더 크면 슬롯 뒤를 쓰게 되므로 올리지 않고 알린다(GL 은 GL_INVALID_VALUE, 다른 백엔드는 조용히 넘쳤다).
                 if ( alignedSize > PassConstantRing::kSlotBytes )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "ShaderParameterBinder.EnginePassCBLayoutBytes", "The engine PassCB layout is %# bytes but a pass constant slot holds %# - raise PassConstantRing::kSlotBytes", alignedSize, PassConstantRing::kSlotBytes );
-                    return;
+                    SW_LOG_ERROR_ONCE_ID( "ShaderParameterBinder.EnginePassCBLayoutBytes", "An engine constant buffer layout is %# bytes but a pass constant slot holds %# - raise PassConstantRing::kSlotBytes", alignedSize, PassConstantRing::kSlotBytes );
+                    return false;
                 }
-                // 버퍼는 슬롯 크기(위에서 막았다)를 넘지 않는 스택 배열이다 — 드로우마다 힙을 잡지 않고, 병렬 패스 기록의 스레드마다 따로이며,
-                // 스레드 지역 힙 버퍼처럼 기준선 뒤에 자라 종료 누수 보고에 남지 않는다.
-                alignas( 16 ) uint8 arrCbBytes[PassConstantRing::kSlotBytes]{};
-                const span<uint8>   cbBytes{ arrCbBytes, alignedSize };
+                outBytes._size = alignedSize;
+                const span<uint8> cbBytes{ outBytes._arrByte, alignedSize };
 
-                for ( const ShaderEngineCbMember& member : layout.getEngineCbMembers() )
+                for ( const ShaderEngineCbMember& member : plan._listMember )
                 {
                     uint32       valueSize = 0;
                     const uint8* pValue    = values.find( member._valueKey, valueSize );
@@ -210,30 +216,66 @@ namespace sw
                     if ( member._offset + writeSize <= cbBytes.size() )
                         Memory::copy( cbBytes.data() + member._offset, pValue, writeSize );
                 }
+                return true;
+            }
 
-                cmd.updateConstantBuffer( engineCb, cbBytes.data(), static_cast<uint32>( cbBytes.size() ) );
+            /** @brief 상수 버퍼 하나를 올린 바이트 수를 버퍼 종류마다 셉니다(`RT.Bind.cbUploadBytes.*`). 카운터 이름은 부르는 자리마다 하나라 종류마다 줄이 따로다. */
+            static void countConstantBufferUpload( EngineConstantBuffer buffer, uint32 byteCount )
+            {
+                switch ( buffer )
+                {
+                    case EngineConstantBuffer::Pass:
+                        SW_PROFILE_COUNT( "RT.Bind.cbUploadBytes.Pass", byteCount );
+                        break;
+                    case EngineConstantBuffer::View:
+                        SW_PROFILE_COUNT( "RT.Bind.cbUploadBytes.View", byteCount );
+                        break;
+                    case EngineConstantBuffer::Frame:
+                        SW_PROFILE_COUNT( "RT.Bind.cbUploadBytes.Frame", byteCount );
+                        break;
+                    case EngineConstantBuffer::Count:
+                        break;
+                }
             }
 
             /**
-             * @brief 2) 예약 CB 를 기준 슬롯 번호로 겁니다(b0 = PassCB, b1 = MaterialCB — binding_slots.hlsli).
+             * @brief 2) 예약 CB 를 기준 슬롯 번호로 겁니다(b0 PassCB · b1 MaterialCB · b3 ViewCB · b4 FrameCB — binding_slots.hlsli). 셰이더가 읽는 버퍼만 레이아웃에 있다.
              * @details 리플렉션이 주는 `_registerIndex` 는 백엔드마다 뜻이 다를 수 있다(세트 · 시프트 규약). 그대로 넘기면 한 CB 가 다른 CB 자리를
              *          덮어쓰거나 어느 슬롯에도 안 걸리는데, 같은 UNIFORM_BUFFER 라 검증 에러도 안 난다. 텍스처 · 구조버퍼는 3) 의 표가 맡는다.
              */
-            static void bindReservedConstantBuffers( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, RHIBufferSRVIndex engineCbIndex,
+            static void bindReservedConstantBuffers( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const EngineConstantBufferSlots& engineBuffers,
                                                      RHIBufferSRVIndex materialCb, const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex )
             {
                 // 이 함수는 드로우마다 불린다. 리터럴이라도 hashed_string 을 여기서 만들면 드로우마다
                 // 전역 레지스트리 intern(FNV + 샤드 뮤텍스)이 붙는다. 함수 지역 static 으로 한 번만 만든다.
                 static const hashed_string s_materialCbName{ shaderslot::cbname::kMaterial };
+                static const hashed_string s_passCbName{ shaderslot::cbname::kPass };
+                static const hashed_string s_viewCbName{ shaderslot::cbname::kView };
+                static const hashed_string s_frameCbName{ shaderslot::cbname::kFrame };
+                struct ReservedConstantBuffer
+                {
+                    const hashed_string& _name;
+                    RHIBufferSRVIndex    _index;
+                    uint32               _slot;
+                };
+                const ReservedConstantBuffer arrReserved[] = {
+                    {s_materialCbName,                materialCb, shaderslot::kMaterialConstantBuffer},
+                    {    s_passCbName,  engineBuffers._passIndex,     shaderslot::kPassConstantBuffer},
+                    {    s_viewCbName,  engineBuffers._viewIndex,     shaderslot::kViewConstantBuffer},
+                    {   s_frameCbName, engineBuffers._frameIndex,    shaderslot::kFrameConstantBuffer},
+                };
                 for ( const ShaderBindingSlot& slot : layout.getSlots() )
                 {
                     if ( slot._kind != ShaderBindingKind::ConstantBuffer )
                         continue;
-                    const bool              bMaterialCb = slot._name == s_materialCbName;
-                    const RHIBufferSRVIndex cbIndex     = bMaterialCb ? materialCb : engineCbIndex;
-                    validateIndex( pIndexCheck, bCheckIndex, cbIndex, slot._name );
-                    if ( cbIndex != kInvalidDescriptorIndex )
-                        cmd.bindConstantBuffer( cbIndex, bMaterialCb ? shaderslot::kMaterialConstantBuffer : shaderslot::kPassConstantBuffer );
+                    for ( const ReservedConstantBuffer& reserved : arrReserved )
+                    {
+                        if ( slot._name != reserved._name )
+                            continue;
+                        validateIndex( pIndexCheck, bCheckIndex, reserved._index, slot._name );
+                        if ( reserved._index != kInvalidDescriptorIndex )
+                            cmd.bindConstantBuffer( reserved._index, reserved._slot );
+                    }
                 }
             }
 
@@ -288,30 +330,90 @@ namespace sw
         };
     } // namespace
 
-    void ShaderParameterBinder::bindGraphics( IRHIPassCommandList&          cmd,
-                                              const ShaderBindingLayout&    layout,
-                                              const FrameResourceRegistry&  registry,
-                                              const PassConstantValues&     values,
-                                              RHIBufferHandle               engineCb,
-                                              RHIBufferSRVIndex             engineCbIndex,
-                                              RHIBufferSRVIndex             materialCb,
-                                              bool                          bNativeBindless,
-                                              const RHITextureSRVIndex*     pMaterialTextureSRV,
-                                              bool                          bEngineCbUpToDate,
-                                              bool                          bResourcesUpToDate,
-                                              const BindlessIndexCheckSite* pIndexCheck )
+    RHIBufferSRVIndex ShaderParameterBinder::resolveSharedConstantBuffer( IRHIPassCommandList& cmd, EngineConstantBuffer buffer, const ShaderEngineCbPlan& plan, uint64 tableKey,
+                                                                          const FrameResourceRegistry& registry, const PassConstantValues& values,
+                                                                          SharedConstantBufferTable& table, PassConstantRing& ring, const hashed_string& passName )
+    {
+        using Internal = ShaderParameterBinderInternal;
+        SW_ASSERT( buffer != EngineConstantBuffer::Pass );
+        if ( plan.isEmpty() )
+            return kInvalidDescriptorIndex;
+        Internal::EngineCbBytes bytes;
+        if ( Internal::buildEngineConstantBuffer( plan, registry, values, nullptr, false, bytes ) == false )
+            return kInvalidDescriptorIndex;
+        const uint64 bytesHash = Hash::compute( bytes._arrByte, bytes._size );
+
+        const SharedConstantBufferTable::Entry entry = table.findOrMake( tableKey, [&]()
+        {
+            SharedConstantBufferTable::Entry made{};
+            RHIBufferHandle                  slotBuffer{ 0 };
+            if ( ring.acquire( slotBuffer, made._index ) == false )
+                return made; // 링 고갈 — 링이 이유를 남겼다. 부른 드로우는 그리지 않는다
+            countConstantBufferAcquire( buffer );
+            Internal::countConstantBufferUpload( buffer, bytes._size );
+            cmd.updateConstantBuffer( slotBuffer, bytes._arrByte, bytes._size );
+            made._bytesHash = bytesHash;
+            return made;
+        } );
+        // 같은 배치에서 다른 바이트 — 이 패스가 뷰 · 프레임 칸을 고쳐 썼다. 한 번 올린 버퍼라 이 패스의 값은 셰이더에 닿지 않는다.
+        if ( entry._index != kInvalidDescriptorIndex && entry._bytesHash != bytesHash )
+        {
+            SW_LOG_ERROR_ONCE_ID( "ShaderParameterBinder.SharedConstantBufferRewritten",
+                                  "Pass '%#' wrote a %# value that differs from the copy uploaded once for this view/frame - the pass value is not seen; move that field to PassCB (binding.hlsli, PassConstantInfo::getBuffer)",
+                                  passName.c_str(), shaderslot::kEngineConstantBuffers[buffer]._pName );
+        }
+        return entry._index;
+    }
+
+    void ShaderParameterBinder::countConstantBufferAcquire( EngineConstantBuffer buffer )
+    {
+        switch ( buffer )
+        {
+            case EngineConstantBuffer::Pass:
+                SW_PROFILE_COUNT( "RT.Bind.cbAcquires.Pass", 1 );
+                break;
+            case EngineConstantBuffer::View:
+                SW_PROFILE_COUNT( "RT.Bind.cbAcquires.View", 1 );
+                break;
+            case EngineConstantBuffer::Frame:
+                SW_PROFILE_COUNT( "RT.Bind.cbAcquires.Frame", 1 );
+                break;
+            case EngineConstantBuffer::Count:
+                break;
+        }
+    }
+
+    void ShaderParameterBinder::bindGraphics( IRHIPassCommandList&             cmd,
+                                              const ShaderBindingLayout&       layout,
+                                              const FrameResourceRegistry&     registry,
+                                              const PassConstantValues&        values,
+                                              const EngineConstantBufferSlots& engineBuffers,
+                                              RHIBufferSRVIndex                materialCb,
+                                              bool                             bNativeBindless,
+                                              const RHITextureSRVIndex*        pMaterialTextureSRV,
+                                              bool                             bEngineCbUpToDate,
+                                              bool                             bResourcesUpToDate,
+                                              const BindlessIndexCheckSite*    pIndexCheck )
     {
         using Internal = ShaderParameterBinderInternal;
         if ( layout.isEmpty() )
             return;
         const bool bCheckIndex = Internal::isIndexCheckOn( pIndexCheck );
 
-        // 1) 값 · 레지스트리가 그대로면 버퍼 내용도 그대로다. 다시 만들지도, 올리지도 않는다.
-        //    배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는 늘 여기로 온다.
-        const bool bUploadEngineCb = layout.getEngineCbSize() > 0 && engineCb != nullptr && bEngineCbUpToDate == false;
+        // 1) 값 · 레지스트리가 그대로면 PassCB 내용도 그대로다. 다시 만들지도, 올리지도 않는다.
+        //    배치마다 바뀌는 값은 루트 상수로 나가므로(binding.hlsli) 한 패스의 두 번째 드로우부터는 늘 여기로 온다. ViewCB · FrameCB 는 이미 올라갔다.
+        const ShaderEngineCbPlan& passPlan        = layout.getEngineCbPlan( EngineConstantBuffer::Pass );
+        const bool                bUploadEngineCb = passPlan.isEmpty() == false && engineBuffers._passBuffer != nullptr && bEngineCbUpToDate == false;
         if ( bUploadEngineCb )
-            Internal::uploadEngineConstantBuffer( cmd, layout, registry, values, engineCb, pIndexCheck, bCheckIndex );
-        Internal::bindReservedConstantBuffers( cmd, layout, engineCbIndex, materialCb, pIndexCheck, bCheckIndex );
+        {
+            Internal::EngineCbBytes bytes;
+            if ( Internal::buildEngineConstantBuffer( passPlan, registry, values, pIndexCheck, bCheckIndex, bytes ) )
+            {
+                Internal::countConstantBufferUpload( EngineConstantBuffer::Pass, bytes._size );
+                cmd.updateConstantBuffer( engineBuffers._passBuffer, bytes._arrByte, bytes._size );
+            }
+        }
+        Internal::bindReservedConstantBuffers( cmd, layout, engineBuffers, materialCb, pIndexCheck, bCheckIndex );
         Internal::bindMaterialTextures( cmd, bNativeBindless, pMaterialTextureSRV, pIndexCheck, bCheckIndex );
 
         // 3) 등록 내용이 그대로면 이미 걸린 것과 같은 자원을 다시 거는 셈이라 건너뛴다(같은 패스 안의 두 번째

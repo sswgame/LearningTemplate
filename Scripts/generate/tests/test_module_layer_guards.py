@@ -52,9 +52,20 @@ class EngineLayerTableTest(unittest.TestCase):
         map_layer = dict(self._map_layer)
         map_layer["Input/NoSuchMovedFile.cpp"] = 5
         with self.assertRaises(GeneratorError) as context:
-            require_no_stale_keys(map_layer, root_dir, "EngineLayers.toml")
+            require_no_stale_keys(map_layer, (root_dir,), "EngineLayers.toml")
         self.assertIn("Input/NoSuchMovedFile.cpp", str(context.exception))
-        require_no_stale_keys(self._map_layer, root_dir, "EngineLayers.toml")   # 지금 표에는 낡은 줄이 없다
+        require_no_stale_keys(self._map_layer, (root_dir,), "EngineLayers.toml")   # 지금 표에는 낡은 줄이 없다
+
+    def test_test_file_key_resolves_in_unit_test_mirror(self) -> None:
+        """위 층을 픽스처로 쓰는 테스트는 짝(`Test/Unit/<모듈 폴더>`)에만 있는 파일 키로 층을 올린다."""
+        project_root = get_project_root()
+        map_layer = dict(read_layer_table("GameFramework")["layer"])
+        key = "Foundation/Save/Local/TestLocalStore.cpp"
+        self.assertEqual(map_layer.get(key), 1)
+        source_dir = project_root / "Source" / "GameFramework" / "Runtime"
+        with self.assertRaises(GeneratorError):
+            require_no_stale_keys({key: 1}, (source_dir,), "GameFrameworkLayers.toml")
+        require_no_stale_keys(map_layer, (source_dir, project_root / "Test" / "Unit" / "GameFramework" / "Runtime"), "GameFrameworkLayers.toml")
 
 
 class LayerLookupTest(unittest.TestCase):
@@ -76,8 +87,6 @@ class LayerLookupTest(unittest.TestCase):
     def test_core_tests_and_root_sources_take_the_top_layer(self) -> None:
         map_layer = {"Foundation": 0, "Log": 5, "Log/Backend": 11, "Network": 12}
         self.assertEqual(find_core_layer(map_layer, "Log/Backend/AsyncLogBackend.cpp", True), 11)
-        self.assertEqual(find_core_layer(map_layer, "Foundation/Tests/TestTypes.cpp", True), 12)
-        self.assertEqual(find_core_layer(map_layer, "Foundation/Tests/TestHelper.h", False), 12)
         self.assertEqual(find_core_layer(map_layer, "CoreTests.cpp", True), 12)
         self.assertIsNone(find_core_layer(map_layer, "CoreMinimal.h", False))
         self.assertIsNone(find_core_layer(map_layer, "Unknown/X.cpp", True))

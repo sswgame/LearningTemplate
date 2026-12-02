@@ -103,6 +103,8 @@ namespace sw
         , _musicCrossfadeSeconds{}
         , _bOutputLost{ false }
         , _device{}
+        , _bMixerToolEdited{ *this, false }
+        , _appliedMixerRevision{ 0 }
         , _masterVolume{ 1.0f }
         , _musicVolume{ 1.0f }
         , _sfxVolume{ 1.0f }
@@ -184,14 +186,7 @@ namespace sw
         }
 
         // 설정 메뉴가 엔진보다 먼저 볼륨을 넣었을 수 있다. 가지고 있던 값을 다시 적용한다.
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMaster ), _masterVolume );
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMusic ), _musicVolume );
-        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusSFX ), _sfxVolume );
-        _pEngine->setBusMuted( hashed_string( AudioMixerDef::kBusMaster ), _bMuted );
-        for ( const AudioBusVolume& busVolume : _listBusVolume )
-        {
-            _pEngine->setBusUserVolume( busVolume._bus, busVolume._volume );
-        }
+        applySettingsMix( false );
 
         _listOfflineBlock.assign( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ), 0.0f );
         _pEngine->releaseAudioThread(); // 렌더를 부를 스레드가 바뀐다(오프라인 → 장치 스레드)
@@ -428,6 +423,8 @@ namespace sw
             return;
         if ( _bOutputLost.load( std::memory_order_acquire ) )
             closeLostOutput();
+        if ( _bMixerToolEdited.getRevision() != _appliedMixerRevision )
+            applySettingsMix( true ); // 믹서 창의 도구 상태가 되돌려졌다(자동화 단계 사이)
         // 워커(병렬 틱)가 이번 프레임에 낸 요청을 큐에 넣고, 오디오 스레드가 돌려보낸 객체를 게임 스레드에서 놓는다.
         _pEngine->flushCommands();
         if ( _bOutputOpen || _bOutputSuspended != 0 )
@@ -530,6 +527,42 @@ namespace sw
             return;
         stopMusic();
         _pEngine->stopAllPlayback();
+    }
+
+    void AudioSubsystem::applySettingsMix( bool bClearToolState )
+    {
+        if ( bClearToolState )
+            _pEngine->resetBusUserState();
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMaster ), _masterVolume );
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusMusic ), _musicVolume );
+        _pEngine->setBusUserVolume( hashed_string( AudioMixerDef::kBusSFX ), _sfxVolume );
+        _pEngine->setBusMuted( hashed_string( AudioMixerDef::kBusMaster ), _bMuted );
+        for ( const AudioBusVolume& busVolume : _listBusVolume )
+        {
+            _pEngine->setBusUserVolume( busVolume._bus, busVolume._volume );
+        }
+        _appliedMixerRevision = _bMixerToolEdited.getRevision();
+    }
+
+    void AudioSubsystem::setToolBusVolume( const hashed_string& bus, float32 volume )
+    {
+        _bMixerToolEdited.set( true );
+        _appliedMixerRevision = _bMixerToolEdited.getRevision(); // 엔진에 바로 건다
+        _pEngine->setBusUserVolume( bus, MathUtil::clamp( volume, 0.0f, 1.0f ) );
+    }
+
+    void AudioSubsystem::setToolBusMuted( const hashed_string& bus, bool bMuted )
+    {
+        _bMixerToolEdited.set( true );
+        _appliedMixerRevision = _bMixerToolEdited.getRevision();
+        _pEngine->setBusMuted( bus, bMuted );
+    }
+
+    void AudioSubsystem::setToolBusSolo( const hashed_string& bus, bool bSolo )
+    {
+        _bMixerToolEdited.set( true );
+        _appliedMixerRevision = _bMixerToolEdited.getRevision();
+        _pEngine->setBusSolo( bus, bSolo );
     }
 
     const utf8* AudioSubsystem::findGameInstanceState() const

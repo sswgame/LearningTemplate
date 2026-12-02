@@ -29,7 +29,7 @@ namespace sw
             static constexpr uint32 kPersonSalt = 2;
             static constexpr uint32 kLootSalt   = 3;
 
-            static constexpr uint32 kMinPersonBytes     = 22; ///< 사람 하나(무기 상태를 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 단계(1) + 총(4)
+            static constexpr uint32 kMinPersonBytes     = 30; ///< 사람 하나(무기 상태 · 남은 시간을 뺀 최소): 시각(4) + 깃발(1) + 자리(12) + 땅 높이(4) + 단계(1) + 총(4) + 길 점 수(4)
             static constexpr uint32 kMinGroundItemBytes = 20; ///< 무더기 하나: 위치(8) + 이름(4) + 개수(4) + 지점(4)
 
             static constexpr float32 kAttackRangeRatio = 0.8f; ///< 컴퓨터는 사거리의 이 비율까지 다가간다(사거리 끝에서 멈칫거리지 않게)
@@ -734,24 +734,20 @@ namespace sw
         io.value( _random );
         io.list( _listPerson, BattleRoyaleGameModeComponentInternal::kMinPersonBytes, [&]( Person& person )
         {
-            float3                position = person._skydiver.getPosition();
-            BattleRoyaleFallStage stage    = person._skydiver.getStage();
             io.value( person._jumpTime );
             io.flag( person._bJumped );
-            io.value( position );
-            io.enumValue( stage, BattleRoyaleFallStage::Landed );
+            // 낙하 수치는 카탈로그 것이다. 같은 수치를 넣은 뒤 위치 · 땅 높이 · 단계를 그대로 읽는다(단계를 위치에서 다시 셈하지 않는다).
+            if ( io.isReading() )
+                person._skydiver.initialize( _pCatalog->getFallSettings(), float3{}, _groundHeight );
+            person._skydiver.serializeState( io );
             io.value( person._weaponIndex );
             // 총의 정의 · 탄은 표의 것이다 — 같은 총을 먼저 든 뒤 상태를 읽는다(무기 상태의 계약).
             if ( io.isReading() && io.check( equipWeapon( person, person._weaponIndex ) ) == false )
                 return;
             io.value( person._weapon );
-            if ( io.isWriting() || io.isOk() == false )
-                return;
-            // 낙하산은 저장한 단계까지 다시 편다. 땅에 닿은 사람은 바닥 높이에서 시작하면 닿은 상태다.
-            person._skydiver.initialize( _pCatalog->getFallSettings(), position, _groundHeight );
-            if ( stage == BattleRoyaleFallStage::Parachute )
-                (void)person._skydiver.tryOpenParachute(); // 낮은 높이면 이미 펴졌다
-            io.check( person._bJumped == SW_FALSE || person._skydiver.getStage() == stage );
+            // 컴퓨터의 길과 다시 구할 때까지 남은 시간은 다음 걸음이 읽는다. 비우면 복원 직후 길을 다시 구해 기록과 갈린다.
+            io.list( person._listRoute );
+            io.value( person._routeHold );
         } );
         io.list( _listGroundItem, BattleRoyaleGameModeComponentInternal::kMinGroundItemBytes, [&]( BattleRoyaleGroundItem& item )
         {

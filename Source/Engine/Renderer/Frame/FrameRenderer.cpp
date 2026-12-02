@@ -79,7 +79,7 @@ namespace sw
         , _bPassResourcesReady{ SW_FALSE }
         , _bLightGridPSOMissingLogged{ SW_FALSE }
         , _viewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
-        , _sceneViewMode{ static_cast<uint8>( RenderViewMode::Lit ) }
+        , _sceneViewMode{ RenderViewMode::Lit }
         , _supportedViewModeMask{ ~0u }
         , _publishedViewRectWidth{ 0 }
         , _publishedViewRectHeight{ 0 }
@@ -103,7 +103,7 @@ namespace sw
 
     RHITextureHandle FrameRenderer::getTAAHistory() const
     {
-        // 지터 패스(`_bTemporalJitter` — TAA)의 첫 출력(`_bHistory`)의 기록이다. 기록 · 지터는 패스 종류가 아니라 서술 칸이 정한다.
+        // 지터 패스(`_bTemporalJitter` — TAA)의 첫 출력(`_history`)의 기록이다. 기록 · 지터는 패스 종류가 아니라 서술 칸이 정한다.
         const RenderGraphPassDesc* pTAAPass = _pipelineResource.findTemporalJitterPass();
         const FrameViewHistory*    pHistory = ( pTAAPass != nullptr && pTAAPass->_listResolvedColorOutput.empty() == false )
                                                 ? _state.getMainView().findAttachmentHistory( pTAAPass->_listResolvedColorOutput[0]._attachment )
@@ -427,7 +427,7 @@ namespace sw
         _state._listFrameLensFlare     = packet._listLensFlare;
         std::swap( _state._listFrameDecal, packet._listDecal ); // 맞바꾸기 — 지난 프레임의 저장소가 패킷으로 돌아간다
         std::swap( _state._listFrameLocalFogVolume, packet._listLocalFogVolume );
-        _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
+        _state._lightBuffer.populate( packet._listLight, _state._frameShadow._listTileElement, packet._listMaskVolume, packet._pLightProbe, _state._listFrameRealtimeProbe.empty() == false );
 
         ensurePassResources();
         updateOutputSize( packet._viewportWidth, packet._viewportHeight );
@@ -461,7 +461,6 @@ namespace sw
             resetPassCbRing();
             prepareRainOcclusion( packet );
             const FrameViewResources::ViewPassSceneState sceneState = prepareViewPassSceneState( phase );
-            _passExecutor.setIdentityWorld( _state._frameContext );
             // 시드는 씬 경로와 같은 updatePassConstants 로 채운다. 따로 채우면 라이트, 블룸, 아웃라인 색 상수가
             // 빠지기 쉽다. 뷰-투영은 패킷의 주 시점이다(역행렬과 절두체도 함께 갱신된다).
             updatePassConstants( phase, _state._frameContext, packet._viewProj, sceneState );
@@ -969,7 +968,6 @@ namespace sw
         if ( selection._bTargetsChanged == SW_TRUE )
             reportRenderTargetMemory();
         _passExecutor.applyViewProjection( context, _state.getMainView(), mainViewProj );
-        context._passValues.setMatrix( passConstantNames().get( PassConstant::World ), context._world );
 
         context._passValues.setFloat4( passConstantNames().get( PassConstant::KeyLightDirIntensity ), _state._frameLight._dirIntensity );
         context._passValues.setFloat4( passConstantNames().get( PassConstant::KeyLightColor ), _state._frameLight._colorAmbient );
@@ -1560,10 +1558,11 @@ namespace sw
 
     void FrameRenderer::prepareExtraView( const RHIUploadPhase& phase, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState )
     {
-        FrameViewTarget& view  = getOrCreateExtraView( request._viewID );
-        view._bSeenThisFrame   = SW_TRUE;
-        view._settings         = request._settings;
-        view._outputKind       = request._outputKind;
+        FrameViewTarget& view = getOrCreateExtraView( request._viewID );
+        view._bSeenThisFrame  = SW_TRUE;
+        view._settings        = request._settings;
+        view._outputKind      = request._outputKind;
+        view.acceptDrawRequest( request._bRender );
         view._bRenderThisFrame = request._bRender;
         view._outputWidth      = request._outputWidth;
         view._outputHeight     = request._outputHeight;
@@ -1653,7 +1652,26 @@ namespace sw
         {
             const bool bWaited = pView.get() == &mainView ? pView->hasWrittenAttachmentHistory() : pView->hasTemporalAccumulation();
             if ( bWaited )
+            {
                 sample.addTemporalView( pView->_cameraStillFrameCount, _state._temporalJitter.getNextSampleIndex( pView->computeTemporalJitterPhaseCount() ) );
+                // 고정 비율 기록(볼륨 구름 · 볼륨 안개)은 첫 표본의 남은 몫을 기다린다(조건 `RenderHistoryConvergence`). 비율은 그 패스가 적었다(`FrameRecorder::declarePassHistoryWeight`).
+                // Adaptive(TAA)는 위 정지 프레임 · 지터 위상이, Feedback(잔상)은 아무 조건도 기다리지 않는다(`RenderHistoryBlend`).
+                for ( const FrameAttachmentHistory& attachmentHistory : pView->_listAttachmentHistory )
+                {
+                    if ( attachmentHistory._history.isWritten() == false || attachmentHistory._blend != RenderHistoryBlend::FixedWeight )
+                        continue;
+                    if ( attachmentHistory.hasDeclaredHistoryWeight() == false )
+                    {
+                        // 몫이 1 로 남아 정착이 끝나지 않는다. 비율을 모른 채 준비됨으로 넘기면 덜 모인 기록이 사진에 찍힌다
+                        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.HistoryWeightUndeclared", "Attachment '%#' is a FixedWeight history but its pass never declared the weight (FrameRecorder::declarePassHistoryWeight)",
+                                              attachmentHistory._attachment.c_str() );
+                    }
+                    sample.addFixedWeightHistory( attachmentHistory._accumulatedFrames, attachmentHistory.computeFirstSampleShare() );
+                }
+            }
+            // 갱신 주기를 낮춘 뷰(CCTV · 미니맵)는 누적이 없어 위에서 빠진다. 버린 뒤 한 번은 그려져야 사진의 렌더 텍스처가 앞 단계의 그림이 아니다.
+            if ( pView->isDrawPending() )
+                ++sample._pendingExtraViewCount;
         }
         return sample;
     }
@@ -1838,15 +1856,16 @@ namespace sw
     {
         if ( acceptViewMode( viewMode, "setSceneViewMode" ) == false )
             return;
-        const uint8 previous = _sceneViewMode.exchange( static_cast<uint8>( viewMode ), std::memory_order_relaxed );
-        if ( previous == static_cast<uint8>( viewMode ) )
+        const RenderViewMode previous = _sceneViewMode.get();
+        _sceneViewMode.set( viewMode );
+        if ( previous == viewMode )
             return;
         SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", RenderViewModeInfo::find( viewMode )._pName );
     }
 
     RenderViewMode FrameRenderer::getSceneViewMode() const
     {
-        return static_cast<RenderViewMode>( _sceneViewMode.load( std::memory_order_relaxed ) );
+        return _sceneViewMode.get();
     }
 
     bool FrameRenderer::initializeOffscreen( IRHIDevice* pDevice, FrameRenderer& mainRenderer, const RenderPipelineRequest& pipeline )

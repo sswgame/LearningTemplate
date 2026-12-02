@@ -1021,7 +1021,7 @@ namespace sw
 
     void ProfilerTraceExport::startExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path )
     {
-        profiler.setEnabled( true ); // 스코프가 시계를 읽어야 사건이 쌓인다
+        profiler.enableForProcess(); // 스코프가 시계를 읽어야 사건이 쌓인다. 종료까지 담으므로 단계 사이 되돌리기에도 남는다
         profiler.getTimeline().setRecording( true );
         // 기동 자체를 첫 구간으로 연다 — 프레임을 몇 번 돌았는지와 상관없이 종료 저장에 구간이 생긴다(finishExitCapture 가 닫는다)
         profiler.getTimeline().recordFrameBegin( static_cast<uint64>( MonotonicClock::now().count() ) );

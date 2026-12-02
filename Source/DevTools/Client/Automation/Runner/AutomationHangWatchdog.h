@@ -6,6 +6,7 @@
  *          스냅샷으로 보고 JSON 을 쓰고 종료 코드 12 로 프로세스를 끝낸다.
  */
 #pragma once
+#include "Core/Concurrency/SeqlockCell.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
@@ -14,8 +15,6 @@
 #include "Core/Time/TimePoint.h"
 
 #include "DevTools/DevToolsAPI.h"
-
-#include <type_traits>
 
 namespace sw
 {
@@ -63,36 +62,6 @@ namespace sw
          */
         [[nodiscard]] static uint32 format( const AutomationHangPayload& payload, uint32 elapsedMilliseconds, utf8* pOutText, uint32 capacity );
     };
-
-    static_assert( sizeof( AutomationHangPayload ) % sizeof( uint64 ) == 0, "the payload is copied in 64-bit words" );
-    static_assert( std::is_trivially_copyable_v<AutomationHangPayload>, "the payload is copied as raw words" );
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class AutomationHangSnapshot
-     * @brief 게임 스레드(쓰는 쪽 하나)가 갱신하고 감시 스레드가 읽는 스냅샷입니다 — 버전 번호 seqlock 이라 서로를 기다리지 않습니다.
-     * @details 값은 64 비트 낱말의 원자 칸에 relaxed 로 담는다(경쟁 검출기가 보는 평범한 메모리 경쟁이 없다). 읽는 쪽은 앞뒤 버전이 같고 짝수일 때만 받는다.
-     *          게임 스레드가 갱신 도중 멈췄어도(버전이 홀수) 읽기는 몇 번 재시도하고 포기할 뿐 막히지 않는다.
-     */
-    class SW_DEVTOOLS_API AutomationHangSnapshot
-    {
-    public:
-        AutomationHangSnapshot();
-
-        /** @brief 새 값으로 바꿉니다. 쓰는 스레드는 하나여야 합니다. */
-        void publish( const AutomationHangPayload& payload );
-        /** @brief 마지막으로 완성된 값을 읽습니다. 한 번도 쓰지 않았거나 재시도 끝까지 갱신과 겹쳤으면 false 입니다. */
-        [[nodiscard]] bool tryRead( AutomationHangPayload& outPayload ) const;
-
-    private:
-        static constexpr uint32 kWordCount   = sizeof( AutomationHangPayload ) / sizeof( uint64 );
-        static constexpr uint32 kMaxAttempts = 64;
-
-        atomic<uint32> _version;
-        atomic<uint64> _arrWord[kWordCount];
-    };
 } // namespace sw
 
 namespace sw
@@ -127,8 +96,8 @@ namespace sw
         AutomationHangWatchdog( const AutomationHangWatchdog& )            = delete;
         AutomationHangWatchdog& operator=( const AutomationHangWatchdog& ) = delete;
 
-        /** @brief 스냅샷을 갱신합니다(게임 스레드). 스레드를 띄우기 전에도 부를 수 있다. */
-        void publish( const AutomationHangPayload& payload ) { _snapshot.publish( payload ); }
+        /** @brief 스냅샷을 갱신합니다(게임 스레드 하나, 검사 구성은 다른 스레드의 갱신을 단언한다). 스레드를 띄우기 전에도 부를 수 있다. */
+        void publish( const AutomationHangPayload& payload ) { _snapshot.write( payload ); }
         /** @brief 감시 스레드를 띄웁니다. 이미 돌고 있으면 아무것도 하지 않습니다. */
         void start( const Settings& settings );
         /**
@@ -152,9 +121,9 @@ namespace sw
         void handleHang( uint32 elapsedMilliseconds ) const;
 
     private:
-        AutomationHangSnapshot _snapshot;
-        Settings               _settings;
-        thread                 _thread;
-        atomic<uint32>         _state;
+        SeqlockCell<AutomationHangPayload, SeqlockWriters::Single> _snapshot; ///< 게임 스레드가 갱신하고 감시 스레드가 읽는다(서로 기다리지 않는다)
+        Settings                                                   _settings;
+        thread                                                     _thread;
+        atomic<uint32>                                             _state;
     };
 } // namespace sw

@@ -101,10 +101,11 @@ namespace sw
     {
         static constexpr int32   kButtonCount         = 32;
         static constexpr int32   kAnalogCount         = 4;
-        static constexpr int32   kMaxSerializedBytes  = 112;      ///< `write` 가 쓰는 바이트 상한(입력 창이 한 틱에 싣는 슬롯의 크기)
-        static constexpr int32   kMaxTriggers         = 6;        ///< 의도 하나가 선 · 파일에 싣는 발동 상한. 넘는 발동은 보내는 쪽이 다음 틱에 싣는다(받는 쪽은 깨진 것으로 본다)
-        static constexpr float32 kAxisSteps           = 127.0f;   ///< 축 1 의 정수 단계 수. 이동과 아날로그는 -127..127 정수로 싣는다(0 과 ±1 이 정확히 남는다)
-        static constexpr float32 kAngleStepsPerRadian = 10000.0f; ///< 한 라디안의 정수 단계 수. 조종 회전은 0.0001 rad 간격 정수로 싣는다
+        static constexpr int32   kMaxCommandBytes     = 512;                    ///< 한 틱의 게임 상태 명령 바이트 상한(`_listCommandByte`)
+        static constexpr int32   kMaxSerializedBytes  = 128 + kMaxCommandBytes; ///< `write` 가 쓰는 바이트 상한(입력 창이 한 틱에 싣는 슬롯의 크기). 커서 점 97 비트 · 명령 길이 가변 정수를 포함한다
+        static constexpr int32   kMaxTriggers         = 6;                      ///< 의도 하나가 선 · 파일에 싣는 발동 상한. 넘는 발동은 보내는 쪽이 다음 틱에 싣는다(받는 쪽은 깨진 것으로 본다)
+        static constexpr float32 kAxisSteps           = 127.0f;                 ///< 축 1 의 정수 단계 수. 이동과 아날로그는 -127..127 정수로 싣는다(0 과 ±1 이 정확히 남는다)
+        static constexpr float32 kAngleStepsPerRadian = 10000.0f;               ///< 한 라디안의 정수 단계 수. 조종 회전은 0.0001 rad 간격 정수로 싣는다
 
         float2                 _move{};                                     ///< x 는 오른쪽, y 는 앞(-1..1, 길이 1 이하). 조종 요 기준이다
         float32                _moveUp{ 0.0f };                             ///< 위(+)와 아래(-). 수영, 비행, 사다리에 쓴다
@@ -114,6 +115,11 @@ namespace sw
         uint32                 _buttonDown{ 0 };                            ///< 누르고 있음(비트 = 스키마 순서)
         ControlViewTick        _viewTick{ ControlViewTick::makePresent() }; ///< 이 의도(누르고 있는 버튼)를 낼 때 보던 시각. 발동은 사건마다 자기 값이 있다
         vector<ControlTrigger> _listTrigger{};                              ///< 이번 틱에 발동한 사건들(누른 순서)
+        /// 포인터가 가리킨 땅의 월드 절대 점(디렉터 뷰의 커서)이고, 없으면 비어 있다. 화면 비율은 재생 때 창 크기 · 카메라가 달라 다른 땅을 가리키므로 월드 점을 싣는다.
+        /// float32 비트 그대로 싣는다(양자화 단계 없음). 파일 왕복이 무손실이라 실제 플레이와 재생의 답이 같은 비트다. 읽기가 거절하는 값(NaN · 무한대)은 `quantize` 가 비운다.
+        optional<float3> _cursorPoint{};
+        /// 이 틱 앞에 UI 가 낸 게임 상태 명령들(`ControlSystem::acceptCommand` 가 쌓은 바이트)이다. 명령 트랙(`ControlIntentHistory::kCommandTrackName`)에만 차고, 폰 의도는 비어 있어 1 비트만 쓴다.
+        vector<uint8> _listCommandByte{};
 
         /** @brief 버튼을 누르고 있는지입니다. 폰에 없는 버튼(비어 있음)이나 범위 밖이면 false 입니다. */
         bool isDown( optional<int32> buttonIndex ) const { return isInRange( buttonIndex ) && ( _buttonDown & ( 1u << *buttonIndex ) ) != 0; }

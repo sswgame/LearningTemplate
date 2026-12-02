@@ -20,7 +20,7 @@ list(FILTER list_game_framework_source EXCLUDE REGEX "/Developer/")
 # 클라이언트 전용 소스(Client/ — HUD · 마커 · 로딩 화면)는 전용 서버가, 서버 전용 소스(Server/ — 온라인 서버 조립, 서비스 호스트 · 메모리 저장소 · 캐시 · 버스 구현)는
 # 클라이언트 구성이, 개발 전용 소스는 배포가 짓지 않는다. 층 부분(아래 1-1)도 이 목록에서 고르므로 같이 빠진다(구성의 표 — cmake/Modules/Build/ExcludedSources.cmake).
 sw_filter_configuration_sources(list_game_framework_source)
-sw_allow_dev_headers(gameframework ${list_game_framework_source}) # 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · `Tests/` 소스만 본다(층 부분도 이 디렉터리라 함께 받는다)
+sw_allow_dev_headers(gameframework ${list_game_framework_source}) # 런타임은 `Dev/` 헤더를 보지 못하고 `Dev/` · 테스트 소스만 본다(층 부분도 이 디렉터리라 함께 받는다)
 
 # 리플렉션 대상 헤더는 소스와 **같은 목록**에서 고른다. 주의: 폴더를 이름으로 적어 모으면 최상위 폴더를 하나 더 만들 때 그 안의 REFLECT() 타입이
 # 조용히 등록되지 않는다 — 컴파일은 되고 역직렬화만 실패하므로 찾기 어렵다. (자동 훑기를 쓰지 않는 이유: 폴더 재귀가 Kits/ 까지 내려간다.)

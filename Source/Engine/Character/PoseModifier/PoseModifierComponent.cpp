@@ -32,7 +32,7 @@ namespace sw
             static void decomposeRigid( const float4x4& matrix, float3& outPosition, quaternion& outRotation )
             {
                 float3 scale{};
-                (void)matrix.decompose( scale, outRotation, outPosition );
+                (void)matrix.decomposeLossy( scale, outRotation, outPosition );
             }
 
             /**

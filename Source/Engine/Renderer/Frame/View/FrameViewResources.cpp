@@ -528,6 +528,7 @@ namespace sw
                     added._attachment             = output._attachment;
                     added._resource               = output._historyResource;
                 }
+                listHistory[matched]._blend = output._historyBlend;
                 ++matched;
             }
         }
@@ -722,7 +723,7 @@ namespace sw
         view._listPassDisabled.assign( listPass.size(), SW_FALSE );
         _listScratchWrittenAttachment.clear();
         bool bForwardSet = false;
-        // 기록을 쓰는지는 이 고르기 하나가 정한다 — 기록 첨부(`_bHistory`)를 쓰는 패스가 돌면 그 기록이 쌓인다(패스 종류를 보지 않는다). 다음 프레임의 `beginViewHistory` 가 읽는다.
+        // 기록을 쓰는지는 이 고르기 하나가 정한다 — 기록 첨부(`_history`)를 쓰는 패스가 돌면 그 기록이 쌓인다(패스 종류를 보지 않는다). 다음 프레임의 `beginViewHistory` 가 읽는다.
         syncAttachmentHistories( view );
         const auto markOutputHistories = [&view]( const RenderGraphPassDesc& pass )
         {
@@ -860,13 +861,14 @@ namespace sw
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
         const bool bAllocated = makeAttachments( view, aliasPlan );
         const bool bReleased  = ageAttachments( pool );
-        // 시간 누적 기록 — 도는 뷰만 있고, 오래 쉬어 출력을 놓은 뷰는 기록도 놓는다. 표본 번호는 기록마다 세고 기록을 버린 프레임에 처음부터 센다(`g_TemporalSample`).
+        // 시간 누적 기록 — 도는 뷰만 있고, 오래 쉬어 출력을 놓은 뷰는 기록도 놓는다. 표본 번호(`g_TemporalSample`)는 렌더러의 지터 위상이다(`FrameRecorder::bindOutputHistory`).
         // 셋업에서 만든다 — 패스 콜백(병렬 기록)이 만들고 bindless 에 등록하면 다른 스레드가 같은 레지스트리를 읽는 도중에 레지스트리가 resize 된다.
         for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
         {
             updateOutputHistory( pool, attachmentHistory._attachment, attachmentHistory._resource.c_str(), attachmentHistory._history );
+            // 기록 수렴 조건(`RenderHistoryConvergence`)의 진척이다. 텍스처가 없어 못 읽는 기록도 이번 표본만 남으므로 1 부터 다시 센다
             if ( attachmentHistory._history.isWritten() )
-                attachmentHistory._sampleIndex = attachmentHistory._history.isReset() ? 0u : attachmentHistory._sampleIndex + 1u;
+                attachmentHistory._accumulatedFrames = attachmentHistory._history.isReadable() ? attachmentHistory._accumulatedFrames + 1u : 1u;
         }
         // 사진 앞 정착(조건 `RenderTemporalAccumulation`): 시간 누적이 쌓인 정지 프레임 수. TAA 를 이번 프레임에 돌리는지는 위 고르기가 정했다(기록 첨부의 `markWritten`) —
         // TAA 가 없는 뷰는 TAA 기록 버림을 보지 않는다(그것만 보면 Forward 뷰의 정지 프레임이 늘 0 이었다).

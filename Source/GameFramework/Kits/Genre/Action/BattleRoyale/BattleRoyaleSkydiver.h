@@ -46,6 +46,8 @@ namespace sw
 
 namespace sw
 {
+    class StateIO;
+
     /** @brief 낙하 단계입니다. */
     enum class BattleRoyaleFallStage : uint8
     {
@@ -70,6 +72,8 @@ namespace sw
         [[nodiscard]] bool tryOpenParachute();
         /** @brief @p steer 방향(수평이며 길이는 1로 자른다)으로 조종하며 떨어집니다. */
         void update( float32 deltaTime, const float2& steer );
+        /** @brief 위치 · 땅 높이 · 단계를 그대로 싣습니다(읽기 · 쓰기 한 본문). 수치(`_settings`)는 카탈로그 것이라 싣지 않는다. 읽기 전에 `initialize` 로 같은 수치를 넣는다. */
+        void serializeState( StateIO& io );
 
         /** @brief 지금부터 @p steer 로 계속 조종하면 내릴 위치(높이는 땅 높이)를 예측합니다. */
         static float3 predictLanding( const BattleRoyaleFallDef& settings, const float3& position, float32 groundHeight, const float2& steer, BattleRoyaleFallStage stage );

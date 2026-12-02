@@ -193,7 +193,8 @@ namespace sw
                 continue;
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateUndeclared", _pType->_site,
                                     "'%#' has no state declaration - a value the game must get back (save, streaming, rollback, hot reload) is PROPERTY( RuntimeState ) "
-                                    "or SW_CODEC_STATE (carried by serializeState); a cache or per-frame value is SW_TRANSIENT.",
+                                    "or SW_CODEC_STATE (carried by serializeState; also a value the rules write after a tick and the next tick reads); "
+                                    "a value the next tick rewrites before reading (cache, per-frame scratch, handle) is SW_TRANSIENT.",
                                     owner );
             bValid = false;
         }

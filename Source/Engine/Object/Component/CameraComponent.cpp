@@ -187,7 +187,7 @@ namespace sw
         float3     worldScale{};
         quaternion worldRotation{};
         float3     worldTranslation{};
-        world.decompose( worldScale, worldRotation, worldTranslation );
+        (void)decomposeWorldMatrix( worldTranslation, worldRotation, worldScale );
         setWorldTransform( float4x4::makeTrs( eye, quaternion::makeFromYawPitchRoll( yaw, pitch, 0.0f ), worldScale ) );
     }
 

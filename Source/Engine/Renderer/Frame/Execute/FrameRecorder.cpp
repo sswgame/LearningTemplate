@@ -366,6 +366,7 @@ namespace sw
     {
         prepareShadowCacheLayerResource();
         registerViewResources( _state.getMainView() );
+        _state._passCbRing.beginView(); // 주 시점의 첫 패스가 제 ViewCB 를 올린다(앞서 그린 추가 뷰의 것을 쓰지 않는다)
         const IRHIDevice::PassRecordingScope recordingScope{ *pDevice };
         // 병렬 기록이 가능하면(백엔드 capability, TaskSubsystem, 레벨이 나올 만큼 컴파일된 그래프) 레벨마다 여러 리스트로 기록한다.
         // 첫 프레임처럼 그래프가 아직 컴파일되지 않았으면(getExecutionOrder() 가 비어 있으면) 직렬 경로로 간다.
@@ -407,6 +408,7 @@ namespace sw
         _bHasExecutedDepthPrepass.store( 0 );
         prepareShadowCacheLayerResource(); // 주 시점보다 먼저 그리는 뷰도 있다 — 층은 기록 전에
         registerViewResources( view );
+        _state._passCbRing.beginView(); // 이 뷰의 첫 패스가 제 ViewCB(뷰-투영 · 카메라 후처리)를 올린다
 
         const IRHIDevice::PassRecordingScope recordingScope{ *pDevice };
         pCmd->beginCommandList();
@@ -639,10 +641,10 @@ namespace sw
         const RenderGraphPassDesc* pJitterPass    = _pipelineResource.findTemporalJitterPass();
         const FrameViewHistory*    pJitterHistory = pJitterPass != nullptr ? findPassHistory( view, *pJitterPass ) : nullptr;
         const bool                 bJitter        = pJitterHistory != nullptr && pJitterHistory->isWritten() && pJitterHistory->isReset() == false;
-        // 주 시점의 TAA 기록이 새로 시작하면 렌더러의 지터 위상도 첫 표본부터다. 그 전에 흐른 프레임 수(앞 씬 · 대기)가 그림을 바꾸지 않는다.
-        // 쉬던 TAA 가 다시 도는 프레임도 기록을 버리므로 여기에 든다. TAA 가 없는 주 시점은 원점을 옮기지 않는다(옮기면 추가 뷰의 지터가 한 표본에 묶인다).
+        // 주 시점의 기록 첨부(TAA · 볼륨 구름 · 볼륨 안개)가 새로 시작하면 렌더러의 지터 위상도 첫 표본부터다. 그 전에 흐른 프레임 수(앞 씬 · 대기)가 그림을 바꾸지 않는다.
+        // 쉬던 패스가 다시 도는 프레임도 기록을 버리므로 여기에 든다. 기록 첨부가 쌓이지 않는 주 시점은 원점을 옮기지 않는다(옮기면 추가 뷰의 지터가 한 표본에 묶인다).
         // 추가 뷰는 원점을 옮기지 않고 같은 위상을 따른다. 늦게 생긴 뷰도 주 시점과 같은 프레임에 바퀴 처음에 닿아 사진 앞 정착이 모두를 함께 기다릴 수 있다.
-        if ( &view == _pMainView && pJitterHistory != nullptr && pJitterHistory->isWritten() && pJitterHistory->isReset() )
+        if ( &view == _pMainView && view.hasRestartedAttachmentHistory() )
             _state._temporalJitter.restart();
         // 지터는 렌더 공간 픽셀이다. 시간 업스케일이면 출력 픽셀마다 표본이 모이게 바퀴를 늘린다(`TemporalJitterSequence::computePhaseCount`).
         // 디더 문턱 오프셋도 이번 표본 번호로 정한다. TAA 가 없는 뷰는 0 이라 문턱이 고정이다.
@@ -671,17 +673,13 @@ namespace sw
         view._previousViewPosition = eye;
     }
 
-    void FrameRecorder::setIdentityWorld( FramePassContext& context )
-    {
-        context._world = float4x4::Identity;
-    }
-
     bool FrameRecorder::acquirePassCb( FramePassContext& context )
     {
         // 슬롯 하나를 잡는다. 패스 진입 때 한 번 부르고, 한 패스 안에서 상수가 바뀌는 반복(그림자 타일)은 반복마다 다시 부른다.
         // 못 잡으면(링 고갈) false — 부르는 쪽은 그 패스 · 타일을 그리지 않는다. 앞 슬롯으로 그리면 상수가 섞인다(링이 이유를 남겼다).
         // 그리기마다 슬롯을 잡는 패스(데칼 · 확장 요소 · 그림자 타일)의 객체당 상수 비용 — 패스 수보다 크게 늘면 인스턴스 버퍼로 옮길 후보다.
-        SW_PROFILE_COUNT( "RT.Bind.passCbAcquires", 1 );
+        // ViewCB · FrameCB 슬롯은 뷰 · 프레임마다 한 번이라 따로 센다(RT.Bind.cbAcquires.View · .Frame — `ShaderParameterBinder::resolveSharedConstantBuffer`).
+        ShaderParameterBinder::countConstantBufferAcquire( EngineConstantBuffer::Pass );
         return _state._passCbRing.acquire( context._passCb, context._passCbIndex );
         // 값은 드로우 직전 ShaderParameterBinder::bindGraphics 가 리플렉션 오프셋으로 채운다
         // (context._passValues 에 이미 프레임 시드가 들어 있으므로 따로 먼저 올릴 필요가 없다).

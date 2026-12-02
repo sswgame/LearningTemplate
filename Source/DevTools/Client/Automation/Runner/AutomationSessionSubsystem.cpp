@@ -318,6 +318,14 @@ namespace sw
             restoreStartWindowSize();
             // 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)도 새 프로세스처럼 — 에디터가 등록한 되돌리기를 부른다. 게임과 함께 사라질 상태는 아래 재시작이 비운다.
             (void)AutomationStageResetRegistry::resetAll();
+            // 패널 · 콘솔이 엔진 서브시스템에 써 둔 도구 상태(씬 뷰 보기 모드 · 프레임 디버거 멈춤 · 디버그 그리기 범주 · 믹서 버스 · 프로파일러 켬)는 패널을 새로 만들어도 남는다.
+            // 서브시스템이 `ToolState` 칸으로 쥐므로 칸마다 시작 값으로 돌아간다.
+            vector<Subsystem*> listSubsystem;
+            engine::collectInitializedSubsystems( listSubsystem );
+            for ( Subsystem* const pSubsystem : listSubsystem )
+            {
+                pSubsystem->resetToolState();
+            }
             // 앞 단계의 사본 폴더를 거둔다 — 패널 · 문서를 새로 만든 뒤라 연 파일이 없다. 남기면 이 프로세스의 색인 · Quick Open 이 원본과 같은 이름의 사본을 집는다.
             for ( const AutomationScratchFolder& folder : _pRunner->getScenario().getTestParams()._listScratchFolder )
             {

@@ -40,7 +40,8 @@ namespace sw
      * @brief 같은 오브젝트의 앞에 붙은 액션 어드벤처 디렉터의 지역 전투를 돌립니다. 적 수치는 게임 서비스 `MonsterCatalog` 다.
      * @details 전투가 열리면 디렉터가 게이트를 닫고(플레이어가 그 지역에 묶인다), 여기서 홀 → 보스 대기 → 보스를 돌린다. 닿은 피해(`MonsterStatsDef::_atk`)는 4분의 1 하트 단위로 디렉터에 준다.
      *          입력은 명령(`submitCombatInput`)으로 받는다 — 읽는 쪽 · 룸 그리기는 클라이언트 전용 `VelmoraEncounterViewComponent` 다.
-     *          싸움은 싣지 않는다(디렉터도 싣지 않는다) — 불러온 판은 그 지역에 다시 들어서며 처음부터 연다. 확장 팩을 끈 판이 확장 지역의 적 종을 모르는 바이트를 만나지 않는다.
+     *          싸움(단계 · 보스 지연 · 모인 누름 · 지역 · 룸)을 싣는다. 키 복원 · 리플레이가 싸움 중간에서 기록과 같게 잇는다.
+     *          룸은 길이가 붙은 구간에 실어, 확장 팩을 끈 판에서 그 지역이 표에 없으면 구간을 건너뛰고 싸움을 닫는다(디렉터가 플레이어를 일어설 지역으로 옮긴다).
      */
     REFLECT( Category = "Velmora", DisplayName = "Velmora Encounter Game Mode",
              Tooltip = "Runs the region fights (hall, boss) of the Adventure Game Mode in front of it on the same object with the ActionCombat room" )
@@ -50,6 +51,7 @@ namespace sw
         REFLECT_BODY();
 
         static constexpr FormatDesc kStateFormat{ "VLEN" };
+        static constexpr FormatDesc kRoomFormat{ "VLRM" }; ///< 룸 구간(지역이 표에서 빠진 판은 길이로 건너뛴다)
 
         VelmoraEncounterGameModeComponent();
         ~VelmoraEncounterGameModeComponent() override;
@@ -86,11 +88,12 @@ namespace sw
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
 
-        SW_TRANSIENT ActionCombatRoom _room;
-        SW_TRANSIENT Countdown        _bossDelay;
-        SW_TRANSIENT VelmoraPhase     _phase;
-        SW_TRANSIENT uint8            _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
-        SW_TRANSIENT uint8            _bDashQueued   : 1; ///< 다음 걸음이 쓸 대시 누름
-        [[maybe_unused]] uint8        _reserved      : 6;
+        SW_CODEC_STATE ActionCombatRoom _room;
+        SW_CODEC_STATE Countdown        _bossDelay;
+        SW_CODEC_STATE hashed_string    _region; ///< 싸움을 연 지역(룸 배치를 다시 세우는 정체). 탐험으로 돌아가도 다음 싸움까지 남는다
+        SW_CODEC_STATE VelmoraPhase     _phase;
+        SW_CODEC_STATE uint8            _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름
+        SW_CODEC_STATE uint8            _bDashQueued   : 1; ///< 다음 걸음이 쓸 대시 누름
+        [[maybe_unused]] uint8          _reserved      : 6;
     };
 } // namespace sw

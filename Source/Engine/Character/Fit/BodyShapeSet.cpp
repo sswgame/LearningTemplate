@@ -127,7 +127,7 @@ namespace sw
             float3     scale;
             quaternion rotation;
             float3     translation;
-            (void)local.decompose( scale, rotation, translation );
+            (void)local.decomposeLossy( scale, rotation, translation );
             scale = float3::multiply( scale, entry._scale );
             local = CharacterGeometryUtil::makeTransform( translation + entry._offset, rotation * makeRotation( entry ), scale );
         }

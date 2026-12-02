@@ -44,7 +44,7 @@ namespace sw
                 continue;
             }
             BitWriter           writer;
-            const bool          bWritten = LayoutSerializer::write( entry._state, writer );
+            const bool          bWritten = LayoutSerializer::write( entry, writer ); // 상태와 체크포인트를 함께 싣는다(키는 조각 머리와 같다)
             const vector<uint8> bytes( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
             if ( bWritten == false || bytes.size() > kMaxCircuitBytes )
             {
@@ -119,8 +119,8 @@ namespace sw
                     bytes.insert( bytes.end(), buffer.begin() + kChunkHeaderBytes, buffer.end() );
                 }
                 GimmickStateEntry entry;
-                entry._ownerKey = listChunk[begin]._ownerKey;
-                bRead           = LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), entry._state ) == LayoutReadResult::Ok;
+                // 몸의 키가 조각 머리의 키와 다르면 깨진 조각이다.
+                bRead = LayoutSerializer::read( bytes.data(), static_cast<int32>( bytes.size() ), entry ) == LayoutReadResult::Ok && entry._ownerKey == listChunk[begin]._ownerKey;
                 if ( bRead )
                     outState._listEntry.push_back( std::move( entry ) );
             }

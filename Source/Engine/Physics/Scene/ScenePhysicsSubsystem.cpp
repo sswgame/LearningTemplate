@@ -133,6 +133,7 @@ namespace sw
 namespace sw
 {
     SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Transform }, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
+    // 나눠 줄 이벤트는 `ScenePhysicsSubsystem` 가 든다 — 이 서브시스템은 들고 있는 것이 없다.
     SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform, SceneDataKind::AnimatorState, SceneDataKind::Navigation }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     struct ScenePhysicsSubsystem::FloorTracking
@@ -379,7 +380,7 @@ namespace sw
         return true;
     }
 
-    bool ScenePhysicsSubsystem::restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapObjectID )
+    bool ScenePhysicsSubsystem::restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context )
     {
         ByteReader          reader{ bytes.data(), bytes.size() };
         const float32       accumulator = reader.readFloat32();
@@ -393,7 +394,7 @@ namespace sw
         _stepTimer._accumulator   = accumulator;
         _stepCount                = stepCount;
         _pendingSimulationState3D = bytes3D;
-        _mapPendingObjectID       = mapObjectID;
+        _mapPendingObjectID       = context._mapObjectID;
         return true;
     }
 

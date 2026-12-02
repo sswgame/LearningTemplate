@@ -81,8 +81,11 @@ namespace sw
             /** @brief 루트 씬 컴포넌트의 절대 자리(@p origin 을 더한다) · 회전 · 히트박스(`getWorldBox`, 있으면)를 @p outPose 에 씁니다. */
             static void readPoseValues( const SceneComponent& root, const WorldOrigin& origin, AuthorityPose& outPose )
             {
-                outPose._position     = AbsolutePosition{ origin.toAbsolute( root.getWorldPosition() ) };
-                const quaternion rot  = root.getWorldMatrix().getRotation();
+                outPose._position = AbsolutePosition{ origin.toAbsolute( root.getWorldPosition() ) };
+                float3     worldPosition{};
+                quaternion rot{};
+                float3     worldScale{};
+                (void)root.decomposeWorldMatrix( worldPosition, rot, worldScale ); // 배율 축이 0 이면 회전은 단위 쿼터니언이다
                 outPose._rotation     = float4{ rot._x, rot._y, rot._z, rot._w };
                 outPose._bHasRotation = true;
                 AABB box;

@@ -21,7 +21,7 @@
 	<Expect watch="Foliage.CutCount" equals="0"/>
 	<AdvanceSimulation frames="120"/> <!-- 천이 걸려 처지는 2 초(결정적 시뮬레이션 시각) -->
 	<Expect watch="Cloth.HorizontalOffset" target="Flag" atMost="0.4"/>
-	<Screenshot file="weathergarden_clear.ppm" stability="Assets"/>
+	<Screenshot file="weathergarden_clear.ppm"/>
 
 	<!-- ② 풀베기 · 피 데칼 -->
 	<DevCommand line="exec Fighter play 1H_Melee_Attack_Slice_Horizontal"/>
@@ -40,7 +40,7 @@
 	<WaitUntil watch="Material.CollectionValue" target="engine/materials/weather.matparams.xml" key="Weather.y" near="0.9" tolerance="0.001" timeoutFrames="10"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-12 0 -12 12 4 2" atLeast="20" timeoutSeconds="4"/>
 	<WaitUntil watch="Cloth.HorizontalOffset" target="Flag" atLeast="0.5" timeoutSeconds="5"/>
-	<Screenshot file="weathergarden_storm.ppm" stability="Assets"/>
+	<Screenshot file="weathergarden_storm.ppm"/>
 	<ExpectImagesDiffer first="weathergarden_clear.ppm" second="weathergarden_storm.ppm" region="0,0,1,1" minDiffering="0.2"/>
 
 	<!-- ④ 실내 차폐 -->

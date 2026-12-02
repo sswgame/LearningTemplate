@@ -1,0 +1,101 @@
+<?asset guid="31d0cdb800db4224b0aa0137ca00158c"?>
+<Scene formatVersion="0" name="BoatMask">
+	<!-- 선체 마스크 시나리오(automation/boatmask)의 무대. 파도 없는 바다(수면 y 0) 아래로 가라앉힌 노 젓는 배 Sunk(정적 바디, 선체 윗면 y -0.15, 물 위로 나오는 조타륜은 감춘다)와,
+	     같은 깊이 · 같은 크기 · 같은 머티리얼에 마스크 볼륨이 없는 상자 PlainHull(x 40)을 둔다. 배 프리팹의 선체 마스크(MaskVolumeComponent)가 물 표면을 끄면
+	     Sunk 위에는 물이 그려지지 않고 PlainHull 위에는 물이 덮인다. 두 선체 말고는 물 위로 나온 것이 없어 두 장의 차이는 마스크뿐이다. -->
+	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
+		<_cellGrid _cellSize="0" _loadingRadius="0" />
+	</SceneSettings>
+	<entities>
+		<entity id="1" name="Camera">
+			<GameObject _schemaVersion="0" _name="Camera" _bActive="true">
+				<_listComponent>
+					<CameraComponent _localID="17709685451340727998" _localPosition="0,12,-2"
+					                 _localRotation="1.4,0,0"
+					                 _localScale="1,1,1"
+					                 _attachOwner="None"
+					                 _attachComponent="None"
+					                 _fovY="40.107045"
+					                 _nearZ="0.1"
+					                 _farZ="200"
+					                 _orthoHeight="10"
+					                 _priority="0"
+					                 _role="Game"
+					                 _bOrthographic="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="2" name="Sun">
+			<GameObject _schemaVersion="0" _name="Sun" _bActive="true">
+				<_listComponent>
+					<DirectionalLightComponent _localID="51927904365891271" _localPosition="0,10,0"
+					                           _localRotation="0.9,-2.2,0"
+					                           _localScale="1,1,1"
+					                           _attachOwner="None"
+					                           _attachComponent="None"
+					                           _color="1,0.95,0.85,1"
+					                           _intensity="1.3"
+					                           _ambient="0.35"
+					                           _shadowExtent="40"
+					                           _shadowDistance="80"
+					                           _bCastShadow="false" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="3" name="Sea">
+			<GameObject _schemaVersion="0" _name="Sea" _bActive="true">
+				<_listComponent>
+					<WaterBodyComponent _localID="5729965392566960456" _localPosition="20,0,0"
+					                    _localRotation="0,0,0"
+					                    _localScale="1,1,1"
+					                    _attachOwner="None"
+					                    _attachComponent="None"
+					                    _shape="Lake"
+					                    _materialPath="guid:1546675df109d0a941207e13ed3a21b6"
+					                    _size="120,60"
+					                    _cellSize="2"
+					                    _riverWidth="6"
+					                    _flowSpeed="0"
+					                    _flowDirection="0"
+					                    _shallowColor="0.349,0.701,0.701,0.35"
+					                    _deepColor="0.1,0.313,0.437,0.92"
+					                    _skyColor="0.55,0.7,0.85,1"
+					                    _deepDepth="4"
+					                    _foamWidth="0.35"
+					                    _rippleStrength="0.35"
+					                    _bUnderwaterFog="true"
+					                    _fogColor="0.05,0.2,0.25,1"
+					                    _fogDensity="0.15">
+						<_listWave />
+					</WaterBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="10" name="Sunk" prefab="guid:f637b3e64fda9f78df809910d04ba2aa">
+			<PrefabOverrides>
+				<Override key="#63e709ac676dd304">
+					<RigidBodyComponent _localPosition="0,-0.5,0" _localRotation="0,0,0" _bodyType="Static" />
+				</Override>
+				<Override key="#0244dbc8807cd7a1">
+					<MeshComponent _bVisible="false" />
+				</Override>
+			</PrefabOverrides>
+		</entity>
+		<entity id="11" name="PlainHull">
+			<GameObject _schemaVersion="0" _name="PlainHull" _bActive="true">
+				<_listComponent>
+					<MeshComponent _localID="163493842152903304" _localPosition="40,-0.5,0"
+					               _localRotation="0,0,0"
+					               _localScale="2,0.7,6"
+					               _attachOwner="None"
+					               _attachComponent="None"
+					               _meshID="Cube"
+					               _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b"
+					               _boundsRadius="0.866"
+					               _gpuSpinSeed="0"
+					               _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+	</entities>
+</Scene>

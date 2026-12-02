@@ -108,15 +108,19 @@ class StdContainerBuildJob(Job):
         return True
 
 
-class SanitizerCpuJob(Job):
-    """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서. 진 ctest 이름을 `cpu.nogpu` 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다."""
-
-    name = "ASan nogpu"
-    record = "nogpu"
+class CpuFailedTestsJob(Job):
+    """진 테스트 이름을 `cpu.<기록>` 칸에 적는 cpu 갈래 — --rerun-failed 가 cpu 를 고르면 칸마다 그 이름만 제 거르개로 다시 돈다(`list_rerun_targets` 가 모은다)."""
 
     @property
     def failed_record(self) -> str:
         return f"{CpuStage.record}.{self.record}"
+
+
+class SanitizerCpuJob(CpuFailedTestsJob):
+    """ASan ctest -L nogpu — 단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서. 진 ctest 이름을 `cpu.nogpu` 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 이름만 -R 로 돈다."""
+
+    name = "ASan nogpu"
+    record = "nogpu"
 
     def run(self, shell: StageContext) -> bool:
         list_rerun = shell.find_rerun_tests(self.failed_record)
@@ -144,23 +148,42 @@ class SanitizerCpuJob(Job):
         shell.write_line(f"App --test: {run} case run(s), {failed} failed, {skipped} skipped ({len(list_run)} report(s))")
 
 
-class ServerUnitJob(Job):
+class ServerUnitJob(CpuFailedTestsJob):
+    """서버 Release 단위(Server --test). 보고(--test-report)의 진 케이스 이름을 `cpu.server` 칸에 적고, --rerun-failed 가 그 칸을 고르면 그 케이스만 --test-filter 로 돈다."""
+
     name = "server unit · shipping"
     record = "server"
+    report = f"build/{SERVER.preset}/Testing/Reports/verify.unit.json"
 
     def run(self, shell: StageContext) -> bool:
         log = f"build/{SERVER.preset}/Testing/Logs/verify.unit.log"
+        report = shell.root / self.report
+        list_rerun = shell.find_rerun_tests(self.failed_record)
         shell.announce("server unit")
-        code = shell.run([f"build/{SERVER.preset}/Bin/Server.exe", "--test", "-unattended"], log)
+        if not shell.options.dry_run:
+            report.unlink(missing_ok=True)   # 크래시로 보고를 못 쓰면 앞 실행의 진 케이스를 읽지 않게
+        # 보고 경로는 절대 경로로 — 상대 경로는 서버의 작업 폴더 기준이라 이 프로세스의 작업 폴더와 다를 수 있다
+        code = shell.run([f"build/{SERVER.preset}/Bin/Server.exe", "--test", "-unattended", f"--test-report={report.as_posix()}",
+                          *([f"--test-filter={','.join(list_rerun)}"] if list_rerun else [])], log)
         shell.write_line(f"server unit exit={code}")
         shell.show_matches(log, "case run")
         shell.show_result_line(log)
+        shell.record_failed_tests(self.failed_record, [] if code == 0 else self.list_failed_cases(report))
         if code != 0:
             return False
 
         # 배포 빌드 · 기동은 build 단계의 ShippingBuildJob 몫이다. build 가 돌았거나 그 통과 기록이 이 커밋을 덮으면 끝났고,
         # --from 이 건너뛰고 기록도 덮지 못했을 때(면제, `skipped_records`)만 여기서 짓고 띄운다.
         return BuildStage.record not in shell.skipped_records or run_shipping_check(shell)
+
+    @staticmethod
+    def list_failed_cases(report: Path) -> list[str]:
+        """보고의 진 케이스 이름. 보고가 없거나 읽지 못하면(크래시 · 새니타이저 중단) 빈 것이라 칸을 지워 다음 --rerun-failed 가 전체를 돈다."""
+        try:
+            list_item = read_test_report(report, ReportKind.UnitTest)[ReportKey.items]
+        except (OSError, ValueError, KeyError):
+            return []
+        return [str(item[ReportKey.name]) for item in list_item if item.get(ReportKey.result) == "Failed" and item.get(ReportKey.name)]
 
 
 class ExtensionTestsJob(Job):
@@ -180,7 +203,7 @@ class ExtensionTestsJob(Job):
 
 
 class ShaderWarmJob(Job):
-    """지난 Release 체인의 셰이더 요청 기록(체인 자식마다 하나 — IntegrationTests/Scenario/CMakeLists.txt 의 `-shader-request-log`)만 컴파일해 그 빌드 폴더의 셰이더 DDC 를 네 백엔드 모두 데운다
+    """지난 Release 체인의 셰이더 요청 기록(체인 자식마다 하나 — Test/Integration/Scenario/CMakeLists.txt 의 `-shader-request-log`)만 컴파일해 그 빌드 폴더의 셰이더 DDC 를 네 백엔드 모두 데운다
     (언리얼 Shader Pipeline Cache 의 미리 컴파일 자리). 셰이더 · 공용 hlsli 를 고친 묶음도 GPU 단계가 캐시 미스 컴파일을 떠안지 않는다(2026-11-19: dx11 empty 체인 19 분 중
     FXC 559 개 — 캐시가 차면 74 초). 전체 굽기는 5 만 개를 넘어 넣지 않는다."""
 
@@ -438,9 +461,10 @@ def list_stages() -> list[Stage]:
     return [value() for value in globals().values() if inspect.isclass(value) and issubclass(value, Stage) and value.__module__ == __name__]
 
 
-def list_rerun_targets(no_linux: bool = False) -> list[tuple[str, str]]:
-    """--rerun-failed 가 고를 수 있는 (진 이름 기록 칸, 그 칸을 적는 단계) — 단계 차례대로. 진 이름을 적는 일을 더하면 여기에 더한다. --no-linux 면 linux 칸은 고르지 않는다."""
-    return [(SanitizerCpuJob().failed_record, CpuStage.name), (GpuReleaseStage.record, GpuReleaseStage.name), *([] if no_linux else [(LinuxStage.record, LinuxStage.name)])]
+def list_rerun_targets(no_linux: bool = False) -> list[tuple[str, tuple[str, ...]]]:
+    """--rerun-failed 가 고를 수 있는 (단계, 그 단계가 진 이름을 적는 기록 칸들) — 단계 차례대로. cpu 칸은 `CpuFailedTestsJob` 갈래에서 모은다. --no-linux 면 linux 는 고르지 않는다."""
+    list_cpu = tuple(step.failed_record for step in CpuStage.steps if isinstance(step, CpuFailedTestsJob))
+    return [(CpuStage.name, list_cpu), (GpuReleaseStage.name, (GpuReleaseStage.record,)), *([] if no_linux else [(LinuxStage.name, (LinuxStage.record,))])]
 
 
 def list_records_before(name: str) -> list[str]:

@@ -251,9 +251,11 @@ namespace sw
          *          @p listShadowTileElement(점광과 스폿 그림자 타일)는 라이트 뒤에 붙고 `getCount` 에 들지 않습니다.
          *          @p pProbeElements(라이트 프로브 SH9 · 반사 프로브 텍셀, `LightProbeElementBuilder`)는 따로 프로브 버퍼(t13)로 올라갑니다. 불변 공유 값이라 베끼지 않고,
          *          지난번에 올린 묶음과 같은 포인터면 다시 올리지 않는다(실시간 볼륨이 있어 컴퓨트가 버퍼를 쓰는 프레임은 예전처럼 올린다 — 0 자리를 다시 깐다).
+         * @param listMaskVolumeElement 마스크 볼륨 원소(`MaskVolumeComponent::collectGPUElements`, binding_slots.hlsli 10 절 SW_MASK_*). 그림자 타일 뒤에 붙고 `getCount` 에 들지 않는다.
          * @param bProbeWritable 실시간 프로브 볼륨이 있어 컴퓨트(`probe_update.hlsl`)가 프로브 버퍼를 쓴다 — 프로브 버퍼가 UAV 가 있는 기본 힙 버퍼가 된다.
          */
-        void populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const shared_ptr<const vector<float4>>& pProbeElements, bool bProbeWritable );
+        void populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const vector<GPULight>& listMaskVolumeElement,
+                       const shared_ptr<const vector<float4>>& pProbeElements, bool bProbeWritable );
 
         /**
          * @brief 라이트 버퍼를 올리고, 뷰마다 라이트 그리드를 준비합니다.
@@ -291,8 +293,12 @@ namespace sw
         uint32 getGridBase( uint32 gridIndex ) const { return gridIndex < _listGridBase.size() ? _listGridBase[gridIndex] : constant::invalid_index::kUint32; }
         /** @brief 이번 프레임의 그리드 버퍼(t12)입니다. 생산자가 CPU 면 동적 버퍼, GPU 면 기본 힙 버퍼입니다. 그리드가 없으면 nullptr 입니다. */
         const RHIStructuredBuffer* findGridBuffer() const;
-        /** @brief 셰이더에 걸 수 있는 상태인지 확인합니다. */
-        bool isBindable() const { return _count > 0 && _buffer._buffer != nullptr && _buffer._srv != kInvalidDescriptorIndex; }
+        /** @brief 마스크 볼륨의 첫 원소 번호입니다(PassCB `g_SwMaskVolumeFirst`). */
+        uint32 getMaskVolumeFirst() const { return _maskVolumeFirst; }
+        /** @brief 이번 프레임에 올린 마스크 볼륨 수입니다(PassCB `g_SwMaskVolumeCount`). */
+        uint32 getMaskVolumeCount() const { return _maskVolumeCount; }
+        /** @brief 셰이더에 걸 수 있는 상태인지 확인합니다. 빛이 없어도 마스크 볼륨이 있으면 건다. */
+        bool isBindable() const { return ( _count > 0 || _maskVolumeCount > 0 ) && _buffer._buffer != nullptr && _buffer._srv != kInvalidDescriptorIndex; }
         /** @brief 라이트 프로브 SH9 · 반사 프로브 · 스카이 라이트 버퍼(t13)입니다. 이번 프레임에 올린 원소가 없으면 nullptr 입니다(볼륨 원소도 목록에 없고 스카이 라이트도 없다). */
         const RHIStructuredBuffer* findProbeBuffer() const;
         /** @brief 프로브 갱신 컴퓨트가 프로브 버퍼를 쓰는 UAV 입니다. 이번 프레임에 쓸 수 없으면(실시간 볼륨이 없다 · 버퍼가 없다 · 백엔드가 UAV 를 거절했다) `kInvalidDescriptorIndex` 입니다. */
@@ -342,6 +348,7 @@ namespace sw
         vector<GPULight>                 _listLightScratch;                        ///< 이번 프레임의 CPU 라이트(`populate` 가 담고 `update` 가 상한을 맞춰 올린다)
         vector<uint32>                   _listSourceToUploaded;                    ///< 상한을 넘은 프레임의 목록 번호 → 올라간 번호(넘지 않았으면 비었다 — 번호가 그대로다)
         vector<GPULight>                 _listTileScratch;                         ///< 이번 프레임의 그림자 타일 원소(`populate` 가 담는다)
+        vector<GPULight>                 _listMaskScratch;                         ///< 이번 프레임의 마스크 볼륨 원소(`populate` 가 담는다, 타일 뒤에 붙는다)
         vector<GPULight>                 _listUploadScratch;                       ///< CPU 라이트 · GPU 구간(죽은 라이트) · 그림자 타일을 이어 붙여 한 번에 업로드하는 임시 버퍼(프레임마다 다시 쓴다)
         vector<GPULight>                 _listUploadedLight;                       ///< 라이트 버퍼에 지난번에 올린 내용(바뀐 구간만 올리려고 견준다 — `_listUploadScratch` 와 바꿔 쓴다)
         vector<RHIBufferCopyRegion>      _listScratchRegion;                       ///< 바뀐 구간 조각(라이트 · 프로브가 프레임마다 다시 쓴다)
@@ -356,6 +363,8 @@ namespace sw
         uint32                           _count{ 0 };                              ///< 셰이더가 보는 라이트 수 = CPU 라이트 + GPU 구간
         uint32                           _cpuCount{ 0 };                           ///< 올라간 CPU 라이트 수(= GPU 구간의 첫 번호)
         uint32                           _gpuLightCount{ 0 };                      ///< 받은 GPU 구간의 슬롯 수
+        uint32                           _maskVolumeFirst{ 0 };                    ///< 올린 버퍼 안 마스크 볼륨의 첫 원소
+        uint32                           _maskVolumeCount{ 0 };                    ///< 올린 마스크 볼륨 수(못 올렸으면 0)
         uint32                           _gpuGridViewCount{ 0 };                   ///< GPU 생산자가 이번 프레임에 채울 뷰 수
         LightGridProducer                _gridProducer{ LightGridProducer::None }; ///< 이번 프레임에 그리드 버퍼를 채운 쪽
         /// @brief 상한 초과 경고를 한 번만 남기기 위한 표시입니다.

@@ -157,7 +157,20 @@ namespace sw
     };
 
     /**
-     * @brief 엔진이 채우는 PassCB 필드입니다(binding.hlsli 의 `PassCB`). 이름(`g_<열거자>`)은 `shaderslot::kPassConstantNames` 가 든다.
+     * @brief 엔진 상수 버퍼입니다. 갱신 빈도로 나눈다(binding_slots.hlsli 1 절 — 언리얼 View · 패스 유니폼 버퍼, 유니티 SRP UnityPerFrame · UnityPerCamera).
+     * @details 선언 이름 · 레지스터는 `shaderslot::kEngineConstantBuffers` 가 든다. 바인더는 셰이더 리플렉션의 버퍼 이름으로 칸을 이 열거자에 나눈다(`ShaderBindingLayout::getEngineCbPlan`).
+     */
+    enum class EngineConstantBuffer : uint8
+    {
+        Pass,  ///< b0. 패스마다 올린다
+        View,  ///< b3. 뷰마다 한 번 올리고 그 뷰의 패스가 같은 슬롯을 건다
+        Frame, ///< b4. 프레임마다 한 번 올리고 모든 뷰 · 패스가 같은 슬롯을 건다
+        Count,
+    };
+
+    /**
+     * @brief 엔진이 채우는 상수 버퍼 필드입니다(binding.hlsli 1 절의 FrameCB · ViewCB · PassCB). 이름(`g_<열거자>`)은 `shaderslot::kPassConstantNames` 가,
+     *        드는 버퍼는 `PassConstantInfo::getBuffer` 가 든다.
      * @details 이름 문자열을 곳곳에 적으면 셰이더 필드와 어긋나도 값이 조용히 빠진다(바인더가 모르는 이름은 건너뛴다). 그래서 열거자로만 고르고,
      *          쿠킹의 계약 검사가 PassCB 를 읽는 셰이더마다 표의 이름이 모두 필드로 있는지와 필드마다 표에 있는지를 본다(ShaderBindingValidatorIssue). 번호가 붙은 필드(캐스케이드 ·
      *          그레이딩)는 열거자가 이어져 있어 첫 열거자와 서수로 고르고, 묶음 크기는 `PassConstantInfo::getRunLength` 로 맞춘다. `g_<역할>Index` 는 엔진 텍스처 표에서 나와 여기 없다.
@@ -172,7 +185,6 @@ namespace sw
         ViewPosition,         ///< 이번에 이 뷰를 그리는 눈의 월드 위치(xyz, 머티리얼 그래프 CameraPosition 노드)
         TemporalJitter,       ///< 이번 프레임 투영 지터(xy, NDC — 화면 속도가 뺀다)와 디더 문턱 오프셋(z, `TemporalJitterSequence::getDitherOffset`)
         TextureMipBias,       ///< 머티리얼 텍스처 밉 바이어스(x = log2(렌더 높이 / 출력 높이), `FrameRecorder::computeTextureMipBias`)
-        World,
         KeyLightDirIntensity,
         KeyLightColor,
         SkyZenith, ///< 하늘 그러데이션(스카이 패스, 배치는 `SkyGradient` 머리 주석): 천정(rgb, w 지수) · 지평선(rgb) · 땅(rgb, w 세기)
@@ -269,6 +281,8 @@ namespace sw
         SwBatchCount,                 ///< 씬 배치 표(g_SwBatches)의 원소 수
         SwLightCount,                 ///< 씬 라이트 버퍼의 빛 원소 수. 0 이면 셰이더가 빛을 돌지 않는다(앰비언트만)
         SwLightElementCount,          ///< 씬 라이트 버퍼의 전체 원소 수(빛 + 그림자 타일 원소). 셰이더가 그 밖을 읽지 않는다(LightBuffer::loadElement)
+        SwMaskVolumeFirst,            ///< 라이트 버퍼 안 마스크 볼륨의 첫 원소(그림자 타일 뒤, `GPULightBuffer::getMaskVolumeFirst`)
+        SwMaskVolumeCount,            ///< 마스크 볼륨 원소 수. 0 이면 셰이더가 읽지 않는다(mask_volume.hlsli MaskVolume::isMasked)
         SwLightGridBase,              ///< 지금 뷰의 라이트 그리드 첫 단어. 없으면 constant::invalid_index::kUint32 이고 셰이더는 목록 전체를 돈다
         SwLightGridWordCount,         ///< 라이트 그리드 버퍼의 단어 수. 셰이더가 그 밖을 읽지 않는다(LightGrid::loadWord)
         SwLightProbeElementCount,     ///< 라이트 프로브 버퍼의 원소(float4) 수. 셰이더가 그 밖을 읽지 않는다
@@ -283,6 +297,136 @@ namespace sw
     {
         /** @brief 이어진 열거자 [@p first, @p last] 의 수입니다. 번호가 붙은 필드 묶음의 크기를 static_assert 로 맞출 때 쓴다. */
         [[nodiscard]] static constexpr uint32 getRunLength( PassConstant first, PassConstant last ) { return static_cast<uint32>( last ) - static_cast<uint32>( first ) + 1u; }
+        /**
+         * @brief 칸이 드는 엔진 상수 버퍼입니다. binding.hlsli 의 선언 자리와 같아야 한다(굽기 검사 ShaderBindingValidatorIssue 가 대조한다).
+         * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updatePassConstants`)만 쓰면 Frame, 뷰 시드(`FrameRecorder::applyView*`)만 쓰면 View 이고,
+         *          패스 기록 중에 고쳐 쓰는 칸(플래그 · 원본 텍셀 · 볼륨 안개 · 볼륨 구름 · 기록 표본 · 확장 패스가 빌리는 외곽선 색)은 Pass 다.
+         *          View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 쓴 값은 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
+         *          `default:` 가 없어 열거자를 더하면 여기서 컴파일이 멈춘다(`-Werror=switch`) — 버퍼를 고르지 않은 칸이 생기지 않는다.
+         */
+        [[nodiscard]] static constexpr EngineConstantBuffer getBuffer( PassConstant constant )
+        {
+            switch ( constant )
+            {
+                case PassConstant::KeyLightDirIntensity:
+                case PassConstant::KeyLightColor:
+                case PassConstant::SkyZenith:
+                case PassConstant::SkyHorizon:
+                case PassConstant::SkyGround:
+                case PassConstant::SkyAtmosphereRayleigh:
+                case PassConstant::SkyAtmosphereMie:
+                case PassConstant::SkyAtmosphereGeometry:
+                case PassConstant::SkyCloudShape:
+                case PassConstant::SkyCloudWind:
+                case PassConstant::SkyCloudColor:
+                case PassConstant::SkyCloudSun:
+                case PassConstant::SkyCloudAmbient:
+                case PassConstant::SkyCloudGround:
+                case PassConstant::SkyLight:
+                case PassConstant::FogColorDensity:
+                case PassConstant::FogHeightParams:
+                case PassConstant::FogInscatter:
+                case PassConstant::SurfaceDeformParams:
+                case PassConstant::MaterialGlobalWeather:
+                case PassConstant::MaterialGlobalRain:
+                case PassConstant::MaterialGlobalEnvironment:
+                case PassConstant::PreviousEnvironmentTime:
+                case PassConstant::RainOcclusionViewProj:
+                case PassConstant::RainOcclusionParams:
+                    return EngineConstantBuffer::Frame;
+                case PassConstant::ViewProj:
+                case PassConstant::InvViewProj:
+                case PassConstant::PreviousViewProj:
+                case PassConstant::PreviousViewPosition:
+                case PassConstant::ViewPosition:
+                case PassConstant::TemporalJitter:
+                case PassConstant::TextureMipBias:
+                case PassConstant::ShadowParams:
+                case PassConstant::ShadowCascadeLayout:
+                case PassConstant::ShadowCascade0:
+                case PassConstant::ShadowCascade1:
+                case PassConstant::ShadowCascade2:
+                case PassConstant::ShadowCascade3:
+                case PassConstant::ShadowFilter:
+                case PassConstant::ContactShadowLights:
+                case PassConstant::BloomParams:
+                case PassConstant::CameraGrade:
+                case PassConstant::CameraFrame:
+                case PassConstant::DisplayOutput:
+                case PassConstant::CameraLens:
+                case PassConstant::CameraOcclusionHole:
+                case PassConstant::GradeWhiteBalance0:
+                case PassConstant::GradeWhiteBalance1:
+                case PassConstant::GradeWhiteBalance2:
+                case PassConstant::GradeShadowsSaturation:
+                case PassConstant::GradeShadowsContrast:
+                case PassConstant::GradeShadowsGamma:
+                case PassConstant::GradeShadowsGain:
+                case PassConstant::GradeShadowsOffset:
+                case PassConstant::GradeMidtonesSaturation:
+                case PassConstant::GradeMidtonesContrast:
+                case PassConstant::GradeMidtonesGamma:
+                case PassConstant::GradeMidtonesGain:
+                case PassConstant::GradeMidtonesOffset:
+                case PassConstant::GradeHighlightsSaturation:
+                case PassConstant::GradeHighlightsContrast:
+                case PassConstant::GradeHighlightsGamma:
+                case PassConstant::GradeHighlightsGain:
+                case PassConstant::GradeHighlightsOffset:
+                case PassConstant::GradeParams:
+                case PassConstant::GradeLUT:
+                case PassConstant::LensParams:
+                case PassConstant::GrainParams:
+                case PassConstant::BloomLens:
+                case PassConstant::FlareTint:
+                case PassConstant::SSRParams:
+                case PassConstant::OutlineParams:
+                case PassConstant::ViewRectScale:
+                case PassConstant::ViewRectSize:
+                case PassConstant::OutputRectSize:
+                case PassConstant::TemporalUpscale:
+                    return EngineConstantBuffer::View;
+                case PassConstant::LightViewProj:
+                case PassConstant::OutlineColor:
+                case PassConstant::SourceTexel:
+                case PassConstant::SkyCloudVolume:
+                case PassConstant::TemporalSample:
+                case PassConstant::FogVolumeParams:
+                case PassConstant::FogVolumeTemporal:
+                case PassConstant::FogDebugParams:
+                case PassConstant::PostProcessMaterial:
+                case PassConstant::DecalFirst:
+                case PassConstant::DecalCount:
+                case PassConstant::LensFlareTexture:
+                case PassConstant::LensFlareFirst:
+                case PassConstant::DeferredTileCapacity:
+                case PassConstant::ReflectionHZBParams:
+                case PassConstant::Flags:
+                case PassConstant::SwInstanceCount:
+                case PassConstant::SwVisibleSlotCount:
+                case PassConstant::SwVisiblePerSlot:
+                case PassConstant::SwShadowTileCount:
+                case PassConstant::SwMorphVertexCount:
+                case PassConstant::SwSkinResultOffsetCount:
+                case PassConstant::SwSkinResultShift:
+                case PassConstant::SwSkinPreviousShift:
+                case PassConstant::SwPreviousInstanceWorldCount:
+                case PassConstant::SwBatchCount:
+                case PassConstant::SwLightCount:
+                case PassConstant::SwLightElementCount:
+                case PassConstant::SwMaskVolumeFirst:
+                case PassConstant::SwMaskVolumeCount:
+                case PassConstant::SwLightGridBase:
+                case PassConstant::SwLightGridWordCount:
+                case PassConstant::SwLightProbeElementCount:
+                case PassConstant::SwVertexAnimationCount:
+                case PassConstant::SwVertexAnimationTime:
+                case PassConstant::SwMaterialTime:
+                case PassConstant::Count:
+                    return EngineConstantBuffer::Pass;
+            }
+            return EngineConstantBuffer::Pass;
+        }
     };
     static_assert( PassConstantInfo::getRunLength( PassConstant::ShadowCascade0, PassConstant::ShadowCascade3 ) == SW_SHADOW_CASCADE_MAX,
                    "캐스케이드 상수 열거자 수가 캐스케이드 상한(SW_SHADOW_CASCADE_MAX)과 다르다" );
@@ -294,6 +438,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         inline constexpr uint32 kPassConstantBuffer      = SW_SLOT_PASS_CB;
         inline constexpr uint32 kMaterialConstantBuffer  = SW_SLOT_MATERIAL_CB;
+        inline constexpr uint32 kViewConstantBuffer      = SW_SLOT_VIEW_CB;
+        inline constexpr uint32 kFrameConstantBuffer     = SW_SLOT_FRAME_CB;
         inline constexpr uint32 kComputeConstantBuffer   = SW_SLOT_COMPUTE_CB;
         inline constexpr uint32 kConstantBufferSlotCount = SW_CB_SLOT_COUNT;
         /// @brief setComputeRootConstants 전용 루트/푸시 상수입니다. DX12 는 b0 space2, Vulkan 은 푸시 상수, DX11 과 GL 은 UBO 로 에뮬레이션합니다.
@@ -615,7 +761,7 @@ namespace sw
         /**
          * @brief DX12 루트 시그니처 예산입니다. 언리얼 FD3D12RootSignature 와 같은 배치로, CB 는 루트 CBV 이고 t/u 슬롯은 디스크립터 테이블입니다.
          * @details 루트 시그니처는 64 dword 다. 루트 디스크립터는 2, 테이블은 1, 루트 상수는 dword 수만큼 든다.
-         *          CB 셋(3×2) + 테이블 셋(3×1) + 루트 상수(16) = 25 다. t/u 슬롯 수는 테이블 안에서 늘어나므로 예산에 들지 않는다
+         *          CB 다섯(5×2) + 테이블 셋(3×1) + 루트 상수(16) = 29 다(https://learn.microsoft.com/en-us/windows/win32/direct3d12/root-signature-limits). t/u 슬롯 수는 테이블 안에서 늘어나므로 예산에 들지 않는다
          *          (t/u 를 루트 디스크립터로 두면 슬롯 하나가 2 dword 라 슬롯을 늘릴 여지가 없다).
          */
         namespace dx12
@@ -724,6 +870,8 @@ namespace sw
         namespace cbname
         {
             inline constexpr const utf8* kPass      = "PassCB";
+            inline constexpr const utf8* kView      = "ViewCB";
+            inline constexpr const utf8* kFrame     = "FrameCB";
             inline constexpr const utf8* kMaterial  = "MaterialCB";
             inline constexpr const utf8* kCull      = "CullParams";
             inline constexpr const utf8* kAnimation = "AnimationParams"; ///< instance_animation.hlsl 의 컴퓨트 CB(b0)
@@ -732,12 +880,42 @@ namespace sw
             inline constexpr const utf8* kRootConstants = "SwRootConstants";
         } // namespace cbname
 
+        /** @brief 엔진 상수 버퍼 하나의 선언 이름(리플렉션 매칭 키)과 레지스터 b# 입니다. */
+        struct EngineConstantBufferRow
+        {
+            const utf8* _pName;
+            uint32      _slot;
+        };
+        inline constexpr EnumArray<EngineConstantBuffer, EngineConstantBufferRow> kEngineConstantBuffers = makeKeyedEnumTable<EngineConstantBuffer, EngineConstantBufferRow>( {
+            { EngineConstantBuffer::Pass,   { cbname::kPass, kPassConstantBuffer }},
+            { EngineConstantBuffer::View,   { cbname::kView, kViewConstantBuffer }},
+            {EngineConstantBuffer::Frame, { cbname::kFrame, kFrameConstantBuffer }},
+        } );
+        /** @brief cbuffer 이름 @p name 이 엔진 상수 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획 · 굽기 검사가 같은 대조를 쓴다). */
+        [[nodiscard]] inline bool findEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
+        {
+            for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
+            {
+                if ( name == string_view( kEngineConstantBuffers[buffer]._pName ) )
+                {
+                    outBuffer = buffer;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /**
          * @brief 풀스크린 패스가 PassCB 끝에 덧붙이는 칸(`SW_PASS_CB_USER_PARAMS`) 바로 앞의 표지 필드입니다. C++ 는 채우지 않습니다.
          * @details 굽기 검사는 PassCB 필드마다 C++ 가 채우는지 보는데, 덧붙인 칸은 패스 정의가 이름으로 채우므로 이 필드의 오프셋부터 뺀다.
          *          덧붙인 칸이 없는 셰이더에는 표지도 없어서, 엔진 칸 어디에 필드를 더하든 표에 없으면 걸린다.
          */
         inline constexpr const utf8* kPassUserParamsBegin = "g_PassUserParamsBegin";
+        /**
+         * @brief 모듈 확장 패스의 메시 요소 월드 행렬 칸입니다. 확장 셰이더가 `SW_PASS_CB_USER_PARAMS` 로 선언하고 렌더러가 요소마다 채운다(`FrameRecorder::drawExtensionElements`).
+         * @details 요소는 제 상수 때문에 요소마다 PassCB 슬롯을 따로 잡는다. 엔진 칸에 드로우 행렬을 두면 모든 패스의 PassCB 가 그 칸을 진다(씬 메시는 인스턴스 버퍼 t4 로 읽는다).
+         */
+        inline constexpr const utf8* kExtensionWorld = "g_ExtensionWorld";
 
         /** @brief PassCB 필드의 셰이더 이름입니다(binding.hlsli `PassCB` 의 선언과 같아야 한다. 쿠킹의 계약 검사가 양쪽으로 본다). */
         inline constexpr EnumArray<PassConstant, const utf8*> kPassConstantNames = makeKeyedEnumTable<PassConstant, const utf8*>( {
@@ -749,7 +927,6 @@ namespace sw
             {                PassConstant::ViewPosition,              "g_ViewPosition"},
             {              PassConstant::TemporalJitter,            "g_TemporalJitter"},
             {              PassConstant::TextureMipBias,            "g_TextureMipBias"},
-            {                       PassConstant::World,                     "g_World"},
             {        PassConstant::KeyLightDirIntensity,      "g_KeyLightDirIntensity"},
             {               PassConstant::KeyLightColor,             "g_KeyLightColor"},
             {                   PassConstant::SkyZenith,                 "g_SkyZenith"},
@@ -846,6 +1023,8 @@ namespace sw
             {                PassConstant::SwBatchCount,              "g_SwBatchCount"},
             {                PassConstant::SwLightCount,              "g_SwLightCount"},
             {         PassConstant::SwLightElementCount,       "g_SwLightElementCount"},
+            {           PassConstant::SwMaskVolumeFirst,         "g_SwMaskVolumeFirst"},
+            {           PassConstant::SwMaskVolumeCount,         "g_SwMaskVolumeCount"},
             {             PassConstant::SwLightGridBase,           "g_SwLightGridBase"},
             {        PassConstant::SwLightGridWordCount,      "g_SwLightGridWordCount"},
             {    PassConstant::SwLightProbeElementCount,  "g_SwLightProbeElementCount"},
@@ -1221,8 +1400,12 @@ namespace sw
         static_assert( kEnumCount<StaticSampler> == kStaticSamplerArrayCount, "정적 샘플러 열거자 수와 배열 칸 수(SW_STATIC_SAMPLER_ARRAY_COUNT)가 다르다" );
 
         static_assert( kPassConstantBuffer != kMaterialConstantBuffer && kMaterialConstantBuffer < kConstantBufferSlotCount &&
-                           kComputeConstantBuffer < kConstantBufferSlotCount,
+                           kComputeConstantBuffer < kConstantBufferSlotCount && kViewConstantBuffer < kConstantBufferSlotCount && kFrameConstantBuffer < kConstantBufferSlotCount,
                        "예약 CB 슬롯은 백엔드가 마련한 b# 자리 안이어야 한다" );
+        static_assert( kViewConstantBuffer != kPassConstantBuffer && kViewConstantBuffer != kMaterialConstantBuffer && kViewConstantBuffer != kRootConstantEmulationSlot &&
+                           kFrameConstantBuffer != kPassConstantBuffer && kFrameConstantBuffer != kMaterialConstantBuffer && kFrameConstantBuffer != kRootConstantEmulationSlot &&
+                           kFrameConstantBuffer != kViewConstantBuffer,
+                       "뷰 · 프레임 CB 슬롯이 다른 예약 CB 와 겹친다" );
         static_assert( kSRVSlotCount <= vk::kRangeSize && kComputeUAVSlotCount <= vk::kRangeSize && kConstantBufferSlotCount <= vk::kRangeSize,
                        "슬롯 수가 Vulkan 세트 0 의 종류별 범위 크기을 넘는다" );
         static_assert( vk::kTShift == vk::kBShift + vk::kRangeSize && vk::kUShift == vk::kTShift + vk::kRangeSize &&

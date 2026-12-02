@@ -49,11 +49,13 @@ namespace sw
             return;
         const bool bRequested = registry.takeBufferListRequest();
         if ( bRequested )
-        {
-            _loggingFrames = Internal::kLoggingFrames;
-            pDevice->getComputeBindingLog().setEnabled( true );
-        }
-        if ( _loggingFrames > 0 )
+            registry.setComputeBindingLogFrames( Internal::kLoggingFrames );
+        // 장치 기록은 레지스트리의 도구 상태를 따른다 — 자동화 단계 사이에 되돌려진 창도 여기서 끈다.
+        const uint32          loggingFrames = registry.getComputeBindingLogFrames();
+        RHIComputeBindingLog& bindingLog    = pDevice->getComputeBindingLog();
+        if ( bindingLog.isEnabled() != ( loggingFrames > 0 ) )
+            bindingLog.setEnabled( loggingFrames > 0 );
+        if ( loggingFrames > 0 )
         {
             // 목록은 요청한 프레임에 곧바로, 원소 배치는 기록을 켠 뒤의 디스패치를 보고 다시 공개한다.
             vector<RenderBufferEntry> listEntry;
@@ -62,10 +64,9 @@ namespace sw
                 if ( entry._viewable == RenderGraphViewableKind::Buffer )
                     listEntry.push_back( Internal::makeEntry( entry, *pDevice, psoCache ) );
             }
-            if ( bRequested || _loggingFrames == 1 )
+            if ( bRequested || loggingFrames == 1 )
                 registry.publishBufferList( std::move( listEntry ) );
-            if ( --_loggingFrames == 0 )
-                pDevice->getComputeBindingLog().setEnabled( false );
+            registry.setComputeBindingLogFrames( loggingFrames - 1 ); // 0 이 된 다음 프레임에 장치 기록을 끈다
         }
 
         // 읽는 중이면 도착을 본다 — 한 번에 하나만 읽는다(새 요청은 우편함에 남아 다음 차례를 기다린다).

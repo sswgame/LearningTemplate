@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Reflection/ReflectionMacros.h"
@@ -135,6 +136,47 @@ namespace sw
             const float3 half = ( _kind == VolumeShapeKind::Box ? _halfExtents : float3{ _radius, _radius, _radius } ) + float3{ margin, margin, margin };
             outBox            = AABB{ center - half, center + half };
             return true;
+        }
+    };
+
+    /**
+     * @struct PlacedVolumeShape
+     * @brief 월드에 놓인 상자 · 구입니다. 월드 위치를 단위 모양(상자 [-1, 1]³, 단위 구)으로 옮기는 행 셋이다(unit.i = dot( 행 i, ( 위치, 1 ) )).
+     * @details 마스크 볼륨의 게임 질의 · 셰이더(mask_volume.hlsli MaskVolume::isMasked) · 배치 거르기(`PlacementScatter`)가 같은 판정을 읽는다.
+     *          0 인 행의 축으로는 끝이 없다. 무한 모양은 세 행이 다 0 이고, 수직 기둥은 y 행이 0 이다.
+     */
+    struct PlacedVolumeShape
+    {
+        float4 _arrRow[3]{};
+        uint8  _bSphere{ SW_FALSE };
+
+        /**
+         * @brief 틀 @p frameToWorld(행 벡터 규약, 틀 로컬 → 월드) 안의 로컬 점으로 같은 모양을 묻는 모양입니다.
+         * @details 부모 씬 컴포넌트 기준 좌표로 배치를 계산하는 쪽(소품 흩뿌리기)이 월드 볼륨을 제 좌표로 옮겨 쓴다. unit = 행 · (로컬 · 틀) 을 행 하나로 접는다.
+         */
+        [[nodiscard]] PlacedVolumeShape toFrameSpace( const float4x4& frameToWorld ) const
+        {
+            PlacedVolumeShape shape;
+            shape._bSphere = _bSphere;
+            for ( int32 rowIndex = 0; rowIndex < 3; ++rowIndex )
+            {
+                const float4& row          = _arrRow[rowIndex];
+                shape._arrRow[rowIndex]._x = row._x * frameToWorld._11 + row._y * frameToWorld._12 + row._z * frameToWorld._13;
+                shape._arrRow[rowIndex]._y = row._x * frameToWorld._21 + row._y * frameToWorld._22 + row._z * frameToWorld._23;
+                shape._arrRow[rowIndex]._z = row._x * frameToWorld._31 + row._y * frameToWorld._32 + row._z * frameToWorld._33;
+                shape._arrRow[rowIndex]._w = row._x * frameToWorld._41 + row._y * frameToWorld._42 + row._z * frameToWorld._43 + row._w;
+            }
+            return shape;
+        }
+        /** @brief 월드 점 @p worldPosition 이 모양 안(경계 포함)이면 true 입니다. */
+        [[nodiscard]] bool contains( const float3& worldPosition ) const
+        {
+            auto toUnit = [&worldPosition]( const float4& row )
+            { return row._x * worldPosition._x + row._y * worldPosition._y + row._z * worldPosition._z + row._w; };
+            const float3 unit{ toUnit( _arrRow[0] ), toUnit( _arrRow[1] ), toUnit( _arrRow[2] ) };
+            if ( _bSphere == SW_TRUE )
+                return unit.getLengthSquared() <= 1.0f;
+            return MathUtil::abs( unit._x ) <= 1.0f && MathUtil::abs( unit._y ) <= 1.0f && MathUtil::abs( unit._z ) <= 1.0f;
         }
     };
 } // namespace sw

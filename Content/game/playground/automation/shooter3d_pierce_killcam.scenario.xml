@@ -23,10 +23,10 @@
 	<WaitUntil watch="Killcam.Playing" equals="1" timeoutFrames="10"/>
 	<WaitUntil watch="Camera.FrameObject" is="Killcam" timeoutFrames="10"/>
 	<Expect watch="Killcam.Phase" is="Follow"/>
-	<Screenshot file="pierce_killcam_follow.ppm" stability="None"/>
+	<Screenshot file="pierce_killcam_follow.ppm"/> <!-- 킬캠은 게임 시간으로 흐르므로 렌더 정착 동안 따라가기 단계에 멈춰 있다 -->
 	<WaitUntil watch="Killcam.Phase" is="HitHold" timeoutSeconds="4"/>
 	<AdvanceSimulation frames="6"/> <!-- 멈춤 구간에 들어선 뒤 6 프레임 장면(시간이 내용 — 골든 없이 두 장의 차만 본다) -->
-	<Screenshot file="pierce_killcam_hold.ppm" stability="None"/>
+	<Screenshot file="pierce_killcam_hold.ppm"/>
 	<WaitUntil watch="Killcam.Playing" equals="0" timeoutSeconds="5"/>
 	<ExpectImagesDiffer first="pierce_killcam_follow.ppm" second="pierce_killcam_hold.ppm" minDiffering="0.05"/>
 	<Pass/>

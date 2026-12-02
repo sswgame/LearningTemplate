@@ -28,12 +28,21 @@ namespace sw
                 }
                 return listRoomSpawn;
             }
+
+            static ActionCombatRoomLayout makeLayout( const AdventureRegionDef& region )
+            {
+                ActionCombatRoomLayout layout;
+                layout._listHallSpawn = makeRoomSpawns( region._listHallSpawn );
+                layout._listBossSpawn = makeRoomSpawns( region._listBossSpawn );
+                return layout;
+            }
         };
     } // namespace
 
     VelmoraEncounterGameModeComponent::VelmoraEncounterGameModeComponent()
         : _room{}
         , _bossDelay{}
+        , _region{}
         , _phase{ VelmoraPhase::Explore }
         , _bAttackQueued{ SW_FALSE }
         , _bDashQueued{ SW_FALSE }
@@ -100,6 +109,7 @@ namespace sw
     {
         _room.clear();
         _bossDelay.clear();
+        _region        = hashed_string{};
         _phase         = VelmoraPhase::Explore;
         _bAttackQueued = SW_FALSE;
         _bDashQueued   = SW_FALSE;
@@ -114,11 +124,9 @@ namespace sw
 
     void VelmoraEncounterGameModeComponent::startEncounter( const AdventureRegionDef& region, AdventureGameModeComponent& director )
     {
-        ActionCombatRoomLayout layout;
-        layout._listHallSpawn = VelmoraEncounterGameModeComponentInternal::makeRoomSpawns( region._listHallSpawn );
-        layout._listBossSpawn = VelmoraEncounterGameModeComponentInternal::makeRoomSpawns( region._listBossSpawn );
+        _region = region._id;
         _room.setSettings( _roomSettings ); // 룸 규칙에는 기본값이 없다 — 씬 데이터가 그대로 들어간다(ActionCombatGameModeComponent 와 같다)
-        _room.setLayout( layout );
+        _room.setLayout( VelmoraEncounterGameModeComponentInternal::makeLayout( region ) );
         if ( region._listHallSpawn.empty() )
         {
             beginBossWait( director );
@@ -191,11 +199,45 @@ namespace sw
 
     void VelmoraEncounterGameModeComponent::serializeGameState( StateIO& io )
     {
-        // 싸움은 싣지 않는다(클래스 설명) — 머리만 쓰고, 읽으면 싸움을 닫는다.
+        // 다음 걸음이 읽는 싸움을 모두 싣는다(클래스 설명). 룸은 지역 배치로 초기화한 새 룸에 읽는다(ActionCombatGameModeComponent 와 같은 길).
         io.header( kStateFormat );
-        io.end();
-        if ( io.isWriting() || io.isOk() == false )
+        io.enumValue( _phase, VelmoraPhase::Boss );
+        io.value( _bossDelay );
+        SW_STATE_BITFLAG( io, _bAttackQueued );
+        SW_STATE_BITFLAG( io, _bDashQueued );
+        io.value( _region );
+        if ( io.isOk() == false )
             return;
-        stopEncounter();
+        const AdventureRegionDef* pRegion = nullptr;
+        if ( io.isReading() && _region.empty() == false )
+        {
+            const AdventureGameModeComponent* const pDirector = PlayerComponentUtil::findOnOwner<AdventureGameModeComponent>( *this );
+            const AdventureRegionCatalog* const     pRegions  = pDirector != nullptr ? pDirector->findRegions() : nullptr;
+            if ( io.check( pRegions != nullptr ) == false )
+                return; // 판이 열리지 않은 디렉터에는 읽지 않는다
+            pRegion = pRegions->find( _region );
+            if ( pRegion == nullptr )
+            {
+                // 확장 팩을 끈 판: 그 지역의 적 종을 모를 수 있어 룸 구간을 길이로 건너뛰고 싸움을 닫는다. 디렉터도 빠진 지역의 전투를 닫는다.
+                SW_LOG_WARNING_ID( "Velmora.EncounterRegionGone", "Velmora: the loaded fight is in region '%#', which is not in the region catalog (expansion off?) - the fight closes",
+                                   _region.c_str() );
+                io.check( StateIO::readSection( io.getArchive() ).has_value() );
+                io.end();
+                if ( io.isOk() )
+                    stopEncounter();
+                return;
+            }
+        }
+        io.section( kRoomFormat, [this, pRegion]( StateIO& roomIO )
+        {
+            (void)roomIO.valueInitialized( _room, [this, pRegion]( ActionCombatRoom& room )
+            {
+                room.setSettings( _roomSettings );
+                if ( pRegion != nullptr )
+                    room.setLayout( VelmoraEncounterGameModeComponentInternal::makeLayout( *pRegion ) );
+                return true;
+            } ); // 실패는 구간 입구가 바깥 아카이브로 옮긴다
+        } );
+        io.end();
     }
 } // namespace sw

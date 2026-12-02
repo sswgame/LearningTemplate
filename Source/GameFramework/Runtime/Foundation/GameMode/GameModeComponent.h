@@ -52,6 +52,9 @@ namespace sw
      *            뷰 오브젝트가 정리돼 있으면 다음 틱이 스스로 플러시를 예약하고, `onFlush` 가 다시 스폰한다.
      *          - 스폰한 오브젝트: `spawnPrefab` 이 파생으로 세우고 이 디렉터가 세운 것으로 적어(`GameObjectManager::recordDerivedSpawn`) 핸들을 보관한다. 상태를 저장할 때는 걷지 않는다.
      *            복원은 상태를 읽은 그 자리에서 다시 세우고 스냅숏이 (디렉터, 차례)로 짝짓는다(바디가 있는 적도 리플레이 키에 든다). `despawnViews` 는 플레이 끝과 복원 · 다시 읽기에서 모두 지운다.
+     *            세운 몸의 컴포넌트 상태(래그돌 · 폰 · 적 규칙)는 이 디렉터 오브젝트의 코덱 바이트에 (차례 열쇠, 몸 바이트)로 함께 실리고(`ComponentStateCodec::captureObject`),
+     *            복원 뒤 같은 열쇠로 다시 세운 몸에 다음 시작 단계 앞에서 입혀진다(`GameObjectManager::restoreDerivedStates`). 그래서 세운 뒤의 꾸미기(자리 · 프리셋 · 바라보는 쪽)가 입힌 칸을 덮지 않는다.
+     *            파생은 어느 몸을 왜 세웠는지(종류 · 짝 열쇠)만 싣는다.
      *            스스로 사라지는 오브젝트의 핸들은 플러시가 가끔 정리한다.
      *            풀 정책(`PrefabPoolPolicy`, 데이터)을 받은 스폰은 프리팹 경로마다 풀 하나에서 꺼내고 `releaseSpawned` 로 돌려받는다(Lyra · Boss Room 의 풀).
      *          - 자동 플레이: PROPERTY `_bAutoPlay` 로 켠다. 개발 구성에서는 게임이 `Dev/` 에서 `SW_GAME_AUTOPLAY` 로 등록한 전역 변수도 켠다(런타임 칸 `IGameAutoplayQuery` 로 읽는다 — 배포본에는 없다).
@@ -202,7 +205,10 @@ namespace sw
         [[nodiscard]] bool resetAndStartGame();
         /** @brief `writeState` 의 바이트를 읽어 한 번에 바꿉니다. 끝까지 맞지 않으면 읽기 전 상태의 바이트로 되돌리고 false 입니다 — 디렉터마다 되돌림을 적지 않는다. */
         [[nodiscard]] bool readStateOrRevert( Archive& archive );
-        /** @brief 복원 바이트를 적용한 뒤에 불립니다. 결과를 알립니다 — 실패했으면 판은 읽기 전 그대로입니다. */
+        /**
+         * @brief 복원 바이트를 적용한 뒤에 불립니다. 결과를 알립니다. 실패했으면 판은 읽기 전 그대로입니다.
+         * @details 여기서는 월드마다 다른 것(핸들 · 뷰 · 파생 캐시)만 다시 세운다. 다음 틱이 읽는 값은 `serializeGameState` 가 싣고 여기서 덮지 않는다(검사 구성은 앞뒤 상태 바이트를 견줘 오류로 알린다).
+         */
         virtual void onStateRestored( bool bRestored ) { (void)bRestored; }
         /** @brief 번 돈 @p profit 이 있으면(0 보다 크면) 결과 값 `MinigameResultValue::kMoneyName` 으로 더합니다 — 손해는 바탕 판으로 나가지 않는다. */
         static void addMoneyResult( vector<MinigameResultValue>& outListValue, int64 profit );
@@ -243,6 +249,11 @@ namespace sw
         void releaseSpawned( GameObjectManager& manager, string_view prefabPath, GameObjectHandle& inoutHandle );
         /** @brief 세운 오브젝트를 이 디렉터가 세운 파생으로 적고(`GameObjectManager::recordDerivedSpawn`) 정리할 목록에 넣습니다. 코드로 만든 오브젝트도 이 길로 넣는다. */
         void trackSpawned( GameObject& object, uint64 orderKey );
+        /**
+         * @brief 읽은 상태에 열쇠 @p orderKey 로 세울 몸의 상태가 있으면 true 입니다(복원 뒤 다시 세우는 플러시 안에서만 뜻이 있다, `GameObjectManager::hasRestoredDerivedState`).
+         * @details 저장할 때 몸이 이미 없던 기록(쓰러져 걷힌 적)은 false 다. 디렉터는 그런 기록을 세우지 않는다 — 세우면 새 판의 값으로 선다.
+         */
+        [[nodiscard]] bool hasRestoredDerivedState( uint64 orderKey ) const;
         /** @brief 스폰한 오브젝트 하나를 지우고 @p inoutHandle 을 비웁니다. 이미 없으면 핸들만 비웁니다. */
         static void destroySpawned( GameObjectManager& manager, GameObjectHandle& inoutHandle );
         /** @brief 스폰한 오브젝트 목록을 모두 지우고 비웁니다(모습을 통째로 다시 세울 때). */

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?asset guid="1efde48c48384004b82b2e126206aeb0"?>
+<!--
+  리플레이를 트는 동안 인벤토리 화면은 읽기 전용이다(명령 입구 ControlSystem::acceptCommand). 무대 maps/inventorydemo.
+  ⑴ 포션을 주운 뒤 기록 → 틀고 멈춘다 → 화면을 열어 패드로 집기 · 옆 칸에 놓기(Move 명령)를 낸다 → 명령은 적용되지 않고 가방 · 상태 해시가 그대로다 → 끝까지 틀어도 갈라지지 않는다.
+  ⑵ 기록 중 옮기기 · 버리기 · 구매를 한다 → 명령 트랙에 실려 틀면 같은 틱에 다시 나고 `Replay.Diverged` 가 없다(재생 끝의 돈 · 버린 픽업이 기록과 같다).
+  실행: App -scenario=game/playground/automation/inventory_replay_readonly.scenario.xml -unattended
+-->
+<Scenario name="game.playground.inventory_replay_readonly" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstScene" value="game/playground/maps/inventorydemo.scene.xml"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWallSeconds="60"/>
+	<WaitUntil watch="Appearance.Idle" target="Player" equals="1" timeoutFrames="300"/>
+	<DevCommand line="item.pickup Player PotionPile"/>
+	<Expect watch="Equipment.BagCount" target="Player" key="0" equals="3"/>
+
+	<!-- 기록 → 틀고 첫 틱에 멈춘다 -->
+	<ReplayRecord file="inventory_replay_readonly.swreplay" ticks="60" keyIntervalTicks="30"/>
+	<DevCommand line="replay.play {out}/inventory_replay_readonly.swreplay"/>
+	<Expect watch="Replay.Playing" equals="1"/>
+	<DevCommand line="replay.speed 0"/>
+	<DevCommand line="replay.seek 0s"/>
+	<WaitUntil watch="Replay.PlaybackTick" equals="0" timeoutFrames="5"/>
+	<Store watch="Scene.StateHash" as="pausedHash"/>
+
+	<!-- 재생 중 화면 명령: Slot0 집기 → Slot1 에 놓기(Move) -->
+	<DevCommand line="exec InventoryDemo openInventory"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeoutFrames="30"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Inventory.HeldSlot" equals="0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot1" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Inventory.HeldSlot" equals="-1" timeoutFrames="10"/> <!-- 놓기를 받았다(명령은 거절) -->
+	<ExpectLog id="InventoryScreen.ReadOnlyDuringReplay" count="1"/>
+	<Expect watch="Equipment.BagCount" target="Player" key="0" equals="3"/>
+	<Expect watch="Equipment.BagUsedSlots" target="Player" equals="1"/>
+	<Expect watch="Scene.StateHash" sameAs="pausedHash"/>
+
+	<!-- 끝까지 틀어도 기록과 같다 -->
+	<DevCommand line="replay.speed 4"/>
+	<WaitUntil watch="Replay.Playing" equals="0" timeoutFrames="60"/>
+	<ExpectLog id="InventoryScreen.ReadOnlyDuringReplay" count="1"/>
+	<ExpectLog id="InventoryScreen.CommandApplied" count="0"/>
+	<ExpectLog id="Replay.Diverged" count="0"/>
+	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="1"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+
+	<!-- 기록 중 조작: 옮기기(Move) · 버리기(Drop) · 구매가 명령 트랙에 실려, 틀면 같은 틱에 다시 나고 갈라지지 않는다 -->
+	<DevCommand line="replay.record 30"/>
+	<DevCommand line="exec InventoryDemo openInventory"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeoutFrames="30"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Inventory.HeldSlot" equals="0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot1" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Equipment.BagCount" target="Player" key="1" equals="3" timeoutFrames="10"/>
+	<Tap slot="Gamepad.X" hold="1"/>
+	<WaitUntil watch="Inventory.MenuSlot" equals="1" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActEquip" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActSplit" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadRight" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="ActDrop" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:4c3ced86df99046f4f46c63ae2b2ddb8" timeoutFrames="20"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Amount" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Accept" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Object.Exists" target="Pickup" equals="1" timeoutFrames="30"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<!-- 구매: 닫기 단추에서 위로 셋 → Offer0(포션 20) -->
+	<DevCommand line="exec InventoryDemo openShop"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="30"/>
+	<Tap slot="Gamepad.DPadDown" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Close" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadUp" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Offer2" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadUp" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Offer1" timeoutFrames="10"/>
+	<Tap slot="Gamepad.DPadUp" hold="1"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Offer0" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:7380c60af64226c592f196082c98f89d" timeoutFrames="20"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Accept" timeoutFrames="10"/>
+	<Tap slot="Gamepad.A" hold="1"/>
+	<WaitUntil watch="Shop.PurchaseCount" equals="1" timeoutFrames="30"/>
+	<Expect watch="Shop.LastStatus" is="Succeeded"/>
+	<Expect watch="Demo.Gold" target="InventoryDemo" equals="80"/>
+	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:31d3621cede3fdd40788ddaf304c9288" timeoutFrames="30"/>
+	<Tap slot="Gamepad.B" hold="1"/>
+	<WaitUntil watch="UI.ActiveScreen" is="none" timeoutFrames="30"/>
+	<DevCommand line="replay.save {out}/inventory_replay_commands.swreplay"/>
+
+	<!-- 틀기: 기록한 명령이 같은 틱에 다시 나 상태 해시가 끝까지 같다 -->
+	<DevCommand line="replay.play {out}/inventory_replay_commands.swreplay"/>
+	<Expect watch="Replay.Playing" equals="1"/>
+	<DevCommand line="replay.speed 4"/>
+	<WaitUntil watch="Replay.Playing" equals="0" timeoutFrames="600"/>
+	<ExpectLog id="Replay.Diverged" count="0"/>
+	<ExpectLog id="ReplaySubsystem.PlaybackFinished" count="2"/>
+	<ExpectLog id="ControlSystem.CommandReceiverMissing" count="0"/>
+	<ExpectLog id="ControlSystem.CommandBytesBroken" count="0"/>
+	<ExpectLog id="InventoryShopDemo.RecordedPurchaseSkipped" count="0"/>
+	<Expect watch="Demo.Gold" target="InventoryDemo" equals="80"/>
+	<Expect watch="Object.Exists" target="Pickup" equals="1"/>
+	<Pass/>
+</Scenario>

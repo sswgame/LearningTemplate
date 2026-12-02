@@ -16,9 +16,10 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Log/LogRecord.h"
-#include "Core/TestFramework/LogCheck.h"
 
 #include "DevTools/DevToolsAPI.h"
+
+#include "Framework/LogCheck.h"
 
 namespace sw
 {

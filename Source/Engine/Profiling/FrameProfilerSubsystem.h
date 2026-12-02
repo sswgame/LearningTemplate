@@ -29,8 +29,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Subsystem/ToolState.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Profiling/FrameProfileReport.h"
@@ -191,9 +191,11 @@ namespace sw
         void endFrame();
 
         /** @brief 켜져 있으면 true 입니다. 꺼져 있으면 스코프는 시계를 읽지 않습니다. */
-        bool isEnabled() const { return _bEnabled.load( std::memory_order_relaxed ); }
-        /** @brief 계측을 켜거나 끕니다. */
-        void setEnabled( bool bEnabled ) { _bEnabled.store( bEnabled, std::memory_order_relaxed ); }
+        bool isEnabled() const { return _bEnabled.get(); }
+        /** @brief 도구(Profiler 창 · HUD · 콘솔 · 프로파일 세션)가 계측을 켜거나 끕니다. 자동화 단계 사이에 시작 값으로 돌아간다. */
+        void setEnabled( bool bEnabled ) { _bEnabled.set( bEnabled ); }
+        /** @brief 프로세스 내내 켜 둡니다(기동 인자로 건 외부 출력 · 트레이스 기록). 도구가 끄고 켠 뒤에도 단계 사이에 이 값으로 돌아간다. */
+        void enableForProcess() { _bEnabled.setStart( true ); }
 
         /** @brief endFrame 이 불린 횟수입니다. */
         uint64 getFrameCount() const { return _frameCount.load( std::memory_order_relaxed ); }
@@ -279,7 +281,7 @@ namespace sw
         ProfilerTraceSession _traceSession; ///< 트레이스 저장의 긴 캡처 · 느린 틱 캡처 상태
         atomic<uint32>       _scopeCount{ 0 };
         atomic<uint64>       _frameCount{ 0 };
-        atomic<bool>         _bEnabled{ SW_FALSE };
+        ToolState<bool>      _bEnabled{ *this, false };
 
         SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required );
     };

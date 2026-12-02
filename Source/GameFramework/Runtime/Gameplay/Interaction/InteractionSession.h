@@ -74,10 +74,17 @@ namespace sw
         const InteractionDef*     getDefinition() const { return _pDef.get(); }
         /** @brief 쌓인 이벤트를 @p outListEvent 뒤에 추가하고 비웁니다. */
         void pollEvents( vector<InteractionSessionEvent>& outListEvent );
+        /**
+         * @brief 진행(상태 · 단계 · 연타 · 반응 시계 · 누르고 있기 진행 · 아직 꺼내지 않은 이벤트)을 쓰고 읽습니다. 정의는 싣지 않고, 읽을 때 부르는 쪽이 id 로 다시 찾은 @p def 를 쥡니다.
+         * @details 진행 중인데 정의가 없거나 단계 번호가 정의 밖이면 거절한다. 읽다 실패하면 값이 섞이므로 부르는 쪽은 새 세션에 읽어 맞을 때만 옮긴다.
+         */
+        void serializeState( StateIO& io, shared_ptr<const InteractionDef> def );
 
     private:
-        void beginStep();
-        void completeStep();
+        /** @brief 누르고 있기 단계의 진행 규칙입니다. 단계 시작과 상태 읽기가 같은 규칙으로 초기화한다. */
+        static InteractionDesc makeHoldDesc( const InteractionStepDef& step );
+        void                   beginStep();
+        void                   completeStep();
 
     private:
         shared_ptr<const InteractionDef>            _pDef;

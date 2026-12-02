@@ -49,7 +49,8 @@ namespace sw
     class SW_GF_API ReplaySubsystem final : public GameInstanceSubsystem
     {
     public:
-        static constexpr const utf8* kSubsystemName = "ReplaySubsystem";
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 리플레이 기록 도구
+        static constexpr const utf8*              kSubsystemName   = "ReplaySubsystem";
 
         /** @param instance 키 스냅샷을 찍을 게임 인스턴스(이 서브시스템을 소유한다) */
         explicit ReplaySubsystem( GameInstance& instance );
@@ -112,10 +113,17 @@ namespace sw
         /** @brief 재생을 멈추고 게임 시간 정지를 풉니다. 킬캠이었으면 죽은 자리로 돌아가 기록을 잇는다(`startKillcam`). 틀고 있지 않으면 할 일이 없습니다. */
         void stopPlayback();
         bool isPlaying() const { return _pPlayback != nullptr; }
+        /**
+         * @brief 게임 범위의 리플레이 세션이 트는 중이면 true 입니다(언리얼 `UWorld::IsPlayingReplay` 자리). 세션이 없으면 false 다.
+         * @details 트는 동안 UI 는 읽기 전용이다. 게임 상태를 바꾸는 화면 명령(인벤토리 · 상점)은 이 값을 보고 내지 않는다. 그 명령은 기록에 실리지 않아 재생이 기록과 갈린다.
+         */
+        static bool isPlayingInGame();
         /** @brief 트는 재생기입니다. 틀고 있지 않으면 nullptr 입니다. */
         const ReplayPlayer* findPlayer() const;
         /** @brief 마지막 재생이 멈춘 까닭입니다. 새 재생을 시작하면 `None` 으로 돌아간다. */
         ReplayPlaybackEnd getLastPlaybackEnd() const { return _lastPlaybackEnd; }
+        /** @brief 마지막 재생이 갈라졌으면 기록과 다른 오브젝트 글(`ReplayPlayer::getDivergedObjects`)입니다. 시나리오 `<ReplayPlay>` 가 실패 글에 싣는다. 아니면 빈 글입니다. */
+        const string& getLastDivergedObjects() const { return _lastDivergedObjects; }
 
         /**
          * @brief 로컬 킬캠입니다. 지금 기록의 마지막 @p length(기록 시간)를 다시 튼 뒤 이 자리로 돌아와 기록을 잇는다(언리얼 리플레이 킬캠의 로컬 판).
@@ -185,7 +193,8 @@ namespace sw
         AbsolutePath          _launchRecordPath;      ///< 명령줄 기록을 시작했으면 끝날 때 쓸 파일(`-replayRecord`)이다. 아니면 비었다
         uint32                _launchRecordTickLimit; ///< 이 틱 수를 기록하면 쓰고 끝낸다(`-replayRecordTicks`). 0 이면 게임이 끝날 때 쓴다
         ReplayPlaybackEnd     _lastPlaybackEnd;
-        uint8                 _bLaunchPending : 1; ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
-        uint8                 _bExitAfterPlay : 1; ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
+        string                _lastDivergedObjects; ///< `getLastDivergedObjects`
+        uint8                 _bLaunchPending : 1;  ///< 명령줄 요청을 아직 걸지 않았다(첫 씬을 기다린다)
+        uint8                 _bExitAfterPlay : 1;  ///< 명령줄 재생이 끝나면 프로세스를 끝낸다(`-replayExit`)
     };
 } // namespace sw
