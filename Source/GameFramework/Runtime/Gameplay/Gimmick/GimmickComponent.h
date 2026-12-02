@@ -112,15 +112,17 @@ namespace sw
         void resetCircuit();
         /**
          * @brief 같은 빌드 · 같은 회로가 만든 상태(롤백 저장, 다른 기계에서 온 넷 스냅샷)로 되돌리고 액추에이터 자세를 다시 적용합니다.
+         * @param checkpoint 저장 쪽이 잡아 둔 체크포인트(`getCheckpoint`, 비었으면 잡은 것이 없다). 되돌린 뒤 `restoreCheckpoint` 가 기록과 같은 자리로 간다.
          * @return 회로가 없거나 상태가 이 회로와 정확히 맞지 않으면(`GimmickStateMatch::Exact` 가 아니면) 아무것도 바꾸지 않고 false 입니다. 그 의미는 부르는 쪽이 정합니다.
          */
-        [[nodiscard]] bool restoreState( const GimmickState& state );
+        [[nodiscard]] bool restoreState( const GimmickState& state, const GimmickState& checkpoint );
 
         const Gimmick& getCircuit() const { return _circuit; }
         Gimmick&       getCircuit() { return _circuit; }
         /** @brief 지난 `rebuild` · 노드 연결 · 저장 상태 적용의 문제입니다. 노드의 문제는 출처 id 가 그 노드 id 의 해시입니다(`Gimmick::populate`). */
         const vector<ValidationIssue>& getIssues() const { return _issues.getIssues(); }
         const GimmickState&            getState() const { return _state; }
+        const GimmickState&            getCheckpoint() const { return _checkpoint; }
         optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
 
     private:

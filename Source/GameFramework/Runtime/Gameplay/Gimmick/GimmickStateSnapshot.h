@@ -38,6 +38,8 @@ namespace sw
         uint64 _ownerKey{ 0 }; ///< 소유 오브젝트 이름의 해시(`GimmickStateSnapshot::makeOwnerKey`)
         PROPERTY()
         GimmickState _state{}; ///< `GimmickComponent::getState`
+        PROPERTY()
+        GimmickState _checkpoint{}; ///< `GimmickComponent::getCheckpoint`(비었으면 잡은 체크포인트가 없다). 롤백 뒤 `restoreCheckpoint` 가 기록과 같은 자리로 간다
     };
 } // namespace sw
 

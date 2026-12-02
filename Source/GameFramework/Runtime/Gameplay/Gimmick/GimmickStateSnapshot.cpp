@@ -34,7 +34,8 @@ namespace sw
                 SW_LOG_ERROR_ID( "Gimmick.OwnerKeyClash", "Logic circuit circuit owners '%#' share a state key - the later circuit is not collected; rename one", assigned.error().detail() );
                 continue;
             }
-            entry._state = pCircuit->getState();
+            entry._state      = pCircuit->getState();
+            entry._checkpoint = pCircuit->getCheckpoint();
             _listEntry.push_back( std::move( entry ) );
         }
         // 등록 순서에 기대지 않는다 — 키 순이라 같은 씬이면 늘 같은 묶음이다.
@@ -65,7 +66,7 @@ namespace sw
             const auto liveIt = std::lower_bound( listLive.begin(), listLive.end(), entry._ownerKey, []( const Live& live, uint64 key )
             { return live._ownerKey < key; } );
             const bool bFound = liveIt != listLive.end() && liveIt->_ownerKey == entry._ownerKey;
-            if ( bFound && liveIt->_pCircuit->restoreState( entry._state ) )
+            if ( bFound && liveIt->_pCircuit->restoreState( entry._state, entry._checkpoint ) )
                 ++applied;
             else
                 ++skipped;
