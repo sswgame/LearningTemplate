@@ -47,9 +47,17 @@ namespace sw
         StreamSendResult       send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void                   close( StreamConnectionHandle handle, StreamCloseMode mode ) override;
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override;
-        int32                  pollIO( int32 timeoutMilli ) override;
-        NetAddress             getRemoteAddress( StreamConnectionHandle handle ) const override;
-        StreamTransportStats   getStats() const override;
+        // 브라우저는 받지 못한다(`listen` 은 늘 false) — 받은 연결에만 쓰는 두 함수는 할 일이 없다.
+        void               markHandshakeComplete( StreamConnectionHandle handle ) override { (void)handle; }
+        [[nodiscard]] bool setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override
+        {
+            (void)handle;
+            (void)remote;
+            return false;
+        }
+        int32                pollIO( int32 timeoutMilli ) override;
+        NetAddress           getRemoteAddress( StreamConnectionHandle handle ) const override;
+        StreamTransportStats getStats() const override;
 
         /** @brief 브라우저 콜백이 부르는 길 — 콜백 함수(C 함수 포인터)가 소켓 번호로 연결을 찾아 넘긴다. 바깥에서 부르지 않는다. */
         void onSocketOpen( int32 socket );

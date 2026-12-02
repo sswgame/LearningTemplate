@@ -153,9 +153,18 @@ namespace sw
         /** @brief 계정마다 한꺼번에 받는 요청 수입니다. */
         PROPERTY( Required, Min = 1, Max = 1000000 )
         int32 _requestBurstPerAccount{ 0 };
-        /** @brief 주소(IP)마다 동시에 여는 서비스 연결 상한입니다. 넘는 연결은 바로 닫습니다. 한 주소에서 많이 붙는 부하 봇이나 NAT 뒤 사무실은 올립니다. */
+        /**
+         * @brief 주소(IP · IPv6 /64)마다 동시에 여는 서비스 연결 상한입니다. 넘는 연결은 위로 알리지 않고 닫습니다. 한 주소에서 많이 붙는 부하 봇이나 NAT 뒤 사무실은 올립니다.
+         * @details 전송이 센다(`StreamTransportDesc::_maxConnectionsPerRemote`). 프록시 뒤에서는 PROXY 머리의 원래 주소로 센다. 서비스 리슨 · GM 리슨이 같은 값을 쓴다.
+         */
         PROPERTY( Required, Min = 1, Max = 1000000 )
         int32 _maxConnectionsPerRemote{ 0 };
+        /**
+         * @brief 받은 서비스 연결이 PROXY 머리 · WebSocket 업그레이드 · TLS · Hello 를 모두 끝내야 하는 시간(초)입니다. 넘으면 끊습니다(slowloris).
+         * @details 전송이 수락부터 잰다(`StreamTransportDesc::_handshakeTimeoutSeconds`, 언리얼 `InitialConnectTimeout` · Nginx `client_header_timeout` 자리).
+         */
+        PROPERTY( Required, Min = 1, Max = 600 )
+        Duration _handshakeTimeoutSeconds{};
         /** @brief 서비스(키트) 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy`(같은 키로 다시 한다)로 끝납니다 — 저장소 대기열의 상한이다(감사 O-3). */
         PROPERTY( Required, Min = 1, Max = 1000000 )
         int32 _maxPendingCallsPerService{ 0 };

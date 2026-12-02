@@ -166,7 +166,11 @@ namespace sw
     /** @brief 호스트 설정입니다. 저장소, 캐시, 버스, 원격 설정은 빌려 쓰므로 호스트보다 오래 살아야 합니다. */
     struct OnlineServiceHostDesc
     {
-        StreamTransportDesc  _transportSettings{}; ///< `_ioThreadCount == 0` 이면 호스트 `tick` 이 전송을 돈다(루프백 테스트)
+        /**
+         * @brief `_ioThreadCount == 0` 이면 호스트 `tick` 이 전송을 돈다(루프백 테스트). `_maxConnectionsPerRemote`(1 이상) · `_handshakeTimeoutSeconds`(0 보다 큼)는 필수다(온라인 서버 설정).
+         * @details 핸드셰이크 기한은 Hello 까지 잰다 — 호스트가 Hello 를 받으면 `markHandshakeComplete` 를 부른다. 한 주소에서 많이 붙이는 부하 봇은 주소당 상한을 올린다.
+         */
+        StreamTransportDesc  _transportSettings{};
         StreamEndpointDesc   _endpointSettings{};
         NetRequestServerDesc _requestSettings{};
         NetAddress           _listenAddress{ NetAddress::makeAnyInterface( OnlineProtocolConstant::kDefaultPort ) }; ///< 포트 0 = 아무 포트(`getListenPort`)
@@ -180,8 +184,6 @@ namespace sw
         Duration             _requestRefillIntervalPerAccount{ Duration::fromMilliseconds( 100 ) }; ///< 요청 하나가 다시 차는 간격
         int32                _requestBurstPerRemote{ 0 };                                           ///< 필수(온라인 서버 설정) — 로그인 전(주소마다)
         Duration             _requestRefillIntervalPerRemote{ Duration::fromMilliseconds( 500 ) };
-        Duration             _helloTimeout{ Duration::fromSeconds( 5 ) }; ///< 연결이 Hello 를 끝내야 하는 기한. 넘으면 닫는다(열기만 하고 슬롯을 잡는 연결을 막는다)
-        int32                _maxConnectionsPerRemote{ 0 };               ///< 필수(온라인 서버 설정) — 주소(IP)마다 동시 연결 상한. 넘는 연결은 바로 닫는다. 한 주소에서 많이 붙이는 부하 봇은 올린다
         /**
          * @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다. 넘는 요청은 저장소에 맡기지 않고 `kBusy` 로 끝납니다(`OnlineProtocolService`). 필수 — 1 미만이면 `initialize` 가 거절한다.
          * @details 저장소 대기열(SQL 워커 큐)은 상한이 없어 로그인 폭주가 원장 · 우편 · 거래를 뒤에 세웠다(감사 O-3). 서비스마다 상한을 두면 대기열 길이가 서비스 수 × 상한으로 묶인다.
@@ -288,12 +290,10 @@ namespace sw
 
         struct ConnectionState
         {
-            uint64           _remoteKey{ 0 };
-            AccountID        _accountID{ kInvalidAccountID };
-            UnixMilliseconds _opened{}; ///< 연결이 열린 시각(호스트 시계). Hello 기한(`_helloTimeout`)의 기준
-            uint8            _bHelloDone{ SW_FALSE };
-            uint8            _bAdminListener{ SW_FALSE }; ///< GM 리슨으로 들어온 연결
-            uint8            _bClosing{ SW_FALSE };       ///< 주소별 상한이나 Hello 기한으로 닫는 중 — 요청을 받지 않는다
+            uint64    _remoteKey{ 0 };
+            AccountID _accountID{ kInvalidAccountID };
+            uint8     _bHelloDone{ SW_FALSE };
+            uint8     _bAdminListener{ SW_FALSE }; ///< GM 리슨으로 들어온 연결
         };
 
         struct BusSubscription
@@ -332,8 +332,6 @@ namespace sw
         bool                  sendPushToConnection( StreamConnectionHandle connection, uint16 kind, const BitWriter& body );
         void                  dispatchServerBusMessage( const ServerBusMessage& message );
         void                  notifyAccountLeft( AccountID accountID );
-        /** @brief Hello 를 `_helloTimeout` 안에 끝내지 않은 연결을 닫습니다. `update` 가 부르며 `kHelloSweepInterval` 마다 한 번 표를 돈다. */
-        void closeExpiredHelloConnections();
 
     private:
         OnlineServiceHostDesc                            _settings;
@@ -348,13 +346,10 @@ namespace sw
         vector<uint8>                                    _responseBytes;
         unordered_map<uint64, ConnectionState>           _mapConnection; ///< 연결(packed) → 상태
         unordered_map<AccountID, StreamConnectionHandle> _mapAccountToConnection;
-        unordered_map<uint64, int32>                     _mapRemoteConnectionCount; ///< 주소 키(`_remoteKey`) → 열린 연결 수. `_maxConnectionsPerRemote` 를 넘는 연결은 닫는다
-        vector<StreamConnectionHandle>                   _listHandleScratch;        ///< Hello 기한을 넘겨 닫을 연결(표를 돌며 닫지 않으려고 모은다)
-        unique_ptr<ServerBus>                            _pServerBus;               ///< `_settings._pServerBusTransport` 의 앞이다
-        unique_ptr<ListenerTransport>                    _listenerTransport;        ///< 빌린 전송(플레이어 · GM)을 묶은 것. 엔드포인트는 이것 하나를 본다
+        unique_ptr<ServerBus>                            _pServerBus;        ///< `_settings._pServerBusTransport` 의 앞이다
+        unique_ptr<ListenerTransport>                    _listenerTransport; ///< 빌린 전송(플레이어 · GM)을 묶은 것. 엔드포인트는 이것 하나를 본다
         UnixMilliseconds                                 _now;
         IDAllocator<uint64>                              _busSubscriptionIDAllocator; ///< 버스 구독 번호
-        UnixMilliseconds                                 _nextHelloSweep;             ///< 다음 Hello 기한 검사 시각
         uint64                                           _schemaHash;                 ///< `initialize` 때 `OnlineProtocolRegistry::computeSchemaHash` 로 정한다
         uint8                                            _bInitialized;
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

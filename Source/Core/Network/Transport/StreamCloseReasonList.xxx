@@ -15,3 +15,4 @@ SW_STREAM_CLOSE_REASON( ProtocolError )     // 프레임이 상한을 넘거나 
 SW_STREAM_CLOSE_REASON( SendQueueOverflow ) // 보낼 줄이 `_maxQueuedSendBytes` 를 넘었다(느린 상대)
 SW_STREAM_CLOSE_REASON( SecurityFailure )   // TLS 핸드셰이크 · 레코드 검증 실패
 SW_STREAM_CLOSE_REASON( Shutdown )          // 전송을 내렸다
+SW_STREAM_CLOSE_REASON( HandshakeTimeout )  // 받은 연결이 `_handshakeTimeoutSeconds` 안에 위 층의 핸드셰이크를 끝내지 못했다(`markHandshakeComplete`)

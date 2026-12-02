@@ -284,12 +284,13 @@ namespace
         static OnlineServiceHostDesc makeSettings()
         {
             OnlineServiceHostDesc settings;
-            settings._transportSettings._ioThreadCount = 0;
-            settings._listenAddress                    = NetAddress::makeLoopback( 0 );
-            settings._requestBurstPerRemote            = 1000; // 테스트 클라이언트는 모두 127.0.0.1 — 도배 제한 테스트만 낮춘다
-            settings._requestBurstPerAccount           = 1000;
-            settings._maxConnectionsPerRemote          = 64;
-            settings._maxPendingCallsPerService        = 100000;
+            settings._transportSettings._ioThreadCount           = 0;
+            settings._transportSettings._maxConnectionsPerRemote = 64; // 루프백 전송은 세지 않는다 — 필수 칸만 채운다(셈은 TestStreamTransport)
+            settings._transportSettings._handshakeTimeoutSeconds = Duration::fromSeconds( 5 );
+            settings._listenAddress                              = NetAddress::makeLoopback( 0 );
+            settings._requestBurstPerRemote                      = 1000; // 테스트 클라이언트는 모두 127.0.0.1 — 도배 제한 테스트만 낮춘다
+            settings._requestBurstPerAccount                     = 1000;
+            settings._maxPendingCallsPerService                  = 100000;
             return settings;
         }
 
@@ -752,42 +753,6 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     SW_REQUIRE_TRUE( client._client.isReady() );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, rig.call( client, Internal::kRangeB + Internal::kEcho, 1 )._errorCode );
     SW_EXPECT_EQUAL( 0, rig._serviceB._handledCount );
-}
-
-/** @brief [OnlineServiceHostTest] Hello 를 기한 안에 끝내지 않은 연결은 서버가 닫고, 한 주소의 동시 연결은 상한을 넘지 못한다 */
-SW_TEST_CASE( OnlineServiceHostTest, SilentAndExcessConnectionsAreClosed )
-{
-    OnlineServiceHostDesc settings    = HostFixture::makeSettings();
-    settings._helloTimeout            = Duration::fromMilliseconds( 200 );
-    settings._maxConnectionsPerRemote = 2;
-    HostFixture rig( settings );
-    {
-        RawClientSide silent( rig._network, rig.getPort() ); // 연결만 열고 Hello 를 보내지 않는다
-        for ( int32 index = 0; index < 4; ++index )
-        {
-            silent.poll();
-            rig.step( 1 );
-        }
-        SW_EXPECT_EQUAL( 1, rig._host.getConnectionCount() );
-        for ( int32 index = 0; index < 60 && rig._host.getConnectionCount() > 0; ++index )
-        {
-            silent.poll();
-            rig.step( 1 ); // 10 ms 씩 — 기한(200 ms)과 검사 간격(250 ms)을 넘긴다
-        }
-        SW_EXPECT_EQUAL( 0, rig._host.getConnectionCount() );
-    }
-
-    RawClientSide first( rig._network, rig.getPort() );
-    RawClientSide second( rig._network, rig.getPort() );
-    RawClientSide third( rig._network, rig.getPort() ); // 모두 127.0.0.1 — 셋째는 상한(2)을 넘는다
-    for ( int32 index = 0; index < 6; ++index )
-    {
-        first.poll();
-        second.poll();
-        third.poll();
-        rig.step( 1 );
-    }
-    SW_EXPECT_EQUAL( 2, rig._host.getConnectionCount() );
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, OversizedBodiesAndFloodsAreRefused )

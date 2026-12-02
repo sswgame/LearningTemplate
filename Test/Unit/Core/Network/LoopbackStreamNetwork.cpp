@@ -234,6 +234,15 @@ namespace sw
                     pLink->_arrPaused[_slotTable.get( handle )->_side] = bPaused ? SW_TRUE : SW_FALSE;
             }
 
+            // 핸드셰이크 기한 · 주소당 상한은 흉내 내지 않는다(플랫폼 전송의 슬롯 표가 잰다 — TestStreamTransport).
+            void markHandshakeComplete( StreamConnectionHandle handle ) override { (void)handle; }
+            [[nodiscard]] bool setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override
+            {
+                (void)remote;
+                ScopedLock<mutex> lock{ _pState->_mutex };
+                return findLinkLocked( handle ) != nullptr;
+            }
+
             int32 pollIO( int32 timeoutMilli ) override
             {
                 (void)timeoutMilli; // 루프백은 기다릴 것이 없다 — 저쪽이 쓴 것은 이미 망에 있다

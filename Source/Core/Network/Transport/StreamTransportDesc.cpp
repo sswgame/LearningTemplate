@@ -24,6 +24,12 @@ namespace sw
                              _receiveChunkBytes, _maxReadsPerEvent, _maxReadBytesPerEvent );
             return false;
         }
+        if ( _maxConnectionsPerRemote < 0 || _handshakeTimeoutSeconds < Duration::zero() )
+        {
+            SW_LOG_ERROR_ID( "StreamTransportDesc.InvalidAcceptLimit", "Stream transport accept limits are negative (_maxConnectionsPerRemote %#, _handshakeTimeoutSeconds %#) - 0 turns a limit off", _maxConnectionsPerRemote,
+                             _handshakeTimeoutSeconds.toMilliseconds() );
+            return false;
+        }
         return true;
     }
 } // namespace sw

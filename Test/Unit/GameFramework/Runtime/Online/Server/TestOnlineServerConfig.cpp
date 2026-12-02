@@ -89,7 +89,7 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
     SW_EXPECT_FALSE( loadsWithout( R"("_topology": "SingleServer", )" ) );
     SW_EXPECT_FALSE( loadsWithout( R"("_serverID": 1, )" ) );
     for ( const utf8* pField : { R"("_serverKind": "game", )", R"("_region": "local", )", R"("_capacity": 100, )", R"("_maxConnections": 4096, )", R"("_ioThreadCount": 2, )",
-                                 R"("_requestBurstPerRemote": 10, )", R"("_requestBurstPerAccount": 30, )", R"("_maxConnectionsPerRemote": 64, )", R"("_storeWorkerCount": 4, )",
+                                 R"("_requestBurstPerRemote": 10, )", R"("_requestBurstPerAccount": 30, )", R"("_maxConnectionsPerRemote": 64, )", R"("_handshakeTimeoutSeconds": 10, )", R"("_storeWorkerCount": 4, )",
                                  R"("_maxDecompressRatio": 256, )", R"("_maxPingsPerSecond": 4, )", R"("_maxOutstandingPings": 4, )", R"("_maxRequestTimeoutSeconds": 300, )",
                                  R"("_maxReadsPerEvent": 16, )", R"("_maxReadBytesPerEvent": 262144, )", R"("_maxHTTP2ControlRepliesPerSecond": 32, )" } )
     {

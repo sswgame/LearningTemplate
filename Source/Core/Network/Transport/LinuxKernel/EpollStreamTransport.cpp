@@ -53,6 +53,8 @@ namespace sw
         StreamSendResult       send( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void                   close( StreamConnectionHandle handle, StreamCloseMode mode ) override;
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override;
+        void                   markHandshakeComplete( StreamConnectionHandle handle ) override;
+        [[nodiscard]] bool     setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override;
         int32                  pollIO( int32 timeoutMilli ) override;
         NetAddress             getRemoteAddress( StreamConnectionHandle handle ) const override;
         StreamTransportStats   getStats() const override;
@@ -440,12 +442,15 @@ namespace sw
          */
         EpollLoop& getLoop( int32 loopIndex ) const { return *_listLoop[static_cast<size_t>( loopIndex )]; }
 
-        /** @brief 새 연결 슬롯을 엽니다. 표가 가득 찼으면 nullptr 이다(부르는 쪽이 fd 를 닫는다). */
+        /** @brief 새 연결 슬롯을 엽니다. 표가 가득 찼거나 받은 연결이 주소당 상한을 넘으면 nullptr 이다(부르는 쪽이 fd 를 닫는다). */
         EpollConnection* allocateConnection( int32 fd, const NetAddress& remote, StreamConnectionPhase phase, StreamConnectionHandle& outHandle )
         {
             const int32 loopIndex = static_cast<int32>( _nextLoop.fetch_add( 1, std::memory_order_relaxed ) % static_cast<uint32>( _loopCount ) );
-            return _table.allocate( [&]( EpollConnection& connection, uint32 )
-            { connection.openLocked( fd, remote, phase, loopIndex, _settings.get() ); }, outHandle );
+            auto        fnOpen    = [&]( EpollConnection& connection, uint32 )
+            { connection.openLocked( fd, remote, phase, loopIndex, _settings.get() ); };
+            if ( phase == StreamConnectionPhase::Open )
+                return _table.allocateAccepted( remote, _settings.get(), fnOpen, outHandle ); // 바로 열리는 것은 받은 연결뿐이다
+            return _table.allocate( fnOpen, outHandle );
         }
 
         bool registerFd( int32 loopIndex, int32 fd, uint64 tag )
@@ -1023,6 +1028,21 @@ namespace sw
         }
         if ( bPaused == false )
             _state->scheduleCommand( pConnection->getLoopIndex(), handle.index() ); // 에지 트리거라 멈춘 동안 온 것은 다시 알리지 않으므로 루프가 읽는다.
+    }
+
+    void EpollStreamTransport::markHandshakeComplete( StreamConnectionHandle handle )
+    {
+        EpollConnection* pConnection = _state->_table.find( handle );
+        if ( pConnection == nullptr )
+            return;
+        ScopedLock<mutex> lock{ pConnection->getMutex() };
+        pConnection->markHandshakeCompleteLocked( handle );
+    }
+
+    bool EpollStreamTransport::setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote )
+    {
+        EpollConnection* pConnection = _state->_table.find( handle );
+        return pConnection != nullptr && _state->_table.rebindRemote( *pConnection, handle, remote, _state->_settings->_maxConnectionsPerRemote );
     }
 
     int32 EpollStreamTransport::pollIO( int32 timeoutMilli )

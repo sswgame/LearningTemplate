@@ -107,12 +107,14 @@ namespace sw
             , _mutex{}
             , _lastReceive{}
             , _deadline{}
+            , _limitKey{ 0 }
             , _generation{ 1 }
             , _closeReason{ StreamCloseReason::None }
             , _phase{ StreamConnectionPhase::Free }
             , _bReceivePaused{ SW_FALSE }
             , _bShutdownSent{ SW_FALSE }
             , _bRemoteFinished{ SW_FALSE }
+            , _bAwaitingHandshake{ SW_FALSE }
         {
         }
 
@@ -193,6 +195,8 @@ namespace sw
             {
                 case StreamConnectionPhase::Open:
                 {
+                    if ( _bAwaitingHandshake == SW_TRUE && now > _deadline )
+                        return StreamCloseReason::HandshakeTimeout;
                     if ( idleTimeout > Duration::zero() && now - _lastReceive > idleTimeout )
                         return StreamCloseReason::IdleTimeout;
                     break;
@@ -266,6 +270,19 @@ namespace sw
             return true;
         }
 
+        /** @brief 위 층이 핸드셰이크를 끝냈음을 적습니다. 이 뒤로는 핸드셰이크 기한으로 닫지 않는다. 살아 있는 연결이 아니면 아무것도 하지 않는다. */
+        void markHandshakeCompleteLocked( StreamConnectionHandle handle )
+        {
+            if ( isLiveLocked( handle ) )
+                _bAwaitingHandshake = SW_FALSE;
+        }
+
+        /** @brief 주소당 상한을 센 키입니다. 0 = 세지 않았다. 슬롯 표가 표 잠금 아래에서만 바꾼다(`StreamConnectionTable`). */
+        uint64 getLimitKeyLocked() const { return _limitKey; }
+        void   setLimitKeyLocked( uint64 limitKey ) { _limitKey = limitKey; }
+        /** @brief 위 층이 알려 준 원래 주소로 바꿉니다(`IStreamTransport::setRemoteAddress`). */
+        void setRemoteLocked( const NetAddress& remote ) { _remote = remote; }
+
         /** @brief 슬롯을 비웁니다. 세대를 올려 옛 핸들이 이 슬롯을 다시 가리키지 않게 한다(0 은 무효 핸들이라 건너뛴다). */
         void freeLocked()
         {
@@ -276,19 +293,25 @@ namespace sw
         }
 
     protected:
-        /** @brief 빈 슬롯을 새 연결로 엽니다. 플랫폼은 그 앞뒤에 소켓 칸을 채운다. */
+        /**
+         * @brief 빈 슬롯을 새 연결로 엽니다. 플랫폼은 그 앞뒤에 소켓 칸을 채운다.
+         * @details 바로 `Open` 으로 여는 것은 받은 연결뿐이다(건 연결은 `Connecting`). 그때 `_deadline` 은 핸드셰이크 기한이다 — 열린 연결은 연결 시한을 쓰지 않는다.
+         */
         void openStateLocked( const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings )
         {
+            const bool bHandshakeTimed = phase == StreamConnectionPhase::Open && settings._handshakeTimeoutSeconds > Duration::zero();
             _sendQueue.clear();
             _sendQueue.configure( settings._sendHighWatermarkBytes, settings._sendLowWatermarkBytes, settings._maxQueuedSendBytes );
-            _remote          = remote;
-            _lastReceive     = MonotonicClock::now();
-            _deadline        = _lastReceive + settings._connectTimeoutSeconds;
-            _closeReason     = StreamCloseReason::None;
-            _phase           = phase;
-            _bReceivePaused  = SW_FALSE;
-            _bShutdownSent   = SW_FALSE;
-            _bRemoteFinished = SW_FALSE;
+            _remote             = remote;
+            _lastReceive        = MonotonicClock::now();
+            _deadline           = _lastReceive + ( bHandshakeTimed ? settings._handshakeTimeoutSeconds : settings._connectTimeoutSeconds );
+            _limitKey           = 0;
+            _closeReason        = StreamCloseReason::None;
+            _phase              = phase;
+            _bReceivePaused     = SW_FALSE;
+            _bShutdownSent      = SW_FALSE;
+            _bRemoteFinished    = SW_FALSE;
+            _bAwaitingHandshake = bHandshakeTimed ? SW_TRUE : SW_FALSE;
         }
 
         /** @brief 소켓을 닫았음을 적습니다. 처음 정한 닫기 사유를 지키고 큐를 버린다. 플랫폼은 소켓을 닫은 직후 부른다. */
@@ -317,12 +340,14 @@ namespace sw
     private:
         mutex                 _mutex;
         MonotonicNanoseconds  _lastReceive;
-        MonotonicNanoseconds  _deadline; ///< 연결 시한과 우아한 종료 상한
+        MonotonicNanoseconds  _deadline; ///< 연결 시한 · 핸드셰이크 기한(받은 연결) · 우아한 종료 상한
+        uint64                _limitKey; ///< 주소당 상한을 센 키(0 = 세지 않았다)
         uint32                _generation;
         StreamCloseReason     _closeReason;
         StreamConnectionPhase _phase;
-        uint8                 _bReceivePaused  : 1;
-        uint8                 _bShutdownSent   : 1;
-        uint8                 _bRemoteFinished : 1;
+        uint8                 _bReceivePaused     : 1;
+        uint8                 _bShutdownSent      : 1;
+        uint8                 _bRemoteFinished    : 1;
+        uint8                 _bAwaitingHandshake : 1; ///< 받은 연결이 아직 `markHandshakeComplete` 를 받지 않았다 — `_deadline` 을 넘기면 닫는다
     };
 } // namespace sw
