@@ -1075,7 +1075,7 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateKeepsBodiesBuiltAfterSave )
     hingeBodyDesc._position                  = float3{ 60.5f, 10.0f, 0.0f };
     hingeBodyDesc._type                      = PhysicsBodyType::Dynamic;
     hingeBodyDesc._mass                      = 1.0f;
-    hingeBodyDesc._userData                  = 999;
+    hingeBodyDesc._userData                  = 5000; // 다른 실행의 사용자 값(`kOtherRunID - 처음 값`, 상자 1 이 999)과 겹치지 않는 값
     const PhysicsBodyHandle hingeBody        = pReplay->createBody( hingeBodyDesc );
     SW_REQUIRE_TRUE( hingeBody.isValid() );
     PhysicsJointDesc3D hinge;
