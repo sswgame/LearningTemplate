@@ -17,12 +17,17 @@ namespace sw
 {
     /**
      * @brief HRESULT 가 성공인지 봅니다. 실패면 무엇이 실패했는지 오류로 남기고 false 입니다.
+     * @details 장치 손실 코드(제거 · 리셋 · 멈춤)는 남기지 않고 false 만 돌려줍니다. 손실은 장치가 `IRHIDevice::reportDeviceLost` 한 입구로 알리고(Present · 펜스 · 제거 이유 질의가 잡는다),
+     *          그 뒤 기록 중이던 호출마다 실패 줄을 남기면 원인 줄 하나가 결과 줄 수십에 묻힌다.
      * @param pWhat 실패한 호출 이름(예: `"CreateShaderResourceView"`)입니다.
      */
     [[nodiscard]] inline bool isHrSuccess( HRESULT result, const utf8* pWhat )
     {
         if ( SUCCEEDED( result ) )
             return true;
+        const bool bDeviceLost = result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET || result == DXGI_ERROR_DEVICE_HUNG;
+        if ( bDeviceLost )
+            return false;
         SW_LOG_ERROR_ID( "RHIDxResultCheck.FailedHRESULTX", "%# failed (HRESULT 0x%#)", pWhat, static_cast<uint32>( result ) );
         return false;
     }

@@ -111,7 +111,8 @@ namespace sw
             const uint32 leaseIndex = _pLeases->lease( *pDevice, desc, this, name.c_str() );
             if ( leaseIndex == constant::invalid_index::kUint32 )
             {
-                SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
+                if ( pDevice->isDeviceLost() == false ) // 잃은 장치에서 못 만든 것은 손실의 결과다(손실은 RHI 가 한 번 알렸다)
+                    SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
                 return false;
             }
             const RHITextureSlot& leased = _pLeases->get( leaseIndex );
@@ -123,7 +124,8 @@ namespace sw
         const RHITextureHandle handle = pDevice->createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
-            SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
+            if ( pDevice->isDeviceLost() == false )
+                SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
             return false;
         }
         pDevice->setTextureDebugName( handle, name.c_str() ); // 캡처 · DRED 가 파이프라인 XML 의 첨부 이름으로 보인다
@@ -149,7 +151,8 @@ namespace sw
         const RHITextureHandle handle = factory.createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
-            SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateMemoryless", "Failed to allocate the memoryless attachment '%#'", name.c_str() );
+            if ( factory.isDeviceLost() == false )
+                SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateMemoryless", "Failed to allocate the memoryless attachment '%#'", name.c_str() );
             return false;
         }
         factory.setTextureDebugName( handle, name.c_str() );

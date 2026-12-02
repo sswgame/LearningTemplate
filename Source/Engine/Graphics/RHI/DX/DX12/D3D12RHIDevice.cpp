@@ -1537,7 +1537,7 @@ namespace sw
         unique_ptr<D3D12RHICommandContext> list = make_unique<D3D12RHICommandContext>( this, D3D12_COMMAND_LIST_TYPE_DIRECT );
         if ( list->isValid() == false )
         {
-            if ( _bDeviceRemovedLogged.load( std::memory_order_relaxed ) == SW_FALSE )
+            if ( isDeviceLost() == false ) // 잃은 장치면 acquireCommandListEntry 가 빈 쌍을 줬다
                 SW_LOG_ERROR_ONCE_ID( "D3D12.D3D12RHIDeviceCreateCommandListFailedCreate", "D3D12RHIDevice::createCommandList: failed to create the native command list." );
             return nullptr;
         }
@@ -1786,8 +1786,9 @@ namespace sw
         if ( _device == nullptr || FAILED( _device.As( &device5 ) ) )
             return false;
         SW_LOG_WARNING_ID( "D3D12.RemovingD3D12DeviceRequest", "Removing the D3D12 device on request (rhi.removeDevice) - every later GPU call fails as after a TDR" );
+        // 표시를 제거보다 먼저 한다. 렌더 스레드가 기록 중이면 제거와 표시 사이에 실패한 호출이 잃지 않은 장치의 결함처럼 오류를 남긴다. 표시 뒤로는 제출 진입이 Rejected 를 준다.
+        reportDeviceLost( "rhi.removeDevice" );
         device5->RemoveDevice();
-        reportDeviceLost( "rhi.removeDevice" ); // 제거 직후부터 제출 진입이 Rejected 를 준다(다음 질의를 기다리지 않는다)
         return true;
     }
 
@@ -1964,14 +1965,16 @@ namespace sw
 
         // 풀이 비었으면 새로 만든다. 생성 직후의 리스트는 열린 상태라 바로 Close 해 둔다
         // (beginCommandList 가 Reset 으로 다시 연다).
-        if ( _device == nullptr )
+        // 잃은 장치로는 만들지 않는다. 다시 만들기가 프레임 끝에 장치를 바꾸고, 그때까지 빈 쌍을 받은 기록은 버려진다(언리얼 GIsGPUCrashed 뒤의 RHI 와 같다).
+        if ( _device == nullptr || pollDeviceLost() )
             return entry;
 
         // HRESULT 를 여기서 남긴다. 부르는 쪽은 "생성 실패" 한 줄만 남기므로 원인(메모리 부족인지 디바이스 제거인지)은 여기서만 보인다.
+        // 위 확인 뒤에 제거됐으면 실패는 손실의 결과다. pollDeviceLost 가 손실을 한 입구(reportDeviceLost)로 알리고 여기서는 남기지 않는다.
         const HRESULT allocHr = _device->CreateCommandAllocator( type, IID_PPV_ARGS( entry._allocator.GetAddressOf() ) );
         if ( FAILED( allocHr ) )
         {
-            if ( _bDeviceRemovedLogged.load( std::memory_order_relaxed ) == SW_FALSE )
+            if ( pollDeviceLost() == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "D3D12.AcquireCommandListEntryCreateCommandAllocatorFailedHr", "acquireCommandListEntry: CreateCommandAllocator failed hr=0x%# removed=0x%# pooled=%#",
                                       static_cast<uint32>( allocHr ),
@@ -1986,7 +1989,7 @@ namespace sw
                                                            IID_PPV_ARGS( entry._list.GetAddressOf() ) );
         if ( FAILED( listHr ) )
         {
-            if ( _bDeviceRemovedLogged.load( std::memory_order_relaxed ) == SW_FALSE )
+            if ( pollDeviceLost() == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "D3D12.AcquireCommandListEntryCreateCommandListFailedHr", "acquireCommandListEntry: CreateCommandList failed hr=0x%# removed=0x%# pooled=%#",
                                       static_cast<uint32>( listHr ),
