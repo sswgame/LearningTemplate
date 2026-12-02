@@ -88,6 +88,7 @@ namespace sw
     {
         _packetBuilder      = make_unique<RenderPacketBuilder>();
         _offscreenRenderers = make_unique<OffscreenSceneRenderers>();
+        _frameRenderer->registerToolStateOwner( *this );
     }
 
     FrameRendererSubsystem::~FrameRendererSubsystem()
@@ -235,11 +236,6 @@ namespace sw
     SubsystemHostMask FrameRendererSubsystem::getSubsystemHost() const
     {
         return EngineSubsystemHost::kClient;
-    }
-
-    void FrameRendererSubsystem::resetToolState()
-    {
-        _frameRenderer->setSceneViewMode( RenderViewMode::Lit );
     }
 } // namespace sw
 

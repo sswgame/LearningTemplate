@@ -47,8 +47,6 @@ namespace sw
         const utf8*             getSubsystemName() const override { return kSubsystemName; }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override;
-        /** @brief 씬 뷰 보기 모드(씬 뷰 툴바가 바꾼다)를 새 렌더러의 값 Lit 으로 둡니다. 주 출력 모드는 `gv_viewMode` 라 세션이 되돌린다. */
-        void resetToolState() override;
 
         FrameRenderer& getFrameRenderer() const { return *_frameRenderer; }
         /** @brief 화면 밖 씬(미리보기 · 캡처)마다의 렌더러입니다. 주 렌더러의 PSO 캐시를 빌려 쓰므로 주 렌더러보다 먼저 내린다. 렌더 스레드 객체다. */

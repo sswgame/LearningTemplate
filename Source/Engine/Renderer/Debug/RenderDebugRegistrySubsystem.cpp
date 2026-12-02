@@ -73,13 +73,13 @@ namespace sw
     void RenderDebugRegistrySubsystem::setFrameDebugger( const FrameDebuggerSettings& settings )
     {
         ScopedLock<mutex> lock{ _mutex };
-        _settings = settings;
+        _settings.set( settings );
     }
 
     FrameDebuggerSettings RenderDebugRegistrySubsystem::getFrameDebugger() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _settings;
+        return _settings.get();
     }
 
     void RenderDebugRegistrySubsystem::copyDrawEvents( vector<FrameDebugDrawEvent>& outList ) const
