@@ -663,6 +663,16 @@ namespace sw
             // 상태에 적힌 이름이다. 매니저가 유일하게 바꾸기(`finishLoad`) 전에 잡는다. 같은 배치의 이름만 남은 참조가 이 이름으로 찾는다.
             const hashed_string savedName = pGameObject->getName();
             ObjectStateSerializerInternal::finishLoad( pGameObject, oldName );
+            // 플레이 중에 실행 상태를 읽은 컴포넌트는 곧 올 onBeginPlay 가 스폰 전용 초기화로 그 상태를 덮지 않게 표시한다(`Component::isStateRestored`).
+            // 플레이 밖의 복원(에디터 Stop)은 다음 Play 가 새 판이라 표시하지 않는다.
+            if ( context.getPurpose() != SerializePurpose::Authoring && pManager != nullptr && pManager->hasBegunPlay() )
+            {
+                for ( Component* pComponent : pGameObject->getComponents() )
+                {
+                    if ( pComponent != nullptr )
+                        pComponent->markStateRestored();
+                }
+            }
             const uint64 savedID = ObjectStateSerializerInternal::resolveSavedID( context );
             if ( context._pBatch != nullptr )
             {

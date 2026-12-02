@@ -42,8 +42,13 @@ namespace sw
         Component::onBeginPlay();
         if ( _look.setMaxPitch( _maxPitch.radians() ) == false )
             SW_LOG_ERROR_ID( "FirstPersonCameraComponent.FirstPersonCameraMaxPitchOutside", "FirstPersonCamera: the Max Pitch %# is outside [0, pi/2] - the pitch limit stays at its default", _maxPitch.radians() );
-        // 시작 시점은 폰의 조종 회전으로도 넘긴다 — 조종자가 쥐면 이 값에서 이어 간다.
-        setAngles( _yaw.radians(), _pitch.radians() );
+        // 시작 시점은 폰의 조종 회전으로도 넘긴다. 조종자가 쥐면 이 값에서 이어 간다.
+        // 되살린 폰은 조종 회전을 상태로 받았다. 시작 시점으로 덮지 않고 그 회전을 시점으로 받는다(`Component::isStateRestored`).
+        const PawnComponent* pPawn = findPawn();
+        if ( isStateRestored() && pPawn != nullptr )
+            _look.setAngles( pPawn->getIntent()._controlYaw, pPawn->getIntent()._controlPitch );
+        else
+            setAngles( _yaw.radians(), _pitch.radians() );
         // 눈은 카메라가 놓인 자리에서 시작한다 — 몸을 움직이는 컴포넌트가 첫 틱에 넣는다.
         GameObject*            pOwner  = getOwner();
         const CameraComponent* pCamera = pOwner != nullptr ? pOwner->getComponent<CameraComponent>() : nullptr;
