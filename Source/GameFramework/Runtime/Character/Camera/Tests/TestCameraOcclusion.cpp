@@ -69,7 +69,7 @@ SW_TEST_CASE( CameraOcclusionTest, PresetReadsModeAndNeedsLayers )
         <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
         <Occlusion mode="Hole" layers="Static,Default" holeRadius="0.25" holeSoftness="0.05"/>
     </Preset>
-    <Preset id="none">
+    <Preset id="plain">
         <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
     </Preset>
 </CameraPresetCatalog>)",
@@ -84,9 +84,10 @@ SW_TEST_CASE( CameraOcclusionTest, PresetReadsModeAndNeedsLayers )
     SW_REQUIRE_NOT_NULL( pFade );
     SW_EXPECT_TRUE( pFade->_occlusion._mode == CameraOcclusionMode::Fade );
     SW_EXPECT_NEAR( 0.2f, pFade->_occlusion._fadeSeconds.toSecondsFloat32(), 1.0e-6f );
-    const CameraPresetDef* pNone = catalog.find( hashed_string( "none" ) );
-    SW_REQUIRE_NOT_NULL( pNone );
-    SW_EXPECT_TRUE( pNone->_occlusion._mode == CameraOcclusionMode::None );
+    // id 는 "none" 으로 쓰지 않는다 — 이름 형식에서 None 은 빈 이름이라 필수 id 가 빠진 것으로 읽힌다.
+    const CameraPresetDef* pPlain = catalog.find( hashed_string( "plain" ) );
+    SW_REQUIRE_NOT_NULL( pPlain );
+    SW_EXPECT_TRUE( pPlain->_occlusion._mode == CameraOcclusionMode::None );
 }
 
 /** @brief [CameraOcclusionTest] 가리면 fadeSeconds 동안 opacity 까지 곧게 내려가고, 비키면 같은 시간에 1 로 돌아온 뒤 한 걸음 더 남았다가 빠진다 */
