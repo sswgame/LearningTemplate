@@ -42,6 +42,7 @@ namespace sw
         FileWatchService&         _fileWatch;
         vector<unique_ptr<Watch>> _listWatch;
         IDAllocator<uint64>       _watchIDAllocator;
+        uint8                     _bInBroadcast : 1;                                                                                                           ///< `update` 가 알림을 부르는 중 — 그동안 풀린 감시는 지우지 않고 표시만 한다(부르는 중인 델리게이트를 지우지 않게)
         SubscriptionList<>        _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ContentFolderWatchService::releaseWatch, this ) }; ///< 맨 끝 — 먼저 사라져 남은 구독을 끊는다
     };
 } // namespace sw
