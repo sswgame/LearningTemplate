@@ -47,9 +47,10 @@ namespace sw
     /**
      * @class RingBuffer
      * @brief seqlock 진단 링입니다(`SeqlockSingleWriter` · `SeqlockMultipleWriters`). 다른 스레드 모델은 아래 부분 특수화입니다.
-     * @details 넣는 쪽은 스탬프를 0 으로 내리고 값을 쓴 뒤 "쓴 번호 + 1" 로 올린다. 읽는 쪽은 읽기 전과 후의 스탬프가 그 번호와 같을 때만 값을 받으므로
+     * @details 넣는 쪽은 스탬프를 `kWriting` 으로 바꾸고 값을 쓴 뒤 "쓴 번호 + 1" 로 올린다. 읽는 쪽은 읽기 전과 후의 스탬프가 그 번호와 같을 때만 값을 받으므로
      *          쓰는 중이거나 읽는 동안 덮인 칸은 건너뛴다. 값은 64 비트 원자 낱말로 나눠 담아 덮이는 중에 읽어도 데이터 레이스가 아니다.
-     *          넣는 중인 스레드가 용량보다 많으면 한 칸을 두 스레드가 함께 쓸 수 있다(진단 기록이라 받아들인다).
+     *          `SeqlockMultipleWriters` 는 스탬프를 CAS 로 잡은 쓰기만 그 칸을 쓴다. 한 바퀴 뒤진 쓰기가 아직 잡고 있으면 새 값은 기다리지 않고 버린다
+     *          (그 칸은 읽을 때 건너뛴다). 쓰기는 다른 쓰기도 기다리지 않으므로 크래시 처리기 안에서 넣어도 멈추지 않는다.
      * @tparam T          값 형식(복사가 바이트 복사인 형식)
      * @tparam TCapacity  용량(2 의 거듭제곱)
      * @tparam TThreading 스레드 모델
@@ -67,6 +68,7 @@ namespace sw
 
         static constexpr uint32 kWordCount = static_cast<uint32>( ( sizeof( T ) + sizeof( uint64 ) - 1 ) / sizeof( uint64 ) );
         static constexpr uint64 kMask      = TCapacity - 1;
+        static constexpr uint64 kWriting   = ~0ull; ///< 쓰는 중인 칸의 스탬프(어떤 "번호 + 1" 과도 다르다)
 
     public:
         /** @brief 새것으로 넣습니다. 가득 차 있으면 가장 오래된 값을 덮어씁니다. */
@@ -81,7 +83,18 @@ namespace sw
             uint64 arrWord[kWordCount]{};
             std::memcpy( arrWord, &value, sizeof( T ) );
             Cell& cell = _arrCell[writeIndex & kMask];
-            cell._sequence.store( 0, std::memory_order_relaxed );
+            if constexpr ( TThreading == RingThreading::SeqlockMultipleWriters )
+            {
+                // 두 쓰기가 한 칸을 함께 쓰면 먼저 끝난 쪽의 스탬프가 섞인 낱말 위에 남는다. 잡은 쪽만 쓴다.
+                // 성공을 acquire 로 해야 앞 쓰기의 낱말 저장이 이 쓰기의 낱말 저장보다 먼저 일어난다(같은 낱말의 수정 순서).
+                uint64 sequence = cell._sequence.load( std::memory_order_relaxed );
+                if ( sequence == kWriting || cell._sequence.compare_exchange_strong( sequence, kWriting, std::memory_order_acquire, std::memory_order_relaxed ) == false )
+                    return;
+            }
+            else
+            {
+                cell._sequence.store( kWriting, std::memory_order_relaxed );
+            }
             std::atomic_thread_fence( std::memory_order_release );
             for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
             {
@@ -130,7 +143,7 @@ namespace sw
     private:
         struct Cell
         {
-            atomic<uint64> _sequence{ 0 }; ///< 쓴 번호 + 1, 쓰는 중이면 0
+            atomic<uint64> _sequence{ 0 }; ///< 쓴 번호 + 1, 쓰는 중이면 `kWriting`, 쓴 적이 없으면 0
             atomic<uint64> _arrWord[kWordCount]{};
         };
 
