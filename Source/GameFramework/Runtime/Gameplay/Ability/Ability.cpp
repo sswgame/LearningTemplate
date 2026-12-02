@@ -10,6 +10,8 @@
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -33,6 +35,7 @@ namespace sw
         , _bTriggeredByEvent{ SW_FALSE }
         , _bInputPressed{ SW_FALSE }
         , _bEnding{ SW_FALSE }
+        , _bRestoringActivation{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -89,6 +92,8 @@ namespace sw
     {
         if ( _pAbilitySystem == nullptr || isActive() == false )
             return false;
+        if ( isRestoringActivation() )
+            return true; // 비용은 이미 치렀고 쿨다운 이펙트는 복원한 상태에 들어 있다
         if ( isOnCooldown() || canAffordCost() == false )
             return false;
 
@@ -157,23 +162,25 @@ namespace sw
         return _pAbilitySystem->makeOutgoingSpecByID( effectID, _level );
     }
 
+    // 다시 세우는 발동은 이펙트를 걸지 않는다. 그때 건 이펙트(주인 · 대상 것 모두)는 복원한 상태에 이미 들어 있다.
+    // shortcut: 핸들은 빈 값이다. 건 이펙트의 핸들을 들고 있다가 끝날 때 떼는 어빌리티가 생기면 원천 이름으로 복원한 이펙트를 찾아 돌려준다.
     ActiveEffectHandle Ability::applyEffectSpecToOwner( const AbilityEffectSpec& spec )
     {
-        if ( _pAbilitySystem == nullptr )
+        if ( _pAbilitySystem == nullptr || isRestoringActivation() )
             return ActiveEffectHandle{};
         return _pAbilitySystem->applyGameplayEffectSpecToSelf( spec );
     }
 
     ActiveEffectHandle Ability::applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget )
     {
-        if ( _pAbilitySystem == nullptr )
+        if ( _pAbilitySystem == nullptr || isRestoringActivation() )
             return ActiveEffectHandle{};
         return _pAbilitySystem->applyGameplayEffectSpecToTarget( spec, pTarget );
     }
 
     void Ability::applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target )
     {
-        if ( _pAbilitySystem != nullptr )
+        if ( _pAbilitySystem != nullptr && isRestoringActivation() == false )
             _pAbilitySystem->applyGameplayEffectSpecToTarget( spec, target );
     }
 
@@ -234,6 +241,39 @@ namespace sw
         if ( _pAbilitySystem != nullptr )
             _pAbilitySystem->handleAbilityActivated( *this );
         activateAbility( pTriggerEvent );
+    }
+
+    bool Ability::resumeActivation( bool bInputPressed, const vector<uint8>& activationBytes )
+    {
+        _bInputPressed        = bInputPressed ? SW_TRUE : SW_FALSE;
+        _bRestoringActivation = SW_TRUE;
+        // shortcut: 이벤트로 발동한 것도 이벤트 없이 다시 세운다(이벤트의 오브젝트 핸들은 실행마다 바뀐다). 이벤트 발동이 시간을 끄는 어빌리티가 생기면 태그 · 크기를 싣는다.
+        beginActivation( nullptr );
+        _bRestoringActivation = SW_FALSE;
+        if ( isActive() == false )
+            return false; // 다시 세우는 `activateAbility` 가 바로 끝냈다 — 기록과 다른 단계다
+
+        Archive archive( activationBytes.data(), static_cast<uint64>( activationBytes.size() ) );
+        StateIO io( archive );
+        serializeActivation( io );
+        io.end();
+        if ( io.isOk() )
+            return true;
+        cancelAbility();
+        return false;
+    }
+
+    void Ability::serializeActivation( StateIO& io )
+    {
+        uint32 taskCount = getActiveTaskCount();
+        io.value( taskCount );
+        if ( io.check( taskCount == getActiveTaskCount() ) == false )
+            return; // 다시 세운 발동이 다른 단계의 작업을 만들었다 — 단계를 바꾸는 구현은 재정의한다
+        for ( const unique_ptr<AbilityTask>& pTask : _listTask )
+        {
+            if ( pTask != nullptr && pTask->isFinished() == false )
+                pTask->serializeState( io );
+        }
     }
 
     void Ability::finishActivation( bool bWasCancelled )

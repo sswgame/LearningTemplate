@@ -16,6 +16,7 @@
 namespace sw
 {
     class Ability;
+    class StateIO;
 
     // ------------------------------------------------------------------------------
     // 1) AbilityTask. 어빌리티에 붙어 시간이나 이벤트를 기다린다
@@ -45,6 +46,11 @@ namespace sw
         virtual void onTick( GameSeconds frameTime );
         /** @brief 작업이 끝났을 때 불립니다. 어빌리티가 끝나서 함께 끝났으면 @p bAbilityEnded 가 true 입니다. 등록해 둔 구독은 여기서 해제합니다. */
         virtual void onDestroy( bool bAbilityEnded );
+        /**
+         * @brief 다음 틱을 바꾸는 진행(남은 시간 · 받은 수)을 씁니다 · 읽습니다. 기본은 실을 것이 없습니다.
+         * @details 읽기는 상태 복원이 다시 세운 발동이 같은 순서로 다시 붙인 작업에 입힌다(`Ability::serializeActivation`). 설정(지연 길이 · 태그)은 다시 붙일 때 들어온다.
+         */
+        virtual void serializeState( StateIO& io );
 
         /** @brief 이 작업을 끝냅니다. 이미 끝났으면 아무것도 하지 않습니다. */
         void endTask();
@@ -77,6 +83,7 @@ namespace sw
 
         void onActivate() override;
         void onTick( GameSeconds frameTime ) override;
+        void serializeState( StateIO& io ) override;
 
         /** @brief 콜백까지 남은 시간입니다. */
         float32 getRemainingTime() const { return _delay.getRemaining(); }
@@ -100,6 +107,7 @@ namespace sw
 
         void onActivate() override;
         void onDestroy( bool bAbilityEnded ) override;
+        void serializeState( StateIO& io ) override;
 
         /** @brief 받은 이벤트 수입니다. */
         uint32 getReceivedCount() const { return _receivedCount; }
