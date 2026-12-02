@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from refactor.move_source import (list_test_root_pairs, make_bare_name_rule, make_file_tag_rules, make_path_rule, map_include_paths,  # noqa: E402
+from refactor.move_source import (make_bare_name_rule, make_file_tag_rules, make_path_rule, map_include_paths,  # noqa: E402
                                   rewrite_cmake_relative, rewrite_own_file_tag)
 
 
@@ -25,13 +25,6 @@ class PathRuleTest(unittest.TestCase):
         text = '#include "Core/TestFramework/TestRunner.h"\nSource/Core/TestFramework/TestRunner.h\nSource/Engine/A/Tests/TestA.cpp'
         expected = '#include "Framework/TestRunner.h"\nTest/Framework/TestRunner.h\nTest/Unit/Engine/A/TestA.cpp'
         assert pattern.sub(replacement, text) == expected, pattern.sub(replacement, text)
-
-    def test_test_root_pairs(self) -> None:
-        list_tracked = ["Source/Engine/A/Tests/TestA.cpp", "Source/Engine/A/Tests/Posix/TestP.cpp", "Source/Core/TestFramework/Tests/T.cpp",
-                        "Source/Core/TestFramework/TestRunner.h", "Source/Engine/Tests.cpp", "Source/Engine/B/B.cpp"]
-        assert list_test_root_pairs(list_tracked, {"Source/Core/TestFramework"}) == [
-            "Source/Core/TestFramework=Test/Framework", "Source/Core/TestFramework/Tests=Test/Unit/Core/TestFramework", "Source/Engine/A/Tests=Test/Unit/Engine/A"]
-        assert list_test_root_pairs(["Source/Engine/B/B.cpp"], set()) == []   # 다 옮긴 뒤 다시 돌리면 빈 쌍
 
     def test_single_pass(self) -> None:
         pattern, replacement = make_path_rule({"A/X.h": "A/Server/X.h"}, [("A/", "A/Server/")])

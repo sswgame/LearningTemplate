@@ -68,14 +68,6 @@ set(SW_UNITY_BATCH_SIZE 12 CACHE STRING "유니티 파일 하나에 묶는 소�
 
 # 2-2) 도구 및 vcpkg 부트스트랩 옵션
 option(SW_LLVM_AUTO_BOOTSTRAP "LLVM이 없을 때 Llvm.py를 통해 Tools/LLVM에 최소 clang-cl+libclang 키트 자동 다운로드 허용" ON)
-# 옛 이름 SW_USE_VCPKG(옵션 접두는 SW_ENABLE_). option() 이 캐시에 남긴 기본값 ON 은 지우고, 끈 값이면 새 이름으로 다시 주게 멈춘다. keep-old-name
-if(DEFINED CACHE{SW_USE_VCPKG})   # keep-old-name
-	if(NOT SW_USE_VCPKG)   # keep-old-name
-		message(FATAL_ERROR "[BuildOptions] SW_USE_VCPKG 는 SW_ENABLE_VCPKG 로 바뀌었다 — -DSW_ENABLE_VCPKG=OFF 로 다시 구성한다")   # keep-old-name
-	endif()
-	unset(SW_USE_VCPKG CACHE)   # keep-old-name
-endif()
-option(SW_ENABLE_VCPKG "vcpkg 패키지 매니저 연동 및 툴체인 사용" ON)
 option(SW_VCPKG_AUTO_BOOTSTRAP "vcpkg가 없을 때 Scripts/setup/vcpkg.py를 통해 Tools/vcpkg로 자동 git clone 허용" ON)
 option(SW_VCPKG_FORCE_INSTALL "설치 트리 및 스탬프가 일치해도 vcpkg manifest install 강제 실행" OFF)
 
@@ -84,7 +76,6 @@ option(SW_VCPKG_FORCE_INSTALL "설치 트리 및 스탬프가 일치해도 vcpkg
 # ------------------------------------------------------------------------------
 option(SW_ENABLE_LTO "Shipping 배포 빌드 시 ThinLTO(링크 타임 최적화) 활성화" ON)
 option(SW_ENABLE_STL_CONTAINER "std 짝이 있는 컨테이너와 기본 할당자를 std 로 바꾼다(sw::vector · string · deque · array · map · set · unordered_map · unordered_set 이 std 형식의 별칭)" OFF)
-option(SW_ENABLE_TIME_TRACE "Clang 컴파일 시간 프로파일링(-ftime-trace JSON 출력)" OFF)
 option(SW_DISABLE_CHECKS "배포가 아닌 구성에서 불변식 검사(SW_DO_CHECKS)를 끈다 — 벤치 구성(Ninja-Release-NoChecks)이 배포와 같은 코드를 테스트 실행기로 잰다" OFF)
 
 # Release · Shipping 의 디버그 정보 — lines(함수 · 줄 표만: 크래시 스택이 이름 · 줄을 낸다) | full(지역 변수까지, 오브젝트 · 캐시 · 링크가 크게 는다) | none.

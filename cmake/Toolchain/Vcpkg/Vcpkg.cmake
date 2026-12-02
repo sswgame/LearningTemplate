@@ -136,10 +136,6 @@ endfunction()
 # 경로: ${VCPKG_INSTALLED_DIR}/.sw_vcpkg_manifest_sha_<triplet>
 # ------------------------------------------------------------------------------
 function(sw_write_vcpkg_manifest_stamp)
-    if(NOT SW_ENABLE_VCPKG)
-        return()
-    endif()
-
     # 게이트가 정한 값을 캐시에 남기지 않는다 — 다음 구성이 캐시 값을 사용자 말로 읽는다(파일 머리 참고).
     unset(VCPKG_MANIFEST_INSTALL CACHE)
     set(SW_VCPKG_GATE_REV 2 CACHE INTERNAL "vcpkg 게이트 판 — 캐시의 VCPKG_MANIFEST_INSTALL 이 사용자 말인지 가른다")
@@ -434,7 +430,7 @@ endif()
 # Preset이 없는 Tools/vcpkg 경로를 박아 둔 경우, project() 전에 원인을 명확히 끊습니다.
 set(toolchain_file "${CMAKE_TOOLCHAIN_FILE}")
 
-if(SW_ENABLE_VCPKG AND toolchain_file AND NOT EXISTS "${toolchain_file}")
+if(toolchain_file AND NOT EXISTS "${toolchain_file}")
     if(SW_VCPKG_AUTO_BOOTSTRAP)
         message(FATAL_ERROR
             "[vcpkg] CMAKE_TOOLCHAIN_FILE does not exist:\n"

@@ -30,7 +30,7 @@ from typing import Iterator
 from xml.sax.saxutils import quoteattr
 
 from common.config_file import require_config
-from common.git import run_git_bytes, run_git_in_hook_repository
+from common.git import run_git_bytes, run_git_bytes_or_raise, run_git_in_hook_repository
 from lint.lint_scope import LintScope, read_index_keys
 
 RULES_PATH = "Config/Dev/AssetIdentity.json"
@@ -470,17 +470,9 @@ def evaluate_identities(map_text: dict[str, str | None], rules: Rules) -> tuple[
 # --- git ------------------------------------------------------------------------------------------------------------------------
 
 
-def _git(project_root: Path, list_argument: list[str], request: bytes | None = None) -> bytes:
-    # 커밋 훅이 부르면 지금 커밋하는 인덱스(`git commit -a` 의 임시 인덱스)를 본다 — 훅 밖에서는 보통 git 과 같다
-    return_code, output, error = run_git_bytes(list_argument, cwd=project_root, input_bytes=request or b"", hook_repository=True)
-    if return_code != 0:
-        raise RuntimeError(f"git {' '.join(list_argument[:2])} 실패: {error.strip()}")
-    return output
-
-
 def read_blobs(project_root: Path, list_spec: list[str]) -> dict[str, bytes | None]:
     """`git cat-file --batch` 로 `<rev>:<경로>` 들을 읽습니다. 없는 것은 None."""
-    output = _git(project_root, ["cat-file", "--batch"], "".join(f"{spec}\n" for spec in list_spec).encode("utf-8")) if list_spec else b""
+    output = run_git_bytes_or_raise(["cat-file", "--batch"], cwd=project_root, hook_repository=True, input_bytes="".join(f"{spec}\n" for spec in list_spec).encode("utf-8")) if list_spec else b""
     map_blob: dict[str, bytes | None] = {}
     cursor = 0
     for spec in list_spec:
@@ -507,7 +499,7 @@ def _decode(data: bytes | None) -> str | None:
 
 def list_worktree_ids(project_root: Path) -> list[str]:
     """작업 트리에 있는 Content 파일(추적 + 무시하지 않는 새 파일)의 에셋 id — 무시하는 임포트 산출물은 보지 않는다."""
-    output = _git(project_root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", CONTENT_FOLDER])
+    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", CONTENT_FOLDER], cwd=project_root, hook_repository=True)
     prefix = CONTENT_FOLDER + "/"
     list_id = {path[len(prefix):] for path in output.decode("utf-8").split("\0") if path.startswith(prefix)}
     return sorted(asset_id for asset_id in list_id if (project_root / prefix / asset_id).is_file())
@@ -629,14 +621,14 @@ def _hash_objects(project_root: Path, list_path: list[str]) -> dict[str, str]:
     """작업 트리 파일의 git 블롭 id(필터 적용 — LFS 포인터면 포인터의 id)."""
     if not list_path:
         return {}
-    output = _git(project_root, ["hash-object", "--stdin-paths"], "".join(f"{path}\n" for path in list_path).encode("utf-8"))
+    output = run_git_bytes_or_raise(["hash-object", "--stdin-paths"], cwd=project_root, hook_repository=True, input_bytes="".join(f"{path}\n" for path in list_path).encode("utf-8"))
     return dict(zip(list_path, output.decode("ascii").split()))
 
 
 def _head_blob_ids(project_root: Path, list_path: list[str]) -> dict[str, str]:
     if not list_path:
         return {}
-    output = _git(project_root, ["cat-file", "--batch-check"], "".join(f"HEAD:{path}\n" for path in list_path).encode("utf-8"))
+    output = run_git_bytes_or_raise(["cat-file", "--batch-check"], cwd=project_root, hook_repository=True, input_bytes="".join(f"HEAD:{path}\n" for path in list_path).encode("utf-8"))
     map_id: dict[str, str] = {}
     for path, line in zip(list_path, output.decode("utf-8").splitlines()):
         parts = line.split()

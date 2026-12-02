@@ -172,3 +172,19 @@ def run_git_bytes(args: Sequence[str], *, cwd: Path, input_bytes: bytes, hook_re
     completed = subprocess.run([resolve_git_executable() or "git", *args], input=input_bytes, cwd=cwd, capture_output=True, check=False,
                                env=make_hook_environment() if hook_repository else None)
     return completed.returncode, completed.stdout, completed.stderr.decode("utf-8", "replace")
+
+
+def run_git_bytes_or_raise(args: Sequence[str], *, cwd: Path, input_bytes: bytes = b"", hook_repository: bool) -> bytes:
+    """`run_git_bytes` 의 출력. 지면 멈춘다."""
+    return_code, output, error = run_git_bytes(args, cwd=cwd, input_bytes=input_bytes, hook_repository=hook_repository)
+    if return_code != 0:
+        raise RuntimeError(f"git {' '.join(args[:2])} 실패: {error.strip()}")
+    return output
+
+
+def list_hook_repository_paths(args: Sequence[str], *, cwd: Path) -> list[str]:
+    """커밋하는 인덱스(`run_git_in_hook_repository`)에서 `-z` 로 찍은 경로 목록. 지면 멈춘다(빈 목록이면 커밋 훅이 검사 없이 통과한다)."""
+    result = run_git_in_hook_repository([*args, "-z"], cwd=cwd)
+    if result.return_code != 0:
+        raise RuntimeError(f"git {' '.join(args)} 실패: {result.stderr.strip()}")
+    return [path for path in result.stdout.split("\0") if path]

@@ -7,6 +7,7 @@ Scripts/common/time_limits.py
 
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 
 from .config_file import ConfigError, require_table, require_value
@@ -17,7 +18,12 @@ SECTIONS = ("_scenario", "_devTools", "_scripts")
 
 
 def read_time_limit_sections(project_root: Path | None = None) -> dict[str, dict[str, int | float]]:
-    path = (project_root or get_project_root()) / TIME_LIMITS_PATH
+    """칸 셋의 사본. 파일은 프로세스마다 한 번 읽는다(세션 스크립트가 칸마다 부른다)."""
+    return {section: dict(rows) for section, rows in _read_sections((project_root or get_project_root()) / TIME_LIMITS_PATH).items()}
+
+
+@functools.lru_cache(maxsize=None)
+def _read_sections(path: Path) -> dict[str, dict[str, int | float]]:
     data = require_table(path)
     sections: dict[str, dict[str, int | float]] = {}
     for section in SECTIONS:

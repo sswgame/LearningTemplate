@@ -86,8 +86,3 @@ def make_scenario_report(flat: dict) -> dict:
     """편 단계 보고(`flatten_scenario_report` 의 꼴)를 보고 모양으로 되돌린다 — `SCENARIO_RUN_KEYS` 는 `run`, 나머지는 항목 하나."""
     return make_test_report(ReportKind.Scenario, {key: value for key, value in flat.items() if key in SCENARIO_RUN_KEYS},
                             [{key: value for key, value in flat.items() if key not in SCENARIO_RUN_KEYS}])
-
-
-def read_scenario_report(path: Path) -> dict:
-    """시나리오 단계 보고 하나를 읽어 편 사전(`flatten_scenario_report`)으로 돌려준다."""
-    return flatten_scenario_report(read_test_report(path, ReportKind.Scenario))

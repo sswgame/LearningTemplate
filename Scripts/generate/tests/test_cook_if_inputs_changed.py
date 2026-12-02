@@ -42,15 +42,15 @@ class CookIfInputsChangedTest(unittest.TestCase):
         # 명령: 출력 폴더에 팩을 쓰고 실행 횟수를 센다.
         script = (
             "import pathlib,sys;"
-            f"p=pathlib.Path(r'{self.output}');p.mkdir(exist_ok=True);(p/'game.pak').write_text('pak');"
-            f"c=pathlib.Path(r'{self.counter}');c.write_text(str(int(c.read_text()) + 1 if c.exists() else 1));"
+            f"p=pathlib.Path(r'{self.output}');p.mkdir(exist_ok=True);(p/'game.pak').write_text('pak',encoding='utf-8');"
+            f"c=pathlib.Path(r'{self.counter}');c.write_text(str(int(c.read_text(encoding='utf-8')) + 1 if c.exists() else 1),encoding='utf-8');"
             f"sys.exit({exit_code})"
         )
         return CookIfInputsChangedCommand.main(["--stamp", str(self.root / "Cook.inputs"), "--input", str(self.root / "Content"),
                      "--binaries", str(self.root / "Bin"), "--output", str(self.output), "--", sys.executable, "-c", script])
 
     def runs(self) -> int:
-        return int(self.counter.read_text()) if self.counter.exists() else 0
+        return int(self.counter.read_text(encoding="utf-8")) if self.counter.exists() else 0
 
     def test_skips_when_unchanged_and_runs_on_changes(self) -> None:
         self.assertEqual(self.cook(), 0)
