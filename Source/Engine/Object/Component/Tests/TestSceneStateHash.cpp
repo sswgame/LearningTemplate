@@ -22,6 +22,7 @@
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 #include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include <limits>
 #include <type_traits>
@@ -181,8 +182,10 @@ SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
 
 namespace
 {
+    bool changeLeafValue( const TypeRegistry& registry, const PropertyInfo& prop, const hashed_string& typeName, void* pValue );
+
     /**
-     * @brief 리플렉션 값 하나를 다른 값으로 바꿉니다(구조체는 첫 칸, 시퀀스는 원소 하나 더). 바꿀 수 없는 형식이면 false 입니다.
+     * @brief 리플렉션 값 하나를 다른 값으로 바꿉니다(구조체는 바꿀 수 있는 첫 칸, 시퀀스는 원소 하나 더, 고정 배열은 첫 원소). 바꿀 수 없는 형식이면 false 입니다.
      * @details 내장 타입은 표의 State 역할 · Layout 이 정하는 길로 바꾼다(상태 해시가 접는 길과 같은 칸) — 바꿀 수 없으면 실패로 드러난다.
      */
     bool changeStateValue( const TypeRegistry& registry, const PropertyInfo& prop, void* pObject, const hashed_string& typeName, void* pValue )
@@ -197,9 +200,20 @@ namespace
             const ISequenceContainerWrapper* pSequence = prop._containerWrapper != nullptr ? prop._containerWrapper->asSequence() : nullptr;
             if ( pSequence == nullptr )
                 return false;
-            pSequence->addElementDefault( pValue );
-            return true;
+            if ( pSequence->isFixedSize() == false )
+            {
+                pSequence->addElementDefault( pValue );
+                return true;
+            }
+            // 고정 배열(C 배열 · std::array)은 원소 수가 그대로라 늘려도 해시가 같다. 해시는 원소마다 접으므로 첫 원소를 바꾼다.
+            return pSequence->getSize( pValue ) > 0 && changeLeafValue( registry, prop, prop._elementTypeName, pSequence->getElement( pValue, 0 ) );
         }
+        return changeLeafValue( registry, prop, typeName, pValue );
+    }
+
+    /** @brief 칸 @p prop 의 값(시퀀스면 원소) 하나를 바꿉니다. 바꿀 수 없는 형식이면 false 입니다. */
+    bool changeLeafValue( const TypeRegistry& registry, const PropertyInfo& prop, const hashed_string& typeName, void* pValue )
+    {
         // 내장 타입은 표(`ReflectBuiltins.xxx`)의 State 역할 · Layout 으로 바꾼다 — 상태 해시가 접는 길과 같은 칸이라 형식 이름을 따로 나열하지 않는다.
         const ReflectBuiltinIndex builtinIndex = ReflectBuiltinInfo::findBuiltinIndex( typeName );
         if ( builtinIndex != ReflectBuiltinIndex::kNone )
@@ -277,13 +291,30 @@ namespace
             return true;
         }
         const TypeInfo* pType = registry.findType( typeName );
-        if ( pType == nullptr || pType->isPrimitive() )
+        if ( pType != nullptr && pType->isPrimitive() == false )
+        {
+            // 상태가 싣는 안쪽 칸(Transient 가 아닌 칸) 가운데 바꿀 수 있는 첫 칸이다. 첫 칸이 바꿀 수 없는 형식이어도 구조체는 바뀐다.
+            for ( const PropertyInfo& inner : pType->getPropertiesWithBase() )
+            {
+                if ( inner._metadata->_bTransient == SW_FALSE && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
+                    return true;
+            }
             return false;
-        const PropertyListView listInner = pType->getPropertiesWithBase();
-        if ( listInner.begin() == listInner.end() )
+        }
+        // 리플렉션 밖 값 형식(Countdown)은 자기 상태 코덱을 낸다. 해시가 그 바이트를 접으므로 코덱이 받는 바이트 하나를 바꿔 읽힌다.
+        if ( prop._pStateValue == nullptr )
             return false;
-        const PropertyInfo& inner = *listInner.begin();
-        return changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) );
+        vector<uint8> bytes;
+        StateIO::writeStateValue( prop._pStateValue, pValue, bytes );
+        for ( size_t byteIndex = 0; byteIndex < bytes.size(); ++byteIndex )
+        {
+            vector<uint8> changed = bytes;
+            changed[byteIndex]    = static_cast<uint8>( changed[byteIndex] ^ 1u );
+            if ( StateIO::readStateValue( prop._pStateValue, pValue, changed.data(), changed.size() ) )
+                return true;
+            (void)StateIO::readStateValue( prop._pStateValue, pValue, bytes.data(), bytes.size() ); // 거절한 코덱이 반쯤 쓴 값을 되돌린다
+        }
+        return false;
     }
 
     uint64 foldComponentState( const Component& component )

@@ -41,5 +41,21 @@ namespace sw
          * @return 재생을 시작한 트랙 수입니다.
          */
         static uint32 start( GameObjectManager& manager, const ControlIntentHistory& history, bool bReturnWhenDone, uint32 firstTick, uint32* pOutSkippedCount = nullptr );
+
+        /**
+         * @brief 재생 세계가 키 틱 @p tick 으로 되돌린 뒤 부릅니다. 그 틱에 걸친 트랙(첫 틱이 @p tick 이하)만 그 자리부터 겁니다. 빙의는 트랙이 끝나도 유지합니다.
+         * @details 첫 틱이 @p tick 보다 뒤인 트랙은 키에 없던 폰(키 뒤에 감독이 세운 적)의 것이다. 지금 같은 이름의 폰에 걸면 기록보다 앞서 몰고, 폰이 없으면 거짓 건너뜀이 된다.
+         *          그런 트랙은 세계가 틱마다 `startTracksBeginningAt` 으로 그 첫 틱 앞에서 건다.
+         * @param pOutSkippedCount `start` 와 같다
+         * @return 재생을 시작한 트랙 수입니다.
+         */
+        static uint32 resumeAt( GameObjectManager& manager, const ControlIntentHistory& history, uint32 tick, uint32* pOutSkippedCount = nullptr );
+        /**
+         * @brief 첫 틱이 @p tick 인 트랙만 같은 이름의 폰에 처음부터 겁니다. 재생 세계가 틱 @p tick 을 돌기 바로 전에 부릅니다.
+         * @details 기록에서 그 폰이 처음 의도를 낸 틱이라, 한 틱 앞의 틱 뒤 처리(감독의 스폰 플러시)에서 선 폰이 지금 씬에 있다. 없으면 건너뛴 것으로 세고 경고한다.
+         * @param pOutSkippedCount `start` 와 같다
+         * @return 재생을 시작한 트랙 수입니다.
+         */
+        static uint32 startTracksBeginningAt( GameObjectManager& manager, const ControlIntentHistory& history, uint32 tick, uint32* pOutSkippedCount = nullptr );
     };
 } // namespace sw
