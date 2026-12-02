@@ -340,17 +340,18 @@ namespace sw
             return;
         }
 
-        GameObject*                                    pTargetOwner = pTarget->getOwner();
-        GameObjectManager*                             pManager     = pTargetOwner != nullptr ? pTargetOwner->getMutableManager() : nullptr;
+        // 틱 중이라 쓰기 가능한 매니저를 꺼내지 않는다. const 매니저의 명령 버퍼로 걸면 얼어 있는 동안이라 틱 뒤에 돈다.
+        const GameObject*                              pTargetOwner = pTarget->getOwner();
+        const GameObjectManager*                       pManager     = pTargetOwner != nullptr ? pTargetOwner->getManager() : nullptr;
         const TComponentHandle<AbilitySystemComponent> targetHandle{ pTarget };
         if ( pManager == nullptr )
             return;
-        pManager->deferPostTick( SW_DELEGATE_LAMBDA( GameObjectManager::PostTickDelegate, [pManager, targetHandle, eventTag, payload]()
+        pManager->executeOrDeferPostTickOnScene( [targetHandle, eventTag, payload]( GameObjectManager& sceneManager )
         {
-            AbilitySystemComponent* pResolved = pManager->resolveComponent( targetHandle );
+            AbilitySystemComponent* pResolved = sceneManager.resolveComponent( targetHandle );
             if ( pResolved != nullptr )
                 (void)pResolved->handleGameplayEvent( eventTag, payload );
-        } ) );
+        } );
     }
 
     Subscription AbilitySystemComponent::registerGameplayEvent( TagID eventTag, const AbilityEventDelegate& delegate )
