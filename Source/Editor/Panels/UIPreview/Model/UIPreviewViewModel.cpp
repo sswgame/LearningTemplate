@@ -9,8 +9,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
-#include "Editor/Common/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Common/Workspace/Undo/UndoStep.h"
+#include "Editor/Common/Workspace/Undo/UndoRecorder.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineDefaultAssets.h"
@@ -91,8 +90,7 @@ namespace sw::editor
     }
 
     UIPreviewViewModel::UIPreviewViewModel( CommandStack& documentStack )
-        : _pDocumentStack{ &documentStack }
-        , _pUndoOwner{ make_unique<UndoStepOwner>() }
+        : _pUndoRecorder{ make_unique<UndoRecorder>( documentStack ) }
         , _onDirtyChanged{}
         , _onTargetReleasing{}
         , _listRow{}
@@ -529,21 +527,18 @@ namespace sw::editor
 
     void UIPreviewViewModel::pushPropertyEdit( uint32 generation, uint32 ordinal, const string& propertyName, const string& oldText, const string& newText )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( propertyName == "_slot" )
             ++_slotEditCount;
         const shared_ptr<EditSession> pSession = _pSession;
-        transaction.push( UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, ordinal, propertyName, oldText]()
+        _pUndoRecorder->push( "Edit UI Widget", SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, ordinal, propertyName, oldText]()
         {
             pSession->apply( generation, ordinal, propertyName, oldText );
         } ),
-                                                   *_pUndoOwner, static_cast<uint64>( propertyName.size() + oldText.size() ) ),
-                          UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, ordinal, propertyName, newText]()
+                              SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, ordinal, propertyName, newText]()
         {
             pSession->apply( generation, ordinal, propertyName, newText );
         } ),
-                                                   *_pUndoOwner, static_cast<uint64>( propertyName.size() + newText.size() ) ),
-                          "Edit UI Widget", *_pDocumentStack );
+                              static_cast<uint64>( propertyName.size() * 2 + oldText.size() + newText.size() ) );
     }
 
     void UIPreviewViewModel::afterStructureEdit( UIScreen& screen, optional<uint32> selectedOrdinal )
@@ -571,12 +566,11 @@ namespace sw::editor
 
     bool UIPreviewViewModel::addWidget( UIScreen& screen, const hashed_string& typeName, Widget* pTarget )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        TypeRegistry*     pRegistry = editor::findSubsystem<TypeRegistry>();
-        const TypeInfo*   pType     = pRegistry != nullptr ? pRegistry->findType( typeName ) : nullptr;
-        WidgetTree&       tree      = screen.getTree();
-        uint32            index{ 0 };
-        PanelWidget*      pParent = UIPreviewLogic::findDropContainer( tree, pTarget, index );
+        TypeRegistry*   pRegistry = editor::findSubsystem<TypeRegistry>();
+        const TypeInfo* pType     = pRegistry != nullptr ? pRegistry->findType( typeName ) : nullptr;
+        WidgetTree&     tree      = screen.getTree();
+        uint32          index{ 0 };
+        PanelWidget*    pParent = UIPreviewLogic::findDropContainer( tree, pTarget, index );
         if ( pType == nullptr || pParent == nullptr )
             return false;
         const uint32 parentOrdinal = UIPreviewLogic::findWidgetOrdinal( tree, pParent->getID() ).value(); // 트리에서 찾은 패널이라 늘 있다
@@ -590,17 +584,15 @@ namespace sw::editor
         afterStructureEdit( screen, UIPreviewLogic::findWidgetOrdinal( tree, pAdded->getID() ) );
         const uint32                  generation = _generation;
         const shared_ptr<EditSession> pSession   = _pSession;
-        transaction.push( UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index]()
+        _pUndoRecorder->push( "Add UI Widget", SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index]()
         {
             pSession->detach( generation, parentOrdinal, index, shared_ptr<RemovedWidget>{} );
         } ),
-                                                   *_pUndoOwner, 0u ),
-                          UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, typeName, parentOrdinal, index]()
+                              SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, typeName, parentOrdinal, index]()
         {
             pSession->insert( generation, typeName, parentOrdinal, index );
         } ),
-                                                   *_pUndoOwner, static_cast<uint64>( typeName.size() ) ),
-                          "Add UI Widget", *_pDocumentStack );
+                              static_cast<uint64>( typeName.size() ) );
         return true;
     }
 
@@ -619,9 +611,8 @@ namespace sw::editor
 
     bool UIPreviewViewModel::deleteSelected( UIScreen& screen )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        WidgetTree&       tree    = screen.getTree();
-        Widget*           pWidget = tree.findWidgetByID( _selected );
+        WidgetTree& tree    = screen.getTree();
+        Widget*     pWidget = tree.findWidgetByID( _selected );
         if ( pWidget == nullptr || pWidget->getParent() == nullptr )
             return false; // 루트는 지우지 않는다(문서에는 루트가 있어야 한다)
         PanelWidget* pParent       = pWidget->getParent();
@@ -635,40 +626,35 @@ namespace sw::editor
         afterStructureEdit( screen, parentOrdinal );
         const uint32                  generation = _generation;
         const shared_ptr<EditSession> pSession   = _pSession;
-        const uint64                  heldBytes  = UIPreviewLogic::measureWidgetBytes( *pHolder->_pWidget ); // 두 단계가 한 트리를 함께 쥐어 되돌리기 쪽에만 적는다
-        transaction.push( UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index, pHolder]()
+        const uint64                  heldBytes  = UIPreviewLogic::measureWidgetBytes( *pHolder->_pWidget ); // 두 단계가 한 트리를 함께 쥔다
+        _pUndoRecorder->push( "Delete UI Widget", SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index, pHolder]()
         {
             pSession->reattach( generation, parentOrdinal, index, pHolder );
         } ),
-                                                   *_pUndoOwner, heldBytes ),
-                          UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index, pHolder]()
+                              SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, index, pHolder]()
         {
             pSession->detach( generation, parentOrdinal, index, pHolder );
         } ),
-                                                   *_pUndoOwner, 0u ),
-                          "Delete UI Widget", *_pDocumentStack );
+                              heldBytes );
         return true;
     }
 
     void UIPreviewViewModel::reorderChild( uint32 parentOrdinal, uint32 fromIndex, uint32 toIndex )
     {
-        EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
         if ( applyMove( _generation, parentOrdinal, fromIndex, toIndex ) == false )
             return; // 옮기지 못했으면 되돌릴 것도 없다 — 항목을 남기면 Undo 가 빈 일을 하고 dirty 가 어긋난다
         ++_slotEditCount;
         const uint32                  generation = _generation;
         const shared_ptr<EditSession> pSession   = _pSession;
-        transaction.push( UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
+        _pUndoRecorder->push( "Reorder UI Widget", SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
         {
             pSession->move( generation, parentOrdinal, toIndex, fromIndex );
         } ),
-                                                   *_pUndoOwner, 0u ),
-                          UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
+                              SW_DELEGATE_LAMBDA( Delegate<void()>, [pSession, generation, parentOrdinal, fromIndex, toIndex]()
         {
             pSession->move( generation, parentOrdinal, fromIndex, toIndex );
         } ),
-                                                   *_pUndoOwner, 0u ),
-                          "Reorder UI Widget", *_pDocumentStack );
+                              0u );
     }
 
     bool UIPreviewViewModel::canMoveSelected( const WidgetTree& tree, int32 delta ) const

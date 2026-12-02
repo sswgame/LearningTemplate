@@ -22,82 +22,6 @@ namespace sw::editor
     {
         struct EditorTransactionInternal
         {
-            /** @brief 두 문자열의 공통 접두 · 접미를 뺀 변경 구간입니다(텍스트 Undo). */
-            struct StringChangeSpan
-            {
-                string _removed;
-                string _added;
-                uint32 _prefixLength{ 0 };
-                uint32 _suffixLength{ 0 };
-
-                /** @brief 편집 후 텍스트와 변경 구간으로 편집 전 본문을 만듭니다. */
-                string reconstructBefore( string_view afterText ) const
-                {
-                    const size_t prefixLength = static_cast<size_t>( _prefixLength );
-                    const size_t suffixLength = static_cast<size_t>( _suffixLength );
-                    if ( afterText.size() < prefixLength + suffixLength )
-                        return string{ afterText };
-                    string result;
-                    result.reserve( prefixLength + _removed.size() + suffixLength );
-                    // `data()` 를 넘기지만 길이도 함께 넘기므로, 널 종료를 기대하는 호출이 아니다.
-                    // 검사기가 커스텀 string 의 (ptr, count) 오버로드를 알아보지 못한다.
-                    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-                    result.append( afterText.data(), prefixLength );
-                    result.append( _removed );
-                    if ( suffixLength > 0 )
-                        result.append( afterText.data() + ( afterText.size() - suffixLength ), suffixLength );
-                    return result;
-                }
-
-                /** @brief 편집 전 텍스트와 변경 구간으로 편집 후 본문을 만듭니다. */
-                string reconstructAfter( string_view beforeText ) const
-                {
-                    const size_t prefixLength = static_cast<size_t>( _prefixLength );
-                    const size_t suffixLength = static_cast<size_t>( _suffixLength );
-                    if ( beforeText.size() < prefixLength + suffixLength )
-                        return string{ beforeText };
-                    string result;
-                    result.reserve( prefixLength + _added.size() + suffixLength );
-                    // 위와 같다. 길이를 함께 넘긴다.
-                    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-                    result.append( beforeText.data(), prefixLength );
-                    result.append( _added );
-                    if ( suffixLength > 0 )
-                        result.append( beforeText.data() + ( beforeText.size() - suffixLength ), suffixLength );
-                    return result;
-                }
-            };
-
-            /** @brief 편집 전후 텍스트의 공통 접두 · 접미를 빼고 바뀐 가운데 부분만 남깁니다. */
-            static StringChangeSpan makeChangeSpan( string_view before, string_view after )
-            {
-                StringChangeSpan span{};
-                const size_t     beforeSize = before.size();
-                const size_t     afterSize  = after.size();
-                const size_t     minSize    = ( beforeSize < afterSize ) ? beforeSize : afterSize;
-                size_t           prefix     = 0;
-                while ( prefix < minSize && before[prefix] == after[prefix] )
-                {
-                    ++prefix;
-                }
-
-                size_t suffix = 0;
-                while ( true )
-                {
-                    const bool bSuffixMatches = suffix < ( beforeSize - prefix ) && suffix < ( afterSize - prefix ) &&
-                                                before[beforeSize - 1 - suffix] == after[afterSize - 1 - suffix];
-                    if ( bSuffixMatches == false )
-                        break;
-                    ++suffix;
-                }
-
-                span._prefixLength = static_cast<uint32>( prefix );
-                span._suffixLength = static_cast<uint32>( suffix );
-                span._removed      = string{ before.substr( prefix, beforeSize - prefix - suffix ) };
-                span._added        = string{ after.substr( prefix, afterSize - prefix - suffix ) };
-                return span;
-            }
-
             /** @brief Undo 스택입니다. 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr 이라 부르는 쪽이 확인합니다. */
             static CommandStack* getCommandStack()
             {
@@ -378,38 +302,5 @@ namespace sw::editor
         cmd._undo  = std::move( undo );
         cmd._redo  = std::move( redo );
         pStack->pushOutsideDocument( std::move( cmd ) ); // 씬을 바꾸는 부르는 쪽은 미저장을 스스로 표시한다(`markActiveSceneUnsaved`)
-    }
-
-    void EditorTransaction::push( UndoStep undo, UndoStep redo, string_view label, CommandStack& documentStack )
-    {
-        CommandStack::Command cmd;
-        cmd._label = string{ label };
-        cmd._undo  = std::move( undo );
-        cmd._redo  = std::move( redo );
-        documentStack.push( std::move( cmd ) );
-    }
-
-    void EditorTransaction::recordDocumentText( string_view beforeText, string_view afterText, string_view label, const UndoStepOwner& owner,
-                                                const EditorDocumentRestoreDelegate& restore, const EditorDocumentCaptureDelegate& capture, CommandStack& stack )
-    {
-        if ( beforeText == afterText || restore.isBound() == false || capture.isBound() == false )
-            return;
-
-        // 바뀐 가운데만 쥔다 — 문서 전체 글 두 벌을 단계마다 들지 않는다. 단계는 스택 순서로만 실행되므로 되돌릴 때의 지금 글은 이 편집 뒤의 글이다.
-        const EditorTransactionInternal::StringChangeSpan span = EditorTransactionInternal::makeChangeSpan( beforeText, afterText );
-        const uint64                                      held = static_cast<uint64>( span._removed.size() + span._added.size() ); // 두 단계가 구간을 한 벌씩 쥔다
-        CommandStack::Command                             cmd;
-        cmd._label = string{ label };
-        cmd._undo  = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [restore, capture, span]()
-         {
-            restore( span.reconstructBefore( capture() ) );
-        } ),
-                                              owner, held );
-        cmd._redo  = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<void()>, [restore, capture, span]()
-         {
-            restore( span.reconstructAfter( capture() ) );
-        } ),
-                                              owner, held );
-        stack.push( std::move( cmd ) );
     }
 } // namespace sw::editor

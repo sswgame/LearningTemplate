@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
+#include "Editor/Common/Workspace/Undo/UndoRecorder.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -16,18 +17,26 @@ namespace
     struct CommandStackTestInternal
     {
         static void doNothing() {}
+        static void applyNothing( uint32 /*unused*/ ) {} ///< 데이터 단계의 처리기(인자 없는 단계는 쓰는 곳이 없어 인자 하나를 둔다)
 
         /** @brief 넉넉한 한도입니다 — 한도를 보지 않는 테스트가 쓴다. */
         static constexpr sw::UndoBufferLimit kRoomyLimit{ 128u, 1ull << 20 };
 
-        /** @brief 이름 @p pLabel 의 명령입니다. 두 단계가 각각 @p heldBytes 를 쥔다고 적는다. */
-        static sw::CommandStack::Command makeCommand( const sw::editor::UndoStepOwner& owner, const char* pLabel, uint64 heldBytes = 0u )
+        /** @brief 이름 @p pLabel 의 데이터 명령입니다. 실행하면 아무것도 하지 않는다. */
+        static sw::CommandStack::Command makeCommand( const char* pLabel )
         {
             sw::CommandStack::Command cmd;
             cmd._label = pLabel;
-            cmd._undo  = sw::editor::UndoStep::makeTransient( SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &CommandStackTestInternal::doNothing ), owner, heldBytes );
-            cmd._redo  = sw::editor::UndoStep::makeTransient( SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &CommandStackTestInternal::doNothing ), owner, heldBytes );
+            cmd._undo  = SW_UNDO_STEP( CommandStackTestInternal::applyNothing, 0u );
+            cmd._redo  = SW_UNDO_STEP( CommandStackTestInternal::applyNothing, 0u );
             return cmd;
+        }
+
+        /** @brief @p recorder 로 이름 @p pLabel 의 패널 명령을 올립니다. 두 단계가 함께 @p heldBytes 를 쥔다고 적는다. */
+        static void pushRecorded( sw::editor::UndoRecorder& recorder, const char* pLabel, uint64 heldBytes = 0u )
+        {
+            const sw::Delegate<void()> step = SW_DELEGATE_FUNCTION( sw::Delegate<void()>, &CommandStackTestInternal::doNothing );
+            recorder.push( pLabel, step, step, heldBytes );
         }
 
         /** @brief 맡길 수 있는 데이터 명령입니다. 실행하지 않으므로 해시에 처리기가 없어도 된다(`save` 는 해시가 0 이 아닌지만 본다). */
@@ -58,10 +67,9 @@ SW_TEST_CASE( CommandStackTest, RefusesUndoWhileInteractionOpen )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{ Internal::kRoomyLimit };
-    stack.push( Internal::makeCommand( owner, "A" ) );
-    stack.push( Internal::makeCommand( owner, "B" ) );
+    sw::CommandStack stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( "A" ) );
+    stack.push( Internal::makeCommand( "B" ) );
     SW_REQUIRE_TRUE( stack.undo() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, stack.getCurrentIndex() );
 
@@ -85,9 +93,8 @@ SW_TEST_CASE( CommandStackTest, RefusesUndoWhileTransactionOpen )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{ Internal::kRoomyLimit };
-    stack.push( Internal::makeCommand( owner, "A" ) );
+    sw::CommandStack stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( "A" ) );
 
     SW_EXPECT_FALSE( stack.isInsideTransaction() );
     stack.beginTransaction( "Open" );
@@ -124,20 +131,20 @@ SW_TEST_CASE( CommandStackTest, EvictsByByteBudget )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{
+    sw::CommandStack stack{
         sw::UndoBufferLimit{ 100u, 1000u }
     };
-    stack.push( Internal::makeCommand( owner, "A", 200u ) ); // 명령 하나가 이름 1 + 단계 둘 400 = 401 바이트
-    stack.push( Internal::makeCommand( owner, "B", 200u ) );
+    sw::editor::UndoRecorder recorder{ stack };
+    Internal::pushRecorded( recorder, "A", 400u ); // 명령 하나가 이름 1 + 두 단계가 쥔 400 = 401 바이트
+    Internal::pushRecorded( recorder, "B", 400u );
     SW_REQUIRE_EQUAL( size_t{ 2 }, stack.getCommandCount() );
 
-    stack.push( Internal::makeCommand( owner, "C", 200u ) ); // 1203 > 1000 — A 를 버린다
+    Internal::pushRecorded( recorder, "C", 400u ); // 1203 > 1000 — A 를 버린다
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCurrentIndex() );
     SW_EXPECT_TRUE( stack.getCommand( 0 )._label == "B" );
 
-    stack.push( Internal::makeCommand( owner, "Huge", 5000u ) ); // 혼자 한도보다 크다 — 앞을 모두 버리고 방금 한 편집은 남긴다
+    Internal::pushRecorded( recorder, "Huge", 10000u ); // 혼자 한도보다 크다 — 앞을 모두 버리고 방금 한 편집은 남긴다
     SW_EXPECT_EQUAL( size_t{ 1 }, stack.getCommandCount() );
     SW_EXPECT_TRUE( stack.peekUndoLabel() == "Huge" );
 }
@@ -147,13 +154,12 @@ SW_TEST_CASE( CommandStackTest, EvictsByCommandCount )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{
+    sw::CommandStack stack{
         sw::UndoBufferLimit{ 2u, 1ull << 20 }
     };
-    stack.push( Internal::makeCommand( owner, "A" ) );
-    stack.push( Internal::makeCommand( owner, "B" ) );
-    stack.push( Internal::makeCommand( owner, "C" ) );
+    stack.push( Internal::makeCommand( "A" ) );
+    stack.push( Internal::makeCommand( "B" ) );
+    stack.push( Internal::makeCommand( "C" ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() );
     SW_EXPECT_TRUE( stack.getCommand( 0 )._label == "B" );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCurrentIndex() );
@@ -164,11 +170,10 @@ SW_TEST_CASE( CommandStackTest, SavePointFollowsTheVersionNotTheCommandCount )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{ Internal::kRoomyLimit };
+    sw::CommandStack stack{ Internal::kRoomyLimit };
     SW_EXPECT_TRUE( stack.isAtSavePoint() ); // 빈 스택은 저장 지점에서 시작한다
-    stack.push( Internal::makeCommand( owner, "A" ) );
-    stack.push( Internal::makeCommand( owner, "B" ) );
+    stack.push( Internal::makeCommand( "A" ) );
+    stack.push( Internal::makeCommand( "B" ) );
     SW_EXPECT_FALSE( stack.isAtSavePoint() );
     stack.markSavePoint();
     SW_EXPECT_TRUE( stack.isAtSavePoint() );
@@ -180,7 +185,7 @@ SW_TEST_CASE( CommandStackTest, SavePointFollowsTheVersionNotTheCommandCount )
 
     const uint64 savedVersion = stack.getVersion();
     SW_REQUIRE_TRUE( stack.undo() );
-    stack.push( Internal::makeCommand( owner, "C" ) );
+    stack.push( Internal::makeCommand( "C" ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getCommandCount() ); // 수는 저장 때와 같다
     SW_EXPECT_TRUE( stack.getVersion() != savedVersion );
     SW_EXPECT_FALSE( stack.isAtSavePoint() );
@@ -196,9 +201,8 @@ SW_TEST_CASE( CommandStackTest, UnsavedWithoutHistoryStaysUntilSaved )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{ Internal::kRoomyLimit };
-    stack.push( Internal::makeCommand( owner, "A" ) );
+    sw::CommandStack stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( "A" ) );
     stack.markSavePoint();
     stack.markUnsaved();
     SW_EXPECT_FALSE( stack.isAtSavePoint() );
@@ -218,14 +222,13 @@ SW_TEST_CASE( CommandStackTest, SavePointSurvivesEvictionAndOwnerRelease )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{
+    sw::CommandStack stack{
         sw::UndoBufferLimit{ 2u, 1ull << 20 }
     };
-    stack.push( Internal::makeCommand( owner, "A" ) );
-    stack.push( Internal::makeCommand( owner, "B" ) );
+    stack.push( Internal::makeCommand( "A" ) );
+    stack.push( Internal::makeCommand( "B" ) );
     stack.markSavePoint();
-    stack.push( Internal::makeCommand( owner, "C" ) ); // A 가 밀린다
+    stack.push( Internal::makeCommand( "C" ) ); // A 가 밀린다
     SW_EXPECT_FALSE( stack.isAtSavePoint() );
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_TRUE( stack.isAtSavePoint() );
@@ -233,11 +236,11 @@ SW_TEST_CASE( CommandStackTest, SavePointSurvivesEvictionAndOwnerRelease )
     SW_EXPECT_FALSE( stack.isAtSavePoint() ); // 밀린 A 뒤의 상태다
 
     sw::CommandStack kept{ Internal::kRoomyLimit };
-    kept.push( Internal::makeCommand( owner, "Saved" ) );
+    kept.push( Internal::makeCommand( "Saved" ) );
     kept.markSavePoint();
     {
-        sw::editor::UndoStepOwner panelOwner;
-        kept.push( Internal::makeCommand( panelOwner, "Later" ) );
+        sw::editor::UndoRecorder panelRecorder{ kept };
+        Internal::pushRecorded( panelRecorder, "Later" );
         SW_EXPECT_FALSE( kept.isAtSavePoint() );
     }
     SW_EXPECT_EQUAL( size_t{ 1 }, kept.getCommandCount() );
@@ -249,26 +252,25 @@ SW_TEST_CASE( CommandStackTest, OutsideDocumentCommandKeepsSavePoint )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{ Internal::kRoomyLimit };
-    stack.push( Internal::makeCommand( owner, "Scene" ) );
+    sw::CommandStack stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( "Scene" ) );
     stack.markSavePoint();
-    stack.pushOutsideDocument( Internal::makeCommand( owner, "Meta" ) );
+    stack.pushOutsideDocument( Internal::makeCommand( "Meta" ) );
     SW_EXPECT_TRUE( stack.isAtSavePoint() ); // 에셋 서술 편집은 씬을 바꾸지 않았다
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_TRUE( stack.isAtSavePoint() );
     SW_REQUIRE_TRUE( stack.redo() );
 
     stack.beginTransaction( "Mixed" );
-    stack.pushOutsideDocument( Internal::makeCommand( owner, "Meta 2" ) );
-    stack.push( Internal::makeCommand( owner, "Scene 2" ) );
+    stack.pushOutsideDocument( Internal::makeCommand( "Meta 2" ) );
+    stack.push( Internal::makeCommand( "Scene 2" ) );
     stack.endTransaction();
     SW_EXPECT_FALSE( stack.isAtSavePoint() );
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_TRUE( stack.isAtSavePoint() );
 
     stack.beginTransaction( "Only outside" );
-    stack.pushOutsideDocument( Internal::makeCommand( owner, "Meta 3" ) );
+    stack.pushOutsideDocument( Internal::makeCommand( "Meta 3" ) );
     stack.endTransaction();
     SW_EXPECT_TRUE( stack.isAtSavePoint() );
 }
@@ -304,12 +306,11 @@ SW_TEST_CASE( CommandStackTest, SuspendedHistoryOwnsTheSavePoint )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{ Internal::kRoomyLimit };
-    stack.push( Internal::makeCommand( owner, "Edit" ) );
+    sw::CommandStack stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( "Edit" ) );
     stack.suspendHistory();
     SW_EXPECT_FALSE( stack.isAtSavePoint() ); // 맡긴 편집 씬은 저장하지 않았다
-    stack.push( Internal::makeCommand( owner, "Play edit" ) );
+    stack.push( Internal::makeCommand( "Play edit" ) );
     stack.clear(); // 플레이 중 레벨 이동
     SW_EXPECT_FALSE( stack.isAtSavePoint() );
     stack.resumeHistory();
@@ -328,9 +329,8 @@ SW_TEST_CASE( CommandStackTest, InteractionHandleClosesOnDestruction )
 {
     using Internal = CommandStackTestInternal;
 
-    sw::editor::UndoStepOwner owner;
-    sw::CommandStack          stack{ Internal::kRoomyLimit };
-    stack.push( Internal::makeCommand( owner, "A" ) );
+    sw::CommandStack stack{ Internal::kRoomyLimit };
+    stack.push( Internal::makeCommand( "A" ) );
     {
         const sw::CommandStackInteractionScope interaction = stack.openInteraction();
         SW_EXPECT_TRUE( interaction.isOpen() );

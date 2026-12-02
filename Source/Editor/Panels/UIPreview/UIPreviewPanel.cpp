@@ -68,7 +68,7 @@ namespace sw::editor
      *          언어는 문화권이 전역이라 게임 UI 를 건드리지 않도록 관리자 사본(`LocalizationSubsystem::copyStateFrom`)을 모델이 소유하고 화면에 겁니다(`qps-ploc`, `qps-plocm` 포함).
      *          문서를 고치면 핫 리로드가 미리보기도 다시 만듭니다. 레이아웃 사각형 · 고른 위젯은 ImGui 그리기 목록으로 이미지 위에 추가합니다(캔버스를 바꾸지 않는다).
      *
-     *          고른 위젯의 프로퍼티는 `EditorPropertyGrid` 로 고치고, 고칠 때마다 되돌리기 항목이 하나 쌓입니다(`EditorTransaction::push`). Ctrl+S 나 Save 는 `UIDocumentWriter` 로
+     *          고른 위젯의 프로퍼티는 `EditorPropertyGrid` 로 고치고, 고칠 때마다 되돌리기 항목이 하나 쌓입니다(`UndoRecorder::push`). Ctrl+S 나 Save 는 `UIDocumentWriter` 로
      *          문서를 다시 씁니다 — 파일 감시가 미리보기를 다시 만든다. 입력 흉내(마우스 호버 · 클릭 · 탐색 방향)와 애니메이션 재생은 미리보기 트리의 값을 바꾸므로, 그 뒤에는
      *          Reload 로 문서 값을 되찾을 때까지 저장을 막는다(바뀐 슬라이더 값 · 애니메이션 중간 값이 문서에 쓰이지 않게 한다).
      *

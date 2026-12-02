@@ -36,7 +36,7 @@ namespace sw
         uint32 _maxCommandCount; ///< 명령 수 한도(1 이상)
         uint64 _maxBytes;        ///< 쥔 바이트 한도(1 이상 — 명령 이름 · 인자 · 코드 단계가 쥔 자료)
 
-        /** @brief 되돌리지 않는 초안 문서(고친 글을 만들고 버리는 사본)의 스택 한도입니다. 편집 거절(`SnapshotUndoRecorder::cancelLast`)은 맨 위 명령 하나만 보므로 하나를 남긴다. */
+        /** @brief 되돌리지 않는 초안 문서(고친 글을 만들고 버리는 사본)의 스택 한도입니다. 편집 거절(`UndoRecorder::cancelLast`)은 맨 위 명령 하나만 보므로 하나를 남긴다. */
         static UndoBufferLimit makeDraft() { return UndoBufferLimit{ 1, ~uint64{ 0 } }; }
     };
 
@@ -136,7 +136,7 @@ namespace sw
          * @brief 이 스택의 문서 밖을 바꾼 명령(메인 스택의 에셋 서술 · 리그 파일 · 지형 편집)을 올립니다. 되돌리기 차례에는 끼지만 판 번호는 아래 상태의 것을 이어받는다.
          * @details 그래서 올리거나 되돌려도 저장 지점 판정(`isAtSavePoint`)이 바뀌지 않는다. 트랜잭션 안이면 묶음에 문서 편집이 하나라도 있을 때만 새 번호다.
          *          Godot 은 씬 밖의 편집을 전역 history 에 따로 쌓고, 언리얼은 트랜잭션이 하나라도 dirty 는 Modify 한 패키지에만 선다. 스택을 둘로 나누지 않고 번호만 이어받는다.
-         *          판 번호로 맨 위 명령을 알아보는 기록기(`SnapshotUndoRecorder`)를 묶은 스택에는 쓰지 않는다.
+         *          판 번호로 맨 위 명령을 알아보는 기록기(`UndoRecorder`)를 묶은 스택에는 쓰지 않는다.
          */
         void pushOutsideDocument( Command cmd );
         /** @brief 복합 트랜잭션을 시작합니다. */
@@ -164,7 +164,7 @@ namespace sw
         bool undo();
         /** @brief 취소한 명령을 다시 실행합니다. 할 것이 없거나 실행 중이거나 편집이 열려 있으면 거절하고 false 입니다. */
         bool redo();
-        /** @brief 지금 위치 뒤의 명령(다시 하기)을 버립니다 — 편집을 거절해 되돌린 단계를 없던 일로 한다(`SnapshotUndoRecorder::cancelLast`). 실행 중이면 아무것도 하지 않는다. */
+        /** @brief 지금 위치 뒤의 명령(다시 하기)을 버립니다 — 편집을 거절해 되돌린 단계를 없던 일로 한다(`UndoRecorder::cancelLast`). 실행 중이면 아무것도 하지 않는다. */
         void discardRedo();
         /** @brief 스택을 비웁니다. 비운 자리가 저장 지점이다(문서를 새로 읽거나 다시 만든 자리). 알림 처리기와 보관해 둔 내역(`suspendHistory`)은 그대로입니다. */
         void clear();

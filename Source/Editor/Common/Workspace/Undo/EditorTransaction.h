@@ -18,17 +18,14 @@ namespace sw
 
 namespace sw::editor
 {
-    using EditorDocumentRestoreDelegate = Delegate<void( string_view )>;
-    using EditorDocumentCaptureDelegate = Delegate<string()>;
-
     /**
      * @class EditorTransaction
      * @brief GameObject 편집을 Undo/Redo 에 기록하는 트랜잭션 관리자입니다.
-     * @details 오브젝트 편집(수정 · 생성 · 삭제)은 데이터 명령(`ObjectSnapshot`)으로 기록해 에디터 모듈 핫 리로드를 넘깁니다. 열린 문서 편집
-     *          (`recordDocumentText`)은 패널 버퍼에 묶인 코드 단계라 기록을 맡길 때 버립니다.
+     * @details 오브젝트 편집(수정 · 생성 · 삭제)은 데이터 명령(`ObjectSnapshot`)으로 기록해 에디터 모듈 핫 리로드를 넘깁니다. 열린 문서 편집은
+     *          패널 버퍼에 묶인 코드 단계라 문서 패널의 기록기(`UndoRecorder`)가 문서 스택에 올린다.
      *          인스턴스는 거래 구간이다 — 만들 때 열고 사라질 때 닫는다(언리얼 `FScopedTransaction`). 씬을 바꾸는 명령(`EditorCommandEdit::Scene`)은
      *          레지스트리가 연 이 구간을 인자로 받는다 — 거래 밖에서 씬을 바꾸는 명령 동작은 형식이 받지 않는다.
-     *          기록 함수(`recordModify` · `recordCreation` · `recordDestruction` · `recordObjectLifetime` · `push` · `recordDocumentText`)는 인스턴스 멤버다 — 구간 없이 기록하는 길이 형식에 없다.
+     *          기록 함수(`recordModify` · `recordCreation` · `recordDestruction` · `recordObjectLifetime` · `push`)는 인스턴스 멤버다 — 구간 없이 기록하는 길이 형식에 없다.
      */
     class SW_EDITOR_API EditorTransaction
     {
@@ -89,20 +86,10 @@ namespace sw::editor
         void recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit );
 
         /**
-         * @brief 되돌리기 · 다시 하기 단계를 스택에 올립니다. 대상이 씬 · 파일이면 데이터 단계(`SW_UNDO_STEP` — 리로드를 넘는다), 패널 인스턴스에만 있으면
-         *        코드 단계(`UndoStep::makeTransient` — 기록을 맡길 때 버린다)다. 작업 공간 스택으로 간다(문서 편집은 `recordDocumentText` 가 스택을 받는다).
+         * @brief 씬 · 파일을 바꾸는 데이터 단계(`SW_UNDO_STEP` — 리로드를 넘는다)를 작업 공간 스택에 올립니다. 패널 인스턴스에 묶인 편집은 기록기(`UndoRecorder`)가 문서 스택에 올린다.
          * @details 씬 문서 밖의 편집으로 올린다(`CommandStack::pushOutsideDocument` — 에셋 서술 · 리그 파일 · 지형). 씬을 바꾸는 단계면 부르는 쪽이 `markActiveSceneUnsaved` 도 부른다.
          */
         void push( UndoStep undo, UndoStep redo, string_view label );
-        /** @brief 같은 단계를 문서의 스택 @p documentStack 에 올립니다(`EditorDocumentPanel::getDocumentCommandStack`, 감사 E-3). 씬을 dirty 로 표시하지 않는다 — 문서 dirty 는 패널이 한다. */
-        void push( UndoStep undo, UndoStep redo, string_view label, CommandStack& documentStack );
-        /**
-         * @brief 문서 편집 하나(상호작용 구간 하나 — `DocumentEditSpan`)를 @p stack 에 한 단계로 기록합니다. 바뀐 구간만 쥐고 되돌릴 때 @p capture 의 지금 글에서 다시 짓는다.
-         * @details 스택은 부르는 쪽이 정한다 — 문서 패널이 하나만 답한다(`EditorDocumentPanel::getDocumentCommandStack`, 감사 P0-2). 예전에는 문서 기록은 전역 스택으로
-         *          가는데 미리보기 창에 포커스가 있으면 Ctrl+Z 는 그 창의 스택으로 가 아무 일도 하지 않았다. 합치기 키는 없다 — 구간이 합치기를 대신한다(P0-1).
-         */
-        void recordDocumentText( string_view beforeText, string_view afterText, string_view label, const UndoStepOwner& owner,
-                                 const EditorDocumentRestoreDelegate& restore, const EditorDocumentCaptureDelegate& capture, CommandStack& stack );
     };
 } // namespace sw::editor
 
