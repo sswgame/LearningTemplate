@@ -55,7 +55,7 @@ namespace sw
         [[nodiscard]] RenderThread*       findRenderThread() const override { return _pRenderThread; }
         void                              flushSubmittedPackets() override;
         void                              waitRenderThreadIdle( RHIWaitIdleReason reason ) override;
-        void                              submitFrame( float32 deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) override;
+        void                              submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) override;
         [[nodiscard]] bool                hasPendingBackendChange() const override;
         [[nodiscard]] BackendChangeResult applyPendingBackendChange() override;
         void                              discardViewTargets() override;

@@ -89,7 +89,7 @@ namespace sw
     }
 
     void RenderPacketBuilder::populateScene( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider,
-                                             Scene* pActiveScene, float32 deltaTime, const RHI& rhi, const FrameRenderer* pFrameRenderer )
+                                             Scene* pActiveScene, RealSeconds renderDeltaTime, const RHI& rhi, const FrameRenderer* pFrameRenderer )
     {
         const ViewportTarget& mainOutput = views.getMainOutput();
         packet._outputRenderTarget       = mainOutput._renderTarget;
@@ -112,7 +112,7 @@ namespace sw
             _scene.applyMainCamera( packet, *pActiveScene, *mainView._pCamera );
         // 그림자 배치는 카메라가 정해진 뒤에 만든다 — 볼륨을 카메라가 보는 곳에 맞추는 빛이 있다.
         _scene.populateShadows( packet, lights );
-        _views.collectExtraViews( packet, views, *pActiveScene, mainView, deltaTime, pFrameRenderer );
+        _views.collectExtraViews( packet, views, *pActiveScene, mainView, renderDeltaTime, pFrameRenderer );
         _scene.populateViewShadows( packet, lights );
         _scene.updateLODViews( packet, *pActiveScene );
         _scene.populateGPUSceneSnapshot( packet, pActiveScene, _gpuUploadQueue.get() );

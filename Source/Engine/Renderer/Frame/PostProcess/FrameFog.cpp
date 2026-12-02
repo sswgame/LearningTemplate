@@ -126,6 +126,13 @@ namespace sw
         return float4{ bHistoryReadable ? _historyWeight : 0.0f, static_cast<float32>( _shadowSampleCount ), static_cast<float32>( _localVolumeCount ), 0.0f };
     }
 
+    float32 FrameFog::computeHistoryError() const
+    {
+        if ( _historyFrameCount == 0 )
+            return 1.0f;
+        return MathUtil::pow( MathUtil::clamp( _historyWeight, 0.0f, 1.0f ), static_cast<float32>( _historyFrameCount - 1u ) );
+    }
+
     float4 FrameFog::makeDebugParams( bool bVolume, const RenderDiagnosticsPolicy& policy )
     {
         const FogDebugView view  = bVolume ? policy._fogDebugView : FogDebugView::None;

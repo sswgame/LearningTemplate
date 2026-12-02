@@ -7,6 +7,7 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Graphics/View/RenderViewMode.h"
 #include "Engine/Presentation/ViewCameraProvider.h"
@@ -63,9 +64,15 @@ namespace sw
         /**
          * @brief 추가 뷰(캡처 카메라 · 화면 사각형) 중 이번 프레임에 그릴 것을 갱신 주기 · 보이는가 · 예산으로 고르고(쉬는 뷰도 실린다), 씬 뷰를 주 출력 여부에 맞춰 넣거나 뺍니다.
          * @details 주 시점 그림자가 정해진 뒤에 부릅니다(추가 뷰의 그림자는 그 뒤 `RenderPacketSceneCollector::populateViewShadows`).
+         * @param renderDeltaTime 실제 경과입니다. 갱신 주기는 실제 시간으로 센다 — 게임 시간이 서도(정지 · 사진 앞 렌더 정착) 버린 뷰를 다시 그린다.
          */
-        void collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView, float32 deltaTime,
+        void collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const RenderPacketMainView& mainView, RealSeconds renderDeltaTime,
                                 const FrameRenderer* pFrameRenderer );
+        /**
+         * @brief 추가 뷰 갱신 주기를 처음부터 셉니다 — 다음 수집에서 모든 뷰가 "한 번도 안 그림" 으로 먼저 그려진다.
+         * @details 렌더러가 뷰 대상을 버리는 때(`EngineRenderDriver::discardViewTargets` — 사진 앞 렌더 정착) 부른다. 남기면 버린 뷰를 다시 그리는 프레임이 앞 단계에서 흐른 시간에 따라 갈린다.
+         */
+        void restartViewSchedule();
         /**
          * @brief 주 시점과 추가 뷰의 후처리 블렌더블을 머티리얼로 풀어 뷰 설정에 싣고(`PostProcessMaterialManager`), 이번 프레임에 쓰이지 않은 머티리얼 참조를 놓습니다.
          * @details 뷰 고르기(`populateMainView` · `collectExtraViews`)가 끝난 뒤에 부릅니다 — 블렌더블은 뷰 설정을 만들 때 볼륨을 섞은 값이다.
@@ -103,7 +110,7 @@ namespace sw
     private:
         /** @brief 추가 뷰(CCTV, 백미러, PiP) 중 이번 프레임에 그릴 것을 고르는 스케줄러(갱신 주기, 예산)입니다. */
         unique_ptr<RenderViewScheduler> _renderViewScheduler;
-        /** @brief 스케줄러의 시각(초)입니다. 프레임 델타의 누적입니다. */
+        /** @brief 스케줄러의 시각(초)입니다. 실제 경과(`collectExtraViews` 의 renderDeltaTime)의 누적입니다. */
         float64 _renderViewClock;
         /** @brief 마지막 수집에서 보임 판정으로 쉰 추가 뷰 수입니다(`getLastHiddenViewCount`). */
         uint32 _lastHiddenViewCount;

@@ -1560,10 +1560,11 @@ namespace sw
 
     void FrameRenderer::prepareExtraView( const RHIUploadPhase& phase, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState )
     {
-        FrameViewTarget& view  = getOrCreateExtraView( request._viewID );
-        view._bSeenThisFrame   = SW_TRUE;
-        view._settings         = request._settings;
-        view._outputKind       = request._outputKind;
+        FrameViewTarget& view = getOrCreateExtraView( request._viewID );
+        view._bSeenThisFrame  = SW_TRUE;
+        view._settings        = request._settings;
+        view._outputKind      = request._outputKind;
+        view.acceptDrawRequest( request._bRender );
         view._bRenderThisFrame = request._bRender;
         view._outputWidth      = request._outputWidth;
         view._outputHeight     = request._outputHeight;
@@ -1646,6 +1647,9 @@ namespace sw
         sample._giError              = _state._probeUpdater.getError();
         sample._bAutoExposure        = mainView._autoExposureHistory.isWritten() ? SW_TRUE : SW_FALSE;
         sample._bRealtimeGI          = _state._probeUpdater.isActive() ? SW_TRUE : SW_FALSE;
+        sample._bVolumetricFog       = _fog.getVolumeState() == FogVolumeState::Active ? SW_TRUE : SW_FALSE;
+        sample._fogHistoryFrames     = _fog.getHistoryFrameCount();
+        sample._fogError             = _fog.computeHistoryError();
         // 시간 누적은 기록 첨부(TAA · 볼륨 구름 · XML 이 더한 것)다. 쌓이는 뷰 모두의 카메라 정지 프레임 · 지터 위상을 기다린다. 갱신 주기를 낮춘 추가 뷰만 뺀다.
         // 주 시점은 늘 기다린다(건너뛴 프레임이 잇달아도 정지 프레임이 0 이라 기다리는 쪽이 맞다).
         sample._cameraStillFrameCount = mainView._cameraStillFrameCount;
@@ -1654,6 +1658,9 @@ namespace sw
             const bool bWaited = pView.get() == &mainView ? pView->hasWrittenAttachmentHistory() : pView->hasTemporalAccumulation();
             if ( bWaited )
                 sample.addTemporalView( pView->_cameraStillFrameCount, _state._temporalJitter.getNextSampleIndex( pView->computeTemporalJitterPhaseCount() ) );
+            // 갱신 주기를 낮춘 뷰(CCTV · 미니맵)는 누적이 없어 위에서 빠진다. 버린 뒤 한 번은 그려져야 사진의 렌더 텍스처가 앞 단계의 그림이 아니다.
+            if ( pView->isDrawPending() )
+                ++sample._pendingExtraViewCount;
         }
         return sample;
     }

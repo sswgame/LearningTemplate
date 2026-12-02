@@ -9,6 +9,7 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Presentation/FrameDrawMode.h"
 #include "Engine/Presentation/ViewCameraProvider.h"
@@ -63,8 +64,11 @@ namespace sw
         /** @brief 렌더 스레드와 GPU 를 쉬게 합니다(핫 리로드 · 종료 앞). */
         virtual void waitRenderThreadIdle( RHIWaitIdleReason reason ) = 0;
 
-        /** @brief 머티리얼을 올리고 렌더 프레임 패킷을 채워 렌더 스레드에 냅니다. */
-        virtual void submitFrame( float32 deltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) = 0;
+        /**
+         * @brief 머티리얼을 올리고 렌더 프레임 패킷을 채워 렌더 스레드에 냅니다.
+         * @param renderDeltaTime 실제 경과입니다(게임 시간 정지 · 배율과 무관). 추가 뷰 갱신 주기(`RenderViewScheduler`)가 이 시계로 돈다. 갱신 주기는 GPU 예산이라 실제 시간으로 센다.
+         */
+        virtual void submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) = 0;
 
         /** @brief 장치 교체 · 다시 만들기가 예약돼 있으면 true 입니다(`gv_rhiBackend` 변경 · 장치 분실의 `Recreate`). 프레임 경계에서 묻는다. */
         [[nodiscard]] virtual bool hasPendingBackendChange() const = 0;

@@ -207,6 +207,7 @@ namespace sw
         uint8 _bResumedAfterSkip{ SW_FALSE }; ///< 이번에 그린 프레임은 건너뛴 프레임 뒤라 기록을 버렸다
         uint8 _bPeriodicDraw{ SW_FALSE };     ///< 지난번과 이번에 그린 프레임이 모두 건너뛴 프레임 뒤다(갱신 주기를 낮춘 뷰). 누적이 쌓이지 않아 사진 앞 정착이 기다리지 않는다
         uint8 _bUpscaleThisFrame{ SW_FALSE }; ///< 이번 프레임에 Present 가 FSR 1(EASU + RCAS)로 키운다(`prepareUpscale`)
+        uint8 _bDrawPending{ SW_FALSE };      ///< 스케줄러가 그리라고 한 뒤 아직 그리지 못했다(렌더 텍스처 · 컬링 버퍼 대기) — `acceptDrawRequest` · `isDrawPending`
         /// @brief 사각형 배율의 하한입니다(풀 배율 `_resolutionScale` 의 하한과 같다).
         static constexpr float32 kMinRectScale = 0.1f;
         /// @brief 이번 프레임 그리는 사각형입니다(`updateViewRect`) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.
@@ -284,6 +285,20 @@ namespace sw
         }
         /** @brief 이번 프레임에 이 뷰를 그리지 않습니다 — 다음에 그리는 프레임은 시간 누적 기록을 버립니다. */
         void markFrameSkipped() { _bFrameSkipped = SW_TRUE; }
+        /**
+         * @brief 이번 프레임의 그리기 요청(@p bRequested — 스케줄러의 `RenderViewRequest::_bRender`)을 받습니다. `_bRenderThisFrame` 을 이번 요청으로 덮기 전에 부릅니다.
+         * @details 지난 프레임에 그렸으면 밀린 요청이 풀린다. 요청을 받으면 이번 프레임에 실제로 그릴 때까지 밀린다 — 갱신 주기를 낮춘 뷰는 요청한 프레임에 렌더 텍스처가
+         *          아직 없으면 다음 주기까지 그리지 않으므로, 사진 앞 정착이 그 뷰가 버린 뒤 한 번은 그려졌는지 본다(`isDrawPending`).
+         */
+        void acceptDrawRequest( uint8 bRequested )
+        {
+            if ( _bRenderThisFrame == SW_TRUE )
+                _bDrawPending = SW_FALSE;
+            if ( bRequested == SW_TRUE )
+                _bDrawPending = SW_TRUE;
+        }
+        /** @brief 그리라는 요청을 받고 아직 그리지 못했으면 true 입니다(이번 프레임의 그리기가 끝난 뒤 — `FrameRenderer::getConvergenceSample` 이 읽는다). */
+        bool isDrawPending() const { return _bDrawPending == SW_TRUE && _bRenderThisFrame == SW_FALSE; }
         /**
          * @brief 이번 프레임 그린 시간 누적을 사진 앞 정착이 기다려야 하면 true 입니다. 기록 첨부가 쌓였고, 갱신 주기를 낮춰 그릴 때마다 기록을 버리는 뷰가 아니다.
          *        정착은 이런 뷰 모두의 정지 프레임 · 지터 위상을 기다린다(`FrameRenderer::getConvergenceSample`).
