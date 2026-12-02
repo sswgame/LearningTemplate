@@ -105,9 +105,10 @@ namespace sw
                 height = target._height;
             }
             // 핸들 0 은 무효다(RHI 가 패스를 열지 않는다). 어느 첨부가 없는지 여기서 이름으로 알리고 패스를 건너뛴다(패스 경로라 한 번만).
+            // 잃은 장치에서 못 만든 첨부는 손실의 결과라 알리지 않는다. 한 번 표시도 쓰지 않아 다시 만든 장치의 결함은 그대로 알린다.
             if ( target._texture == nullptr )
             {
-                if ( _bMissingColorTargetLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
+                if ( _pDevice->isDeviceLost() == false && _bMissingColorTargetLogged.exchange( 1, std::memory_order_relaxed ) == 0 )
                 {
                     SW_LOG_ERROR_ID( "FrameRecorder.ColorTargetDoesNot", "Color target '%#' does not exist this frame - skipping the pass (a missing attachment has handle 0, which is invalid). "
                                                                          "Check _listOutput and _listAttachment of the pipeline.",

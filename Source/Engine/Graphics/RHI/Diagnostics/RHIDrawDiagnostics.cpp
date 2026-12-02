@@ -23,6 +23,9 @@ namespace sw
 
     uint32 RHIDrawDiagnostics::countReport() const
     {
+        // 잃은 장치의 기록은 어차피 버려진다. 만들지 못한 리스트 · 첨부 때문에 버린 드로우는 손실의 결과라 알리지 않는다(손실은 reportDeviceLost 가 한 번 알렸다).
+        if ( _pOwner->isDeviceLost() )
+            return kMaxReportedDraw;
         return _reportCount.fetch_add( 1u, std::memory_order_relaxed );
     }
 

@@ -80,7 +80,7 @@ namespace sw
         [[nodiscard]] bool validateVertexSlotsBound( const RHIVertexLayout& input, const RHIGeometryBindings& bindings ) const;
 
     private:
-        /** @brief 횟수를 1 증가시키고 증가 전 값을 돌려줍니다. */
+        /** @brief 횟수를 1 증가시키고 증가 전 값을 돌려줍니다. 장치를 잃었으면 세지 않고 `kMaxReportedDraw` 를 돌려줘 알리지 않게 합니다. */
         uint32 countReport() const;
         /** @brief 알림 줄에 붙일 백엔드 이름입니다. */
         const utf8* getBackendName() const;
