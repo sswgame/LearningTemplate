@@ -34,6 +34,14 @@ namespace sw
             {
                 return VectorUtil::findIndex<int32>( listName, name );
             }
+
+            /** @brief @p pawn 을 쥔 조종자입니다. 쥐지 않았거나 매니저 밖이면 nullptr 입니다. */
+            static ControllerComponent* findController( const PawnComponent& pawn )
+            {
+                GameObject*        pOwner   = pawn.getOwner();
+                GameObjectManager* pManager = pOwner != nullptr && pawn.isPossessed() ? pOwner->getMutableManager() : nullptr;
+                return pManager != nullptr ? pManager->resolveComponent( pawn.getController() ) : nullptr;
+            }
         };
 
         const StatefulComponentRegistrar<PawnComponent> s_pawnComponentStateRegistration{ "PawnComponent" };
@@ -140,12 +148,14 @@ namespace sw
     {
         io.value( _controlYaw );
         io.value( _controlPitch );
+        io.value( _controllerYaw );
+        io.value( _controllerPitch );
         io.value( _requestedYawUnits );
         io.value( _requestedPitchUnits );
         io.value( _yawOffsetUnits );
         io.value( _pitchOffsetUnits );
         io.flag( _bRotationRequested );
-        (void)io.check( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) );
+        (void)io.check( MathUtil::isFinite( _controlYaw ) && MathUtil::isFinite( _controlPitch ) && MathUtil::isFinite( _controllerYaw ) && MathUtil::isFinite( _controllerPitch ) );
     }
 
     void PawnComponent::serializeState( StateIO& io )
@@ -168,9 +178,12 @@ namespace sw
 
     PawnControlState PawnComponent::captureControlState() const
     {
-        PawnControlState state;
+        const ControllerComponent* pController = PawnComponentInternal::findController( *this );
+        PawnControlState           state;
         state._controlYaw          = _intent._controlYaw;
         state._controlPitch        = _intent._controlPitch;
+        state._controllerYaw       = pController != nullptr ? pController->getControlYaw() : _intent._controlYaw;
+        state._controllerPitch     = pController != nullptr ? pController->getControlPitch() : _intent._controlPitch;
         state._bRotationRequested  = _bRotationRequested.load( std::memory_order_acquire ) ? SW_TRUE : SW_FALSE;
         state._requestedYawUnits   = state._bRotationRequested == SW_TRUE ? _requestedYawUnits.load( std::memory_order_relaxed ) : 0;
         state._requestedPitchUnits = state._bRotationRequested == SW_TRUE ? _requestedPitchUnits.load( std::memory_order_relaxed ) : 0;
@@ -183,8 +196,11 @@ namespace sw
     {
         _intent._controlYaw   = state._controlYaw;
         _intent._controlPitch = state._controlPitch;
-        if ( isPossessed() )
-            requestControlRotation( state._controlYaw, state._controlPitch ); // 쥔 조종자는 다음 조종 프레임에 의도의 회전을 다시 받는다
+        // 쥔 조종자는 뜬 회전을 지금 받는다. 다음 조종 프레임의 요청으로 넘기면 고정소수점으로 잘려 기록과 갈리고, 다시 뜬 상태도 입힌 바이트와 달라진다.
+        // 아직 쥐지 않은 폰은 빙의가 의도의 회전을 잇는다(`ControllerComponent::possess`).
+        ControllerComponent* pController = PawnComponentInternal::findController( *this );
+        if ( pController != nullptr )
+            pController->setControlRotation( state._controllerYaw, state._controllerPitch );
         // 뜬 때 남은 요청 · 오프셋이 그 위에 선다. 키 직전에 스폰해 아직 빙의 전인 적의 `launch` 요청이 여기 남는다 — 버리면 다음 틱의 조종 요가 기록과 갈린다.
         if ( state._bRotationRequested == SW_TRUE )
         {
@@ -192,7 +208,7 @@ namespace sw
             _requestedPitchUnits.store( state._requestedPitchUnits, std::memory_order_relaxed );
             _bRotationRequested.store( true, std::memory_order_release );
         }
-        else if ( isPossessed() == false )
+        else
         {
             _bRotationRequested.store( false, std::memory_order_release ); // 제자리 복원이면 지금 프레임의 요청이 남아 있을 수 있다
         }

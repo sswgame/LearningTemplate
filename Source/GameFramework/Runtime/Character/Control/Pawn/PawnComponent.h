@@ -45,13 +45,17 @@ namespace sw
     };
 
     /**
-     * @brief 폰이 싣는 조종 상태입니다(`PawnComponent::captureControlState` · `restoreControlState`). 바라보는 쪽과 남은 조종 회전 요청 · 오프셋입니다.
+     * @brief 폰이 싣는 조종 상태입니다(`PawnComponent::captureControlState` · `restoreControlState`). 의도와 쥔 조종자의 바라보는 쪽, 남은 조종 회전 요청 · 오프셋입니다.
      * @details 자동 빙의가 세운 조종자는 폰이 세운 파생이라(`GameObjectManager::recordDerivedSpawn`) 그 상태는 폰 오브젝트 상태의 파생 몸 기록으로 실린다(`ComponentStateCodec::captureObject`).
      */
     struct SW_GF_API PawnControlState
     {
         float32 _controlYaw{ 0.0f };
         float32 _controlPitch{ 0.0f };
+        // 쥔 조종자의 조종 회전(의도에 싣기 전의 양자화하지 않은 값)이다. 쥔 조종자가 없으면 의도의 회전과 같다.
+        // AI 조종자는 파생 몸이라 코덱 바이트만 실리고 RuntimeState 칸(`ControllerComponent::_controlYaw`)이 빠진다. 의도의 회전(0.0001 rad 격자)으로 되돌리면 회전 속도로 도는 AI 의 다음 판단이 기록과 갈린다.
+        float32 _controllerYaw{ 0.0f };
+        float32 _controllerPitch{ 0.0f };
         // 다음 조종 프레임이 조종자에 넣을 요청 · 오프셋(`requestControlRotation` · `addControlRotationOffset`, 고정소수점). 키가 그 사이에 찍히면(스폰 직후 빙의 전의 적) 이것을 버린 재생이 다음 틱에 갈린다.
         int32 _requestedYawUnits{ 0 };
         int32 _requestedPitchUnits{ 0 };
@@ -60,7 +64,10 @@ namespace sw
         uint8 _bRotationRequested{ SW_FALSE };
 
         /** @brief 앞을 보고 남은 회전 요청 · 오프셋도 없으면 true 입니다(쓸 것이 없다). */
-        bool isEmpty() const { return _controlYaw == 0.0f && _controlPitch == 0.0f && _bRotationRequested == SW_FALSE && _yawOffsetUnits == 0 && _pitchOffsetUnits == 0; }
+        bool isEmpty() const
+        {
+            return _controlYaw == 0.0f && _controlPitch == 0.0f && _controllerYaw == 0.0f && _controllerPitch == 0.0f && _bRotationRequested == SW_FALSE && _yawOffsetUnits == 0 && _pitchOffsetUnits == 0;
+        }
         /** @brief 머리말 없이 칸만 싣습니다. 읽을 때 유한하지 않은 각을 거절한다. */
         void serializeState( StateIO& io );
     };
