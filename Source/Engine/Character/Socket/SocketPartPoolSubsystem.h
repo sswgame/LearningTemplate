@@ -30,6 +30,7 @@ namespace sw
     class SW_API SocketPartPoolSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 쉬는 부품을 꺼내든 새로 세우든 같은 프리팹 상태다(복원은 풀을 비우고, 다른 것은 오브젝트 id 뿐이다).
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         static constexpr const utf8*             kSubsystemName = "SocketPartPoolSubsystem";

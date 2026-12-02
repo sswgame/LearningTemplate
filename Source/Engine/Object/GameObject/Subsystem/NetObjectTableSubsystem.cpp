@@ -14,8 +14,7 @@
 
 namespace sw
 {
-    // 키에 싣지 않는다: 네트 id 표는 오브젝트에서 다시 짓는다.
-    SW_SCENE_SUBSYSTEM( NetObjectTableSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ), SubsystemSimulationState::derived() )
+    SW_SCENE_SUBSYSTEM( NetObjectTableSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure } ) )
 
     NetObjectTableSubsystem::NetObjectTableSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

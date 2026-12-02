@@ -1,4 +1,4 @@
-// SceneSimulationStateTest — 등록 줄이 `carried` 를 고른 씬 서브시스템의 상태가 키 덩이로 왕복하고, 모르는 · 빠진 · 판이 다른 덩이는 복원이 거절하는지 본다.
+// SceneSimulationStateTest — 형식의 `kSimulationState` 가 `carried` 인 씬 서브시스템의 상태가 키 덩이로 왕복하고, 모르는 · 빠진 · 판이 다른 덩이는 복원이 거절하는지 본다.
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
@@ -19,9 +19,11 @@ using namespace sw;
 namespace
 {
     /** @brief 값 하나를 키에 싣는 서브시스템입니다. */
-    class StateProbeSubsystem final : public ISceneSubsystem
+    class StateProbeSubsystem : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
+
         uint32 _value{ 0 }; ///< 키에 싣는 값
 
         explicit StateProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
@@ -47,19 +49,68 @@ namespace
         }
     };
 
-    /** @brief 싣는 것이 없는 서브시스템입니다(형식 검사의 짝). */
+    /** @brief 판 번호만 다른 탐침입니다(판이 다른 덩이의 거절을 본다). 형식의 선언이 판을 정하므로 판마다 형식이 하나다. */
+    class StateProbeV1Subsystem final : public StateProbeSubsystem
+    {
+    public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 1 );
+
+        using StateProbeSubsystem::StateProbeSubsystem;
+    };
+
+    /** @brief 선언은 `derived` 이고 싣는 것이 없는 서브시스템입니다(형식 검사의 짝). */
     class QuietProbeSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
+
         explicit QuietProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
         const utf8* getSubsystemName() const override { return "QuietProbeSubsystem"; }
         void        update( float32 deltaTime ) override { (void)deltaTime; }
         void        onSceneCleared() override {}
     };
 
-    // 등록 매크로가 거는 형식 검사: 재정의했으면 `carried`, 아니면 다른 둘만 고를 수 있다.
+    /** @brief 선언이 없는 서브시스템입니다(등록 매크로가 거절하는 꼴). */
+    class UndeclaredProbeSubsystem final : public ISceneSubsystem
+    {
+    public:
+        explicit UndeclaredProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
+        const utf8* getSubsystemName() const override { return "UndeclaredProbeSubsystem"; }
+        void        update( float32 deltaTime ) override { (void)deltaTime; }
+        void        onSceneCleared() override {}
+    };
+
+    /** @brief `derived` 를 골랐는데 재정의한 서브시스템입니다(등록 매크로가 거절하는 꼴). */
+    class MismatchedProbeSubsystem final : public ISceneSubsystem
+    {
+    public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
+
+        explicit MismatchedProbeSubsystem( GameObjectManager& manager ) { (void)manager; }
+        const utf8* getSubsystemName() const override { return "MismatchedProbeSubsystem"; }
+        void        update( float32 deltaTime ) override { (void)deltaTime; }
+        void        onSceneCleared() override {}
+        bool        writeSimulationState( vector<uint8>& outBytes ) const override
+        {
+            outBytes.clear();
+            return true;
+        }
+        bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context ) override
+        {
+            (void)bytes;
+            (void)context;
+            return true;
+        }
+    };
+
+    // 등록 매크로가 거는 형식 검사: 선언이 있어야 하고, 재정의했으면 `carried`, 아니면 다른 둘만 고를 수 있다.
     static_assert( SubsystemSimulationState::isDeclaredBy<StateProbeSubsystem>(), "a subsystem overriding the simulation state hooks is detected" );
     static_assert( SubsystemSimulationState::isDeclaredBy<QuietProbeSubsystem>() == false, "a subsystem without the hooks is not detected" );
+    static_assert( kSceneSubsystemSimulationStateMatches<StateProbeSubsystem> );
+    static_assert( kSceneSubsystemSimulationStateMatches<StateProbeV1Subsystem> );
+    static_assert( kSceneSubsystemSimulationStateMatches<QuietProbeSubsystem> );
+    static_assert( kSceneSubsystemSimulationStateMatches<UndeclaredProbeSubsystem> == false, "a scene subsystem without kSimulationState is rejected" );
+    static_assert( kSceneSubsystemSimulationStateMatches<MismatchedProbeSubsystem> == false, "a declaration that disagrees with the overrides is rejected" );
 
     /** @brief 게임 인스턴스 범위처럼 컬렉션에 넣는 서브시스템입니다. 형식의 선언(`kSimulationState`)이 `carried` 라 키에 값 하나를 싣는다. */
     class InstanceStateProbeSubsystem final : public Subsystem
@@ -121,7 +172,9 @@ namespace
 
     SceneSubsystemRegistration makeProbeLine( uint32 version )
     {
-        return SceneSubsystemRegistration{ "StateProbeSubsystem", &createSceneSubsystem<StateProbeSubsystem>, SceneFrameStep::Animation, SceneFrameAccess{}, SceneFrameStep::Count, SceneFrameAccess{}, SubsystemSimulationState::carried( version ) };
+        SW_ASSERT( version <= 1 );
+        const CreateSceneSubsystemFunction pCreate = version == 0 ? &createSceneSubsystem<StateProbeSubsystem> : &createSceneSubsystem<StateProbeV1Subsystem>;
+        return SceneSubsystemRegistration{ "StateProbeSubsystem", pCreate, SceneFrameStep::Animation, SceneFrameAccess{}, SceneFrameStep::Count, SceneFrameAccess{} };
     }
 
     /** @brief 탐침이 든 매니저에서 값 @p value 를 실은 키를 뜹니다. */

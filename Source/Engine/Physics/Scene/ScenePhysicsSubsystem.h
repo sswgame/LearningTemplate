@@ -147,6 +147,7 @@ namespace sw
     class SW_API ScenePhysicsSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::carried( 0 );
         /** @brief 서브시스템 이름입니다(씬 범위의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "ScenePhysicsSubsystem";
         /** @brief 할당 용도입니다 — 만들 때 · 틱 · 프레임 일 동안 매니저가 건다(`Subsystem::getSubsystemMemoryTag`). */
@@ -473,9 +474,10 @@ namespace sw
     class SW_API ScenePhysicsEventsSubsystem final : public ISceneSubsystem
     {
     public:
-        static constexpr const utf8*             kSubsystemName = "ScenePhysicsEventsSubsystem";
-        static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
-        const utf8*                              getSubsystemName() const override { return kSubsystemName; }
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
+        static constexpr const utf8*              kSubsystemName   = "ScenePhysicsEventsSubsystem";
+        static const SceneSubsystemRegistration&  getSceneSubsystemRegistration();
+        const utf8*                               getSubsystemName() const override { return kSubsystemName; }
         /** @brief 물리 서비스(`ScenePhysicsSubsystem`)가 먼저 선다. */
         span<const utf8* const> getSubsystemDependencies() const override;
 

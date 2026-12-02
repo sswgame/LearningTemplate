@@ -9,8 +9,7 @@
 
 namespace sw
 {
-    // 키에 싣지 않는다: 쉬는 부품을 꺼내든 새로 세우든 같은 프리팹 상태다(복원은 풀을 비우고, 다른 것은 오브젝트 id 뿐이다).
-    SW_SCENE_SUBSYSTEM( SocketPartPoolSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ), SubsystemSimulationState::derived() )
+    SW_SCENE_SUBSYSTEM( SocketPartPoolSubsystem, DestroyPost, SceneFrameAccess::make( SceneDataKindSet{ SceneDataKind::Structure }, SceneDataKindSet{}, SceneDataKindSet{} ) )
 
     SocketPartPoolSubsystem::SocketPartPoolSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }

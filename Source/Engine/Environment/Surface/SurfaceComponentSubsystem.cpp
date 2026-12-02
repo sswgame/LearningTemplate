@@ -28,6 +28,7 @@ namespace sw
     class SurfaceComponentSubsystem final : public ISceneSubsystem
     {
     public:
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived(); ///< 키에 싣지 않는다: 컴포넌트가 자기 상태를 들고, 이것은 등록 목록뿐이다.
         /** @brief 이 서비스의 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
         static constexpr const utf8*             kSubsystemName = "SurfaceComponentSubsystem";
@@ -49,8 +50,7 @@ namespace sw
     };
 
     // 예전 틱 뒤 큐와 같은 자리다 — PrePhysics 틱이 남긴 것을 적용한 뒤(구조 변경 · 트랜스폼 쓰기 · 틱 뒤 큐), 물리 앞.
-    // 키에 싣지 않는다: 컴포넌트가 자기 상태를 들고, 이것은 등록 목록뿐이다.
-    SW_SCENE_SUBSYSTEM( SurfaceComponentSubsystem, ApplyPrePhysics, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ), SubsystemSimulationState::derived() )
+    SW_SCENE_SUBSYSTEM( SurfaceComponentSubsystem, ApplyPrePhysics, SceneFrameAccess::make( SceneDataKindSet{}, SceneDataKindSet{}, SceneDataKindSet{ SceneDataKind::Structure, SceneDataKind::Transform } ) )
 
     SurfaceComponentSubsystem::SurfaceComponentSubsystem( GameObjectManager& manager )
         : _pManager{ &manager }
