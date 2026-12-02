@@ -1,7 +1,7 @@
 {
     "_name": "midnight",
     "_displayName": "Midnight Blue",
-    "_base": "dark",
+    "_base": "dark.tokens.json",
     "_color": {
         "Base.Text": "#EBF0F7",
         "Base.TextMuted": "#8099BF",

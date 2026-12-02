@@ -16,7 +16,6 @@
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Foundation/EngineConstants.h"
 #include "Engine/Reflection/TypeInfo.h"
-#include "Engine/Serialization/Compose/AssetComposition.h"
 
 #include <algorithm>
 
@@ -45,51 +44,6 @@ namespace sw::editor
                 if ( entry._bFolder == false && StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) )
                     static_cast<vector<string>*>( pContext )->emplace_back( fileName.substr( 0, fileName.size() - extension.size() ) );
                 return true;
-            }
-
-            /** @brief 벌 하나를 `_base` 사슬 끝까지 읽어 합칩니다(자식의 키가 이긴다). 없는 부모 · 순환 · 깊이 초과 · 틀린 파일이면 그 파일이 대상인 오류입니다. */
-            [[nodiscard]] static expected<EditorThemeDef> readThemeChain( const DiskPath& absolutePath )
-            {
-                // 깊이 상한은 데이터 상속과 같은 사본이다(`AssetComposition::findInheritanceMaxDepth`) — 없으면 대신 설정을 읽지 않고 진다.
-                const optional<uint32> maxDepth = editor::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
-                if ( maxDepth.has_value() == false )
-                    return unexpected( Error{ ErrorKind::Unsupported, "the inheritance depth limit is not set yet", absolutePath.str() } );
-                vector<DiskPath>       listPath;
-                vector<EditorThemeDef> listLayer; // 자식부터
-                DiskPath               path = absolutePath;
-                while ( path.empty() == false )
-                {
-                    if ( VectorUtil::contains( listPath, path ) || listPath.size() >= *maxDepth )
-                        return unexpected( Error{ ErrorKind::Cycle, "the _base chain is a cycle or too deep", path.str() } );
-                    listPath.push_back( path );
-                    EditorThemeDef&  layer  = listLayer.emplace_back();
-                    const ReadResult result = ConfigSubsystem::readConfigFile( layer, path );
-                    if ( result == ReadResult::Missing )
-                        return unexpected( Error{ ErrorKind::NotFound, "theme token file not found", path.str() } );
-                    if ( result != ReadResult::Read )
-                        return unexpected( Error{ ErrorKind::InvalidArgument, "not a valid theme token file", path.str() } );
-                    if ( layer._base.empty() )
-                        break;
-                    path = path.getParent().join( layer._base ).appendSuffix( EditorThemeTokens::kExtension );
-                }
-                EditorThemeDef merged = std::move( listLayer.back() );
-                listLayer.pop_back();
-                while ( listLayer.empty() == false )
-                {
-                    const EditorThemeDef& layer = listLayer.back();
-                    merged._name                = layer._name;
-                    merged._displayName         = layer._displayName;
-                    for ( const auto& [key, text] : layer._color )
-                    {
-                        merged._color[key] = text;
-                    }
-                    for ( const auto& [key, value] : layer._metric )
-                    {
-                        merged._metric[key] = value;
-                    }
-                    listLayer.pop_back();
-                }
-                return merged;
             }
         };
     } // namespace
@@ -156,10 +110,19 @@ namespace sw::editor
 
     expected<EditorThemeConfig> EditorThemeTokens::loadThemeFile( const DiskPath& absolutePath )
     {
-        const expected<EditorThemeDef> def = EditorThemeTokensInternal::readThemeChain( absolutePath );
-        if ( def.has_value() == false )
-            return unexpected( def.error() );
-        expected<EditorThemeConfig> config = resolve( *def );
+        // `_base` 사슬은 설정 읽기가 합친다(`PlatformConfigOverride::applyBaseFile`). 없는 부모 · 순환은 거기서 오류를 남기고 `Invalid` 다.
+        EditorThemeDef   def;
+        const ReadResult result = ConfigSubsystem::readConfigFile( def, absolutePath );
+        if ( result == ReadResult::Missing )
+            return unexpected( Error{ ErrorKind::NotFound, "theme token file not found", absolutePath.str() } );
+        if ( result != ReadResult::Read )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "not a valid theme token file (see the errors above)", absolutePath.str() } );
+        // 합치기는 `_name` 도 물려준다. 자식이 이름을 빠뜨리면 부모 이름으로 서므로 파일 이름과 맞춰 본다.
+        const string_view fileName = PathText::getFileNamePart( absolutePath.str() );
+        const string_view extension{ kExtension };
+        if ( StringUtil::endsWith( fileName, extension, TextCase::IgnoreCase ) == false || fileName.substr( 0, fileName.size() - extension.size() ) != string_view( def._name ) )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "_name must be the file name without the extension", absolutePath.str() }.appendDetail( " _name = " ).appendDetail( def._name ) );
+        expected<EditorThemeConfig> config = resolve( def );
         if ( config.has_value() == false )
         {
             Error error = config.error();

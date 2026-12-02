@@ -1,5 +1,5 @@
 {
-    "_base": "Config/Server/Online/Playground.online.json",
+    "_base": "Playground.online.json",
     "_storeName": "main",
     "_cacheName": "main",
     "_mapKit": {

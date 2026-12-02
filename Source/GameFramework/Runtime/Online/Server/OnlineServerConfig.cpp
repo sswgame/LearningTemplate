@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/PlatformConfigOverride.h"
 #include "Engine/Reflection/TypeInfo.h"
 
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -71,18 +70,6 @@ namespace sw
 
     ReadResult OnlineServerConfig::readFile( OnlineServerConfig& outConfig, const DiskPath& path )
     {
-        string           text;
-        const ReadResult read = FileUtil::readOptionalTextFile( path, text );
-        if ( read != ReadResult::Read )
-            return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기가 오류로 남겼다)
-        return readText( outConfig, text, path.c_str() );
-    }
-
-    ReadResult OnlineServerConfig::readText( OnlineServerConfig& outConfig, string_view jsonText, const utf8* pSourceLabel )
-    {
-        string merged;
-        if ( PlatformConfigOverride::applyBaseFile( jsonText, pSourceLabel, merged ) == false )
-            return ReadResult::Invalid;
-        return ConfigSubsystem::readConfigJSON( outConfig, merged, pSourceLabel ) ? ReadResult::Read : ReadResult::Invalid;
+        return ConfigSubsystem::readConfigFile( outConfig, path );
     }
 } // namespace sw

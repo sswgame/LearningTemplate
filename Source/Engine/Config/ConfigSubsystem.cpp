@@ -262,7 +262,7 @@ namespace sw
         const ReadResult read = FileUtil::readOptionalTextFile( path, layerJSON );
         if ( read != ReadResult::Read )
             return read;
-        return PlatformConfigOverride::applyBaseFile( layerJSON, path.c_str(), outJSON ) ? ReadResult::Read : ReadResult::Invalid;
+        return PlatformConfigOverride::applyBaseFile( layerJSON, path, outJSON ) ? ReadResult::Read : ReadResult::Invalid;
     }
 
     ReadResult ConfigSubsystem::readLayeredFile( const AbsolutePath& resolvedPath, const AbsolutePath& resolvedOverridePath, const AbsolutePath& resolvedQualityPath,

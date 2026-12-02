@@ -1,7 +1,7 @@
 {
     "_name": "light",
     "_displayName": "Light",
-    "_base": "dark",
+    "_base": "dark.tokens.json",
     "_color": {
         "Base.Text": "#111111",
         "Base.TextMuted": "#5F6368",

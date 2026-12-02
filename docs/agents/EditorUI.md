@@ -31,7 +31,7 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 
 ## Tokens, not numbers
 
-- Colours, spacing, radii, borders, font and icon sizes come only from `Content/editor/theme/<name>.tokens.json`. Code names a key: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. A set writes `_base` and only the keys that differ.
+- Colours, spacing, radii, borders, font and icon sizes come only from `Content/editor/theme/<name>.tokens.json`. Code names a key: `SW_THEME_COLOR( "Base.TextMuted" )`, `SW_THEME_METRIC( "Spacing.ItemSpacingY" )`. A set writes `_base` (the parent file name, `"dark.tokens.json"`; same rule as every JSON config, `PlatformConfigOverride::applyBaseFile`), its own `_name` · `_displayName`, and only the keys that differ.
 - Every set has the same keys (checked on load; unit test `EditorThemeKeys`). A new key goes into all five files in one commit.
 - A defect seen in many panels is fixed once — in a token, `EditorThemeUtil`, or a shared widget (`EditorWidgets` · `EditorChrome`). A per-panel `PushStyleColor` or size literal is the wrong fix.
 - Use the shared shapes:

@@ -281,6 +281,40 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideMergesObjectsAndReplacesValues 
 }
 
 /**
+ * @brief [ConfigManagerTest] `_base` 는 적은 파일의 폴더 기준 경로이고 사슬로 이어진다. 객체 칸은 키마다 자식이 이기고, 순환 · 없는 바탕은 오류다
+ * @details 바탕 이름은 파일 이름뿐이다. 프로젝트 루트 기준으로 풀면 루트의 `BaseRoot.json` 을 찾다 진다.
+ */
+SW_TEST_CASE( ConfigManagerTest, BaseChainIsRelativeToTheFileAndRejectsCycles )
+{
+    const AbsolutePath childPath = test::makeScratchPath( "BaseChild.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "BaseRoot.json" ), R"({ "_a": 1, "_b": 1, "_object": { "_x": 1, "_y": 1 } })" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "BaseMiddle.json" ), R"({ "_base": "BaseRoot.json", "_b": 2, "_object": { "_y": 2 } })" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "BaseMiddle.json", "_object": { "_x": 3 } })" ).has_value() );
+
+    string merged;
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigText( childPath, merged ) == ReadResult::Read );
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( merged ) );
+    const JSONValue root = document.getRoot();
+    SW_EXPECT_FALSE( root.get( "_base" ).isValid() ); // 결과에 남기지 않는다
+    SW_EXPECT_EQUAL( 1, root.get( "_a" ).read<int32>().value_or( 0 ) );
+    SW_EXPECT_EQUAL( 2, root.get( "_b" ).read<int32>().value_or( 0 ) );
+    SW_EXPECT_EQUAL( 3, root.get( "_object" ).get( "_x" ).read<int32>().value_or( 0 ) );
+    SW_EXPECT_EQUAL( 2, root.get( "_object" ).get( "_y" ).read<int32>().value_or( 0 ) );
+
+    const AbsolutePath cyclePath = test::makeScratchPath( "BaseCycleA.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( cyclePath, R"({ "_base": "BaseCycleB.json" })" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "BaseCycleB.json" ), R"({ "_base": "BaseCycleA.json" })" ).has_value() );
+    SW_EXPECT_LOG( "Config.BaseCycle" );
+    SW_EXPECT_TRUE( ConfigSubsystem::readConfigText( cyclePath, merged ) == ReadResult::Invalid );
+
+    const AbsolutePath orphanPath = test::makeScratchPath( "BaseOrphan.json" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( orphanPath, R"({ "_base": "BaseNoSuchFile.json" })" ).has_value() );
+    SW_EXPECT_LOG( "Config.BaseMissing" );
+    SW_EXPECT_TRUE( ConfigSubsystem::readConfigText( orphanPath, merged ) == ReadResult::Invalid );
+}
+
+/**
  * @brief [ConfigManagerTest] 디스크 설정에 덮어쓰기 파일이 바탕 위에 선다 — 없으면 바탕만, 덮어쓰기의 모르는 키는 오류, 덮어쓰기 파일이 바뀌어도 제자리에서 다시 읽는다
  * @details 언리얼 플랫폼 ini 층(`Config/<Platform>/<Platform>Engine.ini`)과 같은 자리(A-23). 엔진 기동은 `PlatformConfigOverride::makeEngineConfigPath()` 를 넘긴다.
  */
