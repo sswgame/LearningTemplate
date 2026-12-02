@@ -16,13 +16,13 @@ extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
     {
         decoder.append( pData + chunkStart, static_cast<int32>( chunkEnd - chunkStart ) );
         chunkStart = chunkEnd;
-        sw::StreamFrameView         frame;
-        sw::StreamFrameDecodeResult result = decoder.next( frame );
-        while ( result == sw::StreamFrameDecodeResult::Frame )
+        sw::StreamFrameView   frame;
+        sw::FrameDecodeResult result = decoder.next( frame );
+        while ( result == sw::FrameDecodeResult::Frame )
         {
             result = decoder.next( frame );
         }
-        if ( result == sw::StreamFrameDecodeResult::Malformed )
+        if ( result == sw::FrameDecodeResult::Malformed )
             return 0; // 연결은 여기서 닫힌다(ProtocolError)
     }
     return 0;

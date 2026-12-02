@@ -75,9 +75,9 @@ def assign_layers(map_layer: dict[str, int], list_relative: Sequence[str], rule_
     return map_result
 
 
-def require_no_stale_keys(map_layer: dict[str, int], root_dir: Path, rule_name: str) -> None:
-    """[layer] 키가 가리키는 폴더 · 파일이 없으면 멈춘다. 파일을 옮기고 표 줄을 남기면 configure 가 여기서 선다."""
-    list_stale = [key for key in map_layer if not (root_dir / key).exists()]
+def require_no_stale_keys(map_layer: dict[str, int], list_root_dir: Sequence[Path], rule_name: str) -> None:
+    """[layer] 키가 가리키는 폴더 · 파일이 어느 뿌리(모듈 폴더 · 단위 테스트 짝)에도 없으면 멈춘다. 파일을 옮기고 표 줄을 남기면 configure 가 여기서 선다."""
+    list_stale = [key for key in map_layer if not any((root_dir / key).exists() for root_dir in list_root_dir)]
     if list_stale:
         raise GeneratorError(rule_name, f"폴더 · 파일이 없는 층 표 줄: {', '.join(list_stale)} — [layer] 에서 지우세요")
 
@@ -171,7 +171,7 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]],
             map_source.setdefault(layer, []).append(f"{mirror_to_root}/{relative}")
         else:
             map_header.setdefault(layer, []).append(f"Unit/{table._root_folder}/{relative}")   # `Test/` 가 include 뿌리라 `Unit/…` 꼴이다
-    require_no_stale_keys(map_layer, root_dir, rule_file.name)
+    require_no_stale_keys(map_layer, (root_dir, mirror_dir), rule_file.name)   # 테스트 파일 키(위 층을 픽스처로 쓰는 테스트)는 짝에만 있다
     return sorted(set(map_layer.values())), map_source, map_header
 
 
@@ -235,7 +235,7 @@ def collect_core_layers() -> tuple[dict, dict[int, list[str]], dict[int, list[st
         (map_source if is_source else map_header).setdefault(layer, []).append(relative if is_source else f"Core/{relative}")
     if list_unknown:
         raise GeneratorError(rule_file, f"층 표에 없는 Core 파일: {', '.join(sorted(list_unknown)[:20])} — [layer] 에 층을 정해 넣으세요")
-    require_no_stale_keys(map_layer, root_dir, rule_file.name)
+    require_no_stale_keys(map_layer, (root_dir,), rule_file.name)
     return data, map_source, map_header
 
 
