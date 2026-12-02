@@ -795,3 +795,37 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
     SW_EXPECT_TRUE( pRestoredAI->getBlackboard().getFloat( "Seen" ) == sw::optional<float32>( 2.0f ) );
     SW_EXPECT_TRUE( pRestored->captureControlState()._spawnedControllerBytes.empty() == false ); // 입힌 뒤에는 산 조종자에서 다시 뜬다
 }
+
+/**
+ * @brief [ControlSystemTest] 빙의 전에 건 조종 회전 요청 · 오프셋이 남은 채 뜬 상태를 되살린 폰도 첫 조종 프레임에 조종자에 같은 요로 넣는다
+ * @details 사격장 적은 감독 플러시(틱 뒤)에서 `launch` 가 요청을 걸고, 자동 빙의는 다음 조종 프레임에 한다. 키가 그 사이에 찍히면 요청을 버린 재생은
+ *          조종 요 0 에서 시작해 다음 틱 해시가 기록과 갈렸다(shooter3d 리플레이 왕복).
+ */
+SW_TEST_CASE( ControlSystemTest, PendingControlRotationTravelsWithThePawn )
+{
+    GameObjectManager manager;
+    PawnComponent*    pPawn = manager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    pPawn->setAutoPossess( PawnAutoPossess::AI );
+    manager.beginPlay();
+    pPawn->requestControlRotation( 1.25f, 0.0f );
+    pPawn->addControlRotationOffset( 0.5f, 0.0f );
+    Archive written;
+    pPawn->writeState( written );
+    vector<uint8> bytes;
+    written.writeData( bytes );
+
+    GameObjectManager restoredManager;
+    PawnComponent*    pRestored = restoredManager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
+    pRestored->setAutoPossess( PawnAutoPossess::AI );
+    ComponentStateCodec::restoreComponent( *pRestored, std::move( bytes ) );
+    restoredManager.beginPlay();
+    manager.update( 1.0f / 60.0f );
+    restoredManager.update( 1.0f / 60.0f );
+    const ControllerComponent* pRecorded = manager.resolveComponent( pPawn->getController() );
+    const ControllerComponent* pReplayed = restoredManager.resolveComponent( pRestored->getController() );
+    SW_REQUIRE_NOT_NULL( pRecorded );
+    SW_REQUIRE_NOT_NULL( pReplayed );
+    SW_EXPECT_NEAR( 1.75f, pRecorded->getControlYaw(), 1.0e-3f );
+    SW_EXPECT_EQUAL( pRecorded->getControlYaw(), pReplayed->getControlYaw() );
+    SW_EXPECT_EQUAL( pPawn->getIntent()._controlYaw, pRestored->getIntent()._controlYaw );
+}
