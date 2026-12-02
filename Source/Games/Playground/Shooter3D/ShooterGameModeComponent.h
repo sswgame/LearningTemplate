@@ -285,8 +285,9 @@ namespace sw
          */
         struct RestoredEnemy
         {
-            EnemyRecord   _record{};     ///< `_object` 는 쓰지 않는다
-            vector<uint8> _stateBytes{}; ///< `ShooterEnemyComponent::writeSimulationState`. 비었으면 저장할 때 오브젝트가 이미 없던 적이다
+            EnemyRecord                _record{};     ///< `_object` 는 쓰지 않는다
+            vector<uint8>              _stateBytes{}; ///< `ShooterEnemyComponent::writeSimulationState`. 비었으면 저장할 때 오브젝트가 이미 없던 적이다
+            optional<ShooterEnemyView> _view{};       ///< 저장할 때 판 보기(`_listEnemyView`)에 있던 이 적의 칸(쓰러진 적은 없다). 오브젝트 · 번호 · 얼굴 · 종류는 기록에서 채운다
         };
 
         /** @brief 낼 효과 하나입니다. 틱이 끝난 뒤 풀에서 꺼냅니다. */
@@ -334,6 +335,8 @@ namespace sw
         /** @brief 받은 스냅샷에 맞춰 복제 모습을 옮기고 · 세울 것을 쌓고 · 사라진 것을 지우며 적 목록을 채웁니다(네트 클라이언트). */
         void updateReplicaEnemies();
         void updatePlayerView();
+        /** @brief 판을 두는 플레이어 오브젝트를 `_listPlayerScratch` 에 차례로 모읍니다(혼자 · 클라이언트는 씬의 플레이어, 서버는 앉은 몸들). 보기의 차례가 이것이다. */
+        void collectPlayerObjects();
         /** @brief 플레이어 폰을 자동 플레이 스위치에 맞는 조종자(자동 조준 AI 또는 플레이어 0)에게 넘깁니다(게임 스레드, 틱 밖). */
         void syncAutoPlayPossession( GameObjectManager& manager );
         void clearEnemies();
@@ -383,8 +386,8 @@ namespace sw
         SW_TRANSIENT vector<ArenaFloor> _listFloor;           ///< 움직이는 바닥(번호 차례)
         SW_TRANSIENT vector<ShooterFloorStep> _listFloorStep; ///< 이번 프레임의 바닥 걸음
         SW_TRANSIENT float64                  _floorSeconds;  ///< 지난 프레임의 바닥 시각
-        SW_TRANSIENT vector<ShooterEnemyView> _listEnemyView;
-        shared_ptr<const AIDirectorProfile>   _pProfile; ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
+        SW_TRANSIENT vector<ShooterEnemyView> _listEnemyView; ///< 규칙이 틱 뒤에 적고 다음 틱이 읽는다 — 상태에는 적 기록마다 싣는다(`RestoredEnemy::_view`)
+        shared_ptr<const AIDirectorProfile>   _pProfile;      ///< 페이싱 프로필(공유 캐시의 한 벌, 떼어 내는 종류 — 다시 읽으면 감독이 번호를 이어 새 객체로 옮긴다)
         BoundAssetRef<SpawnTable>             _pTable;
         SW_CODEC_STATE AIDirector             _director;
         SW_TRANSIENT vector<AIDirectorEvent> _listDirectorEvent;
@@ -398,7 +401,7 @@ namespace sw
         SW_TRANSIENT vector<ShooterReplicatedEnemy> _listPendingReplica; ///< 틱 뒤에 세울 복제 모습
         SW_TRANSIENT MaterialTintCache              _tintCache;          ///< 효과 색(같은 색은 나눠 쓴다).
         SW_TRANSIENT GameObjectHandle               _autoPlayController; ///< 자동 플레이 AI 조종자 오브젝트(스폰한 것이며 정리할 목록에 들어 있다).
-        SW_TRANSIENT vector<ShooterPlayerView> _listPlayerView;
+        SW_TRANSIENT vector<ShooterPlayerView> _listPlayerView;          ///< 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는다 — 상태에 발 · 생사를 싣는다(`serializeGameState`)
         SW_TRANSIENT vector<GameObjectHandle> _listPlayerScratch;
         SW_TRANSIENT optional<uint32> _resultKillCount; ///< 결과로 낼 처치 수(비었으면 이 판의 처치 수)
         SW_TRANSIENT float32          _pendingHeal;     ///< 감독의 수리 보상. 틱이 끝난 뒤 플레이어 체력에 반영한다.

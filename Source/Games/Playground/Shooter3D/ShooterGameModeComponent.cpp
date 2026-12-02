@@ -42,9 +42,11 @@ namespace sw
     {
         struct ShooterGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHOT", 1 }; // 1: 적마다의 시뮬레이션 상태 · 복제 번호를 싣는다
-            /** @brief 적 기록 하나의 최소 바이트입니다(스폰 id · 복제 번호 · 얼굴 씨앗 · 종류 · 처치 표시 · 상태 바이트 개수). */
-            static constexpr uint32 kMinEnemyStateBytes = 3 * sizeof( uint32 ) + 2 * sizeof( uint8 ) + sizeof( uint32 );
+            static constexpr FormatDesc kStateFormat{ "SHOT", 2 }; // 1: 적마다의 시뮬레이션 상태 · 복제 번호, 2: 판 보기(플레이어 발 · 산 적)
+            /** @brief 적 기록 하나의 최소 바이트입니다(스폰 id · 복제 번호 · 얼굴 씨앗 · 종류 · 처치 표시 · 상태 바이트 개수 · 보기 표시). */
+            static constexpr uint32 kMinEnemyStateBytes = 3 * sizeof( uint32 ) + 2 * sizeof( uint8 ) + sizeof( uint32 ) + sizeof( uint8 );
+            /** @brief 플레이어 보기 하나의 바이트입니다(발 · 생사). */
+            static constexpr uint32 kPlayerViewBytes = sizeof( float3 ) + sizeof( uint8 );
             /** @brief 감독 프로필의 항목이 고르는 일(`effect`)의 낱말입니다 — 항목 id 는 데이터가 마음대로 짓고, 무엇을 할지만 이 낱말로 적는다. */
             static constexpr const utf8* kEffectElite  = "Elite";  ///< 조우: 정예 종류로 낸다(비우면 보통 종류)
             static constexpr const utf8* kEffectAmmo   = "Ammo";   ///< 보상: 탄약 상자
@@ -175,6 +177,7 @@ namespace sw
             startStatusLog( _statusLogIntervalSeconds ); // 복제 쪽은 규칙을 돌지 않아 남길 상태가 없다
         }
         _killCount = 0;
+        _listPlayerView.clear(); // 앞 판의 보기다 — 복원한 상태가 채우거나 `onGameStarted` 가 지금 자리로 채운다
         // 자동 플레이로 시작하면 플레이어 조종자가 폰을 먼저 조종하지 않게 한다(마우스를 잠갔다 풀지 않게 하려는 것이다). 첫 플러시가 자동 조준 AI 에게 넘긴다.
         PawnComponent* pPawn = findOn<PawnComponent>( _player );
         if ( pPawn != nullptr && isAutoPlayOn() )
@@ -184,7 +187,9 @@ namespace sw
 
     void ShooterGameModeComponent::onGameStarted()
     {
-        updatePlayerView();
+        // 시작 전에 읽은 상태(세이브 · 리플레이 키)가 보기를 채웠으면 그것이 다음 틱이 읽을 값이다 — 지금 자리로 덮지 않는다.
+        if ( _listPlayerView.empty() )
+            updatePlayerView();
     }
 
     void ShooterGameModeComponent::serializeGameState( StateIO& io )
@@ -199,6 +204,16 @@ namespace sw
         if ( bPacing == SW_TRUE )
             io.value( _director );
         io.value( _enemyNetIDAllocator );
+        // 판 보기는 규칙이 틱 뒤에 적고 다음 틱의 조종(AI 감각) · 적의 틱이 읽는다(`kTickReadSafe`). 복원 바로 뒤 틱이 지금 자리로 다시 만든 보기를 읽으면 기록과 한 프레임 어긋난다.
+        // 오브젝트 핸들은 월드마다 달라 싣지 않는다 — 플레이어는 보기의 차례로, 적은 다시 세운 기록으로 짝짓는다.
+        vector<ShooterPlayerView> listPlayerView;
+        if ( io.isWriting() )
+            listPlayerView = _listPlayerView;
+        io.list( listPlayerView, ShooterGameModeComponentInternal::kPlayerViewBytes, [&io]( ShooterPlayerView& view )
+        {
+            io.value( view._feet._value );
+            io.flag( view._bAlive );
+        } );
         // 적은 복원 뒤 걷히고(`onViewsDespawned`) 다음 플러시가 이 기록대로 다시 세운다. 무리 · 정예와 쓰러져 시체 시간을 기다리는 적도 싣는다.
         vector<RestoredEnemy> listEnemy;
         if ( io.isWriting() && _bReplica == SW_FALSE )
@@ -209,6 +224,8 @@ namespace sw
                 saved._record        = record;
                 if ( ShooterEnemyComponent* pEnemy = findOn<ShooterEnemyComponent>( record._object ) )
                     pEnemy->writeSimulationState( saved._stateBytes );
+                if ( const ShooterEnemyView* pView = VectorUtil::findBy<&ShooterEnemyView::_object>( _listEnemyView, record._object ) )
+                    saved._view = *pView;
             }
         }
         io.list( listEnemy, ShooterGameModeComponentInternal::kMinEnemyStateBytes, [this, &io]( RestoredEnemy& enemy )
@@ -221,10 +238,32 @@ namespace sw
             io.flag( record._bCounted );
             io.check( record._kindIndex == kEliteKindIndex || record._kindIndex < _listEnemyKind.size() );
             io.list( enemy._stateBytes );
+            uint8 bHasView = enemy._view.has_value() ? SW_TRUE : SW_FALSE;
+            io.flag( bHasView );
+            if ( bHasView == SW_TRUE )
+            {
+                if ( io.isReading() )
+                    enemy._view.emplace();
+                ShooterEnemyView& view = *enemy._view;
+                io.value( view._position._value );
+                io.value( view._radius );
+                io.value( view._height );
+                io.value( view._yaw );
+                io.enumValue( view._phase, ShooterEnemyPhase::Dying );
+            }
         } );
         io.end();
-        if ( io.isReading() && io.isOk() )
-            _listRestoredEnemy = std::move( listEnemy );
+        if ( io.isReading() == false || io.isOk() == false )
+            return;
+        _listRestoredEnemy = std::move( listEnemy );
+        collectPlayerObjects();
+        size_t viewIndex = 0;
+        for ( const GameObjectHandle object : _listPlayerScratch )
+        {
+            if ( viewIndex < listPlayerView.size() && findOn<ShooterPlayerComponent>( object ) != nullptr )
+                listPlayerView[viewIndex++]._object = object;
+        }
+        _listPlayerView = std::move( listPlayerView );
     }
 
     void ShooterGameModeComponent::onStateRestored( bool bRestored )
@@ -827,6 +866,16 @@ namespace sw
             record._object     = pEnemy->getOwner()->getHandle();
             pEnemy->setNetObjectID( record._netObjectID );
             _listEnemy.push_back( record );
+            // 저장할 때의 판 보기로 잇는다 — 다음 규칙 틱 전에 도는 조종(자동 조준) · 랙 보정이 기록과 같은 적 자리를 읽는다. 기록 차례로 세우니 보기 차례도 같다.
+            if ( restored._view.has_value() )
+            {
+                ShooterEnemyView view = *restored._view;
+                view._object          = record._object;
+                view._netObjectID     = record._netObjectID;
+                view._appearanceSeed  = record._appearanceSeed;
+                view._kindIndex       = record._kindIndex;
+                _listEnemyView.push_back( view );
+            }
             return;
         }
         if ( pEnemy != nullptr )
@@ -1008,15 +1057,20 @@ namespace sw
             (void)_director.getBuiltinIntensityModel().setSignal( hashed_string( "enemiesNear" ), static_cast<float32>( nearCount ) );
     }
 
-    void ShooterGameModeComponent::updatePlayerView()
+    void ShooterGameModeComponent::collectPlayerObjects()
     {
-        _listPlayerView.clear();
         _listPlayerScratch.clear();
         const ShooterNetPawnComponent* pNetPawn = findOn<ShooterNetPawnComponent>( _player );
         if ( pNetPawn != nullptr )
             pNetPawn->collectPlayerObjects( _listPlayerScratch );
         else
             _listPlayerScratch.push_back( _player );
+    }
+
+    void ShooterGameModeComponent::updatePlayerView()
+    {
+        _listPlayerView.clear();
+        collectPlayerObjects();
         float32 ammoShortage = 0.0f;
         for ( const GameObjectHandle object : _listPlayerScratch )
         {
