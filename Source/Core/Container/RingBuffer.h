@@ -87,8 +87,9 @@ namespace sw
             {
                 // 두 쓰기가 한 칸을 함께 쓰면 먼저 끝난 쪽의 스탬프가 섞인 낱말 위에 남는다. 잡은 쪽만 쓴다.
                 // 성공을 acquire 로 해야 앞 쓰기의 낱말 저장이 이 쓰기의 낱말 저장보다 먼저 일어난다(같은 낱말의 수정 순서).
+                // 칸에 더 새 바퀴의 값이 이미 있으면(스탬프 > 내 번호) 늦게 온 이 쓰기가 버린다. 아니면 최신 값을 옛 값으로 덮어 둘 다 잃는다.
                 uint64 sequence = cell._sequence.load( std::memory_order_relaxed );
-                if ( sequence == kWriting || cell._sequence.compare_exchange_strong( sequence, kWriting, std::memory_order_acquire, std::memory_order_relaxed ) == false )
+                if ( sequence == kWriting || sequence > writeIndex || cell._sequence.compare_exchange_strong( sequence, kWriting, std::memory_order_acquire, std::memory_order_relaxed ) == false )
                     return;
             }
             else
