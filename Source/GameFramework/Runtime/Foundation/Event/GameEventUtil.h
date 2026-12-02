@@ -2,7 +2,7 @@
  * @file GameEventUtil.h
  * @brief EventDispatcherSubsystem 채널 "game" 의 장르 공통 수명주기 이벤트와, 이벤트를 그 채널에 내는 단일 경로(`GameEventUtil` — 버스 스레드면 즉시, 아니면 큐)를 정의합니다.
  * @details 프레임워크가 정해진 시점에 이 이벤트를 낸다.
- *          모두 `GameEventUtil::send` 로 내며, 버스 스레드면 즉시, 아니면 다음 `processEvents` 에서 전달된다.
+ *          모두 `GameEventUtil::send` 로 내며, 틱 밖의 버스 스레드면 즉시, 아니면(다른 스레드 · 틱 본문) 다음 `processEvents` 에서 전달된다.
  *          - `SaveGameSavedEvent` 와 `SaveGameLoadedEvent`: `SaveGameSubsystem::save` 과 `load`(자동 저장 되돌리기 `AutosaveController::restoreLatest` · `restoreCheckpoint` 도 같은 적용 길)이 맡긴 슬롯 쓰기 · 읽기가 끝난 뒤 낸다 — 세이브가 다른 씬이면 그 씬이 열려 적용한 뒤다. 성공과 실패 모두 낸다.
  *          - `SceneLoadCompletedEvent`: 게임 이동 씬 로드가 활성 씬이 되었거나 실패한 뒤의 첫 `GameInstance::update` 에서 낸다. 요청은 씬 매니저가 알린다(`SceneSubsystem::onSceneLoadRequested`).
  *
@@ -17,6 +17,8 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
@@ -75,7 +77,9 @@ namespace sw
      * @brief 게임플레이 이벤트를 "game" 채널(`gameEventChannel`)에 냅니다.
      * @details 언리얼의 델리게이트(`OnTakeAnyDamage`, GameMode 의 브로드캐스트)처럼 즉시 알리는 것이 기본입니다(`publish`). HP 바,
      *          피해 숫자가 같은 프레임에 받습니다. 버스(구독 · 발행)는 큐를 비우는 스레드 전용이라(`EventDispatcherSubsystem::isBusThread`), 다른 스레드에서
-     *          불리면 큐에 싣습니다(`push`, 다음 `processEvents`).
+     *          불리면 큐에 싣습니다(`push`, 다음 `processEvents`). 틱 본문(이 스레드의 틱 표지가 선 동안)도 게임 스레드든 워커든 큐에 싣는다.
+     *          구독자(HUD · 카메라 흔들림)가 씬을 바꾸므로 틱 중에 바로 부르면 틱 표지 단언(`GameObject::getMutableManager`)에 걸리고, 병렬 틱에서
+     *          어느 스레드가 그 항목을 돌았는지에 따라 즉시 · 큐가 갈리지도 않는다(언리얼 Mass 가 처리기 안의 신호를 명령 버퍼로 모으는 자리).
      *          이벤트 버스가 붙지 않은 프로세스(도구 · 테스트)에서는 아무것도 하지 않습니다.
      */
     struct GameEventUtil
@@ -86,7 +90,7 @@ namespace sw
             EventDispatcherSubsystem* pDispatcher = game::findSubsystem<EventDispatcherSubsystem>();
             if ( pDispatcher == nullptr )
                 return;
-            if ( pDispatcher->isBusThread() )
+            if ( pDispatcher->isBusThread() && StructuralChangeBuffer::getTickingObject() == nullptr )
                 pDispatcher->publish( gameEventChannel(), event );
             else
                 pDispatcher->push( gameEventChannel(), event );

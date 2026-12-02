@@ -28,16 +28,15 @@ namespace sw
     public:
         static constexpr const utf8* kModulePartName = "AbilityCueSink";
 
-        void presentCue( GameObjectManager& manager, const AbilityPresentationDef& presentation, const float3& position ) override
+        void presentCue( const GameObjectManager& manager, const AbilityPresentationDef& presentation, const float3& position ) override
         {
-            GameObjectManager* const     pManager = &manager;
-            const AbilityPresentationDef cueDef   = presentation;
-            pManager->executeOrDeferPostTick( SW_DELEGATE_LAMBDA( GameObjectManager::PostTickDelegate, [pManager, cueDef, position]()
+            const AbilityPresentationDef cueDef = presentation;
+            manager.executeOrDeferPostTickOnScene( [cueDef, position]( GameObjectManager& sceneManager )
             {
                 if ( cueDef._prefab.empty() == false )
                 {
                     AssetManager*   pAssetManager = game::findSubsystem<AssetManager>();
-                    GameObject*     pSpawned      = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( pManager, cueDef._prefab.view(), SpawnLifetime::Derived ) : nullptr;
+                    GameObject*     pSpawned      = pAssetManager != nullptr ? pAssetManager->getAssetCache<PrefabCache>().spawn( &sceneManager, cueDef._prefab.view(), SpawnLifetime::Derived ) : nullptr;
                     SceneComponent* pScene        = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                     if ( pScene != nullptr )
                         pScene->setWorldPosition( position );
@@ -53,9 +52,9 @@ namespace sw
                     shake._amplitude       = cueDef._shake;
                     shake._durationSeconds = cueDef._shakeSeconds;
                     shake._falloffRadius   = cueDef._shakeRadius;
-                    pManager->getCameraRegistry().getShakeChannel().broadcast( shake );
+                    sceneManager.getCameraRegistry().getShakeChannel().broadcast( shake );
                 }
-            } ) );
+            } );
         }
     };
 

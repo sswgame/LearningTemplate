@@ -278,18 +278,30 @@ namespace sw
         if ( bHealth || name == _maxHealthAttribute )
             IHealthSource::notifyHealthChanged( _healthSourcePort, getOwner(), false );
         // 쓰러졌다 — 래그돌 · 절단에 치명 사건을 낸다(`CharacterRayHit::deliverFatalHit`). 맞힌 자리는 즉시 이펙트의 컨텍스트가 실은 것이고, 없으면(주기 피해 · 코드가 깎음) 바디 없는 신호다.
-        const bool        bDied  = bHealth && oldValue > 0.0f && newValue <= 0.0f;
-        GameObject* const pOwner = getOwner();
-        if ( bDied && pOwner != nullptr )
+        // 이 길은 틱 안(주기 이펙트 · 자기 틱의 어빌리티)에서도 온다. 받는 쪽(절단)이 씬을 바꾸고 때린 쪽은 쓰기 가능한 포인터라, 사건은 const 매니저의
+        // 명령 버퍼로 건다(틱 밖이면 바로, 틱 중이면 틱 뒤). 언리얼 Mass 의 `Defer()` 자리다.
+        const bool               bDied    = bHealth && oldValue > 0.0f && newValue <= 0.0f;
+        const GameObject* const  pOwner   = getOwner();
+        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
+        if ( bDied && pManager != nullptr )
         {
-            HitInfo hit;
-            if ( _pExecutingContext != nullptr && _pExecutingContext->_bHasHit == SW_TRUE )
+            const bool             bHasHit    = _pExecutingContext != nullptr && _pExecutingContext->_bHasHit == SW_TRUE;
+            const HitInfo          hit        = bHasHit ? _pExecutingContext->_hit : HitInfo{};
+            const GameObjectHandle instigator = bHasHit ? _pExecutingContext->_instigator : GameObjectHandle{};
+            const GameObjectHandle target     = pOwner->getHandle();
+            pManager->executeOrDeferPostTickOnScene( [hit, instigator, target]( GameObjectManager& sceneManager )
             {
-                GameObjectManager* pManager = pOwner->getMutableManager();
-                hit                         = _pExecutingContext->_hit;
-                hit._pInstigator            = pManager != nullptr ? pManager->resolveGameObject( _pExecutingContext->_instigator ) : nullptr;
-            }
-            CharacterRayHit::deliverFatalHit( *pOwner, hit );
+                const GameObject* const pTarget = sceneManager.resolveGameObject( target );
+                if ( pTarget == nullptr )
+                    return;
+                HitInfo fatalHit      = hit;
+                fatalHit._pInstigator = sceneManager.resolveGameObject( instigator );
+                CharacterRayHit::deliverFatalHit( *pTarget, fatalHit );
+            } );
+        }
+        else if ( bDied && pOwner != nullptr )
+        {
+            CharacterRayHit::deliverFatalHit( *pOwner, HitInfo{} ); // 씬 없는 오브젝트 — 미룰 큐가 없다
         }
         const bool bDamageTaken = bHealth && newValue < oldValue && _bShowDamageNumbers && _bRestoringState == SW_FALSE; // 불러온 체력은 맞은 것이 아니다
         if ( bDamageTaken )

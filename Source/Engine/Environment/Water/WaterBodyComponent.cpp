@@ -225,8 +225,8 @@ namespace sw
         _listRiverPoint   = listLocalPoint;
         _bRiverPathDriven = true;
         // 수면 다시 만들기는 배치를 레지스트리에서 빼고 넣는 구조 변경이다 — 틱 중이면 틱 뒤로 미룬다(onTick 의 원점 갱신과 같은 길).
-        GameObject*        pOwner   = getOwner();
-        GameObjectManager* pManager = pOwner != nullptr ? pOwner->getMutableManager() : nullptr;
+        const GameObject*        pOwner   = getOwner();
+        const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         if ( pManager == nullptr )
         {
             rebuildSurface();
@@ -301,7 +301,7 @@ namespace sw
         _material.setVector( names._waveParams, float4{ PhysicsSubsystem::getConfiguredGravityMagnitude(), 0.0f, 0.0f, 0.0f } );
     }
 
-    void WaterBodyComponent::queueRebuild( GameObjectManager& manager )
+    void WaterBodyComponent::queueRebuild( const GameObjectManager& manager )
     {
         // 사건(원점 이동 · 강 경로 · 지형이 뒤에 생김)마다 한 번이고 매 프레임 일이 아니다 — 서비스로 돌 것이 없어 틱 뒤 큐에 둔다(언리얼도 수면 재생성은 속성 변경 때 한 번).
         if ( _bRebuildQueued )

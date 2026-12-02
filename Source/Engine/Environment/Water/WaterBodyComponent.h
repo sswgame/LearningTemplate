@@ -129,8 +129,9 @@ namespace sw
         void rebuildSurface();
         /**
          * @brief 틱 중이면 틱 뒤에, 아니면 바로 수면을 다시 만듭니다. 이미 줄 섰으면 더 세우지 않는다 — 로드 · 원점 · 강 경로가 같은 프레임에 저마다 세워 같은 메시를 여러 번 지었다.
+         * @details const 매니저의 명령 버퍼로 걸어서 틱(강 경로 원천 `SplineRiverPathComponent::onTick`)에서 불러도 쓰기 가능한 매니저를 꺼내지 않는다.
          */
-        void queueRebuild( GameObjectManager& manager );
+        void queueRebuild( const GameObjectManager& manager );
 
         /**
          * @brief 월드 (x, z) 의 수면 높이(월드 y)를 구합니다. 이 물이 덮지 않는 위치면 false 를 반환합니다.

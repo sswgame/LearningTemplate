@@ -33,7 +33,7 @@ namespace
         TagID  _lastTag{};
         float3 _lastPosition{};
 
-        void presentCue( GameObjectManager& manager, const AbilityPresentationDef& cueDef, const float3& position ) override
+        void presentCue( const GameObjectManager& manager, const AbilityPresentationDef& cueDef, const float3& position ) override
         {
             (void)manager;
             ++_presentCount;
