@@ -91,7 +91,7 @@ SW_TEST_CASE( GimmickTriggerOverlapTest, BodyAndTriggerLeaveSeparately )
     SW_REQUIRE_NOT_NULL( pTrigger );
     const PropertyInfo* pCountTriggers = pTrigger->getTypeInfo()->findPropertyInHierarchy( hashed_string( "_bCountTriggers" ) );
     SW_REQUIRE_NOT_NULL( pCountTriggers );
-    *static_cast<bool*>( pCountTriggers->getRawPointer( static_cast<void*>( pTrigger ) ) ) = true;
+    pCountTriggers->setValue<bool>( pTrigger, true ); // 비트필드 깃발이라 주소가 없다
     manager.beginPlay();
     Internal::run( manager, 2 );
 

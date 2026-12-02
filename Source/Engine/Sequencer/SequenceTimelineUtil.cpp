@@ -112,7 +112,7 @@ namespace sw
                 const float32 value = *track._listChannel[0].evaluate( frame );
                 // 그 타입이 담지 못하는 값(정수 범위 밖 · unorm 범위 밖)은 쓰지 않고 지금 값을 둔다.
                 // findTrackProperty 가 숫자 갈래(내장 타입)를 확인했다.
-                (void)pProperty->writeNumber( findPropertyBuiltinIndex( *pProperty ), pProperty->getRawPointer( static_cast<void*>( pComponent ) ), static_cast<float64>( value ) );
+                (void)pProperty->writeObjectNumber( findPropertyBuiltinIndex( *pProperty ), static_cast<void*>( pComponent ), static_cast<float64>( value ) );
             }
 
             /** @brief 리그 슬롯 트랙의 가중치를 대상의 `PoseModifierComponent` 에 씁니다. 키나 슬롯 이름이 없으면 건드리지 않습니다. */
@@ -540,7 +540,7 @@ namespace sw
                 if ( findTrackProperty( pTarget, track, pComponent, pProperty ) == false )
                     return false;
                 float64 number{ 0.0 };
-                if ( pProperty->readNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), pProperty->getRawPointer( static_cast<const void*>( pComponent ) ), number ) == false ) // findTrackProperty 가 숫자 갈래를 확인했다
+                if ( pProperty->readObjectNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), static_cast<const void*>( pComponent ), number ) == false ) // findTrackProperty 가 숫자 갈래를 확인했다
                     return false;
                 pOutArrValue[0] = static_cast<float32>( number );
                 return true;
@@ -589,8 +589,8 @@ namespace sw
                 const PropertyInfo* pProperty{ nullptr };
                 if ( findTrackProperty( pTarget, track, pComponent, pProperty ) )
                 {
-                    (void)pProperty->writeNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), pProperty->getRawPointer( static_cast<void*>( pComponent ) ),
-                                                  static_cast<float64>( pArrValue[0] ) ); // findTrackProperty 가 숫자 갈래를 확인했다
+                    (void)pProperty->writeObjectNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ), static_cast<void*>( pComponent ),
+                                                        static_cast<float64>( pArrValue[0] ) ); // findTrackProperty 가 숫자 갈래를 확인했다
                 }
                 return;
             }
