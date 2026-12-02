@@ -136,8 +136,8 @@ namespace sw
         quaternion toRotation;
         float3     fromTranslation;
         float3     toTranslation;
-        (void)from.decompose( fromScale, fromRotation, fromTranslation );
-        (void)to.decompose( toScale, toRotation, toTranslation );
+        (void)from.decomposeLossy( fromScale, fromRotation, fromTranslation );
+        (void)to.decomposeLossy( toScale, toRotation, toTranslation );
         return makeTransform( float3::lerp( fromTranslation, toTranslation, weight ), quaternion::slerp( fromRotation, toRotation, weight ),
                               float3::lerp( fromScale, toScale, weight ) );
     }

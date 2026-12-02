@@ -35,7 +35,7 @@ namespace sw
                 float3     scale;
                 quaternion rotation;
                 float3     translation;
-                (void)localTransform.decompose( scale, rotation, translation );
+                (void)localTransform.decomposeLossy( scale, rotation, translation );
                 scene.setLocalPosition( translation );
                 scene.setLocalRotation( rotation.getEulerAngles() );
                 scene.setLocalScale( scale );

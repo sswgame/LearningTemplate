@@ -200,7 +200,7 @@ namespace sw::editor
         // 래그돌이 바디를 놓는 식과 같다 — 본의 월드 행렬에서 위치 · 회전만 쓰고 배율은 버린다.
         const float4x4 world = listModel[*boneIndex] * pUnit->getWorldMatrix();
         float3         scale{};
-        return world.decompose( scale, outRotation, outPosition );
+        return world.decomposeLossy( scale, outRotation, outPosition );
     }
 
     void RagdollPreviewViewModel::gatherShapeHandles( Scene* pScene, vector<PropertyShapeHandle>& outListHandle )

@@ -244,7 +244,7 @@ namespace sw
             float3     scale;
             quaternion rotation;
             float3     translation;
-            (void)local.decompose( scale, rotation, translation );
+            (void)local.decomposeLossy( scale, rotation, translation );
             if ( ( boneOverride._fieldMask & BoneOverride::kTranslationBit ) != 0 )
                 translation = boneOverride._translation;
             if ( ( boneOverride._fieldMask & BoneOverride::kRotationBit ) != 0 )

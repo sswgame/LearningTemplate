@@ -31,10 +31,10 @@ namespace sw
             /** @brief 기상 클립이 끝나 나갈 상태로 넘어가는 섞기 길이입니다. */
             static constexpr Duration kGetUpExitBlendSeconds = Duration::fromMilliseconds( 200 );
 
-            static void decompose( const float4x4& matrix, float3& outPosition, quaternion& outRotation )
+            static void decomposeLossy( const float4x4& matrix, float3& outPosition, quaternion& outRotation )
             {
                 float3 scale{};
-                if ( matrix.decompose( scale, outRotation, outPosition ) == false )
+                if ( matrix.decomposeLossy( scale, outRotation, outPosition ) == false )
                 {
                     outPosition = matrix.getTranslation();
                     outRotation = quaternion::Identity;
@@ -890,7 +890,7 @@ namespace sw
                 const size_t boneIndex = static_cast<size_t>( _ragdoll._listBoneIndex[body] );
                 if ( boneIndex >= listModel.size() )
                     continue;
-                RagdollComponentInternal::decompose( listModel[boneIndex] * unitWorld, _listKinematicTargetPosition[body], _listKinematicTargetRotation[body] );
+                RagdollComponentInternal::decomposeLossy( listModel[boneIndex] * unitWorld, _listKinematicTargetPosition[body], _listKinematicTargetRotation[body] );
                 if ( pScene->getBodyTransform( _ragdoll._listBody[body], _listKinematicStartPosition[body], _listKinematicStartRotation[body] ) == false )
                 {
                     _listKinematicStartPosition[body] = _listKinematicTargetPosition[body];

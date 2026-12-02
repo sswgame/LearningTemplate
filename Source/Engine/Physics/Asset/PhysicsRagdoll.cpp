@@ -18,7 +18,7 @@ namespace sw
             static void decomposePose( const float4x4& matrix, float3& outPosition, quaternion& outRotation )
             {
                 float3 scale{};
-                if ( matrix.decompose( scale, outRotation, outPosition ) == false )
+                if ( matrix.decomposeLossy( scale, outRotation, outPosition ) == false )
                 {
                     outPosition = matrix.getTranslation();
                     outRotation = quaternion{};
@@ -264,7 +264,7 @@ namespace sw
                 float3     inputScale{};
                 quaternion inputRotation{};
                 float3     inputPosition{};
-                if ( inputModel.decompose( inputScale, inputRotation, inputPosition ) == false )
+                if ( inputModel.decomposeLossy( inputScale, inputRotation, inputPosition ) == false )
                     inputScale = float3{ 1.0f, 1.0f, 1.0f };
                 float3     modelPosition{};
                 quaternion modelRotation{};

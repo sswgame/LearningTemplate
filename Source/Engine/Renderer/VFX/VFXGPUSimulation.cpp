@@ -619,7 +619,7 @@ namespace sw
         {
             const VFXLightDef& light = def._light;
             Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_LIGHT, _frameInput._lightBase + lightRange._first, lightRange._count,
-                              BitUtil::floatToBits( light._radius * world.getMaximumAxisScale() ), BitUtil::floatToBits( light._intensity ) );
+                              BitUtil::floatToBits( light._radius * world.getMaximumAxisLength() ), BitUtil::floatToBits( light._intensity ) );
         }
         // 사용자 값 — 렌더 출력에 곱한다(`VFXCPUSimulation::writeParticles` 와 같은 식).
         const VFXEmitterUserValues& userValues = request._userValues;

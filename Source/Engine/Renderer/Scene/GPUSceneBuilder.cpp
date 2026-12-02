@@ -718,7 +718,7 @@ namespace sw
         candidate._localBoundsCenter    = pMeshComp->getLocalBoundsCenter();
         candidate._boundsCenter         = float3::transform( candidate._localBoundsCenter, world );
         candidate._localBoundsRadius    = pMeshComp->getBoundsRadius();
-        candidate._boundsRadius         = candidate._localBoundsRadius * world.getMaximumAxisScale();
+        candidate._boundsRadius         = candidate._localBoundsRadius * world.getMaximumAxisLength();
         candidate._bReverseCulling      = GPUSceneBuilderInternal::computeReverseCulling( world );
         candidate._bStaticShadowCaster  = pMeshComp->isStatic() ? SW_TRUE : SW_FALSE;
         candidate._spinSeed             = pMeshComp->getGPUSpinSeed();
@@ -786,7 +786,7 @@ namespace sw
         candidate._localBoundsCenter         = float3{}; // 배치 항목의 반지름은 부르는 쪽이 원점 기준으로 준다(`MeshInstanceBatch::setBoundsRadius`)
         candidate._boundsCenter              = item._world.getTranslation();
         candidate._localBoundsRadius         = item._boundsRadius;
-        candidate._boundsRadius              = item._boundsRadius * item._world.getMaximumAxisScale();
+        candidate._boundsRadius              = item._boundsRadius * item._world.getMaximumAxisLength();
         candidate._bReverseCulling           = GPUSceneBuilderInternal::computeReverseCulling( item._world );
         candidate._bStaticShadowCaster       = SW_FALSE; // 인스턴스 배치 항목(식생 · UI)은 움직이는 것으로 본다 — 그림자 캐시에 들지 않는다
         candidate._spinSeed                  = item._spinSeed;
@@ -946,7 +946,7 @@ namespace sw
                     DrawCandidate& candidate    = _pCandidate[_pMap[primitiveIndex]];
                     candidate._world            = pPage->_arrWorldMatrix[transformSlot & SceneTransformPage::kSlotMask];
                     candidate._boundsCenter     = float3::transform( candidate._localBoundsCenter, candidate._world );
-                    candidate._boundsRadius     = candidate._localBoundsRadius * candidate._world.getMaximumAxisScale();
+                    candidate._boundsRadius     = candidate._localBoundsRadius * candidate._world.getMaximumAxisLength();
                     const uint8 bReverseCulling = GPUSceneBuilderInternal::computeReverseCulling( candidate._world );
                     if ( bReverseCulling != candidate._bReverseCulling )
                     {
@@ -1854,7 +1854,7 @@ namespace sw
         emitter._pListInstanceSlot = std::move( pListSlot );
         emitter._world             = world;
         emitter._meshRadius        = meshRadius;
-        emitter._sizeScale         = world.getMaximumAxisScale();
+        emitter._sizeScale         = world.getMaximumAxisLength();
     }
 
     void GPUSceneBuilder::fillParticleKeys( const float3& eye, const float3& axis, vector<GPUTransparentSortKey>& outListKey ) const

@@ -266,7 +266,7 @@ SW_TEST_CASE( PhysicsRagdollTest, ReadBoneTransformsFollowsBodiesAndParents )
     float3     handScale{};
     quaternion handOutRotation{};
     float3     handPosition{};
-    SW_REQUIRE_TRUE( listOut[2].decompose( handScale, handOutRotation, handPosition ) );
+    SW_REQUIRE_TRUE( listOut[2].decomposeLossy( handScale, handOutRotation, handPosition ) );
     Util::expectNear( float3{ 2.0f, 2.0f, 2.0f }, handScale );
     Util::expectNear( float3::transform( float3::UnitX, handRotation ), float3::transform( float3::UnitX, handOutRotation ) );
 
