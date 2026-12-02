@@ -92,14 +92,6 @@ namespace sw
         }
     }
 
-    void SkirmishGameModeComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored )
-            SW_LOG_INFO_ID( "SkirmishGameMode.MatchStateRestored", "[Skirmish] match state restored - %#s in", static_cast<int32>( _match.getWorld().getTime() ) );
-        else
-            SW_LOG_WARNING_ID( "SkirmishGameMode.SavedMatchStateDoes", "[Skirmish] the saved match state does not match this build - the current match goes on" );
-    }
-
     bool SkirmishGameModeComponent::startGame()
     {
         if ( acquireCatalog() == false )

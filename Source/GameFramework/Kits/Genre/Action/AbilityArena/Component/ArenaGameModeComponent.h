@@ -153,7 +153,6 @@ namespace sw
     protected:
         /** @brief 어빌리티 카탈로그가 로드돼 있으면 판을 엽니다(웨이브 0이며, 첫 틱이 플레이어와 웨이브 1 을 스폰합니다). */
         [[nodiscard]] bool startGame() override;
-        void               onStateRestored( bool bRestored ) override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;

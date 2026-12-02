@@ -1,9 +1,12 @@
-// InteractorEffectTest — 진행 동안만의 시작 효과: 대상이 진행 중에 사라져도 취소가 시작 효과를 지운다(nogpu).
+// InteractorEffectTest — 진행 동안만의 시작 효과: 대상이 진행 중에 사라져도 취소가 시작 효과를 지운다. 복원 전 누름은 복원한 판에서 쓰지 않는다(nogpu).
 #include "pch.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/Runtime/Character/Combat/TargetFilter.h"
 #include "GameFramework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -91,4 +94,45 @@ SW_TEST_CASE( InteractorEffectTest, DeathEndsTheInteraction )
     pInteractor->setInput( true );
     manager.update( kFrame );
     SW_EXPECT_FALSE( pInteractor->isInteracting() );
+}
+
+/**
+ * @brief [InteractorEffectTest] 결함: 복원 전에 들어와 아직 쓰지 않은 누름이 복원한 판에서 상호작용을 열었다. 복원은 그 누름을 비우고, 다음 누름은 그대로 연다
+ * @details 변이: `onStateApplied` 가 `_bPressed` 를 비우지 않으면 복원 뒤 첫 틱에 상호작용이 선다.
+ */
+SW_TEST_CASE( InteractorEffectTest, PressBeforeRestoreDoesNotStartInTheRestoredState )
+{
+    GameObjectManager manager;
+    GameObject&       hero = *manager.createGameObject( hashed_string( "Hero" ) );
+    (void)hero.addComponent<SceneComponent>();
+    InteractorComponent* pInteractor = hero.addComponent<InteractorComponent>();
+    GameObject*          pChest      = manager.createGameObject( hashed_string( "Chest" ) );
+    pChest->addComponent<SceneComponent>()->setWorldPosition( float3{ 0.0f, 0.0f, 1.0f } );
+    InteractionDef def;
+    def._id           = hashed_string( "open" );
+    def._maxDistance  = 5.0f;
+    def._bLineOfSight = SW_FALSE;
+    InteractionStepDef step;
+    step._mode            = InteractionInputMode::Hold;
+    step._durationSeconds = Duration::fromSeconds( 10 );
+    def._listStep.push_back( step );
+    pChest->addComponent<InteractableComponent>()->setDefinition( def );
+    manager.beginPlay();
+
+    constexpr float32 kFrame = 1.0f / 60.0f;
+    manager.update( kFrame );
+    Archive archive;
+    StateIO::writeObject( *pInteractor, archive );
+    vector<uint8> bytes;
+    archive.writeData( bytes );
+
+    pInteractor->setInput( true );
+    ComponentStateCodec::restoreComponent( *pInteractor, std::move( bytes ) );
+    manager.update( kFrame );
+    SW_EXPECT_FALSE( pInteractor->isInteracting() );
+
+    pInteractor->setInput( false );
+    pInteractor->setInput( true );
+    manager.update( kFrame );
+    SW_EXPECT_TRUE( pInteractor->isInteracting() );
 }

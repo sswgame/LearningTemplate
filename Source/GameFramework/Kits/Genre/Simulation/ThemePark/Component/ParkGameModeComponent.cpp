@@ -403,19 +403,6 @@ namespace sw
         ++_parkRevision;
     }
 
-    void ParkGameModeComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored )
-        {
-            SW_LOG_INFO_ID( "ParkGameMode.ParkStateRestoredGuests", "[Park] park state restored - %# guests, $%#, %#s open", _simulation.getGuestCount(), _wallet.getBalance( _settings._currency ),
-                            static_cast<int32>( _simulation.getElapsedTime() ) );
-        }
-        else
-        {
-            SW_LOG_WARNING_ID( "ParkGameMode.SavedParkStateDoes", "[Park] the saved park state does not match this build - opening a new park" );
-        }
-    }
-
     bool ParkGameModeComponent::buildCheapestRemaining()
     {
         int32 cheapest = -1;

@@ -70,12 +70,6 @@ namespace sw
         SW_LOG_INFO_ID( "SurvivalHorror.Started", "[SurvivalHorror] started in '%#' - find the way to '%#'", _stage._startArea.c_str(), _stage._goalArea.c_str() );
     }
 
-    void SurvivalHorrorGameModeComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored == false )
-            SW_LOG_WARNING_ID( "SurvivalHorror.StateRefused", "[SurvivalHorror] the saved game does not fit this build - the current game goes on" );
-    }
-
     bool SurvivalHorrorGameModeComponent::submitPlayerInput( const SurvivalHorrorCommand& command )
     {
         if ( isAcceptingInput() == false )

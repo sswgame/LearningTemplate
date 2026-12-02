@@ -87,12 +87,6 @@ namespace sw
         SW_LOG_INFO_ID( "GhostHunt.Started", "[GhostHunt] %# rooms to light, %# ghosts in '%#'", countRooms(), getRemainingGhosts(), _mansion.getCurrentRoom().c_str() );
     }
 
-    void GhostHuntGameModeComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored == false )
-            SW_LOG_WARNING_ID( "GhostHunt.StateRefused", "[GhostHunt] the saved hunt does not fit this build - the current hunt goes on" );
-    }
-
     bool GhostHuntGameModeComponent::submitPlayerInput( const GhostHuntCommand& command )
     {
         if ( isAcceptingInput() == false )

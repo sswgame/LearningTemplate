@@ -286,15 +286,6 @@ namespace sw
         _bStateRestored   = SW_TRUE; // 이어서 걷기(`despawnViews`)가 오고 다음 플러시가 이 기록대로 다시 세운다
     }
 
-    void ArenaGameModeComponent::onStateRestored( bool bRestored )
-    {
-        // 실패해도 앞 상태로 되돌려 읽었다. 어느 쪽이든 다음 플러시가 읽은 유닛을 다시 세운다.
-        if ( bRestored )
-            SW_LOG_INFO_ID( "ArenaGameMode.ArenaStateRestoredWave", "[Arena] arena state restored - wave %#, %# kills", _wave, _killCount );
-        else
-            SW_LOG_WARNING_ID( "ArenaGameMode.SavedArenaStateDoes", "[Arena] the saved arena state does not match this build - the arena keeps its previous state" );
-    }
-
     void ArenaGameModeComponent::updateGame( GameSeconds frameTime )
     {
         const float32 deltaTime = frameTime.count();

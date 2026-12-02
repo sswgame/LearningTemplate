@@ -152,7 +152,6 @@ namespace sw
     protected:
         [[nodiscard]] bool startGame() override;
         void               onGameStarted() override;
-        void               onStateRestored( bool bRestored ) override;
         void               updateMatch( GameSeconds frameTime ) override;
 
     private:

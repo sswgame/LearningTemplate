@@ -93,7 +93,6 @@ namespace sw
     protected:
         /** @brief 배치 데이터를 읽고 공원을 열어 처음 두 개(가장 싼 평지 놀이기구와 코스터)를 건설합니다. */
         [[nodiscard]] bool startGame() override;
-        void               onStateRestored( bool bRestored ) override;
         void               onGameStarted() override;
         void               updateGame( GameSeconds frameTime ) override;
         void               collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

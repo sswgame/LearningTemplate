@@ -120,7 +120,6 @@ namespace sw
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         void               onViewsDespawned() override;
         bool               hasPendingSpawn() const override;
-        void               onStateRestored( bool bRestored ) override;
 
     private:
         /** @brief 배치 하나의 뷰입니다. 변환이 바뀌면 다시 세운다. */

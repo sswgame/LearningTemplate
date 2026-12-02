@@ -106,12 +106,6 @@ namespace sw
         SW_LOG_INFO_ID( "Scavenger.Started", "[Scavenger] crew of %#, quota %# in %# days - pull the lever to land", _expedition.getCrewCount(), getQuota(), getDaysLeft() );
     }
 
-    void ScavengerGameModeComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored == false )
-            SW_LOG_WARNING_ID( "Scavenger.StateRefused", "[Scavenger] the saved expedition does not fit this build - the current expedition goes on" );
-    }
-
     bool ScavengerGameModeComponent::submitCrewCommand( int32 player, const ScavengerCommand& command )
     {
         const bool bKnown = 0 <= player && player < static_cast<int32>( _listCommand.size() );

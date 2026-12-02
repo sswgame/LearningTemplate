@@ -283,14 +283,6 @@ namespace sw
         _listFloorStep  = std::move( listFloorStep );
     }
 
-    void ShooterGameModeComponent::onStateRestored( bool bRestored )
-    {
-        if ( bRestored )
-            SW_LOG_INFO_ID( "ShooterGameMode.ArenaStateRestoredKills", "[Shooter] arena state restored - %# kills, wave %#", _killCount, getWave() );
-        else
-            SW_LOG_WARNING_ID( "ShooterGameMode.SavedArenaStateDoes", "[Shooter] the saved arena state does not match this build - the current round goes on" );
-    }
-
     void ShooterGameModeComponent::applyReloadedProfile()
     {
         if ( _profileReload.takeChanged() == false )

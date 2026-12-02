@@ -78,6 +78,15 @@ namespace sw
         _selection        = std::move( selection );
     }
 
+    void RTSCommandInputComponent::onStateApplied( bool bRestored )
+    {
+        if ( bRestored == false )
+            return;
+        _bDragging          = SW_FALSE;
+        _bDragPointValid    = SW_FALSE;
+        _bAttackMovePending = SW_FALSE;
+    }
+
     bool RTSCommandInputComponent::findDragBox( float3& outCenter, float3& outScale ) const
     {
         if ( _bDragging == SW_FALSE || _bDragPointValid == SW_FALSE )
