@@ -2238,7 +2238,7 @@ namespace sw
 
     void VulkanRHIDevice::prepareAcquiredImageForPresent( VkCommandBuffer cmd, VulkanRHISwapChain& swapChain )
     {
-        if ( cmd == VK_NULL_HANDLE ) // 기록할 곳이 없으면 처음 쓰임 표시를 남겨 다음 획득이 옮기게 한다
+        if ( cmd == VK_NULL_HANDLE ) // 기록할 곳이 없으면 처음 쓰임 표시를 남긴다 — 그 창의 패스 열기나 endFrame 이 옮긴다
             return;
         if ( swapChain.takeCurrentImageFirstUse() )
             transitionImageLayout( cmd, swapChain.getCurrentImage(), VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
@@ -2251,7 +2251,10 @@ namespace sw
             return &_swapChain;
         VulkanRHISwapChain& window = static_cast<VulkanRHISwapChain&>( *pSwapChain ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
         if ( _windowSwapChains.isUsedThisFrame( window ) )
+        {
+            prepareAcquiredImageForPresent( cmd, window ); // 획득(`acquireSwapChainImage`)이 기록 없이 잡은 이미지를 패스를 열기 전에 옮긴다
             return &window;
+        }
         if ( _bFrameStarted == SW_FALSE || isDeviceLost() )
             return nullptr;
 
@@ -2988,7 +2991,11 @@ namespace sw
             return;
         }
 
-        // 열린 렌더 패스는 공용 `IRHIDevice::endFrame` 이 이미 닫았다.
+        // 열린 렌더 패스는 공용 `IRHIDevice::endFrame` 이 이미 닫았다. 잡았지만 패스를 열지 않은 창의 이미지는 여기서 표시 레이아웃으로 옮긴다.
+        for ( VulkanRHISwapChain* pWindow : _windowSwapChains.getFrameList() )
+        {
+            prepareAcquiredImageForPresent( _activeFrameBuffer, *pWindow );
+        }
         requireVk( vkEndCommandBuffer( _activeFrameBuffer ), "endFrame: vkEndCommandBuffer" );
         _listPendingSubmit.push_back( _activeFrameBuffer );
 
