@@ -1121,6 +1121,121 @@ SW_TEST_CASE( PhysicsScene3DTest, SimulationStateRefusesUnmappedUserData )
 
 namespace
 {
+    struct PhysicsSleepingStateTestInternal
+    {
+        static constexpr uint32  kColumnCount = 4;
+        static constexpr uint32  kLevelCount  = 6;
+        static constexpr uint64  kFloorID     = 100;
+        static constexpr float32 kFrame       = 1.0f / 60.0f;
+
+        /** @brief `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes` 와 같은 무너지는 상자 더미(바닥 + 4 열 × 6 층)를 같은 차례로 짓습니다. 사용자 값은 바닥 100, 상자 1 부터. */
+        static bool buildPile( IPhysicsScene3D& scene, vector<PhysicsBodyHandle>& outListCrate )
+        {
+            PhysicsBodyDesc3D floor;
+            floor._listShape.push_back( PhysicsShapeDesc3D{} );
+            floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+            floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+            floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+            floor._type                      = PhysicsBodyType::Static;
+            floor._userData                  = kFloorID;
+            if ( scene.createBody( floor ).isValid() == false )
+                return false;
+            outListCrate.clear();
+            for ( uint32 column = 0; column < kColumnCount; ++column )
+            {
+                for ( uint32 level = 0; level < kLevelCount; ++level )
+                {
+                    PhysicsBodyDesc3D crate          = floor;
+                    crate._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+                    crate._position                  = float3{ static_cast<float32>( column ) * 2.5f + static_cast<float32>( level ) * 0.3f, 0.5f + static_cast<float32>( level ), 0.0f };
+                    crate._type                      = PhysicsBodyType::Dynamic;
+                    crate._mass                      = 1.0f;
+                    crate._userData                  = outListCrate.size() + 1;
+                    outListCrate.push_back( scene.createBody( crate ) );
+                    if ( outListCrate.back().isValid() == false )
+                        return false;
+                }
+            }
+            return true;
+        }
+
+        /** @brief @p stepCount 스텝을 돌며 스텝마다 상자 자리와 회전 성분을 @p outListValue 끝에 붙입니다. */
+        static void stepAndRecord( IPhysicsScene3D& scene, const vector<PhysicsBodyHandle>& listCrate, uint32 stepCount, vector<float32>& outListValue )
+        {
+            for ( uint32 step = 0; step < stepCount; ++step )
+            {
+                scene.step( kFrame );
+                for ( const PhysicsBodyHandle crate : listCrate )
+                {
+                    float3     position{};
+                    quaternion rotation{};
+                    (void)scene.getBodyTransform( crate, position, rotation );
+                    for ( const float32 value : { position._x, position._y, position._z, rotation._x, rotation._y, rotation._z, rotation._w } )
+                    {
+                        outListValue.push_back( value );
+                    }
+                }
+            }
+        }
+
+        static unordered_map<uint64, uint64> makeUserDataMap()
+        {
+            unordered_map<uint64, uint64> mapUserData;
+            mapUserData[kFloorID] = kFloorID;
+            for ( uint64 userData = 1; userData <= kColumnCount * kLevelCount; ++userData )
+            {
+                mapUserData[userData] = userData;
+            }
+            return mapUserData;
+        }
+    };
+} // namespace
+
+/**
+ * @brief [PhysicsScene3DTest] 무너진 상자 더미를 200 스텝 돌려 일부가 잠든 뒤 뜨고, 같은 차례로 새로 지은 씬에 되돌리면 다음 100 스텝의 자리 · 회전이 비트까지 같다
+ * @details `IntentRewindTest.PhysicsSceneReplaysWithTheSameHashes/Jolt` 가 틱 200 키로 되돌린 뒤 첫 스텝에서 갈렸다. 이 케이스는 컴포넌트 · 씬 스냅숏 없이 Jolt 씬만으로
+ *          같은 더미를 되돌린다. 여기서도 갈리면 잠든 바디나 큰 섬의 상태가 키에서 빠진 것이고, 같으면 갈림은 씬 길(컴포넌트 · 자세 칸)에 있다.
+ *          새 씬은 모든 바디를 깨운 채 지으므로 Jolt 의 깨어 있는 바디 목록 차례가 뜬 씬과 다르다(되돌리기가 잠든 바디를 목록에서 뺀다).
+ */
+SW_TEST_CASE( PhysicsScene3DTest, SimulationStateWithSleepingBodiesReplaysExactly )
+{
+    using Internal                              = PhysicsSleepingStateTestInternal;
+    const PhysicsSubsystem&           system    = engine::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pRecorded = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pRecorded != nullptr );
+    vector<PhysicsBodyHandle> listRecordedCrate;
+    SW_REQUIRE_TRUE( Internal::buildPile( *pRecorded, listRecordedCrate ) );
+    vector<float32> listBeforeSave;
+    Internal::stepAndRecord( *pRecorded, listRecordedCrate, 200, listBeforeSave );
+    uint32 sleepingCount = 0;
+    for ( const PhysicsBodyHandle crate : listRecordedCrate )
+    {
+        sleepingCount += pRecorded->isBodySleeping( crate ) ? 1u : 0u;
+    }
+    SW_EXPECT_TRUE( 0 < sleepingCount && sleepingCount < listRecordedCrate.size() ); // 잠든 바디와 깨어 있는 바디가 섞여 있어야 이 케이스가 본다
+    vector<uint8> state;
+    SW_REQUIRE_TRUE( pRecorded->saveSimulationState( state ) );
+    vector<float32> listExpected;
+    Internal::stepAndRecord( *pRecorded, listRecordedCrate, 100, listExpected );
+
+    const unique_ptr<IPhysicsScene3D> pReplay = system.createScene3D( system.getSettings() );
+    SW_REQUIRE_TRUE( pReplay != nullptr );
+    vector<PhysicsBodyHandle> listReplayCrate;
+    SW_REQUIRE_TRUE( Internal::buildPile( *pReplay, listReplayCrate ) );
+    SW_REQUIRE_TRUE( pReplay->restoreSimulationState( span<const uint8>{ state.data(), state.size() }, Internal::makeUserDataMap() ) );
+    vector<float32> listActual;
+    Internal::stepAndRecord( *pReplay, listReplayCrate, 100, listActual );
+    SW_REQUIRE_TRUE( listActual.size() == listExpected.size() );
+    size_t firstDiffering = listActual.size();
+    for ( size_t index = 0; index < listActual.size() && firstDiffering == listActual.size(); ++index )
+    {
+        firstDiffering = listActual[index] == listExpected[index] ? listActual.size() : index;
+    }
+    SW_EXPECT_EQUAL( listActual.size(), firstDiffering ); // 다르면 첫 칸 ÷ (상자 수 × 7) 이 갈린 스텝이다
+}
+
+namespace
+{
     struct PhysicsJointStateTestInternal
     {
         static constexpr uint32  kLinkCount   = 3;
