@@ -214,6 +214,12 @@ namespace sw
          */
         [[nodiscard]] bool equip( const WeaponDef& weapon, const ProjectileDef& projectile, int32 reserveAmmo, WorldSeed spreadSeed );
         /**
+         * @brief 상태 칸을 읽어 되살린 총에 무기 정의와 탄을 다시 묶습니다. 탄창 · 예비탄 · 쿨다운 · 재장전 · 난수 · 퍼짐은 읽은 값 그대로입니다.
+         * @details 오브젝트 스냅숏(리플레이 키 · 세이브)은 상태 칸만 싣고 정의는 데이터라 싣지 않는다. 그래서 되살린 주인이 `equip` 대신 이것을 부른다.
+         * @return 무기가 그 탄을 받지 않으면 `equip` 과 같이 오류를 남기고 false 이며 상태는 그대로입니다.
+         */
+        [[nodiscard]] bool replaceDefinition( const WeaponDef& weapon, const ProjectileDef& projectile );
+        /**
          * @brief 탄 · 부착물을 바꿔 조합을 다시 계산합니다(탄창 · 쿨다운은 그대로). 장전 · 부착물이 바뀔 때 한 번 부르고, 쏠 때는 든 결과를 씁니다.
          * @return 무기가 그 탄을 받지 않으면 오류를 남기고 false 이며 조합은 그대로입니다.
          */
@@ -239,25 +245,31 @@ namespace sw
         const ResolvedShot& getShot() const { return _shot; }
         int32               getMagazineAmmo() const { return _magazineAmmo; }
         int32               getReserveAmmo() const { return _reserveAmmo; }
-        Radians             getCurrentSpread() const { return _currentSpread; }
+        Radians             getCurrentSpread() const { return Radians::fromRadians( _currentSpread ); }
         bool                isReloading() const { return _reload.isActive(); }
         /** @brief 연사 쿨다운이 남았으면 true 입니다(다음 발까지 기다린다). */
         bool    isCoolingDown() const { return _cooldown.isActive(); }
         float32 getReloadRemaining() const { return _reload.getRemaining(); }
 
         /**
-         * @brief 탄창, 예비탄(리플렉션 상태 칸), 무기 정의 id, 장전한 탄 id, 난수, 쿨다운, 장전, 퍼짐(손 본문 — 리플렉션 형식이 아니다)을 씁니다. 정의와 조합은 `equip` · `loadProjectile` 의 것이라 id 만 싣고, 읽을 때 지금 것과 id 가 다르면 거절합니다.
+         * @brief 상태 칸(탄창, 예비탄, 난수, 쿨다운, 장전, 퍼짐)과 무기 정의 id, 장전한 탄 id 를 씁니다. 정의와 조합은 `equip` · `loadProjectile` 의 것이라 id 만 싣고, 읽을 때 지금 것과 id 가 다르면 거절합니다.
          *        `writeState` 의 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
+        // 상태는 모두 리플렉션 상태 칸이라 상태 바이트와 오브젝트 스냅숏 · 상태 해시가 같은 칸을 싣는다(주인 컴포넌트의 상태 칸으로 들어가도 쿨다운이 빠지지 않는다).
         SW_CODEC_STATE WeaponDef    _def;
         SW_CODEC_STATE ResolvedShot _shot;
-        SW_CODEC_STATE GameRandom   _random;
-        SW_CODEC_STATE Countdown    _cooldown; ///< 다음 발까지 남은 시간. 발사는 `restart` 로 시작해 늦음을 다음 간격에서 뺀다
-        SW_CODEC_STATE Countdown    _reload;
-        SW_CODEC_STATE Radians      _currentSpread;
+        PROPERTY( RuntimeState )
+        GameRandom _random{ 1u };
+        PROPERTY( RuntimeState )
+        Countdown _cooldown{}; ///< 다음 발까지 남은 시간. 발사는 `restart` 로 시작해 늦음을 다음 간격에서 뺀다
+        PROPERTY( RuntimeState )
+        Countdown _reload{};
+        // 각 형식(`Radians`)은 State 역할이 없어 라디안 float32 로 든다(트랜스폼 회전과 같은 `Units = rad`). 읽고 쓰는 곳은 `getCurrentSpread` 와 이 클래스 안이다.
+        PROPERTY( RuntimeState, Units = rad )
+        float32 _currentSpread{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _magazineAmmo{ 0 };
         PROPERTY( RuntimeState, Min = 0 )

@@ -360,53 +360,74 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Cover Sound" )
         hashed_string _hitCoverSound{};
 
-        SW_TRANSIENT WeaponState              _arrWeapon[kWeaponCount];
-        SW_TRANSIENT HealthStateMachine       _healthMachine;
+        // 게임 상태는 다음 틱의 결과를 바꾸므로 스냅숏 · 리플레이 키 · 상태 해시에 싣는다. 되살린 플레이어는 onBeginPlay 가 첫 값으로 덮지 않는다(`isStateRestored`).
+        // 싣지 않는 칸은 다시 내는 것이다: 틱 안에서 쌓고 틱 뒤에 비우는 대기열, 몸 · 소켓 · HUD 같은 모습, 네트 서버가 다시 보내는 값.
+        PROPERTY( RuntimeState )
+        WeaponState _arrWeapon[kWeaponCount]{};
+        PROPERTY( RuntimeState )
+        HealthStateMachine                    _healthMachine{};
         SW_TRANSIENT AppearanceSocketSetCache _weaponSockets; ///< 1인칭 총구. 무기 외형의 소켓 에셋.
         SW_TRANSIENT vector<PendingShot> _listPendingShot;
         SW_TRANSIENT vector<PendingSwing> _listPendingSwing;
-        SW_TRANSIENT vector<float3> _listMeleePrevious;            ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
-        SW_TRANSIENT vector<float3> _listMeleeCurrent;             ///< 이번 프레임의 칼날
+        PROPERTY( RuntimeState )
+        vector<float3> _listMeleePrevious{};           ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
+        SW_TRANSIENT vector<float3> _listMeleeCurrent; ///< 이번 프레임의 칼날
+        // 맞힌 적은 복원 뒤 감독이 새로 세우는 파생 오브젝트라 핸들이 이어지지 않는다(shortcut: 근접 창 0.25 초 안에서 되살리면 같은 적을 한 번 더 맞힐 수 있다, 적 상태를 싣게 되면 함께 싣는다).
         SW_TRANSIENT vector<GameObjectHandle> _listMeleeHitTarget; ///< 이번 근접 창에서 이미 맞힌 오브젝트
         SW_TRANSIENT vector<EffectRequest> _listPendingEffect;
         SW_TRANSIENT vector<TracerRequest> _listPendingTracer;
         SW_TRANSIENT GameSoundQueue        _soundQueue; ///< 낼 소리(틱이 끝난 뒤 처리한다. 오디오는 게임 스레드에서 다룬다).
         SW_TRANSIENT GameObjectHandle      _body;
-        SW_TRANSIENT Countdown             _hitMarkerTimer;
-        SW_TRANSIENT float32               _timeSinceShot;
-        SW_TRANSIENT float32               _downTimer; ///< 쓰러진 뒤 지난 시간(쓰러졌을 때만).
+        PROPERTY( RuntimeState )
+        Countdown _hitMarkerTimer{};
+        PROPERTY( RuntimeState )
+        float32 _timeSinceShot{ 10.0f };
+        PROPERTY( RuntimeState )
+        float32 _downTimer{ 0.0f }; ///< 쓰러진 뒤 지난 시간(쓰러졌을 때만).
         // 눈높이는 되살린 직후 몸이 다시 서기 전에도 같아야 해서 상태로 싣는다(빠지면 첫 틱의 눈이 설정 값으로 내려앉는다).
         PROPERTY( RuntimeState )
         float32 _bodyEyeHeight{ 0.0f }; ///< 몸 소켓 Eyes 의 높이(0은 아직 모른다는 뜻).
         PROPERTY( RuntimeState )
-        float32              _bodyLegLift{ 0.0f }; ///< 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`) — 눈높이가 몸을 따른다
-        SW_TRANSIENT float3  _bodyMuzzle;          ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
-        SW_TRANSIENT float32 _lookYaw;
+        float32             _bodyLegLift{ 0.0f }; ///< 체형의 다리 길이가 몸을 올린 높이(몸 리그 `rest_leg_lift`) — 눈높이가 몸을 따른다
+        SW_TRANSIENT float3 _bodyMuzzle;          ///< 몸 외형의 총구 소켓 월드 위치(지난 틱 뒤 사본, `_bBodyMuzzleFound` 일 때만 뜻이 있다)
+        PROPERTY( RuntimeState )
+        float32              _lookYaw{ 0.0f };                      ///< 몸이 다음 틱까지 읽는 요
         SW_TRANSIENT float32 _lastTracerWidth;                      ///< 마지막 탄도선 두께(감시 값 `Shooter.TracerWidth`)
         SW_TRANSIENT float32 _lastTracerStartAhead;                 ///< 마지막 탄도선 시작점의 눈 앞 거리(감시 값 `Shooter.TracerStartAhead`)
         SW_TRANSIENT float32 _serverHealth;                         ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
         SW_TRANSIENT unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
-        SW_TRANSIENT float32                         _meleeElapsed; ///< 근접 창이 시작하고 지난 시간
-        SW_TRANSIENT int32                           _weaponIndex;
-        SW_TRANSIENT uint32                          _shotCount;
-        SW_TRANSIENT uint32                          _hitCount;
-        SW_TRANSIENT uint32                          _hitReactionCount;
-        SW_TRANSIENT uint32                          _killCount;               ///< 이 사람의 처치 수
-        SW_TRANSIENT int32                           _downCount;               ///< 매치에서 쓰러진 횟수(서버)
-        SW_TRANSIENT uint32                          _serverKillCount;         ///< 서버가 알려 준 이 판의 처치 수(`_bServerHealth` 일 때만 뜻이 있다 — 접속한 매치의 결과)
-        SW_TRANSIENT uint8                           _bWeaponModelDirty   : 1; ///< 틱이 끝난 뒤 몸의 무기(MainHand 칸)를 바꾼다.
-        SW_TRANSIENT uint8                           _bViewWeaponSynced   : 1; ///< 1인칭 총이 몸의 MainHand 부품을 따랐다. 아니면 틱이 끝날 때마다 다시 본다(몸 조립은 틱 뒤에 미뤄진다)
-        SW_TRANSIENT uint8                           _bFlushScheduled     : 1;
-        SW_TRANSIENT uint8                           _bRoundJustRestarted : 1; ///< 쓰러져 다시 시작한 프레임. 같은 틱이 끝난 뒤에 남은 공격은 무시한다.
-        SW_TRANSIENT uint8                           _bFirstPerson        : 1;
-        SW_TRANSIENT uint8                           _bViewModeDirty      : 1; ///< 틱이 끝난 뒤 1인칭 여부에 따른 가시성을 맞춘다.
-        SW_TRANSIENT uint8                           _bBodyRequested      : 1; ///< 틱이 끝난 뒤 몸을 스폰한다.
-        SW_TRANSIENT uint8                           _bServerHealth       : 1; ///< 네트 클라이언트 — 체력은 서버의 값이다
-        SW_TRANSIENT uint8                           _bMeleeActive        : 1; ///< 근접 창이 열려 있다
-        SW_TRANSIENT uint8                           _bBodyMuzzleFound    : 1; ///< 지난 틱 뒤에 몸 외형의 총구 소켓을 찾았다(`refreshBodySnapshot`)
-        SW_TRANSIENT uint8                           _bServerOut          : 1; ///< 네트 클라이언트 — 매치 서버가 이 사람의 판을 끝냈다
-        SW_TRANSIENT uint8                           _bOut                : 1; ///< 서버 — 매치에서 정해진 횟수만큼 쓰러졌다
-        SW_TRANSIENT uint8                           _bRemoteBody         : 1; ///< 서버가 접속에 세운 몸이다 — 이 화면의 플레이어가 아니다(1인칭 · HUD · 총구 연출이 없다)
-        [[maybe_unused]] uint8                       _reserved            : 2;
+        PROPERTY( RuntimeState )
+        float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
+        PROPERTY( RuntimeState, Min = 0 )
+        int32 _weaponIndex{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _shotCount{ 0 }; ///< 반동 방향과 한 방아쇠의 광선 묶음 번호도 이 수다
+        PROPERTY( RuntimeState )
+        uint32 _hitCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _hitReactionCount{ 0 };
+        PROPERTY( RuntimeState )
+        uint32 _killCount{ 0 }; ///< 이 사람의 처치 수
+        PROPERTY( RuntimeState, Min = 0 )
+        int32               _downCount{ 0 };          ///< 매치에서 쓰러진 횟수(서버)
+        SW_TRANSIENT uint32 _serverKillCount;         ///< 서버가 알려 준 이 판의 처치 수(`_bServerHealth` 일 때만 뜻이 있다 — 접속한 매치의 결과)
+        SW_TRANSIENT uint8  _bWeaponModelDirty   : 1; ///< 틱이 끝난 뒤 몸의 무기(MainHand 칸)를 바꾼다.
+        SW_TRANSIENT uint8  _bViewWeaponSynced   : 1; ///< 1인칭 총이 몸의 MainHand 부품을 따랐다. 아니면 틱이 끝날 때마다 다시 본다(몸 조립은 틱 뒤에 미뤄진다)
+        SW_TRANSIENT uint8  _bFlushScheduled     : 1;
+        SW_TRANSIENT uint8  _bRoundJustRestarted : 1; ///< 쓰러져 다시 시작한 프레임. 같은 틱이 끝난 뒤에 남은 공격은 무시한다(다음 틱 첫머리가 지운다).
+        // 되살린 직후 몸을 세울 때부터 기록과 같은 시점(1인칭 여부)이어야 해서 싣는다. 틱마다 시점 카메라에서 다시 묻는다.
+        PROPERTY( RuntimeState )
+        uint8              _bFirstPerson   : 1;
+        SW_TRANSIENT uint8 _bViewModeDirty : 1; ///< 틱이 끝난 뒤 1인칭 여부에 따른 가시성을 맞춘다.
+        SW_TRANSIENT uint8 _bBodyRequested : 1; ///< 틱이 끝난 뒤 몸을 스폰한다.
+        SW_TRANSIENT uint8 _bServerHealth  : 1; ///< 네트 클라이언트 — 체력은 서버의 값이다
+        PROPERTY( RuntimeState )
+        uint8              _bMeleeActive     : 1; ///< 근접 창이 열려 있다
+        SW_TRANSIENT uint8 _bBodyMuzzleFound : 1; ///< 지난 틱 뒤에 몸 외형의 총구 소켓을 찾았다(`refreshBodySnapshot`)
+        SW_TRANSIENT uint8 _bServerOut       : 1; ///< 네트 클라이언트 — 매치 서버가 이 사람의 판을 끝냈다
+        PROPERTY( RuntimeState )
+        uint8                  _bOut        : 1; ///< 서버 — 매치에서 정해진 횟수만큼 쓰러졌다
+        SW_TRANSIENT uint8     _bRemoteBody : 1; ///< 서버가 접속에 세운 몸이다 — 이 화면의 플레이어가 아니다(1인칭 · HUD · 총구 연출이 없다)
+        [[maybe_unused]] uint8 _reserved    : 2;
     };
 } // namespace sw

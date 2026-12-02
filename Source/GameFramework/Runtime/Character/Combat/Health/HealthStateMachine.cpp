@@ -18,9 +18,6 @@ namespace sw
 {
     namespace
     {
-        /** @brief 상태 바이트에 적는 "때린 쪽 없음"입니다(저장 형식이라 번호 칸에 -1 로 남긴다 — 언리얼 `INDEX_NONE`). */
-        constexpr int32 kNoInstigator = constant::invalid_index::kInt32;
-
         /** @brief 이번 걸음 중 지연이 끝난 뒤의 시간입니다(@p elapsed 는 이번 걸음을 더한 뒤의 값). */
         float32 computeRegenTime( float32 elapsed, Duration delay, float32 deltaTime )
         {
@@ -34,9 +31,6 @@ namespace sw
     HealthStateMachine::HealthStateMachine()
         : _settings{}
         , _eventBuffer{}
-        , _poiseBreak{}
-        , _invulnerable{}
-        , _lastInstigatorID{}
         , _bDamageImmune{ SW_FALSE }
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `VitalityDefaultSettingsAreInRange` 가 지킨다) — 검사하지 않고 바로 쓴다.
@@ -52,6 +46,24 @@ namespace sw
             return false;
         }
         applySettings( settings );
+        return true;
+    }
+
+    bool HealthStateMachine::replaceSettings( const HealthRules& settings )
+    {
+        const string rangeError = ConfigRangeUtil::describeRangeErrors( settings );
+        if ( rangeError.empty() == false )
+        {
+            SW_LOG_ERROR_ID( "HealthStateMachine.VitalityRefusedSettings", "HealthStateMachine: refused settings - %#", rangeError.c_str() );
+            return false;
+        }
+        if ( _health > settings._maxHealth || _shield > settings._maxShield || _downedHealth > settings._downedHealth )
+        {
+            SW_LOG_ERROR_ID( "HealthStateMachine.RestoredStateAboveSettings", "HealthStateMachine: the restored state (health %#, shield %#, downed %#) is above the settings (%#, %#, %#)", _health, _shield,
+                             _downedHealth, settings._maxHealth, settings._maxShield, settings._downedHealth );
+            return false;
+        }
+        _settings = settings;
         return true;
     }
 
@@ -364,14 +376,7 @@ namespace sw
             restored._bDamageImmune = _bDamageImmune; // 개발 스위치는 상태가 아니다
             *this                   = std::move( restored );
         }
-        io.reflected( *this ); // 칸마다의 범위 · 열거자는 `PROPERTY( Min · Max )` 와 열거 리플렉션이 지킨다
-        // 리플렉션 밖 값 — `Countdown` 은 늦음까지 싣는 손 코덱이 있고, `optional` 은 없음 표지로 적는다
-        io.value( _poiseBreak );
-        io.value( _invulnerable );
-        int32 lastInstigatorID = _lastInstigatorID.value_or( kNoInstigator );
-        io.value( lastInstigatorID );
-        if ( io.isReading() )
-            _lastInstigatorID = lastInstigatorID == kNoInstigator ? nullopt : optional<int32>( lastInstigatorID );
+        io.reflected( *this );                                                                                                      // 칸마다의 범위 · 열거자는 `PROPERTY( Min · Max )` 와 열거 리플렉션이, 남은 시간은 `Countdown` 의 코덱이 지킨다
         io.check( _health <= _settings._maxHealth && _shield <= _settings._maxShield && _downedHealth <= _settings._downedHealth ); // 칸 사이 검사 — 상한은 설정이다
     }
 
