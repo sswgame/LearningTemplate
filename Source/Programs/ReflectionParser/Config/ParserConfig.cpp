@@ -22,6 +22,23 @@ namespace sw
     {
         struct ParserConfigInternal
         {
+            /** @brief 헤더 경로(구분자는 두 OS 것 모두)가 @p listPart 의 조각(`/Test/Unit/` 처럼 앞뒤 `/` 를 붙여 폴더 경계를 적는다) 하나를 가졌는지 봅니다. */
+            static bool hasAnyPathPart( const string_view headerPath, const vector<string>& listPart )
+            {
+                string path( headerPath );
+                for ( utf8& character : path )
+                {
+                    if ( character == '\\' )
+                        character = '/';
+                }
+                for ( const string& part : listPart )
+                {
+                    if ( path.find( part ) != string::npos )
+                        return true;
+                }
+                return false;
+            }
+
             /**
              * @brief 커밋된 기본 설정(`--config`) 옆의 설정 파일 경로입니다 — 로컬 `parser_config.json` 은 같은 폴더에 있다.
              * @details 예전에는 작업 폴더에서 위로 올라가며 찾았고, 그다음엔 프로젝트 루트를 추측했다 - 이제 CMake 가 기본 설정의 절대 경로를 넘긴다.
@@ -166,7 +183,7 @@ namespace sw
             {
                 assignArrayIfPresent( config._listComponentBaseType, jsonSection, jsonkey::kParsingComponentBaseTypes );
                 assignArrayIfPresent( config._listTypeStripPrefix, jsonSection, jsonkey::kParsingTypeStripPrefixes );
-                assignArrayIfPresent( config._listNameFieldSkipFolder, jsonSection, jsonkey::kParsingNameFieldSkipFolders );
+                assignArrayIfPresent( config._listNameFieldSkipPath, jsonSection, jsonkey::kParsingNameFieldSkipPaths );
                 assignArrayIfPresent( config._listStateSkipPath, jsonSection, jsonkey::kParsingStateSkipPaths );
             }
 
@@ -426,7 +443,7 @@ namespace sw
         , _flagFmsCompatVersionPrefix{}
         , _listComponentBaseType{}
         , _listTypeStripPrefix{}
-        , _listNameFieldSkipFolder{}
+        , _listNameFieldSkipPath{}
         , _listStateSkipPath{}
         , _listLoadedFile{}
         , _maxParallelParses{ 0 }
@@ -563,37 +580,11 @@ namespace sw
 
     bool ParserConfig::isNameFieldCheckSkipped( const string_view headerPath ) const
     {
-        // 경로 마디마다 견준다 — 이름 앞부분만 같은 폴더(`TestsData`)는 빼지 않는다. 구분자는 두 OS 것을 모두 받는다.
-        size_t begin = 0;
-        while ( begin <= headerPath.size() )
-        {
-            size_t end = headerPath.find_first_of( "/\\", begin );
-            if ( end == string_view::npos )
-                end = headerPath.size();
-            const string_view part = headerPath.substr( begin, end - begin );
-            for ( const string& folder : _listNameFieldSkipFolder )
-            {
-                if ( part == folder && end < headerPath.size() )
-                    return true;
-            }
-            begin = end + 1;
-        }
-        return false;
+        return ParserConfigInternal::hasAnyPathPart( headerPath, _listNameFieldSkipPath );
     }
 
     bool ParserConfig::isStateDeclarationSkipped( const string_view headerPath ) const
     {
-        string path( headerPath );
-        for ( utf8& character : path )
-        {
-            if ( character == '\\' )
-                character = '/';
-        }
-        for ( const string& part : _listStateSkipPath )
-        {
-            if ( path.find( part ) != string::npos )
-                return true;
-        }
-        return false;
+        return ParserConfigInternal::hasAnyPathPart( headerPath, _listStateSkipPath );
     }
 } // namespace sw

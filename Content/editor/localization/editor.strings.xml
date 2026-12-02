@@ -4545,13 +4545,13 @@
 		</entry>
 		<entry key="EdVerb.Refresh" source="Refresh">
 			<origins>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 				<item>Source/Editor/Panels/BugReport/BugReportPanel.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/Modules/ModulesPanel.cpp</item>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp</item>
 				<item>Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp</item>
 				<item>Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp</item>
-				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Reload" source="Reload">

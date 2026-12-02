@@ -28,8 +28,8 @@ namespace sw
         vector<string> _listComponentBaseType;
         vector<string> _listTypeStripPrefix;
         /** @brief 이름 · 경로 칸의 타입(소스에 적은 글에서 const · mutable · std:: · sw:: 를 뗀 것)입니다. 이 칸의 C++ 문자열 기본값은 Required 이거나 DefaultName 이어야 한다. */
-        vector<string> _listNameFieldSkipFolder; ///< 이름 · 경로 칸 기본값을 보지 않는 폴더 이름(테스트 형식은 기본값 자체를 시험한다)
-        vector<string> _listStateSkipPath;       ///< 멤버의 상태 선언을 묻지 않는 헤더 경로 조각(테스트 형식 · 아직 옮기지 않은 게임과 디렉터)
+        vector<string> _listNameFieldSkipPath; ///< 이름 · 경로 칸 기본값을 보지 않는 헤더 경로 조각(테스트 형식은 기본값 자체를 시험한다)
+        vector<string> _listStateSkipPath;     ///< 멤버의 상태 선언을 묻지 않는 헤더 경로 조각(테스트 형식 · 아직 옮기지 않은 게임과 디렉터)
         /**
          * @brief 실제로 읽은 설정 파일들입니다.
          * @details 설정도 산출물의 입력입니다. 코드젠 표식 · 금지 타입 메시지가 여기서 오므로 증분 판정이 이 파일들의
@@ -67,7 +67,7 @@ namespace sw
          */
         vector<string> makeArgs( const vector<string>& listIncludePath ) const;
 
-        /** @brief 헤더 경로 @p headerPath 가 이름 · 경로 칸 기본값을 보지 않는 폴더(`_listNameFieldSkipFolder`) 아래인지 봅니다. */
+        /** @brief 헤더 경로 @p headerPath 가 이름 · 경로 칸 기본값을 보지 않는 경로 조각(`_listNameFieldSkipPath`) 아래인지 봅니다. */
         [[nodiscard]] bool isNameFieldCheckSkipped( string_view headerPath ) const;
         /** @brief 헤더 경로 @p headerPath 가 멤버의 상태 선언을 묻지 않는 경로 조각(`_listStateSkipPath`)을 가졌는지 봅니다. */
         [[nodiscard]] bool isStateDeclarationSkipped( string_view headerPath ) const;
@@ -143,10 +143,10 @@ namespace sw
         inline constexpr const utf8* kFlagFmsCompatVerPrefix = "fms_compat_version_prefix";
 
         // parsing.*
-        inline constexpr const utf8* kParsingComponentBaseTypes   = "component_base_types";
-        inline constexpr const utf8* kParsingTypeStripPrefixes    = "type_strip_prefixes";
-        inline constexpr const utf8* kParsingNameFieldSkipFolders = "name_field_skip_folders";
-        inline constexpr const utf8* kParsingStateSkipPaths       = "state_declaration_skip_paths";
+        inline constexpr const utf8* kParsingComponentBaseTypes = "component_base_types";
+        inline constexpr const utf8* kParsingTypeStripPrefixes  = "type_strip_prefixes";
+        inline constexpr const utf8* kParsingNameFieldSkipPaths = "name_field_skip_paths";
+        inline constexpr const utf8* kParsingStateSkipPaths     = "state_declaration_skip_paths";
 
         // tuning.*
         inline constexpr const utf8* kMaxParallelParses         = "max_parallel_parses";
