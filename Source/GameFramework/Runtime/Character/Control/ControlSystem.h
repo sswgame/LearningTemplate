@@ -100,6 +100,12 @@ namespace sw
         void setInputManager( InputSubsystem* pInput ) { _pInputOverride = pInput; }
         /** @brief 플레이어 조종자가 읽을 입력을 반환합니다. 서버나 헤드리스에서는 없을 수 있습니다. */
         InputSubsystem* findInputManager() const;
+        /**
+         * @brief @p manager 에서 화면만 움직이는 쪽(카메라 리그 · 뷰 타깃 순환)이 읽을 실제 입력입니다. 리플레이를 트는 동안이나 입력이 없으면 nullptr 입니다.
+         * @details 트는 동안에는 호스트의 dt 0 프레임까지 실제 입력을 보지 않는다. 재생 화면은 키가 되살린 카메라 상태와 프리셋이 정하고,
+         *          보는 사람의 조작은 재생 자유 시점(`ReplaySubsystem::setFreeCamera`)이 받는다(언리얼 데모 재생의 관전 컨트롤러 자리).
+         */
+        static InputSubsystem* findLiveInput( const GameObjectManager& manager );
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 바꿉니다. 테스트가 씁니다. nullptr 이면 게임 서비스의 질의를 씁니다. */
         void setInputCapture( const IInputCaptureQuery* pCapture ) { _pInputCaptureOverride = pCapture; }
         /** @brief 플레이어 조종자가 볼 입력 포획 질의를 반환합니다. 없을 수 있습니다(테스트 하네스). */

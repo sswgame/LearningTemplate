@@ -6,6 +6,9 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Content/Tests/ScopedScratchDomain.h"
+#include "Engine/Input/Devices/KeyboardDevice.h"
+#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/InputMap.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -18,6 +21,7 @@
 #include "GameFramework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "GameFramework/Runtime/Character/Camera/CameraPose.h"
 #include "GameFramework/Runtime/Character/Camera/CameraSystem.h"
+#include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 
 using namespace sw;
 
@@ -163,4 +167,57 @@ SW_TEST_CASE( CameraSystemTest, SelectedPresetSurvivesRestoreInsideAContext )
     SW_EXPECT_TRUE( pRestored->getActivePresetID() == hashed_string( "orbit" ) );
     manager.endPlay();
     restoredManager.endPlay();
+}
+
+/**
+ * @brief [CameraSystemTest] 재생 중에는 카메라 리그가 실제 입력을 읽지 않는다. 조준 키를 누른 채여도 프리셋이 그대로고 상태 해시도 키를 누르지 않은 때와 같다
+ * @details 실제 플레이에서는 같은 키가 조준 프리셋을 켠다. 재생 화면은 기록(키가 되살린 카메라)이 정하고, 보는 사람의 조작은 재생 자유 시점이 받는다.
+ */
+SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "aim.cameras.xml" ), R"(<CameraPresetCatalog>
+    <DefaultBlend curve="SmoothStep" durationSeconds="0.5"/>
+    <Context name="Aim" priority="10" action="Aim"><Map from="orbit" to="orbit_aim"/></Context>
+    <Preset id="orbit"><View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/></Preset>
+    <Preset id="orbit_aim"><View mode="Orbit" pitch="10.000004" yaw="0" distance="4" offset="0,1.5,0"/></Preset>
+</CameraPresetCatalog>)" )
+                         .has_value() );
+    StringBuilder<constant::buffer::kMax512> text;
+    text.appendFormat( "<CameraDirectorComponent _catalogPath=\"%#\" _initialPreset=\"orbit\"/>", test::ScopedScratchDomain::makeID( "aim.cameras.xml" ).str() );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize() );
+    input.getInputMap().bind( hashed_string( "Aim" ), Key::F );
+
+    GameObjectManager manager;
+    GameObject*       pRig = manager.createGameObject( hashed_string( "Rig" ) );
+    (void)pRig->addComponent<CameraComponent>();
+    CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( pDirector, *CameraDirectorComponent::StaticType(), text.view() ).isRead() );
+    ControlSystem& control = ControlSystem::getOrCreate( manager );
+    control.setInputManager( &input );
+    manager.beginPlay();
+    const auto runFrame = [&]( bool bAimHeld )
+    {
+        input.getKeyboard()->setKeyDown( Key::F, bAimHeld );
+        input.beginFrame( RealSeconds{ 1.0f / 60.0f } );
+        pDirector->updateCamera( 1.0f / 60.0f );
+        input.endFrame();
+    };
+
+    const ControlIntentHistory recorded;
+    control.setPlaybackHistory( &recorded );
+    runFrame( false );
+    const uint64 idleHash = ControlSystem::computeStateHash( manager );
+    runFrame( true );
+    SW_EXPECT_TRUE( pDirector->getActivePresetID() == hashed_string( "orbit" ) );
+    SW_EXPECT_EQUAL( idleHash, ControlSystem::computeStateHash( manager ) );
+
+    control.setPlaybackHistory( nullptr ); // 실제 플레이에서는 같은 키가 조준을 켠다
+    runFrame( true );
+    SW_EXPECT_TRUE( pDirector->getActivePresetID() == hashed_string( "orbit_aim" ) );
+
+    manager.endPlay();
+    control.setInputManager( nullptr );
+    input.shutdown();
 }
