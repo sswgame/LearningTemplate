@@ -399,17 +399,3 @@ SW_TEST_CASE( ExtensionDrawCollectorTest, InstanceCountBoundaries )
     SW_EXPECT_TRUE( collector.add( element ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( collector.getElements().size() ) );
 }
-
-/** @brief [ExtensionDrawCollectorTest] 상수 수는 상한까지 받고 넘으면 거절한다(넘은 수로 배열 밖을 읽지 않는다) */
-SW_TEST_CASE( ExtensionDrawCollectorTest, ConstantCountBoundary )
-{
-    SW_EXPECT_LOG( "ExtensionRenderPass.ExtensionDrawElementConstants" );
-    ExtensionDrawCollector collector;
-    ExtensionDrawElement   element = Util::makeElement();
-    element._constantCount         = ExtensionDrawElement::kMaxConstantCount + 1u;
-    SW_EXPECT_FALSE( collector.add( element ) );
-    element._constantCount = ExtensionDrawElement::kMaxConstantCount;
-    SW_EXPECT_TRUE( collector.add( element ) );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( collector.getElements().size() ) );
-    SW_EXPECT_EQUAL( ExtensionDrawElement::kMaxConstantCount, collector.getElements()[0]._constantCount );
-}

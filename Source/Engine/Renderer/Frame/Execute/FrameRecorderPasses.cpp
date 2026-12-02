@@ -110,7 +110,7 @@ namespace sw
 
         /**
          * @brief 패스 상수를 쓰고 소멸에서 되돌립니다. 이름은 엔진 패스 상수 칸(PassCB)의 이름이라 같은 컨텍스트의 뒤 드로우가 같은 칸을 읽습니다 — 쓰기 전의 값을 떠 두었다가
-         *        되돌립니다(없던 칸은 지웁니다). 되돌리지 않으면 요소 하나가 빌린 칸의 값이 뒤 요소의 그림을 바꾼다.
+         *        되돌립니다(없던 칸은 지웁니다). 되돌리지 않으면 그리기 호출 하나가 빌린 칸의 값이 같은 콜백의 뒤 그리기를 바꾼다.
          */
         template <typename TContext>
         class ExtensionConstantScope
@@ -160,7 +160,7 @@ namespace sw
                 bool          _bExisted{ false };
             };
             TContext&                            _context;
-            vector<Saved, FrameAllocator<Saved>> _listSaved; ///< 프레임 아레나(요소마다 만들고 버린다 — 힙을 건드리지 않는다)
+            vector<Saved, FrameAllocator<Saved>> _listSaved; ///< 프레임 아레나(그리기 호출마다 만들고 버린다, 힙을 건드리지 않는다)
         };
     } // namespace
 
@@ -1582,12 +1582,13 @@ namespace sw
             const uint32 indexCount = mesh.getIndexCount(); // LOD 0 전체
             if ( indexCount == 0 )
                 continue;
-            // 월드 행렬은 루트 상수다(extension_draw_demo.hlsl g_SwDrawMatrix). 요소 상수가 있으면 PassCB 값이 바뀌어 bindForDraw 가 새 칸을 받는다.
-            // 요소 상수를 루트로 옮기지 않는 까닭: 모듈은 PassCB 칸 이름으로 상수를 넘기는데 루트 블록은 자리로 읽는다. 또 상한 4 개(16 dword)와 행렬 16 · 머리 4 dword 를
-            // 합치면 36 이라, 이 그리기가 안 쓰는 첫 원소 · 텍스처 · 무게 · 원본 칸(4)과 겹쳐도 32 를 넘는다.
-            ExtensionConstantScope<FramePassContext> elementScope( context, _frameArena );
-            elementScope.apply( element._arrConstant, element._constantCount );
+            // 월드 행렬과 요소 상수는 루트 상수다(extension_draw_demo.hlsl g_SwDrawMatrix · g_SwDrawConstants). PassCB 바이트가 그대로라 요소마다 PassCB 칸을 잡지 않는다.
+            static_assert( sizeof( DrawRootConstants::_arrConstant ) == sizeof( ExtensionDrawElement::_arrConstant ), "요소 상수 칸 수가 루트 블록(g_SwDrawConstants)과 다르다" );
             context._drawRoot._matrix = element._world;
+            for ( uint32 constantIndex = 0; constantIndex < ExtensionDrawElement::kConstantCount; ++constantIndex )
+            {
+                context._drawRoot._arrConstant[constantIndex] = element._arrConstant[constantIndex];
+            }
             context.setPipeline( pass._pso ); // 정점 슬롯을 비운다 — 메시 스트림은 그 뒤에 건다
             RHIMeshVertexStreams::bind( *context._pCmd, mesh.getRenderData().getVertexBuffer(), mesh.getAttributeStreamOffset(), mesh.getVertexFormat() );
             context._pCmd->setIndexBuffer( mesh.getRenderData().getIndexBuffer(), mesh.getRenderData().getIndexStride(), 0 );

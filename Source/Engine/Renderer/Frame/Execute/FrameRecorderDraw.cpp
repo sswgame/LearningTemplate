@@ -723,7 +723,7 @@ namespace sw
             // 자기 루트 블록을 쓰는 셰이더(입자 · 캔버스 류)는 블록이 더 짧다 — 그 끝을 넘겨 쓰지 않는다(개발 구성의 RHI.RootConstantsMismatch). 모르면 0 이다.
             const uint32 requiredDwords         = MathUtil::divideAndRoundUp<uint32>( _pDevice->getPipelineShaderInfo( pso )._rootConstantBytes, 4u );
             context._lastLayoutRootDwords       = requiredDwords == 0 ? DrawRootConstants::kDwordCount : MathUtil::min( requiredDwords, DrawRootConstants::kDwordCount );
-            context._bLastLayoutReadsRootSource = requiredDwords >= DrawRootConstants::kDwordCount ? SW_TRUE : SW_FALSE;
+            context._bLastLayoutReadsRootSource = requiredDwords >= DrawRootConstants::kSourceDwordEnd ? SW_TRUE : SW_FALSE;
             context._lastLayoutPSO              = pso;
         }
         const ShaderBindingLayout* pLayout = context._pLastLayout;
@@ -743,7 +743,8 @@ namespace sw
         context._pCmd->setGraphicsRootConstants( context._lastLayoutRootDwords, &root, 0 );
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
-        // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 값이 바뀌는 반복(확장 요소의 상수)은 여기서 새 슬롯을 받는다.
+        // (데칼 여럿이 마지막 데칼의 상자로 그려졌다). 그리기마다 바뀌는 값은 모두 루트로 옮겼다. 여기서 새 슬롯을 받는 것은 한 패스 안에서 PassCB 배치가 다른
+        // PSO 로 바꿔 그릴 때다(씬 배치 사이의 입자 · 지연 타일 종류 · 겹침 그리기). 그 칸을 패스마다 하나로 줄이려면 동적 오프셋이 필요하다.
         // 버전이 바뀌어도 바이트가 같으면 같은 슬롯이다. 바이트는 셰이더가 읽는 칸만 센다 — 루트에서 원본을 읽는 PSO 는 PassCB 의 원본 칸을 뺀다.
         // PSO 가 바뀌어 PassCB 배치가 달라지면 같은 값에서 다른 바이트가 나와 해시가 다르다(RHI.ConstantBufferRewrittenInFrame).
         const ShaderEngineCbPlan& passPlan          = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );

@@ -2,6 +2,7 @@
 
 #include "Games/Playground/Client/Dev/PlaygroundRenderDemo.h"
 
+#include "Core/Math/Color.h"
 #include "Core/Math/MatrixMath.h"
 
 #include "Games/Playground/Client/Dev/StressTestSceneSettings.h"
@@ -12,7 +13,7 @@ namespace sw
 {
     namespace
     {
-        /// @brief 셰이더의 PassCB 칸 `g_OutlineColor` 를 요소 색 · 틴트로 빌린다(두 셰이더 머리 주석).
+        /// @brief 틴트 셰이더는 PassCB 칸 `g_OutlineColor` 를 틴트 색으로 빌린다(셰이더 머리 주석).
         constexpr const utf8* kColorConstant = "g_OutlineColor";
 
         ExtensionDrawElement makeCube( float32 x, float32 y, float32 z, const float4& color, uint32 instanceCount )
@@ -21,8 +22,7 @@ namespace sw
             element._mesh           = hashed_string( "Cube" ); // 엔진 내장 큐브(`PrimitiveMeshBuilder::acquirePrimitive`)
             element._world          = float4x4::makeTranslation( x, y, z );
             element._instanceCount  = instanceCount;
-            element._arrConstant[0] = ExtensionConstant::fromSRGB( hashed_string( kColorConstant ), color );
-            element._constantCount  = 1;
+            element._arrConstant[0] = Color::decodeSRGB( color ); // extension_draw_demo.hlsl 이 요소 상수 0 번을 색으로 읽는다
             return element;
         }
     } // namespace

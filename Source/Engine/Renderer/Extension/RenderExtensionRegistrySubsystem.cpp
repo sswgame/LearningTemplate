@@ -23,12 +23,6 @@ namespace sw
                              ExtensionDrawElement::kMaxInstanceCount );
             return false;
         }
-        if ( element._constantCount > ExtensionDrawElement::kMaxConstantCount )
-        {
-            SW_LOG_ERROR_ID( "ExtensionRenderPass.ExtensionDrawElementConstants", "Extension draw element '%#' has %# constants (limit %#) - the element is rejected", element._mesh.c_str(), element._constantCount,
-                             ExtensionDrawElement::kMaxConstantCount );
-            return false;
-        }
         _listElement.push_back( element );
         return true;
     }
