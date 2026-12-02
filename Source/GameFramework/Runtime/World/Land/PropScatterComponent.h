@@ -1,7 +1,8 @@
 /**
  * @file PropScatterComponent.h
  * @brief 장식(나무, 꽃, 바위)을 흩뿌리는 컴포넌트를 정의합니다.
- * @details 시드가 고정된 배치를 영역 가장자리, 안쪽 격자, 배치 규칙(밀도, 최소 거리, 경사, 높이, 레이어 필터)으로 둔다. 제외 원은 비운다.
+ * @details 시드가 고정된 배치를 영역 가장자리, 안쪽 격자, 배치 규칙(밀도, 최소 거리, 경사, 높이, 레이어 필터)으로 둔다.
+ *          Placement 채널 마스크 볼륨(`MaskVolumeComponent`) 안은 비운다(식생과 같은 볼륨을 읽는다).
  *          규칙 모드는 Engine 의 배치 코어(`PlacementScatter`)를 쓰고, 영역 아래 지형(`TerrainComponent`)을 표면으로 읽는다.
  */
 #pragma once
@@ -69,36 +70,21 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 아무것도 놓지 않는 원입니다. 땅 위의 원이라 y 는 보지 않으며, 정문 앞 길이나 건물 위치를 비울 때 씁니다. */
-    REFLECT()
-    struct SW_GF_API PropScatterExclusion
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Units = m )
-        float3 _center{};
-        PROPERTY( Min = 0.0, Units = m )
-        float32 _radius{ 1.0f };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 흩뿌리기의 입력입니다. 컴포넌트의 PROPERTY 를 모은 것이며, 계산은 씬 없이 테스트할 수 있습니다. */
     struct PropScatterParams
     {
-        vector<PropScatterModel>     _listModel{};
-        vector<PropScatterExclusion> _listExclusion{};
-        float3                       _regionMin{};
-        float3                       _regionMax{};
-        float32                      _spacing{ 9.0f };
-        float32                      _alongJitter{ 3.0f };  ///< 줄을 따라 흔드는 폭(m)
-        float32                      _inwardJitter{ 4.0f }; ///< 변에서 안쪽으로 흔드는 폭(m). 안쪽 모드는 두 축 모두 이 폭을 쓴다
-        float32                      _scaleMin{ 1.0f };
-        float32                      _scaleMax{ 1.0f };
-        uint32                       _seed{ 1u };
-        PropScatterMode              _mode{ PropScatterMode::Edge };
-        PlacementRule                _rule{}; ///< 규칙 모드의 규칙. 시드는 `_seed` 가 아니라 이 안의 것이다
+        vector<PropScatterModel>  _listModel{};
+        vector<PlacedVolumeShape> _listMaskShape{}; ///< 아무것도 놓지 않는 모양(Placement 채널 마스크 볼륨을 영역과 같은 좌표로 옮긴 것)
+        float3                    _regionMin{};
+        float3                    _regionMax{};
+        float32                   _spacing{ 9.0f };
+        float32                   _alongJitter{ 3.0f };  ///< 줄을 따라 흔드는 폭(m)
+        float32                   _inwardJitter{ 4.0f }; ///< 변에서 안쪽으로 흔드는 폭(m). 안쪽 모드는 두 축 모두 이 폭을 쓴다
+        float32                   _scaleMin{ 1.0f };
+        float32                   _scaleMax{ 1.0f };
+        uint32                    _seed{ 1u };
+        PropScatterMode           _mode{ PropScatterMode::Edge };
+        PlacementRule             _rule{}; ///< 규칙 모드의 규칙. 시드는 `_seed` 가 아니라 이 안의 것이다
     };
 } // namespace sw
 
@@ -118,7 +104,7 @@ namespace sw
         static void computePlacements( const PropScatterParams& params, vector<PropScatterPlacement>& outListPlacement );
         /**
          * @brief 규칙 모드 배치를 표면 @p pSurface 위에 계산합니다. 평면 좌표는 월드 x, z 입니다. nullptr 이면 높이가 영역의 최소 y 인 평면을 씁니다.
-         * @details 제외 원은 원 제외 영역으로, 모델 비중은 항목 비중으로 옮겨 `PlacementScatter::scatter` 에 넘긴다.
+         * @details 마스크 모양은 그대로, 모델 비중은 항목 비중으로 옮겨 `PlacementScatter::scatter` 에 넘긴다.
          *          오브젝트 회전이 요뿐이라서 노멀 맞춤은 쓰지 않는다.
          */
         static void computeRulePlacements( const PropScatterParams& params, const IPlacementSurface* pSurface, vector<PropScatterPlacement>& outListPlacement );
@@ -158,8 +144,6 @@ namespace sw
 
         /** @brief 고를 모델 목록을 바꿉니다. 다음 시작부터 적용됩니다. */
         void setModels( const vector<PropScatterModel>& listModel ) { _listModel = listModel; }
-        /** @brief 비울 원 목록을 바꿉니다. 다음 시작부터 적용됩니다. */
-        void setExclusions( const vector<PropScatterExclusion>& listExclusion ) { _listExclusion = listExclusion; }
         /** @brief 지금 PROPERTY 값으로 계산 입력을 만듭니다. */
         PropScatterParams makeParams() const;
         /** @brief 스폰한 오브젝트를 모두 지웁니다. 상태를 저장하기 전과 플레이가 끝날 때 부릅니다. */
@@ -174,8 +158,6 @@ namespace sw
     private:
         PROPERTY( Category = "Scatter", DisplayName = "Models", Tooltip = "Meshes to pick from, with weights" )
         vector<PropScatterModel> _listModel{};
-        PROPERTY( Category = "Scatter", DisplayName = "Exclusions", Tooltip = "Ground circles left empty" )
-        vector<PropScatterExclusion> _listExclusion{};
         PROPERTY( Category = "Scatter", DisplayName = "Material", Tooltip = "Material of every prop; empty uses the scene default" )
         AssetRef<Material> _materialPath;
         PROPERTY( Required, Category = "Scatter", DisplayName = "Prop Name", Tooltip = "Name of the spawned objects" )

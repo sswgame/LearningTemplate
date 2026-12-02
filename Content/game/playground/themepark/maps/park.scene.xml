@@ -609,9 +609,6 @@
 								</_listSection>
 							</PropScatterModel>
 						</_listModel>
-						<_listExclusion>
-							<PropScatterExclusion _center="20,0,-40" _radius="14" />
-						</_listExclusion>
 						<_listSpawned />
 					</PropScatterComponent>
 				</_listComponent>
@@ -693,6 +690,23 @@
 					                _attachOwner="None"
 					                _attachOwnerID="0"
 					                _attachComponent="None" />
+				</_listComponent>
+			</GameObject>
+		</entity>
+		<entity id="20" name="PlacementMask1">
+			<GameObject _schemaVersion="0" _name="PlacementMask1" _bActive="true">
+				<_listComponent>
+					<MaskVolumeComponent _localID="17978075845305587237" _componentName="MaskVolumeComponent"
+					                     _bActive="true"
+					                     _localPosition="20,0,-40"
+					                     _localRotation="0,0,0"
+					                     _localScale="1,1,1"
+					                     _attachOwner="None"
+					                     _attachOwnerID="0"
+					                     _attachComponent="None"
+					                     _channels="Placement">
+						<_volume _kind="Sphere" _halfExtents="5,5,5" _radius="14" />
+					</MaskVolumeComponent>
 				</_listComponent>
 			</GameObject>
 		</entity>
