@@ -12,9 +12,10 @@
  *    메모리 단편화를 없앱니다. 노드는 해시를 32비트로 접은 태그를 들고, 체인을 걸을 때 키를 비교하기 전에 태그부터 견주며
  *    `erase` 와 버킷 다시 만들기는 키를 다시 해시하지 않고 태그로 버킷을 구합니다(문자열 키에서 크다).
  * 3. 순회 순서: 넣은 순서이고, `erase` 는 마지막 원소를 빈 슬롯으로 옮깁니다(swap-and-pop — 기존 이터레이터가 무효화될 수 있다).
- * 4. 이터레이터 세대(검사 구성만): 표가 원소 자리를 옮길 때(`erase` · `clear` · 대입) 세대를 올리고, 이터레이터는 만들 때의 세대와 다르면 역참조 · 전진에서 단언한다
- *    (Abseil 해시 표의 세대 검사 · MSVC `_ITERATOR_DEBUG_LEVEL` 자리). 이름(`unordered_map`)이 말하지 않는 무효화를 실행 때 잡는다. 삽입은 세대를 올리지 않는다 —
- *    이터레이터가 번호라 밀집 배열이 커져도 같은 원소를 가리킨다(원소 주소 `&it->second` 는 바뀐다, 세대 검사도 못 잡는다). 배포 구성은 칸도 검사도 없다.
+ * 4. 이터레이터 세대(검사 구성만): 표가 원소 자리나 밀집 배열 버퍼를 바꿀 때(`erase` · `clear` · 대입 · 새 키 삽입 · `reserve`) 세대를 올리고, 이터레이터는 만들 때의
+ *    세대와 다르면 역참조 · 전진에서 단언한다(Abseil 해시 표의 세대 검사 · MSVC `_ITERATOR_DEBUG_LEVEL` 자리). 이름(`unordered_map`)이 말하지 않는 무효화를 실행 때 잡는다.
+ *    이터레이터는 번호라 삽입 뒤에도 같은 원소를 가리키지만, 밀집 배열이 커지면 범위 for 가 쥔 `auto& [key, value]` 는 놓아 준 버퍼를 가리킨다. 그래서 삽입도 올려
+ *    다음 전진에서 잡는다(언리얼 `TMap` 범위 for 의 크기 검사와 같은 자리). 이미 있는 키의 삽입 · `rehash` 는 원소를 옮기지 않아 올리지 않는다. 배포 구성은 칸도 검사도 없다.
  */
 #pragma once
 #include "Core/Concurrency/RaceDetectContext.h"
@@ -372,6 +373,7 @@ namespace sw::internal
         void reserve( size_type count )
         {
             SW_SCOPED_RACE_WRITE();
+            bumpIteratorGeneration();
             _listDenseData.reserve( count );
             _index.rehash( _listDenseData, count );
         }
@@ -436,6 +438,7 @@ namespace sw::internal
             if ( foundIndex != kEmptySlot )
                 return { foundIndex, false };
 
+            bumpIteratorGeneration();
             _index.reserveForInsert( _listDenseData );
             const uint32 newIndex = static_cast<uint32>( _listDenseData.size() );
             _listDenseData.push_back( makeNode( kEmptySlot, tag ) );
@@ -479,7 +482,11 @@ namespace sw::internal
         }
 
         /** @brief 노드 하나를 더 넣을 만큼 색인을 키웁니다(`emplace` 가 노드를 붙이기 전에 부른다). */
-        void check_expand() { _index.reserveForInsert( _listDenseData ); }
+        void check_expand()
+        {
+            bumpIteratorGeneration(); // 곧 밀집 배열 끝에 붙인다. 키가 이미 있어 떼더라도 붙일 때 버퍼가 옮겨질 수 있다
+            _index.reserveForInsert( _listDenseData );
+        }
 
     private:
         /** @brief 색인에서 뗀 노드 @p currentIndex 를 지우고 밀집 배열의 마지막 노드를 그 자리로 옮깁니다. */

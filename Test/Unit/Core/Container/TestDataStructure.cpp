@@ -1896,10 +1896,10 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
     }
     SW_EXPECT_EQUAL( size_t( 4 ), map.size() );
 
-    // 삽입은 세대를 올리지 않는다 — 이터레이터가 번호라 같은 원소를 가리킨다.
+    // 이미 있는 키에 쓰는 것은 원소를 옮기지 않아 세대를 올리지 않는다.
     auto kept = map.find( 1 );
     SW_REQUIRE_TRUE( kept != map.end() );
-    map[100] = 1000;
+    map[3] = 31;
     SW_EXPECT_EQUAL( 10, kept->second );
 
     sw::test::ScopedAssertCapture capture;
@@ -1907,9 +1907,17 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
     auto stale = map.find( 3 );
     SW_REQUIRE_TRUE( stale != map.end() );
     (void)map.erase( 1 );
-    [[maybe_unused]] const int32 movedValue = stale->second; // 지운 자리로 옮겨 온 원소를 읽을 수 있다 — 세대가 달라 단언한다
+    [[maybe_unused]] const int32 movedValue = stale->second; // 지운 자리로 옮겨 온 원소를 읽을 수 있어 세대가 달라 단언한다
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
+
+    // 새 키 삽입은 밀집 배열 버퍼를 옮길 수 있어 세대를 올린다(범위 for 가 쥔 원소 참조가 놓아 준 버퍼를 가리키는 꼴).
+    auto beforeInsert = map.find( 5 );
+    SW_REQUIRE_TRUE( beforeInsert != map.end() );
+    map[100] = 1000;
+    [[maybe_unused]] const int32 insertedValue = beforeInsert->second;
+    if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 2u, capture.getCount() );
 
     sw::unordered_set<int32> set{ 1, 2, 3 };
     auto                     setStale = set.find( 2 );
@@ -1919,6 +1927,41 @@ SW_TEST_CASE( DataStructureTest, HashIteratorGenerationCatchesUseAfterErase )
     set.insert( 3 );
     [[maybe_unused]] const int32 setValue = *setStale;
     if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
-        SW_EXPECT_EQUAL( 2u, capture.getCount() );
+        SW_EXPECT_EQUAL( 3u, capture.getCount() );
+}
+
+/**
+ * @brief [DataStructureTest] vector 반복자 세대 — 범위 for 안의 push_back 은 용량이 남아도 다음 전진에서 단언하고, 인덱스 순회 · 돌려받은 반복자는 그대로 쓴다
+ */
+SW_TEST_CASE( DataStructureTest, VectorIteratorGenerationCatchesUseAfterChange )
+{
+    sw::vector<int32> list{ 0, 1, 2 };
+    list.reserve( 16 ); // 버퍼가 그대로여도 잡는지 본다(용량에 따라 결과가 갈리지 않는다)
+
+    // erase(it) 가 돌려준 반복자로 잇는 정석은 단언이 없어야 한다.
+    for ( auto it = list.begin(); it != list.end(); )
+    {
+        if ( *it == 1 )
+            it = list.erase( it );
+        else
+            ++it;
+    }
+    SW_EXPECT_EQUAL( size_t( 2 ), list.size() );
+
+    // 인덱스 순회 안의 push_back 은 반복자가 없어 단언이 없다.
+    const size_t countBefore = list.size();
+    for ( size_t index = 0; index < countBefore; ++index )
+    {
+        list.push_back( list[index] + 10 );
+    }
+    SW_EXPECT_EQUAL( size_t( 4 ), list.size() );
+
+    sw::test::ScopedAssertCapture capture;
+    SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 순회 중 push_back 뒤 전진 단언은 이 테스트가 보려는 대상이다
+    auto stale = list.begin();
+    list.push_back( 99 );
+    ++stale;
+    if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
+        SW_EXPECT_EQUAL( 1u, capture.getCount() );
 }
 #endif

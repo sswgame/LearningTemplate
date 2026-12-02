@@ -199,25 +199,28 @@ namespace sw
         }
         pProgress->_status = QuestStatus::Active;
         pushEvent( QuestEvent::Kind::Started, *pProgress );
-        enterStage( *pProgress, *pQuest, pQuest->_listStage.front()._id, 0 );
+        enterStage( questID, *pQuest, pQuest->_listStage.front()._id, 0 );
         return QuestStartResult::Ok;
     }
 
-    void QuestLog::enterStage( QuestProgress& progress, const QuestDef& quest, const hashed_string& stageID, int32 depth )
+    void QuestLog::enterStage( const hashed_string questID, const QuestDef& quest, const hashed_string& stageID, int32 depth )
     {
+        QuestProgress* pEntered = findProgressMutable( questID );
+        if ( pEntered == nullptr )
+            return;
         const QuestStage* pStage = quest.findStage( stageID );
         if ( pStage == nullptr || depth >= kMaxChainedStages )
         {
-            progress._status = QuestStatus::Failed; // 데이터가 끊겼으므로 멈추지 않게 실패로 처리한다
-            pushEvent( QuestEvent::Kind::Failed, progress );
+            pEntered->_status = QuestStatus::Failed; // 데이터가 끊겼으므로 멈추지 않게 실패로 처리한다
+            pushEvent( QuestEvent::Kind::Failed, *pEntered );
             return;
         }
-        progress._stageID         = stageID;
-        progress._stageTime       = 0.0f;
-        progress._bAwaitingChoice = SW_FALSE;
-        progress._listCount.assign( pStage->_listObjective.size(), 0 );
+        pEntered->_stageID         = stageID;
+        pEntered->_stageTime       = 0.0f;
+        pEntered->_bAwaitingChoice = SW_FALSE;
+        pEntered->_listCount.assign( pStage->_listObjective.size(), 0 );
         const bool bHasReward = pStage->_reward._items.isEmpty() == false || pStage->_reward._values.isEmpty() == false || pStage->_reward._listAction.empty() == false;
-        pushEvent( QuestEvent::Kind::StageEntered, progress, nullopt, 0, bHasReward ? &pStage->_reward : nullptr );
+        pushEvent( QuestEvent::Kind::StageEntered, *pEntered, nullopt, 0, bHasReward ? &pStage->_reward : nullptr );
         for ( const GameActionCall& call : pStage->_reward._listAction )
         {
             ActionContext context;
@@ -225,6 +228,11 @@ namespace sw
             if ( call.invoke( context ) == ActionResult::Failed )
                 SW_LOG_WARNING_ID( "QuestLog.RewardActionFailed", "Quest '%#' stage '%#': reward action '%#' failed", quest._id.c_str(), stageID.c_str(), call.getName() );
         }
+        // 보상 동작이 다른 퀘스트를 시작하면 진행 목록이 커져 앞서 찾은 진행이 놓아 준 버퍼를 가리킬 수 있다. 다시 찾는다
+        QuestProgress* pProgress = findProgressMutable( questID );
+        if ( pProgress == nullptr )
+            return;
+        QuestProgress& progress = *pProgress;
         if ( pStage->_bFail )
         {
             progress._status = QuestStatus::Failed;
@@ -252,7 +260,7 @@ namespace sw
             return;
         }
         if ( pStage->_nextStage.empty() == false )
-            enterStage( progress, quest, pStage->_nextStage, depth + 1 );
+            enterStage( questID, quest, pStage->_nextStage, depth + 1 );
     }
 
     void QuestLog::reconcileWithDefinition( QuestProgress& inoutProgress, const QuestDef& quest )
@@ -296,13 +304,13 @@ namespace sw
             return;
         }
         if ( pStage->_nextStage.empty() == false )
-            enterStage( progress, *pQuest, pStage->_nextStage, 0 );
+            enterStage( progress._questID, *pQuest, pStage->_nextStage, 0 );
     }
 
     int32 QuestLog::applyNotify( const hashed_string& kind, const hashed_string& target, int32 value, bool bAbsolute )
     {
         int32 advancedCount = 0;
-        // 단계가 넘어가면서 진행 목록이 바뀌어도 안전하도록 인덱스로 순회한다. 퀘스트는 여기서 새로 생기지 않는다.
+        // 단계가 넘어가면서 진행 목록이 바뀌어도 안전하도록 인덱스로 순회한다(보상 동작이 다른 퀘스트를 시작해 목록이 커질 수 있다).
         for ( size_t questIndex = 0; questIndex < _listProgress.size(); ++questIndex )
         {
             QuestProgress& progress = _listProgress[questIndex];
@@ -356,7 +364,7 @@ namespace sw
         {
             if ( branch._choice == choice )
             {
-                enterStage( *pProgress, *pQuest, branch._nextStage, 0 );
+                enterStage( questID, *pQuest, branch._nextStage, 0 );
                 return true;
             }
         }

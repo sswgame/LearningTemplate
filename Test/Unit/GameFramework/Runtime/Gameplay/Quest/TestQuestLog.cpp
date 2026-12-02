@@ -1,6 +1,8 @@
 // QuestLogTest — 퀘스트 일지: 받기 조건, 목표 세기(선택 목표 · 개수 정하기), 단계 사슬 · 선택지 · 시간 제한, 저장과 데이터가 바뀐 뒤의 복원, 카탈로그 검사(nogpu).
 #include "pch.h"
 
+#include "Engine/Behavior/ActionRegistry.h"
+#include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Console/DebugHUDRegistrySubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -78,6 +80,32 @@ namespace
             SW_REQUIRE_TRUE( _log.getStatus( "intro" ) == QuestStatus::Completed );
         }
     };
+
+    /** @brief 보상 동작이 다른 퀘스트를 시작하는 데이터입니다. 앞의 셋으로 진행 목록의 첫 용량(4)을 채워 giver 의 보상이 목록을 다시 할당하게 한다. */
+    constexpr const utf8* kRewardStartsQuestXML = R"(<QuestCatalog>
+  <Quest id="first"><Stage id="wait"><Objective kind="Talk" target="a"/></Stage></Quest>
+  <Quest id="second"><Stage id="wait"><Objective kind="Talk" target="b"/></Stage></Quest>
+  <Quest id="third"><Stage id="wait"><Objective kind="Talk" target="c"/></Stage></Quest>
+  <Quest id="giver"><Stage id="give" next="done"><Reward><Action call="test.questlog.startreceiver"/></Reward></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="receiver"><Stage id="got" complete="true"/></Quest>
+</QuestCatalog>)";
+
+    struct QuestLogTestSlot
+    {
+        using Type                      = QuestLog;
+        static constexpr uint32 kSlotID = 0x51544C47u;
+    };
+
+    struct XQuestLogTestUtil
+    {
+        static ActionResult runStartReceiver( ActionContext& context, const EmptyParams& /*params*/ )
+        {
+            QuestLog* pLog = context._world.find<QuestLogTestSlot>();
+            return pLog != nullptr && pLog->start( "receiver", 1 ) == QuestStartResult::Ok ? ActionResult::Succeeded : ActionResult::Failed;
+        }
+    };
+
+    SW_GAME_ACTION( QuestLogTestStartReceiver, "test.questlog.startreceiver", EmptyParams, &XQuestLogTestUtil::runStartReceiver );
 } // namespace
 
 /** @brief [QuestLogTest] 받기 조건: 모르는 퀘스트 · 선행 · 레벨 · 진행 중 · 이미 끝냄. 반복 퀘스트는 다시 받는다 */
@@ -225,6 +253,31 @@ SW_TEST_CASE_F( QuestLogTest, StageChains )
     SW_EXPECT_TRUE( _log.getStatus( "chain" ) == QuestStatus::Completed );
     SW_REQUIRE_TRUE( _log.start( "loop", 1 ) == QuestStartResult::Ok );
     SW_EXPECT_TRUE( _log.getStatus( "loop" ) == QuestStatus::Failed );
+}
+
+/**
+ * @brief [QuestLogTest] 보상 동작이 다른 퀘스트를 시작해 진행 목록이 다시 할당돼도 단계를 넘기던 퀘스트는 끝까지 간다
+ * @details 변이: 단계 진입이 진행 참조를 보상 뒤에도 그대로 쓰면 놓아 준 버퍼에 써서 giver 가 Completed 로 남지 않는다(ASan 은 heap-use-after-free).
+ */
+SW_TEST_CASE( QuestLogRewardTest, RewardActionStartingQuestKeepsProgress )
+{
+    QuestCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRewardStartsQuestXML, "QuestLogRewardTest" ) );
+    QuestLog log;
+    log.initialize( catalog );
+    GameplayContext context;
+    context.set<QuestLogTestSlot>( &log );
+    log.setActionContext( context );
+
+    SW_REQUIRE_TRUE( log.start( "first", 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( log.start( "second", 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( log.start( "third", 1 ) == QuestStartResult::Ok );
+    SW_REQUIRE_TRUE( log.start( "giver", 1 ) == QuestStartResult::Ok );
+
+    SW_EXPECT_TRUE( log.getStatus( "receiver" ) == QuestStatus::Completed );
+    SW_EXPECT_TRUE( log.getStatus( "giver" ) == QuestStatus::Completed );
+    SW_EXPECT_EQUAL( 1, log.findProgress( "giver" )->_completedCount );
+    SW_EXPECT_TRUE( log.findProgress( "giver" )->_stageID == hashed_string( "done" ) );
 }
 
 /** @brief [QuestLogTest] 저장: 단계 · 개수 · 시간 · 완료 횟수 · 선택 대기가 되돌아오고 알림은 없다 */
