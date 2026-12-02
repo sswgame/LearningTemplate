@@ -39,7 +39,8 @@ namespace sw
      * @class OverworldGameModeComponent
      * @brief 마을 한 판을 진행합니다. 플레이가 시작되면 씬의 타일 레이어로 걷는 맵을 만들고, 주인공을 맵의 스폰 칸에 세웁니다.
      * @details 걸음 상태(칸, 바라보는 방향, 걷는 중인 걸음의 출발 칸 · 지난 시간)와 대화 수는 `serializeGameState` 로 게임 상태 스냅샷에 실려 핫 리로드와 세이브를 넘긴다.
-     *          대화는 저장하지 않는다(복원하면 대화 밖에서 시작한다).
+     *          대화 진행의 주인은 주민의 대화 러너(상태 코덱이 싣는다)이고, 이 판은 연 쪽이라 대화 상대 핸들만 쥔다. 복원한 판은 첫 걸음에서 열린 대화를 러너에서 다시 잇는다
+     *          (`TalkRequest::Relink`). 주인이 진행을 싣고 연 쪽은 핸들만 다시 잇는 모양이다(페어드 세션 `PairedAnimationSystem::resumeSession`, 좌석 `VehicleSeatComponent::restoreRider`).
      */
     REFLECT( Category = "Overworld", DisplayName = "Overworld Game Mode", Tooltip = "Runs the tile-step overworld: hero walking, tile collision and talking to villagers" )
     class SW_KIT_API OverworldGameModeComponent : public GameModeComponent
@@ -86,6 +87,7 @@ namespace sw
             None = 0,
             Start,   ///< 바라보는 칸의 주민에게 말을 건다
             Advance, ///< 열린 대화의 다음 줄
+            Relink,  ///< 복원한 판이다. 다음 규칙 걸음이 러너가 실어 온 열린 대화를 다시 잇는다(러너가 이 판보다 늦게 시작할 수 있다)
         };
         /** @brief 말 상대 한 명 — 선 칸과 대화 러너를 단 오브젝트입니다. */
         struct Villager
@@ -109,6 +111,8 @@ namespace sw
         const PawnComponent* findHeroPawn() const;
         /** @brief 쌓인 대화 요청을 러너에 넘기고 러너 상태를 옮겨 적습니다. 게임 스레드에서만 부릅니다. */
         void processTalk( GameObjectManager& manager );
+        /** @brief 대화 러너가 줄을 보이는 중인 주민을 열린 대화 상대로 다시 잡습니다(`TalkRequest::Relink`). 없으면 대화 밖입니다. */
+        void relinkOpenTalk();
         /** @brief 걷는 중이면 두 칸 사이, 아니면 지금 칸 중심으로 주인공 자리를 맞춥니다. */
         void updateHeroPosition();
 
