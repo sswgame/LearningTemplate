@@ -21,14 +21,26 @@ namespace sw
     {
         SceneComponent::onBeginPlay();
         rebuildLocalPath();
-        bakeWorldPath();
+        if ( restoreBakedWorldPath() == false )
+            bakeWorldPath();
     }
 
     void SplineComponent::onPostLoad()
     {
         SceneComponent::onPostLoad();
         rebuildLocalPath();
-        bakeWorldPath();
+        if ( restoreBakedWorldPath() == false )
+            bakeWorldPath();
+    }
+
+    bool SplineComponent::restoreBakedWorldPath()
+    {
+        if ( isStateRestored() == false || _listBakedWorldPoint.size() != _listControlPoint.size() )
+            return false;
+        ++_pathRevision;
+        if ( _worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ) == false )
+            _worldPath.clear();
+        return true;
     }
 
     void SplineComponent::onPropertyChanged( hashed_string propertyName )
@@ -66,18 +78,19 @@ namespace sw
         const SceneComponent* pScene = pOwner != nullptr ? this : nullptr;
         if ( pScene == nullptr )
         {
+            _listBakedWorldPoint = _listControlPoint;
             if ( _worldPath.initialize( _listControlPoint, _type, _bClosed, _samplesPerSegment ) == false )
                 _worldPath.clear();
             return;
         }
         const float4x4 worldMatrix = pScene->getWorldMatrix();
-        vector<float3> listWorldPoint;
-        listWorldPoint.reserve( _listControlPoint.size() );
+        _listBakedWorldPoint.clear();
+        _listBakedWorldPoint.reserve( _listControlPoint.size() );
         for ( const float3& point : _listControlPoint )
         {
-            listWorldPoint.push_back( float3::transform( point, worldMatrix ) );
+            _listBakedWorldPoint.push_back( float3::transform( point, worldMatrix ) );
         }
-        if ( _worldPath.initialize( listWorldPoint, _type, _bClosed, _samplesPerSegment ) == false )
+        if ( _worldPath.initialize( _listBakedWorldPoint, _type, _bClosed, _samplesPerSegment ) == false )
             _worldPath.clear();
     }
 } // namespace sw

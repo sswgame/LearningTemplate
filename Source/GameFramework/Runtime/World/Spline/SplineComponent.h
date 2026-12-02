@@ -56,6 +56,8 @@ namespace sw
 
     private:
         void rebuildLocalPath();
+        /** @brief 되살린 곡선이면 굳혀 둔 월드 조절점으로 월드 곡선을 세우고 true 입니다(`isStateRestored`). 아니면 false — 부르는 쪽이 지금 변환으로 굳힌다. */
+        bool restoreBakedWorldPath();
 
     private:
         PROPERTY( Category = "Spline", DisplayName = "Control Points", Tooltip = "Owner-local points; Bezier uses [anchor, handle, handle, anchor, ...]", Units = m, Meta = "Shape=Points,ShapeScale=Transform" )
@@ -66,6 +68,9 @@ namespace sw
         SplineKind _type{ SplineKind::CatmullRom };
         PROPERTY( Category = "Spline", DisplayName = "Closed", Tooltip = "Loop back from the last point to the first" )
         uint8 _bClosed : 1;
+        /** @brief 마지막으로 굳힌 월드 조절점입니다. 되살린 곡선(스냅숏 · 리플레이 키)은 지금 변환으로 다시 굳히지 않고 이 점으로 세운다 — 곡선을 단 오브젝트가 곡선을 따라 움직였으면 지금 자리에서 굳힌 길이 그만큼 어긋났다. */
+        PROPERTY( RuntimeState )
+        vector<float3> _listBakedWorldPoint{};
 
         SW_TRANSIENT SplinePath _localPath;
         SW_TRANSIENT SplinePath _worldPath;

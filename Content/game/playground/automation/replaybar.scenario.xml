@@ -36,9 +36,10 @@
 	<Expect watch="Replay.PlaybackTick" equals="0"/>
 	<!-- ④ 배속 4 -->
 	<DevCommand line="replay.speed 4"/>
-	<WaitUntil watch="Replay.PlaybackTick" equals="20" timeoutFrames="10"/>
+	<WaitUntil watch="Replay.PlaybackTick" atLeast="20" timeoutFrames="10"/>
+	<Store watch="Replay.PlaybackTick" as="speedTick"/> <!-- 기다림이 끝난 프레임의 틱을 기억한다 — 한 프레임 뒤 넷이 늘었는지를 본다(어느 프레임에서 멈췄는지에 기대지 않는다) -->
 	<AdvanceSimulation frames="1"/>
-	<Expect watch="Replay.PlaybackTick" equals="24"/>
+	<Expect watch="Replay.PlaybackTick" increaseFrom="speedTick" increaseBy="4"/>
 	<DevCommand line="replay.freecam off"/>
 	<Expect watch="Replay.FreeCamera" equals="0"/>
 	<!-- ⑤ 끝 -->

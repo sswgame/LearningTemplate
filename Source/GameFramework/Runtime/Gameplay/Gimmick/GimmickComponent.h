@@ -53,13 +53,14 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Units = m )
+        // 칸마다 상태 역할을 단다 — 상태 직렬화(스냅숏 · 리플레이 키)는 구조체 안에서도 상태 칸만 싣는다. 빠지면 되살린 기믹이 움직이던 자리를 쉬는 자세로 다시 잡아 대상이 한 걸음씩 앞섰다.
+        PROPERTY( RuntimeState, Units = m )
         float3 _position{}; ///< `getZeroOriginPosition` — 루트면 절대 자리다(월드 원점을 옮겨도 쉬는 자리가 그대로)
-        PROPERTY( Units = rad )
+        PROPERTY( RuntimeState, Units = rad )
         float3 _rotation{};
-        PROPERTY()
+        PROPERTY( RuntimeState )
         float32 _intensity{ 1.0f };
-        PROPERTY()
+        PROPERTY( RuntimeState )
         bool _bCaptured{ false };
     };
 } // namespace sw
