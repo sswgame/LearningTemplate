@@ -239,8 +239,11 @@ SW_TEST_CASE( PlacementRuleTest, ExclusionAreasStayEmptyAndKeepTheRest )
     vector<PlacementInstance> listOpen;
     PlacementScatter::scatter( rule, region, nullptr, {}, {}, listOpen );
 
-    const PlacedVolumeShape circle = PlacedVolumeShape::makeVerticalCylinder( float3{ 10.0f, 0.0f, 10.0f }, 6.0f );
-    PlacedVolumeShape       rect; // 가운데 (30, 25), 반폭 (4, 10), 높이로 끝없는 기둥
+    PlacedVolumeShape circle; // 가운데 (10, 10), 반지름 6, 높이로 끝없는 원기둥
+    circle._bSphere   = SW_TRUE;
+    circle._arrRow[0] = float4{ 1.0f / 6.0f, 0.0f, 0.0f, -10.0f / 6.0f };
+    circle._arrRow[2] = float4{ 0.0f, 0.0f, 1.0f / 6.0f, -10.0f / 6.0f };
+    PlacedVolumeShape rect; // 가운데 (30, 25), 반폭 (4, 10), 높이로 끝없는 기둥
     rect._arrRow[0] = float4{ 0.25f, 0.0f, 0.0f, -30.0f * 0.25f };
     rect._arrRow[2] = float4{ 0.0f, 0.0f, 0.1f, -25.0f * 0.1f };
     PlacedVolumeShape floating; // 높이 5..15 에 뜬 상자 — 땅을 비우지 않는다

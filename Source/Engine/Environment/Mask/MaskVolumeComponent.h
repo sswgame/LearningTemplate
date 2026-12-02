@@ -4,7 +4,7 @@
  * @details 언리얼 Water Body Exclusion Volume · 유니티 HDRP Water Excluder 자리이고, 채널을 둔 것은 유니티 렌더링 레이어 마스크 · Godot 가시성 레이어처럼
  *          한 장치를 여러 효과가 함께 읽게 하려는 것이다. 렌더러는 볼륨 목록을 라이트 버퍼 꼬리에 실어 픽셀이 제 월드 위치로 묻는다(binding_slots.hlsli 10 절 SW_MASK_*).
  *          스텐실 · 마스크 텍스처는 패스 하나 · 첨부 하나를 더 들고 반투명마다 순서를 맞춰야 해서, 볼륨 몇 개를 도는 쪽이 모바일 하한에서도 싸다.
- *          게임 질의(`findChannelsAt`) · 식생 배치(`collectPlacedShapes`) · 셰이더는 같은 단위 모양 행(`PlacedVolumeShape`)을 읽는다.
+ *          게임 질의(`findChannelsAt`) · 식생 · 소품 배치(`collectPlacedShapes`) · 셰이더는 같은 단위 모양 행(`PlacedVolumeShape`)을 읽는다.
  */
 #pragma once
 #include "Core/Container/vector.h"
@@ -35,7 +35,7 @@ namespace sw
         WaterSurface  = SW_MASK_CHANNEL_WATER_SURFACE,  ///< 물 표면을 그리지 않는다(water.hlsl)
         Underwater    = SW_MASK_CHANNEL_UNDERWATER,     ///< 물속이 아니다(`WaterBodyComponent::isUnderwater` — 물속 안개 · 젖음 · 발밑 표면 · 수영 구역)
         Precipitation = SW_MASK_CHANNEL_PRECIPITATION,  ///< 비 · 눈이 들지 않는다
-        Foliage       = SW_MASK_CHANNEL_FOLIAGE,        ///< 식생을 놓지 않는다(`FoliageComponent` 가 짓는 때 거른다)
+        Placement     = SW_MASK_CHANNEL_PLACEMENT,      ///< 절차 배치(식생 `FoliageComponent` · 소품 `PropScatterComponent`)가 놓지 않는다. 언리얼 PCG 의 Difference 볼륨처럼 흩뿌리기 모두가 한 채널을 읽는다
         VolumetricFog = SW_MASK_CHANNEL_VOLUMETRIC_FOG, ///< 볼륨 안개 밀도를 넣지 않는다
         Decal         = SW_MASK_CHANNEL_DECAL,          ///< 데칼을 받지 않는다
         Water         = WaterSurface | Underwater,      ///< 선체 기본값 — 물 표면과 물속
@@ -73,7 +73,7 @@ namespace sw
         /** @brief @p manager 의 켜진 마스크 볼륨 가운데 @p worldPosition 을 덮는 것의 채널을 모두 합칩니다. 없으면 `None` 입니다. 게임 스레드, 읽기만 합니다. */
         [[nodiscard]] static MaskChannel findChannelsAt( const GameObjectManager& manager, const float3& worldPosition );
         /**
-         * @brief @p manager 의 켜진 마스크 볼륨 가운데 채널 @p channel 을 가진 것의 놓인 모양을 @p outList 에 지우고 채웁니다(식생 배치가 Foliage 채널로 거른다).
+         * @brief @p manager 의 켜진 마스크 볼륨 가운데 채널 @p channel 을 가진 것의 놓인 모양을 @p outList 에 지우고 채웁니다(식생 · 소품 배치가 Placement 채널로 거른다).
          * @details 언리얼 Procedural Foliage Blocking Volume 처럼 짓는 때 한 번 읽는다. 게임 스레드, 읽기만 합니다.
          */
         static void collectPlacedShapes( const GameObjectManager& manager, MaskChannel channel, vector<PlacedVolumeShape>& outList );

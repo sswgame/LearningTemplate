@@ -459,7 +459,7 @@
 #define SW_MASK_CHANNEL_WATER_SURFACE  1u
 #define SW_MASK_CHANNEL_UNDERWATER     2u
 #define SW_MASK_CHANNEL_PRECIPITATION  4u
-#define SW_MASK_CHANNEL_FOLIAGE        8u
+#define SW_MASK_CHANNEL_PLACEMENT      8u
 #define SW_MASK_CHANNEL_VOLUMETRIC_FOG 16u
 #define SW_MASK_CHANNEL_DECAL          32u
 // 한 프레임에 싣는 마스크 볼륨 상한 — 효과의 픽셀이 이만큼까지 돈다. 넘친 볼륨은 C++ 수집이 빼고 경고한다.

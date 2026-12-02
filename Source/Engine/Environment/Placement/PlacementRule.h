@@ -99,6 +99,28 @@ namespace sw
         /** @brief 평면 좌표 @p planePosition 의 표면 값을 채웁니다. 표면 밖이면 false 입니다. */
         [[nodiscard]] virtual bool sampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const = 0;
     };
+
+    /** @brief 지형이 없을 때의 표면입니다. 놓을 높이의 평평한 땅이라 제외 모양 · 높이 필터가 실제 월드 높이를 본다(식생 · 소품 흩뿌리기). */
+    class FlatPlacementSurface final : public IPlacementSurface
+    {
+    public:
+        explicit FlatPlacementSurface( float32 height )
+            : _height{ height }
+        {
+        }
+
+        [[nodiscard]] bool sampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
+        {
+            outSample         = PlacementSurfaceSample{};
+            outSample._height = _height;
+            outSample._normal = float3{ 0.0f, 1.0f, 0.0f };
+            outSample._bValid = SW_TRUE;
+            return true;
+        }
+
+    private:
+        float32 _height;
+    };
 } // namespace sw
 
 namespace sw
@@ -169,7 +191,7 @@ namespace sw
         /**
          * @brief 규칙 @p rule 로 @p region 에 배치를 계산해 @p outListInstance 에 채웁니다.
          * @param pSurface nullptr 이면 평평한 높이 0 표면입니다.
-         * @param listExclusion 아무것도 놓지 않는 모양입니다(`isExcluded`). 식생은 Foliage 채널 마스크 볼륨을 넘긴다(`MaskVolumeComponent::collectPlacedShapes`).
+         * @param listExclusion 아무것도 놓지 않는 모양입니다(`isExcluded`). 식생 · 소품은 Placement 채널 마스크 볼륨을 넘긴다(`MaskVolumeComponent::collectPlacedShapes`).
          * @param listEntryWeight 항목별 비중입니다. 비었으면 항목 번호는 늘 0 입니다. 비중 합이 0 이면 아무것도 놓지 않습니다.
          */
         static void scatter( const PlacementRule& rule, const PlacementRegion& region, const IPlacementSurface* pSurface,

@@ -41,28 +41,6 @@ namespace sw
     {
         struct FoliageComponentInternal
         {
-            /** @brief 지형이 없을 때의 표면입니다. 오너 높이의 평평한 땅이라 제외 모양 · 높이 필터가 실제 월드 높이를 본다. */
-            class FlatPlacementSurface final : public IPlacementSurface
-            {
-            public:
-                explicit FlatPlacementSurface( float32 height )
-                    : _height{ height }
-                {
-                }
-
-                bool sampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
-                {
-                    outSample         = PlacementSurfaceSample{};
-                    outSample._height = _height;
-                    outSample._normal = float3{ 0.0f, 1.0f, 0.0f };
-                    outSample._bValid = SW_TRUE;
-                    return true;
-                }
-
-            private:
-                float32 _height;
-            };
-
             /** @brief 틱마다 쓰는 머티리얼 값 이름입니다. 틱은 워커라 프레임마다 intern 하면 샤드 뮤텍스를 지난다. */
             struct ViewMaterialNames
             {
@@ -592,7 +570,7 @@ namespace sw
             return true;
         }
         // 지형이 없으면 오너 높이의 평면이다.
-        const FoliageComponentInternal::FlatPlacementSurface flat( origin._y );
+        const FlatPlacementSurface flat( origin._y );
         PlacementScatter::scatter( layer._rule, computeRegion(), &flat, listExclusion, listWeight, outListInstance );
         return true;
     }
@@ -742,7 +720,7 @@ namespace sw
         const GameObject*         pOwner   = getOwner();
         const GameObjectManager*  pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         if ( pManager != nullptr )
-            MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Foliage, listExclusion );
+            MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Placement, listExclusion );
         return listExclusion;
     }
 

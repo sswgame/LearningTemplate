@@ -65,13 +65,13 @@ SW_TEST_CASE( MaskVolumeTest, ChannelsCombineAcrossShapes )
 {
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeSphere( 2.0f ), MaskChannel::Precipitation, float3{ 0.0f, 0.0f, 0.0f } ) );
-    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 1.0f, 1.0f, 1.0f } ), MaskChannel::Foliage | MaskChannel::Decal, float3{ 1.5f, 0.0f, 0.0f } ) );
+    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 1.0f, 1.0f, 1.0f } ), MaskChannel::Placement | MaskChannel::Decal, float3{ 1.5f, 0.0f, 0.0f } ) );
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 9.0f, 9.0f, 9.0f } ), MaskChannel::None, float3{} ) );
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeSphere( 0.0f ), MaskChannel::WaterSurface, float3{} ) );
 
     SW_EXPECT_TRUE( MaskVolumeComponent::findChannelsAt( manager, float3{ 0.0f, 1.9f, 0.0f } ) == MaskChannel::Precipitation );
-    SW_EXPECT_TRUE( MaskVolumeComponent::findChannelsAt( manager, float3{ 1.5f, 0.5f, 0.0f } ) == ( MaskChannel::Precipitation | MaskChannel::Foliage | MaskChannel::Decal ) );
-    SW_EXPECT_TRUE( MaskVolumeComponent::findChannelsAt( manager, float3{ 2.4f, 0.0f, 0.0f } ) == ( MaskChannel::Foliage | MaskChannel::Decal ) );
+    SW_EXPECT_TRUE( MaskVolumeComponent::findChannelsAt( manager, float3{ 1.5f, 0.5f, 0.0f } ) == ( MaskChannel::Precipitation | MaskChannel::Placement | MaskChannel::Decal ) );
+    SW_EXPECT_TRUE( MaskVolumeComponent::findChannelsAt( manager, float3{ 2.4f, 0.0f, 0.0f } ) == ( MaskChannel::Placement | MaskChannel::Decal ) );
     SW_EXPECT_TRUE( MaskVolumeComponent::findChannelsAt( manager, float3{ 0.0f, 3.0f, 0.0f } ) == MaskChannel::None );
 
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeUnbound(), MaskChannel::VolumetricFog, float3{} ) );
@@ -106,10 +106,10 @@ SW_TEST_CASE( MaskVolumeTest, GPUElementsMatchTheQuery )
 }
 
 /**
- * @brief [MaskVolumeTest] 식생은 Foliage 채널 볼륨 안에 놓지 않는다 — 땅에 닿는 상자 안만 비고 밖은 볼륨이 없을 때와 같다.
- *        땅 위에 뜬 Foliage 볼륨 · 다른 채널 볼륨은 아무것도 비우지 않는다(옛 `_listExclusion` 사각형 자리를 볼륨으로 옮긴 꼴)
+ * @brief [MaskVolumeTest] 식생은 Placement 채널 볼륨 안에 놓지 않는다. 땅에 닿는 상자 안만 비고 밖은 볼륨이 없을 때와 같다.
+ *        땅 위에 뜬 Placement 볼륨 · 다른 채널 볼륨은 아무것도 비우지 않는다
  */
-SW_TEST_CASE( MaskVolumeTest, FoliageChannelEmptiesPlacements )
+SW_TEST_CASE( MaskVolumeTest, PlacementChannelEmptiesFoliage )
 {
     GameObjectManager manager;
     GameObject*       pField = manager.createGameObject( hashed_string( "Field" ) );
@@ -126,8 +126,8 @@ SW_TEST_CASE( MaskVolumeTest, FoliageChannelEmptiesPlacements )
     SW_REQUIRE_TRUE( pFoliage->computeLayerPlacements( 0, listOpen ) );
     SW_REQUIRE_TRUE( listOpen.empty() == false );
 
-    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 4.0f, 3.0f, 6.0f } ), MaskChannel::Foliage, float3{ 5.0f, 2.0f, -3.0f } ) );
-    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 6.0f, 2.0f, 6.0f } ), MaskChannel::Foliage, float3{ -10.0f, 9.0f, -10.0f } ) );
+    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 4.0f, 3.0f, 6.0f } ), MaskChannel::Placement, float3{ 5.0f, 2.0f, -3.0f } ) );
+    SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 6.0f, 2.0f, 6.0f } ), MaskChannel::Placement, float3{ -10.0f, 9.0f, -10.0f } ) );
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeUnbound(), MaskChannel::Water, float3{} ) );
     vector<PlacementInstance> listMasked;
     SW_REQUIRE_TRUE( pFoliage->computeLayerPlacements( 0, listMasked ) );
