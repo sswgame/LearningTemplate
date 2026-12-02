@@ -907,3 +907,32 @@ SW_TEST_CASE( ControlSystemTest, PendingControlRotationTravelsWithThePawn )
     SW_EXPECT_EQUAL( pRecorded->getControlYaw(), pReplayed->getControlYaw() );
     SW_EXPECT_EQUAL( pPawn->getIntent()._controlYaw, pRestored->getIntent()._controlYaw );
 }
+
+/**
+ * @brief [ControlSystemTest] 이미 쥔 조종자는 뜬 조종 회전을 의도 격자로 자르지 않고 그대로 받고, 되살린 폰을 다시 뜨면 입힌 바이트와 같다
+ * @details 키 복원은 몸을 세우고 빙의한 뒤 상태를 입힌다(아레나 `spawnUnit`). 회전을 다음 조종 프레임의 요청으로 넘기면 고정소수점으로 잘려 회전 속도로 도는 AI 가
+ *          기록과 갈리고, 시작 직후 다시 뜬 상태가 입힌 것과 달라 `GameObjectManager.DerivedStateOverwritten` 이 난다.
+ */
+SW_TEST_CASE( ControlSystemTest, PossessedPawnRestoresTheExactControllerRotation )
+{
+    GameObjectManager               manager;
+    PawnComponent*                  pPawn       = manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>();
+    IntentTrackControllerComponent* pController = manager.createGameObject( hashed_string( "Controller" ) )->addComponent<IntentTrackControllerComponent>();
+    pController->possess( *pPawn );
+    pController->setControlRotation( 0.123456f, -0.0654321f ); // 의도 격자(0.0001 rad) 밖의 값
+    vector<uint8> bytes;
+    ComponentStateCodec::captureObject( *pPawn->getOwner(), bytes );
+    SW_REQUIRE_TRUE( bytes.empty() == false );
+
+    GameObjectManager               restoredManager;
+    PawnComponent*                  pRestored           = restoredManager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>();
+    IntentTrackControllerComponent* pRestoredController = restoredManager.createGameObject( hashed_string( "Controller" ) )->addComponent<IntentTrackControllerComponent>();
+    pRestoredController->possess( *pRestored );
+    ComponentStateCodec::restoreObject( *pRestored->getOwner(), bytes );
+    SW_EXPECT_EQUAL( 0.123456f, pRestoredController->getControlYaw() );
+    SW_EXPECT_EQUAL( -0.0654321f, pRestoredController->getControlPitch() );
+    SW_EXPECT_TRUE( pRestored->captureControlState()._bRotationRequested == SW_FALSE ); // 다음 조종 프레임이 덮을 요청이 남지 않는다
+    vector<uint8> bytesAgain;
+    ComponentStateCodec::captureObject( *pRestored->getOwner(), bytesAgain );
+    SW_EXPECT_TRUE( bytesAgain == bytes );
+}
