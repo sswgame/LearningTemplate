@@ -2,6 +2,8 @@
 // 뒤의 케이스는 실제 장면(`ControlSceneRewindWorld` + 게임 인스턴스 스냅샷)으로 키 왕복과 기록 → 재생 해시를 본다(물리 씬은 Jolt · Box2D 둘 다). 키 찍기 · 복원 시간은 bench 케이스가 로그로만 남긴다(nogpu).
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 실제 장면 케이스가 엔진 서비스(물리 · 씬)를 직접 세운다
+
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/RandomMix.h"
