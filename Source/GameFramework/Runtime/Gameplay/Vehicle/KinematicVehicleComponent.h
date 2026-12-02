@@ -15,6 +15,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Foundation/GameObjectHandle.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -22,7 +23,6 @@
 #include "GameFramework/GameFrameworkExports.h"
 #include "GameFramework/Runtime/Character/Movement/IBoostReceiver.h"
 #include "GameFramework/Runtime/Character/Movement/KinematicVehicleMotor.h"
-#include "GameFramework/Runtime/Gameplay/GameState/DeferredStateRestore.h"
 
 namespace sw
 {
@@ -58,7 +58,7 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 모터 상태(속도 · 드리프트 · 부스트 …, 자리는 절대)입니다. 튜닝을 읽은 뒤(`onBeginPlay`)에 되돌린다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        void restoreState( vector<uint8>&& bytes );
+        SW_DEFERRED_STATE_RESTORE( _restore );
 
         /**
          * @brief 의도를 모터 입력으로 바꿉니다. 의도의 월드 이동을 차 방향(@p vehicleYaw)으로 투영해서, 앞 성분은 가속(음수이면 브레이크나 후진), 옆 성분은 조향으로 씁니다.

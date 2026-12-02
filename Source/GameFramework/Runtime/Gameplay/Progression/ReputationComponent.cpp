@@ -86,9 +86,4 @@ namespace sw
     {
         _restore.serialize( io, kStateFormat, _reputation, "the reputation" );
     }
-
-    void ReputationComponent::restoreState( vector<uint8>&& bytes )
-    {
-        _restore.receive( *this, std::move( bytes ) );
-    }
 } // namespace sw

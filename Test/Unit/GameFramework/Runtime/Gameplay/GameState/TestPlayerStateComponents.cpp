@@ -2,6 +2,7 @@
 
 #include "Core/Container/span.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -55,7 +56,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, WalletRoundTripsAndRestoresAtOnce )
 
     WalletComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<WalletComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
-    pRestored->restoreState( captureState( *pWallet ) );
+    ComponentStateCodec::restoreComponent( *pRestored, captureState( *pWallet ) );
     SW_EXPECT_FALSE( pRestored->isFreshGame() );
     SW_EXPECT_EQUAL( int64{ 120 }, pRestored->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
 }
@@ -77,7 +78,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, InventoryRestoresHeldBytesWhenOpened )
 
     InventoryComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<InventoryComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
-    pRestored->restoreState( vector<uint8>( saved ) );     // 열기 전 — 들고 있다
+    ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( saved ) );     // 열기 전 — 들고 있다
     SW_EXPECT_TRUE( captureState( *pRestored ) == saved ); // 두 번째 캡처가 빈 판으로 세이브를 덮지 않는다
     SW_EXPECT_TRUE( pRestored->initialize( itemCatalog, settings ) == GameStateInitResult::Restored );
     SW_EXPECT_FALSE( pRestored->isFreshGame() );
@@ -113,7 +114,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, QuestLogRoundTripsWithItsCatalog )
 
     QuestLogComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<QuestLogComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
-    pRestored->restoreState( captureState( *pQuestLog ) );
+    ComponentStateCodec::restoreComponent( *pRestored, captureState( *pQuestLog ) );
     SW_EXPECT_TRUE( pRestored->initialize( catalog ) == GameStateInitResult::Restored );
     SW_EXPECT_TRUE( pRestored->getQuestLog().getStatus( intro ) == QuestStatus::Active );
 }
@@ -132,7 +133,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, ReputationRestoresAfterOpen )
     ReputationComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<ReputationComponent>();
     SW_REQUIRE_NOT_NULL( pRestored );
     SW_REQUIRE_TRUE( pRestored->initialize( reputationCatalog ) == GameStateInitResult::Fresh );
-    pRestored->restoreState( captureState( *pReputation ) );
+    ComponentStateCodec::restoreComponent( *pRestored, captureState( *pReputation ) );
     SW_EXPECT_FALSE( pRestored->isFreshGame() );
     SW_EXPECT_EQUAL( 40, pRestored->getReputation().getValue( town ) );
 }

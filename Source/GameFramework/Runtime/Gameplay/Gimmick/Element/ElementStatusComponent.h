@@ -12,11 +12,11 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/AssetReloadWatch.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
-#include "GameFramework/Runtime/Gameplay/GameState/DeferredStateRestore.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Element/ElementGrid.h"
 #include "GameFramework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
 
@@ -52,7 +52,9 @@ namespace sw
 
         /** @brief 원소 상태(재질 · 걸린 상태와 남은 값 · 스텝 시각)입니다. 테이블을 읽은 뒤(`onBeginPlay`)에 되돌린다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        void restoreState( vector<uint8>&& bytes );
+        SW_DEFERRED_STATE_RESTORE( _restore );
+        /** @brief 되돌린 상태로 트리거 신호를 다시 냅니다. */
+        void onStateApplied( bool bRestored ) override;
 
     private:
         void rebuild();

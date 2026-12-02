@@ -1,0 +1,174 @@
+/**
+ * @file DeferredStateRestore.h
+ * @brief 열기 전에 받은 복원 바이트를 들고 있다가 열 때 적용하는 칸(`DeferredStateRestore`), 열기 결과(`GameStateInitResult`), 코덱 계약 선언(`SW_DEFERRED_STATE_RESTORE`)입니다.
+ */
+#pragma once
+#include "Core/Container/vector.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+
+#include "Engine/Serialization/Format/FormatDesc.h"
+#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
+
+namespace sw
+{
+    class Component;
+
+    /** @brief `DeferredStateRestore::open` 을 부르는 `initialize`(월드 상태 · 플레이어 상태 컴포넌트)의 결과입니다. */
+    enum class GameStateInitResult : uint8
+    {
+        Fresh = 0,          ///< 새 판이다. 여는 디렉터가 시작값(시작 돈, 첫 플래그)을 넣는다
+        Restored,           ///< 보관하고 있던 세이브나 핫 리로드 바이트로 복원했다. 시작값은 넣지 않는다
+        AlreadyInitialized, ///< 앞 디렉터가 이미 열었다. 설정은 무시하며, 새 판인지는 `isFreshGame` 으로 확인한다
+        Refused             ///< 설정이 선언된 범위 밖이라 열지 않았다(오류를 남겼다). 여는 디렉터는 시작을 멈춘다
+    };
+
+    /**
+     * @class DeferredStateRestore
+     * @brief 열기(카탈로그 · 설정 · 플레이 시작) 전에 받은 복원 바이트를 들고 있다가 열 때 적용하는 칸입니다. 받은 자리에서 읽지 못하는 컴포넌트는 모두 이것을 멤버로 듭니다.
+     * @details 세이브 복원(`ComponentStateCodec::restoreObject`)은 `onBeginPlay` 나 디렉터의 `startGame` 보다 먼저 올 수 있고, 읽기에는 카탈로그가 있어야 한다(일지는 카탈로그에 없는
+     *          퀘스트를 버린다). 열린 뒤에 받은 바이트는 바로 적용한다. 들고 있는 동안은 그 바이트가 곧 상태라 코덱이 그대로 뜬다.
+     *          적용은 컴포넌트의 `readState` 이고, 성공 · 거절 모두 그 뒤에 `Component::onStateApplied` 가 불린다. 읽은 뒤 다시 세울 것은 거기에 둔다.
+     *          컴포넌트는 `SW_DEFERRED_STATE_RESTORE( 멤버 )` 로 코덱에 알린다.
+     *          언리얼은 `PostLoad` 가 BeginPlay 전에 끝나 보관이 없다. 여기는 카탈로그가 `onBeginPlay` 뒤에 서서 유니티 `OnAfterDeserialize` 를 열 때까지 늦춘다.
+     */
+    class DeferredStateRestore
+    {
+    public:
+        DeferredStateRestore()
+            : _heldBytes{}
+            , _bOpen{ SW_FALSE }
+            , _bFreshGame{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
+
+        bool isOpen() const { return _bOpen == SW_TRUE; }
+        bool isFreshGame() const { return _bFreshGame == SW_TRUE; }
+        /** @brief 열기 전에 받아 들고 있는 바이트입니다. 비어 있지 않으면 이것이 곧 상태다(`ComponentStateCodec` 이 그대로 뜬다). */
+        const vector<uint8>& getHeldBytes() const { return _heldBytes; }
+
+        /**
+         * @brief 엽니다. 들고 있던 바이트가 있으면 @p component 의 `readState` 로 적용합니다. 부르는 쪽은 카탈로그 · 설정을 먼저 넣습니다.
+         * @return 새 판, 복원, 이미 열림 중 하나입니다. 바이트를 읽지 못했으면 경고를 남기고 새 판(`Fresh`)입니다.
+         */
+        template <typename TComponent>
+        [[nodiscard]] GameStateInitResult open( TComponent& component )
+        {
+            if ( _bOpen == SW_TRUE )
+                return GameStateInitResult::AlreadyInitialized;
+            _bOpen      = SW_TRUE;
+            _bFreshGame = SW_TRUE;
+            if ( _heldBytes.empty() || apply( component ) == false )
+                return GameStateInitResult::Fresh;
+            _bFreshGame = SW_FALSE;
+            return GameStateInitResult::Restored;
+        }
+        /** @brief 닫습니다(플레이 끝, 다시 열지 못한 판). 다음 열기까지 받은 바이트는 다시 들고 있는다. */
+        void close() { _bOpen = SW_FALSE; }
+        /** @brief 들고 있던 바이트를 버리고 닫습니다. 풀로 돌아간 인스턴스가 앞 생의 바이트를 다음 생에 입히지 않게 한다. */
+        void reset()
+        {
+            _heldBytes.clear();
+            _bOpen      = SW_FALSE;
+            _bFreshGame = SW_FALSE;
+        }
+
+        /** @brief 복원 바이트를 받습니다. 열리기 전이면 들고 있다가 `open` 에서, 열린 뒤면 바로 적용합니다. `ComponentStateCodec` 이 부릅니다. */
+        template <typename TComponent>
+        void receive( TComponent& component, vector<uint8>&& bytes )
+        {
+            _heldBytes = std::move( bytes );
+            if ( _bOpen == SW_TRUE && apply( component ) )
+                _bFreshGame = SW_FALSE;
+        }
+
+        /**
+         * @brief 열린 상태를 다시 읽힌 카탈로그에 다시 묶습니다. 상태를 뜨고, @p reopen 으로 새 판에 열고, 같은 상태를 읽습니다(항목은 id 로 다시 찾는다). 게임 스레드 · 틱 밖에서 부릅니다.
+         * @details 디렉터의 다시 묶기(`GameModeComponent::applyReloadedAssets`)와 같은 길이다. 디렉터가 다시 열어도 이 컴포넌트는 이미 열려 새 판을 받지 않으므로 스스로 따라간다.
+         */
+        template <typename TComponent, typename TReopen>
+        void rebind( TComponent& component, const TReopen& reopen )
+        {
+            if ( _bOpen == SW_FALSE )
+                return;
+            Archive state;
+            StateIO::writeObject( component, state );
+            state.setReadModeAndResetPosition( true );
+            reopen();
+            reportRebind( component, component.readState( state ) );
+        }
+
+        /**
+         * @brief 머리(@p format)와 구간 표(@p sectionCount 개, @p forEachSection 이 `visit( state, pName )` 을 구간마다 부른다)를 쓰거나 읽습니다. 컴포넌트의 `serializeState` 가 부릅니다.
+         * @details 열리기 전(복원한 직후의 두 번째 캡처)에 바이트를 들고 있으면 그 바이트가 곧 상태이다. 빈 판을 쓰면 세이브를 잃는다.
+         * @return 읽기면 모두 반영했을 때 true(@p pOwnerName 은 거절 오류에 적는다), 쓰기면 true 입니다.
+         */
+        template <typename TForEach>
+        [[nodiscard]] bool serializeSections( StateIO& io, const FormatDesc& format, uint32 sectionCount, const TForEach& forEachSection, const utf8* pOwnerName ) const
+        {
+            if ( io.isWriting() == false )
+                return StateIO::readSectionTable( io, format, sectionCount, forEachSection, pOwnerName );
+            if ( writeHeldBytes( io ) == false )
+                StateIO::writeSectionTable( io.getArchive(), format, sectionCount, forEachSection );
+            return true;
+        }
+
+        /** @brief 열리기 전에 들고 있는 바이트가 있으면 그대로 씁니다(true 면 컴포넌트의 `serializeState` 는 자기 본문을 쓰지 않는다). 읽기면 늘 false 입니다. */
+        [[nodiscard]] bool writeHeldBytes( StateIO& io ) const
+        {
+            if ( io.isReading() || _bOpen == SW_TRUE || _heldBytes.empty() )
+                return false;
+            io.getArchive().writeBytes( _heldBytes.data(), _heldBytes.size() );
+            return true;
+        }
+
+        /** @brief 상태 하나(@p state)를 구간 하나로 쓰거나 읽습니다(`serializeSections`). */
+        template <typename TState>
+        void serialize( StateIO& io, const FormatDesc& format, TState& state, const utf8* pName ) const
+        {
+            const auto forEachSection = [&state, pName]( auto&& visit )
+            { visit( state, pName ); };
+            (void)serializeSections( io, format, 1, forEachSection, pName );
+        }
+
+    private:
+        /** @brief 들고 있던 바이트를 적용하고 비웁니다. 읽지 못했으면 false 입니다. */
+        template <typename TComponent>
+        [[nodiscard]] bool apply( TComponent& component )
+        {
+            const vector<uint8> bytes = std::move( _heldBytes );
+            _heldBytes.clear();
+            Archive    archive( bytes.data(), bytes.size() );
+            const bool bRestored = component.readState( archive );
+            finishApply( component, bRestored );
+            return bRestored;
+        }
+        /** @brief 거절이면 경고를 남기고 `onStateApplied( bRestored )` 를 부릅니다. 이 헤더가 로그 · 오브젝트를 끌어오지 않게 템플릿 밖에 둔다. */
+        SW_API static void finishApply( Component& component, bool bRestored );
+        /** @brief 다시 묶기 결과를 알립니다. */
+        SW_API static void reportRebind( const Component& component, bool bRebound );
+
+    private:
+        vector<uint8>          _heldBytes; ///< 열리기 전에 받은 복원 바이트
+        uint8                  _bOpen      : 1;
+        uint8                  _bFreshGame : 1;
+        [[maybe_unused]] uint8 _reserved   : 6;
+    };
+} // namespace sw
+
+/**
+ * @def SW_DEFERRED_STATE_RESTORE
+ * @brief 받은 상태를 멤버 @p member(`DeferredStateRestore`)로 늦게 적용한다고 코덱에 알립니다(클래스 안, public). 없으면 코덱은 받은 자리에서 `readState` 로 읽는다.
+ * @details 코덱이 길을 고르는 근거는 이 선언 하나다. 이 선언과 손으로 쓴 `restoreState` · `getPendingStateBytes` 를 같이 두면 `ComponentStateCodec::make` 의 static_assert 가 거절한다.
+ */
+#define SW_DEFERRED_STATE_RESTORE( member )                           \
+    ::sw::DeferredStateRestore& getDeferredStateRestore()             \
+    {                                                                 \
+        return member;                                                \
+    }                                                                 \
+    const ::sw::DeferredStateRestore& getDeferredStateRestore() const \
+    {                                                                 \
+        return member;                                                \
+    }

@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -143,7 +144,7 @@ SW_TEST_CASE( OverworldGameModeTest, RestoredTownRelinksTheTalkTheRunnerCarried 
     Internal::Town restored;
     SW_REQUIRE_TRUE( restored.build() );
     restored._pGameMode->restoreState( vector<uint8>( gameModeBytes ) );
-    restored._pRunner->restoreState( vector<uint8>( runnerBytes ) );
+    ComponentStateCodec::restoreComponent( *restored._pRunner, vector<uint8>( runnerBytes ) );
     restored._manager.beginPlay();
     SW_REQUIRE_TRUE( restored._pGameMode->isStarted() );
     SW_EXPECT_TRUE( restored._pRunner->getState() == DialogueRunnerState::ShowingDialogue );

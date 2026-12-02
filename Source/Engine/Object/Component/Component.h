@@ -483,6 +483,11 @@ namespace sw
          */
         bool isStateRestored() const { return _bStateRestored == SW_TRUE; }
         /**
+         * @brief 상태 코덱(`ComponentStateCodec`)이 준 바이트를 읽은 뒤 불립니다. 늦게 적용하는 컴포넌트(`DeferredStateRestore`)는 적용한 때입니다. @p bRestored 가 false 면 읽기를 거절해 지금 상태 그대로입니다.
+         * @details 실린 값은 이미 읽혔다. 여기서는 상태에서 따라 나오는 것(핸들 · 모습 · 캐시)만 다시 세운다. 언리얼 `PostLoad`, 유니티 `OnAfterDeserialize` 자리다.
+         */
+        virtual void onStateApplied( bool bRestored ) { (void)bRestored; }
+        /**
          * @brief 소유 GameObject 에서 떨어지기 직전에 불립니다. 등록(`onRegister`) 한 번마다 정확히 한 번 불립니다.
          * @details 해체는 `GameObjectManager::destroyComponentInstance` 하나를 거치므로 구현이 멱등일 필요는 없다.
          */

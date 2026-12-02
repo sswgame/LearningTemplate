@@ -41,7 +41,7 @@ namespace sw
         , _tagSubscription{}
         , _equipment{}
         , _bag{}
-        , _pendingStateBytes{}
+        , _restore{}
         , _bStarted{ SW_FALSE }
         , _itemReceiverPort{}
         , _commandReceiverPort{}
@@ -80,7 +80,7 @@ namespace sw
         if ( pAppearance != nullptr && pAppearance->computeSpec( spec ) )
             setCharacterSpec( spec );
         rebuildCharacter( getOwner()->getTags() );
-        (void)applyPendingState();
+        (void)_restore.open( *this ); // 카탈로그가 선 뒤라야 칸을 id 로 찾는다
         updateAppearance();
     }
 
@@ -298,7 +298,7 @@ namespace sw
             io.value( _bag );
             return;
         }
-        // 지역 사본에 읽고 끝까지 맞으면 바꾼다(반쯤 읽은 장비를 남기지 않는다). 카탈로그가 선 뒤에만 읽는다(`applyPendingState`).
+        // 지역 사본에 읽고 끝까지 맞으면 바꾼다(반쯤 읽은 장비를 남기지 않는다). 카탈로그가 선 뒤에만 읽는다(`_restore`).
         if ( io.check( _bStarted == SW_TRUE ) == false )
             return;
         uint32 count = 0;
@@ -335,22 +335,9 @@ namespace sw
         _bag = std::move( bag );
     }
 
-    void CharacterEquipmentComponent::restoreState( vector<uint8>&& bytes )
+    void CharacterEquipmentComponent::onStateApplied( bool bRestored )
     {
-        _pendingStateBytes = std::move( bytes );
-        if ( _bStarted == SW_TRUE && applyPendingState() )
+        if ( bRestored )
             updateAppearance();
-    }
-
-    bool CharacterEquipmentComponent::applyPendingState()
-    {
-        if ( _pendingStateBytes.empty() )
-            return false;
-        Archive    archive( _pendingStateBytes.data(), static_cast<uint64>( _pendingStateBytes.size() ) );
-        const bool bRead = StateIO::readInPlace( *this, archive );
-        _pendingStateBytes.clear();
-        if ( bRead == false )
-            SW_LOG_WARNING_ID( "CharacterEquipment.StateNotRead", "Equipment state of '%#' did not read - keeping the current equipment", getOwner() != nullptr ? getOwner()->getName().c_str() : "?" );
-        return bRead;
     }
 } // namespace sw

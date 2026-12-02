@@ -12,6 +12,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -93,11 +94,11 @@ namespace sw
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
 
         /** @brief `ComponentStateCodec` 계약 — 장비 칸(칸 이름 + 인스턴스)과 가방입니다. 읽기는 아이템 카탈로그가 선 뒤(`onBeginPlay`)에만 된다. */
-        void serializeState( StateIO& io );
-        /** @brief 저장한 상태를 받습니다. 시작 전이면 보관했다가 `onBeginPlay` 가 겁니다. 읽지 못하면 알리고 지금 상태를 그대로 둡니다. */
-        void restoreState( vector<uint8>&& bytes );
-        /** @brief 시작 전에 받아 보관한 상태입니다(`ComponentStateCodec` 계약 — 있으면 그것이 곧 상태다). */
-        const vector<uint8>& getPendingStateBytes() const { return _pendingStateBytes; }
+        SW_DECLARE_STATE_IO_IN_PLACE();
+        /** @brief 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 가 연다. */
+        SW_DEFERRED_STATE_RESTORE( _restore );
+        /** @brief 되돌린 차림을 외형에 다시 빌려 줍니다. */
+        void onStateApplied( bool bRestored ) override;
 
     private:
         /** @brief 오브젝트의 태그가 바뀌었습니다(`GameObjectEvents::_tagsChanged`). */
@@ -106,8 +107,6 @@ namespace sw
         void rebuildCharacter( const TagContainer& ownerTags );
         /** @brief 외형에 장비를 다시 빌려 줍니다 — 장비의 판이 바뀌었으면 다시 해석한다. */
         void updateAppearance();
-        /** @brief 보관한 상태를 겁니다. 건 것이 없으면 false 입니다. */
-        bool applyPendingState();
         /** @brief 입구를 지난 명령을 적용하고 버린 조각을 월드에 놓습니다(`applyCommand` 와 재생이 함께 쓴다). */
         InventoryCommandResult runCommand( const InventoryCommand& command );
         /** @brief 가방에 아이템 인스턴스를 넣습니다. 시작 전이거나 자리가 없으면 false 입니다(게임 안 주기 포트 · 버린 조각 돌려주기만 쓴다). */
@@ -123,7 +122,7 @@ namespace sw
         Subscription                           _tagSubscription;
         SW_CODEC_STATE Equipment               _equipment;
         SW_CODEC_STATE Inventory               _bag;
-        SW_TRANSIENT vector<uint8> _pendingStateBytes; ///< 시작 전에 받은 상태(`restoreState`)
+        SW_CODEC_STATE DeferredStateRestore    _restore; ///< 시작 전에 받은 상태
         PROPERTY( Category = "Equipment", DisplayName = "Bag Slots", Min = 1, Max = 256, Tooltip = "Item instances the character carries besides what it wears" )
         int32 _bagSlotCount{ 16 };
         PROPERTY( Category = "Equipment", DisplayName = "Bag Max Weight", Min = 0.0, Tooltip = "Most weight the bag carries (0: no limit)" )
