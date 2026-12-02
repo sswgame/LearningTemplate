@@ -331,6 +331,16 @@ namespace sw
         return true;
     }
 
+    bool PairedAnimationSession::captureResumeSnapshot( PairedAnimationSessionSnapshot& outSnapshot ) const
+    {
+        // 첫 갱신 전이면 예측도 애니메이터 시각도 0 이다. 끝에 닿은 세션은 다음 갱신이 끝내고, 복원은 끝 시각을 받지 않는다.
+        // shortcut: 끝 직전 프레임에 뜬 키는 세션 없이 복원돼 종료 상태 크로스페이드를 건너뛴다. 끝 시각 복원(끝내기만 하는 판)이 필요해지면 넓힌다.
+        if ( captureSnapshot( outSnapshot ) == false || _predictedAnchorTime + MathUtil::kCoarseEpsilon >= _def->getDuration().toSecondsFloat32() )
+            return false;
+        outSnapshot._anchorTime = _predictedAnchorTime;
+        return true;
+    }
+
     PairedAnimationStartResult PairedAnimationSession::restore( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding, const PairedAnimationSessionSnapshot& snapshot )
     {
         // 1) 바인딩 · 참가자 · 공유 알림 대상 — `start` 와 같은 검사다.
