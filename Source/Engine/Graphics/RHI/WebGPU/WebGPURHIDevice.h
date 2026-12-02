@@ -262,11 +262,11 @@ namespace sw
         [[nodiscard]] bool createSurface( WGPUInstance instance, WGPUAdapter adapter, const RHISwapChainDesc& desc );
         /** @brief 표면을 이 크기로 구성합니다. 0 크기(최소화)는 구성을 미룬다. */
         [[nodiscard]] bool configure( WGPUDevice device, RHILogicalExtent extent, bool bVSync );
-        /** @brief 이번 프레임의 텍스처를 받습니다. 낡았으면 다시 구성하고 이번 프레임은 false 입니다(그 창의 그리기를 건너뛴다). */
+        /** @brief 이번 프레임의 텍스처를 받습니다. 같은 프레임에 다시 부르면 처음 결과를 돌려준다. 낡았으면 다시 구성하고 이번 프레임은 false 입니다(그 창의 그리기를 건너뛴다). */
         [[nodiscard]] bool acquire( WGPUDevice device );
         /** @brief 받은 텍스처를 표시합니다(브라우저는 프레임 콜백이 끝나면 스스로 표시한다). */
         void present();
-        /** @brief 받은 텍스처와 뷰를 놓습니다(프레임 끝). */
+        /** @brief 받은 텍스처와 뷰를 놓고 다음 프레임이 다시 받게 합니다(프레임 끝 — 받다 실패한 창도 부른다). */
         void releaseCurrent();
         /** @brief 표면을 놓습니다. */
         void destroy();
@@ -284,9 +284,10 @@ namespace sw
         WGPUTextureFormat      _format;
         RHIFormat              _rhiFormat;
         RHISurfaceRotation     _rotation; ///< 늘 Identity 다. 이미지 크기는 여기서만 나온다(`getImageExtent`)
-        uint8                  _bConfigured : 1;
-        uint8                  _bVSync      : 1;
-        [[maybe_unused]] uint8 _reserved    : 6;
+        uint8                  _bConfigured   : 1;
+        uint8                  _bVSync        : 1;
+        uint8                  _bAcquireTried : 1; ///< 이번 프레임에 받기를 물었다(성공 여부와 무관). `releaseCurrent` 가 끈다
+        [[maybe_unused]] uint8 _reserved      : 5;
     };
 
     /**
