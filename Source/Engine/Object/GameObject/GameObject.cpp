@@ -638,9 +638,9 @@ namespace sw
         return storage;
     }
 
-    void GameObject::giveFreshLocalID( Component* pComp )
+    void GameObject::freezeAddedLocalID( Component* pComp )
     {
-        ComponentStableKey::assignFreshLocalID( pComp );
+        ComponentStableKey::freezeLocalID( pComp );
     }
 
     void GameObject::attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, Duration tickInterval )
