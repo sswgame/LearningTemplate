@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    /** @brief 주 시점의 정착 값 한 벌입니다. */
+    /** @brief 렌더러의 정착 값 한 벌입니다. 시간 누적 칸은 그린 뷰 모두에서, 나머지는 주 시점에서 모은다(`FrameRenderer::getConvergenceSample`). */
     struct SW_API RenderConvergenceSample
     {
         uint32  _stillFrameCount{ 0 };    ///< 이어진 정지 프레임 수(TAA 기록이 쌓인 프레임)
@@ -33,13 +33,13 @@ namespace sw
         float32 _exposureAdaptationEv{ 0.0f };
         uint32  _giAccumulatedFrames{ 0 };          ///< 실시간 프로브 GI 기록이 지금 입력에 수렴한 프레임 수(`RealtimeProbeAccumulation`) — 정착 조건의 진척. 실시간 볼륨이 없으면 0
         float32 _giError{ 0.0f };                   ///< 실시간 프로브 GI 기록에 남은 옛 값의 몫(0 이면 다 바뀌었다). 실시간 볼륨이 없으면 0
-        uint32  _cameraStillFrameCount{ 0 };        ///< 카메라만 서 있던 이어진 프레임 수(TAA 기록이 쌓인 프레임 — 물체 움직임은 보지 않는다)
-        uint32  _temporalJitterPhase{ 0 };          ///< 다음 프레임의 TAA 지터 표본 번호(`TemporalJitterSequence::getNextSampleIndex`). 0 이면 바퀴의 처음이다
-        uint8   _bTemporalAccumulation{ SW_FALSE }; ///< 이번 프레임 주 시점이 TAA 나 볼륨 구름을 쌓았다(`FrameViewTarget::hasWrittenAttachmentHistory`). 아니면 TAA 조건은 해당 없음이다
+        uint32  _cameraStillFrameCount{ 0 };        ///< 카메라만 서 있던 이어진 프레임 수(TAA 기록이 쌓인 프레임 — 물체 움직임은 보지 않는다). 시간 누적을 쌓는 뷰들 가운데 가장 짧은 것
+        uint32  _temporalJitterPhase{ 0 };          ///< 다음 프레임의 TAA 지터 표본 번호(`TemporalJitterSequence::getNextSampleIndex`)의 뷰들 가운데 가장 큰 값. 0 이면 모든 뷰가 바퀴의 처음이다
+        uint8   _bTemporalAccumulation{ SW_FALSE }; ///< 이번 프레임 그린 뷰 하나라도 TAA 나 볼륨 구름을 쌓았다(`FrameViewTarget::hasTemporalAccumulation`). 아니면 TAA 조건은 해당 없음이다
         uint8   _bAutoExposure{ SW_FALSE };         ///< 이번 프레임 주 시점이 노출을 쟀다(`FrameViewTarget::_autoExposureHistory`). 아니면 노출 조건은 해당 없음이다
         uint8   _bRealtimeGI{ SW_FALSE };           ///< 이번 프레임에 실시간 프로브를 갱신했다(`RealtimeProbeUpdater::isActive`). 아니면 실시간 GI 조건은 해당 없음이다
 
-        /** @brief 렌더 스레드가 주 시점의 이번 값을 올립니다(엔진 범위 서브시스템이 든다 — `RenderConvergence.cpp`). */
+        /** @brief 렌더 스레드가 이번 값을 올립니다(엔진 범위 서브시스템이 든다 — `RenderConvergence.cpp`). */
         static void publish( const RenderConvergenceSample& sample );
         /** @brief 게임 스레드가 마지막으로 올린 값을 읽습니다. */
         [[nodiscard]] static RenderConvergenceSample readPublished();
@@ -64,6 +64,11 @@ namespace sw
         [[nodiscard]] AutomationReadiness evaluateAutoExposure( float32 maxErrorEv ) const;
         /** @brief 실시간 GI 정착 조건(`RenderRealtimeGI`)입니다 — 실시간 볼륨을 갱신하지 않으면 해당 없음, 오차가 @p maxError 이하면 준비됨, 아니면 진행 중(진척은 쌓인 프레임 수). */
         [[nodiscard]] AutomationReadiness evaluateRealtimeGI( float32 maxError ) const;
+        /**
+         * @brief 시간 누적을 쌓는 뷰 하나를 시간 누적 칸에 더합니다 — 카메라 정지 프레임은 뷰들의 최소, 지터 위상은 최대(모두 0 이어야 0)로 모은다(`FrameRenderer::getConvergenceSample`).
+         * @details 주 시점만 보면 늦게 생긴 추가 뷰(에디터 게임 뷰)의 TAA 가 덜 쌓이거나 다른 위상에서 찍혀, 같은 사진이 앞선 단계에 따라 가장자리에서 갈린다.
+         */
+        void addTemporalView( uint32 cameraStillFrameCount, uint32 nextJitterSampleIndex );
 
         // 아래는 정착 값의 갱신과 판정인 순수 함수다(단위 테스트가 바로 부른다).
         /** @brief 이번 프레임의 정지 프레임 수입니다. 기록을 버렸거나 카메라 · 물체가 움직였으면 0, 아니면 하나 늘린다(카메라 정지 프레임은 @p bObjectMotion 을 false 로 넘긴다). */

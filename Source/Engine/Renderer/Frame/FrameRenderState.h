@@ -317,6 +317,11 @@ namespace sw
         /** @brief 렌더러 시간입니다(`executePacket` 이 그리는 프레임마다 한 번 나아가게 한다). */
         RenderFrameClock _frameClock{};
         /**
+         * @brief 모든 뷰가 함께 쓰는 TAA 지터 위상입니다. 시계와 같은 자리에서 프레임마다 한 칸 나아가고, 원점은 주 시점이 기록을 버린 프레임에 옮긴다(`FrameRecorder::applyViewProjection`).
+         * @details 뷰마다 두면 늦게 생긴 추가 뷰의 위상이 주 시점과 어긋나 사진 앞 정착이 모든 뷰의 바퀴 처음을 함께 볼 수 없다(`TemporalJitterSequence` 머리말).
+         */
+        TemporalJitterSequence _temporalJitter{};
+        /**
          * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. 컴퓨트 프리패스(`FramePrepass` — 컬링 · 모프 · 마커)와 그래프의 그래픽스 패스(`FrameRecorder::bindForDraw`)가 함께 u4 로 쓴다.
          * @details 프리패스가 프레임 앞에서 선택을 올리고(`updateControl`) 앞 프레임들의 기록을 로그로 내며(`poll`), 프리패스 끝에서 되읽기를 요청한다 — 그래픽스 패스의 기록은 다음 프레임의 사본에 실린다(누적 카운터라 잃지 않는다).
          *          꺼져 있으면 비어 있다.

@@ -787,7 +787,7 @@ namespace sw
         if ( bMainDrew )
         {
             FrameFog::publishMainVolumeState( _pFrameRenderer->getFogVolumeState() );
-            RenderConvergenceSample::publish( _pFrameRenderer->getMainConvergenceSample() ); // 사진 앞 렌더 정착 조건(`RenderConvergence.cpp`)
+            RenderConvergenceSample::publish( _pFrameRenderer->getConvergenceSample() ); // 사진 앞 렌더 정착 조건(`RenderConvergence.cpp`)
         }
 
         // 미리보기 씬(에디터 툴 창)은 씬마다의 렌더러로 자기 타깃에 그린다(`OffscreenSceneRenderers` — 캡처와 같은 길). 사라진 씬의 렌더러는 그 씬과 함께 내린다.

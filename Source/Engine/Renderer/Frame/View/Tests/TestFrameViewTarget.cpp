@@ -34,6 +34,38 @@ SW_TEST_CASE( FrameViewTargetTest, SkippedFrameResetsHistory )
     SW_EXPECT_TRUE( view._bHistoryReset == SW_FALSE );
 }
 
+/**
+ * @brief [FrameViewTargetTest] 사진 앞 정착은 한 번 건너뛰고 다시 매 프레임 그리는 뷰는 기다리고, 그릴 때마다 건너뛴 프레임 뒤인 뷰(갱신 주기를 낮춘 CCTV)는 기다리지 않는다
+ * @details 갱신 주기를 낮춘 뷰는 그릴 때마다 기록을 버려 정지 프레임이 늘 0 이다. 기다리면 정착이 서지 않는다.
+ *          변이: 건너뛴 프레임 뒤를 한 번만 보고 빼면 둘째 단언(렌더 텍스처를 한 프레임 기다린 뷰)이 진다. 빼지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewTargetTest, IntermittentViewIsNotWaitedFor )
+{
+    FrameViewTarget view;
+    view._bRenderThisFrame                                 = SW_TRUE;
+    view._listAttachmentHistory.emplace_back()._attachment = hashed_string( "TAAColor" );
+    FrameViewHistory& taaHistory                           = *view.findAttachmentHistory( hashed_string( "TAAColor" ) );
+    view.beginViewHistory();
+    taaHistory.markWritten();
+    SW_EXPECT_TRUE( view.hasTemporalAccumulation() ); // 처음 그린 프레임(정지 프레임 0 — 기다린다)
+
+    view.markFrameSkipped(); // 렌더 텍스처를 한 프레임 기다렸다
+    view.beginViewHistory();
+    taaHistory.markWritten();
+    SW_EXPECT_TRUE( view.hasTemporalAccumulation() );
+    view.beginViewHistory();
+    taaHistory.markWritten();
+    SW_EXPECT_TRUE( view.hasTemporalAccumulation() );
+
+    view.markFrameSkipped(); // 이제부터 두 프레임에 한 번 그린다
+    view.beginViewHistory();
+    taaHistory.markWritten();
+    view.markFrameSkipped();
+    view.beginViewHistory();
+    taaHistory.markWritten();
+    SW_EXPECT_FALSE( view.hasTemporalAccumulation() );
+}
+
 /** @brief [FrameViewTargetTest] 볼륨 구름 기록은 지난 프레임이 구름을 그렸을 때만 잇는다 — 다시 켠 첫 프레임 · 건너뛴 프레임 뒤는 버린다 */
 SW_TEST_CASE( FrameViewTargetTest, SkyCloudHistoryResetsWhenCloudsDidNotRun )
 {

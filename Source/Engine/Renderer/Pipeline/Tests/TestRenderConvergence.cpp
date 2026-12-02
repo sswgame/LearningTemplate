@@ -4,6 +4,7 @@
 #include "Core/TestFramework/TestCaseRegistration.h"
 
 #include "Engine/Renderer/Frame/View/RenderConvergenceSample.h"
+#include "Engine/Renderer/Frame/View/TemporalJitterSequence.h"
 
 using namespace sw;
 
@@ -84,6 +85,37 @@ SW_TEST_CASE( RenderConvergenceTest, TemporalAccumulationWaitsForTheJitterCycleS
     sample._cameraStillFrameCount = 24;
     sample._temporalJitterPhase   = 0;
     SW_EXPECT_FALSE( sample.evaluateTemporalAccumulation( 16 ).isWaiting() );
+}
+
+/**
+ * @brief [RenderConvergenceTest] 주 시점보다 늦게 생긴 추가 뷰(에디터 게임 뷰)도 TAA 조건이 기다린다 — 카메라 정지 프레임은 뷰들의 최소이고, 지터 위상은 렌더러 하나라 두 뷰가 같은 프레임에 바퀴 처음에 닿는다
+ * @details 프레임 흐름은 `FrameRenderer`(프레임마다 `advanceFrame`, 주 시점의 첫 프레임에 `restart`)와 `getConvergenceSample` 을 그대로 따른다.
+ *          주 시점은 16 프레임에 문턱과 위상 0 을 모두 채우지만 추가 뷰는 그때 정지 프레임이 11 이라, 둘 다 채우는 다음 바퀴 처음(24)에 선다.
+ *          변이: 주 시점만 더하면 16 에 서서 단언이 진다.
+ */
+SW_TEST_CASE( RenderConvergenceTest, TemporalAccumulationWaitsForLateExtraView )
+{
+    constexpr uint32       kMinStillFrames = 16;
+    constexpr uint32       kExtraViewFrame = 5; // 추가 뷰가 생긴 프레임(주 시점 기준)
+    TemporalJitterSequence jitter;
+    uint32                 mainStill  = 0;
+    uint32                 extraStill = 0;
+    uint32                 readyFrame = 0;
+    for ( uint32 frame = 0; frame < 64u && readyFrame == 0; ++frame )
+    {
+        jitter.advanceFrame();
+        if ( frame == 0 )
+            jitter.restart(); // 주 시점의 첫 프레임은 기록을 버린다
+        mainStill  = RenderConvergenceSample::advanceStillFrames( mainStill, frame == 0, true, false );
+        extraStill = RenderConvergenceSample::advanceStillFrames( extraStill, frame <= kExtraViewFrame, true, false );
+        RenderConvergenceSample sample{};
+        sample.addTemporalView( mainStill, jitter.getNextSampleIndex( TemporalJitterSequence::kSampleCount ) );
+        if ( frame >= kExtraViewFrame )
+            sample.addTemporalView( extraStill, jitter.getNextSampleIndex( TemporalJitterSequence::kSampleCount ) );
+        if ( sample.evaluateTemporalAccumulation( kMinStillFrames ).isWaiting() == false )
+            readyFrame = frame;
+    }
+    SW_EXPECT_EQUAL( 24u, readyFrame );
 }
 
 /** @brief [RenderConvergenceTest] 실시간 GI 조건은 실시간 볼륨이 없으면 해당 없음, 오차가 문턱 이하면 준비됨, 위면 진행 중이고 프레임이 쌓이면 진척이 바뀐다 */

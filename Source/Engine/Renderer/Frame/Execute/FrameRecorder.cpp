@@ -639,13 +639,16 @@ namespace sw
         const RenderGraphPassDesc* pJitterPass    = _pipelineResource.findTemporalJitterPass();
         const FrameViewHistory*    pJitterHistory = pJitterPass != nullptr ? findPassHistory( view, *pJitterPass ) : nullptr;
         const bool                 bJitter        = pJitterHistory != nullptr && pJitterHistory->isWritten() && pJitterHistory->isReset() == false;
-        if ( bJitter == false )
-            view._temporalJitter.restart(); // 기록이 새로 시작하면 지터도 첫 표본부터 — 그 전에 흐른 프레임 수(앞 씬 · 대기)가 그림을 바꾸지 않는다
+        // 주 시점의 TAA 기록이 새로 시작하면 렌더러의 지터 위상도 첫 표본부터다. 그 전에 흐른 프레임 수(앞 씬 · 대기)가 그림을 바꾸지 않는다.
+        // 쉬던 TAA 가 다시 도는 프레임도 기록을 버리므로 여기에 든다. TAA 가 없는 주 시점은 원점을 옮기지 않는다(옮기면 추가 뷰의 지터가 한 표본에 묶인다).
+        // 추가 뷰는 원점을 옮기지 않고 같은 위상을 따른다. 늦게 생긴 뷰도 주 시점과 같은 프레임에 바퀴 처음에 닿아 사진 앞 정착이 모두를 함께 기다릴 수 있다.
+        if ( &view == _pMainView && pJitterHistory != nullptr && pJitterHistory->isWritten() && pJitterHistory->isReset() )
+            _state._temporalJitter.restart();
         // 지터는 렌더 공간 픽셀이다. 시간 업스케일이면 출력 픽셀마다 표본이 모이게 바퀴를 늘린다(`TemporalJitterSequence::computePhaseCount`).
-        const float32 renderScale = pool.getOutputWidth() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getOutputWidth() ) : 1.0f;
-        // 디더 문턱 오프셋은 이번 표본 번호로 정한다(advance 가 번호를 넘기기 전에 읽는다). TAA 가 없는 뷰는 0 이라 문턱이 고정이다.
-        const float32  ditherShift = bJitter ? TemporalJitterSequence::getDitherOffset( view._temporalJitter.getNextSampleIndex() ) : 0.0f;
-        const float2   ndcJitter   = bJitter ? view._temporalJitter.advance( pool.getWidth(), pool.getHeight(), TemporalJitterSequence::computePhaseCount( renderScale ) ) : float2{};
+        // 디더 문턱 오프셋도 이번 표본 번호로 정한다. TAA 가 없는 뷰는 0 이라 문턱이 고정이다.
+        const uint32   sampleIndex = _state._temporalJitter.getSampleIndex( view.computeTemporalJitterPhaseCount() );
+        const float32  ditherShift = bJitter ? TemporalJitterSequence::getDitherOffset( sampleIndex ) : 0.0f;
+        const float2   ndcJitter   = bJitter ? TemporalJitterSequence::computeNdcOffset( sampleIndex, pool.getWidth(), pool.getHeight() ) : float2{};
         const float4x4 raster      = TemporalJitterSequence::applyToViewProjection( viewProj, ndcJitter );
         context._passValues.setMatrix( passConstantNames().get( PassConstant::ViewProj ), raster );
         // 역행렬은 여기서만 만든다. 디퍼드 조명이 깊이에서 월드 위치를 복원하는 데 쓰는데,

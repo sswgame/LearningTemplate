@@ -387,6 +387,7 @@ namespace sw
 
         // 그리는 프레임마다 렌더러 시계를 한 번 민다. 결정적 실행은 고정 프레임 시간으로 나아간다(LOD 전환 · 인스턴스 회전 · 모프가 같은 값을 본다).
         _state._frameClock.advance( FrameTimeMode::current().getFixedFrameDelta().toSecondsFloat32() );
+        _state._temporalJitter.advanceFrame();
         _pDevice                               = pDevice;
         _state._outputRenderTarget             = packet._outputRenderTarget;
         _state._extractedAttachment            = packet._extractedAttachment;
@@ -1634,6 +1635,29 @@ namespace sw
         _postProcessMaterials.prepareView( phase, view );
     }
 
+    RenderConvergenceSample FrameRenderer::getConvergenceSample() const
+    {
+        const FrameViewTarget&  mainView = _state.getMainView();
+        RenderConvergenceSample sample{};
+        sample._stillFrameCount      = mainView._stillFrameCount;
+        sample._exposureErrorEv      = mainView._exposureErrorEv;
+        sample._exposureAdaptationEv = mainView._exposureAdaptationEv;
+        sample._giAccumulatedFrames  = _state._probeUpdater.getAccumulatedFrames();
+        sample._giError              = _state._probeUpdater.getError();
+        sample._bAutoExposure        = mainView._autoExposureHistory.isWritten() ? SW_TRUE : SW_FALSE;
+        sample._bRealtimeGI          = _state._probeUpdater.isActive() ? SW_TRUE : SW_FALSE;
+        // 시간 누적은 기록 첨부(TAA · 볼륨 구름 · XML 이 더한 것)다. 쌓이는 뷰 모두의 카메라 정지 프레임 · 지터 위상을 기다린다. 갱신 주기를 낮춘 추가 뷰만 뺀다.
+        // 주 시점은 늘 기다린다(건너뛴 프레임이 잇달아도 정지 프레임이 0 이라 기다리는 쪽이 맞다).
+        sample._cameraStillFrameCount = mainView._cameraStillFrameCount;
+        for ( const unique_ptr<FrameViewTarget>& pView : _state._listView )
+        {
+            const bool bWaited = pView.get() == &mainView ? pView->hasWrittenAttachmentHistory() : pView->hasTemporalAccumulation();
+            if ( bWaited )
+                sample.addTemporalView( pView->_cameraStillFrameCount, _state._temporalJitter.getNextSampleIndex( pView->computeTemporalJitterPhaseCount() ) );
+        }
+        return sample;
+    }
+
     void FrameRenderer::discardViewTargets()
     {
         releaseExtraViews();
@@ -1646,6 +1670,8 @@ namespace sw
         // 멤버를 하나씩 되돌리지 않는다: 그 목록은 새 기록 멤버를 빠뜨린다(지터 순번이 그랬다 — 골든이 체인 위치에 따라 1.8 % 갈렸다).
         mainView.~FrameViewTarget();
         sw_placement_new( &mainView ) FrameViewTarget{};
+        // 지터 위상도 처음으로 — TAA 가 없는 주 시점은 원점을 옮기지 않으므로, 추가 뷰의 위상이 앞 단계에서 흐른 프레임 수를 따르지 않게 여기서 정한다.
+        _state._temporalJitter.restart();
         // 뷰 밖의 시간 누적(실시간 GI 프로브)도 버린다. 남기면 사진이 앞 단계 · 앞 실행에서 쌓인 GI 에 따라 갈린다. 무엇을 버릴지는 기능 표의 한 칸이 정한다.
         runFeaturePhase( FrameFeaturePhase::DiscardHistory, _pDevice );
     }

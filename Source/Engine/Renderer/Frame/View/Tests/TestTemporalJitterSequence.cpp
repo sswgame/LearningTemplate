@@ -61,10 +61,9 @@ SW_TEST_CASE( TemporalJitterSequenceTest, VelocityExcludesJitter )
         float3{ 1.5f, -0.25f,  3.0f},
         float3{-2.0f,   1.0f, 20.0f},
     };
-    TemporalJitterSequence jitter;
-    for ( uint32 frame = 0; frame < TemporalJitterSequence::kSampleCount; ++frame )
+    for ( uint32 sampleIndex = 0; sampleIndex < TemporalJitterSequence::kSampleCount; ++sampleIndex )
     {
-        const float2   ndcOffset = jitter.advance( 1280u, 720u, TemporalJitterSequence::kSampleCount );
+        const float2   ndcOffset = TemporalJitterSequence::computeNdcOffset( sampleIndex, 1280u, 720u );
         const float4x4 raster    = TemporalJitterSequence::applyToViewProjection( viewProj, ndcOffset );
         SW_EXPECT_TRUE( ndcOffset._x != 0.0f || ndcOffset._y != 0.0f );
         for ( const float3& point : arrPoint )
@@ -84,33 +83,52 @@ SW_TEST_CASE( TemporalJitterSequenceTest, VelocityExcludesJitter )
 /** @brief [TemporalJitterSequenceTest] 지터는 한 픽셀 안이다(NDC 로 2 / 크기 이하), 크기가 없으면 지터도 없다. */
 SW_TEST_CASE( TemporalJitterSequenceTest, NdcOffsetIsWithinOnePixel )
 {
-    TemporalJitterSequence jitter;
-    for ( uint32 frame = 0; frame < TemporalJitterSequence::kSampleCount; ++frame )
+    for ( uint32 sampleIndex = 0; sampleIndex < TemporalJitterSequence::kSampleCount; ++sampleIndex )
     {
-        const float2 ndcOffset = jitter.advance( 640u, 360u, TemporalJitterSequence::kSampleCount );
+        const float2 ndcOffset = TemporalJitterSequence::computeNdcOffset( sampleIndex, 640u, 360u );
         SW_EXPECT_TRUE( MathUtil::abs( ndcOffset._x ) <= 1.0f / 640.0f );
         SW_EXPECT_TRUE( MathUtil::abs( ndcOffset._y ) <= 1.0f / 360.0f );
     }
-    const float2 none = jitter.advance( 0u, 0u, TemporalJitterSequence::kSampleCount );
+    const float2 none = TemporalJitterSequence::computeNdcOffset( 3u, 0u, 0u );
     SW_EXPECT_TRUE( none._x == 0.0f && none._y == 0.0f );
 }
 
-/** @brief [TemporalJitterSequenceTest] 다시 시작하면 앞서 흐른 표본 수와 상관없이 첫 표본부터 같은 순서다 — 앞 씬의 프레임 수가 다음 씬의 그림을 바꾸지 않는다. */
+/** @brief [TemporalJitterSequenceTest] 다시 시작하면 앞서 흐른 프레임 수와 상관없이 다음 프레임이 표본 0 이고 차례대로 돈다 — 앞 씬의 프레임 수가 다음 씬의 그림을 바꾸지 않는다. */
 SW_TEST_CASE( TemporalJitterSequenceTest, RestartBeginsAtFirstSample )
 {
-    TemporalJitterSequence fresh;
-    TemporalJitterSequence used;
+    TemporalJitterSequence jitter;
     for ( uint32 frame = 0; frame < 5u; ++frame )
     {
-        (void)used.advance( 640u, 360u, TemporalJitterSequence::kSampleCount );
+        jitter.advanceFrame();
     }
-    used.restart();
-    for ( uint32 frame = 0; frame < TemporalJitterSequence::kSampleCount; ++frame )
+    jitter.restart();
+    SW_EXPECT_EQUAL( 0u, jitter.getNextSampleIndex( TemporalJitterSequence::kSampleCount ) );
+    for ( uint32 frame = 0; frame < TemporalJitterSequence::kSampleCount * 2u; ++frame )
     {
-        const float2 expected = fresh.advance( 640u, 360u, TemporalJitterSequence::kSampleCount );
-        const float2 actual   = used.advance( 640u, 360u, TemporalJitterSequence::kSampleCount );
-        SW_EXPECT_TRUE( expected._x == actual._x && expected._y == actual._y );
+        jitter.advanceFrame();
+        SW_EXPECT_EQUAL( frame % TemporalJitterSequence::kSampleCount, jitter.getSampleIndex( TemporalJitterSequence::kSampleCount ) );
     }
+}
+
+/**
+ * @brief [TemporalJitterSequenceTest] 위상은 렌더러에 하나라 언제 생긴 뷰든 같은 바퀴 길이면 같은 표본을 쓰고, 바퀴 길이가 다른 뷰는 두 길이의 최소공배수마다 함께 처음에 닿는다
+ * @details 사진 앞 정착이 모든 뷰의 다음 표본 0 을 함께 기다리므로, 함께 0 이 되는 프레임이 늘 있어야 한다. 원점 바로 앞 프레임의 번호(부호 없는 -1)도 2 의 거듭제곱 바퀴에서는 마지막 표본이다.
+ */
+SW_TEST_CASE( TemporalJitterSequenceTest, ViewsWithDifferentCyclesMeetAtTheCycleStart )
+{
+    TemporalJitterSequence jitter;
+    jitter.restart();
+    SW_EXPECT_EQUAL( TemporalJitterSequence::kSampleCount - 1u, jitter.getSampleIndex( TemporalJitterSequence::kSampleCount ) );
+    uint32 sharedStartCount = 0;
+    for ( uint32 frame = 0; frame < 32u * 3u; ++frame )
+    {
+        jitter.advanceFrame();
+        const bool bShortCycleStart = jitter.getNextSampleIndex( TemporalJitterSequence::kSampleCount ) == 0u;
+        const bool bLongCycleStart  = jitter.getNextSampleIndex( 32u ) == 0u;
+        SW_EXPECT_TRUE( bLongCycleStart == false || bShortCycleStart ); // 32 의 처음은 늘 8 의 처음이다
+        sharedStartCount += bLongCycleStart ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( 3u, sharedStartCount );
 }
 
 /** @brief [TemporalJitterSequenceTest] 시간 업스케일의 바퀴 표본 수는 8 / 배율²(올림)이고 8 .. 64 로 잘린다 — 배율 1 이면 업스케일 없는 8 이다 */
@@ -141,12 +159,14 @@ SW_TEST_CASE( TemporalJitterSequenceTest, DitherOffsetCoversEighthsFromZero )
 SW_TEST_CASE( TemporalJitterSequenceTest, LongerCycleWrapsAtPhaseCount )
 {
     TemporalJitterSequence jitter;
-    const float2           first = jitter.advance( 640u, 360u, 32u );
+    jitter.restart();
+    jitter.advanceFrame();
+    SW_EXPECT_EQUAL( 0u, jitter.getSampleIndex( 32u ) );
     for ( uint32 frame = 1; frame < 32u; ++frame )
     {
-        (void)jitter.advance( 640u, 360u, 32u );
+        jitter.advanceFrame();
+        SW_EXPECT_EQUAL( frame, jitter.getSampleIndex( 32u ) );
     }
-    const float2 wrapped = jitter.advance( 640u, 360u, 32u );
-    SW_EXPECT_NEAR( first._x, wrapped._x, 1.0e-7f );
-    SW_EXPECT_NEAR( first._y, wrapped._y, 1.0e-7f );
+    jitter.advanceFrame();
+    SW_EXPECT_EQUAL( 0u, jitter.getSampleIndex( 32u ) );
 }
