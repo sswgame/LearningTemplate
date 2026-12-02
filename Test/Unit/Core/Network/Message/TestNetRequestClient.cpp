@@ -208,7 +208,7 @@ SW_TEST_CASE( NetRequestTest, RequestTimeoutAboveServerLimitIsRefused )
     SW_EXPECT_TRUE( rig.send( rig._pair._clientHandle, 1, vector<uint8>{ 2 }, params, overLog ) != 0 );
     // 클라이언트 API 로는 못 만드는 와이어 값 — 시한 칸이 uint64 최댓값이다(밀리초를 나노초로 곱하면 감긴다).
     BitWriter writer;
-    writer.writeVarUint( 77 );
+    writer.writeVarUint( uint64{ 77 } );
     writer.writeBits( 1, 16 );
     writer.writeVarUint( ~uint64{ 0 } );
     writer.writeBool( false );
