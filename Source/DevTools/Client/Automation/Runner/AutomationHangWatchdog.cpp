@@ -266,8 +266,8 @@ namespace sw
         // 크래시와 같은 할당 없는 기록 — 컨텍스트 파일(`Scenario` 키)과 빵부스러기 파일.
         if ( _settings._pCrashHandler != nullptr )
         {
-            _settings._pCrashHandler->addBreadcrumb( "[Scenario] hang watchdog fired" );
-            _settings._pCrashHandler->reportHang( "ScenarioHang" ); // 컨텍스트 + (Windows) 모든 스레드의 미니덤프 — 어디서 멈췄는지는 덤프가 말한다
+            (void)_settings._pCrashHandler->addBreadcrumbWithoutWaiting( "[Scenario] hang watchdog fired" ); // 멈춘 게임 스레드가 빵부스러기 잠금을 쥐고 섰을 수 있다
+            _settings._pCrashHandler->reportHang( "ScenarioHang" );                                          // 컨텍스트 + (Windows) 모든 스레드의 미니덤프 — 어디서 멈췄는지는 덤프가 말한다
         }
         // 로거를 거치지 않는다(비동기 로거는 크래시 직전 줄을 잃는다) — stderr 에 직접 적고 비운다.
         (void)std::fputs( "\n[Scenario] ERROR hang watchdog: the runner did not end the scenario in time - report written, exiting. Last position: ", stderr );

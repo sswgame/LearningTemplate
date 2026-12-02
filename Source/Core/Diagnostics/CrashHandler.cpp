@@ -65,6 +65,11 @@ namespace sw
         _ring.push( fixed_string<kMaxLength>( text.size() < kMaxLength ? text : text.substr( 0, kMaxLength - 1 ) ) );
     }
 
+    bool CrashBreadcrumbRing::addWithoutWaiting( string_view text )
+    {
+        return _ring.tryPushWithoutWaiting( fixed_string<kMaxLength>( text.size() < kMaxLength ? text : text.substr( 0, kMaxLength - 1 ) ) );
+    }
+
     uint32 CrashBreadcrumbRing::writeText( utf8* pOutText, uint32 capacity ) const
     {
         if ( pOutText == nullptr || capacity == 0 )
@@ -154,6 +159,11 @@ namespace sw
     void CrashHandler::addBreadcrumb( string_view text )
     {
         _breadcrumbRing.add( text );
+    }
+
+    bool CrashHandler::addBreadcrumbWithoutWaiting( string_view text )
+    {
+        return _breadcrumbRing.addWithoutWaiting( text );
     }
 
     Subscription CrashHandler::registerExtraTextWriter( CrashExtraTextWriter pWriter, void* pUser )

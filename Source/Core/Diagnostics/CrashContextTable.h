@@ -61,6 +61,8 @@ namespace sw
 
         /** @brief 한 줄을 넣습니다(길면 잘린다). 가장 오래된 것을 덮습니다. */
         void add( string_view text );
+        /** @brief 다른 스레드가 쓰는 중이면 기다리지 않고 넣지 않습니다(false). */
+        [[nodiscard]] bool addWithoutWaiting( string_view text );
         /** @brief 들어 있는 줄을 오래된 것부터 @p pOutText 에 줄바꿈으로 이어 씁니다. 할당하지 않습니다. 쓴 길이입니다. */
         uint32 writeText( utf8* pOutText, uint32 capacity ) const;
 

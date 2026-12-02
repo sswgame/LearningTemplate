@@ -11,6 +11,7 @@
  *          키(틱 · 시퀀스)로 칸을 찾는 링은 `KeyedRingBuffer`, 여러 스레드가 넣고 빼는 큐는 `ConcurrentQueue` 다.
  */
 #pragma once
+#include "Core/Concurrency/SpinLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/array.h"
 #include "Core/Container/span.h"
@@ -49,8 +50,8 @@ namespace sw
      * @brief seqlock 진단 링입니다(`SeqlockSingleWriter` · `SeqlockMultipleWriters`). 다른 스레드 모델은 아래 부분 특수화입니다.
      * @details 넣는 쪽은 스탬프를 `kWriting` 으로 바꾸고 값을 쓴 뒤 "쓴 번호 + 1" 로 올린다. 읽는 쪽은 읽기 전과 후의 스탬프가 그 번호와 같을 때만 값을 받으므로
      *          쓰는 중이거나 읽는 동안 덮인 칸은 건너뛴다. 값은 64 비트 원자 낱말로 나눠 담아 덮이는 중에 읽어도 데이터 레이스가 아니다.
-     *          `SeqlockMultipleWriters` 는 스탬프를 CAS 로 잡은 쓰기만 그 칸을 쓴다. 한 바퀴 뒤진 쓰기가 아직 잡고 있으면 새 값은 기다리지 않고 버린다
-     *          (그 칸은 읽을 때 건너뛴다). 쓰기는 다른 쓰기도 기다리지 않으므로 크래시 처리기 안에서 넣어도 멈추지 않는다.
+     *          seqlock 의 규약은 쓰기가 하나일 때만 성립한다. `SeqlockMultipleWriters` 는 리눅스 커널 `seqlock_t` 처럼 쓰기끼리 잠금으로 한 줄로 세우고
+     *          (잠금 없이 칸을 다투면 한 바퀴 차이 나는 두 쓰기가 같은 칸에 섞여 쓴다), 읽기는 잠그지 않는다. 멈춘 스레드를 대신 보고하는 쪽은 `tryPushWithoutWaiting`.
      * @tparam T          값 형식(복사가 바이트 복사인 형식)
      * @tparam TCapacity  용량(2 의 거듭제곱)
      * @tparam TThreading 스레드 모델
@@ -71,40 +72,32 @@ namespace sw
         static constexpr uint64 kWriting   = ~0ull; ///< 쓰는 중인 칸의 스탬프(어떤 "번호 + 1" 과도 다르다)
 
     public:
-        /** @brief 새것으로 넣습니다. 가득 차 있으면 가장 오래된 값을 덮어씁니다. */
+        /** @brief 새것으로 넣습니다. 가득 차 있으면 가장 오래된 값을 덮어씁니다. `SeqlockMultipleWriters` 는 다른 쓰기가 끝나기를 잠깐 기다립니다. */
         void push( const T& value )
         {
-            uint64 writeIndex = 0;
-            if constexpr ( TThreading == RingThreading::SeqlockMultipleWriters )
-                writeIndex = _writeCount.fetch_add( 1, std::memory_order_relaxed );
-            else
-                writeIndex = _writeCount.load( std::memory_order_relaxed );
-
-            uint64 arrWord[kWordCount]{};
-            std::memcpy( arrWord, &value, sizeof( T ) );
-            Cell& cell = _arrCell[writeIndex & kMask];
             if constexpr ( TThreading == RingThreading::SeqlockMultipleWriters )
             {
-                // 두 쓰기가 한 칸을 함께 쓰면 먼저 끝난 쪽의 스탬프가 섞인 낱말 위에 남는다. 잡은 쪽만 쓴다.
-                // 성공을 acquire 로 해야 앞 쓰기의 낱말 저장이 이 쓰기의 낱말 저장보다 먼저 일어난다(같은 낱말의 수정 순서).
-                // 칸에 더 새 바퀴의 값이 이미 있으면(스탬프 > 내 번호) 늦게 온 이 쓰기가 버린다. 아니면 최신 값을 옛 값으로 덮어 둘 다 잃는다.
-                uint64 sequence = cell._sequence.load( std::memory_order_relaxed );
-                if ( sequence == kWriting || sequence > writeIndex || cell._sequence.compare_exchange_strong( sequence, kWriting, std::memory_order_acquire, std::memory_order_relaxed ) == false )
-                    return;
+                ScopedLock<SpinLock> lock{ _writerLock };
+                pushAsSoleWriter( value );
             }
             else
             {
-                cell._sequence.store( kWriting, std::memory_order_relaxed );
+                pushAsSoleWriter( value );
             }
-            std::atomic_thread_fence( std::memory_order_release );
-            for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
-            {
-                cell._arrWord[wordIndex].store( arrWord[wordIndex], std::memory_order_relaxed );
-            }
-            cell._sequence.store( writeIndex + 1, std::memory_order_release );
+        }
 
-            if constexpr ( TThreading == RingThreading::SeqlockSingleWriter )
-                _writeCount.store( writeIndex + 1, std::memory_order_release );
+        /**
+         * @brief 다른 쓰기를 기다리지 않고 넣습니다. 다른 스레드가 쓰는 중이면 넣지 않고 false 입니다.
+         * @details 멈춘 스레드를 대신해 보고하는 쪽(행 감시)이 쓴다 — 멈춘 스레드가 쓰기 잠금을 쥔 채 섰어도 보고가 막히지 않는다.
+         */
+        [[nodiscard]] bool tryPushWithoutWaiting( const T& value )
+        {
+            static_assert( TThreading == RingThreading::SeqlockMultipleWriters, "only a multiple-writer ring has other writers to wait for" );
+            if ( _writerLock.try_lock() == false )
+                return false;
+            pushAsSoleWriter( value );
+            _writerLock.unlock();
+            return true;
         }
 
         /**
@@ -148,7 +141,26 @@ namespace sw
             atomic<uint64> _arrWord[kWordCount]{};
         };
 
+        /** @brief 쓰기가 하나뿐일 때의 seqlock 쓰기입니다. 여러 쓰기 링은 `_writerLock` 을 쥐고 부릅니다. */
+        void pushAsSoleWriter( const T& value )
+        {
+            const uint64 writeIndex = _writeCount.load( std::memory_order_relaxed );
+            uint64       arrWord[kWordCount]{};
+            std::memcpy( arrWord, &value, sizeof( T ) );
+            Cell& cell = _arrCell[writeIndex & kMask];
+            cell._sequence.store( kWriting, std::memory_order_relaxed );
+            std::atomic_thread_fence( std::memory_order_release );
+            for ( uint32 wordIndex = 0; wordIndex < kWordCount; ++wordIndex )
+            {
+                cell._arrWord[wordIndex].store( arrWord[wordIndex], std::memory_order_relaxed );
+            }
+            cell._sequence.store( writeIndex + 1, std::memory_order_release );
+            _writeCount.store( writeIndex + 1, std::memory_order_release );
+        }
+
+    private:
         atomic<uint64> _writeCount{ 0 }; ///< 지금까지 넣은 수(넣을 차례의 번호)
+        SpinLock       _writerLock;      ///< 여러 쓰기를 한 줄로 세운다(리눅스 커널 seqlock_t 의 쓰기 잠금). 읽기는 잡지 않는다
         Cell           _arrCell[TCapacity]{};
     };
 
