@@ -70,6 +70,8 @@ namespace sw
          * @details 텔레메트리가 사건마다 넣습니다(동의와 상관없이 — 기계 밖으로 나가는 것은 크래시 보고 동의가 정한다). 아무 스레드에서 불러도 됩니다.
          */
         void addBreadcrumb( string_view text );
+        /** @brief 다른 스레드가 빵부스러기를 쓰는 중이면 기다리지 않고 넣지 않습니다(false). 멈춘 스레드를 대신 보고하는 행 감시가 씁니다. */
+        bool addBreadcrumbWithoutWaiting( string_view text );
         /**
          * @brief 문맥 파일 끝에 글을 붙일 함수를 걸고 그 구독을 돌려줍니다(칸은 하나 — 다시 걸면 바꾸고 옛 구독은 아무것도 풀지 않는다).
          * @details 소유자는 @p pUser 와 같은 수명으로 구독을 든다 — 구독이 사라지면 풀리므로 지운 버퍼를 크래시 경로가 읽을 수 없다.
