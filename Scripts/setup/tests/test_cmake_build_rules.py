@@ -13,13 +13,12 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
   표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
 - `Scripts/generate/cmake_constants.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
 
-실행: SW_CMAKE_COMMAND=<cmake 실행 파일> python -X utf8 Scripts/setup/tests/test_cmake_build_rules.py (CTest `Scripts.CmakeBuildRules` 가 환경 변수를 준다).
+실행: python -X utf8 Scripts/setup/tests/test_cmake_build_rules.py (CTest `Scripts.CmakeBuildRules` 와 같은 입구, cmake 는 PATH 에서 찾는다).
 """
 
 from __future__ import annotations
 
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -29,13 +28,12 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(PROJECT_ROOT / "Scripts"))
 
 from common import project_constants  # noqa: E402
+from common.cmake_build import find_cmake  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 from common.cook_contract_config import COOK_CONTRACT_CONFIG_RELATIVE, CookContractConfig  # noqa: E402
 from generate.cmake_constants import generate_cmake_constants  # noqa: E402
 from generate.cook_contract import generate_cook_contract  # noqa: E402
 from generate.generator_output import format_cmake_set  # noqa: E402
-CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # Test/Integration/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
-CMAKE = ""
 
 
 def run_cmake_script(body: str) -> dict[str, str]:
@@ -43,7 +41,7 @@ def run_cmake_script(body: str) -> dict[str, str]:
     with tempfile.TemporaryDirectory() as folder:
         script = Path(folder) / "Probe.cmake"
         script.write_text(body, encoding="utf-8")
-        result = run_process([CMAKE, "-P", script], cwd=PROJECT_ROOT)
+        result = run_process([find_cmake(), "-P", script], cwd=PROJECT_ROOT)
     if result.return_code != 0:
         raise AssertionError(f"cmake -P failed ({result.return_code}):\n{result.stderr}")
     values: dict[str, str] = {}
@@ -278,7 +276,4 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    CMAKE = os.environ.get(CMAKE_ENVIRONMENT, "")
-    if not CMAKE:
-        sys.exit(f"{CMAKE_ENVIRONMENT} 가 없다 — cmake 실행 파일 경로를 준다")
     unittest.main()

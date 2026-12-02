@@ -2,12 +2,11 @@
 vcpkg 설치 보호 검사 — 사용자가 끈 설치와 소스 트리 밖 설치 폴더는 읽기 전용이고, 소스 트리 안 설치 폴더만 설치할 수 있다
 (cmake/Toolchain/Vcpkg/VcpkgInstallPolicy.cmake 를 `cmake -P` 로 부른다). 게이트 전체(Vcpkg.cmake)는 빈 캐시로 한 번 읽어 본다.
 
-실행: SW_CMAKE_COMMAND=<cmake 실행 파일> python -X utf8 Scripts/setup/tests/test_vcpkg_install_policy.py (CTest `Scripts.VcpkgInstallPolicy` 가 환경 변수를 준다).
+실행: python -X utf8 Scripts/setup/tests/test_vcpkg_install_policy.py (CTest `Scripts.VcpkgInstallPolicy` 와 같은 입구, cmake 는 PATH 에서 찾는다).
 """
 
 from __future__ import annotations
 
-import os
 import sys
 import tempfile
 import unittest
@@ -16,16 +15,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "Scripts"))
 
+from common.cmake_build import find_cmake  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 
 POLICY_FILE = ROOT / "cmake/Toolchain/Vcpkg/VcpkgInstallPolicy.cmake"
-CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # Test/Integration/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
-CMAKE = ""
 
 
 def read_probe(script: Path) -> list[str]:
     """`cmake -P` 가 0 으로 끝나야 하는 탐침의 stderr 줄(`message(NOTICE …)` 가 stderr 에 나온다)."""
-    result = run_process([CMAKE, "-P", script])
+    result = run_process([find_cmake(), "-P", script])
     if result.succeeded is False:
         raise AssertionError(f"cmake -P failed ({result.return_code}):\n{result.stderr}")
     return result.stderr.splitlines()
@@ -125,7 +123,7 @@ class VcpkgEmptyCacheTest(unittest.TestCase):
                 "endforeach()\n",
                 encoding="utf-8",
             )
-            result = run_process([CMAKE, "-P", script], cwd=ROOT)
+            result = run_process([find_cmake(), "-P", script], cwd=ROOT)
             self.assertEqual(result.return_code, 0, result.stderr)
             values = dict(text[:-1].split("=[", 1) for text in result.stderr.splitlines() if "=[" in text)
             triplet_dir = Path(values["VCPKG_OVERLAY_TRIPLETS"])
@@ -197,7 +195,4 @@ class VcpkgInstallPolicyTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    CMAKE = os.environ.get(CMAKE_ENVIRONMENT, "")
-    if not CMAKE:
-        sys.exit(f"{CMAKE_ENVIRONMENT} 가 없다 — cmake 실행 파일 경로를 준다")
     unittest.main()

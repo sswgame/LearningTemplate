@@ -2,12 +2,11 @@
 지다 만 ninja 재압축 보정 검사 — 옛 기록이 사라졌으면 .recompact 를 제자리로, 새로 열린 .ninja_log 면 완성본을 뒤에 잇고, 남은 .recompact 는 지운다
 (cmake/Modules/Build/NinjaBuildLogs.cmake 를 `cmake -P` 로 부른다).
 
-실행: SW_CMAKE_COMMAND=<cmake 실행 파일> python -X utf8 Scripts/setup/tests/test_ninja_build_logs.py (CTest `Scripts.NinjaBuildLogs` 가 환경 변수를 준다).
+실행: python -X utf8 Scripts/setup/tests/test_ninja_build_logs.py (CTest `Scripts.NinjaBuildLogs` 와 같은 입구, cmake 는 PATH 에서 찾는다).
 """
 
 from __future__ import annotations
 
-import os
 import sys
 import tempfile
 import unittest
@@ -16,17 +15,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "Scripts"))
 
+from common.cmake_build import find_cmake  # noqa: E402
 from common.run_process import run_process  # noqa: E402
 
 MODULE_FILE = ROOT / "cmake/Modules/Build/NinjaBuildLogs.cmake"
-CMAKE_ENVIRONMENT = "SW_CMAKE_COMMAND"  # Test/Integration/CMakeLists.txt 가 스크립트 테스트 모두에 ${CMAKE_COMMAND} 를 준다
-CMAKE = ""
 
 
 def restore(binary_dir: Path) -> None:
     script = binary_dir / "Probe.cmake"
     script.write_text(f'include("{MODULE_FILE.as_posix()}")\nsw_restore_ninja_build_logs("{binary_dir.as_posix()}")\n', encoding="utf-8")
-    result = run_process([CMAKE, "-P", script])
+    result = run_process([find_cmake(), "-P", script])
     if result.succeeded is False:
         raise AssertionError(f"cmake -P failed ({result.return_code}):\n{result.stderr}")
 
@@ -71,8 +69,4 @@ class NinjaBuildLogsTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    CMAKE = os.environ.get(CMAKE_ENVIRONMENT, "")
-    if not CMAKE:
-        print(f"{CMAKE_ENVIRONMENT} is not set")
-        sys.exit(1)
     unittest.main()

@@ -105,7 +105,7 @@ sw_add_test(Pack.MakePatch LABEL nogpu TIMEOUT 300
 
 # 스크립트 자체 테스트 — `Scripts/<폴더>/tests/test_*.py` 를 모두 돈다. 손으로 한 줄씩 등록하면 빠뜨린다(test_cook_code_digest ·
 # test_shipping_host_defaults 가 빠져 있었다). 무엇을 보는지는 각 파일 머리말에 있다.
-# 이름은 `Scripts.<줄기의 낙타 이름>`(test_move_asset.py → Scripts.MoveAsset). cmake 를 부르는 테스트(vcpkg 설치 보호)는 SW_CMAKE_COMMAND 로 받는다.
+# 이름은 `Scripts.<줄기의 낙타 이름>`(test_move_asset.py → Scripts.MoveAsset). cmake 를 부르는 테스트는 손으로 돌릴 때와 같게 PATH 의 cmake 를 쓴다(`common.cmake_build.find_cmake`).
 # 도구 정책 훅의 판정 테스트(`.claude/hooks/test_*.py`)도 함께 돈다 — 손으로만 돌면 규칙 데이터가 바뀌어도 모른다.
 file(GLOB list_script_test CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Scripts/*/tests/test_*.py" "${CMAKE_SOURCE_DIR}/.claude/hooks/test_*.py")
 foreach(script_test IN LISTS list_script_test)
@@ -121,8 +121,7 @@ foreach(script_test IN LISTS list_script_test)
 	endforeach()
 	sw_add_test(Scripts.${script_test_name} LABEL nogpu TIMEOUT 120
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${script_test}"
-		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
-		PROPERTIES ENVIRONMENT "SW_CMAKE_COMMAND=${CMAKE_COMMAND}")
+		WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 endforeach()
 
 # 온라인 부하 봇의 짧은 시나리오 — 같은 프로세스 서버(`--local-server=0`, OS 가 고른 포트라 나란히 돌아도 다투지 않는다)에 봇 여덟이 붙어
