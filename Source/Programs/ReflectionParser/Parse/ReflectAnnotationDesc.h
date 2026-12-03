@@ -9,15 +9,14 @@
 namespace sw
 {
     // ------------------------------------------------------------------------------
-    // parse — clang annotate 매크로 (PredefinedReflectAnnotation.xxx)
+    // parse — clang annotate 매크로
     // ------------------------------------------------------------------------------
-    /** @brief clang annotate 매크로 (PredefinedReflectAnnotation.xxx) */
+    /** @brief clang annotate 매크로 하나입니다. `ReflectionMacros.h` · `Macros.h` 의 annotate() 글과 맞춰야 합니다. */
     struct ReflectAnnotationDesc
     {
-        const utf8* _pMacroName;
-        const utf8* _pPrefix;
-        const utf8* _pMacroOpen;
-        const utf8* _pScope;
+        const utf8* _pMacroName; ///< 소스 매크로 철자(REFLECT)
+        const utf8* _pPrefix;    ///< annotate("...") 접두사(REFLECT;)
+        const utf8* _pScope;     ///< 스코프 이름(오류 글 · `PredefinedAnnotationField.xxx` 의 Scope)
     };
 } // namespace sw
 
@@ -29,14 +28,23 @@ namespace sw
     namespace annotation
     {
         /** @brief `k<ID>` 는 그 애노테이션의 설명자 한 벌입니다. 접두사와 매크로 철자를 따로 들고 다니지 않게 합니다. */
-#define REGISTER_REFLECT_ANNOTATION( ID, MacroName, AnnotatePrefix, ScopeName )                          \
-    inline constexpr ReflectAnnotationDesc k##ID{ MacroName, AnnotatePrefix, MacroName "(", ScopeName }; \
-    inline constexpr const utf8*           k##ID##Macro     = MacroName;                                 \
-    inline constexpr const utf8*           k##ID##Prefix    = AnnotatePrefix;                            \
-    inline constexpr const utf8*           k##ID##MacroOpen = MacroName "(";                             \
-    inline constexpr const utf8*           k##ID##Scope     = ScopeName;
-#include "PredefinedReflectAnnotation.xxx"
-#undef REGISTER_REFLECT_ANNOTATION
+        inline constexpr ReflectAnnotationDesc kReflect{ "REFLECT", "REFLECT;", "REFLECT" };
+        inline constexpr ReflectAnnotationDesc kEnum{ "ENUM", "ENUM;", "ENUM" };
+        inline constexpr ReflectAnnotationDesc kEnumerator{ "ENUMERATOR", "ENUMERATOR;", "ENUMERATOR" };
+        inline constexpr ReflectAnnotationDesc kProperty{ "PROPERTY", "PROPERTY;", "PROPERTY" };
+        inline constexpr ReflectAnnotationDesc kFunction{ "FUNCTION", "FUNCTION;", "FUNCTION" };
+        inline constexpr ReflectAnnotationDesc kReflectContainer{ "REFLECT_CONTAINER", "REFLECT_CONTAINER;", "REFLECT_CONTAINER" };
+
+        // 설명자 칸을 가리키는 별칭이라 철자는 위 한 곳에만 있다.
+        inline constexpr const utf8* kReflectMacro           = kReflect._pMacroName;
+        inline constexpr const utf8* kEnumMacro              = kEnum._pMacroName;
+        inline constexpr const utf8* kPropertyMacro          = kProperty._pMacroName;
+        inline constexpr const utf8* kFunctionMacro          = kFunction._pMacroName;
+        inline constexpr const utf8* kReflectContainerMacro  = kReflectContainer._pMacroName;
+        inline constexpr const utf8* kEnumeratorPrefix       = kEnumerator._pPrefix;
+        inline constexpr const utf8* kPropertyPrefix         = kProperty._pPrefix;
+        inline constexpr const utf8* kFunctionPrefix         = kFunction._pPrefix;
+        inline constexpr const utf8* kReflectContainerPrefix = kReflectContainer._pPrefix;
 
         /**
          * @brief 넷 역할 필드의 정규 이름입니다.
