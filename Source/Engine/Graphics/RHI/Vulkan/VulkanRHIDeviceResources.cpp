@@ -758,48 +758,35 @@ namespace sw
 
     AsyncLoadState VulkanRHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        // 판정은 공용 부품이 한다. 아직이면 끝난 펜스를 한 번 걷고 다시 본다 — 프레임을 돌리지 않아도 되풀이하면 끝에 이른다(계약 7, 제출은 이미 큐에 났다).
-        const AsyncLoadState status = _transferSerials.classify( ticket );
-        if ( status != AsyncLoadState::Pending )
-            return status;
-        retireFinishedTransfers();
-        return _transferSerials.classify( ticket );
+        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
+        {
+            retireFinishedTransfers();
+            return true;
+        } );
     }
 
     bool VulkanRHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( pollTransfer( ticket ) != AsyncLoadState::Ready )
+        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, &outBytes]( VulkanRHIDevice::VulkanPendingReadback& pending )
         {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.TakeTextureReadbackTicketNotCompleted", "takeTextureReadback: ticket %# has not completed", ticket._serial );
-            return false;
-        }
-        VulkanRHIDevice::VulkanPendingReadback pending{};
-        if ( _readbackTable.take( ticket._serial, pending ) == false )
-        {
-            SW_LOG_ERROR_ID( "VulkanRHIDevice.TakeTextureReadbackTicketNotPending", "takeTextureReadback: ticket %# is not a pending texture readback (an upload ticket, or already taken or discarded)", ticket._serial );
-            return false;
-        }
-        // 펜스를 지났고 복사 뒤에 HOST 배리어를 걸었다 — 캐시에 남은 옛 값만 버리고 읽는다. 읽은 뒤 구간을 돌려준다.
-        VulkanRHIDevice::VulkanStagingRing& ring = _readbackRing;
-        outBytes.resize( pending._sizeBytes );
-        const VulkanAllocation& readback = ring.getSpanBuffer( pending._span )._memory;
-        _memoryAllocator.invalidate( readback, pending._dataOffsetBytes, pending._sizeBytes );
-        Memory::copy( outBytes.data(), readback._pMapped + pending._dataOffsetBytes, pending._sizeBytes );
-        RHITextureTransferDriver::releaseTakenReadback( ring.getAllocator(), std::move( pending._span ) );
-        if ( pending._depth24TexelCount != 0 )
-            convertRHIDepth24ToFloat( outBytes.data(), pending._depth24TexelCount );
-        return true;
+            // 펜스를 지났고 복사 뒤에 HOST 배리어를 걸었다 — 캐시에 남은 옛 값만 버리고 읽는다. 읽은 뒤 구간을 돌려준다.
+            VulkanRHIDevice::VulkanStagingRing& ring = _readbackRing;
+            outBytes.resize( pending._sizeBytes );
+            const VulkanAllocation& readback = ring.getSpanBuffer( pending._span )._memory;
+            _memoryAllocator.invalidate( readback, pending._dataOffsetBytes, pending._sizeBytes );
+            Memory::copy( outBytes.data(), readback._pMapped + pending._dataOffsetBytes, pending._sizeBytes );
+            RHITextureTransferDriver::releaseTakenReadback( ring.getAllocator(), std::move( pending._span ) );
+            if ( pending._depth24TexelCount != 0 )
+                convertRHIDepth24ToFloat( outBytes.data(), pending._depth24TexelCount );
+            return true;
+        } );
     }
 
     void VulkanRHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
-        if ( ticket._deviceGeneration != _transferSerials.getGeneration() )
-            return;
-        VulkanRHIDevice::VulkanPendingReadback pending{};
-        if ( _readbackTable.take( ticket._serial, pending ) == false )
-            return; // 업로드 티켓이거나 이미 가져감 · 버림이다 — 계약상 아무 일도 하지 않는다
         // 끝나지 않은 복사는 아직 이 구간에 쓴다. 시리얼을 붙여 워터마크가 지난 뒤에 돌아오게 한다(다음 되읽기가 같은 자리를 받지 않는다).
-        RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( pending._span ), _transferSerials, ticket._serial );
+        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( VulkanRHIDevice::VulkanPendingReadback& pending )
+        { RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( pending._span ), _transferSerials, ticket._serial ); } );
     }
 
     // 길이 유지(긴 함수 정리 기준): 스테이징 생성 · 전이 · 복사 · 대기 · 매핑의 순서가 곧 의미라 나누지 않는다.

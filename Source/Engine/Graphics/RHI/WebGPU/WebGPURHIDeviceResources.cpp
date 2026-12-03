@@ -13,6 +13,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
 #include "Engine/Graphics/RHI/WebGPU/WebGPURHIDevice.h"
 #include "Engine/Graphics/Shader/Compile/WebGPUShaderContainer.h"
 
@@ -714,36 +715,34 @@ namespace sw
 
     AsyncLoadState WebGPURHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        processCompletions();
-        return _transferSerials.classify( ticket );
+        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
+        {
+            processCompletions();
+            return true;
+        } );
     }
 
     bool WebGPURHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( _transferSerials.classify( ticket ) != AsyncLoadState::Ready )
+        // 매핑 콜백이 바이트를 이미 옮겨 담았다(`onReadbackMapped`).
+        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [&outBytes]( WebGPUTextureReadback& payload )
         {
-            SW_LOG_ERROR_ID( "WebGPU.ReadbackNotComplete", "WebGPU: takeTextureReadback before the readback completed (serial %#)", ticket._serial );
-            return false;
-        }
-        WebGPUTextureReadback payload{};
-        if ( _readbackTable.take( ticket._serial, payload ) == false )
-        {
-            SW_LOG_ERROR_ID( "WebGPU.ReadbackMissing", "WebGPU: no readback result for serial %# (taken, discarded or an upload ticket)", ticket._serial );
-            return false;
-        }
-        outBytes = std::move( payload._bytes );
-        return true;
+            outBytes = std::move( payload._bytes );
+            return true;
+        } );
     }
 
     void WebGPURHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
-        // 결과만 버린다 — 매핑이 아직이면 콜백이 표에서 찾지 못하고 버퍼만 놓는다. 버퍼를 여기서 놓으면 진행 중 매핑이 끝나지 않은 버퍼를 놓는다.
-        WebGPUTextureReadback payload{};
-        if ( _readbackTable.take( ticket._serial, payload ) == false || payload._buffer == nullptr )
-            return;
-        payload._bytes.clear();
-        payload._bDiscarded = SW_TRUE;
-        _readbackTable.add( ticket._serial, std::move( payload ) );
+        // 결과만 버린다. 매핑이 아직이면 버린 표시를 달아 표에 되넣고, 콜백이 그것을 보고 버퍼를 놓는다. 버퍼를 여기서 놓으면 진행 중 매핑이 끝나지 않은 버퍼를 놓는다.
+        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( WebGPUTextureReadback& payload )
+        {
+            if ( payload._buffer == nullptr )
+                return;
+            payload._bytes.clear();
+            payload._bDiscarded = SW_TRUE;
+            _readbackTable.add( ticket._serial, std::move( payload ) );
+        } );
     }
 
     // ------------------------------------------------------------------------------
