@@ -111,6 +111,18 @@ namespace sw
         _offset    = 0;
     }
 
+    void Archive::resetForWrite()
+    {
+        if ( _stringPool.empty() == false )
+            _stringPool.clear();
+        _bytes.clear();
+        _pBorrowed = nullptr;
+        _dataSize  = 0;
+        _offset    = 0;
+        _bReadMode = SW_FALSE;
+        _bError    = SW_FALSE;
+    }
+
     bool Archive::saveToFile( const AbsolutePath& fileName ) const
     {
         if ( _dataSize > 0 )

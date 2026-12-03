@@ -288,6 +288,38 @@ SW_TEST_CASE( ZoneTest, ConditionTransitionsFireOnceWithDelay )
     SW_EXPECT_NEAR( 5.0f, fixture._pHero->getAttributeValue( ZoneFixture::kBurn ).value_or( -1.0f ), 1.0e-4f );
 }
 
+/** @brief [ZoneTest] 처리기는 칸을 표 번호로 읽는다 — 글의 칸 순서가 표와 다르고 표 밖 값이 앞에 와도, 같은 프로필을 다른 값으로 다시 컴파일해도 그 칸의 값을 읽는다 */
+SW_TEST_CASE( ZoneTest, ProcessorReadsParamSlotsAfterRecompile )
+{
+    ZoneFixture fixture;
+    ZoneProfile profile;
+    profile._listModule.push_back( ZoneFixture::makeModule( "tick", "Action", {
+                                                                                  {  "damage",                                                                               "2"},
+                                                                                  {      "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"},
+                                                                                  {"interval",                                                                               "1"},
+                                                                                  {      "on",                                                                            "Stay"}
+    } ) );
+    ZoneCompiledProfile compiled;
+    SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
+    ZoneTracker first;
+    fixture.runInside( first, compiled, "volume:Tick", 1.0f, 0.25f ); // 첫 프레임에 한 번(2)
+    fixture.runInside( first, compiled, "volume:Tick", 1.0f, 0.25f ); // 간격 1 초 전
+    SW_EXPECT_NEAR( 2.0f, fixture._pHero->getAttributeValue( ZoneFixture::kBurn ).value_or( -1.0f ), 1.0e-4f );
+    fixture.leave( first, compiled, "volume:Tick" );
+
+    profile._listModule[0] = ZoneFixture::makeModule( "tick", "Action", {
+                                                                            {      "on",                                                                            "Stay"},
+                                                                            {"interval",                                                                               "0"},
+                                                                            {  "damage",                                                                               "3"},
+                                                                            {      "do", "ability.applyEffect(effect=GE_Test_Burn, setByCaller=Data.Damage, value=damage)"}
+    } );
+    SW_REQUIRE_TRUE( compiled.compile( profile, "test", &fixture._catalog ) );
+    ZoneTracker second;
+    fixture.runInside( second, compiled, "volume:Tick", 1.0f, 0.25f ); // 간격 0 — 매 프레임(3 씩)
+    fixture.runInside( second, compiled, "volume:Tick", 1.0f, 0.25f );
+    SW_EXPECT_NEAR( 8.0f, fixture._pHero->getAttributeValue( ZoneFixture::kBurn ).value_or( -1.0f ), 1.0e-4f );
+}
+
 /** @brief [ZoneTest] 경우 목록은 처음 맞는 하나만 하고, 수치 칸의 식은 대상 속성을 읽는다(저항 0.25 → 20 × 0.75 = 15) */
 SW_TEST_CASE( ZoneTest, FirstMatchingCaseAndExpressionValues )
 {

@@ -139,7 +139,7 @@ SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
     SW_EXPECT_TRUE( pDirector->findNeighborToward( 0, float2{ -1.0f, 0.0f } ).empty() );
     ScavengerCommand walk;
     walk._moveTo = pDirector->findNeighborToward( 0, float2{ 1.0f, 0.0f } );
-    SW_EXPECT_TRUE( walk._moveTo == hashed_string( ScavengerExpedition::kOutsideAreaID ) );
+    SW_EXPECT_TRUE( walk._moveTo == ScavengerExpedition::getOutsideAreaID() );
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, walk ) );
     manager.update( kScavengerGameModeStep );
     SW_EXPECT_FALSE( pDirector->isPlayerInShip() );
@@ -259,8 +259,8 @@ SW_TEST_CASE( ScavengerGameModeTest, ClockRunsOnlyOnTheMoonAndWeatherScalesTheSc
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) );
     manager.update( kScavengerGameModeStep );
     SW_EXPECT_TRUE( pState->getWeather().getCurrent() == hashed_string( "eclipse" ) );
-    SW_EXPECT_EQUAL( 200, pDirector->computeWeatherPercent( "scrapValue" ) );
-    SW_EXPECT_EQUAL( 300, pDirector->computeWeatherPercent( "threat" ) );
+    SW_EXPECT_EQUAL( 200, pDirector->computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ) );
+    SW_EXPECT_EQUAL( 300, pDirector->computeWeatherPercent( ScavengerExpedition::getThreatWeatherName() ) );
     SW_EXPECT_EQUAL( 60, pDirector->getExpedition().getFacility().computeGroundValue() ); // 볼트 셋 × 10 × 2
     for ( int32 step = 0; step < kSteps; ++step )
     {

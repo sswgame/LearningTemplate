@@ -247,11 +247,11 @@ namespace sw
         Component::foldStateHash( inoutBuilder );
         if ( _bStarted == SW_FALSE || SceneNetLinkSubsystem::findBoundFor( *this ) != nullptr )
             return;
-        Archive state;
-        writeState( state );
-        vector<uint8> bytes;
-        state.writeData( bytes );
-        inoutBuilder.add( bytes.data(), bytes.size() );
+        // 매 틱 불린다. 스레드마다 버퍼 하나를 다시 써서 새 아카이브(문자열 풀의 이름 표) · 바이트 복사본을 만들지 않는다. 바이트는 새 아카이브와 같아 해시도 같다.
+        thread_local Archive t_state;
+        t_state.resetForWrite();
+        writeState( t_state );
+        inoutBuilder.add( t_state.getData(), static_cast<size_t>( t_state.getSize() ) );
     }
 
     SubTickHandle GameModeComponent::getRuleTickHandle() const

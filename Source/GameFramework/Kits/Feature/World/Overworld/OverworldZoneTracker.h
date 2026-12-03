@@ -56,7 +56,7 @@ namespace sw
     {
     public:
         /** @brief 이 태그가 붙은 존은 들어갈 때 클리어 게이트가 잠깁니다. 체육관, 던전, 보스 방이 해당하며 맵 데이터가 태그를 붙입니다. */
-        static constexpr const utf8* kClearGateTag = "clear_gate";
+        static const hashed_string& getClearGateTag();
 
         OverworldZoneTracker();
 

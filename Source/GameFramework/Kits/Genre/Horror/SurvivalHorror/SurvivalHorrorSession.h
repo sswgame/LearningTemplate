@@ -212,6 +212,8 @@ namespace sw
             Gimmick                    _circuit{};
             vector<GimmickFlagBinding> _listFlag{};
             int32                      _orderNode{ 0 }; ///< 결과를 내는 `Sequence` 노드(카탈로그가 하나뿐임을 보았다)
+            int32                      _donePort{ 0 };  ///< `_orderNode` 의 `Done` 출력 포트 번호(판을 열 때 `Gimmick::resolveOutput` 으로 한 번 푼다)
+            int32                      _stepPort{ 0 };  ///< `_orderNode` 의 `OnStep` 출력 포트 번호
         };
 
     private:

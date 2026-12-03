@@ -4,10 +4,12 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Serialization/VarIntUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -641,4 +643,76 @@ SW_TEST_CASE( ArchiveTest, PooledStringsReadBackThroughASavedPool )
     sw::Archive truncated( writeArch.getData(), poolBytes - 1 );
     SW_EXPECT_FALSE( truncated.loadStringPool() );
     SW_EXPECT_TRUE( truncated.isError() );
+}
+
+/**
+ * @brief [ArchiveTest] `resetForWrite` 뒤에 쓴 바이트는 새 아카이브에 쓴 바이트와 같다. 앞서 쓴 바이트 · 읽기 모드 · 오류 · 풀 문자열이 남지 않는다(상태 해시가 기대는 성질)
+ */
+SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
+{
+    const auto writeSample = []( sw::Archive& arch )
+    {
+        arch << uint32{ 7 } << sw::string_view( "knight" );
+        arch.writePooledString( "rogue" );
+        arch.writePooledString( "rogue" );
+        arch.writeVarUint( uint64{ 300 } );
+    };
+    sw::Archive fresh;
+    writeSample( fresh );
+
+    sw::Archive reused;
+    writeSample( reused );
+    reused.writePooledString( "bard" ); // 다음 쓰기에 남으면 풀 번호가 갈린다
+    reused.setReadModeAndResetPosition( true );
+    reused.setError();
+    reused.resetForWrite();
+    SW_EXPECT_EQUAL( uint64{ 0 }, reused.getSize() );
+    SW_EXPECT_TRUE( reused.getStringPool().empty() );
+    SW_EXPECT_FALSE( reused.isReadMode() );
+    SW_EXPECT_TRUE( reused.isOk() );
+    writeSample( reused );
+
+    sw::vector<uint8> freshBytes;
+    sw::vector<uint8> reusedBytes;
+    fresh.writeData( freshBytes );
+    reused.writeData( reusedBytes );
+    SW_EXPECT_TRUE( freshBytes == reusedBytes );
+    SW_EXPECT_EQUAL( fresh.getStringPool().getDynamicCount(), reused.getStringPool().getDynamicCount() );
+}
+
+/**
+ * @brief [ArchiveBenchTest] 작은 상태(정수 몇 개 · 글 하나)를 쓰고 해시하는 비용을 새 아카이브와 `resetForWrite` 로 다시 쓰는 아카이브로 잽니다. 게임 모드 상태 해시(`GameModeComponent::foldStateHash`)의 틱마다 비용이다.
+ * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=ArchiveBenchTest.*` 5 번, 중앙값. 값은 쓰기 1000 번의 ns 다.
+ */
+SW_TEST_CASE( ArchiveBenchTest, SmallStateWriteCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = sw::Duration::fromSeconds( 600 ) )
+{
+    static constexpr uint32 kRepeatCount = 100000;
+    const auto              writeState   = []( sw::Archive& arch, uint32 round )
+    {
+        arch << round << uint32{ 3 } << 1.5f << sw::string_view( "Playing" );
+    };
+    uint64 checksum = 0;
+
+    const sw::Stopwatch freshWatch;
+    for ( uint32 round = 0; round < kRepeatCount; ++round )
+    {
+        sw::Archive arch;
+        writeState( arch, round );
+        checksum += sw::Hasher{}.add( arch.getData(), static_cast<size_t>( arch.getSize() ) ).finish();
+    }
+    const int64 freshNanos = freshWatch.getElapsed().toNanoseconds();
+
+    sw::Archive         reused;
+    const sw::Stopwatch reuseWatch;
+    for ( uint32 round = 0; round < kRepeatCount; ++round )
+    {
+        reused.resetForWrite();
+        writeState( reused, round );
+        checksum += sw::Hasher{}.add( reused.getData(), static_cast<size_t>( reused.getSize() ) ).finish();
+    }
+    const int64 reuseNanos = reuseWatch.getElapsed().toNanoseconds();
+
+    SW_LOG_INFO_ID( "ArchiveBenchTest.SmallStateWriteCost", "small state write: fresh Archive %# / resetForWrite %# ns per 1000 (checksum %#)", freshNanos * 1000 / kRepeatCount,
+                    reuseNanos * 1000 / kRepeatCount, checksum );
+    SW_EXPECT_TRUE( checksum != 0 );
 }

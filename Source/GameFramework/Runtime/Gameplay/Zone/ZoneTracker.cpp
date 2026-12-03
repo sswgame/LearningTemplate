@@ -351,9 +351,9 @@ namespace sw
             }
             case ZoneTargetRole::Nearby:
             {
-                const ZoneCompiledParam* pRadius = module.findParam( hashed_string( "radius" ) );
-                const float32            radius  = pRadius != nullptr ? module.evaluateNumber( pRadius->_name, GameplayContext{} ) : kDefaultNearbyRadius;
-                const float3             center  = ZoneTrackerInternal::findPosition( occupant );
+                const optional<uint32>& radiusParam = module._nearbyRadiusParam;
+                const float32           radius      = radiusParam.has_value() ? ZoneCompiledModule::evaluateNumber( module._listParam[*radiusParam], GameplayContext{} ) : kDefaultNearbyRadius;
+                const float3            center      = ZoneTrackerInternal::findPosition( occupant );
                 // 근처는 물리로 움직이는 개체(캐릭터 · 움직이는 강체)다 — 씬을 훑지 않고 씬 공간 색인의 물리 층에서 고른다(지역 볼륨 · 표면 지역이 그 층의 사용자다).
                 vector<Component*>            listKey;
                 vector<ZoneOccupantCandidate> listCandidate;

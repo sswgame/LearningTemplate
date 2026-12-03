@@ -49,6 +49,30 @@ namespace sw
     {
     }
 
+    const hashed_string& ScavengerExpedition::getShipAreaID()
+    {
+        static const hashed_string name( "ship" );
+        return name;
+    }
+
+    const hashed_string& ScavengerExpedition::getOutsideAreaID()
+    {
+        static const hashed_string name( "outside" );
+        return name;
+    }
+
+    const hashed_string& ScavengerExpedition::getScrapValueWeatherName()
+    {
+        static const hashed_string name( "scrapValue" );
+        return name;
+    }
+
+    const hashed_string& ScavengerExpedition::getThreatWeatherName()
+    {
+        static const hashed_string name( "threat" );
+        return name;
+    }
+
     bool ScavengerExpedition::initialize( const ScavengerExpeditionData& data, Wallet& wallet, WorldClock& clock, WeatherState& weather, GameFlags& flags, Inventory& shipStorage, uint32 seed, int32 crewCount )
     {
         if ( crewCount < 1 )
@@ -129,7 +153,7 @@ namespace sw
         moonWeather.initialize( _pWeatherCatalog, makeDaySeed( _seed, dayIndex, 0x57u ), _pMoon->_id );
         _pWeather->forceWeather( moonWeather.getCurrent(), Duration::fromSeconds( moonWeather.getRemaining() ), true ); // 날씨 줄이 없는 표면 그대로다
 
-        const float32 valueScale = computeWeatherValue( "scrapValue" );
+        const float32 valueScale = computeWeatherValue( getScrapValueWeatherName() );
         const uint32  layoutSeed = makeDaySeed( _seed ^ _pMoon->_id.getHash(), dayIndex, 0x46u );
         if ( _facility.createLayout( catalog, *_pMoon, layoutSeed, valueScale ) == false )
             SW_LOG_WARNING_ID( "ScavengerExpedition.FacilityLayoutFailedLoad", "facility layout for '%#' failed to load", _pMoon->_id.c_str() );
@@ -226,7 +250,7 @@ namespace sw
         ScavengerScrap       scrap;
         if ( member._carry.tryRemove( uid, scrap ) == false )
             return ScavengerActionResult::InvalidItem;
-        if ( member._areaID == hashed_string( kShipAreaID ) )
+        if ( member._areaID == getShipAreaID() )
         {
             if ( scrap.isBody() )
             {
@@ -247,7 +271,7 @@ namespace sw
         if ( isValidPlayer( player ) == false || _listCrew[static_cast<size_t>( player )].isDead() )
             return 0;
         ScavengerCrewMember& member = _listCrew[static_cast<size_t>( player )];
-        if ( member._areaID != hashed_string( kShipAreaID ) )
+        if ( member._areaID != getShipAreaID() )
             return 0;
         int32 count = 0;
         while ( member._carry.getCount() > 0 )
@@ -366,12 +390,12 @@ namespace sw
     {
         if ( _pMoon == nullptr )
             return 0.0f;
-        return _pMoon->_risk * computeWeatherValue( "threat" );
+        return _pMoon->_risk * computeWeatherValue( getThreatWeatherName() );
     }
 
-    float32 ScavengerExpedition::computeWeatherValue( const utf8* pName ) const
+    float32 ScavengerExpedition::computeWeatherValue( const hashed_string& name ) const
     {
-        const float32 value = _pWeather->computeValue( hashed_string( pName ) );
+        const float32 value = _pWeather->computeValue( name );
         return value > 0.0f ? value : 1.0f;
     }
 
@@ -381,7 +405,7 @@ namespace sw
         // 든 것은 그 자리에 떨어지고 시신이 남는다. 우주선 안에서 죽으면 시신은 이미 실려 있다.
         vector<ScavengerScrap> listDropped;
         member._carry.takeAll( listDropped );
-        const bool bOnShip = member._areaID == hashed_string( kShipAreaID );
+        const bool bOnShip = member._areaID == getShipAreaID();
         for ( ScavengerScrap& scrap : listDropped )
         {
             if ( bOnShip && scrap.isBody() == false )
@@ -427,7 +451,7 @@ namespace sw
             ScavengerCrewMember& member = _listCrew[index];
             if ( member.isDead() )
                 continue;
-            if ( member._areaID == hashed_string( kShipAreaID ) )
+            if ( member._areaID == getShipAreaID() )
             {
                 vector<ScavengerScrap> listCarried;
                 member._carry.takeAll( listCarried );
@@ -525,7 +549,7 @@ namespace sw
         {
             member._healthMachine.reset(); // 설정(최대 체력)은 initialize 가 이미 범위를 보고 받았다
             member._carry.initialize( _pCatalog->getCarrySettings() );
-            member._areaID         = hashed_string( kShipAreaID );
+            member._areaID         = getShipAreaID();
             member._bBodyRecovered = SW_FALSE;
         }
     }

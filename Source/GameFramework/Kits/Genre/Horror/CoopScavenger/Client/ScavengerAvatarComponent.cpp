@@ -182,8 +182,8 @@ namespace sw
         using Internal                        = ScavengerAvatarComponentInternal;
         const ScavengerExpedition& expedition = director.getExpedition();
         const ScavengerFacility&   facility   = expedition.getFacility();
-        const hashed_string        ship( ScavengerExpedition::kShipAreaID );
-        const hashed_string        outside( ScavengerExpedition::kOutsideAreaID );
+        const hashed_string&       ship       = ScavengerExpedition::getShipAreaID();
+        const hashed_string&       outside    = ScavengerExpedition::getOutsideAreaID();
         if ( expedition.getPhase() == ScavengerPhase::Landed )
         {
             for ( const AreaDef& area : facility.getGraph().getAreas() )
@@ -238,8 +238,8 @@ namespace sw
         outViewModel.setHealthRatio( bHealth ? pPlayer->_healthMachine.getHealthRatio() : 0.0f );
         outViewModel.setDayRatio( director.computeDayRatio() );
         outViewModel.setHour( director.getHour() );
-        outViewModel.setScrapPercent( director.computeWeatherPercent( "scrapValue" ) );
-        outViewModel.setThreatPercent( director.computeWeatherPercent( "threat" ) );
+        outViewModel.setScrapPercent( director.computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ) );
+        outViewModel.setThreatPercent( director.computeWeatherPercent( ScavengerExpedition::getThreatWeatherName() ) );
         const ShopDef* const pTerminal = director.findTerminal();
         const bool           bStock    = pTerminal != nullptr && pTerminal->_listStock.empty() == false;
         const hashed_string  itemID    = bStock ? pTerminal->_listStock[_terminalIndex % pTerminal->_listStock.size()]._itemID.key() : hashed_string{};

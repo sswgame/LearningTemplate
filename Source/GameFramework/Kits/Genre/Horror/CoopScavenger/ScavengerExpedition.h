@@ -142,8 +142,15 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        static constexpr const utf8* kShipAreaID    = "ship";
-        static constexpr const utf8* kOutsideAreaID = "outside";
+        // 자리 · 날씨 값 이름은 틱마다 비교 · 조회한다. 글 상수로 두면 부를 때마다 이름을 만들어(intern 표 찾기) 한 번 만든 이름을 돌려준다.
+        /** @brief 우주선 자리 id(`ship`)입니다. */
+        static const hashed_string& getShipAreaID();
+        /** @brief 바깥 자리 id(`outside`)입니다. */
+        static const hashed_string& getOutsideAreaID();
+        /** @brief 고철 가치 배율 날씨 값 이름(`scrapValue`)입니다. */
+        static const hashed_string& getScrapValueWeatherName();
+        /** @brief 위협 배율 날씨 값 이름(`threat`)입니다. */
+        static const hashed_string& getThreatWeatherName();
 
         ScavengerExpedition();
 
@@ -219,7 +226,7 @@ namespace sw
         bool isValidPlayer( int32 player ) const { return 0 <= player && player < static_cast<int32>( _listCrew.size() ); }
         /** @brief 할당량이 판 결과를 냈으면(마감을 못 채웠다) true 입니다. 끝난 원정은 궤도에 머물고 이동 · 착륙 · 구매를 거절한다. */
         bool    isEnded() const { return _quota.getResult() != MatchResult::Ongoing; }
-        float32 computeWeatherValue( const utf8* pName ) const;
+        float32 computeWeatherValue( const hashed_string& name ) const;
         void    handleDeath( int32 player, bool bLeftBehind );
         void    departShip( bool bAuto );
         void    loseScrapOnWipe();

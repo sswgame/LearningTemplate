@@ -19,6 +19,19 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct ExplosiveBarrelComponentInternal
+        {
+            /** @brief 폭발 신호 · 맞음 출처 이름입니다. 터질 때마다 intern 표를 찾지 않게 한 번만 만든다. */
+            static const hashed_string& getBlastKind()
+            {
+                static const hashed_string s_name( "Explosion" );
+                return s_name;
+            }
+        };
+    } // namespace
+
     ExplosiveBarrelComponent::ExplosiveBarrelComponent()
         : _bExploded{ SW_FALSE }
         , _blastCenter{}
@@ -64,7 +77,7 @@ namespace sw
         const GameObjectManager* pManager = owner.getManager(); // 틱에서 부른다 — 반경 피해는 명령 버퍼로
         const SceneComponent*    pScene   = owner.getPrimarySceneComponent();
         const float3             center   = pScene != nullptr ? pScene->getWorldPosition() : float3{};
-        GimmickUtil::sendCue( owner, hashed_string( "Explosion" ), center, _damage );
+        GimmickUtil::sendCue( owner, ExplosiveBarrelComponentInternal::getBlastKind(), center, _damage );
         // 파괴 컴포넌트가 있으면 몸을 끄지 않는다. 조각으로 부서져 날아가며, 조각의 그래픽과 바디가 그 몸이다.
         FractureBaseComponent* pSelfFracture = owner.getComponent<FractureBaseComponent>();
         if ( pSelfFracture != nullptr && pSelfFracture->hasFractureData() )
@@ -130,7 +143,7 @@ namespace sw
             if ( target._pFracture != nullptr )
                 target._pFracture->applyRadialDamageAtWorld( center, radius, _fractureStrain, _blastImpulse );
             if ( target._distance <= radius )
-                GimmickUtil::applyDamage( *target._pObject, pSource, hashed_string( "Explosion" ), _damage * ( 1.0f - target._distance / radius ) );
+                GimmickUtil::applyDamage( *target._pObject, pSource, ExplosiveBarrelComponentInternal::getBlastKind(), _damage * ( 1.0f - target._distance / radius ) );
         }
     }
 } // namespace sw

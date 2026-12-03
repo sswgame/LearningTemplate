@@ -512,15 +512,22 @@ namespace sw
             _listNode[static_cast<size_t>( node )]._triggerImpulse += amount;
     }
 
-    void Gimmick::appendRaisedOutputs( const vector<hashed_string>& listPortByNode, vector<int32>& inoutListNode ) const
+    void Gimmick::appendRaisedOutputs( const vector<int32>& listPortByNode, vector<int32>& inoutListNode ) const
     {
         const int32 nodeCount = MathUtil::min( getNodeCount(), static_cast<int32>( listPortByNode.size() ) );
         for ( int32 node = 0; node < nodeCount; ++node )
         {
-            const hashed_string& port = listPortByNode[static_cast<size_t>( node )];
-            if ( port.empty() == false && getOutput( node, port ) )
+            if ( getOutput( node, listPortByNode[static_cast<size_t>( node )] ) )
                 inoutListNode.push_back( node );
         }
+    }
+
+    optional<int32> Gimmick::resolveOutput( int32 node, const hashed_string& name ) const
+    {
+        const optional<uint32> portIndex = getKind( node ).findOutput( name );
+        if ( portIndex.has_value() == false )
+            return nullopt;
+        return static_cast<int32>( *portIndex );
     }
 
     void Gimmick::setPathLength( int32 node, float32 length )

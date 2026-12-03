@@ -126,17 +126,23 @@ namespace sw
         const hashed_string&   getNodeID( int32 node ) const { return _listNode[static_cast<size_t>( node )]._id; }
         uint32                 getOutputBits( int32 node ) const { return _listNode[static_cast<size_t>( node )]._outputBits; }
         bool                   getOutput( int32 node, int32 port ) const { return port >= 0 && ( getOutputBits( node ) & ( 1u << static_cast<uint32>( port ) ) ) != 0; }
-        /** @brief 이름으로 출력을 읽습니다. 알 수 없는 포트이면 false 입니다. */
+        /**
+         * @brief 노드 @p node 의 출력 @p name 의 포트 번호입니다. 종류가 선언하지 않은 이름이면 비어 있습니다.
+         * @details 틱마다 읽는 쪽은 회로를 묶을 때 한 번 찾아 두고(`resolveParam` 과 같은 자리, 언리얼 FName 을 미리 풀어 두는 것) 번호로 읽는다.
+         *          번호는 종류의 출력 표 순서라 이 회로를 다시 만들기(`populate` · `clear`) 전까지만 쓸 수 있다.
+         */
+        [[nodiscard]] optional<int32> resolveOutput( int32 node, const hashed_string& name ) const;
+        /** @brief 이름으로 출력을 읽습니다. 알 수 없는 포트이면 false 입니다. 이름을 매번 찾으므로 테스트 · 도구용이고, 틱 경로는 `resolveOutput` 번호로 읽는다. */
         bool getOutput( int32 node, const hashed_string& port ) const
         {
-            const optional<uint32> portIndex = getKind( node ).findOutput( port );
-            return portIndex.has_value() && getOutput( node, static_cast<int32>( *portIndex ) );
+            const optional<int32> portIndex = resolveOutput( node, port );
+            return portIndex.has_value() && getOutput( node, *portIndex );
         }
         /**
-         * @brief 지금 스텝에 출력 `listPortByNode[node]` 가 켜진 노드를 노드 순서로 @p inoutListNode 뒤에 붙입니다(이름이 빈 칸 · 목록 밖 노드는 건너뛴다).
+         * @brief 지금 스텝에 출력 `listPortByNode[node]`(포트 번호)가 켜진 노드를 노드 순서로 @p inoutListNode 뒤에 붙입니다(음수 칸 · 목록 밖 노드는 건너뛴다).
          * @details 스텝마다 부르면 목록이 (스텝, 노드) 순서가 된다 — 회로 컴포넌트가 한 틱의 펄스 작동기(스폰 · 소리 · 피해 틱)를 틱 뒤에 그 순서로 한 번에 돌리는 자리.
          */
-        void appendRaisedOutputs( const vector<hashed_string>& listPortByNode, vector<int32>& inoutListNode ) const;
+        void appendRaisedOutputs( const vector<int32>& listPortByNode, vector<int32>& inoutListNode ) const;
         /** @brief 액추에이터가 오브젝트에 적용하는 값입니다. 상태 float[0] 이며 열림, 거리, 높이, 각도를 나타냅니다. 실수 상태가 없으면 0 입니다. */
         float32 getActuatorValue( int32 node ) const;
         float32 getFloatState( int32 node, int32 slot ) const;
