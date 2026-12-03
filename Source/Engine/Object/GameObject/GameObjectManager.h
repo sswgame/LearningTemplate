@@ -320,7 +320,7 @@ namespace sw
         bool isPhysicsStepEnabled() const { return _bPhysicsStepEnabled; }
 
         /**
-         * @brief 씬 한 프레임을 진행합니다 — 표(`SceneFrameStepList.xxx`)의 단계를 줄 순서대로 돕니다.
+         * @brief 씬 한 프레임을 진행합니다. `SceneFrameStep` 의 단계를 열거자 순서대로 돕니다.
          * @details 순서와 각 단계가 하는 일은 그 표 하나에 있습니다. 단계마다 `GT.Scene.tick.*` 프로파일 스코프가 있습니다.
          */
         void update( float32 deltaTime );
@@ -795,10 +795,25 @@ namespace sw
             ProfileScopeID                _scopeID; ///< `runMain` · `runOnAnyThread` 구간(`GT.Scene.frameSystem.<키>`) — 붙일 때 한 번 받는다
         };
 
-        // 프레임 단계 본문 — 표(`SceneFrameStepList.xxx`)의 줄마다 하나. `tick` 이 줄 순서대로 부른다.
-#define SW_SCENE_FRAME_STEP( Name ) void runFrameStep##Name( float32 deltaTime );
-#include "Engine/Object/GameObject/Tick/SceneFrameStepList.xxx"
-#undef SW_SCENE_FRAME_STEP
+        // 프레임 단계 본문. `SceneFrameStep` 의 열거자마다 하나이고, `update` 의 단계 표가 열거자 순서대로 부른다.
+        void runFrameStepMainThreadTasks( float32 deltaTime );
+        void runFrameStepDestroy( float32 deltaTime );
+        void runFrameStepMerge( float32 deltaTime );
+        void runFrameStepBeginPlay( float32 deltaTime );
+        void runFrameStepAssetArrival( float32 deltaTime );
+        void runFrameStepFrameSystems( float32 deltaTime );
+        void runFrameStepTickPrePhysics( float32 deltaTime );
+        void runFrameStepApplyPrePhysics( float32 deltaTime );
+        void runFrameStepNavigation( float32 deltaTime );
+        void runFrameStepAnimation( float32 deltaTime );
+        void runFrameStepFlushPostAnimation( float32 deltaTime );
+        void runFrameStepPhysics( float32 deltaTime );
+        void runFrameStepFlushPostPhysics( float32 deltaTime );
+        void runFrameStepSpatialIndex( float32 deltaTime );
+        void runFrameStepTickPostPhysics( float32 deltaTime );
+        void runFrameStepApplyPostPhysics( float32 deltaTime );
+        void runFrameStepFlushEnd( float32 deltaTime );
+        void runFrameStepDestroyPost( float32 deltaTime );
 
     private:
         /** @brief 미룬 등록 · 로드 뒤 처리의 한 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */

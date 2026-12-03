@@ -2,7 +2,7 @@
  * @file ScenePhysicsSubsystem.h
  * @brief 씬 하나의 강체 물리 — 3D · 2D 물리 씬(처음 쓸 때 만든다), 고정 스텝 누적기, 물리 컴포넌트 레지스트리, 접촉 이벤트를 컴포넌트에 나눠 주기입니다.
  * @details 씬 서브시스템(`ISceneSubsystem`)입니다. 이 .cpp 의 `SW_SCENE_SUBSYSTEM` 줄로 매니저마다 하나 생기고(`manager.getSubsystem<sw::ScenePhysicsSubsystem>()`),
- *          매니저는 프레임 표의 `Physics` 단계(`SceneFrameStepList.xxx`)에서 게임 스레드로 `update` 를 한 번 부릅니다. 물리 서비스(`PhysicsSubsystem`)는
+ *          매니저는 프레임 단계 `SceneFrameStep::Physics` 에서 게임 스레드로 `update` 를 한 번 부릅니다. 물리 서비스(`PhysicsSubsystem`)는
  *          매니저의 서비스 묶음(`SceneEngineSubsystems`)에서 받습니다. 2D 콜라이더(`BoxCollider2DComponent`)도 같은 2D 씬의 Box2D 센서 바디이고(유니티 트리거 ·
  *          Godot Area2D 처럼 물리 월드 하나), 에디터 시각화가 훑을 콜라이더 목록(`getColliders2D`)과 연속 콜라이더가 쓸어 낸 겹침(`queueSweptOverlap2D`)을 이 서비스가 듭니다.
  *

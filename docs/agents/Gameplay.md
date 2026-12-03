@@ -4,7 +4,7 @@
 
 ## 프레임 순서
 
-`Engine/Object/GameObject/Tick/SceneFrameStepList.xxx` 표 하나: `FrameSystems` → `TickPrePhysics`(워커 하나가 오브젝트 하나) → `ApplyPrePhysics`(미룬 구조 변경 → 트랜스폼 쓰기 → 틱 뒤 큐) → `Physics`(고정 걸음 그룹: `onRegister` 에서 `registerFixedStep<&T::method>( manager, group )`) → `TickPostPhysics` → `ApplyPostPhysics`. **한 그룹 안의 오브젝트는 순서가 정해져 있지 않다.**
+`Engine/Object/GameObject/Tick/SceneFrameStep.h` 의 `SceneFrameStep` 열거형 하나(열거자 순서가 실행 순서): `FrameSystems` → `TickPrePhysics`(워커 하나가 오브젝트 하나) → `ApplyPrePhysics`(미룬 구조 변경 → 트랜스폼 쓰기 → 틱 뒤 큐) → `Physics`(고정 걸음 그룹: `onRegister` 에서 `registerFixedStep<&T::method>( manager, group )`) → `TickPostPhysics` → `ApplyPostPhysics`. **한 그룹 안의 오브젝트는 순서가 정해져 있지 않다.**
 
 ## 일을 어디에 두나
 
