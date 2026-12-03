@@ -43,4 +43,4 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, AudioBus, "AudioBus", "audio buses (default.audiomixer.xml)",
-                        "the sound does not play", &::sw::AudioBusNameSourceInternal::collectBusNames );
+                        "the sound does not play", ::sw::PropertyNameEmpty::Allowed, &::sw::AudioBusNameSourceInternal::collectBusNames ); // 빈 버스는 sfx 다(`AudioEngine::resolveBusIndex`)

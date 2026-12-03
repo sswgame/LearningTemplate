@@ -22,4 +22,4 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, SortingLayer, "SortingLayer", "sorting layers (render2d.xml)",
-                        "it draws in 'Default'", &::sw::SortingLayerNameSourceInternal::collectNames );
+                        "it draws in 'Default'", ::sw::PropertyNameEmpty::Error, &::sw::SortingLayerNameSourceInternal::collectNames );

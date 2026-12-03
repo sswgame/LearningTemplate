@@ -57,3 +57,22 @@ SW_TEST_CASE( PropertyNameSourceTest, ValidationFlagsUnknownName )
     shape._material = hashed_string{};
     SW_EXPECT_EQUAL( 0u, ReflectionValidation::validateObject( *pType, &shape, context ) );
 }
+
+/**
+ * @brief [PropertyNameSourceTest] 빈 이름도 오류인 출처(CollisionProfile)의 모르는 이름에는 이름을 지우는 고침이 없다 — 지우면 빈 프로필 오류로 바뀔 뿐이다
+ * @details 변이: `PropertyNameSourceInternal::canClear` 가 출처를 보지 않으면 고침이 붙어 마지막 단언이 진다.
+ */
+SW_TEST_CASE( PropertyNameSourceTest, UnknownProfileHasNoClearFix )
+{
+    const TypeInfo* pType = RigidBodyComponent::StaticType();
+    SW_REQUIRE_NOT_NULL( pType );
+    const PropertyInfo* pLayer = pType->findProperty( hashed_string( "_layer" ) );
+    SW_REQUIRE_NOT_NULL( pLayer );
+
+    RigidBodyComponent body;
+    *static_cast<hashed_string*>( pLayer->getRawPointer( &body ) ) = hashed_string( "NoSuchProfile" ); // 칸이 비공개라 프로퍼티로 쓴다
+    ValidationContext context;
+    PropertyNameSource::validateProperty( *pLayer, &body, context );
+    SW_REQUIRE_TRUE( context.getIssues().size() == 1u );
+    SW_EXPECT_FALSE( context.getIssues().front()._fix.isValid() );
+}

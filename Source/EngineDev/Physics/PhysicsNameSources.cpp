@@ -73,8 +73,9 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionProfile, "CollisionProfile",
-                        "collision profiles (physicssettings.xml)", "no body is created", &::sw::PhysicsNameSourceInternal::collectProfileNames );
+                        "collision profiles (physicssettings.xml)", "no body is created", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourceInternal::collectProfileNames );
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionChannel, "CollisionChannel",
-                        "collision channels (physicssettings.xml)", "the channel is ignored", &::sw::PhysicsNameSourceInternal::collectChannelNames );
+                        "collision channels (physicssettings.xml)", "the channel is ignored", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourceInternal::collectChannelNames );
+// 빈 재질 이름은 설정의 `_defaultMaterial`(셰이프는 바디의 재질)이다.
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, PhysicsMaterial, "PhysicsMaterial",
-                        "physics materials (physicssettings.xml)", "모르는 이름이면 오류이고 그 셰이프 · 바디를 만들지 않는다(빈 이름은 _defaultMaterial)", &::sw::PhysicsNameSourceInternal::collectMaterialNames );
+                        "physics materials (physicssettings.xml)", "no shape or body is created", ::sw::PropertyNameEmpty::Allowed, &::sw::PhysicsNameSourceInternal::collectMaterialNames );

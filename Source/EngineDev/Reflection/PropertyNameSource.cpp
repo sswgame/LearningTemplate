@@ -19,7 +19,7 @@ namespace sw
     {
         struct PropertyNameSourceInternal
         {
-            /** @brief 이름 @p name 이 표 @p listName 에 없으면 오류를 적습니다. @p bFix 면 이름을 지우는 고침을 함께 적는다(시퀀스 원소는 칸 하나로 지울 수 없어 없다). */
+            /** @brief 이름 @p name 이 표 @p listName 에 없으면 오류를 적습니다. @p bFix 면 이름을 지우는 고침을 함께 적는다(`canClear` — 시퀀스 원소는 칸 하나로 지울 수 없어 없다). */
             static void validateName( const PropertyInfo& prop, const PropertyNameSource& source, const vector<hashed_string>& listName, const hashed_string& name, const bool bFix,
                                       ValidationContext& context )
             {
@@ -34,6 +34,12 @@ namespace sw
                 }
                 // 고침 설명에 `_pFallback` 을 붙이지 않는다. 모르는 이름에 하는 일과 빈 이름에 하는 일이 출처마다 다르다(물리 재질은 앞이 오류, 뒤가 기본 재질).
                 context.addErrorWithFix( message.view(), ValidationPropertyEdit{ prop._name, string(), string( "Clear the name" ) } );
+            }
+
+            /** @brief 칸 @p prop 의 이름을 지우는 것이 고침인지입니다. 빈 이름이 오류인 출처나 `Required` 칸에서 지우면 다른 오류가 날 뿐이다. */
+            static bool canClear( const PropertyInfo& prop, const PropertyNameSource& source )
+            {
+                return source._emptyName == PropertyNameEmpty::Allowed && prop._metadata->_bRequired == SW_FALSE;
             }
 
             /** @brief 올라온 출처 이름을 ", " 로 이은 글입니다(모르는 출처 오류에 보인다). */
@@ -94,7 +100,7 @@ namespace sw
         const void* pValue = prop.getRawPointer( pInstance );
         if ( bSingle )
         {
-            PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pValue ), true, context );
+            PropertyNameSourceInternal::validateName( prop, *pSource, listName, *static_cast<const hashed_string*>( pValue ), PropertyNameSourceInternal::canClear( prop, *pSource ), context );
             return;
         }
         const ISequenceContainerWrapper* pSequence = prop._containerWrapper->asSequence();
