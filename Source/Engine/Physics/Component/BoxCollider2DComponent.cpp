@@ -245,14 +245,15 @@ namespace sw
             return false;
 
         // 바디(지난 프레임의 상자)가 아니라 지금 상자로 측정한다 — 등록 전후로 답이 갈리지 않는다. 레이어 행렬은 물리 씬의 것 그대로다.
-        static const CollisionLayers s_defaultLayers{};
+        // 2D 씬이 없으면 거를 행렬이 없다(기본 행렬 `CollisionLayers` 는 모두 부딪힌다). 프로필 이름을 못 풀면 바디도 없는 콜라이더라 닿지 않는다.
         const ScenePhysicsSubsystem* pPhysics = getScenePhysics() != nullptr ? getScenePhysics() : pOther->getScenePhysics();
         const IPhysicsScene2D*       pScene   = pPhysics != nullptr ? pPhysics->findScene2D() : nullptr;
-        const CollisionLayers&       layers   = pScene != nullptr ? pScene->getLayerCollision() : s_defaultLayers;
-
-        const uint8 layerA = pPhysics != nullptr ? pPhysics->resolveLayer( _layer ) : uint8{ 0 };
-        const uint8 layerB = pPhysics != nullptr ? pPhysics->resolveLayer( pOther->_layer ) : uint8{ 0 };
-        return layers.shouldCollide( layerA, layerB ) && getWorldShape().overlaps( pOther->getWorldShape() );
+        const bool                   bOverlap = getWorldShape().overlaps( pOther->getWorldShape() );
+        if ( pScene == nullptr || bOverlap == false )
+            return bOverlap;
+        const optional<uint8> layerA = pPhysics->resolveLayer( _layer );
+        const optional<uint8> layerB = pPhysics->resolveLayer( pOther->_layer );
+        return layerA.has_value() && layerB.has_value() && pScene->getLayerCollision().shouldCollide( *layerA, *layerB );
     }
 
     bool BoxCollider2DComponent::containsPoint( const float2& point ) const
@@ -270,6 +271,9 @@ namespace sw
         IPhysicsScene2D* pScene = physics.findScene2D();
         if ( pScene == nullptr )
             return;
+        const optional<uint8> layer = physics.resolveLayer( _layer );
+        if ( layer.has_value() == false )
+            return; // 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
         PhysicsBodyDesc2D desc;
         desc._listShape.push_back( BoxCollider2DComponentInternal::makeBox( shape._halfExtents ) );
         desc._position      = shape._center;
@@ -277,7 +281,7 @@ namespace sw
         desc._userData      = getOwner()->getObjectID();
         desc._gravityFactor = 0.0f;
         desc._type          = PhysicsBodyType::Kinematic;
-        desc._layer         = physics.resolveLayer( _layer );
+        desc._layer         = *layer;
         desc._bTrigger      = _bTrigger;
         desc._bOverlapOnly  = true;  // 막는 콜라이더도 센서다 — 키네마틱끼리는 접촉이 없어서 센서여야 겹침이 난다
         desc._bAllowSleep   = false; // 잠든 키네마틱은 옮겨도 깨어날 일이 없다 — 센서 판정에서 빠지지 않게 깨워 둔다

@@ -5,7 +5,7 @@
  *          (`SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, … )`), 리플렉션 검증(`ReflectionValidation::validateObject`)이
  *          칸 값이 목록에 있는지 본다. 칸마다 손으로 쓰는 검증 함수와 칸 이름 글을 이 한 곳이 대신한다.
  *          언리얼 `UPROPERTY( meta = ( GetOptions = Fn ) )` 은 고르기 목록만 주고 검증은 `IsDataValid` 에 따로 쓴다. 여기는 줄 하나가 둘을 맡아 목록과 검증이 어긋나지 않는다.
- *          런타임은 모르는 이름을 기본값으로 대신하고 로그만 남기므로, 검증은 생성자 기본값까지 본다(데이터에 적힌 값만 보는 에셋 검증 규칙 `component_reference` 가 못 보는 자리).
+ *          런타임은 모르는 이름을 쓰는 순간에야 로그를 남기므로(그때 하는 일은 출처마다 `_pFallback`), 검증은 생성자 기본값까지 본다(데이터에 적힌 값만 보는 에셋 검증 규칙 `component_reference` 가 못 보는 자리).
  *          빈 이름은 "기본" 이라 보지 않는다. 줄 목록과 검증은 개발 전용 소스(`EngineDev/Reflection/PropertyNameSource.cpp`)라 배포 구성은 짓지 않는다.
  */
 #pragma once
@@ -35,7 +35,7 @@ namespace sw
 
         const utf8*     _pName{ nullptr };       ///< `NameSource = ` 에 적는 출처 이름
         const utf8*     _pTableLabel{ nullptr }; ///< 오류 글의 표 이름(`"physics materials (physicssettings.xml)"`)
-        const utf8*     _pFallback{ nullptr };   ///< 런타임이 모르는 이름에 하는 일(`"the first material is used"`) — 오류 글과 고침 설명에 붙는다
+        const utf8*     _pFallback{ nullptr };   ///< 런타임이 모르는 이름에 하는 일(`"the shape is not created"`) — 오류 글과 고침 설명에 붙는다
         CollectFunction _pCollect{ nullptr };
 
         const utf8* getEntryName() const { return _pName; }
@@ -47,7 +47,7 @@ namespace sw
         [[nodiscard]] static bool collectNames( const hashed_string& source, vector<hashed_string>& outListName );
         /**
          * @brief `NameSource` 가 적힌 프로퍼티 @p prop 의 값(@p pInstance 안)이 출처의 표에 있는지 봅니다. 모르는 출처 · 이름 칸이 아닌 형식 · 표에 없는 이름은 오류입니다.
-         * @details 한 칸은 이름을 지우는 고침을 함께 적는다(지우면 런타임이 지금처럼 기본값을 쓴다). `ReflectionValidation` 이 엔진 창구 `IPropertyNameCheck` 로 부른다(이 파일의 .cpp 가 건다).
+         * @details 한 칸은 이름을 지우는 고침을 함께 적는다(빈 이름의 뜻은 칸마다 다르다 — 재질은 설정 기본 재질, 충돌 프로필은 오류). `ReflectionValidation` 이 엔진 창구 `IPropertyNameCheck` 로 부른다(이 파일의 .cpp 가 건다).
          */
         static void validateProperty( const PropertyInfo& prop, const void* pInstance, ValidationContext& context );
     };

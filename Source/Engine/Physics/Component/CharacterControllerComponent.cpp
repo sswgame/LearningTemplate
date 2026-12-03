@@ -342,6 +342,9 @@ namespace sw
         }
         if ( bCreate )
         {
+            const optional<uint8> layer = physics.resolveLayer( _layer );
+            if ( layer.has_value() == false )
+                return; // 캐릭터 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
             const PhysicsShapeDesc3D capsule = getScaledCapsule();
             PhysicsCharacterDesc3D   desc;
             desc._position      = position;
@@ -351,7 +354,7 @@ namespace sw
             desc._maxSlopeAngle = _maxSlopeAngle.radians();
             desc._stepHeight    = _stepHeight;
             desc._mass          = _mass;
-            desc._layer         = physics.resolveLayer( _layer );
+            desc._layer         = *layer;
             desc._bInnerBody    = _bInnerBody;
             _character          = pScene->createCharacter( desc );
             if ( _character.isValid() )

@@ -33,7 +33,7 @@ namespace sw
                     return;
                 }
                 StringBuilder<constant::buffer::kMax256> description;
-                description.appendFormat( "Clear the name - %# as now", source._pFallback );
+                description.appendFormat( "Clear the name (while unknown, %#)", source._pFallback );
                 context.addErrorWithFix( message.view(), ValidationPropertyEdit{ prop._name, string(), string( description.view() ) } );
             }
 

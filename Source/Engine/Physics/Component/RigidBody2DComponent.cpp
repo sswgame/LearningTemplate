@@ -231,6 +231,9 @@ namespace sw
 
     void RigidBody2DComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsScene2D& scene, const float2& position, float32 angle, const float3& scale )
     {
+        const optional<uint8> layer = physics.resolveLayer( _layer );
+        if ( layer.has_value() == false )
+            return; // 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다, 3D 강체와 같다)
         PhysicsBodyDesc2D desc;
         desc._listShape.reserve( _listShape.size() );
         for ( const PhysicsShapeDesc2D& shape : _listShape )
@@ -246,7 +249,7 @@ namespace sw
         desc._angularDamping        = _angularDamping;
         desc._gravityFactor         = _gravityFactor;
         desc._type                  = _bodyType;
-        desc._layer                 = physics.resolveLayer( _layer );
+        desc._layer                 = *layer;
         desc._bTrigger              = _bTrigger;
         desc._bContinuous           = _bContinuous;
         desc._bLockRotation         = _bLockRotation;

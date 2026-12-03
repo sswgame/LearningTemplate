@@ -54,6 +54,7 @@ namespace
             SW_EXPECT_TRUE( pCloth != nullptr );
             if ( pCloth == nullptr )
                 return ClothRun{ MathUtil::kMaxFloat, 0 };
+            pCloth->setLayer( hashed_string( "Default" ) ); // 프로필은 필수 칸이다 — 비면 천을 만들지 않는다
             pCloth->setWindDrag( windDrag );
             if ( pWind != nullptr )
             {

@@ -358,3 +358,39 @@ SW_TEST_CASE( CollisionProfileTest, TraceChannelFiltersRaycast )
     SW_EXPECT_LOG( "PhysicsSettings.UnknownTraceChannel" );
     SW_EXPECT_FALSE( physics.makeTraceFilter( hashed_string( "Pawn" ) ).has_value() );
 }
+
+/**
+ * @brief [CollisionProfileTest] 프로필 이름은 표의 번호로 풀린다. 빈 이름 · 표에 없는 이름은 오류이고 없음이라, 그 이름의 강체는 바디를 만들지 않는다(첫 프로필로 대신하지 않는다).
+ *        결함이면 이름을 빠뜨리거나 틀린 콜라이더가 Default 프로필로 몰래 부딪힌다
+ */
+SW_TEST_CASE( CollisionProfileTest, EmptyOrUnknownProfileMakesNoBody )
+{
+    GameObjectManager   manager;
+    RigidBodyComponent* pKnown   = manager.createGameObject( hashed_string( "Known" ) )->addComponent<RigidBodyComponent>();
+    RigidBodyComponent* pUnknown = manager.createGameObject( hashed_string( "Unknown" ) )->addComponent<RigidBodyComponent>();
+    PhysicsShapeDesc3D  box;
+    box._type        = PhysicsShapeType3D::Box;
+    box._halfExtents = float3{ 0.5f, 0.5f, 0.5f };
+    for ( RigidBodyComponent* pBody : { pKnown, pUnknown } )
+    {
+        pBody->setShape( box );
+        pBody->setBodyType( PhysicsBodyType::Static );
+    }
+    pKnown->setLayer( hashed_string( "Static" ) );
+    pUnknown->setLayer( hashed_string( "Nowhere" ) );
+    manager.beginPlay();
+    SW_EXPECT_LOG( "ScenePhysicsSubsystem.UnknownPhysicsLayer" );
+    manager.update( TestCollisionProfileInternal::kStep );
+    SW_EXPECT_TRUE( pKnown->getBodyHandle().isValid() );
+    SW_EXPECT_FALSE( pUnknown->getBodyHandle().isValid() );
+
+    const ScenePhysicsSubsystem& physics   = manager.getSubsystem<ScenePhysicsSubsystem>();
+    const PhysicsSettings*       pSettings = physics.findSettings();
+    SW_REQUIRE_NOT_NULL( pSettings );
+    const optional<uint8> staticLayer = physics.resolveLayer( hashed_string( "Static" ) );
+    SW_REQUIRE_TRUE( staticLayer.has_value() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( pSettings->findLayerIndex( hashed_string( "Static" ) ).value_or( uint8{ 255 } ) ), static_cast<uint32>( *staticLayer ) );
+    SW_EXPECT_LOG( "ScenePhysicsSubsystem.PhysicsLayerEmpty" );
+    SW_EXPECT_FALSE( physics.resolveLayer( hashed_string{} ).has_value() );
+    SW_EXPECT_FALSE( physics.resolveLayer( hashed_string( "Nowhere" ) ).has_value() ); // 위에서 알린 이름이라 다시 알리지 않는다(이름마다 한 번)
+}

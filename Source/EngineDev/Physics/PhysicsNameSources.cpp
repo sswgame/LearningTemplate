@@ -73,8 +73,8 @@ namespace sw
 } // namespace sw
 
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionProfile, "CollisionProfile",
-                        "collision profiles (physicssettings.xml)", "layer 0 is used", &::sw::PhysicsNameSourceInternal::collectProfileNames );
+                        "collision profiles (physicssettings.xml)", "no body is created", &::sw::PhysicsNameSourceInternal::collectProfileNames );
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionChannel, "CollisionChannel",
                         "collision channels (physicssettings.xml)", "the channel is ignored", &::sw::PhysicsNameSourceInternal::collectChannelNames );
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, PhysicsMaterial, "PhysicsMaterial",
-                        "physics materials (physicssettings.xml)", "the first material is used", &::sw::PhysicsNameSourceInternal::collectMaterialNames );
+                        "physics materials (physicssettings.xml)", "the shape is not created", &::sw::PhysicsNameSourceInternal::collectMaterialNames );

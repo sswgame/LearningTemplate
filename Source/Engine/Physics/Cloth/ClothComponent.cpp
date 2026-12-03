@@ -118,6 +118,12 @@ namespace sw
         requestRebuild();
     }
 
+    void ClothComponent::setLayer( const hashed_string& layer )
+    {
+        _layer = layer;
+        requestRebuild();
+    }
+
     void ClothComponent::setPinBones( const vector<hashed_string>& listBoneName )
     {
         _listPinBone           = listBoneName;
@@ -337,7 +343,10 @@ namespace sw
         const bool bSkinned = isSkinnedPin();
         if ( _softBody.isValid() == false )
         {
-            _softBody              = pScene->createSoftBody( makeSoftBodyDesc( position, rotation, physics.resolveLayer( _layer ) ) );
+            const optional<uint8> layer = physics.resolveLayer( _layer );
+            if ( layer.has_value() == false )
+                return; // 천 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
+            _softBody              = pScene->createSoftBody( makeSoftBodyDesc( position, rotation, *layer ) );
             _appliedIterationCount = _softBody.isValid() ? _iterationCount : 0u;
             applyLODIterationCount( physics, lodGrade );
             // 스킨 — 만든 프레임에 뼈 자세를 한 번 바로 둔다(스킨 위치로 곧장). 다음 프레임부터는 구속이 끌어당긴다.

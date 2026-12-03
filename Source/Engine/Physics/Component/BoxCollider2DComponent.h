@@ -179,7 +179,7 @@ namespace sw
         PROPERTY( Category = "Collider", DisplayName = "Half Extents", Tooltip = "Collider box half size (local; follows the owner rotation and scale)", Units = m,
                   Meta = "Shape=Box, ShapeCenter=_offsetPosition, ShapeScale=Physics2D" )
         float2 _halfExtents{ 0.0f, 0.0f };
-        PROPERTY( Category = "Collider", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
+        PROPERTY( Required, Category = "Collider", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{};
 
         SW_TRANSIENT PhysicsBodyHandle _body;               ///< 2D 씬의 센서 바디(시작 전 · 꺼짐이면 무효)
