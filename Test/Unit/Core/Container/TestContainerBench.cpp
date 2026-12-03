@@ -221,6 +221,8 @@ SW_TEST_CASE( ContainerBenchTest, VectorCopyCost, ._tags = "bench", ._disabledRe
     SW_EXPECT_TRUE( Internal::measureVectorCopy<vector<uint32>>( "vector<uint32>", 1024, Internal::kRepeatCount / 10 ) > 0 );
     SW_EXPECT_TRUE( Internal::measureVectorCopy<vector<uint32>>( "vector<uint32>", 65536, Internal::kRepeatCount / 1000 ) > 0 );
     SW_EXPECT_TRUE( Internal::measureVectorAllocateAndAssign<vector<uint32>>( "vector<uint32>", 65536, Internal::kRepeatCount / 1000 ) > 0 );
+    // 할당 헤더(48 B)를 더해도 256 KiB 안에 드는 크기다. 위 줄보다 할당 · 해제가 크게 싸면 헤더가 블록을 힙의 큰 크기 등급 너머로 민 것이다.
+    SW_EXPECT_TRUE( Internal::measureVectorAllocateAndAssign<vector<uint32>>( "vector<uint32>", 65524, Internal::kRepeatCount / 1000 ) > 0 );
 
     vector<uint32>  listValue( 1024, 7u );
     uint64          checksum = 0;
