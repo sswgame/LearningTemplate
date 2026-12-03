@@ -1,7 +1,7 @@
 /**
  * @file InputMapSourceList.h
  * @brief 게임의 입력 맵 묶음입니다 — `gamesettings.xml` 의 `<inputMap path>` 줄들과 키트가 선언한 맵을 읽는 차례로 늘어놓습니다.
- * @details 차례는 기본 맵(첫 줄) → 키트의 맵(id 순) → 나머지 줄(공통 묶음, 맨 끝이 게임 차이)입니다. 게임 차이가 맨 뒤라 키트 · 공통 액션을 덮거나 지울 수 있습니다.
+ * @details 차례는 키트의 맵(id 순) → 적은 줄(공통 묶음, 맨 끝이 게임 차이)입니다. 게임 차이가 맨 뒤라 키트 · 공통 액션을 덮거나 지울 수 있습니다.
  *          키트는 `SW_INPUT_MAP_EXTENSION` 한 줄로 선언합니다. 등록자는 모듈과 함께 올라가고 내려가므로 게임 매니페스트(`_listDependency`)가 닿는 키트만 묶음에 듭니다.
  *          Shipping 은 매니페스트를 복사하지 않지만(정적 링크) 의존한 키트만 링크되므로 같은 결과입니다.
  *          묶음의 규칙은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절.
@@ -87,7 +87,7 @@ namespace sw
         /**
          * @brief 게임 설정 파일의 `<inputMap>` 줄과 키트 맵으로 묶음 차례를 만듭니다.
          * @param outListAsset 읽는 차례입니다. 줄이 없고 키트 맵도 없으면 비고(입력 맵을 쓰지 않는 게임) true 입니다.
-         * @return 파일을 읽지 못하거나, 줄의 글이 비었거나, 키트 맵을 받을 기본 맵 줄이 없으면 오류를 남기고 false 입니다.
+         * @return 파일을 읽지 못하거나, 줄의 글이 비었거나, 키트 맵이 있는데 게임이 적은 줄이 하나도 없으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool collectAssets( const AssetID& settingsAssetID, vector<AssetID>& outListAsset );
         /**

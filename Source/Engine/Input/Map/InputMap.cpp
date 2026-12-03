@@ -82,11 +82,7 @@ namespace sw
 
     void InputMap::clear()
     {
-        _def                                  = MapDef{}; // 레이어 칸은 남긴다. 넣은 쪽(폰 · 미니게임)이 살아 있고, 다시 읽은 맵의 같은 이름 레이어에 다시 듣는다
-        _triggerRules._doubleClickSeconds     = InputMapDefaults::kDoubleClickSeconds;
-        _triggerRules._doubleClickMaxDistance = InputMapDefaults::kDoubleClickMaxDistance;
-        _triggerRules._dragThreshold          = InputMapDefaults::kDragThreshold;
-        _triggerRules._holdThresholdSeconds   = InputMapDefaults::kHoldThresholdSeconds;
+        _def = MapDef{}; // 레이어 칸은 남긴다. 넣은 쪽(폰 · 미니게임)이 살아 있고, 다시 읽은 맵의 같은 이름 레이어에 다시 듣는다
         resetFrameState();
     }
 

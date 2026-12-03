@@ -8,7 +8,7 @@
   (appendFromResource rejects it). Modifiers match exactly: Ctrl+Shift+Z does not fire Ctrl+Z.
   Extension modules append their own *.input.xml (EditorInputExtensionRegistration). The user's rebinding lives in Saved/Editor/editorbindings.xml.
 -->
-<InputMap defaultLayer="Editor.Global" doubleClickSeconds="0.35" doubleClickMaxDistance="6" dragThreshold="6" holdThresholdSeconds="0.4">
+<InputMap>
 	<layers>
 		<layer name="Editor.Global" priority="0" enabled="1" blockLower="0" alwaysOn="1"/>
 		<layer name="Editor.Panel.hierarchy" priority="10" enabled="0" blockLower="0"/>

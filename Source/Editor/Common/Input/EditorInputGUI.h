@@ -169,7 +169,7 @@ namespace sw::editor
         /**
          * @brief 직전 항목(@p subject 의 `_hoveredID` 가 0 이 아니면) 또는 지금 창의 빈 곳(0 이면) 위 우클릭에 맥락 메뉴를 열고, 열린 메뉴를 그립니다.
          * @details 매 프레임 같은 자리에서 부른다. 규칙:
-         *          - R1: 오른쪽 단추를 끌기 문턱(에디터 입력 맵의 `dragThreshold`, 한 상수) 안에서 뗀 순간 연다. 끌었으면 열지 않는다.
+         *          - R1: 오른쪽 단추를 끌기 문턱(`InputMap::getDragThreshold`, 한 상수) 안에서 뗀 순간 연다. 끌었으면 열지 않는다.
          *          - R2: 여는 순간 누른 항목이 선택 밖이면 그것만 고른다(`_selectOnly`). 빈 곳은 선택을 바꾸지 않는다.
          *          - R3: 메뉴의 대상은 선택 전체다. 항목은 명령 등록부의 맥락 메뉴 칸에서 나오고 라벨 · 켜짐 · 단축키 글자는 명령이 정한다(R4).
          *          - R6: 켜진 항목이 하나도 없으면 열지 않는다(빈 팝업 금지).
@@ -211,11 +211,11 @@ namespace sw::editor
         [[nodiscard]] static bool peekPayload( EditorPayloadKindSet acceptedKinds, EditorDragPayload& outPayload );
 
         // ------------------------------------------------------------------------------
-        // 3) 항목 클릭 · 포인터 · 수정 키 — 캔버스 · 목록 위젯용. 문턱은 입력 맵의 값이다
+        // 3) 항목 클릭 · 포인터 · 수정 키 — 캔버스 · 목록 위젯용. 문턱은 에디터 입력 맵이 든 입력 문턱이다
         // ------------------------------------------------------------------------------
         /** @brief 직전 항목 위에서 @p button 을 이번 프레임에 눌렀으면 true 입니다(선택 · 펼치기). */
         static bool wasItemClicked( EditorMouseButton button = EditorMouseButton::Left );
-        /** @brief 직전 항목 위에서 @p button 을 이번 프레임에 더블클릭했으면 true 입니다(열기). 간격 · 거리는 입력 맵의 `doubleClickSeconds` · `doubleClickMaxDistance` 입니다. */
+        /** @brief 직전 항목 위에서 @p button 을 이번 프레임에 더블클릭했으면 true 입니다(열기). 간격 · 거리는 입력 문턱(`InputMap::getDoubleClickTime` · `getDoubleClickMaxDistance`)입니다. */
         static bool wasItemDoubleClicked( EditorMouseButton button = EditorMouseButton::Left );
         /**
          * @brief 직전 항목 위에서 @p button 을 끌기 문턱 안에서 이번 프레임에 뗐으면 true 입니다(R12 — 끌 수 있는 목록 행의 선택).

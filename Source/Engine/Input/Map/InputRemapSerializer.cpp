@@ -78,7 +78,7 @@ namespace sw
         {
             const hashed_string actionName( actionNode.getAttributeText( "name" ) );
             const uint32        previousCount = map.getBindingCount( actionName );
-            InputMapXML::readAction( map, actionNode, map.getDefaultLayerName(), context, bValid );
+            InputMapXML::readAction( map, actionNode, hashed_string{}, context, bValid ); // `save` 가 바인딩마다 레이어를 적는다
             // 맵 읽기와 같은 검사 — 가상 커서가 마우스로 바꾸는 스틱 · 버튼을 다시 묶은 바인딩은 넣지 않고 읽기를 실패로 돌린다.
             bCursorConflict = map.removeVirtualCursorConflicts( filePath.str(), actionName, previousCount ) > 0 || bCursorConflict;
         }

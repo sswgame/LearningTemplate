@@ -37,7 +37,7 @@ namespace sw
     {
         if ( listAsset.empty() )
         {
-            SW_LOG_ERROR_ID( "InputMap.BundleEmpty", "InputMap: a bundle needs at least its base map" );
+            SW_LOG_ERROR_ID( "InputMap.BundleEmpty", "InputMap: a bundle needs at least one map" );
             clear();
             return false;
         }
@@ -53,7 +53,7 @@ namespace sw
     {
         if ( listSource.empty() )
         {
-            SW_LOG_ERROR_ID( "InputMap.BundleEmpty", "InputMap: a bundle needs at least its base map" );
+            SW_LOG_ERROR_ID( "InputMap.BundleEmpty", "InputMap: a bundle needs at least one map" );
             clear();
             return false;
         }
@@ -115,16 +115,14 @@ namespace sw
         if ( bAppend )
             return readDefinitionRoot( root, relativePath, absPath, true, bCheckConflicts );
 
-        // 기본 맵은 빈 정의에 읽고, 실패하면 쓰던 정의를 돌려놓는다(언리얼 재가져오기가 실패하면 옛 에셋을 두는 꼴).
+        // 첫 파일은 빈 정의에 읽고, 실패하면 쓰던 정의를 돌려놓는다(언리얼 재가져오기가 실패하면 옛 에셋을 두는 꼴).
         // StagedRead::into 대신 옮겨 두기를 쓰는 까닭: 읽기 도우미(ensureLayer · commitBinding)가 이 맵의 `_def` 와 장치 상태를 함께 본다.
         // 옮기기는 액션 칸의 콜백 구독을 함께 데려가므로 돌려놓은 맵의 콜백이 그대로 산다.
-        MapDef                  previous      = std::move( _def );
-        const InputTriggerRules previousRules = _triggerRules;
-        _def                                  = MapDef{};
+        MapDef previous = std::move( _def );
+        _def            = MapDef{};
         if ( readDefinitionRoot( root, relativePath, absPath, false, bCheckConflicts ) == false )
         {
-            _def          = std::move( previous );
-            _triggerRules = previousRules;
+            _def = std::move( previous );
             return false;
         }
         resetFrameState();
@@ -134,24 +132,15 @@ namespace sw
     bool InputMap::readDefinitionRoot( const XMLNode& root, string_view relativePath, string_view absPath, bool bAppend, bool bCheckConflicts )
     {
         // 읽기 단계: 맵 전체 값 → 레이어 → 액션 → 충돌 검사. 단계가 실패하면 거기서 끝낸다.
-        // 더하는 파일은 맵 전체 값을 정하지 않는다 — 두 파일이 각자 정하면 어느 값이 이기는지가 읽는 순서에 달린다.
-        // `virtualCursor` 만 받는다. 시간 값과 달리 게임마다 다른 기능이고, 기본 맵을 둘로 두면 시간 값이 두 벌이 된다. 두 번 적으면 `readMapSettings` 가 거절한다.
-        for ( XMLAttribute attribute = root.getFirstAttribute(); bAppend && attribute.isValid(); attribute = attribute.getNext() )
-        {
-            if ( attribute.isNamed( "virtualCursor" ) )
-                continue;
-            SW_LOG_ERROR_ID( "InputMap.InputMapAppendedAnotherMap", "InputMap %# is appended to another map but sets map-wide attributes - only the base map sets them", absPath );
-            return false;
-        }
         // 맵 값 · 레이어 · 액션 읽기의 판정은 문맥 하나에 적고 셋을 읽은 자리에서 낸다.
         ValidationContext context( absPath );
-        if ( readMapSettings( root, context, bAppend ) == false )
+        if ( readMapSettings( root, context ) == false )
         {
             (void)context.report();
             return false;
         }
         // 이 파일의 레이어 · 액션이 이 번호를 받는다.
-        _def._listSource.emplace_back( relativePath, bAppend == false, root.hasAttribute( "virtualCursor" ) );
+        _def._listSource.emplace_back( relativePath, root.hasAttribute( "virtualCursor" ) );
         _def._currentSourceIndex = static_cast<uint32>( _def._listSource.size() - 1 );
 
         bool bValid = true;
@@ -178,32 +167,22 @@ namespace sw
         return sameLayerConflictCount == 0;
     }
 
-    bool InputMap::readMapSettings( const XMLNode& root, ValidationContext& context, bool bAppend )
+    bool InputMap::readMapSettings( const XMLNode& root, ValidationContext& context )
     {
         static constexpr const utf8* kArrRootChild[] = { "layers", "layer", "action", "override", "remove" };
         auto [params, bProperties]                   = XMLFields::readProperties<InputMapRootParams>( root, context );
-        const bool bKnown                            = root.reportUnknownChildren( kArrRootChild, context );
-        const bool bChildren                         = bKnown;
+        const bool bChildren                         = root.reportUnknownChildren( kArrRootChild, context );
         if ( bProperties == false || bChildren == false )
             return false;
-        if ( bAppend )
-        {
-            if ( params._virtualCursor == InputMapVirtualCursor::Off )
-                return true;
-            if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
-            {
-                context.addError( "InputMap.VirtualCursorSetTwice", "sets virtualCursor but an earlier map of the bundle already did" );
-                return false;
-            }
-            _def._virtualCursorStick = params._virtualCursor;
+        if ( params._virtualCursor == InputMapVirtualCursor::Off )
             return true;
-        }
-        const bool bTimingRefused = setDoubleClickTime( params._doubleClickSeconds ) == false || setDoubleClickMaxDistance( params._doubleClickMaxDistance ) == false ||
-                                    setHoldThreshold( params._holdThresholdSeconds ) == false || setDragThreshold( params._dragThreshold ) == false;
-        if ( bTimingRefused )
+        // 묶음의 첫 파일은 빈 정의에 읽으므로 앞 값이 없다. 두 파일이 적으면 이기는 값이 읽는 차례로 정해지므로 거절한다.
+        if ( _def._virtualCursorStick != InputMapVirtualCursor::Off )
+        {
+            context.addError( "InputMap.VirtualCursorSetTwice", "sets virtualCursor but an earlier map of the bundle already did" );
             return false;
+        }
         _def._virtualCursorStick = params._virtualCursor;
-        _def._defaultLayerName   = params._defaultLayer;
         return true;
     }
 
@@ -246,7 +225,6 @@ namespace sw
             }
             inoutbValid = readLayer( layerNode, context, bAppend, {}, name ) && inoutbValid;
         }
-        ensureLayer( _def._defaultLayerName, 0, true, false );
     }
 
     void InputMap::readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, vector<hashed_string>& outListLoadedAction, bool& inoutbValid )
@@ -282,15 +260,16 @@ namespace sw
             }
         }
 
+        // 묶음 밖의 액션은 물려받을 레이어가 없다 — 액션이나 바인딩이 `layer` 를 적는다(`InputMapXML::readAction`).
         for ( XMLNode actionNode = root.findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
         {
-            loadAction( actionNode, _def._defaultLayerName );
+            loadAction( actionNode, hashed_string{} );
         }
 
-        // 차이는 앞 파일이 있어야 뜻이 있다. 기본 맵에 적은 것은 틀린 파일이다.
+        // 차이는 앞 파일이 있어야 뜻이 있다. 묶음의 첫 파일(또는 홀로 읽는 맵)에 적은 것은 틀린 파일이다.
         if ( bAppend == false && ( root.findChild( "override" ).isValid() || root.findChild( "remove" ).isValid() ) )
         {
-            context.addError( "InputMap.DiffInBaseMap", "is a base map but has <override> or <remove> - only a later map of a bundle can" );
+            context.addError( "InputMap.DiffWithoutEarlierMap", "has <override> or <remove> but no earlier map of the bundle - only a later map of a bundle can" );
             inoutbValid = false;
             return;
         }
@@ -346,7 +325,7 @@ namespace sw
         }
         shadowActionDefinition( *pEntry, action );
         // `layer` 를 적지 않은 덮기는 덮는 액션의 레이어에 남는다 — 차이는 키만 적으면 된다.
-        const hashed_string inheritedLayer = pEntry->_definition._listBinding.empty() ? _def._defaultLayerName : pEntry->_definition._listBinding.front()._layer;
+        const hashed_string inheritedLayer = pEntry->_definition._listBinding.empty() ? hashed_string{} : pEntry->_definition._listBinding.front()._layer;
         pEntry->_definition._listBinding.clear();
         pEntry->_definition._listDefaultBinding.clear();
         pEntry->_state._listBindingState.clear();
@@ -537,12 +516,7 @@ namespace sw
         XMLDocument&       doc  = outDoc;
         const XMLNode      root = doc.appendRoot( "InputMap" );
         InputMapRootParams rootParams;
-        rootParams._defaultLayer           = _def._defaultLayerName;
-        rootParams._doubleClickSeconds     = _triggerRules._doubleClickSeconds;
-        rootParams._doubleClickMaxDistance = _triggerRules._doubleClickMaxDistance;
-        rootParams._holdThresholdSeconds   = _triggerRules._holdThresholdSeconds;
-        rootParams._dragThreshold          = _triggerRules._dragThreshold;
-        rootParams._virtualCursor          = _def._virtualCursorStick;
+        rootParams._virtualCursor = _def._virtualCursorStick;
         XMLFields::writeProperties( root, rootParams );
 
         const XMLNode layersNode = root.appendChild( "layers" );
@@ -579,20 +553,11 @@ namespace sw
     {
         const SourceRecord& source = _def._listSource[sourceIndex];
         const XMLNode       root   = outDoc.appendRoot( "InputMap" );
-        if ( source._bBase == SW_TRUE )
+        if ( source._bVirtualCursor == SW_TRUE )
         {
             InputMapRootParams rootParams;
-            rootParams._defaultLayer           = _def._defaultLayerName;
-            rootParams._doubleClickSeconds     = _triggerRules._doubleClickSeconds;
-            rootParams._doubleClickMaxDistance = _triggerRules._doubleClickMaxDistance;
-            rootParams._holdThresholdSeconds   = _triggerRules._holdThresholdSeconds;
-            rootParams._dragThreshold          = _triggerRules._dragThreshold;
-            rootParams._virtualCursor          = source._bVirtualCursor == SW_TRUE ? _def._virtualCursorStick : InputMapVirtualCursor::Off;
+            rootParams._virtualCursor = _def._virtualCursorStick;
             XMLFields::writeProperties( root, rootParams );
-        }
-        else if ( source._bVirtualCursor == SW_TRUE )
-        {
-            root.appendAttribute( "virtualCursor", getEnumName( _def._virtualCursorStick ) );
         }
 
         vector<hashed_string> listOwnLayer;

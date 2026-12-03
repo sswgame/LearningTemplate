@@ -41,7 +41,7 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
 {
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "users.input.xml" ),
-                                          "<InputMap defaultLayer=\"Game\"><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
+                                          "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
                          .has_value() );
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize() );

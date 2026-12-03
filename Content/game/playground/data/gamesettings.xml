@@ -29,8 +29,7 @@
     <item>PlaygroundAbilities</item>
     <item>Shooter3D</item>
   </gameFeatures>
-  <!-- 장르 키트 시연(maps/kitdemo_*)의 입력 — 기본 맵 · 걷기 축 · 시연 액션(docs/agents/DataInheritance.md "입력 맵 묶음" 절). 다른 씬은 이 액션을 묻지 않는다. -->
-  <inputMap path="guid:ea15272d6f5bbf0f7477d016bf1eec84"/>
+  <!-- 장르 키트 시연(maps/kitdemo_*)의 입력 — 걷기 축 · 시연 액션(docs/agents/DataInheritance.md "입력 맵 묶음" 절). 다른 씬은 이 액션을 묻지 않는다. -->
   <inputMap path="guid:9388b05f69f96a839b1b3c45255de35d"/>
   <inputMap path="guid:3de8648c2f5e58acc80ac4165db01947"/>
   <!-- 타일 걸음 마을 미니게임(minigames/pixeltown)의 말 걸기 — 공통 상호작용 액션 Interact 에 Space 를 더한다(Interaction 레이어라 시연 점프 Space 와 겹치지 않는다). -->

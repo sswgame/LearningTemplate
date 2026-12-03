@@ -201,18 +201,18 @@ namespace sw
         /** @brief 에셋 상대 경로에서 InputMap XML 을 로드합니다. 실패하면 맵은 부르기 전 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
-         * @brief 이미 읽은 맵에 다른 InputMap XML 의 레이어와 액션을 더합니다(확장 모듈 · 게임 모드가 기본 맵에 액션을 보탠다).
-         * @details 더하는 파일은 맵 전체 값(`defaultLayer` · 시간 · 거리 · `virtualCursor`)을 적지 않는다 — 그것은 기본 맵의 것이다.
+         * @brief 이미 읽은 맵에 다른 InputMap XML 의 레이어와 액션을 더합니다(확장 모듈 · 게임 모드가 먼저 읽은 맵에 액션을 보탠다).
+         * @details 맵 전체 값은 `virtualCursor` 하나이고, 앞 파일이 이미 적었으면 오류다.
          *          이미 있는 액션 이름, 이미 있는 레이어를 `<layers>` 에 다시 정의한 것, 같은 레이어에서 같은 발화 규칙의 같은 입력(키 · 수정 키 · 단추)을
          *          다른 액션이 이미 쓰는 바인딩은 오류다. 실패하면 맵이 일부만 더해진 채이므로 부른 쪽은 오류로 멈춘다.
          * @return 모두 더했으면 true 입니다.
          */
         [[nodiscard]] bool appendFromAsset( const AssetID& assetID );
         /**
-         * @brief 맵 묶음을 차례로 읽습니다. 첫 파일이 기본 맵(`loadFromAsset`)이고 나머지는 레이어로 쌓입니다.
+         * @brief 맵 묶음을 차례로 읽습니다. 첫 파일은 빈 맵에 읽고(`loadFromAsset`) 나머지는 그 위에 쌓입니다. 파일 차례가 값의 뜻을 정하지 않습니다.
          * @details 뒤 파일은 차이를 적는다 — `<action>` 은 새 액션, `<override name>` 은 앞 파일 액션의 바인딩을 통째로 바꾸고(바인딩이 없으면 그 액션은 눌리지 않는다),
          *          `<remove name>` 은 그 액션을 지운다. 한 액션은 묶음에서 한 번만 덮거나 지울 수 있다 — 여러 파일이 덮으면 이기는 쪽이 읽는 순서에 달린다.
-         *          맵 전체 값은 기본 맵의 것이고, 예외는 `virtualCursor` 하나다(기능이라 그것을 쓰는 게임의 묶음에 파일로 얹힌다 · 묶음에서 한 번만 적는다).
+         *          맵 전체 값은 `virtualCursor` 하나이고 묶음의 어느 파일이든 한 번만 적는다. 시간 · 거리 문턱과 액션의 기본 레이어는 맵 파일이 정하지 않는다(`InputMapRootParams`).
          *          겹침 · 가상 커서 검사는 다 읽은 맵에 한 번 한다 — 앞 파일끼리의 겹침을 뒤 파일이 풀 수 있으므로 파일마다 보면 거짓 오류가 난다.
          *          언리얼 Enhanced Input 의 매핑 컨텍스트 쌓기 · 유니티 Action Asset 의 맵 켜기 · Godot 의 프로젝트 입력 맵과 견주어 레이어 쌓기로 정했다(규칙은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절).
          * @return 모두 읽었고 겹침이 없으면 true 입니다. 실패하면 맵을 비운다(일부만 든 맵으로 게임을 띄우지 않는다).
@@ -658,15 +658,13 @@ namespace sw
             string                       _assetPath;
             vector<SourceActionSnapshot> _listShadowed;       ///< 이 파일이 정의했는데 뒤 파일이 덮거나 지운 액션
             vector<hashed_string>        _listRemove;         ///< 이 파일의 `<remove>`
-            uint8                        _bBase          : 1; ///< 기본 맵이다 — 맵 전체 값을 쓴다
             uint8                        _bVirtualCursor : 1; ///< `virtualCursor` 를 이 파일이 적었다
-            [[maybe_unused]] uint8       _reserved       : 6;
+            [[maybe_unused]] uint8       _reserved       : 7;
 
-            SourceRecord( string_view assetPath, bool bBase, bool bVirtualCursor )
+            SourceRecord( string_view assetPath, bool bVirtualCursor )
                 : _assetPath{ assetPath }
                 , _listShadowed{}
                 , _listRemove{}
-                , _bBase{ static_cast<uint8>( bBase ? SW_TRUE : SW_FALSE ) }
                 , _bVirtualCursor{ static_cast<uint8>( bVirtualCursor ? SW_TRUE : SW_FALSE ) }
                 , _reserved{ 0 }
             {
@@ -685,13 +683,13 @@ namespace sw
         /** @brief 눌린 수정 키(Ctrl · Shift · Alt · Super)가 단축키 바인딩의 마스크와 정확히 같은지 봅니다. 방아쇠 키 자신이 수정 키면 그 키는 비교에서 뺍니다. */
         bool isShortcutModifierSetExact( const ActionBinding& binding, SlotRead read ) const;
         /**
-         * @brief `loadFromAsset` 와 `appendFromAsset` 가 함께 쓰는 본문입니다. @p bAppend 면 맵을 비우지 않고, 맵 전체 값을 받지 않고, 이미 있는 이름을 오류로 봅니다.
+         * @brief `loadFromAsset` 와 `appendFromAsset` 가 함께 쓰는 본문입니다. @p bAppend 면 맵을 비우지 않고 이미 있는 이름을 오류로 봅니다.
          * @details 두 입구가 각자 읽으면 레이어 · 액션 읽기 규칙이 둘로 갈라진다. @p bCheckConflicts 가 거짓이면 겹침 · 가상 커서 검사를 부른 쪽이 다 읽은 뒤에 한다(`loadSources`).
          */
         [[nodiscard]] bool loadDefinition( const AssetID& assetID, bool bAppend, bool bCheckConflicts );
         /**
          * @brief `loadDefinition` · `loadFromDetachedText` 의 본문입니다. 읽은 문서 @p doc 의 `<InputMap>` 을 받습니다(@p absPath 는 오류에 적는 이름).
-         * @details 기본 맵(@p bAppend 거짓)은 빈 정의에 읽고 실패하면 쓰던 정의를 돌려놓는다. 더하기는 쓰던 정의 위에 바로 읽는다(실패하면 부른 쪽이 멈춘다).
+         * @details 첫 파일(@p bAppend 거짓)은 빈 정의에 읽고 실패하면 쓰던 정의를 돌려놓는다. 더하기는 쓰던 정의 위에 바로 읽는다(실패하면 부른 쪽이 멈춘다).
          */
         [[nodiscard]] bool loadDefinitionDocument( const XMLDocument& doc, string_view relativePath, string_view absPath, bool bAppend, bool bCheckConflicts );
         /** @brief `loadDefinitionDocument` 의 읽기 단계(맵 전체 값 → 레이어 → 액션 → 충돌 검사)입니다. 지금 `_def` 에 읽는다. */
@@ -702,9 +700,9 @@ namespace sw
         [[nodiscard]] bool finishSources( bool bValid, string_view sourceName );
         /** @brief `saveToAsset` · `saveToString` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
         [[nodiscard]] bool fillMapDocument( XMLDocument& outDoc ) const;
-        /** @brief `loadDefinition` 의 맵 전체 값 단계입니다. 시간 문턱 · 가상 커서 · 기본 레이어를 읽고, 더하지 않을 때만 적용합니다. 깨졌거나 거절되면 false 입니다. */
-        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context, bool bAppend );
-        /** @brief `loadDefinition` 의 레이어 단계입니다. `<layers>` 블록의 레이어를 등록하고 기본 레이어를 보장합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
+        /** @brief `loadDefinition` 의 맵 전체 값(`virtualCursor`) 단계입니다. 깨졌거나 앞 파일이 이미 적었으면 false 입니다. */
+        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context );
+        /** @brief `loadDefinition` 의 레이어 단계입니다. `<layers>` 블록의 레이어를 등록합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
         void readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid );
         /**
          * @brief `<layer>` 원소 하나를 스키마(`InputMapLayerParams`)로 읽어 등록합니다. @p listChild 는 그 원소가 품을 수 있는 자식 이름입니다(`<layers>` 안은 없음, 맨 위는 `action`).
@@ -869,10 +867,10 @@ namespace sw
             vector<LayerDef>                     _listLayerEntry{};  /**< 레이어를 소유하는 저장소입니다. 안정된 인덱스로만 접근하고, `ActionBinding::_cachedLayerIndex` 가 이 인덱스를 참조합니다. */
             vector<hashed_string>                _listActionName{};
             vector<hashed_string>                _listLayerName{};
-            vector<SourceRecord>                 _listSource{};            /**< 읽은 파일(묶음 순서). */
-            uint32                               _currentSourceIndex{ 0 }; /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
-            hashed_string                        _defaultLayerName{ InputMapDefaults::kDefaultLayerName };
-            InputMapVirtualCursor                _virtualCursorStick{ InputMapVirtualCursor::Off }; ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
+            vector<SourceRecord>                 _listSource{};                                            /**< 읽은 파일(묶음 순서). */
+            uint32                               _currentSourceIndex{ 0 };                                 /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
+            hashed_string                        _defaultLayerName{ InputMapDefaults::kDefaultLayerName }; ///< 코드의 `bind` 가 레이어를 비웠을 때의 레이어. 맵 파일은 이 값을 쓰지 않고 레이어를 늘 적는다
+            InputMapVirtualCursor                _virtualCursorStick{ InputMapVirtualCursor::Off };        ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
         };
 
     private:
