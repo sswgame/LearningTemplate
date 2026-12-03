@@ -20,7 +20,7 @@ namespace sw
      * @class RHITextureTransferDriver
      * @brief 스테이징 구간 @p span 을 쥔 전송 하나를 큐에 냅니다. 업로드는 소스를 이미 구간에 복사했다(계약 1).
      */
-    class RHITextureTransferDriver
+    class SW_API RHITextureTransferDriver
     {
     public:
         /**

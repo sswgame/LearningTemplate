@@ -20,7 +20,7 @@ namespace
     struct TestPackEngineSettingsInternal
     {
         /** @brief 필수 UI 칸 셋(엔진 판 파일)입니다. 앞에 공백이 있어 다른 속성 뒤에 그대로 잇는다. */
-        static constexpr const sw::utf8* kRequiredUI = " _uiScaleSettings=\"engine/ui/uiscale.xml\" _uiThemes=\"engine/ui/uithemes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\"";
+        static constexpr const char* kRequiredUI = " _uiScaleSettings=\"engine/ui/uiscale.xml\" _uiThemes=\"engine/ui/uithemes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\"";
 
         /** @brief `<GameSettings><Engine @p engineAttributes + 필수 UI 칸>@p engineChildren</Engine>@p gameChildren</GameSettings>` 글입니다. */
         static sw::string makeText( sw::string_view engineAttributes, sw::string_view engineChildren = {}, sw::string_view gameChildren = {} )

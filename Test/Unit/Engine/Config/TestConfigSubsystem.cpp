@@ -238,7 +238,9 @@ SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
     const string_view key      = "\"_defaultRenderPipeline\"";
     const size_t      keyIndex = outside->find( key.data() );
     SW_REQUIRE_TRUE( keyIndex != string::npos );
-    const string missing = outside->substr( 0, keyIndex ) + "\"_unusedRenderPipeline\"" + outside->substr( keyIndex + key.size() );
+    string missing = outside->substr( 0, keyIndex );
+    missing.append( "\"_unusedRenderPipeline\"" );
+    missing.append( outside->substr( keyIndex + key.size() ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, missing, "missing" ) );
