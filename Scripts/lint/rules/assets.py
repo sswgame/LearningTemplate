@@ -23,7 +23,8 @@ from assets.asset_guid import (
 from assets.asset_reference_scan import AssetSet, CONFIG_PATH, CONTENT_FOLDER, GENERATED_PATH, Reference, collect_reference_problems, extract_references, is_checked_path, is_referrer, load_config, read_index_blobs, resolves
 from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
-from lint.lint_scope import LintScope
+from lint.lint_scope import LintScope, read_staged_renames
+from lint.rule_tables import Baseline, read_table
 
 
 class IdentityPart(RulePart):
@@ -142,11 +143,109 @@ class ReferencePart(RulePart):
         return collect_reference_problems(map_reference, assets, config)
 
 
+CONTENT_FOLDERS_PATH = "Config/Rules/Lint/ContentFolders.json"
+PLACEMENT = "placement"
+CHECKED_DOUBLE_EXTENSIONS = (".xml", ".json")   # 이중 접미사(`.x.xml`)가 형식을 말하는 끝 확장자 — 그 밖(`foo.v2.png`)은 이름의 점일 수 있다
+
+
+def find_placement_problem(path: str, table: Mapping[str, Any]) -> str | None:
+    """
+    `Content/` 아래 파일 하나의 자리 문제(없으면 None) — `Content/<도메인>/[<소유자>/]<형식 폴더>/…`. 소유자는 `_ownerDomains` 에서만, 형식 폴더는 표의 이름,
+    접미사가 표에 있으면 그 폴더, 이중 접미사가 표에 없으면 표에 줄을 더하라고 막는다. 게임 팩 뿌리(소유자 없음)에는 `_packRoot` 에 적은 것만 둔다.
+    """
+    segments = path.split("/")
+    if segments[0] != CONTENT_FOLDER or path.endswith(".meta") or len(segments) < 3:
+        return None
+    owner_domain = segments[1] in table["_ownerDomains"]
+    domain_length = 3 if owner_domain else 2
+    rest = segments[domain_length:]
+    asset_id = "/".join(segments[1:])
+    if len(rest) < 2 or any(asset_id.startswith(prefix) for prefix in table["_exemptPaths"]):
+        return None   # 도메인 뿌리 파일(credits.md · *.sources.json)은 형식 폴더 밖이다
+    map_format: Mapping[str, str] = table["_formatFolders"]
+    set_folder = {*map_format.values(), *table["_folders"], *table["_importFolders"], *table["_exemptFolders"]}
+    domain = "/".join(segments[1:domain_length])
+    owner = ""
+    if rest[0] not in set_folder:
+        if not owner_domain:
+            return f"{path}: '{rest[0]}' 는 형식 폴더가 아니다 — {domain} 에는 소유자 층이 없다({CONTENT_FOLDERS_PATH} 의 형식 폴더 아래로)"
+        owner, rest = rest[0], rest[1:]
+        if len(rest) < 2 or rest[0] not in set_folder:
+            return f"{path}: 소유자 '{owner}' 아래 '{rest[0] if len(rest) > 1 else rest[-1]}' 는 형식 폴더가 아니다({CONTENT_FOLDERS_PATH})"
+    folder = rest[0]
+    if folder in table["_exemptFolders"]:
+        return None
+    if owner_domain and not owner:
+        pack_relative = "/".join(rest)
+        allowed = [key for key in table["_packRoot"] if pack_relative == key or (key.endswith("/") and pack_relative.startswith(key))]
+        if not allowed:
+            return f"{path}: 게임 팩 뿌리에는 {CONTENT_FOLDERS_PATH} 의 _packRoot 만 둔다 — 소유자 폴더(<미니게임> · hub · testbed) 아래로"
+        if not allowed[0].endswith("/"):
+            return None   # 경로로 읽는 파일이라 자리가 코드에 박혀 있다
+    if folder in table["_importFolders"]:
+        return None   # 임포트 원본 · 산출물의 곁 파일 접미사는 형식 폴더를 말하지 않는다
+    name = segments[-1].lower()
+    suffix = max((key for key in map_format if name.endswith(key)), key=len, default="")
+    if suffix:
+        return None if map_format[suffix] == folder else f"{path}: '{suffix}' 는 {map_format[suffix]}/ 에 둔다(지금 {folder}/)"
+    parts = name.split(".")
+    if len(parts) >= 3 and name.endswith(CHECKED_DOUBLE_EXTENSIONS):
+        return f"{path}: 접미사 '.{'.'.join(parts[-2:])}' 가 {CONTENT_FOLDERS_PATH} 의 _formatFolders 에 없다 — 형식 폴더와 함께 한 줄 더한다"
+    return None
+
+
+class PlacementPart(RulePart):
+    """Content 배치 — 경로만 보므로 파일을 읽지 않고 `evaluate` 에서 판정한다. 이전 중인 옛 자리는 기준선(`AssetsBaseline.json`)이 들고, 옮길 때마다 `--ratchet` 으로 줄인다."""
+
+    key = PLACEMENT
+
+    def find_problems(self, list_path: list[str]) -> dict[str, str]:
+        table = read_table(self.root, CONTENT_FOLDERS_PATH)
+        return {path: problem for path in list_path if (problem := find_placement_problem(path, table))}
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        list_path = scope.select((CONTENT_FOLDER,))
+        map_problem = self.find_problems(list_path)
+        baseline = Baseline.load(self.root, self.id)
+        map_old = read_staged_renames(self.root, scope) if list_path else {}
+        list_change = baseline.find_changes({path: {PLACEMENT: 1} for path in map_problem}, list_path, map_old, (PLACEMENT,))
+        # 기준선 밖의 새 자리는 자리 문제를, 옮겨서 규칙 안에 든 옛 자리는 기준선 낮추기를 낸다.
+        list_problem = [map_problem[path] if count > limit else Baseline.describe_lowered(path, kind, limit, count, f"py -3 -m Scripts lint {self.id} --ratchet")
+                        for path, kind, limit, count in list_change]
+        if scope.whole_repo:
+            list_problem += baseline.list_missing(set(scope.list_file))
+            table = read_table(self.root, CONTENT_FOLDERS_PATH)
+            set_pack_relative = {"/".join(path.split("/")[3:]) for path in list_path if path.split("/")[1] in table["_ownerDomains"]}
+            list_problem += [f"{CONTENT_FOLDERS_PATH}: 낡은 _packRoot '{key}' — 팩 뿌리에 맞는 파일이 없다, 줄을 지운다" for key in table["_packRoot"]
+                             if not any(relative == key or (key.endswith("/") and relative.startswith(key)) for relative in set_pack_relative)]
+        return list_problem
+
+    def self_check(self) -> None:
+        table = {"_ownerDomains": ["game", "dlc"], "_formatFolders": {".input.xml": "input", ".scene.xml": "maps", ".settings.xml": "settings"},
+                 "_folders": {"data": "", "sounds": ""}, "_importFolders": {"models_raw": ""}, "_exemptFolders": {"automation": ""}, "_exemptPaths": {"engine/textures/test/": ""},
+                 "_packRoot": {"minigames/": "", "data/game.settings.xml": "", "input/": ""}}
+        list_pass = ["Content/engine/input/a.input.xml", "Content/common/credits.md", "Content/game/p/arena/maps/a.scene.xml", "Content/game/p/arena/data/a.xml",
+                     "Content/game/p/arena/models_raw/a.clips.json", "Content/game/p/automation/x/a.scene.xml", "Content/engine/textures/test/a.sprite.xml",
+                     "Content/game/p/data/game.settings.xml", "Content/game/p/input/a.input.xml", "Content/common/sounds/a.ogg", "Content/game/p/arena/maps/a.scene.xml.meta"]
+        assert [path for path in list_pass if find_placement_problem(path, table)] == [], [find_placement_problem(path, table) for path in list_pass]
+        list_fail = ["Content/common/data/a.input.xml", "Content/engine/character/a.xml", "Content/game/p/maps/a.scene.xml", "Content/game/p/data/other.xml",
+                     "Content/game/p/arena/stuff/a.xml", "Content/common/data/a.unknown.xml", "Content/game/p/input/a.scene.xml", "Content/dlc/w/arena/data/a.input.xml"]
+        assert all(find_placement_problem(path, table) for path in list_fail), [(path, find_placement_problem(path, table)) for path in list_fail]
+
+
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
-    blocks = "에셋 정체성 결함(머리 GUID · 곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id"
+    blocks = "에셋 정체성 결함(머리 GUID · 곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 형식 폴더 · 소유자 층 밖의 Content 자리"
     why_not_type = ("정체성은 파일 글(머리 · 곁 .meta)이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
-                    "(고치는 것은 `asset-ids --fix` · `move-asset`)")
-    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json")
-    parts = (IdentityPart, ReferencePart)
+                    "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
+    tables = ("Baseline",)
+    inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json", CONTENT_FOLDERS_PATH)
+    parts = (IdentityPart, ReferencePart, PlacementPart)
+    baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
+                        "새 줄을 더하지 않는다(새 파일은 규칙 자리에 둔다).")
+
+    def count_baseline(self, scope: LintScope, found: Mapping[str, Any]) -> Mapping[str, Any]:
+        """배치는 경로만 보므로 `inspect` 결과가 아니라 범위의 경로로 센다."""
+        part = next(part for part in self.list_part if isinstance(part, PlacementPart))
+        return {path: {PLACEMENT: 1} for path in part.find_problems(scope.select((CONTENT_FOLDER,)))}
