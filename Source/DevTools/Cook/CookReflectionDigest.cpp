@@ -86,7 +86,7 @@ namespace sw
             /**
              * @brief @p type 의 기본 인스턴스가 든 저작 값의 해시입니다. 만들 수 없는 타입(추상 · 데이터로 놓을 수 없는 컴포넌트 · 기본 생성자가 없는 타입)이거나 저작 칸이 없으면 0 입니다 —
              *        데이터가 그 타입을 만들 일이 없어 기본값이 쿠킹본에 닿지 않으므로 배치 해시만으로 충분하다.
-             * @param scratch 컴포넌트를 붙일 씬 밖 매니저입니다. 훅을 부르지 않는다(`GameObjectManager::TransientTag`) — 게임 설정의 `<Defaults>` 는 붙을 때 들어간다.
+             * @param scratch 컴포넌트를 붙일 씬 밖 매니저입니다. 훅을 부르지 않는다(`GameObjectManager::TransientTag`).
              */
             static uint64 computeDefaultHash( const TypeInfo& type, const TypeRegistry& registry, GameObjectManager& scratch )
             {

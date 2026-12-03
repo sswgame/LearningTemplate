@@ -165,7 +165,7 @@ namespace sw
         /**
          * @brief `<GameSettings>` 루트의 표준 칸을 읽습니다(`GameDataXML::loadFromAsset`).
          * @details 자식 요소마다 같은 이름의 리플렉션 칸을 찾아 그 형식의 텍스트 읽기(`PropertySerializer::applyPropertyText`, 경로 칸은 `DataPath` 처리기)로 넣는다.
-         *          칸 표, `<Defaults>`(`ComponentDefaultsSubsystem` 가 같은 파일을 읽는다), `<Engine>`(`PackEngineSettings` 가 읽는다) 밖의 원소는 로드 오류이고,
+         *          칸 표, `<Engine>`(`PackEngineSettings` 가 읽는다) 밖의 원소는 로드 오류이고,
          *          `PROPERTY( Required )` 칸이 빠져도 로드 오류다. 철자가 틀린 칸이 조용히 사라지지 않게 하려는 것이다.
          */
         [[nodiscard]] bool loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
@@ -199,7 +199,7 @@ namespace sw
          */
         [[nodiscard]] expected<void> makeRequiredDataPath( string_view kindLabel, string& outPath ) const;
 
-        /** @brief `{packRoot}/data/gamesettings.xml` 을 읽습니다. 그 경로를 컴포넌트 기본값 경로로 거는 일은 게임 인스턴스가 서비스(`ComponentDefaultsSubsystem::setPath`)에 한다. */
+        /** @brief `{packRoot}/data/gamesettings.xml` 을 읽습니다. */
         [[nodiscard]] bool load( string_view gameSettingsFileName = PackEngineSettings::kPackRelativePath );
     };
 } // namespace sw

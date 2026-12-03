@@ -84,7 +84,7 @@ namespace sw
     {
         PropertyRoleMask       _roleMask{};          ///< 이 역할의 칸만 알린다(최상위만 거른다 — 고른 칸 안의 구조체 칸은 모두 그 칸의 몫이다)
         uint8                  _bIntoValues     : 1; ///< 반사 구조체 값 · 구조체 원소 시퀀스로 내려간다
-        uint8                  _bWithBase       : 1; ///< 최상위 타입의 기반 칸부터 돈다. 끄면 그 타입이 선언한 칸만이다(타입 단계마다 따로 도는 소비자 — `ComponentDefaultsSubsystem`)
+        uint8                  _bWithBase       : 1; ///< 최상위 타입의 기반 칸부터 돈다. 끄면 그 타입이 선언한 칸만이다(타입 단계마다 따로 도는 소비자 — `ReflectionDocWriter`)
         uint8                  _bIntoContainers : 1; ///< `_bIntoValues` 와 함께 켜면 맵 값 · 중첩 컨테이너 안의 반사 구조체까지 내려간다. 끄면 원소가 구조체인 평평한 시퀀스까지다
         [[maybe_unused]] uint8 _reserved        : 5;
 

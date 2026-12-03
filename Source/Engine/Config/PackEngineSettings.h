@@ -1,8 +1,8 @@
 /**
  * @file PackEngineSettings.h
  * @brief 게임 팩의 `data/gamesettings.xml` 안 `<Engine>` 요소입니다 — 엔진이 읽는 게임별 설정(창 제목 · 렌더 기능 요구 · 사용자 설정과 텔레메트리 스키마 · UI 규칙)입니다.
- * @details 게임 하나의 설정 원본은 팩의 그 파일 하나다. 요소마다 읽는 계층이 하나다 — `<Engine>` 은 이 구조체(엔진), 나머지 표준 칸은 `GameSettings`(GameFramework),
- *          `<Defaults>` 는 `ComponentDefaultsSubsystem` 가 읽는다. 호스트 프리셋(`GameConfig`)은 팩을 찾는 팩 루트만 가진다.
+ * @details 게임 하나의 설정 원본은 팩의 그 파일 하나다. 요소마다 읽는 계층이 하나다 — `<Engine>` 은 이 구조체(엔진), 나머지 표준 칸은 `GameSettings`(GameFramework)가 읽는다.
+ *          호스트 프리셋(`GameConfig`)은 팩을 찾는 팩 루트만 가진다.
  *          유니티 Player Settings(제품 이름) · Graphics(렌더 파이프라인 에셋), 언리얼 `DefaultGame.ini` 의 프로젝트 설정 자리다.
  *
  *          쓰는 법:

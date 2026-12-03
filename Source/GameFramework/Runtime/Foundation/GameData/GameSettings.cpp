@@ -60,7 +60,7 @@ namespace sw
     bool GameSettings::loadRoot( const XMLCatalogRoot& root, ValidationContext& issues )
     {
         // 칸 이름의 원본은 리플렉션 칸 표 하나다. 경로 칸은 `DataPath` 처리기만 값을 넣을 수 있어 이 텍스트 읽기를 거친다.
-        // 손 읽기: 원소 이름이 리플렉션 칸 표에서 나오고 다른 읽는 쪽(엔진 설정 · 입력 맵 · 기본값)의 원소를 건너뛴다 — 고정 원소 표로 적을 수 없다.
+        // 손 읽기: 원소 이름이 리플렉션 칸 표에서 나오고 다른 읽는 쪽(엔진 설정 · 입력 맵)의 원소를 건너뛴다 — 고정 원소 표로 적을 수 없다.
         const XMLNode&          rootNode     = root.getRawNode();
         const SerializeContext& context      = SerializeContext::getDefault( SerializePurpose::Authoring );
         const auto&             listProperty = StaticType()->getPropertiesWithBase();
@@ -71,9 +71,6 @@ namespace sw
             if ( StringUtil::isNullOrEmpty( pName ) )
                 continue;
 
-            // 컴포넌트 기본값 — `ComponentDefaultsSubsystem` 가 같은 파일을 읽는다.
-            if ( XMLNode::isSameName( pName, "Defaults" ) )
-                continue;
             // 엔진 칸(창 제목 · 스키마 · UI 규칙) — 엔진의 `PackEngineSettings` 가 같은 파일에서 읽는다. 이 구조체는 읽지 않는다.
             if ( XMLNode::isSameName( pName, PackEngineSettings::kElementName ) )
                 continue;

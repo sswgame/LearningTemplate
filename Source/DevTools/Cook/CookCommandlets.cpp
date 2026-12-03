@@ -400,7 +400,7 @@ namespace sw
                         return false;
                     packParams._listStoredExtension = std::move( storageSettings._listStoredExtension );
                 }
-                // 리플렉션 지문은 세션 밖에서 한 번 — 기본 인스턴스를 만들며 게임 설정의 `<Defaults>` 를 읽을 수 있다(그 값은 지문에 든다).
+                // 리플렉션 지문은 세션 밖에서 한 번 구한다.
                 const bool   bCooksScenes     = bCookScenes || bCookAll;
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
                 // 렌더 기능 대조의 자리 · 범위도 세션 밖에서 한 번 — 설정 층 · 파이프라인을 읽는다. 데이터 파일 출처(카메라 프리셋 렌즈 …)는 구울 출력이 없어 여기서 바로 대조한다.

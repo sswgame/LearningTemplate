@@ -575,8 +575,6 @@ namespace sw
         /** @brief 등록된 모든 서브틱 목록을 반환합니다. */
         const vector<SubTickInfo>& getAllSubTicks() const { return _listSubTick; }
 
-        /** @brief 구체 타입의 TypeInfo 로 gamesettings 기본값을 주입합니다. */
-        void applyTypeDefaults( const TypeInfo* pTypeInfo );
         /** @brief 소유자 GameObject 를 설정합니다. */
         void setOwner( GameObject* pOwner ) { _pOwner = pOwner; }
         /** @brief 컴포넌트를 켜거나 끕니다. */
