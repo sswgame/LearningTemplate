@@ -215,8 +215,12 @@ namespace sw
 
         GuildLogic();
 
-        /** @param policy 운영 값(서버 설정에서 읽은 것 — 설정 읽기가 범위를 이미 봤다) */
-        void initialize( ServiceStore* pStore, const GuildPolicy& policy );
+        /**
+         * @param policy 운영 값(서버 설정에서 읽은 것 — 설정 읽기가 범위를 이미 봤다)
+         * @param ledgerPolicy 창고가 이전 가능 여부와 꺼낼 때의 계정 상한을 볼 원장 정책(화폐 카탈로그)이다. 빌려 쓴다.
+         *        참조로 받는다. 빈 정책을 허용하면 유료 재화까지 공용 창고에 들어가 다른 임원이 꺼내 갈 수 있다.
+         */
+        void initialize( ServiceStore* pStore, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy );
         void shutdown();
 
         void submit( const GuildRequest& request, uint64 requestTag );
@@ -234,13 +238,9 @@ namespace sw
         /** @brief 이벤트를 받을 델리게이트입니다. 게임 조립 단계가 지정하며 비어 있으면 이벤트를 버립니다. */
         /** @brief 길드 이벤트를 받을 함수를 겁니다. 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
         [[nodiscard]] Subscription registerEventDelegate( GuildEventDelegate onEvent ) { return _onEvent.bind( std::move( onEvent ) ); }
-        /** @brief 꺼내기가 계정 잔액 상한을 볼 정책입니다(화폐 카탈로그). 빌려 쓰며 nullptr 이면 원장 상한(`kMaxBalance`)만 봅니다. */
-        void                 setLedgerPolicy( const ILedgerPolicy* pPolicy ) { _pLedgerPolicy = pPolicy; }
-        const ILedgerPolicy* getLedgerPolicy() const { return _pLedgerPolicy; }
-
-        void  takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
-        void  pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
-        int32 getPendingCount() const { return _store.getOpenCount(); }
+        void                       takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
+        void                       pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.moveAllTo( outListNotification ); }
+        int32                      getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 이름 규칙을 검사합니다. 1~24바이트이고, 올바른 UTF-8 이며, 제어 문자가 없고, 앞뒤 공백이 없어야 합니다. */
         static bool isValidName( string_view name );
@@ -265,9 +265,9 @@ namespace sw
         EventBuffer<GuildCompletion>     _completionBuffer;
         EventBuffer<SocialNotification>  _notificationBuffer;
         DelegateSlot<GuildEventDelegate> _onEvent;
-        ExperienceCurve                  _levelCurve; ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
-        const ILedgerPolicy*             _pLedgerPolicy;
-        GuildPolicy                      _policy; ///< 운영 값이다(`initialize`)
-        ServiceStoreTracker              _store;  ///< 저장소에 맡긴 일의 앞이다
+        ExperienceCurve                  _levelCurve;    ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
+        const ILedgerPolicy*             _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전과 `shutdown` 뒤에만 null 이다
+        GuildPolicy                      _policy;        ///< 운영 값이다(`initialize`)
+        ServiceStoreTracker              _store;         ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw
