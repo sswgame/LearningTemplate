@@ -10,7 +10,7 @@
  *          REGISTER_ANNOTATION_FIELD( Scope, Key, Member, Emit )         값을 멤버에 그대로 넣는다
  *          REGISTER_ANNOTATION_FIELD_FN( Scope, Key, Member, Fn, Emit )  값을 `Fn( 대상, 값 )` 이 넣는다
  *
- *          Scope  : Reflect | Enum | Enumerator | Property | Function   (PredefinedReflectAnnotation.xxx 의 ID)
+ *          Scope  : Reflect | Enum | Enumerator | Property | Function   (ReflectAnnotationDesc.h 의 `annotation::k<Scope>`)
  *          Key    : 소스에 적는 **철자 그대로**입니다(`PROPERTY( Min = 0 )` 의 Min). 별칭은 두지 않는다 — 철자 하나가 정본이다(언리얼 UPROPERTY 지정자도 철자 하나).
  *                   넷 역할(`NetRole`)만 예외다 — 키가 아니라 역할 이름(`FUNCTION( Server )`)을 단독 토큰으로 적고, 역할 목록은 PredefinedFunctionNetRole.xxx 다.
  *          Member : 값이 들어가는 ParsedReflection.h 의 멤버입니다. **멤버 타입이 곧 값의 종류입니다.**
