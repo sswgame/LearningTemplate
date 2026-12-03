@@ -43,7 +43,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 해상도 견본 표입니다. 첫 줄이 목록을 처음 열 때의 견본입니다. */
+    /** @brief 해상도 견본 표입니다. 목록을 처음 열 때의 견본은 `_defaultResolution` 이 이름으로 가리킨다. */
     REFLECT()
     struct SW_API UIResolutionPresetTable : public ReflectedXMLAsset<UIResolutionPresetTable>
     {
@@ -51,6 +51,13 @@ namespace sw
 
         PROPERTY()
         vector<UIResolutionPreset> _listResolution;
+
+        /// 처음 여는 견본의 `_name` 입니다. 목록에 없는 이름이면 읽기 오류다(목록 차례로 정하지 않는다).
+        PROPERTY( Required, Meta = "NotLocalizable" )
+        string _defaultResolution{};
+
+        /** @brief `_defaultResolution` 의 줄 번호입니다. `validate` 를 지난 표에서만 부른다(없으면 Debug 어서션, 줄 수를 돌려준다). */
+        [[nodiscard]] uint32 findDefaultIndex() const;
 
         /**
          * @brief 빈 표면 오류입니다(`ReflectedXMLFile::finishAsset`). 원소의 `Min` · `Max` 는 `loadDesc` 가 본다(`PropertyConstraints::collectRangeErrors` 는 시퀀스 원소까지 본다).

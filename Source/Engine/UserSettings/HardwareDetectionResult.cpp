@@ -103,9 +103,8 @@ namespace sw
     #error "Unsupported platform"
 #endif
         HardwareDetectionInternal::probeAdapter( result );
-        result._platformName                     = build::kPlatformName;
-        const span<const RHIBackend> listBackend = RHIAvailability::getPlatformBackendOrder();
-        result._rhiCapabilities                  = listBackend.empty() ? RHICapabilities{} : RHIAvailability::query( listBackend[0] );
+        result._platformName    = build::kPlatformName;
+        result._rhiCapabilities = RHIAvailability::query( RHIAvailability::getPlatformDefaultBackend() );
         return result;
     }
 } // namespace sw

@@ -220,6 +220,31 @@ SW_TEST_CASE_EACH( ConfigManagerTest, InvalidFileStopsAndNamesTheKey, kArrInvali
 }
 
 /**
+ * @brief [ConfigManagerTest] 기본 렌더 파이프라인 칸이 없거나 계열 밖 파일이면 엔진 설정 읽기가 진다(계열의 앞 파일로 대신하지 않는다)
+ * @details 변이: `RenderSettings::validateRenderPipeline` 을 부르지 않으면 계열 밖 파일이 읽혀 첫 단언이 진다. 칸의 `Required` 를 빼면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( ConfigManagerTest, DefaultRenderPipelineMustBeAFamilyFile )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( openEngineConfigDocument( document ) );
+    document.getRoot().get( "_render" ).set( "_defaultRenderPipeline" ).setString( "engine/pipeline/deferredpipeline.xml" );
+    const expected<string> outside = document.dump();
+    SW_REQUIRE_TRUE( outside.has_value() );
+    SW_EXPECT_LOG( "RenderSettings.DefaultPipelineNotInFamily" );
+    EngineConfig config;
+    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, *outside, "outside" ) );
+
+    // 칸 이름을 바꿔 칸을 뺀다(문서 API 에 키 지우기가 없다).
+    const string_view key      = "\"_defaultRenderPipeline\"";
+    const size_t      keyIndex = outside->find( key.data() );
+    SW_REQUIRE_TRUE( keyIndex != string::npos );
+    const string missing = outside->substr( 0, keyIndex ) + "\"_unusedRenderPipeline\"" + outside->substr( keyIndex + key.size() );
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( config, missing, "missing" ) );
+}
+
+/**
  * @brief [ConfigManagerTest] 대소문자만 다른 키는 그 칸으로 읽고 고칠 철자를 경고한다(키는 대소문자를 무시한다)
  * @details `set` 은 있던 키(`_maxFrameDeltaTime`)를 넘긴 철자로 바꿔 적으므로 파일에는 `_MaxFrameDeltaTime` 하나만 남는다.
  *          경고는 `set` 이 바꾸는 옛 철자에서도 나므로 기대 로그를 `set` 앞에 둔다.

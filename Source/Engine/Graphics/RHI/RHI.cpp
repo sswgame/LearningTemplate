@@ -468,6 +468,6 @@ namespace sw
 
     RHIBackend RHI::getDefaultPlatformBackend()
     {
-        return RHIAvailability::getPlatformBackendOrder()[0];
+        return RHIAvailability::getPlatformDefaultBackend();
     }
 } // namespace sw

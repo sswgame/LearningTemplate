@@ -13,7 +13,7 @@
 | `engine/renderstate/blendpresets.xml` | 블렌드 프리셋. 줄을 더하면 코드 없이 새 프리셋 |
 | `*.material` (`MaterialDef`) | 렌더 상태 칸은 패스와 같은 형식(앞 `_` 와 `b` 를 뗀 이름) |
 
-- 파이프라인은 `-gv_renderPipeline` → `-gv_deferredShading` → `_render._listRenderPipeline`(필수, 앞이 기본) 순으로 고르고, 팩 `_listRequiredRenderFeature` 를 모두 받는 첫 파일이다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. `-gv_renderPipeline` 은 요구(`_listRequiredRenderFeature`)를 보지 않고 파일 그대로 쓴다. `_listRenderPipeline` 은 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다. 품질 단계가 바뀌어 고른 경로가 달라지거나 XML 이 다시 읽히면(`SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
+- 파이프라인 고르기는 `-gv_renderPipeline`(파일 그대로, 요구를 보지 않음) → `-gv_deferredShading`(계열 = 디퍼드) → 엔진 렌더 설정 계열 `_render._listRenderPipeline`(필수, 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다) 가운데 팩 `_listRequiredRenderFeature` 를 모두 받는 파일을 기본 칸 `_render._defaultRenderPipeline`(필수, 계열 밖 이름은 읽기 오류, 목록을 덮는 층은 함께 적는다), 그다음 목록 차례로 찾는다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. 품질 단계가 바뀌어 고른 경로가 달라지거나 파이프라인 XML 이 다시 읽히면(공유 캐시 `SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
 - 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다.
 - 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류에 쓰면 컴파일 오류이니 서술로 고른다). PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다.
 - 씬 메시 패스가 그릴 머티리얼은 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다(유니티 LightMode 자리). 비우면 표의 기본값(G버퍼는 `MATERIAL_FORWARD_ONLY` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구)이고, 드로우 · PSO · 쿠커는 `MaterialPassFilter` 하나를 본다.

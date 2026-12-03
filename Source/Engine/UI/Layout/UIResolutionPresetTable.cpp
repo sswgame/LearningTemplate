@@ -14,9 +14,39 @@ namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        struct UIResolutionPresetTableInternal
+        {
+            /** @brief 이름이 @p name 인 줄 번호입니다. 없으면 줄 수입니다. */
+            static uint32 findPresetIndex( const vector<UIResolutionPreset>& listResolution, const string& name )
+            {
+                const uint32 count = static_cast<uint32>( listResolution.size() );
+                for ( uint32 index = 0; index < count; ++index )
+                {
+                    if ( listResolution[index]._name == name )
+                        return index;
+                }
+                return count;
+            }
+        };
+    } // namespace
+
+    uint32 UIResolutionPresetTable::findDefaultIndex() const
+    {
+        const uint32 index = UIResolutionPresetTableInternal::findPresetIndex( _listResolution, _defaultResolution );
+        SW_ASSERT( index < _listResolution.size() ); // validate 가 막는 자리다
+        return index;
+    }
+
     void UIResolutionPresetTable::validate( ValidationContext& context ) const
     {
         if ( _listResolution.empty() )
+        {
             context.addError( "UIResolutionPresetTable.NoResolutionsListResolution", "no resolutions in <_listResolution>" );
+            return;
+        }
+        if ( UIResolutionPresetTableInternal::findPresetIndex( _listResolution, _defaultResolution ) == _listResolution.size() )
+            context.addError( "UIResolutionPresetTable.DefaultResolutionNotListed", "_defaultResolution '%#' names no row in <_listResolution>", _defaultResolution );
     }
 } // namespace sw

@@ -1,6 +1,6 @@
 <?asset guid="e5965185bb2be0abebadf7169d26afbb"?>
 <!--
-	모바일(타일 GPU)용 포워드 파이프라인. forwardpipeline.xml 에서 전체 해상도 왕복을 늘리는 패스를 뺐다. Android 계열(Config/Platform/Android/EngineConfig.json 의 _listRenderPipeline)의 기본 파일이다. DBuffer 데칼을 요구하는 팩은 자식 forwardmobileprepasspipeline.xml 을 그린다.
+	모바일(타일 GPU)용 포워드 파이프라인. forwardpipeline.xml 에서 전체 해상도 왕복을 늘리는 패스를 뺐다. Android 계열의 기본 파일이다(Config/Platform/Android/EngineConfig.json 의 _defaultRenderPipeline). DBuffer 데칼을 요구하는 팩은 자식 forwardmobileprepasspipeline.xml 을 그린다.
 	뺀 것: 볼륨 구름 · 구름 그림자, 볼륨 안개, 피사계 심도, 모션 블러 · TAA 와 그 화면 속도 MRT. 안티에일리어싱은 Present 의 FXAA 다.
 	남긴 것: 장면 색 · 깊이 사본과 화면 왜곡. 굴절 · 왜곡 머티리얼이 보이는 프레임에만 돌고(뷰 패스 고르기의 _bRefractionBatches · _bDistortionBatches) 없는 프레임에는 비용이 없다. 언리얼 모바일도 왜곡 배치가 있을 때만 왜곡 패스를 돌린다.
 	타일 GPU 는 패스 경계마다 타일 메모리를 주 메모리에 쓰고 다시 읽는다(2400x1080 RGBA16F 한 장이 약 20 MB). 언리얼 모바일 포워드도 볼륨 효과를 끄고 블룸 셋업을 1/4 해상도에서 한다.

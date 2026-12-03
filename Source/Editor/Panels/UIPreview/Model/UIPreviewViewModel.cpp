@@ -181,11 +181,10 @@ namespace sw::editor
             }
             if ( _resolutionTable.loadFromAsset( AssetID{ pDefaultAssets->_uiResolutionPresets.get() } ) == false )
                 return nullptr;
+            _resolutionIndex = _resolutionTable.findDefaultIndex();
         }
-        if ( _resolutionTable._listResolution.empty() )
-            return nullptr;
         if ( _resolutionIndex >= _resolutionTable._listResolution.size() )
-            _resolutionIndex = 0;
+            return nullptr; // 표를 읽지 못했다(위에서 nullptr 을 돌려준 뒤의 호출)
         return &_resolutionTable._listResolution[_resolutionIndex];
     }
 
