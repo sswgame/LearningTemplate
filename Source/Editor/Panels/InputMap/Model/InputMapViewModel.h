@@ -108,6 +108,7 @@ namespace sw::editor
         float2      _rightStick{};            ///< 0 번 패드 오른쪽 스틱
         float32     _leftTrigger{ 0.0f };     ///< 0 번 패드 왼쪽 트리거
         float32     _rightTrigger{ 0.0f };    ///< 0 번 패드 오른쪽 트리거
+        float32     _stickDeadzone{ 0.0f };   ///< 스틱 그림의 데드존 원(엔진 입력 설정 `_stickDeadzone`)
         bool        _bMouseLeftDown{ false };
         bool        _bMouseRightDown{ false };
         bool        _bMouseMiddleDown{ false };

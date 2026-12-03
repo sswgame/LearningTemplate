@@ -59,6 +59,33 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsRoundTripEveryKind )
 }
 
 /**
+ * @brief [InputMapXMLTest] 데드존을 적지 않은 스틱은 비운 채 읽고 비운 채 쓴다(엔진 입력 설정 `_stickDeadzone` 을 따른다). 적은 값은 그대로 남는다
+ * @details 변이: 읽기가 빈 칸을 숫자로 채우면 첫 단언이, 저장이 값을 적으면 마지막 단언이 진다. 그러면 설정을 바꿔도 저장했던 맵은 옛 값을 쥔다.
+ */
+SW_TEST_CASE( InputMapXMLTest, StickWithoutDeadzoneFollowsEngineSetting )
+{
+    const sw::AbsolutePath path = sw::test::makeScratchPath( "stickdeadzone.xml" );
+    SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "<UserBindings>"
+                                                    "<action name=\"Move\"><stick stick=\"Left\" layer=\"Gameplay\"/></action>"
+                                                    "<action name=\"Nav\"><stick stick=\"Right\" deadzone=\"0.35\" layer=\"Gameplay\"/></action>"
+                                                    "</UserBindings>" )
+                         .has_value() );
+    sw::InputMap map;
+    SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( map, path ) );
+    const sw::ActionBinding* pMove = map.getBinding( sw::hashed_string( "Move" ), 0 );
+    const sw::ActionBinding* pNav  = map.getBinding( sw::hashed_string( "Nav" ), 0 );
+    SW_REQUIRE_TRUE( pMove != nullptr && pNav != nullptr );
+    SW_EXPECT_FALSE( pMove->_stickDeadzone.has_value() );
+    SW_REQUIRE_TRUE( pNav->_stickDeadzone.has_value() );
+    SW_EXPECT_NEAR( 0.35f, *pNav->_stickDeadzone, 0.0001f );
+
+    const sw::string saved = saveText( map, sw::test::makeScratchPath( "stickdeadzone_saved.xml" ) );
+    const sw::string_view key = "deadzone=";
+    const size_t          first = saved.find( key );
+    SW_EXPECT_TRUE( first != sw::string::npos && first == saved.rfind( key ) ); // 적은 Nav 한 곳만
+}
+
+/**
  * @brief [InputMapXMLTest] 모르는 키 이름 · 모르는 속성 · 모르는 원소는 그 바인딩을 넣지 않고 읽기를 실패로 돌린다(조용히 버리지 않는다)
  */
 SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )

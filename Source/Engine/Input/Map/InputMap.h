@@ -63,7 +63,7 @@ namespace sw
     public:
         float2               _mouseSensitivity;
         float2               _gamepadSensitivity;
-        float32              _stickDeadzoneOverride; ///< 게임패드 스틱 바인딩의 안쪽 데드존을 덮어쓴다. 0 미만이면 바인딩마다의 값(`ActionBinding::_deadzone`)
+        float32              _stickDeadzoneOverride; ///< 게임패드 스틱 바인딩의 안쪽 데드존을 덮어쓴다. 0 미만이면 바인딩마다의 값(`ActionBinding::_stickDeadzone`)
         DeadzoneShape        _deadzoneShape;
         DigitalNormalization _digitalNormalization;
         uint8                _bInvertX : 1;
@@ -108,20 +108,18 @@ namespace sw
         /** @brief 이번 프레임에 트리거된 액션을 이력에 남깁니다(`InputMap::update` 가 부른다). */
         void recordTriggered( const hashed_string& action );
 
-        void bufferAction( const hashed_string& action, Duration expiration = kDefaultBuffer );
+        /** @brief 선입력을 @p expiration 동안 남깁니다. 유예는 게임마다 다른 손맛 값이라 부르는 쪽(게임 데이터)이 정한다. */
+        void bufferAction( const hashed_string& action, Duration expiration );
         bool consumeBufferedAction( const hashed_string& action );
 
-        /** @brief 지정한 시간 창 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. */
-        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow = kDefaultSequenceWindow ) const;
-        bool wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow = kDefaultPatternWindow ) const;
+        /** @brief @p maxWindow 안에 커맨드 시퀀스(예: ["Down", "DownRight", "Right", "Attack"])가 이어서 입력됐는지 검사합니다. 시간 창은 기술마다 달라 부르는 쪽이 넘긴다. */
+        bool wasCommandSequenceTriggered( const vector<hashed_string>& listSequence, Duration maxWindow ) const;
+        bool wasCommandPatternTriggered( const hashed_string& pattern, Duration maxWindow ) const;
 
     private:
-        static constexpr uint32   kMaxBufferedActions    = 16;
-        static constexpr uint32   kMaxCommandHistory     = 32;
-        static constexpr Duration kHistorySeconds        = Duration::fromSeconds( 2 );    ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
-        static constexpr Duration kDefaultBuffer         = Duration::fromSeconds( 0.2 );  ///< `bufferAction` 의 기본 선입력 유예
-        static constexpr Duration kDefaultSequenceWindow = Duration::fromSeconds( 0.35 ); ///< `wasCommandSequenceTriggered` 의 기본 시간 창
-        static constexpr Duration kDefaultPatternWindow  = Duration::fromSeconds( 0.8 );  ///< `wasCommandPatternTriggered` 의 기본 시간 창
+        static constexpr uint32   kMaxBufferedActions = 16;
+        static constexpr uint32   kMaxCommandHistory  = 32;
+        static constexpr Duration kHistorySeconds     = Duration::fromSeconds( 2 ); ///< 이보다 오래된 커맨드 이력은 판정에 쓰지 않는다
 
         struct BufferedActionItem
         {
@@ -285,11 +283,12 @@ namespace sw
         void bindVector2D( const hashed_string& action, Key up, Key down, Key left, Key right, float32 deadzone, const hashed_string& layer );
         /** @brief 게임패드 아날로그 스틱 2D 이동 축 바인딩을 등록합니다(데드존, 바깥 데드존, 응답 곡선 가속). */
         /**
+         * @param deadzone 안쪽 데드존입니다. nullopt 면 엔진 입력 설정 `_stickDeadzone` 을 따릅니다.
          * @param axisScale 축마다 배율입니다. 1 이 아니거나 @p bScaleByDelta 면 값이 [-1, 1] 을 넘는 이동량이 되어 마우스 이동(`bindMouseDelta`)과 같은 액션에 합쳐집니다.
          * @param bScaleByDelta 켜면 값에 프레임 시간(초)을 곱합니다. 오른쪽 스틱을 `Look` 에 묶을 때 @p axisScale 을 초당 픽셀로 적으면 프레임률과 무관한 속도가 됩니다.
          * @param axis `Both` 가 아니면 그 성분 하나를 1D 축 값으로 냅니다(액션 값 형식이 Axis1D). 배율은 그 성분의 것(`axisScale` 의 x 또는 y)입니다.
          */
-        void bindGamepadStick2D( const hashed_string& action, GamepadStick stick, float32 deadzone, const hashed_string& layer, uint8 padIndex = 0, float32 outerDeadzone = 1.0f, float32 responseExponent = 1.0f,
+        void bindGamepadStick2D( const hashed_string& action, GamepadStick stick, optional<float32> deadzone, const hashed_string& layer, uint8 padIndex = 0, float32 outerDeadzone = 1.0f, float32 responseExponent = 1.0f,
                                  float2 axisScale = float2{ 1.0f, 1.0f }, bool bScaleByDelta = false, GamepadStickAxis axis = GamepadStickAxis::Both );
         void bindMouseDelta( const hashed_string& action, float32 sensitivity, const hashed_string& layer );
         /** @brief 마우스 휠을 1D 축으로 등록합니다. 값은 이번 프레임 휠 이동량(한 칸 = 1, 위가 +)에 @p scale 을 곱한 값이며, 휠을 굴린 프레임에만 0 이 아닙니다. */

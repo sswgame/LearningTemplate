@@ -13,7 +13,7 @@ namespace sw::test
     /** @struct InputTestUtil @brief 입력 테스트의 설정 값입니다. */
     struct InputTestUtil
     {
-        /** @brief 테스트가 쓰는 판정 문턱입니다(더블클릭 0.35 초 · 6 픽셀, 끌기 6 픽셀, 홀드 0.4 초, 탭 0.2 초, 펄스 0.1 초, 반복 0.4 초 뒤 0.08 초마다). */
+        /** @brief 테스트가 쓰는 판정 문턱입니다(더블클릭 0.35 초 · 6 픽셀, 끌기 6 픽셀, 홀드 0.4 초, 탭 0.2 초, 펄스 0.1 초, 반복 0.4 초 뒤 0.08 초마다, 스틱 데드존 0.15). */
         static InputSettings makeSettings()
         {
             InputSettings settings{};
@@ -25,6 +25,7 @@ namespace sw::test
             settings._pulseIntervalSeconds   = Duration::fromSeconds( 0.1 );
             settings._navRepeatDelaySeconds  = Duration::fromSeconds( 0.4 );
             settings._navRepeatRateSeconds   = Duration::fromSeconds( 0.08 );
+            settings._stickDeadzone          = 0.15f;
             return settings;
         }
     };

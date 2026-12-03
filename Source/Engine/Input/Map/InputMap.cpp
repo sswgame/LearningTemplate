@@ -184,7 +184,7 @@ namespace sw
         commitBinding( action, InputActionValueType::Axis2D, binding );
     }
 
-    void InputMap::bindGamepadStick2D( const hashed_string& action, GamepadStick stick, float32 deadzone, const hashed_string& layer, uint8 padIndex, float32 outerDeadzone, float32 responseExponent,
+    void InputMap::bindGamepadStick2D( const hashed_string& action, GamepadStick stick, optional<float32> deadzone, const hashed_string& layer, uint8 padIndex, float32 outerDeadzone, float32 responseExponent,
                                        float2 axisScale, bool bScaleByDelta, GamepadStickAxis axis )
     {
         if ( action.empty() )
@@ -194,7 +194,7 @@ namespace sw
         binding._deviceIndex      = padIndex;
         binding._stick            = stick;
         binding._stickAxis        = axis;
-        binding._deadzone         = deadzone;
+        binding._stickDeadzone    = deadzone;
         binding._outerDeadzone    = outerDeadzone;
         binding._responseExponent = responseExponent;
         binding._axisScale        = axisScale;

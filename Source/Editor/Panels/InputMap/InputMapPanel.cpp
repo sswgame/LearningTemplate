@@ -701,10 +701,10 @@ namespace sw::editor
             {
                 ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Battery", TextArgumentList().addText( "level", state._pBatteryName ) ).c_str() );
 
-                drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "LeftStick" ), state._leftStick._x, state._leftStick._y, 0.15f );
+                drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "LeftStick" ), state._leftStick._x, state._leftStick._y, state._stickDeadzone );
                 // 스틱 그림은 DPI 배율을 따르는 그룹이라 고정 x 대신 앞 그룹 끝에 잇는다.
                 ImGui::SameLine();
-                drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "RightStick" ), state._rightStick._x, state._rightStick._y, 0.15f );
+                drawGamepadStickVisualizer( SW_LOCKEY( "EdWidget", "RightStick" ), state._rightStick._x, state._rightStick._y, state._stickDeadzone );
 
                 ImGui::SameLine();
                 {

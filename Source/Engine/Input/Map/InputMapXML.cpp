@@ -316,7 +316,7 @@ namespace sw
                         InputMapStickParams params;
                         params._stick            = binding._stick;
                         params._pad              = static_cast<int32>( binding._deviceIndex );
-                        params._deadzone         = binding._deadzone;
+                        params._deadzone         = binding._stickDeadzone;
                         params._outerDeadzone    = binding._outerDeadzone;
                         params._responseExponent = binding._responseExponent;
                         params._scaleX           = binding._axisScale._x;

@@ -586,9 +586,10 @@ namespace sw
         float32 stickX = binding._stickAxis == GamepadStickAxis::Y ? 0.0f : stick._x;
         float32 stickY = binding._stickAxis == GamepadStickAxis::X ? 0.0f : stick._y;
 
-        const float32 inDeadzone  = getAccessibilitySettings()._stickDeadzoneOverride >= 0.0f ? getAccessibilitySettings()._stickDeadzoneOverride : binding._deadzone;
-        const float32 outDeadzone = binding._outerDeadzone > inDeadzone ? binding._outerDeadzone : 1.0f;
-        const float32 deadRange   = outDeadzone - inDeadzone;
+        const float32 bindingDeadzone = binding._stickDeadzone.value_or( _pInput->getTriggerRules().getSettings()._stickDeadzone );
+        const float32 inDeadzone      = getAccessibilitySettings()._stickDeadzoneOverride >= 0.0f ? getAccessibilitySettings()._stickDeadzoneOverride : bindingDeadzone;
+        const float32 outDeadzone     = binding._outerDeadzone > inDeadzone ? binding._outerDeadzone : 1.0f;
+        const float32 deadRange       = outDeadzone - inDeadzone;
 
         if ( getAccessibilitySettings()._deadzoneShape == DeadzoneShape::Radial )
         {

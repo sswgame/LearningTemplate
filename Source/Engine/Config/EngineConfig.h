@@ -1076,7 +1076,7 @@ namespace sw
         bool _bBackgroundGamepadInput{};
 
         PROPERTY( Required )
-        InputSettings _input{}; ///< 입력 판정의 시간 · 거리 문턱(더블클릭 · 홀드 · 끌기 · 반복). 입력 맵 파일은 적지 못한다
+        InputSettings _input{}; ///< 입력 판정의 시간 · 거리 문턱(더블클릭 · 홀드 · 끌기 · 반복)과 스틱 바인딩의 기본 데드존. 입력 맵 파일은 문턱을 적지 못한다
 
         PROPERTY()
         RHIDeviceLostPolicy _deviceLostPolicy{ RHIDeviceLostPolicy::None }; ///< 렌더 장치를 잃었을 때 할 일(`None` 이면 기동이 오류로 멈춘다)
