@@ -22,6 +22,7 @@
 // 평면 구름(g_SkyCloudColor.w = 1): 눈 위 고정 고도의 평면(g_SkyCloudShape.y km)에 값 노이즈 fbm 을 놓고 바람으로 흘린다(시간 = g_SwMaterialTime). 레이마치 없음. 평면 위 점 = 눈 xz 를 원점으로 한 시선의 평면 교점이라
 //     구름은 카메라를 따라온다(하늘 상자와 같다). 해 쪽으로 한 걸음 옮긴 밀도로 그늘을 어림하고, 지평선 근처는 평면이 너무 멀어 지운다. 구름은 프로브 베이크에 보이지 않는다.
 #include "binding.hlsli"
+#include "hash.hlsli"
 #include "sky_atmosphere.hlsli"
 
 struct PSInput
@@ -422,13 +423,10 @@ float3 computeSunDisc( float3 direction, float3 toSun )
 // ------------------------------------------------------------------------------
 // 구름 — 평면 값 노이즈. 정수 해시라 백엔드마다 같은 무늬다.
 // ------------------------------------------------------------------------------
+// 볼륨 구름(volumetric_clouds.hlsl)과 같은 격자 해시의 z = 0 면이다.
 float hashCloud( int2 cell )
 {
-    uint value = (uint)cell.x * 1597334673u ^ (uint)cell.y * 3812015801u;
-    value      = ( value ^ ( value >> 16u ) ) * 0x7feb352du;
-    value      = ( value ^ ( value >> 15u ) ) * 0x846ca68bu;
-    value      = value ^ ( value >> 16u );
-    return (float)( value >> 8u ) / 16777216.0f;
+    return HashMix::toUnit( HashMix::lattice( int3( cell, 0 ) ) );
 }
 
 float valueNoise( float2 position )

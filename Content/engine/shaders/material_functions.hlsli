@@ -22,14 +22,13 @@
 #define SW_ENGINE_MATERIALFUNCTIONS_HLSLI
 
 #include "binding.hlsli"
+#include "hash.hlsli"
 
 // 타일 해시 곱수 · 소금 — C++ MaterialProjection 과 같은 값(binding_slots.hlsli 12 절)이다.
 static const uint kTileHashX    = SW_TILE_HASH_X;
 static const uint kTileHashY    = SW_TILE_HASH_Y;
 static const uint kTileHashZ    = SW_TILE_HASH_Z;
 static const uint kTileHashSalt = SW_TILE_HASH_SALT;
-// 해시 상위 24 비트를 [0, 1) 로(하위 비트는 품질이 낮다).
-static const float kHashToUnit = 1.0f / 16777216.0f;
 // 3 축 축 성분의 아래 한계(pow( 0, s ) 의 log( 0 ) 을 피한다) · 날카로움의 아래 한계 — C++ 와 같다.
 static const float kMinTriplanarAxis      = SW_TRIPLANAR_MIN_AXIS;
 static const float kMinTriplanarSharpness = SW_TRIPLANAR_MIN_SHARPNESS;
@@ -94,9 +93,6 @@ struct MaterialPattern
 struct SurfaceFunction
 {
     // 해시 · 노이즈
-    static uint mixHash( uint value );
-    static uint4 mixHash( uint4 value );
-    static float hashToUnit( uint hash );
     static uint hashTile( int2 tile, uint seed );
     static uint hashCell( int3 cell );
     static MaterialTileVariation computeTileVariation( int2 tile, uint seed );
@@ -170,50 +166,28 @@ struct SurfaceFunction
 // 해시 · 노이즈
 // ------------------------------------------------------------------------------
 
-/** @brief 32 비트 섞기(lowbias32) — C++ `RandomMix::mix32` 와 같은 식. */
-static uint SurfaceFunction::mixHash( uint value )
-{
-    value = ( value ^ ( value >> 16 ) ) * 0x7feb352du;
-    value = ( value ^ ( value >> 15 ) ) * 0x846ca68bu;
-    return value ^ ( value >> 16 );
-}
-
-/** @brief `mixHash` 의 네 값 판. */
-static uint4 SurfaceFunction::mixHash( uint4 value )
-{
-    value = ( value ^ ( value >> 16 ) ) * 0x7feb352du;
-    value = ( value ^ ( value >> 15 ) ) * 0x846ca68bu;
-    return value ^ ( value >> 16 );
-}
-
-/** @brief 해시의 상위 24 비트를 [0, 1) 로. */
-static float SurfaceFunction::hashToUnit( uint hash )
-{
-    return float( hash >> 8 ) * kHashToUnit;
-}
-
 /** @brief 타일 해시 — C++ `MaterialProjection::hashTile` 과 같은 식(음수 좌표는 비트 그대로 uint 로). */
 static uint SurfaceFunction::hashTile( int2 tile, uint seed )
 {
-    return SurfaceFunction::mixHash( ( asuint( tile.x ) * kTileHashX ) ^ SurfaceFunction::mixHash( ( asuint( tile.y ) * kTileHashY ) ^ ( seed + kTileHashSalt ) ) );
+    return HashMix::mix32( ( asuint( tile.x ) * kTileHashX ) ^ HashMix::mix32( ( asuint( tile.y ) * kTileHashY ) ^ ( seed + kTileHashSalt ) ) );
 }
 
 /** @brief 3 차원 격자점 해시(값 노이즈의 모서리). */
 static uint SurfaceFunction::hashCell( int3 cell )
 {
-    return SurfaceFunction::mixHash( ( asuint( cell.x ) * kTileHashX ) ^ SurfaceFunction::mixHash( ( asuint( cell.y ) * kTileHashY ) ^ SurfaceFunction::mixHash( asuint( cell.z ) * kTileHashZ + kTileHashSalt ) ) );
+    return HashMix::mix32( ( asuint( cell.x ) * kTileHashX ) ^ HashMix::mix32( ( asuint( cell.y ) * kTileHashY ) ^ HashMix::mix32( asuint( cell.z ) * kTileHashZ + kTileHashSalt ) ) );
 }
 
 /** @brief 타일 변형 — C++ `MaterialProjection::computeTileVariation` 과 같은 식. */
 static MaterialTileVariation SurfaceFunction::computeTileVariation( int2 tile, uint seed )
 {
     const uint            hash0 = SurfaceFunction::hashTile( tile, seed );
-    const uint            hash1 = SurfaceFunction::mixHash( hash0 ^ kTileHashX );
-    const uint            hash2 = SurfaceFunction::mixHash( hash1 ^ kTileHashY );
+    const uint            hash1 = HashMix::mix32( hash0 ^ kTileHashX );
+    const uint            hash2 = HashMix::mix32( hash1 ^ kTileHashY );
     MaterialTileVariation result;
-    result._offset     = float2( SurfaceFunction::hashToUnit( hash0 ), SurfaceFunction::hashToUnit( hash1 ) );
+    result._offset     = float2( HashMix::toUnit( hash0 ), HashMix::toUnit( hash1 ) );
     result._rotation   = hash2 & 3u;
-    result._brightness = SurfaceFunction::hashToUnit( hash2 );
+    result._brightness = HashMix::toUnit( hash2 );
     return result;
 }
 
@@ -227,10 +201,10 @@ static float SurfaceFunction::computeValueNoise( float3 position )
     // 모서리 여덟을 z 면 둘로 묶어 한 면 넷을 벡터로 센다(x 는 0 1 0 1, y 는 0 0 1 1) — 모서리마다의 값은 hashCell 과 같다. 낱개로 여덟 번 세면 FXC 의 명령 수가 세 배다.
     const uint4  hashX     = asuint( cell.x + int4( 0, 1, 0, 1 ) ) * kTileHashX;
     const uint4  hashY     = asuint( cell.y + int4( 0, 0, 1, 1 ) ) * kTileHashY;
-    const uint4  nearHash  = SurfaceFunction::mixHash( hashX ^ SurfaceFunction::mixHash( hashY ^ SurfaceFunction::mixHash( asuint( cell.z ) * kTileHashZ + kTileHashSalt ) ) );
-    const uint4  farHash   = SurfaceFunction::mixHash( hashX ^ SurfaceFunction::mixHash( hashY ^ SurfaceFunction::mixHash( asuint( cell.z + 1 ) * kTileHashZ + kTileHashSalt ) ) );
-    const float4 nearUnit  = float4( nearHash >> 8 ) * kHashToUnit;
-    const float4 farUnit   = float4( farHash >> 8 ) * kHashToUnit;
+    const uint4  nearHash  = HashMix::mix32( hashX ^ HashMix::mix32( hashY ^ HashMix::mix32( asuint( cell.z ) * kTileHashZ + kTileHashSalt ) ) );
+    const uint4  farHash   = HashMix::mix32( hashX ^ HashMix::mix32( hashY ^ HashMix::mix32( asuint( cell.z + 1 ) * kTileHashZ + kTileHashSalt ) ) );
+    const float4 nearUnit  = HashMix::toUnit( nearHash );
+    const float4 farUnit   = HashMix::toUnit( farHash );
     const float2 nearRow   = lerp( nearUnit.xz, nearUnit.yw, fade.x );
     const float2 farRow    = lerp( farUnit.xz, farUnit.yw, fade.x );
     const float  nearPlane = lerp( nearRow.x, nearRow.y, fade.y );
@@ -241,7 +215,7 @@ static float SurfaceFunction::computeValueNoise( float3 position )
 /** @brief 격자점 @p cell 의 기울기와 그 점에서 본 자리 @p offset 의 내적 — Perlin 2002 의 모서리 방향 열두 개(해시 하위 4 비트로 고른다). */
 static float SurfaceFunction::computeGradientCorner( int3 cell, float3 offset )
 {
-    const uint  hash = SurfaceFunction::hashCell( cell ) >> 8; // 하위 비트는 품질이 낮다(hashToUnit 과 같은 까닭)
+    const uint  hash = SurfaceFunction::hashCell( cell ) >> 8; // 상위 비트를 쓴다(HashMix::toUnit 과 같은 비트)
     const uint  pick = hash & 15u;
     const float u    = pick < 8u ? offset.x : offset.y;
     const float v    = pick < 4u ? offset.y : ( ( pick == 12u || pick == 14u ) ? offset.x : offset.z );
@@ -300,7 +274,7 @@ static float2 SurfaceFunction::computeCellDistance( float2 position, uint seed )
         {
             const int2   neighbor        = int2( offsetX, offsetY );
             const uint   hash            = SurfaceFunction::hashTile( int2( cellFloor ) + neighbor, seed );
-            const float2 feature         = float2( SurfaceFunction::hashToUnit( hash ), SurfaceFunction::hashToUnit( SurfaceFunction::mixHash( hash ) ) );
+            const float2 feature         = float2( HashMix::toUnit( hash ), HashMix::toUnit( HashMix::mix32( hash ) ) );
             const float  featureDistance = length( float2( neighbor ) + feature - local );
             second                       = featureDistance < nearest ? nearest : min( second, featureDistance );
             nearest                      = min( nearest, featureDistance );
@@ -485,7 +459,7 @@ static MaterialPattern SurfaceFunction::computeBrickPattern( float2 uv, float2 b
 static MaterialPattern SurfaceFunction::computePlankPattern( float2 uv, float2 plankSize, float grooveWidth, uint seed )
 {
     const float row      = floor( uv.y / plankSize.y );
-    const float rowShift = SurfaceFunction::hashToUnit( SurfaceFunction::hashTile( int2( 0, int( row ) ), seed ) ) * plankSize.x;
+    const float rowShift = HashMix::toUnit( SurfaceFunction::hashTile( int2( 0, int( row ) ), seed ) ) * plankSize.x;
     return SurfaceFunction::computeBrickPattern( float2( uv.x + rowShift, uv.y ), plankSize, grooveWidth, 0.0f );
 }
 
@@ -665,10 +639,10 @@ static float2 SurfaceFunction::computeRainRippleSlope( float2 place, float time,
         const float2 cellPosition = place / kRippleCellSize + float( layer ) * 0.5f;
         const int2   cell         = int2( floor( cellPosition ) );
         const uint   hash         = SurfaceFunction::hashCell( int3( cell, int( layer ) ) );
-        const uint   hashCenter   = SurfaceFunction::mixHash( hash );
-        const float2 center       = 0.3f + 0.4f * float2( SurfaceFunction::hashToUnit( hash ), SurfaceFunction::hashToUnit( hashCenter ) );
-        const float  phase        = frac( time * kRippleRate + SurfaceFunction::hashToUnit( SurfaceFunction::mixHash( hashCenter ) ) );
-        const float  drop         = SurfaceFunction::hashToUnit( SurfaceFunction::mixHash( hash ^ kTileHashSalt ) ) < rain ? 1.0f : 0.0f;
+        const uint   hashCenter   = HashMix::mix32( hash );
+        const float2 center       = 0.3f + 0.4f * float2( HashMix::toUnit( hash ), HashMix::toUnit( hashCenter ) );
+        const float  phase        = frac( time * kRippleRate + HashMix::toUnit( HashMix::mix32( hashCenter ) ) );
+        const float  drop         = HashMix::toUnit( HashMix::mix32( hash ^ kTileHashSalt ) ) < rain ? 1.0f : 0.0f;
         const float2 toDrop       = frac( cellPosition ) - center;
         const float  distance     = length( toDrop );
         const float  ring         = ( distance - phase * kRippleMaxRadius ) * kRippleWaveNumber;
@@ -717,9 +691,9 @@ static void SurfaceFunction::applySparkle( inout float inoutRoughness, inout flo
 {
     const int3   cell = int3( floor( position * density ) );
     const uint   hash = SurfaceFunction::hashCell( cell );
-    const bool   bLit = SurfaceFunction::hashToUnit( hash ) < saturate( amount );
-    const float3 tilt = float3( SurfaceFunction::hashToUnit( SurfaceFunction::mixHash( hash ) ), SurfaceFunction::hashToUnit( SurfaceFunction::mixHash( hash + 1u ) ),
-                                SurfaceFunction::hashToUnit( SurfaceFunction::mixHash( hash + 2u ) ) ) *
+    const bool   bLit = HashMix::toUnit( hash ) < saturate( amount );
+    const float3 tilt = float3( HashMix::toUnit( HashMix::mix32( hash ) ), HashMix::toUnit( HashMix::mix32( hash + 1u ) ),
+                                HashMix::toUnit( HashMix::mix32( hash + 2u ) ) ) *
                             2.0f -
                         1.0f;
     inoutNormal    = bLit ? normalize( inoutNormal + tilt * kSparkleTiltScale ) : inoutNormal;

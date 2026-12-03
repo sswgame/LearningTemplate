@@ -15,6 +15,7 @@
 #ifndef SW_ENGINE_VFXMODULEMATH_HLSLI
 #define SW_ENGINE_VFXMODULEMATH_HLSLI
 
+#include "hash.hlsli"
 #include "shader_shared.hlsli"
 #include "vfx_simulate.hlsli"
 
@@ -40,15 +41,11 @@ static const float kVFXModuleTwoPi = 6.28318530717958647692f;
 // 부피가 고르게 차는 거리 비율의 차원. 원판은 넓이(2), 구 · 원뿔은 부피(3).
 static const float kVFXCircleDimension = 2.0f;
 static const float kVFXVolumeDimension = 3.0f;
-// 격자 해시의 좌표 · 채널 곱수와 lowbias32 섞기 곱수.
+// 격자 해시의 좌표 · 채널 곱수.
 static const uint kVFXHashMultiplierX       = 0x8DA6B343u;
 static const uint kVFXHashMultiplierY       = 0xD8163841u;
 static const uint kVFXHashMultiplierZ       = 0xCB1AB31Fu;
 static const uint kVFXHashMultiplierChannel = 0x165667B1u;
-static const uint kVFXHashMix0              = 0x7FEB352Du;
-static const uint kVFXHashMix1              = 0x846CA68Bu;
-// 해시의 위 24 비트(float 에 정확히 담기는 비트 수)를 [-1, 1) 로 펴는 배율.
-static const float kVFXHashToSignedUnit = 2.0f / 16777216.0f;
 // 3 차 smoothstep 3t² - 2t³ 의 계수. 기울기 6t(1 - t) 는 두 계수의 곱 × t(1 - t) 다.
 static const float kVFXFadeSquareCoefficient = 3.0f;
 static const float kVFXFadeCubeCoefficient   = 2.0f;
@@ -165,13 +162,9 @@ SW_SHADER_SHARED_DEFINITION float VFXModuleMath::computeDragFactor( float drag, 
 SW_SHADER_SHARED_DEFINITION float VFXModuleMath::hashLatticeValue( int cellX, int cellY, int cellZ, uint channel )
 {
     // 좌표마다 큰 홀수를 곱해 섞고 lowbias32 로 비트를 흩는다. int → uint 는 두 언어 모두 비트를 그대로 둔다(음수 칸도 같다).
-    uint hash = ( uint( cellX ) * kVFXHashMultiplierX ) ^ ( uint( cellY ) * kVFXHashMultiplierY ) ^ ( uint( cellZ ) * kVFXHashMultiplierZ ) ^ ( channel * kVFXHashMultiplierChannel );
-    hash ^= hash >> 16u;
-    hash *= kVFXHashMix0;
-    hash ^= hash >> 15u;
-    hash *= kVFXHashMix1;
-    hash ^= hash >> 16u;
-    return (float)( hash >> 8u ) * kVFXHashToSignedUnit - 1.0f;
+    // [0, 1) 를 [-1, 1) 로 펴는 곱 2 는 2 의 거듭제곱이라 끝 비트가 바뀌지 않는다.
+    const uint hash = HashMix::mix32( ( uint( cellX ) * kVFXHashMultiplierX ) ^ ( uint( cellY ) * kVFXHashMultiplierY ) ^ ( uint( cellZ ) * kVFXHashMultiplierZ ) ^ ( channel * kVFXHashMultiplierChannel ) );
+    return HashMix::toUnit( hash ) * 2.0f - 1.0f;
 }
 
 SW_SHADER_SHARED_DEFINITION VFXModuleVector VFXModuleMath::sampleNoiseGradient( VFXModuleVector position, uint channel )

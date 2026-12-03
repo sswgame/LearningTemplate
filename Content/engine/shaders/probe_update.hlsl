@@ -1,4 +1,5 @@
 #include "common.hlsli"
+#include "hash.hlsli"
 #include "light_data.hlsli"
 #include "octahedral.hlsli"
 #include "pack.hlsli"
@@ -75,22 +76,6 @@ struct VoxelGrid
     uint3  _dimension;
     uint   _wordOffset;
 };
-
-uint hashUint( uint value )
-{
-    value ^= value >> 16u;
-    value *= 0x7feb352du;
-    value ^= value >> 15u;
-    value *= 0x846ca68bu;
-    value ^= value >> 16u;
-    return value;
-}
-
-/** @brief 해시를 [0, 1) 로 바꿉니다(위 24 비트). */
-float hashToUnit( uint value )
-{
-    return (float)( value >> 8u ) * ( 1.0f / 16777216.0f );
-}
 
 bool isVoxelOccupied( VoxelGrid grid, int3 cell )
 {
@@ -418,9 +403,9 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
         const float momentMaxDistance = length( spacingBlend.xyz );
 
         // 방향 수열: 피보나치 구를 프로브 · 갱신 횟수마다 회전한다(Cranley-Patterson). 갱신마다 방향이 달라 기록과 섞이며 평균된다.
-        const uint  seed       = hashUint( thread * 747796405u + ( frameIndex / period ) * 2891336453u );
-        const float heightOff  = hashToUnit( seed );
-        const float azimuthOff = hashToUnit( hashUint( seed + 1u ) ) * 2.0f * kPi;
+        const uint  seed       = HashMix::mix32( thread * 747796405u + ( frameIndex / period ) * 2891336453u );
+        const float heightOff  = HashMix::toUnit( seed );
+        const float azimuthOff = HashMix::toUnit( HashMix::mix32( seed + 1u ) ) * 2.0f * kPi;
 
         float arrFresh[28];
         SW_UNROLL for ( uint clearIndex = 0u; clearIndex < 28u; ++clearIndex )

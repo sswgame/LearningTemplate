@@ -15,6 +15,7 @@
  */
 #include "lighting.hlsli"
 #include "foliage_common.hlsli"
+#include "hash.hlsli"
 
 // foliage.material · grass.material 의 프로퍼티와 같은 이름 · 타입이다.
 SW_MATERIAL_BEGIN
@@ -56,13 +57,7 @@ struct MaterialVaryings
 float hashPosition( float2 position )
 {
     const int2 cell = (int2)floor( position * 8.0f );
-    uint       seed = (uint)cell.x * 73856093u ^ (uint)cell.y * 19349663u;
-    seed            = ( seed ^ 61u ) ^ ( seed >> 16 );
-    seed *= 9u;
-    seed = seed ^ ( seed >> 4 );
-    seed *= 0x27d4eb2du;
-    seed = seed ^ ( seed >> 15 );
-    return (float)( seed >> 8 ) * ( 1.0f / 16777216.0f );
+    return HashMix::toUnit( HashMix::lattice( int3( cell, 0 ) ) );
 }
 
 /** @brief 휘게 하는 구 하나가 이 점을 밀어내는 양(xz)이다. 구 안쪽일수록 세다. */

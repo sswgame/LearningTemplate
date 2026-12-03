@@ -10,6 +10,7 @@
 #define SW_ENGINE_POSTGRADE_HLSLI
 
 #include "color_vision.hlsli"
+#include "hash.hlsli"
 #include "display_encode.hlsli" // applyScreenBuffer 가 DisplayEncode 를 부른다 — include 하는 쪽(post_fxaa.hlsli 등)이 먼저 넣어 주기를 기대하지 않는다
 
 struct CameraGrade
@@ -197,15 +198,10 @@ static float3 CameraGrade::applyFilmGrain( float2 pixelPosition, float3 color )
     float3 result = color;
     SW_BRANCH if ( g_GrainParams.x > 0.0f )
     {
-        const uint2 cell  = uint2( max( pixelPosition / max( g_GrainParams.y, 1.0f ), 0.0f ) );
-        const uint  frame = uint( max( g_SwMaterialTime, 0.0f ) * 60.0f );
-        uint        hash  = cell.x * 1973u + cell.y * 9277u + frame * 26699u;
-        hash              = ( hash ^ 61u ) ^ ( hash >> 16 );
-        hash *= 9u;
-        hash ^= hash >> 4;
-        hash *= 0x27d4eb2du;
-        hash ^= hash >> 15;
-        const float noise     = float( hash & 0xFFFFu ) / 65535.0f - 0.5f;
+        const uint2 cell      = uint2( max( pixelPosition / max( g_GrainParams.y, 1.0f ), 0.0f ) );
+        const uint  frame     = uint( max( g_SwMaterialTime, 0.0f ) * 60.0f );
+        const uint  hash      = HashMix::mix32( cell.x * 1973u + cell.y * 9277u + frame * 26699u );
+        const float noise     = HashMix::toUnit( hash ) - 0.5f;
         const float luminance = CommonMath::computeLuminance( saturate( color ) );
         const float response  = 4.0f * luminance * ( 1.0f - luminance );
         result                = saturate( color + noise * g_GrainParams.x * response );

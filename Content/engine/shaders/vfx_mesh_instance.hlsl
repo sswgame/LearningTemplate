@@ -1,5 +1,6 @@
 #include "common.hlsli"
 #include "instance_data.hlsli"
+#include "vfx_args.hlsli"
 #include "vfx_simulate.hlsli"
 
 /**
@@ -20,7 +21,6 @@
 
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_VFXParticles, 1 );
-SW_DECLARE_BYTE_ADDRESS_BUFFER( g_VFXArgs, 2 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( InstanceData, g_VFXInstancesRW, 0 );
 
 SW_ROOT_CONSTANTS_BEGIN
@@ -28,11 +28,6 @@ SW_ROOT_CONSTANTS_BEGIN
     uint g_VFXMeshParamBase; // 이 방출기 메시 구간의 첫 행
 };
 SW_ROOT_CONSTANTS_END
-
-uint loadArgsWord( uint word )
-{
-    return g_VFXArgs.Load( word * 4u );
-}
 
 uint4 loadMeshRow( uint row )
 {

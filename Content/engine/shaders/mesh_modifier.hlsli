@@ -33,6 +33,7 @@
 
 // 기록 · 텍스처 격자 · 경로 구간 · 곡선 표본 수(SW_MODIFIER_RECORD_FLOAT4 등)는 C++ 와 함께 binding_slots.hlsli 12 절에 있다.
 #include "binding_slots.hlsli"
+#include "hash.hlsli"
 
 // 종류 번호 — C++ 표 `MeshModifierGPUProgram.cpp` 의 순서와 같다(테스트가 supportsGPU 집합과 맞는지 본다)
 #define SW_MODIFIER_BEND                 0
@@ -178,7 +179,6 @@ struct MeshDeform
     static float3 pushOutOfPlane( float3 pos, float3 center, float3 normalDirection, float margin );
     static float3 collisionDeform( float3 location, inout ModifierContext context );
     static float3 hitDeform( float3 location, inout ModifierContext context );
-    static float hashToUnit( uint value );
     static float valueNoise1D( uint seed, float time );
     static float3 vertexAnim( float3 location, inout ModifierContext context );
     static float3 pointCache( float3 location, inout ModifierContext context );
@@ -1443,27 +1443,15 @@ static float3 MeshDeform::hitDeform( float3 location, inout ModifierContext cont
     return location + offset * context.param( 0u );
 }
 
-/** RandomMix::toUnitFloatExclusive( RandomMix::mix32 ) — 정수 하나를 [0, 1) 로 섞는다(정점 위상 · 1 차원 노이즈) */
-static float MeshDeform::hashToUnit( uint value )
-{
-    uint mixed = value;
-    mixed ^= mixed >> 16;
-    mixed *= 0x7feb352du;
-    mixed ^= mixed >> 15;
-    mixed *= 0x846ca68bu;
-    mixed ^= mixed >> 16;
-    return (float)( mixed & 0x00ffffffu ) / 16777216.0f;
-}
-
-/** ValueNoise::sampleValue1D — 씨앗별 1 차원 값 노이즈 [-1, 1] */
+/** ValueNoise::sampleValue1D — 씨앗별 1 차원 값 노이즈 [-1, 1]. 격자값은 RandomMix::toUnitFloatExclusive( RandomMix::mix32 ) 라 하위 24 비트(toUnitLow)다 */
 static float MeshDeform::valueNoise1D( uint seed, float time )
 {
     const float safeTime = clamp( time, -1.0e6f, 1.0e6f );
     const float cell     = floor( safeTime );
     const float ratio    = safeTime - cell;
     const int   index    = (int)cell;
-    const float valueA   = MeshDeform::hashToUnit( seed * 0x9E3779B9u + asuint( index ) );
-    const float valueB   = MeshDeform::hashToUnit( seed * 0x9E3779B9u + asuint( index + 1 ) );
+    const float valueA   = HashMix::toUnitLow( HashMix::mix32( seed * 0x9E3779B9u + asuint( index ) ) );
+    const float valueB   = HashMix::toUnitLow( HashMix::mix32( seed * 0x9E3779B9u + asuint( index + 1 ) ) );
     const float weight   = ratio * ratio * ( 3.0f - 2.0f * ratio );
     return ( valueA + ( valueB - valueA ) * weight ) * 2.0f - 1.0f;
 }
@@ -1476,7 +1464,7 @@ static float3 MeshDeform::vertexAnim( float3 location, inout ModifierContext con
     if ( dot( amplitude, amplitude ) >= kModifierEpsilon * kModifierEpsilon )
     {
         const uint  seed     = (uint)max( context.paramInt( 4u ), 0 ) * 7919u + context._vertexIndex;
-        const float phase    = MeshDeform::hashToUnit( seed ) * context.param( 2u );
+        const float phase    = HashMix::toUnitLow( HashMix::mix32( seed ) ) * context.param( 2u ); // VertexAnimModifier 의 RandomMix 식과 같은 비트
         const float cycle    = context._time * context.param( 1u ) + phase;
         const float noiseMix = context.param( 3u );
         float3      offset   = float3( 0.0f, 0.0f, 0.0f );

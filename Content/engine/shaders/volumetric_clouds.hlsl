@@ -1,4 +1,5 @@
 #include "binding.hlsli"
+#include "hash.hlsli"
 #include "fullscreen.hlsli"
 
 /**
@@ -59,11 +60,7 @@ struct VolumetricClouds
 
 static float VolumetricClouds::hashCell( int3 cell )
 {
-    uint value = (uint)cell.x * 1597334673u ^ (uint)cell.y * 3812015801u ^ (uint)cell.z * 2798796415u;
-    value      = ( value ^ ( value >> 16u ) ) * 0x7feb352du;
-    value      = ( value ^ ( value >> 15u ) ) * 0x846ca68bu;
-    value      = value ^ ( value >> 16u );
-    return (float)( value >> 8u ) / 16777216.0f;
+    return HashMix::toUnit( HashMix::lattice( cell ) );
 }
 
 /** @brief 3D 값 노이즈 fbm(0..1)입니다. */

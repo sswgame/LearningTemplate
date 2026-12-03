@@ -1,8 +1,10 @@
-#define SW_RW_SLOT0_GL_FORMAT "r32f" // 슬롯 0 은 R32F 깊이 히스토리다 — GL 은 묶은 포맷과 선언 포맷이 같아야 읽는다
+#define SW_RW_SLOT0_GL_FORMAT  "r32f" // 슬롯 0 은 R32F 깊이 히스토리다 — GL 은 묶은 포맷과 선언 포맷이 같아야 읽는다
+#define SW_VFX_ARGS_READ_WRITE        // 간접 인자를 읽고 쓴다(vfx_args.hlsli)
 #include "binding.hlsli"
 #include "curve_math.hlsli"
 #include "light_data.hlsli"
 #include "vfx_module_math.hlsli"
+#include "vfx_args.hlsli"
 #include "vfx_simulate.hlsli"
 
 /**
@@ -56,7 +58,6 @@ VFXParticleState makeEmptyParticle()
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( VFXParticleState, g_VFXStateRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( GPUParticle, g_VFXParticlesRW, 1 );
-SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( g_VFXArgsRW, 2 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( LightData, g_VFXLightsRW, 3 );
 
 SW_ROOT_CONSTANTS_BEGIN
@@ -67,16 +68,6 @@ SW_ROOT_CONSTANTS_BEGIN
 SW_ROOT_CONSTANTS_END
 
 groupshared uint s_arrScan[SW_VFX_SIMULATE_THREAD_COUNT];
-
-uint loadArgsWord( uint word )
-{
-    return g_VFXArgsRW.Load( word * 4u );
-}
-
-void storeArgsWord( uint word, uint value )
-{
-    g_VFXArgsRW.Store( word * 4u, value );
-}
 
 /** @brief 빈 인스턴스 칸 스택의 @p index 번째 단어입니다(인자 버퍼 안). */
 uint deadSlotWord( uint index )
@@ -172,7 +163,7 @@ float nextUnitFloat( inout uint2 inoutState, uint2 goldenRatio )
 {
     inoutState        = addUint64( inoutState, goldenRatio );
     const uint2 mixed = mixUint64( inoutState );
-    return (float)( mixed.y >> 8u ) / 16777216.0f;
+    return HashMix::toUnit( mixed.y );
 }
 
 /** @brief RandomMix::deriveSeed( seed, value ) — seed ^ ( value + 황금비 + ( seed << 6 ) + ( seed >> 2 ) ). */

@@ -1,4 +1,5 @@
 #include "common.hlsli"
+#include "vfx_args.hlsli"
 #include "vfx_simulate.hlsli"
 
 /**
@@ -21,7 +22,6 @@
 
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_VFXParticles, 1 );
-SW_DECLARE_BYTE_ADDRESS_BUFFER( g_VFXArgs, 2 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_VFXOrderRW, 0 );
 
 SW_ROOT_CONSTANTS_BEGIN
@@ -38,11 +38,6 @@ static const uint kVFXSortIndexBits     = 9u; // 입자 번호 칸 — SW_SORT_M
 static const uint kVFXSortIndexMask     = ( 1u << kVFXSortIndexBits ) - 1u;
 
 groupshared uint s_arrKey[SW_SORT_MAX_ELEMENTS];
-
-uint loadArgsWord( uint word )
-{
-    return g_VFXArgs.Load( word * 4u );
-}
 
 uint4 loadSortRow( uint row )
 {
