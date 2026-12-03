@@ -144,6 +144,53 @@ SW_TEST_CASE( VirtualCursorTest, PadButtonsBecomeMouseButtons )
 }
 
 /**
+ * @brief [VirtualCursorTest] 입력 서비스의 가상 커서 속도 · 데드존 · 지수는 엔진 입력 설정에서 온다(코드 기본값이 없다)
+ * @details 변이: `InputSubsystem::initialize` 에서 커서 설정을 넣는 줄을 지우면 세 단언이 모두 진다(칸 초기값은 0 이다).
+ */
+SW_TEST_CASE( VirtualCursorTest, SubsystemCursorTakesEngineInputSettings )
+{
+    sw::InputSettings settings      = sw::test::InputTestUtil::makeSettings();
+    settings._virtualCursorSpeed    = 1234.0f;
+    settings._virtualCursorDeadzone = 0.3f;
+    settings._virtualCursorExponent = 1.5f;
+    sw::InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( settings ) );
+    const sw::VirtualCursorSettings& cursor = input.getVirtualCursor().getSettings();
+    SW_EXPECT_NEAR( 1234.0f, cursor._speed, 0.0001f );
+    SW_EXPECT_NEAR( 0.3f, cursor._deadzone, 0.0001f );
+    SW_EXPECT_NEAR( 1.5f, cursor._exponent, 0.0001f );
+    input.shutdown();
+}
+
+/**
+ * @brief [VirtualCursorTest] 패드 트리거의 데드존과 눌림 문턱은 엔진 입력 설정에서 온다
+ * @details 변이: `registerGamepadSlots` 에서 `applyGamepadSettings` 를 빼면 문턱이 0 이라 판정 단언이 멈추고, 0.5 를 다시 박으면 0.6 이 눌림이 된다.
+ */
+SW_TEST_CASE( VirtualCursorTest, GamepadTriggerThresholdsComeFromEngineInputSettings )
+{
+    sw::InputSettings settings      = sw::test::InputTestUtil::makeSettings();
+    settings._triggerDeadzone       = 0.1f;
+    settings._triggerPressThreshold = 0.8f;
+    sw::InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( settings ) );
+    sw::GamepadDevice* pPad = input.getGamepad( 0 );
+    if ( pPad == nullptr )
+    {
+        input.shutdown();
+        return; // 이 플랫폼에는 게임패드 장치가 없다
+    }
+    constexpr uint16 kLeftTriggerControl = 100;
+    pPad->setAxis( 4, 0.05f ); // 데드존 안
+    SW_EXPECT_NEAR( 0.0f, pPad->getLeftTrigger(), 0.0001f );
+    pPad->setAxis( 4, 0.6f ); // 데드존 밖이지만 눌림 문턱 아래
+    SW_EXPECT_NEAR( 0.6f, pPad->getLeftTrigger(), 0.0001f );
+    SW_EXPECT_FALSE( pPad->isControlDown( kLeftTriggerControl ) );
+    pPad->setAxis( 4, 0.9f );
+    SW_EXPECT_TRUE( pPad->isControlDown( kLeftTriggerControl ) );
+    input.shutdown();
+}
+
+/**
  * @brief [VirtualCursorTest] 커서 이동은 프레임률과 무관하다 — 같은 시간을 한 프레임으로 가든 여러 프레임으로 가든 간 거리가 같다(속도 × 시간)
  */
 SW_TEST_CASE( VirtualCursorTest, DistanceDoesNotDependOnFrameRate )

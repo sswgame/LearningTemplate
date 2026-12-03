@@ -89,7 +89,7 @@ SW_TEST_CASE( MouseDeviceTest, QueuedRawEventsAccumulate )
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseRawDelta( 1.0f, 2.0f ) ) );
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseRawDelta( 3.0f, -1.0f ) ) );
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseRawDelta( -0.5f, 4.0f ) ) );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_NEAR( 3.5f, input.getMouse()->getMovementDelta()._x, 0.0001f );
     SW_EXPECT_NEAR( 5.0f, input.getMouse()->getMovementDelta()._y, 0.0001f );
     SW_EXPECT_NEAR( 3.5f, input.getFrameLookDelta()._x, 0.0001f );

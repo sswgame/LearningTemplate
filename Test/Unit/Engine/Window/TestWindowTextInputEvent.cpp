@@ -221,7 +221,7 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
     window.imeEdit( 0, 1, "\xED\x95\x98" ); // 하
     window.imeEdit( 0, 1, "\xED\x95\x9C" ); // 한
     window.imeCommit( "\xED\x95\x9C" );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
 
     SW_REQUIRE_EQUAL( size_t{ 4 }, util._listComposition.size() );
@@ -233,7 +233,7 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
     // 포커스가 게임이면 UI 콜백은 받지 않는다.
     keyboardFocus.reset();
     window.imeCommit( "x" );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
 
@@ -260,7 +260,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
     event._kind = WindowTextInputKind::Commit;
     event._text = longText;
     input.postWindowTextInput( event );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
 
     SW_EXPECT_TRUE( util._committed == longText );
@@ -291,7 +291,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
     event._text = longText;
     input.postWindowTextInput( event );
     input.postTextComposition( string_view{} );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
 
     SW_REQUIRE_EQUAL( size_t{ 2 }, util._listComposition.size() );
@@ -326,7 +326,7 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     window.callConnection( []( Connection& connection, ActionList& outListAction )
     { connection.setComposingText( "\xED\x95\x9C", outListAction ); } ); // 한
     SW_EXPECT_TRUE( window.processMessages() );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
     SW_REQUIRE_EQUAL( size_t{ 2 }, util._listComposition.size() );
     SW_EXPECT_TRUE( util._listComposition[1] == "\xED\x95\x9C" );
@@ -337,7 +337,7 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     window.callConnection( []( Connection& connection, ActionList& outListAction )
     { connection.deleteSurroundingText( 1, 0, outListAction ); } );
     SW_EXPECT_TRUE( window.processMessages() );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
     SW_REQUIRE_EQUAL( size_t{ 3 }, util._listComposition.size() );
@@ -350,7 +350,7 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     window.callConnection( []( Connection& connection, ActionList& outListAction )
     { connection.cancelComposition( outListAction ); } );
     SW_EXPECT_TRUE( window.processMessages() );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
     SW_REQUIRE_EQUAL( size_t{ 5 }, util._listComposition.size() );
     SW_EXPECT_TRUE( util._listComposition[4].empty() );

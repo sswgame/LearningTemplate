@@ -50,6 +50,7 @@ namespace sw
         const bool bCursorInactive = _bEnabled == false || pPad == nullptr || pPad->isConnected() == false || view.isEmpty();
         if ( bCursorInactive )
             return;
+        SW_ASSERT( _settings._speed > 0.0f && "VirtualCursor: 엔진 입력 설정의 커서 속도를 받기 전에 켰다" );
 
         // 실제 마우스가 움직였으면(지난 프레임에 낸 위치와 다르면) 거기서 이어 움직인다.
         if ( _bHasEmitted == false || mousePosition != _lastEmitted )

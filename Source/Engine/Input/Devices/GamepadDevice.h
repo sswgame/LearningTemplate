@@ -144,10 +144,12 @@ namespace sw
         /** @brief 이 장치의 진동 출력입니다(`IInputFeedbackDevice` — 재생 · 다른 진동 장치와 같은 창구). */
         IInputFeedbackDevice& getFeedbackOutput() { return _feedbackOutput; }
 
-        void    setTriggerDeadzone( float32 deadzone ) { _triggerDeadzone = deadzone; }
+        /** @brief 트리거 데드존과 눌림 문턱을 넣습니다. 값은 엔진 입력 설정 `_triggerDeadzone` · `_triggerPressThreshold` 이고 `InputSubsystem` 가 패드를 등록할 때 넣는다. */
+        void    setTriggerSettings( float32 deadzone, float32 pressThreshold );
         float32 getTriggerDeadzone() const { return _triggerDeadzone; }
-        bool    isLeftTriggerDown( float32 threshold = 0.5f ) const { return _leftTrigger >= threshold; }
-        bool    isRightTriggerDown( float32 threshold = 0.5f ) const { return _rightTrigger >= threshold; }
+        float32 getTriggerPressThreshold() const { return _triggerPressThreshold; }
+        bool    isLeftTriggerDown( float32 threshold ) const { return _leftTrigger >= threshold; }
+        bool    isRightTriggerDown( float32 threshold ) const { return _rightTrigger >= threshold; }
 
         void setButtonDown( GamepadButton button, bool bDown );
         void setAxis( uint16 axisIndex, float32 value );
@@ -166,6 +168,10 @@ namespace sw
         /** @brief 실제 장치가 연결되어 있는지 반환합니다(플랫폼 백엔드가 폴링 결과로 답합니다). */
         virtual bool isHardwareConnected() const { return true; }
 
+    private:
+        /** @brief 트리거 눌림 문턱입니다. 설정을 받지 않은 패드(`setTriggerSettings` 전)로 판정하면 단언으로 멈춘다. */
+        float32 getCheckedPressThreshold() const;
+
     protected:
         GamepadConnectionDelegate _onConnectionChanged;
         uint32                    _deviceIndex;           /**< 컨트롤러 슬롯 인덱스입니다(로컬 멀티플레이어 0~3번 패드). */
@@ -175,11 +181,12 @@ namespace sw
         float2                    _rightStick;            /**< 오른쪽 스틱 [-1.0, 1.0] 입니다. */
         float32                   _leftTrigger;           /**< 왼쪽 트리거 압력 [0.0, 1.0] 입니다. 모든 입력 경로가 `setAxis` 로 넣어 _triggerDeadzone 을 거칩니다. */
         float32                   _rightTrigger;          /**< 오른쪽 트리거 압력 [0.0, 1.0] 입니다. */
-        float32                   _previousLeftTrigger;   /**< 직전 프레임의 왼쪽 트리거 값입니다. wasControlPressed/Released 의 임계값(0.5) 판정에 씁니다. */
+        float32                   _previousLeftTrigger;   /**< 직전 프레임의 왼쪽 트리거 값입니다. wasControlPressed/Released 의 눌림 문턱 판정에 씁니다. */
         float32                   _previousRightTrigger;  /**< 직전 프레임의 오른쪽 트리거 값입니다. */
         float32                   _leftMotorSpeed;        /**< 마지막으로 설정한 왼쪽(저주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
         float32                   _rightMotorSpeed;       /**< 마지막으로 설정한 오른쪽(고주파) 진동 모터 세기 [0.0, 1.0] 입니다. */
-        float32                   _triggerDeadzone;       /**< 트리거 축 노이즈를 거르는 데드존입니다. 이 값 미만이면 0 으로 취급하며, 디지털 눌림 판정용 0.5 임계값과는 별개입니다. `setAxis` 가 적용합니다. */
+        float32                   _triggerDeadzone;       /**< 트리거 축 노이즈를 거르는 데드존입니다. 이 값 미만이면 0 으로 취급한다. `setAxis` 가 적용합니다. */
+        float32                   _triggerPressThreshold; /**< 트리거를 버튼으로 읽을 때 눌림으로 보는 값입니다(`isControlDown` · `wasControlPressed`). 받기 전에는 0 이고 판정이 단언으로 멈춘다. */
         GamepadFeedbackOutput     _feedbackOutput;        /**< 진동 출력 창구(`getFeedbackOutput`) — 이 장치의 `setVibration` 으로 넘긴다. */
         HapticPlayback            _hapticPlayback;        /**< 재생 중인 진동 효과(`playVibration` · `playHaptic`). `onFrameBegin` 이 진행하고 끝나면 멈춘다. */
         uint8                     _bSuppressEdgeOnce : 1; /**< resetState() 뒤 첫 폴링 값을 "직전 값" 으로 삼아, 누르고 있던 버튼이 새로 눌린 것처럼 보이지 않게 합니다. */
