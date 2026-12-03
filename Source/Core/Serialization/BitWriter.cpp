@@ -2,6 +2,7 @@
 
 #include "Core/Serialization/BitWriter.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
@@ -573,6 +574,15 @@ namespace sw
         }
         outBuffer.resize( static_cast<size_t>( size ) );
         return size == 0 || readBytes( outBuffer.data(), size );
+    }
+
+    bool BitReader::readBlob( SecretBuffer& outBuffer, int32 maxSize )
+    {
+        outBuffer.wipe();
+        int32 size = 0;
+        if ( readBlobSize( maxSize, size ) == false )
+            return false;
+        return size == 0 || readBytes( outBuffer.appendForWrite( static_cast<size_t>( size ) ), size );
     }
 
     bool BitReader::skipBlob( int32 maxSize )

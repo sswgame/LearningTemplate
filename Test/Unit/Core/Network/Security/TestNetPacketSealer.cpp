@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Network/Connection/NetEndpoint.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
@@ -83,8 +84,9 @@ SW_TEST_CASE( NetPacketSealerTest, SealedBodyOpensOnceWithTheOppositeKey )
 
     NetPacketSealer clientSealer;
     BitWriter       writer;
-    vector<uint8>   listPlain( 1, 0xEE ); // 연 평문은 뒤에 덧붙는다 — 앞의 바이트는 그대로
-    const uint8     arrPlain[] = { 10, 20, 30, 40, 50 };
+    SecretBuffer    listPlain;
+    listPlain.appendByte( 0xEE ); // 연 평문은 뒤에 덧붙는다 — 앞의 바이트는 그대로
+    const uint8 arrPlain[] = { 10, 20, 30, 40, 50 };
     SW_REQUIRE_TRUE( clientSealer.seal( client, 5, 0xCAFEBABEu, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 5, writer ) );
     SW_EXPECT_EQUAL( NetPacketSealer::kSecureHeadSize + 5 + NetSecurityConstant::kAEADTagSize, writer.getByteCount() );
     const vector<uint8> body( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
@@ -96,7 +98,7 @@ SW_TEST_CASE( NetPacketSealerTest, SealedBodyOpensOnceWithTheOppositeKey )
     SW_REQUIRE_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, body.data(), static_cast<int32>( body.size() ), listPlain ) ==
                      NetPacketSealer::OpenResult::Opened );
     SW_REQUIRE_EQUAL( 6, static_cast<int32>( listPlain.size() ) );
-    SW_EXPECT_EQUAL( 0xEE, static_cast<int32>( listPlain[0] ) );
+    SW_EXPECT_EQUAL( 0xEE, static_cast<int32>( listPlain.data()[0] ) );
     SW_EXPECT_TRUE( std::memcmp( listPlain.data() + 1, arrPlain, sizeof( arrPlain ) ) == 0 );
 
     // 같은 번호를 다시 받으면 재전송이다.
@@ -120,7 +122,7 @@ SW_TEST_CASE( NetPacketSealerTest, TamperedOrForeignBodyFailsWithoutBurningThePa
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     NetPacketSealer sealer;
     BitWriter       writer;
-    vector<uint8>   listPlain;
+    SecretBuffer    listPlain;
     const uint8     arrPlain[] = { 1, 2, 3 };
     SW_REQUIRE_TRUE( sealer.seal( client, 5, 7u, NetPacketSealerTestInternal::kProtocolID, NetPeerRole::Client, arrPlain, 3, writer ) );
     vector<uint8> body( writer.getBytes().begin(), writer.getBytes().begin() + writer.getByteCount() );
@@ -149,7 +151,7 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
     SW_REQUIRE_TRUE( NetPacketSealerTestInternal::makeKeyedPair( provider, client, server ) );
     NetPacketSealer sealer;
     BitWriter       writer;
-    vector<uint8>   listPlain;
+    SecretBuffer    listPlain;
     const uint8     arrPlain[] = { 1, 2, 3 };
 
     client._sendPacketNumber = kReserved - 1;

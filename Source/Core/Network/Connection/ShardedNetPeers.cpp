@@ -106,7 +106,7 @@ namespace sw
             }
             // 바이트는 한 아레나로 옮기고 메시지 범위를 그만큼 민다 — 사건은 모두 메시지 목록과 따로 쌓여 사건이 메시지보다 앞에 오는 약속이 그대로다.
             const int32 byteBase = static_cast<int32>( outInbound._bytes.size() );
-            outInbound._bytes.insert( outInbound._bytes.end(), _shardInbound._bytes.begin(), _shardInbound._bytes.end() );
+            outInbound._bytes.append( _shardInbound._bytes.data(), _shardInbound._bytes.size() );
             for ( NetInboundMessage message : _shardInbound._listMessage )
             {
                 message._connectionID = makeConnectionID( shardIndex, message._connectionID );
@@ -119,6 +119,7 @@ namespace sw
                 outInbound._listDeliveryNotification.push_back( notification );
             }
         }
+        _shardInbound.clear(); // 마지막 샤드의 평문을 다음 poll 까지 들고 있지 않는다
     }
 
     bool ShardedNetPeers::isServer() const

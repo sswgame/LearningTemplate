@@ -48,14 +48,7 @@ namespace sw
         {
             if ( size == 0 )
                 return;
-            const size_t oldSize = _bytes.size();
-            if ( _bytes.capacity() - oldSize < size )
-            {
-                const size_t doubled = _bytes.capacity() * 2;
-                regrow( doubled > oldSize + size ? doubled : oldSize + size );
-            }
-            const uint8* const pBytes = static_cast<const uint8*>( pData );
-            _bytes.insert( _bytes.end(), pBytes, pBytes + size );
+            Memory::copy( appendForWrite( size ), pData, size );
         }
         void append( string_view text ) { append( text.data(), text.size() ); }
         void appendByte( uint8 value ) { append( &value, 1 ); }
@@ -101,6 +94,21 @@ namespace sw
             reserve( maxSize );
             VectorUtil::resizeForOverwrite( _bytes, maxSize );
             return _bytes.data();
+        }
+        /**
+         * @brief 담긴 바이트는 두고 뒤에 @p size 바이트 자리를 붙여 그 시작을 줍니다. 0 으로 채우지 않습니다(복호가 결과를 바로 쓴다).
+         * @details 늘리는 길은 `append` 와 같다(옛 블록을 지우고 놓는다). 바깥이 다 쓰지 못했으면 `truncate` 로 붙인 자리를 지우고 덜어 낸다.
+         */
+        uint8* appendForWrite( size_t size )
+        {
+            const size_t oldSize = _bytes.size();
+            if ( _bytes.capacity() - oldSize < size )
+            {
+                const size_t doubled = _bytes.capacity() * 2;
+                regrow( doubled > oldSize + size ? doubled : oldSize + size );
+            }
+            VectorUtil::resizeForOverwrite( _bytes, oldSize + size );
+            return _bytes.data() + oldSize;
         }
         /**
          * @brief `beginWrite` 뒤 바깥이 쓴 앞 @p writtenSize 바이트만 남깁니다. 크기보다 크면 아무것도 하지 않습니다.

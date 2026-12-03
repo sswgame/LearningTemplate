@@ -17,6 +17,7 @@
 namespace sw
 {
     struct float3;
+    class SecretBuffer;
 
     /**
      * @struct BitMath
@@ -226,6 +227,8 @@ namespace sw
          *        (깨진 길이를 다음 필드로 읽어 이어 가지 않는다).
          */
         [[nodiscard]] bool readBlob( vector<uint8>& outBuffer, int32 maxSize );
+        /** @brief 같되 비밀(세션 토큰)을 읽습니다. @p outBuffer 의 옛 바이트는 지우고 시작합니다. */
+        [[nodiscard]] bool readBlob( SecretBuffer& outBuffer, int32 maxSize );
         /** @brief `readBlob` 과 같은 검사로 길이 + 바이트를 읽지 않고 넘깁니다(필요 없는 페이로드 — 받을 버퍼를 잡지 않는다). */
         [[nodiscard]] bool skipBlob( int32 maxSize );
         void               alignToByte();

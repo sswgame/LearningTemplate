@@ -33,6 +33,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/KeyedRingBuffer.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -134,10 +135,13 @@ namespace sw
         void pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutListNotification );
         /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
         static int32 getMaxMessageSize( NetChannelKind channel );
-        /** @brief 받은 메시지 하나를 꺼냅니다. 없으면 false 를 반환합니다. @p outBuffer 의 옛 용량은 연결이 받아 다시 쓴다(같은 버퍼로 계속 받으면 할당이 없다). */
+        /**
+         * @brief 받은 메시지 하나를 @p outBuffer 에 복사해 꺼냅니다. 없으면 false 를 반환합니다.
+         * @details 연결 안의 사본은 지운다. @p outBuffer 는 지우지 않는 그릇이라 테스트 · 진단만 쓰고, 키트는 `NetInbound`(`receiveMessageAppend`)로 받는다.
+         */
         [[nodiscard]] bool receiveMessage( NetChannelKind channel, vector<uint8>& outBuffer );
         /** @brief 받은 메시지 하나를 꺼내 @p inoutBytes 뒤에 덧붙입니다. 여러 메시지를 아레나 하나에 모을 때 중간 버퍼 복사가 없습니다. 없으면 false 이고 그대로 둡니다. */
-        [[nodiscard]] bool receiveMessageAppend( NetChannelKind channel, vector<uint8>& inoutBytes );
+        [[nodiscard]] bool receiveMessageAppend( NetChannelKind channel, SecretBuffer& inoutBytes );
 
         /**
          * @brief 패킷 본문을 씁니다. 헤더(시퀀스, ack, ack 비트), 들어가는 만큼의 메시지, 확인 요청 비트 순서입니다.
@@ -198,7 +202,7 @@ namespace sw
         {
             static constexpr RingSlotReset kSlotReset = RingSlotReset::ReuseBuffer;
 
-            vector<uint8>        _buffer{};
+            SecretBuffer         _buffer{};
             MonotonicNanoseconds _lastSentTime{ MonotonicNanoseconds::min() }; ///< min() 이면 아직 보내지 않았다
             uint8                _bResendNow{ SW_FALSE };                      ///< 실린 패킷을 잃었다. 재전송 간격을 기다리지 않는다.
             uint8                _backoffShift{ 0 };                           ///< 시한으로 다시 실은 횟수(`kMaxResendBackoffShift` 까지) — 시한은 기본 시한 × 2^이 값이다. 빠른 재전송은 늘리지 않는다
@@ -208,8 +212,8 @@ namespace sw
             /** @brief 모든 필드를 기본값으로 되돌리되 버퍼 용량은 남깁니다(`KeyedRingBuffer` 가 슬롯을 다시 쓸 때 부른다). */
             void resetForReuse()
             {
-                vector<uint8> keptBuffer = std::move( _buffer );
-                keptBuffer.clear();
+                SecretBuffer keptBuffer = std::move( _buffer );
+                keptBuffer.wipe();
                 *this   = OutgoingReliable{};
                 _buffer = std::move( keptBuffer );
             }
@@ -220,15 +224,15 @@ namespace sw
         {
             static constexpr RingSlotReset kSlotReset = RingSlotReset::ReuseBuffer;
 
-            vector<uint8> _buffer{};
-            uint8         _bMore{ SW_FALSE };
-            uint8         _bDelivered{ SW_FALSE }; ///< 신뢰 순서 없음에서 받을 때 이미 넘겼다는 표시(순서 커서는 지나가기만 한다).
+            SecretBuffer _buffer{};
+            uint8        _bMore{ SW_FALSE };
+            uint8        _bDelivered{ SW_FALSE }; ///< 신뢰 순서 없음에서 받을 때 이미 넘겼다는 표시(순서 커서는 지나가기만 한다).
 
             /** @brief 모든 필드를 기본값으로 되돌리되 버퍼 용량은 남깁니다(`KeyedRingBuffer` 가 슬롯을 다시 쓸 때 부른다). */
             void resetForReuse()
             {
-                vector<uint8> keptBuffer = std::move( _buffer );
-                keptBuffer.clear();
+                SecretBuffer keptBuffer = std::move( _buffer );
+                keptBuffer.wipe();
                 *this   = IncomingReliable{};
                 _buffer = std::move( keptBuffer );
             }
@@ -237,8 +241,8 @@ namespace sw
         /** @brief 채널 하나의 받은 메시지 큐입니다. 넣고 꺼낼 때 `pushIncoming` · `popIncoming` 이 바이트를 함께 센다. */
         struct IncomingQueue
         {
-            deque<vector<uint8>> _listMessage{};
-            int32                _byteCount{ 0 }; ///< 쌓인 메시지 바이트 + 메시지마다 `kIncomingMessageOverheadBytes`
+            deque<SecretBuffer> _listMessage{};
+            int32               _byteCount{ 0 }; ///< 쌓인 메시지 바이트 + 메시지마다 `kIncomingMessageOverheadBytes`
         };
 
         /** @brief 순서만 채널의 흐름 하나(메시지 첫 바이트가 종류)에서 마지막으로 보낸 · 넘긴 메시지 번호입니다. 번호는 흐름마다 따로 센다. */
@@ -250,7 +254,7 @@ namespace sw
 
         struct ParsedMessage
         {
-            vector<uint8>  _buffer{};
+            SecretBuffer   _buffer{};
             uint16         _id{ 0 };
             NetChannelKind _channel{ NetChannelKind::Unreliable };
             uint8          _bMore{ SW_FALSE }; ///< 신뢰 순서에서 다음 ID가 같은 메시지다.
@@ -259,7 +263,7 @@ namespace sw
         /** @brief 보낼 줄의 비신뢰 메시지 하나입니다. */
         struct QueuedUnreliable
         {
-            vector<uint8>        _buffer{};
+            SecretBuffer         _buffer{};
             MonotonicNanoseconds _queuedTime{ MonotonicNanoseconds::min() }; ///< 처음 `writePacket` 을 만난 시각. min() 이면 아직 만나지 않았다(나이를 세지 않는다)
             uint32               _notificationTag{ 0 };                      ///< `_bNotified` 일 때 판정과 함께 돌려줄 값.
             uint8                _bNotified{ SW_FALSE };
@@ -278,7 +282,7 @@ namespace sw
             uint16               _sequence{ 0 }; ///< 이 패킷의 번호 — 비신뢰 · 순서만 메시지의 흐름 id 가 (번호, 패킷 안 자리)다
 
             /** @brief 메시지 하나를 "더 있다" 1비트와 함께 씁니다. 예산이나 메시지 수 상한을 넘으면 쓰지 않고 false 를 반환합니다. */
-            [[nodiscard]] bool tryWriteMessage( NetChannelKind channel, uint16 messageID, const vector<uint8>& buffer, bool bMore );
+            [[nodiscard]] bool tryWriteMessage( NetChannelKind channel, uint16 messageID, const SecretBuffer& buffer, bool bMore );
         };
 
         /** @brief 비신뢰 줄의 나이를 셉니다. 처음 만난 메시지는 지금으로 적고, @p maxAge 를 넘게 기다린 것은 버립니다(0 = 상한 없음). */
@@ -306,9 +310,9 @@ namespace sw
         void recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, NetFlowDirection direction ) const;
 
         /** @brief 다시 쓸 메시지 버퍼 하나를 꺼냅니다. 없으면 빈 버퍼입니다(처음 쓸 때 할당한다). */
-        vector<uint8> acquireBuffer();
-        /** @brief 다 쓴 메시지 버퍼를 비워 다시 쓸 줄에 넣습니다. 용량이 없거나 조각 하나보다 크거나(모은 큰 메시지) 줄이 차면 버립니다. @p buffer 는 빈다. */
-        void recycleBuffer( vector<uint8>& buffer );
+        SecretBuffer acquireBuffer();
+        /** @brief 다 쓴 메시지 버퍼를 지워 다시 쓸 줄에 넣습니다. 용량이 없거나 조각 하나보다 크거나(모은 큰 메시지) 줄이 차면 지우고 놓습니다. @p buffer 는 빈다. */
+        void recycleBuffer( SecretBuffer& buffer );
 
         /** @brief 패킷 @p sent 에 실은 전달 통지를 @p result 로 판정합니다. 이미 판정했으면 아무것도 하지 않습니다. */
         void     completeNotifications( SentPacket& sent, NetDeliveryResult result );
@@ -323,7 +327,7 @@ namespace sw
         /** @brief 순서가 온 신뢰 조각 하나를 넘기거나(조각이 하나뿐인 경우) 모읍니다(마지막 조각에서 한 메시지로 넘깁니다). */
         void deliverReliable( IncomingReliable& incoming );
         /** @brief 받은 메시지를 채널 큐에 넣습니다. 큐가 `kMaxPendingReceiveBytes` 를 넘게 되면 비신뢰는 오래된 것을 버리고, 신뢰는 넣지 않고 `_bReceiveOverflowed` 를 세운다. @p buffer 는 빈다. */
-        void pushIncoming( NetChannelKind channel, vector<uint8>& buffer );
+        void pushIncoming( NetChannelKind channel, SecretBuffer& buffer );
         /** @brief 채널 큐의 맨 앞 메시지를 빼고 바이트 수를 줄입니다. 큐가 비어 있지 않아야 한다. */
         void popIncoming( IncomingQueue& queue );
 
@@ -333,13 +337,13 @@ namespace sw
         KeyedRingBuffer<OutgoingReliable, NetSequence, static_cast<uint32>( kReliableWindow )> _outgoingReliable;
         KeyedRingBuffer<IncomingReliable, NetSequence, static_cast<uint32>( kReliableWindow )> _incomingReliable;
         EnumArray<NetChannelKind, IncomingQueue>                                               _arrIncoming;
-        vector<vector<uint8>>                                                                  _listOutgoingSequenced; ///< 종류(첫 바이트)마다 가장 새 메시지 하나. 쌓인 순서대로 보관한다.
+        vector<SecretBuffer>                                                                   _listOutgoingSequenced; ///< 종류(첫 바이트)마다 가장 새 메시지 하나. 쌓인 순서대로 보관한다.
         deque<QueuedUnreliable>                                                                _listOutgoingUnreliable;
         vector<ParsedMessage>                                                                  _listParsedScratch;        ///< 받은 패킷을 먼저 다 읽어 두는 스크래치 버퍼(용량을 다시 쓴다).
         vector<SequencedStream>                                                                _listSequencedReceive;     ///< 순서만 채널에서 종류마다 마지막으로 넘긴 번호.
         vector<SequencedStream>                                                                _listSequencedSend;        ///< 순서만 채널에서 종류마다 마지막으로 보낸 번호 — 연결 공용 번호면 한 종류가 쉬는 동안 다른 종류가 반 바퀴(32768) 넘게 나가 다시 나온 그 종류가 "옛 메시지" 로 버려진다(감사 N-2, 언리얼 · ENet 의 채널별 번호)
-        vector<uint8>                                                                          _listReliableAssembly;     ///< 모으는 중인 신뢰 순서 메시지(앞 조각들). 마지막 조각이 오면 넘긴다.
-        vector<vector<uint8>>                                                                  _listSpareBuffer;          ///< 다 쓴 메시지 버퍼(용량만). 받기 · 비신뢰 보내기가 메시지마다 할당하지 않게 한다.
+        SecretBuffer                                                                           _listReliableAssembly;     ///< 모으는 중인 신뢰 순서 메시지(앞 조각들). 마지막 조각이 오면 넘긴다.
+        vector<SecretBuffer>                                                                   _listSpareBuffer;          ///< 다 쓴 메시지 버퍼(지운 용량만). 받기 · 비신뢰 보내기가 메시지마다 할당하지 않게 한다.
         vector<NetDeliveryNotification>                                                        _listDeliveryNotification; ///< 판정이 나서 `pollDeliveryNotifications` 를 기다리는 전달 통지.
         NetConnectionStats                                                                     _stats;
         MonotonicNanoseconds                                                                   _lastStatsTime;

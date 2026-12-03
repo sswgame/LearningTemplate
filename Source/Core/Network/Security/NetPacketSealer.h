@@ -27,6 +27,7 @@ namespace sw
     class BitWriter;
     class INetAEAD;
     class INetSecurityProvider;
+    class SecretBuffer;
 } // namespace sw
 
 namespace sw
@@ -166,9 +167,9 @@ namespace sw
                                  BitWriter& outWriter );
         /**
          * @brief 본문(체크섬 헤더 뒤)을 엽니다. 재전송 방지 윈도우와 태그를 검사하고, 연 뒤에만 번호를 표시합니다.
-         * @details 연 평문을 @p inoutPlainBytes 뒤에 덧붙인다(열지 못하면 길이를 그대로 둔다). @p receive 만 만지므로 그것을 쥔 스레드가 잠금 없이 부른다.
+         * @details 연 평문을 @p inoutPlainBytes 뒤에 덧붙인다(열지 못하면 붙인 자리를 지우고 길이를 그대로 둔다). @p receive 만 만지므로 그것을 쥔 스레드가 잠금 없이 부른다.
          */
-        static OpenResult open( NetReceiveCryptContext& receive, uint32 protocolID, const uint8* pBody, int32 bodySize, vector<uint8>& inoutPlainBytes );
+        static OpenResult open( NetReceiveCryptContext& receive, uint32 protocolID, const uint8* pBody, int32 bodySize, SecretBuffer& inoutPlainBytes );
 
         /**
          * @brief 서버 쪽 키를 만듭니다. 일회용 키 쌍을 만들고 공유 비밀, 세션 키(@p pSecret 이 있으면 그것이 솔트), 방향별 AEAD 를 만든 뒤 개인 키를 지웁니다.

@@ -2,6 +2,7 @@
 
 #include "Core/Network/Security/NetPacketSealer.h"
 
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Foundation/expected.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Security/INetSecurityProvider.h"
@@ -127,7 +128,7 @@ namespace sw
         return true;
     }
 
-    NetPacketSealer::OpenResult NetPacketSealer::open( NetReceiveCryptContext& receive, uint32 protocolID, const uint8* pBody, int32 bodySize, vector<uint8>& inoutPlainBytes )
+    NetPacketSealer::OpenResult NetPacketSealer::open( NetReceiveCryptContext& receive, uint32 protocolID, const uint8* pBody, int32 bodySize, SecretBuffer& inoutPlainBytes )
     {
         if ( bodySize < kSecureHeadSize + NetSecurityConstant::kAEADTagSize || receive._aead == nullptr )
             return OpenResult::Malformed;
@@ -145,10 +146,10 @@ namespace sw
         NetSessionKeys::makeNonce( receive._arrIv, packetNumber, arrNonce );
         const int32  cipherSize = bodySize - kSecureHeadSize;
         const size_t plainStart = inoutPlainBytes.size();
-        inoutPlainBytes.resize( plainStart + static_cast<size_t>( cipherSize - NetSecurityConstant::kAEADTagSize ) );
-        if ( receive._aead->open( arrNonce, arrAad, kAadSize, pBody + kSecureHeadSize, cipherSize, inoutPlainBytes.data() + plainStart ) == false )
+        uint8* const pPlain     = inoutPlainBytes.appendForWrite( static_cast<size_t>( cipherSize - NetSecurityConstant::kAEADTagSize ) );
+        if ( receive._aead->open( arrNonce, arrAad, kAadSize, pBody + kSecureHeadSize, cipherSize, pPlain ) == false )
         {
-            inoutPlainBytes.resize( plainStart );
+            inoutPlainBytes.truncate( plainStart );
             return OpenResult::AuthenticationFailed;
         }
         receive._replayWindow.markReceived( packetNumber ); // 복호가 성공한 뒤에만 표시한다. 먼저 표시하면 위조 패킷이 진짜 번호를 소모시킨다.

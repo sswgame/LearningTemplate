@@ -183,7 +183,7 @@ namespace sw
         , _openedBytes{}
         , _listReceiveCrypt{}
         , _listClosedReceiveCrypt{}
-        , _plainWriter{}
+        , _plainWriter{ BitWriter::makeSecret() }
         , _credentials{}
         , _listDeferredWarning{}
         , _listHandshakeComplete{}
@@ -547,7 +547,7 @@ namespace sw
         const bool            bTokenBound = _settings._security._pAuthenticator != nullptr;
         uint8                 arrClientPublic[NetSecurityConstant::kX25519KeySize]{};
         uint8                 arrProof[NetSecurityConstant::kAEADTagSize]{};
-        vector<uint8>         listToken;
+        SecretBuffer          listToken; // 세션 토큰 — 사라질 때 지운다
         bool                  bRead = reader.readBytes( arrClientPublic, NetSecurityConstant::kX25519KeySize );
         if ( bTokenBound )
             bRead = bRead && reader.readBlob( listToken, NetSecurityConstant::kMaxTokenSize ) && reader.readBytes( arrProof, NetSecurityConstant::kAEADTagSize );
@@ -844,7 +844,6 @@ namespace sw
             {
                 const int32 last = MathUtil::min( receivedCount, first + kReceiveBatchSize );
                 _listSealed.clear();
-                _openedBytes.clear();
                 uint32 protocolID = 0;
                 {
                     const ScopedDeferredLog deferredLog;
@@ -864,6 +863,7 @@ namespace sw
                 {
                     handleOpenedPacket( now, sealed );
                 }
+                _openedBytes.wipe(); // 연결이 메시지를 제 버퍼로 옮겼다 — 평문을 다음 update 까지 들고 있지 않는다
             }
             vector<DeferredWarning> listWarning;
             vector<NetAddress>      listHandshakeComplete;
