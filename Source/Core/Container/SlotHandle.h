@@ -67,6 +67,8 @@ namespace sw
         [[nodiscard]] constexpr uint32 generation() const noexcept { return _generation; }
         /** @brief (generation << 32) | index 를 반환합니다. */
         [[nodiscard]] constexpr uint64 packed() const noexcept { return ( static_cast<uint64>( _generation ) << 32 ) | static_cast<uint64>( _index ); }
+        /** @brief 해시 컨테이너 키 값(`DefaultHash`)입니다. 버킷 섞기는 표가 하므로 packed 그대로 둔다 — 구현마다 다른 `std::hash<uint64>` 에 기대지 않는다. */
+        [[nodiscard]] constexpr uint64 computeHash() const noexcept { return packed(); }
 
         /** @brief generation 이 0 이 아니면 true 입니다. 테이블에서 아직 점유 중인지는 따로 확인해야 합니다. */
         [[nodiscard]] constexpr bool isValid() const noexcept { return _generation != 0; }
@@ -90,9 +92,3 @@ namespace sw
         uint32 _generation{ 0 };
     };
 } // namespace sw
-
-template <>
-struct std::hash<sw::SlotHandle>
-{
-    size_t operator()( sw::SlotHandle handle ) const noexcept { return std::hash<uint64>{}( handle.packed() ); }
-};

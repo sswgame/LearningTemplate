@@ -123,9 +123,8 @@ namespace sw
                 {
                     shared_ptr<ChannelMulticast> pMulticast;
                     {
-                        ScopedLock<SpinLock>             lock{ _busSpinLock };
-                        pair<hashed_string, EventTypeID> key( channel, pEvent->getEventType() );
-                        auto                             iter = _mapChannelDispatchTable.find( key );
+                        ScopedLock<SpinLock> lock{ _busSpinLock };
+                        auto                 iter = _mapChannelDispatchTable.find( ChannelTypeKey{ channel, pEvent->getEventType() } );
                         if ( iter != _mapChannelDispatchTable.end() )
                             pMulticast = iter->second;
                     }
@@ -162,7 +161,7 @@ namespace sw
 
     shared_ptr<EventDispatcherSubsystem::ChannelMulticast> EventDispatcherSubsystem::getOrCreateChannelUnlocked( hashed_string channel, EventTypeID type )
     {
-        shared_ptr<ChannelMulticast>& pMulticast = _mapChannelDispatchTable[pair<hashed_string, EventTypeID>( channel, type )];
+        shared_ptr<ChannelMulticast>& pMulticast = _mapChannelDispatchTable[ChannelTypeKey{ channel, type }];
         if ( pMulticast == nullptr )
             pMulticast = sw::make_shared<ChannelMulticast>();
         return pMulticast;

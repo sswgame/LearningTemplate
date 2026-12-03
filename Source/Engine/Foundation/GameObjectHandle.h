@@ -54,6 +54,8 @@ namespace sw
 
         /** @brief 담긴 값 그대로입니다. 핸들을 모르는 자료(번호만 든 모델 · 아카이브 · 텍스트)에 같은 생을 가리키는 키로 싣습니다. */
         [[nodiscard]] constexpr uint64 value() const noexcept { return _value; }
+        /** @brief 해시 컨테이너 키 값(`DefaultHash`)입니다. 버킷 섞기는 표가 하므로 값 그대로 둔다 — 구현마다 다른 `std::hash<uint64>` 에 기대지 않는다. */
+        [[nodiscard]] constexpr uint64 computeHash() const noexcept { return _value; }
         /** @brief 가리키는 오브젝트의 ID 를 반환합니다. */
         [[nodiscard]] constexpr uint64 objectID() const noexcept { return _value & kMaxObjectID; }
         /** @brief 만들 때의 핸들 세대입니다. 오브젝트의 지금 세대와 다르면 앞 생을 가리킵니다. */
@@ -74,9 +76,3 @@ namespace sw
         uint64 _value{ 0 };
     };
 } // namespace sw
-
-template <>
-struct std::hash<sw::GameObjectHandle>
-{
-    size_t operator()( sw::GameObjectHandle handle ) const noexcept { return std::hash<uint64>{}( handle.value() ); }
-};

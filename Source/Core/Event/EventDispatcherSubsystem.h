@@ -216,16 +216,14 @@ namespace sw
          */
         void removeQueuedEvents() SW_REQUIRES_LOCK( _queueSpinLock );
 
-        /** @brief (채널, 이벤트 타입) 쌍의 해시입니다. */
-        struct HashPair
+        /** @brief 구독 표의 키(채널, 이벤트 타입)입니다. 해시는 `DefaultHash` 가 `computeHash` 로 고른다. */
+        struct ChannelTypeKey
         {
-            /** @brief 채널 해시와 타입 ID 를 섞습니다. */
-            size_t operator()( const pair<hashed_string, EventTypeID>& pair ) const
-            {
-                size_t h1 = std::hash<hashed_string>{}( pair.first );
-                size_t h2 = std::hash<uint32>{}( pair.second );
-                return h1 ^ ( h2 << 1 );
-            }
+            hashed_string _channel;
+            EventTypeID   _type;
+
+            [[nodiscard]] uint64 computeHash() const noexcept { return Hash::compute<HashAlgorithm::Local>( _channel.getHash(), _type ); }
+            friend bool          operator==( const ChannelTypeKey& lhs, const ChannelTypeKey& rhs ) noexcept { return lhs._channel == rhs._channel && lhs._type == rhs._type; }
         };
 
         /** @brief 채널 하나의 lock-free 이벤트 연결 리스트 헤드입니다. */
@@ -252,8 +250,8 @@ namespace sw
          * @details 같은 키로 멀티캐스트를 가리키는 표를 따로 두지 말 것 — 항상 함께 쓰이고 함께 비워지는 같은 표를 두 벌 두면,
          *          한쪽만 고친 날 디스패치가 이미 사라진 멀티캐스트를 부르게 됩니다.
          */
-        unordered_map<pair<hashed_string, EventTypeID>, shared_ptr<ChannelMulticast>, HashPair> _mapChannelDispatchTable SW_GUARDED_BY( _busSpinLock );
-        unordered_map<hashed_string, unique_ptr<ChannelEventList>> _mapChannelQueue                                      SW_GUARDED_BY( _queueSpinLock );
+        unordered_map<ChannelTypeKey, shared_ptr<ChannelMulticast>> _mapChannelDispatchTable SW_GUARDED_BY( _busSpinLock );
+        unordered_map<hashed_string, unique_ptr<ChannelEventList>> _mapChannelQueue          SW_GUARDED_BY( _queueSpinLock );
 
         /**
          * @brief 큐를 비우는 스레드입니다. 첫 `processEvents` 가 정합니다. 기본값이면 아직 주인이 없습니다.
