@@ -1,5 +1,6 @@
 /**
- * water.hlsl — 물(WaterBodyComponent). 거스트너 파도로 정점을 옮기고, 깊이 색 · 프레넬(하늘 반사 — 씬의 스카이 라이트, 하늘이 없으면 Sky Color) · 반사광 · 잔물결 · 물가 거품으로 칠한다.
+ * water.hlsl — 물(WaterBodyComponent). 거스트너 파도로 정점을 옮기고, 깊이 색 · 프레넬 반사(화면 공간 반사 → 반사 프로브 → 스카이 라이트, 하늘이 없으면 Sky Color) · 주광 반사광 · 잔물결 ·
+ * 물가 · 물마루 거품으로 칠한다.
  *
  * 머티리얼 셰이더 뼈대(material_shader.hlsli · material_shader_main.hlsli)의 사용자다. 이 파일은 월드 위치 오프셋(파도) · 사용자 보간 칸 · 표면 · 조명 훅만
  * 정의한다. 위치는 뼈대가 만든다 — 파도는 오프셋으로만 준다(물은 MATERIAL_VERTEX_DEFORM 을 가진다).
@@ -27,6 +28,28 @@ static const float kRefractionFullDepth = 1.5f;
 static const float kAbsorptionPerMeter = 0.8f;
 // 깊이 비교의 여유(장치 깊이) — 물 표면과 같은 깊이의 장면(물가에 닿은 바닥)을 물 앞으로 오판하지 않는다.
 static const float kDepthCompareBias = 1e-5f;
+// 물마루 거품 — 파도 수평 변위의 야코비안(Gerstner::computeFolding)이 Start 아래로 내려가면 거품이 생기고 Full 에서 다 찬다.
+// 가파름 합 1 의 파도에서 가장 모인 물마루가 0 근처라 그 아래 절반쯤에서 거품이 선다.
+static const float kCrestFoamStart = 0.6f;
+static const float kCrestFoamFull  = 0.25f;
+// 거품 끊기 노이즈 — 월드 m 당 칸 수와 시간 축 속도(1/s). 노이즈가 문턱을 흔들어 거품 양이 적은 가장자리부터 조각난다.
+static const float kFoamNoiseScale    = 1.6f;
+static const float kFoamNoiseSpeed    = 0.35f;
+static const float kFoamNoiseSoftness = 0.35f;
+// 머티리얼 품질 Low · Medium(모바일 판)은 화면 공간 반사를 건너뛰고 반사 프로브 · 하늘만 읽는다. 거품 노이즈 옥타브도 줄인다.
+#if defined( MATERIAL_QUALITY ) && MATERIAL_QUALITY <= 1
+    #define SW_WATER_SCREEN_REFLECTION 0
+static const uint kFoamNoiseOctaves = 2u; // 1 이면 FXC 가 computeFbm 의 [loop] 를 한 번 도는 고리로 경고한다(X3557)
+#else
+    #define SW_WATER_SCREEN_REFLECTION 1
+static const uint kFoamNoiseOctaves = 3u;
+#endif
+// 화면 공간 반사 — 반사 광선을 월드에서 걸으며 장면 깊이 사본과 만나는 자리를 찾는다. 걸음은 제곱으로 늘어 가까운 곳이 촘촘하다.
+static const uint  kReflectionTraceSteps    = 16u;
+static const uint  kReflectionRefineSteps   = 4u;
+static const float kReflectionTraceDistance = 40.0f; // m
+static const float kReflectionHitThickness  = 0.5f;  // m — 걸음 길이가 더 길면 걸음 길이를 쓴다(얇은 물체를 건너뛰지 않게)
+static const float kReflectionEdgeFade      = 0.1f;  // 화면 가장자리에서 반사가 옅어지는 폭(uv)
 #include "gerstner.hlsli"
 #include "mask_volume.hlsli"
 #include "scene_refraction.hlsli"
@@ -91,17 +114,22 @@ MaterialVaryings computeMaterialVaryings( VertexContext context )
     const float         time     = material._waterParams.x;
 
     MaterialVaryings varyings;
-    // 파도는 월드 (x, z) 의 함수다 — 변위를 더하기 전의 원점으로 노멀을 구한다.
-    varyings._waveNormal = Gerstner::computeNormal( context._worldPosition.xz, time, material._waveParams.x, waves );
+    // 파도는 월드 (x, z) 의 함수다 — 변위를 더하기 전의 원점으로 노멀 · 접힘을 구한다.
+    float3 tangentX;
+    float3 tangentZ;
+    Gerstner::computeTangents( context._worldPosition.xz, time, material._waveParams.x, waves, tangentX, tangentZ );
+    varyings._waveNormal = Gerstner::computeNormalFromTangents( tangentX, tangentZ );
 
     const float depth       = max( context._input._color.a, 0.0f );
     const float depthFactor = saturate( depth / max( material._waterParams.y, 1e-3f ) );
     varyings._waterColor    = lerp( material._shallowColor, material._deepColor, depthFactor );
     const float foamWidth   = material._waterParams.z;
-    const float foam        = ( foamWidth > 0.0f ) ? saturate( 1.0f - depth / foamWidth ) : 0.0f;
-    varyings._shading       = float4( foam, time, material._waterParams.w, depth );
-    varyings._skyColor      = material._skyColor.rgb;
-    varyings._flow          = context._input._color.rg;
+    const float shoreFoam   = ( foamWidth > 0.0f ) ? saturate( 1.0f - depth / foamWidth ) : 0.0f;
+    // 물마루 거품: 수평 변위가 면을 모으는 곳(야코비안이 작다). 거품 폭이 0 인 물은 거품을 끈 저작이라 물마루 거품도 없다.
+    const float crestFoam = ( foamWidth > 0.0f ) ? saturate( ( kCrestFoamStart - Gerstner::computeFolding( tangentX, tangentZ ) ) / ( kCrestFoamStart - kCrestFoamFull ) ) : 0.0f;
+    varyings._shading     = float4( max( shoreFoam, crestFoam ), time, material._waterParams.w, depth );
+    varyings._skyColor    = material._skyColor.rgb;
+    varyings._flow        = context._input._color.rg;
 
     // 카메라 쪽 방향: 이 정점의 화면 자리를 가까운 면과 먼 면으로 되돌려 그 차를 쓴다 — 원근 · 직교 모두 맞다. 화면 자리는 뼈대가 만든 최종 클립 위치다.
     const float2 ndc       = context._clipPosition.xy / max( context._clipPosition.w, 1e-5f );
@@ -157,6 +185,105 @@ void computeWaterLighting( PixelContext context, float3 normal, float3 toView, f
 }
 #endif
 
+/**
+ * @brief 반사 환경 — 이 위치를 덮는 반사 프로브(시차 보정 상자)를 가중 평균하고, 모자란 몫은 하늘(스카이 라이트, 없으면 머티리얼 Sky Color)로 채운다.
+ *        섞는 규칙은 불투명 표면의 Lighting 환경광(lighting.hlsli shadeAmbient 의 반사 프로브 몫)과 같다. 프로브가 없으면 하늘 그대로다.
+ */
+float3 sampleReflectionEnvironment( float3 worldPosition, float3 reflectDirection, float3 skyColor, uint receiverChannels )
+{
+    float3 sky = skyColor;
+    SW_BRANCH if ( SkyLight::isEnabled() )
+    {
+        sky = SkyLight::sampleSpecular( reflectDirection, kSurfaceRoughness );
+    }
+    float3      reflectionSum    = float3( 0.0f, 0.0f, 0.0f );
+    float       reflectionWeight = 0.0f;
+    LightCursor cursor           = LightCursor::begin( worldPosition, receiverChannels );
+    LightData   light;
+    while ( cursor.next( light ) )
+    {
+        if ( (uint)( light._directionType.w + 0.5f ) != SW_LIGHT_TYPE_REFLECTION_PROBE )
+            continue;
+        const float4 reflection = light.sampleReflectionProbe( worldPosition, reflectDirection, kSurfaceRoughness );
+        reflectionSum += reflection.rgb * reflection.a;
+        reflectionWeight += reflection.a;
+    }
+    return ( reflectionSum + sky * max( 1.0f - reflectionWeight, 0.0f ) ) / max( reflectionWeight, 1.0f );
+}
+
+#if SW_WATER_SCREEN_REFLECTION
+/** @brief 월드 점을 화면 uv · 장치 깊이로 옮긴다. 카메라 뒤면 거짓. */
+bool projectToScreen( float3 worldPosition, out float2 outUv, out float outDepth )
+{
+    const float4 clip = mul( float4( worldPosition, 1.0f ), g_ViewProj );
+    const float3 ndc  = clip.xyz / max( clip.w, 1e-6f );
+    outUv             = ndc.xy * float2( 0.5f, -0.5f ) + float2( 0.5f, 0.5f );
+    outDepth          = ndc.z;
+    return clip.w > 1e-6f;
+}
+
+/**
+ * @brief 화면 공간 반사 — 반사 광선이 장면 깊이 사본의 면 뒤로 들어간 첫 걸음을 찾고, 그 앞 걸음과의 사이를 이분해 맞은 자리의 장면 색 사본을 읽는다.
+ * @return rgb = 맞은 자리의 장면 색, a = 믿음(화면 가장자리 · 먼 거리 · 카메라 쪽 광선에서 0 으로). 못 맞으면 0.
+ * @details 물은 반투명이라 SSR 패스(screen_space_reflection.hlsl, G버퍼 불투명만)가 닿지 않고 HZB 도 이 패스에 걸리지 않는다. 그래서 굴절이 쓰는 두 사본을 직선으로 걷는다
+ *          (언리얼 Single Layer Water 가 물에 SSR 을 따로 돌리고, Godot 물 예제가 screen_texture · depth_texture 로 반사를 읽는 자리). 깊이 · 색 모두 밉 0 으로 읽는다(루프 안 미분 없음).
+ */
+float4 traceSceneReflection( float3 origin, float3 direction, float3 toView, float2 pixel )
+{
+    const float jitter    = CommonMath::computeInterleavedGradientNoise( pixel );
+    float       previousT = 0.0f;
+    float       hitT      = -1.0f;
+    SW_LOOP_ON_FXC for ( uint step = 1u; step <= kReflectionTraceSteps; ++step )
+    {
+        const float  fraction = ( (float)step - jitter ) / (float)kReflectionTraceSteps;
+        const float  t        = kReflectionTraceDistance * fraction * fraction;
+        const float3 rayPoint = origin + direction * t;
+        float2       uv;
+        float        depth;
+        if ( projectToScreen( rayPoint, uv, depth ) == false || any( uv != saturate( uv ) ) )
+            break;
+        const float sceneDepth = Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SceneDepthCopy ), uv ).r;
+        if ( depth > sceneDepth + kDepthCompareBias )
+        {
+            // 같은 화면 자리라 두 점은 한 시선 위에 있다 — 그 사이 거리가 장면 면 뒤로 들어간 깊이(원근 · 직교 모두 맞다).
+            const float gap = length( rayPoint - Transform::computeWorldPositionFromDepth( uv, sceneDepth ) );
+            if ( gap <= max( kReflectionHitThickness, t - previousT ) )
+            {
+                hitT = t;
+                break;
+            }
+        }
+        previousT = t;
+    }
+
+    float4 result = float4( 0.0f, 0.0f, 0.0f, 0.0f );
+    SW_BRANCH if ( hitT > 0.0f )
+    {
+        float nearT = previousT;
+        float farT  = hitT;
+        SW_LOOP_ON_FXC for ( uint refine = 0u; refine < kReflectionRefineSteps; ++refine )
+        {
+            const float middleT = 0.5f * ( nearT + farT );
+            float2      uv;
+            float       depth;
+            projectToScreen( origin + direction * middleT, uv, depth );
+            const bool bBehind = depth > Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SceneDepthCopy ), uv ).r + kDepthCompareBias;
+            farT               = bBehind ? middleT : farT;
+            nearT              = bBehind ? nearT : middleT;
+        }
+        float2 hitUv;
+        float  hitDepth;
+        projectToScreen( origin + direction * farT, hitUv, hitDepth );
+        const float2 edge       = min( hitUv, 1.0f - hitUv );
+        const float  edgeFade   = saturate( min( edge.x, edge.y ) / kReflectionEdgeFade );
+        const float  distFade   = 1.0f - farT / kReflectionTraceDistance;
+        const float  facingFade = saturate( 1.0f - dot( direction, toView ) ); // 카메라 쪽으로 돌아오는 광선은 화면에 그 면이 없다
+        result                  = float4( Bindless::sampleIndexLevelZero( SW_ENGINE_ROLE( SceneColorCopy ), hitUv ).rgb, edgeFade * distFade * facingFade );
+    }
+    return result;
+}
+#endif
+
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     const float3 normal = surface._normal;
@@ -168,21 +295,33 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
     float       specular;
     computeWaterLighting( context, normal, toView, surface._roughness, body, specular );
 
-    // 비치는 하늘 — 씬에 하늘이 있으면 스카이 라이트를 반사 방향으로 읽는다(잔물결 · 빗방울 링이 노멀을 흔들면 비치는 하늘이 달라진다). 하늘이 없으면 머티리얼의 Sky Color 다
-    // (폴백이 아니라 하늘 없는 장면의 물이 비추는 색을 저작한 값이다 — 조명식의 앰비언트 색과 같은 자리).
-    float3 skyReflection = context._user._skyColor;
-    SW_BRANCH if ( SkyLight::isEnabled() )
+    // 반사 — 반사 프로브 · 하늘(sampleReflectionEnvironment) 위에 화면 공간 반사가 맞은 자리를 얹는다(언리얼 반사 우선순위: SSR → 반사 캡처 → 스카이 라이트).
+    // 하늘이 없는 장면은 머티리얼의 Sky Color 가 하늘 자리다(하늘 없는 장면의 물이 비추는 색을 저작한 값, 조명식의 앰비언트 색과 같은 자리).
+    // 모바일 품질은 화면 공간 반사를 건너뛴다(SW_WATER_SCREEN_REFLECTION). 잔물결 · 빗방울 링이 노멀을 흔들면 비치는 상도 흔들린다.
+    const float3 reflectDirection = reflect( -toView, normal );
+    float3       reflection       = sampleReflectionEnvironment( context._worldPosition, reflectDirection, context._user._skyColor, context._lightingChannels );
+#if SW_WATER_SCREEN_REFLECTION
+    SW_BRANCH if ( SceneRefraction::isAvailable() && g_SceneDepthCopyIndex != kInvalidIndex )
     {
-        skyReflection = SkyLight::sampleSpecular( reflect( -toView, normal ), kSurfaceRoughness );
+        const float4 traced = traceSceneReflection( context._worldPosition, reflectDirection, toView, context._position.xy );
+        reflection          = lerp( reflection, traced.rgb, traced.a );
     }
-    float3 color = lerp( body, skyReflection, fresnel ) + specular * g_KeyLightColor.rgb;
+#endif
+    float3 color = lerp( body, reflection, fresnel ) + specular * g_KeyLightColor.rgb;
     float  alpha = saturate( max( context._user._waterColor.a, fresnel ) + specular );
 
-    // 물가 거품 — 얕을수록 희다. 잔물결 무늬로 끊어 띠가 아니라 거품처럼 보이게 한다.
-    const float foamPattern = saturate( 0.5f + 0.5f * sin( context._worldPosition.x * 7.0f + context._worldPosition.z * 5.0f + context._user._shading.y * 1.5f ) );
-    const float foam        = context._user._shading.x * ( 0.55f + 0.45f * foamPattern );
-    color                   = lerp( color, float3( 0.92f, 0.95f, 0.97f ), foam );
-    alpha                   = max( alpha, foam );
+    // 거품(물가 + 물마루) — 정점이 낸 거품 양을 흐르는 3 차원 노이즈로 끊는다. 양이 많은 곳은 다 덮고 적은 가장자리부터 조각난다
+    // (언리얼 Water 의 거품 텍스처 마스크 · Godot 물 예제의 노이즈 텍스처 문턱과 같은 모양, 텍스처 대신 머티리얼 라이브러리 노이즈).
+    const float foamAmount = context._user._shading.x;
+    float       foam       = 0.0f;
+    SW_BRANCH if ( foamAmount > 0.0f )
+    {
+        const float2 drift = context._worldPosition.xz - context._user._flow * context._user._shading.y * 0.8f;
+        const float  noise = SurfaceFunction::computeFbm( float3( drift * kFoamNoiseScale, context._user._shading.y * kFoamNoiseSpeed ), kFoamNoiseOctaves );
+        foam               = smoothstep( 0.0f, kFoamNoiseSoftness, foamAmount - noise * ( 1.0f - kFoamNoiseSoftness ) );
+    }
+    color = lerp( color, float3( 0.92f, 0.95f, 0.97f ), foam );
+    alpha = max( alpha, foam );
 
     // 굴절 · 화면 공간 두께 — 장면 색 사본이 걸린 파이프라인은 물 뒤의 장면을 파도 노멀로 비껴 읽어 물 색과 섞고, 그 픽셀을 불투명하게 덮는다(장면 색은 이미 이 섞기의 한 항이다).
     // 사본은 반투명 전체 앞에 떠 둔 것이라 물보다 먼저 그려진 다른 반투명은 이 픽셀에서 지워진다. 인덱스는 패스 상수라 분기가 고르다.

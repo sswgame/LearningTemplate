@@ -45,6 +45,9 @@ struct Gerstner
     static float3 computeDisplacementTerm( float4 wave, uint activeCount, float2 origin, float time, float gravity );
     static void addNormalTerm( float4 wave, uint activeCount, float2 origin, float time, float gravity, inout float3 ioTangentX, inout float3 ioTangentZ );
     static float3 computeDisplacement( float2 origin, float time, float gravity, GerstnerWaves waves );
+    static void computeTangents( float2 origin, float time, float gravity, GerstnerWaves waves, out float3 outTangentX, out float3 outTangentZ );
+    static float3 computeNormalFromTangents( float3 tangentX, float3 tangentZ );
+    static float computeFolding( float3 tangentX, float3 tangentZ );
     static float3 computeNormal( float2 origin, float time, float gravity, GerstnerWaves waves );
 };
 
@@ -112,17 +115,40 @@ static void Gerstner::addNormalTerm( float4 wave, uint activeCount, float2 origi
     ioTangentZ += float3( -crest * direction.x * direction.y, slope * direction.y * cosine, -crest * direction.y * direction.y );
 }
 
-/** @brief 수평 원점 (x, z) 의 옮겨 간 점의 수면 노멀(정규화) — 옮겨 간 면의 두 접선(원점 x · z 편미분)의 외적이다. */
-static float3 Gerstner::computeNormal( float2 origin, float time, float gravity, GerstnerWaves waves )
+/** @brief 수평 원점 (x, z) 의 옮겨 간 면의 두 접선(원점 x · z 편미분). 노멀과 접힘(computeFolding)이 같은 접선에서 나온다. */
+static void Gerstner::computeTangents( float2 origin, float time, float gravity, GerstnerWaves waves, out float3 outTangentX, out float3 outTangentZ )
 {
     const uint activeCount = Gerstner::countWaves( waves );
-    float3     tangentX    = float3( 1.0f, 0.0f, 0.0f );
-    float3     tangentZ    = float3( 0.0f, 0.0f, 1.0f );
-    Gerstner::addNormalTerm( waves._wave0, activeCount, origin, time, gravity, tangentX, tangentZ );
-    Gerstner::addNormalTerm( waves._wave1, activeCount, origin, time, gravity, tangentX, tangentZ );
-    Gerstner::addNormalTerm( waves._wave2, activeCount, origin, time, gravity, tangentX, tangentZ );
-    Gerstner::addNormalTerm( waves._wave3, activeCount, origin, time, gravity, tangentX, tangentZ );
+    outTangentX            = float3( 1.0f, 0.0f, 0.0f );
+    outTangentZ            = float3( 0.0f, 0.0f, 1.0f );
+    Gerstner::addNormalTerm( waves._wave0, activeCount, origin, time, gravity, outTangentX, outTangentZ );
+    Gerstner::addNormalTerm( waves._wave1, activeCount, origin, time, gravity, outTangentX, outTangentZ );
+    Gerstner::addNormalTerm( waves._wave2, activeCount, origin, time, gravity, outTangentX, outTangentZ );
+    Gerstner::addNormalTerm( waves._wave3, activeCount, origin, time, gravity, outTangentX, outTangentZ );
+}
+
+/** @brief 두 접선으로 낸 수면 노멀(정규화). 옮겨 간 면의 두 접선의 외적이다. */
+static float3 Gerstner::computeNormalFromTangents( float3 tangentX, float3 tangentZ )
+{
     return normalize( cross( tangentZ, tangentX ) );
+}
+
+/**
+ * @brief 수평 변위의 야코비안 행렬식 J = (1 + ∂Dx/∂x)(1 + ∂Dz/∂z) - (∂Dx/∂z)(∂Dz/∂x). 잔잔하면 1 이고, 물마루에서 면이 모여 작아지며 0 이하면 면이 접힌다.
+ * @details 두 접선의 x · z 성분이 곧 수평 변위의 편미분이라 따로 계산하지 않는다. 물마루 거품의 마스크로 쓴다(Tessendorf 2001 의 접힘 거품, 언리얼 Water 바다 · 유니티 HDRP 물 거품과 같은 값).
+ */
+static float Gerstner::computeFolding( float3 tangentX, float3 tangentZ )
+{
+    return tangentX.x * tangentZ.z - tangentX.z * tangentZ.x;
+}
+
+/** @brief 수평 원점 (x, z) 의 옮겨 간 점의 수면 노멀(정규화). */
+static float3 Gerstner::computeNormal( float2 origin, float time, float gravity, GerstnerWaves waves )
+{
+    float3 tangentX;
+    float3 tangentZ;
+    Gerstner::computeTangents( origin, time, gravity, waves, tangentX, tangentZ );
+    return Gerstner::computeNormalFromTangents( tangentX, tangentZ );
 }
 
 #endif // SW_ENGINE_GERSTNER_HLSLI
