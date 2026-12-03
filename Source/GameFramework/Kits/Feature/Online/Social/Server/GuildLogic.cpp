@@ -229,11 +229,11 @@ namespace sw
         class GuildStoreRun final
         {
         public:
-            GuildStoreRun( const GuildRequest& request, const GuildPolicy& policy, const ILedgerPolicy* pLedgerPolicy )
+            GuildStoreRun( const GuildRequest& request, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy )
                 : _request{ request }
                 , _serviceResult{}
                 , _policy{ policy }
-                , _pLedgerPolicy{ pLedgerPolicy }
+                , _ledgerPolicy{ ledgerPolicy }
             {
             }
 
@@ -743,7 +743,7 @@ namespace sw
                     }
                     transfer._journalKey     = _request._journalKey;
                     transfer._reason         = Internal::kRefundReason;
-                    transfer._pPolicy        = _pLedgerPolicy;
+                    transfer._pPolicy        = &_ledgerPolicy;
                     transfer._time           = _request._now;
                     transfer._instigatorID   = _request._accountID;
                     transfer._instigatorKind = LedgerInstigatorKind::Player;
@@ -960,7 +960,7 @@ namespace sw
             /**
              * @brief 맡기기와 꺼내기입니다. 원장 이동을 멤버 레코드 버전 조건과 한 트랜잭션에 붙여 커밋합니다.
              * @details 이전 불가 자산(유료 재화)은 맡긴 사람별 보유자에 든다 — 공용 창고에 섞이면 다른 임원이 꺼내 계정 사이로 옮겨진다. 맡긴 당사자가 허용한 권한 안에서만
-             *          다른 계정으로 간다(사용자 결정 2026-11-12, 감사 O-10). 정책이 없으면(화폐 카탈로그 없이 조립한 서버) 유료 재화도 없어 모두 공용 창고이다.
+             *          다른 계정으로 간다(사용자 결정 2026-11-12, 감사 O-10). 원장 정책은 필수다(`GuildLogic::initialize`).
              */
             ServiceStoreResult runStorageTransfer( ServiceCommitAttempt& connection, uint64 guildID, const GuildInfo& info, const ServiceRecord& guildRecord, const GuildMember& selfMember )
             {
@@ -970,7 +970,7 @@ namespace sw
                                     LedgerJournalKey::isValid( _request._journalKey );
                 if ( bValid == false )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
-                const bool bShare = _pLedgerPolicy != nullptr && _pLedgerPolicy->isTransferable( _request._assetID.getText() ) == false;
+                const bool bShare = _ledgerPolicy.isTransferable( _request._assetID.getText() ) == false;
                 // 맡기기의 몫 주인은 서버가 정하고(요청한 사람), 꺼내기는 어느 몫인지 요청이 적는다 — 자산 성격과 어긋나면 규칙 밖이다
                 const bool bDepositorOk = bDeposit ? _request._depositorID == kInvalidAccountID : ( _request._depositorID != kInvalidAccountID ) == bShare;
                 if ( bDepositorOk == false )
@@ -1005,7 +1005,7 @@ namespace sw
                 transfer.addPosting( bDeposit ? account : storage, bDeposit ? storage : account, _request._assetID, _request._amount );
                 transfer._journalKey     = _request._journalKey;
                 transfer._reason         = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
-                transfer._pPolicy        = _pLedgerPolicy;
+                transfer._pPolicy        = &_ledgerPolicy;
                 transfer._time           = _request._now;
                 transfer._instigatorID   = _request._accountID;
                 transfer._instigatorKind = LedgerInstigatorKind::Player;
@@ -1084,7 +1084,7 @@ namespace sw
                                     _request._targetID != _request._accountID && ( bGrant == false || ( 0 < _request._amount && _request._amount <= LedgerConstant::kMaxAmount ) );
                 if ( bValid == false )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
-                if ( _pLedgerPolicy == nullptr || _pLedgerPolicy->isTransferable( _request._assetID.getText() ) )
+                if ( _ledgerPolicy.isTransferable( _request._assetID.getText() ) )
                     return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) ); // 공용 창고 자산에는 맡긴 사람별 허용이 없다
                 const string             scope = Internal::makeGrantScope( _request._accountID );
                 const NetIdempotencyKey& key   = _request._idempotencyKey;
@@ -1170,8 +1170,8 @@ namespace sw
         private:
             GuildRequest         _request;
             GuildResult          _serviceResult;
-            GuildPolicy          _policy;        ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
-            const ILedgerPolicy* _pLedgerPolicy; ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
+            GuildPolicy          _policy;       ///< 서비스 스레드에서 복사해 둔다. 저장소 스레드는 서비스를 읽지 않는다
+            const ILedgerPolicy& _ledgerPolicy; ///< 화폐 카탈로그의 것이다. 읽기만 하므로 저장소 스레드에서 불러도 된다
         };
     } // namespace
 } // namespace sw
@@ -1190,10 +1190,11 @@ namespace sw
         _levelCurve.setTable( {} ); // 테이블을 받기 전에는 모든 길드가 레벨 1 이다
     }
 
-    void GuildLogic::initialize( ServiceStore* pStore, const GuildPolicy& policy )
+    void GuildLogic::initialize( ServiceStore* pStore, const GuildPolicy& policy, const ILedgerPolicy& ledgerPolicy )
     {
         SW_ASSERT( pStore != nullptr );
-        _policy = policy;
+        _policy        = policy;
+        _pLedgerPolicy = &ledgerPolicy;
         _store.linkStore( pStore );
     }
 
@@ -1528,9 +1529,10 @@ namespace sw
 
     void GuildLogic::submit( const GuildRequest& request, uint64 requestTag )
     {
+        SW_ASSERT( _pLedgerPolicy != nullptr ); // `initialize` 앞 · `shutdown` 뒤의 요청이다
         _store.submit( [request, policy = _policy, pLedgerPolicy = _pLedgerPolicy]( IServiceStoreConnection& connection )
         {
-            GuildStoreRun runner{ request, policy, pLedgerPolicy };
+            GuildStoreRun runner{ request, policy, *pLedgerPolicy };
             return runner.run( connection );
         }, [this, request, requestTag]( GuildResult& serviceResult )
         { applyServiceResult( request, requestTag, std::move( serviceResult ) ); } );

@@ -4,6 +4,7 @@
 #include "pch.h"
 
 #include "Core/Serialization/BitWriter.h"
+#include "Core/String/StringBuilder.h"
 
 #include "GameFramework/Kits/Feature/Online/Social/Server/GuildLogic.h"
 #include "GameFramework/Kits/Feature/Online/Social/Server/GuildStoreRecord.h"
@@ -18,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/GameFramework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
+#include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 
 using namespace sw;
 
@@ -45,6 +47,28 @@ namespace
         bool  isTransferable( string_view assetID ) const override { return assetID.substr( 0, 4 ) != "gem."; }
     };
 
+    /** @brief 모든 자산이 이전 가능인 정책입니다. */
+    class AllTransferablePolicy final : public ILedgerPolicy
+    {
+    public:
+        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+        bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
+    };
+
+    /** @brief 모든 자산이 이전 불가인 정책입니다. */
+    class DenyAllTransferPolicy final : public ILedgerPolicy
+    {
+    public:
+        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+        bool  isTransferable( string_view /*assetID*/ ) const override { return false; }
+    };
+
+    const ILedgerPolicy& getAllTransferablePolicy()
+    {
+        static const AllTransferablePolicy s_policy;
+        return s_policy;
+    }
+
     /** @brief 이벤트를 모읍니다. */
     struct GuildEventSink
     {
@@ -62,14 +86,15 @@ namespace
         Subscription          _eventSubscription;
         uint64                _nextTag{ 1 };
 
-        GuildFixture()
+        /** @param ledgerPolicy 원장 정책이다. 기본은 모든 자산이 이전 가능인 정책이다(공용 창고만 쓰는 케이스). */
+        explicit GuildFixture( const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy() )
             : _database{}
             , _store{ &_database }
             , _service{}
             , _sink{}
             , _eventSubscription{}
         {
-            _service.initialize( &_store, test::SocialTestPolicy::makeGuild() );
+            _service.initialize( &_store, test::SocialTestPolicy::makeGuild(), ledgerPolicy );
             _eventSubscription = _service.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &GuildEventSink::onEvent, &_sink ) );
         }
 
@@ -681,8 +706,7 @@ SW_TEST_CASE( GuildLogicTest, StoreFailuresChangeNothing )
 SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
 {
     PaidGemPolicy policy;
-    GuildFixture  rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture  rig{ policy };
     (void)rig.makeGuild();
     rig.grant( kMember, 100, "cur.gem" );
     rig.grant( kMember, 100 );
@@ -746,12 +770,40 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
     SW_EXPECT_EQUAL( kMember, listed._listStorage[1]._depositorID );
 }
 
+/** @brief [GuildLogicTest] 정책이 이전 불가로 답한 자산은 공용 창고에 들지 않는다 — 허용 없는 임원은 몫을 적든 안 적든 꺼내지 못하고 잔액도 그대로다 */
+SW_TEST_CASE( GuildLogicTest, PolicyRefusedAssetDoesNotMoveToAnotherAccount )
+{
+    DenyAllTransferPolicy policy;
+    GuildFixture          rig{ policy };
+    (void)rig.makeGuild();
+    rig.grant( kMember, 50 );
+    const GuildCompletion deposited = rig.transfer( GuildOperation::Deposit, kMember, 20, "test/deny.dep" );
+    SW_EXPECT_TRUE( deposited._result == SocialResult::Ok );
+    SW_REQUIRE_EQUAL( size_t( 1 ), deposited._listStorage.size() );
+    SW_EXPECT_EQUAL( kMember, deposited._listStorage[0]._depositorID );
+    SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 5, "test/deny.wd1" )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( rig.transfer( GuildOperation::Withdraw, kOfficer, 5, "test/deny.wd2", "cur.gold", kMember )._result == SocialResult::NotAllowed );
+    SW_EXPECT_EQUAL( int64( 0 ), rig.getBalanceOf( kOfficer, "cur.gold" ) );
+}
+
+/** @brief [GuildLogicTest] 친구 키트는 원장 정책(경제 키트)을 필수로 받는다 — 경제 키트 없는 설정은 기동 오류다. 정책 없이 서면 모든 자산이 이전 가능으로 보인다 */
+SW_TEST_CASE( GuildLogicTest, SocialKitWithoutEconomyKitStopsStartup )
+{
+    constexpr const utf8*      kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
+    test::OnlineRuntimeFixture rig;
+    const expected<void>       failed = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ),
+                                                  test::OnlineRuntimeFixture::withBaseSettings( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "social": {} } })" ), kNow );
+    SW_REQUIRE_FALSE( failed.has_value() );
+    StringBuilder<constant::buffer::kMax512> errorBuilder;
+    errorBuilder.appendFormat( "%# %#", failed.error().message(), failed.error().detail() );
+    SW_EXPECT_TRUE( string( errorBuilder.view() ).find( "needs economy" ) != string::npos );
+}
+
 /** @brief [GuildLogicTest] 맡긴 몫이 남은 길드는 해산하지 못하고, 몫의 주인이 꺼내면 해산된다 — 공용 창고만 보던 해산 확인이 맡긴 사람별 몫까지 본다 */
 SW_TEST_CASE( GuildLogicTest, DepositorShareBlocksDissolution )
 {
     PaidGemPolicy policy;
-    GuildFixture  rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture  rig{ policy };
     (void)rig.run( GuildOperation::Create, kMaster, kInvalidAccountID, "Solo" );
     rig.grant( kMaster, 10, "cur.gem" );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMaster, 10, "test/gem.dep", "cur.gem" )._result == SocialResult::Ok );
@@ -765,8 +817,7 @@ SW_TEST_CASE( GuildLogicTest, DepositorShareBlocksDissolution )
 SW_TEST_CASE( GuildLogicTest, DepositorShareReturnsOnLeaveAndKick )
 {
     PaidGemPolicy policy;
-    GuildFixture  rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture  rig{ policy };
     (void)rig.makeGuild();
     rig.grant( kMember, 20, "cur.gem" );
     rig.grant( kOfficer, 20, "cur.gem" );
@@ -788,8 +839,7 @@ SW_TEST_CASE( GuildLogicTest, DepositorShareReturnsOnLeaveAndKick )
 SW_TEST_CASE( GuildLogicTest, ReceivedGrantEndsWithMembership )
 {
     PaidGemPolicy policy;
-    GuildFixture  rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture  rig{ policy };
     const uint64 guildID = rig.makeGuild();
     rig.grant( kMember, 20, "cur.gem" );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 10, "test/gem.dep", "cur.gem" )._result == SocialResult::Ok );
@@ -805,8 +855,7 @@ SW_TEST_CASE( GuildLogicTest, ReceivedGrantEndsWithMembership )
 SW_TEST_CASE( GuildLogicTest, LateGrantReplayAfterRevokeChangesNothing )
 {
     PaidGemPolicy policy;
-    GuildFixture  rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture  rig{ policy };
     (void)rig.makeGuild();
     rig.grant( kMember, 20, "cur.gem" );
     SW_EXPECT_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 10, "test/gem.dep", "cur.gem" )._result == SocialResult::Ok );
@@ -843,8 +892,7 @@ namespace
 SW_TEST_CASE( GuildLogicTest, AccountDeletionHandsOverTheGuild )
 {
     PaidGemPolicy policy;
-    GuildFixture  rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture  rig{ policy };
     const uint64 guildID = rig.makeGuild();
     rig.grant( kMaster, 100, "cur.gem" );
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kMaster, 30, "test/gem.master", "cur.gem" )._result == SocialResult::Ok );
@@ -974,12 +1022,12 @@ namespace
         int32         _cutCount{ 0 };
     };
 
-    /** @brief 두 번째 길드 서비스(서버)가 @p connection 으로 요청 하나를 처리한 완료입니다. */
-    GuildCompletion runOnSecondServer( IServiceStoreConnection& connection, const GuildRequest& request )
+    /** @brief 두 번째 길드 서비스(서버)가 @p connection 으로 요청 하나를 처리한 완료입니다. @p ledgerPolicy 는 첫 서버와 같은 것을 준다(같은 화폐 카탈로그). */
+    GuildCompletion runOnSecondServer( IServiceStoreConnection& connection, const GuildRequest& request, const ILedgerPolicy& ledgerPolicy = getAllTransferablePolicy() )
     {
         ConnectionServiceStore store( connection );
         GuildLogic             service;
-        service.initialize( &store, test::SocialTestPolicy::makeGuild() );
+        service.initialize( &store, test::SocialTestPolicy::makeGuild(), ledgerPolicy );
         service.submit( request, 1 );
         while ( store.pollCompletions() > 0 )
         {
@@ -1016,8 +1064,7 @@ SW_TEST_CASE( GuildLogicTest, DemotionBetweenReadAndCommitRefusesTheAnnouncement
 SW_TEST_CASE( GuildLogicTest, GrantBetweenReadAndCommitEndsWithTheLeave )
 {
     PaidGemPolicy policy;
-    GuildFixture  rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture  rig{ policy };
     const uint64 guildID = rig.makeGuild();
     rig.grant( kMember, 20, "cur.gem" );
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 10, "test/gem.dep", "cur.gem" )._result == SocialResult::Ok );
@@ -1029,7 +1076,7 @@ SW_TEST_CASE( GuildLogicTest, GrantBetweenReadAndCommitEndsWithTheLeave )
     leave._accountID  = kOfficer;
     leave._journalKey = "test/leave.1";
     leave._now        = kNow;
-    SW_EXPECT_TRUE( runOnSecondServer( connection, leave )._result == SocialResult::Ok );
+    SW_EXPECT_TRUE( runOnSecondServer( connection, leave, policy )._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( 0, countAccountField( rig._database, GuildLogic::getGrantTable(), kOfficer, 2 ) ); // 키 `<길드>/<맡긴 사람>/<받는 계정>/<자산>`
     SW_EXPECT_TRUE( rig.run( GuildOperation::Invite, kMaster, kOfficer )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( rig.run( GuildOperation::Accept, kOfficer, kInvalidAccountID, "", guildID )._result == SocialResult::Ok );
@@ -1068,8 +1115,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationBetweenReadAndCommitKeepsTheCap )
 SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
 {
     GemPrefixPolicy policy;
-    GuildFixture    rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture    rig{ policy };
     const uint64 guildID = rig.makeGuild();
 
     constexpr int32 kCommonCount = 291;
@@ -1252,8 +1298,7 @@ SW_TEST_CASE( GuildLogicTest, ApplicationCapCountsPastDeadApplications )
 SW_TEST_CASE( GuildLogicTest, LeavingErasesEveryGrantPastOnePage )
 {
     PaidGemPolicy policy;
-    GuildFixture  rig;
-    rig._service.setLedgerPolicy( &policy );
+    GuildFixture  rig{ policy };
     const uint64 guildID = rig.makeGuild();
     rig.grant( kMember, 10, "cur.gem" );
     SW_REQUIRE_TRUE( rig.transfer( GuildOperation::Deposit, kMember, 10, "test/grant.dep", "cur.gem" )._result == SocialResult::Ok );
