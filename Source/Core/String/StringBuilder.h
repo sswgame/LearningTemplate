@@ -110,7 +110,7 @@ namespace sw
             if ( bInside )
                 pSource = _pBuffer + sourceOffset;
 
-            Memory::copy( _pBuffer + _length, pSource, svSize );
+            std::memcpy( _pBuffer + _length, pSource, svSize ); // 길이 · 포인터는 위에서 봤다 — 검사 있는 `Memory::copy` 를 거치지 않는다
             _length += svSize;
             _pBuffer[_length] = '\0';
             return *this;
@@ -140,7 +140,7 @@ namespace sw
             if ( bInside )
                 pStr = _pBuffer + sourceOffset;
 
-            Memory::copy( _pBuffer + _length, pStr, strLength );
+            std::memcpy( _pBuffer + _length, pStr, strLength );
             _length += strLength;
             _pBuffer[_length] = '\0';
             return *this;
