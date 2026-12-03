@@ -486,7 +486,7 @@ namespace sw
         if constexpr ( is_bitwise_relocatable_v<T> )
         {
             // 옛 버퍼는 옮기고 나면 그냥 바이트다(소멸자를 부르지 않는다). 두 버퍼는 겹치지 않으므로 memcpy 로 충분하다.
-            // `Memory::copy` 는 Engine.dll 함수라 인라인되지 않는다. 여기서는 개수를 이미 봤으니 내장 memcpy 를 바로 부른다(작은 크기는 컴파일러가 펼친다).
+            // 개수를 이미 봤으니 널 · 0 검사가 있는 `Memory::copy` 대신 memcpy 를 바로 부른다(작은 크기는 컴파일러가 펼친다).
             if ( count > 0 )
                 std::memcpy( static_cast<void*>( pTarget ), static_cast<const void*>( pSource ), count * sizeof( T ) );
         }

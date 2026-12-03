@@ -272,22 +272,6 @@ namespace sw
 #endif
     }
 
-    void* Memory::copy( void* pDestination, const void* pSource, size_t size )
-    {
-        const bool bNothingToCopy = pDestination == nullptr || pSource == nullptr || size == 0;
-        if ( bNothingToCopy )
-            return pDestination;
-        return std::memcpy( pDestination, pSource, size );
-    }
-
-    void* Memory::move( void* pDestination, const void* pSource, size_t size )
-    {
-        const bool bNothingToMove = pDestination == nullptr || pSource == nullptr || size == 0;
-        if ( bNothingToMove )
-            return pDestination;
-        return std::memmove( pDestination, pSource, size );
-    }
-
     void Memory::wipe( void* pDestination, size_t size )
     {
         // volatile - 곧 버릴 값을 덮는 쓰기를 컴파일러가 지우지 못하게 한다.
