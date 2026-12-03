@@ -471,6 +471,7 @@ namespace sw
             // 키를 `Building` 으로 올린 쪽만 만든다(`beginMaterialPSO`). 셰이더 컴파일이 낄 수 있는 변형은 desc 만 정해 빌더 줄에 넣고(렌더 스레드의 임계 경로에서 뺀다),
             // 결과는 `pollMaterialPSOBuilds` 가 기록 전에 합친다. 드로우 경로는 `Building` 배치를 이번 프레임만 건너뛴다(`RT.PSO.pendingBatches`).
             const MaterialPSOKey key{ passPSO, permutationHash, viewMode, vertexFormat, static_cast<uint8>( bReverseCulling ? SW_TRUE : SW_FALSE ) };
+            SW_PROFILE_COUNT( "RT.PSO.beginMaterialCalls", 1 ); // 배타 잠금을 거는 횟수(이미 있는 키도 센다)
             if ( _pCache->beginMaterialPSO( key ) == false )
             {
                 // 이미 올린 키다. 다른 쪽이 같은 키를 기본이 아닌 변형으로 먼저 올려 지연 줄에 있으면, 기본 변형으로 묻는 지금 바로 낸다.
@@ -626,6 +627,7 @@ namespace sw
                     }
                 }
             } );
+            SW_PROFILE_COUNT( "RT.PSO.batchTableEntries", _listBatchPSO.size() ); // 칸마다 캐시 공유 잠금 조회가 두 번 붙는다(`resolveBatchPSO`)
         }
 
         bool findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,

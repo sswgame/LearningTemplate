@@ -183,18 +183,21 @@ namespace sw
 
         // 이벤트 표지(캡처의 구간 이름) + GPU 브레드크럼 시작 · 끝 표지 — 디바이스 소실 때 끝난 패스와 돌던 패스를 이름으로 싣는다. 어느 길로 돌아가도 짝이 맞는다.
         const GPUPassScope passScope{ *context._pCmd, passName };
-        context._resourceRegistry.reset();
         context._passType  = passType;
         context._pPassDesc = &passDesc;
-        // 라이트는 패스 종류를 가리지 않는다. 포워드 지오메트리도, 디퍼드 풀스크린 조명도 읽는다.
-        // 그래서 인스턴스 버퍼(지오메트리 패스 전용)와 달리 여기서 모든 패스에 바인딩한다.
-        registerLightBuffer( context );
-        registerSurfaceDeformLayer( context );
-        registerRainOcclusion( context );
-        // 후처리 텍스처(LUT · 먼지 마스크)도 패스를 가리지 않는다 — 톤맵이 Tonemap 패스에도 후처리 체인(Present)에도 있고, 파이프라인 XML 이 자리를 정한다.
-        registerPostProcessTextures( context );
-        // 시간 누적 기록(첫 출력의 `_history`)을 읽는 칸 · 표본도 패스 종류를 보지 않는다. XML 에 시간 누적 패스를 더하면 코드 없이 받는다.
-        bindOutputHistory( context, passDesc );
+        {
+            SW_PROFILE_SCOPE( "RT.Pass.registerResources" ); // 레지스트리를 비우고 프레임 공통 자원을 다시 등록하는 몫(패스마다)
+            context._resourceRegistry.reset();
+            // 라이트는 패스 종류를 가리지 않는다. 포워드 지오메트리도, 디퍼드 풀스크린 조명도 읽는다.
+            // 그래서 인스턴스 버퍼(지오메트리 패스 전용)와 달리 여기서 모든 패스에 바인딩한다.
+            registerLightBuffer( context );
+            registerSurfaceDeformLayer( context );
+            registerRainOcclusion( context );
+            // 후처리 텍스처(LUT · 먼지 마스크)도 패스를 가리지 않는다 — 톤맵이 Tonemap 패스에도 후처리 체인(Present)에도 있고, 파이프라인 XML 이 자리를 정한다.
+            registerPostProcessTextures( context );
+            // 시간 누적 기록(첫 출력의 `_history`)을 읽는 칸 · 표본도 패스 종류를 보지 않는다. XML 에 시간 누적 패스를 더하면 코드 없이 받는다.
+            bindOutputHistory( context, passDesc );
+        }
 
         // 이 패스가 바인딩할 뎁스다. 파이프라인 XML 의 `_depthAttachment` 가 기준이고, 비어 있으면
         // 뎁스 없이 연다. "이 패스는 일부러 뎁스를 쓰지 않는다" 를 선언으로 표현할 수 있어야 한다.

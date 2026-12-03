@@ -1294,9 +1294,12 @@ namespace sw
         if ( passIndex >= _listPassContext.size() )
             return;
         FramePassContext& passContext = const_cast<FramePassContext&>( std::as_const( _listPassContext ).data()[passIndex] );
-        passContext                   = _state._frameContext;
-        passContext._passName         = graphContext._passName;
-        passContext._pCmd             = graphContext.getCommandList(); // 직렬 · 병렬 모두 그래프가 패스의 리스트를 싣는다(`recordPassBody`) — 패스 기록 면만
+        {
+            SW_PROFILE_SCOPE( "RT.Pass.contextCopy" ); // 값 목록 · 레지스트리 맵 복사(패스마다)
+            passContext = _state._frameContext;
+        }
+        passContext._passName = graphContext._passName;
+        passContext._pCmd     = graphContext.getCommandList(); // 직렬 · 병렬 모두 그래프가 패스의 리스트를 싣는다(`recordPassBody`) — 패스 기록 면만
         // 패스 몸통은 뷰 엔진 자원(`ViewGraphResource`)을 선언한 핸들로만 받고 패스 안 왕복도 그 핸들로 옮긴다 — 지금 뷰의 표를 실은 문맥을 넘긴다(몸통이 도는 동안만 산다).
         RenderGraphPassContext viewGraphContext = graphContext;
         viewGraphContext._pResourceTable        = &_viewResourceTable;

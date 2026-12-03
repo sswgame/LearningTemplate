@@ -19,6 +19,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/Shader/Compile/RHIShaderRequest.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
 {
@@ -302,6 +303,7 @@ namespace sw
 
     bool IRHIDevice::findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const
     {
+        SW_PROFILE_SCOPE( "RT.RHI.findBufferKind" ); // 공유 잠금 + 맵 조회. 기록 명령마다 불려 구간 시계 비용이 시간에 섞인다 — 호출 수가 주 지표다
         ScopedSharedLock<shared_mutex> lock{ _bufferKindMutex };
         const auto                     it = _mapBufferKind.find( buffer.getPacked() );
         if ( it == _mapBufferKind.end() )
