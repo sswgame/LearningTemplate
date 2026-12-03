@@ -142,22 +142,10 @@ namespace sw
         DataPath _lipSyncSettings; ///< 립싱크 표(`FacialAnimationComponent`, `LipSyncSettings`)
         PROPERTY( Required )
         DataPath _navMeshSettings; ///< 내비메시 설정 표(`SceneNavigationSubsystem`, `NavMeshSettings`)
-        PROPERTY( Required )
-        DataPath _defaultDestructionProfile; ///< 파괴 프로필(`FractureBaseComponent` — 프로필 칸이 비면 쓴다)
 
-        // 컴포넌트 기본 머티리얼 — 컴포넌트의 머티리얼 칸이 비면 이것을 쓴다(칸에 적으면 그것)
-        PROPERTY( Required )
-        DataPath _tileMapMaterial; ///< 타일맵 렌더러(`TileMapComponent`) — 픽셀 아트 스프라이트 머티리얼
-        PROPERTY( Required )
-        DataPath _foliageMaterial; ///< 풀 · 나무 층(`FoliageComponent`)
+        // 엔진이 고르는 머티리얼 — 컴포넌트에 칸이 없는 자리다. 지형 · 물 · 식생 층 · 타일맵 · 파괴 프로필은 컴포넌트의 필수 칸에 적는다
         PROPERTY( Required )
         DataPath _impostorMaterial; ///< 식생 먼 셀의 팔면체 임포스터(`FoliageComponent`, impostor.hlsl) — 아틀라스는 메시마다 인스턴스에 싣는다
-        PROPERTY( Required )
-        DataPath _terrainMaterial; ///< 지형(`TerrainComponent`)
-        PROPERTY( Required )
-        DataPath _terrainGeomorphMaterial; ///< 지오모프를 켠 지형 - terrain.hlsl 에 정점 변형(MATERIAL_VERTEX_DEFORM)을 켠 같은 머티리얼
-        PROPERTY( Required )
-        DataPath _waterMaterial; ///< 물(`WaterBodyComponent`)
         PROPERTY( Required )
         DataPath _spriteMaterial; ///< 스프라이트(2D) — 머티리얼 칸이 비면 쓰는 기본 머티리얼(`SpriteRenderUtil`)
         PROPERTY( Required )

@@ -79,8 +79,8 @@ namespace sw
         PlacementRule _rule{};
         PROPERTY()
         vector<FoliageMesh> _listMesh{};
-        PROPERTY( Tooltip = "Material of section-less meshes: foliage.material (casts shadows) or grass.material (no shadows). Empty uses the engine default foliage material" )
-        AssetRef<Material> _materialPath; ///< 구간 없는 메시의 머티리얼. 비면 엔진 기본 에셋 표의 `_foliageMaterial` 이다
+        PROPERTY( Required, Tooltip = "Material of section-less meshes: foliage.material (casts shadows) or grass.material (no shadows)" )
+        AssetRef<Material> _materialPath; ///< 구간 없는 메시의 머티리얼
         PROPERTY( Tooltip = "Tint" )
         SRGBColor _tint{};
         PROPERTY( Min = 0.0, Max = 1.0, Tooltip = "Per-instance brightness variation" )

@@ -11,7 +11,6 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineConfig.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/Environment/Terrain/LayerWeightsAsset.h"
 #include "Engine/Foundation/EngineParallel.h"
@@ -855,11 +854,8 @@ namespace sw
     void TerrainComponent::acquireMaterial()
     {
         using Internal = TerrainComponentInternal;
-        // 칸이 비면 엔진 기본 지형 머티리얼이다 - 지오모프를 켰으면 정점 변형을 켠 쌍둥이 머티리얼이다(둘 다 값의 기준은 엔진 기본 에셋 표).
-        const EngineDefaultAssets& defaults     = engine::getSubsystem<EngineDefaultAssets>();
-        const string&              defaultPath  = _bGeomorph == SW_TRUE ? defaults._terrainGeomorphMaterial.get() : defaults._terrainMaterial.get();
-        const string&              materialPath = _materialPath.empty() ? defaultPath : _materialPath.path();
-        if ( _material.acquire( materialPath ) == false )
+        // 필수 칸이라 비면 읽기 · 플레이 시작이 이미 오류를 남겼다 - 엔진 기본 머티리얼로 대신하지 않는다.
+        if ( _material.acquire( _materialPath.path() ) == false )
             return;
         // 없는 레이어(목록보다 뒤)는 색 흰색 · 디테일 0 · 나머지 기본 레이어 값이다 — 가중치가 0 이라 그림에 닿지 않지만 칸은 정의된 값으로 채운다.
         const TerrainLayer defaultLayer{};

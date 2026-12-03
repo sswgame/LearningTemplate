@@ -87,6 +87,7 @@ namespace
                 TileMapComponent* pTiles = pGround->addComponent<TileMapComponent>();
                 if ( pTiles == nullptr )
                     return false;
+                pTiles->setMaterialPath( "guid:fc92c1367e380a5e52809d5824e9bdbf" );
                 pTiles->setTileMapData( map, std::move( pTileSet ) );
 
                 GameObject*    pHero = _manager.createGameObject( hashed_string( "Hero" ) );

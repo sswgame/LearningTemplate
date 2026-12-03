@@ -47,7 +47,7 @@ namespace
             }
             pWater->setFlow( flowSpeed, 0.0f );
             pWater->setWaves( {} );
-            pWater->setMaterialPath( "" );
+            pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
             pWater->rebuildSurface();
             return pWater;
         }

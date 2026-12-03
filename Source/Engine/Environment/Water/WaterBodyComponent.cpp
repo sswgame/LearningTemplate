@@ -9,7 +9,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Registry/RegistrationSlot.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/Environment/SceneEnvironmentSubsystem.h"
@@ -329,10 +328,8 @@ namespace sw
         _surfaceBoundsRadius = computeSurfaceRadius();
         _boundsWaveScale     = _waveAmplitudeScale;
 
-        // 칸이 비면 엔진 기본 물 머티리얼이다(값의 기준은 엔진 기본 에셋 표).
-        const string& materialPath = _materialPath.empty() ? engine::getSubsystem<EngineDefaultAssets>()._waterMaterial.get() : _materialPath.path();
         if ( _material.getInstance() == nullptr )
-            (void)_material.acquire( materialPath ); // 못 잡으면 씬 기본 머티리얼로 그린다(경고는 안에서)
+            (void)_material.acquire( _materialPath.path() ); // 필수 칸이 비었으면 읽기가 이미 오류를 남겼다. 못 잡으면 씬 기본 머티리얼로 그린다(경고는 안에서)
         _batch = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorKind::CPU );
         if ( _bakedSurface.empty() == false )
             _batch->setDrawSection( _bakedSection ); // 씬의 물이 파일 하나를 나눠 쓴다

@@ -69,6 +69,7 @@ namespace
                 _pTiles = _pMap->addComponent<TileMapComponent>();
                 if ( _pRoot == nullptr || _pTiles == nullptr )
                     return;
+                _pTiles->setMaterialPath( "guid:fc92c1367e380a5e52809d5824e9bdbf" );
                 _pTiles->setTileMapData( map, std::move( pTileSet ) );
                 _manager.beginPlay();
                 _pScene = _manager.getSubsystem<ScenePhysicsSubsystem>().findScene2D();

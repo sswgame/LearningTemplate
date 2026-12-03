@@ -379,8 +379,8 @@ namespace sw
     private:
         PROPERTY( Category = "Terrain", DisplayName = "Heightfield", Tooltip = "Imported .heightfield asset" )
         AssetRef<HeightfieldAsset> _heightfieldPath;
-        PROPERTY( Category = "Terrain", DisplayName = "Material", Tooltip = "Terrain material (terrain.hlsl). Empty uses the engine default terrain material" )
-        AssetRef<Material> _materialPath; ///< 비면 엔진 기본 에셋 표의 `_terrainMaterial` 이다
+        PROPERTY( Required, Category = "Terrain", DisplayName = "Material", Tooltip = "Terrain material (terrain.hlsl; terrain_geomorph.material when Geomorph is on)" )
+        AssetRef<Material> _materialPath;
         PROPERTY( Category = "Terrain", DisplayName = "Layer Weights", Tooltip = "Layer weights asset (.layerweights, layers 0..7); read by client and dedicated server" )
         AssetRef<LayerWeightsAsset> _layerWeightsPath;
         PROPERTY( Category = "Terrain", DisplayName = "Detail Map", Tooltip = "Tileable detail, one channel per layer" )
@@ -408,7 +408,7 @@ namespace sw
         uint32 _chunkCells{ 32 };
         PROPERTY( Category = "LOD", DisplayName = "LOD Distance", Min = 0.0, Units = m, Tooltip = "Distance of the first LOD step; each next step doubles it" )
         float32 _lodDistance{ 40.0f };
-        PROPERTY( Category = "LOD", DisplayName = "Geomorph", Tooltip = "Blend vertices to the next coarser LOD height near the LOD switch distance so the switch does not pop (uses the geomorph terrain material - the terrain then leaves the depth prepass)" )
+        PROPERTY( Category = "LOD", DisplayName = "Geomorph", Tooltip = "Blend vertices to the next coarser LOD height near the LOD switch distance so the switch does not pop (set Material to terrain_geomorph.material - the terrain then leaves the depth prepass)" )
         uint8 _bGeomorph{ SW_FALSE };
         PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the terrain" )
         PrimitiveRenderFlags _renderFlags;

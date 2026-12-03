@@ -162,7 +162,7 @@ SW_TEST_CASE( MaskVolumeTest, UnderwaterChannelKeepsHullDry )
     SW_REQUIRE_NOT_NULL( pWater );
     pWater->setLocalPosition( float3{ 0.0f, 3.0f, 0.0f } );
     pWater->setSize( float2{ 40.0f, 40.0f } );
-    pWater->setMaterialPath( "" );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
 
     const float3 inHull{ 2.0f, 2.5f, 0.0f };
