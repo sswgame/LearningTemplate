@@ -1,62 +1,58 @@
 # CppStyle
 
-C++ 를 쓸 때의 규칙. 서식 · 금지 줄 대부분은 린트 `cpp-style` 이 판정한다(규칙 번호별 정본은 `Scripts/lint/rules/cpp_style.py` 머리 설명). 그 밖의 린트 · 컴파일 강제는 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
+C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(번호별 정본은 `Scripts/lint/rules/cpp_style.py`). 그 밖의 린트 · 컴파일 강제는 "강제" 로 표시한다. 틱 · 게임플레이는 [Gameplay](Gameplay.md), 이름은 [NamingCpp](NamingCpp.md), 테스트는 [Testing](Testing.md).
 
 ## 설계
 
-- C++17 만 쓴다(`concept` · `consteval` · 20 모듈 금지). 다중 상속 · 가변 정적(숨은 싱글턴) 금지.
-- 결함은 형식 · API · 접근 제어로 막는다(`private` · `= delete` · `static_assert` · 위험한 쪽에 따로 이름). 린트는 형식으로 못 막는 틈에만 둔다. 성능을 떨어뜨리지 않는다.
+- C++17 만(`concept` · `consteval` · 20 모듈 금지). 다중 상속 · 가변 정적(숨은 싱글턴) 금지.
+- 결함은 형식 · API · 접근 제어(`private` · `= delete` · `static_assert`)로 막고, 린트는 형식으로 못 막는 틈에만 둔다. 성능을 떨어뜨리지 않는다.
 - 한 층에 규칙 · 모델이 둘이면 범위가 커도 하나로 통일한다. 모양이 틀렸으면 재지 않고 고친다(측정은 조절 값 · 퇴행 확인에만).
 - 앞으로의 규모(에셋 수십만 · DLC · 모드)로 고른다. 언리얼 · 유니티 · Godot 을 영역마다 견줘 나은 쪽만 빌린다. "X 와 같다" 는 근거가 아니다.
-- 쓰는 곳이 하나면 새 형식 · 래퍼 · 기반 가상을 만들지 않는다(형식 방어 장치는 예외).
-- 정책 값은 Config JSON 에 두고 없으면 오류로 멈춘다(폴백 없음). 개발 전용은 `Config/Dev/`. 웹 때문의 제한은 웹 전용 깃발로 가둔다. 외부 라이브러리 수정은 vcpkg overlay 로 한다.
-- 사용자가 세운 구조를 뒤집기 전에 이력(`git log -S`)에서 이유를 찾는다. 뒤집을 판단이면 먼저 묻는다.
-- 값을 다루는 함수는 그 타입의 멤버다. 열거 옆 자유 함수는 `XxxInfo` 같은 주인의 정적 함수로 둔다. `Util` 은 주인 없는 것만 받는다.
-- 정적 전용 클래스는 주인 타입이 있으면 그 멤버로 옮겨 `Util` 을 없앤다. 예외: STL 교체 때문에 멤버를 못 붙이는 컨테이너 · 문자열(`StringUtil` 류), 기본형, 서드파티, 층을 거스르는 의존.
-- 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal` 에 둔다. 오래 살고 인스턴스가 적은 클래스는 pimpl, 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더에 둔다. 리플렉션은 `.cpp` 의 `REFLECT` 도 받는다(남은 한계: `.cpp` 안 `ENUM(Flags)` 연산자).
-- 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 올리지 않는다).
-- 바깥 데이터(시나리오 XML · Config JSON · 명령줄 · 경로)는 읽는 경계에서 한 번 정규화한다. 열거 값은 경계에서 `tryParseEnum` 으로 바꾸고 안쪽은 원문 문자열을 견주지 않는다. 대소문자: XML · JSON 태그 · 속성 · 키 이름은 무시(`XMLNode::isSameName` 한 곳, 쓸 때는 정본 철자로 써서 별칭이 쌓이지 않게), `hashed_string` 도 무시(`FName` 과 같다), 열거 값 글은 철자 그대로(모르면 오류 + 철자 제안), Content 경로 · 에셋 id 는 소문자(`AssetPaths::validateLowercaseAssetName` · `normalizeAssetID`). 경로 구분자 · `.` · `..` 는 형식을 만들 때 정규화한다.
-- `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다. 켜면 공개 이름이 std 형식 그 자체(형식 별칭)다. 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에서 없어도 된다. 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다.
-- 편의 매크로(`BLOCK` · `SW_DELEGATE_*` · `SW_DECLARE_DELEGATE` · `SW_DECLARE_MULTI_CAST_DELEGATE` · `SW_TRUE` · `SW_FALSE` · `SW_COUNT_OF` · `SW_OFFSET_OF` · `SW_EXTERN_GLOBAL_VARIABLE` · `SW_GLOBAL_VARIABLE_*` · `sw_placement_new`)는 표준 기능을 감싼 것이어도 남긴다. `SW_MEMORY_SCOPE` 는 쓰지 않는다.
-- 부르는 곳 없는 공개 API 는 지우지 않는다(지우는 것은 중복 · 잔재). 안 쓰는 실행 · ctest · 스크립트 인자는 지우고 옛 이름은 금지 이름 표(`_bannedNames`)에 올린다.
-- bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(`enum class` 는 bool 에서 저절로 바뀌지 않아 옛 호출이 컴파일 오류가 된다). `= delete` 는 같은 이름의 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께 둔다.
-- 에디터는 배포되지 않는 개발 도구다. 에디터 안의 감시 값 · 개발 명령을 별도 Dev 모듈(DLL)로 나누지 않는다(배포에서 덜어 낼 것이 없다). 개발 전용 분리는 배포되는 층(Core · Engine · GameFramework · 키트 · 게임)에만 건다. 분리를 정하기 전에 그 코드가 배포 구성에서 지어지는지 본다.
+- 쓰는 곳이 하나면 새 형식 · 래퍼 · 기반 가상을 만들지 않는다(형식 방어 장치는 예외). 호출자가 하나인 래퍼는 기존 함수의 꼴을 바꾼다.
+- 정책 값은 Config JSON 에 두고 없으면 오류로 멈춘다(폴백 없음). 개발 전용은 `Config/Dev/`, 웹 제한은 웹 전용 깃발, 외부 라이브러리 수정은 vcpkg overlay.
+- 사용자가 세운 구조를 뒤집기 전에 `git log -S` 로 이유를 찾고, 뒤집을 판단이면 먼저 묻는다.
+- 값을 다루는 함수는 그 타입의 멤버다. 열거 옆 자유 함수는 `XxxInfo` 같은 주인의 정적 함수. `Util` 은 주인 없는 것만 받고, 정적 전용 클래스는 주인 타입 멤버로 옮겨 없앤다(예외: STL 교체 대상 컨테이너 · 문자열 `StringUtil` 류, 기본형, 서드파티, 층을 거스르는 의존).
+- 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal`. 오래 살고 인스턴스가 적은 클래스는 pimpl, 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더. `.cpp` 의 `REFLECT` 도 받는다(한계: `.cpp` 안 `ENUM(Flags)` 연산자).
+- 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 제외).
+- 바깥 데이터(시나리오 XML · Config JSON · 명령줄 · 경로)는 읽는 경계에서 한 번 정규화하고 안쪽은 원문 문자열을 견주지 않는다. 열거 값은 경계에서 `tryParseEnum`. 대소문자: XML · JSON 태그 · 속성 · 키와 `hashed_string` 은 무시(`XMLNode::isSameName` 한 곳, 쓸 때는 정본 철자), 열거 값 글은 철자 그대로(모르면 오류 + 철자 제안), Content 경로 · 에셋 id 는 소문자(`AssetPaths::validateLowercaseAssetName` · `normalizeAssetID`). 경로 구분자 · `.` · `..` 는 형식을 만들 때 정규화한다.
+- `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다(켜면 공개 이름이 std 형식 별칭). 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에서 없어도 된다. 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다.
+- 편의 매크로(`BLOCK` · `SW_DELEGATE_*` · `SW_DECLARE_DELEGATE` · `SW_TRUE` · `SW_FALSE` · `SW_COUNT_OF` · `SW_OFFSET_OF` · `SW_GLOBAL_VARIABLE_*` · `sw_placement_new` 등)는 표준 기능을 감싼 것이어도 남긴다. `SW_MEMORY_SCOPE` 는 쓰지 않는다.
+- 부르는 곳 없는 공개 API 는 지우지 않는다(지우는 것은 중복 · 잔재). 안 쓰는 실행 · ctest · 스크립트 인자는 지우고 옛 이름은 `_bannedNames` 에 올린다.
+- bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
+- 에디터는 배포되지 않는다. 에디터 안 개발 코드를 별도 Dev 모듈로 나누지 않고, 개발 전용 분리는 배포되는 층(Core · Engine · GameFramework · 키트 · 게임)에만 건다. 정하기 전에 그 코드가 배포 구성에서 지어지는지 본다.
 
 ## C++ style
 
 ### Layout and branches
 
-- 서식은 `.clang-format`(`py -3 -m Scripts format`). 함수 본문은 클래스 본문 안 정의가 아니면 따로 줄을 잡는다.
-- **Booleans**: `if ( _bValid == false )` 로 쓰고 부정 연산자는 쓰지 않는다. 포인터는 `nullptr` 와 견준다. `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
-- **Braces**: 한 줄 `if` 본문에는 중괄호를 쓰지 않는다. `if`/`else` 사슬의 한 갈래가 중괄호를 쓰면 모두 쓴다. 반복문은 항상 쓴다.
-- 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않고(컴파일 `-Werror=switch` · `covered-switch-default` 강제), 아니면 둔다. 문장이 둘 이상인 `case` 는 중괄호를 쓰고, 그러면 본문 있는 모든 `case` 가 쓴다.
-- `if` 초기화 구문은 쓰지 않는다. 불분명하거나 세 부분인 조건은 지역 변수로 이름을 붙인다. 범위 검사는 `kMin <= value && value <= kMax` 로 쓴다.
+- 서식은 `.clang-format`(`py -3 -m Scripts format`).
+- **Booleans**: `if ( _bValid == false )`, 부정 연산자 금지. 포인터는 `nullptr` 와 견준다. `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
+- **Braces**: 한 줄 `if` 본문은 중괄호 없이, `if`/`else` 사슬은 한 갈래가 쓰면 모두 쓴다. 반복문은 항상 쓴다.
+- 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 문장이 둘 이상인 `case` 는 중괄호를 쓰고, 그러면 본문 있는 모든 `case` 가 쓴다.
+- `if` 초기화 구문 금지. 불분명하거나 세 부분인 조건은 지역 변수로 이름을 붙인다. 범위 검사는 `kMin <= value && value <= kMax`.
 
 ### Constructors and fields
 
-- 초기값은 한 곳에 둔다. 생성자가 있으면 모든 필드를 거기서 선언 순서대로, 중괄호로, 한 줄에 하나, 앞 쉼표로 초기화한다. 반복자 쌍은 소괄호. 선언 기본값이 있는 필드는 초기화된 것으로 본다.
-- 헤더 기본값은 다음에만 쓴다(린트 `cpp-style` 강제): `PROPERTY` 상수, `= default` · inline 기본 생성자, 위임 생성자, 생성자 없는 형식. 비트 필드 깃발 · 생성자 인자로 계산한 값 · 여러 생성자 중 하나에서 선언 기본값과 다른 상수는 생성자 목록에 둔다.
-- 기본 초기화가 값을 정하지 않는 필드는 모든 생성자(복사 · 이동 포함)에서 값을 주거나 헤더 기본값을 준다(바이트 버퍼 제외).
-- **Bit packing**: 패딩이 최소가 되게 필드를 늘어놓고, 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(린트 `cpp-style` 강제). 집합체(중괄호로 만들고 생성자 없음)는 C++17 비트 필드가 기본 멤버 초기값을 못 가져 `bool _bX{ false }` 를 둔다. 그 밖에 깃발이 있는 형식은 생성자를 쓴다. 생성자가 있는 형식의 `bool` 은 주소를 쓰거나 atomic 일 때만 `NOLINT(sw-bool-flag): <이유>` 와 함께 둔다.
-- 선언 순서: public 필드, 생성자, `initialize`/`shutdown`, `process`, getter/setter, private 함수, private 필드 마지막(린트 `cpp-style` 강제).
+- 초기값은 한 곳에. 생성자가 있으면 모든 필드를 거기서 선언 순서대로, 중괄호로, 한 줄에 하나, 앞 쉼표로 초기화한다(반복자 쌍은 소괄호). 선언 기본값이 있는 필드는 초기화된 것으로 본다.
+- 헤더 기본값은 `PROPERTY` 상수, `= default` · inline 기본 생성자, 위임 생성자, 생성자 없는 형식에만(`cpp-style` 강제). 비트 필드 깃발 · 생성자 인자로 계산한 값 · 여러 생성자 중 하나에서 선언 기본값과 다른 상수는 생성자 목록에 둔다. 값을 정하지 않는 필드는 모든 생성자(복사 · 이동 포함)에서 값을 주거나 헤더 기본값을 준다(바이트 버퍼 제외).
+- **Bit packing**: 패딩이 최소가 되게 놓고 깃발은 `uint8 _bX : 1` 로 접근 구역마다 모은다(`cpp-style` 강제). 집합체(중괄호로 만들고 생성자 없음)는 C++17 비트 필드가 기본 멤버 초기값을 못 가져 `bool _bX{ false }`, 그 밖에 깃발이 있는 형식은 생성자를 쓴다. 생성자가 있는 형식의 `bool` 은 주소를 쓰거나 atomic 일 때만 `NOLINT(sw-bool-flag): <이유>` 와 함께.
+- 선언 순서: public 필드, 생성자, `initialize`/`shutdown`, `process`, getter/setter, private 함수, private 필드(`cpp-style` 강제).
 
 ### Types, strings, functions
 
-- `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만 쓴다. 람다는 성능 이득이 있을 때만. `const` 는 공짜인 곳 어디든 붙인다.
-- **Strings**: `formatstring` 과 `%#` 를 쓴다(`operator+` 는 컴파일 강제로 막혀 있다). 한 번 쓰는 글은 `fixed_string<constant::buffer::kMaxN>`, 오래 두거나 잘리면 안 되는 글(경로 · 키 · 직렬화)은 `StringBuilder::appendFormat`. 서식 글을 `string` 으로 돌려주는 도우미는 두지 않는다. 글 안의 bool 은 `StringUtil::tryParseBool`.
-- 호출자가 하나인 래퍼는 만들지 않고 기존 함수의 꼴을 바꾼다.
-- **상속은 하나만**(린트 `cpp-style` 강제). 인터페이스는 구현을 멤버로 들고 등록해 내놓는다(`SubsystemCollection::exposeMember`, `SW_MODULE_PART`). 능력은 참조를 든 별도 객체로, 빌드별 선택은 CMake 파일 선택으로 한다.
+- `auto` 는 반복자 · 구조적 바인딩 · 비슷하게 복잡한 형식에만. 람다는 성능 이득이 있을 때만. `const` 는 공짜인 곳 어디든.
+- **Strings**: `formatstring` 과 `%#`(`operator+` 는 컴파일 강제로 막힘). 한 번 쓰는 글은 `fixed_string<constant::buffer::kMaxN>`, 오래 두거나 잘리면 안 되는 글(경로 · 키 · 직렬화)은 `StringBuilder::appendFormat`. 서식 글을 `string` 으로 돌려주는 도우미 금지. 글 안의 bool 은 `StringUtil::tryParseBool`.
+- **상속은 하나만**(`cpp-style` 강제). 인터페이스는 구현을 멤버로 들고 등록해 내놓는다(`SubsystemCollection::exposeMember`, `SW_MODULE_PART`). 능력은 참조를 든 별도 객체로, 빌드별 선택은 CMake 파일 선택으로.
 - 클래스는 제 상태 · 규칙이 있는 묶음으로만 나눈다. 크기만으로 파일을 나누지 않는다.
-- 벡터에서 반복 중 `erase` 하지 않는다(표시한 뒤 `VectorUtil::removeIf` · `removeAtSwap`). 중복 제거는 집합이나 `VectorUtil::sortUnique` 로 하고, `push_back` 앞의 `contains` 로 하지 않는다.
+- 벡터를 반복 중 `erase` 하지 않는다(표시 후 `VectorUtil::removeIf` · `removeAtSwap`). 중복 제거는 집합이나 `VectorUtil::sortUnique`, `push_back` 앞의 `contains` 금지.
 
 ### Registries and failure
 
-- 정적 등록 표는 `RegistrationList` · `RegistrationSlot<T>` 와 `SW_DEFINE_*` / `SW_STATIC_REGISTRATION` 등록기로 두고 모듈 언로드 때 지운다. 캐시한 읽기는 `getGeneration()` 을 견준다.
-- 이름 키 레지스트리는 빈 이름 · 중복 이름을 제 `if` 로 검사하지 않는다. `RegistrationList`(`bRequireName`), `NamedEntryRegistry<T>`(모듈을 가로질러 찾는 이름 있는 정적 항목), `NameRegistry` 에 맡기고 호출자가 `add` 결과를 보고한다. XML 의 같은 종류 id 중복은 오류다.
-- 구독은 `RegistrationList::addSubscribed`, `SubscriptionList<T*>`, `MulticastDelegate` 로 한다. id 를 다시 주소로 바꾸지 않는다.
-- 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙인다(린트 `cpp-style` 강제). 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
-- 이어 갈 수 없으면 `reportFatalError( "...%#", value )`(로그 층 아래는 `SW_LOW_LEVEL_FATAL`)를 쓰고 `std::abort()` 는 쓰지 않는다.
-- 그래픽스 장치 결과는 버리지 않는다: `isVkSuccess` / `isHrSuccess`, `requireVk` / `requireHr`, 또는 주석을 붙인 `FAILED()`(SDK 형식은 `[[nodiscard]]` 를 못 붙여 검토가 지킨다).
+- 정적 등록 표는 `RegistrationList` · `RegistrationSlot<T>` 와 `SW_DEFINE_*` / `SW_STATIC_REGISTRATION` 으로 두고 모듈 언로드 때 지운다. 캐시한 읽기는 `getGeneration()` 을 견준다.
+- 이름 키 레지스트리는 빈 이름 · 중복 이름을 제 `if` 로 검사하지 않고 `RegistrationList`(`bRequireName`) · `NamedEntryRegistry<T>` · `NameRegistry` 에 맡기며 호출자가 `add` 결과를 보고한다. XML 의 같은 종류 id 중복은 오류.
+- 구독은 `RegistrationList::addSubscribed` · `SubscriptionList<T*>` · `MulticastDelegate`. id 를 다시 주소로 바꾸지 않는다. 델리게이트는 `SW_DELEGATE_FUNCTION` · `SW_DELEGATE_METHOD` · `SW_DELEGATE_LAMBDA` 로 붙이고(`cpp-style` 강제) 꺾쇠 안에 쉼표가 있으면 `SW_DECLARE_DELEGATE` 별칭을 쓴다.
+- 이어 갈 수 없으면 `reportFatalError( "...%#", value )`(로그 층 아래는 `SW_LOW_LEVEL_FATAL`). `std::abort()` 금지.
+- 그래픽스 장치 결과는 버리지 않는다: `isVkSuccess` / `isHrSuccess`, `requireVk` / `requireHr`, 주석을 붙인 `FAILED()`(SDK 형식은 `[[nodiscard]]` 를 못 붙이므로 검토가 지킨다).
 
 ## Constants
 
@@ -66,23 +62,23 @@ C++ 를 쓸 때의 규칙. 서식 · 금지 줄 대부분은 린트 `cpp-style` 
 | --- | --- |
 | `.cpp` 하나 | 그 파일 `XxxInternal` 구조체의 `static constexpr`(또는 함수) |
 | 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
-| 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `EngineDefines.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함이다 |
+| 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `EngineDefines.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함 |
 
-- 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 해시 `Hash::compute`(값 하나, 씨앗 없음) · 필드를 잇는 유일한 길 빌더 `Hasher`(글은 길이를 더한다) — `Core/Hash/Hash.h`(FNV-1a 64, `TextCase` 필수. `HashAlgorithm::FNV1a32` 는 32 비트 이름 해시에만, `HashAlgorithm::CRC32` 는 형식이 CRC 를 요구할 때만), 프로세스 안 컨테이너 · 캐시 키 `Hash::compute<HashAlgorithm::Local>`(저장하지 않는다. `DefaultHash` 가 부른다), 씨앗 섞기 `RandomMix`, FourCC `LittleEndianUtil::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 를 쓰지 않는다), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`.
-- **Sentinels**: "없음" 은 [Errors](#errors) 를 따른다. 저장 · 전송되는 "없음" 은 `constant::invalid_index::*` 나 거기서 딴 도메인 이름이다. "무제한 / 기본" 은 이름 있는 상수와 주인 형식의 판정 함수로 둔다. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
+- 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 씨앗 섞기 `RandomMix`, FourCC `LittleEndianUtil::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 금지), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`. 해시는 `Core/Hash/Hash.h`: `Hash::compute`(값 하나 · 씨앗 없음, `TextCase` 필수), 필드를 잇는 유일한 길 `Hasher`, `FNV1a32` 는 32 비트 이름 해시에만, `CRC32` 는 형식이 CRC 를 요구할 때만, 프로세스 안 컨테이너 · 캐시 키는 `HashAlgorithm::Local` 이고 저장하지 않는다.
+- **Sentinels**: "없음" 은 [Errors](#errors) 를 따른다. 저장 · 전송되는 "없음" 은 `constant::invalid_index::*` 나 거기서 딴 도메인 이름. "무제한 / 기본" 은 이름 있는 상수와 주인 형식의 판정 함수.
 - 다른 상수의 별칭을 만들지 않는다. 지역 이름은 뜻을 더할 때만.
-- 허용 오차는 `MathUtil` 단계에서 고른다: `kEpsilon`(1e-6) · `kLooseEpsilon`(1e-4) · `kCoarseEpsilon`(1e-3). 단계 밖 값에만 지역 허용 오차를 둔다.
-- **조절 값은 데이터다**: `PROPERTY` 를 선언 자리의 기본 멤버 초기값으로 채우거나(`float32 _speed{ 3.5f };`, UE5 · 유니티 · Godot 필드 기본값과 같다. 생성자 목록은 비트 필드 깃발 · 생성자 인자로 계산한 값에만) 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수로(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터다. 형식 · 프로토콜 · 수학 표는 코드에 둔다.
-- 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과)은 두지 않는다.
-- 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식(세이브 · 상태 · 쿠킹 에셋 · 캐시 · 저장소 레코드)은 주인 형식에 `static constexpr FormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)와 `kExtension` 을 하나씩 선언한다. 올릴 수 있는 형식은 단계 배열을 넘기고(버전은 단계 수), 그 밖은 숫자를 올린다. `FormatDesc` 가 머리를 쓰고 · 검사하고 · 거절하므로 손으로 짠 매직 · 버전 비교는 쓰지 않는다.
+- 허용 오차는 `MathUtil` 단계에서 고른다: `kEpsilon`(1e-6) · `kLooseEpsilon`(1e-4) · `kCoarseEpsilon`(1e-3). 단계 밖 값에만 지역 허용 오차.
+- **조절 값은 데이터다**: `PROPERTY` 의 선언 자리 기본 멤버 초기값(`float32 _speed{ 3.5f };`)이나 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터, 형식 · 프로토콜 · 수학 표는 코드.
+- 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과) 금지.
+- 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식(세이브 · 상태 · 쿠킹 에셋 · 캐시 · 저장소 레코드)은 주인 형식에 `static constexpr FormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)와 `kExtension` 을 하나씩. 올릴 수 있는 형식은 단계 배열을 넘기고(버전은 단계 수), 그 밖은 숫자를 올린다. 손으로 짠 매직 · 버전 비교 금지.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
 - **래칫**(`Config/Rules/Lint/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
-- 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기다.
-- 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration` 이다. 매 프레임 `deltaTime` 실수 초와 그 누적만 `float` 을 쓴다(언리얼의 `float DeltaSeconds` / `FTimespan` 나눔). 리플렉션 `Duration` 칸은 이름에 단위 꼬리를 둔다. 정수 · 실수 칸에 단위가 섞이면 ms · 초 혼동을 컴파일이 못 잡는다.
+- 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.
+- 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 `deltaTime` 실수 초와 그 누적만 `float`(언리얼 `float DeltaSeconds` / `FTimespan` 나눔). 리플렉션 `Duration` 칸은 이름에 단위 꼬리.
 
 ## Errors
 
-값을 못 줄 수 있는 함수는 `sw::expected<T, E>`(`[[nodiscard]]`) 한 벌을 돌려준다(린트 `code-patterns` 강제).
+값을 못 줄 수 있는 함수는 `sw::expected<T, E>`(`[[nodiscard]]`) 한 벌을 돌려준다(`code-patterns` 강제).
 
 | 실패 까닭 | 돌려주는 것 |
 | --- | --- |
@@ -91,48 +87,46 @@ C++ 를 쓸 때의 규칙. 서식 · 금지 줄 대부분은 린트 `cpp-style` 
 | 이유가 여럿이고 값이 없다 | `sw::expected<void>` |
 | 이유가 데이터를 싣는다 | `sw::expected<T, DomainError>` |
 
-- 분기는 `kind()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴이다. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고, 맥락은 `prependDetail` 로 더한다.
-- 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>` 다(개발 명령 `DevCommandResult`, 콘솔 `DevConsoleReply`, 디버그 채널 `DebugChannelReply`). 이름이 무엇이든(`outReply` · `outBody` · `outDescription`) 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과나 `outReply` 를 받는 포인터 찾기는 쓰지 않는다(린트 `code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
-- "없음" 센티널을 쓰지 않는다. 조회는 `sw::optional<uint32>` 를 돌려주고, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum 으로 한다. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or` 로 쓴다.
-- `std::optional` 을 쓰지 않는다. 필수 값에 `value_or` 폴백을 두지 않는다([Constants](#constants)).
-- `namespace sw` 안에서는 `unexpected( … )`, `using namespace sw;` 만 있으면 `sw::unexpected( … )` 로 쓴다(MSVC `<eh.h>` 충돌).
+- 분기는 `kind()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
+- 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevCommandResult` · `DevConsoleReply` · `DebugChannelReply`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
+- "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`.
+- `std::optional` 금지. 필수 값에 `value_or` 폴백 금지([Constants](#constants)).
+- `namespace sw` 안에서는 `unexpected( … )`, `using namespace sw;` 만 있으면 `sw::unexpected( … )`(MSVC `<eh.h>` 충돌).
 
 ## Helpers
 
 먼저 주인 타입을 찾는다. 첫 "예" 에서 멈춘다.
 
-1. **주인 우선**: 한 형식의 데이터나 불변식을 다루는 함수는 그 형식의 멤버다(필요하면 `static` / `private`). 데이터 형식 옆의 정적 전용 형식이나 `vector<T>` 함수는 그 형식에 속한다(린트 `cpp-style` 규칙 4 강제). 정적 함수가 바꾸는 `.cpp` 상태 구조체는 클래스로 만든다(린트 `cpp-style` 규칙 10 강제). 첫 인자나 주로 다루는 데이터가 우리 형식이면 그 형식의 멤버 · 정적 함수다. 열거라도 딸린 형식(표 줄 `XxxInfo` · `XxxDesc`, 표 `XxxTable`, 설정 구조체)이 있으면 조회 · 판정은 그 형식의 정적 함수다(`RenderViewModeInfo::find`, `RHIFormatInfoTable::find`). 자유 함수는 넷뿐이다: (1) 딸린 형식이 없는 열거만의 함수(`getKeyName` · `findKeyByName`, Godot `keycode_get_string`. 빈 형식이나 `XxxUtil` 을 새로 만들지 않는다), (2) 고칠 수 없는 형식(std 컨테이너 · 문자열 · 기본형 · 서드파티), (3) ADL · 연산자 자리(`operator` · `swap` · `hash` · `begin`/`end` · `toString`), (4) 우리 형식 둘이 대등한 연산(주인을 정한 저장소 선례가 있으면 그쪽). 주인 헤더가 함수의 의존을 볼 수 없으면(층 · 포함 방향) 옮기지 않고 까닭을 주석에 적는다.
+1. **주인 우선**: 한 형식의 데이터나 불변식을 다루는 함수는 그 형식의 멤버(필요하면 `static` / `private`)다. 데이터 형식 옆의 정적 전용 형식이나 `vector<T>` 함수도 그 형식에 속한다(`cpp-style` 규칙 4 강제). 정적 함수가 바꾸는 `.cpp` 상태 구조체는 클래스로(규칙 10 강제). 열거라도 딸린 형식(`XxxInfo` · `XxxDesc` · `XxxTable` · 설정 구조체)이 있으면 조회 · 판정은 그 형식의 정적 함수(`RenderViewModeInfo::find`). 자유 함수는 넷뿐: (1) 딸린 형식이 없는 열거만의 함수(`getKeyName`, 빈 형식이나 `XxxUtil` 을 새로 만들지 않는다), (2) 고칠 수 없는 형식(std · 기본형 · 서드파티), (3) ADL · 연산자 자리(`operator` · `swap` · `hash` · `begin`/`end` · `toString`), (4) 우리 형식 둘이 대등한 연산(주인을 정한 선례가 있으면 그쪽). 주인 헤더가 의존을 볼 수 없으면(층 · 포함 방향) 옮기지 않고 까닭을 주석에 적는다.
 2. **주인 없음, TU 여럿**: 헤더의 `XxxUtil` 정적 구조체(`Internal` 이 아니다).
 3. **주인 없음, `.cpp` 하나**: 그 파일의 익명 네임스페이스.
 
 - 구조체를 더하기 전에 낮은 층에 같은 꼴이 있는지 찾는다(`Ray`, `HTTPHeader`). 인자가 많지 않으면 인자만 담는 구조체를 만들지 않는다.
-- 둘째 사용자 · 등록 매크로 · 테스트가 헤더를 요구하기 전에는 `.h`/`.cpp` 쌍을 새로 만들지 않는다. 헤더 없는 `.cpp` 는 스스로 등록하는 단위 · 플랫폼 구현 · 모듈 진입점뿐이다. 다른 파일이 이름을 부르지 않는 반사 형식은 `.cpp` 에 두고, 끝에서 전역 범위로 `<name>.cpp.gen.inl` 을 include 한다(없으면 파서가 멈춘다).
+- 둘째 사용자 · 등록 매크로 · 테스트가 헤더를 요구하기 전에는 `.h`/`.cpp` 쌍을 새로 만들지 않는다. 헤더 없는 `.cpp` 는 스스로 등록하는 단위 · 플랫폼 구현 · 모듈 진입점뿐. 다른 파일이 이름을 부르지 않는 반사 형식은 `.cpp` 에 두고 끝에서 전역 범위로 `<name>.cpp.gen.inl` 을 include 한다(없으면 파서가 멈춘다).
 
 ### Internal 규칙
 
 - TU 전용 도우미: 상수뿐이면 익명 네임스페이스, 함수 하나면 거기의 자유 함수(파일에서 유일한 이름), 더 있으면 TU 이름을 딴 `XxxInternal` 구조체 하나(`D3D11RHIDevice.cpp` → `D3D11RHIDeviceInternal`).
 - 이름 있는 `namespace` 블록 하나에 클래스 정의는 하나.
-- `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고, 자유 `static` 함수는 쓰지 않는다(린트 `cpp-style` 규칙 3 강제).
+- `.cpp` 마다 비어 있지 않은 익명 네임스페이스 하나에 TU 지역 항목을 모두 두고 자유 `static` 함수는 쓰지 않는다(`cpp-style` 규칙 3 강제).
 
 ## Includes and layers
 
-- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더는 SDK 를 include 해도 된다(언리얼 모듈 `Private/` 헤더와 같다. 거기서 pimpl 은 간접만 더한다). 다이어트한 헤더에는 fan-in 상한이 있다(린트 `header-include-limits` 강제). 다이어트 커밋은 상한을 함께 둔다.
-- `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만이다.
-- `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include 한다. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
-- **Layers**: 낮은 층은 위 층을 include 하지 않는다(`#error` 가드 · 린트 `layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로 간다. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
-- 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만 둔다.
+- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
+- `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
+- `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
+- **Layers**: 낮은 층은 위 층을 include 하지 않는다(`#error` 가드 · `layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
+- 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만.
 - **전용 서버**는 `Engine/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderDriver` · `ISoundPlayer` · `IGameClientPart` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
-- **게임 코드**는 `RHIEnums.h` 말고 `Engine/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert` 를 건다.
-- 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_COMPILER_*` 로만 가른다. 빌드 대상 `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `GF_<X>` · `GF_Server_<X>` · `GF_Client_<X>` 로 나눈다.
+- **게임 코드**는 `RHIEnums.h` 말고 `Engine/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.
+- 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `GF_<X>` · `GF_Server_<X>` · `GF_Client_<X>`.
 
 ### Locks, services, memory
 
-- 잠금은 `sw::mutex` · `sw::shared_mutex` · `SpinLock` 과 `ScopedLock.h` 가드를 쓰고 `std::` 잠금은 쓰지 않는다. 계약은 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "이 스레드 전용" 은 `ThreadRole`. 잎 잠금을 쥔 채 로그를 남기거나 바깥을 부르지 않는다.
-- `SpinLock` 은 다른 잠금을 잡지 않는 잎 잠금에만 쓴다. 새 락프리 구조는 만들지 않는다. 고정 용량 큐를 무한 목록 대신 쓰지 않는다.
-- 서비스는 `engine::` · `game::` · `editor::` 의 `getSubsystem<T>()` / `findSubsystem<T>()` 로 얻는다. 이름 붙은 접근자 · `getInstance()` 는 두지 않는다. 프로세스마다 Engine 하나 · GameInstance 하나.
-- 새 엔진 서비스는 `SW_SUBSYSTEM_SLOT` 을 선언하고 `SW_ENGINE_SUBSYSTEM_WITH_SLOT` · `SW_ENGINE_SUBSYSTEM` · `SW_ENGINE_SUBSYSTEM_SLOT` 한 줄로 등록한다. 동적 모듈은 `SW_MODULE_SUBSYSTEM`. 테스트는 스코프(`game::ScopedGameScope`)로 주입한다.
-- 온라인 프로토콜은 `OnlineProtocolService` 위에 짓는다.
-- 배치 생성은 `sw_placement_new`, 힙 할당은 주인 형식을 거친다.
+- 잠금은 `sw::mutex` · `sw::shared_mutex` · `SpinLock` 과 `ScopedLock.h` 가드, `std::` 잠금 금지. 계약은 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` · `SW_EXCLUDES_LOCK`, "이 스레드 전용" 은 `ThreadRole`. 잎 잠금을 쥔 채 로그를 남기거나 바깥을 부르지 않는다. `SpinLock` 은 다른 잠금을 잡지 않는 잎 잠금에만. 새 락프리 구조를 만들지 않고, 고정 용량 큐를 무한 목록 대신 쓰지 않는다.
+- 서비스는 `engine::` · `game::` · `editor::` 의 `getSubsystem<T>()` / `findSubsystem<T>()`. 이름 붙은 접근자 · `getInstance()` 금지. 프로세스마다 Engine 하나 · GameInstance 하나.
+- 새 엔진 서비스는 `SW_SUBSYSTEM_SLOT` 을 선언하고 `SW_ENGINE_SUBSYSTEM_WITH_SLOT` · `SW_ENGINE_SUBSYSTEM` · `SW_ENGINE_SUBSYSTEM_SLOT` 한 줄로 등록한다. 동적 모듈은 `SW_MODULE_SUBSYSTEM`. 테스트는 스코프(`game::ScopedGameScope`)로 주입.
+- 온라인 프로토콜은 `OnlineProtocolService` 위에. 배치 생성은 `sw_placement_new`, 힙 할당은 주인 형식을 거친다.
 - **빌리면 포인터, 들면 핸들**: 소유하지 않은 `GameObject*` / `Component*` 는 현재 호출 안에서만 유효하다. 오래 들려면 `GameObjectHandle` / `ComponentHandle`. 저장 상태는 다른 객체를 이름이 아니라 id 로 가리킨다.
 
 ## Build configuration switches
@@ -145,71 +139,71 @@ C++ 를 쓸 때의 규칙. 서식 · 금지 줄 대부분은 린트 `cpp-style` 
 | 한 구성에 없는 헤더나 모듈이 필요한 몇 줄 | 그 자리의 `#if defined( SW_SHIPPING )`(또는 `SW_WITH_DYNAMIC_MODULES`) |
 | 기능 전체(자동화 실행기 · DevTools · 모듈 리로드 · 에디터) | 제 폴더에서 스스로 등록하고, CMake 가 폴더를 뺀다. 실행이 요청했는데 없으면 이유와 함께 시작이 실패한다 |
 
-- **플랫폼 사슬**은 `#else` + `#error "Unsupported platform"` 으로 끝낸다(린트 `code-patterns` 강제). 스크립트는 호스트 OS 를 `host_platform.py` 로만 읽는다. 플랫폼 폴더는 CMake 가 고르고 파일 전체를 `#if` 로 가르지 않는다.
+- **플랫폼 사슬**은 `#else` + `#error "Unsupported platform"` 으로 끝낸다(`code-patterns` 강제). 스크립트는 호스트 OS 를 `host_platform.py` 로만 읽는다. 플랫폼 폴더는 CMake 가 고르고 파일 전체를 `#if` 로 가르지 않는다.
 - 파일 이름 스위치나 빈 구현 파일(`*Shipping.cpp` · `<Name>Off.cpp`)을 두지 않는다. 배포에 없는 헤더가 필요한 개발 코드는 `DevFolders.json` 에 올린 `Dev/` 폴더에 둔다(configure 강제).
 - 다른 매크로로 구성을 다시 유도하지 않는다. 별칭 매크로는 없다(컴파일 강제).
 - 비싼 진단은 Shipping 이 아닌 모든 빌드에 컴파일하고 시작 때 고른다(`-rhi-validation` · `-rhi-dred` · `-deadlock-detection`). 싼 검사는 `SW_DO_CHECKS`, Debug 전용은 `build::kDebug` + `if constexpr`.
-- **테스트 · 개발 훅은 Release 에서 끝난다**(`shipping-check` 강제): 프레임별 수치는 `SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`, 테스트 전용 개수는 `DevCounter`, 측정 · 감시 · 테스트 접근자를 공개 API 로 두지 않는다. 개발 대체물은 `DevOnlineExtension.h` 로 등록하고 개발 설정은 `Config/Dev` 에 둔다.
+- **테스트 · 개발 훅은 Release 에서 끝난다**(`shipping-check` 강제): 프레임별 수치는 `SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`, 테스트 전용 개수는 `DevCounter`. 측정 · 감시 · 테스트 접근자를 공개 API 로 두지 않는다. 개발 대체물은 `DevOnlineExtension.h` 로 등록하고 개발 설정은 `Config/Dev`.
 - 리플렉션 에디터 메타데이터는 개발 전용 `.gen.meta.cpp` 에 둔다(`.cpp` 입력의 `.cpp.gen.inl` 은 `SW_SHIPPING` 에서 이를 뺀다). 레이아웃은 모든 구성에서 같다.
 
 ## Existing facilities
 
-새로 짜기 전에 이 장치를 쓴다. 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 graphify 로 찾는다.
+새로 짜기 전에 이 장치를 쓰고, 없는 기능은 Core · Engine 에 하나 더한다. 목록 밖은 graphify 로 찾는다.
 
-- 로그 `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`), 명령줄 출력 `Process::writeStandardOutput`, 단언 `SW_ASSERT`. `printf` · `assert` 는 쓰지 않는다.
-- 시간 `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 난수: 시뮬레이션은 씨앗 있는 `DeterministicRandom32` · `GameRandom`(씨앗은 `WorldSeed`), 고유 id 는 `SecureRandom`, 전역 난수는 없다. 시뮬레이션 초월함수(sin · cos · acos · atan2)는 `DeterministicMathUtil` 을 거친다. `std::chrono` 시계 · `rand` 는 쓰지 않는다.
-- 파일은 `FileUtil`(`[[nodiscard]]`, 쓰기는 `isWriteAllowed` 통과)과 `AsyncFileIOSubsystem` 으로만 다룬다. 디스크 I/O 는 `const AbsolutePath&` 를 받는다(문자열 오버로드는 private). 경로 규칙은 [AssetLoading](AssetLoading.md) "경로 · 리소스 신원".
-- 환경 `Process::tryReadEnvironment`, 자식 프로세스 `Process::execute`, 공유 라이브러리 `DynamicLibrary::loadAt`. `getenv` · `system` · `dlopen` · Python `subprocess` 는 쓰지 않는다(Scripts 는 `common/run_process.py`, Python `subprocess` 는 린트 `code-patterns` 가 판정).
-- 글 `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`. `atoi` · `sscanf` · 손으로 쪼개는 루프는 쓰지 않는다(`StringUtil::split` · `forEachToken` · `forEachLine`).
-- 바이너리 `ByteReader` · `Archive` · `BitReader` 는 값을 돌려주고 출력 인자를 두지 않는다(옛 오버로드는 없다). 함수 밖 대상은 실패 검사 뒤에만 지역 변수를 옮겨 넣는다. 손 커서나 `.resize( countFromFile )` 은 쓰지 않는다.
-- 진단: 프레임별은 `SW_PROFILE_*`, 누적은 `DevCounter`. 런타임 클래스에 카운터 필드 + getter 를 두지 않는다.
-- 콜백 `Delegate` · `MulticastDelegate`, 이벤트 `EventDispatcherSubsystem`, 백그라운드 일 `TaskSubsystem`, 스레드 `sw::thread`. `std::function` · `std::async` 는 쓰지 않는다.
-- 컨테이너 `Core/Container/`, 핸들 `SlotHandleTable` · `GameObjectHandle`, 신원 `IdentityToken::make`, 메모리 `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. `std::` 컨테이너 · `malloc` · 맨 `new` 는 쓰지 않는다. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열이다(`Core/Container/array.h`).
-- 설정 `ConfigSubsystem::getConfig<T>`, 콘솔 변수 `SW_GLOBAL_VARIABLE`, 사용자 글 `LocalizationSubsystem`. 플레이어 입력은 `InputSubsystem` 액션으로 받는다.
-- GPU: `SW_GPU_PRINT` · `SW_GPU_ASSERT`, `GPUPassScope`, `dispatchThreads`, `RHIMeshVertexStreams`, `VertexInput`.
-- 린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline` 으로, 스크립트의 App 인자는 `app_arguments.py` 로 둔다.
+| 용도 | 쓸 것 | 쓰지 않는 것 |
+| --- | --- | --- |
+| 로그 · 출력 · 단언 | `SW_LOG_*_ID`(`"Area.Event"`, 한 번만 `*_ONCE_ID`) · `Process::writeStandardOutput` · `SW_ASSERT` | `printf` · `assert` |
+| 시간 · 난수 | `MonotonicClock` · `Stopwatch` · `Deadline` · `WallClock`. 시뮬레이션은 `DeterministicRandom32` · `GameRandom`(씨앗 `WorldSeed`) · `DeterministicMathUtil`(sin · cos · acos · atan2), 고유 id 는 `SecureRandom` | `std::chrono` 시계 · `rand` · 전역 난수 |
+| 파일 | `FileUtil`(`[[nodiscard]]`, 쓰기는 `isWriteAllowed`) · `AsyncFileIOSubsystem`. 디스크 I/O 는 `const AbsolutePath&`([AssetLoading](AssetLoading.md) "경로 · 리소스 신원") | 문자열 경로 오버로드(private) |
+| 환경 · 프로세스 · 라이브러리 | `Process::tryReadEnvironment` · `Process::execute` · `DynamicLibrary::loadAt`(Scripts 는 `common/run_process.py`) | `getenv` · `system` · `dlopen` · Python `subprocess`(`code-patterns`) |
+| 글 | `StringUtil` · `HexUtil` · `Base64Util` · `hashed_string`(`split` · `forEachToken` · `forEachLine`) | `atoi` · `sscanf` · 손으로 쪼개는 루프 |
+| 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |
+| 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread` | `std::function` · `std::async` |
+| 컨테이너 · 핸들 · 메모리 | `Core/Container/` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `malloc` · 맨 `new` |
+| 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `GPUPassScope` · `dispatchThreads` | |
+
+린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_arguments.py` 에 둔다.
 
 ### 들이지 않는 것
 
-범용 스크립팅 VM(대신 [Gameplay](Gameplay.md) "게임 기능 · 미니게임"), 네이티브 모드 DLL, 원격 명령 서버, 엔진 안 MCP, 런타임 아틀라스, GC, 별도 테스트 프레임워크, taskflow · magic_enum · FidelityFX SDK, 파이버 잡, 범용 할당기 자체 구현, 전면 ECS · Replication Graph, 물리 step 겹침, 컴포넌트 청크 풀, 모션 매칭, 롤백 넷코드, sccache · C++20 모듈 · 분산 빌드, 테스트 자동 재시도, 함수 핫 패치, xxh3(느리면 CRC32C). 해시 표는 Swiss table 로 바꾸지 않는다(넣은 순서 순회 · swap-and-pop 계약). 다시 열려면 조건이 바뀌었는지 먼저 본다.
+범용 스크립팅 VM(대신 [Gameplay](Gameplay.md) "게임 기능 · 미니게임"), 네이티브 모드 DLL, 원격 명령 서버, 엔진 안 MCP, 런타임 아틀라스, GC, 별도 테스트 프레임워크, taskflow · magic_enum · FidelityFX SDK, 파이버 잡, 범용 할당기 자체 구현, 전면 ECS · Replication Graph, 물리 step 겹침, 컴포넌트 청크 풀, 모션 매칭, 롤백 넷코드, sccache · C++20 모듈 · 분산 빌드, 테스트 자동 재시도, 함수 핫 패치, xxh3(느리면 CRC32C), 해시 표의 Swiss table 교체(넣은 순서 순회 · swap-and-pop 계약). 다시 열려면 조건이 바뀌었는지 먼저 본다.
 
 ## Reflection
 
 - 캐시 · 등록 · 언로드를 바꾸면 무효화 순서와 모듈 재등록 테스트를 함께 쓴다.
-- 내장 형식은 `ReflectBuiltins.xxx` 한 곳에 적는다. 손 처리기는 Layout 이 none 인 State 형식만.
+- 내장 형식은 `ReflectBuiltins.xxx` 한 곳에. 손 처리기는 Layout 이 none 인 State 형식만.
 - 세이브에서 핸들을 빼지 않는다. 집합 · 맵은 RuntimeState 로 쓰지 않는다. 중첩 형식은 public 으로만 반사한다.
-- `SW_TRANSIENT` 는 다음 틱이 다시 쓰기 전에 읽지 않는 값(캐시 · 이번 프레임 그릇 · 핸들)이거나, 지운 뒤 상태에서 다시 세우는 곳(디렉터의 `onViewsDespawned` · 읽기 본문)이 있는 값에만 단다. 규칙이 틱 뒤에 적고 다음 틱이 읽는 보기 · 걸음 · 번호표는 리플레이 키 · 되감기가 제자리에서 복원할 때 복원 전 값이 남아 재생이 갈린다. 이런 값은 `SW_CODEC_STATE` 로 적고 손 본문(`serializeGameState`)이 싣는다(Unity Netcode `GhostField`, 언리얼 `UPROPERTY( SaveGame )` 자리).
+- `SW_TRANSIENT` 는 다음 틱이 다시 쓰기 전에 읽지 않는 값(캐시 · 이번 프레임 그릇 · 핸들)이거나 지운 뒤 상태에서 다시 세우는 곳(`onViewsDespawned` · 읽기 본문)이 있는 값에만. 규칙이 틱 뒤에 적고 다음 틱이 읽는 값(보기 · 걸음 · 번호표)은 되감기 복원 때 복원 전 값이 남아 재생이 갈리므로 `SW_CODEC_STATE` 로 적고 손 본문(`serializeGameState`)이 싣는다(Unity Netcode `GhostField`, 언리얼 `UPROPERTY( SaveGame )`).
 - FUNCTION: 주인 밖을 바꾸는 함수는 대상을 인자(핸들)로 드러내 편집 명령을 탄다. `callWithText` · `registerEventFunction` 배선은 허용 목록 · 수명 · 핫 리로드 검증과 함께만.
 - 복제: `Quantize` 키 · 양자화 형식을 두지 않고, 손 본문 넷 메시지를 고정 배치로 옮기지 않는다.
-- 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum`(지금 글) · `makeEnumKey`(그릴 때 풀 키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두 적는다(`App --gather-text` 오류).
-- Core 층 열거형은 `ENUM()` · `getEnumName` 을 쓸 수 없다(리플렉션은 Engine). 로그 · 진단 이름은 `default:` 없는 손 switch 로 두고 `-Werror=switch` 가 빠진 열거자를 막는다(언리얼 Core 의 `LexToString`, Godot `error_names`). 이름을 되읽어야 하는 Core 열거형이 생기면 열거형과 이름을 한 X-macro 목록에서 낸다. 리플렉션을 Core 로 내리거나 magic_enum 을 들이지 않는다.
-- 손으로 두는 이름 표: `DialogBackend`, `ShaderBindingValidatorInternal::RegisterClass` · `GlNamespace`, `TextChoiceKind`, `RichTextParser::TagKind`, `StageReportResult`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
+- 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum` · `makeEnumKey`(키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두(`App --gather-text` 오류).
+- Core 층 열거형은 `ENUM()` · `getEnumName` 을 쓸 수 없다(리플렉션은 Engine). 로그 · 진단 이름은 `default:` 없는 손 switch 로 두고 `-Werror=switch` 가 빠진 열거자를 막는다(언리얼 `LexToString`). 이름을 되읽어야 하는 Core 열거형은 열거형과 이름을 한 X-macro 목록에서 낸다. 리플렉션을 Core 로 내리거나 magic_enum 을 들이지 않는다.
 
 ## Parallel and async
 
-일의 모양(N 에 비례하는 독립 · 사슬 · N²)으로 고르고 오늘의 개수로 고르지 않는다. API 는 `TaskSubsystem.h` · `EngineParallel.h`. 새 스레드 풀은 만들지 않는다. 병렬로 돌 수 있는 것은 바꿀 수 있는 자리를 공유하지 않는다.
+일의 모양(N 에 비례하는 독립 · 사슬 · N²)으로 고르고 오늘의 개수로 고르지 않는다. API 는 `TaskSubsystem.h` · `EngineParallel.h`. 새 스레드 풀 금지. 병렬로 돌 수 있는 것은 바꿀 수 있는 자리를 공유하지 않는다.
 
 | 일 | 도구 |
 | --- | --- |
-| 한 단계의 독립 항목 N 개 | `engine::parallelFor( count, ParallelSchedule::byCost(), body )`(항목 비용을 알면 `serialBelow( n )`). 본문은 `out[index]` 에만 쓰고 공유 쓰기는 끝난 뒤 목록 순서로 한다 |
+| 한 단계의 독립 항목 N 개 | `engine::parallelFor( count, ParallelSchedule::byCost(), body )`(항목 비용을 알면 `serialBelow( n )`). 본문은 `out[index]` 에만 쓰고 공유 쓰기는 끝난 뒤 목록 순서로 |
 | 항목마다 출력 슬롯 하나 이상 | `engine::parallelFor( span<T>( list ), schedule, body )` · `engine::parallelFor( count, schedule, body, span<T0>, … )`. 출력 컨테이너를 캡처하지 않는다 |
-| 합 · 최소 · 최대 · 개수 | `TaskSubsystem::parallelReduce`(작업자 수가 달라도 같은 비트, atomic 이 아니다) |
-| 프레임을 넘는 일 | `emplaceTask` + `addToStage( ownerStage )`, 주인이 `waitStage` 로 기다린다. `waitAll` 은 쓰지 않는다 |
+| 합 · 최소 · 최대 · 개수 | `TaskSubsystem::parallelReduce`(작업자 수가 달라도 같은 비트, atomic 아님) |
+| 프레임을 넘는 일 | `emplaceTask` + `addToStage( ownerStage )`, 주인이 `waitStage`. `waitAll` 금지 |
 | B 가 A 를 필요로 함 | `whenAll` / `then`. `isCompleted` 를 폴링하지 않고, 결과가 필요한 자리는 단계를 기다린다(`take` + sleep 금지) |
 | N ms 마다 | 프레임 루프가 간격이 지났고 앞 일이 끝났을 때 일 하나를 낸다 |
-| OS 를 기다림(소켓 · 파일 I/O · 자식 프로세스 · 렌더 스레드 …) | 제 스레드(`sw::thread` / `DedicatedWorker<T>`)에 `ThreadCreationKey` 로 주인을 적는다(린트 `code-patterns` 강제) |
+| OS 를 기다림(소켓 · 파일 I/O · 자식 프로세스 · 렌더 스레드 …) | 제 스레드(`sw::thread` / `DedicatedWorker<T>`)에 `ThreadCreationKey` 로 주인을 적는다(`code-patterns` 강제) |
 
-- **작업자는 읽고 주인이 쓴다**: 다른 쪽이 읽는 컨테이너를 키우지 않고, 기다리는 호출자가 쥘 수 있는 잠금을 두지 않고, 더러운 트랜스폼을 만들지 않는다. 병렬 본문마다 무엇을 읽는지 · 제 슬롯 하나 · 공유 쓰기가 어디인지 주석으로 적는다.
+- **작업자는 읽고 주인이 쓴다**: 다른 쪽이 읽는 컨테이너를 키우지 않고, 기다리는 호출자가 쥘 수 있는 잠금을 두지 않고, 더러운 트랜스폼을 만들지 않는다. 병렬 본문마다 읽는 것 · 제 슬롯 하나 · 공유 쓰기 위치를 주석으로 적는다.
 - 임포터는 `const` 에 상태가 없다. 쿠킹 · 임포트는 직렬이든 병렬이든 같은 바이트를 낸다(제 슬롯, 고정 순서 병합).
-- **가변 정적 금지**(린트 `code-patterns` 강제): 상태는 주인에 두고, 지연 초기화는 함수 지역 `static const` 나 `std::call_once` 로 한다.
+- **가변 정적 금지**(`code-patterns` 강제): 상태는 주인에 두고, 지연 초기화는 함수 지역 `static const` 나 `std::call_once`.
 - 잡 방식 인터페이스는 읽기 · 쓰기를 순수 가상으로 선언한다(`getPoseAccess`).
-- sleep 은 실제 시간이 필요할 때만 쓴다. 측정 전에는 결함으로 세지 않는다: 헤더 전파 · 시작 시간 비중 · 배열 복사 · 프레임 경로 intern.
+- sleep 은 실제 시간이 필요할 때만. 측정 전에는 결함으로 세지 않는다: 헤더 전파 · 시작 시간 비중 · 배열 복사 · 프레임 경로 intern.
 
 ## Thread and GPU resource ownership
 
 객체마다 소유 스레드가 하나다. 변경은 소유 지도로 검토한다.
 
-- **GPU 자원**은 렌더 쪽에 만들기 길 하나 · 파괴 길 하나를 둔다. 만든 뒤 바뀌면 렌더 프록시, 안 바뀌면 한 번 만들기, 스트리밍이면 atomic 핸들 게시. 만드는 쪽이 둘이면 잠금으로 덮지 않는다.
+- **GPU 자원**은 렌더 쪽에 만들기 길 하나 · 파괴 길 하나. 만든 뒤 바뀌면 렌더 프록시, 안 바뀌면 한 번 만들기, 스트리밍이면 atomic 핸들 게시. 만드는 쪽이 둘이면 잠금으로 덮지 않는다.
 - 다른 스레드의 렌더 일은 `RenderThread::executeAndWait` 를 거치고, 렌더 쪽 객체는 `RenderThread::attach` 에서 한 번 넘긴다.
 - 로드 작업자는 생성 · 역직렬화만 하고, 컴포넌트 훅은 묶음 끝에 게임 스레드에서 돈다.
 - 오프스크린 씬 렌더러는 씬마다 수명 동안 하나, PSO 캐시만 공유한다.
@@ -219,22 +213,20 @@ C++ 를 쓸 때의 규칙. 서식 · 금지 줄 대부분은 린트 `cpp-style` 
 
 ## 리팩토링 · 성능 판단
 
-- 리팩토링의 기본값은 합친다. 따로 둘 근거는 둘뿐이다: (a) 합치면 성능이 숫자로 떨어진다, (b) 형식이 막던 결함의 검사를 테스트 · static_assert · 로드 검증으로 옮길 수 없다. 차례는 합치기 → 이름 → 최적화.
-- 목표 구조는 더 컴팩트하고 단순하면서 모듈로 확장되는 꼴이다. 둘 중 하나를 남길 때는 유지보수가 쉬운 쪽이다: 쓰는 곳이 많고, 도구가 보고, 컴파일 때 잡히는 쪽.
-- 고칠 양(파일 · 호출 수)은 남길 근거가 아니다. 기계적이면 스크립트 · `rename-symbol` 로 한다.
-- 계약 차이는 정책 템플릿 인자 · 설정으로 흡수한다. 배포 전 데이터 호환 · "합치면 값이 바뀐다" 는 근거가 아니다. 먼저 그 차이가 결함인지 보고, 결함이면 열거로 고르게 하지 말고 옳은 쪽 하나로 합친다.
-- 작은 형식 · 열거 · 상수는 주인 헤더에 함께 둔다. 폴더 배치(folder-layout) 위반은 파일을 나누지 말고 주 형식 이름으로 바꾸거나 주인 헤더로 합쳐 푼다.
-- 일의 차례는 결함 · 계약 → 구조 장치(형식으로 막기) → 정본과 다른 성능 구조.
+- 기본값은 합친다. 따로 둘 근거는 둘뿐: (a) 합치면 성능이 숫자로 떨어진다, (b) 형식이 막던 결함의 검사를 테스트 · static_assert · 로드 검증으로 옮길 수 없다. 차례는 합치기 → 이름 → 최적화(결함 · 계약 → 구조 장치 → 정본과 다른 성능 구조).
+- 둘 중 하나를 남길 때는 유지보수가 쉬운 쪽(쓰는 곳이 많고, 도구가 보고, 컴파일 때 잡히는 쪽). 고칠 양(파일 · 호출 수)은 남길 근거가 아니며 기계적이면 스크립트 · `rename-symbol` 로 한다.
+- 계약 차이는 정책 템플릿 인자 · 설정으로 흡수한다. 배포 전 데이터 호환 · "합치면 값이 바뀐다" 는 근거가 아니다. 차이가 결함이면 열거로 고르게 하지 말고 옳은 쪽 하나로 합친다.
+- 작은 형식 · 열거 · 상수는 주인 헤더에 함께 둔다. folder-layout 위반은 파일을 나누지 않고 주 형식 이름으로 바꾸거나 주인 헤더로 합쳐 푼다.
 - 꼴을 바꾸는 갈래는 옛 꼴을 형식으로 못 짓게 한다(삭제 · `= delete` · 금지 이름 표).
-- 게임이 완성되기 전의 측정값은 고칠지를 정하는 기준이 아니다. 성능 구조는 상용 엔진과 구조를 견줘 정한다: 틀린 모양 · 규모에 따라 나빠지는 모양이면 고치고, 이미 정본이거나 상용 엔진도 하지 않으면 할 일을 지운다. 측정은 조절 값(합성 벤치)과 퇴행 확인에만 쓴다.
+- 게임 완성 전의 측정값은 고칠지를 정하는 기준이 아니다. 상용 엔진과 견줘 틀린 모양 · 규모에 따라 나빠지는 모양이면 고치고, 이미 정본이거나 상용 엔진도 하지 않으면 할 일을 지운다. 측정은 조절 값(합성 벤치)과 퇴행 확인에만.
 
 ## Recurring defect shapes
 
 형식이나 API 를 바꿔 그 모양을 쓸 수 없게 한다.
 
-1. **번호 · 순서 · 경로 · 주소로 만든 신원(세대 없음)**: 세대가 있는 안정 id, 에셋 GUID, `IdentityToken` 을 쓴다.
+1. **번호 · 순서 · 경로 · 주소로 만든 신원(세대 없음)**: 세대가 있는 안정 id, 에셋 GUID, `IdentityToken`.
 2. **한 사실을 두 곳이 안다**: 주인 하나, 다른 쪽은 읽는다.
 3. **실패 · 잘림을 값으로 돌려주지 않는다**: `sw::expected` / `[[nodiscard]]`.
 4. **빼먹어도 컴파일되는 플랫폼 훅**: 순수 가상.
-5. **버전 올리기가 없는 세이브 · 설정**: `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`, `FormatDesc` 단계, `SW_ASSET_FORMAT_UPGRADE`(배포부터. 배포 전에는 모든 판이 0 이고 `serialization-compat` 은 보고만 한다). 런타임 상태는 `StateIO::reflected` 를 거치는 `PROPERTY( RuntimeState )` 다.
+5. **버전 올리기가 없는 세이브 · 설정**: `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`, `FormatDesc` 단계, `SW_ASSET_FORMAT_UPGRADE`(배포부터. 배포 전에는 모든 판이 0 이고 `serialization-compat` 은 보고만 한다). 런타임 상태는 `StateIO::reflected` 를 거치는 `PROPERTY( RuntimeState )`.
 6. **호출 순서 규칙으로 다루는 상태 변화**: 상태를 다음 단계가 읽는 값에 담는다.
