@@ -1,13 +1,14 @@
 /**
  * @file RHITextureTransferDriver.h
- * @brief 텍스처 전송(업로드 · 구간 갱신 · 되읽기)을 스테이징 구간을 잡은 뒤 큐에 내기까지, 그리고 되읽기 구간을 돌려주기까지의 조립 순서를 한 곳에 둡니다.
- * @details DX12 와 Vulkan 의 전송 여섯이 같은 순서를 손으로 되풀이했다. 실패 갈래마다 스테이징 구간을 돌려줘야 하고(놓치면 링이 샌다),
- *          업로드는 제출 시리얼을 구간에 붙인 뒤에 레코드를 고쳐야 하며(앞서면 폴링이 끝나지 않은 전송을 끝났다고 본다),
- *          되읽기는 구간을 결과를 가져가거나 버릴 때까지 쥔다(버릴 때 복사가 아직 돌면 시리얼을 붙여 워터마크 뒤에 돌아오게 한다). 그 순서를 템플릿이 지킨다.
- *          백엔드는 작업 열기 · 네이티브 기록 · 큐 제출과 레코드 갱신만 훅으로 준다. 언리얼 `FRHICommandListImmediate::UpdateTexture2D` 뒤의
- *          업로드 배처와 `FRHIGPUTextureReadback`(스테이징 + 펜스 + 나중에 Lock)과 같은 자리다(기억에 의존한 비교).
+ * @brief 텍스처 전송(업로드 · 구간 갱신 · 되읽기)을 스테이징 구간을 잡은 뒤 큐에 내기까지, 그리고 되읽기를 폴링 · 가져가기 · 버리기까지의 순서를 한 곳에 둡니다.
+ * @details 실패 갈래마다 스테이징 구간을 돌려줘야 하고(놓치면 링이 샌다), 업로드는 제출 시리얼을 구간에 붙인 뒤에 레코드를 고쳐야 하며
+ *          (앞서면 폴링이 끝나지 않은 전송을 끝났다고 본다), 되읽기는 구간을 결과를 가져가거나 버릴 때까지 쥔다(버릴 때 복사가 아직 돌면 시리얼을 붙여
+ *          워터마크 뒤에 돌아오게 한다). 폴링 · 가져가기 · 버리기의 판정 · 세대 검사 · 보관표 꺼내기 · 오류 로그는 다섯 백엔드가 같다. 그 순서를 템플릿이 지킨다.
+ *          백엔드는 작업 열기 · 네이티브 기록 · 큐 제출 · 레코드 갱신, 끝난 전송 걷기(펜스 확인), 맵 · 행 복사, 구간 놓기만 훅으로 준다.
+ *          언리얼 `FRHICommandListImmediate::UpdateTexture2D` 뒤의 업로드 배처와 `FRHIGPUTextureReadback`(스테이징 + 펜스 + 나중에 Lock)과 같은 자리다(기억에 의존한 비교).
  */
 #pragma once
+#include "Core/Foundation/AsyncLoadState.h"
 #include "Core/Foundation/TypeAliases.h"
 
 #include "Engine/Graphics/RHI/Transfer/RHIStagingAllocator.h"
@@ -60,7 +61,64 @@ namespace sw
                 allocator.markSubmitted( std::move( span ), serial );
         }
 
+        /**
+         * @brief `IRHIDevice::pollTransfer` 의 몸통입니다. `Pending` 이면 @p fnRetire 로 끝난 전송을 한 번 걷고 다시 판정합니다.
+         * @details 제출은 이미 큐에 났으므로 프레임을 돌리지 않아도 되풀이하면 끝에 이른다(계약 7). @p fnRetire 가 false 면 이번에는 GPU 에 묻지 못했으니 `Pending` 이다
+         *          (GL 은 컨텍스트를 기다리며 빌리지 않는다(계약 4), DX11 은 즉시 컨텍스트가 없다). 장치 손실을 알게 되면 훅이 `reportDeviceLost` 하고 true 를 준다(다시 판정하면 `Failed`).
+         */
+        template <typename FnRetire>
+        [[nodiscard]] static AsyncLoadState pollTransfer( const RHITransferSerials& serials, RHITransferTicket ticket, FnRetire&& fnRetire )
+        {
+            const AsyncLoadState status = serials.classify( ticket );
+            if ( status != AsyncLoadState::Pending )
+                return status;
+            if ( fnRetire() == false )
+                return AsyncLoadState::Pending;
+            return serials.classify( ticket );
+        }
+
+        /**
+         * @brief `IRHIDevice::takeTextureReadback` 의 몸통입니다. @p state(그 티켓의 `pollTransfer`)가 `Ready` 이고 보관표에 있으면 꺼내 @p fnRead( payload ) 에 넘깁니다.
+         * @details 두 실패(아직 안 끝남 · 되읽기 티켓이 아님)의 로그는 여기 한 곳에서 백엔드 이름 @p pBackendName 과 함께 남긴다.
+         *          @p fnRead 는 맵 · 행 복사와 구간 놓기를 하고 성공 여부를 준다. 네이티브가 D24 를 그대로 주는 백엔드(DX11 · DX12 · Vulkan)는 float 변환도 한다.
+         */
+        template <typename Payload, typename FnRead>
+        [[nodiscard]] static bool takeReadback( AsyncLoadState state, RHIPendingReadbackTable<Payload>& table, RHITransferTicket ticket, const utf8* pBackendName, FnRead&& fnRead )
+        {
+            if ( state != AsyncLoadState::Ready )
+            {
+                reportReadbackNotCompleted( ticket, pBackendName );
+                return false;
+            }
+            Payload payload{};
+            if ( table.take( ticket._serial, payload ) == false )
+            {
+                reportNotPendingReadback( ticket, pBackendName );
+                return false;
+            }
+            return fnRead( payload );
+        }
+
+        /**
+         * @brief `IRHIDevice::discardTextureReadback` 의 몸통입니다. 이 장치 세대의 티켓이고 보관표에 있으면 꺼내 @p fnRelease( payload ) 로 놓습니다.
+         * @details 다른 세대 · 업로드 티켓 · 이미 가져감 · 버림은 계약상 아무 일도 하지 않는다. 진행 중인 복사가 쓰는 자원을 언제 놓을지는 훅이 정한다
+         *          (링 구간은 `releaseDiscardedReadback`, DX11 스테이징 텍스처는 COM 참조, WebGPU 는 매핑 콜백이 놓도록 표에 되넣는다).
+         */
+        template <typename Payload, typename FnRelease>
+        static void discardReadback( const RHITransferSerials& serials, RHIPendingReadbackTable<Payload>& table, RHITransferTicket ticket, FnRelease&& fnRelease )
+        {
+            if ( ticket._deviceGeneration != serials.getGeneration() )
+                return;
+            Payload payload{};
+            if ( table.take( ticket._serial, payload ) == false )
+                return;
+            fnRelease( payload );
+        }
+
     private:
+        static void reportReadbackNotCompleted( RHITransferTicket ticket, const utf8* pBackendName );
+        static void reportNotPendingReadback( RHITransferTicket ticket, const utf8* pBackendName );
+
         template <typename TJob, typename TRing, typename FnBegin, typename FnRecord, typename FnSubmit, typename FnCommit>
         static RHITransferSubmit run( TRing& ring, RHIStagingSpan& span, RHITransferSerials& serials, bool bReleaseSpanAtSerial, FnBegin& fnBegin, FnRecord& fnRecord,
                                       FnSubmit& fnSubmit, FnCommit& fnCommit )

@@ -496,44 +496,28 @@ namespace sw
 
     AsyncLoadState OpenGLRHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        const AsyncLoadState status = _transferSerials.classify( ticket );
-        if ( status != AsyncLoadState::Pending )
-            return status;
         // 컨텍스트를 기다리며 빌리지 않는다(계약 4) — 이미 쥐었거나 비어 있을 때만 펜스를 본다. 다른 스레드가 쥐었으면 그쪽이 올린 워터마크를 다음 폴링이 본다.
-        if ( tryRetireFinishedTransfers() == false )
-            return AsyncLoadState::Pending;
-        return _transferSerials.classify( ticket );
+        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
+        { return tryRetireFinishedTransfers(); } );
     }
 
     bool OpenGLRHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( pollTransfer( ticket ) != AsyncLoadState::Ready )
+        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, &outBytes]( RHIStagingSpan& span )
         {
-            SW_LOG_ERROR_ID( "OpenGLRHIDevice.TakeTextureReadbackTicketNotCompleted", "takeTextureReadback: ticket %# has not completed", ticket._serial );
-            return false;
-        }
-        RHIStagingSpan span{};
-        if ( _readbackTable.take( ticket._serial, span ) == false )
-        {
-            SW_LOG_ERROR_ID( "OpenGLRHIDevice.TakeTextureReadbackTicketNotPending", "takeTextureReadback: ticket %# is not a pending texture readback (an upload ticket, or already taken or discarded)", ticket._serial );
-            return false;
-        }
-        // 펜스가 지났으므로 GPU 가 구간에 쓴 바이트가 COHERENT 매핑에 보인다. 복사는 컨텍스트 밖에서 하고, 다 읽은 구간을 링에 돌려준다.
-        outBytes.resize( static_cast<size_t>( span.getSizeBytes() ) );
-        Memory::copy( outBytes.data(), getReadbackBytes( span ), static_cast<size_t>( span.getSizeBytes() ) );
-        RHITextureTransferDriver::releaseTakenReadback( _readbackRing, std::move( span ) );
-        return true;
+            // 펜스가 지났으므로 GPU 가 구간에 쓴 바이트가 COHERENT 매핑에 보인다. 복사는 컨텍스트 밖에서 하고, 다 읽은 구간을 링에 돌려준다.
+            outBytes.resize( static_cast<size_t>( span.getSizeBytes() ) );
+            Memory::copy( outBytes.data(), getReadbackBytes( span ), static_cast<size_t>( span.getSizeBytes() ) );
+            RHITextureTransferDriver::releaseTakenReadback( _readbackRing, std::move( span ) );
+            return true;
+        } );
     }
 
     void OpenGLRHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
-        if ( ticket._deviceGeneration != _transferSerials.getGeneration() )
-            return;
-        RHIStagingSpan span{};
-        if ( _readbackTable.take( ticket._serial, span ) == false )
-            return; // 업로드 티켓이거나 이미 가져감 · 버림이다 — 계약상 아무 일도 하지 않는다
         // Pending 이면 GPU 가 아직 구간에 쓰는 중이다 — 구간은 이 티켓의 펜스가 지난 뒤에 돌아온다(Vulkan · DX12 와 같은 꼬리).
-        RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing, std::move( span ), _transferSerials, ticket._serial );
+        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( RHIStagingSpan& span )
+        { RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing, std::move( span ), _transferSerials, ticket._serial ); } );
     }
 
     RHITransferSubmit OpenGLRHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )

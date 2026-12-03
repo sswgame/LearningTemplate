@@ -592,70 +592,54 @@ namespace sw
 
     AsyncLoadState D3D12RHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        // 판정은 공용 부품이 한다. 아직이면 끝난 전송을 한 번 걷고 다시 본다 — 제출은 이미 큐에 났으므로 프레임을 돌리지 않아도 되풀이하면 끝에 이른다(계약 7).
-        const AsyncLoadState status = _transferSerials.classify( ticket );
-        if ( status != AsyncLoadState::Pending )
-            return status;
-        const bool bDeviceGone = _commandQueue == nullptr || _transferFence == nullptr || isDeviceRemoved();
-        if ( bDeviceGone )
+        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
         {
-            reportDeviceLost( "pollTransfer: no queue, fence or device" );
-            return _transferSerials.classify( ticket );
-        }
-        retireCompletedTransfers();
-        return _transferSerials.classify( ticket );
+            const bool bDeviceGone = _commandQueue == nullptr || _transferFence == nullptr || isDeviceRemoved();
+            if ( bDeviceGone )
+                reportDeviceLost( "pollTransfer: no queue, fence or device" );
+            else
+                retireCompletedTransfers();
+            return true;
+        } );
     }
 
     bool D3D12RHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( pollTransfer( ticket ) != AsyncLoadState::Ready )
+        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, ticket, &outBytes]( D3D12RHIDevice::TextureReadbackRecord& record )
         {
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.TakeTextureReadbackTicketNotCompleted", "takeTextureReadback: ticket %# has not completed", ticket._serial );
-            return false;
-        }
-        D3D12RHIDevice::TextureReadbackRecord record;
-        if ( _readbackTable.take( ticket._serial, record ) == false )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.TakeTextureReadbackTicketNotPending", "takeTextureReadback: ticket %# is not a pending texture readback (an upload ticket, or already taken or discarded)", ticket._serial );
-            return false;
-        }
-
-        // 링은 영속 매핑이다. 읽을 범위로 한 번 더 Map 해 CPU 캐시를 무효화하고(중첩 Map 은 참조를 센다) 그 주소에서 읽는다.
-        D3D12RHIDevice::D3D12StagingRing& ring    = _readbackRing;
-        ID3D12Resource* const             pBuffer = ring.getSpanBuffer( record._span )._resource.Get();
-        const D3D12_RANGE                 readRange{ static_cast<SIZE_T>( record._footprint.Offset ),
-                                     static_cast<SIZE_T>( record._footprint.Offset + static_cast<uint64>( record._footprint.Footprint.RowPitch ) * record._rowCount ) };
-        void*                             pMapped{ nullptr };
-        if ( pBuffer == nullptr || isHrSuccess( pBuffer->Map( 0, &readRange, &pMapped ), "Map" ) == false || pMapped == nullptr )
-        {
-            SW_LOG_ERROR_ID( "D3D12RHIDevice.TakeTextureReadbackFailedMapReadback", "takeTextureReadback: failed to map the readback buffer of ticket %#", ticket._serial );
+            // 링은 영속 매핑이다. 읽을 범위로 한 번 더 Map 해 CPU 캐시를 무효화하고(중첩 Map 은 참조를 센다) 그 주소에서 읽는다.
+            D3D12RHIDevice::D3D12StagingRing& ring    = _readbackRing;
+            ID3D12Resource* const             pBuffer = ring.getSpanBuffer( record._span )._resource.Get();
+            const D3D12_RANGE                 readRange{ static_cast<SIZE_T>( record._footprint.Offset ),
+                                         static_cast<SIZE_T>( record._footprint.Offset + static_cast<uint64>( record._footprint.Footprint.RowPitch ) * record._rowCount ) };
+            void*                             pMapped{ nullptr };
+            if ( pBuffer == nullptr || isHrSuccess( pBuffer->Map( 0, &readRange, &pMapped ), "Map" ) == false || pMapped == nullptr )
+            {
+                SW_LOG_ERROR_ID( "D3D12RHIDevice.TakeTextureReadbackFailedMapReadback", "takeTextureReadback: failed to map the readback buffer of ticket %#", ticket._serial );
+                RHITextureTransferDriver::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
+                return false;
+            }
+            outBytes.assign( record._layout._sizeBytes, 0 );
+            const uint32 copyRowBytes = MathUtil::min( record._layout._rowBytes, static_cast<uint32>( record._rowSize ) );
+            for ( uint32 row = 0; row < record._rowCount; ++row )
+            {
+                Memory::copy( outBytes.data() + static_cast<uint64>( row ) * record._layout._rowBytes,
+                              static_cast<const uint8*>( pMapped ) + record._footprint.Offset + static_cast<uint64>( row ) * record._footprint.Footprint.RowPitch, copyRowBytes );
+            }
+            D3D12_RANGE noWrite{ 0, 0 };
+            pBuffer->Unmap( 0, &noWrite );
             RHITextureTransferDriver::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
-            return false;
-        }
-        outBytes.assign( record._layout._sizeBytes, 0 );
-        const uint32 copyRowBytes = MathUtil::min( record._layout._rowBytes, static_cast<uint32>( record._rowSize ) );
-        for ( uint32 row = 0; row < record._rowCount; ++row )
-        {
-            Memory::copy( outBytes.data() + static_cast<uint64>( row ) * record._layout._rowBytes,
-                          static_cast<const uint8*>( pMapped ) + record._footprint.Offset + static_cast<uint64>( row ) * record._footprint.Footprint.RowPitch, copyRowBytes );
-        }
-        D3D12_RANGE noWrite{ 0, 0 };
-        pBuffer->Unmap( 0, &noWrite );
-        RHITextureTransferDriver::releaseTakenReadback( ring.getAllocator(), std::move( record._span ) );
-        if ( record._bDepth != SW_FALSE )
-            convertRHIDepth24ToFloat( outBytes.data(), record._layout._width * record._layout._height );
-        return true;
+            if ( record._bDepth != SW_FALSE )
+                convertRHIDepth24ToFloat( outBytes.data(), record._layout._width * record._layout._height );
+            return true;
+        } );
     }
 
     void D3D12RHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
-        if ( ticket._deviceGeneration != _transferSerials.getGeneration() )
-            return;
-        D3D12RHIDevice::TextureReadbackRecord record;
-        if ( _readbackTable.take( ticket._serial, record ) == false )
-            return; // 업로드 티켓이거나 이미 가져감 · 버림이다 — 계약상 아무 일도 하지 않는다
         // 복사가 아직 GPU 에서 도는 중이면 구간에 시리얼을 붙여 워터마크가 지난 뒤에 돌아오게 한다(Vulkan 과 같은 꼬리).
-        RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( record._span ), _transferSerials, ticket._serial );
+        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, [this, ticket]( D3D12RHIDevice::TextureReadbackRecord& record )
+        { RHITextureTransferDriver::releaseDiscardedReadback( _readbackRing.getAllocator(), std::move( record._span ), _transferSerials, ticket._serial ); } );
     }
 
     RHITransferSubmit D3D12RHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )

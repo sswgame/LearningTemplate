@@ -15,6 +15,7 @@
 #include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/RHIVertexAttributeFormat.h"
+#include "Engine/Graphics/RHI/Transfer/RHITextureTransferDriver.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -418,70 +419,58 @@ namespace sw
 
     AsyncLoadState D3D11RHIDevice::pollTransfer( RHITransferTicket ticket )
     {
-        const AsyncLoadState status = _transferSerials.classify( ticket );
-        if ( status != AsyncLoadState::Pending || _immediateContext.isValid() == false )
-            return status;
-        // 즉시 컨텍스트에 묻는다(플래그 0 이라 명령을 GPU 로 내보낸다). 프레임을 돌리지 않아도 되풀이하면 끝에 이른다.
+        return RHITextureTransferDriver::pollTransfer( _transferSerials, ticket, [this]()
         {
+            if ( _immediateContext.isValid() == false )
+                return false;
+            // 즉시 컨텍스트에 묻는다(플래그 0 이라 명령을 GPU 로 내보낸다).
             const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
             retireFinishedTransfers( context );
-        }
-        return _transferSerials.classify( ticket );
+            return true;
+        } );
     }
 
     bool D3D11RHIDevice::takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes )
     {
-        if ( pollTransfer( ticket ) != AsyncLoadState::Ready )
+        return RHITextureTransferDriver::takeReadback( pollTransfer( ticket ), _readbackTable, ticket, getBackendName(), [this, ticket, &outBytes]( const D3D11RHIDevice::TextureReadbackRecord& readback )
         {
-            SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackTicketNotCompleted", "takeTextureReadback: ticket %# has not completed", ticket._serial );
-            return false;
-        }
-        D3D11RHIDevice::TextureReadbackRecord readback;
-        if ( _readbackTable.take( ticket._serial, readback ) == false )
-        {
-            SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackTicketNotPending", "takeTextureReadback: ticket %# is not a pending texture readback (an upload ticket, or already taken or discarded)", ticket._serial );
-            return false;
-        }
-
-        // 이벤트 쿼리가 복사 뒤를 지났으므로 GPU 는 끝났다. 그래도 `D3D11_MAP_FLAG_DO_NOT_WAIT` 는 쓰지 않는다 — 런타임 · 드라이버의 자원 사용 추적이
-        // 쿼리 완료보다 늦게 풀려, 끝난 복사인데도 `DXGI_ERROR_WAS_STILL_DRAWING` 이 나온다(Release · Debug 의 면 되읽기에서 열 번에 몇 번).
-        // 기다리는 Map 은 그 추적만 맞추고 곧 돌아온다. 잠금은 Map 과 Unmap 호출에만 잡는다. Map 이 준 포인터는 Unmap 까지 어느 스레드에서 읽어도 되는 CPU 메모리이고, 이 스테이징은 표에서 꺼낸
-        // 이 읽기만 가지므로 사이에 다른 스레드가 내는 즉시 컨텍스트 명령이 건드리지 않는다. 행 복사(4K RGBA16F 면 60 MiB 남짓)가 잠금 밖이라
-        // 렌더 스레드의 ExecuteCommandList · Present 가 그 복사를 기다리지 않는다.
-        D3D11_MAPPED_SUBRESOURCE mapped{};
-        {
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            const HRESULT                           hr      = context->Map( readback._staging.Get(), 0, D3D11_MAP_READ, 0, &mapped );
-            if ( FAILED( hr ) || mapped.pData == nullptr )
+            // 이벤트 쿼리가 복사 뒤를 지났으므로 GPU 는 끝났다. 그래도 `D3D11_MAP_FLAG_DO_NOT_WAIT` 는 쓰지 않는다 — 런타임 · 드라이버의 자원 사용 추적이
+            // 쿼리 완료보다 늦게 풀려, 끝난 복사인데도 `DXGI_ERROR_WAS_STILL_DRAWING` 이 나온다(Release · Debug 의 면 되읽기에서 열 번에 몇 번).
+            // 기다리는 Map 은 그 추적만 맞추고 곧 돌아온다. 잠금은 Map 과 Unmap 호출에만 잡는다. Map 이 준 포인터는 Unmap 까지 어느 스레드에서 읽어도 되는 CPU 메모리이고, 이 스테이징은 표에서 꺼낸
+            // 이 읽기만 가지므로 사이에 다른 스레드가 내는 즉시 컨텍스트 명령이 건드리지 않는다. 행 복사(4K RGBA16F 면 60 MiB 남짓)가 잠금 밖이라
+            // 렌더 스레드의 ExecuteCommandList · Present 가 그 복사를 기다리지 않는다.
+            D3D11_MAPPED_SUBRESOURCE mapped{};
             {
-                SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackMapStagingTexture", "takeTextureReadback: Map of the staging texture failed hr=0x%# for a completed ticket %#", static_cast<uint32>( hr ), ticket._serial );
-                return false;
+                const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+                const HRESULT                           hr      = context->Map( readback._staging.Get(), 0, D3D11_MAP_READ, 0, &mapped );
+                if ( FAILED( hr ) || mapped.pData == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackMapStagingTexture", "takeTextureReadback: Map of the staging texture failed hr=0x%# for a completed ticket %#", static_cast<uint32>( hr ), ticket._serial );
+                    return false;
+                }
             }
-        }
-        outBytes.assign( readback._sizeBytes, 0 );
-        const uint32 rowCount = readback._sizeBytes / readback._rowBytes;
-        for ( uint32 row = 0; row < rowCount; ++row )
-        {
-            Memory::copy( outBytes.data() + static_cast<uint64>( row ) * readback._rowBytes,
-                          static_cast<const uint8*>( mapped.pData ) + static_cast<uint64>( row ) * mapped.RowPitch, readback._rowBytes );
-        }
-        {
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            context->Unmap( readback._staging.Get(), 0 );
-        }
-        if ( readback._bDepth != SW_FALSE )
-            convertRHIDepth24ToFloat( outBytes.data(), readback._width * readback._height );
-        return true;
+            outBytes.assign( readback._sizeBytes, 0 );
+            const uint32 rowCount = readback._sizeBytes / readback._rowBytes;
+            for ( uint32 row = 0; row < rowCount; ++row )
+            {
+                Memory::copy( outBytes.data() + static_cast<uint64>( row ) * readback._rowBytes,
+                              static_cast<const uint8*>( mapped.pData ) + static_cast<uint64>( row ) * mapped.RowPitch, readback._rowBytes );
+            }
+            {
+                const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+                context->Unmap( readback._staging.Get(), 0 );
+            }
+            if ( readback._bDepth != SW_FALSE )
+                convertRHIDepth24ToFloat( outBytes.data(), readback._width * readback._height );
+            return true;
+        } );
     }
 
     void D3D11RHIDevice::discardTextureReadback( RHITransferTicket ticket )
     {
-        if ( ticket._deviceGeneration != _transferSerials.getGeneration() )
-            return;
         // 진행 중인 복사가 쓰는 스테이징은 COM 참조가 GPU 가 끝날 때까지 붙들어 준다. 표에서 빼고 참조를 놓으면 된다.
         // 링 구간 꼬리(`RHITextureTransferDriver::releaseDiscardedReadback`)를 쓰지 않는 까닭: D3D11 은 텍스처를 버퍼로 복사하지 못해 되읽기마다 스테이징 텍스처다 — 다시 쓸 구간이 없다.
-        D3D11RHIDevice::TextureReadbackRecord readback;
-        (void)_readbackTable.take( ticket._serial, readback ); // 없으면 업로드 티켓이거나 이미 가져감 · 버림이다 — 계약상 아무 일도 하지 않는다
+        RHITextureTransferDriver::discardReadback( _transferSerials, _readbackTable, ticket, []( D3D11RHIDevice::TextureReadbackRecord& ) {} );
     }
 
     RHITransferSubmit D3D11RHIDevice::submitTextureReadbackNative( const RHICheckedTextureReadback& checked )
