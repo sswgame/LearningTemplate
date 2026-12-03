@@ -7,7 +7,12 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryBackend.h"
 
+#if defined( SW_PLATFORM_WINDOWS )
+    #include "Core/Foundation/PlatformOSHeaders.h" // SecureZeroMemory
+#endif
+
 #include <cstdio>
+#include <cstring>
 
 namespace sw
 {
@@ -290,12 +295,21 @@ namespace sw
 
     void Memory::wipe( void* pDestination, size_t size )
     {
-        // volatile - 곧 버릴 값을 덮는 쓰기를 컴파일러가 지우지 못하게 한다.
-        volatile uint8* pByte = static_cast<volatile uint8*>( pDestination );
-        for ( size_t index = 0; index < size; ++index )
-        {
-            pByte[index] = 0;
-        }
+        if ( pDestination == nullptr || size == 0 )
+            return;
+        // 바이트마다 volatile 로 쓰면 패킷마다 지우는 길에서 느려 플랫폼이 지우기를 보장하는 함수를 쓴다.
+#if defined( SW_PLATFORM_WINDOWS )
+        SecureZeroMemory( pDestination, size ); // RtlSecureZeroMemory 인라인. 문서: 컴파일러가 지우지 않는다
+#elif defined( SW_PLATFORM_LINUX )
+        explicit_bzero( pDestination, size ); // glibc 2.25+ <string.h>. 그보다 옛 glibc 는 여기서 컴파일 오류로 멈춘다
+#elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+        // Android bionic 은 explicit_bzero 가 없고 memset_explicit 는 API 34 부터다(하한 29). 웹은 확인한 보장 함수가 없다.
+        // volatile 함수 포인터는 컴파일러가 대상이 memset 인지 알 수 없어 호출을 지우지 못한다(OpenSSL OPENSSL_cleanse 와 같은 방법). 인라인 asm 을 쓰지 않아 wasm 에서도 빌드된다.
+        static void* ( *const volatile s_pSetMemory )( void*, int, size_t ) = std::memset;
+        s_pSetMemory( pDestination, 0, size );
+#else
+    #error "Memory::wipe: 지우기를 보장하는 함수를 고르지 않은 플랫폼"
+#endif
     }
 
     void* Memory::set( void* pDestination, uint8 value, size_t size )

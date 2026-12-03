@@ -3,6 +3,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBackend.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -12,7 +13,7 @@
 
 /**
  * @file TestMemoryBench.cpp
- * @brief 힙 백엔드(`MemoryBackend::allocate` · `free`) 한 번의 비용(ns)입니다. 시간 문턱은 두지 않고 값을 로그(`MemoryBenchTest.AllocateFreeCost`)로 남긴다.
+ * @brief 힙 백엔드(`MemoryBackend::allocate` · `free`) 한 번과 `Memory::wipe` 의 비용(ns)입니다. 시간 문턱은 두지 않고 값을 로그(`MemoryBenchTest.AllocateFreeCost` · `MemoryBenchTest.WipeCost`)로 남긴다.
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=MemoryBenchTest.*` 5 번, 줄마다 중앙값.
  *          판정(설계 "출하 할당기와 컨테이너 복잡도" ①): 시나리오의 프레임당 할당 수 × 이 ns 가 프레임의 3 % 이상이거나, 8 스레드 ns 가 1 스레드의 3 배 이상이면서
  *          워커 할당이 프레임당 1000 번 이상이면 ② 로 간다.
@@ -151,4 +152,23 @@ SW_TEST_CASE( MemoryBenchTest, AllocateFreeCost, ._tags = "bench", ._disabledRea
         }
     }
     SW_EXPECT_EQUAL( measuredCount, static_cast<uint32>( SW_COUNT_OF( kArrShape ) * SW_COUNT_OF( kArrSize ) * SW_COUNT_OF( kArrThreadCount ) ) );
+}
+
+/**
+ * @brief [MemoryBenchTest] `Memory::wipe` 로 1200 B(게임 패킷 하나)를 10 만 번 지우는 비용입니다(1000 번의 ns). 옛 판(바이트마다 volatile 쓰기)과 같은 줄로 견준다.
+ * @details 지운 바이트는 읽지 않는다. 지우기가 남는지는 플랫폼 함수(SecureZeroMemory · explicit_bzero · volatile 함수 포인터 memset)가 보장한다.
+ */
+SW_TEST_CASE( MemoryBenchTest, WipeCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    static constexpr size_t kPacketSize = 1200;
+    uint8                   arrPacket[kPacketSize];
+    Memory::set( arrPacket, 0xA5, kPacketSize );
+    const Stopwatch watch;
+    for ( uint32 op = 0; op < MemoryBenchInternal::kOpsPerThread; ++op )
+    {
+        Memory::wipe( arrPacket, kPacketSize );
+    }
+    const int64 nanosPer1000 = watch.getElapsed().toNanoseconds() * 1000 / static_cast<int64>( MemoryBenchInternal::kOpsPerThread );
+    SW_LOG_INFO_ID( "MemoryBenchTest.WipeCost", "wipe %# B: %# ns per 1000", kPacketSize, nanosPer1000 );
+    SW_EXPECT_TRUE( nanosPer1000 >= 0 );
 }
