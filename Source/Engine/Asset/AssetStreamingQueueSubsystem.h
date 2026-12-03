@@ -1,6 +1,7 @@
 #pragma once
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/deque.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
 #include "Core/Subsystem/Subsystem.h"

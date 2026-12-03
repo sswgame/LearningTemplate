@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"

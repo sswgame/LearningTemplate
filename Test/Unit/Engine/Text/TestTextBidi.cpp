@@ -1,6 +1,7 @@
 // TextBidiTest — 양방향 수준 해석과 눈에 보이는 순서(UAX #9: 강한 문자 · 숫자 · 중립 · 덮어쓰기 · 괄호 거울). 연결형이 없는 히브리어로 본다(nogpu).
 // 배치(`TextLayoutEngine`)가 줄마다 뒤집고 괄호를 거울 글리프로 그리는지는 가짜 래스터라이저로 본다 — 글자 0.5 em · 공백 0.25 em, 크기 10 이면 글자 5 · 공백 2.5.
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"

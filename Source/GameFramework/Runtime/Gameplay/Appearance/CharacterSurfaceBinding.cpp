@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Character/Fit/CharacterSurfaceState.h"

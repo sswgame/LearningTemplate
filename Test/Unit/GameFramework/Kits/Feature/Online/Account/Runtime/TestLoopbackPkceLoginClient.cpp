@@ -2,6 +2,7 @@
 // code_challenge = base64url(SHA-256(code_verifier)) 의 짝, 티켓 모양(`id_token|nonce` · `access_token`), 거절 · 실패 · 시한. 브라우저는 가짜(주소를 적는다)이고 리다이렉트는 테스트의
 // HTTP 클라이언트가, 토큰 주소는 루프백 망의 가짜 서버가 맡는다. SHA-256 은 가짜 요약이다(짝만 본다). 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Network/Transport/StreamTransportDesc.h"

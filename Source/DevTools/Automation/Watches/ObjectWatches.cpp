@@ -12,6 +12,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 

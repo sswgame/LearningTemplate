@@ -2,6 +2,7 @@
 // 기간, 통계와 연결된 보드, 접속한 계정의 통계 메모리, 업적 한 번, 시즌 정산(순위 · 보상 · 다시 돌기 · 도중 실패 · 페이지 · 예약 작업).
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Time/IClock.h"
 

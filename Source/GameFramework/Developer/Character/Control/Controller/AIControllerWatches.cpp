@@ -6,6 +6,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Navigation/INavMover.h"
 #include "Engine/Object/Component/SceneComponent.h"

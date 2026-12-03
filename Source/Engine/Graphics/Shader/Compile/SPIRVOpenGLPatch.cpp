@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Shader/Compile/SPIRVOpenGLPatch.h"
 
 #include "Core/Container/unordered_set.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
 

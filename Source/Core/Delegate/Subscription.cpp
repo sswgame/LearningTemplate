@@ -10,10 +10,50 @@
 
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/SpinLock.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
 {
+    /**
+     * @class SubscriptionControl
+     * @brief 출처 하나의 구독 목록과 그 잠금을 든 제어 블록입니다. 출처가 첫 구독을 낼 때 한 번 할당합니다(구독 없는 출처는 할당 0).
+     * @details 참조 수 = 출처 1 + 블록을 가리키는 구독 수. 마지막 참조가 블록을 지운다. 칸은 `Subscription` · `SubscriptionSource` 만 만진다.
+     *          정의는 이 파일에만 둔다. 구독 · 출처는 포인터만 들어 헤더가 SpinLock 을 끌어오지 않는다.
+     */
+    class SubscriptionControl final
+    {
+    public:
+        SubscriptionControl() noexcept = default;
+
+        SubscriptionControl( const SubscriptionControl& )            = delete;
+        SubscriptionControl& operator=( const SubscriptionControl& ) = delete;
+        SubscriptionControl( SubscriptionControl&& )                 = delete;
+        SubscriptionControl& operator=( SubscriptionControl&& )      = delete;
+
+    private:
+        friend class Subscription;
+        friend class SubscriptionSource;
+
+        /** @brief 참조 하나를 놓습니다. 마지막 참조면 블록을 지웁니다. */
+        void releaseReference() noexcept;
+        /** @brief @p subscription 이 목록에 올라 있으면 true 입니다. 잠금을 쥐고 부릅니다. */
+        bool isLinkedLocked( const Subscription& subscription ) const noexcept;
+        /** @brief @p subscription 을 목록에서 빼고 id 를 지웁니다. 잠금을 쥐고 부릅니다. */
+        void unlinkLocked( Subscription& subscription ) noexcept;
+        /** @brief 목록의 구독을 모두 무효화합니다(해제는 부르지 않는다). 잠금을 쥐고 부릅니다. */
+        void unlinkAllLocked() noexcept;
+        /** @brief 이 블록의 해제가 다른 스레드에서 끝날 때까지 기다립니다. 이 스레드가 안에 든 해제 @p ownReleaseCount 개는 기다리지 않습니다. */
+        void waitForReleases( uint32 ownReleaseCount ) noexcept;
+
+    private:
+        SpinLock            _lock;                ///< 아래 칸과 구독의 `_pPrevious` · `_pNext` · `_id` 를 지킨다
+        SubscriptionSource* _pSource{ nullptr };  ///< 구독을 낸 출처. 닫히면 nullptr
+        Subscription*       _pHead{ nullptr };    ///< 살아 있는 구독의 침입형 목록 머리
+        atomic<uint32>      _refCount{ 1 };       ///< 출처 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
+        atomic<uint32>      _releasingCount{ 0 }; ///< 잠금 밖 `releaseSubscription` 안에 있는 구독 수. 맨 위 비트는 닫는 쪽이 기다린다는 표시(서 있을 때만 해제가 깨운다)
+    };
+
     namespace
     {
         /** @brief `_releasingCount` 의 맨 위 비트 — 닫는 쪽이 기다리고 있다. 해제는 이 비트가 서 있을 때만 깨운다(평소 해제에 시스템 콜이 없다). */

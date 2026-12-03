@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include <algorithm>
 

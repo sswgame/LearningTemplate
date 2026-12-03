@@ -1,6 +1,7 @@
 // TextMeasureCache — 두 세대 교대: 상한 근처에서 전체를 비우지 않고, 자주 쓰는 항목이 남고, 항목 수가 세대 용량의 두 배를 넘지 않는다. 계측 칸에 센 값이 맞고,
 // 해시가 부딪힌 다른 글은 적중이 아니다. `TextLayoutEngine::measure` 가 이 캐시를 쓰는지는 가짜 래스터라이저로 본다(nogpu).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/String/StringUtil.h"

@@ -1,5 +1,6 @@
 // InputMapSourceList — 입력 맵 묶음: 차례대로 쌓기, 레이어 겹침, 차이(덮기 · 지우기), 재배치 우선순위, 파일별 저장 글, 저장소의 모든 게임 묶음(nogpu).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"

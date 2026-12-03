@@ -4,6 +4,7 @@
 
 #include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Reflection/ReflectionValidation.h"

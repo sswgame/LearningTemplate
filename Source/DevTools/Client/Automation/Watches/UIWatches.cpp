@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Config/GameTimeScaleSubsystem.h"
 #include "Engine/Foundation/EngineSubsystems.h"

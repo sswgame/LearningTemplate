@@ -1,5 +1,6 @@
 // 씬 상태 해시 — 컴포넌트가 접는 상태(회전 · 리플렉션 상태 칸), 실수 정규화(-0.0 · NaN), 순회 순서와 무관한 정렬(NaN 이 있어도).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Duration.h"

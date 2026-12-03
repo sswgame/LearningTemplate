@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Core/Container/deque.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Reflection/IContainerWrapper.h"

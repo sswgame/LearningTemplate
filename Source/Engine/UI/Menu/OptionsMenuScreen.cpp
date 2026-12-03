@@ -4,6 +4,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Input/InputSubsystem.h"

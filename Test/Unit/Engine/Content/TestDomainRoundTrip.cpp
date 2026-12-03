@@ -1,5 +1,6 @@
 // 같은 상대 경로가 두 도메인(common · game)에 있을 때 도메인을 비우거나 정해 읽고 고친다 — 연 도메인의 파일만 바뀐다(R3 · R4 · R7).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"

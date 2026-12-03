@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Foundation/expected.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/EngineMinimal.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"

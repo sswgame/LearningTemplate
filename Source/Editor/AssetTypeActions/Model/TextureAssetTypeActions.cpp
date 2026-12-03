@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/File/PathText.h"
+
 #include "Editor/AssetTypeActions/EditorAssetThumbnailRenderer.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Commands/Asset/EditorAssetCommands.h"

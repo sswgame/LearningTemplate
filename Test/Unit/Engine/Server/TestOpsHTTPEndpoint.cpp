@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"

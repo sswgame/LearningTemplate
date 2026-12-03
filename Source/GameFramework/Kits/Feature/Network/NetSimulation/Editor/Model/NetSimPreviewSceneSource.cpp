@@ -2,6 +2,8 @@
 
 #include "GameFramework/Kits/Feature/Network/NetSimulation/Editor/Model/NetSimPreviewSceneSource.h"
 
+#include "Core/String/fixed_string.h"
+
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 

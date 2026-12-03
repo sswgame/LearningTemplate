@@ -1,6 +1,7 @@
 // LoginLogicTest — 로그인 서비스(메모리 저장소, 가짜 암호 · 가짜 제공자): 시도 제한(가입 포함), 빌드 버전, 이벤트와 접속 테이블, 중복 로그인, 끊김과 재접속, 다른 서버가 민 세션,
 // 외부 로그인과 연동, 디렉터리(접속한 계정만 · 이름 바뀜), 게임 티켓. 저장 규칙은 LoginStoreLogicTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Concurrency/atomic.h"
 #include "Core/Hash/Hash.h"
