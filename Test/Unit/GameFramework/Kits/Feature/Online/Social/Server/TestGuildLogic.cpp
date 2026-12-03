@@ -223,13 +223,12 @@ namespace
 
         void grant( AccountID accountID, int64 amount, string_view assetID = "cur.gold" )
         {
-            LedgerTransferRequest request;
+            LedgerTransferRequest request{ getAllTransferablePolicy() };
             request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#/%#", assetID, accountID, amount );
             request._journalKey = string( journalKey.view() );
             request._reason     = "test.grant";
-            request._pPolicy    = &getAllTransferablePolicy();
             LedgerTransferResult result;
             SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
         }
@@ -1125,7 +1124,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
         StringBuilder<constant::buffer::kMax64> assetIDBuilder;
         assetIDBuilder.appendFormat( "item.a%03d", index );
         const string          assetID( assetIDBuilder.view() );
-        LedgerTransferRequest request;
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), LedgerAssetID::parseOrEmpty( assetID ), 1 + index );
         StringBuilder<constant::buffer::kMax64> journalKey;
         journalKey.appendFormat( "test/storage/%#", assetID );
@@ -1191,7 +1190,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
         StringBuilder<constant::buffer::kMax64> assetIDBuilder;
         assetIDBuilder.appendFormat( "item.b%#", 100 + index );
         const string          assetID( assetIDBuilder.view() );
-        LedgerTransferRequest request;
+        LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", ServiceKeyUtil::makeHex64( guildID ) ), LedgerAssetID::parseOrEmpty( assetID ), 1 );
         StringBuilder<constant::buffer::kMax64> journalKey;
         journalKey.appendFormat( "test/storage/%#", assetID );
@@ -1337,7 +1336,7 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionBurnsEveryShareRecordPastOnePage )
     StringBuilder<constant::buffer::kMax64> tokenBuilder;
     tokenBuilder.appendFormat( "%#.%#", ServiceKeyUtil::makeHex64( guildID ), ServiceKeyUtil::makeHex64( kLastDepositor ) );
     const string          token( tokenBuilder.view() );
-    LedgerTransferRequest request;
+    LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
     request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeEscrow( "guild", token ), LedgerAssetID::parseOrEmpty( "cur.gem" ), 7 );
     request._journalKey = "test/share.last";
     request._reason     = "test.grant";

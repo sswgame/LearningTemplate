@@ -16,14 +16,14 @@ namespace
     constexpr uint64      kBob   = 202;
     constexpr const utf8* kGold  = "gold";
 
-    sw::LedgerTransferRequest makeMove( const sw::LedgerHolder& from, const sw::LedgerHolder& to, int64 amount, sw::string_view journalKey )
+    /** @brief @p request(기본은 상한 없는 테스트 정책)에 금 다리 하나를 채웁니다. */
+    sw::LedgerTransferRequest makeMove( const sw::LedgerHolder& from, const sw::LedgerHolder& to, int64 amount, sw::string_view journalKey,
+                                        sw::LedgerTransferRequest request = sw::LedgerTransferRequest{ sw::test::OpenLedgerPolicy::get() } )
     {
-        sw::LedgerTransferRequest request;
         request.addPosting( from, to, sw::LedgerAssetID::parseOrEmpty( kGold ), amount );
         request._journalKey = sw::string( journalKey );
         request._reason     = "test.move";
         request._time       = sw::UnixMilliseconds{ 1700000000000ll };
-        request._pPolicy    = &sw::test::OpenLedgerPolicy::get();
         return request;
     }
 
@@ -130,14 +130,14 @@ SW_TEST_CASE( LedgerTest, CapAndInvalidRequests )
     sw::MemoryServiceDatabase database;
     sw::LedgerTransferResult  result;
     const GoldCapPolicy       policy;
-    sw::LedgerTransferRequest overCap = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 51, "test/grant.cap" );
-    overCap._pPolicy                  = &policy;
+    const sw::LedgerTransferRequest overCap =
+        makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 51, "test/grant.cap", sw::LedgerTransferRequest{ policy } );
     SW_EXPECT_TRUE( move( database, overCap, result ) == sw::LedgerResult::CapExceeded );
     SW_EXPECT_EQUAL( int64( 0 ), readGold( database, kAlice ) );
 
-    // 정책 없이 계정으로 들어오는 이동은 상한을 볼 수 없어 거절한다
-    sw::LedgerTransferRequest noPolicy = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 51, "test/grant.nopolicy" );
-    noPolicy._pPolicy                  = nullptr;
+    // 정책 없이 만든 요청(맡김 · 소각용)은 계정에 넣지 못한다. 상한을 볼 수 없기 때문이다
+    const sw::LedgerTransferRequest noPolicy =
+        makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 51, "test/grant.nopolicy", sw::LedgerTransferRequest::makeWithoutPolicy() );
     SW_EXPECT_TRUE( move( database, noPolicy, result ) == sw::LedgerResult::Invalid );
     SW_EXPECT_TRUE( result._failedPostingIndex == 0 );
     SW_EXPECT_EQUAL( int64( 0 ), readGold( database, kAlice ) );

@@ -174,7 +174,7 @@ namespace sw
         const bool         bEscrow = message._fundingHolder._kind != LedgerHolderKind::Mint && message._listAttachment.empty() == false;
         if ( bEscrow )
         {
-            LedgerTransferRequest request;
+            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy(); // 첨부는 맡김으로만 간다
             if ( LedgerJournalKey::makeFromToken( "mail.send", ServiceMailInternal::makeMailToken( mailKey ), request._journalKey ) == false )
                 return LedgerResult::Invalid;
             request._reason           = "mail.send";

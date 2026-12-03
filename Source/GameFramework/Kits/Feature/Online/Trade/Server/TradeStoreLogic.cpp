@@ -289,7 +289,7 @@ namespace sw
             }
 
             ServiceTransaction transaction;
-            SettlementStage    settlement;
+            SettlementStage    settlement{ LedgerTransferRequest{ _ledgerPolicy } };
             if ( next._state == TradeState::Open && next.isBothConfirmed() )
             {
                 const TradeServiceResult settled = stageSettlement( tradeID, command, now, next, transaction, settlement, outLedger );
@@ -470,7 +470,6 @@ namespace sw
         if ( TradeStoreLogicInternal::makeJournalKey( tradeID, request._journalKey ) == false )
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
         request._reason         = "trade.settle";
-        request._pPolicy        = &_ledgerPolicy;
         request._time           = now;
         request._instigatorKind = LedgerInstigatorKind::Player;
         request._instigatorID   = command._instigatorID; // 마지막 확정이다. 분개는 두 계정 모두의 내역에 들어간다

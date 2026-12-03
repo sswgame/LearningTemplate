@@ -76,17 +76,6 @@ namespace sw
         const int32 methodIndex  = AdminMethod::toIndex( method );
         _mapCallToRecord[callID] = record;
 
-        AdminCommand command;
-        command._request       = request;
-        command._pPolicy       = _pLedgerPolicy; // 저장소가 없으면(`initialize` 앞) 아래에서 거절한다
-        command._pNameIndex    = _settings._pNameIndex;
-        command._sanctionLimit = _settings._sanctionLimit;
-        command._adminID       = adminID;
-        command._keyHigh       = idempotencyKey.getHigh();
-        command._keyLow        = idempotencyKey.getLow();
-        command._now           = now;
-        command._method        = method;
-
         AdminServiceResult refused{ AdminResult::Ok };
         if ( _store.hasStore() == false )
             refused = AdminServiceResult::fail( OnlineError::kUnavailable );
@@ -99,6 +88,16 @@ namespace sw
             respondCall( callID, refused, AdminReply{} );
             return;
         }
+        SW_ASSERT( _pLedgerPolicy != nullptr ); // 저장소가 있으면 `initialize` 를 지났다
+        AdminCommand command{ *_pLedgerPolicy };
+        command._request       = request;
+        command._pNameIndex    = _settings._pNameIndex;
+        command._sanctionLimit = _settings._sanctionLimit;
+        command._adminID       = adminID;
+        command._keyHigh       = idempotencyKey.getHigh();
+        command._keyLow        = idempotencyKey.getLow();
+        command._now           = now;
+        command._method        = method;
         _store.submit( [command]( IServiceStoreConnection& connection )
         {
             ServiceStoreCallResult<AdminServiceResult, AdminReply> done;

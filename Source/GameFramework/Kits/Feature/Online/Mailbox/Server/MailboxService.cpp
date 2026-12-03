@@ -27,8 +27,8 @@ namespace sw
         /** @brief 저장소 스레드가 쓰는 요청 쪽 값입니다. 복사한 값이며 서비스 멤버를 건드리지 않습니다. */
         struct MailboxCallInput
         {
-            vector<ServiceMailCampaign> _listCampaign{};     ///< 목록 첫 페이지에 끼울 활성 캠페인이다
-            const ILedgerPolicy*        _pPolicy{ nullptr }; ///< 서비스의 `_pLedgerPolicy` 다. 맡길 때 단언했다
+            const ILedgerPolicy&        _policy;         ///< 서비스의 `_pLedgerPolicy` 다. 참조 멤버라 `MailboxCallInput input{ policy };` 로만 만든다
+            vector<ServiceMailCampaign> _listCampaign{}; ///< 목록 첫 페이지에 끼울 활성 캠페인이다
             AccountID                   _accountID{ kInvalidAccountID };
             UnixMilliseconds            _now{};
             Duration                    _claimedRetention{};
@@ -58,7 +58,7 @@ namespace sw
                 claimInput._accountID                    = input._accountID;
                 claimInput._now                          = input._now;
                 claimInput._claimedRetention             = input._claimedRetention;
-                const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, *input._pPolicy, outReply );
+                const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, input._policy, outReply );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
             }
@@ -66,7 +66,7 @@ namespace sw
             static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& request, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
                 (void)request;
-                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._maxClaimAllCount, input._maxClaimAllScanCount, *input._pPolicy, outReply );
+                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._maxClaimAllCount, input._maxClaimAllScanCount, input._policy, outReply );
             }
 
             static MailboxServiceResult run( MailboxMethod::Delete, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
@@ -275,8 +275,7 @@ namespace sw
             return;
         }
         SW_ASSERT( _pLedgerPolicy != nullptr ); // 저장소가 있으면 `initialize` 를 지났다
-        MailboxCallInput input;
-        input._pPolicy              = _pLedgerPolicy;
+        MailboxCallInput input{ *_pLedgerPolicy };
         input._accountID            = context._accountID;
         input._now                  = context._now;
         input._claimedRetention     = _settings._claimedRetention;

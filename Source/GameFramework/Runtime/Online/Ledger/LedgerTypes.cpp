@@ -190,6 +190,29 @@ namespace sw
             context.addError( "asset id is outside the ledger text rule [0-9a-z_.-]" );
     }
 
+    LedgerTransferRequest::LedgerTransferRequest( const ILedgerPolicy& policy )
+        : LedgerTransferRequest{ &policy }
+    {
+    }
+
+    LedgerTransferRequest::LedgerTransferRequest( const ILedgerPolicy* pPolicy )
+        : _listPosting{}
+        , _journalKey{}
+        , _reason{}
+        , _memo{}
+        , _time{}
+        , _instigatorID{ 0 }
+        , _instigatorKind{ LedgerInstigatorKind::System }
+        , _bAllowDebt{ SW_FALSE }
+        , _pPolicy{ pPolicy }
+    {
+    }
+
+    LedgerTransferRequest LedgerTransferRequest::makeWithoutPolicy()
+    {
+        return LedgerTransferRequest{ static_cast<const ILedgerPolicy*>( nullptr ) };
+    }
+
     void LedgerTransferRequest::addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, const int64 amount )
     {
         _listPosting.push_back( LedgerPosting{ from, to, assetID, amount } );

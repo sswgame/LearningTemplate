@@ -47,13 +47,12 @@ namespace
     /** @brief 계정에 발행합니다. 분개 키는 자산 · 양으로 만든다(같은 키면 원장이 재생으로 막는다). */
     void grant( MemoryServiceDatabase& database, string_view assetID, int64 amount )
     {
-        LedgerTransferRequest request;
+        LedgerTransferRequest request{ test::OpenLedgerPolicy::get() };
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kBuyer ), LedgerAssetID::parseOrEmpty( assetID ), amount );
         StringBuilder<constant::buffer::kMax128> journalKey;
         journalKey.appendFormat( "test/grant/%#/%#", assetID, amount );
         request._journalKey = string( journalKey.view() );
         request._reason     = "test.grant";
-        request._pPolicy    = &test::OpenLedgerPolicy::get();
         LedgerTransferResult result;
         SW_EXPECT_TRUE( Ledger::executeTransfer( database, request, result ) == LedgerResult::Ok );
     }

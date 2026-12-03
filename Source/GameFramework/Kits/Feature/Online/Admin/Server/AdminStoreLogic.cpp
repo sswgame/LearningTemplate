@@ -109,11 +109,10 @@ namespace sw
                 if ( assetID.has_value() == false || Ledger::readBalance( connection, account, *assetID, before ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 const bool            bRefund = bGrant == false && request._bRefund == SW_TRUE;
-                LedgerTransferRequest transfer;
+                LedgerTransferRequest transfer{ command._policy };
                 transfer._journalKey     = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAdminScope( command._adminID ), command._keyHigh, command._keyLow );
                 transfer._reason         = bGrant ? "admin.grant" : ( bRefund ? "refund.revoke" : "admin.revoke" );
                 transfer._memo           = request._memo.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
-                transfer._pPolicy        = command._pPolicy;
                 transfer._time           = command._now;
                 transfer._instigatorID   = command._adminID;
                 transfer._instigatorKind = LedgerInstigatorKind::Admin;

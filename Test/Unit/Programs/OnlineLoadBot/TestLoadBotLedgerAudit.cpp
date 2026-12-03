@@ -25,12 +25,11 @@ namespace
     /** @brief 발행 → 계정 @p amount 금입니다. */
     LedgerTransferRequest makeGrant( int64 amount, string_view journalKey )
     {
-        LedgerTransferRequest request;
+        LedgerTransferRequest request{ test::OpenLedgerPolicy::get() };
         request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( kAccountID ), LedgerAssetID::parseOrEmpty( kGold ), amount );
         request._journalKey = string( journalKey );
         request._reason     = "test.grant";
         request._time       = UnixMilliseconds{ 1700000000000ll };
-        request._pPolicy    = &test::OpenLedgerPolicy::get();
         return request;
     }
 

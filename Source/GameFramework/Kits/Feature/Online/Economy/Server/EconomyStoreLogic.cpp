@@ -363,9 +363,9 @@ namespace sw
             }
 
             /** @brief 구매 분개를 찾는 요청입니다. 키, 사유, 상품만 담습니다. */
-            static LedgerTransferRequest makePurchaseProbe( const EconomyPurchaseInput& input, string_view offerID )
+            static LedgerTransferRequest makePurchaseProbe( const CurrencyCatalog& currencies, const EconomyPurchaseInput& input, string_view offerID )
             {
-                LedgerTransferRequest probe;
+                LedgerTransferRequest probe{ currencies.getLedgerPolicy() };
                 probe._journalKey = input._journalKey;
                 probe._reason     = "shop.buy";
                 probe._memo       = string( offerID );
@@ -443,7 +443,6 @@ namespace sw
                 outRequest._journalKey     = input._journalKey;
                 outRequest._reason         = "shop.buy";
                 outRequest._memo           = offer._id;
-                outRequest._pPolicy        = &currencies.getLedgerPolicy();
                 outRequest._time           = input._now;
                 outRequest._instigatorID   = input._accountID;
                 outRequest._instigatorKind = LedgerInstigatorKind::Player;
@@ -530,11 +529,11 @@ namespace sw
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::NotOnSale );
 
         // 재시도는 잔액과 한도 판정보다 먼저 지난 결과를 확인한다. 가상 화폐 분개 항목은 지금 잔액으로 짜므로 다시 짜면 처음과 다를 수 있다.
-        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, EconomyStoreLogicInternal::makePurchaseProbe( input, pOffer->_id ), input._accountID, outReply ) )
+        if ( const optional<EconomyServiceResult> replayed = EconomyStoreLogicInternal::findReplay( connection, EconomyStoreLogicInternal::makePurchaseProbe( currencies, input, pOffer->_id ), input._accountID, outReply ) )
             return EconomyStoreLogicInternal::finish( outReply, *replayed );
         return EconomyStoreLogicInternal::finish( outReply, ServiceCommitRunner::run<EconomyServiceResult>( connection, "Economy.Purchase", [&]( ServiceCommitAttempt& attempt ) -> optional<EconomyServiceResult>
         {
-            LedgerTransferRequest request;
+            LedgerTransferRequest request{ currencies.getLedgerPolicy() };
             if ( const optional<EconomyServiceResult> early = EconomyStoreLogicInternal::buildPurchaseRequest( attempt, currencies, *pOffer, input, outReply, request ) )
                 return EconomyStoreLogicInternal::finish( outReply, *early );
 
@@ -596,11 +595,10 @@ namespace sw
         if ( buyer != EconomyResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, buyer );
 
-        LedgerTransferRequest request;
+        LedgerTransferRequest request{ currencies.getLedgerPolicy() };
         if ( EconomyStoreLogicInternal::makeRedeemKey( receipt._storeName, receipt._transactionID, request._journalKey ) == false )
             return EconomyStoreLogicInternal::finish( outReply, EconomyResult::ReceiptInvalid );
         request._reason         = "iap.redeem";
-        request._pPolicy        = &currencies.getLedgerPolicy();
         request._time           = input._now;
         request._instigatorID   = input._accountID;
         request._instigatorKind = LedgerInstigatorKind::Player;
@@ -796,14 +794,13 @@ namespace sw
                 token.appendFormat( "%#.%#", notification._transactionID, next._listRefund.size() );
             else
                 token.appendFormat( "%#", notification._transactionID );
-            LedgerTransferRequest                   request;
+            LedgerTransferRequest                   request{ currencies.getLedgerPolicy() };
             StringBuilder<constant::buffer::kMax64> scope;
             scope.appendFormat( "%#%#", Internal::kRefundScopePrefix, notification._storeName );
             if ( LedgerJournalKey::makeFromToken( scope.view(), token.view(), request._journalKey ) == false )
                 return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
             request._reason               = "refund.revoke";
             request._memo                 = redeem._memo;
-            request._pPolicy              = &currencies.getLedgerPolicy();
             request._time                 = now;
             request._instigatorKind       = LedgerInstigatorKind::System;
             request._bAllowDebt           = recovery == EconomyRefundRecoveryMode::Debt ? SW_TRUE : SW_FALSE; // 빚은 환불 회수의 Debt 정책만 허용한다
@@ -881,14 +878,13 @@ namespace sw
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kUnavailable ) );
             if ( input._now - redeem._time > input._window )
                 return Internal::finish( outReply, EconomyResult::WithdrawalExpired );
-            LedgerTransferRequest                   request;
+            LedgerTransferRequest                   request{ currencies.getLedgerPolicy() };
             StringBuilder<constant::buffer::kMax64> scope;
             scope.appendFormat( "%#%#", Internal::kWithdrawScopePrefix, input._storeName );
             if ( LedgerJournalKey::makeFromToken( scope.view(), input._transactionID, request._journalKey ) == false )
                 return Internal::finish( outReply, EconomyServiceResult::fail( OnlineError::kInvalidRequest ) );
             request._reason         = "iap.withdraw";
             request._memo           = redeem._memo;
-            request._pPolicy        = &currencies.getLedgerPolicy();
             request._time           = input._now;
             request._instigatorID   = input._accountID;
             request._instigatorKind = LedgerInstigatorKind::Player;

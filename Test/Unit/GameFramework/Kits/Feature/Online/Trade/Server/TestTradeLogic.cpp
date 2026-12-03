@@ -152,20 +152,19 @@ namespace
 
         void grant( AccountID accountID, string_view assetID, int64 amount )
         {
-            LedgerTransferRequest request;
+            LedgerTransferRequest request{ test::OpenLedgerPolicy::get() };
             request.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( accountID ), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
             request._journalKey = string( journalKey.view() );
             request._reason     = "test.grant";
-            request._pPolicy    = &test::OpenLedgerPolicy::get();
             LedgerTransferResult result;
             SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
         }
 
         void spend( AccountID accountID, string_view assetID, int64 amount )
         {
-            LedgerTransferRequest request;
+            LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy();
             request.addPosting( LedgerHolder::makeAccount( accountID ), LedgerHolder::makeSink(), LedgerAssetID::parseOrEmpty( assetID ), amount );
             StringBuilder<constant::buffer::kMax128> journalKey;
             journalKey.appendFormat( "test/spend/%#/%#", accountID, assetID );

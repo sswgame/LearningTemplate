@@ -45,9 +45,8 @@ namespace
 
     AdminCommand makeAdjust( AccountID adminID, int64 amount, uint64 keyLow )
     {
-        AdminCommand command;
+        AdminCommand command{ test::OpenLedgerPolicy::get() };
         command._pNameIndex         = &kStoreLogicNameIndex;
-        command._pPolicy            = &test::OpenLedgerPolicy::get();
         command._method             = AdminMethod::AdjustAsset::kID;
         command._adminID            = adminID;
         command._keyHigh            = 1;
