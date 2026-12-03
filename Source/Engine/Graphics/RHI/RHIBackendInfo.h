@@ -300,7 +300,26 @@ namespace sw
     /** @brief 이 OS와 빌드의 백엔드 가용성과 정적 능력 테이블 조회입니다. 둘 다 `RHIBackendInfoTable` 을 읽습니다. */
     struct SW_API RHIAvailability
     {
-        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서, 맨 앞이 기본). 원본은 `Config/Engine/CookContract.json` 의 `platform_rhi_backends` 입니다. */
+        /**
+         * @brief 이 플랫폼의 기본 백엔드입니다(쿠킹 표 `platform_rhi_backends` 의 `default` 필수 칸 — 표를 읽을 때 backends 안의 이름인지 본다).
+         * @details 목록 차례로 기본을 정하지 않는다. 유니티 Graphics APIs 목록은 첫 줄이 기본이지만 표에 역할이 보이지 않는다.
+         */
+        static constexpr RHIBackend getPlatformDefaultBackend() noexcept
+        {
+#if defined( SW_PLATFORM_WINDOWS )
+            return RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_Windows;
+#elif defined( SW_PLATFORM_LINUX )
+            return RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_Linux;
+#elif defined( SW_PLATFORM_ANDROID )
+            return RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_Android;
+#elif defined( SW_PLATFORM_WEB )
+            return RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_Web;
+#else
+    #error "Unsupported platform"
+#endif
+        }
+
+        /** @brief 이 플랫폼에서 만들 수 있는 백엔드입니다(건너갈 순서). 원본은 `Config/Engine/CookContract.json` 의 `platform_rhi_backends` 입니다. */
         static span<const RHIBackend> getPlatformBackendOrder() noexcept
         {
 #define SW_RHI_BACKEND_ORDER_ROW( Backend ) RHIBackend::Backend,

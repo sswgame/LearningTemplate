@@ -251,9 +251,16 @@ class CookContractTableTest(unittest.TestCase):
         rows = [dict(row) for row in table["rhi_backends"]]
         rows[1]["command_line_name"] = rows[0]["command_line_name"]
         shared_command_name = {**table, "rhi_backends": rows}
-        for label, broken in (("default", unknown_default), ("command name", shared_command_name)):
+        platform_rows = [dict(row) for row in table["platform_rhi_backends"]]
+        platform_rows[0]["default"] = "NoSuchBackend"
+        outside_platform_default = {**table, "platform_rhi_backends": platform_rows}
+        for label, broken in (("default", unknown_default), ("command name", shared_command_name), ("platform default outside backends", outside_platform_default)):
             with self.subTest(case=label), self.assertRaises(ValueError):
                 CookContractConfig(broken)
+        # 플랫폼 기본 칸이 없으면 목록 첫 줄로 대신하지 않고 멈춘다(생성기는 KeyError 를 GeneratorError 로 바꾼다).
+        missing_rows = [{key: value for key, value in row.items() if key != "default"} for row in table["platform_rhi_backends"]]
+        with self.subTest(case="platform default missing"), self.assertRaises(KeyError):
+            CookContractConfig({**table, "platform_rhi_backends": missing_rows})
 
 
 class CMakeConstantsRoundTripTest(unittest.TestCase):

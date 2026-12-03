@@ -1,7 +1,7 @@
 <?asset guid="4248b9e805b846afb1d9485068611db6"?>
 <!--
 	깊이 프리패스와 DBuffer 데칼을 더한 모바일 포워드 파이프라인. 나머지는 forwardmobilepipeline.xml 과 같다.
-	모바일 계열(Config/Platform/Android/EngineConfig.json 의 _listRenderPipeline)의 둘째 파일이라, 팩이 DBufferDecal 을 요구하면(gamesettings.xml 의 _listRequiredRenderFeature) 이것을 그린다.
+	모바일 계열(Config/Platform/Android/EngineConfig.json 의 _listRenderPipeline)의 변형이라, 팩이 DBufferDecal 을 요구하면(gamesettings.xml 의 _listRequiredRenderFeature) 이것을 그린다.
 	데칼은 기본 패스보다 먼저 장면 깊이를 읽어야 하므로 프리패스가 든다. 언리얼 모바일 DBuffer 데칼도 깊이 프리패스(r.Mobile.EarlyZPass)를 켠다.
 	데스크톱 프리패스(forwardprepasspipeline.xml)와 달리 접촉 그림자 · 2 단계 가림의 뒤 단계는 넣지 않았다(타일 GPU 에서 전체 해상도 패스를 늘리지 않는다).
 -->

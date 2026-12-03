@@ -3,7 +3,7 @@ Scripts/generate/cook_contract.py
 
 Config/Engine/CookContract.json(쿠킹 표의 단일 출처)을 읽어 C++ 헤더(sw/config/CookContract.gen.h)를 생성합니다.
 
-생성물은 X-macro 들이다 — `SW_RHI_BACKEND_TABLE( X )` · `SW_RHI_BACKEND_ORDER_<플랫폼>( X )` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>( X )` · `SW_TARGET_EXCLUDED_GROUP_TABLE( X )`. 쓰는 쪽(ArgumentList.xxx ·
+생성물은 X-macro 들이다 — `SW_RHI_BACKEND_TABLE( X )` · `SW_RHI_BACKEND_ORDER_<플랫폼>( X )` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>( X )` · `SW_TARGET_EXCLUDED_GROUP_TABLE( X )`, 상수 `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`. 쓰는 쪽(ArgumentList.xxx ·
 RHIBackendUtil · ShaderCooker · PackCooker · AssetPaths)이 X 를 정의해 펼치므로, 줄이 늘면 그 자리들이 같이 늘어난다. Python 쿠커
 (Pack 등)는 같은 파일을 `CookContractConfig` 으로 읽는다.
 
@@ -41,6 +41,7 @@ def make_header_text(spec: CookContractConfig) -> str:
     ]
     backend_order_text = "\n\n".join(_emit_macro(f"SW_RHI_BACKEND_ORDER_{platform}", list(list_name)) for platform, list_name in spec.map_backend_order_by_platform.items())
     backend_order_text += "\n\n" + "\n\n".join(_emit_macro(f"SW_RHI_SCENARIO_BACKENDS_{platform}", list(list_name)) for platform, list_name in spec.map_scenario_backends_by_platform.items())
+    platform_default_text = "\n".join(f"#define SW_RHI_PLATFORM_DEFAULT_BACKEND_{platform} {name}" for platform, name in spec.map_default_backend_by_platform.items())
     list_exclusion_row = [f"{target}, {group}" for target, list_group in spec.map_excluded_kind_by_target.items() for group in list_group]
     list_unit_limit_row = [f"{backend.name}, {backend.stage_texture_unit_limit}" for backend in spec.list_backend if backend.stage_texture_unit_limit is not None]
     unit_limit_define_text = "\n".join(f"#define SW_STAGE_TEXTURE_UNIT_LIMIT_{backend.name} {backend.stage_texture_unit_limit}"
@@ -63,8 +64,11 @@ def make_header_text(spec: CookContractConfig) -> str:
 /** @brief 명령줄 · 설정이 백엔드를 고르지 않았을 때 쓰는 RHIBackend 열거자입니다. */
 #define SW_RHI_BACKEND_DEFAULT {spec.default_backend.name}
 
-// 플랫폼마다 이 빌드가 만들 수 있는 백엔드와 건너갈 순서입니다. 맨 앞이 그 플랫폼의 기본이고, X( Backend ) 입니다.
+// 플랫폼마다 이 빌드가 만들 수 있는 백엔드와 건너갈 순서입니다. X( Backend ) 입니다.
 {backend_order_text}
+
+// 플랫폼마다의 기본 백엔드(`default` 칸) — RHIBackend 열거자입니다.
+{platform_default_text}
 
 /**
  * @brief 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수입니다(`stage_texture_unit_limit`). X( Backend, Limit ) — 한도가 null 인 백엔드(텍스처가 고정 칸이 아니다)는 줄이 없습니다.

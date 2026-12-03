@@ -725,7 +725,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
 
 /**
  * @brief [RenderPipelineAssetTest] 파이프라인은 계열(플랫폼 · 품질 단계) 가운데 팩이 요구한 기능을 받는 첫 파일이다. 디퍼드 스위치는 계열을 디퍼드 하나로, 명령줄은 요구를 보지 않고 그 파일 그대로다
- * @details 데스크톱 계열 + DBuffer 데칼 = 프리패스 포워드, 모바일 계열 + DBuffer 데칼 = 모바일 프리패스. 변이: 요구를 보지 않으면 둘 다 계열의 첫 파일이 나와 앞 두 단언이 진다.
+ * @details 데스크톱 계열 + DBuffer 데칼 = 프리패스 포워드, 모바일 계열 + DBuffer 데칼 = 모바일 프리패스. 변이: 기본 칸을 보지 않으면 목록 첫 파일(프리패스)이 나와 첫 단언이 지고, 요구를 보지 않으면 둘째 단언이 진다.
  *          명령줄이 요구를 보면 2D 파일이 빈 판이 되어 넷째 단언이 진다. 파이프라인 폴더의 XML 이 공유 캐시 종류가 아니면 마지막 묶음이 진다(핫 리로드가 다시 읽을 캐시가 없다).
  */
 SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWithTheFeatures )
@@ -733,11 +733,13 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     const RenderPipelineFeature arrDecal[] = { RenderPipelineFeature::DBufferDecal };
 
     RenderPipelineRequest::Choice choice{};
-    choice._listFamilyPath = { "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml" };
-    SW_EXPECT_EQUAL( string( "engine/pipeline/forwardpipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 요구가 없으면 계열의 기본
+    choice._listFamilyPath = { "engine/pipeline/forwardprepasspipeline.xml", "engine/pipeline/forwardpipeline.xml" };
+    choice._defaultPath    = "engine/pipeline/forwardpipeline.xml";
+    SW_EXPECT_EQUAL( string( "engine/pipeline/forwardpipeline.xml" ), RenderPipelineRequest::choose( choice )._path ); // 요구가 없으면 목록 차례가 아니라 기본 칸
     choice._listRequiredFeature = arrDecal;
     SW_EXPECT_EQUAL( string( "engine/pipeline/forwardprepasspipeline.xml" ), RenderPipelineRequest::choose( choice )._path );
     choice._listFamilyPath             = { "engine/pipeline/forwardmobilepipeline.xml", "engine/pipeline/forwardmobileprepasspipeline.xml" };
+    choice._defaultPath                = "engine/pipeline/forwardmobilepipeline.xml";
     const RenderPipelineRequest mobile = RenderPipelineRequest::choose( choice );
     SW_EXPECT_EQUAL( string( "engine/pipeline/forwardmobileprepasspipeline.xml" ), mobile._path );
     SW_REQUIRE_TRUE( mobile._asset != nullptr );
@@ -756,6 +758,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, PipelineChoiceTakesTheFirstFamilyFileWith
     SW_EXPECT_EQUAL( string( "engine/pipeline/forward2dpipeline.xml" ), commandLine._path );
     SW_EXPECT_TRUE( commandLine._asset != nullptr );
     SW_EXPECT_FALSE( engine::getSubsystem<EngineConfig>()._render._listRenderPipeline.empty() );
+    SW_EXPECT_TRUE( engine::getSubsystem<EngineConfig>()._render._defaultRenderPipeline.isSet() );
 
     vector<const AssetTypeDef*> listType;
     AssetTypeRegistry::collectPathMatches( "engine/pipeline/forwardpipeline.xml", listType );

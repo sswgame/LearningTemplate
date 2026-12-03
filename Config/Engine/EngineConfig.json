@@ -104,6 +104,7 @@
         },
         "_rainOcclusionResolution": 512,
         "_listRenderPipeline": [ "engine/pipeline/forwardpipeline.xml", "engine/pipeline/forwardprepasspipeline.xml" ],
+        "_defaultRenderPipeline": "engine/pipeline/forwardpipeline.xml",
         "_materialQualityLevel": "High",
         "_maxShaderLOD": 600,
         "_skyClouds": {

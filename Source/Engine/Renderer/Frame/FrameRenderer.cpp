@@ -125,8 +125,19 @@ namespace sw
         if ( choice._commandLinePath.empty() == false )
             return load( choice._commandLinePath );
 
-        const bool                bDeferred = choice._bDeferred && choice._deferredPath.empty() == false;
-        const vector<string_view> listPath  = bDeferred ? vector<string_view>{ choice._deferredPath } : choice._listFamilyPath;
+        const bool          bDeferred = choice._bDeferred && choice._deferredPath.empty() == false;
+        vector<string_view> listPath  = bDeferred ? vector<string_view>{ choice._deferredPath } : vector<string_view>{};
+        if ( bDeferred == false )
+        {
+            // 기본 파일을 먼저 본다. 계열 안에 있는지는 엔진 설정 읽기가 이미 봤다(`RenderSettings::validateRenderPipeline`).
+            if ( choice._defaultPath.empty() == false )
+                listPath.push_back( choice._defaultPath );
+            for ( const string_view path : choice._listFamilyPath )
+            {
+                if ( path != choice._defaultPath )
+                    listPath.push_back( path );
+            }
+        }
         for ( const string_view path : listPath )
         {
             RenderPipelineRequest request = load( path );

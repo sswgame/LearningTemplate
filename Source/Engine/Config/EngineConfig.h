@@ -686,13 +686,20 @@ namespace sw
         bool _bMotionBlur{};
 
         /**
-         * @brief 렌더 파이프라인 계열입니다. 앞 파일이 기본이고 뒤 파일은 기능 변형(깊이 프리패스 · DBuffer 데칼)입니다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 목록째 덮는다.
-         * @details 그리는 파일은 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
+         * @brief 렌더 파이프라인 계열입니다. 기본 파일(`_defaultRenderPipeline`)과 기능 변형(깊이 프리패스 · DBuffer 데칼)을 담는다. 플랫폼 층(Config/Platform)과 품질 단계(RenderQuality.json)가 목록째 덮는다.
+         * @details 그리는 파일은 기본 파일, 그다음 목록 차례로 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)을 모두 받는 첫 파일이고, 없으면 기동 오류다(`RenderPipelineRequest::choose`).
          *          유니티 Quality 단계마다의 Render Pipeline Asset 과 그 Renderer 목록 자리다. 목록째 덮으므로 플랫폼 층이 다른 계열의 변형을 물려받지 않는다.
          *          `-gv_renderPipeline` 이 이 목록보다 앞서고 `-gv_deferredShading` 은 계열을 디퍼드 하나로 바꾼다. 품질 단계가 바뀌어 고른 결과가 달라지면 렌더러가 다시 고른다(`FrameRendererSubsystem`).
          */
         PROPERTY( Required )
         vector<DataPath> _listRenderPipeline;
+
+        /**
+         * @brief 요구 기능이 없을 때 그리는 파일입니다. `_listRenderPipeline` 안의 하나여야 한다(아니면 엔진 설정 읽기 오류 `RenderSettings.DefaultPipelineNotInFamily`).
+         * @details 목록 차례로 기본을 정하면 JSON 에 역할이 보이지 않는다. 유니티 URP Asset 의 Default Renderer 칸 자리다. 계열을 덮는 층은 이 칸도 함께 적는다.
+         */
+        PROPERTY( Required )
+        DataPath _defaultRenderPipeline;
 
         /**
          * @brief 머티리얼 품질 상한입니다. 머티리얼 define `MATERIAL_QUALITY` 는 에셋 품질과 이 값 중 낮은 쪽이다(`MaterialPermutation::appendQualityDefines`).
@@ -735,6 +742,18 @@ namespace sw
         /** @brief 자동 렌더 배율 조정기의 예산 · 단계 · 연속 횟수입니다(`gv_autoRenderScale` 이 켜질 때 게임 스레드가 읽는다 — `RenderScaleAdjusterSettings`). */
         PROPERTY()
         RenderScaleAdjusterSettings _autoRenderScale{};
+
+        /** @brief 기본 파이프라인 파일이 계열 안에 있는지 봅니다(`EngineConfig::validate` 가 부른다). */
+        void validateRenderPipeline( ValidationContext& context ) const
+        {
+            const string_view defaultPath = _defaultRenderPipeline.isSet() ? string_view( _defaultRenderPipeline.get() ) : string_view{};
+            for ( const DataPath& path : _listRenderPipeline )
+            {
+                if ( defaultPath.empty() == false && path == defaultPath )
+                    return;
+            }
+            context.addError( "RenderSettings.DefaultPipelineNotInFamily", "_render._defaultRenderPipeline '%#' is not in _render._listRenderPipeline", defaultPath );
+        }
 
         /**
          * @brief 이 층이 기능 @p feature 를 일부러 끄면(스케일러빌리티) true 입니다. 쿠킹 대조(`IShaderCookService::findMissingRenderFeatures`)와 런타임 패스 고르기(`RenderFrameSettings::capture`)가 이 함수 하나를 본다.
@@ -1081,6 +1100,7 @@ namespace sw
         {
             _render._occlusionCulling.validate( context );
             _render._autoRenderScale.validate( context );
+            _render.validateRenderPipeline( context );
             _netSendThrottle.validate( context );
             _memoryBudget.validate( context );
         }

@@ -67,12 +67,14 @@ namespace sw
             {
                 const string                  commandLinePath = gv_renderPipeline.get();
                 RenderPipelineRequest::Choice choice{};
-                choice._commandLinePath = commandLinePath;
-                choice._deferredPath    = engine::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
-                for ( const DataPath& path : engine::getSubsystem<EngineConfig>()._render._listRenderPipeline )
+                choice._commandLinePath      = commandLinePath;
+                choice._deferredPath         = engine::getSubsystem<EngineDefaultAssets>()._defaultDeferredPipeline.get();
+                const RenderSettings& render = engine::getSubsystem<EngineConfig>()._render;
+                for ( const DataPath& path : render._listRenderPipeline )
                 {
                     choice._listFamilyPath.push_back( path.get() );
                 }
+                choice._defaultPath         = render._defaultRenderPipeline.get();
                 choice._listRequiredFeature = engine::getSubsystem<PackEngineSettings>()._listRequiredRenderFeature;
                 choice._bDeferred           = gv_deferredShading;
                 return RenderPipelineRequest::choose( choice );
