@@ -211,6 +211,8 @@ SW_TEST_CASE( RenderScaleAdjusterTest, ThermalStatusCapsScale )
         SW_EXPECT_TRUE( isNear( testCase._maxScale, adjuster.getMaxScale() ) );
     }
     adjuster.setThermalStatus( ThermalStatus::None );
+    SW_EXPECT_TRUE( isNear( 0.5f, adjuster.getScale() ) ); // 식으면 상한만 풀리고 배율은 여유 표본으로 오른다
+    adjuster.reset();
     SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
     adjuster.setThermalStatus( ThermalStatus::Severe );
     SW_EXPECT_TRUE( isNear( 0.7f, adjuster.getScale() ) ); // 기다리지 않고 바로 상한으로
