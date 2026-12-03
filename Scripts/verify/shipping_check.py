@@ -21,6 +21,8 @@ Scripts/verify/shipping_check.py
 
 배포 실행 파일에 테스트용 전역 변수 이름(`SW_TEST_GLOBAL_VARIABLE` 의 `gv_…`)이 하나라도 남아 있으면 실패다 — 배포 구성에서 그 변수는 상수라
 등록(이름 글)도 읽는 분기도 접혀 사라져야 한다. 남았다면 상수 접기가 안 되는 자리(주소를 넘기는 곳 · 쓰는 곳)이니 그 자리를 배포 구성에서 뺀다.
+개발 등록(`SW_DEV_COMMAND` · `SW_AUTOMATION_*WATCH` · `SW_DEBUG_HUD_*`)의 이름 글도 같은 방식으로 본다. 런타임 소스가 같은 글을 쓰는 이름은 뺀다.
+남았다면 개발 코드가 배포 링크에 든 것이다(Dev · Editor 종류 판정은 `Config/Rules/Build/DevFolders.json`).
 
 배포 도메인(engine · common · 활성 게임)의 리다이렉트 표(`Content/<도메인>/redirects.xml`)가 그 도메인의 팩에 들어 있는지도 본다 — 빠지면 다른 에셋으로 대신한 GUID 가
 배포본에서만 풀리지 않고, 색인은 표가 없는 도메인을 정상으로 본다.
@@ -56,6 +58,7 @@ from common.host_platform import executable_name, is_windows_host
 from common.paths import get_bin_dir, get_build_dir, is_test_path
 from common.run_process import run_process, spawn_process
 from common.cmake_build import run_cmake
+from generate.dev_source_folders import is_dev_kind_path, load_tables
 from package.pack_files import LIST_SHARED_PACK_NAME, PACK_FOLDER_NAME, list_pack_name_of_game
 from package.pack_index import PackIndexError, read_pack_paths
 
@@ -80,6 +83,14 @@ REPLAY_CUT_BYTES = 5
 REPLAY_REFUSED_ERROR = "-replay could not read"
 #: 테스트용 전역 변수 정의(`SW_TEST_GLOBAL_VARIABLE( 형, gv_이름, …)`) — 배포 실행 파일에 이 이름이 남으면 안 된다.
 TEST_VARIABLE_PATTERN = re.compile(r"SW_TEST_GLOBAL_VARIABLE\(\s*[^,]+?,\s*(gv_\w+)")
+#: 개발 등록(개발 명령 · 감시 값 · 디버그 HUD)의 이름 — 둘째 인자가 문자열 하나인 줄만 뽑는다(`SW_DEV_COMMAND( 변수, "이름", …)`, 이어 붙인 글은 이름이 정해지지 않는다).
+DEV_REGISTRATION_PATTERN = re.compile(r'\b(?:SW_DEV_(?:SCENE_)?COMMAND|SW_AUTOMATION_\w*WATCH|SW_DEBUG_HUD_(?:CATEGORY|SECTION))\(\s*\w+\s*,\s*"([^"\\]+)"\s*[,)]')
+#: 런타임 소스의 문자열 글 — 개발 등록 이름과 같은 글이면 실행 파일에 있어도 등록이 남은 것으로 보지 않는다.
+STRING_LITERAL_PATTERN = re.compile(r'"((?:[^"\\\n]|\\.)*)"')   # 빈 글 `""` 도 먹어야 다음 글의 여는 따옴표를 닫는 따옴표로 읽지 않는다
+#: 번역 키(`SW_LOCALIZED_MESSAGE( "Western", "Money" )` 는 `"Western" "." "Money"` 로 이어 붙인 글 `Western.Money` 다) — 감시 값 이름과 같은 꼴이라 런타임 글로 센다.
+LOCALIZATION_KEY_PATTERN = re.compile(r'\bSW_LOC\w*\(\s*"([^"\\]+)"\s*,\s*"([^"\\]+)"')
+#: 이름을 훑는 소스(X 매크로 표 `.xxx` 도 런타임 글을 담는다).
+NAME_SOURCE_SUFFIXES = (".cpp", ".h", ".inl", ".xxx")
 
 
 @dataclass
@@ -354,31 +365,70 @@ def run_dev_arguments_rejected(project_root: Path) -> SmokeResult:
     return SmokeResult("DevArguments", log_path, passed, reason, [UNKNOWN_ARGUMENT_ERROR])
 
 
-def collect_test_variable_names(project_root: Path) -> list[str]:
-    """`Source/` 의 테스트용 전역 변수 이름(테스트 폴더 밖 — 테스트 폴더는 배포 구성이 짓지 않는다)."""
-    setName: set[str] = set()
-    for path in (project_root / "Source").rglob("*.cpp"):
-        if is_test_path(path.relative_to(project_root)):
+@dataclass(frozen=True)
+class AbsentNames:
+    """배포 실행 파일에 없어야 할 이름 — `Source/` 를 한 번 훑어 모은다(두 번 훑으면 그만큼 느리다)."""
+
+    test_variables: list[str]      # `SW_TEST_GLOBAL_VARIABLE` 의 `gv_…`(.cpp)
+    dev_registrations: list[str]   # 개발 명령 · 감시 값 · 디버그 HUD 의 등록 이름 가운데 런타임 소스에 같은 글이 없는 것
+
+
+def collect_absent_names(project_root: Path) -> AbsentNames:
+    """
+    배포 구성은 개발 등록 매크로를 짓지 않으니 등록 이름 글도 배포 실행 파일에 없어야 한다. 다만 런타임 소스(Dev · Editor 종류 밖, DevFolders.json)가
+    같은 글을 쓰면(`"object.destroy"` 게임 액션 · `"pause"` 기믹 인자) 실행 파일에 있어도 등록이 남은 것이 아니라 뺀다. 테스트 폴더는 배포 구성이 짓지 않는다.
+    """
+    tables = load_tables(project_root)
+    set_test: set[str] = set()
+    set_dev: set[str] = set()
+    set_runtime_literal: set[str] = set()
+    for path in (project_root / "Source").rglob("*"):
+        if path.suffix not in NAME_SOURCE_SUFFIXES or is_test_path(path.relative_to(project_root)):
             continue
-        setName.update(TEST_VARIABLE_PATTERN.findall(path.read_text(encoding="utf-8", errors="replace")))
-    return sorted(setName)
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if path.suffix == ".cpp":
+            set_test.update(TEST_VARIABLE_PATTERN.findall(text))
+        set_dev.update(DEV_REGISTRATION_PATTERN.findall(text))
+        if not is_dev_kind_path(path.relative_to(project_root).as_posix(), tables):
+            set_runtime_literal.update(STRING_LITERAL_PATTERN.findall(text))
+            set_runtime_literal.update(f"{namespace}.{key}" for namespace, key in LOCALIZATION_KEY_PATTERN.findall(text))
+    return AbsentNames(sorted(set_test), sorted(set_dev - set_runtime_literal))
 
 
-def validate_no_test_variables(project_root: Path) -> SmokeResult:
-    """배포 실행 파일(App · Server)에 테스트용 전역 변수 이름이 남지 않았는지 본다."""
-    list_name = collect_test_variable_names(project_root)
+#: 실행 파일 안의 C 문자열 하나(앞이 글자가 아니고 NUL 로 끝나는 두 바이트 이상의 글). UTF-8 이름도 맞게 0x80 위 바이트를 글자로 센다.
+C_STRING_PATTERN = re.compile(rb"(?<![\x20-\x7e\x80-\xff])([\x20-\x7e\x80-\xff]{2,})\x00")
+
+
+def find_names_left(data: bytes, list_name: list[str], whole_string: bool) -> list[str]:
+    """@p data 에 남은 @p list_name 의 이름. 이름마다 실행 파일 전체를 훑으면 이름 수 × 실행 파일 크기라 한 번만 훑는다.
+    @p whole_string 이면 C 문자열 하나와 같은 이름만 남은 것이다(짧은 명령 이름 `help` 가 다른 글 속에 든 것은 아니다). 아니면 글 어디든 맞고(긴 이름 먼저),
+    다른 이름을 품은 긴 이름이 남으면 긴 이름만 적힌다."""
+    if not list_name:
+        return []
+    if whole_string:
+        set_name = {name.encode("utf-8") for name in list_name}
+        return sorted({text.decode("utf-8", errors="replace") for text in C_STRING_PATTERN.findall(data) if text in set_name})
+    name_pattern = re.compile(b"|".join(re.escape(name.encode("utf-8")) for name in sorted(list_name, key=len, reverse=True)))
+    return sorted({match.decode("utf-8") for match in name_pattern.findall(data)})
+
+
+def validate_names_absent(project_root: Path, check_name: str, label: str, list_name: list[str], whole_string: bool) -> SmokeResult:
+    """배포 실행 파일(App · Server)에 @p list_name 의 이름이 하나도 남지 않았는지 본다."""
     list_left: list[str] = []
-    # 이름 모두를 한 정규식(긴 이름 먼저)으로 실행 파일을 한 번만 훑는다 — 이름마다 실행 파일 전체를 훑으면 이름 수 × 실행 파일 크기다.
-    # 하나라도 남았는지(통과 · 실패)는 이름마다 찾던 것과 같다. 다른 이름을 품은 긴 이름이 남으면 긴 이름만 적힌다.
-    name_pattern = re.compile(b"|".join(re.escape(name.encode("ascii")) for name in sorted(list_name, key=len, reverse=True))) if list_name else None
     for preset, stem in zip(SHIPPING_PRESETS, ("App", "Server")):
         executable = get_bin_dir(preset, project_root) / executable_name(stem)
         if executable.is_file() is False:
-            return SmokeResult("NoTestVariables", executable, False, f"{executable} is missing")
-        if name_pattern is not None:
-            list_left += [f"{stem}:{name}" for name in sorted({match.decode("ascii") for match in name_pattern.findall(executable.read_bytes())})]
-    reason = f"{len(list_name)} test variable names checked" if not list_left else f"left in the shipping binaries: {', '.join(list_left[:20])}"
-    return SmokeResult("NoTestVariables", get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
+            return SmokeResult(check_name, executable, False, f"{executable} is missing")
+        list_left += [f"{stem}:{name}" for name in find_names_left(executable.read_bytes(), list_name, whole_string)]
+    reason = f"{len(list_name)} {label} checked" if not list_left else f"left in the shipping binaries: {', '.join(list_left[:20])}"
+    return SmokeResult(check_name, get_bin_dir(SHIPPING_CLIENT_PRESET, project_root), not list_left, reason)
+
+
+def validate_absent_names(project_root: Path) -> list[SmokeResult]:
+    """테스트용 전역 변수 이름(`gv_` 로 시작해 다른 글과 섞이지 않는다)은 글 어디에 있든 남은 것이고, 개발 등록 이름은 C 문자열 하나와 같아야 남은 것이다."""
+    names = collect_absent_names(project_root)
+    return [validate_names_absent(project_root, "NoTestVariables", "test variable names", names.test_variables, False),
+            validate_names_absent(project_root, "NoDevRegistrations", "dev registration names", names.dev_registrations, True)]
 
 
 def find_missing_redirect_tables(content_root: Path, pack_dir: Path, list_pack_name: list[str]) -> tuple[int, list[str]]:
@@ -450,8 +500,7 @@ def run_shipping_check(project_root: Path, skip_build: bool) -> int:
             return ExitCode.FAILURE
 
     all_passed = True
-    for check in (validate_no_test_variables, validate_redirect_tables):
-        result = check(project_root)
+    for result in [*validate_absent_names(project_root), validate_redirect_tables(project_root)]:
         print(f"[shipping-check] {result.name}: {'PASS' if result.passed else 'FAIL'} - {result.reason}", flush=True)
         all_passed = all_passed and result.passed
     list_failed_preset: list[str] = []

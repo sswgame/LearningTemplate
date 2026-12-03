@@ -22,10 +22,10 @@ from __future__ import annotations
 import collections
 import functools
 import re
-from typing import Mapping, Sequence
+from typing import Mapping
 
 from common.project_constants import ENGINE_CPP_SUFFIXES
-from generate.dev_source_folders import CONFIG_RELATIVE, SOURCE_PREFIX, load_tables
+from generate.dev_source_folders import CONFIG_RELATIVE, SOURCE_PREFIX, is_dev_kind_path, load_tables
 from lint.lint_rule import LintRule, SourceFile
 from lint.lint_scope import LintScope, read_staged_renames
 from lint.rule_tables import Baseline
@@ -36,22 +36,6 @@ KINDS = ("if-shipping", "k-shipping", "dev-only-function")
 
 IF_SHIPPING = re.compile(r"^[ \t]*#[ \t]*(?:if|ifdef|ifndef|elif)\b[^\n]*\bSW_SHIPPING\b", re.M)
 CODE_PATTERNS = (("k-shipping", re.compile(r"\bkShipping\b")), ("dev-only-function", re.compile(r"\bSW_DEV_ONLY_FUNCTION\b")))
-
-
-def is_dev_kind_path(path: str, tables: Mapping[str, Sequence[str]]) -> bool:
-    """저장소 기준 @p path 가 Dev · Editor 종류인가. @p tables 는 `load_tables` 의 표(접두어는 `Source/` 를 뗀 꼴)."""
-    if not path.startswith(SOURCE_PREFIX):
-        return False
-    relative = path[len(SOURCE_PREFIX):]
-    if relative.startswith(tuple(tables["_devModuleRoots"])):
-        return True
-
-    def has_folder_below(section: str, folder: str) -> bool:
-        # 값이 `<폴더>/` 로 끝나면 그 폴더 하나, 아니면 그 아래 어느 `<폴더>/` 든이다(ExcludedSources.cmake 의 표 읽기와 같은 뜻).
-        return any(relative.startswith(prefix) and (prefix.endswith(f"/{folder}/") or f"/{folder}/" in "/" + relative[len(prefix):])
-                   for prefix in tables[section])
-
-    return has_folder_below("_devFolderAllowed", "Dev") or has_folder_below("_editorFolderAllowed", "Editor")
 
 
 def count_kinds(file: SourceFile) -> dict[str, int]:

@@ -12,6 +12,8 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
   configure 와 같은 생성기로 표를 쓰고 include 하면 백엔드마다 모듈 · 소스 폴더 · 명령줄 이름이 서고 기본 백엔드가 표에 있다. 명령줄 이름(dx12)은 구성을 세운다.
   표 규칙이 어긋나면(기본 백엔드가 표에 없다 · 명령줄 이름이 겹친다) 생성기가 멈춘다.
 - `Scripts/generate/cmake_constants.py`(ConfigVars.cmake): 파이썬 상수를 CMake 가 같은 값으로 읽는다. 따옴표 · 역슬래시와 리스트(`;` 로 이은 칸)도 그대로 돌아온다.
+- `sw_find_dev_kind_links`(cmake/Modules/Build/ShippingLinkCheck.cmake): 배포 링크 폐쇄 검사. 가짜 그래프에 Dev · Editor 종류 타깃(DevFolders.json)을 넣으면 찾고,
+  런타임만 있으면 비어 있다. 생성기 식 `$<LINK_ONLY:X>` 를 따라가고 가져온 타깃 · 시스템 라이브러리는 건너뛴다.
 
 실행: python -X utf8 Scripts/setup/tests/test_cmake_build_rules.py (CTest `Scripts.CmakeBuildRules` 와 같은 입구, cmake 는 PATH 에서 찾는다).
 """
@@ -261,6 +263,56 @@ class CookContractTableTest(unittest.TestCase):
         missing_rows = [{key: value for key, value in row.items() if key != "default"} for row in table["platform_rhi_backends"]]
         with self.subTest(case="platform default missing"), self.assertRaises(KeyError):
             CookContractConfig({**table, "platform_rhi_backends": missing_rows})
+
+
+def dev_kind_links(graph: dict[str, tuple[str, list[str]]], roots: list[str]) -> list[str]:
+    """가짜 링크 그래프(타깃 → (저장소 기준 폴더, 링크 항목))를 `sw_find_dev_kind_links` 에 넘겨 위반 줄을 받는다. 종류 표는 실제 DevFolders.json 이다."""
+    lines = [f'include("{(PROJECT_ROOT / "cmake/Modules/Build/ShippingLinkCheck.cmake").as_posix()}")']
+    for target, (folder, links) in graph.items():
+        lines.append(f'set(SW_LINK_GRAPH_{target}_DIR "{folder}")')
+        lines.append(f'set(SW_LINK_GRAPH_{target}_LINKS {" ".join(f"[[{link}]]" for link in links)})')
+    lines.append(f'sw_find_dev_kind_links(found "{(PROJECT_ROOT / "Config/Rules/Build/DevFolders.json").as_posix()}" {" ".join(roots)})')
+    lines.append('string(REPLACE ";" "|" found "${found}")')
+    lines.append('message(NOTICE "found=[${found}]")')
+    found = run_cmake_script("\n".join(lines) + "\n")["found"]
+    return found.split("|") if found else []
+
+
+class ShippingLinkCheckTest(unittest.TestCase):
+    RUNTIME = {
+        "App": ("Source/App/", ["Engine", "$<LINK_ONLY:GameFramework>", "GF_Housing", "unofficial::imgui", "ws2_32"]),
+        "Engine": ("Source/Engine/", ["Core"]),
+        "Core": ("Source/Core/", []),
+        "GameFramework": ("Source/GameFramework/", ["Engine"]),
+        "GF_Housing": ("Source/GameFramework/Kits/Feature/World/Housing/", ["GameFramework"]),
+    }
+
+    def test_runtime_closure_passes(self) -> None:
+        self.assertEqual(dev_kind_links(self.RUNTIME, ["App"]), [])
+
+    def test_dev_and_editor_targets_in_the_closure_are_found(self) -> None:
+        graph = dict(self.RUNTIME)
+        graph["GameFramework"] = ("Source/GameFramework/", ["Engine", "$<LINK_ONLY:EngineDev>"])
+        graph["EngineDev"] = ("Source/EngineDev/", ["Engine"])
+        graph["GF_Housing"] = ("Source/GameFramework/Kits/Feature/World/Housing/", ["GameFramework", "GF_EditorPlugin_Housing"])
+        graph["GF_EditorPlugin_Housing"] = ("Source/GameFramework/Kits/Feature/World/Housing/Editor/", ["EditorModule"])
+        graph["EditorModule"] = ("Source/Editor/", ["Engine"])
+        self.assertEqual(sorted(dev_kind_links(graph, ["App"])), [
+            "App -> EditorModule (Source/Editor/)",
+            "App -> EngineDev (Source/EngineDev/)",
+            "App -> GF_EditorPlugin_Housing (Source/GameFramework/Kits/Feature/World/Housing/Editor/)",
+        ])
+
+
+    def test_targets_inside_any_generator_expression_are_followed(self) -> None:
+        for link in ("$<LINK_LIBRARY:WHOLE_ARCHIVE,DevTools>", "$<$<CONFIG:Release>:$<LINK_ONLY:DevTools>>"):
+            with self.subTest(link=link):
+                graph = {"App": ("Source/App/", [link]), "DevTools": ("Source/DevTools/", [])}
+                self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> DevTools (Source/DevTools/)"])
+
+    def test_dev_folder_targets_are_dev_kind(self) -> None:
+        graph = {"App": ("Source/App/", ["A", "B"]), "A": ("Source/Games/Playground/Dev/", []), "B": ("Source/Engine/Scene/Dev/", [])}
+        self.assertEqual(dev_kind_links(graph, ["App"]), ["App -> A (Source/Games/Playground/Dev/)", "App -> B (Source/Engine/Scene/Dev/)"])
 
 
 class CMakeConstantsRoundTripTest(unittest.TestCase):
