@@ -211,13 +211,18 @@ def scenario_env(run, display):
 
 
 def is_x_display_listening(display):
-    """`/tmp/.X11-unix/X<display>` 가 연결을 받으면 참 — X 서버가 클라이언트를 받을 준비가 됐다(xdpyinfo 가 하는 연결과 같은 첫걸음)."""
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
-        try:
-            probe.connect(f'/tmp/.X11-unix/X{display}')
-            return True
-        except OSError:
-            return False
+    """X 소켓이 연결을 받으면 참 — X 서버가 클라이언트를 받을 준비가 됐다(xdpyinfo 가 하는 연결과 같은 첫걸음).
+
+    추상 소켓을 먼저 본다. WSLg 는 `/tmp/.X11-unix` 를 읽기 전용으로 올려 파일 소켓이 생기지 않고, Xlib · xcb 도 추상 소켓부터 붙는다.
+    """
+    for address in (f'\0/tmp/.X11-unix/X{display}', f'/tmp/.X11-unix/X{display}'):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+            try:
+                probe.connect(address)
+                return True
+            except OSError:
+                continue
+    return False
 
 
 class Xvfb:
