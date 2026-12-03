@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -415,4 +416,25 @@ SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
     SW_EXPECT_TRUE( data._storage == PackEntryStorage::Blocks );
     reader.close();
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}
+
+// 설치 폴더 판정은 ProcessRoots 의 소스 트리 판정 하나로 갈린다: 패키지 · Android 는 실행 파일 옆 `Mods`, 저장소는 `Test/Mods`(사용자 결정 ffdb3912e4).
+SW_TEST_CASE( ModSessionTest, InstallFolderFollowsSourceTree )
+{
+    ProcessRoots roots = ProcessRoots::get();
+    roots._bSourceTree = 0;
+    SW_EXPECT_EQUAL( roots._binary.join( "Mods" ).str(), ModSession::getInstallFolder( roots ).str() );
+    roots._bSourceTree = 1;
+    SW_EXPECT_EQUAL( roots._project.join( "Test/Mods" ).str(), ModSession::getInstallFolder( roots ).str() );
+}
+
+// 저장소의 시연 모드는 `Test/Mods` 에 있고 맨 위 `Mods/` 는 없다. 시연 모드를 리소스처럼 맨 위로 다시 옮기면(db5d2c4f57) 여기서 멈춘다.
+SW_TEST_CASE( ModSessionTest, InstallFolderHoldsDemoModsInSourceTree )
+{
+    const ProcessRoots& roots = ProcessRoots::get();
+    SW_REQUIRE_TRUE( roots._bSourceTree );
+    const AbsolutePath installFolder = ModSession::getInstallFolder();
+    SW_EXPECT_TRUE( FileUtil::isRegularFile( installFolder.join( "demo_lantern" ).join( ModManifest::kFileName ) ) );
+    SW_EXPECT_TRUE( FileUtil::isRegularFile( installFolder.join( "velmora_tidecaves" ).join( ModManifest::kFileName ) ) );
+    SW_EXPECT_FALSE( FileUtil::isFolder( roots._project.join( "Mods" ) ) );
 }

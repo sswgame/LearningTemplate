@@ -33,7 +33,8 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 - 배포 구성은 `Test/` 를 글롭하지도 include 경로에 두지도 않는다.
 - 테스트 경로 판정은 셋이고 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h), 파이썬 `is_test_path`(Scripts/common/paths.py).
 - `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다. 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다.
-- 시연 모드는 맨 위 `Mods/`. 돌리고 뺄 테스트 표는 `Config/Rules/TestSelection/`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/<묶음>/tests/`. `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
+- 시연 모드는 시나리오 · 테스트 자료라 `Test/Mods/` 에 두고 맨 위 `Mods/` 는 만들지 않는다(사용자 결정 ffdb3912e4). 패키지의 모드 설치 폴더는 실행 파일 옆 `Mods/`(`ModSession::getInstallFolder`, 테스트 `ModSessionTest.InstallFolder*`).
+- 돌리고 뺄 테스트 표는 `Config/Rules/TestSelection/`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/<묶음>/tests/`. `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
 
 ## 4 그 밖의 규칙
 
