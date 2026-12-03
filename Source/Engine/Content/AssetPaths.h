@@ -18,6 +18,7 @@
 #pragma once
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Foundation/expected.h"
@@ -28,6 +29,9 @@
 namespace sw
 {
     class AssetComposition;
+
+    /** @brief 붙인 디스크 도메인을 뗐다는 알림입니다(인자는 정규화한 도메인 이름). 에셋 매니저가 받아 그 도메인 id 를 쥔 캐시 칸을 뗀다(`AssetPaths::onDiskDomainUnmounted`). */
+    using DiskDomainUnmountedEvent = MulticastDelegate<void( string_view domain )>;
 
     /**
      * @class AssetPaths
@@ -175,9 +179,15 @@ namespace sw
         [[nodiscard]] bool mountDiskDomain( string_view domainName, const AbsolutePath& diskFolder );
         /**
          * @brief `mountDiskDomain` 으로 붙인 도메인을 뗍니다(푼 경로 캐시와 그 도메인의 합성 기록도 지운다). 붙인 쪽이 범위를 끝낼 때 부릅니다(테스트 픽스처 · 도구 작업).
+         * @details 뗀 뒤 `onDiskDomainUnmounted` 를 알린다. 같은 이름을 다른 폴더에 다시 붙이면 같은 id 가 다른 파일을 가리키므로 앞 폴더에서 읽은 캐시 칸이 남으면 안 된다.
          * @return 그 이름이 붙어 있지 않았으면 false 입니다 — 짝이 맞지 않는 떼기는 부른 쪽의 결함이다.
          */
         [[nodiscard]] bool unmountDiskDomain( string_view domainName );
+        /**
+         * @brief 디스크 도메인을 뗄 때마다 부르는 칸입니다. 이 층(Content)은 캐시를 모르므로 위 층(`AssetManager`)이 구독해 그 도메인의 캐시 칸을 뗀다.
+         * @details 언리얼도 `FPackageName::UnRegisterMountPoint` 가 `OnContentPathDismounted` 를 알리고, 에셋 레지스트리가 받아 그 경로 아래 것을 버린다.
+         */
+        [[nodiscard]] DiskDomainUnmountedEvent& onDiskDomainUnmounted();
         /** @brief @p assetID 가 `mountDiskDomain` 으로 붙인 도메인 아래면 true 입니다. 그 id 는 팩을 보지 않고 디스크에서만 읽습니다. */
         bool isMountedDiskDomainID( string_view assetID ) const;
         /** @brief `mountDiskDomain` 으로 붙인 도메인 이름(소문자, `/` 없음)을 @p outListDomain 에 담습니다(먼저 비운다). 붙인 순서입니다. */

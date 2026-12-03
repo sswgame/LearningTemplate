@@ -86,6 +86,8 @@ namespace sw
         }
         /** @brief 읽어 둔 에셋과 메모리 글을 모두 비웁니다. */
         void clear() override;
+        /** @brief 도메인 아래 경로의 에셋(엔진 판과 변형)과 메모리 글을 뗍니다. */
+        size_t evictDomain( string_view domain ) override;
 
         /**
          * @brief 에셋을 나눠 줍니다. 처음이면 읽고 파싱합니다. 실패하면 오류입니다.

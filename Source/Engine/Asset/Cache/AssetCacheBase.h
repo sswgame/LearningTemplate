@@ -161,6 +161,17 @@ namespace sw
         virtual void clear() = 0;
 
         /**
+         * @brief 도메인 @p domain 아래 id(`<domain>/…`)의 칸을 뗍니다. 붙인 디스크 도메인을 뗄 때 `AssetManager` 가 부른다(`AssetPaths::onDiskDomainUnmounted`). 뗀 수를 돌려줍니다.
+         * @details 같은 이름을 다른 폴더에 다시 붙이면 같은 id 가 다른 파일이다. 칸이 남으면 다음 요청이 앞 폴더의 판을 받는다.
+         *          기본은 칸을 쥐지 않는 캐시다(약한 참조 표는 쓰는 쪽이 놓으면 칸이 사라진다). 강한 참조로 쥐는 캐시(`AssetRetention::Strong`)는 덮어쓴다.
+         */
+        virtual size_t evictDomain( string_view domain )
+        {
+            (void)domain;
+            return 0;
+        }
+
+        /**
          * @brief 지금 쥔 @p relativePath 를 다시 읽습니다 — 합성 문맥(로드 축 태그 · 덮어쓰기 층)이 바뀌어 같은 파일이 다른 결과가 됐다(`AssetComposition`). 다시 읽었으면 true 입니다.
          * @details 핫 리로드(`AssetCacheReloadFunction`, 개발 전용)와 달리 배포 구성에도 있다 — 품질 · 언어를 바꾸는 것은 플레이어다. 기본은 다시 읽지 않는 캐시다:
          *          GPU 수명 · 쓰는 쪽의 수정이 있는 캐시(텍스처 · 머티리얼 · 메시 · 프리팹)는 다음 읽기가 새 결과를 본다. 공유 캐시(`SharedAssetCache`)는 새 판을 넣는다(`SharedAssetRef` 로 쥔 쪽이 새 판을 본다).
@@ -184,6 +195,11 @@ namespace sw
     protected:
         /** @brief 이 캐시의 계측 칸입니다. 조회가 적중이면 `recordHit`, 새로 읽거나 지으면 `recordMiss`, `clear` 에서 `recordClear` 를 부릅니다. 세지 않는 캐시는 빈 핸들이라 기록이 아무 일도 하지 않습니다. */
         const CacheStatsHandle& getCacheStats() const { return _stats; }
+        /** @brief @p assetID 가 도메인 @p domain 아래(`<domain>/…`)면 true 입니다(`evictDomain` 의 판정). 둘 다 정규화한 글이다. */
+        static bool isUnderDomain( string_view assetID, string_view domain )
+        {
+            return assetID.size() > domain.size() && assetID[domain.size()] == '/' && assetID.substr( 0, domain.size() ) == domain;
+        }
 
     private:
         CacheStatsHandle _stats;

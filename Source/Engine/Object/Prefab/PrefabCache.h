@@ -160,6 +160,8 @@ namespace sw
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
         /** @brief 캐시를 통째로 비웁니다. 다음 `loadPrefab` 이 디스크를 다시 읽습니다. */
         void clear() override;
+        /** @brief 도메인 아래 프리팹과 다른 프리팹을 원본으로 둔 프리팹(변형 · 중첩)을 뗍니다(`reload` 와 같은 범위 — 뗀 원본을 합쳐 든 칸이 남지 않게). */
+        size_t evictDomain( string_view domain ) override;
         /** @brief 프리팹 경로(`kAssetType` 의 접미사)면 `request` 의 로드 작업(곧 프리팹)을 토큰 겸 로드로 내줍니다. 아니면 빈 토큰입니다. */
         AssetPin pinAsset( string_view relativePath ) override;
 

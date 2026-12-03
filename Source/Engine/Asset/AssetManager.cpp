@@ -123,6 +123,7 @@ namespace sw
         , _registeredAssetCache{ "AssetManager.AssetCache", SW_DELEGATE_METHOD( RegistrationList<AssetCacheBase>::ReleaseFunction, &AssetManager::releaseAssetCache, this ) }
         , _listReloadEntry{}
         , _configReloadedSubscription{}
+        , _diskDomainUnmountedSubscription{}
         , _listBaseIndexLayer{}
         , _bSourceIndexBaseReady{ SW_FALSE }
     {
@@ -152,7 +153,8 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetManager.FailedInitializeAssetManagerContent", "Failed to initialize AssetManager - the content root was not found" );
             return false;
         }
-
+        _diskDomainUnmountedSubscription =
+            engine::getSubsystem<AssetPaths>().onDiskDomainUnmounted().add( SW_DELEGATE_METHOD( Delegate<void( string_view )>, &AssetManager::onDiskDomainUnmounted, this ) );
         return true;
     }
 
@@ -212,6 +214,7 @@ namespace sw
     void AssetManager::shutdown()
     {
         _configReloadedSubscription.reset();
+        _diskDomainUnmountedSubscription.reset();
         waitLoadTasks( "AssetManager::shutdown" ); // 로드 태스크가 캐시 · 청크 로더를 날 포인터로 쥐고 팩을 읽는다 — 내리기 전에 끝낸다
         _pPackChunks.reset();
         if ( _pPackManager != nullptr )
@@ -440,6 +443,18 @@ namespace sw
     {
         if ( configTypeName == EngineConfig::StaticType()->_fullyQualifiedName )
             publishLoadPolicy();
+    }
+
+    void AssetManager::onDiskDomainUnmounted( string_view domain )
+    {
+        // 읽는 중인 로드는 기다리지 않는다. 강한 표는 칸을 떼며 세대를 올려 그 결과를 넣지 않는다(`AssetLoadTable::eraseIf`).
+        size_t evictedCount = 0;
+        for ( AssetCacheBase* pCache : _registeredAssetCache.getItems() )
+        {
+            evictedCount += pCache->evictDomain( domain );
+        }
+        if ( evictedCount > 0 )
+            SW_LOG_TRACE_ID( "Asset.EvictedDomain", "Evicted %# cached asset(s) under unmounted domain '%#'", evictedCount, domain );
     }
 
     bool AssetManager::rebuildAssetIndex()

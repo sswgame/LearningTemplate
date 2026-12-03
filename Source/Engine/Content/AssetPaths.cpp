@@ -119,6 +119,7 @@ namespace sw
         // --- 붙인 디스크 도메인 ---
         mutex                                     _diskDomainMutex{};
         vector<MountedDiskDomain> _listDiskDomain SW_GUARDED_BY( _diskDomainMutex ){};
+        DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{}; ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
 
         // --- 쿠킹 세션 ---
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
@@ -943,7 +944,13 @@ namespace sw
         }
         clearPathCache();
         _composition.removeDomain( domain );
+        state._onDiskDomainUnmounted.broadcast( domain );
         return true;
+    }
+
+    DiskDomainUnmountedEvent& AssetPaths::onDiskDomainUnmounted()
+    {
+        return _pState->_onDiskDomainUnmounted;
     }
 
     bool AssetPaths::isMountedDiskDomainID( string_view assetID ) const
