@@ -8,7 +8,6 @@
 
 가. 규칙 먼저
 - 규칙 줄을 새 방향으로 고친다: CppStyle.md:181(반사를 Core 로 내리지 않는다) · CppStyle.md:22(에디터 쪽 개발 코드를 Dev 모듈로 나누지 않는다) · TargetLayers.toml 의 devtools 가드, NamingCpp 에 층 낱말 · 잠금 접미 · 알림 수신 꼬리 · RAII 이름 · `…Util` 정본 · `…Runtime` 금지 · `Service` 줄을 더한다.
-- 층 격자 데이터(Config/Rules/Layers 에 새 LayerGrid.toml, 경로 접두 → 높이 · 종류)와 lint `layer-grid` 를 세우고 지금 어긋남을 기준선으로 둔다.
 - lint `dev-macros`: Dev · Editor 밖의 `#if SW_SHIPPING`(157 줄) · `kShipping` · `SW_DEV_ONLY_FUNCTION`(68) 을 파일별 기준선으로 두고 늘면 진다.
 - 배포 링크 검사: Shipping 링크 폐쇄에 Dev · Editor 종류 타깃이 있으면 configure 를 멈추고, `shipping_check.py` 가 Dev 등록 이름을 바이너리에서 훑는다.
 
