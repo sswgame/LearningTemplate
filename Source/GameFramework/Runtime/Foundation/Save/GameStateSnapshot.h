@@ -63,7 +63,7 @@ namespace sw
         }
         /**
          * @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 오브젝트마다 모두 뜹니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다.
-         * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 차례)를 실어 복원이 짝짓는다(`GameObjectManager::recordDerivedSpawn`).
+         * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 세운 컴포넌트 차례, 차례 열쇠)를 실어 복원이 짝짓는다(`GameObjectManager::recordDerivedSpawn`).
          */
         void beginCapture();
         /**

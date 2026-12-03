@@ -438,6 +438,80 @@ SW_TEST_CASE( GameModeReplayKeyTest, DecoratedBodyKeepsTheKeyState )
 }
 
 /**
+ * @brief [GameModeReplayKeyTest] 결함: 키 복원은 파생 가운데 물리 바디가 있는 것만 찍은 id → 이번 id 표에 올려, 바디 없는 파생(아레나 유닛 몸 · 적 AI 조종자)의
+ *        씬 서브시스템 상태(내비 군중 에이전트의 속도 · 경로)가 짝을 못 찾아 버려졌다. 웨이브 중간에 찍은 아레나 리플레이가 몇 틱 뒤 감독 상태 해시에서 갈렸다.
+ *        짝 열쇠를 몸 상태와 같은 (주인, 세운 컴포넌트 차례, 차례 열쇠)로 바꿔, 바디 없는 몸 · 조종자는 같은 열쇠로 다시 선 오브젝트로 짝지어지고 다시 세우지 않은 효과는 짝이 없다.
+ */
+SW_TEST_CASE( GameModeReplayKeyTest, DerivedWithoutBodyMapsToRespawnedObject )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    bodyPrefab( "<Prefab formatVersion=\"0\" name=\"Body\"><GameObject _schemaVersion=\"0\" _name=\"Body\" _bActive=\"true\"><_listComponent>"
+                                                                   "<GameModeBodyCounterTestComponent _localID=\"7002\"/></_listComponent></GameObject></Prefab>" );
+    const string                    controllerPrefab( "<Prefab formatVersion=\"0\" name=\"Controller\"><GameObject _schemaVersion=\"0\" _name=\"Controller\" _bActive=\"true\"><_listComponent>"
+                                                                         "</_listComponent></GameObject></Prefab>" );
+    const string                    effectPrefab( "<Prefab formatVersion=\"0\" name=\"Effect\"><GameObject _schemaVersion=\"0\" _name=\"Effect\" _bActive=\"true\"><_listComponent>"
+                                                                     "</_listComponent></GameObject></Prefab>" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "controller.prefab.xml" ), controllerPrefab ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "effect.prefab.xml" ), effectPrefab ).has_value() );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/gamemodemap.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    pScene->setSourcePath( "scenes/gamemodemap.scene" );
+    GameObjectManager&          manager   = *pScene->getObjectManager();
+    GameModeEnemyTestComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeEnemyTestComponent>();
+    SW_REQUIRE_NOT_NULL( pDirector );
+    pDirector->_enemyPrefab        = test::ScopedScratchDomain::makeID( "body.prefab.xml" ).str();
+    pDirector->_controllerPrefab   = test::ScopedScratchDomain::makeID( "controller.prefab.xml" ).str();
+    pDirector->_effectPrefab       = test::ScopedScratchDomain::makeID( "effect.prefab.xml" ).str();
+    pDirector->_pool._maxIdleCount = 4;
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay(); // 판을 열며 첫 유닛을 세운다
+    pDirector->spawnEffect(); // 복원이 다시 세우지 않는 파생
+    pDirector->addEnemy();
+    manager.update( 1.0f / 60.0f );
+    constexpr size_t kUnitCount = 2;
+    SW_REQUIRE_EQUAL( pDirector->_listEnemy.size(), kUnitCount );
+    SW_REQUIRE_EQUAL( pDirector->_listController.size(), kUnitCount );
+    vector<GameObjectHandle> listCaptured = pDirector->_listEnemy; // 몸 둘 뒤에 조종자 둘
+    listCaptured.insert( listCaptured.end(), pDirector->_listController.begin(), pDirector->_listController.end() );
+    const GameObject* const pEffect = manager.findGameObjectByName( hashed_string( "Effect" ) );
+    SW_REQUIRE_NOT_NULL( pEffect );
+    const uint64 effectID = pEffect->getObjectID();
+
+    MemoryLocalStoreBackend store;
+    GameModeKeyTestGame     instance{ store };
+    vector<uint8>           snapshot;
+    SW_REQUIRE_TRUE( instance.captureSnapshot( SerializePurpose::Snapshot, snapshot ) );
+    for ( uint32 index = 0; index < 5; ++index )
+    {
+        (void)manager.createGameObject( hashed_string( "Spacer" ) ); // 되돌린 씬의 id 가 찍은 씬과 다른 차례로 매겨진다
+    }
+    unordered_map<uint64, uint64> mapObjectID;
+    SW_REQUIRE_TRUE( instance.restoreSnapshot( SerializePurpose::Snapshot, snapshot, &mapObjectID ) );
+
+    const GameObject* const                 pRestored         = manager.findGameObjectByName( hashed_string( "Director" ) );
+    const GameModeEnemyTestComponent* const pRestoredDirector = pRestored != nullptr ? pRestored->getComponent<GameModeEnemyTestComponent>() : nullptr;
+    SW_REQUIRE_NOT_NULL( pRestoredDirector );
+    SW_REQUIRE_EQUAL( pRestoredDirector->_listEnemy.size(), kUnitCount );
+    SW_REQUIRE_EQUAL( pRestoredDirector->_listController.size(), kUnitCount );
+    vector<GameObjectHandle> listRestored = pRestoredDirector->_listEnemy;
+    listRestored.insert( listRestored.end(), pRestoredDirector->_listController.begin(), pRestoredDirector->_listController.end() );
+    for ( size_t index = 0; index < listCaptured.size(); ++index )
+    {
+        const auto found = mapObjectID.find( listCaptured[index].objectID() );
+        SW_REQUIRE_TRUE( found != mapObjectID.end() ); // 바디 없는 몸 · 조종자도 짝이 있다
+        SW_EXPECT_EQUAL( found->second, listRestored[index].objectID() );
+    }
+    SW_EXPECT_TRUE( mapObjectID.find( effectID ) == mapObjectID.end() ); // 다시 서지 않은 효과는 짝이 없다
+    manager.endPlay();
+}
+
+/**
  * @brief [GameModeReplayKeyTest] 결함: 몸 상태를 싣고 입히는 길이 `GameModeComponent` 안에만 있어, 디렉터가 아닌 주인(외형 부품 · 절단 조각 · 플레이어 몸)이 세운 파생은
  *        키 복원이 갓 스폰한 값으로 다시 세웠다. 길을 상태 코덱(`ComponentStateCodec::captureObject`)과 매니저로 올려, 코덱도 몸 상태도 싣지 않는 주인
  *        (`DerivedOwnerTestComponent`)이 시작에서 세우고 꾸민 몸이 찍은 수를 받고 다음 60 틱이 같다.
