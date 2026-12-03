@@ -66,6 +66,8 @@ namespace
             (void)engine::getSubsystem<AssetComposition>().setLayers( _listPreviousLayer );
             vector<string> listPending;
             engine::getSubsystem<AssetComposition>().takePendingReload( listPending ); // 케이스가 만든 다시 읽기 목록을 다음 케이스에 남기지 않는다
+            // 디스크 도메인 없이 글로 합성한 `testproject/…` 기록도 지운다 — 남으면 뒤에 도는 접속 테스트가 접속 대조 목록에서 GUID 없는 에셋을 본다(GameNetSessionSubsystem.DigestNoGUID).
+            engine::getSubsystem<AssetComposition>().removeDomain( ScopedScratchDomain::kDomain );
         }
         XTestTagScope( const XTestTagScope& )            = delete;
         XTestTagScope& operator=( const XTestTagScope& ) = delete;
@@ -457,9 +459,10 @@ SW_TEST_CASE( AssetCompositionTest, DigestMismatchComparesOnlyKnownCompositions 
 /** @brief [AssetCompositionTest] 서버가 층 · 조건 없이 읽은 표도 대조한다 — 클라이언트만 층을 얹으면 서버 쪽에 기댄 것이 없어도 어긋남이다 */
 SW_TEST_CASE( AssetCompositionTest, DigestComparesPlainCompositionsToo )
 {
-    const AssetID id{ "testproject/data/digest-plain.xml" };
-    string        flatText;
-    bool          bComposed = false;
+    const XTestTagScope scope{ AssetTagSet{} }; // 케이스가 남긴 합성 기록을 소멸자가 지운다
+    const AssetID       id{ "testproject/data/digest-plain.xml" };
+    string              flatText;
+    bool                bComposed = false;
     SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
     SW_EXPECT_FALSE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="1" />)" }, TextCase::Exact ) } ) );
     SW_EXPECT_TRUE( engine::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="layer" />)" }, TextCase::Exact ) } ) );
