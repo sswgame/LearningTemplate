@@ -65,6 +65,15 @@ namespace sw::editor
         recorder.notifyEdited( "Rename Animation State" );
     }
 
+    bool AnimationGraphEditModel::setEntryNode( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, string_view stateName )
+    {
+        if ( inoutGraph._entryNode == stateName || inoutGraph.findNodeByName( stateName ) == nullptr )
+            return false;
+        inoutGraph._entryNode = string{ stateName };
+        recorder.notifyEdited( "Set Entry Animation State" );
+        return true;
+    }
+
     void AnimationGraphEditModel::fitEntryNode( AnimationGraphAsset& inoutGraph )
     {
         if ( inoutGraph._listNode.empty() )

@@ -51,6 +51,11 @@ namespace sw::editor
          * @details 빈 그래프에 처음 더한 노드, 진입 노드를 지운 뒤, 복사 조각이 여기를 지난다. 저장 · 되돌리기 글이 진입 검사(`AnimationGraphAsset::validateEntryNode`)를 지나게 한다.
          */
         static void fitEntryNode( AnimationGraphAsset& inoutGraph );
+        /**
+         * @brief 상태 @p stateName 을 그래프의 진입 노드(`entry`)로 정하고 "Set Entry Animation State" 로 알립니다(유니티 Animator 의 Set as Layer Default State).
+         * @details 그래프에 없는 이름이거나 이미 진입 노드면 아무것도 하지 않고 false 입니다 — 저장한 글이 진입 검사를 지나는 값만 들인다.
+         */
+        static bool setEntryNode( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, string_view stateName );
         /** @brief 상태의 반복(비면 클립을 따른다)을 정하고 "Edit Animation State" 로 알립니다. */
         static void setStateLoopMode( optional<LoopMode>& inoutLoopMode, const DocumentEditRecorder& recorder, const optional<LoopMode>& loopMode );
         /** @brief 포즈 노드 칸을 @p edited 로 바꾸고 "Edit Animation Pose Node" 로 알립니다(계약 검사는 부른 쪽이 먼저 했다). */

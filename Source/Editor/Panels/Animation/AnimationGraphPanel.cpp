@@ -689,6 +689,14 @@ namespace sw::editor
             }
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateLoopTip" ) );
+        {
+            // 진입 노드는 플레이가 시작하는 상태다. 지금 진입이면 단추를 끈다(누를 일이 없다).
+            const bool              bEntry        = pNode->_name == _graph._entryNode;
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bEntry );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bEntry ? SW_LOCKEY( "EditorAnimationGraph", "StateIsEntry" ) : SW_LOCKEY( "EditorAnimationGraph", "StateSetEntry" ) } ) )
+                (void)AnimationGraphEditModel::setEntryNode( _graph, getDocumentEditRecorder(), pNode->_name );
+            EditorAutomationMarks::record( "animationGraph.state.setEntry" );
+        }
         if ( pNode->hasPoseNode() )
             drawPoseNodeInspector( *pNode );
     }

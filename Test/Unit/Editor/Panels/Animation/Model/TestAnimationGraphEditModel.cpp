@@ -61,6 +61,38 @@ SW_TEST_CASE( AnimationGraphEditModelTest, FitEntryNodeKeepsEntryOnAnExistingNod
 }
 
 /**
+ * @brief [AnimationGraphEditModelTest] 진입 노드 정하기는 있는 다른 상태일 때만 바꾸고 알림 한 번("Set Entry Animation State")이다. 저장한 글이 그 진입으로 다시 읽힌다
+ * @details 변이: 없는 이름을 거르지 않으면 셋째 단언이 지고, 저장 글이 `AnimationGraphAsset.EntryUnknown` 이 된다.
+ */
+SW_TEST_CASE( AnimationGraphEditModelTest, SetEntryNodeAcceptsOnlyAnotherExistingState )
+{
+    uint32                     count{ 0 };
+    string                     lastLabel;
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&count, &lastLabel]( string_view label )
+    {
+        ++count;
+        lastLabel = string{ label };
+    } ) };
+    AnimationGraphAsset graph;
+    graph._listNode.emplace_back()._name = "Idle";
+    graph._listNode.back()._id           = 1;
+    graph._listNode.emplace_back()._name = "Walk";
+    graph._listNode.back()._id           = 2;
+    graph._entryNode                     = "Idle";
+
+    SW_EXPECT_TRUE( AnimationGraphEditModel::setEntryNode( graph, recorder, "Walk" ) );
+    SW_EXPECT_TRUE( graph._entryNode == "Walk" );
+    SW_EXPECT_FALSE( AnimationGraphEditModel::setEntryNode( graph, recorder, "Run" ) ); // 없는 상태
+    SW_EXPECT_FALSE( AnimationGraphEditModel::setEntryNode( graph, recorder, "Walk" ) ); // 이미 진입
+    SW_EXPECT_EQUAL( count, 1u );
+    SW_EXPECT_TRUE( lastLabel == "Set Entry Animation State" );
+
+    AnimationGraphAsset reread;
+    SW_REQUIRE_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
+    SW_EXPECT_TRUE( reread.findEntryNode() != nullptr && reread.findEntryNode()->_name == "Walk" );
+}
+
+/**
  * @brief [AnimationGraphEditModelTest] 파라미터 목록 편집은 저장한 글이 선언 대조를 지나는 그래프만 남긴다
  * @details 이름을 바꾸면 쓰는 칸(전이 조건 · 레이어 가중치)도 따라가고, 쓰는 칸이 있는 파라미터는 지우거나 받지 않는 종류로 바꾸지 못한다.
  *          비교를 트리거로 바꾸면 칸이 트리거 선언을 가리키게 맞춰진다(없으면 새로 선언한다).

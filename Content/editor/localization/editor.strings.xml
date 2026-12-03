@@ -5302,8 +5302,18 @@
 				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorAnimationGraph.StateIsEntry" source="Entry State">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorAnimationGraph.StateLoopTip"
 		       source="Whether this state's clip repeats. Default keeps the clip's own loop setting.">
+			<origins>
+				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorAnimationGraph.StateSetEntry" source="Set as Entry State">
 			<origins>
 				<item>Source/Editor/Panels/Animation/AnimationGraphPanel.cpp</item>
 			</origins>
