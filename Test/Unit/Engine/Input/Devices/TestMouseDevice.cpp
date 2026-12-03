@@ -5,6 +5,7 @@
 #include "Engine/Input/RawInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 // MouseDeviceTest - 이동량의 원천 규칙(nogpu): 원시 원천은 값이 아니라 출처(플랫폼 등록 뒤 온 원시 보고 · 그 프레임의 원시 이벤트)로 정한다(감사 P-1).
 
@@ -82,7 +83,7 @@ SW_TEST_CASE( MouseDeviceTest, RawEventFrameWithZeroSumStaysRaw )
 SW_TEST_CASE( MouseDeviceTest, QueuedRawEventsAccumulate )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_NOT_NULL( input.getMouse() );
 
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseRawDelta( 1.0f, 2.0f ) ) );

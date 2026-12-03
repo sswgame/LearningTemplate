@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -519,13 +520,14 @@ namespace sw
         if ( pCharacter->getBag().getRevision() != _shownBagRevision || pCharacter->getEquipment().getRevision() != _shownEquipmentRevision )
             refresh();
         refreshDetails();
-        // 길게 누르기(터치 · 마우스): 입력 맵의 hold 문턱을 넘도록 누르고 있으면 동작 메뉴를 연다.
-        UISubsystem*    pUI  = getUISystem();
-        const InputMap* pMap = pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr;
-        if ( _pressedSlot == kNoSlot || _bLongPressFired == SW_TRUE || pMap == nullptr )
+        // 길게 누르기(터치 · 마우스): 엔진 입력 설정의 hold 문턱을 넘도록 누르고 있으면 동작 메뉴를 연다.
+        UISubsystem*          pUI    = getUISystem();
+        const InputMap*       pMap   = pUI != nullptr ? pUI->getInputRouter().getUIInputMap() : nullptr;
+        const InputSubsystem* pInput = pMap != nullptr ? pMap->getInputManager() : nullptr;
+        if ( _pressedSlot == kNoSlot || _bLongPressFired == SW_TRUE || pInput == nullptr )
             return;
         _pressSeconds += deltaSeconds;
-        if ( _pressSeconds >= pMap->getHoldThreshold().toSecondsFloat32() )
+        if ( _pressSeconds >= pInput->getTriggerRules().getSettings()._holdThresholdSeconds.toSecondsFloat32() )
         {
             _bLongPressFired = SW_TRUE;
             openActions( _pressedSlot );

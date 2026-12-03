@@ -201,18 +201,18 @@ namespace sw
         /** @brief 에셋 상대 경로에서 InputMap XML 을 로드합니다. 실패하면 맵은 부르기 전 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
-         * @brief 이미 읽은 맵에 다른 InputMap XML 의 레이어와 액션을 더합니다(확장 모듈 · 게임 모드가 기본 맵에 액션을 보탠다).
-         * @details 더하는 파일은 맵 전체 값(`defaultLayer` · 시간 · 거리 · `virtualCursor`)을 적지 않는다 — 그것은 기본 맵의 것이다.
+         * @brief 이미 읽은 맵에 다른 InputMap XML 의 레이어와 액션을 더합니다(확장 모듈 · 게임 모드가 먼저 읽은 맵에 액션을 보탠다).
+         * @details 맵 전체 값은 `virtualCursor` 하나이고, 앞 파일이 이미 적었으면 오류다.
          *          이미 있는 액션 이름, 이미 있는 레이어를 `<layers>` 에 다시 정의한 것, 같은 레이어에서 같은 발화 규칙의 같은 입력(키 · 수정 키 · 단추)을
          *          다른 액션이 이미 쓰는 바인딩은 오류다. 실패하면 맵이 일부만 더해진 채이므로 부른 쪽은 오류로 멈춘다.
          * @return 모두 더했으면 true 입니다.
          */
         [[nodiscard]] bool appendFromAsset( const AssetID& assetID );
         /**
-         * @brief 맵 묶음을 차례로 읽습니다. 첫 파일이 기본 맵(`loadFromAsset`)이고 나머지는 레이어로 쌓입니다.
+         * @brief 맵 묶음을 차례로 읽습니다. 첫 파일은 빈 맵에 읽고(`loadFromAsset`) 나머지는 그 위에 쌓입니다. 파일 차례가 값의 뜻을 정하지 않습니다.
          * @details 뒤 파일은 차이를 적는다 — `<action>` 은 새 액션, `<override name>` 은 앞 파일 액션의 바인딩을 통째로 바꾸고(바인딩이 없으면 그 액션은 눌리지 않는다),
          *          `<remove name>` 은 그 액션을 지운다. 한 액션은 묶음에서 한 번만 덮거나 지울 수 있다 — 여러 파일이 덮으면 이기는 쪽이 읽는 순서에 달린다.
-         *          맵 전체 값은 기본 맵의 것이고, 예외는 `virtualCursor` 하나다(기능이라 그것을 쓰는 게임의 묶음에 파일로 얹힌다 · 묶음에서 한 번만 적는다).
+         *          맵 전체 값은 `virtualCursor` 하나이고 묶음의 어느 파일이든 한 번만 적는다. 시간 · 거리 문턱과 액션의 기본 레이어는 맵 파일이 정하지 않는다(`InputMapRootParams`).
          *          겹침 · 가상 커서 검사는 다 읽은 맵에 한 번 한다 — 앞 파일끼리의 겹침을 뒤 파일이 풀 수 있으므로 파일마다 보면 거짓 오류가 난다.
          *          언리얼 Enhanced Input 의 매핑 컨텍스트 쌓기 · 유니티 Action Asset 의 맵 켜기 · Godot 의 프로젝트 입력 맵과 견주어 레이어 쌓기로 정했다(규칙은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절).
          * @return 모두 읽었고 겹침이 없으면 true 입니다. 실패하면 맵을 비운다(일부만 든 맵으로 게임을 띄우지 않는다).
@@ -260,52 +260,53 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 바인딩 없이 액션 이름과 값 타입만 등록합니다. 에디터에서 이름만 먼저 만들고 바인딩은 나중에 추가할 때 씁니다. */
         void createAction( const hashed_string& action, InputActionValueType valueType = InputActionValueType::Boolean );
-        void bind( const hashed_string& action, InputSlot slot, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
-        void bind( const hashed_string& action, Key key, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
-        void bind( const hashed_string& action, GamepadButton button, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
-        void bind( const hashed_string& action, MouseButton mouse, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
+        // 아래 bind* 는 레이어를 늘 받는다(빈 이름은 단언). 맵이 정하는 기본 레이어는 없다 — 언리얼 Enhanced Input 도 매핑은 늘 컨텍스트에 속한다.
+        void bind( const hashed_string& action, InputSlot slot, ActionTrigger trigger, const hashed_string& layer );
+        void bind( const hashed_string& action, Key key, ActionTrigger trigger, const hashed_string& layer );
+        void bind( const hashed_string& action, GamepadButton button, ActionTrigger trigger, const hashed_string& layer );
+        void bind( const hashed_string& action, MouseButton mouse, ActionTrigger trigger, const hashed_string& layer );
 
         /**
          * @brief 1D 축 합성 바인딩입니다(negativeKey: -1.0, positiveKey: +1.0).
          * @param trigger 액션 발화(`wasActionTriggered`) 규칙입니다. 축 값(`getAxis1D`)은 trigger 와 관계없이 누르는 동안 읽힙니다.
          *                축을 매 프레임 읽을 때는 `Down`, 누를 때마다 한 칸씩 넘길 때(무기 교체)는 `Pressed` 를 씁니다.
          */
-        void bindAxis1DComposite( const hashed_string& action, Key negativeKey, Key positiveKey, const hashed_string& layer = {},
+        void bindAxis1DComposite( const hashed_string& action, Key negativeKey, Key positiveKey, const hashed_string& layer,
                                   ActionTrigger trigger = ActionTrigger::Down );
         /**
          * @brief 위와 같지만 슬롯 둘을 받습니다. 게임패드 버튼 둘(D 패드 위, 아래로 확대)처럼 키가 아닌 장치도 한 축으로 묶을 수 있습니다.
          * @details 두 슬롯이 같은 장치여야 저장된다(`<axis1d source="Gamepad">`). 언리얼 Enhanced Input 의 Axis1D 액션에 버튼 둘(한쪽 Negate)을 매핑하는 것에 해당한다.
          */
-        void    bindAxis1DComposite( const hashed_string& action, InputSlot negativeSlot, InputSlot positiveSlot, const hashed_string& layer = {},
+        void    bindAxis1DComposite( const hashed_string& action, InputSlot negativeSlot, InputSlot positiveSlot, const hashed_string& layer,
                                      ActionTrigger trigger = ActionTrigger::Down );
         float32 getAxis1D( const hashed_string& action ) const;
 
         /** @brief 2D 이동 축 바인딩을 등록합니다(키보드 4방향 합성). */
-        void bindVector2D( const hashed_string& action, Key up, Key down, Key left, Key right, float32 deadzone = 0.0f, const hashed_string& layer = {} );
+        void bindVector2D( const hashed_string& action, Key up, Key down, Key left, Key right, float32 deadzone, const hashed_string& layer );
         /** @brief 게임패드 아날로그 스틱 2D 이동 축 바인딩을 등록합니다(데드존, 바깥 데드존, 응답 곡선 가속). */
         /**
          * @param axisScale 축마다 배율입니다. 1 이 아니거나 @p bScaleByDelta 면 값이 [-1, 1] 을 넘는 이동량이 되어 마우스 이동(`bindMouseDelta`)과 같은 액션에 합쳐집니다.
          * @param bScaleByDelta 켜면 값에 프레임 시간(초)을 곱합니다. 오른쪽 스틱을 `Look` 에 묶을 때 @p axisScale 을 초당 픽셀로 적으면 프레임률과 무관한 속도가 됩니다.
          * @param axis `Both` 가 아니면 그 성분 하나를 1D 축 값으로 냅니다(액션 값 형식이 Axis1D). 배율은 그 성분의 것(`axisScale` 의 x 또는 y)입니다.
          */
-        void bindGamepadStick2D( const hashed_string& action, GamepadStick stick = GamepadStick::Left, float32 deadzone = InputMapDefaults::kStickDeadzone, const hashed_string& layer = {}, uint8 padIndex = 0, float32 outerDeadzone = 1.0f, float32 responseExponent = 1.0f,
+        void bindGamepadStick2D( const hashed_string& action, GamepadStick stick, float32 deadzone, const hashed_string& layer, uint8 padIndex = 0, float32 outerDeadzone = 1.0f, float32 responseExponent = 1.0f,
                                  float2 axisScale = float2{ 1.0f, 1.0f }, bool bScaleByDelta = false, GamepadStickAxis axis = GamepadStickAxis::Both );
-        void bindMouseDelta( const hashed_string& action, float32 sensitivity = 1.0f, const hashed_string& layer = {} );
+        void bindMouseDelta( const hashed_string& action, float32 sensitivity, const hashed_string& layer );
         /** @brief 마우스 휠을 1D 축으로 등록합니다. 값은 이번 프레임 휠 이동량(한 칸 = 1, 위가 +)에 @p scale 을 곱한 값이며, 휠을 굴린 프레임에만 0 이 아닙니다. */
-        void bindMouseWheel( const hashed_string& action, float32 scale = 1.0f, const hashed_string& layer = {} );
+        void bindMouseWheel( const hashed_string& action, float32 scale, const hashed_string& layer );
         /** @brief 마우스 드래그로 움직이는 가상 조이스틱 2D 축 바인딩을 등록합니다(앵커는 activationButton 을 누른 지점에 놓입니다). */
-        void   bindVirtualJoystick2D( const hashed_string& action, MouseButton activationButton = MouseButton::Left, float32 radius = 64.0f, float32 deadzone = 0.1f, const hashed_string& layer = {}, float32 outerDeadzone = 1.0f );
+        void   bindVirtualJoystick2D( const hashed_string& action, MouseButton activationButton, float32 radius, float32 deadzone, const hashed_string& layer, float32 outerDeadzone = 1.0f );
         float2 getVector2D( const hashed_string& action ) const;
 
         /** @brief 조합 키(Chord) 바인딩을 등록합니다(예: Ctrl + F7, Shift + W). */
-        void bindChord( const hashed_string& action, Key modifierKey, Key triggerKey, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
+        void bindChord( const hashed_string& action, Key modifierKey, Key triggerKey, ActionTrigger trigger, const hashed_string& layer );
         /**
          * @brief 수정 키 마스크 + 키 바인딩을 등록합니다(예: Ctrl + Shift + S).
          * @details 수정 키는 정확히 그 조합이어야 한다 — 마스크에 없는 수정 키(Ctrl · Shift · Alt · Super)가 눌려 있으면 발화하지 않는다.
          *          요구한 키만 보면 Ctrl+Shift+Z 가 Ctrl+Z 도 함께 발화시킨다. 방아쇠 키 자신이 수정 키면 그 수정 키는 비교에서 뺀다.
          */
-        void bindShortcut( const hashed_string& action, Key key, uint8 modifierMask, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
-        void bindAnyKey( const hashed_string& action, const hashed_string& layer = {} );
+        void bindShortcut( const hashed_string& action, Key key, uint8 modifierMask, ActionTrigger trigger, const hashed_string& layer );
+        void bindAnyKey( const hashed_string& action, const hashed_string& layer );
 
         bool isChordDown( const hashed_string& action ) const;
         bool wasChordTriggered( const hashed_string& action ) const;
@@ -336,7 +337,7 @@ namespace sw
         [[nodiscard]] Subscription pushLayer( const hashed_string& layer, bool bBlockLower = false );
         /** @brief 레이어를 스택에 넣지 않고 켜 둡니다(늘 켜지는 덧층 — 컷씬 건너뛰기). 돌려준 구독이 풀리면 끕니다(파일 · 다른 쪽이 켠 것은 남는다). */
         [[nodiscard]] Subscription enableLayer( const hashed_string& layer );
-        /** @brief 지금 LIFO 스택 맨 위 레이어 이름을 반환합니다. */
+        /** @brief 지금 LIFO 스택 맨 위 레이어 이름을 반환합니다. 스택이 비었으면 빈 이름입니다. */
         string_view getCurrentTopLayer() const;
         /** @brief LIFO 레이어 스택의 이름들입니다(아래부터). 게임 기능 범위의 해제 검사가 켜기 전후를 견준다. */
         void collectLayerStack( vector<hashed_string>& outListLayer ) const;
@@ -364,9 +365,6 @@ namespace sw
 
         void setSuppressBaseActionOnChord( bool bSuppress ) { _bSuppressBaseActionOnChord = bSuppress ? SW_TRUE : SW_FALSE; }
         bool isSuppressBaseActionOnChord() const { return _bSuppressBaseActionOnChord == SW_TRUE; }
-
-        void setNavRepeatDelay( Duration delay ) { _triggerRules._navRepeatDelaySeconds = delay; }
-        void setNavRepeatRate( Duration rate ) { _triggerRules._navRepeatRateSeconds = rate; }
 
         // ------------------------------------------------------------------------------
         // 6) 액션 선입력 버퍼링, 격투 커맨드 판정 — 트리거된 액션은 `update` 가 이력에 남긴다
@@ -438,12 +436,8 @@ namespace sw
          *          단, 키보드 포커스가 도구(`InputKeyboardFocus::Tool`)인 동안은 이 맵도 키를 보지 않는다 — 에디터 패널에 친 글자가 셸 · UI 맵의 키(콘솔 여는 `~`, UI 확인 Enter)가 되지 않게.
          *          도구 자신의 맵만 `setToolKeyboardReader( true )` 로 그 키를 읽는다.
          */
-        void               setKeyboardFocusIgnored( bool bIgnored ) { _bKeyboardFocusIgnored = bIgnored ? SW_TRUE : SW_FALSE; }
-        bool               isKeyboardFocusIgnored() const { return _bKeyboardFocusIgnored == SW_TRUE; }
-        [[nodiscard]] bool setDoubleClickTime( Duration time );
-        [[nodiscard]] bool setDoubleClickMaxDistance( float32 pixels );
-        /** @brief 클릭과 끌기를 가르는 포인터 이동 거리(픽셀)입니다. `Click` · `Drag` 트리거가 씁니다. [0, `kDragThresholdMax`] 밖이면 거절합니다. */
-        [[nodiscard]] bool setDragThreshold( float32 pixels );
+        void setKeyboardFocusIgnored( bool bIgnored ) { _bKeyboardFocusIgnored = bIgnored ? SW_TRUE : SW_FALSE; }
+        bool isKeyboardFocusIgnored() const { return _bKeyboardFocusIgnored == SW_TRUE; }
         /** @brief true 면 키보드 포커스가 도구(`InputKeyboardFocus::Tool`)인 동안에도 키를 읽습니다(에디터 입력 맵). */
         void setToolKeyboardReader( bool bReads ) { _bReadsToolKeyboard = bReads ? SW_TRUE : SW_FALSE; }
         bool isToolKeyboardReader() const { return _bReadsToolKeyboard == SW_TRUE; }
@@ -453,26 +447,13 @@ namespace sw
          *          맨 키(콘솔 여는 `~`)와 Shift 조합은 그대로 가린다. 언리얼 Slate 도 글 상자가 처리하지 않은 조합 키를 전역 명령 목록으로 올려 보낸다.
          *          에디터 맵에 같은 조합이 있으면 둘이 함께 발동하므로 셸 맵의 조합은 에디터 맵과 겹치지 않게 둔다.
          */
-        void               setToolShortcutReader( bool bReads ) { _bReadsToolShortcut = bReads ? SW_TRUE : SW_FALSE; }
-        bool               isToolShortcutReader() const { return _bReadsToolShortcut == SW_TRUE; }
-        void               setDoubleTapTime( Duration time ) { _triggerRules._doubleTapSeconds = time; }
-        [[nodiscard]] bool setHoldThreshold( Duration threshold );
-        void               setNavRepeatTiming( Duration delay, Duration rate )
-        {
-            _triggerRules._navRepeatDelaySeconds = delay;
-            _triggerRules._navRepeatRateSeconds  = rate;
-        }
+        void setToolShortcutReader( bool bReads ) { _bReadsToolShortcut = bReads ? SW_TRUE : SW_FALSE; }
+        bool isToolShortcutReader() const { return _bReadsToolShortcut == SW_TRUE; }
         /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputSubsystem` 가 매 프레임 읽어 켜고 끕니다. */
         InputMapVirtualCursor getVirtualCursorStick() const;
         void                  setVirtualCursorStick( InputMapVirtualCursor stick ) { _def._virtualCursorStick = stick; }
-        InputSubsystem*       getInputManager() const { return _pInput; }
-        Duration              getDoubleClickTime() const { return _triggerRules._doubleClickSeconds; }
-        float32               getDragThreshold() const { return _triggerRules._dragThreshold; }
-        float32               getDoubleClickMaxDistance() const { return _triggerRules._doubleClickMaxDistance; }
-        Duration              getDoubleTapTime() const { return _triggerRules._doubleTapSeconds; }
-        Duration              getHoldThreshold() const { return _triggerRules._holdThresholdSeconds; }
-        Duration              getNavRepeatDelay() const { return _triggerRules._navRepeatDelaySeconds; }
-        Duration              getNavRepeatRate() const { return _triggerRules._navRepeatRateSeconds; }
+        /** @brief 붙은 입력 서비스입니다. 판정 문턱은 맵이 아니라 그 서비스의 것이다(`InputSubsystem::getTriggerRules`). */
+        InputSubsystem* getInputManager() const { return _pInput; }
 
         /** @brief 실시간 액션 평가 상태를 덤프합니다(HUD, 에디터 인스펙터용). */
         void getDebugActionStates( vector<DebugActionState>& outListState ) const;
@@ -498,7 +479,6 @@ namespace sw
         bool                         canLayersFireTogether( const hashed_string& layerA, const hashed_string& layerB ) const;
         int32                        getLayerPriority( const hashed_string& layer ) const;
         const vector<hashed_string>& getLayerNames() const { return _def._listLayerName; }
-        const hashed_string&         getDefaultLayerName() const { return _def._defaultLayerName; }
         bool                         hasAction( const hashed_string& action ) const;
         /**
          * @brief @p listAction 의 이름이 모두 비어 있지 않고 이 맵에 있으면 true 입니다. 판을 시작하는 곳(`startGame`)이 컴포넌트 PROPERTY 로 받은 액션 이름을 한 번에 확인합니다.
@@ -531,9 +511,7 @@ namespace sw
          * @brief 액션을 지웁니다. 없으면 false 입니다.
          * @details 저장소 칸은 번호가 안정되도록 빈 채로 남기고 세대를 올린다 — 들고 있던 `ActionHandle` 은 무효가 되고, 같은 이름을 다시 만들면 새 칸을 쓴다.
          */
-        [[nodiscard]] bool removeAction( const hashed_string& action );
-        /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 트리거별 맵 값입니다. 시간을 쓰지 않는 트리거는 0 입니다. */
-        float32              getEffectiveTriggerTime( const ActionBinding& binding ) const { return _triggerRules.getEffectiveTriggerTime( binding ); }
+        [[nodiscard]] bool   removeAction( const hashed_string& action );
         uint32               getBindingCount( const hashed_string& action ) const;
         const ActionBinding* getBinding( const hashed_string& action, uint32 bindIndex ) const;
 
@@ -658,15 +636,13 @@ namespace sw
             string                       _assetPath;
             vector<SourceActionSnapshot> _listShadowed;       ///< 이 파일이 정의했는데 뒤 파일이 덮거나 지운 액션
             vector<hashed_string>        _listRemove;         ///< 이 파일의 `<remove>`
-            uint8                        _bBase          : 1; ///< 기본 맵이다 — 맵 전체 값을 쓴다
             uint8                        _bVirtualCursor : 1; ///< `virtualCursor` 를 이 파일이 적었다
-            [[maybe_unused]] uint8       _reserved       : 6;
+            [[maybe_unused]] uint8       _reserved       : 7;
 
-            SourceRecord( string_view assetPath, bool bBase, bool bVirtualCursor )
+            SourceRecord( string_view assetPath, bool bVirtualCursor )
                 : _assetPath{ assetPath }
                 , _listShadowed{}
                 , _listRemove{}
-                , _bBase{ static_cast<uint8>( bBase ? SW_TRUE : SW_FALSE ) }
                 , _bVirtualCursor{ static_cast<uint8>( bVirtualCursor ? SW_TRUE : SW_FALSE ) }
                 , _reserved{ 0 }
             {
@@ -685,13 +661,13 @@ namespace sw
         /** @brief 눌린 수정 키(Ctrl · Shift · Alt · Super)가 단축키 바인딩의 마스크와 정확히 같은지 봅니다. 방아쇠 키 자신이 수정 키면 그 키는 비교에서 뺍니다. */
         bool isShortcutModifierSetExact( const ActionBinding& binding, SlotRead read ) const;
         /**
-         * @brief `loadFromAsset` 와 `appendFromAsset` 가 함께 쓰는 본문입니다. @p bAppend 면 맵을 비우지 않고, 맵 전체 값을 받지 않고, 이미 있는 이름을 오류로 봅니다.
+         * @brief `loadFromAsset` 와 `appendFromAsset` 가 함께 쓰는 본문입니다. @p bAppend 면 맵을 비우지 않고 이미 있는 이름을 오류로 봅니다.
          * @details 두 입구가 각자 읽으면 레이어 · 액션 읽기 규칙이 둘로 갈라진다. @p bCheckConflicts 가 거짓이면 겹침 · 가상 커서 검사를 부른 쪽이 다 읽은 뒤에 한다(`loadSources`).
          */
         [[nodiscard]] bool loadDefinition( const AssetID& assetID, bool bAppend, bool bCheckConflicts );
         /**
          * @brief `loadDefinition` · `loadFromDetachedText` 의 본문입니다. 읽은 문서 @p doc 의 `<InputMap>` 을 받습니다(@p absPath 는 오류에 적는 이름).
-         * @details 기본 맵(@p bAppend 거짓)은 빈 정의에 읽고 실패하면 쓰던 정의를 돌려놓는다. 더하기는 쓰던 정의 위에 바로 읽는다(실패하면 부른 쪽이 멈춘다).
+         * @details 첫 파일(@p bAppend 거짓)은 빈 정의에 읽고 실패하면 쓰던 정의를 돌려놓는다. 더하기는 쓰던 정의 위에 바로 읽는다(실패하면 부른 쪽이 멈춘다).
          */
         [[nodiscard]] bool loadDefinitionDocument( const XMLDocument& doc, string_view relativePath, string_view absPath, bool bAppend, bool bCheckConflicts );
         /** @brief `loadDefinitionDocument` 의 읽기 단계(맵 전체 값 → 레이어 → 액션 → 충돌 검사)입니다. 지금 `_def` 에 읽는다. */
@@ -702,9 +678,9 @@ namespace sw
         [[nodiscard]] bool finishSources( bool bValid, string_view sourceName );
         /** @brief `saveToAsset` · `saveToString` 의 본문입니다 — 맵 전체를 `<InputMap>` 문서로 채운다. 형식이 담지 못하는 바인딩이 있으면 false 입니다. */
         [[nodiscard]] bool fillMapDocument( XMLDocument& outDoc ) const;
-        /** @brief `loadDefinition` 의 맵 전체 값 단계입니다. 시간 문턱 · 가상 커서 · 기본 레이어를 읽고, 더하지 않을 때만 적용합니다. 깨졌거나 거절되면 false 입니다. */
-        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context, bool bAppend );
-        /** @brief `loadDefinition` 의 레이어 단계입니다. `<layers>` 블록의 레이어를 등록하고 기본 레이어를 보장합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
+        /** @brief `loadDefinition` 의 맵 전체 값(`virtualCursor`) 단계입니다. 깨졌거나 앞 파일이 이미 적었으면 false 입니다. */
+        [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context );
+        /** @brief `loadDefinition` 의 레이어 단계입니다. `<layers>` 블록의 레이어를 등록합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
         void readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid );
         /**
          * @brief `<layer>` 원소 하나를 스키마(`InputMapLayerParams`)로 읽어 등록합니다. @p listChild 는 그 원소가 품을 수 있는 자식 이름입니다(`<layers>` 안은 없음, 맨 위는 `action`).
@@ -869,9 +845,8 @@ namespace sw
             vector<LayerDef>                     _listLayerEntry{};  /**< 레이어를 소유하는 저장소입니다. 안정된 인덱스로만 접근하고, `ActionBinding::_cachedLayerIndex` 가 이 인덱스를 참조합니다. */
             vector<hashed_string>                _listActionName{};
             vector<hashed_string>                _listLayerName{};
-            vector<SourceRecord>                 _listSource{};            /**< 읽은 파일(묶음 순서). */
-            uint32                               _currentSourceIndex{ 0 }; /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
-            hashed_string                        _defaultLayerName{ InputMapDefaults::kDefaultLayerName };
+            vector<SourceRecord>                 _listSource{};                                     /**< 읽은 파일(묶음 순서). */
+            uint32                               _currentSourceIndex{ 0 };                          /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
             InputMapVirtualCursor                _virtualCursorStick{ InputMapVirtualCursor::Off }; ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
         };
 
@@ -886,7 +861,6 @@ namespace sw
         uint32                     _nextGeneration;
         InputAccessibilitySettings _accessibility;
         const InputMap*            _pAccessibilitySource; ///< 설정을 함께 읽는 맵(빌림, 없으면 nullptr — `shareAccessibilitySettings`)
-        InputTriggerRules          _triggerRules;         ///< 시간 · 거리 문턱과 바인딩 상태 진행(홀드 · 탭 · 연타 · 끌기 · 반복)
         float32                    _totalElapsedTime;
         float32                    _lastDeltaSeconds; ///< 가장 최근 `update` 의 프레임 시간. 프레임 시간 곱 바인딩이 쓴다.
         optional<InputUserDevices> _userDevices;      /**< 이 맵이 읽는 사용자 장치입니다. 없음이면 모든 장치입니다(`setUserDevices`). */

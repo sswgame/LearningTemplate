@@ -195,6 +195,16 @@
         }
     },
     "_bBackgroundGamepadInput": false,
+    "_input": {
+        "_doubleClickSeconds": 0.35,
+        "_doubleClickMaxDistance": 6.0,
+        "_dragThreshold": 6.0,
+        "_holdThresholdSeconds": 0.4,
+        "_tapMaxSeconds": 0.2,
+        "_pulseIntervalSeconds": 0.1,
+        "_navRepeatDelaySeconds": 0.4,
+        "_navRepeatRateSeconds": 0.08
+    },
     "_deviceLostPolicy": "Quit",
     "_rhi": {
         "_uploadStagingMegabytes": 32,

@@ -85,13 +85,12 @@ namespace sw
         {
             if ( listKit.empty() )
                 return true;
-            SW_LOG_ERROR_ID( "InputMapSourceList.KitWithoutBase", "Input map bundle %#: a loaded kit declares %# but the game lists no <%#> base map", sourceName, listKit.front().c_str(), kSettingsElement );
+            SW_LOG_ERROR_ID( "InputMapSourceList.KitWithoutBundle", "Input map bundle %#: a loaded kit declares %# but the game lists no <%#> line", sourceName, listKit.front().c_str(), kSettingsElement );
             return false;
         }
-        // 기본 맵 → 키트 → 나머지 줄. 게임 차이가 맨 뒤라 키트의 액션도 덮을 수 있다.
-        outListAsset.push_back( listListed.front() );
-        outListAsset.insert( outListAsset.end(), listKit.begin(), listKit.end() );
-        outListAsset.insert( outListAsset.end(), listListed.begin() + 1, listListed.end() );
+        // 키트 → 적은 줄. 게임 차이가 맨 뒤라 키트의 액션도 덮을 수 있다. 첫 줄에 따로 뜻을 두지 않는다(맵 전체 값은 맵 파일의 칸이 아니다).
+        outListAsset = std::move( listKit );
+        outListAsset.insert( outListAsset.end(), listListed.begin(), listListed.end() );
         return true;
     }
 

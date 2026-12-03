@@ -220,6 +220,8 @@ namespace sw::editor
          * @details 2D 합성 · 스틱 · 마우스 축 · 가상 조이스틱 · AnyKey 는 매 프레임 읽는 값이라 형식에 이 칸이 없다(`InputMapXML`). 고치게 두면 저장 뒤 말없이 사라진다.
          */
         static bool canSaveTriggerProperties( BindingKind kind );
+        /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 엔진 입력 설정의 값이다(`InputTriggerRules::getEffectiveTriggerTime` — 편집하는 맵은 문턱을 갖지 않는다). */
+        static float32 getEffectiveTriggerTime( const ActionBinding& binding );
         // ------------------------------------------------------------------------------
         // 장치 모니터 · 입력 주입 — 패널은 입력 매니저를 쥐지 않고 값 묶음을 읽고 이 명령을 낸다
         // ------------------------------------------------------------------------------
@@ -249,8 +251,15 @@ namespace sw::editor
 
         /** @brief 선택한 액션의 @p bindIndex 바인딩을 다음에 누를 키로 다시 잡기 시작합니다(키 잡기 창이 열린다). */
         void beginKeyCapture( uint32 bindIndex );
-        /** @brief 선택한 액션에 다음에 누를 키로 새 바인딩을 더하기 시작합니다. 새 바인딩은 그 액션의 마지막 바인딩의 레이어(없으면 맵의 기본 레이어)에 듭니다. 고른 액션이 없으면 시작하지 않습니다. */
+        /** @brief 선택한 액션에 다음에 누를 키로 새 바인딩을 더하기 시작합니다. 고른 액션이 없거나 새 바인딩의 레이어(`findNewBindingLayer`)가 없으면 시작하지 않습니다. */
         void beginNewBindingCapture();
+        /**
+         * @brief 새 바인딩이 들어갈 레이어입니다. 액션의 마지막 바인딩의 레이어, 바인딩이 없으면 사용자가 고른 레이어(`selectNewBindingLayer`)입니다.
+         * @details 둘 다 없으면 빈 이름이다 — 맵이 정하는 기본 레이어는 없다(언리얼 Enhanced Input 도 매핑은 늘 컨텍스트에 속한다).
+         */
+        hashed_string findNewBindingLayer( const hashed_string& action ) const;
+        /** @brief 바인딩이 없는 액션에 새 바인딩을 더할 때 쓸 레이어를 고릅니다. */
+        void selectNewBindingLayer( const hashed_string& layer ) { _newBindingLayer = layer; }
         /** @brief 키 잡기를 그만둡니다. */
         void cancelKeyCapture();
         bool isCapturingKey() const { return _bCapturingKey == SW_TRUE; }
@@ -331,8 +340,6 @@ namespace sw::editor
         bool canEditTriggerProperties( const hashed_string& action, uint32 bindIndex ) const;
         /** @brief 지금 키 잡기가 패드 버튼을 받을 수 있으면 true 입니다. */
         bool canCaptureSlot() const;
-        /** @brief 새 바인딩이 들어갈 레이어입니다. 마지막 바인딩의 레이어, 없으면 맵의 기본 레이어입니다. */
-        hashed_string findNewBindingLayer( const hashed_string& action ) const;
         /** @brief 잡은 키로 새 바인딩을 더합니다. @p outBindIndex 는 새 번호입니다. */
         bool bindCapturedKey( const hashed_string& action, Key key, uint8 modifierMask, uint32& outBindIndex );
         /** @brief 잡은 키로 바인딩 @p bindIndex 를 바꿉니다. */
@@ -348,6 +355,7 @@ namespace sw::editor
         vector<InputMapConflict>             _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
         EditableAssetPath                    _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 editortooldefaults 의 `_inputReplayFile`
         string                               _selectedAction;
+        hashed_string                        _newBindingLayer; ///< 바인딩이 없는 액션의 새 바인딩이 들어갈 레이어(패널에서 고른다)
         InputMapPlotSamples                  _plot;
         uint32                               _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
         uint32                               _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다

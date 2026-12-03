@@ -6335,8 +6335,8 @@ msgstr "이 묶음의 파일"
 
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
 msgctxt "EditorInputMap.BundleFilesTip"
-msgid "The maps of this game, in load order: the base map, the shared maps, the kit maps and last the game's own differences. Saving writes each action back to the file that set it, and files you did not change are left alone."
-msgstr "이 게임의 맵을 읽는 차례대로 보입니다. 기본 맵, 공통 맵, 키트 맵, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다."
+msgid "The maps of this game, in load order: the kit maps first, then the maps the game settings list, ending with the game's own differences. Saving writes each action back to the file that set it, and files you did not change are left alone."
+msgstr "이 게임의 맵을 읽는 차례대로 보입니다. 키트 맵이 먼저, 그다음 게임 설정이 적은 맵이고, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다."
 
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
 msgctxt "EditorInputMap.CaptureInstruction"

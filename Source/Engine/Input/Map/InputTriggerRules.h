@@ -10,6 +10,7 @@
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/Config/InputSettings.h"
 #include "Engine/Input/Map/ActionBinding.h"
 
 namespace sw
@@ -70,18 +71,19 @@ namespace sw
     };
 
     /**
-     * @struct InputTriggerRules
-     * @brief 맵 전체의 시간 · 거리 문턱과, 그것으로 바인딩 상태를 진행해 발화를 정하는 판정입니다. 값은 맵 정의(`<InputMap doubleClickSeconds …>`)와 설정 함수가 정합니다.
+     * @class InputTriggerRules
+     * @brief 시간 · 거리 문턱과, 그것으로 바인딩 상태를 진행해 발화를 정하는 판정입니다.
+     * @details 문턱은 엔진 설정 `_input`(`InputSettings`)에서만 온다. 기본 생성자가 없어 값을 지어낸 규칙을 만들 수 없다. 맵 파일은 문턱을 적지 못한다(`InputMapRootParams`).
      */
-    struct SW_API InputTriggerRules
+    class SW_API InputTriggerRules
     {
-        Duration _doubleClickSeconds{ InputMapDefaults::kDoubleClickSeconds };
-        float32  _doubleClickMaxDistance{ InputMapDefaults::kDoubleClickMaxDistance };
-        float32  _dragThreshold{ InputMapDefaults::kDragThreshold }; ///< 클릭과 끌기를 가르는 포인터 이동 거리(픽셀, `dragThreshold`)
-        Duration _doubleTapSeconds{ InputMapDefaults::kDoubleTapSeconds };
-        Duration _holdThresholdSeconds{ InputMapDefaults::kHoldThresholdSeconds };
-        Duration _navRepeatDelaySeconds{ Duration::fromSeconds( 0.4 ) };
-        Duration _navRepeatRateSeconds{ Duration::fromSeconds( 0.08 ) };
+    public:
+        explicit InputTriggerRules( const InputSettings& settings )
+            : _settings{ settings }
+        {
+        }
+
+        const InputSettings& getSettings() const { return _settings; }
 
         /** @brief 바인딩이 발화하는 데 필요한 누름 횟수입니다. MultiTap 은 `_tapCount`, DoubleTap · DoubleClicked 는 2, 나머지는 0 입니다. */
         static uint32 getRequiredTapCount( const ActionBinding& binding );
@@ -106,5 +108,8 @@ namespace sw
         void advanceTapStreak( const ActionBinding& binding, InputBindingState& state, uint32 requiredTaps, float32 doubleWindow, const int2& mousePosition ) const;
         /** @brief 눌린 바인딩의 포인터가 이번 누름 위치(`_lastPress`)에서 끌기 문턱을 넘었는지 갱신합니다(`_bDragged` · `_bDragStarted`). */
         void advanceDrag( const ActionBinding& binding, InputBindingState& state, const int2& mousePosition ) const;
+
+    private:
+        InputSettings _settings;
     };
 } // namespace sw

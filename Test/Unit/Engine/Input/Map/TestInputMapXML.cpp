@@ -71,7 +71,7 @@ SW_TEST_CASE( InputMapXMLTest, RejectsUnknownNamesAndProperties )
     const sw::AbsolutePath brokenElement = sw::test::makeScratchPath( "brokenelement.xml" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( brokenBinds, "<UserBindings><action name=\"Jump\">"
                                                            "<bind source=\"Key\" code=\"NoSuchKey\" layer=\"Gameplay\"/>"
-                                                           "<bind source=\"Key\" code=\"Space\" colour=\"red\"/>"
+                                                           "<bind source=\"Key\" code=\"Space\" layer=\"Gameplay\" colour=\"red\"/>"
                                                            "</action></UserBindings>" )
                          .has_value() );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( brokenElement, "<UserBindings><action name=\"Jump\"><wiggle/></action></UserBindings>" ).has_value() );

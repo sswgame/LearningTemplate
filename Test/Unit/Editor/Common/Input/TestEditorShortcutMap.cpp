@@ -15,6 +15,7 @@
 #include "Engine/Input/InputSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 using namespace sw::editor;
@@ -58,7 +59,7 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     using Internal = EditorShortcutMapTestInternal;
 
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
 
     EditorShortcutMap                       shortcuts;
     InputMap&                               map = shortcuts.getInputMap();

@@ -2524,8 +2524,8 @@
 		       text="이 바인딩이 속한 레이어입니다. 그 레이어가 활성일 때만 발화합니다." />
 		<entry source="The line the player reads. On a Choice node it is the prompt shown above the options."
 		       text="플레이어가 읽는 대사입니다. Choice 노드에서는 선택지 위에 나오는 질문입니다." />
-		<entry source="The maps of this game, in load order: the base map, the shared maps, the kit maps and last the game's own differences. Saving writes each action back to the file that set it, and files you did not change are left alone."
-		       text="이 게임의 맵을 읽는 차례대로 보입니다. 기본 맵, 공통 맵, 키트 맵, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다." />
+		<entry source="The maps of this game, in load order: the kit maps first, then the maps the game settings list, ending with the game's own differences. Saving writes each action back to the file that set it, and files you did not change are left alone."
+		       text="이 게임의 맵을 읽는 차례대로 보입니다. 키트 맵이 먼저, 그다음 게임 설정이 적은 맵이고, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다." />
 		<entry source="The memory snapshot settings could not be read: {reason}"
 		       text="메모리 스냅숏 설정을 읽지 못했습니다: {reason}" />
 		<entry source="The network role is a declaration only: calling it here runs it in this process, not over the network"

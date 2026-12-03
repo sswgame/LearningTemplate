@@ -45,6 +45,7 @@ namespace sw::editor
         , _listConflict{}
         , _replayFilePath{ getEditorToolDefaults()._inputReplayFile } // 처음 가리키는 파일 — 원본은 editortooldefaults.json
         , _selectedAction{ "" }
+        , _newBindingLayer{}
         , _plot{}
         , _recordedBeginFrameCount{ 0 }
         , _capturingBindIndex{ 0 }
@@ -460,7 +461,8 @@ namespace sw::editor
 
     void InputMapViewModel::beginNewBindingCapture()
     {
-        if ( _pInputMap->hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
+        const hashed_string action( _selectedAction.c_str() );
+        if ( _pInputMap->hasAction( action ) == false || findNewBindingLayer( action ).empty() )
             return;
         beginKeyCapture( 0 );
         _bCaptureNewBinding = SW_TRUE;
@@ -525,7 +527,9 @@ namespace sw::editor
     hashed_string InputMapViewModel::findNewBindingLayer( const hashed_string& action ) const
     {
         const uint32 bindingCount = _pInputMap->getBindingCount( action );
-        return bindingCount > 0 ? _pInputMap->findBindingLayer( action, bindingCount - 1 ) : _pInputMap->getDefaultLayerName();
+        if ( bindingCount > 0 )
+            return _pInputMap->findBindingLayer( action, bindingCount - 1 );
+        return _pInputMap->hasLayer( _newBindingLayer ) ? _newBindingLayer : hashed_string{};
     }
 
     bool InputMapViewModel::recordCapturedBinding( const hashed_string& action, uint32 bindIndex )
@@ -678,6 +682,11 @@ namespace sw::editor
     InputSubsystem& InputMapViewModel::getInputManager()
     {
         return editor::getSubsystem<InputSubsystem>();
+    }
+
+    float32 InputMapViewModel::getEffectiveTriggerTime( const ActionBinding& binding )
+    {
+        return getInputManager().getTriggerRules().getEffectiveTriggerTime( binding );
     }
 
     void InputMapViewModel::gatherDeviceState( InputMapDeviceState& outState )

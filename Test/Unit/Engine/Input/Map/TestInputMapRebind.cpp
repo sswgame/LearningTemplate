@@ -25,9 +25,9 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesTheBindingThatConflicts )
 {
     InputMap    map;
     const uint8 ctrl = static_cast<uint8>( ModifierKey::Ctrl );
-    map.bindShortcut( hashed_string( "A" ), Key::A, ctrl );
-    map.bindShortcut( hashed_string( "B" ), Key::B, ctrl );
-    map.bindShortcut( hashed_string( "B" ), Key::C, ctrl );
+    map.bindShortcut( hashed_string( "A" ), Key::A, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bindShortcut( hashed_string( "B" ), Key::B, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bindShortcut( hashed_string( "B" ), Key::C, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     SW_REQUIRE_TRUE( map.swapKeyShortcut( hashed_string( "A" ), 0, hashed_string( "B" ), Key::C, ctrl ) );
 
@@ -43,8 +43,8 @@ SW_TEST_CASE( InputMapRebindTest, SwapRefusesWhenTheOtherDoesNotHoldTheInput )
 {
     InputMap    map;
     const uint8 ctrl = static_cast<uint8>( ModifierKey::Ctrl );
-    map.bindShortcut( hashed_string( "A" ), Key::A, ctrl );
-    map.bindShortcut( hashed_string( "B" ), Key::B, ctrl );
+    map.bindShortcut( hashed_string( "A" ), Key::A, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bindShortcut( hashed_string( "B" ), Key::B, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     SW_EXPECT_FALSE( map.swapKeyShortcut( hashed_string( "A" ), 0, hashed_string( "B" ), Key::C, ctrl ) );
     SW_EXPECT_FALSE( map.swapKeyShortcut( hashed_string( "A" ), 0, hashed_string( "Nobody" ), Key::B, ctrl ) );
@@ -59,8 +59,8 @@ SW_TEST_CASE( InputMapRebindTest, SwapChangesNothingWhenOneSideCannotChange )
     SW_EXPECT_LOG( "InputMap.RebindBindingNotKeyboard" );
     InputMap    map;
     const uint8 ctrl = static_cast<uint8>( ModifierKey::Ctrl );
-    map.bind( hashed_string( "Pad" ), InputSlot::fromGamepadButton( GamepadButton::RightShoulder, 0 ), ActionTrigger::Pressed );
-    map.bindShortcut( hashed_string( "B" ), Key::B, ctrl );
+    map.bind( hashed_string( "Pad" ), InputSlot::fromGamepadButton( GamepadButton::RightShoulder, 0 ), ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bindShortcut( hashed_string( "B" ), Key::B, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     SW_EXPECT_FALSE( map.swapKeyShortcut( hashed_string( "Pad" ), 0, hashed_string( "B" ), Key::B, ctrl ) );
     SW_EXPECT_TRUE( Util::hasChord( map, "B", 0, Key::B, ctrl ) );
@@ -74,9 +74,9 @@ SW_TEST_CASE( InputMapRebindTest, RemoveBindingKeepsTheListsAligned )
 {
     InputMap            map;
     const hashed_string action( "Jump" );
-    map.bind( action, Key::A );
-    map.bind( action, Key::B );
-    map.bind( action, Key::C );
+    map.bind( action, Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( action, Key::B, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( action, Key::C, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     SW_EXPECT_FALSE( map.removeBinding( action, 3 ) );
     SW_EXPECT_FALSE( map.removeBinding( hashed_string( "Nobody" ), 0 ) );
@@ -93,9 +93,9 @@ SW_TEST_CASE( InputMapRebindTest, RemoveBindingKeepsTheListsAligned )
 SW_TEST_CASE( InputMapRebindTest, RemoveActionInvalidatesHandlesAndKeepsOrder )
 {
     InputMap map;
-    map.bind( hashed_string( "A" ), Key::A );
-    map.bind( hashed_string( "B" ), Key::B );
-    map.bind( hashed_string( "C" ), Key::C );
+    map.bind( hashed_string( "A" ), Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "B" ), Key::B, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "C" ), Key::C, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     const ActionHandle handle = map.getActionHandle( hashed_string( "B" ) );
 
     SW_EXPECT_FALSE( map.removeAction( hashed_string( "Nobody" ) ) );
@@ -117,7 +117,7 @@ SW_TEST_CASE( InputMapRebindTest, SetBindingLayerNeedsAnExistingLayer )
 {
     InputMap            map;
     const hashed_string action( "Jump" );
-    map.bind( action, Key::A );
+    map.bind( action, Key::A, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.registerLayer( hashed_string( "Menu" ) );
 
     SW_EXPECT_FALSE( map.setBindingLayer( action, 0, hashed_string( "Nowhere" ) ) );

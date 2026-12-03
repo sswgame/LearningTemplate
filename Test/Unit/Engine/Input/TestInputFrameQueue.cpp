@@ -9,6 +9,7 @@
 #include "Engine/Input/Virtual/VirtualInputScript.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 
@@ -16,7 +17,7 @@ using namespace sw;
 SW_TEST_CASE( InputFrameQueueTest, AppliesEventsInPostOrder )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::B ) ) );
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeMouseMove( 10, 20 ) ) );
@@ -36,7 +37,7 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEventsInPostOrder )
 SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     KeyboardDevice* pKeyboard = input.getKeyboard();
     SW_REQUIRE_TRUE( pKeyboard != nullptr );
 
@@ -67,13 +68,13 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
 SW_TEST_CASE( InputFrameQueueTest, VirtualInputTakesTheSamePathAsRealInput )
 {
     InputSubsystem realInput;
-    SW_REQUIRE_TRUE( realInput.initialize() );
+    SW_REQUIRE_TRUE( realInput.initialize( sw::test::InputTestUtil::makeSettings() ) );
     SW_EXPECT_TRUE( realInput.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
     realInput.beginFrame( RealSeconds{ 0.016f } );
 
     InputSubsystem     virtualInput;
     VirtualInputScript script;
-    SW_REQUIRE_TRUE( virtualInput.initialize() );
+    SW_REQUIRE_TRUE( virtualInput.initialize( sw::test::InputTestUtil::makeSettings() ) );
     script.addEvent( 0, RawInputEvent::makeKeyDown( Key::A ) );
     Subscription attachment = virtualInput.attachVirtualInput( script, VirtualInputMode::Exclusive );
     virtualInput.beginFrame( RealSeconds{ 0.016f } );
@@ -99,7 +100,7 @@ SW_TEST_CASE( InputFrameQueueTest, VirtualInputTakesTheSamePathAsRealInput )
 SW_TEST_CASE( InputKeyboardFocusTest, HighestClaimReceives )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     Subscription textField = input.claimKeyboardFocus( InputKeyboardFocus::UI );
     Subscription console   = input.claimKeyboardFocus( InputKeyboardFocus::DevConsole );
     SW_EXPECT_TRUE( input.getKeyboardFocus() == InputKeyboardFocus::DevConsole );
@@ -118,7 +119,7 @@ SW_TEST_CASE( InputKeyboardFocusTest, HighestClaimReceives )
 SW_TEST_CASE( InputMouseLockTest, LeavingOwnerKeepsTheNewLock )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     Subscription leaving = input.claimMouseLock( MouseLockMode::LockedInCenter );
     Subscription entered = input.claimMouseLock( MouseLockMode::LockedInCenter );
     leaving.reset(); // 이전 씬의 조종자가 새 조종자의 빙의 뒤에 사라진다

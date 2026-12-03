@@ -10,7 +10,7 @@
   UI.Scroll (right stick) goes to the focused widget's path, or the hovered path without focus; a scroll panel moves at its stick speed.
   The UIGlobal layer is on only while no screen is active and the game preset enables the pause menu: UI.Pause opens it (and is consumed).
 -->
-<InputMap defaultLayer="UI" holdThresholdSeconds="0.4">
+<InputMap>
 	<layers>
 		<layer name="UI" enabled="0" blockLower="0"/>
 		<layer name="UIGlobal" enabled="0" blockLower="0"/>

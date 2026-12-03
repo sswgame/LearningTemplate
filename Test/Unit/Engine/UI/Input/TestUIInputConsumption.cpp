@@ -12,6 +12,7 @@
 #include "Engine/UI/WidgetTree/UIReply.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 
@@ -25,7 +26,7 @@ namespace
         UIInputConsumption  _consumption;
         const hashed_string _action{ "Accept" };
 
-        UIConsumptionScene() { SW_EXPECT_TRUE( _input.initialize() ); }
+        UIConsumptionScene() { SW_EXPECT_TRUE( _input.initialize( sw::test::InputTestUtil::makeSettings() ) ); }
         ~UIConsumptionScene() { _input.shutdown(); }
 
         void setKey( Key key, bool bDown ) const { _input.getKeyboard()->setKeyDown( key, bDown ); }
@@ -37,7 +38,7 @@ namespace
 SW_TEST_CASE( UIInputConsumptionTest, HeldSlotStaysConsumedUntilAfterRelease )
 {
     UIConsumptionScene scene;
-    scene._map.bind( scene._action, Key::Enter );
+    scene._map.bind( scene._action, Key::Enter, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action ); // 눌리지 않았으니 적을 것이 없다
     SW_EXPECT_FALSE( scene._consumption.hasConsumedInput() );
     SW_EXPECT_FALSE( scene.isConsumed() );
@@ -60,8 +61,8 @@ SW_TEST_CASE( UIInputConsumptionTest, HeldSlotStaysConsumedUntilAfterRelease )
 SW_TEST_CASE( UIInputConsumptionTest, FreeBindingKeepsTheActionVisible )
 {
     UIConsumptionScene scene;
-    scene._map.bind( scene._action, Key::Enter );
-    scene._map.bind( scene._action, Key::Space );
+    scene._map.bind( scene._action, Key::Enter, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    scene._map.bind( scene._action, Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     scene.setKey( Key::Enter, true );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
     SW_EXPECT_TRUE( scene.isConsumed() );
@@ -76,7 +77,7 @@ SW_TEST_CASE( UIInputConsumptionTest, FreeBindingKeepsTheActionVisible )
 SW_TEST_CASE( UIInputConsumptionTest, ChordConsumesOnlyTheTrigger )
 {
     UIConsumptionScene scene;
-    scene._map.bindChord( scene._action, Key::LeftShift, Key::Tab );
+    scene._map.bindChord( scene._action, Key::LeftShift, Key::Tab, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     scene.setKey( Key::LeftShift, true );
     scene.setKey( Key::Tab, true );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
@@ -86,8 +87,8 @@ SW_TEST_CASE( UIInputConsumptionTest, ChordConsumesOnlyTheTrigger )
     InputMap            gameMap;
     const hashed_string gameAction( "GameTab" );
     const hashed_string runAction( "Run" );
-    gameMap.bind( gameAction, Key::Tab );
-    gameMap.bind( runAction, Key::LeftShift );
+    gameMap.bind( gameAction, Key::Tab, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    gameMap.bind( runAction, Key::LeftShift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     SW_EXPECT_TRUE( scene._consumption.isActionConsumed( gameMap, scene._input, gameAction ) );
     SW_EXPECT_FALSE( scene._consumption.isActionConsumed( gameMap, scene._input, runAction ) );
 }
@@ -137,7 +138,7 @@ SW_TEST_CASE( UIInputConsumptionTest, StickReleasesBelowTheThreshold )
         return; // 이 플랫폼에는 게임패드 장치가 없다
     pPad->setVirtualSession( true );
     pPad->setVirtualConnected( true );
-    scene._map.bindGamepadStick2D( scene._action, GamepadStick::Left );
+    scene._map.bindGamepadStick2D( scene._action, GamepadStick::Left, 0.15f, hashed_string( "Gameplay" ) );
 
     pPad->setAxis( 0, 1.0f );
     SW_REQUIRE_TRUE( pPad->getLeftStick()._x > UIInputConsumption::kStickReleaseMagnitude );
@@ -181,7 +182,7 @@ SW_TEST_CASE( UIInputRouterTest, RawEventsPointAtAMode )
 SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     UIInputRouter router;
     SW_REQUIRE_TRUE( router.initialize( input, AssetID{} ) );
     SW_EXPECT_TRUE( router.getInputMode() == UIInputMode::Pointer );

@@ -382,8 +382,24 @@ namespace sw
         // 값 종류를 적은 액션은 바인딩보다 먼저 만든다. 바인딩 없이 이름만 있는 액션(에디터의 "Add Action")도 다시 읽혀야 하기 때문이다.
         if ( params._valueType.has_value() )
             map.createAction( params._name, *params._valueType );
-        const hashed_string actionLayer = params._layer.empty() ? ( inheritedLayer.empty() ? map.getDefaultLayerName() : inheritedLayer ) : params._layer;
-        map.ensureLayer( actionLayer );
+        // 레이어는 바인딩 → 액션 → 감싼 `<layer>` 차례로 찾고, 셋 다 비면 오류다. 맵 전체 기본 레이어를 두면 파일만 보고 바인딩의 레이어를 알 수 없다.
+        const hashed_string actionLayer = params._layer.empty() ? inheritedLayer : params._layer;
+        if ( actionLayer.empty() )
+        {
+            for ( XMLNode element = actionNode.findChild(); element.isValid(); element = element.findNextSibling() )
+            {
+                if ( element.hasAttribute( "layer" ) )
+                    continue;
+                context.addError( "InputMapXML.BindingLayerMissing", "action '%#' <%#> names no layer - write layer=\"...\" on the action or the binding, or put the action in <layer name=...>",
+                                  params._name.c_str(), element.getName() );
+                inoutbValid = false;
+                return;
+            }
+        }
+        else
+        {
+            map.ensureLayer( actionLayer );
+        }
 
         // 연속 값 바인딩(2D 합성, 스틱, 마우스 이동량)은 매 프레임 읽는 값이라 Down 으로 고정한다. 다른 trigger 는 조용히 버리지 않고 경고한다.
         const bool bContinuous = actionNode.findChild( "vector2d" ).isValid() || actionNode.findChild( "stick" ).isValid() || actionNode.findChild( "mouseDelta" ).isValid();

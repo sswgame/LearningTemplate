@@ -37,11 +37,13 @@
 
 namespace sw
 {
+    struct InputSettings;
     struct NativeWindowEvent;
     struct WindowTextInputArea;
     struct WindowTextInputEvent;
 
     class InputMap;
+    class InputTriggerRules;
 
     /**
      * @struct InputPressInstant
@@ -95,8 +97,11 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 수명 주기와 프레임 제어
         // ------------------------------------------------------------------------------
-        [[nodiscard]] bool initialize();
+        /** @brief 장치를 등록하고 통합 맵을 만듭니다. 판정 문턱은 엔진 설정 `_input` 에서만 받는다(기본값으로 대신하지 않는다). */
+        [[nodiscard]] bool initialize( const InputSettings& settings );
         void               shutdown();
+        /** @brief 이 서비스에 붙은 맵이 모두 쓰는 판정 문턱 · 규칙입니다(`initialize` 뒤에만 부른다). */
+        const InputTriggerRules& getTriggerRules() const;
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         static constexpr const utf8* kSubsystemName = "Input";
@@ -563,6 +568,7 @@ namespace sw
         MouseDevice*                              _pMouse;                  /**< 편의 API 용 캐시 포인터입니다. */
         TouchDevice*                              _pTouch;                  /**< 편의 API 용 캐시 포인터입니다. */
         GamepadDevice*                            _pGamepad;                /**< 0번 게임패드 편의 API 용 캐시 포인터입니다(1~3번은 getGamepad(index) 로 조회). */
+        unique_ptr<InputTriggerRules>             _pTriggerRules;           /**< 엔진 설정 `_input` 으로 만든 판정 규칙입니다(`initialize`). 붙은 맵이 모두 이것으로 판정한다. */
         unique_ptr<InputMap>                      _pInputMap;               /**< 이 InputSubsystem 에 연결된 기본 InputMap 인스턴스입니다. */
         vector<unique_ptr<InputMap>>              _listUserMap;             /**< 로컬 멀티의 사용자 1 부터의 입력 맵입니다(`openLocalUsers`). 닫혔으면 비었습니다. */
         vector<InputUserDevices>                  _listUserDevices;         /**< 로컬 멀티의 사용자마다 짝지은 장치입니다(사용자 0 포함). 닫혔으면 비었습니다. */

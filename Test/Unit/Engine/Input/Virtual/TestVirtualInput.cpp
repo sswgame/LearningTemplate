@@ -5,6 +5,7 @@
 #include "Engine/Input/Virtual/VirtualInputScript.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 
@@ -130,7 +131,7 @@ SW_TEST_CASE( VirtualInputScriptTest, DelayKeepsReleaseOfEmittedTap )
 SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     VirtualInputScript lower;
     lower.addEvent( 1, RawInputEvent::makeKeyDown( Key::A ) ); // 덮여 있는 동안의 이벤트는 내지 않는다
     lower.addEvent( 2, RawInputEvent::makeKeyDown( Key::B ) );
@@ -165,7 +166,7 @@ SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
 SW_TEST_CASE( VirtualInputAttachmentTest, ReleasingLowerEndsUpper )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     VirtualInputScript lower;
     VirtualInputScript upper;
     Subscription       lowerAttachment = input.attachVirtualInput( lower );
@@ -190,7 +191,7 @@ SW_TEST_CASE( VirtualInputAttachmentTest, SameSourceIsRefused )
 {
     SW_EXPECT_LOG( "InputSubsystem.VirtualInputAlreadyAttached" );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     VirtualInputScript script;
     const Subscription first  = input.attachVirtualInput( script );
     const Subscription second = input.attachVirtualInput( script );

@@ -45,23 +45,21 @@ namespace
 } // namespace
 
 /**
- * @brief [InputMapSourceListTest] 게임 설정 파일의 줄 차례대로 쌓인다 — 맵 전체 값은 기본 맵, 덮기는 레이어를 물려받고, 지운 액션은 없다
+ * @brief [InputMapSourceListTest] 게임 설정 파일의 줄 차례대로 쌓인다 — 덮기는 레이어를 물려받고, 지운 액션은 없다
  */
 SW_TEST_CASE( InputMapSourceListTest, SettingsFileStacksMapsInOrder )
 {
     InputMap map;
     SW_REQUIRE_TRUE( InputMapSourceList::loadFromSettings( map, AssetID{ "game/playground/input/bundletest/data/gamesettings.xml" } ) );
 
-    SW_EXPECT_EQUAL( uint32{ 3 }, map.getSourceCount() );
-    SW_EXPECT_NEAR( 0.5, map.getHoldThreshold().toSeconds(), 0.0001 );
-    SW_EXPECT_TRUE( map.getDefaultLayerName() == hashed_string( "Gameplay" ) );
+    SW_EXPECT_EQUAL( uint32{ 2 }, map.getSourceCount() );
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Move" ) ) );
     SW_EXPECT_FALSE( map.hasAction( hashed_string( "Menu" ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::F ) );
     SW_EXPECT_TRUE( map.findBindingLayer( hashed_string( "Use" ), 0 ) == hashed_string( "Common" ) );
     SW_EXPECT_TRUE( map.isActionOverride( hashed_string( "Use" ) ) );
-    SW_EXPECT_TRUE( map.findActionSourceIndex( hashed_string( "Use" ) ) == uint32{ 2 } );
-    SW_EXPECT_TRUE( map.findActionSourceIndex( hashed_string( "Move" ) ) == uint32{ 1 } );
+    SW_EXPECT_TRUE( map.findActionSourceIndex( hashed_string( "Use" ) ) == uint32{ 1 } );
+    SW_EXPECT_TRUE( map.findActionSourceIndex( hashed_string( "Move" ) ) == uint32{ 0 } );
 }
 
 /**
@@ -80,7 +78,7 @@ SW_TEST_CASE( InputMapSourceListTest, SettingsFileIsRecognizedByItsPlace )
 SW_TEST_CASE( InputMapSourceListTest, DifferentLayersMayShareAKey )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "otherlayer" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common","otherlayer" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == Util::firstSlot( map, "Game.Fire" ) );
 
     const hashed_string gameplay( "Gameplay" );
@@ -101,7 +99,7 @@ SW_TEST_CASE( InputMapSourceListTest, SameLayerSameInputIsRejected )
     SW_EXPECT_LOG( "InputMap.InputMapActionUsesSame" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "common", "samelayer" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common","samelayer" } ) ) );
     SW_EXPECT_TRUE( map.getActionNames().empty() );
     SW_EXPECT_EQUAL( uint32{ 0 }, map.getSourceCount() );
 }
@@ -112,7 +110,7 @@ SW_TEST_CASE( InputMapSourceListTest, SameLayerSameInputIsRejected )
 SW_TEST_CASE( InputMapSourceListTest, LaterDiffCanResolveAnEarlierClash )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "samelayer", "unsnarl" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common","samelayer", "unsnarl" } ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::G ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Game.Clash" ) == InputSlot::fromKey( Key::E ) );
 }
@@ -126,7 +124,7 @@ SW_TEST_CASE( InputMapSourceListTest, OneDiffPerAction )
     SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "common", "unsnarl", "secondoverride" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common","unsnarl", "secondoverride" } ) ) );
 }
 
 /**
@@ -138,18 +136,35 @@ SW_TEST_CASE( InputMapSourceListTest, DiffOfUnknownActionIsRejected )
     SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "badtarget" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "badtarget" } ) ) );
 }
 
 /**
- * @brief [InputMapSourceListTest] 맵 전체 값은 기본 맵에서만 정한다
+ * @brief [InputMapSourceListTest] 문턱 값은 엔진 입력 설정의 것이라 맵 파일이 적으면 모르는 속성으로 읽기가 멈춘다
  */
-SW_TEST_CASE( InputMapSourceListTest, MapWideValuesBelongToTheBaseMap )
+SW_TEST_CASE( InputMapSourceListTest, ThresholdInAMapFileIsRejected )
 {
-    SW_EXPECT_LOG( "InputMap.InputMapAppendedAnotherMap" );
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
     InputMap map;
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "mapwide" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "common", "mapwide" } ) ) );
+}
+
+/**
+ * @brief [InputMapSourceListTest] 맵 전체 기본 레이어는 없다 — `defaultLayer` 는 모르는 속성이고, 레이어를 어디에도 적지 않은 바인딩은 오류다
+ */
+SW_TEST_CASE( InputMapSourceListTest, EveryBindingNamesItsLayer )
+{
+    SW_EXPECT_LOG( "XMLFields.UnknownField" );
+    SW_EXPECT_LOG( "InputMapXML.BindingLayerMissing" );
+    SW_EXPECT_LOG( "InputMap.InputMapInvalidAttributeValues" );
+    InputMap map;
+    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap defaultLayer="Gameplay"/>)", "InputMapDefaultLayer" ) );
+    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap>
+  <action name="Game.Jump" trigger="Pressed"><bind source="Key" code="Space"/></action>
+</InputMap>)",
+                                               "InputMapNoLayer" ) );
+    SW_EXPECT_FALSE( map.hasAction( hashed_string( "Game.Jump" ) ) );
 }
 
 /**
@@ -158,12 +173,12 @@ SW_TEST_CASE( InputMapSourceListTest, MapWideValuesBelongToTheBaseMap )
 SW_TEST_CASE( InputMapSourceListTest, VirtualCursorIsCheckedAgainstAllSources )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "cursor" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "cursor" } ) ) );
     SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::LeftStick );
 
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
     SW_EXPECT_LOG( "InputMap.BundleRejected" );
-    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "base", "cursorclash", "cursor" } ) ) );
+    SW_EXPECT_FALSE( map.loadSources( Util::makeList( { "cursorclash", "cursor" } ) ) );
 }
 
 /**
@@ -199,18 +214,18 @@ SW_TEST_CASE( InputMapSourceListTest, LayerVirtualCursorFollowsItsLayer )
 }
 
 /**
- * @brief [InputMapSourceListTest] 다 읽은 뒤 검사에서 진 다시 읽기는 쓰던 맵(액션 · 기본 레이어 · 가상 커서 · 파일 기록)을 그대로 둔다
+ * @brief [InputMapSourceListTest] 다 읽은 뒤 검사에서 진 다시 읽기는 쓰던 맵(액션 · 가상 커서 · 파일 기록)을 그대로 둔다
  */
 SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
 {
     InputMap map;
     SW_REQUIRE_TRUE( map.loadFromDetachedText( R"(<InputMap>
-  <action name="Game.Jump" trigger="Pressed"><bind source="Key" code="Space"/></action>
+  <action name="Game.Jump" layer="Gameplay" trigger="Pressed"><bind source="Key" code="Space"/></action>
 </InputMap>)",
                                                "InputMapOld" ) );
 
     SW_EXPECT_LOG( "InputMap.InputMapActionBindsVirtual" );
-    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap defaultLayer="Menu" virtualCursor="LeftStick">
+    SW_EXPECT_FALSE( map.loadFromDetachedText( R"(<InputMap virtualCursor="LeftStick">
   <action name="Menu.Accept" layer="Menu" trigger="Pressed"><bind source="Gamepad" code="A"/></action>
 </InputMap>)",
                                                "InputMapNew" ) );
@@ -218,7 +233,6 @@ SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
     SW_EXPECT_TRUE( map.hasAction( hashed_string( "Game.Jump" ) ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, map.getBindingCount( hashed_string( "Game.Jump" ) ) );
     SW_EXPECT_FALSE( map.hasAction( hashed_string( "Menu.Accept" ) ) );
-    SW_EXPECT_TRUE( map.getDefaultLayerName() == hashed_string( InputMapDefaults::kDefaultLayerName ) );
     SW_EXPECT_TRUE( map.getVirtualCursorStick() == InputMapVirtualCursor::Off );
     SW_REQUIRE_EQUAL( uint32{ 1 }, map.getSourceCount() );
     SW_EXPECT_EQUAL( string( "InputMapOld" ), map.getSourceAssetPath( 0 ) );
@@ -230,7 +244,7 @@ SW_TEST_CASE( InputMapSourceListTest, FailedReloadKeepsThePreviousMap )
 SW_TEST_CASE( InputMapSourceListTest, PlayerRebindWinsOverDiffAndResetsToIt )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "diff" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common","diff" } ) ) );
     const hashed_string action( "Use" );
     SW_REQUIRE_TRUE( map.rebindSlot( action, InputSlot::fromKey( Key::H ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputSlot::fromKey( Key::H ) );
@@ -248,14 +262,11 @@ SW_TEST_CASE( InputMapSourceListTest, PlayerRebindWinsOverDiffAndResetsToIt )
 SW_TEST_CASE( InputMapSourceListTest, SourceTextRoundTripsPerFile )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "diff" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "diff" } ) ) );
 
-    string baseText;
     string commonText;
     string diffText;
-    SW_REQUIRE_TRUE( map.writeSourceText( 0, baseText ) && map.writeSourceText( 1, commonText ) && map.writeSourceText( 2, diffText ) );
-    SW_EXPECT_TRUE( baseText.find( "holdThresholdSeconds" ) != string::npos );
-    SW_EXPECT_TRUE( commonText.find( "holdThresholdSeconds" ) == string::npos );
+    SW_REQUIRE_TRUE( map.writeSourceText( 0, commonText ) && map.writeSourceText( 1, diffText ) );
     SW_EXPECT_TRUE( commonText.find( "name=\"Menu\"" ) != string::npos ); // 뒤 파일이 지웠어도 정의는 이 파일의 것이다
     SW_EXPECT_TRUE( commonText.find( "code=\"E\"" ) != string::npos );    // 뒤 파일이 덮기 전의 키
     SW_EXPECT_TRUE( diffText.find( "<override" ) != string::npos );
@@ -263,9 +274,9 @@ SW_TEST_CASE( InputMapSourceListTest, SourceTextRoundTripsPerFile )
     SW_EXPECT_TRUE( diffText.find( "name=\"Move\"" ) == string::npos );
 
     InputMap reread;
-    SW_REQUIRE_TRUE( reread.loadSources( Util::makeList( { "base", "common", "diff" } ) ) );
+    SW_REQUIRE_TRUE( reread.loadSources( Util::makeList( { "common", "diff" } ) ) );
     string rereadDiff;
-    SW_REQUIRE_TRUE( reread.writeSourceText( 2, rereadDiff ) );
+    SW_REQUIRE_TRUE( reread.writeSourceText( 1, rereadDiff ) );
     SW_EXPECT_EQUAL( diffText, rereadDiff );
 }
 
@@ -275,10 +286,10 @@ SW_TEST_CASE( InputMapSourceListTest, SourceTextRoundTripsPerFile )
 SW_TEST_CASE( InputMapSourceListTest, RemovingAnOverrideBecomesARemove )
 {
     InputMap map;
-    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "base", "common", "diff" } ) ) );
+    SW_REQUIRE_TRUE( map.loadSources( Util::makeList( { "common", "diff" } ) ) );
     SW_REQUIRE_TRUE( map.removeAction( hashed_string( "Use" ) ) );
     string diffText;
-    SW_REQUIRE_TRUE( map.writeSourceText( 2, diffText ) );
+    SW_REQUIRE_TRUE( map.writeSourceText( 1, diffText ) );
     SW_EXPECT_TRUE( diffText.find( "<override" ) == string::npos );
     SW_EXPECT_TRUE( diffText.find( "<remove name=\"Use\"" ) != string::npos );
 }
@@ -315,7 +326,7 @@ SW_TEST_CASE( InputMapSourceListTest, ExtensionsAreOrderedByID )
 SW_TEST_CASE( InputMapSourceListTest, CommonActionTableMatchesTheCommonFiles )
 {
     vector<AssetID> listAsset;
-    for ( const utf8* pName : { "base", "move", "traversal", "look", "camera", "camerapan", "cameraorbit", "menu", "time", "fastforward", "interact" } )
+    for ( const utf8* pName : { "move", "traversal", "look", "camera", "camerapan", "cameraorbit", "menu", "time", "fastforward", "interact" } )
     {
         fixed_string<constant::buffer::kMax64> fileName;
         formatstring( fileName.data(), fileName.capacity(), "%#.input.xml", pName );

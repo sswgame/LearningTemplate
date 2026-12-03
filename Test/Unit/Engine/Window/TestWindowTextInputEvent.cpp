@@ -13,6 +13,7 @@
 #include "Engine/Window/WindowTextInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 #include "Unit/Engine/Window/FakeWindow.h"
 
 // WindowTextInputTest - 플랫폼 공통 입력기의 조합 → 확정 흐름(nogpu). 실제 입력기는 무인 환경(Xvfb)에 없어 가짜 창이 입력기의 몫을 스크립트로 낸다.
@@ -205,7 +206,7 @@ SW_TEST_CASE( WindowTextInputTest, ClientsShareTheInputMethod )
 SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     WindowTextInputTestUtil util;
     util._pInput = &input;
 
@@ -245,7 +246,7 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
 SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     WindowTextInputTestUtil util;
     util._pInput                          = &input;
     const Subscription commitSubscription = input.registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::Game );
@@ -274,7 +275,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
 SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     WindowTextInputTestUtil util;
     util._pInput = &input;
     const Subscription compositionSubscription =
@@ -307,7 +308,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
 SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     WindowTextInputTestUtil util;
     util._pInput = &input;
 

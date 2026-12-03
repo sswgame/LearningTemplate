@@ -6490,7 +6490,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorInputMap.BundleFilesTip"
-		       source="The maps of this game, in load order: the base map, the shared maps, the kit maps and last the game's own differences. Saving writes each action back to the file that set it, and files you did not change are left alone.">
+		       source="The maps of this game, in load order: the kit maps first, then the maps the game settings list, ending with the game's own differences. Saving writes each action back to the file that set it, and files you did not change are left alone.">
 			<origins>
 				<item>Source/Editor/Panels/InputMap/InputMapPanel.cpp</item>
 			</origins>

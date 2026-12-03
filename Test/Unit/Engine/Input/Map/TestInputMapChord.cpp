@@ -8,6 +8,7 @@
 #include "Engine/Input/RawInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 
@@ -24,10 +25,10 @@ namespace
 
         ChordScene()
         {
-            SW_EXPECT_TRUE( _input.initialize() );
+            SW_EXPECT_TRUE( _input.initialize( sw::test::InputTestUtil::makeSettings() ) );
             _map.setInputManager( &_input );
-            _map.bind( _forward, Key::Z );
-            _map.bindShortcut( _back, Key::Z, ModifierKey::Shift );
+            _map.bind( _forward, Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+            _map.bindShortcut( _back, Key::Z, ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
         }
         ~ChordScene() { _input.shutdown(); }
 
@@ -86,7 +87,7 @@ SW_TEST_CASE( InputMapChordTest, TapWithinOneFrameTriggersChords )
 {
     ChordScene          scene;
     const hashed_string chord{ "ChordAction" };
-    scene._map.bindChord( chord, Key::LeftShift, Key::W );
+    scene._map.bindChord( chord, Key::LeftShift, Key::W, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     scene.tapWithinFrame( Key::Z, true );
     SW_EXPECT_TRUE( scene._map.wasActionPressed( scene._back ) );
@@ -104,7 +105,7 @@ SW_TEST_CASE( InputMapChordTest, ShiftAloneDoesNotBlockOtherKeys )
 {
     ChordScene          scene;
     const hashed_string move{ "MoveForward" };
-    scene._map.bind( move, Key::W );
+    scene._map.bind( move, Key::W, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     scene.press( Key::W, true );
     SW_EXPECT_TRUE( scene._map.wasActionPressed( move ) );
 }
@@ -126,7 +127,7 @@ SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
     for ( const DebugActionState& state : listState )
     {
         SW_EXPECT_TRUE( state._action == scene._forward || state._action == scene._back );
-        SW_EXPECT_TRUE( state._layer == scene._map.getDefaultLayerName() );
+        SW_EXPECT_TRUE( state._layer == hashed_string( "Gameplay" ) );
         SW_EXPECT_TRUE( ( state._bDown != 0 ) == scene._map.isActionDown( state._action ) );
         SW_EXPECT_TRUE( state._phase == scene._map.getActionPhase( state._action ) );
         downCount += state._bDown;
@@ -149,7 +150,7 @@ SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
 SW_TEST_CASE( InputMapChordTest, ShellShortcutReadsThroughToolFocus )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     InputMap            shell;
     InputMap            plain; // 깃발이 없는 포커스 무시 맵은 그대로 가린다
     const hashed_string reload{ "ReloadShaders" };
@@ -159,9 +160,9 @@ SW_TEST_CASE( InputMapChordTest, ShellShortcutReadsThroughToolFocus )
     {
         pMap->setInputManager( &input );
         pMap->setKeyboardFocusIgnored( true );
-        pMap->bindShortcut( reload, Key::F8, ModifierKey::Ctrl );
-        pMap->bind( console, Key::Grave );
-        pMap->bindShortcut( shiftChord, Key::F9, ModifierKey::Shift );
+        pMap->bindShortcut( reload, Key::F8, ModifierKey::Ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+        pMap->bind( console, Key::Grave, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+        pMap->bindShortcut( shiftChord, Key::F9, ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     }
     shell.setToolShortcutReader( true );
     Subscription toolFocus = input.claimKeyboardFocus( InputKeyboardFocus::Tool );

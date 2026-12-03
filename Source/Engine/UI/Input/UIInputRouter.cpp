@@ -529,7 +529,7 @@ namespace sw
         {
             _bStickHeld         = SW_TRUE;
             _stickDirection     = direction;
-            _stickRepeatSeconds = _uiInputMap->getNavRepeatDelay().toSecondsFloat32();
+            _stickRepeatSeconds = _pInput->getTriggerRules().getSettings()._navRepeatDelaySeconds.toSecondsFloat32();
             bStep               = true;
         }
         else
@@ -537,7 +537,7 @@ namespace sw
             _stickRepeatSeconds -= deltaSeconds;
             if ( _stickRepeatSeconds <= 0.0f )
             {
-                _stickRepeatSeconds += _uiInputMap->getNavRepeatRate().toSecondsFloat32();
+                _stickRepeatSeconds += _pInput->getTriggerRules().getSettings()._navRepeatRateSeconds.toSecondsFloat32();
                 bStep = true;
             }
         }

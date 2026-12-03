@@ -67,7 +67,6 @@ namespace sw
         , _nextGeneration{ 1 }
         , _accessibility{}
         , _pAccessibilitySource{ nullptr }
-        , _triggerRules{}
         , _totalElapsedTime{ 0.0f }
         , _lastDeltaSeconds{ 0.0f }
         , _userDevices{}
@@ -82,11 +81,7 @@ namespace sw
 
     void InputMap::clear()
     {
-        _def                                  = MapDef{}; // 레이어 칸은 남긴다. 넣은 쪽(폰 · 미니게임)이 살아 있고, 다시 읽은 맵의 같은 이름 레이어에 다시 듣는다
-        _triggerRules._doubleClickSeconds     = InputMapDefaults::kDoubleClickSeconds;
-        _triggerRules._doubleClickMaxDistance = InputMapDefaults::kDoubleClickMaxDistance;
-        _triggerRules._dragThreshold          = InputMapDefaults::kDragThreshold;
-        _triggerRules._holdThresholdSeconds   = InputMapDefaults::kHoldThresholdSeconds;
+        _def = MapDef{}; // 레이어 칸은 남긴다. 넣은 쪽(폰 · 미니게임)이 살아 있고, 다시 읽은 맵의 같은 이름 레이어에 다시 듣는다
         resetFrameState();
     }
 
@@ -107,15 +102,15 @@ namespace sw
 
     ActionBinding InputMap::beginBinding( const hashed_string& action, BindingKind kind, ActionTrigger trigger, const hashed_string& layer )
     {
-        const hashed_string layerName = layer.empty() ? _def._defaultLayerName : layer;
-        ensureLayer( layerName );
+        SW_ASSERT( layer.empty() == false ); // 레이어는 부르는 쪽이 정한다 — 맵이 채우는 기본 레이어는 없다
+        ensureLayer( layer );
         ensureActionListed( action );
 
         ActionBinding binding{};
-        binding._layer            = layerName;
+        binding._layer            = layer;
         binding._kind             = kind;
         binding._trigger          = trigger;
-        binding._cachedLayerIndex = _def._mapLayer.find( layerName )->second;
+        binding._cachedLayerIndex = _def._mapLayer.find( layer )->second;
         return binding;
     }
 
@@ -358,7 +353,7 @@ namespace sw
     {
         if ( _listLayerStack.empty() == false )
             return _listLayerStack.back()._name.view();
-        return _def._defaultLayerName.view();
+        return {};
     }
 
     void InputMap::collectLayerStack( vector<hashed_string>& outListLayer ) const
@@ -632,14 +627,12 @@ namespace sw
 
     bool InputMap::hasBindingConflict( const InputSlot& slot, const hashed_string& layer, string& outConflictingAction ) const
     {
-        const hashed_string targetLayer = layer.empty() ? _def._defaultLayerName : hashed_string( layer );
-
         for ( const auto& [actionName, actIndex] : _def._mapAction )
         {
             const ActionEntry& entry = _def._listActionEntry[actIndex];
             for ( const ActionBinding& binding : entry._definition._listBinding )
             {
-                if ( canLayersFireTogether( binding._layer, targetLayer ) == false )
+                if ( canLayersFireTogether( binding._layer, layer ) == false )
                     continue;
 
                 // 슬롯 수는 테이블에서 가져온다. switch 의 `default:` 로 두면 새 종류를 추가했을 때 충돌 검사가 그 바인딩을
@@ -682,56 +675,6 @@ namespace sw
                 rebuildBindingStates( entry );
             }
         }
-    }
-
-    bool InputMap::setDoubleClickTime( Duration time )
-    {
-        const float32 seconds = time.toSecondsFloat32();
-        const bool    bValid  = InputMapDefaults::kDoubleClickMinSeconds <= time && time <= InputMapDefaults::kDoubleClickMaxSeconds;
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDoubleClick", "InputMap: refused double click time %# - it must be within [%#, %#]", seconds, InputMapDefaults::kDoubleClickMinSeconds.toSeconds(), InputMapDefaults::kDoubleClickMaxSeconds.toSeconds() );
-            return false;
-        }
-        _triggerRules._doubleClickSeconds = time;
-        return true;
-    }
-
-    bool InputMap::setDoubleClickMaxDistance( float32 pixels )
-    {
-        const bool bValid = 0.0f <= pixels && pixels <= InputMapDefaults::kDoubleClickDistanceMax;
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDoubleClick2", "InputMap: refused double click distance %# - it must be within [0, %#]", pixels, InputMapDefaults::kDoubleClickDistanceMax );
-            return false;
-        }
-        _triggerRules._doubleClickMaxDistance = pixels;
-        return true;
-    }
-
-    bool InputMap::setDragThreshold( float32 pixels )
-    {
-        const bool bValid = 0.0f <= pixels && pixels <= InputMapDefaults::kDragThresholdMax;
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDragThreshold", "InputMap: refused drag threshold %# - it must be within [0, %#]", pixels, InputMapDefaults::kDragThresholdMax );
-            return false;
-        }
-        _triggerRules._dragThreshold = pixels;
-        return true;
-    }
-
-    bool InputMap::setHoldThreshold( Duration threshold )
-    {
-        const float32 seconds = threshold.toSecondsFloat32();
-        const bool    bValid  = InputMapDefaults::kHoldThresholdMinSeconds <= threshold && threshold <= InputMapDefaults::kHoldThresholdMaxSeconds;
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedHoldThreshold", "InputMap: refused hold threshold %# - it must be within [%#, %#]", seconds, InputMapDefaults::kHoldThresholdMinSeconds.toSeconds(), InputMapDefaults::kHoldThresholdMaxSeconds.toSeconds() );
-            return false;
-        }
-        _triggerRules._holdThresholdSeconds = threshold;
-        return true;
     }
 
     bool InputMap::hasLayer( const hashed_string& layer ) const

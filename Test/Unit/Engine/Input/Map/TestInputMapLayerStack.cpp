@@ -4,6 +4,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Input/InputSubsystem.h"
@@ -106,7 +107,7 @@ SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
     const hashed_string cutscene( "Cutscene" );
     const hashed_string onFoot( "OnFoot" );
     const hashed_string gameplay( "Gameplay" );
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "shared.input.xml" ) } ) );
     const Subscription pawn  = input.getInputMap().pushLayer( onFoot );
     Subscription       block = input.pushSharedLayer( cutscene, true );

@@ -27,22 +27,16 @@ namespace sw
         Mouse,   ///< 마우스 버튼
     };
 
-    /** @brief `<InputMap>` 루트입니다. 더하는 파일(`appendFromAsset` · 묶음의 뒤 파일)은 `virtualCursor` 말고는 이 칸을 적지 않는다(`InputMap::loadSources`). */
+    /**
+     * @brief `<InputMap>` 루트입니다. 묶음의 어느 파일이든 적을 수 있고, 두 파일이 함께 적으면 읽기가 거절한다(`InputMap::loadSources`).
+     * @details 시간 · 거리 문턱은 맵 파일의 칸이 아니다(언리얼 `UInputSettings` 자리). 액션의 레이어도 맵 전체 기본값 없이 액션 · 바인딩 · `<layer>` 묶음이 적는다.
+     *          두 값을 맵 칸으로 두면 묶음에서 어느 파일의 값이 이기는지가 파일 차례로 정해졌다. 적으면 모르는 속성이라 읽기 오류다.
+     */
     REFLECT()
     struct SW_API InputMapRootParams
     {
         REFLECT_BODY();
 
-        PROPERTY()
-        hashed_string _defaultLayer{ InputMapDefaults::kDefaultLayerName };
-        PROPERTY( Min = 0.0 )
-        Duration _doubleClickSeconds{ InputMapDefaults::kDoubleClickSeconds };
-        PROPERTY( Min = 0.0 )
-        float32 _doubleClickMaxDistance{ InputMapDefaults::kDoubleClickMaxDistance };
-        PROPERTY( Min = 0.0 )
-        Duration _holdThresholdSeconds{ InputMapDefaults::kHoldThresholdSeconds };
-        PROPERTY( Min = 0.0 )
-        float32 _dragThreshold{ InputMapDefaults::kDragThreshold };
         PROPERTY()
         InputMapVirtualCursor _virtualCursor{ InputMapVirtualCursor::Off };
     };

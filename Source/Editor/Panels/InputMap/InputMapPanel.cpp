@@ -262,10 +262,31 @@ namespace sw::editor
             if ( drawBindingRow( action, bindIndex, *pBinding ) )
                 removeIndex = static_cast<int32>( bindIndex );
         }
+        const hashed_string newBindingLayer = _document.findNewBindingLayer( action );
         if ( bindingCount == 0 )
+        {
+            // 바인딩이 없는 액션은 새 바인딩의 레이어를 사용자가 고른다. 맵이 정하는 기본 레이어는 없다.
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "NoBindings" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInputMap", "AddBinding" ) } ) )
-            _document.beginNewBindingCapture();
+            EditorWidth::measured( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) ).applyToNextItem();
+            {
+                const EditorMenuScope combo = EditorWidgets::beginCombo( "##newBindingLayer", newBindingLayer.c_str() );
+                if ( combo.isOpen() )
+                {
+                    for ( const hashed_string& layer : inputMap.getLayerNames() )
+                    {
+                        if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == newBindingLayer } ) )
+                            _document.selectNewBindingLayer( layer );
+                    }
+                }
+            }
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BindingLayerTip" ) );
+            ImGui::SameLine();
+        }
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( newBindingLayer.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInputMap", "AddBinding" ) } ) )
+                _document.beginNewBindingCapture();
+        }
         EditorAutomationMarks::record( "inputMap.addBinding" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "AddBindingTip" ) );
 
@@ -353,10 +374,9 @@ namespace sw::editor
     void InputMapPanel::drawTriggerParams( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, float32 rightEdgeX )
     {
         // 바인딩마다 발화 시간(초)과 값 부호 뒤집기. 시간을 쓰지 않는 트리거(Pressed 등)면 시간 필드는 숨긴다.
-        const InputMap& inputMap      = _document.getInputMap();
-        const float32   effectiveTime = inputMap.getEffectiveTriggerTime( binding );
-        const bool      bUsesTime     = effectiveTime > 0.0f;
-        const bool      bUsesTaps     = binding._trigger == ActionTrigger::MultiTap;
+        const float32 effectiveTime = InputMapViewModel::getEffectiveTriggerTime( binding );
+        const bool    bUsesTime     = effectiveTime > 0.0f;
+        const bool    bUsesTaps     = binding._trigger == ActionTrigger::MultiTap;
         // 시간 · 횟수 필드가 필요하거나 Negate 가 남은 폭에 안 들어가면 패널 오른쪽 밖으로 잘린다 — 콤보와 같은 열 위치에서 시작하는 다음 줄로 내린다.
         const float32 negateWidth       = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize( "Negate" ).x;
         const bool    bNegateFits       = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + negateWidth <= rightEdgeX;
