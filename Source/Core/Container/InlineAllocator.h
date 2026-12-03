@@ -25,7 +25,6 @@ namespace sw
             using other = InlineAllocator<U, N>;
         };
         alignas( T ) uint8 _buffer[N * sizeof( T )];
-        bool _isUsed = false;
 
         // 버퍼를 건드리지 않는다. 원소는 vector 가 원소 수만큼 옮긴다. `= default` 면 복사 · 이동마다 N 칸을 통째로 베끼고(`get_allocator()` 를 거쳐 두 번),
         // 값 초기화 `Allocator()`(vector 생성자)가 버퍼를 0 으로 채운다(StreamNetTransport 의 패킷 버퍼면 보낼 때마다 1.4 KB).
@@ -35,23 +34,10 @@ namespace sw
         InlineAllocator( const InlineAllocator& ) noexcept {}
         InlineAllocator& operator=( const InlineAllocator& ) noexcept { return *this; }
 
-        T* allocate( size_t n )
-        {
-            if ( _isUsed == false && n <= N )
-            {
-                _isUsed = true;
-                return reinterpret_cast<T*>( _buffer );
-            }
-            return ContainerAllocator<T>().allocate( n );
-        }
-
-        void deallocate( T* p, size_t n ) noexcept
-        {
-            if ( p == reinterpret_cast<T*>( _buffer ) )
-                _isUsed = false;
-            else
-                ContainerAllocator<T>().deallocate( p, n );
-        }
+        // 인라인 버퍼는 vector 가 `get_inline_buffer` 로 직접 쓴다. 용량 N 으로 시작해 N 을 넘을 때만 allocate 를 부르고, 인라인 버퍼는
+        // 풀지 않는다(`is_inline`). 그래서 여기서 버퍼를 쓰는지 따로 셀 일이 없다 — 늘 힙이다.
+        T*   allocate( size_t n ) { return ContainerAllocator<T>().allocate( n ); }
+        void deallocate( T* p, size_t n ) noexcept { ContainerAllocator<T>().deallocate( p, n ); }
 
         // sw::vector 가 SBO 여부를 알아볼 수 있도록 버퍼 포인터를 내준다
         T*     get_inline_buffer() { return reinterpret_cast<T*>( _buffer ); }
