@@ -13,6 +13,7 @@ CMake 쪽의 같은 자리는 `cmake/Modules/Build/OutputLayout.cmake` 의 `SW_P
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -51,6 +52,14 @@ HOST: HostTraits = resolve_host_traits()
 def is_windows_host() -> bool:
     """Windows 호스트면 True 다. 아니면 표의 나머지 줄(Linux)이다."""
     return HOST.name == "Windows"
+
+
+def host_machine() -> str:
+    """호스트 CPU 아키텍처(소문자: `amd64` · `arm64` · `x86_64` · `aarch64`). 환경에 없으면 멈춘다."""
+    # `platform.machine()` 은 Windows 에서 WMI 를 물어 50~150 ms 걸린다. 표준 라이브러리도 WMI 가 없을 때 이 환경 변수를 읽는다.
+    if is_windows_host():
+        return os.environ["PROCESSOR_ARCHITECTURE"].lower()
+    return os.uname().machine.lower()
 
 
 def read_available_commit_bytes() -> int:

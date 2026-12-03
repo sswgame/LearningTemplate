@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import platform
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -48,7 +47,7 @@ from common.project_constants import (
     KEY_WINDOWS_SDK_VERSION,
 )
 from common.paths import get_project_root, normalize_path
-from common.host_platform import is_windows_host, HOST
+from common.host_platform import host_machine, is_windows_host, HOST
 from setup.tool_search import get_or_find_cached, is_vcpkg_root
 from common.exit_code import ExitCode  # noqa: E402
 from generate.generator_output import write_generated_file
@@ -185,7 +184,7 @@ class EnvironmentSetupManager:
 
         config = EngineConfig(
             target_platform=HOST.key,
-            target_arch=platform.machine().lower(),
+            target_arch=host_machine(),
             llvm_path=llvm_path,
             libclang_dll_path=libclang_path,
             windows_sdk_dir=sdk_directory,

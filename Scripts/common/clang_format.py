@@ -16,7 +16,6 @@ toolchain 이 시스템 LLVM(21.x)을 가리키는 PC 는 고정 버전(`Tools/L
 from __future__ import annotations
 
 import json
-import platform
 import shutil
 import sys
 from pathlib import Path
@@ -25,7 +24,7 @@ from .tool_download import ensure_cached_download, resolve_tools_subdir, tools_c
 from .toolchain_config import load_search_paths, load_toolchain_config
 from .project_constants import KEY_CLANG_FORMAT_VERSION, KEY_CLANG_FORMAT_WHEEL_SHA256, KEY_LLVM_PATH, KEY_LLVM_TOOLS_SUBDIR
 from .paths import normalize_path
-from .host_platform import is_windows_host
+from .host_platform import host_machine, is_windows_host
 from .run_process import run_process
 
 _CLANG_FORMAT_WIN = "clang-format.exe"
@@ -91,7 +90,7 @@ def _resolve_clang_format_wheel_url(version: str) -> str:
     if not version:
         return ""
 
-    machine = platform.machine().lower()
+    machine = host_machine()
     arm = machine in ("arm64", "aarch64")
     if is_windows_host():
         list_tag = ["win_amd64"] if machine.endswith("64") else ["win32"]
