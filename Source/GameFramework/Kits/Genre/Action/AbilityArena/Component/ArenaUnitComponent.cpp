@@ -26,6 +26,9 @@ namespace sw
         struct ArenaUnitComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "AUNT" };
+
+            /** @brief 모델의 앞(+Z)이 @p facing 을 보게 하는 로컬 회전입니다. */
+            static float3 makeFacingRotation( const float3& facing ) { return float3{ 0.0f, MathUtil::atan2( facing._x, facing._z ), 0.0f }; }
         };
 
         const StatefulComponentRegistrar<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
@@ -65,6 +68,11 @@ namespace sw
         _facing             = facing;
         _deathRemainRatio   = deathRemainRatio;
         _previousButtonDown = previousButtonDown;
+        // 쓰러진 몸은 틱이 회전을 다시 적지 않고, 몸의 트랜스폼은 상태 코덱에 없다. 읽은 쪽으로 모델을 여기서 돌린다
+        GameObject* const    pOwner = getOwner();
+        MeshComponent* const pMesh  = pOwner != nullptr ? pOwner->getComponent<MeshComponent>() : nullptr;
+        if ( pMesh != nullptr )
+            pMesh->setLocalRotation( ArenaUnitComponentInternal::makeFacingRotation( _facing ) );
     }
 
     SpawnStateReset ArenaUnitComponent::resetToSpawnState()
@@ -137,7 +145,7 @@ namespace sw
         position._z            = MathUtil::clamp( position._z, -halfSize, halfSize );
         pMesh->setLocalPosition( worldOrigin.toLocal( position ) );
         // 모델의 앞(+Z)을 바라보는 쪽으로 — AI 는 움직이지 않고도 몸을 돌린다.
-        pMesh->setLocalRotation( float3{ 0.0f, MathUtil::atan2( _facing._x, _facing._z ), 0.0f } );
+        pMesh->setLocalRotation( ArenaUnitComponentInternal::makeFacingRotation( _facing ) );
     }
 
     void ArenaUnitComponent::pressAbilityButtons( const PawnComponent& pawn, AbilitySystemComponent& abilitySystem )

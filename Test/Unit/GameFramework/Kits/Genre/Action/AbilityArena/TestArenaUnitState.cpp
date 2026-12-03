@@ -2,6 +2,8 @@
 // 다음 틱이 읽는 바라보는 쪽이 저장한 몸과 같다. 인스턴스는 프리팹 대신 같은 컴포넌트를 코드로 단 오브젝트다(nogpu, 에셋 없음).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -41,4 +43,8 @@ SW_TEST_CASE( ArenaUnitStateTest, RestoredBodyFacesTheSavedWay )
     SW_EXPECT_EQUAL( savedFacing._x, pRebuiltUnit->getFacing()._x );
     SW_EXPECT_EQUAL( savedFacing._z, pRebuiltUnit->getFacing()._z );
     SW_EXPECT_EQUAL( 1.0f, pRebuiltUnit->getDeathRemainRatio() );
+    // 쓰러진 몸은 틱이 회전을 다시 적지 않으므로 상태를 입힐 때 모델이 읽은 쪽을 봐야 한다
+    const MeshComponent* pRebuiltMesh = pRebuilt->getComponent<MeshComponent>();
+    SW_REQUIRE_TRUE( pRebuiltMesh != nullptr );
+    SW_EXPECT_EQUAL( MathUtil::atan2( savedFacing._x, savedFacing._z ), pRebuiltMesh->getLocalRotation()._y );
 }
