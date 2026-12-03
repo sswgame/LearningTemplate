@@ -67,7 +67,6 @@ namespace sw
         , _nextGeneration{ 1 }
         , _accessibility{}
         , _pAccessibilitySource{ nullptr }
-        , _triggerRules{}
         , _totalElapsedTime{ 0.0f }
         , _lastDeltaSeconds{ 0.0f }
         , _userDevices{}
@@ -678,56 +677,6 @@ namespace sw
                 rebuildBindingStates( entry );
             }
         }
-    }
-
-    bool InputMap::setDoubleClickTime( Duration time )
-    {
-        const float32 seconds = time.toSecondsFloat32();
-        const bool    bValid  = InputMapDefaults::kDoubleClickMinSeconds <= time && time <= InputMapDefaults::kDoubleClickMaxSeconds;
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDoubleClick", "InputMap: refused double click time %# - it must be within [%#, %#]", seconds, InputMapDefaults::kDoubleClickMinSeconds.toSeconds(), InputMapDefaults::kDoubleClickMaxSeconds.toSeconds() );
-            return false;
-        }
-        _triggerRules._doubleClickSeconds = time;
-        return true;
-    }
-
-    bool InputMap::setDoubleClickMaxDistance( float32 pixels )
-    {
-        const bool bValid = 0.0f <= pixels && pixels <= InputMapDefaults::kDoubleClickDistanceMax;
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDoubleClick2", "InputMap: refused double click distance %# - it must be within [0, %#]", pixels, InputMapDefaults::kDoubleClickDistanceMax );
-            return false;
-        }
-        _triggerRules._doubleClickMaxDistance = pixels;
-        return true;
-    }
-
-    bool InputMap::setDragThreshold( float32 pixels )
-    {
-        const bool bValid = 0.0f <= pixels && pixels <= InputMapDefaults::kDragThresholdMax;
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedDragThreshold", "InputMap: refused drag threshold %# - it must be within [0, %#]", pixels, InputMapDefaults::kDragThresholdMax );
-            return false;
-        }
-        _triggerRules._dragThreshold = pixels;
-        return true;
-    }
-
-    bool InputMap::setHoldThreshold( Duration threshold )
-    {
-        const float32 seconds = threshold.toSecondsFloat32();
-        const bool    bValid  = InputMapDefaults::kHoldThresholdMinSeconds <= threshold && threshold <= InputMapDefaults::kHoldThresholdMaxSeconds;
-        if ( bValid == false )
-        {
-            SW_LOG_ERROR_ID( "InputMap.InputMapRefusedHoldThreshold", "InputMap: refused hold threshold %# - it must be within [%#, %#]", seconds, InputMapDefaults::kHoldThresholdMinSeconds.toSeconds(), InputMapDefaults::kHoldThresholdMaxSeconds.toSeconds() );
-            return false;
-        }
-        _triggerRules._holdThresholdSeconds = threshold;
-        return true;
     }
 
     bool InputMap::hasLayer( const hashed_string& layer ) const

@@ -23,6 +23,7 @@
 #include "GameFramework/Runtime/Character/Control/ControlSystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 
 using namespace sw;
@@ -188,7 +189,7 @@ SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
     StringBuilder<constant::buffer::kMax512> text;
     text.appendFormat( "<CameraDirectorComponent _catalogPath=\"%#\" _initialPreset=\"orbit\"/>", test::ScopedScratchDomain::makeID( "aim.cameras.xml" ).str() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     input.getInputMap().bind( hashed_string( "Aim" ), Key::F );
 
     GameObjectManager manager;

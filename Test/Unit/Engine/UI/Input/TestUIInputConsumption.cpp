@@ -12,6 +12,7 @@
 #include "Engine/UI/WidgetTree/UIReply.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 
@@ -25,7 +26,7 @@ namespace
         UIInputConsumption  _consumption;
         const hashed_string _action{ "Accept" };
 
-        UIConsumptionScene() { SW_EXPECT_TRUE( _input.initialize() ); }
+        UIConsumptionScene() { SW_EXPECT_TRUE( _input.initialize( sw::test::InputTestUtil::makeSettings() ) ); }
         ~UIConsumptionScene() { _input.shutdown(); }
 
         void setKey( Key key, bool bDown ) const { _input.getKeyboard()->setKeyDown( key, bDown ); }
@@ -181,7 +182,7 @@ SW_TEST_CASE( UIInputRouterTest, RawEventsPointAtAMode )
 SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     UIInputRouter router;
     SW_REQUIRE_TRUE( router.initialize( input, AssetID{} ) );
     SW_EXPECT_TRUE( router.getInputMode() == UIInputMode::Pointer );

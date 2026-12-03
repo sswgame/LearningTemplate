@@ -7,6 +7,7 @@
 #include "Engine/Input/Virtual/VirtualCursor.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 // 가상 커서 — 패드 스틱 · 버튼이 마우스 이동 · 버튼 이벤트가 되는 규칙. 창이 없어도 `emitFrame` 만으로 본다.
 namespace
@@ -38,7 +39,7 @@ namespace
 SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
 {
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {
@@ -97,7 +98,7 @@ SW_TEST_CASE( VirtualCursorTest, StickMovesTheCursorByVelocityTimesFrameTime )
 SW_TEST_CASE( VirtualCursorTest, PadButtonsBecomeMouseButtons )
 {
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {
@@ -148,7 +149,7 @@ SW_TEST_CASE( VirtualCursorTest, PadButtonsBecomeMouseButtons )
 SW_TEST_CASE( VirtualCursorTest, DistanceDoesNotDependOnFrameRate )
 {
     sw::InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     sw::GamepadDevice* pPad = input.getGamepad( 0 );
     if ( pPad == nullptr )
     {

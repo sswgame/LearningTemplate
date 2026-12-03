@@ -140,7 +140,7 @@ namespace sw
         Repeat,         ///< 처음 누를 때 한 번 발화하고, navRepeatDelay 뒤부터 navRepeatRate 간격으로 반복 발화한다(UI 내비게이션).
         MultiTap,       ///< 같은 키를 누름 사이 간격 안에 N 번(`ActionBinding::_tapCount`) 누르면 발화한다(유니티 MultiTap). DoubleTap 은 N = 2 인 경우다.
         /**
-         * @brief 누른 뒤 포인터가 끌기 문턱(`InputMap::getDragThreshold`) 안에 머문 채 뗀 순간 발화한다(클릭과 끌기를 가른다 — RTS 선택 상자, 에디터 뷰포트 우클릭 메뉴).
+         * @brief 누른 뒤 포인터가 끌기 문턱(`InputSettings::_dragThreshold`) 안에 머문 채 뗀 순간 발화한다(클릭과 끌기를 가른다 — RTS 선택 상자, 에디터 뷰포트 우클릭 메뉴).
          * @details 포인터가 없는 슬롯(키 · 패드)은 끌 수 없으므로 뗀 순간과 같다. 누름 위치는 그 누름의 마우스 위치다.
          */
         Click,
@@ -186,29 +186,17 @@ namespace sw
         inline constexpr utf8 kReloadShadersAction[] = "ReloadShaders";
         inline constexpr utf8 kReloadGameAction[]    = "ReloadGame";
         // 개발 콘솔 디버그 키 맵(`default.input.xml`)의 기본값이다. 여는 키는 늘 켜진 Debug 레이어에 두고, 나머지 키는 콘솔이 열려 있는 동안만 켜지는 DevConsole 레이어에 둔다.
-        inline constexpr utf8     kDevConsoleLayerName[]            = "DevConsole";
-        inline constexpr utf8     kDevConsoleToggleAction[]         = "DevConsoleToggle";
-        inline constexpr utf8     kDevConsoleCloseAction[]          = "DevConsoleClose";
-        inline constexpr utf8     kDevConsoleSubmitAction[]         = "DevConsoleSubmit";
-        inline constexpr utf8     kDevConsoleCompleteAction[]       = "DevConsoleComplete";
-        inline constexpr utf8     kDevConsoleHistoryBackAction[]    = "DevConsoleHistoryBack";
-        inline constexpr utf8     kDevConsoleHistoryForwardAction[] = "DevConsoleHistoryForward";
-        inline constexpr utf8     kDevConsoleDeleteBackwardAction[] = "DevConsoleDeleteBackward";
-        inline constexpr Duration kDoubleClickSeconds               = Duration::fromSeconds( 0.35 );
-        inline constexpr float32  kDoubleClickMaxDistance           = 6.0f;
-        inline constexpr Duration kDoubleTapSeconds                 = Duration::fromSeconds( 0.22 );
-        inline constexpr Duration kHoldThresholdSeconds             = Duration::fromSeconds( 0.4 );
-        inline constexpr Duration kTapMaxSeconds                    = Duration::fromSeconds( 0.2 );
-        inline constexpr Duration kPulseIntervalSeconds             = Duration::fromSeconds( 0.1 );
-        inline constexpr Duration kDoubleClickMinSeconds            = Duration::fromSeconds( 0.05 );
-        inline constexpr Duration kDoubleClickMaxSeconds            = Duration::fromSeconds( 2.0 );
-        inline constexpr float32  kDoubleClickDistanceMax           = 64.0f;
-        inline constexpr float32  kDragThreshold                    = 6.0f;  ///< 클릭과 끌기를 가르는 포인터 이동 거리(픽셀). ImGui `io.MouseDragThreshold` 의 기본값과 같다
-        inline constexpr float32  kDragThresholdMax                 = 64.0f; ///< `dragThreshold` 의 위 한계(픽셀)
-        inline constexpr Duration kHoldThresholdMinSeconds          = Duration::fromSeconds( 0.05 );
-        inline constexpr Duration kHoldThresholdMaxSeconds          = Duration::fromSeconds( 10.0 );
-        inline constexpr float32  kNeverPressedSentinel             = 1.0e9f;
-        inline constexpr float32  kStickDeadzone                    = 0.15f; ///< 입력 맵 XML 의 스틱 바인딩이 `deadzone` 을 적지 않았을 때(패드 스틱의 흔한 중심 흔들림)
+        inline constexpr utf8 kDevConsoleLayerName[]            = "DevConsole";
+        inline constexpr utf8 kDevConsoleToggleAction[]         = "DevConsoleToggle";
+        inline constexpr utf8 kDevConsoleCloseAction[]          = "DevConsoleClose";
+        inline constexpr utf8 kDevConsoleSubmitAction[]         = "DevConsoleSubmit";
+        inline constexpr utf8 kDevConsoleCompleteAction[]       = "DevConsoleComplete";
+        inline constexpr utf8 kDevConsoleHistoryBackAction[]    = "DevConsoleHistoryBack";
+        inline constexpr utf8 kDevConsoleHistoryForwardAction[] = "DevConsoleHistoryForward";
+        inline constexpr utf8 kDevConsoleDeleteBackwardAction[] = "DevConsoleDeleteBackward";
+        // 판정 문턱(더블클릭 · 홀드 · 끌기 · 반복)은 여기 두지 않는다 — 엔진 설정 `_input`(`InputSettings`)의 필수 칸이다.
+        inline constexpr float32 kNeverPressedSentinel = 1.0e9f;
+        inline constexpr float32 kStickDeadzone        = 0.15f; ///< 입력 맵 XML 의 스틱 바인딩이 `deadzone` 을 적지 않았을 때(패드 스틱의 흔한 중심 흔들림)
     } // namespace InputMapDefaults
 
     /// @brief XML 레이어 정의입니다(우선순위, enabled, blockLower, alwaysOn).
@@ -281,7 +269,7 @@ namespace sw
         uint8         _bNegate           : 1;
         mutable uint8 _bJoystickAnchored : 1; /**< VirtualJoystick2D 전용입니다. 드래그 중이라 앵커가 잡혀 있는지 나타냅니다. */
         /**
-         * @brief 이 바인딩의 발화 시간(초)입니다. 0 이면 맵 전체 값을 씁니다(`InputMap::getEffectiveTriggerTime`).
+         * @brief 이 바인딩의 발화 시간(초)입니다. 0 이면 엔진 입력 설정의 값을 씁니다(`InputTriggerRules::getEffectiveTriggerTime`).
          * @details Hold · HoldAndRelease 는 누를 시간, Tap 은 떼야 할 최대 시간, Pulse 는 반복 간격, DoubleTap · DoubleClicked 는 두 누름 사이 최대 간격이다.
          *          언리얼 Enhanced Input 의 트리거마다 시간(Hold Time Threshold · Tap Release Time Threshold · Pulse Interval),
          *          유니티 Input System 의 Interaction 마다 duration 에 해당한다. 같은 맵에서 짧은 차지와 긴 차지를 함께 쓸 수 있다.

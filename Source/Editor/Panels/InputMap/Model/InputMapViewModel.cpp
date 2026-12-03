@@ -680,6 +680,11 @@ namespace sw::editor
         return editor::getSubsystem<InputSubsystem>();
     }
 
+    float32 InputMapViewModel::getEffectiveTriggerTime( const ActionBinding& binding )
+    {
+        return getInputManager().getTriggerRules().getEffectiveTriggerTime( binding );
+    }
+
     void InputMapViewModel::gatherDeviceState( InputMapDeviceState& outState )
     {
         gatherDeviceState( getInputManager(), outState );

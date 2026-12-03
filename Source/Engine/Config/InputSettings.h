@@ -1,0 +1,42 @@
+/**
+ * @file InputSettings.h
+ * @brief 입력 판정의 시간 · 거리 문턱입니다. 값은 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_input`)에 있고 이 헤더는 모양만 둡니다(언리얼 `UInputSettings` 자리).
+ * @details 입력 맵 파일은 이 값을 적지 못한다. 읽은 값은 `InputSubsystem::initialize` 가 받아 `InputTriggerRules` 를 만들고, 그 서비스에 붙은 맵이 모두 같은 문턱으로 판정한다.
+ *          발화 규칙 헤더(`InputTriggerRules.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다.
+ */
+#pragma once
+#include "Core/Foundation/Duration.h"
+#include "Core/Foundation/Macros.h"
+#include "Core/Foundation/TypeAliases.h"
+
+#include "Engine/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    /**
+     * @struct InputSettings
+     * @brief 입력 판정 문턱입니다(모든 칸이 필수). 빠진 칸은 엔진 설정 읽기 오류다.
+     */
+    REFLECT()
+    struct SW_API InputSettings
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0.05, Max = 2.0, Tooltip = "Longest gap between the two presses of a double click (also the DoubleTap and MultiTap window of a binding without its own time)" )
+        Duration _doubleClickSeconds{};
+        PROPERTY( Required, Min = 0.0, Max = 64.0, Tooltip = "Pointer travel in pixels allowed between the two presses of a mouse double click" )
+        float32 _doubleClickMaxDistance{ 0.0f };
+        PROPERTY( Required, Min = 0.0, Max = 64.0, Tooltip = "Pointer travel in pixels that turns a press into a drag (Click and Drag triggers, editor UI)" )
+        float32 _dragThreshold{ 0.0f };
+        PROPERTY( Required, Min = 0.05, Max = 10.0, Tooltip = "Hold time of HoldThreshold and HoldAndRelease bindings without their own time" )
+        Duration _holdThresholdSeconds{};
+        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Longest press that still counts as a Tap for a binding without its own time" )
+        Duration _tapMaxSeconds{};
+        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Interval between Pulse fires for a binding without its own time" )
+        Duration _pulseIntervalSeconds{};
+        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Delay before a held Repeat binding starts repeating (UI navigation)" )
+        Duration _navRepeatDelaySeconds{};
+        PROPERTY( Required, Min = 0.01, Max = 2.0, Tooltip = "Interval between Repeat fires once repeating" )
+        Duration _navRepeatRateSeconds{};
+    };
+} // namespace sw

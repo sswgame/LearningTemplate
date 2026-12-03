@@ -220,6 +220,8 @@ namespace sw::editor
          * @details 2D 합성 · 스틱 · 마우스 축 · 가상 조이스틱 · AnyKey 는 매 프레임 읽는 값이라 형식에 이 칸이 없다(`InputMapXML`). 고치게 두면 저장 뒤 말없이 사라진다.
          */
         static bool canSaveTriggerProperties( BindingKind kind );
+        /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 엔진 입력 설정의 값이다(`InputTriggerRules::getEffectiveTriggerTime` — 편집하는 맵은 문턱을 갖지 않는다). */
+        static float32 getEffectiveTriggerTime( const ActionBinding& binding );
         // ------------------------------------------------------------------------------
         // 장치 모니터 · 입력 주입 — 패널은 입력 매니저를 쥐지 않고 값 묶음을 읽고 이 명령을 낸다
         // ------------------------------------------------------------------------------

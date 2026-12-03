@@ -4,6 +4,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Input/InputSubsystem.h"
@@ -44,7 +45,7 @@ SW_TEST_CASE( InputUsersTest, EachUserReadsOnlyTheirDevices )
                                           "<InputMap><layers><layer name=\"Game\"/></layers><action name=\"Jump\" layer=\"Game\"><bind source=\"Key\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>" )
                          .has_value() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "users.input.xml" ) } ) );
     SW_EXPECT_NULL( input.findUserMap( 1 ) );
     SW_EXPECT_LOG( "InputSubsystem.LocalUsersRefused" );
@@ -90,7 +91,7 @@ SW_TEST_CASE( InputUsersTest, SettingsChangedWhileOpenReachEveryUser )
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "settings.input.xml" ), "<InputMap><layers><layer name=\"Game\"/></layers></InputMap>" ).has_value() );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "settings.input.xml" ) } ) );
     SW_REQUIRE_TRUE( input.openLocalUsers( 2 ) );
     input.getInputMap().getMutableAccessibilitySettings()._bInvertY = SW_TRUE;

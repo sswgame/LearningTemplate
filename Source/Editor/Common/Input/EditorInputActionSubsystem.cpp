@@ -17,6 +17,7 @@
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
 #include "Engine/Input/InputSubsystem.h"
+#include "Engine/Input/Map/InputTriggerRules.h"
 #include "Engine/Input/RawInputEvent.h"
 
 #include <imgui.h>
@@ -91,12 +92,12 @@ namespace sw::editor
         forwardEditorKeyboard( decideKeyboardOwner() );
         syncFocusedPanelLayer();
         _shortcuts.update( deltaSeconds );
-        // ImGui 의 클릭 · 끌기 · 더블클릭 판정(항목 단추 · 맥락 메뉴 · 끌어 놓기)도 입력 맵의 값 하나를 쓴다 — 두 곳에 숫자를 두지 않는다.
-        const InputMap& map        = _shortcuts.getInputMap();
-        ImGuiIO&        io         = ImGui::GetIO();
-        io.MouseDragThreshold      = map.getDragThreshold();
-        io.MouseDoubleClickTime    = map.getDoubleClickTime().toSecondsFloat32();
-        io.MouseDoubleClickMaxDist = map.getDoubleClickMaxDistance();
+        // ImGui 의 클릭 · 끌기 · 더블클릭 판정(항목 단추 · 맥락 메뉴 · 끌어 놓기)도 엔진 입력 설정의 값 하나를 쓴다 — 두 곳에 숫자를 두지 않는다.
+        const InputSettings& input = editor::getSubsystem<InputSubsystem>().getTriggerRules().getSettings();
+        ImGuiIO&             io    = ImGui::GetIO();
+        io.MouseDragThreshold      = input._dragThreshold;
+        io.MouseDoubleClickTime    = input._doubleClickSeconds.toSecondsFloat32();
+        io.MouseDoubleClickMaxDist = input._doubleClickMaxDistance;
         // 글을 치는 중에는 Ctrl+S 같은 단축키도 그 글 칸의 것이다(예전 처리와 같다). 재배치 창이 키를 받는 중에도 실행하지 않는다.
         if ( isEveryActionBlocked() )
             return;

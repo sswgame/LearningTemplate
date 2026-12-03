@@ -365,9 +365,6 @@ namespace sw
         void setSuppressBaseActionOnChord( bool bSuppress ) { _bSuppressBaseActionOnChord = bSuppress ? SW_TRUE : SW_FALSE; }
         bool isSuppressBaseActionOnChord() const { return _bSuppressBaseActionOnChord == SW_TRUE; }
 
-        void setNavRepeatDelay( Duration delay ) { _triggerRules._navRepeatDelaySeconds = delay; }
-        void setNavRepeatRate( Duration rate ) { _triggerRules._navRepeatRateSeconds = rate; }
-
         // ------------------------------------------------------------------------------
         // 6) 액션 선입력 버퍼링, 격투 커맨드 판정 — 트리거된 액션은 `update` 가 이력에 남긴다
         // ------------------------------------------------------------------------------
@@ -438,12 +435,8 @@ namespace sw
          *          단, 키보드 포커스가 도구(`InputKeyboardFocus::Tool`)인 동안은 이 맵도 키를 보지 않는다 — 에디터 패널에 친 글자가 셸 · UI 맵의 키(콘솔 여는 `~`, UI 확인 Enter)가 되지 않게.
          *          도구 자신의 맵만 `setToolKeyboardReader( true )` 로 그 키를 읽는다.
          */
-        void               setKeyboardFocusIgnored( bool bIgnored ) { _bKeyboardFocusIgnored = bIgnored ? SW_TRUE : SW_FALSE; }
-        bool               isKeyboardFocusIgnored() const { return _bKeyboardFocusIgnored == SW_TRUE; }
-        [[nodiscard]] bool setDoubleClickTime( Duration time );
-        [[nodiscard]] bool setDoubleClickMaxDistance( float32 pixels );
-        /** @brief 클릭과 끌기를 가르는 포인터 이동 거리(픽셀)입니다. `Click` · `Drag` 트리거가 씁니다. [0, `kDragThresholdMax`] 밖이면 거절합니다. */
-        [[nodiscard]] bool setDragThreshold( float32 pixels );
+        void setKeyboardFocusIgnored( bool bIgnored ) { _bKeyboardFocusIgnored = bIgnored ? SW_TRUE : SW_FALSE; }
+        bool isKeyboardFocusIgnored() const { return _bKeyboardFocusIgnored == SW_TRUE; }
         /** @brief true 면 키보드 포커스가 도구(`InputKeyboardFocus::Tool`)인 동안에도 키를 읽습니다(에디터 입력 맵). */
         void setToolKeyboardReader( bool bReads ) { _bReadsToolKeyboard = bReads ? SW_TRUE : SW_FALSE; }
         bool isToolKeyboardReader() const { return _bReadsToolKeyboard == SW_TRUE; }
@@ -453,26 +446,13 @@ namespace sw
          *          맨 키(콘솔 여는 `~`)와 Shift 조합은 그대로 가린다. 언리얼 Slate 도 글 상자가 처리하지 않은 조합 키를 전역 명령 목록으로 올려 보낸다.
          *          에디터 맵에 같은 조합이 있으면 둘이 함께 발동하므로 셸 맵의 조합은 에디터 맵과 겹치지 않게 둔다.
          */
-        void               setToolShortcutReader( bool bReads ) { _bReadsToolShortcut = bReads ? SW_TRUE : SW_FALSE; }
-        bool               isToolShortcutReader() const { return _bReadsToolShortcut == SW_TRUE; }
-        void               setDoubleTapTime( Duration time ) { _triggerRules._doubleTapSeconds = time; }
-        [[nodiscard]] bool setHoldThreshold( Duration threshold );
-        void               setNavRepeatTiming( Duration delay, Duration rate )
-        {
-            _triggerRules._navRepeatDelaySeconds = delay;
-            _triggerRules._navRepeatRateSeconds  = rate;
-        }
+        void setToolShortcutReader( bool bReads ) { _bReadsToolShortcut = bReads ? SW_TRUE : SW_FALSE; }
+        bool isToolShortcutReader() const { return _bReadsToolShortcut == SW_TRUE; }
         /** @brief 지금 켜는 가상 커서입니다 — 맵 전체 값이 없으면 발화하는 레이어가 적은 값입니다. `InputSubsystem` 가 매 프레임 읽어 켜고 끕니다. */
         InputMapVirtualCursor getVirtualCursorStick() const;
         void                  setVirtualCursorStick( InputMapVirtualCursor stick ) { _def._virtualCursorStick = stick; }
-        InputSubsystem*       getInputManager() const { return _pInput; }
-        Duration              getDoubleClickTime() const { return _triggerRules._doubleClickSeconds; }
-        float32               getDragThreshold() const { return _triggerRules._dragThreshold; }
-        float32               getDoubleClickMaxDistance() const { return _triggerRules._doubleClickMaxDistance; }
-        Duration              getDoubleTapTime() const { return _triggerRules._doubleTapSeconds; }
-        Duration              getHoldThreshold() const { return _triggerRules._holdThresholdSeconds; }
-        Duration              getNavRepeatDelay() const { return _triggerRules._navRepeatDelaySeconds; }
-        Duration              getNavRepeatRate() const { return _triggerRules._navRepeatRateSeconds; }
+        /** @brief 붙은 입력 서비스입니다. 판정 문턱은 맵이 아니라 그 서비스의 것이다(`InputSubsystem::getTriggerRules`). */
+        InputSubsystem* getInputManager() const { return _pInput; }
 
         /** @brief 실시간 액션 평가 상태를 덤프합니다(HUD, 에디터 인스펙터용). */
         void getDebugActionStates( vector<DebugActionState>& outListState ) const;
@@ -531,9 +511,7 @@ namespace sw
          * @brief 액션을 지웁니다. 없으면 false 입니다.
          * @details 저장소 칸은 번호가 안정되도록 빈 채로 남기고 세대를 올린다 — 들고 있던 `ActionHandle` 은 무효가 되고, 같은 이름을 다시 만들면 새 칸을 쓴다.
          */
-        [[nodiscard]] bool removeAction( const hashed_string& action );
-        /** @brief 바인딩의 트리거가 실제로 쓰는 시간(초)입니다. 바인딩 값이 0 이면 트리거별 맵 값입니다. 시간을 쓰지 않는 트리거는 0 입니다. */
-        float32              getEffectiveTriggerTime( const ActionBinding& binding ) const { return _triggerRules.getEffectiveTriggerTime( binding ); }
+        [[nodiscard]] bool   removeAction( const hashed_string& action );
         uint32               getBindingCount( const hashed_string& action ) const;
         const ActionBinding* getBinding( const hashed_string& action, uint32 bindIndex ) const;
 
@@ -884,7 +862,6 @@ namespace sw
         uint32                     _nextGeneration;
         InputAccessibilitySettings _accessibility;
         const InputMap*            _pAccessibilitySource; ///< 설정을 함께 읽는 맵(빌림, 없으면 nullptr — `shareAccessibilitySettings`)
-        InputTriggerRules          _triggerRules;         ///< 시간 · 거리 문턱과 바인딩 상태 진행(홀드 · 탭 · 연타 · 끌기 · 반복)
         float32                    _totalElapsedTime;
         float32                    _lastDeltaSeconds; ///< 가장 최근 `update` 의 프레임 시간. 프레임 시간 곱 바인딩이 쓴다.
         optional<InputUserDevices> _userDevices;      /**< 이 맵이 읽는 사용자 장치입니다. 없음이면 모든 장치입니다(`setUserDevices`). */

@@ -348,7 +348,9 @@ namespace sw
         sample._bPhysicalDown = bPhysicalDown;
         // 장치는 눌려 있는데 레이어가 켜진 게임이 안 눌림으로 보면 콘솔 · 포커스가 눌린 키를 가린 것이다.
         sample._bLive = bLayerActive && ( bPhysicalDown == false || bRawDown );
-        _triggerRules.advance( binding, state, deltaSeconds, sample );
+        // 문턱은 엔진 설정에서 온 서비스의 것이다(`update` 는 서비스가 붙은 맵만 여기까지 온다).
+        const InputTriggerRules& rules = _pInput->getTriggerRules();
+        rules.advance( binding, state, deltaSeconds, sample );
 
         if ( state._bDown == SW_TRUE )
             accum._bAnyDown = true;
@@ -361,7 +363,7 @@ namespace sw
         if ( state._heldSeconds > accum._maxHold )
             accum._maxHold = state._heldSeconds;
         // 뗀 순간 Completed/Canceled 판정은 바인딩마다 시간(`getEffectiveTriggerTime`)으로 본다. 맵 값과 비교하면 짧은 차지가 Canceled 로 나온다.
-        if ( state._heldSeconds >= _triggerRules.getHoldTime( binding ) )
+        if ( state._heldSeconds >= rules.getHoldTime( binding ) )
             accum._bAnyHoldReached = true;
         InputTriggerRules::endFrame( state );
 

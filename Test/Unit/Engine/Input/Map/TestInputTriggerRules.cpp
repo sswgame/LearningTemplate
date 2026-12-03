@@ -3,8 +3,10 @@
 #include "Engine/Input/Map/InputTriggerRules.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
+using sw::test::InputTestUtil;
 
 namespace
 {
@@ -47,7 +49,7 @@ namespace
 /** @brief [InputTriggerRulesTest] Pressed · Released · Down 은 각자의 프레임에 발화한다 */
 SW_TEST_CASE( InputTriggerRulesTest, EdgesAndLevel )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     InputBindingState       pressed{};
     SW_EXPECT_TRUE( Util::step( rules, Util::makeBinding( ActionTrigger::Pressed ), pressed, true ) );
     SW_EXPECT_FALSE( Util::step( rules, Util::makeBinding( ActionTrigger::Pressed ), pressed, true ) );
@@ -65,7 +67,7 @@ SW_TEST_CASE( InputTriggerRulesTest, EdgesAndLevel )
 /** @brief [InputTriggerRulesTest] 눌린 채 보이게 된 입력은 새 누름이 아니다 — 메뉴를 연 키가 메뉴 안 동작을 발화시키지 않는다 */
 SW_TEST_CASE( InputTriggerRulesTest, HeldWhileBecomingLiveIsNotAPress )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     binding = Util::makeBinding( ActionTrigger::Pressed );
     InputBindingState       state{};
     InputBindingSample      hidden{};
@@ -81,10 +83,10 @@ SW_TEST_CASE( InputTriggerRulesTest, HeldWhileBecomingLiveIsNotAPress )
 /** @brief [InputTriggerRulesTest] 홀드는 문턱을 넘은 뒤 발화하고, 바인딩 시간이 맵 값보다 먼저다 */
 SW_TEST_CASE( InputTriggerRulesTest, HoldThresholdUsesBindingTimeFirst )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     binding = Util::makeBinding( ActionTrigger::HoldThreshold, 0.5f );
     SW_EXPECT_NEAR( 0.5f, rules.getEffectiveTriggerTime( binding ), 0.0001f );
-    SW_EXPECT_NEAR( InputMapDefaults::kHoldThresholdSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::HoldThreshold ) ), 0.0001f );
+    SW_EXPECT_NEAR( rules.getSettings()._holdThresholdSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::HoldThreshold ) ), 0.0001f );
 
     InputBindingState state{};
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.4f ) );
@@ -94,7 +96,7 @@ SW_TEST_CASE( InputTriggerRulesTest, HoldThresholdUsesBindingTimeFirst )
 /** @brief [InputTriggerRulesTest] Tap 과 HoldAndRelease 는 뗀 순간 누른 시간으로 갈린다 */
 SW_TEST_CASE( InputTriggerRulesTest, TapAndHoldAndReleaseSplitByDuration )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     tap     = Util::makeBinding( ActionTrigger::Tap, 0.2f );
     const ActionBinding     longKey = Util::makeBinding( ActionTrigger::HoldAndRelease, 0.2f );
 
@@ -116,7 +118,7 @@ SW_TEST_CASE( InputTriggerRulesTest, TapAndHoldAndReleaseSplitByDuration )
 /** @brief [InputTriggerRulesTest] Pulse 는 간격마다 한 번이다 — 간격을 넘긴 뒤 매 프레임 쏘지 않고, 긴 프레임에도 한 번이다 */
 SW_TEST_CASE( InputTriggerRulesTest, PulseFiresOncePerInterval )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     binding = Util::makeBinding( ActionTrigger::Pulse, 0.1f );
     InputBindingState       state{};
     uint32                  fired{ 0 };
@@ -136,10 +138,11 @@ SW_TEST_CASE( InputTriggerRulesTest, PulseFiresOncePerInterval )
 /** @brief [InputTriggerRulesTest] Repeat 는 누를 때 한 번, 지연 뒤 간격마다 한 번이다 */
 SW_TEST_CASE( InputTriggerRulesTest, RepeatFiresOnPressThenAfterDelay )
 {
-    InputTriggerRules rules{};
-    rules._navRepeatDelaySeconds = Duration::fromSeconds( 0.2 );
-    rules._navRepeatRateSeconds  = Duration::fromSeconds( 0.1 );
-    const ActionBinding binding  = Util::makeBinding( ActionTrigger::Repeat );
+    InputSettings settings          = InputTestUtil::makeSettings();
+    settings._navRepeatDelaySeconds = Duration::fromSeconds( 0.2 );
+    settings._navRepeatRateSeconds  = Duration::fromSeconds( 0.1 );
+    const InputTriggerRules rules{ settings };
+    const ActionBinding     binding = Util::makeBinding( ActionTrigger::Repeat );
     InputBindingState   state{};
     SW_EXPECT_TRUE( Util::step( rules, binding, state, true, 0.05f ) );  // 누름
     SW_EXPECT_FALSE( Util::step( rules, binding, state, true, 0.05f ) ); // 0.10
@@ -152,7 +155,7 @@ SW_TEST_CASE( InputTriggerRulesTest, RepeatFiresOnPressThenAfterDelay )
 /** @brief [InputTriggerRulesTest] 연타는 간격 안의 누름만 센다 — 간격을 넘기면 처음부터다 */
 SW_TEST_CASE( InputTriggerRulesTest, DoubleTapCountsPressesInsideTheWindow )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     binding = Util::makeBinding( ActionTrigger::DoubleTap, 0.3f );
     InputBindingState       quick{};
     SW_EXPECT_FALSE( Util::step( rules, binding, quick, true ) );
@@ -168,7 +171,7 @@ SW_TEST_CASE( InputTriggerRulesTest, DoubleTapCountsPressesInsideTheWindow )
 /** @brief [InputTriggerRulesTest] MultiTap 은 정한 횟수에 쏘고 다시 센다. 2 미만은 2 로 읽는다 */
 SW_TEST_CASE( InputTriggerRulesTest, MultiTapFiresAtItsCountAndRestarts )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     ActionBinding           binding = Util::makeBinding( ActionTrigger::MultiTap, 0.3f );
     binding._tapCount               = 1;
     SW_EXPECT_EQUAL( 2u, InputTriggerRules::getRequiredTapCount( binding ) );
@@ -188,7 +191,7 @@ SW_TEST_CASE( InputTriggerRulesTest, MultiTapFiresAtItsCountAndRestarts )
 /** @brief [InputTriggerRulesTest] 마우스 연타는 위치도 본다 — 멀리 떨어진 두 번은 더블클릭이 아니다. 키는 위치를 보지 않는다 */
 SW_TEST_CASE( InputTriggerRulesTest, MouseDoubleClickNeedsNearbyPresses )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     mouse = Util::makeMouseBinding( ActionTrigger::DoubleClicked );
     InputBindingState       distant{};
     (void)Util::step( rules, mouse, distant, true, Util::kStep, int2{ 0, 0 } );
@@ -210,7 +213,7 @@ SW_TEST_CASE( InputTriggerRulesTest, MouseDoubleClickNeedsNearbyPresses )
 /** @brief [InputTriggerRulesTest] 끌기 문턱을 넘은 누름은 Click 이 아니고, Drag 는 처음 넘은 프레임에 한 번이다 */
 SW_TEST_CASE( InputTriggerRulesTest, DragAndClickSplitByThreshold )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     drag  = Util::makeMouseBinding( ActionTrigger::Drag );
     const ActionBinding     click = Util::makeMouseBinding( ActionTrigger::Click );
 
@@ -237,7 +240,7 @@ SW_TEST_CASE( InputTriggerRulesTest, DragAndClickSplitByThreshold )
 /** @brief [InputTriggerRulesTest] 키 · 패드 슬롯은 끌 수 없다 — 포인터가 움직여도 Click 이고 Drag 는 쏘지 않는다 */
 SW_TEST_CASE( InputTriggerRulesTest, KeySlotsCannotDrag )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     const ActionBinding     click = Util::makeBinding( ActionTrigger::Click );
     InputBindingState       state{};
     (void)Util::step( rules, click, state, true, Util::kStep, int2{ 0, 0 } );
@@ -253,9 +256,9 @@ SW_TEST_CASE( InputTriggerRulesTest, KeySlotsCannotDrag )
 /** @brief [InputTriggerRulesTest] 시간 칸이 없는 트리거의 유효 시간은 0 이다 */
 SW_TEST_CASE( InputTriggerRulesTest, TriggersWithoutTimeReportZero )
 {
-    const InputTriggerRules rules{};
+    const InputTriggerRules rules{ InputTestUtil::makeSettings() };
     SW_EXPECT_NEAR( 0.0f, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pressed, 1.0f ) ), 0.0001f );
     SW_EXPECT_NEAR( 0.0f, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Click, 1.0f ) ), 0.0001f );
-    SW_EXPECT_NEAR( InputMapDefaults::kTapMaxSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Tap ) ), 0.0001f );
-    SW_EXPECT_NEAR( InputMapDefaults::kPulseIntervalSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pulse ) ), 0.0001f );
+    SW_EXPECT_NEAR( rules.getSettings()._tapMaxSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Tap ) ), 0.0001f );
+    SW_EXPECT_NEAR( rules.getSettings()._pulseIntervalSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pulse ) ), 0.0001f );
 }

@@ -13,8 +13,8 @@ namespace sw
         const bool    bHoldTrigger   = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
         const uint32  requiredTaps   = getRequiredTapCount( binding );
         const bool    bDoubleTrigger = requiredTaps > 0;
-        const float32 holdTime       = bHoldTrigger ? getEffectiveTriggerTime( binding ) : _holdThresholdSeconds.toSecondsFloat32();
-        const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : _doubleClickSeconds.toSecondsFloat32();
+        const float32 holdTime       = bHoldTrigger ? getEffectiveTriggerTime( binding ) : _settings._holdThresholdSeconds.toSecondsFloat32();
+        const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : _settings._doubleClickSeconds.toSecondsFloat32();
 
         state._bWasDown = state._bDown;
         state._bDown    = sample._bDown ? SW_TRUE : SW_FALSE;
@@ -57,7 +57,7 @@ namespace sw
     float32 InputTriggerRules::getHoldTime( const ActionBinding& binding ) const
     {
         const bool bHoldTrigger = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
-        return bHoldTrigger ? getEffectiveTriggerTime( binding ) : _holdThresholdSeconds.toSecondsFloat32();
+        return bHoldTrigger ? getEffectiveTriggerTime( binding ) : _settings._holdThresholdSeconds.toSecondsFloat32();
     }
 
     void InputTriggerRules::endFrame( InputBindingState& state )
@@ -86,30 +86,30 @@ namespace sw
             case ActionTrigger::HoldThreshold:
             case ActionTrigger::HoldAndRelease:
             {
-                mapTime = _holdThresholdSeconds;
+                mapTime = _settings._holdThresholdSeconds;
                 break;
             }
             case ActionTrigger::Tap:
             {
-                mapTime = InputMapDefaults::kTapMaxSeconds;
+                mapTime = _settings._tapMaxSeconds;
                 break;
             }
             case ActionTrigger::Pulse:
             {
-                mapTime = InputMapDefaults::kPulseIntervalSeconds;
+                mapTime = _settings._pulseIntervalSeconds;
                 break;
             }
             case ActionTrigger::DoubleClicked:
             case ActionTrigger::DoubleTap:
             case ActionTrigger::MultiTap:
             {
-                mapTime = _doubleClickSeconds;
+                mapTime = _settings._doubleClickSeconds;
                 break;
             }
             case ActionTrigger::Pressed:
             case ActionTrigger::Released:
             case ActionTrigger::Down:
-            case ActionTrigger::Repeat: // 지연 · 간격 두 값이라 맵 값(`setNavRepeatTiming`)만 쓴다
+            case ActionTrigger::Repeat: // 지연 · 간격 두 값이라 설정 값(`InputSettings::_navRepeatDelaySeconds` · `_navRepeatRateSeconds`)만 쓴다
             case ActionTrigger::Click:  // 시간이 아니라 거리(`_dragThreshold`)를 본다
             case ActionTrigger::Drag:
             case ActionTrigger::Count:
@@ -135,7 +135,7 @@ namespace sw
             return;
         const int2    moved  = mousePosition - state._lastPress;
         const float32 distSq = static_cast<float32>( moved._x * moved._x + moved._y * moved._y );
-        if ( distSq <= _dragThreshold * _dragThreshold )
+        if ( distSq <= _settings._dragThreshold * _settings._dragThreshold )
             return;
         state._bDragged     = SW_TRUE;
         state._bDragStarted = SW_TRUE;
@@ -152,7 +152,7 @@ namespace sw
             {
                 const int2    pressDelta = mousePosition - state._lastPress;
                 const float32 distSq     = static_cast<float32>( pressDelta._x * pressDelta._x + pressDelta._y * pressDelta._y );
-                if ( distSq <= ( _doubleClickMaxDistance * _doubleClickMaxDistance ) )
+                if ( distSq <= ( _settings._doubleClickMaxDistance * _settings._doubleClickMaxDistance ) )
                     bContinuesStreak = true;
             }
             else
@@ -228,8 +228,8 @@ namespace sw
             {
                 if ( state._bPressed == SW_TRUE )
                     return true;
-                const float32 navDelay = _navRepeatDelaySeconds.toSecondsFloat32();
-                const float32 navRate  = _navRepeatRateSeconds.toSecondsFloat32();
+                const float32 navDelay = _settings._navRepeatDelaySeconds.toSecondsFloat32();
+                const float32 navRate  = _settings._navRepeatRateSeconds.toSecondsFloat32();
                 if ( state._bDown == SW_TRUE && state._heldSeconds >= navDelay )
                 {
                     const float32 repeatTime         = state._heldSeconds - navDelay;

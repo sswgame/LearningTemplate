@@ -11,6 +11,7 @@
 #include "Engine/Replay/ReplayRawInputTrack.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 
@@ -202,7 +203,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, WebRefusesToSave )
 SW_TEST_CASE( ReplayRawInputTrackTest, SeekKeepsOtherSource )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     ReplayRawInputTrack track;
     track.startRecording();
     track.recordFrame( 0.016f, { RawInputEvent::makeKeyDown( Key::A ) } );

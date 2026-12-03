@@ -8,6 +8,7 @@
 #include "Engine/Input/RawInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 using namespace sw;
 
@@ -24,7 +25,7 @@ namespace
 
         ChordScene()
         {
-            SW_EXPECT_TRUE( _input.initialize() );
+            SW_EXPECT_TRUE( _input.initialize( sw::test::InputTestUtil::makeSettings() ) );
             _map.setInputManager( &_input );
             _map.bind( _forward, Key::Z );
             _map.bindShortcut( _back, Key::Z, ModifierKey::Shift );
@@ -149,7 +150,7 @@ SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
 SW_TEST_CASE( InputMapChordTest, ShellShortcutReadsThroughToolFocus )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     InputMap            shell;
     InputMap            plain; // 깃발이 없는 포커스 무시 맵은 그대로 가린다
     const hashed_string reload{ "ReloadShaders" };

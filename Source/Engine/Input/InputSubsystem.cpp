@@ -86,6 +86,7 @@ namespace sw
         , _pMouse{ nullptr }
         , _pTouch{ nullptr }
         , _pGamepad{ nullptr }
+        , _pTriggerRules{ nullptr }
         , _pInputMap{ nullptr }
         , _listUserMap{}
         , _listUserDevices{}
@@ -136,10 +137,17 @@ namespace sw
 
     SubsystemInitResult InputSubsystem::initializeSubsystem()
     {
-        if ( initialize() == false )
+        const EngineConfig& config = engine::getSubsystem<EngineConfig>();
+        if ( initialize( config._input ) == false )
             return SubsystemInitResult::Failed;
-        setBackgroundGamepadInput( engine::getSubsystem<EngineConfig>()._bBackgroundGamepadInput );
+        setBackgroundGamepadInput( config._bBackgroundGamepadInput );
         return SubsystemInitResult::Succeeded;
+    }
+
+    const InputTriggerRules& InputSubsystem::getTriggerRules() const
+    {
+        SW_ASSERT( _pTriggerRules != nullptr );
+        return *_pTriggerRules;
     }
 
     InputSubsystem::~InputSubsystem()
@@ -147,11 +155,12 @@ namespace sw
         shutdown();
     }
 
-    bool InputSubsystem::initialize()
+    bool InputSubsystem::initialize( const InputSettings& settings )
     {
         if ( _bInitialized == SW_TRUE )
             return true;
 
+        _pTriggerRules = make_unique<InputTriggerRules>( settings );
         _listDevice.clear();
         _queueRawEvent.clear();
         _droppedRawEventCount.store( 0, std::memory_order_relaxed );

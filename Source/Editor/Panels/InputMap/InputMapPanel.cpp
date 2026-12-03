@@ -353,10 +353,9 @@ namespace sw::editor
     void InputMapPanel::drawTriggerParams( const hashed_string& action, uint32 bindIndex, const ActionBinding& binding, float32 rightEdgeX )
     {
         // 바인딩마다 발화 시간(초)과 값 부호 뒤집기. 시간을 쓰지 않는 트리거(Pressed 등)면 시간 필드는 숨긴다.
-        const InputMap& inputMap      = _document.getInputMap();
-        const float32   effectiveTime = inputMap.getEffectiveTriggerTime( binding );
-        const bool      bUsesTime     = effectiveTime > 0.0f;
-        const bool      bUsesTaps     = binding._trigger == ActionTrigger::MultiTap;
+        const float32 effectiveTime = InputMapViewModel::getEffectiveTriggerTime( binding );
+        const bool    bUsesTime     = effectiveTime > 0.0f;
+        const bool    bUsesTaps     = binding._trigger == ActionTrigger::MultiTap;
         // 시간 · 횟수 필드가 필요하거나 Negate 가 남은 폭에 안 들어가면 패널 오른쪽 밖으로 잘린다 — 콤보와 같은 열 위치에서 시작하는 다음 줄로 내린다.
         const float32 negateWidth       = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize( "Negate" ).x;
         const bool    bNegateFits       = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + negateWidth <= rightEdgeX;

@@ -5,6 +5,7 @@
 #include "Engine/Input/Windows/Win32RawMouseUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Input/InputTestUtil.h"
 
 // Win32RawMouseTest - WM_INPUT 의 원시 마우스 보고를 이동량으로 읽는 규칙(nogpu, 감사 P-1). `GetRawInputData` 는 진짜 핸들만 받아서
 // 가짜 보고(`RAWMOUSE`)를 직접 만들어 같은 읽기 함수에 넣는다. 등록(`RegisterRawInputDevices`)과 실제 장치 보고는 이 테스트가 보지 못한다.
@@ -62,7 +63,7 @@ SW_TEST_CASE( Win32RawMouseTest, FakeReportsAccumulateIntoTheFrame )
 {
     using Util = Win32RawMouseTestUtil;
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize() );
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_NOT_NULL( input.getMouse() );
 
     optional<int2> lastAbsolute;
