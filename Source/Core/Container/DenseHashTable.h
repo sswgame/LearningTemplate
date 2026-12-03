@@ -66,6 +66,25 @@ namespace sw::internal
             return kEmptySlot;
         }
 
+        /**
+         * @brief 태그가 같고 @p isMatch( node, index ) 인 노드의 번호를 돌려줍니다. 없으면 체인에 걸리지 않은 노드 @p newIndex 를 그 체인 머리에 걸고 @p newIndex 를 돌려줍니다.
+         * @details `find` 뒤 `link` 를 부르면 버킷 번호를 두 번 구하고 버킷 표가 비었는지도 두 번 본다. 버킷은 미리 잡아 두었어야 합니다(`reserveForInsert`).
+         */
+        template <typename TMatch>
+        SW_INLINE uint32 findOrLink( vector<Node>& listNode, uint32 tag, uint32 newIndex, TMatch&& isMatch )
+        {
+            uint32* const pBucket    = &_listBucket[computeBucketIndex( tag, _listBucket.size() )];
+            Node* const   pDenseData = listNode.data();
+            for ( uint32 currentIndex = *pBucket; currentIndex != kEmptySlot; currentIndex = pDenseData[currentIndex]._next )
+            {
+                if ( pDenseData[currentIndex]._tag == tag && isMatch( std::as_const( pDenseData[currentIndex] ), currentIndex ) )
+                    return currentIndex;
+            }
+            pDenseData[newIndex]._next = *pBucket;
+            *pBucket                   = newIndex;
+            return newIndex;
+        }
+
         /** @brief 원소 수가 버킷 수에 닿으면(부하율 1) 버킷을 두 배로 늘립니다. 버킷이 없으면 최소 개수로 만듭니다. */
         SW_INLINE void reserveForInsert( vector<Node>& listNode )
         {
@@ -452,18 +471,18 @@ namespace sw::internal
          */
         pair<uint32, bool> linkAppendedNode()
         {
-            const uint32 newIndex   = static_cast<uint32>( _listDenseData.size() - 1 );
-            const Key&   key        = _listDenseData[newIndex].getKey();
-            const uint32 tag        = makeTag( get_hasher()( key ) );
-            const uint32 foundIndex = findByTag( key, tag ); // 붙인 노드는 아직 색인에 없다
-            if ( foundIndex != kEmptySlot )
+            const uint32 newIndex         = static_cast<uint32>( _listDenseData.size() - 1 );
+            const Key&   key              = _listDenseData[newIndex].getKey();
+            const uint32 tag              = makeTag( get_hasher()( key ) );
+            _listDenseData[newIndex]._tag = tag;
+            // 붙인 노드는 아직 체인에 없어 자기와 견주지 않는다. 버킷은 check_expand 가 잡아 두었다.
+            const uint32 foundIndex = _index.findOrLink( _listDenseData, tag, newIndex, [this, &key]( const Node& node, uint32 )
+            { return get_equal()( node.getKey(), key ); } );
+            if ( foundIndex != newIndex )
             {
                 _listDenseData.pop_back();
                 return { foundIndex, false };
             }
-
-            _listDenseData[newIndex]._tag = tag;
-            _index.link( _listDenseData, newIndex );
             return { newIndex, true };
         }
 
