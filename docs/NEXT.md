@@ -49,8 +49,7 @@
 
 ## 5. 성능
 
-- `Ninja-Release-NoChecks` 로 `bench` 케이스를 5 번 중앙값으로 재어 `Ninja-Release-STL` 과 견준다.
-- 잡음보다 빨라진 것만 남긴다: 정수 · 포인터 · 열거형 키 `DefaultHash` 곱셈 한 번(해시 값이 저장 · 네트워크로 나가지 않는지 확인), `hashed_string` 읽기 인라인 · 리터럴 해시 컴파일 때, vector 의 `Memory::copy` · `move` 를 헤더 안 memcpy · memmove 로, small_vector 인라인 버퍼 통째 복사 · `_isUsed` 중복 · 기본 N=32 필수 인자 · size · capacity 4 바이트, StringBuilder `ensureCapacity` 빠른 길 인라인, 해시 표 삽입 · 지우기 · `clear` 중복 일, `formatstring` 접두 바이트 루프.
+- 잡음보다 빨라진 것만 남긴다(`Ninja-Release-NoChecks` bench 5 번 중앙값, 잡음 10 %): vector<uint32> 65536 복사가 STL 보다 35 % 느린 원인, small_vector 이동(원소 4 개 8.0k 대 STL 0.03k ns/1000) · 인라인 버퍼 통째 복사 · `_isUsed` 중복 · 기본 N=32 필수 인자 · size · capacity 4 바이트, StringBuilder `ensureCapacity` 빠른 길 인라인, 해시 표 삽입 · 지우기 · `clear` 중복 일, `formatstring` 접두 바이트 루프.
 - 통합 끝에서 새로 갈라 `CoreMinimal.h` 에서 FileUtil.h · deque · fixed_string · map/set · unordered_set 을 빼고(PCH 닫힘 약 17 % 감소, 쓰는 곳에 직접 include), `RegistrationList.h`(1,359 TU)를 `NamedEntryRegistry.h` 에서 떼고, `SubscriptionControl` 정의를 .cpp 로 내려 SpinLock 을 닫힘에서 뺀다.
 - 게임 키트: `foldStateHash` 의 틱마다 `Archive` · vector 할당, 매 틱 `hashed_string` 생성 · 이름 조회를 없앤다.
 - 에디터: 단축키 조회 40 곳 · `collectTriggeredCommands` 의 호출마다 intern 을 상수 `hashed_string` 으로, CookCache 의 입력 해시 두 번 세기, FileWatch 디스패치 할당을 없앤다. `SW_LOCKEYFORMAT` 그리기 루프 182 곳은 먼저 잰다.
