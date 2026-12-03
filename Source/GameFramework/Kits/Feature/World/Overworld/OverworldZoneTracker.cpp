@@ -25,6 +25,12 @@ namespace sw
     {
     }
 
+    const hashed_string& OverworldZoneTracker::getClearGateTag()
+    {
+        static const hashed_string s_tag( "clear_gate" );
+        return s_tag;
+    }
+
     bool ZoneDef::hasTag( const hashed_string& tag ) const
     {
         return VectorUtil::contains( _listTag, tag );
@@ -56,7 +62,7 @@ namespace sw
         // 태그는 맵 데이터가 붙인다. 경로 이름에서 역할을 짐작하지 않는다.
         StringUtil::forEachToken( tagText, XMLReadUtil::kListSeparators, [&]( string_view tag )
         { zone.addTag( hashed_string( tag ) ); } );
-        zone._bClearGateLocked = zone.hasTag( hashed_string( kClearGateTag ) ) ? SW_TRUE : SW_FALSE;
+        zone._bClearGateLocked = zone.hasTag( getClearGateTag() ) ? SW_TRUE : SW_FALSE;
 
         _listZone.push_back( std::move( zone ) );
         _activeIndex = 0u;

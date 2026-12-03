@@ -35,8 +35,9 @@ namespace sw
         AIStimulusSourceComponent* pStimulus = pOwner->getComponent<AIStimulusSourceComponent>();
         if ( pStimulus != nullptr )
             pStimulus->reportNoise( _noiseRadius );
-        const SceneComponent* pRoot = pOwner->getPrimarySceneComponent();
-        GimmickUtil::sendCue( *pOwner, hashed_string( "Noise" ), pRoot != nullptr ? pRoot->getWorldPosition() : float3{}, radius );
+        static const hashed_string s_noiseCue( "Noise" ); // 낼 때마다 intern 표를 찾지 않는다
+        const SceneComponent*      pRoot = pOwner->getPrimarySceneComponent();
+        GimmickUtil::sendCue( *pOwner, s_noiseCue, pRoot != nullptr ? pRoot->getWorldPosition() : float3{}, radius );
     }
 
     void NoiseEmitterComponent::onTick( TickContext& context )

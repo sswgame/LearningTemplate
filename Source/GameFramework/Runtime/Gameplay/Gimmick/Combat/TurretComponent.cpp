@@ -32,6 +32,13 @@ namespace sw
         struct TurretComponentInternal
         {
             static constexpr FormatDesc kStateFormat{ "TURT" };
+
+            /** @brief 맞음의 출처 이름입니다. 맞을 때마다 intern 표를 찾지 않게 한 번만 만든다. */
+            static const hashed_string& getDamageKind()
+            {
+                static const hashed_string s_kind( "Turret" );
+                return s_kind;
+            }
         };
 
         const StatefulComponentRegistrar<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
@@ -144,7 +151,7 @@ namespace sw
             if ( pVictim == nullptr )
                 continue;
             ++_hitCount;
-            GimmickUtil::applyDamage( *pVictim, &owner, hashed_string( "Turret" ), event._projectile._damage );
+            GimmickUtil::applyDamage( *pVictim, &owner, TurretComponentInternal::getDamageKind(), event._projectile._damage );
         }
     }
 
@@ -154,7 +161,7 @@ namespace sw
         if ( _projectileSpeed <= 0.0f )
         {
             ++_hitCount;
-            GimmickUtil::applyDamage( victim, &owner, hashed_string( "Turret" ), _damage );
+            GimmickUtil::applyDamage( victim, &owner, TurretComponentInternal::getDamageKind(), _damage );
             return;
         }
         ResolvedShot shot;

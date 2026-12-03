@@ -45,11 +45,13 @@ namespace sw
         const float32 damage = hit._damage * hit._damageMultiplier;
         if ( damage <= 0.0f )
             return;
-        // 맞음마다 즉시 이펙트 정의를 만든다 — 상태 없는 값이라 카탈로그 없이 어느 주인에게나 같고, 맞음은 프레임마다 몇 번뿐이다.
+        // 맞음마다 즉시 이펙트 정의를 만든다 — 상태 없는 값이라 카탈로그 없이 어느 주인에게나 같고, 맞음은 프레임마다 몇 번뿐이다. 이름은 한 번만 만든다.
+        static const hashed_string  s_damageName( "Damage" );
+        static const hashed_string  s_hitDamageID( "HitDamage" );
         shared_ptr<DamageExecution> pExecution = make_shared<DamageExecution>();
-        pExecution->setParameters( hashed_string( "Damage" ), 0.0f, 0.0f );
+        pExecution->setParameters( s_damageName, 0.0f, 0.0f );
         shared_ptr<AbilityEffectDef> pDef = make_shared<AbilityEffectDef>();
-        pDef->_id                         = hashed_string( "HitDamage" );
+        pDef->_id                         = s_hitDamageID;
         pDef->_listExecution.push_back( std::move( pExecution ) );
 
         AbilityEffectSpec spec;
@@ -57,7 +59,7 @@ namespace sw
         spec._context._instigator   = hit._pInstigator != nullptr ? hit._pInstigator->getHandle() : GameObjectHandle{};
         spec._context._effectCauser = spec._context._instigator;
         spec._context._sourceName   = hit._kind;
-        spec.setSetByCallerMagnitude( hashed_string( "Damage" ), damage );
+        spec.setSetByCallerMagnitude( s_damageName, damage );
         spec.setHit( hit ); // 이 맞음으로 쓰러지면 치명 신호가 맞은 바디 · 방향을 쓴다(`notifyAttributeChanged`)
         (void)applyGameplayEffectSpecToTarget( spec, this );
     }
