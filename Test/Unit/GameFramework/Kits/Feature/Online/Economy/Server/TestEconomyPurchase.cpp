@@ -11,6 +11,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 using namespace sw;
@@ -52,6 +53,7 @@ namespace
         journalKey.appendFormat( "test/grant/%#/%#", assetID, amount );
         request._journalKey = string( journalKey.view() );
         request._reason     = "test.grant";
+        request._pPolicy    = &test::OpenLedgerPolicy::get();
         LedgerTransferResult result;
         SW_EXPECT_TRUE( Ledger::executeTransfer( database, request, result ) == LedgerResult::Ok );
     }

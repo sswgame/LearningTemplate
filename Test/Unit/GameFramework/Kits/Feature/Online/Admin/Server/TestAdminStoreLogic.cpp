@@ -12,6 +12,7 @@
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 
 using namespace sw;
 
@@ -46,6 +47,7 @@ namespace
     {
         AdminCommand command;
         command._pNameIndex         = &kStoreLogicNameIndex;
+        command._pPolicy            = &test::OpenLedgerPolicy::get();
         command._method             = AdminMethod::AdjustAsset::kID;
         command._adminID            = adminID;
         command._keyHigh            = 1;

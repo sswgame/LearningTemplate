@@ -30,6 +30,14 @@ namespace sw
 {
     namespace
     {
+        /** @brief 지운 계정의 빚을 메워 0 으로 만드는 다리에 쓰는 정책입니다. 잔액이 0 까지만 올라 상한에 닿지 않는다. */
+        class DebtClearLedgerPolicy final : public ILedgerPolicy
+        {
+        public:
+            int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+            bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
+        };
+
         struct LedgerInternal
         {
             static constexpr int32 kListPageSize = 64;
@@ -207,11 +215,14 @@ namespace sw
                     return LedgerResult::Invalid;
                 for ( int32 postingIndex = 0; postingIndex < postingCount; ++postingIndex )
                 {
-                    const LedgerPosting& posting         = request._listPosting[static_cast<size_t>( postingIndex )];
-                    const bool           bHolderOk       = posting._from.isValid() && posting._to.isValid() && posting._from != posting._to;
-                    const bool           bSystemOnly     = posting._from.isSystem() && posting._to.isSystem();
-                    const bool           bAmountOk       = LedgerItemInstance::isValidAmount( posting._assetID.getText(), posting._amount );
-                    const bool           bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
+                    const LedgerPosting& posting     = request._listPosting[static_cast<size_t>( postingIndex )];
+                    const bool           bHolderOk   = posting._from.isValid() && posting._to.isValid() && posting._from != posting._to;
+                    const bool           bSystemOnly = posting._from.isSystem() && posting._to.isSystem();
+                    const bool           bAmountOk   = LedgerItemInstance::isValidAmount( posting._assetID.getText(), posting._amount );
+                    // 계정으로 들어오는 다리는 정책이 있어야 상한을 본다. 정책 없이 서면 상한을 건너뛰던 길을 막는다(인스턴스 아이템은 상한이 1 로 정해져 있다)
+                    const bool bPolicyMissing = request._pPolicy == nullptr && posting._to._kind == LedgerHolderKind::Account &&
+                                                LedgerItemInstance::isInstanceAssetID( posting._assetID.getText() ) == false;
+                    const bool bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || bPolicyMissing || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
                     if ( bInvalidPosting )
                     {
                         outFailedPostingIndex = postingIndex;
@@ -265,8 +276,10 @@ namespace sw
             {
                 if ( LedgerItemInstance::isInstanceAssetID( assetID ) )
                     return 1; // 인스턴스 아이템은 세상에 하나다. 어느 보유자도 둘을 가질 수 없다(같은 id 로 두 번 만들 수 없다)
-                if ( holder._kind != LedgerHolderKind::Account || request._pPolicy == nullptr )
+                if ( holder._kind != LedgerHolderKind::Account )
                     return LedgerConstant::kMaxBalance;
+                // 계정 잔액이 느는 것은 그 계정으로 들어오는 다리가 있을 때뿐이고, 그런 이동은 `validate` 가 정책 없이 거절했다
+                SW_ASSERT( request._pPolicy != nullptr );
                 const int64 policyCap = request._pPolicy->getBalanceCap( assetID );
                 return 0 < policyCap && policyCap < LedgerConstant::kMaxBalance ? policyCap : LedgerConstant::kMaxBalance;
             }
@@ -453,7 +466,9 @@ namespace sw
                 request._reason         = "account.delete";
                 request._time           = UnixMilliseconds{ timeMs };
                 request._instigatorKind = LedgerInstigatorKind::System;
-                const size_t burnCount  = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
+                static const DebtClearLedgerPolicy s_debtClearPolicy;
+                request._pPolicy       = &s_debtClearPolicy;
+                const size_t burnCount = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
                 {
                     const LedgerBalance& balance = listBalance[balanceIndex]; // 잔액 목록이 읽을 때 자산 id 규칙을 이미 검사했다(`listBalancePage`)

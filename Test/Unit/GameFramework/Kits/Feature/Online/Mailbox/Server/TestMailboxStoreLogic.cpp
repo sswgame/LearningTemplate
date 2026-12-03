@@ -10,6 +10,7 @@
 #include "GameFramework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 
 using namespace sw;
 
@@ -192,6 +193,7 @@ namespace
         grant._journalKey = string( journalKey.view() );
         grant._reason     = "test.grant";
         grant._time       = kNow;
+        grant._pPolicy    = &test::OpenLedgerPolicy::get();
         LedgerTransferResult grantResult;
         SW_EXPECT_TRUE( Ledger::executeTransfer( database, grant, grantResult ) == LedgerResult::Ok );
         ServiceMailMessage message;

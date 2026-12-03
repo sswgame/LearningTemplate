@@ -229,6 +229,7 @@ namespace
             journalKey.appendFormat( "test/grant/%#/%#/%#", assetID, accountID, amount );
             request._journalKey = string( journalKey.view() );
             request._reason     = "test.grant";
+            request._pPolicy    = &getAllTransferablePolicy();
             LedgerTransferResult result;
             SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
         }

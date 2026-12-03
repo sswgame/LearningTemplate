@@ -10,6 +10,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 using namespace sw;
@@ -316,8 +317,9 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         coins.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( grant._identity._accountID ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 50 );
         coins._journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
         coins._journalKey += "/test.grant";
-        coins._reason = "test.grant";
-        coins._time   = kNow;
+        coins._reason  = "test.grant";
+        coins._time    = kNow;
+        coins._pPolicy = &test::OpenLedgerPolicy::get();
         LedgerTransferResult coinsResult;
         SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, coins, coinsResult ) == LedgerResult::Ok );
         LoginStoreResult result;

@@ -17,6 +17,7 @@
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 using namespace sw;
@@ -32,14 +33,6 @@ namespace
     constexpr int32            kAliceSlot = 0;
     constexpr int32            kBobSlot   = 1;
     constexpr int32            kCarolSlot = 2;
-
-    /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. 정책 규칙은 TradeLogicTest 가 본다. */
-    class OpenLedgerPolicy final : public ILedgerPolicy
-    {
-    public:
-        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
-        bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
-    };
 
     /** @brief 표시 이름 → 계정의 가짜 디렉터리입니다. */
     class FakeTradeDirectory final : public IAccountDirectory
@@ -192,7 +185,6 @@ namespace
     struct TradeServiceFixture
     {
         DefaultTradePolicy                  _policy{};
-        OpenLedgerPolicy                    _ledgerPolicy{};
         RemoteConfig                        _remoteConfig{};
         TradeLogic                          _tradeLogic{};
         FakeTradeDirectory                  _directory{};
@@ -209,7 +201,7 @@ namespace
             TradeLogicDesc settings;
             settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
             settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
-            _tradeLogic.initialize( _pRig->_server._store, _policy, _ledgerPolicy, kServerID, settings );
+            _tradeLogic.initialize( _pRig->_server._store, _policy, test::OpenLedgerPolicy::get(), kServerID, settings ); // 정책 규칙은 TradeLogicTest 가 본다
             _tradeService.initialize( &_tradeLogic, &_directory, bWithPresence ? &_presence : nullptr );
             _directory.add( "alice", kAlice );
             _directory.add( "bob", kBob );
@@ -270,6 +262,7 @@ namespace
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
             request._journalKey = string( journalKey.view() );
             request._reason     = "test.grant";
+            request._pPolicy    = &test::OpenLedgerPolicy::get();
             LedgerTransferResult serviceResult;
             SW_EXPECT_TRUE( Ledger::executeTransfer( _pRig->_database, request, serviceResult ) == LedgerResult::Ok );
         }

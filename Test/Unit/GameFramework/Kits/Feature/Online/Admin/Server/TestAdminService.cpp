@@ -11,10 +11,10 @@
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "GameFramework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
-#include "GameFramework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
@@ -35,18 +35,7 @@ namespace
     constexpr Duration kOperatorMaxSanction = 30 * kDay;
 
     /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. 지급 상한은 AdminStoreLogicTest 가 본다. */
-    class OpenLedgerPolicy final : public ILedgerPolicy
-    {
-    public:
-        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
-        bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
-    };
-
-    const ILedgerPolicy& getOpenLedgerPolicy()
-    {
-        static const OpenLedgerPolicy s_policy;
-        return s_policy;
-    }
+    const ILedgerPolicy& getOpenLedgerPolicy() { return test::OpenLedgerPolicy::get(); }
 
     /** @brief 세션 끊기 호출을 셉니다. */
     class FakeSessionControl final : public IAccountSessionControl

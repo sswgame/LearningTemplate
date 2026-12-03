@@ -18,6 +18,17 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 만료된 우편의 첨부를 보낸 계정에 돌려줄 때 쓰는 정책입니다. 상한을 보지 않는다(보낸 쪽이 가득 차도 맡긴 재화가 사라지면 안 된다).
+         * @details 원장은 계정으로 들어오는 이동에 정책을 요구한다. 상한을 건너뛰는 것은 이 돌려주기 하나라 null 대신 이 정책으로 드러낸다(이전 가능 여부는 원장이 묻지 않는다).
+         */
+        class MailReturnLedgerPolicy final : public ILedgerPolicy
+        {
+        public:
+            int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+            bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
+        };
+
         struct MailboxStoreLogicInternal
         {
             static MailView makeView( const ServiceMailRecord& record )
@@ -207,7 +218,8 @@ namespace sw
                 request._reason         = outbReturned ? "mail.return" : "mail.expire";
                 request._time           = now;
                 request._instigatorKind = LedgerInstigatorKind::System;
-                request._pPolicy        = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
+                static const MailReturnLedgerPolicy s_returnPolicy;
+                request._pPolicy = &s_returnPolicy;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
                     return false;
                 LedgerTransferResult serviceResult;

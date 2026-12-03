@@ -11,6 +11,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
@@ -24,14 +25,6 @@ namespace
     constexpr uint64           kServer = 1;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
-    /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. */
-    class OpenLedgerPolicy final : public ILedgerPolicy
-    {
-    public:
-        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
-        bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
-    };
-
     /** @brief `cur.gem` 만 이전 불가인 정책입니다(유료 재화). 거래 접두어(`cur.`)는 허용한다. */
     class PaidGemPolicy final : public ILedgerPolicy
     {
@@ -39,12 +32,6 @@ namespace
         int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
         bool  isTransferable( string_view assetID ) const override { return assetID != "cur.gem"; }
     };
-
-    const ILedgerPolicy& getOpenLedgerPolicy()
-    {
-        static const OpenLedgerPolicy s_policy;
-        return s_policy;
-    }
 
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 같은 데이터로 둘째를 만들면 "다시 뜬 서버" 입니다. */
     struct TradeFixture
@@ -57,7 +44,7 @@ namespace
         UnixMilliseconds     _now{ kNow };
         uint64               _nextTag{ 1 };
 
-        explicit TradeFixture( MemoryServiceDatabase& database, const ILedgerPolicy& ledgerPolicy = getOpenLedgerPolicy() )
+        explicit TradeFixture( MemoryServiceDatabase& database, const ILedgerPolicy& ledgerPolicy = test::OpenLedgerPolicy::get() )
             : _store{ &database }
             , _policy{}
             , _ledgerPolicy{ ledgerPolicy }
@@ -171,6 +158,7 @@ namespace
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
             request._journalKey = string( journalKey.view() );
             request._reason     = "test.grant";
+            request._pPolicy    = &test::OpenLedgerPolicy::get();
             LedgerTransferResult result;
             SW_EXPECT_TRUE( Ledger::executeTransfer( _database, request, result ) == LedgerResult::Ok );
         }

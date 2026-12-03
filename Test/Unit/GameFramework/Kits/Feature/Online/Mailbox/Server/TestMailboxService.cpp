@@ -20,6 +20,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -33,18 +34,7 @@ namespace
     constexpr Duration         kClaimedRetention = Duration::fromMilliseconds( 1000000 ); ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
 
     /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. 정책 규칙은 MailboxStoreLogicTest 가 본다. */
-    class OpenLedgerPolicy final : public ILedgerPolicy
-    {
-    public:
-        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
-        bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
-    };
-
-    const ILedgerPolicy& getOpenLedgerPolicy()
-    {
-        static const OpenLedgerPolicy s_policy;
-        return s_policy;
-    }
+    const ILedgerPolicy& getOpenLedgerPolicy() { return test::OpenLedgerPolicy::get(); }
 
     /** @brief 호스트와 클라이언트까지 실제로 도는 묶음입니다. 선언 순서가 수명이다(서비스가 망보다 오래 산다). */
     struct MailboxFixture
