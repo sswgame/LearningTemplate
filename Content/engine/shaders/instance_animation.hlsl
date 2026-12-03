@@ -1,4 +1,5 @@
 #include "common.hlsli"
+#include "hash.hlsli"
 
 /**
  * instance_animation.hlsl — GPUScene 인스턴스 애니메이션 (컴퓨트).
@@ -27,27 +28,6 @@ SW_DECLARE_CBUFFER( AnimationParams, SW_SLOT_COMPUTE_CB )
 
 SW_DECLARE_RW_STRUCTURED_BUFFER( InstanceData, g_InstancesRW, 0 );
 
-/**
- * @brief 시드를 32비트 정수 해시로 섞는다 (Wang hash).
- * @details 시드가 1,2,3... 처럼 이어진 값이어도 결과가 골고루 흩어져야 한다. 곱셈만 쓰면 이웃한 시드가
- *          이웃한 속도를 받아 "줄줄이 같은 속도"가 되는데, 그게 정확히 피하려는 그림이다.
- */
-uint hashSeed( uint seed )
-{
-    seed = ( seed ^ 61u ) ^ ( seed >> 16 );
-    seed *= 9u;
-    seed = seed ^ ( seed >> 4 );
-    seed *= 0x27d4eb2du;
-    seed = seed ^ ( seed >> 15 );
-    return seed;
-}
-
-/** @brief 해시를 [0,1) 실수로. 상위 24비트만 쓴다 (하위 비트는 해시 품질이 낮다). */
-float hashToUnit( uint hash )
-{
-    return float( hash >> 8 ) * ( 1.0f / 16777216.0f );
-}
-
 SW_NUMTHREADS( 64, 1, 1 )
 void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
 {
@@ -59,8 +39,9 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     if ( instance._spinSeed == 0 )
         return; // GPU 회전을 요청하지 않은 인스턴스는 CPU 가 올린 트랜스폼 그대로 둔다
 
-    const uint  hash = hashSeed( instance._spinSeed );
-    const float unit = hashToUnit( hash );
+    // 시드는 1, 2, 3 … 처럼 이어질 수 있다. 곱셈만 하면 이웃 시드가 이웃 속도를 받아 줄줄이 같은 속도가 되므로 섞어서 쓴다.
+    const uint  hash = HashMix::mix32( instance._spinSeed );
+    const float unit = HashMix::toUnit( hash );
 
     // 속도는 기준 ± 폭. 시드의 최하위 비트로 **방향**도 가른다 — 속도만 다르면 전부 같은 쪽으로 돌아
     // 멀리서 보면 여전히 한 덩어리로 보인다.
@@ -68,7 +49,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     const float direction = ( hash & 1u ) != 0u ? -1.0f : 1.0f;
 
     // 위상도 시드마다 어긋나게 — 속도가 달라도 t=0 에서 전부 같은 각도로 출발하면 처음 몇 초가 어색하다.
-    const float phase = hashToUnit( hashSeed( hash ) ) * kTwoPi;
+    const float phase = HashMix::toUnit( HashMix::mix32( hash ) ) * kTwoPi;
     const float angle = direction * speed * g_Animation._time + phase;
 
     // CPU 가 올린 월드는 스케일 x 이동으로 본다(회전은 GPU 몫). 행벡터 규약(mul(v, M))이라 0~2행이
