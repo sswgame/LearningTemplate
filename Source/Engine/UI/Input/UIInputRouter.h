@@ -21,6 +21,7 @@
 
 namespace sw
 {
+    struct InputSettings;
     struct RawInputEvent;
 
     class InputSubsystem;
@@ -82,8 +83,8 @@ namespace sw
          * @return 방식을 가리키는 이벤트가 있었으면 true 이고 @p outMode 에 그 방식을 넣습니다. 지금 방식과 같을 수 있습니다.
          */
         [[nodiscard]] bool pollInputMode( UIInputMode& outMode );
-        /** @brief 원시 이벤트 하나가 가리키는 입력 방식입니다. 입력 방식과 무관한 이벤트(작은 스틱 떨림 포함)면 false 입니다. */
-        [[nodiscard]] static bool tryGetInputMode( const RawInputEvent& rawEvent, UIInputMode& outMode );
+        /** @brief 원시 이벤트 하나가 가리키는 입력 방식입니다. 입력 방식과 무관한 이벤트(@p settings 의 `_uiNavigationAxisMagnitude` 아래인 스틱 떨림 포함)면 false 입니다. */
+        [[nodiscard]] static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode );
         /**
          * @brief 입력 방식을 바꾸고, 포커스 위젯의 스타일을 다시 맞추게 합니다(`:focus-visible` 은 입력 방식을 따릅니다).
          * @return 바뀌었으면 true 입니다. 탐색으로 바뀌었으면 부르는 쪽이 활성 화면의 포커스를 돌려줍니다.

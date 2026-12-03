@@ -6,6 +6,7 @@
 #include "Engine/Input/Devices/MouseDevice.h"
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Input/Map/InputTriggerRules.h"
 #include "Engine/Input/RawInputEvent.h"
 #include "Engine/UI/Input/UIInputConsumption.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -141,7 +142,7 @@ SW_TEST_CASE( UIInputConsumptionTest, StickReleasesBelowTheThreshold )
     scene._map.bindGamepadStick2D( scene._action, GamepadStick::Left, 0.15f, hashed_string( "Gameplay" ) );
 
     pPad->setAxis( 0, 1.0f );
-    SW_REQUIRE_TRUE( pPad->getLeftStick()._x > UIInputConsumption::kStickReleaseMagnitude );
+    SW_REQUIRE_TRUE( pPad->getLeftStick()._x > scene._input.getTriggerRules().getSettings()._uiStickReleaseMagnitude );
     scene._consumption.consumeAction( scene._map, scene._input, scene._action );
     SW_EXPECT_TRUE( scene.isConsumed() );
     scene._consumption.update( scene._input );
@@ -160,21 +161,22 @@ SW_TEST_CASE( UIInputConsumptionTest, StickReleasesBelowTheThreshold )
 /** @brief [UIInputRouterTest] 입력 방식 판단: 키 · 패드는 탐색, 마우스는 포인터다. 작은 스틱 떨림과 뗌은 방식을 가리키지 않는다 */
 SW_TEST_CASE( UIInputRouterTest, RawEventsPointAtAMode )
 {
-    UIInputMode mode = UIInputMode::Pointer;
-    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeKeyDown( Key::A ), mode ) );
+    const InputSettings settings = sw::test::InputTestUtil::makeSettings();
+    UIInputMode         mode     = UIInputMode::Pointer;
+    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeKeyDown( Key::A ), settings, mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Navigation );
-    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeMouseMove( 1, 1 ), mode ) );
+    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeMouseMove( 1, 1 ), settings, mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Pointer );
-    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeMouseButtonDown( MouseButton::Left ), mode ) );
+    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( RawInputEvent::makeMouseButtonDown( MouseButton::Left ), settings, mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Pointer );
-    SW_EXPECT_FALSE( UIInputRouter::tryGetInputMode( RawInputEvent::makeKeyUp( Key::A ), mode ) );
+    SW_EXPECT_FALSE( UIInputRouter::tryGetInputMode( RawInputEvent::makeKeyUp( Key::A ), settings, mode ) );
 
     RawInputEvent axis;
     axis._type                            = RawInputEventKind::GamepadAxis;
     axis._payload._gamepadData._axisValue = 0.1f;
-    SW_EXPECT_FALSE( UIInputRouter::tryGetInputMode( axis, mode ) );
+    SW_EXPECT_FALSE( UIInputRouter::tryGetInputMode( axis, settings, mode ) );
     axis._payload._gamepadData._axisValue = -0.9f;
-    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( axis, mode ) );
+    SW_REQUIRE_TRUE( UIInputRouter::tryGetInputMode( axis, settings, mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Navigation );
 }
 

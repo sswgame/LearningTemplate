@@ -8,6 +8,7 @@
 
 #include "Engine/Input/InputSubsystem.h"
 #include "Engine/Input/Map/InputMap.h"
+#include "Engine/Input/Map/InputTriggerRules.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 
 namespace sw
@@ -75,6 +76,12 @@ namespace sw
                 const float2 value = stick == GamepadStick::Right ? pPad->getRightStick() : pPad->getLeftStick();
                 return MathUtil::sqrt( value._x * value._x + value._y * value._y );
             }
+
+            /** @brief 스틱이 소비할 만큼 기울었는지입니다. 이 아래로 돌아오면 놓은 것으로 본다(엔진 입력 설정 `_uiStickReleaseMagnitude`). */
+            static bool isStickTilted( const InputSubsystem& input, uint8 padIndex, GamepadStick stick )
+            {
+                return computeStickMagnitude( input, padIndex, stick ) >= input.getTriggerRules().getSettings()._uiStickReleaseMagnitude;
+            }
         };
     } // namespace
 } // namespace sw
@@ -105,7 +112,7 @@ namespace sw
             if ( ( _consumedStickMask & bit ) == 0 )
                 continue;
             const GamepadStick stick = ( bitIndex % 2u ) == 1u ? GamepadStick::Right : GamepadStick::Left;
-            if ( UIInputConsumptionInternal::computeStickMagnitude( input, static_cast<uint8>( bitIndex / 2u ), stick ) < kStickReleaseMagnitude )
+            if ( UIInputConsumptionInternal::isStickTilted( input, static_cast<uint8>( bitIndex / 2u ), stick ) == false )
                 _consumedStickMask = static_cast<uint8>( _consumedStickMask & ~bit );
         }
     }
@@ -120,7 +127,7 @@ namespace sw
                 continue;
             if ( pBinding->_kind == BindingKind::GamepadStick2D )
             {
-                if ( UIInputConsumptionInternal::computeStickMagnitude( input, pBinding->_deviceIndex, pBinding->_stick ) >= kStickReleaseMagnitude )
+                if ( UIInputConsumptionInternal::isStickTilted( input, pBinding->_deviceIndex, pBinding->_stick ) )
                     _consumedStickMask = static_cast<uint8>( _consumedStickMask | UIInputConsumptionInternal::makeStickBit( *pBinding ) );
                 continue;
             }
@@ -162,7 +169,7 @@ namespace sw
             if ( pBinding->_kind == BindingKind::GamepadStick2D )
             {
                 const bool bConsumed = ( _consumedStickMask & UIInputConsumptionInternal::makeStickBit( *pBinding ) ) != 0;
-                const bool bTilted   = UIInputConsumptionInternal::computeStickMagnitude( input, pBinding->_deviceIndex, pBinding->_stick ) >= kStickReleaseMagnitude;
+                const bool bTilted   = UIInputConsumptionInternal::isStickTilted( input, pBinding->_deviceIndex, pBinding->_stick );
                 bSawConsumed         = bSawConsumed || bConsumed;
                 bSawFree             = bSawFree || ( bTilted && bConsumed == false );
                 continue;

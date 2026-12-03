@@ -29,10 +29,6 @@ namespace sw
             /** @brief UI 액션 맵의 레이어 이름입니다(활성 화면이 있을 때만 켭니다). */
             static constexpr utf8 kUILayerName[]       = "UI";
             static constexpr utf8 kUIGlobalLayerName[] = "UIGlobal"; ///< 화면이 없을 때의 UI 액션(일시정지)입니다.
-            /** @brief 스틱 탐색이 한 번 이동하는 기울기 임계값입니다. */
-            static constexpr float32 kStickNavigateMagnitude = 0.5f;
-            /** @brief 패드 축 이벤트를 "패드를 쓴다" 로 판정하는 크기입니다(손을 뗀 스틱의 떨림은 세지 않습니다). */
-            static constexpr float32 kGamepadAxisActivity = 0.5f;
 
             /** @struct NavigationAction @brief 탐색 액션 이름과 방향입니다. */
             struct NavigationAction
@@ -194,7 +190,7 @@ namespace sw
             _uiInputMap->update( deltaSeconds );
     }
 
-    bool UIInputRouter::tryGetInputMode( const RawInputEvent& rawEvent, UIInputMode& outMode )
+    bool UIInputRouter::tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode )
     {
         switch ( rawEvent._type )
         {
@@ -206,7 +202,7 @@ namespace sw
             }
             case RawInputEventKind::GamepadAxis:
             {
-                if ( MathUtil::abs( rawEvent._payload._gamepadData._axisValue ) < UIInputRouterInternal::kGamepadAxisActivity )
+                if ( MathUtil::abs( rawEvent._payload._gamepadData._axisValue ) < settings._uiNavigationAxisMagnitude )
                     return false;
                 outMode = UIInputMode::Navigation;
                 return true;
@@ -227,8 +223,9 @@ namespace sw
 
     bool UIInputRouter::pollInputMode( UIInputMode& outMode )
     {
-        UIInputMode mode    = _inputMode;
-        bool        bChange = false;
+        const InputSettings& settings = _pInput->getTriggerRules().getSettings();
+        UIInputMode          mode     = _inputMode;
+        bool                 bChange  = false;
         for ( const RawInputEvent& rawEvent : _pInput->getLastFrameEvents() )
         {
             // 커서 이동은 위치가 실제로 바뀔 때만 포인터 방식으로 본다. 창이 뜰 때나 포커스를 받을 때 OS 가 같은 위치로 보내는 이동 이벤트가
@@ -243,7 +240,7 @@ namespace sw
                     continue;
             }
             UIInputMode eventMode = mode;
-            if ( tryGetInputMode( rawEvent, eventMode ) )
+            if ( tryGetInputMode( rawEvent, settings, eventMode ) )
             {
                 mode    = eventMode;
                 bChange = true;
@@ -516,7 +513,7 @@ namespace sw
         const float2         value       = _uiInputMap->getVector2D( stickAction );
         const float32        absX        = MathUtil::abs( value._x );
         const float32        absY        = MathUtil::abs( value._y );
-        if ( MathUtil::max( absX, absY ) < UIInputRouterInternal::kStickNavigateMagnitude )
+        if ( MathUtil::max( absX, absY ) < _pInput->getTriggerRules().getSettings()._uiStickNavigateMagnitude )
         {
             _bStickHeld = SW_FALSE;
             return;

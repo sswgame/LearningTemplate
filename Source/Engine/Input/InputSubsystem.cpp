@@ -538,9 +538,11 @@ namespace sw
         // 4) 활성 장치 자동 감지(O(1) 플래그 조회)
         if ( _pGamepad != nullptr && _pGamepad->isConnected() )
         {
-            const float2 stick                 = _pGamepad->getLeftStick();
-            const bool   bStickActive          = stick.getLengthSquared() > 0.04f;
-            const bool   bGamepadInputDetected = bStickActive || _pGamepad->getLeftTrigger() > 0.1f || _pGamepad->getRightTrigger() > 0.1f || _pGamepad->wasAnyButtonPressed();
+            const InputSettings& settings              = getTriggerRules().getSettings();
+            const float2         stick                 = _pGamepad->getLeftStick();
+            const float32        triggerMagnitude      = settings._activeDeviceTriggerMagnitude;
+            const bool           bStickActive          = stick.getLengthSquared() > settings._activeDeviceStickMagnitude * settings._activeDeviceStickMagnitude;
+            const bool           bGamepadInputDetected = bStickActive || _pGamepad->getLeftTrigger() > triggerMagnitude || _pGamepad->getRightTrigger() > triggerMagnitude || _pGamepad->wasAnyButtonPressed();
             if ( bGamepadInputDetected )
                 setActiveGlyphStyle( InputGlyphStyle::GamepadXbox );
         }

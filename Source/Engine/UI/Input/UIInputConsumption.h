@@ -29,9 +29,7 @@ namespace sw
     class SW_API UIInputConsumption
     {
     public:
-        /** @brief 스틱이 소비된 상태에서 해제되는 기울기입니다(이 아래로 돌아오면 놓은 것으로 봅니다). */
-        static constexpr float32 kStickReleaseMagnitude = 0.35f;
-
+        // 스틱을 소비하고 놓은 것으로 보는 기울기는 엔진 입력 설정 `InputSettings::_uiStickReleaseMagnitude` 다(`input` 의 판정 규칙에서 읽는다).
         UIInputConsumption();
 
         /** @brief 뗀 입력을 집합에서 뺍니다(프레임마다 한 번, UI 가 입력을 처리하기 전에 부릅니다). */

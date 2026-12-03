@@ -47,9 +47,14 @@ namespace sw
 
     void MouseDevice::onEventsDispatched( float32 deltaTime )
     {
-        // 흐른 시간이 없는 프레임(0 이나 음수로 부른 테스트, 재동기화)은 기준 시간 한 프레임으로 취급한다.
-        const float32 frameSeconds = deltaTime > 0.0f ? deltaTime : kSmoothingReferenceSeconds;
-        const float2  movement     = getMovementDelta();
+        const float2 movement = getMovementDelta();
+        if ( deltaTime <= 0.0f )
+        {
+            // 흐른 시간이 없는 프레임(재동기화 · 시간 0 으로 부른 테스트)은 속도를 정할 수 없다 — 이동을 그대로 넘기고 스무딩 상태는 그대로 둔다.
+            _smoothDelta = movement;
+            return;
+        }
+        const float32 frameSeconds = deltaTime;
         float32       velocityX    = movement._x / frameSeconds;
         float32       velocityY    = movement._y / frameSeconds;
 

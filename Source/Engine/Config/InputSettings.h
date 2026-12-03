@@ -50,5 +50,15 @@ namespace sw
         float32 _virtualCursorDeadzone{ 0.0f };
         PROPERTY( Required, Min = 1.0, Max = 4.0, Tooltip = "Response curve exponent of the virtual cursor stick (above 1 gives finer control near the center)" )
         float32 _virtualCursorExponent{ 0.0f };
+        PROPERTY( Required, Min = 0.01, Max = 1.0, Tooltip = "Left stick tilt above which the gamepad becomes the active device (button glyphs switch to the pad)" )
+        float32 _activeDeviceStickMagnitude{ 0.0f };
+        PROPERTY( Required, Min = 0.01, Max = 1.0, Tooltip = "Trigger travel above which the gamepad becomes the active device (button glyphs switch to the pad)" )
+        float32 _activeDeviceTriggerMagnitude{ 0.0f };
+        PROPERTY( Required, Min = 0.01, Max = 1.0, Tooltip = "Gamepad axis value at which UI switches to navigation mode (smaller stick drift does not)" )
+        float32 _uiNavigationAxisMagnitude{ 0.0f };
+        PROPERTY( Required, Min = 0.01, Max = 1.0, Tooltip = "Stick tilt at which UI stick navigation moves focus one step" )
+        float32 _uiStickNavigateMagnitude{ 0.0f };
+        PROPERTY( Required, Min = 0.01, Max = 1.0, Tooltip = "Stick tilt below which a stick consumed by UI counts as released and reaches the game again" )
+        float32 _uiStickReleaseMagnitude{ 0.0f };
     };
 } // namespace sw

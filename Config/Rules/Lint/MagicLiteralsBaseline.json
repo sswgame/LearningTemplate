@@ -372,7 +372,7 @@
     "Source/Engine/Input/Devices/KeyboardDevice.cpp": {"integer": 8},
     "Source/Engine/Input/Devices/MouseDevice.cpp": {"integer": 4},
     "Source/Engine/Input/Devices/MouseDevice.h": {"float": 2},
-    "Source/Engine/Input/InputSubsystem.cpp": {"float": 4, "integer": 6},
+    "Source/Engine/Input/InputSubsystem.cpp": {"float": 1, "integer": 6},
     "Source/Engine/Input/InputSubsystem.h": {"integer": 1},
     "Source/Engine/Input/Linux/LinuxGamepadDevice.cpp": {"minus-one": 1, "float": 3},
     "Source/Engine/Input/Virtual/VirtualCursor.cpp": {"float": 1},

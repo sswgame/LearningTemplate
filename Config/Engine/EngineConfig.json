@@ -209,7 +209,12 @@
         "_triggerPressThreshold": 0.5,
         "_virtualCursorSpeed": 900.0,
         "_virtualCursorDeadzone": 0.2,
-        "_virtualCursorExponent": 2.0
+        "_virtualCursorExponent": 2.0,
+        "_activeDeviceStickMagnitude": 0.2,
+        "_activeDeviceTriggerMagnitude": 0.1,
+        "_uiNavigationAxisMagnitude": 0.5,
+        "_uiStickNavigateMagnitude": 0.5,
+        "_uiStickReleaseMagnitude": 0.35
     },
     "_deviceLostPolicy": "Quit",
     "_rhi": {
