@@ -19,7 +19,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 편의 매크로(`BLOCK` · `SW_DELEGATE_*` · `SW_DECLARE_DELEGATE` · `SW_TRUE` · `SW_FALSE` · `SW_COUNT_OF` · `SW_OFFSET_OF` · `SW_GLOBAL_VARIABLE_*` · `sw_placement_new` 등)는 표준 기능을 감싼 것이어도 남긴다. `SW_MEMORY_SCOPE` 는 쓰지 않는다.
 - 부르는 곳 없는 공개 API 는 지우지 않는다(지우는 것은 중복 · 잔재). 안 쓰는 실행 · ctest · 스크립트 인자는 지우고 옛 이름은 `_bannedNames` 에 올린다.
 - bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(옛 호출이 컴파일 오류가 된다). `= delete` 는 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께.
-- 에디터는 배포되지 않는다. 에디터 안 개발 코드를 별도 Dev 모듈로 나누지 않고, 개발 전용 분리는 배포되는 층(Core · Engine · GameFramework · 키트 · 게임)에만 건다. 정하기 전에 그 코드가 배포 구성에서 지어지는지 본다.
+- 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(인터페이스 데코레이터 · `DecoratorSlot` · `ObserverSlot` · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
 
 ## C++ style
 
@@ -99,7 +99,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 먼저 주인 타입을 찾는다. 첫 "예" 에서 멈춘다.
 
 1. **주인 우선**: 한 형식의 데이터나 불변식을 다루는 함수는 그 형식의 멤버(필요하면 `static` / `private`)다. 데이터 형식 옆의 정적 전용 형식이나 `vector<T>` 함수도 그 형식에 속한다(`cpp-style` 규칙 4 강제). 정적 함수가 바꾸는 `.cpp` 상태 구조체는 클래스로(규칙 10 강제). 열거라도 딸린 형식(`XxxInfo` · `XxxDesc` · `XxxTable` · 설정 구조체)이 있으면 조회 · 판정은 그 형식의 정적 함수(`RenderViewModeInfo::find`). 자유 함수는 넷뿐: (1) 딸린 형식이 없는 열거만의 함수(`getKeyName`, 빈 형식이나 `XxxUtil` 을 새로 만들지 않는다), (2) 고칠 수 없는 형식(std · 기본형 · 서드파티), (3) ADL · 연산자 자리(`operator` · `swap` · `hash` · `begin`/`end` · `toString`), (4) 우리 형식 둘이 대등한 연산(주인을 정한 선례가 있으면 그쪽). 주인 헤더가 의존을 볼 수 없으면(층 · 포함 방향) 옮기지 않고 까닭을 주석에 적는다.
-2. **주인 없음, TU 여럿**: 헤더의 `XxxUtil` 정적 구조체(`Internal` 이 아니다).
+2. **주인 없음, TU 여럿**: 헤더의 `XxxUtil` 정적 구조체(`Internal` 이 아니다). 이름의 정본은 이 줄이다. 도메인 명사 하나로 된 기존 묶음(`Memory` · `AssetPaths`)은 두되 새로 만들지 않는다.
 3. **주인 없음, `.cpp` 하나**: 그 파일의 익명 네임스페이스.
 
 - 구조체를 더하기 전에 낮은 층에 같은 꼴이 있는지 찾는다(`Ray`, `HTTPHeader`). 인자가 많지 않으면 인자만 담는 구조체를 만들지 않는다.
@@ -137,11 +137,11 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 차이 | 쓸 것 |
 | --- | --- |
 | 값뿐(두 갈래가 어디서든 컴파일됨) | `build::kShipping`(또는 `kWithClientCode` · `kWithServerCode` · `kStaticModules`)과 `if` / `if constexpr` |
-| 한 구성에 없는 헤더나 모듈이 필요한 몇 줄 | 그 자리의 `#if defined( SW_SHIPPING )`(또는 `SW_WITH_DYNAMIC_MODULES`) |
-| 기능 전체(자동화 실행기 · DevTools · 모듈 리로드 · 에디터) | 제 폴더에서 스스로 등록하고, CMake 가 폴더를 뺀다. 실행이 요청했는데 없으면 이유와 함께 시작이 실패한다 |
+| 호출당 비용이 가상 호출 하나보다 작아야 하는 핫 경로(단언 · 프로파일 구간 · 계수기 · 경합 검출), 감쌀 경계가 없는 형식 내부 배치 | 그 자리의 `#if defined( SW_SHIPPING )`(또는 `SW_WITH_DYNAMIC_MODULES`). 매크로는 이 두 자리에만 남긴다 |
+| 그 밖의 개발 기능(자동화 실행기 · 개발 명령 · 감시 값 · 모듈 리로드 · 에디터) | Dev DLL(에디터는 Editor)에서 런타임 확장점에 스스로 등록하고, 배포 구성은 그 타깃을 짓지 않는다. 실행이 요청했는데 없으면 이유와 함께 시작이 실패한다 |
 
 - **플랫폼 사슬**은 `#else` + `#error "Unsupported platform"` 으로 끝낸다(`code-patterns` 강제). 스크립트는 호스트 OS 를 `host_platform.py` 로만 읽는다. 플랫폼 폴더는 CMake 가 고르고 파일 전체를 `#if` 로 가르지 않는다.
-- 파일 이름 스위치나 빈 구현 파일(`*Shipping.cpp` · `<Name>Off.cpp`)을 두지 않는다. 배포에 없는 헤더가 필요한 개발 코드는 `DevFolders.json` 에 올린 `Dev/` 폴더에 둔다(configure 강제).
+- 파일 이름 스위치나 빈 구현 파일(`*Shipping.cpp` · `<Name>Off.cpp`)을 두지 않는다. 새 개발 코드는 Dev DLL 에 둔다. `DevFolders.json` 에 올린 런타임 트리의 `Dev/` 폴더는 Dev DLL 로 옮기기 전까지만 두고 목록에 새로 더하지 않는다(목록 밖 `Dev/` 는 configure 가 멈춘다).
 - 다른 매크로로 구성을 다시 유도하지 않는다. 별칭 매크로는 없다(컴파일 강제).
 - 비싼 진단은 Shipping 이 아닌 모든 빌드에 컴파일하고 시작 때 고른다(`-rhi-validation` · `-rhi-dred` · `-deadlock-detection`). 싼 검사는 `SW_DO_CHECKS`, Debug 전용은 `build::kDebug` + `if constexpr`.
 - **테스트 · 개발 훅은 Release 에서 끝난다**(`shipping-check` 강제): 프레임별 수치는 `SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`, 테스트 전용 개수는 `DevCounter`. 측정 · 감시 · 테스트 접근자를 공개 API 로 두지 않는다. 개발 대체물은 `DevOnlineExtension.h` 로 등록하고 개발 설정은 `Config/Dev`.
@@ -178,7 +178,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - FUNCTION: 주인 밖을 바꾸는 함수는 대상을 인자(핸들)로 드러내 편집 명령을 탄다. `callWithText` · `registerEventFunction` 배선은 허용 목록 · 수명 · 핫 리로드 검증과 함께만.
 - 복제: `Quantize` 키 · 양자화 형식을 두지 않고, 손 본문 넷 메시지를 고정 배치로 옮기지 않는다.
 - 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum` · `makeEnumKey`(키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두(`App --gather-text` 오류).
-- Core 층 열거형은 `ENUM()` · `getEnumName` 을 쓸 수 없다(리플렉션은 Engine). 로그 · 진단 이름은 `default:` 없는 손 switch 로 두고 `-Werror=switch` 가 빠진 열거자를 막는다(언리얼 `LexToString`). 이름을 되읽어야 하는 Core 열거형은 열거형과 이름을 한 X-macro 목록에서 낸다. 리플렉션을 Core 로 내리거나 magic_enum 을 들이지 않는다.
+- 반사 몸통은 Foundation 층에 두고, Foundation 과 그 위 모든 층(Engine · Game · Editor · Dev · Host)의 열거형은 `ENUM()` · `getEnumName` 을 쓴다(옮기기 전에는 Engine 부터). Core 는 반사 코드 생성기(ReflectionParser)가 링크하므로 반사를 쓰지 않는다. Core 에 남는 열거의 로그 · 진단 이름은 `default:` 없는 손 switch 로 두고 `-Werror=switch` 가 빠진 열거자를 막는다(언리얼 `LexToString`). magic_enum 은 들이지 않는다.
 - 손으로 두는 이름 표(허용 목록): `DialogBackend`, `ShaderBindingValidatorInternal::RegisterClass` · `GlNamespace`, `TextChoiceKind`, `RichTextParser::TagKind`, `StageReportResult`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
 
 ## Parallel and async
