@@ -84,29 +84,14 @@ namespace sw
          *
          *          여기서 로그를 남기지 않는 이유는 로거 자신이 이 클래스를 쓰기 때문입니다(`formatString.h` 가 stderr 로 직접
          *          출력하는 것과 같은 이유입니다).
+         *          빠른 길(비교 하나)은 인라인이고 늘리는 길만 `growCapacity` 를 부른다. 통째로 인라인하지 않으면 스택 버퍼 안의 append 마다 함수 호출이다.
          */
-        [[nodiscard]] SW_NOINLINE bool ensureCapacity( uint32 additionalSize )
+        [[nodiscard]] SW_INLINE bool ensureCapacity( uint32 additionalSize )
         {
             const uint32 requiredCapacity = _length + additionalSize + 1;
             if ( requiredCapacity <= _capacity )
                 return true;
-
-            uint32 newCapacity = MathUtil::max( _capacity * 2, 32u );
-            while ( newCapacity < requiredCapacity )
-            {
-                newCapacity *= 2;
-            }
-
-            MemoryBlock newBuffer = MemoryBlock::allocate( newCapacity * sizeof( utf8 ) );
-            if ( newBuffer.isValid() == false )
-                return false;
-
-            Memory::copy( newBuffer.get(), _pBuffer, _length + 1 );
-
-            _dynamicBuffer = std::move( newBuffer ); // 옛 힙 버퍼는 여기서 풀린다
-            _pBuffer       = _dynamicBuffer.getAs<utf8>();
-            _capacity      = newCapacity;
-            return true;
+            return growCapacity( requiredCapacity );
         }
 
         /** @brief string_view 문자열을 뒤에 이어 붙입니다. */
@@ -125,7 +110,7 @@ namespace sw
             if ( bInside )
                 pSource = _pBuffer + sourceOffset;
 
-            Memory::copy( _pBuffer + _length, pSource, svSize );
+            std::memcpy( _pBuffer + _length, pSource, svSize ); // 길이 · 포인터는 위에서 봤다 — 검사 있는 `Memory::copy` 를 거치지 않는다
             _length += svSize;
             _pBuffer[_length] = '\0';
             return *this;
@@ -155,7 +140,7 @@ namespace sw
             if ( bInside )
                 pStr = _pBuffer + sourceOffset;
 
-            Memory::copy( _pBuffer + _length, pStr, strLength );
+            std::memcpy( _pBuffer + _length, pStr, strLength );
             _length += strLength;
             _pBuffer[_length] = '\0';
             return *this;
@@ -304,6 +289,27 @@ namespace sw
         }
 
     private:
+        /** @brief 용량을 @p requiredCapacity 이상으로 두 배씩 늘립니다(`ensureCapacity` 의 느린 길 — 인라인하지 않는다). 할당이 실패하면 false 이고 버퍼는 그대로입니다. */
+        [[nodiscard]] SW_NOINLINE bool growCapacity( uint32 requiredCapacity )
+        {
+            uint32 newCapacity = MathUtil::max( _capacity * 2, 32u );
+            while ( newCapacity < requiredCapacity )
+            {
+                newCapacity *= 2;
+            }
+
+            MemoryBlock newBuffer = MemoryBlock::allocate( newCapacity * sizeof( utf8 ) );
+            if ( newBuffer.isValid() == false )
+                return false;
+
+            Memory::copy( newBuffer.get(), _pBuffer, _length + 1 );
+
+            _dynamicBuffer = std::move( newBuffer ); // 옛 힙 버퍼는 여기서 풀린다
+            _pBuffer       = _dynamicBuffer.getAs<utf8>();
+            _capacity      = newCapacity;
+            return true;
+        }
+
         /**
          * @brief 상대의 내용을 넘겨받고 상대를 빈 스택 버퍼 상태로 되돌립니다. 힙 버퍼는 포인터째 가져오고, 스택 버퍼는 복사합니다.
          * @note 지금 가진 힙 버퍼는 넘겨받는 대입에서 소유 형식이 풉니다.

@@ -1074,6 +1074,11 @@ SW_TEST_CASE( StringTest, PlaceholderNeverTakesSpecifiers )
     sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "100% done, %q=%#, %%=%#, tail%", 1, 2 );
     SW_EXPECT_EQUAL( sw::string_view( "100% done, %q=1, %=2, tail%" ), sw::string_view( buffer ) );
 
+    // 앞 구간이 넘치면 `%%` 를 하나로 쓴 뒤 바이트 단위로 자른다(앞 구간은 '%' 사이를 통째로 옮긴다).
+    utf8 arrSmall[6]{};
+    sw::formatstring( arrSmall, static_cast<uint32>( sizeof( arrSmall ) ), "ab%%cdef %#", 1 );
+    SW_EXPECT_EQUAL( sw::string_view( "ab%cd" ), sw::string_view( arrSmall ) );
+
     // 인자 수 불일치는 Debug 에서 포맷을 훑는 자리의 단언(디버그 브레이크)이 잡는다 — 그래서 여기서 재현할 수 없다.
     // 세는 규칙만 고정한다: `%#`·printf 서식은 1, `%%`·모르는 `%…` 는 0. 리터럴은 컴파일 시점에도 셀 수 있다.
     static_assert( sw::FormatString::countPlaceholders( "a=%# b=%3d c=%.2f %% %q tail%" ) == 3, "%#, %3d, %.2f 만 자리표다" );

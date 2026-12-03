@@ -486,7 +486,7 @@ namespace sw
         if constexpr ( is_bitwise_relocatable_v<T> )
         {
             // 옛 버퍼는 옮기고 나면 그냥 바이트다(소멸자를 부르지 않는다). 두 버퍼는 겹치지 않으므로 memcpy 로 충분하다.
-            // `Memory::copy` 는 Engine.dll 함수라 인라인되지 않는다. 여기서는 개수를 이미 봤으니 내장 memcpy 를 바로 부른다(작은 크기는 컴파일러가 펼친다).
+            // 개수를 이미 봤으니 널 · 0 검사가 있는 `Memory::copy` 대신 memcpy 를 바로 부른다(작은 크기는 컴파일러가 펼친다).
             if ( count > 0 )
                 std::memcpy( static_cast<void*>( pTarget ), static_cast<const void*>( pSource ), count * sizeof( T ) );
         }
@@ -1586,8 +1586,11 @@ namespace sw
     using vector = std::vector<T, Allocator>;
 #endif
 
-    /** @brief 인라인 버퍼를 둔 vector 입니다. std 구성은 std 그대로라 인라인 버퍼 없이 `vector<T>` 입니다(std::vector 는 할당자 안의 버퍼를 옮기지 못한다). */
-    template <typename T, size_t N = 32>
+    /**
+     * @brief 인라인 버퍼를 둔 vector 입니다. std 구성은 std 그대로라 인라인 버퍼 없이 `vector<T>` 입니다(std::vector 는 할당자 안의 버퍼를 옮기지 못한다).
+     * @details 칸 수 @p N 은 쓰는 쪽이 정한다(기본값이 없다). 버퍼가 객체 크기에 그대로 붙어 원소 크기 × N 이 스택 · 멤버 크기가 되기 때문이다(언리얼 `TInlineAllocator<N>` 도 N 을 받는다).
+     */
+    template <typename T, size_t N>
 #if defined( SW_ENABLE_STL_CONTAINER )
     using small_vector = vector<T>;
 #else
