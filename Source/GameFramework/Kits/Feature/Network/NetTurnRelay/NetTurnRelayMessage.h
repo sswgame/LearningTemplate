@@ -387,6 +387,9 @@ namespace sw
         static constexpr int32 kMaxPendingPerConnection = 64;
 
         TurnRelayServer();
+        // 줄의 알림이 비밀 버퍼(`NetQueuedMessage`)라 복사하지 않는다 — 내보낸 클래스는 지우지 않으면 암묵 복사 생성자까지 인스턴스화된다.
+        TurnRelayServer( const TurnRelayServer& )            = delete;
+        TurnRelayServer& operator=( const TurnRelayServer& ) = delete;
 
         /**
          * @brief 중계를 시작합니다. 설정이 범위 밖이면 오류를 남기고 false 를 반환하며, 거절된 중계기는 메시지를 처리하지 않습니다.

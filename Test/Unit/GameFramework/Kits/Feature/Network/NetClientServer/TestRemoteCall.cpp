@@ -242,7 +242,7 @@ namespace
             for ( int32 step = 0; step < 8; ++step )
             {
                 _cluster.step();
-                vector<uint8>  buffer;
+                SecretBuffer   buffer;
                 int32          connectionID = -1;
                 NetChannelKind channel      = NetChannelKind::Unreliable;
                 while ( _cluster.getServer().receiveMessage( connectionID, channel, buffer ) )

@@ -167,7 +167,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
         const int32 player = index == 0 ? 0 : cluster.getEndpoint( index ).getClientIndex().value() + 1;
         SW_REQUIRE_TRUE( listSession[static_cast<size_t>( index )].initialize( &cluster.getEndpoint( index ), 3, player, LockstepDesc{ 4 } ) );
     }
-    vector<uint8> buffer;
+    SecretBuffer buffer;
     for ( int32 frame = 0; frame < 60 * 6; ++frame )
     {
         cluster.step();
@@ -259,7 +259,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
         SW_REQUIRE_TRUE( arrSession[index].initialize( &cluster.getEndpoint( index ), &arrGame[index], 2, index, settings ) );
     }
 
-    vector<uint8> buffer;
+    SecretBuffer  buffer;
     int32         arrLocalFrame[2] = { 0, 0 };
     for ( int32 frame = 0; frame < 60 * 8; ++frame )
     {

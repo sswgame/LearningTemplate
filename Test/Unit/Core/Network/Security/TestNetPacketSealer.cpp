@@ -240,7 +240,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
         cluster.run( 0.2 );
         int32          connectionID = -1;
         NetChannelKind channel      = NetChannelKind::Unreliable;
-        vector<uint8>  buffer;
+        SecretBuffer   buffer;
         SW_REQUIRE_TRUE( cluster.getServer().receiveMessage( connectionID, channel, buffer ) );
         SW_EXPECT_EQUAL( 0, connectionID );
         SW_EXPECT_EQUAL( 100 + round, test::NetTestUtil::readMessageValue( buffer ) );
@@ -309,7 +309,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
     run( 0.3 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_REQUIRE_TRUE( client.receiveMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 77, test::NetTestUtil::readMessageValue( buffer ) );
 

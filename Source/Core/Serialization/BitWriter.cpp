@@ -143,15 +143,9 @@ namespace sw
 
     void BitWriter::ensureCapacity( size_t byteCount )
     {
-        // 보통 쓰개는 `resize` 의 늘리기(배수)에 맡긴다. 비밀 쓰개만 `SecretBuffer::append` 처럼 옛 블록을 지우고 놓는다.
-        if ( _bSecret == 0 || byteCount <= _buffer.capacity() )
-            return;
-        const size_t  doubled = _buffer.capacity() * 2;
-        vector<uint8> grown;
-        grown.reserve( doubled > byteCount ? doubled : byteCount );
-        grown.assign( _buffer.begin(), _buffer.end() );
-        wipeIfSecret();
-        _buffer.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
+        // 보통 쓰개는 `resize` 의 늘리기(배수)에 맡긴다. 비밀 쓰개만 `SecretBuffer` 의 늘리기로 옛 블록을 지우고 놓는다.
+        if ( _bSecret != 0 )
+            SecretBuffer::grow( _buffer, byteCount );
     }
 
     vector<uint8> BitWriter::releaseBytes()

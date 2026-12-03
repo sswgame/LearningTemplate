@@ -37,12 +37,12 @@ namespace
             return buffer;
         }
 
-        static int32 readInt( const vector<uint8>& buffer, int32 offset )
+        static int32 readInt( vector_reference<const uint8> bytes, int32 offset )
         {
             int32 value = 0;
             for ( int32 index = 0; index < 4; ++index )
             {
-                value |= static_cast<int32>( buffer[static_cast<size_t>( offset ) + static_cast<size_t>( index )] ) << ( index * 8 );
+                value |= static_cast<int32>( bytes[static_cast<size_t>( offset ) + static_cast<size_t>( index )] ) << ( index * 8 );
             }
             return value;
         }
@@ -96,7 +96,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ThreadedHostsConnectAsyncAndExchangeWithout
     int32          serverReceived = 0;
     int32          connectionID   = -1;
     NetChannelKind channel        = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     const bool     bAllReceived = test::waitUntil( [&]()
     {
         while ( client.receiveMessage( connectionID, channel, buffer ) )
@@ -174,7 +174,7 @@ SW_TEST_CASE( NetEndpointThreadTest, GameThreadsSendAndReceiveConcurrently )
         {
             int32          connectionID = -1;
             NetChannelKind channel      = NetChannelKind::Unreliable;
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             while ( bStop.load() == false )
             {
                 if ( server.receiveMessage( connectionID, channel, buffer ) == false )
@@ -380,7 +380,7 @@ SW_TEST_CASE( NetEndpointThreadTest, ConnectionsSurviveStalledGameThread )
     int32          received     = 0;
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_EXPECT_TRUE( test::waitUntil( [&]()
     {
         while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
@@ -424,7 +424,7 @@ SW_TEST_CASE( NetEndpointThreadTest, UDPHostsRunOnThreadsOverLocalhost )
     int32          received     = 0;
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_EXPECT_TRUE( test::waitUntil( [&]()
     {
         while ( server.receiveMessage( connectionID, channel, buffer ) )
@@ -472,12 +472,12 @@ SW_TEST_CASE( NetEndpointThreadTest, LargeReliableMessagesCrossHostThreads )
     vector<vector<uint8>> listReceived;
     int32                 connectionID = -1;
     NetChannelKind        channel      = NetChannelKind::Unreliable;
-    vector<uint8>         buffer;
+    SecretBuffer          buffer;
     const bool            bAllReceived = test::waitUntil( [&]()
     {
         while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
         {
-            listReceived.push_back( buffer );
+            listReceived.push_back( NetTestUtil::copyBytes( buffer ) );
         }
         return listReceived.size() >= listSent.size();
     }, Duration::fromSeconds( 10 ) );
@@ -508,10 +508,10 @@ SW_TEST_CASE( NetEndpointThreadTest, SendRateCapHoldsOnHostThreads )
     SW_REQUIRE_TRUE( client.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, message ) );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_REQUIRE_TRUE( test::waitUntil( [&]()
     { return cluster.getServer().receiveMessage( connectionID, channel, buffer ); }, Duration::fromSeconds( 5 ) ) );
     const int64 milliseconds = stopwatch.getElapsed().toMilliseconds();
-    SW_EXPECT_TRUE( buffer == message );
+    SW_EXPECT_TRUE( NetTestUtil::copyBytes( buffer ) == message );
     SW_EXPECT_TRUE_MSG( milliseconds >= 200, "the host thread does not send faster than the cap" );
 }

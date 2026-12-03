@@ -5,7 +5,7 @@
 namespace sw
 {
     NetMessageWriter::NetMessageWriter()
-        : _writer{}
+        : _writer{ BitWriter::makeSecret() }
         , _messageChannel{ NetChannelKind::ReliableOrdered }
         , _state{ State::Raw }
         , _bWorldScoped{ SW_FALSE }
@@ -100,7 +100,10 @@ namespace sw
             SW_LOG_ERROR_ID( "Net.MessageWorldScopedQueued", "NetMessageWriter: message kind 0x%02x belongs to a world and cannot be queued for later - it is not sent", static_cast<int32>( _writer.getBytes()[0] ) );
             return nullopt;
         }
-        return NetQueuedMessage{ _writer.getBytes(), _messageChannel };
+        optional<NetQueuedMessage> queued{ NetQueuedMessage{} };
+        queued->_bytes.assign( _writer.getBytes().data(), static_cast<size_t>( _writer.getByteCount() ) );
+        queued->_channel = _messageChannel;
+        return queued;
     }
 
     optional<NetChannelKind> NetMessageWriter::getMessageChannel() const

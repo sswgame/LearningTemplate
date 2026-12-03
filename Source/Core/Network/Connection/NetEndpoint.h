@@ -69,6 +69,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
+#include "Core/Container/span.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -336,9 +337,10 @@ namespace sw
          *          연결이 없거나 메시지가 틀리면 0 이고 통지도 나지 않는다.
          */
         [[nodiscard]] int32 send( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode = NetSendMode{} );
-        [[nodiscard]] int32 send( NetSendTarget target, NetChannelKind channel, const vector<uint8>& buffer, NetSendMode mode = NetSendMode{} )
+        /** @brief 바이트 뷰 판입니다. 쓴 메시지(`vector`)와 줄에 세운 메시지(`SecretBuffer`)를 사본 없이 넘긴다. */
+        [[nodiscard]] int32 send( NetSendTarget target, NetChannelKind channel, vector_reference<const uint8> bytes, NetSendMode mode = NetSendMode{} )
         {
-            return send( target, channel, buffer.data(), static_cast<int32>( buffer.size() ), mode );
+            return send( target, channel, bytes.data(), static_cast<int32>( bytes.size() ), mode );
         }
         /** @brief `Peers` 를 역할에 맞게 바꿉니다(서버는 연결된 모두, 클라이언트는 연결 0). 다른 대상은 그대로입니다. */
         NetSendTarget resolveTarget( NetSendTarget target ) const;
@@ -489,7 +491,7 @@ namespace sw
          */
         void addSentKindStats( NetMessageKindStatsTable& outTable ) const SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 받은 메시지 하나를 꺼냅니다. 연결 순서대로, 채널은 신뢰 순서, 신뢰 순서 없음, 순서만, 비신뢰 순(채널 값 순)으로 확인합니다. */
-        [[nodiscard]] bool receiveMessage( int32& outConnectionID, NetChannelKind& outChannel, vector<uint8>& outBuffer ) SW_EXCLUDES_LOCK( _mutex );
+        [[nodiscard]] bool receiveMessage( int32& outConnectionID, NetChannelKind& outChannel, SecretBuffer& outBuffer ) SW_EXCLUDES_LOCK( _mutex );
         void               disconnect( int32 connectionID, NetLinger linger ) SW_EXCLUDES_LOCK( _mutex ) override;
         /** @brief 모든 연결을 비우지 않고 바로 닫습니다 — 엔드포인트를 없애기 직전이라 비울 `update` 가 더 돌지 않는다. */
         void disconnectAll() SW_EXCLUDES_LOCK( _mutex );
@@ -824,7 +826,7 @@ namespace sw
         NetPacketSealer _sealer                                 SW_GUARDED_BY( _mutex ); ///< 암호화 방식의 봉인(스크래치 버퍼를 다시 쓴다). 열기는 잠금 밖 static 이다.
         vector<NetEndpointEvent> _listEvent                     SW_GUARDED_BY( _mutex );
         OutgoingBatch _pendingBatch                             SW_GUARDED_BY( _mutex );        ///< 잠금 안에서 쌓인 보낼 데이터그램
-        BitWriter _packetWriter                                 SW_GUARDED_BY( _mutex );        ///< 보낼 패킷의 몸
+        BitWriter _packetWriter                                 SW_GUARDED_BY( _mutex );        ///< 보낼 패킷의 몸. 평문 방식에서는 메시지 평문이 실려 비밀 쓰개(`BitWriter::makeSecret`)로 둔다.
         TaskPromise<NetConnectResult> _connectPromise           SW_GUARDED_BY( _mutex );        ///< 기다리는 비동기 연결(`_bConnectPending`).
         vector<FinishedConnect> _listFinished                   SW_GUARDED_BY( _mutex );        ///< 끝난 비동기 연결. 잠금을 푼 뒤 채운다.
         ThreadRole                                              _updateThread;                  ///< `update` 를 도는 스레드 역할 — 아래 셋은 그 스레드만 잠금 밖에서 만진다(잠금이 아니라 분석용 능력)

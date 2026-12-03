@@ -512,7 +512,7 @@ namespace
         /** @brief 서버 틱 → 망 → 클라이언트(받기 · 제 셀 스트리밍 · 보류 정리)를 @p tickCount 번 돕니다. */
         void runTicks( int32 tickCount )
         {
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             int32          connectionID = -1;
             NetChannelKind channel      = NetChannelKind::Unreliable;
             for ( int32 tick = 0; tick < tickCount; ++tick )

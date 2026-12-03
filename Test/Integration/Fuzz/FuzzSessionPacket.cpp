@@ -34,7 +34,7 @@ namespace
                 (void)connection.readPacket( time, packet );
                 if ( reader.skipBytes( packetSize ) == false )
                     return;
-                sw::vector<uint8> message;
+                sw::SecretBuffer message;
                 for ( uint8 channel = 0; channel < static_cast<uint8>( sw::NetChannelKind::Count ); ++channel )
                 {
                     while ( connection.receiveMessage( static_cast<sw::NetChannelKind>( channel ), message ) )

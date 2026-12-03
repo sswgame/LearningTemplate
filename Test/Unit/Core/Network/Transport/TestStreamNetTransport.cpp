@@ -260,7 +260,7 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
     SW_REQUIRE_TRUE( clientHost.send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, vector<uint8>( 1, 7u ) ) );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_EXPECT_TRUE( runUntil( [&]() { return serverHost.receiveMessage( connectionID, channel, buffer ); } ) );
     SW_EXPECT_EQUAL( 1, serverHost.getCounters()._connectedCount );
     halfOpen->shutdown();
@@ -301,13 +301,13 @@ SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
     int32          received     = 0;
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     for ( int32 step = 0; step < 300 && received < 8; ++step )
     {
         stepOnce();
         while ( server.receiveMessage( connectionID, channel, buffer ) )
         {
-            SW_EXPECT_EQUAL( received, static_cast<int32>( buffer[0] ) );
+            SW_EXPECT_EQUAL( received, static_cast<int32>( buffer.data()[0] ) );
             ++received;
         }
     }

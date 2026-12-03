@@ -51,7 +51,7 @@ namespace
         /** @brief 복제기를 @p tickCount 틱 돌리고 클라이언트가 받은 메시지를 비웁니다. */
         static void runTicks( MMOReplicator& server, test::LoopbackCluster& cluster, int32 tickCount )
         {
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             int32          connectionID = -1;
             NetChannelKind channel      = NetChannelKind::Unreliable;
             for ( int32 tick = 0; tick < tickCount; ++tick )
