@@ -208,7 +208,8 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
     StreamNetTransport server{ make_unique<WebSocketAcceptTransport>( StreamTransportFactory::createPlatformTransport() ) };
     SW_EXPECT_FALSE( server.listen( NetAddress::makeLoopback( 0 ), settings ) ); // 상한 · 기한 없이는 열지 않는다
     settings._maxConnectionsPerRemote = 4;
-    settings._handshakeTimeoutSeconds = Duration::fromMilliseconds( 200 );
+    // 실제 시계라 정상 연결의 핸드셰이크도 이 기한 안에 끝나야 한다 — ASan · 병렬 ctest 에서 200 ms 는 가끔 넘었다. 반쯤 연결은 runUntil(10 s) 안에 닫히면 된다.
+    settings._handshakeTimeoutSeconds = Duration::fromSeconds( 1 );
     SW_REQUIRE_TRUE( server.listen( NetAddress::makeLoopback( 0 ), settings ) );
     const NetAddress   serverAddress = server.getLocalAddress();
     StreamNetTransport client{ StreamTransportFactory::createPlatformTransport() };

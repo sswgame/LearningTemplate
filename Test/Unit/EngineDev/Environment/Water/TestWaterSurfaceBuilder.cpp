@@ -27,9 +27,9 @@ namespace
         static constexpr const utf8* kSceneObjects =
             "<entities>"
             "<entity id=\"7\" name=\"Lake\"><GameObject _schemaVersion=\"0\" _name=\"Lake\" _bActive=\"true\"><_listComponent>"
-            "<WaterBodyComponent _localPosition=\"3,1,2\" _shape=\"Lake\" _size=\"8,6\" _cellSize=\"2\" /></_listComponent></GameObject></entity>"
+            "<WaterBodyComponent _materialPath=\"guid:1546675df109d0a941207e13ed3a21b6\" _localPosition=\"3,1,2\" _shape=\"Lake\" _size=\"8,6\" _cellSize=\"2\" /></_listComponent></GameObject></entity>"
             "<entity id=\"8\" name=\"River\"><GameObject _schemaVersion=\"0\" _name=\"River\" _bActive=\"true\"><_listComponent>"
-            "<WaterBodyComponent _shape=\"River\" _cellSize=\"1\" _riverWidth=\"4\"><_listRiverPoint><item>0,0,0</item><item>10,1,0</item><item>10,1,10</item></_listRiverPoint></WaterBodyComponent>"
+            "<WaterBodyComponent _materialPath=\"guid:1546675df109d0a941207e13ed3a21b6\" _shape=\"River\" _cellSize=\"1\" _riverWidth=\"4\"><_listRiverPoint><item>0,0,0</item><item>10,1,0</item><item>10,1,10</item></_listRiverPoint></WaterBodyComponent>"
             "</_listComponent></GameObject></entity>"
             "<entity id=\"9\" name=\"Other\"><GameObject _schemaVersion=\"0\" _name=\"Other\" _bActive=\"true\"><_listComponent><SceneComponent /></_listComponent></GameObject></entity>"
             "</entities>";

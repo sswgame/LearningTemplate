@@ -366,7 +366,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
 
     StringBuilder<constant::buffer::kMax1024> terrain;
-    terrain.appendFormat( "<entity id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _localPosition=\"-64,0,-64\" "
+    terrain.appendFormat( "<entity id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
                           "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
                           "_chunkCells=\"32\" /></_listComponent></GameObject></entity>",
                           test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
@@ -583,7 +583,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
 
     StringBuilder<constant::buffer::kMax1024> terrain;
-    terrain.appendFormat( "<Prefab formatVersion=\"0\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _localPosition=\"-64,0,-64\" "
+    terrain.appendFormat( "<Prefab formatVersion=\"0\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
                           "_localRotation=\"0,0,0\" _localScale=\"1,1,1\" _attachOwner=\"None\" _attachComponent=\"None\" _heightfieldPath=\"%#\" _size=\"128,128\" _heightMin=\"%#\" _heightMax=\"10\" "
                           "_chunkCells=\"32\" /></_listComponent></GameObject></Prefab>",
                           test::ScopedScratchDomain::makeID( "flat.heightfield" ).str(), kHeightMin );
