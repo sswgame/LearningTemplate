@@ -6,8 +6,8 @@
  *          쓰는 곳: `WebSocketAcceptTransport`(서버 수락). 언리얼 WebSocketNetworking 플러그인의 서버(libwebsockets)와 같은 자리다(기억).
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Network/Message/StreamFrameDecoder.h"
@@ -47,8 +47,8 @@ namespace sw
         static string makeUpgradeResponse( string_view clientKey );
         /** @brief 업그레이드를 거절하는 응답(400)입니다 — 보낸 뒤 닫는다. */
         static string makeRejectResponse();
-        /** @brief 서버 프레임 하나(FIN, 가리개 없음 — 서버는 가리지 않는다, RFC 6455 5.1)를 @p outBytes 뒤에 붙입니다. */
-        static void appendFrame( vector<uint8>& outBytes, WebSocketFrameKind kind, const uint8* pData, int32 size );
+        /** @brief 서버 프레임 하나(FIN, 가리개 없음 — 서버는 가리지 않는다, RFC 6455 5.1)를 @p outBytes 뒤에 붙입니다. 몸에 토큰이 실리므로 지우는 버퍼에만 쓴다. */
+        static void appendFrame( SecretBuffer& outBytes, WebSocketFrameKind kind, const uint8* pData, int32 size );
     };
 } // namespace sw
 
@@ -66,6 +66,7 @@ namespace sw
      * @class WebSocketFrameDecoder
      * @brief 클라이언트 → 서버 프레임을 읽습니다. 클라이언트 프레임은 반드시 가려져 있다(RFC 6455 5.1 — 아니면 Malformed).
      * @details 한 연결의 받기 콜백은 순서대로 하나씩 오므로(IStreamHandler 약속) 잠금이 없다. 몸의 상한은 받기 전에 검사한다 — 머리만 와도 큰 버퍼를 잡지 않는다.
+     *          몸은 위 층의 `StreamFrame`(로그인 비밀번호 · 세션 토큰)이라 `StreamFrameDecoder` 와 같은 지우는 버퍼에 든다. 가리개는 그 버퍼 안에서 벗긴다.
      */
     class SW_API WebSocketFrameDecoder
     {
@@ -76,8 +77,7 @@ namespace sw
         [[nodiscard]] FrameDecodeResult next( WebSocketFrameView& outFrame );
 
     private:
-        vector<uint8> _buffer;
-        size_t        _readOffset;
-        int32         _maxPayloadBytes;
+        SecretReceiveBuffer _buffer;
+        int32               _maxPayloadBytes;
     };
 } // namespace sw

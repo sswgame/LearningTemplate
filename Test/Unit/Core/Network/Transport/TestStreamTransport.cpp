@@ -3,6 +3,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/DelayedStreamTransport.h"
 #include "Core/Network/Transport/IStreamTransport.h"
@@ -464,6 +465,39 @@ SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
     SW_EXPECT_FALSE( queue.consume( 100000 ) ); // 40 000 — 아직 낮은 물금 위
     SW_EXPECT_TRUE( queue.consume( 25000 ) );   // 15 000 — 내려왔다(한 번)
     SW_EXPECT_FALSE( queue.consume( 15000 ) );
+    SW_EXPECT_TRUE( queue.isEmpty() );
+
+    // 다 보낸 덩이는 지운 채 돌려놓았다가 다시 쓴다 — 새로 쌓은 바이트가 그대로 나온다
+    const vector<uint8> again = makePattern( 70000, 2u );
+    SW_EXPECT_TRUE( queue.append( again.data(), 70000 ) == StreamSendResult::Queued );
+    SW_REQUIRE_EQUAL( 2, queue.collectSpans( arrSpan, 4, 1 << 30 ) );
+    const int32 tailBytes = 70000 - StreamSendQueue::kChunkBytes;
+    SW_REQUIRE_EQUAL( StreamSendQueue::kChunkBytes, arrSpan[0]._size );
+    SW_REQUIRE_EQUAL( tailBytes, arrSpan[1]._size );
+    SW_EXPECT_TRUE( Memory::compare( arrSpan[0]._pData, again.data(), static_cast<size_t>( StreamSendQueue::kChunkBytes ) ) == 0 );
+    SW_EXPECT_TRUE( Memory::compare( arrSpan[1]._pData, again.data() + StreamSendQueue::kChunkBytes, static_cast<size_t>( tailBytes ) ) == 0 );
+}
+
+/**
+ * @brief [StreamTransportBenchTest] 보낼 줄에 덩이(64 KB) 하나를 쌓고 다 보내기(`append` · `consume`)를 1 만 번 하는 비용입니다. 다 보낸 덩이를 지워 돌려놓는 값이 들어간다.
+ * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=StreamTransportBenchTest.*` 5 번, 중앙값. 값은 덩이 하나의 ns 다(`StreamTransportBenchTest.SendQueueChunkCost`).
+ */
+SW_TEST_CASE( StreamTransportBenchTest, SendQueueChunkCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    static constexpr int32 kRoundCount = 10000;
+    const vector<uint8>    chunk       = makePattern( StreamSendQueue::kChunkBytes, 5u );
+    StreamSendQueue        queue;
+    uint64                 checksum = 0;
+    const Stopwatch        watch;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        (void)queue.append( chunk.data(), StreamSendQueue::kChunkBytes );
+        checksum += static_cast<uint64>( queue.getQueuedBytes() );
+        (void)queue.consume( StreamSendQueue::kChunkBytes );
+    }
+    SW_LOG_INFO_ID( "StreamTransportBenchTest.SendQueueChunkCost", "Stream send queue: append + consume of one %# B chunk %# ns (checksum %#)", StreamSendQueue::kChunkBytes,
+                    watch.getElapsed().toNanoseconds() / kRoundCount, checksum );
+    SW_EXPECT_EQUAL( checksum, static_cast<uint64>( kRoundCount ) * static_cast<uint64>( StreamSendQueue::kChunkBytes ) );
     SW_EXPECT_TRUE( queue.isEmpty() );
 }
 

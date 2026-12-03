@@ -34,10 +34,11 @@ namespace
             _sender.update( time );
             _network.deliverInFlight();
             NetAddress    from{};
-            vector<uint8> buffer;
+            SecretBuffer buffer;
             while ( _pReceiver->receive( from, buffer ) )
             {
-                outListReceived.push_back( buffer.empty() ? -1 : static_cast<int32>( buffer[0] ) | ( buffer.size() > 1 ? static_cast<int32>( buffer[1] ) << 8 : 0 ) );
+                const uint8* const pBytes = buffer.data();
+                outListReceived.push_back( buffer.empty() ? -1 : static_cast<int32>( pBytes[0] ) | ( buffer.size() > 1 ? static_cast<int32>( pBytes[1] ) << 8 : 0 ) );
             }
         }
 
@@ -52,12 +53,12 @@ namespace
     };
 
     /** @brief @p buffer 에서 @p fill 과 다른 바이트 수입니다. */
-    int32 countChangedBytes( const vector<uint8>& buffer, uint8 fill )
+    int32 countChangedBytes( const SecretBuffer& buffer, uint8 fill )
     {
         int32 count = 0;
-        for ( const uint8 byte : buffer )
+        for ( size_t index = 0; index < buffer.size(); ++index )
         {
-            count += byte != fill ? 1 : 0;
+            count += buffer.data()[index] != fill ? 1 : 0;
         }
         return count;
     }
@@ -173,7 +174,7 @@ SW_TEST_CASE( NetEmulationTest, CorruptionFlipsOneBytePerPacket )
     link._sender.setDefaultConditions( conditions );
 
     const vector<uint8>  packet( static_cast<size_t>( kPacketSize ), kFill );
-    vector<uint8>        received;
+    SecretBuffer         received;
     NetAddress           from{};
     int32                receivedCount  = 0;
     int32                corruptedCount = 0;
@@ -328,7 +329,7 @@ SW_TEST_CASE( NetEmulationTest, IncomingConditionsDelayAndDropReceivedPackets )
     link._sender.update( kStart );
     link._network.deliverInFlight();
     NetAddress    from{};
-    vector<uint8> buffer;
+    SecretBuffer  buffer;
     receiver.update( kStart );
     SW_EXPECT_FALSE( receiver.receive( from, buffer ) ); // 받았지만 붙잡고 있다
     receiver.update( kStart + Duration::fromMilliseconds( 99 ) );
@@ -338,8 +339,8 @@ SW_TEST_CASE( NetEmulationTest, IncomingConditionsDelayAndDropReceivedPackets )
     int32 lastNumber    = -1;
     while ( receiver.receive( from, buffer ) )
     {
-        SW_EXPECT_TRUE( buffer[0] > lastNumber || lastNumber < 0 ); // 흔들림이 없으면 도착 순서 그대로
-        lastNumber = buffer[0];
+        SW_EXPECT_TRUE( buffer.data()[0] > lastNumber || lastNumber < 0 ); // 흔들림이 없으면 도착 순서 그대로
+        lastNumber = buffer.data()[0];
         ++receivedCount;
     }
     SW_EXPECT_EQUAL( 5, receivedCount );

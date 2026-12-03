@@ -195,54 +195,52 @@ namespace sw
         return "HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n";
     }
 
-    void WebSocketProtocol::appendFrame( vector<uint8>& outBytes, WebSocketFrameKind kind, const uint8* pData, int32 size )
+    void WebSocketProtocol::appendFrame( SecretBuffer& outBytes, WebSocketFrameKind kind, const uint8* pData, int32 size )
     {
         using Internal = WebSocketProtocolInternal;
         SW_ASSERT( size >= 0 );
-        outBytes.push_back( static_cast<uint8>( Internal::kFinBit | static_cast<uint8>( kind ) ) ); // 서버 프레임은 가리지 않는다(RFC 6455 5.1)
+        uint8  arrHeader[Internal::kShortHeader + sizeof( uint64 )]{};
+        size_t headerSize   = Internal::kShortHeader;
+        arrHeader[0]        = static_cast<uint8>( Internal::kFinBit | static_cast<uint8>( kind ) ); // 서버 프레임은 가리지 않는다(RFC 6455 5.1)
         const uint64 length = static_cast<uint64>( size );
         if ( length < Internal::kLength16 )
         {
-            outBytes.push_back( static_cast<uint8>( length ) );
+            arrHeader[1] = static_cast<uint8>( length );
         }
         else if ( length <= MathUtil::kMaxUInt16 )
         {
-            outBytes.push_back( Internal::kLength16 );
-            ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, static_cast<uint16>( length ) );
+            arrHeader[1] = Internal::kLength16;
+            ByteOrderCodec::writeUint16<ByteOrder::Big>( arrHeader + headerSize, static_cast<uint16>( length ) );
+            headerSize += sizeof( uint16 );
         }
         else
         {
-            outBytes.push_back( Internal::kLength64 );
-            ByteOrderCodec::appendUint64<ByteOrder::Big>( outBytes, length );
+            arrHeader[1] = Internal::kLength64;
+            ByteOrderCodec::writeUint64<ByteOrder::Big>( arrHeader + headerSize, length );
+            headerSize += sizeof( uint64 );
         }
-        if ( size > 0 )
-            outBytes.insert( outBytes.end(), pData, pData + size );
+        outBytes.append( arrHeader, headerSize );
+        outBytes.append( pData, static_cast<size_t>( size ) );
     }
 
     WebSocketFrameDecoder::WebSocketFrameDecoder( int32 maxPayloadBytes )
         : _buffer{}
-        , _readOffset{ 0 }
         , _maxPayloadBytes{ maxPayloadBytes }
     {
     }
 
     void WebSocketFrameDecoder::append( const uint8* pData, int32 size )
     {
-        if ( _readOffset > 0 )
-        {
-            _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( _readOffset ) );
-            _readOffset = 0;
-        }
-        _buffer.insert( _buffer.end(), pData, pData + size );
+        _buffer.append( pData, static_cast<size_t>( size ) );
     }
 
     FrameDecodeResult WebSocketFrameDecoder::next( WebSocketFrameView& outFrame )
     {
         using Internal         = WebSocketProtocolInternal;
-        const size_t available = _buffer.size() - _readOffset;
+        const size_t available = _buffer.getUnreadSize();
         if ( available < Internal::kShortHeader )
             return FrameDecodeResult::NeedMore;
-        const uint8* pHead   = _buffer.data() + _readOffset;
+        uint8* const pHead   = _buffer.getUnreadData();
         const bool   bFinal  = ( pHead[0] & Internal::kFinBit ) != 0;
         const uint8  kind    = pHead[0] & Internal::kKindBits;
         const bool   bMasked = ( pHead[1] & Internal::kMaskedBit ) != 0;
@@ -267,7 +265,7 @@ namespace sw
         if ( available < header + Internal::kMaskSize + length )
             return FrameDecodeResult::NeedMore;
         const uint8* pMask    = pHead + header;
-        uint8*       pPayload = _buffer.data() + _readOffset + header + Internal::kMaskSize;
+        uint8*       pPayload = pHead + header + Internal::kMaskSize;
         for ( size_t index = 0; index < length; ++index )
         {
             pPayload[index] ^= pMask[index % Internal::kMaskSize];
@@ -275,7 +273,7 @@ namespace sw
         outFrame._pPayload    = pPayload;
         outFrame._payloadSize = static_cast<int32>( length );
         outFrame._kind        = static_cast<WebSocketFrameKind>( kind );
-        _readOffset += header + Internal::kMaskSize + length;
+        _buffer.markRead( header + Internal::kMaskSize + static_cast<size_t>( length ) );
         return FrameDecodeResult::Frame;
     }
 } // namespace sw

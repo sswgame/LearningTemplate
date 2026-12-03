@@ -87,7 +87,7 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         InFlight          packet;
-        packet._buffer.assign( pData, pData + size );
+        packet._buffer.assign( pData, static_cast<size_t>( size ) );
         packet._from = from;
         packet._to   = to;
         _listInFlight.push_back( std::move( packet ) );
@@ -116,7 +116,7 @@ namespace sw
         _listInFlight.clear();
     }
 
-    bool LoopbackNetwork::takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, vector<uint8>& outBuffer )
+    bool LoopbackNetwork::takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         ScopedLock<mutex> lock{ _mutex };
         return pEndpoint->popInbox( outFrom, outBuffer );
@@ -148,7 +148,7 @@ namespace sw
         return true;
     }
 
-    bool LoopbackTransport::receive( NetAddress& outFrom, vector<uint8>& outBuffer )
+    bool LoopbackTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         return _pNetwork->takeDatagram( this, outFrom, outBuffer );
     }
@@ -174,7 +174,7 @@ namespace sw
         _bWakeRequested.store( true, std::memory_order_release );
     }
 
-    bool LoopbackTransport::popInbox( NetAddress& outFrom, vector<uint8>& outBuffer )
+    bool LoopbackTransport::popInbox( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         if ( _listInbox.empty() )
             return false;
@@ -190,7 +190,7 @@ namespace sw
         _pNetwork->deliverInFlight();
     }
 
-    void LoopbackTransport::deliver( const NetAddress& from, vector<uint8>&& buffer )
+    void LoopbackTransport::deliver( const NetAddress& from, SecretBuffer&& buffer )
     {
         _listInbox.push_back( Datagram{ std::move( buffer ), from } );
     }

@@ -68,6 +68,7 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
@@ -256,14 +257,14 @@ namespace sw
         vector<NetEndpointEvent>        _listEvent{};
         vector<NetInboundMessage>       _listMessage{};
         vector<NetDeliveryNotification> _listDeliveryNotification{}; ///< 판정이 난 전달 통지(`NetSendMode::Kind::Notified`). 연결 ID 가 채워져 있다
-        vector<uint8>                   _bytes{};
+        SecretBuffer                    _bytes{};                    ///< 복호한 메시지(로그인 토큰이 실린 것도)가 지나간다 — 다시 쓸 때 · 늘 때 · 사라질 때 지운다
 
         void clear()
         {
             _listEvent.clear();
             _listMessage.clear();
             _listDeliveryNotification.clear();
-            _bytes.clear();
+            _bytes.wipe();
         }
     };
 } // namespace sw
@@ -831,10 +832,10 @@ namespace sw
         OutgoingBatch _flushBatch                               SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 잠금 밖에서 보내는 배치.
         vector<FinishedConnect> _listDeliver                    SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용.
         vector<SealedDatagram> _listSealed                      SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 이번 묶음에서 잠금 밖에서 열 암호화 데이터그램.
-        vector<uint8> _openedBytes                              SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 이번 묶음에서 연 평문(아레나).
+        SecretBuffer _openedBytes                               SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 이번 묶음에서 연 평문(아레나). 묶음마다 지운다.
         vector<ReceiveCryptSlot> _listReceiveCrypt              SW_GUARDED_BY( _updateThread ); ///< `update` 스레드 전용. 슬롯 번호마다 받는 방향 암호 상태 — 그래서 복호에 잠금이 없다.
         vector<ClosedReceiveCryptEntry> _listClosedReceiveCrypt SW_GUARDED_BY( _mutex );        ///< 닫힌 암호화 연결. 다음 `update` 가 그 받는 키를 지운다.
-        BitWriter _plainWriter                                  SW_GUARDED_BY( _mutex );        ///< 암호화에서 NetConnection 이 쓴 평문 패킷.
+        BitWriter _plainWriter                                  SW_GUARDED_BY( _mutex );        ///< 암호화에서 NetConnection 이 쓴 평문 패킷. 비밀 쓰개(`BitWriter::makeSecret`)라 패킷마다 지운다.
         NetConnectCredentials _credentials                      SW_GUARDED_BY( _mutex );        ///< 클라이언트 전용. 지금 연결에 제시하는 자격.
         vector<DeferredWarning> _listDeferredWarning            SW_GUARDED_BY( _mutex );        ///< 잠금 안(`handlePacket`)에서 모은 경고. `update` 가 잠금을 놓은 뒤 쓴다.
         vector<NetAddress> _listHandshakeComplete               SW_GUARDED_BY( _mutex );        ///< 잠금 안에서 접속을 받은(수락 · 경로 옮김) 주소. `update` 가 잠금을 놓은 뒤 전송에 알린다(`INetTransport::markHandshakeComplete`).

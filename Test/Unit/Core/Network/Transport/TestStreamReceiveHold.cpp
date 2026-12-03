@@ -1,6 +1,7 @@
 #include "pch.h"
 
-#include "Core/Container/vector.h"
+#include "Core/Container/SecretBuffer.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/IStreamTransport.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -26,8 +27,10 @@ SW_TEST_CASE( StreamReceiveHoldTest, HoldsWhilePausedAndReleasesInOrder )
     hold.setPaused( false );
     // 다시 열었어도 든 것이 넘어가기 전에 온 바이트는 뒤에 붙인다(순서).
     SW_EXPECT_TRUE( hold.accept( arrThird, 2, 16 ) == StreamReceiveHoldResult::Held );
-    const vector<uint8> released = hold.takeReleasable();
-    SW_EXPECT_TRUE( released == ( vector<uint8>{ 1, 2, 3, 4, 5 } ) );
+    const SecretBuffer released      = hold.takeReleasable();
+    const uint8        arrExpected[] = { 1, 2, 3, 4, 5 };
+    SW_REQUIRE_EQUAL( sizeof( arrExpected ), released.size() );
+    SW_EXPECT_TRUE( Memory::compare( released.data(), arrExpected, sizeof( arrExpected ) ) == 0 );
     SW_EXPECT_EQUAL( 0, hold.getHeldBytes() );
     SW_EXPECT_TRUE( hold.accept( arrSecond, 1, 16 ) == StreamReceiveHoldResult::Deliver );
 }

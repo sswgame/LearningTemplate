@@ -309,7 +309,7 @@ namespace sw
         struct HeldChunk
         {
             StreamConnectionHandle _handle;
-            vector<uint8>          _bytes;
+            SecretBuffer           _bytes;
         };
         vector<HeldChunk> listReleased;
         {
@@ -319,7 +319,7 @@ namespace sw
                 Slot& slot = _listSlot[slotIndex];
                 if ( slot._socket == 0 || slot._bClosing != SW_FALSE )
                     continue;
-                vector<uint8> bytes = slot._receiveHold.takeReleasable();
+                SecretBuffer bytes = slot._receiveHold.takeReleasable();
                 if ( bytes.empty() == false )
                     listReleased.push_back( HeldChunk{ StreamConnectionHandle::make( static_cast<uint32>( slotIndex ), slot._generation ), std::move( bytes ) } );
             }

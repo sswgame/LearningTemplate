@@ -6,6 +6,7 @@
  *          값을 보는 곳은 `view` · `data` 뿐이고, 꺼낸 사본은 꺼낸 쪽이 지운다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -47,18 +48,7 @@ namespace sw
         {
             if ( size == 0 )
                 return;
-            const size_t oldSize = _bytes.size();
-            if ( _bytes.capacity() - oldSize < size )
-            {
-                const size_t  doubled = _bytes.capacity() * 2;
-                vector<uint8> grown;
-                grown.reserve( doubled > oldSize + size ? doubled : oldSize + size );
-                grown.assign( _bytes.begin(), _bytes.end() );
-                wipe();
-                _bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
-            }
-            const uint8* const pBytes = static_cast<const uint8*>( pData );
-            _bytes.insert( _bytes.end(), pBytes, pBytes + size );
+            Memory::copy( appendForWrite( size ), pData, size );
         }
         void append( string_view text ) { append( text.data(), text.size() ); }
         void appendByte( uint8 value ) { append( &value, 1 ); }
@@ -89,14 +79,51 @@ namespace sw
         uint8* resetForWrite( size_t size )
         {
             wipe();
-            if ( _bytes.capacity() < size )
-            {
-                vector<uint8> grown;
-                grown.reserve( size );
-                _bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
-            }
+            reserve( size );
             _bytes.resize( size );
             return _bytes.data();
+        }
+        /**
+         * @brief 담긴 바이트를 지우고, 소켓 받기가 최대 @p maxSize 바이트를 바로 쓸 자리를 줍니다. 0 으로 채우지 않습니다. 다 쓴 뒤 `commitWrite` 로 쓴 크기를 정한다.
+         * @details 데이터그램을 받을 때마다 최대 크기를 채우고 지우지 않게 하는 길이다(`resetForWrite` 와 갈린 까닭). 용량은 `reserve` 가 먼저 잡아 옛 블록을 지우지 않고 놓는 일이 없다.
+         *          크기 밖 용량에는 지운 바이트나 새 블록만 있으니 드러나는 자리에 이 버퍼가 담았던 비밀은 없다.
+         */
+        uint8* beginWrite( size_t maxSize )
+        {
+            wipe();
+            reserve( maxSize );
+            VectorUtil::resizeForOverwrite( _bytes, maxSize );
+            return _bytes.data();
+        }
+        /**
+         * @brief 담긴 바이트는 두고 뒤에 @p size 바이트 자리를 붙여 그 시작을 줍니다. 0 으로 채우지 않습니다(복호가 결과를 바로 쓴다).
+         * @details 늘리는 길은 `append` 와 같다(옛 블록을 지우고 놓는다). 바깥이 다 쓰지 못했으면 `truncate` 로 붙인 자리를 지우고 덜어 낸다.
+         */
+        uint8* appendForWrite( size_t size )
+        {
+            const size_t oldSize = _bytes.size();
+            if ( _bytes.capacity() - oldSize < size )
+            {
+                const size_t doubled = _bytes.capacity() * 2;
+                regrow( doubled > oldSize + size ? doubled : oldSize + size );
+            }
+            VectorUtil::resizeForOverwrite( _bytes, oldSize + size );
+            return _bytes.data() + oldSize;
+        }
+        /**
+         * @brief `beginWrite` 뒤 바깥이 쓴 앞 @p writtenSize 바이트만 남깁니다. 크기보다 크면 아무것도 하지 않습니다.
+         * @details 뒤는 아무도 쓰지 않은 자리라 지우지 않는다. 바깥이 뒤까지 썼을 수 있으면(실패한 받기 · 잘린 데이터그램) `wipe` 로 버린다.
+         */
+        void commitWrite( size_t writtenSize )
+        {
+            if ( writtenSize < _bytes.size() )
+                VectorUtil::resizeForOverwrite( _bytes, writtenSize );
+        }
+        /** @brief 용량을 @p capacity 이상으로 잡습니다. 새 블록으로 옮기면 옛 블록을 지운 뒤 놓습니다(보내기 큐가 덩이 크기를 미리 잡는다). */
+        void reserve( size_t capacity )
+        {
+            if ( _bytes.capacity() < capacity )
+                regrow( capacity );
         }
         /** @brief 앞 @p size 바이트만 남기고 뒤를 지웁니다. 크기보다 크면 아무것도 하지 않습니다. */
         void truncate( size_t size )
@@ -119,11 +146,58 @@ namespace sw
         }
 
         const uint8* data() const { return _bytes.data(); }
-        size_t       size() const { return _bytes.size(); }
-        bool         empty() const { return _bytes.empty(); }
-        string_view  view() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
+        /** @brief 크기 안을 제자리에서 고쳐 쓸 자리입니다(WebSocket 가리개 벗기기). 크기 밖으로는 쓰지 않으니 놓는 바이트가 생기지 않는다. */
+        uint8*      data() { return _bytes.data(); }
+        size_t      size() const { return _bytes.size(); }
+        size_t      capacity() const { return _bytes.capacity(); }
+        bool        empty() const { return _bytes.empty(); }
+        string_view view() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
+
+    private:
+        /** @brief 용량 @p capacity 의 새 블록에 담긴 바이트를 옮기고, 옛 블록을 지운 뒤 놓습니다. 늘리는 길은 모두 여기를 지난다. */
+        void regrow( size_t capacity )
+        {
+            vector<uint8> grown;
+            grown.reserve( capacity );
+            grown.assign( _bytes.begin(), _bytes.end() );
+            wipe();
+            _bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
+        }
 
     private:
         vector<uint8> _bytes{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class SecretReceiveBuffer
+     * @brief 받은 바이트를 뒤에 붙이고 앞에서 읽어 가는 버퍼입니다(프레임 해독기 `StreamFrameDecoder` · `WebSocketFrameDecoder`).
+     * @details 읽은 앞부분은 크기의 절반 이상일 때만 덜어 낸다. 받을 때마다 당기면 작은 조각이 이어질 때 남은 바이트를 거듭 옮겨 O(n²) 다.
+     *          남는 바이트는 프레임 하나보다 작으니 버퍼는 프레임 두 개 크기를 넘지 않는다. 덜고 늘고 사라질 때 지우기는 `SecretBuffer` 가 맡는다.
+     */
+    class SecretReceiveBuffer
+    {
+    public:
+        void append( const uint8* pData, size_t size )
+        {
+            if ( _readOffset > 0 && _readOffset * 2 >= _bytes.size() )
+            {
+                _bytes.consumeFront( _readOffset );
+                _readOffset = 0;
+            }
+            _bytes.append( pData, size );
+        }
+        /** @brief 앞 @p size 바이트를 읽었다고 표시합니다. 남은 것보다 크면 남은 것 전부입니다. */
+        void markRead( size_t size ) { _readOffset += size < getUnreadSize() ? size : getUnreadSize(); }
+
+        const uint8* getUnreadData() const { return _bytes.data() + _readOffset; }
+        uint8*       getUnreadData() { return _bytes.data() + _readOffset; }
+        size_t       getUnreadSize() const { return _bytes.size() - _readOffset; }
+
+    private:
+        SecretBuffer _bytes{};
+        size_t       _readOffset{ 0 };
     };
 } // namespace sw

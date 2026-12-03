@@ -14,6 +14,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -77,11 +78,11 @@ namespace sw
         /** @brief 받은 연결 하나입니다. 받기 길(한 연결에 한 스레드)만 바꾼다. */
         struct Connection
         {
-            vector<uint8> _header{};              ///< 머리가 다 올 때까지 받은 바이트
-            NetAddress    _proxy{};               ///< 프록시 주소(안쪽 전송이 본 주소)
-            NetAddress    _client{};              ///< 머리가 알려 준 실제 주소. 열기 전에는 비어 있다
-            uint8         _bOpened{ SW_FALSE };   ///< 위로 연결을 알렸다
-            uint8         _bRejected{ SW_FALSE }; ///< 닫기를 걸었다 — 남은 바이트 · 닫힘을 위로 알리지 않는다
+            SecretBuffer _header{};              ///< 머리가 다 올 때까지 받은 바이트. 머리 뒤 첫 StreamFrame(로그인 비밀번호 · 토큰)이 같이 들어 지우는 버퍼다
+            NetAddress   _proxy{};               ///< 프록시 주소(안쪽 전송이 본 주소)
+            NetAddress   _client{};              ///< 머리가 알려 준 실제 주소. 열기 전에는 비어 있다
+            uint8        _bOpened{ SW_FALSE };   ///< 위로 연결을 알렸다
+            uint8        _bRejected{ SW_FALSE }; ///< 닫기를 걸었다 — 남은 바이트 · 닫힘을 위로 알리지 않는다
         };
 
         class InnerHandler final : public IStreamHandler

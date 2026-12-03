@@ -238,17 +238,18 @@ SW_TEST_CASE( NetConnectionTest, SequencedReplacementTakesNewSizeAndAppendReceiv
     SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 50 ), reader ) );
 
     // 아레나에 덧붙이기 — 앞에 있던 바이트는 그대로 두고 메시지 바이트만 뒤에 붙는다.
-    vector<uint8> arena{ 0xEE };
+    SecretBuffer arena;
+    arena.appendByte( 0xEE );
     SW_REQUIRE_TRUE( receiver.receiveMessageAppend( NetChannelKind::UnreliableSequenced, arena ) );
     SW_REQUIRE_TRUE( receiver.receiveMessageAppend( NetChannelKind::UnreliableSequenced, arena ) );
     SW_EXPECT_FALSE( receiver.receiveMessageAppend( NetChannelKind::UnreliableSequenced, arena ) );
     const vector<uint8> expected{ 0xEE, 0x20, 9, 0x21, 7, 7 };
-    SW_EXPECT_TRUE( arena == expected );
+    SW_EXPECT_TRUE( vector<uint8>( arena.data(), arena.data() + arena.size() ) == expected );
 }
 
 SW_TEST_CASE( NetConnectionTest, ReceivedMessageBuffersAreReusedThroughTheCallerBuffer )
 {
-    // 받는 쪽이 같은 버퍼로 계속 꺼내면 그 옛 용량이 다음 패킷의 메시지 자리로 돌아온다 — 메시지마다 할당하지 않는다.
+    // 받는 쪽이 같은 버퍼로 계속 꺼내면 그 용량을 다시 쓴다 — 메시지마다 할당하지 않는다(연결 안의 사본은 지워 다시 쓸 줄로 간다).
     NetConnection sender;
     NetConnection receiver;
     vector<uint8> received;
@@ -266,7 +267,7 @@ SW_TEST_CASE( NetConnectionTest, ReceivedMessageBuffersAreReusedThroughTheCaller
         if ( round == 0 )
             pFirstStorage = received.data();
     }
-    // 1 회째 버퍼가 2 회째 꺼낼 때 연결로 돌아가 3 회째 메시지를 담았다.
+    // 1 회째에 잡은 블록에 2 · 3 회째 메시지를 복사했다.
     SW_EXPECT_TRUE( received.data() == pFirstStorage );
 }
 

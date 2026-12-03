@@ -57,7 +57,7 @@ namespace sw
         SW_TRANSIENT LiveLinkFaceLayout _layout;
         SW_TRANSIENT LiveLinkFaceSource _source;
         SW_TRANSIENT LiveLinkFaceFrame  _frame;
-        SW_TRANSIENT vector<uint8> _listReceive;
+        SW_TRANSIENT SecretBuffer       _listReceive;
         SW_TRANSIENT unique_ptr<UDPNetTransport> _transport;
         Subscription                             _faceRegistration; ///< 얼굴에 건 입력의 구독(`onBeginPlay` 가 받고 `onEndPlay` 가 놓는다)
         PROPERTY( Category = "Live Link Face", DisplayName = "Loopback Only", Tooltip = "Accept packets from this machine only (local sender, tests)" )

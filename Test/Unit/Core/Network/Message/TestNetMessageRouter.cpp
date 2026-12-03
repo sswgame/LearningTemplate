@@ -180,9 +180,9 @@ SW_TEST_CASE( NetMessageRouterTest, MessageRouterDispatchesByRangeAndKeepsUnhand
     SW_EXPECT_EQUAL( 0, gameSecond.getLastConnectionID() );
     // 거절(게임 영역 + 3 · 0x22)과 처리기 없는 영역(0x51)은 받은 순서대로 남는다.
     SW_REQUIRE_EQUAL( 3, static_cast<int32>( listUnhandled.size() ) );
-    SW_EXPECT_EQUAL( static_cast<int32>( NetMessageRouterTestInternal::kGameKind3 ), static_cast<int32>( listUnhandled[0]._buffer[0] ) );
-    SW_EXPECT_EQUAL( 0x51, static_cast<int32>( listUnhandled[1]._buffer[0] ) );
-    SW_EXPECT_EQUAL( 0x22, static_cast<int32>( listUnhandled[2]._buffer[0] ) );
+    SW_EXPECT_EQUAL( static_cast<int32>( NetMessageRouterTestInternal::kGameKind3 ), static_cast<int32>( listUnhandled[0]._buffer.data()[0] ) );
+    SW_EXPECT_EQUAL( 0x51, static_cast<int32>( listUnhandled[1]._buffer.data()[0] ) );
+    SW_EXPECT_EQUAL( 0x22, static_cast<int32>( listUnhandled[2]._buffer.data()[0] ) );
     SW_EXPECT_EQUAL( 0, listUnhandled[0]._connectionID );
 
     // 종류별 셈은 처리기가 없는 메시지까지 센다(`net.stats` 의 비중). 게임 영역 + 2 는 두 번(종류 1 바이트 + varint 2 바이트씩)이라 바이트가 가장 크다.

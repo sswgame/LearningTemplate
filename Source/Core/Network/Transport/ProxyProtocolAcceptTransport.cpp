@@ -189,7 +189,7 @@ namespace sw
             return;
         }
         // 머리를 모은다 — 상한을 넘게 모으지 않는다(해석기가 거짓 길이를 거절한다)
-        connection->_header.insert( connection->_header.end(), pData, pData + size );
+        connection->_header.append( pData, static_cast<size_t>( size ) );
         ProxyHeader             header;
         const ProxyHeaderResult parsed = ProxyHeader::parse( connection->_header.data(), static_cast<int32>( connection->_header.size() ), header );
         if ( parsed == ProxyHeaderResult::NeedMore )
@@ -215,8 +215,7 @@ namespace sw
         const int32 restSize = static_cast<int32>( connection->_header.size() ) - header._headerSize;
         if ( restSize > 0 )
             _pHandler->onStreamReceived( handle, connection->_header.data() + header._headerSize, restSize );
-        connection->_header.clear();
-        connection->_header.shrink_to_fit();
+        connection->_header = SecretBuffer{}; // 지운 뒤 블록을 놓는다(열린 연결은 더 모으지 않는다)
     }
 
     void ProxyProtocolAcceptTransport::handleClosed( StreamConnectionHandle handle, StreamCloseReason reason )

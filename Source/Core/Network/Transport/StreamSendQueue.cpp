@@ -49,9 +49,8 @@ namespace sw
                 Chunk chunk;
                 if ( _listFreeBuffer.empty() == false )
                 {
-                    chunk._bytes = std::move( _listFreeBuffer.back() );
+                    chunk._bytes = std::move( _listFreeBuffer.back() ); // 돌려놓을 때 지웠다
                     _listFreeBuffer.pop_back();
-                    chunk._bytes.clear();
                 }
                 else
                 {
@@ -59,10 +58,10 @@ namespace sw
                 }
                 _listChunk.push_back( std::move( chunk ) );
             }
-            vector<uint8>& bytes = _listChunk.back()._bytes;
-            const int32    room  = kChunkBytes - static_cast<int32>( bytes.size() );
-            const int32    take  = remaining < room ? remaining : room;
-            bytes.insert( bytes.end(), pData + ( size - remaining ), pData + ( size - remaining ) + take );
+            SecretBuffer& bytes = _listChunk.back()._bytes;
+            const int32   room  = kChunkBytes - static_cast<int32>( bytes.size() );
+            const int32   take  = remaining < room ? remaining : room;
+            bytes.append( pData + ( size - remaining ), static_cast<size_t>( take ) );
             remaining -= take;
         }
         _queuedBytes += size;
@@ -103,8 +102,11 @@ namespace sw
             if ( front._readOffset >= static_cast<int32>( front._bytes.size() ) )
             {
                 if ( _listFreeBuffer.size() < StreamSendQueueInternal::kMaxFreeBuffers )
+                {
+                    front._bytes.wipe(); // 쓴 바이트만 지우고 용량은 다음 덩이가 쓴다
                     _listFreeBuffer.push_back( std::move( front._bytes ) );
-                _listChunk.pop_front();
+                }
+                _listChunk.pop_front(); // 돌려놓지 못한 덩이는 사라지며 지운다
             }
         }
         if ( _bAboveHighWatermark == SW_TRUE && _queuedBytes <= _lowWatermarkBytes )

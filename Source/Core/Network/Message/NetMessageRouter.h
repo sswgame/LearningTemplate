@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
@@ -29,7 +30,7 @@ namespace sw
     /** @brief 처리기가 없는 메시지입니다. */
     struct NetReceivedMessage
     {
-        vector<uint8>  _buffer{};
+        SecretBuffer   _buffer{}; ///< 복호한 메시지 사본 — 사라질 때 지운다
         int32          _connectionID{ constant::invalid_index::kInt32 };
         NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
     };
@@ -201,7 +202,7 @@ namespace sw
         /** @brief 보류 중인 메시지 하나입니다. */
         struct HeldMessage
         {
-            vector<uint8>        _buffer{};
+            SecretBuffer         _buffer{}; ///< 처리기를 기다리는 복호한 메시지(로그인 요청일 수 있다) — 사라질 때 지운다
             uint64               _key{ 0 };
             MonotonicNanoseconds _deadline{};
             int32                _connectionID{ 0 };

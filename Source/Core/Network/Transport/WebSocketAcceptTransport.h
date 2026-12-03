@@ -11,8 +11,8 @@
 #pragma once
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -47,9 +47,11 @@ namespace sw
         {
             mutex                  _sendMutex{};                   ///< 갈래 바꿈 · 보내기 · 쌓인 것 흘리기의 순서를 지킨다(안쪽 `send` 를 쥔 채 부른다 — 안쪽 콜백은 이 잠금을 잡지 않는다)
             atomic<ConnectionMode> _mode{ ConnectionMode::Sniff }; ///< 바꿀 때는 `_sendMutex` 를 쥔다(보내기와 순서를 맞춘다). 받기 길이 잠금 없이 읽어도 레이스가 아니게 원자 값이다
-            vector<uint8>          _pendingSend{};                 ///< 갈래가 정해지기 전에 위 층이 보낸 바이트
-            vector<uint8>          _handshake{};                   ///< 받기 길 전용 — 갈래를 정할 때까지 받은 바이트
-            WebSocketFrameDecoder  _decoder{};                     ///< 받기 길 전용(몸 상한 = 받기 적체 기본 상한)
+            // 바이트 버퍼는 모두 `SecretBuffer` 다. 위 층의 `StreamFrame`(로그인 비밀번호 · 세션 토큰)이 지나가므로 늘고 덜고 놓을 때 옛 바이트를 지운다.
+            SecretBuffer          _pendingSend{}; ///< 갈래가 정해지기 전에 위 층이 보낸 바이트
+            SecretBuffer          _sendFrame{};   ///< 보낼 프레임(머리 + 몸)을 짜는 재사용 버퍼 — `_sendMutex` 를 쥔 채만 쓰고, 보낸 뒤 지운다
+            SecretBuffer          _handshake{};   ///< 받기 길 전용 — 갈래를 정할 때까지 받은 바이트(원시 스트림이면 첫 프레임이 든다)
+            WebSocketFrameDecoder _decoder{};     ///< 받기 길 전용(몸 상한 = 받기 적체 기본 상한)
         };
 
         /** @brief 안쪽 전송의 처리기 — 받은 사건을 바깥 전송의 길로 넘긴다(전송이 처리기를 겸하지 않게 멤버로 든다). */
@@ -78,8 +80,10 @@ namespace sw
         /** @brief 첫 바이트를 모아 갈래를 정합니다. 업그레이드가 끝나면 머리 뒤에 붙어 온 바이트를 프레임 해독기에 넘깁니다. */
         void detectProtocol( StreamConnectionHandle handle, Connection& connection );
         void receiveFrames( StreamConnectionHandle handle, Connection& connection, const uint8* pData, int32 size );
-        /** @brief 프레임 하나를 싸서 보냅니다 — `_sendMutex` 를 쥔 채 부른다. */
-        StreamSendResult sendFrameLocked( StreamConnectionHandle handle, WebSocketFrameKind kind, const uint8* pData, int32 size );
+        /** @brief 프레임 하나를 연결의 재사용 버퍼에 싸서 보냅니다 — @p connection 의 `_sendMutex` 를 쥔 채 부른다. */
+        StreamSendResult sendFrameLocked( StreamConnectionHandle handle, Connection& connection, WebSocketFrameKind kind, const uint8* pData, int32 size );
+
+        static constexpr int32 kMaxRetainedSendFrameBytes = 64 * 1024; ///< 보내기 버퍼가 보낸 뒤에도 쥐고 있을 용량의 상한
 
     private:
         InnerHandler                                  _innerHandler;
