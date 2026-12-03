@@ -66,9 +66,4 @@ namespace sw
             *this = std::move( staged );
         return bComplete;
     }
-
-    const string& PackEngineSettings::resolve( const DataPath& packValue, const DataPath& engineValue )
-    {
-        return packValue.isSet() ? packValue.get() : engineValue.get();
-    }
 } // namespace sw

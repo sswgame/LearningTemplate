@@ -69,7 +69,7 @@ namespace sw
      *        설정이 바뀌면 따라가며, 모르는 이름은 거절합니다.
      * @details 화면 스택(`UISubsystem`)과 화면 스택 밖 화면(`UIOffscreenScreensSubsystem`)이 같은 테마를 보므로 화면 스택의 값 멤버가 아니다(언리얼 `FSlateStyleRegistry`,
      *          Godot `ThemeDB` 처럼 화면과 따로 선다). 테마가 바뀌면 `onThemeChanged` 로 알리고, 화면을 도는 일(모든 화면에 다시 적용)은 화면 목록을 가진 쪽이 한다.
-     *          기동이 테마 목록(`engine/ui/uithemes.xml`, 팩 설정 `_uiThemes` 가 덮어씀)을 읽는다 — 못 읽으면 데이터 오류라 기동 실패다.
+     *          기동이 테마 목록(팩 설정 `_uiThemes` 가 가리키는 파일)을 읽는다 — 못 읽으면 데이터 오류라 기동 실패다.
      */
     class SW_API UIThemeSubsystem final : public Subsystem
     {

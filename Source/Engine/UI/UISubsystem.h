@@ -97,7 +97,7 @@ namespace sw
      * @details 언리얼의 `FSlateApplication` 과 CommonUI 의 `UCommonUIActionRouter` 에 해당한다.
      *          틱은 둘로 나뉜다. `processInput` 은 입력 갱신 직후, 게임 틱 앞에서 돌아서 UI 가 처리한 입력을 폰이 보지 못하게 한다.
      *          `update` 는 게임 틱 뒤, 렌더 패킷 앞에서 돌며 이번 프레임의 게임 상태로 애니메이션, 바인딩, 스타일, 레이아웃, 그리기를 순서대로 처리한다.
-     *          엔진에서는 서브시스템 `UI`(Client 대상)입니다 — 배율 규칙 · 기본 메뉴를 엔진 데이터(팩 설정 `PackEngineSettings` 가 덮어씀)로 정하고
+     *          엔진에서는 서브시스템 `UI`(Client 대상)입니다 — 배율 규칙 · 메뉴를 팩 설정(`PackEngineSettings`)이 가리키는 데이터로 정하고
      *          문서 · 스타일 시트 캐시(서브시스템 `UIDocuments` · `UIStyleSheets`)의 다시 읽기 알림을 받으며, Dev 에서는 디버그 HUD 를 붙입니다(`initializeSubsystem`).
      *
      *          화면 스택: 화면은 레이어(`UILayer`)마다 쌓인다. 그리기 순서는 레이어 순서, 같은 레이어 안에서는 쌓인 순서이고, 입력은 그 역순이다.
@@ -225,7 +225,7 @@ namespace sw
          */
         void                     setEngineDocuments( const UIEngineDocuments& documents ) { _engineDocuments = documents; }
         const UIEngineDocuments& getEngineDocuments() const { return _engineDocuments; }
-        /** @brief 옵션 메뉴 문서입니다. 기동 단계 `UI` 가 팩 설정과 엔진 기본 에셋의 `_uiOptionsMenu` 에서 `PackEngineSettings::resolve` 로 고른다. */
+        /** @brief 옵션 메뉴 문서입니다. 기동 단계 `UI` 가 팩 설정의 `_uiOptionsMenu`(필수)로 정한다. */
         const string& getOptionsMenuDocument() const { return _optionsMenuDocument; }
         void          setOptionsMenuDocument( string_view documentPath ) { _optionsMenuDocument = documentPath; }
         /**
@@ -347,7 +347,7 @@ namespace sw
         /** @brief 텍스트 측정 엔진입니다(글꼴이 없으면 nullptr). 레이아웃 컨텍스트가 넘깁니다. */
         TextLayoutEngine* getTextLayout() const { return _textLayout.get(); }
 
-        /** @brief 해상도에서 배율을 구하는 규칙입니다. 기동 단계 `UI` 가 `engine/ui/uiscale.xml` 과 팩 설정 `_uiScaleSettings` 로 정합니다. */
+        /** @brief 해상도에서 배율을 구하는 규칙입니다. 기동 단계 `UI` 가 팩 설정 `_uiScaleSettings`(필수)로 정합니다. */
         const UIScaleSettings& getScaleSettings() const { return _scaleSettings; }
         void                   setScaleSettings( const UIScaleSettings& settings ) { _scaleSettings = settings; }
         /**
