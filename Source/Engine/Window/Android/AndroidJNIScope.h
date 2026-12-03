@@ -15,6 +15,28 @@
 
 namespace sw
 {
+    /**
+     * @struct AndroidJNIClassTable
+     * @brief 자주 부르는 시스템 클래스(전역 참조)와 그 메서드 ID 입니다. 언리얼 `FJavaWrapper::FindClassesAndMethods` 처럼 시작 때 한 번 찾는다(`AndroidJNIScope::cacheClassTable`).
+     * @details jclass 는 지역 참조라 범위가 닫히면 무효여서 전역 참조로 쥔다. 메서드 ID 는 클래스가 내려가지 않는 동안 유효하고 부트 로더의 시스템 클래스는 내려가지 않는다
+     *          (https://developer.android.com/training/articles/perf-jni#jclass,-jmethodid,-and-jfieldid). JavaVM 은 프로세스에 하나라 액티비티를 다시 만들어도 그대로 쓴다.
+     *          못 찾은 칸은 nullptr 이고, 범위의 호출 함수는 nullptr 를 받으면 부르지 않는다. 앱 dex 클래스는 여기 두지 않는다(`loadAppClass`).
+     */
+    struct AndroidJNIClassTable
+    {
+        jclass    _context{ nullptr };
+        jmethodID _contextGetSystemService{ nullptr };
+        jclass    _inputDevice{ nullptr }; ///< 패드 대조가 1 초마다 읽는다
+        jmethodID _inputDeviceGetDeviceIds{ nullptr };
+        jmethodID _inputDeviceGetDevice{ nullptr };
+        jmethodID _inputDeviceGetSources{ nullptr };
+        jclass    _keyEvent{ nullptr }; ///< 글자 입력이 키 이벤트마다 읽는다
+        jmethodID _keyEventConstruct{ nullptr };
+        jmethodID _keyEventGetUnicodeChar{ nullptr };
+        jclass    _powerManager{ nullptr }; ///< 열 상태가 1 초마다 읽는다
+        jmethodID _powerManagerGetCurrentThermalStatus{ nullptr };
+    };
+
     /** @class AndroidJNIScope @brief JNI 호출 한 범위입니다. 스택에만 둔다(스레드를 넘기지 않는다). */
     class AndroidJNIScope
     {
@@ -38,6 +60,18 @@ namespace sw
 
         /** @brief 시스템 클래스(`java/lang/String` 꼴)입니다. */
         jclass findClass( const utf8* pSlashName ) const;
+        /**
+         * @brief 클래스 표를 채웁니다. 앱을 정할 때(`AndroidWindow::setApplication`, android_main 스레드 — 다른 스레드가 서기 전) 부른다. 이미 채웠으면 아무것도 하지 않는다.
+         * @details 전역 참조는 놓지 않는다(프로세스 수명). android_main 이 다시 돌아도 같은 표를 쓴다.
+         */
+        static void cacheClassTable();
+        /** @brief 시작 때 찾은 클래스 표입니다. 채우기 전이면 모두 nullptr 다. */
+        static const AndroidJNIClassTable& getClassTable();
+        /**
+         * @brief 액티비티의 시스템 서비스입니다(`Context.getSystemService( pServiceName )`). 못 얻으면 nullptr 입니다.
+         * @param pServiceName `Context.*_SERVICE` 상수의 값("power" · "clipboard")이다. Java 컴파일 시점 상수라 앱 바이트코드에 박혀 바뀔 수 없어 필드를 읽지 않는다.
+         */
+        jobject getSystemService( const utf8* pServiceName ) const;
         /** @brief 앱 dex 의 클래스(`com.swengine.engine.SWInputView` 꼴)를 액티비티 클래스 로더로 찾습니다 — 붙인 네이티브 스레드의 `FindClass` 는 시스템 로더라 찾지 못한다. */
         jclass    loadAppClass( const utf8* pDottedName ) const;
         jclass    getObjectClass( jobject object ) const;

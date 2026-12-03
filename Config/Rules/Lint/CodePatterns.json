@@ -249,6 +249,7 @@
         "Source/DevTools/Client/Cook/ShaderCookService.cpp|s_shaderCookService": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(RegistrationSlot · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",
         "Source/Engine/Window/Android/AndroidJNIScope.cpp|s_detachKey": "OS 바닥 — 엔진이 JVM 에 붙인 스레드를 그 스레드가 끝날 때 떼는 pthread 키(소멸자는 문맥 없이 OS 가 부른다)와 그 한 번 만들기 표지다. 프로세스에 하나다(언리얼 AndroidJavaEnv 의 TlsKey 자리).",
         "Source/Engine/Window/Android/AndroidJNIScope.cpp|s_detachKeyOnce": "OS 바닥 — 엔진이 JVM 에 붙인 스레드를 그 스레드가 끝날 때 떼는 pthread 키(소멸자는 문맥 없이 OS 가 부른다)와 그 한 번 만들기 표지다. 프로세스에 하나다(언리얼 AndroidJavaEnv 의 TlsKey 자리).",
+        "Source/Engine/Window/Android/AndroidJNIScope.cpp|s_classTable": "OS 바닥 — JavaVM 은 프로세스에 하나이고 시스템 클래스 전역 참조 · 메서드 ID 는 그 VM 이 살아 있는 동안 유효하다. android_main 이 앱을 정할 때 한 번 채우고 읽기만 한다(언리얼 FJavaWrapper::FindClassesAndMethods 의 정적 칸 자리).",
         "Source/Engine/Window/Android/AndroidWindow.cpp|s_pApp": "android_main · 네이티브 앱 콜백은 문맥 없이 불린다 — 프로세스에 하나인 앱 · 창 포인터다.",
         "Source/Engine/Window/Android/AndroidWindow.cpp|s_pWindow": "android_main · 네이티브 앱 콜백은 문맥 없이 불린다 — 프로세스에 하나인 앱 · 창 포인터다.",
         "Source/GameFramework/Client/Flow/GameInstanceClient.cpp|s_gameInstanceClient": "정적 등록 항목 — 칸이 없는(상태 없는) 구현 객체다. 정적 등록 틀(RegistrationSlot · RegistrationList 등록자)이 이 객체를 가리키고 이미지와 수명이 같다(언리얼 compiled-in 등록 항목 자리).",

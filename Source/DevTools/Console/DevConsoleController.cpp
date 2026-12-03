@@ -15,6 +15,18 @@ namespace sw
     {
         struct DevConsoleControllerInternal
         {
+            /** @brief `kArrActionName` 의 자리입니다(`DevConsoleController::_arrActionName` 도 같은 자리). */
+            enum ActionIndex : uint32
+            {
+                kToggle = 0,
+                kClose,
+                kSubmit,
+                kComplete,
+                kHistoryBack,
+                kHistoryForward,
+                kDeleteBackward,
+                kActionCount,
+            };
             /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션입니다. 이름은 `InputMapDefaults` 상수 하나만 씁니다. */
             static constexpr const utf8* kArrActionName[] = {
                 InputMapDefaults::kDevConsoleToggleAction,
@@ -25,6 +37,8 @@ namespace sw
                 InputMapDefaults::kDevConsoleHistoryForwardAction,
                 InputMapDefaults::kDevConsoleDeleteBackwardAction,
             };
+            static_assert( sizeof( kArrActionName ) / sizeof( kArrActionName[0] ) == kActionCount, "one name per ActionIndex" );
+            static_assert( kActionCount == DevConsoleController::kConsoleActionCount, "member name array matches the action list" );
 
             /** @brief 끝의 UTF-8 글자 하나를 지웁니다(이어지는 바이트까지). */
             static void removeLastCharacter( string& inoutText )
@@ -37,11 +51,6 @@ namespace sw
                         return;
                 }
             }
-
-            static bool wasTriggered( const InputMap& shellMap, const utf8* pActionName )
-            {
-                return shellMap.wasActionTriggered( hashed_string( pActionName ) );
-            }
         };
     } // namespace
 
@@ -53,6 +62,8 @@ namespace sw
         , _pInput{ nullptr }
         , _textInputSubscription{}
         , _keyboardFocus{}
+        , _arrActionName{}
+        , _layerName{}
         , _bOpen{ SW_FALSE }
         , _bShellMapChecked{ SW_FALSE }
         , _bShellMapComplete{ SW_FALSE }
@@ -99,8 +110,11 @@ namespace sw
 
         if ( hasConsoleActions( shellMap ) )
         {
-            const bool bToggle = DevConsoleControllerInternal::wasTriggered( shellMap, InputMapDefaults::kDevConsoleToggleAction );
-            const bool bClose  = isOpen() && DevConsoleControllerInternal::wasTriggered( shellMap, InputMapDefaults::kDevConsoleCloseAction );
+            using Action            = DevConsoleControllerInternal::ActionIndex;
+            const auto wasTriggered = [this, &shellMap]( Action action )
+            { return shellMap.wasActionTriggered( _arrActionName[action] ); };
+            const bool bToggle = wasTriggered( Action::kToggle );
+            const bool bClose  = isOpen() && wasTriggered( Action::kClose );
             if ( bToggle || bClose )
             {
                 // 이 프레임의 글자는 콘솔을 여닫는 키가 낸 것이다(` 와 ~). 입력 줄에 넣지 않는다.
@@ -109,22 +123,22 @@ namespace sw
             else if ( isOpen() )
             {
                 appendText( text );
-                if ( DevConsoleControllerInternal::wasTriggered( shellMap, InputMapDefaults::kDevConsoleDeleteBackwardAction ) )
+                if ( wasTriggered( Action::kDeleteBackward ) )
                     DevConsoleControllerInternal::removeLastCharacter( _inputLine );
-                if ( DevConsoleControllerInternal::wasTriggered( shellMap, InputMapDefaults::kDevConsoleHistoryBackAction ) )
+                if ( wasTriggered( Action::kHistoryBack ) )
                     (void)_console.moveHistoryBack( _inputLine ); // 기록이 더 없으면 줄을 그대로 둔다
-                if ( DevConsoleControllerInternal::wasTriggered( shellMap, InputMapDefaults::kDevConsoleHistoryForwardAction ) )
+                if ( wasTriggered( Action::kHistoryForward ) )
                     (void)_console.moveHistoryForward( _inputLine ); // 기록 밖이면 줄을 그대로 둔다
-                if ( DevConsoleControllerInternal::wasTriggered( shellMap, InputMapDefaults::kDevConsoleCompleteAction ) )
+                if ( wasTriggered( Action::kComplete ) )
                     completeInputLine();
-                if ( DevConsoleControllerInternal::wasTriggered( shellMap, InputMapDefaults::kDevConsoleSubmitAction ) )
+                if ( wasTriggered( Action::kSubmit ) )
                 {
                     (void)_console.submit( _inputLine ); // 답과 실패는 출력 줄에 남는다
                     _inputLine.clear();
                 }
             }
             // 편집 액션은 열려 있는 동안만 켠다. 닫혀 있을 때 Enter, Esc, 화살표는 게임이 쓴다.
-            shellMap.setLayerEnabled( hashed_string( InputMapDefaults::kDevConsoleLayerName ), isOpen() );
+            shellMap.setLayerEnabled( _layerName, isOpen() );
         }
 
         if ( _bOpen == SW_FALSE || _pWindow == nullptr )
@@ -188,14 +202,18 @@ namespace sw
             return _bShellMapComplete == SW_TRUE;
         _bShellMapChecked  = SW_TRUE;
         _bShellMapComplete = SW_TRUE;
-        if ( shellMap.hasLayer( hashed_string( InputMapDefaults::kDevConsoleLayerName ) ) == false )
+        // 이름은 이 한 번 검사에서 intern 해 둔다 — `update` 가 프레임마다 묻는다.
+        _layerName = hashed_string( InputMapDefaults::kDevConsoleLayerName );
+        if ( shellMap.hasLayer( _layerName ) == false )
         {
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo", "Shell input map has no '%#' layer - the dev console cannot be opened with keys", InputMapDefaults::kDevConsoleLayerName );
             _bShellMapComplete = SW_FALSE;
         }
-        for ( const utf8* pActionName : DevConsoleControllerInternal::kArrActionName )
+        for ( uint32 actionIndex = 0; actionIndex < DevConsoleControllerInternal::kActionCount; ++actionIndex )
         {
-            if ( shellMap.hasAction( hashed_string( pActionName ) ) )
+            const utf8* const pActionName = DevConsoleControllerInternal::kArrActionName[actionIndex];
+            _arrActionName[actionIndex]   = hashed_string( pActionName );
+            if ( shellMap.hasAction( _arrActionName[actionIndex] ) )
                 continue;
             SW_LOG_ERROR_ID( "DevConsole.ShellInputMapNo2", "Shell input map has no '%#' action - the dev console cannot be opened with keys", pActionName );
             _bShellMapComplete = SW_FALSE;

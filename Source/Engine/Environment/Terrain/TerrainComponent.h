@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -433,5 +434,6 @@ namespace sw
         SW_CODEC_STATE uint8      _bHolesWritten       : 1;                                  ///< 마지막 `reloadTerrain` 뒤에 `writeHoles` · `replaceHeightfield` 가 성공했다(`writeState` 가 싣는다)
         SW_TRANSIENT uint8        _bResolutionReplaced : 1;                                  ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
         SW_TRANSIENT string       _loadedHeightfieldPath;                                    ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
+        SW_TRANSIENT SlotHandle   _spatialEntry;                                             ///< 위치 질의 색인 항목(`findTerrainAt`, 등록 ~ 해제)
     };
 } // namespace sw

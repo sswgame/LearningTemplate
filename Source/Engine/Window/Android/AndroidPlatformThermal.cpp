@@ -23,10 +23,9 @@ namespace sw
         const AndroidJNIScope jni;
         if ( jni.isValid() == false )
             return ThermalStatus::Unknown;
-        const jclass         contextC   = jni.findClass( "android/content/Context" );
-        const jobject        serviceKey = jni.getStaticObjectField( contextC, jni.getStaticField( contextC, "POWER_SERVICE", "Ljava/lang/String;" ) );
-        const jobject        manager    = jni.callObject( jni.getActivity(), jni.getMethod( contextC, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;" ), serviceKey );
-        const optional<jint> status     = jni.callInt( manager, jni.getMethod( jni.getObjectClass( manager ), "getCurrentThermalStatus", "()I" ) );
+        // 1 초마다 부르므로 메서드 ID 는 시작 때 찾은 표에서 읽는다.
+        const jobject        manager = jni.getSystemService( "power" ); // Context.POWER_SERVICE
+        const optional<jint> status  = jni.callInt( manager, AndroidJNIScope::getClassTable()._powerManagerGetCurrentThermalStatus );
         // THERMAL_STATUS_NONE(0) ~ THERMAL_STATUS_SHUTDOWN(6). 모르는 값(새 API 단계)은 Unknown 으로 둔다.
         if ( status.has_value() == false || *status < 0 || *status > 6 )
             return ThermalStatus::Unknown;

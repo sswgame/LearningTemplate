@@ -1,6 +1,8 @@
 #include "pch.h"
 
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Environment/Fog/FogSettings.h"
 #include "Engine/Environment/Water/WaterBodyComponent.h"
@@ -270,6 +272,85 @@ SW_TEST_CASE( WaterTest, WaveAmplitudeScaleReachesShaderValuesAndQueries )
     pWater->setWaveAmplitudeScale( -1.0f );
     SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 3.0f, -2.0f, height ) );
     SW_EXPECT_NEAR( 0.0f, height, 1.0e-6f );
+}
+
+namespace
+{
+    /** @brief @p manager 에 한 변 @p count 개씩 20 m 간격으로 10 m 호수를 깝니다(파도 하나, 흐름 있음). 생성 순서로 담습니다. */
+    void makeLakeGrid( GameObjectManager& manager, uint32 count, vector<WaterBodyComponent*>& outListWater )
+    {
+        outListWater.clear();
+        for ( uint32 index = 0; index < count * count; ++index )
+        {
+            WaterBodyComponent* pWater = manager.createGameObject( hashed_string( "Lake" ) )->addComponent<WaterBodyComponent>();
+            pWater->setLocalPosition( float3{ static_cast<float32>( index % count ) * 20.0f, 1.0f, static_cast<float32>( index / count ) * 20.0f } );
+            pWater->setSize( float2{ 10.0f, 10.0f } );
+            pWater->setWaves( {
+                GerstnerWave{ Radians::fromRadians( 0.4f ), 8.0f, 0.2f, 0.5f }
+            } );
+            pWater->setFlow( 1.5f, 0.3f );
+            pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+            pWater->rebuildSurface(); // 색인 항목도 지금 자리 · 크기로 고친다
+            outListWater.push_back( pWater );
+        }
+    }
+} // namespace
+
+/**
+ * @brief [WaterTest] 물이 색인 층의 최소 수(8)를 넘으면 위치 질의가 격자로 고른다 — 고른 물 · 빈 자리 · 꺼진 물 · 높이와 흐름을 한 번에 묻는 값이 따로 묻는 값과 같다
+ */
+SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
+{
+    GameObjectManager           manager;
+    vector<WaterBodyComponent*> listWater;
+    makeLakeGrid( manager, 3, listWater );
+    for ( uint32 index = 0; index < listWater.size(); ++index )
+    {
+        const float32 x = static_cast<float32>( index % 3 ) * 20.0f + 3.0f;
+        const float32 z = static_cast<float32>( index / 3 ) * 20.0f - 2.0f;
+        SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, x, z ) == listWater[index] );
+        float32 height{ 0.0f };
+        float3  flow{};
+        SW_REQUIRE_TRUE( listWater[index]->computeSurfaceAndFlow( x, z, height, flow ) );
+        float32 expectedHeight{ 0.0f };
+        float3  expectedFlow{};
+        SW_REQUIRE_TRUE( listWater[index]->computeSurfaceHeight( x, z, expectedHeight ) );
+        SW_REQUIRE_TRUE( listWater[index]->computeFlowVelocity( x, z, expectedFlow ) );
+        SW_EXPECT_NEAR( expectedHeight, height, 1.0e-6f );
+        SW_EXPECT_NEAR( 0.0f, ( expectedFlow - flow ).getLength(), 1.0e-6f );
+    }
+    SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 10.0f, 10.0f ) == nullptr ); // 호수 사이
+    FogSettings fog;
+    SW_EXPECT_TRUE( WaterBodyComponent::findUnderwaterFog( manager, float3{ 40.0f, 0.0f, 40.0f }, fog ) );
+
+    // 꺼진 물은 질의에 들지 않는다(꺼진 액터처럼 판정에서 빠진다).
+    listWater[4]->getOwner()->setActive( false );
+    SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 20.0f, 20.0f ) == nullptr );
+    listWater[4]->getOwner()->setActive( true );
+    SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 20.0f, 20.0f ) == listWater[4] );
+}
+
+/**
+ * @brief [WaterTest] 호수 256 개에서 위치 질의(`findWaterAt`) 10 만 번의 총 시간입니다(격자 색인 측정 — 판정은 통합이 한다).
+ * @details 재는 법: Release `App --test --test-run-disabled --test-filter=WaterTest.FindWaterAtBench` 5 번, 로그(`WaterTest.FindWaterAtBench`) 값의 중앙값. 견줄 값은 이 갈래 전 커밋의 목록 훑기다.
+ */
+SW_TEST_CASE( WaterTest, FindWaterAtBench, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다" )
+{
+    GameObjectManager           manager;
+    vector<WaterBodyComponent*> listWater;
+    makeLakeGrid( manager, 16, listWater );
+    constexpr uint32 kQueryCount = 100000;
+    uint32           found       = 0;
+    const Stopwatch  watch;
+    for ( uint32 query = 0; query < kQueryCount; ++query )
+    {
+        const float32 x = static_cast<float32>( query % 331 ) * 0.97f;
+        const float32 z = static_cast<float32>( query % 313 ) * 1.03f;
+        found += WaterBodyComponent::findWaterAt( manager, x, z ) != nullptr ? 1u : 0u;
+    }
+    const int64 nanos = watch.getElapsed().toNanoseconds();
+    SW_EXPECT_TRUE( found > 0u );
+    SW_LOG_INFO_ID( "WaterTest.FindWaterAtBench", "findWaterAt over %# lakes: %# queries, %# hits, total %# ns", static_cast<uint32>( listWater.size() ), kQueryCount, found, nanos );
 }
 
 /**

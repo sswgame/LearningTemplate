@@ -53,7 +53,6 @@
 - 통합 끝에서 새로 갈라 `CoreMinimal.h` 에서 FileUtil.h · deque · fixed_string · map/set · unordered_set 을 빼고(PCH 닫힘 약 17 % 감소, 쓰는 곳에 직접 include), `RegistrationList.h`(1,359 TU)를 `NamedEntryRegistry.h` 에서 떼고, `SubscriptionControl` 정의를 .cpp 로 내려 SpinLock 을 닫힘에서 뺀다.
 - 에디터: `SW_LOCKEYFORMAT` 그리기 루프 182 곳은 bench `LocalizedTextBenchTest.FormatCost` 로 먼저 재고, 한 번 값 × 프레임당 호출 수가 크면 캐시한다.
 - 서버: WebSocket 보내기마다 프레임 벡터 할당 · 디코더가 받을 때마다 `erase` 하는 것을 없앤다.
-- 플랫폼: 지형 · 물 조회 선형 5 곳을 공간 색인으로, 부력의 폰툰마다 높이 중복 계산, 폴리지 팔로어 매 프레임 폴링, Android JNI 클래스 · 메서드 ID 캐시, `CallbackInputWindow` 의 프레임마다 버리는 벡터 용량, X11 `XInternAtom` 왕복을 고친다.
 
 ## 6. RHI
 

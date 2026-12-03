@@ -88,8 +88,49 @@ namespace sw
         /**
          * @brief @p layer 의 평면 사각형 [@p minX, @p maxX] × [@p minY, @p maxY] 에 걸린 항목의 열쇠를 올린 순서로 @p outListKey 에 담습니다(먼저 비운다).
          * @details `isActive( layer )` 일 때만 부릅니다. 질의마다 자기 버퍼를 쓰므로 동시에 불러도 됩니다. 꺼진 열쇠(`Component::isActive` — 주인의 계층 활성 포함)는 담지 않습니다.
+         *          @p outListKey 는 `vector<Component*>` 나 `small_vector<Component*, N>` 이다 — 고정 걸음마다 묻는 점 질의는 인라인 버퍼로 받아 힙을 건드리지 않는다.
          */
-        void query( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, vector<Component*>& outListKey ) const;
+        template <typename KeyList>
+        void query( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, KeyList& outListKey ) const
+        {
+            outListKey.clear();
+            HandleList listHandle;
+            collectHandles( layer, minX, minY, maxX, maxY, listHandle );
+            outListKey.reserve( listHandle.size() );
+            for ( const SlotHandle handle : listHandle )
+            {
+                Component* const pKey = _listEntry[handle.index()]._pKey;
+                if ( isActiveKey( *pKey ) )
+                    outListKey.push_back( pKey );
+            }
+        }
+        /**
+         * @brief @p layer 에서 평면 점 (@p planeX, @p planeY) 를 덮을 수 있는 T 가운데 @p isMatch 가 참인 첫 것입니다(올린 순서). 없으면 nullptr 입니다.
+         * @details 격자가 꺼져 있으면(항목이 `_minUserCount` 보다 적다) @p viewAll(레지스트리의 `getAll<T>()`)을 등록 순서로 돈다. 두 길 모두 꺼진 컴포넌트와 지울 컴포넌트를 건너뛴다.
+         *          격자는 고르기만 한다 — 판정(@p isMatch, `bool( const T& )`)은 지금 자리로 한다. 지형 · 물을 위치로 찾는 질의가 이 한 길을 쓴다.
+         */
+        template <typename T, typename AllView, typename TPredicate>
+        T* findFirstAt( const SpatialGridLayerDesc& layer, float32 planeX, float32 planeY, const AllView& viewAll, TPredicate&& isMatch ) const
+        {
+            if ( isActive( layer ) == false )
+            {
+                for ( T* pCandidate : viewAll )
+                {
+                    if ( pCandidate->isActive() && pCandidate->isPendingDestroy() == false && isMatch( static_cast<const T&>( *pCandidate ) ) )
+                        return pCandidate;
+                }
+                return nullptr;
+            }
+            small_vector<Component*, kInlinePointKeyCount> listKey;
+            query( layer, planeX, planeY, planeX, planeY, listKey );
+            for ( Component* pKey : listKey )
+            {
+                T* const pCandidate = static_cast<T*>( pKey );
+                if ( pCandidate->isPendingDestroy() == false && isMatch( static_cast<const T&>( *pCandidate ) ) )
+                    return pCandidate;
+            }
+            return nullptr;
+        }
         /** @brief @p layer 에 올랐던 항목의 반 크기 가운데 가장 큰 값(위쪽 한계)입니다 — 항목 크기에 배율을 곱해 찾는 질의가 상자를 넓힌다. 층이 없으면 0 입니다. */
         float32 getMaxExtent( const SpatialGridLayerDesc& layer ) const;
         /** @brief 3D 월드 자리를 @p layer 의 평면 좌표로 내립니다. */
@@ -111,6 +152,17 @@ namespace sw
         const DevCounter& getAppliedChangeCount() const { return _appliedChangeCount; }
 
     private:
+        /** @brief 질의 하나가 모으는 핸들입니다. 보통의 결과는 인라인 버퍼에 든다(언리얼 겹침 질의가 결과를 `TInlineAllocator` 배열로 받는 자리). */
+        static constexpr size_t kInlineHandleCount = 64;
+        using HandleList                           = small_vector<SlotHandle, kInlineHandleCount>;
+        /** @brief 점 질의(`findFirstAt`)의 인라인 열쇠 수입니다. 한 점을 덮는 지형 · 물은 대개 하나다. */
+        static constexpr size_t kInlinePointKeyCount = 4;
+
+        /** @brief @p layer 의 앞 버퍼에서 사각형에 걸린 핸들을 올린 순서로 하나씩 모읍니다(먼저 비운다). */
+        void collectHandles( const SpatialGridLayerDesc& layer, float32 minX, float32 minY, float32 maxX, float32 maxY, HandleList& outListHandle ) const;
+        /** @brief 질의가 돌려줄 열쇠면 true 입니다 — 꺼진 열쇠는 뺀다(이 헤더는 `Component` 를 전방 선언만 한다). */
+        static bool isActiveKey( const Component& key );
+
         /** @brief 항목 하나입니다. 핸들의 인덱스가 `_listEntry` 의 번호입니다. */
         struct Entry
         {

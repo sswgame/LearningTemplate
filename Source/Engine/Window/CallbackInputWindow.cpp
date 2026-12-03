@@ -40,6 +40,13 @@ namespace sw
             windowEvent._lParam  = reinterpret_cast<intptr_t>( &listInput[inputIndex] );
             (void)_customHandler.get()( windowEvent );
         }
+        // 다 넘긴 목록의 버퍼를 큐에 돌려준다 — 프레임마다 큐가 새로 할당하지 않는다. 넘기는 동안 콜백이 새로 모았으면 그 큐를 둔다.
+        listInput.clear();
+        listText.clear();
+        if ( _listPendingInput.empty() )
+            _listPendingInput = std::move( listInput );
+        if ( _listPendingText.empty() )
+            _listPendingText = std::move( listText );
         return _bShouldClose == SW_FALSE;
     }
 

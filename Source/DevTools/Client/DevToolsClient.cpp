@@ -444,7 +444,7 @@ namespace sw
                 if ( ShaderRecompiler* const pRecompiler = pShaderHotReload != nullptr ? pShaderHotReload->findShaderRecompiler() : nullptr )
                 {
                     pRecompiler->update();
-                    if ( engine::getSubsystem<DebugKeyActionsSubsystem>().wasActionTriggered( hashed_string( InputMapDefaults::kReloadShadersAction ) ) )
+                    if ( engine::getSubsystem<DebugKeyActionsSubsystem>().wasActionTriggered( DebugKeyAction::ReloadShaders ) )
                     {
                         pRecompiler->triggerReloadAll();
                         SW_LOG_INFO_ID( "DevTools.ForceShaderReload", "%#: force shader reload", InputMapDefaults::kReloadShadersAction );

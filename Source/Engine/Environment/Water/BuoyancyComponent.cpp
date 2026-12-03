@@ -90,17 +90,17 @@ namespace sw
             const float3        center = bodyPosition + offset;
             WaterBodyComponent* pWater = WaterBodyComponent::findWaterAt( *pManager, center._x, center._z );
             float32             surfaceHeight{ 0.0f };
-            if ( pWater == nullptr || pWater->computeSurfaceHeight( center._x, center._z, surfaceHeight ) == false )
+            float3              flowVelocity{};
+            // 높이와 흐름을 한 번에 구한다 — 따로 물으면 기준면 찾기(강은 모든 구간)를 폰툰마다 한 번 더 했다.
+            if ( pWater == nullptr || pWater->computeSurfaceAndFlow( center._x, center._z, surfaceHeight, flowVelocity ) == false )
                 continue;
             const float32 fraction = pontoon.computeSubmergedFraction( surfaceHeight - center._y );
             if ( fraction <= 0.0f )
                 continue;
             ++_submergedPontoonCount;
-            const float32 buoyantForce = pontoon.computeBuoyantForce( fraction, _waterDensity, gravityMagnitude );
-            float3        flowVelocity{};
-            (void)pWater->computeFlowVelocity( center._x, center._z, flowVelocity ); // 같은 자리를 덮는 물이라 늘 참이다
-            const float3 pointVelocity = linearVelocity + angularVelocity.cross( offset ) - flowVelocity;
-            const float3 force         = up * buoyantForce - pointVelocity * ( _linearDrag * fraction );
+            const float32 buoyantForce  = pontoon.computeBuoyantForce( fraction, _waterDensity, gravityMagnitude );
+            const float3  pointVelocity = linearVelocity + angularVelocity.cross( offset ) - flowVelocity;
+            const float3  force         = up * buoyantForce - pointVelocity * ( _linearDrag * fraction );
             pScene->addImpulseAtPoint( body, force * fixedDeltaTime, center );
         }
     }

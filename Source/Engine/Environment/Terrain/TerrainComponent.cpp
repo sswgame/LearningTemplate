@@ -25,6 +25,7 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Format/FormatDesc.h"
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -41,6 +42,14 @@ namespace sw
             /** @brief `findEditedArea` 가 바뀐 청크 둘레로 더 넓히는 칸 수입니다. 높이 질의는 셀의 두 샘플을, 노멀은 그 이웃 샘플을 읽는다. */
             static constexpr uint32     kEditedAreaMarginCells = 2;
             static constexpr FormatDesc kStateFormat{ "TERS" };
+            /**
+             * @brief 위치로 지형을 찾는 색인 층입니다(`findTerrainAt`). 지형 하나가 항목 하나이자 사용자 하나다 — 질의는 정적 함수라 읽는 쪽을 셀 수 없다.
+             * @details 지형이 8 개보다 적으면 목록을 도는 편이 싸다. 언리얼 랜드스케이프도 섹션 좌표 → 컴포넌트 맵(`XYtoComponentMap`)으로 찾는다.
+             */
+            static constexpr SpatialGridLayerDesc kSpatialLayer{ "Terrain", WorldPlane::XZ, 8u };
+
+            /** @brief 색인 항목의 반 크기입니다. 항목은 오너 자리(지형 모서리) 둘레 상자라 크기의 긴 변만큼 덮어야 지형 전체가 든다. */
+            static float32 computeSpatialExtent( const float2& size ) { return MathUtil::max( MathUtil::max( size._x, size._y ), 0.0f ); }
 
             static const hashed_string& getLayerColorName( uint32 layerIndex )
             {
@@ -176,6 +185,7 @@ namespace sw
         , _bHolesWritten{ SW_FALSE }
         , _bResolutionReplaced{ SW_FALSE }
         , _loadedHeightfieldPath{}
+        , _spatialEntry{}
     {
         setCanEverTick( true );
     }
@@ -189,7 +199,10 @@ namespace sw
     void TerrainComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _pPrimitiveRegistry = &manager.getPrimitiveRegistry();
+        _pPrimitiveRegistry             = &manager.getPrimitiveRegistry();
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
+        _spatialEntry                   = grid.add( TerrainComponentInternal::kSpatialLayer, *this, *this, TerrainComponentInternal::computeSpatialExtent( _size ) );
+        grid.addLayerReader( TerrainComponentInternal::kSpatialLayer );
         if ( _heightfieldPath.empty() == false && isPostLoadPending() == false ) // 로드한 지형은 `onPostLoad` 가 한 번 짓는다
             (void)reloadTerrain();                                               // 실패는 안에서 알린다. 그리지 않을 뿐이다.
     }
@@ -199,7 +212,10 @@ namespace sw
         releaseChunks();
         _material.release();
         releaseCPUSplat();
-        _pPrimitiveRegistry = nullptr;
+        _pPrimitiveRegistry             = nullptr;
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
+        grid.remove( _spatialEntry );
+        grid.removeLayerReader( TerrainComponentInternal::kSpatialLayer );
         SceneComponent::onUnregister( manager );
     }
 
@@ -363,6 +379,9 @@ namespace sw
         _bHolesWritten       = false;
         _bResolutionReplaced = false;
         releaseCPUSplat(); // 칠한 것은 버리고 디스크 가중치로 다시 만든다
+        GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        if ( pManager != nullptr && _spatialEntry.isValid() ) // 크기가 바뀌면 프로퍼티 변경이 이 길로 다시 읽는다
+            pManager->getSubsystem<SceneSpatialGridSubsystem>().setExtent( _spatialEntry, TerrainComponentInternal::computeSpatialExtent( _size ) );
         if ( _heightfieldPath.empty() )
             return false;
 
@@ -1086,16 +1105,14 @@ namespace sw
 
     TerrainComponent* TerrainComponent::findTerrainAt( const GameObjectManager& manager, float32 worldX, float32 worldZ )
     {
-        for ( TerrainComponent* pTerrain : manager.getComponentRegistry().getAll<TerrainComponent>() )
+        return manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<TerrainComponent>( TerrainComponentInternal::kSpatialLayer, worldX, worldZ, manager.getComponentRegistry().getAll<TerrainComponent>(),
+                                                                                                [worldX, worldZ]( const TerrainComponent& terrain )
         {
-            if ( pTerrain->isPendingDestroy() || pTerrain->_heightfield.isValid() == false )
-                continue;
-            const float3 origin  = pTerrain->_heightfield.getOrigin();
-            const float2 size    = pTerrain->_heightfield.getSize();
-            const bool   bInside = origin._x <= worldX && worldX <= origin._x + size._x && origin._z <= worldZ && worldZ <= origin._z + size._y;
-            if ( bInside )
-                return pTerrain;
-        }
-        return nullptr;
+            if ( terrain._heightfield.isValid() == false )
+                return false;
+            const float3 origin = terrain._heightfield.getOrigin();
+            const float2 size   = terrain._heightfield.getSize();
+            return origin._x <= worldX && worldX <= origin._x + size._x && origin._z <= worldZ && worldZ <= origin._z + size._y;
+        } );
     }
 } // namespace sw
