@@ -599,9 +599,8 @@ namespace sw
          *          메시, 스프라이트, 카메라의 위치가 사라진다.
          *          `getPropertiesWithBase()` 는 기반 타입 먼저, 파생 타입이 같은 이름을 덮어쓰는 순서로
          *          평탄화하고 캐시하므로 중복으로 방출하지 않는다.
-         * @note 상속 체인을 부르는 쪽이 직접 순회하는 코드(`ComponentDefaultsSubsystem` 가 레벨마다 자기 XML
-         *       노드를 찾아 적용한다)는 false 가 맞다. true 를 주면 같은 값을 여러 노드에서
-         *       중복 적용한다.
+         * @note 상속 체인을 부르는 쪽이 직접 순회하는 코드(`ReflectionDocWriter` 가 타입마다 제 칸만 적는다)는
+         *       false 가 맞다. true 를 주면 같은 칸을 단계마다 거듭 돈다.
          */
         template <typename Func>
         void forEachProperty( Func&& func, bool bIncludeBase = false ) const

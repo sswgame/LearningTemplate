@@ -646,7 +646,7 @@ namespace sw
     void GameObject::attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, ComponentPoolEntry* pPoolEntry, bool bOverridesTick, TickGroup tickGroup, Duration tickInterval )
     {
         // id 는 매니저의 번호 공간(`ObjectIDAllocatorSubsystem` — 엔진의 씬들이 나눠 쓴다)이 준다. 상태를 되돌리는 로드 중이면 원래 ID 를 복원하고 공간을 그 뒤로 민다.
-        // 다른 일(이름 · 기본값 · 등록)보다 먼저여야 그 안에서 잡는 핸들(서브틱 등)도 이 ID 로 잡힌다.
+        // 다른 일(이름 · 등록)보다 먼저여야 그 안에서 잡는 핸들(서브틱 등)도 이 ID 로 잡힌다.
         uint64                      restoredComponentID = 0;
         const hashed_string         typeFqn             = pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{};
         ObjectIDAllocatorSubsystem& idSpace             = _pOwnerManager->getObjectIDAllocator();
@@ -663,7 +663,6 @@ namespace sw
 
         const hashed_string typeKey = pTypeInfo != nullptr ? pTypeInfo->_name : hashed_string{};
         pComp->setComponentName( typeKey );
-        pComp->applyTypeDefaults( pTypeInfo );
 
         // 삭제 예정 오브젝트에 붙으면 삭제 예정으로 시작한다(목록 · 버킷에 넣기 전에). "삭제 예정 오브젝트의 컴포넌트는 삭제 예정" 이라
         // 순회가 컴포넌트만 본다(`isPendingDestroy` 설명). 오브젝트를 파괴할 때 함께 해체되므로 지연 파괴 목록에는 넣지 않는다.

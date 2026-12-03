@@ -16,7 +16,6 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Object/Component/ComponentDefaultsSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"

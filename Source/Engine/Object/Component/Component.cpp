@@ -8,7 +8,6 @@
 
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/GameObjectHandle.h"
-#include "Engine/Object/Component/ComponentDefaultsSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
@@ -255,16 +254,6 @@ namespace sw
         , _listSubTick{}
         , _tickInterval{}
     {
-        // 여기서 기본값을 적용하지 않는다. 생성 중에는 객체가 아직 Component 라 가상
-        // `getTypeInfo()` 가 파생 타입이 아니라 기반 타입의 TypeInfo 를 내놓는다 — MeshComponent 를
-        // 만들어도 "Component" 이름으로 기본값을 찾게 된다.
-        //
-        // 실제 생성 경로는 타입을 아는 쪽이 이미 올바르게 넘겨 준다.
-        // `GameObject::addComponent<T>` 와 `GameObjectManager` 의 이름 기반 생성이 둘 다
-        // `applyTypeDefaults( 파생 TypeInfo )` 를 부른다.
-        //
-        // 기반 타입 노드(`<SceneComponent>` 같은)도 기본값을 가질 수 있으므로, 상속 체인을
-        // 루트 → 파생 순서로 적용하는 일은 `ComponentDefaultsSubsystem::apply` 가 맡는다.
     }
 
     void Component::onBeginPlay()
@@ -538,13 +527,6 @@ namespace sw
             { onPropertyChanged( prop._name ); }, true );
         }
         onPostLoad();
-    }
-
-    void Component::applyTypeDefaults( const TypeInfo* pTypeInfo )
-    {
-        // 기본값은 엔진 범위의 `ComponentDefaultsSubsystem` 가 든다. 서비스가 묶이지 않은 곳(서비스 없는 도구 · 테스트)은 기본값 없이 만든다.
-        if ( pTypeInfo != nullptr && engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<ComponentDefaultsSubsystem>().apply( this, *pTypeInfo );
     }
 
     void Component::setActive( bool bActive )

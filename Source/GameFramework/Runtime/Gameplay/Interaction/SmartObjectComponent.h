@@ -89,7 +89,7 @@ namespace sw
         void setSmartObjectID( const hashed_string& id );
         /** @brief 지금 쓰는 정의의 id 입니다(테이블의 `<SmartObject id>` 이거나 `setDefinition` 으로 넣은 정의의 id). 정의가 없으면 비어 있습니다. */
         hashed_string getDefinitionID() const;
-        /** @brief 상호작용 테이블 경로를 바꾸고 다시 찾습니다. 비어 있으면 공용 기본 테이블을 씁니다. */
+        /** @brief 상호작용 테이블 경로를 바꾸고 다시 찾습니다. 비어 있으면 정의를 찾지 않고 오류를 남깁니다(대신 쓸 기본 테이블은 없습니다). */
         void setCatalogPath( string_view path );
         /** @brief 슬롯을 차지합니다. */
         [[nodiscard]] bool claimSlot( const GameObject& claimant, int32 slot );

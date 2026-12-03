@@ -14,7 +14,6 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Network/GameNetSessionSubsystem.h"
 #include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Object/Component/ComponentDefaultsSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Scene/Scene.h"
@@ -333,10 +332,6 @@ namespace sw
 
     bool GameInstance::loadGameSettings()
     {
-        // 컴포넌트 기본값 경로의 주인은 엔진 범위의 `ComponentDefaultsSubsystem` 다(정적 칸을 두지 않는다). 선택 조회: 엔진 서비스 없이 도는 하네스에서는 기본값을 쓰지 않는다.
-        ComponentDefaultsSubsystem* const pComponentDefaults = game::findSubsystem<ComponentDefaultsSubsystem>();
-        if ( pComponentDefaults != nullptr )
-            pComponentDefaults->setPath( _gamePack.resolve( constant::path::kGameSettingsFile ) );
         if ( _gamePack.load( constant::path::kGameSettingsFile ) == false )
             return false;
         // 개발 구성의 실행 인자 덮어쓰기(로컬 수신기 · 로컬 서버로 끝점을 돌린다)가 서비스로 걸기 전에 고친다. 배포에는 창구가 없다.
