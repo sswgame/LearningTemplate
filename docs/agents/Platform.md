@@ -1,19 +1,19 @@
 # 플랫폼 대상: Android · 웹(WebGPU)
 
-Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 고르지 않는다). 웹은 WebGPU 하나, bindless 가 없어 DX11 과 같은 고정 슬롯 모델. 대상이 못 주는 것은 능력 깃발(`RHICapabilities`) · 형식 대체 · 쿠킹 변형으로 가르고, 필수인데 없으면 오류로 멈춘다. 외부 API 는 `source-driven-development` 로 그 판의 명세를 먼저 본다.
+Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 고르지 않는다). 웹은 WebGPU 하나이고 bindless 가 없어 DX11 과 같은 고정 슬롯 모델이다. 대상이 못 주는 것은 능력 깃발(`RHICapabilities`) · 형식 대체 · 쿠킹 변형으로 가르고, 필수인데 없으면 오류로 멈춘다. 외부 API 는 `source-driven-development` 로 그 판의 명세를 먼저 본다.
 
 범위: Android 지원, iOS 제외, 웹은 최신 브라우저 WebGPU 만(WebGL2 없음), wasm32(memory64 는 Safari 미지원), 콘솔은 갈래를 만들지도 막지도 않는다.
 
 ## 규칙
 
-- **웹 제약은 웹 깃발로만.** 웹이 못 하는 것은 능력 깃발 · 플랫폼 사슬 설정 값 · 쿠킹 변형(`CookContract.json` 백엔드 줄) 가운데 하나로 웹만 가른다. `SW_PLATFORM_WEB` 컴파일 갈래는 최후 수단. 공용 상수 · 셰이더 · 예산을 웹 한도에 맞춰 낮추지 않는다.
-- 새 GPU 기능(64 비트 · 실수 · 텍스처 아토믹, 웨이브 연산 등)을 웹 때문에 막지 않는다 — 능력 깃발로 웹(과 못 주는 장치)만 다른 길로 보내고 아래 표에 줄을 더한다.
-- 브라우저는 DOM 콜백 안에서 GPU 를 기다릴 수 없다(JSPI 는 `main` 의 스택만 멈춘다) — 창 콜백은 값만 적고 프레임이 처리하며, 새 `waitIdle` 을 두지 않는다. 씬 활성화 · 핫 리로드 · 캡처는 `flushRenderThread` + 펜스 지연 해제, 도구 · 수명 길은 `RHIWaitIdleReason` 을 붙인다(시나리오 `empty/noidlewait` · `editor/assetcascade` 가 `RHI.GPUIdleWaits` 를 본다). 되읽기는 늘 `mapAsync` 콜백.
-- 웹 장치는 만든 스레드에서만 쓴다 — `_bParallelCommandRecording` · `_bThreadSafeResourceCreation` 거짓, 렌더 스레드를 띄우지 않는다(`gv_useRenderThread` 기본값은 플랫폼 사슬로).
-- 네트워크는 IPv6 를 지원한다: 서버 `_listenAddress="::"` 는 이중 스택, 클라이언트는 서버 주소의 군으로 연다, 이름은 A 먼저 없으면 AAAA(`PlatformSocketUtil::resolveAddress`).
-- Android 팩은 APK `assets/Packs` 에 **압축하지 않고** 담는다(fd + 구간으로 읽는다 — 압축된 파일은 오류). GameActivity 로 바꾸지 않는다(액티비티 수명 · 글루 전체가 바뀐다).
-- 크기 · 회전 · 수명 이벤트는 `CallbackInputWindow::applyPlatformResize` 한 곳으로 모은다. 안전 여백은 `GenericWindow::getSafeAreaInsets`, 화면 태그(`screen.compact` · `orientation.portrait`) 규칙은 `UIScaleSettings::makeScreenTags` 한 곳(UI 문서도 리소스 글 한 길로 읽어야 `_when` 이 풀린다).
-- pre-rotation 은 스왑체인에 쓰는 그리기(Present · Canvas · 개발 겹치기)만 돌린다. 대상 회전은 `IRHIDevice::findTargetTransform` 하나가 정하고, 렌더 영역은 `RHISurfaceRotation::getPhysicalExtent`, 뷰포트는 `mapLogicalViewport`, 가위는 `mapLogicalRect`(명령 목록은 실제 방향 형식 `RHIViewport` · `RHIScissorRect` 만 받는다), 클립 위치는 `CommonMath::rotateClipToSurface` 를 거친다. 다른 패스는 논리 크기로 그린다. 스왑체인은 회전 · 크기가 정말 바뀌었을 때만 다시 만든다. 터치 대상은 `_minTouchTargetSize`(48)까지 넓혀 고른다(`UIEventRouter::hitTestTouch`).
+- **웹 제약은 웹 깃발로만.** 웹이 못 하는 것은 능력 깃발 · 플랫폼 사슬 설정 값 · 쿠킹 변형(`CookContract.json` 백엔드 줄) 가운데 하나로 웹만 가른다. `SW_PLATFORM_WEB` 컴파일 갈래는 최후 수단이다. 공용 상수 · 셰이더 · 예산을 웹 한도에 맞춰 낮추지 않는다.
+- 새 GPU 기능(64 비트 · 실수 · 텍스처 아토믹, 웨이브 연산 등)을 웹 때문에 막지 않는다. 능력 깃발로 웹(과 못 주는 장치)만 다른 길로 보내고 아래 표에 줄을 더한다.
+- 브라우저는 DOM 콜백 안에서 GPU 를 기다릴 수 없다(JSPI 는 `main` 의 스택만 멈춘다). 창 콜백은 값만 적고 프레임이 처리하며, 새 `waitIdle` 을 두지 않는다. 씬 활성화 · 핫 리로드 · 캡처는 `flushRenderThread` + 펜스 지연 해제, 도구 · 수명 길은 `RHIWaitIdleReason` 을 붙인다(시나리오 `empty/noidlewait` · `editor/assetcascade` 가 `RHI.GPUIdleWaits` 를 본다). 되읽기는 늘 `mapAsync` 콜백.
+- 웹 장치는 만든 스레드에서만 쓴다: `_bParallelCommandRecording` · `_bThreadSafeResourceCreation` 거짓, 렌더 스레드를 띄우지 않는다(`gv_useRenderThread` 기본값은 플랫폼 사슬로).
+- 네트워크는 IPv6 를 지원한다. 서버 `_listenAddress="::"` 는 이중 스택, 클라이언트는 서버 주소의 군으로 열고, 이름은 A 먼저 없으면 AAAA(`PlatformSocketUtil::resolveAddress`).
+- Android 팩은 APK `assets/Packs` 에 **압축하지 않고** 담는다(fd + 구간으로 읽는다, 압축된 파일은 오류). GameActivity 로 바꾸지 않는다(액티비티 수명 · 글루 전체가 바뀐다).
+- 크기 · 회전 · 수명 이벤트는 `CallbackInputWindow::applyPlatformResize` 한 곳으로 모은다. 안전 여백은 `GenericWindow::getSafeAreaInsets`, 화면 태그(`screen.compact` · `orientation.portrait`) 규칙은 `UIScaleSettings::makeScreenTags` 한 곳이다(UI 문서도 리소스 글 한 길로 읽어야 `_when` 이 풀린다).
+- pre-rotation 은 스왑체인에 쓰는 그리기(Present · Canvas · 개발 겹치기)만 돌린다. 대상 회전은 `IRHIDevice::findTargetTransform` 하나가 정한다. 렌더 영역은 `RHISurfaceRotation::getPhysicalExtent`, 뷰포트는 `mapLogicalViewport`, 가위는 `mapLogicalRect`(명령 목록은 실제 방향 `RHIViewport` · `RHIScissorRect` 만 받는다), 클립 위치는 `CommonMath::rotateClipToSurface` 를 거친다. 다른 패스는 논리 크기로 그린다. 스왑체인은 회전 · 크기가 정말 바뀌었을 때만 다시 만든다. 터치 대상은 `_minTouchTargetSize`(48)까지 넓혀 고른다(`UIEventRouter::hitTestTouch`).
 - 교차 빌드 쿠킹은 호스트 개발 빌드(`SW_HOST_BUILD_DIR`, 기본 `build/Ninja-Release`)의 App 이 `<교차 빌드>/Bin/Packs` 에 굽는다.
 - 셰이더 쿠커는 Tint 를 라이브러리로 링크하지 않고 `dawn[tint-tools]` 실행 파일만 쓴다(`sw_copy_tint_tool`). SDK 판은 `search_paths.defaults.json` · `vcpkg.json` 이 정본이다(`platform_sdk.py web` · `android`).
 - APK: `py -3 -m Scripts package --platform Android`(값은 `Config/Environment/android_package.json`). Android 명령줄: `adb shell am start -n <패키지>/android.app.NativeActivity --es args "-scenario empty/noidlewait"`.
@@ -37,7 +37,7 @@ Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 �
 | `R32G32B32_FLOAT` 텍스처 | 없으면 RGBA32F 로 펴서 올린다(`Texture2D::expandToFourChannels`) | 같음 |
 | 블록 압축 | 쿠킹이 모든 대상 묶음(ASTC · ETC2)을 굽고 실행이 장치가 되는 첫 묶음을 고른다(`selectFamily`) | BC · ASTC · ETC2, 셋 다 없으면 오류 |
 | `R32_FLOAT` 선형 샘플 | 선택 | `float32-filterable` 필수 |
-| 깊이 형식 · 되읽기 · 샘플 | `selectDepthFormat` | `depth32float-stencil8` 없으면 깊이 되읽기 `Rejected`; 깊이 샘플은 `prepareTextureForShaderRead` 가 채운 R32 사본만 |
+| 깊이 형식 · 되읽기 · 샘플 | `selectDepthFormat` | `depth32float-stencil8` 없으면 깊이 되읽기 `Rejected`, 깊이 샘플은 `prepareTextureForShaderRead` 가 채운 R32 사본만 |
 | 멀티 드로우 · 와이어프레임 · 지오메트리 · 테셀레이션 | 장치 값 | 능력 깃발 거짓, 그런 PSO 는 오류 |
 | 간접 첫 인스턴스 · 타임스탬프 | 코어 | `indirect-first-instance` 필수, `timestamp-query` 는 패스 경계에서만 |
 
@@ -51,10 +51,10 @@ Android 는 Vulkan 1.2 + 디스크립터 인덱싱 필수(없으면 장치를 �
 | 디스크립터 인덱싱 | 1.2 기능 다섯과 update-after-bind 한도(텍스처 · RW 텍스처 배열 크기) | 기능은 `isBindlessCapable`, 한도는 `VulkanPhysicalDeviceProbe` |
 | 컴퓨트 그룹 | `maxComputeWorkGroupInvocations` · `maxComputeWorkGroupSize[0]` 256 이상 | `VulkanPhysicalDeviceProbe` |
 | 단계당 저장 버퍼 | `kSRVSlotCount + kComputeUAVSlotCount`(21) 이상 | `VulkanPhysicalDeviceProbe` |
-| 동적 UBO(상수 칸) | `maxDescriptorSetUniformBuffersDynamic` · `maxDescriptorSetUpdateAfterBindUniformBuffersDynamic` 이 `kConstantBufferSlotCount`(5 — 명세 최솟값 8 안) 이상, `minUniformBufferOffsetAlignment` 가 256 을 나눈다 | `VulkanPhysicalDeviceProbe` |
+| 동적 UBO(상수 칸) | `maxDescriptorSetUniformBuffersDynamic` · `maxDescriptorSetUpdateAfterBindUniformBuffersDynamic` 이 `kConstantBufferSlotCount`(5, 명세 최솟값 8 안) 이상, `minUniformBufferOffsetAlignment` 가 256 을 나눈다 | `VulkanPhysicalDeviceProbe` |
 | 푸시 상수 · 색 첨부 수 | `kRootConstantDwords × 4` 바이트, `maxColorAttachments` 8 | `VulkanPhysicalDeviceProbe` |
 | 버퍼 · 텍스처 · groupshared 크기 | `RHIDeviceLimits::kMin*`(명세 최솟값 = Android Baseline 2022) | `RHIDeviceLimits::findBelowFloor`. 장치 실제 값을 넘는 생성은 `IRHIDevice` 가 거절한다 |
 | 간접 첫 인스턴스 · 압축 형식 · 색 첨부 형식 | `drawIndirectFirstInstance`, ASTC 또는 ETC2, `R16G16_SNORM` · `R16G16_SFLOAT` 첨부 | 기능 표 · `selectFamily` · `hasRequiredColorAttachments` |
 
-- 필수 기능을 더하려면 근거 두 가지를 커밋 메시지에 적는다. gpuinfo.org 의 Android 보고에서 그 기능 · 한도를 가진 장치가 95 % 이상이라는 수치, 그리고 Android Baseline 프로필(AVP)이 요구한다는 근거(요구하지 않으면 그 이유). 못 미치면 필수로 두지 말고 능력 깃발로 가른다.
+- 필수 기능을 더하려면 근거 두 가지를 커밋 메시지에 적는다: gpuinfo.org 의 Android 보고에서 그 기능 · 한도를 가진 장치가 95 % 이상이라는 수치, 그리고 Android Baseline 프로필(AVP)이 요구한다는 근거(요구하지 않으면 그 이유). 못 미치면 필수로 두지 말고 능력 깃발로 가른다.
 - 필수가 아닌 모바일 차이는 능력 깃발로 가른다: `_bDrawIndirectCount`(압축 구간) · `_bFastIndirectDraw`(Mali Job Manager 세대는 거짓) · `_bTileBasedRenderer`(2 단계 가림을 끈다) · `_bLazilyAllocatedMemory` · `_bFragmentShadingRate` · `_bRasterOrderAttachmentAccess`.
