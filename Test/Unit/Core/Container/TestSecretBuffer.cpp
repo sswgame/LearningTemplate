@@ -79,6 +79,57 @@ SW_TEST_CASE( SecretBufferTest, WriteInPlaceThenTruncate )
     SW_EXPECT_EQUAL( size_t( 2 ), buffer.size() );
 }
 
+/**
+ * @brief [SecretBufferTest] 쓰기용 `data` 로 크기 안을 제자리에서 고친 바이트가 앞 덜기 · 잘라 내기를 지나도 그대로이고, 비우기는 용량을 두며 빈 버퍼를 옮겨 담으면 블록을 놓는다
+ *        (WebSocket 해독기가 가리개를 벗기고, 연결의 보내기 버퍼가 64 KiB 를 넘으면 놓는다)
+ */
+SW_TEST_CASE( SecretBufferTest, WritableDataSurvivesConsumeAndTruncate )
+{
+    SecretBuffer buffer;
+    buffer.append( "HEADxyz!tail" );
+    uint8* const pBytes = buffer.data();
+    for ( size_t index = 4; index < 7; ++index )
+    {
+        pBytes[index] = static_cast<uint8>( pBytes[index] - 'a' + 'A' );
+    }
+    buffer.consumeFront( 4 );
+    SW_EXPECT_EQUAL( string( "XYZ!tail" ), string( buffer.view() ) );
+    buffer.truncate( 3 );
+    SW_EXPECT_EQUAL( string( "XYZ" ), string( buffer.view() ) );
+
+    const size_t capacity = buffer.capacity();
+    SW_EXPECT_TRUE( capacity >= 12 );
+    buffer.wipe();
+    SW_EXPECT_EQUAL( capacity, buffer.capacity() );
+    buffer = SecretBuffer{};
+    SW_EXPECT_EQUAL( size_t( 0 ), buffer.capacity() );
+}
+
+/**
+ * @brief [SecretBufferTest] 받기 버퍼는 읽은 앞부분이 절반 이상일 때만 덜어 내고, 덜어 낸 뒤에도 안 읽은 바이트 · 제자리에서 고친 바이트가 그대로다
+ *        (`StreamFrameDecoder` · `WebSocketFrameDecoder` 가 함께 쓴다)
+ */
+SW_TEST_CASE( SecretBufferTest, ReceiveBufferCompactsAfterHalfIsRead )
+{
+    SecretReceiveBuffer buffer;
+    const uint8         arrFirst[] = { 'a', 'b', 'c', 'd', 'e', 'f' };
+    buffer.append( arrFirst, sizeof( arrFirst ) );
+    buffer.markRead( 2 );
+    buffer.getUnreadData()[0] = 'C'; // 제자리 쓰기(가리개 벗기기)
+    const uint8 arrSecond[] = { 'g' };
+    buffer.append( arrSecond, 1 ); // 읽은 2 < 6 의 절반 — 덜지 않는다
+    SW_REQUIRE_EQUAL( size_t( 5 ), buffer.getUnreadSize() );
+    SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), "Cdefg", 5 ) == 0 );
+
+    buffer.markRead( 3 );
+    buffer.append( arrSecond, 1 ); // 읽은 5 ≥ 7 의 절반 — 덜고 남은 "fg" 를 앞으로 민다
+    SW_REQUIRE_EQUAL( size_t( 3 ), buffer.getUnreadSize() );
+    SW_EXPECT_TRUE( Memory::compare( buffer.getUnreadData(), "fgg", 3 ) == 0 );
+
+    buffer.markRead( 100 ); // 남은 것보다 크면 남은 것 전부
+    SW_EXPECT_EQUAL( size_t( 0 ), buffer.getUnreadSize() );
+}
+
 /** @brief [SecretBufferTest] 맞바꾸기는 블록만 바꿔 든다. 받는 아레나와 꺼내는 아레나가 번갈아 용량을 다시 쓴다(게임 서비스 엔드포인트의 받은 프레임) */
 SW_TEST_CASE( SecretBufferTest, SwapExchangesBlocksWithoutCopies )
 {

@@ -119,11 +119,47 @@ namespace sw
         }
 
         const uint8* data() const { return _bytes.data(); }
-        size_t       size() const { return _bytes.size(); }
-        bool         empty() const { return _bytes.empty(); }
-        string_view  view() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
+        /** @brief 크기 안을 제자리에서 고쳐 쓸 자리입니다(WebSocket 가리개 벗기기). 크기 밖으로는 쓰지 않으니 놓는 바이트가 생기지 않는다. */
+        uint8*      data() { return _bytes.data(); }
+        size_t      size() const { return _bytes.size(); }
+        size_t      capacity() const { return _bytes.capacity(); }
+        bool        empty() const { return _bytes.empty(); }
+        string_view view() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
 
     private:
         vector<uint8> _bytes{};
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class SecretReceiveBuffer
+     * @brief 받은 바이트를 뒤에 붙이고 앞에서 읽어 가는 버퍼입니다(프레임 해독기 `StreamFrameDecoder` · `WebSocketFrameDecoder`).
+     * @details 읽은 앞부분은 크기의 절반 이상일 때만 덜어 낸다. 받을 때마다 당기면 작은 조각이 이어질 때 남은 바이트를 거듭 옮겨 O(n²) 다.
+     *          남는 바이트는 프레임 하나보다 작으니 버퍼는 프레임 두 개 크기를 넘지 않는다. 덜고 늘고 사라질 때 지우기는 `SecretBuffer` 가 맡는다.
+     */
+    class SecretReceiveBuffer
+    {
+    public:
+        void append( const uint8* pData, size_t size )
+        {
+            if ( _readOffset > 0 && _readOffset * 2 >= _bytes.size() )
+            {
+                _bytes.consumeFront( _readOffset );
+                _readOffset = 0;
+            }
+            _bytes.append( pData, size );
+        }
+        /** @brief 앞 @p size 바이트를 읽었다고 표시합니다. 남은 것보다 크면 남은 것 전부입니다. */
+        void markRead( size_t size ) { _readOffset += size < getUnreadSize() ? size : getUnreadSize(); }
+
+        const uint8* getUnreadData() const { return _bytes.data() + _readOffset; }
+        uint8*       getUnreadData() { return _bytes.data() + _readOffset; }
+        size_t       getUnreadSize() const { return _bytes.size() - _readOffset; }
+
+    private:
+        SecretBuffer _bytes{};
+        size_t       _readOffset{ 0 };
     };
 } // namespace sw

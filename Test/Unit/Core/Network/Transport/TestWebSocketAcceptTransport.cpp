@@ -232,6 +232,22 @@ SW_TEST_CASE( WebSocketProtocolTest, DecoderReadsManyFramesAndTrickle )
     SW_EXPECT_EQUAL( 6, static_cast<int32>( expectedValue ) );
 }
 
+/** @brief [WebSocketProtocolTest] 서버 프레임 머리의 길이는 125 까지 한 바이트, 65535 까지 126 + 16 비트, 그 위는 127 + 64 비트(네트워크 순서)다(RFC 6455 5.2). */
+SW_TEST_CASE( WebSocketProtocolTest, AppendFrameWritesExtendedLengths )
+{
+    const vector<uint8> payload( 70000, static_cast<uint8>( 0x5A ) );
+    SecretBuffer        frame;
+    WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), 200 );
+    SW_REQUIRE_EQUAL( size_t( 4 + 200 ), frame.size() );
+    SW_EXPECT_TRUE( frame.data()[0] == 0x82 && frame.data()[1] == 126 && frame.data()[2] == 0x00 && frame.data()[3] == 0xC8 );
+    frame.wipe();
+    WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), 70000 );
+    SW_REQUIRE_EQUAL( size_t( 10 + 70000 ), frame.size() );
+    const uint8 arrExpectedHead[10] = { 0x82, 127, 0, 0, 0, 0, 0, 0x01, 0x11, 0x70 };
+    SW_EXPECT_TRUE( Memory::compare( frame.data(), arrExpectedHead, sizeof( arrExpectedHead ) ) == 0 );
+    SW_EXPECT_TRUE( frame.data()[10] == 0x5A && frame.data()[frame.size() - 1] == 0x5A );
+}
+
 /**
  * @brief [WebSocketBenchTest] 서버 프레임 1 만 개 쓰기(재사용 버퍼에 `appendFrame`)와 가린 클라이언트 프레임 1 만 개 읽기(조각 4 개씩 나눠 `append` · `next`)의 비용입니다. 값을 로그(`WebSocketBenchTest.FrameCodecCost`)로 남긴다.
  * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=WebSocketBenchTest.*` 5 번, 중앙값. 값은 프레임 1000 개의 ns 다.
@@ -245,27 +261,27 @@ SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledRe
     vector<uint8>          payload( static_cast<size_t>( kPayloadSize ), static_cast<uint8>( 0x5A ) );
     uint64                 checksum = 0;
 
-    // 보내기마다 새 벡터(옛 `sendFrameLocked`)와 연결의 재사용 버퍼(지금)를 같은 실행에서 견준다.
+    // 보내기마다 새 버퍼(옛 `sendFrameLocked`)와 연결의 재사용 버퍼(지금 — 보낸 뒤 지운다)를 같은 실행에서 견준다.
     const Stopwatch freshWatch;
     for ( int32 round = 0; round < kRoundCount; ++round )
     {
         for ( int32 index = 0; index < kFrameCount; ++index )
         {
-            vector<uint8> fresh;
+            SecretBuffer fresh;
             WebSocketProtocol::appendFrame( fresh, WebSocketFrameKind::Binary, payload.data(), kPayloadSize );
             checksum += fresh.size();
         }
     }
     const int64     freshNanos = freshWatch.getElapsed().toNanoseconds();
-    vector<uint8>   frame;
+    SecretBuffer    frame;
     const Stopwatch reusedWatch;
     for ( int32 round = 0; round < kRoundCount; ++round )
     {
         for ( int32 index = 0; index < kFrameCount; ++index )
         {
-            frame.clear();
             WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), kPayloadSize );
             checksum += frame.size();
+            frame.wipe();
         }
     }
     const int64 reusedNanos = reusedWatch.getElapsed().toNanoseconds();
@@ -326,11 +342,12 @@ SW_TEST_CASE( WebSocketAcceptTransportTest, UpgradesAndUnwrapsFrames )
     { return rig._serverRecorder.copyReceived().size() == 5; } ) );
     SW_EXPECT_TRUE( rig._serverRecorder.copyReceived() == ( vector<uint8>{ 1, 2, 3, 4, 5 } ) );
 
-    const string  expectedHead = WebSocketProtocol::makeUpgradeResponse( "dGhlIHNhbXBsZSBub25jZQ==" );
-    vector<uint8> expected( expectedHead.begin(), expectedHead.end() );
-    WebSocketProtocol::appendFrame( expected, WebSocketFrameKind::Binary, arrEarly, 2 );
+    SecretBuffer expectedBytes;
+    expectedBytes.append( WebSocketProtocol::makeUpgradeResponse( "dGhlIHNhbXBsZSBub25jZQ==" ) );
+    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameKind::Binary, arrEarly, 2 );
     const uint8 arrPing[] = { 9 };
-    WebSocketProtocol::appendFrame( expected, WebSocketFrameKind::Pong, arrPing, 1 );
+    WebSocketProtocol::appendFrame( expectedBytes, WebSocketFrameKind::Pong, arrPing, 1 );
+    const vector<uint8> expected( expectedBytes.data(), expectedBytes.data() + expectedBytes.size() );
     SW_REQUIRE_TRUE( rig.runUntil( [&]()
     { return rig._clientRecorder.copyReceived().size() >= expected.size(); } ) );
     SW_EXPECT_TRUE( rig._clientRecorder.copyReceived() == expected );
