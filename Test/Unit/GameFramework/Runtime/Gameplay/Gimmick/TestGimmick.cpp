@@ -242,15 +242,15 @@ SW_TEST_CASE( GimmickTest, RaisedOutputsKeepStepOrderAcrossSteps )
     GimmickDef def;
     (void)def.addNode( hashed_string( "a" ), hashed_string( "Trigger" ) );
     (void)def.addNode( hashed_string( "b" ), hashed_string( "Trigger" ) );
-    (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) ); // 펄스 목록에 이름이 없는 노드는 건너뛴다
+    (void)def.addNode( hashed_string( "g" ), hashed_string( "And" ) ); // 펄스 목록에서 무효 값인 노드는 건너뛴다
     Gimmick           circuit;
     ValidationContext issues;
     SW_REQUIRE_TRUE( circuit.populate( def, registry, issues ) );
-    const int32           a = circuit.findNode( hashed_string( "a" ) ).value();
-    const int32           b = circuit.findNode( hashed_string( "b" ) ).value();
-    vector<hashed_string> listPort( static_cast<size_t>( circuit.getNodeCount() ) );
-    listPort[static_cast<size_t>( a )] = hashed_string( "Out" );
-    listPort[static_cast<size_t>( b )] = hashed_string( "Out" );
+    const int32   a = circuit.findNode( hashed_string( "a" ) ).value();
+    const int32   b = circuit.findNode( hashed_string( "b" ) ).value();
+    vector<int32> listPort( static_cast<size_t>( circuit.getNodeCount() ), constant::invalid_index::kInt32 );
+    listPort[static_cast<size_t>( a )] = circuit.resolveOutput( a, hashed_string( "Out" ) ).value();
+    listPort[static_cast<size_t>( b )] = circuit.resolveOutput( b, hashed_string( "Out" ) ).value();
 
     vector<int32> listRaised;
     const float32 arrA[] = { 0.0f, 1.0f, 1.0f };
@@ -872,6 +872,28 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheObjectState )
     pRestored->restoreCheckpoint();
     SW_EXPECT_EQUAL( checkpointHash, record._pGimmick->getCircuit().computeStateHash() );
     SW_EXPECT_EQUAL( checkpointHash, pRestored->getCircuit().computeStateHash() );
+}
+
+/**
+ * @brief [GimmickTest] 작동기가 읽는 출력 포트 번호는 다시 지을 때마다 새로 푼다 — 같은 노드 자리에 출력 표가 다른 종류가 오면 새 종류의 포트를 읽는다
+ * @details 처음 회로의 0 번 노드는 Hazard(펄스 출력 OnDamageTick 이 포트 2), 다시 지은 회로의 0 번 노드는 Enable(Enabled 가 포트 0)이다. 옛 번호를 쥐고 있으면 꺼진 포트 2 를 읽어 문을 켜지 못한다.
+ */
+SW_TEST_CASE( GimmickTest, ActuatorOutputPortRelinksAfterRebuild )
+{
+    GameObjectManager manager;
+    GameObject*       pOwner = manager.createGameObject( hashed_string( "Panel" ) );
+    GameObject*       pDoor  = manager.createGameObject( hashed_string( "Door" ) );
+    pDoor->setActive( false );
+    pOwner->addComponent<GimmickTriggerComponent>();
+    GimmickComponent* pGimmick = pOwner->addComponent<GimmickComponent>();
+    pGimmick->addNode( hashed_string( "hazard" ), hashed_string( "Hazard" ), "" );
+    SW_REQUIRE_TRUE( pGimmick->rebuild() );
+
+    pGimmick->clearCircuit();
+    pGimmick->addNode( hashed_string( "enable" ), hashed_string( "Enable" ), "startEnabled=1", pDoor->getHandle() );
+    SW_REQUIRE_TRUE( pGimmick->rebuild() );
+    manager.beginPlay(); // 시작이 작동기를 한 번 적용한다
+    SW_EXPECT_TRUE( pDoor->isActive() );
 }
 
 /** @brief [GimmickTest] 롤백 · 넷 묶음(`GimmickStateSnapshot`)도 체크포인트를 실어, 바이트로 옮겨 적용한 회로의 `restoreCheckpoint` 가 기록과 같은 자리로 간다 */

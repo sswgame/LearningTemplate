@@ -69,14 +69,14 @@ namespace sw
                 }
             }
 
-            /** @brief 라이트 세기를 바꿉니다. 컴포넌트 상태를 바꾸므로 틱 뒤로 미룹니다. */
-            static void applyLight( const Gimmick& circuit, int32 node, GimmickParamSlot intensityParam, GameObjectManager& manager, GameObject& target, const GimmickRestPose& pose )
+            /** @brief 라이트 세기를 바꿉니다. @p litPort 는 `Lit` 출력의 포트 번호(`linkParams`)입니다. 컴포넌트 상태를 바꾸므로 틱 뒤로 미룹니다. */
+            static void applyLight( const Gimmick& circuit, int32 node, int32 litPort, GimmickParamSlot intensityParam, GameObjectManager& manager, GameObject& target,
+                                    const GimmickRestPose& pose )
             {
                 LightComponent* pLight = target.getComponent<LightComponent>();
                 if ( pLight == nullptr )
                     return;
-                static const hashed_string litPort( "Lit" );
-                const float32              intensity = circuit.getOutput( node, litPort ) ? pose._intensity * circuit.getParamNumber( intensityParam ) : 0.0f;
+                const float32 intensity = circuit.getOutput( node, litPort ) ? pose._intensity * circuit.getParamNumber( intensityParam ) : 0.0f;
                 if ( pLight->getIntensity() == intensity )
                     return;
                 const TComponentHandle<LightComponent> light{ pLight };
@@ -89,11 +89,10 @@ namespace sw
                 } );
             }
 
-            /** @brief 대상을 켜고 끕니다. 회로 주인은 끄지 않습니다. 활성 상태 변경은 틱 뒤로 미룹니다. */
-            static void applyEnable( const Gimmick& circuit, int32 node, GameObjectManager& manager, GameObject& target, const GameObject* pOwner )
+            /** @brief 대상을 켜고 끕니다. @p enabledPort 는 `Enabled` 출력의 포트 번호입니다. 회로 주인은 끄지 않습니다. 활성 상태 변경은 틱 뒤로 미룹니다. */
+            static void applyEnable( const Gimmick& circuit, int32 node, int32 enabledPort, GameObjectManager& manager, GameObject& target, const GameObject* pOwner )
             {
-                static const hashed_string enabledPort( "Enabled" );
-                const bool                 bEnabled = circuit.getOutput( node, enabledPort );
+                const bool bEnabled = circuit.getOutput( node, enabledPort );
                 if ( target.isActive() == bEnabled || &target == pOwner )
                     return;
                 const GameObjectHandle object   = target.getHandle();
@@ -162,24 +161,24 @@ namespace sw
 
     const GimmickComponent::BindingInfo* GimmickComponent::findBinding( const hashed_string& kind )
     {
-        // 매개변수 이름은 `GimmickNodeRegistry::registerBuiltinKinds` 의 선언과 같아야 한다. 어긋나면 `linkParams` 가 회로를 멈춘다.
+        // 매개변수 · 출력 이름은 `GimmickNodeRegistry::registerBuiltinKinds` 의 선언과 같아야 한다. 어긋나면 `linkParams` 가 회로를 멈춘다.
         static constexpr BindingInfo kArrBinding[] = {
-            {       "Volume",        Binding::Volume,             { nullptr, nullptr }},
-            {"PressurePlate", Binding::PressurePlate,             { nullptr, nullptr }},
-            {        "Laser",         Binding::Laser,         { "direction", "range" }},
-            {    "Proximity",     Binding::Proximity,              { "tag", "planar" }},
-            {       "Damage",        Binding::Damage,             { nullptr, nullptr }},
-            {  "Interaction",   Binding::Interaction,             { nullptr, nullptr }},
-            {       "Signal",        Binding::Signal,             { nullptr, nullptr }},
-            {         "Door",          Binding::Door, { "openOffset", "openRotation" }},
-            {        "Mover",         Binding::Mover,       { "faceForward", nullptr }},
-            {     "Elevator",      Binding::Elevator,              { "axis", nullptr }},
-            {      "Rotator",       Binding::Rotator,              { "axis", nullptr }},
-            {      "Spawner",       Binding::Spawner,           { "prefab", "offset" }},
-            {       "Hazard",        Binding::Hazard,            { "damage", nullptr }},
-            {        "Light",         Binding::Light,         { "intensity", nullptr }},
-            {        "Sound",         Binding::Sound,             { "sound", nullptr }},
-            {       "Enable",        Binding::Enable,             { nullptr, nullptr }},
+            {       "Volume",        Binding::Volume,             { nullptr, nullptr },        nullptr, false},
+            {"PressurePlate", Binding::PressurePlate,             { nullptr, nullptr },        nullptr, false},
+            {        "Laser",         Binding::Laser,         { "direction", "range" },        nullptr, false},
+            {    "Proximity",     Binding::Proximity,              { "tag", "planar" },        nullptr, false},
+            {       "Damage",        Binding::Damage,             { nullptr, nullptr },        nullptr, false},
+            {  "Interaction",   Binding::Interaction,             { nullptr, nullptr },        nullptr, false},
+            {       "Signal",        Binding::Signal,             { nullptr, nullptr },        nullptr, false},
+            {         "Door",          Binding::Door, { "openOffset", "openRotation" },        nullptr, false},
+            {        "Mover",         Binding::Mover,       { "faceForward", nullptr },        nullptr, false},
+            {     "Elevator",      Binding::Elevator,              { "axis", nullptr },        nullptr, false},
+            {      "Rotator",       Binding::Rotator,              { "axis", nullptr },        nullptr, false},
+            {      "Spawner",       Binding::Spawner,           { "prefab", "offset" },      "OnSpawn",  true},
+            {       "Hazard",        Binding::Hazard,            { "damage", nullptr }, "OnDamageTick",  true},
+            {        "Light",         Binding::Light,         { "intensity", nullptr },          "Lit", false},
+            {        "Sound",         Binding::Sound,             { "sound", nullptr },       "OnPlay",  true},
+            {       "Enable",        Binding::Enable,             { nullptr, nullptr },      "Enabled", false},
         };
         for ( const BindingInfo& entry : kArrBinding )
         {
@@ -192,12 +191,23 @@ namespace sw
     bool GimmickComponent::linkParams()
     {
         _listBoundParam.assign( static_cast<size_t>( _circuit.getNodeCount() ), BoundParams{} );
-        bool bBound = true;
+        bool       bBound           = true;
+        const auto reportUndeclared = [this, &bBound]( int32 node, const utf8* pWhat, const utf8* pName )
+        {
+            StringBuilder<constant::buffer::kMax512> error;
+            error.appendFormat( "Logic circuit node '%#' (%#) does not declare %# '%#' that the component reads", _circuit.getNodeID( node ).c_str(), _circuit.getKind( node )._name.c_str(),
+                                pWhat, pName );
+            _issues.setSource( static_cast<uint64>( _circuit.getNodeID( node ).getHash() ), _issues.getSourceLabel() );
+            _issues.addError( "GimmickComponent.ParamUndeclared", "%#", error.view() );
+            _issues.setSource( 0, _issues.getSourceLabel() );
+            bBound = false;
+        };
         for ( int32 node = 0; node < _circuit.getNodeCount(); ++node )
         {
             const BindingInfo* pInfo = findBinding( _circuit.getKind( node )._name );
             if ( pInfo == nullptr )
                 continue;
+            BoundParams& bound = _listBoundParam[static_cast<size_t>( node )];
             for ( uint32 index = 0; index < kMaxBoundParam; ++index )
             {
                 const utf8* pName = pInfo->_arrParamName[index];
@@ -205,18 +215,17 @@ namespace sw
                     continue;
                 const optional<GimmickParamSlot> slot = _circuit.resolveParam( node, hashed_string( pName ) );
                 if ( slot.has_value() )
-                {
-                    _listBoundParam[static_cast<size_t>( node )]._arrSlot[index] = *slot;
-                    continue;
-                }
-                StringBuilder<constant::buffer::kMax512> error;
-                error.appendFormat( "Logic circuit node '%#' (%#) does not declare parameter '%#' that the component reads", _circuit.getNodeID( node ).c_str(),
-                                    _circuit.getKind( node )._name.c_str(), pName );
-                _issues.setSource( static_cast<uint64>( _circuit.getNodeID( node ).getHash() ), _issues.getSourceLabel() );
-                _issues.addError( "GimmickComponent.ParamUndeclared", "%#", error.view() );
-                _issues.setSource( 0, _issues.getSourceLabel() );
-                bBound = false;
+                    bound._arrSlot[index] = *slot;
+                else
+                    reportUndeclared( node, "parameter", pName );
             }
+            if ( pInfo->_pOutput == nullptr )
+                continue;
+            const optional<int32> outputPort = _circuit.resolveOutput( node, hashed_string( pInfo->_pOutput ) );
+            if ( outputPort.has_value() )
+                bound._outputPort = *outputPort;
+            else
+                reportUndeclared( node, "output", pInfo->_pOutput );
         }
         return bBound;
     }
@@ -390,7 +399,7 @@ namespace sw
         const GameObjectManager* pManager = pOwner != nullptr ? pOwner->getManager() : nullptr;
         _listBinding.assign( static_cast<size_t>( _circuit.getNodeCount() ), Binding::None );
         _listNodeTag.assign( static_cast<size_t>( _circuit.getNodeCount() ), TagContainer{} );
-        _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), hashed_string{} );
+        _listPulsePort.assign( static_cast<size_t>( _circuit.getNodeCount() ), constant::invalid_index::kInt32 );
         _listRestPose.resize( static_cast<size_t>( _circuit.getNodeCount() ) );
         _listPlateWeight.assign( static_cast<size_t>( _circuit.getNodeCount() ), 0.0f );
         GimmickFlagBinding::collect( _circuit, _listFlagBinding );
@@ -402,12 +411,8 @@ namespace sw
             const Binding      binding                = pInfo != nullptr ? pInfo->_binding : Binding::None;
             _listBinding[static_cast<size_t>( node )] = binding;
             // 펄스 작동기는 켜진 스텝마다 한 번씩 돈다(`recordPulse`). 상태 작동기는 틱의 마지막 값만 적용한다.
-            if ( binding == Binding::Hazard )
-                _listPulsePort[static_cast<size_t>( node )] = hashed_string( "OnDamageTick" );
-            else if ( binding == Binding::Spawner )
-                _listPulsePort[static_cast<size_t>( node )] = hashed_string( "OnSpawn" );
-            else if ( binding == Binding::Sound )
-                _listPulsePort[static_cast<size_t>( node )] = hashed_string( "OnPlay" );
+            if ( pInfo != nullptr && pInfo->_bPulse )
+                _listPulsePort[static_cast<size_t>( node )] = getBoundOutput( node );
             // 근접 노드의 태그는 여기서 한 번 TagID 로 바꾼다. 스텝마다 문자열을 intern 하지 않는다.
             const string* pTag = binding == Binding::Proximity ? &_circuit.getParamText( getBoundParam( node, 0 ) ) : nullptr;
             if ( pTag != nullptr && pTag->empty() == false )
@@ -643,7 +648,7 @@ namespace sw
         _listPendingPulse.clear();
         for ( int32 node = 0; node < _circuit.getNodeCount() && static_cast<size_t>( node ) < _listBinding.size(); ++node )
         {
-            if ( _listPulsePort[static_cast<size_t>( node )].empty() )
+            if ( _listPulsePort[static_cast<size_t>( node )] < 0 )
                 applyActuator( manager, node, _listBinding[static_cast<size_t>( node )] );
         }
     }
@@ -692,12 +697,12 @@ namespace sw
             }
             case Binding::Light:
             {
-                Internal::applyLight( _circuit, node, getBoundParam( node, 0 ), manager, *pTarget, pose );
+                Internal::applyLight( _circuit, node, getBoundOutput( node ), getBoundParam( node, 0 ), manager, *pTarget, pose );
                 break;
             }
             case Binding::Enable:
             {
-                Internal::applyEnable( _circuit, node, manager, *pTarget, getOwner() );
+                Internal::applyEnable( _circuit, node, getBoundOutput( node ), manager, *pTarget, getOwner() );
                 break;
             }
             case Binding::Spawner:

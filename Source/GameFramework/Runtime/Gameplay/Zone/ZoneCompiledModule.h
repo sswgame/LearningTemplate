@@ -7,6 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
+#include "Core/Foundation/expected.h"
 #include "Core/Math/Math.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -110,11 +111,14 @@ namespace sw
         ZoneTargetRole              _target{ ZoneTargetRole::Occupant };
         vector<ZoneCompiledParam>   _listParam{};
         vector<ZoneCompiledCase>    _listCase{};
+        optional<uint32>            _nearbyRadiusParam{}; ///< 근처 대상(`ZoneTargetRole::Nearby`)의 반경 칸 `radius` 의 `_listParam` 번호. 컴파일이 한 번 찾는다(대상을 고를 때마다 이름으로 찾지 않는다)
 
         /** @brief 이름의 매개변수입니다(처리기 표에 있는 이름이면 늘 있다 — 기본값으로 채웠다). */
         const ZoneCompiledParam* findParam( const hashed_string& name ) const;
         /** @brief 수치 칸을 @p context 로 평가합니다. 값이 없음(NaN — 대상에 없는 속성)이면 0 입니다(영향 없음). */
         float32 evaluateNumber( const hashed_string& name, const GameplayContext& context ) const;
+        /** @brief 찾아 둔 칸 @p param 을 평가합니다. 수치 칸이 아니면 0 이고, 나머지는 이름판과 같다. */
+        static float32 evaluateNumber( const ZoneCompiledParam& param, const GameplayContext& context );
         /** @brief 글 칸입니다(없는 이름이면 빈 글). */
         const string& getText( const hashed_string& name ) const;
         /** @brief 열거 칸(`ZoneParamInfo::makeEnum<E>`)입니다. 읽을 때 검사했으므로 늘 선언된 열거자다. 표에 없는 이름이나 다른 열거형으로 읽으면 멈춘다. */

@@ -53,7 +53,7 @@
 - 잡음보다 빨라진 것만 남긴다: 정수 · 포인터 · 열거형 키 `DefaultHash` 곱셈 한 번(해시 값이 저장 · 네트워크로 나가지 않는지 확인), `hashed_string` 읽기 인라인 · 리터럴 해시 컴파일 때, vector 의 `Memory::copy` · `move` 를 헤더 안 memcpy · memmove 로, small_vector 인라인 버퍼 통째 복사 · `_isUsed` 중복 · 기본 N=32 필수 인자 · size · capacity 4 바이트, StringBuilder `ensureCapacity` 빠른 길 인라인, 해시 표 삽입 · 지우기 · `clear` 중복 일, `formatstring` 접두 바이트 루프.
 - 통합 끝에서 새로 갈라 `CoreMinimal.h` 에서 FileUtil.h · deque · fixed_string · map/set · unordered_set 을 빼고(PCH 닫힘 약 17 % 감소, 쓰는 곳에 직접 include), `RegistrationList.h`(1,359 TU)를 `NamedEntryRegistry.h` 에서 떼고, `SubscriptionControl` 정의를 .cpp 로 내려 SpinLock 을 닫힘에서 뺀다.
 - 핸들 해시 셋이 `std::hash<uint64>` 에 기대 플랫폼마다 순회 순서가 갈리지 않게 `DefaultHash` 로 바꾼다.
-- 게임 키트: 기믹 액추에이터(`GimmickComponent` 의 applyLight · applyEnable)가 틱마다 출력 포트를 이름으로 찾는 것(`Gimmick::getOutput( node, name )`)을 회로를 지을 때 푼 출력 번호로 바꾼다.
+- 지역 처리기: `ZoneModules.cpp` 가 onStay 같은 사건 경로에서 칸을 `hashed_string( "…" )` 이름으로 찾는 31 곳을 컴파일 때 푼 칸 번호로 바꾼다(`ZoneCompiledModule::_nearbyRadiusParam` 과 같은 꼴).
 - 에디터: 단축키 조회 40 곳 · `collectTriggeredCommands` 의 호출마다 intern 을 상수 `hashed_string` 으로, CookCache 의 입력 해시 두 번 세기, FileWatch 디스패치 할당을 없앤다. `SW_LOCKEYFORMAT` 그리기 루프 182 곳은 먼저 잰다.
 - 서버: WebSocket 보내기마다 프레임 벡터 할당 · 디코더가 받을 때마다 `erase` 하는 것을 없앤다.
 - 플랫폼: 지형 · 물 조회 선형 5 곳을 공간 색인으로, 부력의 폰툰마다 높이 중복 계산, 폴리지 팔로어 매 프레임 폴링, Android JNI 클래스 · 메서드 ID 캐시, `CallbackInputWindow` 의 프레임마다 버리는 벡터 용량, X11 `XInternAtom` 왕복을 고친다.

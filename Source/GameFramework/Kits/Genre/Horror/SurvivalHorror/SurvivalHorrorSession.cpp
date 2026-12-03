@@ -163,6 +163,16 @@ namespace sw
                 if ( runtime._circuit.getKind( node )._name == orderKind )
                     runtime._orderNode = node;
             }
+            // 누름마다 읽는 결과 포트는 여기서 번호로 한 번 푼다. 못 풀면 위와 같은 레지스트리 결함이다.
+            const optional<int32> donePort = runtime._circuit.resolveOutput( runtime._orderNode, hashed_string( "Done" ) );
+            const optional<int32> stepPort = runtime._circuit.resolveOutput( runtime._orderNode, hashed_string( "OnStep" ) );
+            if ( donePort.has_value() == false || stepPort.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "SurvivalHorrorSession.SequencePortMissing", "%#: the Sequence node has no Done/OnStep output", def.describeSource() );
+                return false;
+            }
+            runtime._donePort = *donePort;
+            runtime._stepPort = *stepPort;
             GimmickFlagBinding::collect( runtime._circuit, runtime._listFlag );
         }
         _pCatalog   = &catalog;
@@ -425,8 +435,8 @@ namespace sw
         // 이어서 충격이 빠진 스텝을 한 번 더 돌려 OnUsed 를 내린다. 그래야 같은 버튼을 다시 눌러도 오름으로 잡힌다(PLC 의 한 주사 펄스).
         circuit.addTriggerImpulse( *button, 1.0f );
         circuit.step();
-        const bool bDone = circuit.getOutput( runtime._orderNode, hashed_string( "Done" ) );
-        const bool bStep = circuit.getOutput( runtime._orderNode, hashed_string( "OnStep" ) );
+        const bool bDone = circuit.getOutput( runtime._orderNode, runtime._donePort );
+        const bool bStep = circuit.getOutput( runtime._orderNode, runtime._stepPort );
         circuit.step();
         // 틀리면 회로 전체를 처음 상태로 돌린다. 누른 내력 · 스텝 수가 남지 않아 진행이 같은 세션은 같은 상태 바이트를 쓴다.
         const bool bWrong = bDone == false && bStep == false;

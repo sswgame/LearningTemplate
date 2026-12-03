@@ -228,6 +228,14 @@ namespace sw
                     bOk                = compileParam( ZoneParamInfo{ paramDef._name.c_str(), ZoneParamKind::Number }, paramDef._value, sourceName, pCatalog, param ) && bOk;
                     outModule._listParam.push_back( std::move( param ) );
                 }
+                const hashed_string radiusName( "radius" );
+                for ( size_t index = 0; index < outModule._listParam.size(); ++index )
+                {
+                    if ( outModule._listParam[index]._name != radiusName )
+                        continue;
+                    outModule._nearbyRadiusParam = static_cast<uint32>( index );
+                    break;
+                }
                 if ( def._listCase.empty() == false && outModule._pProcessor->supportsCaseList() == false )
                 {
                     SW_LOG_ERROR_ID( "Zone.CasesNotAccepted", "%#: kind '%#' does not take cases", sourceName, def._kind.c_str() );
@@ -275,9 +283,14 @@ namespace sw
     float32 ZoneCompiledModule::evaluateNumber( const hashed_string& name, const GameplayContext& context ) const
     {
         const ZoneCompiledParam* pParam = findParam( name );
-        if ( pParam == nullptr || pParam->_kind != ZoneParamKind::Number )
+        return pParam != nullptr ? evaluateNumber( *pParam, context ) : 0.0f;
+    }
+
+    float32 ZoneCompiledModule::evaluateNumber( const ZoneCompiledParam& param, const GameplayContext& context )
+    {
+        if ( param._kind != ZoneParamKind::Number )
             return 0.0f;
-        const float64 value = pParam->_expr.evaluateNumber( context );
+        const float64 value = param._expr.evaluateNumber( context );
         return std::isnan( value ) ? 0.0f : static_cast<float32>( value ); // 값이 없음(대상에 없는 속성)은 영향 없음이다 — 처리기가 0 을 "하지 않음" 으로 읽게 기본값을 둔다
     }
 
