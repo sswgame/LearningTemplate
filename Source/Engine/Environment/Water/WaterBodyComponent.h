@@ -3,6 +3,7 @@
  * @brief 물입니다. 호수(사각 수면)와 강(경로를 따르는 띠)에 거스트너 파도, 깊이 색, 프레넬, 물가 거품을 입히고, 수면 높이, 노멀, 흐름, 물속 질의를 제공합니다.
  */
 #pragma once
+#include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -146,6 +147,11 @@ namespace sw
          */
         [[nodiscard]] bool computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const;
         /**
+         * @brief 월드 (x, z) 의 지금 수면 높이와 흐름 속도를 함께 구합니다(`computeSurfaceHeight` + `computeFlowVelocity`). 덮지 않는 위치면 false 입니다.
+         * @details 기준면 찾기(강은 모든 구간을 훑는다)를 한 번만 한다 — 부력이 폰툰마다 고정 걸음마다 부른다.
+         */
+        [[nodiscard]] bool computeSurfaceAndFlow( float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity ) const;
+        /**
          * @brief 월드 점이 이 물의 수면 아래면 true 를 반환합니다(물속 판정). @p outDepth 는 수면에서 아래로 측정한 깊이입니다.
          * @details 물속(`MaskChannel::Underwater`)을 끈 마스크 볼륨 안이면 수면 아래여도 false 다(배 선체 안). 부력은 수면 높이 질의를 따로 써 영향받지 않는다.
          */
@@ -218,6 +224,10 @@ namespace sw
         [[nodiscard]] bool findRiverBase( float32 worldX, float32 worldZ, float32& outBaseHeight, float2& outDirection ) const;
         /** @brief (x, z) 의 파도 없는 기준면 높이입니다. 덮지 않으면 false 입니다. */
         [[nodiscard]] bool findBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const;
+        /** @brief (x, z) 의 기준면 높이와 흐름 속도입니다. 덮지 않으면 false 입니다. */
+        [[nodiscard]] bool findBaseAndFlow( float32 worldX, float32 worldZ, float32& outBaseHeight, float3& outFlowVelocity ) const;
+        /** @brief (x, z) 의 기준면 위 파도 높이입니다. @p time 이 음수면 지금 파도 시간이다. */
+        float32 computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const;
         /** @brief 머티리얼 인스턴스에 파도, 색, 시간을 싣습니다. */
         void writeMaterialValues();
         /** @brief 지금 진폭 배율의 파도를 더한 수면 바운드 반지름입니다(파도가 메시를 위아래와 옆으로 민다). */
@@ -274,10 +284,11 @@ namespace sw
         PrimitiveRegistry*                         _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
         SW_TRANSIENT float3                        _surfaceOrigin;      ///< 메시를 만들 때의 오너 월드 위치다.
         PROPERTY( RuntimeState )
-        float32              _waveTime{ 0.0f };
-        SW_TRANSIENT float32 _waveAmplitudeScale;       ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
-        SW_TRANSIENT float32 _boundsWaveScale;          ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
-        SW_TRANSIENT float32 _surfaceBoundsRadius;      ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        float32                 _waveTime{ 0.0f };
+        SW_TRANSIENT float32    _waveAmplitudeScale;    ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
+        SW_TRANSIENT float32    _boundsWaveScale;       ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
+        SW_TRANSIENT float32    _surfaceBoundsRadius;   ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        SW_TRANSIENT SlotHandle _spatialEntry;          ///< 위치 질의 색인 항목(`findWaterAt` · `findUnderwaterFog`, 등록 ~ 해제)
         SW_TRANSIENT atomic<bool> _bOriginDirty;        ///< 오너가 움직여 수면 원점이 낡았다
         SW_TRANSIENT uint8        _bBuiltOnTerrain : 1; ///< 마지막 수면이 지형 깊이를 구웠다
         SW_TRANSIENT uint8        _bRebuildQueued  : 1; ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)

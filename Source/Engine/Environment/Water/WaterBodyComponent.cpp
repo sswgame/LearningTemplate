@@ -23,6 +23,7 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
+#include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
@@ -58,6 +59,9 @@ namespace sw
                                                                                          hashed_string( "_wave3" ) };
                 return s_arrName[waveIndex];
             }
+
+            /** @brief 위치로 물을 찾는 색인 층입니다. 물 하나가 항목 하나이자 사용자 하나다 — 8 개보다 적으면 목록을 도는 편이 싸다(`TerrainComponent` 의 층과 같은 규칙). */
+            static constexpr SpatialGridLayerDesc kSpatialLayer{ "WaterBody", WorldPlane::XZ, 8u };
         };
     } // namespace
 } // namespace sw
@@ -87,6 +91,7 @@ namespace sw
         , _waveAmplitudeScale{ 1.0f }
         , _boundsWaveScale{ 1.0f }
         , _surfaceBoundsRadius{ 0.0f }
+        , _spatialEntry{}
         , _bOriginDirty{ false }
         , _bBuiltOnTerrain{ SW_FALSE }
         , _bRebuildQueued{ SW_FALSE }
@@ -102,7 +107,10 @@ namespace sw
     void WaterBodyComponent::onRegister( GameObjectManager& manager )
     {
         SceneComponent::onRegister( manager );
-        _pPrimitiveRegistry = &manager.getPrimitiveRegistry();
+        _pPrimitiveRegistry             = &manager.getPrimitiveRegistry();
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
+        _spatialEntry                   = grid.add( WaterBodyComponentInternal::kSpatialLayer, *this, *this, computeSurfaceRadius() );
+        grid.addLayerReader( WaterBodyComponentInternal::kSpatialLayer );
         if ( isPostLoadPending() == false ) // 로드한 수면은 `onPostLoad` 가 한 번 짓는다(같은 배치의 지형이 등록된 뒤)
             rebuildSurface();
     }
@@ -111,7 +119,10 @@ namespace sw
     {
         _batch.reset(); // 소멸자가 레지스트리에서 뺀다
         _material.release();
-        _pPrimitiveRegistry = nullptr;
+        _pPrimitiveRegistry             = nullptr;
+        SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
+        grid.remove( _spatialEntry );
+        grid.removeLayerReader( WaterBodyComponentInternal::kSpatialLayer );
         SceneComponent::onUnregister( manager );
     }
 
@@ -317,7 +328,10 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Water.rebuildSurface" );
         _batch.reset();
         // 질의도 이 원점을 쓴다. 물은 움직이지 않는 것으로 보고, 옮기면 다시 만든다(트랜스폼 변경은 onPropertyChanged 로 온다).
-        _surfaceOrigin = getWorldPosition();
+        _surfaceOrigin              = getWorldPosition();
+        GameObjectManager* pManager = getOwner() != nullptr ? getOwner()->getMutableManager() : nullptr;
+        if ( pManager != nullptr && _spatialEntry.isValid() ) // 모양 · 크기 · 강 경로가 바뀌면 이 길로 다시 짓는다
+            pManager->getSubsystem<SceneSpatialGridSubsystem>().setExtent( _spatialEntry, computeSurfaceRadius() );
         if ( _pPrimitiveRegistry == nullptr )
             return;
 
@@ -436,9 +450,23 @@ namespace sw
         float32 baseHeight{ 0.0f };
         if ( findBaseHeight( worldX, worldZ, baseHeight ) == false )
             return false;
+        outHeight = baseHeight + computeWaveHeight( worldX, worldZ, time );
+        return true;
+    }
+
+    float32 WaterBodyComponent::computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const
+    {
         float4 arrWave[shaderslot::kGerstnerWaveCount];
         getWaveVectors( arrWave );
-        outHeight = baseHeight + WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), arrWave );
+        return WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), arrWave );
+    }
+
+    bool WaterBodyComponent::computeSurfaceAndFlow( float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity ) const
+    {
+        float32 baseHeight{ 0.0f };
+        if ( findBaseAndFlow( worldX, worldZ, baseHeight, outFlowVelocity ) == false )
+            return false;
+        outHeight = baseHeight + computeWaveHeight( worldX, worldZ, -1.0f );
         return true;
     }
 
@@ -460,17 +488,22 @@ namespace sw
     bool WaterBodyComponent::computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const
     {
         float32 baseHeight{ 0.0f };
+        return findBaseAndFlow( worldX, worldZ, baseHeight, outVelocity );
+    }
+
+    bool WaterBodyComponent::findBaseAndFlow( float32 worldX, float32 worldZ, float32& outBaseHeight, float3& outFlowVelocity ) const
+    {
         if ( _shape == WaterBodyShape::River )
         {
             float2 direction{};
-            if ( findRiverBase( worldX, worldZ, baseHeight, direction ) == false )
+            if ( findRiverBase( worldX, worldZ, outBaseHeight, direction ) == false )
                 return false;
-            outVelocity = float3{ direction._x, 0.0f, direction._y } * _flowSpeed;
+            outFlowVelocity = float3{ direction._x, 0.0f, direction._y } * _flowSpeed;
             return true;
         }
-        if ( findBaseHeight( worldX, worldZ, baseHeight ) == false )
+        if ( findBaseHeight( worldX, worldZ, outBaseHeight ) == false )
             return false;
-        outVelocity = float3{ MathUtil::cos( _flowDirection.radians() ), 0.0f, MathUtil::sin( _flowDirection.radians() ) } * _flowSpeed;
+        outFlowVelocity = float3{ MathUtil::cos( _flowDirection.radians() ), 0.0f, MathUtil::sin( _flowDirection.radians() ) } * _flowSpeed;
         return true;
     }
 
@@ -490,29 +523,27 @@ namespace sw
 
     bool WaterBodyComponent::findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings )
     {
-        for ( const WaterBodyComponent* pWater : manager.getComponentRegistry().getAll<WaterBodyComponent>() )
+        const WaterBodyComponent* pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
+            WaterBodyComponentInternal::kSpatialLayer, viewPosition._x, viewPosition._z, manager.getComponentRegistry().getAll<WaterBodyComponent>(), [&viewPosition]( const WaterBodyComponent& water )
         {
-            float32    depth{ 0.0f };
-            const bool bNoUnderwaterFog = pWater->isPendingDestroy() || pWater->_bUnderwaterFog == false || pWater->isUnderwater( viewPosition, depth ) == false;
-            if ( bNoUnderwaterFog )
-                continue;
-            outSettings                = FogSettings{};
-            outSettings._color         = pWater->_fogColor.toLinearRGB();
-            outSettings._density       = pWater->_fogDensity;
-            outSettings._heightFalloff = 0.0f;
-            outSettings._bUnderwater   = true;
-            return true;
-        }
-        return false;
+            float32 depth{ 0.0f };
+            return water._bUnderwaterFog && water.isUnderwater( viewPosition, depth );
+        } );
+        if ( pWater == nullptr )
+            return false;
+        outSettings                = FogSettings{};
+        outSettings._color         = pWater->_fogColor.toLinearRGB();
+        outSettings._density       = pWater->_fogDensity;
+        outSettings._heightFalloff = 0.0f;
+        outSettings._bUnderwater   = true;
+        return true;
     }
 
     WaterBodyComponent* WaterBodyComponent::findWaterAt( const GameObjectManager& manager, float32 worldX, float32 worldZ )
     {
-        for ( WaterBodyComponent* pWater : manager.getComponentRegistry().getAll<WaterBodyComponent>() )
-        {
-            if ( pWater->isPendingDestroy() == false && pWater->containsPosition( worldX, worldZ ) )
-                return pWater;
-        }
-        return nullptr;
+        return manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>( WaterBodyComponentInternal::kSpatialLayer, worldX, worldZ,
+                                                                                                  manager.getComponentRegistry().getAll<WaterBodyComponent>(),
+                                                                                                  [worldX, worldZ]( const WaterBodyComponent& water )
+        { return water.containsPosition( worldX, worldZ ); } );
     }
 } // namespace sw
