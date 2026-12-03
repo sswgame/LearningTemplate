@@ -1,7 +1,7 @@
 /**
  * @file AssetComposition.h
  * @brief 합성의 로드 단계(로드 축 조건 · 덮어쓰기 층)가 남기는 기록과, 덮어쓰기 층의 목록입니다.
- * @details - 덮어쓰기 층(`AssetLayers`): 순서 있는 층 뿌리 목록이다. 에셋 `X` 의 층 파일은 `<뿌리>/X` 이고 원본을 암묵적 부모로 가진 차이다(`_base` 를 적지 않는다).
+ * @details - 덮어쓰기 층(`AssetLayers`): 순서 있는 층 뿌리 목록이다. 에셋 `X` 의 층 파일은 `<뿌리>/X` 이고 루트 `_base` 에 원본 `X` 를 적은 차이다(없거나 다른 에셋이면 읽기 오류).
  *            언리얼 팩 우선순위 · Composite Data Table, 유니티 Addressables 의 콘텐츠 갱신과 같은 자리이고(기억에 의존), 파일 통째 교체(팩 우선순위)와 달리 다른 칸만 적는다.
  *          - 기록(`AssetComposition`): 에셋 id 로 읽은 합성마다 그 결과가 무엇에 기댔는지(로드 축 태그 · 층)를 적는다. 세 곳이 읽는다 —
  *            (1) 태그 · 층이 바뀌면 기댄 에셋을 다시 읽을 목록(`takePendingReload`, 에셋 매니저가 프레임마다 비운다), (2) 합성 해시 대조(`collectTagDependentChanges` · `AssetDigestComparer` — 서버와 다르면 거절),

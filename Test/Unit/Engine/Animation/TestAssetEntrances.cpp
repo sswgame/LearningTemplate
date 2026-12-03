@@ -227,9 +227,9 @@ SW_TEST_CASE( AssetEntranceTest, LayerOverHandFormatUsesItsRule )
     (void)domain.makeDiskFolder( "layers/night/testproject" ).str();
 
     Util::write( domain, "b.material", Util::makeMaterial( "Base", "" ) );
-    Util::write( domain, "layers/night/testproject/b.material", R"(<MaterialDef name="FromLayer" />)" );
+    Util::write( domain, "layers/night/testproject/b.material", R"(<MaterialDef _base="testproject/b.material" name="FromLayer" />)" );
     Util::write( domain, "b.retarget.xml", R"(<RetargetProfile><root source="root" target="root" /><pelvis source="pelvis" target="hips" /><chains><item name="LeftArm"><source><item>a</item></source><target><item>b</item></target></item></chains></RetargetProfile>)" );
-    Util::write( domain, "layers/night/testproject/b.retarget.xml", R"(<RetargetProfile><pelvis target="hips_layer" /></RetargetProfile>)" );
+    Util::write( domain, "layers/night/testproject/b.retarget.xml", R"(<RetargetProfile _base="testproject/b.retarget.xml"><pelvis target="hips_layer" /></RetargetProfile>)" );
     SW_REQUIRE_TRUE( engine::getSubsystem<AssetComposition>().setLayers( { ScopedScratchDomain::makeID( "layers/night" ).str() } ) );
 
     const shared_ptr<Material> material = Material::create();

@@ -4,7 +4,7 @@
 	프로필은 이 게임의 이펙트(data/abilities.xml)를 부르므로 엔진 표가 아니라 게임 층에 둔다. 콜라이더 · 지형 레이어 · 액체가 이 종류를 내면 그 프로필이 돈다
 	(받는 쪽의 ZoneContactComponent — 디딤 · 부딪힘 · 잠김). 새 지형은 프로필 하나와 이 줄 하나다.
 -->
-<SurfaceKindTable>
+<SurfaceKindTable _base="guid:7725d7f950b9d06cee55300dbd69fc98">
 	<_listKind>
 		<SurfaceKindDef _name="Ice" _zoneProfile="guid:5e632139d17aef1eac57fdc043274a65" />
 		<SurfaceKindDef _name="Sea" _zoneProfile="guid:c958c7c3337e7102d091ce5ea612a24f" />

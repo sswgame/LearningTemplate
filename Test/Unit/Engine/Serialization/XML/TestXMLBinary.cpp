@@ -134,8 +134,8 @@ SW_TEST_CASE( XMLBinaryTest, LayersAddRowsToACookedCatalog )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/items.xml" ), baseBytes.data(), baseBytes.size() ).has_value() );
 
     const AbsolutePath    layerPath  = domain.makeDiskPath( "layers/mod/testproject/data/items.xml" );
-    constexpr const utf8* kLayerText = R"(<ItemCatalog><Item id="b" name="changed"/><Item id="c" _base="a" name="added"/></ItemCatalog>)";
-    const vector<uint8>   layerBytes = makeCooked( R"(<ItemCatalog><Item id="b" name="changed"/><Item id="c" name="added" category="C"/></ItemCatalog>)" );
+    constexpr const utf8* kLayerText = R"(<ItemCatalog _base="testproject/data/items.xml"><Item id="b" name="changed"/><Item id="c" _base="a" name="added"/></ItemCatalog>)";
+    const vector<uint8>   layerBytes = makeCooked( R"(<ItemCatalog _base="testproject/data/items.xml"><Item id="b" name="changed"/><Item id="c" name="added" category="C"/></ItemCatalog>)" );
     const auto            expectRows = [&id]()
     {
         XMLDocument document;

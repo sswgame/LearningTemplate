@@ -9,7 +9,7 @@
  *            조건이 고치는 것은 자기를 품은 원소 하나뿐이라 합치기 규칙(열쇠 · 스키마)이 필요 없다 — 쿠커 · 개발 실행 · 배포 런타임이 형식을 몰라도 같은 답을 낸다.
  *            조건부로 더하는 원소는 "원소를 적고 반대 조건으로 뺀다" 로 쓴다. 팩 쿠킹은 쿠킹 축 조건만 풀고(`AssetTagTiming::Cook`), 한 원소에서 로드 축 조건이 나온 뒤의 조건은
  *            차례를 지키려 함께 남긴다. 런타임은 남은 조건을 모두 푼다(쿠킹 축 값은 런타임도 같은 값을 든다 — 엔진 기동이 넣는다).
- *          - 덮어쓰기 층(`AssetLayers`): 에셋 id 로 읽을 때(`AssetComposeContext::withAsset`)만 얹는다. 층 파일 `<뿌리>/<id>` 는 원본을 암묵적 부모로 가진 차이이고,
+ *          - 덮어쓰기 층(`AssetLayers`): 에셋 id 로 읽을 때(`AssetComposeContext::withAsset`)만 얹는다. 층 파일 `<뿌리>/<id>` 는 루트 `_base` 에 원본을 적은 차이이고,
  *            합치기 규칙은 읽는 쪽의 형식에서 온다(리플렉션 · 손 규칙 · 합치기 함수 · 카탈로그 표). 팩 쿠킹은 층을 펼치지 않는다 — 공용 도메인 팩(`common` · `engine`)은 게임마다 같아야 한다.
  *
  *          규칙의 출처는 문서 루트 이름입니다: 카탈로그 표 · 문서 표(`Content/engine/settings/datacataloginheritance.xml`) → 합치기 함수(`SW_DATA_INHERITANCE_MERGE`) → 손 형식(`SW_DATA_INHERITANCE_SCHEMA`). 읽기는 리플렉션 형식에서도 규칙을 만들지만 쿠킹은 그러지 않습니다. 어느 규칙이든 결과는 부모 없는 글입니다.
@@ -138,9 +138,9 @@ namespace sw
                                                      vector<string>& inoutListLoadTag );
 
         /**
-         * @brief 층 글 @p layerText(조건을 푼 것)를 에셋 @p assetID 의 합친 글 @p inoutText 위에 얹습니다. 층의 부모는 늘 그 에셋이므로 층은 `_base` 를 적지 않습니다.
+         * @brief 층 글 @p layerText(조건을 푼 것)를 에셋 @p assetID 의 합친 글 @p inoutText 위에 얹습니다. 층은 루트 `_base` 에 그 에셋(id 나 GUID 참조)을 적어야 합니다.
          * @details 읽기의 층 단계와 팩 쿠킹의 층 검사(`PackCooker`)가 같은 함수를 쓴다. 합치기 규칙은 @p context 의 형식에서 온다(카탈로그 표 문맥은 표를 읽는다).
-         * @return 층이 `_base` 를 적었거나 · XML 이 아니거나 · 합치지 못하면 오류를 남기고 false 입니다(@p inoutText 는 그대로).
+         * @return 층의 `_base` 가 없거나 @p assetID 가 아니거나, XML 이 아니거나, 합치지 못하면 오류를 남기고 false 입니다(@p inoutText 는 그대로).
          */
         [[nodiscard]] static bool mergeLayer( string_view layerText, string_view layerID, const AssetComposeContext& context, string_view assetID, string& inoutText );
 
