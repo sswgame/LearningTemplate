@@ -165,6 +165,19 @@ namespace sw
                     outListObjectID.insert( outListObjectID.end(), listChildPart.begin(), listChildPart.end() );
                 }
             }
+
+            /** @brief @p asset 이 읽을 때 다른 프리팹을 합쳤거나(변형) 원본을 경로로 둔 중첩 인스턴스가 있으면 true 입니다. 원본 칸을 뗄 때 함께 떼야 다음 로드가 다시 합친다. */
+            static bool usesOtherPrefab( const PrefabAsset& asset )
+            {
+                if ( asset.getBasePath().empty() == false )
+                    return true;
+                for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
+                {
+                    if ( node.isResolved() == false )
+                        return true;
+                }
+                return false;
+            }
         };
 
         /**
@@ -254,6 +267,13 @@ namespace sw
     {
         _pTable->clear();
         getCacheStats().recordClear();
+    }
+
+    size_t PrefabCache::evictDomain( string_view domain )
+    {
+        // 표가 세대를 올려, 떼기 전에 그 도메인을 읽기 시작한 로드도 결과를 넣지 못한다.
+        return _pTable->eraseIf( [domain]( const string& key, const PrefabAsset& asset )
+        { return isUnderDomain( key, domain ) || PrefabCacheInternal::usesOtherPrefab( asset ); } );
     }
 
     PrefabCache::PrefabCache()
@@ -854,16 +874,7 @@ namespace sw
         // 읽는 중인 로드는 옛 파일을 읽었을 수 있다 — 표가 세대를 올려 그 결과를 넣지 않고, 다음 요청은 새로 읽게 진행 중 표를 비운다(한 잠금 안).
         // 중첩 인스턴스(원본 경로)를 가진 프리팹 · 변형도 다음 로드가 순환과 부모를 다시 보게 버린다. 고친 원본이 상위를 놓으면 순환이 된다.
         (void)_pTable->eraseIf( [&cacheKey]( const string& key, const PrefabAsset& asset )
-        {
-            if ( key == cacheKey || asset.getBasePath().empty() == false )
-                return true;
-            for ( const PrefabInstanceNode& node : asset.getNestedInstances() )
-            {
-                if ( node.isResolved() == false )
-                    return true;
-            }
-            return false;
-        } );
+        { return key == cacheKey || PrefabCacheInternal::usesOtherPrefab( asset ); } );
         return bCached ? ReloadResult::Reloaded : ReloadResult::NotTracked; // 버린 칸은 다음 로드가 새 파일로 채운다
     }
 

@@ -94,6 +94,16 @@ namespace sw
         getCacheStats().recordClear();
     }
 
+    size_t UITextAssetCache::evictDomain( string_view domain )
+    {
+        for ( auto it = _mapPathToMemoryText.begin(); it != _mapPathToMemoryText.end(); )
+        {
+            it = isUnderDomain( it->first, domain ) ? _mapPathToMemoryText.erase( it ) : std::next( it );
+        }
+        return _table.eraseIf( [domain]( const string& /*entryKey*/, const Entry& entry )
+        { return isUnderDomain( entry._path, domain ); } );
+    }
+
     bool UITextAssetCache::readText( const string& key, const AssetID& assetID, string& outText ) const
     {
         const auto memory = _mapPathToMemoryText.find( key );

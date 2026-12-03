@@ -3,6 +3,8 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Asset/AssetManager.h"
+#include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
@@ -219,6 +221,35 @@ SW_TEST_CASE( PrefabVariantTest, ReloadOfBaseReachesCachedVariant )
     SW_REQUIRE_TRUE( pChild != nullptr );
     SW_EXPECT_EQUAL( string( "5,5,5" ), Util::readRootField( *pChild, "_localScale" ) );
     SW_EXPECT_EQUAL( string( "9,9,9" ), Util::readRootField( *pChild, "_localPosition" ) );
+}
+
+/**
+ * @brief [PrefabVariantTest] 스크래치 도메인을 떼면 엔진 프리팹 캐시에서 그 도메인의 부모 · 변형 칸이 사라지고, 다음 픽스처가 같은 id 에 쓴 새 부모를 읽는다
+ * @details 프리팹 캐시는 강한 참조라 떼기가 칸을 남기면 둘째 픽스처가 첫째의 판을 받는다(GameModeReplayKeyTest 두 케이스가 섞인 차례에서 그렇게 졌다).
+ *          음성 대조: `AssetPaths::unmountDiskDomain` 의 알림(`onDiskDomainUnmounted`) 줄을 빼면 칸이 남아 `isCached` 단언과 둘째 위치("4,5,6")가 진다.
+ */
+SW_TEST_CASE( PrefabVariantTest, UnmountedDomainDropsCachedPrefabs )
+{
+    PrefabCache&  cache   = engine::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+    const AssetID baseID  = test::ScopedScratchDomain::makeID( "base.prefab.xml" );
+    const AssetID childID = test::ScopedScratchDomain::makeID( "child.prefab.xml" );
+    {
+        const test::ScopedScratchDomain domain;
+        Util::writePair( domain );
+        SW_REQUIRE_TRUE( cache.loadPrefab( childID.view() ) != nullptr );
+        const shared_ptr<const PrefabAsset> pBase = cache.loadPrefab( baseID.view() );
+        SW_REQUIRE_TRUE( pBase != nullptr );
+        SW_EXPECT_EQUAL( string( "1,2,3" ), Util::readRootField( *pBase, "_localPosition" ) );
+    }
+    SW_EXPECT_FALSE( cache.isCached( baseID.view() ) );
+    SW_EXPECT_FALSE( cache.isCached( childID.view() ) );
+    {
+        const test::ScopedScratchDomain domain;
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "base.prefab.xml" ), Util::makeBase( "4,5,6" ) ).has_value() );
+        const shared_ptr<const PrefabAsset> pBase = cache.loadPrefab( baseID.view() );
+        SW_REQUIRE_TRUE( pBase != nullptr );
+        SW_EXPECT_EQUAL( string( "4,5,6" ), Util::readRootField( *pBase, "_localPosition" ) );
+    }
 }
 
 /** @brief [PrefabVariantTest] 칸의 출처는 그 칸을 적은 프리팹이다 */

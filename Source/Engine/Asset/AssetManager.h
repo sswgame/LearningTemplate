@@ -233,6 +233,8 @@ namespace sw
         [[nodiscard]] bool buildBaseIndexLayers( ContentSource source, const vector<string>& listDomain, vector<AssetIndexLayer>& outListLayer ) const;
         /** @brief 설정 다시 읽기 알림입니다. 엔진 설정이면 사본을 다시 뜹니다. */
         void onConfigReloaded( const hashed_string& configTypeName );
+        /** @brief 디스크 도메인 떼기 알림입니다(`AssetPaths::onDiskDomainUnmounted`). 등록된 캐시마다 그 도메인 칸을 뗀다(`AssetCacheBase::evictDomain`). */
+        void onDiskDomainUnmounted( string_view domain );
 
     private:
         mutable mutex                      _loadStageMutex;
@@ -248,10 +250,11 @@ namespace sw
          *          같은 종류 이름의 둘째 캐시는 거절한다(이름으로 찾는 쪽이 어느 것을 받을지 정해지지 않는다).
          */
         RegistrationList<AssetCacheBase> _registeredAssetCache;
-        vector<ReloadEntry>              _listReloadEntry;            ///< 리로드 함수가 있는 캐시만(배포는 늘 비었다)
-        Subscription                     _configReloadedSubscription; ///< 설정 다시 읽기 알림 구독(`publishLoadPolicy`)
-        vector<AssetIndexLayer>          _listBaseIndexLayer;         ///< 마지막으로 지은 바닥 층(`buildBaseIndexLayers`) — 다시 짓기가 패치 층을 뒤에 쌓는다
-        uint8                            _bSourceIndexBaseReady : 1;  ///< 소스 바닥 층(콘텐츠 스캔)을 지었으면 1 — 다시 짓기가 스캔을 건너뛴다
+        vector<ReloadEntry>              _listReloadEntry;                 ///< 리로드 함수가 있는 캐시만(배포는 늘 비었다)
+        Subscription                     _configReloadedSubscription;      ///< 설정 다시 읽기 알림 구독(`publishLoadPolicy`)
+        Subscription                     _diskDomainUnmountedSubscription; ///< 디스크 도메인 떼기 알림 구독(`onDiskDomainUnmounted`)
+        vector<AssetIndexLayer>          _listBaseIndexLayer;              ///< 마지막으로 지은 바닥 층(`buildBaseIndexLayers`) — 다시 짓기가 패치 층을 뒤에 쌓는다
+        uint8                            _bSourceIndexBaseReady : 1;       ///< 소스 바닥 층(콘텐츠 스캔)을 지었으면 1 — 다시 짓기가 스캔을 건너뛴다
 
         SW_SUBSYSTEM_SLOT( AssetManager, Required );
     };
