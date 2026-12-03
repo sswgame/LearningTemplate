@@ -244,6 +244,6 @@ SW_TEST_CASE( ContainerBenchTest, SmallVectorCopyCost, ._tags = "bench", ._disab
     using Internal     = ContainerBenchInternal;
     using SmallVector8 = small_vector<uint32, 8>;
     SW_EXPECT_TRUE( Internal::measureVectorCopy<SmallVector8>( "small_vector<uint32, 8>", 4, Internal::kRepeatCount ) > 0 );
-    SW_EXPECT_TRUE( Internal::measureVectorCopy<small_vector<uint32>>( "small_vector<uint32, 32>", 4, Internal::kRepeatCount ) > 0 );
+    SW_EXPECT_TRUE( Internal::measureVectorCopy<small_vector<uint32, 32>>( "small_vector<uint32, 32>", 4, Internal::kRepeatCount ) > 0 );
     SW_EXPECT_TRUE( Internal::measureVectorCopy<SmallVector8>( "small_vector<uint32, 8>", 64, Internal::kRepeatCount ) > 0 );
 }

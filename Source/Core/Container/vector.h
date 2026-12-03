@@ -1586,8 +1586,11 @@ namespace sw
     using vector = std::vector<T, Allocator>;
 #endif
 
-    /** @brief 인라인 버퍼를 둔 vector 입니다. std 구성은 std 그대로라 인라인 버퍼 없이 `vector<T>` 입니다(std::vector 는 할당자 안의 버퍼를 옮기지 못한다). */
-    template <typename T, size_t N = 32>
+    /**
+     * @brief 인라인 버퍼를 둔 vector 입니다. std 구성은 std 그대로라 인라인 버퍼 없이 `vector<T>` 입니다(std::vector 는 할당자 안의 버퍼를 옮기지 못한다).
+     * @details 칸 수 @p N 은 쓰는 쪽이 정한다(기본값이 없다). 버퍼가 객체 크기에 그대로 붙어 원소 크기 × N 이 스택 · 멤버 크기가 되기 때문이다(언리얼 `TInlineAllocator<N>` 도 N 을 받는다).
+     */
+    template <typename T, size_t N>
 #if defined( SW_ENABLE_STL_CONTAINER )
     using small_vector = vector<T>;
 #else
