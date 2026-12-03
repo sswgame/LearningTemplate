@@ -261,7 +261,9 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     StringBuilder<constant::buffer::kMax512> manifestText;
     manifestText.appendFormat( R"(<Mod id="tide" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="0"><Layer path="%#"/></Mod>)", basePath );
     SW_REQUIRE_TRUE( Internal::writeText( modDir.join( ModManifest::kFileName ), manifestText.view() ) );
-    SW_REQUIRE_TRUE( Internal::writeText( layerFile, R"(<QuestCatalog><Quest id="tide_quest"><Stage id="done" complete="true"/></Quest></QuestCatalog>)" ) );
+    StringBuilder<constant::buffer::kMax512> layerText;
+    layerText.appendFormat( R"(<QuestCatalog _base="%#"><Quest id="tide_quest"><Stage id="done" complete="true"/></Quest></QuestCatalog>)", basePath );
+    SW_REQUIRE_TRUE( Internal::writeText( layerFile, layerText.view() ) );
 
     AssetManager& assets = engine::getSubsystem<AssetManager>();
     {

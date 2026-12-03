@@ -7,7 +7,6 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/PackEngineSettingsSubsystem.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Config/PackEngineSettings.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -83,11 +82,9 @@ namespace sw
     SubsystemInitResult UIThemeSubsystem::initializeSubsystem()
     {
         _pStyleSheets = &engine::getSubsystem<UIStyleSheetCacheSubsystem>();
-        // 테마 목록 — 팩 설정이 덮어쓰면 그것, 아니면 엔진 기본. 모르는 키는 기동 오류다(배율 규칙과 같다).
-        const EngineDefaultAssets& defaultAssets = engine::getSubsystem<EngineDefaultAssets>();
-        const PackEngineSettings&  packSettings  = engine::getSubsystem<PackEngineSettings>();
-        UIThemeCatalog             themes{};
-        if ( themes.loadFromAsset( AssetID{ PackEngineSettings::resolve( packSettings._uiThemes, defaultAssets._uiThemes ) } ) == false )
+        // 테마 목록은 팩 설정(`_uiThemes`, 필수)이 가리킨다. 모르는 키는 기동 오류다(배율 규칙과 같다).
+        UIThemeCatalog themes{};
+        if ( themes.loadFromAsset( AssetID{ engine::getSubsystem<PackEngineSettings>()._uiThemes.get() } ) == false )
             return SubsystemInitResult::Failed;
         setCatalog( themes );
         return SubsystemInitResult::Succeeded;

@@ -302,11 +302,11 @@ namespace sw
 
     SubsystemInitResult UISubsystem::initializeSubsystem()
     {
-        // UI 배율 규칙 — 팩 설정(`<Engine _uiScaleSettings>`)이 덮어쓰면 그것, 아니면 엔진 기본(engine/ui/uiscale.xml). 모르는 키는 기동 오류다.
+        // UI 배율 규칙은 팩 설정(`<Engine _uiScaleSettings>`, 필수)이 가리킨다. 모르는 키는 기동 오류다.
         const EngineDefaultAssets& defaultAssets = engine::getSubsystem<EngineDefaultAssets>();
         const PackEngineSettings&  packSettings  = engine::getSubsystem<PackEngineSettings>();
         UIScaleSettings            scaleSettings{};
-        if ( scaleSettings.loadFromAsset( AssetID{ PackEngineSettings::resolve( packSettings._uiScaleSettings, defaultAssets._uiScaleSettings ) } ) == false )
+        if ( scaleSettings.loadFromAsset( AssetID{ packSettings._uiScaleSettings.get() } ) == false )
             return SubsystemInitResult::Failed;
         setScaleSettings( scaleSettings );
         // UI 행동 맵(탐색 · 확인 · 뒤로)을 못 읽으면 메뉴를 패드로 다룰 수 없다 — 데이터 오류라 기동 실패다.
@@ -321,11 +321,11 @@ namespace sw
         if ( pUIInputMap != nullptr )
             _uiKeyBindingRegistration = userSettings.addKeyBindingInputMap( *pUIInputMap );
         // 엔진 UI 문서(행 견본 · 확인 창 · 알림 · 자막 · 디버그 HUD)는 엔진 기본 에셋 표가 기준이다.
-        // 메뉴(옵션 · 일시정지)는 팩 설정이 덮어쓰므로 resolve 한 곳에서만 고른다. 일시정지 메뉴는 게임이 켤 때만.
+        // 메뉴(옵션 · 일시정지)는 팩 설정이 고른다. 일시정지 메뉴는 팩이 문서를 적었을 때만 연다.
         setEngineDocuments( UIEngineDocuments::makeFromDefaultAssets( defaultAssets ) );
-        setOptionsMenuDocument( PackEngineSettings::resolve( packSettings._uiOptionsMenu, defaultAssets._uiOptionsMenu ) );
-        if ( packSettings._bUIPauseMenu )
-            setPauseMenuDocument( PackEngineSettings::resolve( packSettings._uiPauseMenu, defaultAssets._uiPauseMenu ) );
+        setOptionsMenuDocument( packSettings._uiOptionsMenu.get() );
+        if ( packSettings._uiPauseMenu.isSet() )
+            setPauseMenuDocument( packSettings._uiPauseMenu.get() );
         // 모듈을 내리기 전에 그 모듈 타입의 화면을 닫는다(타입의 모듈 이름으로 고른다 — 코드 주소가 아니다).
         _moduleUnloadingSubscription = engine::getSubsystem<TypeRegistry>().subscribeModuleUnloading(
             SW_DELEGATE_METHOD( TypeRegistry::ModuleUnloadingDelegate, &UISubsystem::onModuleUnloadingNotification, this ) );

@@ -49,7 +49,7 @@
 - `_if` 는 에셋 태그(`축.값`)만 묻는다. 게임 상태 · 모르는 축은 읽기 오류. 게임 플래그는 `flag` 축 태그로 넣는다.
 - 축: `platform` · `target` 은 쿠킹(쿠킹본에서 풀린다), `quality` · `locale` · `region` · `feature` · `flag` · `layer` 는 로드(태그가 바뀌면 그 에셋을 다시 읽는다).
 - 부모의 조건을 지운 차이 저장은 오류(`DataInheritance.WhenDropped`).
-- 덮어쓰기 층은 게임 팩 설정 `<Engine _listAssetLayer>`. 층 파일은 원본을 암묵적 부모로 가진 차이 — 층 파일에 `_base` 를 적으면 오류. 쿠킹 때 펼치지 않고 읽을 때 얹는다.
+- 덮어쓰기 층은 게임 팩 설정 `<Engine _listAssetLayer>`. 층 파일 `<뿌리>/X` 는 루트에 `_base="<X 의 GUID 참조>"` 를 적은 차이다. 없거나 X 가 아니면 읽기 오류(`AssetLayer.NoBase` · `BaseMismatch`). 쿠킹 때 펼치지 않고 읽을 때 얹는다.
 - 바이너리(텍스처 · 오디오 · 메시)는 `<Engine _assetRemap>` 경로 교체. 사슬은 오류, 쿠킹 안에서는 바꾸지 않는다.
 - **네트워크 게임플레이 값을 로드 축에 기대지 않는다** — 서버가 에셋 합성 해시를 대조해 다르면 끊는다(`Net.AssetDigestMismatch`). `PerClient` 축(품질 · 언어)만 달라도 된다. 시뮬레이션 데이터에 쿠킹 축과 로드 축 조건을 섞지 않는다.
 - 한 프로세스의 태그 문맥은 하나다(캐시 열쇠가 경로뿐). 플레이어마다 다른 값은 데이터 키로 나눈다.

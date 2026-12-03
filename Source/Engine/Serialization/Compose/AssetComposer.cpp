@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/AssetDatabase.h"
+#include "Engine/Content/AssetIDKey.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -28,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        /** @brief 층 파일의 암묵적 부모(@p baseID)는 지금까지 합친 글로 답하고, 나머지 부모(다른 파일의 카탈로그 항목)는 에셋으로 읽습니다. */
+        /** @brief 층 파일의 부모(@p baseID)는 지금까지 합친 글로 답하고, 나머지 부모(다른 파일의 카탈로그 항목)는 에셋으로 읽습니다. */
         class AssetLayerBaseSource final : public DataInheritanceSource
         {
         public:
@@ -602,7 +603,7 @@ namespace sw
             }
 
             /**
-             * @brief 층 파일 하나(@p layerText, 부모를 적었다)를 @p source 의 암묵적 부모 위에 얹습니다. 규칙은 읽는 쪽의 형식에서 옵니다.
+             * @brief 층 파일 하나(@p layerText, 부모를 적었다)를 @p source 의 부모 위에 얹습니다. 규칙은 읽는 쪽의 형식에서 옵니다.
              * @details 리플렉션 형식은 리플렉션에서 규칙을 만든다(코드가 곁에 있으니 표를 읽지 않는다). 표와 리플렉션이 같은지는
              *          `AssetComposerTest.DocumentTableMatchesReflection` 이 본다. 카탈로그 표 문맥(`forDocument`)은 표를 읽는다 — 표는 엔진 팩에 담겨 배포 런타임의 층(DLC · 모드)도 읽는다.
              */
@@ -668,8 +669,8 @@ namespace sw
             }
 
             /**
-             * @brief 덮어쓰기 층 단계입니다. 층마다 `<뿌리>/<id>` 가 있으면 그 파일의 조건을 풀고 지금까지 합친 글을 암묵적 부모로 얹습니다.
-             * @return 층 파일이 부모(`_base`)를 적었거나 · 합치지 못하면 오류를 남기고 false 입니다.
+             * @brief 덮어쓰기 층 단계입니다. 층마다 `<뿌리>/<id>` 가 있으면 그 파일의 조건을 풀고 지금까지 합친 글을 부모로 얹습니다.
+             * @return 층 파일의 부모(`_base`)가 없거나 그 에셋이 아니거나, 합치지 못하면 오류를 남기고 false 입니다.
              */
             [[nodiscard]] static bool composeLayers( const AssetComposeContext& context, const AssetTagSet& tags, string& inoutText, bool& outbLayered, vector<string>& inoutListLoadTag )
             {
@@ -822,13 +823,20 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetLayer.NotXML2", "Asset layer '%#' could not be parsed: %#", layerID, layerDoc.getLastError() );
             return false;
         }
-        const XMLNode root = layerDoc.getRoot();
-        if ( root.hasAttribute( DataInheritance::kBaseAttribute ) )
+        // 층 파일만 읽어도 무엇을 덮는지 보이게 부모를 적게 한다. 같은 경로 규칙과 다른 대상을 적으면 읽는 이와 로더가 다른 부모를 보게 된다.
+        const XMLNode     root     = layerDoc.getRoot();
+        const string_view baseText = root.getAttributeText( DataInheritance::kBaseAttribute );
+        if ( baseText.empty() )
         {
-            SW_LOG_ERROR_ID( "AssetLayer.HasBase", "Asset layer '%#' writes %# - a layer's base is the asset it lies over ('%#')", layerID, DataInheritance::kBaseAttribute, assetID );
+            SW_LOG_ERROR_ID( "AssetLayer.NoBase", "Asset layer '%#' does not write %# - a layer names the asset it lies over ('%#')", layerID, DataInheritance::kBaseAttribute, assetID );
             return false;
         }
-        root.setAttribute( DataInheritance::kBaseAttribute, assetID );
+        if ( AssetIDKey( DataInheritance::resolveBaseText( baseText ) ) != AssetIDKey( assetID ) )
+        {
+            SW_LOG_ERROR_ID( "AssetLayer.BaseMismatch", "Asset layer '%#' writes %#=\"%#\" but lies over '%#' - its base must be that asset", layerID, DataInheritance::kBaseAttribute, baseText, assetID );
+            return false;
+        }
+        root.setAttribute( DataInheritance::kBaseAttribute, assetID ); // GUID 로 적은 부모도 아래 출처가 아는 id 로 맞춘다
         AssetLayerBaseSource source{ assetID, inoutText };
         string               mergedText;
         if ( AssetComposerInternal::flattenLayer( layerDoc.saveToString(), layerID, context, source, mergedText ) == false )

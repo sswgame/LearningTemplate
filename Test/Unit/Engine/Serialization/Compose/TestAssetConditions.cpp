@@ -307,7 +307,7 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
     SW_REQUIRE_EQUAL( ScopedScratchDomain::makeID( "layers/night/testproject/data/doc.xml" ).str(), AssetLayers::makeLayerAssetID( root, id.view() ) );
     (void)domain.makeDiskFolder( "layers/night/testproject/data" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "layers/night/testproject/data/doc.xml" ),
-                                          R"(<Doc a="layer"><_when _if="quality.low" b="low" /><Items><Item name="added" v="9" /></Items></Doc>)" )
+                                          R"(<Doc _base="testproject/data/doc.xml" a="layer"><_when _if="quality.low" b="low" /><Items><Item name="added" v="9" /></Items></Doc>)" )
                          .has_value() );
     constexpr const utf8* kText = R"(<Doc a="base" b="base"><Items><Item name="x" v="1" /></Items></Doc>)";
 

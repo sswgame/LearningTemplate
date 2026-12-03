@@ -9,7 +9,7 @@
 	강체 반응(Impact · Slide · Roll): 엔진 표의 돌 · 나무 · 금속 기본 줄에 소리만 얹는다(audio/playground.audioevents.xml 의 Impact.* · Slide.Scrape · Roll.Rumble).
 	  끌림 · 구름은 RigidBodyReactionComponent 를 단 몸만 낸다. 충돌 데칼은 움직이는 몸에 미끄러지므로 두지 않는다.
 -->
-<SurfaceKindTable>
+<SurfaceKindTable _base="guid:7725d7f950b9d06cee55300dbd69fc98">
 	<_listKind>
 		<SurfaceKindDef _name="Default">
 			<_listReaction>

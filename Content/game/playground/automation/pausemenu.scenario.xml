@@ -3,7 +3,7 @@
 <!--
   일시정지 → 옵션 → 뒤로 → 재개 — 정지 메뉴가 떠 있는 동안 게임 시간이 멈추고(Time.Paused — UIScreenDef _bPausesGame 의 정지 요청), 옵션 화면이 위에 쌓였다가
   뒤로 가기로 빠지면 정지 메뉴의 포커스(Options)가 돌아오며(화면 스택의 포커스 기억), 재개하면 시간이 다시 간다. 키보드 한 바퀴, 패드(Start · B) 한 바퀴.
-  Playground 팩은 gamesettings 의 _bUIPauseMenu 로 정지 메뉴를 켠다. 무대는 애니메이션 없는 rendertest3d.
+  Playground 팩은 gamesettings 의 _uiPauseMenu 로 정지 메뉴를 켠다. 무대는 애니메이션 없는 rendertest3d.
   실행: ctest -R Scenario.playground (체인)
 -->
 <Scenario name="game.playground.pausemenu" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
