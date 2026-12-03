@@ -29,10 +29,8 @@ namespace sw
         void beginRecording();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
-        void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
-        /** @brief OpenGL 은 리소스 상태를 추적하지 않습니다. 의도적으로 아무것도 하지 않습니다. */
-        void prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { (void)texture; }
-        void prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override;
+        /** @brief OpenGL 은 리소스 상태를 추적하지 않아 원소마다 읽기 · UAV 앞의 `glMemoryBarrier` 만 칩니다. 렌더 타깃은 할 일이 없습니다. */
+        void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
         void drawNative( uint32 vertexCount, uint32 startVertex ) override;
         void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         /** @brief 버퍼의 이번 프레임 슬롯에 씁니다. 이 백엔드의 커맨드 스트림은 버퍼 버전을 갖지 않습니다. */
@@ -52,7 +50,7 @@ namespace sw
         void                     endRenderPassNative() override;
         /** @brief 전이(glMemoryBarrier) · 버퍼 복사 · 디스패치는 걸어 둔 FBO 를 바꾸지 않아 true 입니다. 블릿은 읽기 · 그리기 FBO 를 바꿔 걸므로 false 다. */
         bool   canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override;
-        void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
+        void   transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
         void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
         void   copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;

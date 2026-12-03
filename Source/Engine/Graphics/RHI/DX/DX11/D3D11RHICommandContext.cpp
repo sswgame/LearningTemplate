@@ -301,7 +301,15 @@ namespace sw
     }
     #endif
 
-    void D3D11RHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
+    void D3D11RHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
+    {
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            unbindForBufferState( pTransition[index]._buffer, pTransition[index]._state );
+        }
+    }
+
+    void D3D11RHICommandContext::unbindForBufferState( RHIBufferHandle buffer, RHIBufferState newState )
     {
         // D3D11 에 배리어는 없다. 하지만 "이제 읽는다" 는 요청이 할 일 없는 것은 아니다. 같은 리소스를
         // 출력(UAV)과 입력(SRV)에 동시에 걸 수 없어서, UAV 를 안 떼면 런타임이 SRV 를 NULL 로 강제하고
@@ -852,13 +860,32 @@ namespace sw
         _pContext->DispatchIndirect( pArgumentBuffer, args.getArgumentOffset() );
     }
 
-    void D3D11RHICommandContext::prepareTextureForShaderReadNative( RHITextureHandle texture )
+    void D3D11RHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
+    {
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            const RHITextureTransition& transition = pTransition[index];
+            switch ( transition._state )
+            {
+                case RHITextureState::ShaderResource:
+                    unbindForShaderRead();
+                    break;
+                case RHITextureState::RenderTarget:
+                    unbindForRenderTarget( transition._texture );
+                    break;
+                case RHITextureState::UnorderedAccess: // 런타임이 UAV 해저드를 푼다
+                case RHITextureState::Count:           // 끝 표식이라 상태가 아니다
+                    break;
+            }
+        }
+    }
+
+    void D3D11RHICommandContext::unbindForShaderRead()
     {
         // DX11 은 리소스 상태를 명시적으로 전환하지 않는다. 다만 같은 텍스처가 렌더타깃으로 걸린 채
         // SRV 로도 걸려 있으면 런타임이 조용히 한쪽을 풀어버리므로, 읽기로 넘기기 전에 픽셀 셰이더
         // SRV 슬롯을 비운다. 이 호출은 항상 바인딩 이전에
         // 오므로(FrameRecorder::registerPassTexture) 유효한 바인딩을 지우지 않는다.
-        (void)texture;
         if ( _pContext == nullptr )
             return;
 
@@ -884,7 +911,7 @@ namespace sw
         _bindings.getSlots( RHIBindPoint::Graphics ).markAllDirty();
     }
 
-    void D3D11RHICommandContext::prepareTextureForRenderTargetNative( RHITextureHandle texture )
+    void D3D11RHICommandContext::unbindForRenderTarget( RHITextureHandle texture )
     {
         // D3D11 은 상태를 전이하지 않는다. 대신 같은 리소스가 입력과 출력에 함께 걸리면 OMSetRenderTargets 가 SRV 쪽을 NULL 로
         // 강제한다(해저드 경고). 첨부로 쓰기 전에 이 텍스처가 걸린 PS SRV 슬롯만 뗀다. 백버퍼는 SRV 로 걸리지 않는다.

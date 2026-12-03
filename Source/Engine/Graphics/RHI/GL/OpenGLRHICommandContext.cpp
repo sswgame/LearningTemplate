@@ -481,15 +481,16 @@ namespace sw
     }
 #endif
 
-    void OpenGLRHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
+    void OpenGLRHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
     {
-        (void)buffer;
         if ( _pDevice->_bInitialized == SW_FALSE )
             return;
-
-        const GLbitfield barrierBits = kArrBufferStateBarrier[newState];
-        if ( barrierBits != 0 )
-            glMemoryBarrier( barrierBits );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            const GLbitfield barrierBits = kArrBufferStateBarrier[pTransition[index]._state];
+            if ( barrierBits != 0 )
+                glMemoryBarrier( barrierBits );
+        }
     }
 
     void OpenGLRHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )
@@ -981,24 +982,28 @@ namespace sw
         glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT | GL_TEXTURE_UPDATE_BARRIER_BIT | GL_PIXEL_BUFFER_BARRIER_BIT );
     }
 
-    void OpenGLRHICommandContext::prepareTextureForShaderReadNative( RHITextureHandle texture )
+    void OpenGLRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
     {
-        // FBO 로 그린 결과를 텍스처로 샘플링하기 전에 필요한 배리어.
-        // FBO 0 재바인딩은 여기서 하지 않는다. 다음 beginRenderPass 가 타깃을 명시적으로 정한다.
-        (void)texture;
         if ( _pDevice->_bInitialized == SW_FALSE )
             return;
-
-        glMemoryBarrier( GL_FRAMEBUFFER_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT );
-    }
-
-    void OpenGLRHICommandContext::prepareTextureForUnorderedAccessNative( RHITextureHandle texture )
-    {
-        // 상태 추적이 없다. 이전 렌더 · 샘플 결과가 이미지 스토어 전에 끝나도록 배리어만 친다.
-        (void)texture;
-        if ( _pDevice->_bInitialized == SW_FALSE )
-            return;
-        glMemoryBarrier( GL_FRAMEBUFFER_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            switch ( pTransition[index]._state )
+            {
+                case RHITextureState::ShaderResource:
+                    // FBO 로 그린 결과를 텍스처로 샘플링하기 전에 필요한 배리어.
+                    // FBO 0 재바인딩은 여기서 하지 않는다. 다음 beginRenderPass 가 타깃을 명시적으로 정한다.
+                    glMemoryBarrier( GL_FRAMEBUFFER_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT );
+                    break;
+                case RHITextureState::UnorderedAccess:
+                    // 이전 렌더 · 샘플 결과가 이미지 스토어 전에 끝나도록 배리어만 친다.
+                    glMemoryBarrier( GL_FRAMEBUFFER_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT );
+                    break;
+                case RHITextureState::RenderTarget: // 리소스 상태를 추적하지 않아 할 일이 없다
+                case RHITextureState::Count:        // 끝 표식이라 상태가 아니다
+                    break;
+            }
+        }
     }
 
     void OpenGLRHICommandContext::writeBreadcrumb( uint32 markerID )

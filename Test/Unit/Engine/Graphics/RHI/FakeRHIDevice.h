@@ -650,11 +650,15 @@ namespace sw::test
         void   drawIndexedIndirectNative( const RHICheckedIndirectArgs& ) override { ++_drawNativeCount; }
         void   dispatchComputeNative( uint32, uint32, uint32 ) override { ++_dispatchNativeCount; }
         void   dispatchIndirectNative( const RHICheckedIndirectArgs& ) override { ++_dispatchNativeCount; }
-        void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
-        void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
-        void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { _listTransitionTexture.push_back( texture ); }
+        void   transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override
+        {
+            for ( uint32 index = 0; index < count; ++index )
+            {
+                _listTransitionTexture.push_back( pTransition[index]._texture );
+            }
+        }
         void   blitTextureNative( const RHICheckedTextureBlit& ) override { ++_blitNativeCount; }
-        void   transitionBufferNative( RHIBufferHandle, RHIBufferState ) override {}
+        void   transitionBuffersNative( const RHIBufferTransition*, uint32 ) override {}
         void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override { _readbackCopyBytes += copy.getCopyBytes(); }
         uint64 findBufferBytes( RHIBufferHandle ) const override { return _bufferBytes; }
         void   copyBufferRegionNative( const RHICheckedBufferCopy& ) override { ++_copyRegionCount; }

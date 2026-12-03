@@ -621,21 +621,26 @@ namespace sw
         wgpuCommandEncoderCopyTextureToTexture( encoder, &source, &target, &extent );
     }
 
-    void WebGPURHICommandContext::prepareTextureForShaderReadNative( RHITextureHandle texture )
+    void WebGPURHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
     {
-        WebGPUTextureRecord* const pRecord = _pDevice != nullptr ? _pDevice->findTexture( texture ) : nullptr;
-        if ( pRecord == nullptr || pRecord->_depthSampleTexture == nullptr )
-            return; // 깊이가 아닌 텍스처는 구현이 상태를 따라간다
-        if ( _state._renderPass != nullptr )
+        for ( uint32 index = 0; index < count; ++index )
         {
-            // 패스 안에서는 다른 렌더 패스(사본)를 열 수 없다 — 다른 백엔드도 패스 안의 전이는 결함이다(Vulkan 레이아웃 전이는 패스 밖이어야 한다).
-            SW_LOG_ERROR_ONCE_ID( "WebGPU.DepthPrepareInsidePass", "WebGPU: prepareTextureForShaderRead on a depth texture inside an open render pass - the R32 copy is not refreshed" );
-            return;
+            if ( pTransition[index]._state != RHITextureState::ShaderResource )
+                continue; // 렌더 타깃 · UAV 는 구현이 상태를 따라간다
+            WebGPUTextureRecord* const pRecord = _pDevice != nullptr ? _pDevice->findTexture( pTransition[index]._texture ) : nullptr;
+            if ( pRecord == nullptr || pRecord->_depthSampleTexture == nullptr )
+                continue; // 깊이가 아닌 텍스처는 구현이 상태를 따라간다
+            if ( _state._renderPass != nullptr )
+            {
+                // 패스 안에서는 다른 렌더 패스(사본)를 열 수 없다 — 다른 백엔드도 패스 안의 전이는 결함이다(Vulkan 레이아웃 전이는 패스 밖이어야 한다).
+                SW_LOG_ERROR_ONCE_ID( "WebGPU.DepthPrepareInsidePass", "WebGPU: prepareTextureForShaderRead on a depth texture inside an open render pass - the R32 copy is not refreshed" );
+                continue;
+            }
+            endComputePass();
+            const WGPUCommandEncoder encoder = getEncoder();
+            if ( encoder != nullptr )
+                _pDevice->encodeDepthSampleCopy( encoder, *pRecord );
         }
-        endComputePass();
-        const WGPUCommandEncoder encoder = getEncoder();
-        if ( encoder != nullptr )
-            _pDevice->encodeDepthSampleCopy( encoder, *pRecord );
     }
 
     void WebGPURHICommandContext::writeTimestamp( uint32 slotIndex )
@@ -657,12 +662,14 @@ namespace sw
         _pDevice->writeTimestampSlot( getEncoder(), slotIndex );
     }
 
-    void WebGPURHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
+    void WebGPURHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
     {
         // 상태는 구현이 따라간다. 다만 계산 패스 안의 쓰기와 뒤 패스의 읽기 사이는 패스 경계가 동기화하므로, 읽기 상태로 돌리면 계산 패스를 닫는다.
-        (void)buffer;
-        if ( newState != RHIBufferState::UnorderedAccess )
-            endComputePass();
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            if ( pTransition[index]._state != RHIBufferState::UnorderedAccess )
+                endComputePass();
+        }
     }
 
     void WebGPURHICommandContext::copyBufferToReadbackNative( const RHICheckedBufferReadback& copy )

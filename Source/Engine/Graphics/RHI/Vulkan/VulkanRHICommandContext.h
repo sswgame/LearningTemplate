@@ -54,10 +54,7 @@ namespace sw
         void detachFromDevice();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
-        void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
-        void prepareTextureForRenderTargetNative( RHITextureHandle texture ) override;
-        void prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override;
-        /** @brief 텍스처 전이를 `vkCmdPipelineBarrier` 한 번으로 냅니다(`VulkanRHIDevice::transitionTextureLayouts`). 단일 `prepareTextureFor*Native` 도 원소 하나로 이 길을 지난다. */
+        /** @brief 텍스처 전이를 `vkCmdPipelineBarrier` 한 번으로 냅니다(`VulkanRHIDevice::transitionTextureLayouts`). */
         void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
         void drawNative( uint32 vertexCount, uint32 startVertex ) override;
         void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
@@ -76,7 +73,6 @@ namespace sw
         IRHIDevice&              getContextDevice() const override;
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
-        void                     transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
         void                     transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
         void                     copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64                   findBufferBytes( RHIBufferHandle buffer ) const override;
@@ -111,6 +107,8 @@ namespace sw
         [[nodiscard]] bool prepareDraw( bool bIndexed );
         /** @brief 디스패치 하나의 준비입니다: 컴퓨트 파이프라인 · 슬롯 세트 · 루트 상수. 등록된 컴퓨트 PSO 가 없으면 오류로 멈춥니다(드로우의 그래픽스 PSO 와 같은 계약이고 네 백엔드가 같습니다). */
         void prepareDispatch();
+        /** @brief 간접 드로우를 기록합니다(@p bIndexed 면 인덱스 판). 개수 버퍼 → 멀티 드로우 → 커맨드마다 한 번 차례로 고릅니다. */
+        void recordIndirectDraw( const RHICheckedIndirectArgs& args, bool bIndexed );
 
         /** @brief 파이프라인이 선언한 바인딩(@p layout — 셰이더가 읽는 슬롯)에만 정점 버퍼를 겁니다. 읽는 슬롯이 비었거나 건 버퍼가 부서졌으면 알리고 false 이며 드로우를 버립니다. */
         [[nodiscard]] bool bindMeshVertexBufferForDraw( const RHIVertexLayout& layout );
