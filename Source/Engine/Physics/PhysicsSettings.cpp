@@ -81,6 +81,9 @@ namespace sw
                     context.addError( "PhysicsSettings.PhysicsMaterialDeclaredTwice", "Physics material '%#' is declared twice", material._name.c_str() );
             }
         }
+        // 기본 재질은 이름으로 적는다. 목록 첫 줄을 기본으로 삼지 않는다.
+        if ( findMaterial( _defaultMaterial ) == nullptr )
+            context.addError( "PhysicsSettings.DefaultMaterialUnknown", "PhysicsSettings _defaultMaterial '%#' is not one of the declared physics materials", _defaultMaterial.c_str() );
     }
 
     uint32 PhysicsSettings::makeGroundQueryLayerMask() const

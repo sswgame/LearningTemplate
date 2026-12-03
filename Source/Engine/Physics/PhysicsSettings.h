@@ -207,6 +207,9 @@ namespace sw
         vector<CollisionProfileDef> _listProfile;
         PROPERTY( Tooltip = "Physics materials" )
         vector<PhysicsMaterialDef> _listMaterial;
+        /** @brief 재질 이름을 적지 않은 셰이프 · 바디가 쓰는 재질입니다. 비거나 `_listMaterial` 에 없으면 `validate` 가 오류다(언리얼 Default Physical Material). */
+        PROPERTY( Tooltip = "Material for shapes and bodies that name none; must be one of the physics materials", NameSource = PhysicsMaterial )
+        hashed_string _defaultMaterial{};
         /**
          * @brief 발 · 손 IK 의 땅 광선이 맞는 층입니다(걸을 수 있는 세계). 비거나 모르는 이름이면 `validate` 가 오류다.
          * @details 캐릭터 · 래그돌 · 파편 · 투사체를 빼야 지나가는 몸 · 떨어진 덩어리에 발이 올라타지 않는다(언리얼 발 IK 트레이스 채널 · 유니티 Foot IK 레이어 마스크).

@@ -229,9 +229,9 @@ namespace sw
     float32 RigidBodyComponent::computeRelativeDensity( const ScenePhysicsSubsystem& physics ) const
     {
         const PhysicsSettings* pSettings = physics.findSettings();
-        if ( pSettings == nullptr || pSettings->_listMaterial.empty() )
+        if ( pSettings == nullptr )
             return 1.0f;
-        const PhysicsMaterialDef* pMaterial = _material.empty() ? &pSettings->_listMaterial.front() : pSettings->findMaterial( _material );
+        const PhysicsMaterialDef* pMaterial = pSettings->findMaterial( _material.empty() ? pSettings->_defaultMaterial : _material );
         return pMaterial != nullptr ? pMaterial->_density / PhysicsMaterialDef::kWaterDensity : 1.0f;
     }
 

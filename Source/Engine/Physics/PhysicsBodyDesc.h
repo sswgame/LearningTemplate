@@ -87,7 +87,7 @@ namespace sw
         Vector             _linearVelocity{};
         Angular            _angularVelocity{};
         uint64             _userData{ 0 };           ///< 이벤트와 질의 결과가 돌려주는 값이다(엔진은 소유 오브젝트 id 를 싣는다).
-        hashed_string      _material{};              ///< 셰이프가 재질을 지정하지 않았을 때의 재질 이름이다(비면 첫 재질).
+        hashed_string      _material{};              ///< 셰이프가 재질을 지정하지 않았을 때의 재질 이름이다(비면 물리 설정의 `_defaultMaterial`).
         PhysicsShapeHandle _sharedShape{};           ///< 미리 만든 셰이프다(`createShape`). 유효하면 `_listShape` 를 보지 않는다.
         float32            _mass{ 0.0f };            ///< 0 이면 셰이프 부피 × 밀도를 쓴다.
         float32            _linearDamping{ 0.05f };  ///< 선속도 감쇠(1/초)

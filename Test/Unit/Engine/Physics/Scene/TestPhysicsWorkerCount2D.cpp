@@ -25,7 +25,7 @@ namespace
 
         static const utf8* getSettingsText()
         {
-            return R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="1048576" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
+            return R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="1048576" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
                 <_listChannel><CollisionChannelDef _name="Solid" /></_listChannel>
                 <_listProfile><CollisionProfileDef _name="Solid" _objectChannel="Solid" /></_listProfile>
                 <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>

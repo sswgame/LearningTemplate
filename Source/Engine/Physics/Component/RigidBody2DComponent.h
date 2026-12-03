@@ -142,7 +142,7 @@ namespace sw
         vector<PhysicsShapeDesc2D> _listShape{ PhysicsShapeDesc2D{} };
         PROPERTY( DefaultName, Category = "Body", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Default" };
-        PROPERTY( Category = "Body", Tooltip = "Physics material name (empty: the first material)", NameSource = PhysicsMaterial )
+        PROPERTY( Category = "Body", Tooltip = "Physics material name (empty: the physics settings' _defaultMaterial)", NameSource = PhysicsMaterial )
         hashed_string _material{};
         PROPERTY( Category = "Body", Tooltip = "Hit zone of this body for weapon traces (name and damage multiplier); empty name is no zone" )
         PhysicsHitZoneDef _hitZone{};

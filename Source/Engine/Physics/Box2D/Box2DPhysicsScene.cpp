@@ -446,9 +446,8 @@ namespace sw
 
     const PhysicsMaterialDef* Box2DPhysicsScene::resolveMaterial( const hashed_string& name, const hashed_string& fallback ) const
     {
-        const hashed_string& wanted = name.empty() ? fallback : name;
-        if ( wanted.empty() )
-            return &_settings._listMaterial.front(); // 이름을 적지 않은 것은 "첫 재질" 이라는 선언이다
+        const hashed_string&      wanted    = name.empty() == false ? name : fallback.empty() == false ? fallback
+                                                                                                       : _settings._defaultMaterial;
         const PhysicsMaterialDef* pMaterial = _settings.findMaterial( wanted );
         if ( pMaterial == nullptr )
             SW_LOG_ERROR_ID( "PhysicsScene.UnknownPhysicsMaterialShape", "Unknown physics material '%#' - the shape is not created", wanted.c_str() ); // 적은 이름이 틀리면 다른 재질로 만들지 않는다

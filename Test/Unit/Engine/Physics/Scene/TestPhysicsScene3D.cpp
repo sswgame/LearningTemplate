@@ -164,11 +164,33 @@ SW_TEST_CASE( PhysicsScene3DTest, MissingCapacityIsLoadError )
         <_listChannel><CollisionChannelDef _name="WorldDynamic" /></_listChannel><_listProfile><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_listProfile>
         <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
     </PhysicsSettings>)" ) );
-    SW_EXPECT_TRUE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
+    SW_EXPECT_TRUE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
         <_listChannel><CollisionChannelDef _name="WorldDynamic" /></_listChannel><_listProfile><CollisionProfileDef _name="Default" _objectChannel="WorldDynamic" /></_listProfile>
         <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
         <_listGroundQueryLayer><item>Default</item></_listGroundQueryLayer>
     </PhysicsSettings>)" ) );
+}
+
+/** @brief [PhysicsScene3DTest] 재질 이름을 적지 않은 바디는 설정의 `_defaultMaterial` 밀도로 질량을 얻는다(목록 첫 재질이 아니다) */
+SW_TEST_CASE( PhysicsScene3DTest, UnnamedMaterialUsesDefaultMaterial )
+{
+    const PhysicsSubsystem& system   = engine::getSubsystem<PhysicsSubsystem>();
+    PhysicsSettings         settings = system.getSettings();
+    SW_REQUIRE_TRUE( settings._listMaterial.size() >= 2 );
+    const PhysicsMaterialDef& chosen = settings._listMaterial.back();
+    SW_REQUIRE_TRUE( chosen._density != settings._listMaterial.front()._density );
+    settings._defaultMaterial                = chosen._name;
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D( settings );
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+
+    PhysicsBodyDesc3D cube;
+    cube._listShape.push_back( PhysicsShapeDesc3D{} );
+    cube._listShape[0]._type        = PhysicsShapeType3D::Box;
+    cube._listShape[0]._halfExtents = float3{ 0.5f, 0.5f, 0.5f }; // 부피 1 m3 — 질량 = 밀도
+    cube._type                      = PhysicsBodyType::Dynamic;
+    const PhysicsBodyHandle body    = pScene->createBody( cube );
+    SW_REQUIRE_TRUE( body.isValid() );
+    SW_EXPECT_NEAR( chosen._density, pScene->getBodyMass( body ), chosen._density * 1e-3f );
 }
 
 /**
