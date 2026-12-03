@@ -57,7 +57,7 @@ namespace sw
     class SW_KIT_SERVER_API TradeStoreLogic
     {
     public:
-        TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicDesc& settings );
+        TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID, const TradeLogicDesc& settings );
 
         static const ServiceRecordTable<TradeSessionRecord>& getSessionTable();
         static const ServiceLinkTable&                       getActiveTable();
@@ -81,6 +81,27 @@ namespace sw
         static bool isIdleExpired( const TradeSnapshot& trade, const TradeLogicDesc& settings, UnixMilliseconds now );
 
     private:
+        /**
+         * @brief 거래 정책에 원장의 이전 가능 여부를 더한 제시 규칙입니다. 거래 접두어(`cur.`)가 허용해도 원장이 이전 불가로 답한 자산(유료 재화)은 거래하지 못한다.
+         * @details 제시 검사(`TradeStateMachine::validateOffer`)가 이것만 보므로 제시와 정산 재검사가 같은 규칙을 쓴다(PlayFab Economy v2 의 이전 불가 아이템과 같은 자리).
+         */
+        class OfferPolicy final : public ITradePolicy
+        {
+        public:
+            OfferPolicy( const ITradePolicy& tradePolicy, const ILedgerPolicy& ledgerPolicy )
+                : _tradePolicy{ tradePolicy }
+                , _ledgerPolicy{ ledgerPolicy }
+            {
+            }
+
+            bool  isTradable( string_view assetID ) const override { return _tradePolicy.isTradable( assetID ) && _ledgerPolicy.isTransferable( assetID ); }
+            int32 getMaxLegsPerSide() const override { return _tradePolicy.getMaxLegsPerSide(); }
+
+        private:
+            const ITradePolicy&  _tradePolicy;
+            const ILedgerPolicy& _ledgerPolicy;
+        };
+
         struct SessionRead
         {
             TradeSnapshot _snapshot{};
@@ -115,8 +136,8 @@ namespace sw
 
     private:
         ServiceReadSetConnection _connection; ///< 읽은 레코드를 다음 커밋의 조건으로 붙인다(커밋마다 비우므로 시도마다 다시 읽는다)
-        const ITradePolicy&      _policy;
-        const ILedgerPolicy*     _pLedgerPolicy;
+        OfferPolicy              _policy;     ///< 거래 정책과 원장 정책을 함께 본다
+        const ILedgerPolicy&     _ledgerPolicy;
         const TradeLogicDesc&    _settings;
         uint64                   _serverID;
     };

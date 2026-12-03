@@ -12,6 +12,7 @@
 #include "Programs/OnlineLoadBot/LoadBotLocalServer.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 using namespace sw;
@@ -29,6 +30,7 @@ namespace
         request._journalKey = string( journalKey );
         request._reason     = "test.grant";
         request._time       = UnixMilliseconds{ 1700000000000ll };
+        request._pPolicy    = &test::OpenLedgerPolicy::get();
         return request;
     }
 

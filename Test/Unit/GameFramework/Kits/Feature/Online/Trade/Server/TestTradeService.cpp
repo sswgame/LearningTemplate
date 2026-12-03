@@ -17,6 +17,7 @@
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 using namespace sw;
@@ -200,7 +201,7 @@ namespace
             TradeLogicDesc settings;
             settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
             settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
-            _tradeLogic.initialize( _pRig->_server._store, &_policy, nullptr, kServerID, settings );
+            _tradeLogic.initialize( _pRig->_server._store, _policy, test::OpenLedgerPolicy::get(), kServerID, settings ); // 정책 규칙은 TradeLogicTest 가 본다
             _tradeService.initialize( &_tradeLogic, &_directory, bWithPresence ? &_presence : nullptr );
             _directory.add( "alice", kAlice );
             _directory.add( "bob", kBob );
@@ -261,6 +262,7 @@ namespace
             journalKey.appendFormat( "test/grant/%#/%#", accountID, assetID );
             request._journalKey = string( journalKey.view() );
             request._reason     = "test.grant";
+            request._pPolicy    = &test::OpenLedgerPolicy::get();
             LedgerTransferResult serviceResult;
             SW_EXPECT_TRUE( Ledger::executeTransfer( _pRig->_database, request, serviceResult ) == LedgerResult::Ok );
         }

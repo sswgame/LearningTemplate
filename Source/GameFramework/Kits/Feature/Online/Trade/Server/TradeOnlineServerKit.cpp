@@ -24,7 +24,7 @@
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 // 거래 키트의 서버 조립 — 거래 서비스(양쪽 확정 → 원장 분개 하나로 정산)와 바인딩을 만든다. 상대 찾기는 계정 키트(필수), 다른 서버의 상대는 접속 상태,
-// 계정 잔액 상한은 경제 키트의 원장 정책을 받는다.
+// 계정 잔액 상한과 이전 가능 여부는 경제 키트의 원장 정책을 받는다(필수 의존).
 // 설정은 `TradeKitConfig` 이다.
 
 namespace sw
@@ -77,7 +77,8 @@ namespace sw
          * @class TradeOnlineServerKit
          * @brief 거래 키트의 서버 조립입니다.
          */
-        class TradeOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<IAccountDirectory>, OnlineKitOptional<const ILedgerPolicy, AccountPresence, IBalanceChangedListener>>
+        // 원장 정책은 필수다. 정산이 계정 상한과 이전 불가 자산을 가르는 기준이라 경제 키트 없이 서면 유료 재화가 상대 계정으로 간다.
+        class TradeOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy, IAccountDirectory>, OnlineKitOptional<AccountPresence, IBalanceChangedListener>>
         {
         public:
             TradeOnlineServerKit()
@@ -109,8 +110,8 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
-                _service.initialize( *context._pStore, &_policy, interfaces.find<const ILedgerPolicy>(), context._serverID, _serviceSettings );
-                // 상대 찾기는 필수 키트라 정렬이 없으면 기동 오류로 막았다.
+                _service.initialize( *context._pStore, _policy, interfaces.get<const ILedgerPolicy>(), context._serverID, _serviceSettings );
+                // 상대 찾기와 원장 정책은 필수 키트라 정렬이 없으면 기동 오류로 막았다.
                 _server.initialize( &_service, &interfaces.get<IAccountDirectory>(), interfaces.find<AccountPresence>(), context._pMetricRegistry );
                 _server.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(정산 잔액 변경 알림)
                 _service.recoverOwnedTrades( WallClock::nowUnixMilliseconds() );              // 앞 실행이 연 채 멈춘 거래를 닫는다 — 부르는 곳이 없어 당사자가 시한까지 묶여 있었다

@@ -2,6 +2,7 @@
 
 #include "GameFramework/Kits/Feature/Online/Mailbox/Server/MailboxStoreLogic.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringUtil.h"
 
@@ -17,6 +18,17 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @brief 만료된 우편의 첨부를 보낸 계정에 돌려줄 때 쓰는 정책입니다. 상한을 보지 않는다(보낸 쪽이 가득 차도 맡긴 재화가 사라지면 안 된다).
+         * @details 원장은 계정으로 들어오는 이동에 정책을 요구한다. 상한을 건너뛰는 것은 이 돌려주기 하나라 null 대신 이 정책으로 드러낸다(이전 가능 여부는 원장이 묻지 않는다).
+         */
+        class MailReturnLedgerPolicy final : public ILedgerPolicy
+        {
+        public:
+            int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+            bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
+        };
+
         struct MailboxStoreLogicInternal
         {
             static MailView makeView( const ServiceMailRecord& record )
@@ -104,7 +116,17 @@ namespace sw
                 }
             }
 
-            static MailboxServiceResult claimCampaign( IServiceStoreConnection& connection, uint64 campaignID, const MailboxClaimInput& input, MailboxClaimReply& outReply )
+            /** @brief 계정이 맡긴 첨부에 이전 불가 자산이 있으면 true 입니다. 발행 재원(운영 · 보상 우편)은 계정 사이 이동이 아니라 보지 않는다. */
+            static bool hasNonTransferableAttachment( const ServiceMailMessage& message, const ILedgerPolicy& ledgerPolicy )
+            {
+                if ( message._fundingHolder._kind != LedgerHolderKind::Account )
+                    return false;
+                return VectorUtil::containsIf( message._listAttachment, [&]( const ServiceMailAttachment& attachment )
+                { return ledgerPolicy.isTransferable( attachment._assetID.getText() ) == false; } );
+            }
+
+            static MailboxServiceResult claimCampaign( IServiceStoreConnection& connection, uint64 campaignID, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy,
+                                                       MailboxClaimReply& outReply )
             {
                 const string claimKey = ServiceMailCampaign::makeClaimKey( campaignID, input._accountID );
                 return ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.ClaimCampaign", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
@@ -124,7 +146,7 @@ namespace sw
                         return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
                     request._reason         = "mail.campaign";
                     request._memo           = campaign._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
-                    request._pPolicy        = input._pPolicy;
+                    request._pPolicy        = &ledgerPolicy;
                     request._time           = input._now;
                     request._instigatorID   = input._accountID;
                     request._instigatorKind = LedgerInstigatorKind::Player;
@@ -196,7 +218,8 @@ namespace sw
                 request._reason         = outbReturned ? "mail.return" : "mail.expire";
                 request._time           = now;
                 request._instigatorKind = LedgerInstigatorKind::System;
-                request._pPolicy        = nullptr; // 돌려주기는 상한을 보지 않는다. 보낸 쪽이 가득 차도 재화가 사라지면 안 되기 때문이다
+                static const MailReturnLedgerPolicy s_returnPolicy;
+                request._pPolicy = &s_returnPolicy;
                 if ( ServiceMail::addAttachmentLegs( mail._message._listAttachment, escrow, target, request ) == false )
                     return false;
                 LedgerTransferResult serviceResult;
@@ -326,7 +349,7 @@ namespace sw
         return committed == ServiceStoreResult::Ok ? MailboxServiceResult{ MailboxResult::Ok } : MailboxServiceResult::fail( OnlineError::kUnavailable );
     }
 
-    MailboxServiceResult MailboxStoreLogic::claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, MailboxClaimReply& outReply )
+    MailboxServiceResult MailboxStoreLogic::claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply )
     {
         const string_view mailKey = input._mailKey;
         if ( StringUtil::startsWith( mailKey, MailboxProtocol::kCampaignPrefix ) )
@@ -334,7 +357,7 @@ namespace sw
             uint64 campaignID = 0;
             if ( ServiceKeyUtil::parseHex64( mailKey.substr( string_view( MailboxProtocol::kCampaignPrefix ).size() ), campaignID ) == false )
                 return MailboxServiceResult::fail( OnlineError::kNotFound );
-            return MailboxStoreLogicInternal::claimCampaign( connection, campaignID, input, outReply );
+            return MailboxStoreLogicInternal::claimCampaign( connection, campaignID, input, ledgerPolicy, outReply );
         }
         return ServiceCommitRunner::run<MailboxServiceResult>( connection, "Mailbox.Claim", [&]( ServiceCommitAttempt& attempt ) -> optional<MailboxServiceResult>
         {
@@ -348,6 +371,9 @@ namespace sw
                 return MailboxResult::Expired;
             if ( input._claimedRetention <= Duration::zero() )
                 return MailboxServiceResult::fail( OnlineError::kInvalidRequest ); // 받은 우편의 보관 기간은 설정 필수 값이다
+            // 다른 계정이 맡긴 유료 재화는 받지 못한다(사용자 결정 2026-11-12). 맡긴 것은 그대로 두고 만료가 보낸 계정에 돌려준다
+            if ( MailboxStoreLogicInternal::hasNonTransferableAttachment( mail._message, ledgerPolicy ) )
+                return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
 
             ServiceTransaction    transaction;
             LedgerTransferRequest request;
@@ -361,7 +387,7 @@ namespace sw
                     return MailboxServiceResult::fail( OnlineError::kInvalidRequest );
                 request._reason         = "mail.claim";
                 request._memo           = mail._message._titleKey.substr( 0, static_cast<size_t>( LedgerConstant::kMaxMemoSize ) );
-                request._pPolicy        = input._pPolicy;
+                request._pPolicy        = &ledgerPolicy;
                 request._time           = input._now;
                 request._instigatorID   = input._accountID;
                 request._instigatorKind = LedgerInstigatorKind::Player;
@@ -412,7 +438,7 @@ namespace sw
     }
 
     MailboxServiceResult MailboxStoreLogic::claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, int32 maxClaimCount, int32 maxScanCount,
-                                                      const ILedgerPolicy* pPolicy, MailboxClaimReply& outReply )
+                                                      const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply )
     {
         outReply                           = MailboxClaimReply{};
         MailboxServiceResult  firstFailure = MailboxResult::Ok;
@@ -434,7 +460,7 @@ namespace sw
                     break;
                 }
                 ++scannedCount;
-                claimOne( connection, record, accountID, now, claimedRetention, pPolicy, outReply, firstFailure );
+                claimOne( connection, record, accountID, now, claimedRetention, ledgerPolicy, outReply, firstFailure );
             }
             if ( outReply._bMoreRemaining == SW_TRUE || page.hasMore() == false )
                 break;
@@ -446,7 +472,7 @@ namespace sw
     }
 
     void MailboxStoreLogic::claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention,
-                                      const ILedgerPolicy* pPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
+                                      const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure )
     {
         ServiceMailRecord mail;
         const bool        bClaimable = ServiceMail::decodeRecord( record, mail ) && mail._state != ServiceMailState::Claimed && mail._message._listAttachment.empty() == false &&
@@ -457,9 +483,8 @@ namespace sw
         input._mailKey                           = record._key;
         input._accountID                         = accountID;
         input._now                               = now;
-        input._pPolicy                           = pPolicy;
         input._claimedRetention                  = claimedRetention;
-        const MailboxServiceResult result        = claim( connection, input, inoutReply );
+        const MailboxServiceResult result        = claim( connection, input, ledgerPolicy, inoutReply );
         const bool                 bFirstFailure = result != MailboxResult::Ok && result != MailboxResult::AlreadyClaimed && inoutFirstFailure == MailboxResult::Ok;
         if ( bFirstFailure )
             inoutFirstFailure = result; // 하나가 상한에 걸려도 나머지는 받는다. 첫 실패를 알린다

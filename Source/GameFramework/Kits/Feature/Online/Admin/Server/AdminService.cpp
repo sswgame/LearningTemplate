@@ -21,6 +21,7 @@ namespace sw
         : _localCalls{}
         , _mapCallToRecord{}
         , _settings{}
+        , _pLedgerPolicy{ nullptr }
     {
         setReady( false );
     }
@@ -30,7 +31,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() && _localCalls.isEmpty() );
     }
 
-    bool AdminService::initialize( ServiceStore& store, const AdminServiceDesc& settings )
+    bool AdminService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const AdminServiceDesc& settings )
     {
         if ( settings._sanctionLimit.isSet() == false )
         {
@@ -38,7 +39,8 @@ namespace sw
             return false;
         }
         _store.linkStore( &store );
-        _settings = settings;
+        _settings      = settings;
+        _pLedgerPolicy = &ledgerPolicy;
         initializeCalls( settings._pMetricRegistry, "admin" );
         setReady( true );
         return true;
@@ -76,7 +78,7 @@ namespace sw
 
         AdminCommand command;
         command._request       = request;
-        command._pPolicy       = _settings._pPolicy;
+        command._pPolicy       = _pLedgerPolicy; // 저장소가 없으면(`initialize` 앞) 아래에서 거절한다
         command._pNameIndex    = _settings._pNameIndex;
         command._sanctionLimit = _settings._sanctionLimit;
         command._adminID       = adminID;

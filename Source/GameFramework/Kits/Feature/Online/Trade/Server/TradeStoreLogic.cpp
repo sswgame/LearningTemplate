@@ -117,11 +117,11 @@ namespace sw
 
 namespace sw
 {
-    TradeStoreLogic::TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID,
+    TradeStoreLogic::TradeStoreLogic( IServiceStoreConnection& connection, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID,
                                       const TradeLogicDesc& settings )
         : _connection{ connection }
-        , _policy{ policy }
-        , _pLedgerPolicy{ pLedgerPolicy }
+        , _policy{ policy, ledgerPolicy }
+        , _ledgerPolicy{ ledgerPolicy }
         , _settings{ settings }
         , _serverID{ serverID }
     {
@@ -459,11 +459,18 @@ namespace sw
     TradeServiceResult TradeStoreLogic::stageSettlement( uint64 tradeID, const TradeCommand& command, UnixMilliseconds now, TradeSnapshot& inoutNext, ServiceTransaction& inoutTransaction,
                                                          SettlementStage& outStage, LedgerTransferResult& outLedger )
     {
+        // 제시 때 본 규칙을 정산 직전에 다시 본다. 레코드는 앞 실행(카탈로그가 바뀌기 전)이 썼을 수 있고, 이전 불가 자산이 하나라도 있으면 아무것도 옮기지 않는다
+        for ( const TradeSide& side : inoutNext._arrSide )
+        {
+            const TradeServiceResult validated = TradeStateMachine::validateOffer( side._listLeg, _policy );
+            if ( validated != TradeResult::Ok )
+                return validated;
+        }
         LedgerTransferRequest& request = outStage._request;
         if ( TradeStoreLogicInternal::makeJournalKey( tradeID, request._journalKey ) == false )
             return TradeServiceResult::fail( OnlineError::kInvalidRequest );
         request._reason         = "trade.settle";
-        request._pPolicy        = _pLedgerPolicy;
+        request._pPolicy        = &_ledgerPolicy;
         request._time           = now;
         request._instigatorKind = LedgerInstigatorKind::Player;
         request._instigatorID   = command._instigatorID; // 마지막 확정이다. 분개는 두 계정 모두의 내역에 들어간다

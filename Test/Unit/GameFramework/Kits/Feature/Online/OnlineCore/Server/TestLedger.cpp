@@ -5,6 +5,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 
 // LedgerTest — 복식 원장의 돈 이동: 발행 · 계정 사이 이동, 잔액 부족 · 상한, 분개 키 멱등, 저장소 실패(커밋 거절 · 응답 유실)에서도 정확히 한 번.
 // 매 케이스 끝에 감사(자산마다 보유 = 발행 - 소각)를 본다. 저장소는 메모리 구현이다(nogpu).
@@ -22,6 +23,7 @@ namespace
         request._journalKey = sw::string( journalKey );
         request._reason     = "test.move";
         request._time       = sw::UnixMilliseconds{ 1700000000000ll };
+        request._pPolicy    = &sw::test::OpenLedgerPolicy::get();
         return request;
     }
 
@@ -131,6 +133,13 @@ SW_TEST_CASE( LedgerTest, CapAndInvalidRequests )
     sw::LedgerTransferRequest overCap = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 51, "test/grant.cap" );
     overCap._pPolicy                  = &policy;
     SW_EXPECT_TRUE( move( database, overCap, result ) == sw::LedgerResult::CapExceeded );
+    SW_EXPECT_EQUAL( int64( 0 ), readGold( database, kAlice ) );
+
+    // 정책 없이 계정으로 들어오는 이동은 상한을 볼 수 없어 거절한다
+    sw::LedgerTransferRequest noPolicy = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 51, "test/grant.nopolicy" );
+    noPolicy._pPolicy                  = nullptr;
+    SW_EXPECT_TRUE( move( database, noPolicy, result ) == sw::LedgerResult::Invalid );
+    SW_EXPECT_TRUE( result._failedPostingIndex == 0 );
     SW_EXPECT_EQUAL( int64( 0 ), readGold( database, kAlice ) );
 
     SW_EXPECT_TRUE( move( database, makeMove( sw::LedgerHolder::makeAccount( kAlice ), sw::LedgerHolder::makeAccount( kAlice ), 1, "test/self" ), result ) ==

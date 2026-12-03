@@ -40,7 +40,6 @@ namespace sw
         const IAccountNameIndex* _pNameIndex{ nullptr };      ///< 이름과 id 로 계정을 찾는다(저장소). 계정 키트가 없으면 null 이고 이름 조회는 UnknownAccount 이다
         IAccountSessionControl*  _pSessionControl{ nullptr }; ///< 정지나 영구 정지 뒤에 세션을 끊는다. 계정 키트가 구현한다
         ServerBus*               _pBus{ nullptr };            ///< 제재를 쓴 뒤 `ServiceSanctionBus::kChangedTopic` 을 낸다. 없으면 채팅은 캐시 시한이 지난 뒤에 제재를 본다
-        const ILedgerPolicy*     _pPolicy{ nullptr };         ///< 지급 상한이다. 게임이 CurrencyCatalog 를 넘긴다
         MetricRegistry*          _pMetricRegistry{ nullptr };
         IServerDirectoryControl* _pDirectoryControl{ nullptr };    ///< 점검과 공지 명령을 넘긴다. 서버 디렉터리 키트가 없으면 null 이고 그 명령은 Unavailable 이다
         IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 지급과 회수로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이고 알리지 않는다
@@ -77,8 +76,11 @@ namespace sw
         AdminService( const AdminService& )            = delete;
         AdminService& operator=( const AdminService& ) = delete;
 
-        /** @brief 저장소가 없으면 false 를 반환합니다. */
-        [[nodiscard]] bool initialize( ServiceStore& store, const AdminServiceDesc& settings );
+        /**
+         * @brief 제재 상한이 없으면 false 를 반환합니다.
+         * @param ledgerPolicy 지급이 볼 계정 상한이다(화폐 카탈로그, 빌려 쓴다). 참조로 받는다. 정책 없이 서면 GM 지급이 카탈로그 상한을 넘긴다.
+         */
+        [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const AdminServiceDesc& settings );
         /** @brief 맡긴 작업이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
@@ -125,5 +127,6 @@ namespace sw
         LocalCallTable                         _localCalls;
         unordered_map<uint64, AdminCallRecord> _mapCallToRecord; ///< 응답을 기다리는 명령의 칸이다
         AdminServiceDesc                       _settings;
+        const ILedgerPolicy*                   _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전에만 null 이다
     };
 } // namespace sw

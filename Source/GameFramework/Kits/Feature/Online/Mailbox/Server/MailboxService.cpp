@@ -27,8 +27,8 @@ namespace sw
         /** @brief 저장소 스레드가 쓰는 요청 쪽 값입니다. 복사한 값이며 서비스 멤버를 건드리지 않습니다. */
         struct MailboxCallInput
         {
-            vector<ServiceMailCampaign> _listCampaign{}; ///< 목록 첫 페이지에 끼울 활성 캠페인이다
-            const ILedgerPolicy*        _pPolicy{ nullptr };
+            vector<ServiceMailCampaign> _listCampaign{};     ///< 목록 첫 페이지에 끼울 활성 캠페인이다
+            const ILedgerPolicy*        _pPolicy{ nullptr }; ///< 서비스의 `_pLedgerPolicy` 다. 맡길 때 단언했다
             AccountID                   _accountID{ kInvalidAccountID };
             UnixMilliseconds            _now{};
             Duration                    _claimedRetention{};
@@ -57,9 +57,8 @@ namespace sw
                 claimInput._mailKey                      = request._mailKey;
                 claimInput._accountID                    = input._accountID;
                 claimInput._now                          = input._now;
-                claimInput._pPolicy                      = input._pPolicy;
                 claimInput._claimedRetention             = input._claimedRetention;
-                const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, outReply );
+                const MailboxServiceResult serviceResult = MailboxStoreLogic::claim( connection, claimInput, *input._pPolicy, outReply );
                 outReply._result                         = serviceResult._result;
                 return serviceResult;
             }
@@ -67,7 +66,7 @@ namespace sw
             static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& request, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
                 (void)request;
-                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._maxClaimAllCount, input._maxClaimAllScanCount, input._pPolicy, outReply );
+                return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._maxClaimAllCount, input._maxClaimAllScanCount, *input._pPolicy, outReply );
             }
 
             static MailboxServiceResult run( MailboxMethod::Delete, IServiceStoreConnection& connection, const MailboxMailRequest& request, const MailboxCallInput& input, MailboxResultReply& outReply )
@@ -86,6 +85,7 @@ namespace sw
     MailboxService::MailboxService()
         : _listCampaign{}
         , _settings{}
+        , _pLedgerPolicy{ nullptr }
         , _presenceFinds{}
         , _pHost{ nullptr }
         , _arrExpiredCounter{}
@@ -101,7 +101,7 @@ namespace sw
         SW_ASSERT( _calls.isEmpty() );
     }
 
-    bool MailboxService::initialize( ServiceStore& store, const MailboxServiceDesc& settings )
+    bool MailboxService::initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings )
     {
         const string rangeError = ConfigRangeUtil::describeRangeErrors( static_cast<const MailboxDeliveryPolicy&>( settings ) );
         if ( rangeError.empty() == false )
@@ -121,7 +121,8 @@ namespace sw
             return false;
         }
         _store.linkStore( &store );
-        _settings = settings;
+        _settings      = settings;
+        _pLedgerPolicy = &ledgerPolicy;
         _sweepJob.setPeriod( settings._pScheduler == nullptr ? settings._sweepInterval : Duration::zero() ); // 예약 테이블이 있으면 회차가 부른다
         _campaignJob.setPeriod( settings._campaignRefreshMs );
         _notificationJob.setPeriod( settings._notificationIntervalMs ); // 0 이면 알림을 보내지 않는다
@@ -273,8 +274,9 @@ namespace sw
             (void)fail( call, OnlineError::kUnavailable ); // 내려가는 중이다
             return;
         }
+        SW_ASSERT( _pLedgerPolicy != nullptr ); // 저장소가 있으면 `initialize` 를 지났다
         MailboxCallInput input;
-        input._pPolicy              = _settings._pPolicy;
+        input._pPolicy              = _pLedgerPolicy;
         input._accountID            = context._accountID;
         input._now                  = context._now;
         input._claimedRetention     = _settings._claimedRetention;

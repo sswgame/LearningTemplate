@@ -15,7 +15,7 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
-// 우편함 키트의 서버 조립 — 우편함 서비스를 만든다. 수령은 원장 이동이라 계정 잔액 상한을 경제 키트의 원장 정책(화폐 카탈로그)으로 받는다. 설정은 `MailboxKitConfig` 이다.
+// 우편함 키트의 서버 조립 — 우편함 서비스를 만든다. 수령은 원장 이동이라 계정 잔액 상한과 이전 가능 여부를 경제 키트의 원장 정책(화폐 카탈로그, 필수 의존)으로 받는다. 설정은 `MailboxKitConfig` 이다.
 
 namespace sw
 {
@@ -25,7 +25,8 @@ namespace sw
          * @class MailboxOnlineServerKit
          * @brief 우편함 키트의 서버 조립입니다.
          */
-        class MailboxOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<const ILedgerPolicy, AccountPresence, IBalanceChangedListener, IOfflinePushSender>>
+        // 원장 정책은 필수다. 수령이 계정 상한과 이전 불가 자산을 가르는 기준이라 경제 키트 없이 서면 다른 계정이 맡긴 유료 재화도 받는다.
+        class MailboxOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>, OnlineKitOptional<AccountPresence, IBalanceChangedListener, IOfflinePushSender>>
         {
         public:
             MailboxOnlineServerKit()
@@ -56,13 +57,12 @@ namespace sw
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
             {
-                _settings._pPolicy              = interfaces.find<const ILedgerPolicy>(); // 경제 키트가 없으면 원장 상한만 적용된다
                 _settings._pMetricRegistry      = context._pMetricRegistry;
                 _settings._pPresence            = interfaces.find<AccountPresence>();         // 계정 키트(다른 서버에 붙은 계정)
                 _settings._pBalanceNotification = interfaces.find<IBalanceChangedListener>(); // 경제 키트(수령 · 만료 반환의 잔액 변경 알림)
                 _settings._pOfflinePush         = interfaces.find<IOfflinePushSender>();      // 라이브 운영 키트(접속하지 않은 계정의 기기 푸시)
                 _settings._pScheduler           = context._pScheduler;                        // 만료 정리를 예약 작업(`mail.sweep`)으로 서버 하나만 돌린다
-                if ( _service.initialize( *context._pStore, _settings ) == false )
+                if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), _settings ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the mailbox service needs a store, a sweep interval of at least a minute and a claimed-mail retention" } );
                 return {};
             }

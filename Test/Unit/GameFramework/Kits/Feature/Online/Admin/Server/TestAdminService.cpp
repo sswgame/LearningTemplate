@@ -14,6 +14,8 @@
 #include "GameFramework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
+#include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 #include <limits>
@@ -31,6 +33,9 @@ namespace
 
     constexpr Duration kSupportMaxSanction  = kDay; ///< 등급별 제재 최대 길이(키트 설정 값)
     constexpr Duration kOperatorMaxSanction = 30 * kDay;
+
+    /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. 지급 상한은 AdminStoreLogicTest 가 본다. */
+    const ILedgerPolicy& getOpenLedgerPolicy() { return test::OpenLedgerPolicy::get(); }
 
     /** @brief 세션 끊기 호출을 셉니다. */
     class FakeSessionControl final : public IAccountSessionControl
@@ -217,7 +222,7 @@ namespace
                 settings._pBalanceNotification = &_balances;
                 settings._pLiveEventControl    = &_liveControl;
             }
-            SW_EXPECT_TRUE( _service.initialize( _store, settings ) );
+            SW_EXPECT_TRUE( _service.initialize( _store, getOpenLedgerPolicy(), settings ) );
         }
 
         ~AdminFixture() { _service.shutdown(); }
@@ -553,6 +558,13 @@ SW_TEST_CASE( AdminServiceTest, SanctionOnUnknownAccountIsRefused )
     SW_EXPECT_TRUE( rig.call( kOperator, AdminMethod::SetSanction::kID, request )._serviceResult == AdminResult::UnknownAccount );
 }
 
+/** @brief [AdminServiceTest] GM 키트는 원장 정책(경제 키트)을 필수로 받는다 — 경제 키트 없는 설정은 기동 오류다. 정책 없이 서면 GM 지급이 카탈로그 상한을 넘긴다 */
+SW_TEST_CASE( AdminServiceTest, AdminKitWithoutEconomyKitStopsStartup )
+{
+    const string failure = test::OnlineRuntimeFixture::describeStartupFailure( R"({ "admin": {} })", kNow );
+    SW_EXPECT_TRUE( failure.find( "needs economy" ) != string::npos );
+}
+
 /** @brief [AdminServiceTest] 등급별 제재 상한이 없으면 서비스가 서지 않는다(폴백 없음) */
 SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
 {
@@ -560,5 +572,5 @@ SW_TEST_CASE( AdminServiceTest, InitializeNeedsSanctionLimits )
     MemoryServiceDatabase database;
     MemoryServiceStore    store{ &database };
     AdminService          service;
-    SW_EXPECT_FALSE( service.initialize( store, AdminServiceDesc{} ) );
+    SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), AdminServiceDesc{} ) );
 }

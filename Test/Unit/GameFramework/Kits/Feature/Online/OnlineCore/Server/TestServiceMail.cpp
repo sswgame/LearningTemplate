@@ -8,6 +8,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 // ServiceMailTest — 우편 넣기(보상 · 플레이어 첨부 맡김), 멱등 키 재전송, 새 우편 알림이 한 번만 나가는지, 보낸 기록의 보존 기간 쓸기. (nogpu)
@@ -45,6 +46,7 @@ namespace
         request.addPosting( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( accountID ), sw::LedgerAssetID::parseOrEmpty( "gold" ), amount );
         request._journalKey = "test/grant";
         request._reason     = "test.grant";
+        request._pPolicy    = &sw::test::OpenLedgerPolicy::get();
         sw::LedgerTransferResult result;
         SW_EXPECT_TRUE( sw::Ledger::executeTransfer( database, request, result ) == sw::LedgerResult::Ok );
     }
