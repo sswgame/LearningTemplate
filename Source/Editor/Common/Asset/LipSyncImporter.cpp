@@ -27,9 +27,9 @@ namespace sw::editor
     {
         struct LipSyncImporterInternal
         {
-            static constexpr string_view kImportDigestHeader = "SWLIPSYNCIMPORT 1";
+            static constexpr string_view kImportDigestHeader = "SWLIPSYNCIMPORT 0";
             /** @brief 분석기(`VisemeTrack::analyze`)나 트랙 형식을 바꿔 같은 음성에서 다른 트랙이 나오면 올립니다. 모든 스탬프가 어긋나 한 번 다시 임포트합니다. */
-            static constexpr uint32 kAnalyzerVersion = 1;
+            static constexpr uint32 kAnalyzerVersion = 0;
         };
 
         /** @brief 임포트 한 번에 부른 스레드가 한 번 찾아 임포터에 넘기는 입력입니다(분석 표 · 디코더). */

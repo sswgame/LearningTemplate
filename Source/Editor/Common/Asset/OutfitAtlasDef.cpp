@@ -394,7 +394,7 @@ namespace sw::editor
                 }
 
                 string_view  getRawFolderName() const override { return OutfitAtlasDef::kRawFolder; }
-                string_view  getDigestHeader() const override { return "SWOUTFITATLASIMPORT 3"; } // 3: 맵마다 쿠킹 변형(ASTC · ETC2)을 옆 폴더에 함께 굽는다
+                string_view  getDigestHeader() const override { return "SWOUTFITATLASIMPORT 0"; }
                 string_view  getImportedLabel() const override { return "아틀라스 메시"; }
                 uint64       findCodeDigest() const override { return CookCodeDigest::find( "OutfitAtlasImport" ); }
                 bool         isSourceFile( string_view path ) const override { return StringUtil::endsWith( path, OutfitAtlasDef::kExtension ); }

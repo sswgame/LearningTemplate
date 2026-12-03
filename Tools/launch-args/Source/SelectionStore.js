@@ -17,7 +17,7 @@ const LaunchArgumentUtil = require('./LaunchArgumentUtil');
 /** @brief 저장소 루트 기준 상태 파일 경로입니다. */
 const kStateRelativePath = '.vscode/launchArgs.json';
 /** @brief 상태 파일 형식 판입니다. 형식을 바꾸면 올리고, 다른 판은 읽지 않습니다(옛 형식 리더를 두지 않는다). */
-const kFormatVersion = 1;
+const kFormatVersion = 0;
 /** @brief 프리셋 최대 수입니다. 넘으면 가장 오래된 것부터 지웁니다. */
 const kMaxPresetCount = 50;
 

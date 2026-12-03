@@ -24,7 +24,7 @@ namespace sw
         struct StateIOReflectedInternal
         {
             /** @brief 칸 배치 해시의 규칙 판입니다. 잎 인코딩(열거를 int64 로, 시퀀스 개수를 uint32 로, 잇닿은 비트필드를 한 바이트로 …)을 바꾸면 올려 모든 배치 해시를 바꾼다. */
-            static constexpr uint32 kLayoutRuleVersion = 1;
+            static constexpr uint32 kLayoutRuleVersion = 0;
 
             /**
              * @brief 잎 칸의 종류입니다. 칸마다 한 번 가른다.

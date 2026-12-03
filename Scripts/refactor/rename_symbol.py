@@ -78,7 +78,7 @@ THIRD_PARTY_ROOT = "ThirdParty/"   # 감싸기 CMake 만 우리 것이다 — �
 #: 바깥 헤더 식별자 색인. 앞 개명(0b6c27f0b7)이 ImGui · Vulkan · WebGPU 필드(io.MousePos · srcImage · SrcAlpha 따위) 35 개를 우리 이름으로 알고 바꿨다.
 EXTERNAL_HEADER_SUFFIX = {".h", ".hpp", ".hh", ".hxx", ".inl"}
 EXTERNAL_INDEX_PATH = "build/rename-symbol/external-identifiers.json"
-EXTERNAL_INDEX_VERSION = 2   # 색인에 담는 이름의 꼴이 바뀌면 올린다. 캐시 열쇠에 들어가 옛 캐시를 버린다
+EXTERNAL_INDEX_VERSION = 0   # 색인에 담는 이름의 꼴이 바뀌면 올린다. 캐시 열쇠에 들어가 옛 캐시를 버린다
 #: 색인은 선언 이름만 담는다. 헤더의 낱말을 다 담으면 매개변수 이름(pSrc · val · argIndex)도 바깥 철자로 잡혀 우리 이름의 저장소 전체 개명이 거절된다.
 EXTERNAL_TOKEN = re.compile(r"[A-Za-z_]\w*|->|&&|::|\S")
 EXTERNAL_DIRECTIVE = re.compile(r"^[ \t]*#(?:\\\r?\n|[^\n])*", re.M)

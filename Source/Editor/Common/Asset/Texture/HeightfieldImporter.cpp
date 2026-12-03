@@ -30,15 +30,15 @@ namespace sw::editor
         struct HeightfieldImporterInternal
         {
             static constexpr string_view kImportedFolder     = "heightfields";
-            static constexpr string_view kImportDigestHeader = "SWHEIGHTFIELDIMPORT 1";
+            static constexpr string_view kImportDigestHeader = "SWHEIGHTFIELDIMPORT 0";
             static constexpr string_view kHoleSuffix         = "_holes";
             static constexpr string_view kSplatSuffix        = "_splat";
             /// 레이어 4..7 의 곁 파일 접미사(`x_splat.png` 옆의 `x_splat1.png`). 없으면 레이어 4..7 은 0 이다.
             static constexpr string_view kSplatHighSuffix = "_splat1";
             /** @brief 임포트 동작을 바꾸면 올립니다. 모든 스탬프가 어긋나 한 번 다시 임포트합니다. */
-            static constexpr uint32 kImporterVersion = 1;
+            static constexpr uint32 kImporterVersion = 0;
             /** @brief 스플랫 임포트 동작을 바꾸면 올립니다. 스플랫 원본의 스탬프만 어긋납니다. */
-            static constexpr uint32 kSplatImporterVersion = 2;
+            static constexpr uint32 kSplatImporterVersion = 0;
 
             /** @brief 원본 옆의 구멍 마스크 경로(`x.png` → `x_holes.png`)입니다. */
             static AbsolutePath makeHolePath( const AbsolutePath& sourcePath )

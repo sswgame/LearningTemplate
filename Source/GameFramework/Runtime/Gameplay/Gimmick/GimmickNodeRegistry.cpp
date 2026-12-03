@@ -306,13 +306,6 @@ namespace sw
             /** @brief Flag 의 출력 On 은 입력 In 그대로다. 회로를 돌리는 쪽이 On 이 바뀔 때 게임 플래그 `flag` 를 1 · 0 으로 쓴다(소스 엔진 env_global 자리). */
             static void stepFlag( GimmickNodeContext& context ) { context.setOutput( 0, context.isInput( 0 ) ); }
 
-            /** @brief 상태 슬롯의 뜻 버전을 붙입니다(`GimmickNodeKind::_stateVersion`). */
-            static GimmickNodeKind withStateVersion( GimmickNodeKind kind, uint16 stateVersion )
-            {
-                kind._stateVersion = stateVersion;
-                return kind;
-            }
-
             /**
              * @brief Delay 는 입력의 변화(오름과 내림)를 seconds 만큼(스텝 수 기준) 뒤에 출력에 옮깁니다. 고리를 끊는 노드입니다.
              * @details 상태 int[0] 은 출력, [1] 은 마지막으로 받은 입력, [2] 는 대기 수, [3] 은 큐의 머리, [4..] 는 변화가 일어날 스텝(원형 큐)이다. 큐가 차면 마지막으로 받은
@@ -787,12 +780,9 @@ namespace sw
             Internal::makeKind( "Timer", kS, { "Enable", "Reset" }, { "OnTick", "Running" },
                                         { Internal::makeParam( "interval", "1" ), Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "repeat", "1" ) }, 0, 2, nullptr,
                                         &Internal::stepTimer ),
-            // 판 1: 아직 내지 않은 OnDamaged 수 int[1] 을 더했다.
-            Internal::withStateVersion( Internal::makeKind( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" },
-                                                                    { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1, 2, nullptr, &Internal::stepDamage ),
-                                                1 ),
-            // 판 1: 아직 내지 않은 사용 수 int[1] 을 더했다.
-            Internal::withStateVersion( Internal::makeKind( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction ), 1 ),
+            Internal::makeKind( "Damage", kS, { "Reset" }, { "OnDamaged", "Broken" }, { Internal::makeParam( "threshold", "0" ), Internal::makeParam( "health", "0" ) }, 1, 2, nullptr,
+                                        &Internal::stepDamage ),
+            Internal::makeKind( "Interaction", kS, {}, { "OnUsed", "Toggled" }, {}, 0, 2, nullptr, &Internal::stepInteraction ),
             Internal::makeKind( "Constant", kS, {}, { "Out" }, { Internal::makeParam( "value", "1" ) }, 0, 0, nullptr, &Internal::stepConstant ),
             // 연산자
             Internal::makeKind( "And", kO, { "A", "B", "C", "D" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepAnd ),
@@ -801,10 +791,8 @@ namespace sw
             Internal::makeKind( "Not", kO, { "In" }, { "Out" }, {}, 0, 0, nullptr, &Internal::stepNot ),
             Internal::makeKind( "Toggle", kO, { "In", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepToggle ),
             Internal::makeKind( "Latch", kO, { "Set", "Reset" }, { "Out" }, { Internal::makeParam( "start", "0" ) }, 0, 1, &Internal::initializeStartBit, &Internal::stepLatch ),
-            // 판 1: 창(window)의 남은 스텝 int[1] 을 더했다.
-            Internal::withStateVersion( Internal::makeKind( "Counter", kO, { "Count", "Down", "Reset" }, { "Reached", "OnReached", "OnFail" },
-                                                                    { Internal::makeParam( "target", "1" ), Internal::makeParam( "window", "0" ) }, 0, 2, nullptr, &Internal::stepCounter ),
-                                                1 ),
+            Internal::makeKind( "Counter", kO, { "Count", "Down", "Reset" }, { "Reached", "OnReached", "OnFail" },
+                                        { Internal::makeParam( "target", "1" ), Internal::makeParam( "window", "0" ) }, 0, 2, nullptr, &Internal::stepCounter ),
             Internal::makeKind( "Delay", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0,
                                         static_cast<uint16>( Internal::kDelayQueueStart + Internal::kDelayCapacity ), nullptr, &Internal::stepDelay, &Internal::commitDelay ),
             Internal::makeKind( "Pulse", kO, { "In" }, { "Out" }, { Internal::makeParam( "seconds", "1" ) }, 0, 1, nullptr, &Internal::stepPulse ),

@@ -71,6 +71,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - **조절 값은 데이터다**: `PROPERTY` 의 선언 자리 기본 멤버 초기값(`float32 _speed{ 3.5f };`)이나 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터, 형식 · 프로토콜 · 수학 표는 코드.
 - 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과) 금지.
 - 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식(세이브 · 상태 · 쿠킹 에셋 · 캐시 · 저장소 레코드)은 주인 형식에 `static constexpr FormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)와 `kExtension` 을 하나씩. 올릴 수 있는 형식은 단계 배열을 넘기고(버전은 단계 수), 그 밖은 숫자를 올린다. `FormatDesc` 가 머리 쓰기 · 검사 · 거절을 맡는다. 손으로 짠 매직 · 버전 비교 금지.
+- 저장 형식 판(`FormatDesc` 판 · `REFLECT( Version )` · 도구 상태 파일 판)의 첫 판은 0 이다. 출시 전에는 옛 판을 읽는 이전 경로(판 분기 · 변환 단계)를 두지 않고 옛 파일은 오류로 멈춘다. 0 이 아닌 저장 형식 판은 판 올림 · 이전 경로를 테스트하는 테스트 안 상수만 둔다(사용자 결정 8f74a997ac · 2026-12-03). 캐시 무효화 키(`kBakeVersion` · `kImporterVersion` · 스탬프 머리 글 숫자)는 저장 형식이 아니라 0 에서 시작해 출력이 바뀔 때 올린다.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
 - **래칫**(`Config/Rules/Lint/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
 - 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.

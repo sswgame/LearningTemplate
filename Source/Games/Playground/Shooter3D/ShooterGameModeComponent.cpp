@@ -42,7 +42,7 @@ namespace sw
     {
         struct ShooterGameModeComponentInternal
         {
-            static constexpr FormatDesc kStateFormat{ "SHOT", 4 }; // 1: 적마다의 시뮬레이션 상태 · 복제 번호, 2: 판 보기(플레이어 발 · 산 적), 3: 바닥 걸음 · 시각, 4: 적 몸 상태는 베이스의 몸 상태로
+            static constexpr FormatDesc kStateFormat{ "SHOT" };
             /** @brief 적 기록 하나의 최소 바이트입니다(스폰 id · 복제 번호 · 얼굴 씨앗 · 종류 · 처치 표시 · 보기 표시). */
             static constexpr uint32 kMinEnemyStateBytes = 3 * sizeof( uint32 ) + 2 * sizeof( uint8 ) + sizeof( uint8 );
             /** @brief 플레이어 보기 하나의 바이트입니다(발 · 생사). */

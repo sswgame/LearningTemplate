@@ -95,7 +95,7 @@ async function runChecks() {
     await controller.flush();
     assert.deepEqual(vscode.workspace.getConfiguration('cmake').get('debugConfig').args, ['--fog_mode=B']);
     const stateFile = JSON.parse(fs.readFileSync(path.join(vscode.workspace.workspaceFolders[0].uri.fsPath, '.vscode', 'launchArgs.json'), 'utf8'));
-    assert.equal(stateFile.format_version, 1);
+    assert.equal(stateFile.format_version, 0);
     assert.deepEqual(stateFile.preset.map((preset) => preset.name), ['fog']);
 
     // 6) 소스를 고치면 그 파일만 다시 읽어 카탈로그가 바뀐다

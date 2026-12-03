@@ -26,7 +26,7 @@ namespace sw
     namespace
     {
         /// @brief 매니페스트 형식입니다. 쿠킹하는 쪽과 읽는 쪽이 이 파일에 함께 있어 판은 여기 하나만 올린다.
-        constexpr FormatDesc kFormat{ "SRFM", 2 }; // 1: groupshared 바이트(`ShaderReflectionData::_groupSharedBytes`), 2: 푸시 상수 바이트(`_pushConstantBytes`)
+        constexpr FormatDesc kFormat{ "SRFM" };
 
         void writeReflectionInternal( Archive& archive, const ShaderReflectionData& reflection )
         {
