@@ -260,52 +260,53 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 바인딩 없이 액션 이름과 값 타입만 등록합니다. 에디터에서 이름만 먼저 만들고 바인딩은 나중에 추가할 때 씁니다. */
         void createAction( const hashed_string& action, InputActionValueType valueType = InputActionValueType::Boolean );
-        void bind( const hashed_string& action, InputSlot slot, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
-        void bind( const hashed_string& action, Key key, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
-        void bind( const hashed_string& action, GamepadButton button, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
-        void bind( const hashed_string& action, MouseButton mouse, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
+        // 아래 bind* 는 레이어를 늘 받는다(빈 이름은 단언). 맵이 정하는 기본 레이어는 없다 — 언리얼 Enhanced Input 도 매핑은 늘 컨텍스트에 속한다.
+        void bind( const hashed_string& action, InputSlot slot, ActionTrigger trigger, const hashed_string& layer );
+        void bind( const hashed_string& action, Key key, ActionTrigger trigger, const hashed_string& layer );
+        void bind( const hashed_string& action, GamepadButton button, ActionTrigger trigger, const hashed_string& layer );
+        void bind( const hashed_string& action, MouseButton mouse, ActionTrigger trigger, const hashed_string& layer );
 
         /**
          * @brief 1D 축 합성 바인딩입니다(negativeKey: -1.0, positiveKey: +1.0).
          * @param trigger 액션 발화(`wasActionTriggered`) 규칙입니다. 축 값(`getAxis1D`)은 trigger 와 관계없이 누르는 동안 읽힙니다.
          *                축을 매 프레임 읽을 때는 `Down`, 누를 때마다 한 칸씩 넘길 때(무기 교체)는 `Pressed` 를 씁니다.
          */
-        void bindAxis1DComposite( const hashed_string& action, Key negativeKey, Key positiveKey, const hashed_string& layer = {},
+        void bindAxis1DComposite( const hashed_string& action, Key negativeKey, Key positiveKey, const hashed_string& layer,
                                   ActionTrigger trigger = ActionTrigger::Down );
         /**
          * @brief 위와 같지만 슬롯 둘을 받습니다. 게임패드 버튼 둘(D 패드 위, 아래로 확대)처럼 키가 아닌 장치도 한 축으로 묶을 수 있습니다.
          * @details 두 슬롯이 같은 장치여야 저장된다(`<axis1d source="Gamepad">`). 언리얼 Enhanced Input 의 Axis1D 액션에 버튼 둘(한쪽 Negate)을 매핑하는 것에 해당한다.
          */
-        void    bindAxis1DComposite( const hashed_string& action, InputSlot negativeSlot, InputSlot positiveSlot, const hashed_string& layer = {},
+        void    bindAxis1DComposite( const hashed_string& action, InputSlot negativeSlot, InputSlot positiveSlot, const hashed_string& layer,
                                      ActionTrigger trigger = ActionTrigger::Down );
         float32 getAxis1D( const hashed_string& action ) const;
 
         /** @brief 2D 이동 축 바인딩을 등록합니다(키보드 4방향 합성). */
-        void bindVector2D( const hashed_string& action, Key up, Key down, Key left, Key right, float32 deadzone = 0.0f, const hashed_string& layer = {} );
+        void bindVector2D( const hashed_string& action, Key up, Key down, Key left, Key right, float32 deadzone, const hashed_string& layer );
         /** @brief 게임패드 아날로그 스틱 2D 이동 축 바인딩을 등록합니다(데드존, 바깥 데드존, 응답 곡선 가속). */
         /**
          * @param axisScale 축마다 배율입니다. 1 이 아니거나 @p bScaleByDelta 면 값이 [-1, 1] 을 넘는 이동량이 되어 마우스 이동(`bindMouseDelta`)과 같은 액션에 합쳐집니다.
          * @param bScaleByDelta 켜면 값에 프레임 시간(초)을 곱합니다. 오른쪽 스틱을 `Look` 에 묶을 때 @p axisScale 을 초당 픽셀로 적으면 프레임률과 무관한 속도가 됩니다.
          * @param axis `Both` 가 아니면 그 성분 하나를 1D 축 값으로 냅니다(액션 값 형식이 Axis1D). 배율은 그 성분의 것(`axisScale` 의 x 또는 y)입니다.
          */
-        void bindGamepadStick2D( const hashed_string& action, GamepadStick stick = GamepadStick::Left, float32 deadzone = InputMapDefaults::kStickDeadzone, const hashed_string& layer = {}, uint8 padIndex = 0, float32 outerDeadzone = 1.0f, float32 responseExponent = 1.0f,
+        void bindGamepadStick2D( const hashed_string& action, GamepadStick stick, float32 deadzone, const hashed_string& layer, uint8 padIndex = 0, float32 outerDeadzone = 1.0f, float32 responseExponent = 1.0f,
                                  float2 axisScale = float2{ 1.0f, 1.0f }, bool bScaleByDelta = false, GamepadStickAxis axis = GamepadStickAxis::Both );
-        void bindMouseDelta( const hashed_string& action, float32 sensitivity = 1.0f, const hashed_string& layer = {} );
+        void bindMouseDelta( const hashed_string& action, float32 sensitivity, const hashed_string& layer );
         /** @brief 마우스 휠을 1D 축으로 등록합니다. 값은 이번 프레임 휠 이동량(한 칸 = 1, 위가 +)에 @p scale 을 곱한 값이며, 휠을 굴린 프레임에만 0 이 아닙니다. */
-        void bindMouseWheel( const hashed_string& action, float32 scale = 1.0f, const hashed_string& layer = {} );
+        void bindMouseWheel( const hashed_string& action, float32 scale, const hashed_string& layer );
         /** @brief 마우스 드래그로 움직이는 가상 조이스틱 2D 축 바인딩을 등록합니다(앵커는 activationButton 을 누른 지점에 놓입니다). */
-        void   bindVirtualJoystick2D( const hashed_string& action, MouseButton activationButton = MouseButton::Left, float32 radius = 64.0f, float32 deadzone = 0.1f, const hashed_string& layer = {}, float32 outerDeadzone = 1.0f );
+        void   bindVirtualJoystick2D( const hashed_string& action, MouseButton activationButton, float32 radius, float32 deadzone, const hashed_string& layer, float32 outerDeadzone = 1.0f );
         float2 getVector2D( const hashed_string& action ) const;
 
         /** @brief 조합 키(Chord) 바인딩을 등록합니다(예: Ctrl + F7, Shift + W). */
-        void bindChord( const hashed_string& action, Key modifierKey, Key triggerKey, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
+        void bindChord( const hashed_string& action, Key modifierKey, Key triggerKey, ActionTrigger trigger, const hashed_string& layer );
         /**
          * @brief 수정 키 마스크 + 키 바인딩을 등록합니다(예: Ctrl + Shift + S).
          * @details 수정 키는 정확히 그 조합이어야 한다 — 마스크에 없는 수정 키(Ctrl · Shift · Alt · Super)가 눌려 있으면 발화하지 않는다.
          *          요구한 키만 보면 Ctrl+Shift+Z 가 Ctrl+Z 도 함께 발화시킨다. 방아쇠 키 자신이 수정 키면 그 수정 키는 비교에서 뺀다.
          */
-        void bindShortcut( const hashed_string& action, Key key, uint8 modifierMask, ActionTrigger trigger = ActionTrigger::Pressed, const hashed_string& layer = {} );
-        void bindAnyKey( const hashed_string& action, const hashed_string& layer = {} );
+        void bindShortcut( const hashed_string& action, Key key, uint8 modifierMask, ActionTrigger trigger, const hashed_string& layer );
+        void bindAnyKey( const hashed_string& action, const hashed_string& layer );
 
         bool isChordDown( const hashed_string& action ) const;
         bool wasChordTriggered( const hashed_string& action ) const;
@@ -336,7 +337,7 @@ namespace sw
         [[nodiscard]] Subscription pushLayer( const hashed_string& layer, bool bBlockLower = false );
         /** @brief 레이어를 스택에 넣지 않고 켜 둡니다(늘 켜지는 덧층 — 컷씬 건너뛰기). 돌려준 구독이 풀리면 끕니다(파일 · 다른 쪽이 켠 것은 남는다). */
         [[nodiscard]] Subscription enableLayer( const hashed_string& layer );
-        /** @brief 지금 LIFO 스택 맨 위 레이어 이름을 반환합니다. */
+        /** @brief 지금 LIFO 스택 맨 위 레이어 이름을 반환합니다. 스택이 비었으면 빈 이름입니다. */
         string_view getCurrentTopLayer() const;
         /** @brief LIFO 레이어 스택의 이름들입니다(아래부터). 게임 기능 범위의 해제 검사가 켜기 전후를 견준다. */
         void collectLayerStack( vector<hashed_string>& outListLayer ) const;
@@ -478,7 +479,6 @@ namespace sw
         bool                         canLayersFireTogether( const hashed_string& layerA, const hashed_string& layerB ) const;
         int32                        getLayerPriority( const hashed_string& layer ) const;
         const vector<hashed_string>& getLayerNames() const { return _def._listLayerName; }
-        const hashed_string&         getDefaultLayerName() const { return _def._defaultLayerName; }
         bool                         hasAction( const hashed_string& action ) const;
         /**
          * @brief @p listAction 의 이름이 모두 비어 있지 않고 이 맵에 있으면 true 입니다. 판을 시작하는 곳(`startGame`)이 컴포넌트 PROPERTY 로 받은 액션 이름을 한 번에 확인합니다.
@@ -845,10 +845,9 @@ namespace sw
             vector<LayerDef>                     _listLayerEntry{};  /**< 레이어를 소유하는 저장소입니다. 안정된 인덱스로만 접근하고, `ActionBinding::_cachedLayerIndex` 가 이 인덱스를 참조합니다. */
             vector<hashed_string>                _listActionName{};
             vector<hashed_string>                _listLayerName{};
-            vector<SourceRecord>                 _listSource{};                                            /**< 읽은 파일(묶음 순서). */
-            uint32                               _currentSourceIndex{ 0 };                                 /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
-            hashed_string                        _defaultLayerName{ InputMapDefaults::kDefaultLayerName }; ///< 코드의 `bind` 가 레이어를 비웠을 때의 레이어. 맵 파일은 이 값을 쓰지 않고 레이어를 늘 적는다
-            InputMapVirtualCursor                _virtualCursorStick{ InputMapVirtualCursor::Off };        ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
+            vector<SourceRecord>                 _listSource{};                                     /**< 읽은 파일(묶음 순서). */
+            uint32                               _currentSourceIndex{ 0 };                          /**< 새로 만드는 액션 · 레이어가 속할 파일입니다. 읽기가 끝나면 마지막 파일이라 패널이 새로 만든 것은 묶음의 차이 파일로 간다. */
+            InputMapVirtualCursor                _virtualCursorStick{ InputMapVirtualCursor::Off }; ///< 맵 전체가 켜는 가상 커서(`<InputMap virtualCursor>`. 레이어 값은 `LayerDef`)
         };
 
     private:

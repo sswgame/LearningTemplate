@@ -375,7 +375,6 @@
     "Source/Engine/Input/InputSubsystem.cpp": {"float": 4, "integer": 6},
     "Source/Engine/Input/InputSubsystem.h": {"float": 1, "integer": 1},
     "Source/Engine/Input/Linux/LinuxGamepadDevice.cpp": {"minus-one": 1, "float": 3},
-    "Source/Engine/Input/Map/InputMap.h": {"float": 2},
     "Source/Engine/Input/Virtual/VirtualCursor.cpp": {"float": 1},
     "Source/Engine/Input/Virtual/VirtualJoystick.h": {"float": 3},
     "Source/Engine/Input/Windows/InputKeyTableWin32.cpp": {"hex": 1},

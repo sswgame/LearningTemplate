@@ -190,7 +190,7 @@ SW_TEST_CASE( CameraSystemTest, PlaybackIgnoresLiveInput )
     text.appendFormat( "<CameraDirectorComponent _catalogPath=\"%#\" _initialPreset=\"orbit\"/>", test::ScopedScratchDomain::makeID( "aim.cameras.xml" ).str() );
     InputSubsystem input;
     SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
-    input.getInputMap().bind( hashed_string( "Aim" ), Key::F );
+    input.getInputMap().bind( hashed_string( "Aim" ), Key::F, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
 
     GameObjectManager manager;
     GameObject*       pRig = manager.createGameObject( hashed_string( "Rig" ) );

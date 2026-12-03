@@ -181,7 +181,6 @@ namespace sw
 
     namespace InputMapDefaults
     {
-        inline constexpr utf8 kDefaultLayerName[]    = "Gameplay";
         inline constexpr utf8 kTitleLayerName[]      = "Title";
         inline constexpr utf8 kReloadShadersAction[] = "ReloadShaders";
         inline constexpr utf8 kReloadGameAction[]    = "ReloadGame";

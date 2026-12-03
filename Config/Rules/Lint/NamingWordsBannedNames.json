@@ -38,6 +38,8 @@
     "setHoldThreshold": "엔진 설정 `_input`(InputSettings) — 맵마다 문턱을 바꾸지 않는다",
     "setDoubleTapTime": "엔진 설정 `_input`(InputSettings) — 맵마다 문턱을 바꾸지 않는다",
     "setNavRepeatTiming": "엔진 설정 `_input`(InputSettings::_navRepeatDelaySeconds · _navRepeatRateSeconds) — 맵마다 문턱을 바꾸지 않는다",
+    "getDefaultLayerName": "입력 맵에 기본 레이어는 없다 — bind* 에 레이어를 늘 넘긴다(에디터는 InputMapViewModel::findNewBindingLayer)",
+    "_defaultLayerName": "입력 맵에 기본 레이어는 없다 — bind* 에 레이어를 늘 넘긴다",
     "_navRepeatDelay": "InputSettings::_navRepeatDelaySeconds. 길이 칸은 Duration 이다",
     "_navRepeatRate": "InputSettings::_navRepeatRateSeconds. 길이 칸은 Duration 이다",
     "_productionTime": "CityBuildingDef::_productionSeconds. 길이 칸은 Duration 이다",

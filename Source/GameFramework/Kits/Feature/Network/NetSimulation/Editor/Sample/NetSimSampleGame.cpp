@@ -67,6 +67,13 @@ namespace sw
                 return kAction;
             }
 
+            /** @brief 키보드 이동 바인딩이 드는 레이어입니다. 게임 맵 파일의 게임플레이 레이어와 같이 켜지고 꺼진다. */
+            static const hashed_string& getMoveLayer()
+            {
+                static const hashed_string kLayer{ "Gameplay" };
+                return kLayer;
+            }
+
             /** @brief 이동 입력을 정수 축으로 양자화합니다. */
             static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), -NetSimSampleLimit::kAxisMax, NetSimSampleLimit::kAxisMax ); }
 
@@ -492,8 +499,9 @@ namespace sw
         const hashed_string& action   = NetSimSampleGameInternal::getMoveAction();
         if ( inputMap.getActionHandle( action ).isValid() == false )
         {
-            inputMap.bindVector2D( action, Key::W, Key::S, Key::A, Key::D );
-            inputMap.bindVector2D( action, Key::Up, Key::Down, Key::Left, Key::Right );
+            const hashed_string& layer = NetSimSampleGameInternal::getMoveLayer();
+            inputMap.bindVector2D( action, Key::W, Key::S, Key::A, Key::D, 0.0f, layer );
+            inputMap.bindVector2D( action, Key::Up, Key::Down, Key::Left, Key::Right, 0.0f, layer );
         }
         return inputMap.getVector2D( action );
     }

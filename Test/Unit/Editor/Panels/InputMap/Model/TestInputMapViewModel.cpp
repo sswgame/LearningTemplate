@@ -19,6 +19,11 @@ namespace
             document.selectAction( pAction );
             if ( document.getInputMap().hasAction( hashed_string( pAction ) ) == false )
                 SW_REQUIRE_TRUE( document.createAction( pAction, InputActionValueType::Boolean ) );
+            // 바인딩이 없는 액션은 새 바인딩의 레이어를 고른다(맵이 정하는 기본 레이어는 없다).
+            const hashed_string gameplay( "Gameplay" );
+            if ( document.canCreateLayer( gameplay.view() ) )
+                SW_REQUIRE_TRUE( document.createLayer( gameplay.view(), 0 ) );
+            document.selectNewBindingLayer( gameplay );
             document.beginNewBindingCapture();
             SW_REQUIRE_TRUE( document.finishKeyCapture( key, modifierMask ) );
         }
@@ -140,10 +145,15 @@ SW_TEST_CASE( InputMapViewModelTest, NewBindingGoesToTheLayerOfTheLastBinding )
     document.beginNewBindingCapture();
     SW_EXPECT_FALSE( document.isCapturingKey() ); // 고른 액션이 없다
 
+    // 바인딩이 없는 액션에 레이어를 고르지 않으면 잡기를 시작하지 않는다 — 맵이 채우는 기본 레이어가 없다.
+    SW_REQUIRE_TRUE( document.createAction( "Jump", InputActionValueType::Boolean ) );
+    document.beginNewBindingCapture();
+    SW_EXPECT_FALSE( document.isCapturingKey() );
+
     Util::addKeyBinding( document, "Jump", Key::A );
     const hashed_string action( "Jump" );
     SW_REQUIRE_EQUAL( uint32{ 1 }, document.getInputMap().getBindingCount( action ) );
-    SW_EXPECT_TRUE( document.getInputMap().findBindingLayer( action, 0 ) == document.getInputMap().getDefaultLayerName() );
+    SW_EXPECT_TRUE( document.getInputMap().findBindingLayer( action, 0 ) == hashed_string( "Gameplay" ) );
     SW_EXPECT_TRUE( documentRecorder._count > 0u ); // 편집을 알렸다(미저장 · 되돌리기)
 
     SW_REQUIRE_TRUE( document.createLayer( "Menu", 0 ) );
@@ -219,7 +229,10 @@ SW_TEST_CASE( InputMapViewModelTest, EscapeCancelsTheCapture )
     InputMapViewModelTestRecorder documentRecorder;
     InputMapViewModel             document{ documentRecorder._recorder };
     SW_REQUIRE_TRUE( document.createAction( "Run", InputActionValueType::Boolean ) );
+    SW_REQUIRE_TRUE( document.createLayer( "Gameplay", 0 ) );
+    document.selectNewBindingLayer( hashed_string( "Gameplay" ) );
     document.beginNewBindingCapture();
+    SW_REQUIRE_TRUE( document.isCapturingKey() );
     InputMapCaptureFrame escape{};
     escape._chordKey = Key::Escape;
     document.advanceKeyCapture( escape );
@@ -302,12 +315,12 @@ SW_TEST_CASE( InputMapConflictsTest, SameKeyWithDifferentTriggersIsNotAConflict 
 {
     InputMap                 map;
     vector<InputMapConflict> listConflict;
-    map.bind( hashed_string( "Dodge" ), Key::Space, ActionTrigger::Tap );
-    map.bind( hashed_string( "Charge" ), Key::Space, ActionTrigger::HoldThreshold );
+    map.bind( hashed_string( "Dodge" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "Charge" ), Key::Space, ActionTrigger::HoldThreshold, hashed_string( "Gameplay" ) );
     InputMapConflict::collect( map, listConflict );
     SW_EXPECT_TRUE( listConflict.empty() );
 
-    map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Tap );
+    map.bind( hashed_string( "Jump" ), Key::Space, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
     InputMapConflict::collect( map, listConflict );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
     SW_EXPECT_TRUE( listConflict[0]._actionA == hashed_string( "Dodge" ) );
@@ -319,8 +332,8 @@ SW_TEST_CASE( InputMapConflictsTest, CompositeOverlapsAnySharedKey )
 {
     InputMap                 map;
     vector<InputMapConflict> listConflict;
-    map.bindAxis1DComposite( hashed_string( "Move" ), Key::A, Key::D );
-    map.bind( hashed_string( "Dash" ), Key::D, ActionTrigger::Tap );
+    map.bindAxis1DComposite( hashed_string( "Move" ), Key::A, Key::D, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "Dash" ), Key::D, ActionTrigger::Tap, hashed_string( "Gameplay" ) );
     InputMapConflict::collect( map, listConflict );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listConflict.size() );
     SW_EXPECT_TRUE( listConflict[0]._slot == InputSlot::fromKey( Key::D ) );
@@ -332,13 +345,13 @@ SW_TEST_CASE( InputMapConflictsTest, CombinationsAndLayers )
     InputMap                 map;
     vector<InputMapConflict> listConflict;
     const uint8              ctrl = static_cast<uint8>( ModifierKey::Ctrl );
-    map.bindShortcut( hashed_string( "Save" ), Key::S, ctrl );
-    map.bind( hashed_string( "Back" ), Key::S );
+    map.bindShortcut( hashed_string( "Save" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "Back" ), Key::S, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     map.bindShortcut( hashed_string( "Other" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Menu" ) );
     InputMapConflict::collect( map, listConflict );
     SW_EXPECT_TRUE( listConflict.empty() );
 
-    map.bindShortcut( hashed_string( "SaveAgain" ), Key::S, ctrl );
+    map.bindShortcut( hashed_string( "SaveAgain" ), Key::S, ctrl, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     InputMapConflict::collect( map, listConflict );
     SW_EXPECT_EQUAL( size_t{ 1 }, listConflict.size() );
 }
@@ -348,10 +361,10 @@ SW_TEST_CASE( InputMapConflictsTest, ViewIsSeenFromTheAction )
 {
     InputMap                 map;
     vector<InputMapConflict> listConflict;
-    map.bind( hashed_string( "A" ), Key::Z );
-    map.bind( hashed_string( "A" ), Key::Space );
-    map.bind( hashed_string( "B" ), Key::Space );
-    map.bind( hashed_string( "C" ), Key::X );
+    map.bind( hashed_string( "A" ), Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "A" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "B" ), Key::Space, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    map.bind( hashed_string( "C" ), Key::X, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
     InputMapConflict::collect( map, listConflict );
     SW_EXPECT_TRUE( InputMapConflict::isInvolved( listConflict, hashed_string( "A" ), 1 ) );
     SW_EXPECT_FALSE( InputMapConflict::isInvolved( listConflict, hashed_string( "A" ), 0 ) );

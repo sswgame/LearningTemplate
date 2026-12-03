@@ -262,10 +262,31 @@ namespace sw::editor
             if ( drawBindingRow( action, bindIndex, *pBinding ) )
                 removeIndex = static_cast<int32>( bindIndex );
         }
+        const hashed_string newBindingLayer = _document.findNewBindingLayer( action );
         if ( bindingCount == 0 )
+        {
+            // 바인딩이 없는 액션은 새 바인딩의 레이어를 사용자가 고른다. 맵이 정하는 기본 레이어는 없다.
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorInputMap", "NoBindings" ) );
-        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInputMap", "AddBinding" ) } ) )
-            _document.beginNewBindingCapture();
+            EditorWidth::measured( ImGui::GetFontSize() * ( SW_THEME_METRIC( "Layout", "InputMapActionColumnEm" ) - SW_THEME_METRIC( "Layout", "InputMapLayerColumnEm" ) - 0.5f ) ).applyToNextItem();
+            {
+                const EditorMenuScope combo = EditorWidgets::beginCombo( "##newBindingLayer", newBindingLayer.c_str() );
+                if ( combo.isOpen() )
+                {
+                    for ( const hashed_string& layer : inputMap.getLayerNames() )
+                    {
+                        if ( EditorWidgets::drawSelectable( { layer.c_str(), layer == newBindingLayer } ) )
+                            _document.selectNewBindingLayer( layer );
+                    }
+                }
+            }
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "BindingLayerTip" ) );
+            ImGui::SameLine();
+        }
+        {
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( newBindingLayer.empty() );
+            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EditorInputMap", "AddBinding" ) } ) )
+                _document.beginNewBindingCapture();
+        }
         EditorAutomationMarks::record( "inputMap.addBinding" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "AddBindingTip" ) );
 

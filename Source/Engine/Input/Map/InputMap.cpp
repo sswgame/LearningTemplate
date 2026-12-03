@@ -102,15 +102,15 @@ namespace sw
 
     ActionBinding InputMap::beginBinding( const hashed_string& action, BindingKind kind, ActionTrigger trigger, const hashed_string& layer )
     {
-        const hashed_string layerName = layer.empty() ? _def._defaultLayerName : layer;
-        ensureLayer( layerName );
+        SW_ASSERT( layer.empty() == false ); // 레이어는 부르는 쪽이 정한다 — 맵이 채우는 기본 레이어는 없다
+        ensureLayer( layer );
         ensureActionListed( action );
 
         ActionBinding binding{};
-        binding._layer            = layerName;
+        binding._layer            = layer;
         binding._kind             = kind;
         binding._trigger          = trigger;
-        binding._cachedLayerIndex = _def._mapLayer.find( layerName )->second;
+        binding._cachedLayerIndex = _def._mapLayer.find( layer )->second;
         return binding;
     }
 
@@ -353,7 +353,7 @@ namespace sw
     {
         if ( _listLayerStack.empty() == false )
             return _listLayerStack.back()._name.view();
-        return _def._defaultLayerName.view();
+        return {};
     }
 
     void InputMap::collectLayerStack( vector<hashed_string>& outListLayer ) const
@@ -627,14 +627,12 @@ namespace sw
 
     bool InputMap::hasBindingConflict( const InputSlot& slot, const hashed_string& layer, string& outConflictingAction ) const
     {
-        const hashed_string targetLayer = layer.empty() ? _def._defaultLayerName : hashed_string( layer );
-
         for ( const auto& [actionName, actIndex] : _def._mapAction )
         {
             const ActionEntry& entry = _def._listActionEntry[actIndex];
             for ( const ActionBinding& binding : entry._definition._listBinding )
             {
-                if ( canLayersFireTogether( binding._layer, targetLayer ) == false )
+                if ( canLayersFireTogether( binding._layer, layer ) == false )
                     continue;
 
                 // 슬롯 수는 테이블에서 가져온다. switch 의 `default:` 로 두면 새 종류를 추가했을 때 충돌 검사가 그 바인딩을

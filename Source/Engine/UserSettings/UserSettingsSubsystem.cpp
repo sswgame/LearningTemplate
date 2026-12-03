@@ -1147,8 +1147,7 @@ namespace sw
         const InputMap* pInputMap = _engineHandlers.findBindingInputMap( def._action );
         if ( pInputMap == nullptr )
             return {};
-        const hashed_string layer = pInputMap->findBindingLayer( def._action, def._bindIndex );
-        return layer.empty() ? pInputMap->getDefaultLayerName() : layer;
+        return pInputMap->findBindingLayer( def._action, def._bindIndex );
     }
 
     bool UserSettingsSubsystem::isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const

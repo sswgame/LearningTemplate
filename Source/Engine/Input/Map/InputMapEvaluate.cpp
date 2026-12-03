@@ -264,7 +264,7 @@ namespace sw
             const ActionEntry& entry = _def._listActionEntry[actIndex];
             DebugActionState   state{};
             state._action      = actName;
-            state._layer       = entry._definition._listBinding.empty() ? _def._defaultLayerName : entry._definition._listBinding[0]._layer;
+            state._layer       = entry._definition._listBinding.empty() ? hashed_string{} : entry._definition._listBinding[0]._layer;
             state._valueType   = entry._definition._valueType;
             state._phase       = entry._state._currentPhase;
             state._value       = entry._state._currentValue;
