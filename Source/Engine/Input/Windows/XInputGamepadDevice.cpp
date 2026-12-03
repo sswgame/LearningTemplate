@@ -172,7 +172,7 @@ namespace sw
         _rightStick._y       = rightY;
 
         // 트리거는 `setAxis`(4, 5)를 거쳐 데드존을 적용한다. 리눅스 조이스틱, 원시 이벤트, 에디터 시뮬레이터와 같은 경로다.
-        // 곧바로 대입하면 Windows 에서만 `setTriggerDeadzone` 이 아무 효과가 없다.
+        // 곧바로 대입하면 Windows 에서만 트리거 데드존(`setTriggerSettings`)이 아무 효과가 없다.
         setAxis( 4, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bLeftTrigger ) ).toFloat() );
         setAxis( 5, unorm8::fromRaw( static_cast<uint8>( state.Gamepad.bRightTrigger ) ).toFloat() );
     }

@@ -89,7 +89,8 @@ namespace sw
         , _previousRightTrigger{ 0.0f }
         , _leftMotorSpeed{ 0.0f }
         , _rightMotorSpeed{ 0.0f }
-        , _triggerDeadzone{ 0.05f }
+        , _triggerDeadzone{ 0.0f }
+        , _triggerPressThreshold{ 0.0f }
         , _feedbackOutput{ *this }
         , _hapticPlayback{}
         , _bSuppressEdgeOnce{ SW_FALSE }
@@ -162,12 +163,25 @@ namespace sw
         stopVibration();
     }
 
+    void GamepadDevice::setTriggerSettings( float32 deadzone, float32 pressThreshold )
+    {
+        SW_ASSERT( pressThreshold > 0.0f && "GamepadDevice: 트리거 눌림 문턱은 0 보다 커야 한다(엔진 입력 설정 _triggerPressThreshold)" );
+        _triggerDeadzone       = deadzone;
+        _triggerPressThreshold = pressThreshold;
+    }
+
+    float32 GamepadDevice::getCheckedPressThreshold() const
+    {
+        SW_ASSERT( _triggerPressThreshold > 0.0f && "GamepadDevice: InputSubsystem 가 트리거 문턱을 넣기 전에 트리거를 판정했다" );
+        return _triggerPressThreshold;
+    }
+
     bool GamepadDevice::isControlDown( uint16 controlIndex ) const
     {
         if ( controlIndex == 100 ) // 왼쪽 트리거
-            return isLeftTriggerDown();
+            return isLeftTriggerDown( getCheckedPressThreshold() );
         if ( controlIndex == 101 ) // 오른쪽 트리거
-            return isRightTriggerDown();
+            return isRightTriggerDown( getCheckedPressThreshold() );
         if ( controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
             return false;
         return isButtonDown( static_cast<GamepadButton>( controlIndex ) );
@@ -176,9 +190,9 @@ namespace sw
     bool GamepadDevice::wasControlPressed( uint16 controlIndex ) const
     {
         if ( controlIndex == 100 )
-            return ( _leftTrigger >= 0.5f ) && ( _previousLeftTrigger < 0.5f );
+            return ( _leftTrigger >= getCheckedPressThreshold() ) && ( _previousLeftTrigger < _triggerPressThreshold );
         if ( controlIndex == 101 )
-            return ( _rightTrigger >= 0.5f ) && ( _previousRightTrigger < 0.5f );
+            return ( _rightTrigger >= getCheckedPressThreshold() ) && ( _previousRightTrigger < _triggerPressThreshold );
         if ( controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
             return false;
         return wasButtonPressed( static_cast<GamepadButton>( controlIndex ) );
@@ -187,9 +201,9 @@ namespace sw
     bool GamepadDevice::wasControlReleased( uint16 controlIndex ) const
     {
         if ( controlIndex == 100 )
-            return ( _leftTrigger < 0.5f ) && ( _previousLeftTrigger >= 0.5f );
+            return ( _leftTrigger < getCheckedPressThreshold() ) && ( _previousLeftTrigger >= _triggerPressThreshold );
         if ( controlIndex == 101 )
-            return ( _rightTrigger < 0.5f ) && ( _previousRightTrigger >= 0.5f );
+            return ( _rightTrigger < getCheckedPressThreshold() ) && ( _previousRightTrigger >= _triggerPressThreshold );
         if ( controlIndex >= static_cast<uint16>( GamepadButton::Count ) )
             return false;
         return wasButtonReleased( static_cast<GamepadButton>( controlIndex ) );

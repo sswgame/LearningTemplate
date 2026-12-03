@@ -125,7 +125,7 @@ namespace sw
          *          따로 만든 InputMap 은 만든 쪽이 갱신한다.
          * @param unscaledDeltaTime 지난 프레임의 실제 시간(초, 게임 시간 배율 · 정지와 무관)입니다. 진동 · 가상 커서 · 길게 누르기 · 이벤트의 프레임 안 자리가 이 값으로 흐릅니다.
          */
-        void beginFrame( RealSeconds unscaledDeltaTime = RealSeconds{ 0.016f } );
+        void beginFrame( RealSeconds unscaledDeltaTime );
         /** @brief 프레임을 마치며 엣지 플래그와 원시 델타를 리셋합니다. */
         void endFrame();
         /** @brief 창이 포커스를 얻었습니다. 잠금은 다시 잡지 않으며, 클라이언트 영역을 눌러야 잡습니다(`isMouseLockActive`). */
@@ -485,6 +485,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 플랫폼별 게임패드 백엔드를 만들어 registerDevice() 로 등록합니다(Windows: XInput, Linux: 조이스틱 API). */
         void registerPlatformGamepads();
+        /** @brief 엔진 입력 설정의 트리거 데드존 · 눌림 문턱을 패드에 넣습니다. 모든 패드는 `registerGamepadSlots` 로 만들어져 여기를 지난다. */
+        void applyGamepadSettings( GamepadDevice& pad ) const;
 
         /**
          * @brief 게임패드 슬롯 네 개를 만들어 등록합니다. 플랫폼이 정하는 것은 만드는 타입뿐입니다.
@@ -498,6 +500,7 @@ namespace sw
             for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
             {
                 unique_ptr<GamepadType> pGamepad = make_unique<GamepadType>( padIndex );
+                applyGamepadSettings( *pGamepad );
                 // 0번은 편의 API(인자 없는 `getGamepad()`)가 쓰는 캐시다.
                 if ( padIndex == 0 )
                     _pGamepad = pGamepad.get();

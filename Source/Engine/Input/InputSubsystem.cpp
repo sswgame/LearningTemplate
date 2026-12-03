@@ -160,7 +160,12 @@ namespace sw
         if ( _bInitialized == SW_TRUE )
             return true;
 
-        _pTriggerRules = make_unique<InputTriggerRules>( settings );
+        _pTriggerRules               = make_unique<InputTriggerRules>( settings );
+        VirtualCursorSettings cursor = _virtualCursor.getSettings();
+        cursor._speed                = settings._virtualCursorSpeed;
+        cursor._deadzone             = settings._virtualCursorDeadzone;
+        cursor._exponent             = settings._virtualCursorExponent;
+        _virtualCursor.setSettings( cursor );
         _listDevice.clear();
         _queueRawEvent.clear();
         _droppedRawEventCount.store( 0, std::memory_order_relaxed );
@@ -397,6 +402,12 @@ namespace sw
                 return pDev.get();
         }
         return nullptr;
+    }
+
+    void InputSubsystem::applyGamepadSettings( GamepadDevice& pad ) const
+    {
+        const InputSettings& settings = getTriggerRules().getSettings();
+        pad.setTriggerSettings( settings._triggerDeadzone, settings._triggerPressThreshold );
     }
 
     GamepadDevice* InputSubsystem::getGamepad( uint32 deviceIndex ) const

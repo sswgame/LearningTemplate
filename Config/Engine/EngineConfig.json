@@ -204,7 +204,12 @@
         "_pulseIntervalSeconds": 0.1,
         "_navRepeatDelaySeconds": 0.4,
         "_navRepeatRateSeconds": 0.08,
-        "_stickDeadzone": 0.15
+        "_stickDeadzone": 0.15,
+        "_triggerDeadzone": 0.05,
+        "_triggerPressThreshold": 0.5,
+        "_virtualCursorSpeed": 900.0,
+        "_virtualCursorDeadzone": 0.2,
+        "_virtualCursorExponent": 2.0
     },
     "_deviceLostPolicy": "Quit",
     "_rhi": {

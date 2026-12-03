@@ -73,7 +73,7 @@ SW_TEST_CASE( Win32RawMouseTest, FakeReportsAccumulateIntoTheFrame )
         const float2 motion = Win32RawMouseUtil::readMotion( report, Util::makeArea(), lastAbsolute );
         SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseRawDelta( motion._x, motion._y ) ) );
     }
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_NEAR( 7.0f, input.getMouse()->getMovementDelta()._x, 0.0001f );
     SW_EXPECT_NEAR( 1.0f, input.getMouse()->getMovementDelta()._y, 0.0001f );
     input.endFrame();

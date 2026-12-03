@@ -228,11 +228,13 @@ namespace sw
 
     float32 RigidBodyComponent::computeRelativeDensity( const ScenePhysicsSubsystem& physics ) const
     {
+        // 부르는 곳(`computeFieldForce`)은 3D 씬과 살아 있는 바디가 있을 때만 온다. 씬은 물리 설정으로 서고, 바디는 재질 이름을 풀지 못하면
+        // 만들어지지 않는다(`JoltPhysicsScene::resolveMaterial` 이 오류를 남긴다). 그래서 설정 · 재질이 없으면 앞에서 이미 멈췄어야 한다.
         const PhysicsSettings* pSettings = physics.findSettings();
-        if ( pSettings == nullptr )
-            return 1.0f;
+        SW_ASSERT( pSettings != nullptr && "RigidBodyComponent: 3D 씬이 있는데 물리 설정이 없다" );
         const PhysicsMaterialDef* pMaterial = pSettings->findMaterial( _material.empty() ? pSettings->_defaultMaterial : _material );
-        return pMaterial != nullptr ? pMaterial->_density / PhysicsMaterialDef::kWaterDensity : 1.0f;
+        SW_ASSERT( pMaterial != nullptr && "RigidBodyComponent: 바디는 섰는데 재질을 물리 설정에서 찾지 못했다" );
+        return pMaterial->_density / PhysicsMaterialDef::kWaterDensity;
     }
 
     bool RigidBodyComponent::isSleeping() const

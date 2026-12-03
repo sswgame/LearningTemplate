@@ -1,6 +1,6 @@
 /**
  * @file InputSettings.h
- * @brief 입력 판정의 시간 · 거리 문턱과 스틱 바인딩의 기본 데드존입니다. 값은 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_input`)에 있고 이 헤더는 모양만 둡니다(언리얼 `UInputSettings` 자리).
+ * @brief 입력 판정의 시간 · 거리 문턱, 스틱 바인딩의 기본 데드존, 패드 트리거 문턱, 가상 커서 응답입니다. 값은 엔진 설정(`Config/Engine/EngineConfig.json` 의 `_input`)에 있고 이 헤더는 모양만 둡니다(언리얼 `UInputSettings` 자리).
  * @details 입력 맵 파일은 이 값을 적지 못한다. 읽은 값은 `InputSubsystem::initialize` 가 받아 `InputTriggerRules` 를 만들고, 그 서비스에 붙은 맵이 모두 같은 문턱으로 판정한다.
  *          발화 규칙 헤더(`InputTriggerRules.h`)가 엔진 설정 전체를 끌어오지 않게 섹션 형식만 따로 둔다.
  */
@@ -40,5 +40,15 @@ namespace sw
         Duration _navRepeatRateSeconds{};
         PROPERTY( Required, Min = 0.0, Max = 0.9, Tooltip = "Inner deadzone of a gamepad stick binding that does not write its own deadzone" )
         float32 _stickDeadzone{ 0.0f };
+        PROPERTY( Required, Min = 0.0, Max = 0.5, Tooltip = "Gamepad trigger travel below this reads as zero (filters resting noise)" )
+        float32 _triggerDeadzone{ 0.0f };
+        PROPERTY( Required, Min = 0.05, Max = 1.0, Tooltip = "Gamepad trigger travel at which the trigger counts as a pressed button" )
+        float32 _triggerPressThreshold{ 0.0f };
+        PROPERTY( Required, Min = 1.0, Max = 10000.0, Tooltip = "Virtual cursor speed in pixels per second with the stick fully tilted" )
+        float32 _virtualCursorSpeed{ 0.0f };
+        PROPERTY( Required, Min = 0.0, Max = 0.9, Tooltip = "Inner deadzone of the stick that moves the virtual cursor" )
+        float32 _virtualCursorDeadzone{ 0.0f };
+        PROPERTY( Required, Min = 1.0, Max = 4.0, Tooltip = "Response curve exponent of the virtual cursor stick (above 1 gives finer control near the center)" )
+        float32 _virtualCursorExponent{ 0.0f };
     };
 } // namespace sw

@@ -21,9 +21,9 @@ namespace sw
     {
         bool          _bRightStick{ true };                 ///< true 면 오른쪽 스틱, false 면 왼쪽 스틱으로 커서를 움직인다.
         uint8         _padIndex{ 0 };                       ///< 읽는 게임패드 번호
-        float32       _speed{ 900.0f };                     ///< 스틱을 끝까지 밀었을 때의 속도(픽셀/초)
-        float32       _deadzone{ 0.2f };                    ///< 스틱 안쪽 데드존(반경)
-        float32       _exponent{ 2.0f };                    ///< 응답 곡선 지수. 1 보다 크면 스틱을 조금 밀었을 때 정밀하게 움직인다.
+        float32       _speed{ 0.0f };                       ///< 스틱을 끝까지 밀었을 때의 속도(픽셀/초). 엔진 입력 설정 `_virtualCursorSpeed` 를 `InputSubsystem::initialize` 가 넣는다
+        float32       _deadzone{ 0.0f };                    ///< 스틱 안쪽 데드존(반경). 엔진 입력 설정 `_virtualCursorDeadzone`
+        float32       _exponent{ 0.0f };                    ///< 응답 곡선 지수. 1 보다 크면 스틱을 조금 밀었을 때 정밀하게 움직인다. 엔진 입력 설정 `_virtualCursorExponent`
         GamepadButton _primaryButton{ GamepadButton::A };   ///< 마우스 왼쪽 버튼으로 바꿀 패드 버튼
         GamepadButton _secondaryButton{ GamepadButton::B }; ///< 마우스 오른쪽 버튼으로 바꿀 패드 버튼
     };

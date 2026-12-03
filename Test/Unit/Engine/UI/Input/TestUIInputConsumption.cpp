@@ -191,13 +191,13 @@ SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
 
     UIInputMode mode = UIInputMode::Pointer;
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseMove( 10, 10 ) ) ); // 창이 뜰 때의 첫 이동: 위치만 기억한다
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_FALSE( router.pollInputMode( mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Navigation );
     input.endFrame();
 
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseMove( 10, 10 ) ) ); // 같은 자리
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_FALSE( router.pollInputMode( mode ) );
     input.endFrame();
 
@@ -205,7 +205,7 @@ SW_TEST_CASE( UIInputRouterTest, PollFollowsTheLastDeviceAndIgnoresStillCursor )
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeKeyUp( Key::A ) ) );
     SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeMouseMove( 30, 10 ) ) );
-    input.beginFrame();
+    input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_TRUE( router.pollInputMode( mode ) );
     SW_EXPECT_TRUE( mode == UIInputMode::Pointer );
     input.endFrame();

@@ -294,3 +294,32 @@ SW_TEST_CASE( InputTriggerRulesTest, EngineConfigWithoutStickDeadzoneFailsToRead
     EngineConfig missingConfig;
     SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( missingConfig, missing, "missing" ) );
 }
+
+/**
+ * @brief [InputTriggerRulesTest] 엔진 설정 `_input` 에 패드 트리거 문턱이나 가상 커서 칸이 하나라도 없으면 엔진 설정 읽기가 진다
+ * @details 칸마다 이름을 바꿔 뺀 문서를 읽는다. 변이: 어느 칸의 `Required` 를 빼면 그 칸에서 단언이 진다.
+ */
+SW_TEST_CASE( InputTriggerRulesTest, EngineConfigWithoutTriggerOrVirtualCursorFieldFailsToRead )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( shipping_host::kEngineConfigJSON, "EngineConfig.json (configure-time copy)" ) );
+    const expected<string> text = document.dump();
+    SW_REQUIRE_TRUE( text.has_value() );
+    EngineConfig config;
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, *text, "complete" ) );
+    SW_EXPECT_TRUE( config._input._triggerPressThreshold > 0.0f );
+    SW_EXPECT_TRUE( config._input._virtualCursorSpeed > 0.0f );
+
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    for ( const string_view key : { "\"_triggerDeadzone\"", "\"_triggerPressThreshold\"", "\"_virtualCursorSpeed\"", "\"_virtualCursorDeadzone\"", "\"_virtualCursorExponent\"" } )
+    {
+        const size_t keyIndex = text->find( key.data() );
+        SW_REQUIRE_TRUE( keyIndex != string::npos );
+        string missing = text->substr( 0, keyIndex );
+        missing.append( "\"_unusedInputField\"" );
+        missing.append( text->substr( keyIndex + key.size() ) );
+        EngineConfig missingConfig;
+        SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( missingConfig, missing, "missing" ) );
+    }
+}

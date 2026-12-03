@@ -24,7 +24,7 @@ namespace sw
         XInputGamepadDevice& operator=( const XInputGamepadDevice& ) = delete;
 
         void poll( float32 deltaTime ) override;
-        void pollUser( uint32 userIndex, float32 deltaTime = 0.016f );
+        void pollUser( uint32 userIndex, float32 deltaTime );
 
         GamepadBatteryInfo getBatteryInfo() const override;
 
