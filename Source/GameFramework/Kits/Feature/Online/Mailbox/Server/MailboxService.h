@@ -44,7 +44,6 @@ namespace sw
     /** @brief 우편함 서비스 설정입니다. 포인터는 빌려 씁니다. */
     struct MailboxServiceDesc : MailboxDeliveryPolicy
     {
-        const ILedgerPolicy*     _pPolicy{ nullptr }; ///< 계정 상한이다. 게임이 CurrencyCatalog 를 넘기며, 기반 계층의 계약이라 키트끼리 몰라도 된다
         MetricRegistry*          _pMetricRegistry{ nullptr };
         int32                    _maxClaimAllCount{ 0 };           ///< 필수. 모두 받기 한 번에 받는 우편 수(`MailboxKitConfig::_maxClaimAllCount`). 0 이하면 `initialize` 가 거절한다
         int32                    _maxClaimAllScanCount{ 0 };       ///< 필수. 모두 받기 한 번에 훑는 우편 레코드 수(`MailboxKitConfig::_maxClaimAllScanCount`)
@@ -71,8 +70,11 @@ namespace sw
         MailboxService( const MailboxService& )            = delete;
         MailboxService& operator=( const MailboxService& ) = delete;
 
-        /** @brief 저장소가 없으면 false 를 반환합니다. 첫 `tick` 이 캠페인 읽기를 맡깁니다. */
-        [[nodiscard]] bool initialize( ServiceStore& store, const MailboxServiceDesc& settings );
+        /**
+         * @brief 설정 값이 범위 밖이면 false 를 반환합니다. 첫 `tick` 이 캠페인 읽기를 맡깁니다.
+         * @param ledgerPolicy 수령이 볼 계정 상한과 이전 가능 여부다(화폐 카탈로그, 빌려 쓴다). 참조로 받는다. 정책 없이 서면 다른 계정이 맡긴 유료 재화도 받는다.
+         */
+        [[nodiscard]] bool initialize( ServiceStore& store, const ILedgerPolicy& ledgerPolicy, const MailboxServiceDesc& settings );
         /** @brief 맡긴 작업(요청, 만료 정리, 캠페인)이 끝날 때까지 저장소를 회수합니다. 상한은 5초이며 저장소를 종료하기 전에 부릅니다. */
         void shutdown();
 
@@ -114,6 +116,7 @@ namespace sw
     private:
         vector<ServiceMailCampaign> _listCampaign;
         MailboxServiceDesc          _settings;
+        const ILedgerPolicy*        _pLedgerPolicy;        ///< `initialize` 의 원장 정책이다. 그 전에만 null 이다
         AccountPresenceTracker      _presenceFinds;        ///< 다른 서버에 붙은 계정을 찾는 새 우편 알림(`initialize` 가 묶고 `shutdown` 이 푼다)
         OnlineServiceHost*          _pHost;                ///< 알림을 보낼 호스트이다. 첫 틱에 받는다
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed

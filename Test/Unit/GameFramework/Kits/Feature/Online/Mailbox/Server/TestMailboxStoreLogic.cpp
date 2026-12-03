@@ -65,12 +65,11 @@ namespace
     {
         MailboxClaimInput input;
         input._mailKey          = mailKey;
-        input._pPolicy          = &policy;
         input._accountID        = accountID;
         input._now              = kNow + Duration::fromMilliseconds( 1000 );
         input._claimedRetention = kClaimed;
         MailboxClaimReply reply;
-        return MailboxStoreLogic::claim( database, input, reply );
+        return MailboxStoreLogic::claim( database, input, policy, reply );
     }
 } // namespace
 
@@ -129,7 +128,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, CapExceededLeavesTheMail )
     (void)sendReward( batch, "batch.b", "gold", 90 );
     (void)sendReward( batch, "batch.c", "gems", 3 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( batch, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( batch, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( reply._claimedCount, 2 ); // 금 하나 + 보석, 남은 금 우편은 상한에 걸린다
     SW_EXPECT_TRUE( readBalance( batch, kRecipient, "gold" ) <= 100 );
     SW_EXPECT_EQUAL( readBalance( batch, kRecipient, "gems" ), int64( 3 ) );
@@ -169,11 +168,10 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimedMailDeleteAndMissingRetention )
     const string          mailKey = sendReward( database, "reward.delete", "gold", 3 );
     MailboxClaimInput     input;
     input._mailKey   = mailKey;
-    input._pPolicy   = &policy;
     input._accountID = kRecipient;
     input._now       = kNow + Duration::fromMilliseconds( 1000 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claim( database, input, reply ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claim( database, input, policy, reply ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 0 ) );
 
     SW_EXPECT_TRUE( claim( database, kRecipient, mailKey, policy ) == MailboxResult::Ok );
@@ -268,6 +266,44 @@ SW_TEST_CASE( MailboxStoreLogicTest, ExpiryBurnsWhenTheSenderIsDeleted )
     SW_EXPECT_TRUE( listEscrow.empty() );
 }
 
+namespace
+{
+    /** @brief 모든 자산이 이전 불가인 정책입니다(유료 재화만 있는 카탈로그). */
+    class NoTransferPolicy final : public ILedgerPolicy
+    {
+    public:
+        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+        bool  isTransferable( string_view /*assetID*/ ) const override { return false; }
+    };
+} // namespace
+
+/**
+ * @brief [MailboxStoreLogicTest] 다른 계정이 맡긴 이전 불가 자산은 받지 못한다 — 수령 · 모두 받기가 거절되고 원장이 그대로이며, 만료가 보낸 계정에 돌려준다.
+ *        발행 재원(보상 우편)의 같은 자산은 계정 사이 이동이 아니라 받는다.
+ */
+SW_TEST_CASE( MailboxStoreLogicTest, NonTransferablePlayerMailIsNotClaimed )
+{
+    MemoryServiceDatabase  database;
+    const NoTransferPolicy policy;
+    const string           playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.paid", 30, kNow + Duration::fromMilliseconds( 5000 ) );
+    const uint64           hashBefore = database.computeContentHash();
+    SW_EXPECT_TRUE( claim( database, kRecipient, playerMail, policy ).hasError( OnlineError::kInvalidRequest ) );
+    MailboxClaimReply reply;
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, policy, reply ).hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_EQUAL( 0, reply._claimedCount );
+    SW_EXPECT_EQUAL( database.computeContentHash(), hashBefore );
+    SW_EXPECT_EQUAL( int64( 0 ), readBalance( database, kRecipient, "gold" ) );
+
+    MailboxSweepStats stats;
+    MailboxStoreLogic::sweepExpired( database, kNow + Duration::fromMilliseconds( 6000 ), 16, stats );
+    SW_EXPECT_EQUAL( 1, stats._returnedCount );
+    SW_EXPECT_EQUAL( int64( 30 ), readBalance( database, kStranger, "gold" ) );
+
+    const string reward = sendReward( database, "reward.paid", "gold", 5 );
+    SW_EXPECT_TRUE( claim( database, kRecipient, reward, policy ) == MailboxResult::Ok );
+    SW_EXPECT_EQUAL( int64( 5 ), readBalance( database, kRecipient, "gold" ) );
+}
+
 /** @brief [MailboxStoreLogicTest] 모두 받기는 최근 한 쪽(50 통) 뒤의 첨부 우편도 받는다 — 최근 우편이 모두 첨부 없는 알림이어도 오래된 보상을 놓치지 않는다(감사 O-18) */
 SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllReachesPastTheFirstPage )
 {
@@ -286,7 +322,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllReachesPastTheFirstPage )
         (void)sendReward( database, key.view(), "gold", 0, UnixMilliseconds{}, kNow + Duration::fromMilliseconds( index ) ); // 첨부 없는 최근 알림
     }
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 16, 500, policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( 3, reply._claimedCount );
     SW_EXPECT_FALSE( reply._bMoreRemaining );
     SW_EXPECT_EQUAL( readBalance( database, kRecipient, "gold" ), int64( 30 ) );
@@ -358,8 +394,9 @@ SW_TEST_CASE( MailboxStoreLogicTest, CampaignEndedBetweenReadAndCommitIsNotPaid 
     input._accountID        = kRecipient;
     input._now              = kNow + Duration::fromMilliseconds( 1000 ); // 끼운 일이 끝 시각을 kNow + Duration::fromMilliseconds( 500 ) 으로 당긴다
     input._claimedRetention = kClaimed;
-    MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claim( connection, input, reply ) == MailboxResult::Expired );
+    MailboxClaimReply    reply;
+    const FixedCapPolicy policy{ 0 };
+    SW_EXPECT_TRUE( MailboxStoreLogic::claim( connection, input, policy, reply ) == MailboxResult::Expired );
     LedgerBalance balance;
     SW_EXPECT_TRUE( Ledger::readBalance( database, LedgerHolder::makeAccount( kRecipient ), *LedgerAssetID::tryParse( "gold" ), balance ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), balance._amount );
@@ -373,7 +410,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ClaimAllCountComesFromSettings )
     (void)sendReward( database, "one.a", "gems", 1 );
     (void)sendReward( database, "one.b", "gems", 1 );
     MailboxClaimReply reply;
-    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 500, &policy, reply ) == MailboxResult::Ok );
+    SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 500, policy, reply ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( reply._claimedCount, 1 );
     SW_EXPECT_TRUE( reply._bMoreRemaining == SW_TRUE );
 }

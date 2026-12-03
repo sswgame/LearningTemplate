@@ -2,6 +2,7 @@
 // 만료 정리, 공통 범주의 재시도와 응답 기억, 새 우편 알림과 오프라인 푸시, 지표. 저장 규칙은 MailboxStoreLogicTest 가 본다. 프로토콜 서술자로 옮긴 키트의 본보기이다(nogpu).
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Observability/MetricRegistry.h"
@@ -18,6 +19,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -30,6 +32,20 @@ namespace
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr Duration         kClaimedRetention = Duration::fromMilliseconds( 1000000 ); ///< 받은 우편을 남기는 기간(테스트용으로 짧다)
 
+    /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. 정책 규칙은 MailboxStoreLogicTest 가 본다. */
+    class OpenLedgerPolicy final : public ILedgerPolicy
+    {
+    public:
+        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+        bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
+    };
+
+    const ILedgerPolicy& getOpenLedgerPolicy()
+    {
+        static const OpenLedgerPolicy s_policy;
+        return s_policy;
+    }
+
     /** @brief 호스트와 클라이언트까지 실제로 도는 묶음입니다. 선언 순서가 수명이다(서비스가 망보다 오래 산다). */
     struct MailboxFixture
     {
@@ -40,7 +56,7 @@ namespace
 
         explicit MailboxFixture( MailboxServiceDesc settings, bool bLogin = true )
         {
-            SW_EXPECT_TRUE( _service.initialize( _rig._server._store, settings ) );
+            SW_EXPECT_TRUE( _service.initialize( _rig._server._store, getOpenLedgerPolicy(), settings ) );
             SW_EXPECT_TRUE( _rig._server._host.registerServerService( &_service ) );
             _rig._server.start();
             _clientIndex = _rig._clients.connect( _rig._server._port, { &_client } );
@@ -321,7 +337,14 @@ SW_TEST_CASE( MailboxServiceTest, NeedsClaimedRetention )
     MailboxServiceDesc    settings = MailboxServiceTestUtil::makeQuietSettings();
     settings._claimedRetention     = Duration::zero();
     MailboxService service;
-    SW_EXPECT_FALSE( service.initialize( store, settings ) );
+    SW_EXPECT_FALSE( service.initialize( store, getOpenLedgerPolicy(), settings ) );
+}
+
+/** @brief [MailboxServiceTest] 시작: 우편함 키트는 원장 정책(경제 키트)을 필수로 받는다 — 경제 키트 없는 설정은 기동 오류다. 정책 없이 서면 다른 계정이 맡긴 유료 재화도 받는다 */
+SW_TEST_CASE( MailboxServiceTest, MailboxKitWithoutEconomyKitStopsStartup )
+{
+    const string failure = test::OnlineRuntimeFixture::describeStartupFailure( R"({ "mailbox": {} })", kNow );
+    SW_EXPECT_TRUE( failure.find( "needs economy" ) != string::npos );
 }
 
 /** @brief [MailboxServiceTest] 정리: 받은 우편은 받은 뒤 보관 기간이 지나면 정리가 지운다 — 우편 레코드가 0 이 되고 받은 재화는 그대로다 */
@@ -428,13 +451,22 @@ SW_TEST_CASE( MailboxServiceTest, MetricsCountKitResultsAndCommonCategories )
 /** @brief [MailboxServiceTest] 조립: 설정 글이 고른 키트 · 저장소로 서버가 서고 클라이언트가 끝까지 지난다. 저장소 항목을 고르지 않으면 서지 않는다 */
 SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
 {
-    constexpr const utf8* kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
-    constexpr const utf8* kOnlineJSON = R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "testLogin": {}, "mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } })";
+    // 우편함 키트는 경제 키트의 원장 정책을 필수로 받는다 — 화폐 · 상품 카탈로그를 임시 영역에 쓴다
+    test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/></CurrencyCatalog>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.offers.xml" ), R"(<OfferCatalog><Offer id="pack"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)" ).has_value() );
+    StringBuilder<constant::buffer::kMax2048> kitJSON;
+    kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_policy": { "_withdrawalWindowMs": 604800000, "_refundCursorRetryMs": 30000, "_deliveryScanIntervalMs": 300000, "_deliveryAlarmMarginMs": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270 } },
+"mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } })",
+                          test::ScopedScratchDomain::kDomain, test::ScopedScratchDomain::kDomain );
+    constexpr const utf8*                     kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";
+    StringBuilder<constant::buffer::kMax2048> onlineJSON;
+    onlineJSON.appendFormat( R"({ "_storeName": "local", "_cacheName": "local", "_mapKit": { "testLogin": {}, %# } })", kitJSON.view() );
 
     MailboxClient              client; // 묶음보다 먼저 선언해 나중에 지운다 - 지울 때 스스로 등록을 푼다
     test::OnlineRuntimeFixture rig;
     {
-        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( kOnlineJSON ), kNow );
+        const auto result = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( onlineJSON.view() ), kNow );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     const int32 clientIndex = rig._clients.connect( test::OnlineRuntimeFixture::kPort, { &client } );
@@ -452,8 +484,10 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     rig.updateAll( test::OnlineTestClock{ kNow } );
     SW_EXPECT_TRUE( bReplied );
 
+    StringBuilder<constant::buffer::kMax2048> unnamedJSON;
+    unnamedJSON.appendFormat( R"({ "_mapKit": { %# } })", kitJSON.view() );
     test::OnlineRuntimeFixture unnamed;
-    const auto                 failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( R"({ "_mapKit": { "mailbox": { "_sweepIntervalMs": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefreshMs": 60000, "_notificationIntervalMs": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } } } })" ), kNow );
+    const auto                 failed1 = unnamed.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), test::OnlineRuntimeFixture::withBaseSettings( unnamedJSON.view() ), kNow );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%# %#", failed1.error().message(), failed1.error().detail() );

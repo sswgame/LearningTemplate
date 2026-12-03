@@ -11,6 +11,7 @@
 #include "GameFramework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/GameFramework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/GameFramework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 using namespace sw;
@@ -23,25 +24,49 @@ namespace
     constexpr uint64           kServer = 1;
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
+    /** @brief 상한이 없고 모든 자산이 이전 가능인 원장 정책입니다. */
+    class OpenLedgerPolicy final : public ILedgerPolicy
+    {
+    public:
+        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+        bool  isTransferable( string_view /*assetID*/ ) const override { return true; }
+    };
+
+    /** @brief `cur.gem` 만 이전 불가인 정책입니다(유료 재화). 거래 접두어(`cur.`)는 허용한다. */
+    class PaidGemPolicy final : public ILedgerPolicy
+    {
+    public:
+        int64 getBalanceCap( string_view /*assetID*/ ) const override { return 0; }
+        bool  isTransferable( string_view assetID ) const override { return assetID != "cur.gem"; }
+    };
+
+    const ILedgerPolicy& getOpenLedgerPolicy()
+    {
+        static const OpenLedgerPolicy s_policy;
+        return s_policy;
+    }
+
     /** @brief 서버 하나입니다. 영속 데이터는 빌립니다 — 같은 데이터로 둘째를 만들면 "다시 뜬 서버" 입니다. */
     struct TradeFixture
     {
-        MemoryServiceStore _store;
-        DefaultTradePolicy _policy;
-        TradeLogic         _service;
-        TradeLogicDesc     _settings;
-        UnixMilliseconds   _now{ kNow };
-        uint64             _nextTag{ 1 };
+        MemoryServiceStore   _store;
+        DefaultTradePolicy   _policy;
+        const ILedgerPolicy& _ledgerPolicy;
+        TradeLogic           _service;
+        TradeLogicDesc       _settings;
+        UnixMilliseconds     _now{ kNow };
+        uint64               _nextTag{ 1 };
 
-        explicit TradeFixture( MemoryServiceDatabase& database )
+        explicit TradeFixture( MemoryServiceDatabase& database, const ILedgerPolicy& ledgerPolicy = getOpenLedgerPolicy() )
             : _store{ &database }
             , _policy{}
+            , _ledgerPolicy{ ledgerPolicy }
             , _service{}
             , _settings{}
         {
             _settings._inviteTimeout = Duration::fromMilliseconds( 30000 ); // 키트 설정의 필수 칸 — 견본 값
             _settings._idleTimeout   = Duration::fromMilliseconds( 300000 );
-            _service.initialize( _store, &_policy, nullptr, kServer, _settings );
+            _service.initialize( _store, _policy, _ledgerPolicy, kServer, _settings );
         }
 
         void poll()
@@ -219,6 +244,50 @@ SW_TEST_CASE( TradeLogicTest, SettlementSwapsBothSidesOnce )
     SW_EXPECT_EQUAL( int64( 60 ), world.getBalanceOf( kAlice, "cur.gold" ) );
 
     SW_EXPECT_TRUE( rig.invite( kAlice, kBob )._result == TradeResult::Ok ); // 끝난 거래의 링크는 남지 않는다
+}
+
+/** @brief [TradeLogicTest] 원장이 이전 불가로 답한 자산(유료 재화)은 거래 접두어가 허용해도 제시할 수 없다 — NotTradable 이고 제시 · 원장이 그대로다 */
+SW_TEST_CASE( TradeLogicTest, NonTransferableAssetCannotBeOffered )
+{
+    TradeWorld          world;
+    const PaidGemPolicy paidGem;
+    TradeFixture        rig{ world._database, paidGem };
+    const uint64        tradeID = rig.invite( kAlice, kBob )._snapshot._tradeID;
+    SW_REQUIRE_TRUE( rig.respond( kBob, tradeID )._result == TradeResult::Ok );
+    const TradeCompletion refused = rig.offer( kBob, tradeID, "cur.gem", 10 );
+    SW_EXPECT_TRUE( refused._result == TradeResult::NotTradable );
+    SW_EXPECT_TRUE( refused._snapshot._arrSide[1]._listLeg.empty() );
+    SW_EXPECT_TRUE( rig.offer( kAlice, tradeID, "cur.gold", 10 )._result == TradeResult::Ok ); // 이전 가능한 재화는 그대로 거래한다
+    SW_EXPECT_EQUAL( int64( 50 ), world.getBalanceOf( kBob, "cur.gem" ) );
+}
+
+/**
+ * @brief [TradeLogicTest] 정산 직전에 서버가 제시를 원장 정책으로 다시 본다 — 정책이 바뀌기 전에 잠근 거래라도 이전 불가 자산이 있으면 NotTradable 이고 원장이 그대로다.
+ * @details 클라이언트가 보낸 제시를 믿지 않는다. 변이: 정산의 재검사를 빼면 보석이 앨리스에게 옮겨져 진다.
+ */
+SW_TEST_CASE( TradeLogicTest, SettlementRefusesNonTransferableAsset )
+{
+    TradeWorld          world;
+    TradeFixture&       before = world._rig; // 모든 자산이 이전 가능인 정책으로 잠갔다
+    const TradeSnapshot locked = before.makeLockedTrade( 40, 20 );
+    const TradeSnapshot first  = before.confirm( kAlice, locked )._snapshot;
+    const uint64        hash   = world._database.computeContentHash();
+
+    const PaidGemPolicy   paidGem;
+    TradeFixture          after{ world._database, paidGem };
+    const TradeCompletion refused = after.confirm( kBob, first );
+    SW_EXPECT_TRUE( refused._result == TradeResult::NotTradable );
+    SW_EXPECT_EQUAL( world._database.computeContentHash(), hash );
+    SW_EXPECT_EQUAL( int64( 100 ), world.getBalanceOf( kAlice, "cur.gold" ) );
+    SW_EXPECT_EQUAL( int64( 0 ), world.getBalanceOf( kAlice, "cur.gem" ) );
+    SW_EXPECT_EQUAL( int64( 50 ), world.getBalanceOf( kBob, "cur.gem" ) );
+}
+
+/** @brief [TradeLogicTest] 거래 키트는 원장 정책(경제 키트)을 필수로 받는다 — 경제 키트 없는 설정은 기동 오류다. 정책 없이 서면 유료 재화도 정산된다 */
+SW_TEST_CASE( TradeLogicTest, TradeKitWithoutEconomyKitStopsStartup )
+{
+    const string failure = test::OnlineRuntimeFixture::describeStartupFailure( R"({ "trade": {} })", kNow );
+    SW_EXPECT_TRUE( failure.find( "needs economy" ) != string::npos );
 }
 
 /** @brief [TradeLogicTest] 정산 커밋의 응답을 잃어도 원장이 가려 Settled 로 끝나고 한 번만 옮긴다 */
@@ -448,7 +517,7 @@ SW_TEST_CASE( TradeLogicTest, RecoveryUnderConflictsIsBusyNotDone )
     SW_REQUIRE_TRUE( invited._result == TradeResult::Ok );
 
     UnreliableStoreConnection unreliable( database );
-    TradeStoreLogic           logic( unreliable, fixture._policy, nullptr, kServer, fixture._settings );
+    TradeStoreLogic           logic( unreliable, fixture._policy, fixture._ledgerPolicy, kServer, fixture._settings );
     unreliable._conflictCount = 1000;
     vector<TradeSnapshot> listClosed;
     SW_EXPECT_TRUE( logic.recoverOwned( kNow, listClosed ).hasError( OnlineError::kBusy ) );
@@ -467,7 +536,7 @@ SW_TEST_CASE( TradeLogicTest, InviteUnderConflictsIsBusy )
     TradeFixture              fixture( database );
     UnreliableStoreConnection unreliable( database );
     unreliable._conflictCount = 1000;
-    TradeStoreLogic logic( unreliable, fixture._policy, nullptr, kServer, fixture._settings );
+    TradeStoreLogic logic( unreliable, fixture._policy, fixture._ledgerPolicy, kServer, fixture._settings );
     TradeSnapshot   snapshot;
     SW_EXPECT_TRUE( logic.invite( kAlice, kBob, 1, kNow, snapshot ).hasError( OnlineError::kBusy ) );
     unreliable._conflictCount = 0;

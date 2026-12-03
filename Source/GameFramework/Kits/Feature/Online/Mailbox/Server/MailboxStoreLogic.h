@@ -9,7 +9,8 @@
  *            보낸 기록(`mail_sent`, 보내기 멱등)은 우편과 따로 TTL 규칙(`OnlineServerConfig::_mailSentTTL`)이 지운다 — 우편을 지운 뒤에도 보내는 쪽의 재시도를 가려야 하기 때문이다.
  *          - 만료 정리는 만료 인덱스를 시각 순서로 처리한다. 발행한 재원은 지우기만 한다. 맡긴 첨부는 우편의 만료 처리를 따른다. 버림은 맡긴 것을 소각하고, 돌려줌은 보낸 계정에 돌려주며 상한을 무시한다.
  *            기본 처리는 우편을 넣을 때 정해진다(`ServiceMail::getDefaultExpiryAction`). 운영 우편과 보상 우편은 소멸이고, 플레이어 우편은 반환이며 보관 기간은 30일이다.
- *          - @p pPolicy 는 계정 상한이다. 게임이 CurrencyCatalog 를 넘기며, 기반 계층의 계약 ILedgerPolicy 라서 키트끼리 몰라도 된다.
+ *          - @p ledgerPolicy 는 계정 상한과 이전 가능 여부다. 게임이 CurrencyCatalog 를 넘기며, 기반 계층의 계약 ILedgerPolicy 라서 키트끼리 몰라도 된다.
+ *            계정이 맡긴 첨부(플레이어 우편)에 이전 불가 자산(유료 재화)이 있으면 수령을 거절하고, 우편은 만료 때 보낸 계정으로 돌아간다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -35,11 +36,10 @@ namespace sw
     /** @brief 수령 입력입니다. */
     struct MailboxClaimInput
     {
-        string               _mailKey{};
-        const ILedgerPolicy* _pPolicy{ nullptr };
-        uint64               _accountID{ 0 };
-        UnixMilliseconds     _now{};
-        Duration             _claimedRetention{}; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
+        string           _mailKey{};
+        uint64           _accountID{ 0 };
+        UnixMilliseconds _now{};
+        Duration         _claimedRetention{}; ///< 필수. 받은 우편을 남기는 기간이며 0 이하면 수령을 거절한다(`kInvalidRequest`)
     };
 } // namespace sw
 
@@ -76,17 +76,17 @@ namespace sw
         static MailboxServiceResult listMail( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, const vector<ServiceMailCampaign>& listActiveCampaign,
                                               const MailboxListRequest& request, MailboxListReply& outReply );
         static MailboxServiceResult markRead( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey );
-        static MailboxServiceResult claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, MailboxClaimReply& outReply );
+        static MailboxServiceResult claim( IServiceStoreConnection& connection, const MailboxClaimInput& input, const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply );
         /**
          * @brief 첨부가 있고 받지 않은 우편을 @p maxClaimCount 개까지 우편마다 따로 커밋합니다. 하나가 상한에 걸려도 나머지는 받습니다.
          * @details 최근 것부터 쪽으로 넘기며 @p maxScanCount 개까지 훑는다(둘 다 키트 설정 `_maxClaimAllCount` · `_maxClaimAllScanCount`) — 첫 쪽(최근 50 통)이 받은 우편 · 첨부 없는 우편이면 그 뒤의 첨부를 못 받던 구멍(감사 O-18).
          *          상한에서 멈추면 `_bMoreRemaining` 을 켠다.
          */
         static MailboxServiceResult claimAll( IServiceStoreConnection& connection, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, int32 maxClaimCount, int32 maxScanCount,
-                                              const ILedgerPolicy* pPolicy, MailboxClaimReply& outReply );
+                                              const ILedgerPolicy& ledgerPolicy, MailboxClaimReply& outReply );
         static MailboxServiceResult deleteMail( IServiceStoreConnection& connection, uint64 accountID, string_view mailKey );
         /** @brief 모두 받기의 우편 하나입니다. 받을 수 있으면 받고 @p inoutFirstFailure 에 첫 실패를 남깁니다. */
-        static void claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, const ILedgerPolicy* pPolicy,
+        static void claimOne( IServiceStoreConnection& connection, const ServiceRecord& record, uint64 accountID, UnixMilliseconds now, Duration claimedRetention, const ILedgerPolicy& ledgerPolicy,
                               MailboxClaimReply& inoutReply, MailboxServiceResult& inoutFirstFailure );
         /** @brief 만료 인덱스를 시각 순서로 @p maxCount 개까지 처리합니다. 돌려줄 보낸 계정이 탈퇴로 지워졌으면 첨부를 소각합니다. */
         static void sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, MailboxSweepStats& outStats );

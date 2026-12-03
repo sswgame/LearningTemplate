@@ -22,9 +22,9 @@
 #include "GameFramework/Runtime/Online/Server/OnlineServerKit.h"
 #include "GameFramework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
-// GM 키트의 서버 조립 — GM 서비스를 만든다. 표시 이름 · 접속 여부와 세션 끊기는 계정 키트, 지급 상한은 경제 키트의 원장 정책, 제재 알림은 버스를 쓴다.
+// GM 키트의 서버 조립 — GM 서비스를 만든다. 표시 이름 · 접속 여부와 세션 끊기는 계정 키트, 지급 상한은 경제 키트의 원장 정책(필수 의존), 제재 알림은 버스를 쓴다.
 // GM 포트는 플레이어 포트와 따로 사설망에 둔다 — 서버 설정 `_adminServicePort` · `_adminListenAddress` 를 주면 GM 서비스는 그 리슨의 연결만 받는다(`AdminService::getExposure`).
-// 0 이면 서비스 포트 하나가 GM 서비스도 받는다. 그때 격리하려면 GM 키트만 적은 온라인 설정으로 서버를 하나 더 띄운다.
+// 0 이면 서비스 포트 하나가 GM 서비스도 받는다. 그때 격리하려면 GM 키트와 경제 키트만 적은 온라인 설정으로 서버를 하나 더 띄운다.
 // 설정은 `AdminKitConfig` 이다.
 
 namespace sw
@@ -61,7 +61,10 @@ namespace sw
          * @class AdminOnlineServerKit
          * @brief GM 키트의 서버 조립입니다.
          */
-        class AdminOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<>, OnlineKitOptional<IAccountDirectory, IAccountSessionControl, const ILedgerPolicy, IBalanceChangedListener, IServerDirectoryControl, const IAccountNameIndex, ILiveEventControl>>
+        // 원장 정책은 필수다. GM 지급이 계정 상한을 보는 기준이라 경제 키트 없이 서면 카탈로그 상한을 넘겨 지급한다.
+        class AdminOnlineServerKit final
+            : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>,
+                                     OnlineKitOptional<IAccountDirectory, IAccountSessionControl, IBalanceChangedListener, IServerDirectoryControl, const IAccountNameIndex, ILiveEventControl>>
         {
         public:
             AdminOnlineServerKit()
@@ -97,15 +100,14 @@ namespace sw
                 settings._pDirectory           = interfaces.find<IAccountDirectory>();
                 settings._pSessionControl      = interfaces.find<IAccountSessionControl>();
                 settings._pBus                 = context._pBus;
-                settings._pPolicy              = interfaces.find<const ILedgerPolicy>();
                 settings._pBalanceNotification = interfaces.find<IBalanceChangedListener>(); // 경제 키트(지급 · 회수 뒤 잔액 변경 알림)
                 settings._pMetricRegistry      = context._pMetricRegistry;
                 settings._pDirectoryControl    = interfaces.find<IServerDirectoryControl>();
                 settings._pNameIndex           = interfaces.find<const IAccountNameIndex>(); // 접속하지 않은 계정도 이름으로 찾는다
                 settings._pLiveEventControl    = interfaces.find<ILiveEventControl>();
                 settings._sanctionLimit        = _sanctionLimit;
-                if ( _service.initialize( *context._pStore, settings ) == false )
-                    return unexpected( Error{ ErrorKind::InvalidArgument, "the admin service needs a store" } );
+                if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), settings ) == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the admin service needs the per-role sanction limits" } );
                 for ( const AdminSeedEntry& seed : _listSeed )
                 {
                     _service.seedRole( static_cast<AccountID>( seed._accountID ), seed._role, context._now );

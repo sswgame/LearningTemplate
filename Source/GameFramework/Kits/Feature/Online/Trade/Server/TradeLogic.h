@@ -63,8 +63,11 @@ namespace sw
     public:
         TradeLogic();
 
-        /** @brief 넘긴 객체는 모두 빌려 씁니다. @p serverID 는 이 서버 프로세스의 id 이며 0이 아니어야 합니다. 재시작 복구 인덱스에 씁니다. */
-        void initialize( ServiceStore& store, const ITradePolicy* pPolicy, const ILedgerPolicy* pLedgerPolicy, uint64 serverID, const TradeLogicDesc& settings );
+        /**
+         * @brief 넘긴 객체는 모두 빌려 씁니다. @p serverID 는 이 서버 프로세스의 id 이며 0이 아니어야 합니다. 재시작 복구 인덱스에 씁니다.
+         * @param ledgerPolicy 정산이 볼 계정 상한과 이전 가능 여부(화폐 카탈로그)다. 참조로 받는다. 정책 없이 서면 유료 재화가 상대 계정으로 넘어간다.
+         */
+        void initialize( ServiceStore& store, const ITradePolicy& policy, const ILedgerPolicy& ledgerPolicy, uint64 serverID, const TradeLogicDesc& settings );
         void shutdown();
         /** @brief 이 서버가 연 열린 거래를 모두 닫습니다. 기동할 때 한 번 부르며 닫힌 거래는 `pollUpdates` 로 회수합니다. 저장소 실패 · 충돌로 다 닫지 못하면 `update` 가 다시 합니다. */
         void recoverOwnedTrades( UnixMilliseconds now );
@@ -105,8 +108,8 @@ namespace sw
         EventBuffer<TradeSnapshot>              _updateBuffer;
         unordered_map<uint64, UnixMilliseconds> _mapTradeToDeadline; ///< 이 서비스가 본 열린 거래에서 시한으로 가는 맵이다
         TradeLogicDesc                          _settings;
-        const ITradePolicy*                     _pPolicy;
-        const ILedgerPolicy*                    _pLedgerPolicy;
+        const ITradePolicy*                     _pPolicy;       ///< `initialize` 의 것이다. 그 전에만 null 이다
+        const ILedgerPolicy*                    _pLedgerPolicy; ///< `initialize` 의 것이다. 그 전에만 null 이다
         uint64                                  _serverID;
         uint64                                  _nextSeed;
         UnixMilliseconds                        _recoverAt; ///< 다 하지 못한 기동 복구를 다시 할 시각이다(0 이면 없다)
