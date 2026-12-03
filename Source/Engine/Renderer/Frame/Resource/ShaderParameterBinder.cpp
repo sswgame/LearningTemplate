@@ -177,6 +177,7 @@ namespace sw
                                                    const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes,
                                                    const hashed_string* pSkipAutoIndexKey = nullptr )
             {
+                SW_PROFILE_SCOPE( "RT.Bind.buildEngineCB" ); // 슬롯 0 채움 + 멤버마다 이름 조회(PassCB 해시 · 올리기 둘 다 여기를 지난다)
                 const uint32 alignedSize = MathUtil::align( plan._size, 16u );
                 // 슬롯은 PassConstantRing::kSlotBytes 로 만들었다 — 레이아웃이 더 크면 슬롯 뒤를 쓰게 되므로 올리지 않고 알린다(GL 은 GL_INVALID_VALUE, 다른 백엔드는 조용히 넘쳤다).
                 if ( alignedSize > PassConstantRing::kSlotBytes )
