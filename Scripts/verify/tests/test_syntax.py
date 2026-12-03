@@ -19,12 +19,13 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from verify.syntax import (DEFAULT_PRESET, PARSER_SOURCE_FOLDERS, REFLECTION_PARSER_PATH, SERVER_PRESET, GeneratedStaleCheck, SyntaxUnit,  # noqa: E402
-                           add_first_include, borrow_unit, describe_header_problem, find_material_graph_rebake, find_new_static_declarations, find_parser_problem, find_reflection_problems, find_stale_inlines,
+                           add_first_include, borrow_unit, describe_header_problem, find_export_problems, find_material_graph_rebake, find_new_static_declarations, find_owner_binaries,
+                           find_parser_problem, find_reflection_problems, find_stale_inlines,
                            find_unit_problems, get_file_time, is_configuration_guard, is_parser_source_changed, is_server_pass_wanted, make_unity_units, make_generated_units,
                            make_header_units, make_parser_arguments, make_units, prepend_include, read_link_binaries, read_other_platform_folders, read_reflection_folders,
                            rewrite_guard_paths, run_units, select_reflection_inputs, select_units, split_command, strip_arguments, strip_header_arguments,
                            write_tree_config_headers)
-from common.compile_database import added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
+from common.compile_database import BUILT_CXX_FOLDERS, added_files, changed_files, find_missing_forced_headers, rewrite_command  # noqa: E402
 from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, run_git_or_raise  # noqa: E402
 from common.layer_table import read_layer_table  # noqa: E402
@@ -69,6 +70,22 @@ class MakeUnitsTest(unittest.TestCase):
             self.assertEqual(units["source/core/a.cpp"].arguments, "cl -DALONE")   # 따로 짓는 항목이 앞선다
             self.assertEqual(units["source/core/b.cpp"].arguments, f"cl -DUNITY -I{tree_root}\\Source -I{guard_dir}\\guards\\core")   # 이 트리의 경로와 가드, 산출물 없음
             self.assertEqual(units["source/core/b.cpp"].file, tree_root / "Source/Core/B.cpp")
+
+    def test_test_units_are_checked_and_reached_from_source_headers(self) -> None:
+        """테스트 TU 도 모듈 대상에 들어 빌드가 컴파일한다. 바뀐 테스트 .cpp, 그것이 포함하는 Source 헤더, 새 테스트 .cpp(이웃 명령을 빌린다)가 모두 TU 에 닿는다."""
+        with tempfile.TemporaryDirectory() as temporary:
+            main_root, tree_root = Path(temporary).resolve() / "main", Path(temporary).resolve() / "tree"
+            for root in (main_root, tree_root):
+                write(root / "Source/Engine/Config/Config.h")
+                write(root / "Test/Unit/Engine/Config/TestConfig.cpp", '#include "Engine/Config/Config.h"\n')
+            fresh = write(tree_root / "Test/Unit/Engine/Config/TestFresh.cpp")
+            database = [{"directory": temporary, "file": (main_root / "Test/Unit/Engine/Config/TestConfig.cpp").as_posix(), "command": "cl -DTEST -c -- TestConfig.cpp"}]
+            units = make_units(database, main_root, tree_root)
+            self.assertEqual(sorted(units), ["test/unit/engine/config/testconfig.cpp"])
+            selected, unbuilt = select_units([tree_root / "Source/Engine/Config/Config.h", fresh], units, main_root, tree_root)
+            self.assertEqual(sorted(selected), ["test/unit/engine/config/testconfig.cpp", "test/unit/engine/config/testfresh.cpp"])
+            self.assertEqual(selected["test/unit/engine/config/testfresh.cpp"].arguments, "cl -DTEST")
+            self.assertEqual(unbuilt, [])
 
     def test_worktree_reads_guards_rebuilt_from_its_own_tables(self) -> None:
         """층 가드 · 타깃 가드는 워크트리 폴더로 바뀌고, 다른 빌드 생성물(리플렉션 gen 폴더)은 본 트리 것이다."""
@@ -363,6 +380,7 @@ class ChangedBaseTest(unittest.TestCase):
             run_git_or_raise([*git, "commit", "-q", "-m", "a"], cwd=root)
             run_git_or_raise(["checkout", "-q", "-b", "work"], cwd=root)
             write(root / "Source/Core/Mine.cpp")
+            write(root / "Test/Unit/Core/TestMine.cpp")
             run_git_or_raise(["add", "-A"], cwd=root)
             run_git_or_raise([*git, "commit", "-q", "-m", "mine"], cwd=root)
             run_git_or_raise(["checkout", "-q", "base"], cwd=root)
@@ -372,7 +390,9 @@ class ChangedBaseTest(unittest.TestCase):
             run_git_or_raise(["checkout", "-q", "work"], cwd=root)
             write(root / "Source/Core/Old.h", "// 작업 트리\n")
             self.assertEqual(sorted(path.name for path in changed_files(root, "base")), ["Mine.cpp", "Old.h"])
-            self.assertEqual(added_files(root, "base"), {"source/core/mine.cpp"})
+            self.assertEqual(added_files(root, "base"), {"source/core/mine.cpp"})   # tidy 는 Source 만 본다
+            self.assertEqual(sorted(path.name for path in changed_files(root, "base", BUILT_CXX_FOLDERS)), ["Mine.cpp", "Old.h", "TestMine.cpp"])
+            self.assertEqual(added_files(root, "base", BUILT_CXX_FOLDERS), {"source/core/mine.cpp", "test/unit/core/testmine.cpp"})
 
 
 class ParserAndServerPassTest(unittest.TestCase):
@@ -423,6 +443,35 @@ class ExportBoundaryTest(unittest.TestCase):
                 "}\n")
         self.assertEqual(find_new_static_declarations(text, set(range(1, 40))), [("Plain", "make"), ("Plain", "find"), ("Final", "run")])
         self.assertEqual(find_new_static_declarations(text, {6, 7, 27}), [("Plain", "find"), ("Final", "run")])
+        self.assertEqual(find_new_static_declarations(text, {3}), [("Plain", "make"), ("Plain", "find")])   # 클래스 머리가 바뀌면(SW_API 뗌) 몸 전체
+
+    def test_header_template_body_calling_static_without_export_fails_for_other_binaries(self) -> None:
+        """헤더 템플릿 몸이 내보내지 않은 정적 함수를 부르면, 헤더를 포함하는 다른 DLL 이 템플릿을 인스턴스화할 때 링크가 진다(RHITextureTransferDriver · 백엔드 DLL 다섯)."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            git = ["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "core.autocrlf=false"]
+            run_git_or_raise(["init", "-q", "-b", "base"], cwd=root)
+            header = write(root / "Source/Engine/Driver.h", "namespace sw\n{\n    class SW_API Driver\n    {\n    public:\n"
+                                                              "        template <typename T> static bool take( T t ) { report( t ); return true; }\n"
+                                                              "    private:\n        static void report( int value );\n    };\n}\n")
+            write(root / "Source/Engine/Old.cpp", '#include "Engine/Driver.h"\n')
+            write(root / "Source/Backend/Device.cpp", '#include "Engine/Driver.h"\nbool f() { return sw::Driver::take( 1 ); }\n')
+            run_git_or_raise(["add", "-A"], cwd=root)
+            run_git_or_raise([*git, "commit", "-q", "-m", "a"], cwd=root)
+            write(root / "Source/Engine/Driver.cpp", '#include "Engine/Driver.h"\nvoid sw::Driver::report( int ) {}\n')   # 본 트리 빌드에 없는 새 .cpp
+            map_binary = {"source/engine/old.cpp": {"bin/engine.dll"}, "source/backend/device.cpp": {"bin/backend.dll"}}
+            self.assertEqual(find_export_problems([header], "base", map_binary, root), [])
+            header.write_text(header.read_text(encoding="utf-8").replace("class SW_API Driver", "class Driver"), encoding="utf-8")
+            problems = find_export_problems([header], "base", map_binary, root)
+            self.assertEqual(len(problems), 1)
+            self.assertTrue(problems[0].startswith("Source/Backend/Device.cpp: Source/Engine/Driver.h 를 포함하고"), problems[0])
+            self.assertIn("bin/backend.dll", problems[0])
+
+    def test_new_definition_file_takes_the_binary_of_its_folder(self) -> None:
+        map_binary = {"source/engine/a/x.cpp": {"bin/engine.dll"}, "source/engine/a/sub/y.cpp": {"bin/sub.dll"}, "test/unit/engine/t.cpp": {"bin/engine.dll"}}
+        self.assertEqual(find_owner_binaries("Source/Engine/A/New.cpp", map_binary), {"bin/engine.dll"})   # 자기 폴더 TU 가 아래 폴더보다 앞선다
+        self.assertEqual(find_owner_binaries("Source/Engine/A/Sub/New.cpp", map_binary), {"bin/sub.dll"})
+        self.assertEqual(find_owner_binaries("Source/Other/New.cpp", map_binary), set())
 
     def test_link_lines_map_units_to_their_binaries_through_static_libraries(self) -> None:
         main_root, build_root = Path("D:/m"), Path("D:/m/build/X")

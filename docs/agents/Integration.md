@@ -25,7 +25,7 @@
 - 종류 · 모델은 `HookRules.json` 의 `_agentPrompt.kinds` 에서 낮은 쪽부터 고른다: 판단(설계 · 이름 결정)은 restructure/opus, 표 적용 · 스크립트는 mechanical/sonnet, 작은 후속은 implement/opus medium. restructure 를 기본값처럼 쓰지 않는다.
 - 한 작업자의 일은 한 시간 · 커밋 둘 크기로 끊는다(이어 붙이면 토큰이 크게 늘고 끝나지 않는다). 새 줄 · 남은 몫은 새 작업자에게, `SendMessage` 로 잇는 것은 그 결과의 고치기 한 번까지.
 - 같은 폴더 · 파일을 건드리는 정리 갈래는 작업자 하나가 차례로 한다(겹치면 병합 충돌과 문맥 중복만 는다). 겹치지 않는 일만 동시에 돌린다. 끝난 워크트리는 `git switch -c` 로 다시 쓴다.
-- 워크트리는 `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 만들고(`isolation` 금지) 합친 뒤 지운다. 작업자는 빌드하지 않고 `py -3 -m Scripts syntax --changed main --direct` 로 구문만 본다. 셰이더 구문 검사는 `--files` 로 바꾼 파일만.
+- 워크트리는 `git worktree add -b w-<이름> D:/Projects/Personal/LT-wt/<이름> main` 으로 만들고(`isolation` 금지) 합친 뒤 지운다. 작업자는 빌드하지 않고 `py -3 -m Scripts syntax --changed main --direct` 로 구문(바뀐 Source · Test TU)과 DLL 경계만 본다. 셰이더 구문 검사는 `--files` 로 바꾼 파일만.
 - 지시문은 조사 보고서 경로 · NEXT 절만 가리키고 이미 정한 사실은 한 줄로 적는다. 작업자 보고는 끝에 10 줄(상세는 스크래치패드 `reports/<갈래>.md`). 통합 담당은 보고가 아니라 diff 통계 · 빌드 · 테스트 결과로 본다.
 - `clang-tidy` 경고를 기계 적용하기 전에 그 검사가 [CppStyle](CppStyle.md) 규칙과 맞는지 대조하고, 어긋나면 `.clang-tidy` 에서 끈다. 문서에만 있는 규칙은 린트로 옮긴다.
 - 저장소 전체를 기계로 고치는 갈래(cpp-style 중괄호 · 생성자 기본값 · tidy 류 · 대량 개명)는 통합 끝의 새 바닥에서 갈라 스크립트를 돌린다. 옛 바닥에서 갈라 합친 뒤 스크립트를 다시 돌리면 코드가 깨진다. 그 위에 서는 갈래도 같은 차례로 만든다.
