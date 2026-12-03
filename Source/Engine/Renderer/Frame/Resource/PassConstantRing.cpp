@@ -116,8 +116,7 @@ namespace sw
         //           한 장치 프레임에 렌더러 프레임이 둘 이상 생기는 길이 생기면 장치의 기록 칸 번호(`RHIFrameFenceRing::getRecordingSlot`)로 고른다.
         _currentFrameSlots = ( _currentFrameSlots + 1u ) % _frameSlotsCount;
         _bMeasuredFrame    = _highWater.load( std::memory_order_relaxed ) > 0u ? 1u : 0u;
-        // 0번은 프레임 시드 전용이라 패스에는 1번부터 나눠 준다.
-        _cursor.store( 1, std::memory_order_relaxed );
+        _cursor.store( 0, std::memory_order_relaxed );
         _viewTable.reset();
         _frameTable.reset();
     }
@@ -175,14 +174,5 @@ namespace sw
                 }
             }
         }
-    }
-
-    bool PassConstantRing::getSeedSlot( Slot& outSlot ) const
-    {
-        const vector<Slot>& listSlot = _arrFrameSlots[_currentFrameSlots]._listSlot;
-        if ( listSlot.empty() )
-            return false;
-        outSlot = listSlot[0];
-        return true;
     }
 } // namespace sw

@@ -678,7 +678,7 @@ namespace sw
 
     void FrameRecorder::acquirePassCb( FramePassContext& context )
     {
-        // 슬롯 하나를 잡는다. 패스 진입 때 한 번 부르고, 패스 안에서 PassCB 바이트가 바뀐 그리기는 `bindForDraw` 가 다시 부른다.
+        // 슬롯 하나를 잡는다. `bindForDraw` 가 PassCB 를 올려야 할 때마다 부른다 — 받은 슬롯은 한 번만 쓰인다.
         // 링은 늘 칸을 준다(모자라면 직렬 기록은 늘리고 병렬 기록은 멈춘다 — `PassConstantRing::acquire`). 그리기를 건너뛰는 길은 없다.
         // 그리기마다 바뀌는 값은 모두 루트 상수다. 패스 안에서 다시 잡는 것은 PassCB 배치가 다른 PSO 로 바꿔 그릴 때와 그림자 타일 묶음뿐이다.
         // ViewCB · FrameCB 슬롯은 뷰 · 프레임마다 한 번이라 따로 센다(RT.Bind.cbAcquires.View · .Frame — `ShaderParameterBinder::resolveSharedConstantBuffer`).
@@ -1301,11 +1301,9 @@ namespace sw
         RenderGraphPassContext viewGraphContext = graphContext;
         viewGraphContext._pResourceTable        = &_viewResourceTable;
         passContext._pGraphPass                 = &viewGraphContext;
-        // 상수 버퍼도 패스마다 따로 잡는다. 커맨드 기록은 지연되는데 상수 쓰기는 즉시 일어나므로,
-        // 하나를 공유하면 재생 시점에 마지막 패스 값만 남는다.
+        // PassCB 슬롯은 첫 그리기가 올릴 때 받는다(`bindForDraw`).
         if ( passContext._pCmd == nullptr )
             return;
-        acquirePassCb( passContext );
         if ( bModulePass )
         {
             executeExtensionPass( passContext, _extensionHost.getPasses()[moduleIndex] );

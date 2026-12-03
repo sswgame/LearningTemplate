@@ -647,8 +647,8 @@ namespace sw
         void renderExtraView( IRHIDevice* pDevice, FrameViewTarget& view );
         /**
          * @brief 이번 프레임의 패스 상수 버퍼 슬롯을 하나 골라 context 에 붙입니다.
-         * @details 커맨드 기록은 지연되고 상수 버퍼 쓰기는 즉시 일어난다. 그래서 패스마다 별도 버퍼를
-         *          써야 재생 시점에 각 패스의 상수가 남는다. 커서는 원자적이라
+         * @details 커맨드 기록은 지연되고 상수 버퍼 쓰기는 즉시 일어난다. 그래서 올릴 때마다 새 슬롯에 써야
+         *          재생 시점에 각 그리기의 상수가 남는다(`bindForDraw` 만 부른다). 커서는 원자적이라
          *          병렬 기록에서도 안전하다. 늘 칸을 받는다(`PassConstantRing::acquire` — 앞 슬롯을 공유하지 않고 그리기를 건너뛰지 않는다).
          */
         void acquirePassCb( FramePassContext& context );

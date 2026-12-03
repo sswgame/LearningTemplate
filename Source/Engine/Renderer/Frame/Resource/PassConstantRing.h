@@ -13,7 +13,8 @@
  *          기록 전에 `reserveForRecording` 이 지금까지 한 프레임 최고 수위의 두 배를 붙여 두고(std::vector 의 배로 늘리기와 같은 여유), 그래도 넘치면 멈춘다.
  *          드로우를 건너뛰는 길은 없다(틀린 그림을 내지 않는다).
  *
- *          0 번 슬롯은 프레임 시드 전용입니다(직렬 경로의 `FramePassContext` 가 듭니다). 패스와 드로우는 1 번부터 받습니다.
+ *          받은 슬롯은 받은 쪽이 한 번만 쓴다. 바이트가 바뀌면 새 슬롯을 받는다 — DX11 은 구간 쓰기가 그 자리에 가서(`RHICapabilities::_bConstantPageWritesInPlace`)
+ *          같은 슬롯을 다시 쓰면 앞서 기록한 그리기가 뒤 값을 본다.
  *
  *          뷰 · 프레임마다 한 번 올리는 엔진 상수 버퍼(ViewCB · FrameCB)도 이 링의 슬롯을 쓴다. 첫 패스가 슬롯을 잡아 올리고 표(`SharedConstantBufferTable`)에
  *          남기면 그 뷰 · 프레임의 뒤 패스는 표에서 찾아 같은 슬롯을 건다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 를 뷰마다 한 번 만드는 자리).
@@ -139,7 +140,7 @@ namespace sw
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다(destroy 를 부르면 해제 후 사용입니다). */
         void clear();
 
-        /** @brief 프레임 시작: 다음 덩어리 묶음으로 넘어가고 커서를 1번 슬롯으로 되돌리며 고갈 경고 래치를 해제합니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
+        /** @brief 프레임 시작: 다음 덩어리 묶음으로 넘어가고 커서를 0 번 슬롯으로 되돌리며 고갈 경고 래치를 해제합니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
         void beginFrame();
         /** @brief 뷰 하나의 기록을 시작합니다. 뷰 표를 비워 이 뷰의 첫 패스가 제 ViewCB 를 올리게 한다(렌더 스레드, 기록 밖). */
         void beginView() { _viewTable.reset(); }
@@ -167,8 +168,6 @@ namespace sw
          */
         void ensureCapacity( IRHIDevice* pDevice, uint32 needed );
 
-        /** @brief 0 번 슬롯입니다. 프레임 시드 전용이고, 없으면 false 입니다. */
-        [[nodiscard]] bool getSeedSlot( Slot& outSlot ) const;
         /** @brief 지금 묶음에 만들어 둔 슬롯 수입니다. */
         uint32 getSlotCount() const { return static_cast<uint32>( _arrFrameSlots[_currentFrameSlots]._listSlot.size() ); }
         /** @brief 지금까지 한 프레임에서 쓴 슬롯 수의 최댓값입니다. 다음 프레임 용량 산정의 바닥값입니다(단조 증가). */

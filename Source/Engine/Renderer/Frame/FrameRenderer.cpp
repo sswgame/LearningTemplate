@@ -1029,7 +1029,6 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "FrameRenderer.PassConstantBufferSlots", "Pass constant buffer slots could not be created - passes stay unprepared" );
             return;
         }
-        // 직렬 경로 시드는 0번 슬롯을 쓴다(패스별 경로는 acquirePassCb 로 덮어쓴다).
         resetPassCbRing();
 
         // 만들지 못한 상수버퍼는 `isValid()` 가 걸러 그 디스패치만 꺼진다(그리기는 산다). 꺼진 이유는 여기서 한 번 알린다.
@@ -1134,13 +1133,10 @@ namespace sw
 
     void FrameRenderer::resetPassCbRing()
     {
+        // 슬롯은 그리기가 PassCB 를 올릴 때 받는다(`FrameRecorder::bindForDraw`). 시드 문맥은 슬롯을 들지 않는다 — 복사한 문맥들이 한 슬롯을 나눠 쓰지 않게.
         _state._passCbRing.beginFrame();
-        PassConstantRing::Slot seed{};
-        if ( _state._passCbRing.getSeedSlot( seed ) )
-        {
-            _state._frameContext._passCb      = seed._range;
-            _state._frameContext._passCbIndex = seed._index;
-        }
+        _state._frameContext._passCb      = RHIBufferSlice{};
+        _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
     }
 
     RHIPipelineStateHandle FrameRenderer::getEnginePSO( RenderPassKind passType ) const

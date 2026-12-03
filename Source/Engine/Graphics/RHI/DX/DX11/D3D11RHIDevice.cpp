@@ -1067,6 +1067,14 @@ namespace sw
         ensureTimestampResources();
         collectTimestampsForSlot();
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
+        // 이 칸을 쓰던 kMaxFrameCountInFlight 앞 프레임이 끝나야 기록을 시작한다(DX12 · Vulkan · GL 과 같은 자리). 프레임 끝에서 기다리면
+        // 다음 프레임이 칸별 상수 구간(`PassConstantRing`)에 NO_OVERWRITE 로 쓸 때 그 구간을 아직 읽는 GPU 프레임이 남는다.
+        (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 busySerial )
+        {
+            (void)busySerial;
+            (void)waitForEventQuery( context, _arrFrameDoneQuery[slot].Get(), "beginFrame: frame ring slot" );
+            return true; // 실패는 장치 손실로 넘어갔다. 쿼리는 다시 End 하면 새 구간이라 칸은 다시 쓴다
+        } );
         if ( getTimestampSlotCount() != 0 )
         {
             _timestampRing.beginFrame( _frameFenceRing.getRecordingSlot() );
@@ -1184,13 +1192,6 @@ namespace sw
             return;
         {
             const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 쿼리를 다시 쓴다.
-            (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 busySerial )
-            {
-                (void)busySerial;
-                (void)waitForEventQuery( context, _arrFrameDoneQuery[slot].Get(), "endFrame: frame ring slot" );
-                return true; // 실패는 장치 손실로 넘어갔다. 쿼리는 다시 End 하면 새 구간이라 칸은 다시 쓴다
-            } );
             context->End( _arrFrameDoneQuery[_frameFenceRing.getRecordingSlot()].Get() );
             (void)_frameFenceRing.markSubmitted();
 

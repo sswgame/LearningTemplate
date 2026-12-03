@@ -268,7 +268,6 @@ namespace sw
             return;
         if ( canMergeShadowTiles( pso, listTile ) )
         {
-            acquirePassCb( context );
             context._resourceRegistry.registerBuffer( passConstantNames().get( EngineStructuredBuffer::ShadowTiles ), _state._shadowTileViews );
             context._passValues.setUint( passConstantNames().get( PassConstant::SwShadowTileCount ), static_cast<uint32>( _state._listShadowTileView.size() ) );
             // 가시 목록은 모든 슬롯이 나눠 쓰는 하나다 — 첫 타일의 슬롯으로 건다(`registerInstanceBuffer`). 타일마다의 인자 구간은 묶음이 고른다(`drawBatchGroup`).
@@ -509,7 +508,6 @@ namespace sw
         context._resourceRegistry.reset();
         registerLightBuffer( context );
         registerSurfaceDeformLayer( context );
-        acquirePassCb( context );
         context._drawRoot._matrix = rain.getViewProjection();
 
         const RHITextureSlot& depth = rain.getDepth();
@@ -751,22 +749,22 @@ namespace sw
         // PSO 로 바꿔 그릴 때다(씬 배치 사이의 입자 · 지연 타일 종류 · 겹침 그리기). 그 칸을 패스마다 하나로 줄이려면 동적 오프셋이 필요하다.
         // 버전이 바뀌어도 바이트가 같으면 같은 슬롯이다. 바이트는 셰이더가 읽는 칸만 센다 — 루트에서 원본을 읽는 PSO 는 PassCB 의 원본 칸을 뺀다.
         // PSO 가 바뀌어 PassCB 배치가 달라지면 같은 값에서 다른 바이트가 나와 해시가 다르다(RHI.ConstantBufferRewrittenInFrame).
-        const ShaderEngineCbPlan& passPlan          = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
-        const uint64              cbLayoutHash      = passPlan._layoutHash;
-        const uint32              valuesVersion     = context._passValues.getVersion();
-        const uint32              registryVersion   = context._resourceRegistry.getVersion();
-        const bool                bVersionsSame     = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
-        const uint64              cbBytesHash       = bVersionsSame ? context._lastCbBytesHash
-                                                                    : ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues,
+        const ShaderEngineCbPlan& passPlan        = pLayout->getEngineCbPlan( EngineConstantBuffer::Pass );
+        const uint64              cbLayoutHash    = passPlan._layoutHash;
+        const uint32              valuesVersion   = context._passValues.getVersion();
+        const uint32              registryVersion = context._resourceRegistry.getVersion();
+        const bool                bVersionsSame   = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
+        const uint64              cbBytesHash     = bVersionsSame ? context._lastCbBytesHash
+                                                                  : ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues,
                                                                                                   context._bLastLayoutReadsRootSource != SW_FALSE ? &sourceName : nullptr );
-        const bool                bBytesSame        = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
-        const bool                bSlotAlreadyDrawn = context._lastCbIndex == context._passCbIndex && context._passCbIndex != kInvalidDescriptorIndex;
-        if ( bSlotAlreadyDrawn && bBytesSame == false )
-            acquirePassCb( context );
-
+        const bool                bBytesSame      = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
         // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(리소스 재바인딩을 건너뛴다)는 따로다. 후자는 레지스트리가 그대로이고 PSO 도 같아야 한다 —
         // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비고(FramePassContext::_lastBindPSO), 에뮬 백엔드는 원본 같은 엔진 텍스처를 레지스트리대로 칸에 건다.
-        const bool bCbUpToDate   = context._lastCbIndex == context._passCbIndex && bBytesSame;
+        // 올려야 하면 늘 새 슬롯을 받는다 — 슬롯은 받은 문맥이 한 번만 쓴다. 문맥은 값으로 복사되므로(프레임 시드 · 패스 진입) "아직 그리지 않은 슬롯" 을 문맥으로 가를 수 없고,
+        // 구간 쓰기가 그 자리에 가는 DX11(`RHICapabilities::_bConstantPageWritesInPlace`)에서는 같은 슬롯을 다시 쓰면 앞서 기록한 그리기가 뒤 값을 본다.
+        const bool bCbUpToDate = context._passCbIndex != kInvalidDescriptorIndex && context._lastCbIndex == context._passCbIndex && bBytesSame;
+        if ( bCbUpToDate == false && passPlan.isEmpty() == false )
+            acquirePassCb( context );
         const bool bBindUpToDate = bCbUpToDate && bVersionsSame && context._lastBindPSO == pso;
 
         // 에뮬 백엔드의 엔진 텍스처 칸도 PSO 를 걸면 빈다 — 이 드로우가 다시 걸어야 하는 것과 같은 조건이다(예전에는 PSO 앞에서 걸어, 슬롯을 비우는 백엔드면 사라질 자리였다).
@@ -1175,7 +1173,6 @@ namespace sw
         // 칸마다 뷰포트를 그 칸으로 잡고 쿠키를 원본(SourceColor)으로 걸어 블릿한다. 원본 번호는 루트 상수라(g_SwDrawSource) PassCB 칸은 이 패스에 하나다.
         FramePassContext context = _state._frameContext;
         context._pCmd            = _pCmd;
-        acquirePassCb( context );
         for ( const LightCookieAtlas::CellDraw& draw : listDraw )
         {
             uint32 cellX{ 0 };

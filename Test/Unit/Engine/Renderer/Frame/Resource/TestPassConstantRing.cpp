@@ -151,8 +151,8 @@ SW_TEST_CASE( PassConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping )
         }
     }
     SW_EXPECT_TRUE( bAllDistinct );
-    SW_EXPECT_TRUE( ring.getSlotCount() > requestCount ); // 0 번 시드 칸 + 받은 칸
-    SW_EXPECT_EQUAL( requestCount + 1u, ring.getHighWater() );
+    SW_EXPECT_TRUE( ring.getSlotCount() >= requestCount );
+    SW_EXPECT_EQUAL( requestCount, ring.getHighWater() );
 
     // 다음 프레임: 잰 수가 있다 — 예약은 그 두 배를 붙여 병렬 기록이 늘리지 않게 한다
     ring.beginFrame();
