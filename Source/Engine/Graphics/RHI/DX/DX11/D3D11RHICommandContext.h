@@ -57,15 +57,11 @@ namespace sw
         void detachFromDevice();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
-        void prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
         /**
-         * @brief D3D11 에 상태 전이는 없지만 바인딩 해저드는 있습니다. 이 텍스처가 바인딩된 PS SRV 슬롯을 해제합니다.
-         * @details 그대로 두면 뒤따르는 `OMSetRenderTargets` 가 그 SRV 를 NULL 로 강제하고 디버그 레이어가 해저드를 냅니다
-         *          ("still bound on input"). 그래프가 첨부로 쓰기 전에 이것을 부르므로(레벨 프롤로그, 직렬 패스 앞) 패스의 바인딩을 지우지 않습니다.
+         * @brief D3D11 에 상태 전이는 없어 원소마다 바인딩 해저드만 풉니다. 읽기는 `unbindForShaderRead`, 렌더 타깃은 `unbindForRenderTarget` 이다.
+         * @details UAV 는 런타임이 해저드를 풀어 일부러 아무것도 하지 않습니다.
          */
-        void prepareTextureForRenderTargetNative( RHITextureHandle texture ) override;
-        /** @brief D3D11 은 UAV 해저드를 런타임이 풀어 의도적으로 아무것도 하지 않습니다. */
-        void prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { (void)texture; }
+        void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
         void drawNative( uint32 vertexCount, uint32 startVertex ) override;
         void drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance ) override;
         /** @brief 이 컨텍스트에 `Map(WRITE_DISCARD)` 합니다. Deferred Context 면 런타임이 리스트 단위로 버저닝하고, 즉시 컨텍스트(프레임 스트림)면 다른 스레드의 팩토리 갱신과 같은 버퍼를 다툴 수 있어 `D3D11ImmediateContext::lock()` 으로 묶습니다. */
@@ -89,8 +85,9 @@ namespace sw
         RHIRenderPassBeginResult beginRenderPassNative( const RHIRenderPassInfo& beginInfo, RHIPhysicalExtent& outTargetExtent ) override;
         void                     endRenderPassNative() override;
         /** @brief 전이 · 배리어 · 복사 · 블릿은 걸어 둔 렌더 타깃을 건드리지 않아 true 입니다. 디스패치는 컴퓨트 UAV 를 걸며 렌더 타깃을 떼므로(`flushShaderSlots`) false 다. */
-        bool   canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override;
-        void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
+        bool canRecordInsideSuspendedRenderPass( RHIOutOfPassCommand command ) const override;
+        /** @brief 배리어는 없어 원소마다 `unbindForBufferState` 만 합니다. */
+        void   transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
         void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
         void   copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;
@@ -138,6 +135,16 @@ namespace sw
         void bindComputePipelineForDispatch();
         /** @brief 즉시 컨텍스트를 바깥 코드가 만졌으면 그림자를 버립니다(`D3D11RHIDevice::_nativeContextSerial`). */
         void syncNativeState();
+        /** @brief 텍스처를 읽기로 넘기기 전에 픽셀 단계 SRV 와 컴퓨트 텍스처 UAV 슬롯을 비웁니다. 걸린 채인 칸은 다음 드로우 · 디스패치가 다시 겁니다. */
+        void unbindForShaderRead();
+        /**
+         * @brief 이 텍스처가 바인딩된 PS SRV 슬롯을 해제합니다.
+         * @details 그대로 두면 뒤따르는 `OMSetRenderTargets` 가 그 SRV 를 NULL 로 강제하고 디버그 레이어가 해저드를 냅니다
+         *          ("still bound on input"). 그래프가 첨부로 쓰기 전에 이것을 부르므로(레벨 프롤로그, 직렬 패스 앞) 패스의 바인딩을 지우지 않습니다.
+         */
+        void unbindForRenderTarget( RHITextureHandle texture );
+        /** @brief 버퍼를 UAV 밖 상태로 돌리면 그 버퍼가 걸린 CS UAV 슬롯을 뗍니다. */
+        void unbindForBufferState( RHIBufferHandle buffer, RHIBufferState newState );
         /**
          * @brief 번호 @p index 의 상수 버퍼를 @p slot 에 겁니다(그래픽스면 VS · PS · HS · DS, 컴퓨트면 CS). 무효 번호면 뗍니다. 페이지 구간이면 `*SetConstantBuffers1` 오프셋으로 겁니다(감사 R-4).
          */

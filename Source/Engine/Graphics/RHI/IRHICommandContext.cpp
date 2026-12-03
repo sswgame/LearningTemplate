@@ -618,31 +618,29 @@ namespace sw
         return false;
     }
 
+    void IRHICommandContext::prepareTexture( RHITextureHandle texture, RHITextureState state, const utf8* pOperation )
+    {
+        if ( isTextureHandleValid( texture, pOperation ) == false )
+            return;
+        endRenderPassBefore( pOperation, RHIOutOfPassCommand::Transition );
+        recordTextureUse( texture );
+        const RHITextureTransition transition{ texture, state };
+        transitionTexturesNative( &transition, 1 );
+    }
+
     void IRHICommandContext::prepareTextureForShaderRead( RHITextureHandle texture )
     {
-        if ( isTextureHandleValid( texture, "prepareTextureForShaderRead" ) == false )
-            return;
-        endRenderPassBefore( "prepareTextureForShaderRead", RHIOutOfPassCommand::Transition );
-        recordTextureUse( texture );
-        prepareTextureForShaderReadNative( texture );
+        prepareTexture( texture, RHITextureState::ShaderResource, "prepareTextureForShaderRead" );
     }
 
     void IRHICommandContext::prepareTextureForRenderTarget( RHITextureHandle texture )
     {
-        if ( isTextureHandleValid( texture, "prepareTextureForRenderTarget" ) == false )
-            return;
-        endRenderPassBefore( "prepareTextureForRenderTarget", RHIOutOfPassCommand::Transition );
-        recordTextureUse( texture );
-        prepareTextureForRenderTargetNative( texture );
+        prepareTexture( texture, RHITextureState::RenderTarget, "prepareTextureForRenderTarget" );
     }
 
     void IRHICommandContext::prepareTextureForUnorderedAccess( RHITextureHandle texture )
     {
-        if ( isTextureHandleValid( texture, "prepareTextureForUnorderedAccess" ) == false )
-            return;
-        endRenderPassBefore( "prepareTextureForUnorderedAccess", RHIOutOfPassCommand::Transition );
-        recordTextureUse( texture );
-        prepareTextureForUnorderedAccessNative( texture );
+        prepareTexture( texture, RHITextureState::UnorderedAccess, "prepareTextureForUnorderedAccess" );
     }
 
     void IRHICommandContext::transitionTextures( const RHITextureTransition* pTransition, uint32 count )
@@ -666,28 +664,6 @@ namespace sw
         }
         if ( count > runBegin )
             transitionTexturesNative( pTransition + runBegin, count - runBegin );
-    }
-
-    void IRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
-    {
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            const RHITextureTransition& transition = pTransition[index];
-            switch ( transition._state )
-            {
-                case RHITextureState::ShaderResource:
-                    prepareTextureForShaderReadNative( transition._texture );
-                    break;
-                case RHITextureState::RenderTarget:
-                    prepareTextureForRenderTargetNative( transition._texture );
-                    break;
-                case RHITextureState::UnorderedAccess:
-                    prepareTextureForUnorderedAccessNative( transition._texture );
-                    break;
-                case RHITextureState::Count: // 끝 표식이라 상태가 아니다
-                    break;
-            }
-        }
     }
 
     void IRHICommandContext::blitTexture( RHITextureHandle sourceTexture, RHITextureHandle destinationTexture )
@@ -742,7 +718,8 @@ namespace sw
     {
         endRenderPassBefore( "transitionBuffer", RHIOutOfPassCommand::Transition );
         recordBufferUse( buffer );
-        transitionBufferNative( buffer, newState );
+        const RHIBufferTransition transition{ buffer, newState };
+        transitionBuffersNative( &transition, 1 );
     }
 
     void IRHICommandContext::transitionBuffers( const RHIBufferTransition* pTransition, uint32 count )
@@ -755,14 +732,6 @@ namespace sw
             recordBufferUse( pTransition[index]._buffer );
         }
         transitionBuffersNative( pTransition, count );
-    }
-
-    void IRHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
-    {
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            transitionBufferNative( pTransition[index]._buffer, pTransition[index]._state );
-        }
     }
 
     void IRHICommandContext::copyBufferToReadback( RHIBufferHandle source, RHIBufferHandle readback, uint32 sizeBytes )

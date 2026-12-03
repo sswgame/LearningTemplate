@@ -184,17 +184,16 @@ namespace sw
         virtual void drawIndexedIndirectNative( const RHICheckedIndirectArgs& args )                                       = 0;
         virtual void dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) = 0;
         /** @brief 간접 디스패치의 백엔드 몸통입니다. 커맨드는 하나이고 개수 버퍼는 없다. */
-        virtual void dispatchIndirectNative( const RHICheckedIndirectArgs& args )       = 0;
-        virtual void prepareTextureForShaderReadNative( RHITextureHandle texture )      = 0;
-        virtual void prepareTextureForRenderTargetNative( RHITextureHandle texture )    = 0;
-        virtual void prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) = 0;
-        /** @brief 여러 텍스처 전이를 냅니다. 기본은 텍스처마다 `prepareTextureFor*Native` 다 — 네이티브 배리어를 묶을 수 있는 백엔드(DX12 · Vulkan)가 덮어 한 번에 낸다. */
-        virtual void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count );
+        virtual void dispatchIndirectNative( const RHICheckedIndirectArgs& args ) = 0;
+        /**
+         * @brief 텍스처 전이의 백엔드 몸통입니다. 단일 전이(`prepareTextureFor*`)도 원소 하나로 여기 온다. 핸들 0 원소는 기반이 뺐다.
+         * @details 네이티브 배리어를 묶을 수 있는 백엔드(DX12 · Vulkan)는 한 번에 내고, 나머지는 원소마다 상태별로 처리한다.
+         */
+        virtual void transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) = 0;
         /** @brief 허용 조합을 지난 블릿입니다(같은 형식 · 같은 크기의 컬러 렌더 타깃 Texture2D 둘, 밉 0 · 면 0). 렌더 패스는 닫혀 있다. 백엔드는 모양을 다시 보지 않는다. */
-        virtual void blitTextureNative( const RHICheckedTextureBlit& blit )                    = 0;
-        virtual void transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) = 0;
-        /** @brief 여러 전이를 냅니다. 기본은 버퍼마다 `transitionBufferNative` 다 — 네이티브 배리어를 묶을 수 있는 백엔드(DX12 · Vulkan)가 덮어 한 번에 낸다. */
-        virtual void transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count );
+        virtual void blitTextureNative( const RHICheckedTextureBlit& blit ) = 0;
+        /** @brief 버퍼 전이의 백엔드 몸통입니다. 단일 전이(`transitionBuffer`)도 원소 하나로 여기 온다. */
+        virtual void transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) = 0;
         /** @brief `copyBufferToReadback` 의 백엔드 몸통입니다(렌더 패스는 닫혀 있고 핸들 · 크기는 검사를 지났다 — `getCopyBytes` 를 그대로 옮긴다). */
         virtual void copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) = 0;
         /** @brief 버퍼의 바이트 크기입니다. 모르는(놓은) 핸들이면 0 입니다. 복사의 범위 검사(`copyBufferRegion` · `copyBufferToReadback`)가 백엔드마다 갈리지 않게 여기서 묻는다. */
@@ -264,6 +263,8 @@ namespace sw
         [[nodiscard]] bool isDrawAllowed() const;
         /** @brief 텍스처 핸들이 0 이 아니면 true 입니다. 0 이면 @p pOperation 이름으로 알리고 false 입니다(백버퍼는 `kRHIBackBufferTexture`). */
         [[nodiscard]] bool isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const;
+        /** @brief `prepareTextureFor*` 셋의 몸통입니다. 핸들을 보고 패스를 닫은 뒤 원소 하나짜리 `transitionTexturesNative` 로 낸다. */
+        void prepareTexture( RHITextureHandle texture, RHITextureState state, const utf8* pOperation );
         /** @brief 버퍼를 만든 입구의 종류가 @p allowed 안인지 장치의 팩토리에 묻습니다(`IRHIDevice::requireBufferKind`, 아니면 알리고 false). */
         [[nodiscard]] bool requireBufferKind( RHIBufferHandle buffer, RHIBufferKindSet allowed, const utf8* pOperation ) const;
         /** @brief 두 버퍼의 바이트 수(`findBufferBytes`)로 간접 인자의 범위 · 정렬을 봅니다(`RHICheckedIndirectArgs::check`). 개수 버퍼가 0 이면 그 칸은 보지 않는다. */

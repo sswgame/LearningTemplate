@@ -102,14 +102,12 @@ namespace sw
         void                     dispatchComputeNative( uint32 threadGroupCountX, uint32 threadGroupCountY, uint32 threadGroupCountZ ) override;
         void                     dispatchIndirectNative( const RHICheckedIndirectArgs& args ) override;
         /**
-         * @brief WebGPU 는 자원 상태를 구현이 따라간다 — 전이가 없다(언리얼 · 유니티의 WebGPU 백엔드도 같다, 기억). 깊이 텍스처는 여기서 R32 실수 사본을 채운다.
-         * @details 깊이를 읽는 셰이더는 사본을 읽는다(`WebGPURHIDevice::createDepthSampleCopy`). 다른 백엔드도 깊이를 읽기 전에 이 함수를 부르는 계약이라(Vulkan 레이아웃 전이) 자리가 같다.
+         * @brief WebGPU 는 자원 상태를 구현이 따라간다 — 전이가 없다(언리얼 · 유니티의 WebGPU 백엔드도 같다, 기억). 읽기로 넘기는 깊이 텍스처만 여기서 R32 실수 사본을 채운다.
+         * @details 깊이를 읽는 셰이더는 사본을 읽는다(`WebGPURHIDevice::createDepthSampleCopy`). 다른 백엔드도 깊이를 읽기 전에 읽기 전이를 내는 계약이라(Vulkan 레이아웃 전이) 자리가 같다.
          */
-        void   prepareTextureForShaderReadNative( RHITextureHandle texture ) override;
-        void   prepareTextureForRenderTargetNative( RHITextureHandle texture ) override { (void)texture; }
-        void   prepareTextureForUnorderedAccessNative( RHITextureHandle texture ) override { (void)texture; }
+        void   transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count ) override;
         void   blitTextureNative( const RHICheckedTextureBlit& blit ) override;
-        void   transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState ) override;
+        void   transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count ) override;
         void   copyBufferToReadbackNative( const RHICheckedBufferReadback& copy ) override;
         uint64 findBufferBytes( RHIBufferHandle buffer ) const override;
         void   copyBufferRegionNative( const RHICheckedBufferCopy& copy ) override;

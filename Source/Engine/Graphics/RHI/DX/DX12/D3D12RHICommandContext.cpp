@@ -610,25 +610,6 @@ namespace sw
             transitionTexture( destination, D3D12_RESOURCE_STATE_RENDER_TARGET );
     }
 
-    // 단일 전이도 묶음과 같은 길(원소 하나)을 지난다 — 상태 표 · 건너뛰기 규칙이 한 벌이다(버퍼의 `transitionBufferNative` 와 같다).
-    void D3D12RHICommandContext::prepareTextureForShaderReadNative( RHITextureHandle texture )
-    {
-        const RHITextureTransition transition{ texture, RHITextureState::ShaderResource };
-        transitionTexturesNative( &transition, 1 );
-    }
-
-    void D3D12RHICommandContext::prepareTextureForUnorderedAccessNative( RHITextureHandle texture )
-    {
-        const RHITextureTransition transition{ texture, RHITextureState::UnorderedAccess };
-        transitionTexturesNative( &transition, 1 );
-    }
-
-    void D3D12RHICommandContext::prepareTextureForRenderTargetNative( RHITextureHandle texture )
-    {
-        const RHITextureTransition transition{ texture, RHITextureState::RenderTarget };
-        transitionTexturesNative( &transition, 1 );
-    }
-
     void D3D12RHICommandContext::drawNative( uint32 vertexCount, uint32 startVertex )
     {
         drawInstancedNative( vertexCount, 1, startVertex, 0 );
@@ -961,12 +942,6 @@ namespace sw
         commandListForRecord()->ResourceBarrier( 2, arrBarrier );
     }
     #endif
-
-    void D3D12RHICommandContext::transitionBufferNative( RHIBufferHandle buffer, RHIBufferState newState )
-    {
-        const RHIBufferTransition transition{ buffer, newState };
-        transitionBuffersNative( &transition, 1 );
-    }
 
     void D3D12RHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
     {
