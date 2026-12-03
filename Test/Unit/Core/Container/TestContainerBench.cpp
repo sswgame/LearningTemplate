@@ -121,9 +121,10 @@ namespace sw
                     const TVector copied( source );
                     checksum += copied[round % elementCount];
                 }
-                const int64     copyNanos = copyWatch.getElapsed().toNanoseconds();
-                const Stopwatch moveWatch;
+                const int64 copyNanos = copyWatch.getElapsed().toNanoseconds();
+                // 옮길 벡터는 시계 밖에서 만든다. 안에서 만들면 복사 한 번이 이동 값에 섞인다(65536 개면 이동 1000 번보다 크다).
                 TVector         moving( source );
+                const Stopwatch moveWatch;
                 for ( uint32 round = 0; round < roundCount; ++round )
                 {
                     TVector moved( std::move( moving ) );
@@ -132,6 +133,40 @@ namespace sw
                 }
                 SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "%# %# elements: copy %# / move %# ns per 1000 (checksum %#)", pName, elementCount,
                                 toNanosPer1000( copyNanos, roundCount ), toNanosPer1000( moveWatch.getElapsed().toNanoseconds(), roundCount ), checksum );
+                return checksum;
+            }
+
+            /**
+             * @brief 원소 @p elementCount 개짜리 @p TVector 복사를 할당 · 해제와 바이트 복사로 나눠 잽니다. 결과 합을 돌려줍니다(0 이 아니다).
+             * @details 할당 · 해제는 빈 벡터에 `reserve` 만 하고 버린다. 바이트 복사는 용량을 잡아 둔 벡터에 복사 대입한다(할당이 없다). 복사 생성이 느리면 어느 쪽인지 가른다.
+             */
+            template <typename TVector>
+            static uint64 measureVectorAllocateAndAssign( const utf8* pName, uint32 elementCount, uint32 roundCount )
+            {
+                TVector source;
+                for ( uint32 index = 0; index < elementCount; ++index )
+                {
+                    source.push_back( index );
+                }
+                uint64          checksum = 0;
+                const Stopwatch allocateWatch;
+                for ( uint32 round = 0; round < roundCount; ++round )
+                {
+                    TVector reserved;
+                    reserved.reserve( elementCount );
+                    checksum += reserved.capacity();
+                }
+                const int64 allocateNanos = allocateWatch.getElapsed().toNanoseconds();
+                TVector     target;
+                target.reserve( elementCount );
+                const Stopwatch assignWatch;
+                for ( uint32 round = 0; round < roundCount; ++round )
+                {
+                    target = source;
+                    checksum += target[round % elementCount];
+                }
+                SW_LOG_INFO_ID( "ContainerBenchTest.VectorCopyCost", "%# %# elements: allocate+free %# / copy-assign into reserved %# ns per 1000 (checksum %#)", pName, elementCount,
+                                toNanosPer1000( allocateNanos, roundCount ), toNanosPer1000( assignWatch.getElapsed().toNanoseconds(), roundCount ), checksum );
                 return checksum;
             }
         };
@@ -185,6 +220,7 @@ SW_TEST_CASE( ContainerBenchTest, VectorCopyCost, ._tags = "bench", ._disabledRe
     SW_EXPECT_TRUE( Internal::measureVectorCopy<vector<uint32>>( "vector<uint32>", 16, Internal::kRepeatCount ) > 0 );
     SW_EXPECT_TRUE( Internal::measureVectorCopy<vector<uint32>>( "vector<uint32>", 1024, Internal::kRepeatCount / 10 ) > 0 );
     SW_EXPECT_TRUE( Internal::measureVectorCopy<vector<uint32>>( "vector<uint32>", 65536, Internal::kRepeatCount / 1000 ) > 0 );
+    SW_EXPECT_TRUE( Internal::measureVectorAllocateAndAssign<vector<uint32>>( "vector<uint32>", 65536, Internal::kRepeatCount / 1000 ) > 0 );
 
     vector<uint32>  listValue( 1024, 7u );
     uint64          checksum = 0;
