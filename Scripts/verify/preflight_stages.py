@@ -136,9 +136,11 @@ class SanitizerCpuJob(CpuFailedTestsJob):
     def _report_case_counts(shell: StageContext) -> None:
         """App --test 의 케이스 수(보고에 적는다) — 보고 JSON 에서 읽는다(엔진 로그 파일에는 요약 줄이 없다). 판정을 바꾸지 않는다. 단위 테스트는 몫(`UnitTests.<i>`,
         SW_UNIT_TEST_SHARDS)으로 나눠 돌므로 몫 보고를 모두 더한다(이름 붙은 항목 `UnitTests.Editor` · `UnitTests.OnlineKits` 는 뺀다)."""
-        list_path = [path for path in (shell.root / f"build/{SANITIZER.preset}/Testing/Reports").glob("UnitTests*.json")
-                     if path.name == "UnitTests.json" or path.name[len("UnitTests."):-len(".json")].isdigit()]
+        # 지금 빌드한 앱보다 앞선 보고는 뺀다 — 몫 수를 바꾸면 옛 몫 · 몫 없는 `UnitTests.json` 이 남아 이름만으로는 이번 실행 것을 못 가린다.
         try:
+            built = (shell.root / f"build/{SANITIZER.preset}/Bin/App.exe").stat().st_mtime
+            list_path = [path for path in (shell.root / f"build/{SANITIZER.preset}/Testing/Reports").glob("UnitTests*.json")
+                         if (path.name == "UnitTests.json" or path.name[len("UnitTests."):-len(".json")].isdigit()) and path.stat().st_mtime >= built]
             list_run = [read_test_report(path, ReportKind.UnitTest)[ReportKey.run] for path in list_path]   # 옛 앱의 보고는 StaleReportError — 까닭 줄에 "다시 돌린다" 가 나온다
             run, failed = (sum(report[key] for report in list_run) for key in (ReportKey.runCount, ReportKey.failedCount))
         except (OSError, ValueError, KeyError) as error:
