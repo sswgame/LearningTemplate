@@ -98,6 +98,15 @@ namespace sw
         return SpawnStateReset::Reset;
     }
 
+    void AIControllerComponent::onPostLoad()
+    {
+        ControllerComponent::onPostLoad();
+        for ( const BlackboardKeyDeclaration& key : _listBlackboardKey )
+        {
+            _blackboard.declareByName( key._name, key._kind );
+        }
+    }
+
     bool AIControllerComponent::prepareBehaviorTree()
     {
         if ( _bTreePrepared == SW_TRUE )

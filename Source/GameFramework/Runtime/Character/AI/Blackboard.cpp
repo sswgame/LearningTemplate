@@ -88,6 +88,16 @@ namespace sw
         _listEntry.push_back( entry );
     }
 
+    void Blackboard::declareByName( const hashed_string& name, BlackboardValueKind kind )
+    {
+        if ( name.empty() || kind == BlackboardValueKind::None )
+        {
+            SW_LOG_ERROR_ID( "Blackboard.KeyDeclarationIncomplete", "blackboard key '%#' needs a name and a kind other than None - it is not declared", name.c_str() );
+            return;
+        }
+        declareKey( name, name.getHash(), kind );
+    }
+
     optional<uint32> Blackboard::findIndex( BlackboardKeyHash hash ) const
     {
         for ( uint32 index = 0; index < static_cast<uint32>( _listEntry.size() ); ++index )
