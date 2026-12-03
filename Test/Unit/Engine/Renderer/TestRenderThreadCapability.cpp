@@ -18,7 +18,7 @@ using namespace sw;
 SW_TEST_CASE( RenderThreadCapabilityTest, StartRejectsDeviceBoundToCreatingThread )
 {
     SW_EXPECT_LOG( "RenderThread.DeviceRejectsDedicatedThread" );
-    FakeRHIDevice device;
+    test::FakeRHIDevice device;
     device._bDedicatedRenderThread = SW_FALSE;
 
     RenderThread renderThread;
