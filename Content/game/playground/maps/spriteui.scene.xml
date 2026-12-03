@@ -32,6 +32,7 @@
 					                 _attachComponent="None"
 					                 _clipPath="guid:dc59cfae162c13e4d089f481c3d8150b" />
 					<SpriteAnimatorComponent _localID="6519445003455735703"
+					                         _startAnimation="cycle"
 					                         _loopMode="Loop" />
 				</_listComponent>
 			</GameObject>

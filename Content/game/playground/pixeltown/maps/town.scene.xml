@@ -86,6 +86,7 @@
 					                 _sortingLayer="Default"
 					                 _orderInLayer="0" />
 					<SpriteAnimatorComponent _localID="6519445003455735703"
+					                         _startAnimation="walk_Down"
 					                         _loopMode="Loop" />
 					<OverworldWalkerViewComponent _localID="9355334654231144314" _gameMode="6" _spriteOffset="0,0.6" _depthPerUnitY="0.01" />
 					<PawnComponent _localID="11149290121538025405" _moveAction="Move"
@@ -115,7 +116,7 @@
 					                 _sortingLayer="Default"
 					                 _orderInLayer="0" />
 					<SpriteAnimatorComponent _localID="6519445003455735703"
-					                         _currentAnimation="idle_Down"
+					                         _startAnimation="idle_Down"
 					                         _loopMode="Loop" />
 					<DialogueRunnerComponent _localID="1294512687050719775" _graphPath="guid:ef7f110232363806a3a073c9d3e3e86f" _bPostSubtitles="true">
 						<_listSpeakerSlot>

@@ -2,6 +2,7 @@
 
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 
@@ -18,7 +19,7 @@ namespace sw
 {
     // 컴포넌트는 오브젝트마다 만들어진다. 필드 크기 합(베이스 + 필드 + 비트필드 한 바이트)을 정렬로 올린 값을 넘으면 필드 사이에 구멍이 생긴 것이다.
     static_assert( sizeof( SpriteAnimatorComponent ) <=
-                       ( sizeof( SceneComponent ) + sizeof( string ) + sizeof( AssetRef<AnimationGraphAsset> ) + sizeof( AnimationGraphAsset ) + sizeof( vector<string> ) + sizeof( float32 ) +
+                       ( sizeof( SceneComponent ) + sizeof( string ) * 2 + sizeof( AssetRef<AnimationGraphAsset> ) + sizeof( AnimationGraphAsset ) + sizeof( vector<string> ) + sizeof( float32 ) +
                          sizeof( SpriteAnimatorClipSource ) + sizeof( SpriteClipPlayable ) + sizeof( AnimationGraphPlayer ) + sizeof( vector<AnimationFiredNotify> ) +
                          sizeof( IAnimationNotifyListener* ) + sizeof( SpriteAnimatorLODClient ) + sizeof( Subscription ) + sizeof( int32 ) * 3 + sizeof( uint32 ) + sizeof( AnimationLODState ) +
                          sizeof( const SpriteClipAsset* ) + sizeof( AnimationSubsystem* ) + sizeof( uint8 ) + alignof( SpriteAnimatorComponent ) - 1 ) /
@@ -129,9 +130,15 @@ namespace sw
         }
 
         if ( _listAnimation.empty() == false )
-            play( _listAnimation[0], _loopMode );
+        {
+            const string startAnimation = findStartAnimation();
+            if ( startAnimation.empty() == false )
+                play( startAnimation, _loopMode );
+        }
         else if ( pClip != nullptr && pClip->getFrameCount() > 0 )
+        {
             play( string{}, _loopMode );
+        }
     }
 
     void SpriteAnimatorComponent::onEndPlay()
@@ -223,10 +230,12 @@ namespace sw
         tryLoadAnimationGraph();
         if ( _bPlaying == SW_FALSE || _bGraphLoaded == SW_FALSE )
             return;
-        // 지금 애니메이션이 새 그래프에도 있으면 그대로 잇는다. 없으면 그 이름은 이제 "끝나면 다음" 을 찾지 못한다 — 새 목록의 처음으로.
-        if ( _graph.findNodeByName( _currentAnimation ) == nullptr && _listAnimation.empty() == false )
+        // 지금 애니메이션이 새 그래프에도 있으면 그대로 잇는다. 없으면 그 이름은 이제 "끝나면 다음" 을 찾지 못한다 — 시작 애니메이션으로.
+        if ( _graph.findNodeByName( _currentAnimation ) == nullptr )
         {
-            play( _listAnimation[0], _loopMode );
+            const string startAnimation = findStartAnimation();
+            if ( startAnimation.empty() == false )
+                play( startAnimation, _loopMode );
             return;
         }
         // 그래프를 바꾸면 상태 기계가 멈춘다 — 같은 애니메이션을 같은 시각에서 다시 잇는다.
@@ -352,6 +361,17 @@ namespace sw
         _bGraphLoaded = SW_TRUE;
         _graphPlayer.setGraph( &_graph );
         _graph.collectNodeNames( _listAnimation );
+    }
+
+    string SpriteAnimatorComponent::findStartAnimation() const
+    {
+        const AnimationGraphNode* pEntry = ( _bGraphLoaded == SW_TRUE && _startAnimation.empty() ) ? _graph.findEntryNode() : nullptr;
+        const string              start  = pEntry != nullptr ? pEntry->_name : _startAnimation;
+        if ( start.empty() == false && VectorUtil::contains( _listAnimation, start ) )
+            return start;
+        SW_LOG_ERROR_ID( "SpriteAnimator.StartAnimationUnknown", "SpriteAnimator _startAnimation '%#' is empty or not one of its animations - nothing plays (set it, or give the graph an entry state)",
+                         _startAnimation.c_str() );
+        return string{};
     }
 
     void SpriteAnimatorComponent::syncStateFromPlayer()

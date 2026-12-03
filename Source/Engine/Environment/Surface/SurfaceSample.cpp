@@ -91,7 +91,7 @@ namespace sw
         if ( material.empty() == false )
             return material;
         const PhysicsSettings* pSettings = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findSettings();
-        return pSettings != nullptr && pSettings->_listMaterial.empty() == false ? pSettings->_listMaterial.front()._name : hashed_string{};
+        return pSettings != nullptr ? pSettings->_defaultMaterial : hashed_string{};
     }
 
     bool SurfaceSample::resolveHit( GameObjectManager& manager, const shared_ptr<const SurfaceKindTable>& pTable, const CharacterRayHit& hit, SurfaceSample& outSample )

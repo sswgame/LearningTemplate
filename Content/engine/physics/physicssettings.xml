@@ -5,9 +5,10 @@
 	두 프로필의 응답은 서로의 오브젝트 채널에 준 응답 중 약한 쪽(Ignore < Overlap < Block)이다 — 언리얼 충돌 프리셋과 같다.
 	_streamingFloorProbeDistance: 스트리밍 셀이 내려간 자리의 동적 바디가 받쳐 줄 충돌을 찾으려고 몸 모양을 아래로 쓰는 거리(m, 몸 표면에서) — 몸 아래 틈보다 길고 선반에서 그 아래 땅까지보다 짧게.
 	3D 씬 용량(바디 · 쌍 · 접촉 수, 임시 블록 바이트)은 필수다. 임시 블록이 넘치면 힙으로 이어 가며 경고한다 — 경고가 나면 _tempAllocatorBytes(캐릭터 이동 청크는 _characterChunkTempBytes)를 올린다.
+	_defaultMaterial: 재질 이름을 적지 않은 셰이프 · 바디의 재질(목록에 있는 이름이어야 한다). 목록 차례는 뜻이 없다.
 	재질마다 표면 종류(engine/environment/default.surfacekinds.xml)가 있어야 한다 — 발소리 · 이동 계수 · 발자국이 재질 이름으로 종류를 찾는다.
 -->
-<PhysicsSettings _gravity="0,-9.81,0" _gravity2D="0,-9.81" _subStepCount2D="4" _maxBodyCount="65536" _maxBodyPairCount="65536" _maxContactCount="32768" _tempAllocatorBytes="16777216" _maxDebrisBodyCount="512" _streamingFloorProbeDistance="1" _characterChunkCount="16" _characterChunkTempBytes="262144">
+<PhysicsSettings _gravity="0,-9.81,0" _gravity2D="0,-9.81" _subStepCount2D="4" _maxBodyCount="65536" _maxBodyPairCount="65536" _maxContactCount="32768" _tempAllocatorBytes="16777216" _maxDebrisBodyCount="512" _streamingFloorProbeDistance="1" _characterChunkCount="16" _characterChunkTempBytes="262144" _defaultMaterial="Default">
 	<!-- 채널 — 오브젝트 채널(바디의 종류)과 트레이스 채널(질의의 종류). 프로필이 적지 않은 채널은 _defaultResponse 다. -->
 	<_listChannel>
 		<CollisionChannelDef _name="WorldStatic" _kind="Object" _defaultResponse="Ignore" />

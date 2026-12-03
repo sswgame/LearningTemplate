@@ -86,7 +86,7 @@ namespace sw
     private:
         PROPERTY( DefaultName, Category = "Collision", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{ "Default" };
-        PROPERTY( Category = "Collision", Tooltip = "Physics material name (empty: the first material)", NameSource = PhysicsMaterial )
+        PROPERTY( Category = "Collision", Tooltip = "Physics material name (empty: the physics settings' _defaultMaterial)", NameSource = PhysicsMaterial )
         hashed_string _material{};
 
         SW_TRANSIENT vector<PhysicsBodyHandle> _listBody; ///< 청크마다 바디 하나(모두 구멍인 청크는 무효 핸들)

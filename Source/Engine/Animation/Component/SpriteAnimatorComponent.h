@@ -106,7 +106,7 @@ namespace sw
         void onTick( TickContext& context ) override;
         /**
          * @brief 그래프 경로(`_animationGraphPath`)가 바뀌면(인스펙터, 에셋 핫 리로드 알림. 값이 같아도) 그래프를 다시 읽습니다.
-         * @details 재생 중이면 현재 애니메이션이 새 그래프에도 있을 때 그대로 이어 가고, 없으면 새 목록의 첫 애니메이션을 처음부터 재생한다.
+         * @details 재생 중이면 현재 애니메이션이 새 그래프에도 있을 때 그대로 이어 가고, 없으면 시작 애니메이션(`findStartAnimation`)을 처음부터 재생한다.
          */
         void onPropertyChanged( hashed_string propertyName ) override;
 
@@ -153,6 +153,8 @@ namespace sw
 
     private:
         void tryLoadAnimationGraph();
+        /** @brief 시작 애니메이션(`_startAnimation`, 비면 그래프 진입 상태)입니다. 없거나 `_listAnimation` 에 없는 이름이면 오류를 남기고 빈 문자열입니다. */
+        string findStartAnimation() const;
         /** @brief 상태 기계가 다른 상태로 넘어갔으면(끝나면 다음) 이름, 반복, 구간을 따라 맞춥니다. */
         void syncStateFromPlayer();
         /** @brief 같은 오브젝트의 스프라이트입니다. 없으면 nullptr 입니다. */
@@ -180,7 +182,13 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Current Animation", Tooltip = "Currently playing animation name" )
         string _currentAnimation{};
         PROPERTY( Category = "Animation", DisplayName = "Animation List", Tooltip = "Available animation names" )
-        vector<string>                        _listAnimation{};
+        vector<string> _listAnimation{};
+        /**
+         * @brief 플레이 시작에 트는 애니메이션입니다(유니티 Animator Default State 자리). 비면 그래프의 진입 상태이고, 그래프가 없는데 비면 오류로 아무것도 틀지 않는다.
+         * @details 목록의 첫 이름을 시작으로 삼지 않는다. 목록 차례는 클립 · 그래프가 정해 데이터만 보고는 무엇이 먼저 나올지 알 수 없다.
+         */
+        PROPERTY( Category = "Animation", DisplayName = "Start Animation", Tooltip = "Animation played at begin play; empty uses the animation graph's entry state (required without a graph)" )
+        string                                _startAnimation{};
         SW_TRANSIENT SpriteAnimatorClipSource _clipSource;          ///< 상태 이름을 `_playable` 로 해석한다
         SW_TRANSIENT SpriteClipPlayable       _playable;            ///< 현재 구간(재생 항목)이다. 스프라이트는 섞지 않으므로 하나면 된다
         SW_TRANSIENT AnimationGraphPlayer     _graphPlayer;         ///< 시간, 반복, 끝, 다음 상태를 처리한다. 스켈레탈 애니메이터와 같은 코드다

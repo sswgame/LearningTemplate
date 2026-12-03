@@ -2,6 +2,7 @@
 // 3D · 2D 씬에서 막음은 막고 겹침은 밀지 않으며 무시는 아무것도 없는지, 트레이스 채널 질의 거르기. 디바이스 없음(nogpu) — 서버 단위(`Server --test`)에도 돈다.
 #include "pch.h"
 
+#include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Foundation/EngineSubsystems.h"
@@ -33,7 +34,7 @@ namespace
          */
         static const utf8* getSettingsText()
         {
-            return R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="1048576" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
+            return R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="1048576" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
                 <_listChannel>
                     <CollisionChannelDef _name="Floor" />
                     <CollisionChannelDef _name="Solid" />
@@ -165,7 +166,7 @@ SW_TEST_CASE( CollisionProfileTest, BadProfileIsLoadError )
     SW_EXPECT_LOG( "PhysicsSettings.ProfileObjectChannel" );
     SW_EXPECT_LOG( "PhysicsSettings.PhysicsLayerCollidesUnknown" );
     PhysicsSettings settings;
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1">
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
         <_listChannel><CollisionChannelDef _name="Solid" /><CollisionChannelDef _name="Look" _kind="Trace" /></_listChannel>
         <_listProfile>
             <CollisionProfileDef _name="Default" _objectChannel="Look" />
@@ -174,6 +175,29 @@ SW_TEST_CASE( CollisionProfileTest, BadProfileIsLoadError )
         <_listMaterial><PhysicsMaterialDef _name="Default" /></_listMaterial>
         <_listGroundQueryLayer><item>Default</item></_listGroundQueryLayer>
     </PhysicsSettings>)" ) );
+}
+
+/** @brief [CollisionProfileTest] 기본 재질 `_defaultMaterial` 을 적지 않았거나 재질 목록에 없는 이름이면 읽기 오류다(목록 첫 재질로 대신하지 않는다) */
+SW_TEST_CASE( CollisionProfileTest, MissingDefaultMaterialIsLoadError )
+{
+    SW_EXPECT_LOG( "PhysicsSettings.DefaultMaterialUnknown" );
+    const auto makeText = []( const utf8* pDefaultAttribute )
+    {
+        string text = R"(<PhysicsSettings _maxBodyCount="1024" _maxBodyPairCount="1024" _maxContactCount="1024" _tempAllocatorBytes="65536" _maxDebrisBodyCount="64" _streamingFloorProbeDistance="1" )";
+        text += pDefaultAttribute;
+        text += R"(>
+        <_listChannel><CollisionChannelDef _name="Solid" /></_listChannel>
+        <_listProfile><CollisionProfileDef _name="Default" _objectChannel="Solid" /></_listProfile>
+        <_listMaterial><PhysicsMaterialDef _name="Default" /><PhysicsMaterialDef _name="Stone" /></_listMaterial>
+        <_listGroundQueryLayer><item>Default</item></_listGroundQueryLayer>
+    </PhysicsSettings>)";
+        return text;
+    };
+    PhysicsSettings settings;
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( makeText( "" ).c_str() ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( makeText( R"(_defaultMaterial="Nowhere")" ).c_str() ) );
+    SW_EXPECT_TRUE( settings.loadFromDetachedText( makeText( R"(_defaultMaterial="Stone")" ).c_str() ) );
+    SW_EXPECT_TRUE( settings._defaultMaterial == hashed_string( "Stone" ) );
 }
 
 /**

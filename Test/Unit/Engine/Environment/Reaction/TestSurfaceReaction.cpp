@@ -154,10 +154,10 @@ SW_TEST_CASE( SurfaceReactionTest, LoopVoicesStopAtTheCap )
 }
 
 /**
- * @brief [SurfaceReactionTest] 재질 이름을 적지 않은 셰이프(빈 표면)는 물리 설정의 첫 재질이다 — 광선 표면(`SurfaceSample::resolveMaterialName`)과 같은 규칙이라
+ * @brief [SurfaceReactionTest] 재질 이름을 적지 않은 셰이프(빈 표면)는 물리 설정의 `_defaultMaterial` 이다 — 광선 표면(`SurfaceSample::resolveMaterialName`)과 같은 규칙이라
  *        같은 바닥을 광선으로 묻든 접촉으로 받든 같은 종류다. 빈 이름을 그대로 두면 반응이 나지 않아 진다.
  */
-SW_TEST_CASE( SurfaceReactionTest, UnnamedSurfaceIsTheFirstMaterial )
+SW_TEST_CASE( SurfaceReactionTest, UnnamedSurfaceIsTheDefaultMaterial )
 {
     using Util = SurfaceReactionTestUtil;
     SurfaceKindTable table;
