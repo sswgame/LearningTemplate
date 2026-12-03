@@ -452,7 +452,8 @@ SW_TEST_CASE( GameModeReplayKeyTest, DerivedWithoutBodyMapsToRespawnedObject )
     const string                    effectPrefab( "<Prefab formatVersion=\"0\" name=\"Effect\"><GameObject _schemaVersion=\"0\" _name=\"Effect\" _bActive=\"true\"><_listComponent>"
                                                                      "</_listComponent></GameObject></Prefab>" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.prefab.xml" ), bodyPrefab ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "controller.prefab.xml" ), controllerPrefab ).has_value() );
+    // 빈 조종자는 다른 케이스의 `controller.prefab.xml`(상태 컴포넌트가 있다)과 이름을 나누지 않는다 — 프리팹 캐시가 id 로 쥐어 섞인 차례에서 앞 케이스의 판을 준다.
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "emptycontroller.prefab.xml" ), controllerPrefab ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "effect.prefab.xml" ), effectPrefab ).has_value() );
 
     SubsystemCollection scope;
@@ -466,8 +467,8 @@ SW_TEST_CASE( GameModeReplayKeyTest, DerivedWithoutBodyMapsToRespawnedObject )
     GameModeEnemyTestComponent* pDirector = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeEnemyTestComponent>();
     SW_REQUIRE_NOT_NULL( pDirector );
     pDirector->_enemyPrefab        = test::ScopedScratchDomain::makeID( "body.prefab.xml" ).str();
-    pDirector->_controllerPrefab   = test::ScopedScratchDomain::makeID( "controller.prefab.xml" ).str();
-    pDirector->_effectPrefab       = test::ScopedScratchDomain::makeID( "effect.prefab.xml" ).str();
+    pDirector->_controllerPrefab   = test::ScopedScratchDomain::makeID( "emptycontroller.prefab.xml" ).str();
+    pDirector->_effectPrefab      = test::ScopedScratchDomain::makeID( "effect.prefab.xml" ).str();
     pDirector->_pool._maxIdleCount = 4;
     if ( manager.hasBegunPlay() == false )
         manager.beginPlay(); // 판을 열며 첫 유닛을 세운다
