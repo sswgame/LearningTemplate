@@ -27,11 +27,13 @@ namespace sw
         alignas( T ) uint8 _buffer[N * sizeof( T )];
         bool _isUsed = false;
 
-        InlineAllocator()                                        = default;
-        InlineAllocator( const InlineAllocator& )                = default;
-        InlineAllocator( InlineAllocator&& ) noexcept            = default;
-        InlineAllocator& operator=( const InlineAllocator& )     = default;
-        InlineAllocator& operator=( InlineAllocator&& ) noexcept = default;
+        // 버퍼를 건드리지 않는다. 원소는 vector 가 원소 수만큼 옮긴다. `= default` 면 복사 · 이동마다 N 칸을 통째로 베끼고(`get_allocator()` 를 거쳐 두 번),
+        // 값 초기화 `Allocator()`(vector 생성자)가 버퍼를 0 으로 채운다(StreamNetTransport 의 패킷 버퍼면 보낼 때마다 1.4 KB).
+        // NOLINTNEXTLINE(modernize-use-equals-default, cppcoreguidelines-pro-type-member-init) — 위 이유로 버퍼를 비워 둔다
+        InlineAllocator() noexcept {}
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init, bugprone-copy-constructor-init) — 새 버퍼는 비어 있다(원소는 vector 가 옮긴다)
+        InlineAllocator( const InlineAllocator& ) noexcept {}
+        InlineAllocator& operator=( const InlineAllocator& ) noexcept { return *this; }
 
         T* allocate( size_t n )
         {
