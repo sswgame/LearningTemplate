@@ -5,7 +5,7 @@
 namespace sw
 {
     NetMessageWriter::NetMessageWriter()
-        : _writer{}
+        : _writer{ BitWriter::makeSecret() }
         , _messageChannel{ NetChannelKind::ReliableOrdered }
         , _state{ State::Raw }
         , _bWorldScoped{ SW_FALSE }

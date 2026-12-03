@@ -114,7 +114,7 @@ namespace sw
         [[nodiscard]] bool prepareDescribed( const INetPeers& peers );
 
     private:
-        BitWriter      _writer;
+        BitWriter      _writer; ///< 보낼 메시지 평문(자리 토큰 같은 비밀이 실린다). 비밀 쓰개(`BitWriter::makeSecret`)라 다음 메시지를 쓸 때 지난 바이트를 지운다
         NetChannelKind _messageChannel;
         State          _state;
         uint8          _bWorldScoped; ///< 종류 뒤의 한 바이트가 월드 세대다(보낼 때 적는다)
