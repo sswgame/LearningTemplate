@@ -313,13 +313,12 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         LoginGrant grant;
         SW_REQUIRE_TRUE( fixture.login( name, "correct horse", grant ) == LoginResult::Ok );
         listAccountID.push_back( grant._identity._accountID );
-        LedgerTransferRequest coins;
+        LedgerTransferRequest coins{ test::OpenLedgerPolicy::get() };
         coins.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( grant._identity._accountID ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 50 );
         coins._journalKey = LedgerJournalKey::makeAccountScope( grant._identity._accountID );
         coins._journalKey += "/test.grant";
-        coins._reason  = "test.grant";
-        coins._time    = kNow;
-        coins._pPolicy = &test::OpenLedgerPolicy::get();
+        coins._reason = "test.grant";
+        coins._time   = kNow;
         LedgerTransferResult coinsResult;
         SW_REQUIRE_TRUE( Ledger::executeTransfer( fixture.database, coins, coinsResult ) == LedgerResult::Ok );
         LoginStoreResult result;

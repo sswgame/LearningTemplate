@@ -30,11 +30,11 @@ namespace sw
                 const optional<LedgerAssetID> parsed = LedgerAssetID::tryParse( assetID );
                 if ( parsed.has_value() == false )
                     return nullopt;
-                LedgerTransferRequest request;
-                request._journalKey     = string( journalKey );
-                request._reason         = string( reason );
-                request._time           = now;
-                request._instigatorKind = LedgerInstigatorKind::System;
+                LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy(); // 인스턴스 아이템은 상한이 1 로 정해져 있어 정책을 보지 않는다
+                request._journalKey           = string( journalKey );
+                request._reason               = string( reason );
+                request._time                 = now;
+                request._instigatorKind       = LedgerInstigatorKind::System;
                 request.addPosting( from, to, *parsed, 1 );
                 return request;
             }

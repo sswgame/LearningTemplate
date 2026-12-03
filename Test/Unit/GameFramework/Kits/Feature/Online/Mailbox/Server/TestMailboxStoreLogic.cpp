@@ -186,14 +186,13 @@ namespace
     /** @brief @p senderID 의 금 @p amount 를 맡겨 @p recipientID 에게 보냅니다(만료 때 돌려주기). 보낸 계정에는 먼저 같은 양을 발행합니다. */
     string sendFromPlayer( MemoryServiceDatabase& database, uint64 senderID, uint64 recipientID, string_view idempotencyKey, int64 amount, UnixMilliseconds expires )
     {
-        LedgerTransferRequest grant;
+        LedgerTransferRequest grant{ test::OpenLedgerPolicy::get() };
         grant.addPosting( LedgerHolder::makeMint(), LedgerHolder::makeAccount( senderID ), LedgerAssetID::parseOrEmpty( "gold" ), amount );
         StringBuilder<constant::buffer::kMax128> journalKey;
         journalKey.appendFormat( "test/grant.%#", idempotencyKey );
         grant._journalKey = string( journalKey.view() );
         grant._reason     = "test.grant";
         grant._time       = kNow;
-        grant._pPolicy    = &test::OpenLedgerPolicy::get();
         LedgerTransferResult grantResult;
         SW_EXPECT_TRUE( Ledger::executeTransfer( database, grant, grantResult ) == LedgerResult::Ok );
         ServiceMailMessage message;

@@ -157,10 +157,8 @@ namespace sw
             /** @brief 지우는 분개 @p journalKey 의 내역 색인 줄(보유자마다 하나)을 지우는 쓰기를 붙입니다. 없는 줄을 지워도 된다(조건 없음). */
             static void stageHistoryRemoval( const LedgerJournalEntry& entry, string_view journalKey, ServiceTransaction& inoutTransaction )
             {
-                LedgerTransferRequest request;
-                request._listPosting = entry._listPosting;
                 vector<Delta> listDelta;
-                collectDeltas( request, listDelta ); // 넣을 때(`stageTransfer`)와 같은 보유자 키 · 같은 순서다
+                collectDeltas( entry._listPosting, listDelta ); // 넣을 때(`stageTransfer`)와 같은 보유자 키 · 같은 순서다
                 const string* pLastHolderKey = nullptr;
                 for ( const Delta& delta : listDelta )
                 {
@@ -219,8 +217,8 @@ namespace sw
                     const bool           bHolderOk   = posting._from.isValid() && posting._to.isValid() && posting._from != posting._to;
                     const bool           bSystemOnly = posting._from.isSystem() && posting._to.isSystem();
                     const bool           bAmountOk   = LedgerItemInstance::isValidAmount( posting._assetID.getText(), posting._amount );
-                    // 계정으로 들어오는 다리는 정책이 있어야 상한을 본다. 정책 없이 서면 상한을 건너뛰던 길을 막는다(인스턴스 아이템은 상한이 1 로 정해져 있다)
-                    const bool bPolicyMissing = request._pPolicy == nullptr && posting._to._kind == LedgerHolderKind::Account &&
+                    // 정책 없이 만든 요청(`makeWithoutPolicy`)은 계정에 넣지 못한다. 인스턴스 아이템은 상한이 1 로 정해져 있어 정책을 보지 않는다
+                    const bool bPolicyMissing = request.findPolicy() == nullptr && posting._to._kind == LedgerHolderKind::Account &&
                                                 LedgerItemInstance::isInstanceAssetID( posting._assetID.getText() ) == false;
                     const bool bInvalidPosting = bHolderOk == false || bSystemOnly || bAmountOk == false || bPolicyMissing || LedgerAssetID::isValid( posting._assetID.getText() ) == false;
                     if ( bInvalidPosting )
@@ -248,12 +246,12 @@ namespace sw
             }
 
             /** @brief 계정 · 맡김의 순변화를 (보유자 키, 자산) 순으로 모읍니다 — 읽기 · 쓰기 순서가 결정적이다. */
-            static void collectDeltas( const LedgerTransferRequest& request, vector<Delta>& outListDelta )
+            static void collectDeltas( const vector<LedgerPosting>& listPosting, vector<Delta>& outListDelta )
             {
                 outListDelta.clear();
-                for ( size_t postingIndex = 0; postingIndex < request._listPosting.size(); ++postingIndex )
+                for ( size_t postingIndex = 0; postingIndex < listPosting.size(); ++postingIndex )
                 {
-                    const LedgerPosting& posting = request._listPosting[postingIndex];
+                    const LedgerPosting& posting = listPosting[postingIndex];
                     if ( posting._from.isSystem() == false )
                     {
                         Delta& debit = getOrCreateDelta( outListDelta, posting._from, posting._assetID );
@@ -279,8 +277,9 @@ namespace sw
                 if ( holder._kind != LedgerHolderKind::Account )
                     return LedgerConstant::kMaxBalance;
                 // 계정 잔액이 느는 것은 그 계정으로 들어오는 다리가 있을 때뿐이고, 그런 이동은 `validate` 가 정책 없이 거절했다
-                SW_ASSERT( request._pPolicy != nullptr );
-                const int64 policyCap = request._pPolicy->getBalanceCap( assetID );
+                const ILedgerPolicy* pPolicy = request.findPolicy();
+                SW_ASSERT( pPolicy != nullptr );
+                const int64 policyCap = pPolicy->getBalanceCap( assetID );
                 return 0 < policyCap && policyCap < LedgerConstant::kMaxBalance ? policyCap : LedgerConstant::kMaxBalance;
             }
 
@@ -376,7 +375,7 @@ namespace sw
                     return finish( outResult, LedgerResult::Unavailable );
 
                 vector<Delta> listDelta;
-                collectDeltas( request, listDelta );
+                collectDeltas( request._listPosting, listDelta );
 
                 ServiceTransaction pending;
                 if ( tombstoneRule == TombstoneRule::Refuse )
@@ -458,17 +457,16 @@ namespace sw
             [[nodiscard]] static ServiceStoreResult stageBurn( IServiceStoreConnection& connection, uint64 accountID, const vector<LedgerBalance>& listBalance, int64 timeMs,
                                                                ServiceTransaction& outTransaction )
             {
+                static const DebtClearLedgerPolicy       s_debtClearPolicy;
                 const LedgerHolder                       account = LedgerHolder::makeAccount( accountID );
-                LedgerTransferRequest                    request;
+                LedgerTransferRequest                    request{ s_debtClearPolicy };
                 StringBuilder<constant::buffer::kMax128> journalKey;
                 journalKey.appendFormat( "%#/delete.%#", LedgerJournalKey::makeAccountScope( accountID ), listBalance.front()._assetID.getText() );
                 request._journalKey     = string( journalKey.view() );
                 request._reason         = "account.delete";
                 request._time           = UnixMilliseconds{ timeMs };
                 request._instigatorKind = LedgerInstigatorKind::System;
-                static const DebtClearLedgerPolicy s_debtClearPolicy;
-                request._pPolicy       = &s_debtClearPolicy;
-                const size_t burnCount = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
+                const size_t burnCount  = std::min( listBalance.size(), static_cast<size_t>( LedgerConstant::kMaxPostingCount ) );
                 for ( size_t balanceIndex = 0; balanceIndex < burnCount; ++balanceIndex )
                 {
                     const LedgerBalance& balance = listBalance[balanceIndex]; // 잔액 목록이 읽을 때 자산 id 규칙을 이미 검사했다(`listBalancePage`)

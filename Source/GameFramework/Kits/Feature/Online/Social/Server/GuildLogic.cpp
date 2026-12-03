@@ -736,14 +736,13 @@ namespace sw
                 {
                     if ( LedgerJournalKey::isValid( _request._journalKey ) == false )
                         return fail( SocialServiceResult::fail( OnlineError::kInvalidRequest ) );
-                    LedgerTransferRequest transfer;
+                    LedgerTransferRequest transfer{ _ledgerPolicy };
                     for ( const LedgerBalance& balance : listBalance ) // 자산 종류는 맡기기가 `kMaxDepositorAsset`(다리 상한) 안으로 막는다
                     {
                         transfer.addPosting( share, LedgerHolder::makeAccount( depositorID ), balance._assetID, balance._amount );
                     }
                     transfer._journalKey     = _request._journalKey;
                     transfer._reason         = Internal::kRefundReason;
-                    transfer._pPolicy        = &_ledgerPolicy;
                     transfer._time           = _request._now;
                     transfer._instigatorID   = _request._accountID;
                     transfer._instigatorKind = LedgerInstigatorKind::Player;
@@ -1001,11 +1000,10 @@ namespace sw
                     transaction.put( GuildLogic::getDepositorTable(), Internal::makePairKey( guildID, depositorID ), depositorID );
                 }
 
-                LedgerTransferRequest transfer;
+                LedgerTransferRequest transfer{ _ledgerPolicy };
                 transfer.addPosting( bDeposit ? account : storage, bDeposit ? storage : account, _request._assetID, _request._amount );
                 transfer._journalKey     = _request._journalKey;
                 transfer._reason         = bDeposit ? Internal::kDepositReason : Internal::kWithdrawReason;
-                transfer._pPolicy        = &_ledgerPolicy;
                 transfer._time           = _request._now;
                 transfer._instigatorID   = _request._accountID;
                 transfer._instigatorKind = LedgerInstigatorKind::Player;
@@ -1221,7 +1219,7 @@ namespace sw
                     bDone = listBalance.empty();
                     if ( bDone )
                         return ServiceStoreResult::Ok;
-                    LedgerTransferRequest                    request;
+                    LedgerTransferRequest                    request = LedgerTransferRequest::makeWithoutPolicy(); // 맡김을 소각만 한다
                     StringBuilder<constant::buffer::kMax128> journalKey;
                     journalKey.appendFormat( "%#%#", journalPrefix, listBalance.front()._assetID.getText() );
                     request._journalKey     = string( journalKey.view() );

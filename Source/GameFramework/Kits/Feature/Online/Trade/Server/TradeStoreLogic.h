@@ -112,7 +112,7 @@ namespace sw
         /** @brief 정산을 붙인 트랜잭션이 커밋에서 충돌했을 때 분개로 확인하려고 남기는 값입니다. */
         struct SettlementStage
         {
-            LedgerTransferRequest _request{};
+            LedgerTransferRequest _request;
             bool                  _bStaged{ false }; ///< 이 시도가 분개를 새로 붙였으면 true 이다(이미 있던 분개를 되풀이한 것이면 false)
         };
 

@@ -240,22 +240,30 @@ namespace sw
     /**
      * @brief 이동 요청 하나입니다. 다리 여럿이 모두 적용되거나 아무것도 적용되지 않습니다.
      * @details `_journalKey` 가 멱등 키이다. 같은 키로 다시 오면 다시 적용하지 않고 처음 결과를 돌려준다. 다리나 사유가 다르면 `JournalKeyReused` 이다.
-     *          `_pPolicy` 는 빌려 쓰므로 일(work)이 끝날 때까지 살아 있어야 한다. 계정으로 들어오는 다리(인스턴스 아이템 밖)가 있으면 필수이고, 없으면 `Invalid` 다.
+     *          정책은 생성자에서만 받고 빌려 쓰므로 일(work)이 끝날 때까지 살아 있어야 한다. 기본 생성자가 없어 정책을 빠뜨린 요청은 컴파일되지 않는다.
      *          `_bAllowDebt` 는 환불 회수(이미 써 버린 재화를 거둠)에서만 켠다. 켜면 보낸 계정 잔액이 음수(빚)가 되어도 적용한다.
      *          빚이 있는 동안 그 재화를 쓰는 이동은 잔액이 더 줄어들어 모두 `InsufficientFunds` 이고, 받는 이동이 빚을 먼저 갚는다.
      *          맡김은 빚을 지지 않는다.
      */
     struct SW_GF_API LedgerTransferRequest
     {
-        vector<LedgerPosting> _listPosting{};
-        string                _journalKey{};
-        string                _reason{}; ///< 사유 코드 `[0-9a-z_.]`("shop.buy", "trade.settle", "mail.claim", "admin.grant", "refund.revoke")
-        string                _memo{};   ///< 자유 글(GM 메모 · 티켓 번호), UTF-8
-        const ILedgerPolicy*  _pPolicy{ nullptr };
-        UnixMilliseconds      _time{}; ///< 서버 벽시계
-        uint64                _instigatorID{ 0 };
-        LedgerInstigatorKind  _instigatorKind{ LedgerInstigatorKind::System };
-        uint8                 _bAllowDebt{ SW_FALSE };
+        vector<LedgerPosting> _listPosting;
+        string                _journalKey;
+        string                _reason; ///< 사유 코드 `[0-9a-z_.]`("shop.buy", "trade.settle", "mail.claim", "admin.grant", "refund.revoke")
+        string                _memo;   ///< 자유 글(GM 메모 · 티켓 번호), UTF-8
+        UnixMilliseconds      _time;   ///< 서버 벽시계
+        uint64                _instigatorID;
+        LedgerInstigatorKind  _instigatorKind;
+        uint8                 _bAllowDebt;
+
+        /** @brief @p policy 로 계정 상한을 보는 요청을 만듭니다. */
+        explicit LedgerTransferRequest( const ILedgerPolicy& policy );
+
+        /**
+         * @brief 정책 없는 요청을 만듭니다. 계정으로 들어오는 다리가 인스턴스 아이템뿐인 이동(맡김 · 소각 · 인스턴스 아이템)에만 씁니다.
+         * @details 이 요청에 계정으로 들어오는 다른 다리가 있으면 원장이 `Invalid` 로 거절한다. 상한 없는 정책을 대신 넘기면 나중에 다리가 바뀔 때 상한을 조용히 건너뛰므로 막히는 쪽으로 둔다.
+         */
+        [[nodiscard]] static LedgerTransferRequest makeWithoutPolicy();
 
         /**
          * @brief 검증된 id 로 다리 하나를 더합니다.
@@ -263,8 +271,17 @@ namespace sw
          */
         void addPosting( const LedgerHolder& from, const LedgerHolder& to, const LedgerAssetID& assetID, int64 amount );
 
+        /** @brief 계정 상한 정책입니다. `makeWithoutPolicy` 로 만든 요청만 null 입니다. */
+        [[nodiscard]] const ILedgerPolicy* findPolicy() const { return _pPolicy; }
+
         /** @brief 사유 코드 규칙(`[0-9a-z_.]`, 1..`LedgerConstant::kMaxReasonSize`)에 맞으면 true 입니다. */
         [[nodiscard]] static bool isValidReason( string_view reason );
+
+    private:
+        explicit LedgerTransferRequest( const ILedgerPolicy* pPolicy );
+
+    private:
+        const ILedgerPolicy* _pPolicy;
     };
 } // namespace sw
 
