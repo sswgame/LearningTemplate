@@ -187,9 +187,33 @@ Each object has one owning thread; review a change by its ownership map.
 - Worker results: a slot under a lock plus a generation (`SW_GUARDED_BY`); workers produce bytes, the game thread owns the object.
 - Scene registries: writes take the lock; a read window (`ComponentRegistry::View`) is valid only while nothing registers.
 
+## 설계
+
+- C++17 만 쓴다(`concept` · `consteval` · 20 모듈 금지). 다중 상속 · 가변 정적(숨은 싱글턴) 금지.
+- 결함은 형식 · API · 접근 제어로 막는다(`private` · `= delete` · `static_assert` · 위험한 쪽에 따로 이름). 린트는 형식으로 못 막는 틈에만 둔다. 성능을 떨어뜨리지 않는다.
+- 한 층에 규칙 · 모델이 둘이면 범위가 커도 하나로 통일한다. 모양이 틀렸으면 재지 않고 고친다(측정은 조절 값 · 퇴행 확인에만).
+- 앞으로의 규모(에셋 수십만 · DLC · 모드)로 고른다. 언리얼 · 유니티 · Godot 을 영역마다 견줘 나은 쪽만 빌린다. "X 와 같다" 는 근거가 아니다.
+- 쓰는 곳이 하나면 새 형식 · 래퍼 · 기반 가상을 만들지 않는다(형식 방어 장치는 예외).
+- 정책 값은 Config JSON 에 두고 없으면 오류로 멈춘다(폴백 없음). 개발 전용은 `Config/Dev/`. 웹 때문의 제한은 웹 전용 깃발로 가둔다. 외부 라이브러리 수정은 vcpkg overlay 로 한다.
+- 사용자가 세운 구조를 뒤집기 전에 이력(`git log -S`)에서 이유를 찾는다. 뒤집을 판단이면 먼저 묻는다.
+- 값을 다루는 함수는 그 타입의 멤버다. 열거 옆 자유 함수는 `XxxInfo` 같은 주인의 정적 함수로 둔다. `Util` 은 주인 없는 것만 받는다.
+- 정적 전용 클래스는 주인 타입이 있으면 그 멤버로 옮겨 `Util` 을 없앤다. 예외: STL 교체 때문에 멤버를 못 붙이는 컨테이너 · 문자열(`StringUtil` 류), 기본형, 서드파티, 층을 거스르는 의존.
+- 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal` 에 둔다. 오래 살고 인스턴스가 적은 클래스는 pimpl, 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더에 둔다. 리플렉션은 `.cpp` 의 `REFLECT` 도 받는다(남은 한계: `.cpp` 안 `ENUM(Flags)` 연산자).
+- 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 올리지 않는다).
+- 바깥 데이터(시나리오 XML · Config JSON · 명령줄 · 경로)는 읽는 경계에서 한 번 정규화한다. 열거 값은 경계에서 `tryParseEnum` 으로 바꾸고 안쪽은 원문 문자열을 견주지 않는다. 대소문자: XML · JSON 태그 · 속성 · 키 이름은 무시(`XMLNode::isSameName` 한 곳, 쓸 때는 정본 철자로 써서 별칭이 쌓이지 않게), `hashed_string` 도 무시(`FName` 과 같다), 열거 값 글은 철자 그대로(모르면 오류 + 철자 제안), Content 경로 · 에셋 id 는 소문자(`AssetPaths::validateLowercaseAssetName` · `normalizeAssetID`). 경로 구분자 · `.` · `..` 는 형식을 만들 때 정규화한다.
+- `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다. 켜면 공개 이름이 std 형식 그 자체(형식 별칭)다. 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에서 없어도 된다. 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다.
+- 편의 매크로(`BLOCK` · `SW_DELEGATE_*` · `SW_DECLARE_DELEGATE` · `SW_DECLARE_MULTI_CAST_DELEGATE` · `SW_TRUE` · `SW_FALSE` · `SW_COUNT_OF` · `SW_OFFSET_OF` · `SW_EXTERN_GLOBAL_VARIABLE` · `SW_GLOBAL_VARIABLE_*` · `sw_placement_new`)는 표준 기능을 감싼 것이어도 남긴다. `SW_MEMORY_SCOPE` 는 쓰지 않는다.
+- 부르는 곳 없는 공개 API 는 지우지 않는다(지우는 것은 중복 · 잔재). 안 쓰는 실행 · ctest · 스크립트 인자는 지우고 옛 이름은 금지 이름 표(`_bannedNames`)에 올린다.
+- bool 모드 인자를 `enum class` 로 바꾸면 옛 bool 오버로드는 지운다(`enum class` 는 bool 에서 저절로 바뀌지 않아 옛 호출이 컴파일 오류가 된다). `= delete` 는 같은 이름의 정수 · 실수 오버로드가 `true` 를 삼킬 때만 이유 한 줄과 함께 둔다.
+- 에디터는 배포되지 않는 개발 도구다. 에디터 안의 감시 값 · 개발 명령을 별도 Dev 모듈(DLL)로 나누지 않는다(배포에서 덜어 낼 것이 없다). 개발 전용 분리는 배포되는 층(Core · Engine · GameFramework · 키트 · 게임)에만 건다. 분리를 정하기 전에 그 코드가 배포 구성에서 지어지는지 본다.
+
 ## 리팩토링 · 성능 판단
 
 - 리팩토링의 기본값은 합친다. 따로 둘 근거는 둘뿐이다: (a) 합치면 성능이 숫자로 떨어진다, (b) 형식이 막던 결함의 검사를 테스트 · static_assert · 로드 검증으로 옮길 수 없다. 차례는 합치기 → 이름 → 최적화.
+- 목표 구조는 더 컴팩트하고 단순하면서 모듈로 확장되는 꼴이다. 둘 중 하나를 남길 때는 유지보수가 쉬운 쪽이다: 쓰는 곳이 많고, 도구가 보고, 컴파일 때 잡히는 쪽.
+- 고칠 양(파일 · 호출 수)은 남길 근거가 아니다. 기계적이면 스크립트 · `rename-symbol` 로 한다.
+- 계약 차이는 정책 템플릿 인자 · 설정으로 흡수한다. 배포 전 데이터 호환 · "합치면 값이 바뀐다" 는 근거가 아니다. 먼저 그 차이가 결함인지 보고, 결함이면 열거로 고르게 하지 말고 옳은 쪽 하나로 합친다.
+- 작은 형식 · 열거 · 상수는 주인 헤더에 함께 둔다. 폴더 배치(folder-layout) 위반은 파일을 나누지 말고 주 형식 이름으로 바꾸거나 주인 헤더로 합쳐 푼다.
 - 일의 차례는 결함 · 계약 → 구조 장치(형식으로 막기) → 정본과 다른 성능 구조.
 - 꼴을 바꾸는 갈래는 옛 꼴을 형식으로 못 짓게 한다(삭제 · `= delete` · 금지 이름 표).
 - 게임이 완성되기 전의 측정값은 고칠지를 정하는 기준이 아니다. 성능 구조는 상용 엔진과 구조를 견줘 정한다: 틀린 모양 · 규모에 따라 나빠지는 모양이면 고치고, 이미 정본이거나 상용 엔진도 하지 않으면 할 일을 지운다. 측정은 조절 값(합성 벤치)과 퇴행 확인에만 쓴다.

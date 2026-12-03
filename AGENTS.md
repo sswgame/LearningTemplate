@@ -16,6 +16,7 @@
 | 렌더 파이프라인 / 패스 XML · 머티리얼 · 머티리얼 그래프 노드 · 셰이더 · RHI 코드를 쓴다 | [Rendering](docs/agents/Rendering.md) |
 | Android · 웹(WebGPU) · 능력 깃발 · 형식 대체를 건드린다 | [Platform](docs/agents/Platform.md) |
 | 단위 테스트 · 벤치 · 시나리오를 쓴다 | [Testing](docs/agents/Testing.md) |
+| 작업자를 띄우거나 갈래를 합치거나 검증 · push 한다 | [Integration](docs/agents/Integration.md) |
 
 ## 구조 규칙
 
@@ -24,6 +25,12 @@
 - `Source/ModuleAPI` 는 헤더만 있는 C-ABI 계약이다 — 구현을 두지 않는다.
 - **에디터 기능은 모두 `Source/Editor` 나 키트의 `Editor/` 에 둔다.** Engine · Core 는 에디터만 부르는 함수를 두지 않는다(`WITH_EDITOR` 없음). 에디터는 데이터 사본을 고쳐 엔진 직렬화기로 쓰고, 런타임이 다시 읽는다. 모듈을 다시 읽어도 살아야 하는 상태는 바이트로 `IModuleStateTable` 을 지나고, 되돌리기 단계는 데이터다(`SW_UNDO_STEP`).
 - 게임은 Playground 하나다: `Scripts/common/project_constants.py` 의 `GAME_NAME`(CMake 는 `SW_GAME_NAME` 으로 읽는다). 게임을 고르는 명령 · 캐시 옵션은 없다.
+
+- 플랫폼은 Windows · Linux · Android, 웹은 WebGPU 하나다. 에셋은 CC0 만 쓴다(`Content/common/credits.md`). 새 게임 폴더를 만들지 않고 허브 월드의 미니게임(Experience)으로 키트를 테스트한다.
+- 에셋 정체성은 GUID 다(글 칸은 `guid:`). 에셋은 `move-asset` 으로 옮긴다. 판 번호는 모두 0 이다(배포 전).
+- 모바일 하한은 2020 년 이후 출시 스마트폰이다. bindless · GPU 주도 · 기능 하한은 이 기기군의 실제 지원으로 정한다.
+- Vulkan 하한은 1.2 다. 1.3 코어 · 확장(sync2 · dynamic rendering)은 기기 질의로 있을 때만 쓰는 덧붙임이고, 1.2 경로(legacy `vkCmdPipelineBarrier`)가 정본이다.
+- 네이버 액세스 토큰 로그인은 설정에서 거절한 채 둔다. 실제 서비스 테스트 때 공식 문서로 검증 방식을 확인하고 푼다.
 
 ### DLL 내보내기 매크로
 

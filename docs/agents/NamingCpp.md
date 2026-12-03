@@ -201,6 +201,8 @@ Use a banned verb only when it is the domain's own term (`SurfaceBVH::build`).
 | 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 | 언리얼 APawn · Instigator |
 | `Window` 는 OS · UI 창만, 시간 구간(격투 hit · cancel window 포함)은 `Interval` · `Span`. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` | 한 낱말 한 뜻 |
 | 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(글 표기는 소문자 16진 32 자). 금지어와 고른 낱말은 `_bannedTerms` | 낱말 한 벌 |
+| `GameObjectStore` 는 나눈다(컴포넌트 풀 · id 표 `SlotHandleTable` · beginPlay 대기열을 떼고 남는 소유자는 `GameObjectRegistry`). `SubsystemScope` 는 `SubsystemCollection` 에 합친다(언리얼 FSubsystemCollection). `LRUMap` → `LRUCache`. 게임 슬롯은 `Slot` 을 유지하고 역할별 이름은 나눠 둔다. 에디터 뿌리 이름에 Engine 낱말을 쓰지 않고, `EditorContext` 는 이름 전에 구조부터 본다 | 한 낱말 한 뜻 |
+| 모든 낱말을 업계 용어와 대조한다(형식 이름은 기전을 말하고 장르 어휘를 쓰지 않는다). 개명이 있는 묶음마다 `api-diff` 를 돌린다 | 업계 용어 |
 | 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `IWindowTitleTarget`, `GlobalVariable`, `GameObjectManager` · `Kit` · `GameFeature`, Engine/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` | |
 
 ## Scripts and shaders
