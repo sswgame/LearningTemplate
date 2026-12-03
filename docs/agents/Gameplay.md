@@ -11,7 +11,7 @@
 위에서부터 처음 맞는 것에서 멈춘다.
 
 1. **자기 오브젝트만 읽고 쓴다** → `onTick`(또는 서브틱). 쓸 수 있는 오브젝트는 `TickContext::getSelf()` 하나이고 `getManager()` 는 읽기 전용이다. 남의 것은 `context.deferPostTickOnComponent( *this, []( T& self, GameObjectManager& manager ) { … } )` 로 쓴다. 틱과 그 도우미에서 `getMutableManager()` 를 부르지 않는다.
-2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → `registerSubTick( group, id )` + `addSubTickPrerequisite( id, other.getTickHandle(), kind )`. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서다.
+2. **이번 프레임 다른 오브젝트의 틱 뒤에 돌아야 한다** → `registerSubTick( group, id )` + `addSubTickPrerequisite( id, other.getTickHandle(), kind )`. 남이 이번 프레임에 쓴 트랜스폼을 읽으면 `ReadsWrites`, 아니면 `OrderOnly`. 씬마다 하나인 생산자는 핸들을 내놓고 읽는 쪽이 묶는다. 틱 그룹은 물리에 대한 뜻으로만 고르고 동료 뒤에 오려고 고르지 않는다. `TickPhase` 는 오브젝트 하나 안의 항목 순서이고 오브젝트 사이 순서가 아니다.
 3. **다른 컴포넌트를 찾는다** → `ComponentRegistry`: 클래스 본문에 `SW_REGISTERED_COMPONENT( T )` 를 적고 `getAll<T>()` 를 읽는다(표시가 없으면 컴파일되지 않는다). 프레임 경로에서 `forEachGameObject` + `getComponent` 나 `forEachComponentOfType` 을 쓰지 않는다.
 4. **모드를 고른다** → `REFLECT( TickMode = Batch|Task|Main )`: `Batch`(기본)는 형식마다 비가상 호출을 파도로 돈다, `Task` 는 틱이 적거나 고르지 않을 때(계획 · 풀이 · 게임 모드), `Main` 은 메인 스레드 전용 API(입력 · UI · 렌더 큐).
    - 주기마다만 할 일은 손 타이머 대신 `kTickInterval`(주 틱 전체) 또는 `registerSubTick` 의 `interval`(일부 · 인스턴스별)로 선언한다. 프레임이 주기보다 길면 `TickContext::getIntervalCount` 만큼 돈다. 판의 시작에서 세는 규칙 시간(쿨다운 · 라운드)은 `Countdown` 이다.
@@ -30,7 +30,7 @@
 ## 트리거 · 물리
 
 - 겹침은 오브젝트 쌍(`PhysicsOverlapTracker`), 막는 접촉은 바디 쌍. 한 프레임에 끝 먼저 → 시작. 셀 · 하위 레벨 오름은 "안에서 생성" 진입, 내림 · 파괴 · 비활성은 이탈.
-- "안에서 생김" 진입은 물리 표시(`OverlapInfo::_bOtherSpawnedInside`)로 가린다. 겹침 길에 프레임 수 창을 두지 않는다(스텝 없는 프레임이 끼면 틀린다). 새 바디 컴포넌트는 첫 바디를 만든 뒤 `markBodyCreated` 를 부른다.
+- "안에서 생김" 진입은 물리 표시(`OverlapInfo::_bOtherSpawnedInside`, 상대 첫 바디의 첫 스텝)로 가린다. 겹침 길에 프레임 수 창을 두지 않는다(스텝 없는 프레임이 끼면 틀린다). 새 바디 컴포넌트는 첫 바디를 만든 뒤 `markBodyCreated` 를 부른다.
 - 활성자 볼륨 파생은 `GameplayAuthority`(Server · Local)를, 지역 모듈 처리기는 `getAuthority` 를 반드시 고른다.
 - 지역 효과(용암 · 늪 · 독가스 …)는 모듈 한 줄(`SW_ZONE_MODULE`)로 더한다. 영역마다 컴포넌트를 늘리지 않는다. 모듈은 서로를 모르고, 반응 컴포넌트는 태그 · 속성만 읽는다.
 - 표면 변형 층은 CPU 높이 격자다(도장이 프레임당 수백 개면 컴퓨트로). 충돌 · 내비 · 높이장은 바꾸지 않는다.

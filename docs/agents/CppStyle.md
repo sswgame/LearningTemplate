@@ -25,7 +25,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ### Layout and branches
 
-- 서식은 `.clang-format`(`py -3 -m Scripts format`).
+- 서식은 `.clang-format`(`py -3 -m Scripts format`). 함수 본문은 클래스 본문 안에서 정의할 때만 한 줄에 두고 그 밖은 줄을 바꾼다.
 - **Booleans**: `if ( _bValid == false )`, 부정 연산자 금지. 포인터는 `nullptr` 와 견준다. `uint8` 깃발은 `SW_TRUE` / `SW_FALSE`.
 - **Braces**: 한 줄 `if` 본문은 중괄호 없이, `if`/`else` 사슬은 한 갈래가 쓰면 모두 쓴다. 반복문은 항상 쓴다.
 - 열거 `switch` 는 열거자를 모두 처리하면 `default:` 를 두지 않는다(`-Werror=switch` · `covered-switch-default` 강제). 문장이 둘 이상인 `case` 는 중괄호를 쓰고, 그러면 본문 있는 모든 `case` 가 쓴다.
@@ -64,17 +64,17 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
 | 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `EngineDefines.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함 |
 
-- 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 씨앗 섞기 `RandomMix`, FourCC `LittleEndianUtil::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 금지), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`. 해시는 `Core/Hash/Hash.h`: `Hash::compute`(값 하나 · 씨앗 없음, `TextCase` 필수), 필드를 잇는 유일한 길 `Hasher`, `FNV1a32` 는 32 비트 이름 해시에만, `CRC32` 는 형식이 CRC 를 요구할 때만, 프로세스 안 컨테이너 · 캐시 키는 `HashAlgorithm::Local` 이고 저장하지 않는다.
+- 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 씨앗 섞기 `RandomMix`, FourCC `LittleEndianUtil::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 금지), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`. 해시는 `Core/Hash/Hash.h`: `Hash::compute`(값 하나 · 씨앗 없음, `TextCase` 필수), 필드를 잇는 유일한 길 `Hasher`(글 필드는 길이를 더한다), `FNV1a32` 는 32 비트 이름 해시에만, `CRC32` 는 형식이 CRC 를 요구할 때만, 프로세스 안 컨테이너 · 캐시 키는 `HashAlgorithm::Local` 이고 저장하지 않는다(`DefaultHash` 가 이를 부른다).
 - **Sentinels**: "없음" 은 [Errors](#errors) 를 따른다. 저장 · 전송되는 "없음" 은 `constant::invalid_index::*` 나 거기서 딴 도메인 이름. "무제한 / 기본" 은 이름 있는 상수와 주인 형식의 판정 함수.
 - 다른 상수의 별칭을 만들지 않는다. 지역 이름은 뜻을 더할 때만.
 - 허용 오차는 `MathUtil` 단계에서 고른다: `kEpsilon`(1e-6) · `kLooseEpsilon`(1e-4) · `kCoarseEpsilon`(1e-3). 단계 밖 값에만 지역 허용 오차.
 - **조절 값은 데이터다**: `PROPERTY` 의 선언 자리 기본 멤버 초기값(`float32 _speed{ 3.5f };`)이나 키트의 설정 · 카탈로그에 둔다. 성능 문턱은 쓰는 곳 옆의 이름 있는 상수(리빌드 없이 바꿔야 하면 `gv_*`). 에셋 경로는 데이터, 형식 · 프로토콜 · 수학 표는 코드.
 - 필수 값이 없으면 오류로 멈춘다. 폴백(`*OrDefault`, `fallback` 인자, 버린 읽기 결과) 금지.
-- 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식(세이브 · 상태 · 쿠킹 에셋 · 캐시 · 저장소 레코드)은 주인 형식에 `static constexpr FormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)와 `kExtension` 을 하나씩. 올릴 수 있는 형식은 단계 배열을 넘기고(버전은 단계 수), 그 밖은 숫자를 올린다. 손으로 짠 매직 · 버전 비교 금지.
+- 상수는 `kPascalCase` 에 형식이 말하지 않는 단위를 붙인다. 바이트 형식(세이브 · 상태 · 쿠킹 에셋 · 캐시 · 저장소 레코드)은 주인 형식에 `static constexpr FormatDesc kFormat{ "TAGS" };`(상태 절은 `kStateFormat`)와 `kExtension` 을 하나씩. 올릴 수 있는 형식은 단계 배열을 넘기고(버전은 단계 수), 그 밖은 숫자를 올린다. `FormatDesc` 가 머리 쓰기 · 검사 · 거절을 맡는다. 손으로 짠 매직 · 버전 비교 금지.
 - 뻔한 `0` · `1` · `-1` · `2`, 테스트 기대값, 표의 행, 로그 · 단언 글, 리플렉션 메타데이터, 모든 비트 마스크는 리터럴로 둔다.
 - **래칫**(`Config/Rules/Lint/MagicLiteralsBaseline.json`): 늘면 이름을 붙이거나 데이터로 옮긴다. 줄면 `py -3 -m Scripts lint magic-literals --ratchet`. 올리려면 `--accept <file…>` 만. 오탐은 `--self-check` 사례를 더한다.
 - 프로세스 종료 코드는 `Config/Engine/ProcessExitCodes.json` 한 곳 + 생성기.
-- 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 `deltaTime` 실수 초와 그 누적만 `float`(언리얼 `float DeltaSeconds` / `FTimespan` 나눔). 리플렉션 `Duration` 칸은 이름에 단위 꼬리.
+- 시각은 `UnixMilliseconds`(벽시계) · `MonotonicMilliseconds`(`TimePoint`), 길이 · 상수 · 설정 · 시한 · 일정은 `Duration`. 매 프레임 `deltaTime` 실수 초와 그 누적만 `float`(언리얼 `float DeltaSeconds` / `FTimespan` 나눔). 리플렉션 `Duration` 칸은 이름에 단위 꼬리를 둔다(정수 · 실수 칸은 단위가 섞여도 ms · 초 혼동을 컴파일이 못 잡는다).
 
 ## Errors
 
@@ -89,7 +89,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 - 분기는 `kind()` 로 하고 글로 하지 않는다. `message()` 는 고정된 영어 리터럴. 보고하는 자리에서 `SW_LOG_ERROR_ID` 로 남기고 맥락은 `prependDetail`.
 - 이유를 출력 인자(`string& outError`)로 받지 않는다. 문제가 여럿인 검사는 호출자의 목록을 채우거나 보고서를 돌려준다. 성공 땐 글이고 실패 땐 이유인 응답도 `expected<string, E>`(`DevCommandResult` · `DevConsoleReply` · `DebugChannelReply`). 실패 경로에서도 쓰는 `string&` 출력을 가진 bool · 열거 결과와 `outReply` 를 받는 포인터 찾기는 이름과 무관하게 금지(`code-patterns` out-text-on-failure). 성공 때만 쓰는 값 출력(`readTextFile( …, string& outText )`)은 둔다.
-- "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`.
+- "없음" 센티널 금지. 조회는 `sw::optional<uint32>`, 닫힌 슬롯 집합은 none 열거자가 있는 scoped enum. 저장 · 전송 형식만 `-1` 을 이름 붙여 `value_or`. 센티널에 이름을 붙여도 저장 · 복제 바이트는 바뀌지 않는다.
 - `std::optional` 금지. 필수 값에 `value_or` 폴백 금지([Constants](#constants)).
 - `namespace sw` 안에서는 `unexpected( … )`, `using namespace sw;` 만 있으면 `sw::unexpected( … )`(MSVC `<eh.h>` 충돌).
 
@@ -160,7 +160,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 바이너리 | `ByteReader` · `Archive` · `BitReader`(값을 돌려주고, 함수 밖 대상은 실패 검사 뒤에만 옮긴다) | 출력 인자 · 손 커서 · `.resize( countFromFile )` |
 | 콜백 · 이벤트 · 일 · 스레드 | `Delegate` · `MulticastDelegate` · `EventDispatcherSubsystem` · `TaskSubsystem` · `sw::thread` | `std::function` · `std::async` |
 | 컨테이너 · 핸들 · 메모리 | `Core/Container/` · `SlotHandleTable` · `GameObjectHandle` · `IdentityToken::make` · `MemoryBlock` · `LinearAllocator` · `PoolAllocator`. 여러 스레드가 동시에 만지는 고정 버퍼는 C 배열(`Core/Container/array.h`) | `std::` 컨테이너 · `malloc` · 맨 `new` |
-| 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `GPUPassScope` · `dispatchThreads` | |
+| 진단 · 설정 · 입력 · GPU | 프레임별 `SW_PROFILE_*`, 누적 `DevCounter`(런타임 클래스에 카운터 필드 + getter 금지) · `ConfigSubsystem::getConfig<T>` · `SW_GLOBAL_VARIABLE` · `LocalizationSubsystem` · `InputSubsystem` 액션 · `SW_GPU_PRINT` · `SW_GPU_ASSERT` · `GPUPassScope` · `dispatchThreads` · `RHIMeshVertexStreams` · `VertexInput` | |
 
 린트 예외는 `rule_tables.py` 의 `ExceptionTable` · `Baseline`, 스크립트의 App 인자는 `app_arguments.py` 에 둔다.
 
@@ -178,6 +178,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 복제: `Quantize` 키 · 양자화 형식을 두지 않고, 손 본문 넷 메시지를 고정 배치로 옮기지 않는다.
 - 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum` · `makeEnumKey`(키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두(`App --gather-text` 오류).
 - Core 층 열거형은 `ENUM()` · `getEnumName` 을 쓸 수 없다(리플렉션은 Engine). 로그 · 진단 이름은 `default:` 없는 손 switch 로 두고 `-Werror=switch` 가 빠진 열거자를 막는다(언리얼 `LexToString`). 이름을 되읽어야 하는 Core 열거형은 열거형과 이름을 한 X-macro 목록에서 낸다. 리플렉션을 Core 로 내리거나 magic_enum 을 들이지 않는다.
+- 손으로 두는 이름 표(허용 목록): `DialogBackend`, `ShaderBindingValidatorInternal::RegisterClass` · `GlNamespace`, `TextChoiceKind`, `RichTextParser::TagKind`, `StageReportResult`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
 
 ## Parallel and async
 

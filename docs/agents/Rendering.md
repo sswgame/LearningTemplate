@@ -13,43 +13,43 @@
 | `engine/renderstate/blendpresets.xml` | 블렌드 프리셋. 줄을 더하면 코드 없이 새 프리셋 |
 | `*.material` (`MaterialDef`) | 렌더 상태 칸은 패스와 같은 형식(앞 `_` 와 `b` 를 뗀 이름) |
 
-- 파이프라인은 `-gv_renderPipeline` → `-gv_deferredShading` → `_render._listRenderPipeline`(필수, 앞이 기본) 순으로 고르고, 팩 `_listRequiredRenderFeature` 를 모두 받는 첫 파일이다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다.
+- 파이프라인은 `-gv_renderPipeline` → `-gv_deferredShading` → `_render._listRenderPipeline`(필수, 앞이 기본) 순으로 고르고, 팩 `_listRequiredRenderFeature` 를 모두 받는 첫 파일이다(`RenderPipelineRequest::choose`). 받는 파일이 없으면 기동 오류다. `-gv_renderPipeline` 은 요구(`_listRequiredRenderFeature`)를 보지 않고 파일 그대로 쓴다. `_listRenderPipeline` 은 플랫폼 층 · `RenderQuality.json` 이 목록째 덮는다. 품질 단계가 바뀌어 고른 경로가 달라지거나 XML 이 다시 읽히면(`SharedAssetCache<RenderPipelineAsset>`) 렌더러가 다시 고른다.
 - 비슷한 파이프라인은 `_base` 로 부모를 가리키고 차이만 적는다([DataInheritance](DataInheritance.md)). 이름이 겹치는 첨부는 오류다. `_listPermutation` · `_listRenderFeatureRef` 는 글이 열쇠라 하나씩 더하고 `<item _op="Remove">` 로 지운다.
-- 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다. PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다.
-- 씬 메시 패스가 그릴 머티리얼은 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다(유니티 LightMode 자리). 비우면 표의 기본값이고, 드로우 · PSO · 쿠커는 `MaterialPassFilter` 하나를 본다.
-- 첨부 크기는 프레임 크기 ÷ `_resolutionDivisor` 이거나 고정 `_width` · `_height` 이다(둘을 함께, 배율과 섞지 않는다, 그림자 맵 제외). 기록 첨부는 `_history` 로 섞는 방식을 고른다: 고정 비율 `FixedWeight`, 지터 패스(TAA) `Adaptive`, 일부러 남기는 잔상 `Feedback`. 쓰는 패스는 하나이고 그 패스가 끝에 기록으로 복사한다(TAA · VolumetricClouds 출력은 필수). 그림자 첨부는 `_role="ShadowMap"` · `"LocalShadowMap"` 을 적는다(이름으로 짐작하지 않는다).
-- 시간 누적은 패스 칸이다. `_historyRole` 은 첫 출력의 지난 기록을 걸 역할 칸(비면 표 기본값), `_bTemporalJitter` 는 투영 지터 기준으로 파이프라인에 하나이고 TAA 는 필수다. 지터 · 기록을 패스 종류로 찾지 않는다(`findTemporalJitterPass` · `FrameRecorder::bindOutputHistory`).
-- 사용자 컴퓨트 패스 `_inputBinding="Name"` 은 루트 상수를 선언 차례로 받는다(`compute_pass.hlsli` 머리말). 루트 상수 16 칸이 입력 수를 정한다. RW 칸 바인딩(기본)은 입력 둘 · 깊이 없음이다.
-- 사용자 픽셀 패스는 `_type="Fullscreen"` + `_inputBinding="Name"` + `_shaderPath`. 셰이더는 include 전에 `SW_PASS_CB_USER_PARAMS` 로 PassCB 끝에 같은 이름의 칸을 적고 `PassTexture::sampleNamed` · `sampleNamedPrevious` 로 읽는다(16 개까지). 이름 바인딩 컴퓨트는 `loadNamed` · `getNamedSize`.
-- 엔진 상수 칸의 버퍼는 C++ 가 값을 쓰는 때로 고른다(binding_slots.hlsli 1 절): 프레임 시드만이면 FrameCB, 뷰 시드(`applyView*`)만이면 ViewCB, 패스 기록 중 고쳐 쓰면 PassCB. 선언과 `PassConstantInfo::getBuffer` 를 함께 고친다. 드로우마다 바뀌는 값은 상수 버퍼에 두지 않고 루트 상수(`SW_ROOT( g_SwDraw* )`, 32 dword 안)나 인스턴스 버퍼에 싣는다.
+- 뷰 패스 종류는 파이프라인에 한 번이다. `isRepeatableViewPass` 종류(그림자 · Compute · Fullscreen · 후처리 머티리얼)만 여럿 둔다. 종류 하나의 패스는 `RenderPipelineAsset::findUniquePass<종류>()` 로만 찾는다(여러 번 두는 종류에 쓰면 컴파일 오류이니 서술로 고른다). PSO 열쇠가 패스 이름이라 패스마다 제 서술로 그린다.
+- 씬 메시 패스가 그릴 머티리얼은 `_requiredMaterialDefine` · `_excludedMaterialDefine` 이 정한다(유니티 LightMode 자리). 비우면 표의 기본값(G버퍼는 `MATERIAL_FORWARD_ONLY` 를 빼고, 메시 외곽선은 `MATERIAL_OUTLINE` 을 요구)이고, 드로우 · PSO · 쿠커는 `MaterialPassFilter` 하나를 본다.
+- 첨부 크기는 프레임 크기 ÷ `_resolutionDivisor` 이거나 고정 `_width` · `_height` 이다(둘을 함께, 배율과 섞지 않는다, 그림자 맵 제외). 기록 첨부는 `_history` 로 섞는 방식을 고른다: 고정 비율 `FixedWeight`(패스가 `FrameRecorder::declarePassHistoryWeight` 로 비율을 적고 정착 조건 `RenderHistoryConvergence` 가 기다린다), 지터 패스(TAA) `Adaptive`, 일부러 남기는 잔상 `Feedback`. 쓰는 패스는 하나이고 그 패스가 끝에 기록으로 복사한다(패스 종류와 무관, TAA · VolumetricClouds 출력은 필수). 그림자 첨부는 `_role="ShadowMap"` · `"LocalShadowMap"` 을 적는다(이름으로 짐작하지 않는다).
+- 시간 누적은 패스 칸이다. `_historyRole` 은 첫 출력의 지난 기록을 걸 역할 칸(비면 표 기본값, TAA · 볼륨 구름은 `GBufferAlbedo`. 기록을 버리는 프레임은 SourceColor 입력을 건다), `_bTemporalJitter` 는 투영 지터 기준으로 파이프라인에 하나이고 TAA 는 필수다. 기록 출력 패스는 셰이더 칸 `g_TemporalSample`(Halton 자리 · 걸음 시작 · 나눗수)을 받는다. 지터 · 기록을 패스 종류로 찾지 않는다(`findTemporalJitterPass` · `FrameRecorder::bindOutputHistory`).
+- 사용자 컴퓨트 패스 `_inputBinding="Name"` 은 루트 상수를 선언 차례로 받는다: 크기 둘 · `g_<출력>Index` · 출력이 기록 첨부면 `g_<출력>HistoryIndex` · 입력마다 `g_<입력>Index` · `_listValue` 마다 `g_<이름>`(`compute_pass.hlsli` 머리말). 루트 상수 16 칸이 입력 수를 정한다. RW 칸 바인딩(기본)은 입력 둘 · 깊이 없음이다.
+- 사용자 픽셀 패스는 `_type="Fullscreen"` + `_inputBinding="Name"` + `_shaderPath`. 셰이더는 include 전에 `SW_PASS_CB_USER_PARAMS` 로 PassCB 끝에 같은 이름의 칸(`g_<입력>Index` · `g_<출력>HistoryIndex` · `g_<이름>`)을 적고 `PassTexture::sampleNamed` · `sampleNamedPrevious` 로 읽는다(16 개까지). 에뮬 백엔드는 입력 · 기록을 머티리얼 칸 띠에 차례로 건다(웹은 셰이더 머리에 `MATERIAL_TEXTURE_COUNT`). 이름 바인딩 컴퓨트는 `loadNamed` · `getNamedSize`.
+- 엔진 상수 칸의 버퍼는 C++ 가 값을 쓰는 때로 고른다(binding_slots.hlsli 1 절): 프레임 시드만이면 FrameCB, 뷰 시드(`applyView*`)만이면 ViewCB, 패스 기록 중 고쳐 쓰면 PassCB. 선언과 `PassConstantInfo::getBuffer` 를 함께 고친다(굽기 검사가 대조하고, 패스가 뷰 · 프레임 칸을 고쳐 쓰면 바인더가 알린다). 드로우마다 바뀌는 값은 상수 버퍼에 두지 않고 루트 상수(`FramePassContext::_drawRoot` → 셰이더 `SW_ROOT( g_SwDraw* )`, 32 dword 안)나 인스턴스 버퍼에 싣는다.
 
 ### 머티리얼 칸
 
-- 머티리얼은 **적은 칸만** 패스 위에 덮는다. 차례는 패스 → 머티리얼 → 보기 모드 → 컬 반전(`RenderStateOverride::applyTo`), 덮을 범위는 `getMaterialStateScope` 표가 정한다. 깊이 테스트는 언제나 패스의 값.
+- 머티리얼은 **적은 칸만** 패스 위에 덮는다. 차례는 패스 → 머티리얼 → 보기 모드 → 컬 반전(`RenderStateOverride::applyTo`), 덮을 범위는 `getMaterialStateScope` 표가 정한다: GBuffer 는 블렌드를, Shadow · DepthPrepass 는 깊이 · 스텐실 · 블렌드를 받지 않는다. 깊이 테스트는 언제나 패스의 값.
 - `surfaceModel` 은 필수(`_base` 로 물려받는다). `MATERIAL_ALPHA_CUTOFF` · `MATERIAL_FORWARD_ONLY` · `MATERIAL_TWO_SIDED` 는 직접 적지 않는다(`alphaMode` · `surfaceModel` · `twoSidedLighting` 칸이 낸다).
 - 기능 define(왜곡 · 외곽선 · 변위 · 굴절 · 후처리 영역)의 조건은 `MaterialPermutation.cpp` 표 하나에 적는다. 어기면 읽기 오류이고 쿠킹이 멈춘다.
 - 순서에 기대는 머티리얼에 `renderQueue` 를 적지 않는다(불투명 띠는 `OpaqueDrawBand` 가 정한다).
-- 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base`), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
-- 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`). define 목록을 훑어 판정하지 않는다.
-- 읽지 않은 머티리얼은 `MaterialTagIndex::loadMounted` 의 `findByKeyword` · `findByShaderPath` · `findDrawnByPass` 로 찾는다(언리얼 에셋 레지스트리 태그 자리). 실행 중 켠 런타임 스위치는 색인에 없다.
+- 인스턴스 모델은 둘이다. 에셋 변형은 자식 머티리얼(`_base` — 렌더 상태 · `alphaMode` · `renderQueue` · 정적 스위치 · 멀티 컴파일 · 값), 실행 중 값은 `MaterialInstance::create`(값 · 텍스처 · 런타임 스위치만, 드로우마다 PSO 를 가르지 않는다). 자식의 `_permutations` 는 부모와 이름으로 합치니 더할 define · 바꿀 스위치만 적는다.
+- 머티리얼을 묻는 게임 · 도구 코드는 배포에서도 되는 멤버를 쓴다(`isKeywordEnabled` · `isDrawnByPass` · `getShaderPath` · `getCachedShaderDefines`; `Material` · `MaterialInstance` 같은 이름). define 목록을 훑어 판정하지 않는다.
+- 읽지 않은 머티리얼은 `MaterialTagIndex::loadMounted` 의 `findByKeyword` · `findByShaderPath` · `findDrawnByPass` 로 찾는다(언리얼 에셋 레지스트리 태그 자리). 배포는 팩 쿠킹이 도메인 첫 팩에 쓴 `materialindex.xml` 을, 소스 실행은 머티리얼을 읽어 같은 줄(`makeEntry`)을 만든다. 실행 중 켠 런타임 스위치는 색인에 없다.
 - 모든 머티리얼이 읽고 자주 바뀌는 값(날씨 · 환경 시간)은 전역 값(`MaterialGlobals` → FrameCB `g_MaterialGlobal*`)으로 둔다. 파라미터 묶음 값은 `_global` 로 먹이고, 전역 값에 프로퍼티를 묶으면 오류다.
 - 퍼뮤테이션을 바꾸는 값(정적 스위치 · 키워드 칸)은 자식 머티리얼에 적거나 부모가 선언한 런타임 스위치(`bShaderFeature="0"`)를 `enableKeyword` 로 켠다. `setParameter` 는 키워드 칸을 오류로 거절한다(런타임 값은 쿠킹하지 않은 조합이다, 언리얼 MID 경계).
 
 ### 화면 속도 · 왜곡
 
-- 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`kWritesVelocity`)뿐이다. TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
+- 속도 첨부는 `SceneVelocity`(`R16G16_FLOAT`, 클리어 0). 쓰는 것은 깊이를 쓰는 불투명 패스(`kWritesVelocity`)뿐이고 포워드는 둘째 출력이다. TAA · MotionBlur 는 `_listInput` 에 적는다. 반투명 · 외곽선 껍질은 쓰지 않는다. 읽는 패스가 없는 파이프라인(2D)은 첨부도 두지 않는다.
 - `Distortion` · `DistortionApply` 는 장면 색 사본 뒤 · 반투명 앞에 둔다(뒤에 두면 앞의 반투명이 끌려 들어온다). 머티리얼은 `_alwaysDefines` 에 `MATERIAL_DISTORTION` · `MATERIAL_BLEND_TRANSLUCENT`(본보기 `engine/materials/distortion.material`).
 
 ### 컴퓨트 패스
 
-- `_type="Compute"`: 컬러 출력 하나, 입력 최대 둘(깊이는 `SceneDepthCopy`), 입출력이 겹치지 않는다. GL 은 include 전에 `SW_RW_SLOT0_GL_FORMAT` 을 적는다.
+- `_type="Compute"`: 컬러 출력 하나, 입력 최대 둘(깊이는 `SceneDepthCopy`), 입출력이 겹치지 않는다. 값은 `compute_pass.hlsli` 루트 상수다. GL 은 include 전에 `SW_RW_SLOT0_GL_FORMAT` 을 적는다.
 - `_implementation="Compute"`(실행 종류가 `GraphicsOrCompute` 인 종류만)는 측정 이득이 있을 때만 적는다. 네이티브 bindless 백엔드만 컴퓨트로 돌고, 값은 루트 상수로 준다(컴퓨트 PSO 에 PassCB 가 없다).
 
 ### 후처리
 
 - 뷰마다 값은 `PostProcessValues` 한 벌. 볼륨은 **덮어쓴 칸만** 우선순위 차례로 섞고 카메라 값이 볼륨 아래다.
-- 값 칸을 더할 때: `PostProcessValues` 에 칸, `PostProcessOverrides` 에 같은 차례로 `_b<칸>`(테스트 `OverrideFlagsPairEveryValue`). 섞을 수 없는 형식은 `blendOverrides` 에 줄. 기본값은 그림을 바꾸지 않는 중립. 텍스처 칸은 `DataPath`, 로드는 `PathTextureSet::requestReady`.
-- 그레이딩 · 렌즈 · 색수차 · 선명화 · 그레인은 톤맵 셰이더 안 함수, 블룸 먼지 · 고스트는 `post_bloom.hlsli` 안에 둔다. **이런 효과에 패스를 따로 두지 않는다**(왕복 하나).
+- 값 칸을 더할 때: `PostProcessValues` 에 칸, `PostProcessOverrides` 에 같은 차례로 `_b<칸>`(테스트 `OverrideFlagsPairEveryValue`). 섞을 수 없는 형식은 `blendOverrides` 에 줄. 기본값은 그림을 바꾸지 않는 중립. 텍스처 칸은 `DataPath`, 로드는 `PathTextureSet::requestReady`, 셰이더 쪽은 엔진 텍스처 표 이름.
+- 그레이딩 · 렌즈 · 색수차 · 선명화 · 그레인은 톤맵 셰이더 안 함수, 블룸 먼지 · 고스트는 `post_bloom.hlsli` 안에 둔다. **이런 효과에 패스를 따로 두지 않는다**(왕복 하나). 값이 중립이면 C++ 가 켬 상수를 0 으로 둔다.
 - 디퍼드 기본 파이프라인을 후처리 체인(`post_chain.hlsl`)으로 합치지 않는다(순서 · AO · 품질 단계가 달라 골든이 바뀐다). 합치려면 TAA · DOF · 모션 블러를 블룸 앞에 둔 새 파이프라인과 새 골든.
 - 후처리 머티리얼(`_type="PostProcessMaterial"`)은 `_shaderPath` 를 적지 않고(머티리얼의 것), `_blendableLocation` 은 그 패스만 적고 자리마다 하나다. 머티리얼은 `MATERIAL_DOMAIN_POST_PROCESS`(본보기 `engine/materials/postprocess/colortint.material`).
 - 데칼(`_type="Decal"`)은 G버퍼 뒤 · 조명 · SSAO 앞, 출력은 G버퍼 알베도 · 노멀 · 머티리얼 차례. 포워드 파이프라인에는 두지 않는다. shortcut: 데칼마다 화면 전체, 수십 개를 넘으면 상자 래스터 · 타일 목록으로.
@@ -110,21 +110,21 @@ SW_MATERIAL_GRAPH_PARAMETER_NODE( ScalarParameter, "Parameter", "", "Out:float=%
 | 머티리얼 칸 형식 | `float` · `float4` · `uint`(텍스처 번호)만 |
 
 - 식에는 `PixelContext` 칸(`context._uv` 등)과 `SurfaceFunction::*`(`material_functions.hlsli`) 같은 공용 함수만 쓴다. 식 안에 `|` 를 쓰지 않는다(비트 연산은 함수로 감싼 `.hlsli` 를 더한다).
-- **C++ 등록은 엔진 안에만.** 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 키트 · 게임 등록을 보지 못한다(테스트 `EveryRegisteredKindParses` · `EverySnippetExpands`). 게임 · 키트의 노드 종류는 팩 안 `*.matnodes.xml` 의 `MaterialGraphNodeDecl`(`_name` · `_category` · `_inputs` · `_outputs` · `_settings` 는 위 표와 같은 글, `_include` 는 식이 부르는 함수의 `.hlsli`)로 더한다. 엔진 이름과 겹치거나 식에 `;` · `{` · `}` · `#` · 주석 · 줄바꿈이 있으면 거절된다(`MaterialGraph.PackKindRejected`).
+- **C++ 등록은 엔진 안에만.** 팩 쿠킹은 게임 모듈을 올리기 전에 돌아 키트 · 게임 등록을 보지 못한다(테스트 `EveryRegisteredKindParses` · `EverySnippetExpands`). 게임 · 키트의 노드 종류는 팩 안 `*.matnodes.xml` 의 `MaterialGraphNodeDecl`(`_name` · `_category` · `_inputs` · `_outputs` · `_settings` 는 위 표와 같은 글, `_include` 는 식이 부르는 함수의 `.hlsli`)로 더한다. 팩 노드 선언은 쿠킹과 그래프 창이 읽는 동안 등록표에 오른다. 엔진 이름과 겹치거나 식에 `;` · `{` · `}` · `#` · 주석 · 줄바꿈이 있으면 거절된다(`MaterialGraph.PackKindRejected`).
 
 ### 손으로 쓴 HLSL
 
 `Custom` · `CustomFunction` 의 핀은 값 `Inputs`(입력 칸 문법, 형식은 `float` ~ `float4`만)와 `Output` 이 정하고 출력 핀은 `Out` 하나다.
 
 - `Custom` 은 `Body` 를 `sw_custom_<번호>( PixelContext context, 입력… )` 함수 본문으로 펼친다(언리얼 Custom 노드).
-- `CustomFunction` 은 `File`(도메인 `shaders` 아래 `.hlsli`)을 생성 셰이더에 한 번 붙여 넣고 `Function( 입력… )` 을 부른다(유니티 Custom Function File 모드). 붙여 넣는 파일에 `#include`, 본문에 전처리 줄을 쓰지 못한다.
+- `CustomFunction` 은 `File`(도메인 `shaders` 아래 `.hlsli`)을 생성 셰이더에 한 번 붙여 넣고 `Function( 입력… )` 을 부른다(유니티 Custom Function File 모드). 붙여 넣는 이유는 미리보기 생성물이 작업 도메인에 있어 상대 include 가 닿지 않아서이고, 파일 글이 내용 해시에 들어 파일만 고쳐도 다시 쿠킹된다. 그래서 붙여 넣는 파일에 `#include`(엔진 헤더는 이미 들어와 있다), 본문에 전처리 줄을 쓰지 못한다.
 - 중괄호 짝 · 닫히지 않은 주석 · 겹친 입력 이름 · HLSL 낱말 · `context` · `sw_custom_` 머리 · 다른 파일의 같은 함수 이름은 `BadCustom` · `FunctionConflict` 문제다. 견본은 `game/playground/materials/matgraph/custom_nodes.matgraph.xml`.
 
 ### 하위 그래프 · 층
 
 - 하위 그래프는 `GraphInput` · `GraphOutput` 을 가진 그래프이고 `Subgraph` 노드의 `_assetPath` 로 가리킨다. 스스로를 부르면 오류.
 - 층 파일의 `GraphOutput` `Name` 은 `BaseColor` · `Metallic` · `Roughness` · `Normal` · `Emissive` 가운데 하나. **층은 알파를 바꾸지 않는다**(렌더 상태라 패스가 달라진다).
-- `Layer` 노드는 머티리얼 그래프에만, 노드 이름은 칸 머리(글자 · 숫자 · `_`). 상한은 `Config/Dev/DevConfig.json:_materialLayers`.
+- `Layer` 노드는 머티리얼 그래프에만, 노드 이름은 칸 머리(글자 · 숫자 · `_`). 상한은 `Config/Dev/DevConfig.json:_materialLayers`(`_maxLayerCount` · `_maxMaskChannelCount`).
 - 층을 끄는 변형은 자식 `.material` 의 `_<층>Weight=0`(같은 셰이더). 층 파일을 바꾸거나 더하는 변형만 그래프 `_base`.
 
 ### 후처리 영역
