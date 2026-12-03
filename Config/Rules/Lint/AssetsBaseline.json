@@ -128,7 +128,6 @@
     "Content/game/playground/heightfields_raw/valley.png": {"placement": 1},
     "Content/game/playground/heightfields_raw/valley_holes.png": {"placement": 1},
     "Content/game/playground/input/bundletest/badtarget.input.xml": {"placement": 1},
-    "Content/game/playground/input/bundletest/base.input.xml": {"placement": 1},
     "Content/game/playground/input/bundletest/common.input.xml": {"placement": 1},
     "Content/game/playground/input/bundletest/cursor.input.xml": {"placement": 1},
     "Content/game/playground/input/bundletest/cursorclash.input.xml": {"placement": 1},
