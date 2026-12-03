@@ -181,8 +181,8 @@ namespace sw
         if ( pMember == nullptr || pMember->isDead() )
             return command;
         const ScavengerFacility& facility = _expedition.getFacility();
-        const hashed_string      ship( ScavengerExpedition::kShipAreaID );
-        const bool               bInShip = pMember->_areaID == ship;
+        const hashed_string&     ship     = ScavengerExpedition::getShipAreaID();
+        const bool               bInShip  = pMember->_areaID == ship;
         // 레버는 승무원 0 만 당긴다(자동 플레이일 때만 봇이 승무원 0 이다).
         const bool bMayPullLever = player == ScavengerGameModeComponentInternal::kPlayer;
         if ( _expedition.getPhase() != ScavengerPhase::Landed )
@@ -247,7 +247,7 @@ namespace sw
     {
         const ScavengerCrewMember& member   = *_expedition.findCrewMember( player );
         const ScavengerFacility&   facility = _expedition.getFacility();
-        if ( member._areaID == hashed_string( ScavengerExpedition::kShipAreaID ) )
+        if ( member._areaID == ScavengerExpedition::getShipAreaID() )
         {
             if ( _expedition.depositToShip( player ) > 0 )
             {
@@ -292,7 +292,7 @@ namespace sw
             return;
         }
         const ScavengerCrewMember& member = *_expedition.findCrewMember( player );
-        if ( member._areaID == hashed_string( ScavengerExpedition::kShipAreaID ) )
+        if ( member._areaID == ScavengerExpedition::getShipAreaID() )
             (void)_expedition.takeOff();
     }
 
@@ -327,8 +327,8 @@ namespace sw
             return;
         }
         const ScavengerFacility& facility = _expedition.getFacility();
-        const hashed_string      ship( ScavengerExpedition::kShipAreaID );
-        const hashed_string      outside( ScavengerExpedition::kOutsideAreaID );
+        const hashed_string&     ship     = ScavengerExpedition::getShipAreaID();
+        const hashed_string&     outside  = ScavengerExpedition::getOutsideAreaID();
         for ( ScavengerThreat& threat : _listThreat )
         {
             threat._lifeRemaining -= deltaTime;
@@ -411,7 +411,7 @@ namespace sw
                     if ( listArea.empty() )
                         break; // 낸 뒤 같은 걸음에 떠났다
                     ScavengerThreat threat;
-                    threat._areaID        = event._bIndoor == SW_TRUE ? listArea.back()._id : hashed_string( ScavengerExpedition::kOutsideAreaID ); // 실내 위협은 가장 나중 방에서 나온다
+                    threat._areaID        = event._bIndoor == SW_TRUE ? listArea.back()._id : ScavengerExpedition::getOutsideAreaID(); // 실내 위협은 가장 나중 방에서 나온다
                     threat._spawnID       = static_cast<uint32>( event._value );
                     threat._stepRemaining = _threatStepSeconds.toSecondsFloat32();
                     threat._lifeRemaining = _threatLifeSeconds.toSecondsFloat32();
@@ -478,7 +478,7 @@ namespace sw
     bool ScavengerGameModeComponent::isPlayerInShip() const
     {
         const ScavengerCrewMember* const pPlayer = _expedition.findCrewMember( ScavengerGameModeComponentInternal::kPlayer );
-        return pPlayer != nullptr && pPlayer->_areaID == hashed_string( ScavengerExpedition::kShipAreaID );
+        return pPlayer != nullptr && pPlayer->_areaID == ScavengerExpedition::getShipAreaID();
     }
 
     int32 ScavengerGameModeComponent::countCarried() const
@@ -515,10 +515,10 @@ namespace sw
         return pState != nullptr ? pState->getClock().getHourInt() : 0;
     }
 
-    int32 ScavengerGameModeComponent::computeWeatherPercent( const utf8* pValueName ) const
+    int32 ScavengerGameModeComponent::computeWeatherPercent( const hashed_string& valueName ) const
     {
         const GameStateComponent* const pState = GameStateComponent::findOnOwner( *this );
-        const float32                   value  = pState != nullptr ? pState->getWeather().computeValue( hashed_string( pValueName ) ) : 0.0f;
+        const float32                   value  = pState != nullptr ? pState->getWeather().computeValue( valueName ) : 0.0f;
         return MathUtil::roundToInt<int32>( ( value > 0.0f ? value : 1.0f ) * ScavengerGameModeComponentInternal::kPercent );
     }
 

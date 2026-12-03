@@ -146,8 +146,8 @@ namespace sw
         int32 computeTerminalPrice( const hashed_string& itemID ) const;
         /** @brief 월드 상태 시계의 시(0..23)입니다. 열기 전이면 0 입니다. */
         int32 getHour() const;
-        /** @brief 지금 날씨의 값 @p pValueName(`scrapValue` · `threat`)의 배율(%)입니다. 날씨가 정하지 않으면 100 입니다. */
-        int32 computeWeatherPercent( const utf8* pValueName ) const;
+        /** @brief 지금 날씨의 값 @p valueName(`ScavengerExpedition::getScrapValueWeatherName` · `getThreatWeatherName`)의 배율(%)입니다. 날씨가 정하지 않으면 100 입니다. */
+        int32 computeWeatherPercent( const hashed_string& valueName ) const;
 
     protected:
         [[nodiscard]] bool startGame() override;

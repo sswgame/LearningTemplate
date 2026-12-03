@@ -98,6 +98,11 @@ namespace sw
         bool setOffset( uint64 offset );
         /** @brief 읽기/쓰기 모드를 바꾸고 오프셋을 처음으로 되돌립니다. */
         void setReadModeAndResetPosition( bool bReadMode );
+        /**
+         * @brief 새로 만든 쓰기 아카이브와 같은 상태로 되돌립니다. 바이트 버퍼의 용량은 남겨 다시 쓸 때 할당하지 않는다.
+         * @details 매 틱 상태를 직렬화하는 곳(상태 해시)이 쓴다. 새로 만들면 문자열 풀이 미리 정한 이름 표를 다시 채운다. 풀은 동적 문자열이 있을 때만 비운다.
+         */
+        void resetForWrite();
 
         /** @brief 현재 버퍼 내용을 파일로 저장합니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& fileName ) const;

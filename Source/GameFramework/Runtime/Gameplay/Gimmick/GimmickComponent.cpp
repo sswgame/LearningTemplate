@@ -59,12 +59,13 @@ namespace sw
                 const GimmickTriggerComponent* pTrigger = target.getComponent<GimmickTriggerComponent>();
                 if ( pTrigger == nullptr )
                     return;
-                const float32 damage = circuit.getParamNumber( damageParam );
+                static const hashed_string kind( "Hazard" ); // 틱마다 불린다 — 이름은 한 번만 만든다(applyLight · applyEnable 도 같다)
+                const float32              damage = circuit.getParamNumber( damageParam );
                 for ( const GameObjectHandle& handle : pTrigger->getOccupants() )
                 {
                     GameObject* pVictim = manager.resolveGameObject( handle );
                     if ( pVictim != nullptr )
-                        GimmickUtil::applyDamage( *pVictim, &target, hashed_string( "Hazard" ), damage );
+                        GimmickUtil::applyDamage( *pVictim, &target, kind, damage );
                 }
             }
 
@@ -74,7 +75,8 @@ namespace sw
                 LightComponent* pLight = target.getComponent<LightComponent>();
                 if ( pLight == nullptr )
                     return;
-                const float32 intensity = circuit.getOutput( node, hashed_string( "Lit" ) ) ? pose._intensity * circuit.getParamNumber( intensityParam ) : 0.0f;
+                static const hashed_string litPort( "Lit" );
+                const float32              intensity = circuit.getOutput( node, litPort ) ? pose._intensity * circuit.getParamNumber( intensityParam ) : 0.0f;
                 if ( pLight->getIntensity() == intensity )
                     return;
                 const TComponentHandle<LightComponent> light{ pLight };
@@ -90,7 +92,8 @@ namespace sw
             /** @brief 대상을 켜고 끕니다. 회로 주인은 끄지 않습니다. 활성 상태 변경은 틱 뒤로 미룹니다. */
             static void applyEnable( const Gimmick& circuit, int32 node, GameObjectManager& manager, GameObject& target, const GameObject* pOwner )
             {
-                const bool bEnabled = circuit.getOutput( node, hashed_string( "Enabled" ) );
+                static const hashed_string enabledPort( "Enabled" );
+                const bool                 bEnabled = circuit.getOutput( node, enabledPort );
                 if ( target.isActive() == bEnabled || &target == pOwner )
                     return;
                 const GameObjectHandle object   = target.getHandle();

@@ -39,13 +39,18 @@ namespace sw
             static constexpr float32    kMinMoveLength = 1.0e-4f;
             static constexpr FormatDesc kStateFormat{ "FARM" };
 
-            /** @brief 비를 정하는 날씨 값 이름입니다(날씨 카탈로그 `<Values wetness>` — 표면 젖음과 같은 값). 이 값이 반 이상이면 비다. */
-            static constexpr const utf8* kWetnessValue     = "wetness";
-            static constexpr float32     kRainingWetness   = 0.5f;
-            static constexpr float32     kGameSecondsInDay = static_cast<float32>( constant::time::kSecondsPerDay ); ///< 판 상태 날씨의 시간 단위(하루 = 86400 게임 초, `GameStateComponent::update`)
+            static constexpr float32 kRainingWetness   = 0.5f;
+            static constexpr float32 kGameSecondsInDay = static_cast<float32>( constant::time::kSecondsPerDay ); ///< 판 상태 날씨의 시간 단위(하루 = 86400 게임 초, `GameStateComponent::update`)
+
+            /** @brief 비를 정하는 날씨 값 이름입니다(날씨 카탈로그 `<Values wetness>` — 표면 젖음과 같은 값). 이 값이 반 이상이면 비다. 틱마다 읽어 한 번 만든 이름을 쓴다. */
+            static const hashed_string& getWetnessValueName()
+            {
+                static const hashed_string name( "wetness" );
+                return name;
+            }
 
             /** @brief 판 상태의 지금 날씨가 비인지입니다. 날씨가 없는 판이면 false 다(시작이 카탈로그를 요구하므로 없을 수 없다). */
-            static bool isRaining( const GameStateComponent& state ) { return state.getWeather().computeValue( hashed_string( kWetnessValue ) ) >= kRainingWetness; }
+            static bool isRaining( const GameStateComponent& state ) { return state.getWeather().computeValue( getWetnessValueName() ) >= kRainingWetness; }
 
             /** @brief 폰 버튼 이름입니다. `FarmButton` 순서이며 입력 맵 묶음의 액션 이름과 같습니다. */
             static constexpr auto kArrButtonName = makeKeyedEnumTable<FarmButton, const utf8*>( {
