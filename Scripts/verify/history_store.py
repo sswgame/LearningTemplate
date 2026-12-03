@@ -230,7 +230,7 @@ def compute_stats(connection: sqlite3.Connection, min_runs: int) -> list[TestSta
         flips = sum(1 for previous, current in zip(list_passed, list_passed[1:]) if previous != current)
         half = len(list_run) // 2
         list_wall = [float(wall) for _, wall in list_run]
-        list_stats.append(TestStats(name, backend, len(list_run), list_passed.count(False), flips / (len(list_run) - 1),
+        list_stats.append(TestStats(name, backend, len(list_run), list_passed.count(False), flips / max(1, len(list_run) - 1),
                                    compute_percentile(list_wall[half:], 0.95), compute_percentile(list_wall[:half], 0.95)))
     return sorted(list_stats, key=lambda stats: (-stats.flakiness, -stats.get_trend(), stats.name))
 

@@ -168,6 +168,11 @@ namespace sw
         const int32 agentIndex = _pCrowd->addAgent( &position._x, &detourParams );
         if ( agentIndex < 0 )
             return NavigationConstant::kInvalidAgentID;
+        // Detour 는 목표 자리 · 모퉁이 수 · 링크 애니메이션을 채우지 않아 앞 할당의 힙 값(NaN 일 수 있다)이 남는다. 리플레이 키가 그 값을 실으면 읽는 쪽이 거절한다.
+        dtCrowdAgent* pAgent = _pCrowd->getEditableAgent( agentIndex );
+        dtVset( pAgent->targetPos, 0.0f, 0.0f, 0.0f );
+        pAgent->ncorners = 0;
+        Memory::set( _pCrowd->getEditableAgentAnim( agentIndex ), 0, sizeof( dtCrowdAgentAnimation ) );
         _listFailed[static_cast<size_t>( agentIndex )] = SW_FALSE;
         _listTarget[static_cast<size_t>( agentIndex )] = position;
         _listLink[static_cast<size_t>( agentIndex )]   = LinkTraversal{};
