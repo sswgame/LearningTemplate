@@ -13,9 +13,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from common.app_arguments import (  # noqa: E402
-    AppArgumentError, flag, make_stage_run_command, option, read_argument_table, read_chain_stages, read_dash, read_global_variable_names, read_shipping_rejected_arguments, read_value,
-    replace_value, variable, without,
+    AppArgumentError, flag, make_stage_run_command, option, parse_argument_lines, read_argument_table, read_chain_stages, read_dash, read_global_variable_names,
+    read_shipping_rejected_arguments, read_value, replace_value, variable, without,
 )
+from common.cook_contract_config import CookContractConfig  # noqa: E402
 
 
 class AppArgumentsTest(unittest.TestCase):
@@ -39,6 +40,18 @@ class AppArgumentsTest(unittest.TestCase):
         assert read_dash(unit, 'test') == '--' and read_dash(['Bot', '-test'], 'test') == '-' and read_dash(['App', '--test-source=A/'], 'test') == '-'
         assert read_value(unit, 'test-source') == 'A/' and read_value(unit, 'test-report') is None
         assert replace_value(unit, 'test-source', 'B/', '--') == ['App', '--test', '-log-file=x', '--test-source=B/'], '두 대시 인자도 빼고 끝에 둔다'
+
+    def test_rhi_backend_arguments_are_read(self) -> None:
+        """RHI 백엔드 인자는 `SW_RHI_BACKEND_TABLE` 이 펼친다. 쓰는 구성 · 기본값은 그 #define 에서, 철자는 쿠킹 표에서 온다."""
+        text = ('SW_REGISTER_ARGUMENT( Unattended, All, false, "unattended" )\n'
+                '#define SW_REGISTER_RHI_BACKEND_ARGUMENT( Backend, ShaderFolder, Argument, CommandLineName, ... ) SW_REGISTER_ARGUMENT( Argument, All, false, CommandLineName )\n'
+                'SW_RHI_BACKEND_TABLE( SW_REGISTER_RHI_BACKEND_ARGUMENT )\n')
+        assert parse_argument_lines(text, ['dx12', 'vk']) == (('unattended', False, 'All'), ('dx12', False, 'All'), ('vk', False, 'All'))
+        with self.assertRaises(AppArgumentError):
+            parse_argument_lines(text.replace('#define SW_REGISTER_RHI_BACKEND_ARGUMENT', '#define SW_OTHER'), ['dx12'])
+        for backend in CookContractConfig.load().list_backend:
+            assert read_argument_table()[backend.command_line_name] is False, backend.command_line_name
+        assert flag(CookContractConfig.load().default_backend.command_line_name).startswith('-')
 
     def test_stage_run_command_is_the_one_drop_list(self) -> None:
         """체인 명령을 단계 묶음으로 바꾸는 곳은 하나다. 나누기 · 나누기 위치 · 셰이더 요청 기록 · 보고 · 로그를 모두 빼고 새로 준다."""
