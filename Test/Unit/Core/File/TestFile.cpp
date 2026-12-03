@@ -90,9 +90,20 @@ SW_TEST_CASE( FileTest, TrimTrailingSlashesKeepsRoots )
     SW_EXPECT_EQUAL( sw::string( "" ), sw::PathText::trimTrailingSlashes( "" ) );
     SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathText::trimTrailingSlashes( "/" ) );
     SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathText::trimTrailingSlashes( "///" ) );
+    // 드라이브 루트는 Windows 에만 있다(`PathRules::getRootLength`). POSIX 에서 `C:` 는 이름 한 구간이라 끝 구분자를 뗀다.
+#if defined( SW_PLATFORM_WINDOWS )
     SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathText::trimTrailingSlashes( "C:/" ) );
     SW_EXPECT_EQUAL( sw::string( "C:\\" ), sw::PathText::trimTrailingSlashes( "C:\\" ) );
     SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathText::trimTrailingSlashes( "C://" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathText::getFolderPart( "C:/Games/" ) );
+#elif defined( SW_PLATFORM_POSIX )
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::trimTrailingSlashes( "C:/" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::trimTrailingSlashes( "C:\\" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::trimTrailingSlashes( "C://" ) );
+    SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::getFolderPart( "C:/Games/" ) );
+#else
+    #error "Unsupported platform"
+#endif
     SW_EXPECT_EQUAL( sw::string( "C:" ), sw::PathText::trimTrailingSlashes( "C:" ) );
     SW_EXPECT_EQUAL( sw::string( "C:/Games" ), sw::PathText::trimTrailingSlashes( "C:/Games/" ) );
     SW_EXPECT_EQUAL( sw::string( "a" ), sw::PathText::trimTrailingSlashes( "a//" ) );
@@ -105,7 +116,6 @@ SW_TEST_CASE( FileTest, TrimTrailingSlashesKeepsRoots )
     SW_EXPECT_LOG( "File.JoinDiskPath" ); // 디스크 경로는 `AbsolutePath::join` 이 잇는다
     SW_EXPECT_TRUE( sw::PathText::joinPath( sw::test::makeScratchPath( "root" ).str(), "x" ).empty() );
 
-    SW_EXPECT_EQUAL( sw::string( "C:/" ), sw::PathText::getFolderPart( "C:/Games/" ) );
     SW_EXPECT_EQUAL( sw::string( "/" ), sw::PathText::getFolderPart( "/home" ) );
     SW_EXPECT_EQUAL( sw::string( "C:/Games" ), sw::PathText::getFolderPart( "C:/Games/a.txt" ) );
     SW_EXPECT_TRUE( sw::PathText::getFolderPart( "C:/" ).empty() ); // 루트의 부모는 없다 — 위로 오르는 걸음이 여기서 멈춘다

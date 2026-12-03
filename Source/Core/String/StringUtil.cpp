@@ -566,14 +566,8 @@ namespace sw
                 continue;
             }
 
-            if constexpr ( sizeof( utf16 ) == 2 )
-            {
-                StringUtilInternal::appendUTF8( result, StringUtilInternal::decodeUTF16Unit( pInput, length, position ) );
-                continue;
-            }
-
-            StringUtilInternal::appendUTF8( result, codepoint );
-            ++position;
+            // POSIX 의 4 바이트 wchar_t 에도 서로게이트가 올 수 있다(Windows 에서 온 글). 짝 없이 그대로 옮기면 UTF-8 이 아니어서 아래 단언에서 죽는다.
+            StringUtilInternal::appendUTF8( result, StringUtilInternal::decodeUTF16Unit( pInput, length, position ) );
         }
 
         SW_LOW_LEVEL_ASSERT( isValidUTF8( result.c_str() ), "Not a UTF-8 string" );
