@@ -22,20 +22,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct AndroidClipboardInternal
-        {
-            /** @brief 액티비티의 `ClipboardManager` 입니다(`getSystemService( Context.CLIPBOARD_SERVICE )`). 없으면 nullptr 입니다. */
-            static jobject findClipboardManager( const AndroidJNIScope& jni )
-            {
-                const jclass  contextC   = jni.findClass( "android/content/Context" );
-                const jobject serviceKey = jni.getStaticObjectField( contextC, jni.getStaticField( contextC, "CLIPBOARD_SERVICE", "Ljava/lang/String;" ) );
-                return jni.callObject( jni.getActivity(), jni.getMethod( contextC, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;" ), serviceKey );
-            }
-        };
-    } // namespace
-
     bool PlatformClipboard::isAvailable()
     {
         const android_app* const pApp = AndroidWindow::getApplication();
@@ -47,7 +33,7 @@ namespace sw
         outText.clear();
         // 호출마다 범위가 예외를 확인하고 빈 값을 낸다 — 예외 위에서 다음 JNI 를 부르지 않는다(CheckJNI).
         const AndroidJNIScope jni;
-        const jobject         manager = AndroidClipboardInternal::findClipboardManager( jni );
+        const jobject         manager = jni.getSystemService( "clipboard" ); // Context.CLIPBOARD_SERVICE
         const jobject         clip    = jni.callObject( manager, jni.getMethod( jni.getObjectClass( manager ), "getPrimaryClip", "()Landroid/content/ClipData;" ) );
         if ( clip == nullptr )
             return false; // 클립보드가 비었거나 앱이 포커스를 갖지 않았다(Android 10+)
@@ -67,7 +53,7 @@ namespace sw
     bool PlatformClipboard::writeText( string_view text )
     {
         const AndroidJNIScope jni;
-        const jobject         manager = AndroidClipboardInternal::findClipboardManager( jni );
+        const jobject         manager = jni.getSystemService( "clipboard" );
         if ( manager == nullptr )
         {
             SW_LOG_WARNING_ID( "AndroidClipboard.NoManager", "Android: the activity's ClipboardManager is unavailable - the text was not copied" );

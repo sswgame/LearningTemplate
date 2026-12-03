@@ -16,8 +16,9 @@ namespace sw
         {
             static constexpr jint kLocalReferenceCapacity = 16;
 
-            static pthread_key_t  s_detachKey;
-            static pthread_once_t s_detachKeyOnce;
+            static pthread_key_t        s_detachKey;
+            static pthread_once_t       s_detachKeyOnce;
+            static AndroidJNIClassTable s_classTable; ///< `cacheClassTable` 이 android_main 스레드에서 한 번 채우고, 그 뒤로는 읽기만 한다
 
             /** @brief 우리가 붙인 스레드가 끝날 때 뗀다(값은 그 JavaVM). 붙지 않은 채 끝나는 네이티브 스레드는 ART 가 멈춘다. */
             static void detachOnThreadExit( void* pVM ) { static_cast<JavaVM*>( pVM )->DetachCurrentThread(); }
@@ -38,8 +39,9 @@ namespace sw
             }
         };
 
-        pthread_key_t  AndroidJNIScopeInternal::s_detachKey     = 0;
-        pthread_once_t AndroidJNIScopeInternal::s_detachKeyOnce = PTHREAD_ONCE_INIT;
+        pthread_key_t        AndroidJNIScopeInternal::s_detachKey     = 0;
+        pthread_once_t       AndroidJNIScopeInternal::s_detachKeyOnce = PTHREAD_ONCE_INIT;
+        AndroidJNIClassTable AndroidJNIScopeInternal::s_classTable    = {};
     } // namespace
 
     AndroidJNIScope::AndroidJNIScope()
@@ -82,6 +84,43 @@ namespace sw
             return nullptr;
         const jclass found = _pEnv->FindClass( pSlashName );
         return takeException() ? nullptr : found;
+    }
+
+    void AndroidJNIScope::cacheClassTable()
+    {
+        AndroidJNIClassTable& table = AndroidJNIScopeInternal::s_classTable;
+        const AndroidJNIScope jni;
+        if ( table._context != nullptr || jni.isValid() == false )
+            return;
+        const auto findGlobal = [&jni]( const utf8* pSlashName )
+        {
+            const jclass local = jni.findClass( pSlashName );
+            return local != nullptr ? static_cast<jclass>( jni.getEnv()->NewGlobalRef( local ) ) : nullptr;
+        };
+        table._context                             = findGlobal( "android/content/Context" );
+        table._contextGetSystemService             = jni.getMethod( table._context, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;" );
+        table._inputDevice                         = findGlobal( "android/view/InputDevice" );
+        table._inputDeviceGetDeviceIds             = jni.getStaticMethod( table._inputDevice, "getDeviceIds", "()[I" );
+        table._inputDeviceGetDevice                = jni.getStaticMethod( table._inputDevice, "getDevice", "(I)Landroid/view/InputDevice;" );
+        table._inputDeviceGetSources               = jni.getMethod( table._inputDevice, "getSources", "()I" );
+        table._keyEvent                            = findGlobal( "android/view/KeyEvent" );
+        table._keyEventConstruct                   = jni.getMethod( table._keyEvent, "<init>", "(JJIIIIIIII)V" );
+        table._keyEventGetUnicodeChar              = jni.getMethod( table._keyEvent, "getUnicodeChar", "(I)I" );
+        table._powerManager                        = findGlobal( "android/os/PowerManager" );
+        table._powerManagerGetCurrentThermalStatus = jni.getMethod( table._powerManager, "getCurrentThermalStatus", "()I" ); // API 29 — 최소 API 와 같다
+        if ( jni.hadException() )
+            SW_LOG_ERROR_ID( "AndroidJNIScope.ClassTableIncomplete", "Android: looking up the JNI class table threw (logcat has the Java exception) - the calls whose IDs are missing do nothing" );
+    }
+
+    const AndroidJNIClassTable& AndroidJNIScope::getClassTable()
+    {
+        return AndroidJNIScopeInternal::s_classTable;
+    }
+
+    jobject AndroidJNIScope::getSystemService( const utf8* pServiceName ) const
+    {
+        const jstring name = newString( pServiceName );
+        return name != nullptr ? callObject( _activity, AndroidJNIScopeInternal::s_classTable._contextGetSystemService, name ) : nullptr;
     }
 
     jclass AndroidJNIScope::loadAppClass( const utf8* pDottedName ) const

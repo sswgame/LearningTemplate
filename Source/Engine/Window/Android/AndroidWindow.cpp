@@ -41,12 +41,12 @@ namespace sw
             static bool readGamepadDeviceIds( vector<int32>& outListID )
             {
                 outListID.clear();
-                const AndroidJNIScope jni;
-                const jclass          deviceC    = jni.findClass( "android/view/InputDevice" );
-                const jmethodID       getIds     = jni.getStaticMethod( deviceC, "getDeviceIds", "()[I" );
-                const jmethodID       getDevice  = jni.getStaticMethod( deviceC, "getDevice", "(I)Landroid/view/InputDevice;" );
-                const jmethodID       getSources = jni.getMethod( deviceC, "getSources", "()I" );
-                const jintArray       arrID      = static_cast<jintArray>( jni.callStaticObject( deviceC, getIds ) );
+                const AndroidJNIScope       jni;
+                const AndroidJNIClassTable& table      = AndroidJNIScope::getClassTable();
+                const jclass                deviceC    = table._inputDevice;
+                const jmethodID             getDevice  = table._inputDeviceGetDevice;
+                const jmethodID             getSources = table._inputDeviceGetSources;
+                const jintArray             arrID      = static_cast<jintArray>( jni.callStaticObject( deviceC, table._inputDeviceGetDeviceIds ) );
                 if ( arrID == nullptr || getDevice == nullptr || getSources == nullptr )
                     return false;
                 JNIEnv* const pEnv  = jni.getEnv();
@@ -75,19 +75,17 @@ namespace sw
              */
             static uint32 readKeyUnicode( AInputEvent* pEvent )
             {
-                const AndroidJNIScope jni;
-                constexpr int64       kNanosecondsPerMillisecond = 1000000;
-                const jclass          keyC                       = jni.findClass( "android/view/KeyEvent" );
-                const jmethodID       construct                  = jni.getMethod( keyC, "<init>", "(JJIIIIIIII)V" );
-                const jmethodID       getUnicode                 = jni.getMethod( keyC, "getUnicodeChar", "(I)I" );
-                const int32           metaState                  = AKeyEvent_getMetaState( pEvent );
-                const jobject         keyEvent                   = jni.newObject( keyC, construct, static_cast<jlong>( AKeyEvent_getDownTime( pEvent ) / kNanosecondsPerMillisecond ),
-                                                                                  static_cast<jlong>( AKeyEvent_getEventTime( pEvent ) / kNanosecondsPerMillisecond ), AKeyEvent_getAction( pEvent ),
-                                                                                  AKeyEvent_getKeyCode( pEvent ), AKeyEvent_getRepeatCount( pEvent ), metaState, AInputEvent_getDeviceId( pEvent ),
-                                                                                  AKeyEvent_getScanCode( pEvent ), AKeyEvent_getFlags( pEvent ), AInputEvent_getSource( pEvent ) );
-                const optional<jint>  unicode                    = jni.callInt( keyEvent, getUnicode, metaState );
-                constexpr uint32      kCombiningAccent           = 0x80000000u; // KeyCharacterMap.COMBINING_ACCENT
-                const uint32          codepoint                  = unicode.has_value() ? static_cast<uint32>( *unicode ) : 0u;
+                const AndroidJNIScope       jni;
+                constexpr int64             kNanosecondsPerMillisecond = 1000000;
+                const AndroidJNIClassTable& table                      = AndroidJNIScope::getClassTable();
+                const int32                 metaState                  = AKeyEvent_getMetaState( pEvent );
+                const jobject               keyEvent                   = jni.newObject( table._keyEvent, table._keyEventConstruct, static_cast<jlong>( AKeyEvent_getDownTime( pEvent ) / kNanosecondsPerMillisecond ),
+                                                                                        static_cast<jlong>( AKeyEvent_getEventTime( pEvent ) / kNanosecondsPerMillisecond ), AKeyEvent_getAction( pEvent ),
+                                                                                        AKeyEvent_getKeyCode( pEvent ), AKeyEvent_getRepeatCount( pEvent ), metaState, AInputEvent_getDeviceId( pEvent ),
+                                                                                        AKeyEvent_getScanCode( pEvent ), AKeyEvent_getFlags( pEvent ), AInputEvent_getSource( pEvent ) );
+                const optional<jint>        unicode                    = jni.callInt( keyEvent, table._keyEventGetUnicodeChar, metaState );
+                constexpr uint32            kCombiningAccent           = 0x80000000u; // KeyCharacterMap.COMBINING_ACCENT
+                const uint32                codepoint                  = unicode.has_value() ? static_cast<uint32>( *unicode ) : 0u;
                 return ( codepoint & kCombiningAccent ) != 0 ? 0 : codepoint;
             }
 
@@ -165,6 +163,8 @@ namespace sw
     void AndroidWindow::setApplication( android_app* pApp )
     {
         AndroidWindowInternal::s_pApp = pApp;
+        if ( pApp != nullptr )
+            AndroidJNIScope::cacheClassTable(); // 범위가 앱으로 JavaVM 을 찾으므로 앱을 정한 뒤다
     }
 
     android_app* AndroidWindow::getApplication()

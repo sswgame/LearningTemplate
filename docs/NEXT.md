@@ -56,7 +56,6 @@
 - 게임 키트: `foldStateHash` 의 틱마다 `Archive` · vector 할당, 매 틱 `hashed_string` 생성 · 이름 조회를 없앤다.
 - 에디터: 단축키 조회 40 곳 · `collectTriggeredCommands` 의 호출마다 intern 을 상수 `hashed_string` 으로, CookCache 의 입력 해시 두 번 세기, FileWatch 디스패치 할당을 없앤다. `SW_LOCKEYFORMAT` 그리기 루프 182 곳은 먼저 잰다.
 - 서버: WebSocket 보내기마다 프레임 벡터 할당 · 디코더가 받을 때마다 `erase` 하는 것을 없앤다.
-- 플랫폼: Android JNI 클래스 · 메서드 ID 캐시(키 이벤트마다 도는 `AndroidWindowInternal::readKeyUnicode` 먼저), X11 `XInternAtom` 을 창 만들 때 `XInternAtoms` 한 번으로 고친다. X11 은 Xlib 이 디스플레이마다 아톰 캐시(IntAtom.c)를 두어 같은 이름은 두 번째부터 왕복하지 않을 수 있으니 먼저 확인한다.
 - 파이썬 도구 시작 비용을 잰다(`host_platform` 의 `platform.system()` 을 고친 뒤 훅 p95 · Scripts ctest 시간).
 
 ## 6. RHI
