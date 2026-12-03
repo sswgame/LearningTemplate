@@ -38,7 +38,7 @@ namespace sw
 
     /**
      * @class SpriteComponent
-     * @brief 텍스처를 입힌 사각형을 그립니다(2D). 메시는 사각형, 머티리얼은 스프라이트 머티리얼(`sprite2d.material`)이 기본입니다.
+     * @brief 텍스처를 입힌 사각형을 그립니다(2D). 메시는 사각형이고, 머티리얼(`_materialPath`)은 씬 · 프리팹에 반드시 적는다(`validateMaterial`).
      * @details 텍스처는 그 머티리얼의 인스턴스가 덮어쓰고(`albedoMap`), 같은 (머티리얼, 텍스처)의 스프라이트는 인스턴스 하나를 나눠 쓴다.
      *          배치 키가 인스턴스라서 그래야 한 드로우로 묶인다. 유니티의 `SpriteRenderer`(스프라이트 기본 머티리얼, 텍스처는 프로퍼티 블록)와
      *          언리얼의 Paper2D(`UPaperSpriteComponent`)에 해당한다.
@@ -50,8 +50,11 @@ namespace sw
      *
      *          라이브러리. 클립의 프레임이 라벨(`SpriteClipFrame::_label`)을 적었으면 그림은 `_spriteLibraryPath` 의 라이브러리가 정한다(유니티 Sprite Library · Sprite Resolver).
      *          라이브러리를 바꾸면 같은 클립 · 같은 애니메이터가 다른 그림을 보인다. 라벨을 쓰는 클립의 아틀라스는 라이브러리의 것이다.
+     *
+     *          머티리얼. 언리얼 `UPaperSpriteComponent` · Godot `Sprite2D` 는 머티리얼이 비면 엔진 기본을 쓰지만, 여기서는 데이터에 적힌 것만 쓴다(사용자 결정).
+     *          칸은 `MeshComponent` 와 같이 써서 `PROPERTY( Required )` 를 스프라이트에만 걸 수 없으므로 읽기 검사(`REFLECT( ReadValidate )`)가 빈 값을 막는다.
      */
-    REFLECT( Category = "Rendering 2D", DisplayName = "Sprite Component", Tooltip = "2D Sprite rendering component", Meta = "Icon=Sprite" )
+    REFLECT( Category = "Rendering 2D", DisplayName = "Sprite Component", Tooltip = "2D Sprite rendering component", Meta = "Icon=Sprite", ReadValidate = validateMaterial )
     class SW_API SpriteComponent : public MeshComponent
     {
     public:
@@ -137,11 +140,12 @@ namespace sw
         /** @brief 현재 보이는 UV 사각형입니다. 클립이 있으면 그 프레임의 것, 없으면 `_uvRect` 입니다. */
         float4 getDisplayedUVRect() const;
 
+        /** @brief 머티리얼 칸(`_materialPath`)이 비었으면 오류를 적습니다(`REFLECT( ReadValidate )`). 스프라이트에는 기본 머티리얼이 없다. */
+        void validateMaterial( ValidationContext& context ) const;
+
     protected:
         /** @brief 양면 스프라이트 사각형입니다(`PrimitiveMeshBuilder::createSpriteQuad`. 어느 쪽에서 봐도 텍스처가 뒤집히지 않습니다). */
         string_view getDefaultMeshID() const override { return "Sprite"; }
-        /** @brief 스프라이트 머티리얼(투명, `sprite_2d.hlsl`)입니다. */
-        hashed_string getDefaultMaterialPath() const override;
 
     private:
         /**

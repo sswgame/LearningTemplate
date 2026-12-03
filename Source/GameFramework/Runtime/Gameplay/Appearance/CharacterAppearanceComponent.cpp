@@ -37,6 +37,7 @@
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
+#include "Engine/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 
@@ -1299,8 +1300,8 @@ namespace sw
         }
         pSprite->setClipPath( part._asset.view() );
         pSprite->setOrderInLayer( part._layer );
-        if ( part._material.empty() == false )
-            pSprite->setMaterialPath( part._material.view() );
+        // 스프라이트 머티리얼은 필수 칸이다. 부품이 고르지 않으면 엔진 스프라이트 머티리얼을 적는다(코드로 붙이는 조각이라 씬에 적을 자리가 없다).
+        pSprite->setMaterialPath( part._material.empty() ? SpriteRenderUtil::getSpriteMaterialPath().view() : part._material.view() );
         (void)pObject->addComponent<SocketBindingComponent>();
         return pObject;
     }

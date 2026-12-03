@@ -15,6 +15,7 @@
 #include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Graphics/Texture/Texture2D.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/2D/SpriteRenderUtil.h"
 
 namespace sw
@@ -201,9 +202,10 @@ namespace sw
         return pLabel != nullptr ? pLabel->_uvRect : _uvRect;
     }
 
-    hashed_string SpriteComponent::getDefaultMaterialPath() const
+    void SpriteComponent::validateMaterial( ValidationContext& context ) const
     {
-        return SpriteRenderUtil::getSpriteMaterialPath();
+        if ( getMaterialPath().empty() )
+            context.addError( "sprite material (_materialPath) is empty - sprites have no default material, write one in the scene or prefab" );
     }
 
     string_view SpriteComponent::getEffectiveTexture() const

@@ -10,7 +10,7 @@
 			                 _meshID=""
 			                 _boundsRadius="0.866"
 			                 _gpuSpinSeed="0"
-			                 _materialPath=""
+			                 _materialPath="guid:2d6b17dccbd87a37e0f38e354af67a31"
 			                 _textureName=""
 			                 _clipPath="" />
 			<BoxCollider2DComponent _localID="17134987369502387536" _localPosition="0,0,0"

@@ -29,6 +29,7 @@ namespace
             : _pObject( _manager.createGameObject( hashed_string( "Effect" ) ) )
         {
             _pSprite = _pObject->addComponent<SpriteComponent>();
+            _pSprite->setMaterialPath( "guid:2d6b17dccbd87a37e0f38e354af67a31" ); // 스프라이트 머티리얼은 필수 칸이다(sprite2d.material)
             _pSprite->setTint( SRGBColor{ 1.0f, 1.0f, 1.0f, 0.5f } );
             _pFade = _pObject->addComponent<FadeOutComponent>();
             write( "_durationSeconds", duration );

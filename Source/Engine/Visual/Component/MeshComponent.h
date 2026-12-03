@@ -100,7 +100,7 @@ namespace sw
         /** @brief 저장되는 머티리얼 에셋 경로입니다. 비어 있으면 씬 기본 머티리얼입니다. */
         hashed_string getMaterialPath() const { return _materialPath.empty() ? hashed_string{} : hashed_string( _materialPath.c_str() ); }
         /**
-         * @brief `_materialPath`(비어 있으면 타입의 기본 `getDefaultMaterialPath`)의 머티리얼을 캐시에서 잡아 등록합니다. 이미 그 경로를 잡았으면 아무것도 하지 않습니다.
+         * @brief `_materialPath` 의 머티리얼을 캐시에서 잡아 등록합니다. 이미 그 경로를 잡았으면 아무것도 하지 않습니다.
          * @details 로드는 값만 채우므로 시작(`onBeginPlay`), 씬 초기화, 프로퍼티 편집, 세터가 이 함수를 부른다(`resolveRuntimeMesh` 와 같은 역할이다).
          *          컴포넌트는 디바이스를 모르므로 디바이스 없이 잡고 GPU 업로드를 캐시에 맡긴다(`MaterialCache::requestInitialize`).
          *          새 것을 등록한 뒤에 이전 것을 해제한다. 해제하는 순간 캐시가 지울 수 있기 때문이다. 경로가 비면 런타임 지정(`setMaterial`)은 건드리지
@@ -312,8 +312,6 @@ namespace sw
     protected:
         /** @brief `_meshID` 가 비었을 때의 메시 id 입니다. 빈 문자열이면 단위 큐브입니다(`PrimitiveMeshBuilder::acquirePrimitive`). */
         virtual string_view getDefaultMeshID() const { return {}; }
-        /** @brief `_materialPath` 가 비었을 때의 머티리얼 경로입니다. 비어 있으면 씬 기본 머티리얼이며, 렌더러가 고릅니다. */
-        virtual hashed_string getDefaultMaterialPath() const { return {}; }
         /**
          * @brief 스프라이트 프레임(UV 사각형)과 색을 바꿉니다. 값이 달라졌을 때만 렌더 상태를 더티로 표시하므로, 같은 프레임을 다시 넣는 애니메이터는 비용이 없습니다.
          * @details 픽셀 스냅 단위는 그대로 둔다(픽셀 퍼펙트 카메라가 `setPixelSnapUnit` 으로 정한다).

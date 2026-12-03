@@ -147,7 +147,7 @@ namespace sw
         PROPERTY( Required )
         DataPath _impostorMaterial; ///< 식생 먼 셀의 팔면체 임포스터(`FoliageComponent`, impostor.hlsl) — 아틀라스는 메시마다 인스턴스에 싣는다
         PROPERTY( Required )
-        DataPath _spriteMaterial; ///< 스프라이트(2D) — 머티리얼 칸이 비면 쓰는 기본 머티리얼(`SpriteRenderUtil`)
+        DataPath _spriteMaterial; ///< 엔진 · 에디터가 코드로 만드는 스프라이트(월드 위젯 · 레터박스 띠 · 외형 조각 · 드롭한 텍스처)에 적는 머티리얼(`SpriteRenderUtil`). 씬의 스프라이트는 제 칸에 적는다
         PROPERTY( Required )
         DataPath _toonMaterialTemplate; ///< VRM 임포트가 MToon 재질마다 복사하는 툰 머티리얼 견본(`ToonMaterialDef`)
         PROPERTY( Required )
