@@ -57,10 +57,20 @@ namespace sw::editor
         recorder.notifyEdited( "Link Animation Graph Nodes" );
     }
 
-    void AnimationGraphEditModel::renameState( string& inoutStateName, const DocumentEditRecorder& recorder, string_view name )
+    void AnimationGraphEditModel::renameState( AnimationGraphAsset& inoutGraph, string& inoutStateName, const DocumentEditRecorder& recorder, string_view name )
     {
+        if ( inoutGraph._entryNode == inoutStateName )
+            inoutGraph._entryNode = string{ name };
         inoutStateName = string{ name };
         recorder.notifyEdited( "Rename Animation State" );
+    }
+
+    void AnimationGraphEditModel::fitEntryNode( AnimationGraphAsset& inoutGraph )
+    {
+        if ( inoutGraph._listNode.empty() )
+            inoutGraph._entryNode.clear();
+        else if ( inoutGraph.findEntryNode() == nullptr )
+            inoutGraph._entryNode = inoutGraph._listNode.front()._name;
     }
 
     void AnimationGraphEditModel::setStateLoopMode( optional<LoopMode>& inoutLoopMode, const DocumentEditRecorder& recorder, const optional<LoopMode>& loopMode )

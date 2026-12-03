@@ -355,11 +355,13 @@ namespace sw::editor
 
     void AnimationGraphPanel::updateUnreachableIssues()
     {
-        // 상태 그래프의 첫 노드가 진입이다 — 나머지는 들어오는 전환이 없으면 닿지 않는다.
-        vector<uint32> listInputNode;
-        for ( size_t index = 1; index < _graph._listNode.size(); ++index )
+        // 진입 노드(`entry`)에서 시작한다 — 나머지는 들어오는 전환이 없으면 닿지 않는다.
+        const GraphNode* pEntry = _graph.findEntryNode();
+        vector<uint32>   listInputNode;
+        for ( const GraphNode& node : _graph._listNode )
         {
-            listInputNode.push_back( _graph._listNode[index]._id );
+            if ( &node != pEntry )
+                listInputNode.push_back( node._id );
         }
         vector<EditorGraphEdge> listEdge;
         for ( const GraphLink& link : _graph._listLink )
@@ -421,6 +423,12 @@ namespace sw::editor
         link._fromNode = 1;
         link._toNode   = 2;
         _graph._listLink.push_back( link );
+        _graph._entryNode = "Idle";
+    }
+
+    void AnimationGraphPanel::fitNodeRules( AnimationGraphAsset& inoutGraph ) const
+    {
+        AnimationGraphEditModel::fitEntryNode( inoutGraph );
     }
 
     ToolAssetLoadResult AnimationGraphPanel::readGraph( string_view path, AnimationGraphAsset& outStaged ) const
@@ -459,6 +467,7 @@ namespace sw::editor
         const uint32 nodeID   = n._id;
         const float2 position = n._position;
         _graph._listNode.push_back( std::move( n ) );
+        fitNodeRules( _graph ); // 빈 그래프에 더한 첫 노드가 진입이 된다
         placeNewNode( nodeID, position );
         return nodeID;
     }
@@ -658,7 +667,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationGraph", "StateClipTip" ) );
         const bool bStateNameCommitted = ImGui::IsItemDeactivatedAfterEdit() && _nameEditBuffer.empty() == false && _nameEditBuffer != pNode->_name;
         if ( bStateNameCommitted )
-            AnimationGraphEditModel::renameState( pNode->_name, getDocumentEditRecorder(), _nameEditBuffer );
+            AnimationGraphEditModel::renameState( _graph, pNode->_name, getDocumentEditRecorder(), _nameEditBuffer );
         ImGui::TextUnformatted( "Loop" );
         ImGui::SameLine();
         EditorWidth::fill().applyToNextItem();

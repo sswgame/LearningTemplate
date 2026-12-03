@@ -305,11 +305,16 @@ namespace sw
             context.addError( "AnimationGraphAsset.AnimationGraphExpectedAnimationGraphAsset", "expected an <AnimationGraphAsset> root element" );
             return false;
         }
-        bool bValid = XMLReadUtil::hasOnlyKnownNames( root, {}, { "parameters", "nodes", "links", "bone_masks", "layers", "comments" }, context );
-        bValid      = parseParameters( root, context ) && bValid;
-        bValid      = loadNodes( root, context ) && bValid;
-        bValid      = parseLinks( root, context ) && bValid;
-        bValid      = parseComments( root, context ) && bValid;
+        bool             bValid = XMLReadUtil::hasOnlyKnownNames( root, { "entry" }, { "parameters", "nodes", "links", "bone_masks", "layers", "comments" }, context );
+        optional<string> entry;
+        bValid     = root.readAttribute( "entry", Requirement::Optional, entry, context ) && bValid;
+        _entryNode = entry.value_or( string{} );
+        bValid     = parseParameters( root, context ) && bValid;
+        // 진입 대조는 노드가 다 읽힌 뒤에만 한다(깨진 노드를 가리키면 같은 원인이 두 번 나온다).
+        const bool bNodesValid = loadNodes( root, context );
+        bValid                 = bNodesValid && ( validateEntryNode( context ) && bValid );
+        bValid                 = parseLinks( root, context ) && bValid;
+        bValid                 = parseComments( root, context ) && bValid;
         if ( parseLayers( root, context ) == false )
             bValid = false;
         // 이름 대조는 나머지가 다 읽힌 뒤에만 한다(깨진 노드 · 링크의 이름까지 알리면 같은 원인이 두 번 나온다).
@@ -398,6 +403,21 @@ namespace sw
             }
         }
         return bValid;
+    }
+
+    bool AnimationGraphAsset::validateEntryNode( ValidationContext& context ) const
+    {
+        if ( _entryNode.empty() )
+        {
+            if ( _listNode.empty() )
+                return true;
+            context.addError( "AnimationGraphAsset.EntryMissing", "the graph has nodes but the root has no 'entry' attribute naming the entry node" );
+            return false;
+        }
+        if ( findNodeByName( _entryNode ) != nullptr )
+            return true;
+        context.addError( "AnimationGraphAsset.EntryUnknown", "entry '%#' is not a node of this graph", _entryNode.c_str() );
+        return false;
     }
 
     bool AnimationGraphAsset::loadNodes( const XMLNode& root, ValidationContext& context )
@@ -505,6 +525,7 @@ namespace sw
         _listBoneMask.clear();
         _listLayer.clear();
         _listComment.clear();
+        _entryNode.clear();
         _baseID.clear();
     }
 
@@ -793,6 +814,8 @@ namespace sw
     {
         XMLDocument   doc;
         const XMLNode root = doc.appendRoot( "AnimationGraphAsset" );
+        if ( _entryNode.empty() == false )
+            root.appendAttribute( "entry", string_view{ _entryNode } );
 
         if ( _listParameter.empty() == false )
         {
@@ -862,22 +885,7 @@ namespace sw
 
     const AnimationGraphNode* AnimationGraphAsset::findEntryNode() const
     {
-        for ( const AnimationGraphNode& node : _listNode )
-        {
-            bool bHasIncoming = false;
-            for ( const AnimationGraphLink& link : _listLink )
-            {
-                if ( link._toNode != node._id )
-                    continue;
-                bHasIncoming = true;
-                break;
-            }
-            if ( bHasIncoming == false )
-                return &node;
-        }
-        if ( _listNode.empty() )
-            return nullptr;
-        return &_listNode.front();
+        return findNodeByName( _entryNode );
     }
 
     const AnimationGraphLink* AnimationGraphAsset::findFinishLink( uint32 fromNodeID ) const

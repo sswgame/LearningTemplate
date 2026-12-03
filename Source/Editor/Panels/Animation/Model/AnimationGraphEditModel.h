@@ -44,8 +44,13 @@ namespace sw::editor
         static void commitNodeAdded( const DocumentEditRecorder& recorder );
         /** @brief 링크 @p link 를 더하고 "Link Animation Graph Nodes" 로 알립니다. */
         static void addLink( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationGraphLink& link );
-        /** @brief 상태 이름을 @p name 으로 바꾸고 "Rename Animation State" 로 알립니다. */
-        static void renameState( string& inoutStateName, const DocumentEditRecorder& recorder, string_view name );
+        /** @brief @p inoutGraph 의 상태 이름 @p inoutStateName 을 @p name 으로 바꾸고 "Rename Animation State" 로 알립니다. 진입 노드였으면 `entry` 도 따라간다. */
+        static void renameState( AnimationGraphAsset& inoutGraph, string& inoutStateName, const DocumentEditRecorder& recorder, string_view name );
+        /**
+         * @brief 노드를 더하거나 뺀 뒤 진입 노드(`entry`)가 있는 노드를 가리키게 맞춥니다. 노드가 없으면 비우고, 가리키던 노드가 없으면 첫 노드로 적습니다.
+         * @details 빈 그래프에 처음 더한 노드, 진입 노드를 지운 뒤, 복사 조각이 여기를 지난다. 저장 · 되돌리기 글이 진입 검사(`AnimationGraphAsset::validateEntryNode`)를 지나게 한다.
+         */
+        static void fitEntryNode( AnimationGraphAsset& inoutGraph );
         /** @brief 상태의 반복(비면 클립을 따른다)을 정하고 "Edit Animation State" 로 알립니다. */
         static void setStateLoopMode( optional<LoopMode>& inoutLoopMode, const DocumentEditRecorder& recorder, const optional<LoopMode>& loopMode );
         /** @brief 포즈 노드 칸을 @p edited 로 바꾸고 "Edit Animation Pose Node" 로 알립니다(계약 검사는 부른 쪽이 먼저 했다). */

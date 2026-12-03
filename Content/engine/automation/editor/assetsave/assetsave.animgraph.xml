@@ -1,5 +1,5 @@
 <?asset guid="11b166264db4bb0aaed890d67da418b9"?>
-<AnimationGraphAsset>
+<AnimationGraphAsset entry="Idle">
 	<nodes>
 		<node id="1" name="Idle" x="40" y="80" loopMode="Loop" />
 		<node id="2" name="Walk" x="280" y="80" loopMode="Loop" />

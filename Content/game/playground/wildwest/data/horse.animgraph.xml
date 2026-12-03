@@ -6,7 +6,7 @@
   표본 범위(0 ~ 4)를 벗어난 값은 가장자리 표본으로 잘린다. 말 모델(Quaternius Farm Animals, CC0)에는 Trot · Canter 가 없어
   Gait 2 · 3 은 Walk 와 Run 사이에서 섞인다. 클립 이름은 임포트가 붙인 접두어(armature_)를 가진다.
 -->
-<AnimationGraphAsset>
+<AnimationGraphAsset entry="Gait">
 	<parameters>
 		<parameter name="Gait" kind="Float" />
 	</parameters>

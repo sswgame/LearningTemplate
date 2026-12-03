@@ -278,7 +278,9 @@ namespace sw
         vector<AnimationBoneMaskDef>    _listBoneMask; /**< 본 마스크 목록입니다(XML "bone_masks"). 레이어가 이름으로 가리킵니다. */
         vector<AnimationGraphLayerDef>  _listLayer;    /**< 레이어 목록입니다(XML "layers"). 적은 순서대로 얹습니다. */
         vector<GraphCommentBox>         _listComment;  /**< 그래프 에디터의 주석 상자입니다(XML "comments", 선택 — 실행에는 쓰지 않는다). */
-        string                          _baseID;       /**< 부모 그래프의 에셋 id 입니다(XML "_base"). 목록은 펼친 값이고, 저장이 부모와 다른 칸만 쓴다. */
+        /** @brief 진입 노드 이름입니다(루트 XML "entry"). 노드가 있으면 필수이고 있는 노드를 가리켜야 한다(언리얼 AnimGraph Entry · Godot AnimationTree start node 자리). */
+        string _entryNode;
+        string _baseID; /**< 부모 그래프의 에셋 id 입니다(XML "_base"). 목록은 펼친 값이고, 저장이 부모와 다른 칸만 쓴다. */
         /** @brief 이 에셋 종류입니다(등록은 `AnimationGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "AnimationGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
@@ -301,7 +303,7 @@ namespace sw
         const AnimationGraphNode* findNode( uint32 nodeID ) const;
         /** @brief 이름으로 노드를 찾습니다. */
         const AnimationGraphNode* findNodeByName( string_view name ) const;
-        /** @brief 진입 노드(들어오는 링크가 없는 첫 노드, 없으면 목록 앞)를 반환합니다. */
+        /** @brief 진입 노드(`_entryNode` 이름의 노드)를 반환합니다. 노드가 없는 그래프면 nullptr 입니다. */
         const AnimationGraphNode* findEntryNode() const;
         /** @brief 조건 없는 첫 나가는 링크("끝나면 다음")입니다. 없으면 nullptr 입니다. */
         const AnimationGraphLink* findFinishLink( uint32 fromNodeID ) const;
@@ -374,6 +376,8 @@ namespace sw
         [[nodiscard]] bool validateParameterUses( ValidationContext& context ) const;
         /** @brief 노드 id 가 겹치거나, 링크 id 가 겹치거나, 링크가 없는 노드를 가리키면 @p context 에 오류를 적고 false 입니다(차이 파일이 부모와 어긋난 것이 여기서 드러난다). */
         [[nodiscard]] bool validateGraphIDs( ValidationContext& context ) const;
+        /** @brief 노드가 있는데 "entry" 가 비었거나, "entry" 가 없는 노드를 가리키면 @p context 에 오류를 적고 false 입니다. 들어오는 링크로 추정하지 않는다. */
+        [[nodiscard]] bool validateEntryNode( ValidationContext& context ) const;
         /**
          * @brief 이미 파싱된 XML 루트에서 노드와 링크를 읽습니다. 모르는 조건 표기나 잘못된 블렌드 스페이스면 false 를 반환합니다.
          * @details 그래프 판정은 문맥 하나(출처 이름 @p sourceLabel)에 적고 읽기 끝에서 낸다.

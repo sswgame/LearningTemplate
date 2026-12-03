@@ -290,7 +290,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )
 SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet )
 {
     AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"WaveMirrored\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Wave</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"WaveMirrored\"><nodes><node id=\"1\" name=\"WaveMirrored\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Wave</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     const Util::SingleClipSource clipSource( hashed_string( "Wave" ), 1.0f );
     AnimationPoseNodeSet         poseNodes;
     SW_REQUIRE_TRUE( poseNodes.rebuild( graph, clipSource ) );
@@ -352,7 +352,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 SW_TEST_CASE( AnimationPoseNodeTest, GraphMontageStateAdvancesSections )
 {
     AnimationGraphAsset graph;
-    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Done\" kind=\"Bool\"/></parameters><nodes><node id=\"1\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Reload\"><parameters><parameter name=\"Done\" kind=\"Bool\"/></parameters><nodes><node id=\"1\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
                                                  "<section name=\"Start\" start=\"0\" next=\"Loop\"/>"
                                                  "<section name=\"Loop\" start=\"0.5\" next=\"Loop\" branch_param=\"Done\" branch=\"End\"/>"
                                                  "<section name=\"End\" start=\"1\"/>"
@@ -439,6 +439,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
         node._name               = typeName.c_str();
         node._id                 = 1;
         node._poseNode           = def;
+        graph._entryNode         = node._name;
         graph.declareParameter( def._weightParameter, AnimationParameterKind::Float );
         for ( const AnimationMontageSection& section : def._listSection )
         {
