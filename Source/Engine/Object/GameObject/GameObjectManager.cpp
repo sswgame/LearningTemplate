@@ -39,6 +39,7 @@
 #include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Reflection/TypeRegistry.h"
 
@@ -50,6 +51,27 @@ namespace sw
         constexpr bool intersects( const SceneDataKindSet& left, const SceneDataKindSet& right )
         {
             return left.intersect( right ).isEmpty() == false;
+        }
+
+        /** @brief 프레임 단계 하나와 그 본문입니다. 표는 본문이 private 이라 `GameObjectManager::update` 안에 둔다. */
+        struct SceneFrameStepBody
+        {
+            SceneFrameStep _step;
+            void ( GameObjectManager::*_pfnRun )( float32 );
+        };
+
+        /** @brief 단계 표가 열거자마다 한 칸씩 열거자 순서대로 들었으면 true 입니다. 칸이 빠지거나 차례가 바뀌면 `update` 의 `static_assert` 가 막는다. */
+        template <size_t N>
+        constexpr bool isFrameStepTableInOrder( const SceneFrameStepBody ( &arrBody )[N] )
+        {
+            if ( N != static_cast<size_t>( SceneFrameStep::Count ) )
+                return false;
+            for ( size_t index = 0; index < N; ++index )
+            {
+                if ( arrBody[index]._step != static_cast<SceneFrameStep>( index ) )
+                    return false;
+            }
+            return true;
         }
     } // namespace
 
@@ -366,7 +388,7 @@ namespace sw
             if ( registration._completeStep <= registration._frameStep )
             {
                 SW_LOG_ERROR_ID( "GameObjectManager.FrameJobCompleteStep", "Scene service '%#' completes its frame job at step %# which is not after its update step %# - the job would be waited a frame late",
-                                 pName, getSceneFrameStepName( registration._completeStep ), getSceneFrameStepName( registration._frameStep ) );
+                                 pName, getEnumName( registration._completeStep ), getEnumName( registration._frameStep ) );
                 continue;
             }
             for ( size_t otherIndex = serviceIndex + 1; otherIndex < _pState->_listSceneSubsystem.size(); ++otherIndex )
@@ -388,7 +410,7 @@ namespace sw
                 if ( otherIndex == serviceIndex || ( bAfterLaunch == false && bInsideWindow == false ) || other._updateAccess.hasConflictWith( registration._jobAccess ) == false )
                     continue;
                 SW_LOG_ERROR_ID( "GameObjectManager.ServiceUpdateDuringFrameJob", "Scene service '%#' updates at step %# while the frame job of '%#' runs with conflicting scene data access - move the update or the job's completion step",
-                                 _pState->_listSceneSubsystem[otherIndex]._pService->getSubsystemName(), getSceneFrameStepName( other._frameStep ), pName );
+                                 _pState->_listSceneSubsystem[otherIndex]._pService->getSubsystemName(), getEnumName( other._frameStep ), pName );
             }
         }
     }
@@ -1021,7 +1043,7 @@ namespace sw
             if ( conflictKind == SceneDataKind::Count )
                 continue;
             SW_LOG_ERROR_ID( "FrameSystem.AccessOrder", "Frame system '%#' is rejected: it writes %# but the attached system '%#' reads it and would run first (attach the writer before the reader)",
-                             key.c_str(), getSceneDataKindName( conflictKind ), entry._key.c_str() );
+                             key.c_str(), getEnumName( conflictKind ), entry._key.c_str() );
             return false;
         }
         _listFrameSystem.push_back( FrameSystemEntry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), __func__, __FILE__, __LINE__ ) } );
@@ -1129,15 +1151,36 @@ namespace sw
         ++_updateCount;
         if ( deltaTime > 0.0f )
             ++_runningUpdateCount;
-        // 순서는 표 하나가 갖는다(`SceneFrameStepList.xxx`).
-        // 단계마다 본문 뒤에 그 단계에 등록한 씬 서브시스템을 부른다 — 본문이 부르게 두면 부르지 않는 단계에 등록한 서비스가 조용히 돌지 않는다.
-        // 본문 앞에는 이 단계에서 마치기로 한 서비스의 프레임 일을 마친다(워커 일 결과를 쓴다) — 본문(트랜스폼 펼치기 등)이 그 결과를 본다.
-#define SW_SCENE_FRAME_STEP( Name )                     \
-    completeSceneSubsystemJobs( SceneFrameStep::Name ); \
-    runFrameStep##Name( deltaTime );                    \
-    updateSceneSubsystems( SceneFrameStep::Name, deltaTime );
-#include "Engine/Object/GameObject/Tick/SceneFrameStepList.xxx"
-#undef SW_SCENE_FRAME_STEP
+        // 순서는 `SceneFrameStep` 의 열거자 순서이고, 표가 어긋나면 아래 static_assert 가 막는다.
+        static constexpr SceneFrameStepBody kArrFrameStepBody[] = {
+            {   SceneFrameStep::MainThreadTasks,    &GameObjectManager::runFrameStepMainThreadTasks},
+            {           SceneFrameStep::Destroy,            &GameObjectManager::runFrameStepDestroy},
+            {             SceneFrameStep::Merge,              &GameObjectManager::runFrameStepMerge},
+            {         SceneFrameStep::BeginPlay,          &GameObjectManager::runFrameStepBeginPlay},
+            {      SceneFrameStep::AssetArrival,       &GameObjectManager::runFrameStepAssetArrival},
+            {      SceneFrameStep::FrameSystems,       &GameObjectManager::runFrameStepFrameSystems},
+            {    SceneFrameStep::TickPrePhysics,     &GameObjectManager::runFrameStepTickPrePhysics},
+            {   SceneFrameStep::ApplyPrePhysics,    &GameObjectManager::runFrameStepApplyPrePhysics},
+            {        SceneFrameStep::Navigation,         &GameObjectManager::runFrameStepNavigation},
+            {         SceneFrameStep::Animation,          &GameObjectManager::runFrameStepAnimation},
+            {SceneFrameStep::FlushPostAnimation, &GameObjectManager::runFrameStepFlushPostAnimation},
+            {           SceneFrameStep::Physics,            &GameObjectManager::runFrameStepPhysics},
+            {  SceneFrameStep::FlushPostPhysics,   &GameObjectManager::runFrameStepFlushPostPhysics},
+            {      SceneFrameStep::SpatialIndex,       &GameObjectManager::runFrameStepSpatialIndex},
+            {   SceneFrameStep::TickPostPhysics,    &GameObjectManager::runFrameStepTickPostPhysics},
+            {  SceneFrameStep::ApplyPostPhysics,   &GameObjectManager::runFrameStepApplyPostPhysics},
+            {          SceneFrameStep::FlushEnd,           &GameObjectManager::runFrameStepFlushEnd},
+            {       SceneFrameStep::DestroyPost,        &GameObjectManager::runFrameStepDestroyPost},
+        };
+        static_assert( isFrameStepTableInOrder( kArrFrameStepBody ), "kArrFrameStepBody must hold one body per SceneFrameStep in enumerator order" );
+        // 단계마다 본문 뒤에 그 단계에 등록한 씬 서브시스템을 부른다. 본문이 부르게 두면 부르지 않는 단계에 등록한 서비스가 조용히 돌지 않는다.
+        // 본문 앞에는 이 단계에서 마치기로 한 서비스의 프레임 일을 마친다(워커 일 결과를 쓴다). 본문(트랜스폼 펼치기 등)이 그 결과를 본다.
+        for ( const SceneFrameStepBody& body : kArrFrameStepBody )
+        {
+            completeSceneSubsystemJobs( body._step );
+            ( this->*body._pfnRun )( deltaTime );
+            updateSceneSubsystems( body._step, deltaTime );
+        }
     }
 
     void GameObjectManager::runFrameStepMainThreadTasks( float32 /*deltaTime*/ )
@@ -1350,17 +1393,6 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Scene.tick.destroyPost" );
         processDeferredDestruction();
         // 놓은 오브젝트의 기록을 거두는 서비스(`PrefabInstanceRegistrySubsystem`)가 이 본문 뒤에 돈다 — 파괴를 처리한 뒤라야 무엇이 없어졌는지 안다.
-    }
-
-    const utf8* getSceneFrameStepName( SceneFrameStep step )
-    {
-        static constexpr const utf8* kArrName[] = {
-#define SW_SCENE_FRAME_STEP( Name ) #Name,
-#include "Engine/Object/GameObject/Tick/SceneFrameStepList.xxx"
-#undef SW_SCENE_FRAME_STEP
-        };
-        const uint32 index = static_cast<uint32>( step );
-        return index < static_cast<uint32>( SceneFrameStep::Count ) ? kArrName[index] : "Unknown";
     }
 
     uint32 GameObjectManager::applyTransformBatch( const SceneTransformWrite* pWrite, uint32 count )

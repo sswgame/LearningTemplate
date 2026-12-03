@@ -8,7 +8,7 @@
  *          서브시스템은 서브시스템(`Subsystem`)이고 매니저의 씬 범위(`SubsystemCollection`)가 소유한다 — 엔진 범위가 부모라 씬 범위에서 엔진 서브시스템도 찾는다.
  *          - 순서: 서브시스템이 선언한 의존(`getSubsystemDependencies`)으로 위상 정렬한 순서로 세우고(초기화), 같은 단계의 갱신도 그 순서로 돈다.
  *            매니저가 소멸하면 역순으로 내리고 지운다.
- *          - 갱신: 매니저가 등록 줄의 단계(`SceneFrameStepList.xxx` 의 한 줄)에서 `update` 를 부릅니다(게임 스레드). 등록 줄은 `update` 가 읽고 쓰는 씬 데이터
+ *          - 갱신: 매니저가 등록 줄의 단계(`SceneFrameStep` 의 열거자 하나)에서 `update` 를 부릅니다(게임 스레드). 등록 줄은 `update` 가 읽고 쓰는 씬 데이터
  *            (`SceneFrameAccess`)를 반드시 적는다 — 매니저는 그 선언을 다른 서브시스템의 넘긴 일(아래)과 견주어, 일이 도는 사이에 겹치는 데이터를 고치는 갱신을 만들 때 오류로 알린다.
  *          - 프레임 일: `update` 가 워커에 넘긴 일(`SW_SCENE_SUBSYSTEM_WITH_FRAME_JOB`)은 등록 줄의 마치는 단계 본문 앞에서 `completeFrameJob` 이 기다리고 결과를 씁니다.
  *            그 사이 단계들(`update` 단계 끝 ~ 마치는 단계 앞)은 일과 겹쳐 돕니다. 일이 그 사이에 읽고 쓰는 씬 데이터는 등록 줄의 접근(`SceneFrameAccess`)이 말하고,

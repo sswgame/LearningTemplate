@@ -1,6 +1,6 @@
 /**
  * @file SceneFrameAccess.h
- * @brief 프레임 시스템(`ISceneFrameSystem`)이 씬 데이터의 어떤 종류를 읽고 쓰는지 말하는 선언의 형식입니다. 종류는 표(`SceneDataKindList.xxx`)의 줄입니다.
+ * @brief 프레임 시스템(`ISceneFrameSystem`)이 씬 데이터의 어떤 종류를 읽고 쓰는지 말하는 선언의 형식입니다. 종류는 `SceneDataKind` 의 열거자입니다.
  * @details 프레임 시스템은 붙인 순서가 의미입니다(겹치는 접근은 그 순서로 돈다). 그 순서가 뜻을 갖는 곳(쓰는 시스템이 먼저, 읽는 시스템이 나중)을 코드로 말하는 것이 이 선언이고,
  *          `GameObjectManager::addFrameSystem` 이 읽는 시스템 뒤에 쓰는 시스템을 붙이는 등록을 거절합니다. 같은 선언이 나중에 시스템을 병렬로 돌릴 때
  *          "서로 겹치는 접근이 없는 것끼리만 같이 돈다" 의 입력입니다(`FrameSystemParallelPlan` 이 파도로 묶고 `runFrameStepFrameSystems` 가 병렬 시스템(`ISceneParallelFrameSystem`)을 워커로 보낸다 — 워커에서 돌지는 선언이 아니라 서명이 정한다).
@@ -11,35 +11,37 @@
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 
+#include "Engine/Reflection/ReflectionEnumMacros.h"
+
 #include <initializer_list>
 
 namespace sw
 {
-    /** @brief 프레임 시스템이 읽고 쓰는 씬 데이터의 종류입니다. 값은 표의 줄 순서입니다. */
+    /**
+     * @brief 프레임 시스템이 읽고 쓰는 씬 데이터의 종류입니다. 이름은 `getEnumName` 으로 읽습니다.
+     * @details 시스템 사이의 의존을 말하는 거친 단위입니다. "이 데이터를 쓰는 시스템이 먼저 돌아야 읽는 시스템이 맞는 값을 본다" 가 말이 되는 덩어리로 자릅니다.
+     *          컴포넌트 안에서만 쓰는 값(정의 에셋 · 자기 상태)과 엔진 밖의 입력(`InputSubsystem` · `UISubsystem`)은 종류가 아닙니다.
+     *          새 종류는 아무 시스템도 건드리지 않는 것으로 시작하므로, 그 종류를 읽거나 쓰는 기존 시스템의 `getFrameAccess` 는 종류를 더한 사람이 고칩니다.
+     *          언리얼 Mass 프로세서의 fragment 읽기 · 쓰기 요구, 유니티 잡 시스템의 읽기 전용 · 읽기 쓰기 접근과 같은 자리입니다.
+     */
+    ENUM()
     enum class SceneDataKind : uint8
     {
-#define SW_SCENE_DATA_KIND( Name ) Name,
-#include "Engine/Object/GameObject/Tick/SceneDataKindList.xxx"
-#undef SW_SCENE_DATA_KIND
+        Structure,     ///< 오브젝트 · 컴포넌트의 생성 · 파괴와 등록부(`ComponentRegistry`). 만들고 지우거나 목록을 훑는 일
+        Transform,     ///< 씬 컴포넌트의 로컬 · 월드 자리(읽기 · `setWorldTransform` 같은 쓰기)
+        AnimatorState, ///< 애니메이터의 재생 상태(재생할 클립 · 속도 · 시각 · 워프 목표 · 외부 알림 입력). 포즈 자체는 `Animation` 단계가 만든다
+        ControlIntent, ///< 폰의 이번 틱 의도 · 조종 회전 · 빙의 관계
+        Navigation,    ///< 내비게이션 에이전트의 목적지 · 이동 상태 · 속도
+        SpatialIndex,  ///< 씬 공간 색인의 격자(`SceneSpatialGridSubsystem`). 항목을 가진 컴포넌트가 올리고 빼며, 읽는 쪽은 질의만 한다
+        HitRecord,     ///< 서버 근접 스윕 기록 장부(`MeleeSweepHistory`)
         Count
     };
-
-    /** @brief 종류 이름(표의 식별자)입니다. 범위 밖이면 "Unknown" 입니다. */
-    constexpr const utf8* getSceneDataKindName( SceneDataKind kind )
-    {
-        constexpr auto kArrName = makeKeyedEnumTable<SceneDataKind, const utf8*>( {
-#define SW_SCENE_DATA_KIND( Name ) { SceneDataKind::Name, #Name },
-#include "Engine/Object/GameObject/Tick/SceneDataKindList.xxx"
-#undef SW_SCENE_DATA_KIND
-        } );
-        return kind < SceneDataKind::Count ? kArrName[kind] : "Unknown";
-    }
 
     /** @brief `SceneDataKind` 의 집합입니다(비트 하나가 종류 하나). */
     class SceneDataKindSet
     {
     public:
-        static_assert( static_cast<uint32>( SceneDataKind::Count ) <= 64, "SceneDataKindSet holds 64 kinds - widen _bits before adding a 65th line to SceneDataKindList.xxx" );
+        static_assert( static_cast<uint32>( SceneDataKind::Count ) <= 64, "SceneDataKindSet holds 64 kinds - widen _bits before adding a 65th SceneDataKind" );
 
         constexpr SceneDataKindSet()
             : _bits{ 0 }
