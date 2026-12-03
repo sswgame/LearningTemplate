@@ -196,16 +196,16 @@ DZN_MESON_OPTIONS = ('-Dvulkan-drivers=microsoft-experimental -Dgallium-drivers=
 
 
 def scenario_env(run, display):
+    # 검증 층(VK_LAYER_KHRONOS_validation)은 드라이버와 상관없이 같은 sudo 없는 사본을 쓴다 — 한쪽에만 주면 다른 쪽 체인이 "검증 층 없음" 경고로 진다.
+    layer_libs = f'{HOME}/lt-deps/vl/usr/lib/x86_64-linux-gnu'
+    env = dict(os.environ, PATH=PATH_LINUX, DISPLAY=f':{display}', VK_ADD_LAYER_PATH=f'{HOME}/lt-deps/vl/usr/share/vulkan/explicit_layer.d')
     if run.gpu == 'dzn':
         # dzn 은 libxcb-keysyms 등 시스템에 없는 xcb 라이브러리를 ~/lt-deps/dzn/root 에서 찾는다 — 빠지면 ICD 가 조용히 안 올라와 로더 확장 5 개만 보인다.
-        env = dict(os.environ, PATH=PATH_LINUX, DISPLAY=f':{display}', GALLIUM_DRIVER='d3d12',
-                   VK_ICD_FILENAMES=f'{DZN}/install/share/vulkan/icd.d/dzn_icd.x86_64.json',
-                   LD_LIBRARY_PATH=f'/usr/lib/wsl/lib:{DZN}/root/usr/lib/x86_64-linux-gnu')
+        env.update(GALLIUM_DRIVER='d3d12', VK_ICD_FILENAMES=f'{DZN}/install/share/vulkan/icd.d/dzn_icd.x86_64.json',
+                   LD_LIBRARY_PATH=f'/usr/lib/wsl/lib:{DZN}/root/usr/lib/x86_64-linux-gnu:{layer_libs}')
     else:
-        env = dict(os.environ, PATH=PATH_LINUX, DISPLAY=f':{display}', LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe',
-                   VK_ICD_FILENAMES='/usr/share/vulkan/icd.d/lvp_icd.json',
-                   VK_ADD_LAYER_PATH=f'{HOME}/lt-deps/vl/usr/share/vulkan/explicit_layer.d',
-                   LD_LIBRARY_PATH=f'{HOME}/lt-deps/vl/usr/lib/x86_64-linux-gnu')
+        env.update(LIBGL_ALWAYS_SOFTWARE='1', GALLIUM_DRIVER='llvmpipe', VK_ICD_FILENAMES='/usr/share/vulkan/icd.d/lvp_icd.json',
+                   LD_LIBRARY_PATH=layer_libs)
     env.pop('WAYLAND_DISPLAY', None)
     return env
 

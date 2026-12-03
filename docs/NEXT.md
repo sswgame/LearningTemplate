@@ -2,6 +2,46 @@
 
 할 일 · 계획만 둔다. 한 줄은 "무엇을 한다" 하나다. 끝난 줄은 지우고(기록은 git), 까닭 · 배경 · 끝난 일 설명은 커밋 본문에 쓴다. 규칙 · 결정은 `docs/agents/`, 절차는 스킬(`preflight` · `linux-verify` · `scenario-debug`)에 둔다.
 
+## 0. 구조 개편(사용자 요청 2026-12-04)
+
+목표: 최상위를 `Core` · `Foundation`(새 층: 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들) · `Engine` · `Game`(GameFramework + Games) · `Editor` · `Dev`(EngineDev + DevTools + GF/Developer) · `Host`(App · Server · ModuleManager · ModuleAPI) · `Programs` 로 나눈다. 높이(Core → Foundation → Engine → Game → Host)와 종류(Runtime → Dev → Editor) 두 축이고, 한 칸은 높이 · 종류가 같거나 낮은 칸만 include 한다. 배포에는 Runtime 만 든다. Dev 기능은 배포에 들지 않는 DLL 로 두고 데코레이터 · 관찰자로 붙으며 핫 리로드된다(Web 은 정적 링크). 반사는 Foundation 위 모든 층이 쓴다. 단계마다 그 단계가 옮기는 파일의 이름(함수 · 변수 · 형식 · 매크로 · 설정 키)도 고친다. 반사가 Core 에 못 드는 까닭은 ReflectionParser 가 Core STATIC 을 링크하기 때문이다.
+
+가. 규칙 먼저
+- 규칙 줄을 새 방향으로 고친다: CppStyle.md:181(반사를 Core 로 내리지 않는다) · CppStyle.md:22(에디터 쪽 개발 코드를 Dev 모듈로 나누지 않는다) · TargetLayers.toml 의 devtools 가드, NamingCpp 에 층 낱말 · 잠금 접미 · 알림 수신 꼬리 · RAII 이름 · `…Util` 정본 · `…Runtime` 금지 · `Service` 줄을 더한다.
+- 층 격자 데이터(Config/Rules/Layers 에 새 LayerGrid.toml, 경로 접두 → 높이 · 종류)와 lint `layer-grid` 를 세우고 지금 어긋남을 기준선으로 둔다.
+- lint `dev-macros`: Dev · Editor 밖의 `#if SW_SHIPPING`(157 줄) · `kShipping` · `SW_DEV_ONLY_FUNCTION`(68) 을 파일별 기준선으로 두고 늘면 진다.
+- 배포 링크 검사: Shipping 링크 폐쇄에 Dev · Editor 종류 타깃이 있으면 configure 를 멈추고, `shipping_check.py` 가 Dev 등록 이름을 바이너리에서 훑는다.
+
+나. 이름 겹침 풀기와 Foundation 층
+- `Core/Foundation` · `Engine/Foundation` 폴더와 Engine pch `Foundation.h` 의 이름을 바꾸고, 주석의 "Foundation 층(바닥)" 을 고친다(ReflectionParser · `Scripts/scaffold` 의 경로 문자열 포함).
+- 새 Foundation 폴더(Source 바로 아래) 뼈대(CMakeLists · 층 표 · 가드 · pch · 테스트 뿌리)를 세운다.
+- Compression(9) · Network(소스 83 · 테스트 37, ws2_32 포함) · File 의 AsyncIO 묶음(약 13)을 Foundation 으로 옮긴다.
+- TypeRegistry 를 서브시스템 조회 대신 Foundation 이 가진 칸으로 찾게 하고(11 곳), EngineMinimal 의존 13 곳 · 프로파일 구간 2 곳을 끊고, ComponentHandle · GameObjectHandle 을 내린 뒤 반사 몸통 약 50 파일을 옮긴다. Foundation 반사 생성 단계를 둔다.
+- Foundation 으로 간 열거(CompressionCodecKind · Net 3 · AsyncIO 2)를 `ENUM()` 으로 바꾸고 손 switch · `CoreEnumReflectionInternal` 손 등록을 지운다. ShutdownSignal 구현 구역을 떼어 옮기고 ShutdownCause 도 바꾼다.
+- Engine 층 안 순환 5 곳과 파일 단위 층 예외 25 개를 끊고, 파서가 여는 Engine 헤더 허용 23 개를 지운다.
+
+다. 최상위 이동(폴더별 병렬)
+- GameFramework · Games → `Game`, EngineDev · DevTools · GF/Developer → `Dev`, App · Server · ModuleManager · ModuleAPI → `Host` 로 `move-source` 로 옮기고 Config 경로를 손으로 고친다.
+- 내보내기 매크로를 층 낱말로 맞춘다: `SW_GF_API`(744) → Game, `SW_ENGINE_DEV_API` · `SW_DEVTOOLS_API` · `SW_HOST_DEV_API` 를 하나로, `SW_GAMESERVICE_API` 를 바로잡는다. 모듈 id `GF_*`(660) · 문자열 `"GameFramework"`(120) · `GameFrameworkComponent`(파생 62) · Engine/Network 의 `GameNet*`(499) 이름을 고친다.
+- 키트 · 게임 하위 폴더 이름 규칙(Runtime · Client · Server · Dev · Editor)을 lint 로 세운다.
+
+라. 정적 등록 · 서브시스템 단일화
+- 등록 장치 일곱 벌(RegistrationList · RegistrationSlot · NameRegistry · NamedEntryRegistry · RegistrationChain · StaticRegistrar · EditorExtensionRegistry)을 정본 하나로 모으고 핫 리로드 처리를 한 곳에 둔다. 가변 정적 허용(260)을 줄인다.
+- 서브시스템 종류(여섯 이상)와 상향 호출 칸 다섯 벌(ObserverSlot 약 80 곳 등)을 정리한다.
+
+마. Dev 분리와 핫 리로드
+- Dev 기능 등록 뼈대: Dev 기반 DLL(등록부 `DevFeatureRegistrySubsystem` · 모듈 리로드 · 파일 감시, 리로드 안 함)과 영역별 Dev 기능 DLL(매니페스트 Dev, 핫 리로드), `SW_DEV_FEATURE` 등록 줄, 해제 토큰 묶음 `DevFeatureLease`, 프레임 경계에서만 바꾸는 `DecoratorSlot<T>`.
+- 견본 Dev 기능 DLL 과 시나리오: `module.reload` 앞뒤로 명령 · 관찰자 · 데코레이터가 다시 붙는지, 매니페스트에서 빼면 모두 떨어지는지 본다.
+- DevCommand · DebugHUD 등록부를 Dev 로 옮긴다.
+- RHI 디버그 이름 · 마커 · bindless 검증(약 36 줄 / 25 파일)을 검증 RHI 장치 데코레이터로 옮긴다(백엔드별 병렬, 감싸기 전후 프레임 시간을 잰다).
+- FrameCapture 를 Dev 로 옮기고 렌더러 확장점 뒤로 둔다. Core 메모리 · 태스크 프로파일 훅을 관찰자로, StateIO 검증을 검증기 인터페이스로 바꾼다. 런타임 트리의 `Dev/` 폴더(Engine 1 · GF 43 · Games 32)를 Dev 기능 DLL 로 옮긴다.
+
+바. 반사로 바꾸기(폴더별 병렬)
+- 손 열거 이름 switch(14 파일) · `NamedValue` 표(6) · 손 이름 함수 `to*String`(67 파일)을 `ENUM()` · `getEnumName` 으로 바꾼다.
+- 필드를 읽기만 하는 감시 값(등록 586 가운데)을 프로퍼티 경로 감시로, 필드를 고치는 개발 명령을 반사 콘솔 변수로 바꾼다.
+- 손 상태 직렬화(약 228 파일)와 필드 목록을 두 번 적는 `serializeGameState`(44)를 반사 직렬화로 옮긴다.
+- 이름 정리 남은 몫: `Memory::wipe` → `secureZero`(187), `…Unlocked` 9 를 `…Locked` 계약과 맞춘다, `FileWatchService` · `ShaderCookService` 개명, `…Runtime` 9 형식 → `…State`.
+
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
 - 생성물 · 골든을 다시 뜨는 큰 통합을 `preflight` 차례로 한다. sky · skyclouds · 톤 곡선 · 볼륨 안개 · LOD · 임포스터 골든을 함께 다시 뜨고, flowterrain 카메라가 바뀌었는지 본다.
@@ -59,6 +99,8 @@
 - DX11 `readReadbackBufferNative` 의 잠금 구간을 줄인다.
 
 ## 7. Linux
+
+- `.linux` 골든을 다시 뜬다. 2026-12-04 체인에서 빈 장면까지 거의 모두 100 % 차이(평균 거리는 작다)이고 기록 없는 골든이 30 개 남짓이다. 같은 날 WSL D3D12 드라이버(`/usr/lib/wsl/lib`)가 바뀌었고 GL 체인 editor.flowterrain 이 `libd3d12core.so` 안에서 죽었다. 표본을 눈으로 본 뒤 `chain --record` → `goldens` 로 뜬다.
 
 - `linux-verify` 를 돌리고 진 것을 고친다: sequencercuts · sequencerkeys `SequencerUnboundCount`(`--gpu software chain editor`), netresourcedigest, 에디터 체인 약 18 단계(입력 초점), themepark 체인 멈춤, lavapipe `blendEnable` + `R16G16_SNORM`(재현 안 되면 지운다), `editor.screenrectview`(사진 앞 대기를 정착 조건으로). `scenario_bisect.py --golden-coverage` 로 빈 골든을 채운다. Android · Linux · Web 오디오 백엔드 3 TU 의 include, ATSPI, PlatformFileUtil, autoplay cctv `.vk.linux` 골든을 본다.
 - 흔들리는 게임 골든은 다시 지면 단계 · 백엔드 · 직전 `Assets.Pending` 을 커밋 본문에 적고 원인을 고친다.

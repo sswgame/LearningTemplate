@@ -56,13 +56,15 @@ namespace sw
          */
         static uint32 keepNearestPerBody( vector<PhysicsCastHit>& inoutListHit, size_t firstIndex )
         {
-            const typename vector<PhysicsCastHit>::iterator first = inoutListHit.begin() + static_cast<ptrdiff_t>( firstIndex );
-            VectorUtil::sortRange( first, inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
+            // 시작 반복자는 erase 뒤 무효라 쓸 때마다 번호에서 다시 잡는다.
+            const auto first = [&inoutListHit, firstIndex]()
+            { return inoutListHit.begin() + static_cast<ptrdiff_t>( firstIndex ); };
+            VectorUtil::sortRange( first(), inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
             { return lhs._body == rhs._body ? lhs._fraction < rhs._fraction : lhs._body < rhs._body; } );
-            inoutListHit.erase( std::unique( first, inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
+            inoutListHit.erase( std::unique( first(), inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
             { return lhs._body == rhs._body; } ),
                                 inoutListHit.end() );
-            VectorUtil::sortRange( first, inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
+            VectorUtil::sortRange( first(), inoutListHit.end(), []( const PhysicsCastHit& lhs, const PhysicsCastHit& rhs )
             { return lhs._fraction == rhs._fraction ? lhs._body < rhs._body : lhs._fraction < rhs._fraction; } );
             return static_cast<uint32>( inoutListHit.size() - firstIndex );
         }

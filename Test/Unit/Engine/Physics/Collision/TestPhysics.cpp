@@ -82,6 +82,37 @@ SW_TEST_CASE( PhysicsTest, QueryFilterAcceptsOnlyMaskedLayers )
 }
 
 /**
+ * @brief [PhysicsTest] 여러 닿음 질의는 바디마다 가장 가까운 닿음 하나를 남기고 가까운 순서로 둔다 — 앞 칸(`firstIndex` 앞)은 그대로다
+ * @details 컴파운드 바디는 서브 셰이프마다 닿음이 따로 들어와 중복을 지우는 길(erase)을 지난다. 그 뒤 정렬이 erase 앞의 반복자를 다시 쓰면 반복자 세대 단언에 걸렸다(Linux 체인 shooter3d_netauthority).
+ */
+SW_TEST_CASE( PhysicsTest, KeepNearestPerBodyDropsCompoundDuplicates )
+{
+    const PhysicsBodyHandle bodyA = PhysicsBodyHandle::fromPacked( 0x100000001ull );
+    const PhysicsBodyHandle bodyB = PhysicsBodyHandle::fromPacked( 0x100000002ull );
+    vector<PhysicsCastHit3D> listHit;
+    const auto               add = [&listHit]( PhysicsBodyHandle body, float32 fraction )
+    {
+        PhysicsCastHit3D hit;
+        hit._body     = body;
+        hit._fraction = fraction;
+        listHit.push_back( hit );
+    };
+    add( bodyB, 0.9f ); // 앞 칸 — 건드리지 않는다
+    add( bodyA, 0.6f );
+    add( bodyB, 0.5f );
+    add( bodyA, 0.2f );
+    add( bodyB, 0.7f );
+
+    SW_REQUIRE_EQUAL( 2u, PhysicsCastHit3D::keepNearestPerBody( listHit, 1 ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listHit.size() );
+    SW_EXPECT_NEAR( 0.9f, listHit[0]._fraction, 1e-6f );
+    SW_EXPECT_TRUE( listHit[1]._body == bodyA );
+    SW_EXPECT_NEAR( 0.2f, listHit[1]._fraction, 1e-6f );
+    SW_EXPECT_TRUE( listHit[2]._body == bodyB );
+    SW_EXPECT_NEAR( 0.5f, listHit[2]._fraction, 1e-6f );
+}
+
+/**
  * @brief [PhysicsTest] 접촉 이벤트는 어느 한쪽이 트리거면 트리거 접촉이다 — 둘 다 아니면 아니다
  */
 SW_TEST_CASE( PhysicsTest, ContactEventUsesTriggerWhenEitherSideIsOne )
