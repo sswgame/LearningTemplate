@@ -32,7 +32,7 @@
 | 삼중 이상 포인터 | 금지 | |
 | 연관 컨테이너 | `map` | `_mapIDToName` |
 | 고정 배열 | `arr` | `_arrBuffer` |
-| 가변 배열 · 목록 | `list`(`List` 꼬리는 쓰지 않는다) | `_listItem` |
+| 가변 배열 · 목록 | `list`(`List` 꼬리 금지) | `_listItem` |
 | 집합 | `unique` | `_uniqueIds` |
 | `byte` / `bytes` 라는 바이트 벡터 | 접두어 없음 | `_bytes`, `outBytes` |
 
@@ -64,9 +64,9 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `…Registry` | 등록으로 채우는 조회 표. 수명 정책은 없다 |
 | `…System` | 같은 논리로 매 프레임 많은 객체를 도는 것 |
 | `…Subsystem` | `SubsystemCollection` 이 수명을 소유하는 단위(`initializeSubsystem` · `shutdownSubsystem`). 엔진 · 호스트 · 씬 · 에디터 · 게임 인스턴스 범위에서 형식으로 찾는다(언리얼 `USubsystem`) |
-| `…Service` | 온라인 · 서버 네트워크 서비스만(요청 끝점이나 그 클라이언트 — `IOnlineServerService`, `OnlineClientService`). 엔진이 소유하는 단위는 `…Subsystem` 이다. `Server` 는 프로세스 전체를 가리킨다(`OnlineServerRuntime` · `ServerRecord`), 끝점이 아니다 |
-| `…Logic` | 전송을 모르는 온라인 키트 업무 규칙. 키트의 `…Service` 가 부른다(`ChatLogic` · `EconomyStoreLogic`) |
-| `…Controller` | 흐름 · 상태 기계 하나(`ScreenTransitionSubsystem` · `LoadingScreenSubsystem`). `…Manager` 가 아니다 |
+| `…Service` | 온라인 · 서버 네트워크 서비스만(요청 끝점이나 그 클라이언트: `IOnlineServerService`, `OnlineClientService`). 엔진이 소유하는 단위는 `…Subsystem`. `Server` 는 프로세스 전체를 가리킨다(`OnlineServerRuntime` · `ServerRecord`) |
+| `…Logic` | 전송을 모르는 온라인 키트 업무 규칙. 키트의 `…Service` 가 부른다(`ChatLogic`) |
+| `…Controller` | 흐름 · 상태 기계 하나(`ScreenTransitionSubsystem`). `…Manager` 가 아니다 |
 | `…Registration` | 등록 목록에 이어 붙는 정적 레코드(이름 · 순서 · 생성 함수) |
 | `…Registrar` | 만들 때 등록을 더하고 파괴될 때 지우는 정적 객체(`StaticRegistrar`) |
 | `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`DelegateSlot::bind` · `ObserverSlot::bind` · 이벤트 구독) |
@@ -75,20 +75,20 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 - 끝말의 짝(`…Subsystem` · `…System` · `…Codec` · `…Def` · `TUtil`)은 `NamingWords.json` `_suffixRules` 가 판정한다.
 - `Anim` 은 `Animation` 으로 풀어 쓴다(바깥 용어 `AnimInstance` 는 예외).
-- bool 변수 · 멤버는 `b` 접두어를 둔다(`_bOpen`). bool 을 돌려주는 함수는 [Predicates](#predicates-callbacks-results) 를 따른다.
-- 그래픽스 형식은 언리얼 · 유니티의 게임 프로그래머가 부를 이름으로 짓는다. 그래픽스 코드의 `Slot` 은 셰이더 바인딩 슬롯이나 링의 위치만 뜻한다(게임플레이 인벤토리 · 장비 · 세이브 슬롯은 `Slot` 그대로). 버퍼를 소유하는 형식은 버퍼 이름을 딴다. 장부 은유(`Ledger`)를 쓰지 않고 `…Tracker` · `…Registry` · `…Allocator` 로 쓴다.
+- bool 변수 · 멤버는 `b` 접두어(`_bOpen`). bool 을 돌려주는 함수는 [Predicates](#predicates-callbacks-results) 를 따른다.
+- 그래픽스 형식은 언리얼 · 유니티의 게임 프로그래머가 부를 이름으로 짓는다. 그래픽스 코드의 `Slot` 은 셰이더 바인딩 슬롯이나 링의 위치만 뜻한다(게임플레이 인벤토리 · 장비 · 세이브 슬롯은 `Slot` 그대로). 버퍼를 소유하는 형식은 버퍼 이름을 딴다. 장부 은유(`Ledger`) 대신 `…Tracker` · `…Registry` · `…Allocator`.
 - `Scene` 은 한 씬의 데이터를 소유하고, `GameObjectManager` 는 그 오브젝트의 수명을 관리하고, `GameObjectRegistry` 는 오브젝트를 만들고 · 이름 붙이고 · 찾고 · 파괴한다.
 
 ### 컴포넌트 이름
 
 | 규칙 | 상용 엔진 근거 |
 | --- | --- |
-| `Component` 파생은 이름이 `…Component` 로 끝나고, 컴포넌트가 아닌 형식은 `Component` 로 끝나지 않는다 — **린트가 강제**(`naming-words` 의 component 판정, `ComponentHandle` 처럼 `Component` 로 시작하는 이름은 해당 없음) | 언리얼 `U…Component` · Godot 노드도 형식 이름이 층을 말한다 |
-| 어순은 `[수식어][기전]Component` — 영어 어순(명사 수식어가 앞), 이름은 하는 일(기전)을 말한다(`NPCScheduleComponent` · `InterpToMovementComponent`) | 언리얼 `UCharacterMovementComponent` · `UInterpToMovementComponent` |
-| 사건 반응은 `<동사>On<사건>Component`(`DismountOnDeathComponent` · `RemoveStacksOnJumpComponent`) | 유니티 `OnTriggerEnter` · 언리얼 `OnComponentHit` 의 사건 이름 |
-| 범용 층(Engine · GameFramework Runtime)의 형식 이름에 장르 · 게임 · 콘텐츠 어휘(Horse · Scare · Gore · Escape)를 쓰지 않는다. 장르 키트 안에서만 쓰는 형식은 키트 접두(`ActionPlatformer…`) | 언리얼 `UDestructibleComponent` · `UPhysicalAnimationComponent` 는 쓰임이 아니라 기전 이름이다 |
-| 컴포넌트 이름에 `Manager` · `System` 을 쓰지 않는다 — 여러 오브젝트를 도는 일은 씬 서브시스템 · 프레임 시스템의 몫이다 | 언리얼 `UWorldSubsystem` · 유니티 ECS `System` 은 컴포넌트가 아니다 |
-| 층 이름(`SceneComponent` · `PrimitiveComponent` · `PhysicsComponent`)은 그 층의 기반만 가진다 — 트랜스폼 · 모양을 쓰면 `SceneComponent`, 아니면 `Component` 를 잇는다 | 언리얼 `USceneComponent` · `UPrimitiveComponent` 층, Godot `Node3D` |
+| `Component` 파생은 이름이 `…Component` 로 끝나고, 컴포넌트가 아닌 형식은 `Component` 로 끝나지 않는다 — **린트가 강제**(`naming-words` 의 component 판정, `ComponentHandle` 처럼 `Component` 로 시작하는 이름은 해당 없음) | 언리얼 `U…Component` · Godot 노드 |
+| 어순은 `[수식어][기전]Component` — 이름은 하는 일(기전)을 말한다(`NPCScheduleComponent` · `InterpToMovementComponent`) | 언리얼 `UCharacterMovementComponent` |
+| 사건 반응은 `<동사>On<사건>Component`(`DismountOnDeathComponent`) | 유니티 `OnTriggerEnter` · 언리얼 `OnComponentHit` |
+| 범용 층(Engine · GameFramework Runtime)의 형식 이름에 장르 · 게임 · 콘텐츠 어휘(Horse · Scare · Gore · Escape)를 쓰지 않는다. 장르 키트 안에서만 쓰는 형식은 키트 접두(`ActionPlatformer…`) | 언리얼 `UDestructibleComponent` 는 기전 이름 |
+| 컴포넌트 이름에 `Manager` · `System` 을 쓰지 않는다 — 여러 오브젝트를 도는 일은 씬 서브시스템 · 프레임 시스템의 몫 | 언리얼 `UWorldSubsystem` · 유니티 ECS `System` |
+| 층 이름(`SceneComponent` · `PrimitiveComponent` · `PhysicsComponent`)은 그 층의 기반만 가진다 — 트랜스폼 · 모양을 쓰면 `SceneComponent`, 아니면 `Component` 를 잇는다 | 언리얼 `USceneComponent` · `UPrimitiveComponent`, Godot `Node3D` |
 | 상태 없는 역할 계약은 리플렉션 인터페이스(`REFLECT( Interface )`, 이름 `I…` — **린트가 강제**)로 두고 컴포넌트가 포트 멤버로 내보낸다(`REFLECT_INTERFACE`) | 유니티 `GetComponent<IFoo>()` · 언리얼 `UINTERFACE` |
 
 ### Function names
@@ -116,30 +116,28 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 나중에 불릴 것을 넘기기(짝으로 끝낸다) | `register` / `unregister` | `add*Handler`, `add*Observer`, `add*Listener` |
 | 순서 있는 열 끝에 잇기 | `append` | 글에 `add` |
 
-- `tick` 은 틱 시스템과 행동 트리 노드 틱만 가리킨다.
-- 개수 변수는 `xCount`, `countX()` 는 훑어서 세는 함수다.
+- `tick` 은 틱 시스템과 행동 트리 노드 틱만 가리킨다. 개수 변수는 `xCount`, `countX()` 는 훑어서 세는 함수다.
 
 #### Acronyms
 
 - 약어는 어디서나 대문자다: `UISubsystem` · `GPUScene` · `updateUI` · `netObjectID`. 첫 낱말일 때만 모두 소문자(`uiSystem` · `_gpuScene`). 줄임(`Nav` · `Anim` · `Info`)은 약어가 아니고, `Ok` 는 낱말이다(`bOk` · `isOk`).
-- 대문자 약어 둘이 붙지 않는다(`RHIUI…`).
-- 소문자 확장자 · 경로, `gv_` 접두어, 서드파티 이름은 철자를 지킨다.
+- 대문자 약어 둘이 붙지 않는다(`RHIUI…`). 소문자 확장자 · 경로, `gv_` 접두어, 서드파티 이름은 철자를 지킨다.
 - 새 약어는 `_acronyms` 에 올리고 한 커밋에서 모두 다시 쓴다. 서드파티 철자 · 직렬화 키는 이유와 함께 `_acronymKeep` 에 올린다.
 
 #### Type suffixes
 
 | 꼬리 | 데이터의 쓰임 |
 | --- | --- |
-| `Def` | 저작 데이터 정의(파일에서 오고 공유되고 불변). 카탈로그의 하위 구조체도 `Def` 다. 코드 상수 표에는 쓰지 않는다(언리얼 DataAsset 행) |
-| `Desc` | `create*` · `initialize` · 등록에 넘기는 생성 서술(`NetEndpointDesc` · `LoginLogicDesc`), 그리고 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageDesc`, `GBufferAttachmentDesc` — D3D12 `_DESC`, protobuf Descriptor) |
-| `Info` | 실행 중 읽는 정적 사실 표(`TypeInfo` · `EnumInfo`, 처리기가 선언하는 매개변수 목록 `ZoneParamInfo` — Godot `PropertyInfo`) |
-| `Spec` | GAS 뜻만: `Def` 에서 펼친 실행 값(`AbilitySpec` · `AbilityEffectSpec`). 고르는 값(`FontDesc`) · 굽기 입력(`OutfitAtlasDef`) · 캐시 키(`VulkanRenderPassKey`)에는 쓰지 않는다 |
-| `Config` | 설정 파일 하나의 뿌리 형식(`IConfig` 파생 · `EngineConfig` · `ParserConfig`), 배포마다 바뀌는 서버 · 키트 구성(`ChatKitConfig` · `ServiceTTLConfig` · 제공자 항목), 임포트 프리셋 파일(`TextureImportConfig`). 코드가 지어 `initialize` · `create` 에 넘기는 값은 `Desc` |
-| `Settings` | 실행 중 바꾸는 사용자 · 게임 설정, 프로젝트 전역 엔진 표(`PhysicsSettings`), 프로젝트 설정 파일 안의 섹션(`RenderSettings` · `DerivedDataSettings` — 언리얼 `URendererSettings`), 컴포넌트 하나의 연출 · 물성 값 묶음(`FogSettings` · `KillcamSettings` — 언리얼 `FPostProcessSettings`) |
-| `Rules` | 키트 · 게임 규칙 값 묶음(`MatgoRules` · `MatchRules` · `AutosaveRules`, 카탈로그의 `<Rules …/>` 줄). `initialize` 에 넘겨도 규칙 값이면 `Rules` 이고, 크기 · 자리처럼 만들 때만 쓰는 값은 `Desc`(`InventoryDesc` · `HousingPlotDesc`) |
-| `Data` | 파일 내용 · 바이트 · GPU · 그리기 자료 묶음(`MeshAssetData` · `AudioClipData` · `CanvasFrameData`)과 GAS 용어(`AbilityEventData` · `AttributeData`). 저작 정의는 `Def`, 만들기 인자는 `Desc`, 규칙 값은 `Rules` |
-| `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `SW_EDITOR_PREFERENCES`). 게임 · 프로젝트 설정은 `Settings`(언리얼 Editor Preferences ↔ Project Settings) |
-| `Params` | 호출 인자를 한 값으로 묶은 것. `Options` 꼬리는 쓰지 않는다(호출 선택 · 명령줄 인자도 `Params`, 만들기 · 등록 서술은 `Desc`) |
+| `Def` | 저작 데이터 정의(파일에서 오고 공유되고 불변). 카탈로그의 하위 구조체도 `Def`. 코드 상수 표에는 쓰지 않는다 |
+| `Desc` | `create*` · `initialize` · 등록에 넘기는 생성 서술(`NetEndpointDesc`), 코드 상수로 적는 서술자 표 · 템플릿(`NetMessageDesc`, `GBufferAttachmentDesc`) |
+| `Info` | 실행 중 읽는 정적 사실 표(`TypeInfo` · `EnumInfo`, 처리기가 선언하는 매개변수 목록 `ZoneParamInfo`) |
+| `Spec` | GAS 뜻만: `Def` 에서 펼친 실행 값(`AbilitySpec`). 고르는 값(`FontDesc`) · 굽기 입력(`OutfitAtlasDef`) · 캐시 키(`VulkanRenderPassKey`)에는 쓰지 않는다 |
+| `Config` | 설정 파일 하나의 뿌리 형식(`IConfig` 파생 · `EngineConfig`), 배포마다 바뀌는 서버 · 키트 구성(`ChatKitConfig`), 임포트 프리셋 파일(`TextureImportConfig`). 코드가 지어 `initialize` · `create` 에 넘기는 값은 `Desc` |
+| `Settings` | 실행 중 바꾸는 사용자 · 게임 설정, 프로젝트 전역 엔진 표(`PhysicsSettings`), 프로젝트 설정 파일 안의 섹션(`RenderSettings`), 컴포넌트 하나의 연출 · 물성 값 묶음(`FogSettings` — 언리얼 `FPostProcessSettings`) |
+| `Rules` | 키트 · 게임 규칙 값 묶음(`MatgoRules` · `AutosaveRules`, 카탈로그의 `<Rules …/>` 줄). `initialize` 에 넘겨도 규칙 값이면 `Rules`, 크기 · 자리처럼 만들 때만 쓰는 값은 `Desc`(`InventoryDesc`) |
+| `Data` | 파일 내용 · 바이트 · GPU · 그리기 자료 묶음(`MeshAssetData` · `CanvasFrameData`)과 GAS 용어(`AbilityEventData`). 저작 정의는 `Def`, 만들기 인자는 `Desc`, 규칙 값은 `Rules` |
+| `Preferences` | 에디터 사용자 환경(`EditorPreferences.json` 섹션, `SW_EDITOR_PREFERENCES`). 게임 · 프로젝트 설정은 `Settings` |
+| `Params` | 호출 인자를 한 값으로 묶은 것. `Options` 꼬리 금지(호출 선택 · 명령줄 인자도 `Params`, 만들기 · 등록 서술은 `Desc`) |
 | `Context` | 호출 · 패스 · 프레임 하나 동안 피호출자에게 넘기는 환경. 주인이 보관하는 대상별 기록은 `Record` |
 | `Unit` | 게임플레이 단위, `AnimationSubsystem` 의 애니메이션 스켈레탈 메시, 또는 측정 단위 |
 
@@ -147,9 +145,9 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 #### Names and strings
 
-- **이름은 `hashed_string` 이다.** `const hashed_string&` 로 받는다. 리터럴은 암시적으로 바뀌고 `string_view` / `string` 은 명시적이다(`hashed_string( text )`).
+- **이름은 `hashed_string` 이다.** `const hashed_string&` 로 받는다. 리터럴은 암시적으로, `string_view` / `string` 은 명시적으로 바뀐다(`hashed_string( text )`).
 - `hashed_string` 오버로드 옆에 `string_view` 오버로드를 두지 않는다. intern 하면 안 되는 조회는 따로 이름을 준다(`findStringByText`).
-- `hashed_string` 은 `FName` 을 따른다: `==` 는 대소문자를 무시하고 `operator<` 는 없다. 정렬은 `HashedStringLexicalLess`(출력) · `HashedStringFastLess`(조회)로 한다.
+- `hashed_string` 은 `FName` 을 따른다: `==` 는 대소문자를 무시하고 `operator<` 는 없다. 정렬은 `HashedStringLexicalLess`(출력) · `HashedStringFastLess`(조회).
 - 빈 이름은 `c_str()` / `view()` 로 빈 글을 준다. 보일 글은 `toString()`(`"None"`)에서 얻는다.
 - 열거자: `EnumInfo::getNameByValue` 는 이름(`hashed_string`)을, `toString` 은 보일 글을 돌려준다. 이름에서 `c_str()` 로 글을 꺼내지 않는다.
 - 문자열 형식은 내용으로 고른다: 프레임마다 쓰는 이름은 `hashed_string` 이나 기존 저장소를 가리키는 `string_view`. `fixed_string<N>` 은 코드가 한도를 정한 글에서 힙을 쓸 수 없을 때(크래시 · 로그 · 시그널 경로)나 고정 버퍼가 필요할 때(ImGui)만. 15 자 이하 `string` 은 힙을 쓰지 않는다(SSO).
@@ -158,8 +156,8 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 - 술어는 질문으로 읽힌다: `is` / `has` / `was` / `can` / `should` 나 3 인칭 동사(`supportsX` · `usesX`). `check*` 는 술어가 아니다(`bool` 이면 `is*`, 단언하는 `void` 면 `assert*`). `setX()` 와 짝인 getter 는 `getX()` / `isX()`.
 - `on*` 은 알림 처리기이고 등록하는 호출이 아니다.
-- 낱말은 풀어 쓴다(저장소 형식이 줄인 경우 예외: `XMLNode::attribute()`, `attr()` 아님).
-- 실패할 수 있는 동사(`load` · `save` · `read` · `write` · `parse` · `apply` · `remove` · `spawn` · `attach` …)가 돌려주는 `bool` 은 `[[nodiscard]]` 다. 버릴 때는 `(void)call(); // 이유`.
+- 낱말은 풀어 쓴다(저장소 형식이 줄인 경우 예외: `XMLNode::attribute()`).
+- 실패할 수 있는 동사(`load` · `save` · `read` · `write` · `parse` · `apply` · `remove` · `spawn` · `attach` …)가 돌려주는 `bool` 은 `[[nodiscard]]`. 버릴 때는 `(void)call(); // 이유`.
 
 ### 용어 — 같은 단어 한 뜻
 
@@ -169,41 +167,41 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 대량 일괄 개명은 하지 않는다 — 모호한 이름을 바꿀 때는 리플렉션 · 직렬화 · 에셋 경로 참조까지 함께 바꾼다. 이름 · 경로는 도구로 바꾼다(`py -3 -m Scripts rename-symbol` · `move-source`, 여러 쌍은 `rename-symbol --pairs <표>`) — 코드 · 문서 · 데이터의 직렬화 이름을 함께 고친다. 옛 이름을 일부러 적는 줄에는 `keep-old-name` 표지(Markdown 은 `<!-- keep-old-name -->`).
 
-| 규칙 | 근거 |
-|---|---|
-| Asset = 콘텐츠(`Engine/Asset`, `Content/`), Resource = GPU · RHI 자원만 | 언리얼 Content · FRenderResource |
-| 업계 공용어는 그대로(Cook · Pawn · Possess). 한 엔진 · 게임 고유 이름 · 브랜드는 내용으로(`BugReport`) | 이름은 내용으로 |
-| Pack(`.pack`) · Watch(자동화 감시 값 — Probe 는 라이트 · 리플렉션 프로브, 카메라 충돌 프로브, 운영 상태 프로브만. 확인용 컴포넌트는 `…TestComponent`, 자체 테스트 상태는 `…TestState`) · Scene(씬 컨테이너 — World 는 월드 공간 뜻만) | 같은 단어 한 뜻 |
-| Module 은 동적으로 올리는 코드 단위만(모듈 문맥의 Image → Library). 렌더러 확장점은 `RenderExtension` | 언리얼 SceneViewExtension |
-| Host = 엔진을 돌리는 프로세스와 그 쪽(`HostSubsystem`, 짝 `EngineSubsystems`). 네트워크 끝점 `NetEndpoint*`, 에디터 패널 진입점 `IEditorPanelSubsystem`, 온라인 키트 `IOnlineServerService` · `OnlineClientService` | 같은 단어 한 뜻 |
-| Runtime = 모든 호스트에서 도는 것(키트 `Runtime/`). 모듈 C-ABI 계약은 `Source/ModuleAPI` | 언리얼 모듈 형식 |
-| Automation = 시나리오 자동 테스트(`Engine/Automation`, 실행기 `DevTools/Client/Automation`). "UI Automation" 은 Windows UIA 만 | 언리얼 Automation System |
-| 대상을 인자로 받는 상태 없는 정적 함수 묶음은 도메인 이름 그대로 | 언리얼 FPaths |
-| 낮은 층 · 높은 층이 서로 알아야 하면 위가 아래에 건다 | 언리얼 FPlatformFileManager |
-| 키트 하나의 에디터 확장은 그 키트의 `Editor/`. `Plugin/Editor` 는 GameFramework 자체와 여러 키트를 잇는 확장만 | 언리얼 플러그인 <X>Editor |
-| 폴더 · 파일 이름은 내용으로([FolderLayout](FolderLayout.md)). 에셋 파일 형식은 `*Asset`, XML 정의는 `*Def` | |
-| 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/<팩>` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/verify/content_modules.py`) | 언리얼 .uproject Plugins |
-| 한 판의 규칙 · 상태 컴포넌트는 `GameMode`. `Director` 는 페이싱 · 카메라 연출만. 차지할 슬롯은 `SmartObject`, 장비는 `Equipment` | 언리얼 AGameModeBase, Lyra |
-| Def 여러 개를 담은 파일은 `<X>Catalog`. `Table` 은 가중 추첨 · 구간 표와 StringTable 만, `Set` 은 GAS 이름과 이름 → 항목 묶음만, 코드 등록 표는 `Registry` | 한 이름 |
-| 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기 — 변경 버리기 · GPU discard), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` | 낱말 한 벌 |
-| 형식 끝말: 리플렉션으로 읽는 칸 묶음 `Params`(`Fields` 는 칸 자체를 다루는 도구만), 비동기 일 하나 `Job`, 결과 `Result`, 테스트 조립 `Fixture`(`Rig` 은 애니메이션 리그만) | 낱말 한 벌 |
-| `Reply` 는 키트 응답 본문, `OnlineResponse` 는 전송 봉투. `Since` 는 시간을 세는 칸만 | 뜻이 다르다 |
-| 저작 정의는 `Def` 하나. 값의 갈래를 고르는 열거형은 `…Kind` — `…Type` 은 C++ · 리플렉션 형식과 외부 API 용어만 | 저장소 다수 |
-| 읽기 · 쓰기 동사는 원본 종류를 넣고 짝을 맞춘다: `loadFromAsset` · `loadFromFile`/`saveToFile` · `loadFromDetachedText`(에셋 id 없는 글 — 되돌리기 · 붙여넣기 · 미리 보기)/`saveToString`. `read*`/`write*` 는 바이트 스트림 · Archive, `parse*` 는 글 → 스칼라만. `createGameObject` ↔ `destroyGameObject` | 언리얼 LoadFromFile |
-| 에디터 창 하나의 상태 · 명령은 `<창>ViewModel`(폴더 `Model/`), 문서 사본과 편집 연산은 `<문서>EditModel`([EditorUI](EditorUI.md)). 뷰포트 기즈모 · 핸들 · 브러시의 상태 · 명령도 `…ViewModel` 이고 `…Edit` 끝말은 쓰지 않는다. `Document` 는 메모리에 든 파일 내용만 | MVVM |
-| 실행 중 바꿔 끼우기는 `HotReload`(모듈 · 셰이더 · 설정 · 에셋 — `Live` 는 `LiveOps` 만). 망 상태 흉내는 `NetEmulation`. 로그 창은 `OutputLog`, 명령 입력은 `DevConsole`. 속성 그리드 위젯 · 행 그리기 확장은 `PropertyGrid*` · `IPropertyDrawer`, 패널만 `Inspector` | 언리얼 Hot Reload · NetEmulation · Output Log, 유니티 PropertyDrawer |
-| 알림: 버스의 "바뀌었다" 는 `<X>Changed` · `<X>Revoked`, 플레이어 알림 `<X>Notification`, 운영 공지 `Announcement`. `Notice` 는 영어 관용구만 | Apple · Google 서버 알림 |
-| 은유 대신 내용: 셈 `Stats`, 기록 `History`, `InstancedStruct`. 매크로는 낱말마다 `_`(`SW_THEME_COLOR`) | 언리얼 FCookStats |
-| Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 두고, 바꾸기 전에 사용자에게 묻는다 | 현장 용어 |
-| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectRegistry` 이고 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다 | 한 낱말 한 뜻 |
-| 키트 규칙 값 묶음은 `Rules`(옛 `MatgoSettings` 류), 사용자 · 프로젝트 전역 설정은 `Settings`, 초기화 인자는 `Desc`(초기화 인자로 쓰인 Config · Params 포함) <!-- keep-old-name --> | 한 낱말 한 뜻 |
-| 흐름 동사: 게임 흐름 `start` / `finish`(정상 끝) / `stop`(중도), `begin`/`end` 는 짝 범위, `open`/`close` 는 자원, `enter`/`exit` 는 상태 기계, `complete` 는 비동기 응답 | 낱말 한 벌 |
-| 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 | 언리얼 APawn · Instigator |
-| `Window` 는 OS · UI 창만, 시간 구간(격투 hit · cancel window 포함)은 `Interval` · `Span`. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` | 한 낱말 한 뜻 |
-| 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(글 표기는 소문자 16진 32 자). 금지어와 고른 낱말은 `_bannedTerms` | 낱말 한 벌 |
-| `GameObjectStore` 는 나눈다(컴포넌트 풀 · id 표 `SlotHandleTable` · beginPlay 대기열을 떼고 남는 소유자는 `GameObjectRegistry`). `SubsystemScope` 는 `SubsystemCollection` 에 합친다(언리얼 FSubsystemCollection). `LRUMap` → `LRUCache`. 게임 슬롯은 `Slot` 을 유지하고 역할별 이름은 나눠 둔다. 에디터 뿌리 이름에 Engine 낱말을 쓰지 않고, `EditorContext` 는 이름 전에 구조부터 본다 | 한 낱말 한 뜻 |
-| 모든 낱말을 업계 용어와 대조한다(형식 이름은 기전을 말하고 장르 어휘를 쓰지 않는다). 개명이 있는 묶음마다 `api-diff` 를 돌린다 | 업계 용어 |
-| 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `IWindowTitleTarget`, `GlobalVariable`, `GameObjectManager` · `Kit` · `GameFeature`, Engine/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` | |
+| 규칙 |
+| --- |
+| Asset = 콘텐츠(`Engine/Asset`, `Content/`), Resource = GPU · RHI 자원만 (언리얼 Content · FRenderResource) |
+| 업계 공용어는 그대로(Cook · Pawn · Possess). 한 엔진 · 게임 고유 이름 · 브랜드는 내용으로(`BugReport`) |
+| Pack(`.pack`) · Watch(자동화 감시 값 — Probe 는 라이트 · 리플렉션 프로브, 카메라 충돌 프로브, 운영 상태 프로브만. 확인용 컴포넌트는 `…TestComponent`, 자체 테스트 상태는 `…TestState`) · Scene(씬 컨테이너 — World 는 월드 공간 뜻만) |
+| Module 은 동적으로 올리는 코드 단위만(모듈 문맥의 Image → Library). 렌더러 확장점은 `RenderExtension` (언리얼 SceneViewExtension) |
+| Host = 엔진을 돌리는 프로세스와 그 쪽(`HostSubsystem`, 짝 `EngineSubsystems`). 네트워크 끝점 `NetEndpoint*`, 에디터 패널 진입점 `IEditorPanelSubsystem`, 온라인 키트 `IOnlineServerService` · `OnlineClientService` |
+| Runtime = 모든 호스트에서 도는 것(키트 `Runtime/`). 모듈 C-ABI 계약은 `Source/ModuleAPI` (언리얼 모듈 형식) |
+| Automation = 시나리오 자동 테스트(`Engine/Automation`, 실행기 `DevTools/Client/Automation`). "UI Automation" 은 Windows UIA 만 (언리얼 Automation System) |
+| 대상을 인자로 받는 상태 없는 정적 함수 묶음은 도메인 이름 그대로 (언리얼 FPaths) |
+| 낮은 층 · 높은 층이 서로 알아야 하면 위가 아래에 건다 (언리얼 FPlatformFileManager) |
+| 키트 하나의 에디터 확장은 그 키트의 `Editor/`. `Plugin/Editor` 는 GameFramework 자체와 여러 키트를 잇는 확장만 (언리얼 플러그인 <X>Editor) |
+| 폴더 · 파일 이름은 내용으로([FolderLayout](FolderLayout.md)). 에셋 파일 형식은 `*Asset`, XML 정의는 `*Def` |
+| 콘텐츠가 쓰는 형식의 모듈은 그 도메인이 가진다(`game/<팩>` · `common/` · `editor/` · `engine/`) — configure 가 멈춘다(`Scripts/verify/content_modules.py`) (언리얼 .uproject Plugins) |
+| 한 판의 규칙 · 상태 컴포넌트는 `GameMode`. `Director` 는 페이싱 · 카메라 연출만. 차지할 슬롯은 `SmartObject`, 장비는 `Equipment` (언리얼 AGameModeBase, Lyra) |
+| Def 여러 개를 담은 파일은 `<X>Catalog`. `Table` 은 가중 추첨 · 구간 표와 StringTable 만, `Set` 은 GAS 이름과 이름 → 항목 묶음만, 코드 등록 표는 `Registry` |
+| 기록 `record`, 지우기 `remove` · `clear` · `untrack`(사용자가 보는 영구 삭제 — 계정 · 에셋 · 메일 — 는 `delete`, 캐시 축출은 `evict`. `erase` 는 컨테이너 · 저장소 연산 API 와 에디터 지우개만, `discard` 는 적용하지 않은 보류분 버리기), 결과 채택 `apply` · `attach`, 허가 `allow` · `accept` |
+| 형식 끝말: 리플렉션으로 읽는 칸 묶음 `Params`(`Fields` 는 칸 자체를 다루는 도구만), 비동기 일 하나 `Job`, 결과 `Result`, 테스트 조립 `Fixture`(`Rig` 은 애니메이션 리그만) |
+| `Reply` 는 키트 응답 본문, `OnlineResponse` 는 전송 봉투. `Since` 는 시간을 세는 칸만 |
+| 저작 정의는 `Def` 하나. 값의 갈래를 고르는 열거형은 `…Kind` — `…Type` 은 C++ · 리플렉션 형식과 외부 API 용어만 |
+| 읽기 · 쓰기 동사는 원본 종류를 넣고 짝을 맞춘다: `loadFromAsset` · `loadFromFile`/`saveToFile` · `loadFromDetachedText`(에셋 id 없는 글 — 되돌리기 · 붙여넣기 · 미리 보기)/`saveToString`. `read*`/`write*` 는 바이트 스트림 · Archive, `parse*` 는 글 → 스칼라만. `createGameObject` ↔ `destroyGameObject` (언리얼 LoadFromFile) |
+| 에디터 창 하나의 상태 · 명령은 `<창>ViewModel`(폴더 `Model/`), 문서 사본과 편집 연산은 `<문서>EditModel`([EditorUI](EditorUI.md)). 뷰포트 기즈모 · 핸들 · 브러시의 상태 · 명령도 `…ViewModel` 이고 `…Edit` 끝말은 쓰지 않는다. `Document` 는 메모리에 든 파일 내용만 (MVVM) |
+| 실행 중 바꿔 끼우기는 `HotReload`(모듈 · 셰이더 · 설정 · 에셋 — `Live` 는 `LiveOps` 만). 망 상태 흉내는 `NetEmulation`. 로그 창은 `OutputLog`, 명령 입력은 `DevConsole`. 속성 그리드 위젯 · 행 그리기 확장은 `PropertyGrid*` · `IPropertyDrawer`, 패널만 `Inspector` (언리얼 Hot Reload · NetEmulation · Output Log, 유니티 PropertyDrawer) |
+| 알림: 버스의 "바뀌었다" 는 `<X>Changed` · `<X>Revoked`, 플레이어 알림 `<X>Notification`, 운영 공지 `Announcement`. `Notice` 는 영어 관용구만 (Apple · Google 서버 알림) |
+| 은유 대신 내용: 셈 `Stats`, 기록 `History`, `InstancedStruct`. 매크로는 낱말마다 `_`(`SW_THEME_COLOR`) (언리얼 FCookStats) |
+| Gimmick = 맵 장치 회로(`Gimmick*`, Circuit · Sensor 낱말 없이). 게임 개발 현장에서 널리 쓰는 말은 영어권 업계 용어가 아니어도 두고, 바꾸기 전에 사용자에게 묻는다 |
+| Store = 영속(디스크 · DB · 프로세스 밖) 읽기 · 쓰기 계약만. 메모리 칸 보관은 Pool · Table, 읽어 둔 템플릿은 Library, 쿡 증분 캐시는 Cache, 앱스토어는 AppStore. 오브젝트 생성 · 파괴 소유자는 `GameObjectRegistry` 이고 컴포넌트 풀 · id 표 · beginPlay 대기열(`ComponentBeginPlayQueue`)은 따로 둔다 |
+| 키트 규칙 값 묶음은 `Rules`(옛 `MatgoSettings` 류), 사용자 · 프로젝트 전역 설정은 `Settings`, 초기화 인자는 `Desc`(초기화 인자로 쓰인 Config · Params 포함) <!-- keep-old-name --> |
+| 흐름 동사: 게임 흐름 `start` / `finish`(정상 끝) / `stop`(중도), `begin`/`end` 는 짝 범위, `open`/`close` 는 자원, `enter`/`exit` 는 상태 기계, `complete` 는 비동기 응답 |
+| 객체: `GameObject`(엔진) · `Pawn`(조종 대상) · `Agent`(내비 · AI) · `Unit`(RTS · 전술). Entity 는 `NetObject`, Actor 는 `Subject` · `Instigator` 같은 뜻 이름으로 (언리얼 APawn · Instigator) |
+| `Window` 는 OS · UI 창만, 시간 구간(격투 hit · cancel window 포함)은 `Interval` · `Span`. `Stage` 는 셰이더 · 틱 단계만, 판 단계는 `Phase` |
+| 동사 · 명사 한 벌: `require`(멈춤) · `validate`(오류 반환) · `check`(CMake 탐지만), `Schema`(배치 표) · `Codec`(부호화가 있을 때만), `Simulation`(한 판 규칙 — World 는 공간만), `GUID` 하나(글 표기는 소문자 16진 32 자). 금지어와 고른 낱말은 `_bannedTerms` |
+| `GameObjectStore` 는 나눈다(컴포넌트 풀 · id 표 `SlotHandleTable` · beginPlay 대기열을 떼고 남는 소유자는 `GameObjectRegistry`). `SubsystemScope` 는 `SubsystemCollection` 에 합친다(언리얼 FSubsystemCollection). `LRUMap` → `LRUCache`. 게임 슬롯은 `Slot` 을 유지하고 역할별 이름은 나눠 둔다. 에디터 뿌리 이름에 Engine 낱말을 쓰지 않고, `EditorContext` 는 이름 전에 구조부터 본다 |
+| 모든 낱말을 업계 용어와 대조한다(형식 이름은 기전을 말하고 장르 어휘를 쓰지 않는다). 개명이 있는 묶음마다 `api-diff` 를 돌린다 |
+| 둔 것: `Editor*` · `Automation*` 접두어, App 폴더, `*Info` 정적 사실 표, 폴더 이름과 같은 접두어 묶음, `IWindowTitleTarget`, `GlobalVariable`, `GameObjectManager` · `Kit` · `GameFeature`, Engine/Reflection 평평한 폴더, Graphics/RHI 뿌리, Window/Windows, RHI/GL · DX, Graphics/DebugDraw, `Content/` 대 `Asset/` |
 
 ## Scripts and shaders
 
@@ -219,7 +217,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 파일 이름 | `PascalCase.cmake`, `cmake -P` 테스트 드라이버는 `Run<What>.cmake` |
 
 - 함수의 동사는 본문이 한 약속을 지킨다: `sw_require_*` 는 `FATAL_ERROR` 로 멈추고, `sw_check_*` 는 결과를 `PARENT_SCOPE` 로 돌려주며 멈추지 않는다(`_cmakeVerbs`).
-- **`macro()` 금지** — 지역이 모두 호출자로 샌다. `function()` + `set(<name> … PARENT_SCOPE)` 를 쓴다(3.24 를 요구하므로 `return(PROPAGATE)` 는 없다). 호출자 범위에서 돌아야 하는 본문만 이유 한 줄과 함께 macro 로 둔다.
+- **`macro()` 금지** — 지역이 모두 호출자로 샌다. `function()` + `set(<name> … PARENT_SCOPE)` 를 쓴다(3.24 를 요구하므로 `return(PROPAGATE)` 는 없다). 호출자 범위에서 돌아야 하는 본문만 이유 한 줄과 함께 macro.
 - 개명은 저장소 밖(스크래치패드나 임시 파일)의 쌍 표로 한다: `py -3 -m Scripts rename-symbol --pairs <스크래치패드>/<표>.json`(지역은 `"scope": "cmake"`, `_bannedNames` 에 올리지 않으려면 `"ban": false`). 표 경로가 저장소 안이면 도구가 멈춘다. 개명이 저장소에 남기는 것은 `_bannedNames` 줄(옛 → 새 안내)뿐이다. 옛 바닥에서 갈라진 갈래를 합친 뒤에는 `rename-symbol --reapply`(표 없음)가 그 줄을 보고 남은 옛 이름을 바꾼다.
 
 ### Python
@@ -244,11 +242,11 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 
 - 모듈 docstring, 그다음 `from __future__ import annotations`.
 - 모든 함수에 주석을 단다(`__init__` 은 `-> None`). `X | None` 과 내장 제네릭을 쓰고 `typing.Optional` / `List` / `Dict` 는 쓰지 않는다.
-- 텍스트 I/O 는 `encoding="utf-8"` 을 적는다(바이트는 `"rb"` · `read_bytes()`).
+- 텍스트 I/O 는 `encoding="utf-8"`(바이트는 `"rb"` · `read_bytes()`).
 - `pathlib.Path` 를 쓴다. `os.path` 는 `normpath` · `relpath` · `commonpath` · `commonprefix` · `expandvars` · `splitext` 에만.
-- `__main__` 한 줄은 `sys.exit(…main())` 이고 `raise SystemExit(…)` 는 쓰지 않는다(테스트는 `unittest.main()`).
-- `Scripts/` 의 명령은 파일 하나에 `Command` 하위 클래스 하나다(`common/command.py`): 한 줄 리터럴 `name` · `help`, `run` 은 `ExitCode` 를 돌려주고 실패는 `CommandError` 를 던진다. 파일을 더하거나 지우면 명령이 생기거나 없어지고 이름을 적은 목록은 없다. 린트 규칙도 `lint/rules/` 에 파일 하나 · `LintRule` 하위 클래스 하나다(`lint/lint_rule.py`): `inspect` 는 파일 하나를 보고 `evaluate` 는 찾은 것을 문제 줄로 바꾼다. 명령과 규칙은 서로 import 하지 않고 라이브러리 모듈로만 코드를 나눈다. 경로로 실행하는 파일만 `sys.exit(XCommand.main())` 으로 끝낸다.
-- 출력은 평범한 `print` 다. 예상한 예외만 잡는다. `except Exception` 은 계속 가야 하는 경계에서 삼킨 것을 보고할 때만 쓴다. 필수 설정이 없으면 `sys.exit` 로 멈추고 `os.environ.get( "X", "<기본값>" )` 은 쓰지 않는다.
+- `__main__` 한 줄은 `sys.exit(…main())`, `raise SystemExit(…)` 금지(테스트는 `unittest.main()`).
+- `Scripts/` 의 명령은 파일 하나에 `Command` 하위 클래스 하나(`common/command.py`): 한 줄 리터럴 `name` · `help`, `run` 은 `ExitCode` 를 돌려주고 실패는 `CommandError` 를 던진다. 파일을 더하거나 지우면 명령이 생기거나 없어지고 이름을 적은 목록은 없다. 린트 규칙도 `lint/rules/` 에 파일 하나 · `LintRule` 하위 클래스 하나(`lint/lint_rule.py`): `inspect` 는 파일 하나를 보고 `evaluate` 는 찾은 것을 문제 줄로 바꾼다. 명령과 규칙은 서로 import 하지 않고 라이브러리 모듈로만 코드를 나눈다. 경로로 실행하는 파일만 `sys.exit(XCommand.main())` 으로 끝낸다.
+- 출력은 평범한 `print`. 예상한 예외만 잡는다. `except Exception` 은 계속 가야 하는 경계에서 삼킨 것을 보고할 때만. 필수 설정이 없으면 `sys.exit` 로 멈추고 `os.environ.get( "X", "<기본값>" )` 은 쓰지 않는다.
 
 ### HLSL
 
@@ -257,13 +255,13 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 #### Functions
 
 - `camelCase` 에 `sw` 접두어 없음. FXC 에는 네임스페이스가 없어 공유 헤더(`.hlsli`)의 함수는 구조체에 속한다.
-- 첫 인자가 구조체였던 함수는 그 구조체의 멤버이고(`instance.computeTint()`), 구조체를 만들거나 인스턴스가 필요 없는 것은 `static` 멤버다(`InstanceData::load( slot )`).
+- 첫 인자가 구조체였던 함수는 그 구조체의 멤버(`instance.computeTint()`), 구조체를 만들거나 인스턴스가 필요 없는 것은 `static` 멤버(`InstanceData::load( slot )`).
 - 공유 헤더는 구조체를 멤버와 함께 선언하고 밖에서 정의하며 `static` 을 되풀이한다(FXC 는 어긋남을 거절한다). `public` / `private` 는 예약어이고 `const` 멤버는 컴파일되지 않는다.
-- `.hlsl` 하나에서만 쓰는 도우미는 자유 함수다.
+- `.hlsl` 하나에서만 쓰는 도우미는 자유 함수.
 - C++ 함수 이름 규칙을 따른다(`Bindless::loadRwTexture2D`, `SW_LoadRWTex2D` 아님). GPU 동사: 버퍼 · RW 텍스처 원소는 `load` / `store`, 텍스처 읽기는 `sample` / `gather`.
 - 진입점은 `VSMain` / `PSMain` / `CSMain` 을 유지한다(컴파일러와 파이프라인 XML 이 문자열로 부른다).
 - **NVIDIA OpenGL 이 잘못 컴파일하는 분기 꼴**(DXC SPIR-V → ARB_gl_spirv): 한 식으로 남아야 하는 함수의 조기 `return`, 앞 분기의 `&&` 항을 되풀이하는 `else if`. 대신 중첩한다: `if ( a ) { if ( b ) { … } else { … } }`. 둘째는 린트 `shaders` 가 막는다.
-- **스위치는 정의를 고르고 본문 안 분기를 고르지 않는다.** 패스 · 기능 스위치가 바꾸는 단계는 경우마다 정의가 하나인 멤버 함수로 두고 파일 수준 `#if` 로 고른다(꺼짐 = 빈 정의). 본문 안 `#if` 는 백엔드 매크로에만 쓴다.
+- **스위치는 정의를 고르고 본문 안 분기를 고르지 않는다.** 패스 · 기능 스위치가 바꾸는 단계는 경우마다 정의가 하나인 멤버 함수로 두고 파일 수준 `#if` 로 고른다(꺼짐 = 빈 정의). 본문 안 `#if` 는 백엔드 매크로에만.
 
 #### Types, fields, locals, constants
 
@@ -282,7 +280,7 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 
 - 뜻이 안 보이는 약어를 쓰지 않고(`_position`, `_pos` 아님) HLSL 예약어(`sample` · `point` · `texture` …)를 이름으로 쓰지 않는다. <!-- keep-old-name -->
 - 머티리얼 구조체 필드(`SW_MATERIAL_BEGIN`)는 문자열로 묶인다: `.material` 속성과 C++ 매개변수가 `_` 를 포함한 필드 이름이다.
-- `py -3 -m Scripts format` 이 셰이더를 서식화한다. 컴퓨트 진입점은 `[numthreads(…)]` 가 아니라 `SW_NUMTHREADS( x, y, z )` 를 쓴다.
+- `py -3 -m Scripts format` 이 셰이더를 서식화한다. 컴퓨트 진입점은 `[numthreads(…)]` 가 아니라 `SW_NUMTHREADS( x, y, z )`.
 
 #### String-bound names
 
