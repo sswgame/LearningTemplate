@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
@@ -42,6 +43,11 @@ namespace sw
         static constexpr int32 kChunkBytes = 64 * 1024;
 
         StreamSendQueue();
+        // 덩이는 지우는 버퍼라 복사하지 않는다. SW_API 형은 암시 복사 생성자까지 내보내므로 막아 두지 않으면 `vector<SecretBuffer>` 의 복사가 인스턴스화된다
+        StreamSendQueue( const StreamSendQueue& )            = delete;
+        StreamSendQueue& operator=( const StreamSendQueue& ) = delete;
+        StreamSendQueue( StreamSendQueue&& )                 = default;
+        StreamSendQueue& operator=( StreamSendQueue&& )      = default;
 
         void configure( int32 highWatermarkBytes, int32 lowWatermarkBytes, int32 maxQueuedBytes );
 
@@ -58,19 +64,52 @@ namespace sw
         bool  isAboveHighWatermark() const { return _bAboveHighWatermark == SW_TRUE; }
 
     private:
+        /** @brief 덩이 하나입니다. 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 실리므로 지우는 버퍼다 — 돌려놓기 · 놓기 · 비우기가 쓴 바이트를 지운다. */
         struct Chunk
         {
-            vector<uint8> _bytes{};
-            int32         _readOffset{ 0 };
+            SecretBuffer _bytes{};
+            int32        _readOffset{ 0 };
         };
 
-        deque<Chunk>          _listChunk;
-        vector<vector<uint8>> _listFreeBuffer; ///< 다 보낸 덩어리의 버퍼(최대 4 개) — 연결마다 할당이 끓지 않게
-        int32                 _queuedBytes;
-        int32                 _highWatermarkBytes;
-        int32                 _lowWatermarkBytes;
-        int32                 _maxQueuedBytes;
-        uint8                 _bAboveHighWatermark;
+        deque<Chunk>         _listChunk;
+        vector<SecretBuffer> _listFreeBuffer; ///< 다 보낸 덩어리의 버퍼(최대 4 개, 지운 채) — 연결마다 할당이 끓지 않게
+        int32                _queuedBytes;
+        int32                _highWatermarkBytes;
+        int32                _lowWatermarkBytes;
+        int32                _maxQueuedBytes;
+        uint8                _bAboveHighWatermark;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class StreamReceiveScratch
+     * @brief OS 받기(WSARecv · recv)가 쓰는 자리입니다. 받은 바이트는 `deliver` 로만 위에 넘기고, 콜백이 돌아오면 넘긴 만큼 지웁니다.
+     * @details 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 지나간다. 지우지 않으면 다음 받기가 덮을 때까지(연결이 닫힌 뒤에도) 남는다.
+     *          지우는 범위는 받은 바이트뿐이다 — 받기마다 덩이 전체를 지우지 않는다.
+     */
+    class StreamReceiveScratch
+    {
+    public:
+        /** @brief 크기를 @p size 로 맞춥니다. 같으면 그대로 둔다(슬롯을 다시 열 때마다 잡지 않는다). */
+        void resize( int32 size )
+        {
+            if ( static_cast<size_t>( size ) != _bytes.size() )
+                (void)_bytes.resetForWrite( static_cast<size_t>( size ) );
+        }
+        uint8* data() { return _bytes.data(); }
+        int32  size() const { return static_cast<int32>( _bytes.size() ); }
+
+        /** @brief 앞 @p receivedBytes 를 @p handler 에 넘기고 지웁니다. */
+        void deliver( IStreamHandler& handler, StreamConnectionHandle handle, int32 receivedBytes )
+        {
+            handler.onStreamReceived( handle, _bytes.data(), receivedBytes );
+            Memory::wipe( _bytes.data(), static_cast<size_t>( receivedBytes ) );
+        }
+
+    private:
+        SecretBuffer _bytes{};
     };
 } // namespace sw
 

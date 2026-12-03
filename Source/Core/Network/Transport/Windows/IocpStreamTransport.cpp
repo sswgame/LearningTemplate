@@ -145,13 +145,14 @@ namespace sw
             {
             }
 
-            const uint8* getReceiveData() const { return _receiveBuffer.data(); }
+            /** @brief 받기 자리입니다. 받은 바이트는 `StreamReceiveScratch::deliver` 로 넘겨야 넘긴 뒤 지워진다. */
+            StreamReceiveScratch& getReceiveScratch() { return _receiveBuffer; }
 
             /** @brief 빈 슬롯 @p index 를 소켓 @p socket 의 연결로 엽니다(잠금 안). 여는 쪽이 작업 참조를 하나 잡는다 — 열림 콜백(수락)이나 ConnectEx(연결)가 끝나면 놓는다. */
             void openLocked( uint32 index, SOCKET socket, const NetAddress& remote, StreamConnectionPhase phase, const StreamTransportDesc& settings )
             {
                 openStateLocked( remote, phase, settings );
-                _receiveBuffer.resize( static_cast<size_t>( settings._receiveChunkBytes ) );
+                _receiveBuffer.resize( settings._receiveChunkBytes );
                 _receiveOperation._index = index;
                 _sendOperation._index    = index;
                 _socket                  = socket;
@@ -267,7 +268,7 @@ namespace sw
             }
 
             /**
-             * @brief 받기 완료를 반영합니다(잠금 안). 받은 바이트를 넘길 차례면 true 다 — 부르는 쪽이 잠금 밖에서 `getReceiveData` 를 넘긴 뒤 받기를 다시 건다.
+             * @brief 받기 완료를 반영합니다(잠금 안). 받은 바이트를 넘길 차례면 true 다 — 부르는 쪽이 잠금 밖에서 `getReceiveScratch` 로 넘긴 뒤 받기를 다시 건다.
              * @details 0 바이트는 상대의 FIN 이다(`markRemoteFinishedLocked`).
              */
             bool completeReceiveLocked( bool bSucceeded, DWORD transferred, Duration closeLinger, HANDLE completionPort )
@@ -383,15 +384,15 @@ namespace sw
             }
 
         private:
-            vector<uint8> _receiveBuffer;
-            IocpOperation _receiveOperation; ///< 연결 중에는 ConnectEx 가 같은 슬롯을 쓴다(받기는 연결이 열린 뒤에 건다).
-            IocpOperation _sendOperation;
-            WSABUF        _arrSendBuffer[kMaxSendSpans];
-            SOCKET        _socket;
-            int32         _pendingOperationCount;
-            uint8         _bReceivePosted : 1;
-            uint8         _bSendPosted    : 1;
-            uint8         _bConnectPosted : 1; ///< ConnectEx 가 걸렸다(받기 칸을 같이 쓴다). 포트가 실패하면 `takeReleasedOperationLocked` 가 본다
+            StreamReceiveScratch _receiveBuffer;
+            IocpOperation        _receiveOperation; ///< 연결 중에는 ConnectEx 가 같은 슬롯을 쓴다(받기는 연결이 열린 뒤에 건다).
+            IocpOperation        _sendOperation;
+            WSABUF               _arrSendBuffer[kMaxSendSpans];
+            SOCKET               _socket;
+            int32                _pendingOperationCount;
+            uint8                _bReceivePosted : 1;
+            uint8                _bSendPosted    : 1;
+            uint8                _bConnectPosted : 1; ///< ConnectEx 가 걸렸다(받기 칸을 같이 쓴다). 포트가 실패하면 `takeReleasedOperationLocked` 가 본다
         };
 
         struct IocpAcceptSlot
@@ -479,7 +480,7 @@ namespace sw
             {
                 _table.getCounters().addReceived( transferred );
                 // 받기는 다시 걸기 전이라 버퍼가 그대로다. 작업 수는 아직 유지한다. 콜백 중에 닫혀도 슬롯이 반환되지 않는다.
-                _pHandler->onStreamReceived( handle, connection.getReceiveData(), static_cast<int32>( transferred ) );
+                connection.getReceiveScratch().deliver( *_pHandler.get(), handle, static_cast<int32>( transferred ) );
                 ScopedLock<mutex> lock{ connection.getMutex() };
                 connection.postReceiveLocked( _completionPort );
             }

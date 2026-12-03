@@ -66,7 +66,7 @@ namespace sw
         DelayedItem item;
         item._dueTime = _clock.now() + _delay;
         item._handle  = handle;
-        item._bytes.assign( pData, pData + size );
+        item._bytes.assign( pData, static_cast<size_t>( size ) );
         ScopedLock<mutex> lock{ _mutex };
         _listItem.push_back( std::move( item ) );
         return StreamSendResult::Queued; // 한계: 안쪽 줄의 물금 · 가득 참은 지연이 끝난 뒤에야 안다(머리말)

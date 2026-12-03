@@ -13,8 +13,8 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
-#include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -48,7 +48,7 @@ namespace sw
         {
             MonotonicNanoseconds   _dueTime{};
             StreamConnectionHandle _handle{};
-            vector<uint8>          _bytes{};
+            SecretBuffer           _bytes{}; ///< 캐시 링크의 `AUTH` 비밀번호가 지나간다 — 넘긴 뒤 사라지며 지운다
             StreamCloseMode        _closeMode{ StreamCloseMode::Graceful };
             uint8                  _bClose{ SW_FALSE };
         };

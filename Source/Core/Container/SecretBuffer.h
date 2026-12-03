@@ -50,12 +50,8 @@ namespace sw
             const size_t oldSize = _bytes.size();
             if ( _bytes.capacity() - oldSize < size )
             {
-                const size_t  doubled = _bytes.capacity() * 2;
-                vector<uint8> grown;
-                grown.reserve( doubled > oldSize + size ? doubled : oldSize + size );
-                grown.assign( _bytes.begin(), _bytes.end() );
-                wipe();
-                _bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
+                const size_t doubled = _bytes.capacity() * 2;
+                regrow( doubled > oldSize + size ? doubled : oldSize + size );
             }
             const uint8* const pBytes = static_cast<const uint8*>( pData );
             _bytes.insert( _bytes.end(), pBytes, pBytes + size );
@@ -89,14 +85,15 @@ namespace sw
         uint8* resetForWrite( size_t size )
         {
             wipe();
-            if ( _bytes.capacity() < size )
-            {
-                vector<uint8> grown;
-                grown.reserve( size );
-                _bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
-            }
+            reserve( size );
             _bytes.resize( size );
             return _bytes.data();
+        }
+        /** @brief 용량을 @p capacity 이상으로 잡습니다. 새 블록으로 옮기면 옛 블록을 지운 뒤 놓습니다(보내기 큐가 덩이 크기를 미리 잡는다). */
+        void reserve( size_t capacity )
+        {
+            if ( _bytes.capacity() < capacity )
+                regrow( capacity );
         }
         /** @brief 앞 @p size 바이트만 남기고 뒤를 지웁니다. 크기보다 크면 아무것도 하지 않습니다. */
         void truncate( size_t size )
@@ -125,6 +122,17 @@ namespace sw
         size_t      capacity() const { return _bytes.capacity(); }
         bool        empty() const { return _bytes.empty(); }
         string_view view() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
+
+    private:
+        /** @brief 용량 @p capacity 의 새 블록에 담긴 바이트를 옮기고, 옛 블록을 지운 뒤 놓습니다. 늘리는 길은 모두 여기를 지난다. */
+        void regrow( size_t capacity )
+        {
+            vector<uint8> grown;
+            grown.reserve( capacity );
+            grown.assign( _bytes.begin(), _bytes.end() );
+            wipe();
+            _bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
+        }
 
     private:
         vector<uint8> _bytes{};

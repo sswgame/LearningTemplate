@@ -16,13 +16,13 @@ namespace sw
             return StreamReceiveHoldResult::Deliver;
         if ( static_cast<int64>( _heldBytes.size() ) + size > maxHeldBytes )
             return StreamReceiveHoldResult::Overflow;
-        _heldBytes.insert( _heldBytes.end(), pData, pData + size );
+        _heldBytes.append( pData, static_cast<size_t>( size ) );
         return StreamReceiveHoldResult::Held;
     }
 
-    vector<uint8> StreamReceiveHold::takeReleasable()
+    SecretBuffer StreamReceiveHold::takeReleasable()
     {
-        vector<uint8> released;
+        SecretBuffer released;
         if ( _bPaused == SW_FALSE )
             released.swap( _heldBytes );
         return released;
@@ -30,7 +30,7 @@ namespace sw
 
     void StreamReceiveHold::clear()
     {
-        _heldBytes.clear();
+        _heldBytes.wipe();
         _bPaused = SW_FALSE;
     }
 } // namespace sw

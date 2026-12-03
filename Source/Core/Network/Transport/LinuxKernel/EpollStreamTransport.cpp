@@ -403,11 +403,11 @@ namespace sw
         struct EpollLoop
         {
             mutex                          _commandMutex;
-            vector<uint32>                 _listCommandIndex;   ///< 다른 스레드가 맡긴 할 일(닫기, 읽기 재개, 열기).
-            vector<uint32>                 _listJobIndex;       ///< 루프 스레드 전용. 할 일을 맞바꿔서 꺼낸다.
-            vector<StreamConnectionHandle> _listReadyHandle;    ///< 루프 스레드 전용. 읽기 예산을 다 써 다음 차례에 이어 읽을 연결(epoll(7) 의 준비 목록)
-            vector<StreamConnectionHandle> _listReadyJob;       ///< 루프 스레드 전용. 이번 차례에 읽을 준비 목록(맞바꿔서 꺼낸다)
-            vector<uint8>                  _listReceiveScratch; ///< 루프 스레드 전용 읽기 버퍼(`_receiveChunkBytes`).
+            vector<uint32>                 _listCommandIndex; ///< 다른 스레드가 맡긴 할 일(닫기, 읽기 재개, 열기).
+            vector<uint32>                 _listJobIndex;     ///< 루프 스레드 전용. 할 일을 맞바꿔서 꺼낸다.
+            vector<StreamConnectionHandle> _listReadyHandle;  ///< 루프 스레드 전용. 읽기 예산을 다 써 다음 차례에 이어 읽을 연결(epoll(7) 의 준비 목록)
+            vector<StreamConnectionHandle> _listReadyJob;     ///< 루프 스레드 전용. 이번 차례에 읽을 준비 목록(맞바꿔서 꺼낸다)
+            StreamReceiveScratch           _receiveScratch;   ///< 루프 스레드 전용 읽기 버퍼(`_receiveChunkBytes`). 넘긴 바이트를 지운다
             sw::thread                     _thread;
             int32                          _epollFd{ -1 };
             int32                          _wakeFd{ -1 };
@@ -509,7 +509,7 @@ namespace sw
         void readAvailable( EpollConnection& connection, uint32 index, int32 loopIndex, EpollReadTurn turn )
         {
             EpollLoop& loop      = getLoop( loopIndex );
-            uint8*     pScratch  = loop._listReceiveScratch.data();
+            uint8*     pScratch  = loop._receiveScratch.data();
             int32      readCount = 0;
             int32      readBytes = 0;
             for ( ;; )
@@ -538,7 +538,7 @@ namespace sw
                     ++readCount;
                     readBytes += static_cast<int32>( received );
                     _table.getCounters().addReceived( static_cast<uint64>( received ) );
-                    _pHandler->onStreamReceived( handle, pScratch, static_cast<int32>( received ) );
+                    loop._receiveScratch.deliver( *_pHandler.get(), handle, static_cast<int32>( received ) );
                     continue;
                 }
                 const int32                  error = errno;
@@ -805,7 +805,7 @@ namespace sw
         for ( int32 index = 0; index < state._loopCount; ++index )
         {
             EpollLoop& loop = state.getLoop( index );
-            loop._listReceiveScratch.resize( static_cast<size_t>( settings._receiveChunkBytes ) );
+            loop._receiveScratch.resize( settings._receiveChunkBytes );
             loop._epollFd                    = epoll_create1( EPOLL_CLOEXEC );
             loop._wakeFd                     = eventfd( 0, EFD_NONBLOCK | EFD_CLOEXEC );
             const bool bEventLoopSetupFailed = loop._epollFd < 0 || loop._wakeFd < 0 || state.registerFd( index, loop._wakeFd, EpollStreamTransportInternal::kWakeTag ) == false;

@@ -3,7 +3,7 @@
  * @brief 스트림(TCP) 전송의 이벤트 루프 인터페이스 — 수락 · 연결 · 읽기 · 쓰기 완료를 처리기에 알립니다. 구현은 Windows IOCP · 리눅스 epoll · 루프백(테스트).
  */
 #pragma once
-#include "Core/Container/vector.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/TypeAliases.h"
 #include "Core/Memory/Memory.h"
@@ -173,14 +173,14 @@ namespace sw
 
         /** @brief 받은 바이트를 판정합니다. 들 때는 복사합니다. @p maxHeldBytes 를 넘게 되면 `Overflow` 입니다. */
         [[nodiscard]] StreamReceiveHoldResult accept( const uint8* pData, int32 size, int32 maxHeldBytes );
-        /** @brief 멈추지 않았고 든 것이 있으면 그것을 꺼내 돌려줍니다(받은 순서 그대로 이어 붙인 바이트). 아니면 빈 벡터입니다. */
-        [[nodiscard]] vector<uint8> takeReleasable();
-        void                        clear();
+        /** @brief 멈추지 않았고 든 것이 있으면 그것을 꺼내 돌려줍니다(받은 순서 그대로 이어 붙인 바이트). 아니면 빈 버퍼입니다. */
+        [[nodiscard]] SecretBuffer takeReleasable();
+        void                       clear();
 
         int32 getHeldBytes() const { return static_cast<int32>( _heldBytes.size() ); }
 
     private:
-        vector<uint8> _heldBytes;
-        uint8         _bPaused;
+        SecretBuffer _heldBytes; ///< 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 실린다 — 늘고 비우고 사라질 때 지운다
+        uint8        _bPaused;
     };
 } // namespace sw
