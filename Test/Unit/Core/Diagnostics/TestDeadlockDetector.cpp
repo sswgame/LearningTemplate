@@ -7,6 +7,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+#if defined( SW_DO_CHECKS ) // 탐지기 · 잠금 관찰자 칸은 검사 구성에만 있다(NoChecks · 배포에는 없다)
 using namespace sw;
 
 namespace
@@ -64,3 +65,4 @@ SW_TEST_CASE( DeadlockDetectorTest, SecondLockObserverBindAsserts )
     s_deadlockDetectorUnderTest.shutdown();
     SW_EXPECT_NULL( mutex::getLockObserver() );
 }
+#endif

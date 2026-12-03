@@ -25,6 +25,7 @@ using namespace sw;
 
 namespace
 {
+#if defined( SW_DO_CHECKS ) // 잠금 관찰자 칸은 검사 구성에만 있다
     /**
      * @brief 엔진이 걸어 둔 관찰자(Debug 의 교착 검출기, `DiagnosticsSubsystem`)를 이 범위 동안 뗍니다 — 관찰자는 하나뿐이라 그대로면 케이스가 자기 것을 걸지 못한다.
      * @details 떼어 둔 동안의 합류 사건은 엔진 검출기가 못 본다. `mutex` 는 잠금 추적을 켠 실행(`-deadlock-detection`)에서만 알리므로 보통은 드문 스레드 시작 · 끝뿐이다.
@@ -77,6 +78,7 @@ namespace
         mutex                    _mutex;
         vector<Event> _listEvent SW_GUARDED_BY( _mutex );
     };
+#endif
 
     /** @brief @p bFlag 가 서거나 @p timeoutMilliseconds 가 지날 때까지 기다립니다. 섰으면 true 입니다. */
     bool waitForThreadTestFlag( const atomic<bool>& bFlag, int64 timeoutMilliseconds )
@@ -109,6 +111,7 @@ namespace
     };
 } // namespace
 
+#if defined( SW_DO_CHECKS )
 /**
  * @brief 스레드는 자기 합류 키를 잡고 시작해 놓고 끝나며, join 은 같은 키를 기다리는 잠금 시도로 보인다.
  */
@@ -163,7 +166,6 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     SW_EXPECT_EQUAL( 2u, workerEventCount );
 }
 
-#if defined( SW_DO_CHECKS )
 /**
  * @brief 락을 쥔 채 그 락을 기다리는 스레드를 join 하면 교착 검출기가 순환으로 잡는다(오류 로그 + 단언 — 단언은 가로채기로 센다).
  * @details 락은 검출기에 직접 적은 가짜 키라 실제로는 막히지 않는다. 워커는 단언이 세어질 때까지 기다려, 합류하는 쪽의 시도가 순환을 닫는 순간 워커가 아직 기다리는 중이다.
