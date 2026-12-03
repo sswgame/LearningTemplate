@@ -51,6 +51,7 @@
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UI/Widgets/UIBrush.h"
 #include "Engine/Visual/MeshLODSubsystem.h"
+#include "Engine/Window/PlatformThermal.h"
 #include "Engine/Window/SplashSubsystem.h"
 #include "Engine/Window/SplashWindow.h"
 
@@ -213,6 +214,9 @@ namespace sw
     /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 game/playground/automation/renderscalestep 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
                              "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
+    /** @brief `-gv_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
+    SW_TEST_GLOBAL_VARIABLE( ThermalStatus, gv_thermalStatusForce, ThermalStatus::Unknown,
+                             "Pretend the device is in this thermal state for the auto render scale (None, Light, Moderate, Severe, Critical, Emergency, Shutdown; Unknown = ask the platform)" );
     /**
      * @brief `-gv_crashTest=N`: 기동 때(렌더러 뒤) 일부러 크래시를 냅니다(리포트 경로 검증용). N 은 `CrashInjectionKind` 입니다.
      * @details 크래시 리포트 경로를 실제로 확인하는 유일한 방법이다(리포트는 크래시가 나야만 만들어진다).
@@ -331,7 +335,10 @@ namespace sw
                     lodSystem.setForcedLOD( wantedLOD );
             }
 
-            /** @brief `-gv_autoRenderScaleForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedAutoRenderScale`). 0 으로 돌아오면 고정을 풀고, 렌더러가 없는 실행은 아무것도 하지 않는다. */
+            /**
+             * @brief `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` 를 주 렌더러의 패킷 빌더에 겁니다(`RenderPacketBuilder::setForcedAutoRenderScale` · `setForcedThermalStatus`).
+             *        0 · Unknown 으로 돌아오면 고정을 풀고, 렌더러가 없는 실행은 아무것도 하지 않는다.
+             */
             static void applyAutoRenderScaleForce()
             {
                 FrameRendererSubsystem* const pSubsystem = engine::findSubsystem<FrameRendererSubsystem>();
@@ -339,6 +346,7 @@ namespace sw
                     return;
                 const float32 forced = static_cast<float32>( gv_autoRenderScaleForce );
                 pSubsystem->getPacketBuilder().setForcedAutoRenderScale( forced > 0.0f ? forced : 0.0f );
+                pSubsystem->getPacketBuilder().setForcedThermalStatus( gv_thermalStatusForce );
             }
 
 #if defined( SW_PLATFORM_WINDOWS )
@@ -414,7 +422,7 @@ namespace sw
             void onAfterSceneTick( InputMap* pShellMap ) override
             {
                 DevToolsClientInternal::applyMeshLODForce();         // `-gv_meshLodForce` — 다음 프레임의 LOD 선택부터 든다
-                DevToolsClientInternal::applyAutoRenderScaleForce(); // `-gv_autoRenderScaleForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
+                DevToolsClientInternal::applyAutoRenderScaleForce(); // `-gv_autoRenderScaleForce` · `-gv_thermalStatusForce` — 이번 프레임 패킷의 자동 렌더 배율부터 든다
                 if ( DebugHUDSubsystem* const pDebugHUD = engine::findSubsystem<DebugHUDSubsystem>() )
                     pDebugHUD->update( pShellMap );
             }

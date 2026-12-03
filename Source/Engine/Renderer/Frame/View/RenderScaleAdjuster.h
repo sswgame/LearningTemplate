@@ -11,6 +11,7 @@
 #include "Engine/Config/RenderScaleAdjusterSettings.h"
 #include "Engine/EngineMinimal.h"
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
+#include "Engine/Window/PlatformThermal.h"
 
 namespace sw
 {
@@ -20,6 +21,8 @@ namespace sw
      * @details 배율은 1 에서 시작해 `_stepDown` 씩 `_minScale` 까지 내려가고 `_stepUp` 씩 1 까지 올라갑니다. 단계가 바뀐 뒤에는 연속 횟수를 다시 세고,
      *          `_discardSamples` 개의 표본을 버립니다(옛 배율로 그린 프레임의 시간이다). 같은 순번의 표본은 한 번만 셉니다(표본은 몇 프레임 늦고 겹친다).
      *          사용자 설정 배율(`gv_renderScale`)은 따로 곱해지는 값이고 이 조정기는 그것을 바꾸지 않습니다.
+     *          열 상태(`setThermalStatus`)가 Light 이상이면 그 단계의 `_budgetRatio` 를 예산에 곱하고 배율을 `_maxScale` 아래로 묶습니다. 열 제한이 걸린 뒤
+     *          GPU 시간이 늘어 따라 내려가기 전에 먼저 내린다(유니티 Adaptive Performance 의 열 경고 단계 · 언리얼 모바일 열 상태 질의와 같은 입력).
      */
     class SW_API RenderScaleAdjuster
     {
@@ -34,9 +37,18 @@ namespace sw
         [[nodiscard]] bool acceptClockState( GPUFrameClockState state );
         /** @brief GPU 프레임 표본을 넣고 현재 배율을 돌려줍니다. 순번 0(아직 없음) · 이미 센 순번은 세지 않습니다. 설정 전에 부르면 1 입니다. */
         float32 update( const GPUFrameSample& sample );
-        /** @brief 배율을 1 로 되돌리고 센 횟수를 지웁니다(끌 때, 씬이 바뀔 때). */
-        void    reset();
+        /** @brief 배율을 상한(열 제한이 없으면 1)으로 되돌리고 센 횟수를 지웁니다(끌 때, 씬이 바뀔 때). 열 상태는 그대로 둡니다. */
+        void reset();
+        /** @brief 기기 열 상태를 넣습니다. 상한이 지금 배율보다 낮으면 바로 상한으로 내리고 표본을 버립니다. 설정 전에도 상태는 기억합니다. */
+        void          setThermalStatus( ThermalStatus status );
+        ThermalStatus getThermalStatus() const { return _thermalStatus; }
+        /** @brief 지금 열 상태의 배율 상한입니다(Unknown · None · 설정 전이면 1). */
+        float32 getMaxScale() const;
         float32 getScale() const { return _scale; }
+
+    private:
+        /** @brief 지금 열 상태의 제한입니다. Unknown · None 이면 nullptr 입니다. */
+        const RenderScaleThermalLimit* findThermalLimit() const;
 
     private:
         RenderScaleAdjusterSettings _config;
@@ -46,7 +58,8 @@ namespace sw
         /// @brief 마지막으로 센 표본의 순번입니다(0 = 아직 없음).
         uint32 _lastSerial;
         /// @brief 단계를 바꾼 뒤 아직 버릴 표본 수입니다.
-        uint32 _discardCount;
-        uint8  _bConfigured : 1;
+        uint32        _discardCount;
+        ThermalStatus _thermalStatus;
+        uint8         _bConfigured : 1;
     };
 } // namespace sw

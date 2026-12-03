@@ -14,6 +14,14 @@ using namespace sw;
 
 namespace
 {
+    RenderScaleThermalLimit makeThermalLimit( float32 budgetRatio, float32 maxScale )
+    {
+        RenderScaleThermalLimit limit;
+        limit._budgetRatio = budgetRatio;
+        limit._maxScale    = maxScale;
+        return limit;
+    }
+
     /** @brief 엔진 설정 `_render._autoRenderScale` 과 같은 모양의 설정입니다(연속 수만 짧게). 버리는 표본은 0 — 따로 보는 테스트가 켠다. */
     RenderScaleAdjusterSettings makeConfig()
     {
@@ -27,6 +35,12 @@ namespace
         config._downFrames     = 3;
         config._upFrames       = 5;
         config._discardSamples = 0;
+        config._thermalLight     = makeThermalLimit( 1.0f, 1.0f );
+        config._thermalModerate  = makeThermalLimit( 0.9f, 0.85f );
+        config._thermalSevere    = makeThermalLimit( 0.8f, 0.7f );
+        config._thermalCritical  = makeThermalLimit( 0.7f, 0.5f );
+        config._thermalEmergency = makeThermalLimit( 0.7f, 0.5f );
+        config._thermalShutdown  = makeThermalLimit( 0.7f, 0.5f );
         return config;
     }
 
@@ -176,6 +190,79 @@ SW_TEST_CASE( RenderScaleAdjusterTest, UnsupportedClockTurnsAutoScaleOff )
     std::ignore = clock.readBack( nullptr, false ); // 타임스탬프 능력이 없는 디바이스
     SW_EXPECT_FALSE( adjuster.acceptClockState( clock.getState() ) );
     SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+}
+
+/** @brief [RenderScaleAdjusterTest] 열 상태마다 배율 상한이 설정의 `_maxScale` 이고, Unknown · None 은 제한하지 않는다. 상한이 지금 배율보다 낮으면 바로 내린다. */
+SW_TEST_CASE( RenderScaleAdjusterTest, ThermalStatusCapsScale )
+{
+    RenderScaleAdjuster adjuster;
+    SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
+    const struct
+    {
+        ThermalStatus _status;
+        float32       _maxScale;
+    } arrCase[] = {
+        { ThermalStatus::Unknown, 1.0f },  { ThermalStatus::None, 1.0f },     { ThermalStatus::Light, 1.0f },     { ThermalStatus::Moderate, 0.85f },
+        { ThermalStatus::Severe, 0.7f },   { ThermalStatus::Critical, 0.5f }, { ThermalStatus::Emergency, 0.5f }, { ThermalStatus::Shutdown, 0.5f },
+    };
+    for ( const auto& testCase : arrCase )
+    {
+        adjuster.setThermalStatus( testCase._status );
+        SW_EXPECT_TRUE( isNear( testCase._maxScale, adjuster.getMaxScale() ) );
+    }
+    adjuster.setThermalStatus( ThermalStatus::None );
+    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    adjuster.setThermalStatus( ThermalStatus::Severe );
+    SW_EXPECT_TRUE( isNear( 0.7f, adjuster.getScale() ) ); // 기다리지 않고 바로 상한으로
+}
+
+/** @brief [RenderScaleAdjusterTest] 열 상한 아래에서만 오르고, 식으면 상한이 풀려 다시 한 단계씩 오른다. 상한이 걸린 동안 reset 도 상한으로 돌아간다. */
+SW_TEST_CASE( RenderScaleAdjusterTest, ThermalCapHoldsStepUpUntilCooled )
+{
+    RenderScaleAdjuster adjuster;
+    SampleSequence      samples;
+    SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
+    adjuster.setThermalStatus( ThermalStatus::Moderate );
+    samples.feed( adjuster, 8.0f, 200 ); // 여유가 길어도 0.85 를 넘지 않는다
+    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) );
+    adjuster.reset();
+    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) );
+    adjuster.setThermalStatus( ThermalStatus::None );
+    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) ); // 식어도 튀어 오르지 않는다
+    samples.feed( adjuster, 8.0f, 5 );
+    SW_EXPECT_TRUE( isNear( 0.9f, adjuster.getScale() ) );
+}
+
+/** @brief [RenderScaleAdjusterTest] 열 단계의 `_budgetRatio` 가 예산을 줄여, 평소 예산 안의 GPU 시간도 깬 것으로 센다. */
+SW_TEST_CASE( RenderScaleAdjusterTest, ThermalBudgetRatioStepsDownEarlier )
+{
+    RenderScaleAdjuster adjuster;
+    SampleSequence      samples;
+    SW_EXPECT_TRUE( adjuster.configure( makeConfig() ) );
+    samples.feed( adjuster, 15.0f, 10 ); // 16.7 ms 예산 안
+    SW_EXPECT_TRUE( isNear( 1.0f, adjuster.getScale() ) );
+    adjuster.setThermalStatus( ThermalStatus::Moderate ); // 상한 0.85 로 바로 내린다
+    adjuster.setThermalStatus( ThermalStatus::Light );    // 예산은 그대로(1.0), 상한 1
+    samples.feed( adjuster, 15.0f, 10 );
+    SW_EXPECT_TRUE( isNear( 0.85f, adjuster.getScale() ) ); // 깸도 여유도 아니다
+    adjuster.setThermalStatus( ThermalStatus::Severe );     // 상한 0.7, 예산 16.7 x 0.8 = 13.4 ms
+    samples.feed( adjuster, 15.0f, 3 );                     // 15 > 13.4 x 1.05 — 깸
+    SW_EXPECT_TRUE( isNear( 0.6f, adjuster.getScale() ) );
+}
+
+/** @brief [RenderScaleAdjusterTest] 열 단계 제한은 범위 안이고, 뜨거운 단계일수록 느슨해지지 않아야 한다. */
+SW_TEST_CASE( RenderScaleAdjusterTest, RejectsInvalidThermalLimits )
+{
+    RenderScaleAdjuster         adjuster;
+    RenderScaleAdjusterSettings config = makeConfig();
+    config._thermalSevere._maxScale    = 0.4f; // _minScale(0.5) 아래
+    SW_EXPECT_TRUE( adjuster.configure( config ) == false );
+    config                             = makeConfig();
+    config._thermalCritical._maxScale  = 0.8f; // Severe(0.7)보다 느슨하다
+    SW_EXPECT_TRUE( adjuster.configure( config ) == false );
+    config                             = makeConfig();
+    config._thermalLight._budgetRatio  = 0.0f;
+    SW_EXPECT_TRUE( adjuster.configure( config ) == false );
 }
 
 SW_TEST_CASE( RenderScaleAdjusterTest, RejectsInvalidConfig )

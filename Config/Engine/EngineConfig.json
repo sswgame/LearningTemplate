@@ -143,7 +143,31 @@
             "_headroomRatio": 0.8,
             "_downFrames": 6,
             "_upFrames": 120,
-            "_discardSamples": 4
+            "_discardSamples": 4,
+            "_thermalLight": {
+                "_budgetRatio": 1.0,
+                "_maxScale": 1.0
+            },
+            "_thermalModerate": {
+                "_budgetRatio": 0.9,
+                "_maxScale": 0.85
+            },
+            "_thermalSevere": {
+                "_budgetRatio": 0.8,
+                "_maxScale": 0.7
+            },
+            "_thermalCritical": {
+                "_budgetRatio": 0.7,
+                "_maxScale": 0.5
+            },
+            "_thermalEmergency": {
+                "_budgetRatio": 0.7,
+                "_maxScale": 0.5
+            },
+            "_thermalShutdown": {
+                "_budgetRatio": 0.7,
+                "_maxScale": 0.5
+            }
         }
     },
     "_netSendThrottle": {
