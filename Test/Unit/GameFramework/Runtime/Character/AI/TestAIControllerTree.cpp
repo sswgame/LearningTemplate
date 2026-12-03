@@ -1,12 +1,14 @@
 #include "pch.h"
 
 #include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "GameFramework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "GameFramework/Runtime/Character/AI/Blackboard.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "GameFramework/Runtime/Character/Control/Controller/AIControllerGameActions.h"
 
+#include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
 using namespace sw;
@@ -70,6 +72,13 @@ namespace
     </Sequence>
   </Selector>
 </BehaviorTree>)XML";
+
+        /** @brief 장면의 조종자 칸처럼 데이터 키 `InHazard`(참거짓)를 적은 글입니다. */
+        static constexpr const utf8* kHazardKeyXML = R"XML(<AIControllerComponent>
+  <_listBlackboardKey>
+    <BlackboardKeyDeclaration _name="InHazard" _kind="Bool"/>
+  </_listBlackboardKey>
+</AIControllerComponent>)XML";
 
         /** @brief 조종자를 칸으로 넘겨 트리를 한 번 돌립니다(조종자의 `think` 와 같은 문맥). */
         static ActionResult tickOnce( const BehaviorTree& tree, AIControllerComponent& controller, BehaviorTreeRunner& runner )
@@ -178,6 +187,43 @@ SW_TEST_CASE( AIControllerTreeTest, BlackboardAddAndCopy )
     SW_EXPECT_TRUE( XTestUtil::tickOnce( asset.getTree(), controller, runner ) == ActionResult::Succeeded );
     SW_EXPECT_TRUE( blackboard.get( XTestUtil::kCountKey ) == sw::optional<float32>( 5.0f ) );
     SW_EXPECT_TRUE( ( blackboard.get( XTestUtil::kStandKey ) == sw::optional<float3>( float3{ 1.0f, 2.0f, 3.0f } ) ) );
+}
+
+/** @brief [AIControllerTreeTest] 데이터로 선언한 키는 로드 뒤 블랙보드에 있어 존 모듈 길(`setNumberByName`)이 쓰고, 풀 반환 뒤에도 선언이 남는다 */
+SW_TEST_CASE( AIControllerTreeTest, DataDeclaredKeyIsWritableByName )
+{
+    AIControllerComponent controller;
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( &controller, *AIControllerComponent::StaticType(), XTestUtil::kHazardKeyXML ).isRead() );
+    const hashed_string key( "InHazard" );
+    SW_EXPECT_TRUE( controller.getBlackboard().getDeclaredKind( key ) == BlackboardValueKind::None ); // 선언은 로드 뒤 처리에서 붙는다
+    controller.onPostLoad();
+    Blackboard& blackboard = controller.getBlackboard();
+    SW_REQUIRE_TRUE( blackboard.getDeclaredKind( key ) == BlackboardValueKind::Bool ); // 존 모듈은 선언한 키에만 쓴다(`isListened`)
+    SW_EXPECT_TRUE( blackboard.setNumberByName( key, 1.0f ) );
+    const BlackboardValue* pValue = blackboard.findValue( key );
+    SW_REQUIRE_TRUE( pValue != nullptr );
+    SW_EXPECT_TRUE( pValue->_type == BlackboardValueKind::Bool );
+    SW_EXPECT_TRUE( pValue->computeNumeric() == 1.0f ); // 감시 값 `AI.Blackboard` 가 equals="1" 로 견주는 수
+    SW_EXPECT_TRUE( controller.resetToSpawnState() == SpawnStateReset::Reset );
+    SW_EXPECT_TRUE( blackboard.getDeclaredKind( key ) == BlackboardValueKind::Bool );
+    SW_EXPECT_TRUE( blackboard.findValue( key )->_type == BlackboardValueKind::None );
+}
+
+/** @brief [AIControllerTreeTest] 데이터 키가 코드(파생 생성자)가 선언한 같은 이름과 종류가 다르면 오류이고, 코드 선언이 남는다 */
+SW_TEST_CASE( AIControllerTreeTest, DataKeyKindConflictWithCodeIsAnError )
+{
+    static constexpr BlackboardKey<float32> kCodeHazardKey{ "InHazard" };
+    AIControllerComponent                   controller;
+    controller.getBlackboard().declare( kCodeHazardKey );
+    SW_REQUIRE_TRUE( XMLSerializer::deserialize( &controller, *AIControllerComponent::StaticType(), XTestUtil::kHazardKeyXML ).isRead() );
+    SW_EXPECT_LOG( "Blackboard.KeyKindConflict" );
+    {
+        const test::ScopedAssertCapture capture;
+        controller.onPostLoad();
+        if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
+            SW_EXPECT_TRUE( capture.getCount() == 1 );
+    }
+    SW_EXPECT_TRUE( controller.getBlackboard().getDeclaredKind( hashed_string( "InHazard" ) ) == BlackboardValueKind::Float );
 }
 
 /** @brief [AIControllerTreeTest] 조종자 칸이 없는 실행기(지휘관 · 스케줄)에서 `ai.*` 는 실패이고 조건 `aiHasDestination` 은 거짓이다 */

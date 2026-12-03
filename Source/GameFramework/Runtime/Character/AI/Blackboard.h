@@ -12,6 +12,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "GameFramework/GameFrameworkExports.h"
@@ -19,6 +20,7 @@
 namespace sw
 {
     /** @brief 값의 종류입니다. */
+    ENUM()
     enum class BlackboardValueKind : uint8
     {
         None = 0,
@@ -42,6 +44,18 @@ namespace sw
         float32 computeNumeric() const;
         /** @brief 디버거가 보이는 글입니다(종류에 맞는 값 — `1.5` · `true` · `(1, 2, 3)` · `#id`). */
         string formatText() const;
+    };
+
+    /** @brief 데이터(장면 · 프리팹의 조종자 칸)가 선언하는 키 하나입니다. 언리얼 `UBlackboardData` 의 키 항목(`FBlackboardEntry`) 자리다. */
+    REFLECT()
+    struct SW_GF_API BlackboardKeyDeclaration
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Blackboard key name" )
+        hashed_string _name{};
+        PROPERTY( Required, Tooltip = "Kind of value the key holds" )
+        BlackboardValueKind _kind{ BlackboardValueKind::None };
     };
 } // namespace sw
 
@@ -121,7 +135,8 @@ namespace sw
     /**
      * @class Blackboard
      * @brief 언리얼 `UBlackboardComponent` 의 자리입니다. 값이 바뀔 때마다 리비전이 올라 행동 트리가 "바뀌었으면 다시 본다" 를 싸게 합니다.
-     * @details 키는 주인(조종자)이 생성자에서 `declare` 로 선언한다(언리얼 `UBlackboardData` 의 키 목록). 선언한 키만 값 칸이 있고, 칸은 선언 차례의 평평한 배열이다.
+     * @details 키는 주인(조종자)이 생성자에서 `declare` 로 선언하고, 데이터가 정한 키는 로드 뒤 `declareByName` 으로 더한다(언리얼 `UBlackboardData` 의 키 목록).
+     *          선언한 키만 값 칸이 있고, 칸은 선언 차례의 평평한 배열이다.
      *          코드는 형식 키(`BlackboardKey<T>`)로만 읽고 쓴다. 데이터(행동 트리)가 이름으로 부르는 키는 트리를 붙일 때
      *          `BehaviorTree::validateBlackboard` 가 선언과 대조해, 없는 키와 종류가 다른 키를 로드 오류로 낸다.
      *          선언했지만 아직 두지 않은(또는 지운) 값은 읽으면 비어 있다(언리얼 `GetValueAsFloat` 처럼 0 을 돌려주지 않는다, 데이터 주도 계획 7.3).
@@ -137,6 +152,11 @@ namespace sw
         {
             ( declareKey( hashed_string{ keys._pName }, keys._hash, TKeys::kKind ), ... );
         }
+        /**
+         * @brief 데이터가 정한 키(`BlackboardKeyDeclaration`)를 선언합니다. 같은 이름이 코드에서 다른 종류로 선언됐으면 `declare` 와 같이 오류 로그와 어설트입니다.
+         * @details 이름이 비었거나 종류가 `None` 이면 오류를 남기고 선언하지 않는다(값 칸이 없는 키다).
+         */
+        void declareByName( const hashed_string& name, BlackboardValueKind kind );
 
         template <typename T>
         void set( const BlackboardKey<T>& key, const typename BlackboardKey<T>::ValueType& value )
