@@ -8,6 +8,8 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -130,7 +132,7 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     pWater->setWaves( {
         GerstnerWave{ Radians::fromRadians( 0.4f ), 8.0f, 0.2f, 0.5f }
     } );
-    pWater->setMaterialPath( "" );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
     pWater->setWaveTime( 1.5f );
     SW_EXPECT_TRUE( WaterBodyComponentTestAccess::hasSurface( *pWater ) );
@@ -173,7 +175,7 @@ SW_TEST_CASE( WaterTest, RiverFollowsItsPath )
                               float3{20.0f, 0.0f, 20.0f}
     },
                           4.0f );
-    pWater->setMaterialPath( "" );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
     SW_EXPECT_TRUE( WaterBodyComponentTestAccess::hasSurface( *pWater ) );
 
@@ -208,12 +210,12 @@ SW_TEST_CASE( WaterTest, FlowFollowsRiverPathAndLakeDirection )
     },
                           4.0f );
     pRiver->setFlow( 1.5f, 0.0f );
-    pRiver->setMaterialPath( "" );
+    pRiver->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pRiver->rebuildSurface();
     pLake->setLocalPosition( float3{ 100.0f, 0.0f, 0.0f } );
     pLake->setSize( float2{ 10.0f, 10.0f } );
     pLake->setFlow( 2.0f, 0.5f * MathUtil::kPi ); // +z 쪽
-    pLake->setMaterialPath( "" );
+    pLake->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pLake->rebuildSurface();
 
     float3 flow{};
@@ -246,7 +248,7 @@ SW_TEST_CASE( WaterTest, WaveAmplitudeScaleReachesShaderValuesAndQueries )
     pWater->setWaves( {
         GerstnerWave{ Radians::fromRadians( 0.3f ), 10.0f, 0.2f, 0.4f }
     } );
-    pWater->setMaterialPath( "" );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
     pWater->setWaveTime( 0.7f );
 
@@ -268,4 +270,28 @@ SW_TEST_CASE( WaterTest, WaveAmplitudeScaleReachesShaderValuesAndQueries )
     pWater->setWaveAmplitudeScale( -1.0f );
     SW_REQUIRE_TRUE( pWater->computeSurfaceHeight( 3.0f, -2.0f, height ) );
     SW_EXPECT_NEAR( 0.0f, height, 1.0e-6f );
+}
+
+/**
+ * @brief [WaterTest] 머티리얼은 필수 칸이다. 빈 칸을 읽으면 엔진 기본 물 머티리얼로 채우지 않고 읽기가 실패한다.
+ *        코드로 붙인 물은 칸을 채우기 전까지 플레이 시작 검사에 걸린다
+ */
+SW_TEST_CASE( WaterTest, EmptyMaterialIsAReadError )
+{
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Lake" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    static constexpr const utf8* kEmpty = R"(<GameObject _schemaVersion="0" _name="Lake" _bActive="true"><_listComponent>)"
+                                          R"(<WaterBodyComponent _componentName="WaterBodyComponent" _materialPath=""/>)"
+                                          R"(</_listComponent></GameObject>)";
+    SW_EXPECT_FALSE( ObjectStateSerializer::load( pObject, kEmpty, SerializeFormat::XML, ObjectLoadContext{ SerializePurpose::Authoring } ) );
+
+    SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" );
+    WaterBodyComponent* pWater = manager.createGameObject( hashed_string( "Pond" ) )->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    SW_EXPECT_EQUAL( 1u, ObjectValidation::reportEmptyRequired( *pWater ) );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    SW_EXPECT_EQUAL( 0u, ObjectValidation::reportEmptyRequired( *pWater ) );
 }

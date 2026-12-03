@@ -87,7 +87,7 @@ SW_TEST_CASE( BuoyancyTest, CrateFloatsWhereBuoyancyMatchesItsWeight )
     pWater->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
     pWater->setSize( float2{ 40.0f, 40.0f } );
     pWater->setWaves( {} ); // 잔잔한 수면 — 평형 높이를 정확히 본다
-    pWater->setMaterialPath( "" );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
 
     const float32       halfMass  = 0.5f * 1000.0f * 4.0f / 3.0f * MathUtil::kPi * Internal::kRadius * Internal::kRadius * Internal::kRadius;

@@ -150,7 +150,7 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
     SW_REQUIRE_NOT_NULL( pWater );
     pWater->setLocalPosition( float3{ 0.0f, 3.0f, 0.0f } );
     pWater->setSize( float2{ 40.0f, 40.0f } );
-    pWater->setMaterialPath( "" );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
     pWater->rebuildSurface();
     SW_REQUIRE_TRUE( FogComponent::findFog( manager, float3{ 1.0f, 0.0f, 1.0f }, settings ) );
     SW_EXPECT_TRUE( settings._bUnderwater );

@@ -36,7 +36,7 @@ namespace
             pWater->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
             pWater->setSize( float2{ 40.0f, 40.0f } );
             pWater->setWaves( {} );
-            pWater->setMaterialPath( "" );
+            pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
             pWater->rebuildSurface();
 
             vector<RigidBodyComponent*> listBody;

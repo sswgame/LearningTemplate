@@ -226,8 +226,8 @@ namespace sw
     private:
         PROPERTY( Category = "Water", DisplayName = "Shape" )
         WaterBodyShape _shape{ WaterBodyShape::Lake };
-        PROPERTY( Category = "Water", DisplayName = "Material", Tooltip = "Empty uses the engine default water material" )
-        AssetRef<Material> _materialPath; ///< 비면 엔진 기본 에셋 표의 `_waterMaterial` 이다
+        PROPERTY( Required, Category = "Water", DisplayName = "Material", Tooltip = "Water surface material (water.material)" )
+        AssetRef<Material> _materialPath;
         PROPERTY( Category = "Water", DisplayName = "Surface Kind",
                   Tooltip = "Surface kind a foot or body in this liquid reports (empty: the table's water kind); a lava lake names Lava and its zone profile does the rest" )
         hashed_string _surfaceKind{};

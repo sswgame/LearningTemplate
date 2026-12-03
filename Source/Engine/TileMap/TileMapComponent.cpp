@@ -7,7 +7,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
@@ -319,9 +318,7 @@ namespace sw
         unique_ptr<SpriteInstanceBatch> batch = make_unique<SpriteInstanceBatch>();
         batch->setSorting( _sortingLayer, _orderInLayer );
         batch->setOwnerComponent( this, _renderFlags );
-        // 칸이 비면 엔진 기본 타일맵 머티리얼(픽셀 아트 스프라이트)이다(값의 기준은 엔진 기본 에셋 표).
-        const string& materialPath = _materialPath.empty() ? engine::getSubsystem<EngineDefaultAssets>()._tileMapMaterial.get() : _materialPath.path();
-        if ( batch->initialize( *pManager, getTileSet().getAtlasPath(), count, materialPath, getTileSet().getNormalAtlasPath() ) == false )
+        if ( batch->initialize( *pManager, getTileSet().getAtlasPath(), count, _materialPath.path(), getTileSet().getNormalAtlasPath() ) == false )
             return false;
         pBatch = std::move( batch );
         return true;

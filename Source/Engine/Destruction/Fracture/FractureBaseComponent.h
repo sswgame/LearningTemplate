@@ -348,7 +348,7 @@ namespace sw
 
     private:
         Subscription _collisionSubscription; ///< 막는 접촉 시작 구독(`handleCollisionBegin`)
-        PROPERTY( Category = "Fracture", DisplayName = "Profile", Tooltip = "Destruction profile (*.destruction.xml); empty uses the engine default" )
+        PROPERTY( Required, Category = "Fracture", DisplayName = "Profile", Tooltip = "Destruction profile (*.destruction.xml)" )
         AssetRef<DestructionProfile> _profilePath;
         PROPERTY( Category = "Fracture", DisplayName = "Interior Material", Tooltip = "Material of the cut faces; empty uses the outer one" )
         AssetRef<Material> _interiorMaterialPath;

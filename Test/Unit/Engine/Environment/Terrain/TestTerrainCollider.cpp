@@ -72,6 +72,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     SW_REQUIRE_NOT_NULL( pTerrain );
     pTerrain->setSize( float2{ 32.0f, 32.0f } );
     pTerrain->setHeightfieldPath( heightfieldID );
+    pTerrain->setMaterialPath( "guid:f8349c02da55a1d5c28265c9247af3a9" );
     SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
     TerrainColliderComponent* pCollider = pGround->addComponent<TerrainColliderComponent>();
     SW_REQUIRE_NOT_NULL( pCollider );

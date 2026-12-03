@@ -663,9 +663,7 @@ namespace sw
         for ( const FoliageLayer& layer : _listLayer )
         {
             LayerMaterials materials;
-            // 칸이 비면 엔진 기본 풀 · 나무 머티리얼이다(값의 기준은 엔진 기본 에셋 표).
-            const string& materialPath = layer._materialPath.empty() ? engine::getSubsystem<EngineDefaultAssets>()._foliageMaterial.get() : layer._materialPath.path();
-            materials._layer           = FoliageComponentInternal::makeLayerMaterial( materialPath, layer._tint );
+            materials._layer = FoliageComponentInternal::makeLayerMaterial( layer._materialPath.path(), layer._tint ); // 필수 칸이라 빈 값은 읽기가 막는다
             materials._listMeshSection.resize( layer._listMesh.size() );
             materials._listMeshImpostor.resize( layer._listMesh.size() ); // 메시가 와야 임포스터 유무를 안다 — 칸은 `applyLayerInstances` 가 채운다
             materials._listImpostorCard.resize( layer._listMesh.size() );
