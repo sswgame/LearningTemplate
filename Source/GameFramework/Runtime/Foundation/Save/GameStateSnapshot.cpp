@@ -3,7 +3,6 @@
 #include "GameFramework/Runtime/Foundation/Save/GameStateSnapshot.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
@@ -15,7 +14,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Physics/Component/PhysicsComponent.h"
 #include "Engine/Reflection/PropertyMetadata.h"
 #include "Engine/Reflection/ReflectedInstance.h"
 #include "Engine/Reflection/TypeInfo.h"
@@ -32,6 +30,8 @@
 #include "GameFramework/Runtime/Foundation/GameFrameworkSceneIterationAccess.h"
 #include "GameFramework/Runtime/Foundation/Save/ISnapshotFaultHook.h"
 #include "GameFramework/Runtime/Foundation/Subsystem/GameSubsystems.h"
+
+#include <algorithm>
 
 namespace sw
 {
@@ -136,12 +136,32 @@ namespace sw
             }
         };
 
-        /** @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`GameObjectManager::recordDerivedSpawn`). id 는 둘 다 그 실행의 것입니다. */
+        /**
+         * @brief 파생 오브젝트 하나의 실행과 무관한 정체입니다(`GameObjectManager::recordDerivedSpawn`). id 는 둘 다 그 실행의 것입니다.
+         * @details 자리는 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)다. 몸 상태가 다시 세운 몸을 찾는 열쇠(`DerivedBodyState::_orderKey`)와 같다.
+         */
         struct DerivedObjectID
         {
             uint64 _objectID{ 0 };
-            uint64 _spawnerID{ 0 }; ///< 세운 주인 오브젝트
-            uint32 _ordinal{ 0 };   ///< 주인 오브젝트가 세운 바디 있는 파생 가운데 차례
+            uint64 _spawnerID{ 0 };      ///< 세운 주인 오브젝트
+            uint64 _orderKey{ 0 };       ///< 세운 컴포넌트 안의 차례 열쇠(`DerivedSpawnRecord::_orderKey`)
+            uint32 _componentIndex{ 0 }; ///< 주인 오브젝트 안에서 세운 컴포넌트의 차례
+
+            /** @brief (주인, 컴포넌트 차례, 차례 열쇠, id) 차례입니다. 같은 자리끼리 붙는다. */
+            static bool lessSlot( const DerivedObjectID& lhs, const DerivedObjectID& rhs )
+            {
+                if ( lhs._spawnerID != rhs._spawnerID )
+                    return lhs._spawnerID < rhs._spawnerID;
+                if ( lhs._componentIndex != rhs._componentIndex )
+                    return lhs._componentIndex < rhs._componentIndex;
+                if ( lhs._orderKey != rhs._orderKey )
+                    return lhs._orderKey < rhs._orderKey;
+                return lhs._objectID < rhs._objectID;
+            }
+            bool isSameSlot( const DerivedObjectID& other ) const
+            {
+                return _spawnerID == other._spawnerID && _componentIndex == other._componentIndex && _orderKey == other._orderKey;
+            }
         };
 
         /** @brief 봉투 넷째 섹션(씬 몫)을 푼 것입니다. */
@@ -158,36 +178,21 @@ namespace sw
         struct ScenePartInternal
         {
             /**
-             * @brief 적힌 파생(`GameObjectManager::collectDerivedSpawns`) 가운데 바디가 있는 것에 (주인 오브젝트, 차례)를 매겨 @p outListDerived 에 채웁니다(먼저 비운다).
-             * @details 차례는 주인 오브젝트 안에서 (세운 컴포넌트의 차례, 차례 열쇠) 순이다. 바디 없는 모습(효과 · 메시 부품)은 물리 상태가 찾지 않아 짝이 필요 없고,
-             *          세면 복원이 다시 세우지 않은 효과 하나에 뒤의 적 차례가 밀리므로 뺀다. 바디가 없어도 스스로 파생을 세운 주인(플레이어가 세운 몸)은 넣는다.
-             *          그 주인이 짝지어져야 그것이 세운 바디(몸의 무기)를 찾는다.
+             * @brief 적힌 파생(`GameObjectManager::collectDerivedSpawns`) 모두에 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)를 매겨 @p outListDerived 에 채웁니다(먼저 비운다).
+             * @details 바디 유무로 거르지 않는다. 물리 말고도 내비 군중 · 애니메이션이 씬 서브시스템 상태를 오브젝트 id 로 싣는다(아레나 유닛 몸은 바디 없이 군중 에이전트를 든다).
+             *          자리 열쇠라 복원이 다시 세우지 않은 효과는 짝이 없을 뿐 다른 파생의 짝을 밀지 않는다. 결과는 `DerivedObjectID::lessSlot` 차례다.
              */
             static void collectDerivedIdentity( const GameObjectManager& manager, vector<DerivedObjectID>& outListDerived )
             {
-                struct RankedDerived
-                {
-                    uint64 _spawnerID;
-                    uint32 _componentIndex;
-                    uint64 _orderKey;
-                    uint64 _objectID;
-                };
                 outListDerived.clear();
                 vector<DerivedSpawnRecord> listRecord;
                 manager.collectDerivedSpawns( listRecord );
-                unordered_set<uint64> setSpawnerID;
-                for ( const DerivedSpawnRecord& record : listRecord )
-                {
-                    setSpawnerID.insert( record._spawner.objectID() );
-                }
-                vector<RankedDerived> listRanked;
                 for ( const DerivedSpawnRecord& record : listRecord )
                 {
                     const GameObject* const pDerived = manager.resolveGameObject( record._object );
                     const Component* const  pSpawner = manager.resolveComponent( record._spawner );
                     const GameObject* const pOwner   = pSpawner != nullptr ? pSpawner->getOwner() : nullptr;
-                    const bool              bKeyed   = pDerived != nullptr && ( pDerived->getComponent<PhysicsComponent>() != nullptr || setSpawnerID.find( pDerived->getObjectID() ) != setSpawnerID.end() );
-                    if ( bKeyed == false || pOwner == nullptr )
+                    if ( pDerived == nullptr || pOwner == nullptr )
                         continue;
                     uint32 componentIndex = 0;
                     for ( const Component* pComponent : pOwner->getComponents() )
@@ -196,22 +201,9 @@ namespace sw
                             break;
                         ++componentIndex;
                     }
-                    listRanked.push_back( RankedDerived{ pOwner->getObjectID(), componentIndex, record._orderKey, pDerived->getObjectID() } );
+                    outListDerived.push_back( DerivedObjectID{ pDerived->getObjectID(), pOwner->getObjectID(), record._orderKey, componentIndex } );
                 }
-                VectorUtil::sort( listRanked, []( const RankedDerived& lhs, const RankedDerived& rhs )
-                {
-                    if ( lhs._spawnerID != rhs._spawnerID )
-                        return lhs._spawnerID < rhs._spawnerID;
-                    if ( lhs._componentIndex != rhs._componentIndex )
-                        return lhs._componentIndex < rhs._componentIndex;
-                    return lhs._orderKey < rhs._orderKey;
-                } );
-                uint32 ordinal = 0;
-                for ( size_t index = 0; index < listRanked.size(); ++index )
-                {
-                    ordinal = index > 0 && listRanked[index - 1]._spawnerID == listRanked[index]._spawnerID ? ordinal + 1 : 0;
-                    outListDerived.push_back( DerivedObjectID{ listRanked[index]._objectID, listRanked[index]._spawnerID, ordinal } );
-                }
+                VectorUtil::sort( outListDerived, &DerivedObjectID::lessSlot );
             }
 
             /**
@@ -242,7 +234,7 @@ namespace sw
                 // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 순회 차례 대신 id 차례로 적는다.
                 VectorUtil::sort( listFileID, []( const Scene::SavedFileID& lhs, const Scene::SavedFileID& rhs )
                 { return lhs._objectID < rhs._objectID; } );
-                // 파생 오브젝트는 씬 섹션에 없다. 주인과 차례를 적어 두면 복원이 주인이 다시 세운 것과 짝짓는다(`mapDerived`).
+                // 파생 오브젝트는 씬 섹션에 없다. 주인 안의 자리를 적어 두면 복원이 주인이 다시 세운 것과 짝짓는다(`mapDerived`).
                 // 주인이 파생이어도 적는다(플레이어가 세운 몸의 외형 부품). 복원이 그 주인을 먼저 짝지은 뒤 찾는다.
                 vector<DerivedObjectID> listDerived;
                 collectDerivedIdentity( *pManager, listDerived );
@@ -263,7 +255,7 @@ namespace sw
                 arch << static_cast<uint32>( listDerived.size() );
                 for ( const DerivedObjectID& entry : listDerived )
                 {
-                    arch << entry._objectID << entry._spawnerID << entry._ordinal;
+                    arch << entry._objectID << entry._spawnerID << entry._orderKey << entry._componentIndex;
                 }
                 outBytes.assign( arch.getData(), arch.getData() + arch.getSize() );
             }
@@ -287,13 +279,13 @@ namespace sw
                 vector<uint8> bytesSubLevels;
                 if ( arch.readSection( bytesStreaming ) == false || arch.readSection( bytesDataLayers ) == false || arch.readSection( bytesSubLevels ) == false || arch.isError() )
                     return false;
-                const uint32 derivedCount = arch.readCount( sizeof( uint64 ) * 2 + sizeof( uint32 ) );
+                const uint32 derivedCount = arch.readCount( sizeof( uint64 ) * 3 + sizeof( uint32 ) );
                 if ( arch.isError() )
                     return false;
                 outPart._listDerived.resize( derivedCount );
                 for ( DerivedObjectID& entry : outPart._listDerived )
                 {
-                    arch >> entry._objectID >> entry._spawnerID >> entry._ordinal;
+                    arch >> entry._objectID >> entry._spawnerID >> entry._orderKey >> entry._componentIndex;
                 }
                 if ( arch.isError() )
                     return false;
@@ -346,24 +338,24 @@ namespace sw
             }
 
             /**
-             * @brief 주인이 상태 복원 안에서 다시 세운 파생 오브젝트를 (주인, 차례)로 찾아 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다. 주인까지 모두 선 뒤에 부릅니다.
+             * @brief 주인이 상태 복원 안에서 다시 세운 파생 오브젝트를 같은 자리(`DerivedObjectID`)로 찾아 찍은 id → 이번 id 를 @p inoutMapObjectID 에 더합니다. 주인까지 모두 선 뒤에 부릅니다.
              * @details 주인이 그 자리에서 다시 세우지 않은 파생은 짝이 없다. 그 바디가 리플레이 키의 물리 상태에 있으면 물리 복원이 까닭을 남기고 거절한다.
+             *          한 자리에 둘 이상이 섰으면(같은 열쇠로 세운 효과) 어느 것이 어느 것인지 몰라 짝짓지 않는다.
              *          주인도 파생이면 그 주인이 앞 바퀴에서 짝지어진 뒤에 찾는다. 한 바퀴에 하나도 줄지 않으면 남은 것은 주인이 없다.
              */
             static void mapDerived( const GameObjectManager& manager, const vector<DerivedObjectID>& listDerived, unordered_map<uint64, uint64>& inoutMapObjectID )
             {
-                // 복원 안에서 다시 선 파생의 정체입니다. 주인마다 차례대로 든다(`collectDerivedIdentity` 가 주인 · 차례로 늘어놓는다).
                 vector<DerivedObjectID> listLive;
                 collectDerivedIdentity( manager, listLive );
-                unordered_map<uint64, vector<uint64>> mapLiveBySpawner;
-                for ( const DerivedObjectID& live : listLive )
-                {
-                    mapLiveBySpawner[live._spawnerID].push_back( live._objectID );
-                }
+                vector<DerivedObjectID> listSaved = listDerived;
+                VectorUtil::sort( listSaved, &DerivedObjectID::lessSlot );
                 vector<const DerivedObjectID*> listPending;
-                for ( const DerivedObjectID& entry : listDerived )
+                for ( size_t index = 0; index < listSaved.size(); ++index )
                 {
-                    listPending.push_back( &entry );
+                    const bool bShared = ( index > 0 && listSaved[index - 1].isSameSlot( listSaved[index] ) ) ||
+                                         ( index + 1 < listSaved.size() && listSaved[index + 1].isSameSlot( listSaved[index] ) );
+                    if ( bShared == false )
+                        listPending.push_back( &listSaved[index] );
                 }
                 bool bProgress = true;
                 while ( bProgress && listPending.empty() == false )
@@ -378,9 +370,13 @@ namespace sw
                             ++index;
                             continue;
                         }
-                        const auto liveIt = mapLiveBySpawner.find( spawnerIt->second );
-                        if ( liveIt != mapLiveBySpawner.end() && entry._ordinal < liveIt->second.size() )
-                            inoutMapObjectID.emplace( entry._objectID, liveIt->second[entry._ordinal] );
+                        DerivedObjectID slot = entry;
+                        slot._spawnerID      = spawnerIt->second;
+                        slot._objectID       = 0; // 같은 자리의 첫 원소 앞
+                        const auto liveIt    = std::lower_bound( listLive.begin(), listLive.end(), slot, &DerivedObjectID::lessSlot );
+                        const bool bSingle   = liveIt != listLive.end() && liveIt->isSameSlot( slot ) && ( liveIt + 1 == listLive.end() || ( liveIt + 1 )->isSameSlot( slot ) == false );
+                        if ( bSingle )
+                            inoutMapObjectID.emplace( entry._objectID, liveIt->_objectID );
                         listPending[index] = listPending.back(); // 짝이 있든 없든 주인을 본 항목은 끝났다
                         listPending.pop_back();
                         bProgress = true;
