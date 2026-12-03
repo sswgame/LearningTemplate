@@ -229,9 +229,7 @@ namespace sw
         /** @brief 프레임을 닫습니다(vkQueueSubmit, bPresent 면 vkQueuePresentKHR). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
 
-        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
         uint32             getTimestampSlotCount() const override;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
         bool               isGPUClockReadCheap() const override { return false; }
         /**
@@ -1088,7 +1086,6 @@ namespace sw
          */
         VkQueryPool _timestampPool SW_GUARDED_BY( _renderThread ); ///< 없으면 VK_NULL_HANDLE 이다(이 헤더는 vulkan.h 를 include 하지 않는다).
         VkQueryPool                _clockQueryPool;                ///< GPU 시계 읽기(`readGPUClockNanos`)용 슬롯 하나다. 처음 읽을 때 만든다.
-        RHITimestampFrame          _timestampFrame;                ///< 마지막으로 읽은 프레임(`readTimestamps`)
 
         vector<VkCommandBuffer>            _listCommandBuffer;
         vector<VkFence> _listInFlightFence SW_GUARDED_BY( _renderThread );
@@ -1162,8 +1159,7 @@ namespace sw
         VkBuffer               _breadcrumbBuffer; ///< AMD 표지 버퍼 — uint32 두 칸([0] 시작 · [1] 끝), 호스트 보임 · 일관 메모리를 영속 매핑해 소실 뒤 CPU 가 읽는다
         VulkanAllocation       _breadcrumbMemory;
         const volatile uint32* _pBreadcrumbMapped; ///< `_breadcrumbBuffer` 의 매핑. GPU 가 쓰므로 volatile 로 읽는다
-        atomic<uint8>          _bTimestampEnabled; ///< 엔진이 켜기 전에는 풀도 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부를 수 있어 atomic 이다.
-        RHITimestampRing       _timestampRing;     ///< 링 칸마다 적은 슬롯 — 빈 칸은 "리셋 + 제출" 을 거치지 않았으니 읽지 않는다
+        // `_timestampRing` 의 빈 칸은 "리셋 + 제출" 을 거치지 않았으니 읽지 않는다.
 
         VkSampler _defaultSampler;
 

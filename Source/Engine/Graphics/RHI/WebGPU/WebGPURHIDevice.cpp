@@ -485,9 +485,6 @@ namespace sw
         , _timestampQuerySet{ nullptr }
         , _timestampResolveBuffer{ nullptr }
         , _arrTimestampReadback{}
-        , _timestampRing{}
-        , _timestampFrame{}
-        , _bTimestampEnabled{ SW_FALSE }
         , _listConstantRing{}
         , _activeRingIndex{ 0 }
         , _transferQueue{ _transferSerials }
@@ -909,12 +906,6 @@ namespace sw
     {
         const bool bReady = _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _timestampQuerySet != nullptr;
         return bReady ? constant::render::kMaxGPUTimestampSlot : 0u;
-    }
-
-    bool WebGPURHIDevice::readTimestamps( RHITimestampFrame& outFrame )
-    {
-        outFrame = _timestampFrame;
-        return outFrame._listMicro.empty() == false;
     }
 
     void WebGPURHIDevice::ensureTimestampQuerySet()

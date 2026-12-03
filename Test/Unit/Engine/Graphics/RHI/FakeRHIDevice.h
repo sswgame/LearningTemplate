@@ -183,10 +183,8 @@ namespace sw::test
         RHIColorSpace               _colorSpace{ RHIColorSpace::SRGBNonLinear };                                /**< 지금 색 공간 — `setBackBufferColorSpaceInternal` 이 바꾼다 */
         uint8                       _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
         IRHICommandContext*         _pFrameStreamContext{ nullptr };                                            /**< `getFrameStreamContext` 가 돌려줄 컨텍스트(없으면 nullptr) */
-        RHITimestampFrame           _timestampFrame{};                                                          /**< `readTimestamps` 가 돌려줄 프레임 */
+        using IRHIDevice::_timestampFrame; // 테스트가 `readTimestamps` 가 돌려줄 프레임을 넣는다(비우면 GPU 가 아직 끝내지 않은 것)
         uint32                      _timestampSlotCount{ 0 };                                                   /**< 계측을 켰을 때 열리는 슬롯 수(0 이면 계측이 없는 디바이스) */
-        uint8                       _bTimestampEnabled{ SW_FALSE };                                             /**< `setTimestampEnabled` 가 마지막으로 받은 값 */
-        uint8                       _bTimestampFrameReady{ SW_TRUE };                                           /**< 거짓이면 GPU 가 아직 끝내지 않은 것처럼 `readTimestamps` 가 false 다 */
         /** @brief 큐 사건 하나입니다 — 'G'(그래픽스 리스트 제출) · 'F'(값 번째 비동기 제출 = 포크) · 'J'(그 값의 조인). */
         struct QueueEvent
         {
@@ -274,15 +272,7 @@ namespace sw::test
         RHIBackend          getBackendType() const override { return RHIBackend::DirectX12; }
         const utf8*         getBackendName() const override { return "Fake"; }
         bool                supportsInstancedSceneDraw() const override { return false; }
-        void                setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled = bEnabled ? SW_TRUE : SW_FALSE; }
-        uint32              getTimestampSlotCount() const override { return _bTimestampEnabled != SW_FALSE ? _timestampSlotCount : 0u; }
-        [[nodiscard]] bool  readTimestamps( RHITimestampFrame& outFrame ) override
-        {
-            if ( _bTimestampFrameReady == SW_FALSE )
-                return false;
-            outFrame = _timestampFrame;
-            return true;
-        }
+        uint32              getTimestampSlotCount() const override { return isTimestampEnabled() ? _timestampSlotCount : 0u; }
         RHIFormat          getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
         RHIColorSpace      getBackBufferColorSpace() const override { return _colorSpace; }
         [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& ) override
