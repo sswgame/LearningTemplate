@@ -17,8 +17,10 @@
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Serialization/Compose/AssetComposition.h"
 #include "Engine/Serialization/Compose/AssetTags.h"
 
+#include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 
 namespace sw
@@ -158,11 +160,12 @@ namespace sw
         snapshot._sceneCount        = scenes.getLoadedScenes().size() + scenes.getPreviewScenes().size();
         _listDomainScratch.clear();
         engine::getSubsystem<AssetPaths>().collectMountedDiskDomains( _listDomainScratch );
-        snapshot._domainHash   = Internal::hashTexts( _listDomainScratch );
-        snapshot._tagHash      = Internal::hashTexts( engine::getSubsystem<AssetTags>().capture().getTags() );
-        snapshot._policyHash   = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy().makeHash();
-        snapshot._variableHash = hashVariables();
-        snapshot._taskCount    = engine::getSubsystem<TaskSubsystem>().getActiveTaskCount();
+        snapshot._domainHash              = Internal::hashTexts( _listDomainScratch );
+        snapshot._tagHash                 = Internal::hashTexts( engine::getSubsystem<AssetTags>().capture().getTags() );
+        snapshot._policyHash              = engine::getSubsystem<DeterministicRunSubsystem>().getPolicy().makeHash();
+        snapshot._variableHash            = hashVariables();
+        snapshot._scratchCompositionCount = engine::getSubsystem<AssetComposition>().countUnderDomain( test::kScratchDomain );
+        snapshot._taskCount               = engine::getSubsystem<TaskSubsystem>().getActiveTaskCount();
         return snapshot;
     }
 
@@ -194,6 +197,7 @@ namespace sw
         Internal::addGrowth( outListLeak, "dev commands", _before._commandCount, after._commandCount );
         Internal::addGrowth( outListLeak, "pause requests", _before._pauseRequestCount, after._pauseRequestCount );
         Internal::addGrowth( outListLeak, "scenes of the engine scene manager", _before._sceneCount, after._sceneCount );
+        Internal::addGrowth( outListLeak, "asset composition records under the test domain", _before._scratchCompositionCount, after._scratchCompositionCount );
         Internal::addChange( outListLeak, "mounted disk domains changed", _before._domainHash, after._domainHash );
         Internal::addChange( outListLeak, "asset tags changed", _before._tagHash, after._tagHash );
         Internal::addChange( outListLeak, "deterministic run policy changed", _before._policyHash, after._policyHash );

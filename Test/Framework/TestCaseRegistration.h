@@ -166,6 +166,12 @@ namespace sw::test
      */
     SW_API AbsolutePath makeScratchPath( string_view name );
     /**
+     * @brief 테스트가 임시 에셋 id 를 두는 도메인 이름입니다(`ScopedScratchDomain` 이 케이스 폴더를 이 이름으로 붙인다. 콘텐츠 트리의 도메인과 겹치지 않는다).
+     * @details 단위 실행기는 케이스가 끝날 때 이 도메인 아래 합성 기록이 늘었으면 그 케이스를 실패로 본다(`TestCaseStateSnapshot`) — 남은 기록은 뒤 케이스의
+     *          접속 대조 목록에 GUID 없는 에셋으로 오른다(`GameNetSessionSubsystem.DigestNoGUID`).
+     */
+    inline constexpr const utf8* kScratchDomain = "testproject";
+    /**
      * @brief @p actual 을 케이스 파일 옆 `Snapshots/<케이스>.<name>.txt` 와 비교합니다(줄 끝은 LF 로 맞춘다).
      * @details 스냅숏이 없거나 다르면 실패이고, `--update-snapshots` 로 돌면 파일을 쓰고 통과한다(쓴 것을 보고에 적는다). 손으로 옮겨 적는 기대값을 대신한다.
      */

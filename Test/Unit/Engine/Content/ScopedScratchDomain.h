@@ -29,8 +29,8 @@ namespace sw::test
     class SW_API ScopedScratchDomain
     {
     public:
-        /** @brief 이 픽스처가 쓰는 도메인 이름입니다(콘텐츠 트리의 도메인과 겹치지 않는 이름). */
-        static constexpr const utf8* kDomain = "testproject";
+        /** @brief 이 픽스처가 쓰는 도메인 이름입니다(콘텐츠 트리의 도메인과 겹치지 않는 이름). 단위 실행기가 케이스마다 이 도메인의 남은 합성 기록을 본다. */
+        static constexpr const utf8* kDomain = kScratchDomain;
 
         ScopedScratchDomain()
             : _folder{ makeScratchPath( kDomain ) }

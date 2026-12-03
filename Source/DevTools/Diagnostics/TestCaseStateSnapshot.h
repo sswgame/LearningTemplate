@@ -46,6 +46,7 @@ namespace sw
             uint64 _tagHash{ 0 };
             uint64 _policyHash{ 0 };
             uint64 _variableHash{ 0 };
+            uint64 _scratchCompositionCount{ 0 }; ///< 테스트 도메인(`test::kScratchDomain`) 아래 합성 기록 수
             uint32 _taskCount{ 0 };
         };
 

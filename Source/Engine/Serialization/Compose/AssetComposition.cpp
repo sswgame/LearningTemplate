@@ -335,6 +335,24 @@ namespace sw
         ++state._revision; // 이미 받은 번호가 새 기록을 가리지 않게 되돌리지 않는다
     }
 
+    uint64 AssetComposition::countUnderDomain( string_view domain ) const
+    {
+        StringBuilder<constant::buffer::kMax256> prefix;
+        prefix.appendFormat( "%#/", domain );
+        const auto countUnder = [&prefix]( const auto& mapByID )
+        {
+            uint64 count = 0;
+            for ( const auto& entry : mapByID )
+            {
+                count += StringUtil::startsWith( entry.first, prefix.view() ) ? 1u : 0u;
+            }
+            return count;
+        };
+        State&            state = *_pState; // 잠금은 const 안에서도 잡는다(collectDigest 와 같다)
+        ScopedLock<mutex> lock{ state._mutex };
+        return countUnder( state._mapRecord ) + countUnder( state._mapRemapTag ) + countUnder( state._mapVariantTag );
+    }
+
     void AssetComposition::removeDomain( string_view domain )
     {
         StringBuilder<constant::buffer::kMax256> prefix;
