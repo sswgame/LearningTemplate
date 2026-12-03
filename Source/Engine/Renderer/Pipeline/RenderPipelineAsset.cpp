@@ -6,6 +6,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Color.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/AssetCookPath.h"
 #include "Engine/Asset/AssetManager.h"

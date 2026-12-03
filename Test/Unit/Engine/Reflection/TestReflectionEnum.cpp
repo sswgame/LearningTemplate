@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Container/EnumArray.h"
 #include "Core/Foundation/EnumUtil.h"

@@ -1,6 +1,7 @@
 // ChatLogicTest — 채팅 로직(메모리 저장소 + 프로세스 안 버스): 채널 들어가기 · 나오기 · 구독, 말하기 전달 · 되울림, 제재 첫 읽기와 대기, 도배 · 금칙어, 차단, 귓속말(이 서버 · 다른 서버),
 // 버스로 온 메시지, 기록 쓰기 · 읽기 · 커서 · 보존, 신고. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"

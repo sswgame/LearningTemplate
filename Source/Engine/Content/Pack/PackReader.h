@@ -4,6 +4,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/AsyncFileIOSubsystem.h"
+#include "Core/File/FileUtil.h"
 #include "Core/Foundation/Macros.h"
 #include "Core/Foundation/ReadResult.h"
 #include "Core/Foundation/TypeAliases.h"

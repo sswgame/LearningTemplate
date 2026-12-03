@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Core/Container/unordered_set.h"
 
 #include "Core/File/FileUtil.h"
 

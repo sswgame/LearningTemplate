@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/String/fixed_string.h"
+
 #include "Engine/Reflection/DataValidator.h"
 #include "Engine/Reflection/HasStaticType.h"
 #include "Engine/Reflection/ReflectionValidation.h"

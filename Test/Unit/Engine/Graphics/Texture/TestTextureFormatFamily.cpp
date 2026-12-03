@@ -3,6 +3,7 @@
  * @brief 대상별 텍스처 형식 표를 풀고 장치가 지원하는 첫 묶음을 고르는 규칙과, 표의 접미사가 곁 파일 규칙에 있는지 봅니다(`TextureFormatFamily`).
  */
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"

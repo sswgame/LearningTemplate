@@ -10,6 +10,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
+#include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"

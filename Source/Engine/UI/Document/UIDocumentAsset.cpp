@@ -7,6 +7,7 @@
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 #include "Core/Task/TaskArgs.h"
 
 #include "Engine/Content/AssetIndex.h"

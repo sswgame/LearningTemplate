@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Character/CharacterDataReader.h"

@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"

@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Core/Container/unordered_set.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/ScopedLock.h"

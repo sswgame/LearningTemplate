@@ -6,6 +6,7 @@
 #include "Core/Foundation/CharUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Reflection/TypeInfo.h"
 #include "Engine/Serialization/Format/SchemaOrphanValue.h"

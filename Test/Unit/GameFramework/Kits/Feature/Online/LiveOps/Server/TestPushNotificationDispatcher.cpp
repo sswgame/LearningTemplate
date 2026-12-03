@@ -1,6 +1,7 @@
 // PushDispatcherTest — 푸시 발송기(메모리 저장소 + 가짜 제공자): 기기마다 배달, 잘못된 토큰이면 기기 지우기, 일시 실패의 백오프와 상한, 제공자가 준 대기, 거절, 계정 도배 제한, 기기 한도와 밀어내기, 등록 · 해지의 완료, 토픽 한 번만.
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/LiveOpsKitConfig.h"
 #include "GameFramework/Kits/Feature/Online/LiveOps/Server/Push/Provider/Fake/FakePushProvider.h"

@@ -3,6 +3,7 @@
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/map.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/TagID.h"

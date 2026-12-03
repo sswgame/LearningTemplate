@@ -1,6 +1,7 @@
 // LoginTicketMasterKeyTest · PlatformLoginProviderConfigTest — 계정 키트 서버의 설정 읽기: 티켓 주 키의 16 진 글, 외부 로그인 제공자 항목(방식별 필수 키 · 모르는 키 · 이름 규칙 · 기본 주체 경로).
 // 철자가 틀린 설정이 조용히 기본값이 되지 않는지 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 

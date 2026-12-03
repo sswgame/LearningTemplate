@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Capture/RenderTargetImageFile.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"

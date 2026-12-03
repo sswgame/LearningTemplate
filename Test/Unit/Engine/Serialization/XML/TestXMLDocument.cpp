@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Serialization/XML/XMLDocument.h"

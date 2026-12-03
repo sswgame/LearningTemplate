@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Catalog/CatalogPanel.h"
 
+#include "Core/File/PathText.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
