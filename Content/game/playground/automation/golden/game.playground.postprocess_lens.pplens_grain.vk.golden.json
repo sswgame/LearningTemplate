@@ -1,8 +1,8 @@
 {
     "backend": "vk",
     "platform": "windows",
-    "commit": "41172b1f84db326af8eae77a77c907dc9d5c436f-dirty",
-    "recordedUnixMs": 1796008524693,
+    "commit": "6c0dc701732656b8d6328b8a8f3b3107326ad10a-dirty",
+    "recordedUnixMs": 1796282503466,
     "reason": "missing",
     "width": 160,
     "height": 90,
