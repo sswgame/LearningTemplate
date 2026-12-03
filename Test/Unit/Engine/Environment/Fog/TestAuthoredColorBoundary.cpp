@@ -42,6 +42,7 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, SpriteTintIsDecodedIntoTheInstanceFrame
     SW_REQUIRE_NOT_NULL( pObject );
     SpriteComponent* pSprite = pObject->addComponent<SpriteComponent>();
     SW_REQUIRE_NOT_NULL( pSprite );
+    pSprite->setMaterialPath( "guid:2d6b17dccbd87a37e0f38e354af67a31" ); // 스프라이트 머티리얼은 필수 칸이다(sprite2d.material)
     pSprite->setTint( SRGBColor{ 0.5f, 0.5f, 1.0f, 0.5f } );
 
     const float4& tint = pSprite->getSpriteFrame()._tint;

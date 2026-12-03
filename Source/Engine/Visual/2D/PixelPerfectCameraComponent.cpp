@@ -16,6 +16,7 @@
 #include "Engine/Reflection/ReflectionMacros.h"
 #include "Engine/Reflection/ReflectionValidation.h"
 #include "Engine/Visual/2D/SpriteInstanceBatch.h"
+#include "Engine/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw
@@ -175,7 +176,8 @@ namespace sw
             barFlags._bCastShadow      = false;
             barFlags._bRenderInCapture = false;
             _barBatch.setOwnerComponent( this, barFlags );
-            if ( _barBatch.initialize( *pManager, {}, PixelPerfectCameraComponentInternal::kBarCount ) == false )
+            // 띠의 머티리얼은 엔진이 고른다(`WidgetComponent` 의 사각형과 같다) — 작가가 고를 칸이 없다.
+            if ( _barBatch.initialize( *pManager, {}, PixelPerfectCameraComponentInternal::kBarCount, SpriteRenderUtil::getSpriteMaterialPath().view() ) == false )
                 SW_LOG_WARNING_ID( "PixelPerfectCamera.PixelPerfectLetterboxBars", "Pixel perfect letterbox bars could not be created" );
         }
     }

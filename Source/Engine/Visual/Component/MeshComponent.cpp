@@ -77,7 +77,7 @@ namespace sw
 
     void MeshComponent::resolveMaterialAsset()
     {
-        const hashed_string path = _materialPath.empty() ? getDefaultMaterialPath() : hashed_string( _materialPath.c_str() );
+        const hashed_string path = getMaterialPath();
         if ( path == _requestedMaterialPath || engine::isEveryEngineSubsystemBound() == false )
             return;
         _requestedMaterialPath = path;

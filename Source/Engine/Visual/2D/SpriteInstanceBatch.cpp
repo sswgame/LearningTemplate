@@ -40,15 +40,20 @@ namespace sw
         shutdown();
         if ( count == 0 )
             return false;
+        if ( materialPath.empty() )
+        {
+            SW_LOG_ERROR_ID( "SpriteInstanceBatch.MaterialEmpty", "Sprite instance batch has no material - the caller names it (sprites have no default material)" );
+            return false;
+        }
 
         // 머티리얼을 놓을 때(`shutdown`)도 잡은 매니저에 돌려준다 — 매니저의 에셋 매니저를 여기서 한 번 든다.
         _pAssetManager      = manager.findAssetManager();
         Material* pMaterial = nullptr;
         if ( _pAssetManager != nullptr )
         {
-            const hashed_string resolvedPath = materialPath.empty() ? SpriteRenderUtil::getSpriteMaterialPath() : hashed_string( materialPath );
-            MaterialCache&      cache        = _pAssetManager->getAssetCache<MaterialCache>();
-            pMaterial                        = cache.acquire( resolvedPath.view() );
+            const hashed_string resolvedPath( materialPath );
+            MaterialCache&      cache = _pAssetManager->getAssetCache<MaterialCache>();
+            pMaterial                 = cache.acquire( resolvedPath.view() );
             if ( pMaterial != nullptr )
             {
                 cache.requestInitialize( resolvedPath.view() );

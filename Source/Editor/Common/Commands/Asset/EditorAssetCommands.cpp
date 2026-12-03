@@ -24,6 +24,7 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Visual/2D/SpriteComponent.h"
+#include "Engine/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 namespace sw::editor
@@ -149,6 +150,8 @@ namespace sw::editor
             if ( textureID.empty() )
                 SW_LOG_WARNING_ID( "EditorAssetCommands.SpriteDropNotInside", "Sprite drop: '%#' is not inside the content tree - the sprite has no texture", pPath );
             pSprite->setTextureName( textureID );
+            // 스프라이트 머티리얼은 필수 칸이다. 유니티가 새 SpriteRenderer 에 Sprites-Default 를 적어 두듯 엔진 스프라이트 머티리얼을 적어 저장되게 한다.
+            pSprite->setMaterialPath( SpriteRenderUtil::getSpriteMaterialPath().view() );
             // 편집 모드에서는 시작(onBeginPlay)이 없다. 드롭한 위치에서 바로 그려지도록 렌더 에셋을 해석한다.
             pSprite->resolveRenderAssets();
         }

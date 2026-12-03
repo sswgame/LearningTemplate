@@ -151,7 +151,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, SpriteBatchCarriesOwnerRenderFlags )
     layer2._renderLayerMask = 1u << 2;
     SpriteInstanceBatch sprites;
     sprites.setOwnerComponent( nullptr, layer2 );
-    SW_REQUIRE_TRUE( sprites.initialize( manager, {}, 2u ) );
+    SW_REQUIRE_TRUE( sprites.initialize( manager, {}, 2u, "guid:2d6b17dccbd87a37e0f38e354af67a31" ) ); // 에셋 매니저가 없어 잡지 않는다 — 빈 값만 아니면 된다
     SW_REQUIRE_NOT_NULL( sprites.getBatch() );
     SW_EXPECT_TRUE( sprites.getBatch()->getRenderFlags() == layer2 );
 
