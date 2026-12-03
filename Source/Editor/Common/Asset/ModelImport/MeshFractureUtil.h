@@ -40,7 +40,7 @@ namespace sw::editor
     struct SW_EDITOR_API MeshFractureUtil
     {
         /** @brief 쪼개기 결과를 바꾸는 수정마다 올리는 굽기 판입니다. 쪼개기 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStageList::mixVersions`, 형식 판과는 별개). */
-        static constexpr uint32 kBakeVersion = 1;
+        static constexpr uint32 kBakeVersion = 0;
         /**
          * @brief 메시(정점 · 인덱스)를 쪼갠 조각 에셋을 돌려줍니다. 범위 밖 번호는 오류입니다.
          * @details `_volume` 이 Mesh 가 아니면 대리 부피(경계 상자나 볼록 껍질)를 쪼개 안쪽 면, 껍질, 부피를 얻고,

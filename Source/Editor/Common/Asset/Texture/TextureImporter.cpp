@@ -618,11 +618,11 @@ namespace sw::editor
             /** @brief 원본 폴더 옆에 임포트된 DDS 를 두는 폴더 이름입니다. 런타임은 여기의 DDS 만 읽습니다. */
             static constexpr string_view kImportedTextureFolder = "textures";
             /** @brief 스탬프의 헤더 줄입니다. 형식이나 판정이 바뀌면 올립니다. 이전 스탬프는 모두 어긋남이 되어 한 번 다시 임포트합니다. */
-            static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 1";
+            static constexpr string_view kImportDigestHeader = "SWTEXIMPORT 0";
             /** @brief 임포터(인코더) 버전입니다. 같은 원본과 규칙에서 다른 바이트가 나오게 바꿨다면 올립니다. DirectXTex 버전을 올린 것도 그렇습니다. 원본 해시에 섞입니다. */
-            static constexpr uint32 kImporterVersion = 2; // 2: BC 압축 원본을 4 의 배수 크기로 다시 표본한다
+            static constexpr uint32 kImporterVersion = 0;
             /** @brief `TextureBlockEncoder` 의 판입니다. 같은 입력에서 다른 바이트가 나오게 바꾸면 올립니다. */
-            static constexpr uint64 kVariantEncoderVersion = 3; // 3: sRGB 규칙의 색 변형이 sRGB 번호(ASTC_4X4_UNORM_SRGB · ENGINE_ETC2_RGBA8_SRGB)를 적는다
+            static constexpr uint64 kVariantEncoderVersion = 0;
 
             /** @brief 임포트하는 원본 이미지 확장자인지 확인합니다. `.dds`, `import.stamp` 같은 파일은 원본이 아닙니다. */
             static bool isSourceImage( string_view path ) { return AssetIdentityRules::getProjectRules().isImportSource( TextureImporter::kRawFolder, path ); }
@@ -714,7 +714,7 @@ namespace sw::editor
                 return string( nameBuilder.view() );
             }
 
-            string_view  getDigestHeader() const override { return "SWTEXVARIANT 1"; }
+            string_view  getDigestHeader() const override { return "SWTEXVARIANT 0"; }
             string_view  getDigestFileName() const override { return _digestFileName; }
             string_view  getImportedLabel() const override { return "variant DDS"; }
             AbsolutePath makeImportedPath( const AbsolutePath& sourcePath ) const override { return FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( TextureImporter::makeImportedTexturePath( sourcePath ).str(), _family._suffix ) ); }

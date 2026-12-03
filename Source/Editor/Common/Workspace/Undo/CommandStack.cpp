@@ -14,7 +14,7 @@ namespace sw
         struct CommandStackInternal
         {
             /** @brief 기록 형식의 판입니다. 명령 · 단계의 모양이 바뀌면 올린다(옛 판의 기록은 버린다). */
-            static constexpr FormatDesc kSaveFormat{ "EDUN", 1 }; // 1: 명령마다 문서 밖 표지를 싣는다
+            static constexpr FormatDesc kSaveFormat{ "EDUN" };
 
             static void writeStep( Archive& archive, const editor::UndoStep& step )
             {

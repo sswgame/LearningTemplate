@@ -207,7 +207,7 @@ namespace sw::editor
         /** @brief 모델 옆 폴더에 쓰는 아바타 파일의 접미사입니다(`<이름>.avatar.xml`). */
         static constexpr string_view kExtension = ".avatar.xml";
         /** @brief 아바타 파일의 형식과 읽기 규칙 버전입니다. 바꾸면 올립니다. VRM 원본의 해시에 섞여 다시 임포트하게 합니다. */
-        static constexpr uint32 kVersion = 3; // 2: 얼굴 리그 · 후처리 리그도 쓴다(`VrmAvatarDef::makeFacialRigXML` · `makeSpringRigXML`), 3: 아바타 파일이 XML(`.avatar.xml`)
+        static constexpr uint32 kVersion = 0;
 
         /**
          * @brief VRM 0.x 의 `extensions.VRM` 을 읽습니다.

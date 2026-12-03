@@ -170,7 +170,7 @@ namespace sw
     {
     public:
         /** @brief 항목 머리의 형식 글입니다. 형식을 바꾸면 올린다 — 옛 항목은 미스가 된다. */
-        static constexpr string_view kEntryHeader{ "SWDDC 1" };
+        static constexpr string_view kEntryHeader{ "SWDDC 0" };
         /**
          * @brief @p bucket 칸을 `Config/Dev/DevConfig.json:_derivedData` 의 층 목록으로 엽니다. 파일이 없거나 칸이 틀리면 오류입니다(폴백 없음).
          * @details 층은 `_root`(파생 데이터 루트 `<프로젝트>/Saved` 기준 폴더)나 `_rootEnvironment`(머신마다 다른 절대 경로를 담은 환경 변수) 중 하나를 쓴다.
