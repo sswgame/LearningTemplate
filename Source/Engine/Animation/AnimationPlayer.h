@@ -230,6 +230,7 @@ namespace sw
      * @class AnimationParameterSet
      * @brief 상태 기계 파라미터입니다. 그래프가 선언한 키만 칸이 있고(`declare`), 코드는 형식 키로만 읽고 쓴다.
      * @details 유니티 Animator 파라미터 · 언리얼 AnimInstance 변수처럼 키 목록은 에셋이 정한다. 선언에 없는 키를 코드가 쓰면 오류 로그와 어설트다(모르는 이름을 더하지 않는다).
+     *          그래프가 아직 선언하지 않은 동안(비동기 로드 중)의 읽기 · 쓰기는 오류 없이 0 · 버림이다.
      *          그래프가 이름으로 부르는 키(전이 조건 · 블렌드 축 · 레이어 가중치 · 포즈 노드)는 로드에서 선언과 대조했다.
      *          값 목록이 상태 칸이라 주인의 상태 칸으로 들어가면 리플레이 키 · 세이브 · 상태 해시가 같은 값을 싣는다(`HealthStateMachine` 과 같은 꼴).
      */
@@ -278,5 +279,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<AnimationParameterEntry> _listEntry;                 ///< 선언 차례의 지금 값. 키가 몇 개뿐이라 해시 비교로 훑는 쪽이 해시 표보다 싸다(`Blackboard` 와 같다)
         SW_TRANSIENT vector<AnimationParameterEntry> _listDeclared; ///< 선언과 기본값(`resetToDefaults`). 그래프에서 오므로 상태로 싣지 않는다
+        /// 그래프가 선언을 마쳤는지(`declare`). 그래프는 시작에서 비동기로 읽혀 그 전의 틱도 값을 쓴다 — 그때 쓴 값은 버리고 오류로 보지 않는다(언리얼 AnimInstance 가 초기화 전 변수 쓰기를 무시하는 자리)
+        SW_TRANSIENT uint8 _bDeclared{ SW_FALSE };
     };
 } // namespace sw

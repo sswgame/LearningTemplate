@@ -245,6 +245,7 @@ namespace sw
             listMerged.push_back( declared );
         }
         _listDeclared = listMerged;
+        _bDeclared    = SW_TRUE;
         // 되살린 값(시작 전에 읽은 상태)은 같은 이름 · 종류의 키에 남긴다.
         for ( AnimationParameterEntry& merged : listMerged )
         {
@@ -274,6 +275,8 @@ namespace sw
 
     void AnimationParameterSet::store( AnimationParameterHash hash, const utf8* pName, AnimationParameterKind kind, float32 value )
     {
+        if ( _bDeclared == SW_FALSE )
+            return; // 그래프를 읽는 중이다 — 선언 뒤의 틱이 다시 쓴다
         const optional<uint32> index = findIndex( hash, kind );
         if ( index.has_value() == false )
             SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is written but the animation graph does not declare it with that kind", pName, getEnumName( kind ) );
@@ -284,6 +287,8 @@ namespace sw
 
     float32 AnimationParameterSet::load( AnimationParameterHash hash, const utf8* pName, AnimationParameterKind kind ) const
     {
+        if ( _bDeclared == SW_FALSE )
+            return 0.0f; // 그래프를 읽는 중이다 — 선언의 기본값도 아직 없다
         const optional<uint32> index = findIndex( hash, kind );
         if ( index.has_value() == false )
             SW_LOG_ERROR_ID( "AnimationParameter.Undeclared", "animation parameter '%#' (%#) is read but the animation graph does not declare it with that kind", pName, getEnumName( kind ) );
@@ -310,6 +315,8 @@ namespace sw
 
     bool AnimationParameterSet::setNumberByName( const hashed_string& name, float32 value )
     {
+        if ( _bDeclared == SW_FALSE )
+            return false; // 그래프를 읽는 중이다 — 선언 뒤의 틱이 다시 쓴다
         AnimationParameterEntry* pEntry = findEntryByName( name );
         if ( pEntry == nullptr || pEntry->_kind == AnimationParameterKind::Trigger )
         {

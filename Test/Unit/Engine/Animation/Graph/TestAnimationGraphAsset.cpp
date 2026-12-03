@@ -410,3 +410,23 @@ SW_TEST_CASE( AnimationGraphAssetTest, ParameterUsesMatchTheDeclaration )
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterDefault" );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Hit\" kind=\"Trigger\" value=\"1\"/></parameters></AnimationGraphAsset>" ) );
 }
+
+/**
+ * @brief [AnimationGraphAssetTest] 그래프가 아직 선언하지 않은 파라미터 묶음(비동기 로드 중)은 이름 쓰기를 오류 없이 버리고, 선언한 뒤에는 모르는 이름을 오류로 낸다
+ * @details 변이: 선언 전 쓰기도 모르는 이름으로 보면 말 그래프를 읽는 동안 걸음새를 쓰는 틱마다 AnimationParameter.NotNumberName 이 난다(이 케이스가 선언하지 않은 로그로 진다).
+ */
+SW_TEST_CASE( AnimationGraphAssetTest, ParameterWritesBeforeTheDeclarationAreDropped )
+{
+    sw::AnimationParameterSet parameters;
+    SW_EXPECT_FALSE( parameters.setNumberByName( sw::hashed_string( "Gait" ), 2.0f ) );
+
+    sw::AnimationParameterEntry gait;
+    gait._name = sw::hashed_string( "Gait" );
+    SW_REQUIRE_TRUE( parameters.declare( { gait } ) );
+    SW_EXPECT_EQUAL( 0.0f, parameters.getValueByName( sw::hashed_string( "Gait" ) ) ); // 선언 전에 쓴 값은 남지 않는다
+    SW_EXPECT_TRUE( parameters.setNumberByName( sw::hashed_string( "Gait" ), 2.0f ) );
+    SW_EXPECT_EQUAL( 2.0f, parameters.getValueByName( sw::hashed_string( "Gait" ) ) );
+
+    SW_EXPECT_LOG( "AnimationParameter.NotNumberName" );
+    SW_EXPECT_FALSE( parameters.setNumberByName( sw::hashed_string( "Turn" ), 1.0f ) );
+}
