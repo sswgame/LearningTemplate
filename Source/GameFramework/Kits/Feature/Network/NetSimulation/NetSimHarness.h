@@ -133,7 +133,7 @@ namespace sw
         explicit NetSimTrafficCounter( INetTransport* pInner );
 
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
-        [[nodiscard]] bool receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override;
+        [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
         NetAddress         getLocalAddress() const override;
         void               update( MonotonicNanoseconds now ) override;
         bool               waitForReceive( Duration timeout ) override; ///< 안쪽 전송에 넘긴다 — 감싸도 소켓 대기 · 깨움을 잃지 않는다

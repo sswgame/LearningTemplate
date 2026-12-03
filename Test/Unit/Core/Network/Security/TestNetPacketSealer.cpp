@@ -37,7 +37,7 @@ namespace
             _lastBytes.assign( pData, pData + size );
             return ( _pRelay != nullptr ? _pRelay : _pCurrent )->send( to, pData, size );
         }
-        bool       receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override { return _pCurrent->receive( outFrom, outBuffer ); }
+        bool       receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override { return _pCurrent->receive( outFrom, outBuffer ); }
         NetAddress getLocalAddress() const override { return _pCurrent->getLocalAddress(); }
         void       update( MonotonicNanoseconds now ) override { _pCurrent->update( now ); }
     };

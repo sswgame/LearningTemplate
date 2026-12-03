@@ -101,16 +101,21 @@ namespace sw
             return 0;
         const int32 batchCount = maxCount < PlatformSocketUtil::kMaxBatch ? maxCount : PlatformSocketUtil::kMaxBatch;
         // 한도보다 한 바이트 크게 잡아 너무 큰 데이터그램을 알아본다(단건 `receive` 와 같다). 걸러 내고 남으면 앞으로 모은다.
+        // 다시 채우는 `beginWrite` 가 앞 데이터그램을 지운다. 운영체제가 쓰지 않은 칸은 `commitWrite( 0 )`, 버리는 칸은 `wipe` 다.
         for ( int32 attempt = 0; attempt < 4; ++attempt )
         {
             SocketReceiveEntry arrEntry[PlatformSocketUtil::kMaxBatch];
             for ( int32 index = 0; index < batchCount; ++index )
             {
-                pOut[index]._buffer.resize( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
-                arrEntry[index]._pBuffer    = pOut[index]._buffer.data();
-                arrEntry[index]._bufferSize = static_cast<int32>( pOut[index]._buffer.size() );
+                arrEntry[index]._pBuffer    = pOut[index]._buffer.beginWrite( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
+                arrEntry[index]._bufferSize = kNetMaxPacketSize + 1;
             }
             const int32 receivedCount = PlatformSocketUtil::receiveBatch( _socketHandle, arrEntry, batchCount );
+            const int32 writtenCount  = receivedCount > 0 ? receivedCount : 0;
+            for ( int32 index = writtenCount; index < batchCount; ++index )
+            {
+                pOut[index]._buffer.commitWrite( 0 );
+            }
             if ( receivedCount <= 0 )
                 break;
             int32 keptCount = 0;
@@ -118,11 +123,14 @@ namespace sw
             {
                 const int32 size = arrEntry[index]._size;
                 if ( size <= 0 || size > kNetMaxPacketSize )
+                {
+                    pOut[index]._buffer.wipe(); // 잘린 데이터그램이 버퍼를 채웠을 수 있다
                     continue;
+                }
                 if ( keptCount != index )
                     pOut[keptCount]._buffer.swap( pOut[index]._buffer );
                 pOut[keptCount]._from = arrEntry[index]._from;
-                pOut[keptCount]._buffer.resize( static_cast<size_t>( size ) );
+                pOut[keptCount]._buffer.commitWrite( static_cast<size_t>( size ) );
                 ++keptCount;
             }
             if ( keptCount > 0 )
@@ -158,27 +166,30 @@ namespace sw
         (void)PlatformSocketUtil::sendTo( _wakeSocketHandle, _wakeAddress, &byte, static_cast<int32>( sizeof( byte ) ) ); // 실패(버퍼 가득)면 이미 깨울 바이트가 쌓여 있다
     }
 
-    bool UDPNetTransport::receive( NetAddress& outFrom, vector<uint8>& outBuffer )
+    bool UDPNetTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         if ( isOpen() == false )
             return false;
         // 받는 쪽 버퍼에 바로 받는다(사본 없음). 한도보다 한 바이트 크게 잡아 너무 큰 데이터그램을 알아본다.
-        // 오류 · 너무 큰 데이터그램은 건너뛰고 다음 것을 본다.
-        outBuffer.resize( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
+        // 오류 · 너무 큰 데이터그램은 건너뛰고 다음 것을 본다. 시도마다 `beginWrite` 가 앞 데이터그램 · 앞 시도가 쓴 바이트를 지운다.
         for ( int32 attempt = 0; attempt < 64; ++attempt )
         {
-            int32                     size   = 0;
-            const SocketReceiveResult result = PlatformSocketUtil::receiveFrom( _socketHandle, outFrom, outBuffer.data(), static_cast<int32>( outBuffer.size() ), size );
+            uint8* const              pBuffer = outBuffer.beginWrite( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
+            int32                     size    = 0;
+            const SocketReceiveResult result  = PlatformSocketUtil::receiveFrom( _socketHandle, outFrom, pBuffer, kNetMaxPacketSize + 1, size );
             if ( result == SocketReceiveResult::WouldBlock )
-                break;
+            {
+                outBuffer.commitWrite( 0 ); // 운영체제가 쓰지 않았다
+                return false;
+            }
             const bool bValidPacketReceived = result == SocketReceiveResult::Received && 0 < size && size <= kNetMaxPacketSize;
             if ( bValidPacketReceived )
             {
-                outBuffer.resize( static_cast<size_t>( size ) );
+                outBuffer.commitWrite( static_cast<size_t>( size ) );
                 return true;
             }
         }
-        outBuffer.clear();
+        outBuffer.wipe(); // 마지막 시도의 잘린 · 깨진 데이터그램
         return false;
     }
 } // namespace sw

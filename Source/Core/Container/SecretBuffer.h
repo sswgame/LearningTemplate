@@ -6,6 +6,7 @@
  *          값을 보는 곳은 `view` · `data` 뿐이고, 꺼낸 사본은 꺼낸 쪽이 지운다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/TypeAliases.h"
@@ -88,6 +89,27 @@ namespace sw
             reserve( size );
             _bytes.resize( size );
             return _bytes.data();
+        }
+        /**
+         * @brief 담긴 바이트를 지우고, 소켓 받기가 최대 @p maxSize 바이트를 바로 쓸 자리를 줍니다. 0 으로 채우지 않습니다. 다 쓴 뒤 `commitWrite` 로 쓴 크기를 정한다.
+         * @details 데이터그램을 받을 때마다 최대 크기를 채우고 지우지 않게 하는 길이다(`resetForWrite` 와 갈린 까닭). 용량은 `reserve` 가 먼저 잡아 옛 블록을 지우지 않고 놓는 일이 없다.
+         *          크기 밖 용량에는 지운 바이트나 새 블록만 있으니 드러나는 자리에 이 버퍼가 담았던 비밀은 없다.
+         */
+        uint8* beginWrite( size_t maxSize )
+        {
+            wipe();
+            reserve( maxSize );
+            VectorUtil::resizeForOverwrite( _bytes, maxSize );
+            return _bytes.data();
+        }
+        /**
+         * @brief `beginWrite` 뒤 바깥이 쓴 앞 @p writtenSize 바이트만 남깁니다. 크기보다 크면 아무것도 하지 않습니다.
+         * @details 뒤는 아무도 쓰지 않은 자리라 지우지 않는다. 바깥이 뒤까지 썼을 수 있으면(실패한 받기 · 잘린 데이터그램) `wipe` 로 버린다.
+         */
+        void commitWrite( size_t writtenSize )
+        {
+            if ( writtenSize < _bytes.size() )
+                VectorUtil::resizeForOverwrite( _bytes, writtenSize );
         }
         /** @brief 용량을 @p capacity 이상으로 잡습니다. 새 블록으로 옮기면 옛 블록을 지운 뒤 놓습니다(보내기 큐가 덩이 크기를 미리 잡는다). */
         void reserve( size_t capacity )

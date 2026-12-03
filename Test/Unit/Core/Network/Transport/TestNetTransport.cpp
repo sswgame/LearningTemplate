@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Container/SecretBuffer.h"
+#include "Core/Log/Logger.h"
 #include "Core/Network/NetProtocol.h"
 #include "Core/Network/Transport/INetTransport.h"
 #include "Core/Network/Transport/PlatformSocketUtil.h"
@@ -41,11 +43,11 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverLocalhost )
     const uint8 arrData[5] = { 1, 2, 3, 4, 5 };
     SW_REQUIRE_TRUE( client.send( serverAddress, arrData, 5 ) );
     NetAddress    from{};
-    vector<uint8> buffer;
+    SecretBuffer  buffer;
     SW_REQUIRE_TRUE( receiveUDPTestDatagramWithin( server, [&]()
     { return server.receive( from, buffer ); } ) );
     SW_EXPECT_EQUAL( 5, static_cast<int32>( buffer.size() ) );
-    SW_EXPECT_EQUAL( 5, buffer[4] );
+    SW_EXPECT_EQUAL( 5, buffer.data()[4] );
     SW_EXPECT_EQUAL( static_cast<int32>( client.getLocalAddress()._port ), static_cast<int32>( from._port ) );
     SW_EXPECT_FALSE( server.receive( from, buffer ) );
 
@@ -140,18 +142,60 @@ SW_TEST_CASE( NetTransportTest, LoopbackDeliversInSendOrderOnNextUpdate )
     SW_REQUIRE_TRUE( pSender->send( NetAddress::makeLoopback( 7999 ), &orphan, 1 ) ); // 받을 엔드포인트가 없다
 
     NetAddress    from{};
-    vector<uint8> buffer;
+    SecretBuffer  buffer;
     SW_EXPECT_FALSE( pReceiver->receive( from, buffer ) ); // 다음 update 까지는 날아가는 중
     pReceiver->update( MonotonicNanoseconds{} );           // 어느 엔드포인트의 update 든 망 전체를 배달한다
     for ( uint8 number = 0; number < 5; ++number )
     {
         SW_REQUIRE_TRUE( pReceiver->receive( from, buffer ) );
         SW_EXPECT_TRUE( from == NetAddress::makeLoopback( 7000 ) );
-        SW_EXPECT_EQUAL( static_cast<int32>( number ), static_cast<int32>( buffer[0] ) );
+        SW_EXPECT_EQUAL( static_cast<int32>( number ), static_cast<int32>( buffer.data()[0] ) );
     }
     SW_EXPECT_FALSE( pReceiver->receive( from, buffer ) );
     SW_EXPECT_EQUAL( uint64{ 5 }, network.getDeliveredCount() );
     SW_EXPECT_EQUAL( uint64{ 1 }, network.getDroppedCount() );
+}
+
+/**
+ * @brief [NetTransportBenchTest] 루프백 망으로 1200 바이트 데이터그램 10 만 개를 보내고 일괄로 받는(`receiveBatch`) 비용입니다. 받는 버퍼를 다시 채울 때 앞 데이터그램을 지우는 값이 들어간다.
+ * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=NetTransportBenchTest.*` 5 번, 중앙값. 값은 데이터그램 하나의 ns 다(`NetTransportBenchTest.LoopbackDatagramCost`).
+ */
+SW_TEST_CASE( NetTransportBenchTest, LoopbackDatagramCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    static constexpr int32 kDatagramCount = 100000;
+    static constexpr int32 kBatchCount    = 50;
+    LoopbackNetwork        network;
+    LoopbackTransport*     pSender   = network.createEndpoint( 7000 );
+    LoopbackTransport*     pReceiver = network.createEndpoint( 7001 );
+    SW_REQUIRE_NOT_NULL( pSender );
+    SW_REQUIRE_NOT_NULL( pReceiver );
+    uint8 arrPayload[kNetMaxPacketSize];
+    for ( int32 index = 0; index < kNetMaxPacketSize; ++index )
+    {
+        arrPayload[index] = static_cast<uint8>( index );
+    }
+    NetReceivedDatagram arrReceived[kBatchCount];
+    int32               receivedCount = 0;
+    uint64              checksum      = 0;
+    const Stopwatch     watch;
+    for ( int32 round = 0; round < kDatagramCount / kBatchCount; ++round )
+    {
+        for ( int32 index = 0; index < kBatchCount; ++index )
+        {
+            (void)pSender->send( NetAddress::makeLoopback( 7001 ), arrPayload, kNetMaxPacketSize );
+        }
+        pReceiver->update( MonotonicNanoseconds{} );
+        const int32 gotCount = pReceiver->receiveBatch( arrReceived, kBatchCount );
+        for ( int32 index = 0; index < gotCount; ++index )
+        {
+            checksum += static_cast<uint64>( arrReceived[index]._buffer.size() );
+        }
+        receivedCount += gotCount;
+    }
+    SW_LOG_INFO_ID( "NetTransportBenchTest.LoopbackDatagramCost", "Loopback transport: send + receiveBatch of one %# B datagram %# ns (checksum %#)", kNetMaxPacketSize,
+                    watch.getElapsed().toNanoseconds() / kDatagramCount, checksum );
+    SW_EXPECT_EQUAL( kDatagramCount, receivedCount );
+    SW_EXPECT_EQUAL( checksum, static_cast<uint64>( kDatagramCount ) * static_cast<uint64>( kNetMaxPacketSize ) );
 }
 
 /**
@@ -171,7 +215,7 @@ SW_TEST_CASE( NetTransportTest, UDPTransportSendsDatagramsOverIpv6Loopback )
     const uint8 arrData[4] = { 6, 7, 8, 9 };
     SW_REQUIRE_TRUE( client.send( serverAddress, arrData, 4 ) );
     NetAddress    from{};
-    vector<uint8> buffer;
+    SecretBuffer  buffer;
     SW_REQUIRE_TRUE( receiveUDPTestDatagramWithin( server, [&]()
     { return server.receive( from, buffer ); } ) );
     SW_EXPECT_EQUAL( 4, static_cast<int32>( buffer.size() ) );

@@ -105,7 +105,13 @@ namespace sw
         void deliver( IStreamHandler& handler, StreamConnectionHandle handle, int32 receivedBytes )
         {
             handler.onStreamReceived( handle, _bytes.data(), receivedBytes );
-            Memory::wipe( _bytes.data(), static_cast<size_t>( receivedBytes ) );
+            discard( receivedBytes );
+        }
+        /** @brief 앞 @p receivedBytes 를 크기 안에서 지웁니다. 넘긴 뒤와, 넘기지 않는 실패한 받기(바이트를 썼을 수 있다)가 부른다. */
+        void discard( int32 receivedBytes )
+        {
+            const size_t count = static_cast<size_t>( receivedBytes > 0 ? receivedBytes : 0 );
+            Memory::wipe( _bytes.data(), count < _bytes.size() ? count : _bytes.size() );
         }
 
     private:

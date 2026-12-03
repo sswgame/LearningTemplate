@@ -146,7 +146,7 @@ namespace sw
         bool isInOutage() const;
 
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
-        [[nodiscard]] bool receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override;
+        [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
         NetAddress         getLocalAddress() const override;
         void               update( MonotonicNanoseconds now ) override;
         /** @brief 안쪽 전송을 기다리되, 늦춘 패킷(보낼 · 받을 줄)이 때가 되는 시각에는 깹니다 — 안쪽 소켓은 그 시각을 모른다. */
@@ -160,9 +160,10 @@ namespace sw
         uint64 getQueuedBytes() const;
 
     private:
+        /** @brief 보내는 쪽 조건으로 늦춘 패킷 하나입니다. 늦춘 데이터그램은 지우는 버퍼에 둔다(로그인 토큰 · 비밀번호가 실린 프레임이 지나간다). */
         struct Pending
         {
-            vector<uint8>        _buffer{};
+            SecretBuffer         _buffer{};
             NetAddress           _to{};
             MonotonicNanoseconds _deliverTime{};
             uint64               _order{ 0 };
@@ -180,7 +181,7 @@ namespace sw
         /** @brief 받는 쪽 조건으로 늦춘 패킷 하나입니다. */
         struct Incoming
         {
-            vector<uint8>        _buffer{};
+            SecretBuffer         _buffer{};
             NetAddress           _from{};
             MonotonicNanoseconds _deliverTime{};
             uint64               _order{ 0 };
@@ -196,7 +197,7 @@ namespace sw
         INetTransport* const                       _pInner; ///< 생성 때 정하고 바뀌지 않는다(const — 잠금 없이 읽는다)
         vector<Pending> _listPending               SW_GUARDED_BY( _mutex );
         vector<Incoming> _listIncoming             SW_GUARDED_BY( _mutex ); ///< 받는 쪽 조건으로 늦춘 패킷(도착 순서)
-        vector<uint8>                              _receivedBytes;
+        SecretBuffer                               _receivedBytes;
         vector<LinkState>                          _listLink;
         NetEmulationConditions                     _defaultConditions;
         NetEmulationConditions _incomingConditions SW_GUARDED_BY( _mutex );

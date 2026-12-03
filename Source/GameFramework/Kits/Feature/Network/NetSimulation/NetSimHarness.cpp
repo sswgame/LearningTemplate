@@ -58,7 +58,7 @@ namespace sw
         return _pInner->send( to, pData, size );
     }
 
-    bool NetSimTrafficCounter::receive( NetAddress& outFrom, vector<uint8>& outBuffer )
+    bool NetSimTrafficCounter::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         if ( _pInner == nullptr || _pInner->receive( outFrom, outBuffer ) == false )
             return false;

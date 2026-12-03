@@ -276,6 +276,7 @@ namespace sw
                 _bReceivePosted = SW_FALSE;
                 if ( bSucceeded == false )
                 {
+                    _receiveBuffer.discard( static_cast<int32>( transferred ) );         // 넘기지 않는 받기도 바이트를 썼을 수 있다
                     closeSocketLocked( StreamCloseReason::Reset, true, completionPort ); // 이미 닫힌 소켓이면(우리가 닫았다) 아무것도 하지 않는다.
                     return false;
                 }

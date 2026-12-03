@@ -307,12 +307,12 @@ namespace sw
                 departTime      = link._busyUntil;
             }
             Pending pending;
-            pending._buffer.assign( pData, pData + size );
+            pending._buffer.assign( pData, static_cast<size_t>( size ) );
             if ( conditions._corruptRate > 0.0f && nextRandom() < conditions._corruptRate )
             {
                 // 한 바이트를 뒤집는다 — 받는 쪽 체크섬이 걸러야 한다. 깨짐 난수는 켰을 때만 뽑아 다른 조건의 수열을 바꾸지 않는다.
                 const int32 index = MathUtil::min( size - 1, static_cast<int32>( nextRandom() * static_cast<float32>( size ) ) );
-                pending._buffer[static_cast<size_t>( index )] ^= NetEmulationInternal::kCorruptMask;
+                pending._buffer.data()[index] ^= NetEmulationInternal::kCorruptMask;
                 ++_stats._corruptedCount;
             }
             pending._to          = to;
@@ -324,7 +324,7 @@ namespace sw
         return true;
     }
 
-    bool NetEmulationTransport::receive( NetAddress& outFrom, vector<uint8>& outBuffer )
+    bool NetEmulationTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         if ( _pInner == nullptr )
             return false;
@@ -361,14 +361,11 @@ namespace sw
         NetAddress                    from;
         while ( _pInner->receive( from, _receivedBytes ) )
         {
-            if ( _time < _outageUntil )
+            const bool bOutage = _time < _outageUntil;
+            if ( bOutage || nextRandom() < conditions._lossRate )
             {
-                ++_stats._outageDroppedCount;
-                continue;
-            }
-            if ( nextRandom() < conditions._lossRate )
-            {
-                ++_stats._incomingDroppedCount;
+                ++( bOutage ? _stats._outageDroppedCount : _stats._incomingDroppedCount );
+                _receivedBytes.wipe(); // 버린 데이터그램을 다음 받기까지 들고 있지 않는다
                 continue;
             }
             Duration delay = conditions._latency + conditions._jitter.scaledBy( static_cast<float64>( nextRandom() * 2.0f - 1.0f ) );
@@ -379,7 +376,6 @@ namespace sw
             incoming._from        = from;
             incoming._deliverTime = _time + MathUtil::max( Duration::zero(), delay );
             incoming._order       = _order++;
-            _receivedBytes.clear();
             _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
         }
     }

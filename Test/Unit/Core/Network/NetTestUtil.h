@@ -50,7 +50,7 @@ namespace sw::test
             _listSent.push_back( SentDatagram{ to, vector<uint8>( pData, pData + size ) } );
             return ( _pRelay != nullptr ? _pRelay : _pInner )->send( to, pData, size );
         }
-        [[nodiscard]] bool receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override
+        [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override
         {
             if ( _pInner->receive( outFrom, outBuffer ) == false )
                 return false;

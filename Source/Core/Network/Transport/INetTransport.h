@@ -8,6 +8,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/PagedArray.h"
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Macros.h"
@@ -22,8 +23,8 @@ namespace sw
     /** @brief 받은 데이터그램 하나입니다. 일괄 받기(`receiveBatch`)가 채우며, 버퍼는 부른 쪽이 다시 쓴다(할당을 되풀이하지 않는다). */
     struct NetReceivedDatagram
     {
-        vector<uint8> _buffer{};
-        NetAddress    _from{};
+        SecretBuffer _buffer{}; ///< 로그인 토큰 · 비밀번호가 실린 프레임이 지나간다 — 다시 쓸 때 · 사라질 때 받은 바이트를 지운다
+        NetAddress   _from{};
     };
 } // namespace sw
 
@@ -45,7 +46,12 @@ namespace sw
         INetTransport& operator=( const INetTransport& ) = default;
 
         [[nodiscard]] virtual bool send( const NetAddress& to, const uint8* pData, int32 size ) = 0;
-        [[nodiscard]] virtual bool receive( NetAddress& outFrom, vector<uint8>& outBuffer )     = 0;
+        /**
+         * @brief 받은 데이터그램 하나를 부른 쪽 버퍼 @p outBuffer 에 채웁니다. 없으면 false 입니다.
+         * @details 언리얼 `FSocket::RecvFrom` 처럼 부른 쪽이 버퍼를 빌려주고 다시 쓴다. Godot `PacketPeer::get_packet` 처럼 전송이 안쪽 버퍼를 빌려주면 전송마다 지우기를 따로 짜야 한다.
+         *          버퍼 형식이 `SecretBuffer` 라 다시 채울 때 · 사라질 때 앞 데이터그램의 바이트를 쓴 만큼만 지운다(구현이 잊을 수 없다).
+         */
+        [[nodiscard]] virtual bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) = 0;
         /**
          * @brief @p count 개를 보내고 보낸 개수를 반환합니다(실패는 손실과 같다 — 재전송이 맡는다). 기본은 `send` 를 하나씩 부른다.
          * @details 시스템 호출이 지배적인 UDP 소켓이 한 번에 보내도록(리눅스 `sendmmsg`) 있는 자리다. 같은 스레드 약속을 지킨다.
@@ -89,7 +95,7 @@ namespace sw
         LoopbackTransport( LoopbackNetwork* pNetwork, const NetAddress& address );
 
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
-        [[nodiscard]] bool receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override;
+        [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
         NetAddress         getLocalAddress() const override { return _address; }
         void               update( MonotonicNanoseconds now ) override;
         /** @brief 날아가는 패킷을 배달하며(`LoopbackNetwork::deliverInFlight`) 받은 편지함을 짧게 나눠 봅니다 — 엔드포인트 스레드는 다음 기한까지 자므로 남의 `update` 를 기다리지 않는다. */
@@ -97,15 +103,15 @@ namespace sw
         void wake() override;
 
         // 망이 부릅니다 — 망의 잠금을 잡은 채로.
-        void deliver( const NetAddress& from, vector<uint8>&& buffer );
-        bool popInbox( NetAddress& outFrom, vector<uint8>& outBuffer );
+        void deliver( const NetAddress& from, SecretBuffer&& buffer );
+        bool popInbox( NetAddress& outFrom, SecretBuffer& outBuffer );
         bool hasInbox() const { return _listInbox.empty() == false; }
 
     private:
         struct Datagram
         {
-            vector<uint8> _buffer{};
-            NetAddress    _from{};
+            SecretBuffer _buffer{};
+            NetAddress   _from{};
         };
 
         LoopbackNetwork* _pNetwork;
@@ -145,15 +151,15 @@ namespace sw
         // LoopbackTransport 가 부른다.
         void enqueue( const NetAddress& from, const NetAddress& to, const uint8* pData, int32 size );
         /** @brief @p pEndpoint 의 받은 편지함에서 하나를 꺼냅니다(잠금 안에서). */
-        bool takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, vector<uint8>& outBuffer );
+        bool takeDatagram( LoopbackTransport* pEndpoint, NetAddress& outFrom, SecretBuffer& outBuffer );
         bool hasDatagram( const LoopbackTransport* pEndpoint ) const;
 
     private:
         struct InFlight
         {
-            vector<uint8> _buffer{};
-            NetAddress    _from{};
-            NetAddress    _to{};
+            SecretBuffer _buffer{};
+            NetAddress   _from{};
+            NetAddress   _to{};
         };
 
         mutable mutex                                                   _mutex;

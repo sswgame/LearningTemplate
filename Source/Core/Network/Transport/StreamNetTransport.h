@@ -48,7 +48,7 @@ namespace sw
         int32 pollIO( int32 timeoutMilli );
 
         [[nodiscard]] bool send( const NetAddress& to, const uint8* pData, int32 size ) override;
-        [[nodiscard]] bool receive( NetAddress& outFrom, vector<uint8>& outBuffer ) override;
+        [[nodiscard]] bool receive( NetAddress& outFrom, SecretBuffer& outBuffer ) override;
         /** @brief 서버는 리슨 주소, 클라이언트는 무효 주소(포트 0)입니다 — 나가는 연결의 로컬 포트는 쓰는 곳이 없다. */
         NetAddress getLocalAddress() const override { return _localAddress; }
         bool       waitForReceive( Duration timeout ) override;

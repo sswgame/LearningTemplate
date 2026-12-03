@@ -85,10 +85,10 @@ SW_TEST_CASE( StreamNetTransportTest, DatagramKeepsItsBoundariesBothWays )
     rig.pollAll();
 
     NetAddress    from;
-    vector<uint8> buffer;
+    SecretBuffer  buffer;
     SW_REQUIRE_TRUE( rig._server->receive( from, buffer ) );
     SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer.size() ) );
-    SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer[2] ) );
+    SW_EXPECT_EQUAL( 3, static_cast<int32>( buffer.data()[2] ) );
     SW_REQUIRE_TRUE( rig._server->receive( from, buffer ) );
     SW_EXPECT_EQUAL( kNetMaxPacketSize, static_cast<int32>( buffer.size() ) );
     SW_EXPECT_FALSE( rig._server->receive( from, buffer ) );
@@ -146,7 +146,7 @@ SW_TEST_CASE( StreamNetTransportTest, MalformedStreamClosesAndClientReconnects )
     }
     SW_EXPECT_EQUAL( 1, stranger._closedCount );
     NetAddress    from;
-    vector<uint8> buffer;
+    SecretBuffer  buffer;
     SW_EXPECT_FALSE( rig._server->receive( from, buffer ) );
 
     // 서버가 내려갔다 다시 뜬다 — 끊긴 클라이언트의 첫 보내기는 버려지고(다시 건다) 열린 뒤의 보내기가 닿는다.

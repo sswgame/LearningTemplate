@@ -127,7 +127,7 @@ namespace sw
         return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
     }
 
-    bool StreamNetTransport::receive( NetAddress& outFrom, vector<uint8>& outBuffer )
+    bool StreamNetTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )
     {
         ScopedLock<mutex> lock{ _mutex };
         if ( _listInbox.empty() )
@@ -224,7 +224,7 @@ namespace sw
                 break;
             }
             NetReceivedDatagram datagram;
-            datagram._buffer.assign( frame._pBody, frame._pBody + frame._bodySize );
+            datagram._buffer.assign( frame._pBody, static_cast<size_t>( frame._bodySize ) );
             datagram._from = peer->_address;
             ScopedLock<mutex> lock{ _mutex };
             if ( _listInbox.size() < StreamNetTransportInternal::kMaxInboxPackets )
