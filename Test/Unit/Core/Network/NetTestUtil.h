@@ -157,15 +157,18 @@ namespace sw::test
         }
 
         /** @brief `makeMessage` 가 담은 값을 읽습니다. */
-        static int32 readMessageValue( const vector<uint8>& buffer )
+        static int32 readMessageValue( vector_reference<const uint8> bytes )
         {
             int32 value = 0;
-            for ( int32 index = 0; index < 4 && index < static_cast<int32>( buffer.size() ); ++index )
+            for ( int32 index = 0; index < 4 && index < static_cast<int32>( bytes.size() ); ++index )
             {
-                value |= static_cast<int32>( buffer[static_cast<size_t>( index )] ) << ( index * 8 );
+                value |= static_cast<int32>( bytes[static_cast<size_t>( index )] ) << ( index * 8 );
             }
             return value;
         }
+
+        /** @brief 받은 메시지(`SecretBuffer`)를 비교 · 보관용 vector 로 복사합니다. 테스트 값만 담으니 지우지 않는 그릇이어도 된다. */
+        static vector<uint8> copyBytes( vector_reference<const uint8> bytes ) { return vector<uint8>( bytes.begin(), bytes.end() ); }
 
         /** @brief @p seed 로 정해지는 바이트 @p size 개입니다(조각 경계를 넘어 섞여도 알아보게 자리마다 다르다). */
         static vector<uint8> makePatternMessage( uint32 seed, int32 size )
@@ -192,10 +195,10 @@ namespace sw::test
         {
             int32          connectionID = -1;
             NetChannelKind channel      = NetChannelKind::Unreliable;
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
             {
-                outListMessage.push_back( buffer );
+                outListMessage.push_back( copyBytes( buffer ) );
             }
         }
     };

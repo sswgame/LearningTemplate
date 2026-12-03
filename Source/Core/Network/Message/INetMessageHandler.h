@@ -4,6 +4,7 @@
  * @details 연결 사건(열림, 닫힘)은 라우터(`NetMessageRouter`)가 메시지보다 먼저 처리기에 알린다. 그래서 키트는 수신 가드나 연결 수명을 직접 배선하지 않고 자기 종류만 읽으면 된다.
  */
 #pragma once
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -194,9 +195,10 @@ namespace sw
          * @details 직접 전달하는 쪽은 연결 사건도 `onConnectionOpened` 와 `onConnectionClosed` 로 직접 넘긴다.
          */
         NetHandleResult handleMessage( int32 connectionID, const uint8* pData, int32 size, NetChannelKind channel = NetChannelKind::ReliableOrdered );
-        NetHandleResult handleMessage( int32 connectionID, const vector<uint8>& buffer )
+        /** @brief 바이트 뷰 판입니다. 받은 메시지(`SecretBuffer`)와 쓴 메시지(`vector`)를 사본 없이 그대로 넘긴다. */
+        NetHandleResult handleMessage( int32 connectionID, vector_reference<const uint8> bytes )
         {
-            return handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ) );
+            return handleMessage( connectionID, bytes.data(), static_cast<int32>( bytes.size() ) );
         }
 
     protected:

@@ -28,7 +28,6 @@
 - 결정성이 필요한 바람 · 물 시뮬(WindComponent · WaterBodyComponent)의 `MathUtil` 삼각함수를 `DeterministicMathUtil` 로 바꾸고, GameFramework 시뮬 경로의 `MathUtil::` 호출을 전수로 본다.
 - 폴리지 셀 키의 uint16 절단을 고친다.
 - Linux · Android 메모리 상한이 cgroup 한도를 읽게 한다.
-- 복호 평문이 평범한 vector 로 남은 4 갈래를 `SecretBuffer` 로 바꾼다: `NetConnection::receiveMessage` · `NetEndpoint::receiveMessage` 의 출력 인자, `NetQueuedMessage::_bytes`, LAN 방식 `_packetWriter`, `INetMessageHandler::handleMessage( const vector<uint8>& )` 도우미. `BitWriter::ensureCapacity` 의 늘리기 논리를 `SecretBuffer::regrow` 와 합친다.
 
 ## 3. 단일화
 

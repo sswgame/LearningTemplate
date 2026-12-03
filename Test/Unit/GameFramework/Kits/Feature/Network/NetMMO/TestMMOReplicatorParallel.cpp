@@ -23,9 +23,9 @@ namespace
     {
         static constexpr int32 kClientCount = 24;
 
-        static uint64 mixBytes( uint64 hash, const vector<uint8>& buffer )
+        static uint64 mixBytes( uint64 hash, vector_reference<const uint8> bytes )
         {
-            return Hasher{ hash }.add( buffer.data(), buffer.size() ).add( static_cast<uint8>( 0xFFu ) ).finish();
+            return Hasher{ hash }.add( bytes.data(), bytes.size() ).add( static_cast<uint8>( 0xFFu ) ).finish();
         }
 
         /** @brief 서버(포트 4000) + 클라이언트 kClientCount(5000 부터)를 세우고 30 프레임 돌려 연결합니다. 소금을 고정해 핸드셰이크 값까지 같게 한다(한 스레드라 망은 결정적). */
@@ -84,7 +84,7 @@ namespace
             }
 
             vector<uint64> listHash( static_cast<size_t>( kClientCount + 1 ), Hash::kSeed64 );
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             for ( uint32 tick = 0; tick < 60; ++tick )
             {
                 if ( tick % 4 == 0 )

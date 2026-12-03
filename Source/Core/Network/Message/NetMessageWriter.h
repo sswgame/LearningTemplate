@@ -4,6 +4,7 @@
  * @details 메시지마다 `BitWriter` 를 새로 만들지 말고 `NetMessageWriter` 를 다시 쓴다(버퍼를 다시 쓰므로 메시지마다 할당하지 않는다).
  */
 #pragma once
+#include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Foundation/Macros.h"
@@ -22,10 +23,13 @@ namespace sw
         SenderChooses   ///< 보내는 쪽이 상태에 따라 고른다(원격 호출의 신뢰 여부, 멈춘 자세) — `kChannel` 은 평소 채널이다
     };
 
-    /** @brief 줄에 세웠다가 나중에 보내는 메시지 하나입니다 — 서술자에 묶인 채널을 바이트와 함께 든다(꺼낼 때 채널을 다시 고르지 않는다). */
+    /**
+     * @brief 줄에 세웠다가 나중에 보내는 메시지 하나입니다 — 서술자에 묶인 채널을 바이트와 함께 든다(꺼낼 때 채널을 다시 고르지 않는다).
+     * @details 보낼 평문이 줄에서 오래 기다리므로 바이트는 `SecretBuffer` 에 담는다(줄을 옮기거나 비울 때 놓는 블록을 지운다). 그래서 복사는 안 되고 옮기기만 된다.
+     */
     struct NetQueuedMessage
     {
-        vector<uint8>  _bytes{};
+        SecretBuffer   _bytes{};
         NetChannelKind _channel{ NetChannelKind::ReliableOrdered };
     };
 

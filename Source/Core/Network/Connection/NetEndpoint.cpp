@@ -172,7 +172,7 @@ namespace sw
         , _sealer{}
         , _listEvent{}
         , _pendingBatch{}
-        , _packetWriter{}
+        , _packetWriter{ BitWriter::makeSecret() }
         , _connectPromise{}
         , _listFinished{}
         , _updateThread{}
@@ -1622,7 +1622,7 @@ namespace sw
         outTable.addTable( _sentKindStats );
     }
 
-    bool NetEndpoint::receiveMessage( int32& outConnectionID, NetChannelKind& outChannel, vector<uint8>& outBuffer )
+    bool NetEndpoint::receiveMessage( int32& outConnectionID, NetChannelKind& outChannel, SecretBuffer& outBuffer )
     {
         ScopedLock<mutex> lock{ _mutex };
         const int32       slotCount = _slotTable.getCount();

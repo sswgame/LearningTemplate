@@ -283,7 +283,7 @@ namespace sw
 #endif
     }
 
-    bool NetConnection::receiveMessage( NetChannelKind channel, vector<uint8>& outBuffer )
+    bool NetConnection::receiveMessage( NetChannelKind channel, SecretBuffer& outBuffer )
     {
         const int32 channelIndex       = static_cast<int32>( channel );
         const bool  bNoIncomingMessage = channelIndex < 0 || channelIndex >= static_cast<int32>( NetChannelKind::Count ) || _arrIncoming[channel]._listMessage.empty();
@@ -292,7 +292,7 @@ namespace sw
         // 부른 쪽 버퍼의 용량을 다시 쓰고(같은 버퍼로 계속 꺼내면 할당이 없다) 연결 안의 사본은 지워 돌린다.
         IncomingQueue&      queue   = _arrIncoming[channel];
         const SecretBuffer& message = queue._listMessage.front();
-        outBuffer.assign( message.data(), message.data() + message.size() );
+        outBuffer.assign( message.data(), message.size() );
         if ( channel == NetChannelKind::ReliableOrdered )
         {
             recordFlow( channel, _orderedReceivedCount, message.data(), message.size(), NetFlowDirection::Receive );

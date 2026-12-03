@@ -408,7 +408,7 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     runAll( 0.2 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::ReliableOrdered;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_REQUIRE_TRUE( server.receiveMessage( connectionID, channel, buffer ) );
     SW_EXPECT_TRUE( channel == NetChannelKind::Unreliable );
 
@@ -418,7 +418,7 @@ SW_TEST_CASE( NetMessageRouterTest, SendToPeersAndRelayReachEveryOtherPeer )
     context._messageSize  = static_cast<int32>( buffer.size() );
     context._connectionID = connectionID;
     context._channel      = channel;
-    context._kind         = buffer[0];
+    context._kind         = buffer.data()[0];
     SW_EXPECT_EQUAL( 1, NetMessageRouter::relayToOtherPeers( server, context ) );
     SW_EXPECT_EQUAL( 0, NetMessageRouter::relayToOtherPeers( arrClient[0], context ) ); // 클라이언트는 중계하지 않는다
     runAll( 0.2 );
@@ -726,7 +726,7 @@ SW_TEST_CASE( NetMessageRouterTest, WriterSendsTypedMessagesOnlyOnTheirDescripto
     pair.run( 0.2 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::ReliableOrdered;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_REQUIRE_TRUE( pair.getServer().receiveMessage( connectionID, channel, buffer ) );
     SW_EXPECT_TRUE( channel == NetChannelKind::Unreliable );
 }
@@ -758,12 +758,12 @@ SW_TEST_CASE( NetMessageRouterTest, HandWrittenTableMessagesTakeTheirChannelFrom
 
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     int32          receivedCount = 0;
     while ( pair.getServer().receiveMessage( connectionID, channel, buffer ) )
     {
         ++receivedCount;
-        if ( buffer[0] == Table::getKindOf<Fixed>() )
+        if ( buffer.data()[0] == Table::getKindOf<Fixed>() )
             SW_EXPECT_TRUE( channel == NetChannelKind::ReliableOrdered );
         else
             SW_EXPECT_TRUE( channel == NetChannelKind::ReliableUnordered );

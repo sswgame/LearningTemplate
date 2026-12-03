@@ -136,10 +136,10 @@ namespace sw
         /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
         static int32 getMaxMessageSize( NetChannelKind channel );
         /**
-         * @brief 받은 메시지 하나를 @p outBuffer 에 복사해 꺼냅니다. 없으면 false 를 반환합니다.
-         * @details 연결 안의 사본은 지운다. @p outBuffer 는 지우지 않는 그릇이라 테스트 · 진단만 쓰고, 키트는 `NetInbound`(`receiveMessageAppend`)로 받는다.
+         * @brief 받은 메시지 하나를 @p outBuffer 의 옛 내용을 지운 뒤 복사해 꺼냅니다. 없으면 false 를 반환합니다.
+         * @details 연결 안의 사본은 지운다. 테스트 · 진단이 쓰고, 키트는 `NetInbound`(`receiveMessageAppend`)로 받는다.
          */
-        [[nodiscard]] bool receiveMessage( NetChannelKind channel, vector<uint8>& outBuffer );
+        [[nodiscard]] bool receiveMessage( NetChannelKind channel, SecretBuffer& outBuffer );
         /** @brief 받은 메시지 하나를 꺼내 @p inoutBytes 뒤에 덧붙입니다. 여러 메시지를 아레나 하나에 모을 때 중간 버퍼 복사가 없습니다. 없으면 false 이고 그대로 둡니다. */
         [[nodiscard]] bool receiveMessageAppend( NetChannelKind channel, SecretBuffer& inoutBytes );
 

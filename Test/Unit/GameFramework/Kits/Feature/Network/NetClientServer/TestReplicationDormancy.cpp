@@ -58,7 +58,7 @@ namespace
 
         void pollUntilDelivered()
         {
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             int32          connectionID = -1;
             NetChannelKind channel      = NetChannelKind::Unreliable;
             for ( int32 step = 0; step < 8; ++step )

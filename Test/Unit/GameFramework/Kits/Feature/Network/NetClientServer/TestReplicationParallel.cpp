@@ -24,9 +24,9 @@ namespace
     {
         static constexpr int32 kClientCount = 24;
 
-        static uint64 mixBytes( uint64 hash, const vector<uint8>& buffer )
+        static uint64 mixBytes( uint64 hash, vector_reference<const uint8> bytes )
         {
-            return Hasher{ hash }.add( buffer.data(), buffer.size() ).add( static_cast<uint8>( 0xFFu ) ).finish();
+            return Hasher{ hash }.add( bytes.data(), bytes.size() ).add( static_cast<uint8>( 0xFFu ) ).finish();
         }
 
         /** @brief 연결마다 다른 관련 · 우선도 — 나눠 돌 때 섞이면 드러나게. 상태를 바꾸지 않는다(여러 스레드가 동시에 부른다). */
@@ -82,7 +82,7 @@ namespace
             }
 
             vector<uint64> listHash( kClientCount, Hash::kSeed64 );
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             for ( uint32 tick = 0; tick < 60; ++tick )
             {
                 server.beginTick( tick );

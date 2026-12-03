@@ -118,7 +118,7 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
         pair.run( 1.0 / 60.0 );
         int32          connectionID = -1;
         NetChannelKind channel      = NetChannelKind::Unreliable;
-        vector<uint8>  buffer;
+        SecretBuffer   buffer;
         while ( pair.getServer().receiveMessage( connectionID, channel, buffer ) )
         {
             SW_EXPECT_EQUAL( 0, connectionID );
@@ -150,7 +150,7 @@ SW_TEST_CASE( NetEndpointTest, HostsHandshakeExchangeAndSurviveBadNetworks )
     pair.run( 0.2 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_REQUIRE_TRUE( pair.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 4242, NetTestUtil::readMessageValue( buffer ) );
     SW_EXPECT_TRUE( channel == NetChannelKind::ReliableOrdered );
@@ -215,7 +215,7 @@ SW_TEST_CASE( NetEndpointTest, EveryChannelPairsItsSendAndReceiveFlows )
         NetTestUtil::pollServerMessages( pair, listServerReceived );
         int32          connectionID = -1;
         NetChannelKind channel      = NetChannelKind::Unreliable;
-        vector<uint8>  buffer;
+        SecretBuffer   buffer;
         while ( pair.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
         {
             ++clientReceived;
@@ -430,7 +430,7 @@ SW_TEST_CASE( NetEndpointTest, DebugHoldKeepsTheConnectionThroughABreakpoint )
     runForSeconds( 0.3, true, true );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_REQUIRE_TRUE( server.receiveMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 77, NetTestUtil::readMessageValue( buffer ) );
 
@@ -539,7 +539,7 @@ SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
     runAll( 0.5 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_REQUIRE_TRUE( second.receiveMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 4321, NetTestUtil::readMessageValue( buffer ) );
 }
@@ -617,7 +617,7 @@ SW_TEST_CASE( NetEndpointTest, IdleConnectionsSendKeepAlivesInsteadOfEveryInterv
     pair.run( 2.0 / 30.0 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     SW_REQUIRE_TRUE( pair.getServer().receiveMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( NetConnection::kMaxSingleMessageSize, static_cast<int32>( buffer.size() ) );
     SW_EXPECT_EQUAL( 777, NetTestUtil::readMessageValue( buffer ) );
@@ -670,7 +670,7 @@ SW_TEST_CASE( NetEndpointTest, UpdateVisitsOnlyDueConnectionsNotEverySlot )
     runSteady( 40 ); // 보내기 간격(1/30 초)이 지나기를 기다릴 수 있다 — 유지 간격(0.25 초)보다 짧다
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     bool           bArrived = false;
     for ( NetEndpoint& client : arrClient )
     {
@@ -718,7 +718,7 @@ SW_TEST_CASE( NetEndpointTest, ServerTellsManyClientsApartByAddress )
     runAll( 0.2 );
     int32          connectionID = -1;
     NetChannelKind channel      = NetChannelKind::Unreliable;
-    vector<uint8>  buffer;
+    SecretBuffer   buffer;
     int32          receivedCount = 0;
     while ( server.receiveMessage( connectionID, channel, buffer ) )
     {
@@ -1216,7 +1216,7 @@ SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
     cluster.getServer().disconnect( 0, NetLinger::waitUpTo( Duration::fromSeconds( 10 ) ) );
     SW_EXPECT_TRUE( cluster.getServer().getConnectionState( 0 ) == NetConnectionState::Disconnecting );
     SW_EXPECT_FALSE( cluster.getServer().send( NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered, bytes ) );
-    vector<uint8> received;
+    SecretBuffer  received;
     bool          bReceived = false;
     for ( int32 step = 0; step < 600 && bReceived == false; ++step )
     {
@@ -1226,7 +1226,7 @@ SW_TEST_CASE( NetEndpointTest, LingerDeliversReliableMessagesBeforeClosing )
         bReceived                   = cluster.getClient( 0 ).receiveMessage( connectionID, channel, received );
     }
     SW_EXPECT_TRUE( bReceived );
-    SW_EXPECT_TRUE( received == bytes );
+    SW_EXPECT_TRUE( NetTestUtil::copyBytes( received ) == bytes );
     cluster.run( 3.0 );
     vector<NetEndpointEvent> listEvent;
     cluster.getServer().pollEvents( listEvent );

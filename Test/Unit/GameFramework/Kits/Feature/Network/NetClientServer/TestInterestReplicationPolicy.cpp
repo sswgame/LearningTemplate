@@ -50,9 +50,9 @@ namespace
             InterestReplicationPolicy& _policy;
         };
 
-        static uint64 mixBytes( uint64 hash, const vector<uint8>& buffer )
+        static uint64 mixBytes( uint64 hash, vector_reference<const uint8> bytes )
         {
-            return Hasher{ hash }.add( buffer.data(), buffer.size() ).add( static_cast<uint8>( 0xFFu ) ).finish();
+            return Hasher{ hash }.add( bytes.data(), bytes.size() ).add( static_cast<uint8>( 0xFFu ) ).finish();
         }
 
         /** @brief 복제 객체 @p netObjectID 의 틱 @p tick 자리입니다 — 줄 위를 오가며 관찰자 반경을 드나든다. */
@@ -100,7 +100,7 @@ namespace
             cluster.getServer().collectConnected( listConnection );
 
             vector<uint64> listHash( kClientCount, Hash::kSeed64 );
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             for ( uint32 tick = 0; tick < kTickCount; ++tick )
             {
                 server.beginTick( tick );

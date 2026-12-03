@@ -122,7 +122,7 @@ namespace
                 _server.setNetObject( Internal::kFirstNetObjectID + GimmickSnapshotCodec::kMaxChunksPerCircuit * 8u, Internal::kTypeID, *pExtraChunk );
             _server.endTick();
             _server.sendSnapshots();
-            vector<uint8>  buffer;
+            SecretBuffer   buffer;
             int32          connectionID = -1;
             NetChannelKind channel      = NetChannelKind::Unreliable;
             for ( int32 step = 0; step < 8; ++step )

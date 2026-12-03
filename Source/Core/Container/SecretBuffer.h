@@ -102,11 +102,7 @@ namespace sw
         uint8* appendForWrite( size_t size )
         {
             const size_t oldSize = _bytes.size();
-            if ( _bytes.capacity() - oldSize < size )
-            {
-                const size_t doubled = _bytes.capacity() * 2;
-                regrow( doubled > oldSize + size ? doubled : oldSize + size );
-            }
+            grow( _bytes, oldSize + size );
             VectorUtil::resizeForOverwrite( _bytes, oldSize + size );
             return _bytes.data() + oldSize;
         }
@@ -123,7 +119,7 @@ namespace sw
         void reserve( size_t capacity )
         {
             if ( _bytes.capacity() < capacity )
-                regrow( capacity );
+                regrow( _bytes, capacity );
         }
         /** @brief 앞 @p size 바이트만 남기고 뒤를 지웁니다. 크기보다 크면 아무것도 하지 않습니다. */
         void truncate( size_t size )
@@ -153,15 +149,28 @@ namespace sw
         bool        empty() const { return _bytes.empty(); }
         string_view view() const { return string_view( reinterpret_cast<const utf8*>( _bytes.data() ), _bytes.size() ); }
 
+        /**
+         * @brief @p bytes 가 @p size 바이트를 담게 합니다. 모자라면 용량을 두 배(그래도 모자라면 @p size)로 잡은 새 블록에 옮기고 옛 블록을 지운 뒤 놓습니다.
+         * @details 비밀 쓰개(`BitWriter::makeSecret`)처럼 vector 를 직접 쥔 쪽도 이 함수로 늘려, 늘리기 규칙이 한 곳에만 있게 한다.
+         */
+        static void grow( vector<uint8>& bytes, size_t size )
+        {
+            if ( size <= bytes.capacity() )
+                return;
+            const size_t doubled = bytes.capacity() * 2;
+            regrow( bytes, doubled > size ? doubled : size );
+        }
+
     private:
-        /** @brief 용량 @p capacity 의 새 블록에 담긴 바이트를 옮기고, 옛 블록을 지운 뒤 놓습니다. 늘리는 길은 모두 여기를 지난다. */
-        void regrow( size_t capacity )
+        /** @brief 용량 @p capacity 의 새 블록에 @p bytes 를 옮기고, 옛 블록을 지운 뒤 놓습니다. 늘리는 길은 모두 여기를 지난다. */
+        static void regrow( vector<uint8>& bytes, size_t capacity )
         {
             vector<uint8> grown;
             grown.reserve( capacity );
-            grown.assign( _bytes.begin(), _bytes.end() );
-            wipe();
-            _bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
+            grown.assign( bytes.begin(), bytes.end() );
+            if ( bytes.empty() == false )
+                Memory::wipe( bytes.data(), bytes.size() );
+            bytes.swap( grown ); // 지운 옛 블록은 `grown` 과 함께 놓인다
         }
 
     private:
