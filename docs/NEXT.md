@@ -55,7 +55,6 @@
 - 에디터: 단축키 조회 40 곳 · `collectTriggeredCommands` 의 호출마다 intern 을 상수 `hashed_string` 으로, CookCache 의 입력 해시 두 번 세기, FileWatch 디스패치 할당을 없앤다. `SW_LOCKEYFORMAT` 그리기 루프 182 곳은 먼저 잰다.
 - 서버: WebSocket 보내기마다 프레임 벡터 할당 · 디코더가 받을 때마다 `erase` 하는 것을 없앤다.
 - 플랫폼: 지형 · 물 조회 선형 5 곳을 공간 색인으로, 부력의 폰툰마다 높이 중복 계산, 폴리지 팔로어 매 프레임 폴링, Android JNI 클래스 · 메서드 ID 캐시, `CallbackInputWindow` 의 프레임마다 버리는 벡터 용량, X11 `XInternAtom` 왕복을 고친다.
-- 파이썬 도구 시작 비용을 잰다(`host_platform` 의 `platform.system()` 을 고친 뒤 훅 p95 · Scripts ctest 시간).
 
 ## 6. RHI
 

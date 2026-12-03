@@ -13,10 +13,10 @@ import json
 import os
 import re
 import sys
-import tempfile
 import time
 
-STATE_DIR = os.path.join(tempfile.gettempdir(), "claude-toolgate")
+# tempfile.gettempdir() 와 같은 환경 변수 차례다. tempfile 을 들이면 shutil · random 까지 따라와 훅 한 번에 25 ms 가 든다.
+STATE_DIR = os.path.join(os.path.abspath(next((os.environ[name] for name in ("TMPDIR", "TEMP", "TMP") if os.environ.get(name)), "/tmp")), "claude-toolgate")
 RULES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ToolPolicyRules.json")
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
