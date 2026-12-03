@@ -5204,9 +5204,19 @@ msgid "The state's clip name - the player plays the clip with this name"
 msgstr "상태의 클립 이름입니다. 플레이어는 이 이름의 클립을 재생합니다."
 
 #: Source/Editor/Panels/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.StateIsEntry"
+msgid "Entry State"
+msgstr "진입 상태"
+
+#: Source/Editor/Panels/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.StateLoopTip"
 msgid "Whether this state's clip repeats. Default keeps the clip's own loop setting."
 msgstr "이 상태의 클립을 반복할지 정합니다. Default 는 클립 자체의 루프 설정을 따릅니다."
+
+#: Source/Editor/Panels/Animation/AnimationGraphPanel.cpp
+msgctxt "EditorAnimationGraph.StateSetEntry"
+msgid "Set as Entry State"
+msgstr "진입 상태로 정하기"
 
 #: Source/Editor/Panels/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.StopTip"

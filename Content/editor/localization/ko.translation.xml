@@ -1658,9 +1658,11 @@
 		<entry key="EditorAnimationGraph.StateClipTip"
 		       text="상태의 클립 이름입니다. 플레이어는 이 이름의 클립을 재생합니다."
 		       sourceHash="c2f80044b84fab3a" />
+		<entry key="EditorAnimationGraph.StateIsEntry" text="진입 상태" sourceHash="adb3e80b0ca0136a" />
 		<entry key="EditorAnimationGraph.StateLoopTip"
 		       text="이 상태의 클립을 반복할지 정합니다. Default 는 클립 자체의 루프 설정을 따릅니다."
 		       sourceHash="ab5b86f7fb02c91b" />
+		<entry key="EditorAnimationGraph.StateSetEntry" text="진입 상태로 정하기" sourceHash="8a49c4e5dc2ac3f8" />
 		<entry key="EditorAnimationGraph.StopTip" text="미리보기를 멈춥니다." sourceHash="801130dfee959864" />
 		<entry key="EditorAnimationGraph.TransitionBlendTip"
 		       text="크로스페이드 시간(초)입니다. 0보다 작으면 플레이어 기본값을 씁니다."

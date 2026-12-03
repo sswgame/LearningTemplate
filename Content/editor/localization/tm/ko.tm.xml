@@ -710,6 +710,7 @@
 		       text="스켈레톤을 적으면 본마다 가중치를 보고 칠할 수 있습니다." />
 		<entry source="Enter an atlas texture to pick cells from."
 		       text="셀을 고를 아틀라스 텍스처를 적으세요." />
+		<entry source="Entry State" text="진입 상태" />
 		<entry source="Erase" text="지우개" />
 		<entry source="Evenly space selected objects on X" text="선택한 오브젝트를 X 로 고르게 띄웁니다" />
 		<entry source="Evenly space selected objects on Y" text="선택한 오브젝트를 Y 로 고르게 띄웁니다" />
@@ -2216,6 +2217,7 @@
 		<entry source="Session server debug channel 127.0.0.1:{debugChannelPort}"
 		       text="세션 서버 디버그 채널 127.0.0.1:{debugChannelPort}" />
 		<entry source="Set" text="정하기" />
+		<entry source="Set as Entry State" text="진입 상태로 정하기" />
 		<entry source="Set as output" text="출력으로 지정" />
 		<entry source="Set both directions of the selected process to a line preset"
 		       text="고른 프로세스의 두 방향을 회선 프리셋으로 둡니다" />
