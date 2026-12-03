@@ -83,10 +83,10 @@ namespace
 
     /** @brief 보상 동작이 다른 퀘스트를 시작하는 데이터입니다. 앞의 셋으로 진행 목록의 첫 용량(4)을 채워 giver 의 보상이 목록을 다시 할당하게 한다. */
     constexpr const utf8* kRewardStartsQuestXML = R"(<QuestCatalog>
-  <Quest id="first"><Stage id="wait"><Objective kind="Talk" target="a"/></Stage></Quest>
-  <Quest id="second"><Stage id="wait"><Objective kind="Talk" target="b"/></Stage></Quest>
-  <Quest id="third"><Stage id="wait"><Objective kind="Talk" target="c"/></Stage></Quest>
-  <Quest id="giver"><Stage id="give" next="done"><Reward><Action call="test.questlog.startreceiver"/></Reward></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="first"><Stage id="wait" next="done"><Objective kind="Talk" target="a"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="second"><Stage id="wait" next="done"><Objective kind="Talk" target="b"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="third"><Stage id="wait" next="done"><Objective kind="Talk" target="c"/></Stage><Stage id="done" complete="true"/></Quest>
+  <Quest id="giver"><Stage id="give" next="done"/><Stage id="done" complete="true"><Reward><Action call="test.questlog.startreceiver"/></Reward></Stage></Quest>
   <Quest id="receiver"><Stage id="got" complete="true"/></Quest>
 </QuestCatalog>)";
 

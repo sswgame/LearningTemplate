@@ -64,6 +64,9 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     SW_EXPECT_EQUAL( AnimationGraphEditModel::countUndeclaredParameterUses( graph ), 0u );
 
     // 쓰는 칸이 있으면 지우기 · 받지 않는 종류로 바꾸기는 알림 없이 그대로다.
+    // 쓰는 칸이 있어 지우기 · 종류 바꾸기를 거절한 알림이 이 테스트가 보려는 대상이다
+    SW_EXPECT_LOG( "AnimationGraphParameters.RemoveRefusedByUses" );
+    SW_EXPECT_LOG( "AnimationGraphParameters.KindRefusedByUses" );
     const uint32 countBeforeRefused = count;
     AnimationGraphEditModel::removeParameter( graph, recorder, hashed_string( "Pace" ) );
     AnimationGraphEditModel::setParameterKind( graph, recorder, hashed_string( "Pace" ), AnimationParameterKind::Trigger );
