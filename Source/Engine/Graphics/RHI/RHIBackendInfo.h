@@ -164,6 +164,7 @@ namespace sw
             caps._bDrawIndirectCount          = SW_FALSE;
             caps._bFastIndirectDraw           = SW_TRUE; // 간접 그리기가 API 에 있다. 브라우저 밑 GPU 는 알 수 없어 타일러도 거짓으로 둔다
             caps._bParallelCommandRecording   = SW_FALSE;
+            caps._bDedicatedRenderThread      = SW_FALSE; // 엔진 설정 웹 층이 `_render._bRenderThread` 를 끈다. 명령줄로 켜면 기동 오류다
             caps._bThreadSafeResourceCreation = SW_FALSE;
             caps._bWireframeFill              = SW_FALSE;
             caps._bGraphicsShaderWrites       = SW_FALSE; // 그래픽스 단계 u 바인딩을 구현하지 않았다 — 셰이더 메시지 채널은 이 백엔드에서 켜지 않는다

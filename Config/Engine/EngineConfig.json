@@ -130,6 +130,7 @@
         },
         "_reflectionProbeFilterMipCount": 8,
         "_bRectLightShadows": false,
+        "_bRenderThread": true,
         "_occlusionCulling": {
             "_bTwoPhase": true,
             "_footprintTexels": 2,

@@ -112,7 +112,13 @@ namespace sw
          */
         uint8 _bRasterOrderAttachmentAccess{ SW_FALSE };
         uint8 _bParallelCommandRecording{ SW_FALSE }; ///< 멀티스레드 커맨드 리스트 병렬 기록 및 제출 지원 (DX12/VK)
-        uint8 _bRequiresWindowRecreate{ SW_FALSE };   ///< OS 윈도우 픽셀 포맷 1회 제한(Windows WGL 등)으로 핫스왑 시 윈도우 재생성 필요
+        /**
+         * @brief 장치를 만든 스레드 밖의 전용 렌더 스레드가 이 장치로 기록 · 제출해도 되는지입니다(`RenderThread::start` 가 보고 거절한다).
+         * @details DX11 · GL 처럼 컨텍스트가 스레드에 묶이는 장치도 렌더 스레드로 옮겨 붙이면 되므로 참이다. WebGPU 는 브라우저 JS 객체가 워커를 넘지 못해 거짓이다
+         *          (언리얼 `GRHISupportsRHIThread` 자리). 기본을 참으로 두는 것은 거짓인 백엔드가 WebGPU 하나이고 표에 그 값을 적기 때문이다.
+         */
+        uint8 _bDedicatedRenderThread{ SW_TRUE };
+        uint8 _bRequiresWindowRecreate{ SW_FALSE }; ///< OS 윈도우 픽셀 포맷 1회 제한(Windows WGL 등)으로 핫스왑 시 윈도우 재생성 필요
         /**
          * @brief 상수 버퍼 페이지의 구간 쓰기(`writeConstantBufferSlice` · `updateConstantBufferSlice`)가 프레임 칸 없이 버퍼 그 자리에 가는지입니다(DX11 — `UpdateSubresource1(NO_OVERWRITE)`).
          * @details 참이면 앞 프레임의 GPU 가 아직 읽는 구간을 다시 쓰면 안 된다(NO_OVERWRITE 는 "있던 내용을 덮지 않는다" 는 약속이다 —
