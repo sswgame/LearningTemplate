@@ -236,8 +236,13 @@ class StageTest(PreflightTest):
     def test_sanitizer_job_counts_unit_shard_reports_only(self) -> None:
         folder = self.root / "build/Ninja-Release-ASan/Testing/Reports"
         folder.mkdir(parents=True)
-        for name, count in (("UnitTests.0", 3), ("UnitTests.1", 4), ("UnitTests.Playground", 100)):
+        app = self.root / "build/Ninja-Release-ASan/Bin/App.exe"
+        app.parent.mkdir(parents=True)
+        app.write_bytes(b"")
+        for name, count in (("UnitTests.0", 3), ("UnitTests.1", 4), ("UnitTests.Playground", 100), ("UnitTests", 1000)):
             (folder / f"{name}.json").write_text(json.dumps(make_test_report(ReportKind.UnitTest, {"runCount": count, "failedCount": 0}, [])), encoding="utf-8")
+        built = app.stat().st_mtime
+        os.utime(folder / "UnitTests.json", (built - 60, built - 60))   # 몫을 나누기 전 옛 빌드가 남긴 보고 — 빼야 한다
         shell = self.shell()
         SanitizerCpuJob().run(shell)
         self.assertEqual(shell.list_line[-1], "App --test: 7 case run(s), 0 failed, 0 skipped (2 report(s))")
