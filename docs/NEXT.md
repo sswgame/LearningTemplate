@@ -52,7 +52,7 @@
 - 잡음보다 빨라진 것만 남긴다(`Ninja-Release-NoChecks` bench 5 번 중앙값, 잡음 10 %): vector<uint32> 65536 복사가 STL 보다 35 % 느린 원인, small_vector 이동(원소 4 개 8.0k 대 STL 0.03k ns/1000) · 인라인 버퍼 통째 복사 · `_isUsed` 중복 · 기본 N=32 필수 인자 · size · capacity 4 바이트, StringBuilder `ensureCapacity` 빠른 길 인라인, 해시 표 삽입 · 지우기 · `clear` 중복 일, `formatstring` 접두 바이트 루프.
 - 통합 끝에서 새로 갈라 `CoreMinimal.h` 에서 FileUtil.h · deque · fixed_string · map/set · unordered_set 을 빼고(PCH 닫힘 약 17 % 감소, 쓰는 곳에 직접 include), `RegistrationList.h`(1,359 TU)를 `NamedEntryRegistry.h` 에서 떼고, `SubscriptionControl` 정의를 .cpp 로 내려 SpinLock 을 닫힘에서 뺀다.
 - 게임 키트: `foldStateHash` 의 틱마다 `Archive` · vector 할당, 매 틱 `hashed_string` 생성 · 이름 조회를 없앤다.
-- 에디터: 단축키 조회 40 곳 · `collectTriggeredCommands` 의 호출마다 intern 을 상수 `hashed_string` 으로, CookCache 의 입력 해시 두 번 세기, FileWatch 디스패치 할당을 없앤다. `SW_LOCKEYFORMAT` 그리기 루프 182 곳은 먼저 잰다.
+- 에디터: `SW_LOCKEYFORMAT` 그리기 루프 182 곳은 bench `LocalizedTextBenchTest.FormatCost` 로 먼저 재고, 한 번 값 × 프레임당 호출 수가 크면 캐시한다.
 - 서버: WebSocket 보내기마다 프레임 벡터 할당 · 디코더가 받을 때마다 `erase` 하는 것을 없앤다.
 - 플랫폼: 지형 · 물 조회 선형 5 곳을 공간 색인으로, 부력의 폰툰마다 높이 중복 계산, 폴리지 팔로어 매 프레임 폴링, Android JNI 클래스 · 메서드 ID 캐시, `CallbackInputWindow` 의 프레임마다 버리는 벡터 용량, X11 `XInternAtom` 왕복을 고친다.
 

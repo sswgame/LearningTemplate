@@ -49,9 +49,9 @@ namespace sw::editor
     {
     public:
         /** @brief 칸 위 Ctrl+C 의 입력 맵 액션입니다(`editor.input.xml` 의 `Editor.Global` — 행 메뉴의 Copy Value 와 같다. 그리드 창이 포커스일 때만 읽는다). */
-        static constexpr string_view kActionCopyValue = editorinput::kPropertyCopyValue;
+        static constexpr EditorInputAction kActionCopyValue = EditorInputAction::PropertyCopyValue;
         /** @brief 칸 위 Ctrl+V 의 입력 맵 액션입니다(행 메뉴의 Paste Value 와 같다 — 형식 검사를 지난 글만 붙인다). */
-        static constexpr string_view kActionPasteValue = editorinput::kPropertyPasteValue;
+        static constexpr EditorInputAction kActionPasteValue = EditorInputAction::PropertyPasteValue;
 
         EditorPropertyGrid();
         ~EditorPropertyGrid(); ///< .cpp 에 둔다 — 멤버 `vector<EditorIDScope>` 의 형식은 거기서만 온전하다
@@ -163,7 +163,7 @@ namespace sw::editor
          */
         void handleRowPointer( const PropertyValueRow& row, bool bResetRequested, bool bHovered );
         /** @brief 입력 맵 액션 @p action 의 단축키 글(메뉴 오른쪽)입니다. 묶인 키가 없으면 빈 글입니다. */
-        static string findShortcutLabel( string_view action );
+        static string findShortcutLabel( EditorInputAction action );
         /**
          * @brief 행 하나의 범위를 열고(ImGui id · 막기) 자식 행 앞머리와 값 위젯을 그립니다. 노드가 펴져 있으면 범위가 자식 행까지 이어진다.
          * @param inoutListOpenNode 펴진 노드의 트리 범위입니다. 노드를 펴면 하나 쌓고 `closeRowScope` 가 뺀다.

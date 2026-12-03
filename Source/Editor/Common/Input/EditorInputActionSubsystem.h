@@ -75,9 +75,9 @@ namespace sw::editor
          * @brief 패널 · 뷰포트가 읽는 액션(명령이 아닌 것 — 화살표 행 이동, 비행 키, 이름 바꾸기 시작)이 이번 프레임에 발화했으면 true 입니다.
          * @details 글을 치는 중이거나 재배치 창이 키를 받는 중이면 false 다(명령 실행과 같은 조건). 범위는 액션의 레이어가 정한다 — 그 패널이 포커스일 때만 켜진다.
          */
-        bool wasActionTriggered( string_view action ) const;
+        bool wasActionTriggered( EditorInputAction action ) const;
         /** @brief 액션이 눌려 있으면 true 입니다(비행처럼 누르는 동안 하는 일). 조건은 `wasActionTriggered` 와 같습니다. */
-        bool isActionDown( string_view action ) const;
+        bool isActionDown( EditorInputAction action ) const;
         /**
          * @brief 메뉴에서 고른 명령을 다음 `processFrame` 첫머리에 실행하도록 넣습니다(패널을 그리기 전).
          * @details 맥락 메뉴는 패널이 목록을 그리는 중에 닫힌다. 그 자리에서 실행하면 지운 컴포넌트 · 오브젝트를 그리던 루프가 계속 읽는다 —

@@ -484,7 +484,7 @@ namespace sw::editor
             }
 
             // Ctrl+C 는 `Editor.Panel.console` 레이어의 액션이다(이 창이 포커스일 때만 켜진다).
-            const bool bCopyShortcutPressed = _selection.isSet() && EditorInputGUI::wasActionTriggered( editorinput::kConsoleCopySelection );
+            const bool bCopyShortcutPressed = _selection.isSet() && EditorInputGUI::wasActionTriggered( EditorInputAction::ConsoleCopySelection );
             if ( bCopyShortcutPressed )
                 copySelectedRows();
 

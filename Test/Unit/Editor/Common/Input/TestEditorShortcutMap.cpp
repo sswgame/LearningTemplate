@@ -98,10 +98,11 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
 SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActions )
 {
     // 명령의 액션도 코드 액션도 아닌 줄(오타)과, 입력 맵에 없는 코드 액션을 모은다 — 에디터가 명령 표를 맞출 때 오류로 낸다.
-    vector<hashed_string> listMapAction{ hashed_string( "cmd.undo" ), hashed_string( "cmd.undoo" ), hashed_string( editorinput::kViewportFlyForward ) };
-    for ( const utf8* pBookmark : editorinput::kArrViewportBookmark )
+    const utf8* const     pFlyForward = editorinput::getActionName( EditorInputAction::ViewportFlyForward );
+    vector<hashed_string> listMapAction{ hashed_string( "cmd.undo" ), hashed_string( "cmd.undoo" ), hashed_string( pFlyForward ) };
+    for ( uint32 slot = 0; slot < editorinput::kViewportBookmarkCount; ++slot )
     {
-        listMapAction.push_back( hashed_string( pBookmark ) );
+        listMapAction.push_back( hashed_string( editorinput::getActionName( editorinput::getViewportBookmark( slot ) ) ) );
     }
     const vector<EditorCommandDesc> listCommand{ EditorShortcutMapTestInternal::makeCommand( "edit.undo", "cmd.undo" ) };
 
@@ -110,8 +111,42 @@ SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActi
     EditorShortcutMap::collectActionMismatches( listMapAction, listCommand, listUnknown, listMissing );
     SW_REQUIRE_TRUE( listUnknown.size() == 1 );
     SW_EXPECT_TRUE( listUnknown[0] == "cmd.undoo" );
-    // 맵에 없는 코드 액션: 북마크 저장 아홉 + 코드 액션 가운데 비행 앞으로를 뺀 전부
-    const size_t codeActionCount = sizeof( editorinput::kArrCodeAction ) / sizeof( editorinput::kArrCodeAction[0] );
-    SW_EXPECT_TRUE( listMissing.size() == codeActionCount - 1 + 9 );
-    SW_EXPECT_TRUE( VectorUtil::contains( listMissing, string{ editorinput::kViewportFlyForward } ) == false );
+    // 맵에 없는 코드 액션: 비행 앞으로와 북마크 가기 아홉을 뺀 전부
+    SW_EXPECT_TRUE( listMissing.size() == editorinput::kActionCount - 1 - editorinput::kViewportBookmarkCount );
+    SW_EXPECT_TRUE( VectorUtil::contains( listMissing, string{ pFlyForward } ) == false );
+}
+
+/**
+ * @brief [EditorShortcutMapTest] 코드 액션은 열거자로 묻고 맵이 만들 때 intern 한 이름으로 읽는다 — 눌린 액션만 발화하고 북마크 칸은 제 이름을 읽는다
+ */
+SW_TEST_CASE( EditorShortcutMapTest, CodeActionReadsInternedName )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+
+    EditorShortcutMap   shortcuts;
+    InputMap&           map = shortcuts.getInputMap();
+    const hashed_string globalLayer{ EditorShortcutMap::kGlobalLayer };
+    map.setInputManager( &input );
+    map.setKeyboardFocusIgnored( true );
+    map.registerLayer( globalLayer, 0, true );
+    const hashed_string setBookmark3{ editorinput::getActionName( editorinput::getViewportSetBookmark( 2 ) ) };
+    map.createAction( setBookmark3 );
+    map.bind( setBookmark3, Key::Delete, ActionTrigger::Pressed, globalLayer );
+    const hashed_string flyUp{ editorinput::getActionName( EditorInputAction::ViewportFlyUp ) };
+    map.createAction( flyUp );
+    map.bind( flyUp, Key::Insert, ActionTrigger::Pressed, globalLayer );
+
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::Delete ) ) );
+    SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::Insert ) ) );
+    input.beginFrame( RealSeconds{ 0.016f } );
+    shortcuts.update( 0.016f );
+    SW_EXPECT_TRUE( shortcuts.wasActionTriggered( EditorInputAction::ViewportSetBookmark3 ) );
+    SW_EXPECT_TRUE( shortcuts.isActionDown( EditorInputAction::ViewportFlyUp ) );
+    SW_EXPECT_TRUE( shortcuts.wasActionTriggered( EditorInputAction::ViewportBookmark3 ) == false );
+    SW_EXPECT_TRUE( shortcuts.isActionDown( EditorInputAction::ViewportFlyDown ) == false );
+    input.endFrame();
+
+    map.setInputManager( nullptr );
+    input.shutdown();
 }

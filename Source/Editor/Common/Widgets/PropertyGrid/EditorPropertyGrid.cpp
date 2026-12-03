@@ -593,12 +593,12 @@ namespace sw::editor
         }
     }
 
-    string EditorPropertyGrid::findShortcutLabel( string_view action )
+    string EditorPropertyGrid::findShortcutLabel( EditorInputAction action )
     {
         string                            label;
         const EditorInputActionSubsystem* pInputActions = EditorInputActionSubsystem::findInEditorScope();
         if ( pInputActions != nullptr )
-            pInputActions->getShortcuts().formatShortcutLabel( action, label );
+            pInputActions->getShortcuts().formatShortcutLabel( editorinput::getActionName( action ), label );
         return label;
     }
 

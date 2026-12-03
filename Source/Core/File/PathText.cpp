@@ -229,9 +229,15 @@ namespace sw
 
     ComparableDiskPath PathText::makeComparableDiskPath( string_view path )
     {
-        string text = trimTrailingSlashes( normalizeSeparators( path ) );
-        if ( PathRules::kPathsAreCaseInsensitive )
-            text = StringUtil::toLower( text.c_str() );
+        // 할당은 결과 하나다 — 끝 구분자를 뗀 뷰(두 구분자를 다 본다)를 한 번 복사하고 그 자리에서 접는다. 감시 디스패치가 사건마다 부른다.
+        string text{ PathRules::trimTrailingSlashes( path ) };
+        for ( utf8& ch : text )
+        {
+            if ( ch == '\\' )
+                ch = '/';
+            else if ( PathRules::kPathsAreCaseInsensitive )
+                ch = StringUtil::toLowerChar( ch );
+        }
         return ComparableDiskPath{ std::move( text ) };
     }
 

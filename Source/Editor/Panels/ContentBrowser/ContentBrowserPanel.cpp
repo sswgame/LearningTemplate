@@ -906,8 +906,8 @@ namespace sw::editor
         // 이름 바꾸기 · 복제 · 지우기는 `asset.*` 명령이라 입력 계층이 실행한다.
         const EditorPointerState pointer  = EditorInputGUI::readPointer();
         const bool               bHovered = ImGui::IsWindowHovered( ImGuiHoveredFlags_RootAndChildWindows );
-        const bool               bBack    = ( bHovered && pointer.wasPressed( EditorMouseButton::Back ) ) || EditorInputGUI::wasActionTriggered( editorinput::kContentBrowserNavigateBack );
-        const bool               bForward = ( bHovered && pointer.wasPressed( EditorMouseButton::Forward ) ) || EditorInputGUI::wasActionTriggered( editorinput::kContentBrowserNavigateForward );
+        const bool               bBack    = ( bHovered && pointer.wasPressed( EditorMouseButton::Back ) ) || EditorInputGUI::wasActionTriggered( EditorInputAction::ContentBrowserNavigateBack );
+        const bool               bForward = ( bHovered && pointer.wasPressed( EditorMouseButton::Forward ) ) || EditorInputGUI::wasActionTriggered( EditorInputAction::ContentBrowserNavigateForward );
         if ( bBack )
             _model.navigateBack();
         else if ( bForward )

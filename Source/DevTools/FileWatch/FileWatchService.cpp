@@ -447,7 +447,7 @@ namespace sw
         // 감시 트리의 파일이 바뀌었다 — 바깥 도구(git, 바깥 편집기, 기다리지 않은 쿠커 자식)가 만들거나 지운 파일은 이 프로세스의 `FileUtil` 이 몰라 경로 캐시의
         // "없음" · "있음" 이 낡았을 수 있다. 받는 쪽이 새 경로를 묻기 전에 한 번 비운다.
         engine::getSubsystem<AssetPaths>().clearPathCache();
-        for ( const auto& [rootID, listEvent] : listBatch )
+        for ( auto& [rootID, listEvent] : listBatch )
         {
             dispatch( rootID, listEvent );
         }
@@ -521,7 +521,7 @@ namespace sw
         handle.submit();
     }
 
-    void FileWatchService::dispatch( uint64 rootID, const vector<FileChangeEvent>& listEvent )
+    void FileWatchService::dispatch( uint64 rootID, vector<FileChangeEvent>& inoutListEvent )
     {
         // 감시는 폴더 접두로 찾는다 — 사건 경로의 조상 폴더마다 표를 한 번 찾으므로 비용이 감시 수가 아니라 경로 깊이에 따른다.
         unordered_map<string, vector<size_t>> mapFolderToWatchIndex;
@@ -530,12 +530,23 @@ namespace sw
             if ( _listWatch[watchIndex]._rootID == rootID )
                 mapFolderToWatchIndex[_listWatch[watchIndex]._comparableFolder.str()].push_back( watchIndex );
         }
-        // 감시마다 맞는 사건을 먼저 모으고, 감시 하나에 묶음 하나로 부른다.
-        vector<vector<FileChangeEvent>> listMatched( _listWatch.size() );
-        string                          probe;
-        for ( const FileChangeEvent& changeEvent : listEvent )
+        // 감시마다 맞는 사건의 번호를 먼저 모으고, 감시 하나에 묶음 하나로 부른다. 사건 글은 부를 때까지 복사하지 않는다.
+        vector<vector<uint32>> listMatchedIndex( _listWatch.size() );
+        vector<uint32>         listUseCount( inoutListEvent.size(), 0 ); ///< 사건마다 아직 받지 않은 감시 수 — 0 이 되는 감시에 사건을 옮겨 준다
+        string                 probe;
+        // 한 묶음의 사건은 대개 같은 폴더에서 온다 — 폴더 경로는 바뀔 때만 다시 만든다.
+        const string* pLastFolder = nullptr;
+        AbsolutePath  folderPath;
+        for ( uint32 eventIndex = 0; eventIndex < static_cast<uint32>( inoutListEvent.size() ); ++eventIndex )
         {
-            const ComparableDiskPath comparablePath = PathText::makeComparableDiskPath( changeEvent.makePath().str() );
+            const FileChangeEvent& changeEvent = inoutListEvent[eventIndex];
+            if ( pLastFolder == nullptr || *pLastFolder != changeEvent._folder )
+            {
+                folderPath  = AbsolutePath::tryMake( changeEvent._folder ).value_or( AbsolutePath{} ); // `FileChangeEvent::makePath` 와 같은 규칙
+                pLastFolder = &changeEvent._folder;
+            }
+            const AbsolutePath       eventPath      = folderPath.join( changeEvent._filename );
+            const ComparableDiskPath comparablePath = PathText::makeComparableDiskPath( eventPath.str() );
             const string_view        text           = comparablePath.view();
             const size_t             parentLength   = text.rfind( '/' );
             // 트리 감시는 자기 폴더를 포함한 조상 어디서나 맞고, 폴더 감시는 바로 위 폴더에서만 맞는다.
@@ -552,26 +563,48 @@ namespace sw
                 {
                     const WatchEntry& entry = _listWatch[watchIndex];
                     if ( ( entry._depth == ScanDepth::Recursive || bParent ) && isExtensionAllowed( entry, changeEvent._filename ) )
-                        listMatched[watchIndex].push_back( changeEvent );
+                    {
+                        listMatchedIndex[watchIndex].push_back( eventIndex );
+                        ++listUseCount[eventIndex];
+                    }
                 }
             }
         }
         vector<pair<uint64, size_t>> listTarget;
-        for ( size_t watchIndex = 0; watchIndex < listMatched.size(); ++watchIndex )
+        for ( size_t watchIndex = 0; watchIndex < listMatchedIndex.size(); ++watchIndex )
         {
-            if ( listMatched[watchIndex].empty() == false )
+            if ( listMatchedIndex[watchIndex].empty() == false )
                 listTarget.emplace_back( _listWatch[watchIndex]._id, watchIndex );
         }
         // 콜백이 감시를 등록 · 해제할 수 있다 — 부르기 전에 번호로 다시 찾아(앞 콜백이 뺀 감시는 건너뛴다) 델리게이트를 복사한다.
+        // 모든 사건이 맞은 감시(루트에 감시 하나 — 흔한 경우)는 받은 목록을 그대로 넘긴다. 아니면 묶음을 채우되, 그 사건을 받을 마지막 감시에는 옮겨 준다.
+        vector<FileChangeEvent> listBatch;
         for ( const auto& [watchID, matchedIndex] : listTarget )
         {
+            const vector<uint32>& listIndex = listMatchedIndex[matchedIndex];
+            const bool            bAll      = listIndex.size() == inoutListEvent.size();
+            if ( bAll == false )
+            {
+                listBatch.clear();
+                listBatch.reserve( listIndex.size() );
+            }
+            for ( const uint32 eventIndex : listIndex )
+            {
+                --listUseCount[eventIndex];
+                if ( bAll )
+                    continue;
+                if ( listUseCount[eventIndex] == 0 )
+                    listBatch.push_back( std::move( inoutListEvent[eventIndex] ) );
+                else
+                    listBatch.push_back( inoutListEvent[eventIndex] );
+            }
             const auto itWatch = std::find_if( _listWatch.begin(), _listWatch.end(), [watchID = watchID]( const WatchEntry& entry )
             { return entry._id == watchID; } );
             if ( itWatch == _listWatch.end() )
                 continue;
             const FileChangeDelegate onMatch = itWatch->_onMatch;
             if ( onMatch.isBound() )
-                onMatch( listMatched[matchedIndex] );
+                onMatch( bAll ? inoutListEvent : listBatch );
         }
     }
 

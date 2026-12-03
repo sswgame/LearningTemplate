@@ -120,12 +120,12 @@ namespace sw::editor
         return _bCommandsSuspended || ImGui::GetIO().WantTextInput;
     }
 
-    bool EditorInputActionSubsystem::wasActionTriggered( string_view action ) const
+    bool EditorInputActionSubsystem::wasActionTriggered( EditorInputAction action ) const
     {
         return isEveryActionBlocked() == false && _shortcuts.wasActionTriggered( action );
     }
 
-    bool EditorInputActionSubsystem::isActionDown( string_view action ) const
+    bool EditorInputActionSubsystem::isActionDown( EditorInputAction action ) const
     {
         return isEveryActionBlocked() == false && _shortcuts.isActionDown( action );
     }

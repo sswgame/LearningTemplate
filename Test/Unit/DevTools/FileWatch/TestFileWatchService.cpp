@@ -5,6 +5,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/fixed_string.h"
@@ -223,6 +224,9 @@ SW_TEST_CASE( FileWatchServiceTest, OneBatchPerFrameReachesOnlyMatchingWatches )
     const Subscription treeWatch   = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, FileChangeDelegate{} );
     const Subscription dataWatch   = fixture._service.watch( makeFolder( "Content/common/data" ), ScanDepth::Recursive, { ".xml" }, data.makeDelegate() );
     const Subscription folderWatch = fixture._service.watch( makeFolder( "Content" ), ScanDepth::TopOnly, {}, rootOnly.makeDelegate() );
+    // 모든 사건이 맞는 감시를 맨 뒤에 둔다 — 앞 감시들이 사건을 옮겨 가면(마지막 감시가 아닌데) 이 묶음의 이름이 빈다.
+    Receiver           lateTree;
+    const Subscription lateTreeWatch = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, lateTree.makeDelegate() );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._listOpen.size() );
     FakeWatcher& watcher = *fixture._listOpen[0];
     watcher.push( FileWatcherAction::Modified, "common/data/a.xml" );
@@ -235,6 +239,11 @@ SW_TEST_CASE( FileWatchServiceTest, OneBatchPerFrameReachesOnlyMatchingWatches )
     fixture.runUntilIdle();
     SW_EXPECT_TRUE( data._listName == ( vector<string>{ "common/data/a.xml", "common/data/b.xml", "common/data/a.xml", "common/data/a.xml" } ) );
     SW_EXPECT_TRUE( rootOnly._listName == vector<string>{ "top.txt" } );
+    SW_EXPECT_EQUAL( uint32( 1 ), lateTree._batchCount );
+    SW_EXPECT_EQUAL( size_t( 6 ), lateTree._listName.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, string{ "common/data/b.xml" } ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, string{ "common/data/a.png" } ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( lateTree._listName, string{ "top.txt" } ) );
     fixture.runUntilIdle(); // 비운 뒤에는 다시 오지 않는다
     SW_EXPECT_EQUAL( size_t( 4 ), data._listName.size() );
 }

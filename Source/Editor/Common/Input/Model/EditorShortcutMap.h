@@ -16,6 +16,7 @@
 
 #include "Editor/Common/EditorExports.h"
 #include "Editor/Common/EditorExtensionRegistry.h"
+#include "Editor/Common/Input/Model/EditorInputActionNames.h"
 
 #include "Engine/Input/Key.h"
 #include "Engine/Input/Map/InputMap.h"
@@ -124,16 +125,16 @@ namespace sw::editor
         void collectTriggeredCommands( const vector<EditorCommandDesc>& listCommand, vector<string>& outListCommandID ) const;
 
         /**
-         * @brief 단축키 데이터와 코드를 맞춰 봅니다. 입력 맵 액션 가운데 명령의 액션도 코드 액션(`editorinput::kArrCodeAction` · 북마크)도 아닌 것을 @p outListUnknown 에,
+         * @brief 단축키 데이터와 코드를 맞춰 봅니다. 입력 맵 액션 가운데 명령의 액션도 코드 액션(`editorinput::kArrActionName`)도 아닌 것을 @p outListUnknown 에,
          *        코드 액션 가운데 입력 맵에 없는 것을 @p outListMissing 에 담습니다(둘 다 비우고 채운다). 오타 · 지운 명령의 남은 줄은 조용히 없는 단축키가 된다.
          */
         static void collectActionMismatches( const vector<hashed_string>& listMapAction, const vector<EditorCommandDesc>& listCommand, vector<string>& outListUnknown,
                                              vector<string>& outListMissing );
 
         /** @brief 액션이 이번 프레임에 발화했으면 true 입니다(막기는 어댑터가 본다). */
-        bool wasActionTriggered( string_view action ) const;
+        bool wasActionTriggered( EditorInputAction action ) const;
         /** @brief 액션이 눌려 있으면 true 입니다. */
-        bool isActionDown( string_view action ) const;
+        bool isActionDown( EditorInputAction action ) const;
         /** @brief 몸짓 동안만 켜는 모드 레이어를 켜고 끕니다(뷰포트 비행). 맵에 없는 레이어면 부른 쪽의 잘못이라 멈춥니다. */
         void setModeLayerEnabled( string_view layer, bool bEnabled );
 
@@ -173,8 +174,9 @@ namespace sw::editor
 
     private:
         InputMap      _map;
-        hashed_string _focusedPanelLayer;   ///< 지금 켠 패널 레이어(없으면 빈 이름)
-        uint32        _syncedMapGeneration; ///< 마지막으로 더한 확장 맵 등록 세대
+        hashed_string _focusedPanelLayer;                        ///< 지금 켠 패널 레이어(없으면 빈 이름)
+        uint32        _syncedMapGeneration;                      ///< 마지막으로 더한 확장 맵 등록 세대
+        hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
     };
 } // namespace sw::editor
 
