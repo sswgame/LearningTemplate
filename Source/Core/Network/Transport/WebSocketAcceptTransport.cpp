@@ -56,7 +56,7 @@ namespace sw
             }
             case ConnectionMode::WebSocket:
             {
-                return sendFrameLocked( handle, WebSocketFrameKind::Binary, pData, size );
+                return sendFrameLocked( handle, *connection, WebSocketFrameKind::Binary, pData, size );
             }
             case ConnectionMode::Raw:
             {
@@ -66,11 +66,16 @@ namespace sw
         return _pInner->send( handle, pData, size );
     }
 
-    StreamSendResult WebSocketAcceptTransport::sendFrameLocked( StreamConnectionHandle handle, WebSocketFrameKind kind, const uint8* pData, int32 size )
+    StreamSendResult WebSocketAcceptTransport::sendFrameLocked( StreamConnectionHandle handle, Connection& connection, WebSocketFrameKind kind, const uint8* pData, int32 size )
     {
-        vector<uint8> frame;
+        vector<uint8>& frame = connection._sendFrame;
+        frame.clear();
         WebSocketProtocol::appendFrame( frame, kind, pData, size );
-        return _pInner->send( handle, frame.data(), static_cast<int32>( frame.size() ) );
+        const StreamSendResult result = _pInner->send( handle, frame.data(), static_cast<int32>( frame.size() ) );
+        // 큰 메시지 한 번이 연결마다 그 용량을 붙잡지 않게 상한을 넘은 버퍼는 놓는다(연결 수 × 가장 큰 메시지가 되지 않게).
+        if ( frame.capacity() > static_cast<size_t>( kMaxRetainedSendFrameBytes ) )
+            frame = {};
+        return result;
     }
 
     void WebSocketAcceptTransport::close( StreamConnectionHandle handle, StreamCloseMode mode )
@@ -83,7 +88,7 @@ namespace sw
             {
                 // 닫는 까닭 코드를 앞에 둔 Close 프레임(RFC 6455 5.5.1) — 브라우저의 close 이벤트가 깨끗한 닫힘(wasClean)으로 본다
                 const uint8 arrCode[] = { static_cast<uint8>( WebSocketProtocol::kCloseCodeNormal >> 8 ), static_cast<uint8>( WebSocketProtocol::kCloseCodeNormal & 0xFFu ) };
-                (void)sendFrameLocked( handle, WebSocketFrameKind::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
+                (void)sendFrameLocked( handle, *connection, WebSocketFrameKind::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
             }
         }
         _pInner->close( handle, mode );
@@ -191,7 +196,7 @@ namespace sw
             (void)_pInner->send( handle, reinterpret_cast<const uint8*>( response.data() ), static_cast<int32>( response.size() ) );
             connection._mode = ConnectionMode::WebSocket;
             if ( connection._pendingSend.empty() == false )
-                (void)sendFrameLocked( handle, WebSocketFrameKind::Binary, connection._pendingSend.data(), static_cast<int32>( connection._pendingSend.size() ) );
+                (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Binary, connection._pendingSend.data(), static_cast<int32>( connection._pendingSend.size() ) );
             connection._pendingSend = {};
         }
         vector<uint8> rest( connection._handshake.begin() + static_cast<ptrdiff_t>( headerSize ), connection._handshake.end() );
@@ -226,7 +231,7 @@ namespace sw
                 case WebSocketFrameKind::Ping:
                 {
                     ScopedLock<mutex> lock{ connection._sendMutex };
-                    (void)sendFrameLocked( handle, WebSocketFrameKind::Pong, frame._pPayload, frame._payloadSize );
+                    (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Pong, frame._pPayload, frame._payloadSize );
                     break;
                 }
                 case WebSocketFrameKind::Pong:
@@ -238,7 +243,7 @@ namespace sw
                     // 저쪽이 닫는다 — 같은 코드로 답하고 닫는다(RFC 6455 5.5.1). 위 층은 안쪽의 닫힘 까닭을 받는다.
                     {
                         ScopedLock<mutex> lock{ connection._sendMutex };
-                        (void)sendFrameLocked( handle, WebSocketFrameKind::Close, frame._pPayload, frame._payloadSize );
+                        (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Close, frame._pPayload, frame._payloadSize );
                     }
                     _pInner->close( handle, StreamCloseMode::Graceful );
                     return;
@@ -248,7 +253,7 @@ namespace sw
                     {
                         ScopedLock<mutex> lock{ connection._sendMutex };
                         const uint8       arrCode[] = { static_cast<uint8>( WebSocketProtocol::kCloseCodeProtocol >> 8 ), static_cast<uint8>( WebSocketProtocol::kCloseCodeProtocol & 0xFFu ) };
-                        (void)sendFrameLocked( handle, WebSocketFrameKind::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
+                        (void)sendFrameLocked( handle, connection, WebSocketFrameKind::Close, arrCode, static_cast<int32>( sizeof( arrCode ) ) );
                     }
                     _pInner->close( handle, StreamCloseMode::Graceful );
                     return;

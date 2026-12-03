@@ -228,7 +228,9 @@ namespace sw
 
     void WebSocketFrameDecoder::append( const uint8* pData, int32 size )
     {
-        if ( _readOffset > 0 )
+        // 읽은 앞부분은 절반을 넘을 때만 덜어 낸다(`StreamFrameDecoder` 와 같은 규칙) — 받을 때마다 당기면 작은 조각이 이어질 때 남은 바이트를 거듭 옮긴다.
+        // 남는 바이트는 프레임 하나(머리 + 상한)보다 작으니 버퍼는 그 두 배를 넘지 않는다.
+        if ( _readOffset > 0 && _readOffset * 2 >= _buffer.size() )
         {
             _buffer.erase( _buffer.begin(), _buffer.begin() + static_cast<ptrdiff_t>( _readOffset ) );
             _readOffset = 0;

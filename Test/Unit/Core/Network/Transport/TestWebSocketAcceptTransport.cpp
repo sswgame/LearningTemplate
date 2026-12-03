@@ -3,6 +3,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
+#include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Network/Transport/WebSocketAcceptTransport.h"
 #include "Core/Network/Transport/WebSocketProtocol.h"
@@ -180,6 +181,129 @@ SW_TEST_CASE( WebSocketProtocolTest, DecoderRejectsMalformedFrames )
         SW_EXPECT_EQUAL( 2, frame._payloadSize );
         SW_EXPECT_TRUE( frame._pPayload[0] == 'h' && frame._pPayload[1] == 'i' );
     }
+}
+
+/**
+ * @brief [WebSocketProtocolTest] 한 번에 온 여러 프레임을 차례로 읽고, 앞 프레임을 읽은 뒤 반쪽만 남은 프레임은 한 바이트씩 더 받아도 그대로 이어 읽는다.
+ *        읽은 앞부분을 덜어 내는 시점(받기마다가 아니라 절반을 넘을 때)이 바뀌어도 몸이 어긋나지 않는지 본다.
+ */
+SW_TEST_CASE( WebSocketProtocolTest, DecoderReadsManyFramesAndTrickle )
+{
+    const uint8   arrMask[4] = { 0x11, 0x22, 0x33, 0x44 };
+    vector<uint8> stream;
+    for ( uint8 value = 0; value < 6; ++value )
+    {
+        stream.push_back( static_cast<uint8>( 0x82 ) );
+        stream.push_back( static_cast<uint8>( 0x80 | 3 ) );
+        stream.insert( stream.end(), arrMask, arrMask + 4 );
+        for ( uint8 index = 0; index < 3; ++index )
+        {
+            stream.push_back( static_cast<uint8>( ( value * 10 + index ) ^ arrMask[index] ) );
+        }
+    }
+    static constexpr size_t kFrameSize = 9;
+    WebSocketFrameDecoder   decoder;
+    WebSocketFrameView      frame;
+    // 앞 세 프레임 + 넷째 프레임의 머리 두 바이트를 한 번에 준다.
+    const size_t firstChunk = kFrameSize * 3 + 2;
+    decoder.append( stream.data(), static_cast<int32>( firstChunk ) );
+    for ( uint8 value = 0; value < 3; ++value )
+    {
+        SW_REQUIRE_TRUE( decoder.next( frame ) == FrameDecodeResult::Frame );
+        SW_REQUIRE_EQUAL( 3, frame._payloadSize );
+        SW_EXPECT_TRUE( frame._pPayload[0] == value * 10 && frame._pPayload[2] == value * 10 + 2 );
+    }
+    SW_EXPECT_TRUE( decoder.next( frame ) == FrameDecodeResult::NeedMore );
+    // 나머지는 한 바이트씩 — 프레임이 끝나는 바이트에서만 Frame 이다.
+    uint8 expectedValue = 3;
+    for ( size_t offset = firstChunk; offset < stream.size(); ++offset )
+    {
+        decoder.append( stream.data() + offset, 1 );
+        const FrameDecodeResult result = decoder.next( frame );
+        if ( ( offset + 1 ) % kFrameSize != 0 )
+        {
+            SW_EXPECT_TRUE( result == FrameDecodeResult::NeedMore );
+            continue;
+        }
+        SW_REQUIRE_TRUE( result == FrameDecodeResult::Frame );
+        SW_EXPECT_TRUE( frame._pPayload[0] == expectedValue * 10 && frame._pPayload[1] == expectedValue * 10 + 1 && frame._pPayload[2] == expectedValue * 10 + 2 );
+        ++expectedValue;
+    }
+    SW_EXPECT_EQUAL( 6, static_cast<int32>( expectedValue ) );
+}
+
+/**
+ * @brief [WebSocketBenchTest] 서버 프레임 1 만 개 쓰기(재사용 버퍼에 `appendFrame`)와 가린 클라이언트 프레임 1 만 개 읽기(조각 4 개씩 나눠 `append` · `next`)의 비용입니다. 값을 로그(`WebSocketBenchTest.FrameCodecCost`)로 남긴다.
+ * @details 재는 법: Release 에서 `App --test --test-run-disabled --test-filter=WebSocketBenchTest.*` 5 번, 중앙값. 값은 프레임 1000 개의 ns 다.
+ */
+SW_TEST_CASE( WebSocketBenchTest, FrameCodecCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    static constexpr int32 kFrameCount   = 10000;
+    static constexpr int32 kRoundCount   = 20;
+    static constexpr int32 kPayloadSize  = 64;
+    static constexpr int32 kChunkPerSend = 4;
+    vector<uint8>          payload( static_cast<size_t>( kPayloadSize ), static_cast<uint8>( 0x5A ) );
+    uint64                 checksum = 0;
+
+    // 보내기마다 새 벡터(옛 `sendFrameLocked`)와 연결의 재사용 버퍼(지금)를 같은 실행에서 견준다.
+    const Stopwatch freshWatch;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        for ( int32 index = 0; index < kFrameCount; ++index )
+        {
+            vector<uint8> fresh;
+            WebSocketProtocol::appendFrame( fresh, WebSocketFrameKind::Binary, payload.data(), kPayloadSize );
+            checksum += fresh.size();
+        }
+    }
+    const int64     freshNanos = freshWatch.getElapsed().toNanoseconds();
+    vector<uint8>   frame;
+    const Stopwatch reusedWatch;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        for ( int32 index = 0; index < kFrameCount; ++index )
+        {
+            frame.clear();
+            WebSocketProtocol::appendFrame( frame, WebSocketFrameKind::Binary, payload.data(), kPayloadSize );
+            checksum += frame.size();
+        }
+    }
+    const int64 reusedNanos = reusedWatch.getElapsed().toNanoseconds();
+
+    const uint8   arrMask[4] = { 0x37, 0xFA, 0x21, 0x3D };
+    vector<uint8> stream;
+    for ( int32 index = 0; index < kFrameCount; ++index )
+    {
+        stream.push_back( static_cast<uint8>( 0x82 ) );
+        stream.push_back( static_cast<uint8>( 0x80u | kPayloadSize ) );
+        stream.insert( stream.end(), arrMask, arrMask + 4 );
+        for ( int32 byte = 0; byte < kPayloadSize; ++byte )
+        {
+            stream.push_back( static_cast<uint8>( payload[static_cast<size_t>( byte )] ^ arrMask[byte % 4] ) );
+        }
+    }
+    const int32     frameBytes = 2 + 4 + kPayloadSize;
+    const int32     chunkBytes = frameBytes * kChunkPerSend + frameBytes / 2; // 받기 한 번이 프레임 경계에서 끝나지 않게 반쪽을 걸친다
+    const Stopwatch decodeWatch;
+    for ( int32 round = 0; round < kRoundCount; ++round )
+    {
+        WebSocketFrameDecoder decoder;
+        WebSocketFrameView    view;
+        for ( size_t offset = 0; offset < stream.size(); offset += static_cast<size_t>( chunkBytes ) )
+        {
+            const size_t remaining = stream.size() - offset;
+            decoder.append( stream.data() + offset, static_cast<int32>( remaining < static_cast<size_t>( chunkBytes ) ? remaining : static_cast<size_t>( chunkBytes ) ) );
+            while ( decoder.next( view ) == FrameDecodeResult::Frame )
+            {
+                checksum += static_cast<uint64>( view._payloadSize );
+            }
+        }
+    }
+    const uint64 opCount = static_cast<uint64>( kFrameCount ) * kRoundCount;
+    SW_LOG_INFO_ID( "WebSocketBenchTest.FrameCodecCost", "WebSocket frame: encode fresh vector %# / reused buffer %# / decode %# ns per 1000 frames (checksum %#)",
+                    freshNanos * 1000 / static_cast<int64>( opCount ), reusedNanos * 1000 / static_cast<int64>( opCount ),
+                    decodeWatch.getElapsed().toNanoseconds() * 1000 / static_cast<int64>( opCount ), checksum );
+    SW_EXPECT_EQUAL( checksum, opCount * static_cast<uint64>( ( 2 + kPayloadSize ) * 2 + kPayloadSize ) );
 }
 
 /**
