@@ -290,9 +290,7 @@ namespace sw
         void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const override;
     #endif
 
-        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
         uint32             getTimestampSlotCount() const override;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
         bool               isGPUClockReadCheap() const override { return true; }
         /** @brief 컴퓨트 큐 타임스탬프를 직접 큐 시계로 읽을 수 있는지입니다(`measureComputeQueueClock` 이 힙을 만들 때 정한다). */
@@ -1051,9 +1049,7 @@ namespace sw
         uint32 _computeClockAgeFrames;
         /// @brief 컴퓨트 큐 타임스탬프를 직접 큐 시계로 읽을 수 있는가입니다(`isComputeQueueTimestampComparable`). 힙을 만들 때 한 번 정하고, 병렬 기록 워커가 읽어 atomic 이다.
         atomic<uint8> _bComputeTimestampComparable;
-        /// @brief 이번 프레임 · 링 슬롯별로 기록된 슬롯 비트입니다. 쿼리 힙은 리셋하지 않아 안 적은 칸에 지난 사이클 값이 남으므로 이 비트로 가린다.
-        RHITimestampRing     _timestampRing;
-        RHITimestampFrame    _timestampFrame; ///< 마지막으로 읽은 프레임(`readTimestamps`)
+        // 쿼리 힙은 리셋하지 않아 안 적은 칸에 지난 사이클 값이 남는다. 그래서 `_timestampRing` 의 슬롯 비트로 가린다.
         StructuredUploadSlot _arrStructuredUploadSlot[constant::render::kMaxFrameCountInFlight];
         /**
          * @brief 복사 리스트가 열려 있고 아직 제출하지 않은 복사가 있는 업로드 슬롯입니다. 없으면 빈 값입니다(`_uploadSlotMutex`).
@@ -1120,10 +1116,8 @@ namespace sw
         };
         BreadcrumbTrack                   _arrBreadcrumb[kBreadcrumbQueueCount];
         uint8 _bOnlineHeapExhaustedLogged SW_GUARDED_BY( _onlineBlockMutex ); ///< 온라인 힙이 바닥났다는 경고를 한 번만 남기기 위한 래치입니다.
-        /// @brief 엔진이 켜기 전에는 힙도 만들지 않습니다. 계측에는 비용이 듭니다. `setTimestampEnabled` 는 어느 스레드에서나 부를 수 있어 atomic 입니다.
-        atomic<uint8>  _bTimestampEnabled;
-        atomic<uint32> _validationMessageCount;   ///< 디버그 레이어가 알린 경고 이상의 메시지 수(`onValidationMessage`)
-        DWORD          _validationCallbackCookie; ///< `RegisterMessageCallback` 이 준 번호입니다. 0 이면 등록하지 않았다.
+        atomic<uint32>                    _validationMessageCount;            ///< 디버그 레이어가 알린 경고 이상의 메시지 수(`onValidationMessage`)
+        DWORD                             _validationCallbackCookie;          ///< `RegisterMessageCallback` 이 준 번호입니다. 0 이면 등록하지 않았다.
 
         /// @brief 디바이스 프레임 스트림(스왑체인 begin/endFrame 과 백버퍼 패스)의 기록 상태입니다.
         /// @details RenderThread 가 백버퍼 렌더 패스(beginRenderPass `kRHIBackBufferTexture`)를 여는 정식 경로입니다. 패스별

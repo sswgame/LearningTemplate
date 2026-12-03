@@ -45,8 +45,6 @@ namespace sw
         , _mapCompositeFbo{}
         , _textureRegistry{}
         , _arrTimestampQuery{}
-        , _timestampRing{}
-        , _timestampFrame{}
         , _pipelineStates{ _frameFenceRing }
         , _arrFrameDoneSync{}
         , _transferQueue{ _transferSerials }
@@ -62,7 +60,6 @@ namespace sw
         , _stagingRingBuffer{ 0 }
         , _readbackRingBuffer{ 0 }
         , _lastVsync{ -1 }
-        , _bTimestampEnabled{ SW_FALSE }
         , _bTimestampReady{ SW_FALSE }
         , _bInitialized{ SW_FALSE }
         , _bNvxMemoryInfo{ SW_FALSE }
@@ -1174,12 +1171,6 @@ namespace sw
     uint32 OpenGLRHIDevice::getTimestampSlotCount() const
     {
         return ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _bTimestampReady.load( std::memory_order_acquire ) != SW_FALSE ) ? constant::render::kMaxGPUTimestampSlot : 0u;
-    }
-
-    bool OpenGLRHIDevice::readTimestamps( RHITimestampFrame& outFrame )
-    {
-        outFrame = _timestampFrame;
-        return outFrame._listMicro.empty() == false;
     }
 
     bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos )

@@ -83,7 +83,6 @@ namespace sw
         , _computeClockOffsetTick{ 0 }
         , _computeClockAgeFrames{ 0 }
         , _bComputeTimestampComparable{ SW_FALSE }
-        , _timestampRing{}
         , _gpuBuffers{ _frameFenceRing }
         , _gpuTextures{ _frameFenceRing }
         , _offscreenViewMutex{}
@@ -102,7 +101,6 @@ namespace sw
         , _bDeviceRemovedLogged{ SW_FALSE }
         , _arrBreadcrumb{}
         , _bOnlineHeapExhaustedLogged{ SW_FALSE }
-        , _bTimestampEnabled{ SW_FALSE }
         , _validationMessageCount{ 0 }
         , _validationCallbackCookie{ 0 }
         , _frameStreamState{}
@@ -2028,12 +2026,6 @@ namespace sw
         return ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _timestampHeap != nullptr && _timestampFrequency != 0 )
                  ? constant::render::kMaxGPUTimestampSlot
                  : 0u;
-    }
-
-    bool D3D12RHIDevice::readTimestamps( RHITimestampFrame& outFrame )
-    {
-        outFrame = _timestampFrame;
-        return outFrame._listMicro.empty() == false;
     }
 
     bool D3D12RHIDevice::readGPUClockNanos( int64& outGPUNanos )

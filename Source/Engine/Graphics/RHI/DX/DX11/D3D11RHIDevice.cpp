@@ -122,13 +122,10 @@ namespace sw
         , _swapChain{}
         , _gpuBuffers{ _frameFenceRing }
         , _gpuTextures{ _frameFenceRing }
-        , _timestampRing{}
-        , _bTimestampEnabled{ SW_FALSE }
         , _bTimestampReady{ SW_FALSE }
         , _bTimestampFrameOpen{ SW_FALSE }
         , _bDriverCommandLists{ SW_FALSE }
         , _bConstantBufferSlices{ SW_FALSE }
-        , _timestampFrame{}
         , _clockQuery{}
         , _idleQuery{}
         , _arrFrameDoneQuery{}
@@ -901,12 +898,6 @@ namespace sw
     {
         const bool bTimestampsOn = _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _bTimestampReady.load( std::memory_order_acquire ) != SW_FALSE;
         return bTimestampsOn ? constant::render::kMaxGPUTimestampSlot : 0u;
-    }
-
-    bool D3D11RHIDevice::readTimestamps( RHITimestampFrame& outFrame )
-    {
-        outFrame = _timestampFrame;
-        return outFrame._listMicro.empty() == false;
     }
 
     bool D3D11RHIDevice::readGPUClockNanos( int64& outGPUNanos )

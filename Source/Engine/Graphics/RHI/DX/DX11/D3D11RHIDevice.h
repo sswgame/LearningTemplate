@@ -167,9 +167,7 @@ namespace sw
         /** @brief 프레임을 닫고 Present 합니다(bPresent=false 면 Present 를 생략합니다). */
         void endFrameInternal( bool vsync, bool bPresent ) override;
 
-        void               setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
         uint32             getTimestampSlotCount() const override;
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
         bool               isGPUClockReadCheap() const override { return false; }
         /**
@@ -629,10 +627,6 @@ namespace sw
          *          아직 결과가 없으면 이번 바퀴는 건너뛴다. 기다리면 측정하려던 파이프라인을 멈춰 세운다.
          */
         D3D11TimestampFrame _arrTimestampFrame[constant::render::kMaxFrameCountInFlight];
-        /// @brief 이번 프레임 · 묶음마다 기록된 슬롯 비트입니다(패스가 병렬로 기록한다). 묶음 칸은 프레임 펜스 링의 기록 칸이다.
-        RHITimestampRing _timestampRing;
-        /// @brief 엔진이 켜기 전에는 쿼리도 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부를 수 있고 기록 워커가 읽으므로 atomic 이다.
-        atomic<uint8> _bTimestampEnabled;
         /// @brief 쿼리 묶음을 다 만들었다. 렌더 스레드가 만들고(release) 기록 워커의 `writeTimestampSlot` 이 읽는다(acquire).
         atomic<uint8> _bTimestampReady;
         uint8         _bTimestampFrameOpen;
@@ -645,8 +639,7 @@ namespace sw
         /// @brief 셰이더 상수 하나(float4)의 바이트입니다. `*SetConstantBuffers1` 의 첫 상수 · 상수 수와 부분 갱신 상자의 단위다.
         static constexpr uint32 kShaderConstantBytes = 4u * sizeof( float );
         /// @brief D3D11.1 상수 버퍼 구간(`*SetConstantBuffers1` 오프셋 · `UpdateSubresource1` 부분 갱신)을 드라이버가 받으면 SW_TRUE 입니다. 아니면 페이지를 만들지 않는다(감사 R-4).
-        uint8             _bConstantBufferSlices;
-        RHITimestampFrame _timestampFrame; ///< 마지막으로 읽은 프레임(`readTimestamps`)
+        uint8 _bConstantBufferSlices;
         /**
          * @brief GPU 시계 읽기(`readGPUClockNanos`)용 타임스탬프 쿼리입니다. 처음 읽을 때 만듭니다.
          * @details disjoint 로 감싸지 않는다. 프레임의 disjoint 가 열려 있는 동안 불리고, 주파수는 마지막 프레임의 disjoint 값을 쓴다.

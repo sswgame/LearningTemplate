@@ -19,7 +19,9 @@
 #include "Engine/Graphics/RHI/Backend/RHIFenceWait.h"
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Graphics/RHI/Backend/RHIReleaseQueue.h"
+#include "Engine/Graphics/RHI/Backend/RHITimestampRing.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIDrawDiagnostics.h"
+#include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
@@ -52,7 +54,6 @@ namespace sw
     class IRHICommandContext;
     class IRHICommandList;
     class IRHISwapChain;
-    struct RHITimestampFrame;
     class BindlessIndexReportLog;
     class RHIComputeBindingLog;
     class RHIContractValidator;
@@ -550,7 +551,9 @@ namespace sw
          * @brief 타임스탬프 계측을 켜고 끕니다. 끄면 백엔드는 아무 자원도 만들지 않고 아무것도 읽지 않습니다. 어느 스레드에서나 부른다.
          * @details 계측에는 쿼리 힙 · 풀과 프레임마다의 리셋 · resolve · 읽기가 따른다. 그래서 측정할 사람이 있을 때만 켠다. 켠 다음 프레임부터 슬롯이 열린다(자원은 그때 만든다).
          */
-        virtual void setTimestampEnabled( bool bEnabled ) { (void)bEnabled; }
+        void setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
+        /** @brief `setTimestampEnabled` 로 켰는지입니다. 켜도 슬롯이 열렸는지는 `getTimestampSlotCount` 가 답한다. */
+        [[nodiscard]] bool isTimestampEnabled() const { return _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE; }
         /** @brief 이번 프레임에 쓸 수 있는 타임스탬프 슬롯 수입니다. 0 이면 계측이 없거나 드라이버가 지원하지 않거나 아직 자원을 만들지 않았습니다. 슬롯은 프레임마다 0 부터 다시 쓴다. */
         virtual uint32 getTimestampSlotCount() const { return 0; }
         /**
@@ -560,10 +563,10 @@ namespace sw
          *          백엔드마다 기록하지 않은 슬롯에 남는 값이 달라서다(DX12 · DX11 은 지난 사이클 값, Vulkan · GL 은 미가용). 음수가 섞인 구간은 통째로 버린다.
          *          같은 값이 엔진 표(`GPU.<패스>`)와 외부 프로파일러(Tracy GPU 타임라인)로 간다.
          */
-        [[nodiscard]] virtual bool readTimestamps( RHITimestampFrame& outFrame )
+        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame )
         {
-            (void)outFrame;
-            return false;
+            outFrame = _timestampFrame;
+            return outFrame._listMicro.empty() == false;
         }
         /**
          * @brief GPU 시계의 현재 값을 타임스탬프와 같은 영역의 나노초로 읽습니다. 외부 프로파일러가 GPU 시각을 CPU 시계에 맞출 때 씁니다.
@@ -1659,6 +1662,12 @@ namespace sw
         uint64 _frameNumber{ 0 }; ///< 연 프레임 수(`getFrameNumber`)
         /// @brief `beginFrame` 과 `endFrame` 사이인가. `waitIdle` 이 재사용 키를 풀지 정한다(열린 프레임의 기록은 아직 내지 않았다). 렌더 스레드를 세운 다른 스레드도 읽는다.
         atomic<bool> _bFrameOpen{ false };
+        /// @brief 칸마다 적은 타임스탬프 슬롯입니다. 칸은 `_frameFenceRing` 의 칸이고, 네이티브 쿼리와 결과 읽기는 백엔드가 한다.
+        RHITimestampRing _timestampRing;
+        /// @brief 백엔드가 마지막으로 모은 프레임입니다(`readTimestamps` 가 준다).
+        RHITimestampFrame _timestampFrame;
+        /// @brief 엔진이 켜기 전에는 쿼리 자원을 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부르고 기록 워커가 읽어서 atomic 이다.
+        atomic<uint8> _bTimestampEnabled{ SW_FALSE };
 
     private:
         /** @brief 렌더 스레드 밖에서 낸 버퍼 갱신 하나입니다. 원본은 복사해 들고 조각의 `_sourceOffset` 은 그 사본 안의 자리다. */

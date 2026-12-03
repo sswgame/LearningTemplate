@@ -234,7 +234,6 @@ namespace sw
         , _activeFrameBuffer{ nullptr }
         , _timestampPool{ nullptr }
         , _clockQueryPool{ nullptr }
-        , _timestampFrame{}
         , _listCommandBuffer{}
         , _listInFlightFence{}
         , _windowSwapChains{}
@@ -291,8 +290,6 @@ namespace sw
         , _breadcrumbBuffer{ VK_NULL_HANDLE }
         , _breadcrumbMemory{}
         , _pBreadcrumbMapped{ nullptr }
-        , _bTimestampEnabled{ SW_FALSE }
-        , _timestampRing{}
         , _defaultSampler{ nullptr }
         , _pipelineLayout{ nullptr }
         , _descriptorPool{ nullptr }
@@ -2715,12 +2712,6 @@ namespace sw
     {
         _renderThread.assumeHeldByJoinedTask(); // 패스 실행(병렬 기록 태스크 포함)이 부른다 — 렌더 스레드가 합류를 기다린다
         return _asyncComputeQueue != VK_NULL_HANDLE && _timestampPool != VK_NULL_HANDLE;
-    }
-
-    bool VulkanRHIDevice::readTimestamps( RHITimestampFrame& outFrame )
-    {
-        outFrame = _timestampFrame;
-        return outFrame._listMicro.empty() == false;
     }
 
     bool VulkanRHIDevice::readGPUClockNanos( int64& outGPUNanos )

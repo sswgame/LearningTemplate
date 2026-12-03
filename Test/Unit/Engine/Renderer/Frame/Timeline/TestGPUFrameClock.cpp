@@ -70,8 +70,8 @@ SW_TEST_CASE( GPUFrameClockTest, DeviceWithoutTimestampsIsUnsupported )
     test::FakeRHIDevice provider; // 슬롯 수 0 — 드라이버가 쿼리를 주지 않는다
     closedClock.setWanted( true );
     SW_EXPECT_TRUE( closedClock.readBack( &provider, false ) == nullptr );
-    SW_EXPECT_TRUE( provider._bTimestampEnabled != SW_FALSE );
-    SW_EXPECT_TRUE( closedClock.getState() == GPUFrameClockState::WarmingUp );
+    SW_EXPECT_TRUE( provider.isTimestampEnabled() );
+    SW_EXPECT_TRUE( closedClock.getState()== GPUFrameClockState::WarmingUp );
     for ( uint32 frameIndex = 0; frameIndex < GPUFrameClock::kSlotOpenWaitFrames; ++frameIndex )
     {
         std::ignore = closedClock.readBack( &provider, false );
@@ -94,18 +94,18 @@ SW_TEST_CASE( GPUFrameClockTest, SerialAdvancesOncePerReadBack )
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) != nullptr );
     SW_EXPECT_EQUAL( clock.getLatest()._serial, 2u );
 
-    provider._bTimestampFrameReady = SW_FALSE; // GPU 가 아직 끝내지 않았다
+    provider._timestampFrame = RHITimestampFrame{}; // GPU 가 아직 끝내지 않았다
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) == nullptr );
     SW_EXPECT_EQUAL( clock.getLatest()._serial, 2u );
     SW_EXPECT_TRUE( isNear( clock.getLatest()._gpuMs, 2.0f ) );
 
     // 프로파일러만 기록 중이어도 스위치는 켜져 있다. 둘 다 아니면 끈다.
     clock.setWanted( false );
-    provider._bTimestampFrameReady = SW_TRUE;
+    provider._timestampFrame = makeFrame( 0.0f, 2000.0f );
     SW_EXPECT_TRUE( clock.readBack( &provider, true ) != nullptr );
-    SW_EXPECT_TRUE( provider._bTimestampEnabled != SW_FALSE );
+    SW_EXPECT_TRUE( provider.isTimestampEnabled() );
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) == nullptr );
-    SW_EXPECT_TRUE( provider._bTimestampEnabled == SW_FALSE );
+    SW_EXPECT_FALSE( provider.isTimestampEnabled() );
     SW_EXPECT_TRUE( clock.getState() == GPUFrameClockState::Off );
     SW_EXPECT_FALSE( clock.isWritingFrame() );
 }

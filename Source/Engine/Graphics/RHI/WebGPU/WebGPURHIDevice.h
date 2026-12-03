@@ -334,12 +334,11 @@ namespace sw
         void                        executeCommandListInternal( IRHICommandList* pCmdList ) override;
         void                        executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
 
-        /** @brief 타임스탬프 계측을 켜고 끕니다(어느 스레드에서나 부른다). 쿼리 세트는 켠 뒤 첫 프레임 시작에 만든다. */
-        void setTimestampEnabled( bool bEnabled ) override { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
-        /** @brief 켰고 쿼리 세트가 있으면 `kMaxGPUTimestampSlot`, 아니면 0 입니다(`timestamp-query` 가 없는 어댑터는 늘 0). */
+        /**
+         * @brief 켰고 쿼리 세트가 있으면 `kMaxGPUTimestampSlot`, 아니면 0 입니다(`timestamp-query` 가 없는 어댑터는 늘 0). 쿼리 세트는 켠 뒤 첫 프레임 시작에 만든다.
+         * @details GPU 시계를 지금 묻는 길은 WebGPU 에 없어 `readGPUClockNanos` 는 기본값(false)이고, 외부 타임라인(Tracy)은 열지 않는다.
+         */
         uint32 getTimestampSlotCount() const override;
-        /** @brief 마지막으로 매핑이 끝난 프레임의 타임스탬프입니다. 기다리지 않는다. GPU 시계를 지금 묻는 길은 WebGPU 에 없어 `readGPUClockNanos` 는 기본값(false)이고, 외부 타임라인(Tracy)은 열지 않는다. */
-        [[nodiscard]] bool readTimestamps( RHITimestampFrame& outFrame ) override;
 
         /**
          * @brief 장치가 @p format 을 만들 WebGPU 형식입니다. 장치 기능에 따른 대체를 여기서 한다 — R16G16_SNORM 은 tier1 이 없으면 RG16Float(셰이더는 `.rg` 를 [-1, 1] 실수로
@@ -557,9 +556,6 @@ namespace sw
         WGPUQuerySet            _timestampQuerySet;                                   ///< `kMaxGPUTimestampSlot` 칸(켠 뒤 첫 프레임에 만든다)
         WGPUBuffer              _timestampResolveBuffer;                              ///< QueryResolve | CopySrc — 풀이 결과를 되읽기 버퍼로 옮긴다
         WebGPUTimestampReadback _arrTimestampReadback[RHIFrameFenceRing::kSlotCount]; ///< 칸마다 되읽기 버퍼(콜백 userdata 라 자리가 움직이지 않는 고정 배열)
-        RHITimestampRing        _timestampRing;                                       ///< 이번 프레임 · 칸마다 적은 슬롯
-        RHITimestampFrame       _timestampFrame;                                      ///< 마지막으로 읽은 프레임
-        atomic<uint8>           _bTimestampEnabled;
 
         vector<ConstantRing> _listConstantRing;
         uint32               _activeRingIndex;
