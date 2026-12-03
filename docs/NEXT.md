@@ -49,7 +49,7 @@
 
 ## 5. 성능
 
-- 잡음보다 빨라진 것만 남긴다(`Ninja-Release-NoChecks` bench 5 번 중앙값, 잡음 10 %): vector<uint32> 65536 복사가 STL 보다 35 % 느린 원인, small_vector 이동(원소 4 개 8.0k 대 STL 0.03k ns/1000) · 인라인 버퍼 통째 복사 · `_isUsed` 중복 · 기본 N=32 필수 인자 · size · capacity 4 바이트, StringBuilder `ensureCapacity` 빠른 길 인라인, 해시 표 삽입 · 지우기 · `clear` 중복 일, `formatstring` 접두 바이트 루프.
+- vector<uint32> 65536 복사(8.5M ns/1000)가 STL(6.1M)보다 느리다. 잡아 둔 용량에 대입하면 5.6M 이고 할당 · 해제만은 21k 라, 해제 때 힙이 페이지를 돌려줘 새 블록 첫 쓰기마다 페이지 폴트가 나는지 힙 되돌림(purge) 설정으로 재 본다(할당 헤더 48 B 가설은 65524 개 측정으로 버렸다). small_vector size · capacity 4 바이트는 좁히는 변환 약 50 곳이라 빌드하며 한다(`Ninja-Release-NoChecks` bench 5 번 중앙값, 잡음 10 %).
 - 통합 끝에서 새로 갈라 `CoreMinimal.h` 에서 FileUtil.h · deque · fixed_string · map/set · unordered_set 을 빼고(PCH 닫힘 약 17 % 감소, 쓰는 곳에 직접 include), `RegistrationList.h`(1,359 TU)를 `NamedEntryRegistry.h` 에서 떼고, `SubscriptionControl` 정의를 .cpp 로 내려 SpinLock 을 닫힘에서 뺀다.
 - 에디터: `SW_LOCKEYFORMAT` 그리기 루프 182 곳은 bench `LocalizedTextBenchTest.FormatCost` 로 먼저 재고, 한 번 값 × 프레임당 호출 수가 크면 캐시한다.
 - 서버: WebSocket 보내기마다 프레임 벡터 할당 · 디코더가 받을 때마다 `erase` 하는 것을 없앤다.
