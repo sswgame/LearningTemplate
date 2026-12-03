@@ -49,6 +49,8 @@ SHIFT_WIDTH = re.compile(r"(?:<<|>>)=?\s*$")
 NAMED_DEFINITION = re.compile(r"\b(?:constexpr|const)\b[^=;()]*\bk[A-Z]\w*\s*(?:\[[^\]=;]*\]\s*)*(?:=|\{)")
 FORMAT_NAME = re.compile(r"\bk\w*(?:Version|Magic|Tag|Revision)\b")
 REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
+# 열거자에 적은 값(`ReliableOverflow = 10,`)은 와이어 · 저장 형식 번호다. 열거자 이름이 뜻을 말하고, 줄 순서에 묻히지 않게 일부러 적는다.
+ENUMERATOR_VALUE = re.compile(r"^\s*[A-Z]\w*\s*=\s*(?:\d[\d']*|0[xX][0-9A-Fa-f']+)[uUlL]*\s*,?\s*$")
 TABLE_ROW = re.compile(r"^\s*\{.*\}\s*,?\s*$")
 # 칸의 기본값: 선언(`float32 _speed{ 3.5f };`)과 생성자 초기화 목록(`, _speed{ 3.5f }`). 튜닝 값의 정본 자리다(PROPERTY · 설정 · 카탈로그 칸 —
 # CppStyle.md Constants "Tuning values are data") — 칸 이름이 뜻을 말한다. 단 `-1` 은 '없음' 표지라 여기서도 센다.
@@ -101,7 +103,7 @@ def classify_place(relative: str, line: str, in_call: bool = False) -> str:
         return "test"
     if REFLECTION_META.search(line) is not None:
         return "reflection-meta"
-    if FORMAT_NAME.search(line) is not None:
+    if FORMAT_NAME.search(line) is not None or ENUMERATOR_VALUE.match(line) is not None:
         return "format"
     if NAMED_DEFINITION.search(line) is not None:
         return "named-definition"
@@ -235,3 +237,5 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("        pilot._heat = 3.5f;") == ["3.5f"], "assigning a member in a body is code"
         assert counted_values("        return _speed = 3.5f;") == ["3.5f"], "return is not a type"
         assert counted_values("return a < b ? -1 : 1;") == [], "a sign ternary is arithmetic"
+        assert counted_values("        ReliableOverflow = 10, ///< 넘쳤다") == [], "an enumerator's wire value is a format number"
+        assert counted_values("        x = 10;") == ["10"], "assigning a local is code, not an enumerator"

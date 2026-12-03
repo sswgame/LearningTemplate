@@ -44,12 +44,17 @@ namespace sw
         Discard, ///< 다시 시도할 결과다. 같은 키의 재시도는 처리기가 다시 처리한다(처리 중에 기다리던 같은 키 요청은 이 응답을 함께 받는다)
     };
 
-    /** @brief 응답 상태입니다. 값은 와이어 형식입니다. */
+    /** @brief 응답 상태입니다. 값은 와이어 형식입니다(Response 의 8비트 상태). 바꾸지 말고 새 값은 `Count` 앞에 더한다. */
     enum class NetRequestStatus : uint8
     {
-#define SW_NET_REQUEST_STATUS( Name ) Name,
-#include "Core/Network/Message/NetRequestStatusList.xxx"
-#undef SW_NET_REQUEST_STATUS
+        Ok               = 0,
+        ApplicationError = 1, ///< 처리기가 거절했다. 본문에 키트의 오류 코드가 있다.
+        DeadlineExceeded = 2, ///< 시한 안에 응답이 없다(클라이언트가 스스로 끝낸다).
+        Cancelled        = 3, ///< 이쪽이 취소했다.
+        ConnectionLost   = 4, ///< 응답 전에 연결이 닫혔다.
+        UnknownMethod    = 5, ///< 서버에 그 메서드가 없다.
+        Malformed        = 6, ///< 요청 헤더가 깨졌다.
+        Overloaded       = 7, ///< 서버의 진행 중 요청이 상한을 넘었다.
         Count
     };
 

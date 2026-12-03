@@ -2,6 +2,7 @@
 
 #include "Core/Network/Connection/NetConnection.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Foundation/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
@@ -47,14 +48,21 @@ namespace sw
 {
     const utf8* toString( NetDisconnectReason reason )
     {
-        // 열거자 이름 그대로다(표 `NetDisconnectReasonList.xxx` 한 벌). 범위 밖 값은 "Unknown" 이다.
-        static constexpr const utf8* kArrName[] = {
-#define SW_NET_DISCONNECT_REASON( Name ) #Name,
-#include "Core/Network/NetDisconnectReasonList.xxx"
-#undef SW_NET_DISCONNECT_REASON
-        };
-        const size_t index = static_cast<size_t>( reason );
-        return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "Unknown";
+        // 로그 · 지표 철자는 열거자 이름 그대로다. 줄 수 · 순서가 열거자와 어긋나면 컴파일 오류다. 범위 밖 값(와이어에서 온 값)은 "Unknown" 이다.
+        static constexpr auto kArrName = makeKeyedEnumTable<NetDisconnectReason, const utf8*>( {
+            {                NetDisconnectReason::None,                 "None"},
+            {           NetDisconnectReason::Requested,            "Requested"},
+            {              NetDisconnectReason::Remote,               "Remote"},
+            {             NetDisconnectReason::Timeout,              "Timeout"},
+            {          NetDisconnectReason::ServerFull,           "ServerFull"},
+            {            NetDisconnectReason::Rejected,             "Rejected"},
+            {     NetDisconnectReason::VersionMismatch,      "VersionMismatch"},
+            {    NetDisconnectReason::SecurityMismatch,     "SecurityMismatch"},
+            {NetDisconnectReason::AuthenticationFailed, "AuthenticationFailed"},
+            {     NetDisconnectReason::ReceiveOverflow,      "ReceiveOverflow"},
+            {    NetDisconnectReason::ReliableOverflow,     "ReliableOverflow"},
+        } );
+        return static_cast<size_t>( reason ) < kArrName.size() ? kArrName[reason] : "Unknown";
     }
 
     NetConnection::NetConnection()

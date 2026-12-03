@@ -2,6 +2,7 @@
 
 #include "Core/Network/Message/NetRequestClient.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Network/Message/StreamMessageEndpoint.h"
@@ -60,14 +61,18 @@ namespace sw
 {
     const utf8* toString( NetRequestStatus status )
     {
-        // 열거자 이름 그대로다(표 `NetRequestStatusList.xxx` 한 벌). 범위 밖 값은 "Unknown" 이다.
-        static constexpr const utf8* kArrName[] = {
-#define SW_NET_REQUEST_STATUS( Name ) #Name,
-#include "Core/Network/Message/NetRequestStatusList.xxx"
-#undef SW_NET_REQUEST_STATUS
-        };
-        const size_t index = static_cast<size_t>( status );
-        return index < SW_COUNT_OF( kArrName ) ? kArrName[index] : "Unknown";
+        // 로그 · 지표 철자는 열거자 이름 그대로다. 줄 수 · 순서가 열거자와 어긋나면 컴파일 오류다. 범위 밖 값(와이어에서 온 값)은 "Unknown" 이다.
+        static constexpr auto kArrName = makeKeyedEnumTable<NetRequestStatus, const utf8*>( {
+            {              NetRequestStatus::Ok,               "Ok"},
+            {NetRequestStatus::ApplicationError, "ApplicationError"},
+            {NetRequestStatus::DeadlineExceeded, "DeadlineExceeded"},
+            {       NetRequestStatus::Cancelled,        "Cancelled"},
+            {  NetRequestStatus::ConnectionLost,   "ConnectionLost"},
+            {   NetRequestStatus::UnknownMethod,    "UnknownMethod"},
+            {       NetRequestStatus::Malformed,        "Malformed"},
+            {      NetRequestStatus::Overloaded,       "Overloaded"},
+        } );
+        return static_cast<size_t>( status ) < kArrName.size() ? kArrName[status] : "Unknown";
     }
 } // namespace sw
 
