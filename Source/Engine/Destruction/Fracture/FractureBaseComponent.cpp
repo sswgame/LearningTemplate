@@ -1167,11 +1167,13 @@ namespace sw
         inoutRuntime._spawnOrder            = _nextSpawnOrder++;
         const bool                   bChunk = inoutRuntime._volume >= getProfile()._keepCollisionVolume;
         const ScenePhysicsSubsystem* pScene = getScenePhysics();
-        const uint8                  layer  = pScene != nullptr ? pScene->resolveLayer( bChunk ? _chunkLayer : _debrisLayer ) : 0;
-        inoutRuntime._layer                 = layer;
-        const uint64 selfID                 = getOwner() != nullptr ? getOwner()->getObjectID() : 0;
-        inoutRuntime._body                  = _physics->createGroupBody( listLeaf, inoutRuntime._position, inoutRuntime._rotation, inoutRuntime._volume * getProfile()._density, linearVelocity,
-                                                                         angularVelocity, layer, selfID, inoutRuntime._shape );
+        const optional<uint8>        layer  = pScene != nullptr ? pScene->resolveLayer( bChunk ? _chunkLayer : _debrisLayer ) : optional<uint8>{};
+        if ( layer.has_value() == false )
+            return; // 씬 물리가 없거나 프로필을 못 풀었다 — 조각 바디 없이 남는다(바디 생성 실패와 같은 길, `resolveLayer` 가 알렸다)
+        inoutRuntime._layer = *layer;
+        const uint64 selfID = getOwner() != nullptr ? getOwner()->getObjectID() : 0;
+        inoutRuntime._body  = _physics->createGroupBody( listLeaf, inoutRuntime._position, inoutRuntime._rotation, inoutRuntime._volume * getProfile()._density, linearVelocity,
+                                                         angularVelocity, *layer, selfID, inoutRuntime._shape );
         if ( inoutRuntime._body.isValid() )
             addDebrisBody( inoutRuntime._groupID, bChunk );
     }
@@ -1197,9 +1199,11 @@ namespace sw
         if ( listCreate.empty() )
             return;
         const ScenePhysicsSubsystem* pScene = getScenePhysics();
-        const uint8                  layer  = pScene != nullptr ? pScene->resolveLayer( _staticLayer ) : 0;
-        vector<PhysicsBodyHandle>    listBody;
-        _physics->createStaticLeafBodies( listCreate, _objectPosition, _objectRotation, layer, getOwner() != nullptr ? getOwner()->getObjectID() : 0, listBody );
+        const optional<uint8>        layer  = pScene != nullptr ? pScene->resolveLayer( _staticLayer ) : optional<uint8>{};
+        if ( layer.has_value() == false )
+            return; // 앵커 잎이 정적 바디 없이 남는다 — 다음 동기화가 다시 본다(`resolveLayer` 가 알렸다)
+        vector<PhysicsBodyHandle> listBody;
+        _physics->createStaticLeafBodies( listCreate, _objectPosition, _objectRotation, *layer, getOwner() != nullptr ? getOwner()->getObjectID() : 0, listBody );
         for ( size_t index = 0; index < listCreate.size() && index < listBody.size(); ++index )
         {
             _listLeafStaticBody[listCreate[index]] = listBody[index];

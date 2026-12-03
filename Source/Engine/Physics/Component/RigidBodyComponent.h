@@ -167,8 +167,8 @@ namespace sw
     private:
         /** @brief 강체 칸의 페이지 안 자리입니다. */
         uint32 getPoseIndex() const;
-        /** @brief 지금 속성과 자세 @p position · @p rotation · @p scale 의 바디 서술자입니다. */
-        PhysicsBodyDesc3D makeBodyDesc( const ScenePhysicsSubsystem& physics, const float3& position, const quaternion& rotation, const float3& scale ) const;
+        /** @brief 지금 속성과 자세 @p position · @p rotation · @p scale 의 바디 서술자입니다. @p layer 는 `_layer` 를 푼 번호다(`ScenePhysicsSubsystem::resolveLayer`). */
+        PhysicsBodyDesc3D makeBodyDesc( uint8 layer, const float3& position, const quaternion& rotation, const float3& scale ) const;
         /** @brief 이번 물리 프레임의 필드가 이 스텝에 바디에 줄 힘입니다(중력 배율의 차이 · 가속 · 부력 · 흐름 쪽 저항). */
         float3 computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, float32 fixedDeltaTime ) const;
         /** @brief 지금 속성 · 자세로 바디를 만듭니다. */

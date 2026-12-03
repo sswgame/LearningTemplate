@@ -47,14 +47,23 @@ namespace sw
                 return true;
             }
 
-            static uint8 resolveLayer( const PhysicsRagdollParams& params, const hashed_string& layerName )
+            /** @brief 바디 @p bone 의 충돌 프로필 이름 @p layerName 의 레이어 번호입니다. 설정이 없거나 이름이 비었거나 표에 없으면 오류를 남기고 없음이다(첫 프로필로 대신하지 않는다). */
+            static optional<uint8> resolveLayer( const PhysicsRagdollParams& params, const hashed_string& bone, const hashed_string& layerName )
             {
-                if ( params._pSettings == nullptr || layerName.empty() )
-                    return 0;
+                if ( params._pSettings == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "PhysicsRagdoll.RagdollWithoutSettings", "래그돌: 물리 설정 없이 바디 '%#' 의 충돌 프로필을 풀 수 없다 - 래그돌을 만들지 않는다", bone.c_str() );
+                    return nullopt;
+                }
+                if ( layerName.empty() )
+                {
+                    SW_LOG_ERROR_ID( "PhysicsRagdoll.RagdollLayerEmpty", "래그돌: 바디 '%#' 의 충돌 프로필 이름이 비었다(바디 _layer 도 에셋 _defaultLayer 도 없다) - 래그돌을 만들지 않는다", bone.c_str() );
+                    return nullopt;
+                }
                 const optional<uint8> layer = params._pSettings->findLayerIndex( layerName );
                 if ( layer.has_value() == false )
-                    SW_LOG_ERROR_ID( "PhysicsRagdoll.RagdollBodyNamesUnknown", "Ragdoll body names unknown layer '%#' - using layer 0", layerName.c_str() );
-                return layer.value_or( uint8{ 0 } );
+                    SW_LOG_ERROR_ID( "PhysicsRagdoll.RagdollLayerUnknown", "래그돌: 바디 '%#' 의 충돌 프로필 '%#' 이 물리 설정에 없다 - 래그돌을 만들지 않는다", bone.c_str(), layerName.c_str() );
+                return layer;
             }
         };
     } // namespace
@@ -95,16 +104,22 @@ namespace sw
         vector<PhysicsBodyDesc3D> listDesc( bodyCount );
         for ( size_t bodyIndex = 0; bodyIndex < bodyCount; ++bodyIndex )
         {
-            const PhysicsAssetBodyDef& body      = asset._listBody[bodyIndex];
-            const int32                boneIndex = outRagdoll._listBoneIndex[bodyIndex];
-            PhysicsBodyDesc3D&         desc      = listDesc[bodyIndex];
+            const PhysicsAssetBodyDef& body  = asset._listBody[bodyIndex];
+            const optional<uint8>      layer = PhysicsRagdollInternal::resolveLayer( params, body._bone, body._layer.empty() ? asset._defaultLayer : body._layer );
+            if ( layer.has_value() == false )
+            {
+                outRagdoll = PhysicsRagdoll{}; // 아직 바디를 만들지 않았다 — 뼈 대응만 비운다
+                return false;
+            }
+            const int32        boneIndex = outRagdoll._listBoneIndex[bodyIndex];
+            PhysicsBodyDesc3D& desc      = listDesc[bodyIndex];
             PhysicsRagdollInternal::decomposePose( skeleton._listModelSpaceBone[static_cast<size_t>( boneIndex )] * worldFromModel, desc._position, desc._rotation );
             desc._listShape        = body._listShape;
             desc._userData         = params._userData;
             desc._material         = body._material;
             desc._mass             = body._mass;
             desc._type             = params._bodyType;
-            desc._layer            = PhysicsRagdollInternal::resolveLayer( params, body._layer.empty() ? asset._defaultLayer : body._layer );
+            desc._layer            = *layer;
             desc._bAllowTypeChange = true;
         }
         scene.createBodies( span<const PhysicsBodyDesc3D>{ listDesc.data(), listDesc.size() }, outRagdoll._listBody );

@@ -5,6 +5,7 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -458,16 +459,25 @@ namespace sw
         return pSystem != nullptr ? &pSystem->getSettings() : nullptr;
     }
 
-    uint8 ScenePhysicsSubsystem::resolveLayer( const hashed_string& layerName ) const
+    optional<uint8> ScenePhysicsSubsystem::resolveLayer( const hashed_string& layerName ) const
     {
+        // 바디를 만들 때마다(실패하면 프레임마다) 부르는 자리라 이름마다 한 번만 알린다.
         if ( layerName.empty() )
-            return 0;
+        {
+            SW_LOG_ERROR_ONCE_ID( "ScenePhysicsSubsystem.PhysicsLayerEmpty", "충돌 프로필 이름이 비었다 - 바디를 만들지 않는다(데이터에 프로필 이름을 적는다)" );
+            return nullopt;
+        }
         const PhysicsSettings* pSettings = findSettings();
-        const optional<uint8>  layer     = pSettings != nullptr ? pSettings->findLayerIndex( layerName ) : optional<uint8>{};
-        if ( layer.has_value() )
-            return *layer;
-        SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.UnknownPhysicsLayerUsing", "Unknown physics layer '%#' - using layer 0", layerName.c_str() );
-        return 0;
+        if ( pSettings == nullptr )
+        {
+            SW_LOG_ERROR_ONCE_FOR_ID( "ScenePhysicsSubsystem.PhysicsLayerWithoutSettings", layerName.view(), "물리 설정이 없어 충돌 프로필 '%#' 을 풀 수 없다 - 바디를 만들지 않는다",
+                                      layerName.c_str() );
+            return nullopt;
+        }
+        const optional<uint8> layer = pSettings->findLayerIndex( layerName );
+        if ( layer.has_value() == false )
+            SW_LOG_ERROR_ONCE_FOR_ID( "ScenePhysicsSubsystem.UnknownPhysicsLayer", layerName.view(), "충돌 프로필 '%#' 이 물리 설정에 없다 - 바디를 만들지 않는다", layerName.c_str() );
+        return layer;
     }
 
     optional<PhysicsQueryFilter> ScenePhysicsSubsystem::makeTraceFilter( const hashed_string& traceChannel ) const

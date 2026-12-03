@@ -80,8 +80,8 @@ namespace sw
         void appendStaticBodies3D( const ScenePhysicsSubsystem& physics, vector<PhysicsBodyDesc3D>& outListBody ) const override;
 
     private:
-        /** @brief 청크 바디의 공통 서술자입니다(높이장 원점, 회전 없음, 정적, 이 컴포넌트의 레이어 · 재질). 셰이프 칸 하나는 부르는 쪽이 채운다. */
-        PhysicsBodyDesc3D makeChunkBodyDesc( const ScenePhysicsSubsystem& physics, const float3& origin ) const;
+        /** @brief 청크 바디의 공통 서술자입니다(높이장 원점, 회전 없음, 정적, 레이어 @p layer(`_layer` 를 푼 번호) · 이 컴포넌트의 재질). 셰이프 칸 하나는 부르는 쪽이 채운다. */
+        PhysicsBodyDesc3D makeChunkBodyDesc( uint8 layer, const float3& origin ) const;
 
     private:
         PROPERTY( DefaultName, Category = "Collision", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )

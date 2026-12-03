@@ -333,7 +333,7 @@ namespace sw
         }
     }
 
-    PhysicsBodyDesc3D RigidBodyComponent::makeBodyDesc( const ScenePhysicsSubsystem& physics, const float3& position, const quaternion& rotation, const float3& scale ) const
+    PhysicsBodyDesc3D RigidBodyComponent::makeBodyDesc( const uint8 layer, const float3& position, const quaternion& rotation, const float3& scale ) const
     {
         PhysicsBodyDesc3D desc;
         desc._listShape.reserve( _listShape.size() );
@@ -350,7 +350,7 @@ namespace sw
         desc._angularDamping   = _angularDamping;
         desc._gravityFactor    = _gravityFactor;
         desc._type             = _bodyType;
-        desc._layer            = physics.resolveLayer( _layer );
+        desc._layer            = layer;
         desc._bTrigger         = _bTrigger;
         desc._bContinuous      = _bContinuous;
         desc._bLockRotation    = _bLockRotation;
@@ -368,13 +368,19 @@ namespace sw
         float3     scale{};
         if ( PhysicsComponent::readWorldPose( *this, position, rotation, scale ) == false )
             return; // 배율 0 — 셰이프를 지을 수 없다(`readWorldPose` 가 알렸다)
-        outListBody.push_back( makeBodyDesc( physics, position, rotation, scale ) );
+        const optional<uint8> layer = physics.resolveLayer( _layer );
+        if ( layer.has_value() == false )
+            return; // 프로필 이름이 없거나 틀렸다(`resolveLayer` 가 알렸다)
+        outListBody.push_back( makeBodyDesc( *layer, position, rotation, scale ) );
     }
 
     void RigidBodyComponent::createBody( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, const float3& position, const quaternion& rotation, const float3& scale )
     {
+        const optional<uint8> layer = physics.resolveLayer( _layer );
+        if ( layer.has_value() == false )
+            return; // 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
         const uint32 index          = getPoseIndex();
-        _pPosePage->_arrBody[index] = scene.createBody( makeBodyDesc( physics, position, rotation, scale ) );
+        _pPosePage->_arrBody[index] = scene.createBody( makeBodyDesc( *layer, position, rotation, scale ) );
         if ( _pPosePage->_arrBody[index].isValid() )
             markBodyCreated();
         _pPosePage->resetPose( index, position, rotation );

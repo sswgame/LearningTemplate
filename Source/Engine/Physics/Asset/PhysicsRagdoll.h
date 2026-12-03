@@ -42,7 +42,7 @@ namespace sw
     /** @brief 래그돌을 만들 때의 옵션입니다. */
     struct PhysicsRagdollParams
     {
-        const PhysicsSettings* _pSettings{ nullptr }; ///< 레이어 이름을 물리 설정 테이블에서 찾는다(없으면 레이어 0).
+        const PhysicsSettings* _pSettings{ nullptr }; ///< 레이어 이름을 물리 설정 테이블에서 찾는다(없으면 래그돌을 만들지 않는다).
         uint64                 _userData{ 0 };        ///< 바디마다 실을 사용자 값이다(엔진은 소유 오브젝트 id 를 쓰며, 이벤트가 그 오브젝트로 전달된다).
         PhysicsBodyType        _bodyType{ PhysicsBodyType::Dynamic };
     };
@@ -68,7 +68,7 @@ namespace sw
         /**
          * @brief 에셋의 바디와 관절을 스켈레톤 포즈 위치에 만듭니다(바디는 `createBodies` 로 한 번에 넣습니다).
          * @details 관절로 연결된 바디끼리(`_bCollideJointedBodies` 가 false 일 때)와 에셋이 지정한 쌍은 서로 부딪히지 않는다. 에셋의 뼈가 스켈레톤에 없거나 배열이
-         *          맞지 않으면 오류를 남기고 아무것도 만들지 않으며 false 를 반환한다.
+         *          맞지 않거나 바디의 충돌 프로필(바디 `_layer`, 비면 에셋 `_defaultLayer`)을 물리 설정에서 못 찾으면 오류를 남기고 아무것도 만들지 않으며 false 를 반환한다.
          * @param worldFromModel 모델 공간에서 월드로 가는 행렬입니다(캐릭터의 월드 행렬).
          */
         [[nodiscard]] static bool create( IPhysicsScene3D& scene, const PhysicsAsset& asset, const PhysicsSkeletonView& skeleton, const float4x4& worldFromModel,

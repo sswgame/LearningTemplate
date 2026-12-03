@@ -74,6 +74,8 @@ namespace sw
         void setWindDrag( float32 windDrag ) { _windDrag = windDrag; }
         /** @brief 고정 방식을 바꿉니다. 다음 물리 프레임에 천을 다시 만듭니다. */
         void setPinMode( ClothPinMode pinMode );
+        /** @brief 충돌 프로필 이름(물리 설정 표의 이름)을 바꿉니다. 다음 물리 프레임에 천을 다시 만듭니다. */
+        void setLayer( const hashed_string& layer );
         /**
          * @brief 이 컴포넌트의 값으로 만든 소프트 바디 서술자입니다(테스트 · 도구가 본다).
          * @param position @p rotation 천을 걸 월드 자세(윗변 가운데)입니다.
@@ -177,7 +179,7 @@ namespace sw
         uint32 _iterationCount{ 5 };
         PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Air drag coefficient of the scene wind on each face; 0 ignores the wind (indoor cloth)" )
         float32 _windDrag{ 1.0f };
-        PROPERTY( Category = "Simulation", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
+        PROPERTY( Required, Category = "Simulation", DisplayName = "Collision Profile", Tooltip = "Collision profile name from the physics settings (object channel and responses)", NameSource = CollisionProfile )
         hashed_string _layer{};
         PROPERTY( Category = "LOD", Tooltip = "Highest animation LOD grade of the ancestor skeletal mesh that still simulates the cloth (-1: every grade). Above it the cloth shows its rest grid" )
         int32 _maxLOD{ constant::invalid_index::kInt32 };

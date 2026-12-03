@@ -162,8 +162,11 @@ namespace sw
 
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
         const TerrainChunkLayout& layout      = pTerrain->getChunkLayout();
-        PhysicsBodyDesc3D         desc        = makeChunkBodyDesc( physics, heightfield.getOrigin() );
-        bool                      bBuiltAny{ false };
+        const optional<uint8>     layer       = physics.resolveLayer( _layer );
+        if ( layer.has_value() == false )
+            return; // 청크 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
+        PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
+        bool              bBuiltAny{ false };
         for ( uint32 chunkIndex = 0; chunkIndex < listGeneration.size(); ++chunkIndex )
         {
             PhysicsBodyHandle& body      = _listBody[chunkIndex];
@@ -202,7 +205,7 @@ namespace sw
             SW_LOG_WARNING_ID( "TerrainColliderComponent.TerrainColliderTerrainNo", "Terrain collider on '%#': the terrain has no solid cells", getOwner()->getName().c_str() );
     }
 
-    PhysicsBodyDesc3D TerrainColliderComponent::makeChunkBodyDesc( const ScenePhysicsSubsystem& physics, const float3& origin ) const
+    PhysicsBodyDesc3D TerrainColliderComponent::makeChunkBodyDesc( const uint8 layer, const float3& origin ) const
     {
         PhysicsBodyDesc3D desc;
         desc._position = origin;
@@ -210,7 +213,7 @@ namespace sw
         desc._userData = getOwner()->getObjectID();
         desc._material = _material;
         desc._type     = PhysicsBodyType::Static;
-        desc._layer    = physics.resolveLayer( _layer );
+        desc._layer    = layer;
         desc._listShape.resize( 1 );
         return desc;
     }
@@ -223,7 +226,10 @@ namespace sw
         const TerrainHeightfield& heightfield = pTerrain->getHeightfield();
         const TerrainChunkLayout& layout      = pTerrain->getChunkLayout();
         const uint32              chunkCount  = layout._chunkCountX * layout._chunkCountZ;
-        PhysicsBodyDesc3D         desc        = makeChunkBodyDesc( physics, heightfield.getOrigin() );
+        const optional<uint8>     layer       = physics.resolveLayer( _layer );
+        if ( layer.has_value() == false )
+            return; // 프로필 이름이 없거나 틀렸다(`resolveLayer` 가 알렸다)
+        PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             if ( TerrainColliderComponent::makeChunkCollisionMesh( heightfield, layout, chunkIndex % layout._chunkCountX, chunkIndex / layout._chunkCountX, desc._listShape[0] ) )
