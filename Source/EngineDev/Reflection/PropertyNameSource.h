@@ -35,7 +35,7 @@ namespace sw
 
         const utf8*     _pName{ nullptr };       ///< `NameSource = ` 에 적는 출처 이름
         const utf8*     _pTableLabel{ nullptr }; ///< 오류 글의 표 이름(`"physics materials (physicssettings.xml)"`)
-        const utf8*     _pFallback{ nullptr };   ///< 런타임이 모르는 이름에 하는 일(`"the first material is used"`) — 오류 글과 고침 설명에 붙는다
+        const utf8*     _pFallback{ nullptr };   ///< 런타임이 모르는 이름에 하는 일(`"the channel is ignored"`) — 오류 글에 붙는다
         CollectFunction _pCollect{ nullptr };
 
         const utf8* getEntryName() const { return _pName; }

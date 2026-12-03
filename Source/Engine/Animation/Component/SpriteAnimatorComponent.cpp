@@ -365,11 +365,25 @@ namespace sw
 
     string SpriteAnimatorComponent::findStartAnimation() const
     {
-        const AnimationGraphNode* pEntry = ( _bGraphLoaded == SW_TRUE && _startAnimation.empty() ) ? _graph.findEntryNode() : nullptr;
-        const string              start  = pEntry != nullptr ? pEntry->_name : _startAnimation;
-        if ( start.empty() == false && VectorUtil::contains( _listAnimation, start ) )
-            return start;
-        SW_LOG_ERROR_ID( "SpriteAnimator.StartAnimationUnknown", "SpriteAnimator _startAnimation '%#' is empty or not one of its animations - nothing plays (set it, or give the graph an entry state)",
+        // 시작은 한 곳에서만 온다: 그래프가 있으면 그 entry, 없으면 _startAnimation. 둘 다 적으면 어느 쪽인지 XML 만 보고 알 수 없어 오류다.
+        if ( _bGraphLoaded == SW_TRUE )
+        {
+            if ( _startAnimation.empty() == false )
+            {
+                SW_LOG_ERROR_ID( "SpriteAnimator.StartAnimationWithGraph",
+                                 "SpriteAnimator _startAnimation '%#' is set but the animation graph '%#' starts at its entry node - nothing plays (clear _startAnimation, or the graph)",
+                                 _startAnimation.c_str(), _animationGraphPath.c_str() );
+                return string{};
+            }
+            const AnimationGraphNode* pEntry = _graph.findEntryNode();
+            if ( pEntry != nullptr )
+                return pEntry->_name;
+            SW_LOG_ERROR_ID( "SpriteAnimator.GraphHasNoEntry", "SpriteAnimator animation graph '%#' has no nodes - nothing plays", _animationGraphPath.c_str() );
+            return string{};
+        }
+        if ( _startAnimation.empty() == false && VectorUtil::contains( _listAnimation, _startAnimation ) )
+            return _startAnimation;
+        SW_LOG_ERROR_ID( "SpriteAnimator.StartAnimationUnknown", "SpriteAnimator _startAnimation '%#' is empty or not one of its animations - nothing plays (set it, or give the animator a graph)",
                          _startAnimation.c_str() );
         return string{};
     }

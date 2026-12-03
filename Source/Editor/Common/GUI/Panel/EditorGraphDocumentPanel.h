@@ -135,6 +135,11 @@ namespace sw::editor
 
         /** @brief 노드가 하나도 없을 때 기본 노드를 채웁니다. 패널마다 다르므로 반드시 구현해야 합니다. */
         virtual void ensureDefaults() = 0;
+        /**
+         * @brief 노드를 더하거나 뺀 그래프 @p inoutGraph(편집 중인 그래프 또는 복사 조각)를 패널의 노드 규칙에 맞춥니다. 기본은 아무것도 하지 않습니다.
+         * @details 되돌리기 글 · 복사 글이 다시 읽히도록 알림(`recordGraphEdit`)과 글 쓰기보다 먼저 부른다(애니메이션 그래프의 진입 노드).
+         */
+        virtual void fitNodeRules( AssetType& /*inoutGraph*/ ) const {}
 
         /** @brief 다음에 쓸 노드 ID 입니다. */
         uint32 nextNodeID() const { return nextItemID( _graph._listNode ); }
@@ -280,6 +285,7 @@ namespace sw::editor
                 VectorUtil::removeIf( _graph._listLink, [id, &linkTouchesNode]( const LinkType& link )
                 { return linkTouchesNode( link, id ); } );
                 onNodeDeleted( id );
+                fitNodeRules( _graph );
                 recordGraphEdit( pDeleteNodeLabel );
             }
         }
@@ -381,6 +387,7 @@ namespace sw::editor
                 if ( VectorUtil::contains( listNodeID, fromNode ) && VectorUtil::contains( listNodeID, toNode ) )
                     copied._listLink.push_back( link );
             }
+            fitNodeRules( copied );
             return copied;
         }
 
@@ -421,6 +428,7 @@ namespace sw::editor
                 remapLink( link, mapID( fromNode ), mapID( toNode ) );
                 _graph._listLink.push_back( link );
             }
+            fitNodeRules( _graph );
             _nodeGraph.clearSelectionOnNextDraw();
             recordGraphEdit( pLabel );
         }

@@ -11,7 +11,7 @@
 using namespace sw;
 using namespace sw::editor;
 
-/** @brief [AnimationGraphEditModelTest] 상태 이름 바꾸기 한 번은 알림 한 번("Rename Animation State")이고 이름이 바뀐다 */
+/** @brief [AnimationGraphEditModelTest] 상태 이름 바꾸기 한 번은 알림 한 번("Rename Animation State")이고 이름이 바뀐다. 진입 노드였으면 `entry` 도 따라간다 */
 SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateNotifiesOnceWithItsName )
 {
     uint32                     count{ 0 };
@@ -21,11 +21,43 @@ SW_TEST_CASE( AnimationGraphEditModelTest, RenameStateNotifiesOnceWithItsName )
         ++count;
         lastLabel = string{ label };
     } ) };
-    string                     stateName{ "Idle" };
-    AnimationGraphEditModel::renameState( stateName, recorder, "Run" );
+    AnimationGraphAsset graph;
+    graph._listNode.emplace_back()._name = "Idle";
+    graph._listNode.back()._id           = 1;
+    graph._entryNode                     = "Idle";
+    AnimationGraphEditModel::renameState( graph, graph._listNode[0]._name, recorder, "Run" );
     SW_EXPECT_EQUAL( count, 1u );
     SW_EXPECT_TRUE( lastLabel == "Rename Animation State" );
-    SW_EXPECT_TRUE( stateName == "Run" );
+    SW_EXPECT_TRUE( graph._listNode[0]._name == "Run" );
+    SW_EXPECT_TRUE( graph._entryNode == "Run" );
+}
+
+/**
+ * @brief [AnimationGraphEditModelTest] 노드를 더하거나 뺀 뒤 진입 노드는 있는 노드를 가리킨다 — 빈 그래프의 첫 노드, 지운 진입 대신 첫 노드, 노드가 없으면 빈 값
+ * @details 변이: 지운 진입을 그대로 두면 저장 · 되돌리기 글이 `AnimationGraphAsset.EntryUnknown` 으로 읽히지 않는다.
+ */
+SW_TEST_CASE( AnimationGraphEditModelTest, FitEntryNodeKeepsEntryOnAnExistingNode )
+{
+    AnimationGraphAsset graph;
+    graph._listNode.emplace_back()._name = "Idle";
+    graph._listNode.back()._id           = 1;
+    AnimationGraphEditModel::fitEntryNode( graph );
+    SW_EXPECT_TRUE( graph._entryNode == "Idle" );
+
+    graph._listNode.emplace_back()._name = "Walk";
+    graph._listNode.back()._id           = 2;
+    AnimationGraphEditModel::fitEntryNode( graph );
+    SW_EXPECT_TRUE( graph._entryNode == "Idle" ); // 있는 진입은 그대로
+
+    graph._listNode.erase( graph._listNode.begin() );
+    AnimationGraphEditModel::fitEntryNode( graph );
+    SW_EXPECT_TRUE( graph._entryNode == "Walk" );
+    AnimationGraphAsset reread;
+    SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
+
+    graph._listNode.clear();
+    AnimationGraphEditModel::fitEntryNode( graph );
+    SW_EXPECT_TRUE( graph._entryNode.empty() );
 }
 
 /**

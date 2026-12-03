@@ -1,5 +1,5 @@
 <?asset guid="3c018a892095620be07c7b60fa5386bc"?>
-<AnimationGraphAsset>
+<AnimationGraphAsset entry="Idle">
 	<parameters>
 		<parameter name="Speed" kind="Float" />
 		<parameter name="Go" kind="Bool" />

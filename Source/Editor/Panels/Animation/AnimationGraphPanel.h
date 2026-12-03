@@ -68,6 +68,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 기본 노드가 없으면 넣습니다. */
         void ensureDefaults() override;
+        /** @brief 노드를 더하거나 뺀 그래프의 진입 노드를 맞춥니다(`AnimationGraphEditModel::fitEntryNode`). */
+        void fitNodeRules( AnimationGraphAsset& inoutGraph ) const override;
         /** @brief 그래프 문서를 새 값에 읽습니다(`EditorGraphDocumentPanel::readGraph`). */
         ToolAssetLoadResult readGraph( string_view path, AnimationGraphAsset& outStaged ) const override;
         /** @brief 새 문서의 미리보기 · 레이어 고름 · 포즈 초안을 비웁니다. */

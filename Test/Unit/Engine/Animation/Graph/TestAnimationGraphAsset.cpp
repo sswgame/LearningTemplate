@@ -11,7 +11,7 @@
 namespace
 {
     /** @brief 노드 · 블렌드 스페이스 · 포즈 노드 · 조건 링크 · inertialization 링크 · 마스크 · 레이어 · 주석을 모두 쓰는 그래프입니다. */
-    constexpr sw::string_view kGraph = "<AnimationGraphAsset>"
+    constexpr sw::string_view kGraph = "<AnimationGraphAsset entry=\"Idle\">"
                                        "<parameters><parameter name=\"Speed\" kind=\"Float\"/><parameter name=\"Direction\" kind=\"Float\"/>"
                                        "<parameter name=\"WaveWeight\" kind=\"Float\" value=\"0.5\"/><parameter name=\"Hit\" kind=\"Trigger\"/><parameter name=\"AimWeight\" kind=\"Float\"/></parameters>"
                                        "<nodes>"
@@ -30,7 +30,7 @@ namespace
                                        "</AnimationGraphAsset>";
 
     /** @brief 차이 파일의 부모입니다. 상태 둘 · 전이 하나 · 레이어 둘(클립 · 슬롯)입니다. */
-    constexpr sw::string_view kBaseGraph = "<AnimationGraphAsset>"
+    constexpr sw::string_view kBaseGraph = "<AnimationGraphAsset entry=\"Idle\">"
                                            "<parameters><parameter name=\"Speed\" kind=\"Float\"/></parameters>"
                                            "<nodes><node id=\"1\" name=\"Idle\" loopMode=\"Loop\"/><node id=\"2\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes>"
                                            "<links><link id=\"1\" from=\"1\" to=\"2\" blendSeconds=\"0.2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links>"
@@ -93,6 +93,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, WriteReadRoundTrips )
     SW_EXPECT_TRUE( written.find( "blend_mode=\"Crossfade\"" ) == sw::string::npos ); // 기본 전이 방식은 생략
     SW_EXPECT_TRUE( written.find( "op=\"GreaterEqual\"" ) != sw::string::npos );
     SW_EXPECT_TRUE( written.find( "<trigger param=\"Hit\"" ) != sw::string::npos );
+    SW_EXPECT_TRUE( written.find( "<AnimationGraphAsset entry=\"Idle\">" ) != sw::string::npos );
 
     // 적은 0(바로 바꾼다)은 칸의 기본값이어도 쓴다. 빼면 다시 읽을 때 플레이어 기본값이 된다.
     graph._listLink[0]._blendSeconds = sw::Duration::zero();
@@ -112,7 +113,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsFieldErrors )
     SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
     SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
     sw::AnimationGraphAsset graph;
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"A\" colour=\"red\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"A\"><nodes><node id=\"1\" name=\"A\" colour=\"red\"/></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node name=\"A\"/></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><layers><layer name=\"L\" clip=\"C\" weight=\"2\" blend=\"Override\"/></layers></AnimationGraphAsset>" ) );
     SW_EXPECT_TRUE( graph._listNode.empty() );
@@ -125,8 +126,31 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsPingPongLoopMode )
 {
     SW_EXPECT_LOG( "AnimationGraphAsset.LoopModePingPong" );
     sw::AnimationGraphAsset graph;
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"A\" loopMode=\"PingPong\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"A\"><nodes><node id=\"1\" name=\"A\" loopMode=\"PingPong\"/></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><layers><layer name=\"L\" clip=\"C\" weight=\"1\" blend=\"Override\" loopMode=\"PingPong\"/></layers></AnimationGraphAsset>" ) );
+}
+
+/**
+ * @brief [AnimationGraphAssetTest] 진입 노드는 루트의 `entry` 로 적는다 — 노드가 있는데 비었거나 없는 노드를 가리키면 로드 오류이고, 들어오는 링크로 추정하지 않는다
+ * @details 변이: 옛 추정(들어오는 링크 없는 첫 노드)으로 돌리면 kGraph 의 진입이 Wave 가 되어 진다.
+ */
+SW_TEST_CASE( AnimationGraphAssetTest, EntryNodeIsDeclared )
+{
+    sw::AnimationGraphAsset graph;
+    SW_REQUIRE_TRUE( graph.loadFromDetachedText( kGraph ) );
+    SW_REQUIRE_TRUE( graph.findEntryNode() != nullptr );
+    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph.findEntryNode()->_name );
+
+    SW_EXPECT_LOG( "AnimationGraphAsset.EntryMissing" );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Idle\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_LOG( "AnimationGraphAsset.EntryUnknown" );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Walk\"><nodes><node id=\"1\" name=\"Idle\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode ); // 진 읽기는 앞 그래프를 그대로 둔다
+
+    // 노드 없는 그래프(파라미터 · 레이어만)는 진입이 없어도 된다.
+    sw::AnimationGraphAsset empty;
+    SW_REQUIRE_TRUE( empty.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Speed\" kind=\"Float\"/></parameters></AnimationGraphAsset>" ) );
+    SW_EXPECT_TRUE( empty.findEntryNode() == nullptr );
 }
 
 /**
@@ -142,6 +166,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ChildMergesByKeys )
                                                          "<links><link id=\"1\" blendSeconds=\"0.4\"/><link id=\"2\" from=\"2\" to=\"3\"/></links>"
                                                          "<layers><layer name=\"Breath\" _op=\"Remove\"/><layer name=\"Upper\" weight=\"0.25\"/></layers>" ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, graph._listNode.size() );
+    SW_EXPECT_EQUAL( sw::string{ "Idle" }, graph._entryNode ); // 루트 entry 도 물려받음
     SW_EXPECT_TRUE( graph._listNode[0]._loopMode == sw::optional<sw::LoopMode>( sw::LoopMode::Loop ) ); // 물려받음
     SW_EXPECT_EQUAL( uint32{ 2 }, graph._listNode[1]._id );                                             // 이름으로 짚었으니 id 는 물려받음
     SW_EXPECT_TRUE( graph._listNode[1]._blendSpace._parameterX == sw::hashed_string( "Pace" ) );
@@ -278,7 +303,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsMaxLODOnClipState )
 {
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphNodeMaxLOD" );
     sw::AnimationGraphAsset graph;
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Idle\" max_lod=\"1\"/></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><nodes><node id=\"1\" name=\"Idle\" max_lod=\"1\"/></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_TRUE( graph._listNode.empty() );
 }
 
@@ -289,7 +314,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsTwoAxisBlendSpaceWithoutArea )
 {
     SW_EXPECT_LOG( "AnimationGraphAsset.BlendSpaceNoArea" );
     sw::AnimationGraphAsset graph;
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"2\" min_y=\"0\" max_y=\"2\"><samples>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Move\"><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"2\" min_y=\"0\" max_y=\"2\"><samples>"
                                                  "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\" y=\"1\"/><sample clip=\"Run\" x=\"2\" y=\"2\"/>"
                                                  "</samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
 }
@@ -301,16 +326,16 @@ SW_TEST_CASE( AnimationGraphAssetTest, RejectsBlendSpaceAxisRangeErrors )
 {
     sw::AnimationGraphAsset graph;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\"><samples>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Move\"><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\"><samples>"
                                                  "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.BlendSpaceAxisRange" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"1\"><samples>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Move\"><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"1\"><samples>"
                                                  "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/><sample clip=\"Run\" x=\"1\" y=\"1\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.BlendSpaceSampleOutsideRange" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Move\"><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" min_x=\"0\" max_x=\"1\"><samples>"
                                                  "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"2\"/></samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.BlendSpaceCoincidentSamples" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"1\" min_y=\"0\" max_y=\"1\"><samples>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Move\"><nodes><node id=\"1\" name=\"Move\"><blend_space x=\"Speed\" y=\"Direction\" min_x=\"0\" max_x=\"1\" min_y=\"0\" max_y=\"1\"><samples>"
                                                  "<sample clip=\"Idle\"/><sample clip=\"Walk\" x=\"1\"/><sample clip=\"Run\" x=\"1\" y=\"1\"/><sample clip=\"Sprint\" x=\"1\" y=\"1\"/>"
                                                  "</samples></blend_space></node></nodes></AnimationGraphAsset>" ) );
 }
@@ -322,11 +347,11 @@ SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeTypeComesFromRegistry )
 {
     sw::AnimationGraphAsset graph;
     SW_EXPECT_LOG( "AnimationGraphAsset.AnimationGraphNodeUnknown" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"Mystery\" weight=\"W\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"W\"><nodes><node id=\"1\" name=\"W\"><pose_node type=\"Mystery\" weight=\"W\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.PoseNodeInputs" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\" weight=\"W\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"W\"><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\" weight=\"W\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.BlendPosesNeedsWeight" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"W\"><nodes><node id=\"1\" name=\"W\"><pose_node type=\"BlendPoses\"><inputs><item>A</item><item>B</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_TRUE( graph._listNode.empty() );
 }
 
@@ -335,7 +360,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, PoseNodeTypeComesFromRegistry )
  */
 SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageRoundTrip )
 {
-    constexpr sw::string_view kText = "<AnimationGraphAsset><parameters><parameter name=\"Done\" kind=\"Bool\"/></parameters><nodes>"
+    constexpr sw::string_view kText = "<AnimationGraphAsset entry=\"WaveMirrored\"><parameters><parameter name=\"Done\" kind=\"Bool\"/></parameters><nodes>"
                                       "<node id=\"1\" name=\"WaveMirrored\"><pose_node type=\"Mirror\" mirror_axis=\"X\"><inputs><item>Wave</item></inputs></pose_node></node>"
                                       "<node id=\"2\" name=\"Reload\"><pose_node type=\"Montage\"><inputs><item>ReloadClip</item></inputs><sections>"
                                       "<section name=\"Start\" start=\"0\" next=\"Loop\"/>"
@@ -369,20 +394,20 @@ SW_TEST_CASE( AnimationGraphAssetTest, MirrorAndMontageContracts )
 {
     sw::AnimationGraphAsset graph;
     SW_EXPECT_LOG( "AnimationPoseNode.MirrorNeedsAxis" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Mirror\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"M\"><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Mirror\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.MontageNeedsSections" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"M\"><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.MontageSectionLink" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"M\"><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
                                                  "<section name=\"S\" start=\"0\" next=\"Nowhere\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.MontageSectionOrder" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"M\"><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
                                                  "<section name=\"S\" start=\"0.5\"/><section name=\"T\" start=\"0.2\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.MontageBranchNeedsBoth" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"M\"><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
                                                  "<section name=\"S\" start=\"0\" branch=\"S\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.UnexpectedElement" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"M\"><nodes><node id=\"1\" name=\"M\"><pose_node type=\"Montage\"><inputs><item>A</item></inputs><sections>"
                                                  "<part name=\"S\" start=\"0\"/></sections></pose_node></node></nodes></AnimationGraphAsset>" ) );
 }
 
@@ -399,10 +424,10 @@ SW_TEST_CASE( AnimationGraphAssetTest, ParameterUsesMatchTheDeclaration )
     SW_EXPECT_TRUE( graph.toXML().find( "<parameter name=\"Hit\" kind=\"Trigger\"" ) != sw::string::npos );
 
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterUndeclared" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><nodes><node id=\"1\" name=\"Idle\"/><node id=\"2\" name=\"Walk\"/></nodes>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><nodes><node id=\"1\" name=\"Idle\"/><node id=\"2\" name=\"Walk\"/></nodes>"
                                                  "<links><link id=\"1\" from=\"1\" to=\"2\"><condition param=\"Speed\" op=\"Greater\" value=\"0.5\"/></link></links></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterUndeclared" );
-    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset><parameters><parameter name=\"Hit\" kind=\"Trigger\"/></parameters>"
+    SW_EXPECT_FALSE( graph.loadFromDetachedText( "<AnimationGraphAsset entry=\"Idle\"><parameters><parameter name=\"Hit\" kind=\"Trigger\"/></parameters>"
                                                  "<nodes><node id=\"1\" name=\"Idle\"/><node id=\"2\" name=\"Walk\"/></nodes>"
                                                  "<links><link id=\"1\" from=\"1\" to=\"2\"><condition param=\"Hit\" op=\"Greater\" value=\"0.5\"/></link></links></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationGraphAsset.ParameterRepeats" );
