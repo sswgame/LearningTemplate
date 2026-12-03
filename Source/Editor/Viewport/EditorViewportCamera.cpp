@@ -45,17 +45,17 @@ namespace sw::editor
         const float3  up      = float3{ 0.0f, 1.0f, 0.0f };
 
         float3 moveDir{ 0.0f, 0.0f, 0.0f };
-        if ( EditorInputGUI::isActionDown( editorinput::kViewportFlyForward ) )
+        if ( EditorInputGUI::isActionDown( EditorInputAction::ViewportFlyForward ) )
             moveDir += forward;
-        if ( EditorInputGUI::isActionDown( editorinput::kViewportFlyBack ) )
+        if ( EditorInputGUI::isActionDown( EditorInputAction::ViewportFlyBack ) )
             moveDir -= forward;
-        if ( EditorInputGUI::isActionDown( editorinput::kViewportFlyRight ) )
+        if ( EditorInputGUI::isActionDown( EditorInputAction::ViewportFlyRight ) )
             moveDir += right;
-        if ( EditorInputGUI::isActionDown( editorinput::kViewportFlyLeft ) )
+        if ( EditorInputGUI::isActionDown( EditorInputAction::ViewportFlyLeft ) )
             moveDir -= right;
-        if ( EditorInputGUI::isActionDown( editorinput::kViewportFlyUp ) )
+        if ( EditorInputGUI::isActionDown( EditorInputAction::ViewportFlyUp ) )
             moveDir += up;
-        if ( EditorInputGUI::isActionDown( editorinput::kViewportFlyDown ) )
+        if ( EditorInputGUI::isActionDown( EditorInputAction::ViewportFlyDown ) )
             moveDir -= up;
 
         // 오른쪽 버튼을 누른 채 휠로 비행 속도를 바꾼다(언리얼과 유니티). 툴바 슬라이더와 같은 값이다.
@@ -105,15 +105,14 @@ namespace sw::editor
 
     void EditorViewportCamera::processBookmarkKeys()
     {
-        static_assert( sizeof( editorinput::kArrViewportBookmark ) / sizeof( editorinput::kArrViewportBookmark[0] ) == kBookmarkKeyCount, "a bookmark action per slot" );
-        static_assert( sizeof( editorinput::kArrViewportSetBookmark ) / sizeof( editorinput::kArrViewportSetBookmark[0] ) == kBookmarkKeyCount, "a bookmark action per slot" );
+        static_assert( editorinput::kViewportBookmarkCount == kBookmarkKeyCount, "a bookmark action per slot" );
         // 1 ~ 9 는 북마크로 가고 Ctrl+1 ~ 9 는 지금 시점을 저장한다(`Editor.Panel.scene_view` 의 viewport.bookmarkN · viewport.setBookmarkN).
         // 수정 키는 정확히 맞아야 발화하므로 Shift · Alt 를 누른 숫자는 어느 쪽도 아니다.
         for ( uint32 slot = 0; slot < kBookmarkKeyCount; ++slot )
         {
-            if ( EditorInputGUI::wasActionTriggered( editorinput::kArrViewportSetBookmark[slot] ) )
+            if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportSetBookmark( slot ) ) )
                 saveBookmark( slot );
-            else if ( EditorInputGUI::wasActionTriggered( editorinput::kArrViewportBookmark[slot] ) )
+            else if ( EditorInputGUI::wasActionTriggered( editorinput::getViewportBookmark( slot ) ) )
                 goToBookmark( slot );
         }
     }

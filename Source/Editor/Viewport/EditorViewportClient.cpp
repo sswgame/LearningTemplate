@@ -106,7 +106,7 @@ namespace sw::editor
 
             // 키는 `Editor.Panel.scene_view` 레이어의 액션이다(씬 뷰가 포커스이고 글을 치는 중이 아닐 때만 발화한다).
             _camera.processBookmarkKeys();
-            if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportFrameSelected ) )
+            if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportFrameSelected ) )
                 _camera.frameSelected();
             if ( bFlying == false )
                 processShortcutKeys();
@@ -142,27 +142,27 @@ namespace sw::editor
     {
         // 기즈모 모드는 유니티, 언리얼, Godot 모두 W, E, R 이다. Q 와 Space 는 다음 모드로 순환한다(Space 는 언리얼). Shift+Space 는 씬 뷰 최대화다.
         // 키는 `Editor.Panel.scene_view` 레이어가 정한다 — 수정 키는 정확히 맞아야 발화하므로 Ctrl+R 이 R 이 되지 않는다.
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoTranslate ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportGizmoTranslate ) )
             EditorViewportClientScene::setGizmoOperation( GizmoOperation::Translate );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoRotate ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportGizmoRotate ) )
             EditorViewportClientScene::setGizmoOperation( GizmoOperation::Rotate );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoScale ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportGizmoScale ) )
             EditorViewportClientScene::setGizmoOperation( GizmoOperation::Scale );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportGizmoCycle ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportGizmoCycle ) )
         {
             const int32 next = ( static_cast<int32>( EditorViewportClientScene::getGizmoOperation() ) + 1 ) % static_cast<int32>( GizmoOperation::Count );
             EditorViewportClientScene::setGizmoOperation( static_cast<GizmoOperation>( next ) );
         }
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportToggleMaximize ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportToggleMaximize ) )
             toggleMaximize();
         // 직교 보기(Blender, Godot 키패드). 7 은 위, 1 은 앞, 3 은 오른쪽이고, 5 는 직교와 원근을 전환한다.
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportViewTop ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewTop ) )
             _camera.setOrthographicView( 89.9f, 0.0f );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportViewFront ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewFront ) )
             _camera.setOrthographicView( 0.0f, 0.0f );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportViewRight ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportViewRight ) )
             _camera.setOrthographicView( 0.0f, -90.0f );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kViewportToggleOrthographic ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::ViewportToggleOrthographic ) )
             _camera.toggleOrthographic();
     }
 

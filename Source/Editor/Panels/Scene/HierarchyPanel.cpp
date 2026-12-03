@@ -496,14 +496,14 @@ namespace sw::editor
             return;
         HierarchyViewModel& viewModel = HierarchyViewModel::get();
         viewModel.focusMainSelection();
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kHierarchySelectAll ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::HierarchySelectAll ) )
         {
             viewModel.selectAllRows();
             return;
         }
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kHierarchySelectPrevious ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::HierarchySelectPrevious ) )
             viewModel.selectStep( StepDirection::Previous );
-        else if ( EditorInputGUI::wasActionTriggered( editorinput::kHierarchySelectNext ) )
+        else if ( EditorInputGUI::wasActionTriggered( EditorInputAction::HierarchySelectNext ) )
             viewModel.selectStep( StepDirection::Next );
     }
 } // namespace sw::editor

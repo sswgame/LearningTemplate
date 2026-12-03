@@ -27,7 +27,12 @@ namespace sw::editor
         : _map{}
         , _focusedPanelLayer{}
         , _syncedMapGeneration{ constant::invalid_index::kUint32 }
+        , _arrActionName{}
     {
+        for ( uint32 index = 0; index < editorinput::kActionCount; ++index )
+        {
+            _arrActionName[index] = hashed_string( editorinput::kArrActionName[index] );
+        }
     }
 
     bool EditorShortcutMap::connect( InputSubsystem& input )
@@ -124,18 +129,28 @@ namespace sw::editor
     void EditorShortcutMap::collectTriggeredCommands( const vector<EditorCommandDesc>& listCommand, vector<string>& outListCommandID ) const
     {
         outListCommandID.clear();
+        // 발화한 액션은 한 프레임에 거의 없다. 맵이 가진 이름(이미 intern 됨)으로 먼저 거르고 명령 글은 발화한 액션과만 견준다 — 명령마다 프레임마다 intern 하지 않는다.
+        vector<hashed_string> listTriggered;
+        for ( const hashed_string& action : _map.getActionNames() )
+        {
+            if ( _map.wasActionTriggered( action ) )
+                listTriggered.push_back( action );
+        }
+        if ( listTriggered.empty() )
+            return;
         vector<string> listOtherCommand;
         for ( const EditorCommandDesc& desc : listCommand )
         {
             if ( desc._inputAction.empty() )
                 continue;
-            const hashed_string action( desc._inputAction.c_str() );
-            if ( _map.wasActionTriggered( action ) == false )
+            const hashed_string* pAction = VectorUtil::findIf( listTriggered, [&desc]( const hashed_string& action )
+            { return hashed_string::isSameNameText( action.view(), string_view{ desc._inputAction } ); } );
+            if ( pAction == nullptr )
                 continue;
             bool bPanelLayer = false;
-            for ( uint32 bindIndex = 0; _focusedPanelLayer.empty() == false && bindIndex < _map.getBindingCount( action ); ++bindIndex )
+            for ( uint32 bindIndex = 0; _focusedPanelLayer.empty() == false && bindIndex < _map.getBindingCount( *pAction ); ++bindIndex )
             {
-                bPanelLayer = bPanelLayer || _map.findBindingLayer( action, bindIndex ) == _focusedPanelLayer;
+                bPanelLayer = bPanelLayer || _map.findBindingLayer( *pAction, bindIndex ) == _focusedPanelLayer;
             }
             ( bPanelLayer ? outListCommandID : listOtherCommand ).push_back( desc._id );
         }
@@ -149,15 +164,7 @@ namespace sw::editor
         outListUnknown.clear();
         outListMissing.clear();
         vector<string_view> listCodeAction;
-        for ( const utf8* pAction : editorinput::kArrCodeAction )
-        {
-            listCodeAction.push_back( pAction );
-        }
-        for ( const utf8* pAction : editorinput::kArrViewportBookmark )
-        {
-            listCodeAction.push_back( pAction );
-        }
-        for ( const utf8* pAction : editorinput::kArrViewportSetBookmark )
+        for ( const utf8* pAction : editorinput::kArrActionName )
         {
             listCodeAction.push_back( pAction );
         }
@@ -184,14 +191,14 @@ namespace sw::editor
         }
     }
 
-    bool EditorShortcutMap::wasActionTriggered( string_view action ) const
+    bool EditorShortcutMap::wasActionTriggered( EditorInputAction action ) const
     {
-        return _map.wasActionTriggered( hashed_string( string( action ).c_str() ) );
+        return _map.wasActionTriggered( _arrActionName[static_cast<uint32>( action )] );
     }
 
-    bool EditorShortcutMap::isActionDown( string_view action ) const
+    bool EditorShortcutMap::isActionDown( EditorInputAction action ) const
     {
-        return _map.isActionDown( hashed_string( string( action ).c_str() ) );
+        return _map.isActionDown( _arrActionName[static_cast<uint32>( action )] );
     }
 
     void EditorShortcutMap::setModeLayerEnabled( string_view layer, bool bEnabled )

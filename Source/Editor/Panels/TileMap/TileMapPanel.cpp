@@ -245,15 +245,15 @@ namespace sw::editor
         ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _document.getMap()._width, _document.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
 
         // 유니티 Tile Palette 의 단축키 — `Editor.Panel.tile_map` 레이어의 액션(이 창이 포커스이고 글을 치는 중이 아닐 때만 발화한다).
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kTileMapBrush ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapBrush ) )
             _document.setTool( PaintTool::Brush );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kTileMapRect ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapRect ) )
             _document.setTool( PaintTool::Rect );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kTileMapFill ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapFill ) )
             _document.setTool( PaintTool::Fill );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kTileMapPicker ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapPicker ) )
             _document.setTool( PaintTool::Picker );
-        if ( EditorInputGUI::wasActionTriggered( editorinput::kTileMapLine ) )
+        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapLine ) )
             _document.setTool( PaintTool::Line );
     }
 

@@ -292,7 +292,7 @@ namespace sw::editor
         if ( bInvalidRulerInputs )
             return;
 
-        if ( EditorInputGUI::isActionDown( editorinput::kViewportRulerHold ) == false && bShowRuler == false )
+        if ( EditorInputGUI::isActionDown( EditorInputAction::ViewportRulerHold ) == false && bShowRuler == false )
         {
             _bRulerActive = SW_FALSE;
             return;

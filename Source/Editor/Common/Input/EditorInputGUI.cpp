@@ -389,12 +389,12 @@ namespace sw::editor
         (void)ImGui::OpenPopup( pPopupID ); // 이미 열려 있으면 그대로다
     }
 
-    bool EditorInputGUI::wasActionTriggered( string_view action )
+    bool EditorInputGUI::wasActionTriggered( EditorInputAction action )
     {
         return editor::getSubsystem<EditorInputActionSubsystem>().wasActionTriggered( action );
     }
 
-    bool EditorInputGUI::isActionDown( string_view action )
+    bool EditorInputGUI::isActionDown( EditorInputAction action )
     {
         return editor::getSubsystem<EditorInputActionSubsystem>().isActionDown( action );
     }

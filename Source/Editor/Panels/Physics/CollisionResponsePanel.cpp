@@ -178,10 +178,10 @@ namespace sw::editor
                     else if ( bReset )
                         (void)_model.resetResponse( profileIndex, channelIndex );
                     // R13 — 칸 위 Ctrl+C · Ctrl+V 는 응답 이름을 복사 · 붙인다. 응답으로 읽히지 않는 클립보드는 붙이지 않는다.
-                    if ( bHovered && EditorInputGUI::wasActionTriggered( editorinput::kPropertyCopyValue ) )
+                    if ( bHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::PropertyCopyValue ) )
                         ImGui::SetClipboardText( CollisionResponseEditModel::formatResponse( _model.getResponse( profileIndex, channelIndex ) ) );
                     CollisionResponse pasted     = CollisionResponse::Block;
-                    const utf8* const pClipboard = bHovered && EditorInputGUI::wasActionTriggered( editorinput::kPropertyPasteValue ) ? ImGui::GetClipboardText() : nullptr;
+                    const utf8* const pClipboard = bHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::PropertyPasteValue ) ? ImGui::GetClipboardText() : nullptr;
                     if ( pClipboard != nullptr && CollisionResponseEditModel::parseResponse( pClipboard, pasted ) )
                         (void)_model.setResponse( profileIndex, channelIndex, pasted );
                 }

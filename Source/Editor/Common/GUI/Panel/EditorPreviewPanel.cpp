@@ -60,7 +60,7 @@ namespace sw::editor
         const bool bImageHovered = ImGui::IsItemHovered();
         if ( _bAxesShown )
             _viewport.drawAxisIndicator();
-        if ( bImageHovered && EditorInputGUI::wasActionTriggered( editorinput::kViewFrameHovered ) )
+        if ( bImageHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::ViewFrameHovered ) )
             framePreviewSubject();
         publishPreviewBarState( EditorPreviewPanelViewInternal::kArrPreviewSpeed[_speedIndex] );
     }
