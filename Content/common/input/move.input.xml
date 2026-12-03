@@ -8,6 +8,6 @@
 	<action name="Move" layer="Movement">
 		<vector2d up="W" down="S" left="A" right="D"/>
 		<vector2d up="Up" down="Down" left="Left" right="Right"/>
-		<stick stick="Left" deadzone="0.15"/>
+		<stick stick="Left"/>
 	</action>
 </InputMap>

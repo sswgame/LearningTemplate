@@ -13,7 +13,7 @@
 	<!-- 플레이할 때 WASD 는 명령 단축키라 카메라는 방향키만, AI 끼리 관전할 때는 공통 Camera.Pan(WASD 도)으로 민다. 회전은 없다 — 카메라 프리셋이 회전을 받지 않는다(Q · E 가 명령). -->
 	<action name="Skirmish.PlayerPan" layer="Skirmish">
 		<vector2d up="Up" down="Down" left="Left" right="Right"/>
-		<stick stick="Right" deadzone="0.15"/>
+		<stick stick="Right"/>
 	</action>
 
 	<!-- 고르기 — 누른 자리에서 놓은 자리까지(짧으면 클릭 한 유닛, 길면 사각형). 누름 · 누르는 중 · 뗌을 디렉터가 읽는다. -->

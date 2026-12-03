@@ -95,7 +95,7 @@ namespace sw
 
         PROPERTY()
         hashed_string _layer{};
-        /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 맵의 기본값이다. */
+        /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
         PROPERTY( Min = 0.0 )
         Duration _timeSeconds{};
         PROPERTY()
@@ -113,8 +113,9 @@ namespace sw
         string _modifier{};
         PROPERTY()
         ActionTrigger _trigger{ ActionTrigger::Count };
+        /** @brief `LeftStick` · `RightStick` 의 안쪽 데드존입니다. 적지 않으면 엔진 입력 설정 `_stickDeadzone` 을 따른다. */
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _deadzone{ InputMapDefaults::kStickDeadzone };
+        optional<float32> _deadzone{};
         PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
         int32 _pad{ 0 };
     };
@@ -127,7 +128,7 @@ namespace sw
 
         PROPERTY()
         hashed_string _layer{};
-        /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 맵의 기본값이다. */
+        /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
         PROPERTY( Min = 0.0 )
         Duration _timeSeconds{};
         PROPERTY()
@@ -155,7 +156,7 @@ namespace sw
 
         PROPERTY()
         hashed_string _layer{};
-        /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 맵의 기본값이다. */
+        /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
         PROPERTY( Min = 0.0 )
         Duration _timeSeconds{};
         PROPERTY()
@@ -201,8 +202,9 @@ namespace sw
         GamepadStick _stick{ GamepadStick::Left };
         PROPERTY( Min = 0, Max = kMaxGamepadPadIndex )
         int32 _pad{ 0 };
+        /** @brief 안쪽 데드존입니다. 적지 않으면 엔진 입력 설정 `_stickDeadzone` 을 따르고, 그 바인딩만 다른 값이 필요할 때 적는다(UI 내비게이션 스틱). */
         PROPERTY( Min = 0.0, Max = 1.0 )
-        float32 _deadzone{ InputMapDefaults::kStickDeadzone };
+        optional<float32> _deadzone{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _outerDeadzone{ 1.0f };
         PROPERTY( Min = 0.0 )
@@ -239,8 +241,9 @@ namespace sw
 
         PROPERTY( Required )
         MouseButton _button{ MouseButton::Left };
-        PROPERTY( Min = 1.0 )
-        float32 _radius{ 80.0f };
+        /** @brief 끌기 반경(픽셀)입니다. 화면 크기 · 손가락 크기에 따라 게임이 정하는 값이라 적어야 한다. */
+        PROPERTY( Required, Min = 1.0 )
+        float32 _radius{ 0.0f };
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _deadzone{ 0.0f };
         PROPERTY( Min = 0.0, Max = 1.0 )

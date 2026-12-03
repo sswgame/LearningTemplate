@@ -719,6 +719,7 @@ namespace sw::editor
         outState._rightStick        = outState._bGamepadConnected ? pPad->getRightStick() : float2{};
         outState._leftTrigger       = outState._bGamepadConnected ? pPad->getLeftTrigger() : 0.0f;
         outState._rightTrigger      = outState._bGamepadConnected ? pPad->getRightTrigger() : 0.0f;
+        outState._stickDeadzone     = input.getTriggerRules().getSettings()._stickDeadzone;
     }
 
     void InputMapViewModel::postKey( Key key, bool bDown )

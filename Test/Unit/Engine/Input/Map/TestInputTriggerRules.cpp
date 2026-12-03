@@ -1,6 +1,11 @@
 #include "pch.h"
 
+#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Input/Map/InputTriggerRules.h"
+#include "Engine/Serialization/JSON/JSONDocument.h"
+
+#include "sw/config/ShippingHostDefaults.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Input/InputTestUtil.h"
@@ -261,4 +266,31 @@ SW_TEST_CASE( InputTriggerRulesTest, TriggersWithoutTimeReportZero )
     SW_EXPECT_NEAR( 0.0f, rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Click, 1.0f ) ), 0.0001f );
     SW_EXPECT_NEAR( rules.getSettings()._tapMaxSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Tap ) ), 0.0001f );
     SW_EXPECT_NEAR( rules.getSettings()._pulseIntervalSeconds.toSecondsFloat32(), rules.getEffectiveTriggerTime( Util::makeBinding( ActionTrigger::Pulse ) ), 0.0001f );
+}
+
+/**
+ * @brief [InputTriggerRulesTest] 엔진 설정 `_input` 에 스틱 데드존 칸이 없으면 엔진 설정 읽기가 진다
+ * @details 데드존을 적지 않은 스틱 바인딩은 이 값을 쓴다. 코드 기본값은 없다. 변이: 칸의 `Required` 를 빼면 둘째 단언이 진다.
+ */
+SW_TEST_CASE( InputTriggerRulesTest, EngineConfigWithoutStickDeadzoneFailsToRead )
+{
+    JSONDocument document;
+    SW_REQUIRE_TRUE( document.parse( shipping_host::kEngineConfigJSON, "EngineConfig.json (configure-time copy)" ) );
+    const expected<string> text = document.dump();
+    SW_REQUIRE_TRUE( text.has_value() );
+    EngineConfig config;
+    SW_REQUIRE_TRUE( ConfigSubsystem::readConfigJSON( config, *text, "complete" ) );
+    SW_EXPECT_TRUE( config._input._stickDeadzone > 0.0f );
+
+    // 칸 이름을 바꿔 칸을 뺀다(문서 API 에 키 지우기가 없다).
+    const string_view key      = "\"_stickDeadzone\"";
+    const size_t      keyIndex = text->find( key.data() );
+    SW_REQUIRE_TRUE( keyIndex != string::npos );
+    string missing = text->substr( 0, keyIndex );
+    missing.append( "\"_unusedStickDeadzone\"" );
+    missing.append( text->substr( keyIndex + key.size() ) );
+    SW_EXPECT_LOG( "Serialization.RequiredMissing" );
+    SW_EXPECT_LOG( "Serialization.OrphanValue" );
+    EngineConfig missingConfig;
+    SW_EXPECT_FALSE( ConfigSubsystem::readConfigJSON( missingConfig, missing, "missing" ) );
 }

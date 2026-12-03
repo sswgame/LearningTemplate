@@ -194,8 +194,8 @@ namespace sw
         inline constexpr utf8 kDevConsoleHistoryForwardAction[] = "DevConsoleHistoryForward";
         inline constexpr utf8 kDevConsoleDeleteBackwardAction[] = "DevConsoleDeleteBackward";
         // 판정 문턱(더블클릭 · 홀드 · 끌기 · 반복)은 여기 두지 않는다 — 엔진 설정 `_input`(`InputSettings`)의 필수 칸이다.
+        // 스틱 데드존 기본값도 여기 두지 않는다. 엔진 설정 `_input._stickDeadzone` 이다.
         inline constexpr float32 kNeverPressedSentinel = 1.0e9f;
-        inline constexpr float32 kStickDeadzone        = 0.15f; ///< 입력 맵 XML 의 스틱 바인딩이 `deadzone` 을 적지 않았을 때(패드 스틱의 흔한 중심 흔들림)
     } // namespace InputMapDefaults
 
     /// @brief XML 레이어 정의입니다(우선순위, enabled, blockLower, alwaysOn).
@@ -258,12 +258,14 @@ namespace sw
         InputSlot        _arrSlot[4]{};      /**< SingleSlot[0], Axis1D[0=Neg,1=Pos], Vector2D[0=Up,1=Down,2=Left,3=Right], Chord[0=Mod,1=Trig] */
         GamepadStick     _stick{ GamepadStick::Left };
         GamepadStickAxis _stickAxis{ GamepadStickAxis::Both }; /**< GamepadStick2D: 내는 성분. X · Y 면 그 성분이 1D 값(x)이다. */
-        float32          _deadzone{ 0.0f };
-        float32          _outerDeadzone{ 1.0f };
-        float32          _responseExponent{ 1.0f };
-        float32          _scale{ 1.0f };           /**< MouseDelta2D · MouseWheel1D: 감도 배율. VirtualJoystick2D: 드래그 반경(px). */
-        float2           _axisScale{ 1.0f, 1.0f }; /**< GamepadStick2D: 축마다 배율(언리얼 Enhanced Input 의 Scale). 마우스 Y 는 아래가 +라 스틱을 Look 에 묶으려면 Y 를 음수로 둔다. */
-        uint8            _bScaleByDelta : 1;       /**< GamepadStick2D: 프레임 시간을 곱한다(Scale By Delta Time). 배율을 초당 값(픽셀/초)으로 적을 수 있다. */
+        float32          _deadzone{ 0.0f };                    /**< Vector2DComposite · VirtualJoystick2D 의 안쪽 데드존. 스틱은 `_stickDeadzone` 이다. */
+        /** @brief GamepadStick2D 의 안쪽 데드존입니다. 비면 엔진 입력 설정 `_stickDeadzone` 을 쓴다(언리얼 Enhanced Input 의 프로젝트 기본 데드존 자리). 저장도 비운 채 한다. */
+        optional<float32> _stickDeadzone{};
+        float32           _outerDeadzone{ 1.0f };
+        float32           _responseExponent{ 1.0f };
+        float32           _scale{ 1.0f };           /**< MouseDelta2D · MouseWheel1D: 감도 배율. VirtualJoystick2D: 드래그 반경(px). */
+        float2            _axisScale{ 1.0f, 1.0f }; /**< GamepadStick2D: 축마다 배율(언리얼 Enhanced Input 의 Scale). 마우스 Y 는 아래가 +라 스틱을 Look 에 묶으려면 Y 를 음수로 둔다. */
+        uint8             _bScaleByDelta : 1;       /**< GamepadStick2D: 프레임 시간을 곱한다(Scale By Delta Time). 배율을 초당 값(픽셀/초)으로 적을 수 있다. */
         /** @brief 바인딩 값의 부호를 뒤집습니다(언리얼 Negate 모디파이어, 유니티 Invert 프로세서). 눌림과 발화는 그대로이고 값만 바뀐다. */
         uint8         _bNegate           : 1;
         mutable uint8 _bJoystickAnchored : 1; /**< VirtualJoystick2D 전용입니다. 드래그 중이라 앵커가 잡혀 있는지 나타냅니다. */

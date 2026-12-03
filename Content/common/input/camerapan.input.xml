@@ -8,7 +8,7 @@
 	<action name="Camera.Pan" layer="CameraPan">
 		<vector2d up="W" down="S" left="A" right="D"/>
 		<vector2d up="Up" down="Down" left="Left" right="Right"/>
-		<stick stick="Right" deadzone="0.15"/>
+		<stick stick="Right"/>
 	</action>
 	<action name="Camera.Rotate" layer="CameraPan" trigger="Pressed">
 		<axis1d negative="Q" positive="E"/>

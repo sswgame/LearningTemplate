@@ -13,7 +13,7 @@
 	<!-- Move on the ground plane (x right, y forward). -->
 	<action name="Photo.Move" layer="PhotoMode">
 		<vector2d up="W" down="S" left="A" right="D"/>
-		<stick stick="Left" deadzone="0.15"/>
+		<stick stick="Left"/>
 	</action>
 	<!-- Up and down while held. -->
 	<action name="Photo.Rise" layer="PhotoMode">
@@ -23,7 +23,7 @@
 	<!-- Look around: mouse movement, right stick. -->
 	<action name="Photo.Look" layer="PhotoMode">
 		<mouseDelta scale="1"/>
-		<stick stick="Right" deadzone="0.15" scaleX="700" scaleY="-700" scaleByDelta="true"/>
+		<stick stick="Right"scaleX="700" scaleY="-700" scaleByDelta="true"/>
 	</action>
 	<!-- Tilt (Dutch angle) while held. -->
 	<action name="Photo.Roll" layer="PhotoMode">

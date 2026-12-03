@@ -7,7 +7,7 @@
 	</layers>
 	<action name="Look" layer="Look">
 		<mouseDelta scale="1"/>
-		<stick stick="Right" deadzone="0.15" scaleX="700" scaleY="-700" scaleByDelta="true"/>
+		<stick stick="Right"scaleX="700" scaleY="-700" scaleByDelta="true"/>
 	</action>
 	<action name="ToggleMouseLock" layer="Look" trigger="Pressed">
 		<bind source="Key" code="Escape"/>

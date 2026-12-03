@@ -12,31 +12,12 @@ namespace sw
     /**
      * @struct VirtualJoystick
      * @brief 앵커 중심점, 현재 터치나 마우스 위치, 반경, 데드존으로 정규화된 2D 벡터를 구합니다.
+     * @details 반경 · 데드존은 바인딩(`<virtualJoystick>`)이 정한다. 여기에 기본값을 두면 바인딩이 적지 않은 값을 코드가 채운다.
      */
     struct VirtualJoystick final
     {
-        float2  _anchorPosition{ 0.0f, 0.0f };
-        float32 _radius{ 64.0f };
-        float32 _deadzone{ 0.1f };
-        float32 _outerDeadzone{ 1.0f };
-
-        constexpr VirtualJoystick() noexcept = default;
-        constexpr VirtualJoystick( const float2 anchor, const float32 radius, const float32 deadzone = 0.1f, const float32 outerDeadzone = 1.0f ) noexcept
-            : _anchorPosition{ anchor }
-            , _radius{ radius > MathUtil::kLooseEpsilon ? radius : 64.0f }
-            , _deadzone{ deadzone }
-            , _outerDeadzone{ outerDeadzone }
-        {
-        }
-
-        /** @brief 현재 터치나 마우스 위치(currentPosition)를 받아 [-1.0, 1.0] 범위의 정규화된 2D 축 벡터를 구합니다. */
-        float2 computeVector( const float2 currentPosition ) const noexcept
-        {
-            return computeVector( _anchorPosition, currentPosition, _radius, _deadzone, _outerDeadzone );
-        }
-
-        /** @brief 2D 가상 스틱 축 벡터를 계산하는 정적 도우미입니다. */
-        static float2 computeVector( const float2 anchor, const float2 currentPosition, const float32 radius, const float32 deadzone = 0.1f, const float32 outerDeadzone = 1.0f ) noexcept
+        /** @brief 현재 위치를 [-1.0, 1.0] 범위의 2D 축 벡터로 바꿉니다. */
+        static float2 computeVector( const float2 anchor, const float2 currentPosition, const float32 radius, const float32 deadzone, const float32 outerDeadzone ) noexcept
         {
             const float32 dx     = currentPosition._x - anchor._x;
             const float32 dy     = currentPosition._y - anchor._y;
