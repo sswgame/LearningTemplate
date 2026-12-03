@@ -7,6 +7,7 @@ from __future__ import annotations
 import ctypes
 import os
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 from common.config_file import read_json
@@ -16,6 +17,10 @@ from common.host_platform import is_windows_host, list_platform_folders
 DEFAULT_BASE = "origin/main"
 #: 컴파일 DB 를 뜬 호스트의 플랫폼 폴더 — 나머지 플랫폼 폴더의 파일은 이 DB 에 없는 것이 맞다.
 HOST_PLATFORM_FOLDER = "Windows"
+#: 빌드가 컴파일하는 C++ 폴더. 테스트 TU(`Test/Unit/…`)도 모듈 대상(`<모듈>_layerN_objects`)에 들어 함께 컴파일되므로 구문 확인은 둘 다 본다.
+BUILT_CXX_FOLDERS = ("Source", "Test")
+#: clang-tidy 가 보는 폴더. 검사 묶음과 `HeaderFilterRegex` 가 Source 만 겨눈다(`.clang-tidy`).
+TIDY_FOLDERS = ("Source",)
 SOURCE_EXTENSIONS = {".cpp", ".cc", ".cxx"}
 HEADER_EXTENSIONS = {".h", ".hpp"}
 #: PCH 를 쓰라는 clang-cl 플래그(/Yu<헤더> · /Fp<파일>) — 붙여 쓴 꼴이라 한 낱말이다.
@@ -98,15 +103,15 @@ def require_current_build(list_command: list[str], main_root: Path, tree_root: P
         raise RuntimeError(describe_stale_build(list_missing, preset))
 
 
-def changed_files(tree_root: Path, base: str) -> list[Path]:
-    """기준과 HEAD 가 갈라진 커밋에서 작업 트리까지 바뀐 C++ 파일(지운 것은 뺀다). 갈라진 뒤 기준에 들어온 남의 변화는 섞지 않는다."""
-    return [tree_root / path for path in list_changed_files(tree_root, find_merge_base(tree_root, base), pathspec=["Source"], diff_filter="ACM")
+def changed_files(tree_root: Path, base: str, folders: Sequence[str] = TIDY_FOLDERS) -> list[Path]:
+    """기준과 HEAD 가 갈라진 커밋에서 작업 트리까지 @p folders 아래 바뀐 C++ 파일(지운 것은 뺀다). 갈라진 뒤 기준에 들어온 남의 변화는 섞지 않는다."""
+    return [tree_root / path for path in list_changed_files(tree_root, find_merge_base(tree_root, base), pathspec=list(folders), diff_filter="ACM")
             if Path(path).suffix.lower() in SOURCE_EXTENSIONS | HEADER_EXTENSIONS]
 
 
-def added_files(tree_root: Path, base: str) -> set[str]:
-    """기준과 갈라진 커밋에 없고 작업 트리에 새로 더한 Source 파일(`Source/…` 소문자)."""
-    return {path.lower() for path in list_changed_files(tree_root, find_merge_base(tree_root, base), pathspec=["Source"], diff_filter="A")}
+def added_files(tree_root: Path, base: str, folders: Sequence[str] = TIDY_FOLDERS) -> set[str]:
+    """기준과 갈라진 커밋에 없고 작업 트리에 새로 더한 @p folders 아래 파일(`Source/…` 꼴 소문자)."""
+    return {path.lower() for path in list_changed_files(tree_root, find_merge_base(tree_root, base), pathspec=list(folders), diff_filter="A")}
 
 
 def read_other_platform_folders(tree_root: Path) -> set[str]:
@@ -141,16 +146,16 @@ def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], 
 
 
 class IncludeIndex:
-    """`Source/` 아래 파일의 역 포함 표(include 글 → 그 글을 적은 파일) — 짝 .cpp 가 없는 헤더를 포함하는 TU 를 찾는다. 처음 물을 때 한 번 훑는다."""
+    """@p roots(보통 `Source/`, 구문 확인은 `Test/` 도) 아래 파일의 역 포함 표(include 글 → 그 글을 적은 파일). 짝 .cpp 가 없는 헤더를 포함하는 TU 를 찾는다. 처음 물을 때 한 번 훑는다."""
 
-    def __init__(self, source_root: Path) -> None:
-        self._source_root = source_root
+    def __init__(self, *roots: Path) -> None:
+        self._roots = roots
         self._map_includer: dict[str, list[Path]] | None = None
 
     def get_including_files(self, include_key: str) -> list[Path]:
         if self._map_includer is None:
             self._map_includer = {}
-            for path in self._source_root.rglob("*"):
+            for path in (path for root in self._roots for path in root.rglob("*")):
                 if path.suffix.lower() not in SOURCE_EXTENSIONS | HEADER_EXTENSIONS or not path.is_file():
                     continue
                 for included in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):

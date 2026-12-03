@@ -6,7 +6,7 @@ TU 마다 구문만 확인한다(clang-cl `-fsyntax-only`) — 빌드하지 않�
 (언리얼 UBT 의 `-SingleFile` · `-DisableUnity` 컴파일, 크로미움의 IWYU 검사와 같은 자리).
 
   py -3 -m Scripts syntax --changed [기준]   # 기준(기본 origin/main)과 갈라진 커밋(merge-base) 뒤로 바뀐 .cpp 와, 다른 헤더를 거쳐서라도 포함하는 TU
-  py -3 -m Scripts syntax --all              # 컴파일 DB 의 Source TU 전부
+  py -3 -m Scripts syntax --all              # 컴파일 DB 의 Source · Test TU 전부
   py -3 -m Scripts syntax --files a.cpp b.h  # 지정한 파일(헤더는 포함하는 TU 로)
   py -3 -m Scripts syntax --changed main --rest   # 위 고르기의 나머지(한 번 다 본 뒤 남은 몫)
   py -3 -m Scripts syntax --files A.cpp --changed --direct --define SW_ENABLE_STL_CONTAINER   # 다른 구성의 매크로를 더해
@@ -39,8 +39,11 @@ configure 생성 헤더(`sw/config/*.gen.h`, `Scripts/generate` 의 `CodeGenerat
 서버 구성: 기본 프리셋으로 바뀐 파일을 보면(`is_server_pass_wanted`) 그 파일이 닿는 서버 TU 를 `Ninja-Release-Server` 컴파일 DB 로 한 번 더 본다(서버 전용 타깃 가드는 `#error` 헤더라
 구문 확인에서 걸린다). 그 DB 가 없으면 실패다. 그 DB 에 없는 새 파일 · 리플렉션 입력은 자기 폴더가 서버 구성에 들 때만 그 폴더의 명령으로 본다.
 
+테스트 TU(`Test/`)도 본다. 빌드가 그것을 모듈 대상에 넣어 컴파일하기 때문이다(`BUILT_CXX_FOLDERS`).
+
 DLL 경계(--changed): 바뀐 헤더에 새로 생긴 줄 가운데 `*_API` 없는 비템플릿 클래스의 정적 비인라인 함수를, 그 정의와 다른 바이너리(본 트리 build.ninja 의 링크 줄)의
-TU 가 `클래스::함수(` 로 부르면 실패다(`find_export_problems`). 링크는 구문 확인이 못 보지만 이 꼴은 링크 전에 가린다.
+TU 가 `클래스::함수(` 로 부르거나 그 헤더의 인라인 · 템플릿 몸이 부르는데 다른 바이너리의 TU 가 헤더를 포함하면 실패다(`find_export_problems`).
+링크는 구문 확인이 못 보지만 이 꼴은 링크 전에 가린다.
 
 종료 코드: 오류가 난 TU 가 있으면 FAILURE.
 """
@@ -63,7 +66,7 @@ from pathlib import Path
 
 from common.command import Command, ScriptContext
 from common.cpp_text import strip_comments_and_strings
-from common.compile_database import (DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, validate_skipped,
+from common.compile_database import (BUILT_CXX_FOLDERS, DEFAULT_BASE, HEADER_EXTENSIONS, QUOTED_INCLUDE, SOURCE_EXTENSIONS, IncludeIndex, added_files, changed_files, validate_skipped,
                                      lower_priority, read_database, read_other_platform_folders, require_current_build, rewrite_command)
 from common.exit_code import ExitCode
 from common.git import find_merge_base, list_changed_files, run_git_or_raise
@@ -340,16 +343,17 @@ def add_first_include(arguments: str, folder: Path) -> str:
 
 
 def make_units(database: list[dict], main_root: Path, tree_root: Path, tree_guard_dir: Path | None = None, rebuild_target_guards: bool = True) -> dict[str, SyntaxUnit]:
-    """컴파일 DB 의 Source TU 를 이 트리의 파일로 푼다(열쇠는 `Source/…` 소문자). 따로 짓는 항목이 묶음에 든 것보다 앞선다. 이 트리에 없는 파일은 뺀다.
-    워크트리면 가드 폴더를 @p tree_guard_dir(`write_tree_guards`) 로 바꾼다 — 본 트리 빌드의 가드는 본 트리 표로 만든 것이다."""
-    source_prefix = main_root.as_posix().lower() + "/source/"
+    """컴파일 DB 의 Source · Test TU(`BUILT_CXX_FOLDERS`)를 이 트리의 파일로 푼다(열쇠는 `source/…` · `test/…` 소문자). 따로 짓는 항목이 묶음에 든 것보다 앞선다.
+    이 트리에 없는 파일은 뺀다. 워크트리면 가드 폴더를 @p tree_guard_dir(`write_tree_guards`) 로 바꾼다. 본 트리 빌드의 가드는 본 트리 표로 만든 것이다."""
+    root_prefix = main_root.as_posix().lower() + "/"
+    folder_prefixes = tuple(f"{root_prefix}{folder.lower()}/" for folder in BUILT_CXX_FOLDERS)
     units: dict[str, SyntaxUnit] = {}
     for entry in sorted(database, key=lambda item: "/unity/" in item["file"].replace("\\", "/").lower()):
         arguments = make_unit_arguments(entry, main_root, tree_root, tree_guard_dir, rebuild_target_guards)
         for file_path in expand_entry(entry):
-            if not file_path.lower().startswith(source_prefix) or Path(file_path).suffix.lower() not in SOURCE_EXTENSIONS:
+            if not file_path.lower().startswith(folder_prefixes) or Path(file_path).suffix.lower() not in SOURCE_EXTENSIONS:
                 continue
-            relative = file_path[len(source_prefix) - len("source/"):]
+            relative = file_path[len(root_prefix):]
             tree_file = tree_root / relative
             if relative.lower() not in units and tree_file.is_file():
                 units[relative.lower()] = SyntaxUnit(tree_file, entry["directory"], arguments)
@@ -402,7 +406,6 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
     포함하는 TU 가 하나도 없는 헤더. @p same_folder 는 새 .cpp 의 명령 빌리기를 자기 폴더로 묶는다(`borrow_unit`)."""
     selected: dict[str, SyntaxUnit] = {}
     list_unbuilt: list[str] = []
-    source_root = (tree_root / "Source").resolve()
     list_header: list[str] = []
     for path in list_file:
         relative = path.resolve().relative_to(tree_root.resolve()).as_posix()
@@ -416,29 +419,40 @@ def select_units(list_file: list[Path], units: dict[str, SyntaxUnit], main_root:
             list_unbuilt.append(relative)
         else:
             selected[relative.lower()] = unit
-    index = IncludeIndex(source_root)
+    index = make_include_index(tree_root)
     for root in list_header:
         # 헤더마다 따로 훑는다 — 함께 훑으면 앞 헤더가 지난 길을 건너뛰어 뒤 헤더가 TU 에 닿았는지 모른다.
         reached = False
-        visited: set[str] = set()
-        list_pending = [root]
-        while list_pending:
-            header = list_pending.pop()
-            if header.lower() in visited:
-                continue
-            visited.add(header.lower())
-            for includer in index.get_including_files(header[len("Source/"):]):
-                relative = "Source/" + includer.resolve().relative_to(source_root).as_posix()
-                if includer.suffix.lower() not in SOURCE_EXTENSIONS:
-                    list_pending.append(relative)
-                elif relative.lower() in units:
-                    selected[relative.lower()] = units[relative.lower()]
-                    reached = True
-                elif relative.lower() in selected:   # DB 에 없어 명령을 빌린 새 .cpp
-                    reached = True
+        for relative in find_including_sources(root, index, tree_root):
+            if relative.lower() in units:
+                selected[relative.lower()] = units[relative.lower()]
+                reached = True
+            elif relative.lower() in selected:   # DB 에 없어 명령을 빌린 새 .cpp
+                reached = True
         if not reached:
             list_unbuilt.append(root)
     return selected, list_unbuilt
+
+
+def make_include_index(tree_root: Path) -> IncludeIndex:
+    """빌드가 컴파일하는 폴더(`BUILT_CXX_FOLDERS`) 전부의 역 포함 표. 테스트 TU 도 Source 헤더를 include 한다."""
+    return IncludeIndex(*(tree_root / folder for folder in BUILT_CXX_FOLDERS))
+
+
+def find_including_sources(header: str, index: IncludeIndex, tree_root: Path) -> list[str]:
+    """@p header(`Source/…` · `Test/…`)를 다른 헤더를 거쳐서라도 포함하는 .cpp(이 트리 기준 경로, 찾은 차례). include 글은 맨 앞 폴더 아래 경로다."""
+    list_source: list[str] = []
+    visited: set[str] = set()
+    list_pending = [header]
+    while list_pending:
+        current = list_pending.pop()
+        if current.lower() in visited:
+            continue
+        visited.add(current.lower())
+        for includer in index.get_including_files(current.split("/", 1)[1]):
+            relative = includer.resolve().relative_to(tree_root.resolve()).as_posix()
+            (list_source if includer.suffix.lower() in SOURCE_EXTENSIONS else list_pending).append(relative)
+    return list(dict.fromkeys(list_source))
 
 
 def strip_header_arguments(arguments: str, tree_root: Path) -> str:
@@ -654,15 +668,31 @@ def read_link_binaries(database: list[dict], ninja_text: str, main_root: Path, b
         return found
 
     build_prefix = build_root.as_posix().lower() + "/"
-    source_prefix = main_root.as_posix().lower() + "/source/"
+    root_prefix = main_root.as_posix().lower() + "/"
+    folder_prefixes = tuple(f"{root_prefix}{folder.lower()}/" for folder in BUILT_CXX_FOLDERS)
     map_binary: dict[str, set[str]] = {}
     for entry in database:
         output = normalize(entry.get("output", ""))
         binaries = expand(output[len(build_prefix):] if output.startswith(build_prefix) else output, set())
         for file_path in expand_entry(entry):
-            if binaries and file_path.lower().startswith(source_prefix):
-                map_binary.setdefault(file_path[len(source_prefix) - len("source/"):].lower(), set()).update(binaries)
+            if binaries and file_path.lower().startswith(folder_prefixes):
+                map_binary.setdefault(file_path[len(root_prefix):].lower(), set()).update(binaries)
     return map_binary
+
+
+def find_owner_binaries(relative: str, map_binary: dict[str, set[str]]) -> set[str]:
+    """@p relative(.cpp) 를 링크하는 바이너리. 본 트리 빌드에 없는 새 .cpp 는 가장 가까운 폴더의 TU 와 같은 바이너리에 든다고 본다
+    (모듈 대상은 폴더째 소스를 모은다 — `borrow_unit` 과 같은 까닭). 찾지 못하면 빈 집합이다."""
+    if relative.lower() in map_binary:
+        return map_binary[relative.lower()]
+    folder = Path(relative.lower()).parent
+    while len(folder.parts) > 1:
+        prefix = folder.as_posix() + "/"
+        list_key = sorted(key for key in map_binary if key.startswith(prefix))
+        if list_key:
+            return map_binary[next((key for key in list_key if "/" not in key[len(prefix):]), list_key[0])]
+        folder = folder.parent
+    return set()
 
 
 def find_class_scopes(lines: list[str]) -> list[tuple[str, bool] | None]:
@@ -691,12 +721,15 @@ def find_class_scopes(lines: list[str]) -> list[tuple[str, bool] | None]:
 
 def find_new_static_declarations(text: str, set_line: set[int]) -> list[tuple[str, str]]:
     """@p set_line(1 부터) 에 새로 생긴 줄 가운데, 내보내지 않은(`*_API` 없는 비템플릿) 클래스의 정적 비인라인 함수 선언: (클래스, 함수) 목록.
+    클래스 머리 줄이 새것이면(`SW_API` 를 뗐거나 새 클래스) 그 클래스의 선언 줄은 모두 새것으로 본다.
     몸이 있거나 inline · constexpr · `= delete` 이거나 함수에 `*_API` 가 붙었거나 같은 헤더에 `클래스::함수(` 정의가 있으면 뺀다."""
     lines = strip_comments_and_strings(text).split("\n")
     code = "\n".join(lines)
     list_scope = find_class_scopes(lines)
+    set_new_class = {head.group(2) for number in set_line if number <= len(lines) and (head := CLASS_HEAD_PATTERN.match(lines[number - 1])) and ";" not in lines[number - 1]}
+    set_wanted = set_line | {index + 1 for index, scope in enumerate(list_scope) if scope is not None and scope[0] in set_new_class}
     list_found: list[tuple[str, str]] = []
-    for number in sorted(set_line):
+    for number in sorted(set_wanted):
         index = number - 1
         if index >= len(lines) or list_scope[index] is None or list_scope[index][1] or not STATIC_WORD_PATTERN.search(lines[index]):
             continue
@@ -732,43 +765,48 @@ def read_added_lines(tree_root: Path, base: str, list_header: list[str]) -> dict
 
 
 def find_export_problems(list_header: list[Path], base: str, map_binary: dict[str, set[str]], tree_root: Path) -> list[str]:
-    """바뀐 헤더에 새로 생긴, 내보내지 않은 클래스의 정적 비인라인 함수를 다른 바이너리(DLL · 실행 파일)의 TU 가 `클래스::함수(` 로 부르면 그 줄들.
-    정의 .cpp 는 헤더 폴더 아래에서 찾고, 못 찾으면 보지 않는다. 링크는 구문 확인이 못 보므로 바이너리 구성은 본 트리 build.ninja 에서 읽는다.
-    shortcut: 비정적 멤버 함수와 다른 헤더의 인라인 코드에서 부르는 것은 보지 않는다 — 그 꼴의 링크 실패가 통합에서 나오면 넓힌다."""
-    source_root = (tree_root / "Source").resolve()
+    """바뀐 헤더에 새로 생긴, 내보내지 않은 클래스의 정적 비인라인 함수를 다른 바이너리(DLL · 실행 파일)가 부르면 그 줄들. 부르는 곳은 둘이다.
+    그 바이너리의 TU 가 `클래스::함수(` 로 부르거나, 그 헤더의 인라인 · 템플릿 몸이 부르고 다른 바이너리의 TU 가 헤더를 포함한다(몸이 그 TU 에서 인스턴스화된다).
+    헤더 몸에서 부르는 꼴은 포함만으로 센다. 그 TU 가 아직 템플릿을 쓰지 않아도 처음 쓰는 날 링크가 진다(언리얼도 모듈 밖에서 쓰는 형식에 `*_API` 를 붙인다).
+    정의 .cpp 는 헤더 폴더 아래에서 찾고, 못 찾으면 보지 않는다. 바이너리 구성은 본 트리 build.ninja 에서 읽고 거기 없는 새 .cpp 는 이웃 TU 의 것을 빌린다(`find_owner_binaries`).
+    컴파일러는 이 꼴을 못 막는다. `SW_API` 없는 선언도 C++ 로는 맞고, 어느 바이너리에 정의가 있는지는 링크 때만 안다.
+    shortcut: 비정적 멤버 함수는 보지 않는다 — 가상 함수 호출은 심볼 없이 vtable 로 가서 거짓 오류가 나기 쉽다. 그 꼴의 링크 실패가 통합에서 나오면 넓힌다."""
     list_relative = [path.resolve().relative_to(tree_root.resolve()).as_posix() for path in list_header]
     map_line = read_added_lines(tree_root, base, list_relative) if list_relative else {}
     index: IncludeIndex | None = None
     list_problem: list[str] = []
     for relative, set_line in map_line.items():
         header = tree_root / relative
-        list_declaration = find_new_static_declarations(header.read_text(encoding="utf-8", errors="replace"), set_line)
+        text = header.read_text(encoding="utf-8", errors="replace")
+        list_declaration = find_new_static_declarations(text, set_line)
         if not list_declaration:
             continue
-        index = index or IncludeIndex(source_root)
-        list_includer: list[str] = []
-        visited: set[str] = set()
-        list_pending = [relative]
-        while list_pending:   # 이 헤더를 (다른 헤더를 거쳐서라도) 포함하는 .cpp
-            current = list_pending.pop()
-            if current.lower() in visited:
-                continue
-            visited.add(current.lower())
-            for includer in index.get_including_files(current[len("Source/"):]):
-                included = "Source/" + includer.resolve().relative_to(source_root).as_posix()
-                (list_includer if includer.suffix.lower() in SOURCE_EXTENSIONS else list_pending).append(included)
+        code = strip_comments_and_strings(text)
+        index = index or make_include_index(tree_root)
+        list_includer = find_including_sources(relative, index, tree_root)
         for class_name, function_name in list_declaration:
             call = re.compile(rf"\b{class_name}::{function_name}\s*\(")
             list_definition = [path for path in header.parent.rglob("*.cpp") if call.search(path.read_text(encoding="utf-8", errors="replace"))]
             if not list_definition:
                 continue
             definition = list_definition[0].resolve().relative_to(tree_root.resolve()).as_posix()
-            set_owner = map_binary.get(definition.lower(), set())
-            for includer in dict.fromkeys(list_includer):
-                set_missing = map_binary.get(includer.lower(), set()) - set_owner
-                if set_owner and set_missing and includer != definition and call.search((tree_root / includer).read_text(encoding="utf-8", errors="replace")):
-                    list_problem.append(f"{includer}: {class_name}::{function_name} 을 부르는데 {relative} 의 {class_name} 에 *_API 가 없다 — "
-                                        f"{', '.join(sorted(set_missing))} 에서 링크하지 못한다(정의 {definition}). 형식이나 함수에 모듈의 *_API 를 붙인다")
+            set_owner = find_owner_binaries(definition, map_binary)
+            # 선언 한 번보다 많이 나오면 헤더 몸이 부른다.
+            called_in_header = len(re.findall(rf"\b{function_name}\s*\(", code)) > 1
+            set_reported: set[str] = set()
+            for includer in list_includer:
+                set_missing = map_binary.get(includer.lower(), set()) - set_owner - set_reported
+                if not set_owner or not set_missing or includer == definition:
+                    continue
+                if call.search((tree_root / includer).read_text(encoding="utf-8", errors="replace")):
+                    where = f"{class_name}::{function_name} 을 부르는데"
+                elif called_in_header:
+                    where = f"{relative} 를 포함하고 그 헤더의 인라인 · 템플릿 몸이 {class_name}::{function_name} 을 부르는데"
+                    set_reported |= set_missing   # 헤더 몸이 부르는 꼴은 바이너리마다 한 줄이면 된다
+                else:
+                    continue
+                list_problem.append(f"{includer}: {where} {relative} 의 {class_name} 에 *_API 가 없다 — "
+                                    f"{', '.join(sorted(set_missing))} 에서 링크하지 못한다(정의 {definition}). 형식이나 함수에 모듈의 *_API 를 붙인다")
     return list_problem
 
 
@@ -801,7 +839,7 @@ class SyntaxCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         mode = parser.add_argument_group("고르기(하나 이상)")
         mode.add_argument("--changed", nargs="?", const=DEFAULT_BASE, metavar="기준", help=f"기준(기본 {DEFAULT_BASE})과 갈라진 커밋 뒤로 바뀐 파일이 닿는 TU")
-        mode.add_argument("--all", action="store_true", help="컴파일 DB 의 Source TU 전부")
+        mode.add_argument("--all", action="store_true", help="컴파일 DB 의 Source · Test TU 전부")
         mode.add_argument("--files", nargs="+", type=Path, help="지정한 파일(헤더는 포함하는 TU 로)")
         mode.add_argument("--headers", nargs="*", type=Path, metavar="폴더", help="헤더 단독 모드: 폴더 아래 헤더(--changed · --files 면 그 가운데 헤더, --all 이면 Source 전부)마다 한 줄짜리 TU")
         parser.add_argument("--direct", action="store_true", help="고른 .cpp 만 — 고른 헤더를 포함하는 TU 로 넓히지 않는다")
@@ -860,8 +898,8 @@ class SyntaxCommand(Command):
         if not args.all:
             list_changed = [path if path.is_absolute() else tree_root / path for path in args.files or []]
             if args.changed is not None:
-                list_changed += changed_files(tree_root, args.changed)
-        result = self._run_preset(args, args.preset, units, bundles, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=False)
+                list_changed += changed_files(tree_root, args.changed, BUILT_CXX_FOLDERS)
+        result =self._run_preset(args, args.preset, units, bundles, list_changed, main_root, tree_root, tree_guard_dir, admission, is_extra_pass=False)
         if args.changed is not None:
             list_export_problem = self._find_export_problems(args, list_changed, main_root, tree_root)
             for line in list_export_problem:
@@ -955,7 +993,7 @@ class SyntaxCommand(Command):
     def _validate_skipped(args: argparse.Namespace, list_file: list[Path], list_skipped: list[str], unit_count: int, tree_root: Path) -> tuple[list[str], bool]:
         """`validate_skipped` 를 이 명령의 고른 파일로 부른다. 새로 더한 파일은 --changed 의 기준으로만 안다."""
         list_wanted = [path.resolve().relative_to(tree_root.resolve()).as_posix() for path in list_file]
-        set_added = added_files(tree_root, args.changed) if args.changed is not None else set()
+        set_added = added_files(tree_root, args.changed, BUILT_CXX_FOLDERS) if args.changed is not None else set()
         return validate_skipped("syntax", list_wanted, list_skipped, unit_count, set_added, read_other_platform_folders(tree_root))
 
     def _run_reflection(self, args: argparse.Namespace, parser: Path, list_input: list[Path], selected: dict[str, SyntaxUnit], bundles: dict[str, SyntaxUnit],
@@ -1008,8 +1046,8 @@ class SyntaxCommand(Command):
     def _run_headers(self, args: argparse.Namespace, units: dict[str, SyntaxUnit], tree_root: Path, work_folder: Path, admission: MemoryAdmission) -> int:
         list_path = [tree_root / "Source"] if args.all else [path if path.is_absolute() else tree_root / path for path in [*args.headers, *(args.files or [])]]
         if args.changed is not None:
-            list_path += changed_files(tree_root, args.changed)
-        list_header = sorted({header for path in list_path for header in (path.rglob("*") if path.is_dir() else [path])
+            list_path += changed_files(tree_root, args.changed, BUILT_CXX_FOLDERS)
+        list_header =sorted({header for path in list_path for header in (path.rglob("*") if path.is_dir() else [path])
                               if header.suffix.lower() in HEADER_EXTENSIONS and header.is_file()})
         selected, list_unbuilt, list_other_platform = make_header_units(list_header, units, tree_root, work_folder, read_other_platform_folders(tree_root))
         for relative in list_unbuilt:
