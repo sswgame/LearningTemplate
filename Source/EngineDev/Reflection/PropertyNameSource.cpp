@@ -32,9 +32,8 @@ namespace sw
                     context.addError( message.view() );
                     return;
                 }
-                StringBuilder<constant::buffer::kMax256> description;
-                description.appendFormat( "Clear the name - %# as now", source._pFallback );
-                context.addErrorWithFix( message.view(), ValidationPropertyEdit{ prop._name, string(), string( description.view() ) } );
+                // 고침 설명에 `_pFallback` 을 붙이지 않는다. 모르는 이름에 하는 일과 빈 이름에 하는 일이 출처마다 다르다(물리 재질은 앞이 오류, 뒤가 기본 재질).
+                context.addErrorWithFix( message.view(), ValidationPropertyEdit{ prop._name, string(), string( "Clear the name" ) } );
             }
 
             /** @brief 올라온 출처 이름을 ", " 로 이은 글입니다(모르는 출처 오류에 보인다). */

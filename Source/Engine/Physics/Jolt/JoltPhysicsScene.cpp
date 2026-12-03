@@ -639,7 +639,9 @@ namespace sw
             if ( _settings._listMaterial[materialIndex]._name == name )
                 return _listJoltMaterial[materialIndex].GetPtr();
         }
-        return _listJoltMaterial.front().GetPtr();
+        // 이름은 `resolveMaterial` 이 설정 표에서 골라 온다 — 여기 닿으면 표와 Jolt 재질 목록이 어긋난 결함이라 첫 재질로 바꾸지 않는다.
+        SW_ASSERT( false && "JoltPhysicsScene::findJoltMaterial: the material was resolved from the settings but has no Jolt material" );
+        return nullptr;
     }
 
     JPH::RefConst<JPH::Shape> JoltPhysicsScene::createSingleJoltShape( const PhysicsShapeDesc3D& shape, const PhysicsMaterialDef& material,

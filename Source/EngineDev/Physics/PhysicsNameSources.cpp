@@ -77,4 +77,4 @@ SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::Prop
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, CollisionChannel, "CollisionChannel",
                         "collision channels (physicssettings.xml)", "the channel is ignored", &::sw::PhysicsNameSourceInternal::collectChannelNames );
 SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceRegistrar, PhysicsMaterial, "PhysicsMaterial",
-                        "physics materials (physicssettings.xml)", "the first material is used", &::sw::PhysicsNameSourceInternal::collectMaterialNames );
+                        "physics materials (physicssettings.xml)", "모르는 이름이면 오류이고 그 셰이프 · 바디를 만들지 않는다(빈 이름은 _defaultMaterial)", &::sw::PhysicsNameSourceInternal::collectMaterialNames );
