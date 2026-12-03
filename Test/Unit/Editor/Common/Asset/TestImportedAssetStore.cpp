@@ -313,6 +313,30 @@ SW_TEST_CASE( ImportedAssetStoreTest, StoresOfDomainsWithoutSourcesAreSwept )
 }
 
 /**
+ * @brief [ImportedAssetStoreTest] 게임 팩 소유자 폴더(`game/<팩>/<미니게임>/models/_shared`)의 저장소도 도메인 나열에 들어 전체 임포트가 거둔다
+ * @details 음성 대조: 팩 뿌리만 보던 때 `findDomainFolder` 가 소유자 폴더에 만든 저장소는 나열에 없어 고아가 쌓였다.
+ */
+SW_TEST_CASE( ImportedAssetStoreTest, StoresOfOwnerFoldersAreSwept )
+{
+    const AbsolutePath root    = test::makeScratchPath( "ImportedAssetStoreOwners" );
+    const AbsolutePath owned   = root.join( "game/pack/arena/models/_shared/clips/aaaa.animclip" );
+    const string       content = "bytes";
+    SW_REQUIRE_TRUE( ImportedAssetStore::writeIfAbsent( owned, content.data(), content.size() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "game/pack/maps/a.txt" ), "no store" ).has_value() );
+    SW_EXPECT_TRUE( ImportedAssetStore::findDomainFolder( root.join( "game/pack/arena/models_raw/a.glb" ) ).str() == root.join( "game/pack/arena" ).str() ); // 임포트가 쓰는 자리
+
+    vector<AbsolutePath> listDomain;
+    SW_REQUIRE_TRUE( ImportedAssetStore::collectDomainFolders( root, listDomain ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listDomain.size() ); // 팩 뿌리(`game/pack`)와 `maps` 는 저장소가 없다
+    SW_EXPECT_TRUE( listDomain[0].str() == root.join( "game/pack/arena" ).str() );
+    vector<string> listProblem;
+    SW_EXPECT_EQUAL( uint32{ 1 }, ImportedAssetStore::removeUnreferenced( listDomain, listProblem ) );
+    SW_EXPECT_FALSE( FileUtil::exists( owned ) );
+    SW_EXPECT_TRUE( listProblem.empty() );
+    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+}
+
+/**
  * @brief [ImportedAssetStoreTest] 공유 텍스처 원본은 폴더에 적힌 규칙으로 임포트한다 — 설정이 다르면 다른 폴더(다른 원본)이고, 패턴은 보지 않으며, 설정에서 사라진 규칙은 오류다
  */
 SW_TEST_CASE( ImportedAssetStoreTest, SharedTextureSourceUsesRuleInItsFolder )
