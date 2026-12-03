@@ -27,7 +27,13 @@
 
 CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Environment·Config>/` 는 `include()` 만 하는 모듈, `Toolchain/` 플래그 · 툴체인, `Scripts/` 는 `cmake -P` 전용, `Templates/` 는 `configure_file` 입력, 빌드 정책 데이터는 `Config/Build/`, 테스트 전용 `cmake -P` 드라이버는 `Test/Integration/<영역>/Run*.cmake`.
 
-테스트 경로의 정본은 이 절 하나다(다른 문서는 여기를 가리킨다). C++ 테스트는 `Source/` 밖 맨 위 `Test/` 에 둔다. `Source/` 안에 테스트가 있으면 배포에 들 여지가 있고 든 것처럼 보이기 때문이다. 단위 테스트는 `Test/Unit/<Source 와 같은 경로>/`(개발 구성에서 그 경로의 모듈 타깃이 함께 짓는다), 테스트 틀은 `Test/Framework/`(include 는 `Framework/X.h`, 단위 테스트 도우미 헤더는 `Unit/<모듈 경로>/X.h`), 실행 파일을 띄워 보는 CTest 항목의 등록 · 드라이버 · 픽스처는 `Test/Integration/<영역>/` 이다. 배포 구성은 `Test/` 를 글롭하지도 include 경로에 두지도 않는다. 테스트 경로 판정은 셋뿐이고 서로 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h), 파이썬 `is_test_path`(Scripts/common/paths.py). `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다 — 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다. 시연 모드는 패키지와 같은 자리인 맨 위 `Mods/` 다. 어느 테스트를 돌리고 빼는지의 표는 `Config/Rules/TestSelection/`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 관례대로 `Scripts/<묶음>/tests/`. `Testing/` 은 CTest 빌드 출력 이름이라 폴더로 만들지 않는다.
+테스트 경로의 정본은 이 절 하나다(다른 문서는 여기를 가리킨다).
+
+- C++ 테스트는 `Source/` 밖 맨 위 `Test/` 에 둔다(`Source/` 안에 있으면 배포에 든 것처럼 보인다). 단위 테스트는 `Test/Unit/<Source 와 같은 경로>/`(개발 구성에서 그 경로의 모듈 타깃이 함께 짓는다), 테스트 틀은 `Test/Framework/`(include 는 `Framework/X.h`, 도우미 헤더는 `Unit/<모듈 경로>/X.h`), 실행 파일을 띄워 보는 CTest 항목의 등록 · 드라이버 · 픽스처는 `Test/Integration/<영역>/`.
+- 배포 구성은 `Test/` 를 글롭하지도 include 경로에 두지도 않는다.
+- 테스트 경로 판정은 셋이고 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `isTestSourcePath`(Core/Foundation/DevSourcePath.h), 파이썬 `is_test_path`(Scripts/common/paths.py).
+- `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다. 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다.
+- 시연 모드는 맨 위 `Mods/`. 돌리고 뺄 테스트 표는 `Config/Rules/TestSelection/`, VS Code 확장 JS 테스트는 확장 옆 `Tests/`, 파이썬은 `Scripts/<묶음>/tests/`. `Testing/` 은 CTest 출력 이름이라 폴더로 만들지 않는다.
 
 ## 4 그 밖의 규칙
 
@@ -35,26 +41,26 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 | --- | --- |
 | `Util` · `Utility` · `Helpers` · `Misc` 폴더 금지, `Common` 도 새로 만들지 않는다(`Editor/Common` 만). 린트 `folder-layout` 강제(예외 `Config/Rules/Lint/FolderLayout.json`) | 잡동사니 폴더는 하는 일로 찾을 수 없다 |
 | `<기능>/Component` 에는 `*Component` 만(린트 `folder-layout` 강제) | 씬 서브시스템 · 질의는 `<기능>/Scene` |
-| 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X` 를 정의하거나 `X` 의 앞머리 · 꼬리 형식 멤버를 정의하거나 진입점이다. 같은 헤더의 작은 형식(값 · 열거 · 등록 줄)은 주 형식 곁에 함께 둔다 — 형식마다 나누지 않는다. 어긋나면 파일 이름을 그 안의 주 형식(가장 큰 형식이나 다른 형식이 기대는 형식) 이름으로 바꾸고, 주 형식이 없는 모음(상수 · 열거 묶음)이면 그것을 쓰는 주인 형식의 헤더로 합친다. `*Fwd.h` · `*Macros.h` · 내보내기 매크로 헤더(`*API.h` · `*Exports.h`) · `pch.h` · 생성 파일 · 등록 파일(`_registrationFileSuffixes`)은 빼고, 일부러 모은 헤더는 `_multiTypeHeaders` 에 까닭과 함께. 끝 낱말 `Types` · `Support` · `Defines` · `Helpers` · `Misc` 인 파일 이름 금지(`_bannedFileStems`, 온라인 키트 `<Kit>Types.h` 만). 린트 `folder-layout` 강제, 지금 위반은 기준선 `FolderLayoutBaseline.json`, 새 헤더는 도구 정책 훅도 막는다 | 파일 이름으로 주 형식을 찾고, 작은 형식은 한 헤더에 모아 파일 수를 늘리지 않는다 |
+| 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X` 를 정의하거나 `X` 의 앞머리 · 꼬리 형식 멤버를 정의하거나 진입점이다. 같은 헤더의 작은 형식(값 · 열거 · 등록 줄)은 주 형식 곁에 두고 형식마다 나누지 않는다. 어긋나면 파일 이름을 주 형식(가장 큰 형식이나 다른 형식이 기대는 형식) 이름으로 바꾸고, 주 형식이 없는 모음(상수 · 열거 묶음)은 쓰는 주인 형식의 헤더로 합친다. `*Fwd.h` · `*Macros.h` · `*API.h` · `*Exports.h` · `pch.h` · 생성 파일 · 등록 파일(`_registrationFileSuffixes`)은 빼고, 일부러 모은 헤더는 `_multiTypeHeaders` 에 까닭과 함께 올린다. 끝 낱말 `Types` · `Support` · `Defines` · `Helpers` · `Misc` 파일 이름 금지(`_bannedFileStems`, 온라인 키트 `<Kit>Types.h` 만 예외). 린트 `folder-layout` 강제, 지금 위반은 기준선 `FolderLayoutBaseline.json`, 새 헤더는 도구 정책 훅도 막는다 | 파일 이름으로 주 형식을 찾고, 작은 형식은 한 헤더에 모아 파일 수를 늘리지 않는다 |
 | 키트 폴더는 평평하게: 장르 키트는 카탈로그 · 규칙 파일(엔진 시계 · 렌더를 모른다)을 키트 바로 아래, 하위 폴더는 `Component/`(디렉터 · 컴포넌트) · `Client/`(뷰 · 입력 · HUD — 따로 짓는 `GF_Client_<X>`, 디렉터의 명령 · 읽기 API 만 쓴다) · `Editor/` 와 하위 게임만(테스트는 `Test/Unit/<키트 경로>/`). 뼈대는 `new-kit`. 온라인 키트는 `Runtime/` · `Server/` 바로 아래(뼈대 `new-kit --group Feature/Online`) | 키트는 파일 10 ~ 20 개 |
 | 개발 기능은 `Source/DevTools/`. `Dev/` 폴더는 `Config/Rules/Build/DevFolders.json` 에 까닭과 함께 적은 자리만(configure 강제) | DevTools 는 GF · 게임 · ModuleManager · App 을 못 본다 — 엔진이 확장점을 내고 DevTools 가 붙는다 |
 | 개발 전용 소스(`GameFramework/Developer` · 키트 `Dev/`)는 등록하는 것으로 이름 짓는다: 개발 명령 `<X>DevCommands`, 자동화 감시 값 `<X>Watches`, HUD 섹션 `<X>DebugSections`, 시나리오 단계 `<X>AutomationSteps`, 캡처 · 끝내기 차단 `<X>CaptureBlock` · `<X>FinishBlock`. 짝 헤더 없이 등록만 하는 다른 .cpp 도 같다: 에디터 명령 `<X>Commands`, 게임 기능 `<Kit>GameFeature`, 데이터 종류 `<X>DataKinds`, 에디터 자체 테스트 `<X>SelfTests`, 시각화 `<X>Visualizer`, 맵 검사 `<X>MapCheck`, 게임 액션 `<X>GameActions`, 영역 모듈 `<X>ZoneModules`, 자동 플레이 `<X>Autoplay`, 화면 전환 `<X>ScreenSwitch`(표 `_registrationFileSuffixes`) | 파일 이름으로 그 기능의 명령 · 감시를 찾는다 |
 | 실행 중 바꾸기 · 핫스왑은 개발, 기동 때 고르기는 제품 | 언리얼도 RHI · 모듈 교체는 재시작 |
-| 에디터 작업 공간(`Editor/Common/Workspace`)은 일마다 하위 폴더(`Selection` · `Notification` · `Layout` · `View` · `Undo` · `Play` · `NetPlay` · `HotReload` · `Asset`)에 두고 뿌리에는 에디터 컨텍스트 · 작업 공간(`EditorWorkspaceSubsystem`) · 서브시스템 창구만 둔다. 뷰포트 Model 은 `Gizmo/` · `Visualizers/`, 설정 계열 창은 창마다 폴더(`Panels/Preferences` · `UserSettings` · `Modules` · `GlobalVariables`). 짝을 이루는 기능(시나리오 재생기 · 녹화기)은 한 폴더 | 층은 `Common/<하위 폴더>` 단위라 하위 폴더를 나눠도 층 표가 그대로다. 언리얼 UnrealEd 도 기능마다 폴더 |
+| 에디터 작업 공간(`Editor/Common/Workspace`)은 일마다 하위 폴더(`Selection` · `Notification` · `Layout` · `View` · `Undo` · `Play` · `NetPlay` · `HotReload` · `Asset`)에 두고 뿌리에는 에디터 컨텍스트 · `EditorWorkspaceSubsystem` · 서브시스템 창구만 둔다. 뷰포트 Model 은 `Gizmo/` · `Visualizers/`, 설정 계열 창은 창마다 폴더, 짝을 이루는 기능(시나리오 재생기 · 녹화기)은 한 폴더 | 층은 `Common/<하위 폴더>` 단위라 나눠도 층 표가 그대로다. 언리얼 UnrealEd 도 기능마다 폴더 |
 | 층 경계는 실제 순환 · 독립 배포 요구가 확인된 층만 별도 링크 타깃으로 나눈다 | 타깃 수만 는다 |
 | 옮기지 않는 것: `Core/Foundation/EnumUtil.h`(생성 헤더가 include 하는 잎, `<type_traits>` 만 include), `Engine/UI/Screen/UIScreenSwitch`(확장점 자체), `Core/Diagnostics/SubsystemTimingReport` · `Engine/Profiling/FrameProfileReport`(보고 값 형식), App 의 `Dev/` | |
 
 ## 5 콘텐츠
 
-- Everything under `Content/` is lowercase (`[a-z0-9_.-]+`); the one exception is `README.md`.
-- **Commit sources only.** Results and `import.stamp` are generated and git-ignored. Delete an unreferenced source instead of moving it.
-  - Textures: runtime reads DDS only; sources under `textures_raw/` at the same relative path; `App --import-textures` writes, `App --check-textures` fails on drift. Import rules (`Config/Editor/TextureImportConfig.json`) must not overlap.
-  - Models: glTF under `models_raw/`; `App --import-models` writes `models/<name>.mesh` (`--check-models`). PBR glTF materials become `models/<name>/materials/<material>.material` from `engine/materials/pbrmaterial.material`.
-- **Never reference `_shared` import results** (`<domain>/models/_shared/…`, `<domain>/textures_raw/_shared/…`) from hand-written data — reference the material slot or a clip set.
-- **Animation sets** (`*.animset.xml`): a hand-written set derives with `_base="<set>"` and borrows with `<clip name set [source]/>`, never a `path`. Look clips up by name.
-- **Domains**: `engine` · `common` · `game/<pack>` · `dlc/<name>` each cook into their own pack; an import writes only into its own domain. A game references only `common/` and `engine/`; `common/` never references a game, nor one game another. A source two domains need moves to `common/` with `move-asset`, with its `credits.md` line. A resource pack that `common/` holds is credited once, in `common/credits.md`; a game row names the files and the pack and points there. A content type's module belongs to that domain (configure 강제, `Scripts/verify/content_modules.py`).
-- **Move, rename or delete an asset** with `py -3 -m Scripts move-asset <old id> <new id>` (pre-commit lint `asset_reference_scan.py` lists dangling refs). A moved file with `SW_LOCKEY` needs `App --gather-text` and the `Content/**/localization/*.strings.xml` commit.
-- **Scanned assets (Poly Haven, CC0)**: `models_raw/polyhaven/`, `textures_raw/polyhaven/<asset>/`, binaries in Git LFS, each in the pack's `credits.md`. Tiling surfaces use `pbr_lit` with `_worldTileSize`, not stretched UVs.
+- `Content/` 아래는 전부 소문자(`[a-z0-9_.-]+`)다. 예외는 `README.md` 하나.
+- **소스만 커밋한다.** 결과물 · `import.stamp` 는 생성물이라 git 에서 제외한다. 참조 없는 소스는 옮기지 말고 지운다.
+  - 텍스처: 런타임은 DDS 만 읽고, 소스는 `textures_raw/` 의 같은 상대 경로에 둔다. `App --import-textures` 가 쓰고 `App --check-textures` 가 어긋남을 잡는다. 임포트 규칙(`Config/Editor/TextureImportConfig.json`)은 겹치지 않게 한다.
+  - 모델: glTF 는 `models_raw/` 에 두고 `App --import-models` 가 `models/<name>.mesh` 를 쓴다(`--check-models`). PBR glTF 머티리얼은 `engine/materials/pbrmaterial.material` 에서 `models/<name>/materials/<material>.material` 이 된다.
+- 손으로 쓴 데이터에서 `_shared` 임포트 결과(`<domain>/models/_shared/…`, `<domain>/textures_raw/_shared/…`)를 직접 참조하지 않는다. 머티리얼 슬롯이나 클립 세트를 참조한다.
+- **애니메이션 세트**(`*.animset.xml`): 손으로 쓴 세트는 `_base="<set>"` 로 상속하고 `<clip name set [source]/>` 로 빌려 온다(`path` 금지). 클립은 이름으로 찾는다.
+- **도메인**: `engine` · `common` · `game/<pack>` · `dlc/<name>` 은 각자 제 팩으로 쿠킹하고, 임포트는 제 도메인에만 쓴다. 게임은 `common/` 과 `engine/` 만 참조하고, `common/` 은 게임을, 게임은 다른 게임을 참조하지 않는다. 두 도메인이 쓰는 소스는 `move-asset` 으로 `common/` 에 옮기고 `credits.md` 줄도 함께 옮긴다. `common/` 의 리소스 팩은 `common/credits.md` 에 한 번만 올리고, 게임 줄은 파일과 팩 이름을 적고 거기를 가리킨다. 콘텐츠 종류의 모듈은 그 도메인에 둔다(configure 강제, `Scripts/verify/content_modules.py`).
+- **에셋 옮기기 · 이름 바꾸기 · 지우기**는 `py -3 -m Scripts move-asset <옛 id> <새 id>` 로 한다(커밋 전 린트 `asset_reference_scan.py` 가 끊긴 참조를 알린다). `SW_LOCKEY` 가 있는 파일을 옮기면 `App --gather-text` 와 `Content/**/localization/*.strings.xml` 커밋이 필요하다.
+- **스캔 에셋(Poly Haven, CC0)**: `models_raw/polyhaven/` · `textures_raw/polyhaven/<asset>/` 에 두고 바이너리는 Git LFS, 각각 팩의 `credits.md` 에 올린다. 타일링 표면은 늘린 UV 가 아니라 `pbr_lit` 의 `_worldTileSize` 를 쓴다.
 - **라이선스:** 무료 · 공개 라이선스만(CC0 우선, MIT 류는 고지). 금지: 새 Quaternius QAL(기존 여덟 묶음은 둔다) · CC-BY · NC · ND · 불명확 · 상표 · 초상 · 유명 IP · 직접 그리기 · 유료 생성 API · 자동 다운로드. credits 에 파일 · 원본 · 라이선스 URL · SHA-256 · 날짜 · 변환 경로를 적는다. 쓰는 것만 `common/*_raw/<출처>/<묶음>/`(LFS)에 넣는다.
 - **받아 둔 에셋:** `/AssetLibrary/INDEX.md`(저장소 밖). 저장소에 넣을 때 폴더 LICENSE 와 파일 안 메타데이터(작가 · 라이선스 글)를 다시 대조한다. Blender Human Base Meshes(.blend 안에 CC-BY 글)와 Xelu 의 콘솔 로고 · Glitch 로고(상표)는 쓰지 않는다.
-- **Localization key**: entry in `editor.strings.xml` / `engine.strings.xml` → `App -export-po` → fill `po/<culture>.po` → `App -import-po=<po>` → `App --gather-text` → `App --check-text` (0 errors). No English literal UI text, no key without translations.
+- **현지화 키**: `editor.strings.xml` / `engine.strings.xml` 에 항목 추가 → `App -export-po` → `po/<culture>.po` 채우기 → `App -import-po=<po>` → `App --gather-text` → `App --check-text`(오류 0). 영어 리터럴 UI 글과 번역 없는 키는 두지 않는다.
