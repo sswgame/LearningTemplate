@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "DevTools/Console/DevConsole.h"
 #include "DevTools/DevToolsAPI.h"
@@ -45,6 +46,8 @@ namespace sw
         static constexpr uint32 kVisibleOutputCount = 12;
         /** @brief 입력 줄의 최대 길이(바이트)입니다. */
         static constexpr uint32 kMaxInputLength = 512;
+        /** @brief 디버그 키 맵에 있어야 하는 콘솔 액션 수입니다(여닫기 · 제출 · 완성 · 기록 둘 · 지우기). */
+        static constexpr uint32 kConsoleActionCount = 7;
 
         DevConsoleController();
         ~DevConsoleController();
@@ -92,8 +95,10 @@ namespace sw
         string                      _pendingText; /**< 이번 프레임에 온 글자입니다(`update` 가 비웁니다). */
         unique_ptr<IDevConsoleView> _pWindow;     ///< 그리는 쪽(없으면 nullptr — 전용 서버 · UI 없는 실행)
         InputSubsystem*             _pInput;
-        Subscription                _textInputSubscription; ///< 입력 관리자의 콘솔 포커스 글자 칸 구독
-        Subscription                _keyboardFocus;         ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
+        Subscription                _textInputSubscription;              ///< 입력 관리자의 콘솔 포커스 글자 칸 구독
+        Subscription                _keyboardFocus;                      ///< 열려 있는 동안 쥔 키보드(`InputSubsystem::claimKeyboardFocus`)
+        hashed_string               _arrActionName[kConsoleActionCount]; ///< 콘솔 액션 이름(`hasConsoleActions` 의 첫 검사가 채운다 — 프레임마다 intern 하지 않는다)
+        hashed_string               _layerName;                          ///< 콘솔 레이어 이름(같은 때 채운다)
         uint8                       _bOpen             : 1;
         uint8                       _bShellMapChecked  : 1; /**< 디버그 키 맵을 한 번 검사했는지 나타냅니다. */
         uint8                       _bShellMapComplete : 1; /**< 검사한 디버그 키 맵에 콘솔 레이어와 액션이 모두 있었는지 나타냅니다. */

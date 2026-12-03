@@ -42,6 +42,15 @@ namespace sw
     class InputSubsystem;
     class InputMap;
 
+    /** @brief 호스트 · 개발 도구가 디버그 키 맵에서 묻는 액션입니다. 이름은 `InputMapDefaults` 상수이고, 맵을 만들 때 한 번 intern 한다. */
+    enum class DebugKeyAction : uint8
+    {
+        ReloadShaders = 0, ///< `InputMapDefaults::kReloadShadersAction`
+        ReloadGame,        ///< `InputMapDefaults::kReloadGameAction`
+        ReloadEditor,      ///< `InputMapDefaults::kReloadEditorAction`(에디터 모드만)
+        Count
+    };
+
     /**
      * @class DebugKeyActionsSubsystem
      * @brief 셸 디버그 InputMap 하나의 수명과 프레임 갱신입니다. 맵은 처음 `update` 할 때 만듭니다(그 전과 Shipping 에서는 없다).
@@ -78,8 +87,11 @@ namespace sw
          */
         static unique_ptr<InputMap> createInputMap( const AssetID& assetID );
 
-        /** @brief 해당 액션이 이번 프레임에 발동했는지 반환합니다. 맵이 아직 없으면 false 입니다. */
-        bool wasActionTriggered( const hashed_string& actionName ) const;
+        /**
+         * @brief 해당 액션이 이번 프레임에 발동했는지 반환합니다. 맵이 아직 없으면 false 입니다.
+         * @details 이름 글 대신 열거형을 받는다 — 프레임마다 묻는 쪽이 글을 넘기면 묻을 때마다 intern 한다. 다른 액션은 `getInputMap` 으로 묻는다.
+         */
+        bool wasActionTriggered( DebugKeyAction action ) const;
         /** @brief 셸 InputMap 입니다(처음 `update` 전에는 nullptr). */
         InputMap* getInputMap() const { return _mapDebugAction.get(); }
 
@@ -117,7 +129,9 @@ namespace sw
 
     private:
         unique_ptr<InputMap> _mapDebugAction;
-        AbsolutePath         _userBindingsPath; ///< 맵을 만들 때 정한 사용자 바인딩 파일 경로입니다(빈 값 = 저장하지 않는다).
+        AbsolutePath         _userBindingsPath;                                            ///< 맵을 만들 때 정한 사용자 바인딩 파일 경로입니다(빈 값 = 저장하지 않는다).
+        hashed_string        _arrActionName[static_cast<size_t>( DebugKeyAction::Count )]; ///< `DebugKeyAction` 순서의 이름(맵을 만들 때 채운다)
+        hashed_string        _titleLayerName;                                              ///< 프레임마다 끄는 타이틀 레이어 이름(맵을 만들 때 채운다)
         uint8                _bBound : 1;
 
         SW_SUBSYSTEM_SLOT( DebugKeyActionsSubsystem, Required );
