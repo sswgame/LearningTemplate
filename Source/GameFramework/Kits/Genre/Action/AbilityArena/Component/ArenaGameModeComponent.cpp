@@ -532,14 +532,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ArenaGameMode.RestoredUnitNotSpawned", "[Arena] restored unit %# could not be spawned again - the replay leaves the recording here", restored._unitID );
             return;
         }
-        ArenaUnit& unit   = _listUnit.back();
-        unit._death       = restored._death;
-        GameObject* pBody = manager.resolveGameObject( unit._object ); // `spawnUnit` 이 몸을 보았다
-        // 모델 회전은 몸이 틱마다 바라보는 쪽에서 다시 적는다 — 쓰러진 몸은 다시 적지 않으므로 여기서 맞춘다.
-        MeshComponent*            pMesh  = pBody->getComponent<MeshComponent>();
-        const ArenaUnitComponent* pUnit  = pBody->getComponent<ArenaUnitComponent>();
-        const float3&             facing = pUnit->getFacing();
-        pMesh->setLocalRotation( float3{ 0.0f, MathUtil::atan2( facing._x, facing._z ), 0.0f } );
+        ArenaUnit& unit = _listUnit.back();
+        unit._death     = restored._death; // 모델 회전은 몸 상태(바라보는 쪽)를 입힐 때 몸이 맞춘다. 여기서는 아직 스폰 때의 중앙 쪽이다
         if ( restored._view.has_value() == false )
             return;
         ArenaUnitView view = *restored._view;
