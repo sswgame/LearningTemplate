@@ -4481,13 +4481,13 @@ msgctxt "EdVerb.Redo"
 msgid "Redo"
 msgstr "다시 실행"
 
+#: Source/Editor/Automation/TestRunnerPanel.cpp
 #: Source/Editor/Panels/BugReport/BugReportPanel.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 #: Source/Editor/Panels/Modules/ModulesPanel.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerInspectorTab.cpp
 #: Source/Editor/Panels/RenderTarget/RenderTargetPanel.cpp
 #: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
-#: Source/Editor/Automation/TestRunnerPanel.cpp
 msgctxt "EdVerb.Refresh"
 msgid "Refresh"
 msgstr "새로 고침"

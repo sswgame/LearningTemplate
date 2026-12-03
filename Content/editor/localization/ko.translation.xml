@@ -2149,7 +2149,8 @@
 		       sourceHash="5c09eded0f9462e8" />
 		<entry key="EditorInputMap.BundleFiles" text="이 묶음의 파일" sourceHash="9a8d01caebd983db" />
 		<entry key="EditorInputMap.BundleFilesTip"
-		       text="이 게임의 맵을 읽는 차례대로 보입니다. 키트 맵이 먼저, 그다음 게임 설정이 적은 맵이고, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다." />
+		       text="이 게임의 맵을 읽는 차례대로 보입니다. 키트 맵이 먼저, 그다음 게임 설정이 적은 맵이고, 맨 끝이 게임의 차이입니다. 저장하면 액션은 그것을 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다."
+		       sourceHash="f9189e0229293571" />
 		<entry key="EditorInputMap.CaptureInstruction"
 		       text="바인딩할 키, 키 조합 또는 게임패드 버튼을 누르거나 아래 버튼을 클릭합니다. Esc 는 취소입니다..."
 		       sourceHash="a33ae98350b8864d" />
