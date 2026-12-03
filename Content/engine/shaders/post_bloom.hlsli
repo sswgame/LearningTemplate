@@ -27,7 +27,7 @@ struct Bloom
     static float3 applyBright( float2 uv, float3 color );
     static float3 sampleBright( float2 uv, float2 texel, bool bDownsampled );
     static float3 sampleFlareBright( float2 uv, float2 texel, bool bDownsampled );
-    static float computeLensWeight( float2 uv, float sharpness );
+    static float  computeLensWeight( float2 uv, float sharpness );
     static float3 computeLensFlare( float2 uv, float2 texel, bool bDownsampled );
     static float3 applyDirt( float2 uv, float3 bloom );
 };

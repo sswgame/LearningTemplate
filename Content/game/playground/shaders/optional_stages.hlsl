@@ -3,7 +3,7 @@
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     return float4( PassTexture::sampleSource( input._uv ).rgb, 1.0f );
 }

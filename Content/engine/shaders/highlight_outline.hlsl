@@ -116,7 +116,7 @@ PSOutput PSMain( PSInput input )
     return output;
 }
 #else
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     #if defined( SW_HIGHLIGHT_OCCLUDED_PASS )
     const float4 color = input._color;

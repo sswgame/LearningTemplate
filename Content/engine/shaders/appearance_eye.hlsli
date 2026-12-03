@@ -19,6 +19,8 @@
 #ifndef SW_ENGINE_APPEARANCEEYE_HLSLI
 #define SW_ENGINE_APPEARANCEEYE_HLSLI
 
+#include "appearance_pattern.hlsli" // 홍채 섬유 노이즈(AppearanceNoise)
+
 static const float kEyePupilAlbedo   = 0.01f; // 동공은 거의 빛을 돌려보내지 않는다(망막의 흡수)
 static const float kEyeIrisConcavity = 0.5f;  // 홍채 가장자리에서 홍채 면이 안쪽으로 기우는 기울기(오목한 얕은 그릇)
 

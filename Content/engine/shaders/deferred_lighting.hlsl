@@ -15,8 +15,8 @@
 #else
     #error "SW_DEFERRED_TILE_CLASS has no lobe selection - add its branch here (deferred_tile_class.hlsli)"
 #endif
-#include "lighting.hlsli"
 #include "fullscreen.hlsli"
+#include "lighting.hlsli"
 
 /**
  * deferred_lighting.hlsl — G버퍼를 읽어 씬의 모든 라이트로 셰이딩하는 풀스크린 패스.
@@ -118,7 +118,7 @@ PSInput VSTile( uint vertexID : SV_VertexID, uint instanceID : SV_InstanceID )
 }
 #endif
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float4 albedoSample = PassTexture::sampleAlbedo( input._uv );
     const float3 albedo       = albedoSample.rgb;

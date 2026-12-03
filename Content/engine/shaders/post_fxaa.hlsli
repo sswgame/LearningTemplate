@@ -15,9 +15,9 @@
 
 struct Fxaa
 {
-    static float computeLuma( float3 rgb, float hdrExposure );
+    static float  computeLuma( float3 rgb, float hdrExposure );
     static float3 sampleColor( float2 uv, float2 sourceTexel, bool bLensSource );
-    static float sampleLuma( float2 uv, float2 sourceTexel, float hdrExposure, bool bLensSource );
+    static float  sampleLuma( float2 uv, float2 sourceTexel, float hdrExposure, bool bLensSource );
     static float3 apply( float2 uv, float2 sourceTexel, float3 center, float hdrExposure, bool bLensSource );
 };
 

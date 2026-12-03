@@ -1,5 +1,5 @@
-#include "lighting.hlsli"
 #include "fullscreen.hlsli"
+#include "lighting.hlsli"
 
 /**
  * contact_shadow.hlsl — 접촉 그림자 패스(RenderPassKind::ContactShadow).
@@ -80,7 +80,7 @@ static float ContactShadow::traceLight( float3 worldPosition, float viewDepth, f
     return lit;
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float  device        = PassTexture::sampleDepthPoint( input._uv ).r;
     const float3 worldPosition = Transform::computeWorldPositionFromDepth( input._uv, device );

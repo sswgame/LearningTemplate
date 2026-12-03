@@ -213,12 +213,12 @@ struct VertexContext
 #endif
 
     // 정점 진입점의 단계(material_shader_main.hlsli). 패스 · 기능 스위치마다 다른 정의를 파일 수준 `#if` 가 고른다 — 진입점 본문에는 `#if` 가 없다.
-    void load( MaterialVertexInput input, uint instanceSlot, uint vertexID, out float4 outWorldPosition ); // 입력 · 인스턴스 · 변형 정점으로 문맥을 채운다(두 VSMain 이 함께 쓴다)
-    void readMaterial();                                                                                   // 정점에서 읽는 셰이더만 읽는다
-    float4 applyWorldPositionOffset( float4 worldPosition );                                               // 위치 오프셋 훅(MATERIAL_VERTEX_DEFORM)
-    static float4 computePreviousWorldPosition( VertexContext context, uint instanceSlot );                // 화면 속도의 지난 월드 위치(지난 행렬 · 정점 · 시간으로 훅을 다시 푼다)
-    float4 computeClipPosition( inout float4 inoutWorldPosition );                                         // 오프셋 · 외곽선을 더하고 클립 위치를 만든다
-    static float4 excludeFromDepthPass( float4 clipPosition );                                             // 깊이 패스에서 그리지 않을 배치(그림자를 끈 머티리얼)를 뺀다
+    void          load( MaterialVertexInput input, uint instanceSlot, uint vertexID, out float4 outWorldPosition ); // 입력 · 인스턴스 · 변형 정점으로 문맥을 채운다(두 VSMain 이 함께 쓴다)
+    void          readMaterial();                                                                                   // 정점에서 읽는 셰이더만 읽는다
+    float4        applyWorldPositionOffset( float4 worldPosition );                                                 // 위치 오프셋 훅(MATERIAL_VERTEX_DEFORM)
+    static float4 computePreviousWorldPosition( VertexContext context, uint instanceSlot );                         // 화면 속도의 지난 월드 위치(지난 행렬 · 정점 · 시간으로 훅을 다시 푼다)
+    float4        computeClipPosition( inout float4 inoutWorldPosition );                                           // 오프셋 · 외곽선을 더하고 클립 위치를 만든다
+    static float4 excludeFromDepthPass( float4 clipPosition );                                                      // 깊이 패스에서 그리지 않을 배치(그림자를 끈 머티리얼)를 뺀다
 };
 
 #if defined( SW_PASS_MESH_OUTLINE )
@@ -256,14 +256,14 @@ struct MaterialInterpolants
 
         // 정점 진입점이 칸을 채우는 단계와 픽셀 진입점의 본문(material_shader_main.hlsli). 패스 · 기능 스위치에 맞는 정의만 있다.
         void
-        storeVaryings( VertexContext context, float4 vertexWorldPosition, float4 vertexClipPosition );
-    void storeTangent( VertexContext context );
-    void storeMaterialIndex( VertexContext context );
-    void storeUserVaryings( VertexContext context, float4 vertexClipPosition );
-    void storeVelocity( VertexContext context, uint instanceSlot, float4 vertexClipPosition ); // 화면 속도의 이번 · 지난 클립 위치
-    float2 computeSurfaceVelocity();                                                           // 픽셀 단계 — 보간한 두 위치로 구한 화면 속도(PixelContext::_surfaceVelocity)
-    SurfaceOutput shadePixel( bool bFrontFace );                                               // 본 패스 · G버퍼
-    void shadeDepthPixel( bool bFrontFace );                                                   // 깊이 패스
+                  storeVaryings( VertexContext context, float4 vertexWorldPosition, float4 vertexClipPosition );
+    void          storeTangent( VertexContext context );
+    void          storeMaterialIndex( VertexContext context );
+    void          storeUserVaryings( VertexContext context, float4 vertexClipPosition );
+    void          storeVelocity( VertexContext context, uint instanceSlot, float4 vertexClipPosition ); // 화면 속도의 이번 · 지난 클립 위치
+    float2        computeSurfaceVelocity();                                                             // 픽셀 단계 — 보간한 두 위치로 구한 화면 속도(PixelContext::_surfaceVelocity)
+    SurfaceOutput shadePixel( bool bFrontFace );                                                        // 본 패스 · G버퍼
+    void          shadeDepthPixel( bool bFrontFace );                                                   // 깊이 패스
 };
 
 /**
@@ -284,13 +284,13 @@ struct MaterialSurface
     float _occlusion;
 #endif
 
-    void setAlphaCutoff( float cutoff );       // 알파 컷오프 머티리얼만 컷오프를 싣는다(아니면 아무것도 하지 않는다)
-    void applyAlphaCutoff();                   // 알파 컷오프 머티리얼만 오린다(아니면 아무것도 하지 않는다)
-    void setOcclusion( float occlusion );      // 가림 셰이더만 싣는다(아니면 아무것도 하지 않는다)
-    float getOcclusion();                      // 가림 셰이더가 실은 값, 아니면 1
-    void applyDBuffer( float2 pixelPosition ); // DBuffer 데칼을 받는 패스(G버퍼 · 포워드 불투명)만 섞는다(아니면 아무것도 하지 않는다 — material_shader_main.hlsli)
-    void applyWeather( float3 worldPosition ); // 날씨(젖음 · 눈)를 받는 표면만 얹는다(받지 않는 조합은 material_shader_main.hlsli)
-    void applySpecularAntiAliasing();          // 노멀의 화면 미분으로 거칠기를 올린다(픽셀 단계 본 패스 · G버퍼만 부른다 — material_shader_main.hlsli)
+    void  setAlphaCutoff( float cutoff );       // 알파 컷오프 머티리얼만 컷오프를 싣는다(아니면 아무것도 하지 않는다)
+    void  applyAlphaCutoff();                   // 알파 컷오프 머티리얼만 오린다(아니면 아무것도 하지 않는다)
+    void  setOcclusion( float occlusion );      // 가림 셰이더만 싣는다(아니면 아무것도 하지 않는다)
+    float getOcclusion();                       // 가림 셰이더가 실은 값, 아니면 1
+    void  applyDBuffer( float2 pixelPosition ); // DBuffer 데칼을 받는 패스(G버퍼 · 포워드 불투명)만 섞는다(아니면 아무것도 하지 않는다 — material_shader_main.hlsli)
+    void  applyWeather( float3 worldPosition ); // 날씨(젖음 · 눈)를 받는 표면만 얹는다(받지 않는 조합은 material_shader_main.hlsli)
+    void  applySpecularAntiAliasing();          // 노멀의 화면 미분으로 거칠기를 올린다(픽셀 단계 본 패스 · G버퍼만 부른다 — material_shader_main.hlsli)
 };
 
 #if defined( SW_MATERIAL_OCCLUSION )
@@ -344,15 +344,15 @@ struct PixelContext
     uint   _lodEntry;         ///< 보기 모드 LODLevel · LODFade 의 가시 항목(SW_LODDEBUG_READ). storeSurface 가 SurfaceShading::_lodEntry 로 넘긴다
 
     static PixelContext make( MaterialInterpolants input, bool bFrontFace );
-    void fillPixelValues( inout SurfaceShading inoutShading );  // 픽셀 값(화면 속도 · LOD 항목)을 출력에 실을 셰이딩 값에 옮긴다
-    static float3 faceNormal( float3 normal, bool bFrontFace ); // 양면 머티리얼의 뒷면은 노멀을 뒤집는다
-    void copyTangent( MaterialInterpolants input );
-    void readMaterial( MaterialInterpolants input );           // 픽셀에서 읽는 셰이더만 읽는다
-    void addEmissive( inout float3 inoutLit );                 // SW_MATERIAL_EMISSIVE 의 단계(포워드 빛 · G버퍼 셰이딩 값)
-    static uint getShadingModel();                             // G버퍼에 적을 셰이딩 모델 번호
-    SurfaceShading makeShading( MaterialSurface surface );     // G버퍼에 적을 셰이딩 값(SW_MATERIAL_CUSTOM_SHADING 이면 훅)
-    float4 computeSelectedLighting( MaterialSurface surface ); // 조명 훅의 선택(훅 정의 · 기본 PBR · 조명 없음)을 푼다
-    SurfaceOutput storeSurface( MaterialSurface surface );     // 패스가 원하는 출력(포워드 색 · G버퍼 셋)으로 낸다
+    void                fillPixelValues( inout SurfaceShading inoutShading ); // 픽셀 값(화면 속도 · LOD 항목)을 출력에 실을 셰이딩 값에 옮긴다
+    static float3       faceNormal( float3 normal, bool bFrontFace );         // 양면 머티리얼의 뒷면은 노멀을 뒤집는다
+    void                copyTangent( MaterialInterpolants input );
+    void                readMaterial( MaterialInterpolants input );         // 픽셀에서 읽는 셰이더만 읽는다
+    void                addEmissive( inout float3 inoutLit );               // SW_MATERIAL_EMISSIVE 의 단계(포워드 빛 · G버퍼 셰이딩 값)
+    static uint         getShadingModel();                                  // G버퍼에 적을 셰이딩 모델 번호
+    SurfaceShading      makeShading( MaterialSurface surface );             // G버퍼에 적을 셰이딩 값(SW_MATERIAL_CUSTOM_SHADING 이면 훅)
+    float4              computeSelectedLighting( MaterialSurface surface ); // 조명 훅의 선택(훅 정의 · 기본 PBR · 조명 없음)을 푼다
+    SurfaceOutput       storeSurface( MaterialSurface surface );            // 패스가 원하는 출력(포워드 색 · G버퍼 셋)으로 낸다
 };
 
 #endif // SW_ENGINE_MATERIALSHADER_HLSLI

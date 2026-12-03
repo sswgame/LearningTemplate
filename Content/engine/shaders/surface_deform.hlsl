@@ -46,8 +46,8 @@ struct MaterialVaryings
     nointerpolation float2 _surface : TEXCOORD9; // x 거칠기, y 금속도
     nointerpolation uint   _albedoMap : TEXCOORD10;
 };
-#include "material_shader.hlsli"
 #include "material_functions.hlsli"
+#include "material_shader.hlsli"
 
 /** @brief 월드 위치 오프셋 — 변형 높이만큼 정점을 내린다(y 만). 그림자 패스도 같은 층을 읽어 같은 자리를 만든다. */
 float3 computeWorldPositionOffset( VertexContext context )

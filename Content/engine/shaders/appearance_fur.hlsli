@@ -12,6 +12,8 @@
 #ifndef SW_ENGINE_APPEARANCEFUR_HLSLI
 #define SW_ENGINE_APPEARANCEFUR_HLSLI
 
+#include "appearance_pattern.hlsli" // 가닥 자리 해시(AppearanceNoise)
+
 struct AppearanceFur
 {
     static void apply( inout AppearanceSurface surface, PixelContext context );

@@ -26,7 +26,7 @@ static const uint kSceneRefractionBlurTapCount = 12u;
 
 struct SceneRefraction
 {
-    static bool isAvailable();                                                     // 이 파이프라인이 장면 색 사본을 걸었는지(패스 상수라 분기가 고르다)
+    static bool   isAvailable();                                                   // 이 파이프라인이 장면 색 사본을 걸었는지(패스 상수라 분기가 고르다)
     static float2 computeScreenUv( float3 worldPosition );                         // Transform::computeWorldPositionFromDepth 의 역
     static float2 resolveUv( float2 screenUv, float2 offsetUv, float pixelDepth ); // 비껴 읽은 자리가 면 앞의 물체면 제자리
     static float3 sampleColor( float2 uv, float blurRadiusUv );                    // 사본 색(흐림 반경 0 이면 한 탭)

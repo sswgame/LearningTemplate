@@ -1,6 +1,6 @@
 #include "binding.hlsli"
-#include "hash.hlsli"
 #include "fullscreen.hlsli"
+#include "hash.hlsli"
 
 /**
  * volumetric_clouds.hlsl — 볼륨 구름 패스(RenderPassKind::VolumetricClouds).
@@ -45,15 +45,15 @@ static const float kCloudMinHistoryWeight   = 0.05f; // 쓸 수 있는 기록 �
 /** @brief 볼륨 구름의 밀도 · 빛 · 기록 읽기 묶음입니다. */
 struct VolumetricClouds
 {
-    static float hashCell( int3 cell );
-    static float computeNoise( float3 position, uint octaveCount );
-    static float computeDensity( float3 positionKm, bool bErodeEdge );
-    static float computeSunOpticalDepth( float3 positionKm, float3 toSun );
-    static float computePhase( float cosine, float anisotropyScale );
-    static float computeSunScattering( float arrOctavePhase[kCloudMaxScatterOctaves], uint octaveCount, float opticalDepth );
+    static float  hashCell( int3 cell );
+    static float  computeNoise( float3 position, uint octaveCount );
+    static float  computeDensity( float3 positionKm, bool bErodeEdge );
+    static float  computeSunOpticalDepth( float3 positionKm, float3 toSun );
+    static float  computePhase( float cosine, float anisotropyScale );
+    static float  computeSunScattering( float arrOctavePhase[kCloudMaxScatterOctaves], uint octaveCount, float opticalDepth );
     static float3 computeAmbient( float3 positionKm );
     static float3 computeViewDirection( float2 uv );
-    static bool isSkyVisible( int2 texel );
+    static bool   isSkyVisible( int2 texel );
     static float4 marchLayer( float3 direction, float3 toSun, float stepOffset );
     static float4 loadHistory( float3 direction, out float outWeight );
 };
@@ -268,7 +268,7 @@ static float4 VolumetricClouds::loadHistory( float3 direction, out float outWeig
 static const uint  kCloudShadowStepCount = 16u;
 static const float kCloudShadowMaxPathKm = 12.0f; // 낮은 해에서 층을 비스듬히 지나는 길이의 상한
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 lightTravel   = g_KeyLightDirIntensity.xyz;
     const float  travelLength  = length( lightTravel );
@@ -290,7 +290,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
     return float4( transmittance, 0.0f, 0.0f, 1.0f );
 }
 #else
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 저해상도 텍셀 하나의 UV 크기 — 흐름 갈래 밖에서 잰다(미분).
     const float2 texelUv = float2( abs( ddx( input._uv.x ) ), abs( ddy( input._uv.y ) ) );

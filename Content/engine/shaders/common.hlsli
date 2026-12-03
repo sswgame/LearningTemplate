@@ -150,9 +150,13 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 
 // ------------------------------------------------------------------------------
 // 3-2) 컴퓨트 진입점 스레드 그룹 — `[numthreads( x, y, z )]` 대신 쓴다. 맨 속성은 clang-format 이 다음 줄의 진입점 함수와
-//      한 줄로 붙이고, 매크로는 Content/.clang-format 의 StatementMacros 가 한 문장으로 읽어 제 줄에 둔다.
+//      한 줄로 붙이고, 매크로는 루트 .clang-format 의 StatementMacros 가 한 문장으로 읽어 제 줄에 둔다.
 // ------------------------------------------------------------------------------
 #define SW_NUMTHREADS( x, y, z ) [numthreads( x, y, z )]
+
+// 함수 반환값 시맨틱 — `float4 PSMain( … ) : SV_TARGET` 대신 `float4 PSMain( … ) SW_RETURN_SEMANTIC( SV_TARGET )` 로 쓴다.
+// clang-format 은 셰이더를 C++ 로 읽어 `) :` 를 생성자 초기화 목록으로 보고 다음 줄로 민다. 루트 .clang-format 의 AttributeMacros 에 올려 제자리에 둔다.
+#define SW_RETURN_SEMANTIC( semantic ) : semantic
 
 // ------------------------------------------------------------------------------
 // 3-3) RW 버퍼 배리어 — 그룹의 모든 스레드가 모이고, 그 앞의 RW 버퍼 쓰기를 그 뒤의 같은 그룹 스레드가 본다. `DeviceMemoryBarrierWithGroupSync` 대신 쓴다:
@@ -172,7 +176,7 @@ void storageBarrierWithGroupSync()
     #define SW_STORAGE_BARRIER_WITH_GROUP_SYNC DeviceMemoryBarrierWithGroupSync // FXC 는 인자 없는 함수형 매크로를 받지 않아 이름만 바꾼다
 #endif
 
-// 반복 · 분기 힌트 — 맨 `[unroll]` 은 clang-format 이 다음 문장과 붙이므로 속성 매크로로 쓴다(Content/.clang-format 의 AttributeMacros).
+// 반복 · 분기 힌트 — 맨 `[unroll]` 은 clang-format 이 다음 문장과 붙이므로 속성 매크로로 쓴다(루트 .clang-format 의 AttributeMacros).
 #define SW_UNROLL    [unroll]
 #define SW_LOOP      [loop]
 #define SW_BRANCH    [branch]
@@ -215,8 +219,8 @@ void storageBarrierWithGroupSync()
 #define SW_ENGINE_TEXTURE( ordinal ) SW_CAT( g_SwEngineTex, ordinal )
 #if defined( SW_COMBINED_SAMPLER_SLOTS )
     #define SW_ENGINE_SAMPLER( ordinal ) SW_CAT( SW_ENGINE_TEXTURE( ordinal ), Sampler )
-    #define SW_DECLARE_ENGINE_TEXTURE( ordinal )                                                                                                                                                          \
-        [[vk::combinedImageSampler]] [[vk::binding( SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ), 0 )]] Texture2D SW_ENGINE_TEXTURE( ordinal ) : register( SW_CAT( t, SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ) ) ); \
+    #define SW_DECLARE_ENGINE_TEXTURE( ordinal )                                                                                                                                                             \
+        [[vk::combinedImageSampler]] [[vk::binding( SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ), 0 )]] Texture2D    SW_ENGINE_TEXTURE( ordinal ) : register( SW_CAT( t, SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ) ) ); \
         [[vk::combinedImageSampler]] [[vk::binding( SW_CAT( SW_SLOT_ENGINE_TEX, ordinal ), 0 )]] SamplerState SW_ENGINE_SAMPLER( ordinal ) : register( SW_CAT( s, ordinal ) )
 #else
     #define SW_ENGINE_SAMPLER( ordinal ) SW_CAT( g_SwSampler, SW_ENGINE_TEXTURE_SAMPLER )
@@ -245,9 +249,9 @@ static const float kGoldenAngle = SW_GOLDEN_ANGLE;
 /** @brief 여러 셰이더가 함께 쓰는 순수 함수(상태 · 리소스 없음). 같은 식을 셰이더마다 두지 않는다. */
 struct CommonMath
 {
-    static float computeLuminance( float3 linearColor );
-    static float computeBitangentSign( float tangentW );
-    static float computeInterleavedGradientNoise( float2 pixel );
+    static float  computeLuminance( float3 linearColor );
+    static float  computeBitangentSign( float tangentW );
+    static float  computeInterleavedGradientNoise( float2 pixel );
     static float3 encodeSRGB( float3 linearColor );
     static float3 decodeSRGB( float3 encoded );
     static float4 toGammaSpaceTexel( float4 texel, bool bLinearTexel );

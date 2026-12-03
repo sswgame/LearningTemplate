@@ -25,10 +25,10 @@ static const float kSurfaceDeformPuddleDepth = 0.02f;
 /** @brief 표면 변형 층 읽기입니다(파일 머리말 참고). */
 struct SurfaceDeformLayer
 {
-    static bool isBound();
-    static float sampleHeight( float2 worldXZ );
-    static float sampleWetness( float2 worldXZ );
-    static float computePuddleFill( float2 worldXZ, float wetness );
+    static bool   isBound();
+    static float  sampleHeight( float2 worldXZ );
+    static float  sampleWetness( float2 worldXZ );
+    static float  computePuddleFill( float2 worldXZ, float wetness );
     static float3 tiltNormal( float3 normal, float2 worldXZ );
 };
 

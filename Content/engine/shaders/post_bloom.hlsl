@@ -3,7 +3,6 @@
 #endif
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
-
 #include "post_bloom.hlsli"
 #if defined( SW_POST_FXAA )
     #include "post_fxaa.hlsli"
@@ -49,26 +48,26 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     PostCompute::storeOutput( outputTexel, float4( Bloom::computeBrightFromBlurWith( blur, PostCompute::getParams() ), 1.0f ) );
 }
 #elif defined( SW_PASS_BLOOM_DOWNSAMPLE ) && defined( SW_BLOOM_PYRAMID_DOWN )
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 피라미드 다운 단계(XML 퍼뮤테이션). 문턱은 첫 단계에서 이미 걸렀다.
     return float4( Bloom::computePyramidDown( input._uv ), 1.0f );
 }
 #elif defined( SW_PASS_BLOOM_DOWNSAMPLE )
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 피라미드 첫 단계(BloomDownsample). 낮춘 해상도 출력에 밝은 부분만 낸다. 원본은 원래 해상도라 g_SourceTexel 이 원본 텍셀이다.
     // 블룸이 꺼진 뷰에서는 읽는 패스가 없어 이 패스를 기록하지 않는다(FrameViewResources::applyViewPassSelection).
     return float4( Bloom::computeBrightDownsampled( input._uv, g_SourceTexel.xy ), 1.0f );
 }
 #elif defined( SW_PASS_BLOOM_UPSAMPLE )
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 피라미드 업 단계. 블렌드(Premultiplied)가 이 단계의 다운 결과와 산란만큼 섞는다.
     return Bloom::computePyramidUp( input._uv );
 }
 #else
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 본문은 post_bloom.hlsli 하나다 — 합친 체인(post_chain.hlsl)과 **같은 코드**를 쓴다.
     // 블룸은 원본을 텍셀 반 칸 비켜 읽는다 — 원본(반해상도일 수 있다)의 텍셀이다(g_SourceTexel).

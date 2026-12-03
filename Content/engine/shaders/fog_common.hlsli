@@ -21,11 +21,11 @@ static const float kFogTinyRate      = 1.0e-8f;               // 나눗셈 보�
 
 struct FogMath
 {
-    static float computeDensityAt( float4 colorDensity, float4 heightParams, float height );
-    static float computeOpticalDepth( float4 colorDensity, float4 heightParams, float3 origin, float3 direction, float startDistance, float endDistance );
-    static float computeSlicePosition( float distance, float farDistance );
-    static float computeBoundaryDistance( float boundary, float farDistance );
-    static float computePhase( float cosine, float anisotropy );
+    static float  computeDensityAt( float4 colorDensity, float4 heightParams, float height );
+    static float  computeOpticalDepth( float4 colorDensity, float4 heightParams, float3 origin, float3 direction, float startDistance, float endDistance );
+    static float  computeSlicePosition( float distance, float farDistance );
+    static float  computeBoundaryDistance( float boundary, float farDistance );
+    static float  computePhase( float cosine, float anisotropy );
     static float2 computeAtlasUv( float2 screenUv, uint slice );
 };
 

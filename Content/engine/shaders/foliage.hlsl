@@ -13,9 +13,9 @@
  * 빛 행렬, 깊이 프리패스(SW_PASS_DEPTH_PREPASS)는 카메라 행렬이다(RenderPassKindInfo::usesMaterialShaderForDepth).
  * 풀(grass.material)은 MATERIAL_SHADOW_CAST_OFF 로 그림자를 끈다(그림자 패스에서 shadow_depth.hlsl 이 뺀다).
  */
-#include "lighting.hlsli"
 #include "foliage_common.hlsli"
 #include "hash.hlsli"
+#include "lighting.hlsli"
 
 // foliage.material · grass.material 의 프로퍼티와 같은 이름 · 타입이다.
 SW_MATERIAL_BEGIN

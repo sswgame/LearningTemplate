@@ -103,7 +103,7 @@ CPP_TEXT_SUFFIXES: tuple[str, ...] = (".h", ".hpp", ".inl", ".cpp")           # 
 ENGINE_CPP_SUFFIXES: tuple[str, ...] = (".h", ".cpp", ".inl")                # 엔진 코드의 꼴(서드파티 `.hpp` · 표 `.xxx` 는 뺀다) — 모양 · 이름 린트가 본다
 CPP_PAIR_SUFFIXES: tuple[str, ...] = (".h", ".cpp")                           # 주 형식 한 쌍(파일 = 형식)
 #: 셰이더 소스 확장자 — 셰이더를 고르는 스크립트는 모두 이것을 쓴다(파일마다 튜플을 따로 두면 갈라진다).
-#: clang-format 은 C++ 와 함께 이것도 건다(셰이더만의 설정은 `Content/.clang-format`).
+#: clang-format 은 C++ 와 함께 이것도 건다(설정은 루트 `.clang-format` 하나, 셰이더 구문은 그 안의 매크로 이름).
 SHADER_SOURCE_EXTENSIONS: set[str] = {".hlsl", ".hlsli"}
 
 # =============================================================================

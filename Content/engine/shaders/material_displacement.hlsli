@@ -71,16 +71,16 @@ struct DisplacementPatchConstants
 /** @brief 변위의 식(C++ 짝 MaterialDisplacement). */
 struct Displacement
 {
-    static float computeEdgeFactor( float3 position0, float3 position1, float viewDepth0, float viewDepth1, float density, float maxFactor );
-    static float computeOffset( float height, float scale, float midLevel );
-    static float computeEdgeHeightMipLevel( float2 uvA, float2 uvB, float edgeFactor, float2 textureSize );
-    static float computeVertexHeightMipLevel( float viewDepth, float2 meanEdge, float density, float maxFactor, float2 textureSize );
-    static float blendEdgeHeightMipLevels( float3 barycentric, float edgeMip0, float edgeMip1, float edgeMip2, float3 vertexMip );
-    static void computeUVTangentFrame( float3 position0, float3 position1, float3 position2, float2 uv0, float2 uv1, float2 uv2, out float3 outTangent, out float3 outBitangent );
-    static float readSeamCode( float tangentW );
-    static float computeEdgeSeam( float seamCodeA, float seamCodeB );
-    static float computeSeamFade( float3 barycentric, float3 seam, float3 edgeSeam, float edgeFactor0, float edgeFactor1, float edgeFactor2 );
-    static float blendEdges( float3 barycentric, float edge0, float edge1, float edge2 );
+    static float  computeEdgeFactor( float3 position0, float3 position1, float viewDepth0, float viewDepth1, float density, float maxFactor );
+    static float  computeOffset( float height, float scale, float midLevel );
+    static float  computeEdgeHeightMipLevel( float2 uvA, float2 uvB, float edgeFactor, float2 textureSize );
+    static float  computeVertexHeightMipLevel( float viewDepth, float2 meanEdge, float density, float maxFactor, float2 textureSize );
+    static float  blendEdgeHeightMipLevels( float3 barycentric, float edgeMip0, float edgeMip1, float edgeMip2, float3 vertexMip );
+    static void   computeUVTangentFrame( float3 position0, float3 position1, float3 position2, float2 uv0, float2 uv1, float2 uv2, out float3 outTangent, out float3 outBitangent );
+    static float  readSeamCode( float tangentW );
+    static float  computeEdgeSeam( float seamCodeA, float seamCodeB );
+    static float  computeSeamFade( float3 barycentric, float3 seam, float3 edgeSeam, float edgeFactor0, float edgeFactor1, float edgeFactor2 );
+    static float  blendEdges( float3 barycentric, float edge0, float edge1, float edge2 );
     static float3 computeDisplacementNormal( float3 normal, float3 tangent, float3 bitangent, float heightSlopeU, float heightSlopeV, float scale );
 };
 

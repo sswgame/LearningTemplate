@@ -16,13 +16,13 @@
  */
 struct LightGrid
 {
-    static uint computeTile( float ndc, uint dimension );
+    static uint  computeTile( float ndc, uint dimension );
     static float computeSlicePosition( float depth, bool bPerspective, float nearDepth, float sliceScale );
-    static uint computeLightCount();
-    static uint loadWord( uint wordIndex );
-    static bool hasGrid();
-    static uint computeCluster( float3 worldPosition );
-    static uint computeVisitCount( float3 worldPosition );
+    static uint  computeLightCount();
+    static uint  loadWord( uint wordIndex );
+    static bool  hasGrid();
+    static uint  computeCluster( float3 worldPosition );
+    static uint  computeVisitCount( float3 worldPosition );
 };
 
 /** @brief NDC 한 축의 값을 칸 번호로 바꿉니다(양 끝은 자른다). */

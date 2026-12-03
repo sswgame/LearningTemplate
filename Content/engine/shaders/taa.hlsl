@@ -88,7 +88,7 @@ static float3 TemporalAA::clipToBox( float3 history, float3 boxMin, float3 boxMa
     return ( maxRatio > 1.0f ) ? center + offset / maxRatio : history;
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 업스케일이면 출력 픽셀 중심을 렌더 픽셀 단위로 잰다. 래스터는 투영을 g_TemporalJitter 만큼 옮겨 그렸다 — 렌더 픽셀 중심 c 는 지터 없는 장면의 c − 지터 자리를 보였다.
     const bool   bUpscale    = g_TemporalUpscale.x > 0.5f;

@@ -62,10 +62,10 @@ struct LightExtension
     float3 _forwardAxis;      // 빛의 로컬 +Z(월드) — 점광 쿠키의 가운데 · IES 수직각 0°
 
     static LightExtension load( float typeSlot, float linkSlot );
-    bool affectsChannels( uint receiverChannels );
-    float3 sampleSpotCookie( float3 lightPosition, float3 lightDirection, float cosOuter, float3 worldPosition );
-    float3 samplePointCookie( float3 lightPosition, float3 worldPosition );
-    float3 toLightLocal( float3 direction );
+    bool                  affectsChannels( uint receiverChannels );
+    float3                sampleSpotCookie( float3 lightPosition, float3 lightDirection, float cosOuter, float3 worldPosition );
+    float3                samplePointCookie( float3 lightPosition, float3 worldPosition );
+    float3                toLightLocal( float3 direction );
 };
 
 /** @brief 쿠키 아틀라스(패스 역할 `LightCookieAtlas`) 읽기 — 2D 빛과 3D 빛이 같은 칸 배치를 읽는다(C++ LightCookieAtlas::computeCellRect). */
@@ -183,7 +183,7 @@ SW_DECLARE_STRUCTURED_BUFFER( float4, g_SwLightProbes, SW_SLOT_LIGHT_PROBE_SRV )
 struct Shadow
 {
     static float filterAtlas( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, bool bClamp, float2 clampMin, float2 clampMax );
-    static bool usesSoftFilter();
+    static bool  usesSoftFilter();
     static float findBlockerDepth( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float searchTexels, out bool outFound );
     static float filterDisk( uint atlasIndex, uint atlasSlot, float2 uv, float depth, float texelUv, float2 clampMin, float2 clampMax, float radiusTexels );
     static float linearizePerspectiveDepth( float ndcDepth, float nearPlane, float farPlane );
@@ -225,7 +225,7 @@ struct ReflectionProbe
  */
 struct SkyLight
 {
-    static bool isEnabled();
+    static bool   isEnabled();
     static float3 sampleSpecular( float3 direction, float roughness );
     static float3 sampleDiffuse( float3 normal );
 };
@@ -241,7 +241,7 @@ struct RectLight
     static float3 integrateEdge( float3 from, float3 to );
     static float3 integrateQuad( float3 corner0, float3 corner1, float3 corner2, float3 corner3 );
     static float3 applyInverseMatrix( float4 inverseMatrix, float3 vec );
-    static void loadTable( uint firstElement, float roughness, float normalDotView, out float4 outInverseMatrix, out float4 outAmplitude );
+    static void   loadTable( uint firstElement, float roughness, float normalDotView, out float4 outInverseMatrix, out float4 outAmplitude );
 };
 
 /**
@@ -1029,7 +1029,7 @@ struct LightCursor
     uint _receiverChannels; // 받는 쪽 조명 채널 비트. 채널이 겹치지 않는 빛은 조명 식이 받지 않는 원소로 낸다
 
     static LightCursor begin( float3 worldPosition, uint receiverChannels );
-    bool next( out LightData outLight ); // 커서를 한 칸 옮긴다(멤버를 고친다)
+    bool               next( out LightData outLight ); // 커서를 한 칸 옮긴다(멤버를 고친다)
 };
 
 /**
@@ -1108,9 +1108,9 @@ struct SurfacePBR
     float  _alpha;         // GGX α = 거칠기²
 
     static SurfacePBR make( float3 baseColor, float roughness, float metallic );
-    float3 evaluateSpecular( float3 normal, float3 toView, float3 toLight, float normalDotLight, float normalDotView );
-    float3 computeEnvironmentSpecular( float normalDotView );
-    float3 computeEnergyCompensation(); // 다중 산란 배율(ShadingMath::computeMultipleScatteringCompensation). 빛 반사와 환경 반사에 함께 곱한다
+    float3            evaluateSpecular( float3 normal, float3 toView, float3 toLight, float normalDotLight, float normalDotView );
+    float3            computeEnvironmentSpecular( float normalDotView );
+    float3            computeEnergyCompensation(); // 다중 산란 배율(ShadingMath::computeMultipleScatteringCompensation). 빛 반사와 환경 반사에 함께 곱한다
 };
 
 static SurfacePBR SurfacePBR::make( float3 baseColor, float roughness, float metallic )
@@ -1184,16 +1184,16 @@ struct SurfaceBRDF
     float3     _bentNormal;    ///< 가리지 않은 방향의 평균(GTAO). 간접 확산을 읽는 방향과 반사 가림의 가시 원뿔 축이다. 기본은 노멀
 
     static SurfaceBRDF makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic );
-    bool receivesLight( float normalDotLight );                                      // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
-    float3 evaluateLight( float3 toLight, float normalDotLight );                    // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
-    float3 getAmbientDiffuseColor();                                                 // 앰비언트 · 라이트 프로브가 곱하는 확산색
-    float3 computeEnvironmentSpecular();                                             // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
-    float getReflectionRoughness();                                                  // 반사 프로브 단계를 고르는 거칠기(바탕층)
-    float3 getReflectionDirection();                                                 // 반사 프로브를 읽는 방향(바탕층)
-    bool hasCoatLayer();                                                             // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
-    float3 computeCoatEnvironmentSpecular();                                         // 코트층의 반사 비율(코트 없으면 0)
-    float getCoatReflectionRoughness();                                              // 코트층의 반사 프로브 거칠기
-    float3 shadeLights( float3 worldPosition, float shadow, uint receiverChannels ); // 모든 빛 — 아래 한 벌. receiverChannels 는 받는 쪽 조명 채널(LightCursor)
+    bool               receivesLight( float normalDotLight );                                    // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
+    float3             evaluateLight( float3 toLight, float normalDotLight );                    // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
+    float3             getAmbientDiffuseColor();                                                 // 앰비언트 · 라이트 프로브가 곱하는 확산색
+    float3             computeEnvironmentSpecular();                                             // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
+    float              getReflectionRoughness();                                                 // 반사 프로브 단계를 고르는 거칠기(바탕층)
+    float3             getReflectionDirection();                                                 // 반사 프로브를 읽는 방향(바탕층)
+    bool               hasCoatLayer();                                                           // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
+    float3             computeCoatEnvironmentSpecular();                                         // 코트층의 반사 비율(코트 없으면 0)
+    float              getCoatReflectionRoughness();                                             // 코트층의 반사 프로브 거칠기
+    float3             shadeLights( float3 worldPosition, float shadow, uint receiverChannels ); // 모든 빛 — 아래 한 벌. receiverChannels 는 받는 쪽 조명 채널(LightCursor)
 };
 
 static SurfaceBRDF SurfaceBRDF::makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic )

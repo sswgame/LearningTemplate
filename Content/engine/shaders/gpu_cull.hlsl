@@ -1,5 +1,5 @@
-#include "common.hlsli"
 #include "batch_data.hlsli"
+#include "common.hlsli"
 #include "gpu_message.hlsli"
 
 /**

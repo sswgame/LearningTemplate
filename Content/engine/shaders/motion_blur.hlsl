@@ -43,7 +43,7 @@ float computeCylinder( float distance, float speed )
     return 1.0f - smoothstep( 0.95f * speed, 1.05f * speed, distance );
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 source        = PassTexture::sampleSource( input._uv ).rgb;
     const float  depth         = PassTexture::sampleDepthPoint( input._uv ).r;

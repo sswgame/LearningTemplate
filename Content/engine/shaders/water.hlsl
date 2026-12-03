@@ -87,8 +87,8 @@ struct MaterialVaryings
     float2 _flow : TEXCOORD12;
     float3 _waveNormal : TEXCOORD13; // 거스트너 파도의 노멀(정규화 전 — 메시 노멀이 아니다)
 };
-#include "material_shader.hlsli"
 #include "material_functions.hlsli"
+#include "material_shader.hlsli"
 
 /** @brief 거스트너 파도 넷(머티리얼 프로퍼티)입니다. */
 GerstnerWaves loadWaves( MaterialData material )

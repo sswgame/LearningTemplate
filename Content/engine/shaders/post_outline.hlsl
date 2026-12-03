@@ -1,9 +1,8 @@
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
-
 #include "post_outline.hlsli"
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 본문은 post_outline.hlsli 하나다 — 합친 체인(post_chain.hlsl)과 **같은 코드**를 쓴다.
     float2 texel = g_OutlineParams.yz;

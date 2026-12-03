@@ -16,7 +16,7 @@ static uint SurfaceRotation::getQuarterTurns()
     return 0u;
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     return SW_ROOT( g_RHIContractColor ) + g_RHIContractValues[0];
 }

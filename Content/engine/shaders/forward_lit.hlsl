@@ -29,15 +29,15 @@ SW_MATERIAL_END
 
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
-#include "material_shader.hlsli"
 #include "material_functions.hlsli"
+#include "material_shader.hlsli"
 
 #if defined( MATERIAL_WORLD_UV )
 // 월드 좌표 UV(트라이플래너) — 메시 UV 대신 월드 위치로 텍스처를 읽는다. 텍스처 한 장이 1 m 이고 면의 방향(노멀)에 따라 세 축 투영을 섞는다.
 // 언리얼 WorldGridMaterial 과 같은 블록아웃용이다 — 메시 크기와 상관없이 한 칸이 1 m 라 거리 · 높이를 눈으로 잴 수 있다(prototypegrid_*.material).
 static const float kWorldUvTilesPerMeter = 1.0f;
 static const float kTriplanarSharpness   = 4.0f; // 노멀 성분의 거듭제곱 — 클수록 축 사이 섞이는 띠가 좁다
-float4 sampleWorldTriplanar( uint textureIndex, float3 worldPosition, float3 worldNormal )
+float4             sampleWorldTriplanar( uint textureIndex, float3 worldPosition, float3 worldNormal )
 {
     float3 weight = pow( abs( worldNormal ), kTriplanarSharpness );
     weight /= max( weight.x + weight.y + weight.z, 1e-4f );

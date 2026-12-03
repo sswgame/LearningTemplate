@@ -24,10 +24,10 @@
 /** @brief 무늬의 잡음 — 해시 · 값 잡음 · fbm · 세포. 결정적이다(같은 좌표 같은 값). */
 struct AppearanceNoise
 {
-    static float hash( float2 position );
-    static float valueNoise( float2 position );
-    static float computeFractal( float2 position ); // 4 옥타브 fbm, 0..1
-    static float3 computeCell( float2 position );   // (가장 가까운 점까지 거리, 그 칸의 해시, 둘째로 가까운 점과의 거리 차)
+    static float  hash( float2 position );
+    static float  valueNoise( float2 position );
+    static float  computeFractal( float2 position ); // 4 옥타브 fbm, 0..1
+    static float3 computeCell( float2 position );    // (가장 가까운 점까지 거리, 그 칸의 해시, 둘째로 가까운 점과의 거리 차)
 };
 
 static float AppearanceNoise::hash( float2 position )
@@ -91,7 +91,7 @@ static float3 AppearanceNoise::computeCell( float2 position )
 /** @brief 무늬 — define 이 apply 의 정의를 고른다(무늬가 없으면 아무것도 하지 않는다). */
 struct AppearancePattern
 {
-    static void apply( inout AppearanceSurface surface, PixelContext context );
+    static void  apply( inout AppearanceSurface surface, PixelContext context );
     static float computeNetCoverage( float2 position, float halfWidth, float roseAmount, bool bMinimumPixelWidth );
     static float computeWeaveHeight( float2 position, float twill, out float outWarp );
 };

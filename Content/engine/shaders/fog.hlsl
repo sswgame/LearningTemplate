@@ -22,8 +22,8 @@
  * froxel 누적(역할 FogVolume, 볼륨이 켜진 뷰만 걸린다).
  */
 #include "binding.hlsli"
-#include "fullscreen.hlsli"
 #include "fog_common.hlsli"
+#include "fullscreen.hlsli"
 
 /**
  * @brief 화면 칸 쌍선형으로 읽은 조각 @p slice 의 누적 값입니다(조각 끝까지의 산란과 투과율). @p slice 가 -1 이면 시작(산란 0, 투과율 1)이다.
@@ -65,7 +65,7 @@ static const uint kFogDebugCompare       = 1u;
 static const uint kFogDebugScattering    = 2u;
 static const uint kFogDebugTransmittance = 3u;
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // froxel 단면 — 볼륨이 켜진 주 시점에서만 0 이 아니다(C++ 가 꺼진 뷰에서는 0 을 준다). 하늘까지 화면 전체를 칸 그대로 덮는다.
     const uint debugView = (uint)( g_FogDebugParams.x + 0.5f );

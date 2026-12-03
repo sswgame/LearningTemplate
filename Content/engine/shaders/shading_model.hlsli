@@ -77,20 +77,20 @@ struct SurfaceBRDF
     void setIris( float3 normal, float weight );
 
     // 빛 고리가 부르는 다섯(lighting.hlsli 의 기본 SurfaceBRDF 와 같은 이름).
-    bool receivesLight( float normalDotLight );
+    bool   receivesLight( float normalDotLight );
     float3 evaluateLight( float3 toLight, float normalDotLight );
     float3 getAmbientDiffuseColor();
     float3 computeEnvironmentSpecular();
-    float getReflectionRoughness();
+    float  getReflectionRoughness();
     float3 getReflectionDirection();
-    bool hasCoatLayer();
+    bool   hasCoatLayer();
     float3 computeCoatEnvironmentSpecular();
-    float getCoatReflectionRoughness();
+    float  getCoatReflectionRoughness();
     float3 shadeLights( float3 worldPosition, float shadow, uint receiverChannels );
 
     // 엽 — define 이 정의를 고른다(꺼지면 0 · 그대로).
     float3 computeDiffuse( float normalDotLight );
-    float computeDiffuseNormalDotLight( float3 toLight, float normalDotLight );
+    float  computeDiffuseNormalDotLight( float3 toLight, float normalDotLight );
     float3 computeBaseFresnel( float cosine );
     float3 computeBaseEnvironmentSpecular();
     float3 computeBaseSpecular( float3 toLight, float3 halfway, float normalDotLight, float normalDotHalf, float viewDotHalf );
@@ -98,7 +98,7 @@ struct SurfaceBRDF
     float3 computeTransmission( float normalDotLight );
     float3 computeStrandSpecular( float3 toLight, float normalDotLight );
     float3 applyCoat( float3 under, float normalDotLight, float normalDotHalf, float viewDotHalf );
-    float computeCoatAttenuation( float cosine );
+    float  computeCoatAttenuation( float cosine );
 };
 
 static SurfaceBRDF SurfaceBRDF::makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic )

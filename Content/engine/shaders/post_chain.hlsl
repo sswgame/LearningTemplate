@@ -160,7 +160,7 @@ float3 applyAntiAliasing( float2 uv, float2 sourceTexel, float3 lensed )
 }
 #endif
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float2 sourceTexel = g_SourceTexel.xy;   // 원본을 비켜 읽는 블룸 — 원본(반해상도일 수 있다)의 텍셀
     const float2 depthTexel  = g_OutlineParams.yz; // 깊이를 비켜 읽는 외곽선 — 깊이는 나누지 않으므로 프레임 텍셀

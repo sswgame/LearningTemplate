@@ -9,8 +9,8 @@
  * 그림자도 드리운다. 판이 바라보는 눈은 지금 패스의 뷰-투영에서 구해(`Impostor::computeViewEye`) 그림자 패스에서는 판이 빛을 보고 프레임도 빛 방향으로 고른다
  * (언리얼 Impostor Baker 의 그림자와 같은 방식). 먼 셀도 그림자 거리 안에 들 수 있어 끄면 땅 그림자와 수관의 자기 그늘이 빠지고 메시 LOD 보다 밝아진다.
  */
-#include "lighting.hlsli"
 #include "foliage_common.hlsli"
+#include "lighting.hlsli"
 
 /// 이보다 짧은 오른쪽 축은 방향이 거의 수직이라 +X 로 둔다(C++ MeshImpostorInternal::kVerticalAxisEpsilon).
 static const float kVerticalAxisEpsilon = SW_IMPOSTOR_VERTICAL_AXIS_EPSILON;
@@ -49,8 +49,8 @@ struct Impostor
 {
     static float2 encodeHemisphereOctahedral( float3 direction );
     static float3 decodeHemisphereOctahedral( float2 uv );
-    static void makeFrameBasis( float3 direction, out float3 outRight, out float3 outUp );
-    static void selectFrames( float3 localViewDirection, float framesPerAxis, out uint2 outFrame0, out uint2 outFrame1, out uint2 outFrame2, out float3 outWeight );
+    static void   makeFrameBasis( float3 direction, out float3 outRight, out float3 outUp );
+    static void   selectFrames( float3 localViewDirection, float framesPerAxis, out uint2 outFrame0, out uint2 outFrame1, out uint2 outFrame2, out float3 outWeight );
     static float2 projectToFrame( float3 eye, float3 worldPoint, float3 center, float3 direction, float3 right, float3 up, float radius );
     static float4 computeViewEye( float4x4 viewProj );
 };

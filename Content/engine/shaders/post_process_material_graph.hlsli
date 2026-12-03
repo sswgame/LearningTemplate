@@ -8,9 +8,9 @@
 #ifndef SW_ENGINE_POSTPROCESSMATERIALGRAPH_HLSLI
 #define SW_ENGINE_POSTPROCESSMATERIALGRAPH_HLSLI
 
-#include "post_process_material.hlsli"
-#include "normal_map.hlsli"
 #include "material_functions.hlsli" // 함수 묶음 노드(SurfaceFunction::*)도 화면 UV · 월드 위치로 쓸 수 있다
+#include "normal_map.hlsli"
+#include "post_process_material.hlsli"
 
 /** @brief 후처리 그래프 출력 노드의 칸입니다. 이름은 노드 핀(`Color` → `_color`, `MaterialGraphNodes.cpp`)과 같다. */
 struct PostProcessGraphOutput

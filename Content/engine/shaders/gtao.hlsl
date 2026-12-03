@@ -12,8 +12,8 @@
  *   SW_AO_NORMAL_FROM_DEPTH(선택) — G버퍼 노멀 대신 깊이에서 노멀을 복원한다. 깊이 프리패스 포워드(forwardprepasspipeline.xml)가 쓰고 포워드 불투명이 결과를 읽는다.
  * 언리얼 GTAO(r.AmbientOcclusion.Method=1)와 같은 식이다(기억에 의존한 비교). 언리얼은 시간 누적으로 조각을 늘리고, 여기는 픽셀마다 회전한 조각을 한 프레임에 쓴다(TAA 가 섞는다).
  */
-#include "lighting.hlsli"
 #include "fullscreen.hlsli"
+#include "lighting.hlsli"
 
 #if !defined( SW_GTAO_RADIUS ) || !defined( SW_GTAO_SLICES ) || !defined( SW_GTAO_STEPS ) || !defined( SW_GTAO_INTENSITY )
     #error "gtao.hlsl needs SW_GTAO_RADIUS, SW_GTAO_SLICES, SW_GTAO_STEPS and SW_GTAO_INTENSITY in the pass _listPermutation"
@@ -56,7 +56,7 @@ float integrateSlice( float cosHorizon0, float cosHorizon1, float normalAngle, o
     return 0.25f * ( arc0 + arc1 );
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 분기 없이 모두 계산하고 끝에서 하늘(깊이 1)만 바꾼다 — 기울기 읽기(Sample)를 갈라진 흐름 안에 두면 FXC(DX11)가 거절한다(X4121). 루프는 퍼뮤테이션 상수라 펼친다.
     const float depth = PassTexture::sampleDepthPoint( input._uv ).r;

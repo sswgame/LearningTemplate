@@ -37,8 +37,8 @@ struct HairSurface
 
 struct HairShading
 {
-    static float computeLongitudinal( float width, float offset );
-    static float computeFresnel( float cosine );
+    static float  computeLongitudinal( float width, float offset );
+    static float  computeFresnel( float cosine );
     static float3 shiftTangent( float3 tangent, float3 normal, float shift );
     static float3 evaluateLobes( HairSurface surface, float3 toView, float3 toLight );
     static float3 evaluateScatter( HairSurface surface, float3 normal, float3 toView, float3 toLight );

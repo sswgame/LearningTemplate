@@ -113,7 +113,7 @@ PSInput VSMain( uint vertexID : SV_VertexID, uint instanceId : SV_InstanceID )
     return output;
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const CanvasQuad quad     = g_SwCanvasQuads[input._quadIndex];
     const float2     halfSize = quad._rect.zw * 0.5f;

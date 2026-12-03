@@ -29,7 +29,7 @@ struct HashMix
     /// 해시의 하위 24 비트를 [0, 1) 로. C++ `RandomMix::toUnitFloatExclusive` 와 값을 맞춰야 하는 곳(메시 변형의 정점 위상 · 1 차원 값 노이즈)만 쓴다.
     static float toUnitLow( uint hash );
 #if !defined( __cplusplus )
-    static uint4 mix32( uint4 value );
+    static uint4  mix32( uint4 value );
     static float4 toUnit( uint4 hash );
     /// 정수 격자점의 해시. 축마다 다른 홀수를 곱해 접은 뒤 섞는다(하늘 평면 구름은 z = 0 으로 부른다).
     static uint lattice( int3 cell );

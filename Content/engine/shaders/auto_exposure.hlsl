@@ -45,9 +45,9 @@ struct AutoExposure
 {
     static float3 loadSource( int2 texel );
     static float2 getSourceSize();
-    static float loadHistory();
-    static uint computeBin( float luminance );
-    static float computeBinCenterLog( uint bin );
+    static float  loadHistory();
+    static uint   computeBin( float luminance );
+    static float  computeBinCenterLog( uint bin );
     static float2 computeAdaptedEv( float meanLog );
 };
 
@@ -155,7 +155,7 @@ void CSMain( uint groupIndex : SV_GroupIndex )
 
 static const uint kAutoExposureGrid = 32u; // 화면을 32 x 32 칸으로 나눠 칸 가운데 텍셀 하나씩 읽는다(1024 번 — 한 픽셀이 다 읽는다)
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     uint arrBin[kHistogramBinCount];
     for ( uint clearBin = 0u; clearBin < kHistogramBinCount; ++clearBin )

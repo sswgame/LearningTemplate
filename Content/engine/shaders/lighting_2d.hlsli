@@ -25,10 +25,10 @@
 /** @brief 2D 빛 · 그림자 식. 빛 원소 하나의 감쇠 · 쿠키는 LightData(light_data.hlsli) 멤버다. */
 struct Lighting2d
 {
-    static float cross2D( float2 lhs, float2 rhs );
-    static bool segmentsCross( float2 from, float2 to, float2 segmentStart, float2 segmentEnd );
-    static bool isShadowed( float2 pixel, float2 lightPosition, uint lightCount );
-    static float computeShadow( float2 pixel, float2 lightPosition, float softness, uint lightCount );
+    static float  cross2D( float2 lhs, float2 rhs );
+    static bool   segmentsCross( float2 from, float2 to, float2 segmentStart, float2 segmentEnd );
+    static bool   isShadowed( float2 pixel, float2 lightPosition, uint lightCount );
+    static float  computeShadow( float2 pixel, float2 lightPosition, float softness, uint lightCount );
     static float3 shadeLights( float3 albedo, float2 pixel, float3 normal, bool bHasNormal );
 };
 

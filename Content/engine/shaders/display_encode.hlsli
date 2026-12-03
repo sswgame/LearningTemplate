@@ -26,7 +26,7 @@ struct DisplayEncode
     static float3 applyACESFit( float3 x );
     static float3 applyAgx( float3 x );
     static float3 toDisplayNits( float3 signal, float peakNits );
-    static float encodePQ( float nits );
+    static float  encodePQ( float nits );
     static float3 convertRec709ToRec2020( float3 linearRec709 );
     static float3 encode( float3 nits );
 };

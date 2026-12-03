@@ -55,7 +55,7 @@ PSInput VSMain( uint vertexID : SV_VertexID )
 }
 
 // ImGui 는 감마 공간(sRGB 신호)에 그린다. 샘플이 선형인 텍스처(sRGB 형식 썸네일 · 타일셋 · 스프라이트, 선형 렌더 텍스처)는 게임 Canvas 와 같은 규칙으로 신호로 되돌린다(CommonMath::toGammaSpaceTexel).
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float4 texel = MaterialTexture::sampleIndexTexture( SW_ROOT( g_SwImGuiTexture ), input._uv );
     return input._color * CommonMath::toGammaSpaceTexel( texel, SW_ROOT( g_SwImGuiLinearTexel ) != 0u );

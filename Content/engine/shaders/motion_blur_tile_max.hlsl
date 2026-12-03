@@ -21,7 +21,7 @@ float2 loadPixelVelocity( int2 texel )
     return velocity * ( ( speed > kMaxBlurUV ) ? ( kMaxBlurUV / speed ) : 1.0f );
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const int2 tileOrigin  = int2( input._position.xy ) * kMotionBlurTileSize;
     const int2 rectEnd     = int2( g_ViewRectSize.xy ) - 1; // 사각형 밖(풀의 남는 자리)은 읽지 않는다

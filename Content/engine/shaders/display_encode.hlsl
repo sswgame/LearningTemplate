@@ -8,8 +8,8 @@
  */
 #define SW_OWN_ROOT_CONSTANTS 1
 #include "binding.hlsli"
-#include "fullscreen.hlsli"
 #include "display_encode.hlsli"
+#include "fullscreen.hlsli"
 
 SW_ROOT_CONSTANTS_BEGIN
 {
@@ -25,7 +25,7 @@ static uint SurfaceRotation::getQuarterTurns()
     return SW_ROOT( g_DisplayQuarterTurns );
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const int2   size   = int2( SW_ROOT( g_DisplaySourceWidth ), SW_ROOT( g_DisplaySourceHeight ) );
     const int2   texel  = clamp( int2( floor( input._uv * float2( size ) ) ), int2( 0, 0 ), size - int2( 1, 1 ) );

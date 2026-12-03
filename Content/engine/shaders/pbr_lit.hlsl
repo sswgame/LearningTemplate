@@ -53,9 +53,9 @@ SW_MATERIAL_END
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
+#include "material_functions.hlsli"
 #include "material_shader.hlsli"
 #include "normal_map.hlsli"
-#include "material_functions.hlsli"
 
 /**
  * @brief 월드 축 정렬 투영 UV 와 그 탄젠트입니다. 노멀이 가장 큰 축의 면에 투영하고, 벽은 위가 이미지 위다.

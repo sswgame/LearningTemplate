@@ -28,7 +28,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 /** @brief 겹 셰이딩 모델 — 그래프 출력을 겹 BRDF 와 G버퍼 엽 값으로 옮긴다. 사용자 칸 묶기는 appearance_lit.hlsl 과 같은 SurfaceShading::makeLayered 다. */
 struct MaterialGraphLobes
 {
-    static SurfaceBRDF makeBRDF( PixelContext context, MaterialSurface surface, MaterialGraphOutput graph );
+    static SurfaceBRDF  makeBRDF( PixelContext context, MaterialSurface surface, MaterialGraphOutput graph );
     static GBufferLobes makeLobes( MaterialGraphOutput graph );
 };
 

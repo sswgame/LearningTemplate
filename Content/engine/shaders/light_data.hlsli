@@ -26,16 +26,16 @@ struct LightData
 
 #if !defined( __cplusplus )
     // 멤버 함수는 원소 레이아웃을 바꾸지 않는다. 정의는 3D 빛이 lighting.hlsli, 2D 빛이 lighting_2d.hlsli 다(이 원소만 쓰는 컴퓨트는 부르지 않는다).
-    bool computeIncidence( float3 worldPosition, out float3 outToLight, out float outAttenuation );
+    bool   computeIncidence( float3 worldPosition, out float3 outToLight, out float outAttenuation );
     float3 computeRadiance( float3 worldPosition, float attenuation );
-    bool affectsReceiver( uint receiverChannels );
-    float sampleLocalShadow( float3 worldPosition, float3 worldNormal );
-    float computeShadow( float3 worldPosition, float3 worldNormal, float directionalShadow );
+    bool   affectsReceiver( uint receiverChannels );
+    float  sampleLocalShadow( float3 worldPosition, float3 worldNormal );
+    float  computeShadow( float3 worldPosition, float3 worldNormal, float directionalShadow );
     float4 sampleProbeVolume( float3 worldPosition, float3 normal, float3 irradianceNormal, float3 toView, out float outSkyVisibility );
     float4 sampleReflectionProbe( float3 worldPosition, float3 reflectDirection, float roughness );
     float3 evaluateRectLight( float3 worldPosition, float3 normal, float3 toView, float3 diffuseColor, float3 specularColor, float roughness );
-    float computeLight2dAttenuation( float2 pixel );
-    float computeFreeformLight2dAttenuation( uint lightIndex, uint lightCount, float2 pixel );
+    float  computeLight2dAttenuation( float2 pixel );
+    float  computeFreeformLight2dAttenuation( uint lightIndex, uint lightCount, float2 pixel );
     float3 sampleLight2dCookie( float2 pixel );
 #endif
 };

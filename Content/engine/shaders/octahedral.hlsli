@@ -16,7 +16,7 @@ struct Octahedral
     static float2 encode( float3 direction );
     static float3 decode( float2 coordinate );
     static float2 encodeTexture( float3 direction );
-    static uint pack( float3 direction );
+    static uint   pack( float3 direction );
     static float3 unpack( uint word );
 };
 

@@ -1,7 +1,7 @@
 #include "binding.hlsli"
+#include "fog_common.hlsli"
 #include "fullscreen.hlsli"
 #include "lighting.hlsli"
-#include "fog_common.hlsli"
 #include "local_fog_volume_data.hlsli"
 
 /**
@@ -32,10 +32,10 @@ SW_DECLARE_STRUCTURED_BUFFER( LocalFogVolumeData, g_SwLocalFogVolumes, SW_SLOT_P
 /** @brief froxel 패스의 식 묶음입니다. */
 struct VolumetricFog
 {
-    static void addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering );
-    static void computeRay( float2 screenUv, out float3 outOrigin, out float3 outDirection, out bool outPerspective );
+    static void   addLocalVolumes( float3 worldPosition, float2 screenUv, inout float inoutExtinction, inout float3 inoutScattering );
+    static void   computeRay( float2 screenUv, out float3 outOrigin, out float3 outDirection, out bool outPerspective );
     static float3 computeLocalLight( LightData light, float3 worldPosition, float3 viewDirection, float anisotropy );
-    static float computeSunVisibility( float3 origin, float3 direction, float startDistance, float endDistance, float jitter );
+    static float  computeSunVisibility( float3 origin, float3 direction, float startDistance, float endDistance, float jitter );
     static float4 loadHistory( float3 worldPosition, float centerDistance, bool bPerspective, out bool outValid );
 };
 
@@ -128,7 +128,7 @@ static float4 VolumetricFog::loadHistory( float3 worldPosition, float centerDist
     return lerp( nearer, farther, blend );
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const uint2 texel       = uint2( input._position.xy );
     const uint  slice       = texel.y / SW_FOG_VOLUME_DIM_Y;

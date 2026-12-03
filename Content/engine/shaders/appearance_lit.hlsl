@@ -215,19 +215,19 @@ struct AppearanceSurface
     float  _patternAmount;
 
     static AppearanceSurface make( PixelContext context );
-    static float4 sampleBaseTexture( PixelContext context );
-    static float3 computeBaseNormal( PixelContext context );
-    static float3 getTangent( PixelContext context );
-    void perturbNormal( float2 slope, PixelContext context ); // UV 공간 높이 기울기로 노멀을 기울인다(무늬)
-    void applyWetFilm( PixelContext context );
-    void applyBase( MaterialSurface surface ); // 뼈대가 데칼 · 스페큘러 AA 까지 섞은 바탕 값으로 덮는다(조명 훅 — G버퍼가 적는 값과 같은 표면)
-    SurfaceBRDF makeBRDF( float3 worldPosition );
-    GBufferLobes makeLobes(); // G버퍼 사용자 칸에 실을 엽 값(묶기는 SurfaceShading::makeLayered)
+    static float4            sampleBaseTexture( PixelContext context );
+    static float3            computeBaseNormal( PixelContext context );
+    static float3            getTangent( PixelContext context );
+    void                     perturbNormal( float2 slope, PixelContext context ); // UV 공간 높이 기울기로 노멀을 기울인다(무늬)
+    void                     applyWetFilm( PixelContext context );
+    void                     applyBase( MaterialSurface surface ); // 뼈대가 데칼 · 스페큘러 AA 까지 섞은 바탕 값으로 덮는다(조명 훅 — G버퍼가 적는 값과 같은 표면)
+    SurfaceBRDF              makeBRDF( float3 worldPosition );
+    GBufferLobes             makeLobes(); // G버퍼 사용자 칸에 실을 엽 값(묶기는 SurfaceShading::makeLayered)
 };
 
-#include "appearance_pattern.hlsli"
 #include "appearance_eye.hlsli"
 #include "appearance_fur.hlsli"
+#include "appearance_pattern.hlsli"
 
 #if defined( MATERIAL_EYE )
 static float4 AppearanceSurface::sampleBaseTexture( PixelContext context )
@@ -429,8 +429,8 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 /** @brief 유리 — 반사(겹 BRDF 의 반사 · 환경)는 그대로 두고, 투과는 굴절한 장면 사본 × 투과 색 × (1 - 프레넬)로 덮는다. */
 struct AppearanceRefraction
 {
-    static float computeBody( PixelContext context, AppearanceSurface appearance ); // 몸통(빛을 가로막는 정도) — 굴절이 아니면 1
-    static float computeDiffuseScale( float body );                                 // 알베도 확산에 곱할 값 — 사본이 있는 굴절만 몸통, 나머지는 1
+    static float  computeBody( PixelContext context, AppearanceSurface appearance ); // 몸통(빛을 가로막는 정도) — 굴절이 아니면 1
+    static float  computeDiffuseScale( float body );                                 // 알베도 확산에 곱할 값 — 사본이 있는 굴절만 몸통, 나머지는 1
     static float4 compose( PixelContext context, AppearanceSurface appearance, float3 reflected, float body );
 };
 

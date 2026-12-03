@@ -23,26 +23,26 @@
 /** @brief 32 비트 단어 하나와 실수 묶음 사이의 패킹입니다(C++ `PackUtil` 짝). */
 struct PackUtil
 {
-    static uint extractBits( uint value, uint offset, uint count );
-    static uint insertBits( uint value, uint field, uint offset, uint count );
-    static uint quantizeUnorm( float value, float maxValue ); // C++ NormalizedMath::quantizeUnorm
-    static int quantizeSnorm( float value, float maxValue );  // C++ NormalizedMath::quantizeSnorm
-    static uint packUnorm8x4( float4 value );
+    static uint   extractBits( uint value, uint offset, uint count );
+    static uint   insertBits( uint value, uint field, uint offset, uint count );
+    static uint   quantizeUnorm( float value, float maxValue ); // C++ NormalizedMath::quantizeUnorm
+    static int    quantizeSnorm( float value, float maxValue ); // C++ NormalizedMath::quantizeSnorm
+    static uint   packUnorm8x4( float4 value );
     static float4 unpackUnorm8x4( uint packed );
-    static uint packSnorm8x4( float4 value );
+    static uint   packSnorm8x4( float4 value );
     static float4 unpackSnorm8x4( uint packed );
-    static uint packUnorm16x2( float2 value );
+    static uint   packUnorm16x2( float2 value );
     static float2 unpackUnorm16x2( uint packed );
-    static uint packSnorm16x2( float2 value );
+    static uint   packSnorm16x2( float2 value );
     static float2 unpackSnorm16x2( uint packed );
-    static uint packRGB10A2( float4 value );
+    static uint   packRGB10A2( float4 value );
     static float4 unpackRGB10A2( uint packed );
-    static uint packHalf( float value );  // C++ half::fromFloat
-    static float unpackHalf( uint bits ); // C++ half::toFloat
-    static uint packHalf2x16( float2 value );
+    static uint   packHalf( float value ); // C++ half::fromFloat
+    static float  unpackHalf( uint bits ); // C++ half::toFloat
+    static uint   packHalf2x16( float2 value );
     static float2 unpackHalf2x16( uint packed );
     static float3 unpackRGB9E5( uint packed );
-    static uint shiftRightRoundEven( uint value, uint shift ); // C++ half::shiftRightRoundEven
+    static uint   shiftRightRoundEven( uint value, uint shift ); // C++ half::shiftRightRoundEven
 };
 
 /** @brief @p value 의 @p offset 비트부터 @p count 비트를 꺼낸다. */

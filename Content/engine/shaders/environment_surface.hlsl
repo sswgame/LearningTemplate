@@ -115,9 +115,9 @@ SW_MATERIAL_END
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
+#include "material_functions.hlsli"
 #include "material_shader.hlsli"
 #include "normal_map.hlsli"
-#include "material_functions.hlsli"
 
 /** @brief 무늬 한 점의 결과 — 둘째 색 비율, 범프 높이(1 = 칸 위, 0 = 홈 바닥), 칸마다의 밝기 흔들림(0.5 중립). */
 struct EnvironmentPattern
@@ -188,7 +188,7 @@ struct EnvironmentSurface
     float3          _tangent;       ///< 비등방 방향(표면 UV 의 u — 메시 탄젠트 또는 월드 축 투영의 dP/du)
 
     static EnvironmentSurface make( PixelContext context );
-    static float4 getTangent( PixelContext context, bool bProjected );
+    static float4             getTangent( PixelContext context, bool bProjected );
 };
 
 #if defined( SW_MATERIAL_USES_TANGENT )

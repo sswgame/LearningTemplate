@@ -21,6 +21,7 @@
 
 #if defined( __cplusplus )
     #include "Core/Math/VectorMath.h"
+
     #include "Engine/Graphics/Lighting/ShadingMath.h"
 #endif
 

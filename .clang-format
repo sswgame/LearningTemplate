@@ -94,3 +94,10 @@ IncludeCategories :
     SortPriority : 19
   - Regex : '^<'
     Priority : 20
+# 셰이더(.hlsl · .hlsli)도 이 파일 하나로 맞춘다. clang-format 에는 HLSL 언어 구획이 없어 셰이더를 C++ 로 읽으므로, C++ 규칙과 부딪히는 HLSL 구문은
+# 셰이더 쪽 매크로(Content/engine/shaders/common.hlsli)로 쓰고 그 매크로 이름만 여기 적는다. C++ 소스에는 이 이름들이 없어 C++ 결과는 그대로다.
+# SW_NUMTHREADS: 맨 `[numthreads(…)]` 는 다음 줄 진입점 함수와 한 줄로 붙는다 — 한 문장으로 읽어 제 줄에 둔다.
+StatementMacros : [SW_NUMTHREADS]
+# 속성 매크로: SW_GL_BINDING 은 SW_DECLARE_* 매크로 본문이 선언 앞에서 줄바꿈되지 않게, 반복 · 분기 힌트는 맨 `[unroll]` 이 다음 문장과 엉키지 않게,
+# SW_RETURN_SEMANTIC 은 반환값 시맨틱(`) : SV_TARGET`)이 생성자 초기화 목록으로 읽혀 다음 줄로 밀리지 않게 한다(BreakConstructorInitializers).
+AttributeMacros : [SW_GL_BINDING, SW_UNROLL, SW_UNROLL_EXCEPT_FXC, SW_LOOP_ON_FXC, SW_LOOP, SW_BRANCH, SW_FORCECASE, SW_RETURN_SEMANTIC]

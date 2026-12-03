@@ -5,7 +5,7 @@
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float2 offset       = PassTexture::sampleDistortionPoint( input._uv );
     const float  centerDepth  = PassTexture::sampleDepthPoint( input._uv ).r;

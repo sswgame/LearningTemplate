@@ -257,13 +257,13 @@ float3 computeRcas( int2 pixel )
 }
 
 #if defined( SW_PASS_FSR_RCAS )
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const int2 pixel = int2( floor( input._uv * float2( SW_ROOT( g_FSROutputWidth ), SW_ROOT( g_FSROutputHeight ) ) ) );
     return float4( computeRcas( pixel ), 1.0f );
 }
 #else
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     return float4( computeEasu( uint2( input._uv * float2( SW_ROOT( g_FSROutputWidth ), SW_ROOT( g_FSROutputHeight ) ) ) ), 1.0f );
 }

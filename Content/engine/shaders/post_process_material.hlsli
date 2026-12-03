@@ -43,12 +43,12 @@ struct PixelContext
 struct PostProcessInput
 {
     static float3 sampleSceneColor( float2 uv );
-    static float sampleDeviceDepth( float2 uv );
-    static float computeLinearDepth( float2 uv ); // 카메라에서의 뷰 깊이(m)
+    static float  sampleDeviceDepth( float2 uv );
+    static float  computeLinearDepth( float2 uv ); // 카메라에서의 뷰 깊이(m)
     static float3 sampleGbufferAlbedo( float2 uv );
     static float3 sampleGbufferNormal( float2 uv );
-    static float sampleGbufferRoughness( float2 uv );
-    static float sampleGbufferMetallic( float2 uv );
+    static float  sampleGbufferRoughness( float2 uv );
+    static float  sampleGbufferMetallic( float2 uv );
 };
 
 static PixelContext PixelContext::make( PSInput input )

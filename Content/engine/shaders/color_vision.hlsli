@@ -17,7 +17,7 @@ static const uint kColorVisionTritanopia   = 3u;
 struct ColorVision
 {
     static float3x3 getSimulation( uint mode );
-    static float3 applyCorrection( float3 color, uint mode );
+    static float3   applyCorrection( float3 color, uint mode );
 };
 
 /** @brief 결핍 눈이 보는 색으로 옮기는 행렬입니다(행 우선 — mul( 행렬, 색 )). 모르는 방식은 단위 행렬입니다. */

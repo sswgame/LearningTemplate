@@ -20,7 +20,7 @@ PSInput VSMain( VertexInput input, uint instanceId : SV_InstanceID )
     return output;
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 lightDirection = normalize( float3( 0.4f, 0.8f, -0.5f ) );
     const float  diffuse        = saturate( dot( normalize( input._normal ), lightDirection ) );

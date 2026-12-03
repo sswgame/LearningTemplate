@@ -33,7 +33,7 @@ int findSourceRow( int row )
 }
 #endif
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     int2 texel        = int2( input._position.xy );
     texel.y           = findSourceRow( texel.y );

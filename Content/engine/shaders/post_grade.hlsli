@@ -10,8 +10,8 @@
 #define SW_ENGINE_POSTGRADE_HLSLI
 
 #include "color_vision.hlsli"
-#include "hash.hlsli"
 #include "display_encode.hlsli" // applyScreenBuffer 가 DisplayEncode 를 부른다 — include 하는 쪽(post_fxaa.hlsli 등)이 먼저 넣어 주기를 기대하지 않는다
+#include "hash.hlsli"
 
 struct CameraGrade
 {
@@ -20,8 +20,8 @@ struct CameraGrade
     static float3 applyColorGrading( float3 hdrColor );
     static float2 computeLUTUV( float3 color, float size, float slice );
     static float3 applyLUT( float3 color );
-    static float computeLensRadius( float2 uv );
-    static bool hasLens();
+    static float  computeLensRadius( float2 uv );
+    static bool   hasLens();
     static float3 sampleLensed( float2 uv, float2 texel );
     static float3 applyLens( float2 uv, float2 texel, float3 sourceColor );
     static float3 applyFilmGrain( float2 pixelPosition, float3 color );

@@ -78,7 +78,7 @@ float computeVisibility( float2 lightUv, float2 kernelRadius, float lightDepth )
     return visible / (float)kLensFlareSampleCount;
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const uint  shape      = (uint)( input._colorShape.a + 0.5f );
     const float visibility = computeVisibility( input._lightUVKernel.xy, input._lightUVKernel.zw, input._depthFade.x );

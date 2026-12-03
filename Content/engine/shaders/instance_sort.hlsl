@@ -1,5 +1,5 @@
-#include "common.hlsli"
 #include "batch_data.hlsli"
+#include "common.hlsli"
 
 /**
  * instance_sort.hlsl — 배치 안의 **가시 인스턴스를 CPU 정렬 순서로 되돌린다** (컴퓨트).

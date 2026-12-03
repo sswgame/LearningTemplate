@@ -63,21 +63,21 @@ struct InstanceData
 
 #if !defined( __cplusplus )
     // 멤버 함수는 원소 레이아웃을 바꾸지 않는다. 정의는 이 파일 아래(강조 · 스프라이트 칸)와 binding.hlsli(읽기 · 정점 애니메이션)다.
-    uint getHighlightStyle();
-    float3 getHighlightColor();
-    float getHighlightOpacity();
-    float4 computeUvRect();
-    float4 computeTint();
-    float3 computePixelSnapOffset();
-    float4 getCustomData( uint index );
-    uint getLightingChannels(); // 받는 쪽 조명 채널(_instanceFlags 의 4..7). 빛의 조명 채널과 겹치는지 본다
-    void computeVertexAnimationElements( uint vertexID, out bool outValid, out uint outFirstElement, out uint outSecondElement, out float outAlpha );
-    void loadAnimatedVertex( uint vertexID, float3 restPosition, float3 restNormal, out float3 outPosition, out float3 outNormal );
-    static uint resolveEntry( uint instanceSlot );
-    static uint resolveID( uint instanceSlot );
+    uint                getHighlightStyle();
+    float3              getHighlightColor();
+    float               getHighlightOpacity();
+    float4              computeUvRect();
+    float4              computeTint();
+    float3              computePixelSnapOffset();
+    float4              getCustomData( uint index );
+    uint                getLightingChannels(); // 받는 쪽 조명 채널(_instanceFlags 의 4..7). 빛의 조명 채널과 겹치는지 본다
+    void                computeVertexAnimationElements( uint vertexID, out bool outValid, out uint outFirstElement, out uint outSecondElement, out float outAlpha );
+    void                loadAnimatedVertex( uint vertexID, float3 restPosition, float3 restNormal, out float3 outPosition, out float3 outNormal );
+    static uint         resolveEntry( uint instanceSlot );
+    static uint         resolveID( uint instanceSlot );
     static InstanceData load( uint instanceSlot );
-    static float4x4 loadWorld( uint instanceSlot );
-    static float4x4 loadPreviousWorld( uint instanceSlot, float4x4 currentWorld ); // 화면 속도의 지난 월드 행렬(binding.hlsli 8-2)
+    static float4x4     loadWorld( uint instanceSlot );
+    static float4x4     loadPreviousWorld( uint instanceSlot, float4x4 currentWorld ); // 화면 속도의 지난 월드 행렬(binding.hlsli 8-2)
 #endif
 };
 

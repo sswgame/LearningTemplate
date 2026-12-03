@@ -50,8 +50,8 @@ SW_MATERIAL_END
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #define SW_MATERIAL_EMISSIVE
-#include "material_shader.hlsli"
 #include "material_functions.hlsli"
+#include "material_shader.hlsli"
 
 /** @brief 장치 한 점의 결과 — 표면 값과 자체 발광. */
 struct GimmickResult

@@ -39,16 +39,16 @@ struct GerstnerTerm
 
 struct Gerstner
 {
-    static uint countWave( float4 wave );
-    static uint countWaves( GerstnerWaves waves );
+    static uint         countWave( float4 wave );
+    static uint         countWaves( GerstnerWaves waves );
     static GerstnerTerm computeTerm( float4 wave, uint activeCount, float2 origin, float time, float gravity );
-    static float3 computeDisplacementTerm( float4 wave, uint activeCount, float2 origin, float time, float gravity );
-    static void addNormalTerm( float4 wave, uint activeCount, float2 origin, float time, float gravity, inout float3 ioTangentX, inout float3 ioTangentZ );
-    static float3 computeDisplacement( float2 origin, float time, float gravity, GerstnerWaves waves );
-    static void computeTangents( float2 origin, float time, float gravity, GerstnerWaves waves, out float3 outTangentX, out float3 outTangentZ );
-    static float3 computeNormalFromTangents( float3 tangentX, float3 tangentZ );
-    static float computeFolding( float3 tangentX, float3 tangentZ );
-    static float3 computeNormal( float2 origin, float time, float gravity, GerstnerWaves waves );
+    static float3       computeDisplacementTerm( float4 wave, uint activeCount, float2 origin, float time, float gravity );
+    static void         addNormalTerm( float4 wave, uint activeCount, float2 origin, float time, float gravity, inout float3 ioTangentX, inout float3 ioTangentZ );
+    static float3       computeDisplacement( float2 origin, float time, float gravity, GerstnerWaves waves );
+    static void         computeTangents( float2 origin, float time, float gravity, GerstnerWaves waves, out float3 outTangentX, out float3 outTangentZ );
+    static float3       computeNormalFromTangents( float3 tangentX, float3 tangentZ );
+    static float        computeFolding( float3 tangentX, float3 tangentZ );
+    static float3       computeNormal( float2 origin, float time, float gravity, GerstnerWaves waves );
 };
 
 /** @brief 진폭 · 파장이 0 보다 크면 1 — 빈 칸은 0. */

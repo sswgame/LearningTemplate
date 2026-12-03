@@ -5,7 +5,7 @@
     #error "ssao.hlsl reads the G-buffer normal at every tap - a pass without GBufferNormal uses gtao.hlsl (_shaderPath) for SW_AO_NORMAL_FROM_DEPTH"
 #endif
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     float     depth        = PassTexture::sampleDepth( input._uv ).r;
     float3    normal       = PassTexture::sampleNormal( input._uv );

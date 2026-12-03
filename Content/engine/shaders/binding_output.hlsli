@@ -50,8 +50,8 @@ struct GBufferLobes
     float3 _irisNormal;
     float  _irisWeight; ///< 홍채 마스크. 눈이 아니면 0
 
-    static GBufferLobes make(); // 모두 0 — 모델이 읽지 않는 엽은 채우지 않아도 된다
-    bool hasStoredCoat();       // 코트 칸에 실을 만큼 코트가 있는지(8 비트 칸의 반 단계)
+    static GBufferLobes make();          // 모두 0 — 모델이 읽지 않는 엽은 채우지 않아도 된다
+    bool                hasStoredCoat(); // 코트 칸에 실을 만큼 코트가 있는지(8 비트 칸의 반 단계)
 };
 
 /**
@@ -73,17 +73,17 @@ struct SurfaceShading
 
     static SurfaceShading make( uint shadingModel, uint lightingChannels );
     static SurfaceShading makeLayered( uint shadingModel, uint coatShadingModel, uint lightingChannels, GBufferLobes lobes ); // 코트가 있는 픽셀은 코트판 번호 + 그 번호의 사용자 칸
-    static float4 packCustomData( uint shadingModel, GBufferLobes lobes );                                                    // 번호마다의 사용자 칸(shading_model_ids.hlsli 표)
-    static uint resolveViewMode( uint shadingModel );                                                                         // 보기 모드가 조명을 끄면 Unlit
-    static float packPair( float high, float low );                                                                           // 0..1 둘을 8 비트 칸 하나에(4 비트씩 — 천의 시엔 거칠기 · 무게)
-    static float2 unpackPair( float packed );                                                                                 // packPair 의 역 — (high, low)
-    static float packCoat( float weight, float roughness );
-    static float2 unpackCoat( float packed );          // packCoat 의 역 — (무게, 거칠기)
-    static float packCoatRoughness( float roughness ); // 코트 거칠기의 0..1 칸 값(제곱근) — unpackCoatRoughness 가 푼다
-    static float unpackCoatRoughness( float packed );
-    static float findBrightest( float3 color ); // 가장 밝은 채널
-    static float packChroma( float3 color );    // 색조를 8 비트 칸 하나에 — 밝기는 findBrightest 가 따로 든다
-    static float3 unpackColor( float brightest, float packedChroma );
+    static float4         packCustomData( uint shadingModel, GBufferLobes lobes );                                            // 번호마다의 사용자 칸(shading_model_ids.hlsli 표)
+    static uint           resolveViewMode( uint shadingModel );                                                               // 보기 모드가 조명을 끄면 Unlit
+    static float          packPair( float high, float low );                                                                  // 0..1 둘을 8 비트 칸 하나에(4 비트씩 — 천의 시엔 거칠기 · 무게)
+    static float2         unpackPair( float packed );                                                                         // packPair 의 역 — (high, low)
+    static float          packCoat( float weight, float roughness );
+    static float2         unpackCoat( float packed );           // packCoat 의 역 — (무게, 거칠기)
+    static float          packCoatRoughness( float roughness ); // 코트 거칠기의 0..1 칸 값(제곱근) — unpackCoatRoughness 가 푼다
+    static float          unpackCoatRoughness( float packed );
+    static float          findBrightest( float3 color ); // 가장 밝은 채널
+    static float          packChroma( float3 color );    // 색조를 8 비트 칸 하나에 — 밝기는 findBrightest 가 따로 든다
+    static float3         unpackColor( float brightest, float packedChroma );
 };
 
 struct SurfaceOutput
@@ -107,10 +107,10 @@ struct SurfaceOutput
 
     static SurfaceOutput store( float4 litColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, SurfaceShading shading );
     static SurfaceOutput pack( float4 litColor, float4 albedo, float3 worldNormal, float roughness, float metallic, SurfaceShading shading ); // 패스의 출력 서명대로 담는다
-    static float4 encodeGbufferMaterial( float roughness, float metallic, float specular, float occlusion );
-    static float encodeShadingModel( uint shadingModel, uint lightingChannels );
-    static uint decodeShadingModel( float encoded );
-    static uint decodeLightingChannels( float encoded );
+    static float4        encodeGbufferMaterial( float roughness, float metallic, float specular, float occlusion );
+    static float         encodeShadingModel( uint shadingModel, uint lightingChannels );
+    static uint          decodeShadingModel( float encoded );
+    static uint          decodeLightingChannels( float encoded );
 };
 
 // ------------------------------------------------------------------------------

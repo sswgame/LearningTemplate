@@ -96,8 +96,8 @@ SW_MATERIAL_END
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #define SW_MATERIAL_OWN_WEATHER // 날씨는 표면 훅의 5 단계가 레이어 다공성 · 웅덩이 · 발자국 젖음과 함께 얹는다
-#include "material_shader.hlsli"
 #include "material_functions.hlsli"
+#include "material_shader.hlsli"
 #include "surface_deform_layer.hlsli"
 
 /** @brief 가중치 여덟(낮은 넷 · 높은 넷)을 여덟 전체의 합 1 로 나눈다. 합이 0 이면 레이어 0 이다(C++ SurfaceLayerWeights::computeNormalized 와 같다). */

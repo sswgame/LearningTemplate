@@ -128,7 +128,7 @@ bool traceHierarchicalZ( float3 origin, float3 direction, float maxT, float2 dep
     return bHit;
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float2 uv        = input._uv;
     const float2 depthSize = float2( PassTexture::getViewRectSize() ); // 텍셀 번호는 사각형 기준이다(풀이 사각형보다 클 수 있다) — HZB 도 같은 사각형에서 지었다

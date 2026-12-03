@@ -14,9 +14,9 @@
 struct HZB
 {
     static uint2 computeMipSize( uint2 depthSize, uint mip );
-    static uint computeMipOffset( uint2 depthSize, uint mip );
+    static uint  computeMipOffset( uint2 depthSize, uint mip );
     static uint2 toPixel( float2 uv, uint2 depthSize );
-    static uint selectMip( uint2 firstPixel, uint2 lastPixel, uint footprint, uint mipCount );
+    static uint  selectMip( uint2 firstPixel, uint2 lastPixel, uint footprint, uint mipCount );
 };
 
 /** @brief 깊이 사각형 @p depthSize 의 밉 @p mip 크기입니다 — ceil( 깊이 / 2^(mip+1) ), 최소 1(C++ `HZBLayout::computeMipExtent`). */

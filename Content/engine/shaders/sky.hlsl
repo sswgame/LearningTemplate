@@ -265,7 +265,7 @@ float2 computeTargetUV( PSInput input )
 }
 
 #if defined( SW_PASS_SKY_TRANSMITTANCE_LUT )
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 텍셀 UV → (r, μ): computeTransmittanceUV 의 역. C++ SkyGradientInternal::computeTransmittanceParams 와 같다.
     const float2 uv                 = computeTargetUV( input );
@@ -290,7 +290,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
     return float4( exp( -depth ), 1.0f );
 }
 #elif defined( SW_PASS_SKY_MULTI_SCATTERING_LUT )
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 텍셀 → (해 천정 코사인, 높이). C++ SkyGradientInternal::integrateMultiScattering 과 같다 — 해 전달률은 전달률 LUT(역할 SkyTransmittance)를 읽는다.
     const float2 uv           = computeTargetUV( input );
@@ -338,7 +338,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
     return float4( secondOrder * inverseCount / max( 1.0f - transfer * inverseCount, 1.0e-4f ), 1.0f );
 }
 #elif defined( SW_PASS_SKY_VIEW_LUT )
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 텍셀 → 해 방위 기준 시선. 해는 +x 쪽 방위에 둔다(LUT 는 해 방위에 대해 좌우가 같아 경도 0..π 만 쓴다).
     const float2 uv = computeTargetUV( input );
@@ -357,7 +357,7 @@ float4 PSMain( PSInput input ) : SV_TARGET
     return float4( integrateView( direction, toSun, 1.0e9f, kSkyViewSteps, true, transmittance ), 1.0f );
 }
 #elif defined( SW_PASS_SKY_AERIAL_PERSPECTIVE )
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 텍셀 → (화면 칸, 깊이 조각). 조각은 가로로 이어 붙였다(칸 한 변 = 첨부 세로). 시선은 화면 칸 가운데의 것이다(volumetric_clouds.hlsl 과 같은 행벡터 규약).
     const uint2  texel     = uint2( input._position.xy );
@@ -480,7 +480,7 @@ float4 evaluateClouds( float3 direction, float3 toSun, float3 sunRadiance, float
     return float4( color, alpha );
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 이 픽셀을 지나는 시선 — 가까운 면과 먼 면의 월드 점을 잇는다(행벡터 규약, lighting.hlsli Transform::computeWorldPositionFromDepth 와 같은 순서). 직교 카메라도 같다.
     const float4 nearPoint = mul( float4( input._clipXy, 0.0f, 1.0f ), g_InvViewProj );

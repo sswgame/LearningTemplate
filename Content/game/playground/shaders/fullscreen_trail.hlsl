@@ -12,7 +12,7 @@
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 current = PassTexture::sampleNamed( g_SceneColorIndex, input._uv ).rgb * float3( 1.0f, g_GreenScale, 1.0f );
     // 기록이 없는 프레임(처음 · 컷 · 크기 바뀜)은 이번 색만 쓴다.

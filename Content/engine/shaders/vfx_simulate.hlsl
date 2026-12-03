@@ -3,8 +3,8 @@
 #include "binding.hlsli"
 #include "curve_math.hlsli"
 #include "light_data.hlsli"
-#include "vfx_module_math.hlsli"
 #include "vfx_args.hlsli"
+#include "vfx_module_math.hlsli"
 #include "vfx_simulate.hlsli"
 
 /**

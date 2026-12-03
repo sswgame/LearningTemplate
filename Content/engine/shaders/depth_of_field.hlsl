@@ -126,7 +126,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 groupThreadID : SV_GroupThreadID,
     PostCompute::storeOutput( outputTexel, float4( colorSum / weightSum, 1.0f ) );
 }
 #else
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 source      = PassTexture::sampleSourcePoint( input._uv ).rgb;
     const float  centerDepth = computeViewDepth( input._uv );

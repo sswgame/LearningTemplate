@@ -108,30 +108,30 @@ struct ModifierContext
     float2           _uv;          // 이 정점의 UV(프로그램 끝 UV 표 — 표가 없으면 0)
     GPUMessageChecks _checks;      // 범위 검사(SW_GPU_CHECK)가 기억한 첫 실패 — applyProgram 이 받은 것을 넘기고 되돌려 받는다
 
-    float param( uint index );
+    float  param( uint index );
     float3 param3( uint index );
-    int paramInt( uint index );
-    uint paramAxis( uint index );
-    float axisLength();
-    float curve( uint index, float x );
+    int    paramInt( uint index );
+    uint   paramAxis( uint index );
+    float  axisLength();
+    float  curve( uint index, float x );
     float4 raw( uint index );
-    uint listCount( uint listBase );
-    float listValue( uint listBase, uint flat );
+    uint   listCount( uint listBase );
+    float  listValue( uint listBase, uint flat );
     float3 listVec3( uint listBase, uint flat );
-    float textureGrid( uint gridBase, float2 uv );
+    float  textureGrid( uint gridBase, float2 uv );
 };
 
 /** @brief 모디파이어 프로그램의 점 변형 — C++ 모디파이어(`deformPoint`)를 한 줄씩 옮긴 것이다. 진입은 applyProgram 하나다. */
 struct MeshDeform
 {
-    static float get( float3 value, uint axis );
+    static float  get( float3 value, uint axis );
     static float3 set( float3 value, uint axis, float component );
     static float3 normalizeOr( float3 value, float3 fallback );
-    static float axisFraction( float3 position, inout ModifierContext context );
-    static uint4 hashLattice( int4 cellX, int4 cellY, int cellZ, uint seed );
+    static float  axisFraction( float3 position, inout ModifierContext context );
+    static uint4  hashLattice( int4 cellX, int4 cellY, int cellZ, uint seed );
     static float4 latticeValues( int4 cellX, int4 cellY, int cellZ, uint seed );
-    static float smooth( float ratio );
-    static float valueNoise3D( float3 position, uint seed );
+    static float  smooth( float ratio );
+    static float  valueNoise3D( float3 position, uint seed );
     static float3 bendLike( float3 location, inout ModifierContext context, float angle, float direction, float lowerParam, float upperParam );
     static float3 bend( float3 location, inout ModifierContext context );
     static float3 twist( float3 location, inout ModifierContext context );
@@ -171,7 +171,7 @@ struct MeshDeform
     static float3 ropeDeform( float3 location, inout ModifierContext context );
     static float3 pathDeform( float3 location, inout ModifierContext context, bool bWorld );
     static float3 displaceByGrid( float3 location, float3 surfaceNormal, inout ModifierContext context, float amount, float midLevel, float2 uv, uint headerParam );
-    static void bernstein( uint3 degree, float3 t, out float3 outWeight[8] );
+    static void   bernstein( uint3 degree, float3 t, out float3 outWeight[8] );
     static float3 lattice( float3 location, inout ModifierContext context );
     static float3 ffd2D( float3 location, inout ModifierContext context );
     static float3 pushOutOfSphere( float3 pos, float3 center, float radius );
@@ -179,20 +179,20 @@ struct MeshDeform
     static float3 pushOutOfPlane( float3 pos, float3 center, float3 normalDirection, float margin );
     static float3 collisionDeform( float3 location, inout ModifierContext context );
     static float3 hitDeform( float3 location, inout ModifierContext context );
-    static float valueNoise1D( uint seed, float time );
+    static float  valueNoise1D( uint seed, float time );
     static float3 vertexAnim( float3 location, inout ModifierContext context );
     static float3 pointCache( float3 location, inout ModifierContext context );
     static float3 closestOnTriangle( float3 pos, float3 a, float3 b, float3 c );
-    static bool intersectRayTriangle( float3 origin, float3 direction, float3 a, float3 b, float3 c, out float outDistance );
-    static float pointBoxDistanceSq( float3 pos, float3 boxMin, float3 boxMax );
-    static bool rayHitsBox( float3 origin, float3 direction, float3 boxMin, float3 boxMax, float maxDistance );
+    static bool   intersectRayTriangle( float3 origin, float3 direction, float3 a, float3 b, float3 c, out float outDistance );
+    static float  pointBoxDistanceSq( float3 pos, float3 boxMin, float3 boxMax );
+    static bool   rayHitsBox( float3 origin, float3 direction, float3 boxMin, float3 boxMax, float maxDistance );
     static float3 conform( float3 location, float3 surfaceNormal, inout ModifierContext context );
-    static uint countProgramElements();
-    static uint findCaseKind( uint kind );
+    static uint   countProgramElements();
+    static uint   findCaseKind( uint kind );
     static float3 deformPoint( uint kind, float3 location, float3 surfaceNormal, inout ModifierContext context );
     static float3 transformPoint( float3 location, uint row );
     static float3 transformVector( float3 direction, uint row );
-    static void applyProgram( uint programBase, uint vertexIndex, inout float3 inoutPosition, inout float3 inoutNormal, inout GPUMessageChecks checks );
+    static void   applyProgram( uint programBase, uint vertexIndex, inout float3 inoutPosition, inout float3 inoutNormal, inout GPUMessageChecks checks );
 };
 
 /** @brief 프로그램 표(g_DeformPrograms)의 원소 수입니다 — 범위 검사(SW_GPU_CHECK)가 쓴다(메시지 변형에서만 평가된다). */

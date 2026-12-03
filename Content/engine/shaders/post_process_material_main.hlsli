@@ -9,7 +9,7 @@
 #ifndef SW_ENGINE_POSTPROCESSMATERIALMAIN_HLSLI
 #define SW_ENGINE_POSTPROCESSMATERIALMAIN_HLSLI
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const PixelContext context = PixelContext::make( input );
     const float4       result  = computePostProcessMaterial( context );

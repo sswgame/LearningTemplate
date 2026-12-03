@@ -290,7 +290,7 @@ float computeSoftFade( float4 pixelPosition, float3 worldPosition, float fadeDis
     return fade;
 }
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const uint textureIndex = SW_ROOT( g_SwParticleTexture );
     float4     sampled      = MaterialTexture::sampleIndex( textureIndex, input._uv );

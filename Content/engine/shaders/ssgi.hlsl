@@ -10,14 +10,14 @@
  * 값은 XML 퍼뮤테이션이다(기본값을 셰이더에 두지 않는다 — 없으면 컴파일이 멈춘다):
  *   SW_SSGI_RADIUS(m) · SW_SSGI_DIRECTIONS(방향 수) · SW_SSGI_STEPS(방향마다 걸음 수) · SW_SSGI_INTENSITY(더할 빛의 배율)
  */
-#include "lighting.hlsli"
 #include "fullscreen.hlsli"
+#include "lighting.hlsli"
 
 #if !defined( SW_SSGI_RADIUS ) || !defined( SW_SSGI_DIRECTIONS ) || !defined( SW_SSGI_STEPS ) || !defined( SW_SSGI_INTENSITY )
     #error "ssgi.hlsl needs SW_SSGI_RADIUS, SW_SSGI_DIRECTIONS, SW_SSGI_STEPS and SW_SSGI_INTENSITY in the pass _listPermutation"
 #endif
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 분기 없이 모두 계산하고 끝에서 하늘(깊이 1)만 바꾼다 — 기울기 읽기(Sample)를 갈라진 흐름 안에 두면 FXC(DX11)가 거절한다(X4121). 루프는 퍼뮤테이션 상수라 펼친다.
     const float depth = PassTexture::sampleDepthPoint( input._uv ).r;

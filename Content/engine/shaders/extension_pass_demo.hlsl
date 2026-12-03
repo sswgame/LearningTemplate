@@ -5,7 +5,7 @@
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float amount = saturate( g_OutlineColor.a );
     return float4( g_OutlineColor.rgb * amount, amount );

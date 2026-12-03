@@ -93,20 +93,20 @@ struct MaterialPattern
 struct SurfaceFunction
 {
     // 해시 · 노이즈
-    static uint hashTile( int2 tile, uint seed );
-    static uint hashCell( int3 cell );
+    static uint                  hashTile( int2 tile, uint seed );
+    static uint                  hashCell( int3 cell );
     static MaterialTileVariation computeTileVariation( int2 tile, uint seed );
-    static float computeValueNoise( float3 position );
-    static float computeGradientCorner( int3 cell, float3 offset );
-    static float computeGradientNoise( float3 position );
-    static float computeFbm( float3 position, uint octaveCount );
-    static float2 computeCellDistance( float2 position, uint seed );
+    static float                 computeValueNoise( float3 position );
+    static float                 computeGradientCorner( int3 cell, float3 offset );
+    static float                 computeGradientNoise( float3 position );
+    static float                 computeFbm( float3 position, uint octaveCount );
+    static float2                computeCellDistance( float2 position, uint seed );
 
     // 투영
     static float3 computeTriplanarWeights( float3 normal, float sharpness );
     static float2 computeTriplanarFaceUV( float3 position, float3 normal, uint axis );
     static float4 computeTriplanarFaceTangent( float3 normal, uint axis );
-    static uint findDominantAxis( float3 normal );
+    static uint   findDominantAxis( float3 normal );
     static float4 sampleTriplanar( uint textureIndex, float3 position, float3 normal, float3 weights, float tiling );
     static float2 projectDominantAxis( float3 position, float3 normal );
     static float4 sampleNoTile( uint textureIndex, float2 uv, uint seed );
@@ -114,21 +114,21 @@ struct SurfaceFunction
 
     // 섞기 · 규칙
     static float4 blendByHeight4( float4 weights, float4 heights, float depth );
-    static void blendByHeight8( inout float4 inoutLow, inout float4 inoutHigh, float4 heightLow, float4 heightHigh, float depth );
-    static float computeBand( float value, float low, float high, float fade );
-    static float computeSlopeDegrees( float normalY );
-    static float computeSlopeRadians( float normalY );
-    static float computeMacroVariation( float3 position, float scale );
+    static void   blendByHeight8( inout float4 inoutLow, inout float4 inoutHigh, float4 heightLow, float4 heightHigh, float depth );
+    static float  computeBand( float value, float low, float high, float fade );
+    static float  computeSlopeDegrees( float normalY );
+    static float  computeSlopeRadians( float normalY );
+    static float  computeMacroVariation( float3 position, float scale );
 
     // 무늬
     static MaterialPattern computeBrickPattern( float2 uv, float2 brickSize, float grooveWidth, float rowOffset );
     static MaterialPattern computePlankPattern( float2 uv, float2 plankSize, float grooveWidth, uint seed );
     static MaterialPattern computeCellPattern( float2 uv, float cellSize, float grooveWidth, uint seed );
-    static float computeVeins( float3 position, float scale, float sharpness );
-    static float computeStripes( float2 uv, float frequency, float skew );
-    static float computeHexEdge( float2 uv );
-    static float3 perturbNormalByHeight( float3 normal, float3 position, float height, float strength );
-    static float computeCurvature( float3 normal, float3 position );
+    static float           computeVeins( float3 position, float scale, float sharpness );
+    static float           computeStripes( float2 uv, float frequency, float skew );
+    static float           computeHexEdge( float2 uv );
+    static float3          perturbNormalByHeight( float3 normal, float3 position, float height, float strength );
+    static float           computeCurvature( float3 normal, float3 position );
 
     // 마모 · 때 · 녹 · 변색
     static float computeEdgeWearMask( float3 position, float3 normal, float amount, float scale );
@@ -137,22 +137,22 @@ struct SurfaceFunction
     static float computeTarnishMask( float3 position, float3 normal, float amount, float scale );
 
     // 날씨
-    static void applyWetness( inout float3 inoutAlbedo, inout float inoutRoughness, float porosity, float wetness );
-    static float computeRainExposure( float3 position, float3 normal );
-    static float computePuddleMask( float3 position, float3 normal, float amount, float scale );
-    static void applyPuddle( inout float3 inoutAlbedo, inout float inoutRoughness, inout float inoutMetallic, inout float3 inoutNormal, float puddle );
+    static void   applyWetness( inout float3 inoutAlbedo, inout float inoutRoughness, float porosity, float wetness );
+    static float  computeRainExposure( float3 position, float3 normal );
+    static float  computePuddleMask( float3 position, float3 normal, float amount, float scale );
+    static void   applyPuddle( inout float3 inoutAlbedo, inout float inoutRoughness, inout float inoutMetallic, inout float3 inoutNormal, float puddle );
     static float2 computeRainRippleSlope( float2 place, float time, float rain );
-    static void applyRainRipples( inout float3 inoutNormal, float2 place, float puddle, float time, float rain );
-    static float computeSnowMask( float3 position, float3 normal, float amount, float snowLine );
-    static void applySnow( inout float3 inoutAlbedo, inout float inoutRoughness, inout float inoutMetallic, inout float3 inoutNormal, float snow );
-    static void applySparkle( inout float inoutRoughness, inout float3 inoutNormal, float3 position, float density, float amount );
+    static void   applyRainRipples( inout float3 inoutNormal, float2 place, float puddle, float time, float rain );
+    static float  computeSnowMask( float3 position, float3 normal, float amount, float snowLine );
+    static void   applySnow( inout float3 inoutAlbedo, inout float inoutRoughness, inout float inoutMetallic, inout float3 inoutNormal, float snow );
+    static void   applySparkle( inout float inoutRoughness, inout float3 inoutNormal, float3 position, float density, float amount );
 
     // 헤어라인 결(하이라이트는 셰이딩 모델 — 파일 머리)
     static float computeBrushedRoughness( float roughness, float2 uv, float anisotropy, float frequency );
 
     // 장치
-    static float computeFresnel( float3 normal, float3 toView, float power );
-    static float computeScanlines( float3 position, float density, float speed, float time );
+    static float  computeFresnel( float3 normal, float3 toView, float power );
+    static float  computeScanlines( float3 position, float density, float speed, float time );
     static float4 sampleFlow( uint textureIndex, float2 uv, float2 flow, float time );
 
     // 시차 · 디테일(변위가 없는 GL · 웹 · 모바일의 깊이감)

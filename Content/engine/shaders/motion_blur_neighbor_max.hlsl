@@ -4,7 +4,7 @@
 #include "binding.hlsli"
 #include "fullscreen.hlsli"
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const int2 tile        = int2( input._position.xy );
     const int2 tileEnd     = int2( Bindless::getEngineTextureSize( SW_ENGINE_ROLE( SourceColor ) ) ) - 1;

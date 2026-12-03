@@ -34,12 +34,12 @@ SW_ROOT_CONSTANTS_END
 struct PostCompute
 {
     static float3 getParams();
-    static int2 getSourceSize();
+    static int2   getSourceSize();
     static float4 loadSource( int2 texel );
-    static float loadDeviceDepth( int2 texel );
-    static float computeViewDepth( float2 pixelPosition, float deviceDepth );
-    static void storeOutput( uint2 texel, float4 value );
-    static bool isInsideOutput( uint2 texel );
+    static float  loadDeviceDepth( int2 texel );
+    static float  computeViewDepth( float2 pixelPosition, float deviceDepth );
+    static void   storeOutput( uint2 texel, float4 value );
+    static bool   isInsideOutput( uint2 texel );
 };
 
 static float3 PostCompute::getParams()

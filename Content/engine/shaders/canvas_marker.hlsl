@@ -1,7 +1,7 @@
-#include "common.hlsli"
 #include "canvas_quad.hlsli"
-#include "instance_data.hlsli"
+#include "common.hlsli"
 #include "gpu_message.hlsli"
+#include "instance_data.hlsli"
 
 /**
  * canvas_marker.hlsl — 화면 마커(이름표 · HP 바 · 목표 표시)의 투영 컴퓨트(RenderPassKind::CanvasMarker, docs/plans UI 후보 MarkerComputeProjection 의 구현).

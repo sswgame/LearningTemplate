@@ -1,12 +1,12 @@
 #include "binding.hlsli"
-#include "fullscreen.hlsli"
 #include "display_encode.hlsli"
+#include "fullscreen.hlsli"
 #include "post_grade.hlsli"
 #if defined( SW_POST_FXAA )
     #include "post_fxaa.hlsli"
 #endif
 
-float4 PSMain( PSInput input ) : SV_TARGET
+float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const float3 source = PassTexture::sampleSource( input._uv ).rgb;
     // 표면 값을 보이는 보기 모드(Normals · Depth · Overdraw)는 색을 바꾸지 않는다 — 뷰마다라 퍼뮤테이션이 아니라 패스 플래그다.

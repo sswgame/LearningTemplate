@@ -79,8 +79,8 @@
 
 #include "common.hlsli"
 #include "instance_data.hlsli"
-#include "octahedral.hlsli"
 #include "light_grid_common.hlsli"
+#include "octahedral.hlsli"
 
 // ------------------------------------------------------------------------------
 // 0-1) 이 헤더가 내놓는 함수의 묶음 — 선언만 둔다. 정의는 각 절에 있다(리소스 선언과 백엔드 분기 사이에 두어야 해서 밖에 정의한다).
@@ -101,17 +101,17 @@ struct View
 {
     static float4x4 getViewProjection();                            // 그림자 패스(SW_PASS_SHADOW)는 빛의 뷰-투영
     static float4x4 getInstanceViewProjection( uint instanceSlot ); // 이 인스턴스를 그리는 뷰-투영. 타일을 묶어 그리는 그림자 패스는 인스턴스의 컬링 슬롯이 고른 타일의 것
-    static float3 computeToView( float3 worldPosition );
-    static float computeViewDepth( float3 worldPosition ); // 카메라 앞축 거리(m). 원근은 클립 w, 직교는 1
+    static float3   computeToView( float3 worldPosition );
+    static float    computeViewDepth( float3 worldPosition ); // 카메라 앞축 거리(m). 원근은 클립 w, 직교는 1
 };
 
 /** @brief 모프 · 스킨 정점 풀(5 절). */
 struct MorphPool
 {
-    static uint2 loadSkinResultOffset( uint skinSlot );
+    static uint2  loadSkinResultOffset( uint skinSlot );
     static float3 loadPreviousPosition( uint batchIndex, uint skinSlot, uint vertexID, float3 currentPosition ); // 화면 속도의 지난 로컬 위치(스킨 결과의 지난 벌)
-    static uint computeElement( uint batchIndex, uint skinSlot, uint vertexID );
-    static void loadVertex( uint batchIndex, uint skinSlot, uint vertexID, float3 restPosition, float3 restNormal, out float3 outPosition, out float3 outNormal );
+    static uint   computeElement( uint batchIndex, uint skinSlot, uint vertexID );
+    static void   loadVertex( uint batchIndex, uint skinSlot, uint vertexID, float3 restPosition, float3 restNormal, out float3 outPosition, out float3 outNormal );
     static float4 loadTangent( uint batchIndex, uint skinSlot, uint vertexID, float4 restTangent );
 };
 
@@ -125,11 +125,11 @@ struct VertexAnimation
 /** @brief 등장 디더(8-1 절). */
 struct Appearance
 {
-    static float computeDitherThreshold( float2 pixelPosition );
+    static float  computeDitherThreshold( float2 pixelPosition );
     static float2 makeVarying( float appearance, uint cameraFade ); // (등장 비율, 카메라 가림 — 버리는 비율, 구멍이면 음수)
-    static float computeHoleMask( float2 pixelPosition );           // 뷰의 구멍 원 안이면 1, 밖이면 0(가장자리는 부드럽게)
-    static void clipDither( float2 fade, float2 pixelPosition );
-    static float computeLODFadeAppearance( float instanceAppearance, uint fadeCode );
+    static float  computeHoleMask( float2 pixelPosition );          // 뷰의 구멍 원 안이면 1, 밖이면 0(가장자리는 부드럽게)
+    static void   clipDither( float2 fade, float2 pixelPosition );
+    static float  computeLODFadeAppearance( float instanceAppearance, uint fadeCode );
 };
 
 /** @brief 머티리얼 데이터 버퍼(9 절). */
@@ -153,17 +153,17 @@ struct MaterialBuffer
  */
 struct Bindless
 {
-    static uint textureSlot( uint index );
-    static uint rwTextureSlot( uint index );
+    static uint   textureSlot( uint index );
+    static uint   rwTextureSlot( uint index );
     static float4 sampleIndex( uint index, uint emulatedSlot, float2 uv );
     static float4 sampleIndexLevelZero( uint index, uint emulatedSlot, float2 uv ); // 밉 0 — 루프 · 정점 단계에서 읽는다(미분 없음)
     static float4 sampleIndexWith( uint index, uint emulatedSlot, uint samplerID, float2 uv );
     static float4 sampleArrayWith( uint index, uint samplerID, float2 uv ); // 네이티브 bindless(DX12 · Vulkan)만 정의가 있다 — 배열 원소 하나(머티리얼 텍스처도 쓴다)
-    static float sampleShadowComparison( uint index, uint emulatedSlot, float2 uv, float depth );
-    static void storeRwTexture2D( uint index, uint2 texelPosition, float4 value );
+    static float  sampleShadowComparison( uint index, uint emulatedSlot, float2 uv, float depth );
+    static void   storeRwTexture2D( uint index, uint2 texelPosition, float4 value );
     static float4 loadRwTexture2D( uint index, uint2 texelPosition );
     static float4 loadEngineTexel( uint index, uint emulatedSlot, int2 texel );                  // 밉 0 의 텍셀 하나
-    static uint2 getEngineTextureSize( uint index, uint emulatedSlot );                          // 밉 0 의 크기
+    static uint2  getEngineTextureSize( uint index, uint emulatedSlot );                         // 밉 0 의 크기
     static float4 gatherEngineChannel( uint index, uint emulatedSlot, uint channel, float2 uv ); // 점 · 클램프 샘플러로 2x2 게더(channel 0 R · 1 G · 2 B)
     static float4 sampleSlotWith( Texture2D slotTexture, uint samplerID, float2 uv );
     static float4 sampleSlotPoint( Texture2D slotTexture, float2 uv );
@@ -176,24 +176,24 @@ struct PassTexture
     static float4 sampleAlbedo( float2 uv );
     static float3 sampleNormal( float2 uv ); // G버퍼 노멀 칸(옥타헤드럴 좌표)을 푼 단위 노멀
     static float4 sampleGbufferMaterial( float2 uv );
-    static void loadGbufferMaterial( float2 uv, out float outRoughness, out float outMetallic, out float outSpecular, out float outOcclusion );
+    static void   loadGbufferMaterial( float2 uv, out float outRoughness, out float outMetallic, out float outSpecular, out float outOcclusion );
     static float4 sampleGbufferCustomData( float2 uv ); // 셰이딩 모델 번호마다의 사용자 칸(shading_model_ids.hlsli 표)
     static float4 sampleDepth( float2 uv );
     static float4 sampleSource( float2 uv );
     static float4 sampleDepthPoint( float2 uv );
     static float4 sampleSourcePoint( float2 uv );
     static float4 sampleSourceLevelZero( float2 uv ); // 선형 · 밉 0 — 반복 수가 픽셀마다 다른 루프(FXAA 가장자리 탐색)에서도 읽힌다
-    static void sampleDepthCross( float2 uv, float2 texel, out float outCenterDepth, out float4 outNeighborDepth );
+    static void   sampleDepthCross( float2 uv, float2 texel, out float outCenterDepth, out float4 outNeighborDepth );
     static float4 gatherDepthRed( float2 uv );
-    static float4 sampleAmbientOcclusionTexel( float2 uv );                                                                                       // r = 가림, gba = 굽은 노멀 0.5 + 0.5 × n. 없으면 (1, 0.5, 0.5, 0.5)
-    static void sampleAmbientOcclusion( float2 uv, float3 normal, out float outOcclusion, out float outBentOcclusion, out float3 outBentNormal ); // 텍셀을 가림 · 굽은 노멀로 푼다(GTAO)
-    static float2 sampleVelocityPoint( float2 uv );                                                                                               // 화면 속도(이번 UV - 지난 UV) — 불투명 지오메트리 패스의 출력(SceneVelocity)
-    static float2 sampleDistortionPoint( float2 uv );                                                                                             // 화면 왜곡 오프셋(화면 UV) — 왜곡 누적 패스의 출력(SceneDistortion)
+    static float4 sampleAmbientOcclusionTexel( float2 uv );                                                                                         // r = 가림, gba = 굽은 노멀 0.5 + 0.5 × n. 없으면 (1, 0.5, 0.5, 0.5)
+    static void   sampleAmbientOcclusion( float2 uv, float3 normal, out float outOcclusion, out float outBentOcclusion, out float3 outBentNormal ); // 텍셀을 가림 · 굽은 노멀로 푼다(GTAO)
+    static float2 sampleVelocityPoint( float2 uv );                                                                                                 // 화면 속도(이번 UV - 지난 UV) — 불투명 지오메트리 패스의 출력(SceneVelocity)
+    static float2 sampleDistortionPoint( float2 uv );                                                                                               // 화면 왜곡 오프셋(화면 UV) — 왜곡 누적 패스의 출력(SceneDistortion)
     static float4 sampleLightCookieAtlas( float2 uv );
     static float4 sampleSkyClouds( float2 uv );                              // 볼륨 구름(산란 rgb — 불투명도 곱함, 불투명도 a). 패스가 걸지 않았으면 0(구름 없음)
     static float4 sampleContactShadow( float2 uv );                          // 접촉 그림자 마스크(채널 = 빛). 패스가 걸지 않았으면 1
     static float4 sampleSkyAerialPerspective( float2 uv, float distanceKm ); // 공중 원근(산란 rgb — 해 복사휘도 1 당, 평균 전달률 a). 뷰포트 UV · 시선 거리(km). 걸지 않았으면 (0, 0, 0, 1)
-    static float sampleCloudShadow( float3 worldPosition, float3 toSun );    // 구름 그림자(해 쪽 전달률). 맵 밖 · 해가 낮음 · 걸지 않음 · 웹이면 1
+    static float  sampleCloudShadow( float3 worldPosition, float3 toSun );   // 구름 그림자(해 쪽 전달률). 맵 밖 · 해가 낮음 · 걸지 않음 · 웹이면 1
     static float4 loadDBufferA( float2 pixelPosition );                      // DBuffer 데칼 색(rgb 덮인 색, a 남은 비율) — SV_POSITION.xy 의 텍셀. 걸지 않았으면 (0, 0, 0, 1) = 덮지 않음
     static float4 loadDBufferB( float2 pixelPosition );                      // DBuffer 데칼 노멀(rgb 덮인 노멀 × 0.5 + 0.5, a 남은 비율)
     static float4 loadDBufferC( float2 pixelPosition );                      // DBuffer 데칼 거칠기 · 금속도(r · g, a 남은 비율)
@@ -201,11 +201,11 @@ struct PassTexture
     static float4 sampleNamed( uint index, float2 uv );                      // 풀스크린 패스(`_type="Fullscreen"`)가 이름으로 건 입력 — 셰이더가 PassCB 끝에 적은 g_<입력>Index 를 넘긴다
     static float4 sampleNamedPrevious( uint index, float2 uv );              // 그 패스 출력의 지난 프레임(g_<출력>HistoryIndex) — 지난 프레임의 사각형 배율로 읽는다. 버린 프레임은 kInvalidIndex 라 (0, 0, 0, 1)
     static float4 sampleNamedAt( uint index, float2 fullUV );                // 위 둘의 몸통 — 풀 UV(사각형 변환을 마친 값)로 읽는다
-    static uint2 getNamedSize( uint index );                                 // 이름으로 건 텍스처의 크기(텍셀). 이름 바인딩 컴퓨트가 루트 상수의 번호로 부른다
+    static uint2  getNamedSize( uint index );                                // 이름으로 건 텍스처의 크기(텍셀). 이름 바인딩 컴퓨트가 루트 상수의 번호로 부른다
     static float4 loadNamed( uint index, int2 texel );                       // 이름으로 건 텍스처의 텍셀 하나(가장자리 클램프) — 컴퓨트에는 PassCB 뷰 사각형이 없어 텍셀로 읽는다
     static float2 toViewRectUV( float2 uv );                                 // 화면 UV(0..1) → 풀 UV(사각형 안, 가장자리는 반 텍셀 안쪽). 그림자 · 쿠키 아틀라스처럼 뷰 크기가 아닌 텍스처에는 쓰지 않는다
     static float2 toPreviousViewRectUV( float2 uv );                         // 같은 변환을 지난 프레임 사각형으로
-    static uint2 getViewRectSize();                                          // 텍셀 번호로 읽는 쪽의 크기 — 풀(텍스처)이 아니라 사각형
+    static uint2  getViewRectSize();                                         // 텍셀 번호로 읽는 쪽의 크기 — 풀(텍스처)이 아니라 사각형
     static float4 getPassRectSize();                                         // 이 패스가 그리는 해상도 공간의 (사각형 픽셀 xy, 1 / 풀 픽셀 zw) — 픽셀 거리는 이 값으로 잰다
     static float2 toSourceViewRectUV( float2 uv );                           // 원본 역할(반해상도일 수 있다)의 변환 — 반 텍셀을 원본의 실제 텍셀로 잰다
     static float2 scaleToViewRect( float2 uv, float2 scale, float2 texel );
@@ -224,7 +224,7 @@ struct MaterialTexture
     static float2 computeSize( uint index );
     static float4 sampleMipColor( uint index, float2 uv );
     static float4 sampleMipColorGrad( uint index, float2 gradX, float2 gradY ); // 준 미분의 밉 색 — 반복문 안(시차 단계)에서는 암묵 미분이 정해지지 않는다
-    static uint toTextureIndex( uint index );                                   // 표시 신호 표지(SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT)를 뗀 번호. kInvalidIndex 는 그대로
+    static uint   toTextureIndex( uint index );                                 // 표시 신호 표지(SW_MATERIAL_TEXTURE_DISPLAY_SIGNAL_BIT)를 뗀 번호. kInvalidIndex 는 그대로
     static float4 decodeDisplaySignal( uint index, float4 texel );              // 표지가 켜졌으면 rgb 의 sRGB 를 푼다(알파는 선형이라 그대로)
 };
 
@@ -241,16 +241,16 @@ struct ViewMode
     static float3 computeShadingPathColor();                                                                                                                   // 보기 모드 ShadingPath — 이 변형이 그리는 셰이딩 경로의 색
     static float4 computeColor( float4 shadedColor, float4 albedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry ); // lodEntry 는 LODLevel · LODFade 만 읽는다
     static float3 overrideLightingAlbedo( float3 albedo );                                                                                                     // LightingOnly 만 표면 색을 회색으로 바꾼다
-    static void applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry );
+    static void   applyToSurface( inout float4 inoutLitColor, inout float4 inoutAlbedo, float3 worldNormal, float3 worldPosition, float roughness, float metallic, uint lodEntry );
     static float3 computeShadowCascadeColor( float3 worldPosition, float3 albedo ); // 보기 모드 ShadowCascades
 };
 
 /** @brief 방향광 캐스케이드 고르기(PassCB 의 g_ShadowCascade*, 12 절). 그림자 읽기(lighting.hlsli Shadow)와 보기 모드 ShadowCascades 가 같은 규칙을 쓴다. */
 struct ShadowCascade
 {
-    static uint count();
+    static uint   count();
     static float4 load( uint cascadeIndex );
-    static uint select( float viewDepth ); // 뷰 깊이가 든 첫 캐스케이드, 모두 지났으면 count()
+    static uint   select( float viewDepth ); // 뷰 깊이가 든 첫 캐스케이드, 모두 지났으면 count()
 };
 
 // ------------------------------------------------------------------------------
@@ -1141,7 +1141,7 @@ static uint MaterialBuffer::clampIndex( uint index )
 // 매크로로 남긴 이유: `MaterialData` 는 셰이더마다 선언이 다른 구조체라 함수의 반환형을 적을 수 없다(HLSL 에 템플릿이 없다). 원소 참조를 그대로 돌려주는 자리가 매크로뿐이다.
 #define SW_MATERIAL( index ) g_SwMaterials[MaterialBuffer::clampIndex( index )]
 
-#include "binding_texture.hlsli" // 10 · 11 절
 #include "binding_output.hlsli"  // 12 절
+#include "binding_texture.hlsli" // 10 · 11 절
 
 #endif // SW_ENGINE_BINDING_HLSLI
