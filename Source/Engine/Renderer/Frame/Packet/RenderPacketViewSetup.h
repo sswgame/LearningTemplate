@@ -24,6 +24,8 @@ namespace sw
     class RenderViewScheduler;
     class Scene;
 
+    enum class ThermalStatus : uint8;
+
     /** @brief `RenderPacketViewSetup::populateMainView` 가 고른 이번 프레임의 시점입니다. 추가 뷰 고르기와 씬 내용 채우기가 읽습니다. */
     struct RenderPacketMainView
     {
@@ -87,6 +89,11 @@ namespace sw
          * @details 개발 도구(`-gv_autoRenderScaleForce`, Shipping 에 없다)만 부르는 창구다 — 런타임은 개발 변수를 읽지 않는다(`MeshLODSubsystem::setForcedLOD` 와 같은 모양).
          */
         void setForcedAutoRenderScale( float32 scale ) { _forcedAutoRenderScale = scale; }
+        /**
+         * @brief 자동 렌더 배율이 볼 열 상태를 @p status 로 고정합니다. `ThermalStatus::Unknown` 이면 풉니다(플랫폼 질의로 돌아간다).
+         * @details 개발 도구(`-gv_thermalStatusForce`, Shipping 에 없다)만 부르는 창구다. 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다.
+         */
+        void setForcedThermalStatus( ThermalStatus status ) { _forcedThermalStatus = status; }
         /** @brief 마지막 `collectExtraViews` 에서 자리(`RenderSettings::_maxExtraViewCount`)를 얻지 못한 추가 뷰 수입니다(감시 값 `RenderView.OverflowCount` — 게임 스레드). */
         uint32 getLastOverflowViewCount() const { return _lastOverflowViewCount; }
 
@@ -106,6 +113,12 @@ namespace sw
         float32 updateAutoRenderScale( const FrameRenderer* pFrameRenderer );
         /** @brief 조정기 경로(`gv_autoRenderScale`)의 배율입니다. 고정 값(`setForcedAutoRenderScale`)이 없을 때 `updateAutoRenderScale` 이 부른다. */
         float32 computeAutoRenderScale( const FrameRenderer* pFrameRenderer );
+        /** @brief 조정기에 넣을 열 상태입니다. 고정 값이 있으면 그것, 아니면 `kThermalQueryFrameInterval` 프레임마다 플랫폼에 묻고 그 사이는 지난 답입니다. */
+        ThermalStatus pollThermalStatus();
+
+    private:
+        /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */
+        static constexpr uint32 kThermalQueryFrameInterval = 60;
 
     private:
         /** @brief 추가 뷰(CCTV, 백미러, PiP) 중 이번 프레임에 그릴 것을 고르는 스케줄러(갱신 주기, 예산)입니다. */
@@ -123,7 +136,13 @@ namespace sw
         float32 _lastAutoRenderScale;
         /** @brief 개발 도구가 건 고정 배율입니다(0 = 없음, `setForcedAutoRenderScale`). */
         float32 _forcedAutoRenderScale;
-        uint8   _bAutoRenderScaleActive : 1;
+        /** @brief 개발 도구가 건 열 상태입니다(Unknown = 없음, `setForcedThermalStatus`). */
+        ThermalStatus _forcedThermalStatus;
+        /** @brief 마지막으로 플랫폼에 물은 열 상태입니다(`pollThermalStatus`). */
+        ThermalStatus _thermalStatus;
+        /** @brief 다음 열 상태 질의까지 남은 프레임입니다(0 이면 이번 프레임에 묻는다). */
+        uint32 _thermalQueryCountdown;
+        uint8  _bAutoRenderScaleActive : 1;
         /** @brief 활성 씬에 쓸 카메라가 없다는 오류를 이미 알렸는지입니다. 카메라가 생기면 다시 알릴 수 있게 내립니다. */
         uint8 _bMissingCameraReported : 1;
         uint8 _bOriginShifted         : 1; ///< 이번 프레임에 월드 원점이 옮겨졌다(추가 뷰도 컷이다)

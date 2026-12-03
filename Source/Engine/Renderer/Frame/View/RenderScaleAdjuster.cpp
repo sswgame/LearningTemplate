@@ -15,6 +15,7 @@ namespace sw
         , _underCount{ 0 }
         , _lastSerial{ 0 }
         , _discardCount{ 0 }
+        , _thermalStatus{ ThermalStatus::Unknown }
         , _bConfigured{ SW_FALSE }
     {
     }
@@ -31,10 +32,55 @@ namespace sw
 
     void RenderScaleAdjuster::reset()
     {
-        _scale        = 1.0f;
+        _scale        = getMaxScale();
         _overCount    = 0;
         _underCount   = 0;
         _discardCount = 0;
+    }
+
+    void RenderScaleAdjuster::setThermalStatus( ThermalStatus status )
+    {
+        if ( status == _thermalStatus )
+            return;
+        _thermalStatus         = status;
+        const float32 maxScale = getMaxScale();
+        if ( _scale <= maxScale )
+            return; // 식으면 상한만 풀린다. 배율은 여유 표본을 모아 한 단계씩 오른다
+        _scale        = maxScale;
+        _overCount    = 0;
+        _underCount   = 0;
+        _discardCount = _config._discardSamples;
+    }
+
+    const RenderScaleThermalLimit* RenderScaleAdjuster::findThermalLimit() const
+    {
+        if ( _bConfigured == false )
+            return nullptr;
+        switch ( _thermalStatus )
+        {
+            case ThermalStatus::Unknown:
+            case ThermalStatus::None:
+                return nullptr;
+            case ThermalStatus::Light:
+                return &_config._thermalLight;
+            case ThermalStatus::Moderate:
+                return &_config._thermalModerate;
+            case ThermalStatus::Severe:
+                return &_config._thermalSevere;
+            case ThermalStatus::Critical:
+                return &_config._thermalCritical;
+            case ThermalStatus::Emergency:
+                return &_config._thermalEmergency;
+            case ThermalStatus::Shutdown:
+                return &_config._thermalShutdown;
+        }
+        return nullptr;
+    }
+
+    float32 RenderScaleAdjuster::getMaxScale() const
+    {
+        const RenderScaleThermalLimit* pLimit = findThermalLimit();
+        return pLimit != nullptr ? pLimit->_maxScale : 1.0f;
     }
 
     bool RenderScaleAdjuster::acceptClockState( GPUFrameClockState state )
@@ -59,12 +105,14 @@ namespace sw
             --_discardCount;
             return _scale;
         }
-        const float32 frameMs  = sample._gpuMs;
-        const float32 budgetMs = static_cast<float32>( _config._budgetMs.toNanoseconds() ) / static_cast<float32>( constant::time::kNanosecondsPerMillisecond ); // GPU 표본이 ms 실수라 예산도 같은 단위로 견준다
-        const bool    bOver    = frameMs > budgetMs * _config._overRatio;
-        const bool    bUnder   = frameMs < budgetMs * _config._headroomRatio;
-        _overCount             = bOver ? _overCount + 1 : 0;
-        _underCount            = bUnder ? _underCount + 1 : 0;
+        const RenderScaleThermalLimit* pLimit      = findThermalLimit();
+        const float32                  budgetRatio = pLimit != nullptr ? pLimit->_budgetRatio : 1.0f;
+        const float32                  frameMs     = sample._gpuMs;
+        const float32                  budgetMs    = budgetRatio * static_cast<float32>( _config._budgetMs.toNanoseconds() ) / static_cast<float32>( constant::time::kNanosecondsPerMillisecond ); // GPU 표본이 ms 실수라 예산도 같은 단위로 견준다
+        const bool                     bOver       = frameMs > budgetMs * _config._overRatio;
+        const bool                     bUnder      = frameMs < budgetMs * _config._headroomRatio;
+        _overCount                                 = bOver ? _overCount + 1 : 0;
+        _underCount                                = bUnder ? _underCount + 1 : 0;
         if ( _overCount >= _config._downFrames )
         {
             _scale        = MathUtil::max( _config._minScale, _scale - _config._stepDown );
@@ -74,7 +122,7 @@ namespace sw
         }
         else if ( _underCount >= _config._upFrames )
         {
-            _scale        = MathUtil::min( 1.0f, _scale + _config._stepUp );
+            _scale        = MathUtil::min( getMaxScale(), _scale + _config._stepUp );
             _overCount    = 0;
             _underCount   = 0;
             _discardCount = _config._discardSamples;

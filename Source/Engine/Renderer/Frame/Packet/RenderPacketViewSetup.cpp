@@ -9,6 +9,7 @@
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Reflection/EnumNameCache.h"
 #include "Engine/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Renderer/Frame/View/RenderScaleAdjuster.h"
@@ -16,6 +17,7 @@
 #include "Engine/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Renderer/Frame/View/RenderViewScheduler.h"
 #include "Engine/Scene/Scene.h"
+#include "Engine/Window/PlatformThermal.h"
 
 namespace sw
 {
@@ -34,6 +36,9 @@ namespace sw
         , _renderScaleAdjuster{ nullptr }
         , _lastAutoRenderScale{ 1.0f }
         , _forcedAutoRenderScale{ 0.0f }
+        , _forcedThermalStatus{ ThermalStatus::Unknown }
+        , _thermalStatus{ ThermalStatus::Unknown }
+        , _thermalQueryCountdown{ 0 }
         , _bAutoRenderScaleActive{ SW_FALSE }
         , _bMissingCameraReported{ SW_FALSE }
         , _bOriginShifted{ SW_FALSE }
@@ -98,6 +103,15 @@ namespace sw
                 return 1.0f; // 읽기가 검사했으니 오지 않는 길
             _bAutoRenderScaleActive = SW_TRUE;
         }
+        // 열 제한은 GPU 시간보다 먼저 온다. 제한이 걸린 뒤 GPU 시간이 늘기를 기다리지 않고 예산과 상한을 바로 낮춘다.
+        const ThermalStatus thermalBefore = _renderScaleAdjuster->getThermalStatus();
+        const ThermalStatus thermal       = pollThermalStatus();
+        if ( thermal != thermalBefore )
+        {
+            _renderScaleAdjuster->setThermalStatus( thermal );
+            SW_LOG_INFO_ID( "RenderPacketBuilder.ThermalStatus", "Thermal status %# -> %# (auto render scale cap %#)", getEnumName( thermalBefore ), getEnumName( thermal ),
+                            _renderScaleAdjuster->getMaxScale() );
+        }
         // 입력은 GPU 프레임 시간이다(벽시계는 vsync 에 묶여 여유가 서지 않는다). 시계가 없는 렌더러(테스트)는 표본이 없어 배율이 그대로다.
         if ( pFrameRenderer == nullptr )
             return _renderScaleAdjuster->getScale();
@@ -114,6 +128,19 @@ namespace sw
         if ( scale != before )
             SW_LOG_INFO_ID( "RenderPacketBuilder.AutoRenderScale", "Auto render scale %# -> %#", before, scale );
         return scale;
+    }
+
+    ThermalStatus RenderPacketViewSetup::pollThermalStatus()
+    {
+        if ( _forcedThermalStatus != ThermalStatus::Unknown )
+            return _forcedThermalStatus;
+        if ( _thermalQueryCountdown == 0 )
+        {
+            _thermalStatus         = PlatformThermal::queryStatus();
+            _thermalQueryCountdown = kThermalQueryFrameInterval;
+        }
+        --_thermalQueryCountdown;
+        return _thermalStatus;
     }
 
     bool RenderPacketViewSetup::isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin )

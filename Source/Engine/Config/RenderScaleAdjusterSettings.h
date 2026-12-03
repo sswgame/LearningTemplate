@@ -14,6 +14,21 @@
 namespace sw
 {
     /**
+     * @struct RenderScaleThermalLimit
+     * @brief 열 상태 한 단계에서 조정기가 쓰는 제한입니다(`RenderScaleAdjusterSettings::_thermal*`). 범위와 단계 사이 차례는 바깥 설정의 `validate` 가 본다.
+     */
+    REFLECT()
+    struct SW_API RenderScaleThermalLimit
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "GPU budget multiplier in this thermal state, in (0, 1] - a smaller budget makes the adjuster step down earlier" )
+        float32 _budgetRatio{ 0.0f };
+        PROPERTY( Required, Tooltip = "Highest auto render scale in this thermal state, in [minScale, 1]" )
+        float32 _maxScale{ 0.0f };
+    };
+
+    /**
      * @struct RenderScaleAdjusterSettings
      * @brief 조정기의 설정입니다(모든 칸이 필수). 맞지 않으면 엔진 설정 읽기가 실패한다(기본값으로 대신하지 않는다).
      */
@@ -40,6 +55,20 @@ namespace sw
         uint32 _upFrames{ 0 };
         PROPERTY( Required, Tooltip = "Samples ignored after a step - they were drawn at the old scale (readback ring + 1)" )
         uint32 _discardSamples{ 0 };
+
+        // 열 상태 단계마다의 제한(`ThermalStatus` 의 Light ~ Shutdown). Unknown · None 은 제한하지 않는다. 뜨거운 단계일수록 느슨해지지 않아야 한다.
+        PROPERTY( Required )
+        RenderScaleThermalLimit _thermalLight{};
+        PROPERTY( Required )
+        RenderScaleThermalLimit _thermalModerate{};
+        PROPERTY( Required )
+        RenderScaleThermalLimit _thermalSevere{};
+        PROPERTY( Required )
+        RenderScaleThermalLimit _thermalCritical{};
+        PROPERTY( Required )
+        RenderScaleThermalLimit _thermalEmergency{};
+        PROPERTY( Required )
+        RenderScaleThermalLimit _thermalShutdown{};
 
         /** @brief 칸의 범위와 칸 사이의 규칙을 봅니다(`EngineConfig::validate` · `RenderScaleAdjuster::configure` 가 부른다). */
         void validate( ValidationContext& context ) const
@@ -78,6 +107,22 @@ namespace sw
             {
                 context.addError( "RenderScaleAdjusterSettings.Invalid", "_downFrames and _upFrames must be >= 1" );
                 return;
+            }
+            const RenderScaleThermalLimit* const arrThermal[] = { &_thermalLight, &_thermalModerate, &_thermalSevere, &_thermalCritical, &_thermalEmergency, &_thermalShutdown };
+            const RenderScaleThermalLimit*       pPrevious    = nullptr;
+            for ( const RenderScaleThermalLimit* pLimit : arrThermal )
+            {
+                if ( pLimit->_budgetRatio <= 0.0f || pLimit->_budgetRatio > 1.0f || pLimit->_maxScale < _minScale || pLimit->_maxScale > 1.0f )
+                {
+                    context.addError( "RenderScaleAdjusterSettings.Invalid", "_thermal* needs _budgetRatio in (0, 1] and _maxScale in [_minScale, 1]" );
+                    return;
+                }
+                if ( pPrevious != nullptr && ( pLimit->_budgetRatio > pPrevious->_budgetRatio || pLimit->_maxScale > pPrevious->_maxScale ) )
+                {
+                    context.addError( "RenderScaleAdjusterSettings.Invalid", "_thermal* must not loosen as the thermal state gets hotter (Light -> Shutdown)" );
+                    return;
+                }
+                pPrevious = pLimit;
             }
             return;
         }

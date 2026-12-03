@@ -65,6 +65,8 @@ namespace sw
         float32 getLastAutoRenderScale() const { return _views.getLastAutoRenderScale(); }
         /** @brief 자동 렌더 배율을 고정합니다(0 = 풂, 개발 도구 전용 창구 — `RenderPacketViewSetup::setForcedAutoRenderScale`). */
         void setForcedAutoRenderScale( float32 scale ) { _views.setForcedAutoRenderScale( scale ); }
+        /** @brief 자동 렌더 배율이 볼 열 상태를 고정합니다(Unknown = 풂, 개발 도구 전용 창구 — `RenderPacketViewSetup::setForcedThermalStatus`). */
+        void setForcedThermalStatus( ThermalStatus status ) { _views.setForcedThermalStatus( status ); }
         /** @brief 추가 뷰 갱신 주기를 처음부터 셉니다(`RenderPacketViewSetup::restartViewSchedule` — 렌더러가 뷰 대상을 버릴 때 `EngineRenderDriver::discardViewTargets`). */
         void restartViewSchedule() { _views.restartViewSchedule(); }
         /** @brief 씬 스냅샷 빌더가 머티리얼이 달라도 배치를 합치는지 반환합니다(없으면 false). 백엔드 교체 뒤 로그가 읽습니다. */
