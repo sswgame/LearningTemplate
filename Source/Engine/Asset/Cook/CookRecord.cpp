@@ -348,7 +348,12 @@ namespace sw
 
     bool CookRecord::isFresh( const CookJobDesc& desc ) const
     {
-        return findChangedInput() == nullptr && CookJob::computeKey( desc, _listInput ) == _key;
+        return findChangedInput() == nullptr && isKeyCurrent( desc );
+    }
+
+    bool CookRecord::isKeyCurrent( const CookJobDesc& desc ) const
+    {
+        return CookJob::computeKey( desc, _listInput ) == _key;
     }
 
     const CookInput* CookRecord::findChangedInput() const

@@ -141,8 +141,9 @@ namespace sw
         /** @brief 모은 사건이 잠잠해졌거나 오래 묵었으면 true 입니다. */
         [[nodiscard]] bool isReadyToScan( const Root& root, MonotonicNanoseconds now ) const;
         /** @brief 모은 사건을 워커에 넘깁니다(@p bBuildOnly 면 첫 스냅숏만 짓는다). */
-        void        startScan( Root& root, bool bBuildOnly );
-        void        dispatch( uint64 rootID, const vector<FileChangeEvent>& listEvent );
+        void startScan( Root& root, bool bBuildOnly );
+        /** @brief 루트 @p rootID 의 사건을 맞는 감시마다 한 묶음으로 넘깁니다. 마지막으로 쓰는 감시에 사건을 옮겨 주므로 @p inoutListEvent 는 그 뒤 비어 있을 수 있다. */
+        void        dispatch( uint64 rootID, vector<FileChangeEvent>& inoutListEvent );
         void        releaseWatch( uint64 id );
         static bool isExtensionAllowed( const WatchEntry& entry, string_view filename );
 

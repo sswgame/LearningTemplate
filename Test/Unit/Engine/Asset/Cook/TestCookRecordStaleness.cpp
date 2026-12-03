@@ -48,6 +48,8 @@ namespace
             const CookInput* pChanged = record.findChangedInput();
             SW_REQUIRE_NOT_NULL( pChanged );
             SW_EXPECT_TRUE( pChanged->_kind == kind );
+            // 키는 기록한 입력 해시로 구한다 — 원본이 바뀌어도 키는 그대로이고, 낡음은 바뀐 입력이 말한다(`CookCache` 가 둘을 따로 묻는다).
+            SW_EXPECT_TRUE( record.isKeyCurrent( makeDesc() ) );
         }
     };
 } // namespace

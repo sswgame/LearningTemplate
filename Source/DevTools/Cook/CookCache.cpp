@@ -44,9 +44,10 @@ namespace sw
         CookRecord record;
         if ( CookRecord::read( makeRecordPath( outputID ), record ) == false )
             return false;
-        if ( record.isFresh( desc ) == false )
+        // `isFresh` 를 부른 뒤 이유를 찾으면 입력 파일을 두 번 해시한다 — 바뀐 입력을 한 번 찾아 판정과 이유에 함께 쓴다.
+        const CookInput* const pChanged = record.findChangedInput();
+        if ( pChanged != nullptr || record.isKeyCurrent( desc ) == false )
         {
-            const CookInput* pChanged = record.findChangedInput();
             SW_LOG_INFO_ID( "CookCache.CookCookedAgain", "Cook: '%#' is cooked again - %#%#", outputID, pChanged != nullptr ? "input changed: " : "cooker version or settings changed",
                             pChanged != nullptr ? pChanged->_source : string{} );
             return false;
