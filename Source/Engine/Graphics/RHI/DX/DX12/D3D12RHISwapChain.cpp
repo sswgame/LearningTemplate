@@ -13,23 +13,14 @@
 namespace sw
 {
     D3D12RHISwapChain::D3D12RHISwapChain()
-        : _swapChain{}
-        , _renderThread{}
+        : _renderThread{}
         , _listBackBuffer{}
         , _listBackBufferRTV{}
         , _ownedRTVHeap{}
         , _pBarrierWatcher{ nullptr }
         , _pHWnd{ nullptr }
-        , _rotation{}
         , _bufferCount{ 2 }
         , _backBufferIndex{ 0 }
-        , _sdrFormat{ constant::render::kBackBufferFormat }
-        , _colorSpace{ RHIColorSpace::SRGBNonLinear }
-        , _displayOutputSupport{}
-        , _displayMetadata{}
-        , _swapChainFlags{ 0 }
-        , _bAllowTearing{ SW_FALSE }
-        , _bForcedHDROutput{ SW_FALSE }
         , _stateMutex{}
         , _state{ D3D12_RESOURCE_STATE_PRESENT }
     {
@@ -45,11 +36,9 @@ namespace sw
             return false;
         }
         _pHWnd       = static_cast<HWND>( pWindowHandle );
-        _rotation    = RHISurfaceRotation{ RHISurfaceTransform::Identity, desc._extent }; // 만들 때는 돌리지 않는다(강제 회전은 뒤의 resize 가 받는다)
         _bufferCount = desc._bufferCount;
-        _sdrFormat   = desc._sdrFormat;
-        _colorSpace  = desc._colorSpace;
         _state       = D3D12_RESOURCE_STATE_PRESENT;
+        describe( desc._extent, desc._sdrFormat, desc._colorSpace );
 
         // 창이 없으면 네이티브 스왑체인도 없다. 크기만 기억해 두면 오프스크린 경로는 그대로 동작한다.
         const bool bNoNativeSwapChain = _pHWnd == nullptr || desc._extent.isEmpty();
@@ -62,8 +51,7 @@ namespace sw
         // VSync 를 끄려면 티어링 허용 스왑체인이어야 한다. 동기화 간격 0 만으로는 DWM 합성이
         // vblank 에 맞춰 넘겨 주므로 화면 주사율에 그대로 붙는다(RHIDxgiTearing.h). VSync 는 실행 중에도 바뀌므로(`IRHIDevice::setVSync`)
         // 지원하면 항상 티어링 허용으로 만든다. 켜진 VSync 는 Present( 1, 0 ) 이라 이 플래그와 상관없다.
-        _bAllowTearing  = queryDXGIAllowTearing();
-        _swapChainFlags = _bAllowTearing ? static_cast<uint32>( DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING ) : 0u;
+        const uint32 swapChainFlags = queryDXGIAllowTearing() ? static_cast<uint32>( DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING ) : 0u;
 
         DXGI_SWAP_CHAIN_DESC1 scDesc{};
         scDesc.BufferCount      = _bufferCount;
@@ -73,7 +61,7 @@ namespace sw
         scDesc.BufferUsage      = DXGI_USAGE_RENDER_TARGET_OUTPUT;
         scDesc.SwapEffect       = DXGI_SWAP_EFFECT_FLIP_DISCARD;
         scDesc.SampleDesc.Count = 1;
-        scDesc.Flags            = _swapChainFlags;
+        scDesc.Flags            = swapChainFlags;
 
         Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain1;
         if ( isHrSuccess( pFactory->CreateSwapChainForHwnd( pQueue, _pHWnd, &scDesc, nullptr, nullptr, swapChain1.GetAddressOf() ), "CreateSwapChainForHwnd" ) == false )
@@ -84,10 +72,11 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.WindowAssociationFailed", "IDXGIFactory::MakeWindowAssociation failed - DXGI would take Alt+Enter into exclusive fullscreen where tearing Present fails" );
             return false;
         }
-        swapChain1.As( &_swapChain );
-        _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );
+        Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain3;
+        swapChain1.As( &swapChain3 );
+        attachNative( swapChain3.Get(), swapChainFlags );
         // SDR 은 DXGI 의 기본 색 공간이라 알릴 것이 없다. HDR 로 만드는 창은 만들 때 알린다(마스터링 값은 기본 — 주 창은 `setColorSpace` 가 실제 값으로 다시 알린다).
-        if ( _colorSpace != RHIColorSpace::SRGBNonLinear && applyDXGIColorSpace( _swapChain.Get(), _colorSpace, RHIDisplayMetadata{}, _bForcedHDROutput != SW_FALSE ) == false )
+        if ( getColorSpace() != RHIColorSpace::SRGBNonLinear && applyDXGIColorSpace( getNative(), getColorSpace(), RHIDisplayMetadata{}, isForcedHDROutput() ) == false )
             return false;
         acquireNextImage();
         return true;
@@ -105,10 +94,9 @@ namespace sw
     {
         _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
         releaseBackBuffers();
-        _swapChain.Reset();
+        releaseNative();
         _ownedRTVHeap.Reset();
         _pHWnd           = nullptr;
-        _rotation        = RHISurfaceRotation{};
         _backBufferIndex = 0;
         _state           = D3D12_RESOURCE_STATE_PRESENT;
     }
@@ -116,7 +104,7 @@ namespace sw
     void D3D12RHISwapChain::createBackBuffers( ID3D12Device* pDevice, ID3D12DescriptorHeap* pRTVHeap, uint32 rtvDescriptorSize )
     {
         _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
-        const bool bCannotCreateBackBuffers = _swapChain == nullptr || pDevice == nullptr || pRTVHeap == nullptr;
+        const bool bCannotCreateBackBuffers = isValid() == false || pDevice == nullptr || pRTVHeap == nullptr;
         if ( bCannotCreateBackBuffers )
             return;
 
@@ -126,7 +114,7 @@ namespace sw
 
         for ( uint32 bufferIndex = 0; bufferIndex < _bufferCount; ++bufferIndex )
         {
-            const HRESULT getHr = _swapChain->GetBuffer( bufferIndex, IID_PPV_ARGS( _listBackBuffer[bufferIndex].GetAddressOf() ) );
+            const HRESULT getHr = getNative()->GetBuffer( bufferIndex, IID_PPV_ARGS( _listBackBuffer[bufferIndex].GetAddressOf() ) );
             if ( FAILED( getHr ) )
             {
                 SW_LOG_ERROR_ID( "D3D12.GetBufferFailedHrX", "GetBuffer(%#) failed hr=0x%#", bufferIndex, static_cast<uint32>( getHr ) );
@@ -152,22 +140,9 @@ namespace sw
 
     bool D3D12RHISwapChain::resize( const RHISurfaceRotation& rotation )
     {
-        if ( _swapChain == nullptr )
+        // 실패하면 크기는 그대로다. 부르는 쪽이 옛 크기로 백 버퍼를 다시 만든다(`D3D12RHIDevice::resizeSwapChainBuffers`).
+        if ( DXGISwapChain::resize( rotation ) == false )
             return false;
-
-        // 생성 때와 같은 플래그여야 한다. 티어링 스왑체인을 0 으로 리사이즈하면 그 뒤의
-        // Present( 0, ALLOW_TEARING ) 이 INVALID_CALL 이 된다.
-        const RHIPhysicalExtent image    = rotation.getPhysicalExtent();
-        const HRESULT           resizeHr = _swapChain->ResizeBuffers( _bufferCount, image._width, image._height, DXGI_FORMAT_UNKNOWN, _swapChainFlags );
-        if ( FAILED( resizeHr ) )
-        {
-            // 크기는 바꾸지 않는다 — 부르는 쪽이 옛 크기로 백 버퍼를 다시 만든다(`D3D12RHIDevice::resizeSwapChainBuffers`).
-            SW_LOG_ERROR_ID( "D3D12.ResizeBuffersFailedHrX", "ResizeBuffers failed hr=0x%#", static_cast<uint32>( resizeHr ) );
-            return false;
-        }
-        _rotation             = rotation;
-        _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );                // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
-        _colorSpace           = makeBuffers().reapplyColorSpace( _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
         // 새 백버퍼는 PRESENT(COMMON) 상태로 생긴다 — 추적 상태도 그 값으로 맞춘다. present 하지 않고 끝난 프레임(무인 시나리오 · bPresent=false)의 RENDER_TARGET 을
         // 들고 가면 다음 프레임이 배리어 없이 Clear 해 디버그 레이어가 막았다(id 538).
         markPresented();
@@ -176,50 +151,19 @@ namespace sw
 
     bool D3D12RHISwapChain::setColorSpace( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata )
     {
-        if ( _swapChain == nullptr )
+        if ( isValid() == false )
             return false;
-        // 포맷은 색 공간에서 정한다 — 버퍼 수 · 크기 · 플래그는 그대로 두고 포맷만 바꿔 다시 만든다(언리얼 `FD3D12Viewport::Resize` 의 픽셀 포맷 바꿈과 같은 길).
-        // 실패하면 옛 포맷 · 색 공간(못 하면 SDR)으로 되돌린 값이 온다 — 버퍼 포맷과 기록한 색 공간이 늘 짝이다.
-        const RHIColorSpace result = makeBuffers().changeColorSpace( _colorSpace, _displayMetadata, colorSpace, metadata );
-        markPresented();
-        const bool bChanged = result == colorSpace;
-        if ( bChanged )
-            _displayMetadata = metadata;
-        _colorSpace           = result;
-        _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );
+        const bool bChanged = DXGISwapChain::setColorSpace( colorSpace, metadata );
+        markPresented(); // 바꿨든 되돌렸든 `ResizeBuffers` 가 버퍼를 새로 만들어 PRESENT(COMMON) 상태다
         return bChanged;
-    }
-
-    bool D3D12RHISwapChain::setDisplayMetadata( const RHIDisplayMetadata& metadata )
-    {
-        if ( _colorSpace != RHIColorSpace::HDR10ST2084 )
-        {
-            _displayMetadata = metadata;
-            return true;
-        }
-        if ( applyDXGIColorSpace( _swapChain.Get(), _colorSpace, metadata, _bForcedHDROutput != SW_FALSE ) )
-        {
-            _displayMetadata = metadata;
-            return true;
-        }
-        (void)applyDXGIColorSpace( _swapChain.Get(), _colorSpace, _displayMetadata, _bForcedHDROutput != SW_FALSE ); // 실패는 색 공간을 SDR 로 내렸다 — 버퍼는 HDR10 이라 옛 값으로 다시 알린다
-        return false;
     }
 
     void D3D12RHISwapChain::acquireNextImage()
     {
         _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
-        if ( _swapChain == nullptr )
+        if ( isValid() == false )
             return;
-        _backBufferIndex = _swapChain->GetCurrentBackBufferIndex();
-    }
-
-    HRESULT D3D12RHISwapChain::present( bool vsync )
-    {
-        if ( _swapChain == nullptr )
-            return S_OK;
-        const UINT presentFlags = ( vsync == false && _bAllowTearing ) ? DXGI_PRESENT_ALLOW_TEARING : 0u;
-        return _swapChain->Present( vsync ? 1 : 0, presentFlags );
+        _backBufferIndex = getNative()->GetCurrentBackBufferIndex();
     }
 
     void D3D12RHISwapChain::transitionTo( ID3D12GraphicsCommandList* pCmdList, D3D12_RESOURCE_STATES stateAfter )
