@@ -179,6 +179,7 @@ namespace sw::test
         uint8                       _bParallelRecording{ SW_TRUE };                                             /**< 능력 `_bParallelCommandRecording` */
         uint8                       _bThreadSafeResourceCreation{ SW_FALSE };                                   /**< 능력 `_bThreadSafeResourceCreation` 으로 답할 값 */
         uint8                       _bThreadSafeBufferCreation{ SW_FALSE };                                     /**< 능력 `_bThreadSafeBufferCreation` 으로 답할 값 */
+        uint8                       _bDedicatedRenderThread{ SW_TRUE };                                         /**< 능력 `_bDedicatedRenderThread` 로 답할 값 */
         RHIFormat                   _sdrBackBufferFormatForTest{ constant::render::kBackBufferFormat };         /**< SDR 백버퍼 포맷(BGRA8 설정을 흉내 낸다) */
         RHIColorSpace               _colorSpace{ RHIColorSpace::SRGBNonLinear };                                /**< 지금 색 공간 — `setBackBufferColorSpaceInternal` 이 바꾼다 */
         uint8                       _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
@@ -297,7 +298,8 @@ namespace sw::test
             caps._bThreadSafeResourceCreation = _bThreadSafeResourceCreation;
             caps._bThreadSafeBufferCreation   = _bThreadSafeBufferCreation;
             caps._bParallelCommandRecording   = _bParallelRecording;
-            caps._bWireframeFill              = SW_TRUE; // 그리지 않으므로 모든 보기 모드를 받는다
+            caps._bDedicatedRenderThread      = _bDedicatedRenderThread;
+            caps._bWireframeFill             = SW_TRUE; // 그리지 않으므로 모든 보기 모드를 받는다
             caps._bAsyncCompute               = _bAsyncCompute;
             caps._displayOutputSupport        = _displayOutputSupport;
             return caps;

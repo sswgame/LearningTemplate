@@ -14,6 +14,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
+#include "Engine/Config/EngineConfig.h"
 #include "Engine/Foundation/EngineSubsystems.h"
 #include "Engine/Foundation/EngineThreadAccess.h"
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
@@ -36,6 +37,12 @@ namespace sw
     {
         struct RenderThreadInternal
         {
+            /** @brief `gv_useRenderThread` 의 기본값입니다. 엔진 설정 `_render._bRenderThread` 를 따르라는 뜻이다. */
+            static constexpr int32 kWorkerFromEngineConfig = -1;
+
+            /** @brief 전용 워커를 띄울지입니다. @p requested(`gv_useRenderThread`)가 음수면 @p bConfigured(엔진 설정), 0 이면 끔, 양수면 켬입니다. */
+            static bool resolveWorker( int32 requested, bool bConfigured ) { return requested < 0 ? bConfigured : requested != 0; }
+
             /** @brief Present 캡처를 켠 뒤 쓰기 전에 더 그릴 프레임 수입니다. 켠 프레임의 캡처 텍스처는 아직 비어 있을 수 있습니다. */
             static constexpr uint32 kPresentCaptureWaitFrames = 1;
             /**
@@ -113,16 +120,10 @@ namespace sw
         };
     } // namespace
 
-    // 전용 렌더 스레드를 쓸지 정한다(false 면 게임 스레드가 바로 제출한다). 읽는 곳은 이 파일뿐이다(`attach` 와 `submit`).
-    // 웹은 끈다 — 브라우저의 WebGPU 장치는 만든 스레드(메인)에서만 쓸 수 있다(JS 객체는 워커를 넘지 못한다, docs/agents/Platform.md).
-#if defined( SW_PLATFORM_WEB )
-    constexpr bool kUseRenderThreadByDefault = false;
-#elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
-    constexpr bool kUseRenderThreadByDefault = true;
-#else
-    #error "Unsupported platform"
-#endif
-    SW_GLOBAL_VARIABLE( bool, gv_useRenderThread, kUseRenderThreadByDefault, "전용 RenderThread 사용 (false = 게임 스레드 인라인 submit)" );
+    // 전용 렌더 스레드를 쓸지의 명령줄 · 콘솔 덮어쓰기다. 읽는 곳은 이 파일뿐이다(`attach` 와 `submit`).
+    // 음수면 엔진 설정 `_render._bRenderThread` 를 따른다(플랫폼 층이 정하고 웹 층이 끈다). 언리얼 `r.RHIThread.Enable` 이 플랫폼 ini 위에 명령줄로 덮이는 자리다.
+    SW_GLOBAL_VARIABLE( int32, gv_useRenderThread, RenderThreadInternal::kWorkerFromEngineConfig,
+                        "전용 RenderThread 사용 (-1 = 엔진 설정 _render._bRenderThread, 0 = 게임 스레드 인라인 submit, 1 = 전용 스레드)" );
 
     RenderThread::RenderThread()
         : _pDevice{ nullptr }
@@ -139,6 +140,7 @@ namespace sw
         , _stop{}
         , _bContextBound{ false }
         , _bLastImmediateSubmit{ SW_FALSE }
+        , _bConfiguredWorker{ SW_FALSE }
         , _budgetFrameCounter{ 0 }
         , _bScenarioCaptureEnabled{ false }
         , _presentInterval{ 1u }
@@ -184,13 +186,25 @@ namespace sw
 
     bool RenderThread::attach( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers )
     {
-        return gv_useRenderThread ? start( pDevice, pFrameRenderer, pOffscreenRenderers ) : linkInline( pDevice, pFrameRenderer, pOffscreenRenderers );
+        // 기동 값이다. 품질 단계를 바꿔 엔진 설정을 다시 읽어도 스레드 모드는 그대로다(언리얼 `r.RHIThread.Enable` 도 기동 때 정한다).
+        _bConfiguredWorker = engine::getSubsystem<EngineConfig>()._render._bRenderThread ? SW_TRUE : SW_FALSE;
+        const bool bWorker = RenderThreadInternal::resolveWorker( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
+        return bWorker ? start( pDevice, pFrameRenderer, pOffscreenRenderers ) : linkInline( pDevice, pFrameRenderer, pOffscreenRenderers );
     }
 
     bool RenderThread::start( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers )
     {
         if ( _bRunning.load( std::memory_order_relaxed ) )
             return true;
+
+        // 만든 스레드에서만 쓰는 장치(WebGPU)는 명령줄로 켜도 받지 않는다. 플랫폼 이름 대신 능력 표로 가른다(docs/agents/Platform.md).
+        if ( pDevice != nullptr && pDevice->getCapabilities()._bDedicatedRenderThread == SW_FALSE )
+        {
+            SW_LOG_ERROR_ID( "RenderThread.DeviceRejectsDedicatedThread",
+                             "Backend %# can only be used on the thread that created it - the dedicated render thread is not started (use -gv_useRenderThread=0 or _render._bRenderThread=false)",
+                             pDevice->getBackendName() );
+            return false;
+        }
 
         if ( linkInline( pDevice, pFrameRenderer, pOffscreenRenderers ) == false )
             return false;
@@ -252,7 +266,7 @@ namespace sw
         }
 
         // 런타임에 gv_useRenderThread 가 바뀌면 스레드 모드를 그 자리에서 바꾼다.
-        const bool bShouldRunWorker = gv_useRenderThread;
+        const bool bShouldRunWorker = RenderThreadInternal::resolveWorker( gv_useRenderThread, _bConfiguredWorker != SW_FALSE );
         if ( _bRunning.load( std::memory_order_acquire ) != bShouldRunWorker )
         {
             IRHIDevice*              pSavedDevice             = _pDevice;
@@ -266,7 +280,13 @@ namespace sw
                     RenderThreadInternal::unbindGraphicsContext( _pDevice );
                     _bContextBound = false;
                 }
-                start( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers );
+                if ( start( pSavedDevice, pSavedFrameRenderer, pSavedOffscreenRenderers ) == false )
+                {
+                    // 거절한 요청을 되돌린다 — 남겨 두면 프레임마다 다시 켜려다 같은 오류를 낸다. 이번 프레임은 아래 인라인 제출로 간다.
+                    GlobalVariableInfo* const pVariable = engine::getSubsystem<GlobalVariableManager>().findVariableOf( gv_useRenderThread );
+                    if ( pVariable != nullptr )
+                        (void)pVariable->setValueWithoutNotify<int32>( 0 );
+                }
             }
             else
             {

@@ -72,12 +72,13 @@ namespace sw
         [[nodiscard]] bool linkInline( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
         /**
          * @brief 전용 워커를 띄웁니다. bindGraphicsContext 는 그 스레드에서 실행됩니다.
+         * @details 장치가 만든 스레드 밖에서 쓸 수 없으면(`RHICapabilities::_bDedicatedRenderThread` 거짓, WebGPU) 오류를 남기고 false 입니다. 붙은 상태는 바꾸지 않는다.
          */
         bool start( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
         /** @brief 워커를 멈춥니다. */
         void stop();
         /**
-         * @brief 디바이스와 렌더러를 붙입니다. 전용 워커를 띄울지(`start`) 부르는 스레드에 붙일지(`bind`)는 `-gv_useRenderThread` 를 보고 정합니다.
+         * @brief 디바이스와 렌더러를 붙입니다. 전용 워커를 띄울지(`start`) 부르는 스레드에 붙일지(`linkInline`)는 `-gv_useRenderThread` 를 보고, 음수면 엔진 설정 `_render._bRenderThread` 를 봅니다.
          * @details 실행 중에 그 값이 바뀌면 `submit()` 이 모드를 그 자리에서 바꿉니다. 그래서 그 변수를 읽는 곳은 이 클래스뿐입니다.
          */
         [[nodiscard]] bool attach( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
@@ -234,10 +235,11 @@ namespace sw
         atomic<bool>                           _bContextBound; ///< 지금 실행 스레드에서 bindGraphicsContext 가 성공했는지 나타냅니다.
         /// @brief 직전 프레임에 디바이스로 전달한 제출 정책입니다. 바뀔 때만 로그를 남기려고 둡니다.
         uint8          _bLastImmediateSubmit : 1;
-        uint32         _budgetFrameCounter;      ///< 드라이버 GPU 메모리 값을 몇 프레임마다 물을지 센다(`_s_kBudgetRefreshFrames`).
-        atomic<bool>   _bScenarioCaptureEnabled; ///< 자동화 시나리오 동안 Present 캡처를 켜 둔다(스크린샷 패킷이 언제 올지 모른다).
-        atomic<uint32> _presentInterval;         ///< 그린 프레임 몇 개마다 하나를 내보내는가(`setPresentInterval` — 0 = 내보내지 않음)
-        uint32         _presentFrameCounter;     ///< 내보내기 간격을 세는 렌더 스레드의 그린 프레임 수
+        uint8          _bConfiguredWorker    : 1; ///< 엔진 설정 `_render._bRenderThread` 를 `attach` 때 받은 값(`-gv_useRenderThread` 가 음수일 때 따른다)
+        uint32         _budgetFrameCounter;       ///< 드라이버 GPU 메모리 값을 몇 프레임마다 물을지 센다(`_s_kBudgetRefreshFrames`).
+        atomic<bool>   _bScenarioCaptureEnabled;  ///< 자동화 시나리오 동안 Present 캡처를 켜 둔다(스크린샷 패킷이 언제 올지 모른다).
+        atomic<uint32> _presentInterval;          ///< 그린 프레임 몇 개마다 하나를 내보내는가(`setPresentInterval` — 0 = 내보내지 않음)
+        uint32         _presentFrameCounter;      ///< 내보내기 간격을 세는 렌더 스레드의 그린 프레임 수
         /** @brief 지난 프레임에 그린 씬 하나의 빠뜨린 배치 수입니다(`findPendingMaterialPSOBatchCount`). */
         struct ScenePendingJob
         {

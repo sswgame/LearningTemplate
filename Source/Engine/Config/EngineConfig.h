@@ -728,6 +728,14 @@ namespace sw
         PROPERTY( Required )
         bool _bRectLightShadows{};
 
+        /**
+         * @brief 전용 렌더 스레드를 띄우는지입니다(거짓이면 게임 스레드가 바로 제출한다). `-gv_useRenderThread=0|1` 이 이 값보다 앞선다(`RenderThread::attach`).
+         * @details 엔진 바탕은 참이고 웹 층(Config/Platform/Web)이 끈다. 언리얼 플랫폼 ini 의 `r.RHIThread.Enable` 자리다.
+         *          장치가 받지 않으면(`RHICapabilities::_bDedicatedRenderThread`) 켜도 기동 오류다.
+         */
+        PROPERTY( Required )
+        bool _bRenderThread{};
+
         /** @brief HZB 가림 판정이 켜졌을 때의 모양입니다(2 단계 · 문턱 — `OcclusionCullingSettings`). 렌더러가 기동 때 한 번 받아 사본을 쥔다. */
         PROPERTY()
         OcclusionCullingSettings _occlusionCulling{};

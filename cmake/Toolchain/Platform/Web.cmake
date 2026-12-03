@@ -11,7 +11,7 @@ endif()
 
 add_library(sw_platform_web INTERFACE)
 target_compile_definitions(sw_platform_web INTERFACE SW_PLATFORM_WEB SW_PLATFORM_POSIX SW_PLATFORM_NAME="Web")  # 이름은 sw::build::kPlatformName
-# 스레드: 게임 스레드의 작업 스레드(태스크 · 파일 IO)는 pthread 다. 렌더 스레드는 웹에서 끈다(gv_useRenderThread — WebGPU 는 메인 스레드에서만).
+# 스레드: 게임 스레드의 작업 스레드(태스크 · 파일 IO)는 pthread 다. 렌더 스레드는 엔진 설정 웹 층이 끈다(Config/Platform/Web 의 _render._bRenderThread, WebGPU 는 메인 스레드에서만).
 # 페이지가 교차 출처 격리(COOP · COEP 헤더)여야 SharedArrayBuffer 가 있다 — 배포 서버 설정의 일이다.
 target_compile_options(sw_platform_web INTERFACE -pthread)
 target_link_options(sw_platform_web INTERFACE
