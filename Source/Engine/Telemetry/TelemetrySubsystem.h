@@ -24,6 +24,7 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/EngineFrameHooks.h"
+#include "Engine/Telemetry/ConsentLink.h"
 #include "Engine/Telemetry/ITelemetryUploader.h"
 #include "Engine/Telemetry/TelemetrySchema.h"
 
@@ -33,8 +34,6 @@
 
 namespace sw
 {
-    struct UserSettingEvent;
-
     class TelemetryEvent;
     class UserSettingsSubsystem;
 
@@ -197,7 +196,7 @@ namespace sw
         void setConsent( bool bEnabled );
         bool hasConsent() const;
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void linkConsentSetting( UserSettingsSubsystem& settings );
+        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentLink.link( settings ); }
         /**
          * @brief 업로더(빌림)를 바꿉니다. 처음에는 서비스가 값으로 든 `NullTelemetryUploader`(보내지 않는다)가 꽂혀 있어 포인터가 비는 때가 없습니다.
          * @details 참조로 받아 "없음" 을 넘길 수 없습니다 — 업로더는 항상 하나이고, 호출부는 따로 널 검사 · 기본값 처리를 하지 않습니다.
@@ -258,8 +257,6 @@ namespace sw
         void         removeSpoolFilesLocked() SW_REQUIRES_LOCK( _spoolMutex );
         /** @brief 닫힌 파일을 오래된 것부터 올립니다. 파일 읽기 · 보내기 동안은 스풀 잠금을 놓는다. */
         void uploadClosedFiles( const TelemetrySpoolJob& job ) SW_EXCLUDES_LOCK( _spoolMutex );
-        void onSettingEvent( const UserSettingEvent& event );
-        void refreshConsentFromSetting();
 
     private:
         mutable mutex                       _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
@@ -267,14 +264,13 @@ namespace sw
         OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀 워커도 읽는다.
         TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded · blockedByConsent · sampledOut · rejected)
         TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
-        Subscription                        _settingSubscription;      ///< 동의 설정의 변경 통보 구독(`linkConsentSetting` ~ `shutdown`)
+        ConsentLink<bool>                   _consentLink;              ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
         Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModuleRegistrationHostSubsystem::onModuleImagesChanged` → `refreshBuildID`)
         vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );
         vector<string> _listBreadcrumb      SW_GUARDED_BY( _mutex ); ///< 고리 — `_breadcrumbHead` 가 가장 오래된 자리
         vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)
         OnceInit<AbsolutePath>              _spoolFolder;            ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀 워커도 읽는다.
         string _currentScene                SW_GUARDED_BY( _mutex );
-        UserSettingsSubsystem*              _pSettings;
         float64 _sessionSeconds             SW_GUARDED_BY( _mutex );
         uint64 _lastSubmittedJob            SW_GUARDED_BY( _mutex ); ///< 스풀 워커에 마지막으로 넘긴 일의 id(1 부터)
         float32 _flushTimer                 SW_GUARDED_BY( _mutex );

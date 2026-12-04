@@ -213,8 +213,7 @@ namespace sw
         , _reportsFolder{}
         , _currentSessionID{}
         , _reporterExecutable{}
-        , _settingSubscription{}
-        , _pSettings{ nullptr }
+        , _consentLink{ kConsentSettingID, &parseCrashReportConsent, CrashReportConsent::Local, SW_DELEGATE_METHOD( ConsentLink<CrashReportConsent>::Listener, &CrashReportSubsystem::setConsent, this ) }
         , _consent{ CrashReportConsent::Local }
         , _bInitialized{ SW_FALSE }
     {
@@ -235,8 +234,7 @@ namespace sw
 
     void CrashReportSubsystem::shutdown()
     {
-        _settingSubscription.reset();
-        _pSettings    = nullptr;
+        _consentLink.unlink();
         _bInitialized = SW_FALSE;
     }
 
@@ -244,31 +242,7 @@ namespace sw
     {
         _consent = consent;
         if ( _bInitialized == SW_TRUE )
-            applyConsentToExisting();
-    }
-
-    void CrashReportSubsystem::linkConsentSetting( UserSettingsSubsystem& settings )
-    {
-        _pSettings           = &settings;
-        _settingSubscription = settings.registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &CrashReportSubsystem::onSettingEvent, this ) ); // 앞 구독은 대입이 푼다
-        refreshConsentFromSetting();
-    }
-
-    void CrashReportSubsystem::onSettingEvent( const UserSettingEvent& event )
-    {
-        if ( event.hasAppliedValueChange( hashed_string( kConsentSettingID ) ) )
-            refreshConsentFromSetting();
-    }
-
-    void CrashReportSubsystem::refreshConsentFromSetting()
-    {
-        if ( _pSettings == nullptr )
-            return;
-        CrashReportConsent consent = CrashReportConsent::Local;
-        if ( parseCrashReportConsent( _pSettings->getAppliedValue( hashed_string( kConsentSettingID ) ), consent ) == false )
-            consent = CrashReportConsent::Local; // 모르는 값은 가장 좁은 쪽
-        if ( consent != _consent )
-            setConsent( consent );
+            applyConsentToExisting(); // 같은 값이어도 다시 맞춘다 — 매니페스트를 못 써 옛 상태로 남은 묶음을 이번에 옮긴다
     }
 
     uint32 CrashReportSubsystem::collectNewCrashes()
@@ -517,7 +491,7 @@ namespace sw
         return bLaunched;
     }
 
-    uint32 CrashReportSubsystem::runReporter( const AbsolutePath& reportsFolder, ICrashReportUploader& uploader )
+    uint32 CrashReportSubsystem::runReporter( const AbsolutePath& reportsFolder, IUploader<CrashReportPayload>& uploader )
     {
         using Internal = CrashReportSubsystemInternal;
         vector<AbsolutePath> listFolder;

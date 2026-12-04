@@ -1,7 +1,7 @@
 /**
  * @file ICrashReportUploader.h
- * @brief 크래시 보고 묶음 하나를 바깥으로 보내는 창구 — 인터페이스, 보내지 않는 기본값, HTTP 창구로 multipart 업로드를 만드는 구현입니다.
- * @details 업로더는 동의를 모릅니다 — 동의(`telemetry.crashReports`)는 `CrashReportSubsystem` 가 지키고, 업로더는 보내기로 정해진(Queued) 묶음에만 불립니다.
+ * @brief 크래시 보고 묶음 하나를 바깥으로 보내는 창구입니다. 꼴은 텔레메트리와 같은 `IUploader` · `NullUploader` 이고, 여기에는 HTTP 창구로 multipart 업로드를 만드는 구현만 둡니다.
+ * @details 동의(`telemetry.crashReports`)는 `CrashReportSubsystem` 가 지키고, 업로더는 보내기로 정해진(Queued) 묶음에만 불립니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -31,33 +31,9 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @class ICrashReportUploader
-     * @brief 묶음 하나를 보냅니다. 보고 프로세스(`App -crash-reporter=<폴더>`)에서 막고 돕니다 — 게임 프로세스를 세우지 않는다.
-     */
-    class SW_API ICrashReportUploader
-    {
-    public:
-        ICrashReportUploader()                                         = default;
-        ICrashReportUploader( const ICrashReportUploader& )            = default;
-        ICrashReportUploader& operator=( const ICrashReportUploader& ) = default;
-        virtual ~ICrashReportUploader()                                = default;
-
-        virtual TelemetryUploadResult upload( const CrashReportPayload& payload ) = 0;
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class NullCrashReportUploader
-     * @brief 아무것도 보내지 않습니다(`Kept`). 기본 업로더입니다.
-     */
-    class SW_API NullCrashReportUploader final : public ICrashReportUploader
-    {
-    public:
-        TelemetryUploadResult upload( const CrashReportPayload& payload ) override;
-    };
+    /** @brief 보고 프로세스(`App -crash-reporter=<폴더>`)에서 막고 돌아 게임 프로세스를 세우지 않습니다. */
+    using ICrashReportUploader    = IUploader<CrashReportPayload>;
+    using NullCrashReportUploader = NullUploader<CrashReportPayload>;
 } // namespace sw
 
 namespace sw
